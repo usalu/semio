@@ -1,0 +1,2901 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
+@@ -11,7 +11,7 @@
+ const EXPECTED_DXF: &str = include_str!("../🧫️fixtures/expected.dxf");
+ 
+ fn fixture_drawing() -> SemioDrawingSnapshot {
+-    decode_drawing(INPUT.as_bytes(), SemioDrawingFormat::Svg).expect("import")
++    decode_drawing(INPUT.as_bytes(), SemioDrawingFormat::Svg).expect("import").value
+ }
+ 
+ fn write(drawing: &SemioDrawingSnapshot, format: SemioDrawingFormat) -> Result<String, String> {
+@@ -163,7 +163,7 @@
+     let (triangle, circle, text) = dwg_anchors(&bytes);
+     assert_eq!(&triangle[..3], [[10.0, 70.0], [40.0, 70.0], [40.0, 50.0]]);
+     assert_eq!((circle, text), ([70.0, 60.0], [20.0, 10.0]));
+-    let back = decode_drawing(&bytes, SemioDrawingFormat::Dwg).expect("page import");
++    let back = decode_drawing(&bytes, SemioDrawingFormat::Dwg).expect("page import").value;
+     assert!(back.canvas.height > 0.0);
+ }
+ 
+@@ -207,7 +207,7 @@
+     let segments = vec![PathSegment::MoveTo { to: corners[0] }, PathSegment::LineTo { to: corners[1] }, PathSegment::LineTo { to: corners[2] }, PathSegment::LineTo { to: corners[3] }, PathSegment::Close];
+     let mut filled = drawing(vec![DrawNode::Path { segments: segments.clone(), style: Some("ink".into()) }]);
+     filled.styles.push(DrawStyle { name: "ink".into(), fill: Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }), ..DrawStyle::default() });
+-    let back = decode_drawing(&crate::encode_drawing(&filled, SemioDrawingFormat::Dxf).expect("dxf"), SemioDrawingFormat::Dxf).expect("import");
++    let back = decode_drawing(&crate::encode_drawing(&filled, SemioDrawingFormat::Dxf).expect("dxf"), SemioDrawingFormat::Dxf).expect("import").value;
+     let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
+     let DrawNode::Path { segments: round_tripped, .. } = &children[0] else { panic!("path") };
+     assert_eq!(round_tripped, &segments);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -132,7 +132,7 @@
+     assert!(near(SemioPoint2 { x: first.x, y: first.y }, pair(&expected["arc"]["from"])) && near(SemioPoint2 { x: last.x, y: last.y }, pair(&expected["arc"]["to"])));
+     assert!(arc.vertices.iter().all(|at| ((at.x - centre.x).hypot(at.y - centre.y) - 10.0).abs() < 0.01 && at.x >= centre.x - 1e-9 && at.y >= centre.y - 1e-9), "{:?}", arc.vertices);
+     let bytes = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::print_dxf_document(&dxf).into_bytes();
+-    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf).expect("import");
++    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dxf).expect("import").value;
+     assert_eq!((back.canvas.width, back.canvas.height), (drawing.canvas.width, drawing.canvas.height));
+     let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("group") };
+     let DrawNode::Path { segments, .. } = &children[0] else { panic!("outline") };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🖊️dwg/🔖️ac1024/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -124,7 +124,7 @@
+     let bulge = expected["arc"]["bulge"].as_f64().expect("bulge");
+     assert!((lines[1].vertices[0].bulge - bulge).abs() < 1e-9, "{:?}", lines[1].vertices);
+     let bytes = semio_s_artifact_stdio_dwg_write::standards::v_ac1024::subsets::any::io::export::encode_r2004_snapshot(&dwg).expect("encode");
+-    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg).expect("import");
++    let back = semio_s_artifact_stdio_semio_drawing_import::decode_drawing(&bytes, semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat::Dwg).expect("import").value;
+     assert_eq!((back.canvas.width, back.canvas.height), (drawing.canvas.width, drawing.canvas.height));
+     let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("group") };
+     let ends: Vec<SemioPoint2> = children.iter().filter_map(|child| match child {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@ -35,6 +35,7 @@
+ # /🧩️ Capability Dependencies
+ 
+ [dev-dependencies]
++resvg = { workspace = true }
+ serde_json = { workspace = true }
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+ semio-plugin = { workspace = true, features = ["artifact-app-testing"] }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
+@@ -49,6 +49,7 @@
+     }
+ 
+ use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
++use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
+ use semio_s_artifact_stdio_semio_base::SemioConversion;
+ use semio_plugin::{deserializer_entry_of, io::{register_composer_entries, ComposerEntry}, app::{ArtifactDeclarationBuilder, DeclarationReady}};
+ 
+@@ -71,16 +72,16 @@
+ }
+ 
+ /// 🧊️ `bytes` in `format` read into a drawing through this subset's own import leaves (png has none:
+-/// a raster carries no vector geometry).
++/// a raster carries no vector geometry), with what the import had to adjust.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn decode_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot, String> {
+-    use {crate::deserializers::artifacts::dwg::v_ac1024::any::SemioDrawingFromDwg, crate::deserializers::artifacts::dxf::v_r12::any::SemioDrawingFromDxf, crate::deserializers::artifacts::svg::v1_1::any::SemioDrawingFromSvg};
++pub fn decode_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<Noticed<semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot>, String> {
++    use {crate::deserializers::artifacts::dwg::v_ac1024::any::SemioDrawingFromDwg, crate::deserializers::artifacts::dxf::v_r12::any::SemioDrawingFromDxf, crate::deserializers::artifacts::svg::v1_1::any::drawing_from_svg_text};
+     use semio_plugin::{ ArtifactDeserializer};
+     let text = || std::str::from_utf8(bytes).map_err(|e| e.to_string());
+     match format {
+-        SemioDrawingFormat::Svg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromSvg::deserialize(&semio_s_artifact_stdio_svg::SvgSnapshot::import_utf8(bytes)?)).map_err(|e| e.to_string()),
+-        SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map_err(|e| e.to_string()),
+-        SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map_err(|e| e.to_string()),
++        SemioDrawingFormat::Svg => drawing_from_svg_text(text()?),
++        SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map(Noticed::plain).map_err(|e| e.to_string()),
++        SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map(Noticed::plain).map_err(|e| e.to_string()),
+         SemioDrawingFormat::Png => Err("semio/drawing←png: a raster carries no vector geometry".into()),
+     }
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🎨️style/🦀️.rs
+@@ -0,0 +1,312 @@
++//! 🎨️ The SVG cascade: presentation attributes, simple style sheet selectors, inline declarations, CSS colours and lengths.
++//! @see <https://www.w3.org/TR/SVG11/styling.html>
++
++use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
++use semio_s_artifact_stdio_semio_drawing::io::refusal::Notice;
++use semio_s_artifact_stdio_xml::schema::snapshot::XmlAttr;
++use std::collections::BTreeMap;
++
++use super::loss::{note, SvgLossCode};
++
++/// 📚️ `name:rrggbb` of every CSS named colour.
++pub const NAMED_COLOURS: &str = "aliceblue:f0f8ff antiquewhite:faebd7 aqua:00ffff aquamarine:7fffd4 azure:f0ffff beige:f5f5dc bisque:ffe4c4 black:000000 blanchedalmond:ffebcd blue:0000ff blueviolet:8a2be2 brown:a52a2a burlywood:deb887 cadetblue:5f9ea0 chartreuse:7fff00 chocolate:d2691e coral:ff7f50 cornflowerblue:6495ed cornsilk:fff8dc crimson:dc143c cyan:00ffff darkblue:00008b darkcyan:008b8b darkgoldenrod:b8860b darkgray:a9a9a9 darkgreen:006400 darkgrey:a9a9a9 darkkhaki:bdb76b darkmagenta:8b008b darkolivegreen:556b2f darkorange:ff8c00 darkorchid:9932cc darkred:8b0000 darksalmon:e9967a darkseagreen:8fbc8f darkslateblue:483d8b darkslategray:2f4f4f darkslategrey:2f4f4f darkturquoise:00ced1 darkviolet:9400d3 deeppink:ff1493 deepskyblue:00bfff dimgray:696969 dimgrey:696969 dodgerblue:1e90ff firebrick:b22222 floralwhite:fffaf0 forestgreen:228b22 fuchsia:ff00ff gainsboro:dcdcdc ghostwhite:f8f8ff gold:ffd700 goldenrod:daa520 gray:808080 green:008000 greenyellow:adff2f grey:808080 honeydew:f0fff0 hotpink:ff69b4 indianred:cd5c5c indigo:4b0082 ivory:fffff0 khaki:f0e68c lavender:e6e6fa lavenderblush:fff0f5 lawngreen:7cfc00 lemonchiffon:fffacd lightblue:add8e6 lightcoral:f08080 lightcyan:e0ffff lightgoldenrodyellow:fafad2 lightgray:d3d3d3 lightgreen:90ee90 lightgrey:d3d3d3 lightpink:ffb6c1 lightsalmon:ffa07a lightseagreen:20b2aa lightskyblue:87cefa lightslategray:778899 lightslategrey:778899 lightsteelblue:b0c4de lightyellow:ffffe0 lime:00ff00 limegreen:32cd32 linen:faf0e6 magenta:ff00ff maroon:800000 mediumaquamarine:66cdaa mediumblue:0000cd mediumorchid:ba55d3 mediumpurple:9370db mediumseagreen:3cb371 mediumslateblue:7b68ee mediumspringgreen:00fa9a mediumturquoise:48d1cc mediumvioletred:c71585 midnightblue:191970 mintcream:f5fffa mistyrose:ffe4e1 moccasin:ffe4b5 navajowhite:ffdead navy:000080 oldlace:fdf5e6 olive:808000 olivedrab:6b8e23 orange:ffa500 orangered:ff4500 orchid:da70d6 palegoldenrod:eee8aa palegreen:98fb98 paleturquoise:afeeee palevioletred:db7093 papayawhip:ffefd5 peachpuff:ffdab9 peru:cd853f pink:ffc0cb plum:dda0dd powderblue:b0e0e6 purple:800080 rebeccapurple:663399 red:ff0000 rosybrown:bc8f8f royalblue:4169e1 saddlebrown:8b4513 salmon:fa8072 sandybrown:f4a460 seagreen:2e8b57 seashell:fff5ee sienna:a0522d silver:c0c0c0 skyblue:87ceeb slateblue:6a5acd slategray:708090 slategrey:708090 snow:fffafa springgreen:00ff7f steelblue:4682b4 tan:d2b48c teal:008080 thistle:d8bfd8 tomato:ff6347 turquoise:40e0d0 violet:ee82ee wheat:f5deb3 white:ffffff whitesmoke:f5f5f5 yellow:ffff00 yellowgreen:9acd32";
++
++const INHERITED: &[&str] = &["fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray", "stroke-dashoffset", "color", "visibility", "clip-rule", "font-family", "font-size", "font-style", "font-weight", "text-anchor", "letter-spacing", "word-spacing", "text-decoration", "marker", "marker-start", "marker-mid", "marker-end", "paint-order"];
++const OWN: &[&str] = &["opacity", "display", "clip-path", "mask", "filter", "mix-blend-mode", "vector-effect", "stop-color", "stop-opacity", "transform-origin"];
++
++/// 🧬️ The properties an element states itself and those it passes on to its children.
++#[derive(Clone, Default)]
++pub struct Computed {
++    pub inherited: BTreeMap<String, String>,
++    pub own: BTreeMap<String, String>,
++}
++
++impl Computed {
++    pub fn get(&self, name: &str) -> Option<&str> {
++        self.own.get(name).or_else(|| self.inherited.get(name)).map(String::as_str)
++    }
++}
++
++/// 📏️ One style sheet rule with a compound selector of a type, ids and classes.
++pub struct Rule {
++    tag: Option<String>,
++    ids: Vec<String>,
++    classes: Vec<String>,
++    weight: usize,
++    declarations: Vec<(String, String, bool)>,
++}
++
++/// 🧩️ `key:value` pairs of a declaration block with their `!important` mark.
++pub fn declarations(text: &str) -> Vec<(String, String, bool)> {
++    let mut parts = vec![String::new()];
++    let (mut quote, mut depth) = (None, 0usize);
++    for ch in text.chars() {
++        match quote {
++            Some(mark) => {
++                if ch == mark {
++                    quote = None;
++                }
++            }
++            None => match ch {
++                '"' | '\'' => quote = Some(ch),
++                '(' => depth += 1,
++                ')' => depth = depth.saturating_sub(1),
++                ';' if depth == 0 => {
++                    parts.push(String::new());
++                    continue;
++                }
++                _ => {}
++            },
++        }
++        if let Some(part) = parts.last_mut() {
++            part.push(ch);
++        }
++    }
++    parts
++        .iter()
++        .filter_map(|part| {
++            let (key, value) = part.split_once(':')?;
++            let (mut value, mut important) = (value.trim(), false);
++            if let Some((head, tail)) = value.rsplit_once('!') {
++                if tail.trim().eq_ignore_ascii_case("important") {
++                    value = head.trim_end();
++                    important = true;
++                }
++            }
++            let key = key.trim().to_ascii_lowercase();
++            (!key.is_empty() && !value.is_empty()).then(|| (key, value.to_owned(), important))
++        })
++        .collect()
++}
++
++fn selector(source: &str) -> Option<(Option<String>, Vec<String>, Vec<String>)> {
++    let (mut tag, mut ids, mut classes) = (None, Vec::new(), Vec::new());
++    let mut rest = source;
++    let mut first = true;
++    while !rest.is_empty() {
++        let mark = rest.chars().next()?;
++        let body = if matches!(mark, '.' | '#' | '*') { &rest[1..] } else { rest };
++        let end = body.find(|ch: char| !(ch.is_alphanumeric() || ch == '_' || ch == '-')).unwrap_or(body.len());
++        let (name, after) = body.split_at(end);
++        match mark {
++            '*' if first => {
++                rest = body;
++                first = false;
++                continue;
++            }
++            '.' if !name.is_empty() => classes.push(name.to_owned()),
++            '#' if !name.is_empty() => ids.push(name.to_owned()),
++            _ if first && !name.is_empty() && mark.is_alphabetic() => tag = Some(name.to_owned()),
++            _ => return None,
++        }
++        rest = after;
++        first = false;
++    }
++    (!source.is_empty()).then_some((tag, ids, classes))
++}
++
++/// 📜️ The rules of one style sheet in document order; unsupported selectors and at-rules are reported.
++pub fn style_sheet(css: &str, rules: &mut Vec<Rule>, notices: &mut Vec<Notice>) {
++    let mut text = String::new();
++    let mut rest = css;
++    while let Some(open) = rest.find("/*") {
++        text.push_str(&rest[..open]);
++        rest = rest[open + 2..].find("*/").map_or("", |close| &rest[open + 2 + close + 2..]);
++    }
++    text.push_str(rest);
++    let text = text.replace("<!--", "").replace("-->", "");
++    let mut rest = text.trim_start();
++    while let Some(open) = rest.find(['{', ';']) {
++        let head = rest[..open].trim();
++        if rest.as_bytes()[open] == b';' {
++            note(notices, SvgLossCode::StyleRule, head);
++            rest = rest[open + 1..].trim_start();
++            continue;
++        }
++        let mut depth = 0usize;
++        let close = rest[open..].char_indices().find(|(_, ch)| {
++            match ch {
++                '{' => depth += 1,
++                '}' => depth -= 1,
++                _ => {}
++            }
++            depth == 0
++        });
++        let end = close.map_or(rest.len(), |(at, _)| open + at);
++        if head.starts_with('@') {
++            note(notices, SvgLossCode::StyleRule, head);
++        } else {
++            let body = declarations(&rest[open + 1..end]);
++            for source in head.split(',').map(str::trim) {
++                match selector(source) {
++                    Some((tag, ids, classes)) => {
++                        let weight = ids.len() * 1_000_000 + classes.len() * 1_000 + usize::from(tag.is_some());
++                        rules.push(Rule { tag, ids, classes, weight, declarations: body.clone() });
++                    }
++                    None => note(notices, SvgLossCode::StyleRule, source),
++                }
++            }
++        }
++        rest = rest.get(end + 1..).unwrap_or("").trim_start();
++    }
++}
++
++pub fn attribute<'a>(attrs: &'a [XmlAttr], name: &str) -> Option<&'a str> {
++    attrs.iter().find(|attr| attr.name == name).map(|attr| attr.value.as_str())
++}
++
++fn valid(name: &str, value: &str) -> bool {
++    match name {
++        "fill" | "stroke" => value == "none" || value.starts_with("url(") || value.eq_ignore_ascii_case("currentColor") || colour(value).is_some(),
++        "stop-color" => value.eq_ignore_ascii_case("currentColor") || colour(value).is_some(),
++        "color" => colour(value).is_some(),
++        "fill-opacity" | "stroke-opacity" | "stop-opacity" | "opacity" => fraction(value).is_some(),
++        "stroke-width" => length(value, 1.0, 16.0).is_some_and(|width| width >= 0.0),
++        "stroke-linecap" => matches!(value, "butt" | "round" | "square"),
++        "stroke-linejoin" => matches!(value, "miter" | "round" | "bevel"),
++        "stroke-miterlimit" => value.parse::<f64>().is_ok_and(|limit| limit.is_finite() && limit >= 1.0),
++        "stroke-dasharray" => value == "none" || value.split([',', ' ', '\t', '\n', '\r']).filter(|part| !part.is_empty()).all(|part| length(part, 1.0, 16.0).is_some_and(|dash| dash >= 0.0)),
++        _ => true,
++    }
++}
++
++/// 🌊️ Presentation attributes, then style sheet rules by specificity, then the `style` attribute, then `!important`.
++pub fn cascade(tag: &str, attrs: &[XmlAttr], rules: &[Rule], parent: &Computed, notices: &mut Vec<Notice>) -> Computed {
++    let mut stated: BTreeMap<String, (String, bool)> = BTreeMap::new();
++    let mut state = |name: &str, value: &str, important: bool, notices: &mut Vec<Notice>| {
++        let value = value.trim();
++        if !INHERITED.contains(&name) && !OWN.contains(&name) || stated.get(name).is_some_and(|(_, held)| *held && !important) {
++            return;
++        }
++        if matches!(value, "inherit" | "unset" | "initial") || valid(name, value) {
++            stated.insert(name.to_owned(), (value.to_owned(), important));
++        } else {
++            note(notices, SvgLossCode::ValueIgnored, &format!("{name}: {value}"));
++        }
++    };
++    for attr in attrs {
++        state(&attr.name, &attr.value, false, notices);
++    }
++    let classes: Vec<&str> = attribute(attrs, "class").map(|value| value.split_ascii_whitespace().collect()).unwrap_or_default();
++    let id = attribute(attrs, "id");
++    let mut matching: Vec<&Rule> = rules.iter().filter(|rule| rule.tag.as_deref().is_none_or(|wanted| wanted == tag) && rule.ids.iter().all(|wanted| id == Some(wanted.as_str())) && rule.classes.iter().all(|wanted| classes.contains(&wanted.as_str()))).collect();
++    matching.sort_by_key(|rule| rule.weight);
++    for (name, value, important) in matching.iter().flat_map(|rule| &rule.declarations) {
++        state(name, value, *important, notices);
++    }
++    for (name, value, important) in attribute(attrs, "style").map(declarations).unwrap_or_default() {
++        state(&name, &value, important, notices);
++    }
++    let mut computed = Computed { inherited: parent.inherited.clone(), own: BTreeMap::new() };
++    for (name, (value, _)) in stated {
++        let inherited = INHERITED.contains(&name.as_str());
++        match value.as_str() {
++            "inherit" => {
++                if let Some(value) = parent.own.get(&name).filter(|_| !inherited) {
++                    computed.own.insert(name, value.clone());
++                }
++            }
++            "initial" => {
++                computed.inherited.remove(&name);
++            }
++            "unset" => {}
++            _ if inherited => {
++                computed.inherited.insert(name, value);
++            }
++            _ => {
++                computed.own.insert(name, value);
++            }
++        }
++    }
++    computed
++}
++
++/// 🔢️ A number or percentage as a fraction limited to 0..1.
++pub fn fraction(text: &str) -> Option<f64> {
++    let text = text.trim();
++    let value = match text.strip_suffix('%') {
++        Some(percent) => percent.trim().parse::<f64>().ok()? / 100.0,
++        None => text.parse::<f64>().ok()?,
++    };
++    value.is_finite().then(|| value.clamp(0.0, 1.0))
++}
++
++/// 📏️ A CSS length in user units; percentages refer to `whole`, font units to `font`.
++pub fn length(text: &str, whole: f64, font: f64) -> Option<f64> {
++    let text = text.trim();
++    let unit_at = text.char_indices().rev().take_while(|(_, ch)| ch.is_ascii_alphabetic() || *ch == '%').last().map_or(text.len(), |(at, _)| at);
++    let (number, unit) = text.split_at(unit_at);
++    let factor = match unit.to_ascii_lowercase().as_str() {
++        "" | "px" => 1.0,
++        "pt" => 96.0 / 72.0,
++        "pc" => 16.0,
++        "in" => 96.0,
++        "cm" => 96.0 / 2.54,
++        "mm" => 96.0 / 25.4,
++        "q" => 96.0 / 101.6,
++        "em" => font,
++        "ex" => font / 2.0,
++        "rem" => 16.0,
++        "%" => whole / 100.0,
++        _ => return None,
++    };
++    let value = number.trim().parse::<f64>().ok()? * factor;
++    value.is_finite().then_some(value)
++}
++
++fn rgb(r: f64, g: f64, b: f64, a: f64) -> SemioRgba {
++    SemioRgba { r: r.clamp(0.0, 1.0) as f32, g: g.clamp(0.0, 1.0) as f32, b: b.clamp(0.0, 1.0) as f32, a: a.clamp(0.0, 1.0) as f32 }
++}
++
++fn hsl(hue: f64, saturation: f64, lightness: f64, alpha: f64) -> SemioRgba {
++    let channel = |offset: f64| {
++        let k = (offset + hue / 30.0).rem_euclid(12.0);
++        lightness - saturation * lightness.min(1.0 - lightness) * (k - 3.0).min(9.0 - k).clamp(-1.0, 1.0)
++    };
++    rgb(channel(0.0), channel(8.0), channel(4.0), alpha)
++}
++
++/// 🎨️ A CSS colour: hex, `rgb()`, `rgba()`, `hsl()`, `hsla()`, a named colour or `transparent`.
++pub fn colour(text: &str) -> Option<SemioRgba> {
++    let text = text.trim().to_ascii_lowercase();
++    if let Some(hex) = text.strip_prefix('#') {
++        let digits: Vec<u32> = hex.chars().map(|digit| digit.to_digit(16)).collect::<Option<_>>()?;
++        let bytes: Vec<u32> = match digits.len() {
++            3 | 4 => digits.iter().map(|digit| digit * 17).collect(),
++            6 | 8 => digits.chunks(2).map(|pair| pair[0] * 16 + pair[1]).collect(),
++            _ => return None,
++        };
++        let part = |i: usize| f64::from(bytes.get(i).copied().unwrap_or(255)) / 255.0;
++        return Some(rgb(part(0), part(1), part(2), part(3)));
++    }
++    if text == "transparent" {
++        return Some(rgb(0.0, 0.0, 0.0, 0.0));
++    }
++    let Some((function, inner)) = text.strip_suffix(')').and_then(|body| body.split_once('(')) else {
++        let named = NAMED_COLOURS.split(' ').find_map(|row| row.split_once(':').filter(|(name, _)| *name == text).map(|(_, hex)| hex))?;
++        return colour(&format!("#{named}"));
++    };
++    let parts: Vec<&str> = inner.split([',', ' ', '/']).filter(|part| !part.is_empty()).collect();
++    if parts.len() != 3 && parts.len() != 4 {
++        return None;
++    }
++    let alpha = match parts.get(3) {
++        Some(part) => fraction(part)?,
++        None => 1.0,
++    };
++    match function.trim() {
++        "rgb" | "rgba" => {
++            let channel = |part: &str| if part.ends_with('%') { fraction(part) } else { part.parse::<f64>().ok().filter(|value| value.is_finite()).map(|value| value / 255.0) };
++            Some(rgb(channel(parts[0])?, channel(parts[1])?, channel(parts[2])?, alpha))
++        }
++        "hsl" | "hsla" => {
++            let hue = match parts[0].strip_suffix("turn") {
++                Some(turns) => turns.parse::<f64>().ok()? * 360.0,
++                None => parts[0].trim_end_matches("deg").parse::<f64>().ok()?,
++            };
++            hue.is_finite().then_some(())?;
++            Some(hsl(hue, fraction(parts[1])?, fraction(parts[2])?, alpha))
++        }
++        _ => None,
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📐️geometry/🦀️.rs
+@@ -0,0 +1,252 @@
++//! 📐️ Affine maps and path geometry of the SVG import.
++//! @see <https://www.w3.org/TR/SVG11/implnote.html#ArcImplementationNotes>
++
++use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioPoint3, SemioQuaternion, SemioTransform};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::PathSegment;
++
++/// ✖️ `[a, b, c, d, e, f]` as in SVG `matrix()`.
++pub type Matrix = [f64; 6];
++/// 🔲️ `[min x, min y, max x, max y]`.
++pub type Bounds = [f64; 4];
++
++pub const IDENTITY: Matrix = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
++
++/// ✖️ `m ∘ n`: `n` is applied first.
++pub fn multiply(m: Matrix, n: Matrix) -> Matrix {
++    [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]]
++}
++
++pub fn invert(m: Matrix) -> Option<Matrix> {
++    let det = m[0] * m[3] - m[1] * m[2];
++    (det.abs() > 1e-12).then(|| [m[3] / det, -m[1] / det, -m[2] / det, m[0] / det, (m[2] * m[5] - m[3] * m[4]) / det, (m[1] * m[4] - m[0] * m[5]) / det])
++}
++
++pub fn apply(m: Matrix, p: SemioPoint2) -> SemioPoint2 {
++    SemioPoint2 { x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] }
++}
++
++/// 📏️ The mean length scale of the linear part.
++pub fn mean_scale(m: Matrix) -> f64 {
++    (m[0] * m[3] - m[1] * m[2]).abs().sqrt()
++}
++
++/// 🟰️ Whether the map scales all directions alike.
++pub fn is_similarity(m: Matrix) -> bool {
++    let (x, y) = (m[0].hypot(m[1]), m[2].hypot(m[3]));
++    (x - y).abs() <= 1e-9 * x.max(y) && (m[0] * m[2] + m[1] * m[3]).abs() <= 1e-9 * x * y
++}
++
++/// 🧭️ The map as translation, rotation and axis scale; `None` where it skews or collapses.
++pub fn decompose(m: Matrix) -> Option<SemioTransform> {
++    let (sx, column) = (m[0].hypot(m[1]), m[2].hypot(m[3]));
++    if sx <= 1e-12 || (m[0] * m[2] + m[1] * m[3]).abs() > 1e-9 * sx * column {
++        return None;
++    }
++    let theta = m[1].atan2(m[0]);
++    Some(SemioTransform { translation: SemioPoint3 { x: m[4], y: m[5], z: 0.0 }, rotation: SemioQuaternion { x: 0.0, y: 0.0, z: (theta / 2.0).sin(), w: (theta / 2.0).cos() }, scale: SemioPoint3 { x: sx, y: (m[0] * m[3] - m[1] * m[2]) / sx, z: 1.0 } })
++}
++
++pub fn matrix_of(t: &SemioTransform) -> Matrix {
++    let (sin, cos) = (2.0 * t.rotation.z.atan2(t.rotation.w)).sin_cos();
++    [cos * t.scale.x, sin * t.scale.x, -sin * t.scale.y, cos * t.scale.y, t.translation.x, t.translation.y]
++}
++
++fn point(x: f64, y: f64) -> SemioPoint2 {
++    SemioPoint2 { x, y }
++}
++
++/// ⭕️ A circle or ellipse as two true elliptical arcs.
++pub fn ellipse(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<PathSegment> {
++    vec![
++        PathSegment::MoveTo { to: point(cx + rx, cy) },
++        PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: true, sweep: true, to: point(cx - rx, cy) },
++        PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: true, sweep: true, to: point(cx + rx, cy) },
++        PathSegment::Close,
++    ]
++}
++
++/// 🔲️ A rectangle, its corners rounded where both radii are positive.
++pub fn rectangle(x: f64, y: f64, width: f64, height: f64, rx: f64, ry: f64) -> Vec<PathSegment> {
++    let (right, bottom) = (x + width, y + height);
++    let (rx, ry) = (rx.min(width / 2.0), ry.min(height / 2.0));
++    if !(rx > 0.0 && ry > 0.0) {
++        return vec![PathSegment::MoveTo { to: point(x, y) }, PathSegment::LineTo { to: point(right, y) }, PathSegment::LineTo { to: point(right, bottom) }, PathSegment::LineTo { to: point(x, bottom) }, PathSegment::Close];
++    }
++    let corner = |to: SemioPoint2| PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: false, sweep: true, to };
++    vec![
++        PathSegment::MoveTo { to: point(x + rx, y) },
++        PathSegment::LineTo { to: point(right - rx, y) },
++        corner(point(right, y + ry)),
++        PathSegment::LineTo { to: point(right, bottom - ry) },
++        corner(point(right - rx, bottom)),
++        PathSegment::LineTo { to: point(x + rx, bottom) },
++        corner(point(x, bottom - ry)),
++        PathSegment::LineTo { to: point(x, y + ry) },
++        corner(point(x + rx, y)),
++        PathSegment::Close,
++    ]
++}
++
++/// 🌙️ One elliptical arc as cubic pieces of at most a quarter turn.
++fn arc_cubics(from: SemioPoint2, rx: f64, ry: f64, degrees: f64, large: bool, sweep: bool, to: SemioPoint2, out: &mut Vec<PathSegment>) {
++    let (mut rx, mut ry) = (rx.abs(), ry.abs());
++    if rx == 0.0 || ry == 0.0 || (from.x == to.x && from.y == to.y) {
++        out.push(PathSegment::LineTo { to });
++        return;
++    }
++    let (sin, cos) = degrees.to_radians().sin_cos();
++    let (dx, dy) = ((from.x - to.x) / 2.0, (from.y - to.y) / 2.0);
++    let (x, y) = (cos * dx + sin * dy, -sin * dx + cos * dy);
++    let lambda = (x / rx).powi(2) + (y / ry).powi(2);
++    if lambda > 1.0 {
++        rx *= lambda.sqrt();
++        ry *= lambda.sqrt();
++    }
++    let below = (rx * y).powi(2) + (ry * x).powi(2);
++    let factor = (((rx * ry).powi(2) - below) / below).max(0.0).sqrt() * if large == sweep { -1.0 } else { 1.0 };
++    let (cxp, cyp) = (factor * rx * y / ry, -factor * ry * x / rx);
++    let (cx, cy) = (cos * cxp - sin * cyp + (from.x + to.x) / 2.0, sin * cxp + cos * cyp + (from.y + to.y) / 2.0);
++    let start = ((y - cyp) / ry).atan2((x - cxp) / rx);
++    let mut delta = ((-y - cyp) / ry).atan2((-x - cxp) / rx) - start;
++    if sweep && delta < 0.0 {
++        delta += std::f64::consts::TAU;
++    } else if !sweep && delta > 0.0 {
++        delta -= std::f64::consts::TAU;
++    }
++    let pieces = (delta.abs() / std::f64::consts::FRAC_PI_2).ceil().max(1.0) as usize;
++    let step = delta / pieces as f64;
++    let handle = 4.0 / 3.0 * (step / 4.0).tan();
++    let at = |angle: f64| point(cx + rx * angle.cos() * cos - ry * angle.sin() * sin, cy + rx * angle.cos() * sin + ry * angle.sin() * cos);
++    let slope = |angle: f64| (-rx * angle.sin() * cos - ry * angle.cos() * sin, -rx * angle.sin() * sin + ry * angle.cos() * cos);
++    for piece in 0..pieces {
++        let (a, b) = (start + step * piece as f64, start + step * (piece + 1) as f64);
++        let (p, q, ta, tb) = (at(a), if piece + 1 == pieces { to } else { at(b) }, slope(a), slope(b));
++        out.push(PathSegment::CubicTo { c1: point(p.x + handle * ta.0, p.y + handle * ta.1), c2: point(q.x - handle * tb.0, q.y - handle * tb.1), to: q });
++    }
++}
++
++/// 🛤️ The path without elliptical arcs.
++pub fn without_arcs(segments: &[PathSegment]) -> Vec<PathSegment> {
++    let mut out = Vec::with_capacity(segments.len());
++    let (mut at, mut start) = (point(0.0, 0.0), point(0.0, 0.0));
++    for segment in segments {
++        match *segment {
++            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => arc_cubics(at, rx, ry, x_rotation, large_arc, sweep, to, &mut out),
++            _ => out.push(segment.clone()),
++        }
++        match *segment {
++            PathSegment::MoveTo { to } => (at, start) = (to, to),
++            PathSegment::LineTo { to } | PathSegment::QuadTo { to, .. } | PathSegment::CubicTo { to, .. } | PathSegment::ArcTo { to, .. } => at = to,
++            PathSegment::Close => at = start,
++        }
++    }
++    out
++}
++
++/// 🔀️ The path mapped by `m`; arcs become cubic pieces.
++pub fn transform(segments: &[PathSegment], m: Matrix) -> Vec<PathSegment> {
++    if m == IDENTITY {
++        return segments.to_vec();
++    }
++    without_arcs(segments)
++        .into_iter()
++        .map(|segment| match segment {
++            PathSegment::MoveTo { to } => PathSegment::MoveTo { to: apply(m, to) },
++            PathSegment::LineTo { to } => PathSegment::LineTo { to: apply(m, to) },
++            PathSegment::QuadTo { c, to } => PathSegment::QuadTo { c: apply(m, c), to: apply(m, to) },
++            PathSegment::CubicTo { c1, c2, to } => PathSegment::CubicTo { c1: apply(m, c1), c2: apply(m, c2), to: apply(m, to) },
++            other => other,
++        })
++        .collect()
++}
++
++pub fn unite(a: Option<Bounds>, b: Option<Bounds>) -> Option<Bounds> {
++    match (a, b) {
++        (Some(a), Some(b)) => Some([a[0].min(b[0]), a[1].min(b[1]), a[2].max(b[2]), a[3].max(b[3])]),
++        (a, b) => a.or(b),
++    }
++}
++
++fn include(bounds: &mut Option<Bounds>, p: SemioPoint2) {
++    *bounds = unite(*bounds, Some([p.x, p.y, p.x, p.y]));
++}
++
++fn roots(a: f64, b: f64, c: f64) -> [Option<f64>; 2] {
++    if a.abs() < 1e-12 {
++        return [(b.abs() > 1e-12).then(|| -c / b), None];
++    }
++    let disc = b * b - 4.0 * a * c;
++    if disc < 0.0 {
++        return [None, None];
++    }
++    [Some((-b + disc.sqrt()) / (2.0 * a)), Some((-b - disc.sqrt()) / (2.0 * a))]
++}
++
++fn cubic_at(p: [SemioPoint2; 4], t: f64) -> SemioPoint2 {
++    let u = 1.0 - t;
++    let w = [u * u * u, 3.0 * u * u * t, 3.0 * u * t * t, t * t * t];
++    point((0..4).map(|i| w[i] * p[i].x).sum(), (0..4).map(|i| w[i] * p[i].y).sum())
++}
++
++fn include_cubic(bounds: &mut Option<Bounds>, p: [SemioPoint2; 4]) {
++    include(bounds, p[0]);
++    include(bounds, p[3]);
++    for [a, b, c, d] in [p.map(|p| p.x), p.map(|p| p.y)] {
++        for t in roots(3.0 * (-a + 3.0 * b - 3.0 * c + d), 6.0 * (a - 2.0 * b + c), 3.0 * (b - a)).into_iter().flatten().filter(|t| *t > 0.0 && *t < 1.0) {
++            include(bounds, cubic_at(p, t));
++        }
++    }
++}
++
++/// 🔲️ The tight bounding box of the drawn geometry.
++pub fn bounds(segments: &[PathSegment]) -> Option<Bounds> {
++    let mut found = None;
++    let (mut at, mut start) = (point(0.0, 0.0), point(0.0, 0.0));
++    for segment in without_arcs(segments) {
++        match segment {
++            PathSegment::MoveTo { to } => {
++                include(&mut found, to);
++                (at, start) = (to, to);
++            }
++            PathSegment::LineTo { to } => {
++                include(&mut found, to);
++                at = to;
++            }
++            PathSegment::QuadTo { c, to } => {
++                let third = |end: SemioPoint2| point(end.x + 2.0 / 3.0 * (c.x - end.x), end.y + 2.0 / 3.0 * (c.y - end.y));
++                include_cubic(&mut found, [at, third(at), third(to), to]);
++                at = to;
++            }
++            PathSegment::CubicTo { c1, c2, to } => {
++                include_cubic(&mut found, [at, c1, c2, to]);
++                at = to;
++            }
++            _ => at = start,
++        }
++    }
++    found
++}
++
++/// 🧮️ Twice the signed area of the polygon through the segment ends.
++pub fn signed_area(segments: &[PathSegment]) -> f64 {
++    let points: Vec<SemioPoint2> = without_arcs(segments).iter().filter_map(end).collect();
++    (0..points.len()).map(|i| (points[i], points[(i + 1) % points.len()])).map(|(a, b)| a.x * b.y - b.x * a.y).sum()
++}
++
++fn end(segment: &PathSegment) -> Option<SemioPoint2> {
++    match *segment {
++        PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::QuadTo { to, .. } | PathSegment::CubicTo { to, .. } | PathSegment::ArcTo { to, .. } => Some(to),
++        PathSegment::Close => None,
++    }
++}
++
++/// ▭️ The box of a path that is one axis-parallel rectangle.
++pub fn as_rectangle(segments: &[PathSegment]) -> Option<Bounds> {
++    let lines = segments.iter().enumerate().all(|(i, segment)| matches!((i, segment), (0, PathSegment::MoveTo { .. }) | (1.., PathSegment::LineTo { .. } | PathSegment::Close)));
++    let mut corners: Vec<SemioPoint2> = segments.iter().filter_map(end).collect();
++    if corners.len() == 5 && corners[0] == corners[4] {
++        corners.pop();
++    }
++    let parallel = corners.len() == 4 && (0..4).all(|i| (corners[i].x == corners[(i + 1) % 4].x) != (corners[i].y == corners[(i + 1) % 4].y));
++    (lines && parallel).then(|| bounds(segments)).flatten()
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/📣️loss/🦀️.rs
+@@ -0,0 +1,74 @@
++//! 📣️ What the SVG import had to adjust or leave out, as shared notices; wording fixture `🧫️fixtures/📣️.json`.
++
++use semio_s_artifact_stdio_semio_drawing::io::refusal::Notice;
++
++macro_rules! losses {
++    ($($code:ident $key:literal $en:literal $de:literal)*) => {
++        /// 🩹️ One kind of adjustment of an SVG import.
++        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
++        pub enum SvgLossCode { $($code),* }
++
++        impl SvgLossCode {
++            /// 📚️ Every code.
++            pub const ALL: &'static [Self] = &[$(Self::$code),*];
++
++            /// 🔤️ The fixture key of this code.
++            pub const fn key(self) -> &'static str {
++                match self { $(Self::$code => $key),* }
++            }
++
++            /// 💬️ The English and German sentences of this code.
++            pub const fn sentences(self) -> (&'static str, &'static str) {
++                match self { $(Self::$code => ($en, $de)),* }
++            }
++        }
++    };
++}
++
++losses! {
++    StyleRule "styleRule" "a style sheet rule with an unsupported selector is ignored" "eine Stylesheet-Regel mit nicht unterstütztem Selektor wird ignoriert"
++    ValueIgnored "valueIgnored" "an invalid or unsupported value is ignored" "ein ungültiger oder nicht unterstützter Wert wird ignoriert"
++    DataTruncated "dataTruncated" "path or point data is read up to its first error" "Pfad- oder Punktdaten werden bis zum ersten Fehler gelesen"
++    HiddenDropped "hiddenDropped" "a hidden element is left out" "ein ausgeblendetes Element wird weggelassen"
++    ElementDropped "elementDropped" "an element without a drawing equivalent is left out" "ein Element ohne Entsprechung in der Zeichnung wird weggelassen"
++    AnimationDropped "animationDropped" "animations and scripts are left out" "Animationen und Skripte werden weggelassen"
++    ReferenceMissing "referenceMissing" "a reference to a missing element is ignored" "ein Verweis auf ein fehlendes Element wird ignoriert"
++    ReferenceCut "referenceCut" "a reference loop or too large expansion is cut off" "eine Verweisschleife oder zu große Vervielfältigung wird abgeschnitten"
++    EffectDropped "effectDropped" "a mask, filter, marker or blend effect is not applied" "ein Masken-, Filter-, Markierungs- oder Mischeffekt wird nicht angewendet"
++    PatternDropped "patternDropped" "a pattern fill is replaced by its fallback colour or left out" "eine Musterfüllung wird durch ihre Ersatzfarbe ersetzt oder weggelassen"
++    GradientSpread "gradientSpread" "a repeating or reflecting gradient ends in its outer colours" "ein wiederholender oder spiegelnder Verlauf endet in seinen Randfarben"
++    GradientFocal "gradientFocal" "the focal point of a radial gradient is moved to its centre" "der Brennpunkt eines Radialverlaufs wird in dessen Mitte gelegt"
++    StrokeGradient "strokeGradient" "a gradient on a stroke is replaced by its average colour" "ein Verlauf auf einer Kontur wird durch seine mittlere Farbe ersetzt"
++    TextGradient "textGradient" "a gradient sized by the text box is replaced by its average colour" "ein auf den Textrahmen bezogener Verlauf wird durch seine mittlere Farbe ersetzt"
++    ClipRule "clipRule" "the even-odd clip rule is read as non-zero" "die Beschnittregel evenodd wird als nonzero gelesen"
++    ClipNested "clipNested" "of two nested clip paths only one is kept" "von zwei verschachtelten Beschnittpfaden bleibt nur einer"
++    ClipUnion "clipUnion" "overlapping shapes of one clip path may cancel each other" "überlappende Formen eines Beschnittpfads können sich gegenseitig aufheben"
++    ClipContent "clipContent" "text or a shape function in a clip path is not applied" "Text oder eine Formfunktion in einem Beschnittpfad wird nicht angewendet"
++    ClippedAway "clippedAway" "an element clipped away completely is left out" "ein vollständig weggeschnittenes Element wird weggelassen"
++    GroupOpacity "groupOpacity" "the opacity of a group is applied to each of its shapes" "die Deckkraft einer Gruppe wird auf jede ihrer Formen angewendet"
++    ImageEffect "imageEffect" "opacity or clipping of an image is not kept" "Deckkraft oder Beschnitt eines Bildes bleibt nicht erhalten"
++    ImageSkewed "imageSkewed" "a skewed image is placed without its skew" "ein geschertes Bild wird ohne seine Scherung platziert"
++    ImageDropped "imageDropped" "an image that is not embedded as base64 data is left out" "ein nicht als Base64-Daten eingebettetes Bild wird weggelassen"
++    DashOffset "dashOffset" "the dash offset adds a dot at round or square line ends" "der Strichversatz ergänzt bei runden oder eckigen Linienenden einen Punkt"
++    StrokeUnevenScale "strokeUnevenScale" "a stroke under an uneven scale or skew keeps its average width" "eine Kontur unter ungleicher Skalierung oder Scherung behält ihre mittlere Breite"
++    TextRunsMerged "textRunsMerged" "positioned or styled text runs are merged into one text" "positionierte oder gestaltete Textabschnitte werden zu einem Text zusammengefasst"
++    TextStyle "textStyle" "anchor, weight, slant, spacing and decoration of text are not stored" "Ausrichtung, Stärke, Neigung, Abstände und Auszeichnung von Text werden nicht gespeichert"
++    TextMetadata "textMetadata" "a font family or size that cannot be stored is left out" "eine nicht speicherbare Schriftfamilie oder Schriftgröße wird weggelassen"
++    ViewportScale "viewportScale" "the drawing keeps the view box units, not the stated page size" "die Zeichnung behält die Einheiten der viewBox, nicht die angegebene Seitengröße"
++}
++
++impl SvgLossCode {
++    /// 📣️ The shared notice of this adjustment about `subject`, the first element or value it concerns.
++    pub fn notice(self, subject: &str) -> Notice {
++        let (en, de) = self.sentences();
++        Notice::new(&format!("import.{}", self.key()), &[("subject", subject.to_string())], format!("{en}: {subject}"), format!("{de}: {subject}"))
++    }
++}
++
++/// 📝️ Records `code` once per import, keeping the first subject it concerned.
++pub fn note(notices: &mut Vec<Notice>, code: SvgLossCode, subject: &str) {
++    let notice = code.notice(subject);
++    if !notices.iter().any(|held| held.code == notice.code) {
++        notices.push(notice);
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -1,55 +1,48 @@
+-//! 📥️ `svg` (1.1) → `s.stdio.semio/v1/drawing` — the richest bridge in this group: recursive
+-//! `SvgElement` tree (svg's own typed view, materialized on demand from `SvgSnapshot.doc` via
+-//! `svg_element_from_xml_node` — zero XML re-parsing here) to recursive `DrawNode` tree, both
+-//! genuinely walked, not flattened.
++//! 📥️ `svg` (1.1) → `s.stdio.semio/v1/drawing`: the XML tree of an SVG document walked into the recursive `DrawNode` scene graph.
+ //!
+-//! Real, non-trivial mapping work done here (not a field copy):
+-//! - Every shape primitive (`rect`/`circle`/`ellipse`/`line`/`polyline`/`polygon`) is converted to
+-//!   an equivalent `Path` — geometrically exact for circle/ellipse (two true elliptical arcs, not
+-//!   a polygon approximation), a documented normal-form NORMALIZATION (mirrors dxf's own
+-//!   `print_dxf_document` "documented NORMAL FORM" precedent) rather than a lossy one.
+-//! - `path`'s `d` mini-language is fully RESOLVED (relative→absolute, `H`/`V` expansion, `S`/`T`
+-//!   reflected-control-point resolution) into `PathSegment`'s absolute-only shape — real path
+-//!   grammar interpretation, not a syntax-preserving passthrough.
+-//! - `g`'s `transform` list is composed into one `Matrix2D` (svg's own `transform_ops_to_matrix`)
+-//!   then DECOMPOSED into `SemioTransform`'s translation+rotation+scale — real 2D affine algebra.
++//! - Every shape becomes a `Path`; circles, ellipses and rounded corners stay true elliptical arcs.
++//! - Paint is cascaded (presentation attributes, simple style sheet selectors, `style`, inheritance, `currentColor`); linear and radial
++//!   gradients and clip paths become `DrawPaint`; `use`, `symbol`, nested `svg`, `switch` and `a` are expanded.
++//! - `viewBox` offsets and `transform` lists become group transforms; a skewing map is applied to the geometry itself.
++//! - Only text that is no XML or has no `svg` root is refused. Everything the drawing cannot hold is adjusted or left out and reported
++//!   once per kind as an `import.<key>` notice.
+ //!
+-//! Honest lossy points (documented, never fabricated):
+-//! - Shear/skew components of a transform are dropped in the rotation+scale decomposition
+-//!   (`SemioTransform` has no shear field) — a real, standard SVD-free 2x2 decomposition
+-//!   approximation, not a silent truncation: any pure translate/rotate/uniform-or-axis-scale
+-//!   transform round-trips exactly; a sheared one does not.
+-//! - `text`/`tspan` children are flattened to one concatenated string on `DrawNode::Text.value`;
+-//!   per-`tspan` `x`/`y`/style are dropped (`DrawNode::Text` has one `at` point, no run list).
+-//! - `defs`/`linearGradient`/`radialGradient`/`stop`/`use` have no `DrawNode` equivalent (gradients
+-//!   and instancing aren't part of this subset's style/scene-graph model) and are dropped.
+-//! - Only ONE convention is defined for embedded raster: an `Unknown{name:"image",..}` element
+-//!   (svg's own typed model has no `<image>` variant) with an `href`/`xlink:href` `data:` URI is
+-//!   decoded into `DrawNode::Image`; any other `Unknown` element is dropped.
+-//! - Colors are read from `fill`/`stroke` presentation attrs ONLY in the `#rgb`, `#rrggbb[aa]`,
+-//!   `rgb(r,g,b)` and `rgba(r,g,b,a)` forms, with `fill-opacity`/`stroke-opacity` multiplied into
+-//!   the alpha; general CSS color syntax (named colors, `hsl()`, `currentColor`, …) is not parsed and
+-//!   yields no color. A shape with any presentation attribute but no `fill` keeps SVG's black fill.
+-//! - An element with `display="none"` is not imported; a leading `<rect id="canvas-background">`
+-//!   becomes the canvas background.
++//! @see <https://www.w3.org/TR/SVG11/>
+ 
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
+-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioQuaternion;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioRgba;
+ use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawLayer, DrawNode, DrawLineCap, DrawLineJoin, DrawPaint, DrawStyle, PathSegment, SemioDrawingSnapshot, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
++use semio_s_artifact_stdio_semio_drawing::io::refusal::{Notice, Noticed};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawGradient, DrawGradientKind, DrawGradientStop, DrawLayer, DrawLineCap, DrawLineJoin, DrawNode, DrawPaint, DrawStyle, DrawingNamedFamily, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_s_artifact_stdio_svg::{
+-    schema::snapshot::{ transform_ops_to_matrix, CommonAttrs, Matrix2D, PathCommand, SvgElement, ViewBox},
++    schema::snapshot::{transform_ops_to_matrix, PathCommand},
+     SvgSnapshot,
+ };
+-use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr,XmlDocument};
+-use semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::attributes::{svg_element_from_xml_node,native_svg_node};
++use semio_s_artifact_stdio_svg::standards::v1_1::subsets::base::io::text::snapshot::attributes::{native_svg_node, parse_path_data, parse_points, parse_transform_list, parse_view_box, path_data_prefix, points_prefix};
++use semio_s_artifact_stdio_xml::schema::snapshot::{XmlAttr, XmlDocument, XmlNode};
++use semio_s_artifact_stdio_xml::standards::v1_0::subsets::base::io::text::snapshot::xml_document_from_text;
++use std::collections::BTreeMap;
+ 
++#[path = "🎨️style/🦀️.rs"]
++mod style;
++#[path = "📐️geometry/🦀️.rs"]
++mod geometry;
++#[path = "📣️loss/🦀️.rs"]
++mod loss;
++
++pub use loss::SvgLossCode;
++use geometry::{Bounds, Matrix, IDENTITY};
++use style::{attribute, cascade, colour, fraction, length, Computed, Rule};
++
+ const FROM_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.svg", standard: StandardId("1.1"), subset: SubsetId::ANY };
+ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("drawing") };
+ 
++/// 🧯️ The most elements one import expands `use` references into.
++const ELEMENT_BUDGET: usize = 100_000;
++const REFERENCE_DEPTH: usize = 32;
++const BLACK: SemioRgba = SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
++
+ //#region 🔖️PathResolve
+ /// 🖊️ Real `d`-grammar interpretation: relative→absolute, `H`/`V` expansion, `S`/`T` reflected
+ /// control points — walks the command list with a running current/subpath-start point, exactly
+@@ -148,110 +141,10 @@
+     }
+     segs
+ }
+-
+-/// ⭕️ Exact 4-quadrant circle/ellipse via two true elliptical arcs (real geometry, not a
+-/// polygon approximation).
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn ellipse_path(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<PathSegment> {
+-    vec![
+-        PathSegment::MoveTo { to: SemioPoint2 { x: cx + rx, y: cy } },
+-        PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: true, sweep: true, to: SemioPoint2 { x: cx - rx, y: cy } },
+-        PathSegment::ArcTo { rx, ry, x_rotation: 0.0, large_arc: true, sweep: true, to: SemioPoint2 { x: cx + rx, y: cy } },
+-        PathSegment::Close,
+-    ]
+-}
+ //#endregion 🔖️PathResolve
+ 
+-//#region 🔖️TransformDecompose
+-/// ✖️ Standard 2x2-linear-part decomposition into rotation + axis scale (drops shear — see
+-/// module doc). `SemioTransform`'s rotation is Z-axis-only (2D bridge).
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn matrix_to_semio_transform(m: &Matrix2D) -> SemioTransform {
+-    let sx = (m.a * m.a + m.b * m.b).sqrt();
+-    let det = m.a * m.d - m.b * m.c;
+-    let sy = if sx != 0.0 { det / sx } else { 0.0 };
+-    let theta = m.b.atan2(m.a);
+-    SemioTransform { translation: SemioPoint3 { x: m.e, y: m.f, z: 0.0 }, rotation: SemioQuaternion { x: 0.0, y: 0.0, z: (theta / 2.0).sin(), w: (theta / 2.0).cos() }, scale: SemioPoint3 { x: sx, y: sy, z: 1.0 } }
+-}
+-//#endregion 🔖️TransformDecompose
+-
+-//#region 🔖️Style
+-/// 🎨️ Parses the `#rgb`, `#rrggbb[aa]`, `rgb()` and `rgba()` color forms — see module doc's color-support note.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn parse_color(s: &str) -> Option<SemioRgba> {
+-    let s = s.trim();
+-    if let Some(hex) = s.strip_prefix('#') {
+-        let digits: Vec<u8> = hex.chars().map(|digit| digit.to_digit(16).map(|value| value as u8)).collect::<Option<_>>()?;
+-        let bytes: Vec<u8> = if digits.len() == 3 { digits.iter().map(|digit| digit * 17).collect() } else { digits.chunks(2).map(|pair| pair.iter().fold(0, |value, digit| value * 16 + digit)).collect() };
+-        return match (digits.len(), bytes.as_slice()) {
+-            (3 | 6, [r, g, b]) => Some(SemioRgba { r: *r as f32 / 255.0, g: *g as f32 / 255.0, b: *b as f32 / 255.0, a: 1.0 }),
+-            (8, [r, g, b, a]) => Some(SemioRgba { r: *r as f32 / 255.0, g: *g as f32 / 255.0, b: *b as f32 / 255.0, a: *a as f32 / 255.0 }),
+-            _ => None,
+-        };
+-    }
+-    let inner = s.strip_prefix("rgba(").or_else(|| s.strip_prefix("rgb("))?.strip_suffix(')')?;
+-    let parts: Vec<f64> = inner.split(',').map(|part| part.trim().parse::<f64>().ok()).collect::<Option<_>>()?;
+-    match parts[..] {
+-        [r, g, b] => Some(SemioRgba { r: (r / 255.0) as f32, g: (g / 255.0) as f32, b: (b / 255.0) as f32, a: 1.0 }),
+-        [r, g, b, a] => Some(SemioRgba { r: (r / 255.0) as f32, g: (g / 255.0) as f32, b: (b / 255.0) as f32, a: a as f32 }),
+-        _ => None,
+-    }
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn translucent(color: Option<SemioRgba>, opacity: Option<&str>) -> Option<SemioRgba> {
+-    let opacity = opacity.and_then(|s| s.trim().parse::<f32>().ok()).unwrap_or(1.0);
+-    color.map(|color| SemioRgba { a: color.a * opacity.clamp(0.0, 1.0), ..color })
+-}
+-
+-/// 🖌️ The caps, joins, miter limit, fill rule and dashes of an element, stated as attributes or style properties.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn stroke_paint(common: &CommonAttrs) -> Option<DrawPaint> {
+-    let property = |name: &str| common.presentation.extra_style.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str()).or_else(|| common.extra_attrs.iter().find(|attr| attr.name == name).map(|attr| attr.value.as_str())).map(str::trim);
+-    let paint = DrawPaint {
+-        cap: property("stroke-linecap").and_then(|cap| match cap { "butt" => Some(DrawLineCap::Butt), "round" => Some(DrawLineCap::Round), "square" => Some(DrawLineCap::Square), _ => None }),
+-        join: property("stroke-linejoin").and_then(|join| match join { "miter" => Some(DrawLineJoin::Miter), "round" => Some(DrawLineJoin::Round), "bevel" => Some(DrawLineJoin::Bevel), _ => None }),
+-        miter_limit: property("stroke-miterlimit").and_then(|limit| limit.parse::<f64>().ok()).filter(|limit| limit.is_finite() && *limit >= 1.0),
+-        fill_rule: property("fill-rule").and_then(|rule| (rule == "evenodd").then_some(DrawFillRule::Evenodd)),
+-        dash: property("stroke-dasharray").and_then(|dash| dash.split([',', ' ']).filter(|part| !part.is_empty()).map(|part| part.parse::<f64>().ok().filter(|length| length.is_finite() && *length >= 0.0)).collect::<Option<Vec<_>>>()).filter(|dash| dash.iter().any(|length| *length > 0.0)).unwrap_or_default(),
+-        ..DrawPaint::default()
+-    };
+-    (!paint.is_plain()).then_some(paint)
+-}
+-
+-/// 🎨️ Builds (and interns, by value equality) a `DrawStyle` from an `SvgElement::*`'s
+-/// `CommonAttrs.presentation`, returning its name if any real presentation attribute was set.
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn intern_style(styles: &mut Vec<DrawStyle>, common: &CommonAttrs) -> Option<String> {
+-    let p = &common.presentation;
+-    let stroke_width = p.stroke_width.as_deref().and_then(|s| s.trim().parse::<f64>().ok());
+-    let opacity = p.opacity.as_deref().and_then(|s| s.trim().parse::<f32>().ok());
+-    let paint = stroke_paint(common);
+-    if p.fill.is_none() && p.stroke.is_none() && p.fill_opacity.is_none() && stroke_width.is_none() && opacity.is_none() && paint.is_none() {
+-        return None;
+-    }
+-    let fill = translucent(parse_color(p.fill.as_deref().unwrap_or("#000000")), p.fill_opacity.as_deref());
+-    let stroke = translucent(p.stroke.as_deref().and_then(parse_color), p.stroke_opacity.as_deref());
+-    if let Some(style) = styles.iter().find(|style| style.fill == fill && style.stroke == stroke && style.stroke_width == stroke_width && style.opacity == opacity && style.paint == paint) {
+-        return Some(style.name.clone());
+-    }
+-    let name = format!("style{}", styles.len());
+-    styles.push(DrawStyle { name: name.clone(), fill, stroke, stroke_width, opacity, paint });
+-    Some(name)
+-}
+-
++//#region 🔖️Values
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn hidden(element: &SvgElement) -> bool {
+-    let common = match element {
+-        SvgElement::Rect { common, .. } | SvgElement::Circle { common, .. } | SvgElement::Ellipse { common, .. } | SvgElement::Line { common, .. } | SvgElement::Polyline { common, .. } | SvgElement::Polygon { common, .. } | SvgElement::Path { common, .. } | SvgElement::Group { common, .. } | SvgElement::Text { common, .. } => common,
+-        _ => return false,
+-    };
+-    common.extra_attrs.iter().any(|attr| attr.name == "display" && attr.value == "none")
+-}
+-//#endregion 🔖️Style
+-
+-//#region 🔖️ElementWalk
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ fn decode_data_uri(href: &str) -> Option<(String, Vec<u8>)> {
+     let rest = href.strip_prefix("data:")?;
+     let (meta, data) = rest.split_once(',')?;
+@@ -295,91 +188,865 @@
+     Some(out)
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn draw_node_from_svg(el: &SvgElement, styles: &mut Vec<DrawStyle>) -> Option<DrawNode> {
+-    if hidden(el) {
+-        return None;
++fn element_parts(node: &XmlNode) -> Option<(&str, &[XmlAttr], &[XmlNode])> {
++    match node {
++        XmlNode::Element { name, attrs, children } => Some((name.strip_prefix("svg:").unwrap_or(name), attrs, children)),
++        _ => None,
+     }
+-    match el {
+-        SvgElement::Rect { common, x, y, width, height, .. } => {
+-            let style = intern_style(styles, common);
+-            Some(DrawNode::Path {
+-                segments: vec![
+-                    PathSegment::MoveTo { to: SemioPoint2 { x: *x, y: *y } },
+-                    PathSegment::LineTo { to: SemioPoint2 { x: x + width, y: *y } },
+-                    PathSegment::LineTo { to: SemioPoint2 { x: x + width, y: y + height } },
+-                    PathSegment::LineTo { to: SemioPoint2 { x: *x, y: y + height } },
+-                    PathSegment::Close,
+-                ],
+-                style,
+-            })
++}
++
++fn link(attrs: &[XmlAttr]) -> Option<&str> {
++    attribute(attrs, "href").or_else(|| attribute(attrs, "xlink:href")).map(str::trim)
++}
++
++/// 🔗️ The fragment of `url(#id)` and what follows it.
++fn reference(value: &str) -> Option<(&str, &str)> {
++    let (inner, rest) = value.trim().strip_prefix("url(")?.split_once(')')?;
++    let id = inner.trim().trim_matches(|ch| ch == '"' || ch == '\'').strip_prefix('#')?;
++    Some((id, rest.trim()))
++}
++
++fn mean(stops: &[DrawGradientStop]) -> SemioRgba {
++    let part = |read: fn(SemioRgba) -> f32| stops.iter().map(|stop| read(stop.color)).sum::<f32>() / stops.len().max(1) as f32;
++    SemioRgba { r: part(|c| c.r), g: part(|c| c.g), b: part(|c| c.b), a: part(|c| c.a) }
++}
++
++/// 🌀️ The dash pattern that starts `offset` into `dash`; the flag says whether it starts inside a gap.
++fn shifted_dash(dash: &[f64], offset: f64) -> (Vec<f64>, bool) {
++    let mut left = offset.rem_euclid(dash.iter().sum());
++    let Some(at) = dash.iter().position(|length| {
++        let inside = left < *length;
++        if !inside {
++            left -= length;
+         }
+-        SvgElement::Circle { common, cx, cy, r } => {
+-            let style = intern_style(styles, common);
+-            Some(DrawNode::Path { segments: ellipse_path(*cx, *cy, *r, *r), style })
+-        }
+-        SvgElement::Ellipse { common, cx, cy, rx, ry } => {
+-            let style = intern_style(styles, common);
+-            Some(DrawNode::Path { segments: ellipse_path(*cx, *cy, *rx, *ry), style })
+-        }
+-        SvgElement::Line { common, x1, y1, x2, y2 } => {
+-            let style = intern_style(styles, common);
+-            Some(DrawNode::Path { segments: vec![PathSegment::MoveTo { to: SemioPoint2 { x: *x1, y: *y1 } }, PathSegment::LineTo { to: SemioPoint2 { x: *x2, y: *y2 } }], style })
+-        }
+-        SvgElement::Polyline { common, points } | SvgElement::Polygon { common, points } => {
+-            let style = intern_style(styles, common);
+-            let mut segments: Vec<PathSegment> = points.iter().enumerate().map(|(i, (x, y))| if i == 0 { PathSegment::MoveTo { to: SemioPoint2 { x: *x, y: *y } } } else { PathSegment::LineTo { to: SemioPoint2 { x: *x, y: *y } } }).collect();
+-            if matches!(el, SvgElement::Polygon { .. }) {
+-                segments.push(PathSegment::Close);
+-            }
+-            Some(DrawNode::Path { segments, style })
+-        }
+-        SvgElement::Path { common, d } => {
+-            let style = intern_style(styles, common);
+-            Some(DrawNode::Path { segments: resolve_path_commands(d), style })
+-        }
+-        SvgElement::Group { common, children } => {
+-            let transform = common.transform.as_ref().map_or_else(SemioTransform::identity, |ops| matrix_to_semio_transform(&transform_ops_to_matrix(ops)));
+-            Some(DrawNode::Group { transform, children: children.iter().filter_map(|c| draw_node_from_svg(c, styles)).collect() })
+-        }
+-        SvgElement::Text { common, x, y, children } => {
+-            let style = intern_style(styles, common);
+-            let value = flatten_text(children);
+-            let family = match &common.presentation.font_family { Some(value) => Some(DrawingNamedFamily::new(value.clone()).ok()?), None => None };
+-            let size = match &common.presentation.font_size { Some(value) => Some(DrawingSourceTextSize::expression(value.clone()).ok()?), None => None };
+-            let transform = common.transform.as_ref().map(|ops| { let m = transform_ops_to_matrix(ops); DrawingTextAffine { a: m.a, b: m.b, c: m.c, d: m.d, e: m.e, f: m.f } });
+-            let metadata = if family.is_some() || size.is_some() || transform.is_some() { Some(DrawingSourceTextMetadata { family, size, transform }) } else { None };
+-            Some(DrawNode::Text { value, at: SemioPoint2 { x: x.unwrap_or(0.0), y: y.unwrap_or(0.0) }, style, metadata })
+-        }
+-        SvgElement::Unknown { name, attrs, .. } if name == "image" => {
+-            let href = attrs.iter().find(|a| a.name == "href" || a.name == "xlink:href")?;
+-            let (mime, bytes) = decode_data_uri(&href.value)?;
+-            let at = SemioPoint2 { x: attr_f64(attrs, "x"), y: attr_f64(attrs, "y") };
+-            Some(DrawNode::Image { at, width: attr_f64(attrs, "width"), height: attr_f64(attrs, "height"), mime, bytes })
++        inside
++    }) else {
++        return (dash.to_vec(), false);
++    };
++    if at == 0 && left == 0.0 {
++        return (dash.to_vec(), false);
++    }
++    let gap = at % 2 == 1;
++    let mut out = if gap { vec![0.0, dash[at] - left] } else { vec![dash[at] - left] };
++    out.extend_from_slice(&dash[at + 1..]);
++    out.extend_from_slice(&dash[..at]);
++    out.push(left);
++    if !gap {
++        out.push(0.0);
++    }
++    (out, gap)
++}
++
++fn affine(m: Matrix) -> DrawingTextAffine {
++    DrawingTextAffine { a: m[0], b: m[1], c: m[2], d: m[3], e: m[4], f: m[5] }
++}
++
++fn matrix(t: DrawingTextAffine) -> Matrix {
++    [t.a, t.b, t.c, t.d, t.e, t.f]
++}
++
++fn bounds_in(node: &DrawNode, m: Matrix) -> Option<Bounds> {
++    match node {
++        DrawNode::Path { segments, .. } => geometry::bounds(&geometry::transform(segments, m)),
++        DrawNode::Group { transform, children } => {
++            let m = geometry::multiply(m, geometry::matrix_of(transform));
++            children.iter().fold(None, |found, child| geometry::unite(found, bounds_in(child, m)))
+         }
+-        _ => None,
++        DrawNode::Image { at, width, height, .. } => geometry::bounds(&geometry::transform(&geometry::rectangle(at.x, at.y, *width, *height, 0.0, 0.0), m)),
++        DrawNode::Text { .. } => None,
+     }
+ }
++//#endregion 🔖️Values
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn attr_f64(attrs: &[XmlAttr], name: &str) -> f64 {
+-    attrs.iter().find(|a| a.name == name).and_then(|a| a.value.trim().parse::<f64>().ok()).unwrap_or(0.0)
++//#region 🔖️Walk
++/// 🧭️ What a child element receives from its parents.
++#[derive(Clone)]
++struct Context {
++    computed: Computed,
++    font: f64,
++    font_stated: bool,
++    viewport: [f64; 2],
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn flatten_text(children: &[SvgElement]) -> String {
+-    children
+-        .iter()
+-        .map(|c| match c {
+-            SvgElement::TextNode(t) => t.clone(),
+-            SvgElement::Tspan { children, .. } => flatten_text(children),
+-            _ => String::new(),
+-        })
+-        .collect::<Vec<_>>()
+-        .join("")
++impl Context {
++    fn diagonal(&self) -> f64 {
++        self.viewport[0].hypot(self.viewport[1]) / std::f64::consts::SQRT_2
++    }
++
++    fn colour(&self) -> SemioRgba {
++        self.computed.get("color").and_then(colour).unwrap_or(BLACK)
++    }
++}
++
++/// 🚶️ One import run; every painted leaf owns one entry of `styles` until they are merged at the end.
++struct Walker<'a> {
++    ids: BTreeMap<&'a str, &'a XmlNode>,
++    rules: Vec<Rule>,
++    styles: Vec<DrawStyle>,
++    notices: Vec<Notice>,
++    expanding: Vec<&'a str>,
++    budget: usize,
++}
++
++impl<'a> Walker<'a> {
++    fn note(&mut self, code: SvgLossCode, subject: &str) {
++        loss::note(&mut self.notices, code, subject);
++    }
++
++    fn number(&mut self, attrs: &[XmlAttr], name: &str, whole: f64, font: f64) -> Option<f64> {
++        let text = attribute(attrs, name)?;
++        let value = length(text, whole, font);
++        if value.is_none() && text.trim() != "auto" {
++            self.note(SvgLossCode::ValueIgnored, &format!("{name}=\"{text}\""));
++        }
++        value
++    }
++
++    fn size(&mut self, attrs: &[XmlAttr], name: &str, whole: f64, font: f64) -> Option<f64> {
++        let value = self.number(attrs, name, whole, font)?;
++        if value < 0.0 {
++            self.note(SvgLossCode::ValueIgnored, &format!("{name}=\"{value}\""));
++            return None;
++        }
++        Some(value)
++    }
++
++    fn context(&mut self, tag: &str, attrs: &[XmlAttr], parent: &Context) -> Context {
++        let computed = cascade(tag, attrs, &self.rules, &parent.computed, &mut self.notices);
++        let size = computed.inherited.get("font-size").filter(|size| parent.computed.inherited.get("font-size") != Some(*size)).and_then(|size| length(size, parent.font, parent.font));
++        Context { font: size.unwrap_or(parent.font), font_stated: parent.font_stated || parent.computed.inherited.contains_key("font-size"), viewport: parent.viewport, computed }
++    }
++
++    fn transform_of(&mut self, text: Option<&str>) -> Matrix {
++        let Some(text) = text else { return IDENTITY };
++        if let Ok(operations) = parse_transform_list(text) {
++            let m = transform_ops_to_matrix(&operations);
++            let m = [m.a, m.b, m.c, m.d, m.e, m.f];
++            if m.iter().all(|value| value.is_finite()) {
++                return m;
++            }
++        }
++        self.note(SvgLossCode::ValueIgnored, text);
++        IDENTITY
++    }
++
++    fn own_transform(&mut self, attrs: &[XmlAttr], context: &Context) -> Matrix {
++        let m = self.transform_of(attribute(attrs, "transform"));
++        let Some(origin) = context.computed.get("transform-origin").map(str::to_owned).or_else(|| attribute(attrs, "transform-origin").map(str::to_owned)) else { return m };
++        let parts: Vec<Option<f64>> = origin.split_ascii_whitespace().enumerate().map(|(axis, part)| length(part, context.viewport[axis.min(1)], context.font)).collect();
++        match parts.as_slice() {
++            [Some(x), Some(y)] | [Some(x), Some(y), _] => geometry::multiply(geometry::multiply([1.0, 0.0, 0.0, 1.0, *x, *y], m), [1.0, 0.0, 0.0, 1.0, -x, -y]),
++            _ => {
++                self.note(SvgLossCode::ValueIgnored, &origin);
++                m
++            }
++        }
++    }
++
++    fn style_mut(&mut self, held: &mut Option<String>) -> &mut DrawStyle {
++        let index = match held.as_deref().and_then(|name| name.parse::<usize>().ok()) {
++            Some(index) => index,
++            None => {
++                let index = self.styles.len();
++                self.styles.push(DrawStyle { name: index.to_string(), fill: Some(BLACK), stroke: None, stroke_width: None, opacity: None, paint: None });
++                *held = Some(index.to_string());
++                index
++            }
++        };
++        &mut self.styles[index]
++    }
++
++    //#region 🔖️Paint
++    fn gradient(&mut self, id: &str, context: &Context, bounds: Option<Bounds>, fallback: Option<SemioRgba>, text: bool) -> (Option<SemioRgba>, Option<DrawGradient>) {
++        let (mut values, mut stops, mut seen) = (BTreeMap::<&str, &str>::new(), None, Vec::new());
++        let mut next = self.ids.get(id).copied();
++        let mut radial = None;
++        while let Some(node) = next {
++            let Some((tag, attrs, children)) = element_parts(node) else { break };
++            if !matches!(tag, "linearGradient" | "radialGradient") || seen.len() > REFERENCE_DEPTH || seen.iter().any(|held| std::ptr::eq(*held, node)) {
++                break;
++            }
++            seen.push(node);
++            radial.get_or_insert(tag == "radialGradient");
++            for attr in attrs {
++                values.entry(attr.name.as_str()).or_insert(attr.value.as_str());
++            }
++            if stops.is_none() && children.iter().any(|child| element_parts(child).is_some_and(|(tag, ..)| tag == "stop")) {
++                stops = Some((attrs, children));
++            }
++            next = link(attrs).and_then(|href| href.strip_prefix('#')).and_then(|id| self.ids.get(id).copied());
++        }
++        let Some((holder, children)) = stops else { return (None, None) };
++        let holder = cascade("linearGradient", holder, &self.rules, &context.computed, &mut self.notices);
++        let (mut found, mut floor) = (Vec::new(), 0.0);
++        for child in children {
++            let Some(("stop", attrs, _)) = element_parts(child) else { continue };
++            let computed = cascade("stop", attrs, &self.rules, &holder, &mut self.notices);
++            floor = attribute(attrs, "offset").and_then(fraction).unwrap_or(0.0).max(floor);
++            let current = computed.get("color").and_then(colour).unwrap_or(BLACK);
++            let stated = computed.get("stop-color").map_or(BLACK, |value| colour(value).unwrap_or(current));
++            let opacity = computed.get("stop-opacity").and_then(fraction).unwrap_or(1.0);
++            found.push(DrawGradientStop { offset: floor, color: SemioRgba { a: stated.a * opacity as f32, ..stated } });
++        }
++        let last = found.last().map(|stop| stop.color);
++        if found.len() < 2 {
++            return (last, None);
++        }
++        let boxed = values.get("gradientUnits").is_none_or(|units| *units != "userSpaceOnUse");
++        let mut base = IDENTITY;
++        if boxed {
++            if text {
++                self.note(SvgLossCode::TextGradient, id);
++                return (Some(mean(&found)), None);
++            }
++            let Some([x0, y0, x1, y1]) = bounds.filter(|b| b[2] > b[0] && b[3] > b[1]) else { return (fallback, None) };
++            base = [x1 - x0, 0.0, 0.0, y1 - y0, x0, y0];
++        }
++        if values.get("spreadMethod").is_some_and(|spread| *spread != "pad") {
++            self.note(SvgLossCode::GradientSpread, id);
++        }
++        let (width, height, diagonal) = if boxed { (1.0, 1.0, 1.0) } else { (context.viewport[0], context.viewport[1], context.diagonal()) };
++        let at = |name: &str, default: &str, whole: f64| values.get(name).and_then(|value| length(value, whole, context.font)).or_else(|| length(default, whole, context.font)).unwrap_or(0.0);
++        let (kind, start, end, radius, focal) = if radial == Some(true) {
++            let centre = SemioPoint2 { x: at("cx", "50%", width), y: at("cy", "50%", height) };
++            let radius = at("r", "50%", diagonal);
++            let moved = values.contains_key("fx") && at("fx", "50%", width) != centre.x || values.contains_key("fy") && at("fy", "50%", height) != centre.y || at("fr", "0", diagonal) > 0.0;
++            (DrawGradientKind::Radial, centre, centre, radius, moved)
++        } else {
++            let start = SemioPoint2 { x: at("x1", "0%", width), y: at("y1", "0%", height) };
++            (DrawGradientKind::Linear, start, SemioPoint2 { x: at("x2", "100%", width), y: at("y2", "0%", height) }, 0.0, false)
++        };
++        let collapsed = match kind {
++            DrawGradientKind::Linear => start == end,
++            DrawGradientKind::Radial => radius <= 0.0,
++        };
++        let local = self.transform_of(values.get("gradientTransform").copied());
++        let m = geometry::multiply(base, local);
++        if collapsed || geometry::invert(m).is_none() {
++            return (last, None);
++        }
++        if focal {
++            self.note(SvgLossCode::GradientFocal, id);
++        }
++        (Some(mean(&found)), Some(DrawGradient { kind, start, end, radius, stops: found, transform: (m != IDENTITY).then(|| affine(m)) }))
++    }
++
++    fn server(&mut self, value: &str, context: &Context, bounds: Option<Bounds>, text: bool) -> (Option<SemioRgba>, Option<DrawGradient>) {
++        let plain = |value: &str| if value.eq_ignore_ascii_case("currentColor") { Some(context.colour()) } else { colour(value) };
++        let Some((id, rest)) = reference(value) else { return (plain(value), None) };
++        let fallback = plain(rest);
++        match self.ids.get(id).copied().and_then(element_parts).map(|(tag, ..)| tag) {
++            Some("linearGradient" | "radialGradient") => self.gradient(id, context, bounds, fallback, text),
++            Some("pattern") => {
++                self.note(SvgLossCode::PatternDropped, id);
++                (fallback, None)
++            }
++            _ => {
++                self.note(SvgLossCode::ReferenceMissing, id);
++                (fallback, None)
++            }
++        }
++    }
++
++    /// 🖌️ The style of one shape or text, `None` where no paint property reaches it.
++    fn style(&mut self, context: &Context, bounds: Option<Bounds>, text: bool) -> Option<String> {
++        const PAINTING: [&str; 10] = ["fill-rule", "fill", "stroke", "fill-opacity", "stroke-width", "opacity", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-dasharray"];
++        if PAINTING.iter().all(|name| context.computed.get(name).is_none()) {
++            return None;
++        }
++        let get = |name: &str| context.computed.get(name);
++        let faded = |color: SemioRgba, name: &str| SemioRgba { a: color.a * get(name).and_then(fraction).unwrap_or(1.0) as f32, ..color };
++        let (fill, mut gradient) = self.server(get("fill").unwrap_or("#000000"), context, bounds, text);
++        if let Some(gradient) = gradient.as_mut() {
++            for stop in &mut gradient.stops {
++                stop.color = faded(stop.color, "fill-opacity");
++            }
++        }
++        let fill = fill.map(|color| faded(color, "fill-opacity"));
++        let (stroke, outline) = self.server(get("stroke").unwrap_or("none"), context, bounds, text);
++        if outline.is_some() {
++            self.note(SvgLossCode::StrokeGradient, get("stroke").unwrap_or_default());
++        }
++        let stroke = stroke.map(|color| faded(color, "stroke-opacity"));
++        let stroke_width = get("stroke-width").and_then(|width| length(width, context.diagonal(), context.font));
++        let cap = get("stroke-linecap").and_then(|cap| match cap { "butt" => Some(DrawLineCap::Butt), "round" => Some(DrawLineCap::Round), "square" => Some(DrawLineCap::Square), _ => None });
++        let join = get("stroke-linejoin").and_then(|join| match join { "miter" => Some(DrawLineJoin::Miter), "round" => Some(DrawLineJoin::Round), "bevel" => Some(DrawLineJoin::Bevel), _ => None });
++        let miter_limit = get("stroke-miterlimit").and_then(|limit| limit.parse::<f64>().ok());
++        let mut dash: Vec<f64> = get("stroke-dasharray").map(|dash| dash.split([',', ' ', '\t', '\n', '\r']).filter(|part| !part.is_empty()).filter_map(|part| length(part, context.diagonal(), context.font)).collect()).unwrap_or_default();
++        if dash.iter().all(|length| *length == 0.0) {
++            dash.clear();
++        }
++        let offset = get("stroke-dashoffset").and_then(|offset| length(offset, context.diagonal(), context.font)).unwrap_or(0.0);
++        if offset != 0.0 && !dash.is_empty() {
++            if dash.len() % 2 == 1 {
++                dash.extend_from_within(..);
++            }
++            let (moved, in_gap) = shifted_dash(&dash, offset);
++            dash = moved;
++            if in_gap && matches!(cap, Some(DrawLineCap::Round | DrawLineCap::Square)) {
++                self.note(SvgLossCode::DashOffset, get("stroke-dashoffset").unwrap_or_default());
++            }
++        }
++        let fill_rule = (get("fill-rule") == Some("evenodd")).then_some(DrawFillRule::Evenodd);
++        let paint = DrawPaint { gradient, cap, join, miter_limit, fill_rule, dash, clip: Vec::new() };
++        let mut held = None;
++        let style = self.style_mut(&mut held);
++        *style = DrawStyle { name: style.name.clone(), fill, stroke, stroke_width, opacity: None, paint: (!paint.is_plain()).then_some(paint) };
++        held
++    }
++    //#endregion 🔖️Paint
++
++    //#region 🔖️Placement
++    /// 🔀️ Applies a skewing or collapsing map to the geometry itself.
++    fn bake(&mut self, node: DrawNode, m: Matrix) -> DrawNode {
++        match node {
++            DrawNode::Path { segments, mut style } => {
++                if style.is_some() {
++                    let scale = geometry::mean_scale(m);
++                    let held = self.style_mut(&mut style);
++                    let stroked = held.stroke.is_some();
++                    if stroked {
++                        held.stroke_width = Some(held.stroke_width.unwrap_or(1.0) * scale);
++                    }
++                    if let Some(paint) = held.paint.as_mut() {
++                        paint.dash.iter_mut().for_each(|length| *length *= scale);
++                        paint.clip = geometry::transform(&paint.clip, m);
++                        if let Some(gradient) = paint.gradient.as_mut() {
++                            gradient.transform = Some(affine(geometry::multiply(m, gradient.transform.map_or(IDENTITY, matrix))));
++                        }
++                    }
++                    if stroked && !geometry::is_similarity(m) {
++                        self.note(SvgLossCode::StrokeUnevenScale, "transform");
++                    }
++                }
++                DrawNode::Path { segments: geometry::transform(&segments, m), style }
++            }
++            DrawNode::Text { value, at, style, metadata } => {
++                let mut metadata = metadata.unwrap_or(DrawingSourceTextMetadata { family: None, size: None, transform: None });
++                metadata.transform = Some(affine(geometry::multiply(m, metadata.transform.map_or(IDENTITY, matrix))));
++                DrawNode::Text { value, at, style, metadata: Some(metadata) }
++            }
++            DrawNode::Group { transform, children } => {
++                let m = geometry::multiply(m, geometry::matrix_of(&transform));
++                let children = children.into_iter().map(|child| self.place(child, m)).collect();
++                DrawNode::Group { transform: SemioTransform::identity(), children }
++            }
++            DrawNode::Image { at, width, height, mime, bytes } => {
++                self.note(SvgLossCode::ImageSkewed, "image");
++                DrawNode::Image { at: geometry::apply(m, at), width: width * m[0].hypot(m[1]), height: height * m[2].hypot(m[3]), mime, bytes }
++            }
++        }
++    }
++
++    /// 📍️ The node seen through `m`: a group transform where the map allows one, else applied to the geometry.
++    fn place(&mut self, node: DrawNode, m: Matrix) -> DrawNode {
++        if m == IDENTITY {
++            return node;
++        }
++        let Some(placed) = geometry::decompose(m) else { return self.bake(node, m) };
++        match node {
++            DrawNode::Group { transform, children } if transform == SemioTransform::identity() => DrawNode::Group { transform: placed, children },
++            other => DrawNode::Group { transform: placed, children: vec![other] },
++        }
++    }
++
++    /// 🌫️ Multiplies `opacity` into every painted leaf and returns their number.
++    fn fade(&mut self, node: &mut DrawNode, opacity: f32) -> usize {
++        match node {
++            DrawNode::Path { style, .. } | DrawNode::Text { style, .. } => {
++                let held = self.style_mut(style);
++                held.opacity = Some(held.opacity.unwrap_or(1.0) * opacity);
++                1
++            }
++            DrawNode::Group { children, .. } => children.iter_mut().map(|child| self.fade(child, opacity)).sum(),
++            DrawNode::Image { .. } => {
++                if opacity < 1.0 {
++                    self.note(SvgLossCode::ImageEffect, "opacity");
++                }
++                1
++            }
++        }
++    }
++
++    /// ✂️ Limits every leaf to `clip`, given in the coordinates of `node`.
++    fn clip(&mut self, node: &mut DrawNode, clip: &[PathSegment]) {
++        match node {
++            DrawNode::Path { style, .. } => self.clip_style(style, clip.to_vec()),
++            DrawNode::Text { style, metadata, .. } => match metadata.as_ref().and_then(|metadata| metadata.transform) {
++                Some(t) => match geometry::invert(matrix(t)) {
++                    Some(back) => self.clip_style(style, geometry::transform(clip, back)),
++                    None => {}
++                },
++                None => self.clip_style(style, clip.to_vec()),
++            },
++            DrawNode::Group { transform, children } => {
++                let Some(back) = geometry::invert(geometry::matrix_of(transform)) else { return };
++                let inner = geometry::transform(clip, back);
++                for child in children {
++                    self.clip(child, &inner);
++                }
++            }
++            DrawNode::Image { .. } => self.note(SvgLossCode::ImageEffect, "clip-path"),
++        }
++    }
++
++    fn clip_style(&mut self, style: &mut Option<String>, outer: Vec<PathSegment>) {
++        let paint = self.style_mut(style).paint.get_or_insert_with(DrawPaint::default);
++        let holds = |frame: &[PathSegment], content: &[PathSegment]| match (geometry::as_rectangle(frame), geometry::bounds(content)) {
++            (Some(f), Some(c)) => f[0] <= c[0] && f[1] <= c[1] && f[2] >= c[2] && f[3] >= c[3],
++            _ => false,
++        };
++        if paint.clip.is_empty() || holds(&paint.clip, &outer) {
++            paint.clip = outer;
++        } else if !holds(&outer, &paint.clip) {
++            self.note(SvgLossCode::ClipNested, "clip-path");
++        }
++    }
++
++    /// 🔪️ The outline of the clip path `id` for a node with box `bounds`: `None` where it cannot be applied, empty where nothing remains.
++    fn clip_outline(&mut self, id: &str, context: &Context, bounds: Option<Bounds>) -> Option<Vec<PathSegment>> {
++        let Some(("clipPath", attrs, children)) = self.ids.get(id).copied().and_then(element_parts) else {
++            self.note(SvgLossCode::ReferenceMissing, id);
++            return None;
++        };
++        let mut m = self.transform_of(attribute(attrs, "transform"));
++        if attribute(attrs, "clipPathUnits") == Some("objectBoundingBox") {
++            let Some([x0, y0, x1, y1]) = bounds else {
++                self.note(SvgLossCode::ClipContent, id);
++                return None;
++            };
++            m = geometry::multiply(m, [x1 - x0, 0.0, 0.0, y1 - y0, x0, y0]);
++        }
++        let holder = self.context("clipPath", attrs, context);
++        if holder.computed.own.contains_key("clip-path") {
++            self.note(SvgLossCode::ClipNested, id);
++        }
++        let mut shapes: Vec<Vec<PathSegment>> = Vec::new();
++        for child in children {
++            let Some((mut tag, mut attrs, _)) = element_parts(child) else { continue };
++            let mut context = self.context(tag, attrs, &holder);
++            let mut local = self.own_transform(attrs, &context);
++            if tag == "use" {
++                let x = self.number(attrs, "x", context.viewport[0], context.font).unwrap_or(0.0);
++                let y = self.number(attrs, "y", context.viewport[1], context.font).unwrap_or(0.0);
++                let Some((target_tag, target, _)) = link(attrs).and_then(|href| href.strip_prefix('#')).and_then(|id| self.ids.get(id).copied()).and_then(element_parts) else {
++                    self.note(SvgLossCode::ReferenceMissing, id);
++                    continue;
++                };
++                context = self.context(target_tag, target, &context);
++                local = geometry::multiply(geometry::multiply(local, [1.0, 0.0, 0.0, 1.0, x, y]), self.own_transform(target, &context));
++                (tag, attrs) = (target_tag, target);
++            }
++            if context.computed.get("display") == Some("none") || matches!(context.computed.get("visibility"), Some("hidden" | "collapse")) {
++                continue;
++            }
++            if context.computed.own.contains_key("clip-path") {
++                self.note(SvgLossCode::ClipNested, id);
++            }
++            let Some(segments) = self.shape(tag, attrs, &context) else {
++                if tag == "text" {
++                    self.note(SvgLossCode::ClipContent, id);
++                }
++                continue;
++            };
++            if context.computed.get("clip-rule") == Some("evenodd") && segments.iter().filter(|segment| matches!(segment, PathSegment::MoveTo { .. })).count() > 1 {
++                self.note(SvgLossCode::ClipRule, id);
++            }
++            shapes.push(geometry::transform(&segments, geometry::multiply(m, local)));
++        }
++        let cancels = shapes.iter().enumerate().any(|(i, a)| {
++            shapes[i + 1..].iter().any(|b| match (geometry::bounds(a), geometry::bounds(b)) {
++                (Some(p), Some(q)) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3] && geometry::signed_area(a) * geometry::signed_area(b) < 0.0,
++                _ => false,
++            })
++        });
++        if cancels {
++            self.note(SvgLossCode::ClipUnion, id);
++        }
++        Some(shapes.concat())
++    }
++    //#endregion 🔖️Placement
++
++    //#region 🔖️Elements
++    /// 🔷️ The outline of a basic shape or path, `None` for any other element.
++    fn shape(&mut self, tag: &str, attrs: &[XmlAttr], context: &Context) -> Option<Vec<PathSegment>> {
++        let [width, height] = context.viewport;
++        let (diagonal, font) = (context.diagonal(), context.font);
++        Some(match tag {
++            "rect" => {
++                let x = self.number(attrs, "x", width, font).unwrap_or(0.0);
++                let y = self.number(attrs, "y", height, font).unwrap_or(0.0);
++                let w = self.size(attrs, "width", width, font).unwrap_or(0.0);
++                let h = self.size(attrs, "height", height, font).unwrap_or(0.0);
++                let (rx, ry) = (self.size(attrs, "rx", width, font), self.size(attrs, "ry", height, font));
++                geometry::rectangle(x, y, w, h, rx.or(ry).unwrap_or(0.0), ry.or(rx).unwrap_or(0.0))
++            }
++            "circle" => {
++                let cx = self.number(attrs, "cx", width, font).unwrap_or(0.0);
++                let cy = self.number(attrs, "cy", height, font).unwrap_or(0.0);
++                let r = self.size(attrs, "r", diagonal, font).unwrap_or(0.0);
++                geometry::ellipse(cx, cy, r, r)
++            }
++            "ellipse" => {
++                let cx = self.number(attrs, "cx", width, font).unwrap_or(0.0);
++                let cy = self.number(attrs, "cy", height, font).unwrap_or(0.0);
++                let (rx, ry) = (self.size(attrs, "rx", width, font), self.size(attrs, "ry", height, font));
++                geometry::ellipse(cx, cy, rx.or(ry).unwrap_or(0.0), ry.or(rx).unwrap_or(0.0))
++            }
++            "line" => {
++                let x1 = self.number(attrs, "x1", width, font).unwrap_or(0.0);
++                let y1 = self.number(attrs, "y1", height, font).unwrap_or(0.0);
++                let x2 = self.number(attrs, "x2", width, font).unwrap_or(0.0);
++                let y2 = self.number(attrs, "y2", height, font).unwrap_or(0.0);
++                vec![PathSegment::MoveTo { to: SemioPoint2 { x: x1, y: y1 } }, PathSegment::LineTo { to: SemioPoint2 { x: x2, y: y2 } }]
++            }
++            "polyline" | "polygon" => {
++                let text = attribute(attrs, "points").unwrap_or_default();
++                let points = points_prefix(text);
++                if parse_points(text).is_err() {
++                    self.note(SvgLossCode::DataTruncated, tag);
++                }
++                let mut segments: Vec<PathSegment> = points.iter().take_while(|(x, y)| x.is_finite() && y.is_finite()).enumerate().map(|(i, &(x, y))| if i == 0 { PathSegment::MoveTo { to: SemioPoint2 { x, y } } } else { PathSegment::LineTo { to: SemioPoint2 { x, y } } }).collect();
++                if tag == "polygon" && !segments.is_empty() {
++                    segments.push(PathSegment::Close);
++                }
++                segments
++            }
++            "path" => {
++                let text = attribute(attrs, "d").unwrap_or_default();
++                if parse_path_data(text).is_err() {
++                    self.note(SvgLossCode::DataTruncated, tag);
++                }
++                let mut segments = resolve_path_commands(&path_data_prefix(text));
++                let finite = segments.iter().take_while(|segment| geometry::bounds(std::slice::from_ref(*segment)).is_none_or(|b| b.iter().all(|value| value.is_finite()))).count();
++                if finite < segments.len() {
++                    self.note(SvgLossCode::DataTruncated, tag);
++                    segments.truncate(finite);
++                }
++                segments
++            }
++            _ => return None,
++        })
++    }
++
++    fn children(&mut self, children: &'a [XmlNode], context: &Context) -> DrawNode {
++        DrawNode::Group { transform: SemioTransform::identity(), children: children.iter().filter_map(|child| self.element(child, context)).collect() }
++    }
++
++    /// 🪟️ The content of a `svg` or `symbol` element in a viewport of the given size, with the map into its parent.
++    fn viewport(&mut self, attrs: &[XmlAttr], children: &'a [XmlNode], context: &Context, size: [Option<f64>; 2]) -> Option<(DrawNode, Matrix)> {
++        let x = self.number(attrs, "x", context.viewport[0], context.font).unwrap_or(0.0);
++        let y = self.number(attrs, "y", context.viewport[1], context.font).unwrap_or(0.0);
++        let width = size[0].or_else(|| self.size(attrs, "width", context.viewport[0], context.font)).unwrap_or(context.viewport[0]);
++        let height = size[1].or_else(|| self.size(attrs, "height", context.viewport[1], context.font)).unwrap_or(context.viewport[1]);
++        let view = attribute(attrs, "viewBox").and_then(|text| parse_view_box(text).ok()).filter(|view| view.width > 0.0 && view.height > 0.0);
++        let mut inner = context.clone();
++        let (mut scale, mut shift) = ([1.0, 1.0], [x, y]);
++        if let Some(view) = view {
++            inner.viewport = [view.width, view.height];
++            let ratio = attribute(attrs, "preserveAspectRatio").unwrap_or("xMidYMid meet");
++            scale = [width / view.width, height / view.height];
++            if !ratio.starts_with("none") {
++                let one = if ratio.ends_with("slice") { scale[0].max(scale[1]) } else { scale[0].min(scale[1]) };
++                scale = [one, one];
++            }
++            let part = |min: &str, max: &str| if ratio.contains(min) { 0.0 } else if ratio.contains(max) { 1.0 } else { 0.5 };
++            shift = [x + (width - view.width * scale[0]) * part("xMin", "xMax") - view.min_x * scale[0], y + (height - view.height * scale[1]) * part("YMin", "YMax") - view.min_y * scale[1]];
++        } else {
++            inner.viewport = [width, height];
++        }
++        if !(scale[0] > 0.0 && scale[1] > 0.0) {
++            return None;
++        }
++        let region = [(x - shift[0]) / scale[0], (y - shift[1]) / scale[1], width / scale[0], height / scale[1]];
++        let mut node = self.children(children, &inner);
++        let visible = attribute(attrs, "overflow") == Some("visible");
++        if !visible && bounds_in(&node, IDENTITY).is_some_and(|b| b[0] < region[0] - 1e-6 || b[1] < region[1] - 1e-6 || b[2] > region[0] + region[2] + 1e-6 || b[3] > region[1] + region[3] + 1e-6) {
++            self.clip(&mut node, &geometry::rectangle(region[0], region[1], region[2], region[3], 0.0, 0.0));
++        }
++        Some((node, [scale[0], 0.0, 0.0, scale[1], shift[0], shift[1]]))
++    }
++
++    fn reference_use(&mut self, attrs: &'a [XmlAttr], context: &Context) -> Option<DrawNode> {
++        let id = link(attrs).and_then(|href| href.strip_prefix('#'))?;
++        let Some(target) = self.ids.get(id).copied() else {
++            self.note(SvgLossCode::ReferenceMissing, id);
++            return None;
++        };
++        if self.expanding.contains(&id) || self.expanding.len() >= REFERENCE_DEPTH {
++            self.note(SvgLossCode::ReferenceCut, id);
++            return None;
++        }
++        self.expanding.push(id);
++        let node = match element_parts(target) {
++            Some((tag @ ("symbol" | "svg"), inner, children)) => {
++                let size = [self.size(attrs, "width", context.viewport[0], context.font), self.size(attrs, "height", context.viewport[1], context.font)];
++                let context = self.context(tag, inner, context);
++                self.viewport(inner, children, &context, size).map(|(node, m)| self.place(node, m))
++            }
++            _ => self.element(target, context),
++        };
++        self.expanding.pop();
++        node
++    }
++
++    fn text(&mut self, attrs: &[XmlAttr], children: &[XmlNode], context: &Context) -> DrawNode {
++        let [width, height] = context.viewport;
++        let at = |walker: &mut Self, name: &str, whole: f64| {
++            let parts: Vec<&str> = attribute(attrs, name).map(|text| text.split(|ch: char| ch == ',' || ch.is_ascii_whitespace()).filter(|part| !part.is_empty()).collect()).unwrap_or_default();
++            if parts.len() > 1 {
++                walker.note(SvgLossCode::TextRunsMerged, name);
++            }
++            parts.first().and_then(|part| length(part, whole, context.font)).unwrap_or(0.0)
++        };
++        let (x, y) = (at(self, "x", width), at(self, "y", height));
++        let (dx, dy) = (at(self, "dx", width), at(self, "dy", height));
++        let mut value = String::new();
++        let mut broken = false;
++        self.runs(children, context, [x, y], &mut value, &mut broken);
++        for (name, plain) in [("text-anchor", "start"), ("font-weight", "normal"), ("font-style", "normal"), ("letter-spacing", "normal"), ("word-spacing", "normal"), ("text-decoration", "none")] {
++            if context.computed.get(name).is_some_and(|stated| stated != plain && stated != "0" && stated != "400") {
++                self.note(SvgLossCode::TextStyle, name);
++            }
++        }
++        let style = self.style(context, None, true);
++        let family = context.computed.get("font-family").and_then(|family| match DrawingNamedFamily::new(family.to_owned()) {
++            Ok(family) => Some(family),
++            Err(_) => {
++                self.note(SvgLossCode::TextMetadata, "font-family");
++                None
++            }
++        });
++        let size = context.computed.get("font-size").and_then(|stated| {
++            let relative = context.font_stated && !stated.ends_with("px") && stated.parse::<f64>().is_err() && length(stated, 1.0, 1.0).is_some_and(|_| stated.ends_with('%') || stated.ends_with("em") || stated.ends_with("ex"));
++            match DrawingSourceTextSize::expression(if relative { context.font.to_string() } else { stated.to_owned() }) {
++                Ok(size) => Some(size),
++                Err(_) => {
++                    self.note(SvgLossCode::TextMetadata, "font-size");
++                    None
++                }
++            }
++        });
++        let metadata = (family.is_some() || size.is_some()).then_some(DrawingSourceTextMetadata { family, size, transform: None });
++        DrawNode::Text { value, at: SemioPoint2 { x: x + dx, y: y + dy }, style, metadata }
++    }
++
++    fn runs(&mut self, children: &[XmlNode], context: &Context, at: [f64; 2], value: &mut String, broken: &mut bool) {
++        for child in children {
++            match child {
++                XmlNode::Text { text } | XmlNode::CData { text } => {
++                    *broken |= text.contains(['\n', '\r']);
++                    value.push_str(text);
++                }
++                _ => {
++                    let Some((tag @ ("tspan" | "textPath" | "a"), attrs, inner)) = element_parts(child) else { continue };
++                    let run = self.context(tag, attrs, context);
++                    let first = |name: &str| attribute(attrs, name).and_then(|text| text.split_ascii_whitespace().next()).and_then(|part| length(part, context.viewport[0], context.font));
++                    let moved = first("x").is_some_and(|x| x != at[0]) || first("dx").is_some_and(|dx| dx != 0.0) || !*broken && (first("y").is_some_and(|y| y != at[1]) || first("dy").is_some_and(|dy| dy != 0.0));
++                    let restyled = ["fill", "stroke", "fill-opacity", "stroke-width", "opacity", "font-family", "font-size", "font-weight", "font-style", "display", "visibility"].iter().any(|name| run.computed.get(name) != context.computed.get(name));
++                    if tag == "textPath" || moved || restyled {
++                        self.note(SvgLossCode::TextRunsMerged, tag);
++                    }
++                    *broken = false;
++                    self.runs(inner, &run, at, value, broken);
++                }
++            }
++        }
++    }
++
++    fn image(&mut self, attrs: &[XmlAttr], context: &Context) -> Option<DrawNode> {
++        let Some((mime, bytes)) = link(attrs).and_then(decode_data_uri) else {
++            self.note(SvgLossCode::ImageDropped, link(attrs).map_or("image", |href| href.get(..href.len().min(64)).unwrap_or("image")));
++            return None;
++        };
++        let at = SemioPoint2 { x: self.number(attrs, "x", context.viewport[0], context.font).unwrap_or(0.0), y: self.number(attrs, "y", context.viewport[1], context.font).unwrap_or(0.0) };
++        let width = self.size(attrs, "width", context.viewport[0], context.font).unwrap_or(0.0);
++        let height = self.size(attrs, "height", context.viewport[1], context.font).unwrap_or(0.0);
++        Some(DrawNode::Image { at, width, height, mime, bytes })
++    }
++
++    /// 🧱️ One element as a node in the coordinates of its parent.
++    fn element(&mut self, node: &'a XmlNode, parent: &Context) -> Option<DrawNode> {
++        let (tag, attrs, children) = element_parts(node)?;
++        match tag {
++            "title" | "desc" | "metadata" | "defs" | "style" | "linearGradient" | "radialGradient" | "stop" | "clipPath" | "symbol" | "marker" | "mask" | "filter" | "pattern" | "font" | "font-face" | "color-profile" | "view" | "cursor" => return None,
++            "animate" | "animateColor" | "animateMotion" | "animateTransform" | "set" | "script" => {
++                self.note(SvgLossCode::AnimationDropped, tag);
++                return None;
++            }
++            _ if tag.contains(':') => return None,
++            _ => {}
++        }
++        let subject = attribute(attrs, "id").unwrap_or(tag);
++        if self.budget == 0 {
++            self.note(SvgLossCode::ReferenceCut, subject);
++            return None;
++        }
++        self.budget -= 1;
++        let context = self.context(tag, attrs, parent);
++        if context.computed.get("display") == Some("none") {
++            self.note(SvgLossCode::HiddenDropped, subject);
++            return None;
++        }
++        let leaf = matches!(tag, "rect" | "circle" | "ellipse" | "line" | "polyline" | "polygon" | "path" | "text" | "image");
++        if leaf && matches!(context.computed.get("visibility"), Some("hidden" | "collapse")) {
++            self.note(SvgLossCode::HiddenDropped, subject);
++            return None;
++        }
++        let effects = [("mask", "none"), ("filter", "none"), ("mix-blend-mode", "normal"), ("vector-effect", "none")];
++        let marked = leaf && ["marker", "marker-start", "marker-mid", "marker-end"].iter().any(|name| context.computed.get(name).is_some_and(|value| value != "none"));
++        if marked || effects.iter().any(|(name, plain)| context.computed.own.get(*name).is_some_and(|value| value != plain)) {
++            self.note(SvgLossCode::EffectDropped, subject);
++        }
++        let mut own = self.own_transform(attrs, &context);
++        let (mut node, group) = match tag {
++            "g" | "a" => (self.children(children, &context), true),
++            "switch" => {
++                let chosen = children.iter().find(|child| element_parts(child).is_some_and(|(_, attrs, _)| attribute(attrs, "requiredExtensions").is_none()));
++                (DrawNode::Group { transform: SemioTransform::identity(), children: chosen.and_then(|child| self.element(child, &context)).into_iter().collect() }, true)
++            }
++            "svg" => {
++                let (node, inner) = self.viewport(attrs, children, &context, [None, None])?;
++                own = geometry::multiply(own, inner);
++                (node, true)
++            }
++            "use" => {
++                let x = self.number(attrs, "x", context.viewport[0], context.font).unwrap_or(0.0);
++                let y = self.number(attrs, "y", context.viewport[1], context.font).unwrap_or(0.0);
++                let target = self.reference_use(attrs, &context)?;
++                own = geometry::multiply(own, [1.0, 0.0, 0.0, 1.0, x, y]);
++                (DrawNode::Group { transform: SemioTransform::identity(), children: vec![target] }, true)
++            }
++            "text" => (self.text(attrs, children, &context), false),
++            "image" => (self.image(attrs, &context)?, false),
++            _ => {
++                let Some(segments) = self.shape(tag, attrs, &context) else {
++                    self.note(SvgLossCode::ElementDropped, tag);
++                    return None;
++                };
++                let outline = geometry::bounds(&segments);
++                let style = self.style(&context, outline, false);
++                (DrawNode::Path { segments, style }, false)
++            }
++        };
++        if let Some(value) = context.computed.own.get("clip-path").filter(|value| *value != "none") {
++            match reference(value) {
++                Some((id, _)) => {
++                    let bounds = bounds_in(&node, IDENTITY);
++                    match self.clip_outline(id, &context, bounds) {
++                        Some(outline) if outline.is_empty() => {
++                            self.note(SvgLossCode::ClippedAway, subject);
++                            return None;
++                        }
++                        Some(outline) => self.clip(&mut node, &outline),
++                        None => {}
++                    }
++                }
++                None => self.note(SvgLossCode::ClipContent, value),
++            }
++        }
++        if let Some(opacity) = context.computed.own.get("opacity").and_then(|value| fraction(value)) {
++            let painted = self.fade(&mut node, opacity as f32);
++            if group && painted > 1 && opacity < 1.0 {
++                self.note(SvgLossCode::GroupOpacity, subject);
++            }
++        }
++        if let DrawNode::Text { metadata, .. } = &mut node {
++            if attribute(attrs, "transform").is_some() {
++                metadata.get_or_insert(DrawingSourceTextMetadata { family: None, size: None, transform: None }).transform = Some(affine(own));
++            }
++            return Some(node);
++        }
++        Some(self.place(node, own))
++    }
++    //#endregion 🔖️Elements
++
++    /// 🧺️ Keeps one style per distinct paint, named in the order of first use.
++    fn merge(&self, node: &mut DrawNode, merged: &mut Vec<DrawStyle>) {
++        match node {
++            DrawNode::Path { style, .. } | DrawNode::Text { style, .. } => {
++                let Some(held) = style.as_deref().and_then(|name| name.parse::<usize>().ok()).map(|index| &self.styles[index]) else { return };
++                let found = merged.iter().position(|one| one.fill == held.fill && one.stroke == held.stroke && one.stroke_width == held.stroke_width && one.opacity == held.opacity && one.paint == held.paint);
++                let index = found.unwrap_or_else(|| {
++                    merged.push(DrawStyle { name: format!("style{}", merged.len()), ..held.clone() });
++                    merged.len() - 1
++                });
++                *style = Some(merged[index].name.clone());
++            }
++            DrawNode::Group { children, .. } => children.iter_mut().for_each(|child| self.merge(child, merged)),
++            DrawNode::Image { .. } => {}
++        }
++    }
+ }
+-//#endregion 🔖️ElementWalk
++//#endregion 🔖️Walk
+ 
++//#region 🔖️Document
++/// 🌳️ The drawing of the document whose root element is `root`, with what had to be adjusted.
++pub fn drawing_from_svg_node(root: &XmlNode) -> Result<Noticed<SemioDrawingSnapshot>, String> {
++    let Some(("svg", attrs, children)) = element_parts(root) else { return Err("svg→semio/drawing: root element is not <svg>".into()) };
++    let mut walker = Walker { ids: BTreeMap::new(), rules: Vec::new(), styles: Vec::new(), notices: Vec::new(), expanding: Vec::new(), budget: ELEMENT_BUDGET };
++    let mut pending = vec![root];
++    while let Some(node) = pending.pop() {
++        let Some((tag, attrs, children)) = element_parts(node) else { continue };
++        if let Some(id) = attribute(attrs, "id") {
++            walker.ids.entry(id).or_insert(node);
++        }
++        if tag == "style" {
++            let css: String = children.iter().filter_map(|child| match child { XmlNode::Text { text } | XmlNode::CData { text } => Some(text.as_str()), _ => None }).collect();
++            style::style_sheet(&css, &mut walker.rules, &mut walker.notices);
++        }
++        pending.extend(children.iter().rev());
++    }
++    let view = attribute(attrs, "viewBox").and_then(|text| match parse_view_box(text) {
++        Ok(view) if view.width > 0.0 && view.height > 0.0 && [view.min_x, view.min_y, view.width, view.height].iter().all(|value| value.is_finite()) => Some(view),
++        _ => {
++            walker.note(SvgLossCode::ValueIgnored, text);
++            None
++        }
++    });
++    let page = [("width", view.as_ref().map_or(0.0, |view| view.width)), ("height", view.as_ref().map_or(0.0, |view| view.height))].map(|(name, whole)| attribute(attrs, name).and_then(|text| length(text, whole, 16.0)).map(|value| value.max(0.0)));
++    let size = match &view {
++        Some(view) => [view.width, view.height],
++        None => [page[0].unwrap_or(0.0), page[1].unwrap_or(0.0)],
++    };
++    if view.is_some() && page.iter().zip(size).any(|(stated, used)| stated.is_some_and(|stated| (stated - used).abs() > 1e-6)) {
++        walker.note(SvgLossCode::ViewportScale, "viewBox");
++    }
++    let outer = Context { computed: Computed::default(), font: 16.0, font_stated: false, viewport: size };
++    let context = walker.context("svg", attrs, &outer);
++    let mut canvas = DrawCanvas { width: size[0], height: size[1], background: None };
++    let first = children.iter().position(|child| element_parts(child).is_some());
++    let mut skipped = None;
++    if let Some(("rect", rect, _)) = first.and_then(|first| element_parts(&children[first])) {
++        if attribute(rect, "id") == Some("canvas-background") && attribute(rect, "transform").is_none() {
++            let computed = cascade("rect", rect, &walker.rules, &context.computed, &mut walker.notices);
++            canvas.background = computed.get("fill").and_then(colour).map(|color| SemioRgba { a: color.a * computed.get("fill-opacity").and_then(fraction).unwrap_or(1.0) as f32, ..color });
++            skipped = first;
++        }
++    }
++    let nodes = children.iter().enumerate().filter(|(index, _)| Some(*index) != skipped).filter_map(|(_, child)| walker.element(child, &context)).collect();
++    let mut body = DrawNode::Group { transform: SemioTransform::identity(), children: nodes };
++    if let Some(opacity) = context.computed.own.get("opacity").and_then(|value| fraction(value)) {
++        if walker.fade(&mut body, opacity as f32) > 1 && opacity < 1.0 {
++            walker.note(SvgLossCode::GroupOpacity, "svg");
++        }
++    }
++    let own = walker.own_transform(attrs, &context);
++    let origin = view.as_ref().map_or(IDENTITY, |view| [1.0, 0.0, 0.0, 1.0, -view.min_x, -view.min_y]);
++    let mut body = walker.place(body, geometry::multiply(origin, own));
++    let mut styles = Vec::new();
++    walker.merge(&mut body, &mut styles);
++    let layers = vec![DrawLayer { id: "0".into(), name: "root".into(), visible: true, root: body }];
++    Ok(Noticed { value: SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles, layers }, notices: walker.notices })
++}
++
++/// 📜️ The drawing of SVG source text; only text that is no XML or has no `svg` root is refused.
++pub fn drawing_from_svg_text(text: &str) -> Result<Noticed<SemioDrawingSnapshot>, String> {
++    let mut document = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(xml_document_from_text(text.trim_start_matches('\u{feff}'))?, semio_s_artifact_stdio_xml::schema::snapshot::ownership::retire_xml_document);
++    drawing_from_svg_node(document.as_mut().root.as_ref().ok_or("svg→semio/drawing: document has no root element")?)
++}
++//#endregion 🔖️Document
++
+ //#region 🔖️Deserializer
+ pub struct SemioDrawingFromSvg;
+ 
+@@ -390,45 +1057,15 @@
+     const INTO: Dialect = INTO_DIALECT;
+ 
+     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+-        let root_node = from.doc.root.as_ref().ok_or_else(|| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "svg→semio/drawing: document has no root element")))?;
+-        let mut native=semio_framework_dsl_record::__rt::DecodedFieldOwner::new(XmlDocument{root:Some(native_svg_node(root_node)),..Default::default()},semio_s_artifact_stdio_xml::schema::snapshot::ownership::retire_xml_document);
+-        let root = svg_element_from_xml_node(native.as_mut().root.as_ref().expect("SVG physical bridge root")).map_err(|detail| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail)))?;
+-        let (canvas, children) = match &root {
+-            SvgElement::Svg { view_box, width, height, children, .. } => {
+-                let (w, h) = match view_box {
+-                    Some(ViewBox { width, height, .. }) => (*width, *height),
+-                    None => (width.as_deref().and_then(|s| s.trim_end_matches("px").parse::<f64>().ok()).unwrap_or(0.0), height.as_deref().and_then(|s| s.trim_end_matches("px").parse::<f64>().ok()).unwrap_or(0.0)),
+-                };
+-                (DrawCanvas { width: w, height: h, background: None }, children.as_slice())
+-            }
+-            _ => return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "svg→semio/drawing: root element is not <svg>"))),
+-        };
+-        let mut pending = children.iter().collect::<Vec<_>>();
+-        while let Some(element) = pending.pop() {
+-            match element {
+-                SvgElement::Text { common, .. } => {
+-                    if common.presentation.font_family.as_ref().is_some_and(|value| value.len() > 4096) || common.presentation.font_size.as_ref().is_some_and(|value| value.len() > 4096) { return Err(store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit, "SVG text metadata requires retained validation"))); }
+-                    if let Some(value) = &common.presentation.font_family { DrawingNamedFamily::new(value.clone()).map_err(store::PackError::from)?; }
+-                    if let Some(value) = &common.presentation.font_size { DrawingSourceTextSize::expression(value.clone()).map_err(store::PackError::from)?; }
+-                }
+-                SvgElement::Group { children, .. } => pending.extend(children),
+-                _ => {}
+-            }
+-        }
+-        let mut styles = Vec::new();
+-        let mut canvas = canvas;
+-        let first = children.iter().position(|child| !matches!(child, SvgElement::TextNode(_))).unwrap_or(0);
+-        let children = match children.get(first) {
+-            Some(SvgElement::Rect { common, .. }) if common.id.as_deref() == Some("canvas-background") => {
+-                canvas.background = translucent(common.presentation.fill.as_deref().and_then(parse_color), common.presentation.fill_opacity.as_deref());
+-                &children[first + 1..]
+-            }
+-            _ => children,
+-        };
+-        let nodes: Vec<DrawNode> = children.iter().filter_map(|c| draw_node_from_svg(c, &mut styles)).collect();
+-        let layers = vec![DrawLayer { id: "0".into(), name: "root".into(), visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children: nodes } }];
+-        Ok(SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles, layers })
++        Ok(Self::deserialize_noticed(from).await?.value)
+     }
++
++    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
++        let refuse = |detail: String| store::PackError::from(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::InvalidValue, detail));
++        let root_node = from.doc.root.as_ref().ok_or_else(|| refuse("svg→semio/drawing: document has no root element".into()))?;
++        let mut native = semio_framework_dsl_record::__rt::DecodedFieldOwner::new(XmlDocument { root: Some(native_svg_node(root_node)), ..Default::default() }, semio_s_artifact_stdio_xml::schema::snapshot::ownership::retire_xml_document);
++        drawing_from_svg_node(native.as_mut().root.as_ref().expect("SVG physical bridge root")).map_err(refuse)
++    }
+ }
+ //#endregion 🔖️Deserializer
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,7 +1,10 @@
+ use super::*;
+-use semio_s_artifact_stdio_svg::schema::snapshot::{PresentationAttrs, TransformOp};
+-use semio_s_artifact_stdio_svg::schema::snapshot::SvgDocument;
++use semio_s_artifact_stdio_svg::schema::snapshot::{CommonAttrs, PresentationAttrs, SvgDocument, SvgElement, TransformOp, ViewBox};
++use serde_json::{json, Value};
+ 
++const CASES: &str = include_str!("../../🧫️fixtures/🔣️.json");
++const WORDING: &str = include_str!("../../🧫️fixtures/📣️.json");
++
+ // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+ fn sample_svg() -> SvgSnapshot {
+     let svg_el = SvgElement::Svg {
+@@ -65,12 +68,240 @@
+     }
+ }
+ 
++fn cases() -> Vec<Value> {
++    serde_json::from_str::<Value>(CASES).expect("case fixture")["cases"].as_array().expect("cases").clone()
++}
++
++fn hex(color: SemioRgba, opacity: f64) -> String {
++    let byte = |value: f64| (value * 255.0).round() as u8;
++    format!("#{:02x}{:02x}{:02x}{:02x}", byte(color.r.into()), byte(color.g.into()), byte(color.b.into()), byte(f64::from(color.a) * opacity))
++}
++
++fn box_value(b: Bounds) -> Value {
++    json!([b[0], b[1], b[2], b[3]])
++}
++
++/// 🪟️ A clip that contains its whole leaf changes nothing and is left out of both projections.
++fn clipped(leaf: &mut Value, clip: Option<Bounds>, own: Bounds) {
++    if let Some(clip) = clip.filter(|c| !(c[0] <= own[0] + 0.1 && c[1] <= own[1] + 0.1 && c[2] >= own[2] - 0.1 && c[3] >= own[3] - 0.1)) {
++        leaf["clip"] = box_value(clip);
++    }
++}
++
++fn ends(m: Matrix, a: SemioPoint2, b: SemioPoint2) -> (Value, Value) {
++    let (a, b) = (geometry::apply(m, a), geometry::apply(m, b));
++    (json!([a.x, a.y]), json!([b.x, b.y]))
++}
++
++fn leaves(drawing: &SemioDrawingSnapshot, node: &DrawNode, m: Matrix, out: &mut Vec<Value>) {
++    match node {
++        DrawNode::Group { transform, children } => children.iter().for_each(|child| leaves(drawing, child, geometry::multiply(m, geometry::matrix_of(transform)), out)),
++        DrawNode::Path { segments, style } => {
++            let own = geometry::bounds(&geometry::transform(segments, m)).expect("painted outline");
++            let style = style.as_ref().map(|name| drawing.styles.iter().find(|style| &style.name == name).expect("named style"));
++            let mut leaf = json!({"box": box_value(own), "fill": "#000000ff", "stroke": null});
++            if let Some(style) = style {
++                let opacity = f64::from(style.opacity.unwrap_or(1.0));
++                leaf["fill"] = json!(style.fill.map(|fill| hex(fill, opacity)));
++                if let Some(stroke) = style.stroke {
++                    leaf["stroke"] = json!(hex(stroke, opacity));
++                    leaf["width"] = json!(style.stroke_width.unwrap_or(1.0) * geometry::mean_scale(m));
++                }
++                if let Some(paint) = &style.paint {
++                    if paint.fill_rule == Some(DrawFillRule::Evenodd) {
++                        leaf["rule"] = json!("evenodd");
++                    }
++                    if !paint.dash.is_empty() {
++                        leaf["dash"] = json!(paint.dash);
++                    }
++                    if let Some(g) = &paint.gradient {
++                        let end = match g.kind {
++                            DrawGradientKind::Linear => g.end,
++                            DrawGradientKind::Radial => SemioPoint2 { x: g.start.x + g.radius, y: g.start.y },
++                        };
++                        let (from, to) = ends(geometry::multiply(m, g.transform.map_or(IDENTITY, matrix)), g.start, end);
++                        let kind = match g.kind {
++                            DrawGradientKind::Linear => "linear",
++                            DrawGradientKind::Radial => "radial",
++                        };
++                        leaf["fill"] = json!({"gradient": kind, "from": from, "to": to, "stops": g.stops.iter().map(|stop| json!([stop.offset, hex(stop.color, opacity)])).collect::<Vec<_>>()});
++                    }
++                    clipped(&mut leaf, geometry::bounds(&geometry::transform(&paint.clip, m)), own);
++                }
++            }
++            out.push(leaf);
++        }
++        DrawNode::Text { .. } | DrawNode::Image { .. } => panic!("cases hold shapes only"),
++    }
++}
++
++/// 🔭️ The same projection as [`leaves`], read by the usvg parser.
++mod outside {
++    use super::{box_value, clipped, ends, json, Value};
++    use super::super::{geometry, Bounds, Matrix, SemioPoint2};
++    use resvg::usvg::{Color, FillRule, Group, Node, Paint, Stop, Transform, Tree};
++
++    fn matrix(t: Transform) -> Matrix {
++        [t.sx, t.ky, t.kx, t.sy, t.tx, t.ty].map(f64::from)
++    }
++
++    fn hex(color: Color, opacity: f64) -> String {
++        format!("#{:02x}{:02x}{:02x}{:02x}", color.red, color.green, color.blue, (opacity * 255.0).round() as u8)
++    }
++
++    fn outline(group: &Group, m: Matrix) -> Option<Bounds> {
++        group.children().iter().fold(None, |found, node| match node {
++            Node::Group(inner) => geometry::unite(found, outline(inner, m)),
++            Node::Path(path) => {
++                let (b, m) = (path.data().bounds(), geometry::multiply(m, matrix(path.abs_transform())));
++                let a = geometry::apply(m, SemioPoint2 { x: b.left().into(), y: b.top().into() });
++                let c = geometry::apply(m, SemioPoint2 { x: b.right().into(), y: b.bottom().into() });
++                geometry::unite(found, Some([a.x.min(c.x), a.y.min(c.y), a.x.max(c.x), a.y.max(c.y)]))
++            }
++            _ => found,
++        })
++    }
++
++    fn stops(stops: &[Stop], opacity: f64) -> Value {
++        json!(stops.iter().map(|stop| json!([stop.offset().get(), hex(stop.color(), opacity * f64::from(stop.opacity().get()))])).collect::<Vec<_>>())
++    }
++
++    fn paint(paint: &Paint, opacity: f64, m: Matrix) -> Value {
++        let point = |x: f32, y: f32| SemioPoint2 { x: x.into(), y: y.into() };
++        match paint {
++            Paint::Color(color) => json!(hex(*color, opacity)),
++            Paint::LinearGradient(g) => {
++                let (from, to) = ends(geometry::multiply(m, matrix(g.transform())), point(g.x1(), g.y1()), point(g.x2(), g.y2()));
++                json!({"gradient": "linear", "from": from, "to": to, "stops": stops(g.stops(), opacity)})
++            }
++            Paint::RadialGradient(g) => {
++                let (from, to) = ends(geometry::multiply(m, matrix(g.transform())), point(g.cx(), g.cy()), point(g.cx() + g.r().get(), g.cy()));
++                json!({"gradient": "radial", "from": from, "to": to, "stops": stops(g.stops(), opacity)})
++            }
++            Paint::Pattern(_) => json!("pattern"),
++        }
++    }
++
++    fn walk(group: &Group, opacity: f64, clip: Option<Bounds>, out: &mut Vec<Value>) {
++        for node in group.children() {
++            match node {
++                Node::Group(inner) => {
++                    let limit = inner.clip_path().and_then(|path| outline(path.root(), geometry::multiply(matrix(inner.abs_transform()), matrix(path.transform()))));
++                    walk(inner, opacity * f64::from(inner.opacity().get()), limit.or(clip), out);
++                }
++                Node::Path(path) => {
++                    let m = matrix(path.abs_transform());
++                    let b = path.abs_bounding_box();
++                    let own = [b.left(), b.top(), b.right(), b.bottom()].map(f64::from);
++                    let mut leaf = json!({"box": box_value(own), "fill": null, "stroke": null});
++                    if let Some(fill) = path.fill() {
++                        leaf["fill"] = paint(fill.paint(), opacity * f64::from(fill.opacity().get()), m);
++                        if fill.rule() == FillRule::EvenOdd {
++                            leaf["rule"] = json!("evenodd");
++                        }
++                    }
++                    if let Some(stroke) = path.stroke() {
++                        leaf["stroke"] = paint(stroke.paint(), opacity * f64::from(stroke.opacity().get()), m);
++                        leaf["width"] = json!(f64::from(stroke.width().get()) * geometry::mean_scale(m));
++                    }
++                    clipped(&mut leaf, clip, own);
++                    out.push(leaf);
++                }
++                Node::Image(_) | Node::Text(_) => panic!("cases hold shapes only"),
++            }
++        }
++    }
++
++    pub fn read(svg: &str) -> Vec<Value> {
++        let tree = Tree::from_str(svg, &resvg::usvg::Options::default()).expect("usvg parses the case");
++        let mut out = Vec::new();
++        walk(tree.root(), 1.0, None, &mut out);
++        out
++    }
++}
++
++/// ⚖️ Numbers agree within 0.1, colour channels within one step.
++fn same(a: &Value, b: &Value) -> bool {
++    match (a, b) {
++        (Value::Number(a), Value::Number(b)) => (a.as_f64().unwrap() - b.as_f64().unwrap()).abs() < 0.1,
++        (Value::String(a), Value::String(b)) if a.len() == 9 && b.len() == 9 && a.starts_with('#') => (0..4).all(|i| {
++            let channel = |text: &str| i16::from_str_radix(&text[1 + 2 * i..3 + 2 * i], 16).unwrap();
++            (channel(a) - channel(b)).abs() <= 1
++        }),
++        (Value::Array(a), Value::Array(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b)),
++        (Value::Object(a), Value::Object(b)) => a.len() == b.len() && a.iter().all(|(key, value)| b.get(key).is_some_and(|other| same(value, other))),
++        (a, b) => a == b,
++    }
++}
++
++fn assert_leaves(found: Vec<Value>, case: &Value) {
++    let (found, expected) = (Value::Array(found), &case["leaves"]);
++    assert!(same(&found, expected), "{}:\n found {found}\n expected {expected}", case["name"]);
++}
++
+ #[test]
+-fn colour_forms_and_opacity_properties_reach_the_drawing_style() {
+-    let presentation = PresentationAttrs { stroke: Some("rgb(0,255,0)".into()), stroke_opacity: Some("0.5".into()), ..Default::default() };
+-    let mut styles = Vec::new();
+-    intern_style(&mut styles, &CommonAttrs { presentation, ..Default::default() });
+-    assert_eq!(styles[0].fill, Some(SemioRgba { r: 0.0, g: 0.0, b: 0.0, a: 1.0 }));
+-    assert_eq!(styles[0].stroke, Some(SemioRgba { r: 0.0, g: 1.0, b: 0.0, a: 0.5 }));
+-    assert_eq!(parse_color("#f00"), Some(SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 }));
++fn every_case_imports_as_the_fixture_states() {
++    for case in cases() {
++        let imported = drawing_from_svg_text(case["svg"].as_str().unwrap()).expect("import");
++        let mut found = Vec::new();
++        leaves(&imported.value, &imported.value.layers[0].root, IDENTITY, &mut found);
++        assert_leaves(found, &case);
++        let mut codes: Vec<&str> = imported.notices.iter().map(|notice| notice.code.0.as_str()).collect();
++        let mut expected: Vec<&str> = case["notices"].as_array().unwrap().iter().map(|code| code.as_str().unwrap()).collect();
++        codes.sort_unstable();
++        expected.sort_unstable();
++        assert_eq!(codes, expected, "{}", case["name"]);
++    }
+ }
++
++#[test]
++fn an_outside_svg_parser_reads_the_same_shapes() {
++    for case in cases().iter().filter(|case| case["oracle"] == true) {
++        assert_leaves(outside::read(case["svg"].as_str().unwrap()), case);
++    }
++}
++
++/// 🎨️ `rebeccapurple` is CSS 4, which the outside parser need not know.
++#[test]
++fn every_named_colour_is_the_one_the_outside_parser_reads() {
++    for row in style::NAMED_COLOURS.split(' ').filter(|row| !row.starts_with("rebeccapurple:")) {
++        let name = row.split(':').next().unwrap();
++        let svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="{name}"/></svg>"#);
++        let imported = drawing_from_svg_text(&svg).expect("import");
++        let mut found = Vec::new();
++        leaves(&imported.value, &imported.value.layers[0].root, IDENTITY, &mut found);
++        assert!(same(&Value::Array(found), &Value::Array(outside::read(&svg))), "{name}");
++    }
++    assert_eq!(colour("rebeccapurple"), colour("#663399"));
++}
++
++#[test]
++fn colour_forms_parse() {
++    for (text, expected) in [("#f00", "#ff0000ff"), ("#ff000080", "#ff000080"), ("rgb(0, 255, 0)", "#00ff00ff"), ("rgb(0 0 100% / 50%)", "#0000ff80"), ("rgba(255,0,0,0.5)", "#ff000080"), ("hsl(240, 100%, 50%)", "#0000ffff"), ("transparent", "#00000000"), ("ReD", "#ff0000ff")] {
++        assert_eq!(colour(text).map(|color| hex(color, 1.0)).as_deref(), Some(expected), "{text}");
++    }
++    assert_eq!(colour("nonsense"), None);
++}
++
++#[test]
++fn every_notice_is_worded_as_the_language_agnostic_fixture_states() {
++    let wording: Value = serde_json::from_str(WORDING).expect("wording fixture");
++    assert_eq!(wording.as_object().unwrap().len(), SvgLossCode::ALL.len());
++    for code in SvgLossCode::ALL {
++        let (en, de) = code.sentences();
++        assert_eq!(wording[code.key()], json!({"en": en, "de": de}), "{}", code.key());
++    }
++}
++
++#[test]
++fn only_text_without_a_drawing_is_refused() {
++    assert!(drawing_from_svg_text("<html/>").is_err());
++    assert!(drawing_from_svg_text("").is_err());
++    assert!(drawing_from_svg_text("\u{feff}<svg xmlns='http://www.w3.org/2000/svg'/>").is_ok());
++}
++
++#[semio_framework_async_macros::async_test]
++async fn the_composer_route_reports_the_same_notices() {
++    let noticed = SemioDrawingFromSvg::deserialize_noticed(&sample_svg()).await.expect("deserialize");
++    assert!(noticed.notices.is_empty());
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧫️fixtures/📣️.json
+@@ -0,0 +1,31 @@
++{
++  "styleRule": {"en": "a style sheet rule with an unsupported selector is ignored", "de": "eine Stylesheet-Regel mit nicht unterstütztem Selektor wird ignoriert"},
++  "valueIgnored": {"en": "an invalid or unsupported value is ignored", "de": "ein ungültiger oder nicht unterstützter Wert wird ignoriert"},
++  "dataTruncated": {"en": "path or point data is read up to its first error", "de": "Pfad- oder Punktdaten werden bis zum ersten Fehler gelesen"},
++  "hiddenDropped": {"en": "a hidden element is left out", "de": "ein ausgeblendetes Element wird weggelassen"},
++  "elementDropped": {"en": "an element without a drawing equivalent is left out", "de": "ein Element ohne Entsprechung in der Zeichnung wird weggelassen"},
++  "animationDropped": {"en": "animations and scripts are left out", "de": "Animationen und Skripte werden weggelassen"},
++  "referenceMissing": {"en": "a reference to a missing element is ignored", "de": "ein Verweis auf ein fehlendes Element wird ignoriert"},
++  "referenceCut": {"en": "a reference loop or too large expansion is cut off", "de": "eine Verweisschleife oder zu große Vervielfältigung wird abgeschnitten"},
++  "effectDropped": {"en": "a mask, filter, marker or blend effect is not applied", "de": "ein Masken-, Filter-, Markierungs- oder Mischeffekt wird nicht angewendet"},
++  "patternDropped": {"en": "a pattern fill is replaced by its fallback colour or left out", "de": "eine Musterfüllung wird durch ihre Ersatzfarbe ersetzt oder weggelassen"},
++  "gradientSpread": {"en": "a repeating or reflecting gradient ends in its outer colours", "de": "ein wiederholender oder spiegelnder Verlauf endet in seinen Randfarben"},
++  "gradientFocal": {"en": "the focal point of a radial gradient is moved to its centre", "de": "der Brennpunkt eines Radialverlaufs wird in dessen Mitte gelegt"},
++  "strokeGradient": {"en": "a gradient on a stroke is replaced by its average colour", "de": "ein Verlauf auf einer Kontur wird durch seine mittlere Farbe ersetzt"},
++  "textGradient": {"en": "a gradient sized by the text box is replaced by its average colour", "de": "ein auf den Textrahmen bezogener Verlauf wird durch seine mittlere Farbe ersetzt"},
++  "clipRule": {"en": "the even-odd clip rule is read as non-zero", "de": "die Beschnittregel evenodd wird als nonzero gelesen"},
++  "clipNested": {"en": "of two nested clip paths only one is kept", "de": "von zwei verschachtelten Beschnittpfaden bleibt nur einer"},
++  "clipUnion": {"en": "overlapping shapes of one clip path may cancel each other", "de": "überlappende Formen eines Beschnittpfads können sich gegenseitig aufheben"},
++  "clipContent": {"en": "text or a shape function in a clip path is not applied", "de": "Text oder eine Formfunktion in einem Beschnittpfad wird nicht angewendet"},
++  "clippedAway": {"en": "an element clipped away completely is left out", "de": "ein vollständig weggeschnittenes Element wird weggelassen"},
++  "groupOpacity": {"en": "the opacity of a group is applied to each of its shapes", "de": "die Deckkraft einer Gruppe wird auf jede ihrer Formen angewendet"},
++  "imageEffect": {"en": "opacity or clipping of an image is not kept", "de": "Deckkraft oder Beschnitt eines Bildes bleibt nicht erhalten"},
++  "imageSkewed": {"en": "a skewed image is placed without its skew", "de": "ein geschertes Bild wird ohne seine Scherung platziert"},
++  "imageDropped": {"en": "an image that is not embedded as base64 data is left out", "de": "ein nicht als Base64-Daten eingebettetes Bild wird weggelassen"},
++  "dashOffset": {"en": "the dash offset adds a dot at round or square line ends", "de": "der Strichversatz ergänzt bei runden oder eckigen Linienenden einen Punkt"},
++  "strokeUnevenScale": {"en": "a stroke under an uneven scale or skew keeps its average width", "de": "eine Kontur unter ungleicher Skalierung oder Scherung behält ihre mittlere Breite"},
++  "textRunsMerged": {"en": "positioned or styled text runs are merged into one text", "de": "positionierte oder gestaltete Textabschnitte werden zu einem Text zusammengefasst"},
++  "textStyle": {"en": "anchor, weight, slant, spacing and decoration of text are not stored", "de": "Ausrichtung, Stärke, Neigung, Abstände und Auszeichnung von Text werden nicht gespeichert"},
++  "textMetadata": {"en": "a font family or size that cannot be stored is left out", "de": "eine nicht speicherbare Schriftfamilie oder Schriftgröße wird weggelassen"},
++  "viewportScale": {"en": "the drawing keeps the view box units, not the stated page size", "de": "die Zeichnung behält die Einheiten der viewBox, nicht die angegebene Seitengröße"}
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🧫️fixtures/🔣️.json
+@@ -0,0 +1,635 @@
++{
++ "schema": "semio.stdio.drawing.svg-import-cases/v1",
++ "cases": [
++  {
++   "name": "paint inherits through groups and currentColor",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><g fill=\"slateblue\" stroke=\"currentColor\" color=\"teal\" stroke-width=\"2\"><rect x=\"10\" y=\"10\" width=\"20\" height=\"10\"/><rect x=\"40\" y=\"10\" width=\"20\" height=\"10\" fill=\"inherit\" stroke=\"none\"/><g style=\"fill: hsl(120, 100%, 25%); stroke-opacity: 0.5\"><circle cx=\"20\" cy=\"50\" r=\"10\"/></g></g></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      30,
++      20
++     ],
++     "fill": "#6a5acdff",
++     "stroke": "#008080ff",
++     "width": 2
++    },
++    {
++     "box": [
++      40,
++      10,
++      60,
++      20
++     ],
++     "fill": "#6a5acdff",
++     "stroke": null
++    },
++    {
++     "box": [
++      10,
++      40,
++      30,
++      60
++     ],
++     "fill": "#008000ff",
++     "stroke": "#00808080",
++     "width": 2
++    }
++   ]
++  },
++  {
++   "name": "group opacity reaches every shape",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><g opacity=\"0.5\"><rect x=\"10\" y=\"10\" width=\"20\" height=\"20\" fill=\"#f00\" fill-opacity=\"50%\"/><rect x=\"20\" y=\"20\" width=\"20\" height=\"20\" fill=\"rgb(0, 0, 255)\"/></g></svg>",
++   "notices": [
++    "import.groupOpacity"
++   ],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      30,
++      30
++     ],
++     "fill": "#ff000040",
++     "stroke": null
++    },
++    {
++     "box": [
++      20,
++      20,
++      40,
++      40
++     ],
++     "fill": "#0000ff80",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "transforms of groups and shapes compose",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><g transform=\"translate(10 5) scale(2)\"><rect width=\"10\" height=\"10\" transform=\"rotate(90)\"/></g><path d=\"M0 0 H10 V10 H0 Z\" transform=\"matrix(1,0,1,1,40,40)\" stroke=\"#f00\"/></svg>",
++   "notices": [
++    "import.strokeUnevenScale"
++   ],
++   "leaves": [
++    {
++     "box": [
++      -10,
++      5,
++      10,
++      25
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      40,
++      40,
++      60,
++      50
++     ],
++     "fill": "#000000ff",
++     "stroke": "#ff0000ff",
++     "width": 1
++    }
++   ]
++  },
++  {
++   "name": "the view box origin moves the content",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"10 20 100 80\"><rect x=\"10\" y=\"20\" width=\"10\" height=\"10\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      0,
++      0,
++      10,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "a linear gradient sized by the box",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><defs><linearGradient id=\"g\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"100%\" stop-color=\"blue\" stop-opacity=\"0.5\"/></linearGradient></defs><rect x=\"10\" y=\"20\" width=\"40\" height=\"20\" fill=\"url(#g)\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      20,
++      50,
++      40
++     ],
++     "fill": {
++      "gradient": "linear",
++      "from": [
++       10,
++       20
++      ],
++      "to": [
++       50,
++       20
++      ],
++      "stops": [
++       [
++        0,
++        "#ff0000ff"
++       ],
++       [
++        1,
++        "#0000ff80"
++       ]
++      ]
++     },
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "a radial gradient with a transform and inherited stops",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><radialGradient id=\"base\"><stop offset=\"0\" stop-color=\"white\"/><stop offset=\"1\" style=\"stop-color: black\"/></radialGradient><radialGradient id=\"r\" href=\"#base\" gradientUnits=\"userSpaceOnUse\" cx=\"10\" cy=\"10\" r=\"10\" gradientTransform=\"translate(20,20) scale(2)\"/><circle cx=\"40\" cy=\"40\" r=\"20\" fill=\"url(#r)\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      20,
++      20,
++      60,
++      60
++     ],
++     "fill": {
++      "gradient": "radial",
++      "from": [
++       40,
++       40
++      ],
++      "to": [
++       60,
++       40
++      ],
++      "stops": [
++       [
++        0,
++        "#ffffffff"
++       ],
++       [
++        1,
++        "#000000ff"
++       ]
++      ]
++     },
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "a clip path limits every shape of a group",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><clipPath id=\"c\"><rect width=\"30\" height=\"30\"/></clipPath><g clip-path=\"url(#c)\"><rect x=\"10\" y=\"10\" width=\"40\" height=\"40\" fill=\"#0f0\"/><circle cx=\"20\" cy=\"20\" r=\"15\" fill=\"#00f\"/></g></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      50,
++      50
++     ],
++     "fill": "#00ff00ff",
++     "stroke": null,
++     "clip": [
++      0,
++      0,
++      30,
++      30
++     ]
++    },
++    {
++     "box": [
++      5,
++      5,
++      35,
++      35
++     ],
++     "fill": "#0000ffff",
++     "stroke": null,
++     "clip": [
++      0,
++      0,
++      30,
++      30
++     ]
++    }
++   ]
++  },
++  {
++   "name": "a clip path in box units follows the transform of its shape",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><clipPath id=\"c\" clipPathUnits=\"objectBoundingBox\"><rect width=\"0.5\" height=\"1\"/></clipPath><rect x=\"10\" y=\"10\" width=\"40\" height=\"20\" transform=\"translate(5 0)\" clip-path=\"url(#c)\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      15,
++      10,
++      55,
++      30
++     ],
++     "fill": "#000000ff",
++     "stroke": null,
++     "clip": [
++      15,
++      10,
++      35,
++      30
++     ]
++    }
++   ]
++  },
++  {
++   "name": "style sheet rules by type, class and id",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><style><![CDATA[ rect { fill: orange } .a { fill: lime } #x { fill: navy } g > .a { fill: red } ]]></style><rect width=\"10\" height=\"10\"/><rect class=\"a\" x=\"20\" width=\"10\" height=\"10\" fill=\"gray\"/><rect id=\"x\" class=\"a\" x=\"40\" width=\"10\" height=\"10\"/><rect class=\"a\" x=\"60\" width=\"10\" height=\"10\" style=\"fill: olive\"/></svg>",
++   "notices": [
++    "import.styleRule"
++   ],
++   "leaves": [
++    {
++     "box": [
++      0,
++      0,
++      10,
++      10
++     ],
++     "fill": "#ffa500ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      20,
++      0,
++      30,
++      10
++     ],
++     "fill": "#00ff00ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      40,
++      0,
++      50,
++      10
++     ],
++     "fill": "#000080ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      60,
++      0,
++      70,
++      10
++     ],
++     "fill": "#808000ff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "use and symbol are expanded",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><defs><rect id=\"s\" width=\"10\" height=\"10\"/></defs><use href=\"#s\" x=\"5\" y=\"5\" fill=\"gold\"/><symbol id=\"y\" viewBox=\"0 0 10 10\"><circle cx=\"5\" cy=\"5\" r=\"5\" fill=\"silver\"/></symbol><use href=\"#y\" x=\"20\" y=\"20\" width=\"20\" height=\"20\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      5,
++      5,
++      15,
++      15
++     ],
++     "fill": "#ffd700ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      20,
++      20,
++      40,
++      40
++     ],
++     "fill": "#c0c0c0ff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "basic shapes keep their outlines",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><g fill=\"none\" stroke=\"black\"><rect x=\"10\" y=\"10\" width=\"30\" height=\"20\" rx=\"5\"/><ellipse cx=\"70\" cy=\"20\" rx=\"15\" ry=\"10\"/><polyline points=\"10,40 20,50 30,40\"/><polygon points=\"40 40 50 50 60 40\"/><path d=\"M10 70 A10 10 0 0 1 30 70\"/><line x1=\"40\" y1=\"60\" x2=\"60\" y2=\"70\"/></g></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      40,
++      30
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    },
++    {
++     "box": [
++      55,
++      10,
++      85,
++      30
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    },
++    {
++     "box": [
++      10,
++      40,
++      30,
++      50
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    },
++    {
++     "box": [
++      40,
++      40,
++      60,
++      50
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    },
++    {
++     "box": [
++      10,
++      60,
++      30,
++      70
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    },
++    {
++     "box": [
++      40,
++      60,
++      60,
++      70
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1
++    }
++   ]
++  },
++  {
++   "name": "nested viewports, switches and links",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><svg x=\"10\" y=\"10\" width=\"20\" height=\"20\" viewBox=\"0 0 10 10\"><rect width=\"20\" height=\"5\" fill=\"red\"/></svg><switch><a><rect x=\"50\" y=\"50\" width=\"10\" height=\"10\" fill=\"blue\"/></a><rect width=\"5\" height=\"5\"/></switch></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      50,
++      20
++     ],
++     "fill": "#ff0000ff",
++     "stroke": null,
++     "clip": [
++      10,
++      10,
++      30,
++      30
++     ]
++    },
++    {
++     "box": [
++      50,
++      50,
++      60,
++      60
++     ],
++     "fill": "#0000ffff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "the fill rule is kept and inherited",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><g fill-rule=\"evenodd\"><path d=\"M10 10 h40 v40 h-40 z M20 20 h20 v20 h-20 z\"/></g></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      10,
++      50,
++      50
++     ],
++     "fill": "#000000ff",
++     "stroke": null,
++     "rule": "evenodd"
++    }
++   ]
++  },
++  {
++   "name": "lengths with units and percentages",
++   "oracle": true,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><rect x=\"10%\" y=\"25%\" width=\"0.5in\" height=\"12pt\" fill=\"#000\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      10,
++      20,
++      58,
++      36
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "a dash offset rotates the pattern",
++   "oracle": false,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><path d=\"M0 10 H50\" fill=\"none\" stroke=\"black\" stroke-dasharray=\"4 2\" stroke-dashoffset=\"1\"/></svg>",
++   "notices": [],
++   "leaves": [
++    {
++     "box": [
++      0,
++      10,
++      50,
++      10
++     ],
++     "fill": null,
++     "stroke": "#000000ff",
++     "width": 1,
++     "dash": [
++      3,
++      2,
++      1,
++      0
++     ]
++    }
++   ]
++  },
++  {
++   "name": "what the drawing cannot hold is reported and the rest kept",
++   "oracle": false,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><mask id=\"m\"/><pattern id=\"p\"/><linearGradient id=\"g\" spreadMethod=\"reflect\"><stop offset=\"0\" stop-color=\"#000\"/><stop offset=\"1\" stop-color=\"#fff\"/></linearGradient><rect width=\"10\" height=\"10\" display=\"none\"/><rect x=\"10\" width=\"10\" height=\"10\" mask=\"url(#m)\" fill=\"url(#p) red\"/><rect x=\"20\" width=\"10\" height=\"10\" fill=\"url(#g)\" stroke=\"url(#g)\"/><path d=\"M30 0 h10 v10 h-10 z M32 2 h6 v6 h-6 z\" fill-rule=\"evenodd\"/><rect x=\"50\" width=\"10\" height=\"10\" clip-path=\"url(#none)\" fill=\"bogus\"/><foreignObject/><animate/><image href=\"a.png\" width=\"10\" height=\"10\"/></svg>",
++   "notices": [
++    "import.hiddenDropped",
++    "import.effectDropped",
++    "import.patternDropped",
++    "import.gradientSpread",
++    "import.strokeGradient",
++    "import.referenceMissing",
++    "import.valueIgnored",
++    "import.elementDropped",
++    "import.animationDropped",
++    "import.imageDropped"
++   ],
++   "leaves": [
++    {
++     "box": [
++      10,
++      0,
++      20,
++      10
++     ],
++     "fill": "#ff0000ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      20,
++      0,
++      30,
++      10
++     ],
++     "fill": {
++      "gradient": "linear",
++      "from": [
++       20,
++       0
++      ],
++      "to": [
++       30,
++       0
++      ],
++      "stops": [
++       [
++        0,
++        "#000000ff"
++       ],
++       [
++        1,
++        "#ffffffff"
++       ]
++      ]
++     },
++     "stroke": "#808080ff",
++     "width": 1
++    },
++    {
++     "box": [
++      30,
++      0,
++      40,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null,
++     "rule": "evenodd"
++    },
++    {
++     "box": [
++      50,
++      0,
++      60,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    }
++   ]
++  },
++  {
++   "name": "broken values are ignored instead of refusing the file",
++   "oracle": false,
++   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 80\"><rect width=\"abc\" height=\"10\"/><rect x=\"10\" width=\"10\" height=\"10\" transform=\"bogus(1)\" opacity=\"much\"/><path d=\"M20 0 L30 0 L30 10 Z L oops\"/><use href=\"#self\" id=\"self\"/></svg>",
++   "notices": [
++    "import.valueIgnored",
++    "import.dataTruncated",
++    "import.referenceCut"
++   ],
++   "leaves": [
++    {
++     "box": [
++      0,
++      0,
++      0,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      10,
++      0,
++      20,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    },
++    {
++     "box": [
++      20,
++      0,
++      30,
++      10
++     ],
++     "fill": "#000000ff",
++     "stroke": null
++    }
++   ]
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🚪️io/🦀️.rs
+@@ -49,6 +49,10 @@
+     /// `ArtifactSerializer::serialize`'s doc comment for the ready-future guarantee.
+     /// 🌊️ O1/S4 (sdk-dedyn): plain AFIT — see `ArtifactSerializer::serialize`'s doc for why.
+     async fn deserialize(from: &Self::From) -> Result<Self::Into, pack::PackError>;
++    /// 📣️ The same result with what had to be adjusted to give it; a lossy direction overrides this.
++    async fn deserialize_noticed(from: &Self::From) -> Result<semio_framework_diagnostic::notice::Noticed<Self::Into>, pack::PackError> {
++        Self::deserialize(from).await.map(semio_framework_diagnostic::notice::Noticed::plain)
++    }
+ }
+ 
+ /// 🎹️ Subset-level composer: analyze foreign/native sources, build one snapshot in `WRITES`.
+@@ -141,10 +145,11 @@
+                 }
+             };
+             let from = <D::From as ArtifactPack>::decode_pack(bytes).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed to decode source: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
+-            let into =
+-                ::semio_framework_async::poll::resolve_ready(D::deserialize(&from)).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
+-            let bytes = <D::Into as ArtifactPack>::encode_pack(&into);
+-            Ok(ComposedArtifact { dialect: D::INTO, payload: IoPayload::Binary(bytes), diagnostics: Vec::new(), confidence: crate::io::Confidence::High })
++            let noticed =
++                ::semio_framework_async::poll::resolve_ready(D::deserialize_noticed(&from)).map_err(|e| ComposeError { message: format!("deserializer {}->{} failed: {e:?}", D::FROM.artifact_kind, D::INTO.artifact_kind), diagnostics: Vec::new() })?;
++            let bytes = <D::Into as ArtifactPack>::encode_pack(&noticed.value);
++            let diagnostics = noticed.notices.into_iter().map(|notice| semio_framework_diagnostic::Diagnostic { code: notice.code, severity: semio_framework_diagnostic::Severity::Warning, span: semio_framework_diagnostic::TextSpan::at(1, 1), message: format!("{} / {}", notice.text.en, notice.text.de), expected: None, scope: Default::default() }).collect();
++            Ok(ComposedArtifact { dialect: D::INTO, payload: IoPayload::Binary(bytes), diagnostics, confidence: crate::io::Confidence::High })
+         })
+     }
+     ComposerEntry { writes: D::INTO, reads: &[D::FROM], compose: erased_compose::<D> }

@@ -1,0 +1,29 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️vitest/🧷️defaults/🟦️.ts
+@@ -0,0 +1,2 @@
++/** 🧷️ The default include and exclude globs of the installed Vitest, read only for a config that leaves one of them out. */
++export {configDefaults} from "vitest/config";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️vitest/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️vitest/🟦️.ts
+@@ -48,7 +48,7 @@
+   const loaded=JSON.parse(child.stdout.trim().split("\n").at(-1)??"null") as object|null;
+   if(loaded===null)throw refuseBuildV1("invalid","test-file.vitest-configuration-was-not-loaded");
+   const resolved=loaded as {root?:string;test?:{root?:string;dir?:string;include?:readonly string[];includeSource?:readonly string[];exclude?:readonly string[];environment?:string;browser?:{enabled?:boolean}}};
+-  const defaults=resolved.test?.include===undefined||resolved.test?.exclude===undefined?(await import("vitest/config")).configDefaults:undefined;
++  const defaults=resolved.test?.include===undefined||resolved.test?.exclude===undefined?(await import("./🧷️defaults/🟦️.ts")).configDefaults:undefined;
+   const selectionRoot=resolve(directory,resolved.test?.dir??resolved.test?.root??resolved.root??".");
+   const patterns=(values:readonly string[])=>Object.freeze(values.map(value=>posix(isAbsolute(value)?relative(selectionRoot,value):value)));
+   return Object.freeze({root:posix(relative(checkout,selectionRoot)),include:patterns(resolved.test?.include??defaults?.include??[]),includeSource:patterns(resolved.test?.includeSource??[]),exclude:patterns(resolved.test?.exclude??defaults?.exclude??[]),environment:resolved.test?.browser?.enabled===true?"browser":resolved.test?.environment==="jsdom"||resolved.test?.environment==="happy-dom"?"dom":"node"});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
+@@ -172,6 +172,10 @@
+   ],
+   "seams": [
+     {
++      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🧪️vitest/🧷️defaults/🟦️.ts",
++      "reason": "A test file run needs the installed Vitest; its default globs are loaded by a dynamic import only for a config that leaves them out."
++    },
++    {
+       "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts",
+       "reason": "The defined-names check parses with the installed TypeScript compiler; a release loads it by a dynamic import only where that compiler is installed."
+     },

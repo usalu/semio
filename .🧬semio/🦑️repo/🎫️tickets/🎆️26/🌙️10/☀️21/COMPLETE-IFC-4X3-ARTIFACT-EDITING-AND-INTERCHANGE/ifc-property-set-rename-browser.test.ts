@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { chromium, type Browser } from "playwright";
 import scalar from "./ifc-scalar-property-edit.json";
 import scenario from "./ifc-property-set-rename.json";
+import { inspectStandaloneIfcPages } from "./ifc-standalone-inventory.ts";
 import { propertySetRenameFixture } from "./ifc-property-set-rename-fixture.mjs";
 
 const directory = resolve(process.env.IFC_POC_TEST_DIR ?? join(import.meta.dirname, "🗑️generated/ifc-prototype"));
@@ -14,6 +15,12 @@ const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("he
 const { closeStaticSite, serveStaticSite } = await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts")).href);
 
 async function verifyAssets() {
+  const pin = process.env.IFC_POC_TEST_MANIFEST;
+  if (pin) {
+    expect((await inspectStandaloneIfcPages(directory)).sha256).toBe(pin);
+    if (expected) expect(expected).toBe(pin);
+    return;
+  }
   expect(expected).toMatch(/^[a-f0-9]{64}$/);
   const manifest = await readFile(join(directory, ".ifc-poc.json"));
   expect(sha(manifest)).toBe(expected);

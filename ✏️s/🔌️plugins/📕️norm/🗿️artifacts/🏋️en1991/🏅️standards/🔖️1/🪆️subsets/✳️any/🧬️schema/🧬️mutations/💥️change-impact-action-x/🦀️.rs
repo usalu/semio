@@ -13,7 +13,7 @@ pub struct ChangeImpactActionX {
     pub new_x: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImpactActionX where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_impact_action_x::ChangeImpactActionX> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImpactActionX where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImpactActionX> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "impact-action-x",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeImpactActionX wher
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImpactActionX where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_impact_action_x::ChangeImpactActionX> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeImpactActionX where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeImpactActionX> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_impact_action_x::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_impact_action_x::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

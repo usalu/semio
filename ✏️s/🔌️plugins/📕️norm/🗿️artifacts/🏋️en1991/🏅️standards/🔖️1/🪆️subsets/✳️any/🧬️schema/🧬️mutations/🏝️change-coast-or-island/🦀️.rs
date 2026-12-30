@@ -13,7 +13,7 @@ pub struct ChangeCoastOrIsland {
     pub new_coast_or_island: bool,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCoastOrIsland where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_coast_or_island::ChangeCoastOrIsland> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCoastOrIsland where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCoastOrIsland> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "coast-or-island",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCoastOrIsland wher
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCoastOrIsland where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_coast_or_island::ChangeCoastOrIsland> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCoastOrIsland where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCoastOrIsland> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_coast_or_island::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_coast_or_island::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

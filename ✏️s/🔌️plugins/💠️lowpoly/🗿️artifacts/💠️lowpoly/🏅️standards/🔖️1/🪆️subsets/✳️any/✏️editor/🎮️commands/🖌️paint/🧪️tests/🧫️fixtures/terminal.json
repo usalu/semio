@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "initialUtility": "brush",
-  "terminalUtility": "eyedropper",
+  "initialTool": "brush",
+  "terminalTool": "eyedropper",
   "point": [
     0.3,
     0.5

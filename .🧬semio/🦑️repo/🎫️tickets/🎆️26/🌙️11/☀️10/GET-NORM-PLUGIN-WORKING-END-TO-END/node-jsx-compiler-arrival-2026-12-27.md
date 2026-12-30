@@ -1,0 +1,5 @@
+# Captured Node JSX compiler arrival
+
+Run `20261227T063814388Z-64688-xxc4ff` could not load `🟢️node/🟨️jsx.mjs`. The path was initially absent; exact replica recovery found no candidates across 73 records, and the previous retained 2b5e source had no JSX compiler implementation. While this was being investigated, the authentic peer-owned file arrived with the pinned compiler image, identity and transform helpers required by the current loader, authorizer and strict parser. This worker did not edit that source.
+
+A focused pinned-Node smoke `20261227T064104638Z-69846-947vb5` imported the actual loader, admitted the bounded TypeScript image by its real digest, rejected a changed marker, transformed TSX, found the emitted `react/jsx-runtime` import and refused malformed TSX. This proves the live missing-import seam and helper behavior for those cases; it does not prove a full sealed publication, fleet adoption or the entire authorization closure. No broad promotion or Cargo build was run by this worker.

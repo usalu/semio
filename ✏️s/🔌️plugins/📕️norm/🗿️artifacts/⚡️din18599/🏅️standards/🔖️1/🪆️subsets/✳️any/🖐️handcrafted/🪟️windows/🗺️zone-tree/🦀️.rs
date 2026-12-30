@@ -27,17 +27,17 @@ pub fn text_alternative(ctx: &Ctx<'_>) -> String {
             (!zones.is_empty()).then(|| format!("{} {}: {}", ctx.t(v::USAGE_PROFILE), ctx.t(*term), zones.iter().map(|zone| ctx.zone_name(zone)).collect::<Vec<_>>().join(", ")))
         })
         .collect();
-    format!("{} {} {}, {} {} m². {}", document.zones.len(), ctx.t(v::ZONES), ctx.t(v::BUILDING), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
+    format!("{}: {} {}, {} {} m². {}", ctx.t(v::BUILDING), document.zones.len(), ctx.t(v::zones_counted(document.zones.len())), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
 }
 
 fn demand_line(ctx: &Ctx<'_>, balance: Option<&ZoneBalance>) -> String {
     balance.map_or_else(String::new, |balance| format!("{} {} {} · {} {} {}", ctx.t(v::HEATING_DEMAND), ctx.num(balance.annual_heating_kwh(), 0), ctx.t(v::PER_YEAR), ctx.t(v::COOLING_DEMAND), ctx.num(balance.annual_cooling_kwh(), 0), ctx.t(v::PER_YEAR)))
 }
 
+/// 🚦️ Every check of a zone, the governing one first.
 fn checks_of<'a>(ctx: &'a Ctx<'_>, zone: &ThermalZone) -> Vec<&'a CheckResult> {
     let mut found: Vec<&CheckResult> = ctx.report.checks.iter().filter(|check| check.subject.entity_id == zone.id).collect();
-    found.sort_by(|a, b| b.utilization.total_cmp(&a.utilization));
-    found.truncate(3);
+    found.sort_by(|a, b| b.verdict_cmp(a));
     found
 }
 //#endregion 🔖️Model
@@ -47,9 +47,9 @@ fn status_rows(ctx: &Ctx<'_>, zone: &ThermalZone) -> UiAssemblyResult<Vec<BuiltN
     let mut rows = Vec::new();
     for (index, check) in checks_of(ctx, zone).into_iter().enumerate() {
         let id = format!("zone-tree.{}.check-{index}", zone.id);
-        rows.push(info_row(&id, &format!("{} · {}", status_word(check.status, ctx.locale), check.title.resolve(&ctx.locale)), Some(format!("{} %", ctx.num(check.utilization * 100.0, 0))))?);
+        rows.push(info_row(&id, &format!("{} · {}", status_word(check.status, ctx.locale), check.title.resolve(&ctx.locale)), check.rated_utilisation().map(|ratio| format!("{} %", ctx.num(ratio * 100.0, 0))))?);
         if ctx.editor && index == 0 {
-            rows.extend(remedy_chip_rows(&id, check, ctx.locale, Some(ctx.controller()))?);
+            rows.extend(remedy_chip_rows(&id, check, ctx.locale, Some(ctx.controller()), Some(crate::field_meta::din18599_field_meta))?);
         }
     }
     Ok(rows)
@@ -108,7 +108,7 @@ pub fn render(ctx: &Ctx<'_>, windows: &TreeWindows<'_>) -> UiAssemblyResult<Buil
             continue;
         }
         let area: f64 = zones.iter().map(|zone| zone.area_m2).sum();
-        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::ZONES), number_text(area, ctx.locale));
+        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::zones_counted(zones.len())), number_text(area, ctx.locale));
         let rows = zones.iter().map(|zone| zone_rows(ctx, zone, balances.iter().find(|balance| balance.zone_id == zone.id), &selected)).collect::<UiAssemblyResult<Vec<_>>>()?;
         panel = panel.fixed(&format!("zone-tree.profile.{code}"), &label, true, rows)?;
     }

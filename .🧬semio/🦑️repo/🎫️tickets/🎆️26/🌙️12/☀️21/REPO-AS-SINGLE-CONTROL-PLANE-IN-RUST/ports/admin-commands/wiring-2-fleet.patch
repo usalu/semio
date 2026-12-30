@@ -1,0 +1,83 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🦀️.rs
+@@ -21,6 +21,10 @@
+ 
+ #[path = "../🩺️why-not-ready/🦀️.rs"]
+ mod readiness;
++#[path = "🏷️hostname/🦀️.rs"]
++mod hostname;
++#[path = "🕸️call/🦀️.rs"]
++mod call;
+ 
+ fn readiness_request<'a>(argv: &'a [String], env: version::Environment<'_>) -> Option<(Option<&'a str>, bool)> {
+     let mut args = argv.iter().map(String::as_str);
+@@ -89,6 +93,8 @@
+ 
+ /// 🚦️ Dispatches fleet status and readiness queries natively, without starting the build runtime.
+ pub fn try_run(argv: &[String]) -> Option<i32> {
++    if let Some(code) = hostname::try_run(argv) { return Some(code); }
++    if let Some(code) = call::try_run(argv) { return Some(code); }
+     let env = |name: &str| std::env::var(name).ok();
+     let readiness = readiness_request(argv, &env);
+     let renewing = argv.iter().any(|word| word == "--refresh-readings");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,8 @@
+ semio-framework-repo-fleet-status = { path = "../../../📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-status-readers = { path = "../../../📥️readers/📦️packages/🦀️rust" }
+ semio-framework-schema-validator = { workspace = true }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-replica-sidecars = { path = "../../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust" }
+ serde = { workspace = true }
+ serde_json = { workspace = true }
+ semio-framework-repo-js-regex = { path = "../../../../../🔍️discovery/🔡️js-regex/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/🦀️.rs
+@@ -15,6 +15,9 @@
+ static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🧬️schema/🔣️.json")).expect("Rust change schema"));
+ static JOURNAL: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../📜️change-journal/🔣️.json")).expect("change journal policy"));
+ static TEXT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../📖️texts/🔣️.json")).expect("Rust change texts"));
++
++#[path = "🔭️dependents/🦀️.rs"]
++mod dependents;
+ 
+ fn arguments(args: &[String]) -> Option<bool> {
+     let mut args = args.iter().map(String::as_str);
+@@ -121,6 +124,7 @@
+ 
+ /// 📋️ Answers the read-only held board after the canonical fleet store is admitted.
+ pub fn try_run(args: &[String]) -> Option<i32> {
++    if let Some(code) = dependents::try_run(args) { return Some(code); }
+     let json = arguments(args)?;
+     let env = |name: &str| std::env::var(name).ok();
+     if env("SEMIO_REPO_SEAL").is_some_and(|value| !value.is_empty() && !value.eq_ignore_ascii_case("live")) { return None; }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -19,3 +19,7 @@
+ semio-framework-repo-run-record = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/📦️packages/🦀️rust" }
+ semio-framework-schema-validator = { workspace = true }
+ serde_json = { workspace = true }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-io-ordered-json = { path = "../../../../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
++semio-framework-repo-rust-change-graph = { path = "../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -44,6 +44,7 @@
+ semio-framework-process-checkout-stamps = { path = "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🔏️stamps/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-graph-reset = { path = "../../../📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-fleet-command = { path = "../../../📚️library/🏗️build/🚢️fleet-status/⌨️command/📦️packages/🦀️rust" }
++semio-framework-replica-sidecars = { path = "../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-session-command = { path = "../../🧭️repo-cli/🪪️session/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-mesh-ensure = { path = "../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-test-rust-command = { path = "../../../📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust" }
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -919,6 +919,7 @@
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛫️prelaunch/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/⌨️command/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️rust-change/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️test-rust/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/🏗️emit/📦️packages/🦀️rust",

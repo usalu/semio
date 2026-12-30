@@ -1,0 +1,6 @@
+{
+  "mutation": "configureAirSystem",
+  "airLoopId": 99,
+  "design": null,
+  "index": null
+}

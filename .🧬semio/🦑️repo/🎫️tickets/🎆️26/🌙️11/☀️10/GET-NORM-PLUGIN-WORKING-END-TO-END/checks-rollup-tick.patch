@@ -1,0 +1,134 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-25 10:12:47
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-25 10:12:47
+@@ -180,15 +180,16 @@
+     pub entity_id: Option<String>,
+     pub rows: Vec<usize>,
+     pub worst: Option<f64>,
+-    pub counts: [u32; 4],
++    pub counts: [u32; 5],
+ }
+ 
+ fn status_slot(status: CheckStatus) -> usize {
+     match status {
+         CheckStatus::Pass => 0,
+-        CheckStatus::Warning | CheckStatus::UnverifiedBasis => 1,
++        CheckStatus::Warning => 1,
+         CheckStatus::Fail => 2,
+         CheckStatus::NotApplicable | CheckStatus::Info => 3,
++        CheckStatus::UnverifiedBasis => 4,
+     }
+ }
+ 
+@@ -223,7 +224,7 @@
+         let position = match groups.iter().position(|group| group.key == key) {
+             Some(position) => position,
+             None => {
+-                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: None, counts: [0; 4] });
++                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: None, counts: [0; 5] });
+                 groups.len() - 1
+             }
+         };
+@@ -417,11 +418,23 @@
+     builder.try_build().map_err(|_| row_error("ui.node.build"))
+ }
+ 
++/// ⚖️ The glyph of a rollup: a failure decides, then an open row, then a warning; the tick needs at least one row that passed, and a rollup in which nothing passed is empty, never fulfilled.
++fn rollup_glyph(pass: u32, warning: u32, fail: u32, open: u32) -> char {
++    match (fail, open, warning, pass) {
++        (1.., ..) => '✗',
++        (_, 1.., ..) => '?',
++        (_, _, 1.., _) => '⚠',
++        (_, _, _, 1..) => '✓',
++        _ => '∅',
++    }
++}
++
+ fn group_row(group: &ChecksGroup, group_index: usize, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<BuiltNode> {
+     let worst = rated_percent_text(group.worst, locale);
+-    let verdict = if group.counts[2] > 0 { '✗' } else if group.counts[1] > 0 { '⚠' } else { '✓' };
++    let [pass, warning, fail, idle, open] = group.counts;
++    let verdict = rollup_glyph(pass, warning, fail, open);
+     let label = format!("{verdict} {} — {} {} · u {worst}", group.label, group.rows.len(), chrome("checks", "Nachweise", locale));
+-    let description = format!("✓{} ⚠{} ✗{} ∅{}", group.counts[0], group.counts[1], group.counts[2], group.counts[3]);
++    let description = format!("✓{pass} ⚠{warning} ✗{fail} ?{open} ∅{idle}");
+     let selectable = spec.interaction_domain.is_some() && spec.controller_id.is_some_and(|controller| !controller.ends_with("#viewer")) && state.grouping == ChecksGrouping::Entity;
+     let id = match (&group.entity_id, selectable) {
+         (Some(entity_id), true) => entity_id.clone(),
+@@ -458,7 +471,7 @@
+ }
+ 
+ enum ChecksSummaryRow {
+-    Verdict,
++    Verdict { running: bool },
+     Part(usize),
+     Pending(ChecksPending),
+     SelectedEvaluation(u64),
+@@ -467,7 +480,7 @@
+ }
+ 
+ fn summary_rows(report: &CheckReport, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> Vec<ChecksSummaryRow> {
+-    let mut rows = vec![ChecksSummaryRow::Verdict];
++    let mut rows = vec![ChecksSummaryRow::Verdict { running: state.pending.is_some() }];
+     if let Some(pending) = state.pending {
+         rows.push(ChecksSummaryRow::Pending(pending));
+         if let (Some(controller), true) = (spec.controller_id, spec.actions.cancel_evaluation) {
+@@ -492,8 +505,10 @@
+ fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let summary = &report.summary;
+     match row {
+-        ChecksSummaryRow::Verdict => {
++        ChecksSummaryRow::Verdict { running } => {
+             let verdict = match (summary.fail, summary.unverified) {
++                (0, 0) if *running => chrome("? Not all checks computed yet", "? Noch nicht alle Nachweise berechnet", locale),
++                (0, 0) if summary.pass + summary.warning == 0 => chrome("∅ Nothing checked", "∅ Kein Nachweis geführt", locale),
+                 (0, 0) => chrome("✓ Complies", "✓ Erfüllt", locale),
+                 (0, _) => chrome("? Compliance unverified", "? Konformität ungeprüft", locale),
+                 _ => chrome("✗ Does not comply", "✗ Nicht erfüllt", locale),
+@@ -503,7 +518,7 @@
+         }
+         ChecksSummaryRow::Part(index) => {
+             let part = &summary.parts[*index];
+-            let state_glyph = match (part.fail, part.unverified) { (0, 0) => '✓', (0, _) => '?', _ => '✗' };
++            let state_glyph = rollup_glyph(part.pass, part.warning, part.fail, part.unverified);
+             tree_item_desc(
+                 format!("norm-checks.summary.part-{index}"),
+                 norm_ui_label(format!("{state_glyph} {}", part_text(&part.part, locale)))?,
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-25 10:12:47
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-25 10:12:47
+@@ -85,7 +85,7 @@
+     let mut expected: Vec<usize> = vec![0, 2];
+     expected.sort_by(|a, b| report.checks[*b].utilization.partial_cmp(&report.checks[*a].utilization).unwrap());
+     assert_eq!(groups[1].rows, expected);
+-    assert_eq!(groups[1].counts, [1, 1, 0, 0]);
++    assert_eq!(groups[1].counts, [1, 1, 0, 0, 0]);
+ }
+ 
+ #[test]
+@@ -394,4 +394,25 @@
+     report.push(check("fail", "ULS", "7.2", "B3", 0.2, CheckStatus::Fail));
+     let keys: Vec<String> = plan_checks(&report, &ChecksViewState::default(), Locale::En).into_iter().map(|group| group.key).collect();
+     assert_eq!(keys, ["B3", "B2", "B1"]);
++}
++
++/// ⚖️ A tick needs a check that passed: an empty report, a part with not applicable rows alone and an unfinished evaluation never read as fulfilled.
++#[test]
++fn a_rollup_without_a_passed_check_never_shows_a_tick() {
++    let spec = ChecksWindowSpec::default();
++    let shown = |checks: &[(&str, CheckStatus)], pending: Option<ChecksPending>| {
++        let mut report = CheckReport::default();
++        checks.iter().enumerate().for_each(|(index, (part, status))| report.push(check(&format!("c{index}"), part, "6.2.9", "B1", 0.0, *status)));
++        render(&report, &ChecksViewState { pending, ..ChecksViewState::default() }, &spec, Locale::En)
++    };
++    let empty = shown(&[], None);
++    assert!(empty.contains("∅ Nothing checked") && !empty.contains("✓ Complies"), "{empty}");
++    let idle = shown(&[("SLS", CheckStatus::NotApplicable)], None);
++    assert!(idle.contains("∅ SLS") && !idle.contains("✓ SLS") && !idle.contains("✓ Member") && !idle.contains("✓ Complies"), "{idle}");
++    let mixed = shown(&[("ULS", CheckStatus::Pass), ("SLS", CheckStatus::NotApplicable)], None);
++    assert!(mixed.contains("✓ ULS") && mixed.contains("∅ SLS") && mixed.contains("✓ Complies"), "{mixed}");
++    let open = shown(&[("ULS", CheckStatus::Pass), ("ULS", CheckStatus::UnverifiedBasis)], None);
++    assert!(open.contains("? ULS") && open.contains("? Compliance unverified") && open.contains("✓1 ⚠0 ✗0 ?1 ∅0"), "{open}");
++    let running = shown(&[("ULS", CheckStatus::Pass)], Some(ChecksPending { completed: 1, total: 4 }));
++    assert!(running.contains("? Not all checks computed yet") && !running.contains("✓ Complies"), "{running}");
+ }

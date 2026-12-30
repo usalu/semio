@@ -1,0 +1,7 @@
+# Compact Checks native compile audit
+
+Read-only source audit found no concrete Rust type or import mismatch in the compact result owner or its new tests. The commands crate mounts the analysis module and declares the value derive, JSON, locale and serde_json dependencies. The JSON crate publicly reexports parse and to_dsl_value; JsonError::into_value_error is public, and framework value provides unsigned integer and vector conversions. DiagnosticSeverity is Copy. The panel crate mounts the commands API and declares the pack crate and serde_json for tests; pack exposes the encode_pack and decode_pack signatures used by the config reopen law.
+
+The native 2,001 diagnostic fixture uses actual Requirement fields and a Vec-backed requirements register; EntityHeader::new and TextField::plain accept Into<String>. Both include_str fixture paths resolve to the checked-in inline fixture. The raw and compact decoders retain strict member handling; the production config cap remains (1,048,576 − 131,072) / 4 = 229,376 bytes.
+
+No native compilation or execution was started. This audit cannot establish that the generated derives, complete dependency graph, actual 2,001-diagnostic validation output, pack/DSL reopen or UI rendering pass. The compact decoder also explicitly rejects saved raw result strings over the existing cap; callers with pre-existing larger config strings would see the unreadable-result path.

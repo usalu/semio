@@ -3,7 +3,7 @@
  * Attributes: `asset` (catalog id), `view` (one of the seven representations), `viewpoint` (required: `elevation` side elevation, `front` front elevation, `plan` top view, `axonometric` the axonometric drawing, `model` the interactive 3D model, or `all` for the aligned three-view sheet; missing or unknown shows an explicit problem), `camera` (the preset of the 3D model: `elevation`, `front`, `plan`, `axonometric` or `perspective`, kept in step when the reader picks another), `no-toolbar` (hides the 3D controls), `scale` (denominator; for the 3D model the level of detail), `lang` (`en`|`de`, inherited from an ancestor when absent; nothing renders without one), `pose` | `clip` + `time`, `playing`, `rate`, `loop`,
  * `zoom`, `fit`, `theme` (`light`|`dark`, analytic views) (`paper`|`contain`), `transparent`, `no-patterns` (hatch patterns are the colour-independent reading and are on by default), `analytic` (adds the table alternative), `thermal-quantity`, `force-quantity`, `live`,
  * and `no-dimensions` / `no-scale-bar` / `no-legend` / `no-labels` / `no-ground` to switch annotations off. Every change re-renders.
- * The air of the thermal view: `environment` (the id of a reference environment preset, applied whole) and on top of it `air-temperature`, `radiant-temperature`, `sky-temperature`, `ground-temperature` (°C), `humidity` (%), `wind-speed` (m/s), `wind-direction` (the bearing the air moves towards in degrees: 0 ahead, 90 to the asset's left), `sun` (W/m²), `diffuse` (%), `pressure` (hPa).
+ * The air of the thermal view: with `season-*` attributes the air of that day at that place (the asset's own while it loads), else the asset's own; `environment` (the id of a reference environment preset, applied whole) and on top of it `air-temperature`, `radiant-temperature`, `sky-temperature`, `ground-temperature` (°C), `humidity` (%), `wind-speed` (m/s), `wind-direction` (the bearing the air moves towards in degrees: 0 ahead, 90 to the asset's left), `sun` (W/m²), `diffuse` (%), `pressure` (hPa).
  * The air flow: `flow` (present or `all`: every layer; else a list of `streams`, `tracers`, `moisture`, `fog`, `pathlines`; `none` or absent: no flow) draws the thermodynamic flow over the thermal view of the drawing, of the three-view sheet and of the 3D model, with the same layer, progress, cancel and words as the React figure; `wind-profile` (`uniform` | `logarithmic`) with `roughness` and `reference-height` (m), `turbulence` (%), `turbulence-floor` (m/s), `turbulence-time` (s), `flow-life` (s) and `flow-seed` are the conditions it is solved in (a change solves again), `flow-spacing`, `flow-streak` and `flow-stroke` (paper mm), `flow-period`, `flow-exposure` and `flow-trail` (s) the detail of its marks (a change only redraws). The flow follows the element's clock: `playing` moves its tracers, also around a pose.
  * Properties: `.state` (last evaluated frame or `null`; `null` for the 3D model), `.flow` (the latest flow field or `null`), `.clock` (assign a shared `StaffageClock`; it drives a 3D clip like a drawing), `.stage` (the 3D stage of the model viewpoint or `null`). Events: `staffage-evaluated`, `staffage-inspect`, `staffage-flow` (the flow field when it first arrives and `null` when it is gone), and for the 3D model `staffage-model` (the stage's phase, backend and progress) `staffage-camera` (the preset the reader chose), `staffage-scale` and `staffage-view` (the scale or representation the reader chose in the stage; the attributes `scale` and `view` follow, so the 2D drawings of the page share them).
  * The 3D model is a separate chunk that loads when the first model viewpoint appears; until it is loaded, and if it cannot be loaded, the element says so in the reader's language. Custom properties `--staffage-model-*` colour and size it (see {@link ../🧊️spatial/🖥️stage/🟦️.ts}), `--staffage-model-height` sets the height of the element.
@@ -24,6 +24,15 @@ import { describeScene, isView, valueText, valuedItems, word } from "../🗣️l
 import { clipWindow } from "../🧮️pipeline/🎥️framing/🟦️.ts";
 import { defaultQuery, depictionOptions, figureFrame, inlineSvg, queryAt, sceneExtent, sceneWindow } from "../🧮️pipeline/🟦️.ts";
 import { ensureViewpoint, viewpointReady } from "../🧮️pipeline/🦥️lazy/🟦️.ts";
+import { CONDITION_PARAMS, conditionsKey, loadStations, namesStation, stationOf, type Conditions } from "../🌍️conditions/🟦️.ts";
+import { getHouseSite } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌍️context/🟦️.ts";
+import { houseWeatherNormals } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌦️weather/🌍️normals/🟦️.ts";
+import { houseCalendar } from "../../../../🔨️modules/🗂️catalog/🏠️house/🌳️context/🏞️scene/🟦️.ts";
+import { dailyClimate } from "../../../../🔨️modules/🌍️climate/🟦️.ts";
+import { houseLighting, houseSun } from "../../../../🔨️modules/🌍️climate/☀️solar/🟦️.ts";
+import { readElementConditions } from "../🌍️conditions/🍂️engine/🚪️gate/📍️site.ts";
+import { seasonAirFigure, seasonFigure } from "../🌍️conditions/🍂️engine/🚪️gate/🟦️.ts";
+import { seasonTag } from "../🌍️conditions/🧬️origin/🟦️.ts";
 import type { DepictionRequest, SceneFrame, StaffageFrame } from "../🧮️pipeline/🟦️.ts";
 import { SHEET_ORDER, VIEWPOINT_NAMES, VIEWPOINT_PHRASES, refusalOf, sheetOf, viewpointWord } from "../🔭️viewpoints/🟦️.ts";
 
@@ -33,8 +42,11 @@ export type StaffageCatalog = readonly Asset[] | ReadonlyMap<string, Asset> | ((
 /** 🧾️ What `.state` exposes. */
 export type StaffageElementState = { readonly asset: Asset; readonly query: EvaluationQuery; readonly frame: StaffageFrame; readonly frames: Readonly<Partial<Record<Viewpoint, StaffageFrame>>>; readonly language: Language };
 
+/** 🍂️ The attributes of the conditions, one per address parameter: `season-at` (station id, site for a catalog house, or latitude,longitude,elevation), `season-day`, `season-dt`, `season-rain`, `season-rainmm`, `season-cl`, `season-date`, `season-hour`, `season-occurrence`, `season-ws`, `season-snow`, `season-irr`, `season-shel`. */
+export const SEASON_ATTRIBUTES: readonly string[] = CONDITION_PARAMS.map((name) => `season-${name}`);
+
 /** 📏️ The observed attributes of the element. */
-export const STAFFAGE_ATTRIBUTES = ["asset", "view", "scale", "lang", "pose", "clip", "time", "playing", "rate", "loop", "zoom", "fit", "viewpoint", "camera", "no-toolbar", "theme", "transparent", "no-patterns", "analytic", "thermal-quantity", "force-quantity", "live", "no-dimensions", "no-scale-bar", "no-legend", "no-labels", "no-ground", "flow", "environment", "wind-profile", ...ENVIRONMENT_QUANTITIES.map((entry) => entry.attribute), ...FLOW_QUANTITIES.map((entry) => entry.attribute), ...MARK_QUANTITIES.map((entry) => entry.attribute)] as const;
+export const STAFFAGE_ATTRIBUTES = ["asset", "view", "scale", "lang", "pose", "clip", "time", "playing", "rate", "loop", "zoom", "fit", "viewpoint", "camera", "no-toolbar", "theme", "transparent", "no-patterns", "analytic", "thermal-quantity", "force-quantity", "live", "no-dimensions", "no-scale-bar", "no-legend", "no-labels", "no-ground", "flow", "environment", "wind-profile", ...ENVIRONMENT_QUANTITIES.map((entry) => entry.attribute), ...FLOW_QUANTITIES.map((entry) => entry.attribute), ...MARK_QUANTITIES.map((entry) => entry.attribute), ...SEASON_ATTRIBUTES] as const;
 
 /** 🌬️ The air an element asks for: the environment when it differs from the asset's own, the flow layers and how the flow is solved and drawn. */
 type Air = { readonly environment: Environment | undefined; readonly solved: Environment; readonly layers: readonly FlowLayer[]; readonly conditions: FlowConditions; readonly detail: FlowMarkDetail };
@@ -71,6 +83,10 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     #scheduled = false;
     #lastKey = "";
     #focused = -1;
+    #season: { readonly base: Asset; readonly key: string; readonly asset: Asset } | null = null;
+    #seasoning = "";
+    #seasonAir: { readonly key: string; readonly environment: Environment | undefined } | null = null;
+    #airing = "";
     #stage: ModelStage | null = null;
     #loading = 0;
     #flow: FlowField | null = null;
@@ -159,10 +175,10 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
       this.#stage = null;
     }
 
-    #air(asset: Asset): Air {
+    #air(asset: Asset, season: Environment | undefined): Air {
       const attribute = (name: string): string | null => this.getAttribute(name);
       const preset = this.getAttribute("environment");
-      const { environment, own } = environmentOf(asset, isPreset(preset) ? preset : null, readQuantities(ENVIRONMENT_QUANTITIES, attribute, "attribute"));
+      const { environment, own } = environmentOf(asset, isPreset(preset) ? preset : null, readQuantities(ENVIRONMENT_QUANTITIES, attribute, "attribute"), season);
       return { environment: own ? undefined : environment, solved: environment, layers: flowLayersOf(this.getAttribute("flow")), conditions: flowConditionsOf({ ...readQuantities(FLOW_QUANTITIES, attribute, "attribute"), ...(this.getAttribute("wind-profile") === "logarithmic" ? { profile: "logarithmic" as const } : {}) }), detail: readQuantities(MARK_QUANTITIES, attribute, "attribute") };
     }
 
@@ -192,6 +208,57 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
       return { asset, query, environment: air.solved, conditions: air.conditions, detail: air.detail, clock: this.clock, clipFrameTime: frameTime, layers: air.layers, theme: request.theme ?? "light", range: request.range ?? { mode: "shared" }, scale: request.scale.denominator, language: request.language, projection: () => paperProjection(host, scene, window, viewpoint), ...(report ? { onFlow: this.#onFlow } : {}) };
     }
 
+    #conditions(asset: Asset): Conditions | null {
+      const at = this.getAttribute("season-at");
+      if (at !== "site" && namesStation(at) && stationOf(at!) === undefined) {
+        if (this.#seasoning !== at) {
+          this.#seasoning = at!;
+          void loadStations().then((stations) => stations.length > 0 && this.#schedule(), () => undefined);
+        }
+        return null;
+      }
+      return readElementConditions((name) => this.getAttribute(`season-${name}`), asset);
+    }
+
+    #airInSeason(asset: Asset): Environment | undefined {
+      const conditions = this.#conditions(asset);
+      if (conditions === null) return undefined;
+      const key = `${asset.id} ${conditionsKey(conditions)}`;
+      if (this.#seasonAir?.key !== key && this.#airing !== key) {
+        this.#airing = key;
+        void seasonAirFigure(asset.id, conditions).then((environment) => {
+          if (this.#airing !== key) return;
+          this.#airing = "";
+          this.#seasonAir = { key, environment };
+          this.#schedule();
+        }, (error: unknown) => {
+          this.#airing = "";
+          this.dispatchEvent(new CustomEvent("staffage-season-failed", { detail: { error }, bubbles: true, composed: true }));
+        });
+      }
+      return this.#seasonAir?.key.startsWith(`${asset.id} `) ? this.#seasonAir.environment : undefined;
+    }
+
+    #seasoned(authored: Asset): Asset {
+      const conditions = this.#conditions(authored);
+      if (conditions === null) return authored;
+      const key = `${authored.id} ${conditionsKey(conditions)}`;
+      const made = this.#season?.base === authored ? this.#season : null;
+      if (made?.key !== key && this.#seasoning !== key) {
+        this.#seasoning = key;
+        void seasonFigure(authored, conditions).then((asset) => {
+          if (this.#seasoning !== key) return;
+          this.#seasoning = "";
+          this.#season = { base: authored, key, asset };
+          this.#schedule();
+        }, (error: unknown) => {
+          this.#seasoning = "";
+          this.dispatchEvent(new CustomEvent("staffage-season-failed", { detail: { error }, bubbles: true, composed: true }));
+        });
+      }
+      return made?.asset ?? authored;
+    }
+
     #language(): Language | undefined {
       const own = this.closest("[lang]")?.getAttribute("lang")?.slice(0, 2).toLowerCase();
       return pick(LANGUAGES, this.getAttribute("lang")?.slice(0, 2).toLowerCase() ?? own ?? null);
@@ -200,7 +267,8 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     #render(): void {
       const language = this.#language();
       const id = this.getAttribute("asset");
-      const asset = id === null ? undefined : lookup(catalog, id);
+      const authored = id === null ? undefined : lookup(catalog, id);
+      const asset = authored === undefined ? undefined : this.#seasoned(authored);
       const view = this.getAttribute("view");
       const denominator = Number(this.getAttribute("scale"));
       const choice = this.getAttribute("viewpoint");
@@ -256,7 +324,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
         ...(this.hasAttribute("no-labels") ? { labels: false } : {}),
         ...(this.hasAttribute("no-ground") ? { ground: false } : {}),
       };
-      const air = this.#air(asset);
+      const air = this.#air(asset, this.#airInSeason(authored!));
       const flowing = air.layers.length > 0 && flowsIn(asset, view) && base.kind !== "transition";
       const request = {
         view,
@@ -287,7 +355,7 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
         void ensureViewpoint(viewpoint).then(() => this.#render());
         return;
       }
-      const key = JSON.stringify([asset.id, query, request, choice, fit, zoom, analytic, flowing ? [air.layers, air.solved, air.conditions, air.detail] : null]);
+      const key = JSON.stringify([asset.id, seasonTag(asset), query, request, choice, fit, zoom, analytic, flowing ? [air.layers, air.solved, air.conditions, air.detail] : null]);
       if (key === this.#lastKey) return;
       this.#lastKey = key;
       if (sheeted) return this.#renderSheet(asset, query, request, language, zoom, flowing ? { air, query: base } : null);
@@ -322,8 +390,15 @@ export function defineStaffageElement(catalog: StaffageCatalog, name = "staffage
     #renderModel(asset: Asset, base: EvaluationQuery, request: Omit<DepictionRequest, "viewpoint">, language: Language, animated: boolean, air: Air): void {
       const camera = this.getAttribute("camera");
       const preset = isCameraPreset(camera) ? camera : DEFAULT_CAMERA;
+      const conditions = this.#conditions(asset);
+      const site = asset.category === "houses" && conditions !== null ? getHouseSite(asset.id) : undefined;
+      const normals = site === undefined ? undefined : houseWeatherNormals(asset.id);
+      const calendar = conditions === null ? undefined : houseCalendar(conditions.day, conditions.calendar);
+      const cloud = conditions?.weather.cloud ?? (normals && conditions ? dailyClimate(normals, conditions.weather)[conditions.day - 1]?.cloud : undefined) ?? 0;
+      const lighting = site && calendar ? houseLighting(houseSun(site, calendar), cloud) : undefined;
       const options: StageOptions = {
         asset,
+        ...(lighting === undefined ? {} : { lighting }),
         query: base,
         clock: animated && (base.kind === "clip" || air.layers.length > 0) ? this.clock : null,
         ...({ environment: air.environment } as Partial<StageOptions>),

@@ -6,6 +6,7 @@
   },
   "expected": {
     "objects": 1,
+    "historyKind": "shell",
     "positions": [
       [
         -1,

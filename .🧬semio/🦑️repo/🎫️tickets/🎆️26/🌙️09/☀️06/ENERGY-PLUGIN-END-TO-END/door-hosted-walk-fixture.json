@@ -1,0 +1,67 @@
+{
+  "host": 10,
+  "windows": [
+    {
+      "id": 1,
+      "host": 77
+    },
+    {
+      "id": 2,
+      "host": 10
+    },
+    {
+      "id": 3,
+      "host": 10
+    }
+  ],
+  "doors": [
+    {
+      "id": 4,
+      "host": 99
+    },
+    {
+      "id": 5,
+      "host": 10
+    },
+    {
+      "id": 6,
+      "host": 10
+    }
+  ],
+  "payload": [
+    {
+      "door": true,
+      "id": 6
+    },
+    {
+      "door": false,
+      "id": 2
+    }
+  ],
+  "expected": [
+    {
+      "door": false,
+      "rank": 1,
+      "bay": 0,
+      "selected": 1
+    },
+    {
+      "door": false,
+      "rank": 2,
+      "bay": 1,
+      "selected": null
+    },
+    {
+      "door": true,
+      "rank": 1,
+      "bay": 2,
+      "selected": null
+    },
+    {
+      "door": true,
+      "rank": 2,
+      "bay": 3,
+      "selected": 0
+    }
+  ]
+}

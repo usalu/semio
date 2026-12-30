@@ -72,6 +72,11 @@ pub mod na_de {
             (n("s"), n("tb"), n("tc"), n("td"))
         }
 
+        /// 🪨 Ground class A, B or C of the combination.
+        pub fn ground_class(self) -> char {
+            match self { Self::AR => 'A', Self::BR | Self::BT => 'B', Self::CR | Self::CT | Self::CS => 'C' }
+        }
+
         /// 🔖️ Registry key of the combination (`ndp.en1998.na4.<key>.*`).
         pub fn key(self) -> &'static str {
             match self { Self::AR => "ar", Self::BR => "br", Self::CR => "cr", Self::BT => "bt", Self::CT => "ct", Self::CS => "cs" }
@@ -84,6 +89,9 @@ pub mod horizontal;
 
 #[path = "🧱️retrofit/🦀️.rs"]
 pub mod retrofit;
+
+#[path = "🎼️lateral-effects/🦀️.rs"]
+pub mod lateral_effects;
 
 pub mod part_1 {
     use semio_s_artifact_norm_en1998_model::T1Method;
@@ -102,18 +110,25 @@ pub mod part_1 {
             C::H => "roof",
             C::Snow => "snow_high",
             C::Wind => "wind",
+            C::TrafficNormal => return semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en2.psi-21.normal"),
+            C::TrafficRoadSevere => return semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en2.psi-21.road-severe"),
+            C::TrafficRail => return semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en2.psi-21.rail"),
         };
         semio_s_plugin_norm_compliance::ndp_number(&format!("ndp.en1990.psi.{key}.2"), semio_s_plugin_norm_compliance::AnnexChoice::De)
     }
 
-    /// 🏗 φ from EN 1998-1 Table 4.2: categories A–C roof 1.0, correlated storeys 0.8, independent storeys 0.5; categories D–F and archives 1.0.
+    /// 🚦 Whether a category names the traffic of a bridge (ψ₂,₁ of EN 1998-2 4.1.2) and not an action of EN 1990 Table A1.1.
+    pub fn is_bridge_traffic(category: semio_s_artifact_norm_en1998_model::ImposedCategory) -> bool {
+        use semio_s_artifact_norm_en1998_model::ImposedCategory as C;
+        matches!(category, C::TrafficNormal | C::TrafficRoadSevere | C::TrafficRail)
+    }
+
+    /// 🏗 φ from EN 1998-1 Table 4.2: only categories A–C are reduced below the roof, 0.8 for correlated and 0.5 for independent storeys; every other action keeps 1.0.
     pub fn phi_table_4_2(category: semio_s_artifact_norm_en1998_model::ImposedCategory, is_roof: bool, correlated_occupancy: bool) -> f64 {
         use semio_s_artifact_norm_en1998_model::ImposedCategory as C;
         match category {
-            C::D | C::E | C::F => 1.0,
-            _ if is_roof => 1.0,
-            _ if correlated_occupancy => 0.8,
-            _ => 0.5,
+            C::A | C::B | C::C if !is_roof => if correlated_occupancy { 0.8 } else { 0.5 },
+            _ => 1.0,
         }
     }
 
@@ -131,12 +146,25 @@ pub mod part_1 {
         sum
     }
 
+    /// 🧮️ Least and greatest value of an effect in the seismic design situation (EN 1990 6.12b): the permanent share, every variable share ψ₂·Q only where it increases the value, and the seismic share in both directions.
+    pub fn seismic_combination(permanent: f64, quasi_permanent: &[f64], seismic: f64) -> (f64, f64) {
+        let relieved = |sign: f64| quasi_permanent.iter().map(|share| (sign * share).max(0.0) * sign).sum::<f64>();
+        (permanent + relieved(-1.0) - seismic.abs(), permanent + relieved(1.0) + seismic.abs())
+    }
+
+    /// 🏋️ Least and greatest gravity load of a storey in the seismic design situation [N]: ΣG_k and ΣG_k + Σψ₂·Q_k. The factor φ belongs to the inertia effects only ([`storey_seismic_mass_kg`]).
+    ///
+    /// [JRC EUR 25204 EN, 2.5.5](https://eurocodes.jrc.ec.europa.eu/sites/default/files/2022-06/EC8_Seismic_Design_of_Buildings-Worked_examples.pdf)
+    pub fn storey_gravity_n(storey: &semio_s_artifact_norm_en1998_model::En1998Storey) -> (f64, f64) {
+        seismic_combination(storey.permanent_gk_n, &storey.variables.iter().map(|v| psi2_de(v.category) * v.qk_n).collect::<Vec<_>>(), 0.0)
+    }
+
     /// ⚖️ Seismic mass m = (ΣG_k + Σψ_E·Q_k)/g [kg] (EN 1998-1 §3.2.4).
     pub fn storey_seismic_mass_kg(storey: &semio_s_artifact_norm_en1998_model::En1998Storey, is_roof: bool) -> f64 {
         storey_seismic_action_n(storey, is_roof) / 9.81
     }
 
-    /// ⚖️ Seismic mass from ΣG_k + Σψ_E·Q_k for ancillary entities (bridges/towers).
+    /// ⚖️ Seismic mass from ΣG_k + Σψ_E·Q_k of a tower with occupied platforms.
     pub fn entity_seismic_mass_kg(permanent_gk_n: f64, variables: &[semio_s_artifact_norm_en1998_model::En1998VariableAction], is_roof: bool, correlated: bool) -> f64 {
         let mut sum = permanent_gk_n;
         for v in variables {
@@ -184,6 +212,12 @@ pub mod part_1 {
         u(e0x, rx).max(u(e0y, ry)).min(1e9)
     }
 
+    /// 📐 Smallest plan eccentricity utilisation over every ratio of the two storey stiffnesses, 2 e0x e0y / (0.30 √(e0x² Ly² + e0y² Lx²)): above 1 the eccentricity limit is missed whatever the stiffnesses are.
+    pub fn plan_eccentricity_floor(e0x: f64, e0y: f64, plan_width_m: f64, plan_length_m: f64) -> f64 {
+        let spread = (e0x * plan_length_m).hypot(e0y * plan_width_m);
+        if spread <= 0.0 { 0.0 } else { 2.0 * e0x * e0y / (0.30 * spread) }
+    }
+
     #[cfg(test)] use crate::*;
 
     /// 🌋️ Importance factor γ_I read from `ndp.en1998.en1.gamma-i.<class>`.
@@ -211,9 +245,12 @@ pub mod part_1 {
         (q0 * alpha_u_over_alpha_1 * k_w.clamp(0.5, 1.0)).max(1.5)
     }
 
-    /// 🏚️ Reduction of q by 20 % for buildings irregular in elevation (EN 1998-1 Table 4.1).
+    /// 📇️ Registry row of the factor on q for buildings irregular in elevation.
+    pub const ELEVATION_Q_FACTOR: &str = "ndp.en1998.en1.q.elevation-irregularity";
+
+    /// 🏚️ Factor on q for buildings irregular in elevation (EN 1998-1 Table 4.1, unverified); a regular one reads nothing from the registry.
     pub fn elevation_irregularity_q_factor(elevation_regular: bool) -> f64 {
-        if elevation_regular { 1.0 } else { 0.8 }
+        if elevation_regular { 1.0 } else { semio_s_plugin_norm_compliance::ndp_common(ELEVATION_Q_FACTOR) }
     }
 
     /// 📐️ Upper bound on q for systemType×material×ductility (EN 1998-1 Tables 5.1/6.2/7.2/8.1/9.1 + DE-NA).
@@ -340,18 +377,52 @@ pub mod part_1 {
         if t > 0.0 { Some(t) } else { None }
     }
 
-    /// ⏱️ Fundamental period of a building by method (ct, rayleigh, given); the flag is false when the chosen method has no input and the Ct estimate stands in.
-    pub fn fundamental_period_s(method: T1Method, ct: f64, t1_given_s: f64, total_height_m: f64, masses_kg: &[f64], stiffness_x: &[f64], stiffness_y: &[f64]) -> (f64, bool) {
+    /// ⏱️ Fundamental periods of a building in its two directions [s]: each direction is analysed with its own period, the shorter one never stands in for the other. `x_entered` and `y_entered` are false where the chosen method has no input and the C_t estimate stands in.
+    #[derive(Clone, Copy, Debug, PartialEq)]
+    pub struct Periods {
+        pub x: f64,
+        pub y: f64,
+        pub x_entered: bool,
+        pub y_entered: bool,
+    }
+
+    impl Periods {
+        /// ⏱️ The period of the analysis direction.
+        pub fn of(&self, direction: semio_s_artifact_norm_en1998_model::AnalysisDirection) -> f64 {
+            if direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { self.y } else { self.x }
+        }
+
+        /// ✅ Whether the chosen method has its input in the direction.
+        pub fn is_entered(&self, direction: semio_s_artifact_norm_en1998_model::AnalysisDirection) -> bool {
+            if direction == semio_s_artifact_norm_en1998_model::AnalysisDirection::Y { self.y_entered } else { self.x_entered }
+        }
+
+        pub fn shortest(&self) -> f64 {
+            self.x.min(self.y)
+        }
+
+        pub fn longest(&self) -> f64 {
+            self.x.max(self.y)
+        }
+
+        /// 🗣️ The periods in words, English and German: one value, or one per direction where they differ.
+        pub fn words(&self) -> (String, String) {
+            let text = |separator: &str| if (self.x - self.y).abs() < 5e-4 { format!("{:.3} s", self.x) } else { format!("{:.3} s in x{separator} {:.3} s in y", self.x, self.y) };
+            (text(","), semio_s_plugin_norm_compliance::german_number(text(";")))
+        }
+    }
+
+    /// ⏱️ Fundamental periods of a building by method (ct, rayleigh, given), see [`Periods`].
+    pub fn fundamental_periods_s(method: T1Method, ct: f64, t1_given_s: f64, total_height_m: f64, masses_kg: &[f64], stiffness_x: &[f64], stiffness_y: &[f64]) -> Periods {
+        let both = |t: f64, entered: bool| Periods { x: t, y: t, x_entered: entered, y_entered: entered };
         match method {
-            T1Method::Given => (t1_given_s, t1_given_s > 0.0),
+            T1Method::Given => both(t1_given_s, t1_given_s > 0.0),
+            T1Method::Ct => both(t1_from_ct(ct, total_height_m), ct > 0.0),
             T1Method::Rayleigh => {
-                let periods: Vec<f64> = [rayleigh_period_shear_building(masses_kg, stiffness_x), rayleigh_period_shear_building(masses_kg, stiffness_y)].into_iter().flatten().collect();
-                match periods.into_iter().reduce(f64::min) {
-                    Some(t) => (t, true),
-                    None => (t1_from_ct(ct, total_height_m), false),
-                }
+                let [x, y] = [stiffness_x, stiffness_y].map(|stiffness| rayleigh_period_shear_building(masses_kg, stiffness));
+                let estimate = t1_from_ct(ct, total_height_m);
+                Periods { x: x.unwrap_or(estimate), y: y.unwrap_or(estimate), x_entered: x.is_some(), y_entered: y.is_some() }
             }
-            T1Method::Ct => (t1_from_ct(ct, total_height_m), true),
         }
     }
 
@@ -368,6 +439,7 @@ pub mod part_1 {
     pub struct DesignBaseShear {
         pub q: f64,
         pub q_max: f64,
+        pub q_design: f64,
         pub s_d: f64,
         pub lambda: f64,
         pub f_b: f64,
@@ -376,9 +448,21 @@ pub mod part_1 {
     /// 🪨 Computes [`DesignBaseShear`]; without a system q = 1.5 and no cap applies.
     pub fn design_base_shear(system: Option<&semio_s_artifact_norm_en1998_model::En1998System>, elevation_regular: bool, n_storeys: usize, total_mass_kg: f64, t1: f64, a_g: f64, gamma_i: f64, s: f64, tb: f64, tc: f64, td: f64) -> DesignBaseShear {
         let (q, q_max) = system.map_or((1.5, f64::INFINITY), |sys| (behaviour_factor(sys.q0, sys.alpha_u_over_alpha_1, sys.k_w), q_max_for_system(sys.system_type, sys.material, sys.ductility_class)));
-        let s_d = design_spectrum_at(a_g, gamma_i, s, tb, tc, td, q.min(q_max) * elevation_irregularity_q_factor(elevation_regular), t1);
+        let q_design = q.min(q_max) * elevation_irregularity_q_factor(elevation_regular);
+        let s_d = design_spectrum_at(a_g, gamma_i, s, tb, tc, td, q_design, t1);
         let lambda = lambda_factor(t1, tc, n_storeys);
-        DesignBaseShear { q, q_max, s_d, lambda, f_b: base_shear_n(s_d, total_mass_kg, lambda) }
+        DesignBaseShear { q, q_max, q_design, s_d, lambda, f_b: base_shear_n(s_d, total_mass_kg, lambda) }
+    }
+
+    /// 🛡️ Overstrength factor γ_Rd Ω on the seismic action effects of a common foundation: 1.4 with Ω = 1 for a dissipative structure (EN 1998-1 4.4.2.6(8), unverified), never above the elastic response with q = 1 (4.4.2.6(2)P) and 1.0 for a low-dissipative one (class DCL or a design q up to 1.5, 4.4.2.6(3)).
+    pub fn foundation_overstrength(system: Option<&semio_s_artifact_norm_en1998_model::En1998System>, elevation_regular: bool, t1: f64, s: f64, tb: f64, tc: f64, td: f64) -> f64 {
+        let Some(system) = system.filter(|system| system.ductility_class != semio_s_artifact_norm_en1998_model::DuctilityClass::Dcl) else { return 1.0 };
+        let q = behaviour_factor(system.q0, system.alpha_u_over_alpha_1, system.k_w).min(q_max_for_system(system.system_type, system.material, system.ductility_class)) * elevation_irregularity_q_factor(elevation_regular);
+        if q <= 1.5 {
+            return 1.0;
+        }
+        let spectrum = |q: f64| design_spectrum_horizontal(1.0, s, tb, tc, td, q, t1);
+        (spectrum(1.0) / spectrum(q)).clamp(1.0, 1.4)
     }
 
     /// 📊 Storey forces F_i ∝ m_i z_i (EN 1998-1 §4.3.3.2.3).
@@ -396,25 +480,29 @@ pub mod part_1 {
         masses_kg.iter().zip(zs.iter()).map(|(m, zi)| f_b * (m * zi) / denom).collect()
     }
 
-    /// 🌀 Accidental torsion amplification δ = 1 + 0.6·x/L_e (EN 1998-1 §4.3.3.2.4(2)); x = distance of the element from the centre of mass, L_e = distance of the outermost resisting elements.
-    pub fn torsion_amplification(x_m: f64, l_e_m: f64) -> f64 {
-        1.0 + 0.6 * x_m.abs() / l_e_m.max(1e-6)
-    }
+    /// 🌀 Accidental eccentricity e_ai / L_i (EN 1998-1 §4.3.2) that the factor 0.6 of [`torsion_amplification`] already contains.
+    pub const ACCIDENTAL_ECCENTRICITY_RATIO: f64 = 0.05;
 
-    /// 🌀 Upper bound of δ for the simplified procedure: x ≤ L_e (structural eccentricity e₀ ≤ L_e/2) gives 1.6.
-    pub fn torsion_amplification_simplified_limit() -> f64 {
-        semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en.torsion.simplified-bound")
+    /// 🌀 Factor of δ for a plan symmetric in stiffness and mass (EN 1998-1 §4.3.3.2.4(1)).
+    pub const TORSION_FACTOR: f64 = 0.6;
+
+    /// 🌀 Factor of δ with the doubled accidental eccentricity of two planar models (EN 1998-1 §4.3.3.2.4(2)); whether it also holds for a symmetric plan is not compared with the print.
+    pub const TORSION_FACTOR_PLANAR: f64 = 1.2;
+
+    /// 🌀 Accidental torsion amplification δ = 1 + factor·x/L_e (EN 1998-1 §4.3.3.2.4); x = distance of the element from the centre of mass without e_ai, L_e = distance of the outermost resisting elements.
+    pub fn torsion_amplification(factor: f64, x_m: f64, l_e_m: f64) -> f64 {
+        1.0 + factor * x_m.abs() / l_e_m.max(1e-6)
     }
 
     /// 📏 Damage limitation utilisation d_r·ν / (θ·h) (EN 1998-1 §4.4.3.2(1)); a non-positive limit yields infinity.
     pub fn drift_utilization(d_r_m: f64, nu: f64, theta: f64, height_m: f64) -> f64 {
-        let limit = theta * height_m;
+        let (limit, d_r_m) = (theta * height_m, d_r_m.abs());
         if limit <= 0.0 { if d_r_m * nu > 0.0 { f64::INFINITY } else { 0.0 } } else { d_r_m * nu / limit }
     }
 
-    /// 🏚️ Soft storey stiffness utilisation: lower storey stiffer than 0.70 of the upper one is flagged (EN 1998-1 §4.2.3.3), per direction.
+    /// 🏚️ Soft storey stiffness utilisation: lower storey stiffer than 0.70 of the upper one is flagged (EN 1998-1 §4.2.3.3), per direction. A missing stiffness proves no soft storey and gives 0; the check that needs it stays open.
     pub fn soft_storey_utilization(k_lower: f64, k_upper: f64) -> f64 {
-        if k_upper <= 0.0 { 0.0 } else if k_lower <= 0.0 { f64::INFINITY } else { 0.70 * k_upper / k_lower }
+        if k_upper <= 0.0 || k_lower <= 0.0 { 0.0 } else { semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.elevation.soft-storey-share") * k_upper / k_lower }
     }
 
     /// 🔁 Second-order class of θ (EN 1998-1 §4.4.2.2(2)-(3)): amplification factor 1/(1-θ) for 0.1 < θ ≤ 0.2, None above 0.3.
@@ -422,9 +510,12 @@ pub mod part_1 {
         if theta <= 0.1 { Some(1.0) } else if theta <= 0.2 { Some(1.0 / (1.0 - theta)) } else if theta <= 0.3 { Some(1.0 / (1.0 - theta)) } else { None }
     }
 
+    /// 🧭 Share of the action effects of the other horizontal component (EN 1998-1 §4.3.3.5.1(3)).
+    pub const COMPONENT_SHARE: f64 = 0.30;
+
     /// 🧭 Horizontal component combination E_x + 0.30 E_y and 0.30 E_x + E_y (EN 1998-1 §4.3.3.5.1(3)); returns the larger.
     pub fn horizontal_component_envelope(e_x: f64, e_y: f64) -> f64 {
-        (e_x.abs() + 0.30 * e_y.abs()).max(0.30 * e_x.abs() + e_y.abs())
+        (e_x.abs() + COMPONENT_SHARE * e_y.abs()).max(COMPONENT_SHARE * e_x.abs() + e_y.abs())
     }
 
     /// 📈 Damping correction η = max(√(10/(5+ξ)), 0.55) with ξ in percent (EN 1998-1 §3.2.2.2(3)).
@@ -486,9 +577,15 @@ pub mod part_1 {
         sum.max(0.0).sqrt()
     }
 
-    /// 🧮 Shear building eigenproblem (K - ω²M)φ = 0 solved by cyclic Jacobi on M^-½ K M^-½; returns (periods [s] ascending, mode shapes φ[mode][storey]).
+    /// 🔝️ The most storeys the modal analysis covers: a bound of this model, not of the standard.
+    pub const MOST_STOREYS: usize = 200;
+
+    /// 🧮 Shear building eigenproblem (K - ω²M)φ = 0 solved by cyclic Jacobi on M^-½ K M^-½; returns (periods [s] ascending, mode shapes φ[mode][storey]), empty above [`MOST_STOREYS`].
     pub fn shear_building_modes(masses_kg: &[f64], storey_stiffness_n_per_m: &[f64]) -> (Vec<f64>, Vec<Vec<f64>>) {
         let n = masses_kg.len();
+        if n > MOST_STOREYS {
+            return (Vec::new(), Vec::new());
+        }
         let mut a = vec![vec![0.0; n]; n];
         for i in 0..n {
             let k_i = storey_stiffness_n_per_m[i];
@@ -557,11 +654,14 @@ pub mod part_1 {
         }).collect()
     }
 
-    /// 🏗️ Non-structural element force F_a = S_a·W_a·γ_a/q_a with S_a = α·S·[3(1+z/H)/(1+(1-T_a/T_1)²) - 0.5] ≥ α·S (EN 1998-1 §4.3.5.2).
+    /// 🎛️ Largest behaviour factor q_a of a non-structural element (EN 1998-1 Table 4.4, not compared with the print); a larger entry counts as this value.
+    pub const NON_STRUCTURAL_Q_MAX: f64 = 2.0;
+
+    /// 🏗️ Non-structural element force F_a = S_a·W_a·γ_a/q_a (1 ≤ q_a ≤ [`NON_STRUCTURAL_Q_MAX`]) with S_a = α·S·[3(1+z/H)/(1+(1-T_a/T_1)²) - 0.5] ≥ α·S (EN 1998-1 §4.3.5.2).
     pub fn non_structural_force_n(alpha: f64, s: f64, z_m: f64, h_m: f64, t_a: f64, t_1: f64, w_a_n: f64, gamma_a: f64, q_a: f64) -> f64 {
         let ratio = if t_1 > 0.0 { t_a / t_1 } else { 0.0 };
         let s_a = (alpha * s * (3.0 * (1.0 + z_m / h_m.max(1e-9)) / (1.0 + (1.0 - ratio).powi(2)) - 0.5)).max(alpha * s);
-        s_a * w_a_n * gamma_a / q_a.max(1.0)
+        s_a * w_a_n * gamma_a / q_a.clamp(1.0, NON_STRUCTURAL_Q_MAX)
     }
 
     /// 🧾️ Registry ids of the Table 3.1 thresholds that the ground classification reads; a check built on them reports the unverified basis.
@@ -735,14 +835,14 @@ pub mod part_1 {
     /// 📏️ Plan slenderness λ = L_max / L_min with the limit 4 (EN 1998-1 §4.2.3.2(4)); utilisation λ / 4.
     pub fn plan_slenderness_utilization(lx_m: f64, ly_m: f64) -> f64 {
         if lx_m <= 0.0 || ly_m <= 0.0 { return f64::INFINITY; }
-        lx_m.max(ly_m) / lx_m.min(ly_m) / 4.0
+        lx_m.max(ly_m) / lx_m.min(ly_m) / semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.plan.slenderness-max")
     }
 
     /// 📐️ Plan recess utilisation: area between outline and convex envelope per floor area against 5 % (EN 1998-1 §4.2.3.2(3)).
     pub fn plan_envelope_utilization(gap_ratio: f64) -> f64 { gap_ratio.max(0.0) / semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.plan-gap-ratio") }
 
     /// 📐️ Set-back utilisation: gradual set-back per floor against 20 % of the plan dimension below (EN 1998-1 §4.2.3.3(5)a, unverified for the other cases b to d).
-    pub fn setback_utilization(setback_ratio: f64) -> f64 { setback_ratio.max(0.0) / 0.20 }
+    pub fn setback_utilization(setback_ratio: f64) -> f64 { setback_ratio.max(0.0) / semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.en1.elevation.setback-max") }
 
     /// 🧱 Seismic joint gap to a neighbouring unit d ≥ √(d₁² + d₂²) (EN 1998-1 §4.4.2.7(2)).
     pub fn seismic_joint_gap_m(d1_m: f64, d2_m: f64) -> f64 {
@@ -773,6 +873,7 @@ pub mod part_1 {
 
     /// 📐️ Interstorey drift sensitivity θ = (P_tot · d_r) / (V_tot · h) per EN 1998-1 §4.4.2.2.
     pub fn drift_sensitivity(p_tot_n: f64, d_r_m: f64, v_tot_n: f64, h_m: f64) -> f64 {
+        let d_r_m = d_r_m.abs();
         if v_tot_n.abs() < 1e-12 || h_m.abs() < 1e-12 { return if p_tot_n * d_r_m > 0.0 { f64::INFINITY } else { 0.0 }; }
         (p_tot_n * d_r_m) / (v_tot_n * h_m)
     }
@@ -1033,15 +1134,23 @@ pub mod part_2 {
     pub fn design_behaviour_factor(period_ratio: f64) -> f64 {
         if period_ratio >= 3.0 { 1.0 } else { 1.5 }
     }
+    /// 🌉 Seismic mass of a bridge m = (ΣG_k + Σψ_2,1·Q_k)/g [kg] with the quasi-permanent traffic loads (EN 1998-2 4.1.2); the occupancy factor φ of buildings (EN 1998-1 Table 4.2) does not apply.
+    pub fn seismic_mass_kg(permanent_gk_n: f64, variables: &[semio_s_artifact_norm_en1998_model::En1998VariableAction]) -> f64 {
+        (permanent_gk_n + variables.iter().map(|v| super::part_1::psi2_de(v.category) * v.qk_n).sum::<f64>()) / 9.81
+    }
     /// 🌉 Design bearing displacement d = S_e(T)·(T/2π)² (EN 1998-2 §7, elastic displacement spectrum).
     pub fn bearing_displacement_m(s_e: f64, fundamental_period_s: f64) -> f64 {
         let t = fundamental_period_s.max(1e-6);
         s_e * (t / (2.0 * std::f64::consts::PI)).powi(2)
     }
-    /// 🌉 Importance factor γ_I of a bridge class (1 = I, 2 = II, 3 = III; other values are rounded into the range) from the unverified rows `ndp.en1998.en2.gamma-i.*` (EN 1998-2 2.1), `a_g = γ_I a_gR`.
+    /// 🌉 Importance factor γ_I of a bridge class (1 = I, 2 = II, 3 = III) from the unverified rows `ndp.en1998.en2.gamma-i.*` (EN 1998-2 2.1), `a_g = γ_I a_gR`; without one of these classes the largest of the three factors.
     pub fn bridge_gamma_i(importance_class: f64) -> f64 {
-        let class = match importance_class.round().clamp(1.0, 3.0) as u8 { 1 => "i", 3 => "iii", _ => "ii" };
-        semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1998.en2.gamma-i.{class}"))
+        let gamma = |class: usize| semio_s_plugin_norm_compliance::ndp_common(["ndp.en1998.en2.gamma-i.i", "ndp.en1998.en2.gamma-i.ii", "ndp.en1998.en2.gamma-i.iii"][class - 1]);
+        bridge_class(importance_class).map_or_else(|| gamma(1).max(gamma(2)).max(gamma(3)), gamma)
+    }
+    /// 🌉 The importance class 1, 2 or 3 of a bridge exactly as entered; `None` for every other number, which is never rounded to a class.
+    pub fn bridge_class(importance_class: f64) -> Option<usize> {
+        [1.0, 2.0, 3.0].iter().position(|class| *class == importance_class).map(|index| index + 1)
     }
     /// 🌉 Vertical elastic spectrum of a bridge `S_ve(T)` with `a_vg = ratio·a_g` (ratio from the unverified row `en2.spectrum.vertical-ratio`, EN 1998-2 3.2) on the corner periods of [`part_1::vertical_elastic_spectrum`].
     pub fn bridge_vertical_spectrum(a_g_design: f64, avg_ratio: f64, t: f64) -> f64 {
@@ -1203,6 +1312,11 @@ pub mod part_3 {
         concrete_modulus_mpa(m.f_c) * (m.f_y / steel_modulus_mpa) * xi / (1.0 - xi) / m.f_c
     }
 
+    /// 📉 Whether θ_y rests on the linear cracked section beyond its range: the fibre section has no response, so the closed form supplies φ_y, and the concrete stress it gives at yield exceeds f_c or is undefined.
+    pub fn beyond_linear_section(m: &RcMember, k: &AnnexA) -> bool {
+        m.section_response(k).is_none() && !(concrete_stress_ratio_at_yield(m, k.steel_modulus_mpa) <= 1.0)
+    }
+
     /// 🧵 Moment-curvature points of the fibre section: yield (first of the tension steel at f_y/E_s or the extreme concrete at ε_c2) and ultimate (first of ε_cu at the extreme concrete or ε_su in the tension steel) at the axial force N; κ in 1/m, M in N·m.
     #[derive(Clone, Copy, Debug, PartialEq)]
     pub struct SectionResponse {
@@ -1295,25 +1409,41 @@ pub mod part_3 {
         chord_rotation_yield_of_curvature_rad(m, k, phi)
     }
 
-    /// 🔧 Design chord rotation capacities of an assessment for the confidence factor `cf`: the direct inputs divided by CF and γ_el, or, while a direct input is 0 and the section is given, the Annex A expressions of the member with the strengths over CF; `member` is the section the derived values come from.
+    /// 🔧 Design chord rotation capacities of an assessment for the confidence factor `cf`: the capacity after a retrofit with a source, else the smaller of the entered value over CF and γ_el and the Annex A value of the section with the strengths over CF; `yield_entered` and `ultimate_entered` tell which of the two governs, `yield_retrofit` and `ultimate_retrofit` whether the retrofit replaces both, `member` is the section of the derived values.
     #[derive(Clone, Copy, Debug, PartialEq)]
     pub struct DesignCapacities {
         pub yield_rad: f64,
         pub ultimate_rad: f64,
+        pub yield_entered: bool,
+        pub ultimate_entered: bool,
+        pub yield_retrofit: bool,
+        pub ultimate_retrofit: bool,
         pub member: Option<RcMember>,
+    }
+
+    /// ⚖️ The smaller of an entered and a derived capacity and whether it is the entered one.
+    pub fn governing_capacity(entered: Option<f64>, derived: Option<f64>) -> (f64, bool) {
+        match (entered, derived) {
+            (Some(entered), Some(derived)) if derived < entered => (derived, false),
+            (Some(entered), _) => (entered, true),
+            (None, derived) => (derived.unwrap_or(0.0), false),
+        }
     }
 
     pub fn design_capacities(a: &super::En1998Assessment, k: &AnnexA, cf: f64) -> DesignCapacities {
         let member = RcMember::of(a).map(|m| m.over_cf(cf));
-        let yield_rad = if a.chord_rotation_yield_rad > 0.0 { design_capacity_n(a.chord_rotation_yield_rad, cf, a.gamma_el) } else { member.map_or(0.0, |m| chord_rotation_yield_rad(&m, k)) };
-        let ultimate_rad = if a.chord_rotation_ultimate_rad > 0.0 { design_capacity_n(a.chord_rotation_ultimate_rad, cf, a.gamma_el) } else { member.map_or(0.0, |m| chord_rotation_ultimate_rad(&m, a.gamma_el, k)) };
-        DesignCapacities { yield_rad, ultimate_rad, member }
+        let entered = |rad: f64| (rad > 0.0).then(|| design_capacity_n(rad, cf, a.gamma_el));
+        let retrofitted = |rad: f64| entered(rad).filter(|_| !a.retrofit_capacity_source.trim().is_empty());
+        let (yield_retrofit, ultimate_retrofit) = (retrofitted(a.retrofit_chord_rotation_yield_rad), retrofitted(a.retrofit_chord_rotation_ultimate_rad));
+        let (yield_rad, yield_entered) = yield_retrofit.map_or_else(|| governing_capacity(entered(a.chord_rotation_yield_rad), member.map(|m| chord_rotation_yield_rad(&m, k))), |rad| (rad, false));
+        let (ultimate_rad, ultimate_entered) = ultimate_retrofit.map_or_else(|| governing_capacity(entered(a.chord_rotation_ultimate_rad), member.map(|m| chord_rotation_ultimate_rad(&m, a.gamma_el, k))), |rad| (rad, false));
+        DesignCapacities { yield_rad, ultimate_rad, yield_entered, ultimate_entered, yield_retrofit: yield_retrofit.is_some(), ultimate_retrofit: ultimate_retrofit.is_some(), member }
     }
 
-    /// 🏛️ Confinement effectiveness α = (1 − s_h/2b_0)(1 − s_h/2h_0)(1 − Σb_i²/6b_0h_0) (EN 1998-3 A.3.2.2) with Σb_i² = n·b_i².
+    /// 🏛️ Confinement effectiveness α = (1 − s_h/2b_0)(1 − s_h/2h_0)(1 − Σb_i²/6b_0h_0) (EN 1998-3 A.3.2.2) with Σb_i² = n·b_i², each factor at least 0; without the core or the restrained bars no confinement counts.
     pub fn confinement_effectiveness(m: &RcMember) -> f64 {
-        if m.b_0 <= 0.0 || m.h_0 <= 0.0 { return 0.0; }
-        ((1.0 - m.s_h / (2.0 * m.b_0)) * (1.0 - m.s_h / (2.0 * m.h_0)) * (1.0 - m.restrained * m.b_i * m.b_i / (6.0 * m.b_0 * m.h_0))).max(0.0)
+        if m.b_0 <= 0.0 || m.h_0 <= 0.0 || m.restrained <= 0.0 || m.b_i <= 0.0 { return 0.0; }
+        [1.0 - m.s_h / (2.0 * m.b_0), 1.0 - m.s_h / (2.0 * m.h_0), 1.0 - m.restrained * m.b_i * m.b_i / (6.0 * m.b_0 * m.h_0)].into_iter().map(|factor| factor.max(0.0)).product()
     }
 
     /// 🏛️ Transverse reinforcement ratio ρ_sx = A_sx/(b_w s_h) in the loading direction.
@@ -1337,7 +1467,7 @@ pub use semio_s_artifact_norm_en1998_schema_part4::{self as part_4, pipe_wave};
 pub mod part_5 {
     pub use semio_s_plugin_norm_mechanics::geotechnics::slope::{Circle, Pseudostatic};
 
-    /// 🌊️ Depth reduction r_d of the simplified liquefaction procedure (Youd et al. 2001; the EN 1998-5 Annex B chart is the unverified basis `ref.liquefaction.youd-2001`).
+    /// 🌊️ Depth reduction r_d of the simplified liquefaction procedure (Youd et al. 2001; the own assumption `ref.liquefaction.youd-2001.depth-reduction`, used in the comparison check only).
     pub fn liquefaction_rd(z_m: f64) -> f64 {
         if z_m <= 9.15 { 1.0 - 0.00765 * z_m } else if z_m <= 23.0 { 1.174 - 0.0267 * z_m } else if z_m <= 30.0 { 0.744 - 0.008 * z_m } else { 0.5 }
     }
@@ -1365,16 +1495,19 @@ pub mod part_5 {
     }
     /// 🏗️ Partial resistance factor γ_Rd of the seismic bearing check (EN 1998-5 Annex F, sand: 1.0).
     pub fn bearing_gamma_rd() -> f64 { 1.0 }
-    /// 🏗️ Bearing pressure p = N/(B·(B − 2e)) of a square footing of area A under N and M with e = M/N; infinity when the resultant leaves the core (EN 1998-5 Annex F, simplified).
-    pub fn eccentric_bearing_pressure_pa(n_ed_n: f64, m_ed_nm: f64, area_m2: f64) -> f64 {
+    /// 🏗️ Bearing pressure p = N/((B − 2e)(B − 2e_⊥)) of a square footing of area A under N and the simultaneous moments M and M_⊥ of the two horizontal components with e = M/N; infinity when the resultant leaves the footing (EN 1998-5 Annex F, simplified).
+    pub fn eccentric_bearing_pressure_pa(n_ed_n: f64, m_ed_nm: f64, m_across_nm: f64, area_m2: f64) -> f64 {
         if area_m2 <= 0.0 || n_ed_n <= 0.0 { return if n_ed_n > 0.0 { f64::INFINITY } else { 0.0 }; }
         let b = area_m2.sqrt();
-        let e = m_ed_nm.abs() / n_ed_n;
-        let effective = b * (b - 2.0 * e);
-        if effective <= 0.0 { f64::INFINITY } else { n_ed_n / effective }
+        let [along, across] = [m_ed_nm, m_across_nm].map(|m| b - 2.0 * m.abs() / n_ed_n);
+        if along <= 0.0 || across <= 0.0 { f64::INFINITY } else { n_ed_n / (along * across) }
     }
+    /// 🎛️ Largest factor r of the horizontal coefficient of a retaining wall (EN 1998-5 Table 7.1, not compared with the print); values above 1 need an accepted displacement of the wall, a larger entry counts as this value.
+    pub const WALL_R_MAX: f64 = 2.0;
+
+    /// 🌋 Horizontal seismic coefficient k_h = (a_g/g) S/r with 1 ≤ r ≤ [`WALL_R_MAX`] (EN 1998-5 7.3.2.2).
     pub fn horizontal_seismic_coefficient(a_g_m_s2: f64, s: f64, r: f64) -> f64 {
-        (a_g_m_s2 / 9.81) * s / r.max(1.0)
+        (a_g_m_s2 / 9.81) * s / r.clamp(1.0, WALL_R_MAX)
     }
     /// 🌋 Share F_V/F_H of the vertical pseudo-static force (EN 1998-5 §4.1.3.3, §7.3.2.2): the `high` share where the vertical to horizontal ground acceleration ratio exceeds the `threshold`, else the `low` share.
     pub fn vertical_force_ratio(avg_over_ag: f64, threshold: f64, high: f64, low: f64) -> f64 {
@@ -1742,6 +1875,80 @@ pub mod part_5 {
         best
     }
 
+    /// ⛰️ Deepest point of the refined circles below the toe, in slope heights: the ground below is not entered, so the depth is a bound of this model.
+    pub const SLOPE_DEPTH_BELOW_TOE: f64 = 1.0;
+
+    /// 🔻️ Least value near `start` by the simplex search of [Nelder and Mead](https://doi.org/10.1093/comjnl/7.4.308) (reflection 1, expansion 2, contraction and shrinkage 0.5), ended by a simplex below 1e-3 or after 80 steps; infinity marks a point outside the range.
+    fn simplex_minimum<const N: usize>(value: impl Fn([f64; N]) -> f64, start: [f64; N], steps: [f64; N]) -> (f64, [f64; N]) {
+        let mut simplex = vec![(value(start), start)];
+        for axis in 0..N {
+            let mut corner = start;
+            corner[axis] += steps[axis];
+            simplex.push((value(corner), corner));
+        }
+        for _ in 0..80 {
+            simplex.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let (least, second, worst) = (simplex[0], simplex[N - 1], simplex[N]);
+            if (0..N).all(|axis| (worst.1[axis] - least.1[axis]).abs() < 1e-3) {
+                break;
+            }
+            let centre: [f64; N] = std::array::from_fn(|axis| simplex[..N].iter().map(|corner| corner.1[axis]).sum::<f64>() / N as f64);
+            let along = |share: f64| {
+                let point = std::array::from_fn(|axis| centre[axis] + share * (centre[axis] - worst.1[axis]));
+                (value(point), point)
+            };
+            let reflected = along(1.0);
+            if reflected.0 < least.0 {
+                let expanded = along(2.0);
+                simplex[N] = if expanded.0 < reflected.0 { expanded } else { reflected };
+                continue;
+            }
+            if reflected.0 < second.0 {
+                simplex[N] = reflected;
+                continue;
+            }
+            let contracted = along(if reflected.0 < worst.0 { 0.5 } else { -0.5 });
+            if contracted.0 < reflected.0.min(worst.0) {
+                simplex[N] = contracted;
+                continue;
+            }
+            for corner in &mut simplex[1..] {
+                let point = std::array::from_fn(|axis| least.1[axis] + 0.5 * (corner.1[axis] - least.1[axis]));
+                *corner = (value(point), point);
+            }
+        }
+        simplex.into_iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap_or((f64::INFINITY, start))
+    }
+
+    /// ⛰️ Critical circle refined beyond the grid of [`slope_critical_circle`]: flatter and higher centres (x up to 3 h behind the toe, z up to 6.5 h) are tried as well. The two best starts are improved by [`simplex_minimum`] over centre and radius, then the centre alone at the radius through the toe and at the radius found; the factor of the grid is never exceeded. No circle goes deeper than [`SLOPE_DEPTH_BELOW_TOE`].
+    pub fn slope_refined_circle(height_m: f64, angle_deg: f64, unit_weight_n_m3: f64, friction_angle_deg: f64, cohesion_pa: f64, gamma_phi: f64, gamma_c: f64, p: &semio_s_plugin_norm_mechanics::geotechnics::slope::Pseudostatic) -> Option<(semio_s_plugin_norm_mechanics::geotechnics::slope::Circle, f64)> {
+        let run = height_m / angle_deg.to_radians().tan();
+        let circle = |[x, z, scale]: [f64; 3]| slope_circle(height_m, angle_deg, unit_weight_n_m3, x * height_m, z * height_m, (x * height_m - run).hypot(z * height_m) * scale);
+        let factor = |point: [f64; 3]| {
+            let circle = circle(point);
+            if point[1] <= 0.0 || point[2] < 0.5 || circle.r - circle.yc > SLOPE_DEPTH_BELOW_TOE * height_m {
+                return f64::INFINITY;
+            }
+            slope_factor(&circle, friction_angle_deg, cohesion_pa, gamma_phi, gamma_c, p).filter(|f| f.is_finite() && *f > 0.0).unwrap_or(f64::INFINITY)
+        };
+        let grid = slope_critical_circle(height_m, angle_deg, unit_weight_n_m3, friction_angle_deg, cohesion_pa, gamma_phi, gamma_c, p);
+        let mut starts: Vec<[f64; 3]> = grid.iter().map(|(circle, _)| [circle.xc / height_m, circle.yc / height_m, circle.r / (circle.xc - run).hypot(circle.yc)]).collect();
+        for behind in [0.0, 1.0, 2.0, 3.0] {
+            for above in [3.0, 4.5, 6.5] {
+                starts.extend([0.95, 1.0, 1.05].map(|scale| [run / height_m + behind, above, scale]));
+            }
+        }
+        let mut starts: Vec<(f64, [f64; 3])> = starts.into_iter().map(|start| (factor(start), start)).filter(|(least, _)| least.is_finite()).collect();
+        starts.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let refined = starts.iter().take(2).map(|(_, start)| simplex_minimum(factor, *start, [0.25, 0.25, 0.05])).min_by(|a, b| a.0.total_cmp(&b.0)).map(|found| {
+            [1.0, found.1[2]].into_iter().fold(found, |best, scale| {
+                let (least, [x, z]) = simplex_minimum(|[x, z]: [f64; 2]| factor([x, z, scale]), [best.1[0], best.1[1]], [0.25, 0.25]);
+                if least < best.0 { (least, [x, z, scale]) } else { best }
+            })
+        });
+        refined.filter(|(least, _)| least.is_finite()).map(|(least, point)| (circle(point), least)).into_iter().chain(grid).min_by(|a, b| a.1.total_cmp(&b.1))
+    }
+
     /// ⛰️ Design forces and strength factors of the seismic slope check: the pseudo-static forces, the M2 factors and the unit weight of the governing soil layer.
     pub struct SlopeForces {
         pub pseudostatic: semio_s_plugin_norm_mechanics::geotechnics::slope::Pseudostatic,
@@ -1771,7 +1978,7 @@ pub mod part_5 {
         let layer = document.soil_layers.iter().find(|l| l.id == slope.governing_layer_id)?;
         let avg = ndp_common(if document.site.en_spectrum_type == semio_s_artifact_norm_en1998_model::EnSpectrumType::Type2 { "ndp.en1998.vertical-spectrum.avg-ratio-type2" } else { "ndp.en1998.vertical-spectrum.avg-ratio" });
         let vertical_share = vertical_force_ratio(avg, ndp_number("ndp.en1998.en5.vertical-force.threshold", annex), ndp_number("ndp.en1998.en5.vertical-force.ratio-high", annex), ndp_number("ndp.en1998.en5.vertical-force.ratio-low", annex));
-        let topographic = if slope.topographic_amplification > 0.0 { slope.topographic_amplification } else { 1.0 };
+        let topographic = slope.topographic_amplification.max(1.0);
         Some(SlopeForces { pseudostatic: slope_pseudostatic(ndp_number("ndp.en1998.en5.slope.horizontal-factor", annex), a_g_m_s2, s, topographic, vertical_share), gamma_phi: ndp_number("ndp.en1997.m2.phi", annex), gamma_c: ndp_number("ndp.en1997.m2.c", annex), unit_weight_n_m3: layer.unit_weight_n_m3, topographic, vertical_share })
     }
 
@@ -1779,7 +1986,7 @@ pub mod part_5 {
     pub fn slope_result(forces: &SlopeForces, slope: &semio_s_artifact_norm_en1998_model::En1998Slope, height_m: f64, angle_deg: f64, friction_angle_deg: f64) -> SlopeResult {
         let circle = slope_circle(height_m, angle_deg, forces.unit_weight_n_m3, slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius);
         let fixed = slope_factor(&circle, friction_angle_deg, slope.cohesion, forces.gamma_phi, forces.gamma_c, &forces.pseudostatic).filter(|f| f.is_finite() && *f > 0.0).map(|f| (circle, f));
-        let critical = slope_critical_circle(height_m, angle_deg, forces.unit_weight_n_m3, friction_angle_deg, slope.cohesion, forces.gamma_phi, forces.gamma_c, &forces.pseudostatic);
+        let critical = slope_refined_circle(height_m, angle_deg, forces.unit_weight_n_m3, friction_angle_deg, slope.cohesion, forces.gamma_phi, forces.gamma_c, &forces.pseudostatic);
         SlopeResult { fixed, critical }
     }
 

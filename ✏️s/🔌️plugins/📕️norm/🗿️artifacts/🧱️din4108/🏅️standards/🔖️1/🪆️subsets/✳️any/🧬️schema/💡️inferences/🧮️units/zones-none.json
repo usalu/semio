@@ -55,8 +55,8 @@
         "bound": "AtLeast",
         "options": [],
         "action": {
-          "en": "Insert at least one thermal zone (use insertItem on `zones`).",
-          "de": "Mindestens eine thermische Zone einfügen (insertItem auf `zones`)."
+          "en": "Insert at least one thermal zone.",
+          "de": "Mindestens eine thermische Zone einfügen."
         },
         "applicable": false
       }

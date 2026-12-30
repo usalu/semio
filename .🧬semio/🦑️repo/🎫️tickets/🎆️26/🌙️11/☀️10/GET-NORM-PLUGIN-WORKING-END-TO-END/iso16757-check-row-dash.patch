@@ -1,0 +1,43 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:40:27
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:40:27
+@@ -321,11 +321,15 @@
+     part.replace("national annex", "Nationaler Anhang").replace("National annex", "Nationaler Anhang").replace("Annex", "Anhang").replace("annex", "Anhang")
+ }
+ 
++/// 🏷️ The text of a check row; a row that compared nothing ([`CheckResult::rated_utilisation`] is `None`) shows a dash instead of 0 %.
+ fn check_row_label(check: &CheckResult, locale: Locale) -> String {
+     let protocol = protocol_locale(locale);
+     let band = UtilisationBand::from_status(check.status);
+-    let percent = if band == UtilisationBand::NotApplicable { "—".to_string() } else { utilisation_percent_text(check.utilization, locale) };
+-    format!("{} {:>6} {}  {}", band.glyph(), percent, utilisation_bar_text(check.status, check.utilization), check.title.resolve(&protocol))
++    let (percent, bar) = match check.rated_utilisation() {
++        Some(ratio) => (utilisation_percent_text(ratio, locale), utilisation_bar_text(check.status, ratio)),
++        None => ("—".to_string(), utilisation_bar_text(CheckStatus::NotApplicable, 0.0)),
++    };
++    format!("{} {:>6} {}  {}", band.glyph(), percent, bar, check.title.resolve(&protocol))
+ }
+ 
+ fn check_row_description(check: &CheckResult, locale: Locale) -> String {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-23 11:40:27
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-23 11:40:27
+@@ -125,6 +125,18 @@
+ }
+ 
+ #[test]
++fn a_row_that_compared_nothing_shows_a_dash_and_no_percentage() {
++    let base = || CheckResult::assess("a", "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("B1", "members[B1].tM", LocalizedCopy::new("Member B1", "Stab B1")), LocalizedCopy::new("Title", "Titel")).annex(AnnexChoice::De);
++    let depth = Quantity::new(QuantityKind::Dimensionless, 64.0);
++    for (row, rated) in [(base().informative(depth).build(), false), (base().evidence_only(CheckStatus::UnverifiedBasis).build(), false), (check("a", "Part", "1", "B1", 0.0, CheckStatus::Fail), true)] {
++        for locale in [Locale::En, Locale::De] {
++            let label = check_row_label(&row, locale);
++            assert_eq!((label.contains('%'), label.contains('—')), (rated, !rated), "{label}");
++        }
++    }
++}
++
++#[test]
+ fn check_status_and_summary_verdict_are_independent_of_displayed_utilization() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+     for row in include_str!("🔣️verdicts.tsv").lines().skip(1) {

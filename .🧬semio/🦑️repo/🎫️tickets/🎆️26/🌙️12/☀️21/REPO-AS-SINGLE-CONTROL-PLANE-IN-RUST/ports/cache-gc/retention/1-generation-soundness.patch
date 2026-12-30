@@ -1,0 +1,244 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts
+@@ -6,6 +6,7 @@
+ import {readConcurrentPointersV1,writeConcurrentPointerV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
+ import {sealConcurrentPointerV1} from "../🚦️concurrent/🟦️.ts";
+ import {dependencyBindingsNeutralV1,dependencyGenerationProvidersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumersV1,readDependencyConsumerV1,repairDanglingDependencyLinksV1,resolveDependencyBindingsV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
++import {decodeInstalledLedgerV1,incrementalProtocolV1,installedChildrenDigestV1,parseInstalledReceiptV1} from "../🧾️incremental/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {guardMachineRemovalV1} from "../../../../🏗️build/🧹️cache-gc/🚪️removal-door/🟦️.ts";
+ 
+@@ -203,12 +204,27 @@
+  return retire.filter(row=>doomed.has(row.key));
+ }
+ 
+-/** 🩺️ Whether a generation is a complete copy to fall back on: its ready marker is readable, names this scope and generation as far as it names any, and every directory it binds exists, is not empty and resolves. Contents are not hashed again. */
++/** 📒️ What the install recorded that each directory of a generation holds (the digest of its entry names and kinds, keyed by the path below the generation), from its sealed installed-paths ledger; `undefined` when no ledger can be read.
++ * @see ../🧾️incremental/🧬️schema/🔣️.json */
++function installedListingsV1(storeRoot:string,key:string):ReadonlyMap<string,string>|undefined{
++ const directory=join(storeRoot,incrementalProtocolV1.directory),suffix=incrementalProtocolV1.installed.receiptSuffix;
++ let names:string[]=[];try{names=readdirSync(directory).filter(name=>name.startsWith(key+".")&&name.endsWith(suffix));}catch{return undefined;}
++ for(const name of names)try{
++  const receipt=parseInstalledReceiptV1(readFileSync(join(directory,name)));
++  if(receipt.generation.startsWith(key))return new Map(decodeInstalledLedgerV1(readFileSync(join(directory,receipt.evidence.name)),receipt.evidence).map(row=>[row.path,row.children]));
++ }catch{}
++ return undefined;
++}
++
++/** 🩺️ Whether a generation is a complete copy to fall back on: its ready marker is readable, names this scope and generation as far as it names any, and every directory it binds holds exactly the entries its install recorded (none at all for a workspace whose packages are all hoisted) and resolves. A generation without a readable record is unknown and counts as not sound. Contents are not hashed again. */
+ function soundDependencyGenerationV1(storeRoot:string,scope:string,key:string):boolean{
+  try{
+-  const receipt=JSON.parse(readFileSync(join(storeRoot,policy.generationDirectory,key,policy.readyMarker),"utf8")) as {scope?:unknown;generation?:unknown;bindings?:readonly DependencyBindingV1[]}|null;
++  const home=join(storeRoot,policy.generationDirectory,key),receipt=JSON.parse(readFileSync(join(home,policy.readyMarker),"utf8")) as {scope?:unknown;generation?:unknown;bindings?:readonly DependencyBindingV1[]}|null;
+   if(receipt===null||typeof receipt!=="object"||receipt.scope!==undefined&&receipt.scope!==scope||receipt.generation!==undefined&&!String(receipt.generation).startsWith(key))return false;
+-  return(receipt.bindings??[]).every(row=>readdirSync(row.targetDirectory).length>0&&danglingDependencyEntryV1(row.targetDirectory)===undefined);
++  const recorded=installedListingsV1(storeRoot,key);
++  if(recorded===undefined)return false;
++  const base=realpathSync(home);
++  return(receipt.bindings??[]).every(row=>recorded.get(relative(base,realpathSync(row.targetDirectory)).split(sep).join("/"))===installedChildrenDigestV1(readdirSync(row.targetDirectory,{withFileTypes:true}).map(entry=>({name:entry.name,kind:entry.isSymbolicLink()?"link" as const:entry.isDirectory()?"directory" as const:"file" as const})))&&danglingDependencyEntryV1(row.targetDirectory)===undefined);
+  }catch{return false;}
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🟦️.ts
+@@ -11,6 +11,7 @@
+ import schema from "../🧬️schema/🔣️.json";
+ import {javascriptDependencyBindingsV1} from "../../💾️storage/🟦️.ts";
+ import {dependencyConsumerNeutralRootV1,readDependencyConsumersV1,registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
++import {sealGenerationLedgerV1} from "./📒️ledger/🟦️.ts";
+ import cases from "./🔣️.json";
+ import deadCases from "./💀️dead-roots.json";
+ 
+@@ -26,7 +27,7 @@
+ const store=()=>{
+  const root=mkdtempSync(join(tmpdir(),"dgc-")),make=(key:string,ready:boolean,ageSeconds:number)=>{const directory=join(root,"j",key);mkdirSync(join(directory,"node_modules"),{recursive:true});writeFileSync(join(directory,"node_modules","x.js"),"1");if(ready)writeFileSync(join(directory,"bindings.json"),"{}");const at=new Date(Date.now()-ageSeconds*1000);utimesSync(join(directory,"node_modules"),at,at);if(ready)utimesSync(join(directory,"bindings.json"),at,at);utimesSync(directory,at,at);};
+  mkdirSync(join(root,"pointer"),{recursive:true});writeFileSync(join(root,"pointer","s.pointer.json"),JSON.stringify({version:1,purpose:"dependency-generation-pointer",scope:".",generation:K("a")+"0123",retired:[{generation:K("b")}]}));
+- make(K("a"),true,0);
++ make(K("a"),true,0);sealGenerationLedgerV1(root,K("a"));
+  return{root,make};
+ };
+ 
+@@ -204,7 +205,7 @@
+  const{root,make}=store();
+  try{
+   make(K("a"),true,99999);make(K("b"),true,99999);
+-  mkdirSync(join(root,"generation"));writeFileSync(join(root,"generation","1.x.sync.json"),"{}");writeFileSync(join(root,"generation","1.x.receipt.json"),"{}");
++  mkdirSync(join(root,"generation"),{recursive:true});writeFileSync(join(root,"generation","1.x.sync.json"),"{}");writeFileSync(join(root,"generation","1.x.receipt.json"),"{}");
+   expect(discardDependencyGenerationsV1(root)).toEqual({receipts:1,generations:1});
+   expect(existsSync(join(root,"j",K("a"),policy.readyMarker))).toBe(false);expect(existsSync(join(root,"j",K("b"),policy.readyMarker))).toBe(true);expect(existsSync(join(root,"generation","1.x.receipt.json"))).toBe(true);
+   expect(discardDependencyGenerationsV1(join(root,"nothing"))).toEqual({receipts:0,generations:0});
+@@ -334,7 +335,7 @@
+  const{root}=store();
+  try{
+   rmSync(join(root,"pointer"),{recursive:true});
+-  const consumer=mkdtempSync(join(tmpdir(),"dgd-"));LANE(root,"a","hub",false,99999);LANE(root,"b","hub",true,99999,"neutral",consumer);LANE(root,"c","other",true,99999,"neutral",consumer);
++  const consumer=mkdtempSync(join(tmpdir(),"dgd-"));LANE(root,"a","hub",false,99999);LANE(root,"b","hub",true,99999,"neutral",consumer);LANE(root,"c","other",true,99999,"neutral",consumer);for(const key of["b","c"])sealGenerationLedgerV1(root,K(key));
+   writeConcurrentPointerV1(root,sealConcurrentPointerV1(null,"hub",FULL("a"),1000,111));
+   writeConcurrentPointerV1(root,sealConcurrentPointerV1(null,"other",FULL("c"),1000,222));
+   const dry=await collectDependencyGenerationsV1(root,{commands:()=>[],freeFraction:()=>1,dryRun:true});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🟦️.test.ts
+@@ -8,18 +8,21 @@
+ import {join} from "node:path";
+ import {requirePinnedTestToolV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import {collectDependencyGenerationsV1} from "../../🟦️.ts";
++import {sealGenerationLedgerV1} from "../📒️ledger/🟦️.ts";
+ import fixture from "./🔣️.json";
+ 
+ const build=(row:(typeof fixture.cases)[number])=>{
+  const root=mkdtempSync(join(tmpdir(),"newer-copy-")),at=new Date(Date.now()-99999000);
+  const directory=(key:string)=>join(root,"j",key),modules=(key:string)=>join(directory(key),"node_modules");
+- const marker=(key:string,scope:string)=>JSON.stringify({scope,bindings:[{sourceDirectory:join(root,"neutral","node_modules"),targetDirectory:modules(key)}]});
+- const make=(key:string,content:string|null)=>{mkdirSync(modules(key),{recursive:true});writeFileSync(join(modules(key),"x.js"),"1");if(content!==null)writeFileSync(join(directory(key),"bindings.json"),content);};
+- make(fixture.old,row.old==="ready"?JSON.stringify({scope:fixture.scope}):null);
++ const hoisted=(key:string)=>join(directory(key),"w","0","node_modules");
++ const marker=(key:string,scope:string)=>JSON.stringify({scope,bindings:[modules(key),...existsSync(hoisted(key))?[hoisted(key)]:[]].map((targetDirectory,slot)=>({sourceDirectory:join(root,"neutral",String(slot),"node_modules"),targetDirectory}))});
++ const make=(key:string,content:(()=>string)|null,workspaces=false)=>{mkdirSync(modules(key),{recursive:true});writeFileSync(join(modules(key),"x.js"),"1");if(workspaces)mkdirSync(hoisted(key),{recursive:true});if(content!==null)writeFileSync(join(directory(key),"bindings.json"),content());};
++ make(fixture.old,row.old==="ready"?()=>JSON.stringify({scope:fixture.scope}):null);
+  if(row.current!=="missing"){
+-  make(fixture.current,row.current==="half-built"?null:row.current==="damaged-marker"?"{":marker(fixture.current,row.current==="other-scope"?"other":fixture.scope));
++  make(fixture.current,row.current==="half-built"?null:row.current==="damaged-marker"?()=>"{":()=>marker(fixture.current,row.current==="other-scope"?"other":fixture.scope),row.current.startsWith("hoisted"));
+   if(row.current==="dangling")symlinkSync(join(root,"gone"),join(modules(fixture.current),"gone"),"junction");
+-  if(row.current==="empty")rmSync(join(modules(fixture.current),"x.js"));
++  if(row.current!=="unrecorded")sealGenerationLedgerV1(root,fixture.current);
++  if(row.current==="empty"||row.current==="hoisted-emptied")rmSync(join(modules(fixture.current),"x.js"));
+  }
+  mkdirSync(join(root,"pointer"));writeFileSync(join(root,"pointer","s.pointer.json"),JSON.stringify({scope:fixture.scope,generation:fixture.current+"0123"}));
+  for(const key of[fixture.old,fixture.current]){for(const path of[modules(key),join(directory(key),"bindings.json"),directory(key)])if(existsSync(path))utimesSync(path,at,at);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🔣️.json
+@@ -11,6 +11,24 @@
+    "retired": true
+   },
+   {
++   "name": "a current copy whose workspaces are all hoisted holds an empty directory for each",
++   "current": "hoisted",
++   "old": "ready",
++   "retired": true
++  },
++  {
++   "name": "a hoisted current copy whose packages were removed afterwards",
++   "current": "hoisted-emptied",
++   "old": "ready",
++   "retired": false
++  },
++  {
++   "name": "a current copy without a record of what it should hold",
++   "current": "unrecorded",
++   "old": "ready",
++   "retired": false
++  },
++  {
+    "name": "no current copy",
+    "current": "missing",
+    "old": "ready",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🪞️newer-copy/🐍️.py
+@@ -1,5 +1,6 @@
+ """🐍️ An independent reading of a built store: which generations have a complete newer copy to fall back on."""
+ 
++import hashlib
+ import json
+ import os
+ import sys
+@@ -16,13 +17,35 @@
+         return None
+ 
+ 
++def recorded(key):
++    folder = os.path.join(root, "generation")
++    for name in os.listdir(folder) if os.path.isdir(folder) else []:
++        if name.startswith(key + ".") and name.endswith(".installed.json"):
++            with open(os.path.join(folder, name), encoding="utf8") as stream:
++                evidence = json.load(stream)["evidence"]["name"]
++            with open(os.path.join(folder, evidence), encoding="utf8") as stream:
++                return {row[1]: row[10] for row in map(json.loads, stream)}
++    return None
++
++
++def listing(path):
++    with os.scandir(path) as entries:
++        rows = [[entry.name, "link" if entry.is_symlink() else "directory" if entry.is_dir(follow_symlinks=False) else "file"] for entry in entries]
++    rows.sort(key=lambda row: row[0].encode())
++    return hashlib.sha256(json.dumps(rows, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()[:32]
++
++
+ def whole(scope, key):
+     value = marker(key)
+     if value is None or value.get("scope", scope) != scope:
+         return False
++    expected = recorded(key)
++    if expected is None:
++        return False
++    home = os.path.realpath(os.path.join(root, "j", key))
+     for row in value.get("bindings", []):
+         target = row["targetDirectory"]
+-        if not os.path.isdir(target) or not os.listdir(target) or any(not os.path.exists(os.path.join(target, name)) for name in os.listdir(target)):
++        if not os.path.isdir(target) or expected.get(os.path.relpath(os.path.realpath(target), home).replace(os.sep, "/")) != listing(target) or any(not os.path.exists(os.path.join(target, name)) for name in os.listdir(target)):
+             return False
+     return True
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/📒️ledger/🟦️.ts
+@@ -0,0 +1,17 @@
++/** 📒️ Seals for a made-up generation the installed-paths ledger that a real install seals, from what its directory holds now.
++ * @see ../../../🧾️incremental/🧬️schema/🔣️.json */
++import {lstatSync,mkdirSync,readdirSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import {encodeInstalledLedgerV1,incrementalProtocolV1,installedCountsV1,installedRowV1,sealInstalledReceiptV1,type InstalledRowV1} from "../../../🧾️incremental/🟦️.ts";
++
++export const sealGenerationLedgerV1=(store:string,key:string,home:string=join(store,"j",key)):void=>{
++ const rows:InstalledRowV1[]=[];
++ const visit=(path:string,portable:string):void=>{
++  const children=readdirSync(path,{withFileTypes:true}).map(entry=>({name:entry.name,kind:entry.isSymbolicLink()?"link" as const:entry.isDirectory()?"directory" as const:"file" as const}));
++  rows.push(installedRowV1(portable,lstatSync(path,{bigint:true}),children,0n));
++  for(const child of children)if(child.kind==="directory")visit(join(path,child.name),portable==="."?child.name:portable+"/"+child.name);
++ };
++ visit(home,".");rows.sort((left,right)=>Buffer.from(left.path).compare(Buffer.from(right.path)));
++ const{evidence,bytes}=encodeInstalledLedgerV1(rows),receipt=sealInstalledReceiptV1({version:1,purpose:"dependency-installed-paths-receipt",generation:key.padEnd(64,"0"),device:rows[0]!.stamp[0],shape:{...installedCountsV1(rows),maximumPathUnits:1024,sha256:"0".repeat(64)},evidence}),directory=join(store,incrementalProtocolV1.directory);
++ mkdirSync(directory,{recursive:true});writeFileSync(join(directory,evidence.name),bytes);writeFileSync(join(directory,key+"."+receipt.sha256+incrementalProtocolV1.installed.receiptSuffix),JSON.stringify(receipt)+"\n");
++};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🧪️tests/live-links.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🧪️tests/live-links.test.ts
+@@ -6,6 +6,7 @@
+ import {checkoutShortParentV1} from "../../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🏠️short-base/🟦️.ts";
+ import {registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
+ import {collectDependencyGenerationsV1} from "../../♻️collection/🟦️.ts";
++import {sealGenerationLedgerV1} from "../../♻️collection/🧪️tests/📒️ledger/🟦️.ts";
+ 
+ const K=(letter:string)=>letter.repeat(20),HOUR=3600000,all=["a","b","c","d","e","f"].map(K),linked=["a","b","c","d"].map(K),unlinked=["e","f"].map(K);
+ 
+@@ -16,6 +17,9 @@
+  const link=(at:string,target:string)=>{mkdirSync(dirname(at),{recursive:true});symlinkSync(target,at);};
+  for(const [key,ready] of [["a",true],["b",true],["c",false],["d",true],["e",true],["f",false]] as const){mkdirSync(modules(K(key)),{recursive:true});writeFileSync(join(modules(K(key)),"x.js"),"1");if(ready)writeFileSync(join(store,"j",K(key),"bindings.json"),JSON.stringify({bindings:[]}));}
+  link(join(modules(K("b")),"shared"),modules(K("d")));
++ const hoisted=join(store,"j",K("a"),"w","0","node_modules");mkdirSync(hoisted,{recursive:true});
++ writeFileSync(join(store,"j",K("a"),"bindings.json"),JSON.stringify({bindings:[modules(K("a")),hoisted].map((targetDirectory,slot)=>({sourceDirectory:join(store,"consumer","neutral",String(slot),"node_modules"),targetDirectory}))}));
++ sealGenerationLedgerV1(store,K("a"));
+  for(const key of all){const at=new Date(Date.now()-2000*HOUR);for(const path of [join(store,"j",key,"node_modules"),join(store,"j",key)])utimesSync(path,at,at);}
+  mkdirSync(join(store,"pointer"),{recursive:true});writeFileSync(join(store,"pointer","s.pointer.json"),JSON.stringify({version:1,purpose:"dependency-generation-pointer",scope:".",generation:K("a")+"0123",retired:[]}));
+  link(join(checkout,"node_modules"),modules(K("a")));
+@@ -25,7 +29,8 @@
+  link(join(overlay,"s","lane","pkg","node_modules","half"),modules(K("c")));
+  const present=()=>all.filter(key=>existsSync(join(store,"j",key)));
+  const done=()=>{if(previous===undefined)delete process.env.SEMIO_LAND_CACHE;else process.env.SEMIO_LAND_CACHE=previous;rmSync(scratch,{recursive:true,force:true});};
+- return{scratch,store,overlay,present,done};
++ const damage=()=>rmSync(join(modules(K("a")),"x.js"));
++ return{scratch,store,overlay,present,done,damage};
+ };
+ 
+ const sweep=async(store:string,leases:string)=>{
+@@ -53,3 +58,13 @@
+   expect(world.present()).toEqual([K("a")]);
+  }finally{world.done();}
+ },60000);
++
++test("the collection of the cache cleanup keeps every finished superseded generation while the current copy lost what its install recorded",async()=>{
++ if(process.platform==="win32")return;
++ const world=fixture(),leases=join(world.scratch,"leases");
++ try{
++  rmSync(join(world.overlay,"s","lane"),{recursive:true,force:true});world.damage();
++  await remove["the collection of the cache cleanup under the hardest pressure"]!(world.store,leases);
++  expect(world.present()).toContain(K("e"));
++ }finally{world.done();}
++},60000);

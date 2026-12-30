@@ -1,0 +1,7 @@
+# Fleet install prune boundary
+
+`fleetInstallPublishV1` publishes the signed manifest, announces it, then awaits best-effort `pruneFleetInstallsV1` before returning. The sweep reads every manifest, chooses retained runtime states, deletes older manifests, validates each retained index and only then deletes unreferenced blobs older than one hour. This call can extend a dependency writer, but current telemetry does not establish that the active holder is in prune.
+
+A cooperative cancellation check during the initial manifest scan can safely stop before manifest or blob deletion, and after any incomplete retained-index scan must stop before blob deletion. A later publication may restart a fresh scan. This alone is not a guaranteed wall-clock bound: a filesystem operation on the shared store may remain pending, and repeated truncated scans might never reach reclamation. Persisting a cursor or marked blob set across publications is unsafe without an authority binding it to a fresh, complete manifest/index generation and concurrent publishers. A distinct owned maintenance worker after publication would need that authority, process lifetime and cancellation, and must preserve the young-blob grace and retained-index verification. The existing generic lease sweep is for a different lease store; no existing install-blob authority was found in the scoped source.
+
+No production change or fleet cleanup was performed.

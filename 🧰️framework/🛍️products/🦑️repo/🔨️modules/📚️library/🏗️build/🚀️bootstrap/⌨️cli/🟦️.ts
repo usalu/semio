@@ -10,22 +10,22 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
 
 const protocol=schema.$defs.Protocol.const;
 type NativeDependencyRecoveryKindV1="cargo"|"python";
-export type NativeRepoRecoveryPlanV1=Readonly<{kind:"native-dependencies";target:NativeDependencyRecoveryKindV1;owner:string}>|Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release";skipBuild?:true}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>;
+export type NativeRepoRecoveryPlanV1=Readonly<{kind:"native-dependencies";target:NativeDependencyRecoveryKindV1;owner:string;manifest?:string}>|Readonly<{kind:"frontend";target:"build"|"install";owner:string;mode?:"prototype"|"release";skipBuild?:true}>|Readonly<{kind:"terminal-hook";target:"start"|"attach";owner:string}>|Readonly<{kind:"maintenance";target:"preview"|"retire";owner:string}>|Readonly<{kind:"cache-reset";target:"graph"|"nx"|"rust"|"products";owner:string}>;
 export type NativeRepoRecoveryContextV1=Readonly<{root:string;repoRoot:string;invocation:ScriptInvocation;control:ResourceLeaseControl}>;
-export type NativeRepoRecoveryPortsV1=Readonly<{nativeDependencies?:(context:NativeRepoRecoveryContextV1,target:NativeDependencyRecoveryKindV1)=>Promise<void>;build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>}>;
+export type NativeRepoRecoveryPortsV1=Readonly<{nativeDependencies?:(context:NativeRepoRecoveryContextV1,target:NativeDependencyRecoveryKindV1,manifest?:string)=>Promise<void>;build?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;install?:(context:NativeRepoRecoveryContextV1)=>Promise<void>;child?:(root:string,args:readonly string[],original:ScriptInvocation,phase:ResourceLeaseControl)=>Promise<void>;terminalHook?:(context:NativeRepoRecoveryContextV1,target:"start"|"attach")=>Promise<void>;maintenance?:(context:NativeRepoRecoveryContextV1,operation:"preview"|"retire")=>Promise<void>;reset?:(context:NativeRepoRecoveryContextV1,profile:"graph"|"nx"|"rust"|"products")=>Promise<void>}>;
 
 /** 🎯️ Selects only fixed authored recovery commands, retaining ordinary graph semantics otherwise; the owner manifests are read through the lane a snapshot run executes in, because the implementation image of such a run admits only the lane's own files and refuses a read of the live tree.
  * @see ../../📸️snapshot/🧲️lane-bound/🟨️.mjs */
 export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
  if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
  const dependencies=protocol.nativeDependencies,dependencyTarget=target[1]!;
- if(target.length===2&&target[0]===dependencies.project&&Object.hasOwn(dependencies.targets,dependencyTarget)&&args.length===3&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
+ if(target.length===2&&target[0]===dependencies.project&&Object.hasOwn(dependencies.targets,dependencyTarget)&&(args.length===3||args.length===5&&dependencyTarget==="deps-cargo"&&args[3]==="--cargo-manifest"&&validateJsonSchemaSubset(schema.$defs.NativeScopedCargoRecovery,{manifest:args[4]}).length===0)&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
   const kind=dependencies.targets[dependencyTarget as keyof typeof dependencies.targets];
   if(kind!=="cargo"&&kind!=="python")throw Error("Exact native recovery kind required");
   const targetSchema=kind==="cargo"?schema.$defs.NativeDependenciesTarget:schema.$defs.NativePythonDependenciesTarget;
   const observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root)),project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,unknown>};
   if(project.name!==dependencies.project||validateJsonSchemaSubset(targetSchema,project.targets?.[dependencyTarget],schema).length)throw Error("Exact authored native dependencies target required");
-  return Object.freeze({kind:"native-dependencies",target:kind,owner:root});
+  return Object.freeze({kind:"native-dependencies",target:kind,owner:root,...args.length===5?{manifest:args[4]!}:{}});
  }
  const hooks=protocol.terminalHooks;
  if(target.length===2&&target[0]===hooks.project&&Object.hasOwn(hooks.targets,target[1]!)){
@@ -83,7 +83,7 @@ export async function runNativeRepoRecoveryV1(root:string,args:readonly string[]
   const {readOwnedBuildInvocationV1}=await import("../../📥️caller/🪪️owned/🟦️.ts"),authority=readOwnedBuildInvocationV1(root,original,args);
   if(authority.workspaceRoot!==root||authority.originalRoot!==undefined&&authority.originalRoot!==root)throw Error("Original native dependencies checkout required");
   if(!ports.nativeDependencies)throw Error("Exact native dependencies owner port required");
-  await ports.nativeDependencies(context,plan.target);
+  await ports.nativeDependencies(context,plan.target,plan.manifest);
  }
  else if(plan.kind==="cache-reset"){if(!ports.reset)throw refuseBuildV1("invalid","bootstrap.exact-inactive-repository-cache-reset-owner-port");await ports.reset(context,plan.target);}
  else if(plan.kind==="terminal-hook"){

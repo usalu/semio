@@ -86,7 +86,8 @@ impl DocumentState {
                 return Err(format!("shell: retained UI close registry refused surface '{id}'"));
             }
             chrome.chrome_build.clear_content_focus(&id);
-            let document = if windows { self.window_ui.remove(&id) } else { self.panel_documents.remove(&id) };
+            if windows { self.revoke_native_window_scope(&id); }
+            let document = if windows { self.replace_window_body(id.clone(), None) } else { self.panel_documents.remove(&id) };
             self.retire_one_surface_document(document)?;
         }
         Ok(())

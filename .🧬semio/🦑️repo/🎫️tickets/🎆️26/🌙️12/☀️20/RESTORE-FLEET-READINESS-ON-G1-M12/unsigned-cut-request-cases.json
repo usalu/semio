@@ -1,0 +1,8 @@
+[
+  {"name":"complete diagnostic packet","operation":"none","valid":true},
+  {"name":"changed hold","operation":"set","path":["local","sync","enabled"],"value":true,"valid":false},
+  {"name":"removed required m09","operation":"remove","path":["held","starts","g1-m09"],"valid":false},
+  {"name":"claim live authorization","operation":"set","path":["authorization"],"value":"granted","valid":false},
+  {"name":"claim signature","operation":"set","path":["signature"],"value":"signed","valid":false},
+  {"name":"wrong purpose","operation":"set","path":["purpose"],"value":"recovery-checkpoint-v1","valid":false}
+]

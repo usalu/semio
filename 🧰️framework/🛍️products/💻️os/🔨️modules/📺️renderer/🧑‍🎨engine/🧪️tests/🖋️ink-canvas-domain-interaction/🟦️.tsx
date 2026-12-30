@@ -126,26 +126,29 @@ describe("InkCanvas canonical interaction domain", () => {
     }
   });
 
-  it.each(fixture.liveUtility)("$id reads the window at pointer time", ({ rendered, chosen, foreign, button, action }) => {
+  it.each(fixture.liveUtility)("$id resolves input ownership at pointer time", ({ rendered, chosen, renderedTool, chosenTool, foreign, button, action }) => {
     const cell = createVersionedRegisterV1<string | null>(rendered);
-    const readers = windowInputReadersV1(cell, createVersionedRegisterV1<string | null>("pencil"));
+    const tool = createVersionedRegisterV1<string | null>(renderedTool);
+    const readers = windowInputReadersV1(cell, tool);
     const register = { surfaceId: foreign ? "other" : fixture.scene.surfaceId, utilityId: rendered, read: readers.readWindowUtility, readTool: readers.readTool };
-    const { actions, root } = mountHost(rendered, true, "composite", "[]", register, { ...fixture.document, blocks: [] });
+    const { actions, root } = mountHost(rendered ?? "selectDirect", true, "composite", "[]", register, { ...fixture.document, blocks: [] });
     cell.write(chosen, null);
+    tool.write(chosenTool, null);
     fireEvent.pointerDown(root, { button: button ?? 0, pointerId: 19, clientX: 80, clientY: 100 });
     expect(actions.at(-1)?.action ?? null).toBe(action);
   });
 
-  it.each(fixture.settlements)("keeps a sibling responsive while the held utility resolves as $kind on $release", async ({ kind, release, phases: expected }) => {
+  it.each(fixture.settlements)("keeps a sibling responsive when its utility takes precedence while the shared tool resolves as $kind on $release", async ({ kind, release, phases: expected }) => {
     const scope = createShellScope({ storage: createMemoryStoragePort(), initialLocale: "en" });
     const barrier = inputBarrierForRootV1(scope.rootRef);
     const cell = createVersionedRegisterV1<string | null>(null);
-    const sibling = createVersionedRegisterV1<string | null>(null);
+    const sibling = createVersionedRegisterV1<string | null>("selectDirect");
+    const sharedTool = createVersionedRegisterV1<string | null>(null);
     const actions: string[][] = [[], []];
     const phases: string[] = [];
     const committed: unknown[] = [];
     const pane = (value: typeof cell, index: number) => {
-      const readers = windowInputReadersV1(value, createVersionedRegisterV1<string | null>(null));
+      const readers = windowInputReadersV1(value, sharedTool);
       const node = { type: "componentScene" as const, surfaceId: fixture.scene.surfaceId, controllerId: fixture.scene.controllerId, componentKind: "ink-canvas" as const, inkCanvas: { ...fixture.scene, documentJson: JSON.stringify({ ...fixture.document, blocks: [] }), selectionJson: "[]", activeUtility: "selectDirect", viewMode: "composite" as const, interactive: true } };
       return <WindowActiveUtilityContext.Provider value={{ surfaceId: node.surfaceId, utilityId: null, read: readers.readWindowUtility, readTool: readers.readTool }}>
         <InkCanvasHost node={node} onAction={action => {
@@ -158,10 +161,10 @@ describe("InkCanvas canonical interaction domain", () => {
       </WindowActiveUtilityContext.Provider>;
     };
     const view = render(<ShellScopeProvider scope={scope}>{pane(cell, 0)}{pane(sibling, 1)}</ShellScopeProvider>);
-    const end = beginActiveInput(cell);
+    const end = beginActiveInput(sharedTool);
     let resolve!: (outcome: { kind: string }) => void;
     const command = new Promise<{ kind: string }>(done => { resolve = done; });
-    barrier.track("setActiveUtility", "user", command);
+    barrier.track("setActiveTool", "user", command);
     const roots = view.container.querySelectorAll("[data-surface-id]");
     const { down, moves, points } = fixture.heldStroke;
     for (const root of roots) fireEvent.pointerDown(root, { button: 0, pointerId: 19, clientX: down[0], clientY: down[1] });
@@ -169,15 +172,17 @@ describe("InkCanvas canonical interaction domain", () => {
     const finish = release === "pointercancel" ? fireEvent.pointerCancel : fireEvent.pointerUp;
     finish(roots[0]!, { button: 0, pointerId: 19, clientX: moves.at(-1)![0], clientY: moves.at(-1)![1] });
     expect(actions).toEqual([[], ["interactionSelect"]]);
-    await act(async () => { if (kind === "applied") cell.write("pencil", null); end(); resolve({ kind }); await command; });
+    await act(async () => { if (kind === "applied") sharedTool.write("pencil", null); end(); resolve({ kind }); await command; });
     await act(async () => { await new Promise(done => setTimeout(done, 10)); });
     expect(phases).toEqual(expected);
     expect(committed).toEqual(expected.includes("commit") ? [points] : []);
     expect(actions[1]).toEqual(["interactionSelect"]);
   });
 
-  it.each(fixture.utilityAuthority)("$id routes the first pointer through the owned utility register", ({ scene, register, action }) => {
-    const { actions, root } = mountHost(scene, true, "composite", "[]", { surfaceId: register.surfaceId, utilityId: register.utilityId }, { ...fixture.document, blocks: [] });
+  it.each(fixture.utilityAuthority)("$id routes the first pointer through the owned registers", ({ scene, register, action }) => {
+    const toolId = register.toolId;
+    const readTool = toolId === undefined ? undefined : () => ({ value: toolId, generation: 1, revision: 1, pending: false });
+    const { actions, root } = mountHost(scene, true, "composite", "[]", { surfaceId: register.surfaceId, utilityId: register.utilityId, readTool }, { ...fixture.document, blocks: [] });
     fireEvent.pointerDown(root, { button: 0, pointerId: 19, clientX: 80, clientY: 100 });
     expect(actions.at(-1)?.action).toBe(action);
   });

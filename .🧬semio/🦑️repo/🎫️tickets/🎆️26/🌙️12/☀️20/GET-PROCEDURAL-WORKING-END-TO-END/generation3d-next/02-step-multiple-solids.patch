@@ -1,0 +1,154 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:45:35
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:45:35
+@@ -12,6 +12,8 @@
+ pub enum StepAdjustment {
+     LengthUnitConverted { unit: String, millimetres: f64 },
+     LengthUnitAssumed,
++    SolidsCombined { count: usize },
++    PlacementsNotApplied { count: usize },
+ }
+ 
+ impl StepAdjustment {
+@@ -20,6 +22,8 @@
+         match self {
+             Self::LengthUnitConverted { .. } => "step.import.length-unit-converted",
+             Self::LengthUnitAssumed => "step.import.length-unit-assumed",
++            Self::SolidsCombined { .. } => "step.import.solids-combined",
++            Self::PlacementsNotApplied { .. } => "step.import.placements-not-applied",
+         }
+     }
+ 
+@@ -28,6 +32,8 @@
+         match self {
+             Self::LengthUnitConverted { unit, millimetres } => (format!("Lengths converted from the unit {unit} (1 {unit} = {millimetres} mm)"), format!("Längen aus der Einheit {unit} umgerechnet (1 {unit} = {millimetres} mm)")),
+             Self::LengthUnitAssumed => ("A length unit of the file has no readable factor: its numbers were read as millimetres".into(), "Eine Längeneinheit der Datei hat keinen lesbaren Faktor: ihre Zahlen wurden als Millimeter gelesen".into()),
++            Self::SolidsCombined { count } => (format!("The file holds several solids: all {count} were combined into one compound"), format!("Die Datei enthält mehrere Körper: alle {count} wurden zu einem Verbund zusammengefasst")),
++            Self::PlacementsNotApplied { count } => (format!("Instance placements are not applied: {count} left out, their solids stay where they are defined"), format!("Instanzplatzierungen werden nicht angewendet: {count} ausgelassen, ihre Körper bleiben dort, wo sie definiert sind")),
+         }
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:45:35
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:45:35
+@@ -169,15 +169,15 @@
+     merge_document(kernel, document, unit)
+ }
+ 
+-/// 🧊️ The single solid of a document in a millimetre model; a document with several solids is refused before the session changes.
++/// 🧊️ The one shape of a document in a millimetre model: its solid, or the compound of all its solids, which is reported.
+ pub fn import_step_solid(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>),semio_framework_3d_brep_engine::BrepError> {
+-    let document = read_document(text)?;
+-    if document.units.len() > 1 {
+-        return Err(semio_framework_3d_brep_engine::BrepError::InvalidInput(MULTIPLE_SOLIDS.to_string()));
++    let StepImport { mut shapes, mut adjustments } = import_step_reported(kernel, text, StepLengthUnit::Millimetres)?;
++    if shapes.len() > 1 {
++        adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
++        return Ok((kernel.compound_sync(&shapes)?, adjustments));
+     }
+-    let mut imported = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
+-    let solid = imported.shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
+-    Ok((solid, imported.adjustments))
++    let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
++    Ok((solid, adjustments))
+ }
+ 
+ fn import_step_document(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+@@ -191,6 +191,7 @@
+ struct StepDocument {
+     body: Body,
+     units: Vec<DeclaredUnit>,
++    placements: usize,
+ }
+ 
+ fn read_document(text: &str) -> Result<StepDocument, semio_framework_3d_brep_engine::BrepError> {
+@@ -199,7 +200,8 @@
+     let mut body = Body::new();
+     let mut rec = OpRecorder::new();
+     StepBuilder::new(&mut body, &entities, &mut rec).build_all_solids().map_err(operation)?;
+-    Ok(StepDocument { body, units: solid_units(&entities) })
++    let placements = entities.values().filter(|entity| entity.entity_type == "MAPPED_ITEM").count();
++    Ok(StepDocument { body, units: solid_units(&entities), placements })
+ }
+ 
+ /// 📏️ The length unit of every solid in build order: the one its representation context assigns, else the first unit the document declares for itself.
+@@ -226,6 +228,9 @@
+ 
+ fn merge_document(kernel: &mut semio_framework_3d_brep_engine::Brep, document: StepDocument, unit: StepLengthUnit) -> Result<StepImport, semio_framework_3d_brep_engine::BrepError> {
+     let mut adjustments = Vec::new();
++    if document.placements > 0 {
++        adjustments.push(StepAdjustment::PlacementsNotApplied { count: document.placements });
++    }
+     let factors: Vec<f64> = document.units.iter().map(|declared| {
+         let Some(declared) = declared else { return 1.0 };
+         let millimetres = declared.as_ref().map_or(1.0, |(_, millimetres)| *millimetres);
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.test.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.test.ts
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.test.ts	2026-12-22 23:45:35
+@@ -0,0 +1,24 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import { BoxGeometry, Vector3 } from "three";
++import rows from "./import-solids.tsv" with { type: "text" };
++
++const wasm = await loadManifold();
++wasm.setup();
++
++test("the compound volume is the sum of its solids", () => {
++  for (const row of rows.trim().split("\n")) {
++    const [sizes, expected] = row.split("\t");
++    const boxes = sizes!.split(";").map((size) => size.split(" ").map(Number) as [number, number, number]);
++    const apart = wasm.Manifold.compose(boxes.map((size, index) => wasm.Manifold.cube(size).translate([index * 100, 0, 0])));
++    expect(apart.volume(), sizes).toBeCloseTo(Number(expected), 9);
++    expect(apart.decompose().length, sizes).toBe(boxes.length);
++    const measured = boxes.reduce((total, size) => {
++      const extent = new BoxGeometry(...size);
++      extent.computeBoundingBox();
++      const { x, y, z } = extent.boundingBox!.getSize(new Vector3());
++      return total + x * y * z;
++    }, 0);
++    expect(measured, sizes).toBeCloseTo(Number(expected), 9);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-solids.tsv	2026-12-22 23:45:35
+@@ -0,0 +1,3 @@
++2 3 4	24
++1 1 1;2 2 2	9
++1 2 3;4 5 6;2 2 2	134
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:35
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:45:35
+@@ -114,12 +114,23 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+-async fn single_solid_import_refuses_a_document_with_two_solids() {
+-    let mut kernel = semio_framework_3d_brep_engine::Brep::new();
+-    let first = kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap();
+-    let second = kernel.box_prim_sync(2.0, 2.0, 2.0).unwrap();
+-    let text = export_step(&kernel, &[first, second]).unwrap();
+-    assert_eq!(import_step(&mut kernel, &text).unwrap().len(), 2);
+-    let refused = import_step_solid(&mut kernel, &text).unwrap_err();
+-    assert!(refused.to_string().contains(MULTIPLE_SOLIDS), "{refused}");
++async fn several_solids_import_as_one_reported_compound() {
++    for row in include_str!("import-solids.tsv").lines() {
++        let [sizes, volume] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("malformed fixture row") };
++        let mut source = semio_framework_3d_brep_engine::Brep::new();
++        let solids: Vec<_> = sizes.split(';').map(|size| {
++            let [w, d, h] = size.split(' ').map(|value| value.parse::<f64>().unwrap()).collect::<Vec<_>>()[..] else { panic!("malformed fixture size") };
++            source.box_prim_sync(w, d, h).unwrap()
++        }).collect();
++        let text = export_step(&source, &solids).unwrap();
++        let mut target = semio_framework_3d_brep_engine::Brep::new();
++        let (shape, adjustments) = import_step_solid(&mut target, &text).unwrap();
++        let expected: f64 = volume.parse().unwrap();
++        assert!((target.volume(&shape).unwrap() - expected).abs() < 1e-6 * expected, "{sizes}");
++        let combined = (solids.len() > 1).then_some(StepAdjustment::SolidsCombined { count: solids.len() });
++        assert_eq!(adjustments, combined.into_iter().collect::<Vec<_>>(), "{sizes}");
++        let placed = text.replacen("DATA;", "DATA;\n#900030 = MAPPED_ITEM('',#900031,#900032);", 1);
++        let (_, adjustments) = import_step_solid(&mut target, &placed).unwrap();
++        assert_eq!(adjustments.first(), Some(&StepAdjustment::PlacementsNotApplied { count: 1 }), "{sizes}");
++    }
+ }

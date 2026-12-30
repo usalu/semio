@@ -1,0 +1,98 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✨️derive/🎯️action/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✨️derive/🎯️action/🦀️.rs
+@@ -1,3 +1,23 @@
+-//! 🧬️ Original action receivers are selected from the same closed authored mutation variants.
++//! 🎯️ The aggregate exports the ordered authored leaf roster to its action owner.
+ use super::*;
+-pub(super)fn expand(input:&DeriveInput)->syn::Result<Tokens>{let syn::Data::Enum(data)=&input.data else{return Err(error("native action receiving requires the actual mutation enum"))};let name=&input.ident;let mut arms=Vec::new();let mut entries=Vec::new();for variant in &data.variants{let syn::Fields::Unnamed(fields)=&variant.fields else{return Err(error("native action variants require exactly one leaf"))};if fields.unnamed.len()!=1{return Err(error("native action variants require exactly one leaf"))}let ty=&fields.unnamed[0].ty;let action=variant.ident.to_string();let factory=quote!(::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory::<Self>::of::<#ty>());arms.push(quote!(#action=>Some(#factory)));entries.push(quote!((#action,#factory)));}let(implementation,types,where_clause)=input.generics.split_for_impl();Ok(quote!{impl #implementation #name #types #where_clause{pub const ORIGINAL_ACTION_RECEIVERS:&'static[(&'static str,::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<Self>)]=&[#(#entries,)*];pub fn original_action_receiver(action:&str)->Option<::semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<Self>>{match action{#(#arms,)*_=>None}}}})}
++pub(super) fn expand(input: &DeriveInput) -> syn::Result<Tokens> {
++ let syn::Data::Enum(data) = &input.data else { return Err(error("native action receiving requires the actual mutation enum")) };
++ let mut aliases = Vec::new(); let mut entries = Vec::new();
++ for (index, variant) in data.variants.iter().enumerate() {
++  let syn::Fields::Unnamed(fields) = &variant.fields else { return Err(error("native action variants require exactly one leaf")) };
++  if fields.unnamed.len() != 1 { return Err(error("native action variants require exactly one leaf")) }
++  let ty = &fields.unnamed[0].ty;
++  let alias = quote::format_ident!("__EnergyNativeActionLeaf{}", index);
++  let action = variant.ident.to_string();
++  aliases.push(quote! { #[doc(hidden)] pub use #ty as #alias; });
++  entries.push(quote! { (#action, $crate::#alias) });
++ }
++ Ok(quote! {
++  #(#aliases)*
++  #[doc(hidden)]
++  #[macro_export]
++  macro_rules! energy_model_native_action_roster {
++   ($emit:ident) => { $emit! { #(#entries),* } };
++  }
++ })
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -248,8 +248,32 @@
+     ROTATE_ZONES_ACTION_ID,
+     STACK_STOREYS_ACTION_ID,
+ ];
+ pub const ENERGY_MODEL_NATIVE_DESCRIPTORS: &[protocol::MutationLeafDescriptor] = <semio_s_artifact_energy_model_mutations::EnergyModelMutation as protocol::Mutation<semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot>>::DESCRIPTORS;
++macro_rules! define_native_action_receivers {
++ ($(($action:expr, $leaf:ty)),* $(,)?) => {
++  static ENERGY_MODEL_ORIGINAL_ACTION_RECEIVERS: &[(&str, semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<semio_s_artifact_energy_model_mutations::EnergyModelMutation>)] = &[
++   $(($action, semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory::<semio_s_artifact_energy_model_mutations::EnergyModelMutation>::of::<$leaf>())),*
++  ];
++ };
++}
++semio_s_artifact_energy_model_mutations::energy_model_native_action_roster!(define_native_action_receivers);
++#[cfg(test)]
++#[test]
++fn native_action_receivers_follow_canonical_descriptors() {
++ assert_eq!(ENERGY_MODEL_ORIGINAL_ACTION_RECEIVERS.len(), ENERGY_MODEL_NATIVE_DESCRIPTORS.len());
++ type Operation = semio_s_artifact_energy_model_mutations::EnergyModelMutation;
++ for (index, ((action, _), descriptor)) in ENERGY_MODEL_ORIGINAL_ACTION_RECEIVERS.iter().zip(ENERGY_MODEL_NATIVE_DESCRIPTORS).enumerate() {
++  assert_eq!(*action, descriptor.aggregate_variant);
++  let (actual, kind, _) = <EnergyModelEditorCommand as original_action::EnergyOriginalCommand<Operation>>::descriptor(index).expect("descriptor");
++  assert_eq!((actual,kind),(*action,descriptor.semantic_kind));
++ }
++ assert!(<EnergyModelEditorCommand as original_action::EnergyOriginalCommand<Operation>>::descriptor(ENERGY_MODEL_NATIVE_DESCRIPTORS.len()).is_none());
++ let unknown = "__unknown_native_action__";
++ assert!((0..ENERGY_MODEL_NATIVE_DESCRIPTORS.len()).all(|index| <EnergyModelEditorCommand as original_action::EnergyOriginalCommand<Operation>>::descriptor(index).is_some_and(|(action,_,_)| action != unknown)));
++ assert!(args_bridge::command_from_action(unknown,None).is_err());
++}
++
+ const fn with_native_tools<const N: usize>(authored: &[&'static str]) -> [&'static str; N] {
+     let mut tools = [""; N];
+     let mut index = 0;
+     while index < authored.len() { tools[index] = authored[index]; index += 1; }
+@@ -1070,9 +1094,9 @@
+ }
+ 
+ #[path="🛬️action/🦀️.rs"]pub mod original_action;
+ impl original_action::EnergyOriginalCommand<semio_s_artifact_energy_model_mutations::EnergyModelMutation> for EnergyModelEditorCommand{
+- fn descriptor(index:usize)->Option<(&'static str,&'static str,semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<semio_s_artifact_energy_model_mutations::EnergyModelMutation>)>{let descriptor=ENERGY_MODEL_NATIVE_DESCRIPTORS.get(index)?;let(action,factory)=semio_s_artifact_energy_model_mutations::EnergyModelMutation::ORIGINAL_ACTION_RECEIVERS.get(index)?;if *action!=descriptor.aggregate_variant{return None}Some((action,descriptor.semantic_kind,*factory))}
++ fn descriptor(index:usize)->Option<(&'static str,&'static str,semio_s_artifact_energy_model_native_mutations_single::action::NativeActionFactory<semio_s_artifact_energy_model_mutations::EnergyModelMutation>)>{let descriptor=ENERGY_MODEL_NATIVE_DESCRIPTORS.get(index)?;let(action,factory)=ENERGY_MODEL_ORIGINAL_ACTION_RECEIVERS.get(index)?;if *action!=descriptor.aggregate_variant{return None}Some((action,descriptor.semantic_kind,*factory))}
+  fn from_original_mutation(kind:String,mutation:semio_s_artifact_energy_model_mutations::EnergyModelMutation)->Self{Self::ApplyNativeMutation{kind,mutation:Some(mutation)}}
+  fn original_wire(&self)->semio_plugin_command::command_admission::original_typed_command::original_wire::ArtifactPreparedOperationSource<'_>{let(_,ordinal,spec)=semio_framework_dsl_record::BorrowedDslVariants::projected_borrowed_variant_identity(self);semio_plugin_command::command_admission::original_typed_command::original_wire::ArtifactPreparedOperationSource::Pack{tag:ordinal as u64,body:self,spec}}
+  const MAXIMUM_WIRE_BYTES:usize=262144;
+  fn from_action(action:&str,args:&mut Option<semio_framework_value::DslValue>,fault:&mut Option<Fault>)->Result<Self,Fault>{if let Some(fault)=fault.take(){return Err(fault)}args_bridge::command_from_action(action,args.as_ref())}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-singletons/🎯️action/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-singletons/🎯️action/🧪️tests/🦀️.rs
+@@ -2,16 +2,16 @@
+ use super::*;
+ use semio_framework_job::{OriginalJobFixtureCaller,OriginalJobDecodeOwner,OperationId,Generation,StepContext,OriginalTurnFailure,OriginalConstructionDemand,admit_original_construction,close_original_retained_step,default_now_us};
+ use semio_framework_value::{retained_clone::RetainedCloneClose,RetainedCloneStep};
+ #[derive(semio_framework_value::NativeReceive,semio_framework_value::RetireOwned)]struct Rename{zone:u32,name:String}
+-#[derive(semio_framework_value::RetireOwned,semio_s_artifact_energy_model_native_derive::EnergyNativeActions)]enum Operations{Rename(Rename)}
++#[derive(semio_framework_value::RetireOwned)]enum Operations{Rename(Rename)}
+ impl From<Rename>for Operations{fn from(value:Rename)->Self{Self::Rename(value)}}
+ fn construction(d:RetirementDemand)->OriginalConstructionDemand{OriginalConstructionDemand{items:1,copy_bytes:d.copy_bytes,capacity_bytes:d.capacity_bytes,release_bytes:d.release_bytes,depth:d.depth}}
+ fn event<R>(caller:&mut OriginalJobFixtureCaller,decoder:&mut OriginalJobDecodeOwner,g:RetainedCloneGrant,run:impl FnOnce(&mut StepContext<'_>)->Result<R,OriginalTurnFailure>)->R{let(result,heap)=semio_framework_trace::observe_heap_allocations_on_this_thread(||caller.turn_with_decoder(g,decoder,run));let p=caller.receipt();assert_eq!((heap.requested_bytes,heap.released_bytes),(p.retained_capacity_bytes,p.released_bytes),"original action physical receipt {p:?}; error={:?}",result.as_ref().err());result.unwrap()}
+ fn denied(d:RetirementDemand,axis:usize)->Option<RetainedCloneGrant>{let mut g=G;match axis{0=>g.maximum_items=0,1 if d.copy_bytes>0=>g.maximum_copy_bytes=d.copy_bytes-1,2 if d.capacity_bytes>0=>g.maximum_capacity_bytes=d.capacity_bytes-1,3 if d.release_bytes>0=>g.maximum_release_bytes=d.release_bytes-1,4 if d.depth>0=>g.maximum_depth=d.depth-1,_=>return None};Some(g)}
+ const G:RetainedCloneGrant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<24,maximum_release_bytes:1<<24,maximum_depth:4096};
+ #[test]fn original_action_leaf_preserves_arguments_receipts_and_every_cancelled_prefix(){
+- let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();assert!(Operations::original_action_receiver(law["unknown"].as_str().unwrap()).is_none());let factory=Operations::original_action_receiver("Rename").unwrap();
++ let law:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let factory=NativeActionFactory::<Operations>::of::<Rename>();
+  for cut in law["cancelPrefixes"].as_array().unwrap().iter().map(|n|Some(n.as_u64().unwrap()as usize)).chain([None]){
+   let name=law["name"].as_str().unwrap().repeat(law["repeat"].as_u64().unwrap()as usize);let raw=serde_json::json!({"zone":law["zone"],"name":name});let mut input=Some(semio_framework_pack_json::from_json_str::<DslValue>(&raw.to_string(),semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());let pointer=input.as_ref().unwrap().get("name").unwrap().as_str().unwrap().as_ptr();let mut caller=OriginalJobFixtureCaller::admit(OperationId(482),Generation(9),RetainedCloneGrant{maximum_items:1<<30,maximum_copy_bytes:1<<30,maximum_capacity_bytes:1<<29,maximum_release_bytes:1<<29,maximum_depth:4096},default_now_us,u64::MAX,1<<30);let mut decoder=OriginalJobDecodeOwner::empty();let mut source=None;let mut active=None;
+   event(&mut caller,&mut decoder,G,|cx|{let birth=RetainedCloneSource::<DslValue>::owned_constructor_demand::<()>();let d=RetirementDemand{copy_bytes:RetainedCloneSource::<DslValue>::constructor_copy_bytes(),capacity_bytes:birth.capacity_bytes,depth:birth.depth,..Default::default()};let grant=cx.retained_grant();admit_original_construction(cx,&mut source,construction(d),|_|RetainedCloneSource::admit_owned(input.take().unwrap(),(),grant).map_err(|(error,value,())|{input=Some(value);error}))?;Ok(())});assert_eq!(source.as_ref().unwrap().try_borrow().unwrap().get().get("name").unwrap().as_str().unwrap().as_ptr(),pointer);
+   event(&mut caller,&mut decoder,G,|cx|{let d=(factory.birth)();let grant=cx.retained_grant();admit_original_construction(cx,&mut active,construction(d),|_|(factory.admit)(grant))?;Ok(())});

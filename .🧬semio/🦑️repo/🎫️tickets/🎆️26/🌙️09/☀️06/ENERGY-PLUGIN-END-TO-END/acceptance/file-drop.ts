@@ -1,6 +1,7 @@
 /** 🛬️ Verifies EnergyPlus file drop, target feedback, and browser persistence on a Pages export. */
 import {resolve} from "node:path";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+import {closeLibrary, currentDocumentId} from "./document-library.ts";
 import {energyModel, menu} from "./files.ts";
 import {ready, until, type Context} from "./lib.ts";
 import {families, host, listed} from "./model.ts";
@@ -21,12 +22,8 @@ try {
   const imported = () => until(async () => (await zones(context)).some(text => /ZONE ONE/u.test(text)), 30_000, 250);
   const activeDocumentId = async () => {
     if (!await menu(context, "file", /^Recent Documents/u)) return null;
-    const dialog = page.locator('[data-semio-documents][role="dialog"]');
-    try {
-      return await dialog.locator('[data-document-open][aria-current="true"]').getAttribute("data-document-open", {timeout: 8000}).catch(() => null);
-    } finally {
-      await page.keyboard.press("Escape");
-    }
+    const id = await currentDocumentId(context);
+    return await closeLibrary(context) ? id : null;
   };
   const archiveLinks = (): Promise<string[]> => page.evaluate(async () => {
     const reply = await fetch("/semio-documents", {cache: "no-store"});
@@ -66,7 +63,7 @@ try {
   if (context.check("the imported EnergyPlus zone appears", await imported())) {
     const archiveId = await activeDocumentId();
     context.check("the import selects a saved document", archiveId);
-    const archive = archiveId && await until(async () => (await archiveLinks()).find(link => !before.has(link) && new URL(link, url).searchParams.get("documentId") === archiveId), 8000, 250);
+    const archive = archiveId && await until(async () => (await archiveLinks()).find(link => !before.has(link) && new URL(link, url).searchParams.get("store") === "browser" && new URL(link, url).searchParams.get("documentId") === archiveId), 8000, 250);
     context.check("the import creates a local archive for the selected document", archive);
     for (let reload = 1; reload <= 2; reload++) {
       await page.reload({waitUntil: "domcontentloaded"});

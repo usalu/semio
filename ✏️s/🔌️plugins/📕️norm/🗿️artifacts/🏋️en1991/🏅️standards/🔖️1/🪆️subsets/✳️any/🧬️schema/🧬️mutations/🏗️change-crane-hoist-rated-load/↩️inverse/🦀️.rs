@@ -3,7 +3,7 @@
 use crate::change_crane_hoist_rated_load::ChangeCraneHoistRatedLoad;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeCraneHoistRatedLoad, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_crane_hoist_rated_load::ChangeCraneHoistRatedLoad> {
+pub fn inverse<Op>(payload: &ChangeCraneHoistRatedLoad, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeCraneHoistRatedLoad> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

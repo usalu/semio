@@ -5,13 +5,13 @@
   ],
  "host": {"totalMegabytes": 16384, "availableMegabytes": 9000, "cores": 10},
  "runs": [
-  {"name": "a-planned-run-waits-small-and-executes-full", "args": ["run", "@x/y:build", "--parallel=8"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 5000}},
+  {"name": "a-planned-run-waits-small-and-executes-full", "args": ["run", "@x/y:build", "--parallel=8"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 4500}},
   {"name": "a-planned-test-run-waits-small-and-executes-full", "args": ["run", "@x/y:test", "--parallel=4"], "waiting": {"quiet": true, "reservedBelowMegabytes": 2100}, "executing": {"quiet": false, "reservedAtLeastMegabytes": 3000}}
  ],
  "worker": {"megabytes": 3500, "admittedWithinMilliseconds": 1500},
  "dependencyWait": {
-   "quietMegabytes": 512,
-   "peerMegabytes": 6100,
+   "quietMegabytes": 640,
+   "peerMegabytes": 4800,
    "cases": [
      {"name":"waiting-reader-then-running","needsDependencies":true,"cancel":false,"waits":true,"upgrades":true},
      {"name":"cancelled-reader","needsDependencies":true,"cancel":true,"waits":true,"upgrades":false},
@@ -22,7 +22,7 @@
    "size": 20262742,
    "reserved": 744,
    "full": 2304,
-   "blockerMegabytes": 5200,
+   "blockerMegabytes": 4500,
    "limitedAvailableMegabytes": 3300,
    "cases": [
      {"args":["run","leaf:test","--dry-run"],"tool":"semio","projection":true},

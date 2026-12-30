@@ -1,0 +1,17 @@
+# Natural Save in Tender editors
+
+The Tender native editors declared a segmented `exportMediaFile` command for `artifact:native` without registering the required export factory. React selected it for binary SIA files. The native desktop shell selected it for every Tender format. The submission failed before the shell could receive the explicit status that permits a registered producer to defer to the natural codec.
+
+The Tender editors now advertise the outbound natural port and their paired Open and Save codec commands. The React shell uses its existing natural reference exporter. The native desktop shell resolves the same explicit codec when a segmented export command is absent. It requires agreeing Open and Save format arguments, a unique output port with the same artifact kind and both directions in the format allowlist. It submits the already supported reference request and verifies the document revision before delivery. A declared segmented producer still follows the original submission and terminal protocol. The desktop codec-only picker suggests `document` followed by the full native suffix.
+
+The [packed-shell smoke test](verify-integrated-pages.mjs) now checks the installed editor declarations and exercises a binary `.sia.zip` Save alongside Tendering, GAEB, ÖNORM and SIA E1S. It checks the full suffix, archive byte preservation, and reopening through Semio. The script passed Node syntax checking. All 110 renderer tests passed, including a binary SIA Save through the browser shell with a controlled native exporter. The rerun fixed an archive-inspection fixture by supplying its required byte threshold and asserting distinct inspection and copy instances. The separate Tendering Rust domain suite passed 22 tests. Six focused TypeScript tests passed across SIA set exchange and commercial Layout. The live desktop declaration tests require a linked framework build, and the installed descriptor still needs to be regenerated from the coupled component build.
+
+The Pages checkout still contains the previous standalone site. The original release process remains queued on the host memory gate, with no integrated distribution available to stage or smoke-test. The native Layout model and registration remain blocked by missing Store source modules. The isolated Layout receive path separately passed malformed-input and cancellation tests with retained-owner cleanup.
+
+## Segmented text delivery
+
+The browser Save path now resolves an explicitly declared producer for a text codec as well as a binary codec. The completed stream carries bytes and its typed descriptor independently of whether the native file contains text. Save still requires the declared natural port, matching format kind and MIME, and an unchanged document revision.
+
+The renderer suite now passes all 112 tests. A controlled `.layout.json` producer splits the bytes of a UTF-8 character across two chunks and the shell delivers both chunks under the full native suffix. A second producer declares the wrong wire format. The shell drains its output and publishes no file. This verifies the host transport and still requires the real Layout editor to register its encoder and decoder.
+
+The workspace WASI source reader reproduced both the missing Store Backbone source and the missing lifted replay probe. The warm Layout receive suite passed seven cases, including cancellation after parse readiness but before the typed output was taken. The PDF serializer dependency check still reaches the unresolved Store code before the candidate can produce a file.

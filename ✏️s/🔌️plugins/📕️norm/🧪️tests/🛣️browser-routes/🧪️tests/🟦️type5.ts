@@ -1,6 +1,6 @@
 /** 🔍️ Exercises Type 5 evidence entry on the hosted ISO 16757 property sheet. */
 import { expect, test } from "bun:test";
-import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
+import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
 import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
 import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
@@ -15,7 +15,7 @@ for (const [locale, sheet, save, geometryLabel, variants, productEvidence] of [
   served(`the ISO 16757 property sheet saves and clears Type 5 geometry in ${locale}`, async () => {
     const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
     try {
-      const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
       await page.goto(new URL("#iso16757", origin!).href, { waitUntil: "commit" });
       const shell = page.locator('[data-shell-id="iso16757"][data-shell-ready]');
       await shell.waitFor({ timeout: policy.shellWaitMs });

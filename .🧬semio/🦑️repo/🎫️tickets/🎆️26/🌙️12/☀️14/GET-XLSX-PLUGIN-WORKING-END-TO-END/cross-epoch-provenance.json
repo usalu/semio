@@ -1,0 +1,28 @@
+{
+  "id": "format-null-array-and-outside-number",
+  "sourceDate1904": false,
+  "targetDate1904": true,
+  "format": null,
+  "cells": [
+    [
+      {
+        "formula": "B2*2"
+      },
+      23
+    ],
+    [
+      24,
+      25
+    ]
+  ],
+  "arrays": [
+    {
+      "top": 0,
+      "left": 0,
+      "bottom": 1,
+      "right": 0,
+      "formula": "B2*2"
+    }
+  ],
+  "expected": "refuse-unavailable-source-number-format"
+}

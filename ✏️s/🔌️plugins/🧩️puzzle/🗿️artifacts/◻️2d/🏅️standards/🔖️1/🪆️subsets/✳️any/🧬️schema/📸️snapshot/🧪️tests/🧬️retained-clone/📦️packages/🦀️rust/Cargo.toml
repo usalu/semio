@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-puzzle-2d-mutation-core = { path = "../../🧬️core/📦️packages/🦀️rust" }
 machine = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🔄️machine/📦️packages/🦀️rust", package = "semio-framework-machine" }
 pack = { workspace = true }
 semio-framework = { workspace = true }
@@ -103,7 +104,7 @@ js-sys = { workspace = true }
 web-sys = { version = "0.3.98", features = ["HtmlCanvasElement"] }
 
 [features]
-testkit = ["semio-s-artifact-puzzle-2d-mut-any/testkit", "semio-s-artifact-puzzle-2d-mut-any-2/testkit", "semio-s-artifact-puzzle-2d-mut-any-3/testkit", "semio-s-artifact-puzzle-2d-mut-any-4/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-schema/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit"]
+testkit = ["semio-s-artifact-puzzle-2d-mutation-core/testkit", "semio-s-artifact-puzzle-2d-mut-any/testkit", "semio-s-artifact-puzzle-2d-mut-any-2/testkit", "semio-s-artifact-puzzle-2d-mut-any-3/testkit", "semio-s-artifact-puzzle-2d-mut-any-4/testkit", "semio-s-artifact-puzzle-2d-records/testkit", "semio-s-artifact-puzzle-2d-schema/testkit", "semio-s-artifact-puzzle-2d-snapshot/testkit"]
 
 [[test]]
 name = "typed-json"

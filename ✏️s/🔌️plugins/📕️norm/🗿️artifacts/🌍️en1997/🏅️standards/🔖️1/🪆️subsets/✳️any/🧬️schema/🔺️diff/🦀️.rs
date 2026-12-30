@@ -14,8 +14,8 @@ extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 //#region 🧱️RowGroups
-pub use semio_s_artifact_norm_en1997_diff_rows_foundations::{En1997FootingsLoadCasesPatch, En1997FootingsLoadCasesRows, En1997FootingsPatch, En1997FootingsRows, En1997PileGroupsPatch, En1997PileGroupsRows, En1997PilesPatch, En1997PilesRows, En1997PilesTestProfilesPatch, En1997PilesTestProfilesRows, En1997PlacementsPatch, En1997PlacementsRows, PlacementKey};
-pub use semio_s_artifact_norm_en1997_diff_rows_retention::{AnchorKey, En1997AnchorsPatch, En1997AnchorsRows, En1997AnchorsTestsPatch, En1997AnchorsTestsRows, En1997EmbeddedWallsPatch, En1997EmbeddedWallsRows, En1997RetainingWallsPatch, En1997RetainingWallsRows, En1997SlopesPatch, En1997SlopesRows, En1997UpliftCasesPatch, En1997UpliftCasesRows};
+pub use semio_s_artifact_norm_en1997_diff_rows_foundations::{En1997FootingsLoadCasesPatch, En1997FootingsLoadCasesRows, En1997FootingsLoadCasesVariableActionsPatch, En1997FootingsLoadCasesVariableActionsRows, En1997FootingsPatch, En1997FootingsRows, En1997PileGroupsPatch, En1997PileGroupsRows, En1997PilesVariableActionsPatch, En1997PilesVariableActionsRows, En1997PilesPatch, En1997PilesRows, En1997PilesTestProfilesPatch, En1997PilesTestProfilesRows, En1997PlacementsPatch, En1997PlacementsRows, PlacementKey};
+pub use semio_s_artifact_norm_en1997_diff_rows_retention::{AnchorKey, En1997AnchorsPatch, En1997AnchorsRows, En1997AnchorsTestsPatch, En1997AnchorsTestsRows, En1997EmbeddedWallsPatch, En1997EmbeddedWallsRows, En1997RetainingWallsPatch, En1997RetainingWallsRows, En1997SlopesPatch, En1997SlopesRows, En1997UpliftCasesPatch, En1997UpliftCasesRows, En1997UpliftCasesVariableActionsPatch, En1997UpliftCasesVariableActionsRows};
 pub use semio_s_artifact_norm_en1997_diff_rows_ground::{En1997CharacteristicBasesPatch, En1997CharacteristicBasesRows, En1997InvestigationsPatch, En1997InvestigationsReadingsPatch, En1997InvestigationsReadingsRows, En1997InvestigationsRows, En1997LabTestsPatch, En1997LabTestsPointsPatch, En1997LabTestsPointsRows, En1997LabTestsRows, En1997LayerWatersPatch, En1997LayerWatersRows, En1997LayersPatch, En1997LayersRows};
 //#endregion 🧱️RowGroups
 
@@ -24,7 +24,7 @@ pub use semio_s_artifact_norm_en1997_diff_rows_ground::{En1997CharacteristicBase
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
-#[artifact_schema(id = "s.norm-eurocode.en1997")]
+#[artifact_schema(id = "s.norm-eurocode-ground.en1997")]
 pub struct En1997Diff {
     #[state(artifact)]
     pub structure_id: Option<String>,

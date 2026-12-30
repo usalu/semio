@@ -1,0 +1,27 @@
+[
+  {
+    "name": "exact",
+    "mode": "ok",
+    "valid": true
+  },
+  {
+    "name": "worker base drift",
+    "mode": "base",
+    "valid": false
+  },
+  {
+    "name": "new path already present",
+    "mode": "occupied",
+    "valid": false
+  },
+  {
+    "name": "unexpected prior deletion",
+    "mode": "deleted",
+    "valid": false
+  },
+  {
+    "name": "duplicate prior row",
+    "mode": "duplicate",
+    "valid": false
+  }
+]

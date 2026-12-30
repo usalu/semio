@@ -315,3 +315,14 @@ async fn app_command_read_conflicts_round_trips() {
 }
 //#endregion 🔖️Merge
 //#endregion 🔖️AppCommand
+
+#[test]
+fn replay_coverage_command_uses_bounded_action_body() {
+ let command = AppCommand::ReplayCoverage { seq: 7, body: vec![3, 1, 1] };
+ semio_framework_async::block_on(async {
+ assert_command_round_trips(&command).await;
+ assert!(decode_app_command(&[54, 0x87, 0, 3, 3, 1, 1]).await.is_err());
+ assert!(decode_app_command(&[54, 7, 0x83, 0, 3, 1, 1]).await.is_err());
+ assert!(decode_app_command(&[54, 7, 4, 3, 1, 1, 0]).await.is_err());
+ });
+}

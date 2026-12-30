@@ -6,6 +6,34 @@
     "payload": "AQID"
   },
   {
+    "header": "DaTa:application/octet-stream;BaSe64",
+    "tail": ",AQID",
+    "encoding": "base64",
+    "payload": "AQID",
+    "decodedHex": "010203"
+  },
+  {
+    "header": "data:application/octet-stream;BASE64",
+    "tail": ",AP+A",
+    "encoding": "base64",
+    "payload": "AP+A",
+    "decodedHex": "00ff80"
+  },
+  {
+    "header": "DATA:application/octet-stream",
+    "tail": ",%00%FF%80",
+    "encoding": "percent",
+    "payload": "%00%FF%80",
+    "decodedHex": "00ff80"
+  },
+  {
+    "header": "dAta:application/octet-stream;BASE64;name=x",
+    "tail": ",AQID",
+    "encoding": "percent",
+    "payload": "AQID",
+    "decodedHex": "41514944"
+  },
+  {
     "header": "data:image/png",
     "tail": ",a%20b%3Bbase64%2C",
     "encoding": "percent",

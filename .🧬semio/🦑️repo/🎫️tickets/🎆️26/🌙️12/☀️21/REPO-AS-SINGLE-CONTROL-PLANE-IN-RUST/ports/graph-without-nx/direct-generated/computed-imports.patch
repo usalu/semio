@@ -1,0 +1,1753 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🎲️computed-imports/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🎲️computed-imports/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🪪️document-contract/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,29 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "b9fb330fcec8b214a33bc2f4d009a14e",
++   "b9fb330fcec8b214a33bc2f4d009a14e"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json"
++   },
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json"
++   },
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json"
++   },
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/*/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/🎲️computed-imports/🔣️.json b/✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/🎲️computed-imports/🔣️.json
+--- a/✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🖍️draw/📦️packages/🟦️typescript/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,18 @@
++{
++ "📜️script.ts": {
++  "sites": [
++   "0bb8062266802263a4abd96c888eba51",
++   "0bb8062266802263a4abd96c888eba51",
++   "0bb8062266802263a4abd96c888eba51"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🖼️image/🧪️tests/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔬️descriptor-parity/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json b/✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json
+--- a/✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,34 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76",
++   "a9f9468ee8b2b509f519b13d0d100e76"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/⛽️publication-grant/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/📦️numerical-pages/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🔢️sparse/🧪️tests/🔢️scalar-owners/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧪️tests/📦️physical-owners/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🔨️modules/🏗️fem/⚙️engine/🧱️elements3d/🧪️tests/🧱️mounted-stiffness/🟦️.ts"
++   },
++   {
++    "path": "✏️s/🧑‍💻dev/🏗️fem/🧪️tests/🪟️window-config-contract/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🧑‍💻dev/📋️forms/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json b/✏️s/🧑‍💻dev/📋️forms/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json
+--- a/✏️s/🧑‍💻dev/📋️forms/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/📋️forms/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "f2a08fc5922a510f33990e0077806e06"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🎚️config/🧪️tests/🔬️window/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🧑‍💻dev/📕️norm/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json b/✏️s/🧑‍💻dev/📕️norm/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json
+--- a/✏️s/🧑‍💻dev/📕️norm/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/📕️norm/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "d19d0e9ca91df4180aa2cacfd7582547"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🔌️plugins/📕️norm/🪟️results/🎚️config/🧪️tests/🔬️window-ownership/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🧑‍💻dev/🗄️stdio/🧪️tests/📦️artifact-package-graph/🎲️computed-imports/🔣️.json b/✏️s/🧑‍💻dev/🗄️stdio/🧪️tests/📦️artifact-package-graph/🎲️computed-imports/🔣️.json
+--- a/✏️s/🧑‍💻dev/🗄️stdio/🧪️tests/📦️artifact-package-graph/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🗄️stdio/🧪️tests/📦️artifact-package-graph/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "35cda34b516c6af03c94fe650c750baa"
++  ],
++  "loads": [
++   {
++    "package": "string-argv"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/✏️s/🧑‍💻dev/🪐️space/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json b/✏️s/🧑‍💻dev/🪐️space/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json
+--- a/✏️s/🧑‍💻dev/🪐️space/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🧑‍💻dev/🪐️space/🧪️tests/🔬️typescript-package-commands/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "2f38b3e8374983feb842bdab7131b94a"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧪️tests/🧬️schema-owner/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🔌️providers/🎲️computed-imports/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🔌️providers/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🔌️providers/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏃️process/🔌️providers/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,37 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "2fa343e8f632d78b600850991aea79fb"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏪️store/📦️packaging/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎨️styling/🏗️builder/🐍️python/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🕸️wasm/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🛠️repository-tooling/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo-workspace/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🟦️typescript/🔌️provider/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🎲️computed-imports/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🎭️playwright/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "4e85c73c31f367638a05085913994fb7"
++  ],
++  "loads": [
++   {
++    "package": "playwright"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "c6862c5408e5ce3b239f204a049e10c4"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🛠️dev/📸️cut/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️build/🧩️driver-stages/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,17 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "0f5b60a45f3d54b29999cf15e98b61e8",
++   "0f5b60a45f3d54b29999cf15e98b61e8"
++  ],
++  "loads": [
++   {
++    "path": "🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/💾️disk-store/🟦️.ts"
++   },
++   {
++    "path": "🌎️hub/🏗️bootstrap/🧾️provenance/♻️phase-receipts/🕸️node-gate/🚀️release-jobs/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🔀️stream-mux-server/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "969d6a29148f6234c751538f9e4e4d04"
++  ],
++  "loads": [
++   {
++    "package": "ws"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️tests/👥️two-human/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "50c8fbacf67eadfa9587281a28ee5792"
++  ],
++  "loads": [
++   {
++    "argument": "--edit-witness-module"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "7d9a174f683d9d1976dc084212ee54e4"
++  ],
++  "loads": [
++   {
++    "builtin": "node:worker_threads"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "d8c92355ae129c66511d6488624c1e73"
++  ],
++  "loads": [
++   {
++    "builtin": "node:worker_threads"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/📓️print/🧪️tests/🧬️chart-mutations/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/📓️print/🧪️tests/🧬️chart-mutations/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/📓️print/🧪️tests/🧬️chart-mutations/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/📓️print/🧪️tests/🧬️chart-mutations/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,18 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "fb6e4dd5ced0c2f06ad92445b916e940"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/📓️print/🔨️modules/🏠️host/💡️inferences/🧵️worker/🟦️.ts"
++   }
++  ],
++  "generated": [
++   "@semio-tech/ui-styling-tokens:generate"
++  ]
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🟦️typescript/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "fef99bb77bcf339066ae7167bd2e7353"
++  ],
++  "loads": [
++   {
++    "output": "the artifact the same run has just built"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🗂️registry/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "13aab233ddf8980a9d5f1130a12a5b3b"
++  ],
++  "loads": [
++   {
++    "path": "🌎️hub/📦️packages/🦀️rust/📜️script.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 00:30:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 00:30:46
+@@ -206,6 +206,9 @@
+         "pattern",
+         "remote-cache",
+         "inventory",
++        "generated",
++        "stale",
++        "unanswered",
+         "executable",
+         "scheduler",
+         "session",
+@@ -283,6 +286,18 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "generated": {
++         "type": "string",
++         "minLength": 1
++        },
++        "stale": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unanswered": {
++         "type": "string",
++         "minLength": 1
++        },
+         "executable": {
+          "type": "string",
+          "minLength": 1
+@@ -409,6 +424,9 @@
+         "pattern",
+         "remote-cache",
+         "inventory",
++        "generated",
++        "stale",
++        "unanswered",
+         "executable",
+         "scheduler",
+         "session",
+@@ -483,6 +501,18 @@
+          "minLength": 1
+         },
+         "inventory": {
++         "type": "string",
++         "minLength": 1
++        },
++        "generated": {
++         "type": "string",
++         "minLength": 1
++        },
++        "stale": {
++         "type": "string",
++         "minLength": 1
++        },
++        "unanswered": {
+          "type": "string",
+          "minLength": 1
+         },
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "e28e13d69f622df1427cc2bfd05d77a3"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 00:30:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 00:30:46
+@@ -105,6 +105,9 @@
+         "directory": "the workspace directory cannot be named",
+         "environment-file": "an environment file applies to a project",
+         "generator": "a project is owned by a generator",
++        "generated": "the script of a task can load generated files",
++        "unanswered": "no sealed answer says what the script of a task can load",
++        "stale": "the sealed answer of a task is older than the files it was read from",
+         "project-field": "a project declares a field this route does not read",
+         "registry": "the project registry cannot be read",
+         "selection": "this kind of selection is planned elsewhere",
+@@ -146,6 +149,9 @@
+         "directory": "das Verzeichnis des Arbeitsbereichs lässt sich nicht benennen",
+         "environment-file": "für ein Projekt gilt eine Umgebungsdatei",
+         "generator": "ein Projekt gehört einem Generator",
++        "generated": "das Skript einer Aufgabe kann erzeugte Dateien laden",
++        "unanswered": "keine versiegelte Antwort sagt, was das Skript einer Aufgabe laden kann",
++        "stale": "die versiegelte Antwort einer Aufgabe ist älter als die Dateien, aus denen sie gelesen wurde",
+         "project-field": "ein Projekt deklariert ein Feld, das diese Route nicht liest",
+         "registry": "das Projektregister ist nicht lesbar",
+         "selection": "diese Art der Auswahl wird anderswo geplant",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts	2026-12-23 00:30:46
+@@ -0,0 +1,80 @@
++/** 🔏️ The sealer's answer per script target: whether everything its script can load is free of generator outputs, with the files that answer was read from. The direct route reads it and takes the sealed route without a current one.
++ * @see ../../../🗂️queries/direct_answer.rs */
++import { createHash } from "node:crypto";
++import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { dirname, join, posix } from "node:path";
++import { repository, taxonomyPath, walker, type Output, type Reach } from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++
++export type Answer = Readonly<{ version: 1; task: string; argv: readonly string[]; cwd: string; free: boolean; outputs: string; files: readonly (readonly [string, number, string, string])[]; absent: readonly string[] }>;
++export type Script = Readonly<{ task: string; argv: readonly string[]; cwd: string }>;
++
++const policy = schema.$defs.Policy.const;
++const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
++const stamp = (path: string) => { const row = statSync(path, { bigint: true }); return [Number(row.size), row.mtimeNs.toString()] as const; };
++
++/** 📍️ The answer file of one task. */
++export const answerPath = (root: string, task: string): string => join(root, policy.directory, `${sha256(task)}.json`);
++
++/** 📜️ The script a target runs, when its declared command names one literally. */
++export function scriptOf(task: string, directory: string, target: any): Script | undefined {
++  const options = target?.options ?? {};
++  if ((target?.executor && target.executor !== "repo:script") || options.program) return undefined;
++  const words: string[] = String(options.command ?? target?.command ?? "").split(" ");
++  if (words.shift() !== "repo" || !words[0]?.startsWith("./") || !/\.(ts|mjs|js)$/.test(words[0])) return undefined;
++  const cwd = posix.normalize(String(options.cwd ?? directory).replace("{projectRoot}", directory).replace("{workspaceRoot}", "."));
++  return { task, argv: [...words, ...(options.forwardAllArgs === false ? [] : (options.args ?? []))], cwd };
++}
++
++/** 🧾️ The answer for one script from what it can load. */
++export function answerFor(root: string, script: Script, reach: (entries: readonly string[], words: readonly string[]) => Reach, outputs: readonly Output[]): Answer {
++  const entry = posix.join(script.cwd, script.argv[0]!);
++  const reached = reach([entry], script.argv.slice(1));
++  const files = [...new Set([...reached.files, taxonomyPath])].filter((path) => existsSync(join(root, path))).sort().map((path) => [path, ...stamp(join(root, path)), sha256(readFileSync(join(root, path)))] as const);
++  return { version: 1, ...script, free: existsSync(join(root, entry)) && !reached.generated.size && !reached.undeclared.size, outputs: sha256(JSON.stringify(outputs)), files, absent: [...reached.absent].sort() };
++}
++
++function current(root: string, script: Script, outputs: string): boolean {
++  try {
++    const held: Answer = JSON.parse(readFileSync(answerPath(root, script.task), "utf8"));
++    return held.version === 1 && held.outputs === outputs && held.cwd === script.cwd && held.argv.join("\0") === script.argv.join("\0")
++      && held.files.every(([path, size, mtime]) => { const [length, at] = stamp(join(root, path)); return length === size && at === mtime; })
++      && held.absent.every((path) => !existsSync(join(root, path)));
++  } catch { return false; }
++}
++
++/** 🏭️ Brings the answers of a checkout up to date: only the ones whose files moved are computed again, answers without a script go, and the caller can cancel between two tasks. */
++export async function sealDirectAnswersV1(root: string, port: Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number) => void }> = {}): Promise<Readonly<{ written: number; kept: number; removed: number }>> {
++  const { listed, outputs } = repository(root), outputsDigest = sha256(JSON.stringify(outputs));
++  const scripts = listed.filter((path) => path.endsWith("📋️project.json")).flatMap((path) => {
++    const document = JSON.parse(readFileSync(join(root, path), "utf8"));
++    return Object.entries<any>(document.name ? (document.targets ?? {}) : {}).flatMap(([key, target]) => scriptOf(`${document.name}:${key}`, dirname(path), target) ?? []);
++  });
++  const reach = walker(root, listed, outputs), directory = join(root, policy.directory);
++  mkdirSync(directory, { recursive: true });
++  let written = 0, kept = 0, removed = 0;
++  for (const [index, script] of scripts.entries()) {
++    port.signal?.throwIfAborted();
++    if (current(root, script, outputsDigest)) kept++;
++    else {
++      const file = answerPath(root, script.task), temporary = `${file}.${process.pid}`;
++      writeFileSync(temporary, JSON.stringify(answerFor(root, script, reach, outputs)));
++      renameSync(temporary, file);
++      written++;
++      await new Promise((done) => setImmediate(done));
++    }
++    port.progress?.(index + 1, scripts.length);
++  }
++  const wanted = new Set(scripts.map((script) => `${sha256(script.task)}.json`));
++  for (const name of readdirSync(directory)) if (name.endsWith(".json") && !wanted.has(name)) { rmSync(join(directory, name), { force: true }); removed++; }
++  return { written, kept, removed };
++}
++
++if (import.meta.main) {
++  const [root, language] = process.argv.slice(2) as [string, "en" | "de"];
++  const messages = schema.$defs.Messages.const[language];
++  const say = (key: "sealing" | "sealed", values: Record<string, number>) => process.stderr.write(`${Object.entries(values).reduce((text, [name, value]) => text.replace(`{${name}}`, String(value)), messages[key])}\n`);
++  const cancel = new AbortController();
++  for (const name of ["SIGINT", "SIGTERM"] as const) process.once(name, () => cancel.abort());
++  say("sealed", await sealDirectAnswersV1(root, { signal: cancel.signal, progress: (done, total) => { if (done % 100 === 0 || done === total) say("sealing", { done, total }); } }));
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🟦️.ts	2026-12-23 00:30:46
+@@ -0,0 +1,224 @@
++/** 🎲️ What a script can load: its static and literal imports, and for every computed `import()` or `require()` the declaration beside the loader, with the generator outputs reached on the way. */
++import { createHash } from "node:crypto";
++import { existsSync, readFileSync, statSync } from "node:fs";
++import { dirname, join, relative, resolve } from "node:path";
++import ts from "typescript";
++import schema from "./🧬️schema/🔣️.json" with { type: "json" };
++
++export type Load = Readonly<{ path: string }> | Readonly<{ package: string }> | Readonly<{ builtin: string }> | Readonly<{ argument: string }> | Readonly<{ output: string }>;
++export type Declaration = Readonly<{ sites: readonly string[]; loads: readonly Load[]; generated: readonly string[] }>;
++export type Output = Readonly<{ path: string; task: string }>;
++export type Reach = Readonly<{ generated: ReadonlySet<string>; static: ReadonlySet<string>; undeclared: ReadonlySet<string>; files: ReadonlySet<string>; absent: ReadonlySet<string> }>;
++export type Site = Readonly<{ line: number; digest: string }>;
++
++/** 📍️ Where the declaration of a loader lives. */
++export const declarationPath = (loader: string): string => join(dirname(loader), "🎲️computed-imports", "🔣️.json");
++
++const extensions = [".ts", ".tsx", ".js", ".jsx"];
++const suffixes = ["", ...extensions, ".mjs", "/index.ts", "/index.js"];
++const loaders: Record<string, "ts" | "tsx" | "js" | "jsx"> = { ts: "ts", tsx: "tsx", mts: "ts", js: "js", jsx: "jsx", mjs: "js", cjs: "js" };
++const isFile = (path: string) => { try { return statSync(path).isFile(); } catch { return false; } };
++
++function references(node: ts.Node, names: string[] = []): string[] {
++  if (ts.isIdentifier(node)) names.push(node.text);
++  else if (ts.isPropertyAccessExpression(node)) references(node.expression, names);
++  else if (ts.isPropertyAssignment(node)) references(node.initializer, names);
++  else if (!ts.isTypeNode(node)) ts.forEachChild(node, (child) => void references(child, names));
++  return names;
++}
++
++function declaredNames(statement: ts.Statement): string[] {
++  if (ts.isVariableStatement(statement)) return statement.declarationList.declarations.flatMap((row) => bound(row.name));
++  if (ts.isImportDeclaration(statement)) {
++    const clause = statement.importClause, named = clause?.namedBindings;
++    return [clause?.name?.text, ...(named ? (ts.isNamespaceImport(named) ? [named.name.text] : named.elements.map((row) => row.name.text)) : [])].filter((name): name is string => !!name);
++  }
++  const name = (statement as { name?: ts.Node }).name;
++  return name && ts.isIdentifier(name) ? [name.text] : [];
++}
++
++const bound = (name: ts.BindingName): string[] => (ts.isIdentifier(name) ? [name.text] : name.elements.flatMap((row) => (ts.isBindingElement(row) ? bound(row.name) : [])));
++
++function locals(node: ts.Node, found = new Map<string, ts.VariableDeclaration | ts.ParameterDeclaration>()) {
++  if (ts.isVariableDeclaration(node) || ts.isParameter(node)) for (const name of bound(node.name)) found.set(name, node);
++  ts.forEachChild(node, (child) => void locals(child, found));
++  return found;
++}
++
++function tokens(node: ts.Node, source: ts.SourceFile, found: string[] = []): string[] {
++  const children = node.getChildren(source).filter((child) => !ts.isJSDoc(child));
++  if (children.length) for (const child of children) tokens(child, source, found);
++  else found.push(node.getText(source));
++  return found;
++}
++
++/** 🔏️ The top-level declarations a computed module name depends on: the one that holds the call, those it names, and, when the name is a parameter, those of the file that use the holder. */
++function dependencies(call: ts.Node, name: ts.Expression, source: ts.SourceFile): ts.Statement[] {
++  const statements = [...source.statements];
++  const holder = statements.find((statement) => statement.pos <= call.pos && call.end <= statement.end)!;
++  const inside = locals(holder), included = new Set([holder]), seen = new Set<string>(), pending = references(name);
++  for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
++    if (seen.has(next)) continue;
++    seen.add(next);
++    const local = inside.get(next);
++    if (local && ts.isParameter(local)) {
++      const own = new Set(declaredNames(holder));
++      for (const statement of statements) if (statement !== holder && references(statement).some((used) => own.has(used))) included.add(statement);
++    } else if (local) {
++      if (local.initializer) pending.push(...references(local.initializer));
++    } else {
++      for (const statement of statements) if (declaredNames(statement).includes(next) && !included.has(statement)) {
++        included.add(statement);
++        pending.push(...references(statement));
++      }
++    }
++  }
++  return statements.filter((statement) => included.has(statement));
++}
++
++/** 🎲️ The `import()` and `require()` calls whose module name is not one string literal, each with the digest of the tokens it depends on. */
++export function computedSites(source: string, file = "module.ts"): Site[] {
++  if (!/\b(?:import|require)\b/.test(source)) return [];
++  const parsed = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
++  const found: Site[] = [];
++  const visit = (node: ts.Node): void => {
++    if (ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || (ts.isIdentifier(node.expression) && node.expression.text === "require"))) {
++      const name = node.arguments[0];
++      if (name && !ts.isStringLiteralLike(name)) {
++        const text = dependencies(node, name, parsed).flatMap((statement) => tokens(statement, parsed)).join("\u0000");
++        found.push({ line: parsed.getLineAndCharacterOfPosition(node.getStart()).line + 1, digest: createHash("sha256").update(text).digest("hex").slice(0, 32) });
++      }
++    }
++    ts.forEachChild(node, visit);
++  };
++  visit(parsed);
++  return found;
++}
++
++/** 📄️ A source as the parser and the transpiler read it. */
++export const sourceText = (path: string): string => readFileSync(path, "utf8").replace(/^#!.*/, "");
++
++/** 🗂️ The listed files a declared path names; `*` stays inside one folder, `**` crosses folders. */
++export function expand(pattern: string, listed: readonly string[]): string[] {
++  if (!pattern.includes("*")) return listed.includes(pattern) ? [pattern] : [];
++  const source = pattern.split("**").map((part) => part.split("*").map((text) => text.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*")).join(".*");
++  const match = new RegExp(`^${source}$`);
++  return listed.filter((file) => match.test(file));
++}
++
++type Node = { statics: string[]; lazies: string[]; outputs: { task: string; lazy: boolean }[]; arguments: string[]; consulted: string[]; absent: string[]; undeclared: boolean };
++
++export function walker(root: string, listed: readonly string[], outputs: readonly Output[], pending: Readonly<Record<string, Declaration>> = {}) {
++  const nodes = new Map<string, Node>();
++  const declarations = new Map<string, Record<string, Declaration>>();
++  const produced = (path: string) => outputs.filter((output) => path === output.path || path.startsWith(`${output.path}/`) || extensions.some((suffix) => path + suffix === output.path)).map((output) => output.task);
++
++  function declared(loader: string): Declaration | undefined {
++    if (pending[loader]) return pending[loader];
++    const at = declarationPath(loader);
++    if (!declarations.has(at)) declarations.set(at, existsSync(join(root, at)) ? JSON.parse(readFileSync(join(root, at), "utf8")) : {});
++    return declarations.get(at)![loader.slice(loader.lastIndexOf("/") + 1)];
++  }
++
++  function resolved(from: string, specifier: string): { path?: string; tasks: string[]; consulted: string[]; absent: string[] } {
++    const clean = specifier.replace(/[?#].*$/, ""), none = { tasks: [], consulted: [], absent: [] };
++    if (clean.startsWith(".") || clean.startsWith("/")) {
++      const base = resolve(root, dirname(from), clean);
++      const tasks = produced(relative(root, base));
++      if (tasks.length) return { ...none, tasks };
++      const at = suffixes.findIndex((suffix) => isFile(base + suffix));
++      const absent = suffixes.slice(0, at < 0 ? suffixes.length : at).map((suffix) => relative(root, base + suffix)).filter((path) => !existsSync(join(root, path)));
++      return { ...none, path: at < 0 ? undefined : relative(root, base + suffixes[at]), absent };
++    }
++    try {
++      const found = Bun.resolveSync(clean, resolve(root, dirname(from)));
++      if (!found.startsWith(root) || found.includes("/node_modules/")) return none;
++      const path = relative(root, found);
++      let folder = dirname(path);
++      while (folder !== "." && !isFile(join(root, folder, "package.json"))) folder = dirname(folder);
++      return { ...none, path, tasks: produced(path), consulted: [join(folder, "package.json")].filter((file) => isFile(join(root, file))) };
++    } catch { return none; }
++  }
++
++  function node(file: string): Node {
++    const known = nodes.get(file);
++    if (known) return known;
++    const result: Node = { statics: [], lazies: [], outputs: [], arguments: [], consulted: [], absent: [], undeclared: false };
++    nodes.set(file, result);
++    const loader = loaders[file.slice(file.lastIndexOf(".") + 1)];
++    if (!loader || !isFile(join(root, file))) return result;
++    const source = sourceText(join(root, file));
++    let imports: { path: string; kind: string }[] = [];
++    try { imports = new Bun.Transpiler({ loader }).scanImports(source); } catch { result.undeclared = true; }
++    for (const entry of imports) {
++      const lazy = entry.kind !== "import-statement";
++      const found = resolved(file, entry.path);
++      result.outputs.push(...found.tasks.map((task) => ({ task, lazy })));
++      result.consulted.push(...found.consulted);
++      result.absent.push(...found.absent);
++      if (found.path && !found.tasks.length) (lazy ? result.lazies : result.statics).push(found.path);
++    }
++    const sites = computedSites(source, file);
++    const declaration = sites.length ? declared(file) : undefined;
++    if (sites.length) {
++      (existsSync(join(root, declarationPath(file))) ? result.consulted : result.absent).push(declarationPath(file));
++      if (declaration?.sites.join() !== sites.map((site) => site.digest).join()) result.undeclared = true;
++    }
++    for (const load of declaration?.loads ?? []) {
++      if ("argument" in load) result.arguments.push(load.argument);
++      if (!("path" in load)) continue;
++      const tasks = produced(load.path);
++      result.outputs.push(...tasks.map((task) => ({ task, lazy: true })));
++      if (!tasks.length) result.lazies.push(...expand(load.path, listed).filter((path) => isFile(join(root, path))));
++    }
++    return result;
++  }
++
++  /** 🧭️ Everything the entries can load when the command carries these words. */
++  return function reach(entries: readonly string[], words: readonly string[] = [], lazy = true): Reach {
++    const generated = new Set<string>(), eager = new Set<string>(), undeclared = new Set<string>(), consulted = new Set<string>(), absent = new Set<string>();
++    const hard = new Set(entries), seen = new Set(entries);
++    for (const file of hard) {
++      for (const output of node(file).outputs) if (!output.lazy) eager.add(output.task);
++      for (const next of node(file).statics) hard.add(next);
++    }
++    for (const file of seen) {
++      const current = node(file);
++      for (const output of current.outputs) if (lazy || !output.lazy) generated.add(output.task);
++      for (const path of current.consulted) consulted.add(path);
++      for (const path of current.absent) absent.add(path);
++      if (current.undeclared || current.arguments.some((flag) => words.includes(flag))) undeclared.add(file);
++      for (const next of lazy ? [...current.statics, ...current.lazies] : current.statics) seen.add(next);
++    }
++    return { generated, static: eager, undeclared, files: new Set([...seen, ...consulted]), absent };
++  };
++}
++
++/** 🏭️ The declared outputs of the generator contracts and of the WebAssembly packages. */
++export function generatorOutputs(contracts: readonly any[], projects: Iterable<readonly [string, any]>): Output[] {
++  const outputs: Output[] = [];
++  for (const contract of contracts) if (contract.ownership === "owned" && contract.target) for (const row of contract.outputRoots ?? []) outputs.push({ path: row.path, task: contract.target });
++  for (const [name, document] of projects) for (const [key, target] of Object.entries<any>(document.targets ?? {})) {
++    const wasm = target?.metadata?.semio?.wasmPackageSourceV1;
++    if (wasm?.sourceOwner) outputs.push({ path: `${wasm.sourceOwner}/🕸️bindings`, task: `${name}:${key}` });
++    for (const output of wasm?.compileOutputs ?? []) for (const path of [output.path, output.declarations]) if (path) outputs.push({ path, task: `${name}:${key}` });
++  }
++  return outputs;
++}
++
++/** 🧭️ Where the generator contracts are declared. */
++export const taxonomyPath = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json";
++
++/** 🗃️ The listed files outside the tickets, projects and generator outputs of a checkout. A listed file may be a deleted tracked one: whoever reads it looks first. */
++export function repository(root: string) {
++  const listed = Bun.spawnSync(["git", "-C", root, "ls-files", "-z", "-co", "--exclude-standard", "--", ".", ":(exclude).🧬semio/🦑️repo/🎫️tickets"], { stdout: "pipe", maxBuffer: 1 << 28 }).stdout.toString().split("\0").filter((path) => path && (!path.endsWith("📋️project.json") || existsSync(join(root, path))));
++  const json = (path: string) => JSON.parse(readFileSync(join(root, path), "utf8"));
++  const projects = listed.filter((path) => path.endsWith("📋️project.json")).map((path) => json(path)).filter((document) => document.name).map((document) => [document.name as string, document] as const);
++  const taxonomy = json(taxonomyPath);
++  return { listed, outputs: generatorOutputs(Object.values(taxonomy.generatorContracts ?? {}), projects) };
++}
++
++/** 📣️ Names a loader whose computed module names have no declaration that holds. */
++export function undeclaredMessage(language: "en" | "de", loader: string): string {
++  return schema.$defs.Messages.const[language].undeclared.replace("{loader}", loader).replace("{declaration}", declarationPath(loader));
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,205 @@
++{
++ "$id": "semio:repo/graph/computed-imports",
++ "title": "What the computed imports beside a loader can load",
++ "type": "object",
++ "additionalProperties": {
++  "$ref": "#/$defs/Declaration"
++ },
++ "$defs": {
++  "Declaration": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "sites",
++    "loads",
++    "generated"
++   ],
++   "properties": {
++    "sites": {
++     "type": "array",
++     "minItems": 1,
++     "items": {
++      "type": "string",
++      "pattern": "^[0-9a-f]{32}$"
++     },
++     "description": "One digest per computed call, in source order: the tokens of the declarations its module name depends on."
++    },
++    "loads": {
++     "type": "array",
++     "minItems": 1,
++     "items": {
++      "oneOf": [
++       {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "path"
++        ],
++        "properties": {
++         "path": {
++          "type": "string",
++          "minLength": 1
++         }
++        }
++       },
++       {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "package"
++        ],
++        "properties": {
++         "package": {
++          "type": "string",
++          "minLength": 1
++         }
++        }
++       },
++       {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "builtin"
++        ],
++        "properties": {
++         "builtin": {
++          "type": "string",
++          "minLength": 1
++         }
++        }
++       },
++       {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "argument"
++        ],
++        "properties": {
++         "argument": {
++          "type": "string",
++          "minLength": 1
++         }
++        }
++       },
++       {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++         "output"
++        ],
++        "properties": {
++         "output": {
++          "type": "string",
++          "minLength": 1
++         }
++        }
++       }
++      ]
++     }
++    },
++    "generated": {
++     "type": "array",
++     "items": {
++      "type": "string"
++     }
++    }
++   }
++  },
++  "Messages": {
++   "const": {
++    "en": {
++     "undeclared": "{loader} loads a computed module name without a declaration that holds; its targets take the sealed route. Fix: name the module literally, or declare what it can load in {declaration}.",
++     "sealing": "direct answers {done}/{total}",
++     "sealed": "direct answers renewed: {written} written, {kept} unchanged, {removed} removed"
++    },
++    "de": {
++     "undeclared": "{loader} lädt einen berechneten Modulnamen ohne zutreffende Deklaration; seine Ziele nehmen den versiegelten Weg. Behebung: den Modulnamen literal angeben oder in {declaration} deklarieren, was geladen werden kann.",
++     "sealing": "Antworten für Direktläufe {done}/{total}",
++     "sealed": "Antworten für Direktläufe erneuert: {written} geschrieben, {kept} unverändert, {removed} entfernt"
++    }
++   }
++  },
++  "Policy": {
++   "const": {
++    "version": 1,
++    "directory": ".🧬semio/🦑️repo/⚡️cache/build/direct-answers",
++    "maximumBytes": 4194304
++   }
++  },
++  "Answer": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": [
++    "version",
++    "task",
++    "argv",
++    "cwd",
++    "free",
++    "outputs",
++    "files",
++    "absent"
++   ],
++   "properties": {
++    "version": {
++     "const": 1
++    },
++    "task": {
++     "type": "string",
++     "minLength": 1
++    },
++    "argv": {
++     "type": "array",
++     "minItems": 1,
++     "items": {
++      "type": "string",
++      "minLength": 1
++     }
++    },
++    "cwd": {
++     "type": "string",
++     "minLength": 1
++    },
++    "free": {
++     "type": "boolean"
++    },
++    "outputs": {
++     "type": "string",
++     "pattern": "^[0-9a-f]{64}$"
++    },
++    "files": {
++     "type": "array",
++     "items": {
++      "type": "array",
++      "prefixItems": [
++       {
++        "type": "string",
++        "minLength": 1
++       },
++       {
++        "type": "integer",
++        "minimum": 0
++       },
++       {
++        "type": "string",
++        "pattern": "^[0-9]+$"
++       },
++       {
++        "type": "string",
++        "pattern": "^[0-9a-f]{64}$"
++       }
++      ],
++      "minItems": 4,
++      "maxItems": 4
++     }
++    },
++    "absent": {
++     "type": "array",
++     "items": {
++      "type": "string",
++      "minLength": 1
++     }
++    }
++   }
++  }
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,64 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "fb8aefa347a52e85d8e79a2c6122d9f1"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📍️coordinates/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧬️source-analyses/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧶️bun-lock/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎯️target-policy/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🦀️native-manifests/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧭️script-inputs/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🏭️generator-outputs/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧩️component-targets/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧱️project-assembly/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🕸️dependency-edges/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/♻️revision/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🧰️internals/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🚦️invocation/🟨️.mjs"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🧒️child/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "c380ceeda452fd0d791ff524a6fd4a7c"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🔬️inference/🟨️.mjs"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️worker/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "2904d1f8b77feafd896ea90b20df3900"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/👷️service/🟨️.mjs"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔁️bootstrap/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,44 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "7b9976489da1f50b09cf8b893208bd8b",
++   "d97b469604e1b7cd925f8e26bf008e14"
++  ],
++  "loads": [
++   {
++    "path": "✏️s/🧑‍💻dev/🧩️catalog/📣️publication/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🔨️modules/🪪️identity/📁️installation/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧩️composition/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/⚙️engine/🧭️selection/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📥️inference/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎮️playground/🖥️native-host/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📇️catalog/🚚️deployment/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🟦️typescript/🟨️.mjs"
++   },
++   {
++    "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts	2026-12-23 00:30:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts	2026-12-23 00:30:46
+@@ -251,6 +251,7 @@
+       }catch(error){if(isClosedOwnerRegistryInvalidationV1(error))await release();else if(typeof error==="object"&&error!==null&&"code" in error&&error.code==="SEMIO_STALE_IMPLEMENTATION")await release().catch(()=>undefined);throw error;}
+       finally{try{releaseCapacity?.();}finally{if(rebuilding)await markBuildCapacityPhaseV1("plan");}}
+       if(rebuilding&&image!==undefined)await sweepSupersededBlocksV1(root,image,invocation,phaseControl,(key,fields)=>process.stderr.write(renderGenerationMessageV1(key as never,fields,resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language)+"\n"));
++      if(rebuilding)await sealDirectAnswersAfterBuildV1(root,invocation);
+       return result;
+     },
+     storeOptions:(store:RepositoryCacheStoreV1,control:ResourceLeaseControl)=>({root:join(store.root,"generations"),fs:generationFilesV1(store),lease:lease(control),holds,doubt:factDoubt(store),derive:deriveAgain,resources:{facts:"repository-graph-facts:"+resolve(root)}}),
+@@ -311,6 +312,16 @@
+       }finally{try{releaseCapacity?.();}finally{await markBuildCapacityPhaseV1("plan");}}
+     },
+   };
++}
++
++
++/** 🔏️ After a build, renews the answers the direct route reads; a script without a current one takes the sealed route, so a failure costs only the direct start. */
++async function sealDirectAnswersAfterBuildV1(root:string,invocation:ScriptInvocation):Promise<void>{
++  try{
++    const {runOwnedCommand}=await import("../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🟦️.ts");
++    const language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language;
++    await runOwnedCommand(process.execPath,[join(import.meta.dirname,"../🎲️computed-imports/🔏️answers/🟦️.ts"),root,language],root,"graph:direct-answers",600000,{env:process.env,signal:invocation.control.signal});
++  }catch(error){if(invocation.control.signal.aborted)throw error;process.stderr.write("graph: "+String((error as Error).message)+"\n");}
+ }
+ 
+ 
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 00:30:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 00:30:46
+@@ -25,6 +25,9 @@
+ #[path = "direct_grant.rs"]
+ mod direct_grant;
+ 
++#[path = "direct_answer.rs"]
++mod direct_answer;
++
+ #[path = "direct_lane.rs"]
+ mod direct_lane;
+ 
+@@ -447,6 +450,17 @@
+     let Ok(document) = serde_json::from_str::<Value>(&document) else { step_aside(phase, language, "document", noted); return None; };
+     if let Some(reason) = kept(&document) { step_aside(phase, language, reason, noted); return None; }
+     let Ok(steps) = admit(&document, &plan.request, root, &env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default()) else { step_aside(phase, language, "executor", noted); return None; };
++    for step in &steps {
++        let of = |key: &str| step.env.iter().find(|(name, _)| name == key).map_or("", |(_, value)| value.as_str());
++        let task = format!("{}:{}", of("SEMIO_TASK_PROJECT"), of("SEMIO_TASK_TARGET"));
++        let cwd = step.cwd.strip_prefix(root).ok().and_then(Path::to_str).filter(|path| !path.is_empty()).unwrap_or(".").replace('\\', "/");
++        match direct_answer::verdict(root, &task, &step.argv, &cwd) {
++            direct_answer::Verdict::Free => {}
++            direct_answer::Verdict::Generated => { step_aside(phase, language, "generated", noted); return None; }
++            direct_answer::Verdict::Unanswered => { step_aside(phase, language, "unanswered", noted); return None; }
++            direct_answer::Verdict::Stale => { step_aside(phase, language, "stale", noted); return None; }
++        }
++    }
+     let Ok(executable) = std::env::current_exe() else { step_aside(phase, language, "executable", noted); return None; };
+     let Some(executable) = executable.to_str() else { step_aside(phase, language, "executable", noted); return None; };
+     let steps: Vec<_> = steps.into_iter().map(|step| stepped(step, executable, language, named)).collect();
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_answer.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_answer.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_answer.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_answer.rs	2026-12-23 00:30:46
+@@ -0,0 +1,42 @@
++//! 🔏️ Reads the sealer's answer for one script task: one small file and one stat per file it names.
++//! @see ../🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts
++
++use serde_json::Value;
++use std::{path::Path, sync::LazyLock, time::UNIX_EPOCH};
++
++static POLICY: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(include_str!("../🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json")).expect("computed import contract")["$defs"]["Policy"]["const"].take());
++
++/// ⚖️ What a sealed answer says about one script.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub(crate) enum Verdict { Free, Generated, Unanswered, Stale }
++
++/// 📍️ The answer file of one task.
++pub(crate) fn path(task: &str) -> String {
++    format!("{}/{}.json", POLICY["directory"].as_str().unwrap_or_default(), semio_framework_hash::sha256_hex(task.as_bytes()))
++}
++
++fn unchanged(root: &Path, row: &Value) -> bool {
++    let (Some(name), Some(size), Some(at), Some(digest)) = (row[0].as_str(), row[1].as_u64(), row[2].as_str(), row[3].as_str()) else { return false };
++    let file = root.join(name);
++    let Ok(facts) = std::fs::metadata(&file) else { return false };
++    if facts.len() != size { return false; }
++    let modified = facts.modified().ok().and_then(|time| time.duration_since(UNIX_EPOCH).ok()).map(|time| time.as_nanos().to_string());
++    modified.as_deref() == Some(at) || std::fs::read(&file).is_ok_and(|bytes| semio_framework_hash::sha256_hex(&bytes) == digest)
++}
++
++/// 🔎️ Judges the answer of `task` for exactly these words in this directory against the live files.
++pub(crate) fn verdict(root: &Path, task: &str, argv: &[String], cwd: &str) -> Verdict {
++    let file = root.join(path(task));
++    let limit = POLICY["maximumBytes"].as_u64().unwrap_or_default();
++    if !std::fs::metadata(&file).is_ok_and(|facts| facts.is_file() && facts.len() <= limit) { return Verdict::Unanswered; }
++    let Some(answer) = std::fs::read(&file).ok().and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()) else { return Verdict::Unanswered };
++    let (Some(files), Some(absent), Some(free)) = (answer["files"].as_array(), answer["absent"].as_array(), answer["free"].as_bool()) else { return Verdict::Unanswered };
++    let asked = answer["version"] == 1 && answer["task"] == task && answer["cwd"] == cwd
++        && answer["argv"].as_array().is_some_and(|words| words.iter().map(Value::as_str).eq(argv.iter().map(|word| Some(word.as_str()))));
++    if !asked || !files.iter().all(|row| unchanged(root, row)) || !absent.iter().all(|name| name.as_str().is_some_and(|name| !root.join(name).exists())) { return Verdict::Stale; }
++    if free { Verdict::Free } else { Verdict::Generated }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/direct-answer.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.json	2026-12-23 00:30:46
+@@ -0,0 +1,84 @@
++{
++ "description": "One script, the answer the sealer gives for it and what the direct route says after each change. Ein Skript, die Antwort des Versieglers dazu und das Urteil der direkten Route nach jeder Änderung.",
++ "files": {
++  "app/📜️script.ts": "import './part';\n",
++  "app/part.ts": "export const part = 1;\n"
++ },
++ "script": {
++  "task": "app:build",
++  "argv": [
++   "./📜️script.ts",
++   "build"
++  ],
++  "cwd": "app"
++ },
++ "answer": {
++  "free": true,
++  "files": [
++   "app/part.ts",
++   "app/📜️script.ts"
++  ],
++  "absent": [
++   "app/part"
++  ]
++ },
++ "cases": [
++  {
++   "name": "current",
++   "verdict": "free"
++  },
++  {
++   "name": "same bytes written again",
++   "write": {
++    "app/part.ts": "export const part = 1;\n"
++   },
++   "verdict": "free"
++  },
++  {
++   "name": "unrelated file",
++   "write": {
++    "app/other.ts": "export {};\n"
++   },
++   "verdict": "free"
++  },
++  {
++   "name": "loaded file changed",
++   "write": {
++    "app/part.ts": "export const part = 2;\n"
++   },
++   "verdict": "stale"
++  },
++  {
++   "name": "loaded file removed",
++   "remove": [
++    "app/part.ts"
++   ],
++   "verdict": "stale"
++  },
++  {
++   "name": "a file now shadows",
++   "write": {
++    "app/part": "export {};\n"
++   },
++   "verdict": "stale"
++  },
++  {
++   "name": "other words",
++   "argv": [
++    "./📜️script.ts",
++    "test"
++   ],
++   "verdict": "stale"
++  },
++  {
++   "name": "reaches generated files",
++   "free": false,
++   "verdict": "generated"
++  },
++  {
++   "name": "never sealed",
++   "answered": false,
++   "verdict": "unanswered"
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-answer.rs	2026-12-23 00:30:46
+@@ -0,0 +1,44 @@
++//! 🧪️ The reader against the cases it shares with the sealer.
++
++use super::{path, verdict, Verdict};
++use serde_json::{json, Value};
++use std::{fs, path::Path, time::UNIX_EPOCH};
++
++fn write(root: &Path, name: &str, text: &str) {
++    let file = root.join(name);
++    fs::create_dir_all(file.parent().unwrap()).unwrap();
++    fs::write(file, text).unwrap();
++}
++
++#[test]
++fn every_shared_case_gets_its_verdict() {
++    let data: Value = serde_json::from_str(include_str!("direct-answer.json")).unwrap();
++    for case in data["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let root = std::env::temp_dir().join(format!("direct-answer-{}-{}", std::process::id(), name.replace(' ', "-")));
++        for (file, text) in data["files"].as_object().unwrap() { write(&root, file, text.as_str().unwrap()); }
++        let script = &data["script"];
++        let task = script["task"].as_str().unwrap();
++        if case["answered"] != false {
++            let files: Vec<Value> = data["answer"]["files"].as_array().unwrap().iter().map(|file| {
++                let file = file.as_str().unwrap();
++                let facts = fs::metadata(root.join(file)).unwrap();
++                let at = facts.modified().unwrap().duration_since(UNIX_EPOCH).unwrap().as_nanos().to_string();
++                json!([file, facts.len(), at, semio_framework_hash::sha256_hex(&fs::read(root.join(file)).unwrap())])
++            }).collect();
++            let free = case["free"].as_bool().unwrap_or(true);
++            let answer = json!({"version": 1, "task": task, "argv": script["argv"], "cwd": script["cwd"], "free": free, "outputs": "0".repeat(64), "files": files, "absent": data["answer"]["absent"]});
++            write(&root, &path(task), &answer.to_string());
++        }
++        for (file, text) in case["write"].as_object().into_iter().flatten() {
++            std::thread::sleep(std::time::Duration::from_millis(20));
++            write(&root, file, text.as_str().unwrap());
++        }
++        for file in case["remove"].as_array().into_iter().flatten() { fs::remove_file(root.join(file.as_str().unwrap())).unwrap(); }
++        let words = case.get("argv").unwrap_or(&script["argv"]);
++        let argv: Vec<String> = words.as_array().unwrap().iter().map(|word| word.as_str().unwrap().to_owned()).collect();
++        let expected = match case["verdict"].as_str().unwrap() { "free" => Verdict::Free, "generated" => Verdict::Generated, "unanswered" => Verdict::Unanswered, _ => Verdict::Stale };
++        assert_eq!(verdict(&root, task, &argv, script["cwd"].as_str().unwrap()), expected, "{name}");
++        fs::remove_dir_all(&root).unwrap();
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 00:30:46
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json	2026-12-23 00:30:46
+@@ -22,6 +22,7 @@
+   "executor",
+   "external-input",
+   "flags",
++  "generated",
+   "generator",
+   "inputs",
+   "inventory",
+@@ -36,7 +37,9 @@
+   "selection",
+   "session",
+   "sidecar",
++  "stale",
+   "target-absent",
++  "unanswered",
+   "unregistered",
+   "unsupported",
+   "watch",
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🦶️footprint/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🦶️footprint/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🦶️footprint/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧠️memory/🦶️footprint/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,14 @@
++{
++ "🟨️.mjs": {
++  "sites": [
++   "966bfe09a88ff274115f30c60d01a75e",
++   "c72cbacceb01bcf987c6b537d47703b6"
++  ],
++  "loads": [
++   {
++    "builtin": "bun:jsc"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts	2026-12-23 00:30:46
+@@ -0,0 +1,31 @@
++/** 🧪️ The sealer writes exactly the answer of the cases it shares with the reader, and renews only what moved. */
++import { expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import Ajv from "ajv/dist/2020";
++import { answerPath, sealDirectAnswersV1 } from "../../../../🕸️graph/🎲️computed-imports/🔏️answers/🟦️.ts";
++import schema from "../../../../🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json";
++import cases from "../../../../🗂️queries/🧪️tests/direct-answer.json";
++
++test("a sealed answer is the one the reader expects", async () => {
++  const root = realpathSync(mkdtempSync(join(tmpdir(), "direct-answer-")));
++  const write = (path: string, text: string) => { mkdirSync(dirname(join(root, path)), { recursive: true }); writeFileSync(join(root, path), text); };
++  try {
++    for (const [path, text] of Object.entries(cases.files)) write(path, text);
++    const [project, key] = cases.script.task.split(":") as [string, string];
++    write("app/📋️project.json", JSON.stringify({ name: project, targets: { [key]: { executor: "repo:script", options: { cwd: "app", command: `repo ${cases.script.argv.join(" ")}` } } } }));
++    write("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json", "{}");
++    Bun.spawnSync(["git", "init", "-q", root]);
++    expect(await sealDirectAnswersV1(root)).toEqual({ written: 1, kept: 0, removed: 0 });
++    const answer = JSON.parse(readFileSync(answerPath(root, cases.script.task), "utf8"));
++    expect(new Ajv({ strict: false }).compile({ $defs: schema.$defs, $ref: "#/$defs/Answer" })(answer)).toBe(true);
++    expect({ free: answer.free, files: answer.files.map((row: string[]) => row[0]).filter((path: string) => !path.endsWith("taxonomy.json")), absent: answer.absent.filter((path: string) => cases.answer.absent.includes(path)), argv: answer.argv, cwd: answer.cwd })
++      .toEqual({ ...cases.answer, argv: cases.script.argv, cwd: cases.script.cwd });
++    expect(await sealDirectAnswersV1(root)).toEqual({ written: 0, kept: 1, removed: 0 });
++    write("app/part.ts", "export const part = 22;\n");
++    expect(await sealDirectAnswersV1(root)).toEqual({ written: 1, kept: 0, removed: 0 });
++    write("app/📋️project.json", JSON.stringify({ name: project, targets: {} }));
++    expect(await sealDirectAnswersV1(root)).toEqual({ written: 0, kept: 0, removed: 1 });
++  } finally { rmSync(root, { recursive: true }); }
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,164 @@
++{
++ "outputs": [
++  {
++   "path": "made",
++   "task": "app:generate"
++  }
++ ],
++ "sites": [
++  {
++   "source": "await import(name);",
++   "sites": 1
++  },
++  {
++   "source": "await import('./a.ts'); require();",
++   "sites": 0
++  },
++  {
++   "source": "require(a); await import(`./${b}.ts`);",
++   "sites": 2
++  },
++  {
++   "source": "const text = 'import(name)'; host.require(name);",
++   "sites": 0
++  }
++ ],
++ "reach": [
++  {
++   "id": "static chain",
++   "files": {
++    "main.ts": "import './a.ts';",
++    "a.ts": "import { x } from './made/x.ts'; x();"
++   },
++   "words": [],
++   "generated": [
++    "app:generate"
++   ],
++   "static": [
++    "app:generate"
++   ],
++   "undeclared": []
++  },
++  {
++   "id": "type only",
++   "files": {
++    "main.ts": "import type { X } from './made/x.ts'; export const y = 1;"
++   },
++   "words": [],
++   "generated": [],
++   "static": [],
++   "undeclared": []
++  },
++  {
++   "id": "literal dynamic",
++   "files": {
++    "main.ts": "export const load = () => import('./made/x.ts');"
++   },
++   "words": [],
++   "generated": [
++    "app:generate"
++   ],
++   "static": [],
++   "undeclared": []
++  },
++  {
++   "id": "computed without declaration",
++   "files": {
++    "main.ts": "export const load = (name: string) => import(name);"
++   },
++   "words": [],
++   "generated": [],
++   "static": [],
++   "undeclared": [
++    "main.ts"
++   ]
++  },
++  {
++   "id": "declared paths are followed",
++   "files": {
++    "main.ts": "export const load = (name: string) => import(name);",
++    "b.ts": "import './made/x.ts';",
++    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"path\": \"b*.ts\"}], \"generated\": [\"app:generate\"]}}"
++   },
++   "words": [],
++   "generated": [
++    "app:generate"
++   ],
++   "static": [],
++   "undeclared": []
++  },
++  {
++   "id": "site count moved",
++   "files": {
++    "main.ts": "export const load = (name: string) => [import(name), import(name)];",
++    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": [\"00000000000000000000000000000000\"], \"loads\": [{\"builtin\": \"node:fs\"}], \"generated\": []}}"
++   },
++   "words": [],
++   "generated": [],
++   "static": [],
++   "undeclared": [
++    "main.ts"
++   ]
++  },
++  {
++   "id": "argument not passed",
++   "files": {
++    "main.ts": "export const load = (name: string) => import(name);",
++    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"argument\": \"--module\"}], \"generated\": []}}"
++   },
++   "words": [
++    "check"
++   ],
++   "generated": [],
++   "static": [],
++   "undeclared": []
++  },
++  {
++   "id": "argument passed",
++   "files": {
++    "main.ts": "export const load = (name: string) => import(name);",
++    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"argument\": \"--module\"}], \"generated\": []}}"
++   },
++   "words": [
++    "--module"
++   ],
++   "generated": [],
++   "static": [],
++   "undeclared": [
++    "main.ts"
++   ]
++  }
++ ],
++ "digests": [
++  {
++   "id": "unrelated edit",
++   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "after": "const base = './a';\nexport const other = () => 2;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "same": true
++  },
++  {
++   "id": "comment and white space only",
++   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "after": "const base = './a';\nexport const other = () => 1;\n/** another text */\n// and more\n\nexport const load = ()   =>\n  import(base + '.ts');\n",
++   "same": true
++  },
++  {
++   "id": "changed loader, same number of sites",
++   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "after": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.mjs');\n",
++   "same": false
++  },
++  {
++   "id": "changed declaration the argument comes from",
++   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "after": "const base = './b';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
++   "same": false
++  },
++  {
++   "id": "changed caller of a parameter",
++   "before": "const load = (name: string) => import(name);\nexport const run = () => load('./a');\n",
++   "after": "const load = (name: string) => import(name);\nexport const run = () => load('./b');\n",
++   "same": false
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🎲️computed-imports/🟦️.ts	2026-12-23 00:30:46
+@@ -0,0 +1,71 @@
++/** 🧪️ The computed-import declarations hold against the real files, and the walk agrees with its cases and with esbuild. */
++import { expect, test } from "bun:test";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { basename, dirname, join, relative, resolve } from "node:path";
++import { build } from "esbuild";
++import Ajv from "ajv/dist/2020";
++import { computedSites, declarationPath, expand, repository, sourceText, walker, type Declaration } from "../../../🕸️graph/🎲️computed-imports/🟦️.ts";
++import schema from "../../../🕸️graph/🎲️computed-imports/🧬️schema/🔣️.json";
++import cases from "./🔣️.json";
++
++const root = resolve(import.meta.dirname, "../../../../../../../../..");
++
++test("the parser counts the computed sites of each case", () => {
++  for (const row of cases.sites) expect(computedSites(row.source).length, row.source).toBe(row.sites);
++});
++
++test("a digest moves only with the declarations the module name depends on", () => {
++  for (const row of cases.digests) expect(computedSites(row.after).map((site) => site.digest).join() === computedSites(row.before).map((site) => site.digest).join(), row.id).toBe(row.same);
++});
++
++test("the walk reaches what each case declares, like esbuild where nothing is computed", async () => {
++  for (const row of cases.reach) {
++    const sandbox = realpathSync(mkdtempSync(join(tmpdir(), "computed-imports-")));
++    try {
++      const files: Record<string, string> = { "made/x.ts": "export const x = () => 1;", ...(row.files as Record<string, string>) };
++      const digests = JSON.stringify(computedSites(files["main.ts"]!).map((site) => site.digest));
++      for (const [path, text] of Object.entries(files)) {
++        mkdirSync(dirname(join(sandbox, path)), { recursive: true });
++        writeFileSync(join(sandbox, path), text.replace('"SITES"', digests));
++      }
++      const reach = walker(sandbox, Object.keys(files), cases.outputs)(["main.ts"], row.words);
++      expect([...reach.generated], row.id).toEqual(row.generated);
++      expect([...reach.static], row.id).toEqual(row.static);
++      expect([...reach.undeclared], row.id).toEqual(row.undeclared);
++      if (computedSites(files["main.ts"]!).length) continue;
++      const bundle = await build({ absWorkingDir: sandbox, entryPoints: ["main.ts"], bundle: true, write: false, metafile: true, format: "esm", platform: "node", outdir: "out" });
++      expect(Object.keys(bundle.metafile.inputs).some((input) => input.startsWith("made/")), row.id).toBe(row.generated.length > 0);
++    } finally { rmSync(sandbox, { recursive: true }); }
++  }
++});
++
++test("every declaration holds against the real files", () => {
++  const { listed, outputs } = repository(root);
++  const reach = walker(root, listed, outputs);
++  const validate = new Ajv({ strict: false }).compile(schema);
++  const own = relative(root, join(import.meta.dirname, "🔣️.json"));
++  const found = listed.filter((path) => path.endsWith("/🎲️computed-imports/🔣️.json") && path !== own);
++  expect(found.length).toBeGreaterThan(0);
++  for (const path of found) {
++    const document: Record<string, Declaration> = JSON.parse(readFileSync(join(root, path), "utf8"));
++    expect(validate(document), `${path} ${JSON.stringify(validate.errors)}`).toBe(true);
++    for (const [name, declaration] of Object.entries(document)) {
++      const loader = join(dirname(dirname(path)), name);
++      expect(declarationPath(loader)).toBe(path);
++      expect(existsSync(join(root, loader)), loader).toBe(true);
++      const sites = computedSites(sourceText(join(root, loader)), basename(loader));
++      expect(sites.map((site, at) => `${loader}:${site.line} ${site.digest === declaration.sites[at] ? "as declared" : site.digest}`), "a computed loader changed: read it again and record what it loads").toEqual(sites.map((site) => `${loader}:${site.line} as declared`));
++      expect(sites.length, loader).toBe(declaration.sites.length);
++      const generated = new Set<string>();
++      for (const load of declaration.loads) {
++        if (!("path" in load)) continue;
++        const made = outputs.filter((output) => load.path === output.path || load.path.startsWith(`${output.path}/`)).map((output) => output.task);
++        const files = expand(load.path, listed).filter((file) => existsSync(join(root, file)));
++        expect(files.length + made.length, `${loader}: ${load.path}`).toBeGreaterThan(0);
++        for (const task of [...made, ...reach(files).generated]) generated.add(task);
++      }
++      expect([...generated].sort(), loader).toEqual([...declaration.generated]);
++    }
++  }
++}, 600000);
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🕸️runtime/🔎️verification/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,21 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "e719e3865d60f8d9b26f2796bb2a54a3",
++   "e719e3865d60f8d9b26f2796bb2a54a3",
++   "e719e3865d60f8d9b26f2796bb2a54a3"
++  ],
++  "loads": [
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📽️projection/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🟦️.ts"
++   },
++   {
++    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🌐️server/🎚️config/🟦️.ts"
++   }
++  ],
++  "generated": []
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🎲️computed-imports/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🎲️computed-imports/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🎲️computed-imports/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🚨️policy/🏃️runner/🎲️computed-imports/🔣️.json	2026-12-23 00:30:46
+@@ -0,0 +1,13 @@
++{
++ "🟦️.ts": {
++  "sites": [
++   "646ec7edf34238c02b68b0f321996e22"
++  ],
++  "loads": [
++   {
++    "output": "the script of the caller, which is already loaded"
++   }
++  ],
++  "generated": []
++ }
++}

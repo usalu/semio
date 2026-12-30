@@ -31,6 +31,7 @@
     },
     "newDrift": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Horizontal drift δ_H,Ed",

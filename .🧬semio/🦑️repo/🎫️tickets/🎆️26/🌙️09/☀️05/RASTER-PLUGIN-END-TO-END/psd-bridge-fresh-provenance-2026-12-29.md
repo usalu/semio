@@ -1,0 +1,3 @@
+# PSD bridge fresh provenance check — 2026-12-29
+
+The current Raster format-bridges root still declares and reexports `🥞️psd/🦀️.rs`, but the `🥞️psd` directory is absent in the live worktree. A fresh local enumeration of the plugin tree found no arriving file at that declared location. The newer PSD ticket notes inspected concern codec/layer prerequisites, not an explicit live bridge authorship claim or an approved source route. This is a point-in-time local observation; it cannot establish another worker's intentions. No fleet requests, builds, source reconstruction or product edits were made.

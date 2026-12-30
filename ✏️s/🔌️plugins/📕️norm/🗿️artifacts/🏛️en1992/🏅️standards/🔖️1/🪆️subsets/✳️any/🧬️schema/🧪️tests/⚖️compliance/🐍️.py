@@ -59,7 +59,9 @@ def characteristic_effects(member: dict[str, Any], action: dict[str, Any]) -> tu
     support = str(member.get("support", "")).lower()
     if "cantilever" in support:
         m, v = q * l * l / 2.0, q * l
-    elif "continuous" in support or "fixed" in support:
+    elif "continuous" in support:
+        m, v = q * l * l / 8.0, 5.0 * q * l / 8.0
+    elif "fixed" in support:
         m, v = q * l * l / 12.0, q * l / 2.0
     else:
         m, v = q * l * l / 8.0, q * l / 2.0
@@ -92,7 +94,9 @@ def combine_member_actions(member: dict[str, Any], factors: Any) -> list[dict[st
         support = str(member.get("support", "")).lower()
         if "cantilever" in support:
             g = [q * l * l / 2.0, 0.0, q * l, 0.0, 0.0]
-        elif "continuous" in support or "fixed" in support:
+        elif "continuous" in support:
+            g = [q * l * l / 8.0, 0.0, 5.0 * q * l / 8.0, 0.0, 0.0]
+        elif "fixed" in support:
             g = [q * l * l / 12.0, 0.0, q * l / 2.0, 0.0, 0.0]
         else:
             g = [q * l * l / 8.0, 0.0, q * l / 2.0, 0.0, 0.0]
@@ -342,13 +346,13 @@ def asw_per_s(member: dict[str, Any]) -> float:
 
 
 def layer_bars(member: dict[str, Any], d: float) -> list[tuple[float, float]]:
-    """🔩️ Bars as (distance u from the top fibre, area): top layers at cover + phi/2, the others at the effective depth."""
-    cover = float(member.get("cover", 0.0))
+    """🔩️ Bars as (distance u from the top fibre, area): top layers at cover + link + phi/2, since the cover is that of the links, the others at the effective depth, but never lower than cover + link + phi/2 above the bottom fibre."""
+    cover = float(member.get("cover", 0.0)) + float((member.get("stirrups") or {}).get("diameter", 0.0))
     bars = []
     for layer in member.get("longitudinal") or []:
         dia = float(layer.get("diameter", 0.0))
         area = float(layer.get("count", 0.0)) * math.pi * (dia * 0.5) ** 2
-        bars.append((cover + dia * 0.5 if layer.get("position") == "Top" else d, area))
+        bars.append((cover + dia * 0.5 if layer.get("position") == "Top" else min(d, float(member.get("height", 0.0)) - cover - dia * 0.5), area))
     return bars
 
 
@@ -589,18 +593,19 @@ def evaluate(snap: dict[str, Any]) -> dict[str, Any]:
                 face = lambda a: min((c1 / 2.0) / abs(math.cos(a)) if abs(math.cos(a)) > 1e-12 else math.inf, (c2 / 2.0) / abs(math.sin(a)) if abs(math.sin(a)) > 1e-12 else math.inf)
                 at = lambda r, k: ((face(r["angle"]) + r["spacingFirst"] + k * r["spacingRadial"]) * math.cos(r["angle"]), (face(r["angle"]) + r["spacingFirst"] + k * r["spacingRadial"]) * math.sin(r["angle"]))
                 s_r = max([r["spacingRadial"] for r in rows if r["count"] > 1] or [0.0])
-                s0 = min(r["spacingFirst"] for r in rows)
+                first = max(max(r["spacingFirst"] / (0.5 * d), 0.3 * d / max(r["spacingFirst"], 1e-9) if r["spacingFirst"] < 0.3 * d else 0.0) for r in rows)
                 s_t, outside = 0.0, False
                 for k in range(max(r["count"] for r in rows)):
                     here = [r for r in rows if r["count"] > k]
                     outside = outside or any((pos in ("edge", "wallend") and at(r, k)[0] > c1 / 2.0 + 1e-9) or (pos == "corner" and (at(r, k)[0] > c1 / 2.0 + 1e-9 or at(r, k)[1] > c2 / 2.0 + 1e-9)) for r in here)
-                    pairs = len(here) if pos not in ("edge", "wallend", "corner") and len(here) > 2 else max(len(here) - 1, 0)
+                    pairs = len(here) if pos not in ("edge", "wallend", "corner") else max(len(here) - 1, 0)
                     for j in range(pairs):
                         a, b = here[j], here[(j + 1) % len(here)]
                         radius = a["spacingFirst"] + k * a["spacingRadial"]
-                        s_t = max(s_t, math.dist(at(a, k), at(b, k)) / ((1.5 if radius <= 2.0 * d else 2.0) * d))
-                low = 0.3 * d / max(s0, 1e-9) if s0 < 0.3 * d else 0.0
-                checks.append({"id": f"en1992.9.4.3.studs.{mid}", "utilization": max(s0 / (0.5 * d), low, s_r / (0.75 * d), s_t, 1.0 + 1e-6 if outside else 0.0)})
+                        around = len(here) == 1 or (b["angle"] - a["angle"]) % (2.0 * math.pi) >= math.pi - 1e-9
+                        chord = math.hypot(*at(a, k)) + math.hypot(*at(b, k)) if around else math.dist(at(a, k), at(b, k))
+                        s_t = max(s_t, chord / ((1.5 if radius <= 2.0 * d else 2.0) * d))
+                checks.append({"id": f"en1992.9.4.3.studs.{mid}", "utilization": max(first, s_r / (0.75 * d), s_t, 1.0 + 1e-6 if outside else 0.0)})
 
     checks = [c for c in checks if not c["id"].startswith(MOVED_TO_CATALOGUE_ORACLE)]
     return {"checks": checks, "params": {"gamma_c": p["gamma_c"], "gamma_s": p["gamma_s"], "alpha_cc": p["alpha_cc"]}}

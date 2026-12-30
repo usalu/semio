@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "exact-page",
+      "page": true,
+      "changed": "none",
+      "expected": true
+    },
+    {
+      "name": "exact-ack",
+      "page": false,
+      "changed": "none",
+      "expected": true
+    },
+    {
+      "name": "wrong-origin",
+      "page": true,
+      "changed": "origin",
+      "expected": false
+    },
+    {
+      "name": "wrong-generation",
+      "page": true,
+      "changed": "generation",
+      "expected": false
+    },
+    {
+      "name": "wrong-instance",
+      "page": true,
+      "changed": "instance",
+      "expected": false
+    },
+    {
+      "name": "wrong-sequence",
+      "page": true,
+      "changed": "sequence",
+      "expected": false
+    },
+    {
+      "name": "cancelled",
+      "page": true,
+      "changed": "cancelled",
+      "expected": false
+    },
+    {
+      "name": "unexpected-effect",
+      "page": true,
+      "changed": "effects",
+      "expected": false
+    },
+    {
+      "name": "terminal",
+      "page": true,
+      "changed": "terminal",
+      "expected": false
+    }
+  ]
+}

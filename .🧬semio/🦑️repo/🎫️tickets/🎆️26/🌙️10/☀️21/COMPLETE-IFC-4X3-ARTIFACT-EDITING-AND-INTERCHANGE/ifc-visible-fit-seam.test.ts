@@ -1,0 +1,20 @@
+import {test,expect} from "bun:test";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {createRequire} from "node:module";
+import {Box3,Vector3} from "three";
+import cases from "./ifc-visible-fit-cases.json";
+import schema from "./ifc-visible-fit-cases.schema.json";
+import {source} from "./ifc-visible-fit-overlay.ts";
+const file=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts");
+test("visible bounds use existing mesh boxes and respect work and empty cases",async()=>{
+ const Ajv=createRequire(import.meta.url)("ajv/dist/2020").default;expect(new Ajv().validate(schema,cases)).toBe(true);
+ const original=readFileSync(file,"utf8"),s=source(original),start=s.indexOf("async function applyModelVisibility("),end=s.indexOf("function changeVisibility(",start);if(start<0||end<0)throw Error("anchor");
+ const code=new Bun.Transpiler({loader:"ts"}).transformSync(s.slice(start,end));let checkpoints=0;const api=new Function("ifcCheckpoint",`${code};return applyModelVisibility`)(async(control:any)=>{checkpoints++;control.signal.throwIfAborted()});
+ const near={productId:1n,positions:[1],indices:[0,0,0]},far={productId:2n,positions:[1],indices:[0,0,0]},both=new Box3().setFromPoints([new Vector3(...cases.near.min as [number,number,number]),new Vector3(...cases.near.max as [number,number,number]),new Vector3(...cases.far.min as [number,number,number]),new Vector3(...cases.far.max as [number,number,number])]);
+ const view={meshes:[near,far],meshBounds:new Map([[near,cases.near],[far,cases.far]]),bounds:{min:both.min.toArray(),max:both.max.toArray()},center:[50,0,0],radius:52},products=new Map([["1",near],["2",far]]),signal=new AbortController().signal;
+ const result=await api(view,products,new Set(["2"]),{signal});expect(result.view.bounds).toEqual(cases.expected);expect(result.view.center).toBe(view.center);expect(result.view.radius).toBe(view.radius);expect(result.view.meshes).toEqual([near]);expect(view.bounds.max[0]).toBe(102);expect(checkpoints).toBeGreaterThan(0);
+ expect(await api(view,products,new Set(),{signal})).toBeUndefined();const empty=await api(view,products,new Set(["1","2"]),{signal});expect(empty.view.meshes).toEqual([]);expect(empty.view.bounds).toBe(view.bounds);
+ const missing={...view,meshBounds:new Map([[far,cases.far]])},fallback=await api(missing,products,new Set(["2"]),{signal});expect(fallback.view.bounds).toBe(view.bounds);
+ const abort=new AbortController();abort.abort();await expect(api(view,products,new Set(["2"]),{signal:abort.signal})).rejects.toThrow();
+});

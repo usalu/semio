@@ -1,0 +1,1758 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
+@@ -117,12 +117,9 @@
+         }
+         "dxf" => {
+             let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&String::from_utf8_lossy(&bytes)).map_err(|error| unreadable(error.to_string()))?;
+-            let drawing = semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&document, DrawingAxis::Page);
+-            let drawn: usize = drawing.layers.iter().map(|layer| count(&layer.root) - 1).sum();
+-            if drawn < document.entities.len() {
+-                note(&mut notices, "dxf-entities-left-out", "Block references and unsupported DXF entities are left out.", "Blockreferenzen und nicht unterstützte DXF-Elemente werden weggelassen.");
+-            }
+-            drawing
++            let Noticed { value, notices: found } = semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf_reporting(&document, DrawingAxis::Page);
++            notices = found;
++            value
+         }
+         _ => {
+             note(&mut notices, "pdf-text-only", "Only the text of a PDF page is read.", "Von einer PDF-Seite wird nur der Text gelesen.");
+@@ -247,7 +244,7 @@
+         None => {}
+     }
+     if let Some(color) = style.stroke {
+-        let width = style.stroke_width.unwrap_or(1.0).max(0.0);
++        let width = style.stroke_width.or(outline).unwrap_or(1.0).max(0.0);
+         let _ = write!(out, ",\"stroke\":{{\"color\":{},\"width\":{}", numbers(&rgba(color), digits), number(width, digits));
+         match paint.cap {
+             Some(DrawLineCap::Round) => out.push_str(",\"cap\":\"round\""),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🔣️.json
+@@ -15,7 +15,7 @@
+     "name": "plan.dxf",
+     "content": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n10\n21\n10\n0\nCIRCLE\n8\n0\n10\n5\n20\n5\n40\n2\n0\nINSERT\n8\n0\n2\nblock\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n",
+     "notices": [
+-      "import.drawing.dxf-entities-left-out",
++      "import.dxf.block-missing",
+       "import.drawing.default-outline"
+     ],
+     "paths": [
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖋️dxf/🏅️standards/🔖️r12/🪆️subsets/📰️header/🚪️io/📝️text/📸️snapshot/🦀️.rs
+@@ -166,7 +166,7 @@
+ /// truth (contrast with the pre-overhaul model).
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn tokenize_dxf(text: &str) -> Result<Vec<DxfTag>, String> {
+-    let raw: Vec<&str> = text.lines().map(|l| l.trim_end_matches('\r')).collect();
++    let raw: Vec<&str> = text.strip_prefix('\u{feff}').unwrap_or(text).lines().map(|l| l.trim_end_matches('\r')).collect();
+     let mut tags = Vec::new();
+     let mut i = 0usize;
+     while i < raw.len() {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧪️tests/🦀️.rs
+@@ -293,3 +293,28 @@
+         assert_eq!(back.styles.iter().find(|held| &held.name == style).and_then(|held| held.fill), fill, "{}", case["name"]);
+     }
+ }
++
++/// 🔁️ What the DXF writer states comes back: layers and their visibility, colours, widths, fills, bulges and text colour.
++#[test]
++fn our_dxf_export_reads_back_with_its_layers_colours_and_widths() {
++    let red = SemioRgba { r: 1.0, g: 0.0, b: 0.0, a: 1.0 };
++    let at = |x, y| SemioPoint2 { x, y };
++    let line = DrawNode::Path { segments: vec![PathSegment::MoveTo { to: at(10.0, 10.0) }, PathSegment::ArcTo { rx: 10.0, ry: 10.0, x_rotation: 0.0, large_arc: false, sweep: true, to: at(30.0, 10.0) }], style: Some("ink".into()) };
++    let label = DrawNode::Text { value: "A".into(), at: at(5.0, 40.0), style: Some("paint".into()), metadata: None };
++    let mut sent = drawing(vec![line, label]);
++    sent.styles.push(DrawStyle { name: "ink".into(), stroke: Some(red), stroke_width: Some(2.0), ..DrawStyle::default() });
++    sent.styles.push(DrawStyle { name: "paint".into(), fill: Some(red), ..DrawStyle::default() });
++    sent.layers[0].visible = false;
++    let back = decode_drawing(&crate::encode_drawing(&sent, SemioDrawingFormat::Dxf).expect("dxf"), SemioDrawingFormat::Dxf).expect("import");
++    assert!(back.notices.is_empty(), "{:?}", back.notices);
++    let back = back.value;
++    assert_eq!((back.canvas.width, back.canvas.height), (sent.canvas.width, sent.canvas.height));
++    assert_eq!((back.layers[0].id.as_str(), back.layers[0].visible), (sent.layers[0].id.as_str(), false));
++    let DrawNode::Group { children, .. } = &back.layers[0].root else { panic!("layer group") };
++    let style = |name: &Option<String>| back.styles.iter().find(|style| Some(&style.name) == name.as_ref()).expect("style").clone();
++    let [DrawNode::Path { segments, style: stroked }, DrawNode::Text { value, style: painted, .. }] = &children[..] else { panic!("{children:?}") };
++    let [PathSegment::MoveTo { to: from }, PathSegment::ArcTo { rx, sweep, to, .. }] = &segments[..] else { panic!("{segments:?}") };
++    assert_eq!((*from, *to, *sweep, value.as_str()), (at(10.0, 10.0), at(30.0, 10.0), true, "A"));
++    assert!((rx - 10.0).abs() < 1e-9);
++    assert_eq!((style(stroked).stroke, style(stroked).stroke_width, style(painted).fill), (Some(red), Some(2.0), Some(red)));
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -200,7 +200,7 @@
+     out
+ }
+ 
+-fn text_entities(value: &str, at: SemioPoint2, metadata: Option<&DrawingSourceTextMetadata>, matrix: &Affine, axis: DrawingAxis, height: f64, layer: &str, out: &mut Vec<DxfEntity>, losses: &mut Vec<Notice>) {
++fn text_entities(value: &str, at: SemioPoint2, style: Option<&DrawStyle>, metadata: Option<&DrawingSourceTextMetadata>, matrix: &Affine, axis: DrawingAxis, height: f64, layer: &str, out: &mut Vec<DxfEntity>, losses: &mut Vec<Notice>) {
+     let size = text_size(metadata).unwrap_or_else(|| {
+         note_loss(losses, DrawingLossCode::TextSizeDefaulted, value);
+         DEFAULT_TEXT_SIZE
+@@ -216,7 +216,8 @@
+     let width_factor = advance * advance / determinant.abs();
+     let rotation = (axis.sign() * b).atan2(a).to_degrees().rem_euclid(360.0);
+     let oblique = (axis.sign() * (a * c + b * d) / determinant.abs()).atan().to_degrees();
+-    let mut codes = Vec::new();
++    let (fill, stroke) = stated_paints(style, losses);
++    let mut codes: Vec<_> = fill.or(stroke).map(nearest_aci).filter(|index| *index != 7).map(|index| (62, DxfValue::Int { value: i64::from(index) })).into_iter().collect();
+     if rotation.abs() > 1e-9 && (rotation - 360.0).abs() > 1e-9 {
+         codes.push((50, DxfValue::Double { value: rotation }));
+     }
+@@ -360,7 +361,7 @@
+             }
+         }
+         DrawNode::Path { segments, style } => path_entities(segments, style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name)), matrix, axis, height, layer, out, losses),
+-        DrawNode::Text { value, at, metadata, .. } => text_entities(value, *at, metadata.as_ref(), matrix, axis, height, layer, out, losses),
++        DrawNode::Text { value, at, style, metadata } => text_entities(value, *at, style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name)), metadata.as_ref(), matrix, axis, height, layer, out, losses),
+         DrawNode::Image { mime, .. } => note_loss(losses, DrawingLossCode::ImageDropped, mime),
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@ -44,3 +44,4 @@
+ [dev-dependencies]
++dxf = { version = "0.6" }
+ resvg = { workspace = true }
+ serde_json = { workspace = true }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
+@@ -80,7 +80,7 @@
+     let text = || std::str::from_utf8(bytes).map_err(|e| e.to_string());
+     match format {
+         SemioDrawingFormat::Svg => drawing_from_svg_text(text()?),
+-        SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map(Noticed::plain).map_err(|e| e.to_string()),
++        SemioDrawingFormat::Dxf => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDxf::deserialize_noticed(&semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(text()?)?)).map_err(|e| e.to_string()),
+         SemioDrawingFormat::Dwg => ::semio_framework_async::poll::resolve_ready(SemioDrawingFromDwg::deserialize(&semio_s_artifact_stdio_dwg_read::standards::v_ac1024::subsets::any::io::import::decode_dwg(bytes)?)).map(Noticed::plain).map_err(|e| e.to_string()),
+         SemioDrawingFormat::Png => Err("semio/drawing←png: a raster carries no vector geometry".into()),
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -1,102 +1,216 @@
+-//! 📥️ `dxf` (r12) → `s.stdio.semio/v1/drawing` — real, honest ENTITY-to-PATH translation (dxf is
+-//! entity-shaped, `drawing` is path-shaped — see the master plan's own framing). Each real DXF
+-//! entity kind becomes an EXACT `DrawNode::Path` (circle/arc via true elliptical arcs, not
+-//! polygon approximation), grouped one `DrawLayer` per real on-disk DXF layer NAME (declared in
+-//! `TABLES/LAYER` or not — this leaf buckets by whatever `layer` string an entity actually
+-//! carries, so undeclared-but-used layers still keep their geometry).
++//! 📥️ `dxf` (r12 model, later entity kinds read from its retained group codes) → `s.stdio.semio/v1/drawing`, one `DrawLayer`
++//! per DXF layer name. The drawing is built in the file's `y`-up coordinates and, read as a page, mirrored about `$EXTMAX`
++//! or the top of the content.
+ //!
+-//! Honest lossy points (documented, never fabricated):
+-//! - DXF is y-up. Read as a page (y-down) every point becomes `(x, top - y)`, where `top` is
+-//!   `$EXTMAX` (also the canvas size) or, without it, the highest entity point; read as a world
+-//!   ([`DrawingAxis::World`]) every point stays as it is.
+-//! - `z` is dropped (drawing is 2D-only, matching the cad↔dxf bridge's own dimensionality note).
+-//! - `BLOCKS`/`INSERT` (block instancing) has no equivalent in `DrawNode`'s flat recursive scene
+-//!   graph (no instance-reference node kind) — both are dropped. Use the cad↔dxf bridge instead
+-//!   when block/insert fidelity matters (this is an architectural choice, not an oversight — cad
+-//!   is entity+block shaped, drawing is scene-graph shaped, per the master plan).
+-//! - `TEXT`'s height, rotation, width factor, oblique angle and mirroring become the text size and
+-//!   transform; `\U+XXXX` and `%%%` are decoded. Polyline bulges become exact arcs.
+-//! - `SOLID`'s 4-point quad becomes a closed 4-line `Path` — exact, not approximated.
+-//! - `ELLIPSE` becomes exact arcs. A `SPLINE` given by control points becomes exact Béziers up to degree 3, and 16 lines
+-//!   per knot span when it is rational or of higher degree; a spline given by fit points only is dropped.
+-//! - Every OTHER unmodeled `DxfEntity::Other` kind (3DFACE, POINT, DIMENSION, …) is dropped — no
+-//!   raw-retention path node kind exists on `DrawNode`.
++//! Read: LINE, CIRCLE, ARC, ELLIPSE (exact arcs), POLYLINE and LWPOLYLINE (bulges as exact arcs), SOLID, SPLINE (control
++//! points as Béziers, fit points as an interpolating cubic), HATCH boundaries, TEXT, ATTRIB, MTEXT and INSERT of blocks
++//! (nested, scaled, rotated, arrayed). Colours are the true colour, the colour index or those of the layer or block; an
++//! entity in the default colour states no style. What a drawing cannot keep is reported as a [`Notice`], nothing is
++//! refused; `z` is dropped.
++//!
++//! @see https://help.autodesk.com/view/OARX/2024/ENU/?guid=GUID-235B22E0-A567-4CF6-92D3-38A2306D73F3 — DXF reference.
+ 
+-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint2;
+-use semio_s_artifact_stdio_semio_base::schema::geometry::SemioTransform;
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawLayer, DrawNode, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
++use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioPoint2, SemioRgba, SemioTransform};
++use semio_s_artifact_stdio_semio_drawing::io::refusal::{Notice, Noticed};
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::{aci_rgb, arc_to_cubics, compose_affine, mirrored_y, transform_point, Affine, DrawingAxis};
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawCanvas, DrawFillRule, DrawLayer, DrawNode, DrawPaint, DrawStyle, DrawingSourceTextMetadata, DrawingSourceTextSize, DrawingTextAffine, PathSegment, SemioDrawingSnapshot, STDIO_SEMIODRAWING_DOCUMENT_SCHEMA};
+ use {semio_plugin::ArtifactDeserializer,semio_framework_artifact_reference::Dialect,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+-use semio_s_artifact_stdio_dxf::{schema::snapshot::{DxfEntity, DxfValue}, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfSnapshot};
++use semio_s_artifact_stdio_dxf::{schema::snapshot::{DxfBlock, DxfEntity, DxfValue}, DxfArc, DxfCircle, DxfInsert, DxfLine, DxfOther, DxfPolyline, DxfSolid, DxfText, DxfSnapshot};
++use std::collections::{BTreeSet, HashMap};
+ 
+ const FROM_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.dxf", standard: StandardId("r12"), subset: SubsetId::ANY };
+ const INTO_DIALECT: Dialect = Dialect { artifact_kind: "s.stdio.semio", standard: StandardId("v1"), subset: SubsetId("drawing") };
+ 
+-//#region 🔖️Geometry
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn ellipse_path(cx: f64, cy: f64, r: f64) -> Vec<PathSegment> {
+-    vec![
+-        PathSegment::MoveTo { to: SemioPoint2 { x: cx + r, y: cy } },
+-        PathSegment::ArcTo { rx: r, ry: r, x_rotation: 0.0, large_arc: true, sweep: true, to: SemioPoint2 { x: cx - r, y: cy } },
+-        PathSegment::ArcTo { rx: r, ry: r, x_rotation: 0.0, large_arc: true, sweep: true, to: SemioPoint2 { x: cx + r, y: cy } },
+-        PathSegment::Close,
+-    ]
++/// 📏️ The most nodes block expansion adds; what follows is left out and reported.
++const MAXIMUM_NODES: usize = 100_000;
++/// 📏️ The deepest nesting of block inserts that is expanded.
++const BLOCK_DEPTH: usize = 16;
++const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
++
++//#region 🔖️Codes
++fn value_number(value: &DxfValue) -> Option<f64> {
++    match value {
++        DxfValue::Double { value } => Some(*value),
++        DxfValue::Int { value } => Some(*value as f64),
++        DxfValue::Str { value } => value.trim().parse().ok(),
++        DxfValue::Point { value } => Some(value[0]),
++    }
++    .filter(|value: &f64| value.is_finite())
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn arc_path(cx: f64, cy: f64, r: f64, start_deg: f64, end_deg: f64, axis: DrawingAxis, top: f64) -> Vec<PathSegment> {
+-    let at = |degrees: f64| SemioPoint2 { x: cx + r * degrees.to_radians().cos(), y: axis.map_y(cy + r * degrees.to_radians().sin(), top) };
+-    let large_arc = (end_deg - start_deg).rem_euclid(360.0) > 180.0;
+-    vec![PathSegment::MoveTo { to: at(start_deg) }, PathSegment::ArcTo { rx: r, ry: r, x_rotation: 0.0, large_arc, sweep: axis.sign() > 0.0, to: at(end_deg) }]
++/// 🔢️ Every number an entity states under `code`, in file order.
++fn coded(codes: &[(i32, DxfValue)], code: i32) -> Vec<f64> {
++    codes.iter().filter(|(key, _)| *key == code).filter_map(|(_, value)| value_number(value)).collect()
+ }
+ 
++fn stated(codes: &[(i32, DxfValue)], code: i32) -> Option<f64> {
++    codes.iter().find(|(key, _)| *key == code).and_then(|(_, value)| value_number(value))
++}
++
++fn first(codes: &[(i32, DxfValue)], code: i32, otherwise: f64) -> f64 {
++    stated(codes, code).unwrap_or(otherwise)
++}
++
++fn string(codes: &[(i32, DxfValue)], code: i32) -> &str {
++    codes.iter().find_map(|(key, value)| match value {
++        DxfValue::Str { value } if *key == code => Some(value.as_str()),
++        _ => None,
++    }).unwrap_or("")
++}
++
++/// 🔎️ A forward reader of the repeated group codes of one entity.
++struct Cursor<'a> {
++    codes: &'a [(i32, DxfValue)],
++    at: usize,
++}
++
++impl Cursor<'_> {
++    /// ⏭️ The value of the next `code`, skipping what lies before it.
++    fn seek(&mut self, code: i32) -> Option<f64> {
++        let found = self.codes.get(self.at..)?.iter().position(|(key, _)| *key == code)?;
++        self.at += found + 1;
++        value_number(&self.codes[self.at - 1].1)
++    }
++
++    /// 👀️ The value of `code` only when it comes next.
++    fn next(&mut self, code: i32) -> Option<f64> {
++        let (key, value) = self.codes.get(self.at)?;
++        (*key == code).then(|| {
++            self.at += 1;
++            value_number(value)
++        })?
++    }
++
++    fn point(&mut self, x: i32, y: i32) -> Option<[f64; 2]> {
++        Some([self.seek(x)?, self.seek(y)?])
++    }
++}
++//#endregion 🔖️Codes
++
++//#region 🔖️Geometry
++fn at(p: [f64; 2]) -> SemioPoint2 {
++    SemioPoint2 { x: p[0], y: p[1] }
++}
++
+ /// 🌙️ One polyline edge: a straight line, or the circular arc its bulge `tan(angle / 4)` states.
+-fn edge(from: SemioPoint2, to: SemioPoint2, bulge: f64, axis: DrawingAxis) -> PathSegment {
++fn edge(from: SemioPoint2, to: SemioPoint2, bulge: f64) -> PathSegment {
+     let chord = (to.x - from.x).hypot(to.y - from.y);
+     if bulge == 0.0 || chord == 0.0 {
+         return PathSegment::LineTo { to };
+     }
+     let radius = chord * (1.0 + bulge * bulge) / (4.0 * bulge.abs());
+-    PathSegment::ArcTo { rx: radius, ry: radius, x_rotation: 0.0, large_arc: bulge.abs() > 1.0, sweep: bulge * axis.sign() > 0.0, to }
++    PathSegment::ArcTo { rx: radius, ry: radius, x_rotation: 0.0, large_arc: bulge.abs() > 1.0, sweep: bulge > 0.0, to }
+ }
+-//#endregion 🔖️Geometry
+ 
+-//#region 🔖️RetainedCurves
+-/// 🔢️ Every number an untyped entity states under `code`, in file order.
+-fn coded(codes: &[(i32, DxfValue)], code: i32) -> Vec<f64> {
+-    codes.iter().filter(|(key, _)| *key == code).filter_map(|(_, value)| match value {
+-        DxfValue::Double { value } => Some(*value),
+-        DxfValue::Int { value } => Some(*value as f64),
+-        _ => None,
+-    }).collect()
++/// 🥚️ The point at parameter `t` of the ellipse about `centre` with the half axes `u` and `v`.
++fn on_ellipse(centre: [f64; 2], u: [f64; 2], v: [f64; 2], t: f64) -> SemioPoint2 {
++    SemioPoint2 { x: centre[0] + t.cos() * u[0] + t.sin() * v[0], y: centre[1] + t.cos() * u[1] + t.sin() * v[1] }
+ }
+ 
+-fn first(codes: &[(i32, DxfValue)], code: i32, otherwise: f64) -> f64 {
+-    coded(codes, code).first().copied().unwrap_or(otherwise)
+-}
+-
+-/// 🥚️ An `ELLIPSE` (R13): centre, major axis, axis ratio and the parameter range, counter-clockwise about its normal.
+-fn ellipse_arcs(codes: &[(i32, DxfValue)], axis: DrawingAxis, top: f64) -> Option<Vec<PathSegment>> {
+-    let (cx, cy, mx, my) = (first(codes, 10, 0.0), first(codes, 20, 0.0), first(codes, 11, 0.0), first(codes, 21, 0.0));
+-    let (ratio, start, end) = (first(codes, 40, 1.0), first(codes, 41, 0.0), first(codes, 42, std::f64::consts::TAU));
+-    let turn = if first(codes, 230, 1.0) < 0.0 { -1.0 } else { 1.0 };
+-    let (rx, ry) = (mx.hypot(my), mx.hypot(my) * ratio.abs());
+-    if !(rx > 0.0 && ry > 0.0 && rx.is_finite() && ry.is_finite() && start.is_finite() && end.is_finite()) {
++/// 🌀️ The arcs from parameter `start` over `span` radians (negative runs clockwise); a full turn is closed in two halves.
++fn turn(centre: [f64; 2], u: [f64; 2], v: [f64; 2], start: f64, span: f64) -> Option<Vec<PathSegment>> {
++    let (rx, ry) = (u[0].hypot(u[1]), v[0].hypot(v[1]));
++    if !(rx > 0.0 && ry > 0.0 && rx.is_finite() && ry.is_finite() && start.is_finite() && span.is_finite()) {
+         return None;
+     }
+-    let at = |t: f64| SemioPoint2 { x: cx + t.cos() * mx - t.sin() * turn * my * ratio.abs(), y: axis.map_y(cy + t.cos() * my + t.sin() * turn * mx * ratio.abs(), top) };
+-    let span = (end - start).rem_euclid(std::f64::consts::TAU);
+-    let full = span < 1e-9 || std::f64::consts::TAU - span < 1e-9;
+-    let arc = |to: f64, large_arc: bool| PathSegment::ArcTo { rx, ry, x_rotation: axis.sign() * my.atan2(mx).to_degrees(), large_arc, sweep: turn * axis.sign() > 0.0, to: at(to) };
+-    let mut segments = vec![PathSegment::MoveTo { to: at(start) }];
+-    if full {
+-        segments.extend([arc(start + std::f64::consts::PI, false), arc(start + std::f64::consts::TAU, false), PathSegment::Close]);
++    let x_rotation = if rx == ry { 0.0 } else { u[1].atan2(u[0]).to_degrees() };
++    let ccw = (span > 0.0) == (u[0] * v[1] - u[1] * v[0] > 0.0);
++    let arc = |to: f64, large_arc: bool| PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep: ccw, to: on_ellipse(centre, u, v, to) };
++    let mut segments = vec![PathSegment::MoveTo { to: on_ellipse(centre, u, v, start) }];
++    if span.abs() > std::f64::consts::TAU - 1e-9 {
++        segments.extend([arc(start + span / 2.0, false), arc(start + span, false), PathSegment::Close]);
+     } else {
+-        segments.push(arc(start + span, span > std::f64::consts::PI));
++        segments.push(arc(start + span, span.abs() > std::f64::consts::PI));
+     }
+     Some(segments)
+ }
+ 
++/// 🔁️ The counter-clockwise sweep from `start` to `end`, a full turn when they meet.
++fn sweep_between(start: f64, end: f64) -> f64 {
++    let span = (end - start).rem_euclid(std::f64::consts::TAU);
++    if span < 1e-9 { std::f64::consts::TAU } else { span }
++}
++
++fn circle_path(cx: f64, cy: f64, r: f64) -> Vec<PathSegment> {
++    let half = |x: f64| PathSegment::ArcTo { rx: r, ry: r, x_rotation: 0.0, large_arc: true, sweep: false, to: SemioPoint2 { x, y: cy } };
++    vec![PathSegment::MoveTo { to: SemioPoint2 { x: cx + r, y: cy } }, half(cx - r), half(cx + r), PathSegment::Close]
++}
++
++/// 🥚️ An `ELLIPSE`: centre, major axis, axis ratio and the parameter range, counter-clockwise about its normal.
++fn ellipse_arcs(codes: &[(i32, DxfValue)]) -> Option<Vec<PathSegment>> {
++    let centre = [first(codes, 10, 0.0), first(codes, 20, 0.0)];
++    let u = [first(codes, 11, 0.0), first(codes, 21, 0.0)];
++    let side = if first(codes, 230, 1.0) < 0.0 { -1.0 } else { 1.0 };
++    let ratio = side * first(codes, 40, 1.0).abs();
++    let (start, end) = (first(codes, 41, 0.0), first(codes, 42, std::f64::consts::TAU));
++    turn(centre, u, [-u[1] * ratio, u[0] * ratio], start, sweep_between(start, end))
++}
++
++/// 🧭️ `segments` under an affine placement; arcs stay exact arcs under any scale, shear or mirror.
++fn placed(segments: &[PathSegment], m: &Affine) -> Vec<PathSegment> {
++    if *m == IDENTITY {
++        return segments.to_vec();
++    }
++    let [a, b, c, d, _, _] = *m;
++    let map = |p: SemioPoint2| at(transform_point(m, [p.x, p.y]));
++    segments
++        .iter()
++        .map(|segment| match *segment {
++            PathSegment::MoveTo { to } => PathSegment::MoveTo { to: map(to) },
++            PathSegment::LineTo { to } => PathSegment::LineTo { to: map(to) },
++            PathSegment::QuadTo { c, to } => PathSegment::QuadTo { c: map(c), to: map(to) },
++            PathSegment::CubicTo { c1, c2, to } => PathSegment::CubicTo { c1: map(c1), c2: map(c2), to: map(to) },
++            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => {
++                let (sin, cos) = x_rotation.to_radians().sin_cos();
++                let (m00, m10) = ((a * cos + c * sin) * rx, (b * cos + d * sin) * rx);
++                let (m01, m11) = ((c * cos - a * sin) * ry, (d * cos - b * sin) * ry);
++                let (e, f, g, h) = ((m00 + m11) / 2.0, (m00 - m11) / 2.0, (m10 + m01) / 2.0, (m10 - m01) / 2.0);
++                let (q, r) = (e.hypot(h), f.hypot(g));
++                let (major, minor) = (q + r, (q - r).abs());
++                if minor <= 1e-12 * major {
++                    return PathSegment::LineTo { to: map(to) };
++                }
++                let x_rotation = if r <= 1e-9 * q || q <= 1e-9 * r { 0.0 } else { ((h.atan2(e) + g.atan2(f)) / 2.0).to_degrees() };
++                PathSegment::ArcTo { rx: major, ry: minor, x_rotation, large_arc, sweep: sweep != (a * d - b * c < 0.0), to: map(to) }
++            }
++            PathSegment::Close => PathSegment::Close,
++        })
++        .collect()
++}
++
++/// 🧭️ The plane of an entity given in its own coordinate system (the arbitrary axis algorithm), and whether it is tilted
++/// out of the drawing plane.
++fn plane(codes: &[(i32, DxfValue)], elevation: f64) -> (Affine, bool) {
++    let n = [first(codes, 210, 0.0), first(codes, 220, 0.0), first(codes, 230, 1.0)];
++    let length = (n[0] * n[0] + n[1] * n[1] + n[2] * n[2]).sqrt();
++    if n == [0.0, 0.0, 1.0] || !(length > 0.0) {
++        return (IDENTITY, false);
++    }
++    let [x, y, z] = n.map(|side| side / length);
++    let ax = if x.abs() < 1.0 / 64.0 && y.abs() < 1.0 / 64.0 { [z, 0.0, -x] } else { [-y, x, 0.0] };
++    let norm = (ax[0] * ax[0] + ax[1] * ax[1] + ax[2] * ax[2]).sqrt();
++    let [i, j, k] = ax.map(|side| side / norm);
++    ([i, j, y * k - z * j, z * i - x * k, elevation * x, elevation * y], x.abs() > 1e-9 || y.abs() > 1e-9)
++}
++
++/// 📐️ The chain through `vertices` of `(point, bulge)`.
++fn chain(vertices: &[([f64; 2], f64)], closed: bool) -> Vec<PathSegment> {
++    let Some(&(start, _)) = vertices.first() else { return Vec::new() };
++    let mut segments = vec![PathSegment::MoveTo { to: at(start) }];
++    segments.extend(vertices.windows(2).map(|pair| edge(at(pair[0].0), at(pair[1].0), pair[0].1)));
++    if closed {
++        if let Some(&(last, bulge)) = vertices.last() {
++            if bulge != 0.0 {
++                segments.push(edge(at(last), at(start), bulge));
++            }
++        }
++        segments.push(PathSegment::Close);
++    }
++    segments
++}
++//#endregion 🔖️Geometry
++
++//#region 🔖️Curves
+ /// 🌸️ The de Boor value of knot span `span` with one parameter per level, in homogeneous coordinates.
+ fn blossom(knots: &[f64], points: &[[f64; 3]], span: usize, parameters: &[f64]) -> [f64; 3] {
+     let degree = parameters.len();
+@@ -112,24 +226,22 @@
+     d[degree]
+ }
+ 
+-/// 〰️ A `SPLINE` (R13) given by its degree, knots, control points and weights.
+-fn spline_path(codes: &[(i32, DxfValue)], axis: DrawingAxis, top: f64) -> Option<Vec<PathSegment>> {
+-    let degree = first(codes, 71, 3.0) as usize;
+-    let (knots, xs, ys, weights) = (coded(codes, 40), coded(codes, 10), coded(codes, 20), coded(codes, 41));
+-    let count = xs.len();
+-    if !(1..=25).contains(&degree) || count <= degree || ys.len() != count || knots.len() != count + degree + 1 || knots.windows(2).any(|pair| !(pair[0] <= pair[1])) {
++/// 〰️ A spline by degree, knots, homogeneous control points; the flag says whether it had to be sampled.
++fn bspline(degree: usize, knots: &[f64], points: &[[f64; 3]]) -> Option<(Vec<PathSegment>, bool)> {
++    let count = points.len();
++    if !(1..=25).contains(&degree) || count <= degree || knots.len() != count + degree + 1 || knots.windows(2).any(|pair| !(pair[0] <= pair[1])) {
+         return None;
+     }
+-    let rational = weights.len() == count && weights.iter().any(|weight| *weight != weights[0]);
+-    let points: Vec<[f64; 3]> = (0..count).map(|i| { let w = if rational { weights[i] } else { 1.0 }; [xs[i] * w, ys[i] * w, w] }).collect();
+-    let place = |p: [f64; 3]| SemioPoint2 { x: p[0] / p[2], y: axis.map_y(p[1] / p[2], top) };
++    let rational = points.iter().any(|point| point[2] != points[0][2]);
++    let place = |p: [f64; 3]| SemioPoint2 { x: p[0] / p[2], y: p[1] / p[2] };
+     let mut segments: Vec<PathSegment> = Vec::new();
++    let mut sampled = false;
+     for span in degree..count {
+         let (a, b) = (knots[span], knots[span + 1]);
+         if a >= b {
+             continue;
+         }
+-        let bezier = |ends: usize| place(blossom(&knots, &points, span, &(0..degree).map(|i| if i < degree - ends { a } else { b }).collect::<Vec<_>>()));
++        let bezier = |ends: usize| place(blossom(knots, points, span, &(0..degree).map(|i| if i < degree - ends { a } else { b }).collect::<Vec<_>>()));
+         if segments.is_empty() {
+             segments.push(PathSegment::MoveTo { to: bezier(0) });
+         }
+@@ -137,147 +249,751 @@
+             1 if !rational => segments.push(PathSegment::LineTo { to: bezier(1) }),
+             2 if !rational => segments.push(PathSegment::QuadTo { c: bezier(1), to: bezier(2) }),
+             3 if !rational => segments.push(PathSegment::CubicTo { c1: bezier(1), c2: bezier(2), to: bezier(3) }),
+-            _ => segments.extend((1..=16).map(|step| PathSegment::LineTo { to: place(blossom(&knots, &points, span, &vec![a + (b - a) * f64::from(step) / 16.0; degree])) })),
++            _ => {
++                sampled = true;
++                segments.extend((1..=16).map(|step| PathSegment::LineTo { to: place(blossom(knots, points, span, &vec![a + (b - a) * f64::from(step) / 16.0; degree])) }));
++            }
+         }
+     }
+-    if first(codes, 70, 0.0) as i64 & 1 != 0 && !segments.is_empty() {
++    (!segments.is_empty()).then_some((segments, sampled))
++}
++
++fn homogeneous(point: [f64; 2], weight: f64) -> [f64; 3] {
++    let weight = if weight > 0.0 { weight } else { 1.0 };
++    [point[0] * weight, point[1] * weight, weight]
++}
++
++/// 🪡️ The cubic through `points` with continuous curvature over chord length: periodic when `closed`, else clamped to the
++/// stated end directions or free of curvature at the ends.
++fn interpolation(points: &[[f64; 2]], closed: bool, ends: [Option<[f64; 2]>; 2]) -> Option<Vec<PathSegment>> {
++    let mut knots: Vec<[f64; 2]> = Vec::with_capacity(points.len() + 1);
++    for point in points {
++        if knots.last() != Some(point) {
++            knots.push(*point);
++        }
++    }
++    if closed && knots.len() > 2 && knots.first() == knots.last() {
++        knots.pop();
++    }
++    let n = knots.len();
++    if n < 2 {
++        return None;
++    }
++    let closed = closed && n > 2;
++    let spans = if closed { n } else { n - 1 };
++    let chord: Vec<f64> = (0..spans).map(|i| { let (p, q) = (knots[i], knots[(i + 1) % n]); (q[0] - p[0]).hypot(q[1] - p[1]) }).collect();
++    let slope: Vec<[f64; 2]> = (0..spans).map(|i| std::array::from_fn(|k| (knots[(i + 1) % n][k] - knots[i][k]) / chord[i])).collect();
++    let unit = |d: [f64; 2]| { let l = d[0].hypot(d[1]); (l > 0.0).then(|| [d[0] / l, d[1] / l]) };
++    let ends = if closed { [None, None] } else { ends.map(|end| end.and_then(unit)) };
++    let mut tangents = vec![[0.0_f64; 2]; n];
++    for _ in 0..64 {
++        for i in 0..n {
++            tangents[i] = if closed || (i > 0 && i + 1 < n) {
++                let (before, after) = ((i + spans - 1) % spans, i % spans);
++                let (h0, h1) = (chord[before], chord[after]);
++                let (m0, m1) = (tangents[(i + n - 1) % n], tangents[(i + 1) % n]);
++                std::array::from_fn(|k| (3.0 * (h1 * slope[before][k] + h0 * slope[after][k]) - h1 * m0[k] - h0 * m1[k]) / (2.0 * (h0 + h1)))
++            } else {
++                let (end, span, neighbour) = if i == 0 { (ends[0], 0, 1) } else { (ends[1], spans - 1, n - 2) };
++                end.unwrap_or_else(|| std::array::from_fn(|k| (3.0 * slope[span][k] - tangents[neighbour][k]) / 2.0))
++            };
++        }
++    }
++    let mut segments = vec![PathSegment::MoveTo { to: at(knots[0]) }];
++    for i in 0..spans {
++        let j = (i + 1) % n;
++        let c1 = std::array::from_fn(|k| knots[i][k] + tangents[i][k] * chord[i] / 3.0);
++        let c2 = std::array::from_fn(|k| knots[j][k] - tangents[j][k] * chord[i] / 3.0);
++        segments.push(PathSegment::CubicTo { c1: at(c1), c2: at(c2), to: at(knots[j]) });
++    }
++    if closed {
+         segments.push(PathSegment::Close);
+     }
+-    (!segments.is_empty()).then_some(segments)
++    Some(segments)
+ }
++//#endregion 🔖️Curves
+ 
+-/// 📐️ The points an untyped curve reaches, for a file that states no `$EXTMAX`.
+-fn retained_extent(kind: &str, codes: &[(i32, DxfValue)]) -> Vec<[f64; 3]> {
+-    match kind {
+-        "ELLIPSE" => {
+-            let reach = first(codes, 11, 0.0).hypot(first(codes, 21, 0.0));
+-            vec![[first(codes, 10, 0.0) + reach, first(codes, 20, 0.0) + reach, 0.0]]
++//#region 🔖️Hatch
++/// 🧩️ One boundary edge of a hatch and whether it was approximated.
++fn hatch_edge(cursor: &mut Cursor<'_>) -> Option<(Vec<PathSegment>, bool)> {
++    match cursor.seek(72)? as i64 {
++        1 => {
++            let (from, to) = (cursor.point(10, 20)?, cursor.point(11, 21)?);
++            Some((vec![PathSegment::MoveTo { to: at(from) }, PathSegment::LineTo { to: at(to) }], false))
+         }
+-        "SPLINE" => coded(codes, 10).into_iter().zip(coded(codes, 20)).map(|(x, y)| [x, y, 0.0]).collect(),
+-        _ => Vec::new(),
++        kind @ (2 | 3) => {
++            let centre = cursor.point(10, 20)?;
++            let major = if kind == 2 { [cursor.seek(40)?, 0.0] } else { cursor.point(11, 21)? };
++            let ratio = if kind == 2 { 1.0 } else { cursor.seek(40)? };
++            let (from, to) = (cursor.seek(50)?.to_radians(), cursor.seek(51)?.to_radians());
++            let side = if cursor.seek(73)? == 0.0 { -1.0 } else { 1.0 };
++            let parameter = |angle: f64| (angle.sin() / ratio).atan2(angle.cos());
++            let (from, to) = (parameter(from), parameter(to));
++            let segments = turn(centre, major, [-major[1] * ratio, major[0] * ratio], side * from, side * sweep_between(from, to))?;
++            Some((segments, false))
++        }
++        4 => {
++            let degree = cursor.seek(94)? as usize;
++            let (knot_count, count) = (cursor.seek(95)? as usize, cursor.seek(96)? as usize);
++            let mut knots = Vec::new();
++            for _ in 0..knot_count {
++                knots.push(cursor.seek(40)?);
++            }
++            let mut points = Vec::new();
++            for _ in 0..count {
++                let point = cursor.point(10, 20)?;
++                points.push(homogeneous(point, cursor.next(42).unwrap_or(1.0)));
++            }
++            bspline(degree, &knots, &points)
++        }
++        _ => None,
+     }
+ }
+-//#endregion 🔖️RetainedCurves
+ 
++/// 🧱️ Every boundary loop of a `HATCH` as one path, whether a curve was approximated and whether a loop was lost.
++fn hatch_loops(codes: &[(i32, DxfValue)]) -> (Vec<PathSegment>, bool, bool) {
++    let mut cursor = Cursor { codes, at: 0 };
++    let (mut segments, mut sampled, mut broken) = (Vec::new(), false, false);
++    let loops = cursor.seek(91).unwrap_or(0.0) as usize;
++    let mut read = 0;
++    while read < loops {
++        let Some(flags) = cursor.seek(92) else { break };
++        if flags as i64 & 2 != 0 {
++            let (Some(_), Some(closed), Some(count)) = (cursor.seek(72), cursor.seek(73), cursor.seek(93)) else { break };
++            let mut vertices = Vec::new();
++            for _ in 0..count as usize {
++                let Some(point) = cursor.point(10, 20) else { break };
++                vertices.push((point, cursor.next(42).unwrap_or(0.0)));
++            }
++            segments.extend(chain(&vertices, closed != 0.0));
++            if closed == 0.0 && !vertices.is_empty() {
++                segments.push(PathSegment::Close);
++            }
++        } else {
++            let Some(count) = cursor.seek(93) else { break };
++            let mut pen: Option<SemioPoint2> = None;
++            for _ in 0..count as usize {
++                let Some((edge, approximated)) = hatch_edge(&mut cursor) else {
++                    broken = true;
++                    break;
++                };
++                sampled |= approximated;
++                let Some(&PathSegment::MoveTo { to: from }) = edge.first() else { break };
++                match pen {
++                    None => segments.push(PathSegment::MoveTo { to: from }),
++                    Some(pen) if (from.x - pen.x).hypot(from.y - pen.y) > 1e-9 * from.x.abs().max(from.y.abs()).max(1.0) => segments.push(PathSegment::LineTo { to: from }),
++                    Some(_) => {}
++                }
++                pen = Some(from);
++                for segment in edge.into_iter().skip(1) {
++                    if let PathSegment::LineTo { to } | PathSegment::QuadTo { to, .. } | PathSegment::CubicTo { to, .. } | PathSegment::ArcTo { to, .. } = segment {
++                        pen = Some(to);
++                        segments.push(segment);
++                    }
++                }
++            }
++            if pen.is_some() {
++                segments.push(PathSegment::Close);
++            }
++        }
++        read += 1;
++    }
++    (segments, sampled, broken || read < loops)
++}
++//#endregion 🔖️Hatch
++
++//#region 🔖️Paint
++type Rgb = [u8; 3];
++
++/// 🎨️ The colour of an index, `None` for the default colour 7 that is black on paper.
++fn indexed(index: f64) -> Option<Rgb> {
++    let index = index.abs() as u32;
++    (1..=255).contains(&index).then_some(index as u8).filter(|index| *index != 7).map(|index| aci_rgb(index).map(|channel| channel as u8))
++}
++
++fn true_colour(codes: &[(i32, DxfValue)]) -> Option<Rgb> {
++    stated(codes, 420).map(|value| {
++        let [_, r, g, b] = (value as u32).to_be_bytes();
++        [r, g, b]
++    })
++}
++
++/// 🖌️ The colour of an entity: its own, the block's (index 0) or its layer's.
++fn colour_of(codes: &[(i32, DxfValue)], layer: Option<Rgb>, block: Option<Rgb>) -> Option<Rgb> {
++    true_colour(codes).or_else(|| match stated(codes, 62) {
++        Some(index) if index == 0.0 => block,
++        Some(index) if index != 256.0 => indexed(index),
++        _ => layer,
++    })
++}
++
++fn rgba(rgb: Rgb) -> SemioRgba {
++    let [r, g, b] = rgb.map(|channel| f32::from(channel) / 255.0);
++    SemioRgba { r, g, b, a: 1.0 }
++}
++
++#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
++struct Paint {
++    stroke: Option<Rgb>,
++    fill: Option<Rgb>,
++    width: Option<u64>,
++    evenodd: bool,
++}
++//#endregion 🔖️Paint
++
+ //#region 🔖️Text
+-/// 🔤️ Decodes `\U+XXXX` characters and the `%%%` percent sign of an R12 string.
++/// 🔤️ Decodes `\U+XXXX` characters and the `%%` symbols of a single-line string.
+ fn text_value(raw: &str) -> String {
+     let mut out = String::with_capacity(raw.len());
+     let mut rest = raw;
+     while let Some(first) = rest.chars().next() {
+         let escaped = rest.strip_prefix("\\U+").and_then(|tail| tail.get(..4)).and_then(|digits| u32::from_str_radix(digits, 16).ok()).and_then(char::from_u32);
+-        let (character, width) = match escaped {
+-            Some(character) => (character, 7),
+-            None if rest.starts_with("%%%") => ('%', 3),
+-            None => (first, first.len_utf8()),
++        let symbol = rest.strip_prefix("%%").and_then(|tail| tail.chars().next()).and_then(|code| match code.to_ascii_lowercase() {
++            '%' => Some("%"),
++            'd' => Some("°"),
++            'p' => Some("±"),
++            'c' => Some("⌀"),
++            'u' | 'o' | 'k' => Some(""),
++            _ => None,
++        });
++        let width = if let Some(character) = escaped {
++            out.push(character);
++            7
++        } else if let Some(symbol) = symbol {
++            out.push_str(symbol);
++            3
++        } else {
++            out.push(first);
++            first.len_utf8()
+         };
+-        out.push(character);
+         rest = &rest[width..];
+     }
+     out
+ }
+ 
+-/// 🧭️ The text size and, for a rotated, stretched, slanted or mirrored text, the transform about its anchor.
+-fn text_metadata(height: f64, codes: &[(i32, DxfValue)], at: SemioPoint2, axis: DrawingAxis) -> Option<DrawingSourceTextMetadata> {
+-    let number = |code: i32| codes.iter().find(|(key, _)| *key == code).and_then(|(_, value)| match value {
+-        DxfValue::Double { value } => Some(*value),
+-        DxfValue::Int { value } => Some(*value as f64),
+-        _ => None,
+-    });
+-    let (rotation, width, oblique) = (number(50).unwrap_or(0.0).to_radians(), number(41).unwrap_or(1.0), number(51).unwrap_or(0.0).to_radians().tan());
+-    let mirror = if number(71).is_some_and(|flags| (flags as i64) & 4 != 0) { -1.0 } else { 1.0 };
+-    let (sin, cos) = rotation.sin_cos();
+-    let sign = axis.sign();
+-    let (a, b, c, d) = (width * cos, sign * width * sin, sign * (oblique * cos - mirror * sin), mirror * cos + oblique * sin);
+-    let transform = (rotation != 0.0 || width != 1.0 || oblique != 0.0 || mirror < 0.0).then(|| DrawingTextAffine { a, b, c, d, e: at.x - (a * at.x + c * at.y), f: at.y - (b * at.x + d * at.y) });
+-    let size = if height > 0.0 { DrawingSourceTextSize::unitless(height).ok() } else { None };
+-    (size.is_some() || transform.is_some()).then(|| DrawingSourceTextMetadata { family: None, size, transform })
++/// 📜️ The lines of an `MTEXT` string without its inline formatting, and whether any formatting was dropped.
++fn mtext_lines(raw: &str) -> (Vec<String>, bool) {
++    let (mut lines, mut line, mut formatted) = (Vec::new(), String::new(), false);
++    let mut characters = raw.chars().peekable();
++    while let Some(character) = characters.next() {
++        match character {
++            '{' | '}' => {}
++            '^' => match characters.next() {
++                Some('I') => line.push(' '),
++                Some('J') => lines.push(std::mem::take(&mut line)),
++                Some(' ') => line.push('^'),
++                _ => {}
++            },
++            '\\' => match characters.next() {
++                Some('P' | 'N' | 'X') => lines.push(std::mem::take(&mut line)),
++                Some('~') => line.push('\u{a0}'),
++                Some(literal @ ('\\' | '{' | '}')) => line.push(literal),
++                Some('U') if characters.peek() == Some(&'+') => {
++                    characters.next();
++                    let digits: String = characters.by_ref().take(4).collect();
++                    line.extend(u32::from_str_radix(&digits, 16).ok().and_then(char::from_u32));
++                }
++                Some('L' | 'l' | 'O' | 'o' | 'K' | 'k') => formatted = true,
++                Some('S') => {
++                    formatted = true;
++                    let stacked: String = characters.by_ref().take_while(|c| *c != ';').collect();
++                    line.push_str(&stacked.replace(['^', '#'], "/"));
++                }
++                Some(_) => {
++                    formatted = true;
++                    characters.by_ref().find(|c| *c == ';');
++                }
++                None => {}
++            },
++            other => line.push(other),
++        }
++    }
++    lines.push(line);
++    (lines.iter().map(|line| text_value(line)).collect(), formatted)
++}
++
++/// ✍️ One line whose glyphs are shaped by the linear map `m` (no translation), anchored at `anchor`.
++fn text_node(value: String, anchor: [f64; 2], height: f64, m: [f64; 4], style: Option<String>) -> DrawNode {
++    let [a, mut b, mut c, d] = m;
++    for side in [&mut b, &mut c] {
++        if side.abs() <= 1e-12 * a.abs().max(d.abs()) {
++            *side = 0.0;
++        }
++    }
++    let uniform = b == 0.0 && c == 0.0 && a > 0.0 && (a - d).abs() <= 1e-12 * a;
++    let size = if uniform { height * a } else { height };
++    let at = at(anchor);
++    let transform = (!uniform).then(|| DrawingTextAffine { a, b, c, d, e: at.x - (a * at.x + c * at.y), f: at.y - (b * at.x + d * at.y) });
++    let size = if size > 0.0 { DrawingSourceTextSize::unitless(size).ok() } else { None };
++    let metadata = (size.is_some() || transform.is_some()).then(|| DrawingSourceTextMetadata { family: None, size, transform });
++    DrawNode::Text { value, at, style, metadata }
++}
++
++/// 🔃️ The node of the `y`-down page whose top edge is at `top`.
++fn upright(node: DrawNode, top: f64) -> DrawNode {
++    match node {
++        DrawNode::Path { segments, style } => DrawNode::Path { segments: mirrored_y(&segments, top), style },
++        DrawNode::Text { value, at, style, mut metadata } => {
++            if let Some(DrawingTextAffine { a, b, c, d, e, f }) = metadata.as_ref().and_then(|metadata| metadata.transform) {
++                metadata.iter_mut().for_each(|metadata| metadata.transform = Some(DrawingTextAffine { a, b: -b, c: -c, d, e: e + c * top, f: top - f - d * top }));
++            }
++            DrawNode::Text { value, at: SemioPoint2 { x: at.x, y: top - at.y }, style, metadata }
++        }
++        other => other,
++    }
+ }
+ //#endregion 🔖️Text
+ 
+ //#region 🔖️EntityMap
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn draw_node_from_entity(e: &DxfEntity, axis: DrawingAxis, top: f64) -> Option<DrawNode> {
+-    let flip = |x: f64, y: f64| SemioPoint2 { x, y: axis.map_y(y, top) };
+-    match e {
+-        DxfEntity::Line(DxfLine { start, end, .. }) => Some(DrawNode::Path { segments: vec![PathSegment::MoveTo { to: flip(start[0], start[1]) }, PathSegment::LineTo { to: flip(end[0], end[1]) }], style: None }),
+-        DxfEntity::Circle(DxfCircle { center, radius, .. }) => Some(DrawNode::Path { segments: ellipse_path(center[0], axis.map_y(center[1], top), *radius), style: None }),
+-        DxfEntity::Arc(DxfArc { center, radius, start_angle, end_angle, .. }) => Some(DrawNode::Path { segments: arc_path(center[0], center[1], *radius, *start_angle, *end_angle, axis, top), style: None }),
+-        DxfEntity::Polyline(DxfPolyline { vertices, closed, .. }) => {
+-            let points: Vec<SemioPoint2> = vertices.iter().map(|v| flip(v.x, v.y)).collect();
+-            let mut segments: Vec<PathSegment> = points.first().map(|to| PathSegment::MoveTo { to: *to }).into_iter().collect();
+-            segments.extend(points.windows(2).zip(vertices).map(|(pair, v)| edge(pair[0], pair[1], v.bulge, axis)));
+-            if *closed {
+-                if let (Some(first), Some(last), Some(v)) = (points.first(), points.last(), vertices.last()) {
+-                    if v.bulge != 0.0 {
+-                        segments.push(edge(*last, *first, v.bulge, axis));
++fn parts(entity: &DxfEntity) -> (&str, &[(i32, DxfValue)]) {
++    match entity {
++        DxfEntity::Line(DxfLine { layer, unknown_group_codes, .. }) | DxfEntity::Circle(DxfCircle { layer, unknown_group_codes, .. }) | DxfEntity::Arc(DxfArc { layer, unknown_group_codes, .. }) | DxfEntity::Polyline(DxfPolyline { layer, unknown_group_codes, .. }) | DxfEntity::Text(DxfText { layer, unknown_group_codes, .. }) | DxfEntity::Solid(DxfSolid { layer, unknown_group_codes, .. }) | DxfEntity::Insert(DxfInsert { layer, unknown_group_codes, .. }) => (layer, unknown_group_codes),
++        DxfEntity::Other(DxfOther { group_codes, .. }) => (string(group_codes, 8), group_codes),
++    }
++}
++
++/// 🧱️ Where the entities being read lie: the placement, and what an insert passes on to its block.
++#[derive(Clone)]
++struct Place<'a> {
++    matrix: Affine,
++    layer: Option<&'a str>,
++    colour: Option<Rgb>,
++    blocks: Vec<String>,
++}
++
++fn continuous(linetype: &str) -> bool {
++    ["", "continuous", "bylayer", "byblock"].contains(&linetype.to_lowercase().as_str())
++}
++
++struct Reader<'a> {
++    blocks: HashMap<String, &'a DxfBlock>,
++    colours: HashMap<String, Rgb>,
++    dashed: BTreeSet<String>,
++    layers: Vec<(String, Vec<DrawNode>)>,
++    buckets: HashMap<String, usize>,
++    styles: Vec<DrawStyle>,
++    paints: HashMap<Paint, String>,
++    notices: Vec<Notice>,
++    skipped: BTreeSet<String>,
++    expanded: usize,
++    extent: [f64; 2],
++}
++
++impl<'a> Reader<'a> {
++    fn new(document: &'a DxfSnapshot) -> Self {
++        let colours = document.tables.layers.iter().filter_map(|layer| Some((layer.name.to_lowercase(), true_colour(&layer.unknown_group_codes).or_else(|| indexed(f64::from(layer.color)))?))).collect();
++        let dashed = document.tables.layers.iter().filter(|layer| !continuous(&layer.linetype)).map(|layer| layer.name.to_lowercase()).collect();
++        let blocks = document.blocks.iter().map(|block| (block.name.to_lowercase(), block)).collect();
++        Self { blocks, colours, dashed, layers: Vec::new(), buckets: HashMap::new(), styles: Vec::new(), paints: HashMap::new(), notices: Vec::new(), skipped: BTreeSet::new(), expanded: 0, extent: [0.0; 2] }
++    }
++
++    fn note(&mut self, key: &str, en: &str, de: &str) {
++        let code = format!("import.dxf.{key}");
++        if !self.notices.iter().any(|held| held.code.0 == code) {
++            self.notices.push(Notice::new(&code, &[], en, de));
++        }
++    }
++
++    fn style(&mut self, paint: Paint) -> Option<String> {
++        if paint.stroke.is_none() && paint.fill.is_none() {
++            return None;
++        }
++        if let Some(name) = self.paints.get(&paint) {
++            return Some(name.clone());
++        }
++        let name = format!("dxf-{}", self.styles.len() + 1);
++        let rule = paint.evenodd.then(|| DrawPaint { fill_rule: Some(DrawFillRule::Evenodd), ..DrawPaint::default() });
++        self.styles.push(DrawStyle { name: name.clone(), fill: paint.fill.map(rgba), stroke: paint.stroke.map(rgba), stroke_width: paint.width.map(f64::from_bits), opacity: None, paint: rule });
++        self.paints.insert(paint, name.clone());
++        Some(name)
++    }
++
++    fn reach(&mut self, p: [f64; 2]) {
++        self.extent = [self.extent[0].max(p[0]), self.extent[1].max(p[1])];
++    }
++
++    fn keep(&mut self, layer: &str, node: DrawNode) {
++        match &node {
++            DrawNode::Path { segments, .. } => {
++                let mut pen = [0.0; 2];
++                for segment in segments {
++                    match *segment {
++                        PathSegment::MoveTo { to } | PathSegment::LineTo { to } => pen = [to.x, to.y],
++                        PathSegment::QuadTo { c, to } => {
++                            self.reach([c.x, c.y]);
++                            pen = [to.x, to.y];
++                        }
++                        PathSegment::CubicTo { c1, c2, to } => {
++                            self.reach([c1.x, c1.y]);
++                            self.reach([c2.x, c2.y]);
++                            pen = [to.x, to.y];
++                        }
++                        PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => {
++                            let mut from = pen;
++                            for (index, [c1, c2, end]) in arc_to_cubics(from, rx, ry, x_rotation, large_arc, sweep, [to.x, to.y]).into_iter().enumerate() {
++                                if index > 0 {
++                                    self.reach(from);
++                                }
++                                self.reach(std::array::from_fn(|k| (from[k] + 3.0 * c1[k] + 3.0 * c2[k] + end[k]) / 8.0));
++                                from = end;
++                            }
++                            pen = [to.x, to.y];
++                        }
++                        PathSegment::Close => {}
+                     }
++                    self.reach(pen);
+                 }
+-                segments.push(PathSegment::Close);
+             }
+-            Some(DrawNode::Path { segments, style: None })
++            DrawNode::Text { at, metadata, .. } => {
++                let height = metadata.as_ref().and_then(|metadata| metadata.size.as_ref()).and_then(DrawingSourceTextSize::as_unitless).unwrap_or(0.0);
++                self.reach([at.x, at.y + height]);
++            }
++            _ => {}
+         }
+-        DxfEntity::Text(DxfText { position, height, value, unknown_group_codes, .. }) => {
+-            let at = flip(position[0], position[1]);
+-            Some(DrawNode::Text { metadata: text_metadata(*height, unknown_group_codes, at, axis), value: text_value(value), at, style: None })
++        let layer = if layer.is_empty() { "0" } else { layer };
++        let index = match self.buckets.get(layer) {
++            Some(index) => *index,
++            None => {
++                self.buckets.insert(layer.to_string(), self.layers.len());
++                self.layers.push((layer.to_string(), Vec::new()));
++                self.layers.len() - 1
++            }
++        };
++        self.layers[index].1.push(node);
++    }
++
++    fn path(&mut self, layer: &str, segments: Vec<PathSegment>, matrix: &Affine, paint: Paint) {
++        if segments.len() < 2 {
++            self.note("degenerate", "Entities without a drawable shape are left out.", "Elemente ohne darstellbare Form werden weggelassen.");
++            return;
+         }
+-        DxfEntity::Solid(DxfSolid { points, .. }) => {
+-            let order: &[usize] = if points[2] == points[3] { &[1, 3] } else { &[1, 3, 2] };
+-            let mut segments = vec![PathSegment::MoveTo { to: flip(points[0][0], points[0][1]) }];
+-            segments.extend(order.iter().map(|at| PathSegment::LineTo { to: flip(points[*at][0], points[*at][1]) }));
+-            segments.push(PathSegment::Close);
+-            Some(DrawNode::Path { segments, style: None })
++        let style = self.style(paint);
++        self.keep(layer, DrawNode::Path { segments: placed(&segments, matrix), style });
++    }
++
++    /// 🔤️ `TEXT` and `ATTRIB`: the anchor, rotation, width factor, oblique angle and mirroring.
++    fn single_line(&mut self, layer: &str, position: [f64; 2], height: f64, raw: &str, codes: &[(i32, DxfValue)], vertical_code: i32, matrix: &Affine, colour: Option<Rgb>) {
++        let value = text_value(raw);
++        let (sin, cos) = first(codes, 50, 0.0).to_radians().sin_cos();
++        let (width, oblique) = (first(codes, 41, 1.0), first(codes, 51, 0.0).to_radians().tan());
++        let mirror = if first(codes, 71, 0.0) as i64 & 4 != 0 { -1.0 } else { 1.0 };
++        let shape = [width * cos, width * sin, oblique * cos - mirror * sin, mirror * cos + oblique * sin, 0.0, 0.0];
++        let (horizontal, vertical) = (first(codes, 72, 0.0) as i64, first(codes, vertical_code, 0.0) as i64);
++        let mut anchor = position;
++        if horizontal != 0 || vertical != 0 {
++            self.note("text-alignment", "Aligned text is placed with an estimated text width.", "Ausgerichteter Text wird mit geschätzter Textbreite platziert.");
++            if !matches!(horizontal, 3 | 5) {
++                let aligned = [first(codes, 11, position[0]), first(codes, 21, position[1])];
++                let along = match horizontal { 1 | 4 => 0.5, 2 => 1.0, _ => 0.0 };
++                let down = match (horizontal, vertical) { (_, 3) => 1.0, (4, _) | (_, 2) => 0.5, _ => 0.0 };
++                let shift = [-along * 0.6 * height * value.chars().count() as f64, -down * height];
++                anchor = transform_point(&[shape[0], shape[1], shape[2], shape[3], aligned[0], aligned[1]], [shift[0], shift[1] / mirror]);
++            }
+         }
+-        DxfEntity::Other(DxfOther { kind, group_codes }) => {
+-            let segments = match kind.as_str() {
+-                "ELLIPSE" => ellipse_arcs(group_codes, axis, top),
+-                "SPLINE" => spline_path(group_codes, axis, top),
+-                _ => None,
+-            };
+-            segments.map(|segments| DrawNode::Path { segments, style: None })
++        let [a, b, c, d, _, _] = compose_affine(matrix, &shape);
++        let style = self.style(Paint { fill: colour, ..Paint::default() });
++        let node = text_node(value, transform_point(matrix, anchor), height, [a, b, c, d], style);
++        self.keep(layer, node);
++    }
++
++    fn mtext(&mut self, layer: &str, codes: &[(i32, DxfValue)], matrix: &Affine, colour: Option<Rgb>) {
++        let raw: String = codes.iter().filter(|(code, _)| *code == 3).chain(codes.iter().filter(|(code, _)| *code == 1)).filter_map(|(_, value)| match value { DxfValue::Str { value } => Some(value.as_str()), _ => None }).collect();
++        let (lines, formatted) = mtext_lines(&raw);
++        if formatted {
++            self.note("mtext-formatting", "Fonts, sizes, colours and other formatting inside a multiline text are dropped.", "Schriften, Größen, Farben und andere Formatierungen innerhalb eines mehrzeiligen Textes entfallen.");
+         }
+-        DxfEntity::Insert(DxfInsert { .. }) => None,
++        let height = first(codes, 40, 0.0);
++        let columns = first(codes, 41, 0.0);
++        if columns > 0.0 && lines.iter().any(|line| 0.6 * height * line.chars().count() as f64 > columns) {
++            self.note("mtext-wrap", "Multiline text is not wrapped to its column width.", "Mehrzeiliger Text wird nicht auf seine Spaltenbreite umbrochen.");
++        }
++        let angle = match (stated(codes, 11), stated(codes, 21)) {
++            (Some(x), Some(y)) if x != 0.0 || y != 0.0 => y.atan2(x),
++            _ => first(codes, 50, 0.0).to_radians(),
++        };
++        let (sin, cos) = angle.sin_cos();
++        let pitch = height * 5.0 / 3.0 * first(codes, 44, 1.0);
++        let total = height + pitch * (lines.len() - 1) as f64;
++        let attachment = (first(codes, 71, 1.0) as i64).clamp(1, 9) - 1;
++        let (column, row) = (attachment % 3, attachment / 3);
++        if column != 0 {
++            self.note("text-alignment", "Aligned text is placed with an estimated text width.", "Ausgerichteter Text wird mit geschätzter Textbreite platziert.");
++        }
++        let baseline = match row { 0 => -height, 1 => total / 2.0 - height, _ => total - height };
++        let frame = [cos, sin, -sin, cos, first(codes, 10, 0.0), first(codes, 20, 0.0)];
++        let [a, b, c, d, _, _] = compose_affine(matrix, &frame);
++        let style = self.style(Paint { fill: colour, ..Paint::default() });
++        for (index, line) in lines.into_iter().enumerate() {
++            if line.is_empty() {
++                continue;
++            }
++            let local = [-(column as f64) / 2.0 * 0.6 * height * line.chars().count() as f64, baseline - index as f64 * pitch];
++            let anchor = transform_point(matrix, transform_point(&frame, local));
++            self.keep(layer, text_node(line, anchor, height, [a, b, c, d], style.clone()));
++        }
+     }
+-}
+ 
+-/// 🖼️ The canvas of the drawing and the `y` that flips the file: `$EXTMAX`, else the highest entity point.
+-fn frame(document: &DxfSnapshot) -> (DrawCanvas, f64) {
+-    let number = |value: &DxfValue| match value {
+-        DxfValue::Double { value } => Some(*value),
+-        DxfValue::Int { value } => Some(*value as f64),
+-        _ => None,
+-    };
+-    let extent = document.header_vars.iter().find(|var| var.name == "$EXTMAX").and_then(|var| match var.value {
+-        DxfValue::Point { value } => Some(value),
+-        _ => Some([number(&var.value)?, number(&var.extra_group_codes.iter().find(|(code, _)| *code == 20)?.1)?, 0.0]),
+-    }).filter(|sides| sides.iter().all(|side| side.is_finite() && side.abs() < 1e19));
+-    let [width, height, _] = extent.unwrap_or_else(|| {
+-        document.entities.iter().flat_map(|entity| match entity {
+-            DxfEntity::Line(line) => vec![line.start, line.end],
+-            DxfEntity::Circle(circle) => vec![[circle.center[0] + circle.radius, circle.center[1] + circle.radius, 0.0]],
+-            DxfEntity::Arc(arc) => vec![[arc.center[0] + arc.radius, arc.center[1] + arc.radius, 0.0]],
+-            DxfEntity::Polyline(polyline) => polyline.vertices.iter().map(|v| [v.x, v.y, 0.0]).collect(),
+-            DxfEntity::Text(text) => vec![[text.position[0], text.position[1] + text.height, 0.0]],
+-            DxfEntity::Solid(solid) => solid.points.to_vec(),
+-            DxfEntity::Other(other) => retained_extent(&other.kind, &other.group_codes),
+-            DxfEntity::Insert(_) => vec![],
+-        }).fold([0.0; 3], |top, point| [f64::max(top[0], point[0]), f64::max(top[1], point[1]), 0.0])
+-    });
+-    let (width, height) = (width.max(0.0), height.max(0.0));
+-    (DrawCanvas { width, height, background: None }, height)
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn entity_layer(e: &DxfEntity) -> Option<&str> {
+-    match e {
+-        DxfEntity::Line(DxfLine { layer, .. }) | DxfEntity::Circle(DxfCircle { layer, .. }) | DxfEntity::Arc(DxfArc { layer, .. }) | DxfEntity::Polyline(DxfPolyline { layer, .. }) | DxfEntity::Text(DxfText { layer, .. }) | DxfEntity::Solid(DxfSolid { layer, .. }) | DxfEntity::Insert(DxfInsert { layer, .. }) => {
+-            Some(layer.as_str())
++    fn insert(&mut self, insert: &'a DxfInsert, layer: &'a str, colour: Option<Rgb>, place: &Place<'a>) {
++        let name = insert.block_name.to_lowercase();
++        let Some(block) = self.blocks.get(&name).copied().filter(|block| !block.entities.is_empty() || first(&block.unknown_group_codes, 70, 0.0) as i64 & 4 == 0) else {
++            self.note("block-missing", "References to blocks the file does not contain are left out.", "Verweise auf Blöcke, die die Datei nicht enthält, werden weggelassen.");
++            return;
++        };
++        if place.blocks.len() >= BLOCK_DEPTH || place.blocks.contains(&name) {
++            self.note("block-depth", "Blocks that contain themselves or are nested too deeply are left out.", "Blöcke, die sich selbst enthalten oder zu tief verschachtelt sind, werden weggelassen.");
++            return;
+         }
+-        DxfEntity::Other(DxfOther { group_codes, .. }) => group_codes.iter().find_map(|(code, value)| match value {
+-            DxfValue::Str { value } if *code == 8 => Some(value.as_str()),
+-            _ => None,
+-        }),
++        let codes = &insert.unknown_group_codes;
++        let (plane, tilted) = plane(codes, insert.position[2]);
++        if tilted {
++            self.tilted();
++        }
++        let (sin, cos) = insert.rotation.to_radians().sin_cos();
++        let [sx, sy, _] = insert.scale;
++        let frame = compose_affine(&compose_affine(&place.matrix, &plane), &[cos, sin, -sin, cos, insert.position[0], insert.position[1]]);
++        let count = |code: i32| (first(codes, code, 1.0) as usize).clamp(1, 1_000);
++        let mut inner = Place { matrix: IDENTITY, layer: Some(layer), colour, blocks: place.blocks.clone() };
++        inner.blocks.push(name);
++        for row in 0..count(71) {
++            for column in 0..count(70) {
++                if self.expanded >= MAXIMUM_NODES {
++                    self.truncated();
++                    return;
++                }
++                self.expanded += 1;
++                let cell = [1.0, 0.0, 0.0, 1.0, column as f64 * first(codes, 44, 0.0), row as f64 * first(codes, 45, 0.0)];
++                inner.matrix = compose_affine(&compose_affine(&frame, &cell), &[sx, 0.0, 0.0, sy, -sx * block.base_point[0], -sy * block.base_point[1]]);
++                self.entities(&block.entities, &inner);
++            }
++        }
+     }
++
++    fn tilted(&mut self) {
++        self.note("tilted", "Entities in tilted planes are projected onto the drawing plane.", "Elemente in geneigten Ebenen werden auf die Zeichenebene projiziert.");
++    }
++
++    fn truncated(&mut self) {
++        self.note("block-limit", "Too many block references: the rest is left out.", "Zu viele Blockreferenzen: Der Rest wird weggelassen.");
++    }
++
++    fn curve(&mut self) {
++        self.note("curve-approximated", "Rational and higher-degree splines are drawn as short lines.", "Rationale Splines und Splines höheren Grades werden als kurze Linien gezeichnet.");
++    }
++
++    fn entities(&mut self, entities: &'a [DxfEntity], place: &Place<'a>) {
++        for entity in entities {
++            if !place.blocks.is_empty() {
++                if self.expanded >= MAXIMUM_NODES {
++                    self.truncated();
++                    return;
++                }
++                self.expanded += 1;
++            }
++            self.entity(entity, place);
++        }
++    }
++
++    fn entity(&mut self, entity: &'a DxfEntity, place: &Place<'a>) {
++        let (own, codes) = parts(entity);
++        let layer = match place.layer {
++            Some(inherited) if own.is_empty() || own == "0" => inherited,
++            _ => own,
++        };
++        if first(codes, 67, 0.0) == 1.0 && place.blocks.is_empty() {
++            self.note("paper-space", "Paper space layouts are left out.", "Papierbereich-Layouts werden weggelassen.");
++            return;
++        }
++        if first(codes, 60, 0.0) == 1.0 {
++            self.note("invisible", "Invisible entities are left out.", "Unsichtbare Elemente werden weggelassen.");
++            return;
++        }
++        let colour = colour_of(codes, self.colours.get(&layer.to_lowercase()).copied(), place.colour);
++        let linetype = string(codes, 6);
++        if !continuous(linetype) || ((linetype.is_empty() || linetype.eq_ignore_ascii_case("bylayer")) && self.dashed.contains(&layer.to_lowercase())) {
++            self.note("linetype", "Line types are drawn as continuous lines.", "Linientypen werden als durchgezogene Linien gezeichnet.");
++        }
++        let elevation = match entity {
++            DxfEntity::Circle(circle) => circle.center[2],
++            DxfEntity::Arc(arc) => arc.center[2],
++            DxfEntity::Solid(solid) => solid.points[0][2],
++            DxfEntity::Text(text) => text.position[2],
++            DxfEntity::Other(other) if other.kind == "LWPOLYLINE" => first(codes, 38, 0.0),
++            _ => first(codes, 30, 0.0),
++        };
++        let (plane, tilted) = plane(codes, elevation);
++        let own_plane = compose_affine(&place.matrix, &plane);
++        let scale = |matrix: &Affine| (matrix[0] * matrix[3] - matrix[1] * matrix[2]).abs().sqrt();
++        let line = |width: f64, matrix: &Affine| {
++            let width = width * scale(matrix);
++            let stated = width > 0.0 && width.is_finite();
++            Paint { stroke: colour.or(stated.then_some([0, 0, 0])), width: stated.then(|| width.to_bits()), ..Paint::default() }
++        };
++        let mut flat = true;
++        match entity {
++            DxfEntity::Line(DxfLine { start, end, .. }) => {
++                flat = false;
++                let segments = vec![PathSegment::MoveTo { to: at([start[0], start[1]]) }, PathSegment::LineTo { to: at([end[0], end[1]]) }];
++                self.path(layer, segments, &place.matrix, line(0.0, &place.matrix));
++            }
++            DxfEntity::Circle(DxfCircle { center, radius, .. }) => {
++                let segments = if *radius > 0.0 { circle_path(center[0], center[1], *radius) } else { Vec::new() };
++                self.path(layer, segments, &own_plane, line(0.0, &own_plane));
++            }
++            DxfEntity::Arc(DxfArc { center, radius, start_angle, end_angle, .. }) => {
++                let (from, to) = (start_angle.to_radians(), end_angle.to_radians());
++                let segments = turn([center[0], center[1]], [*radius, 0.0], [0.0, *radius], from, sweep_between(from, to)).unwrap_or_default();
++                self.path(layer, segments, &own_plane, line(0.0, &own_plane));
++            }
++            DxfEntity::Polyline(DxfPolyline { vertices, closed, .. }) => {
++                let points: Vec<([f64; 2], f64)> = vertices.iter().map(|v| ([v.x, v.y], v.bulge)).collect();
++                let width = first(codes, 40, 0.0);
++                let varies = first(codes, 41, width) != width || vertices.iter().any(|v| coded(&v.unknown_group_codes, 40).iter().chain(&coded(&v.unknown_group_codes, 41)).any(|own| *own != width));
++                if varies {
++                    self.note("width", "Varying polyline widths are drawn with one width.", "Wechselnde Polylinienbreiten werden mit einer Breite gezeichnet.");
++                }
++                self.path(layer, chain(&points, *closed), &own_plane, line(width, &own_plane));
++            }
++            DxfEntity::Solid(DxfSolid { points, .. }) => {
++                let order: &[usize] = if points[2] == points[3] { &[1, 3] } else { &[1, 3, 2] };
++                let mut segments = vec![PathSegment::MoveTo { to: at([points[0][0], points[0][1]]) }];
++                segments.extend(order.iter().map(|corner| PathSegment::LineTo { to: at([points[*corner][0], points[*corner][1]]) }));
++                segments.push(PathSegment::Close);
++                self.path(layer, segments, &own_plane, Paint { fill: Some(colour.unwrap_or([0, 0, 0])), ..Paint::default() });
++            }
++            DxfEntity::Text(DxfText { position, height, value, .. }) => self.single_line(layer, [position[0], position[1]], *height, value, codes, 73, &own_plane, colour),
++            DxfEntity::Insert(insert) => {
++                flat = false;
++                self.insert(insert, layer, colour, place);
++            }
++            DxfEntity::Other(DxfOther { kind, .. }) => match kind.as_str() {
++                "LWPOLYLINE" => {
++                    let mut vertices: Vec<([f64; 2], f64)> = Vec::new();
++                    let mut widths = Vec::new();
++                    for (code, value) in codes {
++                        let Some(number) = value_number(value) else { continue };
++                        match (code, vertices.last_mut()) {
++                            (10, _) => vertices.push(([number, 0.0], 0.0)),
++                            (20, Some(vertex)) => vertex.0[1] = number,
++                            (42, Some(vertex)) => vertex.1 = number,
++                            (40 | 41, _) => widths.push(number),
++                            _ => {}
++                        }
++                    }
++                    let width = first(codes, 43, widths.first().copied().unwrap_or(0.0));
++                    if widths.iter().any(|own| *own != width) {
++                        self.note("width", "Varying polyline widths are drawn with one width.", "Wechselnde Polylinienbreiten werden mit einer Breite gezeichnet.");
++                    }
++                    let closed = first(codes, 70, 0.0) as i64 & 1 != 0;
++                    self.path(layer, chain(&vertices, closed), &own_plane, line(width, &own_plane));
++                }
++                "ELLIPSE" => {
++                    flat = false;
++                    self.path(layer, ellipse_arcs(codes).unwrap_or_default(), &place.matrix, line(0.0, &place.matrix));
++                }
++                "SPLINE" => {
++                    flat = false;
++                    let (xs, ys, weights) = (coded(codes, 10), coded(codes, 20), coded(codes, 41));
++                    let closed = first(codes, 70, 0.0) as i64 & 1 != 0;
++                    let segments = if xs.is_empty() {
++                        let points: Vec<[f64; 2]> = coded(codes, 11).into_iter().zip(coded(codes, 21)).map(|(x, y)| [x, y]).collect();
++                        let end = |x: i32, y: i32| Some([stated(codes, x)?, stated(codes, y)?]);
++                        let fitted = interpolation(&points, closed, [end(12, 22), end(13, 23)]);
++                        if fitted.is_some() {
++                            self.note("spline-fitted", "A spline given by points passes through them but may differ between them.", "Ein durch Punkte gegebener Spline verläuft durch sie, kann aber dazwischen abweichen.");
++                        }
++                        fitted
++                    } else {
++                        let points: Vec<[f64; 3]> = xs.iter().zip(&ys).enumerate().map(|(i, (x, y))| homogeneous([*x, *y], if weights.len() == xs.len() { weights[i] } else { 1.0 })).collect();
++                        bspline(first(codes, 71, 3.0) as usize, &coded(codes, 40), &points).map(|(mut segments, sampled)| {
++                            if sampled {
++                                self.curve();
++                            }
++                            if closed {
++                                segments.push(PathSegment::Close);
++                            }
++                            segments
++                        })
++                    };
++                    self.path(layer, segments.unwrap_or_default(), &place.matrix, line(0.0, &place.matrix));
++                }
++                "HATCH" => {
++                    let (segments, sampled, lost) = hatch_loops(codes);
++                    if sampled {
++                        self.curve();
++                    }
++                    if lost {
++                        self.note("hatch-boundary", "Parts of a hatch boundary cannot be read.", "Teile einer Schraffurbegrenzung können nicht gelesen werden.");
++                    }
++                    let solid = first(codes, 70, 0.0) == 1.0;
++                    if first(codes, 450, 0.0) == 1.0 {
++                        self.note("hatch-gradient", "Hatch gradients are filled with one colour.", "Schraffurverläufe werden einfarbig gefüllt.");
++                    }
++                    let paint = if solid {
++                        Paint { fill: Some(colour.unwrap_or([0, 0, 0])), evenodd: true, ..Paint::default() }
++                    } else {
++                        self.note("hatch-pattern", "Hatch patterns are left out; only their boundaries are drawn.", "Schraffurmuster entfallen; nur ihre Begrenzungen werden gezeichnet.");
++                        line(0.0, &own_plane)
++                    };
++                    self.path(layer, segments, &own_plane, paint);
++                }
++                "MTEXT" => {
++                    flat = false;
++                    self.mtext(layer, codes, &place.matrix, colour);
++                }
++                "ATTRIB" => {
++                    if first(codes, 70, 0.0) as i64 & 1 == 0 {
++                        let position = [first(codes, 10, 0.0), first(codes, 20, 0.0)];
++                        self.single_line(layer, position, first(codes, 40, 0.0), string(codes, 1), codes, 74, &own_plane, colour);
++                    }
++                }
++                "ATTDEF" => {
++                    if first(codes, 70, 0.0) as i64 & 2 != 0 {
++                        let position = [first(codes, 10, 0.0), first(codes, 20, 0.0)];
++                        self.single_line(layer, position, first(codes, 40, 0.0), string(codes, 1), codes, 74, &own_plane, colour);
++                    }
++                }
++                "SEQEND" => {}
++                other => {
++                    flat = false;
++                    self.skipped.insert(other.to_string());
++                }
++            },
++        }
++        if flat && tilted {
++            self.tilted();
++        }
++    }
++
++    /// 🏁️ The drawing with its layers, styles and adjustments, read along `axis`.
++    fn finish(mut self, document: &DxfSnapshot, axis: DrawingAxis) -> Noticed<SemioDrawingSnapshot> {
++        if !self.skipped.is_empty() {
++            let kinds = std::mem::take(&mut self.skipped).into_iter().collect::<Vec<_>>().join(", ");
++            self.notices.push(Notice::new("import.dxf.entities-left-out", &[("kinds", kinds.clone())], format!("These DXF entities are left out: {kinds}."), format!("Diese DXF-Elemente werden weggelassen: {kinds}.")));
++        }
++        let extent = document.header_vars.iter().find(|var| var.name == "$EXTMAX").and_then(|var| match var.value {
++            DxfValue::Point { value } => Some([value[0], value[1]]),
++            _ => Some([value_number(&var.value)?, stated(&var.extra_group_codes, 20)?]),
++        }).filter(|sides| sides.iter().all(|side| side.is_finite() && side.abs() < 1e19));
++        let [width, height] = extent.unwrap_or(self.extent).map(|side| side.max(0.0));
++        let canvas = match axis {
++            DrawingAxis::Page => DrawCanvas { width, height, background: None },
++            DrawingAxis::World => DrawCanvas::default(),
++        };
++        let hidden: BTreeSet<String> = document.tables.layers.iter().filter(|layer| layer.color < 0 || layer.flags & 1 != 0).map(|layer| layer.name.to_lowercase()).collect();
++        let layers = self
++            .layers
++            .into_iter()
++            .map(|(name, children)| {
++                let children = match axis {
++                    DrawingAxis::Page => children.into_iter().map(|node| upright(node, height)).collect(),
++                    DrawingAxis::World => children,
++                };
++                let visible = !hidden.contains(&name.to_lowercase());
++                DrawLayer { id: name.clone(), name, visible, root: DrawNode::Group { transform: SemioTransform::identity(), children } }
++            })
++            .collect();
++        Noticed { value: SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles: self.styles, layers }, notices: self.notices }
++    }
+ }
+ //#endregion 🔖️EntityMap
+ 
+@@ -293,33 +1009,23 @@
+     async fn deserialize(from: &Self::From) -> Result<Self::Into, store::PackError> {
+         Ok(drawing_from_dxf(from, DrawingAxis::Page))
+     }
++
++    async fn deserialize_noticed(from: &Self::From) -> Result<Noticed<Self::Into>, store::PackError> {
++        Ok(drawing_from_dxf_reporting(from, DrawingAxis::Page))
++    }
+ }
+ 
+ /// 📄️ The drawing of `from`, with `y` pointing the way `axis` states.
+ pub fn drawing_from_dxf(from: &DxfSnapshot, axis: DrawingAxis) -> SemioDrawingSnapshot {
+-    let mut order: Vec<String> = Vec::new();
+-    let mut buckets: std::collections::HashMap<String, Vec<DrawNode>> = std::collections::HashMap::new();
+-    let (canvas, top) = match axis {
+-        DrawingAxis::Page => frame(from),
+-        DrawingAxis::World => (DrawCanvas::default(), 0.0),
+-    };
+-    for e in &from.entities {
+-        let Some(node) = draw_node_from_entity(e, axis, top) else { continue };
+-        let layer = entity_layer(e).unwrap_or("0").to_string();
+-        if !buckets.contains_key(&layer) {
+-            order.push(layer.clone());
+-        }
+-        buckets.entry(layer).or_default().push(node);
+-    }
+-    let layers = order
+-        .into_iter()
+-        .map(|name| {
+-            let children = buckets.remove(&name).unwrap_or_default();
+-            DrawLayer { id: name.clone(), name, visible: true, root: DrawNode::Group { transform: SemioTransform::identity(), children } }
+-        })
+-        .collect();
+-    SemioDrawingSnapshot { schema: STDIO_SEMIODRAWING_DOCUMENT_SCHEMA.into(), canvas, styles: Vec::new(), layers }
++    drawing_from_dxf_reporting(from, axis).value
+ }
++
++/// 🩹️ [`drawing_from_dxf`] with what could not be kept.
++pub fn drawing_from_dxf_reporting(from: &DxfSnapshot, axis: DrawingAxis) -> Noticed<SemioDrawingSnapshot> {
++    let mut reader = Reader::new(from);
++    reader.entities(&from.entities, &Place { matrix: IDENTITY, layer: None, colour: None, blocks: Vec::new() });
++    reader.finish(from, axis)
++}
+ //#endregion 🔖️Deserializer
+ 
+ //#region 🔖️Tests
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🐍️.py
+@@ -0,0 +1,64 @@
++"""🐍️ ezdxf reads the DXF of every case and flattens it (blocks placed, hatch boundaries and splines included): every vertex the
++case expects lies on what ezdxf draws, and every stroke or fill colour is one ezdxf resolves. Run:
++`uv run --with ezdxf==1.4.5 python -I 🐍️.py`.
++
++@see https://ezdxf.readthedocs.io/en/stable/tasks/decompose.html
++"""
++
++import io
++import json
++import math
++import re
++from pathlib import Path
++
++import ezdxf
++from ezdxf import colors, disassemble, path
++
++CASES = json.loads((Path(__file__).resolve().parents[1] / "🧫️fixtures" / "🔣️.json").read_text(encoding="utf-8"))
++ENDS = {"M": 2, "L": 2, "C": 6, "A": 7}
++
++
++def vertices(node):
++    for letter, numbers in re.findall(r"([MLCA])([-0-9. ]+)", node.split(" stroke=")[0].split(" fill=")[0]):
++        values = [float(value) for value in numbers.split()]
++        yield tuple(values[ENDS[letter] - 2 : ENDS[letter]])
++
++
++def distance(point, a, b):
++    dx, dy = b[0] - a[0], b[1] - a[1]
++    length = dx * dx + dy * dy
++    t = 0.0 if length == 0 else max(0.0, min(1.0, ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) / length))
++    return math.hypot(point[0] - a[0] - t * dx, point[1] - a[1] - t * dy)
++
++
++def colour_of(document, entity):
++    if entity.dxf.hasattr("true_color"):
++        return "#%06x" % entity.dxf.true_color
++    index = entity.dxf.color
++    if index == 256 and entity.dxf.layer in document.layers:
++        layer = document.layers.get(entity.dxf.layer)
++        if layer.dxf.hasattr("true_color"):
++            return "#%06x" % layer.dxf.true_color
++        index = abs(layer.color)
++    return None if index in (0, 7, 256) else "#%02x%02x%02x" % tuple(colors.aci2rgb(index))
++
++
++for case in CASES:
++    document = ezdxf.read(io.StringIO(case["dxf"]))
++    entities = list(disassemble.recursive_decompose(document.modelspace()))
++    segments, resolved = [], {colour_of(document, entity) for entity in document.modelspace()}
++    for entity in entities:
++        resolved.add(colour_of(document, entity))
++        if entity.dxftype() in ("TEXT", "MTEXT", "POINT"):
++            continue
++        points = list(path.make_path(entity).flattening(1e-4))
++        segments += list(zip(points, points[1:]))
++    for layer in case["layers"]:
++        for node in layer["nodes"]:
++            if node.startswith("text "):
++                continue
++            for point in vertices(node):
++                assert min(distance(point, a, b) for a, b in segments) < 1e-3, (case["name"], node, point)
++            for colour in re.findall(r"(?:stroke|fill)=(#[0-9a-f]{6})", node):
++                assert colour in resolved or colour == "#000000", (case["name"], node, colour)
++    print(case["name"], "ok")
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧪️tests/🔬️unit/🦀️.rs
+@@ -1,5 +1,185 @@
+ use super::*;
+ 
++use semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document;
++use std::collections::BTreeMap;
++
++fn number(value: f64) -> String {
++    let rounded = (value * 1e6).round() / 1e6;
++    format!("{}", rounded + 0.0)
++}
++
++fn points(values: &[f64]) -> String {
++    values.iter().map(|value| number(*value)).collect::<Vec<_>>().join(" ")
++}
++
++/// 🧾️ One node of a drawing in the notation the cases are written in.
++fn notation(node: &DrawNode, styles: &[DrawStyle]) -> String {
++    let (mut out, style) = match node {
++        DrawNode::Path { segments, style } => {
++            let data: String = segments.iter().map(|segment| match *segment {
++                PathSegment::MoveTo { to } => format!("M{}", points(&[to.x, to.y])),
++                PathSegment::LineTo { to } => format!("L{}", points(&[to.x, to.y])),
++                PathSegment::QuadTo { c, to } => format!("Q{}", points(&[c.x, c.y, to.x, to.y])),
++                PathSegment::CubicTo { c1, c2, to } => format!("C{}", points(&[c1.x, c1.y, c2.x, c2.y, to.x, to.y])),
++                PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => format!("A{} {} {} {}", points(&[rx, ry, x_rotation]), u8::from(large_arc), u8::from(sweep), points(&[to.x, to.y])),
++                PathSegment::Close => "Z".to_string(),
++            }).collect();
++            (data, style)
++        }
++        DrawNode::Text { value, at, style, metadata } => {
++            let size = metadata.as_ref().and_then(|metadata| metadata.size.as_ref()).and_then(DrawingSourceTextSize::as_unitless).unwrap_or(0.0);
++            let matrix = metadata.as_ref().and_then(|metadata| metadata.transform).map_or_else(String::new, |m| format!(" matrix {}", points(&[m.a, m.b, m.c, m.d, m.e, m.f])));
++            (format!("text '{value}' at {} size {}{matrix}", points(&[at.x, at.y]), number(size)), style)
++        }
++        other => (format!("{other:?}"), &None),
++    };
++    if let Some(style) = style.as_ref().and_then(|name| styles.iter().find(|style| &style.name == name)) {
++        let hex = |color: SemioRgba| format!("#{:02x}{:02x}{:02x}", (color.r * 255.0).round() as u8, (color.g * 255.0).round() as u8, (color.b * 255.0).round() as u8);
++        if let Some(stroke) = style.stroke {
++            out.push_str(&format!(" stroke={}", hex(stroke)));
++        }
++        if let Some(width) = style.stroke_width {
++            out.push_str(&format!(" width={}", number(width)));
++        }
++        if let Some(fill) = style.fill {
++            out.push_str(&format!(" fill={}", hex(fill)));
++        }
++        if style.paint.as_ref().is_some_and(|paint| paint.fill_rule == Some(DrawFillRule::Evenodd)) {
++            out.push_str(" evenodd");
++        }
++    }
++    out
++}
++
++fn cases() -> Vec<serde_json::Value> {
++    serde_json::from_str(include_str!("../../🧫️fixtures/🔣️.json")).expect("cases")
++}
++
++fn case(name: &str) -> (String, SemioDrawingSnapshot) {
++    let case = cases().into_iter().find(|case| case["name"] == name).expect("case");
++    let dxf = case["dxf"].as_str().expect("dxf").to_string();
++    let drawing = drawing_from_dxf(&parse_dxf_document(&dxf).expect("parse"), DrawingAxis::World);
++    (dxf, drawing)
++}
++
++fn texts(value: &serde_json::Value) -> Vec<&str> {
++    value.as_array().expect("array").iter().map(|item| item.as_str().expect("text")).collect()
++}
++
++#[test]
++fn every_case_draws_its_nodes_and_reports_what_it_cannot_keep() {
++    for case in cases() {
++        let name = case["name"].as_str().expect("name");
++        let document = parse_dxf_document(case["dxf"].as_str().expect("dxf")).expect("parse");
++        let Noticed { value, notices } = drawing_from_dxf_reporting(&document, DrawingAxis::World);
++        let codes: Vec<&str> = notices.iter().map(|notice| notice.code.0.as_str()).collect();
++        assert_eq!(codes, texts(&case["notices"]), "{name}");
++        assert!(notices.iter().all(|notice| !notice.text.en.is_empty() && !notice.text.de.is_empty()), "{name}");
++        let layers = case["layers"].as_array().expect("layers");
++        assert_eq!(value.layers.len(), layers.len(), "{name}");
++        for (layer, expected) in value.layers.iter().zip(layers) {
++            assert_eq!((layer.name.as_str(), layer.visible), (expected["name"].as_str().expect("name"), expected["visible"].as_bool().expect("visible")), "{name}");
++            let DrawNode::Group { children, .. } = &layer.root else { panic!("{name}: group") };
++            assert_eq!(children.iter().map(|child| notation(child, &value.styles)).collect::<Vec<_>>(), texts(&expected["nodes"]), "{name}");
++        }
++    }
++}
++
++/// 📄️ A page drawing is the world drawing mirrored about the top of its content.
++#[test]
++fn a_page_mirrors_arcs_and_texts_about_the_top() {
++    let (dxf, _) = case("mtext");
++    let page = drawing_from_dxf(&parse_dxf_document(&dxf).expect("parse"), DrawingAxis::Page);
++    let DrawNode::Group { children, .. } = &page.layers[0].root else { panic!("group") };
++    let top = page.canvas.height;
++    let DrawNode::Text { at, metadata, .. } = &children[2] else { panic!("text") };
++    let transform = metadata.as_ref().and_then(|metadata| metadata.transform).expect("turned");
++    assert_eq!((at.x, at.y), (0.0, top));
++    assert!((transform.b + 1.0).abs() < 1e-12 && (transform.c - 1.0).abs() < 1e-12);
++    assert!((transform.a * at.x + transform.c * at.y + transform.e - at.x).abs() < 1e-9);
++    assert!((transform.b * at.x + transform.d * at.y + transform.f - at.y).abs() < 1e-9);
++}
++
++fn ends(drawing: &SemioDrawingSnapshot) -> Vec<[f64; 2]> {
++    drawing.layers.iter().flat_map(|layer| {
++        let DrawNode::Group { children, .. } = &layer.root else { panic!("group") };
++        children.iter().flat_map(|child| match child {
++            DrawNode::Path { segments, .. } => segments.iter().filter_map(|segment| match segment {
++                PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::QuadTo { to, .. } | PathSegment::CubicTo { to, .. } | PathSegment::ArcTo { to, .. } => Some([to.x, to.y]),
++                PathSegment::Close => None,
++            }).collect::<Vec<_>>(),
++            _ => Vec::new(),
++        })
++    }).collect()
++}
++
++/// 📍️ The points `dxf` (dxf-rs) reads from the entities, block references placed as the DXF reference states.
++fn oracle_points(file: &dxf::Drawing, entity: &dxf::entities::Entity, place: &dyn Fn([f64; 2]) -> [f64; 2], out: &mut Vec<[f64; 2]>) {
++    use dxf::entities::EntityType;
++    match &entity.specific {
++        EntityType::Line(line) => out.extend([[line.p1.x, line.p1.y], [line.p2.x, line.p2.y]].map(place)),
++        EntityType::Circle(circle) => out.extend([circle.radius, -circle.radius].map(|side| place([circle.center.x + side, circle.center.y]))),
++        EntityType::LwPolyline(polyline) => {
++            let side = if polyline.extrusion_direction.z < 0.0 { -1.0 } else { 1.0 };
++            out.extend(polyline.vertices.iter().map(|vertex| place([side * vertex.x, vertex.y])));
++        }
++        EntityType::Spline(spline) => out.extend(spline.fit_points.iter().map(|point| place([point.x, point.y]))),
++        EntityType::Insert(insert) => {
++            let Some(block) = file.blocks().find(|block| block.name == insert.name) else { return };
++            let (sin, cos) = insert.rotation.to_radians().sin_cos();
++            for row in 0..insert.row_count.max(1) {
++                for column in 0..insert.column_count.max(1) {
++                    let inner = |p: [f64; 2]| {
++                        let x = f64::from(column) * insert.column_spacing + insert.x_scale_factor * (p[0] - block.base_point.x);
++                        let y = f64::from(row) * insert.row_spacing + insert.y_scale_factor * (p[1] - block.base_point.y);
++                        place([insert.location.x + cos * x - sin * y, insert.location.y + sin * x + cos * y])
++                    };
++                    block.entities.iter().for_each(|child| oracle_points(file, child, &inner, out));
++                }
++            }
++        }
++        _ => {}
++    }
++}
++
++#[test]
++fn dxf_rs_reads_the_same_points() {
++    for name in ["lwpolyline", "insert", "spline", "colours"] {
++        let (dxf, drawing) = case(name);
++        let file = dxf::Drawing::load(&mut dxf.as_bytes()).expect("dxf-rs");
++        let mut expected = Vec::new();
++        file.entities().for_each(|entity| oracle_points(&file, entity, &|p| p, &mut expected));
++        let drawn = ends(&drawing);
++        assert!(!expected.is_empty(), "{name}");
++        for point in expected {
++            assert!(drawn.iter().any(|end| (end[0] - point[0]).abs() < 1e-9 && (end[1] - point[1]).abs() < 1e-9), "{name}: {point:?} is not drawn");
++        }
++    }
++}
++
++#[test]
++fn dxf_rs_reads_the_same_colours() {
++    let (dxf, drawing) = case("colours");
++    let file = dxf::Drawing::load(&mut dxf.as_bytes()).expect("dxf-rs");
++    let layers: BTreeMap<String, Option<u8>> = file.layers().map(|layer| (layer.name.clone(), layer.color.index())).collect();
++    let hex = |index: Option<u8>| match index {
++        Some(1) => Some("#ff0000"),
++        Some(3) => Some("#00ff00"),
++        Some(5) => Some("#0000ff"),
++        Some(30) => Some("#ff7f00"),
++        _ => None,
++    };
++    for layer in drawing.layers.iter().filter(|layer| !["true", "off"].contains(&layer.name.as_str())) {
++        let expected: Vec<Option<String>> = file.entities().filter(|entity| entity.common.layer == layer.name && matches!(entity.specific, dxf::entities::EntityType::Line(_))).map(|entity| {
++            let true_colour = (entity.common.color_24_bit != 0).then(|| format!("#{:06x}", entity.common.color_24_bit));
++            true_colour.or_else(|| hex(entity.common.color.index().or_else(|| layers.get(&entity.common.layer).copied().flatten())).map(str::to_string))
++        }).collect();
++        let DrawNode::Group { children, .. } = &layer.root else { panic!("group") };
++        let drawn: Vec<Option<String>> = children.iter().map(|child| notation(child, &drawing.styles).split(" stroke=").nth(1).map(str::to_string)).collect();
++        assert_eq!(drawn, expected, "{}", layer.name);
++    }
++}
++
+ // 🚫️async: E1 pure inherent-impl helper (file verified I/O-free, consumed via opaque-type-hostile call site) — see R9
+ fn sample_dxf() -> DxfSnapshot {
+     DxfSnapshot {
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🔄️dxf/🔖️r12/✳️any/🧫️fixtures/🔣️.json
+@@ -0,0 +1,147 @@
++[
++  {
++    "name": "lwpolyline",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLWPOLYLINE\n8\n0\n90\n4\n70\n1\n10\n0\n20\n0\n10\n10\n20\n0\n42\n1\n10\n10\n20\n10\n10\n0\n20\n10\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n0\n43\n0.5\n10\n0\n20\n0\n10\n4\n20\n0\n0\nLWPOLYLINE\n8\n0\n90\n2\n70\n0\n10\n1\n20\n2\n42\n1\n10\n3\n20\n2\n230\n-1\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "M0 0L10 0A5 5 0 0 1 10 10L0 10Z",
++          "M0 0L4 0 stroke=#000000 width=0.5",
++          "M-1 2A1 1 0 0 0 -3 2"
++        ]
++      }
++    ],
++    "notices": []
++  },
++  {
++    "name": "insert",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nBLOCKS\n0\nBLOCK\n8\n0\n2\nUNIT\n70\n0\n10\n1\n20\n1\n0\nLINE\n8\n0\n62\n0\n10\n1\n20\n1\n11\n2\n21\n1\n0\nCIRCLE\n8\n0\n10\n1\n20\n1\n40\n1\n0\nENDBLK\n8\n0\n0\nBLOCK\n8\n0\n2\nOUTER\n70\n0\n10\n0\n20\n0\n0\nINSERT\n8\n0\n2\nUNIT\n10\n10\n20\n0\n50\n-90\n0\nENDBLK\n8\n0\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nINSERT\n8\nparts\n2\nOUTER\n10\n100\n20\n50\n41\n2\n42\n2\n50\n90\n0\nINSERT\n8\narray\n2\nUNIT\n10\n0\n20\n0\n70\n2\n71\n1\n44\n5\n45\n0\n62\n1\n0\nINSERT\n8\n0\n2\nUNIT\n10\n0\n20\n20\n41\n2\n42\n1\n0\nINSERT\n8\n0\n2\nABSENT\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "parts",
++        "visible": true,
++        "nodes": [
++          "M100 70L102 70",
++          "M102 70A2 2 0 1 0 98 70A2 2 0 1 0 102 70Z"
++        ]
++      },
++      {
++        "name": "array",
++        "visible": true,
++        "nodes": [
++          "M0 0L1 0 stroke=#ff0000",
++          "M1 0A1 1 0 1 0 -1 0A1 1 0 1 0 1 0Z",
++          "M5 0L6 0 stroke=#ff0000",
++          "M6 0A1 1 0 1 0 4 0A1 1 0 1 0 6 0Z"
++        ]
++      },
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "M0 20L2 20",
++          "M2 20A2 1 0 1 0 -2 20A2 1 0 1 0 2 20Z"
++        ]
++      }
++    ],
++    "notices": [
++      "import.dxf.block-missing"
++    ]
++  },
++  {
++    "name": "hatch",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nHATCH\n8\n0\n62\n3\n10\n0\n20\n0\n30\n0\n2\nSOLID\n70\n1\n71\n0\n91\n2\n92\n7\n72\n1\n73\n1\n93\n3\n10\n0\n20\n0\n10\n10\n20\n0\n42\n1\n10\n10\n20\n10\n97\n0\n92\n1\n93\n2\n72\n1\n10\n2\n20\n2\n11\n6\n21\n2\n72\n2\n10\n4\n20\n2\n40\n2\n50\n0\n51\n180\n73\n1\n97\n0\n75\n0\n76\n1\n98\n0\n0\nHATCH\n8\n0\n2\nANSI31\n70\n0\n91\n1\n92\n1\n93\n2\n72\n2\n10\n0\n20\n0\n40\n1\n50\n0\n51\n180\n73\n0\n72\n1\n10\n-1\n20\n0\n11\n1\n21\n0\n97\n0\n75\n0\n76\n1\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "M0 0L10 0A5 5 0 0 1 10 10ZM2 2L6 2A2 2 0 0 1 2 2Z fill=#00ff00 evenodd",
++          "M1 0A1 1 0 0 0 -1 0L1 0Z"
++        ]
++      }
++    ],
++    "notices": [
++      "import.dxf.hatch-pattern"
++    ]
++  },
++  {
++    "name": "mtext",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nMTEXT\n8\n0\n10\n10\n20\n20\n40\n3\n71\n1\n1\n{\\fArial|b1;Room}\\P12 m\\U+00B2 %%p1\n0\nMTEXT\n8\n0\n10\n0\n20\n0\n40\n2\n71\n7\n11\n0\n21\n1\n1\nup\n0\nTEXT\n8\n0\n10\n0\n20\n0\n11\n30\n21\n40\n40\n2\n72\n1\n73\n0\n1\n45%%d\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "text 'Room' at 10 17 size 3",
++          "text '12 m² ±1' at 10 12 size 3",
++          "text 'up' at 0 0 size 2 matrix 0 1 -1 0 0 0",
++          "text '45°' at 28.2 40 size 2"
++        ]
++      }
++    ],
++    "notices": [
++      "import.dxf.mtext-formatting",
++      "import.dxf.text-alignment"
++    ]
++  },
++  {
++    "name": "spline",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nSPLINE\n8\n0\n70\n8\n71\n3\n74\n3\n11\n0\n21\n0\n11\n10\n21\n10\n11\n20\n21\n0\n0\nSPLINE\n8\n0\n70\n11\n71\n3\n74\n4\n11\n1\n21\n0\n11\n0\n21\n1\n11\n-1\n21\n0\n11\n0\n21\n-1\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "M0 0C3.333333 5 6.666667 10 10 10C13.333333 10 16.666667 5 20 0",
++          "M1 0C1 0.5 0.5 1 0 1C-0.5 1 -1 0.5 -1 0C-1 -0.5 -0.5 -1 0 -1C0.5 -1 1 -0.5 1 0Z"
++        ]
++      }
++    ],
++    "notices": [
++      "import.dxf.spline-fitted"
++    ]
++  },
++  {
++    "name": "colours",
++    "dxf": "0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\nAC1015\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n4\n0\nLAYER\n2\nred\n70\n0\n62\n1\n6\nCONTINUOUS\n0\nLAYER\n2\ntrue\n70\n0\n62\n3\n6\nCONTINUOUS\n420\n8421504\n0\nLAYER\n2\noff\n70\n0\n62\n-5\n6\nCONTINUOUS\n0\nLAYER\n2\n0\n70\n0\n62\n7\n6\nCONTINUOUS\n0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n0\nLINE\n8\nred\n10\n0\n20\n0\n11\n1\n21\n0\n0\nLINE\n8\nred\n62\n256\n420\n3368601\n10\n0\n20\n1\n11\n1\n21\n1\n0\nLINE\n8\nred\n62\n30\n10\n0\n20\n2\n11\n1\n21\n2\n0\nLINE\n8\nred\n62\n7\n10\n0\n20\n3\n11\n1\n21\n3\n0\nLINE\n8\ntrue\n10\n0\n20\n4\n11\n1\n21\n4\n0\nLINE\n8\noff\n10\n0\n20\n5\n11\n1\n21\n5\n0\nLINE\n8\n0\n10\n0\n20\n6\n11\n1\n21\n6\n0\nPOINT\n8\n0\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n",
++    "layers": [
++      {
++        "name": "red",
++        "visible": true,
++        "nodes": [
++          "M0 0L1 0 stroke=#ff0000",
++          "M0 1L1 1 stroke=#336699",
++          "M0 2L1 2 stroke=#ff7f00",
++          "M0 3L1 3"
++        ]
++      },
++      {
++        "name": "true",
++        "visible": true,
++        "nodes": [
++          "M0 4L1 4 stroke=#808080"
++        ]
++      },
++      {
++        "name": "off",
++        "visible": false,
++        "nodes": [
++          "M0 5L1 5 stroke=#0000ff"
++        ]
++      },
++      {
++        "name": "0",
++        "visible": true,
++        "nodes": [
++          "M0 6L1 6"
++        ]
++      }
++    ],
++    "notices": [
++      "import.dxf.entities-left-out"
++    ]
++  }
++]

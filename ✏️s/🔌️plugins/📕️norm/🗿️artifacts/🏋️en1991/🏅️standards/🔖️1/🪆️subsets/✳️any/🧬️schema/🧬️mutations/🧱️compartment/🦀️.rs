@@ -4,8 +4,6 @@
 
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
-extern crate semio_os_kernel as store;
-extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 //#region 🪢️Mounts
@@ -13,6 +11,8 @@ extern crate semio_framework_value_derive as value_derive;
 pub mod change_fire_compartment_area;
 #[path = "../📐change-fire-compartment-height/🦀️.rs"]
 pub mod change_fire_compartment_height;
+#[path = "../🧮change-fire-enclosing-area/🦀️.rs"]
+pub mod change_fire_enclosing_area;
 #[path = "../🪟change-fire-opening-factor/🦀️.rs"]
 pub mod change_fire_opening_factor;
 #[path = "../🧱change-fire-thermal-inertia/🦀️.rs"]
@@ -32,6 +32,7 @@ use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 pub enum CompartmentMutation {
     ChangeFireCompartmentArea(change_fire_compartment_area::ChangeFireCompartmentArea),
     ChangeFireCompartmentHeight(change_fire_compartment_height::ChangeFireCompartmentHeight),
+    ChangeFireEnclosingArea(change_fire_enclosing_area::ChangeFireEnclosingArea),
     ChangeFireOpeningFactor(change_fire_opening_factor::ChangeFireOpeningFactor),
     ChangeFireThermalInertia(change_fire_thermal_inertia::ChangeFireThermalInertia),
 }

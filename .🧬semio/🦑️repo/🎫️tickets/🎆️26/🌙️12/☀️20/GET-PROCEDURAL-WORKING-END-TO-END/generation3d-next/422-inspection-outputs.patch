@@ -1,0 +1,685 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 21:11:10
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs	2026-12-23 21:13:10
+@@ -56,7 +56,11 @@
+             let selected_id = &selected_node_ids[index];
+             let prefix = format!("procedural-play-inspector.selection.{index}");
+             let fields = if let Some(widget) = host_snapshot.widgets.iter().find(|widget| widget_id(widget) == selected_id) {
+-                widget_fields(host_snapshot, selected_id, widget, &prefix, labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?
++                let (mut fields, outputs) = widget_fields(host_snapshot, selected_id, widget, &prefix, labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?;
++                if !outputs.is_empty() {
++                    fields.try_push(outputs_group(&prefix, outputs, labels)?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
++                }
++                fields
+             } else { semio_plugin::ui_node_list([tree_item(&format!("{prefix}.none"), labels.no_selection.as_str())])? };
+             semio_ui_contract::tree_item(semio_s_procedural_core_semantic_ui::ui_label(selected_id)?).try_id(&prefix).and_then(|row| row.try_children(fields).map_err(|error| error.builder)).map_err(|_| ()).and_then(|row| row.try_build().map_err(|_| ())).map_err(|()| semio_plugin::PluginAssemblyError::new("ui.inspection.selection", "fixed UI selection admission failed"))
+         })?.build();
+@@ -67,10 +71,24 @@
+             .section("procedural-play-inspector.empty", Some(semio_s_procedural_core_semantic_ui::ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, semio_plugin::ui_node_list([tree_item("procedural-play-inspector.none", labels.no_selection.as_str())])?)?
+             .build();
+     };
+-    let fields = widget_fields(host_snapshot, selected_id, widget, "procedural-play-inspector", labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?;
+-    PanelTreeBuilder::new("procedural-play-inspector")?.section("procedural-play-inspector.widget", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widget_group.as_str())?), true, fields)?.build()
++    let (fields, outputs) = widget_fields(host_snapshot, selected_id, widget, "procedural-play-inspector", labels, windows, locale, terminology, export_meshes, eval_json, status_json, source_revision,is_hovered)?;
++    let mut panel = PanelTreeBuilder::new("procedural-play-inspector")?.section("procedural-play-inspector.widget", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.widget_group.as_str())?), true, fields)?;
++    if !outputs.is_empty() {
++        panel = panel.section("procedural-play-inspector.outputs", Some(semio_s_procedural_core_semantic_ui::ui_label(labels.mesh_outputs.as_str())?), true, outputs)?;
++    }
++    panel.build()
+ }
+ 
++/// 📤️ One selected widget's output rows under their own labelled group, for a multi-selection.
++fn outputs_group(prefix: &str, outputs: semio_plugin::UiFixedList<semio_plugin::BuiltNode>, labels: &Generation3dLabels) -> UiAssemblyResult<semio_plugin::BuiltNode> {
++    let error = || semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed");
++    semio_ui_contract::tree_item(semio_s_procedural_core_semantic_ui::ui_label(labels.mesh_outputs.as_str())?)
++        .default_open(true)
++        .try_id(format!("{prefix}.outputs")).map_err(|_| error())?
++        .try_children(outputs).map_err(|_| error())?
++        .try_build().map_err(|_| error())
++}
++
+ /// 📣️ What one node's evaluation adjusted, as the line of its footer in `locale`.
+ fn notice_text(entry: &semio_framework_pack_json::Value, locale: &str) -> Option<String> {
+     let notices = entry.get("out")?.get(semio_framework_diagnostic::notice::NOTICES_KEY)?;
+@@ -83,8 +101,9 @@
+ }
+ 
+ /// 🎯️ Each selected widget retains an independent key namespace and absolute mutation target.
+-fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &Widget, prefix: &str, labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, export_meshes: &dyn Fn(&str) -> Option<Vec<semio_plugin::MeshData>>, eval_json: &str, status_json: &str, source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<semio_plugin::UiFixedList<semio_plugin::BuiltNode>> {
++fn widget_fields(host_snapshot: &FlowHostSnapshot, selected_id: &str, widget: &Widget, prefix: &str, labels: &Generation3dLabels, windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, terminology: semio_ui_locale::Terminology, export_meshes: &dyn Fn(&str) -> Option<Vec<semio_plugin::MeshData>>, eval_json: &str, status_json: &str, source_revision:Option<&str>, is_hovered: &dyn Fn(&str) -> bool) -> UiAssemblyResult<(semio_plugin::UiFixedList<semio_plugin::BuiltNode>, semio_plugin::UiFixedList<semio_plugin::BuiltNode>)> {
+     let mut fields = semio_plugin::UiFixedList::default();
++    let mut outputs = semio_plugin::UiFixedList::default();
+     fields
+         .try_push(tree_item(&format!("{prefix}.id"), format!("{}: {}", labels.id_field.as_str(), widget_id(widget)))?)
+         .map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
+@@ -216,22 +235,30 @@
+                 let label = semio_s_artifact_procedural_3d_terminology::generation3d_input_name(labels, &port.name, port.label.as_deref().unwrap_or(&port.name));
+                 let value = entry.and_then(|entry| entry.get("out")).and_then(|outputs| outputs.get(&port.name));
+                 let graph_target = graph_port_id(selected_id, &port.name, false);
+-                let hover = Some((GraphTargetKind::Handle, graph_target.as_str()));
+-                let status_text = if error.is_some() || status == Some("error") { Some(labels.mesh_output_error.as_str()) }
+-                    else if matches!(status, Some("stale" | "queued" | "computing" | "blocked")) { Some(labels.mesh_output_stale.as_str()) }
+-                    else { None };
+-                let row = if let (None, Some(value)) = (status_text, value) {
+-                    reflected_output(windows, locale, &key, label, value, 0, labels, hover, is_hovered(&graph_target))?
+-                } else {
+-                    let text = status_text.unwrap_or(labels.input_value_unavailable.as_str());
+-                    inspector_hover_row(&key, format!("{label}: {text}"), hover)?
+-                        .highlighted(is_hovered(&graph_target)).try_build().map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?
+-                };
+-                fields.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
+-                if let Some(value)=value{if let Some(actions)=analysis_actions(&key,label,selected_id,port,value,status,source_revision,labels)?{fields.try_push(actions).map_err(|_|semio_plugin::PluginAssemblyError::new("ui.inspection.analysis","fixed UI analysis admission failed"))?;}}
++                let row = output_row(windows, locale, &key, label, value, status, error.is_some(), labels, Some(&graph_target), is_hovered(&graph_target))?;
++                outputs.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))?;
++                if let Some(value)=value{if let Some(actions)=analysis_actions(&key,label,selected_id,port,value,status,source_revision,labels)?{outputs.try_push(actions).map_err(|_|semio_plugin::PluginAssemblyError::new("ui.inspection.analysis","fixed UI analysis admission failed"))?;}}
+             }
+         }
+     }
++    if matches!(widget, Widget::InputSlider { .. } | Widget::InputNote { .. } | Widget::InputImage { .. } | Widget::Cluster { .. }) {
++        let evaluation = semio_framework_pack_json::parse(eval_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
++        let statuses = semio_framework_pack_json::parse(status_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
++        let entry = evaluation.as_ref().and_then(|evaluation| evaluation.get(selected_id));
++        let status = statuses.as_ref().and_then(|statuses| statuses.get(selected_id)).and_then(|entry| entry.get("status")).and_then(semio_framework_pack_json::Value::as_str);
++        let failed = entry.and_then(|entry| entry.get("error")).or_else(|| evaluation.as_ref().and_then(|evaluation| evaluation.get("error"))).is_some();
++        let ports: Vec<_> = entry.and_then(|entry| entry.get("out")).and_then(semio_framework_pack_json::Value::as_object).map(|ports| ports.iter().collect()).unwrap_or_default();
++        let mut push = |key: &str, label: &str, port: &str, value: Option<&semio_framework_pack_json::Value>| -> UiAssemblyResult<()> {
++            let target = (!port.is_empty()).then(|| graph_port_id(selected_id, port, false));
++            let row = output_row(windows, locale, key, label, value, status, failed, labels, target.as_deref(), target.as_deref().is_some_and(is_hovered))?;
++            outputs.try_push(row).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed"))
++        };
++        if ports.is_empty() { push(&format!("{prefix}.output"), labels.value_field.as_str(), "", None)?; }
++        for (port, value) in ports.iter().take(semio_ui_contract::UI_FIXED_LIST_ITEMS) {
++            let label = if ports.len() == 1 { labels.value_field.as_str() } else { semio_s_artifact_procedural_3d_terminology::generation3d_input_name(labels, port, port) };
++            push(&format!("{prefix}.output.{port}"), label, port, Some(*value))?;
++        }
++    }
+     if let Widget::Variable { name, schema, .. } = widget {
+         fields
+             .try_push(editable_item_with_facet(&format!("{prefix}.variable-name"), labels.input_variable_name.as_str(), selected_id, "name", None, None, Some("variableName"), name, Some(InputKind::Text))?)
+@@ -280,10 +307,100 @@
+             fields.try_push(tree_item(&format!("{prefix}.export-loss.{}", diagnostic.code), diagnostic.label.resolve(terminology, locale).to_string())?).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.fields", "fixed UI inspector admission failed"))?;
+         }
+     }
+-    Ok(fields)
++    Ok((fields, outputs))
+ }
++
++/// 🚦️ Why a port shows no current value: its evaluation failed, has not reached it yet, is out of date, or produced nothing.
++fn output_state<'a>(present: bool, status: Option<&str>, failed: bool, labels: &'a Generation3dLabels) -> Option<&'a str> {
++    if failed || status == Some("error") { Some(labels.mesh_output_error.as_str()) }
++    else if !present && status != Some("ok") { Some(labels.output_not_evaluated.as_str()) }
++    else if matches!(status, Some("stale" | "queued" | "computing" | "blocked")) { Some(labels.mesh_output_stale.as_str()) }
++    else if !present { Some(labels.input_value_unavailable.as_str()) }
++    else { None }
++}
++
++/// 📤️ One output port: its value, or the state that stands in for it.
++fn output_row(windows: &semio_plugin::TreeWindows<'_>, locale: semio_ui_locale::Locale, key: &str, label: &str, value: Option<&semio_framework_pack_json::Value>, status: Option<&str>, failed: bool, labels: &Generation3dLabels, target: Option<&str>, highlighted: bool) -> UiAssemblyResult<semio_plugin::BuiltNode> {
++    let hover = target.map(|target| (GraphTargetKind::Handle, target));
++    match (output_state(value.is_some(), status, failed, labels), value) {
++        (None, Some(value)) => reflected_output(windows, locale, key, label, value, 0, labels, hover, highlighted),
++        (state, _) => inspector_hover_row(key, format!("{label}: {}", state.unwrap_or(labels.input_value_unavailable.as_str())), hover)?
++            .highlighted(highlighted).try_build().map_err(|_| semio_plugin::PluginAssemblyError::new("ui.inspection.outputs", "fixed UI output admission failed")),
++    }
++}
+ //#endregion 🔖️Render
+ 
++//#region 🔖️Summary
++const OUTPUT_SUMMARY_ITEMS: usize = 3;
++const OUTPUT_SUMMARY_TEXT_CHARS: usize = 40;
++const OUTPUT_SUMMARY_MAX_BYTES: usize = semio_ui_contract::UI_TEXT_MAX_BYTES / 3;
++
++/// 🧮️ A composite value as one bounded, localized line: a list by length and first items, geometry by kind, a record by its first fields.
++fn output_summary(value: &semio_framework_pack_json::Value, labels: &Generation3dLabels) -> String {
++    let mut summary = value_summary(value, labels, 0);
++    if summary.len() > OUTPUT_SUMMARY_MAX_BYTES {
++        let mut end = OUTPUT_SUMMARY_MAX_BYTES - '…'.len_utf8();
++        while !summary.is_char_boundary(end) { end -= 1; }
++        summary.truncate(end);
++        summary.push('…');
++    }
++    summary
++}
++
++/// 🔎️ One level of an output summary; nested lists and records state only their size.
++fn value_summary(value: &semio_framework_pack_json::Value, labels: &Generation3dLabels, depth: usize) -> String {
++    use semio_framework_pack_json::Value;
++    let schema = value.get("$schema").and_then(Value::as_str);
++    if schema == Some("mesh") { return labels.output_mesh.as_str().to_owned(); }
++    if schema == Some("geometry") {
++        let Some(kind) = value.get("kind").and_then(Value::as_str) else { return labels.output_geometry.as_str().to_owned() };
++        let kind = match kind {
++            "vertex" => labels.mesh_vertex_domain.as_str(),
++            "edge" => labels.mesh_edge_domain.as_str(),
++            "wire" => labels.output_kind_wire.as_str(),
++            "face" => labels.mesh_face_domain.as_str(),
++            "shell" => labels.output_kind_shell.as_str(),
++            "solid" => labels.output_kind_solid.as_str(),
++            "compound" => labels.output_kind_compound.as_str(),
++            "curve" => labels.output_kind_curve.as_str(),
++            "surface" => labels.output_kind_surface.as_str(),
++            other => other,
++        };
++        return format!("{}: {}", labels.output_geometry.as_str(), clipped_chars(kind, OUTPUT_SUMMARY_TEXT_CHARS));
++    }
++    if let Some(text) = value.get("value").unwrap_or(value).as_str() { return clipped_chars(text, OUTPUT_SUMMARY_TEXT_CHARS); }
++    if let Some(text) = reflected_value(value) { return text; }
++    let fields: Vec<_> = value.as_object().map(|fields| fields.iter().filter(|(name, _)| *name != "$schema").collect()).unwrap_or_default();
++    if value.as_array().is_some() || schema == Some("list") {
++        let count = value.as_array().map_or(fields.len(), Vec::len);
++        let head = format!("{}: {count}", labels.output_items.as_str());
++        if depth > 0 || count == 0 { return head; }
++        let mut items: Vec<String> = (0..count.min(OUTPUT_SUMMARY_ITEMS)).map(|index| {
++            let item = match value.as_array() {
++                Some(array) => array.get(index),
++                None => value.get(index.to_string().as_str()).or_else(|| fields.get(index).map(|(_, item)| *item)),
++            };
++            item.map_or_else(|| labels.input_value_unavailable.as_str().to_owned(), |item| value_summary(item, labels, depth + 1))
++        }).collect();
++        if count > OUTPUT_SUMMARY_ITEMS { items.push("…".into()); }
++        return format!("{head} ({})", items.join(", "));
++    }
++    if fields.is_empty() { return labels.input_value_unavailable.as_str().to_owned(); }
++    if depth > 0 { return format!("{}: {}", labels.output_fields.as_str(), fields.len()); }
++    let mut parts: Vec<String> = fields.iter().take(OUTPUT_SUMMARY_ITEMS)
++        .map(|(name, item)| format!("{} = {}", semio_s_artifact_procedural_3d_terminology::generation3d_input_name(labels, name, name), value_summary(item, labels, depth + 1)))
++        .collect();
++    if fields.len() > OUTPUT_SUMMARY_ITEMS { parts.push("…".into()); }
++    parts.join(", ")
++}
++
++/// ✂️ Keeps at most `limit` characters, the last one an ellipsis when something was cut.
++fn clipped_chars(text: &str, limit: usize) -> String {
++    if text.chars().count() <= limit { return text.to_owned(); }
++    text.chars().take(limit - 1).chain(['…']).collect()
++}
++//#endregion 🔖️Summary
++
+ //#region 🧪️Tests
+ 
+ /// 🔌️ Connected input navigation uses the existing framework graph-selection event.
+@@ -463,7 +580,7 @@
+     let object: Vec<_> = value.as_object().map(|fields| fields.iter().filter(|(name, _)| *name != "$schema").collect()).unwrap_or_default();
+     if array.is_none() && value.as_object().is_none() { return text_row(labels.input_value_unavailable.as_str()); }
+     let count = array.map_or(object.len(), Vec::len);
+-    let row = inspector_hover_row(key, label, hover)?.highlighted(highlighted);
++    let row = inspector_hover_row(key, format!("{label}: {}", output_summary(value, labels)), hover)?.highlighted(highlighted);
+     semio_plugin::tree_window_indexed_item(windows, row, key, true, count, |index| {
+         let (name, value) = if let Some(array) = array { ((index + 1).to_string(), &array[index]) } else { let (name, value) = object[index]; (name.to_string(), value) };
+         let name = if name.len() <= semio_ui_contract::UI_TEXT_MAX_BYTES / 2 { name } else { (index + 1).to_string() };
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:11:10
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:13:10
+@@ -571,3 +571,39 @@
+     assert_eq!(notice_text(&entry, "de").as_deref(), Some("Begrenzt"));
+     assert_eq!(notice_text(&entry, "fr"), None);
+ }
++
++#[test]
++fn inspector_output_summaries_and_states_match_the_shared_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️outputs.json")).unwrap();
++    let parse = |value: &serde_json::Value| semio_framework_pack_json::parse(&value.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    for (language, labels) in [("en", &Generation3dLabels::NATIVE_EN), ("de", &Generation3dLabels::NATIVE_DE)] {
++        for case in fixture["summaries"].as_array().unwrap() {
++            assert_eq!(output_summary(&parse(&case["value"]), labels), case[language].as_str().unwrap(), "{}", case["name"]);
++        }
++        for case in fixture["states"].as_array().unwrap() {
++            assert_eq!(output_state(!case["value"].is_null(), case["status"].as_str(), case["failed"].as_bool().unwrap(), labels), case[language].as_str(), "{}", case["name"]);
++        }
++        let long = serde_json::Value::Object((0..3).map(|index| (format!("{}{index}", "ü".repeat(200)), serde_json::Value::from("é".repeat(80)))).collect());
++        assert!(output_summary(&parse(&long), labels).len() <= OUTPUT_SUMMARY_MAX_BYTES);
++    }
++}
++
++#[test]
++fn inspector_lists_output_ports_under_a_labelled_outputs_section_in_both_languages() {
++    let _arena=semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📤️outputs.json")).unwrap();
++    let section = &fixture["section"];
++    let host = FlowHostSnapshot { widgets: vec![Widget::InputSlider { id: "height".into(), label: String::new(), value: 2.0, min: 0.0, max: 10.0, step: 0.5 }], ..Default::default() };
++    for (locale, language, labels) in [(semio_ui_locale::Locale::En, "en", &Generation3dLabels::NATIVE_EN), (semio_ui_locale::Locale::De, "de", &Generation3dLabels::NATIVE_DE)] {
++        for (evaluation, expected) in [("{}", labels.output_not_evaluated.as_str()), (r#"{"height":{"out":{"number":{"$schema":"number","value":2}}}}"#, "2")] {
++            let built = render(&host, &["height".into()], labels, &semio_plugin::TreeWindows::unhosted(), locale, semio_ui_locale::Terminology::Native, &|_| Some(Vec::new()), evaluation, "{}", None, &|_| false).unwrap();
++            let projection = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(built)).unwrap();
++            let tree: serde_json::Value = serde_json::from_str(&projection).unwrap();
++            let outputs = inspector_node(&tree, section["key"].as_str().unwrap()).unwrap_or_else(|| panic!("{projection}"));
++            assert!(outputs.to_string().contains(section[language].as_str().unwrap()), "{projection}");
++            assert!(outputs.to_string().contains(&format!("{}: {expected}", labels.value_field.as_str())), "{projection}");
++            assert!(!outputs.to_string().contains("patchFlowWidgets"));
++        }
++    }
++    host.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.json	2026-12-23 21:13:10
+@@ -0,0 +1,270 @@
++{
++  "section": {
++    "key": "procedural-play-inspector.outputs",
++    "en": "Outputs",
++    "de": "Ausgaben"
++  },
++  "summaries": [
++    {
++      "name": "numbers",
++      "value": {
++        "0": {
++          "$schema": "number",
++          "value": 3
++        },
++        "1": {
++          "$schema": "number",
++          "value": 4.5
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 2 (3, 4.5)",
++      "de": "Einträge: 2 (3, 4.5)"
++    },
++    {
++      "name": "emptyList",
++      "value": {
++        "$schema": "list"
++      },
++      "en": "Items: 0",
++      "de": "Einträge: 0"
++    },
++    {
++      "name": "longList",
++      "value": {
++        "0": {
++          "$schema": "number",
++          "value": 0
++        },
++        "1": {
++          "$schema": "number",
++          "value": 1
++        },
++        "2": {
++          "$schema": "number",
++          "value": 2
++        },
++        "3": {
++          "$schema": "number",
++          "value": 3
++        },
++        "4": {
++          "$schema": "number",
++          "value": 4
++        },
++        "5": {
++          "$schema": "number",
++          "value": 5
++        },
++        "6": {
++          "$schema": "number",
++          "value": 6
++        },
++        "7": {
++          "$schema": "number",
++          "value": 7
++        },
++        "8": {
++          "$schema": "number",
++          "value": 8
++        },
++        "9": {
++          "$schema": "number",
++          "value": 9
++        },
++        "10": {
++          "$schema": "number",
++          "value": 10
++        },
++        "11": {
++          "$schema": "number",
++          "value": 11
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 12 (0, 1, 2, …)",
++      "de": "Einträge: 12 (0, 1, 2, …)"
++    },
++    {
++      "name": "booleans",
++      "value": {
++        "0": {
++          "$schema": "boolean",
++          "value": true
++        },
++        "1": {
++          "$schema": "boolean",
++          "value": false
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 2 (true, false)",
++      "de": "Einträge: 2 (true, false)"
++    },
++    {
++      "name": "vectors",
++      "value": {
++        "0": {
++          "$schema": "point",
++          "x": 1,
++          "y": 2,
++          "z": 3
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 1 ((1, 2, 3))",
++      "de": "Einträge: 1 ((1, 2, 3))"
++    },
++    {
++      "name": "longText",
++      "value": {
++        "0": {
++          "$schema": "text",
++          "value": "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij"
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 1 (abcdefghijabcdefghijabcdefghijabcdefghi…)",
++      "de": "Einträge: 1 (abcdefghijabcdefghijabcdefghijabcdefghi…)"
++    },
++    {
++      "name": "nested",
++      "value": {
++        "0": {
++          "0": {
++            "$schema": "number",
++            "value": 1
++          },
++          "1": {
++            "$schema": "number",
++            "value": 2
++          },
++          "$schema": "list"
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 1 (Items: 2)",
++      "de": "Einträge: 1 (Einträge: 2)"
++    },
++    {
++      "name": "solid",
++      "value": {
++        "$schema": "geometry",
++        "handle": "solid-1",
++        "kind": "solid"
++      },
++      "en": "Geometry: Solid",
++      "de": "Geometrie: Körper"
++    },
++    {
++      "name": "faces",
++      "value": {
++        "0": {
++          "$schema": "geometry",
++          "handle": "face-1",
++          "kind": "face"
++        },
++        "1": {
++          "$schema": "geometry",
++          "handle": "face-1",
++          "kind": "face"
++        },
++        "$schema": "list"
++      },
++      "en": "Items: 2 (Geometry: Face, Geometry: Face)",
++      "de": "Einträge: 2 (Geometrie: Fläche, Geometrie: Fläche)"
++    },
++    {
++      "name": "mesh",
++      "value": {
++        "$schema": "mesh",
++        "data": "{}"
++      },
++      "en": "Mesh",
++      "de": "Netz"
++    },
++    {
++      "name": "record",
++      "value": {
++        "$schema": "dictionary",
++        "area": {
++          "$schema": "number",
++          "value": 2
++        },
++        "volume": {
++          "$schema": "number",
++          "value": 8
++        }
++      },
++      "en": "Area = 2, Volume = 8",
++      "de": "Fläche = 2, Volumen = 8"
++    }
++  ],
++  "states": [
++    {
++      "name": "pending",
++      "value": null,
++      "status": null,
++      "failed": false,
++      "en": "Not evaluated yet",
++      "de": "Noch nicht ausgewertet"
++    },
++    {
++      "name": "computing",
++      "value": null,
++      "status": "computing",
++      "failed": false,
++      "en": "Not evaluated yet",
++      "de": "Noch nicht ausgewertet"
++    },
++    {
++      "name": "stale",
++      "value": {
++        "$schema": "number",
++        "value": 2
++      },
++      "status": "stale",
++      "failed": false,
++      "en": "Value is stale",
++      "de": "Wert ist veraltet"
++    },
++    {
++      "name": "failed",
++      "value": {
++        "$schema": "number",
++        "value": 2
++      },
++      "status": "ok",
++      "failed": true,
++      "en": "Evaluation failed",
++      "de": "Auswertung fehlgeschlagen"
++    },
++    {
++      "name": "error",
++      "value": null,
++      "status": "error",
++      "failed": false,
++      "en": "Evaluation failed",
++      "de": "Auswertung fehlgeschlagen"
++    },
++    {
++      "name": "absent",
++      "value": null,
++      "status": "ok",
++      "failed": false,
++      "en": "Value not available",
++      "de": "Wert nicht verfügbar"
++    },
++    {
++      "name": "current",
++      "value": {
++        "$schema": "number",
++        "value": 2
++      },
++      "status": "ok",
++      "failed": false,
++      "en": null,
++      "de": null
++    }
++  ]
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.test.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/📤️outputs.test.ts	2026-12-23 21:13:10
+@@ -0,0 +1,46 @@
++import { expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import { JSDOM } from "jsdom";
++import { omit, range, truncate } from "lodash";
++import fixture from "./📤️outputs.json";
++
++const terminology = readFileSync(new URL("../../../../🗣️terminology/🦀️.rs", import.meta.url), "utf8");
++type Locale = "en" | "de";
++type Value = { $schema?: string; value?: unknown; kind?: string; x?: number; y?: number; z?: number; [key: string]: unknown };
++const native = (key: string, locale: Locale) => new RegExp(`\\b${key}: native_en "([^"]*)", native_de "([^"]*)"`).exec(terminology)![locale === "en" ? 1 : 2];
++const kinds: Record<string, string> = { face: "mesh_face_domain", solid: "output_kind_solid" };
++const names: Record<string, string> = { area: "mesh_output_area", volume: "mesh_output_volume" };
++
++const summary = (value: Value, locale: Locale, depth = 0): string => {
++  if (value.$schema === "mesh") return native("output_mesh", locale);
++  if (value.$schema === "geometry") return `${native("output_geometry", locale)}: ${native(kinds[value.kind!], locale)}`;
++  if (typeof value.value === "string") return truncate(value.value, { length: 40, omission: "…" });
++  if (value.value !== undefined) return String(value.value);
++  if (value.$schema === "point" || value.$schema === "vector") return `(${value.x}, ${value.y}, ${value.z})`;
++  const fields = omit(value, "$schema") as Record<string, Value>;
++  const count = Object.keys(fields).length;
++  if (value.$schema === "list") {
++    const head = `${native("output_items", locale)}: ${count}`;
++    if (depth > 0 || count === 0) return head;
++    const items = range(Math.min(count, 3)).map((index) => summary(fields[String(index)], locale, depth + 1));
++    return `${head} (${[...items, ...(count > 3 ? ["…"] : [])].join(", ")})`;
++  }
++  return Object.entries(fields).map(([name, item]) => `${native(names[name], locale)} = ${summary(item, locale, depth + 1)}`).join(", ");
++};
++
++test("output summaries read the same in an independent implementation", () => {
++  for (const locale of ["en", "de"] as const) for (const row of fixture.summaries) expect(summary(row.value as Value, locale)).toBe(row[locale]);
++});
++
++test("output states use the declared terminology", () => {
++  const keys: Record<string, string> = { pending: "output_not_evaluated", computing: "output_not_evaluated", stale: "mesh_output_stale", failed: "mesh_output_error", error: "mesh_output_error", absent: "input_value_unavailable" };
++  for (const locale of ["en", "de"] as const) for (const row of fixture.states) expect(row[locale]).toBe(row.name === "current" ? null : native(keys[row.name], locale));
++});
++
++test("the outputs section is an accessible group named in each language", () => {
++  for (const locale of ["en", "de"] as const) {
++    const { window } = new JSDOM(`<ul role="tree"><li role="treeitem" aria-label="${native("mesh_outputs", locale)}"></li></ul>`);
++    expect(window.document.querySelector(`[aria-label="${fixture.section[locale]}"]`)).not.toBeNull();
++    window.close();
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:11:11
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:13:10
+@@ -378,6 +378,17 @@
+         mesh_edge_domain: native_en "Edge", native_de "Kante", reuse_en "Edge", reuse_de "Kante";
+         mesh_corner_domain: native_en "Corner", native_de "Ecke", reuse_en "Corner", reuse_de "Ecke";
+         mesh_outputs: native_en "Outputs", native_de "Ausgaben", reuse_en "Outputs", reuse_de "Ausgaben";
++        output_not_evaluated: native_en "Not evaluated yet", native_de "Noch nicht ausgewertet", reuse_en "Not evaluated yet", reuse_de "Noch nicht ausgewertet";
++        output_items: native_en "Items", native_de "Einträge", reuse_en "Items", reuse_de "Einträge";
++        output_fields: native_en "Fields", native_de "Felder", reuse_en "Fields", reuse_de "Felder";
++        output_mesh: native_en "Mesh", native_de "Netz", reuse_en "Mesh", reuse_de "Netz";
++        output_geometry: native_en "Geometry", native_de "Geometrie", reuse_en "Geometry", reuse_de "Geometrie";
++        output_kind_wire: native_en "Wire", native_de "Kantenzug", reuse_en "Wire", reuse_de "Kantenzug";
++        output_kind_shell: native_en "Shell", native_de "Schale", reuse_en "Shell", reuse_de "Schale";
++        output_kind_solid: native_en "Solid", native_de "Körper", reuse_en "Solid", reuse_de "Körper";
++        output_kind_compound: native_en "Compound", native_de "Verbund", reuse_en "Compound", reuse_de "Verbund";
++        output_kind_curve: native_en "Curve", native_de "Kurve", reuse_en "Curve", reuse_de "Kurve";
++        output_kind_surface: native_en "Surface", native_de "Oberfläche", reuse_en "Surface", reuse_de "Oberfläche";
+         mesh_output_stale: native_en "Value is stale", native_de "Wert ist veraltet", reuse_en "Value is stale", reuse_de "Wert ist veraltet";
+         mesh_output_error: native_en "Evaluation failed", native_de "Auswertung fehlgeschlagen", reuse_en "Evaluation failed", reuse_de "Auswertung fehlgeschlagen";
+         mesh_output_adjusted: native_en "Adjusted", native_de "Angepasst", reuse_en "Adjusted", reuse_de "Angepasst";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 21:11:11
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 21:13:10
+@@ -2209,6 +2209,72 @@
+       "reuseEn": "Outputs",
+       "reuseDe": "Ausgaben"
+     },
++    "output_not_evaluated": {
++      "nativeEn": "Not evaluated yet",
++      "nativeDe": "Noch nicht ausgewertet",
++      "reuseEn": "Not evaluated yet",
++      "reuseDe": "Noch nicht ausgewertet"
++    },
++    "output_items": {
++      "nativeEn": "Items",
++      "nativeDe": "Einträge",
++      "reuseEn": "Items",
++      "reuseDe": "Einträge"
++    },
++    "output_fields": {
++      "nativeEn": "Fields",
++      "nativeDe": "Felder",
++      "reuseEn": "Fields",
++      "reuseDe": "Felder"
++    },
++    "output_mesh": {
++      "nativeEn": "Mesh",
++      "nativeDe": "Netz",
++      "reuseEn": "Mesh",
++      "reuseDe": "Netz"
++    },
++    "output_geometry": {
++      "nativeEn": "Geometry",
++      "nativeDe": "Geometrie",
++      "reuseEn": "Geometry",
++      "reuseDe": "Geometrie"
++    },
++    "output_kind_wire": {
++      "nativeEn": "Wire",
++      "nativeDe": "Kantenzug",
++      "reuseEn": "Wire",
++      "reuseDe": "Kantenzug"
++    },
++    "output_kind_shell": {
++      "nativeEn": "Shell",
++      "nativeDe": "Schale",
++      "reuseEn": "Shell",
++      "reuseDe": "Schale"
++    },
++    "output_kind_solid": {
++      "nativeEn": "Solid",
++      "nativeDe": "Körper",
++      "reuseEn": "Solid",
++      "reuseDe": "Körper"
++    },
++    "output_kind_compound": {
++      "nativeEn": "Compound",
++      "nativeDe": "Verbund",
++      "reuseEn": "Compound",
++      "reuseDe": "Verbund"
++    },
++    "output_kind_curve": {
++      "nativeEn": "Curve",
++      "nativeDe": "Kurve",
++      "reuseEn": "Curve",
++      "reuseDe": "Kurve"
++    },
++    "output_kind_surface": {
++      "nativeEn": "Surface",
++      "nativeDe": "Oberfläche",
++      "reuseEn": "Surface",
++      "reuseDe": "Oberfläche"
++    },
+     "mesh_output_stale": {
+       "nativeEn": "Value is stale",
+       "nativeDe": "Wert ist veraltet",
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 22:09:28
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 22:09:50
+@@ -1025,7 +1025,7 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_editor_panels"
+       },
+-      "sha256": "3ad160e376fa47c22710572c0477b0facf5978438dacfb17eba9b85fdb649eb8",
++      "sha256": "b3c818f68fcd7ab602760543add11dc89813330e77e8183aa8a65e0af2efbf44",
+       "laws": [
+         "inspection::tests::inspector_boolean_controls_and_literal_text_have_distinct_accessible_controls",
+         "inspection::tests::inspector_language_neutral_ports_project_editable_and_connected_controls",

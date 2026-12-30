@@ -36,8 +36,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Drift obstruction height",
-          "de": "Verwehungs-Hindernishöhe"
+          "en": "Drift obstruction height (0 = none)",
+          "de": "Verwehungs-Hindernishöhe (0 = kein Hindernis)"
         },
         "description": {
           "en": "Value of the design; the checks and the 3D scene derive their actions from it.",

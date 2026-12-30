@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "valid",
+    "allowed": true
+  },
+  {
+    "kind": "extra-file",
+    "allowed": false
+  },
+  {
+    "kind": "extra-base",
+    "allowed": false
+  },
+  {
+    "kind": "delete",
+    "allowed": false
+  },
+  {
+    "kind": "staged-drift",
+    "allowed": false
+  },
+  {
+    "kind": "live-drift",
+    "allowed": false
+  },
+  {
+    "kind": "manifest-drift",
+    "allowed": false
+  },
+  {
+    "kind": "wrong-stage",
+    "allowed": false
+  }
+]

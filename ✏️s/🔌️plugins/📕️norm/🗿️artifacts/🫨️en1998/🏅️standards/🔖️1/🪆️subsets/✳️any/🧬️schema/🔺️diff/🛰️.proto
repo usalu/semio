@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1998;
+package semio.s.norm_eurocode_ground.en1998;
 message En1998Diff {
   // @state artifact
   optional string annex = 1;
@@ -47,6 +47,44 @@ message En1998Diff {
   bytes critical_regions = 22;
   // @state artifact
   CaseRowDelta cases = 23;
+  // @state artifact
+  bytes tank_shell_assessments = 24;
+  // @state artifact
+  optional StatedZerosRows stated_zeros = 25;
+}
+message StatedZerosRows {
+  repeated StatedZero stated = 1;
+  repeated string withdrawn = 2;
+}
+message En1998TankShellAssessmentDelta {
+  repeated En1998TankShellAssessmentRemoval removed = 1;
+  repeated En1998TankShellAssessmentInsertion inserted = 2;
+  repeated En1998TankShellAssessmentRelocation moved = 3;
+  repeated En1998TankShellAssessmentModification modified = 4;
+}
+message En1998TankShellAssessmentRemoval {
+  string id = 1;
+  uint32 index = 2;
+}
+message En1998TankShellAssessmentInsertion {
+  uint32 index = 1;
+  En1998TankShellAssessment row = 2;
+}
+message En1998TankShellAssessmentRelocation {
+  string id = 1;
+  uint32 from = 2;
+  uint32 to = 3;
+}
+message En1998TankShellAssessmentModification {
+  string id = 1;
+  En1998TankShellAssessmentPatch patch = 2;
+}
+message En1998TankShellAssessmentPatch {
+  optional string tank_id = 1;
+  optional string scope = 2;
+  optional double height_m = 3;
+  optional string roster_source = 4;
+  optional bytes sections = 5;
 }
 message En1998SystemDelta {
   repeated En1998SystemRemoval removed = 1;
@@ -247,6 +285,9 @@ message En1998BuildingPatch {
   optional double tie_down_moment_nm = 30;
   optional string storey_stiffness_basis = 31;
   optional double storey_stiffness_ratio = 32;
+  optional double nonstructural_gamma_a = 33;
+  optional string analysis_method = 34;
+  optional string structural_model = 35;
 }
 message En1998BridgeDelta {
   repeated En1998BridgeRemoval removed = 1;
@@ -277,16 +318,16 @@ message En1998BridgePatch {
   optional double v_rd_n = 3;
   optional double bearing_d_rd_m = 4;
   optional double permanent_gk_n = 5;
-  optional bool correlated_occupancy = 6;
-  optional En1998VariableActionDelta variables = 7;
-  optional double pier_height_m = 8;
-  optional double pier_moment_rd_nm = 9;
-  optional double pier_shear_rd_n = 10;
-  optional double deck_length_m = 11;
-  optional double deck_ei_nm2 = 12;
-  optional double importance_class = 13;
-  optional double vertical_period_s = 14;
-  optional double pier_cracked_inertia_ratio = 15;
+  optional En1998VariableActionDelta variables = 6;
+  optional double pier_height_m = 7;
+  optional double pier_moment_rd_nm = 8;
+  optional double pier_shear_rd_n = 9;
+  optional double deck_length_m = 10;
+  optional double deck_ei_nm2 = 11;
+  optional double importance_class = 12;
+  optional double vertical_period_s = 13;
+  optional double pier_cracked_inertia_ratio = 14;
+  optional double bearing_offset_displacement_m = 15;
 }
 message En1998AssessmentDelta {
   repeated En1998AssessmentRemoval removed = 1;
@@ -342,6 +383,9 @@ message En1998AssessmentPatch {
   optional double shear_force_demand_n = 28;
   optional double intermediate_steel_area_m2 = 29;
   optional string analysis_method = 30;
+  optional double retrofit_chord_rotation_yield_rad = 31;
+  optional double retrofit_chord_rotation_ultimate_rad = 32;
+  optional string retrofit_capacity_source = 33;
 }
 message En1998SiloDelta {
   repeated En1998SiloRemoval removed = 1;
@@ -732,6 +776,7 @@ message En1998BearingPatch {
   optional double d_rd_m = 6;
   optional double seat_length_m = 7;
   optional double min_support_length_m = 8;
+  optional double offset_displacement_m = 9;
 }
 message En1998JointDelta {
   repeated En1998JointRemoval removed = 1;
@@ -799,6 +844,7 @@ message En1998TieBeamPatch {
   optional double steel_design_strength = 7;
   optional double relative_displacement = 8;
   optional double displacement_limit = 9;
+  optional string displacement_limit_source = 10;
 }
 message En1998SlopeDelta {
   repeated En1998SlopeRemoval removed = 1;
@@ -864,6 +910,7 @@ message En1998IsolationSystemPatch {
   optional double stiffness_n_per_m = 4;
   optional double yield_displacement_m = 5;
   optional double capacity_m = 6;
+  optional double offset_displacement_m = 7;
 }
 message En1998PierBaseDelta {
   repeated En1998PierBaseRemoval removed = 1;

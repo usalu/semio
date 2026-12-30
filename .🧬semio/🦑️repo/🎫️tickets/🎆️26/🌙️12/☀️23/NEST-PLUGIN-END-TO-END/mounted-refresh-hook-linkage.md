@@ -1,0 +1,5 @@
+# Mounted panel refresh hook linkage
+
+Frozen 36b failed because the render projection referenced two missing `ArtifactApp` hooks. The live canonical app trait already contains both declarations, the editor trait declares matching hooks, and `EditorApp<E>` forwards them; these changes appeared concurrently and were preserved. App and surface roots mount and re-export their respective traits. The projection passes the same instance-operation owner and instance ID.
+
+The scoped admission helper retains the request when cancelled or the outbox is full and acknowledges only after a covering panel scope is present. Existing surface fixtures exercise wrong instance, wrong panel and successful consumption. A focused source check verified both declaration/forwarding paths and admission ordering. The WASI source reader resolved the app, surface and instance-render crates at 251,108, 258,318 and 215,561 bytes respectively. No compiler or runtime fixture was run; defaults are inert for apps that do not override the hooks, so this is not evidence of an active Nest-specific refresh producer.

@@ -318,6 +318,7 @@ import { type ChangeInternalExplosionVolume, parseChangeInternalExplosionVolume 
 import { type InsertInternalExplosion, parseInsertInternalExplosion } from "./🧨️insert-internal-explosion/🧬️schema/🟦️.ts";
 import { type RemoveInternalExplosion, parseRemoveInternalExplosion } from "./🧨️remove-internal-explosion/🧬️schema/🟦️.ts";
 import { type ChangeMixedTerrainUpwind, parseChangeMixedTerrainUpwind } from "./🧭change-mixed-terrain-upwind/🧬️schema/🟦️.ts";
+import { type ChangeFireEnclosingArea, parseChangeFireEnclosingArea } from "./🧮change-fire-enclosing-area/🧬️schema/🟦️.ts";
 import { type ChangeFireLoadBasis, parseChangeFireLoadBasis } from "./🧯change-fire-load-basis/🧬️schema/🟦️.ts";
 import { type ChangeAssumedSiloWallFriction, parseChangeAssumedSiloWallFriction } from "./🧱change-assumed-silo-wall-friction/🧬️schema/🟦️.ts";
 import { type ChangeFireThermalInertia, parseChangeFireThermalInertia } from "./🧱change-fire-thermal-inertia/🧬️schema/🟦️.ts";
@@ -383,6 +384,7 @@ export type En1991Mutation =
   | { ChangeAssumedHNet: ChangeAssumedHNet }
   | { ChangeFireCompartmentArea: ChangeFireCompartmentArea }
   | { ChangeFireCompartmentHeight: ChangeFireCompartmentHeight }
+  | { ChangeFireEnclosingArea: ChangeFireEnclosingArea }
   | { ChangeFireOpeningFactor: ChangeFireOpeningFactor }
   | { ChangeFireThermalInertia: ChangeFireThermalInertia }
   | { ChangeFireOccupancy: ChangeFireOccupancy }
@@ -709,6 +711,7 @@ export const parseEn1991Mutation: NormWireReader<En1991Mutation> = normWireExter
   ChangeAssumedHNet: parseChangeAssumedHNet,
   ChangeFireCompartmentArea: parseChangeFireCompartmentArea,
   ChangeFireCompartmentHeight: parseChangeFireCompartmentHeight,
+  ChangeFireEnclosingArea: parseChangeFireEnclosingArea,
   ChangeFireOpeningFactor: parseChangeFireOpeningFactor,
   ChangeFireThermalInertia: parseChangeFireThermalInertia,
   ChangeFireOccupancy: parseChangeFireOccupancy,

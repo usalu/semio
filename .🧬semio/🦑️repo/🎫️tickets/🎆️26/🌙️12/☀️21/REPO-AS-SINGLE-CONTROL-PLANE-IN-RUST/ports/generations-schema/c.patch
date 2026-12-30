@@ -1,0 +1,297 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+@@ -9,7 +9,9 @@
+ use std::process::Command;
+ 
+ /// 🚦️ The outcome each refusal of the native route ends with.
+-fn outcome_of(key: &str) -> Outcome { if key == "deferred" { Outcome::Deferred } else { Outcome::Failed } }
++fn outcome_of(key: &str) -> Outcome {
++    match key { "deferred" => Outcome::Deferred, "identityFailed" => Outcome::Unavailable, _ => Outcome::Failed }
++}
+ 
+ /// 🚫️ Says one refusal in the command's language and returns the exit code of its named outcome.
+ fn refuse(language: &str, key: &str, detail: &dyn std::fmt::Display) -> i32 {
+@@ -33,7 +35,7 @@
+         let detail = capacity_observation::take_refusal().unwrap_or_else(|| capacity_observation::unrecorded_refusal("graph"));
+         let label = if language == "de" { "Kapazitätszusage für Graph erforderlich" } else { "Graph production requires host capacity" };
+         eprintln!("{label}: {detail}");
+-        1
++        Outcome::Deferred.exit()
+     })?;
+     let mut command = Command::new(executable);
+     command.current_dir(root).args(args);
+@@ -54,18 +56,15 @@
+ fn seal(root: &Path, language: &str, env: &dyn Fn(&str) -> Option<String>, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Report, i32> {
+     let say = |line: &str| eprintln!("{line}");
+     let inputs = match public_catalogue::producer_identity(root, cancelled) {
+-        Ok(inputs) => Some(inputs),
+-        Err(_) => {
++        Ok(inputs) => inputs,
++        Err(_) if cancelled() => return Err(130),
++        Err(error) => {
+             let reason = public_catalogue::take_unsupported_reason();
+-            if reason.starts_with("implementation-oversized:") {
+-                eprintln!("{}", public_catalogue::unsupported_reason(language, &reason));
+-                return Err(Outcome::Unavailable.exit());
+-            }
+-            None
++            let detail = if reason.is_empty() { format!("{error:?}") } else { public_catalogue::unsupported_reason(language, &reason) };
++            return Err(refuse(language, "identityFailed", &detail));
+         }
+     };
+-    if cancelled() { return Err(130); }
+-    let options = Options { threads, language: language.to_owned(), identity: inputs.as_ref().map(|row| row.0.clone()), implementation: inputs.as_ref().map(|row| row.1.clone()), registry_source: inputs.as_ref().map(|row| row.2.clone()), ..Options::default() };
++    let options = Options { threads, language: language.to_owned(), identity: Some(inputs.0), implementation: Some(inputs.1), registry_source: Some(inputs.2), ..Options::default() };
+     let prepared = match prepare(root, &options, cancelled, &say) {
+         Ok(prepared) => prepared,
+         Err(Error::Cancelled) => return Err(130),
+@@ -112,6 +111,17 @@
+         }
+     }
+ 
++    /// 🚫️ A checkout whose sources cannot be named is refused with a named outcome and nothing is sealed.
++    #[test]
++    fn a_checkout_without_an_identity_seals_nothing() {
++        let root = std::env::temp_dir().canonicalize().unwrap().join(format!("semio-native-unnamed-{}", std::process::id()));
++        std::fs::create_dir_all(&root).unwrap();
++        let refused = super::seal(&root, "en", &|_| None, 1, &|| false).err();
++        let left = std::fs::read_dir(&root).unwrap().count();
++        std::fs::remove_dir_all(&root).unwrap();
++        assert_eq!((refused, left), (Some(super::Outcome::Unavailable.exit()), 0));
++    }
++
+     /// 🔁️ A private generation that predates the checkout refuses a report; sealing again, the hinted command's production, leads to the answer.
+     #[cfg(unix)]
+     #[test]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/refusals.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/refusals.json
+@@ -1,5 +1,22 @@
+ [
+-  { "key": "deferred", "outcome": "deferred", "detailed": false },
+-  { "key": "failed", "outcome": "failed", "detailed": true },
+-  { "key": "outputFailed", "outcome": "failed", "detailed": true }
++  {
++    "key": "deferred",
++    "outcome": "deferred",
++    "detailed": false
++  },
++  {
++    "key": "failed",
++    "outcome": "failed",
++    "detailed": true
++  },
++  {
++    "key": "outputFailed",
++    "outcome": "failed",
++    "detailed": true
++  },
++  {
++    "key": "identityFailed",
++    "outcome": "unavailable",
++    "detailed": true
++  }
+ ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
+@@ -265,6 +265,10 @@
+         "unadmitted": {
+           "en": "graph: the private generation of this machine is not one this checkout admits; these names are read directly from the project declarations and are unsealed. Seal again with: repo graph --graph-policy=fresh",
+           "de": "graph: dieser Checkout lässt die private Generation dieses Rechners nicht zu; diese Namen stammen direkt aus den Projektdeklarationen und sind unversiegelt. Neu versiegeln mit: repo graph --graph-policy=fresh"
++        },
++        "identityFailed": {
++          "en": "graph: the sources of this checkout cannot be named ({0}); nothing was sealed",
++          "de": "graph: die Quellen dieses Arbeitsbaums lassen sich nicht benennen ({0}); nichts wurde versiegelt"
+         },
+         "storeBusy": {
+           "en": "graph: waiting for another graph seal to finish",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
+@@ -277,10 +277,9 @@
+ pub fn read_pointer(directory: &Path) -> Option<Value> { serde_json::from_slice(&std::fs::read(directory.join(POINTER)).ok()?).ok() }
+ 
+ /// ♻️ Replaces the head with a tombstone pointer; nothing is deleted, the retention sweep collects the documents later. Returns the tombstone generation.
+-pub fn invalidate(directory: &Path, reason: &str) -> io::Result<Option<u64>> {
++pub fn invalidate(directory: &Path, reason: &str, cancelled: &(dyn Fn() -> bool + Sync), waiting: &dyn Fn()) -> Result<Option<u64>, Error> {
+     if read_pointer(directory).is_none() { return Ok(None); }
+-    let held = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(directory.join(LEASE))?;
+-    held.lock()?;
++    let _lease = lease(directory, cancelled, waiting)?;
+     let Some(pointer) = read_pointer(directory) else { return Ok(None) };
+     let (generation, bytes) = tombstone_bytes(Some(&pointer), reason)?;
+     write_atomic(&directory.join(POINTER), &bytes)?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs
+@@ -268,7 +268,8 @@
+     let facts = hold(store, &facts_resource(store.workspace()), language, cancelled, progress)?;
+     if !state.original() || !facts.original() { return Err(other("The graph lease no longer covers its resource")); }
+     store.recheck()?;
+-    Ok(seal::invalidate(store.directory(), "reset")?)
++    seal::invalidate(store.directory(), "reset", cancelled, &|| progress(&message(language, "storeBusy", &[])))
++        .map_err(|error| match error { super::Error::Cancelled => Failure::Cancelled, super::Error::Io(error) => Failure::Io(error) })
+ }
+ 
+ /// 🧪️ A plain directory store with file locks, for fixture runs and scratch copies of the custody store.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+@@ -325,9 +325,9 @@
+ }
+ 
+ /// ♻️ Invalidates the native generation of a workspace and drops its stamps; `None` when nothing was ever sealed.
+-pub fn reset(root: &Path, output: Option<&Path>) -> Result<Option<u64>, Error> {
++pub fn reset(root: &Path, output: Option<&Path>, cancelled: &(dyn Fn() -> bool + Sync), waiting: &dyn Fn()) -> Result<Option<u64>, Error> {
+     let base = output.map_or_else(|| native_directory(root), Path::to_path_buf);
+-    let tombstone = seal::invalidate(&base.join(&POLICY.generation_directory), "reset")?;
++    let tombstone = seal::invalidate(&base.join(&POLICY.generation_directory), "reset", cancelled, waiting)?;
+     let _ = std::fs::remove_file(base.join(&POLICY.stamps_file));
+     Ok(tombstone)
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+@@ -81,9 +81,9 @@
+ fn reset_leaves_a_tombstone_and_the_next_seal_continues_above_it() {
+     let case = &fixture()["cases"][0];
+     let root = workspace("reset", case["files"].as_object().unwrap());
+-    assert_eq!(super::reset(&root, None).unwrap(), None);
++    assert_eq!(super::reset(&root, None, &|| false, &|| {}).unwrap(), None);
+     let first = run(&root);
+-    assert_eq!(super::reset(&root, None).unwrap(), Some(first.generation + 1));
++    assert_eq!(super::reset(&root, None, &|| false, &|| {}).unwrap(), Some(first.generation + 1));
+     assert!(super::current_manifest(&root, None).is_none());
+     assert_eq!(super::declared_notice(&root), "unsealed");
+     let pointer = super::seal::read_pointer(&super::native_directory(&root).join("generations")).unwrap();
+@@ -427,4 +427,18 @@
+         });
+     }
+     let _ = std::fs::remove_dir_all(base);
++}
++
++/// ⏳️ A reset behind a held store says that it waits and stops once cancelled.
++#[test]
++fn a_reset_behind_a_held_store_is_announced_and_cancellable() {
++    let directory = std::env::temp_dir().join(format!("semio-native-reset-wait-{}", std::process::id()));
++    std::fs::create_dir_all(&directory).unwrap();
++    std::fs::write(directory.join("current.json"), "{}").unwrap();
++    let held = super::seal::lease(&directory, &|| false, &|| {}).unwrap();
++    let said = std::sync::atomic::AtomicBool::new(false);
++    let waited = super::seal::invalidate(&directory, "reset", &|| said.load(std::sync::atomic::Ordering::SeqCst), &|| said.store(true, std::sync::atomic::Ordering::SeqCst));
++    drop(held);
++    std::fs::remove_dir_all(&directory).unwrap();
++    assert!(matches!(waited, Err(super::Error::Cancelled)));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
+@@ -298,6 +298,7 @@
+     pub stale: bool,
+     pub unavailable: serde_json::Value,
+     pub store: Option<Store>,
++    pub blocked: Option<String>,
+ }
+ 
+ /// 🗄️ The store a native read took its generation from.
+@@ -332,7 +333,7 @@
+ /// 📖️ Projects the current local catalogue after source, boot, partition and generation admission.
+ pub fn read(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, subject:Subject, json:bool,
+     deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+-    let (mut answer, moved) = admitted(workspace, budget_root, backend, deadline, cancelled, progress, true, |files, store, registry, implementation, stopped, source_holds| {
++    let (mut answer, moved) = admitted(workspace, budget_root, backend, deadline, cancelled, progress, true, |files, (store, blocked), registry, implementation, stopped, source_holds| {
+         let mut head = current_catalogue(files, registry.identity(), implementation, stopped)?;
+         head.stale = sealed_before(head.stale, head.document.get("assembly").and_then(|receipt| receipt["registrySource"].as_str()), registry.source_digest());
+         let subject = match subject { Subject::Projects => "projects", Subject::Targets => "targets" };
+@@ -344,6 +345,7 @@
+         if document.len().saturating_add(1) > limit { return Err(crate::unsupported("output-bounds")); }
+         let mut answer=from_head(files, &head, document, value["unavailable"].take())?;
+         answer.store = store;
++        answer.blocked = blocked.map(str::to_owned);
+         finish_read(files,&head,implementation,stopped,source_holds,answer,report)
+     })?;
+     answer.stale |= moved;
+@@ -367,13 +369,13 @@
+ pub(super) fn from_head(files: &GraphGenerationFiles<'_>, head: &CatalogueHead, document: String, unavailable: serde_json::Value) -> Result<Catalogue,HeadError> {
+     let modified_ms = files.modified_ms(&format!("{}/{}.json", POLICY.manifests, head.digest));
+     Ok(Catalogue { document, generation: head.document["generation"].as_u64().ok_or(HeadError::Corrupt)?,
+-        owners: head.document["owners"].as_object().ok_or(HeadError::Corrupt)?.len(), modified_ms, stale: head.stale, unavailable, store: None })
++        owners: head.document["owners"].as_object().ok_or(HeadError::Corrupt)?.len(), modified_ms, stale: head.stale, unavailable, store: None, blocked: None })
+ }
+ 
+ /// 🔏️ Runs a body over the sealed generation and reports whether the live sources moved while it was served; a moved or unobservable source marks the answer stale and never refuses it.
+ pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, deadline:Instant,
+     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), private_serves:bool,
+-    body: impl FnOnce(&GraphGenerationFiles<'_>, Option<Store>, &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<(R,bool),HeadError> {
++    body: impl FnOnce(&GraphGenerationFiles<'_>, (Option<Store>, Option<&str>), &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<(R,bool),HeadError> {
+     let stopped = || cancelled() || Instant::now() >= deadline;
+     let failure = || if stopped() { HeadError::Cancelled } else { crate::unsupported("gate-failed") };
+     let enabled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
+@@ -407,17 +409,19 @@
+         let shared = read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files, _| Ok(candidate(files, &registry, sources, &stopped)));
+         newest(shared.ok().and_then(|(shared, _)| shared), own)
+     });
++    if store != Some(Store::Private) && graph_generation_absent(budget_root) { return Err(HeadError::NoLocalGeneration); }
++    let blocked = oversized.as_deref();
+     let (result, served) = measured!("store", match (store, private.as_ref()) {
+         (Some(Store::Private), Some(directory)) => read_plain_generations(directory, &stopped, |files| {
+-            Ok(measured!("generation-read", body(files, store, &registry, sources, &stopped, &source_holds)))
++            Ok(measured!("generation-read", body(files, (store, blocked), &registry, sources, &stopped, &source_holds)))
+         }).map(|value| (value, GraphServed::Mounted)),
+         _ => read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files, graph_holds| {
+             let current = || source_holds() && graph_holds();
+-            let render = || measured!("generation-read", body(files, store, &registry, sources, &stopped, &current));
++            let render = || measured!("generation-read", body(files, (store, blocked), &registry, sources, &stopped, &current));
+             Ok(render())
+         }),
+     }).map_err(failed)?;
+-    if let Some(reason) = oversized.filter(|_| unsupported_reason_is("stale-for-output")) { return Err(crate::unsupported(reason)); }
++    if let Some(reason) = oversized.clone().filter(|_| unsupported_reason_is("stale-for-output")) { return Err(crate::unsupported(reason)); }
+     let result = result?;
+     let held = measured!("source-recheck", !stopped() && registry.recheck(&stopped).is_ok() && source.recheck(&stopped));
+     if stopped() { return Err(HeadError::Cancelled); }
+@@ -447,6 +451,7 @@
+             notices.push(render("sealedAge", &[("generation",&generation), ("owners",&self.owners.to_string()), ("age",&age)])?);
+         }
+         if let Some(store) = self.store { notices.push(render(match store { Store::Shared => "sharedStore", Store::Private => "privateStore" }, &[("generation",&generation)])?); }
++        if let Some(reason) = self.blocked.as_deref().filter(|_| self.stale) { notices.push(unsupported_reason(language, reason)); }
+         notices.extend(withheld_notices(&self.unavailable,language)?);
+         Some(notices)
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
+@@ -71,7 +71,7 @@
+ pub fn read(workspace:&Path, budget:&Path, backend:GraphStoreBackend, output:OutputScope<'_>, deadline:Instant, cancelled:&dyn Fn()->bool,
+     progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>, render:impl FnOnce(&[u8], &JsonValue, &str, usize, &dyn Fn()->bool) -> Result<String,HeadError>) -> Result<Catalogue,HeadError> {
+     let (mut answer, moved) = public_catalogue::admitted(workspace, budget, backend, deadline, cancelled, progress,
+-        !matches!(output,OutputScope::Frames {..}|OutputScope::TaskInputs {..}), |files, store, registry, implementation, cancelled, source_holds| {
++        !matches!(output,OutputScope::Frames {..}|OutputScope::TaskInputs {..}), |files, (store, blocked), registry, implementation, cancelled, source_holds| {
+         let mut visit = reserved_visit(files);
+         let mut head = read_head(registry.identity(), implementation, cancelled, &mut visit)?;
+         output.require_manifest(&head.digest)?;
+@@ -158,6 +158,7 @@
+         progress("graph-render");
+         let mut answer=public_catalogue::from_head(files,&head,rendered,unavailable)?;
+         answer.store=store;
++        answer.blocked=blocked.map(str::to_owned);
+         if project.is_some() || matches!(output,OutputScope::Frames {..}){answer.modified_ms=None;}
+         public_catalogue::finish_read(files,&head,implementation,cancelled,source_holds,answer,report)
+     })?;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/serving.rs
+@@ -34,7 +34,7 @@
+ pub fn graph_generation_absent(budget_root: &Path) -> bool {
+     let missing = |path: PathBuf| std::fs::symlink_metadata(path).is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound);
+     let graph = budget_root.join("g");
+-    graph.join("m/format.json").is_file() && missing(graph.join("m/generations/current.json")) && missing(graph.join("serving").join(POINTER))
++    missing(graph.join("m")) || graph.join("m/format.json").is_file() && missing(graph.join("m/generations/current.json")) && missing(graph.join("serving").join(POINTER))
+ }
+ 
+ fn read_record(workspace: &Workspace, path: &str, maximum: u64, cancelled: &dyn Fn() -> bool) -> Option<String> {
+@@ -427,3 +427,12 @@
+         assert_eq!(ServingCopy::maximum_bytes(), 512 << 20);
+     }
+ }
++
++#[cfg(test)]
++mod absent_tests {
++    /// 🕳️ A machine without any graph store holds no sealed generation; it is not a damaged store.
++    #[test]
++    fn a_machine_without_a_store_holds_no_generation() {
++        assert!(super::graph_generation_absent(&std::env::temp_dir().join(format!("semio-no-store-{}", std::process::id()))));
++    }
++}

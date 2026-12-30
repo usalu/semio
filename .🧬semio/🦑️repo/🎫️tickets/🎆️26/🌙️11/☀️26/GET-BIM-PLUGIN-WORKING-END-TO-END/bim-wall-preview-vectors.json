@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "line",
+      "items": [
+        {
+          "kind": "segment",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            3,
+            0,
+            0
+          ]
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "point",
+      "items": [
+        {
+          "kind": "point",
+          "position": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "degenerate",
+      "items": [
+        {
+          "kind": "segment",
+          "from": [
+            1,
+            2,
+            3
+          ],
+          "to": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "null",
+      "items": [
+        {
+          "kind": "segment",
+          "from": [
+            0,
+            0,
+            0
+          ],
+          "to": [
+            null,
+            1,
+            2
+          ]
+        }
+      ],
+      "valid": false
+    }
+  ]
+}

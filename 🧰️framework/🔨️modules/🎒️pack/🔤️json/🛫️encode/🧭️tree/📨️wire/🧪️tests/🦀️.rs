@@ -170,3 +170,25 @@ fn original_tree_wire_cpu_distinguishes_denial_selected_fault_and_terminal(){
   assert_eq!(cursor.last_turn_work(),law["cachedTerminal"].as_u64().unwrap());
  }
 }
+
+#[test]
+fn pretty_wire_limit_accepts_exact_utf8_length_refuses_next_byte_and_closes_without_publication(){
+ crate::warm();
+ let law:serde_json::Value=serde_json::from_str(crate::text("🛫️encode/🧭️tree/📨️wire/🧪️tests/🧫️fixtures/pretty-bounded.json")).unwrap();
+ let original=||Original{id:law["id"].as_u64().unwrap(),name:law["name"].as_str().unwrap().into(),values:law["values"].as_array().unwrap().iter().map(|value|value.as_u64().unwrap()).collect()};
+ let expected=serde_json::to_vec_pretty(&original()).unwrap();assert_eq!(expected,law["pretty"].as_str().unwrap().as_bytes());
+ for limit in [expected.len(),expected.len()-1] {
+  let mut cursor=ArtifactCanonicalJsonTreeWireCursor::new_pretty_bounded(original(),limit);let stock=Stock::new();let mut published=None;let mut refused=false;
+  for _ in 0..100000 {
+   let grant=stock.grant(cursor.next_demand(128).unwrap().copy_bytes.max(128));
+   match crate::fx(grant,|effect|cursor.advance(effect)) {Ok(step)=>{if let Some(output)=step.output{published=Some(output);break}},Err(error)=>{assert!(error.to_string().contains("canonical wire exceeds its admitted byte limit"));refused=true;break}}
+  }
+  if limit==expected.len(){assert_eq!(published.unwrap(),expected);assert!(!refused);assert!(cursor.terminal_is_empty());}
+  else{assert!(published.is_none());assert!(refused);assert_eq!(cursor.wire.capacity(),0);for _ in 0..100000{if cursor.terminal_is_empty(){break}let grant=stock.grant(cursor.next_demand(128).unwrap().copy_bytes.max(128));crate::fx(grant,|effect|cursor.close_step(effect)).unwrap();}assert!(cursor.terminal_is_empty());}
+ }
+ for phase in ["measure","initialize","encode"]{
+  let mut cursor=ArtifactCanonicalJsonTreeWireCursor::new_pretty_bounded(original(),expected.len());let stock=Stock::new();
+  for _ in 0..100000{if cursor.phase()==phase{break}let grant=stock.grant(cursor.next_demand(128).unwrap().copy_bytes.max(128));assert!(crate::fx(grant,|effect|cursor.advance(effect)).unwrap().output.is_none());}
+  assert_eq!(cursor.phase(),phase);cursor.begin_close();for _ in 0..100000{if cursor.terminal_is_empty(){break}let grant=stock.grant(cursor.next_demand(128).unwrap().copy_bytes.max(128));crate::fx(grant,|effect|cursor.close_step(effect)).unwrap();}assert!(cursor.terminal_is_empty());
+ }
+}

@@ -16,6 +16,23 @@ pub fn utilisation_tone(ratio: f64) -> Tone {
     if !norm::within_limit(ratio) { Tone::Error } else if ratio > 0.8 { Tone::Warning } else { Tone::Info }
 }
 
+/// 🎨️ The tone of a part with its own `ratio` under a check of `status`: it never takes over the failure of another part, and it is no pass unless the check passes.
+pub fn part_tone(status: norm::CheckStatus, ratio: f64) -> Tone {
+    match utilisation_tone(ratio) {
+        Tone::Info if status.severity() > norm::CheckStatus::Pass.severity() => Tone::Warning,
+        tone => tone,
+    }
+}
+
+/// 🎨️ The tone of a whole check follows its status alone: error when it fails, warning when it ranks above a pass, info otherwise. A ratio never turns a warning or an unverified check into a failure.
+pub fn verdict_tone(status: norm::CheckStatus, _ratio: f64) -> Tone {
+    match status {
+        norm::CheckStatus::Fail => Tone::Error,
+        status if status.severity() > norm::CheckStatus::Pass.severity() => Tone::Warning,
+        _ => Tone::Info,
+    }
+}
+
 /// 🎨️ The one scene status of a utilisation ratio, decided by the shared [`norm::within_limit`]: fail beyond the limit, warning above `near`, pass otherwise.
 pub fn utilisation_status(ratio: f64, near: f64) -> CheckStatus {
     if !norm::within_limit(ratio) { CheckStatus::Fail } else if ratio > near { CheckStatus::Warning } else { CheckStatus::Pass }

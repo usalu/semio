@@ -1,0 +1,14 @@
+const fs = require("fs");
+const path = require("path");
+const Ajv = require("ajv/dist/2020");
+const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, name)));
+const ajv = new Ajv({ allErrors: true });
+ajv.addFormat("uint64", { type: "string", validate: text => /^(0|[1-9][0-9]*)$/.test(text) && BigInt(text) <= 18446744073709551615n });
+const root = path.join(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧬️schema/📮️host-effect");
+const load = name => JSON.parse(fs.readFileSync(path.join(root, name)));
+const valid = ajv.compile(load("🧬️schema/🔣️.json"));
+const cases = load("🧫️fixtures/🔣️.json");
+for (const item of cases.valid) if (!valid(item)) throw Error(JSON.stringify(valid.errors));
+for (const item of cases.invalid) if (valid(item)) throw Error("invalid envelope accepted");
+if (BigInt(cases.valid[2].owner.run) === BigInt(cases.valid[3].owner.run)) throw Error("distinct full run IDs collapsed");
+console.log(`${cases.valid.length} valid and ${cases.invalid.length} invalid proposed envelopes checked`);

@@ -1,0 +1,48 @@
+{
+  "title": "Stage Staffage interactive route editing release",
+  "emoji": "📦",
+  "status": "closed",
+  "description": "Build a verified static Staffage release containing interactive 3D route waypoint controls and phase boundary feedback. Exercise production-shaped browser workflows and byte-check the owner's Pages checkout. Retain the prior verified package until candidate gates pass.",
+  "summary": "Built and byte-verified 5,270 files in the local Staffage Pages checkout. The package includes interactive 3D waypoint editing, accessible Plan waypoint interactions, phase validation and earlier selected-scale warmup. Passed 709 React tests and 16 site tests, exact keyboard, pointer, touch-emulation and fault recovery gates, 50 responsive route checks and independent export readback.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:29:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Build a verified static Staffage release containing interactive 3D route waypoint controls and phase boundary feedback. Exercise production-shaped browser workflows and byte-check the owner's Pages checkout. Retain the prior verified package until candidate gates pass."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:47:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Built and byte-verified 5,270 files in the local Staffage Pages checkout. The package includes interactive 3D waypoint editing, accessible Plan waypoint interactions, phase validation and earlier selected-scale warmup. Passed 709 React tests and 16 site tests, exact keyboard, pointer, touch-emulation and fault recovery gates, 50 responsive route checks and independent export readback.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAGE-STAFFAGE-INTERACTIVE-ROUTE-EDITING-RELEASE/model-waypoint-pointer.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAGE-STAFFAGE-INTERACTIVE-ROUTE-EDITING-RELEASE/model-waypoint-touch.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAGE-STAFFAGE-INTERACTIVE-ROUTE-EDITING-RELEASE/verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPLAIN-INVALID-STAFFAGE-MOVEMENT-PHASE-BOUNDARIES/phase-boundaries.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/EXPLAIN-INVALID-STAFFAGE-MOVEMENT-PHASE-BOUNDARIES/verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/waypoint-focus-verification.md"
+        }
+      ]
+    }
+  ]
+}

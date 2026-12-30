@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';const root='🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin',paths=[[root+'/🧵️instance/🔌️plugin-app-impl/🧾️replay/🦀️.rs',0,400]] as const;for(const [p,a,b] of paths){const l=(await readFile(p,'utf8')).split('\n');console.log('\nFILE',p,l.slice(a,b).map((s,i)=>`${i+a+1}: ${s}`).join('\n'))}

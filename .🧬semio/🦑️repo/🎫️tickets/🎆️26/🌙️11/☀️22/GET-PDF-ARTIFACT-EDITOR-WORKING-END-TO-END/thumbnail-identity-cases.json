@@ -1,0 +1,95 @@
+[
+  {
+    "id": "reorder",
+    "before": [
+      "A",
+      "B",
+      "C"
+    ],
+    "after": [
+      "C",
+      "A",
+      "B"
+    ],
+    "selected": [
+      0,
+      2
+    ],
+    "expected": [
+      0,
+      1
+    ]
+  },
+  {
+    "id": "delete",
+    "before": [
+      "A",
+      "B",
+      "C"
+    ],
+    "after": [
+      "A",
+      "C"
+    ],
+    "selected": [
+      0,
+      1
+    ],
+    "expected": [
+      0
+    ]
+  },
+  {
+    "id": "insert",
+    "before": [
+      "A",
+      "B"
+    ],
+    "after": [
+      "X",
+      "A",
+      "B"
+    ],
+    "selected": [
+      0
+    ],
+    "expected": [
+      1
+    ]
+  },
+  {
+    "id": "duplicate-identical",
+    "before": [
+      "copy-1",
+      "copy-2"
+    ],
+    "after": [
+      "copy-2",
+      "copy-1"
+    ],
+    "selected": [
+      1
+    ],
+    "expected": [
+      0
+    ]
+  },
+  {
+    "id": "duplicate-new-not-selected",
+    "before": [
+      "A",
+      "B"
+    ],
+    "after": [
+      "A",
+      "A-new",
+      "B"
+    ],
+    "selected": [
+      0
+    ],
+    "expected": [
+      0
+    ]
+  }
+]

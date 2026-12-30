@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-grid-last-body-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-grid-last-body";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const original=readFileSync(app,"utf8");assert.equal(hash(original),"cd945fac36851f1e755db63238ad6f550cf2e3636a2716e5164682c720e90415");
+const updated=source(original);export const updates=new Map([[app,updated]]),plan=[{file:app,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

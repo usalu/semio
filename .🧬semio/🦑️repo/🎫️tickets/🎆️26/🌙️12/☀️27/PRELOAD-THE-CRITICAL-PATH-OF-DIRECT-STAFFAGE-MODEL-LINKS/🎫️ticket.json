@@ -1,0 +1,57 @@
+{
+  "title": "Preload the critical path of direct Staffage model links",
+  "emoji": "⚡",
+  "status": "closed",
+  "description": "Measure early resource discovery on direct model links and ship route-scoped preload only when it measurably improves complete readiness without broad loading, altering language selection, or breaking reload and stale chunk fallback. Verify packaged behavior and shared link accuracy.",
+  "summary": "Emitted category-scoped head indexes and preloaded only the requested direct model head in eligible browsers. Verified all 465 authored heads, healthy and failed lookups, Data Saver, recovery and exact drawing undo. Median first frame fell from 7.241 to 6.601 seconds in three throttled Chromium pairs. Byte-verified the 5,280 file Pages checkout.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:23:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Measure early resource discovery on direct model links and ship route-scoped preload only when it measurably improves complete readiness without broad loading, altering language selection, or breaking reload and stale chunk fallback. Verify packaged behavior and shared link accuracy."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:34:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Emitted category-scoped head indexes and preloaded only the requested direct model head in eligible browsers. Verified all 465 authored heads, healthy and failed lookups, Data Saver, recovery and exact drawing undo. Median first frame fell from 7.241 to 6.601 seconds in three throttled Chromium pairs. Byte-verified the 5,280 file Pages checkout.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRELOAD-THE-CRITICAL-PATH-OF-DIRECT-STAFFAGE-MODEL-LINKS/early-head.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRELOAD-THE-CRITICAL-PATH-OF-DIRECT-STAFFAGE-MODEL-LINKS/experiment.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRELOAD-THE-CRITICAL-PATH-OF-DIRECT-STAFFAGE-MODEL-LINKS/package-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRELOAD-THE-CRITICAL-PATH-OF-DIRECT-STAFFAGE-MODEL-LINKS/verify-indexes.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PRELOAD-THE-CRITICAL-PATH-OF-DIRECT-STAFFAGE-MODEL-LINKS/verification.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/⚡️model-head/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🏗️builder/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/⚡️early-head/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        }
+      ]
+    }
+  ]
+}

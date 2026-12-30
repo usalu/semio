@@ -1,5 +1,6 @@
 import type { BrowserDocumentQueryRequest } from "@semio-tech/framework/browser-bundle/document-query";
 import { ReservationLinkedReads } from "./🔗️linked-read/🟦️.ts";
+import { ReservationCurrentByteRanges } from "./📤️turn-effects/current-byte-ranges.ts";
 import { ReservationOriginalReads } from "./📖️original-read/🟦️.ts";
 import { ReservationOriginalUploads } from "./📤️original-upload/🟦️.ts";
 import { ReservationSnapshotReads } from "./📖️snapshot-read/🎭️actor/🟦️.ts";
@@ -42,6 +43,7 @@ export class ReservationHubWiring implements ReservationHub {
   readonly link: ReservationLinkSuspension;
   readonly snapshots: ReservationSnapshotReads;
   readonly links: ReservationLinkedReads;
+  readonly currentByteRanges: ReservationCurrentByteRanges;
   readonly originals: ReservationOriginalReads;
   readonly uploads: ReservationOriginalUploads;
   readonly witnessTransport: ReservationWitnessControlTransport;
@@ -63,6 +65,7 @@ export class ReservationHubWiring implements ReservationHub {
     this.link = new ReservationLinkSuspension(this);
     this.snapshots = new ReservationSnapshotReads(this);
     this.links = new ReservationLinkedReads(this);
+    this.currentByteRanges = new ReservationCurrentByteRanges(this);
     this.witnessTransport = new ReservationWitnessControlTransport(this);
     const retirement = new WitnessRetirementScheduler(session, this.witnessTransport), delivery = new WitnessPageDelivery(session, this.witnessTransport);
     session.setWitnessRetirementWake((owner, child) => retirement.wake(owner, child));

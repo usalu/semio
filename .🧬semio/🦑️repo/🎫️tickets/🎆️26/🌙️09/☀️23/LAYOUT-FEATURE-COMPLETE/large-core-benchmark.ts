@@ -1,0 +1,11 @@
+import { preparedBinaryen } from "/Users/ueli/Documents/semio/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🕸️wasm/🟦️.ts";
+import { captureOwnedCommandV1 } from "/Users/ueli/Documents/semio/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import { statSync } from "node:fs";
+import { resolve } from "node:path";
+const root=process.cwd(),input="/Users/ueli/.l/3f08/x/p-16c1dec9/m/components/stages/transpile/1cf446efa7db5a87d556ada1feb6bac4cc70c8493260bd44204e3b2be192798f/semio_hub_layout_component.core.wasm",output=resolve(root,".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️23/LAYOUT-FEATURE-COMPLETE/🗑️generated/large-pass.wasm"),tool=preparedBinaryen(root),start=Date.now();
+const passes=["--dce","--vacuum","--remove-unused-module-elements","--duplicate-function-elimination","--strip-debug","--strip-producers","--enable-bulk-memory","--enable-bulk-memory-opt","--enable-call-indirect-overlong","--enable-extended-const","--enable-multivalue","--enable-mutable-globals","--enable-nontrapping-float-to-int","--enable-reference-types","--enable-sign-ext"];
+console.log("start native Binaryen",tool,"input",statSync(input).size);
+await captureOwnedCommandV1(tool,[input,...passes,"-o",output],root,{env:{...process.env,BINARYEN_CORES:"1"},signal:AbortSignal.timeout(600000)});
+console.log("optimized",Date.now()-start,"ms",statSync(output).size,"bytes");
+const verify=Date.now();await captureOwnedCommandV1(tool,[output,...passes.slice(6),"-o",output+".validated.wasm"],root,{env:{...process.env,BINARYEN_CORES:"1"},signal:AbortSignal.timeout(600000)});
+console.log("validated",Date.now()-verify,"ms",statSync(output+".validated.wasm").size,"bytes");

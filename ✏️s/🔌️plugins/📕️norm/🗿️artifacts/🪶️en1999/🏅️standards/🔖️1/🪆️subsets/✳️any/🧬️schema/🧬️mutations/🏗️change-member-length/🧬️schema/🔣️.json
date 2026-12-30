@@ -35,6 +35,8 @@
     },
     "newLength": {
       "type": "number",
+      "maximum": 10000,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "System length L",

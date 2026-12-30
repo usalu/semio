@@ -1,0 +1,23 @@
+{
+  "rule": [
+    {"name": "a dense file", "size": 8192, "blocks": 16, "platform": "linux", "taken": 8192},
+    {"name": "a compressed file", "size": 1048576, "blocks": 208, "platform": "darwin", "taken": 106496},
+    {"name": "one byte in a whole block", "size": 1, "blocks": 8, "platform": "linux", "taken": 4096},
+    {"name": "an empty file", "size": 0, "blocks": 0, "platform": "darwin", "taken": 0},
+    {"name": "content without a reported block", "size": 120, "blocks": 0, "platform": "linux", "taken": 120},
+    {"name": "a status without blocks", "size": 5000, "blocks": null, "platform": "linux", "taken": 5000},
+    {"name": "windows", "size": 5000, "blocks": 8, "platform": "win32", "taken": 5000}
+  ],
+  "files": [
+    {"name": "dense", "written": 262144, "size": 262144},
+    {"name": "empty", "written": 0, "size": 0},
+    {"name": "one", "written": 1, "size": 1},
+    {"name": "sparse", "written": 4096, "size": 8388608}
+  ],
+  "compressed": {"name": "compressed", "written": 4194304},
+  "stores": [
+    {"name": "content above the cap, blocks below it", "objects": 6, "written": 65536, "size": 4194304, "capBytes": 2097152, "evicts": false},
+    {"name": "blocks above the cap", "objects": 12, "written": 262144, "size": 262144, "capBytes": 2097152, "evicts": true},
+    {"name": "sparse objects whose blocks are above the cap", "objects": 12, "written": 262144, "size": 4194304, "capBytes": 2097152, "evicts": true}
+  ]
+}

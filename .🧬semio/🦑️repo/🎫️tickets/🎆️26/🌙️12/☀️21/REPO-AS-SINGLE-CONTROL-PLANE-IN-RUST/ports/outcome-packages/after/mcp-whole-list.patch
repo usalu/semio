@@ -1,0 +1,56 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔐️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔐️session/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔐️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🔐️session/🦀️.rs
+@@ -23,7 +23,7 @@
+ 
+ impl Default for Limits {
+     fn default() -> Limits {
+-        Limits { max_payload_bytes: 1 << 20, max_nesting: 64, max_page_items: 64, max_registry_items: 4096, max_recent_ids: 4096, max_event_bytes: 64 << 20, max_events: 100_000, max_handlers: 8, max_tasks: 1024 }
++        Limits { max_payload_bytes: 1 << 20, max_nesting: 64, max_page_items: 256, max_registry_items: 4096, max_recent_ids: 4096, max_event_bytes: 64 << 20, max_events: 100_000, max_handlers: 8, max_tasks: 1024 }
+     }
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+@@ -109,6 +109,28 @@
+         assert_eq!(names.len(), expected, "{method}");
+         assert!(field == "resources" || names.is_sorted(), "{method}");
+     }
++}
++
++#[test]
++fn the_first_page_of_every_profile_holds_the_whole_listing() {
++    for profile in [Profile::Generic, Profile::Cursor, Profile::Kiro, Profile::Copilot, Profile::Claude, Profile::Codex] {
++        let session = ready(profile);
++        for (id, method, field, expected) in [(1, "tools/list", "tools", session.server.tools.len()), (2, "prompts/list", "prompts", session.server.prompts.len()), (3, "resources/list", "resources", session.server.resources.len())] {
++            let request = serde_json::json!({ "jsonrpc": "2.0", "id": id, "method": method, "params": {} });
++            let response: serde_json::Value = serde_json::from_str(&session.dispatch(request.to_string().as_bytes()).expect("dispatch").expect("response")).expect("json");
++            assert_eq!(response["result"][field].as_array().map(Vec::len), Some(expected), "{profile:?} {method} {}", response["error"]);
++            assert!(response["result"]["nextCursor"].is_null(), "{profile:?} {method}");
++        }
++    }
++}
++
++#[test]
++fn the_default_limits_are_those_the_schema_names() {
++    let schema: serde_json::Value = serde_json::from_str(include_str!("../../🧬️schema/🔣️.json")).expect("schema");
++    let limits = Limits::default();
++    let ours = serde_json::json!({ "maxPayloadBytes": limits.max_payload_bytes, "maxNesting": limits.max_nesting, "maxPageItems": limits.max_page_items, "maxRegistryItems": limits.max_registry_items, "maxRecentIds": limits.max_recent_ids, "maxEventBytes": limits.max_event_bytes, "maxEvents": limits.max_events, "maxHandlers": limits.max_handlers, "maxTasks": limits.max_tasks });
++    let named: serde_json::Map<String, serde_json::Value> = schema["$defs"]["Limits"]["properties"].as_object().expect("limits").iter().map(|(name, row)| (name.clone(), row["default"].clone())).collect();
++    assert_eq!(ours, serde_json::Value::Object(named));
+ }
+ 
+ #[test]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🔣️.json
+@@ -318,7 +318,7 @@
+       "properties": {
+         "maxPayloadBytes": { "type": "integer", "default": 1048576 },
+         "maxNesting": { "type": "integer", "default": 64 },
+-        "maxPageItems": { "type": "integer", "default": 64 },
++        "maxPageItems": { "type": "integer", "default": 256, "description": "The most rows of one listing page. The default holds every tool, resource and prompt on the first page, because some clients never ask for the page `nextCursor` names." },
+         "maxRegistryItems": { "type": "integer", "default": 4096 },
+         "maxRecentIds": { "type": "integer", "default": 4096 },
+         "maxEventBytes": { "type": "integer", "default": 67108864 },

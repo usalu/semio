@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "id": "quarter",
+      "baselineCalls": 16,
+      "separableCalls": 8
+    },
+    {
+      "id": "diagonal",
+      "baselineCalls": 16,
+      "separableCalls": 8
+    },
+    {
+      "id": "general",
+      "baselineCalls": 16,
+      "separableCalls": 16
+    },
+    {
+      "id": "nonfinite",
+      "baselineCalls": 16,
+      "separableCalls": 17
+    }
+  ]
+}

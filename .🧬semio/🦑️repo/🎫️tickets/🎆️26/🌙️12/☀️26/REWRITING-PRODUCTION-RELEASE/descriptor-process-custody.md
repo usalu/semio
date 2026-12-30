@@ -1,0 +1,5 @@
+# Descriptor retry process custody
+
+Read-only repo doctor --only=processes at 1798602179601 reports the actual parent chain 85589 → 85592 → 85632 → 85633 → 32315 → 40400 → 40418 → 51941 → 63876 → 63378 → 64175 → 64178 → cargo 74744. The initial caller remains above the live retry; 85633 is the parent of 32315, not an orphaned completed execution. PID 85841 remains a child of 85633. The doctor classifies both as running; it reports 199 MB and 6 MB resident respectively at that sample, not the earlier combined estimate. Ancestry does not prove every role of 85841, but it does not establish a safe independent drain.
+
+The simultaneous leases status shows PID 40418 holds run capacity grant u9Sdhz_-CeJ2oP5NwBlwfQ; retry descendants 51941 and 63876 hold shared graph and Nx image resources. Those are current registry observations, not evidence that 85633 itself holds a separate reclaimable grant. Stopping either ancestor would risk the active retry and original PTY; no targeted drain of these processes is justified by this evidence. No process was stopped, no service restarted and no build started.

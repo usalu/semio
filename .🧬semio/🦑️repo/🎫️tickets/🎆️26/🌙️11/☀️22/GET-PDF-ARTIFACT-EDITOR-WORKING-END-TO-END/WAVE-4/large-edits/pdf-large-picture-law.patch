@@ -1,0 +1,96 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
+index 64ed3b7..00a4271 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
+@@ -1041,6 +1041,91 @@ async fn registered_pdf_jpeg_picker_and_data_url_place_or_refuse_the_original_fi
+     drop(cell);
+     shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+ }
++/// 🐘️ LAW: a 3 MiB JPEG and a 100 KiB PNG picked from disk are each one edit: one undo removes the picture, one redo restores it. Holds whether the document store keeps an original message or announces in batches.
++#[semio_framework_async_macros::async_test]
++async fn registered_pdf_large_picked_pictures_are_one_undo_step() {
++    use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfOp, PdfPage};
++    use semio_framework_value::DslValue;
++    use semio_plugin::{artifact_app_laws as laws, kernel::{Effect, OriginalMediaWireResult}, PluginApp as _};
++    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
++
++    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🖼️local-jpeg/🔣️.json")).unwrap();
++    let numbers = |value: &serde_json::Value| value.as_array().unwrap().iter().map(|number| number.as_f64().unwrap()).collect::<Vec<_>>();
++    let mut source = PdfSnapshot::default();
++    let page = numbers(&fixture["page"]);
++    source.pages.push(PdfPage::new(page[0], page[1]));
++    let original = crate::standards::v1_7::subsets::base::io::import::decode_pdf(&crate::standards::v1_7::subsets::base::io::export::encode_pdf(&source).unwrap()).unwrap();
++    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
++    let _arena = laws::FixtureUiArena::admit();
++    let mut scope = laws::OriginalFixtureScope::admit();
++    let ShardHost { runtime, app_id, .. } = pdf17_shard_host();
++    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
++    let instance = 4_034;
++    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
++    let mut meta = laws::meta("local");
++    meta.instance_id = instance;
++    let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new(), pages: Vec::new() };
++    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++    let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else { panic!("the PDF seed can be loaded") };
++    let cell = runtime.instances.borrow().get(instance).cloned().unwrap();
++    {
++        let mut host = cell.host_instance().unwrap();
++        semio_plugin::with_authoring_identity!(|identity| laws::load_document(&mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()).await).unwrap();
++    }
++    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++    let loaded = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
++    let decoded = |text: &str| semio_framework_io_base64::base64_standard_decode(text.as_bytes()).unwrap();
++    let png_fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🖼️local-png/🔣️.json")).unwrap();
++    let pictures = [
++        ("photo.jpg", "image/jpeg", padded_jpeg(&decoded(fixture["accepted"][0]["bytes"].as_str().unwrap()), 3 * 1024 * 1024)),
++        ("drawing.png", "image/png", padded_png(&decoded(png_fixture["png"].as_str().unwrap()), 100 * 1024)),
++    ];
++    let drawn = numbers(&fixture["box"]["args"]);
++    for (sequence, (name, media_type, bytes)) in pictures.iter().enumerate() {
++        shell.effects.clear();
++        shell.pages.clear();
++        let geometry = vec![("page".to_owned(), DslValue::float(1.0)), ("x".into(), DslValue::float(drawn[0])), ("y".into(), DslValue::float(drawn[1])), ("width".into(), DslValue::float(drawn[2])), ("height".into(), DslValue::float(drawn[3]))];
++        let effects = shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, "insert-image", DslValue::object(geometry), &meta).await;
++        let [Effect::RequestFileOpen { args: Some(capsule), .. }] = effects.as_slice() else { panic!("{name}: insert image issues its picker: {effects:?}") };
++        let picked = shell.pick(&runtime, turn_state.as_ref(), &mut scope, capsule, sequence as u64 + 1, name, media_type, bytes).await;
++        assert_eq!(picked, OriginalMediaWireResult::Accepted, "{name}: {:?}", shell.effects);
++        shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++        let published = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
++        assert!(published != loaded, "{name}: the picture is placed");
++        let mut host = cell.host_instance().unwrap();
++        semio_plugin::with_authoring_identity!(|identity| laws::settle_history_verb_as(&mut host.app, "undo", &meta, instance, policy, &mut identity, scope.cx()).await);
++        assert!(host.app.snapshot().unwrap() == loaded, "{name}: one undo removes the whole picture");
++        semio_plugin::with_authoring_identity!(|identity| laws::settle_history_verb_as(&mut host.app, "redo", &meta, instance, policy, &mut identity, scope.cx()).await);
++        assert!(host.app.snapshot().unwrap() == published, "{name}: one redo restores the whole picture");
++        semio_plugin::with_authoring_identity!(|identity| laws::settle_history_verb_as(&mut host.app, "undo", &meta, instance, policy, &mut identity, scope.cx()).await);
++    }
++    drop(cell);
++    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
++}
++
++fn padded_jpeg(jpeg: &[u8], length: usize) -> Vec<u8> {
++    let mut bytes = jpeg[..2].to_vec();
++    while bytes.len() + jpeg.len() < length {
++        bytes.extend_from_slice(&[0xFF, 0xFE, 0xFF, 0xFF]);
++        bytes.resize(bytes.len() + 65_533, b' ');
++    }
++    bytes.extend_from_slice(&jpeg[2..]);
++    bytes
++}
++
++fn padded_png(png: &[u8], length: usize) -> Vec<u8> {
++    let (head, end) = png.split_at(png.len() - 12);
++    let mut chunk = b"tEXtComment\0".to_vec();
++    chunk.resize(length.saturating_sub(png.len()), b'x');
++    let crc = !chunk.iter().fold(u32::MAX, |crc, byte| (0..8).fold(crc ^ u32::from(*byte), |crc, _| (crc >> 1) ^ (0xEDB8_8320 & 0u32.wrapping_sub(crc & 1))));
++    let mut bytes = head.to_vec();
++    bytes.extend_from_slice(&u32::try_from(chunk.len() - 4).unwrap().to_be_bytes());
++    bytes.extend_from_slice(&chunk);
++    bytes.extend_from_slice(&crc.to_be_bytes());
++    bytes.extend_from_slice(end);
++    bytes
++}
++
+ /// 🛑 A produced picker edit is cancelled on its original lease before Store publication.
+ #[semio_framework_async_macros::async_test]
+ async fn registered_pdf_picker_cancel_after_worker_completion_rejects_publication() {

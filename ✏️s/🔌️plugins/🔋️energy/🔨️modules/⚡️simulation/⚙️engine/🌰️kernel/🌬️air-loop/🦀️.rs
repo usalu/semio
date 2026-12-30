@@ -11,9 +11,9 @@
 use crate::coils::{heating_coil_output_w, CoilAirState, HeatingCoil};
 use crate::coverage::{CollectionCoverage, CoverageFinding, CoverageLevel};
 use crate::model::{AirEconomizerDesign, AirHeatingCoilDesign, AirSystemDesign, AirTerminalDesign, EntityId, HeatSourceKind, Model, SetpointManagerKind};
-use crate::props::{moist_air_enthalpy_j_per_kg, sensible_air_exchange_w};
+use crate::props::{humidity_ratio_from_rh, latent_heat_vaporization, moist_air_enthalpy_j_per_kg, sensible_air_exchange_w};
 use crate::results::ledger::{Carrier, EndUse, Ledger};
-use crate::units::{CP_DRY_AIR, RHO_AIR_REF};
+use crate::units::CP_DRY_AIR;
 use crate::zone_hvac::UnitFan;
 use serde::{Deserialize, Serialize};
 use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
@@ -41,6 +41,7 @@ pub struct AirStepInput {
     pub outdoor_temperature_c: f64,
     pub outdoor_humidity_ratio: f64,
     pub pressure_pa: f64,
+    pub standard_air_density_kg_m3: f64,
     pub scheduled_setpoint_c: Option<f64>,
     pub minimum_outdoor_flow_m3_s: f64,
     pub zones: Vec<AirZoneState>,
@@ -83,12 +84,15 @@ pub struct AirZoneSupply {
 pub struct CentralAir {
     pub setpoint_c: f64,
     pub supply_temperature_c: f64,
+    pub supply_humidity_ratio: f64,
     pub mixed_air_temperature_c: f64,
     pub outdoor_air_fraction: f64,
     pub heat_recovery_w: f64,
     pub heating_coil_w: f64,
     pub cooling_coil_total_w: f64,
     pub cooling_coil_sensible_w: f64,
+    pub cooling_coil_latent_w: f64,
+    pub condensate_kg_s: f64,
     pub purchases: AirPurchases,
     pub zones: Vec<AirZoneSupply>,
 }
@@ -114,7 +118,7 @@ pub fn central_air_step(design: &AirSystemDesign, manager: SetpointManagerKind, 
 fn central_air_at_flow(design: &AirSystemDesign, input: &AirStepInput, setpoint_c: f64, flow_m3_s: f64, mut return_c: f64, mut return_w: f64) -> CentralAir {
     return_c /= flow_m3_s;
     return_w /= flow_m3_s;
-    let mass_flow = flow_m3_s * RHO_AIR_REF;
+    let mass_flow = flow_m3_s * input.standard_air_density_kg_m3;
     let capacity_rate = mass_flow * CP_DRY_AIR;
     let fan_w = UnitFan { flow_m3_s, pressure_rise_pa: design.fan_pressure_pa, total_efficiency: design.fan_efficiency }.power_w();
     let fan_rise_k = fan_w / capacity_rate;
@@ -145,24 +149,40 @@ fn central_air_at_flow(design: &AirSystemDesign, input: &AirStepInput, setpoint_
         }
     }
     let mixed_c = mix(fraction, inlet_c);
+    let mixed_w = return_w + fraction * (input.outdoor_humidity_ratio - return_w);
 
     let mut out = CentralAir { setpoint_c, mixed_air_temperature_c: mixed_c, outdoor_air_fraction: fraction, heat_recovery_w: fraction * capacity_rate * (inlet_c - outdoor_c), ..CentralAir::default() };
     out.purchases.fan_w = fan_w;
     let mut coil_c = mixed_c;
+    let mut coil_w = mixed_w;
     if let Some(coil) = design.heating.filter(|_| target_c > mixed_c) {
-        let heated = heat(coil, mixed_c, return_w, mass_flow, input.pressure_pa, capacity_rate * (target_c - mixed_c));
+        let heated = heat(coil, mixed_c, mixed_w, mass_flow, input.pressure_pa, capacity_rate * (target_c - mixed_c));
         coil_c = heated.outlet_c;
         out.heating_coil_w = heated.heat_w;
         out.purchases.heating_electric_w = heated.electric_w;
         out.purchases.heating_gas_w = heated.gas_w;
     } else if let Some(coil) = design.cooling.filter(|_| target_c < mixed_c) {
-        let sensible = (capacity_rate * (mixed_c - target_c)).min(coil.capacity_w * coil.sensible_heat_ratio);
+        let mut sensible = (capacity_rate * (mixed_c - target_c)).min(coil.capacity_w * coil.sensible_heat_ratio);
         coil_c = mixed_c - sensible / capacity_rate;
+        let mut latent=(sensible / coil.sensible_heat_ratio-sensible).min(mixed_w.max(0.0)*mass_flow*latent_heat_vaporization(coil_c));
+        out.condensate_kg_s=latent/latent_heat_vaporization(coil_c);
+        coil_w=(mixed_w-out.condensate_kg_s/mass_flow).max(0.0);
+        if coil_w>humidity_ratio_from_rh(coil_c,1.0,input.pressure_pa) {
+            let inlet_h=moist_air_enthalpy_j_per_kg(mixed_c,mixed_w);
+            let target_h=inlet_h-(sensible+latent)/mass_flow;
+            let mut low=-100.0_f64;let mut high=mixed_c.max(200.0);
+            for _ in 0..48 {let middle=(low+high)*0.5;let humidity=mixed_w.min(humidity_ratio_from_rh(middle,1.0,input.pressure_pa));if moist_air_enthalpy_j_per_kg(middle,humidity)<target_h{low=middle;}else{high=middle;}}
+            coil_c=high;coil_w=mixed_w.min(humidity_ratio_from_rh(coil_c,1.0,input.pressure_pa));
+            let total=(mass_flow*(inlet_h-moist_air_enthalpy_j_per_kg(coil_c,coil_w))).clamp(0.0,coil.capacity_w);
+            sensible=(capacity_rate*(mixed_c-coil_c)).clamp(0.0,total);latent=total-sensible;out.condensate_kg_s=mass_flow*(mixed_w-coil_w).max(0.0);
+        }
         out.cooling_coil_sensible_w = sensible;
-        out.cooling_coil_total_w = sensible / coil.sensible_heat_ratio;
+        out.cooling_coil_latent_w=latent;
+        out.cooling_coil_total_w = sensible + latent;
         out.purchases.cooling_electric_w = out.cooling_coil_total_w / coil.cop;
     }
     out.supply_temperature_c = coil_c + fan_rise_k;
+    out.supply_humidity_ratio = coil_w;
     out
 }
 
@@ -185,6 +205,7 @@ struct AirOutputRestoration {
 }
 
 impl AirStepWork {
+    pub(super) fn retained_signature(&self)->u64 {self.cursor as u64 ^ ((self.supplying as u64)<<63) ^ self.restoration.as_ref().map_or(0,|value|((value.zones.len() as u64)+1)<<32)}
     /// 📥️ Reserves terminal output for an unbounded caller.
     pub fn new(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput) -> Option<Self> {
         let grant = semio_framework_value::RetainedCloneGrant { maximum_items: usize::MAX, maximum_copy_bytes: usize::MAX, maximum_capacity_bytes: usize::MAX, maximum_release_bytes: usize::MAX, maximum_depth: usize::MAX };
@@ -194,6 +215,7 @@ impl AirStepWork {
     /// 📥️ Reserves output only when the caller funds its retained capacity.
     pub fn admit(design: &AirSystemDesign, manager: SetpointManagerKind, input: &AirStepInput, grant: semio_framework_value::RetainedCloneGrant) -> Result<Option<(Self, semio_framework_value::RetainedCloneProgress)>, ()> {
         if design.terminals.len() != input.zones.len() { return Err(()); }
+        if !input.standard_air_density_kg_m3.is_finite() || input.standard_air_density_kg_m3 <= 0.0 || !input.outdoor_temperature_c.is_finite() || !input.outdoor_humidity_ratio.is_finite() || input.outdoor_humidity_ratio<0.0 || !input.pressure_pa.is_finite() || input.pressure_pa<=0.0 || !input.minimum_outdoor_flow_m3_s.is_finite() || input.minimum_outdoor_flow_m3_s<0.0 {return Err(());}
         let setpoint_c = match manager {
             SetpointManagerKind::Scheduled => input.scheduled_setpoint_c.ok_or(())?,
             SetpointManagerKind::OutdoorAirReset { low_outdoor_c, high_outdoor_c, low_setpoint_c, high_setpoint_c } => {
@@ -221,9 +243,9 @@ impl AirStepWork {
         if self.cursor < design.terminals.len() {
             let terminal = &design.terminals[self.cursor];
             let zone = &input.zones[self.cursor];
-            if terminal.zone_id != zone.zone_id { return Err(()); }
+            if terminal.zone_id != zone.zone_id || !terminal.supply_flow_m3_s.is_finite() || terminal.supply_flow_m3_s<=0.0 || !zone.temperature_c.is_finite() || !zone.humidity_ratio.is_finite() || zone.humidity_ratio<0.0 || !zone.delivered_w.is_finite() || !zone.conductance_w_k.is_finite() || zone.conductance_w_k<0.0 || zone.heating_setpoint_c.is_some_and(|value|!value.is_finite()) || zone.cooling_setpoint_c.is_some_and(|value|!value.is_finite()) { return Err(()); }
             if self.supplying {
-                let mass_flow_kg_s = if input.available && self.flow_m3_s > 0.0 { terminal.supply_flow_m3_s * RHO_AIR_REF } else { 0.0 };
+                let mass_flow_kg_s = if input.available && self.flow_m3_s > 0.0 { terminal.supply_flow_m3_s * input.standard_air_density_kg_m3 } else { 0.0 };
                 let conductance_w_k = mass_flow_kg_s * CP_DRY_AIR;
                 self.output.zones.push(AirZoneSupply { zone_id: zone.zone_id, mass_flow_kg_s, conductance_w_k, source_w: conductance_w_k * self.output.supply_temperature_c });
             } else {
@@ -234,7 +256,7 @@ impl AirStepWork {
                 let setpoint = match manager { SetpointManagerKind::WarmestZone => zone.cooling_setpoint_c, SetpointManagerKind::ColdestZone => zone.heating_setpoint_c, _ => None };
                 if let Some(setpoint) = setpoint {
                     let load = zone.delivered_w + zone.conductance_w_k * (setpoint - zone.temperature_c);
-                    let required = setpoint + load / (terminal.supply_flow_m3_s * RHO_AIR_REF * CP_DRY_AIR);
+                    let required = setpoint + load / (terminal.supply_flow_m3_s * input.standard_air_density_kg_m3 * CP_DRY_AIR);
                     match manager {
                         SetpointManagerKind::WarmestZone if load < 0.0 => self.setpoint_c = self.setpoint_c.min(required).max(design.minimum_supply_temperature_c),
                         SetpointManagerKind::ColdestZone if load > 0.0 => self.setpoint_c = self.setpoint_c.max(required).min(design.maximum_supply_temperature_c),
@@ -313,6 +335,12 @@ impl AirStepWork {
     }
 
     /// 🧹️ Retires one output terminal or its funded backing per turn.
+    pub fn close_demand(&self)->semio_framework_value::RetirementDemand {
+        let release_bytes=if let Some(restoration)=&self.restoration {if restoration.zones.is_empty(){restoration.zones.capacity().saturating_mul(std::mem::size_of::<AirZoneSupply>())}else{0}}else if self.output.zones.is_empty(){self.output.zones.capacity().saturating_mul(std::mem::size_of::<AirZoneSupply>())}else{0};
+        semio_framework_value::RetirementDemand{release_bytes,depth:1,..Default::default()}
+    }
+
+    /// 🧹️ Retires one output terminal or its funded backing per turn.
     pub fn close_funded(&mut self, grant: semio_framework_value::RetainedCloneGrant) -> (bool, semio_framework_value::RetainedCloneProgress) {
         if grant.maximum_items < 1 || grant.maximum_depth < 1 { return (false, Default::default()); }
         if let Some(restoration) = &mut self.restoration {
@@ -369,9 +397,9 @@ pub fn terminal_reheat(terminal: &AirTerminalDesign, supply: &AirZoneSupply, sup
 // #region 🔖️Coverage
 /// 📋️ The rows that replace `air_loops`, `outdoor_air_systems` and `setpoint_managers` and add `air_system_designs`.
 pub const AIR_COVERAGE: &[CollectionCoverage] = &[
-    CollectionCoverage { collection: "air_loops", level: CoverageLevel::Approximated, honoured: &["design_supply_air_flow_m3_s", "terminal_zone_ids"], approximated: &[], ignored: &["supply_node_id", "return_node_id"] },
-    CollectionCoverage { collection: "outdoor_air_systems", level: CoverageLevel::Honoured, honoured: &["air_loop_id", "min_oa_flow_m3_s", "economizer_enabled"], approximated: &[], ignored: &[] },
-    CollectionCoverage { collection: "setpoint_managers", level: CoverageLevel::Approximated, honoured: &["kind", "schedule_id"], approximated: &[], ignored: &[] },
+    CollectionCoverage { collection: "air_loops", level: CoverageLevel::Approximated, honoured: &[], approximated: &["design_supply_air_flow_m3_s", "terminal_zone_ids"], ignored: &["supply_node_id", "return_node_id"] },
+    CollectionCoverage { collection: "outdoor_air_systems", level: CoverageLevel::Approximated, honoured: &[], approximated: &["air_loop_id", "min_oa_flow_m3_s", "economizer_enabled"], ignored: &[] },
+    CollectionCoverage { collection: "setpoint_managers", level: CoverageLevel::Approximated, honoured: &[], approximated: &["kind", "schedule_id"], ignored: &[] },
     CollectionCoverage {
         collection: "air_system_designs",
         level: CoverageLevel::Approximated,
@@ -389,8 +417,8 @@ pub const AIR_TEXTS: &[(&str, &str, &str)] = &[
     ("setpoint-manager", "The setpoint manager controls no simulated air loop and is ignored.", "Der Sollwertregler steuert keinen simulierten Luftkreislauf und wird ignoriert."),
     (
         "air-loop-sensible",
-        "Air loops are solved for sensible heat with return air of the previous step; supply air does not change zone humidity, and ducts, return plenums and relief fans are not modelled.",
-        "Luftkreisläufe werden sensibel mit der Abluft des vorigen Zeitschritts gerechnet; die Zuluft ändert die Zonenfeuchte nicht, und Kanäle, Abluftplenen und Fortluftventilatoren werden nicht abgebildet.",
+        "Air systems use constant-volume supply and previous-step return conditions; ducts, plenums and relief fans are not modelled.",
+        "Lüftungsanlagen verwenden konstanten Volumenstrom und Abluftzustände des vorigen Zeitschritts; Kanäle, Plenen und Fortluftventilatoren werden nicht abgebildet.",
     ),
     ("air-loop-cooling-constant", "The cooling coil keeps its rated capacity, COP and sensible heat ratio in all conditions.", "Das Kühlregister behält Nennleistung, COP und sensiblen Wärmeanteil unter allen Bedingungen."),
     ("air-loop-heat-recovery", "Heat recovery is sensible only, without frost control or drive power.", "Die Wärmerückgewinnung ist nur sensibel, ohne Frostschutz und Antriebsleistung."),

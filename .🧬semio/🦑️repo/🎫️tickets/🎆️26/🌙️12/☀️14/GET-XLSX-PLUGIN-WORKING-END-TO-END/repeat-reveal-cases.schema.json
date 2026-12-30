@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "owner",
+          "eventOwner",
+          "window",
+          "eventWindow",
+          "table",
+          "eventTable",
+          "current",
+          "target",
+          "token",
+          "lastToken",
+          "committed",
+          "expect",
+          "issuedToken"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "string"
+          },
+          "eventOwner": {
+            "type": "string"
+          },
+          "window": {
+            "type": "string"
+          },
+          "eventWindow": {
+            "type": "string"
+          },
+          "table": {
+            "type": "string"
+          },
+          "eventTable": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "target": {
+            "type": "string"
+          },
+          "token": {
+            "type": "string"
+          },
+          "lastToken": {
+            "type": "string"
+          },
+          "committed": {
+            "type": "boolean"
+          },
+          "expect": {
+            "type": "boolean"
+          },
+          "issuedToken": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

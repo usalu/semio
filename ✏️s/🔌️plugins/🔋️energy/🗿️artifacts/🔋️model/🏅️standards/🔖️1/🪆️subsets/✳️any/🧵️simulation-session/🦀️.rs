@@ -68,7 +68,7 @@ pub const ENERGY_SIMULATION_WINDOW_KIND_ID: &str = "energy.simulation";
 pub const ENERGY_RESULTS_WINDOW_KIND_ID: &str = "energy.results";
 const MAXIMUM_CAPTURE_ITEMS: usize = 4_194_304;
 const MAXIMUM_CAPTURE_BYTES: usize = 512 * 1_024 * 1_024;
-const CAPTURE_LAST_LANE: u8 = 47;
+const CAPTURE_LAST_LANE: u8 = 48;
 
 /// 🧭️ Stages of the run as the panel names them: the plugin capture, then the numerical pipeline grouped by tier.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -202,10 +202,11 @@ pub enum EnergySimulationRunReason {
     Variant,
     /// ⏸️ A normal run is refused while parametric runs are in progress.
     ParametricHold,
+    AirDesignInvalid,
 }
 
 impl EnergySimulationRunReason {
-    pub const ALL: [Self; 45] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold];
+    pub const ALL: [Self; 46] = [Self::SteadyStateEstimate, Self::DesignDay, Self::CoarseTimestep, Self::Final, Self::WarmupConverged, Self::CaptureRejected, Self::AdmissionRejected, Self::SimulationFaulted, Self::WeatherLinked, Self::WeatherDenver, Self::WeatherSynthetic, Self::WeatherHeatingDesign, Self::WeatherCoolingDesign, Self::WeatherStatistics, Self::RunSettings, Self::WeatherUnresolved, Self::WeatherUnreadable, Self::WeatherChronology, Self::WeatherRunHourMissing, Self::ModelRefused(ModelRule::CapacityExceeded), Self::ModelRefused(ModelRule::DuplicateZone), Self::ModelRefused(ModelRule::NoZones), Self::ModelRefused(ModelRule::DuplicateMaterial), Self::ModelRefused(ModelRule::DuplicateConstruction), Self::ModelRefused(ModelRule::DuplicateSurface), Self::ModelRefused(ModelRule::ZoneVolume), Self::ModelRefused(ModelRule::MaterialProperties), Self::ModelRefused(ModelRule::ConstructionEmpty), Self::ModelRefused(ModelRule::ConstructionUnknownLayer), Self::ModelRefused(ModelRule::SurfaceInvalid), Self::ModelRefused(ModelRule::InterzoneMissing), Self::ModelRefused(ModelRule::FenestrationHost), Self::ModelRefused(ModelRule::ZoneReference), Self::ModelRefused(ModelRule::PvThermal), Self::ModelRefused(ModelRule::GlazingProperties), Self::ModelRefused(ModelRule::GasProperties), Self::ModelRefused(ModelRule::FenestrationProperties), Self::ModelRefused(ModelRule::FenestrationGlazing), Self::ModelRefused(ModelRule::ScheduleReference), Self::ModelRefused(ModelRule::GlazingStack), Self::ModelRefused(ModelRule::DuplicateZoneName), Self::ModelRefused(ModelRule::FenestrationPolygon), Self::WeatherNotOpen, Self::Variant, Self::ParametricHold, Self::AirDesignInvalid];
 
     pub fn code(self) -> u16 {
         Self::ALL.iter().position(|reason| *reason == self).unwrap_or_default() as u16
@@ -239,6 +240,7 @@ impl EnergySimulationRunReason {
             Self::WeatherNotOpen => "weatherNotOpen",
             Self::Variant => "variant",
             Self::ParametricHold => "parametricHold",
+            Self::AirDesignInvalid => "airDesignInvalid",
             Self::ModelRefused(rule) => match rule {
                 ModelRule::CapacityExceeded => "modelCapacityExceeded",
                 ModelRule::DuplicateZone => "modelDuplicateZone",
@@ -270,7 +272,7 @@ impl EnergySimulationRunReason {
     pub fn verdict(self) -> ToolRunVerdict {
         match self {
             Self::SteadyStateEstimate | Self::DesignDay | Self::CoarseTimestep | Self::Final | Self::WarmupConverged | Self::WeatherLinked | Self::WeatherDenver | Self::WeatherSynthetic | Self::WeatherHeatingDesign | Self::WeatherCoolingDesign | Self::WeatherStatistics | Self::RunSettings | Self::Variant => ToolRunVerdict::Success,
-            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted | Self::WeatherUnresolved | Self::WeatherUnreadable | Self::WeatherChronology | Self::WeatherRunHourMissing | Self::WeatherNotOpen | Self::ParametricHold | Self::ModelRefused(_) => ToolRunVerdict::Danger,
+            Self::CaptureRejected | Self::AdmissionRejected | Self::SimulationFaulted | Self::WeatherUnresolved | Self::WeatherUnreadable | Self::WeatherChronology | Self::WeatherRunHourMissing | Self::WeatherNotOpen | Self::ParametricHold | Self::AirDesignInvalid | Self::ModelRefused(_) => ToolRunVerdict::Danger,
         }
     }
 
@@ -294,6 +296,7 @@ impl EnergySimulationRunReason {
             Self::WeatherNotOpen => LocalizedLabel::native("The weather file is not open: open the linked EPW weather file, then run the simulation again", "Die Wetterdatei ist nicht geöffnet: die verknüpfte EPW-Wetterdatei öffnen und die Simulation erneut ausführen"),
             Self::Variant => LocalizedLabel::native("Parametric run: queue {0}, continuation {1}, entry {2}", "Parameterlauf: Folge {0}, Fortsetzung {1}, Eintrag {2}"),
             Self::ParametricHold => LocalizedLabel::native("Parametric runs are in progress: wait for them or cancel them in the results window", "Parameterläufe sind unterwegs: warten oder im Ergebnisfenster abbrechen"),
+            Self::AirDesignInvalid => LocalizedLabel::native("Air system design {0} is invalid; check its loop, schedules, terminals and equipment", "Lüftungsanlagenauslegung {0} ist ungültig; Luftkreis, Zeitpläne, Auslässe und Geräte prüfen"),
             Self::WeatherUnresolved => LocalizedLabel::native("The linked weather artifact could not be resolved", "Das verknüpfte Wetterartefakt konnte nicht aufgelöst werden"),
             Self::WeatherUnreadable => LocalizedLabel::native("The linked EPW file is not readable simulation weather: check its location, calendar and hourly values", "Die verknüpfte EPW-Datei ist kein lesbares Simulationswetter: Standort, Kalender und Stundenwerte prüfen"),
             Self::WeatherChronology => LocalizedLabel::native("The hourly records of the weather file are not in chronological order", "Die Stundenwerte der Wetterdatei sind nicht chronologisch geordnet"),
@@ -431,6 +434,7 @@ use publication::{EnergyTickPublication, ResultSources};
 
 #[path = "🌦️weather/🦀️.rs"]
 mod weather;
+pub use weather::portable::{PortableEpwAdmission, portable_station_name};
 
 #[path = "🌦️weather/📚️sources/🦀️.rs"]
 pub mod weather_sources;

@@ -1,0 +1,11 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { InkCanvasHost } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🟦️.tsx";
+import { uiI18nInstance } from "@semio-tech/ui-react/i18n";
+await uiI18nInstance.changeLanguage("en");
+const children = Array.from({length: 24}, (_, i) => ({ type: "text", key: "item-" + i, height: 28, paragraphs: [{ runs: [{ text: "Card " + (i + 1) }] }] }));
+const widget = { id: "widget", name: "Board", kind: "widget", widget: "fixture", state: "{}", x: 20, y: 20, width: 320, height: 140, visible: true, locked: false, preview: { type: "box", key: "stack", direction: "stack", children: [{ type: "box", key: "list", region: "todo", label: "To do", direction: "column", scroll: true, children }] } };
+const document = { schema: "ink.document", id: "widget-scroll-fixture", camera: { x: 0, y: 0, zoom: 1 }, blocks: [widget] };
+const node = { type: "componentScene", surfaceId: "surface", controllerId: "controller", componentKind: "ink-canvas", inkCanvas: { documentJson: JSON.stringify(document), selectionJson: "[]", activeUtility: "selectDirect", viewMode: "composite", interactive: false, interactionDomain: { id: "domain", granularityId: "item" } } };
+(globalThis as any).fixtureActions = [];
+createRoot(window.document.getElementById("root")!).render(React.createElement(InkCanvasHost, { node, onAction: (action: unknown) => (globalThis as any).fixtureActions.push(action) } as any));

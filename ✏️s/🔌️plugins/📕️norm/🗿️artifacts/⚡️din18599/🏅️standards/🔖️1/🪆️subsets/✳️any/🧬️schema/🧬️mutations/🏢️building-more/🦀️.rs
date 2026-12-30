@@ -9,6 +9,10 @@ extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 //#region 🪢️Mounts
+#[path = "../0️⃣️change-stated-zero/🦀️.rs"]
+pub mod change_stated_zero;
+#[path = "../🕳️remove-stated-zero/🦀️.rs"]
+pub mod remove_stated_zero;
 #[path = "../⚖️change-geg-qp-factor/🦀️.rs"]
 pub mod change_geg_qp_factor;
 #[path = "../📦change-heated-volume-m3/🦀️.rs"]

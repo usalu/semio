@@ -1,0 +1,49 @@
+{
+  "modules": [
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🦀️.rs",
+      "contains": [
+        "pub use semio_plugin_media_artifact::{media_export, media_operation_refusal};",
+        "pub use semio_plugin_ownership::original_lifecycle::original_rejection_lifecycle;"
+      ]
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🧾️artifact/🦀️.rs",
+      "contains": [
+        "pub mod media_export;",
+        "pub mod media_operation_refusal;"
+      ]
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🎞️media/🦀️.rs",
+      "contains": [
+        "original_rejection_lifecycle, original_worker_lifecycle, poll_step",
+        "poll_step(owner.step("
+      ]
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏛️ownership/🧱️owner/🔄️original-lifecycle.rs",
+      "contains": [
+        "pub fn original_worker_lifecycle",
+        "pub fn original_rejection_lifecycle",
+        "progress.fits(grant)&&terminal",
+        "step.admit(grant,terminal)?",
+        "checked_add(crate::bounded_ownership::original_lifecycle_delta(reserved,cx.reserved_return_progress())?)?"
+      ]
+    }
+  ],
+  "limits": [
+    {
+      "crate": "semio-plugin-document-media",
+      "maximum": 262144
+    },
+    {
+      "crate": "semio-plugin-media-artifact",
+      "maximum": 65536
+    },
+    {
+      "crate": "semio-plugin-ownership",
+      "maximum": 262144
+    }
+  ]
+}

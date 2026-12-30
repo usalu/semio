@@ -23,7 +23,7 @@ use ::framework_schema::ArtifactSchema;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
-#[artifact_schema(id = "s.norm.vdi3805.inference")]
+#[artifact_schema(id = "s.norm-product-data.vdi3805.inference")]
 pub struct Vdi3805Inference {
     #[derived]
     pub outline: Vdi3805Outline,
@@ -40,25 +40,25 @@ impl protocol::Inference<Vdi3805Snapshot> for Vdi3805Inference {
 
 impl protocol::InferenceSpec<Vdi3805Snapshot> for Vdi3805Inference {
     fn inference_schema_id() -> &'static str {
-        "s.norm.vdi3805.inference"
+        "s.norm-product-data.vdi3805.inference"
     }
     fn schema_version() -> u32 {
         1
     }
     fn fields() -> &'static [protocol::InferenceFieldSpec] {
-        &[protocol::InferenceFieldSpec { id: "s.norm.vdi3805.inference.outline", reads: &["catalog", "edition_profile", "correction_as_of", "strict_mode", "index", "geometry", "curves"] }]
+        &[protocol::InferenceFieldSpec { id: "s.norm-product-data.vdi3805.inference.outline", reads: &["catalog", "edition_profile", "correction_as_of", "strict_mode", "index", "geometry", "curves", "stated_zeros"] }]
     }
 }
 //#endregion 🔖️Inference
 
 //#region 🔖️Descriptor
-/// 💡️ Registers `s.norm.vdi3805.inference`'s facet leaves into the OS-wide inference catalog — call once at
+/// 💡️ Registers `s.norm-product-data.vdi3805.inference`'s facet leaves into the OS-wide inference catalog — call once at
 /// plugin init, alongside `vdi3805_artifact_schema_descriptor`'s registration.
 pub fn vdi3805_artifact_inference_descriptor() -> ::semio_framework_schema_registry::ArtifactInferenceDescriptor {
     ::semio_framework_schema_registry::ArtifactInferenceDescriptor {
-        id: "s.norm.vdi3805.inference",
+        id: "s.norm-product-data.vdi3805.inference",
         inference: ::semio_framework_schema_registry::FacetLeaves {
-            rust: concat!(include_str!("🦀️.rs"), include_str!("📚️document-checks/🦀️.rs"), include_str!("📚️document-checks/🗃️catalog/🦀️.rs"), include_str!("📚️document-checks/🗂️file-header-and-historical-checks/🦀️.rs"), include_str!("📏️parts/🦀️.rs"), include_str!("🧮️units/🦀️.rs"), include_str!("🧾outline/🦀️.rs")),
+            rust: concat!(include_str!("🦀️.rs"), include_str!("📚️document-checks/🦀️.rs"), include_str!("📚️document-checks/🗃️catalog/🦀️.rs"), include_str!("📚️document-checks/🗃️catalog/0️⃣️stated-zero-checks/🦀️.rs"), include_str!("📚️document-checks/🗂️file-header-and-historical-checks/🦀️.rs"), include_str!("📏️parts/🦀️.rs"), include_str!("🧮️units/🦀️.rs"), include_str!("🧾outline/🦀️.rs")),
             typescript: include_str!("🟦️.ts"), graphql: include_str!("🔗️.graphql"), json_schema: include_str!("🔣️.json"), proto: include_str!("🛰️.proto")
         },
     }
@@ -66,11 +66,10 @@ pub fn vdi3805_artifact_inference_descriptor() -> ::semio_framework_schema_regis
 //#endregion 🔖️Descriptor
 
 //#region 🔖️ComplianceReport
-use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
-use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, validate_structure, valve_min_kvs_m3_h, ANNEX, RADIATOR_N_MAX, RADIATOR_N_MIN, VALVE_DN_SERIES};
-use semio_s_artifact_norm_vdi3805_model::attributes_from_records;
+use semio_s_plugin_norm_compliance::{fault_copy, governing_check, statement_faults, CheckReport, CheckResult, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, ANNEX};
 use semio_s_artifact_norm_vdi3805_model::*;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use semio_s_artifact_norm_vdi3805_inferences_check_evidence::*;
 use semio_s_artifact_norm_vdi3805_inferences_sheet_checks::*;
@@ -86,6 +85,13 @@ pub use parts::*;
 #[path = "🧮️units/🦀️.rs"]
 pub mod units;
 pub use units::Vdi3805Units;
+
+#[cfg(test)]
+#[path = "🧪️tests/🗣️texts/🦀️.rs"]
+mod texts;
+#[cfg(test)]
+#[path = "🧪️tests/📶️utilisation/🦀️.rs"]
+mod utilisation;
 
 //#endregion 🔖️ComplianceReport
 

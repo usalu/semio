@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { afterEach, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { computeAccessibleName, getRole } from "dom-accessibility-api";
+import { createWorldMeshLoading } from "../🟦️.ts";
+import { WorldMeshAsset, WorldMeshLoadingContext, WorldMeshLoadingPane } from "../🟦️.tsx";
+import fixture from "./🔣️resume.json";
+
+afterEach(cleanup);
+
+it("reacquires the source before rendering a resumed mesh", () => {
+  const { url, expectedReaders } = fixture;
+  const loading = createWorldMeshLoading();
+  const observations: number[] = [];
+  let readers = 0;
+  const pending = new Promise<never>(() => {});
+  const openSource = () => undefined;
+  const retainSource = () => {
+    readers += 1;
+    return () => { readers -= 1; };
+  };
+  function PendingGeometry(): never {
+    observations.push(readers);
+    throw pending;
+  }
+  const view = render(<WorldMeshLoadingContext.Provider value={loading}>
+    <WorldMeshAsset url={url} resetCache={() => {}} openSource={openSource} retainSource={retainSource} canCancelSource={() => true}>
+      <PendingGeometry />
+    </WorldMeshAsset>
+    <WorldMeshLoadingPane loading={loading} locale="en" />
+  </WorldMeshLoadingContext.Provider>);
+  expect(observations.length).toBeGreaterThan(0);
+  expect(new Set(observations)).toEqual(new Set([expectedReaders]));
+  fireEvent.click(view.getByRole("button", { name: "Cancel mesh loading" }));
+  expect(readers).toBe(0);
+  observations.length = 0;
+  fireEvent.click(view.getByRole("button", { name: "Resume mesh loading" }));
+  expect(observations.length).toBeGreaterThan(0);
+  expect(new Set(observations)).toEqual(new Set([expectedReaders]));
+  view.unmount();
+  expect(readers).toBe(0);
+});
+
+
+
+for (const locale of fixture.locales) it(`keeps keyboard focus on mesh recovery in ${locale.id}`, () => {
+  const loading = createWorldMeshLoading();
+  const pending = new Promise<never>(() => {});
+  function PendingGeometry(): never { throw pending; }
+  const view = render(<WorldMeshLoadingContext.Provider value={loading}>
+    <WorldMeshAsset url={fixture.url} resetCache={() => {}} canCancelSource={() => true}><PendingGeometry /></WorldMeshAsset>
+    <WorldMeshLoadingPane loading={loading} locale={locale.id} />
+  </WorldMeshLoadingContext.Provider>);
+  const cancel = view.getByRole("button", { name: locale.cancel });
+  cancel.focus();
+  expect(document.activeElement).toBe(cancel);
+  fireEvent.click(cancel);
+  const resume = view.getByRole("button", { name: locale.resume });
+  expect(getRole(resume)).toBe("button");
+  expect(computeAccessibleName(resume)).toBe(locale.resume);
+  expect(document.activeElement).toBe(resume);
+  fireEvent.click(resume);
+  const resumedCancel = view.getByRole("button", { name: locale.cancel });
+  expect(computeAccessibleName(resumedCancel)).toBe(locale.cancel);
+  expect(document.activeElement).toBe(resumedCancel);
+});
+
+
+it("does not steal unrelated focus when cancellation was not focused", () => {
+  const loading = createWorldMeshLoading();
+  const pending = new Promise<never>(() => {});
+  function PendingGeometry(): never { throw pending; }
+  const view = render(<WorldMeshLoadingContext.Provider value={loading}>
+    <button>Elsewhere</button>
+    <WorldMeshAsset url={fixture.url} resetCache={() => {}} canCancelSource={() => true}><PendingGeometry /></WorldMeshAsset>
+    <WorldMeshLoadingPane loading={loading} locale="en" />
+  </WorldMeshLoadingContext.Provider>);
+  const elsewhere = view.getByRole("button", { name: "Elsewhere" });
+  elsewhere.focus();
+  fireEvent.click(view.getByRole("button", { name: fixture.locales[0]!.cancel }));
+  expect(view.getByRole("button", { name: fixture.locales[0]!.resume })).toBeTruthy();
+  expect(document.activeElement).toBe(elsewhere);
+});
+
+
+it("does not reclaim focus if it moved during delayed cancellation", () => {
+  const loading = createWorldMeshLoading();
+  const leave = loading.enter(fixture.url, "pending");
+  const retire = loading.offerAction("cancel", () => {});
+  const view = render(<><button>Elsewhere</button><WorldMeshLoadingPane loading={loading} locale="en" /></>);
+  const cancel = view.getByRole("button", { name: fixture.locales[0]!.cancel });
+  const elsewhere = view.getByRole("button", { name: "Elsewhere" });
+  cancel.focus();
+  fireEvent.click(cancel);
+  elsewhere.focus();
+  act(() => { leave(); loading.enter(fixture.url, "cancelled"); retire(); });
+  expect(view.getByRole("button", { name: fixture.locales[0]!.resume })).toBeTruthy();
+  expect(document.activeElement).toBe(elsewhere);
+});
+
+
+it("does not reclaim focus if it moved during delayed resume", () => {
+  const loading = createWorldMeshLoading();
+  const leave = loading.enter(fixture.url, "cancelled");
+  const retire = loading.offerAction("resume", () => {});
+  const view = render(<><button>Elsewhere</button><WorldMeshLoadingPane loading={loading} locale="en" /></>);
+  const resume = view.getByRole("button", { name: fixture.locales[0]!.resume });
+  const elsewhere = view.getByRole("button", { name: "Elsewhere" });
+  resume.focus();
+  fireEvent.click(resume);
+  elsewhere.focus();
+  act(() => { leave(); loading.enter(fixture.url, "pending"); loading.offerAction("cancel", () => {}); retire(); });
+  expect(view.getByRole("button", { name: fixture.locales[0]!.cancel })).toBeTruthy();
+  expect(document.activeElement).toBe(elsewhere);
+});

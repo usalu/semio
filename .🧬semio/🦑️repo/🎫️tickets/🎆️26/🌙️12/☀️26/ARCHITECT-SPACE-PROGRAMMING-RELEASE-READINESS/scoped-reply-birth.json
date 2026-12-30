@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "case": "no-grant",
+      "grant": false,
+      "same": true,
+      "settled": true,
+      "registry": true,
+      "transferred": false,
+      "held": true
+    },
+    {
+      "case": "wrong-source",
+      "grant": true,
+      "same": false,
+      "settled": true,
+      "registry": true,
+      "transferred": false,
+      "held": true
+    },
+    {
+      "case": "unsettled",
+      "grant": true,
+      "same": true,
+      "settled": false,
+      "registry": true,
+      "transferred": false,
+      "held": true
+    },
+    {
+      "case": "refused",
+      "grant": true,
+      "same": true,
+      "settled": true,
+      "registry": false,
+      "transferred": false,
+      "held": true
+    },
+    {
+      "case": "issued",
+      "grant": true,
+      "same": true,
+      "settled": true,
+      "registry": true,
+      "transferred": true,
+      "held": false
+    }
+  ]
+}

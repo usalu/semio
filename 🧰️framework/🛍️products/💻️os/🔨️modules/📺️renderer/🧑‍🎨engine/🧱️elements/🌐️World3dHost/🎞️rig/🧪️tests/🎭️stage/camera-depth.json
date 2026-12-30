@@ -1,0 +1,19 @@
+{
+  "camera": {
+    "node": 2,
+    "id": "camera-0",
+    "name": "Long view",
+    "type": "perspective",
+    "yfov": 0.8,
+    "aspectRatio": 2,
+    "znear": 0.5,
+    "zfar": null
+  },
+  "finiteFar": 1000,
+  "samples": [
+    { "distance": 0.25, "infiniteVisible": false, "finiteVisible": false },
+    { "distance": 0.5, "infiniteVisible": true, "finiteVisible": true },
+    { "distance": 2, "infiniteVisible": true, "finiteVisible": true },
+    { "distance": 250000, "infiniteVisible": true, "finiteVisible": false }
+  ]
+}

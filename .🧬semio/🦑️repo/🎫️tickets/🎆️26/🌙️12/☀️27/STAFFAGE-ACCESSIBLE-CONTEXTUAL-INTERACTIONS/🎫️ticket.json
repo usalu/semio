@@ -1,0 +1,142 @@
+{
+  "title": "Staffage accessible contextual interactions",
+  "emoji": "🖱️",
+  "status": "closed",
+  "description": "Implement contextual actions and visible hover and selection states in staffage playground and related interfaces.",
+  "summary": "Kept focus on the surviving Plan waypoint or selected placement after removing a waypoint, exposed Delete and keyboard menu shortcuts, added visible hover and canceled lost-capture previews. Reproduced the previous focus regression and verified both engines against the staged package.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2893"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 00:52:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "a3a7e9f858235037715ac8541b3d90ae38a42d6b",
+      "prompt": "Implement contextual actions and visible hover and selection states in staffage playground and related interfaces."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:05:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added shared accessible contextual actions for archive assets, planar placements and waypoints, and spatial placements, with 2D and 3D selection and hover cues. Authored Vitest playground-drag suite passed all six tests; full typecheck and repo test-file remain blocked by unrelated repository infrastructure issues. Spatial markers need visual browser verification.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🪟️chrome/📋️context/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/vitest.config.mjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:49:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Extend catalog context actions to add the selected asset to the playground, preserving route/focus and handling pending single-asset loading, cancellation, progress and accessible touch targets."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:31:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Add catalog context placement with selected-asset hydration, cancellation and progress, focus/address preservation, accessible target layout, and packaged browser verification.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗃️browse/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📥️catalog-add/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📥️catalog-add/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📥️catalog-add-volume/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/catalog-add-contract.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/catalog-add.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/catalog-add-browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/house-cancel.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/house-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/catalog-add-verification.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:34:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Keep keyboard and context-menu focus after deleting Playground Plan waypoints, expose keyboard removal, and clear canceled waypoint drag previews when pointer capture is lost."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:44:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Kept focus on the surviving Plan waypoint or selected placement after removing a waypoint, exposed Delete and keyboard menu shortcuts, added visible hover and canceled lost-capture previews. Reproduced the previous focus regression and verified both engines against the staged package.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/waypoint-focus.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/waypoint-focus.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-ACCESSIBLE-CONTEXTUAL-INTERACTIONS/waypoint-focus-verification.md"
+        }
+      ]
+    }
+  ]
+}

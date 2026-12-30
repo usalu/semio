@@ -1,0 +1,16 @@
+{
+  "schema": "semio.bim.am-ime-combination/v1",
+  "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx",
+  "heldBaseSha256": "f68836353d5c8faf8eba2abaecd98047a6634679e2fe12a007583dd082dbdd9e",
+  "liveBaseSha256": "2840b6c628c68613b5f2154c11c1bcf6aeada39e4f0e68290cd2010d78570586",
+  "stagedSha256": "b846fce857c149fb70838e164c19300805e075fb32ab42817f05766402025293",
+  "mergedSha256": "feed1e0cf13703993b416971b94457291e304416dfec003610f77a52ddfe11e9",
+  "livePatch": {
+    "path": "am-draft-ime-combined.patch",
+    "sha256": "23db89f92a1b5d115b8122753dff4ca38117fb17e2c069180872a92d33b6b13a"
+  },
+  "stagedPatch": {
+    "path": "am-staged-ime-guard.patch",
+    "sha256": "e679f9d40837ba2737315ab5eac83679b4d8f5eb1d01a19f7cbdada52e847d69"
+  }
+}

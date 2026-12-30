@@ -8,10 +8,20 @@ use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[mutation_leaf(contract = ::protocol)]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-#[value(rename_all = "camelCase")]
+#[value(rename_all = "camelCase", validate = "Self::admit", validate_controlled = "Self::admit_controlled")]
 pub struct RemoveSelectionConstraint {
     pub index: usize,
     pub expected_id: String,
+}
+
+impl RemoveSelectionConstraint {
+    /// 🛂️ Refuses the payload the schema's limits refuse.
+    pub fn admit(&self) -> Result<(), semio_framework_value::ValueError> { semio_s_artifact_norm_iso16757_diff::admit_expected_id(&self.expected_id) }
+
+    fn admit_controlled(&self, control: &mut semio_framework_value::native_decoding::NativeDecodeControl<'_>) -> Result<(), semio_framework_value::ValueError> {
+        control.step()?;
+        self.admit()
+    }
 }
 
 impl<Op> protocol::MutationKind<Iso16757Snapshot, Op> for RemoveSelectionConstraint where Op: protocol::Mutation<Iso16757Snapshot, Diff = semio_s_artifact_norm_iso16757_diff::Iso16757Diff> + From<crate::add_selection_constraint::mutation::AddSelectionConstraint> { const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "selection-constraint", kind: "remove-selection-constraint", record: "RemovedSelectionConstraint" };

@@ -1,0 +1,128 @@
+{
+  "initial": {
+    "visible": "A",
+    "target": null,
+    "shielded": false,
+    "closing": false,
+    "retired": false,
+    "persisted": false,
+    "replacement": null,
+    "restorePending": true
+  },
+  "cases": [
+    {
+      "name": "first-sign-in waits for native close before exposure",
+      "events": [
+        "request:B",
+        "shield",
+        "save",
+        "begin-close",
+        "cancel-restore",
+        "retire",
+        "open:B",
+        "expose"
+      ],
+      "visible": "B",
+      "rejects": []
+    },
+    {
+      "name": "new principal cannot appear while restore is active",
+      "events": [
+        "request:B",
+        "shield",
+        "save",
+        "begin-close",
+        "expose",
+        "cancel-restore",
+        "retire",
+        "open:B",
+        "expose"
+      ],
+      "visible": "B",
+      "rejects": [
+        4
+      ]
+    },
+    {
+      "name": "persistence failure leaves prior principal and content held",
+      "events": [
+        "request:B",
+        "shield",
+        "save-failed",
+        "begin-close",
+        "expose"
+      ],
+      "visible": "A",
+      "rejects": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "superseded transition cannot expose its replacement",
+      "events": [
+        "request:B",
+        "shield",
+        "save",
+        "begin-close",
+        "cancel-restore",
+        "retire",
+        "open:B",
+        "request:C",
+        "expose",
+        "open:C",
+        "expose"
+      ],
+      "visible": "C",
+      "rejects": [
+        8
+      ]
+    },
+    {
+      "name": "close and retirement cannot run before shielding",
+      "events": [
+        "request:B",
+        "save",
+        "begin-close",
+        "retire"
+      ],
+      "visible": "A",
+      "rejects": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "new instance cannot open before exact retirement",
+      "events": [
+        "request:B",
+        "shield",
+        "save",
+        "open:B",
+        "begin-close",
+        "cancel-restore",
+        "retire",
+        "open:B",
+        "expose"
+      ],
+      "visible": "B",
+      "rejects": [
+        3
+      ]
+    },
+    {
+      "name": "cancelled persistence restores the original presentation",
+      "events": [
+        "request:B",
+        "shield",
+        "save-failed",
+        "abort",
+        "expose"
+      ],
+      "visible": "A",
+      "rejects": [
+        4
+      ]
+    }
+  ]
+}

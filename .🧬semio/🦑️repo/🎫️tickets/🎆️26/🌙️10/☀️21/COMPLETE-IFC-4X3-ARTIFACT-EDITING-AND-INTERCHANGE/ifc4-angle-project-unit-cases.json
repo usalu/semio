@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "id": "original-angle",
+      "dimension": "angle",
+      "expect": "accept",
+      "project": 192,
+      "unit": 11,
+      "scale10": 0
+    },
+    {
+      "id": "missing-angle",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "duplicate-angle",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "explicit-prefix-angle",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "wrong-name",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "duplicate-project",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "stale",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "cancelled",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "original-length",
+      "dimension": "length",
+      "expect": "accept",
+      "project": 192,
+      "unit": 8,
+      "scale10": 0
+    },
+    {
+      "id": "milli-length",
+      "dimension": "length",
+      "expect": "accept",
+      "project": 192,
+      "unit": 8,
+      "scale10": -3
+    },
+    {
+      "id": "duplicate-reference",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "complex-project",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "conversion-angle",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "derived-dimensions",
+      "dimension": "angle",
+      "expect": "reject"
+    },
+    {
+      "id": "degree-conversion",
+      "dimension": "angle",
+      "expect": "reject"
+    }
+  ]
+}

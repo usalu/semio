@@ -1,0 +1,325 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "older scoped event retains existing policy",
+      "scoped": true,
+      "postCut": false,
+      "frozen": false,
+      "complete": false,
+      "allReaders": false,
+      "snapshotSafe": false,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "A"
+      },
+      "expected": "existing",
+      "basisTrusted": true
+    },
+    {
+      "name": "other origin retains existing policy",
+      "scoped": false,
+      "postCut": true,
+      "frozen": false,
+      "complete": false,
+      "allReaders": false,
+      "snapshotSafe": false,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "A"
+      },
+      "expected": "existing",
+      "basisTrusted": true
+    },
+    {
+      "name": "new sibling from old base is retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "A"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "current base can advance",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "apply",
+      "basisTrusted": true
+    },
+    {
+      "name": "same bytes without metadata proof retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "B",
+        "base": "A"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "blind put over current head retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": null
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "unknown base retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "X"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "unfrozen interval retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": false,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "incomplete fleet cut retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": false,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "legacy receiver blocks release",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": false,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "uncertified snapshot blocks release",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": false,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "absent head is not proven empty history",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "absent",
+        "sha": null
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": null
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "tombstone is not absence",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "delete",
+        "sha": null
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": null
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "delete retains intent",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "delete",
+        "sha": null,
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "link retains intent",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "link",
+        "sha": null
+      },
+      "event": {
+        "kind": "link",
+        "sha": null,
+        "base": null
+      },
+      "expected": "defer",
+      "basisTrusted": true
+    },
+    {
+      "name": "unverified publisher basis retained",
+      "scoped": true,
+      "postCut": true,
+      "frozen": true,
+      "complete": true,
+      "allReaders": true,
+      "snapshotSafe": true,
+      "head": {
+        "kind": "put",
+        "sha": "B"
+      },
+      "event": {
+        "kind": "put",
+        "sha": "C",
+        "base": "B"
+      },
+      "expected": "defer",
+      "basisTrusted": false
+    }
+  ]
+}

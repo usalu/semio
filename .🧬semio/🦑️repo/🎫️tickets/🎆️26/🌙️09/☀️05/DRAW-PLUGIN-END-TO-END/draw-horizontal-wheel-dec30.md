@@ -1,0 +1,5 @@
+# Horizontal line-mode wheel
+
+A horizontal-only wheel event in line or page delta mode entered the canvas notch path with deltaY zero. The zoom helper treated zero as the zoom-out direction, so a mouse tilt could change the Draw viewport despite no vertical wheel input. A mounted WasmCanvas with the real JsonLayersCanvasSession reproduced three unwanted camera changes in 20261230T041544917Z-66866-2abgpe.
+
+The session now refuses a zero-vertical notch before changing the camera. The existing pixel-mode pan, shift-pan, pinch and nonzero vertical notch paths are unchanged. The neutral fixture is schema validated with Ajv, and an independent SQLite count checks that no camera publication occurs; a real vertical notch remains a positive control. The adjacent mounted suite passed 27/27 in 20261230T041604978Z-77025-ixx8te. Line/page horizontal input is ignored by this scoped correction rather than converted to pan; a device-aware unit conversion is a separate behavior. No real browser or physical wheel was run.

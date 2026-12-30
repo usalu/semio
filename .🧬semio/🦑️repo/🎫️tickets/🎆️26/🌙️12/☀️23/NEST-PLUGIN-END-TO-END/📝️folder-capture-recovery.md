@@ -1,0 +1,11 @@
+# Folder archive capture custody
+
+The worker's capture route and session teardown imported three missing custody exports. The folder writer now owns one fair, exclusive capture per document, waits for admitted seals, pins exact envelope ownership, serializes the matching archive write, and retires its permit only after terminal writing and deferred envelope release. Waiters and unsubmitted captures can cancel; a submitted write remains owned until it settles. A failed captured write yields a bounded retry result without consuming the unsaved owner. Session teardown and discard wait for capture retirement. Existing legacy writes are refused while the exclusive capture owns the lane.
+
+Validation used the pinned Bun runtime as a bounded native fallback after the repo test-file operation did not reach its runner. The existing real-owner exclusive suite passed 12 tests / 65 assertions; the worker wire, client, SQLite wire oracle and split-ledger suite passed 10 / 50; message-charge, neutral correlation and folder/hub durability passed 15 / 51. Injected 507 and malformed archive cases emitted their expected diagnostic logs. The new schema-validated language-neutral pending-seal teardown test passed 1 / 4, including an independent SQLite event count. These checks do not substitute for the full TypeScript/Vite build or browser validation.
+
+The peer managed cut `8fee71f62341` predates the owner and did not contain these exports; its intermediate ticket patch was not applied. The existing direct `equalByteArrays` import in the writer was preserved.
+
+## Replica restoration
+
+A later shared writer lost the three custody exports. The restoration was compared to the exact successful worker emitted in `af3600740d79449f/out/assets/entry-BYugb7RN.js`, and reinstated the capture owner, exclusive tracked writer, envelope pin retirement, deferred discard and unsaved status. The newer writer's optional settlement cancellation signal and direct byte comparison remain in place. The restored pending-seal and exclusive capture/submit tests passed native Bun 2 tests / 10 assertions. An existing save-outcome test passed 1 / 2, and the folder/hub durability suite passed 10 / 28 through a temporary import-only Bun wrapper; intentionally injected failures produced their expected logs. These are native fallback results, not a managed build.

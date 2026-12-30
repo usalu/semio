@@ -1,0 +1,13 @@
+{
+  "document": "d",
+  "inspection": 19,
+  "frames": [
+    { "kind": "mutations", "payloadHex": "01016d01640161000000017301aa016902bbcc03040500" },
+    { "kind": "retract", "mutationIds": ["refused-1"] },
+    { "kind": "mutations", "payloadHex": "01016e0164016101016d0000017301010169010203040500" }
+  ],
+  "coveredOrdinaryMutationIds": ["m", "n"],
+  "coveredIndices": [0, 2],
+  "commandsPerProof": ["begin", "append", "seal", "poll", "read", "acknowledge"],
+  "commandsAfterStaleAcknowledgement": ["cancel", "poll", "acknowledge"]
+}

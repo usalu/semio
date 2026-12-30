@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/record-tank-shell-roster-evidence/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/record-tank-shell-roster-evidence/schema.json",
   "title": "RecordTankShellRosterEvidence",
   "type": "object",
   "additionalProperties": false,
@@ -15,7 +15,7 @@
     },
     "assessmentId": {
       "type": "string",
-      "minLength": 1,
+      "pattern": "\\S",
       "x-semio-ui": {
         "label": {
           "en": "Assessment",

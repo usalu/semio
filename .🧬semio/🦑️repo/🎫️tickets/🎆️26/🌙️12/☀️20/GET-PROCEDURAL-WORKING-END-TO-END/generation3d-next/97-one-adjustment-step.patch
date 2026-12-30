@@ -1,0 +1,481 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:29:11
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 00:32:42
+@@ -3,7 +3,7 @@
+ use std::mem::{size_of, take};
+ 
+ use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
+-use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
++use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, PointRun, fit_helix_turns, fit_polygon_sides, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
+ use semio_framework_job::StepContext;
+ use semio_framework_3d_brep_engine::{CompoundPublication, SolidGroupPublication};
+ use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+@@ -380,10 +380,10 @@
+                     },
+                     Self::RegularPolygon => {
+                         let sides = number(input, "sides", "value")?;
+-                        if sides.fract() != 0.0 || !(3.0..=65_536.0).contains(&sides) {
+-                            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "polygon sides must be an integer from 3 through 65536"));
++                        if sides.fract() != 0.0 || !(3.0..=f64::from(u32::MAX)).contains(&sides) {
++                            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "polygon sides must be a whole number of at least 3"));
+                         }
+-                        PolygonWireRecipe::Regular { radius: number(input, "radius", "value")?, sides: sides as usize }
++                        PolygonWireRecipe::Regular { radius: number(input, "radius", "value")?, sides: fit_polygon_sides(sides as usize).0 }
+                     }
+                     Self::Polyline => {
+                         let list = point_list(input)?;
+@@ -392,7 +392,7 @@
+                         let first = listed_point(list, 0)?;
+                         let last = listed_point(list, count - 1)?;
+                         let closed = first == last;
+-                        PolygonWireRecipe::Polyline { vertices: count - usize::from(closed), closed }
++                        return Ok(GeometryOutput::PointScan(PointScan { run: PointRun::default(), next: 0, count: count - usize::from(closed), closed }));
+                     }
+                     _ => unreachable!("selected operation constructs a polygonal wire"),
+                 };
+@@ -757,6 +757,11 @@
+             let adjustment = session.straight_sweep_adjustment(geometry_handle(input, "profile")?, geometry_handle(input, "path")?, self.sweep_guide(input))?;
+             return Ok([adjustment.map(Adjustment::Primitive), None]);
+         }
++        match self {
++            Self::Helix => return Ok([fit_helix_turns(number(input, "pitch", "value")?, number(input, "turns", "value")?).1.map(Adjustment::Primitive), None]),
++            Self::RegularPolygon => return Ok([fit_polygon_sides(number(input, "sides", "value")? as usize).1.map(Adjustment::Primitive), None]),
++            _ => {}
++        }
+         let evaluated = match self {
+             Self::Point | Self::Tangent => session.original_curve_sample(geometry_handle(input, "curve")?, number(input, "parameter", "value")?, matches!(self, Self::Tangent))?.1,
+             Self::Curvature => session.original_curve_curvature(geometry_handle(input, "curve")?, number(input, "parameter", "value")?)?.1,
+@@ -877,6 +882,7 @@
+     Shell { draft: ShellDraft, next: usize },
+     Sew(CuboidSew),
+     Hull(HullDraft),
++    PointScan(PointScan),
+     Wire(PolygonWirePublication, &'static str),
+     Vertex(VertexPublication, &'static str),
+     WireLength(WireLengthJob),
+@@ -889,6 +895,19 @@
+     Ok(RetirementDemand { depth: session.planar_face_boundary_depth(source)?.max(session.certified_solid_depth(source)?), copy_bytes: 14 * size_of::<f64>(), ..Default::default() })
+ }
+ 
++/// 🪡️ The position of one pass over the points of a polyline: [`PointRun`] decides its corners one point per turn.
++#[derive(Clone, Copy, Default)]
++struct PointScan {
++    run: PointRun,
++    next: usize,
++    count: usize,
++    closed: bool,
++}
++
++fn point_scan_demand() -> RetirementDemand {
++    RetirementDemand { copy_bytes: size_of::<[f64; 3]>(), depth: 1, ..Default::default() }
++}
++
+ enum ConicFaceOutput {Single(&'static str),Section}
+ 
+ enum FaceOutput {
+@@ -984,7 +1003,7 @@
+ impl GeometryOutput {
+     fn handle(&self) -> Option<&str> {
+         match self {
+-            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) => None,
++            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) => None,
+             Self::Geometry(curve, _) => Some(curve.handle()),
+             Self::Compound(shape)=>Some(shape.handle()),
+             Self::StepGroup { group, .. } => Some(group.handle()),
+@@ -1100,6 +1119,7 @@
+     data: Option<GeometryOutputData>,
+     retiring: Option<ControlledRetirement<GeometryOutputData>>,
+     adjustments: Adjustments,
++    replay: PointScan,
+     publication: Option<notices::Cursor>,
+     progress: OperatorProgress,
+     receipt: Progress,
+@@ -1154,6 +1174,7 @@
+             data: Some(data),
+             retiring: None,
+             adjustments: Default::default(),
++            replay: Default::default(),
+             publication: None,
+             progress: OperatorProgress { units_done: 0, units_total: 1, phase: kind.initial_phase() },
+             receipt: Progress::default(),
+@@ -1234,6 +1255,7 @@
+                 GeometryOutput::Empty(_) => self.progress.phase = "geometry-query-output",
+                 GeometryOutput::SolidPair(_) => self.progress.phase = "split-topology",
+                 GeometryOutput::WireLength(_) => self.progress.phase = "bounded-length-measuring",
++                GeometryOutput::PointScan(_) => self.progress.phase = "polygon-wire-points",
+                 GeometryOutput::Solid(..) | GeometryOutput::Face(..) | GeometryOutput::PolygonFace(..) | GeometryOutput::Wire(..) | GeometryOutput::Vertex(..) | GeometryOutput::StepGroup { .. } => {}
+             }
+             let retained_capacity_bytes = if matches!(self.kind, GeometryOperation::Section) && !matches!(&self.result, Some(GeometryOutput::SectionFaces(_))) { 0 } else { capacity };
+@@ -1469,14 +1491,39 @@
+             }
+             self.progress.phase = "vertex-output";
+         }
++        if let GeometryOutput::PointScan(scan) = result {
++            if !retained_clone_grant_admits(grant, point_scan_demand()) || !effect.performed(1)? { return Ok((None, empty)); }
++            if scan.next < scan.count {
++                scan.run.push(listed_point(point_list(&data.input)?, scan.next)?);
++                scan.next += 1;
++                return Ok((None, Progress { copied_bytes: size_of::<[f64; 3]>(), ..item() }));
++            }
++            let (vertices, closed, adjustment) = (scan.run.corners(scan.closed), scan.closed, scan.run.adjustment(scan.closed));
++            if vertices < 2 { return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.points-coincide: Two neighbouring points coincide / Zwei benachbarte Punkte fallen zusammen")); }
++            let wire = session.plan_polygon_wire(PolygonWireRecipe::Polyline { vertices, closed })?;
++            self.adjustments[0] = adjustment.map(Adjustment::Primitive);
++            self.result = Some(GeometryOutput::Wire(wire, "wire"));
++            return Ok((None, item()));
++        }
+         if let GeometryOutput::Wire(wire, _) = result {
+             if !wire.topology_ready() {
+                 self.progress.phase = "polygon-wire-topology";
+                 let demand = session.polygon_wire_demand(wire, self.claim_staged, grant.maximum_copy_bytes)?;
+-                let point = wire.next_point_index().filter(|_| demand.capacity_bytes == 0
+-                    && grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_depth >= demand.depth)
+-                    .map(|index| listed_point(point_list(&data.input)?, index)).transpose()?;
+-                return session.step_polygon_wire_topology(wire, point, effect).map(|progress| (None, progress));
++                let index = wire.next_point_index().filter(|_| demand.capacity_bytes == 0
++                    && grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_depth >= demand.depth);
++                let Some(index) = index else {
++                    return session.step_polygon_wire_topology(wire, None, effect).map(|progress| (None, progress));
++                };
++                let point = listed_point(point_list(&data.input)?, self.replay.next)?;
++                let mut run = self.replay.run;
++                if !run.push(point) {
++                    if !effect.performed(1)? { return Ok((None, empty)); }
++                    self.replay = PointScan { run, next: self.replay.next + 1, ..self.replay };
++                    return Ok((None, Progress { copied_bytes: size_of::<[f64; 3]>(), ..item() }));
++                }
++                let progress = session.step_polygon_wire_topology(wire, Some(point), effect)?;
++                if wire.next_point_index() != Some(index) { self.replay = PointScan { run, next: self.replay.next + 1, ..self.replay }; }
++                return Ok((None, progress));
+             }
+         }
+         if let GeometryOutput::WireLength(query) = result {
+@@ -1695,7 +1742,7 @@
+             GeometryOutput::PolygonFace(face, _) => session.step_polygon_face_publication(face, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Vertex(vertex, _) => session.step_vertex_publication(vertex, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Wire(wire, _) => session.step_polygon_wire_publication(wire, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) => unreachable!("only geometry handles need a session claim"),
+         };
+         Ok((if ready { data.output.take() } else { None }, progress))
+     }
+@@ -1768,6 +1815,7 @@
+         if let GeometryOutput::Vertex(vertex, _) = result {
+             if !vertex.topology_ready() { return session.vertex_publication_demand(vertex, self.claim_staged, copy); }
+         }
++        if matches!(result, GeometryOutput::PointScan(_)) { return Ok(point_scan_demand()); }
+         if let GeometryOutput::Wire(wire, _) = result {
+             if !wire.topology_ready() { return session.polygon_wire_demand(wire, self.claim_staged, copy); }
+         }
+@@ -1856,7 +1904,7 @@
+             }
+             GeometryOutput::Wire(wire, _) => session.polygon_wire_demand(wire, self.claim_staged, copy),
+             GeometryOutput::Vertex(vertex, _) => session.vertex_publication_demand(vertex, self.claim_staged, copy),
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) => unreachable!("only geometry handles need a session claim"),
+         }
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 00:29:11
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 00:32:42
+@@ -111,8 +111,8 @@
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+-            let handle = kernel.regular_polygon_wire(read_channel_number(input, "radius")?, read_channel_whole(input, "sides", 3, 65_536)?).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("wire", geometry_dict(kernel, &handle)?))
++            let (handle, adjustments) = kernel.regular_polygon_wire_fit_sync(read_channel_number(input, "radius")?, read_channel_whole(input, "sides", 3, u32::MAX as usize)?).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("wire", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts	2026-12-23 00:33:34
+@@ -0,0 +1,21 @@
++import { expect, test } from "bun:test";
++import { EllipseCurve, Vector3 } from "three";
++import fixture from "./🔣️one-step-law.json";
++
++const distance = (points: number[][]) => points.slice(1).reduce((sum, point, index) => sum + new Vector3().fromArray(point).distanceTo(new Vector3().fromArray(points[index]!)), 0);
++
++test("Three reproduces the lengths and repairs of the one-step law", () => {
++  for (const row of fixture.cases) {
++    if (row.length === undefined) continue;
++    const inputs = row.inputs as { points?: number[][]; radius?: number; sides?: number };
++    if (row.operator === "brep.curve.helix") {
++      expect(new EllipseCurve(0, 0, inputs.radius!, inputs.radius!).getLength()).toBeCloseTo(row.length, 3);
++    } else if (row.operator === "brep.curve.polygon") {
++      const corners = Array.from({ length: inputs.sides! + 1 }, (_, index) => new Vector3().setFromCylindricalCoords(inputs.radius!, (index / inputs.sides!) * Math.PI * 2, 0).toArray());
++      expect(distance(corners)).toBeCloseTo(row.length, 10);
++    } else {
++      const corners = inputs.points!.filter((point, index) => index === 0 || distance([inputs.points![index - 1]!, point]) > 1e-7);
++      expect(distance(corners)).toBeCloseTo(row.length, 10);
++    }
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 00:29:11
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 00:33:44
+@@ -45,3 +45,69 @@
+     }
+     caller.retire(stock());
+ }
++
++fn law_input(row: &serde_json::Value, stock_solid: Option<&Value>) -> Dictionary {
++    let start = match stock_solid {
++        Some(solid) => Dictionary::new().insert("geometry", solid.clone()),
++        None => Dictionary::new(),
++    };
++    row["inputs"].as_object().unwrap().iter().fold(start, |input, (name, value)| {
++        let value = match value.as_array() {
++            None => number(value.as_f64().unwrap()),
++            Some(items) if items.first().is_some_and(serde_json::Value::is_number) => Value::Dictionary(semio_s_spatial_kernel_semio_session::point_dictionary(fixture_xyz(value))),
++            Some(items) => Value::Dictionary(items.iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, point)| {
++                list.insert(index.to_string(), Value::Dictionary(semio_s_spatial_kernel_semio_session::point_dictionary(fixture_xyz(point))))
++            })),
++        };
++        input.insert(name.as_str(), value)
++    })
++}
++
++fn law_notices(output: &Dictionary) -> std::collections::BTreeMap<String, (String, String, std::collections::BTreeMap<String, String>)> {
++    neural_engine::output_notices(output).iter().map(|found| {
++        let notice = &found.notice;
++        let params = notice.params.0.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
++        (notice.code.as_str().to_string(), (notice.text.en.to_string(), notice.text.de.to_string(), params))
++    }).collect()
++}
++
++fn law_measure(registry: &Registry, output: &Dictionary, channel: &str) -> f64 {
++    let (operator, measure) = if channel == "solid" { ("brep.measure.volume", "volume") } else { ("brep.measure.length", "length") };
++    let read = Dictionary::new().insert("geometry", output.get(channel).unwrap().clone());
++    let measured = registry.dispatch_cold(operator, read).unwrap();
++    semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap()
++}
++
++#[test]
++fn the_direct_and_the_retained_path_give_the_same_result_and_notices() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️one-step-law.json")).unwrap();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97176), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    let mut differences = Vec::new();
++    for row in fixture["cases"].as_array().unwrap() {
++        let (name, operator, channel) = (row["name"].as_str().unwrap(), row["operator"].as_str().unwrap(), row["output"].as_str().unwrap());
++        let solid = row["box"].as_array().map(|size| {
++            let input = Dictionary::new().insert("width", number(size[0].as_f64().unwrap()))
++                .insert("depth", number(size[1].as_f64().unwrap())).insert("height", number(size[2].as_f64().unwrap()));
++            retained_boolean_result(&registry, "brep.prim3d.box", input, &mut caller, &mut born, &mut free).get("solid").unwrap().clone()
++        });
++        let direct = registry.dispatch_cold(operator, law_input(row, solid.as_ref())).unwrap();
++        let retained = run_live_query(&registry, operator, law_input(row, solid.as_ref()), &mut caller, &mut born, &mut free);
++        if law_notices(&direct) != law_notices(&retained) {
++            differences.push(format!("{name}: notices {:?} against {:?}", law_notices(&direct), law_notices(&retained)));
++        }
++        let (one, other) = (law_measure(&registry, &direct, channel), law_measure(&registry, &retained, channel));
++        if (one - other).abs() > 1e-6 {
++            differences.push(format!("{name}: measure {one} against {other}"));
++        }
++        if let Some(expected) = row.get("notices") {
++            let found: std::collections::BTreeMap<String, std::collections::BTreeMap<String, String>> = law_notices(&direct).into_iter().map(|(code, (_, _, params))| (code, params)).collect();
++            assert_eq!(serde_json::to_value(found).unwrap(), *expected, "{name}");
++            assert!((one - row["length"].as_f64().unwrap()).abs() < 1e-4, "{name}: {one}");
++        }
++    }
++    caller.retire(stock());
++    assert!(differences.is_empty(), "{differences:#?}");
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 00:33:34
+@@ -0,0 +1,11 @@
++{
++  "cases": [
++    { "name": "polyline with a doubled joint", "operator": "brep.curve.polyline", "output": "wire", "inputs": { "points": [[0, 0, 0], [3, 4, 0], [3, 4, 0], [3, 4, 12]] }, "length": 17, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
++    { "name": "closed polyline with a doubled start", "operator": "brep.curve.polyline", "output": "wire", "inputs": { "points": [[0, 0, 0], [3, 0, 0], [3, 4, 0], [0, 4, 0], [0, 0, 0], [0, 0, 0]] }, "length": 14, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
++    { "name": "hexagon", "operator": "brep.curve.polygon", "output": "wire", "inputs": { "radius": 2, "sides": 6 }, "length": 12, "notices": {} },
++    { "name": "interpolation of two points", "operator": "brep.curve.interpolate", "output": "curve", "inputs": { "points": [[0, 0, 0], [3, 4, 0]], "degree": 3 }, "length": 5, "notices": { "curve.spline-degree-reduced": { "degree": "1" } } },
++    { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
++    { "name": "oversized fillet", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 3, 4], "inputs": { "radius": 5 } },
++    { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } }
++  ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/🛤️wire-recipe/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/🛤️wire-recipe/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/🛤️wire-recipe/🦀️.rs	2026-12-23 00:32:42
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🏗️solid-topology/🛤️wire-recipe/🦀️.rs	2026-12-23 00:32:42
+@@ -1,5 +1,6 @@
+ //! 🛤️ Geometry and admission for original polygonal and sampled helix wires.
+ 
++use semio_framework_3d_brep_construction::primitives::fit_helix_turns;
+ use semio_framework_3d_brep_representation::contract::Vec3 as EVec3;
+ use semio_framework_3d_brep_tolerance::Tol;
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3, matrix::Frame3};
+@@ -17,16 +18,14 @@
+ }
+ 
+ impl HelixWireRecipe {
+-    /// 📐️ Binds admitted dimensions and the chord density; refuses a zero axis, zero turns, a non-positive radius and a flat helix that overlaps itself.
++    /// 📐️ Binds admitted dimensions and the chord density; refuses a zero axis, zero turns and a non-positive radius. A flat helix is one turn, as [`fit_helix_turns`] decides.
+     pub fn new(origin: EVec3, axis: EVec3, radius: f64, pitch: f64, turns: f64) -> Result<Self, ValueError> {
+         let invalid = || ValueError::literal(ValueRefusalKind::InvalidValue, "helix requires finite parameters and a representable sample count");
+         if !origin.into_iter().chain(axis).chain([radius, pitch, turns]).all(f64::is_finite) { return Err(invalid()); }
+         let refuse = |reason| ValueError::literal(ValueRefusalKind::InvalidValue, reason);
+         if radius <= 0.0 { return Err(refuse("curve.size-not-positive: Every radius and semi-axis must be greater than zero / Jeder Radius und jede Halbachse muss größer als null sein")); }
+         if turns.abs() <= 1e-12 { return Err(refuse("curve.helix-turns: The number of turns must not be zero / Die Windungszahl darf nicht null sein")); }
+-        if pitch.abs() <= Tol::DEFAULT.value() && turns.abs() > 1.0 + 1e-12 {
+-            return Err(refuse("curve.helix-overlaps: A helix without pitch overlaps itself after one turn / Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst"));
+-        }
++        let (turns, _) = fit_helix_turns(pitch, turns);
+         let axis = Vec3::new(axis[0], axis[1], axis[2]).normalized()
+             .ok_or_else(|| refuse("curve.helix-axis: The helix axis must not be the zero vector / Die Achse der Schraubenlinie darf nicht der Nullvektor sein"))?;
+         let frame = Frame3::from_normal(Pnt3::new(origin[0], origin[1], origin[2]), axis).ok_or_else(invalid)?;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:29:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 00:32:42
+@@ -25,7 +25,7 @@
+ use semio_framework_3d_brep_kernel_contract::map_err;
+ 
+ pub use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
+-pub use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, PrimitiveAdjustment, SectionPolygon};
++pub use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_polygon_sides, BoxSectionDraft, PointRun, PrimitiveAdjustment, SectionPolygon};
+ pub use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+ pub use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
+ pub use semio_framework_3d_brep_boolean::BooleanAdjustment;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-23 00:29:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-23 00:32:42
+@@ -1,7 +1,7 @@
+ //! 🧱️ Primitive and curve constructors: the revision bookkeeping and the synchronous primitive, curve, wire and surface constructors of the session. See [`super`].
+ 
+ use super::*;
+-use semio_framework_3d_brep_construction::primitives::{PrimitiveAdjustment, PrimitiveRefusal, MAXIMUM_POLYGON_SIDES};
++use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_polygon_sides, PointRun, PrimitiveAdjustment, PrimitiveRefusal};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::curve_ops::{eval_nurbs_curve3, parameterize, periodic_parameters, COINCIDENT_POINTS};
+ use semio_framework_3d_brep_curve::helix::{helix_nurbs, helix_nurbs_coarsest};
+@@ -81,18 +81,15 @@
+         }
+         let closed = points.len() > 1 && points.first() == points.last();
+         let unique = &points[..points.len() - usize::from(closed)];
+-        let mut pts: Vec<Pnt3> = unique.iter().copied().map(pnt).collect();
+-        pts.dedup_by(|next, previous| previous.distance(*next) <= Tol::DEFAULT.value());
+-        while closed && pts.len() > 1 && pts[0].distance(pts[pts.len() - 1]) <= Tol::DEFAULT.value() {
+-            pts.pop();
+-        }
++        let mut run = PointRun::default();
++        let mut pts: Vec<Pnt3> = unique.iter().copied().filter(|&point| run.push(point)).map(pnt).collect();
++        pts.truncate(run.corners(closed));
+         if points.len() > 1 && pts.len() < 2 {
+             return Err(refused(PrimitiveRefusal::PointsCoincide));
+         }
+-        let merged = unique.len() - pts.len();
+         let mut rec = OpRecorder::new();
+         let wire = make_polyline_wire(&mut self.native.body, &pts, closed, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok((self.native.register_wire(wire), (merged > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count: merged }).into_iter().collect()))
++        Ok((self.native.register_wire(wire), run.adjustment(closed).into_iter().collect()))
+     }
+     pub fn rectangle_wire_sync(&mut self, width: f64, height: f64) -> Result<GeometryHandle, BrepError> {
+         let mut rec = OpRecorder::new();
+@@ -102,13 +99,12 @@
+     pub fn regular_polygon_wire_sync(&mut self, radius: f64, sides: usize) -> Result<GeometryHandle, BrepError> {
+         self.regular_polygon_wire_fit_sync(radius, sides).map(|(handle, _)| handle)
+     }
+-    /// 🛑️ [`Self::regular_polygon_wire_sync`] together with what was adjusted: more than [`MAXIMUM_POLYGON_SIDES`] sides are
+-    /// capped there.
++    /// 🛑️ [`Self::regular_polygon_wire_sync`] together with what [`fit_polygon_sides`] adjusted.
+     pub fn regular_polygon_wire_fit_sync(&mut self, radius: f64, sides: usize) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
+-        let used = sides.min(MAXIMUM_POLYGON_SIDES);
++        let (used, adjustment) = fit_polygon_sides(sides);
+         let mut rec = OpRecorder::new();
+         let wire = make_regular_polygon_wire(&mut self.native.body, radius, used, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok((self.native.register_wire(wire), (used < sides).then_some(PrimitiveAdjustment::PolygonSidesCapped { sides: used }).into_iter().collect()))
++        Ok((self.native.register_wire(wire), adjustment.into_iter().collect()))
+     }
+     pub fn interpolate_curve_sync(&mut self, points: &[EVec3], degree: usize) -> Result<GeometryHandle, BrepError> {
+         self.interpolate_curve_fit_sync(points, degree).map(|(handle, _)| handle)
+@@ -240,12 +236,8 @@
+         if turns.abs() <= 1e-12 {
+             return Err(refused(PrimitiveRefusal::HelixTurns));
+         }
+-        let mut adjustments = Vec::new();
+-        let mut used = turns;
+-        if pitch.abs() <= Tol::DEFAULT.value() && turns.abs() > 1.0 + 1e-12 {
+-            used = turns.signum();
+-            adjustments.push(PrimitiveAdjustment::FlatHelixSingleTurn);
+-        }
++        let (used, adjustment) = fit_helix_turns(pitch, turns);
++        let mut adjustments: Vec<PrimitiveAdjustment> = adjustment.into_iter().collect();
+         let frame = Frame3::from_normal(pnt(origin), vec3(axis)).ok_or_else(|| refused(PrimitiveRefusal::HelixAxis))?;
+         let nurbs = match helix_nurbs(&frame, radius, pitch, used) {
+             Some(nurbs) => nurbs,
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:29:11
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:32:42
+@@ -35,6 +35,64 @@
+ /// ⬡️ The most sides a regular polygon wire may have.
+ pub const MAXIMUM_POLYGON_SIDES: usize = 65_536;
+ 
++/// ⬡️ The sides a regular polygon wire is built with: more than [`MAXIMUM_POLYGON_SIDES`] are capped there. The first step of
++/// every polygon constructor.
++pub fn fit_polygon_sides(sides: usize) -> (usize, Option<PrimitiveAdjustment>) {
++    let used = sides.min(MAXIMUM_POLYGON_SIDES);
++    (used, (used < sides).then_some(PrimitiveAdjustment::PolygonSidesCapped { sides: used }))
++}
++
++/// 🌀️ The turns a helix is built with: without pitch it overlaps itself after one turn, so one full turn is built. The first
++/// step of every helix constructor.
++pub fn fit_helix_turns(pitch: f64, turns: f64) -> (f64, Option<PrimitiveAdjustment>) {
++    if pitch.abs() <= Tol::DEFAULT.value() && turns.abs() > 1.0 + 1e-12 {
++        (turns.signum(), Some(PrimitiveAdjustment::FlatHelixSingleTurn))
++    } else {
++        (turns, None)
++    }
++}
++
++/// 🪡️ Which points of a polyline become its corners, decided one point at a time so a retained job can yield between any two:
++/// a point repeating the previous corner is left out, and a closed line also drops trailing corners that repeat the first.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct PointRun {
++    first: Option<[f64; 3]>,
++    last: Option<[f64; 3]>,
++    seen: usize,
++    kept: usize,
++    near_first: usize,
++}
++
++impl PointRun {
++    /// ➕️ Takes the next point and says whether it is a new corner.
++    pub fn push(&mut self, point: [f64; 3]) -> bool {
++        let same = |other: [f64; 3]| Pnt3::new(other[0], other[1], other[2]).distance(Pnt3::new(point[0], point[1], point[2])) <= Tol::DEFAULT.value();
++        self.seen += 1;
++        if self.last.is_some_and(same) {
++            return false;
++        }
++        match self.first {
++            None => self.first = Some(point),
++            Some(first) if same(first) => self.near_first += 1,
++            Some(_) => self.near_first = 0,
++        }
++        self.last = Some(point);
++        self.kept += 1;
++        true
++    }
++
++    /// 🔢️ The corners of the line through every point taken so far.
++    pub fn corners(&self, closed: bool) -> usize {
++        self.kept - if closed { self.near_first } else { 0 }
++    }
++
++    /// 🔧️ How many points were left out, if any.
++    pub fn adjustment(&self, closed: bool) -> Option<PrimitiveAdjustment> {
++        let count = self.seen - self.corners(closed);
++        (count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count })
++    }
++}
++
+ /// 🔺 Coplanar triangles grouped by quantized plane coordinates.
+ pub type PlaneClusters = HashMap<(i64, i64, i64, i64), (Vec3, Vec<[usize; 3]>)>;
+ 

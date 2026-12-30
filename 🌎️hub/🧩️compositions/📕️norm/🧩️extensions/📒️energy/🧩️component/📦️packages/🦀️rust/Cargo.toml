@@ -24,6 +24,21 @@ compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦�
 app = "s.norm-energy.din18599@1/*#editor"
 ports = { react = 6093, wgpu = 6193 }
 
+[[package.metadata.semio.playground]]
+variant = "din4108"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+app = "s.norm-energy.din4108@1/*#editor"
+ports = { react = 6091, wgpu = 6191 }
+
+[[package.metadata.semio.playground]]
+variant = "din16798"
+compositionConfigPath = "✏️s/🧑‍💻dev/🧩️catalog/🧊️wgpu/🟦️.ts"
+app = "s.norm-energy.din16798@1/*#editor"
+ports = { react = 6092, wgpu = 6192 }
+
+[package.metadata.semio.sources]
+artifacts = ["../../../../../../../../✏️s/🔌️plugins/📕️norm/🗿️artifacts"]
+
 [[package.metadata.semio.build-script.files]]
 path = "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/📦️packages/🦀️rust/build.rs"
 sha256 = "deb0a7f898ec8614efd43a1751ab513c0f5c7f1758f5bbdb26a15706cc2efda8"

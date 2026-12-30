@@ -114,6 +114,7 @@ pub trait PointerDeferred {
     /// block2d session in a debug build, then still ~0.75 s for the three section reads alone (ticket
     /// 26/09/23 slice WG8).
     async fn advance_owed_refresh(&mut self);
+    fn focused_tool_measures_owed(&self) -> bool;
 
     /// 🎣️ One frame of the suggestion menus: opens the floating popup an owned non-submenu record asks for, releases a search or popup once its menu is gone, lists the candidates the guest has published since, and answers the hovered row with its preview.
     async fn sync_suggestion_submenu(&mut self);
@@ -203,6 +204,12 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         let guarded = self.drain_guarded_browser_picks().await;
         let answered = answered.saturating_add(guarded).saturating_add(picker_started);
         let mut worked = answered.saturating_add(self.drain_host_window_lifecycle().await).saturating_add(self.step_import_transfers().await);
+        if let Some(close) = self.settle.deferred_window_closes.pop_front() {
+            worked += 1;
+            if self.as_actions().dispatch_dock_window_retirement(&close).await {
+                self.as_session().commit_dock_window_close(&close.window_id, &close.control_id);
+            }
+        }
         let store_changed = semio_renderer_wgpu_shell_window_actions::take_host_extension_store_change();
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -413,10 +420,11 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 continue;
             }
             if !self.settle.can_submit_shell_io() { self.opening.pending_guarded_file_opens.push((request, sequence)); continue; }
+            let Some(witness) = self.opening.pick_schedule.capture_native_witness(&request.owner, &sequence) else { continue; };
             count += 1;
             let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &request.owner, &request.controller_id, &request.import_action);
             self.settle.submit_shell_io_future(async move {
-                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema).await)
+                ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::request_native_action_import(request, schema, Some(witness)).await)
             });
         }
         let drops = std::mem::take(&mut self.opening.pending_guarded_drops);
@@ -446,7 +454,7 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         let schema = semio_renderer_wgpu_shell_doc_open::native_catalog_schema_for(self.docs, self.plugins, &owner, &controller_id, &port.action);
         let request = semio_renderer_wgpu_shell_doc_open::PendingFileOpen {
             owner, controller_id, accept: String::new(), read_as: Some(port.read_as.into()), import_action: port.action,
-            pick_guarded: args.is_some(), args, multiple: false, max_file_bytes: Some(port.maximum_bytes),
+            pick_guarded: args.is_some(), args, multiple: false, max_file_bytes: Some(port.maximum_bytes), vector_picture_maximum_pixels: None,
         };
         self.settle.submit_shell_io_future(async move {
             ShellIoCompletion::Import(semio_renderer_wgpu_shell_doc_open::read_native_action_import(vec![path], None, request, schema.as_deref()))
@@ -480,11 +488,11 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             if !self.settle.can_submit_shell_io() { self.opening.pending_pick_selections.push(selection); continue; }
             count += 1;
             self.settle.submit_shell_io_future(async move {
-                let semio_renderer_wgpu_shell_surfaces::HeldPickSelection { owner, controller_id, import_action, args, multiple, read_as, max_file_bytes, mut refusal, files } = selection;
+                let semio_renderer_wgpu_shell_surfaces::HeldPickSelection { owner, accept, controller_id, import_action, args, multiple, read_as, max_file_bytes, vector_picture_maximum_pixels, mut refusal, files } = selection;
                 let mut opened = Vec::new();
                 for (token, name) in files {
                     if refusal.is_some() { semio_renderer_wgpu_shell_doc_open::release_browser_picked_file(token).await; continue; }
-                    let answer = semio_renderer_wgpu_shell_doc_open::read_dropped_file_answer(token, &name, read_as.as_deref().unwrap_or("text"), max_file_bytes.unwrap_or(u32::MAX)).await;
+                    let answer = semio_renderer_wgpu_shell_doc_open::read_dropped_file_answer(token, &name, &accept, read_as.as_deref().unwrap_or("text"), max_file_bytes.unwrap_or(u32::MAX), vector_picture_maximum_pixels).await;
                     opened.extend(answer.opened);
                     refusal = answer.refusal;
                 }
@@ -555,11 +563,20 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                 self.submit_native_import_drop(path, owner, controller_id, port, None);
                 continue;
             }
-            self.opening.dropped_sources.push_back(path);
-            if let Some(controller_id) = self.docs.session.as_ref().map(|session| session.app.controller_id.clone()) {
-                self.settle.deferred_actions.push(ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None });
-            } else {
-                self.opening.dropped_sources.pop_back();
+            if let Some(session) = self.docs.session.as_ref() {
+                self.opening.dropped_sources.push_back((path, (session.plugin_id.clone(), session.instance_id), session.app.controller_id.clone()));
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let busy = self.opening.document_opening.as_ref().is_some_and(semio_renderer_wgpu_shell_doc_open::ShellDocumentOpening::running)
+                || self.opening.native_media_save.is_some();
+            if let Some((path, owner, controller_id)) = self.opening.take_native_drop(busy) {
+                worked += 1;
+                let action = ActionDescriptor { controller_id, action: semio_framework::OPEN_ARTIFACT_FILE_ACTION_ID.into(), args: None };
+                if let Err(error) = self.as_actions().start_native_open(&action, Some((&owner.0, owner.1)), Some(path)) {
+                    self.prefs.note_dispatch_fault(&error, &mut self.chrome);
+                }
             }
         }
         if let Some(json) = host::take_host_local_catalog() {
@@ -578,14 +595,15 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
                     }
                     let sequence = match self.begin_drop_pick(&owner, &controller_id).await { Ok(sequence) => sequence, Err(error) => { self.prefs.note_dispatch_fault(&error, &mut self.chrome); semio_renderer_wgpu_shell_doc_open::release_browser_picked_file(token).await; continue; } };
                     let args = at.and_then(|[x, y]| self.input.canvas_drop_position((x, y)));
+                    let accept = port.accept.join(",");
                     if let Some(sequence) = sequence {
                         let args = Some(semio_renderer_wgpu_shell_doc_open::pick_sequence_args(args, &sequence));
                         self.opening.pending_pick_begins.push((owner.clone(), controller_id.clone(), sequence));
-                        self.opening.pending_pick_selections.push(semio_renderer_wgpu_shell_surfaces::HeldPickSelection { owner, controller_id, import_action: port.action, args, multiple: false, read_as: Some(port.read_as.to_string()), max_file_bytes: Some(port.maximum_bytes), refusal: None, files: vec![(token, name)] });
+                        self.opening.pending_pick_selections.push(semio_renderer_wgpu_shell_surfaces::HeldPickSelection { owner, accept, controller_id, import_action: port.action, args, multiple: false, read_as: Some(port.read_as.to_string()), max_file_bytes: Some(port.maximum_bytes), vector_picture_maximum_pixels: port.vector_picture_maximum_pixels, refusal: None, files: vec![(token, name)] });
                         continue;
                     }
                     self.settle.submit_shell_io_future(async move {
-                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, port.read_as, port.maximum_bytes).await;
+                        let FileOpenAnswer { opened, refusal } = read_dropped_file_answer(token, &name, &accept, port.read_as, port.maximum_bytes, port.vector_picture_maximum_pixels).await;
                         ShellIoCompletion::Import(PickedImport { owner, controller_id, import_action: port.action, opened, args, multiple: false, refusal })
                     });
                     continue;
@@ -651,8 +669,10 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         #[cfg(target_arch = "wasm32")]
         let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_file_opens.is_empty() || !self.opening.pending_pick_begins.is_empty() || !self.opening.pending_pick_selections.is_empty() || !self.opening.dropped_files.is_empty();
         #[cfg(not(target_arch = "wasm32"))]
-        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_guarded_file_opens.is_empty() || !self.opening.pending_guarded_drops.is_empty();
-        let armed_work = self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || self.settle.deferred_actions.next_due_ms().is_some_and(|due| due <= semio_renderer_wgpu_shell_async::chrome_now_ms()) || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
+        let parked = !self.plugins.pending_extension_invocations.is_empty() || !self.opening.pending_guarded_file_opens.is_empty() || !self.opening.pending_guarded_drops.is_empty()
+            || (!self.opening.dropped_sources.is_empty() && self.opening.native_media_save.is_none()
+                && !self.opening.document_opening.as_ref().is_some_and(semio_renderer_wgpu_shell_doc_open::ShellDocumentOpening::running));
+        let armed_work = self.focused_tool_measures_owed() || !self.settle.deferred_window_closes.is_empty() || self.settle.shell_io_answered() || !self.settle.deferred_actions.is_empty() || self.settle.deferred_actions.next_due_ms().is_some_and(|due| due <= semio_renderer_wgpu_shell_async::chrome_now_ms()) || !self.settle.touch_gestures.is_empty() || !self.settle.context_holds.is_empty() || !self.settle.suggestion_holds.is_empty() || self.opening.pending_shell_uri_apply || parked || host_window_blur_pending() || semio_renderer_wgpu_shell_window_actions::host_window_lifecycle_pending() || self.sync.close_guard.is_some() || !self.opening.import_transfers.is_empty()
             || self.input.suggestion_search.is_some() || self.settle.deferred_document_load.is_some() || self.settle.held_host_continuation.is_some() || !self.settle.held_host_effects.is_empty() || self.settle.settle_pump.rendering.is_some();
         let computing = self.surfaces.live_compute_surfaces().any(|(surface_id, _)| !self.settle.settle_pump.watches.get(&surface_id).is_some_and(|watch| watch.standing));
         self.opening.icon_export.as_ref().is_some_and(|batch|batch.running()) || self.opening.video_render_running() || semio_renderer_wgpu_ui_engine::retained_ui_engine::ui_document_close_pending() || settle_pump_owes(self.settle.settling, self.docs.session.is_some(), armed_work, &self.settle.owed_refresh_scope, self.settle.settle_pump.owed, computing)
@@ -686,6 +706,12 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
         step
     }
 
+    fn focused_tool_measures_owed(&self) -> bool {
+        let focused = self.windows.active_window_id.as_deref();
+        self.windows.tool_measures_window_id.as_deref() != focused
+            && self.docs.input_session(focused, &self.plugins).is_some_and(|session| !session.app.tools.is_empty())
+    }
+
     /// 🪟️ The first body of a newly created window is a prerequisite for its own journal note.
     /// Once a cohort refresh releases any ready peer, that peer dispatches before the next retry
     /// refresh; an unrelated refusing body cannot head-of-line block its acknowledged transfer.
@@ -711,6 +737,9 @@ impl<'ctx> PointerDeferred for PointerCtx<'ctx> {
             }
         };
         self.windows.window_topology_journal_dispatch_owed = false;
+        if self.settle.settle_pump.rendering.is_none() && self.focused_tool_measures_owed() {
+            self.settle.owe_refresh(UiDirtyScope::tool_measures_only());
+        }
         if worked > 0 || !self.settle.owed_refresh_scope.asks_for_nothing() || self.settle.settle_pump.rendering.is_some() {
             if !self.settle.owed_refresh_scope.asks_for_nothing() || self.settle.settle_pump.rendering.is_some() {
                 self.advance_owed_refresh().await;

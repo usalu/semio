@@ -37,8 +37,8 @@
       "type": "boolean",
       "x-semio-ui": {
         "label": {
-          "en": "Laterally restrained",
-          "de": "Gegen Kippen gehalten"
+          "en": "Restrained against lateral-torsional buckling",
+          "de": "Gegen Biegedrillknicken gehalten"
         },
         "widget": "toggle",
         "role": "value",

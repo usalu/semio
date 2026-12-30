@@ -1,0 +1,10 @@
+[
+  {"id": "elastic-normal", "mode": "elastic", "quality": "normal", "pressurePa": 0.0, "demandPa": 90000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.011350882523229279},
+  {"id": "elastic-pressure", "mode": "elastic", "quality": "quality", "pressurePa": 50000.0, "demandPa": 110000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.01190166710824006},
+  {"id": "elastic-very-high", "mode": "elastic", "quality": "very-high", "pressurePa": 120000.0, "demandPa": 150000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.014537681036664155},
+  {"id": "elastic-enough", "mode": "elastic", "quality": "normal", "pressurePa": 0.0, "demandPa": 1000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.01},
+  {"id": "elastic-impossible", "mode": "elastic", "quality": "normal", "pressurePa": 0.0, "demandPa": 1000000000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": null},
+  {"id": "plastic-pressure", "mode": "plastic", "quality": "normal", "pressurePa": 150000.0, "demandPa": 110000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.016593179965820243},
+  {"id": "plastic-yielding-hoop", "mode": "plastic", "quality": "normal", "pressurePa": 230000.0, "demandPa": 150000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": 0.02805583659788601},
+  {"id": "plastic-impossible", "mode": "plastic", "quality": "normal", "pressurePa": 50000.0, "demandPa": 1000000000000.0, "radiusM": 10.0, "thicknessM": 0.01, "modulusPa": 210000000000.0, "yieldPa": 235000000.0, "leastThicknessM": null}
+]

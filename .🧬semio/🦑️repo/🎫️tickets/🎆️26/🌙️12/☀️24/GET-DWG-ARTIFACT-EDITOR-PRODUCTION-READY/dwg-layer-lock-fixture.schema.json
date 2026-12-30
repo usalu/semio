@@ -1,0 +1,122 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DWG layer lock browser expectations",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "locale",
+    "layer",
+    "drawing",
+    "layers",
+    "properties",
+    "newLayer",
+    "makeCurrent",
+    "currentLabel",
+    "lock",
+    "unlock",
+    "line",
+    "select",
+    "delete",
+    "selected",
+    "selectedLayer",
+    "empty",
+    "lockedNotice",
+    "points",
+    "pick"
+  ],
+  "properties": {
+    "locale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "drawing": {
+      "type": "string",
+      "minLength": 1
+    },
+    "layers": {
+      "type": "string",
+      "minLength": 1
+    },
+    "properties": {
+      "type": "string",
+      "minLength": 1
+    },
+    "newLayer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "makeCurrent": {
+      "type": "string",
+      "minLength": 1
+    },
+    "currentLabel": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lock": {
+      "type": "string",
+      "minLength": 1
+    },
+    "unlock": {
+      "type": "string",
+      "minLength": 1
+    },
+    "line": {
+      "type": "string",
+      "minLength": 1
+    },
+    "select": {
+      "type": "string",
+      "minLength": 1
+    },
+    "delete": {
+      "type": "string",
+      "minLength": 1
+    },
+    "selected": {
+      "type": "string",
+      "minLength": 1
+    },
+    "selectedLayer": {
+      "type": "string",
+      "minLength": 1
+    },
+    "empty": {
+      "type": "string",
+      "minLength": 1
+    },
+    "lockedNotice": {
+      "type": "string",
+      "minLength": 1
+    },
+    "points": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "maxItems": 2,
+        "items": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "pick": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

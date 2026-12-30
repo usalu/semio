@@ -1,4 +1,5 @@
 /** 🚨️ What the boot screen says when the application cannot start: the message, the code to copy and the ways on. */
+import { bootButtonStyle, bootPanelStyle, bootRowStyle } from "../📐️layout/🟦️.ts";
 import { BOOT_WITHOUT_SAVED_KEY } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { TIMEOUT_CODE, bootFailureCodeV1 } from "../⏳️usable/🟦️.ts";
 
@@ -16,19 +17,20 @@ export interface BootFailureHostV1 {
 /** 🖼️ Replaces the progress of `view` by the failure; starting without the saved document only skips it once and deletes nothing. */
 export function showBootFailureV1(view: HTMLElement, error: unknown, host: BootFailureHostV1): void {
   const document = view.ownerDocument;
+  view.style.cssText = bootPanelStyle;
   const reported = (error as { code?: unknown } | null)?.code;
   const code = typeof reported === "string" ? reported : bootFailureCodeV1(String((error as Error | null)?.message ?? error));
   const line = (tag: "p" | "code", content: string): HTMLElement => {
     const element = document.createElement(tag);
     element.textContent = content;
-    element.style.cssText = "margin:0;max-width:32rem";
+    element.style.cssText = bootRowStyle;
     return element;
   };
   const button = (label: string, run: (element: HTMLButtonElement) => void): HTMLButtonElement => {
     const element = document.createElement("button");
     element.type = "button";
     element.textContent = label;
-    element.style.cssText = "font:inherit;padding:8px 16px;min-height:44px";
+    element.style.cssText = bootButtonStyle;
     element.onclick = () => run(element);
     return element;
   };

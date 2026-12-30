@@ -1,0 +1,7 @@
+{
+  "ChangeConnectionActionCategory": {
+    "connectionId": "conn-C1",
+    "actionId": "q",
+    "newValue": "e"
+  }
+}

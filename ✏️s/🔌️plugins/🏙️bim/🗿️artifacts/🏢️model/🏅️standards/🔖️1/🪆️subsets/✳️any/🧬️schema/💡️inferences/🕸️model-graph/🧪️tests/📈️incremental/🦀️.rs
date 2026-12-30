@@ -924,6 +924,68 @@ mod demand {
         }
     }
 
+    #[test]
+    fn background_leaves_unopened_drawings_for_explicit_demand() {
+        let fixture = law();
+        let sequence = &fixture["background"];
+        let shown_view = sequence["shown"]["view"].as_str().expect("a shown view");
+        let shown_storey = sequence["shown"]["storey"].as_str().expect("a shown storey");
+        let later_view = sequence["later"]["view"].as_str().expect("a second view");
+        let later_storey = sequence["later"]["storey"].as_str().expect("a second storey");
+        let sheet = sequence["sheet"].as_str().expect("a sheet");
+        let schedule = sequence["schedule"].as_str().expect("a schedule");
+        let on_screen = Demand::plan(shown_view, shown_storey);
+        let mut snapshot = parse_dsl(semio_s_artifact_bim_model_examples::examples::house::PRIMARY_TEXT).expect("the house parses");
+        let mut session = ModelInferenceSession::new();
+        session.prefer(&on_screen);
+        let wall = fixture["edit"]["wall"].as_str().expect("a wall");
+        let [dx, dy] = std::array::from_fn(|i| fixture["edit"]["shift"][i].as_f64().expect("a displacement"));
+
+        for step in 0..=2 {
+            if step > 0 {
+                let edit = moved(&snapshot, wall, dx, dy);
+                snapshot = protocol::apply_diff_cold(&edit, &snapshot).expect("applies");
+                session.record(edit);
+                let spent = session.computed_total();
+                assert!(session.step_background(revision(step - 1).0, &snapshot, false).expect("stops the superseded revision").is_none());
+                assert_eq!(session.computed_total(), spent);
+            }
+            let stamp = revision(step);
+            assert!(session.try_toward(Some(stamp), &snapshot, &on_screen, usize::MAX).expect("draws the mounted plan"));
+            let mut first = true;
+            let mut finished = false;
+            for _ in 0..fixture["guard"]["turns"].as_u64().expect("a slice limit") {
+                let more = session.step_background(stamp.0, &snapshot, std::mem::take(&mut first)).expect("checks the model");
+                let computed = &session.report().computed_by_kind;
+                assert!(!["plan", "view", "sheet", "schedule"].iter().any(|kind| computed.contains_key(kind)), "{computed:?}");
+                if more.is_none() {
+                    finished = true;
+                    break;
+                }
+            }
+            assert!(finished && session.check_progress().is_none(), "checks finish while hidden drawings remain open");
+            let inference = session.inference();
+            assert_eq!(inference.plan_linework.keys().map(String::as_str).collect::<Vec<_>>(), [shown_storey]);
+            assert_eq!(inference.view_linework.keys().map(String::as_str).collect::<Vec<_>>(), [shown_view]);
+            assert!(inference.sheet_layouts.is_empty() && inference.schedules.is_empty());
+        }
+
+        let stamp = revision(2);
+        let cold = ModelInference::infer(&snapshot).expect("a full fresh inference");
+        assert!(session.try_toward(Some(stamp), &snapshot, &Demand::plan(later_view, later_storey), usize::MAX).expect("draws the newly opened plan"));
+        assert_eq!(&session.inference().view_linework[later_view], &cold.view_linework[later_view]);
+        assert_eq!(&session.inference().plan_linework[later_storey], &cold.plan_linework[later_storey]);
+        assert!(session.try_toward(Some(stamp), &snapshot, &Demand::sheet(sheet), usize::MAX).expect("draws the newly opened sheet"));
+        assert_eq!(&session.inference().sheet_layouts[sheet], &cold.sheet_layouts[sheet]);
+        for view in strings(&sequence["sheetViews"]) {
+            assert_eq!(&session.inference().view_linework[&view], &cold.view_linework[&view]);
+        }
+        assert!(session.inference().schedules.is_empty());
+        assert!(session.try_toward(Some(stamp), &snapshot, &Demand::schedule(Some(schedule)), usize::MAX).expect("draws the newly opened schedule"));
+        assert_eq!(&session.inference().schedules[schedule], &cold.schedules[schedule]);
+        assert_eq!(session.try_sync_at(Some(stamp), &snapshot).expect("reads every drawing for export"), &cold);
+    }
+
     /// 📤️ Whoever writes a file or checks the model reads through a full run, which misses no kind a partial demand left out.
     #[test]
     fn a_full_read_after_a_partial_demand_misses_no_kind() {

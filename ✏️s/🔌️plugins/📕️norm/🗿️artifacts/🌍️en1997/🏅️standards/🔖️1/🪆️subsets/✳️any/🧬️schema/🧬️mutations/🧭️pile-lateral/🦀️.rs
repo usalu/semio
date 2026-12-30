@@ -11,8 +11,10 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🪢️Mounts
 #[path = "../🔄️change-pile-compression-permanent/🦀️.rs"]
 pub mod change_pile_compression_permanent;
-#[path = "../🔄️change-pile-compression-variable/🦀️.rs"]
-pub mod change_pile_compression_variable;
+#[path = "../🔄️change-pile-action-category/🦀️.rs"]
+pub mod change_pile_action_category;
+#[path = "../🔄️change-pile-action-compression/🦀️.rs"]
+pub mod change_pile_action_compression;
 #[path = "../🔄️change-pile-bending-stiffness-ei/🦀️.rs"]
 pub mod change_pile_bending_stiffness_ei;
 #[path = "../🔄️change-pile-horiz-bed-modulus/🦀️.rs"]
@@ -35,7 +37,8 @@ use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum PileLateralMutation {
     ChangePileCompressionPermanent(change_pile_compression_permanent::ChangePileCompressionPermanent),
-    ChangePileCompressionVariable(change_pile_compression_variable::ChangePileCompressionVariable),
+    ChangePileActionCategory(change_pile_action_category::ChangePileActionCategory),
+    ChangePileActionCompression(change_pile_action_compression::ChangePileActionCompression),
     ChangePileBendingStiffnessEi(change_pile_bending_stiffness_ei::ChangePileBendingStiffnessEi),
     ChangePileHorizBedModulus(change_pile_horiz_bed_modulus::ChangePileHorizBedModulus),
     ChangePileLateralHeadLoad(change_pile_lateral_head_load::ChangePileLateralHeadLoad),

@@ -33,8 +33,15 @@ export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
 ): Promise<"complete" | "cancelled"> {
   let task: ReturnType<typeof transfer> | undefined;
   let cancel: Promise<void> | undefined;
+  let ownedAtRetirement = false;
   const owned = () => current() && exchange.current() && !task?.signal.aborted;
-  const cancelIssued = () => cancel ??= exchange.cross({ kind: "cancel", loan: request.loan }, undefined, () => true);
+  const cancelIssued = () => {
+    if (cancel === undefined) {
+      ownedAtRetirement = owned();
+      cancel = Promise.resolve().then(() => exchange.cross({ kind: "cancel", loan: request.loan }, undefined, () => true));
+    }
+    return cancel;
+  };
   const sink = (frame: OriginalMediaFrame, bytes?: Uint8Array) => {
     if (frame.kind === "cancel") return cancelIssued();
     if (frame.kind === "complete") {
@@ -65,7 +72,7 @@ export async function pickOriginalMedia<Selected extends OriginalMediaSource>(
       if (!retirementIssued) throw new AggregateError([failure, error], "original-media.transfer-close");
       throw failure;
     }
-    if (!owned() && !(failure instanceof AggregateError)) return "cancelled";
+    if ((!ownedAtRetirement || !current() || task?.signal.aborted) && !(failure instanceof AggregateError)) return "cancelled";
     throw failure;
   } finally {
     task?.finish();

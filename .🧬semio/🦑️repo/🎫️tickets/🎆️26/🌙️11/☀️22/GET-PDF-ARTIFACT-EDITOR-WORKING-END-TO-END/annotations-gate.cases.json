@@ -1,0 +1,674 @@
+[
+  {
+    "name": "English",
+    "locale": "en",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "German",
+    "locale": "de",
+    "rows": [
+      {
+        "step": "de create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "de create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "de create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "de create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "de create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "de create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "wrong locale",
+    "locale": "de",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "no re-export oracle",
+    "locale": "en",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "internal link absent",
+    "locale": "en",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 0,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "undo is missing",
+    "locale": "en",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 13,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "wrong oracle",
+    "locale": "en",
+    "rows": [
+      {
+        "step": "create-annotation rail: all 8 kinds add a text-layer row",
+        "pass": true,
+        "evidence": {
+          "before": 5,
+          "log": [
+            {
+              "name": "highlight",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "underline",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "strikeOut",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "squiggly",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "ink",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkUri",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "linkPage",
+              "grew": 1,
+              "covered": false
+            },
+            {
+              "name": "note",
+              "grew": 1,
+              "covered": false
+            }
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: undo removes, redo restores",
+        "pass": true,
+        "evidence": {
+          "count": 13,
+          "afterUndo": 12,
+          "afterRedo": 13
+        }
+      },
+      {
+        "step": "create-annotation: invalid kind refused with alert",
+        "pass": true,
+        "evidence": {
+          "alerts": [
+            "alert|pdf.invalid-kind|Invalid kind"
+          ]
+        }
+      },
+      {
+        "step": "create-annotation: saved file in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK create present"
+        }
+      },
+      {
+        "step": "create-annotation: reopen shows annotations",
+        "pass": true,
+        "evidence": {
+          "notice": "shell.documentTransfer.file-opened|fixture.pdf",
+          "rows": 13,
+          "reopenedNote": 1
+        }
+      },
+      {
+        "step": "create-annotation: reopened export in pymupdf/pypdf",
+        "pass": true,
+        "evidence": {
+          "oracle": "ORACLE OK other present"
+        }
+      }
+    ],
+    "expected": false
+  }
+]

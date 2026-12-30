@@ -1,0 +1,13 @@
+# XLSX pane planner dependency and locks
+
+The authored pane planner belongs to semio-s-artifact-stdio-xlsx-base-worksheet-cells; the mutations crate lacked a direct dependency. Added the exact relative path to its existing manifest (20261228T130706719Z-39338-l8b0bi). The Forms composition, Forms artifact, Hub and XLSX locks all contain the mutations package and need the new direct dependency relationship. Their original contents were not hand-edited.
+
+The repository-owned offline update of the Forms composition lock is run 20261228T130710227Z-39478-s01fpe, session 77914. As of the initial observation it is awaiting normal Cargo admission (2112 MB requested); it has not yet produced a successful lock receipt. Do not select this run as --lock-run until successful. The remaining affected workspaces will be refreshed sequentially through their own Cargo owners after admission.
+
+The requested light route remains subject to Cargo admission: the registered runner downgrades only frozen offline lock resolution, not update. The existing update already waits for its one-job 2112 MB minimum, so setting CARGO_BUILD_JOBS to 1 changes preferred width without proving a lower floor (20261228T131039476Z-47280-rf6ewf, 20261228T131114666Z-48746-zpbbt4). No second owner was started.
+
+Before admission, lock SHA-256: Forms composition 4bd920f02aedbf1b1e9e360752a1266a145cb4864c58a680fcf4fa331278e067; Forms artifact d3e3a4503b538d9bd524d4213513438d98e8dec56cebeea724812af109be2b9d; Hub 661043e7512d74e396102c92090ceef627a52c0673e47766a680b916d007b528; XLSX f703b93c486aec0ecbd27c1a0f919c2ae2b8d343f374cfec24329b8809e2cdc0 (20261228T131352305Z-54477-bq0gkw).
+
+At 15:14 UTC the original Cargo owner was still the only Forms lock writer. Its reduced 885 MiB wait restarted its counter after 5,221 seconds without launching Cargo. The queue reported memory as the remaining reason, with no request ahead. The latest coordinator read showed no descriptor work (20261228T151423625Z-56606-fy8faz), and the build and smoke waiter remained active.
+
+The fleet ensure fallback calls repo cargo metadata --offline --no-deps and compares the lock hash, but this alone does not establish a write or receipt. Native lock ensure holds a workspace lease, performs guarded path-only refresh, verifies and writes a canonical digest receipt; its session hook calls it only for compile contexts (20261228T164344196Z-76970-dhscwe, 20261228T164349794Z-77304-i525l5, 20261228T164408656Z-78002-p9aqi8). The public metadata route was not established to execute that hook. A synthetic probe queued at the managed 512 MB gate and was cancelled before a write (20261228T164412684Z-78130-36wca4). No second lock writer was launched.

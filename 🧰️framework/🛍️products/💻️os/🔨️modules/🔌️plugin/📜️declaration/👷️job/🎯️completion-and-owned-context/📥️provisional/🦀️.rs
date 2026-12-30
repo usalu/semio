@@ -8,10 +8,7 @@ impl<A:ArtifactApp> ArtifactOwnedContextHandle<A>{
  pub fn original_alias_demands(&self)->RetirementDemand{RetirementDemand{depth:1,..Default::default()}}
  /// 🪢️ Preserves the concrete issuer and exact work of one paid original alias.
  pub fn duplicate_original(&self,effect:&mut semio_framework_value::RetainedAllocationEffect<'_>)->RetainedWorkOutcome<(Self,RetainedCloneProgress)>{
-  match self.source.as_ref(){
-   Some(super::Source::Admitted(source))=>{let turn=source.try_duplicate(effect);RetainedWorkOutcome{result:turn.result.map(|(source,p)|(Self{source:std::mem::ManuallyDrop::new(Some(super::Source::Admitted(source)))},p)),work:turn.work}},
-   _=>RetainedWorkOutcome{result:Err(super::unadmitted()),work:0}
-  }
+  self.try_duplicate(effect)
  }
  /// 🔐️ Consumes the genuine paid context alias into staged original projection authority.
  pub fn provisional_source_admission(self)->RetainedCloneSourceAdmission<ArtifactOwnedToolJobContext<A>,Self>{RetainedCloneSource::admission_borrowed(self)}

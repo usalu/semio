@@ -1,0 +1,1603 @@
+{
+  "annex": "En",
+  "reliabilityClass": "RC2",
+  "cases": [],
+  "structureKind": "bridge",
+  "steelFYPa": 355000000.0,
+  "beams": [
+    {
+      "id": "girder-G1",
+      "spanM": 12.0,
+      "spacingM": 3.5,
+      "support": "continuous2Span",
+      "construction": "propped",
+      "steel": {
+        "designation": "HEB500",
+        "heightM": 0.5,
+        "widthM": 0.3,
+        "twM": 0.0145,
+        "tfM": 0.028,
+        "aM2": 0.0239,
+        "wPlYM3": 0.004715,
+        "iYM4": 0.001072,
+        "aVM2": 0.0075,
+        "rM": 0.027
+      },
+      "slabThicknessM": 0.25,
+      "concreteFCkPa": 35000000.0,
+      "concreteECmPa": 34000000000.0,
+      "sheeting": {
+        "profile": "trapezoidal",
+        "heightM": 0.08,
+        "ribWidthM": 0.12,
+        "thicknessM": 0.001,
+        "ribsParallelToBeam": false
+      },
+      "transverseAsM2PerM": 0.0005,
+      "ltbLengthM": 8.0,
+      "asHoggingM2PerM": 0.0012,
+      "barSpacingM": 0.1,
+      "wkLimitM": 0.0003,
+      "nCycles": 2000000.0,
+      "adjacentSpanM": 12.0,
+      "patchBearingLengthM": 0.1,
+      "bridgeLanes": 0,
+      "crackedLengthFraction": 0.15,
+      "studTransverseSpacingM": 0.0,
+      "studEdgeDistanceM": 0.0,
+      "transverseAsTopM2PerM": 0.0004,
+      "endPlateWidthM": 0.0,
+      "endPlateHeightM": 0.0,
+      "endZoneLengthM": 0.0,
+      "reinforcementProduct": "hotRolled",
+      "actions": [
+        {
+          "id": "G-steel",
+          "kind": "permanent",
+          "category": "self_steel",
+          "stage": "construction",
+          "qAreaPa": 536.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-wet",
+          "kind": "permanent",
+          "category": "wet_concrete",
+          "stage": "construction",
+          "qAreaPa": 5310.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-steel-comp",
+          "kind": "permanent",
+          "category": "self_steel",
+          "stage": "composite",
+          "qAreaPa": 536.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "G-slab",
+          "kind": "permanent",
+          "category": "slab",
+          "stage": "composite",
+          "qAreaPa": 5310.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "Q-traffic",
+          "kind": "imposed",
+          "category": "LM1",
+          "stage": "composite",
+          "qAreaPa": 5000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0
+        },
+        {
+          "id": "FLM3",
+          "kind": "fatigue",
+          "category": "flm3",
+          "stage": "composite",
+          "qAreaPa": 0.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 60000000.0,
+          "deltaTauKPa": 50000000.0,
+          "xM": 0.0
+        }
+      ]
+    }
+  ],
+  "columns": [],
+  "slabs": [],
+  "placements": [],
+  "fireRating": "r90",
+  "insulationThicknessM": 0.035,
+  "fatigueDetail": "shearConnector",
+  "studs": [
+    {
+      "id": "girder-G1-stud-0-0",
+      "beamId": "girder-G1",
+      "xM": 0.065,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-0-1",
+      "beamId": "girder-G1",
+      "xM": 0.065,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-1-0",
+      "beamId": "girder-G1",
+      "xM": 0.195,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-1-1",
+      "beamId": "girder-G1",
+      "xM": 0.195,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-2-0",
+      "beamId": "girder-G1",
+      "xM": 0.325,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-2-1",
+      "beamId": "girder-G1",
+      "xM": 0.325,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-3-0",
+      "beamId": "girder-G1",
+      "xM": 0.455,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-3-1",
+      "beamId": "girder-G1",
+      "xM": 0.455,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-4-0",
+      "beamId": "girder-G1",
+      "xM": 0.585,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-4-1",
+      "beamId": "girder-G1",
+      "xM": 0.585,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-5-0",
+      "beamId": "girder-G1",
+      "xM": 0.715,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-5-1",
+      "beamId": "girder-G1",
+      "xM": 0.715,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-6-0",
+      "beamId": "girder-G1",
+      "xM": 0.845,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-6-1",
+      "beamId": "girder-G1",
+      "xM": 0.845,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-7-0",
+      "beamId": "girder-G1",
+      "xM": 0.975,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-7-1",
+      "beamId": "girder-G1",
+      "xM": 0.975,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-8-0",
+      "beamId": "girder-G1",
+      "xM": 1.105,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-8-1",
+      "beamId": "girder-G1",
+      "xM": 1.105,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-9-0",
+      "beamId": "girder-G1",
+      "xM": 1.235,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-9-1",
+      "beamId": "girder-G1",
+      "xM": 1.235,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-10-0",
+      "beamId": "girder-G1",
+      "xM": 1.365,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-10-1",
+      "beamId": "girder-G1",
+      "xM": 1.365,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-11-0",
+      "beamId": "girder-G1",
+      "xM": 1.495,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-11-1",
+      "beamId": "girder-G1",
+      "xM": 1.495,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-12-0",
+      "beamId": "girder-G1",
+      "xM": 1.625,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-12-1",
+      "beamId": "girder-G1",
+      "xM": 1.625,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-13-0",
+      "beamId": "girder-G1",
+      "xM": 1.755,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-13-1",
+      "beamId": "girder-G1",
+      "xM": 1.755,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-14-0",
+      "beamId": "girder-G1",
+      "xM": 1.885,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-14-1",
+      "beamId": "girder-G1",
+      "xM": 1.885,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-15-0",
+      "beamId": "girder-G1",
+      "xM": 2.015,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-15-1",
+      "beamId": "girder-G1",
+      "xM": 2.015,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-16-0",
+      "beamId": "girder-G1",
+      "xM": 2.145,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-16-1",
+      "beamId": "girder-G1",
+      "xM": 2.145,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-17-0",
+      "beamId": "girder-G1",
+      "xM": 2.275,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-17-1",
+      "beamId": "girder-G1",
+      "xM": 2.275,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-18-0",
+      "beamId": "girder-G1",
+      "xM": 2.405,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-18-1",
+      "beamId": "girder-G1",
+      "xM": 2.405,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-19-0",
+      "beamId": "girder-G1",
+      "xM": 2.535,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-19-1",
+      "beamId": "girder-G1",
+      "xM": 2.535,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-20-0",
+      "beamId": "girder-G1",
+      "xM": 2.665,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-20-1",
+      "beamId": "girder-G1",
+      "xM": 2.665,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-21-0",
+      "beamId": "girder-G1",
+      "xM": 2.795,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-21-1",
+      "beamId": "girder-G1",
+      "xM": 2.795,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-22-0",
+      "beamId": "girder-G1",
+      "xM": 2.925,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-22-1",
+      "beamId": "girder-G1",
+      "xM": 2.925,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-23-0",
+      "beamId": "girder-G1",
+      "xM": 3.055,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-23-1",
+      "beamId": "girder-G1",
+      "xM": 3.055,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-24-0",
+      "beamId": "girder-G1",
+      "xM": 3.185,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-24-1",
+      "beamId": "girder-G1",
+      "xM": 3.185,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-25-0",
+      "beamId": "girder-G1",
+      "xM": 3.315,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-25-1",
+      "beamId": "girder-G1",
+      "xM": 3.315,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-26-0",
+      "beamId": "girder-G1",
+      "xM": 3.445,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-26-1",
+      "beamId": "girder-G1",
+      "xM": 3.445,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-27-0",
+      "beamId": "girder-G1",
+      "xM": 3.575,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-27-1",
+      "beamId": "girder-G1",
+      "xM": 3.575,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-28-0",
+      "beamId": "girder-G1",
+      "xM": 3.705,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-28-1",
+      "beamId": "girder-G1",
+      "xM": 3.705,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-29-0",
+      "beamId": "girder-G1",
+      "xM": 3.835,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-29-1",
+      "beamId": "girder-G1",
+      "xM": 3.835,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-30-0",
+      "beamId": "girder-G1",
+      "xM": 3.965,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-30-1",
+      "beamId": "girder-G1",
+      "xM": 3.965,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-31-0",
+      "beamId": "girder-G1",
+      "xM": 4.095,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-31-1",
+      "beamId": "girder-G1",
+      "xM": 4.095,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-32-0",
+      "beamId": "girder-G1",
+      "xM": 4.225,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-32-1",
+      "beamId": "girder-G1",
+      "xM": 4.225,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-33-0",
+      "beamId": "girder-G1",
+      "xM": 4.355,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-33-1",
+      "beamId": "girder-G1",
+      "xM": 4.355,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-34-0",
+      "beamId": "girder-G1",
+      "xM": 4.485,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-34-1",
+      "beamId": "girder-G1",
+      "xM": 4.485,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-35-0",
+      "beamId": "girder-G1",
+      "xM": 4.615,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-35-1",
+      "beamId": "girder-G1",
+      "xM": 4.615,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-36-0",
+      "beamId": "girder-G1",
+      "xM": 4.745,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-36-1",
+      "beamId": "girder-G1",
+      "xM": 4.745,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-37-0",
+      "beamId": "girder-G1",
+      "xM": 4.875,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-37-1",
+      "beamId": "girder-G1",
+      "xM": 4.875,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-38-0",
+      "beamId": "girder-G1",
+      "xM": 5.005,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-38-1",
+      "beamId": "girder-G1",
+      "xM": 5.005,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-39-0",
+      "beamId": "girder-G1",
+      "xM": 5.135,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-39-1",
+      "beamId": "girder-G1",
+      "xM": 5.135,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-40-0",
+      "beamId": "girder-G1",
+      "xM": 5.265,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-40-1",
+      "beamId": "girder-G1",
+      "xM": 5.265,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-41-0",
+      "beamId": "girder-G1",
+      "xM": 5.395,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-41-1",
+      "beamId": "girder-G1",
+      "xM": 5.395,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-42-0",
+      "beamId": "girder-G1",
+      "xM": 5.525,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-42-1",
+      "beamId": "girder-G1",
+      "xM": 5.525,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-43-0",
+      "beamId": "girder-G1",
+      "xM": 5.655,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-43-1",
+      "beamId": "girder-G1",
+      "xM": 5.655,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-44-0",
+      "beamId": "girder-G1",
+      "xM": 5.785,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-44-1",
+      "beamId": "girder-G1",
+      "xM": 5.785,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-45-0",
+      "beamId": "girder-G1",
+      "xM": 5.915,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-45-1",
+      "beamId": "girder-G1",
+      "xM": 5.915,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-46-0",
+      "beamId": "girder-G1",
+      "xM": 6.045,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-46-1",
+      "beamId": "girder-G1",
+      "xM": 6.045,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-47-0",
+      "beamId": "girder-G1",
+      "xM": 6.175,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-47-1",
+      "beamId": "girder-G1",
+      "xM": 6.175,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-48-0",
+      "beamId": "girder-G1",
+      "xM": 6.305,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-48-1",
+      "beamId": "girder-G1",
+      "xM": 6.305,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-49-0",
+      "beamId": "girder-G1",
+      "xM": 6.435,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-49-1",
+      "beamId": "girder-G1",
+      "xM": 6.435,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-50-0",
+      "beamId": "girder-G1",
+      "xM": 6.565,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-50-1",
+      "beamId": "girder-G1",
+      "xM": 6.565,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-51-0",
+      "beamId": "girder-G1",
+      "xM": 6.695,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-51-1",
+      "beamId": "girder-G1",
+      "xM": 6.695,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-52-0",
+      "beamId": "girder-G1",
+      "xM": 6.825,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-52-1",
+      "beamId": "girder-G1",
+      "xM": 6.825,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-53-0",
+      "beamId": "girder-G1",
+      "xM": 6.955,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-53-1",
+      "beamId": "girder-G1",
+      "xM": 6.955,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-54-0",
+      "beamId": "girder-G1",
+      "xM": 7.085,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-54-1",
+      "beamId": "girder-G1",
+      "xM": 7.085,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-55-0",
+      "beamId": "girder-G1",
+      "xM": 7.215,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-55-1",
+      "beamId": "girder-G1",
+      "xM": 7.215,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-56-0",
+      "beamId": "girder-G1",
+      "xM": 7.345,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-56-1",
+      "beamId": "girder-G1",
+      "xM": 7.345,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-57-0",
+      "beamId": "girder-G1",
+      "xM": 7.475,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-57-1",
+      "beamId": "girder-G1",
+      "xM": 7.475,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-58-0",
+      "beamId": "girder-G1",
+      "xM": 7.605,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-58-1",
+      "beamId": "girder-G1",
+      "xM": 7.605,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-59-0",
+      "beamId": "girder-G1",
+      "xM": 7.735,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-59-1",
+      "beamId": "girder-G1",
+      "xM": 7.735,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-60-0",
+      "beamId": "girder-G1",
+      "xM": 7.865,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-60-1",
+      "beamId": "girder-G1",
+      "xM": 7.865,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-61-0",
+      "beamId": "girder-G1",
+      "xM": 7.995,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-61-1",
+      "beamId": "girder-G1",
+      "xM": 7.995,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-62-0",
+      "beamId": "girder-G1",
+      "xM": 8.125,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-62-1",
+      "beamId": "girder-G1",
+      "xM": 8.125,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-63-0",
+      "beamId": "girder-G1",
+      "xM": 8.255,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-63-1",
+      "beamId": "girder-G1",
+      "xM": 8.255,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-64-0",
+      "beamId": "girder-G1",
+      "xM": 8.385,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-64-1",
+      "beamId": "girder-G1",
+      "xM": 8.385,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-65-0",
+      "beamId": "girder-G1",
+      "xM": 8.515,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-65-1",
+      "beamId": "girder-G1",
+      "xM": 8.515,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-66-0",
+      "beamId": "girder-G1",
+      "xM": 8.645,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-66-1",
+      "beamId": "girder-G1",
+      "xM": 8.645,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-67-0",
+      "beamId": "girder-G1",
+      "xM": 8.775,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-67-1",
+      "beamId": "girder-G1",
+      "xM": 8.775,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-68-0",
+      "beamId": "girder-G1",
+      "xM": 8.905,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-68-1",
+      "beamId": "girder-G1",
+      "xM": 8.905,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-69-0",
+      "beamId": "girder-G1",
+      "xM": 9.035,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-69-1",
+      "beamId": "girder-G1",
+      "xM": 9.035,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-70-0",
+      "beamId": "girder-G1",
+      "xM": 9.165,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-70-1",
+      "beamId": "girder-G1",
+      "xM": 9.165,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-71-0",
+      "beamId": "girder-G1",
+      "xM": 9.295,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-71-1",
+      "beamId": "girder-G1",
+      "xM": 9.295,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-72-0",
+      "beamId": "girder-G1",
+      "xM": 9.425,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-72-1",
+      "beamId": "girder-G1",
+      "xM": 9.425,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-73-0",
+      "beamId": "girder-G1",
+      "xM": 9.555,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-73-1",
+      "beamId": "girder-G1",
+      "xM": 9.555,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-74-0",
+      "beamId": "girder-G1",
+      "xM": 9.685,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-74-1",
+      "beamId": "girder-G1",
+      "xM": 9.685,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-75-0",
+      "beamId": "girder-G1",
+      "xM": 9.815,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-75-1",
+      "beamId": "girder-G1",
+      "xM": 9.815,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-76-0",
+      "beamId": "girder-G1",
+      "xM": 9.945,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-76-1",
+      "beamId": "girder-G1",
+      "xM": 9.945,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-77-0",
+      "beamId": "girder-G1",
+      "xM": 10.075,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-77-1",
+      "beamId": "girder-G1",
+      "xM": 10.075,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-78-0",
+      "beamId": "girder-G1",
+      "xM": 10.205,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-78-1",
+      "beamId": "girder-G1",
+      "xM": 10.205,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-79-0",
+      "beamId": "girder-G1",
+      "xM": 10.335,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-79-1",
+      "beamId": "girder-G1",
+      "xM": 10.335,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-80-0",
+      "beamId": "girder-G1",
+      "xM": 10.465,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-80-1",
+      "beamId": "girder-G1",
+      "xM": 10.465,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-81-0",
+      "beamId": "girder-G1",
+      "xM": 10.595,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-81-1",
+      "beamId": "girder-G1",
+      "xM": 10.595,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-82-0",
+      "beamId": "girder-G1",
+      "xM": 10.725,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-82-1",
+      "beamId": "girder-G1",
+      "xM": 10.725,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-83-0",
+      "beamId": "girder-G1",
+      "xM": 10.855,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-83-1",
+      "beamId": "girder-G1",
+      "xM": 10.855,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-84-0",
+      "beamId": "girder-G1",
+      "xM": 10.985,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-84-1",
+      "beamId": "girder-G1",
+      "xM": 10.985,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-85-0",
+      "beamId": "girder-G1",
+      "xM": 11.115,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-85-1",
+      "beamId": "girder-G1",
+      "xM": 11.115,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-86-0",
+      "beamId": "girder-G1",
+      "xM": 11.245,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-86-1",
+      "beamId": "girder-G1",
+      "xM": 11.245,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-87-0",
+      "beamId": "girder-G1",
+      "xM": 11.375,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-87-1",
+      "beamId": "girder-G1",
+      "xM": 11.375,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-88-0",
+      "beamId": "girder-G1",
+      "xM": 11.505,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-88-1",
+      "beamId": "girder-G1",
+      "xM": 11.505,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-89-0",
+      "beamId": "girder-G1",
+      "xM": 11.635,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-89-1",
+      "beamId": "girder-G1",
+      "xM": 11.635,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-90-0",
+      "beamId": "girder-G1",
+      "xM": 11.765,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-90-1",
+      "beamId": "girder-G1",
+      "xM": 11.765,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-91-0",
+      "beamId": "girder-G1",
+      "xM": 11.895,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    },
+    {
+      "id": "girder-G1-stud-91-1",
+      "beamId": "girder-G1",
+      "xM": 11.895,
+      "diameterM": 0.025,
+      "heightM": 0.14,
+      "fUPa": 450000000.0
+    }
+  ]
+}

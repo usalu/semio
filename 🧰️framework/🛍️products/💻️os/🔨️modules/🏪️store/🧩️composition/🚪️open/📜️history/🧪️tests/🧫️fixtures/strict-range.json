@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "operation": "exact",
+      "strict": true,
+      "recovery": true
+    },
+    {
+      "operation": "torn",
+      "strict": false,
+      "recovery": true
+    },
+    {
+      "operation": "paged-tail",
+      "strict": false,
+      "recovery": true
+    },
+    {
+      "operation": "bad-crc",
+      "strict": false,
+      "recovery": false
+    },
+    {
+      "operation": "header-only",
+      "strict": false,
+      "recovery": false
+    }
+  ]
+}

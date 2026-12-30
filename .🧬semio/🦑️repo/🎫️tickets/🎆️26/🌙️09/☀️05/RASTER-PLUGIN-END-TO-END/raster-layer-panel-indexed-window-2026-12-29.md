@@ -1,0 +1,7 @@
+# Indexed Raster layer panel
+
+Raster’s layer panel built a full reversed vector for the root and every visible group, even when the window admitted a few rows. It also resolved each visible row’s protection by searching from the document root by ID. The mounted layer panel now uses the framework’s indexed section and group builders to address the admitted rows directly in reverse layer order. Empty groups still expose a single drop row through that same indexed path. The path carries ancestor protection to each node and uses the same model helper as edit-command lookup. Computing structural protection for a group still inspects its own descendants.
+
+The adjacent native panel law now checks the shared language-neutral protection fixture in both open and closed group windows, with English and German labels. The SQLite 3.50.4 oracle independently recovered seven protection cases and four closed-window root rows from the fixture’s parent/child relation (`20261229T203218631Z-5816-nea1ce`). The existing native window laws cover exact window offsets, order, nesting and the empty-group drop row. The real panel and PSD formats workspace test exited before Rust compilation because its native fallback registry lacks 169 locked archives. The mounted panel benchmark and successor browser build are pending.
+
+The three tracked panel/model paths passed the focused diff whitespace check in `20261229T204133480Z-23617-xizvop`.

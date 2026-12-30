@@ -1,7 +1,7 @@
 /** ☀️ Verifies the published DIN V 18599 photovoltaic evidence workflow in each locale. */
 import { expect, test } from "bun:test";
 import type { Locator } from "playwright";
-import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
+import { fillNormDraft, normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
 import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
 import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
@@ -9,8 +9,8 @@ const origin = normRouteBaseUrlV1();
 const selected = selectNormRoutesV1(routeCases.routes).some(route => route.id === "din18599");
 const served = origin === undefined || !selected ? test.skip : test;
 const labels = [
-  ["en", "Properties", "Checks", "Save PV evidence", "PV net production, month 1", "Module-plane irradiation", "No monthly PV evidence was supplied."],
-  ["de", "Eigenschaften", "Nachweise", "PV-Nachweis speichern", "PV-Nettostromerzeugung, Monat 1", "Bestrahlung in Modulebene", "Es wurde kein monatlicher PV-Nachweis angegeben."],
+  ["en", "Properties", "Checks", "Save PV evidence", "PV net production, month 1", "Module-plane irradiation", "PV production evidence", "The PV area is recorded without monthly module-plane evidence."],
+  ["de", "Eigenschaften", "Nachweise", "PV-Nachweis speichern", "PV-Nettostromerzeugung, Monat 1", "Bestrahlung in Modulebene", "Nachweis der PV-Stromerzeugung", "Die PV-Fläche ist ohne monatlichen Nachweis in Modulebene erfasst."],
 ] as const;
 
 async function revealCheck(list: Locator, row: Locator): Promise<void> {
@@ -37,11 +37,11 @@ async function revealCheck(list: Locator, row: Locator): Promise<void> {
   await row.waitFor({ timeout: policy.actionWaitMs });
 }
 
-for (const [locale, properties, checks, save, january, calculated, missing] of labels) {
+for (const [locale, properties, checks, save, january, calculated, evidence, missing] of labels) {
   served(`the DIN V 18599 editor saves, reopens and clears monthly PV evidence in ${locale}`, async () => {
     const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
     try {
-      const page = await browser.newPage({ locale, viewport: { width: 1440, height: 1000 } });
+      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
       await page.goto(new URL("#din18599", origin!).href, { waitUntil: "commit" });
       const shell = page.locator('[data-shell-id="din18599"][data-shell-ready]');
       await shell.waitFor({ timeout: policy.shellWaitMs });
@@ -53,12 +53,12 @@ for (const [locale, properties, checks, save, january, calculated, missing] of l
       const reportList = shell.locator('[data-tree-window-key="norm-checks.list"]').filter({ visible: true }).first();
       const reportRows = reportList.locator('[id^="norm-checks-check-"]:not([id*="."])');
       const yieldRow = reportRows.filter({ hasText: new RegExp(`${january}(?![0-9])`), visible: true }).first();
-      const checkExplanation = async (text: string) => {
-        await revealCheck(reportList, yieldRow);
-        const rowId = await yieldRow.getAttribute("id");
+      const checkExplanation = async (text: string, row = yieldRow) => {
+        await revealCheck(reportList, row);
+        const rowId = await row.getAttribute("id");
         if (!rowId) throw new Error("The PV yield row has no identity");
         const detail = reportList.locator(`[id=${JSON.stringify(rowId + ".explanation")}]`);
-        if (!await detail.isVisible()) await yieldRow.locator('[data-slot="tree-label"]').first().click({ timeout: policy.actionWaitMs });
+        if (!await detail.isVisible()) await row.locator('[data-slot="tree-label"]').first().click({ timeout: policy.actionWaitMs });
         await detail.getByText(text, { exact: false }).waitFor({ timeout: policy.actionWaitMs });
       };
       if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
@@ -86,7 +86,7 @@ for (const [locale, properties, checks, save, january, calculated, missing] of l
       await fillNormDraft(draft, locale === "en" ? "remove" : "entfernen");
       await button.click({ timeout: policy.actionWaitMs });
       if (!await reportList.isVisible()) await panel(checks).click({ timeout: policy.actionWaitMs });
-      await checkExplanation(missing);
+      await checkExplanation(missing, reportRows.filter({ hasText: evidence, visible: true }).first());
       if (!await draft.isVisible()) await panel(properties).click({ timeout: policy.actionWaitMs });
       await draft.waitFor({ timeout: policy.actionWaitMs });
       expect(await draft.inputValue()).toEqual(withValues("", "", Array(12).fill("")));

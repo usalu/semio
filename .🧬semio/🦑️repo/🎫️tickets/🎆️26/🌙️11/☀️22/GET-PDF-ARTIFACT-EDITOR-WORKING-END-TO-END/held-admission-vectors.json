@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "name": "matching current request",
+      "reservation": "valid",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "held",
+      "ownerMatch": true
+    },
+    {
+      "name": "late retired request",
+      "reservation": "valid",
+      "state": "retired",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "foreign controller",
+      "reservation": "valid",
+      "state": "waiting",
+      "controller": false,
+      "route": true,
+      "current": true,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "foreign route",
+      "reservation": "valid",
+      "state": "waiting",
+      "controller": true,
+      "route": false,
+      "current": true,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "retired owner",
+      "reservation": "valid",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": false,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "already taken",
+      "reservation": "valid",
+      "state": "taken",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "counterfeit reservation",
+      "reservation": "fake",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "rejected",
+      "ownerMatch": true
+    },
+    {
+      "name": "ordinary picker",
+      "reservation": "none",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "picker",
+      "ownerMatch": true
+    },
+    {
+      "name": "same numeric sequence foreign entry",
+      "reservation": "other-entry",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "expected": "picker",
+      "ownerMatch": true
+    },
+    {
+      "name": "foreign captured owner",
+      "reservation": "valid",
+      "state": "waiting",
+      "controller": true,
+      "route": true,
+      "current": true,
+      "ownerMatch": false,
+      "expected": "rejected"
+    }
+  ]
+}

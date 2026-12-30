@@ -37,8 +37,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Required fire resistance REI",
-          "de": "Erforderliche Feuerwiderstandsdauer REI"
+          "en": "Required fire resistance REI (0 = none)",
+          "de": "Erforderliche Feuerwiderstandsdauer REI (0 = keine)"
         },
         "description": {
           "en": "Fire resistance in minutes, e.g. 30, 60, 90 (EN 1996-1-2).",

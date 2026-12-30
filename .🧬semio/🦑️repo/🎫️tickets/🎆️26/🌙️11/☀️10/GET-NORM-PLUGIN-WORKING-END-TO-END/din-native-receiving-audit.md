@@ -1,0 +1,7 @@
+# DIN native receiving admission audit
+
+The instrumented DIN trace reports 19 advancing Store turns, 12 advancing selection turns, one advancing receiver arm, and 8,157 decoder-step turns without receiver progress. The arm is therefore not evidence that the scoped callback entered.
+
+with_native_receiving_work_value first refuses without a detailed ReceivingExit trace when the indivisible floor’s copy, capacity or release exceeds the current native scope quantum. Otherwise it opens receiving and chooses an automatic half-quantum grant raised to the physical floor. The job receiving owner may then return false for decoder admission, return-table admission, cancellation or deadline, no admissible scope plan, quoted limits, unsettled escrow handback, a plan not ready, empty turn/work, or a scoped body that posted no outcome. The current native scope quantum is the fresh physical grant intersected with any local turn policy, after physical progress and reserved stock. A zero capacity remaining cannot admit a positive capacity floor.
+
+Existing SEMIO_RUNTIME_DIAGNOSTICS=1 enables ReceivingExit trace with exit name, quote, floor, scope loan, existing amounts and plan; it is available in the held binary without editing Job. If decoder-step retries produce no ReceivingExit trace, check the earlier floor-exceeds-turn gate. This audit alone does not establish which gate fired, or whether source stock exhaustion caused or merely followed the retries.

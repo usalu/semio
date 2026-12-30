@@ -1,0 +1,11 @@
+# Missing cut-check recovery
+
+The sole `checkedCutSessionV1` reference found under framework is the import and call in `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/🎮️playground/🧭️session/👓️reading/🟦️.ts:1,33`. Approved read-only fleet mesh reads of the exact missing path returned `missing` from g1-m08 (receipt `20261227T011632686Z-52245-7c1qd7`) and g1-m07 (`20261227T011642819Z-52682-lp969g`). Neither is a recovery source.
+
+The call passes an asynchronous channel reader, an asynchronous callback that reads a session under `cut.workspaceRoot` and `cut.sourceDigest`, the expected source root and digest, and a lease control check; it returns `{ value, sourceCutDigest }`. The owner must enforce the parent-issued source-cut identity and lease through the read, including checking for changed/expired cut around the callback. Its exact full protocol and tests must be established from the channel owner, not inferred from this signature alone.
+
+The missing reader was implemented at its existing import boundary from the caller and the schema-validated parent channel. It verifies the requested root and digest before reading any session data, then re-reads the live cut and compares its workspace, source, digest, renderer facet and optional component before returning the result. Resource checks bracket every await. The captured cut is copied and frozen while reading the session.
+
+The focused suite initially failed at the missing import under `20261227T011746566Z-55395-7vyp3b`. The neutral SQLite-checked fixture then passed nine tests and 40 assertions under `20261227T011813207Z-56551-8brxnh`, and the actual playground session owner imported successfully under `20261227T011813389Z-56552-y058lc`.
+
+The corrected release coordinator and its separate descriptor child both went terminal when the graph hit the missing source. The repaired-source attempt began under coordinator `20261227T011830751Z-57336-hlju54`. An earlier NodeGraph producer failed on a different restart-holds import in its retained planning graph. The present live owner no longer contains that stale import; the optional direct script invocation correctly refused without its parent invocation. A scoped governed Cargo check for the actual NodeGraph WASM package is the independent compile route.

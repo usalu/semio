@@ -1,0 +1,5 @@
+# 🎟️ Capacity orphan audit
+
+One read-only capacity snapshot at 16:59 reported 11 running grants, two waiting, zero deadlock cycles and no grant classified idle or orphaned. The owned tool-query `be81dfb5ae36544eb6cd7a20234e187f` requested 512 MB and was 1,155 MB short at that moment. The 1,024 MB `unadmitted-run` holder pid 41627 is the live fleet worker-status service with a live child; observed use below reservation does not establish that it is abandoned. Other named grants belong to live services or the separately active browser build. No actual orphan candidate is established.
+
+`repo fleet collect --what=leaked-processes --dry-run` is the documented owner-side assessment, while its non-dry-run form can terminate qualifying process trees; no collection or cancellation was submitted. Capacity’s normal dead-owner reclamation and owner-issued `capacity serve`/`rebuild` controls do not authorize altering another live owner’s grant. No queries were repeated to chase fluctuating capacity and no process, lease or cache was changed.

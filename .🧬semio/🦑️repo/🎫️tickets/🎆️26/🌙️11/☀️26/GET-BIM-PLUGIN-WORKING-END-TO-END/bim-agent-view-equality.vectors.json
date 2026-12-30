@@ -1,0 +1,38 @@
+[
+  {
+    "name": "fresh-equivalent-same-original",
+    "windows": 4096,
+    "page": 64,
+    "substituteAt": null,
+    "mutateAt": null,
+    "cancelAt": null,
+    "result": "equal"
+  },
+  {
+    "name": "changed-late-window",
+    "windows": 4096,
+    "page": 64,
+    "substituteAt": null,
+    "mutateAt": 4095,
+    "cancelAt": null,
+    "result": "different"
+  },
+  {
+    "name": "changed-already-inspected-source",
+    "windows": 4096,
+    "page": 64,
+    "substituteAt": 2,
+    "mutateAt": 0,
+    "cancelAt": null,
+    "result": "refused"
+  },
+  {
+    "name": "cancel-mid-scan",
+    "windows": 4096,
+    "page": 64,
+    "substituteAt": null,
+    "mutateAt": null,
+    "cancelAt": 2,
+    "result": "cancelled"
+  }
+]

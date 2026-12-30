@@ -1,0 +1,47 @@
+/** 🧪 Exercise the actual shared React select against the neutral XLSX choice fixture. */
+import assert from "node:assert/strict";
+import { JSDOM } from "jsdom";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url:"http://localhost/" });
+for (const name of ["window","document","navigator","HTMLElement","Element","Node","MutationObserver","CustomEvent","Event","MouseEvent","KeyboardEvent","getComputedStyle"]) Object.defineProperty(globalThis,name,{value:(dom.window as any)[name],configurable:true});
+(globalThis as any).requestAnimationFrame = (f:FrameRequestCallback) => setTimeout(()=>f(0),0);
+(globalThis as any).cancelAnimationFrame = clearTimeout;
+(globalThis as any).ResizeObserver = class { observe(){} unobserve(){} disconnect(){} };
+(dom.window.HTMLElement.prototype as any).scrollIntoView = () => {};
+(dom.window.HTMLElement.prototype as any).hasPointerCapture = () => false;
+(dom.window.HTMLElement.prototype as any).setPointerCapture = () => {};
+(dom.window.HTMLElement.prototype as any).releasePointerCapture = () => {};
+const React = await import("react");
+const { render, fireEvent, cleanup } = await import("@testing-library/react");
+const { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } = await import("@semio-tech/ui-react");
+const { uiIntentToActionDescriptor } = await import(pathToFileURL(resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎬️intent-descriptor/🟦️.ts")).href);
+const path = resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/validation-picker.cases.json");
+const fixture = JSON.parse(readFileSync(path,"utf8"));
+for (const row of fixture.cases.filter((c:any)=>c.visible)) {
+  const values:string[]=[];
+  const h=React.createElement;
+  const view=render(h(Select,{id:"picker",onValueChange:(v:string)=>values.push(v)},h(SelectTrigger,{"aria-label":row.label},h(SelectValue)),h(SelectContent,null,...row.completion.choices.map((v:string)=>h(SelectItem,{key:v,value:v},v)))));
+  const trigger=view.getByRole("combobox",{name:row.label});
+  fireEvent.click(trigger);
+  assert(view.getByRole("listbox"));
+  fireEvent.keyDown(view.getByRole("listbox"),{key:"ArrowDown",code:"ArrowDown"});
+  fireEvent.keyDown(view.getByRole("listbox"),{key:"Escape",code:"Escape"});
+  assert.deepEqual(values,[],"cancel must not emit a value");
+  assert.equal(view.queryByRole("listbox"),null,"cancel must close the listbox");
+  fireEvent.click(trigger);
+  const list = view.getByRole("listbox");
+  fireEvent.keyDown(list,{key:"End",code:"End"});
+  fireEvent.keyDown(list,{key:"Enter",code:"Enter"});
+  assert.deepEqual(values,["second"]);
+  const request = row.request;
+  const args = {sheetName:request.sheetName,row:request.row+1,column:request.column,revision:request.cellRevision,locale:request.locale};
+  const action = uiIntentToActionDescriptor({surface:"fixture",revision:0,node:"picker",nodeKey:"picker",trigger:"change",action:{scope:"s.stdio.xlsx@ecma-376/*#editor",name:"set-cell",version:1},args,input:values[0],seq:1n} as any);
+  assert.equal(action.action,"set-cell");
+  assert.deepEqual(action.args,{...args,value:"second"});
+  assert.equal(view.queryByRole("listbox"),null);
+  cleanup();
+  console.log("PASS",row.id);
+}
+dom.window.close();

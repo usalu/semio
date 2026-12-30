@@ -2,6 +2,11 @@
 
 use std::f64::consts::PI;
 
+/// 🔖️ Number of the registry row `ndp.en1993.1-1.<key>`.
+fn row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-1.{key}"))
+}
+
 /// 🧱️ Modulus of elasticity E [MPa] from `ndp.en1993.1-1.e-modulus`.
 pub fn e_steel() -> f64 {
     semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-1.e-modulus")
@@ -23,13 +28,13 @@ pub enum Curve {
 
 impl Curve {
     pub fn alpha(self) -> f64 {
-        match self {
-            Curve::A0 => 0.13,
-            Curve::A => 0.21,
-            Curve::B => 0.34,
-            Curve::C => 0.49,
-            Curve::D => 0.76,
-        }
+        row(match self {
+            Curve::A0 => "6.3.1.alpha.a0",
+            Curve::A => "6.3.1.alpha.a",
+            Curve::B => "6.3.1.alpha.b",
+            Curve::C => "6.3.1.alpha.c",
+            Curve::D => "6.3.1.alpha.d",
+        })
     }
 }
 
@@ -103,9 +108,15 @@ pub fn chi_general(lambda: f64, alpha: f64, lambda_0: f64, beta: f64) -> f64 {
     (1.0 / (phi + (phi * phi - beta * lambda * lambda).max(0.0).sqrt())).min(1.0)
 }
 
-/// 📉 χ of Eq. 6.49 (no reduction for λ̄ ≤ 0.2 or N_Ed/N_cr ≤ 0.04).
+/// 📉 Plateau slenderness λ̄_0 of Eq. 6.49 and 6.56 from `ndp.en1993.1-1.6.3.1.plateau`.
+pub fn plateau() -> f64 {
+    row("6.3.1.plateau")
+}
+
+/// 📉 χ of Eq. 6.49 (no reduction up to [`plateau`] or up to N_Ed/N_cr of `6.3.1.plateau-force`).
 pub fn chi_flexural(lambda: f64, curve: Curve, n_ed: f64, ncr: f64) -> f64 {
-    if lambda <= 0.2 || n_ed / ncr <= 0.04 { 1.0 } else { chi_general(lambda, curve.alpha(), 0.2, 1.0) }
+    let lambda_0 = plateau();
+    if lambda <= lambda_0 || n_ed / ncr <= row("6.3.1.plateau-force") { 1.0 } else { chi_general(lambda, curve.alpha(), lambda_0, 1.0) }
 }
 
 /// 🌀 N_cr,T for a section with polar radius i0 (Eq. 6.51 basis).
@@ -173,7 +184,8 @@ pub fn ltb_curve_table_6_5(rolled: bool, h_over_b: f64) -> Curve {
 
 /// 📉 χ_LT of Eq. 6.56 (§6.3.2.2) with the negligible-LTB shortcut.
 pub fn chi_lt_general(lambda_lt: f64, alpha_lt: f64, m_ed: f64, mcr: f64) -> f64 {
-    if lambda_lt <= 0.2 || m_ed / mcr <= 0.04 { 1.0 } else { chi_general(lambda_lt, alpha_lt, 0.2, 1.0) }
+    let lambda_0 = plateau();
+    if lambda_lt <= lambda_0 || m_ed / mcr <= row("6.3.1.plateau-force") { 1.0 } else { chi_general(lambda_lt, alpha_lt, lambda_0, 1.0) }
 }
 
 /// 📉 χ_LT of Eq. 6.57 (§6.3.2.3), capped by 1 and 1/λ̄².
@@ -206,9 +218,9 @@ pub fn chi_lt_mod(chi_lt: f64, f: f64) -> f64 {
     (chi_lt / f).min(1.0)
 }
 
-/// 🪶️ C1 for end moments ψ, ENV 1993-1-1 Annex F table with linear interpolation.
+/// 🪶️ C1 for end moments ψ between forks: the values of a section without warping stiffness (published in NCCI SN003), which are the least ones for every section; the table of ENV 1993-1-1 Annex F lies up to 16 % above them. Linear interpolation.
 pub fn c1_end_moments(psi: f64) -> f64 {
-    const T: [(f64, f64); 9] = [(-1.0, 2.752), (-0.75, 2.927), (-0.5, 2.704), (-0.25, 2.281), (0.0, 1.879), (0.25, 1.563), (0.5, 1.323), (0.75, 1.141), (1.0, 1.0)];
+    const T: [(f64, f64); 9] = [(-1.0, 2.55), (-0.75, 2.57), (-0.5, 2.33), (-0.25, 2.05), (0.0, 1.77), (0.25, 1.52), (0.5, 1.31), (0.75, 1.14), (1.0, 1.0)];
     let p = psi.clamp(-1.0, 1.0);
     for w in T.windows(2) {
         if p >= w[0].0 && p <= w[1].0 {
@@ -242,17 +254,12 @@ pub fn m_b_rd_compression_flange(kfl: f64, chi: f64, mc_rd: f64) -> f64 {
 }
 
 pub fn cm_linear(psi: f64) -> f64 {
-    (0.6 + 0.4 * psi).max(0.4)
+    (row("annex-b.cm.linear-constant") + row("annex-b.cm.linear-slope") * psi).max(row("annex-b.cm.min"))
 }
 
-/// 🔗️ C_m of Table B.3 for a hogging-dominated diagram with transverse load, α_s = Ms/Mh.
-pub fn cm_alpha_s(alpha_s: f64) -> f64 {
-    (if alpha_s >= 0.0 { 0.2 + 0.8 * alpha_s } else { 0.1 - 0.8 * alpha_s }).max(0.4)
-}
-
-/// 🔗️ C_m of Table B.3 for a sagging-dominated diagram, α_h = Mh/Ms, load type `udl` or point load.
-pub fn cm_alpha_h(alpha_h: f64, psi: f64, udl: bool) -> f64 {
-    let (a, b) = if udl { (0.95, 0.05) } else { (0.90, 0.10) };
+/// 🔗️ C_m of Table B.3 for a sagging-dominated diagram under a distributed load, α_h = Mh/Ms.
+pub fn cm_distributed(alpha_h: f64, psi: f64) -> f64 {
+    let (a, b) = (row("annex-b.cm.sagging.udl"), row("annex-b.cm.sagging.udl-slope"));
     if alpha_h >= 0.0 { a + b * alpha_h } else { a + b * alpha_h * (1.0 + 2.0 * psi) }
 }
 
@@ -304,31 +311,29 @@ pub fn interaction_annex_b(i: &InteractionInput) -> Interaction {
     let ny = i.n_ed / (i.chi_y * i.n_rk / g);
     let nz = i.n_ed / (i.chi_z * i.n_rk / g);
     let c12 = i.class <= 2;
-    let kyy = if c12 {
-        (i.cmy * (1.0 + (i.lambda_y - 0.2) * ny)).min(i.cmy * (1.0 + 0.8 * ny))
-    } else {
-        (i.cmy * (1.0 + 0.6 * i.lambda_y * ny)).min(i.cmy * (1.0 + 0.6 * ny))
-    };
-    let kzz = if i.rhs {
-        if c12 { (i.cmz * (1.0 + (i.lambda_z - 0.2) * nz)).min(i.cmz * (1.0 + 0.8 * nz)) } else { (i.cmz * (1.0 + 0.6 * i.lambda_z * nz)).min(i.cmz * (1.0 + 0.6 * nz)) }
-    } else if c12 {
-        (i.cmz * (1.0 + (2.0 * i.lambda_z - 0.6) * nz)).min(i.cmz * (1.0 + 1.4 * nz))
-    } else {
-        (i.cmz * (1.0 + 0.6 * i.lambda_z * nz)).min(i.cmz * (1.0 + 0.6 * nz))
-    };
-    let kyz = if c12 { 0.6 * kzz } else { kzz };
-    let kzy = if !i.susceptible_torsion {
-        if c12 { 0.6 * kyy } else { 0.8 * kyy }
-    } else if c12 {
-        let d = (i.cm_lt - 0.25).max(1e-6);
-        if i.lambda_z >= 0.4 {
-            (1.0 - 0.1 * i.lambda_z / d * nz).max(1.0 - 0.1 / d * nz)
+    let b = |key: &str| row(&format!("annex-b.{key}"));
+    let k = |cm: f64, lambda: f64, n: f64| {
+        if c12 {
+            (cm * (1.0 + (lambda - b("k.slenderness-offset")) * n)).min(cm * (1.0 + b("k.cap") * n))
         } else {
-            (0.6 + i.lambda_z).min(1.0 - 0.1 * i.lambda_z / d * nz)
+            let factor = b("k.class-3");
+            (cm * (1.0 + factor * lambda * n)).min(cm * (1.0 + factor * n))
         }
+    };
+    let kyy = k(i.cmy, i.lambda_y, ny);
+    let kzz = if i.rhs || !c12 {
+        k(i.cmz, i.lambda_z, nz)
     } else {
-        let d = (i.cm_lt - 0.25).max(1e-6);
-        (1.0 - 0.05 * i.lambda_z / d * nz).max(1.0 - 0.05 / d * nz)
+        (i.cmz * (1.0 + (b("kzz.slope") * i.lambda_z - b("kzz.offset")) * nz)).min(i.cmz * (1.0 + b("kzz.cap") * nz))
+    };
+    let kyz = if c12 { b("coupling") * kzz } else { kzz };
+    let kzy = if !i.susceptible_torsion {
+        b(if c12 { "coupling" } else { "coupling.class-3" }) * kyy
+    } else {
+        let d = (i.cm_lt - b("kzy.cm-offset")).max(1e-6);
+        let factor = b(if c12 { "kzy.torsion" } else { "kzy.torsion.class-3" });
+        let at_slenderness = 1.0 - factor * i.lambda_z / d * nz;
+        if !c12 || i.lambda_z >= b("kzy.low-slenderness") { at_slenderness.max(1.0 - factor / d * nz) } else { (b("coupling") + i.lambda_z).min(at_slenderness) }
     };
     finish(i, kyy, kyz, kzy, kzz)
 }
@@ -360,7 +365,8 @@ pub fn interaction_annex_a(a: &AnnexAInput) -> Interaction {
     let i = &a.base;
     let n = i.n_ed;
     let c12 = i.class <= 2;
-    let (wy, wz) = if c12 { ((a.wpl_y / a.wel_y).min(1.5), (a.wpl_z / a.wel_z).min(1.5)) } else { (1.0, 1.0) };
+    let t = |key: &str| row(&format!("annex-a.{key}"));
+    let (wy, wz) = if c12 { ((a.wpl_y / a.wel_y).min(t("w-max")), (a.wpl_z / a.wel_z).min(t("w-max"))) } else { (1.0, 1.0) };
     let g = i.gm1;
     let npl = n / (i.n_rk / g);
     let a_lt = (1.0 - a.it / a.iy).max(0.0);
@@ -368,7 +374,7 @@ pub fn interaction_annex_a(a: &AnnexAInput) -> Interaction {
     let lmax = i.lambda_y.max(i.lambda_z);
     let mu_y = (1.0 - n / a.ncr_y) / (1.0 - i.chi_y * n / a.ncr_y);
     let mu_z = (1.0 - n / a.ncr_z) / (1.0 - i.chi_z * n / a.ncr_z);
-    let limit = 0.2 * a.c1.sqrt() * ((1.0 - n / a.ncr_z) * (1.0 - n / a.ncr_tf)).powf(0.25);
+    let limit = t("lambda-0") * a.c1.sqrt() * ((1.0 - n / a.ncr_z) * (1.0 - n / a.ncr_tf)).powf(0.25);
     let simple = a.lambda_0 <= limit;
     let (cmy, cmz, cm_lt) = if simple {
         (a.cmy0, a.cmz0, 1.0)
@@ -384,25 +390,27 @@ pub fn interaction_annex_a(a: &AnnexAInput) -> Interaction {
         let m_y = i.my_ed / (i.chi_lt * a.mpl_y_rd);
         let m_z = i.mz_ed / a.mpl_z_rd;
         (
-            0.5 * a_lt * a.lambda_0.powi(2) * m_y * m_z,
-            10.0 * a_lt * a.lambda_0.powi(2) / (5.0 + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)),
-            2.0 * a_lt * a.lambda_0 / (0.1 + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)) * (i.mz_ed / (cmz * a.mpl_z_rd)),
-            1.7 * a_lt * a.lambda_0 / (0.1 + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)),
+            t("b-lt") * a_lt * a.lambda_0.powi(2) * m_y * m_z,
+            t("c-lt") * a_lt * a.lambda_0.powi(2) / (t("c-lt.offset") + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)),
+            t("d-lt") * a_lt * a.lambda_0 / (t("de-lt.offset") + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)) * (i.mz_ed / (cmz * a.mpl_z_rd)),
+            t("e-lt") * a_lt * a.lambda_0 / (t("de-lt.offset") + i.lambda_z.powi(4)) * (i.my_ed / (cmy * i.chi_lt * a.mpl_y_rd)),
         )
     };
+    let coupling = t("k.coupling");
     let (cyy, cyz, czy, czz) = if c12 {
+        let (slender, c_coupling) = (t("c.slenderness"), t("c.coupling"));
         (
-            (1.0 + (wy - 1.0) * ((2.0 - 1.6 / wy * cmy * cmy * lmax - 1.6 / wy * cmy * cmy * lmax * lmax) * npl - blt)).max(a.wel_y / a.wpl_y),
-            (1.0 + (wz - 1.0) * ((2.0 - 14.0 * cmz * cmz * lmax * lmax / wz.powi(5)) * npl - clt)).max(0.6 * (wz / wy).sqrt() * a.wel_z / a.wpl_z),
-            (1.0 + (wy - 1.0) * ((2.0 - 14.0 * cmy * cmy * lmax * lmax / wy.powi(5)) * npl - dlt)).max(0.6 * (wy / wz).sqrt() * a.wel_y / a.wpl_y),
-            (1.0 + (wz - 1.0) * ((2.0 - 1.6 / wz * cmz * cmz * lmax - 1.6 / wz * cmz * cmz * lmax * lmax) * npl - elt)).max(a.wel_z / a.wpl_z),
+            (1.0 + (wy - 1.0) * ((2.0 - slender / wy * cmy * cmy * lmax - slender / wy * cmy * cmy * lmax * lmax) * npl - blt)).max(a.wel_y / a.wpl_y),
+            (1.0 + (wz - 1.0) * ((2.0 - c_coupling * cmz * cmz * lmax * lmax / wz.powi(5)) * npl - clt)).max(coupling * (wz / wy).sqrt() * a.wel_z / a.wpl_z),
+            (1.0 + (wy - 1.0) * ((2.0 - c_coupling * cmy * cmy * lmax * lmax / wy.powi(5)) * npl - dlt)).max(coupling * (wy / wz).sqrt() * a.wel_y / a.wpl_y),
+            (1.0 + (wz - 1.0) * ((2.0 - slender / wz * cmz * cmz * lmax - slender / wz * cmz * cmz * lmax * lmax) * npl - elt)).max(a.wel_z / a.wpl_z),
         )
     } else {
         (1.0, 1.0, 1.0, 1.0)
     };
     let kyy = cmy * cm_lt * mu_y / (1.0 - n / a.ncr_y) / cyy;
-    let kyz = cmz * mu_y / (1.0 - n / a.ncr_z) / cyz * 0.6 * (wz / wy).sqrt();
-    let kzy = cmy * cm_lt * mu_z / (1.0 - n / a.ncr_y) / czy * 0.6 * (wy / wz).sqrt();
+    let kyz = cmz * mu_y / (1.0 - n / a.ncr_z) / cyz * coupling * (wz / wy).sqrt();
+    let kzy = cmy * cm_lt * mu_z / (1.0 - n / a.ncr_y) / czy * coupling * (wy / wz).sqrt();
     let kzz = cmz * mu_z / (1.0 - n / a.ncr_z) / czz;
     finish(i, kyy, kyz, kzy, kzz)
 }
@@ -421,7 +429,8 @@ pub struct GeneralMethod {
 /// 🧭️ §6.3.4 general method: chi_op from the lower of χ and χ_LT curves, utilisation α_ult,k χ_op/γM1 ≥ 1 inverted.
 pub fn general_method_6_3_4(alpha_ult_k: f64, alpha_cr_op: f64, alpha: f64, gm1: f64) -> GeneralMethod {
     let lambda_op = (alpha_ult_k / alpha_cr_op).sqrt();
-    let chi_op = if lambda_op <= 0.2 { 1.0 } else { chi_general(lambda_op, alpha, 0.2, 1.0) };
+    let lambda_0 = plateau();
+    let chi_op = if lambda_op <= lambda_0 { 1.0 } else { chi_general(lambda_op, alpha, lambda_0, 1.0) };
     GeneralMethod { lambda_op, chi_op, utilisation: gm1 / (chi_op * alpha_ult_k) }
 }
 
@@ -430,7 +439,13 @@ pub fn alpha_ult_k_linear(n_ed: f64, n_rk: f64, my_ed: f64, my_rk: f64, mz_ed: f
     1.0 / (n_ed.abs() / n_rk + my_ed.abs() / my_rk + mz_ed.abs() / mz_rk)
 }
 
+/// 🧭️ The numbers of Eq. 6.67 for i_z, the axial and the bending term from `ndp.en1993.1-1.6.3.5.3.*`.
+pub fn stable_length_rows() -> [f64; 3] {
+    ["i-z", "axial", "bending"].map(|key| row(&format!("6.3.5.3.{key}")))
+}
+
 /// 🧭️ §6.3.5.3 stable length L_m between a plastic hinge and the next restraint (Eq. 6.67).
 pub fn plastic_hinge_stable_length(iz: f64, n_ed: f64, a: f64, c1: f64, wpl_y: f64, it: f64, fy: f64) -> f64 {
-    38.0 * iz / (((1.0 / 57.4) * (n_ed / a) / 1.0 + (1.0 / 756.0) / (c1 * c1) * wpl_y * wpl_y / (a * it) * (fy / 235.0).powi(2)).sqrt())
+    let [i_z, axial, bending] = stable_length_rows();
+    i_z * iz / (((1.0 / axial) * (n_ed / a) / 1.0 + (1.0 / bending) / (c1 * c1) * wpl_y * wpl_y / (a * it) * (fy / 235.0).powi(2)).sqrt())
 }

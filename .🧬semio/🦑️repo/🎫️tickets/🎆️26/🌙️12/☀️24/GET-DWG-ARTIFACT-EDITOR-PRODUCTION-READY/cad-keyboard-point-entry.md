@@ -1,0 +1,11 @@
+# DWG keyboard point entry
+
+The shared Canvas 2D keyboard cursor now reads both inline layers and retained picture chunks. The neutral regression supplies the base metadata first, then adds a separate cursor declaration. The test verifies the declaration becomes available when its chunk arrives and matches the inline declaration. The regression failed before the reader change in `20261227T023636984Z-86629-njm4rb`. The updated renderer passed all 57 cases in `20261227T023735106Z-94240-4eq9i1`, including the existing independent d3-array lattice comparisons.
+
+Armed DWG point and pick tools declare a click cursor using the existing pointer lane. Arrow keys move the crosshair, Enter places a point, and the cursor can dispatch the existing Finish Tool action. Pan, selection mode and active text entry leave their existing key handling in place. The native canvas metadata test covers Line, Polyline, Pan, Select and an active entry field. Both touched Rust modules parsed in `20261227T024042649Z-19213-fuao5u`.
+
+The seed drawing's Chromium round trip now adds its line through the keyboard cursor. The architectural case still adds its line by mouse. The existing independent DWG oracle checks that one LINE was added and the previously loaded geometry survived. Strict TypeScript passed for the Chromium test in `20261227T024056543Z-21358-cxkjbo`. All four native Chromium cases loaded and skipped without the packed origin in `20261227T024041937Z-19215-nf6zqh`. The Rust metadata test and packed-browser effects remain unverified.
+
+The metadata lookup now caches the declaration or its absence against the resolved layer array. Repeated reads avoid scanning a large drawing, and a newly arrived chunk changes that array and may supply the declaration. All 57 renderer cases passed again in `20261227T025344536Z-34259-uhjrlb`.
+
+For the deadline proof, the seeded mouse round trip now runs first. Keyboard point entry has its own Chromium round trip and native seed/edit handoff, which the Pages gate's acadrust test verifies alongside the mouse and architectural drawings. The new keyboard case was discovered without a packed origin, and the acadrust source parsed. [Runnable proof](dwg-proof-deadline.md)

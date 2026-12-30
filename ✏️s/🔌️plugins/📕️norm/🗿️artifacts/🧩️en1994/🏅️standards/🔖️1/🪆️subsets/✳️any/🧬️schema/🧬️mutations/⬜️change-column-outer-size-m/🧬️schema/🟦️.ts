@@ -8,4 +8,4 @@ export interface ChangeColumnOuterSizeM {
   newOuterSizeM: number;
 }
 
-export const parseChangeColumnOuterSizeM: NormWireReader<ChangeColumnOuterSizeM> = normWireObject<ChangeColumnOuterSizeM>({ id: normWireRequired(normWireString), newOuterSizeM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeColumnOuterSizeM: NormWireReader<ChangeColumnOuterSizeM> = normWireObject<ChangeColumnOuterSizeM>({ id: normWireRequired(normWireString), newOuterSizeM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

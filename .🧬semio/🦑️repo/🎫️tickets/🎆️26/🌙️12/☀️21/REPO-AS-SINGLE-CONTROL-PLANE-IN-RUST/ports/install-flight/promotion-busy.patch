@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+@@ -199,7 +199,7 @@
+   if(paths.length===0)return[];
+   foregroundStarted=true;
+   const capacity=options.promotionCapacity??(await import("../🔁️promoter/🎟️capacity/🟦️.ts")).withSealedPromotionCapacityV1;
+-  const retryBusy=currentCommand&&sealedAdoptionEnvironmentV1(environment,policy)!==undefined&&!automaticReinstallV1(argv,environment);
++  const retryBusy=currentCommand&&!automaticReinstallV1(argv,environment);
+    const progressiveGrowth=(await import("../../🧠️memory/📋️slice-report/🏷️owner/🟦️.ts")).ownedSliceReportSinkV1(root,environment)!==undefined;
+   for(;;){
+   let outcomes:readonly(Readonly<{value:TrampolinePromotionV1}>|Readonly<{error:unknown}>)[]=[];

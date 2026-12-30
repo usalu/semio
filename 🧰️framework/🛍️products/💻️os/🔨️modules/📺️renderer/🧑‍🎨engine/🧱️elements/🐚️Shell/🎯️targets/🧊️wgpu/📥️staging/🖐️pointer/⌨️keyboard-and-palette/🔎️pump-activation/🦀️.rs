@@ -252,6 +252,7 @@ impl<'ctx> PointerCtx<'ctx> {
             let invocation: semio_framework::manifest::CommandInvocation = semio_framework_pack_json::from_json_str(command_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
             self.as_actions().dispatch_command(invocation).await?;
         } else if let Some(command_key) = action.strip_prefix("command-form:") {
+            self.as_session().sync_command_drafts();
             let command_key = command_key.to_string();
             let category_tab = self.docs.resolved_commands(self.windows.active_window_id.as_deref(), &self.chrome, &self.plugins).into_iter().find(|entry| command_address_stable_key(&entry.address) == command_key).map(|entry| format!("{FRAMEWORK_COMMAND_CATEGORY_TAB_PREFIX}{}", entry.definition.category));
             let category_tab = category_tab.as_deref().unwrap_or(FRAMEWORK_CATEGORY_COMMAND_ID);

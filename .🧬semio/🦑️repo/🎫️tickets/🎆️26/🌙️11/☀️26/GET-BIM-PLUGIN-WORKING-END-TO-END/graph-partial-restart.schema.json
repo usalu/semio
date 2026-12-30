@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "first",
+    "duplicate",
+    "changed",
+    "segmentsBefore",
+    "segmentsAfter"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "first": {
+      "type": "integer"
+    },
+    "duplicate": {
+      "type": "integer"
+    },
+    "changed": {
+      "type": "integer"
+    },
+    "segmentsBefore": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "segmentsAfter": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

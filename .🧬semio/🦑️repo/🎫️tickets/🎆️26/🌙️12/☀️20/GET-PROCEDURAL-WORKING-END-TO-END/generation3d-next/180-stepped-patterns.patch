@@ -1,0 +1,364 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs	2026-12-23 04:30:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs	2026-12-23 04:30:42
+@@ -52,7 +52,7 @@
+ 
+ /// 🔢️ A pattern count channel as a whole number from 1 to [`PATTERN_COUNT_LIMIT`]; zero, negative, fractional and non-finite
+ /// values refuse with [`BooleanRefusal::PatternCount`] instead of being truncated.
+-fn read_pattern_count(input: &Dictionary, key: &str) -> Result<usize, EvalError> {
++pub(super) fn read_pattern_count(input: &Dictionary, key: &str) -> Result<usize, EvalError> {
+     let value = read_channel_number(input, key)?;
+     if value.fract() != 0.0 || !(1.0..=PATTERN_COUNT_LIMIT).contains(&value) {
+         return Err(EvalError::InvalidInput(format!("{} ({key} = {value})", BooleanRefusal::PatternCount)));
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs	2026-12-23 04:30:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs	2026-12-23 04:30:42
+@@ -1,8 +1,93 @@
+ //! 🔄️ Stepped plans behind the transform and pattern operators. Keys: Translate, Rotate, RotateAbout, Scale, Mirror, Copy, LinearPattern, CircularPattern, GridPattern.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_framework_3d_brep_engine::{Brep, BrepOperation, BrepOperationAdmission, BrepOperationJob, BrepOperationStep, GeometryHandle};
++use semio_framework_value::DslValue;
++use semio_s_spatial_kernel_semio_session::{map_kernel_error, read_channel_number, read_geometry, read_xyz};
+ 
++use super::super::booleans_and_transforms::read_pattern_count;
++use super::super::staged::{object, Ledger, Plan, Stages};
++
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "LinearPattern" => Some(linear as Plan),
++        "CircularPattern" => Some(circular as Plan),
++        "GridPattern" => Some(grid as Plan),
++        _ => None,
++    }
++}
++
++/// 🔂️ The engine's own pattern job, advanced by one instance per step.
++struct Pattern {
++    copies: usize,
++    operation: Option<BrepOperation>,
++    job: Option<BrepOperationJob>,
++}
++
++impl Pattern {
++    fn staged(instances: usize, operation: BrepOperation) -> Box<dyn Stages> {
++        Box::new(Self { copies: instances.saturating_sub(1), operation: Some(operation), job: None })
++    }
++
++    fn answer(&mut self, kernel: &Brep, ledger: &mut Ledger, handles: Vec<GeometryHandle>) -> Result<Option<DslValue>, EvalError> {
++        self.copies = 0;
++        let handle = handles.into_iter().next().ok_or_else(|| EvalError::InvalidInput("operation produced no result".into()))?;
++        Ok(Some(object([("compound", ledger.publish(kernel, handle)?)])))
++    }
++}
++
++impl Stages for Pattern {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let finished = || EvalError::InvalidInput("the computation already finished".into());
++        let Some(job) = self.job.as_mut() else {
++            let operation = self.operation.take().ok_or_else(finished)?;
++            return match kernel.operation_job_sync(operation).map_err(|error| map_kernel_error(&error))? {
++                BrepOperationAdmission::Answered(handles) => self.answer(kernel, ledger, handles),
++                BrepOperationAdmission::Job(job) => {
++                    self.job = Some(job);
++                    Ok(None)
++                }
++            };
++        };
++        let before = job.folded();
++        loop {
++            match kernel.step_operation_job_sync(job, 1).map_err(|error| map_kernel_error(&error))? {
++                BrepOperationStep::Working(_) if job.folded() == before => {}
++                BrepOperationStep::Working(_) => return Ok(None),
++                BrepOperationStep::Ready(handles) => return self.answer(kernel, ledger, handles),
++                BrepOperationStep::Cancelled(_) => return Err(finished()),
++            }
++        }
++    }
++
++    fn remaining(&self) -> usize {
++        self.copies.saturating_sub(self.job.as_ref().map_or(0, BrepOperationJob::folded)).max(1)
++    }
++}
++
++fn linear(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let direction = read_xyz(input, "direction")?;
++    let spacing = read_channel_number(input, "spacing")?;
++    let count = read_pattern_count(input, "count")?;
++    Ok(Pattern::staged(count, BrepOperation::LinearPattern { shape, direction, spacing, count }))
++}
++
++fn circular(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let axis = read_xyz(input, "axis")?;
++    let count = read_pattern_count(input, "count")?;
++    Ok(Pattern::staged(count, BrepOperation::CircularPattern { shape, axis, count }))
++}
++
++fn grid(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    let dir_x = read_xyz(input, "dirX")?;
++    let dir_y = read_xyz(input, "dirY")?;
++    let spacing_x = read_channel_number(input, "spacingX")?;
++    let spacing_y = read_channel_number(input, "spacingY")?;
++    let count_x = read_pattern_count(input, "countX")?;
++    let count_y = read_pattern_count(input, "countY")?;
++    Ok(Pattern::staged(count_x.saturating_mul(count_y), BrepOperation::GridPattern { shape, dir_x, dir_y, spacing_x, spacing_y, count_x, count_y }))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-patterns.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-patterns.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-patterns.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-patterns.test.ts	2026-12-23 04:30:42
+@@ -0,0 +1,32 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-patterns.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++const [width, depth, height] = fixture.source.box as [number, number, number];
++const source = () => Manifold.cube([width, depth, height]).subtract(Manifold.cylinder(height, fixture.source.radius, fixture.source.radius, 4096));
++
++type Inputs = { direction?: number[]; spacing?: number; count?: number; dirX?: number[]; dirY?: number[]; spacingX?: number; spacingY?: number; countX?: number; countY?: number };
++
++const along = (direction: number[], distance: number) => direction.map((axis) => axis * distance) as [number, number, number];
++
++const copies = (operator: string, inputs: Inputs) => {
++  if (operator.endsWith("linearPattern")) return Array.from({ length: inputs.count! }, (_, i) => source().translate(along(inputs.direction!, inputs.spacing! * i)));
++  if (operator.endsWith("circularPattern")) return Array.from({ length: inputs.count! }, (_, i) => source().rotate([0, 0, (360 * i) / inputs.count!]));
++  return Array.from({ length: inputs.countX! }, (_, i) => Array.from({ length: inputs.countY! }, (_, j) => {
++    const x = along(inputs.dirX!, inputs.spacingX! * i);
++    const y = along(inputs.dirY!, inputs.spacingY! * j);
++    return source().translate([x[0] + y[0], x[1] + y[1], x[2] + y[2]]);
++  })).flat();
++};
++
++test("manifold reproduces the volume of every pattern", () => {
++  for (const row of fixture.cases) {
++    const built = copies(row.operator, row.inputs);
++    expect(built.length).toBe(row.instances);
++    expect(Manifold.union(built).volume()).toBeCloseTo(row.volume, 3);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:30:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:30:42
+@@ -110,6 +110,10 @@
+ path = "../../🛟️direct-route.rs"
+ 
+ [[test]]
++name = "stepped-patterns"
++path = "../../🪜️stepped-patterns.rs"
++
++[[test]]
+ name = "retained-defeature"
+ path = "../../🧹️retained-defeature.rs"
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json	2026-12-23 04:30:42
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json	2026-12-23 04:30:42
+@@ -5,7 +5,7 @@
+  {"operator":"brep.xform.scale","key":"Scale","stepped":false,"inputs":{"geometry":{"shape":"turned"},"factor":[2,1,1],"center":[0,0,0]}},
+  {"operator":"brep.xform.mirror","key":"Mirror","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[0,0,0],"normal":[1,0,0]}},
+  {"operator":"brep.xform.copy","key":"Copy","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.xform.linearPattern","key":"LinearPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"direction":[1,0,0],"spacing":8,"count":3}},
+- {"operator":"brep.xform.circularPattern","key":"CircularPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"axis":[0,0,1],"count":3}},
+- {"operator":"brep.xform.gridPattern","key":"GridPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":2,"countY":2}}
++ {"operator":"brep.xform.linearPattern","key":"LinearPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"direction":[1,0,0],"spacing":8,"count":3}},
++ {"operator":"brep.xform.circularPattern","key":"CircularPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"axis":[0,0,1],"count":3}},
++ {"operator":"brep.xform.gridPattern","key":"GridPattern","stepped":true,"inputs":{"geometry":{"shape":"turned"},"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":2,"countY":2}}
+ ]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-patterns.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-patterns.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-patterns.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-patterns.json	2026-12-23 04:30:44
+@@ -0,0 +1,9 @@
++{"source":{"box":[4,4,2],"radius":1},
++ "cancelAfter":3,
++ "cases":[
++  {"name":"linear apart","operator":"brep.xform.linearPattern","instances":6,"volume":182.57523,"inputs":{"direction":[1,0,0],"spacing":8,"count":6}},
++  {"name":"linear overlapping","operator":"brep.xform.linearPattern","instances":3,"volume":62.4292,"inputs":{"direction":[1,0,0],"spacing":2,"count":3}},
++  {"name":"circular","operator":"brep.xform.circularPattern","instances":4,"volume":121.71682,"inputs":{"axis":[0,0,1],"count":4}},
++  {"name":"grid","operator":"brep.xform.gridPattern","instances":6,"volume":182.57523,"inputs":{"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":3,"countY":2}},
++  {"name":"one instance","operator":"brep.xform.linearPattern","instances":1,"volume":30.4292,"inputs":{"direction":[1,0,0],"spacing":8,"count":1}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-patterns.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-patterns.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-patterns.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🪜️stepped-patterns.rs	2026-12-23 04:31:28
+@@ -0,0 +1,117 @@
++//! 🪜️ The patterns on a source no certified planner takes: one instance per turn, cancellable between instances, every
++//! allocation receipted, and the retained answer the direct operator's. Volumes come from `stepped-patterns.test.ts`.
++
++use neural_engine::{Atom,Dictionary,Value,EvalError,OperatorJob,OperatorJobStep,OperatorPlanCursor,OperatorPlanStep,OperatorPlanAdmission,OperatorWorkFailure,Registry};
++use semio_s_spatial_kernel_semio_session::{Session,SessionCapture};
++use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation,StepContext,OriginalTurnFailure,close_original_effect_step};
++use semio_framework_value::{RetainedCloneGrant as Grant,RetainedCloneProgress as Progress,RetainedCloneStep as Step,RetirementDemand,RetainedWorkPoll};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++include!("🧰️original-support.rs");
++
++fn value(spec: &serde_json::Value) -> Value {
++    if let Some(amount) = spec.as_f64() {
++        return number(amount);
++    }
++    let point: [f64; 3] = std::array::from_fn(|axis| spec[axis].as_f64().unwrap());
++    Value::Dictionary(semio_s_spatial_kernel_semio_session::point_dictionary(point))
++}
++
++fn first_value(output: &Dictionary) -> Value {
++    (0..output.len()).filter_map(|rank| output.entry_at_rank(rank)).find(|(_, value)| value.as_dictionary().is_some_and(|value| value.schema().is_some())).map(|(_, value)| value.clone()).expect("an operator publishes a value")
++}
++
++fn made(registry: &Registry, operator: &str, input: Dictionary) -> Value {
++    first_value(&registry.dispatch_cold(operator, input).unwrap_or_else(|error| panic!("{operator}: {error}")))
++}
++
++fn notched(registry: &Registry, source: &serde_json::Value) -> Value {
++    let [width, depth, height]: [f64; 3] = std::array::from_fn(|axis| source["box"][axis].as_f64().unwrap());
++    let body = made(registry, "brep.prim3d.box", Dictionary::new().insert("width", number(width)).insert("depth", number(depth)).insert("height", number(height)));
++    let tool = made(registry, "brep.prim3d.cylinder", Dictionary::new().insert("radius", number(source["radius"].as_f64().unwrap())).insert("height", number(height)));
++    made(registry, "brep.bool.cut", Dictionary::new().insert("a", body).insert("b", tool))
++}
++
++fn volume(registry: &Registry, geometry: Value) -> f64 {
++    let output = registry.dispatch_cold("brep.measure.volume", Dictionary::new().insert("geometry", geometry)).unwrap();
++    semio_s_spatial_kernel_semio_session::read_channel_number(&output, "volume").unwrap()
++}
++
++fn input(geometry: &Value, row: &serde_json::Value) -> Dictionary {
++    row["inputs"].as_object().unwrap().iter().fold(Dictionary::new().insert("geometry", geometry.clone()), |input, (name, spec)| input.insert(name.as_str(), value(spec)))
++}
++
++struct Run {
++    output: Option<neural_engine::ColdOwner<Dictionary>>,
++    steps: std::collections::BTreeSet<usize>,
++}
++
++fn run_retained(registry: &Registry, operator: &str, input: Dictionary, cancel_after: Option<usize>, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> Run {
++    let mut input = Some(input);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++        OperatorPlanStep::Working => None,
++        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++        _ => panic!("{operator} must have a retained route"),
++    }).unwrap_or_else(|| panic!("{operator} never admitted")));
++    let mut run_state = Run { output: None, steps: Default::default() };
++    let mut ended = false;
++    for _ in 0..200000 {
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            let job = job.as_mut().unwrap();
++            if cancel_after.is_some_and(|after| run_state.steps.len() >= after) {
++                job.cancel();
++            }
++            match job.step(cx) {
++                Ok((OperatorJobStep::Done(output), _)) => {
++                    run_state.output = Some(neural_engine::ColdOwner::new(output));
++                    ended = true;
++                }
++                Ok((OperatorJobStep::Cancelled(_), _)) => ended = true,
++                Ok((OperatorJobStep::Working(progress), _)) => {
++                    if progress.phase == "brep-compute" {
++                        assert!(progress.units_done < progress.units_total, "{operator}: {progress:?}");
++                        run_state.steps.insert(progress.units_done);
++                    }
++                }
++                Ok(_) => {}
++                Err(failure) => panic!("{operator}: {failure:?}"),
++            }
++            Ok(())
++        }))).unwrap();
++        if ended { break; }
++    }
++    close_live_job(&mut job, caller, born, free);
++    assert!(ended, "{operator} never ended");
++    run_state
++}
++
++#[test]
++fn patterns_step_once_per_instance_cancel_between_instances_and_answer_as_direct() {
++    let table: serde_json::Value = serde_json::from_str(include_str!("🔣️stepped-patterns.json")).unwrap();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let source = notched(&registry, &table["source"]);
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(18001), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    for row in table["cases"].as_array().unwrap() {
++        let (name, operator) = (row["name"].as_str().unwrap(), row["operator"].as_str().unwrap());
++        let instances = row["instances"].as_u64().unwrap() as usize;
++        let expected = row["volume"].as_f64().unwrap();
++        let cancel_after = table["cancelAfter"].as_u64().unwrap() as usize;
++        if instances > cancel_after + 1 {
++            let cancelled = run_retained(&registry, operator, input(&source, row), Some(cancel_after), &mut caller, &mut born, &mut free);
++            assert!(cancelled.output.is_none(), "{name}: a cancelled pattern publishes nothing");
++        }
++        let retained = run_retained(&registry, operator, input(&source, row), None, &mut caller, &mut born, &mut free);
++        assert!(retained.steps.len() + 1 >= instances, "{name}: {} steps for {instances} instances", retained.steps.len());
++        let direct = made(&registry, operator, input(&source, row));
++        let retained = first_value(&retained.output.unwrap_or_else(|| panic!("{name}: no output")));
++        let kind = |value: &Value| format!("{:?}", value.as_dictionary().and_then(|value| value.get("kind")));
++        assert_eq!(kind(&retained), kind(&direct), "{name}");
++        let (retained, direct) = (volume(&registry, retained), volume(&registry, direct));
++        assert_eq!(retained, direct, "{name}");
++        assert!((retained - expected).abs() < 1e-3 * expected, "{name}: {retained} != {expected}");
++    }
++    caller.retire(stock());
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 04:30:42
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 04:30:42
+@@ -107,6 +107,11 @@
+         &self.notices
+     }
+ 
++    /// 🧮️ Operands a working fold has united so far, such as the finished instances of a pattern.
++    pub fn folded(&self) -> usize {
++        self.running.as_ref().map_or(0, |running| running.stage.folded())
++    }
++
+     /// 📈️ Progress right now — safe to read between steps and after termination.
+     pub fn progress(&self) -> BrepOperationProgress {
+         self.running.as_ref().map_or(self.last, |running| running.stage.progress().into())
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 04:30:42
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/⏱️staged/🦀️.rs	2026-12-23 04:30:42
+@@ -71,6 +71,10 @@
+     fn close(&mut self) -> bool;
+     /// ⏱️ Runs the next unit against `body`.
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError>;
++    /// 🧮️ Operands already folded into the result; zero for an operation without operands.
++    fn folded(&self) -> usize {
++        0
++    }
+     /// 📣️ What the finished operation adjusted; read once it is done.
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+         Vec::new()
+@@ -88,6 +92,10 @@
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+         (**self).advance(body, rec)
++    }
++
++    fn folded(&self) -> usize {
++        (**self).folded()
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 04:30:42
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 04:30:42
+@@ -312,6 +312,10 @@
+         self.plan.progress()
+     }
+ 
++    fn folded(&self) -> usize {
++        self.next_operand
++    }
++
+     fn close(&mut self) -> bool {
+         if let Some((stage, _)) = &mut self.child {
+             if stage.close() {

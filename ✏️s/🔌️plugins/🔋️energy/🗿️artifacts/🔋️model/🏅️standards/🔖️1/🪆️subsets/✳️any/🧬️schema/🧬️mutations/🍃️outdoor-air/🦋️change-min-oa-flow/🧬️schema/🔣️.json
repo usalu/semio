@@ -24,8 +24,8 @@
           "de": "Außenluftsystem"
         },
         "description": {
-          "en": "The outdoor air system this mutation changes, by id.",
-          "de": "Außenluftsystem, das diese Mutation ändert, per ID."
+          "en": "The outdoor-air system to change. Its minimum flow must not exceed the configured loop’s design supply flow.",
+          "de": "Das zu ändernde Außenluftsystem. Sein Mindestvolumenstrom darf den Bemessungszuluftvolumenstrom des ausgelegten Luftkreislaufs nicht überschreiten."
         },
         "ref": {
           "kind": "outdoorAirSystem"
@@ -88,7 +88,18 @@
         "level": "warning",
         "code": "mutation.no-op",
         "message": "The outdoor air system already carries this minimum outdoor air flow value."
+      },
+      "referenced": {
+        "level": "error",
+        "code": "mutation.target-referenced",
+        "message": "Remove the central-air design before changing this setting."
+      },
+      "context": {
+        "level": "fatal",
+        "code": "mutation.invariant",
+        "message": "Minimum outdoor-air flow cannot exceed the loop design supply flow."
       }
-    }
+    },
+    "guardAirDesign": "outdoor-min-oa-flow"
   }
 }

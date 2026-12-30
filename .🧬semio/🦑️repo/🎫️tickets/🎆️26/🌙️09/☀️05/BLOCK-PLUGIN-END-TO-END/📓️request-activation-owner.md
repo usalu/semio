@@ -1,0 +1,7 @@
+# Request activation owner
+
+The renderer's React and WGPU request actor callers referenced a missing shared owner. The new `🧵️request-activation` owner shares one actor birth, keeps independent cancellation waiters, cancels after the last waiter, waits for a cancelled birth to settle before starting a replacement, and rejects new work on retirement. A cancelled birth that succeeds late is cancelled again before a replacement begins. The WGPU cancellation callback also releases the matching timer owner and turn chain if such a late birth installed them. Invocation cancellation claims are keyed by originating instance and disappear on finish.
+
+The initiating caller supplies the activation mode; later callers share that birth. Neutral cases with an independent SQLite count and focused race tests passed in `20261230T035807067Z-98462-062l8e`; isolated strict TypeScript checking passed in `20261230T035818632Z-1900-3kb36k`. This is not a full renderer build or mounted OBJ test.
+
+The live callers subsequently gained captured-request trust and an activation recovery mode. The owner now supplies exact-signal, ref-counted trust leases that expire on release or abort, and uses erasable TypeScript fields. Eight focused tests passed in `20261230T040108267Z-46293-iaa10r`; strict `erasableSyntaxOnly` passed in `20261230T040108267Z-46294-9bitvg`. The live framework `ActivationRegistry.activate` source accepts the fifth recovery argument, while the earlier renderer type-check used an older declaration. A fresh product declaration and wide type-check remain necessary.

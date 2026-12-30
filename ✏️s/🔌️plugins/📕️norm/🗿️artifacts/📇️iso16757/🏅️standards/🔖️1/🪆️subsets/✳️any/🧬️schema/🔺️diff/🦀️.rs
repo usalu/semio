@@ -35,7 +35,7 @@ pub use apply_and_inverse::*;
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
-#[artifact_schema(id = "s.norm.iso16757")]
+#[artifact_schema(id = "s.norm-product-data.iso16757")]
 pub struct Iso16757Diff {
     #[state(artifact)]
     pub catalogue_name: Option<String>,

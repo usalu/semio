@@ -1,0 +1,190 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6908,4 +6908,187 @@
+     fs::write(&source, "01234567890").unwrap();
+     assert!((0..7).any(|_| running.step(&DiskReads, 4).is_err()));
+     assert_eq!(fs::read_to_string(&copy).unwrap(), "0123456789", "the earlier copy stays");
++}
++
++fn unsaved_change(root: &Path, step: &Value, seconds: &mut u64) {
++    if let Some(path) = step["remove"].as_str() { fs::remove_file(root.join(path)).unwrap(); }
++    #[cfg(unix)]
++    if let Some(path) = step["link"].as_str() { std::os::unix::fs::symlink(step["target"].as_str().unwrap(), root.join(path)).unwrap(); }
++    if let Some(path) = step["write"].as_str() { *seconds += 1; put(root, path, step["text"].as_str().unwrap(), *seconds); }
++}
++
++fn unsaved_shared(root: &Path) -> BTreeMap<String, String> {
++    fs::read_dir(root).unwrap().flatten().filter_map(|item| {
++        let (name, path) = (item.file_name().to_string_lossy().into_owned(), item.path());
++        if name == ".cache" || name == ".gitignore" { return None; }
++        let text = match fs::read_link(&path) { Ok(target) => format!("-> {}", target.to_string_lossy()), Err(_) => fs::read_to_string(&path).unwrap() };
++        Some((name, text))
++    }).collect()
+ }
++
++fn unsaved_texts(directory: &Path, out: &mut Vec<String>) {
++    for item in fs::read_dir(directory).into_iter().flatten().flatten() {
++        let Ok(kind) = item.file_type() else { continue };
++        if kind.is_dir() { unsaved_texts(&item.path(), out); } else if kind.is_file() { out.extend(fs::read_to_string(item.path()).ok()); }
++    }
++}
++
++fn unsaved_events(store: &Path, origin: &str) -> Vec<(&'static str, String, Option<String>)> {
++    use semio_framework_replica_journal::event::Operation;
++    let never = || false;
++    semio_framework_replica_journal::read::read_event_spans(store, origin, None, None, None, None, &never).map_or(Vec::new(), |spans| spans.events.into_iter().map(|event| (match event.operation { Operation::Put { .. } => "put", Operation::Delete => "delete", Operation::Link { .. } => "link" }, event.path, event.base)).collect())
++}
++
++/// 🔌️ One row of the shared table `🔌️unsaved-apply.json`: b applies what a publishes, stops without saving and publishes before it follows.
++fn unsaved_row(row: &Value) {
++    let name = row["name"].as_str().unwrap();
++    let store = temp("unsaved-store");
++    let real = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64 - 600_000;
++    let past = if row["weeks"].as_bool().unwrap() { 21 * 86_400_000 } else { 0 };
++    let time = Rc::new(std::cell::Cell::new(real - past));
++    let (sa, sb) = (timed("a", &store, &time), settings_of("b", &store));
++    let mut seconds = (real - past) / 1_000 - 1_000;
++    for (path, text) in [(".gitignore", ".cache/\n"), ("edit.txt", "edit v1\n"), ("gone.txt", "gone\n")] { put(&sa.worktree, path, text, seconds); }
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.follow_once().unwrap();
++    settle(&mut [&mut a, &mut b], 4);
++    b.save_state(&|| false).unwrap();
++    let mut away: Option<(PathBuf, PathBuf)> = None;
++    let mut cut: Option<(PathBuf, Vec<u8>)> = None;
++    let rounds = row["apply"].as_array().unwrap();
++    for (index, steps) in rounds.iter().enumerate() {
++        time.set(time.get() + 60_000);
++        seconds = seconds.max(time.get() / 1_000 - 1);
++        for step in steps.as_array().unwrap() { unsaved_change(&sa.worktree, step, &mut seconds); }
++        let wanted = unsaved_shared(&sa.worktree);
++        a.publish_all().unwrap();
++        assert_eq!(unsaved_shared(&sa.worktree), wanted, "{name}: a keeps its own files");
++        if index + 1 == rounds.len() && row["fault"] == "blob-missing" {
++            let text = steps.as_array().unwrap().iter().filter_map(|step| step["text"].as_str()).last().unwrap();
++            let blob = semio_framework_replica_journal::blob::blob_path(&store, &sha_of(text)).unwrap();
++            let moved = blob.with_extension("away");
++            fs::rename(&blob, &moved).unwrap();
++            away = Some((moved, blob));
++        }
++        if index + 1 == rounds.len() && row["fault"] == "journal-cut" {
++            let segment = store.join("v1").join("origins").join("a").join("segments").join("000000000000.jsonl");
++            let whole = fs::read(&segment).unwrap();
++            fs::write(&segment, &whole[..whole.len() - 40]).unwrap();
++            cut = Some((segment, whole));
++        }
++        if (index as u64) < row["followed"].as_u64().unwrap() { b.follow_once().unwrap(); }
++    }
++    let both = !row["applyB"].as_array().unwrap().is_empty();
++    if both {
++        a.save_state(&|| false).unwrap();
++        for steps in row["applyB"].as_array().unwrap() {
++            for step in steps.as_array().unwrap() { unsaved_change(&sb.worktree, step, &mut seconds); }
++            b.publish_all().unwrap();
++            a.follow_once().unwrap();
++        }
++    }
++    drop(b);
++    if both { drop(a); a = Replica::open(sa.clone()).unwrap(); }
++    time.set(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64);
++    seconds = time.get() / 1_000;
++    if !row["again"].as_array().unwrap().is_empty() {
++        for step in row["again"].as_array().unwrap() { unsaved_change(&sa.worktree, step, &mut seconds); }
++        a.publish_all().unwrap();
++    }
++    for step in row["person"].as_array().unwrap() { unsaved_change(&sb.worktree, step, &mut seconds); }
++    let before = (unsaved_events(&store, "a").len(), unsaved_events(&store, "b").len());
++    let mut b = Replica::open(sb.clone()).unwrap();
++    if both { a.publish_all().unwrap(); }
++    b.publish_all().unwrap();
++    let by_b: Vec<_> = unsaved_events(&store, "b").split_off(before.1);
++    if both { assert_eq!(unsaved_events(&store, "a").len(), before.0, "{name}: a publishes nothing of b"); }
++    if let Some((moved, blob)) = away { fs::rename(moved, blob).unwrap(); }
++    if let Some((segment, whole)) = cut { fs::write(segment, whole).unwrap(); }
++    b.follow_once().unwrap();
++    settle(&mut [&mut a, &mut b], 4);
++    if let Some(expected) = row["publishedByB"].as_array() {
++        let expected: Vec<_> = expected.iter().map(|event| ("put", event["put"].as_str().unwrap().to_owned(), Some(sha_of(event["base"].as_str().unwrap())))).collect();
++        assert_eq!(by_b, expected, "{name}: what b publishes before it follows");
++    }
++    let (on_a, on_b) = (unsaved_shared(&sa.worktree), unsaved_shared(&sb.worktree));
++    let all = |origin: &str, skip: usize| unsaved_events(&store, origin).into_iter().skip(skip).filter(|event| !event.1.starts_with("bulk")).map(|event| format!("{} {}", event.0, event.1)).take(12).collect::<Vec<_>>();
++    eprintln!("RESULT {name} | a {on_a:?} | b {on_b:?} | b waits for {} | a says since the restart {:?} | b says since the restart {:?}", b.queue.len(), all("a", before.0), all("b", before.1));
++    if let Some(shared) = row["shared"].as_object() {
++        let shared: BTreeMap<String, String> = shared.iter().map(|(path, text)| (path.clone(), text.as_str().unwrap().to_owned())).collect();
++        assert_eq!(on_b, shared, "{name}: b");
++    }
++    assert_eq!(on_a, on_b, "{name}: both machines hold the same");
++    let mut texts = Vec::new();
++    unsaved_texts(&sa.worktree, &mut texts);
++    unsaved_texts(&sb.worktree, &mut texts);
++    for text in row["kept"].as_array().unwrap() { assert!(texts.iter().any(|held| held == text.as_str().unwrap()), "{name}: {text} is kept"); }
++}
++
++#[test]
++fn an_unsaved_apply_is_never_published_as_an_own_change() {
++    let rows: Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/🔌️unsaved-apply.json")).unwrap();
++    let failed: Vec<&str> = rows.as_array().unwrap().iter().filter(|row| std::panic::catch_unwind(|| unsaved_row(row)).is_err()).map(|row| row["name"].as_str().unwrap()).collect();
++    assert!(failed.is_empty(), "failed rows: {failed:#?}");
++}
++
++#[test]
++fn a_state_saved_between_fold_and_apply_does_not_republish_over_a_newer_edit_of_the_same_line() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "v.txt", "one\n", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    settle(&mut [&mut a, &mut b], 2);
++    put(&sa.worktree, "v.txt", "three\n", seconds + 1);
++    a.publish_all().unwrap();
++    b.refresh().unwrap();
++    b.save_state(&|| false).unwrap();
++    b.follow_once().unwrap();
++    drop(b);
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "v.txt", "four\n", seconds + 2);
++    a.publish_all().unwrap();
++    assert_eq!(fs::read_to_string(sa.worktree.join("v.txt")).unwrap(), "four\n", "a keeps its newer edit");
++    time.set(time.get() + 5_000);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.publish_all().unwrap();
++    b.follow_once().unwrap();
++    eprintln!("RESULT after the restart b says {:?}", unsaved_events(&store, "b"));
++    settle(&mut [&mut a, &mut b], 3);
++    assert_eq!(fs::read_to_string(sa.worktree.join("v.txt")).unwrap(), "four\n");
++    assert_eq!(fs::read_to_string(sb.worktree.join("v.txt")).unwrap(), "four\n");
++}
++
++#[test]
++fn a_file_created_again_with_the_same_content_survives_an_unsaved_delete() {
++    let (store, time) = faulty_world();
++    let (sa, sb) = (timed("a", &store, &time), timed("b", &store, &time));
++    let seconds = time.get() / 1_000;
++    put(&sa.worktree, "g.txt", "gone\n", seconds);
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let mut b = Replica::open(sb.clone()).unwrap();
++    settle(&mut [&mut a, &mut b], 2);
++    b.save_state(&|| false).unwrap();
++    fs::remove_file(sa.worktree.join("g.txt")).unwrap();
++    a.publish_all().unwrap();
++    b.follow_once().unwrap();
++    drop(b);
++    time.set(time.get() + 5_000);
++    put(&sa.worktree, "g.txt", "gone\n", seconds + 2);
++    a.publish_all().unwrap();
++    assert!(sa.worktree.join("g.txt").exists(), "a keeps the file it created again");
++    eprintln!("RESULT recreated: a says {:?}", unsaved_events(&store, "a"));
++    time.set(time.get() + 5_000);
++    let mut b = Replica::open(sb.clone()).unwrap();
++    b.publish_all().unwrap();
++    b.follow_once().unwrap();
++    eprintln!("RESULT after the restart b says {:?}", unsaved_events(&store, "b"));
++    settle(&mut [&mut a, &mut b], 3);
++    assert_eq!(fs::read_to_string(sa.worktree.join("g.txt")).unwrap(), "gone\n");
++    assert_eq!(fs::read_to_string(sb.worktree.join("g.txt")).unwrap(), "gone\n");
++}

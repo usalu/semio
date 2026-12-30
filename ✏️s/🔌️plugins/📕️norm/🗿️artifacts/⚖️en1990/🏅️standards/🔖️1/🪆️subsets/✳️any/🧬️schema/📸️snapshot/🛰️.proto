@@ -54,6 +54,27 @@ message En1990Snapshot {
   // @state artifact
   repeated TrafficGroup traffic_groups = 26;
 }
+enum InspectionLevel {
+  INSPECTION_LEVEL_IL1 = 0;
+  INSPECTION_LEVEL_IL2 = 1;
+  INSPECTION_LEVEL_IL3 = 2;
+}
+enum SupervisionLevel {
+  SUPERVISION_LEVEL_DSL1 = 0;
+  SUPERVISION_LEVEL_DSL2 = 1;
+  SUPERVISION_LEVEL_DSL3 = 2;
+}
+enum StructureKind {
+  STRUCTURE_KIND_BUILDING = 0;
+  STRUCTURE_KIND_ROAD_BRIDGE = 1;
+  STRUCTURE_KIND_FOOTBRIDGE = 2;
+  STRUCTURE_KIND_RAIL_BRIDGE = 3;
+}
+enum PermanentKind {
+  PERMANENT_KIND_G_SUP = 0;
+  PERMANENT_KIND_G_INF = 1;
+  PERMANENT_KIND_PRESTRESS = 2;
+}
 message PermanentAction {
   string id = 1;
   PermanentKind kind = 2;
@@ -80,34 +101,38 @@ message Member {
   string label_de = 3;
   double rd_str = 4;
   double rd_geo = 5;
-  double rd_equ_stab = 6;
-  double rd_equ_destab = 7;
-  double rd_fat = 8;
-  double span = 9;
-  double precamber = 10;
-  double deflection_w1 = 11;
-  double deflection_w2 = 12;
-  double deflection_w3 = 13;
-  double deflection_limit_ratio = 14;
-  double deflection_limit_ratio_w3 = 15;
-  double sls_limit_char = 16;
-  double sls_limit_freq = 17;
-  double sls_limit_qp = 18;
-  double vibration_frequency = 19;
-  double vibration_frequency_min = 20;
-  double frame_height = 21;
-  double frame_drift = 22;
-  double storey_height = 23;
-  double storey_drift = 24;
-  double material_strength_k = 25;
-  double material_conversion_factor = 26;
-  double material_partial_factor = 27;
-  double material_design_strength = 28;
-  double nominal_dimension = 29;
-  double dimension_tolerance = 30;
-  double design_dimension = 31;
-  double member_alpha_cr = 32;
-  double second_order_analysis = 33;
+  double rd_str_accidental = 6;
+  double rd_geo_accidental = 7;
+  double rd_str_seismic = 8;
+  double rd_geo_seismic = 9;
+  double rd_equ_stab = 10;
+  double rd_equ_destab = 11;
+  double rd_fat = 12;
+  double span = 13;
+  double precamber = 14;
+  double deflection_w1 = 15;
+  double deflection_w2 = 16;
+  double deflection_w3 = 17;
+  double deflection_limit_ratio = 18;
+  double deflection_limit_ratio_w3 = 19;
+  double sls_limit_char = 20;
+  double sls_limit_freq = 21;
+  double sls_limit_qp = 22;
+  double vibration_frequency = 23;
+  double vibration_frequency_min = 24;
+  double frame_height = 25;
+  double frame_drift = 26;
+  double storey_height = 27;
+  double storey_drift = 28;
+  double material_strength_k = 29;
+  double material_conversion_factor = 30;
+  double material_partial_factor = 31;
+  double material_design_strength = 32;
+  double nominal_dimension = 33;
+  double dimension_tolerance = 34;
+  double design_dimension = 35;
+  double member_alpha_cr = 36;
+  double second_order_analysis = 37;
 }
 message MemberEffect {
   string member_id = 1;
@@ -139,6 +164,12 @@ message FatigueSpectrum {
   double stress_range = 4;
   double cycles = 5;
 }
+enum DistributionKind {
+  DISTRIBUTION_KIND_NORMAL = 0;
+  DISTRIBUTION_KIND_LOGNORMAL = 1;
+  DISTRIBUTION_KIND_GUMBEL = 2;
+  DISTRIBUTION_KIND_WEIBULL = 3;
+}
 message ReliabilityAnalysis {
   string id = 1;
   DistributionKind resistance_distribution = 2;
@@ -151,6 +182,10 @@ message ReliabilityAnalysis {
   double second_action_mean = 9;
   double second_action_sd = 10;
   string member_id = 11;
+}
+enum TestDistribution {
+  TEST_DISTRIBUTION_NORMAL = 0;
+  TEST_DISTRIBUTION_LOGNORMAL = 1;
 }
 message TestSeries {
   string id = 1;
@@ -184,4 +219,10 @@ message TrafficGroup {
   string id = 1;
   string group = 2;
   string variable_id = 3;
+}
+enum ImportanceClass {
+  IMPORTANCE_CLASS_I = 0;
+  IMPORTANCE_CLASS_I_I = 1;
+  IMPORTANCE_CLASS_I_I_I = 2;
+  IMPORTANCE_CLASS_I_V = 3;
 }

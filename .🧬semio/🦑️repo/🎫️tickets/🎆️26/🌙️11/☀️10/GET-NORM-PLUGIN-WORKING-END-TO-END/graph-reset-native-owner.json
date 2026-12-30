@@ -1,0 +1,6 @@
+{
+  "manifest": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/⌨️command/📦️packages/🦀️rust/Cargo.toml",
+  "package": "semio-framework-repo-cli-graph-reset",
+  "launcherImport": "semio_framework_repo_cli_launcher_context",
+  "facade": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs"
+}

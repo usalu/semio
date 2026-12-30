@@ -1,0 +1,42 @@
+{
+  "before": [
+    [
+      "unchanged",
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      "edited",
+      [
+        3,
+        4
+      ]
+    ]
+  ],
+  "after": [
+    [
+      "unchanged",
+      [
+        1,
+        2
+      ]
+    ],
+    [
+      "edited",
+      [
+        3,
+        5
+      ]
+    ]
+  ],
+  "download": [
+    3,
+    5
+  ],
+  "sameSizeWrong": [
+    3,
+    4
+  ]
+}

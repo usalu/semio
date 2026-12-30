@@ -1,0 +1,77 @@
+[
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json",
+  "hunks": [
+   [
+    "\"stampFile\": \"ensure.json\", ",
+    "\"switchVariable\": \"SEMIO_MESH_ENROLMENT\", \"switchOff\": \"off\",\n     \"stampFile\": \"ensure.json\", "
+   ],
+   [
+    "\"enum\": [\"unknown\", \"ready\", ",
+    "\"enum\": [\"off\", \"unknown\", \"ready\", "
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs",
+  "hunks": [
+   [
+    "    let rule = &policy[\"ensure\"];\n    if facts[\"machine\"]",
+    "    let rule = &policy[\"ensure\"];\n    if facts[\"off\"] == json!(true) { return \"off\"; }\n    if facts[\"machine\"]"
+   ],
+   [
+    "    let rule = &policy[\"ensure\"];\n    let machine = read_json",
+    "    let rule = &policy[\"ensure\"];\n    if std::env::var_os(rule[\"switchVariable\"].as_str()?).is_some_and(|value| value == rule[\"switchOff\"].as_str().unwrap_or_default()) { return None; }\n    let machine = read_json"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.mjs",
+  "hunks": [
+   [
+    " if (facts.machine !== true) return \"unknown\";",
+    " if (facts.off === true) return \"off\";\n if (facts.machine !== true) return \"unknown\";"
+   ],
+   [
+    "/** 🚦️ What a machine does about its mesh: `unknown`",
+    "/** 🚦️ What a machine does about its mesh: `off` (the process was told not to enrol, `policy.ensure.switchVariable`), `unknown`"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🐍️.py",
+  "hunks": [
+   [
+    "    if facts[\"machine\"] is not True: return \"unknown\"",
+    "    if facts.get(\"off\") is True: return \"off\"\n    if facts[\"machine\"] is not True: return \"unknown\""
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️ensure.json",
+  "hunks": [
+   [
+    " \"decision\": [\n",
+    " \"decision\": [\n  {\"name\": \"switched off, everything else would start it\", \"facts\": {\"off\": true, \"machine\": true, \"listening\": false, \"roster\": false, \"installedVersion\": 0, \"nowMs\": 1000000}, \"expected\": \"off\"},\n"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🏠️home/🧬️schema/🔣️.json",
+  "hunks": [
+   [
+    "\"SEMIO_REPO_SELF_REINSTALL\": \"off\"}",
+    "\"SEMIO_REPO_SELF_REINSTALL\": \"off\", \"SEMIO_MESH_ENROLMENT\": \"off\"}"
+   ]
+  ]
+ },
+ {
+  "path": "🧰️framework/🔨️modules/🏃️process/🧪️testing/🟨️bun/🏠️home/🧪️tests/🟦️.ts",
+  "hunks": [
+   [
+    " for(const name of Object.keys(policy.scratchFiles))expect(process.env[name]!.startsWith(process.env[policy.marker]!),name).toBe(true);",
+    " for(const name of Object.keys(policy.scratchFiles))expect(process.env[name]!.startsWith(process.env[policy.marker]!),name).toBe(true);\n expect(mesh.definitions.Policy.const.ensure.switchVariable in policy.defaults,\"the preload names the switch of the mesh\").toBe(true);"
+   ]
+  ]
+ }
+]

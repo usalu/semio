@@ -26,7 +26,8 @@ impl Drop for StagedPath {
 pub struct NativeDownloadSink {
     file: File,
     staged: StagedPath,
-    expected: u64,
+    maximum: u64,
+    exact: bool,
     written: u64,
     failed: bool,
 }
@@ -38,6 +39,15 @@ pub struct PreparedNativeDownload {
 impl NativeDownloadSink {
     /// 🧳️ Opens an exclusive sibling staging file under the selected save destination.
     pub fn create(destination: &Path, expected: u64) -> io::Result<Self> {
+        Self::open(destination, expected, true)
+    }
+
+    /// 📦️ Stages a stream whose complete length is known only after its verified writer finishes.
+    pub fn create_bounded(destination: &Path, maximum: u64) -> io::Result<Self> {
+        Self::open(destination, maximum, false)
+    }
+
+    fn open(destination: &Path, maximum: u64, exact: bool) -> io::Result<Self> {
         let parent = destination.parent().filter(|value| !value.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
         if destination.file_name().is_none() { return Err(io::ErrorKind::InvalidInput.into()); }
         for _ in 0..32 {
@@ -45,7 +55,7 @@ impl NativeDownloadSink {
             let path = parent.join(format!(".semio-save-{}-{id:016x}", std::process::id()));
             if destination.file_name().zip(path.file_name()).is_some_and(|(a,b)| a.to_string_lossy().eq_ignore_ascii_case(&b.to_string_lossy())) { continue; }
             match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(file) => return Ok(Self { file, staged: StagedPath { path, destination: destination.to_path_buf(), committed: false }, expected, written: 0, failed: false }),
+                Ok(file) => return Ok(Self { file, staged: StagedPath { path, destination: destination.to_path_buf(), committed: false }, maximum, exact, written: 0, failed: false }),
                 Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
                 Err(error) => return Err(error),
             }
@@ -56,9 +66,11 @@ impl NativeDownloadSink {
     /// 📦️ Rejects bytes beyond the admitted total before modifying the staged file.
     pub fn write_page(&mut self, bytes: &[u8]) -> io::Result<()> {
         let count = u64::try_from(bytes.len()).map_err(|_| io::ErrorKind::InvalidData)?;
-        let end = self.written.checked_add(count).filter(|value| *value <= self.expected)
-            .ok_or(io::ErrorKind::InvalidData)?;
         if self.failed { return Err(io::ErrorKind::BrokenPipe.into()); }
+        let Some(end) = self.written.checked_add(count).filter(|value| *value <= self.maximum) else {
+            self.failed = true;
+            return Err(io::ErrorKind::InvalidData.into());
+        };
         if let Err(error) = self.file.write_all(bytes) {
             self.failed = true;
             return Err(error);
@@ -70,11 +82,20 @@ impl NativeDownloadSink {
     /// 🔒️ Settles the whole exact file before the caller rechecks the live document authority.
     pub fn prepare(self) -> io::Result<PreparedNativeDownload> {
         if self.failed { return Err(io::ErrorKind::BrokenPipe.into()); }
-        if self.written != self.expected || self.file.metadata()?.len() != self.expected { return Err(io::ErrorKind::UnexpectedEof.into()); }
+        if (self.exact && self.written != self.maximum) || self.file.metadata()?.len() != self.written { return Err(io::ErrorKind::UnexpectedEof.into()); }
         self.file.sync_all()?;
         drop(self.file);
         Ok(PreparedNativeDownload { staged: self.staged })
     }
+}
+
+impl Write for NativeDownloadSink {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.write_page(bytes)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> { self.file.flush() }
 }
 
 impl PreparedNativeDownload {
@@ -83,5 +104,39 @@ impl PreparedNativeDownload {
         fs::rename(&self.staged.path, &self.staged.destination)?;
         self.staged.committed = true;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bounded_save_never_publishes_an_overflow_or_replaces_existing_bytes() -> io::Result<()> {
+        let id = NEXT.fetch_add(1, Ordering::Relaxed);
+        let folder = std::env::temp_dir().join(format!("semio-native-export-{}-{id}", std::process::id()));
+        fs::create_dir(&folder)?;
+        let result = (|| {
+            let path = folder.join("example.semio-archive");
+            let mut first = NativeDownloadSink::create_bounded(&path, 8)?;
+            first.write_all(b"first")?;
+            let prepared = first.prepare()?;
+            assert!(!path.exists());
+            prepared.commit()?;
+
+            let mut overflow = NativeDownloadSink::create_bounded(&path, 8)?;
+            overflow.write_all(b"second")?;
+            assert_eq!(overflow.write_all(b"extra").unwrap_err().kind(), io::ErrorKind::InvalidData);
+            assert!(overflow.prepare().is_err());
+
+            let mut short = NativeDownloadSink::create(&path, 8)?;
+            short.write_all(b"short")?;
+            assert!(short.prepare().is_err());
+            assert_eq!(fs::read(&path)?, b"first");
+            assert_eq!(fs::read_dir(&folder)?.count(), 1);
+            Ok(())
+        })();
+        fs::remove_dir_all(&folder)?;
+        result
     }
 }

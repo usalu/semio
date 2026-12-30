@@ -1,6 +1,6 @@
 {
   "$schema": "./🧬️schema/🔣️.json",
-  "channelVersion": 28,
+  "channelVersion": 29,
   "u64Encoding": "unsigned LEB128; JSON model values are canonical unsigned decimal strings",
   "handle": {
     "appInstanceId": 42,

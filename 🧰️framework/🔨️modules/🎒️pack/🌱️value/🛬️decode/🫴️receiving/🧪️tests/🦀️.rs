@@ -209,6 +209,19 @@ fn original_record_receiving_close_never_reports_progress_without_an_item_grant(
 }
 
 #[test]
+fn record_checkpoint_refusal_is_distinct_from_denial_and_resumes(){
+ let mut bank=bank();let(input,expected)=source();let g=grant();let(mut owner,_)=RetainedRecordReceiving::admit(&input,(0,input.len()),spec(),PackLimits::default(),g).result.unwrap().unwrap();
+ let allowed=std::cell::Cell::new(false);let mut callback=|_|allowed.get();let mut native=NativeDecodeControl::new(1<<24,&mut callback);
+ with_record_native_work(&mut native,|mut native|{
+  let denied=RetainedCloneGrant{maximum_items:0,..g};let idle=lend(&mut bank,denied,|effect|owner.step(&input,&mut native,effect));assert_eq!(idle.result.unwrap(),Default::default());assert!(!owner.checkpoint_refused_before_action());
+  let refused=lend(&mut bank,g,|effect|owner.step(&input,&mut native,effect));assert_eq!(refused.result.unwrap_err().refusal_kind(),Some(ValueRefusalKind::Canceled));assert!(owner.checkpoint_refused_before_action());
+  owner.clear_checkpoint_refusal();assert!(!owner.checkpoint_refused_before_action());
+  let refused=lend(&mut bank,g,|effect|owner.step(&input,&mut native,effect));assert_eq!(refused.result.unwrap_err().refusal_kind(),Some(ValueRefusalKind::Canceled));assert!(owner.checkpoint_refused_before_action());
+  allowed.set(true);for _ in 0..10000{if owner.is_ready(){break}lend(&mut bank,g,|effect|owner.step(&input,&mut native,effect)).result.unwrap();assert!(!owner.checkpoint_refused_before_action());}
+  let mut output=None;owner.take_into(&mut output,g).result.unwrap();assert_eq!(output.as_ref(),Some(&expected));while !owner.terminal_is_empty(){closed(&mut bank,&mut owner,g).result.unwrap();}let mut output=ControlledRetirement::new(output).ok().unwrap();while !output.terminal_is_empty(){retire(&mut bank,&mut output,g).unwrap();}
+ });
+}
+#[test]
 fn original_record_header_quotes_only_present_logical_custody(){
  let law:serde_json::Value=serde_json::from_str(include_str!("🎟️work/case.json")).unwrap();let schema:serde_json::Value=serde_json::from_str(include_str!("🎟️work/case.schema.json")).unwrap();for(k,v)in law.as_object().unwrap(){assert_eq!(&schema["properties"][k]["const"],v);}
  let body=RetainedRecordReceiving::birth_demand();let document=RetainedRecordReceiving::document_birth_demand();assert_eq!(body.copy_bytes,law["headerCopyBytes"].as_u64().unwrap()as usize);assert_eq!(document.copy_bytes,body.copy_bytes);assert_eq!(body.capacity_bytes,law["headerCapacityBytes"].as_u64().unwrap()as usize);assert_eq!(document.capacity_bytes,body.capacity_bytes);
@@ -224,7 +237,7 @@ fn original_record_receiving_preserves_null_attempt_work_without_phantom_native_
  with_record_native_work(&mut native,|mut native|{
   if document{let turn=lend(&mut bank,g,|e|owner.step(&input,&mut native,e));assert_eq!(turn.work,1);turn.result.unwrap();assert!(owner.owned.frames.capacity()>0);}
   let owned=native.owned_bytes();let((turn,attempts),born,released)=semio_framework_trace_memory_testing::observe_backing(||semio_framework_value_testing_allocator::refuse_one_allocation_on_this_thread(||lend(&mut bank,g,|e|owner.step(&input,&mut native,e))));
-  assert_eq!(attempts,1);assert_eq!(turn.work,u128::from(law["nullAllocationWork"].as_u64().unwrap()));let error=turn.result.unwrap_err();assert_eq!(error.primary.as_ref().unwrap().kind,ValueRefusalKind::AllocationFailed);assert_eq!(error.progress.retained_capacity_bytes,law["nullAllocationCapacityBytes"].as_u64().unwrap()as usize);assert_eq!((born,released),(0,0));assert_eq!(native.owned_bytes(),owned);
+   assert_eq!(attempts,1);assert_eq!(turn.work,u128::from(law["nullAllocationWork"].as_u64().unwrap()));let error=turn.result.unwrap_err();assert_eq!(error.primary.as_ref().unwrap().kind,ValueRefusalKind::AllocationFailed);assert!(!owner.checkpoint_refused_before_action());assert_eq!(error.progress.retained_capacity_bytes,law["nullAllocationCapacityBytes"].as_u64().unwrap()as usize);assert_eq!((born,released),(0,0));assert_eq!(native.owned_bytes(),owned);
   let(cached,born,released)=semio_framework_trace_memory_testing::observe_backing(||lend(&mut bank,g,|e|owner.step(&input,&mut native,e)));assert!(cached.result.is_err());assert_eq!(cached.work,u128::from(law["cachedWork"].as_u64().unwrap()));assert_eq!((born,released),(0,0));
   for _ in 0..10000{if owner.terminal_is_empty(){break}closed(&mut bank,&mut owner,g).result.unwrap();}assert!(owner.terminal_is_empty());
  

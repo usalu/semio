@@ -1,0 +1,47 @@
+[
+  {
+    "name": "authenticated distinct identities",
+    "pin": true,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "accepted": true,
+    "error": null
+  },
+  {
+    "name": "missing pin",
+    "pin": false,
+    "group": true,
+    "door": true,
+    "implementation": true,
+    "accepted": false,
+    "error": "The sealed host partition pin is unavailable"
+  },
+  {
+    "name": "wrong group",
+    "pin": true,
+    "group": false,
+    "door": true,
+    "implementation": true,
+    "accepted": false,
+    "error": "The sealed host partition digest disagrees"
+  },
+  {
+    "name": "wrong door",
+    "pin": true,
+    "group": true,
+    "door": false,
+    "implementation": true,
+    "accepted": false,
+    "error": "The sealed host door digest disagrees"
+  },
+  {
+    "name": "wrong host implementation",
+    "pin": true,
+    "group": true,
+    "door": true,
+    "implementation": false,
+    "accepted": false,
+    "error": "The sealed host implementation digest disagrees"
+  }
+]

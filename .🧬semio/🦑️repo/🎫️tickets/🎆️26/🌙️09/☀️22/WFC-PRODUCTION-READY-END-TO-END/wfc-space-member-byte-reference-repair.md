@@ -1,0 +1,5 @@
+# Space member ByteReference repair
+
+The `semio-os-store-space-member` manifest declares unrenamed workspace dependency `semio-framework-replication`; its actual library target is `protocol` and that facade reexports `ByteReference` from `semio_framework_replication_mutation`. Both lifted `👥️space-member-trait/🦀️.rs` and `🏪️space-member-for-artifact-store/🦀️.rs` used the package-name spelling as a Rust crate name. Changed the two parameter types to `protocol::ByteReference`, retaining the same reexported type and all behavior. No manifest or facade was modified.
+
+The language-neutral fixture `wfc-space-member-type-cases.json` and Python TOML/source check failed before the change (run `20261228T135355439Z-17221-1mxupn`) and passed after it (latest `20261228T135426223Z-18407-1wzrp2`), independently parsing both Cargo manifests and checking the actual facade reexport and both source references. This is a focused static contract check, not Rust compilation; the fresh managed cut must compile the corrected crate.

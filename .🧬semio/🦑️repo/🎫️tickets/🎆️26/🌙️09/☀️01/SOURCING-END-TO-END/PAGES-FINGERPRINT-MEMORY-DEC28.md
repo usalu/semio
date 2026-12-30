@@ -1,0 +1,5 @@
+# Bounded Pages release fingerprinting
+
+The release verifier, previous-site ownership check and staged-copy verification now hash file content in 256 KiB chunks. Capture checks cancellation within a large file and preserves the exact receipt shape. The staging owner makes exclusive filesystem copies into its private preparation area and checks the copied digest against the browser-qualified receipt before installation. The existing journal remains responsible for rollback.
+
+The neutral cancellation case first reproduced completion despite crossing its requested in-file checkpoint. It now exits with the exact cancellation reason. The complete light Pages suite passed seven cases, including decoder layout, catalogue receipts, startup instrumentation and staged rollback. A single before/after run on the identical retained 92,500,233-byte site hashed 275 files in both runs. Node maxRSS was 163,520 KiB before and 136,656 KiB after, with 171 ms and 151 ms elapsed. This is a local read-only fingerprint check, not a transfer or site performance measurement. The Pages working tree was not edited.

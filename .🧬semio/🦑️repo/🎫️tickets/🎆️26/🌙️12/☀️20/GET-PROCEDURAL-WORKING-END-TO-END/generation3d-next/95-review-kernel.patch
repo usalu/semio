@@ -1,0 +1,128 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml	2026-12-23 00:19:16
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/Cargo.toml	2026-12-23 00:19:16
+@@ -133,6 +133,9 @@
+ [workspace.dependencies.semio-framework-3d-brep-engine]
+ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-diagnostic]
++path = "../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-3d-brep-curve]
+ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs	2026-12-23 00:19:16
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/✂️brep-intersect/🦀️.rs	2026-12-23 00:19:34
+@@ -121,7 +121,12 @@
+     let mut hits = Vec::new();
+     for left in a.pieces() {
+         for right in b.pieces() {
+-            for hit in intersect_curve_curve(&left.curve, &right.curve, tolerance).map_err(intersect_fault)? {
++            let found = intersect_curve_curve(&left.curve, &right.curve, tolerance).map_err(intersect_fault)?;
++            let shared = [(!found.overlaps.is_empty()).then_some(semio_framework_3d_brep_engine::CurveContactNotice::Overlapping), (!found.unresolved.is_empty()).then_some(semio_framework_3d_brep_engine::CurveContactNotice::Incomplete)];
++            if let Some(notice) = shared.into_iter().flatten().next() {
++                return Err(WidgetFault::new(INTERSECT_FAILED, format!("{}.", notice.message()), format!("{}.", notice.message_de())));
++            }
++            for hit in found.hits {
+                 if within_range(left.curve_range(), hit.t_a) && within_range(right.curve_range(), hit.t_b) {
+                     hits.push((left.source_parameter(hit.t_a), [hit.point.x, hit.point.y, hit.point.z]));
+                 }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.toml b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.toml
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.toml	2026-12-23 00:19:16
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/Cargo.toml	2026-12-23 00:19:16
+@@ -55,6 +55,9 @@
+ [workspace.dependencies.semio-framework-3d-brep-engine-solid-exchange]
+ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/💾️solid-exchange-codecs/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-framework-diagnostic]
++path = "../../../../../🧰️framework/🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-framework-3d-brep-curve]
+ path = "../../../../../🧰️framework/🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
+ 
+diff -ruN a/🧰️framework/Cargo.toml b/🧰️framework/Cargo.toml
+--- a/🧰️framework/Cargo.toml	2026-12-23 00:19:16
++++ b/🧰️framework/Cargo.toml	2026-12-23 00:19:16
+@@ -1656,6 +1656,9 @@
+     [workspace.dependencies.semio-framework-3d-brep-contract]
+     path = "🔨️modules/🧊️3d/📐️brep/📸️representation/🔖️contract/📦️packages/🦀️rust"
+ 
++    [workspace.dependencies.semio-framework-diagnostic]
++    path = "🔨️modules/⚠️diagnostic/📦️packages/🦀️rust"
++
+     [workspace.dependencies.semio-framework-3d-brep-curve]
+     path = "🔨️modules/🧊️3d/📐️brep/📸️representation/➰️curve/📦️packages/🦀️rust"
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:05:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧱️primitive-and-curve-constructors/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:19:16
+@@ -163,7 +163,7 @@
+     let [PrimitiveAdjustment::HelixCoarsened { tolerance }] = adjustments[..] else { panic!("{adjustments:?}") };
+     assert!((tolerance - number(&case["tolerance"])).abs() < 1e-12, "{tolerance}");
+     for sample in case["samples"].as_array().unwrap() {
+-        let actual = kernel.curve_point_sync(&curve, turns * std::f64::consts::TAU * number(&sample[0])).unwrap();
++        let actual = kernel.curve_point_sync(&curve, turns * std::f64::consts::TAU * number(&sample[0])).unwrap().0;
+         let expected = point(&sample[1]);
+         assert!((0..3).all(|axis| (actual[axis] - expected[axis]).abs() <= tolerance + 1e-9), "{sample}: {actual:?}");
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/➰️curve-curve/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/➰️curve-curve/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/➰️curve-curve/🦀️.rs	2026-12-23 00:05:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/➰️curve-curve/🦀️.rs	2026-12-23 00:19:16
+@@ -430,12 +430,27 @@
+ fn stretch((source_a, a): (&Curve3, &Curve3), (source_b, b): (&Curve3, &Curve3), (s0, s1): (f64, f64), (t0, t1): (f64, f64), tolerance: f64) -> CurveStretch {
+     let (start, end) = (a.eval(s0), a.eval(s1));
+     CurveStretch {
+-        a: (source_parameter(source_a, start, s0), source_parameter(source_a, end, s1)),
+-        b: (source_parameter(source_b, b.eval(t0), t0), source_parameter(source_b, b.eval(t1), t1)),
++        a: source_interval(source_a, a, (s0, s1), (s0, s1)),
++        b: source_interval(source_b, a, (s0, s1), (t0, t1)),
+         start: [start.x, start.y, start.z],
+         end: [end.x, end.y, end.z],
+         tolerance,
+     }
++}
++
++/// ➰ The parameters of `source` over the stretch `along` runs from `s0` to `s1`. A conic's angles are followed through its
++/// seam, so a whole turn spans `2π`; any other curve keeps the parameters `fitted` of its NURBS form.
++fn source_interval(source: &Curve3, along: &Curve3, (s0, s1): (f64, f64), fitted: (f64, f64)) -> (f64, f64) {
++    if !matches!(source, Curve3::Circle { .. } | Curve3::Ellipse { .. }) {
++        return fitted;
++    }
++    let at = |step: u32| source_parameter(source, along.eval(s0 + (s1 - s0) * f64::from(step) / 8.0), fitted.0);
++    let first = at(0);
++    let last = (1..=8).fold(first, |near, step| {
++        let angle = at(step);
++        angle + std::f64::consts::TAU * ((near - angle) / std::f64::consts::TAU).round()
++    });
++    (first, last)
+ }
+ 
+ /// ➰ Joins samples that stay within tolerance of each other into one contact; a contact that coincides along a stretch is an overlap.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs	2026-12-23 00:05:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs	2026-12-23 00:19:16
+@@ -74,8 +74,9 @@
+ 
+ /// 📦️ The size of a standalone curve: a periodic one over its full period.
+ pub(super) fn curve_extent(curve: &Curve3) -> f64 {
+-    let end = if curve.is_periodic() { std::f64::consts::TAU } else { 1.0 };
+-    extent(samples(curve, 0.0, end))
++    let (low, high) = curve.domain();
++    let (start, end) = if low.is_finite() && high.is_finite() { (low, high) } else { (0.0, 1.0) };
++    extent(samples(curve, start, end))
+ }
+ 
+ /// 📦️ The size of the geometry spanned by `edges`, from which the default deflection follows.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:05:17
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 00:19:16
+@@ -597,7 +597,7 @@
+     if require_coplanar(points, normal).is_err() {
+         let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
+         let centre = points[0] + sum * (1.0 / points.len() as f64);
+-        let extent = points.iter().map(|&point| point.distance(centre)).fold(1.0_f64, f64::max);
++        let extent = points.iter().map(|&point| point.distance(centre)).fold(0.0_f64, f64::max);
+         let deviation = points.iter().map(|&point| (point - centre).dot(normal).abs()).fold(0.0_f64, f64::max);
+         if deviation <= PLANE_SNAP * extent {
+             for corner in &mut corners {

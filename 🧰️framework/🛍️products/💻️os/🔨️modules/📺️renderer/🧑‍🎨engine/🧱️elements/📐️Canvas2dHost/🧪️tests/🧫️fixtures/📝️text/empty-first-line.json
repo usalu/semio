@@ -1,0 +1,41 @@
+{
+  "value": "\nabc",
+  "lines": [
+    {
+      "top": 0,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 0,
+          "x": 0
+        }
+      ]
+    },
+    {
+      "top": 20,
+      "height": 20,
+      "stops": [
+        {
+          "offset": 1,
+          "x": 0
+        },
+        {
+          "offset": 2,
+          "x": 10
+        },
+        {
+          "offset": 3,
+          "x": 20
+        },
+        {
+          "offset": 4,
+          "x": 30
+        }
+      ]
+    }
+  ],
+  "selection": [
+    0,
+    0
+  ]
+}

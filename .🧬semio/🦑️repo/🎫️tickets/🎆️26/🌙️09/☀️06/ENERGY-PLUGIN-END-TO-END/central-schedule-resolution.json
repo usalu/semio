@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "authored zero resolves",
+      "names": [
+        "Schedule 0"
+      ],
+      "reference": "schedule 0",
+      "result": 0
+    },
+    {
+      "name": "missing must not bind zero",
+      "names": [
+        "Schedule 0"
+      ],
+      "reference": "missing",
+      "result": null
+    },
+    {
+      "name": "case duplicate refuses",
+      "names": [
+        "On",
+        "ON"
+      ],
+      "reference": "on",
+      "result": null
+    },
+    {
+      "name": "case insensitive unique",
+      "names": [
+        "Schedule 0"
+      ],
+      "reference": "SCHEDULE 0",
+      "result": 0
+    },
+    {
+      "name": "numeric collision refuses",
+      "names": [
+        "Schedule 0",
+        "Schedule 00"
+      ],
+      "reference": "Schedule 0",
+      "result": null
+    }
+  ]
+}

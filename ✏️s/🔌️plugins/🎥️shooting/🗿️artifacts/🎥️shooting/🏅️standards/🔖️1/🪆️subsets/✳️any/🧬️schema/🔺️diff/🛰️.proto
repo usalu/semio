@@ -117,6 +117,10 @@ message ShootingAssignedSection {
   optional ShootingSection value = 1;
 }
 
+message ShootingAssignedSources {
+  optional ShootingShotSources value = 1;
+}
+
 message ShootingShotPatch {
   optional string label = 1;
   optional uint32 width = 2;
@@ -130,6 +134,7 @@ message ShootingShotPatch {
   optional ShootingAssignedNumber resolution = 10;
   optional ShootingAssignedNumber scale = 11;
   optional ShootingAssignedSection section = 12;
+  optional ShootingAssignedSources sources = 13;
 }
 
 message ShootingAssignedNumber {
@@ -208,6 +213,16 @@ message ShootingSection {
   optional string fill = 4;
 }
 
+message ShootingShotSource {
+  string asset_id = 1;
+  optional double opacity = 2;
+  optional string role = 3;
+}
+
+message ShootingShotSources {
+  repeated ShootingShotSource entries = 1;
+}
+
 message ShootingShot {
   string id = 1;
   string label = 2;
@@ -222,6 +237,7 @@ message ShootingShot {
   optional double resolution = 11;
   optional double scale = 12;
   optional ShootingSection section = 13;
+  optional ShootingShotSources sources = 14;
 }
 
 message ShootingSun {
@@ -290,6 +306,7 @@ message ShootingLayerMapping {
   optional double width = 4;
   optional string fill_color = 5;
   optional bool visible = 6;
+  optional double opacity = 7;
 }
 message ShootingLayerMappingList {
   repeated ShootingLayerMapping entries = 1;

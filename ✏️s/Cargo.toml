@@ -81,6 +81,7 @@ exclude = [
     "🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape",
     "🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy",
     "🔌️plugins/📕️norm",
+    "🔌️plugins/📕️norm/🔮️oracles/🥒️steps/📦️packages/🦀️rust",
     "🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990",
     "🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599",
     "🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997",
@@ -105,6 +106,7 @@ exclude = [
     "🔌️plugins/📜️imperative/🧩️extensions/🧠️logic",
     "🔌️plugins/📜️imperative/🧩️extensions/🧮️math",
     "🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling",
+    "🔌️plugins/🔊️acoustic",
     "🔌️plugins/🔋️energy",
     "🔌️plugins/🔋️energy/🗿️artifacts/🔋️model",
     "🔌️plugins/🔋️energy/🧩️extensions/🌦️epw",
@@ -214,6 +216,7 @@ exclude = [
     "🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🏭️generator/📖️reader/📦️packages/🦀️rust",
     "🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🏅️standards/🔖️3.0/🪆️subsets/📐️geometry/🏭️generator/🧪️tests/🧰️support/📦️packages/🦀️rust",
     "🔌️plugins/🗄️stdio/🗿️artifacts/🗽️obj/🔮️oracles/📦️packages/🦀️rust",
+    "🔌️plugins/🗄️stdio/🗿️artifacts/🥞️psd",
     "🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf",
     "🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🔬️probes/📖️reader/📦️packages/🦀️rust",
     "🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🔮️oracles/📦️packages/🦀️rust",
@@ -254,6 +257,9 @@ exclude = [
     "🔌️plugins/🪵️sourcing/🧩️extensions/🧱️slabs",
     "🔌️plugins/🪵️sourcing/🧩️extensions/🪟️windows",
     "🔌️plugins/🪵️sourcing/🧩️extensions/🪵️beams",
+    "🔌️plugins/🪺️nest",
+    "🔌️plugins/🪺️nest/🗿️artifacts/◻️2d",
+    "🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d",
     "🧑‍💻dev/**",
     "🧑‍💻dev/🌊️flow",
     "🧑‍💻dev/🎭️variants/🌍️gis/💡️services",
@@ -262,9 +268,6 @@ exclude = [
     "🧑‍💻dev/🔱️trinity/🪆️graph/📦️packages/🦀️rust",
     "🧑‍💻dev/🧩️composition",
     "🧑‍💻dev/🧹️fixture-sweep",
-    "🔌️plugins/🪺️nest",
-    "🔌️plugins/🪺️nest/🗿️artifacts/◻️2d",
-    "🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d",
 ]
 
 [workspace.metadata.semio.repository]

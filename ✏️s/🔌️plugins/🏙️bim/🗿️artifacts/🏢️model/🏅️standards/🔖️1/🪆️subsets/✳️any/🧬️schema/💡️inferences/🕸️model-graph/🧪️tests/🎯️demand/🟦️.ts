@@ -47,3 +47,27 @@ test("the walls a dragged wall can reach are the walls of its storey within two 
     db.close();
   }
 });
+
+test("the named background and later-opened drawings match the authored house", () => {
+  const db = new Database(":memory:");
+  try {
+    const { shown, later, sheet, sheetViews, schedule } = law.background;
+    db.exec("CREATE TABLE drawings(id TEXT PRIMARY KEY, storey TEXT, kind TEXT); CREATE TABLE placements(sheet TEXT, view TEXT); CREATE TABLE schedules(id TEXT PRIMARY KEY)");
+    for (const [, id, kind, storey] of house.matchAll(/([a-z0-9-]+)=\{ building=\S+ name="[^"]+" kind=(plan|section|elevation)(?: storey=(\S+))?/gu)) {
+      db.run("INSERT INTO drawings VALUES(?,?,?)", [id, storey ?? null, kind]);
+    }
+    for (const [, target, drawing] of house.matchAll(/vp-[a-z0-9-]+=\{ sheet=(\S+) view=(\S+)/gu)) {
+      db.run("INSERT INTO placements VALUES(?,?)", [target, drawing]);
+    }
+    for (const [, id] of house.matchAll(/(sch-[a-z0-9-]+)=\{ name=/gu)) db.run("INSERT INTO schedules VALUES(?)", [id]);
+    const lookup = db.query("SELECT id AS view, storey FROM drawings WHERE id = ? AND kind = 'plan'");
+    expect(lookup.get(shown.view)).toEqual(shown);
+    expect(lookup.get(later.view)).toEqual(later);
+    expect(shown.storey).not.toBe(later.storey);
+    const onSheet = db.query("SELECT view FROM placements JOIN drawings ON drawings.id = view WHERE sheet = ? AND kind = 'section' ORDER BY view");
+    expect((onSheet.all(sheet) as { view: string }[]).map(row => row.view)).toEqual(sheetViews);
+    expect(db.query("SELECT id FROM schedules WHERE id = ?").get(schedule)).toEqual({ id: schedule });
+  } finally {
+    db.close();
+  }
+});

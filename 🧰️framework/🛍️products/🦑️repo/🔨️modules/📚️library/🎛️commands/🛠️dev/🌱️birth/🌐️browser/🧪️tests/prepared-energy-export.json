@@ -1,0 +1,70 @@
+{
+  "cases": [
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site",
+        "--descriptor",
+        "/tmp/energy"
+      ],
+      "accepted": true
+    },
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site",
+        "--descriptor",
+        "/tmp/energy",
+        "--descriptor",
+        "/tmp/stdio",
+        "--previous",
+        "/tmp/old"
+      ],
+      "accepted": true
+    },
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site"
+      ],
+      "accepted": false
+    },
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site",
+        "--descriptor"
+      ],
+      "accepted": false
+    },
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site",
+        "--descriptor",
+        "/tmp/energy",
+        "--previous",
+        "/tmp/old",
+        "--previous",
+        "/tmp/two"
+      ],
+      "accepted": false
+    },
+    {
+      "argv": [
+        "dev",
+        "energy-site-export",
+        "/tmp/site",
+        "--descriptor",
+        "/tmp/energy",
+        "--local-bundle"
+      ],
+      "accepted": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "$id":"https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/mutation/set-worksheet-pane/schema.json",
+  "title":"SetWorksheetPane","type":"object","additionalProperties":false,
+  "required":["mutation","worksheet","workbookViewId","revision","freeze"],
+  "properties":{
+    "mutation":{"const":"setWorksheetPane"},
+    "worksheet":{"$ref":"https://json.schemas.assets.semio-tech.com/s/stdio/xlsx/ecma-376/base/cell-vacancy-address.json#/$defs/XlsxWorksheetAddress","x-semio-ui":{"label":{"en":"Worksheet","de":"Arbeitsblatt"},"widget":"hidden"}},
+    "workbookViewId":{"type":"integer","minimum":0,"maximum":4294967295,"x-semio-ui":{"label":{"en":"Workbook view","de":"Arbeitsmappenansicht"},"widget":"hidden"}},
+    "revision":{"type":"string","pattern":"^(missing|[0-9a-f]{16})$","x-semio-ui":{"label":{"en":"View revision","de":"Ansichtsrevision"},"widget":"hidden"}},
+    "freeze":{"type":"boolean","x-semio-ui":{"label":{"en":"Freeze top row","de":"Oberste Zeile fixieren"}}},
+    "restore":{"type":"object","additionalProperties":false,"required":["revision","document"],"properties":{"revision":{"type":"string","pattern":"^(missing|[0-9a-f]{16})$","x-semio-ui":{"label":{"en":"Original revision","de":"Ursprüngliche Revision"},"widget":"hidden"}},"document":{"$ref":"https://json.schemas.assets.semio-tech.com/s/stdio/xml/1.0/base/diff.json","x-semio-ui":{"label":{"en":"Original document","de":"Ursprüngliches Dokument"},"widget":"hidden"}}},"x-semio-ui":{"label":{"en":"Undo restore","de":"Wiederherstellung"},"widget":"hidden"}}
+  }
+}

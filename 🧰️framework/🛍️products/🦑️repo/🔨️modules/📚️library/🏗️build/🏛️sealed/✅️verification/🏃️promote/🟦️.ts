@@ -6,7 +6,7 @@ import{capturedLoaderArgumentsV1}from"../../../📥️source/🔏️closure/🍞
 import{repositoryCommandMemoryCappedV1}from"../../../⌨️command/🧭️selection/🟦️.ts";
 import{acquirePartitionGroupV1,partitionGroupDigestV1,partitionUnusableV1,partitionUsableV1,partitionGroupV1,pinPartitionCandidateV1,releasePartitionPinV1,type PartitionGroupV1}from"../../🔀️partition/📌️retention/🟦️.ts";
 import{leaseGroupPointerV1,rebuildSealedReceiptV1,restoreSealedPointerV1,type SealedResolutionV1,type SealedStagedV1}from"../../📤️promotion/🟦️.ts";
-import{createNxAuthorizerReadSessionV1,NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+import{createNxAuthorizerReadSessionV1,releaseNxAuthorizerReadSessionV1,NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
 import{runSealedDoorV1,type SealedDoorNotStartedV1}from"../../🚦️trampoline/🚀️launch/🟦️.ts";
 import{readSealedLoaderV1,readSealedPointerV1,sealedEntryOfV1,sealedErrorTextV1,sealedLanguagesV1,sealedPolicyV1,sealedTextV1,type SealedEntryV1,type SealedPointerV1,type SealedPolicyV1}from"../../🟦️.ts";
 import{sealedCommitFailureOfV1,sealedRestageableV1,sealedCommitVerdictV1,sealedNotRunOfDoorV1,sealedNotRunOfGroupV1,type SealedNotRunV1,sealedRollbackTextKeyV1,sealedVerifyCommandV1,type SealedStageOutcomeV1,type SealedTestedRecordV1,type SealedVerdictReasonV1}from"../🟦️.ts";
@@ -14,7 +14,7 @@ import{sealedCommitFailureOfV1,sealedRestageableV1,sealedCommitVerdictV1,sealedN
 /** 🔌️ What a verified promotion needs from its environment; a test replaces any of it. */
 export interface VerifiedPromotionDepsV1{
  readonly root:string;readonly door:string;readonly kernels:readonly string[];readonly argv:readonly string[];readonly environment:NodeJS.ProcessEnv;readonly say:(text:string)=>void;
- readonly policy?:SealedPolicyV1;readonly now?:()=>number;readonly parallel?:number;readonly signal?:AbortSignal;
+ readonly policy?:SealedPolicyV1;readonly now?:()=>number;readonly parallel?:number;readonly segmented?:()=>boolean;readonly signal?:AbortSignal;
  readonly stage:(entry:string,generation:NxAuthorizerReadSessionV1)=>Promise<SealedResolutionV1|Readonly<{status:string;pointer:Readonly<{digest:string}>}>>;
  readonly commit:(entry:string,staged:SealedStagedV1,tested:Readonly<Record<string,unknown>>|null)=>Promise<SealedStagedV1>;
  readonly discard:(entry:string,staged:SealedStagedV1)=>unknown;
@@ -43,12 +43,13 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
  const command=sealedVerifyCommandV1(deps.argv,policy),label=(command??[]).join(" ");
  const pointerOf=(entry:string):SealedPointerV1|undefined=>staged.get(entry)?.pointer??readSealedPointerV1(store(entry));
  const maximumGenerationBytes=NX_AUTHORIZER_GENERATION_MAXIMUM_BYTES_V1,generation=createNxAuthorizerReadSessionV1(maximumGenerationBytes);
+ const staging=async(entry:string)=>{if(deps.segmented?.()!==true)return deps.stage(entry,generation);const section=createNxAuthorizerReadSessionV1(maximumGenerationBytes);try{const result=await deps.stage(entry,section);if(section.exhausted())throw Error("authorizer generation byte budget exhausted");return result;}finally{releaseNxAuthorizerReadSessionV1(section);}};
  let exitCode:number|null=null,ran=false,milliseconds=0,candidate:PartitionGroupV1|undefined,pin:string|undefined,ready=false,notRun:SealedNotRunV1|undefined;
  const results:({status:string;result?:SealedStagedV1;error?:unknown}|undefined)[]=entries.map(()=>undefined);let next=0,stopped=false;
  await Promise.all(Array.from({length:Math.min(entries.length,deps.environment.SEMIO_HOST_CAPACITY_GRANT!==undefined?1:deps.parallel??stageParallelOnHostV1(policy,deps.environment))},async()=>{
   while(!stopped&&next<entries.length){
    const index=next++,entry=entries[index]!;
-   try{deps.signal?.throwIfAborted();const result=await deps.stage(entry,generation);results[index]={status:result.status,result:compactStageV1(result as SealedResolutionV1)};if(outcomeOfV1(result.status)==="blocked")stopped=true;}
+   try{deps.signal?.throwIfAborted();const result=await staging(entry);results[index]={status:result.status,result:compactStageV1(result as SealedResolutionV1)};if(outcomeOfV1(result.status)==="blocked")stopped=true;}
    catch(error){results[index]={status:"blocked",error};stopped=true;}
   }
  }));
@@ -70,7 +71,7 @@ export async function promoteVerifiedV1(deps:VerifiedPromotionDepsV1):Promise<nu
   pin=pinPartitionCandidateV1(deps.root,candidate,policy);if(pin!==undefined)break;
   const unusable=partitionUnusableV1(deps.root,candidate,policy);if(unusable===undefined)break;
   if(repairs>=policy.promotion.verify.restageAttempts||!sealedRestageableV1(unusable.kind)||!entries.includes(unusable.entry)){notRun=sealedNotRunOfGroupV1(unusable);break;}
-  try{const again=await deps.stage(unusable.entry,generation),old=staged.get(unusable.entry);statuses.set(unusable.entry,again.status);if(again.status==="staged"){if(old!==undefined&&old.pointer.digest!==again.pointer.digest)try{await deps.discard(unusable.entry,old);}catch{}staged.set(unusable.entry,compactStageV1(again as SealedResolutionV1));}else if(again.status!=="current"&&again.status!=="fresh"&&again.status!=="refreshed"){notRun=sealedNotRunOfGroupV1(unusable);break;}}
+  try{const again=await staging(unusable.entry),old=staged.get(unusable.entry);statuses.set(unusable.entry,again.status);if(again.status==="staged"){if(old!==undefined&&old.pointer.digest!==again.pointer.digest)try{await deps.discard(unusable.entry,old);}catch{}staged.set(unusable.entry,compactStageV1(again as SealedResolutionV1));}else if(again.status!=="current"&&again.status!=="fresh"&&again.status!=="refreshed"){notRun=sealedNotRunOfGroupV1(unusable);break;}}
   catch{if(generation.exhausted()){outcomes.push("blocked");ready=false;}notRun=sealedNotRunOfGroupV1(unusable);break;}
   if(generation.exhausted()){outcomes.push("blocked");ready=false;break;}
   assemble();

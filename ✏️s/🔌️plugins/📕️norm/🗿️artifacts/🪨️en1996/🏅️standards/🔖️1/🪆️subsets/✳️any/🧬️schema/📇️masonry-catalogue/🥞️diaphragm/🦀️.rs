@@ -93,14 +93,24 @@ fn plan_ends(wall: &MasonryWall) -> ((f64, f64), (f64, f64)) {
     ((wall.plan_x_m, wall.plan_y_m), (wall.plan_x_m + wall.length_m * cos, wall.plan_y_m + wall.length_m * sin))
 }
 
-fn axis_of(wall: &MasonryWall) -> PlanAxis {
+/// 🧭️ The plan direction a wall runs along.
+pub fn axis_of(wall: &MasonryWall) -> PlanAxis {
     let (a, b) = plan_ends(wall);
     if (b.0 - a.0).abs() >= (b.1 - a.1).abs() { PlanAxis::X } else { PlanAxis::Y }
+}
+
+/// 📍️ Position [m] of the middle of a wall across the plan direction it braces.
+pub fn line_position_m(wall: &MasonryWall, axis: PlanAxis) -> f64 {
+    let (a, b) = plan_ends(wall);
+    if axis == PlanAxis::X { 0.5 * (a.1 + b.1) } else { 0.5 * (a.0 + b.0) }
 }
 
 /// 📐️ In-plane deflections of the diaphragm as a shear beam of rigidity `rigidity` [N] loaded uniformly by `force` and carried by wall springs `(position, stiffness)`: an axial bar of that rigidity on spring supports solved by the shared mechanics kernel ([`mechanics::Analysis`]) on a uniform mesh refined by the spring positions; `(position, displacement)` per station, empty when the kernel refuses the model.
 pub fn deflections(span: (f64, f64), rigidity: f64, springs: &[(f64, f64)], force: f64) -> Vec<(f64, f64)> {
     let length = span.1 - span.0;
+    if !(length > 0.0 && length.is_finite()) {
+        return Vec::new();
+    }
     let mut stations: Vec<f64> = (0..NODES).map(|i| span.0 + length * i as f64 / (NODES - 1) as f64).collect();
     stations.extend(springs.iter().map(|s| s.0.clamp(span.0, span.1)));
     stations.sort_by(f64::total_cmp);
@@ -131,7 +141,11 @@ pub fn deflections(span: (f64, f64), rigidity: f64, springs: &[(f64, f64)], forc
     solved.map_or_else(|_| Vec::new(), |result| stations.iter().zip(&result.displacements).map(|(s, d)| (*s, d.u[0])).collect())
 }
 
-fn displacement_at(w: &[(f64, f64)], s: f64) -> f64 {
+/// 📏️ The displacement at `s`, linear between the stations of `w` and constant beyond them; one station holds everywhere, none is 0.
+pub fn displacement_at(w: &[(f64, f64)], s: f64) -> f64 {
+    if w.len() < 2 {
+        return w.first().map_or(0.0, |p| p.1);
+    }
     let i = w.partition_point(|p| p.0 <= s).clamp(1, w.len() - 1);
     let ((s_a, w_a), (s_b, w_b)) = (w[i - 1], w[i]);
     w_a + (w_b - w_a) * ((s - s_a) / (s_b - s_a).max(1e-12)).clamp(0.0, 1.0)
@@ -172,6 +186,29 @@ pub fn tributary_fractions(span: (f64, f64), springs: &[(f64, f64)]) -> Vec<f64>
     out
 }
 
+/// 🧱️ The walls that brace a plan direction: load-bearing or shear walls parallel to it.
+fn bracing_walls(walls: &[MasonryWall], axis: PlanAxis) -> Vec<&MasonryWall> {
+    walls.iter().filter(|w| !matches!(w.wall_type, WallType::NonLoadBearing) && axis_of(w) == axis).collect()
+}
+
+/// 🕳️ The open row of a building whose floor could be classified, because at least two walls brace one direction, but no wall declares a diaphragm stiffness.
+fn undeclared_stiffness(annex: AnnexChoice, walls: &[MasonryWall]) -> Option<CheckResult> {
+    if walls.iter().any(|w| w.diaphragm_stiffness_n_per_m > 0.0) {
+        return None;
+    }
+    let first = *[PlanAxis::X, PlanAxis::Y].into_iter().map(|axis| bracing_walls(walls, axis)).find(|bracing| bracing.len() > 1)?.first()?;
+    let subject = SubjectRef::new(&first.id, wall_path(first, "diaphragmStiffnessNPerM"), loc("Building", "Gebäude"));
+    Some(CheckResult::assess("en1996.input.diaphragmStiffnessNPerM.building", "EN 1998-1", clause("EN 1998-1", "§4.3.1", "4.3.1"), subject.clone(), loc("Diaphragm stiffness is entered", "Scheibensteifigkeit ist angegeben"))
+        .evidence_only(CheckStatus::UnverifiedBasis)
+        .annex(annex)
+        .explanation(loc(
+            "Diaphragm in-plane stiffness = 0 at every wall: the floor diaphragm is not classified as rigid or flexible. The 0 may be meant or forgotten.",
+            "Scheibensteifigkeit der Decke = 0 an allen Wänden: Die Deckenscheibe ist nicht als starr oder verformbar eingestuft. Die 0 kann gewollt oder vergessen sein.",
+        ))
+        .remedy(Remedy::advisory(subject, loc("Enter the diaphragm in-plane stiffness at one wall of the building.", "Die Scheibensteifigkeit der Decke an einer Wand des Gebäudes eingeben.")))
+        .build())
+}
+
 /// 🥞️ The diaphragms of the document, one per plan direction braced by at least two walls: the weakest declared diaphragm stiffness `G t` acts over the plan depth in the load direction, the storey shear is the sum of the declared in-plane wall shears (a unit force when none is declared), and the plan frame is the envelope of all wall ends. Empty when no wall declares a diaphragm stiffness.
 pub fn diaphragms(annex: AnnexChoice, walls: &[MasonryWall]) -> Vec<Diaphragm> {
     let g_t = walls.iter().map(|w| w.diaphragm_stiffness_n_per_m).filter(|k| *k > 0.0).fold(f64::INFINITY, f64::min);
@@ -185,15 +222,14 @@ pub fn diaphragms(annex: AnnexChoice, walls: &[MasonryWall]) -> Vec<Diaphragm> {
     let range = |pick: fn(&(f64, f64)) -> f64| ends.iter().map(pick).fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), v| (lo.min(v), hi.max(v)));
     let (x_range, y_range) = (range(|p| p.0), range(|p| p.1));
     [PlanAxis::X, PlanAxis::Y].into_iter().filter_map(|axis| {
-        let bracing: Vec<&MasonryWall> = walls.iter().filter(|w| !matches!(w.wall_type, WallType::NonLoadBearing) && axis_of(w) == axis).collect();
+        let bracing = bracing_walls(walls, axis);
         if bracing.len() < 2 {
             return None;
         }
         let (span, along) = if axis == PlanAxis::X { (y_range, x_range) } else { (x_range, y_range) };
         let depth_m = (along.1 - along.0).max(1e-3);
         let springs: Vec<(f64, f64)> = bracing.iter().map(|w| {
-            let (a, b) = plan_ends(w);
-            (if axis == PlanAxis::X { 0.5 * (a.1 + b.1) } else { 0.5 * (a.0 + b.0) }, wall_stiffness_n_per_m(annex, w))
+            (line_position_m(w, axis), wall_stiffness_n_per_m(annex, w))
         }).collect();
         let declared_n: f64 = bracing.iter().map(|w| w.in_plane_shear_n.abs()).sum();
         let force_n = if declared_n > 0.0 { declared_n } else { 1.0 };
@@ -248,11 +284,12 @@ fn class_words(class: DiaphragmClass) -> (&'static str, &'static str) {
     }
 }
 
-/// 🥞️ The diaphragm checks of the document: per direction the classification (utilisation = displacement ratio against 1.10, a warning above with the stiffness that makes the diaphragm rigid as remedy). The shear distribution that follows the classification is read by the bracing case of the walls (M-21, [`bracing_case`]).
+/// 🥞️ The diaphragm checks of the document: one open row without any declared stiffness, else per direction the classification (utilisation = displacement ratio against 1.10, a warning above with the stiffness that makes the diaphragm rigid as remedy). The shear distribution that follows the classification is read by the bracing case of the walls (M-21, [`bracing_case`]).
 pub fn diaphragm_checks(annex: AnnexChoice, walls: &[MasonryWall]) -> Vec<CheckResult> {
     let part = "EN 1998-1";
-    let mut out = Vec::new();
-    for d in diaphragms(annex, walls) {
+    let mut out: Vec<CheckResult> = undeclared_stiffness(annex, walls).into_iter().collect();
+    let (found, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| diaphragms(annex, walls));
+    for d in found {
         let weakest = walls.iter().filter(|w| w.diaphragm_stiffness_n_per_m > 0.0).min_by(|a, b| a.diaphragm_stiffness_n_per_m.total_cmp(&b.diaphragm_stiffness_n_per_m)).expect("a declared stiffness");
         let subject = SubjectRef::new(&weakest.id, wall_path(weakest, "diaphragmStiffnessNPerM"), loc(&weakest.label_en, &weakest.label_de));
         let (class_en, class_de) = class_words(d.class);
@@ -262,11 +299,12 @@ pub fn diaphragm_checks(annex: AnnexChoice, walls: &[MasonryWall]) -> Vec<CheckR
             .annex(annex)
             .explanation(loc(
                 &format!("Direction {axis}, {} bracing walls: G t = {:.3e} N/m over {:.2} m; diaphragm deflection {:.3} mm against the average wall drift {:.3} mm (rigid assumption {:.3} mm); largest displacement {:.3} times the rigid one against {RIGID_RATIO:.2}: {class_en}. Walls without openings, fixed at both floors; unverified NDP basis: m95.diaphragm-ratio.", d.walls.len(), d.g_t_n_per_m, d.depth_m, d.deflection_m * 1e3, d.mean_drift_m * 1e3, d.rigid_drift_m * 1e3, d.ratio),
-                &format!("Richtung {axis}, {} aussteifende Wände: G t = {:.3e} N/m über {:.2} m; Scheibenverformung {:.3} mm gegenüber der mittleren Wandverschiebung {:.3} mm (starre Annahme {:.3} mm); größte Verschiebung {:.3}-fach der starren gegenüber {RIGID_RATIO:.2}: {class_de}. Wände ohne Öffnungen, beidseitig an den Decken eingespannt; ungeprüfte NDP-Grundlage: m95.diaphragm-ratio.", d.walls.len(), d.g_t_n_per_m, d.depth_m, d.deflection_m * 1e3, d.mean_drift_m * 1e3, d.rigid_drift_m * 1e3, d.ratio),
+                &format!("Richtung {axis}, {} aussteifende Wände: G t = {} N/m über {} m; Scheibenverformung {} mm gegenüber der mittleren Wandverschiebung {} mm (starre Annahme {} mm); größte Verschiebung {}-fach der starren gegenüber {}: {class_de}. Wände ohne Öffnungen, beidseitig an den Decken eingespannt; ungeprüfte NDP-Grundlage: m95.diaphragm-ratio.", d.walls.len(), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", d.g_t_n_per_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.depth_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.deflection_m * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.mean_drift_m * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.rigid_drift_m * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.ratio)), semio_s_plugin_norm_compliance::german_number(format_args!("{RIGID_RATIO:.2}"))),
             ))
             .status(CheckStatus::Pass)
             .warn_above(1.0)
-            .ndp(NDP_RATIO);
+            .ndp(NDP_RATIO)
+            .ndps(&reads);
         if d.class == DiaphragmClass::Flexible {
             let springs = d.springs.clone();
             let need = solve_threshold(d.g_t_n_per_m, 1.0e12, 1.0e5, |g| displacement_ratio(d.span_m, g * d.depth_m, &springs) <= RIGID_RATIO);
@@ -307,6 +345,15 @@ mod tests {
         let mid = displacement_at(&w, 0.5 * l);
         assert!((mid - want).abs() < 1e-6 * want, "{mid} against {want}");
         assert!((w[0].1 - f / (2.0 * k)).abs() < 1e-6 * want);
+    }
+
+    #[test]
+    fn a_profile_of_one_station_or_a_span_without_extent_does_not_panic() {
+        assert_eq!(displacement_at(&[(2.0, 0.5)], 7.0), 0.5);
+        assert_eq!(displacement_at(&[], 7.0), 0.0);
+        for span in [(1.0, 1.0), (2.0, 1.0), (f64::NAN, 1.0)] {
+            assert!(deflections(span, 1.0e8, &[(1.0, 1.0e8)], 1.0).is_empty(), "{span:?}");
+        }
     }
 
     #[test]
@@ -354,6 +401,9 @@ mod tests {
     fn nothing_is_classified_without_a_declared_stiffness_or_with_a_single_bracing_wall() {
         assert!(diaphragms(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0])).is_empty());
         assert!(diaphragms(AnnexChoice::De, &walls(1.0e8, [1.0, 1.0], [6.0, 6.0])[..1]).is_empty());
+        let open = diaphragm_checks(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0]));
+        assert_eq!(open.iter().map(|c| (c.id.as_str(), c.status, c.subject.path.as_str())).collect::<Vec<_>>(), [("en1996.input.diaphragmStiffnessNPerM.building", CheckStatus::UnverifiedBasis, "walls[id=w0].diaphragmStiffnessNPerM")]);
+        assert!(diaphragm_checks(AnnexChoice::De, &walls(0.0, [1.0, 1.0], [6.0, 6.0])[..1]).is_empty());
     }
 
     #[test]

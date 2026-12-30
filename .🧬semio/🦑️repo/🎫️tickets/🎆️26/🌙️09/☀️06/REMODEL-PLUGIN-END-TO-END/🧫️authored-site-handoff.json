@@ -1,0 +1,36 @@
+{
+  "groups": [
+    "canonical",
+    "webkit",
+    "firefox",
+    "reopen",
+    "webkit-reopen",
+    "shell",
+    "samples",
+    "documents",
+    "media",
+    "storage",
+    "editing",
+    "video",
+    "reconstruct",
+    "large-reopen",
+    "recovery"
+  ],
+  "directRecovery": [
+    "authored-download-500"
+  ],
+  "splitRecovery": [
+    "authored-download-500",
+    "authored-download-corrupt"
+  ],
+  "origin": "http://127.0.0.1:39505/",
+  "differentOrigin": "http://127.0.0.1:39506/",
+  "badStep": "shell-reopen-finished-german",
+  "recoveryPart": "/semio-parts/5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a.gzpart",
+  "recoveryMessage": {
+    "500": "The app could not be started.",
+    "corrupt": "Die Anwendung konnte nicht gestartet werden."
+  },
+  "format": "split-gzip",
+  "bytes": 19
+}

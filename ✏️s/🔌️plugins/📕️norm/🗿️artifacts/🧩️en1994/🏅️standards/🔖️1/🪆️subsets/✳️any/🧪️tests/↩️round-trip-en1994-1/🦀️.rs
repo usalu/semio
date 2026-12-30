@@ -1,4 +1,4 @@
-//! 🦀️ EN 1994 mutation round trip — the Rust SUBJECT adapter. The committed mutation is applied by the production dispatch and undone by its own computed inverse; the before-snapshot must be restored exactly. The independent Python mutation vocabulary answers the same rows in the oracle role. Step plumbing is the shared norm step layer (`✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps`).
+//! 🦀️ EN 1994 mutation round trip — the Rust SUBJECT adapter. The committed mutation is applied by the production dispatch and undone by its own computed inverse, applied from its last step to its first as the store does; the before-snapshot must be restored exactly. The independent Python mutation vocabulary answers the same rows in the oracle role. Step plumbing is the shared norm step layer (`✏️s/🔌️plugins/📕️norm/🔮️oracles/🥒️steps`).
 
 use semio_repo_test_host::Adapter;
 
@@ -22,7 +22,7 @@ mod subject {
             let (mut current, _) = apply_en1994_mutation(&base, &mutation).map_err(|error| format!("forward mutation: {error}"))?;
             let moved = current != base;
             let steps = inverse_en1994_mutation(&mutation, &base).map_err(|error| format!("computed inverse: {error}"))?;
-            for step in &steps {
+            for step in steps.iter().rev() {
                 current = apply_en1994_mutation(&current, step).map_err(|error| format!("inverse step: {error}"))?.0;
             }
             Ok(moved && !steps.is_empty() && current == base)

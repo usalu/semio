@@ -14,7 +14,7 @@ async fn canvas_pointer_up_direct_pick_selects_inline() {
     settled(&mut app, DrawingCommand::AddLayer(add_layer::AddLayer { kind: "shape:rect".into() }), &meta).await;
     let rect_id = last_layer_id(&app);
     settled(&mut app, DrawingCommand::SetCamera(set_camera::SetCamera { camera: store::Viewport2d { x: 0.0, y: 0.0, zoom: 1.0 } }), &meta).await;
-    let (result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 110.0, y: 110.0, width: 200.0, height: 200.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
+    let (result, receipt) = settled(&mut app, DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 110.0, y: 110.0, width: 200.0, height: 200.0, shift: false, ctrl: false, meta: false, cancelled: false }), &meta).await;
     assert!(result.mutations.is_empty(), "a direct pick is not a document operation");
     assert!(!receipt.effects.iter().any(|effect| matches!(effect, Effect::ReplayShellCommand { .. })), "interactionSelect is folded in-reactor, never handed to the host: {:?}", receipt.effects);
     assert_eq!(selected_strokes(&app).await, vec![rect_id], "the picked rect is selected inside the carrying operation");
@@ -114,6 +114,33 @@ async fn drawing_io_declares_vector_out_and_export_media_covers_both_ports() {
     assert!(json.starts_with("<svg"));
     assert!(DrawingPlayApp::export_media("artifact:out", &doc).is_ok());
     assert!(matches!(DrawingPlayApp::export_media("unknown:out", &doc), Err(MediaError::NotImplemented)));
+}
+
+
+#[test]
+fn vector_out_from_a_screen_plan_embeds_the_exact_imported_file() {
+    use semio_s_artifact_draw_drawing_model::{create_drawing_image_layer, default_drawing_document, identity::DrawingIdentity, picture_pixels};
+    use semio_s_artifact_draw_drawing_scene::preparation::testkit;
+
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../../../🧪️tests/🧫️fixtures/🎬️scene/🧹️retire/📏️physical/🔣️.json")).unwrap();
+    let source = &fixture["originalIndexedPng"];
+    let hex = source["originalHex"].as_str().unwrap();
+    let imported: Vec<u8> = (0..hex.len()).step_by(2).map(|from| u8::from_str_radix(&hex[from..from+2], 16).unwrap()).collect();
+    let mut document = default_drawing_document("vector-image", None);
+    document.assets.insert("photo", serde_json::from_value(serde_json::json!({
+        "width": source["width"], "height": source["height"], "mediaType": "image/png",
+        "source": {"kind": "inline", "hash": picture_pixels::content_hash(&imported), "data": semio_framework_value::bytes::encode_base64(&imported)},
+    })).unwrap());
+    document.layers = vec![create_drawing_image_layer(DrawingIdentity::admit("photo-layer".to_owned().into()).unwrap(), "Photo", "photo")].into();
+
+    let screen = testkit::scene_plan(&document);
+    assert!(screen.assets[0].picture.as_ref().unwrap().file.is_none());
+    let media = semio_s_artifact_draw_drawing_editor::drawing_vector_media(Some(&screen), &document).unwrap();
+    let MediaPayload::Structured { json, .. } = media.payload else { panic!("expected structured svg payload") };
+    let (_, uri) = json.split_once("data:image/png;base64,").unwrap();
+    let (encoded, _) = uri.split_once('"').unwrap();
+    assert_eq!(semio_framework_value::bytes::decode_base64(encoded).unwrap(), imported);
+    testkit::scene_wallet().close_owned(screen);
 }
 
 /// 🎯️ The status line counts the selection, so every verb that moves it refreshes the engagements; a hover repaints the canvas alone.

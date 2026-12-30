@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
 
 semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1999ViewBoundedCommandJobFactory, En1999Viewer);
 
-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1999Viewer, En1999ViewCommand, owner = "norm-eurocode-materials", variant = "en1999", report = |d: &En1999Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), scene = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1999_scene::live_scene_of(d, r), diagrams = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1999", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1999_scene::diagrams(d, r, focus)).to_vec());
+semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1999Viewer, En1999ViewCommand, owner = "norm-eurocode-materials", variant = "en1999", report = |d: &En1999Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), scene = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1999_scene::live_scene_of(d, r), diagrams = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1999", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1999_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(En1999Viewer, cases = crate::handcrafted::selection_cases::cases);
 //#endregion 🔖️Command
 
 //#region 🔖️Viewer
@@ -139,20 +141,16 @@ impl ArtifactViewer for En1999Viewer {
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("en1999").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
-            _ => match handcrafted::role_of_body(true, body_key) {
-                Some(role) => {
-                    let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner()));
-                    let ctx = handcrafted::Ctx { document: doc.snapshot, report: &report, selected: &[], controller: None, meta_fn: Some(field_meta::en1999_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
-                    match handcrafted::render(role, body_key, &ctx) {
-                        Some(built) => built.map(semio_plugin::built_to_component_tree),
-                        None => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
-                    }
-                }
-                None => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
-            },
+            key if StandardWindows::viewer("en1999").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1999_field_meta)).map(semio_plugin::built_to_component_tree),
+            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
         }
     }
+}
+
+/// 🖐️ A signature window of the viewer for the selected member; `None` for any other body.
+fn signature_window(body_key: &str, document: &En1999Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+    let ctx = handcrafted::Ctx { document, report: &frame.report, selected: &frame.selection.entities, controller: None, meta_fn: Some(field_meta::en1999_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
+    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx)
 }
 //#endregion 🔖️Viewer
 

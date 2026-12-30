@@ -1,0 +1,151 @@
+{
+  "limit": 8000,
+  "cases": [
+    {
+      "name": "interleaved cancellation preserves other charge",
+      "saved": 7000,
+      "steps": [
+        [
+          "reserve",
+          "a",
+          300,
+          true,
+          7300
+        ],
+        [
+          "reserve",
+          "b",
+          200,
+          true,
+          7500
+        ],
+        [
+          "cancel",
+          "a",
+          true,
+          7200
+        ],
+        [
+          "commit",
+          "b",
+          true,
+          7200
+        ],
+        [
+          "cancel",
+          "b",
+          false,
+          7200
+        ]
+      ]
+    },
+    {
+      "name": "refusal and zero-byte capacity check",
+      "saved": 7500,
+      "steps": [
+        [
+          "reserve",
+          "a",
+          1,
+          false,
+          7500
+        ],
+        [
+          "reserve",
+          "z",
+          0,
+          true,
+          7500
+        ],
+        [
+          "cancel",
+          "z",
+          true,
+          7500
+        ]
+      ]
+    },
+    {
+      "name": "reset invalidates the old reservation",
+      "saved": 7000,
+      "steps": [
+        [
+          "reserve",
+          "a",
+          300,
+          true,
+          7300
+        ],
+        [
+          "reset",
+          1000,
+          1000
+        ],
+        [
+          "commit",
+          "a",
+          false,
+          1000
+        ],
+        [
+          "cancel",
+          "a",
+          false,
+          1000
+        ],
+        [
+          "reserve",
+          "b",
+          300,
+          true,
+          1300
+        ],
+        [
+          "commit",
+          "b",
+          true,
+          1300
+        ]
+      ]
+    },
+    {
+      "name": "large edit reserve ceiling",
+      "saved": 2000,
+      "steps": [
+        [
+          "reserve",
+          "a",
+          5000,
+          true,
+          7000
+        ],
+        [
+          "reserve",
+          "b",
+          5000,
+          false,
+          7000
+        ],
+        [
+          "cancel",
+          "a",
+          true,
+          2000
+        ]
+      ]
+    },
+    {
+      "name": "zero-byte growth still refuses an overfull archive",
+      "saved": 7501,
+      "steps": [
+        [
+          "reserve",
+          "z",
+          0,
+          false,
+          7501
+        ]
+      ]
+    }
+  ]
+}

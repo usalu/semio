@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "stdout": 31, "stderr": 19, "accepted": true },
+    { "stdout": 16777088, "stderr": 0, "accepted": true },
+    { "stdout": 8388544, "stderr": 8388545, "accepted": false }
+  ],
+  "paths": {
+    "files": ["lib/🧪️tests/🟦️.ts", "✏️s/🧑‍💻dev/📖️stories/🎭️shell/🧪️.story.tsx", "🌎️hub/🔨️modules/🛡️admin/🟦️.tsx"],
+    "errorsEach": 1200,
+    "cuts": 8
+  }
+}

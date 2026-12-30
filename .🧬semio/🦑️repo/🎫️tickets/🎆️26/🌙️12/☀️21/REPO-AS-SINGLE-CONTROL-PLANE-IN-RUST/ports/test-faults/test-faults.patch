@@ -1,0 +1,196 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-scope/🟦️.ts
+@@ -0,0 +1,20 @@
++import {readFileSync} from "node:fs";
++import {dirname,resolve} from "node:path";
++import ts from "typescript";
++
++/** 🧩️ Every value a source module imports, by its local name and loaded from the real module, so a test that evaluates one declaration of that module keeps working when the declaration starts to use another import; `replaced` names the collaborators the test stands in for.
++ * @see ./🧪️tests/🟦️.ts */
++export async function extractedScopeV1(source:string,replaced:Readonly<Record<string,unknown>>):Promise<Record<string,unknown>>{
++ const scope:Record<string,unknown>={},tree=ts.createSourceFile(source,readFileSync(source,"utf8"),ts.ScriptTarget.Latest,true);
++ for(const statement of tree.statements){
++  if(!ts.isImportDeclaration(statement)||!statement.importClause||statement.importClause.isTypeOnly)continue;
++  const specifier=(statement.moduleSpecifier as ts.StringLiteral).text,clause=statement.importClause,bound=clause.namedBindings;
++  const named=bound&&ts.isNamedImports(bound)?bound.elements.filter(element=>!element.isTypeOnly).map(element=>[element.name.text,(element.propertyName??element.name).text] as const):[];
++  const wanted=[...clause.name?[[clause.name.text,"default"] as const]:[],...named].filter(([local])=>!(local in replaced));
++  if(!wanted.length&&!(bound&&ts.isNamespaceImport(bound)&&!(bound.name.text in replaced)))continue;
++  const loaded=await import(specifier.startsWith(".")?resolve(dirname(source),specifier):specifier) as Record<string,unknown>;
++  if(bound&&ts.isNamespaceImport(bound))scope[bound.name.text]=loaded;
++  for(const[local,exported]of wanted)scope[local]=loaded[exported];
++ }
++ return{...scope,...replaced};
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-scope/🧪️tests/🟦️.ts
+@@ -0,0 +1,20 @@
++import {expect,test} from "bun:test";
++import {readFileSync} from "node:fs";
++import {join} from "node:path";
++import ts from "typescript";
++import {extractedScopeV1} from "../🟦️.ts";
++
++const source=join(import.meta.dir,"🧫️fixtures","🟦️.ts");
++
++test("an evaluated declaration sees what its module imports, as the module itself runs it",async()=>{
++ const tree=ts.createSourceFile(source,readFileSync(source,"utf8"),ts.ScriptTarget.Latest,true),node=tree.statements.find(ts.isFunctionDeclaration)!;
++ const body=ts.transpile(node.getText(tree),{target:ts.ScriptTarget.ESNext}).replace("export ",""),scope=await extractedScopeV1(source,{});
++ const evaluated=new Function(...Object.keys(scope),body+";return describedV1;")(...Object.values(scope)) as (value:string)=>string;
++ expect(Object.keys(scope).sort()).toEqual(["basename","joined","os"]);
++ expect(evaluated("x/y")).toBe((await import("./🧫️fixtures/🟦️.ts")).describedV1("x/y"));
++});
++
++test("a replaced collaborator stands in for the imported one",async()=>{
++ const scope=await extractedScopeV1(source,{basename:()=>"z",extra:1});
++ expect((scope.basename as ()=>string)()).toBe("z");expect(scope.extra).toBe(1);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-scope/🧪️tests/🧫️fixtures/🟦️.ts
+@@ -0,0 +1,6 @@
++import {join as joined,basename} from "node:path";
++import * as os from "node:os";
++import type {Stats} from "node:fs";
++
++/** 🧫️ A declaration that uses a renamed, a plain and a namespace import. */
++export function describedV1(value:string):string{return joined(os.EOL===""?"":"a",basename(value));}
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🏃️run/🟦️.ts
+@@ -209,6 +209,11 @@
+   return index < args.length ? index : -1;
+ }
+ 
++/** 🧩️ The arguments a tool is started with: the declared prefix, what the caller passed (already sealed) and the declared suffix. */
++export function composedToolArgumentsV1(resolution: Readonly<{ prefix: readonly string[]; suffix?: readonly string[] }>, args: readonly string[]): string[] {
++  return [...resolution.prefix, ...args, ...resolution.suffix ?? []];
++}
++
+ /** 🧷️ The arguments of a registered tool run: a Cargo run reads every lockfile under `--locked`, so no build, check, test, doc, run or metadata rewrites a `Cargo.lock` in the shared worktree; every other tool and command keeps its arguments.
+  * @see ../../🦀️cargo-workspace/🔒️lock/🧷️locked-arguments/🧬️schema/🔣️.json */
+ function sealedToolArgumentsV1(entry: ToolEntryV1, options: ToolRunOptionsV1, args: readonly string[]): readonly string[] {
+@@ -226,7 +231,7 @@
+   const commandName = delegated ? toolCommandNameV1(args[offset]!) : requested;
+   const sealed = owner.id === "cargo" && commandName === "cargo" ? [...args.slice(0, delegated ? offset + 1 : 0), ...lockedCargoArgumentsV1(delegated ? args.slice(offset + 1) : args)] : args;
+   const commandArgs = delegated ? sealed.slice(offset + 1) : sealed;
+-  const fullArguments = [...resolution.prefix, ...sealed, ...resolution.suffix ?? []];
++  const fullArguments = composedToolArgumentsV1(resolution, sealed);
+   const declaredCapacity = owner.capacity.rules?.find(rule => rule.command === commandName
+     && (!rule.exactArguments || rule.argumentsPrefix.length === commandArgs.length)
+     && rule.argumentsPrefix.every((value, index) => commandArgs[index] === value)) ?? owner.capacity;
+@@ -245,7 +250,7 @@
+       const limitMessage = (bytes: number) => toolMessageV1("outputLimit", {tool: entry.id, bytes}, language, registry);
+       if (options.expectedProbe !== undefined) {
+         if (entry.probe === undefined) throw new ToolErrorV1("failed", entry.id, toolMessageV1("failed", {tool: entry.id, status: "probe"}, language, registry));
+-        const probe = await capture(command, [...resolution.prefix, ...entry.probe.arguments, ...resolution.suffix ?? []], cwd, childEnvironment,
++        const probe = await capture(command, composedToolArgumentsV1(resolution, entry.probe.arguments), cwd, childEnvironment,
+           {...options, input: undefined, onStdoutChunk: undefined, maxBuffer: 4096, timeout: 10000}, label, limitMessage);
+         const observed=options.firstProbeLine?probe.stdout.split(/\r?\n/u,1)[0]?.trim():probe.stdout.trim();
+         if (probe.status !== 0 || probe.signal !== null || observed !== options.expectedProbe) {
+@@ -283,7 +288,7 @@
+       return execute(environment, fullArguments);
+     }
+     const prefix = delegated ? args.slice(0, offset + 1) : [];
+-    return execute(grant.environment, [...resolution.prefix, ...prefix, ...capCargoGrantJobsV1(commandArgs, grant.jobs), ...resolution.suffix ?? []]);
++    return execute(grant.environment, composedToolArgumentsV1(resolution, [...prefix, ...capCargoGrantJobsV1(commandArgs, grant.jobs)]));
+   }, options.signal);
+ }
+ 
+@@ -297,8 +302,8 @@
+ export function runToolSyncV1(toolId: string, args: readonly string[], options: ToolRunOptionsV1 = {}): ToolSyncResultV1<string | Buffer> {
+   const { entry, registry, language, resolution, environment, cwd } = prepare(toolId, options);
+   const sealed = sealedToolArgumentsV1(entry, options, args);
+-  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
+-  const result = spawnSync(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], {
++  requireExplicitBunTestOperandsV1(resolution.command!, composedToolArgumentsV1(resolution, sealed), cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
++  const result = spawnSync(resolution.command!, composedToolArgumentsV1(resolution, sealed), {
+     cwd, env: environment, encoding: options.encoding ?? "buffer", maxBuffer: options.maxBuffer ?? 64 * 1024 * 1024, windowsHide: true,
+     ...options.stdio === undefined ? {} : { stdio: options.stdio }, ...options.timeout ? { timeout: options.timeout } : {}, ...options.killSignal === undefined ? {} : { killSignal: options.killSignal }, ...options.input === undefined ? {} : { input: options.input },
+   });
+@@ -311,15 +316,15 @@
+ export function startToolV1(toolId: string, args: readonly string[], options: ToolRunOptionsV1 = {}): ChildProcessByStdio<Writable, Readable, Readable> {
+   const { entry, resolution, environment, cwd } = prepare(toolId, options);
+   const sealed = sealedToolArgumentsV1(entry, options, args);
+-  requireExplicitBunTestOperandsV1(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
+-  return spawn(resolution.command!, [...resolution.prefix, ...sealed, ...resolution.suffix ?? []], {
++  requireExplicitBunTestOperandsV1(resolution.command!, composedToolArgumentsV1(resolution, sealed), cwd, environment, testCheckoutRootV1(cwd, environment as NodeJS.ProcessEnv) ?? cwd);
++  return spawn(resolution.command!, composedToolArgumentsV1(resolution, sealed), {
+     cwd, env: environment, windowsHide: true, ...options.stdio === undefined ? {} : { stdio: options.stdio }, ...options.detached === undefined ? {} : { detached: options.detached }, ...options.signal === undefined ? {} : { signal: options.signal },
+     ...options.timeout ? { timeout: options.timeout } : {}, ...options.killSignal === undefined ? {} : { killSignal: options.killSignal },
+   }) as ChildProcessByStdio<Writable, Readable, Readable>;
+ }
+ 
+ const PROBE_MILLISECONDS = 10_000;
+-const probeArguments = (entry: ToolEntryV1, resolution: ToolResolutionV1): readonly string[] => [...resolution.prefix, ...entry.probe!.arguments, ...resolution.suffix ?? []];
++const probeArguments = (entry: ToolEntryV1, resolution: ToolResolutionV1): readonly string[] => composedToolArgumentsV1(resolution, entry.probe!.arguments);
+ const probeVersion = (entry: ToolEntryV1, stdout: string, stderr: string, succeeded: boolean): string | null => {
+   const match = new RegExp(entry.probe!.pattern, "mu").exec(`${stdout}\n${stderr}`);
+   return succeeded && match !== null ? match[1] ?? match[0] : null;
+--- a/🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🔎️resolve/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧰️tools/🧪️tests/🔎️resolve/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {resolve,dirname,join} from "node:path";
++import {composedToolArgumentsV1} from "../../🏃️run/🟦️.ts";
+ import {fileURLToPath} from "node:url";
+ import Ajv from "ajv";
+ import _ from "lodash";
+@@ -190,8 +191,7 @@
+   expect(oraclePrefix).toEqual(row.expected.prefix);expect({command:actual.command,prefix:actual.prefix,suffix:actual.suffix??[]}).toEqual(row.expected);expect<unknown>(actual.source).toBe(row.source);
+  });
+  test("execution preserves prefix, caller arguments and suffix",()=>{
+-  const source=ts.createSourceFile("run.ts",readFileSync(new URL("../../🏃️run/🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),nodes:ts.VariableDeclaration[]=[];const visit=(node:ts.Node)=>{if(ts.isVariableDeclaration(node))nodes.push(node);ts.forEachChild(node,visit);};visit(source);const expression=(name:string)=>nodes.find(node=>node.name.getText(source)===name)!.initializer!.getText(source);
+-  for(const row of invocationCases.composition){const actual=runInNewContext(expression("fullArguments"),{resolution:{prefix:row.prefix,suffix:row.suffix},args:row.args}),oracle=_.concat(row.prefix,row.args,row.suffix);expect(JSON.parse(JSON.stringify(actual))).toEqual(row.expected);expect(oracle).toEqual(row.expected);}
++  for(const row of invocationCases.composition){const actual=composedToolArgumentsV1({prefix:row.prefix,suffix:row.suffix},row.args),oracle=_.concat(row.prefix,row.args,row.suffix);expect(actual).toEqual(row.expected);expect(oracle).toEqual(row.expected);}
+  });
+  test("a declared alias captures its primary pin exactly once",()=>{
+   const row=invocationCases.invocation;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🥇️generation-handover/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🥇️generation-handover/🟦️.ts
+@@ -36,7 +36,7 @@
+   expect(oracle.pid).toBe(fixture.expectedPid);
+   expect(found?.pid).toBe(fixture.expectedPid);
+   expect(olderBusyServiceV1({directory:"/unused",tag:fixture.tag,since:0,nowMs:0,identity,list:()=>fixture.descriptors.map(row=>row.name),read:name=>({...fixture.descriptors.find(row=>row.name===name)!,identity}),alive:()=>true})).toBeUndefined();
+- }finally{}
++ }finally{db.close();}
+ });
+ 
+ test("a handover refuses the queued load with the typed error and leaves the running worker alone, and a restart after it is handed over too",async()=>{
+@@ -83,25 +83,23 @@
+ 
+ 
+ test("held and predecessor heartbeats are not observed work, but a worker event is",async()=>{
+- try{
+-  for(const {kind,observed:expected} of fixture.waitDecisions){
+-   const controller=new AbortController(),seen:{key:string;observed:unknown}[]=[];
+-   const waitingFixture=kind==="predecessor"?harness(()=>({pid:77,busy:1})):harness(undefined,undefined,()=>({level:"danger",trigger:"compressed"}));
+-   const run=waitingFixture.pool.run({root:"/tmp/hold-"+kind},{signal:controller.signal,onProgress:(_ms:number,detail:any,observed:unknown)=>{if(detail?.decision)seen.push({key:detail.decision.key,observed});}}).catch(()=>undefined);
+-   try{
+-    await wait(100);const waits=seen.filter(row=>row.key===kind);expect(waits.length).toBeGreaterThan(1);expect(waits.every(row=>row.observed===expected)).toBe(true);
+-    expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
+-   }finally{controller.abort(new Error("stop"));await run;await waitingFixture.pool.close();}
+-  }
+-  const workerFixture=harness(),seen:unknown[]=[];
+-  const run=workerFixture.pool.run({root:"/tmp/observed-worker"},{onProgress:(_ms:number,_detail:unknown,observed:unknown)=>seen.push(observed)});
++ for(const {kind,observed:expected} of fixture.waitDecisions){
++  const controller=new AbortController(),seen:{key:string;observed:unknown}[]=[];
++  const waitingFixture=kind==="predecessor"?harness(()=>({pid:77,busy:1})):harness(undefined,undefined,()=>({level:"danger",trigger:"compressed"}));
++  const run=waitingFixture.pool.run({root:"/tmp/hold-"+kind},{signal:controller.signal,onProgress:(_ms:number,detail:any,observed:unknown)=>{if(detail?.decision)seen.push({key:detail.decision.key,observed});}}).catch(()=>undefined);
+   try{
+-   const worker=(await workerFixture.next(1))!;worker.emit("message",{type:"progress",phase:"reading",done:1,total:2});await wait(80);
+-   expect(seen).toContain(true);
++   await wait(100);const waits=seen.filter(row=>row.key===kind);expect(waits.length).toBeGreaterThan(1);expect(waits.every(row=>row.observed===expected)).toBe(true);
+    expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
+-   worker.emit("message",{type:"done",graph:{ok:true}});await run;
+-  }finally{await workerFixture.pool.close();}
+- }finally{db.close();}
++  }finally{controller.abort(new Error("stop"));await run;await waitingFixture.pool.close();}
++ }
++ const workerFixture=harness(),seen:unknown[]=[];
++ const run=workerFixture.pool.run({root:"/tmp/observed-worker"},{onProgress:(_ms:number,_detail:unknown,observed:unknown)=>seen.push(observed)});
++ try{
++  const worker=(await workerFixture.next(1))!;worker.emit("message",{type:"progress",phase:"reading",done:1,total:2});await wait(80);
++  expect(seen).toContain(true);
++  expect(supersededDrainDueV1({supersededSinceMs:0,nowMs:1000,connections:1,inFlight:1,graceMilliseconds:0})).toBe(false);
++  worker.emit("message",{type:"done",graph:{ok:true}});await run;
++ }finally{await workerFixture.pool.close();}
+ });
+ 
+ test("a busy predecessor whose progress stamp stopped advancing is reported as stuck within the stale bound and still waited for, never ended",()=>{

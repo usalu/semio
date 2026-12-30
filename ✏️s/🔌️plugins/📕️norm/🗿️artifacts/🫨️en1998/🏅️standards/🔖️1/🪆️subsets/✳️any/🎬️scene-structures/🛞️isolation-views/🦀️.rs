@@ -1,7 +1,7 @@
 //! 🛞 Diagrams of the isolation systems and the pier bases: the force–displacement loop of the equivalent linear analysis (EN 1998-2 chapter 7, EN 1998-1 chapter 10) and the displacement spectrum with the period lengthening of a pier on its foundation springs (EN 1998-5 and EN 1998-2). Pure projections of the document and its settled checks with the kernels the checks call. See [`super`].
 
 use super::*;
-use schema::isolation::Bilinear;
+use schema::isolation::{check_root, Bilinear};
 
 const PERIODS: usize = 80;
 const T_MAX: f64 = 4.0;
@@ -21,7 +21,7 @@ pub fn isolation_loops(d: &En1998Snapshot, report: &CheckReport) -> Vec<Diagram2
 
 fn isolation_loop(report: &CheckReport, system: &model::En1998IsolationSystem) -> Option<Diagram2d> {
     let law = Bilinear { strength_n: system.strength_n, post_yield_n_per_m: system.stiffness_n_per_m, yield_displacement_m: system.yield_displacement_m };
-    let check_id = format!("en1998.isolation.{}.displacement", system.id);
+    let check_id = format!("{}.displacement", check_root(&system.id, !system.bridge_id.is_empty()));
     let (d_cd, utilisation) = check_value(report, &check_id).filter(|(v, _)| law.is_valid() && *v > 0.0)?;
     let reach = 1.15 * d_cd.max(system.capacity_m);
     let backbone: Vec<(f64, f64)> = [-reach, -system.yield_displacement_m, 0.0, system.yield_displacement_m, reach].iter().map(|x| (*x, x.signum() * law.force_n(*x))).collect();
@@ -31,7 +31,7 @@ fn isolation_loop(report: &CheckReport, system: &model::En1998IsolationSystem) -
     let path = format!("isolationSystems[id={}]", system.id);
     let mut binding = FieldBinding::new(format!("{path}.capacityM"), Affine::IDENTITY, "m");
     binding.quantise = Some(Quantise::Round { step: 0.005 });
-    let tone = scene::utilisation_tone(utilisation);
+    let tone = check_tone(scene::projection_kit::check_with(report, &check_id));
     let columns = vec![
         column("Backbone displacement", "Verschiebung Rückgratkurve", "m", backbone.iter().map(|p| p.0).collect()),
         column("Backbone force", "Kraft Rückgratkurve", "N", backbone.iter().map(|p| p.1).collect()),
@@ -43,7 +43,7 @@ fn isolation_loop(report: &CheckReport, system: &model::En1998IsolationSystem) -
         title: loc(&format!("Isolation hysteresis \u{2013} {}", system.id), &format!("Isolationshysterese \u{2013} {}", system.id)),
         description: loc(
             &format!("Bilinear backbone (Q_d = {:.0} N, K_d = {:.3e} N/m, d_y = {:.4} m), the hysteresis loop at the design displacement d_cd = {d_cd:.4} m with the secant stiffness K_eff = {k_eff:.3e} N/m, and the displacement capacity d_max = {:.4} m; the area of the loop is the energy E_D that gives the equivalent damping (EN 1998-2 chapter 7, EN 1998-1 chapter 10). Drag the capacity marker to change d_max.", system.strength_n, system.stiffness_n_per_m, system.yield_displacement_m, system.capacity_m),
-            &format!("Bilineare R\u{fc}ckgratkurve (Q_d = {:.0} N, K_d = {:.3e} N/m, d_y = {:.4} m), die Hystereseschleife bei der Bemessungsverschiebung d_cd = {d_cd:.4} m mit der Sekantensteifigkeit K_eff = {k_eff:.3e} N/m und die Verschiebungskapazit\u{e4}t d_max = {:.4} m; die Fl\u{e4}che der Schleife ist die Energie E_D der \u{e4}quivalenten D\u{e4}mpfung (EN 1998-2 Kapitel 7, EN 1998-1 Kapitel 10). Den Kapazit\u{e4}tsmarker ziehen, um d_max zu \u{e4}ndern.", system.strength_n, system.stiffness_n_per_m, system.yield_displacement_m, system.capacity_m),
+            &format!("Bilineare R\u{fc}ckgratkurve (Q_d = {:.0} N, K_d = {} N/m, d_y = {} m), die Hystereseschleife bei der Bemessungsverschiebung d_cd = {} m mit der Sekantensteifigkeit K_eff = {} N/m und die Verschiebungskapazit\u{e4}t d_max = {} m; die Fl\u{e4}che der Schleife ist die Energie E_D der \u{e4}quivalenten D\u{e4}mpfung (EN 1998-2 Kapitel 7, EN 1998-1 Kapitel 10). Den Kapazit\u{e4}tsmarker ziehen, um d_max zu \u{e4}ndern.", system.strength_n, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", system.stiffness_n_per_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", system.yield_displacement_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{d_cd:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{k_eff:.3e}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", system.capacity_m))),
         ),
         axes: vec![axis("Displacement d", "Verschiebung d", QuantityKind::Length, "m"), axis("Force F", "Kraft F", QuantityKind::Force, "N")],
         series: vec![
@@ -54,8 +54,8 @@ fn isolation_loop(report: &CheckReport, system: &model::En1998IsolationSystem) -
             Series::Limit { id: "capacity-negative".into(), label: loc("Capacity \u{2212}d_max", "Kapazit\u{e4}t \u{2212}d_max"), axis: AxisRef::X, value: -system.capacity_m, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
         markers: vec![
-            Marker { id: "design".into(), at: Vec2::new(d_cd, force), shape: MarkerShape::Diamond, tone, label: loc(&format!("d_cd = {d_cd:.4} m, F = {force:.0} N"), &format!("d_cd = {d_cd:.4} m, F = {force:.0} N")), utilisation: Some(utilisation), bound_check: Some(check_id), binding: None },
-            Marker { id: "reference:capacity".into(), at: Vec2::new(system.capacity_m, law.force_n(system.capacity_m)), shape: MarkerShape::Square, tone: Tone::Error, label: loc(&format!("d_max = {:.4} m", system.capacity_m), &format!("d_max = {:.4} m", system.capacity_m)), utilisation: None, bound_check: None, binding: Some(binding) },
+            Marker { id: "design".into(), at: Vec2::new(d_cd, force), shape: MarkerShape::Diamond, tone, label: loc(&format!("d_cd = {d_cd:.4} m, F = {force:.0} N"), &format!("d_cd = {} m, F = {force:.0} N", semio_s_plugin_norm_compliance::german_number(format_args!("{d_cd:.4}")))), utilisation: Some(utilisation), bound_check: Some(check_id), binding: None },
+            Marker { id: "reference:capacity".into(), at: Vec2::new(system.capacity_m, law.force_n(system.capacity_m)), shape: MarkerShape::Square, tone: Tone::Error, label: loc(&format!("d_max = {:.4} m", system.capacity_m), &format!("d_max = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", system.capacity_m)))), utilisation: None, bound_check: None, binding: Some(binding) },
         ],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Support, &system.id, path)),
@@ -80,20 +80,20 @@ fn pier_base_spectrum(d: &En1998Snapshot, report: &CheckReport, site: &Site, bas
     let check_id = format!("en1998.2.{}.base.{}.displacement", bridge_row.id, base.id);
     let utilisation = check_value(report, &check_id).map(|(_, u)| u);
     let path = format!("pierBases[id={}]", base.id);
-    let marker = |id: &str, t: f64, tone: Tone, en: &str, de: &str, bound: Option<String>| Marker { id: id.into(), at: Vec2::new(t, displacement(t)), shape: MarkerShape::Diamond, tone, label: loc(&format!("{en}: T = {t:.3} s, d = {:.4} m", displacement(t)), &format!("{de}: T = {t:.3} s, d = {:.4} m", displacement(t))), utilisation: bound.as_ref().and(utilisation), bound_check: bound, binding: None };
+    let marker = |id: &str, t: f64, tone: Tone, en: &str, de: &str, bound: Option<String>| Marker { id: id.into(), at: Vec2::new(t, displacement(t)), shape: MarkerShape::Diamond, tone, label: loc(&format!("{en}: T = {t:.3} s, d = {:.4} m", displacement(t)), &format!("{de}: T = {} s, d = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{t:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", displacement(t))))), utilisation: bound.as_ref().and(utilisation), bound_check: bound, binding: None };
     Some(Diagram2d {
         id: format!("pier-base:{}", base.id),
         title: loc(&format!("Pier base period lengthening \u{2013} {}", base.id), &format!("Periodenverl\u{e4}ngerung des Pfeilerfu\u{df}es \u{2013} {}", base.id)),
         description: loc(
             &format!("Elastic displacement spectrum \u{3b3}_I S_e(T)(T/2\u{3c0})\u{b2} with the importance factor {gamma_i} of the bridge: the pier on foundation springs lengthens the period from {t_fixed:.3} s to {t_ssi:.3} s; the line is the bearing displacement capacity {:.4} m (EN 1998-5 and EN 1998-2, 7.5).", bridge_row.bearing_d_rd_m),
-            &format!("Elastisches Verschiebungsspektrum \u{3b3}_I S_e(T)(T/2\u{3c0})\u{b2} mit dem Bedeutungsbeiwert {gamma_i} der Br\u{fc}cke: der Pfeiler auf Fundamentfedern verl\u{e4}ngert die Periode von {t_fixed:.3} s auf {t_ssi:.3} s; die Linie ist die Verschiebungskapazit\u{e4}t der Lager {:.4} m (EN 1998-5 und EN 1998-2, 7.5).", bridge_row.bearing_d_rd_m),
+            &format!("Elastisches Verschiebungsspektrum \u{3b3}_I S_e(T)(T/2\u{3c0})\u{b2} mit dem Bedeutungsbeiwert {gamma_i} der Br\u{fc}cke: der Pfeiler auf Fundamentfedern verl\u{e4}ngert die Periode von {} s auf {} s; die Linie ist die Verschiebungskapazit\u{e4}t der Lager {} m (EN 1998-5 und EN 1998-2, 7.5).", semio_s_plugin_norm_compliance::german_number(format_args!("{t_fixed:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{t_ssi:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", bridge_row.bearing_d_rd_m)), gamma_i = semio_s_plugin_norm_compliance::german_number(gamma_i)),
         ),
         axes: vec![axis("Period T", "Periode T", QuantityKind::Time, "s"), axis("Displacement d", "Verschiebung d", QuantityKind::Length, "m")],
         series: vec![
             Series::Polyline { id: "displacement".into(), label: loc("Elastic displacement spectrum", "Elastisches Verschiebungsspektrum"), points: times.iter().zip(&values).map(|(t, v)| Vec2::new(*t, *v)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
-            Series::Limit { id: "capacity".into(), label: loc("Bearing capacity d_Rd", "Lagerkapazit\u{e4}t d_Rd"), axis: AxisRef::Y, value: bridge_row.bearing_d_rd_m, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
+            Series::Limit { id: "capacity".into(), label: loc("Bearing capacity d_Rd less offset", "Lagerkapazit\u{e4}t d_Rd abz\u{fc}glich Vorverschiebung"), axis: AxisRef::Y, value: bridge_row.bearing_d_rd_m - bridge_row.bearing_offset_displacement_m.abs(), style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![marker("reference:fixed", t_fixed, Tone::Neutral, "Fixed base", "Feste Einspannung", None), marker("ssi", t_ssi, utilisation.map_or(Tone::Neutral, scene::utilisation_tone), "With foundation springs", "Mit Fundamentfedern", Some(check_id))],
+        markers: vec![marker("reference:fixed", t_fixed, Tone::Neutral, "Fixed base", "Feste Einspannung", None), marker("ssi", t_ssi, check_tone(scene::projection_kit::check_with(report, &check_id)), "With foundation springs", "Mit Fundamentfedern", Some(check_id))],
         annotations: Vec::new(),
         focus: Some(EntityRef::new(EntityKind::Support, &base.id, path)),
         legend: true,

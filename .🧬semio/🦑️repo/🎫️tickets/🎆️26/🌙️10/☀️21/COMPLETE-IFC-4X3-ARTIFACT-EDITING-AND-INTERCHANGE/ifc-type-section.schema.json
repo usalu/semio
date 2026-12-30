@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "placed",
+    "type",
+    "inside",
+    "outside"
+  ],
+  "properties": {
+    "placed": {
+      "$ref": "#/$defs/state"
+    },
+    "type": {
+      "$ref": "#/$defs/state"
+    },
+    "inside": {
+      "$ref": "#/$defs/point"
+    },
+    "outside": {
+      "$ref": "#/$defs/point"
+    }
+  },
+  "$defs": {
+    "point": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "number"
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bounds",
+        "axis",
+        "side",
+        "offset"
+      ],
+      "properties": {
+        "bounds": {
+          "type": "object",
+          "required": [
+            "min",
+            "max"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/point"
+            },
+            "max": {
+              "$ref": "#/$defs/point"
+            }
+          }
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y",
+            "z"
+          ]
+        },
+        "side": {
+          "enum": [
+            "positive",
+            "negative"
+          ]
+        },
+        "offset": {
+          "type": "number"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "originSequence": 1,
+  "responseSequence": 2,
+  "originAction": "draw",
+  "responseAction": "other",
+  "effectIndex": 0
+}

@@ -1,0 +1,28 @@
+{
+  "name": "rounded-gap-earliest-hit",
+  "layout": "column",
+  "pages": [
+    [
+      1,
+      1e+308
+    ],
+    [
+      1,
+      1
+    ],
+    [
+      100,
+      1
+    ],
+    [
+      1,
+      1
+    ]
+  ],
+  "point": [
+    50,
+    1e+308
+  ],
+  "expectedIndex": 2,
+  "naiveLastTopIndex": null
+}

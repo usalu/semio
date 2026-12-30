@@ -9,7 +9,7 @@ pub fn diff(payload: &ChangeSheetProfileSheetId, base: &En1999Snapshot) -> proto
         return protocol::MutationOutcome::error("mutation.target-missing", "sheet-profile", Vec::<String>::new());
     };
     if r0.sheet_id == payload.new_sheet_id {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The sheet_profile stiffener already has this value.");
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The sheet profile already has this value.");
     }
     protocol::MutationOutcome::new(En1999Diff { sheet_profiles: Some(En1999SheetProfilesRows::modification(&payload.sheet_profile_id, En1999SheetProfilesPatch { sheet_id: Some(payload.new_sheet_id.clone()), ..Default::default() })), ..Default::default() })
 }

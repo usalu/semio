@@ -1,0 +1,91 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts
+@@ -39,6 +39,7 @@
+ import {validateJsonSchemaSubset} from "../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {requireIssuedResourceControlRefinementV1,requireIssuedResourceControlDescendantV1} from "../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+ import{createJournalReceiptV1}from"./📜️journal/🔖️revision/🟦️.ts";
++import{nativeJournalProgressV1}from"./⏱️progress/🟦️.ts";
+ import{retireChildFundingJournalV1}from"./📜️journal/🧷️append/🟦️.ts";
+ import{classifyNativeStorageDescendantV1,nativeStoragePersistentNamespaceV1}from"./📜️journal/🧷️descendant/🟦️.ts";
+ import{isUnreadableNativeStorageJournalErrorV1,planStaleNativeStorageRetirementV1,retireStaleNativeStorageV1,systemNativeStorageStalePortV1}from"./🩹️stale/🟦️.ts";
+@@ -75,7 +76,7 @@
+ type AllocationCleanupScope={childRequest?:NativeStorageChildRequestV1;source:ReservationSource;enrollment:AcceptedPhysicalCleanupV1;physical:NativeStorageCleanupPortV1;loan:AcceptedResourceLeaseCleanupV1;used:boolean};
+ const allocationCleanups=new WeakMap<NativeStorageCleanupV1,AllocationCleanupScope>();
+ /** 🕳️ Settles only the charge of a committed funded child whose physical image an earlier interrupted retirement already removed, retiring a leftover exact creator sidecar first. */
+-export function settleAbsentNativeStorageChildV1(owner:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1):Promise<void>{const scope=allocationCleanups.get(owner),request=requireNativeStorageChildCleanupV1(owner,enrollment,undefined,undefined,scope?.source.allocation.phase==="retiring"?"retiring":"committed");if(!scope)throw Error("Recorded Native child cleanup required to settle an absent child");const authorize=()=>{checkAcceptedPhysicalCleanupV1(enrollment);requireArtifactDescriptorClosureV1();};authorize();const protocol=mountedChildClaimProtocol,path=join(dirname(request.directory),protocol.filename+request.allocation+protocol.suffix);if(existsSync(path)){const sidecar=readNativeImageRetirementFileV1(path,protocol.maximumBytes);if(!readNativeCreatorClaimRecordsV1(new TextDecoder("utf-8",{fatal:true}).decode(sidecar.bytes),request).at(-1))throw Error("Original Native creator sidecar required");authorize();unlinkSync(path);}return retireNativeStorageChildChargeV1(owner,scope.source,enrollment,authorize);}
++export function settleAbsentNativeStorageChildV1(owner:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1):Promise<void>{const scope=allocationCleanups.get(owner),request=requireNativeStorageChildCleanupV1(owner,enrollment,undefined,undefined,scope?.source.allocation.phase==="retiring"?"retiring":"committed");if(!scope)throw Error("Recorded Native child cleanup required to settle an absent child");const authorize=()=>{checkAcceptedPhysicalCleanupV1(enrollment);requireArtifactDescriptorClosureV1();if(lstatSync(request.directory,{throwIfNoEntry:false})!==undefined)throw Error("Actual absent original Native child required");};authorize();const protocol=mountedChildClaimProtocol,path=join(dirname(request.directory),protocol.filename+request.allocation+protocol.suffix);if(existsSync(path)){const sidecar=readNativeImageRetirementFileV1(path,protocol.maximumBytes);if(!readNativeCreatorClaimRecordsV1(new TextDecoder("utf-8",{fatal:true}).decode(sidecar.bytes),request).at(-1))throw Error("Original Native creator sidecar required");authorize();unlinkSync(path);}return retireNativeStorageChildChargeV1(owner,scope.source,enrollment,authorize);}
+ async function readCleanupJournal(root:string,capacity:number,check:()=>void,remaining:()=>number):Promise<Readonly<{state:NativeStorageStateV1;text:string;present:boolean}>>{check();const path=requireMaterializedPathV1(join(root,"storage-events.jsonl"));let before;try{before=await statCleanupFile(path);}catch(error){check();if((error as NodeJS.ErrnoException).code==="ENOENT")return Object.freeze({state:nativeStorageStateV1(),text:"",present:false});throw error;}check();if(!before.isFile()||before.isSymbolicLink()||before.nlink!==1||before.size>cleanupProtocol.journalMaximumBytes)throw Error("Bounded exact cleanup allocation journal required");const observed=await readPhysicalFileV1(path,{maxBytes:before.size,maxWork:cleanupProtocol.maximumReadWork,chunkBytes:cleanupProtocol.chunkBytes,cancelled:()=>{check();return false;},remainingMs:()=>{check();return remaining();},onProgress:()=>check()});check();const after=await statCleanupFile(path);check();if(after.nlink!==1||after.dev!==before.dev||after.ino!==before.ino||after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ctimeMs!==before.ctimeMs)throw Error("Cleanup allocation journal changed");const text=new TextDecoder("utf-8",{fatal:true}).decode(observed.bytes);if(text&&!text.endsWith("\n"))throw Error("Incomplete Native cleanup journal retained");let state;try{state=journalProjections.project({version:1,text,root,capacityBytes:capacity},check);}catch(error){throw Error(`Native storage journal ${path} unreadable: ${(error as Error).message}`,{cause:error});}return Object.freeze({state,text,present:true});}
+ /** 🩹️ Opens a journal the current schema refuses by retiring the whole stale generation (nested namespaces, their images and the journal, nothing converted) and starting an empty one; every other refusal stays. Runs only under the exclusive journal lease. */
+ async function readHealedCleanupJournalV1(root:string,capacity:number,check:()=>void,remaining:()=>number):Promise<Awaited<ReturnType<typeof readCleanupJournal>>&Readonly<{healed:boolean}>>{
+@@ -110,7 +111,7 @@
+   });
+  });
+ }
+-async function storageCustodyV1(options:StorageCustodyOptionsV1):Promise<Readonly<{backing:NativeStorageBackingV1;read:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1)=>T|Promise<T>)=>Promise<T>;transaction:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1,append:(event:NativeStorageEventV1)=>void,checkpoint:()=>void,captureJournalCleanup:(enrollment:AcceptedPhysicalCleanupV1,bodyControl:ResourceLeaseControl)=>AcceptedResourceLeaseCleanupV1)=>T|Promise<T>,onGrantRefusal?:JournalGrantRefusal)=>Promise<T>}>>{
++async function storageCustodyV1(options:StorageCustodyOptionsV1):Promise<Readonly<{backing:NativeStorageBackingV1;read:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1)=>T|Promise<T>)=>Promise<T>;transaction:<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1,append:(event:NativeStorageEventV1,observe?:(phase:"append")=>void)=>void,checkpoint:()=>void,captureJournalCleanup:(enrollment:AcceptedPhysicalCleanupV1,bodyControl:ResourceLeaseControl)=>AcceptedResourceLeaseCleanupV1)=>T|Promise<T>,onGrantRefusal?:JournalGrantRefusal)=>Promise<T>}>>{
+  const {control,port}=options;checkResourceLeaseControl(control);const policy=admit<NativeStoragePolicyV1>("Policy",options.policy),root=requireMaterializedPathV1(policy.root);
+  if(root!==policy.root||policy.maximumWorkspaceBytes>policy.capacityBytes||policy.maximumArtifactBytes>policy.capacityBytes)throw Error("Invalid native storage envelope");
+  const backing=await port.observe(policy,control);checkResourceLeaseControl(control);
+@@ -123,20 +124,20 @@
+   return port.withJournal(control,async(control:ResourceLeaseControl)=>{checkResourceLeaseControl(control);await port.recheck(backing,control);checkResourceLeaseControl(control);
+    const lease=await observeNativeStorageVerificationAwaitV1("journalGrant",()=>acquireQueuedResourceLease({directory:leaseDirectory,resource:"native-storage:"+backing.identity,mode:"shared",sharedCohort:true,owner:randomBytes(16).toString("base64url"),signal:control.signal,control}));
+    try{const before=receipts.revision(),{state}=await observeNativeStorageVerificationAwaitV1("journalRead",()=>readCleanupJournal(root,capacityBytes,()=>{checkResourceLeaseControl(control);},()=>control.remainingMilliseconds()??Number.MAX_SAFE_INTEGER)),after=receipts.revision(),value=await run(state);if(before!==undefined&&before===after)receipts.remember(before,state);checkResourceLeaseControl(control);return value;}finally{lease.release();}
+-  });},transaction:async<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1,append:(event:NativeStorageEventV1)=>void,checkpoint:()=>void,captureJournalCleanup:(enrollment:AcceptedPhysicalCleanupV1,bodyControl:ResourceLeaseControl)=>AcceptedResourceLeaseCleanupV1)=>T|Promise<T>,onGrantRefusal?:JournalGrantRefusal)=>port.withJournal(control,async control=>{
+-  checkResourceLeaseControl(control);await port.recheck(backing,control);checkResourceLeaseControl(control);
++  });},transaction:async<T>(control:ResourceLeaseControl,run:(state:NativeStorageStateV1,append:(event:NativeStorageEventV1,observe?:(phase:"append")=>void)=>void,checkpoint:()=>void,captureJournalCleanup:(enrollment:AcceptedPhysicalCleanupV1,bodyControl:ResourceLeaseControl)=>AcceptedResourceLeaseCleanupV1)=>T|Promise<T>,onGrantRefusal?:JournalGrantRefusal)=>port.withJournal(control,async control=>{
++  checkResourceLeaseControl(control);const note=nativeJournalProgressV1(control);note("recheck");await port.recheck(backing,control);checkResourceLeaseControl(control);
+   const resource="native-storage:"+backing.identity;
+   const lease=await acquireQueuedResourceLease({directory:leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("base64url"),signal:control.signal,control}).catch(error=>{
+    if(error instanceof LeaseOrderErrorV1&&error.violation.kind==="hold-and-wait"&&error.violation.enforced===true&&error.violation.requestedMode==="exclusive"&&error.violation.requested===resource)onGrantRefusal?.(error,leaseDirectory,resource);
+    throw error;
+   });let failed=false;
+   try{
+-   await port.recheck(backing,control);checkResourceLeaseControl(control);const check=()=>{checkResourceLeaseControl(control);};let {state,text,healed}=await readHealedCleanupJournalV1(root,capacityBytes,check,()=>control.remainingMilliseconds()??Number.MAX_SAFE_INTEGER);
++   await port.recheck(backing,control);checkResourceLeaseControl(control);const check=()=>{checkResourceLeaseControl(control);};note("read");let {state,text,healed}=await readHealedCleanupJournalV1(root,capacityBytes,check,()=>control.remainingMilliseconds()??Number.MAX_SAFE_INTEGER);
+    let dirty=healed;const mutate=()=>{dirty=true;},protocol=schema.definitions.ImageProtocol.const,checkpoint=()=>{
+     checkResourceLeaseControl(control);const event:NativeStorageEventV1={type:"checkpoint",state},encoded=encodeNativeStorageJournalLineV1(event,root);nativeStorageEventV1(nativeStorageStateV1(),event,capacityBytes);if(Buffer.byteLength(encoded)>protocol.journalCheckpointBytes)throw Error("Native storage held state exceeds checkpoint capacity");const temporary=requireMaterializedPathV1(join(root,protocol.journalCheckpointFile));if(existsSync(temporary)){const status=lstatSync(temporary);if(!status.isFile()||status.isSymbolicLink()||status.nlink!==1||status.size>protocol.journalMaximumBytes)throw Error("Original checkpoint transaction file required");mutate();unlinkSync(temporary);}mutate();
+     const fd=openSync(temporary,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);withNativeJournalDescriptorV1(fd,()=>{writeFileSync(fd,encoded);fsyncSync(fd);checkResourceLeaseControl(control);});renameSync(temporary,journal);text=encoded;
+    };
+-   let value:T|undefined,bodyFailed=false,bodyFailure:unknown;try{value=await run(state,event=>{const next=nativeStorageEventV1(state,event,capacityBytes),encoded=encodeNativeStorageJournalLineV1(event,root);if(event.type==="reserved"||event.type==="regrown"||event.type==="funding-reserved")requireNativeStorageDisjointQuotaV1(policy,next.allocations);if(Buffer.byteLength(text)+Buffer.byteLength(encoded)>protocol.journalCheckpointBytes)checkpoint();if(Buffer.byteLength(text)+Buffer.byteLength(encoded)>protocol.journalMaximumBytes)throw Error("Native storage journal capacity exhausted");checkResourceLeaseControl(control);mutate();const fd=openSync(journal,constants.O_WRONLY|constants.O_APPEND|constants.O_CREAT|(constants.O_NOFOLLOW??0),0o600);withNativeJournalDescriptorV1(fd,()=>{const status=fstatSync(fd);if(!status.isFile()||status.nlink!==1||status.size!==Buffer.byteLength(text))throw Error("Original journal append custody changed");appendFileSync(fd,encoded);fsyncSync(fd);});state=next;text+=encoded;},checkpoint,(enrollment,bodyControl)=>{checkResourceLeaseControl(control);return acceptResourceLeaseCleanupV1(lease,leaseDirectory,"native-storage:"+backing.identity,control,bodyControl,enrollment);});}catch(error){bodyFailed=true;bodyFailure=error;}
++   let value:T|undefined,bodyFailed=false,bodyFailure:unknown;note("body");try{value=await run(state,(event,observe)=>{note("append-project");const next=nativeStorageEventV1(state,event,capacityBytes),encoded=encodeNativeStorageJournalLineV1(event,root);if(event.type==="reserved"||event.type==="regrown"||event.type==="funding-reserved")requireNativeStorageDisjointQuotaV1(policy,next.allocations);if(Buffer.byteLength(text)+Buffer.byteLength(encoded)>protocol.journalCheckpointBytes)checkpoint();if(Buffer.byteLength(text)+Buffer.byteLength(encoded)>protocol.journalMaximumBytes)throw Error("Native storage journal capacity exhausted");checkResourceLeaseControl(control);mutate();observe?.("append");const fd=openSync(journal,constants.O_WRONLY|constants.O_APPEND|constants.O_CREAT|(constants.O_NOFOLLOW??0),0o600);withNativeJournalDescriptorV1(fd,()=>{const status=fstatSync(fd);if(!status.isFile()||status.nlink!==1||status.size!==Buffer.byteLength(text))throw Error("Original journal append custody changed");appendFileSync(fd,encoded);note("append-fsync");fsyncSync(fd);});state=next;text+=encoded;},checkpoint,(enrollment,bodyControl)=>{checkResourceLeaseControl(control);return acceptResourceLeaseCleanupV1(lease,leaseDirectory,"native-storage:"+backing.identity,control,bodyControl,enrollment);});}catch(error){bodyFailed=true;bodyFailure=error;}
+    if(dirty)try{await port.syncMetadata(backing,root,control);checkResourceLeaseControl(control);await port.recheck(backing,control);checkResourceLeaseControl(control);}catch(error){if(!bodyFailed){bodyFailed=true;bodyFailure=error;}else try{}catch{}}
+    if(bodyFailed)throw bodyFailure;checkResourceLeaseControl(control);return value as T;
+   }catch(error){failed=true;throw error;}finally{try{lease.release();}catch(error){if(!failed)throw error;try{}catch{}}}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json
+@@ -2886,6 +2886,7 @@
+           "minimum": 1,
+           "maximum": 9007199254740991
+         },
++        "format": {"const": "asif"},
+         "observedFilesystemBytes": {
+           "type": "integer",
+           "minimum": 1,
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧪️tests/🪦️settlement/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧪️tests/🪦️settlement/🟦️.test.ts
+@@ -54,13 +54,13 @@
+    const actual=(await loadProductFunctionsV1(new URL("../../🟦️.ts",import.meta.url),["settleAbsentNativeStorageChildV1"],{
+     allocationCleanups:new WeakMap([[owner,{source:{allocation:{phase:"committed"}}}]]),
+     requireNativeStorageChildCleanupV1:()=>request,checkAcceptedPhysicalCleanupV1:()=>{},requireArtifactDescriptorClosureV1:()=>{},
+-    lstatSync:()=> (writing?row.atSettlement:row.initial)==="absent"?undefined:{},existsSync:()=>false,join:()=>"/memory/claim",dirname:()=>"/memory",
++    lstatSync:()=>{const found=writing?row.atSettlement:row.initial;if(found==="unknown")throw Error("EACCES: unreadable original");return found==="absent"?undefined:{};},existsSync:()=>false,join:()=>"/memory/claim",dirname:()=>"/memory",
+     mountedChildClaimProtocol:{filename:"claim-",suffix:".jsonl"},
+     retireNativeStorageChildChargeV1:async(_owner:unknown,_source:unknown,_enrollment:unknown,authorize:()=>void)=>{writing=true;authorize();settled=true;},
+    })).settleAbsentNativeStorageChildV1;
+    const settle=async()=>await actual(owner,enrollment);
+    if(row.settled)await expect(settle()).resolves.toBeUndefined();
+-   else await expect(settle()).rejects.toThrow("Actual absent original Native child required");
++   else await expect(settle()).rejects.toThrow(row.atSettlement==="unknown"?"EACCES":"Actual absent original Native child required");
+    expect(settled).toBe(row.settled);
+   }
+  }finally{db.close();}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧪️tests/🪦️settlement/📂️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧪️tests/🪦️settlement/📂️.json
+@@ -18,5 +18,6 @@
+     "initial": "absent",
+     "atSettlement": "directory",
+     "settled": false
+-  }
++  },
++  {"initial":"absent","atSettlement":"unknown","settled":false}
+ ]

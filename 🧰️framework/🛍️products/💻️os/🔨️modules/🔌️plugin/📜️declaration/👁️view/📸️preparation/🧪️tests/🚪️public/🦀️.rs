@@ -32,7 +32,7 @@ impl ArtifactApp for PreparationApp {
     async fn handle(_command: &Self::Command, _doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, _interaction: &InteractionView<'_>, _view: Option<&ViewModel>, _draft: &DraftView<'_, Self::Draft>, _engines: &semio_framework_2d_compute::EngineHandles) -> semio_plugin_decl_emission::ArtifactMutationOutcome<Self::Mutation, Self::ConfigMutation, Self::DraftMutation> {
         Ok(Emit::default())
     }
-    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _view: Option<&ViewModel>, grant: RetainedCloneGrant) -> MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _window_transients: &WindowTransientOwnerRegistry, _view: Option<&ViewModel>, grant: RetainedCloneGrant) -> MountedSnapshotReadPreparation {
         ORIGINAL.with(|probe| { let Some(mut original) = probe.get() else { return Default::default() }; original.pre_heap=semio_framework_trace::heap_allocation_observation_on_this_thread(); original.calls += 1; original.grant = grant; probe.set(Some(original)); original.step })
     }
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> {

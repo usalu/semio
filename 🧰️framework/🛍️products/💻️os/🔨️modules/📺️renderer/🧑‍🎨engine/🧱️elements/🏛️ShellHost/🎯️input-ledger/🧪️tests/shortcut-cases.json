@@ -24,5 +24,16 @@
       "remount": true,
       "expected": false
     }
-  ]
+  ],
+  "attachment": {
+    "window": "main",
+    "live": [
+      true,
+      false
+    ],
+    "expected": [
+      true,
+      false
+    ]
+  }
 }

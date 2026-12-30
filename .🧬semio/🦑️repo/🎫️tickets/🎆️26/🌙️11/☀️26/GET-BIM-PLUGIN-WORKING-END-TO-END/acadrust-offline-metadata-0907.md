@@ -1,0 +1,7 @@
+# Locked acadrust and offline metadata
+
+The BIM model Cargo.lock pins acadrust 0.5.5 from registry+https://github.com/rust-lang/crates.io-index, checksum 6298485f7afd00af7880f285f01ab387143a1fbb20c42f9048830c95b19dda5d (receipt 20261227T090720956Z-34318-f3fpj7).
+
+The repository compiler layout projects its managed Cargo home as <storage root>/cargo/home. The only extant managed image home found under /Users/ueli/.l/3f08/x is /Users/ueli/.l/3f08/x/p-16c1dec9/m/cargo/home; neither registry/cache/index.crates.io-1949cf8c6b5b557f/acadrust-0.5.5.crate nor registry/src/index.crates.io-1949cf8c6b5b557f/acadrust-0.5.5/.cargo-ok existed at observation (receipt 20261227T090945585Z-40484-jh4aid). This is an observed home, not proof of the environment of any particular in-flight invocation.
+
+The owned dependency preparation uses cargo fetch --locked --manifest-path for the complete resolved manifest and all platforms, because complete metadata includes build and procedural macro dependencies; its registry lock and storage custody bracket fetch and observation. The installed Cargo fetch documentation has --manifest-path and --locked but no --package option (receipt 20261227T090905664Z-38681-lwu426). The available owned route therefore does not establish a narrowly scoped exact-package fetch. No fetch, cache mutation, or competing build was performed. A cargo help probe entered capacity admission and was cancelled (receipt 20261227T090721225Z-34317-zmdz4o).

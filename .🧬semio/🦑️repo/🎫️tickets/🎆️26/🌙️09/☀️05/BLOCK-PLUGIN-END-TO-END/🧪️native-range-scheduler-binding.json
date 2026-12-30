@@ -1,0 +1,146 @@
+{
+  "contract": "native-range-request-scheduler-binding-v1",
+  "description": "An observed request is not owned merely because its claimed operation is live; custody requires the same scheduler-issued publication and exact registered request.",
+  "cases": [
+    {
+      "name": "issued-same-request",
+      "operationLive": true,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "expected": true
+    },
+    {
+      "name": "same-live-claim-without-scheduler-custody",
+      "operationLive": true,
+      "registration": null,
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "other-live-operation",
+      "operationLive": true,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 43,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "other-registered-request",
+      "operationLive": true,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 12,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "wrong-publication-attempt",
+      "operationLive": true,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 2
+      },
+      "expected": false
+    },
+    {
+      "name": "wrong-publication-sequence",
+      "operationLive": true,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 9,
+        "attempt": 1
+      },
+      "expected": false
+    },
+    {
+      "name": "cancelled-operation",
+      "operationLive": false,
+      "registration": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "effect": {
+        "instance": 7,
+        "operation": 42,
+        "generation": 3,
+        "request": 11,
+        "sequence": 8,
+        "attempt": 1
+      },
+      "expected": false
+    }
+  ]
+}

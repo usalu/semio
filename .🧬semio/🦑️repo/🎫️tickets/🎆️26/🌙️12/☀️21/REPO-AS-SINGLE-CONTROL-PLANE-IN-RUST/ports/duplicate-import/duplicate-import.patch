@@ -1,0 +1,10 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🔏️closure/🟢️node/🧪️tests/🟦️.ts
+@@ -16,7 +16,6 @@
+ import schema from"./🧬️schema/🔣️.json";
+ import fixture from"./🧫️cases.json";
+ import policyFixture from"./🧫️policy.json";
+-import{contentsVariableV1}from"../../🧪️tests/🗃️contents/🟦️.ts";
+ import{ContentStoreV1}from"../../../../🏛️sealed/🌳️state/🟦️.ts";
+ declareLibraryBuildTestEnvelopeV1({suite:"build-source-tree",maximumElapsedMilliseconds:300000,scratch:"checkout-test"});
+ const hash=(bytes:string)=>createHash("sha256").update(bytes).digest("hex");

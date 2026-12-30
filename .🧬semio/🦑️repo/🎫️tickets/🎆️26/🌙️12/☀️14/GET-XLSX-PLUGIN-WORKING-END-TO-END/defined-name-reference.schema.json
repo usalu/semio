@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema://semio.xlsx/QualifiedDefinedNameReferenceV1",
+  "title": "Unresolved qualified defined-name reference",
+  "description": "An absolute syntactic candidate only. Producers additionally enforce a 4096-byte expression limit, ordered endpoints and a maximum 4096-cell rectangle. Workbook, sheet identity, visibility and merges are not validated.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sheetName",
+    "firstRow",
+    "firstColumn",
+    "lastRow",
+    "lastColumn"
+  ],
+  "properties": {
+    "sheetName": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[^\\[\\]:\\u0000-\\u001f\\u007f-\\u009f]+$"
+    },
+    "firstRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "firstColumn": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    },
+    "lastRow": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1048576
+    },
+    "lastColumn": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 16383
+    }
+  }
+}

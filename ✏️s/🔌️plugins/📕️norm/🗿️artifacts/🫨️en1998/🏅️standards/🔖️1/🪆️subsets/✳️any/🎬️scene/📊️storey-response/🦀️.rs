@@ -1,10 +1,11 @@
 //! 📊️ Storey response: the storey shear and the interstorey drift of every storey per horizontal direction over the elevation, each against its limit (shear resistance of the storey, damage limitation drift of EN 1998-1, 4.4.3.2), derived from the same response and checks as the report so picture and verdict cannot disagree.
 
 use super::model::{En1998Building, En1998Snapshot};
-use super::norm::CheckReport;
+use super::norm::{CheckReport, CheckResult};
 use super::response::{respond, site, Response};
 use super::scene::projection_kit::diagram_parts::{self, column, stroke};
 use super::scene::projection_kit::loc;
+use super::structure_views::{check_part_tone, check_tone};
 use super::scene::*;
 use super::schema::part_1;
 
@@ -15,20 +16,8 @@ fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str) -> Axis {
     diagram_parts::axis(en, de, quantity, unit, AxisScale::Linear, None)
 }
 
-fn tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
-}
-
 fn direction(along_y: bool) -> &'static str {
     if along_y { "y" } else { "x" }
-}
-
-/// 📊️ The storey shear `V_i = Σ_{j ≥ i} F_j` of every storey of one force vector, bottom up.
-pub fn storey_shears(forces: &[f64]) -> Vec<f64> {
-    let mut sum = 0.0;
-    let mut shears: Vec<f64> = forces.iter().rev().map(|f| { sum += f; sum }).collect();
-    shears.reverse();
-    shears
 }
 
 /// 📊️ The interstorey drift limit `θ·h/ν` of every storey [m] (damage limitation, EN 1998-1 4.4.3.2).
@@ -45,8 +34,8 @@ fn focus(building: &En1998Building) -> Option<EntityRef> {
     Some(EntityRef::new(EntityKind::Group, &building.id, format!("buildings[id={}]", building.id)))
 }
 
-fn storey_check(report: &CheckReport, building: &str, tail: &str) -> Option<(String, f64)> {
-    report.checks.iter().find(|c| c.subject.entity_id == building && c.id.ends_with(tail)).map(|c| (c.id.clone(), if c.utilization.is_finite() { c.utilization } else { 0.0 }))
+fn storey_check<'a>(report: &'a CheckReport, building: &str, tail: &str) -> Option<&'a CheckResult> {
+    report.checks.iter().find(|c| c.subject.entity_id == building && c.id.ends_with(tail))
 }
 
 /// 📊️ Diagram `storey-shear:<building>`: the storey shear as a step profile per direction over the elevation with the storey shear resistances as limit steps; each storey midpoint carries the storeys force check.
@@ -59,13 +48,13 @@ pub fn storey_shear(document: &En1998Snapshot, report: &CheckReport, building: &
     let mut markers = Vec::new();
     let mut columns = vec![column("Elevation z", "H\u{f6}he z", "m", mid.clone())];
     for system in response.systems.iter().filter(|s| s.forces.len() == mid.len() && !mid.is_empty()) {
-        let shears = storey_shears(&system.forces);
+        let shears = &system.shears;
         let dir = direction(system.along_y);
         series.push(Series::Polyline { id: format!("shear-{}", system.id), label: loc(&format!("Storey shear {dir}, system {}", system.id), &format!("Geschossquerkraft {dir}, System {}", system.id)), points: steps(&shears), style: stroke(if system.along_y { Tone::Warning } else { Tone::Info }, 2.0, if system.along_y { Dash::Dashed } else { Dash::Solid }) });
         for (index, storey) in building.storeys.iter().enumerate() {
             let checked = storey_check(report, &building.id, &format!(".storeyForces.{}", storey.id));
-            let ratio = if storey.shear_resistance_n > 0.0 { shears[index] / storey.shear_resistance_n } else { checked.as_ref().map_or(0.0, |c| c.1) };
-            markers.push(Marker { id: format!("shear-{}-{}", system.id, storey.id), at: Vec2::new(shears[index] / KN, mid[index]), shape: MarkerShape::Circle, tone: if storey.shear_resistance_n > 0.0 || checked.is_some() { tone(ratio) } else { Tone::Neutral }, label: loc(&format!("{} ({dir}): V = {:.0} kN", storey.id, shears[index] / KN), &format!("{} ({dir}): V = {:.0} kN", storey.id, shears[index] / KN)), utilisation: checked.as_ref().map(|c| c.1), bound_check: checked.map(|c| c.0), binding: None });
+            let tone = if storey.shear_resistance_n > 0.0 { check_part_tone(checked, shears[index] / storey.shear_resistance_n) } else { check_tone(checked) };
+            markers.push(Marker { id: format!("shear-{}-{}", system.id, storey.id), at: Vec2::new(shears[index] / KN, mid[index]), shape: MarkerShape::Circle, tone, label: loc(&format!("{} ({dir}): V = {:.0} kN", storey.id, shears[index] / KN), &format!("{} ({dir}): V = {:.0} kN", storey.id, shears[index] / KN)), utilisation: checked.map(|c| if c.utilization.is_finite() { c.utilization } else { 0.0 }), bound_check: checked.map(|c| c.id.clone()), binding: None });
         }
         columns.push(column(&format!("Storey shear {dir}, system {}", system.id), &format!("Geschossquerkraft {dir}, System {}", system.id), "kN", shears.iter().map(|v| v / KN).collect()));
     }
@@ -113,7 +102,7 @@ pub fn storey_drift(document: &En1998Snapshot, report: &CheckReport, building: &
             values.push(drift_mm);
             let mut binding = FieldBinding::new(format!("buildings[id={}].storeys[id={}].{field}", building.id, storey.id), Affine { base: 0.0, k: 1.0 / MM }, "m");
             binding.quantise = Some(Quantise::Round { step: 0.0001 });
-            markers.push(Marker { id: format!("drift-{}-{}", system.id, storey.id), at: Vec2::new(drift_mm, mid[index]), shape: MarkerShape::Circle, tone: tone(util), label: loc(&format!("{} ({dir}): d_r = {drift_mm:.1} mm of {:.1} mm", storey.id, limits[index] * MM), &format!("{} ({dir}): d_r = {drift_mm:.1} mm von {:.1} mm", storey.id, limits[index] * MM)), utilisation: Some(util), bound_check: Some(check), binding: Some(binding) });
+            markers.push(Marker { id: format!("drift-{}-{}", system.id, storey.id), at: Vec2::new(drift_mm, mid[index]), shape: MarkerShape::Circle, tone: check_tone(Some(c)), label: loc(&format!("{} ({dir}): d_r = {drift_mm:.1} mm of {:.1} mm", storey.id, limits[index] * MM), &format!("{} ({dir}): d_r = {} mm von {} mm", storey.id, semio_s_plugin_norm_compliance::german_number(format_args!("{drift_mm:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", limits[index] * MM)))), utilisation: Some(util), bound_check: Some(check), binding: Some(binding) });
         }
         if points.len() >= 2 {
             series.push(Series::Polyline { id: format!("drift-{}", system.id), label: loc(&format!("Interstorey drift {dir}, system {}", system.id), &format!("Stockwerksverschiebung {dir}, System {}", system.id)), points, style: stroke(if system.along_y { Tone::Warning } else { Tone::Info }, 2.0, if system.along_y { Dash::Dashed } else { Dash::Solid }) });

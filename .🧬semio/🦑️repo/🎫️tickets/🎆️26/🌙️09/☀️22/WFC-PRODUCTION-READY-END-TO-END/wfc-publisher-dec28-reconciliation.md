@@ -1,0 +1,16 @@
+# WFC publisher contract reconciliation
+
+The live publisher had reverted to the retired `sitePicturePath` API, preventing module evaluation. The publisher now reads and validates inline SVG drawings, generates light/dark standalone site and editor glyphs, supplies font paths, validates and emits the declared 1200 × 630 PNG social card, and checks canonical HTTPS references against planned site routes. Existing publication custody and promotion installation logic remain in place. The staged build inventory and file identities are checked before and after independent copies and after the full inventory; changes abort and remove the staging directory. A separate staging progress callback avoids conflating copy progress with installation progress. This detects ordinary filesystem churn and is not a source lease.
+
+Publisher SHA-256 after verification: `47da960b26999697f1a00e60ec6aa3bf38611d07e2b6ba0ee8c3ea4552242a9f`.
+
+The actual WFC site declaration and artwork with a disposable synthetic shell published five routes and promoted a pinned candidate to a disposable destination. This fixture checked inline drawings, theme icons, card bytes, tamper rejection and destination custody (repo run `20261228T110604732Z-73753-vgwjxh`). Nine neutral reference cases agreed with jsdom and SQLite (`20261228T110604731Z-73752-8xnbyb`). Six staging mutation cases agreed with a SQLite inventory oracle (`20261228T110604736Z-73754-tccuzg`). The concurrency fixture was updated to inject the filesystem identity reader into its extracted function. These tests are not a full WFC build, browser acceptance, or deployment.
+
+
+## Second source reconciliation
+
+At 21:06 CET a change returned the live publisher to the retired page interface, while the page renderer, drawing owner, style and tests still matched the previously verified held cut. The ordinary site suite reproduced the module load failure (`20261228T200907380Z-36893-gmvavh`). Agreement among three peers on the older renderer did not make it compatible with the live rich-preview contract.
+
+The recovered publisher prefix is byte-exact from held cut `be2b82af46970e992a2424b84ef6d9f8fda4a8135990056c5946bc697a355e19` with SHA-256 `47da960b26999697f1a00e60ec6aa3bf38611d07e2b6ba0ee8c3ea4552242a9f`. The promotion tail remains byte-exact from the live variant, including its short numbered staging slots. The combined publisher SHA-256 is `4d99c96e88e1d9e5a6b79469052baac4db17489e0f233d6ce16ff2d94cef856a`. The ordinary site suite now evaluates. It separately exposed stale shared fixtures and some invalid non-WFC site declarations.
+
+The five-route WFC publication and promotion fixture passed on the reconciled source. It also created two versions in a disposable publication using the standard publisher and verified that the receipt-private host reads the descriptor from the active release while the older release remains present (`20261228T201230638Z-41276-lrpcfj`). The nine reference and six staging cases passed with their independent oracles (`20261228T201240752Z-41552-oz5rfv`, `20261228T201240751Z-41553-l6hu85`). Combined packed custody and label tests passed three tests and 22 assertions against the neutral cases and older pinned Pages descriptor (`20261228T201146384Z-40282-xtd48e`). These runs used disposable inputs and made no change to the Pages checkout.

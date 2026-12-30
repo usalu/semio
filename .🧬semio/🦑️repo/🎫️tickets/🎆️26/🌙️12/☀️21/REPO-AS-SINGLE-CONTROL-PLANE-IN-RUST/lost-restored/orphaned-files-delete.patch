@@ -1,0 +1,187 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-before-mesh.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-before-mesh.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-before-mesh.json
++++ /dev/null
+@@ -1,16 +0,0 @@
+-[
+-  {"name":"single sealed preview","args":["run","alpha:test","--dry-run"],"early":true},
+-  {"name":"tool neutral","args":["--tool=bazel","run","alpha:test","--dry-run","--exclude-dependencies"],"early":true},
+-  {"name":"explicit current","args":["run","alpha:test","--dry-run","--graph-policy","current"],"early":true},
+-  {"name":"fresh generation","args":["run","alpha:test","--dry-run","--graph-policy=fresh"],"early":false},
+-  {"name":"execution","args":["run","alpha:test"],"early":false},
+-  {"name":"report file","args":["run","alpha:test","--graph=graph.json"],"early":false},
+-  {"name":"child fence","args":["run","alpha:test","--dry-run","--","arg"],"early":false},
+-  {"name":"reserved service","args":["--service=old","run","alpha:test","--dry-run"],"early":false},
+-  {"name":"pinned coordinates","args":["run","alpha:test","--dry-run"],"pinned":true,"early":false},
+-  {"name":"explicit promotion","args":["run","alpha:test","--dry-run"],"promotion":true,"early":false},
+-  {"name":"owned install execution","args":["run","repo-mcp:install"],"install":true,"early":false},
+-  {"name":"install preview","args":["run","repo-mcp:install","--dry-run"],"early":true},
+-  {"name":"explicit build fallback","args":["build","run","alpha:test","--dry-run"],"early":false},
+-  {"name":"cancelled","args":["run","alpha:test","--dry-run"],"cancelled":true,"early":false}
+-]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-deadline.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-deadline.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-plan-deadline.json
++++ /dev/null
+@@ -1,16 +0,0 @@
+-[
+-  {"name": "timely direct plan", "borrowed": false, "projection": "completed", "stopped": false, "expired": false, "exit": 0},
+-  {"name": "timely inherited plan", "borrowed": true, "projection": "completed", "stopped": false, "expired": false, "exit": 0},
+-  {"name": "direct unsupported fallback", "borrowed": false, "projection": "unsupported", "stopped": false, "expired": false, "exit": null},
+-  {"name": "direct unsealed fallback", "borrowed": false, "projection": "missing", "stopped": false, "expired": false, "exit": null},
+-  {"name": "inherited unsupported refusal", "borrowed": true, "projection": "unsupported", "stopped": false, "expired": false, "exit": 1},
+-  {"name": "inherited unsealed refusal", "borrowed": true, "projection": "missing", "stopped": false, "expired": false, "exit": 1},
+-  {"name": "direct provider deadline", "borrowed": false, "projection": "cancelled", "stopped": false, "expired": true, "exit": 1},
+-  {"name": "inherited provider deadline", "borrowed": true, "projection": "cancelled", "stopped": false, "expired": true, "exit": 1},
+-  {"name": "late direct missing result", "borrowed": false, "projection": "missing", "stopped": false, "expired": true, "exit": 1},
+-  {"name": "late direct complete result", "borrowed": false, "projection": "completed", "stopped": false, "expired": true, "exit": 1},
+-  {"name": "late incomplete result", "borrowed": false, "projection": "incomplete", "stopped": false, "expired": true, "exit": 1},
+-  {"name": "interruption without deadline", "borrowed": false, "projection": "cancelled", "stopped": false, "expired": false, "exit": 130},
+-  {"name": "caller stop wins over deadline", "borrowed": false, "projection": "cancelled", "stopped": true, "expired": true, "exit": 130},
+-  {"name": "inherited stop wins over timely success", "borrowed": true, "projection": "completed", "stopped": true, "expired": false, "exit": 130}
+-]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-task-plan-executor.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-task-plan-executor.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/current-task-plan-executor.json
++++ /dev/null
+@@ -1,16 +0,0 @@
+-[
+-  {
+-    "name": "new build child blocks inherited native plan",
+-    "environment": {},
+-    "nativePlanRemoved": true
+-  },
+-  {
+-    "name": "prepared native pointer is cleared at the command boundary",
+-    "environment": {
+-      "SEMIO_BUILD_TASK_PLAN_REPLY": "stale-placeholder",
+-      "SEMIO_BUILD_PLAN_REPLY": "host-service-slice",
+-      "SEMIO_BUILD_TOOL": "bazel"
+-    },
+-    "nativePlanRemoved": true
+-  }
+-]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🧫️fixtures/exact-source.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🧫️fixtures/exact-source.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🚀️launcher/📦️workspaces/🧫️fixtures/exact-source.json
++++ /dev/null
+@@ -1,65 +0,0 @@
+-[
+-  {
+-    "name": "empty",
+-    "size": 0,
+-    "expected": true
+-  },
+-  {
+-    "name": "same-chunk",
+-    "size": 8192,
+-    "expected": true
+-  },
+-  {
+-    "name": "across-chunk",
+-    "size": 16401,
+-    "expected": true
+-  },
+-  {
+-    "name": "different-first",
+-    "size": 16401,
+-    "change": 0,
+-    "expected": false
+-  },
+-  {
+-    "name": "different-boundary",
+-    "size": 16401,
+-    "change": 8192,
+-    "expected": false
+-  },
+-  {
+-    "name": "different-last",
+-    "size": 16401,
+-    "change": 16400,
+-    "expected": false
+-  },
+-  {
+-    "name": "truncated",
+-    "size": 16401,
+-    "lengthDelta": -1,
+-    "expected": false
+-  },
+-  {
+-    "name": "trailing",
+-    "size": 16401,
+-    "lengthDelta": 1,
+-    "expected": false
+-  },
+-  {
+-    "name": "replaced-after-open",
+-    "size": 16401,
+-    "replace": true,
+-    "expected": false
+-  },
+-  {
+-    "name": "missing",
+-    "size": 0,
+-    "kind": "missing",
+-    "expected": false
+-  },
+-  {
+-    "name": "directory",
+-    "size": 0,
+-    "kind": "directory",
+-    "expected": false
+-  }
+-]
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/📨️delivery/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/📨️delivery/🦀️.rs
+deleted file mode 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/📨️delivery/🦀️.rs
++++ /dev/null
+@@ -1,49 +0,0 @@
+-//! 📨️ Strict decoding of the broker-authored owned compiler capability frame.
+-use super::Capability;
+-use std::io::{self, ErrorKind, IsTerminal, Read};
+-
+-const MAX_FRAME_BYTES: usize = 192;
+-
+-/// 🚪 Requests the one-shot frame from the owner's anonymous child stdin pipe.
+-pub(crate) const ARGUMENT: &str = "--semio-owned-compiler-v1";
+-
+-/// 📨 Reads an EOF-terminated broker frame for this wrapper process.
+-pub(crate) fn read_child_input() -> Option<Capability> {
+-    let input = io::stdin();
+-    if input.is_terminal() { return None; }
+-    read_frame(&mut input.lock(), std::process::id())
+-}
+-
+-fn read_frame(reader: &mut impl Read, wrapper_pid: u32) -> Option<Capability> {
+-    let mut buffer = [0; MAX_FRAME_BYTES + 1];
+-    let mut length = 0;
+-    while length < buffer.len() {
+-        match reader.read(&mut buffer[length..]) {
+-            Ok(0) => break,
+-            Ok(count) => length += count,
+-            Err(error) if error.kind() == ErrorKind::Interrupted => continue,
+-            Err(_) => return None,
+-        }
+-    }
+-    decode(&buffer[..length], wrapper_pid)
+-}
+-
+-/// 🔍️ Accepts only one bounded canonical frame for the actual wrapper process.
+-pub(super) fn decode(bytes:&[u8],wrapper_pid:u32)->Option<Capability>{
+- if wrapper_pid==0||bytes.len()>MAX_FRAME_BYTES{return None}
+- let frame=std::str::from_utf8(bytes).ok()?.strip_suffix('\n')?;
+- let mut fields=frame.split('\t');
+- if fields.next()?!="semio-owned-compiler-v1"{return None}
+- let pid=fields.next()?;let attempt=fields.next()?;let source=fields.next()?;let input=fields.next()?;
+- if fields.next().is_some(){return None}
+- let parsed_pid=pid.parse::<u32>().ok()?;let parsed_attempt=attempt.parse::<u64>().ok()?;
+- if parsed_pid!=wrapper_pid||pid.len()>1&&pid.starts_with('0')||attempt.len()>1&&attempt.starts_with('0')||!pid.bytes().all(|b|b.is_ascii_digit())||!attempt.bytes().all(|b|b.is_ascii_digit()){return None}
+- Capability::verified(parsed_attempt,source.to_owned(),input.to_owned())
+-}
+-
+-#[cfg(test)]
+-#[test]
+-fn broker_frame_fixture_rejects_noncanonical_capabilities(){
+- let source="a".repeat(64);let input="b".repeat(64);let frame=format!("semio-owned-compiler-v1\t42\t2\t{source}\t{input}\n");
+- for row in include_str!("🧪️tests/🔣️.tsv").lines().skip(1){let (name,expected)=row.split_once('\t').unwrap();let value=match name{"exact"=>frame.clone(),"wrong-pid"=>frame.replace("\t42\t","\t43\t"),"zero-pid"=>frame.replace("\t42\t","\t0\t"),"leading-pid"=>frame.replace("\t42\t","\t042\t"),"leading-attempt"=>frame.replace("\t2\t","\t02\t"),"zero-attempt"=>frame.replace("\t2\t","\t0\t"),"large-attempt"=>frame.replace("\t2\t","\t9007199254740992\t"),"uppercase-digest"=>frame.replace(&source,&source.to_uppercase()),"short-digest"=>frame.replace(&source,&source[..63]),"extra-field"=>frame.replace('\n',"\textra\n"),"extra-line"=>format!("{frame}extra"),"no-newline"=>frame.trim_end().to_owned(),"crlf"=>frame.replace('\n',"\r\n"),"oversized"=>"x".repeat(193),_=>panic!("unknown fixture")};assert_eq!(decode(value.as_bytes(),42).is_some(),expected=="true","{name}");assert_eq!(read_frame(&mut value.as_bytes(),42).is_some(),expected=="true","{name} through reader");}
+-}

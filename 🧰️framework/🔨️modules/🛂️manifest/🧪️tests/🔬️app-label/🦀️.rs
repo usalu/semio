@@ -997,3 +997,29 @@ fn history_actions_declare_their_runtime_argument_contract() {
         }
     }
 }
+
+#[test]
+fn host_ingress_availability_matches_neutral_contract() {
+    use semio_framework_manifest_actions::{command_host_ingress_available, HostIngress, HostIngressAvailability};
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/host-ingress-availability.json")).unwrap();
+    for row in fixture["cases"].as_array().unwrap() {
+        let requirement = row["command"].get("requiredHostIngress").map(|value| serde_json::from_value::<HostIngress>(value.clone()));
+        let valid = requirement.as_ref().is_none_or(Result::is_ok);
+        assert_eq!(valid, row["valid"].as_bool().unwrap(), "{}", row["name"]);
+        let Ok(required) = requirement.transpose() else { assert_eq!(row["available"], false); continue };
+        let owner = row["owner"].as_object().map(|value| {
+            let ingresses = value["ingresses"].as_array().unwrap().iter().filter_map(|entry| serde_json::from_value(entry.clone()).ok()).collect::<Vec<HostIngress>>();
+            (value["signed"].as_bool().unwrap(), value["current"].as_bool().unwrap(), ingresses)
+        });
+        let available = owner.as_ref().map(|(signed, current, ingresses)| HostIngressAvailability { signed: *signed, current: *current, ingresses: ingresses.as_slice() });
+        assert_eq!(command_host_ingress_available(required, available.as_ref()), row["available"].as_bool().unwrap(), "{}", row["name"]);
+    }
+    assert_eq!(serde_json::to_string(&HostIngress::OriginalMedia).unwrap(), "\"original-media\"");
+    let plain = CommandDefinition::new_catalog("fixture", LocalizedLabel::data("Fixture"), "test", ActionKind::Shell);
+    let encoded = serde_json::to_value(&plain).unwrap();
+    assert!(encoded.get("requiredHostIngress").is_none());
+    let declared = plain.with_required_host_ingress(HostIngress::OriginalMedia);
+    let encoded = serde_json::to_value(&declared).unwrap();
+    assert_eq!(encoded["requiredHostIngress"], "original-media");
+    assert_eq!(serde_json::from_value::<CommandDefinition>(encoded).unwrap().required_host_ingress, Some(HostIngress::OriginalMedia));
+}

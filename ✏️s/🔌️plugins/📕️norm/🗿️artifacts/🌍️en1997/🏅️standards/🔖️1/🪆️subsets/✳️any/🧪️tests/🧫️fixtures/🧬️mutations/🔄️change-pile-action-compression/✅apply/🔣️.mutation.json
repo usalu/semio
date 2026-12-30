@@ -1,0 +1,6 @@
+{
+  "mutation": "changePileActionCompression",
+  "pileId": "pile-P1",
+  "id": "live-load",
+  "newCompression": 200000.0
+}

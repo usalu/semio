@@ -1,0 +1,17 @@
+/** 🔒 Ticket-only source-owned composite capability handoff into shared projection. */
+import {compositeGeometry} from './ifc-earlier-composite-overlay.ts';
+function replace(source:string,before:string,after:string){if(source.split(before).length!==2)throw Error('Sealed composite source anchor changed');return source.replace(before,after)}
+export function sealedCompositeGeometry(original:string){
+ let source=compositeGeometry(original);
+ source=replace(source,'import {isGeometryProduct} from "./📦️product/🟦️.ts";','import {claimOwnedCardinals} from "./ifc-owned-composite-proof.ts";\nimport {isGeometryProduct} from "./📦️product/🟦️.ts";');
+ source=replace(source,'function createProjector<V>(graph:GeometryGraph<V>,limits:GeometryLimits,progress:(value:GeometryProgress)=>GeometryControl){','function createProjector<V>(graph:GeometryGraph<V>,limits:GeometryLimits,progress:(value:GeometryProgress)=>GeometryControl,verifyComposite:ReturnType<typeof claimOwnedCardinals>){');
+ source=replace(source,'  sampledComposite = false;','  sampledComposite = false;\n  currentProduct:bigint|undefined;');
+ source=replace(source,'    this.sampledComposite=false;','    this.sampledComposite=false;\n    this.currentProduct=product.id;');
+ source=replace(source,'    if(curve.args.length!==2||values.enumeration(curve.args[1])!==\'F\')fail(\'unsupported-composite-profile\');','    if(!verifyComposite||this.currentProduct===undefined||!verifyComposite.product(this.currentProduct)||curve.args.length!==2||values.enumeration(curve.args[1])!==\'F\')fail(\'unsupported-composite-profile\');');
+ source=replace(source,'this.requireDimension(aid,2);this.requireDimension(bid,2);','if(!verifyComposite||!verifyComposite.cardinal(aid,circle.id)||!verifyComposite.cardinal(bid,circle.id))fail(\'unproved-composite-source\');this.requireDimension(aid,2);this.requireDimension(bid,2);');
+ source=replace(source,"        if(points.length!==2)fail('invalid-composite-polyline');","        if(points.length!==2)fail('invalid-composite-polyline');\n        if(!verifyComposite||startId===undefined||endId===undefined||!verifyComposite.axis(startId,endId))fail('unproved-composite-source');");
+ source=replace(source,"    if(!same(holeA.center,holeB.center)||!same(holeA.start,holeB.end)||!same(holeA.end,holeB.start))return fail('unsupported-composite-hole');","    if(!same(holeA.center,holeB.center)||!same(holeA.start,holeB.end)||!same(holeA.end,holeB.start))return fail('unsupported-composite-hole');\n    if(!verifyComposite||holeA.centerId!==holeB.centerId||!verifyComposite.equalRadius(holeA.circleId,holeB.circleId)||!verifyComposite.inside(holeA.centerId,holeA.circleId,outer.map(s=>s.startId)))return fail('unproved-composite-source');");
+ source=replace(source,'export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue"): GeometryScene {','export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue", capability?:object): GeometryScene {');
+ source=replace(source,'  const {projector,ref,productHint}=createProjector(graph,limits,progress);','  const {projector,ref,productHint}=createProjector(graph,limits,progress,claimOwnedCardinals(capability,graph));');
+ return source;
+}

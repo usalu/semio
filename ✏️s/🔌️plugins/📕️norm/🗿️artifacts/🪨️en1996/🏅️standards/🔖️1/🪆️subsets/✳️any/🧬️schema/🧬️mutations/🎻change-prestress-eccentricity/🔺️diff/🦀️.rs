@@ -12,10 +12,10 @@ pub fn diff(payload: &ChangePrestressEccentricity, base: &En1996Snapshot) -> pro
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.wall_id), [payload.wall_id.clone()]);
     };
     let Some(r1) = r0.prestress.iter().find(|row| row.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("prestress {} does not exist.", payload.id), [payload.id.clone()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("tendon {} does not exist.", payload.id), [payload.id.clone()]);
     };
     if r1.eccentricity_m == payload.new_eccentricity_m {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The prestress already has this value.");
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The tendon already has this value.");
     }
     protocol::MutationOutcome::new(En1996Diff { walls: En1996WallDelta::modification(&payload.wall_id, En1996WallPatch { prestress: En1996PrestressDelta::modification(&payload.id, En1996PrestressPatch { eccentricity_m: Some(payload.new_eccentricity_m), ..Default::default() }), ..Default::default() }), ..Default::default() })
 }

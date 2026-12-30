@@ -1,0 +1,18 @@
+{
+  "keys": [
+    "ArrowRight",
+    "Enter",
+    "Enter"
+  ],
+  "states": [
+    "down",
+    "up",
+    "down"
+  ],
+  "actions": [
+    "move",
+    "down",
+    "interrupt",
+    "down"
+  ]
+}

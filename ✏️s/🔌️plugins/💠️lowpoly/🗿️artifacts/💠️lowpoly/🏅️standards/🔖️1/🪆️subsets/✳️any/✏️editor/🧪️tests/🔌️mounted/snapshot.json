@@ -31,6 +31,7 @@
     "pixelBytes": 262144,
     "base64Bytes": 349528,
     "loadEffects": 1,
+    "historyKind": "mutation",
     "historyChanges": 0
   },
   "label": {

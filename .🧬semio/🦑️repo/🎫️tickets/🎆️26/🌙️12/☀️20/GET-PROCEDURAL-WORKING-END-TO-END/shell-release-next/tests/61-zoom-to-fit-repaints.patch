@@ -1,0 +1,16 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️zoom-to-fit-repaints/🟦️.test.ts
+@@ -0,0 +1,13 @@
++/** 🎯️ LAW: a camera moved by "Zoom to fit" is painted: the button asks for a frame like a wheel step does. */
++import { expect, it } from "vitest";
++import { JsonLayersCanvasSession } from "../../🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts";
++
++it("asks for a frame after fitting the drawing", () => {
++  const layers = JSON.stringify([{ id: "a", kind: "path", segments: [{ to: [0, 0] }, { to: [30, 10] }] }]);
++  const session = new JsonLayersCanvasSession(() => layers, { x: 0, y: 0, zoom: 1 }, () => {});
++  session.setSize(648, 797, 1);
++  let frames = 0;
++  Object.assign(session, { ctx: {}, frame: { request: () => void (frames += 1), flush: () => {}, cancel: () => {} } });
++  expect(session.fit("all")).toBe(true);
++  expect(frames).toBe(1);
++});

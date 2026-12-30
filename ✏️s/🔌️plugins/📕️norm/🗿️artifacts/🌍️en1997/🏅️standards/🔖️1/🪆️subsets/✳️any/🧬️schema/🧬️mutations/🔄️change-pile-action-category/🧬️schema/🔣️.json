@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-pile-action-category/schema.json",
+  "title": "ChangePileActionCategory",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "pileId",
+    "id",
+    "newCategory"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changePileActionCategory"
+    },
+    "pileId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Pile",
+          "de": "Pfahl"
+        },
+        "description": {
+          "en": "The pile this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Pfahl), per Kennung."
+        },
+        "ref": {
+          "kind": "pile"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Variable action of the pile",
+          "de": "Veränderliche Einwirkung des Pfahls"
+        },
+        "description": {
+          "en": "The variable action of the pile this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Veränderliche Einwirkung des Pfahls), per Kennung."
+        },
+        "ref": {
+          "kind": "pile-action"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "newCategory": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/snapshot.json#/$defs/VariableActionCategory",
+      "x-semio-ui": {
+        "label": {
+          "en": "Category of the variable action",
+          "de": "Kategorie der veränderlichen Einwirkung"
+        },
+        "role": "value",
+        "group": "value",
+        "order": 30
+      }
+    }
+  }
+}

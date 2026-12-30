@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "kind",
+      "type",
+      "locale",
+      "first",
+      "second",
+      "equal"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "kind": {
+        "enum": [
+          "integer",
+          "real"
+        ]
+      },
+      "type": {
+        "type": "string"
+      },
+      "locale": {
+        "enum": [
+          "en",
+          "de"
+        ]
+      },
+      "first": {
+        "type": "string"
+      },
+      "second": {
+        "type": "string"
+      },
+      "equal": {
+        "type": "boolean"
+      }
+    }
+  }
+}

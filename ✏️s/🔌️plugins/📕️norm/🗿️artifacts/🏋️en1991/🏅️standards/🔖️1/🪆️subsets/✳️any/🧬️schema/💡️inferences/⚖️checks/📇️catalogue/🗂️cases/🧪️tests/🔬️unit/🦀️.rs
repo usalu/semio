@@ -5,7 +5,7 @@ fn every_catalogue_entry_evaluates_from_the_demo_document() {
     let rows = catalogue_demo_cases();
     assert_eq!(rows.len(), En1991Cases::entries().len());
     for row in &rows {
-        let results = evaluate_design_case(&design_case::DesignCase::from(row), AnnexChoice::De);
+        let results = evaluate_design_case(&DesignCase::from(row), AnnexChoice::De);
         assert!(!results.is_empty(), "entry {} yields no result", row.entry_id);
         let prefix = format!("cases[id={}]", row.id);
         assert!(results.iter().all(|result| result.subject.path.starts_with(&prefix)), "entry {} is not addressed to its case row", row.entry_id);
@@ -26,8 +26,8 @@ fn every_demo_case_evaluates_its_entry_instead_of_reporting_missing_or_invalid_i
         .iter()
         .filter(|row| {
             let annex = if matches!(row.entry_id.as_str(), "E12.02" | "E12.04") { AnnexChoice::En } else { AnnexChoice::De };
-            let results = evaluate_design_case(&design_case::DesignCase::from(*row), annex);
-            results.iter().all(|result| result.status == semio_s_plugin_norm_compliance::CheckStatus::NotApplicable) || results.iter().any(|result| result.id.contains(".input."))
+            let results = evaluate_design_case(&DesignCase::from(*row), annex);
+            results.iter().all(|result| result.status == CheckStatus::NotApplicable) || results.iter().any(|result| result.id.contains(".input."))
         })
         .map(|row| row.entry_id.clone())
         .collect();
@@ -38,7 +38,7 @@ fn every_demo_case_evaluates_its_entry_instead_of_reporting_missing_or_invalid_i
 fn the_vector_demo_values_reach_the_evaluator_input() {
     let rows = catalogue_demo_cases();
     let row = rows.iter().find(|row| row.entry_id == "E12.10").expect("E12.10 demo case");
-    let input = case_input(AnnexChoice::De, &design_case::DesignCase::from(row));
+    let input = case_input(AnnexChoice::De, &DesignCase::from(row));
     assert_eq!(input.vec.get("times_min").map(Vec::len), Some(5));
 }
 
@@ -65,5 +65,5 @@ fn annex_bb_reliability_agrees_with_the_verified_model() {
         let result = results.iter().find(|check| check.id == format!("en1991.e12.03.1.{key}.{}", row.id)).expect(key);
         assert!((result.computed.value - expected).abs() < 1e-10, "{key}: {}", result.computed.value);
     }
-    assert!(evaluate_design_case(&case, AnnexChoice::En).iter().all(|check| check.status == semio_s_plugin_norm_compliance::CheckStatus::NotApplicable));
+    assert!(evaluate_design_case(&case, AnnexChoice::En).iter().all(|check| check.status == CheckStatus::NotApplicable));
 }

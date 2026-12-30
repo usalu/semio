@@ -1,0 +1,19 @@
+{
+  "sourceSha256": "0fc7870a8c2a9a7883836b3e7445c1a11fe0d8c9f12dccce617754c7341d7e78",
+  "edition": "IFC4",
+  "product": 512,
+  "shape": 511,
+  "representation": 510,
+  "solid": 509,
+  "profile": 504,
+  "direction": 203,
+  "project": 192,
+  "unitAssignment": 12,
+  "lengthUnit": 8,
+  "unit": "metre",
+  "before": "3.",
+  "after": "4.",
+  "area": 0.09,
+  "beforeVolume": 0.27,
+  "afterVolume": 0.36
+}

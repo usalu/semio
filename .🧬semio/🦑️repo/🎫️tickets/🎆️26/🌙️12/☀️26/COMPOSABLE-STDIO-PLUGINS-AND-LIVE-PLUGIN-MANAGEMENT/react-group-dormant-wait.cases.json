@@ -1,0 +1,26 @@
+[
+  {
+    "id": "cancel-held-resident",
+    "finish": "cancel",
+    "outcome": "cancelled",
+    "retained": [
+      "wait-a"
+    ],
+    "suppressed": [
+      "wait-b"
+    ],
+    "completed": 1
+  },
+  {
+    "id": "refuse-held-resident",
+    "finish": "refuse",
+    "outcome": "refused",
+    "retained": [
+      "wait-a"
+    ],
+    "suppressed": [
+      "wait-b"
+    ],
+    "completed": 1
+  }
+]

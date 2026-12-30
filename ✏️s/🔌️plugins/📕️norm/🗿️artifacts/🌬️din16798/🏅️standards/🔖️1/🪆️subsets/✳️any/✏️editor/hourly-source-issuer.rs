@@ -131,7 +131,7 @@ impl HourlySourceProof {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<crate::Din16798PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm.din16798@1/*#editor", artifact_schema: "semio.norm.din16798/v1",
+        controller: "s.norm-energy.din16798@1/*#editor", artifact_schema: "semio.norm.din16798/v1",
         factory: "HourlySourceFactory", factory_type: HourlySourceFactory, contract: contract(), tools: ["issueHourlySource"]
     }
 }

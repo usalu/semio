@@ -61,6 +61,25 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether `rendered` still shows the pending row of the live evaluation.
+    pub fn is_pending(rendered: &str) -> bool {
+        ["norm-checks.summary.pending", "Evaluating…", "Berechnung läuft…"].iter().any(|pending| rendered.contains(pending))
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does until the live evaluation behind it has settled; a first paint may still show the pending row.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        assert!(!is_pending(&rendered), "the live evaluation settles: {rendered}");
+        rendered
+    }
 }
 
 use crate::*;
@@ -103,13 +122,16 @@ async fn restores_a_whole_document_through_the_archive_decoder() {
 }
 
 #[test]
-fn the_manifest_declares_the_four_visual_windows_and_no_json_window() {
+fn the_manifest_declares_the_five_visual_windows_and_the_signature_windows() {
     let definition = create_din4108_app();
     let ids: Vec<&str> = definition.window_kinds.iter().map(|window| window.id.as_str()).collect();
-    for expected in [standard().window_id(StandardWindow::Properties), viewport::WINDOW_VIEWPORT, diagrams::WINDOW_DIAGRAMS, standard().window_id(StandardWindow::Checks)] {
+    for expected in [standard().window_id(StandardWindow::Outliner), standard().window_id(StandardWindow::Properties), viewport::WINDOW_VIEWPORT, diagrams::WINDOW_DIAGRAMS, standard().window_id(StandardWindow::Checks)] {
         assert!(ids.contains(&expected), "window {expected} missing in {ids:?}");
     }
-    assert_eq!(ids.len(), 4);
+    for (role, ..) in crate::handcrafted::SIGNATURE {
+        assert!(ids.contains(&crate::handcrafted::workspace(true).window_id(role).as_str()), "signature window {role} missing in {ids:?}");
+    }
+    assert_eq!(ids.len(), 9);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -118,7 +140,7 @@ async fn every_declared_body_key_renders_without_json() {
     for body_key in [standard().body_key(StandardWindow::Outliner, false), standard().body_key(StandardWindow::Properties, false), viewport::BODY_VIEWPORT, diagrams::BODY_DIAGRAMS, standard().body_key(StandardWindow::Checks, false)] {
         let rendered = context::render(&mut app, body_key).await;
         assert!(!rendered.contains("Unknown body"), "{body_key} must render its own node");
-        assert!(!rendered.contains("\"tIntC\""), "{body_key} must not dump the document as JSON");
+        assert!(!rendered.contains("\"tIntC\":"), "{body_key} must not dump the document as JSON");
     }
     context::close(&mut app);
 }
@@ -131,12 +153,27 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_din4108_inferences::evaluate(&edited);
     assert_eq!(*<Din4108Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let mould_row = |document: &Din4108Snapshot| {
+        let report = semio_s_artifact_norm_din4108_inferences::evaluate(document);
+        let check = report.checks.iter().find(|check| check.id == "din4108-2.frsi.wall-north").expect("mould check");
+        format!("Element wall-north · DIN 4108-2 §6 §6.2 · {:.3} / {:.3}", check.computed.value, check.limit.value)
+    };
+    let (shown, stale) = (mould_row(&edited), mould_row(&Din4108Snapshot::default()));
+    assert_ne!(shown, stale, "the warmer room raises the limit of the mould check");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
-    let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
-    assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
+    assert!(rendered.contains(&shown) && !rendered.contains(&stale), "the checks window shows the edited report: {rendered}");
     context::close(&mut app);
+}
+
+/// 🖱️ A pressure row has no body in the scene, so its click must select its design case and the field in the properties.
+#[test]
+fn a_picked_pressure_row_selects_its_design_case() {
+    let report = semio_s_artifact_norm_din4108_inferences::evaluate(&Din4108Snapshot::failing_thin_insulation());
+    let index = report.checks.iter().position(|check| check.id == "gmodg.26.g26-01.depressurisation.pressure-building").expect("pressure row");
+    let selection = semio_s_plugin_norm_app_surface::NormSelection::resolve(&report, Some(index as u32), &[]);
+    assert_eq!(selection.entities, ["pressure-building"]);
+    assert_eq!(selection.paths, ["cases[id=pressure-building]"]);
 }
 
 #[test]

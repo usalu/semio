@@ -4493,7 +4493,9 @@ version = "0.1.0"
 dependencies = [
  "semio-framework-hash",
  "semio-framework-io-control",
+ "semio-framework-replication-codec",
  "semio-framework-replication-ids",
+ "semio-framework-replication-mutation",
  "semio-framework-value",
  "semio-framework-value-native-decoding",
  "semio-framework-value-native-decoding-loan",
@@ -5100,6 +5102,7 @@ dependencies = [
  "semio-framework-diagnostic",
  "semio-framework-dsl-record",
  "semio-framework-dsl-record-derive",
+ "semio-framework-job-payload",
  "semio-framework-pack-json",
  "semio-framework-value",
  "semio-framework-value-paged-list",
@@ -5620,6 +5623,7 @@ dependencies = [
  "semio-framework-value-native-owned",
  "semio-framework-value-snapshot-read",
  "semio-os-spr",
+ "semio-os-store-backbone",
  "semio-os-store-engine-core",
  "semio-os-store-engine-live",
  "semio-os-store-ledger",
@@ -8047,6 +8051,7 @@ dependencies = [
  "semio-plugin-job",
  "semio-plugin-ownership",
  "semio-plugin-store-lifecycle",
+ "semio-plugin-tool-machine",
 ]
 
 [[package]]
@@ -11105,6 +11110,7 @@ dependencies = [
  "semio-s-artifact-stdio-json",
  "semio-s-artifact-stdio-pdf",
  "semio-s-artifact-stdio-png",
+ "semio-s-artifact-stdio-psd",
  "semio-s-artifact-stdio-semio-base",
  "semio-s-artifact-stdio-semio-drawing",
  "semio-s-artifact-stdio-semio-drawing-export",
@@ -16598,6 +16604,14 @@ dependencies = [
  "semio-ui-contract",
  "semio-ui-locale",
  "serde_json",
+]
+
+[[package]]
+name = "semio-s-artifact-stdio-psd"
+version = "0.1.0"
+dependencies = [
+ "semio-framework-deflate",
+ "semio-framework-value",
 ]
 
 [[package]]

@@ -1,0 +1,59 @@
+{
+  "schema": "semio.archive-open-notices/v1",
+  "cases": [
+    {
+      "id": "cancelled",
+      "cancelled": true,
+      "size": 3,
+      "limit": 2,
+      "read": "ok",
+      "decode": "ok",
+      "expect": "import-cancelled"
+    },
+    {
+      "id": "oversized",
+      "cancelled": false,
+      "size": 3,
+      "limit": 2,
+      "read": "ok",
+      "decode": "ok",
+      "expect": "import-size-limit"
+    },
+    {
+      "id": "empty",
+      "cancelled": false,
+      "size": 0,
+      "limit": 2,
+      "read": "ok",
+      "decode": "error",
+      "expect": "import-empty"
+    },
+    {
+      "id": "unreadable",
+      "cancelled": false,
+      "size": 1,
+      "limit": 2,
+      "read": "error",
+      "decode": "ok",
+      "expect": "import-read-failed"
+    },
+    {
+      "id": "invalid",
+      "cancelled": false,
+      "size": 1,
+      "limit": 2,
+      "read": "ok",
+      "decode": "error",
+      "expect": "import-unreadable"
+    },
+    {
+      "id": "exact-limit",
+      "cancelled": false,
+      "size": 2,
+      "limit": 2,
+      "read": "ok",
+      "decode": "ok",
+      "expect": "imported"
+    }
+  ]
+}

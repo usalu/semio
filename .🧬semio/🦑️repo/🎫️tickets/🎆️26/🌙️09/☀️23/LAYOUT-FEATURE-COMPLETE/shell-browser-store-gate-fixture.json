@@ -1,0 +1,6 @@
+[
+  { "ownsPage": true, "flag": "1", "dataDirectory": "/@browser", "captured": true, "live": true },
+  { "ownsPage": true, "flag": "1", "dataDirectory": "/local-folder", "captured": true, "live": false },
+  { "ownsPage": true, "flag": "0", "dataDirectory": "/@browser", "captured": false, "live": false },
+  { "ownsPage": false, "flag": "1", "dataDirectory": "/@browser", "captured": true, "live": true }
+]

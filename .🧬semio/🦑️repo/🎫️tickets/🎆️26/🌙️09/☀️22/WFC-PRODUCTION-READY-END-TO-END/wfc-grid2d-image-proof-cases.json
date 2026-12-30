@@ -1,0 +1,13 @@
+{
+  "schema": "semio.wfc.grid2d.image-proof/v1",
+  "cases": [
+    {
+      "constant": "REQUEST_ACTION",
+      "value": "chooseTilePng"
+    },
+    {
+      "constant": "IMPORT_ACTION",
+      "value": "importTilePng"
+    }
+  ]
+}

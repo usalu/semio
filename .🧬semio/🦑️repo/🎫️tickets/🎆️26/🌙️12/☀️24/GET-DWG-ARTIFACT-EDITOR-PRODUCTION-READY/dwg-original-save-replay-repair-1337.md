@@ -1,0 +1,5 @@
+# Original Save replay repair 13:37 UTC
+
+Replica replay removed the original Save scope markers. Under a refreshed exact claim, the [unique-anchor guarded rebase](dwg-original-save-rebase-1337.mjs) restored the previously adopted source integration while preserving the newer localized progress and the peer's added `task.signal` argument to archive-byte restore. The candidate matched verified adb9 except for that peer signal argument. Guarded live SHA-256 `c0eb4eae9eaf7d9d7c9c55ba998b97aafd7c77061484964e8d9ebdadf6cf6436` became `ce7919d6b880c89cc333f701970df472ce840b8fd6743ddaefa59b51431abfec`.
+
+The focused production wiring/real helper suite was red before restoration (4 passed, 1 failed, 29 assertions; run 20261228T133748362Z-83133-9ha89x) and green afterward (5 passed, 35 assertions; run 20261228T133812427Z-83839-r5b47n). TSX transpilation passed within the guarded rebase. The [reverse patch](dwg-original-save-replay-reverse-1337.patch) verified in memory against both hashes, run 20261228T133825163Z-84969-rjudzp, without reverting the live source. No compiler or browser proof was run.

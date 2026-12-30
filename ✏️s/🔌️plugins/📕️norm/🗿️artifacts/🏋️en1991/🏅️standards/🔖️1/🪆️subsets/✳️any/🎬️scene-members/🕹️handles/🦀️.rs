@@ -21,7 +21,6 @@ pub mod gauges;
 /// 🕹️ How a written field value is rounded.
 #[derive(Clone, Copy)]
 enum Round {
-    Free,
     Step(f64),
     Int,
 }
@@ -46,7 +45,6 @@ impl Grip<'_> {
         let (a, b) = ((self.range.0 - self.base) / self.k, (self.range.1 - self.base) / self.k);
         let (lo, hi) = (a.min(b), a.max(b));
         let quantise = match self.round {
-            Round::Free => None,
             Round::Step(step) => Some(Quantise::Round { step }),
             Round::Int => Some(Quantise::Int),
         };
@@ -116,7 +114,7 @@ fn roof(d: &En1991Snapshot, layout: &Layout, index: usize) -> Vec<Handle> {
     if let Some(limit) = shape.planar_limit() {
         let x = 0.3 * limit;
         let base = shape.lift([x, shape.b / 2.0], r.drift_obstruction_height);
-        out.push(Grip { owner: &owner, tag: "obstruction", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(base.x, base.y, base.z), style: GripStyle::Arrow, path: format!("roofs[id={}].driftObstructionHeight", r.id), unit: "m", base: r.drift_obstruction_height, k: 1.0, round: Round::Step(0.05), range: (0.0, 5.0), names: ("Drift obstruction height", "Höhe des Dachaufbaus") }.build());
+        out.push(Grip { owner: &owner, tag: "obstruction", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(base.x, base.y, base.z), style: GripStyle::Arrow, path: format!("roofs[id={}].driftObstructionHeight", r.id), unit: "m", base: r.drift_obstruction_height, k: 1.0, round: Round::Step(0.05), range: (0.0, 5.0), names: ("Drift obstruction height (0 = none)", "Höhe des Dachaufbaus (0 = kein Aufbau)") }.build());
     }
     out
 }
@@ -142,9 +140,11 @@ fn face(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let Some(f) = d.wind_faces.iter().find(|f| f.id == id) else { return Vec::new() };
     let owner = entity_ref(EntityKind::Load, id, "windFaces");
     let pose = &layout.building;
+    let same: Vec<&str> = d.wind_faces.iter().filter(|other| other.zone.eq_ignore_ascii_case(&f.zone)).map(|other| other.id.as_str()).collect();
+    let y = d.width * (same.iter().position(|other| *other == id).unwrap_or(0) as f64 + 0.5) / same.len().max(1) as f64;
     vec![
-        Grip { owner: &owner, tag: "z", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(0.0, d.width / 2.0, f.z), style: GripStyle::Diamond, path: format!("windFaces[id={id}].z"), unit: "m", base: f.z, k: 1.0, round: Round::Step(0.1), range: (0.5, (d.height * 1.5).max(10.0)), names: ("Reference height z_e", "Bezugshöhe z_e") }.build(),
-        Grip { owner: &owner, tag: "area", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Y) }, anchor: pose.at(0.0, d.width / 2.0 + 1.0, f.z), style: GripStyle::Arrow, path: format!("windFaces[id={id}].loadedArea"), unit: "m2", base: f.loaded_area, k: 1.0, round: Round::Step(0.1), range: (0.1, 100.0), names: ("Loaded area A", "Lasteinzugsfläche A") }.build(),
+        Grip { owner: &owner, tag: "z", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(0.0, y, f.z), style: GripStyle::Diamond, path: format!("windFaces[id={id}].z"), unit: "m", base: f.z, k: 1.0, round: Round::Step(0.1), range: (0.5, (d.height * 1.5).max(10.0)), names: ("Reference height z_e", "Bezugshöhe z_e") }.build(),
+        Grip { owner: &owner, tag: "area", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Y) }, anchor: pose.at(0.0, y + 1.0, f.z), style: GripStyle::Arrow, path: format!("windFaces[id={id}].loadedArea"), unit: "m2", base: f.loaded_area, k: 1.0, round: Round::Step(0.1), range: (0.1, 100.0), names: ("Loaded area A", "Lasteinzugsfläche A") }.build(),
     ]
 }
 
@@ -276,16 +276,16 @@ fn accidental(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     for (j, impact) in row.impact.iter().enumerate() {
         let (tag, en, de) = (format!("impact{j}-speed"), format!("Vehicle speed of impact {j} of {id}"), format!("Fahrzeuggeschwindigkeit des Anpralls {j} von {id}"));
         let at = pose.at(-impact.vehicle_speed / SPEED_PER_METRE, y + IMPACT_SPACING * j as f64, IMPACT_HEIGHT);
-        out.push(axis_grip(&owner, &tag, pose.dir(&v3(-1.0, 0.0, 0.0)), at, GripStyle::Arrow, format!("accidentalCases[id={id}].impact[{j}].vehicleSpeed"), "m/s", impact.vehicle_speed, SPEED_PER_METRE, 0.5, (0.0, 60.0), (&en, &de)));
+        out.push(axis_grip(&owner, &tag, pose.dir(&v3(-1.0, 0.0, 0.0)), at, GripStyle::Arrow, format!("accidentalCases[id={id}].impact[{j}].vehicleSpeed"), "m/s", impact.vehicle_speed, SPEED_PER_METRE, 0.5, (0.5, 60.0), (&en, &de)));
     }
     for (j, blast) in row.explosion.iter().enumerate() {
         let lateral = y + IMPACT_SPACING * j as f64;
         let centre = pose.at(-blast.standoff.max(0.0), lateral, BLAST_HEIGHT);
         let (tag, en, de) = (format!("explosion{j}-standoff"), format!("Stand-off of explosion {j} of {id}"), format!("Abstand der Explosion {j} von {id}"));
-        out.push(axis_grip(&owner, &tag, pose.dir(&v3(-1.0, 0.0, 0.0)), centre.clone(), GripStyle::Ring, format!("accidentalCases[id={id}].explosion[{j}].standoff"), "m", blast.standoff, 1.0, 0.1, (0.0, 500.0), (&en, &de)));
+        out.push(axis_grip(&owner, &tag, pose.dir(&v3(-1.0, 0.0, 0.0)), centre.clone(), GripStyle::Ring, format!("accidentalCases[id={id}].explosion[{j}].standoff"), "m", blast.standoff, 1.0, 0.1, (0.1, 500.0), (&en, &de)));
         let (tag, en, de) = (format!("explosion{j}-mass"), format!("Charge mass of explosion {j} of {id}"), format!("Ladungsmasse der Explosion {j} von {id}"));
         let top = pose.at(-blast.standoff.max(0.0), lateral, BLAST_HEIGHT + blast.explosion_mass / CHARGE_PER_METRE);
-        out.push(axis_grip(&owner, &tag, pose.dir(&Vec3::Z), top, GripStyle::Arrow, format!("accidentalCases[id={id}].explosion[{j}].explosionMass"), "kg", blast.explosion_mass, CHARGE_PER_METRE, 1.0, (0.0, 20_000.0), (&en, &de)));
+        out.push(axis_grip(&owner, &tag, pose.dir(&Vec3::Z), top, GripStyle::Arrow, format!("accidentalCases[id={id}].explosion[{j}].explosionMass"), "kg", blast.explosion_mass, CHARGE_PER_METRE, 1.0, (1.0, 20_000.0), (&en, &de)));
     }
     out
 }
@@ -322,7 +322,7 @@ fn construction_load(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handl
     let owner = entity_ref(EntityKind::Load, id, "constructionLoads");
     let pose = &layout.building;
     let x0 = super::collections::stage_slots(d)[slot].0;
-    vec![axis_grip(&owner, "load", pose.dir(&Vec3::Z), pose.at(x0, super::collections::stage_row_y(d), super::layout::stack_level(d, index)), GripStyle::Diamond, format!("constructionLoads[id={id}].magnitude"), "Pa", row.magnitude, 1_000.0, 50.0, (0.0, 50_000.0), ("Construction load Q_c,i", "Bauzustandslast Q_c,i"))]
+    vec![axis_grip(&owner, "load", pose.dir(&Vec3::Z), pose.at(x0, super::collections::stage_row_y(d), super::layout::stack_level(d, index)), GripStyle::Diamond, format!("constructionLoads[id={id}].magnitude"), "Pa", row.magnitude, 1_000.0, 50.0, (50.0, 50_000.0), ("Construction load Q_c,i", "Bauzustandslast Q_c,i"))]
 }
 
 fn falling(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
@@ -343,7 +343,7 @@ fn imperfection(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let pose = &layout.building;
     vec![
         axis_grip(&owner, "height", pose.dir(&Vec3::Z), pose.at(row.x + row.tolerance, row.y, row.height), GripStyle::Arrow, format!("executionImperfections[id={id}].height"), "m", row.height, 1.0, 0.1, (0.5, 100.0), ("Member height h", "Bauteilhöhe h")),
-        axis_grip(&owner, "tolerance", pose.dir(&Vec3::X), pose.at(row.x + row.tolerance, row.y, row.height), GripStyle::Diamond, format!("executionImperfections[id={id}].tolerance"), "m", row.tolerance, 1.0, 0.001, (0.0, 0.5), ("Tolerance Δ", "Toleranz Δ")),
+        axis_grip(&owner, "tolerance", pose.dir(&Vec3::X), pose.at(row.x + row.tolerance, row.y, row.height), GripStyle::Diamond, format!("executionImperfections[id={id}].tolerance"), "m", row.tolerance, 1.0, 0.001, (0.001, 0.5), ("Tolerance Δ", "Toleranz Δ")),
         axis_grip(&owner, "x", pose.dir(&Vec3::X), pose.at(row.x, row.y, 0.0), GripStyle::Ring, format!("executionImperfections[id={id}].x"), "m", row.x, 1.0, 0.5, (-200.0, 400.0), ("Member position x", "Bauteilposition x")),
     ]
 }
@@ -366,7 +366,7 @@ fn hoist(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let y = HOIST_SPACING * index as f64;
     let device = [("grab".to_string(), "Grab or similar", "Greifer o. ä."), ("magnet".to_string(), "Magnet or spreader", "Magnet oder Traverse")];
     vec![
-        axis_grip(&owner, "rated-load", pose.dir(&Vec3::Z), pose.at(d.crane_x, y, RUNWAY_HEIGHT + 1.0), GripStyle::Arrow, format!("craneHoists[id={id}].ratedLoad"), "N", row.rated_load, 100_000.0, 10_000.0, (0.0, 20_000_000.0), ("Rated hoist load Q_H", "Hublast Q_H")),
+        axis_grip(&owner, "rated-load", pose.dir(&Vec3::Z), pose.at(d.crane_x, y, RUNWAY_HEIGHT + 1.0), GripStyle::Arrow, format!("craneHoists[id={id}].ratedLoad"), "N", row.rated_load, 100_000.0, 10_000.0, (10_000.0, 20_000_000.0), ("Rated hoist load Q_H", "Hublast Q_H")),
         axis_grip(&owner, "release-fraction", pose.dir(&Vec3::X), pose.at(d.crane_x + 1.0, y, RUNWAY_HEIGHT - 0.5), GripStyle::Diamond, format!("craneHoists[id={id}].releaseFraction"), "-", row.release_fraction, 0.5, 0.05, (0.0, 1.0), ("Released payload fraction Δm/m", "Abgeworfener Lastanteil Δm/m")),
         super::scene::projection_kit::handle_kit::choice_handle(&owner, "release-device", pose.at(d.crane_x - 1.0, y, RUNWAY_HEIGHT - 0.5), format!("craneHoists[id={id}].releaseDevice"), &device, LocalizedCopy::new("Release device of the hoist", "Abwurfeinrichtung des Hubwerks")),
     ]
@@ -406,7 +406,7 @@ fn support_collision(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handl
     let (pose, deck) = (&layout.bridge, deck_width(d));
     let mut out = vec![
         axis_grip(&owner, "position-x", pose.dir(&Vec3::X), pose.at(row.position_x, deck / 2.0, 0.3), GripStyle::Ring, format!("supportCollisions[id={id}].positionX"), "m", row.position_x, 1.0, 0.25, (0.0, d.bridge_span.max(1.0)), ("Position along the bridge", "Lage entlang der Brücke")),
-        axis_grip(&owner, "height", pose.dir(&Vec3::Z), pose.at(row.position_x, deck / 2.0, row.height + 0.5), GripStyle::Arrow, format!("supportCollisions[id={id}].height"), "m", row.height, 1.0, 0.05, (0.0, 10.0), ("Height of the line of action", "Höhe der Wirkungslinie")),
+        axis_grip(&owner, "height", pose.dir(&Vec3::Z), pose.at(row.position_x, deck / 2.0, row.height + 0.5), GripStyle::Arrow, format!("supportCollisions[id={id}].height"), "m", row.height, 1.0, 0.05, (0.05, 10.0), ("Height of the line of action", "Höhe der Wirkungslinie")),
         axis_grip(&owner, "force-x", pose.dir(&Vec3::X), pose.at(row.position_x - 1.0, deck / 2.0, row.height), GripStyle::Diamond, format!("supportCollisions[id={id}].assumedForceX"), "N", row.assumed_force_x, 100_000.0, 10_000.0, (0.0, 5_000_000.0), ("Assumed force in driving direction", "Angesetzte Kraft in Fahrtrichtung")),
     ];
     if row.location == "deck" {
@@ -449,7 +449,7 @@ fn rail_derailment(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle>
     let (pose, y) = (&layout.bridge, gallery_y(d, "railDerailments", index));
     let line_y = y + TRACK_GAUGE / 2.0 + row.offset;
     vec![
-        axis_grip(&owner, "line-load", pose.dir(&Vec3::Z), pose.at(row.loaded_length / 2.0, line_y, 2.0), GripStyle::Diamond, format!("railDerailments[id={id}].assumedLineLoad"), "N/m", row.assumed_line_load, 10_000.0, 1_000.0, (0.0, 500_000.0), ("Assumed derailment line load", "Angesetzte Entgleisungs-Linienlast")),
+        axis_grip(&owner, "line-load", pose.dir(&Vec3::Z), pose.at(row.loaded_length / 2.0, line_y, 2.0), GripStyle::Diamond, format!("railDerailments[id={id}].assumedLineLoad"), "N/m", row.assumed_line_load, 10_000.0, 1_000.0, (1_000.0, 500_000.0), ("Assumed derailment line load", "Angesetzte Entgleisungs-Linienlast")),
         axis_grip(&owner, "loaded-length", pose.dir(&Vec3::X), pose.at(row.loaded_length, line_y, 1.0), GripStyle::Arrow, format!("railDerailments[id={id}].loadedLength"), "m", row.loaded_length, 1.0, 0.5, (0.5, 200.0), ("Loaded length", "Belastete Länge")),
         axis_grip(&owner, "offset", pose.dir(&Vec3::Y), pose.at(row.loaded_length / 2.0, line_y, 1.0), GripStyle::Arrow, format!("railDerailments[id={id}].offset"), "m", row.offset, 1.0, 0.05, (0.0, 10.0), ("Offset from the track axis", "Abstand von der Gleisachse")),
     ]
@@ -478,12 +478,12 @@ fn dust_explosion(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
     let side = row.volume.max(1.0).cbrt().clamp(1.0, 30.0);
     let (mid, top) = (y + side / 2.0, side + 0.5);
     vec![
-        axis_grip(&owner, "kst", pose.dir(&Vec3::Z), pose.at(0.0, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].kst"), "1", row.kst, 50.0, 5.0, (0.0, 600.0), ("Dust constant K_St", "Staubkennzahl K_St")),
-        axis_grip(&owner, "p-max", pose.dir(&Vec3::Z), pose.at(side, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].pMax"), "Pa", row.p_max, 100_000.0, 10_000.0, (0.0, 1_500_000.0), ("Maximum explosion pressure p_max", "Maximaler Explosionsdruck p_max")),
+        axis_grip(&owner, "kst", pose.dir(&Vec3::Z), pose.at(0.0, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].kst"), "1", row.kst, 50.0, 5.0, (5.0, 600.0), ("Dust constant K_St", "Staubkennzahl K_St")),
+        axis_grip(&owner, "p-max", pose.dir(&Vec3::Z), pose.at(side, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].pMax"), "Pa", row.p_max, 100_000.0, 10_000.0, (10_000.0, 1_500_000.0), ("Maximum explosion pressure p_max", "Maximaler Explosionsdruck p_max")),
         axis_grip(&owner, "volume", pose.dir(&Vec3::X), pose.at(side, mid, side / 2.0), GripStyle::Arrow, format!("dustExplosions[id={id}].volume"), "m3", row.volume, 3.0 * side * side, 1.0, (0.1, 20_000.0), ("Volume V", "Volumen V")),
         axis_grip(&owner, "vent-area", pose.dir(&Vec3::Z), pose.at(side / 2.0, mid, top), GripStyle::Arrow, format!("dustExplosions[id={id}].ventArea"), "m2", row.vent_area, 2.0, 0.1, (0.01, 200.0), ("Vent area A_v", "Entlastungsfläche A_v")),
-        axis_grip(&owner, "static-opening-pressure", pose.dir(&Vec3::Z), pose.at(side / 2.0, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].staticOpeningPressure"), "Pa", row.static_opening_pressure, 10_000.0, 1_000.0, (0.0, 200_000.0), ("Static opening pressure p_stat", "Statischer Ansprechdruck p_stat")),
-        axis_grip(&owner, "design-pressure", pose.dir(&Vec3::Z), pose.at(side / 2.0, y + side, top), GripStyle::Diamond, format!("dustExplosions[id={id}].designPressure"), "Pa", row.design_pressure, 50_000.0, 5_000.0, (0.0, 500_000.0), ("Reduced explosion pressure p_red", "Reduzierter Explosionsdruck p_red")),
+        axis_grip(&owner, "static-opening-pressure", pose.dir(&Vec3::Z), pose.at(side / 2.0, y, top), GripStyle::Diamond, format!("dustExplosions[id={id}].staticOpeningPressure"), "Pa", row.static_opening_pressure, 10_000.0, 1_000.0, (1_000.0, 200_000.0), ("Static opening pressure p_stat", "Statischer Ansprechdruck p_stat")),
+        axis_grip(&owner, "design-pressure", pose.dir(&Vec3::Z), pose.at(side / 2.0, y + side, top), GripStyle::Diamond, format!("dustExplosions[id={id}].designPressure"), "Pa", row.design_pressure, 50_000.0, 5_000.0, (5_000.0, 500_000.0), ("Reduced explosion pressure p_red", "Reduzierter Explosionsdruck p_red")),
     ]
 }
 
@@ -566,7 +566,7 @@ fn crane(d: &En1991Snapshot, layout: &Layout) -> Vec<Handle> {
     let pose = &layout.crane;
     let (length, wheel_base) = (d.crane_runway_length.max(1.0), d.crane_wheel_base.max(0.1));
     vec![
-        Grip { owner: &owner, tag: "hoisting-speed", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(d.crane_x, 0.0, RUNWAY_HEIGHT + 2.0), style: GripStyle::Arrow, path: "hoistingSpeed".into(), unit: "m/s", base: d.hoisting_speed, k: 0.1, round: Round::Step(0.05), range: (0.0, 2.0), names: ("Hoisting speed v_h", "Hubgeschwindigkeit v_h") }.build(),
+        Grip { owner: &owner, tag: "hoisting-speed", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(d.crane_x, 0.0, RUNWAY_HEIGHT + 2.0), style: GripStyle::Arrow, path: "hoistingSpeed".into(), unit: "m/s", base: d.hoisting_speed, k: 0.1, round: Round::Step(0.05), range: (0.05, 2.0), names: ("Hoisting speed v_h", "Hubgeschwindigkeit v_h") }.build(),
         Grip { owner: &owner, tag: "x", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(d.crane_x, 0.0, RUNWAY_HEIGHT + 1.0), style: GripStyle::Diamond, path: "craneX".into(), unit: "m", base: d.crane_x, k: 1.0, round: Round::Step(0.25), range: (0.0, length), names: ("Crane position", "Kranposition") }.build(),
         Grip { owner: &owner, tag: "runway-length", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(length, 0.0, RUNWAY_HEIGHT), style: GripStyle::Arrow, path: "craneRunwayLength".into(), unit: "m", base: d.crane_runway_length, k: 1.0, round: Round::Step(0.5), range: (1.0, 100.0), names: ("Runway length", "Kranbahnlänge") }.build(),
         Grip { owner: &owner, tag: "wheel-base", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(d.crane_x + wheel_base / 2.0, 0.6, RUNWAY_HEIGHT), style: GripStyle::Arrow, path: "craneWheelBase".into(), unit: "m", base: d.crane_wheel_base, k: 2.0, round: Round::Step(0.05), range: (0.5, 10.0), names: ("Wheel base", "Radstand") }.build(),
@@ -584,7 +584,7 @@ fn silo(d: &En1991Snapshot, layout: &Layout) -> Vec<Handle> {
     vec![
         Grip { owner: &owner, tag: "height", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::Z) }, anchor: pose.at(0.0, 0.0, height), style: GripStyle::Arrow, path: "siloHeight".into(), unit: "m", base: d.silo_height, k: 1.0, round: Round::Step(0.1), range: (1.0, 60.0), names: ("Silo height", "Silohöhe") }.build(),
         Grip { owner: &owner, tag: "diameter", kind: HandleKind::Radial { centre: pose.at(0.0, 0.0, height / 2.0) }, anchor: pose.at(radius, 0.0, height / 2.0), style: GripStyle::Ring, path: "siloDiameter".into(), unit: "m", base: d.silo_diameter, k: 2.0, round: Round::Step(0.1), range: (0.5, 40.0), names: ("Silo diameter", "Silodurchmesser") }.build(),
-        Grip { owner: &owner, tag: "eccentricity", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(d.silo_eccentricity, 0.0, height + 0.4), style: GripStyle::Diamond, path: "siloEccentricity".into(), unit: "m", base: d.silo_eccentricity, k: 1.0, round: Round::Step(0.05), range: (0.0, radius), names: ("Filling eccentricity e_f", "Befüllungsausmitte e_f") }.build(),
+        Grip { owner: &owner, tag: "eccentricity", kind: HandleKind::ScalarAlong { axis: pose.dir(&Vec3::X) }, anchor: pose.at(d.silo_eccentricity, 0.0, height + 0.4), style: GripStyle::Diamond, path: "siloEccentricity".into(), unit: "m", base: d.silo_eccentricity, k: 1.0, round: Round::Step(0.05), range: (0.0, radius), names: ("Filling eccentricity e_f (0 = none)", "Befüllungsausmitte e_f (0 = keine)") }.build(),
         Grip { owner: &owner, tag: "hopper-angle", kind: HandleKind::Angular { axis: pose.dir(&Vec3::Y), centre: pose.at(radius, 0.0, 0.0) }, anchor: pose.at((radius + outlet) / 2.0, 0.0, -hopper_depth(radius, d.silo_hopper_angle_deg) / 2.0), style: GripStyle::Ring, path: "siloHopperAngleDeg".into(), unit: "deg", base: d.silo_hopper_angle_deg, k: 180.0 / std::f64::consts::PI, round: Round::Step(1.0), range: (1.0, 85.0), names: ("Hopper wall angle", "Trichterneigung") }.build(),
     ]
 }
@@ -606,6 +606,7 @@ fn fire(d: &En1991Snapshot, layout: &Layout) -> Vec<Handle> {
 
 /// 🧲️ Translate grips of every placeable entity; a drag writes `placements[id=ENTITY].x|y`, and `PlacementCommit::of_writes` turns the first drag of an entity without a row into one insert (one undo step).
 fn moves(d: &En1991Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
+    let id = super::scene::projection_kit::base_id(id);
     let (kind, collection, pose) = match id {
         "building" => (EntityKind::Solid, "@site".to_string(), &layout.building),
         "bridge" => (EntityKind::Solid, "@site".to_string(), &layout.bridge),

@@ -451,7 +451,7 @@ mod context_menu {
         let delete = named(&menu, "delete");
         assert_eq!(delete.destructive, Some(true));
         assert_eq!(tool_of(delete), LiveCommand::DeleteEntities { collection: "beams".into(), ids: vec!["b2".into()] });
-        assert_eq!(named(&menu, "focus-check").args.as_ref().and_then(|args| args.get("index")).and_then(DslValue::as_u64), Some(4));
+        assert_eq!(named(&menu, "focus-check").args.as_ref().and_then(|args| args.get("id")).and_then(DslValue::as_str), Some("c4"));
         let select_all = named(&menu, "select-all");
         assert_eq!(select_all.action.as_deref(), Some(semio_framework::SELECT_ALL_ACTION_ID));
         assert!(select_all.args.as_ref().and_then(|args| args.get("granularities")).and_then(DslValue::as_str).is_some_and(|granularities| granularities.contains("member")));

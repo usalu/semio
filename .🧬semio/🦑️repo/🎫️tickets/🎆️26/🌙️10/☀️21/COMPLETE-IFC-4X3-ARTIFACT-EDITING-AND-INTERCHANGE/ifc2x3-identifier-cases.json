@@ -1,0 +1,13 @@
+{
+  "fixtureSha256": "727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e",
+  "product": 246,
+  "relation": 351,
+  "set": 324,
+  "property": 323,
+  "before": "Generic 150mm - Filled",
+  "edited": "Wall O'Brien · Zürich",
+  "invalid": [
+    "\ud800"
+  ],
+  "maxCodeUnits": 32767
+}

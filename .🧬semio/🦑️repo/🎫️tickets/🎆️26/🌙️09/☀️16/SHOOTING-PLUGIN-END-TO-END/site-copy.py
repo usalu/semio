@@ -2,7 +2,7 @@
 """🧬️ Makes or refreshes the build copy of the static Shooting site with APFS clones, so edits and half-arrived files of other machines cannot stop a running build. A file edited in the copy is replaced again; the patch scripts reapply theirs. Files the copy holds and live lost stay. Usage (repo root): python3 -I <this file> [copy] [--only=<repo-relative path>]..."""
 import ctypes, json, os, shutil, sys
 
-live = os.getcwd()
+live = os.path.abspath(os.environ.get("SEMIO_SITE_SOURCE_ROOT", os.getcwd()))
 only = [word.split("=", 1)[1] for word in sys.argv[1:] if word.startswith("--only=")]
 words = [word for word in sys.argv[1:] if not word.startswith("--")]
 copy = os.path.abspath(words[0] if words else os.path.expanduser("~/.rb/shooting"))

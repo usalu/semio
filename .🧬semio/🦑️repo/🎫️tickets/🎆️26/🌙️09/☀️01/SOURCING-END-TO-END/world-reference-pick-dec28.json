@@ -1,0 +1,85 @@
+[
+  {
+    "name": "opted locked photo",
+    "reference": {
+      "id": "photo",
+      "locked": true,
+      "pickWhenLocked": true,
+      "interactionId": "image:kind:photo",
+      "interactionGranularityId": "sourcing.image"
+    },
+    "targets": [
+      {
+        "granularity": "sourcing.image",
+        "id": "image:kind:photo"
+      }
+    ]
+  },
+  {
+    "name": "ordinary locked",
+    "reference": {
+      "id": "locked",
+      "locked": true,
+      "interactionId": "locked-target",
+      "interactionGranularityId": "sourcing.image"
+    },
+    "targets": []
+  },
+  {
+    "name": "ordinary unlocked",
+    "reference": {
+      "id": "open",
+      "locked": false,
+      "interactionId": "open-target",
+      "interactionGranularityId": "sourcing.image"
+    },
+    "targets": [
+      {
+        "granularity": "sourcing.image",
+        "id": "open-target"
+      }
+    ]
+  },
+  {
+    "name": "hidden opted photo",
+    "reference": {
+      "id": "hidden",
+      "hidden": true,
+      "locked": true,
+      "pickWhenLocked": true,
+      "interactionId": "hidden-target",
+      "interactionGranularityId": "sourcing.image"
+    },
+    "noDispatch": true
+  },
+  {
+    "name": "truthy nonboolean is not consent",
+    "reference": {
+      "id": "invalid",
+      "locked": true,
+      "pickWhenLocked": "yes",
+      "interactionId": "invalid-target",
+      "interactionGranularityId": "sourcing.image"
+    },
+    "targets": []
+  },
+  {
+    "name": "opted locked without domain",
+    "reference": {
+      "id": "photo-local",
+      "locked": true,
+      "pickWhenLocked": true
+    },
+    "noDomain": true,
+    "expectedAction": "setReferenceSelection"
+  },
+  {
+    "name": "ordinary locked without domain",
+    "reference": {
+      "id": "locked-local",
+      "locked": true
+    },
+    "noDomain": true,
+    "expectedAction": "worldPick"
+  }
+]

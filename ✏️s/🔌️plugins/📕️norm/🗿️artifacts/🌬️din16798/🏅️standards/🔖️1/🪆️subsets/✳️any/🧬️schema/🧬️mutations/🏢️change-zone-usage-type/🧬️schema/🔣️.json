@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/mutation/change-zone-usage-type/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-usage-type/schema.json",
   "title": "ChangeZoneUsageType",
   "type": "object",
   "additionalProperties": false,
@@ -39,8 +39,8 @@
           "de": "Nutzungsart"
         },
         "description": {
-          "en": "office, residential, classroom, meeting or retail.",
-          "de": "office (Büro), residential (Wohnen), classroom (Unterrichtsraum), meeting (Besprechung) oder retail (Handel)."
+          "en": "office, residential (room unspecified), residential_living, residential_bedroom, classroom, meeting or retail.",
+          "de": "office (Büro), residential (Wohnraum nicht näher bestimmt), residential_living (Wohnzimmer), residential_bedroom (Schlafzimmer), classroom (Unterrichtsraum), meeting (Besprechung) oder retail (Handel)."
         },
         "group": "comfort",
         "order": 20

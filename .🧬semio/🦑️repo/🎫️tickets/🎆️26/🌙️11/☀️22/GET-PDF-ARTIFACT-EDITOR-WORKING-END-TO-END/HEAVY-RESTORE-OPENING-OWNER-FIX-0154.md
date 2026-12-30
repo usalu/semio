@@ -1,0 +1,5 @@
+# Actor-owned opening progress
+
+`browser-documents/🟦️.tsx` now includes only watched ingress records for the opening program and its instance actor, whose ID is constructed by the module loader from plugin and instance. Unrelated same-plugin work no longer advances the opening watch or supplies its displayed progress. History projection remains keyed as before; no cancellation or core lifecycle changed.
+
+The mounted shell regression first failed against the original plugin-only filter when another instance advanced, then passed with the actor filter. It also registers two real concurrent same-plugin command stalls with the actual watchdog and confirms their settlement removes the correct progress. Five language-neutral vectors pass against the actual shell seam and an independent SQLite query. The focused run passed eight tests including the existing opening timing cases. No browser, full build or release process was started; heavy-PDF restore and actual cancellation are not established by this test.

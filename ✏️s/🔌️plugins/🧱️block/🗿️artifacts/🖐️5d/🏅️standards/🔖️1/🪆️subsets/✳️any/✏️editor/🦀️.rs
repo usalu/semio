@@ -268,8 +268,7 @@ fn block5d_context_menu(registry: &AppActionRegistry, view_state: &semio_plugin:
             .item(command("addGripKind"))
             .item(command("addRepresentation"))
             .item(command("addCompatibilityRule"))
-            .item(command("openImportMesh"))
-            .item(command("openImportSnapshot"))
+            .submenu("import", LocalizedLabel::native("Import", "Importieren").resolve(view_state.terminology, view_state.locale), "upload", |submenu| submenu.item(command("openImportMesh")).item(command("openImportSnapshot")).command("openImportBrep"))
             .item(command("focusSelection"))
             .item(command("paste"));
         return export_menu(menu, labels, view_state).build();
@@ -331,6 +330,12 @@ pub fn block5d_io() -> semio_plugin::AppIo {
 //#region 🔖️Commands
 #[path = "🎮️commands/📤️export-puzzle-catalog/🦀️.rs"]
 mod export_puzzle_catalog;
+#[path = "🎮️commands/📤️export-brep-source/🦀️.rs"]
+mod export_brep_source;
+
+#[path = "🎮️commands/🗂️open-import-brep/🦀️.rs"] mod open_import_brep;
+#[path = "📂️brep-import/🦀️.rs"] mod brep_import;
+use brep_import::{Block5dBrepPickerWork, Block5dBrepPickerJobFactory, picker_contract};
 
 semio_plugin::app_commands! {
     /// 🎯️ `Block5dPlayApp::Command` — the SOLE dispatch surface for block5d's own behavior, covering
@@ -362,7 +367,9 @@ semio_plugin::app_commands! {
         "rotateSelection" as "rotateSelection" => rotate_selection::RotateSelection,
         "focusSelection" as "focusSelection" => focus_selection::FocusSelection,
         "openImportMesh" as "openImportMesh" => open_import_mesh::OpenImportMesh,
+        "openImportBrep" as "openImportBrep" => open_import_brep::OpenImportBrep,
         "importMesh" as "importMesh" => import_mesh::ImportMesh,
+        "exportBrepSource" as "exportBrepSource" => export_brep_source::ExportBrepSource,
     }
 }
 //#endregion 🔖️Commands
@@ -423,7 +430,7 @@ fn with_selection(command: &Block5dCommand, selected: &[String]) -> Block5dComma
 
 /// 🚫️ The stable code of why a command would otherwise do nothing, so the host can say so in the user's language.
 pub fn refusal(command: &Block5dCommand, snapshot: &Block5dSnapshot) -> Option<&'static str> {
-    let edits = !matches!(command, Block5dCommand::SetCamera(_) | Block5dCommand::FocusSelection(_) | Block5dCommand::OpenImportMesh(_) | Block5dCommand::SetActiveExample(_) | Block5dCommand::Edit(_) | Block5dCommand::ExportSnapshot(_) | Block5dCommand::OpenImportSnapshot(_) | Block5dCommand::ImportSnapshot(_) | Block5dCommand::ExportPuzzleCatalog(_));
+    let edits = !matches!(command, Block5dCommand::SetCamera(_) | Block5dCommand::FocusSelection(_) | Block5dCommand::OpenImportMesh(_) | Block5dCommand::SetActiveExample(_) | Block5dCommand::Edit(_) | Block5dCommand::ExportSnapshot(_) | Block5dCommand::OpenImportSnapshot(_) | Block5dCommand::ImportSnapshot(_) | Block5dCommand::ExportPuzzleCatalog(_) | Block5dCommand::ExportBrepSource(_));
     if edits && block5d_items(snapshot) > BLOCK5D_RETAINED_WORK_ITEMS {
         return Some(entities::REFUSAL_TOO_LARGE);
     }
@@ -456,6 +463,9 @@ fn block5d_reduce(command: &Block5dCommand, selected: &[String], doc: &ArtifactV
     if let Block5dCommand::SetCamera(set_camera::SetCamera { board: Some(published), .. }) = &command {
         let revision = semio_s_artifact_block_5d_model::plan_framing_revision(doc.snapshot);
         return Ok(Emit { window_config_mutations: crate::board_view::keep(view, *published, revision), ..Default::default() });
+    }
+    if matches!(command, Block5dCommand::ExportBrepSource(_)) {
+        return export_brep_source::inline(doc.snapshot, selected, view.map_or("", |view| view.locale.as_str()));
     }
     command.dispatch(doc, cfg)
 }
@@ -517,6 +527,19 @@ impl ArtifactCommandWork<EditorApp<Block5dPlayApp>> for Block5dFileWork {
                     None => {}
                 }
             }
+            if let Block5dCommand::ExportSnapshot(payload) = input.command {
+                if semio_s_plugin_block_exchange::requested_format(&payload.format) == "puzzle-catalog" {
+                    match payload.retained_zip_transport.as_deref() {
+                        Some("retained-zip-v1") => {
+                            if let Some(effect) = export_puzzle_catalog::retained_effect(input.snapshot, input.operation.canonical_base_revision)? {
+                                return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
+                            }
+                        }
+                        Some(_) => return Err(Fault::from("invalid-catalog-transport")),
+                        None => {}
+                    }
+                }
+            }
             let locale = input.context.and_then(|context| context.view_state.as_deref()).map_or("", |view| view.locale.as_str());
             let format = match input.command {
                 Block5dCommand::ExportSnapshot(payload) => Some(payload.format.as_str()),
@@ -524,7 +547,7 @@ impl ArtifactCommandWork<EditorApp<Block5dPlayApp>> for Block5dFileWork {
                 _ => None,
             };
             if let Some(format) = format {
-                return Ok(match export_snapshot::export_publication(input.snapshot, format, locale)? {
+                return Ok(match export_snapshot::export_publication_at_revision(input.snapshot, format, locale, input.operation.canonical_base_revision)? {
                     Publication::Inline(effects) => ArtifactCommandWorkStep::Complete(Emit { effects, ..Default::default() }),
                     Publication::Segmented(download) => ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() },
                     Publication::Refused(message) => ArtifactCommandWorkStep::Complete(Emit::effect(semio_framework::kernel::Effect::Notify { message })),
@@ -1060,15 +1083,15 @@ impl ArtifactEditor for Block5dPlayApp {
         block5d_context_menu(registry, view_state, doc.snapshot, request, &interaction.selection(BLOCK5D_INTERACTION_GRIP).ids)
     }
 
-    semio_plugin::bounded_first_step_tool_proofs! {
-        owner: EditorApp<Block5dPlayApp>,
-        owner_file: "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.block.block5d@1/*#editor",
-        artifact_schema: "block.5d",
-        factory: "Block5dRetainedCommandJobFactory",
-        factory_type: Block5dRetainedCommandJobFactory,
-        contract: ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1),
-        tools: ["patchPartKind", "addGripKind", "removeGripKind", "addGrip", "removeGrip", "setActiveExample", "edit", "exportSnapshot", "openImportSnapshot", "importSnapshot", "exportPuzzleCatalog", "patchEntity", "removeEntity", "deleteSelection", "duplicateSelection", "addRepresentation", "addCompatibilityRule", "addAttribute", "addAuthor", "setCamera", "translateSelection", "rotateSelection", "focusSelection", "openImportMesh", "importMesh"]
+    fn bounded_first_step_tool_proofs() -> Vec<semio_plugin::ArtifactBoundedFirstStepProof> {
+        use semio_plugin::ArtifactBoundedFirstStepProof;
+        let owner = "✏️s/🔌️plugins/🧱️block/🗿️artifacts/🖐️5d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs";
+        let controller = "s.block.block5d@1/*#editor";
+        let contract = ToolExecutionContract::resumable(semio_s_plugin_block_exchange::IMPORT_RAW_BYTES, 4_096, 1, semio_s_plugin_block_exchange::EXPORT_BYTES, 7_500, 1, 1);
+        let standard = BLOCK5D_RETAINED_TOOL_IDS.iter().map(|tool| ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(owner, controller, "Block5dRetainedCommandJobFactory", tool, BLOCK_5D_SCHEMA, contract).with_factory_type::<EditorApp<Self>, Block5dRetainedCommandJobFactory>());
+        let picker = ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(owner, controller, "Block5dBrepPickerJobFactory", "openImportBrep", BLOCK_5D_SCHEMA, picker_contract()).with_factory_type::<EditorApp<Self>, Block5dBrepPickerJobFactory>();
+        let source_export = ArtifactBoundedFirstStepProof::new::<EditorApp<Self>>(owner, controller, "Block5dBrepExportFactory", export_brep_source::COMMAND, BLOCK_5D_SCHEMA, export_brep_source::contract()).with_factory_type::<EditorApp<Self>, export_brep_source::ExportFactory>();
+        standard.chain([picker, source_export]).collect()
     }
 
     fn register_window_config_owners(registry: &mut semio_plugin::WindowConfigOwnerRegistry) -> Result<(), Fault> {
@@ -1081,11 +1104,19 @@ impl ArtifactEditor for Block5dPlayApp {
 
     fn register_tool_job_factories(registry: &mut ArtifactToolFactoryRegistry<'_, EditorApp<Self>>) -> Result<(), Fault> {
         let controller_id = registry.controller_id().to_string();
-        registry.register(Block5dRetainedCommandJobFactory::new(&controller_id))
+        registry.register(Block5dRetainedCommandJobFactory::new(&controller_id))?;
+        registry.register(Block5dBrepPickerJobFactory::new(&controller_id))?;
+        registry.register(export_brep_source::ExportFactory::new(&controller_id))
     }
 
     fn build_tool_job(request: &mut Option<ArtifactOwnedToolJobRequest<EditorApp<Self>>>, output: &mut Option<semio_plugin::ErasedToolJob>, _construction:&mut semio_plugin::__job::OriginalConstructionAdmission,cx: &mut semio_plugin::__job::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         let original = request.as_ref().ok_or_else(|| semio_plugin::__value::ValueError::literal(semio_plugin::__value::ValueRefusalKind::InvariantViolated, "original retained producer request is absent"))?;
+        if original.tool_id == "openImportBrep" && original.command.command_id() == "openImportBrep" {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block5dCommand::command_id, 4096, 1, false, |_| Block5dBrepPickerWork);
+        }
+        if original.tool_id == export_brep_source::COMMAND && original.command.command_id() == export_brep_source::COMMAND {
+            return semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Block5dCommand::command_id, export_brep_source::RAW_BYTES, 1, false, |_| export_brep_source::ExportWork::default());
+        }
         if !BLOCK5D_RETAINED_TOOL_IDS.contains(&original.tool_id.as_str()) {
             return Ok(false);
         }
@@ -1097,6 +1128,10 @@ impl ArtifactEditor for Block5dPlayApp {
             "exportSnapshot" | "exportPuzzleCatalog" | "openImportSnapshot" | "importSnapshot" | "openImportMesh" | "importMesh" => Box::new(Block5dFileWork::new(tool_id)),
             _ => Box::new(BoundedArtifactCommandWork::new(tool_id, block5d_retained_reduce, block5d_retained_extent)),
         } })
+    }
+
+    fn build_original_picker_job(request: &mut Option<semio_plugin::ArtifactReservedToolJobRequest<EditorApp<Self>>>, body: &mut Option<Box<dyn semio_plugin::ArtifactReservedJob + Send>>, construction: &mut semio_framework_job::OriginalConstructionAdmission, cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+        semio_plugin::plugin_app_close_prelude::admit_reserved_work::<EditorApp<Self>, brep_import::Block5dPickedBrepWork>(request, body, construction, cx)
     }
 
     fn app_schema() -> Option<::semio_framework_schema_registry::AppSchemaDescriptor> {
@@ -1157,6 +1192,13 @@ impl ArtifactEditor for Block5dPlayApp {
             "rotateSelection" => Ok(Block5dCommand::RotateSelection(rotate_selection::RotateSelection { mode: text("mode"), ids: ids(), ax: number("ax"), ay: number("ay"), az: number("az"), angle: number("angle") })),
             "focusSelection" => Ok(Block5dCommand::FocusSelection(focus_selection::FocusSelection { ids: ids() })),
             "openImportMesh" => Ok(Block5dCommand::OpenImportMesh(open_import_mesh::OpenImportMesh {})),
+            "openImportBrep" => Ok(Block5dCommand::OpenImportBrep(open_import_brep::OpenImportBrep {})),
+            "exportBrepSource" => Ok(Block5dCommand::ExportBrepSource(export_brep_source::ExportBrepSource {
+                retained_byte_range_transport: match args.as_ref().and_then(|value| value.get("retainedByteRangeTransport")) {
+                    None | Some(Value::Null) => None,
+                    Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-range-transport"))?.to_string()),
+                },
+            })),
             "importMesh" => Ok(Block5dCommand::ImportMesh(import_mesh::ImportMesh { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
             "addGripKind" => Ok(Block5dCommand::AddGripKind(add_grip_kind::AddGripKind {})),
             "removeGripKind" => Ok(Block5dCommand::RemoveGripKind(remove_grip_kind::RemoveGripKind { id: str_field("id").unwrap_or_default() })),
@@ -1164,7 +1206,7 @@ impl ArtifactEditor for Block5dPlayApp {
             "removeGrip" => Ok(Block5dCommand::RemoveGrip(remove_grip::RemoveGrip { id: str_field("id").unwrap_or_default() })),
             "setActiveExample" => Ok(Block5dCommand::SetActiveExample(set_active_example::SetActiveExample { id: str_field("exampleId").or_else(|| str_field("id")).unwrap_or_default() })),
             "edit" => Ok(Block5dCommand::Edit(edit::Edit { text: str_field("text").unwrap_or_default() })),
-            "exportSnapshot" => Ok(Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default() })),
+            "exportSnapshot" => Ok(Block5dCommand::ExportSnapshot(export_snapshot::ExportSnapshot { format: str_field("format").unwrap_or_default(), retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "exportPuzzleCatalog" => Ok(Block5dCommand::ExportPuzzleCatalog(export_puzzle_catalog::ExportPuzzleCatalog { retained_zip_transport: match args.as_ref().and_then(|value| value.get("retainedZipTransport")) { None | Some(Value::Null) => None, Some(value) => Some(value.as_str().ok_or_else(|| Fault::from("invalid-catalog-transport"))?.to_string()) } })),
             "openImportSnapshot" => Ok(Block5dCommand::OpenImportSnapshot(open_import_snapshot::OpenImportSnapshot {})),
             "importSnapshot" => Ok(Block5dCommand::ImportSnapshot(import_snapshot::ImportSnapshot { name: str_field("name").unwrap_or_default(), payload: str_field("payload").unwrap_or_default() })),
@@ -1306,7 +1348,7 @@ impl ArtifactEditor for Block5dPlayApp {
 /// (untouched, already wired in `🦀️.rs`'s Examples region) is the modern, role-agnostic
 /// replacement surface for app-level example registration.
 pub fn create_block5d_app() -> semio_plugin::AppDefinition {
-    Editor::builder(semio_s_artifact_block_5d_model::BLOCK5D_DIALECT)
+    let mut definition = Editor::builder(semio_s_artifact_block_5d_model::BLOCK5D_DIALECT)
             .document(["semio", "block", "5d"])
             .artifact_kind(artifact_kind())
             .artifact_kind(semio_s_plugin_block_catalog::artifact_kind())
@@ -1393,7 +1435,13 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_describe("setActiveExample", LocalizedLabel::native("Loads one of the plugin's bundled 5D block examples into the document, replacing what differs, by example id.", "Lädt eines der mitgelieferten 5D-Block-Beispiele in das Dokument und ersetzt Abweichendes, anhand der Beispiel-Id."))
             .action_describe("edit", LocalizedLabel::native("Replaces the whole 5D block document with one parsed from the given JSON text; invalid or identical JSON changes nothing.", "Ersetzt das gesamte 5D-Block-Dokument durch eines aus dem angegebenen JSON-Text; ungültiges oder identisches JSON ändert nichts."))
             .app_command("exportSnapshot", LocalizedLabel::native("Export Mesh or Block File…", "Netz oder Blockdatei exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
-            .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::puzzle_format_arg()])
+            .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::puzzle_format_arg(), semio_plugin::ActionArgDef::text("retainedZipTransport", LocalizedLabel::native("Retained ZIP transport", "Retained-ZIP-Transport")).hidden()])
+            .command(CommandDefinition::bounded_catalog("openImportBrep", LocalizedLabel::native("Import Semio BRep", "Semio-BRep importieren"), "transfer", semio_plugin::ActionKind::Shell))
+            .action_interactive_job("openImportBrep", InteractiveJobClassification::Migrated)
+            .app_command("exportBrepSource", LocalizedLabel::native("Export Semio BRep", "Semio-BRep exportieren"), "transfer", semio_plugin::ActionKind::Shell)
+            .action_interactive_job("exportBrepSource", InteractiveJobClassification::Migrated)
+            .command_args("exportBrepSource", vec![semio_plugin::ActionArgDef::text("retainedByteRangeTransport", LocalizedLabel::native("Retained byte range transport", "Transport gespeicherter Bytebereiche")).hidden()])
+            .action_describe("exportBrepSource", LocalizedLabel::native("Downloads the original BRep for the selected representation or the only original in the block.", "Lädt das ursprüngliche BRep der gewählten Darstellung oder das einzige Original im Block herunter."))
             .app_command("openImportMesh", LocalizedLabel::native("Import Mesh…", "Netz importieren…"), "transfer", semio_plugin::ActionKind::Shell)
             .action_interactive_job("openImportMesh", InteractiveJobClassification::Migrated)
             .command(CommandDefinition::bounded_catalog("importMesh", LocalizedLabel::native("Add Mesh File", "Netzdatei hinzufügen"), "transfer", semio_plugin::ActionKind::Mutation).with_in_palette(false))
@@ -1411,7 +1459,7 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("importSnapshot", InteractiveJobClassification::Migrated)
             .action_describe("exportSnapshot", LocalizedLabel::native("Downloads the whole block, a Puzzle geometry catalog, or all its representations as one mesh or picture file.", "Lädt den gesamten Block, einen Puzzle-Geometriekatalog oder alle seine Darstellungen als eine Netz- oder Bilddatei herunter."))
             .action_describe("openImportSnapshot", LocalizedLabel::native("Opens the file picker: a JSON, text or ZIP file of up to 4 MiB replaces the block.", "Öffnet die Dateiauswahl: eine JSON-, Text- oder ZIP-Datei bis 4 MiB ersetzt den Block."))
-            .action_describe("openImportMesh", LocalizedLabel::native("Opens the file picker: a GLB, glTF, OBJ, STL or PLY file of up to 64 MiB adds one representation.", "Öffnet die Dateiauswahl: eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei bis 64 MiB fügt eine Darstellung hinzu."))
+            .action_describe("openImportMesh", LocalizedLabel::native("Import a GLB, glTF, OBJ, STL or PLY file up to 64 MiB. In the browser, select the glTF with its BIN and images together (8 MiB total).", "Importiert GLB, glTF, OBJ, STL oder PLY bis 64 MiB. Wähle im Browser die glTF-Datei zusammen mit BIN-Datei und Bildern aus (insgesamt 8 MiB)."))
             .action_describe("translateSelection", LocalizedLabel::native("Moves the selected grips as one edit: without a selection mode in the plan by dx and dy, with one in the world by dx, dy and dz.", "Verschiebt die ausgewählten Griffe in einem Schritt: ohne Auswahlmodus im Grundriss um dx und dy, mit Auswahlmodus in der Welt um dx, dy und dz."))
             .action_describe("rotateSelection", LocalizedLabel::native("Turns the selected grips about their common centre by an angle in radians, as one edit.", "Dreht die ausgewählten Griffe in einem Schritt um einen Winkel in Radiant um ihre gemeinsame Mitte."))
             .action_describe("focusSelection", LocalizedLabel::native("Frames the selected grips, or all grips, in the world window.", "Rahmt die ausgewählten oder alle Griffe im Weltfenster ein."))
@@ -1427,7 +1475,9 @@ pub fn create_block5d_app() -> semio_plugin::AppDefinition {
             .action_describe("addAttribute", LocalizedLabel::native("Adds an attribute to the block.", "Fügt dem Block ein Attribut hinzu."))
             .action_describe("addAuthor", LocalizedLabel::native("Adds an author to the block.", "Fügt dem Block einen Autor hinzu."))
             .action_describe("setCamera", LocalizedLabel::native("Keeps the camera of the world window, or the pan and zoom of the plan window; the block is not changed.", "Behält die Kamera des Weltfensters oder Ausschnitt und Zoom des Grundrissfensters; der Block ändert sich nicht."))
-            .build_definition()
+            .build_definition();
+    if let Some(command) = definition.commands.iter_mut().find(|command| command.id == "openImportBrep") { command.required_host_ingress = Some(semio_framework::manifest::HostIngress::OriginalMedia); }
+    definition
 }
 /// 🐘️ What the mesh picker and a mesh drop take: files above the inline size stay beside the document as GLB.
 fn block5d_mesh_args() -> Vec<semio_plugin::ActionArgDef> {
@@ -1435,7 +1485,8 @@ fn block5d_mesh_args() -> Vec<semio_plugin::ActionArgDef> {
     let above = semio_plugin::ActionArgDef::with_schema("fileReferenceAbove", LocalizedLabel::native("Mesh kept beside the document above", "Netz ab dieser Größe neben dem Dokument"), semio_framework::ArgSchema::number(None, Some(inline), None, true)).hidden();
     let glb = semio_plugin::ActionArgDef::toggle("fileModelAsGlb", LocalizedLabel::native("Model files as GLB", "Modelldateien als GLB")).hidden();
     let mut args = semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::MESH_EXTENSIONS, semio_s_plugin_block_exchange::MESH_FILE_BYTES as u32);
-    args.extend([above, glb]);
+    let set = semio_plugin::ActionArgDef::toggle("fileModelSetAsGlb", LocalizedLabel::native("Selected glTF resources as GLB", "Ausgewählte glTF-Ressourcen als GLB")).hidden();
+    args.extend([above, glb, set]);
     args
 }
 //#endregion 🔖️Manifest
@@ -1450,54 +1501,20 @@ pub(crate) mod unit_tests;
 //#endregion 🧪️UnitTests
 
 //#region 🪢️Mounts
-#[path = "🎚️config/🦀️.rs"]
-pub mod config;
+pub use semio_s_artifact_block_5d_editor_state::config;
 /// 🪟️ The window whose canvas view [`board_view`] keeps.
 pub const BLOCK_BOARD_VIEW_WINDOW_KIND: &str = board::BLOCK5D_WINDOW_BOARD;
 #[path = "../../../../../../../🔨️modules/🪟️board-view/🦀️.rs"]
 pub mod board_view;
-#[path = "👥️presence/🦀️.rs"]
-pub mod presence;
+pub use semio_s_artifact_block_5d_editor_state::presence;
 #[path = "🗣️terminology/🦀️.rs"]
 pub mod terminology;
 #[path = "🧩️entities/🦀️.rs"]
 pub mod entities;
 #[path = "."]
 pub mod commands {
-    #[path = "🎮️commands/🎯️focus-selection/🦀️.rs"]
-    pub mod focus_selection;
-    #[path = "🎮️commands/🚚️translate-selection/🦀️.rs"]
-    pub mod translate_selection;
-    #[path = "🎮️commands/🔄️rotate-selection/🦀️.rs"]
-    pub mod rotate_selection;
     #[path = "🎮️commands/🗂️open-import-mesh/🦀️.rs"]
     pub mod open_import_mesh;
-    #[path = "🎮️commands/🔩️add-attribute/🦀️.rs"]
-    pub mod add_attribute;
-    #[path = "🎮️commands/👤️add-author/🦀️.rs"]
-    pub mod add_author;
-    #[path = "🎮️commands/🔗️add-compatibility-rule/🦀️.rs"]
-    pub mod add_compatibility_rule;
-    #[path = "🎮️commands/🧱️add-representation/🦀️.rs"]
-    pub mod add_representation;
-    #[path = "🎮️commands/🧹️delete-selection/🦀️.rs"]
-    pub mod delete_selection;
-    #[path = "🎮️commands/👯️duplicate-selection/🦀️.rs"]
-    pub mod duplicate_selection;
-    #[path = "🎮️commands/🩹️patch-entity/🦀️.rs"]
-    pub mod patch_entity;
-    #[path = "🎮️commands/🚮️remove-entity/🦀️.rs"]
-    pub mod remove_entity;
-    #[path = "🎮️commands/🎥️set-camera/🦀️.rs"]
-    pub mod set_camera;
-    #[path = "🎮️commands/🌱️add-grip/🦀️.rs"]
-    pub mod add_grip;
-    #[path = "🎮️commands/🔘️add-grip-kind/🦀️.rs"]
-    pub mod add_grip_kind;
-    #[path = "🎮️commands/🎨️edit/🦀️.rs"]
-    pub mod edit;
-    #[path = "🎮️commands/🏷️patch-part-kind/🦀️.rs"]
-    pub mod patch_part_kind;
     #[path = "🎮️commands/📤️export-snapshot/🦀️.rs"]
     pub mod export_snapshot;
     #[path = "🎮️commands/📥️import-snapshot/🦀️.rs"]
@@ -1506,12 +1523,18 @@ pub mod commands {
     pub mod import_mesh;
     #[path = "🎮️commands/🗂️open-import-snapshot/🦀️.rs"]
     pub mod open_import_snapshot;
-    #[path = "🎮️commands/➖️remove-grip/🦀️.rs"]
-    pub mod remove_grip;
-    #[path = "🎮️commands/🗑️remove-grip-kind/🦀️.rs"]
-    pub mod remove_grip_kind;
-    #[path = "🎮️commands/🎬️set-active-example/🦀️.rs"]
-    pub mod set_active_example;
+    #[path = "🎮️commands/selection_commands.rs"]
+    mod selection_commands;
+    pub use selection_commands::{focus_selection, translate_selection, rotate_selection, delete_selection, duplicate_selection};
+    #[path = "🎮️commands/grip_commands.rs"]
+    mod grip_commands;
+    pub use grip_commands::{add_grip, add_grip_kind, remove_grip, remove_grip_kind, patch_part_kind};
+    #[path = "🎮️commands/entity_commands.rs"]
+    mod entity_commands;
+    pub use entity_commands::{add_attribute, add_author, add_compatibility_rule, add_representation, patch_entity, remove_entity};
+    #[path = "🎮️commands/utility_commands.rs"]
+    mod utility_commands;
+    pub use utility_commands::{set_camera, edit, set_active_example};
 }
 #[path = "."]
 pub mod modes {

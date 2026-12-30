@@ -112,7 +112,7 @@ pub fn demo_mutation_cases() -> Vec<En1994Mutation> {
         En1994Mutation::ChangeBeamPatchBearingLengthM(change_beam_patch_bearing_length_m::ChangeBeamPatchBearingLengthM { id: base.beams[0].id.clone(), new_patch_bearing_length_m: 1.5 }),
         En1994Mutation::ChangeBeamBridgeLanes(change_beam_bridge_lanes::ChangeBeamBridgeLanes { id: base.beams[0].id.clone(), new_bridge_lanes: 2 }),
         En1994Mutation::ChangeColumnIntroducedForceN(change_column_introduced_force_n::ChangeColumnIntroducedForceN { id: base.columns[0].id.clone(), new_introduced_force_n: 1.5 }),
-        En1994Mutation::ChangeBeamCrackedLengthFraction(change_beam_cracked_length_fraction::ChangeBeamCrackedLengthFraction { id: base.beams[0].id.clone(), new_cracked_length_fraction: 1.5 }),
+        En1994Mutation::ChangeBeamCrackedLengthFraction(change_beam_cracked_length_fraction::ChangeBeamCrackedLengthFraction { id: base.beams[0].id.clone(), new_cracked_length_fraction: 0.25 }),
         En1994Mutation::ChangeColumnSectionHeightM(change_column_section_height_m::ChangeColumnSectionHeightM { id: base.columns[0].id.clone(), new_section_height_m: 1.5 }),
         En1994Mutation::ChangeColumnSectionWidthM(change_column_section_width_m::ChangeColumnSectionWidthM { id: base.columns[0].id.clone(), new_section_width_m: 1.5 }),
         En1994Mutation::ChangeColumnSectionTwM(change_column_section_tw_m::ChangeColumnSectionTwM { id: base.columns[0].id.clone(), new_section_tw_m: 1.5 }),

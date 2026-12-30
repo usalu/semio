@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Proposed original run effect lifecycle",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "events",
+      "accepted"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "accepted": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "start",
+                "queue",
+                "complete",
+                "retire",
+                "cancel",
+                "deliver"
+              ]
+            },
+            "identity": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "instance",
+                "run",
+                "generation",
+                "revision"
+              ],
+              "properties": {
+                "instance": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "run": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "generation": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            },
+            "ticket": {
+              "type": "string"
+            },
+            "owner": {
+              "enum": [
+                "run",
+                "independent",
+                "mounted"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "cores",
+          "source",
+          "passes",
+          "refusal",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "cores": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "source": {
+            "const": "held"
+          },
+          "passes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "refusal": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "result",
+              "emitterStarted",
+              "guestCompilerStarted",
+              "releasedBeforeEmitter",
+              "ordinaryRecheck",
+              "independentPlacement"
+            ],
+            "properties": {
+              "result": {
+                "enum": [
+                  "complete",
+                  "refused",
+                  "cancelled"
+                ]
+              },
+              "emitterStarted": {
+                "type": "boolean"
+              },
+              "guestCompilerStarted": {
+                "type": "boolean"
+              },
+              "releasedBeforeEmitter": {
+                "const": true
+              },
+              "ordinaryRecheck": {
+                "type": "boolean"
+              },
+              "independentPlacement": {
+                "enum": [
+                  "unchanged",
+                  "can-start-while-source-blocked"
+                ]
+              },
+              "generatedOwnershipRechecked": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

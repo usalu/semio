@@ -1,0 +1,252 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\225\271\357\270\217direct-manipulation/\360\237\233\240\357\270\217handle-drag-tool/\360\237\237\246\357\270\217.ts" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\225\271\357\270\217direct-manipulation/\360\237\233\240\357\270\217handle-drag-tool/\360\237\237\246\357\270\217.ts"
+index 5f9b854..68c40f7 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\225\271\357\270\217direct-manipulation/\360\237\233\240\357\270\217handle-drag-tool/\360\237\237\246\357\270\217.ts"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\225\271\357\270\217direct-manipulation/\360\237\233\240\357\270\217handle-drag-tool/\360\237\237\246\357\270\217.ts"
+@@ -90,13 +90,14 @@ function drawnParameterV1(handle: Handle): number {
+   return Math.atan2(dot(cross, a) / Math.hypot(...reference), dot(reference, radial) / Math.hypot(...reference));
+ }
+ 
+-/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold yet rests where the grip is drawn. */
++/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a yes or no leaf stands at the option `true` or `false`, a leaf the document does not hold yet rests where the grip is drawn. */
+ export function restParameterV1(handle: Handle, value: unknown): number {
+   const binding = handle.writes[0];
+   if (binding !== undefined) {
+     const { quantise } = binding;
+     if (quantise?.kind === "token") {
+-      const index = quantise.data.tokens.findIndex((token) => token.token === value);
++      const held = typeof value === "boolean" ? String(value) : value;
++      const index = quantise.data.tokens.findIndex((token) => token.token === held);
+       if (index >= 0) return invertAffineV1(binding, index);
+     } else if (typeof value === "number" && (quantise?.kind !== "decades" || value > 0)) return invertAffineV1(binding, quantise?.kind === "decades" ? Math.log10(value) : value);
+   }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\231\277\357\270\217accessibility/\360\237\223\241\357\270\217published-nodes/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\231\277\357\270\217accessibility/\360\237\223\241\357\270\217published-nodes/\360\237\246\200\357\270\217.rs"
+index a7cf3f6..d719b1d 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\231\277\357\270\217accessibility/\360\237\223\241\357\270\217published-nodes/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\342\231\277\357\270\217accessibility/\360\237\223\241\357\270\217published-nodes/\360\237\246\200\357\270\217.rs"
+@@ -73,12 +73,18 @@ pub fn rest_parameter(handle: &Handle) -> f64 {
+     }
+ }
+ 
+-/// 📌️ The parameter a handle rests at, twin of `restParameterV1`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold rests where the grip is drawn.
++/// 📌️ The parameter a handle rests at, twin of `restParameterV1`: the one its first binding writes `value` (the current document value of that leaf) with; a yes or no leaf stands at the option `true` or `false`, a leaf the document does not hold rests where the grip is drawn.
+ /// @see ../../../🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+ pub fn rest_parameter_of(handle: &Handle, value: Option<&semio_framework_value::DslValue>) -> f64 {
+     let held = handle.writes.first().zip(value).and_then(|(binding, value)| {
+         let field = match &binding.quantise {
+-            Some(Quantise::Token { tokens }) => value.as_str().and_then(|text| tokens.iter().position(|choice| choice.token == text)).map(|index| index as f64),
++            Some(Quantise::Token { tokens }) => {
++                let held = match value {
++                    semio_framework_value::DslValue::Bool(flag) => Some(if *flag { "true" } else { "false" }),
++                    other => other.as_str(),
++                };
++                held.and_then(|text| tokens.iter().position(|choice| choice.token == text)).map(|index| index as f64)
++            }
+             Some(Quantise::Decades { .. }) => value.as_f64().filter(|number| *number > 0.0).map(f64::log10),
+             _ => value.as_f64(),
+         };
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\223\214\357\270\217rest-parameter/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\223\214\357\270\217rest-parameter/\360\237\224\243\357\270\217.json"
+index 997ce01..b3b93e2 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\223\214\357\270\217rest-parameter/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\223\214\357\270\217rest-parameter/\360\237\224\243\357\270\217.json"
+@@ -447,6 +447,201 @@
+       },
+       "expected": 7.0,
+       "value": 2.0
++    },
++    {
++      "name": "a yes leaf rests at the option true",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  },
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 1.0,
++      "value": true
++    },
++    {
++      "name": "a no leaf rests at the option false",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  },
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 0.0,
++      "value": false
++    },
++    {
++      "name": "a no leaf finds the option false wherever it stands",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  },
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 1.0,
++      "value": false
+     }
+   ]
+ }

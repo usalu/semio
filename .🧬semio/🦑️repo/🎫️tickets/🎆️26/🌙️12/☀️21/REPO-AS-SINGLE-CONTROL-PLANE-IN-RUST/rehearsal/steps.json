@@ -1,0 +1,526 @@
+{
+ "ticket": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPO-AS-SINGLE-CONTROL-PLANE-IN-RUST",
+ "steps": [
+  {
+   "turn": "0a",
+   "owner": "a6d49",
+   "run": "developer-tools/rest-of-gate.py --typescript",
+   "done": true
+  },
+  {
+   "turn": "1b",
+   "owner": "ad766",
+   "run": "command-contract/wire-crate.py --apply",
+   "done": true
+  },
+  {
+   "turn": "1",
+   "owner": "a530",
+   "patch": "install-flight/turn.patch",
+   "done": true
+  },
+  {
+   "turn": "1d",
+   "owner": "a45311",
+   "patch": "analyze-outcome/turn-1d.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "graph-without-nx/native-private-only.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "graph-without-nx/native-identity.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "native-run/native-run-hold.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "tree-index/three-additions.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "graph-without-nx/native-queries-only.patch",
+   "done": true
+  },
+  {
+   "turn": "3",
+   "owner": "a571",
+   "patch": "graph-without-nx/direct-generated/print-viz-declare.patch",
+   "done": true
+  },
+  {
+   "turn": "4",
+   "owner": "aff713",
+   "patch": "stamp-verify/chain.patch",
+   "done": true
+  },
+  {
+   "turn": "4",
+   "owner": "aff713",
+   "patch": "names-check/incremental.patch",
+   "done": true
+  },
+  {
+   "turn": "4",
+   "owner": "aff713",
+   "patch": "names-check/wiring.patch",
+   "done": true
+  },
+  {
+   "turn": "5",
+   "owner": "a4e16",
+   "patch": "snapshot-lane/package.patch"
+  },
+  {
+   "turn": "5",
+   "owner": "a4e16",
+   "patch": "snapshot-lane/wiring.patch"
+  },
+  {
+   "turn": "5",
+   "owner": "a4e16",
+   "patch": "snapshot-identity/changes.patch"
+  },
+  {
+   "turn": "5",
+   "owner": "a4e16",
+   "patch": "snapshot-workers/changes.patch"
+  },
+  {
+   "turn": "6",
+   "owner": "a1ba9",
+   "run": "test-file-native/wire.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-local.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-reads.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-claims.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-reading.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-tasks.py"
+  },
+  {
+   "turn": "7",
+   "owner": "ab58",
+   "run": "command-speed/apply-budget.py"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/daemon-three-repairs.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/history-one-rule.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/git-private.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/publication-order.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/large-sets.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/tip-without-process.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/restart-keeps-sets.patch"
+  },
+  {
+   "turn": "2",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/stuck-sets.patch"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/core.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/build.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/codes.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/exits.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/receipts.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "run": "command-contract/convert.py ports:command-contract/top.json --apply"
+  },
+  {
+   "turn": "8",
+   "owner": "ad766",
+   "tree": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py --shrink",
+   "idle": true
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "run": "admin-commands/fleet-wiring.py"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "run": "admin-commands/mkpatch.py ports:admin-commands/wiring-1-service-stop.json ports:admin-commands/wiring-1-service-stop.patch"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "run": "admin-commands/mkpatch.py ports:admin-commands/wiring-2-fleet.json ports:admin-commands/wiring-2-fleet.patch"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "patch": "admin-commands/wiring-1-service-stop.patch admin-commands/wiring-2-fleet.patch"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "run": "admin-commands/turn9-twins.py"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "patch": "admin-commands/wiring-3-scheduler-run.patch"
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "bash": "admin-commands/stage/apply-ports.sh",
+   "env": {
+    "B": "{root}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build",
+    "HERE": "ports:admin-commands/stage"
+   }
+  },
+  {
+   "turn": "9",
+   "owner": "a751",
+   "patch": "admin-commands/wiring-4-planning.patch"
+  },
+  {
+   "turn": "9b",
+   "owner": "a3eb3d",
+   "patch": "partial-batch/fleet-status-stalled.patch"
+  },
+  {
+   "turn": "10",
+   "owner": "aadd8",
+   "run": "one-catalogue/apply.py --apply"
+  },
+  {
+   "turn": "10",
+   "owner": "aadd8",
+   "run": "one-catalogue/transform.py --apply"
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "dashboard-views/glance.py --root {root}"
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "dashboard-views/apply.py --overlay {root}"
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "dashboard-views/claims.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "dashboard-views/stalled.py --root {root}"
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "naming-rules/apply.py --overlay {root}"
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "go-removal/faults.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "go-removal/notifications.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "go-removal/tickets.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "daemon-handover/apply.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "11",
+   "owner": "a6e67",
+   "run": "daemon-handover/stop.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "12",
+   "owner": "a6d49",
+   "run": "developer-tools/wire.py"
+  },
+  {
+   "turn": "12",
+   "owner": "a6d49",
+   "run": "developer-tools/retire.py"
+  },
+  {
+   "turn": "12",
+   "owner": "a6d49",
+   "run": "developer-tools/root-tools.py"
+  },
+  {
+   "turn": "12",
+   "owner": "a6d49",
+   "run": "developer-tools/rest-of-gate.py"
+  },
+  {
+   "turn": "13",
+   "owner": "ad7ab",
+   "patch": "broker-2/inspection-old-format-torn.patch"
+  },
+  {
+   "turn": "13",
+   "owner": "ad7ab",
+   "patch": "broker-2/storagekit-wedged-rust-verdict.patch"
+  },
+  {
+   "turn": "13",
+   "owner": "ad7ab",
+   "patch": "broker-2/asif-readable-receipt.patch"
+  },
+  {
+   "turn": "13",
+   "owner": "ad7ab",
+   "patch": "broker-2/dropped-field-law.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "cache-gc/leftover-uploaders.patch",
+   "done": true
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "windows-short-root/windows-short-root.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "doctor-tests/doctor-tests.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "cache-gc/claim-helper.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "cache-gc/install-floor.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "ab807",
+   "patch": "cache-gc/adopted-booking.patch"
+  },
+  {
+   "turn": "14",
+   "owner": "aff713",
+   "run": "cache-gc/closure-content/port.py {root} --write"
+  },
+  {
+   "turn": "15",
+   "owner": "a4531",
+   "run": "returns/wire.py --apply"
+  },
+  {
+   "turn": "15",
+   "owner": "a4531",
+   "patch": "clock-identity/9-clock-identity.patch"
+  },
+  {
+   "turn": "15",
+   "owner": "a45311",
+   "run": "drop-statutes/go.py --apply"
+  },
+  {
+   "turn": "15",
+   "owner": "a45311",
+   "run": "drop-statutes/rust.py --apply"
+  },
+  {
+   "turn": "16",
+   "owner": "a0ec3b",
+   "run": "../watermark-directory-room.py",
+   "done": true
+  },
+  {
+   "turn": "17",
+   "owner": "a571",
+   "sh": "graph-without-nx/source-set/apply.sh"
+  },
+  {
+   "turn": "17",
+   "owner": "a571",
+   "run": "graph-without-nx/driver/wire.py {root}"
+  },
+  {
+   "turn": "17",
+   "owner": "a571",
+   "patch": "graph-without-nx/remove-root-command-targets.patch"
+  },
+  {
+   "turn": "18",
+   "owner": "aff713",
+   "patch": "cross-targets/peer-without-ureq.patch"
+  },
+  {
+   "turn": "18",
+   "owner": "aff713",
+   "patch": "cross-targets/network-framework.patch"
+  },
+  {
+   "turn": "18",
+   "owner": "aff713",
+   "run": "cross-targets/lock.py {root}"
+  },
+  {
+   "turn": "19",
+   "owner": "ab58",
+   "run": "command-speed/apply-index.py"
+  },
+  {
+   "turn": "19",
+   "owner": "ab58",
+   "run": "command-speed/apply-search.py"
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "run": "go-removal/step0.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "run": "go-removal/coordinator.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "run": "go-removal/facade.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "run": "go-removal/version.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "run": "go-removal/launcher/apply.py --overlay {root}",
+   "imports": true
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "delete": "go-removal/step0-delete.txt"
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "delete": "go-removal/step1-delete.txt"
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "delete": "go-removal/coordinator-delete.txt"
+  },
+  {
+   "turn": "20",
+   "owner": "go",
+   "delete": "go-removal/facade-delete.txt"
+  }
+ ]
+}

@@ -1,0 +1,827 @@
+{
+  "maxChunkBytes": 8,
+  "id": {
+    "job": "j1",
+    "instance": "i1",
+    "document": "d1",
+    "operation": "o1",
+    "generation": "7",
+    "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "cases": [
+    {
+      "name": "two-pages",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 2
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "ABC",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 3,
+          "data": "DE",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 1,
+          "offset": 0,
+          "data": "FG",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": "ABCDE|FG"
+    },
+    {
+      "name": "cancel",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "cancel",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 1,
+          "data": "B",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "reordered",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 1,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "duplicate",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 1,
+          "data": "B",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "conflict",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "B",
+          "last": false,
+          "grant": 8
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 1,
+          "data": "B",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "wrong-instance",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i2",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "generation-aba",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "replace",
+          "generation": "8",
+          "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        },
+        {
+          "kind": "replace",
+          "generation": "9",
+          "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "short-grant-retry",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "ABC",
+          "last": true,
+          "grant": 2
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "ABC",
+          "last": true,
+          "grant": 3
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": "ABC"
+    },
+    {
+      "name": "hard-chunk-limit",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "123456789",
+          "last": true,
+          "grant": 9
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "unfinished",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 2
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "wrong-operation",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o2",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": null
+    },
+    {
+      "name": "cancel-after-complete",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "A",
+          "last": true,
+          "grant": 8
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        },
+        {
+          "kind": "cancel",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": "A"
+    },
+    {
+      "name": "utf8-byte-grant",
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "€",
+          "last": true,
+          "grant": 2
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "€",
+          "last": true,
+          "grant": 3
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "7",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": "€"
+    },
+    {
+      "name": "full-u64-generation",
+      "live": {
+        "job": "j1",
+        "instance": "i1",
+        "document": "d1",
+        "operation": "o1",
+        "generation": "18446744073709551615",
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "events": [
+        {
+          "kind": "start",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "18446744073709551615",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "pages": 1
+        },
+        {
+          "kind": "page",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "18446744073709551615",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "page": 0,
+          "offset": 0,
+          "data": "Z",
+          "last": true,
+          "grant": 1
+        },
+        {
+          "kind": "finish",
+          "id": {
+            "job": "j1",
+            "instance": "i1",
+            "document": "d1",
+            "operation": "o1",
+            "generation": "18446744073709551615",
+            "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        }
+      ],
+      "expected": "Z"
+    }
+  ]
+}

@@ -184,9 +184,11 @@ pub fn ui_node_from_record(document: &UiDocumentTree, record: &UiNodeRecord, sur
     let menu = menu_ref(record);
     match &record.component {
         ui_contract::Component::Container(props) => match props.role {
-            ui_contract::ContainerRole::Section => UiNode::Section(UiSectionNode { id: record.key.as_str().to_string(), label: optional_contract_label(props.label.as_ref()), default_open: props.default_open, presence, menu, children: Vec::new() }),
-            ui_contract::ContainerRole::Group => {
+            ui_contract::ContainerRole::Group if props.default_open.is_none() || props.label.is_none() => {
                 UiNode::Group(UiGroupNode { id: record.key.as_str().to_string(), label: optional_contract_label(props.label.as_ref()).unwrap_or_else(|| Label::data("")), default_open: props.default_open, presence, menu, children: Vec::new() })
+            }
+            ui_contract::ContainerRole::Section | ui_contract::ContainerRole::Group => {
+                UiNode::Section(UiSectionNode { id: record.key.as_str().to_string(), label: optional_contract_label(props.label.as_ref()), default_open: props.default_open, presence, menu, children: Vec::new() })
             }
             ui_contract::ContainerRole::CardStack => UiNode::CardStack(UiCardStackNode { id: record.key.as_str().to_string(), presence, menu, children: Vec::new() }),
             ui_contract::ContainerRole::Card => UiNode::OverviewCard(UiOverviewCardNode {

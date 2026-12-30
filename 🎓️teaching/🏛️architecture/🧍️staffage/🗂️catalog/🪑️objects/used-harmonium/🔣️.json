@@ -18244,7 +18244,7 @@
         "status": "authored",
         "denominator": 500,
         "validRange": {"minDenominator": 350, "maxDenominator": 1000},
-        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
         "hatches": [],
         "geometry": {
           "elevation": [
@@ -18280,9 +18280,9 @@
           "retained": {"en": "Case, key band, lid, music desk, crest and both treadles.", "de": "Gehäuse, Tastenband, Deckel, Notenpult, Kopfbrett und beide Tretschemel."},
           "merged": {"en": "Side cheeks, back, bottom, action, reservoir, knee board, cheek blocks and stop rail are one case block; the knee hole is closed; the keys are one band of 105 by 80 mm.", "de": "Seitenwangen, Rückwand, Boden, Spielwerk, Magazinbalg, Kniebrett, Backenklötze und Registerleiste sind ein Gehäuseblock; der Knieraum ist geschlossen; die Tasten sind ein Band von 105 mal 80 mm."},
           "omitted": {"en": "The fall, the stop knobs, the exhausters with their straps, the knee hole and the mouldings.", "de": "Die Tastenklappe, die Registerknöpfe, die Schöpfbälge mit ihren Riemen, der Knieraum und die Profile."},
-          "thinElements": {"en": "Nothing is thickened: lid, desk, crest and treadles are 75 mm (0.15 mm on paper); the strips of the case and the crest that show beside the lid are 30 mm (0.06 mm) and are carried by the body pen of 0.18 mm.", "de": "Nichts ist verdickt: Deckel, Pult, Kopfbrett und Schemel messen 75 mm (0,15 mm auf Papier); die Streifen von Gehäuse und Kopfbrett, die neben dem Deckel sichtbar sind, messen 30 mm (0,06 mm) und werden vom Körperstift von 0,18 mm getragen."},
+          "thinElements": {"en": "Nothing is thickened: lid, desk, crest and treadles are 75 mm (0.15 mm on paper); the strips of the case and the crest that show beside the lid are 30 mm (0.06 mm) and are carried by the body pen of 0.2 mm.", "de": "Nichts ist verdickt: Deckel, Pult, Kopfbrett und Schemel messen 75 mm (0,15 mm auf Papier); die Streifen von Gehäuse und Kopfbrett, die neben dem Deckel sichtbar sind, messen 30 mm (0,06 mm) und werden vom Körperstift von 0,2 mm getragen."},
           "hatching": {"en": "None.", "de": "Keine."},
-          "styles": {"en": "Case 0.42, keys 0.88, treadles 0.5, lid 0.4, desk 0.44, crest 0.38; one body pen of 0.18 mm.", "de": "Gehäuse 0,42, Tasten 0,88, Schemel 0,5, Deckel 0,4, Pult 0,44, Kopfbrett 0,38; ein Körperstift von 0,18 mm."},
+          "styles": {"en": "Case 0.42, keys 0.88, treadles 0.5, lid 0.4, desk 0.44, crest 0.38; one body pen of 0.2 mm.", "de": "Gehäuse 0,42, Tasten 0,88, Schemel 0,5, Deckel 0,4, Pult 0,44, Kopfbrett 0,38; ein Körperstift von 0,2 mm."},
           "overlays": {"en": "The case block carries case and bellows, the band the keys, the treadles their region.", "de": "Der Gehäuseblock trägt Gehäuse und Bälge, das Band die Tasten, die Schemel ihre Region."}
         }
       }

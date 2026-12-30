@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "exact",
+      "action": "none",
+      "valid": true
+    },
+    {
+      "name": "unknown r row",
+      "action": "extraR",
+      "valid": false
+    },
+    {
+      "name": "changed unchanged r row",
+      "action": "changedR",
+      "valid": false
+    },
+    {
+      "name": "missing replacement",
+      "action": "missingR",
+      "valid": false
+    },
+    {
+      "name": "wrong preimage",
+      "action": "badBase",
+      "valid": false
+    },
+    {
+      "name": "wrong postimage",
+      "action": "badAfter",
+      "valid": false
+    },
+    {
+      "name": "duplicated row",
+      "action": "duplicate",
+      "valid": false
+    },
+    {
+      "name": "nonzero landing",
+      "action": "failed",
+      "valid": false
+    },
+    {
+      "name": "running landing",
+      "action": "running",
+      "valid": false
+    },
+    {
+      "name": "wrong capsule",
+      "action": "badCapsule",
+      "valid": false
+    },
+    {
+      "name": "bad snapshot",
+      "action": "badSnapshot",
+      "valid": false
+    }
+  ]
+}

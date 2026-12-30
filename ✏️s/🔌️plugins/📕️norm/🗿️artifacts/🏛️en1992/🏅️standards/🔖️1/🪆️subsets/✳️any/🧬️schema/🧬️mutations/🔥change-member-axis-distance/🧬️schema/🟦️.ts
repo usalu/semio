@@ -8,4 +8,4 @@ export interface ChangeMemberAxisDistance {
   newAxisDistance: number;
 }
 
-export const parseChangeMemberAxisDistance: NormWireReader<ChangeMemberAxisDistance> = normWireObject<ChangeMemberAxisDistance>({ memberId: normWireRequired(normWireString), newAxisDistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeMemberAxisDistance: NormWireReader<ChangeMemberAxisDistance> = normWireObject<ChangeMemberAxisDistance>({ memberId: normWireRequired(normWireString), newAxisDistance: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

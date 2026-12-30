@@ -1,3 +1,4 @@
+import { RETAINED_BYTE_RANGE_ENCODING } from "@semio-tech/framework/browser-bundle/document-query";
 import type { ActionInvocation, CommandInvocation } from "@semio-tech/framework";
 import { parseHubProgramIdV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
 import { RETAINED_ZIP_ENCODING } from "../⚡️host-effects/📤️export-effects/🗜️retained-zip/🟦️.ts";
@@ -6,19 +7,16 @@ import { declaredProgramCommandV1, type ProgramDispatchOwnerV1 } from "./🟦️
 const transports = [
   ["zip", "retainedZipTransport", RETAINED_ZIP_ENCODING],
   ["mesh", "retainedMeshTransport", "retained-mesh-original-v1"],
+  ["byteRange", "retainedByteRangeTransport", RETAINED_BYTE_RANGE_ENCODING],
 ] as const;
-type BrowserMediaAvailability = Readonly<{ zip?: boolean; mesh?: boolean }>;
+type BrowserMediaAvailability = Readonly<{ zip?: boolean; mesh?: boolean; byteRange?: boolean }>;
 
-/** 🧷️ Supplies the browser transport only for an exact hidden manifest declaration on the addressed command. */
-export function browserMediaInvocationV1<T extends ActionInvocation | CommandInvocation>(
-  invocation: T,
-  target: ProgramDispatchOwnerV1,
-  available: BrowserMediaAvailability,
-): T {
+/** 🏷️ Resolves the exact command or window action declaration on the issuing program. */
+export function browserInvocationDefinitionV1(invocation: ActionInvocation | CommandInvocation, target: ProgramDispatchOwnerV1) {
   const { address } = invocation;
   const pluginId = parseHubProgramIdV1(target.pluginId)?.pluginId ?? target.pluginId;
   const owner = pluginId === target.pluginId ? target : { ...target, pluginId };
-  const command = "commandId" in address
+  return "commandId" in address
     ? typeof address.owner === "object"
       ? declaredProgramCommandV1({ commandAddress: { owner: address.owner, commandId: address.commandId } }, target) ?? declaredProgramCommandV1({ commandAddress: { owner: address.owner, commandId: address.commandId } }, owner)
       : undefined
@@ -26,6 +24,15 @@ export function browserMediaInvocationV1<T extends ActionInvocation | CommandInv
       ? target.app.windowKinds?.find(kind => kind.id === address.windowKindId)?.actions?.find(action => action.id === address.actionId)
         ?? target.app.actions?.find(action => action.id === address.actionId)
       : undefined;
+}
+
+/** 🧷️ Supplies the browser transport only for an exact hidden manifest declaration on the addressed command. */
+export function browserMediaInvocationV1<T extends ActionInvocation | CommandInvocation>(
+  invocation: T,
+  target: ProgramDispatchOwnerV1,
+  available: BrowserMediaAvailability,
+): T {
+  const command = browserInvocationDefinitionV1(invocation, target);
   let args: Record<string, unknown> | undefined;
   for (const [kind, field, value] of transports) {
     const declared = command?.args?.some(argument => argument.id === field && argument.presentation?.kind === "hidden");

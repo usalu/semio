@@ -1,0 +1,12 @@
+import {readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const {geometry,geometrySource,pins}=await import('./ifc-linear-fallback-overlay.ts');
+const {readFileSync}=await import('node:fs');const {dirname}=await import('node:path');const {createHash}=await import('node:crypto');const {plugin}=await import('bun');
+const original=readFileSync(geometry,'utf8');if(createHash('sha256').update(original).digest('hex')!==pins.get(geometry))throw Error('geometry preimage changed');
+plugin({name:'linear-count',setup(build){build.onLoad({filter:/geometry\.ts$/},({path})=>path===geometry?{contents:geometrySource(original),loader:'ts',resolveDir:dirname(path)}:undefined);}});
+const root=resolve('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any');
+const {parseIfc4x3Step}=await import(resolve(root,'🚪️io/step.ts'));
+const {extractIfc4x3Triangles}=await import(resolve(root,'🚪️io/geometry.ts'));
+const input=await readFile(resolve(root,'🧪️fixtures/official/linear-placement-of-signal.ifc'),'utf8'),snapshot=await parseIfc4x3Step(input),out=await extractIfc4x3Triangles(snapshot);
+const fallback=out.diagnostics.filter(x=>x.code==='geometry.linear-placement-fallback'),products=new Set(out.artifact?.map(x=>String(x.productId)));
+console.log(JSON.stringify({linearPlacements:snapshot.entities.filter(x=>x.name==='IFCLINEARPLACEMENT').length,admitted:fallback.length,rejected:snapshot.entities.filter(x=>x.name==='IFCLINEARPLACEMENT').length-fallback.length,renderedProducts:products.size,meshCount:out.artifact?.length,renderedFallbackProducts:new Set(fallback.map(x=>String(x.entityIds[0])).filter(x=>products.has(x))).size,diagnostics:out.diagnostics.reduce((m,x)=>(m[x.code]=(m[x.code]??0)+1,m),{} as Record<string,number>)}));

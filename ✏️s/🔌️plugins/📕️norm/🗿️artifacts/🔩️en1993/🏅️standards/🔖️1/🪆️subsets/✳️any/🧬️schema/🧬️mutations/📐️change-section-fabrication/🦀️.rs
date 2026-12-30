@@ -24,7 +24,7 @@ impl<Op> protocol::MutationKind<En1993Snapshot, Op> for ChangeSectionFabrication
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Section: Hollow fabrication route", "Querschnitt: HerstellungsQuerschnitt Hohlprofil ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Section: Hollow fabrication route", "Querschnitt: Herstellung des Hohlprofils ändern")
     }
 }
 

@@ -1,0 +1,44 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:04:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:04:10
+@@ -22,16 +22,15 @@
+     UtilisationBinding { check_id: c.id.clone(), ratio: c.rated_utilisation().map(|ratio| ratio.max(0.0)), status: status(c.status), per_station: Some(station_values(c)).filter(|v| !v.is_empty()), stale: false }
+ }
+ 
+-/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning.
++/// 🌡️ `base` re-aimed at one sample of its own check: `ratio` replaces the governing ratio, so a part of the entity is toned by its own value (failure beyond the limit, warning from 0.9). A part is a pass only when its check is one: under a check that warns, rests on an unverified basis or fails, a part within its limit is a warning. An infinite ratio fails, an unknown one is a warning at best; neither is shown as a number.
+ pub fn binding_at_ratio(base: &UtilisationBinding, ratio: f64) -> UtilisationBinding {
+-    let ratio = if ratio.is_finite() { ratio.max(0.0) } else { 0.0 };
+     let status = match base.status {
+         CheckStatus::NotApplicable => CheckStatus::NotApplicable,
+-        _ if !norm::within_limit(ratio) => CheckStatus::Fail,
++        _ if ratio > 1.0 && !norm::within_limit(ratio) => CheckStatus::Fail,
+         CheckStatus::Pass if ratio < 0.9 => CheckStatus::Pass,
+         _ => CheckStatus::Warning,
+     };
+-    UtilisationBinding { check_id: base.check_id.clone(), ratio: Some(ratio), status, per_station: None, stale: base.stale }
++    UtilisationBinding { check_id: base.check_id.clone(), ratio: ratio.is_finite().then_some(ratio.max(0.0)), status, per_station: None, stale: base.stale }
+ }
+ 
+ /// 📶️ The governing binding among the checks accepted by `keep`: status of the governing check, ratio by [`norm::reported_utilisation`].
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:04:10
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:04:10
+@@ -509,6 +509,17 @@
+ }
+ 
+ #[test]
++fn a_part_with_an_infinite_or_unknown_ratio_never_passes() {
++    let mut check = member_check();
++    check.status = norm::CheckStatus::Pass;
++    let base = binding_of_check(&check);
++    let part = |ratio| { let part = binding_at_ratio(&base, ratio); (part.ratio, part.status) };
++    assert_eq!(part(0.0), (Some(0.0), CheckStatus::Pass));
++    assert_eq!(part(f64::INFINITY), (None, CheckStatus::Fail));
++    assert_eq!(part(f64::NAN), (None, CheckStatus::Warning));
++}
++
++#[test]
+ fn the_tone_of_a_check_follows_its_status_alone() {
+     let vectors: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️verdict-tone/🔣️.json")).unwrap();
+     for row in vectors.as_array().unwrap() {

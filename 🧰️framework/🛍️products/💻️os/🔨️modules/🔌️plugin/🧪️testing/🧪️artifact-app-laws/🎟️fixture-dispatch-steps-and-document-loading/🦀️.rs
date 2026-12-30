@@ -241,6 +241,23 @@ fn note_action_turn_gate(){
 /// 🔬️ Drains the gate that held each advance without progress of this thread's fixture action dispatches, in order, one entry per advance.
 pub fn take_action_turn_gates()->Vec<String>{ACTION_TURN_GATES.with(|gates|std::mem::take(&mut *gates.borrow_mut()))}
 
+/// 🎛️ Dispatches an app command against the mounted owner, preserving the caller's actor and revision.
+pub async fn dispatch_fixture_app_command<P: PluginApp>(
+    app: &mut P,
+    command_id: &str,
+    args: Option<semio_framework_value::DslValue>,
+    meta: &ActionMeta,
+    identity: &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,
+    cx: &mut semio_framework_job::StepContext<'_>,
+    close_loan: RetainedCloneGrant,
+) -> Result<semio_framework::kernel::InvocationResult, semio_framework_job::OriginalTurnFailure> {
+    use semio_framework::manifest::{CommandAddress, CommandOwnerAddress};
+    semio_framework_job::testkit::issue_initiating_event(cx, OriginalFixtureCaller::event_stock())?;
+    let owner = CommandOwnerAddress::App { plugin_id: String::new(), app_id: app.app_id().await.to_owned() };
+    let address = CommandAddress { owner, command_id: command_id.to_owned() };
+    dispatch_fixture_command(app, &address, args, None, meta, identity, cx, close_loan).await
+}
+
 /// 🧭️ Drives the actual addressed command endpoint and pays remaining original fixture sources under its authored close loan.
 pub async fn dispatch_fixture_command<P:PluginApp>(app:&mut P,address:&semio_framework::manifest::CommandAddress,args:Option<semio_framework_value::DslValue>,active_mode:Option<&str>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>,close_loan:RetainedCloneGrant)->Result<semio_framework::kernel::InvocationResult,semio_framework_job::OriginalTurnFailure>{
     let (fresh_fuel,fresh_grant)=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
@@ -517,6 +534,19 @@ fn admit_archive_replacement<P: PluginApp>(app: &mut P, operation: u64, mut arch
         if admitted { return Ok(()) }
     }
     Err(semio_framework_value::ValueError::invariant("the archive admission exceeded its original caller bound").into())
+}
+
+/// 🔎️ Admits a real strict archive inspection under its host operation.
+pub fn admit_document_archive_inspection<P: PluginApp>(app: &mut P, operation: u64, mut archive: protocol::DocumentArchivePack, cx: &mut semio_framework_job::StepContext<'_>) -> Result<(), semio_framework_job::OriginalTurnFailure> {
+    let mut admission = semio_plugin_runtime_ops::ops_document::OriginalDocumentArchiveAdmission::empty();
+    next_archive_host_event(cx)?;
+    let fresh = OriginalFixtureCaller::turn_fuel();
+    let (fresh_grant, _) = cx.original_turn_ceiling();
+    for _ in 0..OriginalFixtureCaller::maximum_turns() {
+        fixture_renew_turn(cx, fresh, fresh_grant)?;
+        if PluginApp::begin_document_archive_inspection(app, operation, &mut archive, None, &mut admission, cx)? { return Ok(()) }
+    }
+    Err(semio_framework_value::ValueError::invariant("the archive inspection admission exceeded its original caller bound").into())
 }
 
 /// 🔀️ Admits one whole-document archive merge under `operation`, renewing fixture turns until the original admission has funded every step of its handoff.

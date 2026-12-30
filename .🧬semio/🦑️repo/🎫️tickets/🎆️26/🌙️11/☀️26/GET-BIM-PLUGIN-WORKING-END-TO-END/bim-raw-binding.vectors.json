@@ -1,0 +1,46 @@
+[
+  {
+    "name": "accepts exact product and sibling paths",
+    "valid": true
+  },
+  {
+    "name": "refuses a second product",
+    "product": "site",
+    "valid": false
+  },
+  {
+    "name": "refuses a second owner",
+    "owner": "os-dev:bim:desktop",
+    "valid": false
+  },
+  {
+    "name": "refuses a different receipt source",
+    "receiptSource": "/held/compiler-other",
+    "valid": false
+  },
+  {
+    "name": "refuses a different receipt destination",
+    "receiptOutput": "/held/export-other",
+    "valid": false
+  },
+  {
+    "name": "refuses paths outside the owned workspace",
+    "source": "/elsewhere/compiler",
+    "valid": false
+  },
+  {
+    "name": "refuses a receipt output equal to its source",
+    "output": "/held/compiler",
+    "valid": false
+  },
+  {
+    "name": "refuses a receipt output inside its source",
+    "output": "/held/compiler/export",
+    "valid": false
+  },
+  {
+    "name": "refuses a receipt source inside its output",
+    "source": "/held/export/compiler",
+    "valid": false
+  }
+]

@@ -1,6 +1,6 @@
 /** 📦️ The complete 3D model set of the catalog as files: per asset one GLB per named pose (every authored scale and mode as glTF scenes, all seven views inside), the multi-scene neutral model JSON of every pose and clip, one FBX per clip, authored scale and view, and the ZIP of all of them, plus one manifest of the whole set.
  *
- * `repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --language en|de [--out dir] [--scale 50,100] [--view light-solid,thermal] [--asset a,b,c] [--environment preset] [--span-k kelvin] [--catalog dir] [--parent pid] [--force]`
+ * `repo tools exec bun -- 🔨️modules/📤️export/📦️batch/🟦️.ts --language en|de [--out dir] [--scale 50,100] [--view light-solid,thermal] [--asset a,b,c] [--environment preset] [--span-k kelvin] [--house-month 1-12] [--catalog dir] [--parent pid] [--force]`
  *
  * Output layout under `--out` (default `📦️packages/🟦️typescript/📤️dist/🧊️models` of this package, which is not checked in):
  * `manifest.json` and `<asset>/<asset>.<pose>.glb`, `<asset>/<asset>.<pose>.pose.json`, `<asset>/<asset>.<clip>.clip.json`, `<asset>/<asset>.<clip>.s<scale>.<view>.fbx`, `<asset>/<asset>.zip` (members `glb/`, `fbx/`, `model/`, every planned file that exists), the names of {@link plannedFiles}.
@@ -18,6 +18,7 @@ import { access, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs
 import { join, resolve } from "node:path";
 import { LANGUAGES, STYLE_IDS, type Asset, type Language, type Slug, type StyleId, type Text } from "../../../🧬️schema/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, loadEnvironments, loadStyles, readRendition, readStreamedAsset } from "../../🗂️catalog/📥️files/🟦️.ts";
+import { withHouseContext, withHouseStyle } from "../../🗂️catalog/🏠️house/🌳️context/🟦️.ts";
 import { resolveThermalEnvironment } from "../../🌡️thermal/🎯️reference/🟦️.ts";
 import { VIEWS, type JobControl, type Styling, type View } from "../../🔗️contracts/🟦️.ts";
 import { StyleError } from "../../🎨️depiction/🎭️style/🚫️error/🟦️.ts";
@@ -60,7 +61,7 @@ export type BatchFile = {
 };
 
 /** 📁️ What the last run was made with (informational: the resume decision is each file's own `key`). `producer` is the content digest of the code, schema and kernel the files are made by (see `🔏️producer`). */
-export type BatchSettings = { readonly generator: string; readonly style: StyleId; readonly producer: string; readonly environment: string | null; readonly presets: string; readonly thermalSpanK: number | null };
+export type BatchSettings = { readonly generator: string; readonly style: StyleId; readonly producer: string; readonly environment: string | null; readonly presets: string; readonly thermalSpanK: number | null; readonly houseMonth?: number };
 
 /** 🗃️ One asset of the manifest: the SHA-256 of its catalog document the files were made from. */
 export type BatchAsset = { readonly id: Slug; readonly source: string };
@@ -80,6 +81,7 @@ export type BatchOptions = {
   readonly assets?: readonly Slug[];
   readonly environment?: Slug;
   readonly thermalSpanK?: number;
+  readonly houseMonth?: number;
   readonly force?: boolean;
   readonly consumed?: boolean;
   readonly producer?: string;
@@ -150,6 +152,7 @@ export const keyOf = (producer: string, source: string, presets: string, environ
 
 /** ⏳️ Writes the model set of the catalog into `options.out`; returns the manifest and the totals. Rejects with the signal's reason when cancelled (the manifest then lists the assets finished so far). */
 export async function exportModels(options: BatchOptions, control: JobControl = {}): Promise<{ readonly manifest: BatchManifest; readonly summary: BatchSummary }> {
+  const houseMonth = validHouseMonth(options.houseMonth);
   const out = options.style === "realistic" ? resolve(options.out) : join(resolve(options.out), options.style);
   const catalog = resolve(options.catalog ?? DEFAULT_CATALOG_ROOT);
   const registry = options.style === "realistic" ? undefined : (await loadStyles(catalog, control.signal)).find((candidate) => candidate.style.id === options.style)?.style;
@@ -167,7 +170,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   const selected = entries.filter((e) => wanted === undefined || wanted.has(e.folder));
   await mkdir(out, { recursive: true });
   const producer = options.producer ?? (await producerDigest(PRODUCER_ROOTS, PRODUCER_BASE, control.signal));
-  const settings: BatchSettings = { generator: BATCH_GENERATOR, style: options.style, producer, environment: options.environment ?? null, presets: presetsDigest, thermalSpanK: options.thermalSpanK ?? null };
+  const settings: BatchSettings = { generator: BATCH_GENERATOR, style: options.style, producer, environment: options.environment ?? null, presets: presetsDigest, thermalSpanK: options.thermalSpanK ?? null, ...(houseMonth === undefined ? {} : { houseMonth }) };
   const key = (source: string): string => keyOf(producer, source, presetsDigest, settings.environment, settings.thermalSpanK, options.style);
   const previous = await readManifest(out);
   const assets = new Map<Slug, BatchAsset>((previous?.assets ?? []).map((a) => [a.id, a]));
@@ -190,7 +193,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
     control.signal?.throwIfAborted();
     options.started?.(entry.folder, index + 1, selected.length);
     const streamed = await readStreamedAsset(entry, control.signal);
-    const asset = streamed.asset;
+    const asset = houseMonth === undefined || streamed.asset.category !== "houses" ? streamed.asset : withHouseContext(streamed.asset, houseMonth);
     if (authoredScales(asset.volumes).length === 0) {
       if (wanted !== undefined) throw new ModelRequestError("model-no-authored-scale", asset.id);
       unauthored.push(asset.id);
@@ -202,11 +205,11 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
       unstyled.push(asset.id);
       continue;
     }
-    const styling: Styling | undefined = registry === undefined || rendition === null || rendition === undefined ? undefined : { style: registry as Styling["style"], rendition: rendition.rendition };
+    const styling: Styling | undefined = registry === undefined || rendition === null || rendition === undefined ? undefined : withHouseStyle(asset, { style: registry as Styling["style"], rendition: rendition.rendition });
     const environment = resolveThermalEnvironment(asset, presets, options.environment);
     const shared = { style: options.style, ...(styling === undefined ? {} : { styling }), ...(environment === undefined ? {} : { environment }), ...(options.thermalSpanK === undefined ? {} : { thermalSpanK: options.thermalSpanK }) };
     const source = sha256(rendition === undefined || rendition === null ? streamed.text : `${streamed.text}${JSON.stringify(rendition)}`);
-    const current = key(source);
+    const current = key(asset === streamed.asset ? source : sha256(JSON.stringify([source, houseMonth])));
     const folder = join(out, asset.id);
     await mkdir(folder, { recursive: true });
     const full = plannedFiles(asset, shared);
@@ -288,7 +291,7 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
     for (const planned of full) {
       if (planned.kind === "zip") continue;
       const record = produced.get(planned.name) ?? files.get(relative(planned));
-      if (record !== undefined && (await exists(join(folder, planned.name)))) members.push({ planned, record });
+      if (record !== undefined && (asset.category !== "houses" || record.key === current) && (await exists(join(folder, planned.name)))) members.push({ planned, record });
     }
     const zipKey = sha256(JSON.stringify([current, members.map((m) => [m.planned.name, m.record.sha256])]));
     const keptZip = await keep(zipPlan, zipKey);
@@ -329,10 +332,15 @@ export async function exportModels(options: BatchOptions, control: JobControl = 
   return { manifest, summary: { assets: assets.size, files: all.length, bytes: all.reduce((n, f) => n + f.bytes, 0), written, skipped, writtenBytes, unauthored, unstyled } };
 }
 
-const FLAGS = ["language", "style", "out", "scale", "asset", "view", "environment", "span-k", "catalog", "parent", "force"];
-const FLAG_LIST = "--language <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>] [--parent <pid>] [--force]";
+const FLAGS = ["language", "style", "out", "scale", "asset", "view", "environment", "span-k", "house-month", "catalog", "parent", "force"];
+const FLAG_LIST = "--language <en|de> --style <realistic|goofy|aquarell|manga|futuristic|retro> [--out <dir>] [--scale <50,100,200,500>] [--asset <a,b,c>] [--view <view,view>] [--environment <preset>] [--span-k <kelvin>] [--house-month <1-12>] [--catalog <dir>] [--parent <pid>] [--force]";
 const USAGE: Text = { en: `usage: ${FLAG_LIST} (every authored scale, every asset and all seven FBX views by default; --scale and --view restrict the FBX files of this run and never delete the files of other scales)`, de: `Aufruf: ${FLAG_LIST} (standardmässig jeder erstellte Massstab, jedes Asset und alle sieben FBX-Ansichten; --scale und --view beschränken die FBX-Dateien dieses Laufs und löschen nie die Dateien anderer Massstäbe)` };
 const bad = (en: string, de: string): BatchUsageError => new BatchUsageError({ en: `${en}\n${USAGE.en}`, de: `${de}\n${USAGE.de}` });
+
+function validHouseMonth(month: number | undefined): number | undefined {
+  if (month !== undefined && (!Number.isInteger(month) || month < 1 || month > 12)) throw bad("--house-month must be an integer from 1 to 12", "--house-month muss eine ganze Zahl von 1 bis 12 sein");
+  return month;
+}
 
 /** 🔤️ The parsed command line. */
 export type BatchCommand = BatchOptions & { readonly language: Language; readonly parent?: number };
@@ -378,6 +386,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
   if (parent !== undefined && !Number.isInteger(parent)) throw bad("--parent must be a process id", "--parent muss eine Prozess-ID sein");
   const assets = values.get("asset");
   const span = number("span-k");
+  const houseMonth = validHouseMonth(number("house-month"));
   return {
     language: language as Language,
     style: style as StyleId,
@@ -387,6 +396,7 @@ export function parseBatchArguments(argv: readonly string[]): BatchCommand {
     ...(views === undefined ? {} : { views }),
     ...(values.has("environment") ? { environment: values.get("environment")! as Slug } : {}),
     ...(span === undefined ? {} : { thermalSpanK: span }),
+    ...(houseMonth === undefined ? {} : { houseMonth }),
     ...(values.has("catalog") ? { catalog: resolve(values.get("catalog")!) } : {}),
     ...(parent === undefined ? {} : { parent }),
     ...(values.has("force") ? { force: true } : {}),

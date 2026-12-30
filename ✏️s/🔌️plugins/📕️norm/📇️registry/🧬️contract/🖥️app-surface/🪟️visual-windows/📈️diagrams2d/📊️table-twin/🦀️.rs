@@ -21,8 +21,8 @@ pub fn table_twin(diagram: &Diagram2d, locale: Locale) -> TableTwin {
     let table = &diagram.table_twin;
     let rows = table.columns.iter().map(|c| c.values.len()).max().unwrap_or(0);
     let marker_headers = match locale {
-        Locale::En => ["Marker", "x", "y", "Utilisation", "Check"],
-        Locale::De => ["Markierung", "x", "y", "Ausnutzung", "Nachweis"],
+        Locale::En => ["Marker", "x", "y", "Utilisation"],
+        Locale::De => ["Markierung", "x", "y", "Ausnutzung"],
     };
     TableTwin {
         caption: copy_text(&diagram.title, locale).to_string(),
@@ -38,7 +38,6 @@ pub fn table_twin(diagram: &Diagram2d, locale: Locale) -> TableTwin {
                     format_number(m.at.x, locale),
                     format_number(m.at.y, locale),
                     m.utilisation.map_or_else(String::new, |u| format_percent(u, locale)),
-                    m.bound_check.clone().unwrap_or_default(),
                 ]
             })
             .collect(),
@@ -53,7 +52,14 @@ fn description_head(diagram: &Diagram2d, locale: Locale) -> Vec<String> {
         let name = if i == 0 { chrome("Horizontal axis", "Horizontale Achse", locale) } else { chrome("Vertical axis", "Vertikale Achse", locale) };
         parts.push(format!("{name}: {} [{}], {} {} {} {}", copy_text(&axis.label, locale), axis.unit, chrome("from", "von", locale), format_number(lo, locale), chrome("to", "bis", locale), format_number(hi, locale)));
     }
-    parts.push(format!("{}: {}", chrome("Series", "Datenreihen", locale), diagram.series.iter().map(|s| copy_text(series_label(s), locale)).collect::<Vec<_>>().join(", ")));
+    let mut named = Vec::new();
+    for series in &diagram.series {
+        let label = copy_text(series_label(series), locale);
+        if !named.contains(&label) {
+            named.push(label);
+        }
+    }
+    parts.push(format!("{}: {}", chrome("Series", "Datenreihen", locale), named.join(", ")));
     parts
 }
 
@@ -75,6 +81,13 @@ pub fn accessible_description(diagram: &Diagram2d, locale: Locale) -> String {
         let shape = marker_shape_name(m.shape, locale);
         let u = m.utilisation.map_or_else(String::new, |u| format!(", {} {}", chrome("utilisation", "Ausnutzung", locale), format_percent(u, locale)));
         parts.push(format!("{} ({shape}) {} {}; {}{u}", copy_text(&m.label, locale), chrome("at", "bei", locale), format_number(m.at.x, locale), format_number(m.at.y, locale)));
+    }
+    let too_fine = diagram.axes.iter().enumerate().any(|(i, axis)| {
+        let (lo, hi) = resolve_domain(diagram, i);
+        matches!(axis.ticks, TickRule::Step { step } if !step_fits(lo, hi, step))
+    });
+    if too_fine {
+        parts.push(chrome("The tick step is too small for the range, automatic ticks are shown", "Der Teilstrichabstand ist für den Bereich zu klein, angezeigt werden automatische Teilstriche", locale).to_string());
     }
     parts.retain(|p| !p.is_empty());
     parts.join(". ")

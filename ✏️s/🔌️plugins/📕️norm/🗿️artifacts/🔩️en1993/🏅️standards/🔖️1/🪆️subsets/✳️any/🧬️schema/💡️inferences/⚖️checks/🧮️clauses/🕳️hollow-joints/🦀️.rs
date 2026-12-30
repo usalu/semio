@@ -22,10 +22,10 @@ pub fn beta(j: &GapJoint) -> f64 {
     (j.b1 + j.b2 + j.h1 + j.h2) / (4.0 * j.b0)
 }
 
-/// 📐️ k_n of the chord stress (1.0 for tension, 1.3 - 0.4 n/β ≤ 1.0 in compression, n = σ_0,Ed/f_y0).
+/// 📐️ k_n of the chord stress: 1.0 for tension, 1.3 - 0.4 |n|/β between 0 and 1.0 in compression, n = σ_0,Ed/f_y0 with compression negative as it is entered (EN 1993-1-8 Table 7.10).
 pub fn k_n(j: &GapJoint) -> f64 {
     let n = j.sigma0 / j.fy0;
-    if n >= 0.0 { 1.0 } else { (1.3 - 0.4 * n / beta(j)).min(1.0) }
+    if n >= 0.0 { 1.0 } else { (1.3 + 0.4 * n / beta(j)).clamp(0.0, 1.0) }
 }
 
 /// ✅️ Validity range of the K and N gap joint formulas: β ≥ 0.35, 15 ≤ b0/t0 ≤ 35, b_i/t_i ≤ 35, 0.5(1-β) ≤ g/b0 ≤ 1.5(1-β), g ≥ t1 + t2.

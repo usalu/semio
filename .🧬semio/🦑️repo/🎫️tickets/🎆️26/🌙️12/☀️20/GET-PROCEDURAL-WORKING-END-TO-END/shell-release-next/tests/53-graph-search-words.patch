@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🧪️tests/🧩️component/🟦️.tsx
+@@ -1,15 +1,28 @@
+ // @vitest-environment jsdom
+-/** 🧪️ The add-node menu: what it says about each node. */
++/** 🧪️ The add-node menu: what its search finds (a plain filter over folded words is the oracle) and what it says about each node. */
+ 
+ import { cleanup, fireEvent, render } from "@testing-library/react";
+ import { afterEach, describe, expect, it } from "vitest";
+ import fixture from "../../🧫️fixtures/🔣️.json";
+-import { FlowSpotlight } from "../../🟦️.tsx";
++import { flowRankCatalogueSuggestions, FlowSpotlight } from "../../🟦️.tsx";
+ 
+ afterEach(cleanup);
+ 
+ const sections = [{ id: "all", title: "Nodes", items: fixture.items }];
++const plain = (text: string) => text.toLowerCase().replaceAll("ß", "ss");
++const stripped = (text: string) => plain(text).normalize("NFD").replace(/\p{Diacritic}/gu, "");
++const spelled = (text: string) => stripped(plain(text).replaceAll("ä", "ae").replaceAll("ö", "oe").replaceAll("ü", "ue"));
++
+ describe("flow catalogue search", () => {
++  it.each(fixture.queries)("finds $found for $query", ({ query, found }) => {
++    const oracle = fixture.items.filter((item) => {
++      const text = [item.name, item.neuronKind, item.abbreviation, item.summary, "Nodes"].join(" ");
++      return query.split(" ").every((word) => stripped(text).includes(stripped(word)) || spelled(text).includes(spelled(word)));
++    });
++    expect(oracle.map((item) => item.name)).toEqual(found);
++    expect(flowRankCatalogueSuggestions(sections, query).map((item) => item.name)).toEqual(found);
++  });
++
+   it("says what each node does and tells a screen reader which one is active", () => {
+     const { getByRole, getAllByRole } = render(<FlowSpotlight state={{ screen: { x: 0, y: 0 }, world: { x: 0, y: 0 } }} sections={sections} onPreview={() => {}} onCommit={() => {}} onClose={() => {}} />);
+     const input = getByRole("combobox");

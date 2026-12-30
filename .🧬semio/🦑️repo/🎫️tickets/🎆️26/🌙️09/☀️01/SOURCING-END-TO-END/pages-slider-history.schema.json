@@ -1,0 +1,134 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Desktop slider history browser receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "row",
+    "before",
+    "preview",
+    "after",
+    "undone",
+    "redone"
+  ],
+  "properties": {
+    "row": {
+      "const": "wood-slabs-clt-160-5s"
+    },
+    "before": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "readout",
+        "dimensions"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "readout",
+        "dimensions"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "after": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "readout",
+        "dimensions"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "undone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "readout",
+        "dimensions"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "redone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "readout",
+        "dimensions"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "readout": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dimensions": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

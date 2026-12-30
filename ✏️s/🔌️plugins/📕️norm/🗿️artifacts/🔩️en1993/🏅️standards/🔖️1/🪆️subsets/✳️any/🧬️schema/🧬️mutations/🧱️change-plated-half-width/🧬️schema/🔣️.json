@@ -31,6 +31,7 @@
     },
     "newHalfWidth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Flange half width b_0",

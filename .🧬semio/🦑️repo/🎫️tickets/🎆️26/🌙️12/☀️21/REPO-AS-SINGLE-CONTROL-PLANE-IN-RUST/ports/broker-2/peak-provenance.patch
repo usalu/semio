@@ -1,0 +1,184 @@
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs	2026-12-22 11:24:55
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📈️peaks/🦀️.rs	2026-12-22 11:24:55
+@@ -23,12 +23,25 @@
+     (1..=maximum).contains(&megabytes)
+ }
+ 
+-/// 🔎 The largest peak a broker left for a package, `None` when none was remembered.
++/// 🏷 Where a remembered peak comes from: a unit that finished, or the forecast of a broker that grew its grant for a unit or refused it.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum PeakSource { Measured, Forecast }
++
++fn read_record(directory:&std::path::Path,package:&str)->(Option<u64>,Option<u64>) {
++    let value=peak_hint_path(directory,package).and_then(|path|std::fs::read(path).ok()).and_then(|bytes|serde_json::from_slice::<Value>(&bytes).ok());
++    let Some(value)=value.filter(|value|value["version"]==POLICY["peakHints"]["version"]) else{return (None,None)};
++    let field=|name:&str|value[name].as_u64().filter(|megabytes| valid_hint_megabytes(*megabytes));
++    (field("measuredMegabytes"),field("forecastMegabytes"))
++}
++
++/// 🔎 The largest measured peak of a finished unit of a package, `None` when none was remembered.
+ /// @see ../🧬️schema/🔣️.json (`Policy.peakHints`)
+-pub fn read_peak_hint(directory:&std::path::Path,package:&str)->Option<u64> {
+-    let value:Value=serde_json::from_slice(&std::fs::read(peak_hint_path(directory,package)?).ok()?).ok()?;
+-    (value["version"]==POLICY["peakHints"]["version"]).then_some(())?;
+-    value["megabytes"].as_u64().filter(|megabytes| valid_hint_megabytes(*megabytes))
++pub fn read_peak_hint(directory:&std::path::Path,package:&str)->Option<u64> { read_record(directory,package).0 }
++
++/// 💰 The peak a package is priced at, the larger of its measured peak and its forecast.
++pub fn read_peak_price(directory:&std::path::Path,package:&str)->Option<u64> {
++    let (measured,forecast)=read_record(directory,package);
++    measured.max(forecast)
+ }
+ 
+ /// 🏔 The largest peak any broker left in `directory`, `None` when none was remembered.
+@@ -37,15 +50,20 @@
+     let entries=std::fs::read_dir(directory.join(POLICY["peakHints"]["directory"].as_str().expect("Cargo peak hint directory"))).ok()?;
+     entries.filter_map(Result::ok)
+         .filter_map(|entry|entry.file_name().to_str()?.strip_suffix(".json").map(str::to_owned))
+-        .filter_map(|package|read_peak_hint(directory,&package))
++        .filter_map(|package|read_peak_price(directory,&package))
+         .max()
+ }
+ 
+-/// 📝 Remembers the predicted peak of a unit a broker grew its grant for or refused, per package (the largest wins); best effort, never fails a build.
+-pub fn write_peak_hint(directory:&std::path::Path,package:&str,megabytes:u64) {
++/// 📝 Remembers a peak of a package under its source (the largest of each source wins), so a forecast is never read back as a measurement; best effort, never fails a build.
++pub fn write_peak_hint(directory:&std::path::Path,package:&str,megabytes:u64,source:PeakSource) {
+     let Some(path)=peak_hint_path(directory,package) else{return};
+-    if !valid_hint_megabytes(megabytes)||read_peak_hint(directory,package).is_some_and(|known|known>=megabytes){return;}
+-    let record=serde_json::json!({"version":POLICY["peakHints"]["version"],"megabytes":megabytes});
++    let (mut measured,mut forecast)=read_record(directory,package);
++    let known=match source { PeakSource::Measured=>&mut measured, PeakSource::Forecast=>&mut forecast };
++    if !valid_hint_megabytes(megabytes)||known.is_some_and(|known|known>=megabytes){return;}
++    *known=Some(megabytes);
++    let mut record=serde_json::json!({"version":POLICY["peakHints"]["version"]});
++    if let Some(value)=measured { record["measuredMegabytes"]=value.into(); }
++    if let Some(value)=forecast { record["forecastMegabytes"]=value.into(); }
+     let temporary=path.with_extension(format!("{}.tmp",std::process::id()));
+     let _=path.parent().map(std::fs::create_dir_all).transpose()
+         .and_then(|_|std::fs::write(&temporary,record.to_string()))
+@@ -74,7 +92,7 @@
+         fs::write(&target, serde_json::to_vec(&row["stored"]).unwrap()).unwrap();
+         assert_eq!(read_peak_hint(&directory, "unit"), row["read"].as_u64(), "{}", row["name"]);
+         assert_eq!(largest_peak_hint(&directory), row["read"].as_u64(), "{}", row["name"]);
+-        write_peak_hint(&directory, "unit", row["candidate"].as_u64().unwrap());
++        write_peak_hint(&directory, "unit", row["candidate"].as_u64().unwrap(), PeakSource::Measured);
+         assert_eq!(read_peak_hint(&directory, "unit"), row["afterWrite"].as_u64(), "{}", row["name"]);
+         assert_eq!(largest_peak_hint(&directory), row["afterWrite"].as_u64(), "{}", row["name"]);
+     }
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs	2026-12-22 11:24:55
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs	2026-12-22 11:24:55
+@@ -4,7 +4,7 @@
+ #[path = "🧬️schema/🦀️.rs"]
+ mod schema;
+ 
+-pub use peaks::{largest_peak_hint, read_peak_hint, recorded_peak_megabytes, write_peak_hint};
++pub use peaks::{largest_peak_hint, read_peak_hint, recorded_peak_megabytes, write_peak_hint, read_peak_price, PeakSource};
+ pub use semio_framework_capacity_run_child::{ParentBookingAuthority, SupplementalAuthority};
+ use schema::POLICY;
+ use serde_json::Value;
+@@ -145,7 +145,7 @@
+     let mut queue=vec![package.to_owned()];
+     let mut best=None::<u64>;
+     while let Some(at)=queue.pop() {
+-        best=best.max(read_peak_hint(directory,&at));
++        best=best.max(read_peak_price(directory,&at));
+         for next in edges.get(&at).into_iter().flatten() {if seen.insert(next.clone()) {queue.push(next.clone());}}
+     }
+     best
+@@ -180,7 +180,7 @@
+ /// @see cancelled_units
+ pub fn learn_cancelled_units(directory:&std::path::Path,pid:u64,since_ms:u64)->Vec<CancelledUnit> {
+     let over:Vec<CancelledUnit>=cancelled_units(directory,pid,since_ms).into_iter().filter(|unit|unit.megabytes>unit.grant_megabytes).collect();
+-    for unit in &over {write_peak_hint(directory,&unit.package,unit.megabytes);}
++    for unit in &over {write_peak_hint(directory,&unit.package,unit.megabytes,PeakSource::Measured);}
+     over
+ }
+ 
+@@ -443,7 +443,7 @@
+         let fixture: Value = serde_json::from_str(include_str!("../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-lineage.json")).unwrap();
+         let directory = std::env::temp_dir().join(format!("semio-lineage-hint-{}", std::process::id()));
+         let _ = std::fs::remove_dir_all(&directory);
+-        for row in fixture["records"].as_array().unwrap() { write_peak_hint(&directory, row["package"].as_str().unwrap(), row["megabytes"].as_u64().unwrap()); }
++        for row in fixture["records"].as_array().unwrap() { write_peak_hint(&directory, row["package"].as_str().unwrap(), row["megabytes"].as_u64().unwrap(), PeakSource::Measured); }
+         for row in fixture["cases"].as_array().unwrap() {
+             let lineage: Vec<String> = serde_json::from_value(row["lineage"].clone()).unwrap();
+             let hint = peak_hint_of_lineage(&directory, &lineage, fixture["lock"].as_str());
+@@ -492,12 +492,12 @@
+         }
+         let directory=std::env::temp_dir().join(format!("semio-peak-hints-{}",std::process::id()));
+         for row in cases["peakHints"].as_array().unwrap() {
+-            for write in row["writes"].as_array().unwrap() { write_peak_hint(&directory,row["package"].as_str().unwrap(),write.as_u64().unwrap()); }
++            for write in row["writes"].as_array().unwrap() { write_peak_hint(&directory,row["package"].as_str().unwrap(),write.as_u64().unwrap(),PeakSource::Measured); }
+             assert_eq!(read_peak_hint(&directory,row["package"].as_str().unwrap()),row["read"].as_u64(),"{}",row["name"]);
+         }
+         let largest=std::env::temp_dir().join(format!("semio-largest-hint-{}",std::process::id()));
+         assert_eq!(largest_peak_hint(&largest),None,"no record");
+-        for row in cases["largestPeakHint"]["writes"].as_array().unwrap() {write_peak_hint(&largest,row["package"].as_str().unwrap(),row["megabytes"].as_u64().unwrap());}
++        for row in cases["largestPeakHint"]["writes"].as_array().unwrap() {write_peak_hint(&largest,row["package"].as_str().unwrap(),row["megabytes"].as_u64().unwrap(),PeakSource::Measured);}
+         assert_eq!(largest_peak_hint(&largest),cases["largestPeakHint"]["largest"].as_u64(),"the largest record of the directory");
+         let _=std::fs::remove_dir_all(&largest);
+         let _=std::fs::remove_dir_all(&directory);
+@@ -515,6 +515,16 @@
+             for (package,megabytes) in row["hints"].as_object().unwrap() {assert_eq!(read_peak_hint(&directory,package),megabytes.as_u64(),"{} {package}",row["name"]);}
+             let _=std::fs::remove_dir_all(&directory);
+         }
++        let provenance: Value = serde_json::from_str(include_str!("../🧪️tests/🦀️cargo-grant/🧫️fixtures/peak-hint-provenance.json")).unwrap();
++        let sourced=std::env::temp_dir().join(format!("semio-provenance-{}",std::process::id()));
++        let _=std::fs::remove_dir_all(&sourced);
++        for (at,row) in provenance["cases"].as_array().unwrap().iter().enumerate() {
++            let package=format!("unit-{at}");
++            for write in row["writes"].as_array().unwrap() {write_peak_hint(&sourced,&package,write["megabytes"].as_u64().unwrap(),if write["source"]=="measured" {PeakSource::Measured} else {PeakSource::Forecast});}
++            assert_eq!(read_peak_hint(&sourced,&package),row["measured"].as_u64(),"{}",row["name"]);
++            assert_eq!(read_peak_price(&sourced,&package),row["priced"].as_u64(),"{}",row["name"]);
++        }
++        let _=std::fs::remove_dir_all(&sourced);
+         for row in cases["lineagePackages"].as_array().unwrap() {
+             let lineage:Vec<String>=serde_json::from_value(row["lineage"].clone()).unwrap();
+             assert_eq!(lineage_package(&lineage),row["package"].as_str(),"{}",row["lineage"]);
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json	2026-12-22 11:24:55
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🧬️schema/🔣️.json	2026-12-22 11:24:55
+@@ -42,7 +42,7 @@
+         "typicalUnitMegabytes": 1088,
+         "subcommandUnitMegabytes": {"check": 640},
+         "subcommandUnitSource": "Tree peaks of the 16 learned `cargo:check` runs of the host capacity estimates (ticket REPO-RUST-CONTROL-PLANE-END-TO-END, capacity-queue.md): median 300 MB, 15 of 16 at most 795 MB, the five `semio-framework-repo-cli` runs 470 to 795 MB including the orchestrating process; a check emits metadata only. 640 MB prices a check unit at the largest of those minus the learned orchestrator, with the supplemental unit growth covering a larger unit.",
+-        "peakHints": {"directory": "cargo-peak-hints", "version": 1, "maximumMegabytes": 9007199254740991, "packagePattern": "^[A-Za-z0-9_-]{1,120}$", "reasoning": "A broker that grows its grant or refuses a unit above it leaves the predicted peak of that unit here, one record per package (`{version, megabytes}`, the largest wins); the next sizing of a Cargo invocation that names the package prices its jobs at least at that peak, so the grant it asks for already covers the largest unit it met. An invocation whose class names no single package (a workspace, a whole subcommand, several packages) compiles units of any package and is priced at the largest record of the directory, so a unit larger than the initial parent grant is met by a grant sized from the measured peaks instead of being refused. / Ein Aufruf, dessen Klasse kein einzelnes Paket nennt (Workspace, ganzer Unterbefehl, mehrere Pakete), kompiliert Einheiten beliebiger Pakete und wird mit dem groessten Eintrag des Verzeichnisses bepreist, damit eine Einheit ueber der anfaenglichen Elternzusage durch eine aus gemessenen Spitzen bemessene Zusage gedeckt ist statt abgelehnt zu werden. A class naming one package is priced at the largest record over that package and its dependency closure (the `dependencies` of `Cargo.lock`, read from the working directory upwards; its own record only when no lock is found), because the units of its dependencies are compiled under the same grant. / Eine Klasse mit einem Paket wird mit dem groessten Eintrag ueber das Paket und seine Abhaengigkeitshuelle bepreist (die `dependencies` der `Cargo.lock`, vom Arbeitsverzeichnis aufwaerts gelesen; ohne Lock nur der eigene Eintrag), weil die Einheiten der Abhaengigkeiten unter derselben Zusage kompiliert werden.", "unnamedPackage": "largest", "namedPackage": "dependency-closure"},
++        "peakHints": {"directory": "cargo-peak-hints", "version": 1, "maximumMegabytes": 9007199254740991, "packagePattern": "^[A-Za-z0-9_-]{1,120}$", "reasoning": "A broker that grows its grant or refuses a unit above it leaves the predicted peak of that unit here, marked as a forecast and never read back as a measurement; a finished unit leaves its measured peak beside it, one record per package (`{version, megabytes}`, the largest wins); the next sizing of a Cargo invocation that names the package prices its jobs at least at that peak, so the grant it asks for already covers the largest unit it met. An invocation whose class names no single package (a workspace, a whole subcommand, several packages) compiles units of any package and is priced at the largest record of the directory, so a unit larger than the initial parent grant is met by a grant sized from the measured peaks instead of being refused. / Ein Aufruf, dessen Klasse kein einzelnes Paket nennt (Workspace, ganzer Unterbefehl, mehrere Pakete), kompiliert Einheiten beliebiger Pakete und wird mit dem groessten Eintrag des Verzeichnisses bepreist, damit eine Einheit ueber der anfaenglichen Elternzusage durch eine aus gemessenen Spitzen bemessene Zusage gedeckt ist statt abgelehnt zu werden. A class naming one package is priced at the largest record over that package and its dependency closure (the `dependencies` of `Cargo.lock`, read from the working directory upwards; its own record only when no lock is found), because the units of its dependencies are compiled under the same grant. / Eine Klasse mit einem Paket wird mit dem groessten Eintrag ueber das Paket und seine Abhaengigkeitshuelle bepreist (die `dependencies` der `Cargo.lock`, vom Arbeitsverzeichnis aufwaerts gelesen; ohne Lock nur der eigene Eintrag), weil die Einheiten der Abhaengigkeiten unter derselben Zusage kompiliert werden.", "unnamedPackage": "largest", "namedPackage": "dependency-closure"},
+         "orchestration": {"floorMegabytes": 1024, "floorSource": "phys_footprint (peak) of three live `repo cargo --store=shared` drivers on the 16 GiB Mac, 2026-12-05: 836 MB, 847 MB and 762 MB, 617-638 MB held while idle (ticket GET-NORM-PLUGIN-WORKING-END-TO-END, orchestrator-memory-2026-12-05.md); the held source-snapshot cut of ~180k files was ~300 MB of JS objects and is now one byte buffer plus 24 bytes of index per file (about 45 MB), so 1024 MB covers the highest observed peak of the former layout", "baseMegabytes": 300, "perUnitKilobytes": 1024, "marginBasisPoints": 1500, "hintDirectory": "cargo-units", "floorEnvironment": "SEMIO_CARGO_ORCHESTRATION_FLOOR", "source": "ps rss of the orchestrating process killed by the warden at 1960 MB for a graph of about 1660 units (semio-s-composition-laws, test generation3d-app-laws-editor-unit): base 300 MB plus 1 MB per unit"},
+         "unitPeakSource": "ps rss of the largest process per rustc crate over every build of 2026-11-27 (ticket PREVENT-OUT-OF-APPLICATION-MEMORY-PAUSES-ON-LOW-RESOURCE-MACHINES, unit-peaks.md section 2.3): 2006 MB for the test crate kernel_event_receiving (class 2150 MB), 1445 MB for semio_framework_kernel (class 1450 MB), 33 to 1064 MB for the other 129 of 131 units (class 1088 MB). The macOS release build ec245d93531f measured the Repo CLI library at 1429.3 MiB and the executable at 1355.7 MiB (classes 1536 MiB and 1450 MiB)."
+       }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:24:55
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs	2026-12-22 11:24:55
+@@ -933,7 +933,7 @@
+         shared.allowance()
+     };
+     let (predicted, total) = (stage.predicted, shared.config.physical_bytes);
+-    let leave_hint = || if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, &admit.package, predicted.div_ceil(1 << 20)); };
++    let leave_hint = || if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, &admit.package, predicted.div_ceil(1 << 20), semio_framework_capacity_run_request::cargo::PeakSource::Forecast); };
+     if stage.grown.is_some() || owned_extra.is_some() { leave_hint(); }
+     if stage.refusal.is_none() && predicted > total {
+         shared.account.give_back(stage.grown.take());
+@@ -1055,6 +1055,7 @@
+                 let done = serde_json::from_value::<Done>(message).ok();
+                 if let Some(done) = done.as_ref().filter(|done| done.exit == 0) {
+                     record(&shared, &admit, &key, lines_of, done);
++                    if let Some(directory) = &shared.config.hint_directory { semio_framework_capacity_run_request::cargo::write_peak_hint(directory, &admit.package, done.peak_rss_bytes.div_ceil(1 << 20), semio_framework_capacity_run_request::cargo::PeakSource::Measured); }
+                 }
+                 let grown = {
+                     let mut book = shared.lock();
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs	2026-12-22 11:24:55
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧪️tests/contracts.rs	2026-12-22 11:24:55
+@@ -166,7 +166,7 @@
+         assert_eq!((refusal["op"].as_str(), refusal["reason"].as_str(), refusal["retryable"].as_bool()), (Some("refused"), Some("parent-memory"), Some(false)));
+         assert_eq!(refusal["allowanceBytes"].as_u64(), Some(1 << 30));
+         assert!(refusal["predictedBytes"].as_u64().unwrap() > 1 << 30);
+-        let hinted = semio_framework_capacity_run_request::cargo::read_peak_hint(&directory.join("hints"), "semio-hinted-repo").expect("the refusal leaves a peak hint");
++        let hinted = semio_framework_capacity_run_request::cargo::read_peak_price(&directory.join("hints"), "semio-hinted-repo").expect("the refusal leaves a peak hint");
+         assert_eq!(hinted, refusal["predictedBytes"].as_u64().unwrap().div_ceil(1 << 20));
+         drop(broker);
+     }

@@ -1,0 +1,148 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs
+index bbcd9ff..b0a3c01 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️signature-windows/🦀️.rs
+@@ -9,7 +9,7 @@ pub const COUNTS: [usize; 4] = [0, 1, semio_ui_contract::UI_FIXED_LIST_ITEMS + 1
+ 
+ const PAGE: usize = 16;
+ 
+-/// 📜️ One list of a signature window: the window `role`, the document list at `path`, the key of the scrolling list and the key prefix of its entries; `{body}` in a key stands for the body key.
++/// 📜️ One list of a signature window: the window `role`, the document list at `path`, the key of the scrolling list (for a list inside an entry its window path: the keys of the enclosing lists and entries before it, joined by `TREE_WINDOW_PATH_SEPARATOR`) and the key prefix of its entries; `{body}` in a key stands for the body key.
+ #[derive(Clone, Copy, Debug)]
+ pub struct SignatureList<'l> {
+     pub role: &'l str,
+@@ -74,7 +74,7 @@ fn findings<D, P>(windows: &SignatureWindows<'_, D, P>, painted: &P, list: &Sign
+         let (mut offset, mut rows, mut total, mut reached) = (0, PAGE, count, BTreeSet::new());
+         while offset < total {
+             let tree = paint(Some((offset, rows)))?;
+-            let section = find(&tree, &key).ok_or_else(|| format!("{name} has no list {key}"))?;
++            let section = find(&tree, key.rsplit(semio_plugin::TREE_WINDOW_PATH_SEPARATOR).next().unwrap_or(&key)).ok_or_else(|| format!("{name} has no list {key}"))?;
+             let window = &section["component"]["window"];
+             total = window["total"].as_u64().ok_or_else(|| format!("{name}: {key} is no scrolling list"))? as usize;
+             let shown: Vec<&str> = section["children"].as_array().into_iter().flatten().filter_map(|row| row["key"].as_str()).collect();
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+index 6297477..110edbf 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🦀️.rs
+@@ -22,6 +22,9 @@ pub const FIXED_DRAWING_MARKERS: usize = 8;
+ 
+ /// 🖼️ The records the fixed rows leave to the drawings: canvas, texts and the marker rows of one drawing.
+ pub const DRAWING_RESERVE: usize = 36;
++
++/// ✂️ The records below which a disclosure is dropped instead of shortened: itself, one row with a control and the note.
++pub const SHORTENED_RECORDS: usize = 6;
+ //#endregion 🔖️Limits
+ 
+ //#region 🔖️Sections
+@@ -123,7 +126,40 @@ pub fn shortened_row(base: &str, shown: usize, total: usize, (en, de): Wording<'
+     tree_item_desc(format!("{base}.shortened"), norm_ui_label(text)?, None).map(Some)
+ }
+ 
+-/// ✂️ Keeps the rows of `group` that fit `room` records and one fixed list, retires the rest and says so; returns the records the kept rows cost. The note itself is paid by the caller.
++/// 🗂️ Whether `node` is a disclosure of built rows, which may lose its last rows; a row with a control or a scrolling list stays whole.
++fn is_disclosure(node: &BuiltNode) -> bool {
++    let item = |node: &BuiltNode| matches!(node.component, semio_ui_contract::Component::TreeItem(_));
++    matches!(&node.component, semio_ui_contract::Component::TreeItem(props) if props.window.is_none()) && !node.children.is_empty() && node.children.iter().all(item)
++}
++
++/// ✂️ Shortens the disclosure `node` to `room` records from its end, inside its last kept disclosure first, and says how many of its rows are left.
++fn shorten(node: &mut BuiltNode, room: usize, place: Option<Wording<'_>>, locale: Locale) -> UiAssemblyResult<()> {
++    let total = node.children.len();
++    while records(node) + 1 > room {
++        let Some(mut last) = node.children.pop() else { break };
++        let left = room.saturating_sub(records(node) + 1);
++        if left < SHORTENED_RECORDS || !is_disclosure(&last) {
++            retire_unplaced(last);
++            continue;
++        }
++        shorten(&mut last, left, place, locale)?;
++        push_row(node, last)?;
++        break;
++    }
++    match shortened_row(node.key.as_str(), node.children.len(), total, ("Rows shown", "Gezeigte Zeilen"), place, locale)? {
++        Some(note) => push_row(node, note),
++        None => Ok(()),
++    }
++}
++
++fn push_row(node: &mut BuiltNode, row: BuiltNode) -> UiAssemblyResult<()> {
++    node.children.try_push(row).map_err(|row| {
++        retire_unplaced(row);
++        ui_error("ui.node.children")
++    })
++}
++
++/// ✂️ Keeps the rows of `group` that fit `room` records and one fixed list, shortens the first disclosure that does not, retires the rest and says so; returns the records the kept rows cost. The note itself is paid by the caller.
+ fn fit(mut group: SignatureGroup, place: Option<Wording<'_>>, room: usize, locale: Locale) -> UiAssemblyResult<(SignatureGroup, usize)> {
+     let costs: Vec<usize> = group.rows.iter().map(records).collect();
+     let whole: usize = costs.iter().sum();
+@@ -135,9 +171,16 @@ fn fit(mut group: SignatureGroup, place: Option<Wording<'_>>, room: usize, local
+         spent += **cost;
+         spent <= room
+     }).count();
+-    group.rows.drain(kept..).for_each(retire_unplaced);
+-    group.rows.extend(shortened_row(&group.key, kept, costs.len(), ("Rows shown", "Gezeigte Zeilen"), place, locale)?);
+-    Ok((group, costs[..kept].iter().sum()))
++    let left = room.saturating_sub(costs[..kept].iter().sum());
++    let partly = kept + 1 < UI_FIXED_LIST_ITEMS && left >= SHORTENED_RECORDS && group.rows.get(kept).is_some_and(is_disclosure);
++    let shown = kept + usize::from(partly);
++    group.rows.drain(shown..).for_each(retire_unplaced);
++    if partly {
++        shorten(&mut group.rows[kept], left, place, locale)?;
++    }
++    let spent = group.rows.iter().map(records).sum();
++    group.rows.extend(shortened_row(&group.key, shown, costs.len(), ("Rows shown", "Gezeigte Zeilen"), place, locale)?);
++    Ok((group, spent))
+ }
+ //#endregion 🔖️Shortened
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json
+index 9564722..e527f89 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🔣️.json
+@@ -12,6 +12,10 @@
+     "en": "Rows shown: 31 of 33, the window has no room for more",
+     "de": "Gezeigte Zeilen: 31 von 33, mehr fasst das Fenster nicht"
+   },
++  "partial": {
++    "en": "Rows shown: ",
++    "de": "Gezeigte Zeilen: "
++  },
+   "named": {
+     "en": "0, 1, 2, 3, 4, 5, 6, 7, and 25 more in the list below",
+     "de": "0, 1, 2, 3, 4, 5, 6, 7, und 25 weitere in der Liste unten"
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
+index f78a0d0..d52254c 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/📜️sections/🧪️tests/🦀️.rs
+@@ -115,6 +115,30 @@ fn a_fixed_group_that_does_not_fit_says_how_many_rows_it_shows_and_where_the_res
+     }
+ }
+ 
++#[test]
++fn a_disclosure_that_does_not_fit_keeps_its_first_rows_and_says_so() {
++    let fixture = fixture();
++    let maximum = fixture["maximumNodes"].as_u64().expect("maximum") as usize;
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++    let rows = |id: &str, count: usize| -> Vec<BuiltNode> { (0..count).map(|index| row(format!("{id}.{index}")).expect("row")).collect() };
++    for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
++        for drawings in numbers(&fixture["drawings"]) {
++            let drawings: Vec<Diagram2d> = (0..drawings).map(|index| drawing(index, 8)).collect();
++            let open = |id: &str, rows: Vec<BuiltNode>| blocks::group_row(id.to_owned(), "Entry".into(), true, rows).expect("disclosure");
++            let mut outer = rows(&format!("{BODY}.outer"), 20);
++            outer.push(open(&format!("{BODY}.inner"), rows(&format!("{BODY}.inner-row"), 30)));
++            outer.extend(rows(&format!("{BODY}.late"), 5));
++            let group = SignatureGroup { key: format!("{BODY}.fixed"), title: "Fixed".into(), rows: (0..4).map(|index| if index == 0 { open(&format!("{BODY}.entry"), std::mem::take(&mut outer)) } else { open(&format!("{BODY}.entry-{index}"), rows(&format!("{BODY}.entry-{index}-row"), 30)) }).collect() };
++            let shown = drawn(vec![group.into()], &drawings, &semio_plugin::ViewModel::new(locale, Terminology::Native));
++            assert!(count(&shown) <= maximum, "{key}: {} nodes", count(&shown));
++            let entry = find(&shown, &format!("{BODY}.entry")).expect("the first entry stays");
++            assert!(find(entry, &format!("{BODY}.outer.0")).is_some() && find(entry, &format!("{BODY}.outer.19")).is_some(), "its first rows stay");
++            let note = fixture["partial"][key].as_str().expect("wording");
++            assert!(shown.to_string().contains(note), "{key} says {note}");
++        }
++    }
++}
++
+ #[test]
+ fn a_long_text_states_how_much_of_it_is_shown() {
+     let long = "Entry; ".repeat(1_000);

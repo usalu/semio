@@ -28,10 +28,11 @@ pub mod mutation {
             let Some(product) = base.catalogue.products.iter().find(|p| p.id == self.product_id) else { return protocol::MutationOutcome::error("mutation.target-missing", "Product does not exist.", [self.product_id.clone()]); };
             let old = match &self.variant_id { Some(id) => match product.variants.iter().find(|v| v.id == *id) { Some(v) => &v.type5, None => return protocol::MutationOutcome::error("mutation.target-missing", "Variant does not belong to product.", [id.clone()]) }, None => &product.type5 };
             if let Some(evidence) = &self.new_evidence {
-                if !base.geometry.objects.contains_key(&evidence.geometry_id) { return protocol::MutationOutcome::error("mutation.invalid-reference", "Geometry does not exist.", [evidence.geometry_id.clone()]); }
+                if !base.geometry.objects.contains_key(&evidence.geometry_id) { return protocol::MutationOutcome::error("mutation.target-missing", "Geometry does not exist.", [evidence.geometry_id.clone()]); }
                 if let Some(assessment) = &evidence.recognition {
-                    if !base.catalogue.product_classes.iter().any(|c| c.id == assessment.assessed_class_id) || assessment.assessed_geometry_fingerprint.trim().is_empty() || assessment.assessor.trim().is_empty() || !valid_type5_assessed_at(&assessment.assessed_at) {
-                        return protocol::MutationOutcome::error("mutation.invalid-evidence", "Recognition class and provenance must be valid.", [self.product_id.clone()]);
+                    if !base.catalogue.product_classes.iter().any(|c| c.id == assessment.assessed_class_id) { return protocol::MutationOutcome::error("mutation.target-missing", "Product class does not exist.", [assessment.assessed_class_id.clone()]); }
+                    if assessment.assessed_geometry_fingerprint.trim().is_empty() || assessment.assessor.trim().is_empty() || !valid_type5_assessed_at(&assessment.assessed_at) {
+                        return protocol::MutationOutcome::fatal("mutation.invariant", "Recognition provenance must be valid.", [self.product_id.clone()]);
                     }
                 }
             }

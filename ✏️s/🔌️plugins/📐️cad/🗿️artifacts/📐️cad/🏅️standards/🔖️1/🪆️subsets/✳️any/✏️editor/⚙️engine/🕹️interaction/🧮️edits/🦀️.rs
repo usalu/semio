@@ -152,7 +152,7 @@ enum Work {
 
 /// 📊️ Measured progress of loading operands or running a kernel operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum EditProgress {
+pub enum EditProgress {
     LoadingSolids { done: usize, total: usize },
     Kernel { done: usize, total: usize },
 }
@@ -193,7 +193,7 @@ impl EditJob {
     }
 
     /// 📈️ Finished and planned units of the phase under way.
-    pub(super) fn progress(&self) -> Option<EditProgress> {
+    pub fn progress(&self) -> Option<EditProgress> {
         if let Some(job) = &self.running {
             let progress = job.progress();
             return Some(EditProgress::Kernel { done: progress.done, total: progress.total });

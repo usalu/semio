@@ -1,0 +1,9 @@
+# Rel29 resource recheck, 15:22 UTC
+
+The official capacity summary at 15:22 UTC reported 10,015,735,808 bytes available, hard disk level, and -211 MB managed memory headroom with ten running grants and three waiters. Against the documented 14,495,514,624-byte floor, the disk deficit was 4,479,778,816 bytes. These are transient samples, not admission.
+
+The active PATH-resolved repository generation remains `aecb80d797ec04c1a12b6fe30a1f6a39ba5ee54fc820090d7bc3dd3caa009a7b`. The official Fleet workers query again failed with `worker read policy number` and returned no worker section. The separate host view lists five free hosts with available disk, but all five execution fields were null; host free is not checkout readiness or an authenticated Cargo receipt. No new named attempt or worker operation was made, so current exact-worker admission is not established.
+
+Read-only lane metadata shows p2df02 has been reacquired for `semio-framework-value-native-default` at 15:22:06 UTC and has two live-marker filenames. The earlier unmarked observation is therefore stale; preserve it. p8fae1 now has no marker filenames and its last recorded target is the Note component at 14:56:12 UTC, with 4,862,935,380 logical bytes. No Note-owner release, process/open-file census, retained receipt check or physical allocation has been established; marker absence does not authorize removal and logical size cannot guarantee the sampled deficit. p46878 remains Note-affinity with zero markers and 3,221,971,449 recorded logical bytes; PDF warm p17ed1 remains untouched.
+
+No new owner-confirmed physical reclaim or eligible funded exact Fleet route was established. The previously documented guarded owner remains the only identified lane-removal boundary after explicit custody resolution. No tool or service change, deletion, build, duplicate waiter or remote mutation occurred. This is the requested single recheck; no monitoring was started.

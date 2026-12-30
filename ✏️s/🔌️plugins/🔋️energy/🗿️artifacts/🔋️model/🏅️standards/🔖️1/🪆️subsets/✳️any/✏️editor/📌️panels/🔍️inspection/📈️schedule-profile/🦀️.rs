@@ -281,9 +281,16 @@ pub(super) fn profile_section(mut builder: PanelTreeBuilder, windows: &TreeWindo
     builder = builder.section(format!("{ROOT}.profile"), Some(ui_label(say(locale, "Profile", "Profil"))?), true, rows)?;
     let positions: Vec<usize> = (0..found.rows.len()).collect();
     let title = format!("{} ({})", say(locale, "Profile values", "Profilwerte"), found.rows.len());
-    builder.window_section(windows, &format!("{ROOT}.profile.table"), Some(ui_label(&title)?), true, &positions, |at| {
+    builder = builder.window_section(windows, &format!("{ROOT}.profile.table"), Some(ui_label(&title)?), true, &positions, |at| {
         let (label, value) = &found.rows[*at];
         read_only_row(&format!("profile.table.{at}"), label, value)
+    })?;
+    let Some(daily) = view.schedules.daily.get(index).filter(|_| family == "daily") else { return Ok(builder) };
+    let authored = daily.hourly_values.get();
+    let target = format!("s{}", id.0);
+    let hours: [usize; 24] = std::array::from_fn(|hour| hour);
+    builder.window_section(windows, &format!("{ROOT}.profile.hours"), Some(ui_label(say(locale, "Edit daily hours", "Tagesstunden bearbeiten"))?), false, &hours, |hour| {
+        super::entities::schedule_hour(*hour, authored[*hour], &target)
     })
 }
 //#endregion 🔖️Render

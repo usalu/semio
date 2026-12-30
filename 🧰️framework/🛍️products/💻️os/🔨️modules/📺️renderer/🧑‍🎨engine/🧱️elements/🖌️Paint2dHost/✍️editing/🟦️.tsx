@@ -513,7 +513,7 @@ export function PixelEditingOverlay({suspended=false,documentJson,assetsJson,ass
   /** 🌊️ Sends a tick or the abort of a streamed stroke, remembering it for a resend. */
   const stream=(payload:Record<string,unknown>)=>{
     const open=payload.phase==="stream"?streamed.current:null;
-    resends.sent({action:"paintStroke",args:payload},style());
+    resends.sent({action:"paintStroke",args:payload},style("paintStroke"));
     if(open)open.pending++;
     const settle=(failed:boolean)=>{if(!open){if(failed&&mounted.current)setError(text?.refused??"");return;}if(open.cancelled)return;open.failed ||= failed;open.pending--;if(open.pending===0)open.finish?.();};
     try{const sent=Promise.resolve(dispatch("paintStroke",payload)).then(result=>{const kind=result&&typeof result==="object"&&"kind" in result?result.kind:undefined;settle(kind==="refused"||kind==="rejected"||kind==="busy"||kind==="superseded");},()=>settle(true));if(open){open.inflight.add(sent);void sent.then(()=>open.inflight.delete(sent));}return sent;}catch{settle(true);return Promise.resolve();}

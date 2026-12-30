@@ -117,6 +117,7 @@ Feature: EN 1993 special-part clause functions and their wired checks reproduce 
       | special-parts-ct-pipe-t-en-1993-4-1-4-2-4-3   | special-parts | EN 1993-4-1/4-2/4-3 | ct_pipe_t          | 1e-12     |
       | special-parts-ct-pipe-ax-en-1993-4-1-4-2-4-3  | special-parts | EN 1993-4-1/4-2/4-3 | ct_pipe_ax         | 1e-12     |
       | special-parts-ct-pcr-en-1993-4-1-4-2-4-3      | special-parts | EN 1993-4-1/4-2/4-3 | ct_pcr             | 1e-12     |
+      | special-parts-sh-thin-ratio-en-1993-1-6       | special-parts | EN 1993-1-6         | sh_thin_ratio      | 1e-12     |
       | special-parts-pi-loss-30-en-1993-5            | special-parts | EN 1993-5           | pi_loss_30         | 1e-12     |
       | special-parts-pi-loss-3-en-1993-5             | special-parts | EN 1993-5           | pi_loss_3          | 1e-12     |
       | special-parts-pi-fy-red-en-1993-5             | special-parts | EN 1993-5           | pi_fy_red          | 1e-12     |
@@ -155,7 +156,6 @@ Feature: EN 1993 special-part clause functions and their wired checks reproduce 
     Examples:
       | id                       | check                    | quantity   | tolerance |
       | en1993-1-3-6-1-5-cf-1    | en1993.1-3.6.1.5.cf-1    | w_cf_shear | 1e-9      |
-      | en1993-1-6-8-thin-silo-1 | en1993.1-6.8.thin.silo-1 | w_thin_shell | 1e-9    |
       | en1993-1-10-t-member-b1  | en1993.1-10.t.member-b1  | w_brittle  | 1e-9      |
       | en1993-4-1-5-2-ph-silo-1 | en1993.4-1.5.2.ph.silo-1 | w_silo_ph  | 1e-9      |
       | en1993-4-2-6-silo-1      | en1993.4-2.6.silo-1      | w_tank     | 1e-9      |

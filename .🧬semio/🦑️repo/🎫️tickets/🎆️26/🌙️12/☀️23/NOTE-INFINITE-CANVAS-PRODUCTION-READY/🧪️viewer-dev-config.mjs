@@ -1,0 +1,11 @@
+import {join} from 'node:path';
+import {fileURLToPath,pathToFileURL} from 'node:url';
+const root=process.cwd(),ticket=fileURLToPath(new URL('.',import.meta.url));
+Object.assign(process.env,{SEMIO_PLUGIN:'note',SEMIO_PLUGIN_CATALOG:join(ticket,'🗑️generated/catalog'),SEMIO_RENDERER:'react',SEMIO_BUILD_MODE:'prototype',SEMIO_VITE_CACHE_DIRECTORY:join(ticket,'🗑️generated/viewer-vite-cache'),VITE_SEMIO_PLUGIN:'note',VITE_SEMIO_RENDERER:'react',VITE_SEMIO_APP_ID:'s.note.note@1/*#editor',S_LOCAL_ONLY:'1',S_HUB_URL:'',S_DATA_DIR:'browser:data'});
+const {repositoryCachePartitionRootDataV1}=await import(pathToFileURL(join(root,'🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/💾️storage/🟦️.ts')).href);
+process.env.SEMIO_VITE_CACHE_DIRECTORY=join(repositoryCachePartitionRootDataV1(root,'products'),'vite','viewer-config-inspection');
+const config=(await import(pathToFileURL(join(root,'✏️s/🧑‍💻dev/🎭️variants/🗒️note/🏗️builder/🌐️vite/🟦️.ts')).href)).default;
+const result=await config({command:'serve',mode:'prototype'});
+const managed=result.plugins.flat(Infinity).find(x=>x?.name==='semio-managed-wasm-packages');
+console.log('optimize',JSON.stringify(result.optimizeDeps));console.log('surface-binding',managed?.resolveId('@semio-tech/framework-surface-rs'));
+console.log(JSON.stringify({root:result.root,cacheDir:result.cacheDir,aliases:result.resolve?.alias?.filter(x=>String(x.find).includes('playground')),plugins:result.plugins?.flat(Infinity).filter(Boolean).map(x=>x.name),defineData:result.define?.['import.meta.env.VITE_S_DATA_DIR']}));

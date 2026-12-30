@@ -96,6 +96,15 @@ pub fn moist_air_density(t_c: f64, w: f64, p_atm: f64) -> f64 {
     let p_d = p_atm - p_w;
     p_d / (R_DRY_AIR * t_k) + p_w / (R_WATER_VAPOR * t_k)
 }
+/// 🌍️ Dry standard air density at 20 °C and the standard atmospheric pressure for the site elevation.
+/// 🔗️ https://bigladdersoftware.com/epx/docs/25-2/input-output-reference/standard-energyplus-conditions.html
+pub fn standard_air_density_at_elevation(elevation_m: f64) -> Option<f64> {
+    let atmosphere = 1.0 - 2.25577e-5 * elevation_m;
+    if !atmosphere.is_finite() || atmosphere <= 0.0 { return None; }
+    let density = moist_air_density(20.0, 0.0, P_STD * atmosphere.powf(5.2559));
+    (density.is_finite() && density > 0.0).then_some(density)
+}
+
 // #endregion 🔖️Psychrometrics
 
 // #region 🔖️Water

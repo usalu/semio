@@ -1,0 +1,9 @@
+# Browser archive admission and first checkpoint
+
+The mounted Document Library file import now pins its original file attachments, claims the tab writer epoch, and loads the original archive in the existing guest before committing its named first checkpoint. After commit it attaches and publishes that same guest. Guest refusal or storage refusal retires the guest and acknowledges the exact newly pinned document holder. A failure after commit keeps the committed archive and its holder. An already existing generated ID is refused before its holder is touched.
+
+The first checkpoint writes its name in the catalogue transaction with the archive, avoiding a separate publication. Missing retained attachments refuse recovery and retire the new holder. The mounted portable-archive branch continues to use its existing host route. The lower-level library `open` also remains usable without guest admission by existing trusted-copy callers: it does not itself authenticate a guest, and must not be counted as an authenticated import route. The real mounted picked-library-file route supplies admission.
+
+The active ID issuer is `crypto.randomUUID`; the existing `entry` check refuses a previously present ID. This is not a transactional reservation against an independently concurrent equal generated ID. No such collision was demonstrated; resolving that wider ownership case would require an atomic reservation or distinct transferable holder, rather than treating the precheck as one.
+
+Validation: the consolidated BrowserStore and verified-opening suite passed 38 tests, 184 assertions, including accepted/refused guest and store paths, exact holder retirement, preexisting collision, first named checkpoint, and a SQLite reference. The mounted Document Library component suite passed 25 tests. Strict standalone TypeScript checks of the mounted shell and admission passed. No native build or browser run was performed.

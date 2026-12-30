@@ -28,9 +28,10 @@ semio-framework-schema-state = { path = "../../../../../../../../../../../../../
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-din18599-model = { workspace = true }
+semio-s-plugin-norm-compliance = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-din18599-model/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-din18599-model/test-support", "semio-s-plugin-norm-compliance/test-support"]
 
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

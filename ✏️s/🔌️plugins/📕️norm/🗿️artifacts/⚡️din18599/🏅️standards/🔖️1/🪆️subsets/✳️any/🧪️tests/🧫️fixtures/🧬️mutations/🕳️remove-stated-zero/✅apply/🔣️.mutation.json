@@ -1,0 +1,4 @@
+{
+  "mutation": "removeStatedZero",
+  "path": "dhw.storageLossKwhA"
+}

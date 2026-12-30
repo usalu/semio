@@ -17,9 +17,9 @@ pub(super) fn patch_resistance(d: &En1999Snapshot, report: &CheckReport, load: &
     let samples: Vec<f64> = (0..=SAMPLES).map(|i| S_MIN + (S_MAX - S_MIN) * i as f64 / SAMPLES as f64).collect();
     let curve: Option<Vec<f64>> = samples.iter().map(|s| checks::patch_resistance_at(load, d, d.annex, *s).map(|r| r.f_rd / 1.0e3)).collect();
     let design = checks::patch_resistance_at(load, d, d.annex, s_s);
-    let check = worst(report, &load.id, "en1999.");
+    let check = worst_of_subject(report, &load.id, &["en1999."]);
     let u = design.map(|r| if r.f_rd > 0.0 { f_ed / (r.f_rd / 1.0e3) } else { f64::INFINITY });
-    let tone = u.map_or(Tone::Neutral, utilisation_tone);
+    let tone = check.zip(u).map_or(Tone::Neutral, |(c, u)| verdict_tone(c.status, u));
     let top = curve.as_ref().map_or(f_ed, |c| c.iter().cloned().fold(f_ed, f64::max)).max(1e-3) * 1.1;
     let clause = if member.is_some() { "EN 1999-1-1, 6.7.5" } else { "EN 1999-1-4, 6.1.7" };
     let mut series = Vec::new();
@@ -29,8 +29,8 @@ pub(super) fn patch_resistance(d: &En1999Snapshot, report: &CheckReport, load: &
     series.push(Series::Limit { id: "f-ed".into(), label: loc("Design force F_Ed", "Bemessungskraft F_Ed"), axis: AxisRef::Y, value: f_ed, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
     let point_y = design.map_or(f_ed, |r| r.f_rd / 1.0e3);
     let label = match (design, u) {
-        (Some(r), Some(u)) => loc(&format!("Design point: s_s = {:.0} mm, F_Rd = {:.1} kN, F_Ed = {f_ed:.1} kN, utilisation {u:.2} (coefficients unverified)", s_s * 1e3, r.f_rd / 1e3), &format!("Bemessungspunkt: s_s = {:.0} mm, F_Rd = {:.1} kN, F_Ed = {f_ed:.1} kN, Ausnutzung {u:.2} (Beiwerte ungeprüft)", s_s * 1e3, r.f_rd / 1e3)),
-        _ => loc(&format!("s_s = {:.0} mm, F_Ed = {f_ed:.1} kN; no resistance until the coefficients ({clause}) are verified", s_s * 1e3), &format!("s_s = {:.0} mm, F_Ed = {f_ed:.1} kN; kein Widerstand, bis die Beiwerte ({clause}) geprüft sind", s_s * 1e3)),
+        (Some(r), Some(u)) => loc(&format!("Design point: s_s = {:.0} mm, F_Rd = {:.1} kN, F_Ed = {f_ed:.1} kN, utilisation {u:.2} (coefficients unverified)", s_s * 1e3, r.f_rd / 1e3), &format!("Bemessungspunkt: s_s = {:.0} mm, F_Rd = {} kN, F_Ed = {} kN, Ausnutzung {} (Beiwerte ungeprüft)", s_s * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.f_rd / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{f_ed:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{u:.2}")))),
+        _ => loc(&format!("s_s = {:.0} mm, F_Ed = {f_ed:.1} kN; no resistance until the coefficients ({clause}) are verified", s_s * 1e3), &format!("s_s = {:.0} mm, F_Ed = {} kN; kein Widerstand, bis die Beiwerte ({clause}) geprüft sind", s_s * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{f_ed:.1}")))),
     };
     let marker = Marker {
         id: "design".into(),
@@ -52,8 +52,8 @@ pub(super) fn patch_resistance(d: &En1999Snapshot, report: &CheckReport, load: &
         id: format!("patch-resistance:{}", load.id),
         title: loc(&format!("Web crippling over the bearing length – {}", load.id), &format!("Stegkrüppeln über der Lasteinleitungslänge – {}", load.id)),
         description: loc(
-            &format!("Resistance F_Rd of the web against the transverse force over the stiff bearing length s_s ({clause}, load position {:?}); the circle is the design point, drag it to change s_s and the zone in the 3D view follows. Coefficients unverified.", load.position),
-            &format!("Widerstand F_Rd des Stegs gegen die Querkraft über der Lasteinleitungslänge s_s ({clause}, Lastlage {:?}); der Kreis ist der Bemessungspunkt, ziehen ändert s_s und die Zone in der 3D-Ansicht folgt. Beiwerte ungeprüft.", load.position),
+            &format!("Resistance F_Rd of the web against the transverse force over the stiff bearing length s_s ({clause}, load position {}); the circle is the design point, drag it to change s_s and the zone in the 3D view follows. Coefficients unverified.", checks::english_name(&load.position)),
+            &format!("Widerstand F_Rd des Stegs gegen die Querkraft über der Lasteinleitungslänge s_s ({clause}, Lastlage {}); der Kreis ist der Bemessungspunkt, ziehen ändert s_s und die Zone in der 3D-Ansicht folgt. Beiwerte ungeprüft.", checks::german_name(&load.position)),
         ),
         axes: vec![axis("Bearing length s_s", "Lasteinleitungslänge s_s", QuantityKind::Length, "m", AxisScale::Linear, Some((S_MIN, S_MAX))), axis("Transverse force", "Querkraft", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, top)))],
         series,

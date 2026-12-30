@@ -1,0 +1,17 @@
+{
+  "workspace": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108",
+  "package": "semio-s-artifact-norm-din4108-spec-trace",
+  "member": "🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/📦️packages/🦀️rust",
+  "editor": "semio-s-artifact-norm-din4108-editor",
+  "editorMember": "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust",
+  "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs",
+  "catalogue": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs",
+  "items": 67,
+  "sections": 7,
+  "sourceDigest": "bb4d1cb580a924644999d576212ac5c1311723a922db3cac356bbf524e0f5404",
+  "lockfiles": [
+    "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock",
+    "🌎️hub/Cargo.lock",
+    "✏️s/🧑‍💻dev/🧹️fixture-sweep/Cargo.lock"
+  ]
+}

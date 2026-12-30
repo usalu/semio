@@ -1,0 +1,7 @@
+# Official web target review
+
+The static `@semio-tech/framework-os-dev` project declaration references generated targets `build-s-react`, `activate-s-react-prototype`; the production browser artifact fixture names `build-s-react-release`. The static project file does not enumerate their generated definitions. A read-only `repo show project @semio-tech/framework-os-dev --graph-policy=current` failed `store-Invalid` (run 20261227T080255027Z-12124-s17we8), so exact Note-specific prepare/activate/build target names and their current inputs/outputs could not be verified. No fresh graph was requested.
+
+The Note variant configuration names the Vite config and browser entry and supplies Note page title/description. The ticket fallback separately sets root base `/`, custom CNAME, offline files and a content fingerprint. The inspected activation receipt verifies staged component artifacts and support digest; it does not by itself establish the full Vite input closure or bind that closure and the Note domain root to a static output fingerprint. The official generated target’s normal receipt and accepted output have not been verified; no claim that it closes this gap is supported.
+
+The repository MCP equivalent with the explicit semio backend returned the same `store-Invalid` refusal in `20261227T080516716Z-24704-tjdfdt`. It had no alternate reader. The current qualification watcher still uses the scoped capture and activation fallback while the managed graph remains unavailable.

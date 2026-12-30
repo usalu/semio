@@ -1,0 +1,5 @@
+# Graph and Rust image provisioning
+
+Doctor graph policy prescribes repo tools setup all on Darwin when graph or essential images are missing; its probe checks image.json for graph and essential non-short-root partitions. The tool setup command calls the Darwin Rust partition birth only for build-orchestration authority and either tools setup all or the exact tools setup toolchains rust selection. A successful pinned Rust toolchain setup alone does not establish graph image birth. No supported graph-only birth was found in the documented command help or doctor policy; setup all is the published repair.
+
+Lease status at 13:43 UTC showed PID 56092 under agent 01a2b583-53f5-7da1-adee-86864d909473, parent 55772, holding shared native-fixed-image .cache/b/o. It was progressing in dependencies:store-input-replay with 1509 completed and four seconds silent. Exclusive cache-gc PID 73934 waited behind it; setup all PID 83275 waited behind that GC. The evidence supports a live registered holder, not a stranded process. No process or provisioning state was changed.

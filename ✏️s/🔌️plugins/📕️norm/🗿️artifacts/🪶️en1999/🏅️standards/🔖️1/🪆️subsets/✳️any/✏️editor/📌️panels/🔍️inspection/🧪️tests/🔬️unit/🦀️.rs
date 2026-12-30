@@ -15,6 +15,7 @@ async fn definition_binds_the_framework_inspection_tab_to_this_body_key() {
 
 #[semio_framework_async_macros::async_test]
 async fn an_absent_selected_check_id_reports_the_unavailable_selection() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let host = NormHost::<En1999Family>::live(semio_s_artifact_norm_en1999_model::En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), &live());
     let locale = semio_ui_locale::Locale::En;
     let first = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render(&host, None, locale, Some(CONTROLLER_ID)).expect("node assembly"))).expect("json");

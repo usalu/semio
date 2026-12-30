@@ -460,7 +460,7 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out",
         "fit": "Fit",
-        "actual": "Actual size (100 %)",
+        "actual": "100 %, actual size",
         "transparent": "Transparent export",
         "checkerboard": "Checkerboard"
       }
@@ -472,7 +472,7 @@
         "zoomIn": "Vergrößern",
         "zoomOut": "Verkleinern",
         "fit": "Einpassen",
-        "actual": "Originalgröße (100 %)",
+        "actual": "100 %, Originalgröße",
         "transparent": "Transparenter Export",
         "checkerboard": "Schachbrett"
       }

@@ -1,0 +1,5 @@
+# Acceptance child cancellation tests — 01:13
+
+`acceptance-child-cancellation.test.mjs` SHA-256 `8ba11c49f61c433a46897c7daf57ab47d6d4f6ecc6f5a67aaf15f484026fcb82` checks the actual exported runner `run` using finite, direct local Bun children and self-cleaning ticket scratch. A pre-aborted invocation must reject without creating either its log or a child-written marker. An active child emits `child-ready`; the test aborts its controller, requires rejection after settlement and requires the log to retain the emitted output. The tests do not simulate browser actions, test descendant process termination, prove Windows behavior, or exercise signals between smoke and oracle phases.
+
+Red baseline against runner `1bddef4090f4244ca3d7d781bdc600922d0a925cb8619d2d5b9f0ff078b8b931`: `20261230T011248386Z-5800-znh0uy` (0 passed, 2 failed). The current runner ignored both signals: the pre-aborted direct child returned success and the active child reached normal exit. The active child has a bounded 1.6-second lifetime even on the failing baseline. No runner source or product source was changed. Green verification remains pending the owner patch.

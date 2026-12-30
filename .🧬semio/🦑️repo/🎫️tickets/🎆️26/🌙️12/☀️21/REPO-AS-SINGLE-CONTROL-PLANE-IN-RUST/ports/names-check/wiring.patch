@@ -1,0 +1,164 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/⌨️command/🦀️.rs
+@@ -6,6 +6,12 @@
+ use serde_json::Value;
+ use std::{io, path::Path, sync::{atomic::{AtomicUsize, Ordering}, mpsc, LazyLock, Mutex, PoisonError}, thread, time::{Duration, Instant}};
+ 
++#[path = "../🔤️names/🦀️.rs"]
++pub mod names;
++
++/// 🧰️ Builds the worker command of the names check for a checkout; `None` when it cannot run here.
++pub type NameWorker = dyn Fn(&Path) -> Option<std::process::Command> + Sync;
++
+ static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("📖️texts/🔣️.json")).expect("preflight command texts"));
+ 
+ /// 🗣️ Words a line in the asked language, in both when none is asked.
+@@ -158,6 +164,21 @@
+     Ok(if report.blocking.contains(&true) { refusal(language, &lines) } else { Outcome::Passed(lines) })
+ }
+ 
++fn names_step(language: Option<&str>, root: &Path, worker: &NameWorker, watch: &Watch) -> io::Result<Outcome> {
++    let stopped = || watch.stopped();
++    let checkout = laws::read::Checkout { root: root.to_owned(), check: &stopped };
++    let languages = language.map_or_else(|| vec!["en", "de"], |language| vec![language]);
++    let (Some(listing), Some(mut changed)) = (checkout.files(&|_| ())?, checkout.changed()?) else {
++        return Ok(refusal(language, &languages.iter().map(|language| names::words(language, "incomplete", &[])).collect::<Vec<_>>()));
++    };
++    changed.extend(listing.files[..listing.untracked].iter().cloned());
++    let mut files = changed.into_iter().filter(|path| names::selected(path)).collect::<Vec<_>>();
++    files.sort_unstable();
++    let run = names::check(root, &files, &|| worker(root), &stopped, &|done, total| watch.stage("checking", vec![("done", done.to_string()), ("total", total.to_string())]))?;
++    let lines = languages.iter().flat_map(|language| names::lines(&run, language)).collect::<Vec<_>>();
++    Ok(if run.verdict == names::Verdict::Passed { Outcome::Passed(lines) } else { refusal(language, &lines) })
++}
++
+ fn host_step(language: Option<&str>, root: &Path, required: &preflight::Platform, watch: &Watch) -> io::Result<Outcome> {
+     let stopped = || watch.stopped();
+     let mut facts = physical::observe(&root.join(".cache"), |_| {
+@@ -194,17 +215,18 @@
+     &STORE
+ }
+ 
+-fn steps<'a>(language: Option<&'a str>, root: &'a Path, required: &'a preflight::Platform) -> Vec<Step<'a>> {
++fn steps<'a>(language: Option<&'a str>, root: &'a Path, required: &'a preflight::Platform, worker: &'a NameWorker) -> Vec<Step<'a>> {
+     vec![
+         Step { name: "patches", run: dependency_step(language, root, dependencies::patches::texts) },
+         Step { name: "locks", run: dependency_step(language, root, dependencies::stale_texts) },
+         Step { name: "laws", run: Box::new(move |watch: &Watch| graph_step(language, root, watch)) },
++        Step { name: "names", run: Box::new(move |watch: &Watch| names_step(language, root, worker, watch)) },
+         Step { name: "host", run: Box::new(move |watch: &Watch| host_step(language, root, required, watch)) },
+     ]
+ }
+ 
+ /// 🚀️ Runs `repo preflight [<path>...]`; `None` when the words are not this command's.
+-pub fn try_run(args: &[String]) -> Option<i32> {
++pub fn try_run(args: &[String], worker: &NameWorker) -> Option<i32> {
+     let words = preflight::launcher_operands(args, version::build_operation_index)?;
+     if !preflight::accepts_arguments(&words) { return None; }
+     let language = language(args, std::env::var("SEMIO_LANGUAGE").ok().as_deref());
+@@ -218,7 +240,7 @@
+     };
+     let cancelled = observe_cancellation()?;
+     eprintln!("{}", render(language, |language| text(language, "started", &[])));
+-    let code = sequence(steps(language, &root, required), language, &cancelled, Duration::from_secs(1), &mut |line| eprintln!("{line}"));
++    let code = sequence(steps(language, &root, required, worker), language, &cancelled, Duration::from_secs(1), &mut |line| eprintln!("{line}"));
+     drop(cancelled);
+     if code != 0 || words.len() == 1 { return Some(code); }
+     let mut limits = vec!["limits".to_owned()];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/⌨️command/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/⌨️command/📖️texts/🔣️.json
+@@ -7,6 +7,8 @@
+   "patches": {"en": "dependency patches", "de": "Abhängigkeits-Patches"},
+   "locks": {"en": "dependency locks", "de": "Lock-Dateien"},
+   "laws": {"en": "build graph laws", "de": "Build-Graph-Gesetze"},
++  "names": {"en": "names in changed TypeScript", "de": "Namen in geändertem TypeScript"},
++  "checking": {"en": "checking names {done}/{total} files", "de": "Namen prüfen: {done}/{total} Dateien"},
+   "host": {"en": "host and tools", "de": "Rechner und Werkzeuge"},
+   "listing": {"en": "listing files, {folders} folders walked", "de": "Dateien auflisten, {folders} Ordner durchlaufen"},
+   "reading": {"en": "reading manifests {done}/{total}", "de": "Manifeste lesen {done}/{total}"},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -79,7 +79,10 @@
+ pub mod preflight {
+     pub fn try_run(args: &[String]) -> Option<i32> {
+         use super::version::{self, build_operation_index};
+-        if !semio_framework_repo_preflight::rejects_launcher_arguments(args, build_operation_index)? { return semio_framework_repo_preflight_command::try_run(args); }
++        if !semio_framework_repo_preflight::rejects_launcher_arguments(args, build_operation_index)? {
++            let worker = |root: &std::path::Path| super::remote_execution_status::transport(root, semio_framework_repo_preflight_command::names::WORKER, std::iter::empty(), None, &|name: &str| std::env::var(name).ok(), &mut None);
++            return semio_framework_repo_preflight_command::try_run(args, &worker);
++        }
+         let notice = semio_framework_repo_preflight::arguments_diagnostic();
+         let env=|name:&str|std::env::var(name).ok();
+         let language = (|| {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs
+@@ -89,7 +89,7 @@
+ 
+ const STATUS_BRIDGE: &str = "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/📊️status/🟦️.ts";
+ 
+-fn transport<'a>(root: &Path, relative: &str, args: impl Iterator<Item = &'a str>, language: Option<&str>, env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<Command> {
++pub(super) fn transport<'a>(root: &Path, relative: &str, args: impl Iterator<Item = &'a str>, language: Option<&str>, env: version::Environment<'_>, completed: &mut Option<i32>) -> Option<Command> {
+     let helper = root.join(relative);
+     if !script_runtime::namespace::allowed_path(&helper)
+         || std::fs::canonicalize(&helper).ok()? != std::fs::canonicalize(root).ok()?.join(relative)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+@@ -28,6 +28,7 @@
+ import {preflightExistingRepositoryCompilerV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts";
+ import {projectRepoUiRustInputsV1,publishRepoUiRustInputsV1} from "../🎚️ui-inputs/🟦️.ts";
+ import {nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1,type NativeReleaseExecutableV1,type NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
++import {definedNamesStoreV1,requireDefinedNamesV1} from "../../../../📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts";
+ import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1,releaseSnapshotLockScopeV1,retainedPriorRepoReleaseV1} from "./checkout.ts";
+ import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
+ import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
+@@ -358,10 +359,13 @@
+  if(runtime!==catalogueRuntimeFromTextV1(authored))throw Error("Frozen native operation catalogue differs from its authored catalogue");
+  checkResourceLeaseControl(control);
+ }
++
++const namesCheckedSources=new Set<string>();
+ 
+ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:SourceCut,prior:PriorRelease|undefined,native=false):Promise<void>{
+  const {workspace,invocation,control}=options;
+  const {tail,binary,name,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
++ if(!namesCheckedSources.has(cut.digest)){await requireDefinedNamesV1(cut.root,{say:line=>console.log(line),signal:control.signal,store:definedNamesStoreV1(workspace)});namesCheckedSources.add(cut.digest);}
+  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
+  const sourceManifest=join(cut.root,tail),{arguments:cargoArguments}=frozenRepoReleaseCargoSelectionV1();
+  if(relative(await realpath(cut.root),await realpath(sourceManifest))!==normalize(tail))throw Error("Release Cargo manifest must be physically contained in the frozen checkout");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
+@@ -22,6 +22,7 @@
+    FrozenReleasePreflightErrorV1:class extends Error{},join,normalize,relative,resolve,dirname,sha256:()=>lock,checkResourceLeaseControl(phase:typeof control){phase.signal.throwIfAborted();},
+    cargoWorkspaceForManifest:()=>({lock:"Cargo.lock"}),realpath:async(path:string)=>path,releaseExecutableNames:()=>["repo","repo-dispatch"],
+    repoReleasePlacementV1:()=>({tail:"cli/Cargo.toml",binary,name:"repo",owner:"fixture"}),
++   namesCheckedSources:new Set<string>(),definedNamesStoreV1:()=>"/names.json",async requireDefinedNamesV1(root:unknown,options:{signal:unknown}){expect([root,options.signal]).toEqual([cut.root,control.signal]);events.push("names");},
+    repositoryLeaseDirectoryV1:()=>"/leases",releaseAuthoredPlanProgressV1:()=>()=>{},
+    mkdir:async()=>{},mkdtemp:async()=>join(workspace,"staged"),rm:async()=>{},
+    async verifyFrozenOperationCatalogueV1(value:unknown,phase:unknown){
+@@ -67,6 +68,7 @@
+   for(const [event,count] of [["hold",expected.hold],["catalogue",expected.catalogues],["check",expected.checks],["build",expected.builds],["publish",expected.publishes]] as const) {
+    expect(events.filter(found=>found===event).length,`${row.name}: ${event}`).toBe(count);
+   }
++  expect([events[0],events.filter(found=>found==="names").length],`${row.name}: names`).toEqual(["names",1]);
+   expect(active).toBe(false);expect(capacity).toBe(false);
+   if(expected.publishes)expect(published).toMatchObject({source:cut.digest,lock});
+   expect(error===end,row.name).toBe(row.cache!=="cold"||expected.publishes===1);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/authored-progress.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/authored-progress.test.ts
+@@ -30,6 +30,7 @@
+  const cut={root:"/frozen",origin:"/workspace",state:"/state",digest:fixture.sourceDigest};
+  const finished=Error("finish isolated producer");
+  const {produceFrozenRepoReleaseV1}=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["produceFrozenRepoReleaseV1","frozenRepoReleaseCargoSelectionV1"],{
++  namesCheckedSources:new Set<string>(),definedNamesStoreV1:()=>"/names.json",requireDefinedNamesV1:async(root:string)=>{expect(root).toBe(cut.root);events.push("names");},
+   schema,validateJsonSchemaSubset,cargoWorkspaceForManifest:()=>({lock:"Cargo.lock"}),releaseExecutableNames:()=>["repo","repo-dispatch"],
+   verifyFrozenOperationCatalogueV1:async()=>{},observeFrozenReleaseLockV1:async()=>"lock",runRepositoryRetainedCargoCheckV1:async()=>0,
+   checkResourceLeaseControl:()=>{},console:{log:(line:string)=>messages.push(line)},
+@@ -56,7 +57,7 @@
+   fleetFetchContextV1:()=>({}),
+  });
+  await expect(produceFrozenRepoReleaseV1({workspace:cut.origin,invocation:{},control:{}},cut,undefined)).rejects.toBe(finished);
+- expect(events).toEqual(["cut","plan","produce","settled"]);
++ expect(events).toEqual(["names","cut","plan","produce","settled"]);
+  expect(messages).toHaveLength(1);
+  expect(messages[0]).toContain(fixture.sourceDigest);
+  expect(messages[0]).toContain(fixture.planIdentity);

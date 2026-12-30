@@ -1,0 +1,32 @@
+[
+  {
+    "id": "attachFile",
+    "wire": "attach-file",
+    "lane": "HostOnly"
+  },
+  {
+    "id": "importAttachment",
+    "wire": "import-attachment",
+    "lane": "Artifact"
+  },
+  {
+    "id": "attachAddress",
+    "wire": "attach-address",
+    "lane": "Artifact"
+  },
+  {
+    "id": "activateRepresentation",
+    "wire": "activate-representation",
+    "lane": "Artifact"
+  },
+  {
+    "id": "deleteRepresentation",
+    "wire": "delete-representation",
+    "lane": "Artifact"
+  },
+  {
+    "id": "deleteImage",
+    "wire": "delete-image",
+    "lane": "Artifact"
+  }
+]

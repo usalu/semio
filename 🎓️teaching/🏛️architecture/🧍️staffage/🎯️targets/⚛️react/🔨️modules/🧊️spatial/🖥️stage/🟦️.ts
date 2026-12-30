@@ -14,12 +14,14 @@ import { VIEWS, authoredScales, evaluateDrawing, modeOf, modelNodePoseOf } from 
 import { frameTime, type StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import { VIEW_NAMES } from "../../🗣️labels/🟦️.ts";
+import { seasonTag } from "../../🌍️conditions/🧬️origin/🟦️.ts";
 import { PREPARE_PHASES, phaseStart, preparedOf, prepareModel, type PreparePhase } from "../🏭️prepare/🟦️.ts";
 import { ensureAssetVolumes, isIndexedAsset } from "../../📚️catalog/🧩️parts/🧱️asset.ts";
 import { flowsIn } from "../../🌊️flow/🟦️.ts";
 import type { FlowProjection } from "../../🌊️flow/🖌️overlay/🟦️.ts";
 import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
 import { newMatrices, viewerProjection } from "../🌊️projection/🟦️.ts";
+import { cameraAtOutlook, type OutlookPose } from "../📷️camera/🟦️.ts";
 import { CAMERA_PRESETS, describeModel, modelKey, sceneOf, scaleChoices, variantOf, type CameraPresetName, type ScaleChoice, type SpatialRequest } from "../🟦️.ts";
 
 /** 🧾️ Where the stage is: nothing yet, preparing the model, showing it, cancelled by the reader, failed, or refused because the asset has no 3D model at the requested scale (no authored volume there; no other scale stands in). */
@@ -34,8 +36,10 @@ export type ViewportCapture = (signal?: AbortSignal) => Promise<Blob>;
 /** ⚙️ What a stage shows and how it behaves. */
 export type StageOptions = SpatialRequest & {
   readonly asset: Asset;
+  readonly lighting?: import("../../../../../🔨️modules/🌍️climate/☀️solar/🟦️.ts").HouseLighting;
   readonly clock?: StaffageClock | null;
   readonly preset: CameraPresetName;
+  readonly outlook?: OutlookPose & { readonly label: string };
   readonly background?: string | null;
   readonly toolbar?: boolean | "camera";
   readonly framed?: boolean;
@@ -160,6 +164,9 @@ export class ModelStage {
   #message = "";
   #wanted: CameraPresetName | null = null;
   #shown: CameraPresetName | null = null;
+  #outlookCamera: CameraState | null = null;
+  #presetFov: number | undefined;
+  #atOutlook = false;
   #variant = "";
   #scene = "";
   #selection = "";
@@ -243,7 +250,7 @@ export class ModelStage {
     const next = { ...before, ...patch } as StageOptions;
     this.#options = next;
     if (next.clock !== before.clock) this.#bindClock(next.clock ?? null);
-    if (next.language !== before.language || next.asset !== before.asset || next.toolbar !== before.toolbar) this.#buildBar();
+    if (next.language !== before.language || next.asset !== before.asset || next.toolbar !== before.toolbar || next.outlook?.label !== before.outlook?.label) this.#buildBar();
     if (next.language !== before.language || flowing(next) !== flowing(before)) {
       if (next.asset !== before.asset || next.preset !== before.preset) this.#carriedCamera = null;
       else if (this.#loaded !== "") this.#carriedCamera = this.#viewer?.getCamera() ?? null;
@@ -264,7 +271,12 @@ export class ModelStage {
       this.#set("preparing", 0, "");
       this.#schedule(this.#loaded === "" || preparedOf(next.asset, request) !== undefined ? 0 : (next.settleMs ?? 200));
     }
+    if (JSON.stringify(next.lighting) !== JSON.stringify(before.lighting)) this.#viewer?.setLighting(next.lighting);
     this.#applyLook();
+    if (next.outlook !== before.outlook) {
+      if (next.outlook !== undefined) this.#focusOutlook();
+      else this.#applyPreset(next.preset);
+    }
     this.#refresh();
     this.#syncFlow();
   }
@@ -368,7 +380,14 @@ export class ModelStage {
         option.disabled = name === "free";
         select.append(option);
       }
-      select.value = this.#shown ?? "free";
+      if (this.#options.outlook !== undefined) {
+        const option = doc.createElement("option");
+        option.value = "site-outlook";
+        option.textContent = this.#options.outlook.label;
+        option.disabled = true;
+        select.append(option);
+      }
+      select.value = this.#atOutlook ? "site-outlook" : this.#shown ?? "free";
       select.addEventListener("change", () => this.#choose(select.value as CameraPresetName));
       field.append(select);
       this.#presets.replaceChildren(field);
@@ -450,22 +469,39 @@ export class ModelStage {
   }
 
   #reset(): void {
+    if (this.#options.outlook !== undefined) {
+      this.#focusOutlook();
+      return;
+    }
     const preset = this.#wanted ?? this.#options.preset;
     this.#viewer?.setPreset(preset as CameraPreset);
     this.#shown = preset;
     this.#markPresets();
   }
 
+  #focusOutlook(): void {
+    const outlook = this.#options.outlook;
+    const viewer = this.#viewer;
+    if (!outlook || !viewer || !this.#ready) return;
+    const camera = viewer.getCamera();
+    this.#presetFov ??= camera.fovY;
+    this.#outlookCamera = cameraAtOutlook(outlook, camera.extent);
+    viewer.setCamera(this.#outlookCamera);
+  }
+
   #applyPreset(name: CameraPresetName): void {
     if (this.#viewer === null || !this.#ready) return;
-    this.#viewer.setPreset(name as CameraPreset);
+    this.#outlookCamera = null;
+    this.#atOutlook = false;
+    this.#viewer.setPreset(name as CameraPreset, this.#presetFov);
+    this.#presetFov = undefined;
     this.#shown = name;
     this.#markPresets();
   }
 
   #markPresets(): void {
     const select = this.#presets.querySelector("select");
-    if (select !== null) select.value = this.#shown ?? "free";
+    if (select !== null) select.value = this.#atOutlook ? "site-outlook" : this.#shown ?? "free";
     for (const button of this.#presets.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.getAttribute("data-preset") === this.#shown));
   }
 
@@ -548,10 +584,13 @@ export class ModelStage {
       ...(options.reducedMotion === undefined ? {} : { reducedMotion: options.reducedMotion }),
     });
     this.#viewer = viewer;
+    viewer.setLighting(options.lighting);
     this.#applyBackground();
     viewer.on("camera", ({ camera }) => {
       if (!this.#ready) return;
-      const found = presetOfCamera(camera);
+      const outlook = this.#options.outlook === undefined ? null : this.#outlookCamera;
+      this.#atOutlook = outlook !== null && camera.projection === outlook.projection && camera.yaw === outlook.yaw && camera.pitch === outlook.pitch && camera.distance === outlook.distance && camera.target.every((point, index) => point === outlook.target[index]);
+      const found = this.#atOutlook ? null : presetOfCamera(camera);
       this.#shown = found;
       this.#markPresets();
       if (found !== null && found !== this.#wanted) {
@@ -688,6 +727,7 @@ export class ModelStage {
         viewer.setCamera(carried === null ? camera : { ...viewer.getCamera(), projection: camera.projection, yaw: camera.yaw, pitch: camera.pitch });
         if (carried !== null) viewer.fit(false);
       }
+      this.#focusOutlook();
       this.#set("ready", 1, "");
       this.#refresh();
       this.#syncFlow();
@@ -738,7 +778,9 @@ export class ModelStage {
       const scene = sceneOf(options);
       const query = options.query;
       const selection = query.kind === "pose" ? `pose:${query.pose}` : query.kind === "clip" ? `clip:${query.clip}` : "";
-      if (force || selection !== this.#selection) {
+      const selectionChanged = force || selection !== this.#selection;
+      const sceneChanged = force || scene !== this.#scene;
+      if (selectionChanged) {
         if (query.kind === "pose") {
           viewer.setPose(query.pose);
           viewer.fit(false);
@@ -756,10 +798,11 @@ export class ModelStage {
           else this.#applyPreset(options.preset);
         }
       }
-      if (force || scene !== this.#scene) {
+      if (sceneChanged) {
         viewer.setScene(scene);
         this.#scene = scene;
       }
+      if (sceneChanged || selectionChanged) this.#focusOutlook();
     } catch (error) {
       this.#fail(error);
     }
@@ -787,12 +830,15 @@ export class ModelStage {
     const phase = this.#phase;
     const options = this.#options;
     this.#root.setAttribute("data-state", phase);
+    const season = phase === "ready" && this.#loadedAsset ? seasonTag(this.#loadedAsset) : "";
+    if (season) this.#root.setAttribute("data-season", season);
+    else this.#root.removeAttribute("data-season");
     this.#root.setAttribute("data-backend", this.state.backend);
     this.#root.setAttribute("data-asset", options.asset.id);
     this.#root.setAttribute("data-view", options.view);
     this.#root.setAttribute("data-scale", String(options.scale));
     this.#markChoices();
-    this.#root.setAttribute("data-preset", this.#shown ?? "free");
+    this.#root.setAttribute("data-preset", this.#atOutlook ? "site-outlook" : this.#shown ?? "free");
     this.#progress.hidden = phase !== "preparing";
     if (phase === "preparing") {
       const percent = Math.round(this.#fraction * 100);

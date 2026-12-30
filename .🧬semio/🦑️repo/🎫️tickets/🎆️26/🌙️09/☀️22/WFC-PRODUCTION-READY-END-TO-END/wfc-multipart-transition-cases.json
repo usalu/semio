@@ -1,0 +1,58 @@
+[
+  {
+    "id": "complete-before-staging",
+    "terminal": "complete",
+    "cancelAt": "before-staging",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "complete-between-staged-parts",
+    "terminal": "complete",
+    "cancelAt": "between-staged-parts",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "complete-before-commit",
+    "terminal": "complete",
+    "cancelAt": "before-commit",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "complete-never",
+    "terminal": "complete",
+    "cancelAt": "never",
+    "visibleBeforeCommit": false,
+    "result": "committed"
+  },
+  {
+    "id": "fault-before-staging",
+    "terminal": "fault",
+    "cancelAt": "before-staging",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "fault-between-staged-parts",
+    "terminal": "fault",
+    "cancelAt": "between-staged-parts",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "fault-before-commit",
+    "terminal": "fault",
+    "cancelAt": "before-commit",
+    "visibleBeforeCommit": false,
+    "result": "cancelled"
+  },
+  {
+    "id": "fault-never",
+    "terminal": "fault",
+    "cancelAt": "never",
+    "visibleBeforeCommit": false,
+    "result": "committed"
+  }
+]

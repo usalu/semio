@@ -53,3 +53,59 @@ m22 whole list: 3191 files, 3250 texts; edits rows without a text on the hub: {'
 13:04:27 m08 a whole look is running, this round is left out
 13:04:27 m02 a whole look is running, this round is left out
 13:04:28 round 3 through
+14:04:41 m22 narrow 524 folders, 8655 files; {'COPIED': 80, 'same as live': 267} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 253 s, 50 MB
+m22 7 copies, 843 files, 887 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+m22 whole list: 3245 files, 3330 texts; edits rows without a text on the hub: {'old-version': 1096}
+14:04:52 m08 a whole look is running, this round is left out
+14:07:39 m02 2098 folders known, 25 to go, 8898 files, 334 to look at
+14:09:44 m02 2131 folders known, 9 to go, 9004 files, 343 to look at
+14:11:45 m02 2787 folders known, 12 to go, 9621 files, 343 to look at
+14:14:13 m02 narrow 2787 folders, 9633 files; {'COPIED': 179, 'same as live': 162, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 559 s, 59 MB
+m02 9 copies, 5959 files, 6364 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+14:14:28 round 4 through
+15:02:28 m22 narrow 526 folders, 8727 files; {'COPIED': 82, 'same as live': 289} ; refused or gone 0 [] ; above 1 MB [] 0 ; folders without answer 0 ; 105 s, 50 MB
+m22 8 copies, 897 files, 969 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+m22 whole list: 3297 files, 3412 texts; edits rows without a text on the hub: {'old-version': 1096}
+15:05:24 m08 7495 folders known, 57 to go, 29137 files, 2329 to look at
+15:09:03 m08 narrow 8175 folders, 29890 files; {'COPIED': 47, 'same as live': 2271, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/TENDER-ARTIFACT-EDITORS/🎫️ticket.json', 4.9), ('🌎️hub/🧩️compositions/📑️tender/🧩️component/🔣️.json', 3.0), ('🌎️hub/Cargo.lock', 3.0), ('📋️build-owners.json', 2.7), ('ositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json', 1.9), ('positions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json', 1.6), ('🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json', 1.5), ('compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/🔣️.json', 1.3)] 10 ; folders without answer 0 ; 393 s, 168 MB
+m08 22 copies, 20389 files, 20622 contents; checksum wrong or missing: 0 [] ; may be cut off: 2
+
+15:11:50 m02 narrow 2788 folders, 9697 files; {'COPIED': 73, 'same as live': 184, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 129 s, 59 MB
+m02 10 copies, 5991 files, 6437 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+15:11:55 round 5 through
+16:01:23 m22 narrow 533 folders, 8828 files; {'COPIED': 147, 'same as live': 295} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 43 s, 52 MB
+m22 9 copies, 991 files, 1116 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+m22 whole list: 3603 files, 3772 texts; edits rows without a text on the hub: {'old-version': 883}
+16:04:17 m08 7505 folders known, 18 to go, 29312 files, 2327 to look at
+16:06:28 m08 8167 folders known, 0 to go, 29952 files, 2327 to look at
+16:11:59 m08 narrow 8167 folders, 29952 files; {'COPIED': 48, 'same as live': 2268, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/TENDER-ARTIFACT-EDITORS/🎫️ticket.json', 4.9), ('🌎️hub/🧩️compositions/📑️tender/🧩️component/🔣️.json', 3.1), ('🌎️hub/Cargo.lock', 3.0), ('📋️build-owners.json', 2.7), ('ositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json', 1.9), ('positions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json', 1.6), ('🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json', 1.5), ('compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/🔣️.json', 1.3)] 10 ; folders without answer 0 ; 633 s, 169 MB
+m08 24 copies, 20467 files, 20753 contents; checksum wrong or missing: 0 [] ; may be cut off: 2
+
+16:15:43 m02 2714 folders known, 97 to go, 9617 files, 329 to look at
+16:18:08 m02 narrow 2789 folders, 9785 files; {'COPIED': 138, 'same as live': 189, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 281 s, 54 MB
+m02 11 copies, 6066 files, 6575 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+16:18:28 round 6 through
+17:01:15 m22 narrow 534 folders, 8903 files; {'COPIED': 78, 'text already copied': 1, 'same as live': 306} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 28 s, 49 MB
+m22 10 copies, 1047 files, 1194 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+m22 whole list: 3658 files, 3850 texts; edits rows without a text on the hub: {'old-version': 883}
+17:03:23 m08 8086 folders known, 63 to go, 29956 files, 2540 to look at
+17:07:45 m08 narrow 8098 folders, 30030 files; {'COPIED': 63, 'same as live': 2462, 'text already copied': 5} ; refused or gone 0 [] ; above 1 MB [('/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️28/TENDER-ARTIFACT-EDITORS/🎫️ticket.json', 4.9), ('🌎️hub/🧩️compositions/📑️tender/🧩️component/🔣️.json', 3.2), ('🌎️hub/Cargo.lock', 3.0), ('📋️build-owners.json', 2.8), ('ositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json', 1.9), ('positions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json', 1.6), ('🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json', 1.5), ('compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component/🔣️.json', 1.3)] 10 ; folders without answer 0 ; 388 s, 169 MB
+m08 26 copies, 20529 files, 20878 contents; checksum wrong or missing: 0 [] ; may be cut off: 3
+
+17:10:21 m02 2134 folders known, 9 to go, 9228 files, 308 to look at
+17:12:40 m02 narrow 2790 folders, 9857 files; {'COPIED': 105, 'same as live': 201, 'text already copied': 1} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 263 s, 61 MB
+m02 12 copies, 6128 files, 6680 contents; checksum wrong or missing: 0 [] ; may be cut off: 4
+
+17:12:56 round 7 through
+18:01:51 m22 narrow 529 folders, 8948 files; {'COPIED': 44, 'text already copied': 1, 'same as live': 320} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/Cargo.lock', 3.0)] 1 ; folders without answer 0 ; 46 s, 49 MB
+m22 11 copies, 1080 files, 1238 contents; checksum wrong or missing: 0 [] ; may be cut off: 1
+m22 whole list: 3691 files, 3894 texts; edits rows without a text on the hub: {'old-version': 883}
+18:04:01 m08 8198 folders known, 1198 to go, 28810 files, 2594 to look at
+18:06:25 m08 11763 folders known, 111 to go, 61167 files, 33940 to look at
+18:08:30 m08 11935 folders known, 0 to go, 61446 files, 33940 to look at
+18:26:54 m08 EXIT 0
+18:29:23 m02 2080 folders known, 80 to go, 8337 files, 364 to look at
+18:32:06 m02 2119 folders known, 15 to go, 9306 files, 369 to look at

@@ -1,0 +1,1662 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎁️contributions-route/🦀️.rs	2026-12-23 21:48:35
+@@ -220,6 +220,7 @@
+             "nodeGraphViewport",
+             "setClusterView",
+             "setPreviewOff",
++            "setNodeState",
+             "setShowMode",
+             "setActiveExample",
+             "generate",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 21:48:35
+@@ -192,7 +192,7 @@
+     let operators = document_operator_records(&dag, &nodes);
+     semio_s_artifact_procedural_2d_model::record_document_serialisation();
+     let extras = flow_backed_node_graph_extras(host_snapshot, "", 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, None);
+-    GraphPayload { nodes, edges, operators, host_snapshot_json: extras.host_snapshot_json, capabilities_json: extras.capabilities_json, lod_json: extras.lod_json }
++    GraphPayload { nodes, edges, operators, host_snapshot_json: extras.host_snapshot_json, capabilities_json: extras.capabilities_json.map(|capabilities| capabilities.replacen('{', r#"{"nodeStates":true,"#, 1)), lod_json: extras.lod_json }
+ }
+ 
+ /// 🗃️ The graph payload of `revision`, built once; an unrevisioned document is always built.
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:47:34
+@@ -17,6 +17,7 @@
+ 
+ [dependencies]
+ pack = { workspace = true }
++semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-artifact-playbook-playbook = { workspace = true }
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+@@ -37,6 +38,7 @@
+ semio-s-artifact-procedural-2d-node-graph-edit = { workspace = true }
+ semio-s-artifact-procedural-2d-preview-eval = { workspace = true }
+ semio-framework-async = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-s-procedural-core-graph-authoring = { workspace = true }
+ 
+ [dev-dependencies]
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs	2026-12-23 21:47:34
+@@ -16,7 +16,7 @@
+ }
+ 
+ /// 🎯️ The widgets a graph selection names: its nodes and the owners of its ports, wires aside.
+-fn selected_widgets(wires: &[String], graph_ids: &[String]) -> Vec<String> {
++pub(crate) fn selected_widgets(wires: &[String], graph_ids: &[String]) -> Vec<String> {
+     graph_ids
+         .iter()
+         .filter(|id| !wires.contains(id))
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs	2026-12-23 21:48:35
+@@ -0,0 +1,38 @@
++//! 🚦️ Generation2d command — `set-node-state`: bypasses, disables or re-enables operators, those it names or the ones the
++//! graph selection names. One widget mutation per changed node, so one undo step takes the whole request back.
++
++use crate::set_preview_off::selected_widgets;
++use semio_framework_value_derive::{FromValue, ToValue};
++use semio_os_flow::{FlowEvalSession, NODE_BYPASSED, NODE_DISABLED};
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_s_artifact_procedural_2d_editor_config::{Generation2dConfig, Generation2dConfigMutation};
++use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
++use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
++use semio_s_procedural_core_graph_authoring::node_state::{all_in_state, node_state_changes};
++
++#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "set-node-state")]
++pub struct SetNodeState {
++    pub ids: Vec<String>,
++    pub state: String,
++}
++
++/// 🎯️ Applies the command to the widgets it names, else to the ones the graph selection names; `wires` are the graph's wire ids.
++pub fn apply_selected(payload: &SetNodeState, document: &Generation2dSnapshot, wires: &[String], graph_ids: &[String]) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    let ids = if payload.ids.is_empty() { selected_widgets(wires, graph_ids) } else { payload.ids.clone() };
++    let changed = node_state_changes(&document.host_snapshot, &ids, &payload.state).map_err(Fault::from)?;
++    Ok(Emit { artifact_mutations: changed.into_iter().map(|widget| Generation2dMutation::ReplaceWidget(semio_s_artifact_procedural_2d_mutations::replace_widget::ReplaceWidget { widget })).collect(), ..Default::default() })
++}
++
++/// ☑️ The states a menu offers for `ids`, each with whether every named operator holds it; empty when they name no operator.
++pub fn offered_states(document: &Generation2dSnapshot, ids: &[String]) -> Vec<(&'static str, bool)> {
++    [NODE_BYPASSED, NODE_DISABLED].into_iter().filter_map(|state| all_in_state(&document.host_snapshot, ids, state).map(|all| (state, all))).collect()
++}
++
++pub fn handle(payload: &SetNodeState, doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
++    apply_selected(payload, doc.snapshot, &[], &[])
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:51:38
+@@ -0,0 +1,24 @@
++//! 🔬️ One request over several operators is one batch of widget mutations; the payload names win over the selection.
++
++use super::*;
++use semio_framework_artifact_flow_flow::{neural::Dictionary, Widget};
++
++fn operator(id: &str) -> Widget {
++    Widget::Neuron { id: id.to_string(), neuron_kind: "math.add".to_string(), params: Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true }
++}
++
++/// ⚖️ LAW: a named request changes every named operator in one emit; with no ids it takes the graph selection.
++#[test]
++fn one_request_changes_every_target_in_one_emit() {
++    let mut document = Generation2dSnapshot::default();
++    document.host_snapshot.replace_widgets(vec![operator("a"), operator("b")]);
++    let named = SetNodeState { ids: vec!["a".to_string(), "b".to_string()], state: "bypassed".to_string() };
++    let emit = apply_selected(&named, &document, &[], &[]).expect("bypass");
++    assert_eq!(emit.artifact_mutations.len(), 2);
++    assert!(emit.config_mutations.is_empty());
++    emit.artifact_mutations.into_iter().for_each(Generation2dMutation::retire_cold);
++    let selected = SetNodeState { ids: Vec::new(), state: "disabled".to_string() };
++    assert_eq!(apply_selected(&selected, &document, &[], &[]).expect("empty selection").artifact_mutations.len(), 0);
++    assert!(apply_selected(&SetNodeState { ids: vec!["a".to_string()], state: "muted".to_string() }, &document, &[], &[]).is_err());
++    document.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-23 21:47:34
+@@ -57,6 +57,8 @@
+ pub mod set_show_mode;
+ #[path = "🙈️set-preview-off/🦀️.rs"]
+ pub mod set_preview_off;
++#[path = "🚦️set-node-state/🦀️.rs"]
++pub mod set_node_state;
+ #[path = "🎨️set-active-example/🦀️.rs"]
+ pub mod set_active_example;
+ #[path = "🎚️update-generation-values/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:48:35
+@@ -30,6 +30,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::set_contributions;
+ use semio_s_artifact_procedural_2d_editor_commands::set_eval_outputs;
+ use semio_s_artifact_procedural_2d_editor_commands::set_show_mode;
++use semio_s_artifact_procedural_2d_editor_commands::set_node_state;
+ use semio_s_artifact_procedural_2d_editor_commands::set_preview_off;
+ use semio_s_artifact_procedural_2d_editor_commands::update_generation_values;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+@@ -95,6 +96,7 @@
+         "flowEvalCancel" as "flow-eval-cancel" => flow_eval_cancel::FlowEvalCancel,
+         "evaluate" as "evaluate" => evaluate::Evaluate,
+         "setPreviewOff" as "set-preview-off" => set_preview_off::SetPreviewOff,
++        "setNodeState" as "set-node-state" => set_node_state::SetNodeState,
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs	2026-12-23 21:48:35
+@@ -13,6 +13,7 @@
+     UiTouchRow::new("updateGenerationValues", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
+     UiTouchRow::new("selectGeneration", UiTouch::PARAMETERS.and(UiTouch::PREVIEW)),
+     UiTouchRow::new("setPreviewOff", UiTouch::VIEW),
++    UiTouchRow::new("setNodeState", UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW)),
+     UiTouchRow::new("setShowMode", UiTouch::VIEW),
+     UiTouchRow::new("generate", UiTouch::VIEW),
+     UiTouchRow::new("setEvalOutputs", UiTouch::PREVIEW),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs	2026-12-23 21:48:35
+@@ -286,6 +286,7 @@
+             }
+             "setClusterView" => Ok(Generation2dCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: args.get("view").map(semio_framework_pack_json::to_json_string).unwrap_or_default() })),
+             "nodeGraphViewport" => Ok(Generation2dCommand::NodeGraphViewport(node_graph_viewport::NodeGraphViewport { viewport: parse_flow_viewport(&args)? })),
++            "setNodeState" => Ok(Generation2dCommand::SetNodeState(set_node_state::SetNodeState { ids: args.get("ids").and_then(semio_framework_value::DslValue::as_array).map(|ids| ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect()).unwrap_or_default(), state: str_arg(&["state"]).unwrap_or_default() })),
+             "setPreviewOff" => Ok(Generation2dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: args.get("ids").and_then(semio_framework_value::DslValue::as_array).map(|ids| ids.iter().filter_map(|id| id.as_str().map(str::to_string)).collect()).unwrap_or_default(), value: args.get("value").and_then(semio_framework_value::DslValue::as_bool) })),
+             "setShowMode" => Ok(Generation2dCommand::SetShowMode(set_show_mode::SetShowMode { value: str_arg(&["value", "showMode"]).unwrap_or_default() })),
+             "setActiveExample" => Ok(Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: str_arg(&["exampleId", "example_id", "id"]).unwrap_or_default() })),
+@@ -605,6 +606,29 @@
+                 ..Default::default()
+             };
+             menu = menu.group("view", |m| m.item(row));
++        }
++        let rows: Vec<semio_plugin::ContextMenuItemSpec> = set_node_state::offered_states(doc.snapshot, &nodes)
++            .into_iter()
++            .map(|(state, all)| {
++                let (id, icon, label) = match (state, all) {
++                    (semio_os_flow::NODE_BYPASSED, false) => ("toggle-bypass", "skip-forward", labels.bypass_node.as_str()),
++                    (semio_os_flow::NODE_BYPASSED, true) => ("toggle-bypass", "skip-forward", labels.stop_bypassing_node.as_str()),
++                    (_, false) => ("toggle-disable", "pause", labels.disable_node.as_str()),
++                    (_, true) => ("toggle-disable", "play", labels.enable_node.as_str()),
++                };
++                semio_plugin::ContextMenuItemSpec {
++                    id: id.into(),
++                    label: Some(label.into()),
++                    icon: Some(icon.into()),
++                    checked: Some(all),
++                    action: Some("setNodeState".into()),
++                    args: Some(semio_plugin::dsl_value!({ "ids": nodes.to_vec(), "state": state })),
++                    ..Default::default()
++                }
++            })
++            .collect();
++        if !rows.is_empty() {
++            menu = menu.group("selection", |m| rows.into_iter().fold(m, |m, row| m.item(row)));
+         }
+         menu.item(node_graph_delete_selection_spec(labels.delete_selection.as_str(), view_state, &nodes, &edges, NodeGraphDeleteDispatch::ViaNodeGraphEdit)).build()
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:48:35
+@@ -38,6 +38,10 @@
+         delete_selection: native_en "Delete selection", native_de "Auswahl löschen", reuse_en "Delete selection", reuse_de "Auswahl löschen";
+         hide_preview: native_en "Hide preview", native_de "Vorschau ausblenden", reuse_en "Hide preview", reuse_de "Vorschau ausblenden";
+         show_preview: native_en "Show preview", native_de "Vorschau einblenden", reuse_en "Show preview", reuse_de "Vorschau einblenden";
++        bypass_node: native_en "Bypass", native_de "Überspringen", reuse_en "Bypass", reuse_de "Überspringen";
++        stop_bypassing_node: native_en "Stop bypassing", native_de "Nicht mehr überspringen", reuse_en "Stop bypassing", reuse_de "Nicht mehr überspringen";
++        disable_node: native_en "Disable", native_de "Deaktivieren", reuse_en "Disable", reuse_de "Deaktivieren";
++        enable_node: native_en "Enable", native_de "Aktivieren", reuse_en "Enable", reuse_de "Aktivieren";
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:48:35
+@@ -40,6 +40,7 @@
+ use semio_s_artifact_procedural_2d_editor_commands::set_contributions;
+ use semio_s_artifact_procedural_2d_editor_commands::set_eval_outputs;
+ use semio_s_artifact_procedural_2d_editor_commands::set_show_mode;
++use semio_s_artifact_procedural_2d_editor_commands::set_node_state;
+ use semio_s_artifact_procedural_2d_editor_commands::set_preview_off;
+ use semio_s_artifact_procedural_2d_editor_commands::update_generation_values;
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+@@ -200,6 +201,7 @@
+         .mutation_command("updateGenerationValues", LocalizedLabel::native("Update Generation Values", "Generationswerte aktualisieren"), "document")
+         .action_with(ActionDefinition::new("setClusterView", LocalizedLabel::native("Set Cluster View", "Clusteransicht festlegen"), ActionKind::View, "camera"))
+         .action_with(ActionDefinition::new("setPreviewOff", LocalizedLabel::native("Hide or Show Preview", "Vorschau aus- oder einblenden"), ActionKind::View, "eye-off"))
++        .action_with(categorized_action("setNodeState", LocalizedLabel::native("Bypass or Disable Nodes", "Knoten überspringen oder deaktivieren"), ActionKind::Mutation, "selection"))
+         .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera"))
+         .action_with(categorized_action("setShowMode", LocalizedLabel::native("Set Show Mode", "Anzeigemodus festlegen"), ActionKind::View, "mode"))
+         .mutation_command("setActiveExample", LocalizedLabel::native("Set Active Example", "Beispiel setzen"), "document")
+@@ -251,6 +253,7 @@
+         .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setClusterView", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setPreviewOff", InteractiveJobClassification::Migrated)
++        .action_interactive_job("setNodeState", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+         .action_interactive_job("setActiveExample", InteractiveJobClassification::Migrated)
+         .action_destructive("setActiveExample")
+@@ -313,6 +316,7 @@
+         ])
+         .command_args("selectGeneration", vec![ActionArgDef::text("id", LocalizedLabel::native("Generation", "Generation"))])
+         .action_args("setPreviewOff", vec![ActionArgDef::text_list("ids", LocalizedLabel::native("Widgets", "Elemente")).hidden(), ActionArgDef::toggle("value", LocalizedLabel::native("Hidden", "Ausgeblendet")).hidden()])
++        .action_args("setNodeState", vec![ActionArgDef::text_list("ids", LocalizedLabel::native("Widgets", "Elemente")).hidden(), ActionArgDef::select("state", LocalizedLabel::native("Node State", "Knotenzustand"), vec![ActionArgOption::new("bypassed", LocalizedLabel::native("Bypassed", "Übersprungen")), ActionArgOption::new("disabled", LocalizedLabel::native("Disabled", "Deaktiviert")), ActionArgOption::new("active", LocalizedLabel::native("Active", "Aktiv"))]).required().default_value(&"bypassed")])
+         .action_args("setShowMode", vec![
+             ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![
+                 ActionArgOption::new("preview", LocalizedLabel::native("Preview", "Vorschau")),
+@@ -343,7 +347,7 @@
+         .window_kind_interactions(flow_window::GENERATION2D_PLAY_WINDOW_MAIN, vec![InteractionRef::new("graph")])
+         .window_kind_interactions(edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW, vec![InteractionRef::new("graph")])
+         .window_kind_interactions(generate_preview::GENERATION2D_PLAY_WINDOW_GENERATE_PREVIEW, vec![InteractionRef::new("graph")])
+-        .window_kind_action_refs(flow_window::GENERATION2D_PLAY_WINDOW_MAIN, vec!["nodeGraphEdit".into(), "nodeGraphViewport".into(), "setClusterView".into()])
++        .window_kind_action_refs(flow_window::GENERATION2D_PLAY_WINDOW_MAIN, vec!["nodeGraphEdit".into(), "nodeGraphViewport".into(), "setClusterView".into(), "setNodeState".into()])
+         .window_kind_action_refs(edit_preview::GENERATION2D_PLAY_WINDOW_PREVIEW, vec!["canvasPointerDown".into(), "canvasPointerMove".into(), "canvasPointerUp".into(), "canvasWheel".into()])
+         .window_kind_action_refs(generate_preview::GENERATION2D_PLAY_WINDOW_GENERATE_PREVIEW, vec!["canvasPointerDown".into(), "canvasPointerMove".into(), "canvasPointerUp".into(), "canvasWheel".into()])
+         .keybinding("mod+z", "undo")
+@@ -359,6 +363,7 @@
+         .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the generator graph together with its connections.", "Entfernt ein Widget anhand seiner Id samt seiner Verbindungen aus dem Generatorgraphen."))
+         .action_describe("reorganize", LocalizedLabel::native("Lays out every widget of the generator graph automatically from left to right, overwriting their manual positions.", "Ordnet alle Widgets des Generatorgraphen automatisch von links nach rechts an und überschreibt ihre manuellen Positionen."))
+         .action_describe("setPreviewOff", LocalizedLabel::native("Hides or shows the 2D preview of the given widgets, or of the graph selection when none are given; only the view changes.", "Blendet die 2D-Vorschau der angegebenen Elemente aus oder ein, ohne Angabe die der Auswahl im Graphen; nur die Ansicht ändert sich."))
++        .action_describe("setNodeState", LocalizedLabel::native("Bypasses or disables the given operators, or those of the graph selection when none are given; asking a state they all hold clears it. A bypassed node passes its first fitting input through, a disabled node gives nothing.", "Überspringt oder deaktiviert die angegebenen Operatoren, ohne Angabe die der Auswahl im Graphen; ein Zustand, den alle schon haben, wird aufgehoben. Ein übersprungener Knoten reicht seinen ersten passenden Eingang durch, ein deaktivierter liefert nichts."))
+         .action_describe("setShowMode", LocalizedLabel::native("Sets what the editor shows, such as the generator graph or the generated result; only the view changes.", "Legt fest, was der Editor zeigt, etwa den Generatorgraphen oder das erzeugte Ergebnis; nur die Ansicht ändert sich."))
+         .action_describe("setActiveExample", LocalizedLabel::native("Replaces the whole 2D generator with one of the plugin's bundled examples, by example id.", "Ersetzt den gesamten 2D-Generator durch eines der mitgelieferten Beispiele, anhand der Beispiel-Id."))
+         .action_describe("moveMediaNode", LocalizedLabel::native("Moves one widget to the canvas position x, y.", "Verschiebt ein Widget an die Position x, y der Fläche."))
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs	2026-12-23 22:04:49
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs	2026-12-23 22:04:49
+@@ -441,6 +441,7 @@
+         Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), payload: "<svg/>".into() }),
+         Generation2dCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: r#"{"path":["c"]}"#.into() }),
+         Generation2dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: vec!["n1".into()], value: Some(true) }),
++        Generation2dCommand::SetNodeState(set_node_state::SetNodeState { ids: vec!["n1".into()], state: "bypassed".into() }),
+     ]
+ }
+ #[semio_framework_async_macros::async_test]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json	2026-12-23 21:49:03
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️command-arguments/🔣️.json	2026-12-23 21:49:17
+@@ -148,6 +148,22 @@
+   "setClusterView": {
+    "exempt": "chrome"
+   },
++  "setNodeState": {
++   "args": [
++    {
++     "id": "ids",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "state",
++     "required": true,
++     "sample": "bypassed"
++    }
++   ]
++  },
+   "setPreviewOff": {
+    "args": [
+     {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-23 21:48:35
+@@ -7,6 +7,7 @@
+     "nodeGraphViewport",
+     "setClusterView",
+     "setPreviewOff",
++    "setNodeState",
+     "setShowMode",
+     "setActiveExample",
+     "generate",
+@@ -105,6 +106,11 @@
+             next.cluster_path = payload.cluster_path();
+             Ok(Emit { window_config_mutations: flow_window::config::addressed(view, &base, next)?, ..Default::default() })
+         }
++        Generation2dCommand::SetNodeState(payload) => {
++            let graph_ids: &[String] = interaction.selection.get(semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN).map_or(&[], |selection| selection.ids.as_slice());
++            let wires: Vec<String> = snapshot.host_snapshot.synapses.iter().map(|synapse| synapse.id.clone()).collect();
++            set_node_state::apply_selected(payload, snapshot, &wires, graph_ids)
++        }
+         Generation2dCommand::SetPreviewOff(payload) => {
+             let unpainted = generation2d_hidden_previews(snapshot, config, session);
+             let graph_ids: &[String] = interaction.selection.get(semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN).map_or(&[], |selection| selection.ids.as_slice());
+@@ -633,6 +639,7 @@
+         ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+         ArtifactToolPublicationContract { tool_id: "setClusterView", lanes: &[ArtifactToolPublicationLane::WindowConfig] },
+         ArtifactToolPublicationContract { tool_id: "setPreviewOff", lanes: &[ArtifactToolPublicationLane::Config] },
++        ArtifactToolPublicationContract { tool_id: "setNodeState", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "setShowMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setActiveExample", lanes: &[ArtifactToolPublicationLane::Artifact, ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "generate", lanes: &[ArtifactToolPublicationLane::Config] },
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs	2026-12-23 21:48:35
+@@ -299,7 +299,7 @@
+                 edge_target_prefix: Edge.prefix().into(),
+                 handle_target_prefix: Handle.prefix().into(),
+             }),
+-            capabilities_json: flow_extras.capabilities_json,
++            capabilities_json: flow_extras.capabilities_json.map(|capabilities| capabilities.replacen('{', r#"{"nodeStates":true,"#, 1)),
+             lod_json: flow_extras.lod_json,
+             host_snapshot_json: flow_extras.host_snapshot_json,
+             eval_json: flow_extras.eval_json,
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:47:07
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml	2026-12-23 21:47:34
+@@ -43,6 +43,7 @@
+ semio-s-artifact-procedural-3d-preview-eval = { workspace = true }
+ semio-s-artifact-procedural-3d-set-widget-input = { workspace = true }
+ semio-s-artifact-procedural-3d-transforms = { workspace = true }
++semio-s-procedural-core-graph-authoring = { workspace = true }
+ 
+ [dev-dependencies]
+ semio-framework = { workspace = true }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs	2026-12-23 21:47:07
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🙈️set-preview-off/🦀️.rs	2026-12-23 21:47:34
+@@ -17,7 +17,7 @@
+ }
+ 
+ /// 🎯️ The widgets a graph selection names: its nodes and the owners of its ports.
+-fn selected_widgets(graph_ids: &[String]) -> Vec<String> {
++pub(crate) fn selected_widgets(graph_ids: &[String]) -> Vec<String> {
+     graph_ids
+         .iter()
+         .filter_map(|id| match GraphTargetKind::parse(id)? {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🦀️.rs	2026-12-23 21:48:35
+@@ -0,0 +1,38 @@
++//! 🚦️ Generation3d command — `set-node-state`: bypasses, disables or re-enables operators, those it names or the ones the
++//! graph selection names. One widget mutation per changed node, so one undo step takes the whole request back.
++
++use crate::set_preview_off::selected_widgets;
++use semio_framework_value_derive::{FromValue, ToValue};
++use semio_os_flow::{FlowEvalSession, NODE_BYPASSED, NODE_DISABLED};
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
++use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig, Generation3dConfigMutation};
++use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
++use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
++use semio_s_procedural_core_graph_authoring::node_state::{all_in_state, node_state_changes};
++
++#[derive(Clone, Debug, Default, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
++#[dsl(keyword = "set-node-state")]
++pub struct SetNodeState {
++    pub ids: Vec<String>,
++    pub state: String,
++}
++
++/// 🎯️ Applies the command to the widgets it names, else to the ones the graph selection names.
++pub fn apply_selected(payload: &SetNodeState, document: &Generation3dSnapshot, graph_ids: &[String]) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    let ids = if payload.ids.is_empty() { selected_widgets(graph_ids) } else { payload.ids.clone() };
++    let changed = node_state_changes(&document.host_snapshot, &ids, &payload.state).map_err(Fault::from)?;
++    Ok(Emit { artifact_mutations: changed.into_iter().map(|widget| Generation3dMutation::UpdateWidget(semio_s_artifact_procedural_3d_mut_widgets::update_widget::UpdateWidget { widget })).collect(), ..Default::default() })
++}
++
++/// ☑️ The states a menu offers for `ids`, each with whether every named operator holds it; empty when they name no operator.
++pub fn offered_states(document: &Generation3dSnapshot, ids: &[String]) -> Vec<(&'static str, bool)> {
++    [NODE_BYPASSED, NODE_DISABLED].into_iter().filter_map(|state| all_in_state(&document.host_snapshot, ids, state).map(|all| (state, all))).collect()
++}
++
++pub fn handle(payload: &SetNodeState, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
++    apply_selected(payload, doc.snapshot, &[])
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🚦️set-node-state/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:51:38
+@@ -0,0 +1,24 @@
++//! 🔬️ One request over several operators is one batch of widget mutations; the payload names win over the selection.
++
++use super::*;
++use semio_framework_artifact_flow_flow::{neural::Dictionary, Widget};
++
++fn operator(id: &str) -> Widget {
++    Widget::Neuron { id: id.to_string(), neuron_kind: "math.add".to_string(), params: Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true }
++}
++
++/// ⚖️ LAW: a named request changes every named operator in one emit; with no ids it takes the graph selection.
++#[test]
++fn one_request_changes_every_target_in_one_emit() {
++    let mut document = Generation3dSnapshot::default();
++    document.host_snapshot.replace_widgets(vec![operator("a"), operator("b")]);
++    let named = SetNodeState { ids: vec!["a".to_string(), "b".to_string()], state: "bypassed".to_string() };
++    let emit = apply_selected(&named, &document, &[]).expect("bypass");
++    assert_eq!(emit.artifact_mutations.len(), 2);
++    assert!(emit.config_mutations.is_empty());
++    emit.artifact_mutations.into_iter().for_each(Generation3dMutation::retire_cold);
++    let selected = SetNodeState { ids: Vec::new(), state: "disabled".to_string() };
++    assert_eq!(apply_selected(&selected, &document, &[]).expect("empty selection").artifact_mutations.len(), 0);
++    assert!(apply_selected(&SetNodeState { ids: vec!["a".to_string()], state: "muted".to_string() }, &document, &[]).is_err());
++    document.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-23 21:47:07
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs	2026-12-23 21:47:34
+@@ -30,6 +30,8 @@
+ pub mod set_show_mode;
+ #[path = "🙈️set-preview-off/🦀️.rs"]
+ pub mod set_preview_off;
++#[path = "🚦️set-node-state/🦀️.rs"]
++pub mod set_node_state;
+ #[path = "🌄️set-sun-elevation/🦀️.rs"]
+ pub mod set_sun_elevation;
+ #[path = "🌞️toggle-sun/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:47:07
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️dispatch/🦀️.rs	2026-12-23 21:48:35
+@@ -6,7 +6,7 @@
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig,Generation3dConfigMutation};
+-use semio_s_artifact_procedural_3d_editor_commands::{add_generation,cycle_lod_mode,cycle_show_mode,edit_mesh_selection,flow_eval_release,flow_eval_resolve,flow_tessellate_cancel_resolve,flow_tessellate_resolve,import_document_request,knife_mesh_selection,node_graph_viewport,patch_flow_widgets,remove_generation,remove_widget,rename_generation,reorganize,select_generation,set_active_example,set_camera,set_cluster_view,set_lod_mode,set_preview_off,set_show_mode,set_sun_azimuth,set_sun_elevation,set_sun_intensity,toggle_sun,translate_selection,update_generation_values};
++use semio_s_artifact_procedural_3d_editor_commands::{add_generation,cycle_lod_mode,cycle_show_mode,edit_mesh_selection,flow_eval_release,flow_eval_resolve,flow_tessellate_cancel_resolve,flow_tessellate_resolve,import_document_request,knife_mesh_selection,node_graph_viewport,patch_flow_widgets,remove_generation,remove_widget,rename_generation,reorganize,select_generation,set_active_example,set_camera,set_cluster_view,set_lod_mode,set_node_state,set_preview_off,set_show_mode,set_sun_azimuth,set_sun_elevation,set_sun_intensity,toggle_sun,translate_selection,update_generation_values};
+ use semio_s_artifact_procedural_3d_navigate_graph::{activate_selection,select_downstream_node,select_next_node,select_previous_node,select_upstream_node};
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+ use semio_s_artifact_procedural_3d_delete_selection as delete_selection;
+@@ -71,7 +71,8 @@
+         "knifeMeshSelection" as "knife-mesh-selection" => knife_mesh_selection::KnifeMeshSelection,
+         "setWidgetInput" as "set-widget-input" => set_widget_input::SetWidgetInput,
+         "setClusterView" as "set-cluster-view" => set_cluster_view::SetClusterView,
+-        "setPreviewOff" as "set-preview-off" => set_preview_off::SetPreviewOff}
++        "setPreviewOff" as "set-preview-off" => set_preview_off::SetPreviewOff,
++        "setNodeState" as "set-node-state" => set_node_state::SetNodeState}
+ }
+ 
+ impl semio_framework_dsl_record::native_encoding::FieldProjectionSource for Generation3dCommand {
+@@ -276,6 +277,7 @@
+             let path = args.get("view").and_then(|view| view.get("path")).and_then(semio_framework_value::DslValue::as_array);
+             Ok(Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: path.map(|ids| ids.iter().filter_map(semio_framework_value::DslValue::as_str).collect::<Vec<_>>().join("::")).unwrap_or_default() }))
+         }
++        "setNodeState" => Ok(Generation3dCommand::SetNodeState(set_node_state::SetNodeState { ids: string_list("ids"), state: str_arg(&["state"]).unwrap_or_default() })),
+         "setPreviewOff" => Ok(Generation3dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: string_list("ids"), value: args.get("value").and_then(semio_framework_value::DslValue::as_bool) })),
+         "setLodMode" => Ok(Generation3dCommand::SetLodMode(set_lod_mode::SetLodMode { value: str_arg(&["value", "lodMode", "lod_mode"]).unwrap_or_default() })),
+         "setShowMode" => Ok(Generation3dCommand::SetShowMode(set_show_mode::SetShowMode { value: str_arg(&["value", "showMode", "show_mode"]).unwrap_or_default() })),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs	2026-12-23 21:48:35
+@@ -33,6 +33,7 @@
+     UiTouchRow::new("nodeGraphViewport", UiTouch::NOTHING),
+     UiTouchRow::new("setClusterView", UiTouch::NOTHING),
+     UiTouchRow::new("setPreviewOff", DETAIL),
++    UiTouchRow::new("setNodeState", EVALUATED),
+     UiTouchRow::new("setLodMode", DETAIL),
+     UiTouchRow::new("cycleLodMode", DETAIL),
+     UiTouchRow::new("setShowMode", UiTouch::VIEW),
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs	2026-12-23 21:48:35
+@@ -66,6 +66,7 @@
+         Generation3dCommand::SelectUpstreamNode(_payload) => Ok(select_upstream_node::apply_selected(&doc, graph_granularity, graph_ids)),
+         Generation3dCommand::SelectDownstreamNode(_payload) => Ok(select_downstream_node::apply_selected(&doc, graph_granularity, graph_ids)),
+         Generation3dCommand::ActivateSelection(_payload) => Ok(activate_selection::apply_ports(&doc, &generation3d_port_ids_by_node(&doc.snapshot.host_snapshot), graph_granularity, graph_ids)),
++        Generation3dCommand::SetNodeState(payload) => semio_s_artifact_procedural_3d_editor_commands::set_node_state::apply_selected(payload, snapshot, graph_ids),
+         Generation3dCommand::SetPreviewOff(payload) => Ok(semio_s_artifact_procedural_3d_editor_commands::set_preview_off::apply_selected(payload, config, graph_ids)),
+         _ => command.dispatch(&doc, &cfg, session),
+     }
+@@ -428,6 +429,7 @@
+         ArtifactToolPublicationContract { tool_id: "nodeGraphViewport", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setClusterView", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setPreviewOff", lanes: &[ArtifactToolPublicationLane::Config] },
++        ArtifactToolPublicationContract { tool_id: "setNodeState", lanes: &[ArtifactToolPublicationLane::Artifact] },
+         ArtifactToolPublicationContract { tool_id: "setLodMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "setShowMode", lanes: &[ArtifactToolPublicationLane::Config] },
+         ArtifactToolPublicationContract { tool_id: "toggleSun", lanes: &[ArtifactToolPublicationLane::Config] },
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖼️play-app-and-retained-command-contracts/🦀️.rs	2026-12-23 21:48:35
+@@ -69,6 +69,7 @@
+     "knifeMeshSelection",
+     "setClusterView",
+     "setPreviewOff",
++    "setNodeState",
+ ];
+ 
+ /// ⏱️ The preview run's hop tool ids — a HOST route, never a user gesture: nobody clicks a tick,
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs	2026-12-23 21:48:35
+@@ -425,6 +425,10 @@
+         delete_selection: native_en "Delete selection", native_de "Auswahl löschen", reuse_en "Delete selection", reuse_de "Auswahl löschen";
+         hide_preview: native_en "Hide preview", native_de "Vorschau ausblenden", reuse_en "Hide preview", reuse_de "Vorschau ausblenden";
+         show_preview: native_en "Show preview", native_de "Vorschau einblenden", reuse_en "Show preview", reuse_de "Vorschau einblenden";
++        bypass_node: native_en "Bypass", native_de "Überspringen", reuse_en "Bypass", reuse_de "Überspringen";
++        stop_bypassing_node: native_en "Stop bypassing", native_de "Nicht mehr überspringen", reuse_en "Stop bypassing", reuse_de "Nicht mehr überspringen";
++        disable_node: native_en "Disable", native_de "Deaktivieren", reuse_en "Disable", reuse_de "Deaktivieren";
++        enable_node: native_en "Enable", native_de "Aktivieren", reuse_en "Enable", reuse_de "Aktivieren";
+         graph_nodes: native_en "Nodes", native_de "Knoten", reuse_en "Nodes", reuse_de "Knoten";
+         graph_wires: native_en "Wires", native_de "Leitungen", reuse_en "Wires", reuse_de "Leitungen";
+         graph_input_port: native_en "Input", native_de "Eingang", reuse_en "Input", reuse_de "Eingang";
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs	2026-12-23 21:48:35
+@@ -33,6 +33,7 @@
+             "nodeGraphViewport",
+             "setClusterView",
+             "setPreviewOff",
++            "setNodeState",
+             "setLodMode",
+             "setShowMode",
+             "toggleSun",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:47:08
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 21:48:35
+@@ -136,6 +136,7 @@
+ use semio_s_artifact_procedural_3d_export_document::export_mesh_from_session;
+ use semio_s_artifact_procedural_3d_export_document::export_meshes_from_session;
+ pub use semio_s_artifact_procedural_3d_editor_dispatch::Generation3dCommand;
++use semio_s_artifact_procedural_3d_editor_commands::set_node_state;
+ use semio_s_artifact_procedural_3d_editor_instance::{obj_export_work, stl_export_source, stl_export_work, with_scratch_session, Generation3dArtifactStorePreparationFactory};
+ pub use semio_s_artifact_procedural_3d_editor_instance::{admit_generation3d_artifact_mutation, generation_command_result_for, Generation3dInstanceOperationOwner};
+ 
+@@ -185,7 +186,7 @@
+     /// `delete-selection` stays a direct destructive item last.
+     fn context_menu_body(
+         request: &semio_plugin::ContextMenuRequest,
+-        _doc: &ArtifactView<'_, Generation3dSnapshot>,
++        doc: &ArtifactView<'_, Generation3dSnapshot>,
+         cfg: &ConfigView<'_, Generation3dConfig>,
+         view_state: &semio_plugin::ViewModel,
+         marks: &PreviewInteractionMarks,
+@@ -216,6 +217,29 @@
+                 ..Default::default()
+             };
+             menu = menu.group("view", |m| m.item(row));
++        }
++        let rows: Vec<semio_plugin::ContextMenuItemSpec> = set_node_state::offered_states(doc.snapshot, &nodes)
++            .into_iter()
++            .map(|(state, all)| {
++                let (id, icon, label) = match (state, all) {
++                    (semio_os_flow::NODE_BYPASSED, false) => ("toggle-bypass", "skip-forward", labels.bypass_node.as_str()),
++                    (semio_os_flow::NODE_BYPASSED, true) => ("toggle-bypass", "skip-forward", labels.stop_bypassing_node.as_str()),
++                    (_, false) => ("toggle-disable", "pause", labels.disable_node.as_str()),
++                    (_, true) => ("toggle-disable", "play", labels.enable_node.as_str()),
++                };
++                semio_plugin::ContextMenuItemSpec {
++                    id: id.into(),
++                    label: Some(label.into()),
++                    icon: Some(icon.into()),
++                    checked: Some(all),
++                    action: Some("setNodeState".into()),
++                    args: Some(semio_plugin::dsl_value!({ "ids": nodes.to_vec(), "state": state })),
++                    ..Default::default()
++                }
++            })
++            .collect();
++        if !rows.is_empty() {
++            menu = menu.group("selection", |m| rows.into_iter().fold(m, |m, row| m.item(row)));
+         }
+         menu = menu.group("methods", |m| m.command("renameGeneration").command("updateGenerationValues").command("patchFlowWidgets"));
+         menu = menu.group(CONTEXT_MENU_TRANSFER_CATEGORY, |m| m.action("importDocumentRequest").command("exportDocument").command("cancelExport"));
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:49:03
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 21:49:17
+@@ -8,7 +8,7 @@
+ use semio_plugin::{ArtifactEditor, ArtifactToolPublicationLane, Effect, Emit, Fault, HierarchyProvider};
+ use semio_s_artifact_procedural_3d_add_widget as add_widget;
+ use semio_s_artifact_procedural_3d_delete_selection as delete_selection;
+-use semio_s_artifact_procedural_3d_editor_commands::{add_generation, cycle_lod_mode, cycle_show_mode, edit_mesh_selection, import_document_request, knife_mesh_selection, node_graph_viewport, patch_flow_widgets, remove_generation, remove_widget, rename_generation, reorganize, select_generation, set_active_example, set_camera, set_cluster_view, set_preview_off, set_lod_mode, set_show_mode, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun, translate_selection, update_generation_values};
++use semio_s_artifact_procedural_3d_editor_commands::{add_generation, cycle_lod_mode, cycle_show_mode, edit_mesh_selection, import_document_request, knife_mesh_selection, node_graph_viewport, patch_flow_widgets, remove_generation, remove_widget, rename_generation, reorganize, select_generation, set_active_example, set_camera, set_cluster_view, set_node_state, set_preview_off, set_lod_mode, set_show_mode, set_sun_azimuth, set_sun_elevation, set_sun_intensity, toggle_sun, translate_selection, update_generation_values};
+ use semio_s_artifact_procedural_3d_editor_config::{Generation3dConfig, Generation3dConfigMutation};
+ use semio_s_artifact_procedural_3d_editor_selection as selection;
+ use semio_s_artifact_procedural_3d_export_document as export_document;
+@@ -315,6 +315,7 @@
+         Generation3dCommand::SetWidgetInput(set_widget_input::SetWidgetInput { widget_id: "shape".into(), channel: "width".into(), value: "2".into(), component: None, ..Default::default() }),
+         Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: "c".into() }),
+         Generation3dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: vec!["box".into()], value: Some(true) }),
++        Generation3dCommand::SetNodeState(set_node_state::SetNodeState { ids: vec!["box".into()], state: "bypassed".into() }),
+     ]
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	2026-12-23 21:49:03
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/🎛️command-arguments.json	2026-12-23 21:49:17
+@@ -238,6 +238,22 @@
+   "setClusterView": {
+    "exempt": "chrome"
+   },
++  "setNodeState": {
++   "args": [
++    {
++     "id": "ids",
++     "required": false,
++     "sample": [
++      "n1"
++     ]
++    },
++    {
++     "id": "state",
++     "required": true,
++     "sample": "bypassed"
++    }
++   ]
++  },
+   "setPreviewOff": {
+    "args": [
+     {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json	2026-12-23 21:49:03
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎛️generate-mode-interactions.json	2026-12-23 21:49:17
+@@ -44,7 +44,7 @@
+       "id": "procedural-main",
+       "bodyKey": "procedural.play.main",
+       "surfaceKind": "canvas2d",
+-      "actions": ["nodeGraphEdit", "nodeGraphViewport", "setClusterView", "setPreviewOff", "setLodMode"],
++      "actions": ["nodeGraphEdit", "nodeGraphViewport", "setClusterView", "setPreviewOff", "setNodeState", "setLodMode"],
+       "utilities": [],
+       "rowVerbs": []
+     }
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json	2026-12-23 21:49:03
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json	2026-12-23 21:49:24
+@@ -65,6 +65,10 @@
+       ],
+       "nodeGraphViewport": [],
+       "setClusterView": [],
++      "setNodeState": [
++        "graph",
++        "preview"
++      ],
+       "setPreviewOff": [
+         "view",
+         "camera"
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 21:48:35
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json	2026-12-23 21:48:35
+@@ -133,6 +133,30 @@
+       "reuseEn": "Show preview",
+       "reuseDe": "Vorschau einblenden"
+     },
++    "bypass_node": {
++      "nativeEn": "Bypass",
++      "nativeDe": "Überspringen",
++      "reuseEn": "Bypass",
++      "reuseDe": "Überspringen"
++    },
++    "stop_bypassing_node": {
++      "nativeEn": "Stop bypassing",
++      "nativeDe": "Nicht mehr überspringen",
++      "reuseEn": "Stop bypassing",
++      "reuseDe": "Nicht mehr überspringen"
++    },
++    "disable_node": {
++      "nativeEn": "Disable",
++      "nativeDe": "Deaktivieren",
++      "reuseEn": "Disable",
++      "reuseDe": "Deaktivieren"
++    },
++    "enable_node": {
++      "nativeEn": "Enable",
++      "nativeDe": "Aktivieren",
++      "reuseEn": "Enable",
++      "reuseDe": "Aktivieren"
++    },
+     "graph_nodes": {
+       "nativeEn": "Nodes",
+       "nativeDe": "Knoten",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 22:04:49
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🦀️.rs	2026-12-23 22:04:49
+@@ -231,6 +231,7 @@
+                 .command(CommandDefinition::bounded_catalog("importDocument", LocalizedLabel::native("Import File", "Datei importieren"), "transfer", ActionKind::Mutation).with_in_palette(false))
+                 .action_with(ActionDefinition::new("setClusterView", LocalizedLabel::native("Set Cluster View", "Clusteransicht festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .action_with(ActionDefinition::new("setPreviewOff", LocalizedLabel::native("Hide or Show Preview", "Vorschau aus- oder einblenden"), ActionKind::View, "eye-off"))
++                .action_with(ActionDefinition::new("setNodeState", LocalizedLabel::native("Bypass or Disable Nodes", "Knoten überspringen oder deaktivieren"), ActionKind::Mutation, "skip-forward"))
+                 .action_with(ActionDefinition::new("nodeGraphViewport", LocalizedLabel::native("Set Viewport", "Ansicht festlegen"), ActionKind::View, "camera").with_in_palette(false))
+                 .action_with(ActionDefinition::new("setLodMode", LocalizedLabel::native("Set Lod Mode", "LOD-Modus festlegen"), ActionKind::View, "layers"))
+                 
+@@ -273,6 +274,7 @@
+                 .action_interactive_job("nodeGraphViewport", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setClusterView", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setPreviewOff", InteractiveJobClassification::Migrated)
++                .action_interactive_job("setNodeState", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setLodMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("setShowMode", InteractiveJobClassification::Migrated)
+                 .action_interactive_job("cycleShowMode", InteractiveJobClassification::Migrated)
+@@ -377,6 +379,7 @@
+                 .action_args("rotateSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("ax", LocalizedLabel::native("Axis X", "Achse X")).default_value(&0.0), ActionArgDef::number("ay", LocalizedLabel::native("Axis Y", "Achse Y")).default_value(&0.0), ActionArgDef::number("az", LocalizedLabel::native("Axis Z", "Achse Z")).default_value(&1.0), ActionArgDef::number("angle", LocalizedLabel::native("Angle (rad)", "Winkel (rad)")).default_value(&0.0)])
+                 .action_args("scaleSelection", vec![ActionArgDef::text_list("nodeIds", LocalizedLabel::native("Widgets or components", "Elemente oder Komponenten")).hidden(), ActionArgDef::number("sx", LocalizedLabel::native("Scale X", "Skalierung X")).default_value(&1.0), ActionArgDef::number("sy", LocalizedLabel::native("Scale Y", "Skalierung Y")).default_value(&1.0), ActionArgDef::number("sz", LocalizedLabel::native("Scale Z", "Skalierung Z")).default_value(&1.0)])
+                 .action_args("setPreviewOff", vec![ActionArgDef::text_list("ids", LocalizedLabel::native("Widgets", "Elemente")).hidden(), ActionArgDef::toggle("value", LocalizedLabel::native("Hidden", "Ausgeblendet")).hidden()])
++                .action_args("setNodeState", vec![ActionArgDef::text_list("ids", LocalizedLabel::native("Widgets", "Elemente")).hidden(), ActionArgDef::select("state", LocalizedLabel::native("Node State", "Knotenzustand"), vec![ActionArgOption::new("bypassed", LocalizedLabel::native("Bypassed", "Übersprungen")), ActionArgOption::new("disabled", LocalizedLabel::native("Disabled", "Deaktiviert")), ActionArgOption::new("active", LocalizedLabel::native("Active", "Aktiv"))]).required().default_value(&"bypassed")])
+                 .action_args("setShowMode", vec![ActionArgDef::select("value", LocalizedLabel::native("Show Mode", "Anzeigemodus"), vec![ActionArgOption::new("shaded", LocalizedLabel::native("Shaded", "Schattiert")), ActionArgOption::new("shaded+edges", LocalizedLabel::native("Shaded + edges", "Schattiert + Kanten")), ActionArgOption::new("wireframe", LocalizedLabel::native("Wireframe", "Drahtgitter")), ActionArgOption::new("points", LocalizedLabel::native("Points", "Punkte"))]).required().default_value(&"shaded")])
+                 .action_args("setLodMode", vec![ActionArgDef::select("value", LocalizedLabel::native("Level of Detail", "Detailgrad"), vec![ActionArgOption::new("coarse", LocalizedLabel::native("Coarse", "Grob")), ActionArgOption::new("medium", LocalizedLabel::native("Medium", "Mittel")), ActionArgOption::new("fine", LocalizedLabel::native("Fine", "Fein"))]).required().default_value(&"medium")])
+                 .action_args("setSunAzimuth", vec![ActionArgDef { schema: semio_framework::ArgSchema::number(Some(0.0), Some(360.0), Some(1.0), false), ..ActionArgDef::number("value", LocalizedLabel::native("Azimuth", "Azimut")).required().default_value(&45.0) }])
+@@ -417,6 +420,7 @@
+                         "nodeGraphViewport".into(),
+                         "setClusterView".into(),
+                         "setPreviewOff".into(),
++                        "setNodeState".into(),
+                         "setLodMode".into(),
+                         "selectNextNode".into(),
+                         "selectPreviousNode".into(),
+@@ -517,6 +521,7 @@
+                 .action_describe("removeWidget", LocalizedLabel::native("Removes one widget by id from the generator graph together with its connections.", "Entfernt ein Widget anhand seiner Id samt seiner Verbindungen aus dem Generatorgraphen."))
+                 .action_describe("reorganize", LocalizedLabel::native("Lays out every widget of the generator graph automatically from left to right, overwriting their manual positions.", "Ordnet alle Widgets des Generatorgraphen automatisch von links nach rechts an und überschreibt ihre manuellen Positionen."))
+                 .action_describe("setPreviewOff", LocalizedLabel::native("Hides or shows the 3D preview of the given widgets, or of the graph selection when none are given; only the view changes.", "Blendet die 3D-Vorschau der angegebenen Elemente aus oder ein, ohne Angabe die der Auswahl im Graphen; nur die Ansicht ändert sich."))
++                .action_describe("setNodeState", LocalizedLabel::native("Bypasses or disables the given operators, or those of the graph selection when none are given; asking a state they all hold clears it. A bypassed node passes its first fitting input through, a disabled node gives nothing.", "Überspringt oder deaktiviert die angegebenen Operatoren, ohne Angabe die der Auswahl im Graphen; ein Zustand, den alle schon haben, wird aufgehoben. Ein übersprungener Knoten reicht seinen ersten passenden Eingang durch, ein deaktivierter liefert nichts."))
+                 .action_describe("setShowMode", LocalizedLabel::native("Sets how the 3D preview draws the generated result: shaded, shaded + edges, wireframe or points; only the view changes.", "Legt fest, wie die 3D-Vorschau das erzeugte Ergebnis zeichnet: schattiert, schattiert + Kanten, Drahtgitter oder Punkte; nur die Ansicht ändert sich."))
+                 .action_describe("editMeshSelection", LocalizedLabel::native("Edits the faces, edges, or vertices selected in the preview by inserting an adjustable mesh widget; downstream geometry and analysis follow the edit.", "Bearbeitet die in der Vorschau ausgewählten Flächen, Kanten oder Eckpunkte mit einem einstellbaren Netz-Widget; nachgelagerte Geometrie und Analyse folgen der Änderung."))
+                 .action_describe("knifeMeshSelection", LocalizedLabel::native("Cuts one selected mesh face along the line through two points. The cut remains editable and downstream measurements update.", "Schneidet eine ausgewählte Netzfläche entlang der Geraden durch zwei Punkte. Der Schnitt bleibt einstellbar und nachgelagerte Messungen werden aktualisiert."))
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🚦️node-state/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🚦️node-state/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🚦️node-state/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🚦️node-state/🦀️.rs	2026-12-23 21:51:38
+@@ -0,0 +1,55 @@
++//! 🚦️ Which operator nodes a bypass, disable or re-enable changes, and how each one then reads. The state is the node's own
++//! `$state` parameter, so the change is one widget mutation per node and part of the document.
++
++use semio_framework_artifact_flow_flow::{widget_id_for, FlowHostSnapshot, Widget};
++use semio_os_flow::neural::{Atom, ColdRetire, Dictionary, Value};
++use semio_os_flow::{NODE_BYPASSED, NODE_DISABLED, NODE_STATE_PARAM};
++
++/// 🟢️ The state that asks for a node without one.
++pub const NODE_ACTIVE: &str = "active";
++
++/// 🔎️ The state the node `widget` is in, when it is an operator in one.
++pub fn node_state(widget: &Widget) -> Option<&str> {
++    let Widget::Neuron { params, .. } = widget else { return None };
++    params.get(NODE_STATE_PARAM).and_then(Value::as_atom).and_then(Atom::as_str)
++}
++
++/// 🎯️ The operator nodes `ids` name, in document order.
++fn operators<'d>(document: &'d FlowHostSnapshot, ids: &'d [String]) -> impl Iterator<Item = &'d Widget> {
++    document.widgets.iter().filter(|widget| matches!(widget, Widget::Neuron { .. }) && ids.iter().any(|id| id == widget_id_for(widget)))
++}
++
++/// ☑️ Whether every operator `ids` names is in `state`; `None` when they name no operator.
++pub fn all_in_state(document: &FlowHostSnapshot, ids: &[String], state: &str) -> Option<bool> {
++    let mut found = operators(document, ids).map(|widget| node_state(widget) == Some(state)).peekable();
++    found.peek()?;
++    Some(found.all(|held| held))
++}
++
++/// 🚦️ The widgets asking `state` of `ids` changes. Asking a state every named operator already holds clears it, so the same
++/// request toggles; `active` always clears. Nodes that are no operator, or already read as asked, are left alone.
++pub fn node_state_changes(document: &FlowHostSnapshot, ids: &[String], state: &str) -> Result<Vec<Widget>, String> {
++    if ![NODE_BYPASSED, NODE_DISABLED, NODE_ACTIVE].contains(&state) {
++        return Err(format!("`{state}` is no node state; use bypassed, disabled or active / `{state}` ist kein Knotenzustand; möglich sind bypassed, disabled oder active"));
++    }
++    let next = (state != NODE_ACTIVE && all_in_state(document, ids, state) == Some(false)).then_some(state);
++    Ok(operators(document, ids).filter(|widget| node_state(widget) != next).map(|widget| with_state(widget, next)).collect())
++}
++
++/// ✍️ `widget` reading `state`, or none.
++fn with_state(widget: &Widget, state: Option<&str>) -> Widget {
++    let mut next = widget.clone();
++    if let Widget::Neuron { params, .. } = &mut next {
++        let kept = params.iter().filter(|(key, _)| key.as_str() != NODE_STATE_PARAM).fold(Dictionary::new(), |kept, (key, value)| kept.insert(key.clone(), value.clone()));
++        let kept = match state {
++            Some(state) => kept.insert(NODE_STATE_PARAM, Value::Atom(Atom::String(state.to_string()))),
++            None => kept,
++        };
++        std::mem::replace(params, kept).retire_cold();
++    }
++    next
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🚦️node-state/🦀️.rs"]
++mod laws;
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs	2026-12-23 21:45:34
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs	2026-12-23 21:46:41
+@@ -14,6 +14,9 @@
+ use semio_os_flow::{FlowHostClusters as _, FlowHostGhostWidgets as _, FlowHostGumball as _, FlowHostPorts as _};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
++#[path = "🚦️node-state/🦀️.rs"]
++pub mod node_state;
++
+ /// 🎛️ The operator input patch a typed number, text, boolean or `list` dictionary means.
+ pub fn param_patch(key: &str, value: &DslValue) -> Result<String, String> {
+     let schema = match value {
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🚦️node-state.test.ts b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🚦️node-state.test.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🚦️node-state.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🔬️oracle/🚦️node-state.test.ts	2026-12-23 21:46:41
+@@ -0,0 +1,20 @@
++/** 🔮️ `lodash` set algebra holds the `🧫️fixtures` table of node states: a request toggles off only when all named operators hold it. */
++import { describe, expect, test } from "bun:test";
++import lodash from "lodash";
++import fixture from "../🚦️node-state/🧫️fixtures/🔣️.json";
++
++type Widget = { readonly id: string; readonly kind: string; readonly state?: string };
++const widgets = fixture.widgets as readonly Widget[];
++
++describe("procedural node states", () => {
++  for (const row of fixture.cases) {
++    test(row.name, () => {
++      const named = widgets.filter((widget) => widget.kind === "neuron" && lodash.includes(row.ids, widget.id));
++      const holds = (state: string) => (named.length === 0 ? null : lodash.every(named, { state }));
++      const next = row.state === "active" || holds(row.state) === true ? null : row.state;
++      const changed = lodash.reject(named, (widget) => (widget.state ?? null) === next);
++      expect(lodash.fromPairs(changed.map((widget) => [widget.id, next]))).toEqual(row.expect);
++      expect(holds("bypassed")).toEqual(row.allBypassed);
++    });
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🦀️.rs	2026-12-23 21:51:38
+@@ -0,0 +1,44 @@
++//! 🔬️ The shared `🧫️fixtures` table of node states, the same one the `lodash` oracle holds.
++
++use super::*;
++use semio_framework_value::DslValue;
++use std::collections::BTreeMap;
++
++/// 🧱️ One fixture widget as a graph widget.
++fn widget(row: &DslValue) -> Widget {
++    let id = row.get("id").and_then(DslValue::as_str).expect("id").to_string();
++    let params = row.get("state").and_then(DslValue::as_str).map_or_else(Dictionary::new, |state| Dictionary::new().insert(NODE_STATE_PARAM, Value::Atom(Atom::String(state.to_string()))));
++    match row.get("kind").and_then(DslValue::as_str) {
++        Some("neuron") => Widget::Neuron { id, neuron_kind: "math.add".to_string(), params, input_ports: Vec::new(), output_ports: Vec::new(), preview: true },
++        _ => Widget::InputSlider { id, label: String::new(), value: 1.0, min: 0.0, max: 2.0, step: 1.0 },
++    }
++}
++
++/// 🧊️ Closes owned widgets through the one cold boundary that takes a roster.
++fn retire(widgets: Vec<Widget>) {
++    let mut bin = FlowHostSnapshot::default();
++    bin.replace_widgets(widgets);
++    bin.retire_cold();
++}
++
++/// ⚖️ LAW: every request changes exactly the operators the table states, and toggles by what all of them hold.
++#[test]
++fn every_shared_request_changes_the_stated_operators() {
++    let parsed = semio_framework_pack_json::parse(include_str!("🧫️fixtures/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("node-state fixture");
++    let fixture = semio_framework_pack_json::to_dsl_value(&parsed);
++    let mut document = FlowHostSnapshot::default();
++    document.replace_widgets(fixture.get("widgets").and_then(DslValue::as_array).expect("widgets").iter().map(widget).collect());
++    for case in fixture.get("cases").and_then(DslValue::as_array).expect("cases") {
++        let name = case.get("name").and_then(DslValue::as_str).expect("name");
++        let ids: Vec<String> = case.get("ids").and_then(DslValue::as_array).expect("ids").iter().filter_map(|id| id.as_str().map(str::to_string)).collect();
++        let changed = node_state_changes(&document, &ids, case.get("state").and_then(DslValue::as_str).expect("state")).expect(name);
++        let found: BTreeMap<&str, Option<&str>> = changed.iter().map(|widget| (widget_id_for(widget), node_state(widget))).collect();
++        let expected: BTreeMap<&str, Option<&str>> = case.get("expect").and_then(DslValue::as_object).expect("expect").iter().map(|(id, state)| (id.as_str(), state.as_str())).collect();
++        assert_eq!(found, expected, "{name}");
++        assert_eq!(all_in_state(&document, &ids, NODE_BYPASSED), case.get("allBypassed").and_then(DslValue::as_bool), "{name}");
++        drop(found);
++        retire(changed);
++    }
++    assert!(node_state_changes(&document, &[], "muted").is_err());
++    document.retire_cold();
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🧫️fixtures/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🧫️fixtures/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🚦️node-state/🧫️fixtures/🔣️.json	2026-12-23 21:46:41
+@@ -0,0 +1,124 @@
++{
++  "widgets": [
++    {
++      "id": "a",
++      "kind": "neuron"
++    },
++    {
++      "id": "b",
++      "kind": "neuron",
++      "state": "bypassed"
++    },
++    {
++      "id": "c",
++      "kind": "neuron",
++      "state": "disabled"
++    },
++    {
++      "id": "s",
++      "kind": "inputSlider"
++    }
++  ],
++  "cases": [
++    {
++      "name": "bypass turns an active node on",
++      "ids": [
++        "a"
++      ],
++      "state": "bypassed",
++      "expect": {
++        "a": "bypassed"
++      },
++      "allBypassed": false
++    },
++    {
++      "name": "asking the held state again clears it",
++      "ids": [
++        "b"
++      ],
++      "state": "bypassed",
++      "expect": {
++        "b": null
++      },
++      "allBypassed": true
++    },
++    {
++      "name": "a mixed selection all takes the asked state",
++      "ids": [
++        "a",
++        "b"
++      ],
++      "state": "bypassed",
++      "expect": {
++        "a": "bypassed"
++      },
++      "allBypassed": false
++    },
++    {
++      "name": "disable replaces bypass",
++      "ids": [
++        "b"
++      ],
++      "state": "disabled",
++      "expect": {
++        "b": "disabled"
++      },
++      "allBypassed": true
++    },
++    {
++      "name": "a disabled selection toggles back",
++      "ids": [
++        "c"
++      ],
++      "state": "disabled",
++      "expect": {
++        "c": null
++      },
++      "allBypassed": false
++    },
++    {
++      "name": "active clears every named state",
++      "ids": [
++        "a",
++        "b",
++        "c"
++      ],
++      "state": "active",
++      "expect": {
++        "b": null,
++        "c": null
++      },
++      "allBypassed": false
++    },
++    {
++      "name": "a slider is left alone",
++      "ids": [
++        "s",
++        "a"
++      ],
++      "state": "disabled",
++      "expect": {
++        "a": "disabled"
++      },
++      "allBypassed": false
++    },
++    {
++      "name": "only non-operators change nothing",
++      "ids": [
++        "s"
++      ],
++      "state": "bypassed",
++      "expect": {},
++      "allBypassed": null
++    },
++    {
++      "name": "an unknown node changes nothing",
++      "ids": [
++        "gone"
++      ],
++      "state": "bypassed",
++      "expect": {},
++      "allBypassed": null
++    }
++  ]
++}
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs	2026-12-23 22:04:49
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs	2026-12-23 22:04:49
+@@ -235,6 +235,7 @@
+         Generation3dCommand::SetWidgetInput(set_widget_input::SetWidgetInput { widget_id: "shape".into(), channel: "width".into(), value: "2".into(), component: None, ..Default::default() }),
+         Generation3dCommand::SetClusterView(set_cluster_view::SetClusterView { cluster_path: "c".into() }),
+         Generation3dCommand::SetPreviewOff(set_preview_off::SetPreviewOff { ids: vec!["box".into()], value: Some(true) }),
++        Generation3dCommand::SetNodeState(set_node_state::SetNodeState { ids: vec!["box".into()], state: "bypassed".into() }),
+     ]
+ }
+ 
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs	2026-12-23 21:49:17
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/📥️editor-imports/🦀️.rs	2026-12-23 21:49:17
+@@ -22,6 +22,7 @@
+ use semio_s_artifact_procedural_3d_node_graph_edit as node_graph_edit;
+ use semio_s_artifact_procedural_3d_editor_commands::node_graph_viewport;
+ use semio_s_artifact_procedural_3d_editor_commands::set_cluster_view;
++use semio_s_artifact_procedural_3d_editor_commands::set_node_state;
+ use semio_s_artifact_procedural_3d_editor_commands::set_preview_off;
+ use semio_s_artifact_procedural_3d_editor_commands::patch_flow_widgets;
+ use semio_s_artifact_procedural_3d_editor_commands::remove_generation;
+diff -ruN a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 22:11:33
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 22:11:39
+@@ -409,7 +409,7 @@
+       "target": "generation3d-app-laws-editor-surface",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🕹️command-surface/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "4ce92ab8f7af1005db9063f07bb97bbdfdd18219bf8150b0ecdfa484ac54a077",
++      "sha256": "137edec24aa3bfff49ab456386daf9d37094f1a0d700356b068d6d858384d154",
+       "laws": [
+         "editor_domain::editor_laws::preview_eval_exact_window_transient_isolates_and_resets_in_the_registered_app",
+         "editor_domain::editor_laws::generation_preview_is_one_evaluation_shared_by_two_generation_windows",
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts	2026-12-23 22:04:49
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts	2026-12-23 22:04:49
+@@ -296,6 +296,8 @@
+       error: { label: { normal: "Fehler", beginner: "Fehler" } },
+       blocked: { label: { normal: "blockiert", beginner: "blockiert" } },
+       skipped: { label: { normal: "nicht berechnet", beginner: "nicht berechnet" } },
++      bypassed: { label: { normal: "übersprungen", beginner: "übersprungen" } },
++      disabled: { label: { normal: "deaktiviert", beginner: "deaktiviert" } },
+     },
+     align: {
+       left: { label: { normal: "Links ausrichten", beginner: "Links ausrichten" } },
+@@ -613,6 +615,8 @@
+       error: { label: { normal: "error", beginner: "error" } },
+       blocked: { label: { normal: "blocked", beginner: "blocked" } },
+       skipped: { label: { normal: "not computed", beginner: "not computed" } },
++      bypassed: { label: { normal: "bypassed", beginner: "bypassed" } },
++      disabled: { label: { normal: "disabled", beginner: "disabled" } },
+     },
+     align: {
+       left: { label: { normal: "Align left", beginner: "Align left" } },
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 22:04:49
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx	2026-12-23 22:04:49
+@@ -756,6 +756,8 @@
+         readonly error: UiLabelValue;
+         readonly blocked: UiLabelValue;
+         readonly skipped: UiLabelValue;
++        readonly bypassed: UiLabelValue;
++        readonly disabled: UiLabelValue;
+       };
+       readonly align: {
+         readonly left: UiLabelValue;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json	2026-12-23 21:46:10
+@@ -21,6 +21,16 @@
+       "de": "wdh."
+     }
+   },
++  "state": {
++    "bypassed": {
++      "en": "bypassed",
++      "de": "übersprungen"
++    },
++    "disabled": {
++      "en": "disabled",
++      "de": "deaktiviert"
++    }
++  },
+   "kind": {
+     "slider": {
+       "en": "Slider",
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🏷️node-rows/🦀️.rs	2026-12-23 21:46:10
+@@ -365,6 +365,9 @@
+ }
+ 
+ fn status_marker(sink: &mut RowSink<'_>, x: f64, y: f64) -> bool {
++    if sink.input.facts.is_some_and(DagNodeFacts::is_disabled) {
++        return false;
++    }
+     let status = match sink.input.status {
+         DagNodeEvalStatusKind::Ok if sink.input.facts.is_some_and(|facts| facts.error.is_some()) => DagNodeEvalStatusKind::Error,
+         status => status,
+@@ -380,9 +383,9 @@
+     sink.push("badge", DagRowRole::Badge, name.to_string(), x, y, BADGE_SCREEN, BADGE_SCREEN, 0.0, DagRowAlign::Center, DagRowTone::Error).map(|row| row.detail = message).is_some()
+ }
+ 
+-/// 🔁️ The word of a node that runs its body over a list or in rounds.
++/// 🔁️ The word of a bypassed or disabled node, else of a node that runs its body over a list or in rounds.
+ fn mode_row(sink: &mut RowSink<'_>, x: f64, y: f64, budget: f64, px: f64, align: DagRowAlign) -> Option<f64> {
+-    let word = sink.input.facts.and_then(|facts| facts.mode.as_deref())?;
++    let word = sink.input.facts.and_then(|facts| facts.state.as_ref().map(|fact| fact.word.as_str()).or(facts.mode.as_deref()))?;
+     sink.text("mode", DagRowRole::Summary, &[word], x, y, budget, px, align, DagRowTone::Secondary)
+ }
+ 
+@@ -643,6 +646,9 @@
+     let persistent = sink.input.facts.and_then(|facts| facts.error.as_ref()).is_some_and(|error| error.persistent);
+     let failed = sink.input.facts.is_some_and(|facts| facts.error.is_some());
+     if !level.shows_detail_text() && !((persistent || (sink.input.attention && failed)) && level.shows_controls()) {
++        return;
++    }
++    if sink.input.facts.is_some_and(DagNodeFacts::is_disabled) {
+         return;
+     }
+     let zoom = sink.input.zoom;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🦀️.rs	2026-12-23 21:46:10
+@@ -36,7 +36,7 @@
+ 
+ #[path = "🧾️node-facts/🦀️.rs"]
+ mod node_facts;
+-pub use node_facts::{dag_category_color, dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagClusterPicture, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagPortFacts};
++pub use node_facts::{dag_category_color, dag_extension_missing_error, dag_function_mode_word, dag_node_state_word, dag_widget_kind_word, DagNodeState, DagStateFact, DagClusterPicture, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagPortFacts};
+ 
+ #[path = "🧱️footprint/🦀️.rs"]
+ mod footprint;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧪️tests/📐️layout-check/🦀️.rs	2026-12-23 21:46:18
+@@ -68,6 +68,7 @@
+         inputs: ports(value, "inputs"),
+         outputs: ports(value, "outputs"),
+         mode: text(value, "mode"),
++        state: text(value, "state").map(|id| [DagNodeState::Bypassed, DagNodeState::Disabled].into_iter().find(|state| state.id() == id).map(|state| DagStateFact { state, word: dag_node_state_word(&text(value, "locale").unwrap_or_else(|| "en".into()), state) }).expect("state")),
+         shape: text(value, "shape").map(|id| DagNodeShape::from_id(&id).unwrap_or_else(|| panic!("unknown shape {id}"))),
+         cluster: value.get("cluster").map(|cluster| DagClusterPicture { nodes: serde_json::from_value(cluster["nodes"].clone()).expect("cluster rectangles") }),
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🧾️node-facts/🦀️.rs	2026-12-23 21:46:10
+@@ -76,6 +76,35 @@
+     words.as_ref().and_then(|words| words.get("mode")?.get(mode)?.get(locale)?.as_str()).unwrap_or_default().to_string()
+ }
+ 
++/// 🚦️ The state a person put a node in, besides what its evaluation says.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DagNodeState {
++    Bypassed,
++    Disabled,
++}
++
++impl DagNodeState {
++    pub fn id(self) -> &'static str {
++        match self {
++            Self::Bypassed => "bypassed",
++            Self::Disabled => "disabled",
++        }
++    }
++}
++
++/// 🏷️ The state of a node and the word it carries, so the state reads without its colour.
++#[derive(Clone, Debug, PartialEq)]
++pub struct DagStateFact {
++    pub state: DagNodeState,
++    pub word: String,
++}
++
++/// 🔤️ The word of a node `state` in `locale`; empty for a language without words, so the node stays marked.
++pub fn dag_node_state_word(locale: &str, state: DagNodeState) -> String {
++    let words = semio_framework_pack_json::parse(WORDS, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
++    words.as_ref().and_then(|words| words.get("state")?.get(state.id())?.get(locale)?.as_str()).unwrap_or_default().to_string()
++}
++
+ /// 🏷️ The word for a widget `kind` that names no operator, in `locale`; `None` for an unknown kind or a language without words.
+ pub fn dag_widget_kind_word(locale: &str, kind: &str) -> Option<String> {
+     let words = semio_framework_pack_json::parse(WORDS, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+@@ -104,11 +133,17 @@
+     pub outputs: BTreeMap<String, DagPortFacts>,
+     pub cluster: Option<DagClusterPicture>,
+     pub mode: Option<String>,
++    pub state: Option<DagStateFact>,
+     /// 🔷️ The widget kind, when the node kind does not say it.
+     pub shape: Option<DagNodeShape>,
+ }
+ 
+ impl DagNodeFacts {
++    /// ⛔️ Whether a person disabled the node: its failure is then a choice, not a problem to mark.
++    pub fn is_disabled(&self) -> bool {
++        self.state.as_ref().is_some_and(|fact| fact.state == DagNodeState::Disabled)
++    }
++
+     pub fn input(&self, port: &str) -> Option<&DagPortFacts> {
+         self.inputs.get(port)
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🎨️node-visual-paint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🎨️node-visual-paint/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🎨️node-visual-paint/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🎨️node-visual-paint/🦀️.rs	2026-12-23 21:46:18
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ use crate::paint_state_and_palette::{frame_mix, level_share};
+-use semio_os_infinite_board_dag_model::{dag_node_shape, dag_shape_glyph, dag_shape_lines, dag_shape_outline, DagNodeShape, DAG_SHAPE_ICON_PREFIX};
++use semio_os_infinite_board_dag_model::{dag_node_shape, dag_shape_glyph, dag_shape_lines, dag_shape_outline, DagNodeShape, DagNodeState, DAG_SHAPE_ICON_PREFIX};
+ 
+ const CATEGORY_STRIP: f64 = 3.0;
+ const HATCH_STEP_SCREEN_PX: f64 = 6.0;
+@@ -196,6 +196,7 @@
+     let ink = dag_node_label_fill(theme, chrome.is_dimmed, chrome.is_selected, tint, chrome.is_hovered);
+     let stroke_px = dag_world_stroke(dag_node_stroke_screen_px(chrome.is_dimmed, chrome.is_selected, chrome.is_highlighted, chrome.is_hovered), cam.zoom);
+     let facts = graph.scene.facts.get(&node.id);
++    let state = facts.and_then(|facts| facts.state.as_ref()).map(|fact| fact.state);
+     let shape = dag_node_shape(node, facts);
+     let cut = shape_cut(cam.zoom);
+     let outline = outline_of(shape, &rect, cam.zoom);
+@@ -218,7 +219,11 @@
+         let left_cut = corners.iter().filter(|point| point.0 <= rect.x0() + 1e-9).map(|point| point.1).fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), y| (low.min(y), high.max(y)));
+         let (top, bottom) = if left_cut.0.is_finite() { left_cut } else { (rect.y0() + limit, rect.y1() - limit) };
+         scene.fill(FillRule::NonZero, *aff, faded(if chrome.is_dimmed { faded(category, 0.35) } else { category }, drawn), None, &Rect::new(rect.x0(), top, rect.x0() + CATEGORY_STRIP, bottom));
+-        scene.stroke(&Stroke::new(stroke_px), *aff, faded(stroke, drawn), None, &outline);
++        let mut body_stroke = Stroke::new(stroke_px);
++        if state.is_some() {
++            body_stroke.set_dash_pattern(vec![stroke_px * 2.5, stroke_px * 2.0]);
++        }
++        scene.stroke(&body_stroke, *aff, faded(stroke, drawn), None, &outline);
+     }
+     let detail = Stroke::new(dag_world_stroke(DAG_CHROME_STROKE_SCREEN_PX, cam.zoom));
+     for line in dag_shape_lines(shape, [rect.x0(), rect.y0(), rect.x1(), rect.y1()], cut) {
+@@ -239,7 +244,17 @@
+         scene.stroke(&Stroke::new(stroke_px), *aff, theme.node_stroke_selected, None, &outline_of(shape, &Rect::new(rect.x0() - gap, rect.y0() - gap, rect.x1() + gap, rect.y1() + gap), cam.zoom));
+         scene.stroke(&Stroke::new(stroke_px), *aff, theme.node_stroke_selected, None, &outline);
+     }
+-    match chrome.eval_status {
++    match state {
++        Some(DagNodeState::Bypassed) => {
++            let (y, head) = (node.y + hh * 0.6, hh * 0.18);
++            let tip = rect.x1() - head;
++            scene.stroke(&Stroke::new(stroke_px), *aff, ink, None, &segments(&[(rect.x0(), y), (rect.x1(), y), (tip, y - head), (rect.x1(), y), (tip, y + head), (rect.x1(), y)]));
++        }
++        Some(DagNodeState::Disabled) => hatch(scene, aff, &rect, cam.zoom, faded(stroke, 0.55)),
++        None => {}
++    }
++    let status = if state == Some(DagNodeState::Disabled) { DagNodeEvalStatusKind::Ok } else { chrome.eval_status };
++    match status {
+         DagNodeEvalStatusKind::Computing => paint.paint_computing_active_border(scene, aff, &rect, cam.zoom, theme.node_stroke_computing),
+         DagNodeEvalStatusKind::Queued => paint.paint_computing_stale_border(scene, aff, &rect, cam.zoom, theme.node_stroke_stale),
+         DagNodeEvalStatusKind::Error => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🧭️host/🧪️tests/🖼️scene-pictures/🦀️.rs	2026-12-23 21:46:18
+@@ -43,6 +43,7 @@
+         inputs: ports(value, "inputs"),
+         outputs: ports(value, "outputs"),
+         mode: text_of(value, "mode"),
++        state: text_of(value, "state").map(|id| [DagNodeState::Bypassed, DagNodeState::Disabled].into_iter().find(|state| state.id() == id).map(|state| DagStateFact { state, word: dag_node_state_word(&text_of(value, "locale").unwrap_or_else(|| "en".into()), state) }).expect("state")),
+         shape: text_of(value, "shape").map(|id| DagNodeShape::from_id(&id).expect("shape")),
+         cluster: value.get("cluster").map(|cluster| DagClusterPicture { nodes: serde_json::from_value(cluster["nodes"].clone()).expect("cluster") }),
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs	2026-12-23 21:46:10
+@@ -2,13 +2,6 @@
+ 
+ use super::*;
+ 
+-/// 🚦️ The parameter a node keeps its state in: metadata, never an input, changed by the widget change that sets it.
+-pub const NODE_STATE_PARAM: &str = "$state";
+-/// 🔀️ The state of a node that passes its input through.
+-pub const NODE_BYPASSED: &str = "bypassed";
+-/// ⛔️ The state of a node that gives nothing.
+-pub const NODE_DISABLED: &str = "disabled";
+-
+ /// 🚧️ The blocked ports of any widget of one borrowed graph: the graph is indexed once and compiled at most once.
+ pub struct FlowBlockedPorts<'a>{
+     host_snapshot:&'a dyn FlowSnapshotSource,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧱️flow-host-model/🦀️.rs	2026-12-23 21:46:10
+@@ -78,7 +78,7 @@
+ pub use error_words::flow_error_text;
+ #[path = "../🧾️node-facts/🏠️host-glue/🦀️.rs"]
+ mod node_facts;
+-pub use semio_os_flow_host_node_facts::{flow_distinct_names, flow_label_nodes, flow_node_names, FlowNameSource};
++pub use semio_os_flow_host_node_facts::{flow_distinct_names, flow_label_nodes, flow_node_names, FlowNameSource, NODE_BYPASSED, NODE_DISABLED, NODE_STATE_PARAM};
+ 
+ #[path = "../📐️widget-size/🦀️.rs"]
+ mod widget_size;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs	2026-12-23 21:46:10
+@@ -3,10 +3,17 @@
+ use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, OperatorInfo, Value};
+ use semio_framework_artifact_flow_flow::{artifact::*, function_mode, node_extension, widget_id_for, FlowGraphIndex};
+ use semio_os_flow_operators::extensions::schema::{FlowControlKind, FlowExtensionSurface, FlowText};
+-use semio_os_infinite_board_dag_model::{dag_extension_missing_error, dag_function_mode_word, dag_widget_kind_word, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagNodeShape, DagPortFacts};
++use semio_os_infinite_board_dag_model::{dag_extension_missing_error, dag_function_mode_word, dag_node_state_word, dag_widget_kind_word, DagNodeState, DagStateFact, DagControlFact, DagControlKind, DagErrorFact, DagNodeFacts, DagNodeShape, DagPortFacts};
+ use semio_os_infinite_directed_presentation::{DagNodeSpec, IoPortSpec};
+ use std::collections::{BTreeMap, BTreeSet};
+ 
++/// 🚦️ The parameter a node keeps its state in: metadata, never an input, changed by the widget change that sets it.
++pub const NODE_STATE_PARAM: &str = "$state";
++/// 🔀️ The state of a node that passes its input through.
++pub const NODE_BYPASSED: &str = "bypassed";
++/// ⛔️ The state of a node that gives nothing.
++pub const NODE_DISABLED: &str = "disabled";
++
+ const PREVIEW_CHARS: usize = 80;
+ const SHORT_ERROR_CHARS: usize = 24;
+ 
+@@ -140,6 +147,12 @@
+         if neuron_kind == neural_engine::CALL_KIND {
+             facts.mode = self.mode_word(params);
+         }
++        let state = match params.get(NODE_STATE_PARAM).and_then(Value::as_atom).and_then(Atom::as_str) {
++            Some(NODE_BYPASSED) => Some(DagNodeState::Bypassed),
++            Some(NODE_DISABLED) => Some(DagNodeState::Disabled),
++            _ => None,
++        };
++        facts.state = state.map(|state| DagStateFact { state, word: dag_node_state_word(self.locale.unwrap_or_default(), state) });
+         facts.shape = match neuron_kind.as_str() {
+             neural_engine::CALL_KIND => Some(DagNodeShape::Call),
+             "artifact.read" => Some(DagNodeShape::ArtifactRead),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🟦️.test.ts	2026-12-23 21:50:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🟦️.test.ts	2026-12-23 21:50:31
+@@ -2,6 +2,7 @@
+ 
+ import { describe, expect, it } from "vitest";
+ import fixture from "../../🧫️fixtures/🔣️.json";
++import translations from "../../../../../♾️infinite/🎲️board/🔌️ports/➡️directed/🕸️dag/🗃️model/🌐️translations/🔣️.json";
+ 
+ type Source = { readonly label: string | null; readonly word: string; readonly inputs: readonly number[] };
+ 
+@@ -35,4 +36,10 @@
+       expect(new Set(names).size).toBe(names.length);
+     });
+   }
++});
++
++describe("flow node state words", () => {
++  it.each(fixture.states)("$state in $locale", ({ state, locale, word }) => {
++    expect((translations.state as Record<string, Record<string, string>>)[state]![locale] ?? "").toBe(word);
++  });
+ });
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🦀️.rs	2026-12-23 21:50:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧪️tests/🧾️facts/🦀️.rs	2026-12-23 21:50:26
+@@ -3,7 +3,7 @@
+ use neural_engine::Value;
+ use semio_framework_value::FromValue;
+ use semio_os_flow_host_node_facts::*;
+-use semio_os_infinite_board_dag_model::{dag_function_mode_word, DagPortFacts};
++use semio_os_infinite_board_dag_model::{dag_function_mode_word, dag_node_state_word, DagNodeState, DagPortFacts};
+ 
+ const FIXTURE: &str = include_str!("../../🧫️fixtures/🔣️.json");
+ 
+@@ -23,6 +23,10 @@
+         let found = flow_evaluation_error(case["message"].as_str().expect("message"));
+         assert_eq!(found.short, case["short"].as_str().expect("short"));
+         assert!(!found.persistent);
++    }
++    for case in fixture["states"].as_array().expect("states") {
++        let state = [(NODE_BYPASSED, DagNodeState::Bypassed), (NODE_DISABLED, DagNodeState::Disabled)].into_iter().find(|(id, _)| case["state"] == *id).map(|(_, state)| state).expect("state");
++        assert_eq!(dag_node_state_word(case["locale"].as_str().expect("locale"), state), case["word"].as_str().expect("word"), "{case}");
+     }
+     for case in fixture["modes"].as_array().expect("modes") {
+         assert_eq!(dag_function_mode_word(case["locale"].as_str().expect("locale"), case["mode"].as_str().expect("mode")), case["word"].as_str().expect("word"), "{case}");
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧫️fixtures/🔣️.json	2026-12-23 21:50:19
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🧫️fixtures/🔣️.json	2026-12-23 21:50:26
+@@ -11,6 +11,13 @@
+     { "message": "missing input: a", "short": "missing input: a" },
+     { "message": "cardinality violation: too many items\nsecond line", "short": "cardinality violation: t" }
+   ],
++  "states": [
++    {"state": "bypassed", "locale": "en", "word": "bypassed"},
++    {"state": "bypassed", "locale": "de", "word": "übersprungen"},
++    {"state": "disabled", "locale": "en", "word": "disabled"},
++    {"state": "disabled", "locale": "de", "word": "deaktiviert"},
++    {"state": "disabled", "locale": "fr", "word": ""}
++  ],
+   "modes": [
+     {"mode": "each", "locale": "en", "word": "each"},
+     {"mode": "each", "locale": "de", "word": "je"},
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts	2026-12-23 21:49:44
+@@ -10,7 +10,7 @@
+ import { dagContentBounds, dagFitCamera, dagWorldToScreen, parseDagMinimapWidgetOccluder } from "../🖼️dag-overlays/🟦️.tsx";
+ import { flowJsonText, nodeGraphInputDecodeControl, publishNodeGraphSelection, type GraphKeyboardPort } from "../🧰️graph-core/🟦️.ts";
+ import { observeFlowTask, readFlowTask, setFlowSessionHover } from "../🔄️flow-session-sync/🟦️.ts";
+-import { previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
++import { nodeStateArgs, previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
+ import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
+ import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
+ 
+@@ -150,6 +150,12 @@
+           const toggle = previewToggleArgs(scene.previewOffJson, targets);
+           if (!toggle) return false;
+           dispatch("setPreviewOff", toggle);
++          return true;
++        }
++        case "state": {
++          const request = editable ? nodeStateArgs(scene.capabilitiesJson, targets, intent.state) : null;
++          if (!request) return false;
++          dispatch("setNodeState", request);
+           return true;
+         }
+         case "delete":
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts	2026-12-23 21:49:44
+@@ -5,6 +5,9 @@
+ 
+ export type GraphKeyPress = { readonly key: string; readonly code?: string; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean; readonly altKey: boolean };
+ 
++/** 🚦️ The states a person switches a node into. */
++export type GraphNodeSwitch = "bypassed" | "disabled";
++
+ export type GraphKeyIntent =
+   | { readonly kind: "zoom"; readonly direction: 1 | -1 }
+   | { readonly kind: "fit"; readonly scope: "all" | "selection" }
+@@ -17,6 +20,7 @@
+   | { readonly kind: "rename" }
+   | { readonly kind: "tidy" }
+   | { readonly kind: "preview" }
++  | { readonly kind: "state"; readonly state: GraphNodeSwitch }
+   | { readonly kind: "search" }
+   | { readonly kind: "menu" };
+ 
+@@ -32,6 +36,12 @@
+   return { ids: targets, value: !targets.every((id) => off.has(id)) };
+ }
+ 
++/** 🚦️ The `setNodeState` arguments for `targets`, or `null` when the surface offers no node states or nothing is targeted. The command toggles the state off when every target holds it. */
++export function nodeStateArgs(capabilitiesJson: string | null | undefined, targets: readonly string[], state: GraphNodeSwitch): { readonly ids: readonly string[]; readonly state: GraphNodeSwitch } | null {
++  const offered = (JSON.parse(capabilitiesJson || "{}") as { readonly nodeStates?: unknown }).nodeStates === true;
++  return offered && targets.length > 0 ? { ids: targets, state } : null;
++}
++
+ /** 🗝️ The intent of one press; `null` leaves it to the diagram keyboard law, the shell or the browser. */
+ export function graphKeyIntent(press: GraphKeyPress): GraphKeyIntent | null {
+   const modified = press.ctrlKey || press.metaKey;
+@@ -56,6 +66,8 @@
+   if (press.shiftKey && press.key.toLowerCase() === "l") return { kind: "tidy" };
+   if (press.key === "Delete" || press.key === "Backspace") return { kind: "delete" };
+   if (!press.shiftKey && press.key.toLowerCase() === "p") return { kind: "preview" };
++  if (!press.shiftKey && press.key.toLowerCase() === "b") return { kind: "state", state: "bypassed" };
++  if (!press.shiftKey && press.key.toLowerCase() === "d") return { kind: "state", state: "disabled" };
+   if (press.key === "/" || press.key === "f" || press.key === "F") return { kind: "search" };
+   return null;
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧪️tests/🟦️.test.ts	2026-12-23 21:49:44
+@@ -4,7 +4,7 @@
+ import { fireEvent } from "@testing-library/react";
+ import { describe, expect, it } from "vitest";
+ import fixture from "../🧫️fixtures/🔣️.json";
+-import { graphKeyIntent, previewToggleArgs } from "../🟦️.ts";
++import { graphKeyIntent, nodeStateArgs, previewToggleArgs } from "../🟦️.ts";
+ 
+ describe("node graph keys", () => {
+   it.each(fixture.presses)("$press", ({ press, intent }) => {
+@@ -13,6 +13,10 @@
+     target.addEventListener("keydown", (event) => (seen = graphKeyIntent(event)));
+     fireEvent.keyDown(target, press);
+     expect(seen).toEqual(intent);
++  });
++
++  it.each(fixture.nodeStates)("$name", ({ capabilities, targets, ids }) => {
++    expect(nodeStateArgs(JSON.stringify(capabilities), targets, "bypassed")).toEqual(ids === null ? null : { ids, state: "bypassed" });
+   });
+ 
+   it.each(fixture.previewToggles)("$name", ({ off, targets, value }) => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🧫️fixtures/🔣️.json	2026-12-23 21:49:44
+@@ -17,6 +17,10 @@
+     { "press": { "key": "F2" }, "intent": { "kind": "rename" } },
+     { "press": { "key": "L", "shiftKey": true }, "intent": { "kind": "tidy" } },
+     { "press": { "key": "p" }, "intent": { "kind": "preview" } },
++    { "press": { "key": "b" }, "intent": { "kind": "state", "state": "bypassed" } },
++    { "press": { "key": "d" }, "intent": { "kind": "state", "state": "disabled" } },
++    { "press": { "key": "B", "shiftKey": true }, "intent": null },
++    { "press": { "key": "b", "ctrlKey": true }, "intent": null },
+     { "press": { "key": "g" }, "intent": null },
+     { "press": { "key": "f" }, "intent": { "kind": "search" } },
+     { "press": { "key": "/" }, "intent": { "kind": "search" } },
+@@ -32,6 +36,11 @@
+     { "press": { "key": "x", "metaKey": true }, "intent": null },
+     { "press": { "key": "f", "ctrlKey": true }, "intent": null },
+     { "press": { "key": "0", "ctrlKey": true }, "intent": null }
++  ],
++  "nodeStates": [
++    { "name": "an offering surface names its targets", "capabilities": { "nodeStates": true }, "targets": ["box", "circle"], "ids": ["box", "circle"] },
++    { "name": "nothing targeted switches nothing", "capabilities": { "nodeStates": true }, "targets": [], "ids": null },
++    { "name": "a surface without node states is left alone", "capabilities": { "previewToggle": true }, "targets": ["box"], "ids": null }
+   ],
+   "previewToggles": [
+     { "name": "a shown node goes off", "off": [], "targets": ["box"], "value": true },
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx	2026-12-23 21:49:44
+@@ -8,7 +8,7 @@
+ import { catalogueText } from "../🧩️extension-texts/🟦️.ts";
+ import { portHandleId, portLabel } from "../🧰️graph-core/🟦️.ts";
+ 
+-export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped";
++export type GraphNodeState = "ok" | "queued" | "computing" | "error" | "blocked" | "skipped" | "bypassed" | "disabled";
+ 
+ export type GraphOutlinePort = { readonly name: string; readonly direction: "in" | "out"; readonly peers: readonly string[] };
+ /** 📊️ One computed output: the first values, how many items a list holds (`null` for one value) and the type with its unit. */
+@@ -84,7 +84,13 @@
+   else lists.set(key, [entry]);
+ }
+ 
+-/** 🌳️ The outline of one scene. A node's kind is its document widget's, its value the input a person set, its state the evaluation's. */
++/** 🚦️ The state a person put a node in: the `$state` parameter of its document widget. */
++function switched(widget: Widget | undefined): "bypassed" | "disabled" | null {
++  const state = (widget as { readonly params?: { readonly $state?: unknown } } | undefined)?.params?.$state;
++  return state === "bypassed" || state === "disabled" ? state : null;
++}
++
++/** 🌳️ The outline of one scene. A node's kind is its document widget's, its value the input a person set, its state the evaluation's, unless a person switched it off or past: then that. A bypassed node that fails keeps the failure. */
+ export function graphOutline(scene: NodeGraphScene, texts?: GraphOutlineTexts): GraphOutline {
+   const snapshot = parseObject(scene.hostSnapshotJson);
+   const widgets = new Map((Array.isArray(snapshot.widgets) ? (snapshot.widgets as Widget[]) : []).map((widget) => [String(widget.id), widget]));
+@@ -120,8 +126,10 @@
+     const widget = widgets.get(node.id);
+     const status = statuses[node.id];
+     const reported: GraphNodeState = status?.status === "queued" || status?.status === "computing" || status?.status === "error" || status?.status === "blocked" ? status.status : "ok";
+-    const state: GraphNodeState = halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
+-    const outputs = state === "ok" ? Object.entries(rows[node.id]?.out ?? {}) : [];
++    const evaluation: GraphNodeState = halted && (reported === "queued" || reported === "computing") ? "skipped" : reported;
++    const chosen = switched(widget);
++    const state: GraphNodeState = chosen === "disabled" || (chosen === "bypassed" && evaluation === "ok") ? chosen : evaluation;
++    const outputs = state === "ok" || state === "bypassed" ? Object.entries(rows[node.id]?.out ?? {}) : [];
+     return {
+       id: node.id,
+       name: names.get(node.id)!,
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🐘️scale.test.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🐘️scale.test.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🐘️scale.test.tsx	2026-12-23 21:51:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🐘️scale.test.tsx	2026-12-23 21:51:55
+@@ -11,7 +11,7 @@
+ const labels: GraphOutlineLabels = {
+   nodes: "Node list", wires: "Connection list", problems: "Problems", input: "input", output: "output", open: "not connected", value: "value", result: "result", items: "items", more: "more", previous: "Previous entries", next: "Next entries", of: "of", all: "All ports and connections",
+   kinds: { node: "node" },
+-  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed" },
++  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed", bypassed: "bypassed", disabled: "disabled" },
+ };
+ 
+ const COUNT = 2000;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx	2026-12-23 21:50:13
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx	2026-12-23 21:50:13
+@@ -12,7 +12,7 @@
+ const labels: GraphOutlineLabels = {
+   nodes: "Node list", wires: "Connection list", problems: "Problems", input: "input", output: "output", open: "not connected", value: "value", result: "result", items: "items", more: "more", previous: "Previous entries", next: "Next entries", of: "of", all: "All ports and connections",
+   kinds: { node: "node", inputSlider: "slider", neuron: "operator" },
+-  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed" },
++  states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed", bypassed: "bypassed", disabled: "disabled" },
+ };
+ 
+ afterEach(cleanup);
+@@ -31,6 +31,17 @@
+ 
+   it("summarises computed values with their type and unit", () => {
+     for (const row of fixture.results) expect(resultText(outlineResult(row.port, row.value), labels)).toBe(row.expected);
++  });
++
++  it("states a switched node in words and lists no problem for a disabled one", () => {
++    for (const row of fixture.switched) {
++      const scene = { ...fixture.scene, hostSnapshotJson: JSON.stringify({ widgets: [{ id: "n", kind: "inputSlider", value: 3 }, { id: "m", kind: "neuron", params: { $state: row.state } }] }), statusJson: JSON.stringify({ n: { status: "ok" }, m: { status: row.status } }) };
++      expect(graphOutline(scene).nodes[1]!.state, row.name).toBe(row.expected);
++      const { container } = render(<GraphAccessibleOutline scene={scene} labels={labels} onFocusNode={() => {}} />);
++      expect(computeAccessibleName(container.querySelector('[data-graph-outline-node="m"] > button')!)).toContain(labels.states[row.expected as GraphNodeState]);
++      expect(container.querySelector("[data-graph-problems]") !== null, row.name).toBe(row.expected === "error");
++      cleanup();
++    }
+   });
+ 
+   it("states a cancelled node as not computed", () => {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json	2026-12-23 21:50:13
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json	2026-12-23 21:50:13
+@@ -249,5 +249,31 @@
+       ],
+       "expected": "A, error, broken; B, sum 1; C, sum 2; 2 more"
+     }
++  ],
++  "switched": [
++    {
++      "name": "a bypassed node passes through",
++      "state": "bypassed",
++      "status": "ok",
++      "expected": "bypassed"
++    },
++    {
++      "name": "a bypassed node with nothing to pass stays a problem",
++      "state": "bypassed",
++      "status": "error",
++      "expected": "error"
++    },
++    {
++      "name": "a disabled node is a choice, not a problem",
++      "state": "disabled",
++      "status": "error",
++      "expected": "disabled"
++    },
++    {
++      "name": "an active node reads as evaluated",
++      "state": "active",
++      "status": "error",
++      "expected": "error"
++    }
+   ]
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx	2026-12-23 21:45:34
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx	2026-12-23 21:49:44
+@@ -259,7 +259,7 @@
+   const outlineLabels: GraphOutlineLabels = {
+     nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"),
+     kinds: { node: useLabel("ui.nodeGraph.kind.node"), neuron: useLabel("ui.nodeGraph.kind.neuron"), inputSlider: useLabel("ui.nodeGraph.kind.inputSlider"), inputNote: useLabel("ui.nodeGraph.kind.inputNote"), inputImage: useLabel("ui.nodeGraph.kind.inputImage"), variable: useLabel("ui.nodeGraph.kind.variable"), outputPreview: useLabel("ui.nodeGraph.kind.outputPreview"), outputAction: useLabel("ui.nodeGraph.kind.outputAction"), outputExport: useLabel("ui.nodeGraph.kind.outputExport"), cluster: useLabel("ui.nodeGraph.kind.cluster") },
+-    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
++    states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped"), bypassed: useLabel("ui.nodeGraph.state.bypassed"), disabled: useLabel("ui.nodeGraph.state.disabled") },
+   };
+   const outlineActionLabels = { duplicate: useLabel("ui.nodeGraph.duplicate"), group: useLabel("ui.nodeGraph.group"), ungroup: useLabel("ui.nodeGraph.ungroup"), rename: useLabel("ui.nodeGraph.renameCluster"), openCluster: useLabel("ui.nodeGraph.openCluster"), openDefinition: useLabel("ui.nodeGraph.openDefinition") };
+   const connectionLabels = { open: useLabel("ui.nodeGraph.connectPorts"), sourceNode: useLabel("ui.nodeGraph.sourceNode"), sourcePort: useLabel("ui.nodeGraph.sourcePort"), targetNode: useLabel("ui.nodeGraph.targetNode"), targetPort: useLabel("ui.nodeGraph.targetPort"), choose: useLabel("ui.nodeGraph.choosePort"), connect: useLabel("ui.nodeGraph.connect"), cancel: useLabel("ui.nodeGraph.cancelConnection"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), connections: useLabel("ui.nodeGraph.connections"), disconnect: useLabel("ui.nodeGraph.disconnect"), connected: useLabel("ui.nodeGraph.connected"), disconnected: useLabel("ui.nodeGraph.disconnected"), cancelled: useLabel("ui.nodeGraph.connectionCancelled") };

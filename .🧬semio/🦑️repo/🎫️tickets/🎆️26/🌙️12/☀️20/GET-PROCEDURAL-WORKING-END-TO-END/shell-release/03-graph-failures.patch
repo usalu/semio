@@ -1,0 +1,268 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -740,6 +740,10 @@
+       readonly evaluationOf: UiLabelValue;
+       readonly cancelEvaluation: UiLabelValue;
+       readonly evaluateAgain: UiLabelValue;
++      readonly unavailable: UiLabelValue;
++      readonly extensionFailed: UiLabelValue;
++      readonly retry: UiLabelValue;
++      readonly reload: UiLabelValue;
+       readonly provisional: UiLabelValue;
+       readonly kind: {
+         readonly node: UiLabelValue;
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -276,6 +276,10 @@
+     evaluationOf: { label: { normal: "von", beginner: "von" } },
+     cancelEvaluation: { label: { normal: "Abbrechen", beginner: "Auswertung abbrechen" } },
+     evaluateAgain: { label: { normal: "Erneut auswerten", beginner: "Noch einmal auswerten" } },
++    unavailable: { label: { normal: "Der Graph kann nicht angezeigt werden.", beginner: "Der Graph kann nicht angezeigt werden." } },
++    extensionFailed: { label: { normal: "Knoten konnten nicht berechnet werden, weil eine Erweiterung nicht geladen oder ausgeführt werden konnte", beginner: "Einige Knoten konnten nicht berechnet werden, weil eine Erweiterung nicht geladen oder ausgeführt werden konnte" } },
++    retry: { label: { normal: "Erneut versuchen", beginner: "Noch einmal versuchen" } },
++    reload: { label: { normal: "Seite neu laden", beginner: "Seite neu laden" } },
+     provisional: { label: { normal: "vorläufig", beginner: "vorläufig" } },
+     kind: {
+       node: { label: { normal: "Knoten", beginner: "Knoten" } },
+@@ -593,6 +597,10 @@
+     evaluationOf: { label: { normal: "of", beginner: "of" } },
+     cancelEvaluation: { label: { normal: "Cancel", beginner: "Cancel evaluation" } },
+     evaluateAgain: { label: { normal: "Evaluate again", beginner: "Evaluate again" } },
++    unavailable: { label: { normal: "The graph cannot be shown.", beginner: "The graph cannot be shown." } },
++    extensionFailed: { label: { normal: "Nodes could not be computed because an extension failed to load or run", beginner: "Some nodes could not be computed because an extension failed to load or run" } },
++    retry: { label: { normal: "Try again", beginner: "Try again" } },
++    reload: { label: { normal: "Reload the page", beginner: "Reload the page" } },
+     provisional: { label: { normal: "provisional", beginner: "provisional" } },
+     kind: {
+       node: { label: { normal: "node", beginner: "node" } },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🟦️.tsx
+@@ -99,6 +99,7 @@
+       await installPageRuntimeAssets(core);
+       return browser.createFlowBrowserRuntime({ source: exports, bindings: core });
+     });
++    flowSessionPromise.catch(() => (flowSessionPromise = null));
+   }
+   const runtime = await flowSessionPromise;
+   return runtime.openSession();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -12,6 +12,7 @@
+ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { dispatchInvokeExtensionEffect } from "../../🔌️extension-runtime/🟦️.ts";
++import { reportGraphFailure } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
+ import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
+@@ -129,6 +130,7 @@
+     if (sealedInstancesRef.current.sealed(requesterHandle, requester.pluginId, requester.instanceId)) return;
+     if (isPluginInstanceRetiredV1(error)) return;
+     console.error(`[os-shell] extension ${extensionId}.${capability} request ${req} failed after its dispatch`, error);
++    reportGraphFailure({ kind: "extension", id: extensionId, code: "extension.invoke-failed" });
+   }).finally(releaseExtensionWork);
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
+@@ -3,6 +3,7 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | ShellHost}, which re-exports every public name below so import specifiers stay unchanged.
+  */
+ 
++import { reportGraphFailure, resolveGraphFailure } from "../../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ import { SemioFaultError, type Effect, type Fault, type InvocationResponse } from "@semio-tech/framework";
+ import { encodeFaultPack } from "@semio-tech/framework/packs";
+ import { type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+@@ -161,6 +162,7 @@
+     }
+     completion.assertActive();
+     outcome = { ok: raw };
++    resolveGraphFailure("extension", extensionId);
+   } catch (error) {
+     completion.assertActive();
+     const fault: Fault = error instanceof SemioFaultError ? error.fault : isShardLostError(error) ? {
+@@ -170,6 +172,7 @@
+       origin: "os", code: "extension.invoke-failed", severity: "error", message: error instanceof Error ? error.message : String(error),
+       scope: { pluginId: extensionId, instanceId: String(instanceId) }, retryable: false,
+     };
++    if (fault.code !== "extension.request-cancelled") reportGraphFailure({ kind: "extension", id: extensionId, code: fault.code });
+     outcome = { fault: encodeFaultPack(fault) };
+   }
+   completion.assertActive();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -58,6 +58,8 @@
+ import { WasmGraphSurface } from "./🧭️wasm-graph-surface/🟦️.tsx";
+ import { GraphAccessibleOutline, type GraphOutlineActions, type GraphOutlineLabels } from "./♿️outline/🟦️.tsx";
+ import { graphEvaluation, GraphEvaluationBar, type GraphEvaluationLabels } from "./⏳️evaluation/🟦️.tsx";
++import { failedStatusJson, graphFailures, retryGraphFailures, subscribeGraphFailures } from "./🧯️failure/🟦️.ts";
++import { GraphFailureNotice, graphFailureText, type GraphFailureLabels } from "./🧯️failure/🟦️.tsx";
+ import { GraphProvisionalMarks, provisionalMarks, provisionalNodes } from "./✋️provisional/🟦️.tsx";
+ import { useFlowKeys } from "./⌨️flow-keys/🟦️.ts";
+ import { useFlowViewTools } from "./🪟️view-tools/🟦️.ts";
+@@ -242,7 +244,22 @@
+ export function NodeGraphHost({ node, onAction: onDocumentAction, requestContextMenu }: ComponentSceneHostProps) {
+   const appCatalogue = useAppCatalogue();
+   const levels = useClusterLevels(node.nodeGraph, appCatalogue?.operators, onDocumentAction, node.controllerId, node.surfaceId);
+-  const { scene, onAction } = levels;
++  const { onAction } = levels;
++  const failureLabels: GraphFailureLabels = { surface: useLabel("ui.nodeGraph.unavailable"), extension: useLabel("ui.nodeGraph.extensionFailed"), retry: useLabel("ui.nodeGraph.retry"), reload: useLabel("ui.nodeGraph.reload") };
++  const { failures } = React.useSyncExternalStore(subscribeGraphFailures, graphFailures, graphFailures);
++  const shownFailures = useMemo(() => failures.filter((failure) => failure.kind === "extension" || failure.id === node.surfaceId), [failures, node.surfaceId]);
++  const extensionFailure = shownFailures.find((failure) => failure.kind === "extension");
++  const failedStatus = extensionFailure && levels.scene ? failedStatusJson(levels.scene.statusJson, graphFailureText(extensionFailure, failureLabels)) : null;
++  const scene = useMemo(() => (levels.scene && failedStatus ? { ...levels.scene, statusJson: failedStatus } : levels.scene), [levels.scene, failedStatus]);
++  const halted = useRef(false);
++  const running = levels.scene ? graphEvaluation(levels.scene) : null;
++  useEffect(() => {
++    if (!extensionFailure) halted.current = false;
++    else if (!halted.current && running?.phase === "running") {
++      halted.current = true;
++      onAction({ controllerId: node.controllerId, action: running.cancel, args: { surfaceId: node.surfaceId } });
++    }
++  }, [extensionFailure, running?.phase, running?.cancel, onAction, node.controllerId, node.surfaceId]);
+   const inCluster = levels.crumbs.length > 0;
+   const clusterPathLabels: ClusterPathLabels = { path: useLabel("ui.nodeGraph.clusterPath"), root: useLabel("ui.nodeGraph.clusterRoot"), readOnly: useLabel("ui.nodeGraph.clusterReadOnly"), addInput: useLabel("ui.nodeGraph.clusterAddInput"), addOutput: useLabel("ui.nodeGraph.clusterAddOutput"), item: useLabel("ui.nodeGraph.clusterItem"), previousItem: useLabel("ui.nodeGraph.clusterPreviousItem"), nextItem: useLabel("ui.nodeGraph.clusterNextItem"), round: useLabel("ui.nodeGraph.clusterRound"), previousRound: useLabel("ui.nodeGraph.clusterPreviousRound"), nextRound: useLabel("ui.nodeGraph.clusterNextRound"), loading: useLabel("ui.nodeGraph.clusterValuesLoading"), cancel: useLabel("ui.nodeGraph.clusterValuesCancel"), ports: useLabel("ui.nodeGraph.clusterPorts"), inputs: useLabel("ui.nodeGraph.clusterInputs"), outputs: useLabel("ui.nodeGraph.clusterOutputs"), portName: useLabel("ui.nodeGraph.clusterPortName"), list: useLabel("ui.nodeGraph.clusterPortList"), moveUp: useLabel("ui.nodeGraph.clusterPortUp"), moveDown: useLabel("ui.nodeGraph.clusterPortDown"), remove: useLabel("ui.nodeGraph.clusterPortRemove") };
+   const editable = scene?.editable ?? true;
+@@ -367,6 +384,7 @@
+         <DiagramGraphFallback scene={scene} node={node} editable={editable} parsedNodes={parsedNodes} parsedEdges={parsedEdges} findItems={findItems} requestContextMenu={requestContextMenu} onAction={onAction} />
+       )}
+       {evaluation && <GraphEvaluationBar evaluation={evaluation} labels={evaluationLabels} onAction={dispatch} />}
++      <GraphFailureNotice failures={shownFailures} labels={failureLabels} onRetry={() => { retryGraphFailures(); if (running) dispatch(running.run); }} />
+       <ClusterPathBar levels={levels} editable={editable} labels={clusterPathLabels} />
+       <PresencePeersOverlay peers={presencePeers} />
+     </div>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️flow-session-attach/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🔌️flow-session-attach/🟦️.ts
+@@ -3,7 +3,8 @@
+  * 🧱️ Child hook module of {@link ../🟦️.tsx | FlowGraphCanvasHost}: `useFlowSessionAttach` runs the original statements in order and returns the bindings later hooks and the render read; the component merges them into the shared core object.
+  */
+ 
+-import { useCallback, useEffect } from "../../⚛️react-port/🟦️.ts";
++import { useCallback, useEffect, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
++import { graphFailures, reportGraphFailure, resolveGraphFailure, subscribeGraphFailures } from "../🧯️failure/🟦️.ts";
+ import { EASED_SURFACE_TRAILING_WINDOW_MS, createDemandFrameScheduler } from "@semio-tech/framework/canvas/react-renderer";
+ import { nodeGraphActions } from "@semio-tech/framework";
+ import { createFlowSession } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
+@@ -34,6 +35,7 @@
+     sceneSignature, sceneRef, dispatchRef, isGestureActive, deferredSceneRef, applyDeferredSceneRef, paintOverlays,
+     renderFlow, syncSurfaceSize, interactionLedger, emitInteractionState
+   } = core;
++  const { epoch } = useSyncExternalStore(subscribeGraphFailures, graphFailures, graphFailures);
+   useEffect(() => {
+     let cancelled = false;
+     const retire = (session: NonNullable<typeof sessionRef.current>) => {
+@@ -49,17 +51,21 @@
+       }
+       interactionLedger.retire();
+       sessionRef.current = session;
++      resolveGraphFailure("surface", surfaceId);
+       setSessionReady(true);
+     }, (error: unknown) => {
+-      if (!cancelled) console.error(`[flow] session unavailable on ${surfaceId}`, error);
++      if (cancelled) return;
++      console.error(`[flow] session unavailable on ${surfaceId}`, error);
++      reportGraphFailure({ kind: "surface", id: surfaceId, code: "graph.session-unavailable" });
+     });
+     return () => {
+       cancelled = true;
+       const session = sessionRef.current;
+       sessionRef.current = null;
++      setSessionReady(false);
+       if (session) retire(session);
+     };
+-  }, [interactionLedger, surfaceId]);
++  }, [epoch, interactionLedger, surfaceId]);
+ 
+   useEffect(() => {
+     if (!sessionReady) return;
+@@ -127,7 +133,9 @@
+         };
+       })
+       .catch((error: unknown) => {
+-        if (!cancelled) console.error(`[flow] canvas attach refused on ${surfaceId}`, error);
++        if (cancelled) return;
++        console.error(`[flow] canvas attach refused on ${surfaceId}`, error);
++        reportGraphFailure({ kind: "surface", id: surfaceId, code: "graph.attach-refused" });
+       });
+     return () => {
+       cancelled = true;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
+@@ -0,0 +1,48 @@
++/** 🧯️ Failures the host saw while serving a graph: an extension that could not answer and a graph window that could not open. A graph reads them to say so instead of waiting for an answer that will not come.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++export type GraphFailure = { readonly kind: "extension" | "surface"; readonly id: string; readonly code: string };
++export type GraphFailures = { readonly failures: readonly GraphFailure[]; readonly epoch: number };
++
++let state: GraphFailures = { failures: [], epoch: 0 };
++const listeners = new Set<() => void>();
++
++function publish(next: GraphFailures): void {
++  state = next;
++  for (const listener of listeners) listener();
++}
++
++export const graphFailures = (): GraphFailures => state;
++
++export function subscribeGraphFailures(listener: () => void): () => void {
++  listeners.add(listener);
++  return () => void listeners.delete(listener);
++}
++
++export function reportGraphFailure(failure: GraphFailure): void {
++  if (state.failures.some((entry) => entry.kind === failure.kind && entry.id === failure.id && entry.code === failure.code)) return;
++  publish({ ...state, failures: [...state.failures.filter((entry) => entry.kind !== failure.kind || entry.id !== failure.id), failure] });
++}
++
++export function resolveGraphFailure(kind: GraphFailure["kind"], id: string): void {
++  if (state.failures.some((entry) => entry.kind === kind && entry.id === id)) publish({ ...state, failures: state.failures.filter((entry) => entry.kind !== kind || entry.id !== id) });
++}
++
++/** 🔁️ Forgets every failure and asks the failed windows to open again. */
++export function retryGraphFailures(): void {
++  publish({ failures: [], epoch: state.epoch + 1 });
++}
++
++/** 🛑️ The node statuses with every node still waiting marked as failed; `null` when none waits. */
++export function failedStatusJson(statusJson: string | null | undefined, message: string): string | null {
++  let statuses: Record<string, { status?: string; message?: string }>;
++  try {
++    statuses = JSON.parse(statusJson ?? "{}") as typeof statuses;
++  } catch {
++    return null;
++  }
++  const waiting = Object.keys(statuses ?? {}).filter((id) => statuses[id]?.status === "queued" || statuses[id]?.status === "computing");
++  return waiting.length ? JSON.stringify({ ...statuses, ...Object.fromEntries(waiting.map((id) => [id, { ...statuses[id], status: "error", message }])) }) : null;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
+@@ -0,0 +1,25 @@
++/** 🚨️ Says in the graph window why nodes or the whole graph are missing, and offers to try again or to reload.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++import type { GraphFailure } from "./🟦️.ts";
++
++export type GraphFailureLabels = { readonly surface: string; readonly extension: string; readonly retry: string; readonly reload: string };
++
++export function graphFailureText(failure: GraphFailure, labels: GraphFailureLabels): string {
++  return failure.kind === "surface" ? labels.surface : `${labels.extension} (${failure.id})`;
++}
++
++export function GraphFailureNotice({ failures, labels, onRetry }: { readonly failures: readonly GraphFailure[]; readonly labels: GraphFailureLabels; readonly onRetry: () => void }) {
++  if (!failures.length) return null;
++  const reload = failures.some((failure) => failure.code === "extension.missing");
++  return (
++    <div role="alert" data-graph-failure={failures[0]!.kind} className="flex flex-col items-center gap-2 rounded border border-border bg-background p-2 text-center text-xs text-foreground shadow" style={{ position: "absolute", bottom: "2.5rem", left: "50%", transform: "translateX(-50%)", width: "max-content", maxWidth: "calc(100% - 1rem)", zIndex: 45 }}>
++      {failures.map((failure) => <span key={`${failure.kind}:${failure.id}`}>{graphFailureText(failure, labels)}</span>)}
++      <button type="button" className="rounded border border-border p-2 hover:bg-active-base" onClick={() => (reload ? window.location.reload() : onRetry())}>
++        {reload ? labels.reload : labels.retry}
++      </button>
++    </div>
++  );
++}

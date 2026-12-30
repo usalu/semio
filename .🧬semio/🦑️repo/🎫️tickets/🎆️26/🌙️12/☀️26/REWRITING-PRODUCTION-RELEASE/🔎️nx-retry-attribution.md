@@ -1,0 +1,15 @@
+# Nx retry attribution investigation
+
+The descriptor run 20261229T142032330Z-42466-lx710d printed an Nx stream header for `@semio-tech/os-plugin-describe-rs:build:prototype`, followed by project-prefixed output including Rust error E0432. The failed-task footer named the full target. The last project-prefixed child-failure line was approximately 15 KB before the footer, but the task header was approximately 3.8 MB earlier and outside the 262144-character retained tail.
+
+The checked source in failure-tail resolves a prefix only against full failed task IDs, and otherwise uses the most recent task header. Nx stream output uses the project name alone. This makes the observed retry plausibly false: the error was present in the retained range but could not be attributed once the task header was evicted. The merged output log does not establish which channel carried individual lines, and the invocation pins its implementation, so the exact compiled source and channel ordering must be verified before treating replay of the current source as proof of the historical process state. The bootstrap collector explicitly feeds both stdout and stderr into a shared bounded tail and maintains per-channel line decoding.
+
+A project prefix cannot safely be matched merely because one failed footer entry shares its project: multiple target/configuration tasks of that project can run concurrently. A safe repair needs a complete, bounded per-project index of task identities captured from both streams from process start, or verified task-plan identities. If the index is incomplete, overflows, lacks the relevant header, or contains multiple candidates, leave the project-only line unattributed and preserve the silent-child retry. Cover uniquely attributed output, concurrent same-project targets, incomplete index, both streams, chunk boundaries, tail eviction, and genuinely silent failures with language-neutral cases and an independent parser.
+
+No classifier change was retained. A scoped repo test-file request was started but had not returned at the time of this note.
+
+## Exact-plan authority at the wrapper
+
+In `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📜️script.ts`, `resolveNxInvocation` returns only `{args, env, watch}` (lines 651–654); the wrapper prepares and pins a build graph artifact at lines 415–424, but does not pass a resolved task plan into execution or classification. At lines 512–529, `launch` calls `createNxFailureTailV1()` without task identities and pushes stdout and stderr separately. At lines 605–610, `nxResult` constructs only `code`, `tail` and optional `sender` before calling `settleNxRunReportedV1`. Thus the current classifier has no exact verified list of tasks for project-only attribution. The detector was left unchanged.
+
+The sole diagnostic `repo test-file` request remained pending without a result and its owning tool execution was terminated on coordinator instruction. The tool reported `Script terminated`; it supplied no test result or separate child cancellation confirmation. No second diagnostic test was started.

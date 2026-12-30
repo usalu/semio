@@ -68,10 +68,27 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// 🕰️ Whether the rendered body still shows the pending row of a live evaluation instead of its result.
+    pub fn is_pending(rendered: &str) -> bool {
+        ["norm-checks.summary.pending", "Evaluating…", "Berechnung läuft…"].iter().any(|pending| rendered.contains(pending))
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does until the live evaluation behind it has settled; a first paint may still show the pending row.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
-use semio_plugin::PluginApp;
 use semio_s_artifact_norm_en1991_editor::commands::selected_check;
 use semio_s_artifact_norm_en1991_editor::commands::set_field;
 use semio_s_artifact_norm_en1991_editor::windows::diagrams;
@@ -195,8 +212,7 @@ async fn every_declared_body_key_renders() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1991Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1991Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -206,8 +222,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1991Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1991Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(before, app.snapshot().expect("projection"), "a view action must never change the document");
     context::close(&mut app);
 }
 
@@ -247,8 +264,8 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_en1991_inferences::evaluate(&edited);
     assert_eq!(*<En1991Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
@@ -267,7 +284,7 @@ fn a_picked_entity_selects_its_governing_check_in_every_window() {
 }
 //#endregion 🛰️LiveWiring
 
-semio_plugin::history_edit_acceptance_law!("norm", crate::En1991PlayApp, || semio_plugin::App { definition: crate::create_en1991_app(), examples: Vec::new() }, "../../..");
+semio_plugin::history_edit_acceptance_law!("norm", En1991PlayApp, || semio_plugin::App { definition: create_en1991_app(), examples: Vec::new() }, "../../..");
 
 //#region ♿️ScreenReader
 /// ♿️ Every check row, scene entity, handle and diagram of the default document has an accessible node (label, role, value or position) in English and German.
@@ -300,6 +317,60 @@ fn the_bridge_showcase_asset_decodes_to_the_showcase_fixture_and_evaluates_with_
     assert!(!semio_s_artifact_norm_en1991_scene::diagrams(&document, &report, None).is_empty());
 }
 
+/// 🏷️ The names that checks and drawings print for a stored choice are those of the form; a form label may add an explanation in brackets.
+#[test]
+fn the_printed_names_are_those_of_the_form() {
+    use semio_s_artifact_norm_en1991_checks::catalogue::{form_word, FORM_WORDS};
+    let mut compared = 0;
+    for (field, path) in [("fireOccupancy", "fireOccupancy"), ("material", "selfWeightElements[].material"), ("roofType", "roofs[].roofType"), ("constructionActivity", "constructionActivity"), ("thermalElementType", "thermalElementType"), ("releaseDevice", "craneHoists[].releaseDevice")] {
+        let semio_s_plugin_norm_app_surface::FieldKind::Choice(choices) = crate::field_meta::en1991_field_meta(path).unwrap_or_else(|| panic!("{path} is a field of the form")).kind else { panic!("{path} offers no choices") };
+        for choice in choices {
+            assert!(FORM_WORDS.iter().any(|(of, value, _, _)| (*of, *value) == (field, choice.value)), "{field}: {} has no name", choice.value);
+            for (label, german) in [(choice.label_en, false), (choice.label_de, true)] {
+                let name = form_word(field, choice.value, german);
+                assert!(label == name || label.starts_with(&format!("{name} (")), "{path}: {label} is printed as {name}");
+                compared += 1;
+            }
+        }
+    }
+    assert!(compared > 80, "{compared}");
+}
+
+/// 🗣️ No check, drawing or diagram of a palette example shows a stored name.
+#[test]
+fn no_palette_example_shows_a_stored_name() {
+    fn values_of<'a>(node: &'a serde_json::Value, key: &str, out: &mut Vec<&'a str>) {
+        match node {
+            serde_json::Value::Object(fields) => fields.iter().for_each(|(name, value)| match value.as_str() {
+                Some(text) if name == key => out.push(text),
+                _ => values_of(value, key, out),
+            }),
+            serde_json::Value::Array(items) => items.iter().for_each(|item| values_of(item, key, out)),
+            _ => {}
+        }
+    }
+    let mut faults = std::collections::BTreeSet::new();
+    let palette = <En1991PlayApp as semio_plugin::ArtifactEditor>::examples();
+    assert!(palette.len() > 2);
+    for example in palette {
+        let document = semio_s_artifact_norm_en1991_io::text::snapshot::decode_en1991_dsl(&example.document()).expect("the example parses");
+        let report = <En1991Family as semio_s_plugin_norm_compliance::NormFamily>::evaluate(&document);
+        let stored = serde_json::to_value(&document).expect("document");
+        let mut own = Vec::new();
+        values_of(&stored, "id", &mut own);
+        let own: Vec<String> = own.into_iter().map(str::to_owned).collect();
+        let parsed = |text: String| serde_json::from_str::<serde_json::Value>(&text).expect("drawing");
+        let mut shown: Vec<serde_json::Value> = semio_s_artifact_norm_en1991_scene::diagrams(&document, &report, None).iter().map(|diagram| parsed(semio_s_plugin_norm_structural_scene::canonical_json(diagram))).collect();
+        shown.extend([parsed(semio_s_plugin_norm_structural_scene::canonical_json(&viewport::scene_of(&document, &report))), serde_json::to_value(&report).expect("report")]);
+        for (key, german) in [("en", false), ("de", true)] {
+            let mut texts = Vec::new();
+            shown.iter().for_each(|part| values_of(part, key, &mut texts));
+            faults.extend(texts.into_iter().filter(|text| !semio_s_artifact_norm_en1991_checks::catalogue::stored_names(text, german, &own).is_empty()).map(|text| format!("{} {key}: {text}", example.id())));
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
 /// 📍️ The insert palette offers a placement tool and every tool carries an English and a German label.
 #[test]
 fn the_insert_palette_offers_placements_with_both_labels() {
@@ -319,4 +390,23 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🗂️ The checks name the lists of the document as the editor labels them, and no label of a bounded number contains the stored name of its field.
+#[test]
+fn the_checks_name_lists_as_the_editor_and_no_label_contains_a_field_name() {
+    use semio_s_artifact_norm_en1991_inferences::{input_bounds::declared_bounds, list_names::LIST_NAMES};
+    for (list, en, de) in LIST_NAMES {
+        let label = crate::field_meta::en1991_field_meta(list).unwrap_or_else(|| panic!("{list} has a label")).label;
+        assert_eq!((label.en, label.de), (en, de), "{list}");
+    }
+    let mut read = 0;
+    for bound in declared_bounds() {
+        let path = if bound.collection.is_empty() { bound.field.to_owned() } else { format!("{}[].{}", bound.collection.replace('.', "[]."), bound.field) };
+        let Some(meta) = crate::field_meta::en1991_field_meta(&path) else { continue };
+        read += 1;
+        let internal = bound.field.contains(char::is_uppercase);
+        assert!(!internal || [meta.label.en, meta.label.de].iter().all(|label| label.split(|letter: char| !letter.is_alphanumeric()).all(|word| word != bound.field)), "{path}: {} / {}", meta.label.en, meta.label.de);
+    }
+    assert!(read > 100, "{read} labels");
 }

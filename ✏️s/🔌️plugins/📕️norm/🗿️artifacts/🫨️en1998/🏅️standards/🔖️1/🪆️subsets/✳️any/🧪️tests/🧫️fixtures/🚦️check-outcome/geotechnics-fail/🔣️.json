@@ -210,7 +210,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 2000000.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     },
     {
       "id": "bldg-steel-hall",
@@ -360,7 +363,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     },
     {
       "id": "bldg-masonry-house",
@@ -509,7 +515,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     },
     {
       "id": "bldg-timber-hall",
@@ -614,7 +623,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     },
     {
       "id": "bldg-pending",
@@ -672,7 +684,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 1.0
+      "storeyStiffnessRatio": 1.0,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     },
     {
       "id": "bldg-setback",
@@ -866,7 +881,10 @@
       "overturningBaseYM": 0.0,
       "tieDownMomentNm": 0.0,
       "storeyStiffnessBasis": "declared",
-      "storeyStiffnessRatio": 0.5
+      "storeyStiffnessRatio": 0.5,
+      "nonstructuralGammaA": 1.0,
+      "analysisMethod": "derived",
+      "structuralModel": "unstated"
     }
   ],
   "bridges": [
@@ -877,11 +895,10 @@
       "vRdN": 2000000.0,
       "bearingDRdM": 0.4,
       "permanentGkN": 8000000.0,
-      "correlatedOccupancy": true,
       "variables": [
         {
           "id": "br-q1",
-          "category": "f",
+          "category": "trafficRoadSevere",
           "qkN": 1500000.0
         }
       ],
@@ -892,7 +909,8 @@
       "deckEiNm2": 500000000000.0,
       "importanceClass": 2.0,
       "verticalPeriodS": 0.3,
-      "pierCrackedInertiaRatio": 0.5
+      "pierCrackedInertiaRatio": 0.5,
+      "bearingOffsetDisplacementM": 0.0
     }
   ],
   "assessments": [
@@ -927,7 +945,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 0.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     },
     {
       "id": "as-2",
@@ -960,7 +981,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 100000.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     },
     {
       "id": "as-3",
@@ -993,7 +1017,10 @@
       "shearCrackingBeforeYield": 0.0,
       "shearForceDemandN": 80000.0,
       "intermediateSteelAreaM2": 0.0,
-      "analysisMethod": "derived"
+      "analysisMethod": "derived",
+      "retrofitChordRotationYieldRad": 0.0,
+      "retrofitChordRotationUltimateRad": 0.0,
+      "retrofitCapacitySource": ""
     }
   ],
   "silos": [
@@ -1005,7 +1032,7 @@
       "contentQkN": 4000000.0,
       "contentCategory": "e",
       "fillingRatio": 0.85,
-      "nRdN": 6000000.0,
+      "nRdN": 8000000.0,
       "vRdN": 1500000.0,
       "qNominal": 1.2
     }
@@ -1174,7 +1201,8 @@
       "stiffnessNPerM": 20000000.0,
       "dRdM": 0.2,
       "seatLengthM": 0.6,
-      "minSupportLengthM": 0.4
+      "minSupportLengthM": 0.4,
+      "offsetDisplacementM": 0.0
     },
     {
       "id": "brg-1",
@@ -1185,7 +1213,8 @@
       "stiffnessNPerM": 100000000.0,
       "dRdM": 0.2,
       "seatLengthM": 0.6,
-      "minSupportLengthM": 0.4
+      "minSupportLengthM": 0.4,
+      "offsetDisplacementM": 0.0
     },
     {
       "id": "brg-2",
@@ -1196,7 +1225,8 @@
       "stiffnessNPerM": 100000000.0,
       "dRdM": 0.2,
       "seatLengthM": 0.6,
-      "minSupportLengthM": 0.4
+      "minSupportLengthM": 0.4,
+      "offsetDisplacementM": 0.0
     },
     {
       "id": "brg-b",
@@ -1207,7 +1237,8 @@
       "stiffnessNPerM": 20000000.0,
       "dRdM": 0.2,
       "seatLengthM": 0.6,
-      "minSupportLengthM": 0.4
+      "minSupportLengthM": 0.4,
+      "offsetDisplacementM": 0.0
     }
   ],
   "piers": [
@@ -1364,7 +1395,8 @@
       "steelArea": 0.0012,
       "steelDesignStrength": 434800000.0,
       "relativeDisplacement": 0.01,
-      "displacementLimit": 0.03
+      "displacementLimit": 0.03,
+      "displacementLimitSource": "Structural calculation, section 4"
     }
   ],
   "slopes": [

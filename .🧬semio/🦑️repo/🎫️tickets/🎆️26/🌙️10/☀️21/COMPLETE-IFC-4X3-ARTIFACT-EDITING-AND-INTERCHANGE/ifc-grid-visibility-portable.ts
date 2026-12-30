@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-grid-visibility-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-grid-visibility";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const original=readFileSync(app,"utf8");assert.equal(hash(original),"8b57169674e96520ecbedd1827059df38ab4f4e560bf5b22299b76df66feb90d");
+const updated=source(original);export const updates=new Map([[app,updated]]),plan=[{file:app,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

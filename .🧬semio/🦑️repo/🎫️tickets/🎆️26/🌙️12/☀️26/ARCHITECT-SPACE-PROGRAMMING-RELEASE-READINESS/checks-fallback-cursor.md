@@ -1,0 +1,7 @@
+# Checks fallback cursor prerequisite
+
+The mounted result serializer now drives `BoundedFindingsCursor`, generic over owned or borrowed diagnostic storage. Each step examines one finding or crosses one severity boundary. It retains the normal in-order complete pass, exact total and existing severity-prioritized fallback, including scanning beyond a non-fitting finding to admit later smaller rows. Before encoding, it uses the byte lengths of all serialized string fields as a safe lower bound, avoiding construction of a row that cannot fit. The compact-result selection remains unchanged.
+
+A new Rust test supplies 4,100 owned findings, pauses partway, checks that the fallback completes and compares its result with a separately encoded serde_json oracle. The pre-existing neutral fixture still exercises the mounted serializer. The ticket's `checks-cursor-oracle.mjs` compared stepped and previous result-selection models for 5,000 deterministic randomized cases, including escaped and Unicode text, optional fields, both priority modes and varied budgets; it passed via `repo tools exec --light node`.
+
+This is a composable serialization prerequisite, not a mounted incremental validation job. The current caller exhausts the cursor synchronously. Validation/index construction, compact encoding, charged incremental row encoding and retirement, cancellation and source/config revision publication fencing, durable pages, and reopen/export custody still need their own integrated work. No Rust compiler or native tests ran during the release build.

@@ -95,11 +95,11 @@ fn k_mod_table(locale: Locale) -> CatalogueTable {
     let durations = [LoadDuration::Permanent, LoadDuration::Long, LoadDuration::Medium, LoadDuration::Short, LoadDuration::Instantaneous];
     let rows = choices("members[].serviceClass")
         .iter()
-        .map(|sc| {
-            let service = parse_service_class(sc.value.parse().unwrap_or(1));
+        .filter_map(|sc| {
+            let service = parse_service_class(sc.value.parse().ok()?)?;
             let mut cells = vec![CatalogueCell::text(pick(locale, sc.label_en, sc.label_de))];
             cells.extend(durations.iter().map(|d| CatalogueCell::number(k_mod(service, *d), 2)));
-            CatalogueRow { id: format!("sc{}", sc.value), cells }
+            Some(CatalogueRow { id: format!("sc{}", sc.value), cells })
         })
         .collect();
     let mut columns = vec![column("service-class", "Service class", "Nutzungsklasse", None)];
@@ -144,10 +144,12 @@ fn fastener_table(locale: Locale) -> CatalogueTable {
                 steel_plate_thickness_m: 0.0,
                 shear_planes: 1,
                 f_u_k: 0.0,
+                load_direction: semio_s_artifact_norm_en1995_model::LoadDirection::AlongGrain,
+                load_angle_rad: 0.0,
                 actions: Vec::new(),
             };
             let (a1, a3, a4) = spacing_minima(&probe);
-            let embedment = if f.value == "nail" { "0.082·ρ_k·d^-0.3 (d < 8 mm)" } else { "0.082·(1 − 0.01·d)·ρ_k" };
+            let embedment = if f.value == "nail" { pick(locale, "0.082·ρ_k·d^-0.3 (d < 8 mm)", "0,082·ρ_k·d^-0,3 (d < 8 mm)") } else { pick(locale, "0.082·(1 − 0.01·d)·ρ_k", "0,082·(1 − 0,01·d)·ρ_k") };
             let rope = if f.value == "screw" { pick(locale, "yes — F_ax,Rk/4", "ja — F_ax,Rk/4") } else { pick(locale, "no", "nein") };
             CatalogueRow {
                 id: f.value.to_string(),
@@ -213,7 +215,7 @@ fn role_table(locale: Locale) -> CatalogueTable {
 
 /// 📚️ Normative reference tables for the timber subject, localized to `locale`.
 pub fn reference_tables(locale: Locale) -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1995_field_meta));
     tables.extend([strength_class_table(locale), k_mod_table(locale), fastener_table(locale), role_table(locale), semio_s_plugin_norm_app_surface::verification_catalogue_table::<semio_s_artifact_norm_en1995_schema::checks::timber::En1995Cases>("EN 1995", semio_s_plugin_norm_compliance::AnnexChoice::En, "", locale)]);
     tables
 }

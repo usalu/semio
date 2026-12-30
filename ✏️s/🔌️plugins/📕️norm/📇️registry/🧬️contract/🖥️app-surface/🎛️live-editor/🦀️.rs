@@ -71,8 +71,13 @@ pub fn assert_viewport_surface(render: impl FnOnce() -> UiAssemblyResult<BuiltNo
 mod live_acceptance;
 
 #[cfg(any(test, feature = "compliance-testing"))]
-#[path = "../🧪️tests/⏱️latency-bench/🦀️.rs"]
-pub mod latency_bench;
+#[path = "../🧪️tests/🔬️picker-choices/🦀️.rs"]
+pub mod picker_choices;
+
+#[cfg(any(test, feature = "compliance-testing"))]
+#[path = "../🧪️tests/🔬️signature-windows/🦀️.rs"]
+pub mod signature_windows;
+
 
 pub use semio_s_plugin_norm_inspector_forms::*;
 

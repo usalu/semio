@@ -1,0 +1,7 @@
+# Frozen descriptor source boundary audit
+
+The all-eleven WASIP2 driver log `🗑️generated/browser-descriptors-store-atomic.log` stopped in the 963-unit pass at unit 700, `semio-plugin-instance-typed-ops`, with 262537 bytes against its authored 262144-byte ceiling (393 bytes over). It contains no later unit of that 963-unit pass. Its cut is `/Users/ueli/.l/3f08/c/8fc14978c7ea`. No later boundary failure can be inferred from this stopped source-admission trace.
+
+The same trace identifies near-boundary units already admitted: `semio-framework-replication-history` 260353/262144 bytes; `semio-os-store-engine` 259553/262144; `semio-os-store-document` 259114/262144; `semio-plugin-instance-jobs` 254323/262144. Other warnings include `semio-os-channel` 3957/4000 active lines and `semio-framework-3d-brep-tessellation` 3966/4000 lines. These are warnings and not confirmed breaches on this cut.
+
+The retained compiler-store `components/runs` contains `w9WQaJ6/l/unit-graph-prototype-00-lean.json` and `wV8yrAb/l/unit-graph-prototype-00-lean.json`; these are prototype graphs, not established as the release WASIP2 963-unit plan and cannot prove which units after 700 are in this cut. No matching release plan or completed source-read records beyond unit 700 were established. A safe next pass is the normal admitted source closure after the typed-ops owner lands; it may reveal additional limits. No duplicate compiler, source edit, or process mutation was initiated by this audit.

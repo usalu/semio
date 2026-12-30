@@ -18,7 +18,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveEditionProfile wh
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "edition-profile", kind: "remove-edition-profile", record: "RemovedEditionProfile" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Remove edition profile override for sheet {}", self.sheet), &format!("Ausgabeprofil-Überschreibung für Blatt {} entfernen", self.sheet))
+        semio_ui_locale::LocalizedLabel::native(&format!("Clear the edition choice of sheet {}", self.sheet), &format!("Ausgabenwahl für Blatt {} aufheben", self.sheet))
     }
     fn target(&self) -> Vec<String> {
         vec![self.sheet.clone()]

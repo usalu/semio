@@ -1,0 +1,19 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-framework-repo-remote-cache-client"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-schema-validator = { workspace = true }
+semio-framework-repo-fleet-facts = { path = "../../../🛰️fleet/🔄️facts/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-http = { path = "../../../🛰️fleet/📡️http/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-identity = { path = "../../../🛰️fleet/🪪️identity/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-reader-context = { path = "../../../../🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust" }
+semio-framework-repo-fleet-status-reader-fleet = { path = "../../../../🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust" }
+machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }

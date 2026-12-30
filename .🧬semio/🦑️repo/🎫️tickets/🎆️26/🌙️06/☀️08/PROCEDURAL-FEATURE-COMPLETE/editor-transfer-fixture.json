@@ -1,0 +1,19 @@
+{
+  "proofNames": [
+    { "build": "bcd54deaa928ee0b", "scope": "stage", "name": "proof-bcd54deaa928ee0b" },
+    { "build": "bcd54deaa928ee0b", "scope": "pages", "name": "proof-bcd54deaa928ee0b-pages" }
+  ],
+  "responses": [
+    { "path": "index.html", "bytes": 20, "prefill": false },
+    { "path": "assets/chunk.js", "bytes": 7, "prefill": true },
+    { "path": "assets/chunk.js", "bytes": 7, "prefill": false },
+    { "path": "assets/empty.js", "bytes": 0, "prefill": true }
+  ],
+  "expected": {
+    "responseFiles": 3,
+    "responseBytes": 34,
+    "prefillBytes": 7,
+    "ordinaryBytes": 27,
+    "duplicateResponseBytes": 7
+  }
+}

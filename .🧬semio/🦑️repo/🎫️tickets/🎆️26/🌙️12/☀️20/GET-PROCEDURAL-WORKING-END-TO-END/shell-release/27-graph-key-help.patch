@@ -1,0 +1,446 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -218,7 +218,7 @@
+     connectionCancelled: { label: { normal: "Verbinden abgebrochen", beginner: "Verbinden abgebrochen" } },
+     fitGraph: { label: { normal: "Graph einpassen", beginner: "Ganzen Graph zeigen" } },
+     incompatiblePorts: { label: { normal: "{{source}} führt {{sourceType}}, {{target}} nimmt {{targetType}}", beginner: "Diese beiden Anschlüsse passen nicht zusammen: {{source}} führt {{sourceType}}, {{target}} nimmt {{targetType}}." } },
+-    keyboardHelp: { label: { normal: "Pfeile: Knoten wechseln · Eingabe: auswählen oder Wert öffnen · Umschalt+Eingabe: zur Auswahl · Esc: Auswahl aufheben · Alt+Pfeile: verschieben · Plus/Minus: zoomen · 0: alles zeigen · Umschalt+0: Auswahl zeigen · Entf: löschen · Strg/Cmd+A, D: alles wählen, duplizieren · F oder /: suchen · Umschalt+L: Auswahl anordnen · Menütaste oder Umschalt+F10: Kontextmenü", beginner: "Mit den Pfeiltasten von Knoten zu Knoten gehen, mit Eingabe auswählen, mit Esc aufheben. Alt und Pfeiltasten verschieben, Plus und Minus zoomen, 0 zeigt alles, F sucht neue Knoten, die Menütaste öffnet das Menü." } },
++    keyboardHelp: { label: { normal: "Pfeile: Knoten wechseln · Eingabe: auswählen oder Wert öffnen · Umschalt+Eingabe: zur Auswahl · Esc: Auswahl aufheben · Alt+Pfeile: verschieben · Plus/Minus: zoomen · 0: alles zeigen · Umschalt+0: Auswahl zeigen · Entf: löschen · Strg/Cmd+A, D: alles wählen, duplizieren · F oder /: suchen · Umschalt+L: Auswahl anordnen · Menütaste oder Umschalt+F10: Kontextmenü · Fragezeichen: alle Tasten", beginner: "Mit den Pfeiltasten von Knoten zu Knoten gehen, mit Eingabe auswählen, mit Esc aufheben. Alt und Pfeiltasten verschieben, Plus und Minus zoomen, 0 zeigt alles, F sucht neue Knoten, die Menütaste öffnet das Menü, das Fragezeichen zeigt alle Tasten." } },
+     exactValue: { label: { normal: "Genauen Wert für {{name}} eingeben", beginner: "Genauen Wert für {{name}} eingeben" } },
+     noteText: { label: { normal: "Notiztext", beginner: "Text der Notiz" } },
+     clusterName: { label: { normal: "Clustername", beginner: "Name des Clusters" } },
+@@ -284,6 +284,39 @@
+     retry: { label: { normal: "Erneut versuchen", beginner: "Noch einmal versuchen" } },
+     reload: { label: { normal: "Seite neu laden", beginner: "Seite neu laden" } },
+     provisional: { label: { normal: "vorläufig", beginner: "vorläufig" } },
++    keys: {
++      title: { label: { normal: "Tastenkürzel", beginner: "Tastenkürzel" } },
++      hint: { label: { normal: "Esc schliesst. Alle Tastenkürzel der App stehen in den Einstellungen unter Tastenbelegung.", beginner: "Esc schliesst. Alle Tastenkürzel der App stehen in den Einstellungen unter Tastenbelegung." } },
++      action: { label: { normal: "Aktion", beginner: "Aktion" } },
++      chord: { label: { normal: "Tasten", beginner: "Tasten" } },
++      focus: { label: { normal: "Zwischen Knoten wechseln", beginner: "Zwischen Knoten wechseln" } },
++      select: { label: { normal: "Fokussierten Knoten auswählen oder Wert öffnen", beginner: "Fokussierten Knoten auswählen oder Wert öffnen" } },
++      selectMore: { label: { normal: "Zur Auswahl hinzufügen oder entfernen", beginner: "Zur Auswahl hinzufügen oder entfernen" } },
++      clear: { label: { normal: "Auswahl aufheben oder Cluster verlassen", beginner: "Auswahl aufheben oder Cluster verlassen" } },
++      cancelEvaluation: { label: { normal: "Auswertung abbrechen", beginner: "Auswertung abbrechen" } },
++      move: { label: { normal: "Auswahl verschieben", beginner: "Auswahl verschieben" } },
++      moveFine: { label: { normal: "Auswahl um eine Einheit verschieben", beginner: "Auswahl um eine Einheit verschieben" } },
++      zoomIn: { label: { normal: "Vergrössern", beginner: "Vergrössern" } },
++      zoomOut: { label: { normal: "Verkleinern", beginner: "Verkleinern" } },
++      fitAll: { label: { normal: "Ganzen Graph zeigen", beginner: "Ganzen Graph zeigen" } },
++      fitSelection: { label: { normal: "Auswahl zeigen", beginner: "Auswahl zeigen" } },
++      delete: { label: { normal: "Löschen", beginner: "Löschen" } },
++      selectAll: { label: { normal: "Alles auswählen", beginner: "Alles auswählen" } },
++      duplicate: { label: { normal: "Duplizieren", beginner: "Duplizieren" } },
++      group: { label: { normal: "Zu einem Cluster gruppieren", beginner: "Zu einem Cluster gruppieren" } },
++      ungroup: { label: { normal: "Cluster auflösen", beginner: "Cluster auflösen" } },
++      rename: { label: { normal: "Umbenennen", beginner: "Umbenennen" } },
++      tidy: { label: { normal: "Auswahl anordnen", beginner: "Auswahl anordnen" } },
++      preview: { label: { normal: "Vorschau der Auswahl ein- oder ausblenden", beginner: "Vorschau der Auswahl ein- oder ausblenden" } },
++      search: { label: { normal: "Knoten suchen und hinzufügen", beginner: "Knoten suchen und hinzufügen" } },
++      menu: { label: { normal: "Kontextmenü öffnen", beginner: "Kontextmenü öffnen" } },
++      help: { label: { normal: "Diese Hilfe zeigen", beginner: "Diese Hilfe zeigen" } },
++      copy: { label: { normal: "Kopieren", beginner: "Kopieren" } },
++      cut: { label: { normal: "Ausschneiden", beginner: "Ausschneiden" } },
++      paste: { label: { normal: "Einfügen", beginner: "Einfügen" } },
++      undo: { label: { normal: "Rückgängig", beginner: "Rückgängig" } },
++      redo: { label: { normal: "Wiederholen", beginner: "Wiederholen" } },
++    },
+     kind: {
+       node: { label: { normal: "Knoten", beginner: "Knoten" } },
+       neuron: { label: { normal: "Operator", beginner: "Operator" } },
+@@ -542,7 +575,7 @@
+     connectionCancelled: { label: { normal: "Connection cancelled", beginner: "Connection cancelled" } },
+     fitGraph: { label: { normal: "Fit graph", beginner: "Show the whole graph" } },
+     incompatiblePorts: { label: { normal: "{{source}} carries {{sourceType}}, {{target}} takes {{targetType}}", beginner: "These two ports do not fit: {{source}} carries {{sourceType}}, {{target}} takes {{targetType}}." } },
+-    keyboardHelp: { label: { normal: "Arrows: move between nodes · Enter: select or open the value · Shift+Enter: add to selection · Esc: clear selection · Alt+arrows: move · Plus/minus: zoom · 0: fit all · Shift+0: fit selection · Delete: remove · Ctrl/Cmd+A, D: select all, duplicate · F or /: search · Shift+L: tidy up selection · Menu key or Shift+F10: context menu", beginner: "Use the arrow keys to go from node to node, Enter to select, Esc to clear. Alt with arrows moves, plus and minus zoom, 0 shows everything, F searches for new nodes, the menu key opens the menu." } },
++    keyboardHelp: { label: { normal: "Arrows: move between nodes · Enter: select or open the value · Shift+Enter: add to selection · Esc: clear selection · Alt+arrows: move · Plus/minus: zoom · 0: fit all · Shift+0: fit selection · Delete: remove · Ctrl/Cmd+A, D: select all, duplicate · F or /: search · Shift+L: tidy up selection · Menu key or Shift+F10: context menu · Question mark: all keys", beginner: "Use the arrow keys to go from node to node, Enter to select, Esc to clear. Alt with arrows moves, plus and minus zoom, 0 shows everything, F searches for new nodes, the menu key opens the menu; the question mark lists all keys." } },
+     exactValue: { label: { normal: "Enter the exact value of {{name}}", beginner: "Enter the exact value of {{name}}" } },
+     noteText: { label: { normal: "Note text", beginner: "Text of the note" } },
+     clusterName: { label: { normal: "Cluster name", beginner: "Name of the cluster" } },
+@@ -608,6 +641,39 @@
+     retry: { label: { normal: "Try again", beginner: "Try again" } },
+     reload: { label: { normal: "Reload the page", beginner: "Reload the page" } },
+     provisional: { label: { normal: "provisional", beginner: "provisional" } },
++    keys: {
++      title: { label: { normal: "Keyboard shortcuts", beginner: "Keyboard shortcuts" } },
++      hint: { label: { normal: "Escape closes. All shortcuts of the app are listed under Settings, Keybindings.", beginner: "Escape closes. All shortcuts of the app are listed under Settings, Keybindings." } },
++      action: { label: { normal: "Action", beginner: "Action" } },
++      chord: { label: { normal: "Keys", beginner: "Keys" } },
++      focus: { label: { normal: "Move between nodes", beginner: "Move between nodes" } },
++      select: { label: { normal: "Select the focused node or open its value", beginner: "Select the focused node or open its value" } },
++      selectMore: { label: { normal: "Add to or remove from the selection", beginner: "Add to or remove from the selection" } },
++      clear: { label: { normal: "Clear the selection or leave the cluster", beginner: "Clear the selection or leave the cluster" } },
++      cancelEvaluation: { label: { normal: "Cancel the evaluation", beginner: "Cancel the evaluation" } },
++      move: { label: { normal: "Move the selection", beginner: "Move the selection" } },
++      moveFine: { label: { normal: "Move the selection by one unit", beginner: "Move the selection by one unit" } },
++      zoomIn: { label: { normal: "Zoom in", beginner: "Zoom in" } },
++      zoomOut: { label: { normal: "Zoom out", beginner: "Zoom out" } },
++      fitAll: { label: { normal: "Show the whole graph", beginner: "Show the whole graph" } },
++      fitSelection: { label: { normal: "Show the selection", beginner: "Show the selection" } },
++      delete: { label: { normal: "Delete", beginner: "Delete" } },
++      selectAll: { label: { normal: "Select all", beginner: "Select all" } },
++      duplicate: { label: { normal: "Duplicate", beginner: "Duplicate" } },
++      group: { label: { normal: "Group into a cluster", beginner: "Group into a cluster" } },
++      ungroup: { label: { normal: "Dissolve the cluster", beginner: "Dissolve the cluster" } },
++      rename: { label: { normal: "Rename", beginner: "Rename" } },
++      tidy: { label: { normal: "Tidy the selection", beginner: "Tidy the selection" } },
++      preview: { label: { normal: "Show or hide the preview of the selection", beginner: "Show or hide the preview of the selection" } },
++      search: { label: { normal: "Search and add a node", beginner: "Search and add a node" } },
++      menu: { label: { normal: "Open the context menu", beginner: "Open the context menu" } },
++      help: { label: { normal: "Show this help", beginner: "Show this help" } },
++      copy: { label: { normal: "Copy", beginner: "Copy" } },
++      cut: { label: { normal: "Cut", beginner: "Cut" } },
++      paste: { label: { normal: "Paste", beginner: "Paste" } },
++      undo: { label: { normal: "Undo", beginner: "Undo" } },
++      redo: { label: { normal: "Redo", beginner: "Redo" } },
++    },
+     kind: {
+       node: { label: { normal: "node", beginner: "node" } },
+       neuron: { label: { normal: "operator", beginner: "operator" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -748,6 +748,39 @@
+       readonly retry: UiLabelValue;
+       readonly reload: UiLabelValue;
+       readonly provisional: UiLabelValue;
++      readonly keys: {
++        readonly title: UiLabelValue;
++        readonly hint: UiLabelValue;
++        readonly action: UiLabelValue;
++        readonly chord: UiLabelValue;
++        readonly focus: UiLabelValue;
++        readonly select: UiLabelValue;
++        readonly selectMore: UiLabelValue;
++        readonly clear: UiLabelValue;
++        readonly cancelEvaluation: UiLabelValue;
++        readonly move: UiLabelValue;
++        readonly moveFine: UiLabelValue;
++        readonly zoomIn: UiLabelValue;
++        readonly zoomOut: UiLabelValue;
++        readonly fitAll: UiLabelValue;
++        readonly fitSelection: UiLabelValue;
++        readonly delete: UiLabelValue;
++        readonly selectAll: UiLabelValue;
++        readonly duplicate: UiLabelValue;
++        readonly group: UiLabelValue;
++        readonly ungroup: UiLabelValue;
++        readonly rename: UiLabelValue;
++        readonly tidy: UiLabelValue;
++        readonly preview: UiLabelValue;
++        readonly search: UiLabelValue;
++        readonly menu: UiLabelValue;
++        readonly help: UiLabelValue;
++        readonly copy: UiLabelValue;
++        readonly cut: UiLabelValue;
++        readonly paste: UiLabelValue;
++        readonly undo: UiLabelValue;
++        readonly redo: UiLabelValue;
++      };
+       readonly kind: {
+         readonly node: UiLabelValue;
+         readonly neuron: UiLabelValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
+@@ -153,6 +153,8 @@
+           dispatch("setPreviewOff", toggle);
+           return true;
+         }
++        case "help":
++          return false;
+         case "delete":
+           if (!editable) return false;
+           remove(focusedId);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️key-help/🟦️.tsx
+@@ -0,0 +1,77 @@
++/** ❓️ The keyboard help of the graph: a modal table of the keys in force, opened with `?` or from the context menu. Graph keys come from the key map itself, clipboard and history chords from the app's bindings.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++import { Dialog, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogTitle, formatKeybindingShortcut, useLabel } from "@semio-tech/ui-react";
++import { GRAPH_KEY_BINDINGS, GRAPH_NAVIGATION_KEYS, type GraphKeyRow } from "../⌨️keymap/🟦️.ts";
++
++export const GRAPH_COMMAND_ROWS = ["copy", "cut", "paste", "undo", "redo"] as const;
++
++export type GraphKeyHelpRowId = GraphKeyRow | (typeof GRAPH_COMMAND_ROWS)[number];
++
++export type GraphKeyHelpRow = { readonly row: GraphKeyHelpRowId; readonly keys: string };
++
++const EDITING_ROWS: ReadonlySet<GraphKeyHelpRowId> = new Set<GraphKeyHelpRowId>(["select", "selectMore", "clear", "move", "moveFine", "delete", "duplicate", "group", "ungroup", "rename", "tidy", "search", "cut", "paste", "undo", "redo"]);
++
++/** 🔤️ One chord as the platform writes it; a single character stands for itself. */
++export function graphChordText(chord: string): string {
++  return chord.length === 1 ? chord.toUpperCase() : formatKeybindingShortcut(chord);
++}
++
++/** 📃️ The rows of the help with every chord of each, in key map order; a read-only graph lists no editing keys. */
++export function graphKeyHelpRows(appKeys: ReadonlyMap<string, string>, editable: boolean): readonly GraphKeyHelpRow[] {
++  const chords = new Map<GraphKeyHelpRowId, string[]>();
++  const add = (row: GraphKeyHelpRowId, shown: string) => {
++    if (editable || !EDITING_ROWS.has(row)) chords.set(row, [...(chords.get(row) ?? []), ...shown.split(",").map(graphChordText)]);
++  };
++  for (const { row, shown } of GRAPH_NAVIGATION_KEYS) add(row, shown);
++  for (const { row, shown } of GRAPH_KEY_BINDINGS) if (shown !== undefined) add(row, shown);
++  for (const row of GRAPH_COMMAND_ROWS) {
++    const shown = appKeys.get(row);
++    if (shown !== undefined) add(row, shown.split(",")[0]!);
++  }
++  return [...chords].map(([row, keys]) => ({ row, keys: [...new Set(keys)].join(", ") }));
++}
++
++function GraphKeyHelpEntry({ row, keys }: GraphKeyHelpRow) {
++  const label = useLabel(`ui.nodeGraph.keys.${row}`);
++  return (
++    <tr data-graph-key-row={row}>
++      <th scope="row" className="py-0.5 pr-double text-left font-normal">{label}</th>
++      <td className="py-0.5 text-right font-mono">{keys}</td>
++    </tr>
++  );
++}
++
++export function GraphKeyHelp({ open, onClose, onReturnFocus, appKeys, editable }: { readonly open: boolean; readonly onClose: () => void; readonly onReturnFocus: () => void; readonly appKeys: ReadonlyMap<string, string>; readonly editable: boolean }) {
++  const title = useLabel("ui.nodeGraph.keys.title");
++  const hint = useLabel("ui.nodeGraph.keys.hint");
++  const action = useLabel("ui.nodeGraph.keys.action");
++  const chord = useLabel("ui.nodeGraph.keys.chord");
++  if (!open) return null;
++  return (
++    <Dialog open onOpenChange={(next) => { if (!next) onClose(); }}>
++      <DialogPortal>
++        <DialogOverlay />
++        <DialogContent className="z-dialog max-h-[80vh] overflow-auto text-xs sm:max-w-md" data-graph-key-help="" onCloseAutoFocus={(event) => { event.preventDefault(); onReturnFocus(); }}>
++          <DialogTitle className="text-sm font-medium">{title}</DialogTitle>
++          <DialogDescription className="text-xs text-muted-foreground">{hint}</DialogDescription>
++          <table className="w-full border-collapse">
++            <thead className="sr-only">
++              <tr>
++                <th scope="col">{action}</th>
++                <th scope="col">{chord}</th>
++              </tr>
++            </thead>
++            <tbody>
++              {graphKeyHelpRows(appKeys, editable).map((entry) => (
++                <GraphKeyHelpEntry key={entry.row} {...entry} />
++              ))}
++            </tbody>
++          </table>
++        </DialogContent>
++      </DialogPortal>
++    </Dialog>
++  );
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️keymap/🟦️.ts
+@@ -18,7 +18,8 @@
+   | { readonly kind: "tidy" }
+   | { readonly kind: "preview" }
+   | { readonly kind: "search" }
+-  | { readonly kind: "menu" };
++  | { readonly kind: "menu" }
++  | { readonly kind: "help" };
+ 
+ /** 📏️ World units one Alt+arrow press moves the selection; with Shift it moves one unit. */
+ export const NODE_GRAPH_NUDGE_STEP = 16;
+@@ -32,31 +33,59 @@
+   return { ids: targets, value: !targets.every((id) => off.has(id)) };
+ }
+ 
++/** 🎛️ The rows the keyboard help lists, one per thing a key does. */
++export type GraphKeyRow = "focus" | "select" | "selectMore" | "clear" | "cancelEvaluation" | "move" | "moveFine" | "zoomIn" | "zoomOut" | "fitAll" | "fitSelection" | "delete" | "selectAll" | "duplicate" | "group" | "ungroup" | "rename" | "tidy" | "preview" | "search" | "menu" | "help";
++
++/** 🗝️ One press the graph answers. `key` is compared without regard to case, `code` names a physical key, an absent `shift` accepts both; `shown` is the chord the help writes, absent for another spelling of a listed one. */
++export type GraphKeyBinding = { readonly row: GraphKeyRow; readonly key?: string; readonly code?: string; readonly mod?: true; readonly alt?: true; readonly shift?: boolean; readonly shown?: string; readonly intent: GraphKeyIntent };
++
++const fit = (scope: "all" | "selection"): GraphKeyIntent => ({ kind: "fit", scope });
++
++/** ⌨️ The single key map of the graph: the dispatcher reads it and the keyboard help prints it. The first matching entry wins. */
++export const GRAPH_KEY_BINDINGS: readonly GraphKeyBinding[] = [
++  ...Object.entries(ARROWS).flatMap(([key, [x, y]]): GraphKeyBinding[] =>
++    ([false, true] as const).map((fine) => {
++      const step = fine ? 1 : NODE_GRAPH_NUDGE_STEP;
++      return { row: fine ? "moveFine" : "move", key, alt: true, shift: fine, shown: `${fine ? "alt+shift" : "alt"}+${key.toLowerCase()}`, intent: { kind: "move", dx: x * step, dy: y * step } };
++    }),
++  ),
++  { row: "group", key: "g", mod: true, shift: false, shown: "mod+g", intent: { kind: "group" } },
++  { row: "ungroup", key: "g", mod: true, shift: true, shown: "mod+shift+g", intent: { kind: "ungroup" } },
++  { row: "selectAll", key: "a", mod: true, shift: false, shown: "mod+a", intent: { kind: "selectAll" } },
++  { row: "duplicate", key: "d", mod: true, shift: false, shown: "mod+d", intent: { kind: "duplicate" } },
++  { row: "menu", key: "ContextMenu", shown: "contextmenu", intent: { kind: "menu" } },
++  { row: "menu", key: "F10", shift: true, shown: "shift+f10", intent: { kind: "menu" } },
++  { row: "fitSelection", code: "Digit0", shift: true, shown: "shift+0", intent: fit("selection") },
++  { row: "fitSelection", key: ")", shift: true, intent: fit("selection") },
++  { row: "fitAll", code: "Digit1", shift: true, shown: "shift+1", intent: fit("all") },
++  { row: "fitSelection", code: "Digit2", shift: true, shown: "shift+2", intent: fit("selection") },
++  { row: "zoomIn", key: "+", shown: "+", intent: { kind: "zoom", direction: 1 } },
++  { row: "zoomIn", key: "=", intent: { kind: "zoom", direction: 1 } },
++  { row: "zoomOut", key: "-", shown: "-", intent: { kind: "zoom", direction: -1 } },
++  { row: "zoomOut", key: "_", intent: { kind: "zoom", direction: -1 } },
++  { row: "fitAll", key: "0", shown: "0", intent: fit("all") },
++  { row: "rename", key: "F2", shown: "f2", intent: { kind: "rename" } },
++  { row: "tidy", key: "l", shift: true, shown: "shift+l", intent: { kind: "tidy" } },
++  { row: "delete", key: "Delete", shown: "delete", intent: { kind: "delete" } },
++  { row: "delete", key: "Backspace", shown: "backspace", intent: { kind: "delete" } },
++  { row: "preview", key: "p", shift: false, shown: "p", intent: { kind: "preview" } },
++  { row: "search", key: "f", shown: "f", intent: { kind: "search" } },
++  { row: "search", key: "/", shown: "/", intent: { kind: "search" } },
++  { row: "help", key: "?", shown: "?", intent: { kind: "help" } },
++];
++
++/** 🧭️ The keys the diagram keyboard law and the graph host answer themselves, listed for the help only. */
++export const GRAPH_NAVIGATION_KEYS: readonly { readonly row: GraphKeyRow; readonly shown: string }[] = [
++  { row: "focus", shown: "arrowup,arrowdown,arrowleft,arrowright" },
++  { row: "select", shown: "enter,space" },
++  { row: "selectMore", shown: "shift+enter" },
++  { row: "clear", shown: "escape" },
++  { row: "cancelEvaluation", shown: "shift+escape" },
++];
++
+ /** 🗝️ The intent of one press; `null` leaves it to the diagram keyboard law, the shell or the browser. */
+ export function graphKeyIntent(press: GraphKeyPress): GraphKeyIntent | null {
+-  const modified = press.ctrlKey || press.metaKey;
+-  if (press.altKey) {
+-    const arrow = ARROWS[press.key];
+-    if (!arrow || modified) return null;
+-    const step = press.shiftKey ? 1 : NODE_GRAPH_NUDGE_STEP;
+-    return { kind: "move", dx: arrow[0] * step, dy: arrow[1] * step };
+-  }
+-  if (modified) {
+-    const key = press.key.toLowerCase();
+-    if (key === "g") return { kind: press.shiftKey ? "ungroup" : "group" };
+-    if (press.shiftKey) return null;
+-    return key === "a" ? { kind: "selectAll" } : key === "d" ? { kind: "duplicate" } : null;
+-  }
+-  if (press.key === "ContextMenu" || (press.key === "F10" && press.shiftKey)) return { kind: "menu" };
+-  if (press.shiftKey && (press.code === "Digit0" || press.key === ")")) return { kind: "fit", scope: "selection" };
+-  if (press.shiftKey && (press.code === "Digit1" || press.code === "Digit2")) return { kind: "fit", scope: press.code === "Digit1" ? "all" : "selection" };
+-  if (press.key === "+" || press.key === "=") return { kind: "zoom", direction: 1 };
+-  if (press.key === "-" || press.key === "_") return { kind: "zoom", direction: -1 };
+-  if (press.key === "0") return { kind: "fit", scope: "all" };
+-  if (press.key === "F2") return { kind: "rename" };
+-  if (press.shiftKey && press.key.toLowerCase() === "l") return { kind: "tidy" };
+-  if (press.key === "Delete" || press.key === "Backspace") return { kind: "delete" };
+-  if (!press.shiftKey && press.key.toLowerCase() === "p") return { kind: "preview" };
+-  if (press.key === "/" || press.key === "f" || press.key === "F") return { kind: "search" };
+-  return null;
++  const mod = press.ctrlKey || press.metaKey;
++  const key = press.key.toLowerCase();
++  return GRAPH_KEY_BINDINGS.find((binding) => (binding.mod ?? false) === mod && (binding.alt ?? false) === press.altKey && (binding.shift === undefined || binding.shift === press.shiftKey) && (binding.code === undefined ? binding.key!.toLowerCase() === key : binding.code === press.code))?.intent ?? null;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -36,7 +36,7 @@
+   type PluginContextMenuSurfaceTarget,
+   type PresencePeer
+ } from "@semio-tech/framework";
+-import { mapContextMenuSpecs, openSurfaceContextMenu } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
++import { mapContextMenuSpecs, openSurfaceContextMenu, useAppKeybindingsByActionId } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/surface-menu";
+ import { parseJsonArray, selectionGroupsFromDomains } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+ import { isFlowGraphScene } from "@semio-tech/framework-os/modules/renderer/engine/elements/WasmSessionLoader";
+ import { useUIFindSafe } from "@semio-tech/framework-os/modules/renderer/engine/elements/ShellSearch";
+@@ -46,6 +46,7 @@
+   type GraphKeyboardPort,
+   graphPinchWheelPlan,
+   handleGraphKeyboard,
++  isEditableGraphKeyTarget,
+   nodeGraphEditRows,
+   nodeGraphInputDecodeControl,
+   publishNodeGraphSelection
+@@ -65,6 +66,8 @@
+ import { useFlowKeys } from "./⌨️flow-keys/🟦️.ts";
+ import { useFlowViewTools } from "./🪟️view-tools/🟦️.ts";
+ import { graphClipboardMenuItems, type GraphClipboardVerb } from "./📋️clipboard/🟦️.ts";
++import { GraphKeyHelp } from "./⌨️key-help/🟦️.tsx";
++import { graphKeyIntent } from "./⌨️keymap/🟦️.ts";
+ import { useAppCatalogue } from "@semio-tech/framework-os/modules/renderer/engine/elements/Interpreter/scene-host-contract";
+ import { catalogueProblems, catalogueTranslations, localizeCatalogueSections } from "./🧩️extension-texts/🟦️.ts";
+ import { droppedNodeRows } from "./🧲️placement/🟦️.ts";
+@@ -287,6 +290,9 @@
+   const graphNodesLabel = useLabel("ui.diagram.nodes");
+   const graphEdgesLabel = useLabel("ui.diagram.edges");
+   const graphKeyboardHelpId = React.useId();
++  const appKeys = useAppKeybindingsByActionId();
++  const [keyHelpOpen, setKeyHelpOpen] = useState(false);
++  const graphRootRef = useRef<HTMLDivElement>(null);
+   const diagramTranslate = useDiagramTranslate();
+   const [keyboardFocusedNodeId, setKeyboardFocusedNodeId] = useState<string | null>(null);
+   const keyboardPortRef = useRef<GraphKeyboardPort | null>(null);
+@@ -340,7 +346,9 @@
+   const evaluation = graphEvaluation(scene);
+ 
+   return (
++    <>
+     <div
++      ref={graphRootRef}
+       className={NODE_GRAPH_HOST_CLASS}
+       data-surface-id={node.surfaceId}
+       data-status-json={scene.statusJson ?? undefined}
+@@ -362,6 +370,11 @@
+         if (inCluster && event.key === "Escape" && !event.defaultPrevented && event.target === event.currentTarget) {
+           event.preventDefault();
+           levels.show(levels.crumbs.length - 1);
++          return;
++        }
++        if (!event.defaultPrevented && !isEditableGraphKeyTarget(event.target) && graphKeyIntent(event)?.kind === "help") {
++          event.preventDefault();
++          setKeyHelpOpen(true);
+           return;
+         }
+         handleGraphKeyboard(event, editable, scene, liveKeyboardFocusedNodeId, keyboardPortRef.current, dispatch, (focusedId, announcement) => {
+@@ -378,7 +391,7 @@
+       {editable && useFlowEngine && <FlowKeyboardConnection nodes={parsedNodes} edges={parsedEdges} conversions={catalogueConversions(appCatalogue)} labels={connectionLabels} dispatch={args => dispatch(nodeGraphActions.edit, args)} />}
+       {isClient ? (
+         useFlowEngine ? (
+-          <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} />
++          <FlowGraphCanvasHost key={JSON.stringify(levels.crumbs.map((crumb) => crumb.id))} scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} onOpenCluster={levels.open} functions={levels.functions} onShowKeys={() => setKeyHelpOpen(true)} />
+         ) : (
+           <WasmGraphSurface scene={scene} surfaceId={node.surfaceId} controllerId={node.controllerId} editable={editable} requestContextMenu={requestContextMenu} onAction={onAction} keyboardPort={keyboardPortRef} />
+         )
+@@ -391,6 +404,8 @@
+       <ClusterPathBar levels={levels} editable={editable} labels={clusterPathLabels} />
+       <PresencePeersOverlay peers={presencePeers} />
+     </div>
++    <GraphKeyHelp open={keyHelpOpen} onClose={() => setKeyHelpOpen(false)} onReturnFocus={() => graphRootRef.current?.focus({ preventScroll: true })} appKeys={appKeys} editable={editable} />
++    </>
+   );
+ }
+ //#endregion Component
+@@ -424,6 +439,7 @@
+   const { exactEntry, noteEntry, closeNoteEntry } = useFlowKeys(core);
+   const appCatalogue = useAppCatalogue();
+   const language = useUiTranslation().i18n.language;
++  const keyHelpLabel = useLabel("ui.nodeGraph.keys.title");
+   const viewTools = useFlowViewTools(core, language, useLabel("ui.nodeGraph.tidySelection"));
+   const clipboardLabels = { copy: useLabel("ui.nodeGraph.copy"), cut: useLabel("ui.nodeGraph.cut"), paste: useLabel("ui.nodeGraph.paste") };
+   const runClipboard = async (verb: GraphClipboardVerb, nodeIds: readonly string[]) => {
+@@ -520,7 +536,7 @@
+           const bounds = containerRef.current!.getBoundingClientRect();
+           const added = additions.menuItems({ x: event.clientX - bounds.left, y: event.clientY - bounds.top }, domains.nodes);
+           const clipboard = graphClipboardMenuItems({ keys: flowMenuKeysByActionId, selected: domains.nodes.length, labels: clipboardLabels, run: (verb) => void runClipboard(verb, domains.nodes) });
+-          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...clipboard, ...(tidy ? [tidy] : []), ...added] });
++          setContextMenu({ x: event.clientX, y: event.clientY, widgetId, ...menu, items: [...menu.items, ...clipboard, ...(tidy ? [tidy] : []), ...added, ...(props.onShowKeys ? [{ id: "nodeGraph.keyboardShortcuts", label: keyHelpLabel, shortcut: "?", onSelect: props.onShowKeys }] : [])] });
+           paintOverlays();
+         })();
+       }}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
+@@ -303,7 +303,7 @@
+ //#endregion Parsing
+ 
+ //#region Keyboard
+-function isEditableGraphKeyTarget(target: EventTarget | null): boolean {
++export function isEditableGraphKeyTarget(target: EventTarget | null): boolean {
+   if (!(target instanceof HTMLElement)) return false;
+   const tag = target.tagName;
+   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧱️flow-surface-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧱️flow-surface-state/🟦️.ts
+@@ -50,6 +50,7 @@
+   readonly keyboardPort: React.MutableRefObject<GraphKeyboardPort | null>;
+   readonly onOpenCluster?: (nodeId: string) => void;
+   readonly functions?: readonly DocumentFunction[];
++  readonly onShowKeys?: () => void;
+ };
+ 
+ export type FlowCoreAfterFlowSurfaceState = FlowForwardSlots & ReturnType<typeof useFlowSurfaceState>;

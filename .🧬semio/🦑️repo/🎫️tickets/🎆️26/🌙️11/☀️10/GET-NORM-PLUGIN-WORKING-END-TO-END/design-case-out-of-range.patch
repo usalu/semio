@@ -1,0 +1,134 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\224\256\357\270\217oracles/\360\237\220\215\357\270\217.py" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\224\256\357\270\217oracles/\360\237\220\215\357\270\217.py"
+index 497ecfa..b001729 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\224\256\357\270\217oracles/\360\237\220\215\357\270\217.py"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\224\256\357\270\217oracles/\360\237\220\215\357\270\217.py"
+@@ -43,7 +43,8 @@ def check_fixture():
+     for lever in fixture["levers"]:
+         assert abs(lever["current"] * lever["utilization"] - lever["required"]) < 1e-9, lever
+     for row in fixture["values"]:
+-        assert issue(fixture["inputs"][row["key"]], row["value"]) == row["issue"], row
++        found = issue(fixture["inputs"][row["key"]], row["value"])
++        assert (found, found != "outOfRange") == (row["issue"], row["calculates"]), row
+     return len(fixture["searches"]), len(fixture["levers"])
+ 
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\246\200\357\270\217.rs"
+index c1dc119..dbee0ad 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\246\200\357\270\217.rs"
+@@ -342,7 +342,7 @@ pub fn issues<C: CaseCatalogue>(entry: &CaseEntry, values: &CaseValues) -> Vec<C
+             None => out.push(CaseIssue::UnknownInput { key: key.clone() }),
+             Some(row) if !row.is_number() => out.push(CaseIssue::WrongKind { key: key.clone() }),
+             Some(row) => {
+-                if let Some((min, max)) = row.range.filter(|(min, max)| value < min || value > max) {
++                if let Some((min, max)) = row.range.filter(|(min, max)| !(*min..=*max).contains(value)) {
+                     out.push(CaseIssue::OutOfRange { key: key.clone(), value: *value, min, max });
+                 } else if row.needed && *value == 0.0 {
+                     out.push(CaseIssue::Zero { key: key.clone() });
+@@ -410,7 +410,7 @@ fn issue_result<C: CaseCatalogue>(entry: &CaseEntry, case: &DesignCase, annex: A
+             let action = loc(&format!("Set {key} to {bound} {}.", unit.symbol()), &format!("{key} auf {bound} {} setzen.", unit.symbol()));
+             let remedy = if below { Remedy::at_least(target, quantity(*value), quantity(bound), action) } else { Remedy::at_most(target, quantity(*value), quantity(bound), action) };
+             builder
+-                .explanation(loc(&format!("Input {key} = {value} is outside {min} … {max} {}.", unit.symbol()), &format!("Die Eingabe {key} = {value} liegt außerhalb {min} … {max} {}.", unit.symbol())))
++                .explanation(loc(&format!("Input {key} = {value} is outside {min} … {max} {}. The case is not calculated.", unit.symbol()), &format!("Die Eingabe {key} = {value} liegt außerhalb {min} … {max} {}. Der Fall wird nicht berechnet.", unit.symbol())))
+                 .remedy(remedy)
+                 .build()
+         }
+@@ -445,7 +445,7 @@ fn revise_inputs_notice<C: CaseCatalogue>(entry: &CaseEntry, result: &CheckResul
+ //#endregion 🔖️Validation
+ 
+ //#region 🔖️Evaluation
+-/// 🧮 Evaluates one design case: input issues first, then the catalogue results re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
++/// 🧮 Evaluates one design case: input issues first; with an input outside its range they are the whole result and nothing is calculated, otherwise the catalogue results follow, re-addressed to the case row (a remedy aimed at the catalogue row is dropped: the row is no field); failing results gain a sizing remedy on the first lever input that is set.
+ pub fn evaluate_case<C: CaseCatalogue>(case: &DesignCase, annex: AnnexChoice) -> Vec<CheckResult> {
+     let subject = case.subject();
+     let Some(entry) = entry::<C>(&case.entry_id) else {
+@@ -456,7 +456,11 @@ pub fn evaluate_case<C: CaseCatalogue>(case: &DesignCase, annex: AnnexChoice) ->
+             .remedy(Remedy::advisory(SubjectRef::new(&case.id, format!("cases[id={}].entryId", case.id), loc("Catalogue entry", "Katalogeintrag")), loc("Choose an existing catalogue entry.", "Einen vorhandenen Katalogeintrag wählen.")))
+             .build()];
+     };
+-    let mut out: Vec<CheckResult> = issues::<C>(&entry, &case.values).iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
++    let issues = issues::<C>(&entry, &case.values);
++    let mut out: Vec<CheckResult> = issues.iter().map(|issue| issue_result::<C>(&entry, case, annex, issue)).collect();
++    if issues.iter().any(|issue| matches!(issue, CaseIssue::OutOfRange { .. })) {
++        return out;
++    }
+     for mut result in C::evaluate(&entry, annex, case) {
+         let catalogue_row = std::mem::replace(&mut result.subject, subject.clone()).path;
+         result.remedies.retain(|remedy| remedy.target.path != catalogue_row);
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index d1f6f44..be2c71c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -123,12 +123,12 @@ fn failing_case_gets_a_linear_sizing_remedy_on_the_first_lever_input() {
+ }
+ 
+ #[test]
+-fn invalid_inputs_fail_with_remedies_before_the_catalogue_results() {
++fn invalid_inputs_fail_with_remedies_and_an_out_of_range_input_stops_the_calculation() {
+     let mut bad = case("T-01", 200.0, 560_000.0);
+     bad.values.texts.insert("class".into(), "XX".into());
+     bad.values.numbers.insert("angle".into(), 120.0);
+     let results = evaluate_case::<Toy>(&bad, AnnexChoice::En);
+-    assert_eq!(results.len(), 3);
++    assert_eq!(results.len(), 2);
+     let choice = results.iter().find(|r| r.id.ends_with(".class")).expect("choice issue");
+     assert_eq!(choice.status, CheckStatus::Fail);
+     assert_eq!(choice.remedies[0].bound, RemedyBound::OneOf);
+@@ -136,7 +136,10 @@ fn invalid_inputs_fail_with_remedies_before_the_catalogue_results() {
+     let range = results.iter().find(|r| r.id.ends_with(".angle")).expect("range issue");
+     assert_eq!(range.remedies[0].bound, RemedyBound::AtMost);
+     assert!((range.remedies[0].required.value - 90.0).abs() < 1e-12);
+-    assert!(results.last().is_some_and(|r| r.id.starts_with("toy.")));
++    assert!(results.iter().all(|r| r.id.starts_with("case.")), "an input outside its range stops the calculation");
++    assert!(range.explanation.en.contains("120") && range.explanation.en.contains("not calculated") && range.explanation.de.contains("nicht berechnet"));
++    bad.values.numbers.insert("angle".into(), 45.0);
++    assert!(evaluate_case::<Toy>(&bad, AnnexChoice::En).last().is_some_and(|r| r.id.starts_with("toy.")));
+ }
+ 
+ #[test]
+@@ -152,6 +155,10 @@ fn an_entered_value_is_open_only_where_zero_has_no_meaning() {
+             other => panic!("{key} = {value}: {other:?}"),
+         };
+         assert_eq!(found, row["issue"].as_str().unwrap(), "{key} = {value}");
++        let mut entered = case("T-01", 200.0, 1.0);
++        entered.values = entered.values.with_number(key, value);
++        let calculated = evaluate_case::<Toy>(&entered, AnnexChoice::En).iter().any(|r| r.id.starts_with("toy."));
++        assert_eq!(calculated, row["calculates"].as_bool().unwrap(), "{key} = {value}");
+     }
+ }
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\245\222\357\270\217scenarios/\360\237\245\222\357\270\217.feature" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\245\222\357\270\217scenarios/\360\237\245\222\357\270\217.feature"
+index 1639758..17595a0 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\245\222\357\270\217scenarios/\360\237\245\222\357\270\217.feature"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\245\222\357\270\217scenarios/\360\237\245\222\357\270\217.feature"
+@@ -9,6 +9,7 @@ Feature: Catalogue entries become editable, evaluated design cases
+   - A forgotten 0 stays open: Given an input marked as needed and entered as 0 When the case is evaluated Then an unverified check names the input in both languages and a failing check of the same case keeps failing
+   - A documented 0 is accepted: Given an input whose bounds include 0 and that is not marked as needed When 0 is entered Then no issue is reported
+   - An unknown entry stays open: Given a case that names an entry the catalogue does not have When the case is evaluated Then one unverified check names the entry in both languages
++  - An input outside its range stops the calculation: Given a number outside the bounds of its input When the case is evaluated Then only the input checks are reported, the one of the number naming the input, the range and the entered value in both languages
+   - A failing case sizes the first lever input: Given a failing case with utilisation 1.3 and a lever width of 200 mm When the case is evaluated Then the remedy asks for at least 260 mm on the width input
+   - A case is evaluated into checks addressed to its row: Given a passing case When the case is evaluated Then every check carries the clause of the entry, the case label in both languages and the subject path cases[id=ID]
+   - The artifact vocabulary is consistent: Given the typed input vocabulary of an artifact Then rows are unique per key and scope, labelled in both languages, units are derivable by the unit oracle and choices are unique
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json"
+index 051e275..f866320 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\247\260\357\270\217design-case/\360\237\247\252\357\270\217tests/\360\237\247\253\357\270\217fixtures/\360\237\224\243\357\270\217.json"
+@@ -27,11 +27,11 @@
+     "settlement": { "min": 0.0, "max": 500.0, "needed": true }
+   },
+   "values": [
+-    { "key": "angle", "value": 0.0, "issue": "none" },
+-    { "key": "angle", "value": 120.0, "issue": "outOfRange" },
+-    { "key": "settlement", "value": 0.0, "issue": "zero" },
+-    { "key": "settlement", "value": -0.001, "issue": "outOfRange" },
+-    { "key": "settlement", "value": 0.001, "issue": "none" },
+-    { "key": "settlement", "value": 500.0, "issue": "none" }
++    { "key": "angle", "value": 0.0, "issue": "none", "calculates": true },
++    { "key": "angle", "value": 120.0, "issue": "outOfRange", "calculates": false },
++    { "key": "settlement", "value": 0.0, "issue": "zero", "calculates": true },
++    { "key": "settlement", "value": -0.001, "issue": "outOfRange", "calculates": false },
++    { "key": "settlement", "value": 0.001, "issue": "none", "calculates": true },
++    { "key": "settlement", "value": 500.0, "issue": "none", "calculates": true }
+   ]
+ }

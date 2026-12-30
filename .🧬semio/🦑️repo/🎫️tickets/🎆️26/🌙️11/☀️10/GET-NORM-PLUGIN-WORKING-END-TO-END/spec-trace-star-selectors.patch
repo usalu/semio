@@ -1,0 +1,13 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
+@@ -134,6 +134,10 @@
+ 
+ 
+ def emitted(code, c, text, texts=None):
++    if "*" in c:
++        slot = r"\{[^{}]*\}(?:\.\{[^{}]*\})*"
++        template = re.compile(slot.join(map(re.escape, c.split("*"))))
++        return any(template.fullmatch(value) for value in literals(text))
+     parts = c.rstrip(".").split(".")
+     entries = catalogue(text)
+     for at in (0, 1):

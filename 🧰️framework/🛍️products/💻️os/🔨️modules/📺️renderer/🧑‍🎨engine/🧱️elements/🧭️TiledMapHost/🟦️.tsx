@@ -104,7 +104,7 @@ function MapPane(props: ComponentSceneHostProps) {
               navigation.showExtent(extent ?? mapExtentAround(at, PLACE_REACH_METRES));
             }} />
             <MapControls navigation={navigation} />
-            <div ref={setDock} data-map-dock="" className="mt-auto flex min-h-0 max-w-full flex-col items-end" />
+            <div ref={setDock} data-map-dock="" className="contents [&>:first-child]:mt-auto" />
             <MapAttribution renderMode={scene.renderMode as MapRenderMode} />
           </MapOverlayColumn>
         </>

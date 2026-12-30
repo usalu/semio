@@ -1,0 +1,20 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {processPidExistsV1} from "../../🔖️identity/🟦️.ts"
+ import type{ChildProcess}from"node:child_process";
+ import schema from"./🧬️schema/🔣️.json" with{type:"json"};
+-import{firstFailureLanguagesV1}from"../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
++import{noticeLanguagesV1}from"../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ const policy=Object.freeze({...schema.definitions.Policy.const}),notice=schema.definitions.Notice.const.labels;
+ /** 🏁️ The observable facts one decision depends on. */
+ export type OwnedChildStateV1=Readonly<{exited:boolean;closed:boolean;alive:boolean;sinceExitMilliseconds:number;sinceVanishedMilliseconds:number}>;
+@@ -31,7 +31,7 @@
+ const present=(pid:number|undefined):boolean=>pid!==undefined&&processPidExistsV1(pid);
+ /** 🌐️ Renders the one-line notice in every selected language. */
+ export function ownedChildNoticeV1(values:Readonly<{pid:number|undefined;label:string;milliseconds:number;kind:string}>,environment:Readonly<Record<string,string|undefined>>):string{
+- return firstFailureLanguagesV1(environment).map(language=>notice[language].replace("{pid}",String(values.pid??"-")).replace("{label}",values.label).replace("{milliseconds}",String(values.milliseconds)).replace("{kind}",values.kind)).join("\n")+"\n";
++ return noticeLanguagesV1(Object.keys(notice) as("en"|"de")[],environment).map(language=>notice[language].replace("{pid}",String(values.pid??"-")).replace("{label}",values.label).replace("{milliseconds}",String(values.milliseconds)).replace("{kind}",values.kind)).join("\n")+"\n";
+ }
+ /** 🔌️ What settling needs of a child: its pid, its streams and its three events; a Node `ChildProcess` and the Bun-backed child both satisfy it. */
+ export interface OwnedSettleableChildV1 extends Pick<ChildProcess,"pid"|"stdin"|"stdout"|"stderr">{once(event:"exit"|"close",listener:(code:number|null,signal:NodeJS.Signals|null)=>void):unknown;once(event:"error",listener:(error:Error)=>void):unknown;}

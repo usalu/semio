@@ -11,12 +11,31 @@ use super::publication_barrier::{PublicationLease, PublicationStore};
 pub const INLINE_SETTLE_SLICE: std::time::Duration = std::time::Duration::from_millis(50);
 const PUBLISHED_FRAMES_MAXIMUM: usize = 256;
 
+/// 🎫️ One exact retained terminal page with its mounted handoff.
+pub struct RetainedTerminalPage {
+    page: semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage,
+    witness: super::operation_custody::RetainedTerminalWitness,
+}
+
+impl RetainedTerminalPage {
+    /// 📄️ Returns the unchanged page captured with this handoff.
+    pub fn page(&self) -> &semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage { &self.page }
+
+    /// 🎯️ Rechecks the original activation and the exact captured token.
+    pub fn matches(&self, owner: &std::sync::Arc<()>) -> bool { self.witness.matches(owner, self.page.token) }
+}
+
+impl std::fmt::Debug for RetainedTerminalPage {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { out.debug_struct("RetainedTerminalPage").field("token", &self.page.token).finish_non_exhaustive() }
+}
+
 /// 📬️ What an instance's background turns published since the last take. `resync` says frames were dropped before these,
 /// because nobody took them in time.
 #[derive(Default)]
 pub struct BackgroundPublication {
     pub frames: Vec<protocol::AppFrame>,
     pub typed_results: Vec<semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage>,
+    pub retained_handoffs: Vec<RetainedTerminalPage>,
     pub effects: Vec<Effect>,
     pub fault: Option<String>,
     pub resync: bool,
@@ -38,7 +57,7 @@ fn publications() -> std::sync::MutexGuard<'static, PublicationStore<BackgroundP
 
 /// 🎫 Reserves the exact publication position on the pool thread before a query turn.
 pub(super) fn reserve_query_publication(instance: u32) -> bool {
-    publications().reserve(instance)
+    publications().reserve_if(instance, |older| older.frames.is_empty() && older.typed_results.is_empty() && older.retained_handoffs.is_empty() && older.effects.is_empty() && older.fault.is_none() && !older.resync)
 }
 
 /// ⏳ Holds same-turn completion frames inside the admitted query outcome.
@@ -46,8 +65,38 @@ pub(super) fn query_publication_awaiting(instance: u32) -> bool {
     publications().awaiting(instance)
 }
 
+fn capture_operation_terminals(instance: u32, pages: &[semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage]) {
+    for page in pages {
+        if page.token.receiver == instance && super::operation_custody::terminal_lane(page.lane) {
+            super::operation_custody::terminal(instance, page.token.operation, page.token.generation);
+        }
+    }
+}
+
+fn capture_background_terminals(instance: u32, pages: &[semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage]) -> Vec<RetainedTerminalPage> {
+    if pages.len() > PUBLISHED_FRAMES_MAXIMUM {
+        capture_operation_terminals(instance, pages);
+        super::operation_custody::refuse(instance);
+        return Vec::new();
+    }
+    let mut retained = Vec::new();
+    for page in pages {
+        if page.token.receiver != instance { continue; }
+        if page.lane == 9 {
+            if let Some(witness) = super::operation_custody::retained_terminal(page.token) { retained.push(RetainedTerminalPage { page: page.clone(), witness }); }
+        } else if super::operation_custody::terminal_lane(page.lane) {
+            super::operation_custody::terminal(instance, page.token.operation, page.token.generation);
+        }
+    }
+    retained
+}
+
 /// 📥 Retains the complete query result until the owner applies it.
 pub(super) fn complete_query_publication(instance: u32, result: Result<ExchangeOutcome, ProgramFault>) -> Result<(), Result<ExchangeOutcome, ProgramFault>> {
+    match &result {
+        Ok(outcome) => capture_operation_terminals(instance, &outcome.typed_results),
+        Err(_) => super::operation_custody::refuse(instance),
+    }
     let completed = publications().complete(instance, result);
     if completed.is_ok() { semio_renderer_wgpu_host_base::wake_host(); }
     completed
@@ -58,25 +107,54 @@ pub fn take_query_publication(instance: u32) -> Option<PublicationLease<Backgrou
     PublicationLease::take(std::sync::Arc::clone(&PUBLICATIONS), instance, semio_renderer_wgpu_host_base::wake_host)
 }
 
-pub fn take_background_publication(instance: u32) -> Option<BackgroundPublication> {
-    publications().take_background(instance)
+/// 🎫️ Holds an instance's background drain until the Shell has applied its publication.
+pub struct BackgroundCheckout { instance: u32, generation: u64 }
+
+impl BackgroundCheckout {
+    /// 🪪️ Checks whether this checkout belongs to the mounted instance.
+    pub fn owns_instance(&self, instance: u32) -> bool { self.instance == instance }
+
+    /// ✅️ Releases the exact checkout after the Shell finishes applying its work.
+    pub fn finish(self) -> bool {
+        let finished = publications().finish_background(self.instance, self.generation);
+        if finished { semio_renderer_wgpu_host_base::wake_host(); }
+        finished
+    }
+}
+
+/// 🪢️ Holds query admission behind the exact Shell drain, including its async steps.
+pub fn begin_background_checkout(instance: u32) -> Option<BackgroundCheckout> {
+    let generation = publications().start_background(instance)?;
+    Some(BackgroundCheckout { instance, generation })
+}
+
+pub fn take_background_publication(instance: u32, checkout: &BackgroundCheckout) -> Option<BackgroundPublication> {
+    let mut store = publications();
+    if checkout.instance != instance || !store.background_held(instance, checkout.generation) { return None; }
+    store.take_background(instance)
 }
 
 fn publish(instance: u32, frames: Vec<protocol::AppFrame>, typed_results: Vec<semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage>, effects: Vec<Effect>, fault: Option<String>) {
     if frames.is_empty() && typed_results.is_empty() && effects.is_empty() && fault.is_none() {
         return;
     }
+    let retained_handoffs = capture_background_terminals(instance, &typed_results);
+    if fault.is_some() { super::operation_custody::refuse(instance); }
     {
         let mut held = publications();
         let publication = held.publication_mut(instance);
         publication.frames.extend(frames);
         publication.typed_results.extend(typed_results);
+        publication.retained_handoffs.extend(retained_handoffs);
         if publication.typed_results.len() > PUBLISHED_FRAMES_MAXIMUM {
             let excess = publication.typed_results.len() - PUBLISHED_FRAMES_MAXIMUM;
             publication.typed_results.drain(..excess);
             publication.resync = true;
+            super::operation_custody::refuse(instance);
+            publication.retained_handoffs.clear();
         }
         publication.effects.extend(effects);
+        if fault.is_some() { publication.retained_handoffs.clear(); }
         publication.fault = fault.or(publication.fault.take());
         if publication.frames.len() > PUBLISHED_FRAMES_MAXIMUM {
             let excess = publication.frames.len() - PUBLISHED_FRAMES_MAXIMUM;
@@ -111,37 +189,44 @@ pub(super) fn hands_over(elapsed: std::time::Duration, frames: &[protocol::AppFr
     elapsed >= INLINE_SETTLE_SLICE && (in_background || frames.iter().any(answers_long_work))
 }
 
-/// 🫙️ The completion of one guest `blob-write` or `blob-load`, served from the content store; `None` for any other effect.
+/// 🫙️ Serves bounded guest blobs and refuses current-snapshot ranges until mounted custody is available.
 pub fn serve_guest_blob(effect: &Effect) -> Option<Event> {
-    let (req, result) = match effect {
-        Effect::BlobWrite { req, bytes, .. } => (*req, semio_framework_blob_folder::guest_write(bytes).map(String::into_bytes)),
+    let (req, result, code) = match effect {
+        Effect::BlobWrite { req, bytes, .. } => (*req, semio_framework_blob_folder::guest_write(bytes).map(String::into_bytes).map_err(|error| error.to_string()), "os.blob-refused"),
         Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::parse_address(hash)
-            .and_then(|address| semio_framework_blob_folder::guest_read_bounded(&address))),
+            .and_then(|address| semio_framework_blob_folder::guest_read_bounded(&address)).map_err(|error| error.to_string()), "os.blob-refused"),
+        Effect::CurrentByteRange { req, .. } => (*req, Err("current snapshot range custody is unavailable".to_owned()), "os.current-byte-range-unavailable"),
         _ => return None,
     };
     let result = match result {
         Ok(bytes) => semio_framework::kernel::RequestOutcome::Ok(bytes),
         Err(error) => {
-            let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Os, semio_framework::FaultCode::new("os.blob-refused"), error.to_string());
+            let fault = semio_framework::Fault::new(semio_framework::FaultOrigin::Os, semio_framework::FaultCode::new(code), error);
             semio_framework::kernel::RequestOutcome::Err(protocol::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&fault)))
         }
     };
     Some(Event::Completed { req, result })
 }
 
-/// 🧮️ Folds one background turn of `instance`: its blob requests become owed completions, the rest is published. Answers
-/// the settle while turns or reserved jobs (`jobs_live`) are still owed.
-fn fold_turn(instance: u32, mut settle: BackgroundSettle, later: ExchangeOutcome, next: Option<Vec<Event>>, jobs_live: bool) -> Option<BackgroundSettle> {
-    let carried_nothing = later.carries_nothing();
-    let ExchangeOutcome { frames, typed_results, mut effects, .. } = later;
+/// 🧮️ Separates pool-owned completions while retaining the complete original exchange.
+fn split_background_turn(mut outcome: ExchangeOutcome) -> (ExchangeOutcome, Vec<Vec<Event>>) {
     let mut completions = Vec::new();
-    effects.retain(|effect| match serve_guest_blob(effect) {
+    outcome.effects.retain(|effect| match serve_guest_blob(effect) {
         Some(completion) => {
             completions.push(vec![completion]);
             false
         }
         None => true,
     });
+    (outcome, completions)
+}
+
+/// 🧮️ Folds one background turn of `instance`: its blob requests become owed completions, the rest is published. Answers
+/// the settle while turns or reserved jobs (`jobs_live`) are still owed.
+fn fold_turn(instance: u32, mut settle: BackgroundSettle, later: ExchangeOutcome, next: Option<Vec<Event>>, jobs_live: bool) -> Option<BackgroundSettle> {
+    let carried_nothing = later.carries_nothing();
+    let (later, completions) = split_background_turn(later);
+    let ExchangeOutcome { frames, typed_results, effects, .. } = later;
     settle.quiet = if carried_nothing { settle.quiet + 1 } else { 0 };
     settle.owed.extend(run_turn_continuation_turns(next));
     settle.owed.extend(completions);
@@ -166,6 +251,7 @@ impl KernelPoolState {
     /// 🗑️ Drops the operation and the untaken publication of a closing instance.
     pub(super) fn forget_background(&mut self, instance: u32) {
         self.background.retain(|(held, _)| *held != instance);
+        super::operation_custody::refuse(instance);
         publications().forget(instance);
     }
 
@@ -198,6 +284,93 @@ impl KernelPoolState {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn take_for_test(instance: u32) -> Option<BackgroundPublication> {
+        let checkout = begin_background_checkout(instance)?;
+        let result = take_background_publication(instance, &checkout);
+        checkout.finish();
+        result
+    }
+
+    #[test]
+    fn background_split_keeps_the_turn_and_orders_completions() {
+        use semio_framework::kernel::RequestId;
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("background-fold.json")).unwrap();
+        let first = fixture["requests"][0].as_u64().unwrap();
+        let second = fixture["requests"][1].as_u64().unwrap();
+        let effect = |req| Effect::CurrentByteRange { req: RequestId(req), operation: 9, generation: 3, revision: [1; 32], url: "semio-blob:test".into(), offset: 0, length: 1 };
+        let outcome = ExchangeOutcome { frames: vec![frame_progress()], surfaces: Default::default(), effects: vec![effect(first), effect(second)], command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: Vec::new() };
+        let (outcome, completions) = split_background_turn(outcome);
+        assert_eq!(outcome.frames.len(), 1);
+        assert!(outcome.effects.is_empty());
+        assert!(matches!(completions.as_slice(), [a, b] if matches!(a.as_slice(), [Event::Completed { req: RequestId(value), .. }] if *value == first) && matches!(b.as_slice(), [Event::Completed { req: RequestId(value), .. }] if *value == second)));
+    }
+
+    #[test]
+    fn current_range_is_refused_without_storage_authority() {
+        use semio_framework::kernel::{RequestId, RequestOutcome};
+        use semio_framework_value::FromValue;
+        let row: serde_json::Value = serde_json::from_str(include_str!("range-refusal.json")).unwrap();
+        let effect = Effect::CurrentByteRange { req: RequestId(row["request"].as_u64().unwrap()), operation: row["operation"].as_u64().unwrap(), generation: row["generation"].as_u64().unwrap(), revision: [1; 32], url: row["url"].as_str().unwrap().into(), offset: row["offset"].as_u64().unwrap(), length: row["length"].as_u64().unwrap() as u32 };
+        let Some(Event::Completed { req, result: RequestOutcome::Err(bytes) }) = serve_guest_blob(&effect) else { panic!("range must be refused") };
+        assert_eq!(req.0, row["request"].as_u64().unwrap());
+        let value = protocol::pack_rt::decode_wire_value(&bytes).unwrap();
+        let fault = semio_framework::Fault::from_value(value).unwrap();
+        assert_eq!(fault.code.as_str(), row["fault"].as_str().unwrap());
+    }
+
+    #[test]
+    fn held_checkout_can_drain_later_work_without_opening_query() {
+        let instance = 1_940_035;
+        let checkout = begin_background_checkout(instance).unwrap();
+        publish(instance, vec![frame_progress()], Vec::new(), Vec::new(), None);
+        assert_eq!(take_background_publication(instance, &checkout).unwrap().frames.len(), 1);
+        publish(instance, vec![frame_progress()], Vec::new(), Vec::new(), None);
+        assert_eq!(take_background_publication(instance, &checkout).unwrap().frames.len(), 1);
+        assert!(!reserve_query_publication(instance));
+        assert!(checkout.finish());
+        assert!(reserve_query_publication(instance));
+        publications().forget(instance);
+    }
+
+    #[test]
+    fn background_terminal_closes_custody_before_publication() {
+        use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
+        let owner = std::sync::Arc::new(());
+        let instance = 1_940_031;
+        assert!(super::super::operation_custody::activate(instance, &owner, "app"));
+        assert!(super::super::operation_custody::birth(instance, &owner, "app", 42, 3));
+        let token = TypedOperationResultToken { receiver: instance, operation: 42, generation: 3, sequence: 0, attempt: 1 };
+        let page = TypedOperationResultPage::try_copy_from(token, 9, b"retained-byte-range-v1").unwrap();
+        publish(instance, Vec::new(), vec![page], Vec::new(), None);
+        assert!(!super::super::operation_custody::is_live(instance, &owner, 42, 3));
+        assert!(take_for_test(instance).is_some());
+        super::super::operation_custody::retire(instance, &owner);
+    }
+
+    #[test]
+    fn background_retained_terminal_keeps_the_exact_revocable_handoff() {
+        use semio_renderer_wgpu_kernel_protocol::{TypedOperationResultPage, TypedOperationResultToken};
+        let owner = std::sync::Arc::new(());
+        let windows = super::super::window_custody::WindowRegistry::default();
+        let instance = 1_940_041;
+        assert!(super::super::operation_custody::activate(instance, &owner, "app"));
+        assert!(super::super::operation_custody::birth(instance, &owner, "app", 42, 3));
+        assert!(super::super::operation_custody::bind_window(instance, &owner, "app", 42, 3, windows.issue(instance, "window").unwrap()));
+        let token = TypedOperationResultToken { receiver: instance, operation: 42, generation: 3, sequence: 5, attempt: 2 };
+        let page = TypedOperationResultPage::try_copy_from(token, 9, b"retained-byte-range-v1").unwrap();
+        publish(instance, Vec::new(), vec![page], Vec::new(), None);
+        assert!(!super::super::operation_custody::is_live(instance, &owner, 42, 3));
+        let publication = take_for_test(instance).unwrap();
+        assert_eq!(publication.typed_results.len(), 1);
+        assert_eq!(publication.retained_handoffs.len(), 1);
+        let handoff = &publication.retained_handoffs[0];
+        assert_eq!(handoff.page().token, token);
+        assert!(handoff.matches(&owner));
+        windows.revoke();
+        assert!(!handoff.matches(&owner));
+        super::super::operation_custody::retire(instance, &owner);
+    }
 
     fn frame_progress() -> protocol::AppFrame {
         protocol::AppFrame::Invocation { in_reply_to: 0, output: Vec::new(), diagnostics: Vec::new(), ui_scope: Vec::new(), history_patch: Vec::new(), messages: Vec::new(), mutations: Vec::new(), inverse_group: Vec::new() }
@@ -239,7 +412,7 @@ mod tests {
             turns += 1;
             after_cancel += usize::from(guest.cancelled);
             settle = fold_turn(instance, held, later, next, false);
-            taken.extend(take_background_publication(instance).map(|publication| publication.frames).unwrap_or_default());
+            taken.extend(take_for_test(instance).map(|publication| publication.frames).unwrap_or_default());
         }
         (guest, turns, after_cancel, taken)
     }
@@ -253,8 +426,8 @@ mod tests {
         let page = TypedOperationResultPage::try_copy_from(token, number("lane") as u8, fixture["payload"].as_str().unwrap().as_bytes()).unwrap();
         let later = ExchangeOutcome { frames: Vec::new(), surfaces: Default::default(), effects: Vec::new(), command_ingress: semio_framework::kernel::CommandIngressStatus::Idle, typed_results: vec![page] };
         fold_turn(token.receiver, BackgroundSettle::default(), later, None, false);
-        assert!(take_background_publication(token.receiver + 1).is_none());
-        let received = take_background_publication(token.receiver).expect("publication");
+        assert!(take_for_test(token.receiver + 1).is_none());
+        let received = take_for_test(token.receiver).expect("publication");
         assert!(!received.resync);
         assert_eq!(received.typed_results.len(), 1);
         assert_eq!(received.typed_results[0].token, token);
@@ -268,7 +441,7 @@ mod tests {
         let owner = 9_005;
         let pages = (0..=PUBLISHED_FRAMES_MAXIMUM).map(|sequence| TypedOperationResultPage::try_copy_from(TypedOperationResultToken { receiver: owner, operation: 1, generation: 1, sequence: sequence as u32, attempt: 0 }, 10, &[]).unwrap()).collect();
         publish(owner, Vec::new(), pages, Vec::new(), None);
-        let received = take_background_publication(owner).unwrap();
+        let received = take_for_test(owner).unwrap();
         assert!(received.resync);
         assert_eq!(received.typed_results.len(), PUBLISHED_FRAMES_MAXIMUM);
         assert_eq!(received.typed_results[0].token.sequence, 1);

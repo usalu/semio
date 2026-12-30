@@ -562,7 +562,7 @@
    }
   },
   {
-   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / a file above the bounds counts as its class",
+   "name": "g1-m03..m16 11/29 16:38, room 1.0 to 3.7 GB / a file far above its class waits for a machine that holds it",
    "workers": [
     {
      "name": "g1-m03",
@@ -907,7 +907,7 @@
    }
   },
   {
-   "name": "two machines only, room 1.4 and 1.9 GB / a file above the bounds counts as its class",
+   "name": "two machines only, room 1.4 and 1.9 GB / a file far above its class waits for a machine that holds it",
    "workers": [
     {
      "name": "g1-m12",

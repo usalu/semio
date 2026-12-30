@@ -1,0 +1,10 @@
+{
+  "fixture": "column-extruded-solid.ifc",
+  "occurrence": 210,
+  "relation": 220,
+  "usage": 219,
+  "set": 205,
+  "member": 203,
+  "profile": 202,
+  "profileName": "IPE200"
+}

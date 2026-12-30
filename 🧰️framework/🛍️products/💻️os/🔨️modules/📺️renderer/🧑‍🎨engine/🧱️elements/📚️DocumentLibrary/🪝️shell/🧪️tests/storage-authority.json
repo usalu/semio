@@ -1,0 +1,10 @@
+[
+  {
+    "hasLocks": false,
+    "opens": false
+  },
+  {
+    "hasLocks": true,
+    "opens": true
+  }
+]

@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🧬️schema/🔣️.json
+@@ -441,7 +441,7 @@
+         "componentLinks": {
+           "release": {
+             "default": "lean",
+-            "thin": []
++            "thin": [{ "package": "semio-hub-architect-component", "reason": "Measure whether cross-crate ThinLTO brings the Architect release core below the optimizer admission limit." }]
+           },
+           "prototype": {
+             "default": "thin",

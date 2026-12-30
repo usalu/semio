@@ -1,0 +1,278 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/proposal/ink-insert-target-fixture-v1",
+  "title": "Proposed exact insertion target acceptance fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "semio.proposal.ink-insert-target/v1"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "request": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "ticket": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 160
+              },
+              "scope": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "window": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "document",
+                  "window",
+                  "generation"
+                ]
+              },
+              "selectionEpoch": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "ticket",
+              "scope",
+              "selectionEpoch"
+            ]
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ticket": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "scope": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "properties": {
+                      "document": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "window": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      "generation": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "required": [
+                      "document",
+                      "window",
+                      "generation"
+                    ]
+                  },
+                  "authority": {
+                    "enum": [
+                      "actor",
+                      "foreign"
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "applied",
+                      "refused",
+                      "superseded"
+                    ]
+                  },
+                  "operation": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "blockId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "ticket",
+                  "scope",
+                  "authority",
+                  "status"
+                ]
+              }
+            ]
+          },
+          "current": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scope": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "document": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "window": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "generation": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "document",
+                  "window",
+                  "generation"
+                ]
+              },
+              "live": {
+                "type": "boolean"
+              },
+              "selectionEpoch": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "expired": {
+                "type": "boolean"
+              },
+              "cancelled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "scope",
+              "live",
+              "selectionEpoch",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "projected": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "createdBy": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "kind": {
+                  "enum": [
+                    "text",
+                    "widget"
+                  ]
+                },
+                "interactionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                }
+              },
+              "required": [
+                "id",
+                "createdBy",
+                "kind",
+                "interactionId"
+              ]
+            },
+            "maxItems": 16
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "decision": {
+                "enum": [
+                  "wait",
+                  "cancel",
+                  "select"
+                ]
+              },
+              "blockId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "interactionId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "openEditor": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "decision",
+              "blockId",
+              "interactionId",
+              "openEditor"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "request",
+          "receipt",
+          "current",
+          "projected",
+          "expected"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "cases"
+  ]
+}

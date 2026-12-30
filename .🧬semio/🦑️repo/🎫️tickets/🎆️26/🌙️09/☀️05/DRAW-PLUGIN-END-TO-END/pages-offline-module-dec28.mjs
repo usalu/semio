@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { webkit } from "playwright";
+import { validateOfflineModuleV1 } from "./offline-module-oracle-dec30.mjs";
 
 const origin = process.argv[2];
 assert(origin);
@@ -20,10 +21,12 @@ try {
   const inspect = async () => page.evaluate(async ({ path, sha256 }) => {
     const url = new URL(path.split("/").map(encodeURIComponent).join("/"), location.href).href;
     const key = new URL("__semio/" + sha256, location.href);
-    const store = await caches.open("semio-content-v1");
+    const store = await caches.open("semio-content-v2");
     async function responseFacts(response) {
       if (!response) return null;
-      return { bytes: (await response.arrayBuffer()).byteLength, mime: response.headers.get("content-type"), url: response.url };
+      const bytes = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", bytes);
+      return { status: response.status, bytes: bytes.byteLength, sha256: [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join(""), mime: response.headers.get("content-type"), url: response.url };
     }
     return {
       controlled: Boolean(navigator.serviceWorker.controller),
@@ -33,8 +36,11 @@ try {
     };
   }, entry);
   await context.setOffline(true);
-  await page.reload({ waitUntil: "domcontentloaded" });
-  console.log(JSON.stringify({ entry, result: await inspect() }, null, 2));
+  const navigation = await page.reload({ waitUntil: "domcontentloaded" });
+  assert.equal(navigation?.status(), 200, "Offline navigation must succeed");
+  const result = await inspect();
+  console.log(JSON.stringify({ entry, result }, null, 2));
+  assert.equal(validateOfflineModuleV1(entry, result), true, "The controlled offline module must match the release and import successfully");
 } finally {
   await browser.close();
 }

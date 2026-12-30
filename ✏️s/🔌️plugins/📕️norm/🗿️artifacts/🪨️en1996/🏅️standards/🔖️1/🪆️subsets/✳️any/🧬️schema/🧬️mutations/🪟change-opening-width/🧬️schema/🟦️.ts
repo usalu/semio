@@ -9,4 +9,4 @@ export interface ChangeOpeningWidth {
   newWidthM: number;
 }
 
-export const parseChangeOpeningWidth: NormWireReader<ChangeOpeningWidth> = normWireObject<ChangeOpeningWidth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newWidthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeOpeningWidth: NormWireReader<ChangeOpeningWidth> = normWireObject<ChangeOpeningWidth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newWidthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

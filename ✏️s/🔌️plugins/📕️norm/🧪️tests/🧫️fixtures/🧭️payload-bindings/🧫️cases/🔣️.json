@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
   "familyCounts": {
-    "din16798": 50,
-    "din18599": 43,
+    "din16798": 68,
+    "din18599": 51,
     "din4108": 49,
-    "en1990": 134,
-    "en1991": 324,
+    "en1990": 138,
+    "en1991": 325,
     "en1992": 161,
-    "en1993": 694,
+    "en1993": 701,
     "en1994": 130,
-    "en1995": 206,
-    "en1996": 143,
-    "en1997": 207,
-    "en1998": 368,
-    "en1999": 219,
+    "en1995": 212,
+    "en1996": 144,
+    "en1997": 235,
+    "en1998": 386,
+    "en1999": 220,
     "iso16757": 27,
-    "vdi3805": 8
+    "vdi3805": 10
   },
   "arguments": [
     {
@@ -116,6 +116,386 @@
       "source": {
         "type": "sibling",
         "path": "maxRecursion"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].tankId",
+      "kind": "record-tank-shell-basis",
+      "argument": "scope",
+      "source": {
+        "type": "sibling",
+        "path": "scope"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].tankId",
+      "kind": "record-tank-shell-basis",
+      "argument": "heightM",
+      "source": {
+        "type": "sibling",
+        "path": "heightM"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].scope",
+      "kind": "record-tank-shell-basis",
+      "argument": "tankId",
+      "source": {
+        "type": "sibling",
+        "path": "tankId"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].scope",
+      "kind": "record-tank-shell-basis",
+      "argument": "heightM",
+      "source": {
+        "type": "sibling",
+        "path": "heightM"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].heightM",
+      "kind": "record-tank-shell-basis",
+      "argument": "tankId",
+      "source": {
+        "type": "sibling",
+        "path": "tankId"
+      }
+    },
+    {
+      "family": "en1998",
+      "path": "tankShellAssessments[].heightM",
+      "kind": "record-tank-shell-basis",
+      "argument": "scope",
+      "source": {
+        "type": "sibling",
+        "path": "scope"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].baseInterfaceFrictionDeg",
+      "kind": "change-footing-interface",
+      "argument": "reference",
+      "source": {
+        "type": "sibling",
+        "path": "baseInterfaceReference"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].baseInterfaceReference",
+      "kind": "change-footing-interface",
+      "argument": "frictionDeg",
+      "source": {
+        "type": "sibling",
+        "path": "baseInterfaceFrictionDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionReference",
+      "kind": "change-load-case-precautions",
+      "argument": "assessment",
+      "source": {
+        "type": "sibling",
+        "path": "precautionAssessment"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionReference",
+      "kind": "change-load-case-precautions",
+      "argument": "conclusion",
+      "source": {
+        "type": "sibling",
+        "path": "precautionConclusion"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionAssessment",
+      "kind": "change-load-case-precautions",
+      "argument": "reference",
+      "source": {
+        "type": "sibling",
+        "path": "precautionReference"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionAssessment",
+      "kind": "change-load-case-precautions",
+      "argument": "conclusion",
+      "source": {
+        "type": "sibling",
+        "path": "precautionConclusion"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionConclusion",
+      "kind": "change-load-case-precautions",
+      "argument": "reference",
+      "source": {
+        "type": "sibling",
+        "path": "precautionReference"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].precautionConclusion",
+      "kind": "change-load-case-precautions",
+      "argument": "assessment",
+      "source": {
+        "type": "sibling",
+        "path": "precautionAssessment"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSlopeDeg",
+      "kind": "change-wall-ground",
+      "argument": "backBatterDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backBatterDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSlopeDeg",
+      "kind": "change-wall-ground",
+      "argument": "baseFrictionDeg",
+      "source": {
+        "type": "sibling",
+        "path": "baseFrictionDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSlopeDeg",
+      "kind": "change-wall-ground",
+      "argument": "backfillSaturatedGamma",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSaturatedGamma"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSlopeDeg",
+      "kind": "change-wall-ground",
+      "argument": "weightArm",
+      "source": {
+        "type": "sibling",
+        "path": "weightArm"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backBatterDeg",
+      "kind": "change-wall-ground",
+      "argument": "backfillSlopeDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSlopeDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backBatterDeg",
+      "kind": "change-wall-ground",
+      "argument": "baseFrictionDeg",
+      "source": {
+        "type": "sibling",
+        "path": "baseFrictionDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backBatterDeg",
+      "kind": "change-wall-ground",
+      "argument": "backfillSaturatedGamma",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSaturatedGamma"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backBatterDeg",
+      "kind": "change-wall-ground",
+      "argument": "weightArm",
+      "source": {
+        "type": "sibling",
+        "path": "weightArm"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].baseFrictionDeg",
+      "kind": "change-wall-ground",
+      "argument": "backfillSlopeDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSlopeDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].baseFrictionDeg",
+      "kind": "change-wall-ground",
+      "argument": "backBatterDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backBatterDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].baseFrictionDeg",
+      "kind": "change-wall-ground",
+      "argument": "backfillSaturatedGamma",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSaturatedGamma"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].baseFrictionDeg",
+      "kind": "change-wall-ground",
+      "argument": "weightArm",
+      "source": {
+        "type": "sibling",
+        "path": "weightArm"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSaturatedGamma",
+      "kind": "change-wall-ground",
+      "argument": "backfillSlopeDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSlopeDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSaturatedGamma",
+      "kind": "change-wall-ground",
+      "argument": "backBatterDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backBatterDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSaturatedGamma",
+      "kind": "change-wall-ground",
+      "argument": "baseFrictionDeg",
+      "source": {
+        "type": "sibling",
+        "path": "baseFrictionDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].backfillSaturatedGamma",
+      "kind": "change-wall-ground",
+      "argument": "weightArm",
+      "source": {
+        "type": "sibling",
+        "path": "weightArm"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].weightArm",
+      "kind": "change-wall-ground",
+      "argument": "backfillSlopeDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSlopeDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].weightArm",
+      "kind": "change-wall-ground",
+      "argument": "backBatterDeg",
+      "source": {
+        "type": "sibling",
+        "path": "backBatterDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].weightArm",
+      "kind": "change-wall-ground",
+      "argument": "baseFrictionDeg",
+      "source": {
+        "type": "sibling",
+        "path": "baseFrictionDeg"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "retainingWalls[].weightArm",
+      "kind": "change-wall-ground",
+      "argument": "backfillSaturatedGamma",
+      "source": {
+        "type": "sibling",
+        "path": "backfillSaturatedGamma"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].horizontalPermanentLengthwise",
+      "kind": "change-load-case-lengthwise",
+      "argument": "momentPermanentLengthwise",
+      "source": {
+        "type": "sibling",
+        "path": "momentPermanentLengthwise"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].momentPermanentLengthwise",
+      "kind": "change-load-case-lengthwise",
+      "argument": "horizontalPermanentLengthwise",
+      "source": {
+        "type": "sibling",
+        "path": "horizontalPermanentLengthwise"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].variableActions[].horizontalLengthwise",
+      "kind": "change-variable-action-lengthwise",
+      "argument": "momentLengthwise",
+      "source": {
+        "type": "sibling",
+        "path": "momentLengthwise"
+      }
+    },
+    {
+      "family": "en1997",
+      "path": "footings[].loadCases[].variableActions[].momentLengthwise",
+      "kind": "change-variable-action-lengthwise",
+      "argument": "horizontalLengthwise",
+      "source": {
+        "type": "sibling",
+        "path": "horizontalLengthwise"
       }
     }
   ],

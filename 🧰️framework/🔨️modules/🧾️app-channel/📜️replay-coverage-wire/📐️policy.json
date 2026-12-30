@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "kinds": [
+    "begin",
+    "append",
+    "seal",
+    "poll",
+    "read",
+    "cancel",
+    "acknowledge"
+  ],
+  "states": [
+    "pending",
+    "running",
+    "ready",
+    "cancelled",
+    "fault"
+  ],
+  "maximumDocumentBytes": 256,
+  "maximumBodyBytes": 65600
+}

@@ -100,6 +100,19 @@ fn payload(value:&Puzzle2dSnapshot,encoding:SnapshotEncoding)->store::io_schema:
 fn dialect()->semio_framework_artifact_reference::ArtifactDialect{semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.puzzle.puzzle2d".into(),standard:"1".into(),subset:"*".into()}}
 fn oracle(script:&str,input:&[u8])->Vec<u8>{use std::{io::Write,process::{Command,Stdio}};let mut child=Command::new("bun").args(["-e",script]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(input).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));output.stdout}
 #[test]
+fn sqlite_snapshot_optional_paged_text_preserves_present_empty_unicode_and_absent() {
+ let expected=snapshot();
+ assert!(expected.nodes[0].icon_kind.is_some());
+ assert!(expected.nodes[0].text.is_some());
+ assert!(expected.nodes[1].icon_kind.is_none());
+ assert!(expected.nodes[1].text.is_none());
+ let actual=restore(&database(&expected));
+ assert_eq!(actual.nodes[0].icon_kind,expected.nodes[0].icon_kind);
+ assert_eq!(actual.nodes[0].text,expected.nodes[0].text);
+ assert_eq!(actual.nodes[1].icon_kind,expected.nodes[1].icon_kind);
+ assert_eq!(actual.nodes[1].text,expected.nodes[1].text);
+}
+#[test]
 fn sqlite_snapshot_puzzle2d_full_native_relational_fields_survive_physical_files(){
  let expected=snapshot();let db=database(&expected);assert_eq!(db.tables.len(),20);assert_eq!(db.tables.iter().map(|t|t.rows.len()).sum::<usize>(),42);assert_eq!(restore(&db),expected);assert_eq!(restore(&import_sqlite_database(&file(&expected),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()),expected);
 }

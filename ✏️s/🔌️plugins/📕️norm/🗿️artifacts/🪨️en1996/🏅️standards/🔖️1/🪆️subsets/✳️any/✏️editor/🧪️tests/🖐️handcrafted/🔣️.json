@@ -57,5 +57,11 @@
     "desktop",
     "tablet",
     "mobile"
-  ]
+  ],
+  "longLists": {
+    "lists": [
+      { "role": "elevation", "path": "walls[0].openings", "list": "{body}.openings", "entry": "{body}.opening." },
+      { "role": "eccentricity", "path": "walls[0].loadCases[0].concentrated", "list": "{body}.loads", "entry": "{body}.load." }
+    ]
+  }
 }

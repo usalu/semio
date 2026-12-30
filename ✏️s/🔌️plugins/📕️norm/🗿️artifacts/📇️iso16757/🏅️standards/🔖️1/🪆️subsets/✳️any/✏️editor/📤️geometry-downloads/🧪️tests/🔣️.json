@@ -1,0 +1,7 @@
+[
+  { "id": "box", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "bound": false, "offers": ["exportIfcGeometry", "exportStepGeometry"] },
+  { "id": "cylinder", "kind": "cylinder", "parameters": { "radius": 0.5, "height": 2 }, "bound": false, "offers": ["exportIfcGeometry"] },
+  { "id": "sphere", "kind": "sphere", "parameters": { "radius": 0.5 }, "bound": false, "offers": ["exportIfcGeometry"] },
+  { "id": "bound box", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "bound": true, "offers": [] },
+  { "id": "flat box", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 0 }, "bound": false, "offers": [] }
+]

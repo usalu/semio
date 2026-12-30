@@ -58,3 +58,15 @@ test("the current tab epoch admits only its attached program owner", async () =>
     expect(await writers.open("drawing", second, signal, async () => "second")).toBe("second");
   } finally { oracle.close(); }
 });
+
+test("opening a newly listed document delegates its initial write to the scoped owner",async()=>{
+ const events:string[]=[],bytes=new Uint8Array([5]);
+ const port={store:{read:async()=>null,write:async()=>{throw Error("unscoped write");}},writeInitial:async(id:string,received:Uint8Array,schema:string)=>{expect([id,received,schema]).toEqual(["drawing",bytes,"schema"]);events.push("scoped-write");return {ok:true as const,revision:1};},start:async()=>({load:async()=>{},archive:async()=>bytes,identity:async()=>"doc",attach:async()=>true,publish:async()=>true,discard:async()=>{events.push("discard");}})};
+ await openBrowserDocumentV1(port,{id:"drawing",name:"D",schema:"schema"},new AbortController().signal);expect(events).toEqual(["scoped-write"]);
+});
+
+test("the browser blob adapter forwards the caller cancellation signal",async()=>{
+ const {browserLibraryBlobsV1}=await import("../🟦️.ts"),controller=new AbortController();let seen:AbortSignal|undefined;
+ const port=browserLibraryBlobsV1({get:async()=>undefined,hold:async()=>[],acknowledge:async()=>({released:0,retained:0}),pin:async(_holder:string,_blobs:unknown,_options:{signal?:AbortSignal})=>{seen=_options?.signal;}} as never);
+ await port.pin("holder",[],{signal:controller.signal});expect(seen).toBe(controller.signal);
+});

@@ -1,0 +1,5 @@
+# Renderer prelink recovery
+
+Prelink 20261227T082003013Z-33354-ig0835 identified three missing renderer modules and canvasInteractionV1. Signed g1-server and g1-m17 agreed on the three modules and full Canvas meta source (20261227T082056274Z-35441-5g2z0m, 20261227T082107188Z-35959-szx430). Interpreter importer matched exactly. The World importer differed but its imports, component use and props matched the peers; the restored picture module dependencies were present. The Canvas local source was the exact prefix of the peer, so its signed interaction suffix was restored. The three absent modules were created exclusively after rechecking the importers (20261227T082253410Z-41951-jvxjmi).
+
+Bun import scanning found all direct relative dependencies in the four files (20261227T082516245Z-48163-djehzf); existing canvas metadata tests passed 2/2 (20261227T082506119Z-47782-kyt16t), and a direct interaction metadata/cache identity assertion passed (20261227T082532331Z-48641-6zgfxo). A full renderer prelink and native compilation were not run here.

@@ -1,0 +1,9 @@
+# Architect native source closure
+
+The ticket's `audit-cargo-source-owners.py` follows local normal/build dependencies in Cargo manifests, the explicit library/binary roots and external Rust modules. It conservatively visits optional and target-specific local dependencies, skips declared test-only modules, and does not resolve feature unification, inline module scopes or macro-generated paths. The combined live scan went from three absent owners (`20261227T082038020Z-69315-f3uvqb`) to zero candidates across 854 manifests and 3,824 module entries (`20261227T082250304Z-74759-evcpx8`). This is source custody and path evidence, not a compile or release receipt.
+
+- XLSX formula notation: exact m20 and m11 SHA-256 `f8d29aa3162806d2ecb418d6556b2c9e1045a191d51909a87b3665a7bf0f8333`.
+- OS store replay census: exact m20 and m08 SHA-256 `cefa19254e43bc82f5c7947bb04eb59e70f4389230a184bbe9064fd7b9ca8423`. The source declaration is gated by `replay-census`. Both files were written exclusively from the authenticated m20 read in `20261227T082142241Z-71939-87zh25`.
+- XLSX inherited number styles: m11 SHA-256 `06ac382ceb090902724546f3339a32e413bc85d24ffe914a62bc25685fb5277f`, written exclusively in `20261227T082243552Z-74458-4y68qz`. It matches the live `BTreeMap<u32, usize>` contract used by the viewer, editor and number-format command. The only m11–m20 source difference is switching seven calls from copied to borrowed namespace scope using the live helper. The m11 copy is newer and uses the existing lower-allocation scope. The older m08 interface does not match the live call sites. Comparison `20261227T082226435Z-73760-bk9dvf`.
+
+The descriptor emitter-only traversal had only the feature-gated census candidate. The Architect guest traversal also contained the two unconditional XLSX owners. No held cuts were modified. The native driver's existing live execution path is responsible for a fresh authorized cut.

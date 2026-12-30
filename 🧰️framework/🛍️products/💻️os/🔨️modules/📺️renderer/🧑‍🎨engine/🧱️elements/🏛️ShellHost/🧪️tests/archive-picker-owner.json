@@ -1,0 +1,29 @@
+[
+  {
+    "name": "focus remains",
+    "change": "none",
+    "transfers": [
+      "editor-a"
+    ]
+  },
+  {
+    "name": "focus moves to another editor",
+    "change": "other",
+    "transfers": []
+  },
+  {
+    "name": "focus moves to another instance",
+    "change": "instance",
+    "transfers": []
+  },
+  {
+    "name": "host session changes",
+    "change": "host",
+    "transfers": []
+  },
+  {
+    "name": "focus moves during supersede check",
+    "change": "gate",
+    "transfers": []
+  }
+]

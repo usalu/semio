@@ -1,0 +1,542 @@
+{
+  "annex": "De",
+  "reliabilityClass": "RC2",
+  "title": "Outside the range of the model",
+  "designWorkingLifeYears": 50.0,
+  "deltaCDev": 0.01,
+  "cementType": "N",
+  "concreteGrades": [
+    {
+      "id": "c30",
+      "name": "C30/37",
+      "fCk": 30000000.0
+    },
+    {
+      "id": "c35",
+      "name": "C35/45",
+      "fCk": 35000000.0
+    }
+  ],
+  "reinforcementGrades": [
+    {
+      "id": "b500",
+      "name": "B500B",
+      "fYk": 500000000.0,
+      "eS": 200000000000.0,
+      "ductility": "b",
+      "k": 1.08,
+      "epsUk": 0.05
+    },
+    {
+      "id": "b500a",
+      "name": "B500A",
+      "fYk": 500000000.0,
+      "eS": 200000000000.0,
+      "ductility": "a",
+      "k": 1.05,
+      "epsUk": 0.025
+    },
+    {
+      "id": "b500c",
+      "name": "B500C",
+      "fYk": 550000000.0,
+      "eS": 200000000000.0,
+      "ductility": "c",
+      "k": 1.15,
+      "epsUk": 0.075
+    }
+  ],
+  "prestressSteels": [
+    {
+      "id": "yp1860",
+      "name": "Y1860S7",
+      "fPk": 1860000000.0,
+      "fP01k": 1700000000.0
+    },
+    {
+      "id": "yp1860b",
+      "name": "Y1770S7",
+      "fPk": 1770000000.0,
+      "fP01k": 1520000000.0
+    }
+  ],
+  "members": [
+    {
+      "id": "beam-many-bars",
+      "labelEn": "Beam with too many bars",
+      "labelDe": "Balken mit zu vielen Stäben",
+      "kind": "Beam",
+      "concreteGradeId": "c35",
+      "reinforcementGradeId": "b500",
+      "prestressSteelId": "",
+      "exposure": "Xc1",
+      "width": 0.3,
+      "height": 0.55,
+      "effectiveDepth": 0.5,
+      "cover": 0.04,
+      "span": 6.0,
+      "support": "SimplySupported",
+      "bucklingLength": 0.0,
+      "longitudinal": [
+        {
+          "id": "bot",
+          "diameter": 0.025,
+          "count": 2000000,
+          "position": "Bottom",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
+        }
+      ],
+      "stirrups": {
+        "diameter": 0.008,
+        "spacing": 0.15,
+        "legs": 2
+      },
+      "punching": null,
+      "prestress": null,
+      "fire": {
+        "rating": "R60",
+        "axisDistance": 0.05,
+        "slabSystem": "OneWay"
+      },
+      "actions": [
+        {
+          "id": "G",
+          "kind": "Permanent",
+          "category": "SelfWeight",
+          "source": "Udl",
+          "gKLine": 20000.0,
+          "qKLine": 0.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        },
+        {
+          "id": "Q",
+          "kind": "Imposed",
+          "category": "Office",
+          "source": "Udl",
+          "gKLine": 0.0,
+          "qKLine": 15000.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        }
+      ],
+      "useFem": false,
+      "udl": 0.0,
+      "deflectionSensitive": false,
+      "tightness": "Tc2",
+      "hdOverH": 8.0,
+      "liquidSigmaS": 200000000.0,
+      "liquidRhoPEff": 0.02,
+      "liquidFCtEff": 3200000.0,
+      "liquidSRMax": 0.22,
+      "bridgeSigmaC": 0.0,
+      "bridgeDeltaSigmaS": 0.0,
+      "relativeHumidity": 0.5,
+      "bearingWidth": 0.0,
+      "sectionPoints": [],
+      "bars": [],
+      "tendonPoints": [],
+      "openings": [],
+      "studRows": []
+    },
+    {
+      "id": "beam-many-legs",
+      "labelEn": "Beam with too many link legs",
+      "labelDe": "Balken mit zu vielen Bügelschnitten",
+      "kind": "Beam",
+      "concreteGradeId": "c35",
+      "reinforcementGradeId": "b500",
+      "prestressSteelId": "",
+      "exposure": "Xc1",
+      "width": 0.3,
+      "height": 0.55,
+      "effectiveDepth": 0.5,
+      "cover": 0.04,
+      "span": 6.0,
+      "support": "SimplySupported",
+      "bucklingLength": 0.0,
+      "longitudinal": [
+        {
+          "id": "bot",
+          "diameter": 0.025,
+          "count": 4,
+          "position": "Bottom",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
+        }
+      ],
+      "stirrups": {
+        "diameter": 0.008,
+        "spacing": 0.15,
+        "legs": 5000
+      },
+      "punching": null,
+      "prestress": null,
+      "fire": {
+        "rating": "R60",
+        "axisDistance": 0.05,
+        "slabSystem": "OneWay"
+      },
+      "actions": [
+        {
+          "id": "G",
+          "kind": "Permanent",
+          "category": "SelfWeight",
+          "source": "Udl",
+          "gKLine": 20000.0,
+          "qKLine": 0.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        },
+        {
+          "id": "Q",
+          "kind": "Imposed",
+          "category": "Office",
+          "source": "Udl",
+          "gKLine": 0.0,
+          "qKLine": 15000.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        }
+      ],
+      "useFem": false,
+      "udl": 0.0,
+      "deflectionSensitive": false,
+      "tightness": "Tc2",
+      "hdOverH": 8.0,
+      "liquidSigmaS": 200000000.0,
+      "liquidRhoPEff": 0.02,
+      "liquidFCtEff": 3200000.0,
+      "liquidSRMax": 0.22,
+      "bridgeSigmaC": 0.0,
+      "bridgeDeltaSigmaS": 0.0,
+      "relativeHumidity": 0.5,
+      "bearingWidth": 0.0,
+      "sectionPoints": [],
+      "bars": [],
+      "tendonPoints": [],
+      "openings": [],
+      "studRows": []
+    },
+    {
+      "id": "beam-long",
+      "labelEn": "Beam with a very long span",
+      "labelDe": "Balken mit sehr großer Spannweite",
+      "kind": "Beam",
+      "concreteGradeId": "c35",
+      "reinforcementGradeId": "b500",
+      "prestressSteelId": "",
+      "exposure": "Xc1",
+      "width": 0.3,
+      "height": 0.55,
+      "effectiveDepth": 0.5,
+      "cover": 0.04,
+      "span": 2000.0,
+      "support": "SimplySupported",
+      "bucklingLength": 0.0,
+      "longitudinal": [
+        {
+          "id": "bot",
+          "diameter": 0.025,
+          "count": 4,
+          "position": "Bottom",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
+        }
+      ],
+      "stirrups": {
+        "diameter": 0.008,
+        "spacing": 0.15,
+        "legs": 2
+      },
+      "punching": null,
+      "prestress": null,
+      "fire": {
+        "rating": "R60",
+        "axisDistance": 0.05,
+        "slabSystem": "OneWay"
+      },
+      "actions": [
+        {
+          "id": "G",
+          "kind": "Permanent",
+          "category": "SelfWeight",
+          "source": "Udl",
+          "gKLine": 20000.0,
+          "qKLine": 0.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        },
+        {
+          "id": "Q",
+          "kind": "Imposed",
+          "category": "Office",
+          "source": "Udl",
+          "gKLine": 0.0,
+          "qKLine": 15000.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        }
+      ],
+      "useFem": false,
+      "udl": 0.0,
+      "deflectionSensitive": false,
+      "tightness": "Tc2",
+      "hdOverH": 8.0,
+      "liquidSigmaS": 200000000.0,
+      "liquidRhoPEff": 0.02,
+      "liquidFCtEff": 3200000.0,
+      "liquidSRMax": 0.22,
+      "bridgeSigmaC": 0.0,
+      "bridgeDeltaSigmaS": 0.0,
+      "relativeHumidity": 0.5,
+      "bearingWidth": 0.0,
+      "sectionPoints": [],
+      "bars": [],
+      "tendonPoints": [],
+      "openings": [],
+      "studRows": []
+    },
+    {
+      "id": "beam-far-bar",
+      "labelEn": "Beam with a bar far outside",
+      "labelDe": "Balken mit weit entferntem Stab",
+      "kind": "Beam",
+      "concreteGradeId": "c35",
+      "reinforcementGradeId": "b500",
+      "prestressSteelId": "",
+      "exposure": "Xc1",
+      "width": 0.3,
+      "height": 0.55,
+      "effectiveDepth": 0.5,
+      "cover": 0.04,
+      "span": 6.0,
+      "support": "SimplySupported",
+      "bucklingLength": 0.0,
+      "longitudinal": [
+        {
+          "id": "bot",
+          "diameter": 0.025,
+          "count": 4,
+          "position": "Bottom",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
+        }
+      ],
+      "stirrups": {
+        "diameter": 0.008,
+        "spacing": 0.15,
+        "legs": 2
+      },
+      "punching": null,
+      "prestress": null,
+      "fire": {
+        "rating": "R60",
+        "axisDistance": 0.05,
+        "slabSystem": "OneWay"
+      },
+      "actions": [
+        {
+          "id": "G",
+          "kind": "Permanent",
+          "category": "SelfWeight",
+          "source": "Udl",
+          "gKLine": 20000.0,
+          "qKLine": 0.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        },
+        {
+          "id": "Q",
+          "kind": "Imposed",
+          "category": "Office",
+          "source": "Udl",
+          "gKLine": 0.0,
+          "qKLine": 15000.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        }
+      ],
+      "useFem": false,
+      "udl": 0.0,
+      "deflectionSensitive": false,
+      "tightness": "Tc2",
+      "hdOverH": 8.0,
+      "liquidSigmaS": 200000000.0,
+      "liquidRhoPEff": 0.02,
+      "liquidFCtEff": 3200000.0,
+      "liquidSRMax": 0.22,
+      "bridgeSigmaC": 0.0,
+      "bridgeDeltaSigmaS": 0.0,
+      "relativeHumidity": 0.5,
+      "bearingWidth": 0.0,
+      "sectionPoints": [],
+      "bars": [
+        {
+          "id": "b1",
+          "layerId": "bot",
+          "y": -2000.0,
+          "z": -0.2,
+          "diameter": 0.025,
+          "length": 0.0,
+          "bend": "Auto"
+        }
+      ],
+      "tendonPoints": [],
+      "openings": [],
+      "studRows": []
+    },
+    {
+      "id": "beam-tall",
+      "labelEn": "Beam taller than the fire field",
+      "labelDe": "Balken höher als das Temperaturfeld",
+      "kind": "Beam",
+      "concreteGradeId": "c35",
+      "reinforcementGradeId": "b500",
+      "prestressSteelId": "",
+      "exposure": "Xc1",
+      "width": 0.3,
+      "height": 3.0,
+      "effectiveDepth": 2.94,
+      "cover": 0.04,
+      "span": 6.0,
+      "support": "SimplySupported",
+      "bucklingLength": 0.0,
+      "longitudinal": [
+        {
+          "id": "bot",
+          "diameter": 0.025,
+          "count": 4,
+          "position": "Bottom",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
+        }
+      ],
+      "stirrups": {
+        "diameter": 0.008,
+        "spacing": 0.15,
+        "legs": 2
+      },
+      "punching": null,
+      "prestress": null,
+      "fire": {
+        "rating": "R60",
+        "axisDistance": 0.05,
+        "slabSystem": "OneWay"
+      },
+      "actions": [
+        {
+          "id": "G",
+          "kind": "Permanent",
+          "category": "SelfWeight",
+          "source": "Udl",
+          "gKLine": 20000.0,
+          "qKLine": 0.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        },
+        {
+          "id": "Q",
+          "kind": "Imposed",
+          "category": "Office",
+          "source": "Udl",
+          "gKLine": 0.0,
+          "qKLine": 15000.0,
+          "pointForce": 0.0,
+          "mK": 0.0,
+          "nK": 0.0,
+          "vK": 0.0,
+          "tK": 0.0,
+          "vKPunch": 0.0
+        }
+      ],
+      "useFem": false,
+      "udl": 0.0,
+      "deflectionSensitive": false,
+      "tightness": "Tc2",
+      "hdOverH": 8.0,
+      "liquidSigmaS": 200000000.0,
+      "liquidRhoPEff": 0.02,
+      "liquidFCtEff": 3200000.0,
+      "liquidSRMax": 0.22,
+      "bridgeSigmaC": 0.0,
+      "bridgeDeltaSigmaS": 0.0,
+      "relativeHumidity": 0.5,
+      "bearingWidth": 0.0,
+      "sectionPoints": [],
+      "bars": [],
+      "tendonPoints": [],
+      "openings": [],
+      "studRows": []
+    }
+  ],
+  "anchors": [
+    {
+      "id": "anc-deep",
+      "hEf": 1500.0,
+      "cracked": true,
+      "fUk": 900000000.0,
+      "fYk": 720000000.0,
+      "aS": 0.0001,
+      "d": 0.012,
+      "c1": 0.12,
+      "fCk": 35000000.0,
+      "actions": [],
+      "headDiameter": 0.0
+    }
+  ],
+  "placements": [],
+  "cases": []
+}

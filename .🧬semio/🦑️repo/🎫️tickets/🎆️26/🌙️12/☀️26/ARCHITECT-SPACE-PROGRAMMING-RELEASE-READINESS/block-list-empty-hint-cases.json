@@ -1,0 +1,22 @@
+[
+  {
+    "blocks": 0,
+    "palette": 0,
+    "show": false
+  },
+  {
+    "blocks": 0,
+    "palette": 1,
+    "show": true
+  },
+  {
+    "blocks": 1,
+    "palette": 1,
+    "show": false
+  },
+  {
+    "blocks": 1,
+    "palette": 0,
+    "show": false
+  }
+]

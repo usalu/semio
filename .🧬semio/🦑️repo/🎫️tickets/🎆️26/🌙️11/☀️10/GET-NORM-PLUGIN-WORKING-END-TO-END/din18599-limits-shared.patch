@@ -1,0 +1,22 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py
+index 3358e42..fee19a8 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py
+@@ -3,7 +3,7 @@ HERE = pathlib.Path(__file__).resolve().parent
+ REGISTRY = HERE.parent.parent / "📜️annex-and-tables" / "🔖️ndp" / "🔣️.json"
+ MARKERS = re.compile(r"contradict|differs|disagree|should be|TODO|FIXME|\?", re.IGNORECASE)
+ AS_WRITTEN = re.compile(r"(?:\(spec value used\)|as used by the artifact):?")
+-PRODUCT_STANDARDS = {"EN 1995": ("EN 338", "EN 14080", "EN 14374", "EN 16351"), "EN 1997": ("DIN 1054",)}
++PRODUCT_STANDARDS = {"EN 1995": ("EN 338", "EN 14080", "EN 14374", "EN 16351"), "EN 1997": ("DIN 1054",), "DIN V 18599": ("GModG",)}
+ 
+ def entries():
+     return json.loads(REGISTRY.read_text(encoding="utf-8"))["entries"]
+@@ -45,7 +45,7 @@ def foreign_sources(rows):
+         number = x["code"].replace("EN ", "", 1) if re.fullmatch(r"EN \d+", x["code"]) else x["code"]
+         document = x["source"]["document"]
+         own = re.search(rf"(?<!\d){re.escape(number)}(?!\d)", document) or document.startswith(PRODUCT_STANDARDS.get(x["code"], ("\0",)))
+-        family = re.sub(r"[ -]", "", x["code"]).lower() if not re.fullmatch(r"EN \d+", x["code"]) else "en" + number
++        family = re.sub(r"[ -]", "", x["code"].replace("DIN V ", "DIN ")).lower() if not re.fullmatch(r"EN \d+", x["code"]) else "en" + number
+         if re.sub(r"[ -]", "", x["id"].split(".")[1]) != family or not own:
+             bad.append((x["id"], x["code"], document))
+     return bad

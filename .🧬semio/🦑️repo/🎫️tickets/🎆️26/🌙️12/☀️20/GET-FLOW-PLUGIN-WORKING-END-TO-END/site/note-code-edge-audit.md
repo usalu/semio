@@ -1,0 +1,5 @@
+# Note code-size dependency edges
+
+The Note component directly reaches `semio-hub-note`, which registers the editor, viewer, artifact declaration, mutation rosters and write capability. Its artifact root and v1 library have broad direct dependencies, including DWG, DXF, PDF, SVG, Markdown and document adapters. The names alone do not prove linked code size or a capability-preserving removal. Several production dependencies with test-looking names are not safe to classify by their paths: the artifact root reexports actual editor commands, window logic and PDF/PNG/DXF deserializers from them. They cannot be removed solely because their package paths include `tests`.
+
+The hub composition manifest lists several stdio crates not referenced in its short wiring root, but Rust linking may discard unused crate code; removing those declarations alone is not evidence that the final component shrinks. No measured function/section attribution, isolated linked comparison, or typed-receipt-preserving feature split was established. No concrete safe edge was identified and no build, cut, or production source was changed.

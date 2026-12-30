@@ -1,0 +1,53 @@
+{
+  "schema": "framework.plugin.window-config-input.v1",
+  "kind": "publication-retirement-window",
+  "source": "left",
+  "instances": [
+    {
+      "id": "left",
+      "kind": "publication-retirement-window",
+      "mounted": true
+    },
+    {
+      "id": "right",
+      "kind": "publication-retirement-window",
+      "mounted": true
+    },
+    {
+      "id": "unmounted",
+      "kind": "publication-retirement-window",
+      "mounted": false
+    },
+    {
+      "id": "outliner",
+      "kind": "outliner",
+      "mounted": false
+    }
+  ],
+  "cases": [
+    {
+      "target": "right",
+      "input": "right"
+    },
+    {
+      "target": "left",
+      "input": "left"
+    },
+    {
+      "target": null,
+      "input": "left"
+    },
+    {
+      "target": "missing",
+      "fault": "absent from its roster"
+    },
+    {
+      "target": "outliner",
+      "fault": "has the wrong kind"
+    },
+    {
+      "target": "unmounted",
+      "fault": "has no mounted partition"
+    }
+  ]
+}

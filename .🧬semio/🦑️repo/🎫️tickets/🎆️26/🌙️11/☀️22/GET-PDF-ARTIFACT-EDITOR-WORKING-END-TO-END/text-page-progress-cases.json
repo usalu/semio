@@ -1,0 +1,60 @@
+{
+  "wire": [
+    {
+      "phase": 4,
+      "completed": 0,
+      "total": 3,
+      "accepted": true
+    },
+    {
+      "phase": 4,
+      "completed": 1,
+      "total": 3,
+      "accepted": true
+    },
+    {
+      "phase": 4,
+      "completed": 2,
+      "total": 3,
+      "accepted": true
+    },
+    {
+      "phase": 4,
+      "completed": 3,
+      "total": 3,
+      "accepted": false
+    },
+    {
+      "phase": 4,
+      "completed": 0,
+      "total": 0,
+      "accepted": false
+    }
+  ],
+  "pages": [
+    "alpha",
+    "",
+    "gamma"
+  ],
+  "selection": [
+    0,
+    1,
+    2
+  ],
+  "progress": [
+    0,
+    1,
+    2
+  ],
+  "total": 3,
+  "percent": [
+    0,
+    33,
+    66
+  ],
+  "labels": {
+    "en": "Extracting text from page {{page}} of {{total}}",
+    "de": "Text aus Seite {{page}} von {{total}} wird extrahiert"
+  },
+  "note": "After the final page, the retained job offers a best-effort 3/3 Package checkpoint before constructing the download."
+}

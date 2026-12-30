@@ -1,0 +1,12 @@
+[
+  {"name": "a fragment names every id that contains it", "rows": [".tie"], "inputs": [], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"]}},
+  {"name": "a star stands for the variable parts between two fixed ones", "rows": ["en9.2.*.shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{}.pier.{}.shear"], "found": {"named": ["en9.2.{}.shear"], "unnamed": ["en9.2.{}.pier.{}.shear"]}},
+  {"name": "a variable family that a row may name stays open", "rows": ["en9.1-1.imposed"], "inputs": [], "ids": ["en9.1-1.{id}.{}"], "found": {"open": ["en9.1-1.{id}.{}"]}},
+  {"name": "a number or a letter is a family", "rows": [".tie"], "inputs": [], "ids": ["en9-2.6.8", "en9.6.n.{article}", "en9.3.{id}.{}"], "found": {"open": ["en9.3.{id}.{}"], "unnamed": ["en9-2.6.8", "en9.6.n.{article}"]}},
+  {"name": "document kinds, content ids and prefixes are no checks", "rows": [".tie"], "inputs": [], "ids": ["en9.integrity.x.{}", "en9.pack", "en9-climate", "en9.6."], "found": {"input": ["en9.integrity.x.{}"]}},
+  {"name": "an input entry accounts for exactly its id", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.owner", "en9.5.{}.owner.{}"], "found": {"input": ["en9.5.{}.owner"], "unnamed": ["en9.5.{}.owner.{}"]}},
+  {"name": "an input entry without a check is stale", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.owner"]}},
+  {"name": "an input entry for a check with a row is stale", "rows": [".tie"], "inputs": ["en9.5.*.tie"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.tie"]}},
+  {"name": "a fragment over two families is loose, two entities of one family are not", "rows": [".shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{id}.shear", "en9.4.{}.shear"], "found": {"named": ["en9.2.{id}.shear", "en9.2.{}.shear", "en9.4.{}.shear"], "loose": ["R-1 .shear: en9.2.*.shear, en9.4.*.shear"]}},
+  {"name": "a fragment with a closing dot names the id a later part is appended to, and no longer one", "rows": ["en9.6.punching."], "inputs": [], "ids": ["en9.6.punching", "en9.6.punching-max"], "found": {"named": ["en9.6.punching"], "unnamed": ["en9.6.punching-max"]}}
+]

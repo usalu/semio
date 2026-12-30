@@ -278,6 +278,12 @@ pub async fn encode_app_command(command: &AppCommand) -> Result<PagedCommand, se
             out.byte(42)?;
             out.varint(*seq)?;
         }
+        AppCommand::ReplayCoverage { seq, body } => {
+            if crate::replay_coverage_wire::decode_command_body(*seq, body).is_none() { return Err(semio_framework_diagnostic::Fault::new(semio_framework_diagnostic::FaultOrigin::Framework, semio_framework_diagnostic::FaultCode::new("plugin.replay-coverage-body"), "invalid replay coverage action")); }
+            out.byte(54)?;
+            out.varint(*seq)?;
+            out.bytes(body)?;
+        }
         AppCommand::ReadState { seq, query } => {
             out.byte(51)?;
             out.varint(*seq)?;

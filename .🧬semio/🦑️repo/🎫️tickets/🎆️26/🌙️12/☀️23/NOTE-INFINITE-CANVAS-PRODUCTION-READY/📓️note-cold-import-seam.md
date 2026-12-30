@@ -1,0 +1,13 @@
+# Note cold host import seam
+
+`🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪢️ElementHosts/🟦️.ts` eagerly imports and registers all host implementations at module load. World3d, icon and tiled map already use `lazy-world-icon.ts` and `lazy-map.ts`, with localized loading and unavailable states; lazifying those wrappers again offers no new seam. Eager `Canvas2dHost`, `Board2dHost`, `Paint2dHost`, and `NodeGraphHost` remain candidates for the same `createLazySceneHostV1` boundary, but a safe change must preserve registry lifetime, loading/error accessibility, and actual scene activation.
+
+A single host change does not establish that Three leaves the initial bundle. Board2d eagerly imports a Canvas2d tool-run layer; Paint2d eagerly imports Canvas2d camera/backing helpers and World3d interaction helpers; ElementHosts also imports World3d instance-selection directly. These are separate static paths to inspect before claiming deferred closure. The shared UI `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🔌️Ports/🟦️.tsx` imports Three, fiber and Drei; its reachability from the default Note boot was not proven in this bounded pass. Presence of a package dependency or an import in an unmounted module is not a measured network transfer.
+
+Next verify the exact production bundler import graph, then lazify only a coherent scene-host closure with a neutral test that Note boots without loading it and that opening each deferred scene still works. No release-byte saving is claimed. No source, build or process was changed.
+
+## Independent entry-barrel path
+
+The React dev boot imports `@semio-tech/framework-renderer-react`, whose entry reexports both `scene-and-world-hosts` and `board-ink-and-feed-hosts`. Those modules statically import and reexport Canvas2dHost, Paint2dHost, NodeGraphHost and Board2dHost independently of ElementHosts registration. The ticket-only `🧪️cold-host-boundary.test.mjs` checks these source paths and passed 20261228T063455969Z-33835-23v53l. In unbundled ESM they are static dependencies; this check does not establish what the production bundler tree-shakes or what the browser downloads.
+
+Changing only ElementHosts would therefore not establish a coherent source-level cold boundary. Determining the production effect requires the exact bundler import graph, and changing the public entry/barrel is outside the scoped registry edit. The current registry test also compares actual host identities, so any future wrapper change needs updated registration tests and mounted activation of all four hosts, including localized loading and rejection behavior. No host registry or runtime source was changed; no Vite build, Cargo run or byte-saving claim was made.

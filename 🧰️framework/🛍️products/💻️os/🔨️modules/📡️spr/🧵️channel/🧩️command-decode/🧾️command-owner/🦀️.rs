@@ -34,6 +34,7 @@ pub(super) enum PagedAppCommandDecodeState {
     ReadChildHeads { seq: u64 },
     ReadDraft { seq: u64 },
     ReadState { seq: u64 },
+    ReplayCoverage { seq: u64 },
     SetMergePolicy { seq: u64 },
     ResolveConflictId { seq: u64 },
     ResolveConflictResolution { seq: u64, conflict_id: Option<String> },
@@ -148,7 +149,7 @@ impl DecodedAppCommandOwner {
             }
         }
         let field = match (self.close_stage, command) {
-            (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => Some(std::mem::take(command)),
+            (0, AppCommand::ReplayCoverage { body: command, .. }) | (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => Some(std::mem::take(command)),
             (0, AppCommand::CommandText { line, .. }) => Some(std::mem::take(line).into_bytes()),
             (0, AppCommand::LoadConfig { pack, .. }) => Some(std::mem::take(pack)),
             (0, AppCommand::LoadWindowConfig { entry, .. }) => Some(std::mem::take(&mut entry.window_id).into_bytes()),
@@ -180,7 +181,7 @@ impl DecodedAppCommandOwner {
         if let Some(field) = field {
             if field.len() > maximum_bytes {
                 match (self.close_stage, self.command.as_mut().expect("decoded command owner was present")) {
-                    (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => *command = field,
+                    (0, AppCommand::ReplayCoverage { body: command, .. }) | (0, AppCommand::ReadState { query: command, .. }) | (0, AppCommand::ConfigCommand { command, .. }) | (0, AppCommand::ContextMenu { request: command, .. }) | (0, AppCommand::ArtifactCommand { command, .. }) | (0, AppCommand::Command { command, .. }) => *command = field,
                     (0, AppCommand::CommandText { line, .. }) => *line = String::from_utf8(field).expect("decoded command text remains valid UTF-8"),
                     (0, AppCommand::LoadConfig { pack, .. }) => *pack = field,
                     (0, AppCommand::LoadWindowConfig { entry, .. }) => entry.window_id = String::from_utf8(field).expect("decoded window id remains valid UTF-8"),

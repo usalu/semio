@@ -1,0 +1,51 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+index daf3650..5b893c7 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -103,9 +103,7 @@ impl ClassicPdfSaveProgram {
+     }
+ 
+     /// 🪂️ The bounded ordinary route hands every edit it cannot spell to one whole-document reconciliation; a second refusal is final.
+-    #[track_caller]
+     fn refuse(&mut self) -> PlanDecision {
+-        eprintln!("DEBUGREFUSE at={} reference={}", std::panic::Location::caller(), self.reference.is_some());
+         if self.reference_wanted || self.route == Route::Increment { return PlanDecision::ReferenceRequired(self.cause()); }
+         self.reference_wanted = true;
+         self.quote = None;
+@@ -246,9 +244,8 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
+                 items: 1, copy_bytes: frame + capacity, capacity_bytes: capacity, release_bytes: 0, depth: 1,
+             }, || {
+                 let graph = PinnedPdfGraph::prepare_reference(snapshot, revision)
+-                    .map_err(|error| { eprintln!("DEBUGREFUSE prepare {error:?}"); invalid("PDF reference reconciliation refused the current typed document") })?;
++                    .map_err(|_| invalid("PDF reference reconciliation refused the current typed document"))?;
+                 let actual = graph.reference_capacity();
+-                eprintln!("DEBUGREFUSE reference actual={actual} quoted={capacity}");
+                 if actual > capacity { return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit, "PDF reference graph exceeds its quoted capacity")); }
+                 Ok((graph, RetainedCloneProgress { copied_items: 1, copied_bytes: frame + actual, retained_capacity_bytes: actual, ..Default::default() }))
+             })?;
+@@ -285,7 +282,7 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
+                 release_bytes: retained.maximum_release_bytes };
+             let step = match self.graft.step(loan, snapshot, grant, retained.maximum_copy_bytes) {
+                 Ok(step) => step,
+-                Err(error) => { eprintln!("DEBUGREFUSE graft {error:?}"); return Ok(self.refuse()) }
++                Err(_) => return Ok(self.refuse()),
+             };
+             cx.consume_fuel(step.work as u64);
+             if step.allocated != 0 {
+@@ -362,7 +359,7 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
+             };
+             self.quote = match started {
+                 Ok(quote) => Some(quote),
+-                Err(error) => { eprintln!("DEBUGREFUSE start {error:?}"); return Ok(self.refuse()) }
++                Err(_) => return Ok(self.refuse()),
+             };
+             cx.consume_fuel(QUOTE_WORK as u64);
+             return Ok(PlanDecision::Pending);
+@@ -373,7 +370,6 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
+             let planned = quote.next(loan, QUOTE_WORK);
+             cx.consume_fuel(QUOTE_WORK as u64 + quote.take_extra() as u64);
+             if let Err(refusal) = planned {
+-                eprintln!("DEBUGREFUSE quote {refusal:?}");
+                 self.unwritable_stream |= refusal == GraphRefusal::UnsupportedStream;
+                 return Ok(self.refuse());
+             }

@@ -1,0 +1,448 @@
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock
+index cc7df78..9e7c00f 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.lock
+@@ -19,12 +19,6 @@ dependencies = [
+  "r-efi",
+ ]
+ 
+-[[package]]
+-name = "itoa"
+-version = "1.0.18"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
+-
+ [[package]]
+ name = "jobserver"
+ version = "0.1.35"
+@@ -41,30 +35,6 @@ version = "0.2.171"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+ checksum = "c19937216e9d3aa9956d9bb8dfc0b0c8beb6058fc4f7a4dc4d850edf86a237d6"
+ 
+-[[package]]
+-name = "memchr"
+-version = "2.8.3"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+-
+-[[package]]
+-name = "proc-macro2"
+-version = "1.0.107"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+-dependencies = [
+- "unicode-ident",
+-]
+-
+-[[package]]
+-name = "quote"
+-version = "1.0.47"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
+-dependencies = [
+- "proc-macro2",
+-]
+-
+ [[package]]
+ name = "r-efi"
+ version = "6.0.0"
+@@ -76,70 +46,4 @@ name = "semio-build-scheduler"
+ version = "0.0.0"
+ dependencies = [
+  "jobserver",
+- "serde_json",
+-]
+-
+-[[package]]
+-name = "serde"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+-dependencies = [
+- "serde_core",
+ ]
+-
+-[[package]]
+-name = "serde_core"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+-dependencies = [
+- "serde_derive",
+-]
+-
+-[[package]]
+-name = "serde_derive"
+-version = "1.0.229"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "syn",
+-]
+-
+-[[package]]
+-name = "serde_json"
+-version = "1.0.154"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+-dependencies = [
+- "itoa",
+- "memchr",
+- "serde",
+- "serde_core",
+- "zmij",
+-]
+-
+-[[package]]
+-name = "syn"
+-version = "3.0.9"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d78c8dee4c7bf0e14673097256fed6142ce9d3b85a408189d07482442145823b"
+-dependencies = [
+- "proc-macro2",
+- "quote",
+- "unicode-ident",
+-]
+-
+-[[package]]
+-name = "unicode-ident"
+-version = "1.0.27"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+-
+-[[package]]
+-name = "zmij"
+-version = "1.0.23"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b"
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
+index e72d4fe..43c0d6f 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📦️packages/🦀️rust/Cargo.toml
+@@ -17,10 +17,9 @@ path = "../../../🎰️jobserver/🔮️oracles/🦀️.rs"
+ 
+ [dev-dependencies]
+ jobserver = "=0.1.35"
+-serde_json = "1"
+ 
+ [package.metadata.semio.admission]
+-protocol = "d5c041d15e97c498990b47b28fe9e8e1eefdceb0d951fa164d9964c351bbed4f"
++protocol = "437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66"
+ 
+ [workspace]
+ members = ["."]
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
+index 2224a79..cef4102 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔏️protocol/🧪️tests/🔭️headroom.json
+@@ -1 +1 @@
+-{"withoutGrowthDigest":"4c1d9980c9793eb9bfcd192c09dc931155702a1fd7c266c3d9d6d3025244bf87","currentDigest":"d5c041d15e97c498990b47b28fe9e8e1eefdceb0d951fa164d9964c351bbed4f","definition":"HeadroomV1","addedProperty":"growthRequired","addedConstraint":"allOf"}
++{"withoutGrowthDigest":"9dc0003d115f0f66fe43e9dc8a7f1ac15261aa00ed17708f24b62bc374cc9e12","currentDigest":"437500c3daf43a463e4dec841044c4bab76debae118a5d730fc32c6ad2e91b66","definition":"HeadroomV1","addedProperty":"growthRequired","addedConstraint":"allOf"}
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+index 2770baa..659b825 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs
+@@ -584,9 +584,9 @@ impl Broker {
+                 let control = item.as_ref().is_ok_and(|line| owned_replies.iter().any(|reply| line.trim_end() == reply));
+                 let verdict = item.as_ref().ok().and_then(|line| decode_verdict(line.trim_end()).ok());
+                 if sender.send(item).is_err() { break; }
+-                if control || verdict.is_some_and(|verdict| verdict != Queue::Admitted) { continue; }
++                if control || verdict == Some(false) { continue; }
+                 #[cfg(unix)]
+-                if verdict == Some(Queue::Admitted) {
++                if verdict == Some(true) {
+                     use std::io::Read;
+                     let _ = reader.read_exact(&mut [0u8]);
+                     if !stop.load(Ordering::Acquire) { observed_loss.store(true, Ordering::Release); }
+@@ -619,8 +619,8 @@ impl Broker {
+         if open == 0 { self.lost.store(true, Ordering::Release); }
+     }
+ 
+-    /// 📥️ Waits for the next verdict. A broker that sends no line for `silence` is reported as `TimedOut`.
+-    fn verdict(&self, silence: Duration) -> std::io::Result<Queue> {
++    /// 📥️ Waits for the next verdict; `true` once admitted. A broker that sends no line for `silence` is reported as `TimedOut`.
++    fn verdict(&self, silence: Duration) -> std::io::Result<bool> {
+         decode_verdict(self.next_line(silence)?.trim_end())
+     }
+ 
+@@ -664,27 +664,13 @@ fn exit_status(message: &str) -> u8 {
+     if message.contains(PARENT_MEMORY_FINAL_TAG) { PARENT_MEMORY_FINAL_EXIT } else if message.contains(PARENT_MEMORY_TAG) || message.contains(TEMPFAIL_TAG) { PARENT_MEMORY_EXIT } else { 1 }
+ }
+ 
+-/// 🚏️ What a queue line says of the waiting unit.
+-/// @see ./🧬️schema/🔣️.json (`VerdictV1`)
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-enum Queue {
+-    Admitted,
+-    Queued,
+-    Growing,
+-}
+-
+ /// 🧾️ Interprets a queue reply or a terminal refusal from the owning compiler broker.
+-/// @see ./🧪️tests/⌛️queue-lines/🔣️.tsv
+-fn decode_verdict(line: &str) -> std::io::Result<Queue> {
++fn decode_verdict(line: &str) -> std::io::Result<bool> {
+     match line {
+-        r#"{"v":1,"op":"verdict","admitted":true}"# => return Ok(Queue::Admitted),
+-        r#"{"v":1,"op":"verdict","admitted":false}"# => return Ok(Queue::Queued),
+-        r#"{"v":1,"op":"verdict","admitted":false,"growing":true}"# => return Ok(Queue::Growing),
++        r#"{"v":1,"op":"verdict","admitted":true}"# => return Ok(true),
++        r#"{"v":1,"op":"verdict","admitted":false}"# => return Ok(false),
+         _ => {}
+     }
+-    if line.strip_prefix(r#"{"v":1,"op":"verdict","admitted":false,"progress":"#).and_then(|wire| wire.strip_suffix('}')).is_some_and(|count| count.parse::<u64>().is_ok()) {
+-        return Ok(Queue::Queued);
+-    }
+     if let Some((reason, value)) = line.strip_prefix(r#"{"v":1,"op":"refused","reason":""#).and_then(|wire| wire.strip_suffix('}')).and_then(|wire| wire.split_once(r#"","predictedBytes":"#)) {
+         let (value, retryable) = value.strip_suffix(r#","retryable":false"#).map_or((value, true), |rest| (rest, false));
+         if let Some((predicted, allowance)) = value.split_once(r#","allowanceBytes":"#).and_then(|(peak, limit)| Some((peak.parse::<u64>().ok()?, limit.parse::<u64>().ok()?))) {
+@@ -884,17 +870,12 @@ fn admit_with_retries<T>(mut attempt: impl FnMut() -> std::io::Result<T>, attemp
+ /// thread reads every freed token to start or park for another unit, so a unit that handed its token back could not reacquire it while the
+ /// units that took it wait for admission in turn (no rustc running, fifo empty). Holding it cannot starve admission: a broker with nothing
+ /// running can admit a waiter within its parent grant, or refuse the job without starting rustc.
+-fn await_admission(mut verdict: impl FnMut() -> std::io::Result<Queue>, mut bound: impl FnMut() -> Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
+-    let mut since = Duration::ZERO;
+-    loop {
+-        match verdict()? {
+-            Queue::Admitted => return Ok(()),
+-            Queue::Growing => since = elapsed(),
+-            Queue::Queued => {}
+-        }
++fn await_admission(mut verdict: impl FnMut() -> std::io::Result<bool>, mut bound: impl FnMut() -> Duration, mut elapsed: impl FnMut() -> Duration) -> std::io::Result<()> {
++    while !verdict()? {
+         let limit = bound();
+-        if elapsed().saturating_sub(since) >= limit { return Err(queue_tempfail(limit, None)); }
++        if elapsed() >= limit { return Err(queue_tempfail(limit, None)); }
+     }
++    Ok(())
+ }
+ 
+ fn queue_tempfail(bound: Duration, owned: Option<&str>) -> std::io::Error {
+@@ -951,7 +932,7 @@ fn admit_owned(
+         observed_queue = true;
+         if client.growth_pending(line) { continue; }
+         if let Some(refusal) = owned_growth::refusal(line) { return Err(refusal); }
+-        if decode_verdict(line)? == Queue::Admitted { return Ok(broker); }
++        if decode_verdict(line)? { return Ok(broker); }
+         client.ordinary_queue();
+     }
+     if cancelled() { return Err(std::io::Error::new(std::io::ErrorKind::Interrupted, "owned broker admission cancelled")); }
+@@ -1606,39 +1587,22 @@ mod tests {
+         assert!(schema.contains(&format!("\"tempfailMilliseconds\": {},", ADMISSION_TEMPFAIL.as_millis())));
+         assert!(schema.contains(&format!("\"tempfailTag\": \"{TEMPFAIL_TAG}\"")));
+         let clock = std::cell::Cell::new(0u64);
+-        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(if clock.get() >= 90_000 { Queue::Admitted } else { Queue::Queued }) }, || ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
++        let inside = await_admission(|| { clock.set(clock.get() + 30_000); Ok(clock.get() >= 90_000) }, || ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
+         assert!(inside.is_ok());
+         clock.set(0);
+-        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(Queue::Queued) }, || ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get())).unwrap_err();
++        let error = await_admission(|| { clock.set(clock.get() + 30_000); Ok(false) }, || ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get())).unwrap_err();
+         assert_eq!(error.kind(), std::io::ErrorKind::PermissionDenied);
+         assert!(error.to_string().starts_with(TEMPFAIL_TAG) && error.to_string().contains(" / "));
+         assert_eq!(clock.get(), 120_000, "it stops at the first verdict past the bound");
+         assert_eq!(exit_status(&unreachable_broker("c", "host", Path::new("e"), &error)), 75);
+     }
+ 
+-    /// 🌱️ Lines that say the unit waits for grant growth do not use up the queue bound; every other queue line does.
+-    #[test]
+-    fn a_wait_for_growth_is_not_a_wait_in_the_queue() {
+-        let rows: Vec<Vec<&str>> = include_str!("🧪️tests/⌛️queue-lines/🔣️.tsv").lines().map(|row| row.split('\t').collect()).collect();
+-        for case in rows.iter().filter(|row| row[0] == "case") {
+-            let (clock, lines) = (std::cell::Cell::new(0), std::cell::Cell::new(0usize));
+-            let sequence: Vec<&str> = case[2].split(',').collect();
+-            let result = await_admission(|| {
+-                let key = sequence[lines.get().min(sequence.len() - 1)];
+-                lines.set(lines.get() + 1);
+-                clock.set(clock.get() + 30_000);
+-                decode_verdict(rows.iter().find(|row| row[0] == "line" && row[1] == key).expect("queue line")[2])
+-            }, || ADMISSION_TEMPFAIL, || Duration::from_millis(clock.get()));
+-            assert_eq!((result.is_ok(), lines.get().to_string().as_str()), (case[3] == "true", case[4]), "{}", case[1]);
+-        }
+-    }
+-
+     /// ⏸️ Admission waits through any number of refusals without asking for or giving back a token, and reports a broker fault.
+     #[test]
+     fn waits_through_refusals() {
+         for refusals in [0usize, 1, 7] {
+             let mut calls = 0;
+-            let result = await_admission(|| { calls += 1; Ok(if calls > refusals { Queue::Admitted } else { Queue::Queued }) }, || ADMISSION_TEMPFAIL, || Duration::ZERO);
++            let result = await_admission(|| { calls += 1; Ok(calls > refusals) }, || ADMISSION_TEMPFAIL, || Duration::ZERO);
+             assert!(result.is_ok());
+             assert_eq!(calls, refusals + 1);
+         }
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🔣️.tsv a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🔣️.tsv
+deleted file mode 100644
+index 9402a5f..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🔣️.tsv
++++ /dev/null
+@@ -1,6 +0,0 @@
+-line	admitted	{"v":1,"op":"verdict","admitted":true}
+-line	queued	{"v":1,"op":"verdict","admitted":false,"progress":3}
+-line	growing	{"v":1,"op":"verdict","admitted":false,"growing":true}
+-case	a queue wait ends at the bound	queued	false	4
+-case	a wait for growth outlasts the bound	growing,growing,growing,growing,growing,growing,growing,growing,admitted	true	9
+-case	the queue bound starts when the growth wait ends	growing,growing,growing,growing,growing,queued	false	9
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🟦️.ts
+deleted file mode 100644
+index 5490751..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧪️tests/⌛️queue-lines/🟦️.ts
++++ /dev/null
+@@ -1,15 +0,0 @@
+-/** 🚏️ Contract: every queue line of the shared vectors is a `VerdictV1` of the authored schema, and only a unit that waits for growth or for the queue carries its field.
+- * @see ../../🧬️schema/🔣️.json
+- * @see ./🔣️.tsv */
+-import {expect,test} from "bun:test";
+-import Ajv from "ajv";
+-import schema from "../../🧬️schema/🔣️.json";
+-const rows=await Bun.file(new URL("./🔣️.tsv",import.meta.url)).text();
+-const lines:Record<string,Record<string,unknown>>=Object.fromEntries(rows.split("\n").map(row=>row.split("\t")).filter(row=>row[0]==="line").map(row=>[row[1]!,JSON.parse(row[2]!)]));
+-
+-test("the queue lines of the vectors are verdicts of the schema, as Ajv reads it",()=>{
+- const validate=new Ajv({strict:false}).compile({$ref:"#/definitions/VerdictV1",definitions:schema.definitions});
+- for(const [name,line] of Object.entries(lines))expect(validate(line),name).toBe(true);
+- expect(validate({...lines.queued,growing:false})).toBe(false);
+- expect(validate({...lines.queued,progress:-1})).toBe(false);
+-});
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+index 017ba49..b980a9e 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json
+@@ -673,13 +673,6 @@
+         },
+         "admitted": {
+           "type": "boolean"
+-        },
+-        "growing": {
+-          "const": true
+-        },
+-        "progress": {
+-          "type": "integer",
+-          "minimum": 0
+         }
+       }
+     },
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🦀️.rs
+index 369a8cd..8c2031b 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔖️attempt/🦀️.rs
+@@ -197,7 +197,7 @@ impl OwnedAttempt {
+     fn issue_unit_with(&self, unit: OwnerObservation, input: &str, expected: String, reobserve: impl FnOnce(u64) -> Option<OwnerObservation>, inside: impl FnOnce(OwnerObservation) -> bool) -> Option<CompilerUnitCapability> {
+         if !digest(input) || expected.is_empty() { return None; }
+         let registry = self.registry.upgrade()?;
+-        let mut state = registry.verify(self.sequence, |root| unit.pid != root.pid && inside(root) && reobserve(unit.pid).is_some_and(|now| same_process(now, unit)))?;
++        let mut state = registry.verify(self.sequence, |root| inside(root) && reobserve(unit.pid).is_some_and(|now| same_process(now, unit)))?;
+         let row = state.active.as_mut()?;
+         if row.units.contains_key(&unit.pid) { return None; }
+         row.units.insert(unit.pid, IssuedUnit { peer: unit, input: input.to_owned(), expected, available: true, live: true });
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🛡️warden/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🛡️warden/🦀️.rs
+index b07c280..8d8e9dc 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🛡️warden/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🛡️warden/🦀️.rs
+@@ -127,10 +127,10 @@ pub(super) enum Signal { Bootstrap, Observed, Lost }
+ pub(super) struct Monitor { latest: Option<u64> }
+ 
+ impl Monitor {
+-    pub(super) fn observe(&mut self, began: u64, now: u64, maximum_age: u64, publication: Option<u64>) -> Signal {
++    pub(super) fn observe(&mut self, now: u64, maximum_age: u64, publication: Option<u64>) -> Signal {
+         let fresh = publication.filter(|&at| now.checked_sub(at).is_some_and(|age| age <= maximum_age) && self.latest.is_none_or(|latest| at >= latest));
+         if let Some(at) = fresh {
+-            if at >= began { self.latest = Some(at); }
++            self.latest = Some(at);
+             return Signal::Observed;
+         }
+         if self.latest.is_some() { Signal::Lost } else { Signal::Bootstrap }
+@@ -143,8 +143,8 @@ fn cold_bootstrap_and_lost_telemetry_follow_the_publication_sequence() {
+     let mut monitor = Monitor::default();
+     for row in include_str!("../🧪️tests/🔣️warden.tsv").lines().skip(1) {
+         let fields: Vec<_> = row.split('\t').collect();
+-        let [name, broker_start, now, maximum_age, publication, expected] = fields.as_slice() else { panic!("{row}") };
+-        let observed = monitor.observe(broker_start.parse().unwrap(), now.parse().unwrap(), maximum_age.parse().unwrap(), publication.parse().ok());
++        let [name, _broker_start, now, maximum_age, publication, expected] = fields.as_slice() else { panic!("{row}") };
++        let observed = monitor.observe(now.parse().unwrap(), maximum_age.parse().unwrap(), publication.parse().ok());
+         let name_of = |signal| match signal { Signal::Bootstrap => "bootstrap", Signal::Observed => "observed", Signal::Lost => "lost" };
+         assert_eq!(name_of(observed), *expected, "{name}");
+     }
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+index d4533c9..9f01f87 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🦀️.rs
+@@ -234,7 +234,7 @@ pub fn admission_would_wait(state: &State, waiting: &[Waiter], candidate: Waiter
+ /// 🧊️ Admission freeze with hysteresis: freeze when the measured memory exceeds the budget or the swap-out rate its limit, resume below the resume fraction.
+ pub fn admission_frozen(was_frozen: bool, actual_bytes: u64, budget_bytes: u64, swap_out_bytes_per_second: Option<u64>) -> bool {
+     if actual_bytes > budget_bytes || swap_out_bytes_per_second.is_some_and(|rate| rate as f64 > number("swapOutBytesPerSecond")) { return true; }
+-    was_frozen && budget_bytes > 0 && actual_bytes as f64 >= number("resumeFraction") * budget_bytes as f64
++    was_frozen && actual_bytes as f64 >= number("resumeFraction") * budget_bytes as f64
+ }
+ 
+ fn effective_profile(lto: Option<&str>, profile: &str) -> String {
+@@ -559,7 +559,6 @@ struct Shared {
+     attempts: attempt::Attempts,
+     owned_growth: attempt::growth::Pending,
+     owned_port: OnceLock<(attempt::ParentBook, Arc<dyn attempt::growth::ParentPort>)>,
+-    began_ms: u64,
+ }
+ 
+ impl Shared {
+@@ -567,7 +566,7 @@ impl Shared {
+         let history = read_history(&history_path(&config.store));
+         let stop = Arc::new(AtomicBool::new(false));
+         let account = growth::Account::new(config.parent_allowance_bytes, config.growth.clone(), stop.clone());
+-        Arc::new(Self { book: Mutex::new(Book::default()), warden_read: Mutex::new(()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), owned_growth: attempt::growth::Pending::new(stop.clone()), owned_port: OnceLock::new(), stop, account, attempts: attempt::Attempts::default(), began_ms: wall_ms() })
++        Arc::new(Self { book: Mutex::new(Book::default()), warden_read: Mutex::new(()), changed: Condvar::new(), config, history: Mutex::new(history), sizes: Mutex::new(Default::default()), owned_growth: attempt::growth::Pending::new(stop.clone()), owned_port: OnceLock::new(), stop, account, attempts: attempt::Attempts::default() })
+     }
+ 
+     fn allowance(&self) -> Option<u64> { self.account.allowance() }
+@@ -594,7 +593,7 @@ impl Shared {
+         let pressure = warden_pressure(directory);
+         let mut book = self.lock();
+         let maximum_age = warden_policy()["staleMilliseconds"].as_u64().expect("warden freshness");
+-        let signal = book.warden.observe(self.began_ms, wall_ms(), maximum_age, pressure.as_ref().map(|sample| sample.at_ms));
++        let signal = book.warden.observe(wall_ms(), maximum_age, pressure.as_ref().map(|sample| sample.at_ms));
+         book.unit_pressure = if matches!(&signal, warden::Signal::Observed) { pressure } else { None };
+         let result = self.reschedule_locked(&mut book, Some((signal, pressure.as_ref())));
+         (book, matches!(result, Schedule::Settled(true)))
+@@ -856,7 +855,7 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
+             owned_funding = Some((extra_bytes, revoked));
+         }
+     } else {
+-        let mut queued = || say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false,"growing":true}"#);
++        let mut queued = || say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#);
+         if !stage.settle(&shared.account, &unit, strict, cold, &gone, &mut queued) {
+             if let Some(directory) = shared.config.hint_directory.as_deref().filter(|_| shared.allowance().is_some_and(|allowance| stage.predicted > allowance)) {
+                 semio_framework_capacity_run_request::cargo::write_peak_hint(directory, semio_framework_capacity_run_request::cargo::UnitKind::of_unit(admit.emits_link), &admit.package, stage.predicted.div_ceil(1 << 20));
+@@ -905,19 +904,13 @@ fn serve(shared: Arc<Shared>, connection: Connection) {
+     let mut book = shared.lock();
+     loop {
+         if book.entries.get(&id).is_some_and(|entry| entry.running) { break; }
+-        if let Some(allowance) = shared.allowance().filter(|&allowance| owned.is_none() && predicted > allowance) {
+-            drop(book);
+-            leave(&shared);
+-            refuse(&mut writer, "parent-memory", predicted, allowance, false);
+-            return;
+-        }
+         if shared.stop.load(Ordering::Acquire) || gone.load(Ordering::Acquire) {
+             let grown = shared.discard(&mut book, id);
+             shared.schedule(book);
+             if let Some(grown) = grown { grown.release(); }
+             return;
+         }
+-        if !say(&mut writer, &format!(r#"{{"v":1,"op":"verdict","admitted":false,"progress":{}}}"#, book.completed)) {
++        if !say(&mut writer, r#"{"v":1,"op":"verdict","admitted":false}"#) {
+             let grown = shared.discard(&mut book, id);
+             shared.schedule(book);
+             if let Some(grown) = grown { grown.release(); }
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
+index 73fc952..b24de1e 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🧬️schema/🔣️.json
+@@ -224,7 +224,7 @@
+           ".git"
+         ],
+         "available": {
+-          "description": "Admission against available host memory on top of the resident-set budget. Warden guard, warden danger and swap-out above the freeze threshold hold every start. Otherwise a unit starts when available memory is unknown or its predicted peak fits the available bytes less the margin and the unrealized share of running units. An idle broker with insufficient room starts one unit after the wait only while the warden is calm. A prior warden cancellation doubles the wait.",
++          "description": "Admission against available host memory on top of the resident-set budget. Warden guard, warden danger and swap-out above the freeze threshold hold every start. Otherwise a unit starts when available memory is unknown or its predicted peak fits the available bytes less the margin and the unrealized share of running units. An idle broker with insufficient room starts one unit after the wait only while the warden is calm. Before it observes a current publication, the broker permits its cold bootstrap. Once it accepts any fresh publication, including one made before start, it holds new work if the feed is lost, stale or older than the last accepted publication until fresh state recovers. A prior warden cancellation doubles the wait.",
+           "marginBasisPoints": 1500,
+           "waitMilliseconds": 180000,
+           "pollMilliseconds": 1000,

@@ -1,0 +1,91 @@
+{
+  "cases": [
+    {
+      "id": "unchanged",
+      "shown": [
+        "A",
+        "B"
+      ],
+      "active": 0,
+      "current": [
+        "A",
+        "B"
+      ],
+      "expected": "A",
+      "sameRevision": true,
+      "previous": "A"
+    },
+    {
+      "id": "delete-before-dispatch",
+      "shown": [
+        "A",
+        "B"
+      ],
+      "active": 0,
+      "current": [
+        "B"
+      ],
+      "expected": null,
+      "sameRevision": false,
+      "previous": "B"
+    },
+    {
+      "id": "insert-before-active",
+      "shown": [
+        "A",
+        "B"
+      ],
+      "active": 1,
+      "current": [
+        "X",
+        "A",
+        "B"
+      ],
+      "expected": null,
+      "sameRevision": false,
+      "previous": "A"
+    },
+    {
+      "id": "out-of-range-refusal",
+      "shown": [
+        "A",
+        "B"
+      ],
+      "active": 1,
+      "current": [
+        "A"
+      ],
+      "expected": null,
+      "sameRevision": false,
+      "previous": null
+    },
+    {
+      "id": "no-selection-default",
+      "shown": [
+        "A",
+        "B"
+      ],
+      "active": null,
+      "current": [
+        "A",
+        "B"
+      ],
+      "expected": "A",
+      "sameRevision": true,
+      "previous": "A"
+    },
+    {
+      "id": "identical-text-at-new-revision",
+      "shown": [
+        "A"
+      ],
+      "active": 0,
+      "current": [
+        "A"
+      ],
+      "expected": null,
+      "sameRevision": false,
+      "previous": "A"
+    }
+  ]
+}

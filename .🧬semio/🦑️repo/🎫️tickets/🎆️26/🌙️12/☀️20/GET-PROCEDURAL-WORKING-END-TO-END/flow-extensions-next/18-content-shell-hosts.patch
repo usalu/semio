@@ -1,0 +1,77 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🪢️program-bridge/📦️packages/🦀️rust/Cargo.toml
+@@ -50,6 +50,8 @@
+ semio-renderer-wgpu-native-runtime-modules = { path = "../../../⌨️native-entrypoint/📦️modules/📦️packages/🦀️rust" }
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
++semio-framework-content-feed = { path = "../../../../../../../../../../🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
++semio-framework-blob-folder = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-kernel-pool = { path = "../../../🏊️kernel-pool/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-kernel-protocol = { path = "../../../📡️kernel-protocol/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌉️ProgramBridge/🎯️targets/🧊️wgpu/🔀️extension-invoke/🦀️.rs
+@@ -77,10 +77,25 @@
+ 
+ #[cfg(not(target_arch = "wasm32"))]
+ async fn invoke_answer(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, request_json: &str) -> Result<Vec<u8>, Fault> {
+-    let answer = exchange(requester, instance_id, extension_id, capability, request_json.as_bytes().to_vec()).await?;
++    let payload = if capability == semio_framework_content_feed::CONTENT_WRITE_CAPABILITY { content_frame(extension_id, instance_id, request_json)? } else { request_json.as_bytes().to_vec() };
++    let answer = exchange(requester, instance_id, extension_id, capability, payload).await?;
+     settle_extension_answer(answer, extension_id, capability, instance_id, |bytes| wasm_program_exchange::fault_from_pack(bytes))
+ }
+ 
++/// 🚚️ The lane frame of a `content.write`: the request names a leaf, this shell loads it from its blob folders.
++#[cfg(not(target_arch = "wasm32"))]
++fn content_frame(extension_id: &str, instance_id: u32, request_json: &str) -> Result<Vec<u8>, Fault> {
++    let refused = |code: &'static str| extension_fault(code, format!("{code} for {extension_id}"), extension_id, Some(instance_id));
++    let splice = semio_framework_content_feed::content_splice(request_json).ok_or_else(|| refused("content.range"))?;
++    let blob = match &splice.leaf {
++        Some((leaf, ..)) => semio_framework_blob_folder::guest_read(leaf).map_err(|_| refused("content.missing"))?,
++        None => Vec::new(),
++    };
++    let (from, length) = splice.leaf.as_ref().map_or((0, 0), |(_, from, length)| (*from, *length));
++    let body = from.checked_add(length).and_then(|end| blob.get(from..end)).ok_or_else(|| refused("content.damaged"))?;
++    semio_framework::kernel::extension_routing::encode_extension_lane_frame(&splice.header, body).ok_or_else(|| refused("content.range"))
++}
++
+ /// 🚚️ Fills one delivery, one exchange per leaf, straight to the host; no requester turn and no JSON.
+ #[cfg(not(target_arch = "wasm32"))]
+ pub(super) async fn invoke_lane(requester: &ProgramBridgeEntry, instance_id: u32, extension_id: &str, capability: &str, mut delivery: ExtensionLaneDelivery, frame: impl Fn(u64) -> Vec<u8>, cancelled: impl Fn() -> bool) -> Result<ExtensionLaneDelivery, Fault> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔌️extension-runtime/🟦️.ts
+@@ -11,6 +11,9 @@
+ import { beginCancellableExtensionRequest } from "../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
+ import { type PluginExtensionCompletion, serializePerActor } from "../../🔌️PluginRuntime/🟦️.tsx";
+ import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, measureExtensionLane, stampExtensionSession } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
++import { answerGuestBlob, guestBlobStore } from "../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
++import { encodeExtensionLaneFrame } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
++import { CONTENT_WRITE_CAPABILITY, contentSplice } from "../../../../../../../../🔨️modules/🚚️content-feed/🟦️.ts";
+ import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
+ import { hopTrace, type HopTraceDetail } from "@semio-tech/framework-trace";
+ import { commandStallBandTextV1, commandStallHeldSecondsV1, type CommandStallV1 } from "../../🔌️PluginRuntime/⏱️command-stall/🟦️.ts";
+@@ -132,6 +135,15 @@
+  * rebuilt before this is even raised, so re-issuing the identical request is the correct response. */
+ export const EXTENSION_WORKER_LOST_FAULT = "extension.worker-lost";
+ 
++/** 🚚️ The lane frame of a `content.write`: the request names a leaf, this shell loads it from its blob store. */
++async function contentFrame(requestJson: string, holder: string): Promise<Uint8Array> {
++  const { leaf, header } = contentSplice(requestJson);
++  if (!leaf) return encodeExtensionLaneFrame(header, new Uint8Array(0));
++  const loaded = await answerGuestBlob(guestBlobStore(), holder, { tag: "blob-load", val: { req: 0n, params: { hash: leaf.hash } } });
++  if (!("ok" in loaded)) throw new SemioFaultError({ origin: "os", code: "content.missing", severity: "error", message: "content.missing", scope: {}, retryable: true });
++  return encodeExtensionLaneFrame(header, loaded.ok.subarray(leaf.from, leaf.from + leaf.length));
++}
++
+ async function runCapturedExtensionEffect(
+   completion: PluginExtensionCompletion,
+   extensionEntry: LoadedProgramState | undefined,
+@@ -155,7 +167,7 @@
+     let raw: Uint8Array;
+     if (capability === "readScene") countRuntime("scene.page.read");
+     try {
+-      raw = await invoke.call(extensionEntry.handle, capability, requestJson, { originInstanceId: instanceId, signal: cancellation.signal });
++      raw = await invoke.call(extensionEntry.handle, capability, capability === CONTENT_WRITE_CAPABILITY ? await contentFrame(requestJson, requesterActorKey) : requestJson, { originInstanceId: instanceId, signal: cancellation.signal });
+     } finally {
+       cancellation.finish();
+     }

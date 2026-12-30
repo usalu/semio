@@ -1,0 +1,13 @@
+{
+  "cancelAt": [
+    0,
+    1,
+    4,
+    20
+  ],
+  "expected": {
+    "matched": "ArchiveAuthorityUnavailable",
+    "cancelled": "Cancelled"
+  },
+  "maxTurns": 100000
+}

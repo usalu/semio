@@ -13,5 +13,6 @@
     { "name": "colored dielectric", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0.8, 0.5, 0.2, 1], "metallicFactor": 0 } }, "unauthored": false, "metal": false },
     { "name": "black glowing", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 1] }, "emissiveFactor": [1, 0.5, 0] }, "unauthored": false, "metal": true },
     { "name": "black blended", "material": { "pbrMetallicRoughness": { "baseColorFactor": [0, 0, 0, 0.5] }, "alphaMode": "BLEND" }, "unauthored": false, "metal": true }
-  ]
+  ],
+  "physicalTexture": {"channel": 4, "coordinates": [0.2, 0.3, 0.6, 0.7, 0.9, 0.4], "clearcoat": 0.8}
 }

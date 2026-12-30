@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutations.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutations.json",
   "title": "Iso16757Mutation",
   "oneOf": [
     {
@@ -11,7 +11,7 @@
       ],
       "properties": {
         "ChangeExchangeProcess": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-exchange-process/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-exchange-process/schema.json"
         }
       }
     },
@@ -23,7 +23,7 @@
       ],
       "properties": {
         "ChangeScriptLimits": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-script-limits/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-script-limits/schema.json"
         }
       }
     },
@@ -35,7 +35,7 @@
       ],
       "properties": {
         "ReplacePartNumberRule": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/replace-part-number-rule/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/replace-part-number-rule/schema.json"
         }
       }
     },
@@ -47,7 +47,7 @@
       ],
       "properties": {
         "ChangePartNumberInput": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-part-number-input/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-part-number-input/schema.json"
         }
       }
     },
@@ -59,7 +59,7 @@
       ],
       "properties": {
         "RemovePartNumberInput": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/remove-part-number-input/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/remove-part-number-input/schema.json"
         }
       }
     },
@@ -71,7 +71,7 @@
       ],
       "properties": {
         "ChangeSelectionClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-selection-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-selection-class/schema.json"
         }
       }
     },
@@ -83,7 +83,7 @@
       ],
       "properties": {
         "ChangeSelectionSeries": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-selection-series/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-selection-series/schema.json"
         }
       }
     },
@@ -95,7 +95,7 @@
       ],
       "properties": {
         "AddSelectionConstraint": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/add-selection-constraint/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/add-selection-constraint/schema.json"
         }
       }
     },
@@ -107,7 +107,7 @@
       ],
       "properties": {
         "RemoveSelectionConstraint": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/remove-selection-constraint/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/remove-selection-constraint/schema.json"
         }
       }
     },
@@ -119,7 +119,7 @@
       ],
       "properties": {
         "RenameCatalogue": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/rename-catalogue/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/rename-catalogue/schema.json"
         }
       }
     },
@@ -131,7 +131,7 @@
       ],
       "properties": {
         "RenameManufacturer": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/rename-manufacturer/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/rename-manufacturer/schema.json"
         }
       }
     },
@@ -143,7 +143,7 @@
       ],
       "properties": {
         "ChangeManufacturerId": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/change-manufacturer-id/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/change-manufacturer-id/schema.json"
         }
       }
     },
@@ -155,7 +155,7 @@
       ],
       "properties": {
         "IntroduceProductGroup": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product-group/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product-group/schema.json"
         }
       }
     },
@@ -167,7 +167,7 @@
       ],
       "properties": {
         "RetireProductGroup": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-product-group/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-product-group/schema.json"
         }
       }
     },
@@ -179,7 +179,7 @@
       ],
       "properties": {
         "RenameProductGroup": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/rename-product-group/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/rename-product-group/schema.json"
         }
       }
     },
@@ -191,7 +191,7 @@
       ],
       "properties": {
         "IntroduceProduct": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product/schema.json"
         }
       }
     },
@@ -203,7 +203,7 @@
       ],
       "properties": {
         "RetireProduct": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-product/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-product/schema.json"
         }
       }
     },
@@ -215,7 +215,7 @@
       ],
       "properties": {
         "RenameProduct": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/rename-product/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/rename-product/schema.json"
         }
       }
     },
@@ -223,7 +223,7 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["SetProductType5Evidence"],
-      "properties": {"SetProductType5Evidence": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/set-product-type5-evidence/schema.json"}}
+      "properties": {"SetProductType5Evidence": {"$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/set-product-type5-evidence/schema.json"}}
     },
     {
       "type": "object",
@@ -233,7 +233,7 @@
       ],
       "properties": {
         "IntroducePropertyDefinition": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-property-definition/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-property-definition/schema.json"
         }
       }
     },
@@ -245,7 +245,7 @@
       ],
       "properties": {
         "RetirePropertyDefinition": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-property-definition/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-property-definition/schema.json"
         }
       }
     },
@@ -257,7 +257,7 @@
       ],
       "properties": {
         "IntroduceSubject": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-subject/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-subject/schema.json"
         }
       }
     },
@@ -269,7 +269,7 @@
       ],
       "properties": {
         "RetireSubject": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-subject/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-subject/schema.json"
         }
       }
     },
@@ -281,7 +281,7 @@
       ],
       "properties": {
         "IntroduceProductClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product-class/schema.json"
         }
       }
     },
@@ -293,7 +293,7 @@
       ],
       "properties": {
         "RetireProductClass": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-product-class/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-product-class/schema.json"
         }
       }
     },
@@ -305,7 +305,7 @@
       ],
       "properties": {
         "IntroduceProductSeries": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product-series/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product-series/schema.json"
         }
       }
     },
@@ -317,7 +317,7 @@
       ],
       "properties": {
         "RetireProductSeries": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-product-series/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-product-series/schema.json"
         }
       }
     },
@@ -329,7 +329,7 @@
       ],
       "properties": {
         "IntroduceProductIndex": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-product-index/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-product-index/schema.json"
         }
       }
     },
@@ -341,7 +341,7 @@
       ],
       "properties": {
         "RetireProductIndex": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-product-index/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-product-index/schema.json"
         }
       }
     },
@@ -353,7 +353,7 @@
       ],
       "properties": {
         "IntroduceGeometryObject": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/introduce-geometry-object/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/introduce-geometry-object/schema.json"
         }
       }
     },
@@ -365,7 +365,7 @@
       ],
       "properties": {
         "RetireGeometryObject": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/retire-geometry-object/schema.json"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/retire-geometry-object/schema.json"
         }
       }
     }

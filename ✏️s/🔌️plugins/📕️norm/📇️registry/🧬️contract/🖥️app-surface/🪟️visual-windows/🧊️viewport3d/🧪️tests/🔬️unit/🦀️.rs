@@ -8,6 +8,7 @@ use super::mesh::*;
 use super::parts::*;
 use super::fields::{self, FieldSelection, Site};
 use super::picking::*;
+use super::parts::{pattern_omitted, PATTERN_INSTANCES_MAX};
 use super::playback::{self, PlaybackCommand, PlaybackState};
 use super::pose::*;
 use super::scene::*;
@@ -37,7 +38,7 @@ fn entity(kind: EntityKind, id: &str, geometry: Geometry, role: MaterialRole, ut
         entity: EntityRef::new(kind, id, format!("{}[id={id}]", granularity(kind))),
         geometry,
         appearance,
-        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio, status, per_station: None, stale: false }),
+        utilisation: util.map(|(ratio, status)| UtilisationBinding { check_id: format!("check-{id}"), ratio: Some(ratio), status, per_station: None, stale: false }),
         label: None,
         accessible_name: copy(&format!("Entity {id}"), &format!("Objekt {id}")),
         accessible_detail: copy("detail", "Detail"),
@@ -178,10 +179,10 @@ fn device_profile_decides_lod_and_budget() {
     let scene = scene_of(vec![bolts("g1", 10, 10)]);
     let mobile = Viewport3dWindowConfig { device: DeviceClass::Mobile, ..Viewport3dWindowConfig::default() };
     assert_eq!(lowered(&scene, &mobile, &[]).instances.len(), 100);
-    let flood = scene_of(vec![bolts("g1", 60, 60)]);
+    let flood = scene_of(vec![bolts("g1", 60, 60), bolts("g2", 60, 60), bolts("g3", 60, 60)]);
     let out = lowered(&flood, &mobile, &[]);
     assert_eq!(out.stats.truncated, 1);
-    assert!(out.instances.is_empty());
+    assert_eq!(out.instances.len(), 2 * PATTERN_INSTANCES_MAX);
     assert!(out.description.contains("hidden to stay within the device budget"));
     assert_eq!(lowered(&flood, &Viewport3dWindowConfig::default(), &[]).stats.truncated, 0);
 }
@@ -221,6 +222,7 @@ fn selection_hover_and_ghost_styles_reach_the_instances() {
     assert_eq!(out.instances[1].get("hovered").and_then(Value::as_bool), Some(true));
     let scene3d = world3d_scene_of(&out, "norm.en1993", true);
     assert_eq!(scene3d.domain_id.as_deref(), Some("norm.en1993"));
+    assert!(scene3d.fit_json.as_deref().is_some_and(|fit| fit.contains("\"enabled\":true")), "the host frames the first delivery for the window's shape");
     assert!(scene3d.selection_json.contains("b1") || scene3d.selection_json.contains(&selected[0]));
 }
 
@@ -272,6 +274,16 @@ fn annotations_are_bilingual_and_follow_density() {
     assert!(low.iter().all(|(id, _)| id != "l1") && low.iter().any(|(id, _)| id == "d1"));
     let off = texts(&Viewport3dWindowConfig { label_density: LabelDensity::Off, ..Viewport3dWindowConfig::default() });
     assert!(off.iter().all(|(id, _)| id.starts_with("status:")));
+}
+
+#[test]
+fn the_note_of_a_refused_scene_is_drawn_at_every_density() {
+    let mut scene = scene_of(vec![beam("b1", 4.0, None)]);
+    scene.annotations = vec![Annotation::Label { id: "note:refused".into(), anchor: Vec3::ZERO, text: copy("Drawing fault", "Zeichenfehler"), tone: Tone::Error }];
+    for label_density in [LabelDensity::Off, LabelDensity::Low, LabelDensity::Normal, LabelDensity::High] {
+        let layer = lowered(&scene, &Viewport3dWindowConfig { label_density, ..Viewport3dWindowConfig::default() }, &[]).annotations.expect("note");
+        assert!(layer.items.iter().any(|item| item.id() == "note:refused"), "rank {}", label_density.rank());
+    }
 }
 
 #[test]
@@ -633,10 +645,10 @@ fn scrubbing_a_track_blends_fields_over_a_stable_legend_domain() {
     let mid = frame(900.0);
     let late = frame(3600.0);
     let range = |o: &LoweredViewport| o.scalar_field.as_ref().map(|f| (f.range.min, f.range.max)).unwrap();
-    assert_eq!(range(&early), (20.0, 1000.0));
+    assert_eq!(range(&early), (20.0 - 273.15, 1000.0 - 273.15));
     assert_eq!(range(&mid), range(&late));
     let first = mid.scalar_field.as_ref().unwrap().values[0].unwrap();
-    assert!((first - (20.0 + (600.0 - 20.0) * 0.5)).abs() < 1e-9);
+    assert!((first - (20.0 + (600.0 - 20.0) * 0.5 - 273.15)).abs() < 1e-9);
     assert_eq!(mid.readout.as_ref().map(|r| (r.en.as_str(), r.de.as_str())), Some(("Fire duration: 15 min", "Branddauer: 15 min")));
     assert!(mid.description.contains("Fire duration: 15 min"));
     assert_ne!(meshes_colours(&early), meshes_colours(&late));
@@ -791,4 +803,48 @@ fn field_titles_match_the_language_agnostic_table_and_never_fall_back_to_english
         let title = fields::title(id.as_str().expect("id"));
         assert_eq!(title.en, title.de);
     }
+}
+
+#[test]
+fn the_camera_frames_the_worst_status_not_the_highest_ratio() {
+    let scene = scene_of(vec![beam("pass", 4.0, Some((0.95, CheckStatus::Pass))), beam("unverified", 3.0, Some((0.4, CheckStatus::Warning))), beam("fail", 2.0, Some((0.2, CheckStatus::Fail)))]);
+    assert_eq!(worst_entity(&scene), Some("fail"));
+}
+
+#[test]
+fn the_camera_ranks_an_unrated_entity_last_within_its_status() {
+    let unrated = |id: &str, x: f64, status| {
+        let mut entity = beam(id, x, Some((0.0, status)));
+        entity.utilisation.as_mut().expect("binding").ratio = None;
+        entity
+    };
+    let rated = || beam("rated", 4.0, Some((0.1, CheckStatus::Warning)));
+    assert_eq!(worst_entity(&scene_of(vec![unrated("bare", 3.0, CheckStatus::Warning), rated()])), Some("rated"));
+    assert_eq!(worst_entity(&scene_of(vec![rated(), unrated("bare", 3.0, CheckStatus::Warning)])), Some("rated"));
+    assert_eq!(worst_entity(&scene_of(vec![rated(), unrated("failed", 3.0, CheckStatus::Fail)])), Some("failed"));
+    assert_eq!(worst_entity(&scene_of(vec![unrated("bare", 3.0, CheckStatus::Warning)])), Some("bare"));
+}
+
+#[test]
+fn a_track_with_an_empty_or_undefined_range_is_not_played() {
+    for max in [-1.0, f64::NAN] {
+        let tracks = [track("fire", TrackKind::Time, max, 60.0, Vec::new())];
+        let state = PlaybackState { track: Some("fire".into()), playing: true, ..PlaybackState::default() };
+        for command in [PlaybackCommand::Seek(30.0), PlaybackCommand::Step(1), PlaybackCommand::Tick(0.1)] {
+            assert_eq!(playback::reduce(&state, &tracks, 1.0, &command).value, state.value, "{max} {command:?}");
+        }
+        assert_eq!(playback::reduce(&state, &tracks, 1.0, &PlaybackCommand::Select(Some("fire".into()))).track, None, "{max}");
+    }
+}
+
+#[test]
+fn a_huge_bolt_group_draws_a_bounded_number_and_counts_the_rest() {
+    let group = bolts("g1", 100_000, 100_000);
+    assert_eq!(pattern_omitted(&group), 10_000_000_000 - PATTERN_INSTANCES_MAX as u64);
+    assert_eq!(pattern_omitted(&bolts("g2", 4, 2)), 0);
+    assert_eq!(pattern_omitted(&bolts("g3", u32::MAX, 0)), 0);
+    let scene = scene_of(vec![group]);
+    let stats = LoweringStats { omitted: 5, ..LoweringStats::default() };
+    assert!(describe(&scene, Lang::En, &stats, &[]).contains("5 fasteners are not drawn"));
+    assert!(describe(&scene, Lang::De, &stats, &[]).contains("5 Verbindungsmittel werden nicht gezeichnet"));
 }

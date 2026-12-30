@@ -35,7 +35,17 @@
           "seismicKv": null,
           "reinforcementSpacing": null,
           "reinforcementWidth": null,
-          "reinforcementFriction": null
+          "reinforcementFriction": null,
+          "backfillSlopeDeg": null,
+          "clearBackfillSlopeDeg": null,
+          "backBatterDeg": null,
+          "clearBackBatterDeg": null,
+          "baseFrictionDeg": null,
+          "clearBaseFrictionDeg": null,
+          "backfillSaturatedGamma": null,
+          "clearBackfillSaturatedGamma": null,
+          "weightArm": null,
+          "clearWeightArm": null
         }
       }
     ]

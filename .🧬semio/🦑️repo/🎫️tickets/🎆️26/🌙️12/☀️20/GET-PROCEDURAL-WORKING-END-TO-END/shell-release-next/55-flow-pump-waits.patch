@@ -1,0 +1,92 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.js
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.js
+@@ -56,10 +56,20 @@
+ }
+ 
+ const ownedFlowExports = new WeakSet();
++
++/** 😴️ A round that produced nothing may still have advanced work that answers with neither a message nor a receipt, so this many run at once before the pump starts to wait. */
++export const FLOW_IDLE_ROUNDS_AT_ONCE = 8;
++/** ⏳️ The longest wait between two unproductive rounds; the only latency an answer the page did not cause can gain. */
++export const FLOW_IDLE_MAXIMUM_WAIT_MS = 16;
++/** 🔂️ A poll advances one operation by one step, and a step may produce nothing while the next one answers: one turn keeps polling through this many such steps, for at most {@link FLOW_SILENT_SLICE_MS}. */
++export const FLOW_SILENT_POLLS_PER_TURN = 512;
++/** ⌛️ The longest one turn polls through silent steps before it gives the thread back. */
++export const FLOW_SILENT_SLICE_MS = 2;
++const delayedStep = (run, ms) => { const timer = setTimeout(run, ms); return () => clearTimeout(timer); };
+ class FlowMessageRejected extends Error {}
+ class FlowSessionOpenRejected extends Error {}
+ 
+-export function createFlowHost({ exports, memory, schedule = createFlowPumpScheduler(), now = Date.now, maximumInFlight = FLOW_MAX_IN_FLIGHT, retainedGrant = FLOW_RETAINED_GRANT } = {}) {
++export function createFlowHost({ exports, memory, schedule = createFlowPumpScheduler(), later = delayedStep, now = Date.now, maximumInFlight = FLOW_MAX_IN_FLIGHT, retainedGrant = FLOW_RETAINED_GRANT } = {}) {
+   if (!exports || !(memory instanceof WebAssembly.Memory) || memory !== exports.memory || ["flow_bridge_allocate", "flow_bridge_release", "flow_bridge_send", "flow_bridge_poll", "flow_bridge_step_progress", "flow_bridge_begin_close", "flow_bridge_terminal_is_empty"].some((name) => typeof exports[name] !== "function")) throw new Error("Flow Wasm exports and exact memory are required");
+   const axes=Object.keys(FLOW_RETAINED_GRANT);
+   if (!retainedGrant || Reflect.ownKeys(retainedGrant).length!==axes.length || axes.some((axis)=>!Number.isInteger(retainedGrant[axis])||retainedGrant[axis]<0||retainedGrant[axis]>0xffff_ffff)) throw new Error("Flow retained grant requires five explicit u32 currencies");
+@@ -174,22 +184,38 @@
+     pending.resolve(body);
+     return true;
+   };
++  let idleRounds = 0, wake;
++  const sleepThen = (step) => {
++    if (idleRounds <= FLOW_IDLE_ROUNDS_AT_ONCE) return schedule(step);
++    const forget = later(() => { wake = undefined; step(); }, Math.min(FLOW_IDLE_MAXIMUM_WAIT_MS, 2 ** (idleRounds - FLOW_IDLE_ROUNDS_AT_ONCE - 1)));
++    wake = () => { wake = undefined; forget(); schedule(step); };
++  };
+   const pump = () => {
+-    if (state.pumping) return;
++    idleRounds = 0;
++    if (state.pumping) { wake?.(); return; }
+     state.pumping = true;
+     const step = () => {
++      let worked = false;
+       try {
+         if (!state.closing) for (const owner of state.sessions.values()) {
+-          if (owner.closing && !owner.controlSent) transferControl(encodeClose(owner.handle), () => { owner.controlSent = true; });
++          if (owner.closing && !owner.controlSent) worked = transferControl(encodeClose(owner.handle), () => { owner.controlSent = true; }) || worked;
+         }
+         for (const [requestId, pending] of state.pending) {
+-          if (pending.cancelRequested && !pending.cancelSent) transferControl(encodeCancel(requestId, state.generation), () => { pending.cancelSent = true; });
++          if (pending.cancelRequested && !pending.cancelSent) worked = transferControl(encodeCancel(requestId, state.generation), () => { pending.cancelSent = true; }) || worked;
+         }
+-        for (let count = 0; count < 64; count += 1) {
+-          if (state.blocked) { if (!accept(state.blocked)) break; state.blocked = undefined; continue; }
++        const sliceEnd = now() + FLOW_SILENT_SLICE_MS;
++        for (let count = 0, silent = 0; count < 64;) {
++          if (state.blocked) { if (!accept(state.blocked)) break; state.blocked = undefined; worked = true; count += 1; continue; }
+           const result = pollExact();
+           if (result.length < 0) throw new Error("Flow bridge closed");
+-          if (result.length === 0) break;
++          if (result.length === 0) {
++            if (Object.values(state.retainedProgress).some((value) => value > 0)) { worked = true; count += 1; continue; }
++            silent += 1;
++            if (!state.pending.size || silent >= FLOW_SILENT_POLLS_PER_TURN || now() >= sliceEnd) break;
++            continue;
++          }
++          worked = true;
++          count += 1;
+           const message = decodeFlowMessage(result.bytes);
+           if (!accept(message)) { state.blocked = message; break; }
+         }
+@@ -205,8 +231,10 @@
+         state.failure = error;
+         console.error("[flow] the Flow host stopped", error);
+       } finally {
+-        if (!state.closed && !state.closing && (state.pending.size || state.blocked || [...state.sessions.values()].some((owner) => owner.closing))) schedule(step);
+-        else state.pumping = false;
++        if (!state.closed && !state.closing && (state.pending.size || state.blocked || [...state.sessions.values()].some((owner) => owner.closing))) {
++          idleRounds = worked ? 0 : idleRounds + 1;
++          sleepThen(step);
++        } else state.pumping = false;
+       }
+     };
+     schedule(step);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.d.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🖥️host/🏃️runtime/🟨️.d.ts
+@@ -4,6 +4,7 @@
+   readonly exports: FlowWasmExports;
+   readonly memory: WebAssembly.Memory;
+   readonly schedule?: (step:()=>void)=>void;
++  readonly later?: (step:()=>void, ms:number)=>()=>void;
+   readonly now?: ()=>number;
+   readonly maximumInFlight?: number;
+   readonly retainedGrant?: FlowRetainedGrant;

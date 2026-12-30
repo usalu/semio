@@ -1,0 +1,436 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "deferred",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 12,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": true,
+      "startupExpected": true
+    },
+    {
+      "id": "binary-prefetched",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": false
+    },
+    {
+      "id": "stdio-prefetched",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": false
+    },
+    {
+      "id": "missing-import-binary",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "observer-unavailable",
+      "observer": false,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "unrelated-lookalike",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/other/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": true,
+      "startupExpected": true
+    },
+    {
+      "id": "outside-snapshot",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 10,
+      "bootEnd": 20,
+      "importEnd": 30,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 31,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "duplicate-sequence",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 1,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": false
+    },
+    {
+      "id": "invalid-boundary",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 10,
+      "bootEnd": 9,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "head-is-not-a-transfer",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "HEAD",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 12,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "failed-get-is-not-a-transfer",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 404,
+          "complete": true
+        },
+        {
+          "seq": 12,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    },
+    {
+      "id": "unfinished-get-is-not-a-transfer",
+      "observer": true,
+      "corePaths": {
+        "binary": [
+          "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin"
+        ],
+        "stdio": [
+          "/plugins/stdio/stdio.core2.wasm.gz.bin"
+        ]
+      },
+      "start": 0,
+      "bootEnd": 10,
+      "importEnd": 20,
+      "requests": [
+        {
+          "seq": 1,
+          "path": "/plugins/energy/energy.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        },
+        {
+          "seq": 11,
+          "path": "/plugins/stdio-binary/stdio_binary.core.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": false
+        },
+        {
+          "seq": 12,
+          "path": "/plugins/stdio/stdio.core2.wasm.gz.bin",
+          "method": "GET",
+          "status": 200,
+          "complete": true
+        }
+      ],
+      "expected": false,
+      "startupExpected": true
+    }
+  ]
+}

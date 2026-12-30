@@ -1,0 +1,12 @@
+{
+ "version": 1,
+ "id": "STAGE-LARGE",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts": "c24d09608fb480964cf464abc2406808806569889d7c41803896cc578a44e055",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/💥️guest-trap/🟦️.ts": null,
+  "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧪️tests/💥️guest-trap/🧫️cases.json": null
+ },
+ "deletes": []
+}

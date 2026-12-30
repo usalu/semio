@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Current document byte range request",
+  "description": "Portable JSON form of the current-byte-range effect. WIT u64 fields use canonical decimal strings here. Runtime admission also checks the u64 bounds and the interval in the canonical byte-file extent. The request names a source, while the host independently supplies operation and document authority.",
+  "type": "object",
+  "properties": {
+    "req": {
+      "$ref": "#/$defs/u64"
+    },
+    "operation": {
+      "$ref": "#/$defs/u64"
+    },
+    "generation": {
+      "$ref": "#/$defs/u64"
+    },
+    "revision": {
+      "type": "array",
+      "minItems": 32,
+      "maxItems": 32,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "url": {
+      "type": "string",
+      "pattern": "^semio-blob:[a-f0-9]{64}:[1-9][0-9]{0,9}b$"
+    },
+    "offset": {
+      "$ref": "#/$defs/u64"
+    },
+    "length": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    }
+  },
+  "required": [
+    "req",
+    "operation",
+    "generation",
+    "revision",
+    "url",
+    "offset",
+    "length"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "u64": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  }
+}

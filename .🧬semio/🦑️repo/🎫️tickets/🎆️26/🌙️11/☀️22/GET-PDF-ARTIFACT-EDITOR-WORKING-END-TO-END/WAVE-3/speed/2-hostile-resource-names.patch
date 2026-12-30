@@ -1,0 +1,134 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🎞️controlled/🦀️.rs
+@@ -368,6 +368,7 @@
+                     let mask = match self.owners[..count].iter().position(|existing| *existing == owner) {
+                         Some(index) => {
+                             let id = snapshot.images[index].id.as_bytes();
++                            if id.len() > MAX_NAME { return None; }
+                             let mut name = [0; MAX_NAME];
+                             name[..id.len()].copy_from_slice(id);
+                             SoftMask { owner, name, length: id.len(), fresh: false }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧩️lifter-and-document/🧭️document-lift/🧭️controlled/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧩️lifter-and-document/🧭️document-lift/🧭️controlled/🧪️tests/🔬️unit/🦀️.rs
+@@ -581,6 +581,24 @@
+     assert_eq!(widgets, spec["widgetsPerPage"].as_array().unwrap().iter().map(|count| count.as_u64().unwrap() as usize).collect::<Vec<_>>());
+     assert!(form.pages.iter().flat_map(|page| &page.annotations).filter(|annotation| matches!(annotation.kind, PdfAnnotationKind::Widget { .. })).all(|annotation| annotation.appearance.is_some()), "every widget keeps its appearance streams");
+     assert!(!form.forms.is_empty() && form.fonts.iter().any(|font| font.id == "Helv"), "the appearance streams type their forms and the shared default font");
++}
++
++/// 🏷️ Resource names are bytes the file chooses: a name that is no UTF-8, and a soft mask already typed under a name longer than an image binding holds, lift like the reference lifter.
++#[test]
++fn hostile_resource_names_lift_like_the_reference_lifter() {
++    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_page_resource_names;
++    let lift = |input: &[u8], name: &str| {
++        let retained = decode_pdf(input).unwrap_or_else(|error| panic!("{name}: the reference reader refuses the document: {error:?}"));
++        let reference = typed(lift_document(&retained.trailer, &retained.declared_version, &mut GraphSource::new(&retained.objects)).unwrap());
++        let controlled = typed(controlled_lift(&retained).unwrap_or_else(|barrier| panic!("{name} stops at {barrier}")));
++        assert_eq!(controlled, reference, "{name}: every typed lane");
++        controlled.images.into_iter().map(|image| image.id).collect::<Vec<_>>()
++    };
++    let input = fixture_bytes!("../../../../🧪️tests/🧫️fixtures/🏷️resource-names/non-utf8-name.pdf");
++    assert_eq!(reference_page_resource_names(input, "XObject").unwrap()[0].len(), 1);
++    assert!(lift(input, "non-UTF-8 name").contains(&"\u{ff}".to_owned()));
++    let input = fixture_bytes!("../../../../🧪️tests/🧫️fixtures/🏷️resource-names/long-mask-name.pdf");
++    assert!(lift(input, "long mask name").contains(&"L".repeat(200)));
+ }
+ 
+ /// 🪙️ What one browser turn grants a decode step: the copy grant, the retained items and the fuel (one unit per token, one per 64 body bytes the importer charges).
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🏷️resource-names/non-utf8-name.pdf
+@@ -0,0 +1,42 @@
++%PDF-1.7
++1 0 obj
++<< /Type /Catalog /Pages 2 0 R >>
++endobj
++2 0 obj
++<< /Type /Pages /Kids [3 0 R] /Count 1 >>
++endobj
++3 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /#FF 5 0 R >> >> /Contents 4 0 R >>
++endobj
++4 0 obj
++<<  /Length 30 >>
++stream
++q 50 0 0 50 10 10 cm /#FF Do Q
++endstream
++endobj
++5 0 obj
++<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /SMask 6 0 R /Length 4 >>
++stream
++0Uau
++endstream
++endobj
++6 0 obj
++<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 4 >>
++stream
++uaU0
++endstream
++endobj
++xref
++0 7
++0000000000 65535 f 
++0000000009 00000 n 
++0000000058 00000 n 
++0000000115 00000 n 
++0000000245 00000 n 
++0000000326 00000 n 
++0000000486 00000 n 
++trailer
++<< /Size 7 /Root 1 0 R >>
++startxref
++633
++%%EOF
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🏷️resource-names/long-mask-name.pdf
+@@ -0,0 +1,49 @@
++%PDF-1.7
++1 0 obj
++<< /Type /Catalog /Pages 2 0 R >>
++endobj
++2 0 obj
++<< /Type /Pages /Kids [3 0 R] /Count 1 >>
++endobj
++3 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << /XObject << /Fm 5 0 R /Im 6 0 R >> >> /Contents 4 0 R >>
++endobj
++4 0 obj
++<<  /Length 40 >>
++stream
++q /Fm Do Q q 50 0 0 50 10 10 cm /Im Do Q
++endstream
++endobj
++5 0 obj
++<< /Type /XObject /Subtype /Form /BBox [0 0 10 10] /Resources << /XObject << /LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL 7 0 R >> >> /Length 204 >>
++stream
++/LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL Do
++endstream
++endobj
++6 0 obj
++<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /SMask 7 0 R /Length 4 >>
++stream
++0Uau
++endstream
++endobj
++7 0 obj
++<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 4 >>
++stream
++uaU0
++endstream
++endobj
++xref
++0 8
++0000000000 65535 f 
++0000000009 00000 n 
++0000000058 00000 n 
++0000000115 00000 n 
++0000000254 00000 n 
++0000000345 00000 n 
++0000000888 00000 n 
++0000001048 00000 n 
++trailer
++<< /Size 8 /Root 1 0 R >>
++startxref
++1195
++%%EOF

@@ -1,0 +1,94 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/⚙️systems/🟦️.ts
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/⚙️systems/🟦️.ts
+@@ -1,10 +1,13 @@
+ /** ⚙️ Explicit gains, HVAC, electrical, airflow and reporting projections. */
+-import type {EnergyModel,EnergySetpointManagerKind} from "../../../../🧬️schema/📸️snapshot/⚡️model/🟦️.ts";
++import type {EnergyModel,EnergySetpointManagerKind,EnergyAirEconomizerDesign} from "../../../../🧬️schema/📸️snapshot/⚡️model/🟦️.ts";
+ import { columns, emit, write, ids, readIds, uint, bool, optionalId, literal } from "../🧾️row-codec/🟦️.ts";
+ import type { Reader, Options } from "../🧾️row-codec/🟦️.ts";
+ import type {ArtifactSqliteProjection} from "@semio-tech/framework/io/sqlite-snapshot/artifact";
+ const PEOPLE=columns([7,8,9,10]),LIGHTING=columns([6,7,8,9]),EQUIPMENT=columns([6,7,8]),THERMOSTAT=columns([7,8]),RESET=columns([1,2,3,4]),IDEAL=columns([5,6,7,8,9,10]),ZONE_EQUIPMENT=columns([7,8]),AIR_LOOP=columns([7]),PLANT=columns([6,7,8]),OUTDOOR=columns([5]),INFILTRATION=columns([7,8,9,10,11,12,13,14,15]),PV=columns([4,5,6,7,8,9,10,11,12]),BATTERY=columns([4,5,6,7]),SHW=columns([4,5,6]),SOLAR=columns([4,5,6,7,8]),REFRIGERATION=columns([5]),FAULT=columns([6]),DAYLIGHT=columns([5,6,7]);
+ const EQUIPMENT_TYPES=["Baseboard","Radiant","FanCoil","Ptac","VrfTerminal","Erv","UnitHeater","WaterToAirHp"]as const,PLANT_TYPES=["Heating","Cooling","Condenser"]as const,INFILTRATION_TYPES=["ScheduledAch","PerExteriorArea","EffectiveLeakageArea","WindAndStack"]as const,FAULT_TYPES=["SensorBias","CoilFouling","DamperStuck","ChillerFouling","BoilerEfficiencyDegradation"]as const,FREQUENCIES=["Timestep","Hourly","Daily","Monthly","RunPeriod"]as const,ROOM_TYPES=["WellMixed","OneNodeDisplacement","TwoNodeBuoyancy","UnderFloorAirDistribution"]as const;
++const AIR_DESIGN=columns([7,8,9,10,11]),AIR_HEATING=columns([2,3]),AIR_COOLING=columns([1,2,3]),AIR_ECONOMIZER=columns([2]),AIR_TERMINAL=columns([4]);
++const HEAT_SOURCES=["Electricity","NaturalGas","HeatPump"]as const;
++function heating(row:NonNullable<Awaited<ReturnType<Reader["optional"]>>>){return{source:literal(row.text(1),HEAT_SOURCES),efficiency:row.float(2),capacity_w:row.float(3)}}
+ export async function projectSystems(m:EnergyModel,p:ArtifactSqliteProjection,o:Options):Promise<void>{
+  for(let n=0;n<m.people.length;n++){const v=m.people[n]!;await emit(p,"energy_people",n,[uint(v.id),uint(v.zone_id),uint(v.schedule_id),uint(v.activity_schedule_id),v.people_per_area,v.sensible_fraction,v.latent_fraction,v.radiant_fraction],PEOPLE,o)}
+  for(let n=0;n<m.lighting.length;n++){const v=m.lighting[n]!;await emit(p,"energy_lighting",n,[uint(v.id),uint(v.zone_id),uint(v.schedule_id),v.watts_per_area,v.radiant_fraction,v.visible_fraction,v.return_air_fraction],LIGHTING,o)}
+@@ -15,6 +18,13 @@
+  for(let n=0;n<m.ideal_loads.length;n++){const v=m.ideal_loads[n]!;await emit(p,"energy_ideal_loads",n,[uint(v.id),uint(v.zone_id),v.max_heating_supply_air_temp_c,v.min_cooling_supply_air_temp_c,v.max_heating_capacity_w,v.max_cooling_capacity_w,v.outdoor_air_per_person_m3_s,v.outdoor_air_per_area_m3_s_m2],IDEAL,o)}
+  for(let n=0;n<m.zone_equipment.length;n++){const v=m.zone_equipment[n]!;await emit(p,"energy_zone_equipment",n,[uint(v.id),uint(v.zone_id),literal(v.equipment_type,EQUIPMENT_TYPES),uint(v.priority,255),v.heating_capacity_w,v.cooling_capacity_w],ZONE_EQUIPMENT,o)}
+  for(let n=0;n<m.air_loops.length;n++){const v=m.air_loops[n]!,id=await emit(p,"energy_air_loop",n,[uint(v.id),v.name,uint(v.supply_node_id),uint(v.return_node_id),v.design_supply_air_flow_m3_s],AIR_LOOP,o);await ids(p,"energy_air_loop_terminal",id,v.terminal_zone_ids,o)}
++ for(let n=0;n<m.air_system_designs.length;n++){
++  const v=m.air_system_designs[n]!,id=await emit(p,"energy_air_system_design",n,[uint(v.id),uint(v.air_loop_id),uint(v.availability_schedule_id),uint(v.setpoint_manager_id),v.minimum_supply_temperature_c,v.maximum_supply_temperature_c,v.fan_pressure_pa,v.fan_efficiency,v.heat_recovery_effectiveness],AIR_DESIGN,o);
++  if(v.heating!==null)await write(p,"energy_air_system_heating",[literal(v.heating.source,HEAT_SOURCES),v.heating.efficiency,v.heating.capacity_w],AIR_HEATING,o,id);
++  if(v.cooling!==null)await write(p,"energy_air_system_cooling",[v.cooling.capacity_w,v.cooling.cop,v.cooling.sensible_heat_ratio],AIR_COOLING,o,id);
++  if(v.economizer!==null){const e=v.economizer,kind=typeof e==="string"?literal(e,["DifferentialDryBulb","DifferentialEnthalpy"]as const):"FixedDryBulb",lockout=typeof e==="string"?null:e.FixedDryBulb.lockout_c;await write(p,"energy_air_system_economizer",[kind,lockout],AIR_ECONOMIZER,o,id)}
++  for(let j=0;j<v.terminals.length;j++){const terminal=v.terminals[j]!,terminalId=await emit(p,"energy_air_system_terminal",j,[uint(terminal.zone_id),terminal.supply_flow_m3_s],AIR_TERMINAL,o,id);if(terminal.reheat!==null)await write(p,"energy_air_system_terminal_reheat",[literal(terminal.reheat.source,HEAT_SOURCES),terminal.reheat.efficiency,terminal.reheat.capacity_w],AIR_HEATING,o,terminalId)}
++ }
+  for(let n=0;n<m.plant_loops.length;n++){const v=m.plant_loops[n]!,id=await emit(p,"energy_plant_loop",n,[uint(v.id),v.name,literal(v.loop_type,PLANT_TYPES),v.supply_temperature_c,v.return_temperature_c,v.design_flow_kg_s],PLANT,o);await ids(p,"energy_plant_loop_equipment",id,v.equipment_ids,o)}
+  for(let n=0;n<m.outdoor_air_systems.length;n++){const v=m.outdoor_air_systems[n]!;await emit(p,"energy_outdoor_air_system",n,[uint(v.id),uint(v.air_loop_id),v.min_oa_flow_m3_s,bool(v.economizer_enabled)],OUTDOOR,o)}
+  for(let n=0;n<m.infiltrations.length;n++){const v=m.infiltrations[n]!;await emit(p,"energy_infiltration",n,[uint(v.id),uint(v.zone_id),uint(v.schedule_id),literal(v.method,INFILTRATION_TYPES),v.design_flow_ach,v.flow_per_exterior_area_m3_s_m2,v.effective_leakage_area_m2,v.discharge_coefficient,v.stack_height_m,v.constant_term_coefficient,v.temperature_term_coefficient,v.velocity_term_coefficient,v.velocity_squared_term_coefficient],INFILTRATION,o)}
+@@ -35,7 +45,7 @@
+ }
+ type Systems=Omit<EnergyModel,"name"|"version"|"site"|"ground_temperature"|"run_period"|"schedules"|"zones"|"spaces"|"surfaces"|"fenestrations"|"materials"|"glazing_materials"|"gas_materials"|"constructions"|"shading_surfaces"|"space_lists"|"thermal_enclosures"|"adjacency_pairs">;
+ export async function reconstructSystems(r:Reader):Promise<Systems>{
+- const m:Systems={people:[],lighting:[],equipment:[],thermostats:[],humidistats:[],setpoint_managers:[],ideal_loads:[],zone_equipment:[],air_loops:[],plant_loops:[],outdoor_air_systems:[],infiltrations:[],mechanical_ventilations:[],airflow_network:null,electrical_load_centers:[],pv_systems:[],battery_storage:[],shw_systems:[],solar_thermal_systems:[],refrigeration_systems:[],water_systems:[],faults:[],output_variables:[],sizing_objects:[],daylight_zones:[],room_air_models:[]};
++ const m:Systems={people:[],lighting:[],equipment:[],thermostats:[],humidistats:[],setpoint_managers:[],ideal_loads:[],zone_equipment:[],air_loops:[],air_system_designs:[],plant_loops:[],outdoor_air_systems:[],infiltrations:[],mechanical_ventilations:[],airflow_network:null,electrical_load_centers:[],pv_systems:[],battery_storage:[],shw_systems:[],solar_thermal_systems:[],refrigeration_systems:[],water_systems:[],faults:[],output_variables:[],sizing_objects:[],daylight_zones:[],room_air_models:[]};
+  for(const v of await r.rows("energy_people",1n,11,PEOPLE))m.people.push({id:v.u(3),zone_id:v.u(4),schedule_id:v.u(5),activity_schedule_id:v.u(6),people_per_area:v.float(7),sensible_fraction:v.float(8),latent_fraction:v.float(9),radiant_fraction:v.float(10)});
+  for(const v of await r.rows("energy_lighting",1n,10,LIGHTING))m.lighting.push({id:v.u(3),zone_id:v.u(4),schedule_id:v.u(5),watts_per_area:v.float(6),radiant_fraction:v.float(7),visible_fraction:v.float(8),return_air_fraction:v.float(9)});
+  for(const v of await r.rows("energy_equipment",1n,9,EQUIPMENT))m.equipment.push({id:v.u(3),zone_id:v.u(4),schedule_id:v.u(5),watts_per_area:v.float(6),radiant_fraction:v.float(7),latent_fraction:v.float(8)});
+@@ -45,6 +55,12 @@
+  for(const v of await r.rows("energy_ideal_loads",1n,11,IDEAL))m.ideal_loads.push({id:v.u(3),zone_id:v.u(4),max_heating_supply_air_temp_c:v.float(5),min_cooling_supply_air_temp_c:v.float(6),max_heating_capacity_w:v.optionalFloat(7),max_cooling_capacity_w:v.optionalFloat(8),outdoor_air_per_person_m3_s:v.float(9),outdoor_air_per_area_m3_s_m2:v.float(10)});
+  for(const v of await r.rows("energy_zone_equipment",1n,9,ZONE_EQUIPMENT))m.zone_equipment.push({id:v.u(3),zone_id:v.u(4),equipment_type:literal(v.text(5),EQUIPMENT_TYPES),priority:v.u(6,255n),heating_capacity_w:v.float(7),cooling_capacity_w:v.float(8)});
+  for(const v of await r.rows("energy_air_loop",1n,8,AIR_LOOP))m.air_loops.push({id:v.u(3),name:v.text(4),supply_node_id:v.u(5),return_node_id:v.u(6),design_supply_air_flow_m3_s:v.float(7),terminal_zone_ids:await readIds(r,"energy_air_loop_terminal",v.id)});
++ for(const v of await r.rows("energy_air_system_design",1n,12,AIR_DESIGN)){
++  const h=await r.optional("energy_air_system_heating",v.id,4,AIR_HEATING),c=await r.optional("energy_air_system_cooling",v.id,4,AIR_COOLING),e=await r.optional("energy_air_system_economizer",v.id,3,AIR_ECONOMIZER);let economizer:EnergyAirEconomizerDesign|null=null;
++  if(e!==null){const kind=literal(e.text(1),["DifferentialDryBulb","DifferentialEnthalpy","FixedDryBulb"]as const),lockout=e.optionalFloat(2);if(kind==="FixedDryBulb"){if(lockout===null)throw Error("Energy economizer lockout missing");economizer={FixedDryBulb:{lockout_c:lockout}}}else{if(lockout!==null)throw Error("Energy economizer has extra lockout");economizer=kind}}
++  const terminals=[];for(const row of await r.rows("energy_air_system_terminal",v.id,5,AIR_TERMINAL)){const reheat=await r.optional("energy_air_system_terminal_reheat",row.id,4,AIR_HEATING);terminals.push({zone_id:row.u(3),supply_flow_m3_s:row.float(4),reheat:reheat===null?null:heating(reheat)})}
++  m.air_system_designs.push({id:v.u(3),air_loop_id:v.u(4),availability_schedule_id:v.u(5),setpoint_manager_id:v.u(6),minimum_supply_temperature_c:v.float(7),maximum_supply_temperature_c:v.float(8),fan_pressure_pa:v.float(9),fan_efficiency:v.float(10),heat_recovery_effectiveness:v.optionalFloat(11),heating:h===null?null:heating(h),cooling:c===null?null:{capacity_w:c.float(1),cop:c.float(2),sensible_heat_ratio:c.float(3)},economizer,terminals});
++ }
+  for(const v of await r.rows("energy_plant_loop",1n,9,PLANT))m.plant_loops.push({id:v.u(3),name:v.text(4),loop_type:literal(v.text(5),PLANT_TYPES),supply_temperature_c:v.float(6),return_temperature_c:v.float(7),design_flow_kg_s:v.float(8),equipment_ids:await readIds(r,"energy_plant_loop_equipment",v.id)});
+  for(const v of await r.rows("energy_outdoor_air_system",1n,7,OUTDOOR))m.outdoor_air_systems.push({id:v.u(3),air_loop_id:v.u(4),min_oa_flow_m3_s:v.float(5),economizer_enabled:v.boolean(6)});
+  for(const v of await r.rows("energy_infiltration",1n,16,INFILTRATION))m.infiltrations.push({id:v.u(3),zone_id:v.u(4),schedule_id:v.u(5),method:literal(v.text(6),INFILTRATION_TYPES),design_flow_ach:v.float(7),flow_per_exterior_area_m3_s_m2:v.float(8),effective_leakage_area_m2:v.float(9),discharge_coefficient:v.float(10),stack_height_m:v.float(11),constant_term_coefficient:v.float(12),temperature_term_coefficient:v.float(13),velocity_term_coefficient:v.float(14),velocity_squared_term_coefficient:v.float(15)});
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -8,7 +8,7 @@
+ test("Energy handcrafted SQL has exact relational IEEE and structural foreign-key domains",()=>{
+  const db=new Database(":memory:");try{db.exec("PRAGMA foreign_keys=ON");db.exec(ddl);
+  const tables=db.query("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all() as {name:string}[];
+- expect(tables.length).toBe(69);
++ expect(tables.length).toBe(77);
+  for(const {name} of tables){const columns=db.query(`PRAGMA table_info(${name})`).all() as {name:string,type:string}[];const names=columns.map(column=>column.name);for(const column of columns.filter(column=>column.type==="REAL")){expect(names).toContain(`${column.name}_ieee754_bits`);expect(names).toContain(`${column.name}_ieee754_class`);}expect(names.some(name=>name==="json"||name==="payload")).toBe(false);}
+  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
+  }finally{db.close();}
+@@ -26,8 +26,20 @@
+ import { energyModelToSqliteDatabase, energyModelFromSqliteDatabase } from "../🟦️.ts";
+ import type {EnergyModelSnapshot,EnergyModelArtifact,EnergyModelDiff} from "../../../../../../../../🟦️.ts";
+ import {exportSqliteDatabase,importSqliteDatabase} from "@semio-tech/framework/io/sqlite-snapshot";
++import {binary64} from "@semio-tech/framework/value/ieee754";
+ import {writeFileSync,mkdtempSync,rmSync} from "node:fs";
+ import {join} from "node:path";
++test("Central air designs round trip through independent physical SQLite",async()=>{
++ const source=fixture(),f=binary64;
++ source.model.air_system_designs=[{id:90,air_loop_id:70,availability_schedule_id:1,setpoint_manager_id:80,minimum_supply_temperature_c:f(13),maximum_supply_temperature_c:f(35),fan_pressure_pa:f(600),fan_efficiency:f(.6),heat_recovery_effectiveness:f(.7),heating:{source:"NaturalGas",efficiency:f(.9),capacity_w:f(20000)},cooling:{capacity_w:f(15000),cop:f(3.2),sensible_heat_ratio:f(.75)},economizer:{FixedDryBulb:{lockout_c:f(19)}},terminals:[{zone_id:1,supply_flow_m3_s:f(.2),reheat:{source:"Electricity",efficiency:f(1),capacity_w:f(1500)}},{zone_id:2,supply_flow_m3_s:f(.3),reheat:null}]},{id:91,air_loop_id:71,availability_schedule_id:2,setpoint_manager_id:81,minimum_supply_temperature_c:f(12),maximum_supply_temperature_c:f(40),fan_pressure_pa:f(0),fan_efficiency:f(1),heat_recovery_effectiveness:null,heating:null,cooling:null,economizer:"DifferentialEnthalpy",terminals:[]}];
++ const database=await energyModelToSqliteDatabase(source),bytes=await exportSqliteDatabase(database),db=Database.deserialize(bytes,{safeIntegers:true});let changed:Uint8Array;
++ try{db.exec("PRAGMA foreign_keys=ON");expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT COUNT(*) AS count FROM energy_air_system_terminal").get()).toEqual({count:2n});expect(db.query("SELECT kind FROM energy_air_system_economizer ORDER BY design_id").all()).toEqual([{kind:"FixedDryBulb"},{kind:"DifferentialEnthalpy"}]);db.query("UPDATE energy_air_system_design SET fan_pressure_pa=NULL,fan_pressure_pa_ieee754_bits=?,fan_pressure_pa_ieee754_class='nan' WHERE ordinal=0").run(0x7ff8000000000042n);changed=db.serialize()}finally{db.close()}
++ const restored=await energyModelFromSqliteDatabase(await importSqliteDatabase(changed));expect(restored.model.air_system_designs[0]!.fan_pressure_pa).toEqual({bits:0x7ff8000000000042n});source.model.air_system_designs[0]!.fan_pressure_pa={bits:0x7ff8000000000042n};expect(restored.model.air_system_designs).toEqual(source.model.air_system_designs);
++ const all=Database.deserialize(bytes,{safeIntegers:true}),tables=["energy_air_system_design","energy_air_system_heating","energy_air_system_cooling","energy_air_system_economizer","energy_air_system_terminal","energy_air_system_terminal_reheat"];let edited:Uint8Array,count=0;
++ try{for(const table of tables){for(const column of all.query(`PRAGMA table_info(${table})`).all() as {name:string;type:string}[]){if(column.type!=="REAL")continue;count+=Number((all.query(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column.name}_ieee754_bits IS NOT NULL`).get() as {n:bigint}).n);all.query(`UPDATE ${table} SET ${column.name}=NULL,${column.name}_ieee754_bits=?,${column.name}_ieee754_class='nan' WHERE ${column.name}_ieee754_bits IS NOT NULL`).run(0x7ff8000000000042n)}}expect(count).toBe(19);edited=all.serialize()}finally{all.close()}
++ const allRestored=await energyModelFromSqliteDatabase(await importSqliteDatabase(edited)),check=Database.deserialize(await exportSqliteDatabase(await energyModelToSqliteDatabase(allRestored)),{safeIntegers:true});
++ try{let seen=0;for(const table of tables)for(const column of check.query(`PRAGMA table_info(${table})`).all() as {name:string}[]){if(!column.name.endsWith("_ieee754_bits"))continue;for(const row of check.query(`SELECT ${column.name} AS bits FROM ${table} WHERE ${column.name} IS NOT NULL`).all() as {bits:bigint}[]){expect(row.bits).toBe(0x7ff8000000000042n);seen++}}expect(seen).toBe(count)}finally{check.close()}
++});
+ test("Energy artifact and sparse diff consume the same exact typed persisted owner",async()=>{
+  const snapshot=fixture();const artifact:EnergyModelArtifact={...snapshot,resultsJson:corpus.artifactPreview};const diff:EnergyModelDiff={model:{schedules:{time_series:{inserted:[{index:0,row:snapshot.model.schedules.time_series[0]!}]}}},referencedModel:{kind:"detached"},weatherLink:{kind:"attached",link:snapshot.weatherLink!}};
+  const restored:EnergyModelSnapshot={schema:artifact.schema,model:artifact.model,structure:artifact.structure,zones:artifact.zones,referencedModel:artifact.referencedModel,weatherLink:artifact.weatherLink};
+@@ -68,7 +80,7 @@
+   const extent=db.query("SELECT COUNT(*) AS rows,COALESCE(SUM("+expression+"),0) AS bytes FROM "+name).get() as {rows:bigint;bytes:bigint};
+   return {table:name,rows:Number(extent.rows),semanticBytes:Number(extent.bytes)};
+  });
+- expect(tables.length).toBe(69);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
++ expect(tables.length).toBe(77);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
+ }
+ test("Energy independent complete physical semantic census authority",async()=>{
+  const seed=await exportSqliteDatabase(await energyModelToSqliteDatabase(fixture())),cases=[];

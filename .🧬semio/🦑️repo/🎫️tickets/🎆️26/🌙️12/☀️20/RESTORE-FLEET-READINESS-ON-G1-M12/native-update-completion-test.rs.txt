@@ -1,0 +1,36 @@
+
+#[test]
+fn completion_consults_the_current_installed_digest_after_the_stage_has_settled() {
+    const PREVIOUS: &str = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
+    let rows: Vec<serde_json::Value> = serde_json::from_str(include_str!("🧫️completion.json")).unwrap();
+    for row in rows {
+        let root = scratch("completion");
+        let entry = root.join("entry");
+        let mut updater = Updater::new(entry.clone(), root.join("worktree"), root.join("store"));
+        fs::create_dir_all(native::directory(&entry)).unwrap();
+        let marker = match row["installed"].as_str().unwrap() {
+            "requested" => Some(DIGEST),
+            "previous" => Some(PREVIOUS),
+            "absent" => None,
+            _ => panic!("unknown installed state"),
+        };
+        if let Some(marker) = marker {
+            fs::write(native::directory(&entry).join("repo.digest"), marker).unwrap();
+        }
+        let (send, receive) = channel();
+        let job = row["job"].as_str().unwrap();
+        if job != "none" {
+            let wanted = if job == "completed-requested" { DIGEST } else { PREVIOUS };
+            updater.job = Some((wanted.to_owned(), receive));
+            if job != "waiting" { send.send(Ok(())).unwrap(); }
+        }
+        updater.failed.insert(DIGEST.to_owned(), Failure::Missing);
+        let passed = matches!(updater.check(DIGEST), Check::Passed);
+        let pending = updater.job.is_some();
+        drop(send);
+        fs::remove_dir_all(&root).unwrap();
+        let name = row["name"].as_str().unwrap();
+        assert_eq!(passed, row["passed"].as_bool().unwrap(), "{name}");
+        assert_eq!(pending, row["pending"].as_bool().unwrap(), "{name}");
+    }
+}

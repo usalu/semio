@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "case",
+      "filename",
+      "dialog"
+    ],
+    "properties": {
+      "case": {
+        "type": "string"
+      },
+      "filename": {
+        "type": "string"
+      },
+      "draft": {
+        "type": "string"
+      },
+      "dialog": {
+        "type": "boolean"
+      }
+    }
+  }
+}

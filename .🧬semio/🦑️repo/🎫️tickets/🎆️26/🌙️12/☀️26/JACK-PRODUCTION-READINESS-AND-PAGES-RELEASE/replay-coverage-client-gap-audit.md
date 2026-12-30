@@ -1,0 +1,7 @@
+# Replay coverage client landing gap
+
+At inspection, `🧰️framework/🔨️modules/🧾️app-channel/🧮️replay-coverage/client.ts` and its parent directory were absent. `🧰️framework/🔨️modules/🧾️app-channel/🟦️.ts` had SHA-256 `39f98022099fca32111d58b561c1ae361cfee1cd0ce4e1b0844cf376b8488195`; it imports the missing `ReplayCoverageClient` at line 23, constructs it with the existing reply ledger, instance and app IDs at line 82, and delegates `readDocumentReplayCoverage` at lines 234–235. The sibling `📜️replay-coverage-wire/🟦️.ts` is present and owns bounded command/reply encoding; it does not define the missing orchestration client.
+
+A read-only scan for `**/client.ts` under the repository ticket tree found no path containing `replay-coverage`, including ticket stage trees. The live app-channel subtree has no other `ReplayCoverageClient` definition. This limited search does not establish that no other worker has an unpublished candidate elsewhere, or that concurrent source arrival will not occur after inspection.
+
+The source owner must finish the client and its corresponding behavioral tests and publish them coherently with the already-declared wire and guest protocol. Then rerun the normal landing preflight against the actual live source; a stub, removal of the facade import, or copying an unverified staged candidate would not establish feature correctness. No live source was changed or copied in this audit.

@@ -1,0 +1,9 @@
+# Browser-site witnessed candidate routing
+
+The root dev entry formerly sent every browser-site request to the raw-distribution runner and then accessed `.path` even when dependency metadata returned no value. Ordinary releases now select the existing witnessed candidate runner; dependency-metadata requests continue through their existing owner and return without dereferencing a candidate. The existing selector still validates repository compiler placement and exact component-source options.
+
+The candidate runner was not directly compatible with the current distribution API: its output proof and browser-core callbacks were previously ignored. The distribution owner now passes the actual Vite artifact publication proof into the invocation-bound generation collector and forwards core observations from the held browser-artifact group. Existing callers retain optional callbacks. The stale extra `readNativeInputsV1` argument was removed. Candidate staging retains the frozen lane, rechecks the held Vite artifact and verifies the packed candidate receipt.
+
+The focused Bun tests passed: three tests, fifteen assertions, covering live entry linkage, ordinary and metadata dispatch, placement/source-pin options, and forwarding the actual proof and core objects; SQLite independently checks route expectations. No managed build or end-to-end candidate staging was run.
+
+The existing CLI dispatch regression was updated after reproducing its stale raw-runner mock failure. It now mocks the actual candidate owner, checks the complete receipt-shaped result and exact invocation forwarding, retains the mismatched-Original rejection, and checks that metadata mode produces no candidate output. Separate lightweight runs passed dispatch (1 test, 10 assertions), entry (2 tests, 10 assertions), and handoff (1 test, 5 assertions). This test-only change does not alter the running frozen release.

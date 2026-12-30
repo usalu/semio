@@ -48,7 +48,7 @@ pub const LABEL: &str = "EN 1998";
 /// 🆔️ The playground/registry variant key â every body key, window id and schema is derived from it.
 pub const VARIANT: &str = "en1998";
 /// 🆔️ Retained-command / UI action controller id.
-pub const CONTROLLER_ID: &str = "s.norm-eurocode.en1998@1/*#editor";
+pub const CONTROLLER_ID: &str = "s.norm-eurocode-ground.en1998@1/*#editor";
 pub const DOCUMENT_SCHEMA: &str = "semio.norm.en1998/v1";
 /// 🏷️ The scene entity kinds EN 1998 projects: one interaction granularity each.
 pub const ENTITY_KIND_SCENE_KINDS: &[semio_s_plugin_norm_structural_scene::EntityKind] = &[
@@ -105,7 +105,7 @@ fn seismic_showcase_example() -> semio_plugin::ExampleSource {
     semio_plugin::ExampleSource::new("seismic-showcase", LocalizedLabel::native("Seismic showcase", "Erdbeben-Gesamtbeispiel"), include_str!("../🖼️assets/🏢️seismic-showcase/🏢️seismic-showcase/🗣️.dsl.semio"), "file")
 }
 
-/// 🌍️ The "low seismicity" example of the new-document palette: a_gR = 0, so the very-low-seismicity exemption is shown.
+/// 🌍️ The "low seismicity" example of the new-document palette: a_gR = 0, so the open row of the very-low-seismicity exemption is shown.
 fn low_seismicity_example() -> semio_plugin::ExampleSource {
     semio_plugin::ExampleSource::new("low-seismicity", LocalizedLabel::native("Low seismicity example", "Beispiel geringer Seismizität"), semio_s_artifact_norm_en1998_io::text::snapshot::encode_en1998_dsl(&En1998Snapshot::low_seismicity()), "file")
 }
@@ -167,7 +167,7 @@ impl ArtifactEditor for En1998PlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<En1998PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm-eurocode.en1998@1/*#editor",
+        controller: "s.norm-eurocode-ground.en1998@1/*#editor",
         artifact_schema: "semio.norm.en1998/v1",
         factory: "En1998BoundedCommandJobFactory",
         factory_type: En1998BoundedCommandJobFactory,
@@ -222,7 +222,7 @@ impl ArtifactEditor for En1998PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, En1998Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -235,7 +235,7 @@ impl ArtifactEditor for En1998PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
     /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
@@ -272,7 +272,7 @@ fn en1998_properties_field_meta(path: &str) -> Option<semio_s_plugin_norm_app_su
     use semio_s_plugin_norm_compliance::design_case::CaseCatalogue as _;
     use semio_s_plugin_norm_app_surface::{admit_field_meta, case_input_field_meta};
     if let Some(spec) = case_input_field_meta(En1998Cases::vocabulary(), path) {
-        return admit_field_meta(Some(spec), semio_s_artifact_norm_en1998_mutations::EDIT_RULES.can_set_field(path));
+        return admit_field_meta(Some(spec), semio_s_artifact_norm_en1998_mutations::can_set_field(path));
     }
     crate::field_meta::en1998_field_meta(path)
 }
@@ -293,10 +293,16 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, En1998Snapshot>, cfg: &Con
         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => StandardWindows::render_properties_with_cases::<En1998Family, semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases>(host, selection, Some(en1998_properties_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         diagrams::BODY_DIAGRAMS => diagrams::render(host.document(), host.report(), focus.as_deref().or(worst), &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::en1998_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(En1998PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), &host.document().cases, Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
-        inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+        inspection_panel::BODY_INSPECTION => {
+            let panel = inspection_panel::render(host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID));
+            match semio_plugin::app::artifact_render_publication_revision(doc) {
+                Ok(revision) => panel.and_then(|panel| inspection_panel::with_stated_zeros(panel, host, selected.as_deref(), view_state.locale, revision)),
+                Err(_) => panel,
+            }
+        }
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
     .map(semio_plugin::built_to_component_tree)
@@ -315,8 +321,20 @@ fn live_handles(document: &En1998Snapshot, selection: &[semio_s_plugin_norm_stru
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(En1998PlayApp, decode = semio_s_artifact_norm_en1998_io::text::snapshot::decode_en1998_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(En1998PlayApp, En1998Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_en1998_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+/// 🛢️ The showcase with one documented shell course on its first tank: the pickers of the tank shell assessment.
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1998PlayApp, entities = live_entities);
+fn documented_tank_shell() -> En1998Snapshot {
+    use semio_s_artifact_norm_en1998_model::{En1998TankShellAssessment, En1998TankShellSection};
+    let mut document = En1998Snapshot::full_showcase();
+    let course = En1998TankShellSection { id: "course-1".into(), bottom_m: 0.0, top_m: 10.0, source: "analysis".into(), radius_m: 5.0, thickness_m: 0.012, modulus_pa: 210e9, yield_pa: 235e6, min_pressure_pa: 0.0, max_pressure_pa: 50_000.0, quality: "normal".into(), elastic_demand_pa: 10e6, plastic_demand_pa: 15e6, elastic_coverage_source: "full height".into() };
+    document.tank_shell_assessments.push(En1998TankShellAssessment { id: "shell-1".into(), tank_id: document.tanks[0].id.clone(), scope: "cylindrical-steel".into(), height_m: 10.0, roster_source: "drawing".into(), sections: vec![course] });
+    document
+}
+
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1998PlayApp, entities = live_entities, picker_documents = [documented_tank_shell()]);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_field_reach_law!(En1998PlayApp, meta = field_meta::en1998_field_meta);
 #[cfg(test)]
 semio_s_plugin_norm_app_surface::norm_latency_bench!(En1998PlayApp, variant = "en1998", seed = semio_s_artifact_norm_en1998_model::En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
@@ -328,6 +346,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for En1998PlayApp {
     const INPUT_SCHEMA: &'static str = include_str!("../🧬️schema/📸️snapshot/🔣️.json");
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_en1998_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { en1998_properties_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_en1998_mutations::resolve_edit(document, edit)

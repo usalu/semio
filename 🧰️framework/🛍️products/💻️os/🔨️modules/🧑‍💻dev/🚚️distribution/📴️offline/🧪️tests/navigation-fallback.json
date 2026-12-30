@@ -1,0 +1,31 @@
+{
+  "requests": [
+    {
+      "path": "editor/scene?zoom=2",
+      "originStatus": 404,
+      "originBody": "<p>New Pages generation</p>",
+      "workerStatus": 200,
+      "workerRelease": true
+    },
+    {
+      "path": "public/terms",
+      "originStatus": 200,
+      "originBody": "<p>Terms</p>",
+      "workerStatus": 200,
+      "workerRelease": false
+    },
+    {
+      "path": "public/degraded",
+      "originStatus": 503,
+      "originBody": "Temporarily unavailable",
+      "workerStatus": 503,
+      "workerRelease": false
+    }
+  ],
+  "stalled": {
+    "path": "editor/drawing?zoom=3",
+    "workerStatus": 200,
+    "testDeadline": 250,
+    "originDeadline": 5000
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "serve": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🏗️builder/🌐️vite/🟦️.ts",
+  "release": "✏️s/🧑‍💻dev/🎭️variants/📸️remodel/🏗️builder/🌐️vite/📦️release.ts",
+  "serveOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🔌️vite-plugins/🚀️activation-vite-plugin/🟦️.ts",
+  "releaseOwner": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/📦️release.ts",
+  "browserStore": [
+    {
+      "name": "authored bundle",
+      "environment": {
+        "SEMIO_LOCAL_SITE": "1"
+      },
+      "visible": true
+    },
+    {
+      "name": "authored static site",
+      "environment": {
+        "SEMIO_STATIC_SITE": "1"
+      },
+      "visible": true
+    },
+    {
+      "name": "normal distribution",
+      "environment": {},
+      "visible": false
+    },
+    {
+      "name": "explicit zero",
+      "environment": {
+        "SEMIO_LOCAL_SITE": "0",
+        "SEMIO_STATIC_SITE": "0"
+      },
+      "visible": false
+    }
+  ]
+}

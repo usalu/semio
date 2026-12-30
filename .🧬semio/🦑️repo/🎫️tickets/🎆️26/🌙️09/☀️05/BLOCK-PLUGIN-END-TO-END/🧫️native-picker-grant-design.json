@@ -1,0 +1,75 @@
+{
+  "contract": "native-picker-assigned-grant-design-v1",
+  "cases": [
+    {
+      "name": "matching-one-shot",
+      "bridge": true,
+      "window": true,
+      "generation": true,
+      "request": true,
+      "issued": true,
+      "spent": false,
+      "expected": true
+    },
+    {
+      "name": "sibling-bridge",
+      "bridge": false,
+      "window": true,
+      "generation": true,
+      "request": true,
+      "issued": true,
+      "spent": false,
+      "expected": false
+    },
+    {
+      "name": "window-revoked",
+      "bridge": true,
+      "window": false,
+      "generation": true,
+      "request": true,
+      "issued": true,
+      "spent": false,
+      "expected": false
+    },
+    {
+      "name": "changed-generation",
+      "bridge": true,
+      "window": true,
+      "generation": false,
+      "request": true,
+      "issued": true,
+      "spent": false,
+      "expected": false
+    },
+    {
+      "name": "different-chooser",
+      "bridge": true,
+      "window": true,
+      "generation": true,
+      "request": false,
+      "issued": true,
+      "spent": false,
+      "expected": false
+    },
+    {
+      "name": "unissued-guest-loan",
+      "bridge": true,
+      "window": true,
+      "generation": true,
+      "request": true,
+      "issued": false,
+      "spent": false,
+      "expected": false
+    },
+    {
+      "name": "replay",
+      "bridge": true,
+      "window": true,
+      "generation": true,
+      "request": true,
+      "issued": true,
+      "spent": true,
+      "expected": false
+    }
+  ]
+}

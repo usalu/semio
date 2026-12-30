@@ -1,0 +1,5 @@
+# Hub norm workspace dependency repair
+
+The selected component run `direct-interchange.log` stopped because Hub norm composition inherited `semio-hub-norm-din16798-editor` without a workspace dependency. The corresponding editor and viewer packages for DIN 4108, DIN 16798, ISO 16757 and VDI 3805 already exist with matching package names and are workspace members. The composition inherited all eight, and all eight were missing in `🌎️hub/Cargo.toml`.
+
+Added the eight exact local workspace dependency paths in one batch to that root manifest. No package source or lockfile was changed. A Python TOML scan of top-level dependency tables identified the eight missing inherited keys; each target package name was checked against its manifest. `repo tools exec --light cargo -- metadata --offline --locked --no-deps --format-version 1 --manifest-path 🌎️hub/Cargo.toml` succeeded in run `20261230T000342949Z-17370-gnsgsf`. This verifies manifest loading and inheritance; `--no-deps` does not prove complete lock resolution, which remains with the release owner.

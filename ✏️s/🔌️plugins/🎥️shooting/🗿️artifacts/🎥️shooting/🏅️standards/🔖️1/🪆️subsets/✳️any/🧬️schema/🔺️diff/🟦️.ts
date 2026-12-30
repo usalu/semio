@@ -1,4 +1,4 @@
-import { parseShootingDrawingPatch, type ShootingDrawing, type ShootingDrawingPatch, type ShootingSection } from "../🟦️.ts";
+import { parseShootingDrawingPatch, type ShootingDrawing, type ShootingDrawingPatch, type ShootingSection, type ShootingShotSource, parseShootingShotSources } from "../🟦️.ts";
 /** 🧬️ Shooting diff schema — sparse typed delta over the artifact: ordered structural edits plus keyed field patches per list, a scene field patch and assignable scalars. */
 
 import type { ArtifactChild } from "@semio-tech/framework/schema/artifact-reference";
@@ -82,6 +82,7 @@ export interface ShootingShotPatch {
   resolution?: ShootingAssigned<number | null>;
   scale?: ShootingAssigned<number | null>;
   section?: ShootingAssigned<ShootingSection | null>;
+  sources?: ShootingAssigned<ShootingShotSource[] | null>;
 }
 
 export interface ShootingSavedCameraPatch {
@@ -157,6 +158,7 @@ export interface ShootingShot {
   autoFit?: boolean;
   resolution?: number;
   scale?: number;
+  sources?: ShootingShotSource[];
   section?: ShootingSection;
 }
 
@@ -276,7 +278,7 @@ export function parseShootingAssetPatch(value: unknown, at = "$"): ShootingAsset
 }
 
 export function parseShootingShotPatch(value: unknown, at = "$"): ShootingShotPatch {
-  const row = shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(value, at), at, ["label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "section"]);
+  const row = shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(value, at), at, ["label", "width", "height", "format", "shape", "background", "cameraId", "drawing", "autoFit", "resolution", "scale", "section", "sources"]);
   return {
     label: row["label"] == null ? undefined : shootingShootingDiffGuardString(row["label"], `${at}.label`),
     width: row["width"] == null ? undefined : shootingShootingDiffGuardInteger(row["width"], `${at}.width`, {"minimum": 0, "maximum": 4294967295}),
@@ -294,6 +296,9 @@ export function parseShootingShotPatch(value: unknown, at = "$"): ShootingShotPa
     scale: row.scale == null ? undefined : ((assigned) => ({
       value: assigned.value === null ? null : shootingShootingDiffGuardNumber(assigned.value, `${at}.scale.value`),
     }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.scale, `${at}.scale`), `${at}.scale`, ["value"])),
+    sources: row.sources == null ? undefined : ((assigned) => ({
+      value: assigned.value === null ? null : parseShootingShotSources(assigned.value, `${at}.sources.value`),
+    }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.sources, `${at}.sources`), `${at}.sources`, ["value"])),
     section: row.section == null ? undefined : ((assigned) => ({
       value: assigned.value === null ? null : parseShootingSection(assigned.value, `${at}.section.value`),
     }))(shootingShootingDiffGuardClosed(shootingShootingDiffGuardObject(row.section, `${at}.section`), `${at}.section`, ["value"])),

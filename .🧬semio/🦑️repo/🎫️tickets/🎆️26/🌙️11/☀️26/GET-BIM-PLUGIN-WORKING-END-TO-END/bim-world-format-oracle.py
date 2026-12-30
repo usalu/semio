@@ -2,9 +2,11 @@
 import importlib.util
 import sys
 from pathlib import Path
+
+from bim_oracle_paths import bim_model_oracle_root
 from lxml import etree
 
-ROOT = Path.cwd() / "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any"
+ROOT = bim_model_oracle_root()
 
 def load(name, relative):
     spec = importlib.util.spec_from_file_location(name, ROOT / relative)

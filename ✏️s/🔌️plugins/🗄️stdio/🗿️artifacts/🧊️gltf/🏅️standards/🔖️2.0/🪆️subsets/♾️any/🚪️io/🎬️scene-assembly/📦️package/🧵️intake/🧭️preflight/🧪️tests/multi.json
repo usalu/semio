@@ -3,6 +3,7 @@
   "cases": [
     {
       "name": "two-members",
+      "rootSelection": { "cancel": false, "winner": 1 },
       "archive": [
         80,
         75,
@@ -1057,6 +1058,7 @@
     },
     {
       "name": "unicode-page-split",
+      "rootSelection": { "cancel": true, "winner": null },
       "archive": [
         80,
         75,

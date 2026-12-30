@@ -1,0 +1,5 @@
+# Surface controls test paths
+
+The production React renderer config `🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts` registers `🌐️World3dHost/🧪️tests/🎚️render-quality/🟦️.tsx`. This Vitest DOM suite covers accessible quality choice, persistence, frame adaptation and a mocked World3dHost mount. It can be targeted with `repo tools exec vitest -- run --config '<repo-relative renderer React config>' '<repo-relative render-quality test>'` under normal capacity admission. A historical ticket records one preexisting no-sun canvas quality failure in an alternate config. The ticket's `recovered-renderer-vitest.config.mjs` explicitly excludes World3dHost and is not appropriate for this suite.
+
+`🌐️World3dHost/🎞️rig/🧪️tests/⏯️transport/🟦️.test.ts` is a focused Bun model suite for playback, seek, loop and disabled clips, with a Three.js clock oracle. Use `repo tools exec bun -- test '<repo-relative transport test>'`. It does not mount the transport control bar. No direct surface-controls suite was found while its shared directory was absent. No test or build was started.

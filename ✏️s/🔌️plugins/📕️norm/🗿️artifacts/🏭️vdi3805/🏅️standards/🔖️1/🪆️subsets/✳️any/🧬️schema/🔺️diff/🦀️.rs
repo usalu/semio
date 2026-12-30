@@ -147,9 +147,9 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_vdi3805_model::Catalog
 }
 
 protocol::list_delta! {
-    /// 🔑️ Positional keyed row delta of `catalog.products`; the key of a `crate::CatalogueProduct` row is `identity.article_number`.
     #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
     #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+    /// 🔑️ Positional keyed row delta of `catalog.products`; the key of a `crate::CatalogueProduct` row is `identity.article_number`.
     pub Vdi3805ProductsRows { removal: Vdi3805ProductsRemoved, insertion: Vdi3805ProductsInserted, relocation: Vdi3805ProductsMoved, modification: Vdi3805ProductsModified, row: semio_s_artifact_norm_vdi3805_model::CatalogueProduct, patch: Vdi3805ProductsPatch, list: Vec<semio_s_artifact_norm_vdi3805_model::CatalogueProduct>, key: String = by Vdi3805ProductKeys }
 }
 
@@ -326,8 +326,8 @@ pub struct Vdi3805GeometryEntry {
 /// 🩹️ Sparse patch of the `geometry` entry addressed by `key`.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
-#[value(rename_all = "camelCase", default)]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct Vdi3805GeometryPatch {
     pub key: String,
     pub bbox: Option<semio_s_artifact_norm_vdi3805_model::BoundingBox>,
@@ -453,8 +453,8 @@ pub struct Vdi3805CurvesEntry {
 /// 🩹️ Sparse patch of the `curves` entry addressed by `key`.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
-#[value(rename_all = "camelCase", default)]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct Vdi3805CurvesPatch {
     pub key: String,
     pub points: Option<Vec<semio_s_artifact_norm_vdi3805_model::CurvePoint>>,
@@ -618,7 +618,7 @@ pub struct Vdi3805GeometryConnectionsPatchDiameterMmValue {
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
 #[value(rename_all = "camelCase", default)]
-#[artifact_schema(id = "s.norm.vdi3805")]
+#[artifact_schema(id = "s.norm-product-data.vdi3805")]
 pub struct Vdi3805Diff {
     #[state(artifact)]
     pub manufacturer_file: Option<Vdi3805ManufacturerFilePatch>,
@@ -638,6 +638,29 @@ pub struct Vdi3805Diff {
     pub curves: Option<Vdi3805CurvesRows>,
     #[state(artifact)]
     pub limits: Option<Vdi3805LimitsPatch>,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(skip_serializing_if = "Option::is_none"))]
+    #[value(skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<semio_s_plugin_norm_compliance::StatedZerosRows>,
+}
+
+impl Vdi3805Diff {
+    /// 🔗️ This edit together with what it does to the stated zeros of `base`: a statement goes when the edit changes or removes its own entry.
+    pub fn following(mut self, base: &Vdi3805Snapshot) -> Self {
+        if base.stated().is_empty() {
+            return self;
+        }
+        if let Ok(after) = protocol::apply_diff_cold(&self, base) {
+            self.stated_zeros = Some(semio_s_plugin_norm_compliance::StatedZerosRows::following(base.stated(), &base.zero_entries(), &after.zero_entries())).filter(|rows| !rows.is_empty());
+        }
+        self
+    }
+
+    /// ↩️ The stated zeros of `base` this edit withdraws; its inverse states them again.
+    pub fn withdrawn_zeros(&self, base: &Vdi3805Snapshot) -> Vec<semio_s_plugin_norm_compliance::StatedZero> {
+        let withdrawn = |path: &String| self.stated_zeros.as_ref().is_some_and(|rows| rows.withdrawn.contains(path));
+        base.stated().iter().filter(|statement| withdrawn(&statement.path)).cloned().collect()
+    }
 }
 
 impl protocol::MutationDiff<Vdi3805Snapshot> for Vdi3805Diff {}
@@ -693,6 +716,12 @@ impl protocol::ColdMutationDiff<Vdi3805Snapshot> for Vdi3805Diff {
                 None => self.limits = Some(theirs),
             }
         }
+        if let Some(theirs) = other.stated_zeros {
+            match self.stated_zeros.as_mut() {
+                Some(mine) => mine.absorb(theirs),
+                None => self.stated_zeros = Some(theirs),
+            }
+        }
     }
 
     fn apply(&self, unpublished: &mut Vdi3805Snapshot, capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
@@ -725,6 +754,9 @@ impl protocol::ColdMutationDiff<Vdi3805Snapshot> for Vdi3805Diff {
         if let Some(patch) = &self.limits {
             patch.apply_to_row(&mut next.limits).map_err(|error| error.under(["limits"]))?;
         }
+        if let Some(rows) = &self.stated_zeros {
+            next.stated_zeros = Some(rows.applied(base.stated())).filter(|rows| !rows.is_empty());
+        }
         *unpublished = next;
         Ok(())
     }
@@ -732,7 +764,7 @@ impl protocol::ColdMutationDiff<Vdi3805Snapshot> for Vdi3805Diff {
 
 impl protocol::DiffAlgebra<Vdi3805Snapshot> for Vdi3805Diff {
     fn is_empty(&self) -> bool {
-        self.manufacturer_file.is_none() && self.products.as_ref().map_or(true, |rows| rows.is_empty()) && self.catalog_extensions.is_none() && self.edition_profile.as_ref().map_or(true, |rows| rows.is_empty()) && self.correction_as_of.is_none() && self.strict_mode.is_none() && self.geometry.as_ref().map_or(true, |rows| rows.is_empty()) && self.curves.as_ref().map_or(true, |rows| rows.is_empty()) && self.limits.is_none()
+        self.manufacturer_file.is_none() && self.products.as_ref().map_or(true, |rows| rows.is_empty()) && self.catalog_extensions.is_none() && self.edition_profile.as_ref().map_or(true, |rows| rows.is_empty()) && self.correction_as_of.is_none() && self.strict_mode.is_none() && self.geometry.as_ref().map_or(true, |rows| rows.is_empty()) && self.curves.as_ref().map_or(true, |rows| rows.is_empty()) && self.limits.is_none() && self.stated_zeros.as_ref().map_or(true, |rows| rows.is_empty())
     }
 }
 
@@ -748,6 +780,7 @@ impl protocol::ColdDiffAlgebra<Vdi3805Snapshot> for Vdi3805Diff {
             geometry: self.geometry.as_ref().map(|rows| rows.inverse_rows(&base.geometry)).filter(|rows| !rows.is_empty()),
             curves: self.curves.as_ref().map(|rows| rows.inverse_rows(&base.curves)).filter(|rows| !rows.is_empty()),
             limits: self.limits.as_ref().map(|patch| patch.inverse_from_row(&base.limits)),
+            stated_zeros: self.stated_zeros.as_ref().map(|rows| rows.inverse(base.stated())),
         }
     }
 }

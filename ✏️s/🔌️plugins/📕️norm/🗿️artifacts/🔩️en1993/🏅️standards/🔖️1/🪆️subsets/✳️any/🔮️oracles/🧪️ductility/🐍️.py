@@ -15,10 +15,10 @@ def gate(fy, fu, e, elongation, eps_u):
 
 def main():
     out = {
-        "s355": gate(355e6, 510e6, 210e9, 0.20, 0.12),
+        "s355": gate(355e6, 490e6, 210e9, 0.20, 0.12),
         "s460": gate(460e6, 540e6, 210e9, 0.17, 0.05),
-        "low_strain": gate(355e6, 510e6, 210e9, 0.20, 0.02),
-        "no_certificate": gate(355e6, 510e6, 210e9, 0.0, 0.0),
+        "low_strain": gate(355e6, 490e6, 210e9, 0.20, 0.02),
+        "no_certificate": gate(355e6, 490e6, 210e9, 0.0, 0.0),
         "eps_y_s355": 355e6 / 210e9,
     }
     print(json.dumps(out, indent=1))

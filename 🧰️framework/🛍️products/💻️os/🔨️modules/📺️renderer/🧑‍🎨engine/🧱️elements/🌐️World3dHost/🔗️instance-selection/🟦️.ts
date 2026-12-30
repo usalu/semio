@@ -358,7 +358,7 @@ export function leftoverHoveredVortexFullIdV1(leftover: Pick<LeftoverWorldSelect
 /** 🖌️ Armed leftover brush must not publish an empty interactionHover — that clears the guest hover
  * map and the next SurfaceVisible / refreshUi re-projects preview=0 over the 252–313 byte lane. */
 export function leftoverBrushRetainGuestHoverV1(activeUtility: string | null | undefined, leftover: LeftoverWorldSelectionOverlayV1 | null | undefined): string | undefined {
-  return leftoverOverlayArmedBrushUtilityV1(activeUtility ?? leftover?.activeUtility) ? leftoverHoveredVortexFullIdV1(leftover) : undefined;
+  return leftoverOverlayArmedBrushUtilityV1(activeUtility === undefined ? leftover?.activeUtility : activeUtility) ? leftoverHoveredVortexFullIdV1(leftover) : undefined;
 }
 
 /** 🧹️ The overlay ids this pane's CURRENT document can still be covering.

@@ -18,7 +18,7 @@ use semio_s_artifact_norm_din18599_editor::panels::catalogue as catalogue_panel;
 use semio_s_artifact_norm_din18599_editor::panels::document as document_panel;
 use semio_s_artifact_norm_din18599_editor::panels::inspection as inspection_panel;
 
-//#region ðï¸Manifest
+//#region 🔖️Manifest
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_din18599_app();
@@ -58,4 +58,4 @@ async fn every_declared_body_key_renders() {
     }
     context::close(&mut app);
 }
-//#endregion ðï¸Manifest
+//#endregion 🔖️Manifest

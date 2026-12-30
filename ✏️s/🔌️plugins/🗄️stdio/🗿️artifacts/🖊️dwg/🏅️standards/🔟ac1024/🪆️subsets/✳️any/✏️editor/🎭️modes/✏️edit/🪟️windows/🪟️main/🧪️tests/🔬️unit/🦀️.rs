@@ -14,10 +14,11 @@ fn grid(count: usize) -> Snapshot {
 }
 
 #[test]
-fn the_window_declares_a_canvas_with_every_tool() {
+fn the_window_declares_only_window_utilities() {
     let definition = definition();
     assert_eq!(definition.id, WINDOW_KIND_ID);
-    assert_eq!(definition.utilities.len(), interaction::TOOLS.len());
+    assert_eq!(definition.utilities.len(), commands::UTILITY_IDS.len());
+    assert!(definition.initial_utility_id.is_none());
 }
 
 #[test]

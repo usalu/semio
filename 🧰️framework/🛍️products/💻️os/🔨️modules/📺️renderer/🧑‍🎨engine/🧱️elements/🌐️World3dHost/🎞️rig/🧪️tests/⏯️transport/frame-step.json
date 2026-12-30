@@ -1,0 +1,65 @@
+[
+  {
+    "name": "previous from off-grid end",
+    "duration": 1.01,
+    "start": 1.01,
+    "button": "Previous frame",
+    "expected": 1
+  },
+  {
+    "name": "next from between frames",
+    "duration": 1,
+    "start": 0.02,
+    "button": "Next frame",
+    "expected": 0.03333333333333333
+  },
+  {
+    "name": "previous from exact frame",
+    "duration": 1,
+    "start": 0.03333333333333333,
+    "button": "Previous frame",
+    "expected": 0
+  },
+  {
+    "name": "next from exact frame",
+    "duration": 1,
+    "start": 0.03333333333333333,
+    "button": "Next frame",
+    "expected": 0.06666666666666667
+  },
+  {
+    "name": "roundoff above a frame is aligned",
+    "duration": 1,
+    "start": 0.03333333333433333,
+    "button": "Previous frame",
+    "expected": 0
+  },
+  {
+    "name": "distinct time above a frame steps to it",
+    "duration": 1,
+    "start": 0.033333343333333335,
+    "button": "Previous frame",
+    "expected": 0.03333333333333333
+  },
+  {
+    "name": "distinct time below a frame steps to it",
+    "duration": 1,
+    "start": 0.03333332333333333,
+    "button": "Next frame",
+    "expected": 0.03333333333333333
+  },
+  {
+    "name": "short clip previous reaches start",
+    "duration": 0.01,
+    "start": 0.01,
+    "button": "Previous frame",
+    "expected": 0
+  },
+  {
+    "name": "short clip next reaches end",
+    "duration": 0.01,
+    "start": 0,
+    "button": "Next frame",
+    "expected": 0.01
+  }
+]

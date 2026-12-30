@@ -1,0 +1,158 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📈️status-json/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📈️status-json/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📈️status-json/🦀️.rs	2026-12-23 04:36:07
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📈️status-json/🦀️.rs	2026-12-23 04:36:07
+@@ -110,6 +110,7 @@
+     let abortable = run.filter(|run| preview_eval_run_is_abortable(run) && address.is_ok() && !chain.settled());
+     let show_eval_phase = eval_status.in_flight > 0 && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle);
+     let show_chain_phase = !show_eval_phase && chain.working && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle);
++    let running = session.and_then(|session| session.running_nodes().next()).map(|(_, operator)| semio_os_flow::running_notices(operator));
+     let (phase_tag, english, german) = if show_eval_phase {
+         let (english, german) = eval_status.phase.labels();
+         (eval_status.phase.tag(), english, german)
+@@ -123,6 +124,9 @@
+     let mut label = semio_framework_pack_json::Object::new();
+     label.insert("en", semio_framework_pack_json::Value::String(english.to_string()));
+     label.insert("de", semio_framework_pack_json::Value::String(german.to_string()));
++    if let Some(text) = running.as_ref().filter(|_| show_eval_phase).and_then(|notices| notices.get("0")?.get("text")) {
++        label = text.as_object().cloned().unwrap_or(label);
++    }
+     let mut progress = semio_framework_pack_json::Object::new();
+     let chain_progress = chain.working && status.in_flight == 0 && matches!(phase, semio_os_flow::PreviewTessellatePhase::Idle) && (chain.nodes_total > 0 || eval_status.in_flight == 0);
+     let (units_done, units_total) = if chain_progress {let(done,total)=chain.units();(u64::from(done),u64::from(total))} else { (status.units_done, status.units_total) };
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs	2026-12-23 04:36:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs	2026-12-23 04:36:18
+@@ -100,7 +100,7 @@
+     reset_flow_eval_publication_ledger, reset_flow_eval_step_ledger, retire_invocation_reply_cold, unserved_flow_operator_kinds, on_demand_node_kind_requests, ON_DEMAND_REQUEST_TOPIC, initial_flow_status_json,
+ };
+ 
+-pub use semio_os_flow_host_preview_status::{PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress, PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus};
++pub use semio_os_flow_host_preview_status::{PreviewChainStatus, PreviewEvalOutcome, PreviewEvalPhase, PreviewEvalProgress, PreviewEvalStatus, PreviewTessellateOutcome, PreviewTessellatePhase, PreviewTessellateProgress, PreviewTessellateStatus, running_notices};
+ 
+ pub use semio_os_flow_host_invocation as invocation_publication;
+ pub use semio_os_flow_host_invocation::{FlowInvocationIdentity, FlowInvocationOrigin, FlowInvocationOriginLease};
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs	2026-12-23 04:36:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🌡️baseline-tick-sync-and-eval-json/🦀️.rs	2026-12-23 04:36:07
+@@ -295,6 +295,15 @@
+         tree.retire_cold();seeds.retire_cold();
+         let mut channels=if matches{semio_framework_pack_json::parse(self.eval_json(),semio_framework_pack_json::JsonMemberPolicy::Reject).ok().filter(|value|value.as_object().is_some()).unwrap_or(semio_framework_pack_json::Value::Null)}else{semio_framework_pack_json::Value::Null};
+         if let semio_framework_pack_json::Value::Object(rows)=&mut channels{for(key,row)in inner{let mut row=worded_level_row(row,locale);if provisional{if let semio_framework_pack_json::Value::Object(fields)=&mut row{fields.insert("provisional",semio_framework_pack_json::Value::Bool(true));}}rows.insert(key,row);}}
++        for(node,operator)in self.running_nodes(){
++            if!matches!(channels,semio_framework_pack_json::Value::Object(_)){channels=semio_framework_pack_json::object([]);}
++            let semio_framework_pack_json::Value::Object(rows)=&mut channels else{continue};
++            let mut row=rows.get(node).and_then(semio_framework_pack_json::Value::as_object).cloned().unwrap_or_default();
++            let mut out=row.get("out").and_then(semio_framework_pack_json::Value::as_object).cloned().unwrap_or_default();
++            out.insert(neural::NOTICES_KEY,running_notices(operator));
++            row.insert("out",semio_framework_pack_json::Value::Object(out));
++            rows.insert(node,semio_framework_pack_json::Value::Object(row));
++        }
+         if generation!=flow_extension_registry_generation(){return None}
+         Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::object([
+             ("version".into(),semio_framework_pack_json::Value::Number(1.into())),
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs	2026-12-23 04:36:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/⏱️eval-session/🔭️preview-tessellation-cancellation-and-status/🦀️.rs	2026-12-23 04:36:07
+@@ -193,9 +193,17 @@
+         for progress in self.eval_progress_by_hash.values() {
+             status.units_done = status.units_done.saturating_add(progress.units_done);
+             status.units_total = status.units_total.saturating_add(progress.units_total);
+-            status.phase = progress.phase;
++            if status.phase != PreviewEvalPhase::Running {
++                status.phase = progress.phase;
++            }
+         }
+         status
++    }
++
++    /// ☎️ `(node, operator)` of every evaluation inside one uninterruptible call; none once cancelled.
++    pub fn running_nodes(&self) -> impl Iterator<Item = (&str, &str)> {
++        let live = !self.preview_cancelled && !self.evaluation_halted();
++        self.invocation_origins.iter().filter(move |entry| live && self.eval_progress_by_hash.get(&entry.origin.node_hash).is_some_and(|progress| progress.phase == PreviewEvalPhase::Running)).map(|entry| (entry.origin.neuron_id.as_str(), entry.origin.operator_id.as_str()))
+     }
+ 
+     /// ⛓️ The CHAIN's own progress — the ledger that is live for the WHOLE of an evaluation, which
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:36:18
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:36:18
+@@ -24,3 +24,7 @@
+ [dependencies]
+ semio-framework-value = { path = "../../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ neural_engine = { path = "../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
++semio-framework-pack-json = { path = "../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = "1"
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/🦀️.rs	2026-12-23 04:36:07
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔭️preview-status/🦀️.rs	2026-12-23 04:36:07
+@@ -116,6 +116,8 @@
+     Stitching,
+     /// 🩺 Validating the result.
+     Validating,
++    /// ☎️ One uninterruptible kernel call, which reports no progress.
++    Running,
+     Complete,
+     Cancelled,
+ }
+@@ -131,6 +133,7 @@
+             Self::Classifying => "classifying",
+             Self::Stitching => "stitching",
+             Self::Validating => "validating",
++            Self::Running => neural::RUNNING_PHASE,
+             Self::Complete => "complete",
+             Self::Cancelled => "cancelled",
+         }
+@@ -146,6 +149,7 @@
+             "classifyA" | "classifyB" => Self::Classifying,
+             "stitch" => Self::Stitching,
+             "validate" => Self::Validating,
++            neural::RUNNING_PHASE => Self::Running,
+             "complete" => Self::Complete,
+             "cancelled" => Self::Cancelled,
+             "idle" => Self::Idle,
+@@ -155,7 +159,7 @@
+ 
+     /// 🛑 True while a cancel can still retire the evaluation.
+     pub fn is_cancellable(self) -> bool {
+-        matches!(self, Self::Computing | Self::Imprinting | Self::Splitting | Self::Classifying | Self::Stitching | Self::Validating)
++        matches!(self, Self::Computing | Self::Imprinting | Self::Splitting | Self::Classifying | Self::Stitching | Self::Validating | Self::Running)
+     }
+ 
+     /// 🌍 English and German labels — the UI carries both, with no default language.
+@@ -168,9 +172,35 @@
+             Self::Classifying => ("Classifying faces", "Flächen werden klassifiziert"),
+             Self::Stitching => ("Stitching shells", "Schalen werden vernäht"),
+             Self::Validating => ("Validating solid", "Körper wird geprüft"),
++            Self::Running => ("Running, no progress available", "Läuft, kein Fortschritt verfügbar"),
+             Self::Complete => ("Complete", "Fertig"),
+             Self::Cancelled => ("Cancelled", "Abgebrochen"),
+         }
++    }
++}
++
++/// 📣️ The notices of a node whose operator is inside one uninterruptible call, as its output carries them.
++pub fn running_notices(operator: &str) -> semio_framework_pack_json::Value {
++    use semio_framework_pack_json::{object, Value};
++    let [english, german] = neural::running_announcement(operator).map(|(locale, line)| (locale.to_string(), Value::String(line)));
++    let notice = object([
++        ("code".to_string(), Value::String("evaluation.running".to_string())),
++        ("params".to_string(), object([("operator".to_string(), Value::String(operator.to_string()))])),
++        ("text".to_string(), object([english, german])),
++    ]);
++    object([("$schema".to_string(), Value::String("notices".to_string())), ("0".to_string(), notice)])
++}
++
++#[cfg(test)]
++mod running_laws {
++    use super::*;
++
++    #[test]
++    fn a_running_call_is_named_in_both_languages() {
++        assert_eq!(PreviewEvalPhase::from_job_tag(neural::RUNNING_PHASE), PreviewEvalPhase::Running);
++        assert!(PreviewEvalPhase::Running.is_cancellable());
++        let expected = r#"{"$schema":"notices","0":{"code":"evaluation.running","params":{"operator":"brep.x"},"text":{"en":"brep.x is running, no progress available","de":"brep.x läuft, kein Fortschritt verfügbar"}}}"#;
++        assert_eq!(serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_string(&running_notices("brep.x"))).unwrap(), serde_json::from_str::<serde_json::Value>(expected).unwrap());
+     }
+ }
+ 

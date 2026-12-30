@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { buildActiveExampleAction } from "../../../../../🛠️ShellHelpers/🔩️plumbing/🔀️example-switching/🟦️.ts";
 import { resolveDispatchTarget } from "../🟦️.ts";
+import fixture from "./command-program.json";
 
 const app = { id: "draw", controllerId: "c" };
 const spawnedApps = [{ id: "space-1", pluginId: "p", appId: "draw", instanceId: 7 }, { id: "space-2", pluginId: "p", appId: "draw", instanceId: 8 }];
@@ -27,4 +28,31 @@ describe("an example picker's captured program", () => {
   it("is missing once that program closed", () => {
     expect(resolve(buildActiveExampleAction("c", "one", captured), ["space-2"]).targetMissing).toBe(true);
   });
+});
+
+describe("an app-wide command", () => {
+  const windows = { primary: "pane-top", detached: "space-1::pane" };
+  for (const { focus, window, shared, owner } of fixture.cases) {
+    it(`selects ${owner} for ${JSON.stringify({ focus, window, shared })}`, () => {
+      const host = { id: "draw", controllerId: "c" };
+      const child = shared ? host : { id: "measure", controllerId: "m" };
+      const id = (value: string | null) => value === null ? null : windows[value as keyof typeof windows];
+      const result = resolveDispatchTarget({
+        hostMode: true,
+        panel: { spawnedApps: [{ id: "space-1", pluginId: "p", appId: child.id, instanceId: 7 }] },
+        loadedPlugins: [{ handle: { pluginId: "p" }, manifest: { apps: [child] } }],
+        activeWindowIdRef: { current: id(focus) },
+        spawnedIdsRef: { current: ["space-1"] },
+        contributorInstancesRef: { current: new Map() },
+        session: { pluginId: "p", instanceId: 1, app: host, viewState: {} },
+        action: {
+          controllerId: host.controllerId, action: "scopeProbe",
+          commandAddress: { owner: { app: { pluginId: "p", appId: host.id } }, commandId: "scopeProbe" },
+          args: window === null ? undefined : { windowId: id(window) },
+        },
+      } as unknown as Parameters<typeof resolveDispatchTarget>[0]);
+      expect(result.targetSession.instanceId).toBe(owner === "primary" ? 1 : 7);
+      if (window !== null) expect(result.hostWindowId).toBe(id(window));
+    });
+  }
 });

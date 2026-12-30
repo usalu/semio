@@ -16,6 +16,11 @@ pub fn refusals(diagnostics: &[Notice]) -> Vec<&Notice> {
     diagnostics.iter().filter(|diagnostic| diagnostic.code.as_str().ends_with("-unsupported") || diagnostic.code.as_str().ends_with("dangling-zone")).collect()
 }
 
+fn require_central_air_supported(model: &Model) -> Result<(), &'static str> {
+    if model.air_loops.is_empty() && model.air_system_designs.is_empty() { return Ok(()); }
+    Err("This EnergyPlus export would omit central air loops or designs. Save the energy model as native JSON. / Beim EnergyPlus-Export gehen zentrale Luftkreisläufe oder Luftauslegungen verloren. Speichern Sie das Energiemodell als natives JSON.")
+}
+
 fn refusal_detail(refused: &[&Notice]) -> String {
     refused.iter().map(|diagnostic| format!("{} ({}) / {}", diagnostic.text.en, object_of(diagnostic).1, diagnostic.text.de)).collect::<Vec<_>>().join("; ")
 }
@@ -23,6 +28,7 @@ fn refusal_detail(refused: &[&Notice]) -> String {
 /// 📤️ The io-leaf entry point: this artifact's snapshot as an epJSON document tree with every object it skipped or approximated.
 pub fn serialize_noticed(snapshot: &EnergyModelSnapshot) -> Result<Noticed<Value>, semio_framework_diagnostic::TextError> {
     let model = <Model as semio_framework_value::FromValue>::from_value(semio_framework_value::ToValue::to_value(&snapshot.model)).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, format!("model -> epJSON: {error}"), semio_framework_diagnostic::TextSpan::at(1, 1)))?;
+    require_central_air_supported(&model).map_err(|error| semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, error, semio_framework_diagnostic::TextSpan::at(1, 1)))?;
     let (document, notices) = encode_model_with_diagnostics(&model);
     let refused = refusals(&notices);
     if !refused.is_empty() {
@@ -55,6 +61,7 @@ pub fn serialize_bytes_noticed(snapshot: &EnergyModelSnapshot) -> Result<Noticed
 /// Same shape and same reason as `bestest::model_json`.
 pub fn epjson_from_model_json(model_json: &str) -> Result<String, String> {
     let model: Model = semio_framework_pack_json::from_json_str(model_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| format!("the committed model does not decode: {error}"))?;
+    require_central_air_supported(&model).map_err(str::to_string)?;
     let (document, diagnostics) = encode_model_with_diagnostics(&model);
     let refused = refusals(&diagnostics);
     if !refused.is_empty() {

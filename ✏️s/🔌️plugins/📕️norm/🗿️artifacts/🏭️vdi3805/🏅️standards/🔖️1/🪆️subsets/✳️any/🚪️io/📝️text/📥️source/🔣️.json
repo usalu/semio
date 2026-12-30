@@ -1,7 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/source-envelope.json",
-  "title": "VDI 3805 source envelope index",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/source-envelope.json",
+  "title": "VdiSourceIndex",
+  "description": "VDI 3805 source envelope index",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -19,7 +20,7 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "$ref": "#/$defs/record"
+        "$ref": "#/$defs/VdiSourceRecord"
       }
     },
     "header": {
@@ -32,19 +33,19 @@
       ],
       "properties": {
         "sheet": {
-          "$ref": "#/$defs/span"
+          "$ref": "#/$defs/VdiSourceSpan"
         },
         "edition": {
-          "$ref": "#/$defs/span"
+          "$ref": "#/$defs/VdiSourceSpan"
         },
         "supplier": {
-          "$ref": "#/$defs/span"
+          "$ref": "#/$defs/VdiSourceSpan"
         }
       }
     }
   },
   "$defs": {
-    "span": {
+    "VdiSourceSpan": {
       "type": "object",
       "additionalProperties": false,
       "required": [
@@ -64,7 +65,7 @@
         }
       }
     },
-    "record": {
+    "VdiSourceRecord": {
       "type": "object",
       "additionalProperties": false,
       "required": [

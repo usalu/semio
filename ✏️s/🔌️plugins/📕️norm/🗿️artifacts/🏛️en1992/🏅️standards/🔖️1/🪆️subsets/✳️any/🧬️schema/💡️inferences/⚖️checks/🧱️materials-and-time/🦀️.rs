@@ -62,8 +62,13 @@ pub fn f_cd(annex: AnnexChoice, fck: f64, accidental: bool) -> f64 {
 }
 
 /// 🔩 Design tensile strength f_ctd = α_ct f_ctk,0.05 / γ_c.
-pub fn f_ctd(annex: AnnexChoice, fck: f64) -> f64 {
-    ndp(annex, "ndp.en1992.m-01.alpha-ct") * conc(fck).fctk05 / ndp(annex, "ndp.en1992.m-01.gamma-c-persistent")
+pub fn f_ctd(annex: AnnexChoice, fck: f64, accidental: bool) -> f64 {
+    ndp(annex, "ndp.en1992.m-01.alpha-ct") * conc(fck).fctk05 / gamma_c(annex, accidental)
+}
+
+/// 🔩 Partial factor γ_c of concrete in the design situation (2.4.2.4, Table 2.1N).
+pub fn gamma_c(annex: AnnexChoice, accidental: bool) -> f64 {
+    ndp(annex, if accidental { "ndp.en1992.m-01.gamma-c-accidental" } else { "ndp.en1992.m-01.gamma-c-persistent" })
 }
 
 /// 🔩 Design yield strength of reinforcement.
@@ -127,7 +132,7 @@ pub fn sigma_c_bilinear(c: &Conc, fcd: f64, eps: f64) -> f64 {
     if eps <= 0.0 || eps > c.eps_cu3 + 1e-12 { 0.0 } else if eps < c.eps_c3 { fcd * eps / c.eps_c3 } else { fcd }
 }
 
-/// 🔩 Reinforcing steel stress (Fig. 3.8): inclined top branch with k = f_t/f_y up to ε_ud = 0.9 ε_uk, or horizontal; strain in permille, tension positive.
+/// 🔩 Reinforcing steel stress (Fig. 3.8): inclined top branch that would reach k f_yd at ε_uk and ends at ε_ud = 0.9 ε_uk, or horizontal; strain in permille, tension positive.
 pub fn sigma_s(fyd: f64, es: f64, k: f64, eps_uk_permille: f64, inclined: bool, eps: f64) -> f64 {
     let e = eps / 1000.0;
     let ey = fyd / es;
@@ -136,58 +141,78 @@ pub fn sigma_s(fyd: f64, es: f64, k: f64, eps_uk_permille: f64, inclined: bool, 
         es * a
     } else if inclined {
         let eud = 0.9 * eps_uk_permille / 1000.0;
-        fyd + (k * fyd - fyd) / (eud - ey) * (a.min(eud) - ey)
+        fyd + (k * fyd - fyd) / (eps_uk_permille / 1000.0 - ey) * (a.min(eud) - ey)
     } else {
         fyd
     };
     s * e.signum()
 }
 
-pub fn grade(c: &Case) -> Result<Conc, String> {
+/// 📏️ Largest f_ck (MPa) that counts in the mandrel diameter of Eq. 8.1: the class C55/67 (8.3(3)).
+pub const MANDREL_FCK_MAX: f64 = 55.0;
+
+/// 🔩 Hardening k at ε_uk and design limit ε_ud (permille) of the steel branch of the annex: k and 0.9 ε_uk in EN; in DE at most 1.05 f_yd at the largest strain of 25 ‰ (NA to 3.2.7(2), f_tk,cal = 525 N/mm² for B500), expressed as the k that the common branch reaches at ε_ud/0.9; the DE numbers are only in the program and not compared with the printed annex.
+pub fn steel_branch(annex: AnnexChoice, k: f64, eps_uk_permille: f64, fyd: f64, es: f64) -> (f64, f64) {
+    let eps_ud = 0.9 * eps_uk_permille;
+    if annex == AnnexChoice::En || eps_ud <= 0.0 { return (k, eps_ud); }
+    let limited = eps_ud.min(25.0);
+    let ey = fyd / es * 1000.0;
+    let own = (k - 1.0) * (limited - ey) / (eps_uk_permille - ey);
+    (1.0 + own.min(0.05) * (limited / 0.9 - ey) / (limited - ey), limited)
+}
+
+pub fn grade(c: &Case) -> Result<Conc, Refusal> {
     Ok(conc(c.pos("fck")?))
+}
+
+/// 🧱️ Largest f_ck (MPa) in the scope of EN 1992-1-1, 3.1.2(2): class C90/105.
+const FCK_SCOPE_MAX: f64 = 90.0;
+
+fn beyond_scope() -> Refusal {
+    Refusal::new("input.out-of-range", &["fck"], format!("EN 1992-1-1 applies up to f_ck = {FCK_SCOPE_MAX}{{unit}}"), format!("EN 1992-1-1 gilt bis f_ck = {FCK_SCOPE_MAX}{{unit}}"))
 }
 
 pub fn m01(c: &Case) -> R {
     let fck = c.pos("fck")?;
     let acc = c.so("situation", "persistent") == "accidental";
     let fcd = f_cd(c.annex, fck, acc);
-    let fctd = f_ctd(c.annex, fck);
+    let fctd = f_ctd(c.annex, fck, false);
     let mut out = vec![
-        Outcome::mpa("fcd", "Design compressive strength f_cd", "Bemessungswert Betondruckfestigkeit f_cd", fcd, format!("f_cd = α_cc f_ck/γ_c = {}", f(fcd))),
-        Outcome::mpa("fctd", "Design tensile strength f_ctd", "Bemessungswert Betonzugfestigkeit f_ctd", fctd, format!("f_ctd = α_ct f_ctk,0.05/γ_c = {}", f(fctd))),
+        Outcome::mpa("fcd", "Design compressive strength f_cd", "Bemessungswert Betondruckfestigkeit f_cd", fcd, bilingual(|f, _| format!("f_cd = α_cc f_ck/γ_c = {}", f(fcd)))),
+        Outcome::mpa("fctd", "Design tensile strength f_ctd", "Bemessungswert Betonzugfestigkeit f_ctd", fctd, Steps::new(format!("f_ctd = α_ct f_ctk,0.05/γ_c = {}", f(fctd)), format!("f_ctd = α_ct f_ctk;0,05/γ_c = {}", f_de(fctd)))),
     ];
-    if fck > 90.0 {
-        return Err("f_ck above 90 MPa is outside the scope of EN 1992-1-1".into());
+    if fck > FCK_SCOPE_MAX {
+        return Err(beyond_scope());
     }
-    out.push(Outcome::mpa("fctk05", "Characteristic tensile strength f_ctk,0.05", "Charakteristische Zugfestigkeit f_ctk,0,05", conc(fck).fctk05, "f_ctk,0.05 of Table 3.1".into()));
+    out.push(Outcome::mpa("fctk05", "Characteristic tensile strength f_ctk,0.05", "Charakteristische Zugfestigkeit f_ctk,0,05", conc(fck).fctk05, Steps::new("f_ctk,0.05 of Table 3.1", "f_ctk;0,05 nach Tabelle 3.1")));
     Ok(out)
 }
 
 pub fn m02(c: &Case) -> R {
     let fck = c.pos("fck")?;
-    if fck > 90.0 {
-        return Err("f_ck above 90 MPa is outside the scope of EN 1992-1-1".into());
+    if fck > FCK_SCOPE_MAX {
+        return Err(beyond_scope());
     }
     let g = conc(fck);
     Ok(vec![
         Outcome::mpa("fcm", "Mean strength f_cm", "Mittelwert f_cm", g.fcm, "f_cm = f_ck + 8".into()),
-        Outcome::mpa("fctm", "Mean tensile strength f_ctm", "Mittlere Zugfestigkeit f_ctm", g.fctm, "Table 3.1".into()),
-        Outcome::mpa("fctk05", "f_ctk,0.05", "f_ctk,0,05", g.fctk05, "Table 3.1".into()),
-        Outcome::mpa("fctk95", "f_ctk,0.95", "f_ctk,0,95", g.fctk95, "Table 3.1".into()),
-        Outcome::mpa("ecm", "Secant modulus E_cm", "Sekantenmodul E_cm", g.ecm, "Table 3.1, 22 (f_cm/10)^0.3 GPa between grades".into()).steps_de("Tabelle 3.1, 22 (f_cm/10)^0,3 GPa zwischen den Festigkeitsklassen"),
-        Outcome::num("eps_c1", "ε_c1 (permille)", "ε_c1 (Promille)", g.eps_c1, "min(0.7 f_cm^0.31, 2.8)".into()),
-        Outcome::num("eps_c2", "ε_c2 (permille)", "ε_c2 (Promille)", g.eps_c2, "Table 3.1".into()),
-        Outcome::num("eps_cu2", "ε_cu2 (permille)", "ε_cu2 (Promille)", g.eps_cu2, "Table 3.1".into()),
-        Outcome::num("n", "Exponent n", "Exponent n", g.n, "Table 3.1".into()),
-        Outcome::num("eps_c3", "ε_c3 (permille)", "ε_c3 (Promille)", g.eps_c3, "Table 3.1".into()),
+        Outcome::mpa("fctm", "Mean tensile strength f_ctm", "Mittlere Zugfestigkeit f_ctm", g.fctm, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::mpa("fctk05", "f_ctk,0.05", "f_ctk,0,05", g.fctk05, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::mpa("fctk95", "f_ctk,0.95", "f_ctk,0,95", g.fctk95, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::mpa("ecm", "Secant modulus E_cm", "Sekantenmodul E_cm", g.ecm, Steps::new("Table 3.1, 22 (f_cm/10)^0.3 GPa between grades", "Tabelle 3.1, 22 (f_cm/10)^0,3 GPa zwischen den Festigkeitsklassen")),
+        Outcome::num("eps_c1", "ε_c1 (permille)", "ε_c1 (Promille)", g.eps_c1, Steps::new("min(0.7 f_cm^0.31, 2.8)", "min(0,7 f_cm^0,31; 2,8)")),
+        Outcome::num("eps_c2", "ε_c2 (permille)", "ε_c2 (Promille)", g.eps_c2, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::num("eps_cu2", "ε_cu2 (permille)", "ε_cu2 (Promille)", g.eps_cu2, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::num("n", "Exponent n", "Exponent n", g.n, Steps::new("Table 3.1", "Tabelle 3.1")),
+        Outcome::num("eps_c3", "ε_c3 (permille)", "ε_c3 (Promille)", g.eps_c3, Steps::new("Table 3.1", "Tabelle 3.1")),
         Outcome::num("eps_cu3", "ε_cu3 (permille)", "ε_cu3 (Promille)", g.eps_cu3, "= ε_cu2".into()),
-        Outcome::info("nonstandard", "Non-standard grade flag (1 = yes)", "Kennzeichen Nicht-Normfestigkeitsklasse (1 = ja)", QuantityKind::Dimensionless, if [12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0].contains(&fck) { 0.0 } else { 1.0 }, "Computed from formulas".into()).steps_de("Aus den Formeln berechnet"),
+        Outcome::info("nonstandard", "Non-standard grade flag (1 = yes)", "Kennzeichen Nicht-Normfestigkeitsklasse (1 = ja)", QuantityKind::Dimensionless, if [12.0, 16.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0, 50.0, 55.0, 60.0, 70.0, 80.0, 90.0].contains(&fck) { 0.0 } else { 1.0 }, Steps::new("Computed from formulas", "Aus den Formeln berechnet")),
     ])
 }
 
 pub fn m03(c: &Case) -> R {
     let fck = c.pos("fck")?;
-    Ok(vec![Outcome::mpa("fck_cube", "Cube strength f_ck,cube", "Würfeldruckfestigkeit f_ck,cube", f_ck_cube(fck), "Table 3.1 mapping, linear between grades".into()).steps_de("Zuordnung nach Tabelle 3.1, linear zwischen den Festigkeitsklassen")])
+    Ok(vec![Outcome::mpa("fck_cube", "Cube strength f_ck,cube", "Würfeldruckfestigkeit f_ck,cube", f_ck_cube(fck), Steps::new("Table 3.1 mapping, linear between grades", "Zuordnung nach Tabelle 3.1, linear zwischen den Festigkeitsklassen"))])
 }
 
 /// ⏳ β_cc(t) = exp(s (1 − √(28/t))) of Eq. 3.2 for the age `t` in days and the cement coefficient `s`.
@@ -207,9 +232,9 @@ pub fn m04(c: &Case) -> R {
     let b = beta_cc(t, s);
     let alpha = if t < 28.0 { 1.0 } else { 2.0 / 3.0 };
     Ok(vec![
-        Outcome::mpa("fcm_t", "Mean strength f_cm(t)", "Mittlere Festigkeit f_cm(t)", b * g.fcm, format!("β_cc = {}", f(b))),
-        Outcome::mpa("fctm_t", "Mean tensile strength f_ctm(t)", "Mittlere Zugfestigkeit f_ctm(t)", b.powf(alpha) * g.fctm, format!("α = {}", f(alpha))),
-        Outcome::mpa("fck_t", "Strength f_ck(t)", "Festigkeit f_ck(t)", if t < 28.0 { b * g.fcm - 8.0 } else { fck }, "f_ck(t) = f_cm(t) − 8 for t < 28 d".into()),
+        Outcome::mpa("fcm_t", "Mean strength f_cm(t)", "Mittlere Festigkeit f_cm(t)", b * g.fcm, bilingual(|f, _| format!("β_cc = {}", f(b)))),
+        Outcome::mpa("fctm_t", "Mean tensile strength f_ctm(t)", "Mittlere Zugfestigkeit f_ctm(t)", b.powf(alpha) * g.fctm, bilingual(|f, _| format!("α = {}", f(alpha)))),
+        Outcome::mpa("fck_t", "Strength f_ck(t)", "Festigkeit f_ck(t)", if t < 28.0 { b * g.fcm - 8.0 } else { fck }, Steps::new("f_ck(t) = f_cm(t) − 8 for t < 28 d", "f_ck(t) = f_cm(t) − 8 für t < 28 d")),
     ])
 }
 
@@ -218,11 +243,11 @@ pub fn m05(c: &Case) -> R {
     let fcd = f_cd(c.annex, g.fck, false);
     let eps = c.n("eps")?;
     let b = pr_block(&g, eps.clamp(1e-9, g.eps_cu2));
-    let mut v = vec![Outcome::mpa("sigma_c", "Stress σ_c(ε)", "Spannung σ_c(ε)", sigma_c_pr(&g, fcd, eps), format!("Parabola-rectangle, f_cd = {}", f(fcd)))];
+    let mut v = vec![Outcome::mpa("sigma_c", "Stress σ_c(ε)", "Spannung σ_c(ε)", sigma_c_pr(&g, fcd, eps), Steps::new(format!("Parabola-rectangle, f_cd = {}", f(fcd)), format!("Parabel-Rechteck, f_cd = {}", f_de(fcd))))];
     v.push(Outcome::num("alpha_r", "Mean stress factor α_R", "Mittlerer Spannungsbeiwert α_R", b.0, "F_c = α_R f_cd b x".into()));
     v.push(Outcome::num("delta_r", "Resultant depth δ_R from compressed edge", "Lage der Resultierenden δ_R vom Druckrand", b.1, "δ_R x".into()));
     if eps > g.eps_cu2 {
-        v.push(Outcome::num("out_of_range", "Strain out of range (1 = yes)", "Dehnung außerhalb des Bereichs (1 = ja)", 1.0, "ε > ε_cu2 gives σ_c = 0".into()));
+        v.push(Outcome::num("out_of_range", "Strain out of range (1 = yes)", "Dehnung außerhalb des Bereichs (1 = ja)", 1.0, Steps::new("ε > ε_cu2 gives σ_c = 0", "ε > ε_cu2 ergibt σ_c = 0")));
     }
     Ok(v)
 }
@@ -230,7 +255,7 @@ pub fn m05(c: &Case) -> R {
 pub fn m06(c: &Case) -> R {
     let g = grade(c)?;
     let fcd = f_cd(c.annex, g.fck, false);
-    Ok(vec![Outcome::mpa("sigma_c", "Bilinear stress σ_c(ε)", "Bilineare Spannung σ_c(ε)", sigma_c_bilinear(&g, fcd, c.n("eps")?), "Fig. 3.4".into())])
+    Ok(vec![Outcome::mpa("sigma_c", "Bilinear stress σ_c(ε)", "Bilineare Spannung σ_c(ε)", sigma_c_bilinear(&g, fcd, c.n("eps")?), Steps::new("Fig. 3.4", "Bild 3.4"))])
 }
 
 /// 📐 Rectangular block parameters λ and η for f_ck (3.1.7(3)).
@@ -262,9 +287,9 @@ pub fn m08(c: &Case) -> R {
     let inc = c.o("inclined", 1.0) > 0.0;
     let s = sigma_s(fyd, es, k, euk, inc, eps);
     Ok(vec![
-        Outcome::mpa("sigma_s", "Steel stress σ_s(ε)", "Stahlspannung σ_s(ε)", s, format!("f_yd = {}", f(fyd))),
+        Outcome::mpa("sigma_s", "Steel stress σ_s(ε)", "Stahlspannung σ_s(ε)", s, bilingual(|f, _| format!("f_yd = {}", f(fyd)))),
         Outcome::num("eps_yd", "Yield strain ε_yd (permille)", "Fließdehnung ε_yd (Promille)", fyd / es * 1000.0, "f_yd/E_s".into()),
-        Outcome::num("eps_ud", "Design limit strain ε_ud (permille)", "Rechenwert Grenzdehnung ε_ud (Promille)", 0.9 * euk, "0.9 ε_uk".into()),
+        Outcome::num("eps_ud", "Design limit strain ε_ud (permille)", "Rechenwert Grenzdehnung ε_ud (Promille)", 0.9 * euk, Steps::new("0.9 ε_uk", "0,9 ε_uk")),
     ])
 }
 
@@ -274,8 +299,8 @@ pub fn m09(c: &Case) -> R {
     let fpd = fp01k / ndp(c.annex, "ndp.en1992.gamma-s");
     let eps_ud = c.o("eps_ud", 20.0);
     let eps = c.n("eps")?;
-    let sp = if eps.abs() / 1000.0 * ep <= fpd { ep * eps / 1000.0 } else { (fpd + (fpk / ndp(c.annex, "ndp.en1992.gamma-s") - fpd) * ((eps.abs().min(eps_ud) / 1000.0 - fpd / ep) / (eps_ud / 1000.0 - fpd / ep))) * eps.signum() };
-    Ok(vec![Outcome::mpa("sigma_p", "Prestressing steel stress σ_p(ε)", "Spannstahlspannung σ_p(ε)", sp, format!("f_pd = {}", f(fpd))), Outcome::mpa("fpd", "f_pd = f_p0.1k/γ_s", "f_pd = f_p0,1k/γ_s", fpd, "3.3.6".into())])
+    let sp = if eps.abs() / 1000.0 * ep <= fpd { ep * eps / 1000.0 } else { (fpd + (fpk / ndp(c.annex, "ndp.en1992.gamma-s") - fpd) * ((eps.abs().min(eps_ud) / 1000.0 - fpd / ep) / (eps_ud / 900.0 - fpd / ep))) * eps.signum() };
+    Ok(vec![Outcome::mpa("sigma_p", "Prestressing steel stress σ_p(ε)", "Spannstahlspannung σ_p(ε)", sp, bilingual(|f, _| format!("f_pd = {}", f(fpd)))), Outcome::mpa("fpd", "f_pd = f_p0.1k/γ_s", "f_pd = f_p0,1k/γ_s", fpd, "3.3.6".into())])
 }
 
 pub fn m12(c: &Case) -> R {
@@ -291,7 +316,8 @@ pub fn m14(c: &Case) -> R {
     let fl = ((1.6 - h / 1000.0) * g.fctm).max(g.fctm);
     let w = b * h * h / 6.0;
     let mcr = fl * w;
-    let mut v = vec![Outcome::nmm("mcr", "Cracking moment M_cr", "Rissmoment M_cr", mcr, format!("f_ctm,fl = {}", f(fl)))];
+    let mut v = vec![Outcome::nmm("mcr", "Cracking moment M_cr", "Rissmoment M_cr", mcr, bilingual(|f, _| format!("f_ctm,fl = {}", f(fl))))];
+    c.begun(&["p", "e_p"], &[]);
     if let (Some(p), Some(e)) = (c.opt("p"), c.opt("e_p")) {
         let ac = b * h;
         v.push(Outcome::nmm("mcr_p", "Cracking moment with prestress M_cr,P", "Rissmoment mit Vorspannung M_cr,P", mcr + p * (e + w / ac), "M_cr + P (e_p + W/A)".into()));
@@ -314,7 +340,7 @@ pub fn cover_row(class: &str) -> Option<usize> {
 }
 
 const COVER_EC: [[f64; 6]; 7] = [
-    [10.0, 10.0, 10.0, 10.0, 10.0, 15.0],
+    [10.0, 10.0, 10.0, 10.0, 15.0, 20.0],
     [10.0, 10.0, 10.0, 15.0, 20.0, 25.0],
     [10.0, 15.0, 20.0, 25.0, 30.0, 35.0],
     [15.0, 20.0, 25.0, 30.0, 35.0, 40.0],
@@ -332,6 +358,9 @@ pub fn c_min_dur_mm(annex: AnnexChoice, row: usize, class: u32) -> f64 {
         AnnexChoice::De => COVER_DE[row],
     }
 }
+
+/// 🌊 The row whose strength threshold of Table 4.3N holds for XS2, which shares its cover row with XD2 but its threshold with XD3 and XS3.
+pub const XS2_STRENGTH_ROW: usize = 6;
 
 /// 🏗 Structural class S1..S6 from Table 4.3N for a start class S4 (exposure row for the strength threshold).
 pub fn structural_class(design_life: f64, fck: f64, row: usize, slab: bool, special: bool) -> u32 {
@@ -353,11 +382,21 @@ pub fn d01(c: &Case) -> R {
         let Some(r) = cover_row(cl) else { continue };
         if r >= worst { worst = r; name = ["X0", "XC1", "XC2", "XC4", "XD1", "XD2", "XD3"][r]; }
     }
-    Ok(vec![Outcome::num("row", &format!("Governing exposure row {name}"), &format!("Maßgebende Expositionszeile {name}"), worst as f64, "The maximum over all classes governs.".into()).steps_de("Der Maximalwert über alle Klassen ist maßgebend.")])
+    Ok(vec![Outcome::num("row", &format!("Governing exposure row {name}"), &format!("Maßgebende Expositionszeile {name}"), worst as f64, Steps::new("The maximum over all classes governs.", "Der Maximalwert über alle Klassen ist maßgebend."))])
 }
 
-/// 📊 Minimum concrete strength class of Annex E (DE) in MPa f_ck.
-pub fn min_fck(class: &str, air: bool) -> Option<f64> {
+/// 📊 Minimum concrete strength class of the exposure in MPa f_ck: Table E.1N in EN, Annex E.1DE in DE.
+pub fn min_fck(annex: AnnexChoice, class: &str, air: bool) -> Option<f64> {
+    if annex == AnnexChoice::En {
+        return Some(match class {
+            "X0" => 12.0,
+            "XC1" => 20.0,
+            "XC2" | "XF2" => 25.0,
+            "XC3" | "XC4" | "XD1" | "XD2" | "XS1" | "XF1" | "XF3" | "XF4" | "XA1" | "XA2" => 30.0,
+            "XD3" | "XS2" | "XS3" | "XA3" => 35.0,
+            _ => return None,
+        });
+    }
     Some(match class {
         "X0" => 12.0,
         "XC1" => 16.0,
@@ -380,53 +419,55 @@ pub fn min_fck(class: &str, air: bool) -> Option<f64> {
 pub fn d02(c: &Case) -> R {
     let fck = c.pos("fck")?;
     let air = c.o("air_entrained", 0.0) > 0.0;
-    let need = c.s("classes")?.split(',').filter_map(|s| min_fck(s.trim(), air)).fold(0.0, f64::max);
-    Ok(vec![Outcome::ratio_min("fck_min", "Concrete strength f_ck against minimum class", "Betonfestigkeit f_ck gegen Mindestklasse", fck, need, format!("f_ck,min = {}", f(need)))])
+    let need = c.s("classes")?.split(',').filter_map(|s| min_fck(c.annex, s.trim(), air)).fold(0.0, f64::max);
+    Ok(vec![Outcome::ratio_min("fck_min", "Concrete strength f_ck against minimum class", "Betonfestigkeit f_ck gegen Mindestklasse", fck, need, bilingual(|f, _| format!("f_ck,min = {}", f(need))))])
 }
 
 pub fn d03(c: &Case) -> R {
     let phi = c.pos("phi")?;
-    let nb = c.o("nb", 1.0).max(1.0);
+    let nb = count("nb", c.o("nb", 1.0))?;
     let dg = c.o("dg", 16.0);
-    let row = cover_row(c.s("exposure")?).ok_or("unknown exposure class")?;
-    let sc = c.o("structural_class", 4.0) as u32;
-    let phi_n = (phi * nb.sqrt()).min(55.0);
+    let exposure = c.s("exposure")?;
+    let row = cover_row(exposure).ok_or_else(|| Refusal::not_offered("exposure", exposure))?;
+    let sc = whole("structural_class", c.o("structural_class", 4.0), class_range::STRUCTURAL)? as u32;
+    let phi_n = (phi * nb.sqrt()).min(c.ndp("ndp.en1992.bundle-diameter-max"));
     let mut cmin_b = phi_n;
-    if c.de() && dg > 16.0 { cmin_b = cmin_b.max(dg + 5.0); }
+    if dg > if c.de() { 16.0 } else { 32.0 } { cmin_b = if c.de() { cmin_b.max(dg + 5.0) } else { cmin_b + 5.0 }; }
     let cdur = c_min_dur_mm(c.annex, row, sc);
     let cmin = cmin_b.max(cdur + c.o("dc_gamma", 0.0) - c.o("dc_st", 0.0) - c.o("dc_add", 0.0)).max(10.0);
     Ok(vec![
-        Outcome::mm("cmin_b", "c_min,b", "c_min,b", cmin_b, format!("φ_n = {}", f(phi_n))),
-        Outcome::mm("cmin_dur", "c_min,dur", "c_min,dur", cdur, "Table 4.4N".into()),
-        Outcome::mm("cmin", "c_min", "c_min", cmin, "max(c_min,b, c_min,dur + Δ, 10 mm)".into()),
+        Outcome::mm("cmin_b", "c_min,b", "c_min,b", cmin_b, bilingual(|f, _| format!("φ_n = {}", f(phi_n)))),
+        Outcome::mm("cmin_dur", "c_min,dur", "c_min,dur", cdur, Steps::new("Table 4.4N", "Tabelle 4.4N")),
+        Outcome::mm("cmin", "c_min", "c_min", cmin, Steps::new("max(c_min,b, c_min,dur + Δ, 10 mm)", "max(c_min,b; c_min,dur + Δ; 10 mm)")),
     ])
 }
 
 pub fn d04(c: &Case) -> R {
-    let row = cover_row(c.s("exposure")?).ok_or("unknown exposure class")?;
-    let sc = structural_class(c.o("design_life", 50.0), c.pos("fck")?, row, c.o("slab", 0.0) > 0.0, c.o("special", 0.0) > 0.0);
+    let exposure = c.s("exposure")?;
+    let row = cover_row(exposure).ok_or_else(|| Refusal::not_offered("exposure", exposure))?;
+    let sc = structural_class(c.o("design_life", 50.0), c.pos("fck")?, if exposure == "XS2" { XS2_STRENGTH_ROW } else { row }, c.o("slab", 0.0) > 0.0, c.o("special", 0.0) > 0.0);
     let phi = c.pos("phi")?;
     let cmin = phi.max(c_min_dur_mm(c.annex, row, sc)).max(10.0);
     let dev = c.o("dc_dev", c.ndp("ndp.en1992.delta-c-dev"));
     let cnom = cmin + dev;
     let provided = c.pos("c_provided")?;
     Ok(vec![
-        Outcome::num("structural_class", "Structural class S", "Baustoffklasse S", sc as f64, "Table 4.3N".into()),
-        Outcome::mm("cnom", "Nominal cover c_nom", "Nennmaß c_nom", cnom, format!("c_min {} + Δc_dev {}", f(cmin), f(dev))),
-        Outcome::length_min("c_provided", "Provided cover", "Vorhandene Betondeckung", provided, cnom, "c_provided ≥ c_nom".into()),
+        Outcome::num("structural_class", "Structural class S", "Anforderungsklasse S", sc as f64, Steps::new("Table 4.3N", "Tabelle 4.3N")),
+        Outcome::mm("cnom", "Nominal cover c_nom", "Nennmaß c_nom", cnom, bilingual(|f, _| format!("c_min {} + Δc_dev {}", f(cmin), f(dev)))),
+        Outcome::length_min("c_provided", "Provided cover", "Vorhandene Betondeckung", provided, cnom, Steps::new("c_prov ≥ c_nom", "c_vorh ≥ c_nom")),
     ])
 }
 
 pub fn d05(c: &Case) -> R {
     let ground = c.so("ground", "none");
-    let v = match ground { "soil" => 75.0, "blinding" => 40.0, _ => 0.0 };
-    Ok(vec![Outcome::length_min("c_nom_ground", "Cover against ground", "Betondeckung gegen Erdreich", c.pos("c_provided")?, v, format!("c_nom ≥ {}", f(v)))])
+    let v = match ground { "soil" => c.ndp("ndp.en1992.cover-ground.soil"), "blinding" => c.ndp("ndp.en1992.cover-ground.blinding"), _ => 0.0 };
+    Ok(vec![Outcome::length_min("c_nom_ground", "Cover against ground", "Betondeckung gegen Erdreich", c.pos("c_provided")?, v, bilingual(|f, _| format!("c_nom ≥ {}", f(v))))])
 }
 
 pub fn d07(c: &Case) -> R {
     let life = c.pos("design_life")?;
     let cat = if life <= 10.0 { 1.0 } else if life <= 30.0 { 2.0 } else if life <= 50.0 { 4.0 } else { 5.0 };
-    Ok(vec![Outcome::num("category", "Design working life category (EN 1990 Table 2.1)", "Nutzungsdauerkategorie (EN 1990 Tabelle 2.1)", cat, format!("{} years", f(life)))])
+    Ok(vec![Outcome::num("category", "Design working life category (EN 1990 Table 2.1)", "Nutzungsdauerkategorie (EN 1990 Tabelle 2.1)", cat, Steps::new(format!("{} years", f(life)), format!("{} Jahre", f_de(life))))])
 }
 
 /// 🧵 Creep strain ε_cc = φ σ_c/E_c of 3.1.4(4) under the constant stress σ_c; any consistent unit system.
@@ -485,14 +526,14 @@ pub fn a01(c: &Case) -> R {
     let fcm = fck + 8.0;
     let (rh, h0, t0) = (c.pos("rh")?, c.pos("h0")?, c.pos("t0")?);
     let cement = c.so("cement", "N");
-    let mut v = vec![Outcome::num("phi_inf", "Creep coefficient φ(∞,t0)", "Kriechzahl φ(∞,t0)", creep_phi(fcm, rh, h0, t0, 1.0e9, cement), format!("RH {} %, h0 {} mm, t0 {} d", f(rh), f(h0), f(t0)))];
+    let mut v = vec![Outcome::num("phi_inf", "Creep coefficient φ(∞,t0)", "Kriechzahl φ(∞,t0)", creep_phi(fcm, rh, h0, t0, 1.0e9, cement), bilingual(|f, _| format!("RH {} %, h0 {} mm, t0 {} d", f(rh), f(h0), f(t0))))];
     if let Some(t) = c.opt("t") {
         v.push(Outcome::num("phi_t", "Creep coefficient φ(t,t0)", "Kriechzahl φ(t,t0)", creep_phi(fcm, rh, h0, t0, t, cement), "β_c(t,t0)".into()));
     }
     if let Some(s) = c.opt("sigma_c") {
         let k = s / (fck - 0.0).max(1.0);
         if k > 0.45 {
-            v.push(Outcome::num("phi_nl", "Non-linear creep coefficient φ_nl", "Nichtlineare Kriechzahl φ_nl", v[0].value() * (1.5 * (k - 0.45)).exp(), format!("k_σ = {}", f(k))));
+            v.push(Outcome::num("phi_nl", "Non-linear creep coefficient φ_nl", "Nichtlineare Kriechzahl φ_nl", v[0].value() * (1.5 * (k - 0.45)).exp(), bilingual(|f, _| format!("k_σ = {}", f(k)))));
         }
     }
     Ok(v)
@@ -523,7 +564,7 @@ pub fn a02(c: &Case) -> R {
     let (d, a, s) = shrinkage(fck, rh, h0, 1.0e9, ts, cement);
     let mut v = vec![
         Outcome::num("eps_cd_inf", "Drying shrinkage ε_cd,∞", "Trocknungsschwinden ε_cd,∞", d, "k_h ε_cd,0".into()),
-        Outcome::num("eps_ca_inf", "Autogenous shrinkage ε_ca,∞", "Autogenes Schwinden ε_ca,∞", a, "2.5 (f_ck − 10) 1e-6".into()),
+        Outcome::num("eps_ca_inf", "Autogenous shrinkage ε_ca,∞", "Autogenes Schwinden ε_ca,∞", a, Steps::new("2.5 (f_ck − 10) 1e-6", "2,5 (f_ck − 10) 1e-6")),
         Outcome::num("eps_cs_inf", "Total shrinkage ε_cs,∞", "Gesamtschwinden ε_cs,∞", s, "ε_cd + ε_ca".into()),
     ];
     if let Some(t) = c.opt("t") {
@@ -553,9 +594,9 @@ pub const ENTRIES: &[Entry] = &[
     entry_of("M-11", "DIN EN 1992-1-1", "3.1.4(6)", "Shrinkage (materials view)", "Schwinden (Baustoffsicht)", &["fck", "rh", "h0", "ts", "t", "cement"], &[], a02),
     entry_of("D-01", "DIN EN 1992-1-1", "4.2", "Exposure classification", "Expositionsklassen", &["classes"], &[], d01),
     entry_of("D-02", "DIN EN 1992-1-1", "E.1DE", "Minimum concrete strength class", "Mindestbetonfestigkeitsklasse", &["fck", "classes", "air_entrained"], &[], d02),
-    entry_of("D-03", "DIN EN 1992-1-1", "4.4.1.2", "Minimum cover", "Mindestbetondeckung", &["phi", "nb", "dg", "exposure", "structural_class", "dc_gamma", "dc_st", "dc_add"], &["ndp.en1992.cmin-dur-table"], d03),
+    entry_of("D-03", "DIN EN 1992-1-1", "4.4.1.2", "Minimum cover", "Mindestbetondeckung", &["phi", "nb", "dg", "exposure", "structural_class", "dc_gamma", "dc_st", "dc_add"], &["ndp.en1992.cmin-dur-table", "ndp.en1992.bundle-diameter-max"], d03),
     entry_of("D-04", "DIN EN 1992-1-1", "4.4.1.1", "Nominal cover", "Nennmaß der Betondeckung", &["exposure", "fck", "phi", "design_life", "slab", "special", "dc_dev", "c_provided"], &["ndp.en1992.cmin-dur-table", "ndp.en1992.delta-c-dev"], d04),
-    entry_of("D-05", "DIN EN 1992-1-1", "4.4.1.3", "Cover against ground", "Betondeckung gegen Erdreich", &["ground", "c_provided"], &[], d05),
+    entry_of("D-05", "DIN EN 1992-1-1", "4.4.1.3", "Cover against ground", "Betondeckung gegen Erdreich", &["ground", "c_provided"], &["ndp.en1992.cover-ground.soil", "ndp.en1992.cover-ground.blinding"], d05),
     entry_of("D-07", "DIN EN 1992-1-1", "4.3", "Design working life", "Nutzungsdauer", &["design_life"], &[], d07),
     entry_of("A-01", "DIN EN 1992-1-1", "B.1", "Creep coefficient", "Kriechzahl", &["fck", "rh", "h0", "t0", "t", "cement", "sigma_c"], &[], a01),
     entry_of("A-02", "DIN EN 1992-1-1", "B.2", "Shrinkage strain", "Schwinddehnung", &["fck", "rh", "h0", "ts", "t", "cement"], &[], a02),

@@ -1,0 +1,7 @@
+# Native SIA set exchange
+
+The SIA crate reads, writes and revises mixed-rate `.sia.zip` files through `decode_set`, `encode_set` and `encode_set_revision`. It uses the published set manifest and the existing IfA18 projection for each rate. The reader verifies both archive levels, recomputes the rate inventory and member projections, then applies checked G6 amounts in the original document order with VAT overrides intact. The same 32 MiB bounds and 64-rate cap apply to native and browser packages.
+
+A revision retains an exact no-op source and reuses untouched CRBX members byte for byte. It preserves externally supplied bidder status on the affected G6 records and retains opaque ZIP comments. A change that would drop external G6 records or unsupported ZIP metadata is rejected. Before returning a revised archive, the codec reopens it and checks the resulting tender against the requested document.
+
+The pinned nightly passed all 21 SIA crate tests and checked the `wasm32-wasip2` build. The shared fixture tests cover rate projections and net amounts, amount revisions, source retention, stale companions and wire data, attached companions, expanded size checks and unsupported documents. The separate browser and Python interoperability run checked both exchange directions and preservation of external bidder status. The repository test runner stalled in compiler partition custody, so the crate tests ran with the pinned Cargo toolchain in the ticket's isolated target.

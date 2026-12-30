@@ -1,0 +1,20 @@
+{
+  "target": "@semio-tech/s-dev-composition:generate",
+  "variant": "architect",
+  "script": [
+    "describe-receipt",
+    "descriptor-pair",
+    "catalog-generation",
+    "catalog-admission",
+    "standalone-snapshot"
+  ],
+  "resume": [
+    "describe-receipt",
+    "descriptor-pair",
+    "cohort-export"
+  ],
+  "isolatedEnvironment": [
+    "SEMIO_TECH_PLAY_SCOPE",
+    "SEMIO_TECH_PLAY_SITE"
+  ]
+}

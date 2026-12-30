@@ -1,0 +1,6 @@
+{
+  "path": "draw.js",
+  "contents": "export const ok = true;",
+  "changed": "export const ok = false;",
+  "deadline": 15000
+}

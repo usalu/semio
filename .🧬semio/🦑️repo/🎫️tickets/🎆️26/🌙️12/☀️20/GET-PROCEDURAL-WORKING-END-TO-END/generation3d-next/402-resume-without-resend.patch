@@ -1,0 +1,396 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/⏳️staged/🦀️.rs	2026-12-23 07:21:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/⏳️staged/🦀️.rs	2026-12-23 07:22:28
+@@ -19,7 +19,7 @@
+         1
+     }
+ 
+-    /// ☎️ Whether all that is left is one uninterruptible kernel call.
++    /// ☎️ Whether all that is left is one uninterruptible kernel call expected to be long, which is announced first.
+     fn is_whole_call(&self) -> bool {
+         false
+     }
+@@ -133,13 +133,9 @@
+         let run = self.0.take().ok_or_else(|| EvalError::InvalidInput("the computation already finished".into()))?;
+         run(kernel, ledger).map(Some)
+     }
+-
+-    fn is_whole_call(&self) -> bool {
+-        self.0.is_some()
+-    }
+ }
+ 
+-/// ☝️ A computation that finishes in one kernel step.
++/// ☝️ A computation that finishes in one short kernel step.
+ pub fn once(run: impl FnOnce(&mut Brep, &mut Ledger) -> Result<DslValue, EvalError> + Send + 'static) -> Box<dyn Stages> {
+     Box::new(Once(Some(run)))
+ }
+@@ -171,10 +167,6 @@
+ 
+     fn remaining(&self) -> usize {
+         self.count - self.next + 1
+-    }
+-
+-    fn is_whole_call(&self) -> bool {
+-        self.count == 0
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🍰️slicing/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🍰️slicing/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs	2026-12-23 07:22:28
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs	2026-12-23 07:22:28
+@@ -289,10 +289,6 @@
+     fn remaining(&self) -> usize {
+         self.solids.len().saturating_sub(self.next) + self.job.as_ref().map_or(0, BrepBooleanJob::units_ahead) + 1
+     }
+-
+-    fn is_whole_call(&self) -> bool {
+-        self.solids.len() == 1
+-    }
+ }
+ 
+ /// 🫂️ The union of all solids of a list, one boolean unit per step.
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 07:21:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 07:22:28
+@@ -462,13 +462,25 @@
+ 
+ struct Counted;
+ 
++struct LongCall;
++
++impl semio_s_plugin_flow_brep::staged::Stages for LongCall {
++    fn step(&mut self, _: &mut semio_framework_3d_brep_engine::Brep, _: &mut semio_s_plugin_flow_brep::staged::Ledger) -> Result<Option<semio_framework_value::DslValue>, EvalError> {
++        STAGED_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++        Ok(Some(semio_s_plugin_flow_brep::staged::text("done")))
++    }
++    fn is_whole_call(&self) -> bool {
++        true
++    }
++}
++
+ impl neural_engine::Operator for Counted {
+     fn evaluate(&self, _: &Dictionary) -> Result<Dictionary, EvalError> {
+         CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+         Ok(Dictionary::new())
+     }
+     fn step_plan(&self, input: Dictionary, grant: Grant) -> Result<(OperatorPlanAdmission, Progress), (EvalError, Dictionary)> {
+-        neural_engine::admit_direct(Box::new(Counted), input, grant)
++        neural_engine::admit_route(neural_engine::DirectRoute::Whole(Box::new(Counted)), input, grant)
+     }
+     fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
+     fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(neural_engine::direct_route_bytes(0)) }
+@@ -522,12 +534,7 @@
+ #[test]
+ fn a_staged_single_call_is_announced_and_cancellable() {
+     let session = Session::new();
+-    let staged = semio_s_plugin_flow_brep::staged::Staged::new(&session, |_| {
+-        Ok(semio_s_plugin_flow_brep::staged::once(|_, _| {
+-            STAGED_CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+-            Ok(semio_s_plugin_flow_brep::staged::text("done"))
+-        }))
+-    });
++    let staged = semio_s_plugin_flow_brep::staged::Staged::new(&session, |_| Ok(Box::new(LongCall)));
+     announced_then_cancelled(Box::new(staged), &STAGED_CALLS, 97217);
+ }
+ 
+@@ -788,4 +795,36 @@
+ fn curve_and_surface_fits_run_one_unit_per_turn() {
+     let _direct = semio_s_plugin_flow_brep::direct_routes_only();
+     staged(include_str!("🔣️stepped-fits.json"), 97227);
++}
++
++/// ⚡️ A short single call runs to its answer without ever being announced.
++#[test]
++fn a_brief_single_call_is_not_announced() {
++    let session = Session::new();
++    let operator: Box<dyn neural_engine::Operator> = Box::new(semio_s_plugin_flow_brep::staged::Staged::new(&session, |_| Ok(semio_s_plugin_flow_brep::staged::once(|_, _| Ok(semio_s_plugin_flow_brep::staged::text("done"))))));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97230), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let Ok((OperatorPlanAdmission::Job(job), _)) = operator.step_plan(Dictionary::new(), stock()) else { panic!("a retained route") };
++    let mut job = Some(job);
++    let mut answered = false;
++    for _ in 0..1000 {
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            match job.as_mut().unwrap().step(cx) {
++                Ok((OperatorJobStep::Working(progress), _)) => assert_ne!(progress.phase, neural_engine::RUNNING_PHASE),
++                Ok((OperatorJobStep::Done(output), _)) => {
++                    drop(neural_engine::ColdOwner::new(output));
++                    answered = true;
++                }
++                _ => panic!("a brief call only works or answers"),
++            }
++            Ok(())
++        }))).unwrap();
++        if answered {
++            break;
++        }
++    }
++    assert!(answered);
++    let (mut born, mut free) = (0, 0);
++    close_live_job(&mut job, &mut caller, &mut born, &mut free);
++    caller.retire(stock());
++    operator.retire_cold();
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/🦀️.rs	2026-12-23 07:21:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/⚖️laws/🦀️.rs	2026-12-23 07:21:52
+@@ -23,4 +23,8 @@
+ #[cfg(test)]
+ #[path = "../🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️unit/📮️resume-requests.rs"]
++mod resume_requests;
+ // #endregion 🔖️Tests
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/📮️resume-requests.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/📮️resume-requests.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/📮️resume-requests.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/📮️resume-requests.rs	2026-12-23 07:21:52
+@@ -0,0 +1,116 @@
++use super::*;
++use neural_engine::{Atom, ChannelSpec, EvalError, Operator, OperatorImpl, OperatorInfo, OperatorPlanAdmission, Value, channel_output};
++use semio_plugin_extension::extension_runtime_lift::ExtensionResourceOwner;
++
++static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++
++struct Routed {
++    long: bool,
++}
++
++impl Operator for Routed {
++    fn step_plan(&self, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++        let operator = Box::new(Routed { long: self.long });
++        if self.long {
++            neural_engine::admit_route(neural_engine::DirectRoute::Whole(operator), input, grant)
++        } else {
++            neural_engine::admit_direct(operator, input, grant)
++        }
++    }
++    fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(0) }
++    fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, ValueError> { Ok(neural_engine::direct_route_bytes(size_of::<Routed>())) }
++    fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(0) }
++    fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, ValueError> { Ok(1) }
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++        Ok(channel_output("x", input.clone()))
++    }
++}
++
++fn registry(operator_id: &str, long: bool) -> Registry {
++    let mut registry = Registry::new();
++    registry.register_operator(
++        OperatorInfo {
++            id: operator_id.into(),
++            extension: "test".into(),
++            name: "Call".into(),
++            abbreviation: "Call".into(),
++            icon: "emoji:📣️".into(),
++            summary: "Call".into(),
++            inputs: vec![ChannelSpec::any("x")],
++            outputs: vec![ChannelSpec::named("X", "x", "x", "Answered")],
++            ..Default::default()
++        },
++        vec![OperatorImpl { schemas: vec![], operator: Box::new(Routed { long }) }],
++        &[],
++    );
++    registry
++}
++
++/// 📮️ A reply that is not done is followed up by identity alone, and only a long call is announced.
++#[test]
++fn an_unfinished_evaluation_is_never_sent_again() {
++    let law: serde_json::Value = serde_json::from_str(read_node("🧪️tests/🧫️fixtures/📮️resume-requests/🔣️.json")).unwrap();
++    let grant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 4096, maximum_capacity_bytes: 1048576, maximum_release_bytes: 256 * 1024 * 1024, maximum_depth: 1024 };
++    let stock = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 134217728, maximum_capacity_bytes: 268435456, maximum_release_bytes: 536870912, maximum_depth: 4096 };
++    for case in law["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut follow_up_bytes = Vec::new();
++        for size in law["inputSizes"].as_array().unwrap() {
++            let input = Dictionary::new().insert("n".repeat(size.as_u64().unwrap() as usize).as_str(), Value::Atom(Atom::Decimal(2.0)));
++            let input_json = semio_framework_pack_json::to_json_string(&input);
++            neural_engine::ColdRetire::retire_cold(input);
++            let mut owner = ExtensionEvaluationResources::new(registry(law["request"]["operatorId"].as_str().unwrap(), case["long"].as_bool().unwrap()));
++            let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(71), semio_framework_job::Generation(3), stock, || Some(1000), 1500, 1 << 20);
++            let calls = CALLS.load(std::sync::atomic::Ordering::SeqCst);
++            let (mut epoch, mut replies, mut sent, mut input_bytes) = (0, Vec::new(), Vec::new(), 0);
++            while replies.last().is_none_or(|phase: &String| phase != "complete") {
++                let resume = !replies.is_empty();
++                let mut request = law["request"].clone();
++                request["inputJson"] = if resume { "" } else { input_json.as_str() }.into();
++                request["dependencyJson"] = "".into();
++                request["resume"] = resume.into();
++                request["roundUnits"] = law["roundUnits"].clone();
++                input_bytes += request["inputJson"].as_str().unwrap().len();
++                let request = serde_json::to_vec(&request).unwrap();
++                sent.push(request.len());
++                assert!(sent.len() <= case["replies"].as_array().unwrap().len(), "{name}: too many requests");
++                let bytes = (0..65536)
++                    .find_map(|_| {
++                        epoch += 1;
++                        let reply = caller.turn(grant, |cx| {
++                            cx.bind_original_source_epoch(epoch)?;
++                            evaluate_invoke_json(&mut owner, &request, cx).map_err(Into::into)
++                        }).unwrap();
++                        assert!(reply.refusal.is_none(), "{name}: {:?}", reply.refusal);
++                        reply.payload
++                    })
++                    .expect("every request is answered");
++                let value = semio_os_kernel::pack_rt::decode_wire_value(&bytes).unwrap();
++                let answer = serde_json::Value::from(&value);
++                evaluation_retire_cold(value);
++                evaluation_retire_cold(bytes);
++                replies.push(answer["phase"].as_str().unwrap().to_string());
++            }
++            assert_eq!(serde_json::json!(replies), case["replies"], "{name}");
++            assert_eq!(CALLS.load(std::sync::atomic::Ordering::SeqCst), calls + 1, "{name}: one evaluation");
++            assert_eq!(input_bytes, input_json.len(), "{name}: the input travels once");
++            follow_up_bytes.push(sent.split_off(1));
++            owner.begin_close();
++            caller.cancel().cancel_now();
++            for turn in 0..65536 {
++                if owner.terminal_is_empty() {
++                    break;
++                }
++                caller.turn(grant, |cx| {
++                    cx.bind_original_source_epoch(100000 + turn)?;
++                    owner.close_step(cx).map(|_| ())
++                }).unwrap();
++            }
++            assert!(owner.terminal_is_empty());
++            let stock = caller.stock();
++            caller.retire(stock);
++        }
++        assert!(follow_up_bytes.windows(2).all(|pair| pair[0] == pair[1]), "{name}: follow-ups grow with the input");
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts	2026-12-23 07:21:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🔬️unit/🟦️.ts	2026-12-23 07:22:28
+@@ -4,6 +4,7 @@
+ import { applyPatch } from "fast-json-patch";
+ import fixture from "../🧫️fixtures/🔁️extension-invocation-wire/🔣️.json";
+ import replyCadence from "../🧫️fixtures/⏱️reply-cadence/🔣️.json";
++import resumeRequests from "../🧫️fixtures/📮️resume-requests/🔣️.json";
+ import { turnJobSourceSchemaUrl } from "@semio-tech/framework-actor/testing/fixtures";
+ import { loadEngineRegistryAdmissionSchema, loadEngineRegistryAdmissionFixture } from "../../../../../🧠️neural/🧪️tests/🧫️fixtures/🟦️.ts";
+ import { loadMcpSchema } from "@semio-tech/framework-os-mcp/testing/fixtures";
+@@ -28,6 +29,24 @@
+       const budget = Math.min(row.requestedUnits || replyCadence.defaultUnits, replyCadence.maximumUnits);
+       const actual = query.all(JSON.stringify(row.polls), budget, row.startedUs, replyCadence.maximumElapsedUs);
+       expect(actual.map(({ due }) => Boolean(due))).toEqual(row.polls.map(poll => Boolean(poll[2])));
++    }
++  } finally {
++    db.close();
++  }
++});
++
++test("an unfinished evaluation carries its input exactly once", () => {
++  const db = new Database(":memory:");
++  try {
++    const query = db.query<{ requests: number; inputBytes: number }, [string]>(`
++      SELECT COUNT(*) AS requests, SUM(LENGTH(CAST(json_extract(value, '$.inputJson') AS BLOB))) AS inputBytes FROM json_each(?1)
++    `);
++    for (const size of resumeRequests.inputSizes) {
++      const inputJson = JSON.stringify({ ["n".repeat(size)]: 2 });
++      for (const row of resumeRequests.cases) {
++        const sent = row.replies.map((_, index) => ({ ...resumeRequests.request, inputJson: index ? "" : inputJson, resume: index > 0 }));
++        expect(query.get(JSON.stringify(sent))).toEqual({ requests: row.long ? 3 : 1, inputBytes: Buffer.byteLength(inputJson) });
++      }
+     }
+   } finally {
+     db.close();
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/📮️resume-requests/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/📮️resume-requests/🔣️.json
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/📮️resume-requests/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🧪️tests/🧫️fixtures/📮️resume-requests/🔣️.json	2026-12-23 07:21:52
+@@ -0,0 +1,17 @@
++{
++  "roundUnits": 4096,
++  "inputSizes": [16, 1024],
++  "request": {
++    "neuronId": "tree.resume",
++    "operatorId": "test.call",
++    "operatorVersion": "test-v1",
++    "nodeHash": 7,
++    "windowId": "preview",
++    "windowKindId": "preview",
++    "extensionId": "test"
++  },
++  "cases": [
++    { "name": "a brief call answers its only request", "long": false, "replies": ["complete"] },
++    { "name": "a long call is announced and then resumed by identity alone", "long": true, "replies": ["running-no-progress", "running-no-progress", "complete"] }
++  ]
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 07:21:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 07:21:53
+@@ -1,6 +1,6 @@
+ //! 🛟️ A certified (funded) route is only a faster road. What it cannot express runs as the operator itself computes it,
+-//! announced one turn ahead and cancellable until then, and only the operator's own refusal reaches the user. Any
+-//! extension opts in here; nothing here knows a domain.
++//! cancellable until it answers, announced one turn ahead when the call is expected to be long, and only the operator's
++//! own refusal reaches the user. Any extension opts in here; nothing here knows a domain.
+ 
+ use super::Registry;
+ use semio_framework_job::StepContext;
+@@ -11,8 +11,10 @@
+ 
+ /// 🛣️ What the operator does itself once its certified route gives up.
+ pub enum DirectRoute {
+-    /// ☎️ One blocking [`Operator::evaluate`] call.
++    /// ☎️ One blocking [`Operator::evaluate`] call expected to be long: announced as [`RUNNING_PHASE`].
+     Whole(Box<dyn Operator>),
++    /// ⚡️ One [`Operator::evaluate`] call expected to be short: never announced.
++    Brief(Box<dyn Operator>),
+     /// 🪜️ The operator's own stepped plan, taken from its [`Operator::step_plan`].
+     Stepped(Box<dyn Operator>),
+ }
+@@ -26,12 +28,12 @@
+     (ValueError::literal(ValueRefusalKind::OwnershipLimit, "direct route admission is not funded").into(), input)
+ }
+ 
+-/// ☝️ Admits an operator without a certified route as one announced call of its `evaluate`.
++/// ☝️ Admits an operator without a certified route as one short call of its `evaluate`.
+ pub fn admit_direct(operator: Box<dyn Operator>, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+-    admit_route(DirectRoute::Whole(operator), input, grant)
++    admit_route(DirectRoute::Brief(operator), input, grant)
+ }
+ 
+-/// 🛣️ Admits an operator without a certified route: its direct route, announced one turn ahead.
++/// 🛣️ Admits an operator without a certified route: its direct route.
+ pub fn admit_route(route: DirectRoute, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
+     let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: direct_route_bytes(route.operator_bytes()), ..Default::default() };
+     if grant.maximum_depth == 0 || !receipt.fits(grant) {
+@@ -102,13 +104,13 @@
+ impl DirectRoute {
+     fn operator(&self) -> &dyn Operator {
+         match self {
+-            Self::Whole(operator) | Self::Stepped(operator) => &**operator,
++            Self::Whole(operator) | Self::Brief(operator) | Self::Stepped(operator) => &**operator,
+         }
+     }
+ 
+     fn operator_mut(&mut self) -> &mut dyn Operator {
+         match self {
+-            Self::Whole(operator) | Self::Stepped(operator) => &mut **operator,
++            Self::Whole(operator) | Self::Brief(operator) | Self::Stepped(operator) => &mut **operator,
+         }
+     }
+ 
+@@ -118,7 +120,7 @@
+ 
+     fn retire_cold(self) {
+         match self {
+-            Self::Whole(operator) | Self::Stepped(operator) => operator.retire_cold(),
++            Self::Whole(operator) | Self::Brief(operator) | Self::Stepped(operator) => operator.retire_cold(),
+         }
+     }
+ }
+@@ -465,7 +467,7 @@
+                 let steps = job.progress();
+                 OperatorProgress { units_done: self.units.saturating_add(steps.units_done), units_total: self.units.saturating_add(steps.units_total), phase: steps.phase }
+             }
+-            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.phase, Phase::Call | Phase::Publish | Phase::Spent) { RUNNING_PHASE } else { "direct-route" } },
++            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if matches!(self.route, Some(DirectRoute::Whole(_))) && matches!(self.phase, Phase::Call | Phase::Publish | Phase::Spent) { RUNNING_PHASE } else { "direct-route" } },
+         }
+     }
+ 

@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Strict archive witness lifecycle",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "inspect",
+      "ready",
+      "same_epoch",
+      "same_incarnation",
+      "same_generation",
+      "same_revision",
+      "same_children",
+      "same_scope",
+      "valid"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "inspect": {
+        "type": "boolean"
+      },
+      "ready": {
+        "type": "boolean"
+      },
+      "same_epoch": {
+        "type": "boolean"
+      },
+      "same_incarnation": {
+        "type": "boolean"
+      },
+      "same_generation": {
+        "type": "boolean"
+      },
+      "same_revision": {
+        "type": "boolean"
+      },
+      "same_children": {
+        "type": "boolean"
+      },
+      "same_scope": {
+        "type": "boolean"
+      },
+      "valid": {
+        "type": "boolean"
+      }
+    }
+  }
+}

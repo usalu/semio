@@ -1,0 +1,684 @@
+diff --git a/.github/actions/devcontainer-suites/action.yml b/.github/actions/devcontainer-suites/action.yml
+--- a/.github/actions/devcontainer-suites/action.yml
++++ b/.github/actions/devcontainer-suites/action.yml
+@@ -56,6 +56,7 @@
+           }
+           run_gate preflight repo preflight
+           run_gate tools-setup repo tools setup all
++          if [ "${{ inputs.tool }}" = nx ]; then run_gate tools-setup-nx repo tools setup nx; fi
+           repo tools verify || printf "The container differs from the tool pins (see above)\n"
+           mkdir -p .ci-suites
+           repo "${{ inputs.script }}" run ${{ inputs.selection }} --tool "${{ inputs.tool }}" --out .ci-suites
+diff --git a/.github/workflows/build-system.yml b/.github/workflows/build-system.yml
+--- a/.github/workflows/build-system.yml
++++ b/.github/workflows/build-system.yml
+@@ -305,6 +305,9 @@
+           node-version: ${{ env.NODE_VERSION }}
+       - name: Provision every pinned tool
+         run: repo tools setup all
++      - name: Set up Nx, which this run names with its tool input
++        if: env.BUILD_TOOL == 'nx'
++        run: repo tools setup nx
+       - name: Report where the host differs from the tool pins
+         continue-on-error: true
+         run: repo tools verify
+@@ -443,6 +446,9 @@
+         run: repo preflight
+       - name: Provision every pinned tool
+         run: repo tools setup all
++      - name: Set up Nx, which this run names with its tool input
++        if: env.BUILD_TOOL == 'nx'
++        run: repo tools setup nx
+       - name: Report where the host differs from the tool pins
+         continue-on-error: true
+         run: repo tools verify
+@@ -675,6 +681,9 @@
+         run: repo preflight
+       - name: Provision every build tool
+         run: repo tools setup all
++      - name: Set up Nx, which this run names with its tool input
++        if: env.BUILD_TOOL == 'nx'
++        run: repo tools setup nx
+       - name: Compute the cache keys
+         id: keys
+         run: |
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts
+@@ -70,6 +70,6 @@
+  return Object.freeze<BuildCacheToolV1>({
+   tool:"nx",
+   status:measureNxCacheV1,
+-  clear:async({root,invocation,phaseControl}:BuildCacheContextV1)=>{await(await import("../🔐️consent/🟦️.ts")).requireNxToolsV1(root,"installed");const {runOwnedNxInvocationV1}=await import("../../../../📦️packages/🟦️typescript/💾️storage/⚡️caching/🚀️bootstrap/📜️script/🟦️.ts");await runOwnedNxInvocationV1(root,nxOperationArgumentsV1(["cache","clear"])!,invocation,phaseControl);}
++  clear:async({root,invocation,phaseControl}:BuildCacheContextV1)=>{await(await import("../🔐️consent/🟦️.ts")).requireNxToolsV1(root,"probe");const {runOwnedNxInvocationV1}=await import("../../../../📦️packages/🟦️typescript/💾️storage/⚡️caching/🚀️bootstrap/📜️script/🟦️.ts");await runOwnedNxInvocationV1(root,nxOperationArgumentsV1(["cache","clear"])!,invocation,phaseControl);}
+  });
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/📖️texts/🔣️.json
+@@ -1,14 +1,17 @@
+ {
+   "offline": {
+-    "en": "The Nx tools are needed and {missing} of {all} packages are in no local cache; they would be downloaded from {registry} (about {size} MiB unpacked), but the network is off (CARGO_NET_OFFLINE=true), so the run stops here. Missing: {list}.",
+-    "de": "Die Nx-Werkzeuge werden gebraucht und {missing} von {all} Paketen liegen in keinem lokalen Cache; sie würden von {registry} heruntergeladen (etwa {size} MiB entpackt), aber das Netz ist abgeschaltet (CARGO_NET_OFFLINE=true), daher endet der Lauf hier. Es fehlen: {list}."
++    "en": "The Nx tools are needed and {missing} of {all} packages are in no local cache; they would be downloaded from {registry} ({size}), but the network is off (CARGO_NET_OFFLINE=true), so the run stops here. Missing: {list}.",
++    "de": "Die Nx-Werkzeuge werden gebraucht und {missing} von {all} Paketen liegen in keinem lokalen Cache; sie würden von {registry} heruntergeladen ({size}), aber das Netz ist abgeschaltet (CARGO_NET_OFFLINE=true), daher endet der Lauf hier. Es fehlen: {list}."
+   },
+   "fetching": {
+-    "en": "{missing} of {all} packages of the Nx tools are being downloaded now from {registry} (checked against bun.lock, about {size} MiB unpacked, judged from other cached versions): {list}.",
+-    "de": "{missing} von {all} Paketen der Nx-Werkzeuge werden jetzt von {registry} heruntergeladen (gegen bun.lock geprüft, etwa {size} MiB entpackt, nach anderen Versionen im Cache geschätzt): {list}."
++    "en": "{missing} of {all} packages of the Nx tools are being downloaded now from {registry} (checked against 🧶️nx/bun.lock; {size}): {list}.",
++    "de": "{missing} von {all} Paketen der Nx-Werkzeuge werden jetzt von {registry} heruntergeladen (gegen 🧶️nx/bun.lock geprüft; {size}): {list}."
+   },
+   "loaded": {
+     "en": "Downloaded {loaded} of {missing} packages of the Nx tools from {registry}: {size} MiB unpacked.",
+     "de": "{loaded} von {missing} Paketen der Nx-Werkzeuge von {registry} heruntergeladen: {size} MiB entpackt."
+-  }
++  },
++  "sizeKnown": {"en": "about {size} MiB unpacked, judged from other cached versions", "de": "etwa {size} MiB entpackt, nach anderen Versionen im Cache geschätzt"},
++  "sizePartly": {"en": "about {size} MiB unpacked for {known} of them, size unknown for {unknown}", "de": "etwa {size} MiB entpackt für {known} davon, Größe unbekannt für {unknown}"},
++  "sizeUnknown": {"en": "size unknown", "de": "Größe unbekannt"}
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🟦️.ts
+@@ -77,11 +77,15 @@
+  return copied;
+ }
+ 
+-const listed=(supply:NxToolSupplyV1):string=>supply.missing.map(item=>item.name+"@"+item.version+(item.comparableBytes===null?"":" (~"+Math.ceil(item.comparableBytes/1024)+" KiB)")).join(", ");
+-const total=(supply:NxToolSupplyV1):string=>(supply.missing.reduce((sum,item)=>sum+(item.comparableBytes??0),0)/1048576).toFixed(1);
+-
+ type Text=Readonly<{en:string;de:string}>;
+-const filled=(text:Text,values:Readonly<Record<string,string>>):Text=>({en:text.en.replace(/\{(\w+)\}/gu,(_,name:string)=>values[name]!),de:text.de.replace(/\{(\w+)\}/gu,(_,name:string)=>values[name]!)});
++type Values=Readonly<Record<string,string>>;
++const written=(text:string,values:Values):string=>text.replace(/\{(\w+)\}/gu,(_,name:string)=>values[name]!);
++const filled=(text:Text,values:Values|((language:keyof Text)=>Values)):Text=>{const of=typeof values==="function"?values:()=>values;return {en:written(text.en,of("en")),de:written(text.de,of("de"))};};
++const listed=(supply:NxToolSupplyV1,language:keyof Text):string=>supply.missing.map(item=>item.name+"@"+item.version+" ("+(item.comparableBytes===null?texts.sizeUnknown[language]:"~"+Math.ceil(item.comparableBytes/1024)+" KiB")+")").join(", ");
++const sized=(supply:NxToolSupplyV1,language:keyof Text):string=>{
++ const known=supply.missing.filter(item=>item.comparableBytes!==null),phrase=!known.length?texts.sizeUnknown:known.length<supply.missing.length?texts.sizePartly:texts.sizeKnown;
++ return written(phrase[language],{size:(known.reduce((sum,item)=>sum+item.comparableBytes!,0)/1048576).toFixed(1),known:String(known.length),unknown:String(supply.missing.length-known.length)});
++};
+ const downloaded=(downloads:string,item:NxToolPackageV1):string|undefined=>{
+  const slash=item.name.indexOf("/"),directory=join(downloads,slash<0?"":item.name.slice(0,slash)),name=item.name.slice(slash+1),core=item.version.split(/[-+]/u)[0]!;
+  if(!existsSync(directory))return undefined;
+@@ -93,12 +97,12 @@
+ export async function nxToolFetchV1<T>(input:Readonly<{supply:NxToolSupplyV1;registry:string;downloads:string;offline:boolean;say?:(line:string)=>void}>,fetch:()=>Promise<T>):Promise<T>{
+  const{supply,registry,downloads}=input,say=input.say??((line:string)=>{process.stderr.write(line+"\n");});
+  if(!supply.missing.length)return fetch();
+- const values={missing:String(supply.missing.length),all:String(supply.packages),registry,size:total(supply),list:listed(supply)};
++ const counts={missing:String(supply.missing.length),all:String(supply.packages),registry},values=(language:keyof Text):Values=>({...counts,size:sized(supply,language),list:listed(supply,language)});
+  if(input.offline){const text=filled(texts.offline,values);throw new Error(text.en+" / "+text.de);}
+  const begun=filled(texts.fetching,values);say(begun.en+" / "+begun.de);
+  try{return await fetch();}
+  finally{
+-  const arrived=supply.missing.flatMap(item=>downloaded(downloads,item)??[]),done=filled(texts.loaded,{...values,loaded:String(arrived.length),size:(arrived.reduce((sum,directory)=>sum+size(directory),0)/1048576).toFixed(1)});
++  const arrived=supply.missing.flatMap(item=>downloaded(downloads,item)??[]),done=filled(texts.loaded,{...counts,loaded:String(arrived.length),size:(arrived.reduce((sum,directory)=>sum+size(directory),0)/1048576).toFixed(1)});
+   say(done.en+" / "+done.de);
+  }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧪️tests/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧪️tests/🟦️.test.ts
+@@ -1,10 +1,13 @@
+ import {afterAll,expect,test} from "bun:test";
++import Ajv from "ajv";
+ import {createHash} from "node:crypto";
+ import {existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {bunCacheRegistryV1,nxToolSourcesV1,nxToolFetchV1,nxToolSupplyV1,seedNxToolDownloadsV1} from "../🟦️.ts";
+ import fixture from "./🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import texts from "../📖️texts/🔣️.json" with {type:"json"};
+ 
+ const scratch=mkdtempSync(join(tmpdir(),"nx-supply-"));afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
+ type Row=(typeof fixture.packages)[number]&{entry?:string;holds?:string;cache?:string;sourceIntegrity?:string;os?:string;cpu?:string};
+@@ -35,12 +38,18 @@
+  await nxToolFetchV1({supply,registry,downloads,offline:false,say},async()=>{expect(said.length).toBe(1);cached(downloads,"nowhere","6.0.0","6.0.0");});
+  expect(said.length).toBe(2);
+  for(const part of[...expected.fetching.en,...expected.fetching.de,"nowhere@6.0.0",registry])expect(said[0]).toContain(part);
++ for(const part of["nowhere@6.0.0 (size unknown)","nowhere@6.0.0 (Größe unbekannt)","size unknown for 1","Größe unbekannt für 1"])expect(said[0]).toContain(part);
+  for(const part of[...expected.loaded.en,...expected.loaded.de,registry])expect(said[1]).toContain(part.replace("{missing}",count));
+  let ran=false;const refused=await nxToolFetchV1({supply,registry,downloads,offline:true,say},async()=>{ran=true;}).then(()=>"",error=>String((error as Error).message));
+  expect(ran).toBe(false);expect(said.length).toBe(2);
+  for(const part of[...expected.offline.en,...expected.offline.de])expect(refused).toContain(part);
+  await nxToolFetchV1({supply:{...supply,missing:[]},registry,downloads,offline:false,say},async()=>{});
+  expect(said.length).toBe(2);
++});
++
++test("the texts of a fetch satisfy their schema, checked with a third-party validator",()=>{
++ const validate=new Ajv({strict:true}).compile(schema);
++ expect(validate(texts),JSON.stringify(validate.errors)).toBe(true);
+ });
+ 
+ test("cache entry names carry the registry host exactly for another registry than the public one",()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧬️schema/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/📦️sdk/📥️source/🧳️supply/🧬️schema/🔣️.json
+@@ -0,0 +1,16 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Texts of the Nx tool fetch",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["offline", "fetching", "loaded", "sizeKnown", "sizePartly", "sizeUnknown"],
++  "properties": {
++    "offline": { "$ref": "#/definitions/text" },
++    "fetching": { "$ref": "#/definitions/text" },
++    "loaded": { "$ref": "#/definitions/text" },
++    "sizeKnown": { "$ref": "#/definitions/text" },
++    "sizePartly": { "$ref": "#/definitions/text" },
++    "sizeUnknown": { "$ref": "#/definitions/text" }
++  },
++  "definitions": { "text": {"type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": {"en": {"type": "string", "minLength": 1}, "de": {"type": "string", "minLength": 1}}} }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🔣️.json
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+   "command": "repo tools setup nx",
++  "flag": "--tool=nx",
+   "messages": {
+     "version": 1,
+     "id": "nx-consent",
+@@ -14,6 +15,7 @@
+         "en": "Nx is not set up on this machine and this command does not set it up. All {all} packages are in local caches, so nothing would be downloaded. To install them run: {command}",
+         "de": "Nx ist auf diesem Rechner nicht eingerichtet und dieser Befehl richtet es nicht ein. Alle {all} Pakete liegen in lokalen Caches, es würde nichts heruntergeladen. Zum Installieren ausführen: {command}"
+       },
++      "unrequested": {"en": "Nx is not set up on this machine ({missing} of {all} packages are in no local cache) and this command line does not name it: SEMIO_BUILD_TOOL=nx and a default are no request to set it up. Nothing was downloaded or installed. Add {flag} to the command, or set Nx up once with: {command}", "de": "Nx ist auf diesem Rechner nicht eingerichtet ({missing} von {all} Paketen liegen in keinem lokalen Cache) und diese Befehlszeile nennt es nicht: SEMIO_BUILD_TOOL=nx und ein Standardwert sind keine Anforderung, es einzurichten. Es wurde nichts heruntergeladen oder installiert. Ergänze {flag} im Befehl oder richte Nx einmal ein mit: {command}"},
+       "skipped": {
+         "en": "Nx is set up only on request and was skipped; to set it up run: {command}",
+         "de": "Nx wird nur auf Wunsch eingerichtet und wurde übersprungen; zum Einrichten ausführen: {command}"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts
+@@ -6,14 +6,22 @@
+ import {nxToolInstallationV1,nxToolSourcesV1,type NxToolSupplyV1} from "../📦️sdk/📥️source/🧳️supply/🟦️.ts";
+ import policy from "./🔣️.json" with {type:"json"};
+ import {requireDownloadsV1} from "../../../../🏗️build/📥️downloads/🟦️.ts";
++import {namedBuildToolV1} from "../../../../🏗️build/🧭️invocation/🟦️.ts";
+ 
+ /** 🗣️ The texts of the Nx consent in English and German. */
+ export const NX_CONSENT_TEXTS_V1 = bindCatalogV1("nx-consent", policy.messages);
+ 
+-const consented = new AsyncLocalStorage<true>();
++/** 🎫️ Who asked for the Nx tools to be set up: the setup command, or a command line that names Nx with `--tool`. `SEMIO_BUILD_TOOL` and a default ask for nothing. */
++export type NxRequestV1 = "tool-setup"|"tool-flag";
+ 
+-/** ✍️ Runs `body` with the consent to fetch and install the Nx tools; only the named setup command opens it. */
+-export const withNxFetchConsentV1 = <T>(body:()=>Promise<T>):Promise<T> => consented.run(true, body);
++const requested = new AsyncLocalStorage<NxRequestV1>();
++
++/** ✍️ Runs `body` as the request of the setup command: it may fetch and install the Nx tools. */
++export const withNxFetchConsentV1 = <T>(body:()=>Promise<T>):Promise<T> => requested.run("tool-setup", body);
++
++/** 🙋️ Runs `body` with the request the command line `args` makes: only `--tool=nx` before the separator makes one.
++ * @see ./🧪️tests/🔣️.json */
++export const withNxCommandRequestV1 = <T>(args:readonly string[], body:()=>Promise<T>):Promise<T> => namedBuildToolV1(args)==="nx" ? requested.run("tool-flag", body) : body();
+ 
+ /** 🚪️ The locked Nx packages are fetched visibly by a command that uses Nx, unless downloads are off. */
+ export function requireNxDownloadsV1(supply:NxToolSupplyV1, registry:string, environment:Readonly<Record<string,string|undefined>>=process.env):void {
+@@ -26,14 +34,18 @@
+   throw repoErrorV1(NX_CONSENT_TEXTS_V1, "refused", "fetch", {missing:supply.missing.length, all:supply.packages, registry, list:supply.missing.map(item=>item.name+"@"+item.version).join(", "), command:policy.command});
+ }
+ 
+-/** 🛂️ Stops a use of Nx on a machine where it is not set up, from reading alone: `fetch-free` lets a command install what local caches already hold, `installed` refuses every command that would install anything.
++/** 🛂️ Stops a use of Nx on a machine where it is not set up, from reading alone: `use` goes on only for a request and, without downloads, only when local caches hold everything; `probe` refuses every command that would install anything.
+  * @see ./🧪️tests/🔣️.json */
+-export async function requireNxToolsV1(root:string, need:"fetch-free"|"installed", environment:Readonly<Record<string,string|undefined>>=process.env, installation:typeof nxToolInstallationV1=nxToolInstallationV1):Promise<void> {
+-  if (consented.getStore()) return;
++export async function requireNxToolsV1(root:string, need:"use"|"probe", environment:Readonly<Record<string,string|undefined>>=process.env, installation:typeof nxToolInstallationV1=nxToolInstallationV1):Promise<void> {
++  const request = requested.getStore();
++  if (request === "tool-setup") return;
+   const found = installation(realpathSync(root));
+   if (found.state !== "missing") return;
+   const {supply,registry} = await nxToolSourcesV1({root:found.root, lock:found.lock, downloads:join(found.tools,"downloads"), dependencies:found.dependencies, environment, offline:true, probe:false});
+-  if (need === "fetch-free") return requireNxDownloadsV1(supply, registry, environment);
++  if (need === "use") {
++    if (request === "tool-flag") return requireNxDownloadsV1(supply, registry, environment);
++    throw repoErrorV1(NX_CONSENT_TEXTS_V1, "refused", "unrequested", {missing:supply.missing.length, all:supply.packages, flag:policy.flag, command:policy.command});
++  }
+   refuseNxFetchV1(supply, registry);
+   throw repoErrorV1(NX_CONSENT_TEXTS_V1, "refused", "install", {all:supply.packages, command:policy.command});
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🔣️.json
+@@ -1,41 +1,113 @@
+ {
+   "packages": [
+-    { "name": "cached-tool", "version": "1.0.0", "integrity": "sha512-aaaa", "cached": true },
+-    { "name": "absent-tool", "version": "2.0.0", "integrity": "sha512-bbbb", "cached": false }
++    {"name": "cached-tool", "version": "1.0.0", "integrity": "sha512-aaaa", "cached": true},
++    {"name": "absent-tool", "version": "2.0.0", "integrity": "sha512-bbbb", "cached": false}
+   ],
+   "gate": [
+-    { "name": "missing package, ordinary use", "state": "missing", "cached": false, "consent": false, "need": "fetch-free", "refused": null },
+-    { "name": "missing package, downloads off", "state": "missing", "cached": false, "consent": false, "need": "fetch-free", "downloads": "off", "refused": "offline" },
+-    { "name": "missing package, read-and-probe use", "state": "missing", "cached": false, "consent": false, "need": "installed", "refused": "fetch" },
+-    { "name": "missing package, setup command", "state": "missing", "cached": false, "consent": true, "need": "fetch-free", "refused": null },
+-    { "name": "all cached, ordinary use", "state": "missing", "cached": true, "consent": false, "need": "fetch-free", "refused": null },
+-    { "name": "all cached, read-and-probe use", "state": "missing", "cached": true, "consent": false, "need": "installed", "refused": "install" },
+-    { "name": "installed", "state": "installed", "cached": false, "consent": false, "need": "installed", "refused": null },
+-    { "name": "partition not mounted", "state": "unmounted", "cached": false, "consent": false, "need": "installed", "refused": null }
++    {"name": "missing package, --tool=nx", "state": "missing", "cached": false, "request": "tool-flag", "need": "use", "refused": null},
++    {"name": "missing package, --tool=nx, downloads off", "state": "missing", "cached": false, "request": "tool-flag", "need": "use", "downloads": "off", "refused": "offline"},
++    {"name": "missing package, nobody named Nx", "state": "missing", "cached": false, "request": null, "need": "use", "refused": "unrequested"},
++    {"name": "missing package, nobody named Nx, downloads off", "state": "missing", "cached": false, "request": null, "need": "use", "downloads": "off", "refused": "unrequested"},
++    {"name": "missing package, read-and-probe use", "state": "missing", "cached": false, "request": null, "need": "probe", "refused": "fetch"},
++    {"name": "missing package, read-and-probe use with --tool=nx", "state": "missing", "cached": false, "request": "tool-flag", "need": "probe", "refused": "fetch"},
++    {"name": "missing package, setup command", "state": "missing", "cached": false, "request": "tool-setup", "need": "use", "refused": null},
++    {"name": "all cached, --tool=nx", "state": "missing", "cached": true, "request": "tool-flag", "need": "use", "refused": null},
++    {"name": "all cached, nobody named Nx", "state": "missing", "cached": true, "request": null, "need": "use", "refused": "unrequested"},
++    {"name": "all cached, read-and-probe use", "state": "missing", "cached": true, "request": null, "need": "probe", "refused": "install"},
++    {"name": "installed, a nested task that only inherits the tool", "state": "installed", "cached": false, "request": null, "need": "use", "refused": null},
++    {"name": "partition not mounted", "state": "unmounted", "cached": false, "request": null, "need": "probe", "refused": null}
+   ],
+   "expected": {
+     "offline": {
+-      "en": ["absent-tool@2.0.0", "SEMIO_REPO_DOWNLOADS=off"],
+-      "de": ["absent-tool@2.0.0", "SEMIO_REPO_DOWNLOADS=off"]
++        "en": [
++            "absent-tool@2.0.0",
++            "SEMIO_REPO_DOWNLOADS=off"
++        ],
++        "de": [
++            "absent-tool@2.0.0",
++            "SEMIO_REPO_DOWNLOADS=off"
++        ]
+     },
+     "fetch": {
+-      "en": ["absent-tool@2.0.0", "1 of 2 packages", "Nothing was downloaded", "repo tools setup nx"],
+-      "de": ["absent-tool@2.0.0", "1 von 2 Paketen", "Es wurde nichts heruntergeladen", "repo tools setup nx"]
++        "en": [
++            "absent-tool@2.0.0",
++            "1 of 2 packages",
++            "Nothing was downloaded",
++            "repo tools setup nx"
++        ],
++        "de": [
++            "absent-tool@2.0.0",
++            "1 von 2 Paketen",
++            "Es wurde nichts heruntergeladen",
++            "repo tools setup nx"
++        ]
+     },
+     "install": {
+-      "en": ["All 2 packages", "repo tools setup nx"],
+-      "de": ["Alle 2 Pakete", "repo tools setup nx"]
++        "en": [
++            "All 2 packages",
++            "repo tools setup nx"
++        ],
++        "de": [
++            "Alle 2 Pakete",
++            "repo tools setup nx"
++        ]
++    },
++    "unrequested": {
++        "en": [
++            "2 packages",
++            "does not name it",
++            "--tool=nx",
++            "repo tools setup nx"
++        ],
++        "de": [
++            "2 Paketen",
++            "nennt es nicht",
++            "--tool=nx",
++            "repo tools setup nx"
++        ]
+     }
+-  },
++},
+   "setup": [
+-    { "args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all"], "included": false },
+-    { "args": ["tools", "setup", "all", "worker"], "argv": ["tools", "setup", "all", "worker"], "included": false },
+-    { "args": ["tools", "setup"], "argv": ["tools", "setup"], "included": false },
+-    { "args": ["tools", "setup", "all"], "argv": ["--tool=nx", "tools", "setup", "all"], "included": true },
+-    { "args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--tool", "nx"], "included": true },
+-    { "args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--tool=semio"], "included": false },
+-    { "args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--", "--tool=nx"], "included": false },
+-    { "args": ["tools", "setup", "nx"], "argv": ["tools", "setup", "nx"], "included": true },
+-    { "args": ["tools", "setup"], "argv": ["--tool", "nx", "tools", "setup"], "included": true }
+-  ]
++    {"args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all"], "included": false},
++    {"args": ["tools", "setup", "all", "worker"], "argv": ["tools", "setup", "all", "worker"], "included": false},
++    {"args": ["tools", "setup"], "argv": ["tools", "setup"], "included": false},
++    {"args": ["tools", "setup", "all"], "argv": ["--tool=nx", "tools", "setup", "all"], "included": true},
++    {"args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--tool", "nx"], "included": true},
++    {"args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--tool=semio"], "included": false},
++    {"args": ["tools", "setup", "all"], "argv": ["tools", "setup", "all", "--", "--tool=nx"], "included": false},
++    {"args": ["tools", "setup", "nx"], "argv": ["tools", "setup", "nx"], "included": true},
++    {"args": ["tools", "setup"], "argv": ["--tool", "nx", "tools", "setup"], "included": true}
++  ],
++  "requests": [
++    {"name": "run, no tool named", "argv": ["run", "a:b"], "environment": {}, "state": "missing", "fetches": false},
++    {"name": "run, SEMIO_BUILD_TOOL=nx alone", "argv": ["run", "a:b"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": false, "refused": "unrequested"},
++    {"name": "run, --tool=nx", "argv": ["--tool=nx", "run", "a:b"], "environment": {}, "state": "missing", "fetches": true, "refused": null},
++    {"name": "run, nested below an explicit run", "argv": ["run", "a:b"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "installed", "fetches": false, "refused": null},
++    {"name": "run, MCP without tool", "argv": ["run", "a:b"], "environment": {}, "state": "missing", "fetches": false, "mcp": {"tool": "run", "arguments": {"target": "a:b"}}},
++    {"name": "run, MCP with tool nx", "argv": ["--tool=nx", "run", "a:b"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": true, "refused": null, "mcp": {"tool": "run", "arguments": {"target": "a:b", "tool": "nx"}}},
++    {"name": "run-many, no tool named", "argv": ["run-many", "--targets=build"], "environment": {}, "state": "missing", "fetches": false},
++    {"name": "run-many, SEMIO_BUILD_TOOL=nx alone", "argv": ["run-many", "--targets=build"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": false, "refused": "unrequested"},
++    {"name": "run-many, --tool=nx", "argv": ["--tool=nx", "run-many", "--targets=build"], "environment": {}, "state": "missing", "fetches": true, "refused": null},
++    {"name": "run-many, nested below an explicit run", "argv": ["run-many", "--targets=build"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "installed", "fetches": false, "refused": null},
++    {"name": "run-many, MCP without tool", "argv": ["run-many", "--targets=build"], "environment": {}, "state": "missing", "fetches": false, "mcp": {"tool": "run_many", "arguments": {"targets": ["build"]}}},
++    {"name": "run-many, MCP with tool nx", "argv": ["--tool=nx", "run-many", "--targets=build"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": true, "refused": null, "mcp": {"tool": "run_many", "arguments": {"targets": ["build"], "tool": "nx"}}},
++    {"name": "affected, no tool named", "argv": ["affected", "--targets=test"], "environment": {}, "state": "missing", "fetches": false},
++    {"name": "affected, SEMIO_BUILD_TOOL=nx alone", "argv": ["affected", "--targets=test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": false, "refused": "unrequested"},
++    {"name": "affected, --tool=nx", "argv": ["--tool=nx", "affected", "--targets=test"], "environment": {}, "state": "missing", "fetches": true, "refused": null},
++    {"name": "affected, nested below an explicit run", "argv": ["affected", "--targets=test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "installed", "fetches": false, "refused": null},
++    {"name": "affected, MCP without tool", "argv": ["affected", "--targets=test"], "environment": {}, "state": "missing", "fetches": false, "mcp": {"tool": "affected", "arguments": {"targets": ["test"]}}},
++    {"name": "affected, MCP with tool nx", "argv": ["--tool=nx", "affected", "--targets=test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": true, "refused": null, "mcp": {"tool": "affected", "arguments": {"targets": ["test"], "tool": "nx"}}},
++    {"name": "exec, no tool named", "argv": ["exec", "--projects=workspace", "--", "bun", "test"], "environment": {}, "state": "missing", "fetches": false},
++    {"name": "exec, SEMIO_BUILD_TOOL=nx alone", "argv": ["exec", "--projects=workspace", "--", "bun", "test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": false, "refused": "unrequested"},
++    {"name": "exec, --tool=nx", "argv": ["--tool=nx", "exec", "--projects=workspace", "--", "bun", "test"], "environment": {}, "state": "missing", "fetches": true, "refused": null},
++    {"name": "exec, nested below an explicit run", "argv": ["exec", "--projects=workspace", "--", "bun", "test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "installed", "fetches": false, "refused": null},
++    {"name": "exec, MCP without tool", "argv": ["exec", "--projects=workspace", "--", "bun", "test"], "environment": {}, "state": "missing", "fetches": false, "mcp": {"tool": "exec", "arguments": {"projects": ["workspace"], "command": ["bun", "test"]}}},
++    {"name": "exec, MCP with tool nx", "argv": ["--tool=nx", "exec", "--projects=workspace", "--", "bun", "test"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": true, "refused": null, "mcp": {"tool": "exec", "arguments": {"projects": ["workspace"], "command": ["bun", "test"], "tool": "nx"}}},
++    {"name": "tools setup all, no tool named", "argv": ["tools", "setup", "all"], "environment": {}, "state": "missing", "fetches": false, "refused": null},
++    {"name": "tools setup all, SEMIO_BUILD_TOOL=nx alone", "argv": ["tools", "setup", "all"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": false, "refused": null},
++    {"name": "tools setup all, --tool=nx", "argv": ["--tool=nx", "tools", "setup", "all"], "environment": {}, "state": "missing", "fetches": true, "refused": null},
++    {"name": "tools setup all, MCP without tool", "argv": ["tools", "setup", "all"], "environment": {}, "state": "missing", "fetches": false, "refused": null, "mcp": {"tool": "tools_setup", "arguments": {"which": "all"}}},
++    {"name": "tools setup all, MCP with tool nx", "argv": ["--tool=nx", "tools", "setup", "all"], "environment": {"SEMIO_BUILD_TOOL": "nx"}, "state": "missing", "fetches": true, "refused": null, "mcp": {"tool": "tools_setup", "arguments": {"which": "all", "tool": "nx"}}}
++  ],
++  "rootLock": { "forbidden": "^(nx|@nx/.+|@nxlv/.+)$" }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🟦️.ts
+@@ -1,13 +1,14 @@
+ import {afterAll,expect,test} from "bun:test";
+ import Ajv from "ajv";
+-import {mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {renderRepoErrorV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
+-import {namedBuildToolV1} from "../../../../../🏗️build/🧭️invocation/🟦️.ts";
++import {namedBuildToolV1,parseBuildInvocationV1} from "../../../../../🏗️build/🧭️invocation/🟦️.ts";
+ import {toolSetupIncludedV1} from "../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
+ import {backend} from "../../../../../🏗️build/🔧️tools/🧶️nx/🔌️backend/🟦️.ts";
+-import {requireNxToolsV1,withNxFetchConsentV1} from "../🟦️.ts";
++import {nxToolFetchV1,nxToolPackagesV1,nxToolSourcesV1} from "../../📦️sdk/📥️source/🧳️supply/🟦️.ts";
++import {requireNxToolsV1,withNxCommandRequestV1,withNxFetchConsentV1} from "../🟦️.ts";
+ import policy from "../🔣️.json" with {type:"json"};
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import cases from "./🔣️.json" with {type:"json"};
+@@ -19,19 +20,50 @@
+  expect(validate(policy),JSON.stringify(validate.errors)).toBe(true);
+ });
+ 
+-test("a use of Nx that would download or install what nobody asked for stops and names the one command, without network or writes",async()=>{
++const machine=(label:string,state:string,cached:boolean)=>{
++ const root=join(scratch,label),tools=join(root,"tools"),dependencies=join(root,"dependencies");mkdirSync(join(tools,"downloads"),{recursive:true});mkdirSync(dependencies,{recursive:true});
++ for(const item of cases.packages)if(item.cached||cached){const entry=join(tools,"downloads",item.name+"@"+item.version+"@@@1");mkdirSync(entry);writeFileSync(join(entry,"package.json"),JSON.stringify({name:item.name,version:item.version}));}
++ const lock=JSON.stringify({lockfileVersion:1,packages:Object.fromEntries(cases.packages.map(item=>[item.name,[item.name+"@"+item.version,"",{},item.integrity]]))});
++ return {root,tools,dependencies,lock,installation:()=>({state:state as "missing",root,tools,lock,manifest:{},dependencies})};
++};
++const refusal=(error:unknown,refused:string,label:string):void=>{for(const language of["en","de"]as const)for(const part of cases.expected[refused as "fetch"|"offline"][language])expect(refused==="offline"?String(error):renderRepoErrorV1(error,language),label).toContain(part);};
++const requested=<T>(request:string|null,body:()=>Promise<T>):Promise<T>=>request==="tool-setup"?withNxFetchConsentV1(body):request==="tool-flag"?withNxCommandRequestV1(["--tool=nx"],body):body();
++
++test("a use of Nx that nobody asked for stops and names the flag and the command, without network or writes",async()=>{
+  for(const[index,row]of cases.gate.entries()){
+-  const root=join(scratch,"case"+index),tools=join(root,"tools"),dependencies=join(root,"dependencies");mkdirSync(join(tools,"downloads"),{recursive:true});mkdirSync(dependencies,{recursive:true});
+-  for(const item of cases.packages)if(item.cached||row.cached){const entry=join(tools,"downloads",item.name+"@"+item.version+"@@@1");mkdirSync(entry);writeFileSync(join(entry,"package.json"),JSON.stringify({name:item.name,version:item.version}));}
+-  const lock=JSON.stringify({lockfileVersion:1,packages:Object.fromEntries(cases.packages.map(item=>[item.name,[item.name+"@"+item.version,"",{},item.integrity]]))});
+-  const installation=()=>({state:row.state as "missing",root,tools,lock,manifest:{},dependencies});
+-  const before=readdirSync(root,{recursive:true}).sort();
+-  const use=()=>requireNxToolsV1(root,row.need as "installed",row.downloads?{SEMIO_REPO_DOWNLOADS:row.downloads}:{},installation);
+-  const error=await(row.consent?withNxFetchConsentV1(use):use()).then(()=>null,caught=>caught);
+-  if(row.refused===null)expect(error,row.name).toBeNull();
+-  else for(const language of["en","de"]as const)for(const part of cases.expected[row.refused as "fetch"|"offline"][language])expect(row.refused==="offline"?String(error):renderRepoErrorV1(error,language),row.name).toContain(part);
+-  expect(readdirSync(root,{recursive:true}).sort(),row.name).toEqual(before);
++  const world=machine("gate"+index,row.state,row.cached),before=readdirSync(world.root,{recursive:true}).sort();
++  const error=await requested(row.request,()=>requireNxToolsV1(world.root,row.need as "use",row.downloads?{SEMIO_REPO_DOWNLOADS:row.downloads}:{},world.installation)).then(()=>null,caught=>caught);
++  if(row.refused===null)expect(error,row.name).toBeNull();else refusal(error,row.refused,row.name);
++  expect(readdirSync(world.root,{recursive:true}).sort(),row.name).toEqual(before);
+  }
++});
++
++test("a command that names no tool never asks the registry, and --tool=nx announces every package before it does",async()=>{
++ let asked=0;const registry=Bun.serve({hostname:"127.0.0.1",port:0,fetch:()=>{asked++;return new Response("",{status:500});}});
++ try{
++  for(const[index,row]of cases.requests.entries()){
++   const world=machine("request"+index,row.state,false),environment=row.environment as Record<string,string>,said:string[]=[];asked=0;
++   const tool=parseBuildInvocationV1(row.argv,environment).tool,setup=row.argv.includes("setup");
++   const use=async()=>{
++    await requireNxToolsV1(world.root,"use",environment,world.installation);
++    if(row.state!=="missing")return;
++    const{supply}=await nxToolSourcesV1({root:world.root,lock:world.lock,downloads:join(world.tools,"downloads"),dependencies:world.dependencies,environment,offline:true,probe:false});
++    await nxToolFetchV1({supply,registry:registry.url.href,downloads:join(world.tools,"downloads"),offline:false,say:line=>{expect(said.length>0||asked===0,row.name).toBe(true);said.push(line);}},()=>fetch(registry.url));
++   };
++   const included=setup?toolSetupIncludedV1("nx",true,"all",namedBuildToolV1(row.argv)):tool==="nx";
++   const error=included?await(setup?withNxFetchConsentV1(use):withNxCommandRequestV1(row.argv,use)).then(()=>null,caught=>caught):null;
++   expect(asked,row.name).toBe(row.fetches?1:0);
++   if(row.refused===null)expect(error,row.name).toBeNull();else if(row.refused!==undefined)refusal(error,row.refused,row.name);
++   if(row.fetches)for(const part of["absent-tool@2.0.0","size unknown","Größe unbekannt"])expect(said[0],row.name).toContain(part);
++  }
++ }finally{await registry.stop(true);}
++});
++
++test("the root install, which any command may start, pins no Nx package (holds once Nx is out of the root lock)",()=>{
++ const lock=readFileSync(join(import.meta.dir,...Array<string>(10).fill(".."),"bun.lock"),"utf8"),forbidden=new RegExp(cases.rootLock.forbidden,"u");
++ const pinned=nxToolPackagesV1(lock,process.platform,process.arch);
++ expect(pinned.length).toBeGreaterThan(0);
++ expect(pinned.filter(item=>forbidden.test(item.name)).map(item=>item.name+"@"+item.version)).toEqual([]);
+ });
+ 
+ test("tools setup takes Nx only when it is named",()=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧬️schema/🔣️.json
+@@ -3,10 +3,11 @@
+   "title": "Consent to fetch and install the Nx tools",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["version", "command", "messages"],
++  "required": ["version", "command", "flag", "messages"],
+   "properties": {
+     "version": { "const": 1 },
+     "command": { "const": "repo tools setup nx" },
++    "flag": { "const": "--tool=nx" },
+     "messages": {
+       "type": "object",
+       "additionalProperties": false,
+@@ -18,10 +19,11 @@
+         "messages": {
+           "type": "object",
+           "additionalProperties": false,
+-          "required": ["fetch", "install", "skipped", "unresolved"],
++          "required": ["fetch", "install", "unrequested", "skipped", "unresolved"],
+           "properties": {
+             "fetch": { "$ref": "#/definitions/text" },
+             "install": { "$ref": "#/definitions/text" },
++            "unrequested": { "$ref": "#/definitions/text" },
+             "skipped": { "$ref": "#/definitions/text" },
+             "unresolved": { "$ref": "#/definitions/text" }
+           }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts
+@@ -307,7 +307,7 @@
+ /** 🧭️ Plans optional headroom from sealed metadata and current captured images; the later issued quote remains authoritative. */
+ export async function planNxToolingStorageV1(workspace:string,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<Readonly<{version:1;minimumAvailableBytes:number;publicationRequired:boolean;material:Readonly<{version:1;entries:number;copyAllocatedBytes:number;inputBytes:number}>|null}>>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);return withRepositoryToolingStoreV1(workspace,invocation,phaseControl,async(store,control)=>{const captured=await captureNxToolingInputsV1(workspace,control.signal);checkResourceLeaseControl(control);const directory=requireNativeStoragePathV1(store.root,join(store.root,"sdk",captured.sdkDigest));if(!existsSync(join(directory,nxSdkSourceIndexPolicyV1.index))){await store.recheck();checkResourceLeaseControl(control);return{version:1 as const,minimumAvailableBytes:retentionSchema.definitions.Protocol.const.minimumInstallerAvailableBytes,publicationRequired:true,material:null};}return withResourceLeases({directory:machinePathV1(workspace,".cache/b/l/m/data"),resources:[{resource:"nx-sdk-snapshot:"+captured.sdkDigest,mode:"shared"}],control:control,signal:control.signal},async()=>{for(const[path,bytes]of captured.dependencyFiles)if(!(await readNxSdkSourceMetadataV1(join(directory,path),store,undefined,control)).equals(bytes))throw new Error("Exact planned SDK dependency images required");const markerBytes=await readNxSdkSourceMetadataV1(join(directory,".semio-nx-sdk.json"),store,undefined,control),marker=JSON.parse(markerBytes.toString());if(!nxSdkSnapshotReceiptHoldsV1(marker,captured.sdkDigest)||Object.keys(marker.patches).length)throw new Error("Authenticated planned pristine snapshot required");const bytes=await readNxSdkSourceMetadataV1(join(directory,nxSdkSourceIndexPolicyV1.index),store,undefined,control),index=sealedSdkIndexV1(bytes,captured.sdkDigest);const facts=await nativeStatfsV1(store.root,{bigint:true}),unit=Number(facts.bsize);checkResourceLeaseControl(control);if(!Number.isSafeInteger(unit)||unit<=0||unit>65536)throw new Error("Planned derivative allocation unit refused");const{copyAllocatedBytes,ownedBytes}=await sdkIndexCopyBytesV1(index,unit,()=>checkResourceLeaseControl(control),async()=>{await control.publish({resource:"nx:storage-planning",mode:"shared",elapsedMs:0});await control.yieldContinuation();});if(ownedBytes>nxSdkSourceIndexPolicyV1.maximumOwnedBytes)throw new Error("Planned owned Nx bytes exceed policy");captured.files.set(".semio-sdk-material.json",Buffer.from(JSON.stringify({version:1,kind:"shared-pristine",snapshot:captured.sdkDigest,sourceIndex:nxSdkSourceHashV1(bytes),ownedPackages:["nx"]})+"\n"));const images=captureNxSdkPublicationInputsV1(captured.files),material={version:1 as const,entries:index.entries.length,copyAllocatedBytes,inputBytes:[...images.values()].reduce((total,row)=>total+row.byteLength,0)},minimumAvailableBytes=nxSdkDerivativeHeadroomBytesV1(material,Number(facts.bavail*facts.bsize));const identity=nxToolingInstallIdentityV1(captured.environment,images),generation=requireNativeStoragePathV1(store.root,join(store.root,"nx",identity));let publicationRequired=true;try{const marker=JSON.parse((await readNxSdkSourceMetadataV1(join(generation,".semio-nx-tooling.json"),store,undefined,control)).toString());checkResourceLeaseControl(control);publicationRequired=!(marker.version===1&&marker.digest===identity);}catch(error){checkResourceLeaseControl(control);if((error as NodeJS.ErrnoException).code!=="ENOENT"&&(error as Error).message!=="Original SDK source metadata required")throw error;}if(!(await readNxSdkSourceMetadataV1(join(directory,nxSdkSourceIndexPolicyV1.index),store,undefined,control)).equals(bytes)||!(await readNxSdkSourceMetadataV1(join(directory,".semio-nx-sdk.json"),store,undefined,control)).equals(markerBytes))throw refuseCachingV1("failed","bootstrap.planned-sealed-sdk-metadata-changed");for(const[path,image]of captured.dependencyFiles)if(!(await readNxSdkSourceMetadataV1(join(directory,path),store,undefined,control)).equals(image))throw refuseCachingV1("failed","bootstrap.planned-sdk-dependency-images-changed");await store.recheck();checkResourceLeaseControl(control);return{version:1 as const,minimumAvailableBytes,publicationRequired,material};});});}
+ /** 🚦️ Completes planning under SH, closes it, then requests optional whole-image recovery before the actual tooling reader. */
+-export async function prepareNxToolingStorageV1(workspace:string,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);await requireNxToolsV1(workspace,"fetch-free");const request=await planNxToolingStorageV1(workspace,invocation,phaseControl);checkResourceLeaseControl(phaseControl);if(!request.publicationRequired)return;await prepareManagedToolingStorageV1(workspace,invocation,phaseControl,{version:1,minimumAvailableBytes:request.minimumAvailableBytes});checkResourceLeaseControl(phaseControl);}
++export async function prepareNxToolingStorageV1(workspace:string,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:ResourceLeaseControl):Promise<void>{requireIssuedResourceControlInvocationV1(phaseControl,invocation);checkResourceLeaseControl(phaseControl);await requireNxToolsV1(workspace,"use");const request=await planNxToolingStorageV1(workspace,invocation,phaseControl);checkResourceLeaseControl(phaseControl);if(!request.publicationRequired)return;await prepareManagedToolingStorageV1(workspace,invocation,phaseControl,{version:1,minimumAvailableBytes:request.minimumAvailableBytes});checkResourceLeaseControl(phaseControl);}
+ 
+ /** ♻️ Retries one exact pre-write refusal only after all tooling readers and quote scopes have settled. */
+ export function withNxToolingHeadroomRecoveryV1<T>(workspace:string,invocation:import("../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation,phaseControl:ResourceLeaseControl,attempt:(actualPhase:ResourceLeaseControl)=>Promise<T|ToolingHeadroomRefusalV1>):Promise<T>{return withToolingHeadroomRecoveryV1(repositoryCachePartitionRootV1(workspace,"tools"),invocation,phaseControl,attempt,async(minimumAvailableBytes,actualPhase)=>{checkResourceLeaseControl(actualPhase);const{withRepositoryCacheStoreQueuedMaintenanceV1}=await import("../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts"),{repositoryCacheOrdinaryMaintenanceV1}=await import("../../../📦️packages/🟦️typescript/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{retireQuiescentManagedToolingGenerationsV1}=await import("./🧹️retention/📥️physical/🟦️.ts");checkResourceLeaseControl(actualPhase);await withRepositoryCacheStoreQueuedMaintenanceV1(workspace,"tools",invocation,actualPhase,repositoryCacheOrdinaryMaintenanceV1(),(store,maintenancePhase)=>retireQuiescentManagedToolingGenerationsV1(workspace,store,maintenancePhase,{version:1,mode:"quiescent-generations",minimumAvailableBytes}));});}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️context/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️context/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️context/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📥️context/🟦️.ts
+@@ -21,7 +21,8 @@
+   const patch:NodeJS.ProcessEnv={...resolved.env,SEMIO_BUILD_MODE:capabilities.buildMode,CARGO_NET_OFFLINE:String(capabilities.native.network.offline),SEMIO_BUILD_TOOL:selected.tool,SEMIO_BUILD_WORKERS:selected.workers,SEMIO_WORKSPACE_ROOT:root,...repositoryPythonPatchV1(environment,root),SEMIO_BUILD_INVOCATION_PID:process.env.SEMIO_BUILD_INVOCATION_PID??String(process.pid),SEMIO_BUILD_REUSE_GRAPH:process.env.SEMIO_BUILD_REUSE_GRAPH,SEMIO_BUILD_GRAPH_PATH:process.env.SEMIO_BUILD_GRAPH_PATH,SEMIO_BUILD_GRAPH_DIGEST:process.env.SEMIO_BUILD_GRAPH_DIGEST};
+   const encoded=scriptInvocationEnvironment(invocation,{...process.env,...patch});
+   patch.SEMIO_SCRIPT_PROCESS_INVOCATION=encoded.SEMIO_SCRIPT_PROCESS_INVOCATION;
+-  await withProcessEnvironmentPatchV1(patch,previous=>body({capabilities,selected,resolved,original,ancestor,invocation,previous}));}
++  const{namedBuildToolV1}=await import("../../🧭️invocation/🟦️.ts"),requesting=namedBuildToolV1(args)===undefined?undefined:await(await import("../../🔌️backends/🚚️loading/🟦️.ts")).loadBuildBackendV1(selected.tool);
++  await withProcessEnvironmentPatchV1(patch,previous=>{const run=()=>body({capabilities,selected,resolved,original,ancestor,invocation,previous});return requesting?.withCommandRequest?requesting.withCommandRequest(args,run):run();});}
+ /** 🩹️ Applies `patch` to `process.env` (an undefined value deletes the key) around `body` and restores every patched key afterwards, also when `body` throws. */
+ export async function withProcessEnvironmentPatchV1(patch:NodeJS.ProcessEnv,body:(previous:NodeJS.ProcessEnv)=>Promise<void>):Promise<void>{
+   const previous=Object.fromEntries(Object.keys(patch).map(key=>[key,process.env[key]]));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔌️backends/🟦️.ts
+@@ -64,6 +64,8 @@
+  readonly id:BuildBackendIdV1;
+  readonly setupOnRequest?:Readonly<{en:string;de:string}>;
+  requireSetUp?(root:string):Promise<void>;
++ /** 🙋️ Runs a command with the setup request its command line makes; a backend that is set up on request only takes `--tool` as one. */
++ withCommandRequest?(args:readonly string[],body:()=>Promise<void>):Promise<void>;
+  graphExternalInputs?():Promise<readonly string[]>;
+  setup(context:BackendContextV1):Promise<void>;
+  reset(context:BackendContextV1):Promise<void>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🔌️backend/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🔌️backend/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🔌️backend/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🧶️nx/🔌️backend/🟦️.ts
+@@ -4,7 +4,7 @@
+ import {createIssuedResourceControlV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import type {BackendContextV1,BackendExecutionContextV1,BuildBackendV1} from "../../../🔌️backends/🟦️.ts";
+ import {textV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+-import {NX_CONSENT_TEXTS_V1,requireNxToolsV1,withNxFetchConsentV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts";
++import {NX_CONSENT_TEXTS_V1,requireNxToolsV1,withNxCommandRequestV1,withNxFetchConsentV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🟦️.ts";
+ import consent from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🔣️.json" with {type:"json"};
+ 
+ const skippedV1=(language:"en"|"de"):string=>textV1(NX_CONSENT_TEXTS_V1.catalog,"skipped",language,{command:consent.command});
+@@ -13,7 +13,8 @@
+ export const backend:BuildBackendV1=Object.freeze({
+  id:"nx",
+  setupOnRequest:Object.freeze({en:skippedV1("en"),de:skippedV1("de")}),
+- requireSetUp:(root:string)=>requireNxToolsV1(root,"fetch-free"),
++ requireSetUp:(root:string)=>requireNxToolsV1(root,"use"),
++ withCommandRequest:withNxCommandRequestV1,
+  async graphExternalInputs(){return(await import("../../../../🟨️.mjs")).nxBuildEngineExternalInputsV1();},
+  async setup(context:BackendContextV1){const {root,invocation,phase:phaseControl}=context;
+   const adapter=await import("../../../../⚡️caching/🚀️bootstrap/📜️script.ts");await withNxFetchConsentV1(()=>adapter.runOwnedNxInvocationV1(root,["--version"],invocation,phaseControl));
+@@ -29,7 +30,7 @@
+   await (await import("../../../🧹️cache-gc/🚀️launch/🧹️auxiliary/🟦️.ts")).launchNxToolingCollectorIfPressedV1(root);
+  },
+  async cache(){return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/⚙️operations/🟦️.ts")).nxBuildCacheToolV1();},
+- async cacheProbe(context:Readonly<{root:string;invocation:import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation}>){const {root,invocation}=context;await requireNxToolsV1(root,"installed");await (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts")).prepareNxToolingStorageV1(root,invocation,createIssuedResourceControlV1(invocation,"cache-verify:nx",0));return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔁️probe/🟦️.ts")).nxCacheProbeV1(root);},
++ async cacheProbe(context:Readonly<{root:string;invocation:import("../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation}>){const {root,invocation}=context;await requireNxToolsV1(root,"probe");await (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🟦️.ts")).prepareNxToolingStorageV1(root,invocation,createIssuedResourceControlV1(invocation,"cache-verify:nx",0));return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔁️probe/🟦️.ts")).nxCacheProbeV1(root);},
+  async remoteCache(){return (await import("../../../../⚡️caching/🚀️bootstrap/🛠️tools/🌐️remote-cache/🟦️.ts")).nxRemoteCacheToolV1();},
+  async execute(context:BackendExecutionContextV1){const {root,invocation,graph}=context,resolved={args:[...context.args],watch:context.watch},artifactPhase=context.phase,command=context.args[0]!;
+     if(command==="exec"&&(await import("../../../🧭️selection/🟦️.ts")).planOnlyInvocationV1(resolved.args)){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪞️parity/🏃️collect/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪞️parity/🏃️collect/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪞️parity/🏃️collect/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪞️parity/🏃️collect/🟦️.ts
+@@ -103,7 +103,7 @@
+  const configuration=(sample:ParityResolvedSampleV1)=>sample.configuration?[`--configuration=${sample.configuration}`]:[];
+  const project=(name:string,sample:ParityResolvedSampleV1):Promise<Record<string,unknown>|undefined>=>{
+   let known=projects.get(name);
+-  if(!known){known=spawn(sample,"show-"+name.replaceAll(/[^A-Za-z0-9]/gu,"-").slice(0,40),["repo","show","project",name],environment("nx"),join(out,"graph")).then(captured=>{const found=parseParityJsonObjectsV1(captured.stdout).find((row):row is Record<string,unknown>=>row!==null&&typeof row==="object"&&"targets" in (row as object));return found;});projects.set(name,known);}
++  if(!known){known=spawn(sample,"show-"+name.replaceAll(/[^A-Za-z0-9]/gu,"-").slice(0,40),["repo","--tool=nx","show","project",name],environment("nx"),join(out,"graph")).then(captured=>{const found=parseParityJsonObjectsV1(captured.stdout).find((row):row is Record<string,unknown>=>row!==null&&typeof row==="object"&&"targets" in (row as object));return found;});projects.set(name,known);}
+   return known;
+  };
+  return {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/📜️policy/🦀️.rs
+@@ -129,6 +129,8 @@
+     pub flag: String,
+     pub input: String,
+     pub environment: String,
++    #[serde(default, rename = "namedBy")]
++    pub named_by: Vec<String>,
+     pub(super) description: Text,
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🏗️build-surface/🦀️.rs
+@@ -34,6 +34,7 @@
+     pub(crate) remote_list: String,
+     pub suffix: String,
+     pub variable: String,
++    pub(crate) named_by: Vec<String>,
+     pub agent: bool,
+ }
+ 
+@@ -330,7 +331,7 @@
+         if choices.is_empty() || !global.description.complete() || !row.description.en.contains(&global.environment) {
+             return Err(invalid("mcp.surface.open-global", format!("global {} needs a closed set and a bilingual description", global.flag)));
+         }
+-        tool.add(BuildInput { name: global.input.clone(), flag: global.flag.clone(), variable: global.environment.clone(), ..Default::default() }, Schema {
++        tool.add(BuildInput { name: global.input.clone(), flag: global.flag.clone(), variable: global.environment.clone(), named_by: global.named_by.clone(), ..Default::default() }, Schema {
+             enumeration: choices, ..Schema::string(&global.description.bilingual())
+         }, false)?;
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🖼️assets/🏗️build-surface.json
+@@ -15,7 +15,7 @@
+   },
+   "priority": { "variable": "SEMIO_LEASE_PRIORITY" },
+   "globals": [
+-    { "flag": "--tool", "input": "tool", "environment": "SEMIO_BUILD_TOOL", "description": { "en": "Build implementation for this call (an id of the build backend registry, for example nx or bazel); otherwise queries (graph, show, inputs) read with semio and execution runs with the default of the build policy. Reaches the child as SEMIO_BUILD_TOOL, so nested tasks inherit it.", "de": "Build-Implementierung für diesen Aufruf (eine Kennung der Backend-Registry, zum Beispiel nx oder bazel); sonst liest semio die Abfragen (graph, show, inputs), und die Ausführung übernimmt der Standard der Build-Richtlinie. Erreicht das Kind als SEMIO_BUILD_TOOL, verschachtelte Tasks erben sie." } },
++    { "flag": "--tool", "input": "tool", "environment": "SEMIO_BUILD_TOOL", "namedBy": ["nx"], "description": { "en": "Build implementation for this call (an id of the build backend registry, for example nx or bazel); otherwise queries (graph, show, inputs) read with semio and execution runs with the default of the build policy. Reaches the child as SEMIO_BUILD_TOOL, so nested tasks inherit it; nx also reaches it as --tool=nx, which counts as naming it.", "de": "Build-Implementierung für diesen Aufruf (eine Kennung der Backend-Registry, zum Beispiel nx oder bazel); sonst liest semio die Abfragen (graph, show, inputs), und die Ausführung übernimmt der Standard der Build-Richtlinie. Erreicht das Kind als SEMIO_BUILD_TOOL, verschachtelte Tasks erben sie; nx erreicht es zusätzlich als --tool=nx, was als Nennen zählt." } },
+     { "flag": "--workers", "input": "workers", "environment": "SEMIO_BUILD_WORKERS", "description": { "en": "Run actions in persistent workers (on) or one process each (off); otherwise the worker policy. Reaches the child as SEMIO_BUILD_WORKERS.", "de": "Aktionen in persistenten Workern (on) oder je in einem Prozess (off) ausführen; sonst die Worker-Richtlinie. Erreicht das Kind als SEMIO_BUILD_WORKERS." } },
+     { "flag": "--language", "input": "language", "environment": "SEMIO_LANGUAGE", "description": { "en": "Language of the texts the child prints (en or de). No language is assumed: without it the child resolves SEMIO_LANGUAGE, then the locale, and refuses when none resolves.", "de": "Sprache der Texte, die das Kind ausgibt (en oder de). Es wird keine Sprache angenommen: ohne Angabe bestimmt das Kind SEMIO_LANGUAGE, dann die Locale, und verweigert sich, wenn keine bestimmt werden kann." } }
+   ],
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧬️schema/🏗️build-surface.json
+@@ -155,7 +155,7 @@
+             "type": "object",
+             "additionalProperties": false,
+             "required": ["flag", "input", "environment", "description"],
+-            "properties": { "flag": { "$ref": "#/$defs/FlagName" }, "input": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "environment": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": { "$ref": "#/$defs/Text" } }
++            "properties": { "namedBy": { "description": "Values that reach the child as the flag too, at the head of its command line: a backend that is set up only when a command line names it takes the argument as the caller naming it.", "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }, "flag": { "$ref": "#/$defs/FlagName" }, "input": { "type": "string", "pattern": "^[a-z][a-z0-9_]*$" }, "environment": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": { "$ref": "#/$defs/Text" } }
+           }
+         },
+         "omittedFlags": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["flag", "reason"], "properties": { "flag": { "$ref": "#/$defs/FlagName" }, "reason": { "$ref": "#/$defs/Text" } } } },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧷️invocation/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧷️invocation/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧷️invocation/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧷️invocation/🦀️.rs
+@@ -98,6 +98,7 @@
+         }
+         if !self.priority.is_empty() { invocation.environment.insert(policy.priority.variable.clone(), self.priority.clone()); }
+         let mut flags = Vec::new();
++        let mut named = Vec::new();
+         let mut trailing = Vec::new();
+         let limit = policy.limits.max_argument_bytes;
+         for input in &self.inputs {
+@@ -169,6 +170,7 @@
+                         invocation.argv.push(value + &input.suffix);
+                     } else if !input.variable.is_empty() {
+                         if input.flag == "--tool" { invocation.build_tool.clone_from(&value); }
++                        if self.remote.is_none() && input.named_by.contains(&value) { named.push(format!("{}={value}", input.flag)); }
+                         invocation.environment.insert(input.variable.clone(), value);
+                     } else if input.agent {
+                         invocation.agent = value;
+@@ -192,6 +194,7 @@
+         invocation.argv.extend(flags);
+         if self.remote.is_some() && !trailing.is_empty() { invocation.argv.push("--".into()); }
+         invocation.argv.extend(trailing);
++        invocation.argv.splice(0..0, named);
+         Ok(invocation)
+     }
+ }
+@@ -199,6 +202,17 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++    #[test]
++    fn a_named_tool_reaches_the_child_as_its_flag() {
++        let table: Value = serde_json::from_str(include_str!("../../📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔐️consent/🧪️tests/🔣️.json")).unwrap();
++        let surface = crate::BuildSurface::embedded().unwrap();
++        for case in table["requests"].as_array().unwrap() {
++            let Some(call) = case.get("mcp") else { continue; };
++            let tool = surface.tools.iter().find(|tool| tool.schema.name == call["tool"].as_str().unwrap()).unwrap();
++            let planned = tool.plan(&call["arguments"], &surface.policy).unwrap();
++            assert_eq!(serde_json::json!(planned.argv), case["argv"], "{}", case["name"]);
++        }
++    }
+     #[test]
+     fn neutral_build_invocations() {
+         let cases: Value = serde_json::from_str(include_str!("../🧪️tests/🧫️fixtures/🏗️build-surface.json")).unwrap();

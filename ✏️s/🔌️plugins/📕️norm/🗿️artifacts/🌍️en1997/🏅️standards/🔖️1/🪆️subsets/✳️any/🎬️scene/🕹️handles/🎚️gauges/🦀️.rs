@@ -2,7 +2,7 @@
 //! 🔗️ Handle laws: [`assert_handle_laws`](crate::scene::projection_kit::test_support::assert_handle_laws).
 
 use super::*;
-use crate::model::{Anchor, EmbeddedWall, Investigation, LabTest, LayerWater, Pile, PileGroup, RetainingWall, Slope, SoilLayer, SpreadFoundation, UpliftCase};
+use crate::model::{Anchor, EmbeddedWall, Investigation, LabTest, LayerWater, Pile, PileGroup, PileVariableAction, RetainingWall, Slope, SoilLayer, SpreadFoundation, UpliftCase};
 
 pub const STEPS_PER_METRE: f64 = 20.0;
 const PITCH: f64 = 0.4;
@@ -46,13 +46,13 @@ pub const RETAINING_WALLS: &[Gauge<RetainingWall>] = &[
 ];
 
 pub const EMBEDDED_WALLS: &[Gauge<EmbeddedWall>] = &[
-    gauge!("thickness", "thickness", |r| r.thickness, "m", 0.05, 0.05, 5.0, "Thickness of embedded wall", "Dicke der eingespannten Wand"),
-    gauge!("backfill-gamma", "backfillGamma", |r| r.backfill_gamma, "N/m3", 100.0, 0.0, 3.0e4, "Unit weight of ground at embedded wall", "Wichte des Bodens an der eingespannten Wand"),
-    gauge!("phi", "phiDeg", |r| r.phi_deg, "deg", 0.5, 0.0, ANGLE, "Friction angle of ground at embedded wall", "Reibungswinkel des Bodens an der eingespannten Wand"),
-    gauge!("delta-active", "deltaActiveDeg", |r| r.delta_active_deg, "deg", 0.5, 0.0, ANGLE, "Active wall friction angle of embedded wall", "Aktiver Wandreibungswinkel der eingespannten Wand"),
-    gauge!("delta-passive", "deltaPassiveDeg", |r| r.delta_passive_deg, "deg", 0.5, 0.0, ANGLE, "Passive wall friction angle of embedded wall", "Passiver Wandreibungswinkel der eingespannten Wand"),
-    gauge!("surcharge", "surcharge", |r| r.surcharge, "Pa", 1000.0, 0.0, STRESS, "Surcharge at embedded wall", "Auflast an der eingespannten Wand"),
-    gauge!("undrained-strength", "undrainedStrength", |r| r.undrained_strength, "Pa", 1000.0, 0.0, STRESS, "Undrained strength at embedded wall", "Undränierte Scherfestigkeit an der eingespannten Wand"),
+    gauge!("thickness", "thickness", |r| r.thickness, "m", 0.05, 0.05, 5.0, "Thickness of embedded wall", "Dicke der eingebetteten Wand"),
+    gauge!("backfill-gamma", "backfillGamma", |r| r.backfill_gamma, "N/m3", 100.0, 0.0, 3.0e4, "Unit weight of ground at embedded wall", "Wichte des Bodens an der eingebetteten Wand"),
+    gauge!("phi", "phiDeg", |r| r.phi_deg, "deg", 0.5, 0.0, ANGLE, "Friction angle of ground at embedded wall", "Reibungswinkel des Bodens an der eingebetteten Wand"),
+    gauge!("delta-active", "deltaActiveDeg", |r| r.delta_active_deg, "deg", 0.5, 0.0, ANGLE, "Active wall friction angle of embedded wall", "Aktiver Wandreibungswinkel der eingebetteten Wand"),
+    gauge!("delta-passive", "deltaPassiveDeg", |r| r.delta_passive_deg, "deg", 0.5, 0.0, ANGLE, "Passive wall friction angle of embedded wall", "Passiver Wandreibungswinkel der eingebetteten Wand"),
+    gauge!("surcharge", "surcharge", |r| r.surcharge, "Pa", 1000.0, 0.0, STRESS, "Surcharge at embedded wall", "Auflast an der eingebetteten Wand"),
+    gauge!("undrained-strength", "undrainedStrength", |r| r.undrained_strength, "Pa", 1000.0, 0.0, STRESS, "Undrained strength at embedded wall", "Undränierte Scherfestigkeit an der eingebetteten Wand"),
 ];
 
 pub const ANCHORS: &[Gauge<Anchor>] = &[
@@ -70,9 +70,7 @@ pub const PILES: &[Gauge<Pile>] = &[
     gauge!("unit-shaft-resistance", "unitShaftResistance", |r| r.unit_shaft_resistance, "Pa", 1000.0, 0.0, STRESS, "Unit shaft resistance of pile", "Mantelreibung des Pfahls"),
     gauge!("unit-base-resistance", "unitBaseResistance", |r| r.unit_base_resistance, "Pa", 100000.0, 0.0, STRESS, "Unit base resistance of pile", "Spitzendruck des Pfahls"),
     gauge!("compression-permanent", "compressionPermanent", |r| r.compression_permanent, "N", 1000.0, 0.0, FORCE, "Permanent compression on pile", "Ständige Druckkraft auf den Pfahl"),
-    gauge!("compression-variable", "compressionVariable", |r| r.compression_variable, "N", 1000.0, 0.0, FORCE, "Variable compression on pile", "Veränderliche Druckkraft auf den Pfahl"),
     gauge!("tension-permanent", "tensionPermanent", |r| r.tension_permanent, "N", 1000.0, 0.0, FORCE, "Permanent tension on pile", "Ständige Zugkraft auf den Pfahl"),
-    gauge!("tension-variable", "tensionVariable", |r| r.tension_variable, "N", 1000.0, 0.0, FORCE, "Variable tension on pile", "Veränderliche Zugkraft auf den Pfahl"),
     gauge!("bending-stiffness", "bendingStiffnessEi", |r| r.bending_stiffness_ei, "N*m2", 1.0e6, 0.0, OPEN, "Bending stiffness of pile", "Biegesteifigkeit des Pfahls"),
     gauge!("subgrade-modulus", "horizontalSubgradeModulus", |r| r.horizontal_subgrade_modulus, "N/m3", 1.0e5, 0.0, OPEN, "Horizontal subgrade modulus at pile", "Horizontaler Bettungsmodul am Pfahl"),
     gauge!("lateral-head-load", "lateralHeadLoad", |r| r.lateral_head_load, "N", 1000.0, 0.0, FORCE, "Lateral head load on pile", "Horizontale Kopflast auf den Pfahl"),
@@ -88,8 +86,13 @@ pub const PILES: &[Gauge<Pile>] = &[
     gauge!("hammer-efficiency", "hammerEfficiency", |r| r.hammer_efficiency, "-", 0.01, 0.0, 1.0, "Hammer efficiency at pile", "Wirkungsgrad des Bären am Pfahl"),
 ];
 
+pub const PILE_ACTIONS: &[Gauge<PileVariableAction>] = &[
+    gauge!("compression", "compression", |r| r.compression, "N", 1000.0, 0.0, FORCE, "Variable compression on pile", "Veränderliche Druckkraft auf den Pfahl"),
+    gauge!("tension", "tension", |r| r.tension, "N", 1000.0, 0.0, FORCE, "Variable tension on pile", "Veränderliche Zugkraft auf den Pfahl"),
+];
+
 pub const PILE_GROUPS: &[Gauge<PileGroup>] = &[
-    gauge!("cap-vertical", "capVertical", |r| r.cap_vertical, "N", 1000.0, 0.0, FORCE, "Vertical load on cap of group", "Vertikallast auf der Kopfplatte der Gruppe"),
+    gauge!("cap-vertical", "capVertical", |r| r.cap_vertical, "N", 1000.0, 0.0, FORCE, "Design vertical load V_d on cap of group", "Bemessungswert der Vertikallast V_d auf der Kopfplatte der Gruppe"),
     gauge!("cap-moment-x", "capMomentX", |r| r.cap_moment_x, "J", 1000.0, -FORCE, FORCE, "Moment about x on cap of group", "Moment um x auf der Kopfplatte der Gruppe"),
     gauge!("cap-moment-y", "capMomentY", |r| r.cap_moment_y, "J", 1000.0, -FORCE, FORCE, "Moment about y on cap of group", "Moment um y auf der Kopfplatte der Gruppe"),
     gauge!("single-resistance", "singleResistance", |r| r.single_resistance, "N", 1000.0, 0.0, FORCE, "Single-pile resistance of group", "Einzelpfahlwiderstand der Gruppe"),
@@ -165,6 +168,11 @@ pub fn coverage() -> Vec<(&'static str, Vec<&'static str>)> {
 
 /// 🎚️ The gauges of one row as handles: a rack of diamonds beside the entity, `at(i)` giving the anchor of the `i`-th.
 pub fn rack<T>(table: &[Gauge<T>], row: &T, collection: &str, id: &str, entity: &EntityRef, at: impl Fn(f64) -> Vec3, out: &mut Vec<Handle>) {
+    rack_row(table, row, &format!("{collection}[id={id}]"), id, entity, at, out);
+}
+
+/// 🎚️ The gauges of the row at `path`, a nested row included; `id` names the row in the grip ids and labels.
+pub fn rack_row<T>(table: &[Gauge<T>], row: &T, path: &str, id: &str, entity: &EntityRef, at: impl Fn(f64) -> Vec3, out: &mut Vec<Handle>) {
     let n = table.len() as f64;
     for (i, g) in table.iter().enumerate() {
         let base = (g.get)(row);
@@ -176,7 +184,7 @@ pub fn rack<T>(table: &[Gauge<T>], row: &T, collection: &str, id: &str, entity: 
                 kind: HandleKind::ScalarAlong { axis: Vec3::Z },
                 anchor: at((i as f64 - (n - 1.0) / 2.0) * PITCH),
                 style: GripStyle::Diamond,
-                writes: vec![write(format!("{collection}[id={id}].{}", g.field), base, k, g.unit, Some(g.step))],
+                writes: vec![write(format!("{path}.{}", g.field), base, k, g.unit, Some(g.step))],
                 limits: range(base, k, g.lo.min(base), g.hi.max(base)),
                 names: named(g.en, g.de, id),
             }

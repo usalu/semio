@@ -1,0 +1,47 @@
+[
+  {
+    "input": "0.",
+    "inRange": true,
+    "editable": true
+  },
+  {
+    "input": "-0.",
+    "inRange": true,
+    "editable": true
+  },
+  {
+    "input": "1.",
+    "inRange": true,
+    "editable": true
+  },
+  {
+    "input": "0.999999999999999999",
+    "inRange": true,
+    "editable": true
+  },
+  {
+    "input": "1.000000000000000001",
+    "inRange": false,
+    "editable": false
+  },
+  {
+    "input": "-0.000000000000000001",
+    "inRange": false,
+    "editable": false
+  },
+  {
+    "input": "0.0000000000000000001",
+    "inRange": true,
+    "editable": true
+  },
+  {
+    "input": "1.E-400",
+    "inRange": true,
+    "editable": false
+  },
+  {
+    "input": "1",
+    "inRange": true,
+    "editable": false
+  }
+]

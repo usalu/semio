@@ -1,0 +1,1 @@
+import "./main.css"; import logo from "./logo.svg"; document.body.dataset.logo=logo; document.body.dataset.resolved=new URL("./logo.svg", import.meta.url).href; document.querySelector("button")?.addEventListener("click",()=>import("./lazy.js"));

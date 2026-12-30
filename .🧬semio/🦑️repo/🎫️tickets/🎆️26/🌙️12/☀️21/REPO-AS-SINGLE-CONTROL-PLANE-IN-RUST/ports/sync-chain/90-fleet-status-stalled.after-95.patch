@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -743,6 +743,8 @@
+    if(report===undefined)say("fleet.verdict.silent");else await showFleet(report,say,"fleet.header",storeRoot,swept);
+    const readiness=await fleetStep("readiness",()=>readinessReportV1(storeRoot),signal,say);
+    if(readiness!==undefined)showReadiness(readiness,context,languages);
++   const stalled=await readFile(join(resolved.worktree,".cache","f","sets-stalled.json"),"utf8").then(text=>(JSON.parse(text) as {sets:StalledSetV1[]}).sets,(error:NodeJS.ErrnoException)=>{if(error.code!=="ENOENT")throw error;return [];});
++   sayStalled(stalled,say);
+   }
+   const blocked=await fleetStep("access",()=>listAccessV1(storeRoot),signal,say);
+   for(const item of blocked??[])say("fleet.access",{origin:item.originId,worktree:item.worktree,state:item.state});

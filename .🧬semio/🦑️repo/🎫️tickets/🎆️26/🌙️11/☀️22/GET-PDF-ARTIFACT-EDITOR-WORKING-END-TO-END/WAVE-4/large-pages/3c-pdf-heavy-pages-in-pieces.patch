@@ -1,0 +1,1052 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+index fa59145..5bbcd2b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -176,7 +176,7 @@ impl PdfNativeSaveProgram<PdfSnapshot> for ClassicPdfSaveProgram {
+         self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
+         if cx.should_yield() || cx.is_cancelled() { return Ok(PlanDecision::Pending); }
+         if self.writer.is_some() || self.sealed.is_some() { return Ok(PlanDecision::Ready); }
+-        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) { return Ok(PlanDecision::ReferenceRequired(SaveCause::Incomplete)); }
++        if snapshot.pages.iter().any(|page| page.pending().is_some()) || snapshot.objects.iter().any(|object| object.value.pending().is_some()) { return Ok(PlanDecision::ReferenceRequired(SaveCause::Incomplete)); }
+         if self.route == Route::Undecided {
+             self.signature = signature::inspect(&snapshot.objects);
+             self.route = if snapshot.encryption.is_some() { self.reference_wanted = true; Route::Sealed } else { match (self.original.clone(), self.document.clone()) {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+index 9065367..c79ae3f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -1836,7 +1836,8 @@ impl<A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation>> ArtifactCom
+             return Ok(ArtifactCommandWorkStep::Pending { stage: "authoring-yield", preview: b"" });
+         }
+         cx.consume_fuel(UNITS as u64);
+-        let snapshot = input.snapshot;
++        let shown = input.snapshot.without_unfinished_pages();
++        let snapshot: &PdfSnapshot = &shown;
+         let outcome: Result<ArtifactCommandWorkStep<A>, semio_plugin::Fault> = (|| {
+             let Fields { page, text, extra, width, height } = fields(payload, snapshot.pages.len() + usize::from(self.tool != "replace-page"))?;
+             if self.job.is_none() {
+@@ -1844,14 +1845,14 @@ impl<A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation>> ArtifactCom
+                     "extract-pages" => Job::Extract { groups: extra.split(';').map(str::trim).filter(|group| !group.is_empty()).map(str::to_string).enumerate().collect(), current: None, files: OutputBundle::default() },
+                     "replace-page" if text.is_empty() => {
+                         let mutations = replace_page_with(snapshot, page, "", "", width, height)?;
+-                        return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: mutations, ..Default::default() }));
++                        return Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(input.snapshot, mutations, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() }));
+                     }
+                     other => Job::Import(ImportJob::new(page, &text, &extra, other == "replace-page")),
+                 });
+             }
+             match self.job.as_mut().expect("authoring job") {
+                 Job::Import(job) => match job.advance(snapshot, UNITS, Some(&mut *cx))? {
+-                    Some(mutations) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(snapshot, mutations, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() })),
++                    Some(mutations) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { artifact_mutations: semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::in_pieces(input.snapshot, mutations, semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::PDF_PIECE_BYTES), ..Default::default() })),
+                     None => Ok(ArtifactCommandWorkStep::Progress { stage: job.stage(), preview: b"" }),
+                 },
+                 Job::Extract { groups, current, files } => {
+@@ -1862,7 +1863,7 @@ impl<A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation>> ArtifactCom
+                             };
+                             return Ok(ArtifactCommandWorkStep::CompleteDownload { download, ephemeral: Default::default() });
+                         };
+-                        let source = input.snapshot_owner.cloned().unwrap_or_else(|| std::sync::Arc::new(snapshot.clone()));
++                        let source = input.snapshot_owner.filter(|_| matches!(shown, std::borrow::Cow::Borrowed(_))).cloned().unwrap_or_else(|| std::sync::Arc::new(snapshot.clone()));
+                         *current = Some(ExtractJob::new(source, group)?);
+                     }
+                     let job = current.as_mut().expect("extract job");
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
+index aa554a6..2ae052e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
+@@ -116,7 +116,7 @@ impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactCommandWork<A> for CompareW
+             self.job = Some(CompareJob::new(value["text"].as_str().unwrap_or_default()));
+         }
+         let job = self.job.as_mut().expect("compare job");
+-        match job.advance(input.snapshot, Some(&mut *cx))? {
++        match job.advance(&input.snapshot.without_unfinished_pages(), Some(&mut *cx))? {
+             Some(report) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects: vec![show_comparison_effect(&report)], ..Default::default() })),
+             None => Ok(ArtifactCommandWorkStep::Progress { stage: job.stage(), preview: b"" }),
+         }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+index 64d599a..898c560 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -320,8 +320,19 @@ pub fn replacement_notice(locale: &str, replaced: usize, refused: usize, hidden:
+     message
+ }
+ 
++fn unfinished_removal(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Option<semio_plugin::Emit<PdfMutation>> {
++    if action != "edit-pages" || serde_json::from_str::<Value>(payload).ok()?.get("extra")?.as_str()? != REMOVE_UNFINISHED_PAGES {
++        return None;
++    }
++    let unfinished = snapshot.pages.iter().enumerate().rev().filter(|(_, page)| page.pending().is_some());
++    Some(semio_plugin::Emit { artifact_mutations: unfinished.map(|(index, _)| PdfMutation::RemovePage(RemovePage { index })).collect(), ..Default::default() })
++}
++
+ /// 🖱️ A page edit, or a canvas hit that redispatches selection and leaves the PDF unchanged.
+ pub fn emit_page_edit(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Result<semio_plugin::Emit<PdfMutation>, Fault> {
++    if let Some(emit) = unfinished_removal(snapshot, action, payload) { return Ok(emit); }
++    let shown = snapshot.without_unfinished_pages();
++    let snapshot: &PdfSnapshot = &shown;
+     if let Some(emit) = navigation_edit(snapshot, action, payload) { return emit; }
+     match action {
+         "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(semio_plugin::Emit::default()),
+@@ -444,6 +455,8 @@ pub fn select_text_by_default(definition: &mut semio_plugin::AppDefinition) {
+ 
+ /// 🗺️ The selectable nodes of the object domain: every page's paper with its objects as children, in reading order, so `selectAll` and range picks have something to enumerate (a `Flat` domain has no topology) and a pick of a paper id is still a member.
+ pub fn object_topology(snapshot: &PdfSnapshot) -> semio_plugin::InteractionTopology {
++    let shown = snapshot.without_unfinished_pages();
++    let snapshot: &PdfSnapshot = &shown;
+     let node = |id: String, parent: Option<String>| semio_plugin::TopologyNode { id, granularity: "object".into(), parent };
+     let mut ordered = Vec::new();
+     let mut all = objects(snapshot).into_iter().peekable();
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+index d173184..216350a 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+@@ -425,7 +425,8 @@ impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactCommandWork<A> for ExportWo
+         let Some(payload) = (self.payload)(input.command) else { return Err(Fault::from("pdf-export-command-mismatch").into()) };
+         if cx.fuel_remaining() < 1 { return Ok(ArtifactCommandWorkStep::Pending { stage: "export-yield", preview: b"" }); }
+         cx.consume_fuel(1);
+-        let snapshot = input.snapshot;
++        let shown = input.snapshot.without_unfinished_pages();
++        let snapshot: &PdfSnapshot = &shown;
+         if let Some(images) = self.images.as_mut() {
+             if !images.step(snapshot) {
+                 return Ok(ArtifactCommandWorkStep::Progress { stage: "export-images", preview: b"" });
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
+index b54c496..635b342 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
+@@ -66,8 +66,8 @@ pub fn signature_edit(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Op
+         let field = |key: &str| value.get(key).and_then(Value::as_str).unwrap_or("");
+         let number = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+         let page = value.get("page").and_then(Value::as_u64).unwrap_or(1).max(1);
+-        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
+-            return Err(refuse(PdfFault::SignIncomplete, "the document holds an incomplete object"));
++        if snapshot.pages.iter().any(|page| page.pending().is_some()) || snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
++            return Err(refuse(PdfFault::SignIncomplete, "the document holds an incomplete page or object"));
+         }
+         let effects = |effects| Ok(semio_plugin::Emit { effects, ..Default::default() });
+         let file = field("text");
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
+index e4997e6..9c2082f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🖼️thumbnails/🦀️.rs
+@@ -12,6 +12,8 @@ pub const THUMBNAILS_BODY_KEY: &str = "pdf.thumbnails";
+ pub const THUMBNAIL_EDGE: f64 = 96.0;
+ /// 🖐️ The drag payload key; the framework merges a drop's payload into the drop action's arguments, so a dragged page arrives as the `page` argument of `move-page`.
+ pub const THUMBNAIL_DRAG_KEY: &str = "page";
++/// 🧹️ The `edit-pages` operation that removes the pages a lost connection or a closed tab left unfinished.
++pub const REMOVE_UNFINISHED_PAGES: &str = "remove-unfinished";
+ 
+ /// 🪟 The thumbnail strip window.
+ pub fn thumbnails_window_definition() -> WindowKindDefinition {
+@@ -118,6 +120,9 @@ pub fn render_thumbnail_strip(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>,
+ #[allow(clippy::too_many_arguments)]
+ pub fn render_thumbnail_strip_marked(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, controller_id: &str, object_domain: &str, locale: Locale, selected: &[String], picture: &mut dyn FnMut(usize) -> Option<std::rc::Rc<str>>, peers: &dyn Fn(usize) -> Vec<String>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let action = |name: &str| ActionId::try_v1(controller_id, name).ok_or_else(|| error("pdf.thumbnails.action"));
++    let shown = snapshot.without_unfinished_pages();
++    let unfinished = snapshot.pages.len() - shown.pages.len();
++    let snapshot: &PdfSnapshot = &shown;
+     let count = snapshot.pages.len();
+     let title = ui::Label(UiText::clipped(&label(locale, "Pages", "Seiten")));
+     let mut published = 0;
+@@ -162,6 +167,9 @@ pub fn render_thumbnail_strip_marked(snapshot: &PdfSnapshot, windows: &TreeWindo
+         row.try_build().map_err(|_| error("pdf.thumbnails.entry"))
+     })? };
+     let mut tree = semio_ui_contract::tree().try_id("pdf-thumbnails").map_err(|_| error("pdf.thumbnails.root-id"))?.try_child(section).map_err(|_| error("pdf.thumbnails.section"))?;
++    if unfinished > 0 {
++        tree = tree.try_child(unfinished_actions(controller_id, unfinished, locale)?).map_err(|_| error("pdf.thumbnails.section"))?;
++    }
+     let chosen = selected_pages(selected, count);
+     if !chosen.is_empty() {
+         tree = tree.try_child(selection_actions(controller_id, &chosen, locale)?).map_err(|_| error("pdf.thumbnails.section"))?;
+@@ -215,6 +223,19 @@ pub fn selected_pages(selected: &[String], count: usize) -> Vec<usize> {
+     pages
+ }
+ 
++fn unfinished_actions(controller_id: &str, unfinished: usize, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let title = ui::Label(UiText::clipped(&label(locale, "Unfinished pages, not shown or saved", "Unfertige Seiten, nicht angezeigt oder gespeichert")));
++    let mut arguments = UiMapBuilder::try_new().ok_or_else(|| error("pdf.thumbnails.args"))?;
++    for (key, value) in [("extra", REMOVE_UNFINISHED_PAGES), ("text", "1")] {
++        arguments.try_insert(key.to_owned(), UiValue::Text(UiText::try_from_str(value).ok_or_else(|| error("pdf.thumbnails.args"))?)).map_err(|_| error("pdf.thumbnails.args"))?;
++    }
++    let action = ActionId::try_v1(controller_id, "edit-pages").ok_or_else(|| error("pdf.thumbnails.action"))?;
++    let row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&format!("{} ({unfinished})", label(locale, "Remove unfinished pages", "Unfertige Seiten entfernen"))))).try_id("pdf-thumbnails-remove-unfinished").map_err(|_| error("pdf.thumbnails.entry-id"))?
++        .target(semio_plugin::activation_target((action, Some(UiValue::Map(arguments.finish()))))?)
++        .try_build().map_err(|_| error("pdf.thumbnails.entry"))?;
++    semio_ui_contract::tree_section(title).try_id("pdf-thumbnails-unfinished").map_err(|_| error("pdf.thumbnails.section-id"))?.default_open(true).try_child(row).map_err(|_| error("pdf.thumbnails.child"))?.try_build().map_err(|_| error("pdf.thumbnails.section"))
++}
++
+ fn selection_actions(controller_id: &str, chosen: &[usize], locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let pages = chosen.iter().map(|page| page_number(*page).to_string()).collect::<Vec<_>>().join(",");
+     let title = format!("{} {pages}", label(locale, "Selected pages", "Ausgewählte Seiten"));
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs
+index 3870d28..7003729 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs
+@@ -357,6 +357,33 @@ fn extract_and_pick_actions_emit_download_and_picker_effects() {
+     assert!(emit_page_edit(&source, "extract-pages", &json!({ "extra": "9" }).to_string()).is_err());
+ }
+ 
++/// 🏋️ LAW: a heavy page is duplicated, imported and deleted through the page actions in pieces, and what an interrupted edit leaves behind
++/// is neither counted nor saved and goes away with one action.
++#[test]
++fn a_heavy_page_travels_in_pieces_through_the_page_actions() {
++    use crate::standards::v1_7::subsets::base::schema::mutations::{in_pieces, PdfMutation, PDF_PIECE_BYTES};
++    let mut held = destination_document();
++    held.pages[1].content = (0..40_000).map(|at| PdfOp::LineTo { x: (at % 997) as f64 + 0.125, y: 1.0 }).collect::<Vec<_>>().into();
++    let act = |snapshot: &PdfSnapshot, action: &str, payload: Value| in_pieces(snapshot, emit_page_edit(snapshot, action, &payload.to_string()).unwrap().artifact_mutations, PDF_PIECE_BYTES);
++    let apply = |snapshot: &PdfSnapshot, mutations: &[PdfMutation]| {
++        let mut next = snapshot.clone();
++        mutations.iter().for_each(|mutation| {
++            apply_pdf_mutation(&mut next, mutation);
++        });
++        next
++    };
++    let duplicate = act(&held, "edit-pages", json!({ "extra": "duplicate", "text": "2" }));
++    let doubled = apply(&held, &duplicate);
++    assert_eq!((doubled.pages.len(), &doubled.pages[2].content), (3, &held.pages[1].content));
++    let delete = act(&held, "edit-pages", json!({ "extra": "delete", "text": "2" }));
++    assert_eq!(apply(&held, &delete).pages, vec![held.pages[0].clone()]);
++    let torn = apply(&held, &duplicate[..3]);
++    assert_eq!(torn.pages.len(), 3);
++    assert_eq!(torn.without_unfinished_pages().pages, held.pages);
++    assert_eq!(encode_pdf(&torn).unwrap(), encode_pdf(&held).unwrap());
++    assert_eq!(apply(&torn, &act(&torn, "edit-pages", json!({ "extra": REMOVE_UNFINISHED_PAGES, "text": "1" }))), held);
++}
++
+ #[test]
+ fn authoring_actions_are_declared_with_english_and_german_labels() {
+     let edits = edit_command_definitions();
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
+index d36c211..fd8af63 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs
+@@ -64,6 +64,8 @@ impl protocol::OpBinary for PdfReaderCommand {
+ 
+ /// 🧮️ What one read-only verb does: the next view, if it changes, and the host effects.
+ pub fn read_step(snapshot: &PdfSnapshot, current: &ViewState, revision: Option<u64>, command: &PdfReaderCommand) -> Result<(Option<ViewState>, Vec<semio_plugin::Effect>), Fault> {
++    let shown = snapshot.without_unfinished_pages();
++    let snapshot: &PdfSnapshot = &shown;
+     let action = command.action.as_str();
+     let value: serde_json::Value = serde_json::from_str(&command.payload).map_err(|_| Fault::from("pdf-view-payload-invalid"))?;
+     let followed = |target: Option<page::FollowTarget>| target.map_or((None, Vec::new()), |target| crate::work::followed(snapshot, current, target));
+@@ -245,6 +247,8 @@ where
+ 
+ /// 🖼️ The bodies of a read-only PDF host: the shared page painter, controls, thumbnails, text layer, outline, layers and attachments without any edit; `None` for any other body.
+ pub fn render_reader_body(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> semio_plugin::UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, interaction: Option<&semio_plugin::app::InteractionView<'_>>) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
++    let shown = snapshot.without_unfinished_pages();
++    let snapshot: &PdfSnapshot = &shown;
+     let held = PdfViewTransient { placement: page::TEXT_TOOL.into(), ..transient.cloned().unwrap_or_default() };
+     let transient = Some(&held);
+     let text = interaction.map_or(&[][..], |interaction| interaction.selection(page::TEXT_DOMAIN).ids.as_slice());
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+index 6a1295a..cf40741 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+@@ -167,7 +167,8 @@ where
+             }
+             let (action, payload) = input.command.view_edit().ok_or_else(|| Fault::from("pdf-view-route-mismatch"))?;
+             let value: serde_json::Value = serde_json::from_str(payload).map_err(|_| Fault::from("pdf-view-payload-invalid"))?;
+-            let page_model = (self.lens)(input.snapshot)?;
++            let lifted = (self.lens)(input.snapshot)?;
++            let page_model = lifted.without_unfinished_pages();
+             if action == page::CHECK_SIGNATURES {
+                 let effects = checked_signatures(&page_model, revision_key(&input.operation.canonical_base_revision), &value);
+                 let ui_scope = semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![page::SIGNATURES_BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false };
+@@ -421,15 +422,16 @@ where
+             let (_, payload) = input.command.view_edit().ok_or_else(|| Fault::from("pdf-pointer-route-mismatch"))?;
+             let view = input.context.map(|context| view_state(context.transient.as_ref())).unwrap_or_default();
+             let selected = input.interaction.selection.get(page::OBJECT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
+-            if let Some(target) = page::followed_link(input.snapshot, &view, self.tool_id, payload)? {
+-                let (next, effects) = followed(input.snapshot, &view, target);
++            let shown = input.snapshot.without_unfinished_pages();
++            if let Some(target) = page::followed_link(&shown, &view, self.tool_id, payload)? {
++                let (next, effects) = followed(&shown, &view, target);
+                 let emit = Emit { effects, ..Default::default() };
+                 return Ok(match next {
+                     Some(next) => ArtifactCommandWorkStep::CompleteWithEphemeral { emit, ephemeral: EphemeralEmit { transient: vec![PdfViewTransientMutation::SetView(set_view(&next))], ..Default::default() } },
+                     None => ArtifactCommandWorkStep::Complete(emit),
+                 });
+             }
+-            let step = page::pointer_step(input.snapshot, selected, &view, self.tool_id, payload)?;
++            let step = page::pointer_step(&shown, selected, &view, self.tool_id, payload)?;
+             let mut effects = step.effects;
+             if !step.changes.is_empty() {
+                 effects.push(window_action(PAGE_EDIT_REQUEST, page::WINDOW_KIND_ID, "transform-objects", page::change_args(&step.changes)));
+@@ -499,7 +501,8 @@ where
+             }
+             let (action, payload) = input.command.view_edit().ok_or_else(|| Fault::from("pdf-presence-route-mismatch"))?;
+             let value: serde_json::Value = serde_json::from_str(payload).map_err(|_| Fault::from("pdf-presence-payload-invalid"))?;
+-            let page_model = (self.lens)(input.snapshot)?;
++            let lifted = (self.lens)(input.snapshot)?;
++            let page_model = lifted.without_unfinished_pages();
+             let intent = presence_intent(action, &value, page_model.pages.len()).map_err(page::page_fault)?.ok_or_else(|| Fault::from("pdf-presence-route-mismatch"))?;
+             let presence = local_presence(input).follow(&page_model, &intent);
+             Ok(ArtifactCommandWorkStep::CompleteWithEphemeral { emit: Emit::default(), ephemeral: EphemeralEmit { presence, ..Default::default() } })
+@@ -572,6 +575,8 @@ pub fn render_page_body_of(body_key: &str, snapshot: &PdfSnapshot, revision: &dy
+ /// 👥️ [`render_page_body_of`] with the collaborators supplied by `samples` from the interaction view; editors that receive typed presence pass [`typed_samples`] here.
+ #[allow(clippy::too_many_arguments)]
+ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, interaction: Option<&semio_plugin::app::InteractionView<'_>>, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, main: MainRender, samples: &dyn Fn(&semio_plugin::app::InteractionView<'_>) -> Vec<PeerSample>) -> Option<UiAssemblyResult<ComponentTree>> {
++    let (held, shown) = (snapshot, snapshot.without_unfinished_pages());
++    let snapshot: &PdfSnapshot = &shown;
+     let selected = interaction.map_or(&[][..], |interaction| interaction.selection(page::OBJECT_DOMAIN).ids.as_slice());
+     let peers = || interaction.map_or_else(PeerBoard::default, |interaction| PeerBoard::of_samples(samples(interaction)));
+     let built = match body_key {
+@@ -596,7 +601,7 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision:
+         page::VIEW_CONTROLS_BODY_KEY => return Some(render_view_body(snapshot, revision, controller, transient, true, &page::PLACEMENT_KINDS, locale)),
+         page::THUMBNAILS_BODY_KEY => {
+             let overlay = peers().overlay(0, 0);
+-            page::render_thumbnail_strip_marked(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, page::OBJECT_DOMAIN, locale, selected, &mut page::page_pictures(snapshot, &page::PageSheet::of(snapshot, &transient.map(view_state).unwrap_or_default()), &transient.map(view_state).unwrap_or_default().layers), &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
++            page::render_thumbnail_strip_marked(held, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, page::OBJECT_DOMAIN, locale, selected, &mut page::page_pictures(snapshot, &page::PageSheet::of(snapshot, &transient.map(view_state).unwrap_or_default()), &transient.map(view_state).unwrap_or_default().layers), &|page| overlay.on_page(page as u32).iter().map(|mark| mark.caption(locale)).collect())
+         }
+         page::TEXT_LAYER_BODY_KEY => {
+             let hovered = interaction.and_then(|interaction| interaction.hover(page::OBJECT_DOMAIN, "pointer").ids.first().map(String::as_str));
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
+index ea1a738..e477541 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
+@@ -35,12 +35,13 @@ pub fn encode_pdf_forgetting(snapshot: &PdfSnapshot, options: &EncodeOptions) ->
+     PreparedPdfGraph::prepare(&settled(snapshot), options, false)?.serialize()
+ }
+ 
+-/// 🚧️ The snapshot a file is written from: an object whose bytes are not all there is not part of the document.
++/// 🚧️ The snapshot a file is written from: a page or an object that is not all there is not part of the document.
+ fn settled(snapshot: &PdfSnapshot) -> Cow<'_, PdfSnapshot> {
+-    if !snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
+-        return Cow::Borrowed(snapshot);
++    let shown = snapshot.without_unfinished_pages();
++    if !shown.objects.iter().any(|object| object.value.pending().is_some()) {
++        return shown;
+     }
+-    let mut settled = snapshot.clone();
++    let mut settled = shown.into_owned();
+     settled.objects.retain(|object| object.value.pending().is_none());
+     Cow::Owned(settled)
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📃️page-model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📃️page-model/🦀️.rs
+index 995c9b6..8473127 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📃️page-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📃️page-model/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::annotations_and_forms::PdfAnnotation;
+ use semio_s_artifact_stdio_pdf_model_graphics::{PdfContent, PdfOp, PdfTextArrayItem, PdfTextString, PdfTransparencyGroup};
+-use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfRect};
++use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfObject, PdfRect};
+ 
+ //#region 🔖️PageModel
+ /// 📄️ One page (§7.7.3.3, Table 30) -- inherited `/MediaBox`/`/CropBox`/`/Rotate` already
+@@ -82,6 +82,10 @@ impl PdfPage {
+     pub fn height(&self) -> f64 {
+         self.media_box[3] - self.media_box[1]
+     }
++    /// 🚧️ The number of operators and the SHA-256 a page whose program is not all there waits for; while it is marked the page counts as absent.
++    pub fn pending(&self) -> Option<(usize, &[u8])> {
++        PdfObject::pending_in(&self.extra)
++    }
+     /// 🔤️ The Unicode text this page shows, in painting order — every `Text` operand of every
+     /// text-showing operator, lines separated where the stream starts a new line.
+     pub fn text(&self) -> String {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs
+index 37341c0..9651fd6 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/🦀️.rs
+@@ -334,12 +334,22 @@ impl PdfObject {
+     /// 📏️ The complete length and SHA-256 an incomplete stream is waiting for.
+     pub fn pending(&self) -> Option<(usize, &[u8])> {
+         let PdfObject::Stream { dict, .. } = self else { return None };
+-        let PdfObject::Dict(mark) = &dict.iter().find(|entry| entry.key == Self::PENDING_KEY)?.value else { return None };
++        Self::pending_in(dict)
++    }
++
++    /// 🏷️ The length and SHA-256 the mark among `entries` announces, of a stream dictionary or a page dictionary.
++    pub fn pending_in(entries: &[PdfDictEntry]) -> Option<(usize, &[u8])> {
++        let PdfObject::Dict(mark) = &entries.iter().find(|entry| entry.key == Self::PENDING_KEY)?.value else { return None };
+         match (mark.iter().find(|entry| entry.key == "Length").map(|entry| &entry.value), mark.iter().find(|entry| entry.key == "Digest").map(|entry| &entry.value)) {
+             (Some(PdfObject::Int(length)), Some(PdfObject::Str(digest))) => usize::try_from(*length).ok().map(|length| (length, digest.as_slice())),
+             _ => None,
+         }
+     }
++
++    /// 🔖️ The mark of something that waits for `length` items with `digest`.
++    pub fn pending_entry(length: usize, digest: Vec<u8>) -> PdfDictEntry {
++        PdfDictEntry::new(Self::PENDING_KEY, PdfObject::Dict(vec![PdfDictEntry::new("Length", PdfObject::Int(length as i64)), PdfDictEntry::new("Digest", PdfObject::Str(digest))]))
++    }
+ }
+ 
+ /// 🗄️ One `N G obj ... endobj` indirect object, keyed by its `id`.
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
+index 8a1cc7a..03740ba 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
+@@ -16,6 +16,7 @@
+ //! Native lexical choices and encoded stream representations never enter the typed lanes.
+ 
+ use framework_schema::ArtifactSchema;
++use std::borrow::Cow;
+ use crate::standards::v1_7::subsets::base::schema::stream_roles::PdfAdmittedStreamRole;
+ 
+ pub use semio_s_artifact_stdio_pdf_model::standards::v1_7::subsets::base::schema::snapshot::model;
+@@ -143,6 +144,16 @@ impl Default for PdfSnapshot {
+ }
+ 
+ impl PdfSnapshot {
++    /// 🚧️ The document as it is shown and written: without the pages that are still arriving or leaving. They stand last, so every
++    /// other page keeps its index.
++    pub fn without_unfinished_pages(&self) -> Cow<'_, PdfSnapshot> {
++        if self.pages.iter().all(|page| page.pending().is_none()) {
++            return Cow::Borrowed(self);
++        }
++        let mut shown = self.clone();
++        shown.pages.retain(|page| page.pending().is_none());
++        Cow::Owned(shown)
++    }
+     pub fn font(&self, id: &str) -> Option<&PdfFont> {
+         self.fonts.iter().find(|font| font.id == id)
+     }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs
+index ce5bc29..fdc0b01 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🦀️.rs
+@@ -95,6 +95,15 @@ impl SetPageContent {
+         }
+     }
+ 
++    /// 🚰️ A write that fills or empties an unfinished page. It names no digest: the page's mark holds the one that is checked when the mark is taken away.
++    pub fn filling(index: usize, at: usize, remove: usize, insert: PdfContent) -> Self {
++        Self { index, base: String::new(), result: String::new(), splices: vec![PdfContentSplice { at, remove, insert }] }
++    }
++
++    fn fills(&self, page: &PdfPage) -> bool {
++        self.base.is_empty() && self.result.is_empty() && page.pending().is_some()
++    }
++
+     /// 🔀️ The write that turns page `index`'s program `held` into `content`.
+     pub fn between(index: usize, held: &PdfContent, content: &PdfContent) -> Self {
+         Self { index, base: content_digest(held), result: content_digest(content), splices: content_splices(held, content) }
+@@ -142,22 +151,24 @@ where
+         let Some(page) = base.pages.get(self.index) else {
+             return MutationOutcome::error("mutation.target-missing", format!("Page {} does not exist.", self.index), [self.index.to_string()]);
+         };
+-        let held = content_digest(&page.content);
+-        if held == self.result {
++        let filling = self.fills(page);
++        let held = if filling { String::new() } else { content_digest(&page.content) };
++        if !filling && held == self.result {
+             return diff::outcome_over(base, PdfDiff::default());
+         }
+-        if held != self.base || !fits(&self.splices, page.content.len()) {
++        if (!filling && held != self.base) || !fits(&self.splices, page.content.len()) {
+             return MutationOutcome::error("mutation.target-mismatch", format!("page {} content changed since this edit was made", self.index), [self.index.to_string()]);
+         }
+         diff::outcome_over(base, diff::diff_splice_page_content(self.index, self.splices.iter().map(|splice| (splice.at, splice.remove, &splice.insert))))
+     }
+     fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+         let Some(page) = base.pages.get(self.index) else { return Ok(Vec::new()) };
+-        let held = content_digest(&page.content);
+-        if held == self.result {
++        let filling = self.fills(page);
++        let held = if filling { String::new() } else { content_digest(&page.content) };
++        if !filling && held == self.result {
+             return Ok(vec![Op::from(SetPageContent { index: self.index, base: held.clone(), result: held, splices: Vec::new() })]);
+         }
+-        if held != self.base || !fits(&self.splices, page.content.len()) {
++        if (!filling && held != self.base) || !fits(&self.splices, page.content.len()) {
+             return Ok(Vec::new());
+         }
+         let (mut removed, mut inserted) = (0, 0);
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json
+index fceaac8..38e2921 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json
+@@ -44,8 +44,8 @@
+           "de": "Prüfsumme des Ausgangsinhalts"
+         },
+         "description": {
+-          "en": "SHA-256 of the page content this write was made against; a write over other content is refused.",
+-          "de": "SHA-256 des Seiteninhalts, auf dem diese Änderung beruht; über anderem Inhalt wird sie abgelehnt."
++          "en": "SHA-256 of the page content this write was made against; a write over other content is refused. Empty, together with the result, for a write that fills or empties an unfinished page.",
++          "de": "SHA-256 des Seiteninhalts, auf dem diese Änderung beruht; über anderem Inhalt wird sie abgelehnt. Leer, zusammen mit dem Ergebnis, bei einer Änderung, die eine unfertige Seite füllt oder leert."
+         },
+         "group": "target",
+         "order": 15
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔀️move-page/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔀️move-page/🦀️.rs
+index a8ca009..ee2743e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔀️move-page/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔀️move-page/🦀️.rs
+@@ -14,6 +14,13 @@ pub struct MovePage {
+     pub to: usize,
+ }
+ 
++impl MovePage {
++    /// 🚧️ Whether this move would take an unfinished page away from the end, where the other pages' indices do not depend on it.
++    fn strays(&self, base: &PdfSnapshot) -> bool {
++        base.pages.get(self.from).is_some_and(|page| page.pending().is_some()) && self.to < base.pages.len() - 1
++    }
++}
++
+ impl<Op> MutationKind<PdfSnapshot, Op> for MovePage
+ where
+     Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<MovePage>,
+@@ -34,11 +41,14 @@ where
+     Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<MovePage>,
+ {
+     fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        if self.strays(base) {
++            return MutationOutcome::error("mutation.target-mismatch", format!("page {} is not complete and stays last", self.from), [self.from.to_string()]);
++        }
+         MutationOutcome::new(diff::diff_move_page(base, self.from, self.to))
+     }
+     fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+     Ok((|| {
+-        if base.pages.get(self.from).is_none() {
++        if base.pages.get(self.from).is_none() || self.strays(base) {
+             Vec::new()
+         } else {
+             vec![Op::from(MovePage { from: self.to.min(base.pages.len().saturating_sub(1)), to: self.from })]
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+index f17a749..38d14d6 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -8,7 +8,7 @@
+ //! with the retained COS lanes' object/dict/trailer edits kept as they were.
+ 
+ use crate::standards::v1_7::subsets::base::schema::diff::{PdfDiff, PdfPageBox};
+-use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfObject, PdfPage, PdfSnapshot};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{pdf_content, ObjRef, PdfContent, PdfObject, PdfPage, PdfSnapshot};
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_stdio_contract::editing::{EditRules, EntityRule, InsertRule, RemoveRule, Selector, SnapshotEditEvent};
+@@ -630,16 +630,21 @@ fn page_lane(snapshot: &PdfSnapshot, rest: &[String], edit: Edit) -> Result<Vec<
+     Ok(page_edits(index, held, &decode(value)?))
+ }
+ 
+-/// 📏️ The largest run of stream bytes one operation carries; with its inverse it stays below the backbone bound.
++/// 📏️ The largest run of stream bytes, or of spelled page program, one operation carries; with its inverse it stays below the backbone bound.
+ pub const PDF_PIECE_BYTES: usize = 110_000;
+ 
+ /// 🧩️ `mutations` against `snapshot` with every stream above `piece` bytes travelling as several operations of the same edit: an insertion
+ /// creates the object with its first piece and appends the rest, a removal cuts the pieces from the end and removes what is left. Object
+ /// removals come after every other operation of the edit, so whatever drops a reference has done so before the first byte is cut.
++///
++/// A page above `piece` bytes travels the same way while it is marked unfinished, which makes it absent from the document: an arriving
++/// page is appended bare and marked, filled, unmarked and moved into place; a leaving page is moved to the end and marked at once, and
++/// cut and removed behind every other page operation of the edit.
+ pub fn in_pieces(snapshot: &PdfSnapshot, mutations: Vec<PdfMutation>, piece: usize) -> Vec<PdfMutation> {
+     let held = |id: ObjRef| snapshot.objects.iter().position(|object| object.id == id);
+     let mut pieces = Vec::with_capacity(mutations.len());
+     let mut removals = Vec::new();
++    let mut pages = PagesInPieces::of(snapshot, &mutations, piece);
+     for mutation in mutations {
+         match mutation {
+             PdfMutation::InsertObject(insert) => insert_in_pieces(&mut pieces, insert, piece),
+@@ -657,13 +662,170 @@ pub fn in_pieces(snapshot: &PdfSnapshot, mutations: Vec<PdfMutation>, piece: usi
+                 }
+                 insert_in_pieces(&mut pieces, InsertObject { id: set.id, value: set.value, index: at.or(set.index), admitted_stream_roles: set.admitted_stream_roles }, piece);
+             }
+-            other => pieces.push(other),
++            other => pages.place(&mut pieces, other),
+         }
+     }
++    pages.finish(&mut pieces);
+     pieces.extend(removals);
+     pieces
+ }
+ 
++/// 📚️ The page list as the edit being cut leaves it, followed only when the edit brings or drops a whole page.
++struct PagesInPieces {
++    pages: Option<Vec<PdfPage>>,
++    leaving: usize,
++    piece: usize,
++}
++
++impl PagesInPieces {
++    fn of(snapshot: &PdfSnapshot, mutations: &[PdfMutation], piece: usize) -> Self {
++        let whole = mutations.iter().any(|mutation| matches!(mutation, PdfMutation::InsertPage(_) | PdfMutation::RemovePage(_) | PdfMutation::ReplacePage(_)));
++        Self { pages: whole.then(|| snapshot.pages.clone()), leaving: 0, piece }
++    }
++
++    fn place(&mut self, out: &mut Vec<PdfMutation>, mutation: PdfMutation) {
++        let piece = self.piece;
++        let Some(pages) = &mut self.pages else { return out.push(mutation) };
++        match mutation {
++            PdfMutation::InsertPage(insert) => arrive(out, pages, insert, piece),
++            PdfMutation::RemovePage(remove) if pages.get(remove.index).is_some_and(|page| heavy(page, piece)) => {
++                leave(out, pages, remove.index);
++                self.leaving += 1;
++            }
++            PdfMutation::ReplacePage(replace) if pages.get(replace.index).is_some_and(|held| heavy(held, piece) || heavy(&replace.page, piece)) => {
++                leave(out, pages, replace.index);
++                self.leaving += 1;
++                arrive(out, pages, InsertPage { index: replace.index, page: replace.page }, piece);
++            }
++            other => {
++                follow(pages, &other);
++                out.push(other);
++            }
++        }
++    }
++
++    /// ✂️ Cuts and removes the leaving pages, which stand last, the last one first.
++    fn finish(self, out: &mut Vec<PdfMutation>) {
++        let Some(mut pages) = self.pages else { return };
++        for _ in 0..self.leaving {
++            let Some(page) = pages.pop() else { return };
++            let index = pages.len();
++            out.extend((0..page.annotations.len()).rev().map(|at| PdfMutation::RemoveAnnotation(RemoveAnnotation { index, at })));
++            let mut at = page.content.len();
++            for run in content_runs(&page.content, self.piece).into_iter().rev() {
++                at -= run.len();
++                out.push(PdfMutation::SetPageContent(SetPageContent::filling(index, at, run.len(), PdfContent::default())));
++            }
++            out.push(PdfMutation::RemovePage(RemovePage { index }));
++        }
++    }
++}
++
++fn heavy(page: &PdfPage, piece: usize) -> bool {
++    semio_framework_pack_json::to_json_string(&page.content).len() + semio_framework_pack_json::to_json_string(&page.annotations).len() > piece
++}
++
++fn content_runs(content: &PdfContent, piece: usize) -> Vec<PdfContent> {
++    let (mut runs, mut run, mut size) = (Vec::new(), Vec::new(), 0);
++    for operator in content {
++        let next = semio_framework_pack_json::to_json_string(operator).len() + 1;
++        if size + next > piece && !run.is_empty() {
++            runs.push(pdf_content(std::mem::take(&mut run)));
++            size = 0;
++        }
++        size += next;
++        run.push(operator.clone());
++    }
++    if !run.is_empty() {
++        runs.push(pdf_content(run));
++    }
++    runs
++}
++
++fn arrive(out: &mut Vec<PdfMutation>, pages: &mut Vec<PdfPage>, insert: InsertPage, piece: usize) {
++    let end = pages.len();
++    let to = insert.index.min(end);
++    if !heavy(&insert.page, piece) {
++        pages.insert(to, insert.page.clone());
++        return out.push(PdfMutation::InsertPage(insert));
++    }
++    let page = insert.page;
++    let mut bare = page.clone();
++    bare.content = PdfContent::default();
++    bare.annotations.clear();
++    PdfPageAttributes::unfinished(&page).write(&mut bare);
++    out.push(PdfMutation::InsertPage(InsertPage { index: end, page: bare }));
++    let mut at = 0;
++    for run in content_runs(&page.content, piece) {
++        let length = run.len();
++        out.push(PdfMutation::SetPageContent(SetPageContent::filling(end, at, 0, run)));
++        at += length;
++    }
++    out.extend(page.annotations.iter().enumerate().map(|(at, annotation)| PdfMutation::InsertAnnotation(InsertAnnotation { index: end, at, annotation: annotation.clone() })));
++    out.push(PdfMutation::SetPageAttributes(SetPageAttributes { index: end, attributes: PdfPageAttributes::of(&page) }));
++    if to != end {
++        out.push(PdfMutation::MovePage(MovePage { from: end, to }));
++    }
++    pages.insert(to, page);
++}
++
++fn leave(out: &mut Vec<PdfMutation>, pages: &mut Vec<PdfPage>, index: usize) {
++    let end = pages.len() - 1;
++    if index != end {
++        out.push(PdfMutation::MovePage(MovePage { from: index, to: end }));
++    }
++    let mut page = pages.remove(index);
++    if page.pending().is_none() {
++        let attributes = PdfPageAttributes::unfinished(&page);
++        attributes.write(&mut page);
++        out.push(PdfMutation::SetPageAttributes(SetPageAttributes { index: end, attributes }));
++    }
++    pages.push(page);
++}
++
++/// 👣️ Applies what `mutation` changes of the parts of a page that are cut or moved.
++fn follow(pages: &mut Vec<PdfPage>, mutation: &PdfMutation) {
++    match mutation {
++        PdfMutation::MovePage(shift) if shift.from < pages.len() => {
++            let page = pages.remove(shift.from);
++            pages.insert(shift.to.min(pages.len()), page);
++        }
++        PdfMutation::SetPageContent(set) => {
++            if let Some(page) = pages.get_mut(set.index) {
++                if let Some(content) = set.splice(&page.content) {
++                    page.content = content;
++                }
++            }
++        }
++        PdfMutation::AppendPageContent(append) => {
++            if let Some(page) = pages.get_mut(append.index) {
++                page.content = pdf_content(page.content.iter().chain(append.content.iter()).cloned());
++            }
++        }
++        PdfMutation::SetPageAttributes(set) => {
++            if let Some(page) = pages.get_mut(set.index) {
++                set.attributes.write(page);
++            }
++        }
++        PdfMutation::InsertAnnotation(insert) => {
++            if let Some(page) = pages.get_mut(insert.index) {
++                page.annotations.insert(insert.at.min(page.annotations.len()), insert.annotation.clone());
++            }
++        }
++        PdfMutation::SetAnnotation(set) => {
++            if let Some(annotation) = pages.get_mut(set.index).and_then(|page| page.annotations.get_mut(set.at)) {
++                annotation.clone_from(&set.annotation);
++            }
++        }
++        PdfMutation::RemoveAnnotation(remove) => {
++            if let Some(page) = pages.get_mut(remove.index).filter(|page| remove.at < page.annotations.len()) {
++                page.annotations.remove(remove.at);
++            }
++        }
++        _ => {}
++    }
++}
++
+ fn stream_length(value: &PdfObject) -> usize {
+     match value {
+         PdfObject::Stream { data, .. } => data.to_vec_owner().len(),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+index 4202218..8a494f3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -321,3 +321,175 @@ fn a_reference_is_dropped_before_the_object_is_cut() {
+     assert!(matches!(edit.first(), Some(PdfMutation::SetLanguage(_))));
+     assert!(matches!(edit.last(), Some(PdfMutation::RemoveObject(_))));
+ }
++
++fn page_of_operators(tag: usize, operators: usize, annotations: usize) -> PdfPage {
++    let mut page = PdfPage::new(100.0 + tag as f64, 100.0);
++    page.content = pdf_content((0..operators).map(|_| PdfOp::Rectangle { x: (10 + tag) as f64, y: 1.0, width: 1.0, height: 1.0 }));
++    page.annotations = (0..annotations).map(|at| PdfAnnotation::link([at as f64, 0.0, at as f64 + 1.0, 1.0], format!("https://semio-tech.com/{tag}/{at}"))).collect();
++    page
++}
++
++fn page_piece_name(mutation: &PdfMutation) -> String {
++    match mutation {
++        PdfMutation::InsertPage(insert) => format!("insert-page:{}", insert.index),
++        PdfMutation::RemovePage(remove) => format!("remove-page:{}", remove.index),
++        PdfMutation::MovePage(shift) => format!("move-page:{}>{}", shift.from, shift.to),
++        PdfMutation::SetPageAttributes(set) => format!("set-page-attributes:{}", set.index),
++        PdfMutation::InsertAnnotation(insert) => format!("insert-annotation:{}:{}", insert.index, insert.at),
++        PdfMutation::RemoveAnnotation(remove) => format!("remove-annotation:{}:{}", remove.index, remove.at),
++        PdfMutation::SetPageContent(set) => match set.splices.as_slice() {
++            [splice] if splice.remove == 0 => format!("set-page-content:{}:+{}", set.index, splice.insert.len()),
++            [splice] => format!("set-page-content:{}:-{}", set.index, splice.remove),
++            other => panic!("unexpected splices {other:?}"),
++        },
++        other => panic!("unexpected piece {other:?}"),
++    }
++}
++
++/// ▶️ Applies one edit operation by operation; every operation with its inverse stays below the backbone bound, and the edit as a whole
++/// below the canonical edit bound.
++fn run_pages(snapshot: &mut PdfSnapshot, edit: &[PdfMutation], each: &mut dyn FnMut(&PdfSnapshot)) -> Vec<PdfMutation> {
++    use protocol::{ColdMutation, OpBinary};
++    let (mut inverses, mut canonical) = (Vec::new(), 0);
++    for (step, mutation) in edit.iter().enumerate() {
++        let inverse = ColdMutation::inverse(mutation, snapshot).expect("inverse");
++        let stored: usize = mutation.encode_op().expect("forward").len() + inverse.iter().map(|undo| undo.encode_op().expect("inverse").len()).sum::<usize>();
++        assert!(stored < 255 * 1024, "operation {step} stores {stored} bytes");
++        canonical += semio_framework_pack_json::to_json_string(mutation).len() + inverse.iter().map(|undo| semio_framework_pack_json::to_json_string(undo).len()).sum::<usize>();
++        apply_pdf_mutation(snapshot, mutation);
++        each(snapshot);
++        inverses.extend(inverse.into_iter().rev());
++    }
++    assert!(canonical < 16 << 20, "the edit spells {canonical} bytes");
++    inverses.reverse();
++    inverses
++}
++
++fn shown(snapshot: &PdfSnapshot) -> Vec<PdfPage> {
++    snapshot.without_unfinished_pages().pages.clone()
++}
++
++/// ⚖️ LAW: a torn edit shows whole pages only, and the pages that stay keep their order.
++fn every_cut_shows_whole_pages(held: &PdfSnapshot, edit: &[PdfMutation], done: &PdfSnapshot) {
++    let (before, after) = (shown(held), shown(done));
++    let stays = if before.len() > after.len() { &after } else { &before };
++    run_pages(&mut held.clone(), edit, &mut |torn| {
++        let pages = shown(torn);
++        assert!(pages.iter().all(|page| before.contains(page) || after.contains(page)), "a cut shows a page that is neither a whole old nor a whole new one");
++        let mut rest = pages.iter();
++        assert!(stays.iter().all(|page| rest.any(|held| held == page)), "a cut loses or reorders a page that stays");
++    });
++}
++
++#[test]
++fn the_page_piece_corpus_names_the_operations_of_an_edit() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/📄️page-pieces.json")).expect("page piece corpus");
++    let spelled = semio_framework_pack_json::to_json_string(&PdfOp::Rectangle { x: 10.0, y: 1.0, width: 1.0, height: 1.0 }).len() + 1;
++    let piece = spelled * corpus["operatorsPerPiece"].as_u64().expect("piece") as usize;
++    let count = |value: &serde_json::Value| value.as_u64().expect("count") as usize;
++    for case in corpus["cases"].as_array().expect("cases") {
++        let mut base = PdfSnapshot::default();
++        base.pages = case["pages"].as_array().expect("pages").iter().enumerate().map(|(tag, operators)| page_of_operators(tag, count(operators), count(&case["annotations"][tag]))).collect();
++        let edit = match case["remove"].as_array() {
++            Some(indices) => indices.iter().map(|index| PdfMutation::RemovePage(RemovePage { index: count(index) })).collect(),
++            None => vec![PdfMutation::InsertPage(InsertPage { index: count(&case["insert"]["index"]), page: page_of_operators(89, count(&case["insert"]["operators"]), count(&case["insert"]["annotations"])) })],
++        };
++        let mut expected = base.clone();
++        edit.iter().for_each(|mutation| {
++            apply_pdf_mutation(&mut expected, mutation);
++        });
++        let pieces = in_pieces(&base, edit, piece);
++        let names: Vec<&str> = case["operations"].as_array().expect("operations").iter().map(|name| name.as_str().expect("name")).collect();
++        assert_eq!(pieces.iter().map(page_piece_name).collect::<Vec<_>>(), names, "{}", case["id"]);
++        let mut done = base.clone();
++        let undo = run_pages(&mut done, &pieces, &mut |_| {});
++        assert_eq!(done, expected, "{}", case["id"]);
++        every_cut_shows_whole_pages(&base, &pieces, &done);
++        let mut undone = done.clone();
++        run_pages(&mut undone, &undo, &mut |_| {});
++        assert_eq!(undone, base, "{}", case["id"]);
++    }
++}
++
++/// 🏋️ A document of three pages whose middle page holds about `bytes` bytes of program.
++fn document_with_heavy_page(bytes: usize) -> PdfSnapshot {
++    let mut held = text_document(&[(200.0, 100.0, "first"), (200.0, 100.0, "heavy"), (200.0, 100.0, "last")]);
++    held.pages[1].content = pdf_content((0..bytes / 17).map(|at| PdfOp::LineTo { x: (at % 997) as f64 + 0.125, y: (at % 89) as f64 + 0.375 }));
++    held.pages[1].annotations = vec![PdfAnnotation::link([1.0, 1.0, 9.0, 9.0], "https://semio-tech.com")];
++    held
++}
++
++#[test]
++fn heavy_pages_are_removed_duplicated_and_imported_undone_and_redone() {
++    for bytes in [206 * 1024, 1 << 20, 3 << 20] {
++        let held = document_with_heavy_page(bytes);
++        let page = held.pages[1].clone();
++        let mut other = text_document(&[(200.0, 100.0, "other")]);
++        other.fonts = held.fonts.clone();
++        for (name, base, edit) in [
++            ("delete", &held, PdfMutation::RemovePage(RemovePage { index: 1 })),
++            ("duplicate", &held, PdfMutation::InsertPage(InsertPage { index: 2, page: page.clone() })),
++            ("import", &other, PdfMutation::InsertPage(InsertPage { index: 0, page: page.clone() })),
++        ] {
++            let mut expected = base.clone();
++            apply_pdf_mutation(&mut expected, &edit);
++            let pieces = in_pieces(base, vec![edit], PDF_PIECE_BYTES);
++            assert!(pieces.len() > 2, "{name} {bytes}");
++            let mut done = base.clone();
++            let undo = run_pages(&mut done, &pieces, &mut |_| {});
++            assert_eq!(done, expected, "{name} {bytes}");
++            let mut undone = done.clone();
++            run_pages(&mut undone, &undo, &mut |_| {});
++            assert_eq!(&undone, base, "undo of {name} {bytes}");
++            run_pages(&mut undone, &pieces, &mut |_| {});
++            assert_eq!(undone, done, "redo of {name} {bytes}");
++            every_cut_shows_whole_pages(base, &pieces, &done);
++            every_cut_shows_whole_pages(&done, &undo, base);
++        }
++    }
++}
++
++/// 🚧️ LAW: at every cut of a removal and of an insertion the written file is that of the document without the unfinished page.
++#[test]
++fn a_document_with_an_unfinished_page_exports_the_bytes_of_one_without_it() {
++    use crate::standards::v1_7::subsets::base::io::export::encode_pdf;
++    let held = document_with_heavy_page(206 * 1024);
++    let page = held.pages[1].clone();
++    for edit in [PdfMutation::RemovePage(RemovePage { index: 1 }), PdfMutation::InsertPage(InsertPage { index: 3, page })] {
++        let pieces = in_pieces(&held, vec![edit], PDF_PIECE_BYTES);
++        let mut cuts = 0;
++        run_pages(&mut held.clone(), &pieces, &mut |torn| {
++            if torn.pages.iter().any(|page| page.pending().is_some()) {
++                let mut without = torn.clone();
++                without.pages.retain(|page| page.pending().is_none());
++                assert_eq!(encode_pdf(torn).expect("export"), encode_pdf(&without).expect("export"));
++                cuts += 1;
++            }
++        });
++        assert!(cuts > 1);
++    }
++}
++
++/// 🧹️ A page an interrupted edit left behind is refused completion and can be removed for good.
++#[test]
++fn an_unfinished_page_stays_unfinished_until_whole_and_can_be_removed() {
++    let held = document_with_heavy_page(1 << 20);
++    let page = held.pages[1].clone();
++    let pieces = in_pieces(&held, vec![PdfMutation::InsertPage(InsertPage { index: 3, page: page.clone() })], PDF_PIECE_BYTES);
++    let mut torn = held.clone();
++    pieces[..3].iter().for_each(|mutation| {
++        apply_pdf_mutation(&mut torn, mutation);
++    });
++    let unmark = PdfMutation::SetPageAttributes(SetPageAttributes { index: 3, attributes: PdfPageAttributes::of(&page) });
++    let mut early = torn.clone();
++    apply_pdf_mutation(&mut early, &unmark);
++    assert_eq!(early, torn, "a page that is not whole keeps its mark");
++    apply_pdf_mutation(&mut early, &PdfMutation::MovePage(MovePage { from: 3, to: 1 }));
++    assert_eq!(early, torn, "a page that is not whole stays last");
++    let removal = in_pieces(&torn, vec![PdfMutation::RemovePage(RemovePage { index: 3 })], PDF_PIECE_BYTES);
++    let mut removed = torn.clone();
++    let restore = run_pages(&mut removed, &removal, &mut |_| {});
++    assert_eq!(removed, held);
++    run_pages(&mut removed, &restore, &mut |_| {});
++    assert_eq!(removed, torn);
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📄️page-pieces.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📄️page-pieces.json
+new file mode 100644
+index 0000000..0f33649
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📄️page-pieces.json
+@@ -0,0 +1,12 @@
++{
++  "operatorsPerPiece": 3,
++  "cases": [
++    { "id": "insert-before-pages", "pages": [1, 1, 1], "annotations": [0, 0, 0], "insert": { "index": 1, "operators": 8, "annotations": 1 }, "operations": ["insert-page:3", "set-page-content:3:+3", "set-page-content:3:+3", "set-page-content:3:+2", "insert-annotation:3:0", "set-page-attributes:3", "move-page:3>1"] },
++    { "id": "insert-after-last", "pages": [1, 1], "annotations": [0, 0], "insert": { "index": 2, "operators": 7, "annotations": 0 }, "operations": ["insert-page:2", "set-page-content:2:+3", "set-page-content:2:+3", "set-page-content:2:+1", "set-page-attributes:2"] },
++    { "id": "insert-light", "pages": [1], "annotations": [0], "insert": { "index": 1, "operators": 2, "annotations": 0 }, "operations": ["insert-page:1"] },
++    { "id": "remove-first", "pages": [7, 1, 1], "annotations": [2, 0, 0], "remove": [0], "operations": ["move-page:0>2", "set-page-attributes:2", "remove-annotation:2:1", "remove-annotation:2:0", "set-page-content:2:-1", "set-page-content:2:-3", "set-page-content:2:-3", "remove-page:2"] },
++    { "id": "remove-last", "pages": [1, 6], "annotations": [0, 0], "remove": [1], "operations": ["set-page-attributes:1", "set-page-content:1:-3", "set-page-content:1:-3", "remove-page:1"] },
++    { "id": "remove-light", "pages": [2, 1], "annotations": [0, 0], "remove": [0], "operations": ["remove-page:0"] },
++    { "id": "remove-two-of-four", "pages": [1, 4, 7, 1], "annotations": [0, 0, 0, 0], "remove": [2, 1], "operations": ["move-page:2>3", "set-page-attributes:3", "move-page:1>3", "set-page-attributes:3", "set-page-content:3:-1", "set-page-content:3:-3", "remove-page:3", "set-page-content:2:-1", "set-page-content:2:-3", "set-page-content:2:-3", "remove-page:2"] }
++  ]
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📜️page-pieces-oracle.py b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📜️page-pieces-oracle.py
+new file mode 100644
+index 0000000..fd650db
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📜️page-pieces-oracle.py
+@@ -0,0 +1,83 @@
++# 📜️ Third-party check of the page piece corpus: an independent list model applies the listed operations one by one, and at every cut point
++# each page it shows is whole, hashlib agreeing on its program, and the shown pages are those from before, those of the result, or a mixture
++# of complete ones.
++import hashlib
++import json
++import pathlib
++
++corpus = json.loads((pathlib.Path(__file__).parent / "📄️page-pieces.json").read_text(encoding="utf-8"))
++piece = corpus["operatorsPerPiece"]
++
++
++def digest(operators):
++    return hashlib.sha256("\n".join(operators).encode()).hexdigest()
++
++
++def page(tag, operators, annotations):
++    return {"tag": tag, "operators": [f"{tag}:{at}" for at in range(operators)], "annotations": [f"{tag}@{at}" for at in range(annotations)], "mark": None}
++
++
++for case in corpus["cases"]:
++    pages = [page(tag, count, case["annotations"][tag]) for tag, count in enumerate(case["pages"])]
++    whole = {held["tag"]: (digest(held["operators"]), held["annotations"][:]) for held in pages}
++    before = [held["tag"] for held in pages]
++    arriving = None
++    if "insert" in case:
++        insert = case["insert"]
++        arriving = page(99, insert["operators"], insert["annotations"])
++        whole[99] = (digest(arriving["operators"]), arriving["annotations"][:])
++        expected = before[: insert["index"]] + [99] + before[insert["index"] :]
++        allowed = {99}
++    else:
++        expected = before[:]
++        for index in case["remove"]:
++            del expected[index]
++        allowed = set(before) - set(expected)
++    filled = 0
++    for operation in case["operations"]:
++        name, _, rest = operation.partition(":")
++        if name == "insert-page":
++            held = dict(arriving, operators=[], annotations=[])
++            if len(arriving["operators"]) > piece:
++                held["mark"] = digest(arriving["operators"])
++            else:
++                held = dict(arriving)
++            pages.insert(int(rest), held)
++        elif name == "set-page-content":
++            index, change = rest.split(":")
++            held = pages[int(index)]
++            assert held["mark"], case["id"]
++            count = int(change[1:])
++            assert count <= piece, case["id"]
++            if change[0] == "+":
++                held["operators"] = held["operators"] + arriving["operators"][filled : filled + count]
++                filled += count
++            else:
++                held["operators"] = held["operators"][:-count]
++        elif name == "insert-annotation":
++            index, at = map(int, rest.split(":"))
++            pages[index]["annotations"].insert(at, arriving["annotations"][at])
++        elif name == "remove-annotation":
++            index, at = map(int, rest.split(":"))
++            assert pages[index]["mark"], case["id"]
++            del pages[index]["annotations"][at]
++        elif name == "set-page-attributes":
++            held = pages[int(rest)]
++            if held["mark"] and arriving:
++                assert held["mark"] == digest(held["operators"]), case["id"]
++                held["mark"] = None
++            else:
++                held["mark"] = digest(held["operators"])
++        elif name == "move-page":
++            source, target = map(int, rest.split(">"))
++            pages.insert(target, pages.pop(source))
++        else:
++            assert name == "remove-page", operation
++            del pages[int(rest)]
++        shown = [held for held in pages if not held["mark"]]
++        for held in shown:
++            assert (digest(held["operators"]), held["annotations"]) == whole[held["tag"]], (case["id"], operation)
++        assert [held["tag"] for held in shown if held["tag"] not in allowed] == [tag for tag in before if tag not in allowed], (case["id"], operation)
++    assert [held["tag"] for held in pages] == expected, case["id"]
++    assert all(held["mark"] is None for held in pages), case["id"]
++print(f"{len(corpus['cases'])} page piece cases agree")
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🦀️.rs
+index 2d84e81..e8be1b2 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🦀️.rs
+@@ -17,7 +17,7 @@ pub fn stream_holding(value: &PdfObject, data: &[u8], mark: Option<(usize, Vec<u
+     let PdfObject::Stream { dict, filters, .. } = value else { return None };
+     let mut dict: Vec<PdfDictEntry> = dict.iter().filter(|entry| entry.key != PdfObject::PENDING_KEY).cloned().collect();
+     if let Some((length, digest)) = mark {
+-        dict.push(PdfDictEntry::new(PdfObject::PENDING_KEY, PdfObject::Dict(vec![PdfDictEntry::new("Length", PdfObject::Int(length as i64)), PdfDictEntry::new("Digest", PdfObject::Str(digest))])));
++        dict.push(PdfObject::pending_entry(length, digest));
+     }
+     Some(PdfObject::Stream { dict, data: stream_bytes(data), filters: filters.clone() })
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🦀️.rs
+index 346258c..d7ec04e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🧷️ Authoritative PDF mutation payload, diff, inverse, and tests for `set-page-attributes`.
+ 
+ use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::mutations::set_page_content::content_digest;
+ use crate::standards::v1_7::subsets::base::schema::snapshot::*;
+ use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
+ 
+@@ -43,6 +44,13 @@ impl PdfPageAttributes {
+         }
+     }
+ 
++    /// 🚧️ The attributes of `page` with the mark that makes it unfinished until it holds that page's program again.
++    pub fn unfinished(page: &PdfPage) -> Self {
++        let mut attributes = Self::of(page);
++        attributes.extra.push(PdfObject::pending_entry(page.content.len(), content_digest(&page.content).into_bytes()));
++        attributes
++    }
++
+     /// 📤️ Makes `page` hold these attributes.
+     pub fn write(&self, page: &mut PdfPage) {
+         page.transition.clone_from(&self.transition);
+@@ -90,6 +98,11 @@ where
+         };
+         let mut page = held.clone();
+         self.attributes.write(&mut page);
++        if let Some((length, digest)) = held.pending().filter(|_| page.pending().is_none()) {
++            if held.content.len() != length || content_digest(&held.content).as_bytes() != digest {
++                return MutationOutcome::error("mutation.target-mismatch", format!("page {} is not complete", self.index), [self.index.to_string()]);
++            }
++        }
+         diff::outcome_over(base, diff::diff_replace_page(base, self.index, &page))
+     }
+     fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {

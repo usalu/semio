@@ -1,0 +1,5 @@
+# Fleet frozen cargo-grant peaks preflight
+
+Read-only inspection at 2026-12-26 18:36 UTC found the live parent `🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/🦀️.rs` explicitly declares `#[path = "📈️peaks/🦀️.rs"] mod peaks;`. The exact target exists as a regular 5,399-byte file with SHA-256 `e7d2e2ad00a1d6ffad547efde1f570399e4599ffe0c460fe4b9e73a96b55066d`; the parent is 33,756 bytes with SHA-256 `dc41697dd03e0cf96d0c57decf108fcd1f85e2d7710b9ba1cfa11608229612bb`. Its sibling schema module is present. See runs 20261226T183554437Z-84546-rnm0zf and 20261226T183602353Z-86332-brhw1s.
+
+The reported g1-m22 frozen Cargo preflight fault `process.source.unresolved-module` for `peaks` (reference 766da556) does not show a missing live WIP file. The frozen cut's contents were not exposed in these queries, so an omitted/different cut or a resolver defect is not distinguished. No source, frozen snapshot, remote machine or fleet configuration was changed, and no build was started. The current read-only MCP `why-not-ready` response separately reports g1-m22 `stage-held`.

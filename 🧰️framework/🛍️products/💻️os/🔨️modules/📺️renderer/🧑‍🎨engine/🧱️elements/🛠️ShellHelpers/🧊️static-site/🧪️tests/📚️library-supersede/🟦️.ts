@@ -27,6 +27,21 @@ describe("replacing a document in the browser library", () => {
     expect(await replace({ stored: false, storable: false })).toEqual({ allowed: false, asked: ["Untitled"] });
   });
 
+  it("does not start a store when cancellation was already observed", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    let stores = 0;
+    const target = librarySupersedeTargetV1({
+      alive: () => true,
+      stored: () => false,
+      store: async () => { stores++; },
+      wait: async () => {},
+      saveFile: async () => true,
+    });
+    expect(await target.save(controller.signal)).toBe("failed");
+    expect(stores).toBe(0);
+  });
+
   it("never shows an unnamed document as empty", () => {
     expect([unnamedAsUntitledV1("", "Unbenannt"), unnamedAsUntitledV1("House", "Unbenannt"), unnamedAsUntitledV1(null, "Unbenannt")]).toEqual(["Unbenannt", "House", null]);
     expect(namedLocalDocumentsV1([{ name: "" }], "Untitled")[0]!.name).toBe("Untitled");

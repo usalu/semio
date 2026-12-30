@@ -17,7 +17,7 @@ Feature: Evaluate the EN 1990 verification catalogue against an independent Pyth
   - Exclusive traffic groups enter a bridge combination at most once: Given gr1a (tandem system and uniform load) and gr1b (single axle) as distinct exclusive groups and wind as an independent action When the kernel evaluates E90.26 Then the governing Eq. 6.10 contains exactly one traffic group and the group count is reported as 2
   - The snapshot report is reproduced by brute-force enumeration: Given the default, high-consequence office, bridge, accidental/seismic and fatigue examples in both annexes When the compliance report is evaluated and the Python oracle recomputes every combination check Then the computed effect of every STR, GEO, EQU, accidental, seismic, serviceability, deflection and fatigue check agrees within 1e-9
   - Annex A2 bridges use Eq. 6.10 only: Given a road bridge in either annex When the compliance report is evaluated Then no Eq. 6.10a or 6.10b check exists, while an EN building still reports both
-  - Traffic load groups are mutually exclusive: Given gr1a and gr1b traffic actions without or with a shared group id When the report is evaluated Then the traffic-group check warns with the group remedy, and passes once each load group carries its own id
+  - Traffic load groups are mutually exclusive: Given gr1a and gr1b traffic actions without or with a shared group id When the report is evaluated Then the traffic-group check warns with the group remedy, passes once each load group carries its own id, and fails when the components of one load group have no common id
   - Execution actions act in the transient situation only: Given a construction load Q_c on a bridge When the persistent Eq. 6.10 and the transient Eq. 6.10 are evaluated Then Q_c never enters the persistent combination and the transient check reproduces 1.35 G - 1.0 G_inf + 1.5 Q_c
   - Declared A1.4 and A2.4 limits are compared with the NDP recommendations: Given L/150, a 2 Hz floor and a rail bridge with a 9 m/s2 acceleration limit When the report is evaluated Then each deviation is a warning with an at-least or at-most remedy
   - Annex C and D are complete: Given a FORM analysis and a test series with n = 2 When the report is evaluated Then the C.7 sensitivity factors and the partial factors gamma_R and gamma_E are reported (scipy.stats fractiles) and n below 3 warns
@@ -98,3 +98,34 @@ Feature: Evaluate the EN 1990 verification catalogue against an independent Pyth
       | e90-30-60 | 60    | E90.30 | annex-d-standard |
       | e90-30-61 | 61    | E90.30 | annex-d-standard-n4 |
       | e90-30-62 | 62    | E90.30 | annex-d2-known-n10 |
+      | e90-12-63 | 63    | E90.12 | analysis-first-order |
+      | e90-12-64 | 64    | E90.12 | analysis-plastic |
+      | e90-12-65 | 65    | E90.12 | analysis-non-linear |
+      | e90-10-66 | 66    | E90.10 | xd-reversed |
+      | e90-16-67 | 67    | E90.16 | uplift-de |
+      | e90-16-68 | 68    | E90.16 | uplift-en |
+      | e90-17-69 | 69    | E90.17 | uplift-accidental |
+      | e90-18-70 | 70    | E90.18 | uplift-seismic |
+      | e90-19-71 | 71    | E90.19 | uplift-sls |
+      | e90-20-72 | 72    | E90.20 | partial-reversed |
+      | e90-24-73 | 73    | E90.24 | sls-upward |
+      | e90-26-74 | 74    | E90.26 | bridge-uplift |
+      | e90-27-75 | 75    | E90.27 | bridge-upward |
+      | e90-16-76 | 76    | E90.16 | geo2-de |
+      | e90-16-77 | 77    | E90.16 | geo2-en |
+      | e90-16-78 | 78    | E90.16 | alternatives-de |
+      | e90-16-79 | 79    | E90.16 | alternatives-en |
+      | e90-16-80 | 80    | E90.16 | simplified-prestress |
+      | e90-26-81 | 81    | E90.26 | wind-without-traffic |
+      | e90-18-82 | 82    | E90.18 | seismic-phi |
+      | e90-15-83 | 83    | E90.15 | equ-reversed |
+      | e90-24-84 | 84    | E90.24 | sls-uplifting-w3 |
+      | e90-12-85 | 85    | E90.12 | alpha-cr-below-1 |
+      | e90-17-86 | 86    | E90.17 | accidental-one-way |
+      | e90-24-87 | 87    | E90.24 | sls-camber-before-load |
+      | e90-02-88 | 88    | E90.02 | kfi-rc1-de |
+      | e90-02-89 | 89    | E90.02 | kfi-rc1-en |
+      | e90-16-90 | 90    | E90.16 | no-group |
+      | e90-16-91 | 91    | E90.16 | empty-group |
+      | e90-16-92 | 92    | E90.16 | single-member-groups |
+      | e90-16-93 | 93    | E90.16 | one-group |

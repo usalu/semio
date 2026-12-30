@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "blockedReason",
+    "lateUpgrade",
+    "lateSuccess",
+    "versionChange"
+  ],
+  "properties": {
+    "blockedReason": {
+      "const": "unavailable"
+    },
+    "lateUpgrade": {
+      "const": "abort"
+    },
+    "lateSuccess": {
+      "const": "close"
+    },
+    "versionChange": {
+      "const": "close"
+    }
+  }
+}

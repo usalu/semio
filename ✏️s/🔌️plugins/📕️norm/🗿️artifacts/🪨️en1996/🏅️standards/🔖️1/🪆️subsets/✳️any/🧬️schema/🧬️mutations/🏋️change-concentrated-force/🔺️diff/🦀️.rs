@@ -15,10 +15,10 @@ pub fn diff(payload: &ChangeConcentratedForce, base: &En1996Snapshot) -> protoco
         return protocol::MutationOutcome::error("mutation.target-missing", format!("load case {} does not exist.", payload.load_case_id), [payload.load_case_id.clone()]);
     };
     let Some(r2) = r1.concentrated.iter().find(|row| row.id == payload.id) else {
-        return protocol::MutationOutcome::error("mutation.target-missing", format!("concentrated {} does not exist.", payload.id), [payload.id.clone()]);
+        return protocol::MutationOutcome::error("mutation.target-missing", format!("concentrated load {} does not exist.", payload.id), [payload.id.clone()]);
     };
     if r2.force_n == payload.new_force_n {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The concentrated already has this value.");
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The concentrated load already has this value.");
     }
     protocol::MutationOutcome::new(En1996Diff { walls: En1996WallDelta::modification(&payload.wall_id, En1996WallPatch { load_cases: En1996LoadCaseDelta::modification(&payload.load_case_id, En1996LoadCasePatch { concentrated: En1996ConcentratedDelta::modification(&payload.id, En1996ConcentratedPatch { force_n: Some(payload.new_force_n), ..Default::default() }), ..Default::default() }), ..Default::default() }), ..Default::default() })
 }

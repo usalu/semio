@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "coreA": "0123456789ABCDEF",
+  "coreB": "fedcba9876543210",
+  "range": {
+    "request": "bytes=3-6",
+    "response": "3456",
+    "header": "bytes 3-6/16"
+  },
+  "navigation": {
+    "onlinePage": "B",
+    "controlledAsset": "A",
+    "offlinePage": "A"
+  }
+}

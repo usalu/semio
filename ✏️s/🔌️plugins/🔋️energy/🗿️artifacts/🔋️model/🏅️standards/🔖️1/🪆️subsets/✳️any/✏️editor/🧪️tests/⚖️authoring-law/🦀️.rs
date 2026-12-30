@@ -29,3 +29,13 @@ async fn an_energy_config_edit_authors_applies_undoes_and_redoes_through_its_rea
     assert_row_is_the_serde_document(&law.forward_rows[0], &mutation);
     assert_row_is_the_serde_document(&law.inverse_rows[0], &EnergyModelConfigMutation::ChangeResultField(ChangeResultField { field: base.result_field }));
 }
+
+#[test]
+fn two_zone_central_air_acceptance_document_opens_and_validates() {
+ let bytes=include_bytes!("../../../🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json");
+ let snapshot=semio_s_artifact_energy_model_import::json::deserialize_bytes(bytes).expect("native Energy JSON import");
+ let reference=snapshot.to_reference().expect("model projection");
+ assert_eq!(reference.model.zones.len(),2);assert_eq!(reference.model.air_system_designs.len(),1);
+ assert!(reference.model.validate().is_ok(),"the complete imported central-air fixture validates");
+}
+

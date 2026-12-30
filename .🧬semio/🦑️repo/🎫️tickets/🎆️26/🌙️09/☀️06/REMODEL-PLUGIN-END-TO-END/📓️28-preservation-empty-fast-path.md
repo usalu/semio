@@ -1,0 +1,5 @@
+# Preservation empty fast path
+
+Ordinary successful sync previously ran preservation retirement after its producer released the existing Source observation, causing another complete ownership walk under bindings EX. The producer now uses its still-live published Source ownership to enumerate every declared Source parent through the existing bounded no-follow presence query while the same EX gate is held. An exact empty roster skips the separate retirement walk; any protocol capsule or journal invokes the original full retirement. An unreadable or changed parent and cancellation fail closed. The outer ownership scope retains its existing mandatory final recheck; no second image admission is made. Pressure-triggered retirement and the explicit cleanup command remain unchanged.
+
+The real descriptor presence fixture went red before the helper was present and passed for empty, present, missing parent and cancellation, using SQLite as an independent decision oracle. The existing pressure-reclaim ordering fixture also passed. This change cannot affect the already stopped process.

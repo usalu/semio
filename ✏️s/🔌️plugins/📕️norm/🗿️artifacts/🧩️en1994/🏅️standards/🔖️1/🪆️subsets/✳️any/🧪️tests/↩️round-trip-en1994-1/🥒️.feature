@@ -18,3 +18,4 @@ Feature: EN 1994 mutations are undone by their own computed inverse
       | change-reliability-class | 🎯change-reliability-class | ✅apply |
       | insert-beam | ➕️insert-beam | ✅apply |
       | remove-beam | ➖️remove-beam | ✅apply |
+      | remove-beam-interleaved | ➖️remove-beam | 🔀️interleaved |

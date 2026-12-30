@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["format","input","expected"],"properties":{"format":{"enum":["png","jpeg"]},"input":{"enum":["","application/octet-stream"]},"expected":{"enum":["image/png","image/jpeg"]}}}}

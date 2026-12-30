@@ -1,0 +1,13 @@
+{
+ "$schema":"http://json-schema.org/draft-07/schema#",
+ "$id":"schema://semio.flow/browser-content/v1",
+ "type":"object","additionalProperties":false,
+ "required":["schema","mode","owner","files","sha256"],
+ "properties":{
+  "schema":{"const":"semio.flow.browser-content/v1"},
+  "mode":{"const":"release"},
+  "owner":{"type":"string","minLength":1,"maxLength":1024},
+  "files":{"type":"array","minItems":1,"maxItems":1024,"items":{"type":"object","additionalProperties":false,"required":["path","bytes","sha256"],"properties":{"path":{"type":"string","minLength":1,"maxLength":160},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}},
+  "sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}
+ }
+}

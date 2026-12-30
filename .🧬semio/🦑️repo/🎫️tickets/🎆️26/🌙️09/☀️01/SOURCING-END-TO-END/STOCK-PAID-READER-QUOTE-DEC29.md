@@ -1,0 +1,7 @@
+# Stock paid reader quote custody
+
+`StockOperationPages` now retains a borrow of the exact `StockPairArchiveQuote` that admitted the original reduction leaf. The quote in turn holds both Store installed-ordinal witnesses and the exact pair, original CSV/snapshot intent, and measurement proofs. The page owner, reader and ordered availability owner carry the borrow until their existing paid close sequence completes. Handoff and availability reject a separately issued quote even for the same pair; no public pointer or caller-minted identity is exposed.
+
+`stock-cursor-law.json` is the neutral foreign-quote expectation. The existing real stock law creates a second Store-backed quote and checks rejection both when taking the original page owner and after reading every paid byte. Its existing foreign-pair, denied-grant and cancellation checks remain in place. Static checks confirm the law is mounted, the exact quote checks and close hooks are present, and the neutral expectation is false. Native Rust execution is deferred to the coordinator’s queued release.
+
+This cursor proves bounded reads only. It is not a Store consumer receipt: the current Store batch ingress admits `ArtifactMutationPages<Mutation>`, requires its own revision, actor and clock, and cannot take the retained original encoded pages. A future complete turn must have an issuer-backed Store consumer that accepts or receives the exact ordered originals under the held quote and produces a real settled receipt before durable publication can be claimed.

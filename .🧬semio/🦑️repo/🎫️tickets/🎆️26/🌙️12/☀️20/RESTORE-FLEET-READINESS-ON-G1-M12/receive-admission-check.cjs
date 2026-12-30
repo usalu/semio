@@ -1,0 +1,16 @@
+const fs=require('fs');const path=require('path');const assert=require('assert').strict;const Ajv=require('ajv');
+const schema=JSON.parse(fs.readFileSync(path.join(__dirname,'receive-admission.schema.json'))),fixture=JSON.parse(fs.readFileSync(path.join(__dirname,'receive-admission-cases.json')));
+const validate=new Ajv({allErrors:true,strict:false}).compile(schema),reserved=new Set(['con','prn','aux','nul',...Array.from({length:9},(_,i)=>'com'+(i+1)),...Array.from({length:9},(_,i)=>'lpt'+(i+1))]);
+function canonical(s){if(typeof s!=='string'||!s||s.length>256||s.normalize('NFC')!==s||/[\p{Cc}\\:*?"<>|]/u.test(s))return false;return s.split('/').every(p=>p&&p!=='.'&&p!=='..'&&Buffer.byteLength(p,'utf8')<=255&&!/[. ]$/u.test(p)&&!reserved.has(p.split('.')[0].toLowerCase()));}
+function same(a,b){if(a===null||b===null)return a===b;if(a.operation!==b.operation)return false;switch(a.operation){case 'delete':return true;case 'link':return a.target===b.target;case 'put':return a.sha256===b.sha256&&a.bytes===b.bytes&&a.executable===b.executable;default:return false;}}
+function decide(r,protectedPaths,expectedCount){const no=reason=>({decision:'defer',reason});if(!validate(r))return no('invalid-facts');const p=r.path;
+ if(!canonical(p))return no('noncanonical-path');if(p.split('/').some(s=>['.git','.cache','.claude'].includes(s.toLowerCase()))||r.pathPolicy!=='shared')return no('private-path');
+ if(!Number.isInteger(expectedCount)||expectedCount<0||expectedCount>100000||!Array.isArray(protectedPaths)||protectedPaths.length!==expectedCount||protectedPaths.some(s=>!canonical(s))||new Set(protectedPaths.map(s=>s.toLowerCase())).size!==protectedPaths.length)return no('invalid-protected-paths');
+ const name=p.toLowerCase();if(protectedPaths.some(s=>{const target=s.toLowerCase();return name===target||name.startsWith(target+'/')||target.startsWith(name+'/');}))return no('protected-path');
+ if(r.holdIntent!=='active')return no('hold-not-active');if(r.observedOwner!==r.expectedOwner)return no('owner-mismatch');if(r.observedCut!==r.expectedCut)return no('cut-mismatch');
+ if(r.winner.path!==p||r.winner.hlc!==r.event.hlc||!same(r.winner.state,r.event.state))return no('winner-mismatch');if(!same(r.working,r.expectedPreimage))return no('preimage-mismatch');
+ const a=r.observedPermissions,b=r.expectedPermissions;if(a.stage!==b.stage||a.replace!==b.replace||!a.stage||!a.replace)return no('permission-mismatch');return {decision:'stage-only',reason:'facts-match'};
+}
+for(const row of fixture.cases){const data=structuredClone(fixture.baseline);for(const edit of row.changes){const tokens=edit.path.split('/').slice(1),key=tokens.pop();let target=data;for(const token of tokens)target=target[token];target[key]=edit.value;}assert.deepEqual(decide(data.request,data.protectedPaths,data.expectedProtectedCount),{decision:row.decision,reason:row.reason},row.name);}
+const protectedPaths=Array.from({length:905},(_,i)=>`private/item-${i}`);protectedPaths.push('docs/guide.txt');assert.equal(decide(fixture.baseline.request,protectedPaths,906).reason,'protected-path');
+console.log(`${fixture.cases.length} independent AJV/Node decision cases and 906 protected paths passed; no apply authority`);

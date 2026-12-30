@@ -1,0 +1,17 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/↩️inverse",
+      "package": "semio-s-artifact-puzzle-2d-text-inverse"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/📼️recorder",
+      "package": "semio-s-artifact-puzzle-2d-recorder"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️text/📥️board-import",
+      "package": "semio-s-artifact-puzzle-2d-board-import"
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import{existsSync,lstatSync,readFileSync,readdirSync,realpathSync}from"node:fs";
 import{basename,dirname,join,relative,sep}from"node:path";
 import{fleetCollectBothV1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
 import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+import{workAtV1}from"../../../⚡️caching/💾️storage/🧾️ledger/🛟️work/🟦️.ts";
 import schema from"../🧬️schema/🔣️.json"with{type:"json"};
 
 const L=schema.definitions.Policy.const.leakedImages;
@@ -57,7 +58,7 @@ function creatorOf(path:string,alive:(pid:number)=>boolean):"alive"|"gone"|"none
  try{const pid=(JSON.parse(readFileSync(path+L.creatorSuffix,"utf8")) as{pid?:unknown}).pid;return typeof pid==="number"&&Number.isSafeInteger(pid)&&pid>0?alive(pid)?"alive":"gone":"none";}catch{return"none";}
 }
 
-/** 💿️ Finds every disk image file (`.sparseimage`, `.sparsebundle`, `.dmg`, `.vhd`, `.vhdx`, `.img`) below the ticket folders of `root`, the declared scratch roots and every folder of `.cache` that is not a partition store (`.cache/b`: where the census of the worker lists `cache/<name>`, so the scratch folders of crashed processes are found where the disk census says they are), never below a `node_modules` or `.git` folder, never following links, each root within its own entry budget, and judges each with the decision table; the attach table and the holders are asked only for what no earlier row already keeps. `complete` is false when a budget or the signal ended a walk. A read only; nothing is removed here.
+/** 💿️ Finds every disk image file (`.sparseimage`, `.sparsebundle`, `.dmg`, `.vhd`, `.vhdx`, `.img`) below the ticket folders of `root`, the declared scratch roots and every folder of `.cache` that is not a partition store (`.cache/b`: where the census of the worker lists `cache/<name>`, so the scratch folders of crashed processes are found where the disk census says they are), never below a `node_modules` or `.git` folder or a folder of somebody's lost, recovered, conflicting or held work, never following links, each root within its own entry budget, and judges each with the decision table; the attach table and the holders are asked only for what no earlier row already keeps. `complete` is false when a budget or the signal ended a walk. A read only; nothing is removed here.
  * @see ./🧪️tests/🟦️.ts */
 export async function scanLeakedImagesV1(root:string,ports:LeakedImagePortsV1,options:Readonly<{signal?:AbortSignal;entryBudget?:number}>={}):Promise<Readonly<{rows:readonly LeakedImageRowV1[];roots:readonly string[];complete:boolean;attachKnown:boolean}>>{
  const cache=join(root,L.cacheDirectory),declaredRoots=L.declaredDirectories.map(name=>join(cache,name)),limit=options.entryBudget??L.entryBudget;
@@ -90,7 +91,7 @@ export async function scanLeakedImagesV1(root:string,ports:LeakedImagePortsV1,op
     const full=join(path,entry.name);
     if(entry.isDirectory()){
      if(named(entry.name))await judge(full,true);
-     else if(depth<L.maximumDepth&&!L.skipNames.includes(entry.name)&&full!==cache)stack.push({path:full,depth:depth+1});
+     else if(depth<L.maximumDepth&&workAtV1(full)!=="inside"&&!L.skipNames.includes(entry.name)&&full!==cache)stack.push({path:full,depth:depth+1});
     }else if(entry.isFile()&&named(entry.name))await judge(full,false);
    }
   }

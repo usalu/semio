@@ -17,7 +17,11 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for ChangeStrictMode where 
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "strict-mode", kind: "change-strict-mode", record: "ChangedStrictMode" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change strict mode to {}", self.new_strict_mode), &format!("Strikten Modus auf {} ändern", self.new_strict_mode))
+        if self.new_strict_mode {
+            semio_ui_locale::LocalizedLabel::native("Turn the strict mode on", "Strengen Modus einschalten")
+        } else {
+            semio_ui_locale::LocalizedLabel::native("Turn the strict mode off", "Strengen Modus ausschalten")
+        }
     }
 }
 

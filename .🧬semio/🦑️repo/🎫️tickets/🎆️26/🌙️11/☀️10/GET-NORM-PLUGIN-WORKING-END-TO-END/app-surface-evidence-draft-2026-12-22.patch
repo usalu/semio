@@ -1,0 +1,12 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
+@@ -34,6 +34,9 @@
+ mod handcrafted_windows;
+ pub use handcrafted_windows::*;
+ 
++#[path = "🧾️evidence-draft/🦀️.rs"]
++pub mod evidence_draft;
++
+ /// 🧊️ The 3D viewport module path: the viewport3d crate plus the panels crate's toolbar and lane overlays.
+ pub mod viewport3d {
+     pub use semio_s_plugin_norm_app_surface_panels::{lane_overlays, toolbar};

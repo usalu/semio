@@ -1,0 +1,1706 @@
+--- a/🏢️semio-tech/📕️norms/🔨️modules/📦️assembly/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/📦️assembly/🟦️.ts
+@@ -0,0 +1,36 @@
++/** 📦️ Assembles the one publishable directory of the norms site: the bundled pages, then the runtime modules with compressed cores and their catalog. */
++import { cpSync, existsSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { basename, join } from "node:path";
++import { copyBrowserArtifacts, type BrowserArtifactSource } from "../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🟦️.ts";
++import type { NormsSiteCatalogV1 } from "../🔍️site-check/🟦️.ts";
++import { NORMS_SITE_CONFIGURATION_FILE } from "../📰️notice/🟦️.ts";
++import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
++
++export type NormsSiteModule = Readonly<{ pluginId: string; directory: string }>;
++
++/** 🗂️ The compressed cores of one published module, relative to the plugin route. */
++function moduleCores(route: string, directory: string): { path: string; bytes: number }[] {
++  return readdirSync(join(route, directory)).filter((name) => name.endsWith(".wasm.gz.bin")).sort().map((name) => ({ path: `${directory}/${name}`, bytes: statSync(join(route, directory, name)).size }));
++}
++
++/** 🏗️ Writes `output` from the bundled pages in `bundle` and the artifact sources; `output` is replaced. */
++export async function assembleNormsSite(bundle: string, output: string, sources: readonly BrowserArtifactSource[], modules: readonly NormsSiteModule[], progress: (file: string) => void = () => {}): Promise<NormsSiteCatalogV1> {
++  if (!existsSync(join(bundle, "index.html"))) throw new Error(`No bundled pages in ${bundle}`);
++  rmSync(output, { recursive: true, force: true });
++  cpSync(bundle, output, { recursive: true });
++  rmSync(join(output, "🌐️.html"), { force: true });
++  await copyBrowserArtifacts(output, sources, { gzipComponentCores: true, progress });
++  for (const name of readdirSync(output, { recursive: true, encoding: "utf8" })) if (name.endsWith(".d.ts")) rmSync(join(output, name));
++  for (const name of readdirSync(output, { recursive: true, encoding: "utf8" }).sort().reverse()) if (statSync(join(output, name)).isDirectory() && readdirSync(join(output, name)).length === 0) rmdirSync(join(output, name));
++  writeFileSync(join(output, ".nojekyll"), "");
++  writeFileSync(join(output, NORMS_SITE_CONFIGURATION_FILE), `${JSON.stringify(schema.definitions.SiteConfiguration.default, null, 2)}\n`);
++  const route = join(output, "🔌️plugin-modules");
++  const catalog: NormsSiteCatalogV1 = { version: 1, modules: modules.map(({ pluginId, directory }) => {
++    const files = moduleCores(route, basename(directory));
++    if (files.length === 0) throw new Error(`${pluginId}: no core published`);
++    return { pluginId, files };
++  }) };
++  writeFileSync(join(route, "🧾️catalog.json"), `${JSON.stringify(catalog)}\n`);
++  writeFileSync(join(output, "404.html"), readFileSync(join(output, "index.html")));
++  return catalog;
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/🚨️start-failure/⚛️.tsx
++++ b/🏢️semio-tech/📕️norms/🔨️modules/🚨️start-failure/⚛️.tsx
+@@ -0,0 +1,43 @@
++/** 🚨️ Watches the start of what it holds: a render error, a shell that reports one or never gets ready shows the start-failure message. */
++import * as React from "react";
++import { useUiEffect as useEffect, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
++import { normsStartState, showNormsStartFailure } from "./🟦️.ts";
++
++class Boundary extends React.Component<{ readonly onError: () => void; readonly children: React.ReactNode }, { readonly broken: boolean }> {
++  override state = { broken: false };
++  static getDerivedStateFromError() { return { broken: true }; }
++  override componentDidCatch() { this.props.onError(); }
++  override render() { return this.state.broken ? null : this.props.children; }
++}
++
++export function NormsStartGuard({ awaitShell, children }: { readonly awaitShell: boolean; readonly children: React.ReactNode }) {
++  const [host, setHost] = useState<HTMLDivElement | null>(null);
++  const [failed, setFailed] = useState(false);
++  useEffect(() => {
++    if (!host || !awaitShell) return;
++    const began = performance.now();
++    const judge = () => {
++      const state = normsStartState({ ready: host.querySelector("[data-shell-ready]") !== null, error: host.querySelector("[data-shell-error]") !== null, elapsedMs: performance.now() - began });
++      if (state === "starting") return;
++      setFailed(state === "failed");
++      if (state === "ready") stop();
++    };
++    const observer = new MutationObserver(judge);
++    const timer = setTimeout(judge, schema.definitions.Policy.const.startLimitSeconds * 1000);
++    const stop = () => { observer.disconnect(); clearTimeout(timer); };
++    observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-shell-ready", "data-shell-error"] });
++    judge();
++    return stop;
++  }, [host, awaitShell]);
++  useEffect(() => {
++    if (!host || !failed) return;
++    const message = showNormsStartFailure(host, () => window.location.reload());
++    return () => message.remove();
++  }, [host, failed]);
++  return (
++    <div ref={setHost} className="relative size-full">
++      <Boundary onError={() => setFailed(true)}>{children}</Boundary>
++    </div>
++  );
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/🚨️start-failure/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/🚨️start-failure/🟦️.ts
+@@ -0,0 +1,46 @@
++/** 🚨️ A norm that does not start is said so, in English and German, with a way to try again: never a blank page. */
++import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
++
++export type NormsStartState = "starting" | "ready" | "failed";
++export type NormsStartObservation = Readonly<{ ready: boolean; error: boolean; elapsedMs: number }>;
++
++/** ⚖️ Ready wins; a reported error or too long a wait is a failed start. */
++export function normsStartState({ ready, error, elapsedMs }: NormsStartObservation): NormsStartState {
++  if (ready) return "ready";
++  return error || elapsedMs >= schema.definitions.Policy.const.startLimitSeconds * 1000 ? "failed" : "starting";
++}
++
++export const NORMS_START_TEXTS = [
++  { lang: "en", title: "This norm did not start", action: "Try again" },
++  { lang: "de", title: "Diese Norm ist nicht gestartet", action: "Erneut versuchen" },
++] as const;
++
++/** 🎨️ Inline, because the page may show when no stylesheet loaded; system colours follow the reader's light or dark setting. */
++export const NORMS_START_STYLES = {
++  page: "position:absolute;inset:0;z-index:2147483647;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:2.5rem;padding:2rem 1rem;text-align:center;font:1rem/1.5 system-ui,sans-serif;background:Canvas;color:CanvasText",
++  section: "max-width:32rem",
++  title: "margin:0 0 1rem;font-size:1.375rem;font-weight:600;line-height:1.3",
++  button: "min-height:2.75rem;padding:0.5rem 1.5rem;border:1px solid ButtonBorder;border-radius:0.5rem;background:ButtonFace;color:ButtonText;font:inherit;font-weight:600;cursor:pointer",
++} as const;
++
++/** 🪧️ Puts the message over `host` without a framework, so it also shows when the application itself did not load. */
++export function showNormsStartFailure(host: HTMLElement, retry: () => void): HTMLElement {
++  const main = host.ownerDocument.createElement("main");
++  main.setAttribute("role", "alert");
++  main.setAttribute("style", NORMS_START_STYLES.page);
++  for (const text of NORMS_START_TEXTS) {
++    const section = main.appendChild(host.ownerDocument.createElement("section"));
++    section.lang = text.lang;
++    section.setAttribute("style", NORMS_START_STYLES.section);
++    const title = section.appendChild(host.ownerDocument.createElement("h1"));
++    title.setAttribute("style", NORMS_START_STYLES.title);
++    title.textContent = text.title;
++    const button = section.appendChild(host.ownerDocument.createElement("button"));
++    button.type = "button";
++    button.setAttribute("style", NORMS_START_STYLES.button);
++    button.textContent = text.action;
++    button.addEventListener("click", retry);
++  }
++  host.appendChild(main);
++  return main;
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/📰️notice/⚛️.tsx
++++ b/🏢️semio-tech/📕️norms/🔨️modules/📰️notice/⚛️.tsx
+@@ -0,0 +1,47 @@
++/** 📰️ The landing page footer: the notice in one paragraph, then the configured imprint and privacy links. */
++import * as React from "react";
++import { useUiEffect as useEffect, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import type { ShellLocale } from "@semio-tech/framework";
++import { NORMS_NOTICE, NORMS_SITE_CONFIGURATION_FILE, normsLegalLinks, type NormsLegalLink } from "./🟦️.ts";
++
++const CLOSE = { en: "Close", de: "Schließen" } as const;
++
++const FILES = [
++  { file: "licences.txt", title: { en: "Licences", de: "Lizenzen" } },
++  { file: "LICENSE.txt", title: { en: "Project licence (AGPL)", de: "Projektlizenz (AGPL)" } },
++] as const;
++
++function LegalLink({ link, locale }: { readonly link: NormsLegalLink; readonly locale: ShellLocale }) {
++  const [dialog, setDialog] = useState<HTMLDialogElement | null>(null);
++  if ("address" in link) return <a className="underline" href={link.address} target="_blank" rel="noreferrer">{link.title}</a>;
++  return (
++    <>
++      <button type="button" className="underline" onClick={() => dialog?.showModal()}>{link.title}</button>
++      <dialog ref={setDialog} aria-label={link.title} className="m-auto max-h-[80vh] max-w-xl overflow-auto border border-border bg-background p-double text-left text-sm text-foreground">
++        <p lang={link.lang} className="whitespace-pre-wrap">{link.text}</p>
++        <form method="dialog"><button type="submit" className="mt-double border border-border px-double py-single">{CLOSE[locale]}</button></form>
++      </dialog>
++    </>
++  );
++}
++
++export function NormsFooter({ locale }: { readonly locale: ShellLocale }) {
++  const [configuration, setConfiguration] = useState<unknown>(null);
++  useEffect(() => {
++    const controller = new AbortController();
++    fetch(new URL(NORMS_SITE_CONFIGURATION_FILE, new URL(import.meta.env.BASE_URL, window.location.origin)), { cache: "no-cache", signal: controller.signal })
++      .then((response) => (response.ok ? response.json() : null))
++      .then(setConfiguration)
++      .catch(() => {});
++    return () => controller.abort();
++  }, []);
++  return (
++    <div className="border-t border-border bg-background px-single py-single text-center text-xs leading-snug text-foreground">
++      <p>{NORMS_NOTICE[locale]}</p>
++      <nav className="flex flex-wrap justify-center gap-double">
++        {FILES.map(({ file, title }) => <a key={file} className="underline" href={`${import.meta.env.BASE_URL}${file}`} target="_blank" rel="noreferrer">{title[locale]}</a>)}
++        {normsLegalLinks(configuration, locale).map((link) => <LegalLink key={link.id} link={link} locale={locale} />)}
++      </nav>
++    </div>
++  );
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/📰️notice/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/📰️notice/🟦️.ts
+@@ -0,0 +1,32 @@
++/** 📰️ What the landing page says besides the norms: the notice that the checks are under development, and the imprint and privacy
++ * links the person who publishes the site writes into its `site.json`. @see ../../🧬️schema/🔣️.json */
++import type { ShellLocale } from "@semio-tech/framework";
++
++export const NORMS_NOTICE: Readonly<Record<ShellLocale, string>> = {
++  en: "These checks are under development. Some values have not been verified against the standard. They do not replace the printed standard or the review by a qualified engineer.",
++  de: "Die Nachweise sind in Entwicklung. Einige Werte sind nicht gegen die Norm geprüft. Sie ersetzen weder die gedruckte Norm noch die Prüfung durch eine Fachplanerin oder einen Fachplaner.",
++};
++
++export const NORMS_LEGAL_TITLES = {
++  imprint: { en: "Legal notice", de: "Impressum" },
++  privacy: { en: "Privacy", de: "Datenschutz" },
++} as const;
++
++export const NORMS_SITE_CONFIGURATION_FILE = "site.json";
++
++export type NormsLegalLink = Readonly<{ id: keyof typeof NORMS_LEGAL_TITLES; title: string }> & (Readonly<{ address: string }> | Readonly<{ text: string; lang: ShellLocale }>);
++
++const ADDRESS = /^(?:https?:\/\/|mailto:|\.{0,2}\/)/iu;
++
++const filled = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
++
++/** 🔗️ The links a configuration asks for: an address, else the text in the active language, else the text in the other one. */
++export function normsLegalLinks(configuration: unknown, locale: ShellLocale): readonly NormsLegalLink[] {
++  return (Object.keys(NORMS_LEGAL_TITLES) as (keyof typeof NORMS_LEGAL_TITLES)[]).flatMap((id): NormsLegalLink[] => {
++    const entry = (configuration as Record<string, { address?: unknown; text?: Record<string, unknown> } | undefined> | null)?.[id];
++    const title = NORMS_LEGAL_TITLES[id][locale], address = filled(entry?.address);
++    if (ADDRESS.test(address)) return [{ id, title, address }];
++    const lang = ([locale, locale === "en" ? "de" : "en"] as const).find((language) => filled(entry?.text?.[language]) !== "");
++    return lang ? [{ id, title, text: filled(entry?.text?.[lang]), lang }] : [];
++  });
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/⏳️core-download/⚛️.tsx
++++ b/🏢️semio-tech/📕️norms/🔨️modules/⏳️core-download/⚛️.tsx
+@@ -0,0 +1,45 @@
++/** ⏳️ Holds a norm shell back until its module is downloaded, showing the progress and offering cancel and retry. */
++import type { ReactNode } from "react";
++import { useUiEffect as useEffect, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import { Progress } from "@semio-tech/ui-react";
++import type { ShellLocale } from "@semio-tech/framework";
++import { PLAYGROUND_BUILD_TARGETS } from "../../../../✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🎮️playgrounds/🟦️.ts";
++import { downloadNormsCores, normsDownloadPercent, type NormsDownloadProgress } from "./🟦️.ts";
++
++const TEXTS = {
++  en: { loading: "Downloading the norm module", cancel: "Cancel", retry: "Try again", stopped: "The download stopped." },
++  de: { loading: "Das Normmodul wird geladen", cancel: "Abbrechen", retry: "Erneut versuchen", stopped: "Der Download wurde beendet." },
++} as const;
++
++const pluginOf = (variant: string): string => PLAYGROUND_BUILD_TARGETS.find((target) => target.variant === variant)!.pluginId;
++
++export function NormsCores({ variant, locale, children }: { readonly variant: string; readonly locale: ShellLocale; readonly children: ReactNode }) {
++  const [attempt, setAttempt] = useState(0);
++  const [state, setState] = useState<NormsDownloadProgress | "ready" | "stopped">({ loaded: 0, total: 0 });
++  const [controller, setController] = useState<AbortController | null>(null);
++  useEffect(() => {
++    const abort = new AbortController();
++    setController(abort);
++    setState({ loaded: 0, total: 0 });
++    downloadNormsCores(document.baseURI, pluginOf(variant), abort.signal, setState).then(() => setState("ready"), () => setState("stopped"));
++    return () => abort.abort();
++  }, [variant, attempt]);
++  if (state === "ready") return <>{children}</>;
++  const text = TEXTS[locale];
++  return (
++    <div className="flex size-full flex-col items-center justify-center gap-single p-single" role="status">
++      {state === "stopped" ? (
++        <>
++          <p>{text.stopped}</p>
++          <button type="button" onClick={() => setAttempt(attempt + 1)}>{text.retry}</button>
++        </>
++      ) : (
++        <>
++          <p>{text.loading} ({Math.round(state.total / 1_000_000)} MB)</p>
++          <Progress label={text.loading} value={state.total > 0 ? normsDownloadPercent(state) : undefined} max={100} valueText={`${normsDownloadPercent(state)} %`} />
++          <button type="button" onClick={() => controller?.abort()}>{text.cancel}</button>
++        </>
++      )}
++    </div>
++  );
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/⏳️core-download/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/⏳️core-download/🟦️.ts
+@@ -0,0 +1,24 @@
++/** ⏳️ Downloads one module's compressed cores into the HTTP cache with progress and cancellation, before its shell boots. */
++import type { NormsSiteCatalogV1 } from "../🔍️site-check/🟦️.ts";
++
++export type NormsDownloadProgress = Readonly<{ loaded: number; total: number }>;
++
++/** 📏️ The received share of a download in whole percent; a transfer the server already decoded never exceeds 100. */
++export function normsDownloadPercent({ loaded, total }: NormsDownloadProgress): number {
++  return total <= 0 ? 0 : Math.min(100, Math.floor((loaded / total) * 100));
++}
++
++/** 📥️ Fetches every core of `pluginId` named by the catalog below `base`, reporting the received bytes. */
++export async function downloadNormsCores(base: string, pluginId: string, signal: AbortSignal, progress: (state: NormsDownloadProgress) => void, request: typeof fetch = fetch): Promise<void> {
++  const admit = (response: Response): Response => { if (!response.ok) throw new Error(`${response.status} ${response.url}`); return response; };
++  const catalog = (await admit(await request(new URL("🔌️plugin-modules/🧾️catalog.json", base), { signal })).json()) as NormsSiteCatalogV1;
++  const module = catalog.modules.find((row) => row.pluginId === pluginId);
++  if (!module) throw new Error(`The catalog names no module ${pluginId}`);
++  const total = module.files.reduce((sum, file) => sum + file.bytes, 0);
++  let loaded = 0;
++  progress({ loaded, total });
++  for (const file of module.files) {
++    const reader = admit(await request(new URL(`🔌️plugin-modules/${file.path}`, base), { signal })).body!.getReader();
++    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) progress({ loaded: (loaded += chunk.value.byteLength), total });
++  }
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/🚪️gate/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/🚪️gate/🟦️.ts
+@@ -0,0 +1,50 @@
++/** 🚪️ Decides before any download whether this browser can run the site, and says so in English and German. */
++import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
++
++export type NormsGateVerdict = "open" | "unsupported" | "low-memory";
++export type NormsGateProbe = Readonly<{ jspi: boolean; decompression: boolean; deviceMemoryGiB?: number }>;
++
++/** 🔎️ What the running browser offers. */
++export function normsGateProbe(scope: typeof globalThis = globalThis): NormsGateProbe {
++  const wasm = scope.WebAssembly as unknown as { Suspending?: unknown; promising?: unknown } | undefined;
++  return { jspi: typeof wasm?.Suspending === "function" && typeof wasm.promising === "function", decompression: typeof scope.DecompressionStream === "function", deviceMemoryGiB: (scope.navigator as { deviceMemory?: number } | undefined)?.deviceMemory };
++}
++
++/** ⚖️ A missing capability blocks, little memory only warns, unknown memory passes. */
++export function normsGateVerdict(probe: NormsGateProbe): NormsGateVerdict {
++  if (!probe.jspi || !probe.decompression) return "unsupported";
++  return probe.deviceMemoryGiB !== undefined && probe.deviceMemoryGiB < schema.definitions.Policy.const.minimumDeviceMemoryGiB ? "low-memory" : "open";
++}
++
++export const NORMS_GATE_TEXTS = {
++  unsupported: [
++    { lang: "en", title: "This browser cannot run semio Norms", body: "The norm checks need WebAssembly JSPI. Use a current Chrome or Edge (137 or newer), Firefox (153 or newer) or Safari (27 or newer), best on a desktop computer. Nothing has been downloaded." },
++    { lang: "de", title: "Dieser Browser kann semio Normen nicht ausführen", body: "Die Normprüfungen brauchen WebAssembly JSPI. Verwenden Sie ein aktuelles Chrome oder Edge (ab 137), Firefox (ab 153) oder Safari (ab 27), am besten am Desktop-Computer. Es wurde nichts heruntergeladen." },
++  ],
++  "low-memory": [
++    { lang: "en", title: "This device has little memory", body: "A norm module needs several hundred megabytes of memory and may fail here. A desktop computer is recommended.", action: "Continue anyway" },
++    { lang: "de", title: "Dieses Gerät hat wenig Arbeitsspeicher", body: "Ein Normmodul braucht mehrere hundert Megabyte Arbeitsspeicher und kann hier scheitern. Ein Desktop-Computer wird empfohlen.", action: "Trotzdem fortfahren" },
++  ],
++} as const;
++
++/** 🪧️ Renders the notice into `root`; resolves when the visitor continues, never for an unsupported browser. */
++export function showNormsGateNotice(root: HTMLElement, verdict: Exclude<NormsGateVerdict, "open">): Promise<void> {
++  return new Promise((resolve) => {
++    const main = root.ownerDocument.createElement("main");
++    main.setAttribute("role", "alert");
++    main.setAttribute("style", "box-sizing:border-box;max-width:38rem;margin:0 auto;padding:2rem 1rem;font:1rem/1.5 system-ui,sans-serif;overflow:auto;height:100%");
++    for (const text of NORMS_GATE_TEXTS[verdict]) {
++      const section = main.appendChild(root.ownerDocument.createElement("section"));
++      section.lang = text.lang;
++      section.appendChild(root.ownerDocument.createElement("h1")).textContent = text.title;
++      section.appendChild(root.ownerDocument.createElement("p")).textContent = text.body;
++      if ("action" in text) {
++        const button = section.appendChild(root.ownerDocument.createElement("button"));
++        button.type = "button";
++        button.textContent = text.action;
++        button.addEventListener("click", () => resolve(), { once: true });
++      }
++    }
++    root.replaceChildren(main);
++  });
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/⚖️licences/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/⚖️licences/🟦️.ts
+@@ -0,0 +1,154 @@
++/** ⚖️ The third-party notices of the published site: npm packages whose modules are in the bundle, registry crates linked into its
++ * WebAssembly, and the fonts it holds, each with the licence texts found beside it. Nothing is supplied that is not found.
++ * @see https://spdx.github.io/spdx-spec/v2.3/SPDX-license-expressions/ */
++import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
++import { basename, dirname, join } from "node:path";
++import { brotliDecompressSync, inflateSync } from "node:zlib";
++
++export type NormsNotice = Readonly<{ group: string; name: string; version: string; licence: string | null; texts: readonly Readonly<{ file: string; text: string }>[]; remark?: string }>;
++
++const LICENCE_FILE = /^(?:licen[cs]e|copying|copyright|notice|unlicense)/iu;
++const PERMISSIVE = new Set(["0BSD", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BlueOak-1.0.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CC-BY-4.0", "ISC", "MIT", "MIT-0", "OFL-1.1", "Python-2.0", "Unicode-3.0", "Unicode-DFS-2016", "Unlicense", "Zlib"]);
++
++/** 🚩️ Whether an SPDX expression can be met without a copyleft condition: `permissive`, else `copyleft`, else `unknown`. */
++export function normsLicenceClass(expression: string | null): "permissive" | "copyleft" | "unknown" {
++  if (!expression) return "unknown";
++  const tokens = expression.replaceAll("/", " OR ").match(/\(|\)|[^\s()]+/gu) ?? [];
++  let at = 0;
++  const atom = (): number => {
++    if (tokens[at] === "(") { at += 1; const value = any(); at += 1; return value; }
++    let name = tokens[at++] ?? "";
++    if (tokens[at] === "WITH") { name += ` WITH ${tokens[at + 1]}`; at += 2; }
++    if (PERMISSIVE.has(name)) return 2;
++    return /^(?:A?GPL|LGPL|MPL|EPL|CDDL|EUPL|OSL|CC-BY-(?:NC|ND|SA))/u.test(name) ? 1 : 0;
++  };
++  const all = (): number => { let value = atom(); while (tokens[at] === "AND") { at += 1; value = Math.min(value, atom()); } return value; };
++  const any = (): number => { let value = all(); while (tokens[at] === "OR") { at += 1; value = Math.max(value, all()); } return value; };
++  return (["unknown", "copyleft", "permissive"] as const)[any()]!;
++}
++
++/** 📄️ The licence and notice files lying directly in `directory`. */
++function textsIn(directory: string): NormsNotice["texts"] {
++  return readdirSync(directory).filter((name) => LICENCE_FILE.test(name) && statSync(join(directory, name)).isFile()).sort().map((file) => ({ file, text: readFileSync(join(directory, file), "utf8") }));
++}
++
++/** 📦️ The npm packages of the bundled module ids, plus the packages copied beside the bundle; workspace packages are not third party. */
++export function normsNpmNotices(moduleIds: readonly string[], copied: readonly string[] = [], own = "@semio-tech/"): readonly NormsNotice[] {
++  const roots = new Set(copied);
++  for (const id of moduleIds) {
++    const match = /^(.*\/node_modules\/(?:@[^/]+\/)?[^/?#]+)/u.exec(id.replaceAll("\\", "/").replace(/^\0+/u, ""));
++    if (match) roots.add(match[1]!);
++  }
++  const found = new Map<string, NormsNotice>();
++  for (const root of roots) {
++    if (!existsSync(join(root, "package.json"))) continue;
++    const directory = realpathSync(root), manifest = JSON.parse(readFileSync(join(directory, "package.json"), "utf8"));
++    if (typeof manifest.name !== "string" || manifest.name.startsWith(own)) continue;
++    const licence = typeof manifest.license === "string" ? manifest.license : (manifest.licenses ?? [manifest.license]).map((entry: { type?: string } | undefined) => entry?.type).filter(Boolean).join(" OR ") || null;
++    found.set(`${manifest.name}@${manifest.version}`, { group: "npm", name: manifest.name, version: manifest.version ?? "", licence, texts: textsIn(directory) });
++  }
++  return [...found.values()];
++}
++
++type CargoMetadata = Readonly<{
++  packages: readonly Readonly<{ id: string; name: string; version: string; license: string | null; source: string | null; manifest_path: string; targets: readonly Readonly<{ kind: readonly string[] }>[] }>[];
++  resolve: Readonly<{ nodes: readonly Readonly<{ id: string; deps: readonly Readonly<{ pkg: string; dep_kinds: readonly Readonly<{ kind: string | null }>[] }>[] }>[] }>;
++}>;
++
++/** 🦀️ The registry crates reached from `roots` over normal dependencies; build, development and procedural-macro crates are not linked. */
++export function normsCrateNotices(metadata: CargoMetadata, roots: readonly string[]): readonly NormsNotice[] {
++  const packages = new Map(metadata.packages.map((entry) => [entry.id, entry])), nodes = new Map(metadata.resolve.nodes.map((node) => [node.id, node]));
++  const pending = roots.map((name) => {
++    const root = metadata.packages.find((entry) => entry.name === name && !entry.source);
++    if (!root) throw new Error(`cargo metadata holds no workspace package ${name}`);
++    return root.id;
++  });
++  const seen = new Set<string>(), notices: NormsNotice[] = [];
++  while (pending.length) {
++    const id = pending.pop()!, entry = packages.get(id)!;
++    if (seen.has(id) || entry.targets.some((target) => target.kind.includes("proc-macro"))) continue;
++    seen.add(id);
++    if (entry.source) notices.push({ group: "Rust", name: entry.name, version: entry.version, licence: entry.license, texts: textsIn(dirname(entry.manifest_path)) });
++    for (const dependency of nodes.get(id)!.deps) if (dependency.dep_kinds.some((kind) => kind.kind === null)) pending.push(dependency.pkg);
++  }
++  return notices;
++}
++
++/** 🔤️ The `name` table of a TrueType, OpenType, WOFF or WOFF2 font: copyright (0), family (1), licence (13) and licence address (14). */
++export function normsFontNames(bytes: Uint8Array): Readonly<Record<number, string>> {
++  const font = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), signature = font.toString("latin1", 0, 4);
++  let table: Buffer | undefined;
++  if (signature === "wOF2") {
++    let at = 48, offset = 0, found: [number, number] | undefined;
++    const base128 = () => { let value = 0, byte: number; do { byte = font[at++]!; value = value * 128 + (byte & 127); } while (byte & 128); return value; };
++    for (let index = 0; index < font.readUInt16BE(12); index += 1) {
++      const flags = font[at++]!, tag = flags & 63;
++      if (tag === 63) at += 4;
++      const original = base128(), version = flags >> 6, transformed = tag === 10 || tag === 11 ? version === 0 : version !== 0;
++      const length = transformed ? base128() : original;
++      if (tag === 5) found = [offset, length];
++      offset += length;
++    }
++    if (found) table = brotliDecompressSync(font.subarray(at, at + font.readUInt32BE(20))).subarray(found[0], found[0] + found[1]);
++  } else {
++    const woff = signature === "wOFF", start = woff ? 44 : 12, size = woff ? 20 : 16;
++    for (let index = 0; index < font.readUInt16BE(woff ? 12 : 4); index += 1) {
++      const row = start + size * index;
++      if (font.toString("latin1", row, row + 4) !== "name") continue;
++      const offset = font.readUInt32BE(row + (woff ? 4 : 8)), length = font.readUInt32BE(row + (woff ? 8 : 12));
++      table = font.subarray(offset, offset + length);
++      if (woff && length !== font.readUInt32BE(row + 12)) table = inflateSync(table);
++    }
++  }
++  const names: Record<number, string> = {};
++  if (!table) return names;
++  const strings = table.readUInt16BE(4);
++  for (let index = 0; index < table.readUInt16BE(2); index += 1) {
++    const row = 6 + 12 * index, platform = table.readUInt16BE(row), id = table.readUInt16BE(row + 6);
++    const length = table.readUInt16BE(row + 8), start = strings + table.readUInt16BE(row + 10);
++    if (platform !== 3 || names[id] !== undefined) continue;
++    names[id] = Buffer.from(table.subarray(start, start + length)).swap16().toString("utf16le");
++  }
++  return names;
++}
++
++export type NormsFontTexts = Readonly<{ family: RegExp; file: string }>;
++
++/** 🔠️ One notice per font family among `files`; its text is the licence file the repository holds for that family, if it holds one. */
++export function normsFontNotices(files: readonly string[], texts: readonly NormsFontTexts[] = [], covered: RegExp = /^KaTeX_/u): readonly NormsNotice[] {
++  const found = new Map<string, NormsNotice>();
++  for (const file of files) {
++    if (covered.test(basename(file))) continue;
++    const names = normsFontNames(readFileSync(file)), family = names[1] ?? basename(file);
++    const source = texts.find((entry) => entry.family.test(family)), text = source ? readFileSync(source.file, "utf8") : undefined, declared = `${names[13] ?? ""} ${names[14] ?? ""} ${text ?? ""}`;
++    const licence = /openfontlicense|scripts\.sil\.org\/OFL|SIL Open Font/iu.test(declared) ? "OFL-1.1" : /apache\.org\/licenses\/LICENSE-2\.0|Apache License/iu.test(declared) ? "Apache-2.0" : null;
++    found.set(family, { group: "font", name: family, version: "", licence, texts: source ? [{ file: basename(source.file), text: text! }] : [], ...(names[0] ? { remark: names[0] } : {}) });
++  }
++  return [...found.values()];
++}
++
++const label = (notice: NormsNotice): string => `${notice.name}${notice.version ? ` ${notice.version}` : ""} (${notice.group}, ${notice.licence ?? "no licence id"})${notice.remark ? `: ${notice.remark}` : ""}`;
++
++/** 🧾️ The notices as one text, grouped by identical licence text, then the packages found without one. */
++export function normsNoticesText(notices: readonly NormsNotice[]): Readonly<{ text: string; withoutText: readonly string[]; flagged: readonly string[] }> {
++  const groups = new Map<string, { text: string; packages: Set<string> }>(), rows = new Map(notices.map((notice) => [`${notice.group} ${notice.name} ${notice.version}`, notice]));
++  const sorted = [...rows.entries()].sort(([left], [right]) => (left < right ? -1 : 1)).map(([, notice]) => notice);
++  for (const notice of sorted) for (const { text } of notice.texts) {
++    const key = text.replace(/\s+/gu, " ").trim();
++    const group = groups.get(key) ?? { text: text.replaceAll("\r\n", "\n").trimEnd(), packages: new Set<string>() };
++    group.packages.add(label(notice));
++    groups.set(key, group);
++  }
++  const withoutText = sorted.filter((notice) => notice.texts.length === 0).map(label);
++  const flagged = sorted.filter((notice) => normsLicenceClass(notice.licence) !== "permissive").map((notice) => `${normsLicenceClass(notice.licence)}: ${label(notice)}`);
++  const rule = "=".repeat(78);
++  const sections = [...groups.values()].map((group) => `${rule}\n${[...group.packages].join("\n")}\n${"-".repeat(78)}\n${group.text}\n`);
++  return { text: [`Third-party notices / Hinweise zu Drittsoftware und Schriften\n${sorted.length} components\n`, ...sections, `${rule}\nwithout a text / ohne Lizenztext (${withoutText.length})\n${"-".repeat(78)}\n${withoutText.join("\n")}\n`].join("\n"), withoutText, flagged };
++}
++
++/** 🖨️ Writes `licences.txt` into the published site. */
++export function writeNormsNotices(site: string, notices: readonly NormsNotice[]): ReturnType<typeof normsNoticesText> {
++  const rendered = normsNoticesText(notices);
++  writeFileSync(join(site, "licences.txt"), rendered.text);
++  return rendered;
++}
+--- a/🏢️semio-tech/📕️norms/🔨️modules/🔍️site-check/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🔨️modules/🔍️site-check/🟦️.ts
+@@ -0,0 +1,73 @@
++/** 🔍️ The publication check of the norms site: every way a built site directory cannot be served as static files from one host.
++ * @see ../../🧬️schema/🔣️.json */
++import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
++import { dirname, join, posix, relative, sep } from "node:path";
++import ts from "typescript";
++import schema from "../../🧬️schema/🔣️.json" with { type: "json" };
++
++export const NORMS_SITE_POLICY = schema.definitions.Policy.const;
++export type NormsSiteCatalogV1 = Readonly<{ version: 1; modules: readonly Readonly<{ pluginId: string; files: readonly Readonly<{ path: string; bytes: number }>[] }>[] }>;
++export type NormsSiteLimits = Readonly<{ host: string; fileLimitBytes: number; siteLimitBytes: number; requiredFiles: readonly string[] }>;
++
++const HTML_REFERENCE = /<(?:script|link|img|source|iframe)\b[^>]*?\s(?:src|href)\s*=\s*["']([^"']+)["']/giu;
++const CSS_REFERENCE = /(?:url\(\s*["']?|@import\s+["'])([^"')\s]+)/giu;
++const SIBLING_HOST = /(?:https?:|wss?:)\/\/((?:[a-z0-9-]+\.)*semio-tech\.com)/giu;
++
++const LOCAL_TRACES = [".cache/", "/Users/", "file:///"] as const;
++
++/** 🧳️ The findings of one script or data file that still points at the machine that built it, or imports what the site does not hold. */
++function moduleFindings(directory: string, file: string, text: string): string[] {
++  const findings: string[] = LOCAL_TRACES.filter((trace) => text.includes(trace)).map((trace) => `${file}: holds ${trace}`);
++  if (file.endsWith(".json")) return findings;
++  for (const specifier of new Set(ts.preProcessFile(text, true, false).importedFiles.map((imported) => imported.fileName))) {
++    if (/^(?:data:|blob:)/iu.test(specifier)) continue;
++    if (!/^(?:\.{0,2}\/)/u.test(specifier)) findings.push(`${file}: unresolved import ${specifier}`);
++    else findings.push(...referenceFindings(directory, file, specifier));
++  }
++  return findings;
++}
++
++/** 🌲️ Every file below `directory` as a sorted `/` path. */
++function filesBelow(directory: string): string[] {
++  return readdirSync(directory, { recursive: true, withFileTypes: true })
++    .filter((entry) => !entry.isDirectory())
++    .map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/"))
++    .sort();
++}
++
++/** 🔗️ The findings of one reference of one document: a foreign host, or a local target that is not published. */
++function referenceFindings(directory: string, file: string, reference: string): string[] {
++  if (/^(?:data:|blob:|#|about:)/iu.test(reference)) return [];
++  if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu.test(reference)) return [`${file}: loads from another host: ${reference}`];
++  const path = decodeURIComponent(reference.split(/[?#]/u)[0]!);
++  if (path === "") return [];
++  const target = path.startsWith("/") ? path.slice(1) : posix.join(posix.dirname(file), path);
++  return existsSync(join(directory, target)) ? [] : [`${file}: missing ${reference}`];
++}
++
++/** 🔎️ Every finding of a built site, empty exactly when it may be published. */
++export function normsSiteFindings(directory: string, limits: NormsSiteLimits = NORMS_SITE_POLICY): readonly string[] {
++  const findings: string[] = [], files = filesBelow(directory);
++  for (const required of limits.requiredFiles) if (!files.includes(required)) findings.push(`missing ${required}`);
++  let total = 0;
++  for (const file of files) {
++    const path = join(directory, file), bytes = statSync(path).size;
++    total += bytes;
++    if (bytes >= limits.fileLimitBytes) findings.push(`${file}: ${bytes} bytes, limit ${limits.fileLimitBytes}`);
++    const references = file.endsWith(".html") ? HTML_REFERENCE : file.endsWith(".css") ? CSS_REFERENCE : undefined;
++    const script = /\.[cm]?js$/u.test(file);
++    if (!references && !script && !file.endsWith(".json")) continue;
++    const text = readFileSync(path, "utf8");
++    if (script || file.endsWith(".json")) findings.push(...moduleFindings(directory, file, text));
++    if (references) for (const match of text.matchAll(references)) findings.push(...referenceFindings(directory, file, match[1]!));
++    for (const host of new Set([...text.matchAll(SIBLING_HOST)].map((match) => match[1]!.toLowerCase()))) if (host !== limits.host && !host.startsWith("json.schemas.") && !host.startsWith("schemas.")) findings.push(`${file}: names the other host ${host}`);
++  }
++  if (total >= limits.siteLimitBytes) findings.push(`site: ${total} bytes, limit ${limits.siteLimitBytes}`);
++  if (files.includes("CNAME") && readFileSync(join(directory, "CNAME"), "utf8").trim() !== limits.host) findings.push(`CNAME: is not ${limits.host}`);
++  const catalog = "🔌️plugin-modules/🧾️catalog.json";
++  if (files.includes(catalog)) for (const module of (JSON.parse(readFileSync(join(directory, catalog), "utf8")) as NormsSiteCatalogV1).modules) for (const file of module.files) {
++    const path = join(directory, dirname(catalog), file.path);
++    if (!existsSync(path) || statSync(path).size !== file.bytes) findings.push(`${module.pluginId}: missing or changed ${file.path}`);
++  }
++  return findings;
++}
+--- a/🏢️semio-tech/📕️norms/🪧️brand.ts
++++ b/🏢️semio-tech/📕️norms/🪧️brand.ts
+@@ -0,0 +1,33 @@
++/** 📕️ The landing introduction of semio Norms. */
++import type { IntroductionDefinition, ShellLocale } from "@semio-tech/framework";
++import { NORMS_NOTICE } from "./🔨️modules/📰️notice/🟦️.ts";
++
++const TEXTS = {
++  en: {
++    title: "Welcome to semio Norms",
++    steps: [
++      ["welcome", "Welcome to semio Norms", "Building norms as live checks: DIN, Eurocode, ISO and VDI. Choose a norm, look at its example, change values and see the checks and the 3D view. Everything runs in your browser."],
++      ["download", "First opening takes a while", "Each norm family downloads a large module once. A progress bar shows how far it is. A desktop computer is recommended."],
++      ["notice", "Check every result", NORMS_NOTICE.en],
++    ],
++  },
++  de: {
++    title: "Willkommen bei semio Normen",
++    steps: [
++      ["welcome", "Willkommen bei semio Normen", "Baunormen als lebendige Prüfungen: DIN, Eurocode, ISO und VDI. Wählen Sie eine Norm, sehen Sie das Beispiel, ändern Sie Werte und sehen Sie Nachweise und 3D-Ansicht. Alles läuft in Ihrem Browser."],
++      ["download", "Das erste Öffnen dauert", "Jede Normfamilie lädt einmal ein großes Modul herunter. Ein Fortschrittsbalken zeigt den Stand. Ein Desktop-Computer wird empfohlen."],
++      ["notice", "Prüfen Sie jedes Ergebnis", NORMS_NOTICE.de],
++    ],
++  },
++} as const;
++
++/** 🎓️ The introduction in the explicitly supplied locale. */
++export function normsIntroduction(locale: ShellLocale): IntroductionDefinition {
++  const texts = TEXTS[locale];
++  return { title: texts.title, steps: texts.steps.map(([id, title, body]) => ({ id, title, body, introduce: null, show: [], placement: "center", interactions: [], ordered: false, logos: [], demonstrations: [] })) };
++}
++
++/** 🔢️ How many norms the landing offers, in the explicitly supplied locale. */
++export function normsAppCount(locale: ShellLocale, count: number): string {
++  return `${count} ${{ en: count === 1 ? "norm" : "norms", de: count === 1 ? "Norm" : "Normen" }[locale]}`;
++}
+--- a/🏢️semio-tech/📕️norms/🎨️globals.css
++++ b/🏢️semio-tech/📕️norms/🎨️globals.css
+@@ -0,0 +1,3 @@
++@import "../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎨️.css";
++@source ".";
++@source "../🎡️play";
+--- a/🏢️semio-tech/📕️norms/🏗️builder/🌐️vite/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🏗️builder/🌐️vite/🟦️.ts
+@@ -0,0 +1,41 @@
++/** 🏗️ The Vite build of semio Norms: the play runtime scoped to the standards, rooted here and served at the root of its own host. */
++import { writeFileSync } from "node:fs";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++import { playViteConfig } from "../../../🎡️play/🏗️builder/🌐️vite/🟦️.ts";
++import { defineOwnedBuildConfigFactory } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
++import { NORMS_SITE_POLICY } from "../../🔨️modules/🔍️site-check/🟦️.ts";
++
++const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
++
++/** 🧾️ Records every module and source file that ends in the bundle or one of its workers, for the third-party notices. */
++function bundledModules(file: string) {
++  const seen = new Set<string>();
++  return {
++    name: "semio-norms-bundled-modules",
++    generateBundle(_options: unknown, output: Record<string, { type: string; moduleIds?: readonly string[]; originalFileNames?: readonly string[] }>) {
++      for (const item of Object.values(output)) for (const id of item.type === "chunk" ? item.moduleIds! : (item.originalFileNames ?? [])) seen.add(item.type === "chunk" ? id : path.resolve(root, id));
++      writeFileSync(file, JSON.stringify([...seen].sort()));
++    },
++  };
++}
++
++const site = playViteConfig(undefined, {
++  root,
++  scope: process.env.SEMIO_NORMS_SCOPE ?? "standards",
++  html: {
++    title: [{ lang: "en", text: "semio Norms" }, { lang: "de", text: "semio Normen" }],
++    entry: "./🟦️.ts",
++    bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground",
++    loading: { title: [{ lang: "en", text: "Loading semio Norms" }, { lang: "de", text: "semio Normen wird geladen" }] },
++    noscript: [{ lang: "en", text: "semio Norms needs JavaScript." }, { lang: "de", text: "semio Normen braucht JavaScript." }],
++    cnameHost: NORMS_SITE_POLICY.host,
++  },
++});
++
++export default defineOwnedBuildConfigFactory(async (environment) => {
++  const config = await site(environment), file = process.env.SEMIO_NORMS_MODULES;
++  if (!file) return config;
++  const record = bundledModules(file);
++  return { ...config, plugins: [...(config.plugins ?? []), record], worker: { ...config.worker, plugins: () => [record] } };
++});
+--- a/🏢️semio-tech/📕️norms/📜️script.ts
++++ b/🏢️semio-tech/📕️norms/📜️script.ts
+@@ -0,0 +1,150 @@
++#!/usr/bin/env repo
++/** 📜️ semio Norms commands without the build graph: `modules` materializes linked component cores, `bundle`, `assemble` and `check` publish them under `.out/norms` of the checkout. */
++import { execFileSync, spawnSync } from "node:child_process";
++import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
++import { createRequire } from "node:module";
++import { dirname, join, relative, resolve, sep } from "node:path";
++import { APP_CHANNEL_VERSION } from "../../🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts";
++import { builtPluginModulesRootIn } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript/♻️activation/🟦️.ts";
++import { componentModuleOwnerV1, MODULE_BRIDGE_FILE, MODULE_SHARD_DIRECTORY } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📇️registry/📦️deployment/🟦️.ts";
++import { finalizePluginDescriptor, PLUGIN_DESCRIPTOR_PROBE_SOURCE } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🛂️descriptor/🟦️.ts";
++import { PREVIEW2_VENDOR_RELATIVE } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🕸️imports/🟦️.ts";
++import { monolithicComponentTable, pluginComponentBridgeSource } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🌉️component-bridge-source/🟦️.ts";
++import { PLUGIN_HOST_SHIM_FILE, SHARD_WORKER_FILE } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧾️contract/🟦️.ts";
++import { hostShimSource } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪢️host-shim-source/🟦️.ts";
++import { shardWorkerSource } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🟦️.ts";
++import { ensurePreview2ShimVendorAt } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🩹️preview2-shim-patches/🟦️.ts";
++import { rewritePreview2ShimImports, transpilePluginComponentModulesAsync } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🟦️.ts";
++import { optimizePluginCoreModuleAsync, pluginCoreModuleFilesV1, pluginCoreUsesOptimizerV1 } from "../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🪶️wasm-opt/🟦️.ts";
++import { PLAYGROUND_BUILD_TARGETS } from "../../✏️s/🧑‍💻dev/🧩️catalog/🤖️generated/🎮️playgrounds/🟦️.ts";
++import { assembleNormsSite } from "./🔨️modules/📦️assembly/🟦️.ts";
++import { normsSiteFindings } from "./🔨️modules/🔍️site-check/🟦️.ts";
++import { normsCrateNotices, normsFontNotices, normsNpmNotices, writeNormsNotices, type NormsNotice } from "./🔨️modules/⚖️licences/🟦️.ts";
++
++const site = import.meta.dirname, workspace = resolve(site, "../.."), out = join(workspace, ".out/norms"), bundle = join(out, "bundle"), published = join(out, process.env.SEMIO_NORMS_SITE ?? "site");
++const bundled = join(out, "bundled-modules.json");
++const only = process.env.SEMIO_NORMS_ONLY?.split(",").filter(Boolean);
++const rows = PLAYGROUND_BUILD_TARGETS.filter((row) => (row.pluginId === "norm" || row.pluginId.startsWith("norm-")) && (!only?.length || only.includes(row.pluginId)));
++const components = [...new Map(rows.map((row) => [row.pluginId, row.cratePath])).entries()].map(([pluginId, cratePath]) => {
++  const manifest = readFileSync(join(workspace, cratePath, "Cargo.toml"), "utf8");
++  return { pluginId, cratePath, packageName: /^name\s*=\s*"([^"]+)"/mu.exec(manifest)![1]!, directory: /^deployment-directory\s*=\s*"([^"]+)"/mu.exec(manifest)![1]! };
++});
++
++/** 🗂️ Every file below `directory` as a sorted `/` path, the ownership marker excluded. */
++function files(directory: string): string[] {
++  return readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile() && entry.name !== ".semio-artifact.json").map((entry) => relative(directory, join(entry.parentPath, entry.name)).split(sep).join("/")).sort();
++}
++
++/** 🪪️ Writes the ownership marker the distribution copier admits a directory by. */
++function own(directory: string, owner: string): void {
++  writeFileSync(join(directory, ".semio-artifact.json"), JSON.stringify({ version: 1, owner, files: files(directory) }));
++}
++
++/** 🧬️ Materializes one linked component: transpile, optional optimization, host shim, bridge and the descriptor its own `describe()` answers, refused on a foreign app channel. */
++async function materialize(cores: string, component: (typeof components)[number], modules: string): Promise<void> {
++  const base = component.packageName.replaceAll("-", "_"), input = join(cores, `${base}.wasm`);
++  if (!existsSync(input)) throw new Error(`${component.pluginId}: no linked core ${input}`);
++  if (readFileSync(input).subarray(0, 8).toString("hex") !== "0061736d0d000100") throw new Error(`${input} is not a WebAssembly component; link it for wasm32-wasip2 with --crate-type cdylib`);
++  const vendor = join(modules, PREVIEW2_VENDOR_RELATIVE), work = join(modules, `🚧️${component.pluginId}`), context = { repoRoot: workspace, mode: "release" as const, preview2VendorDir: vendor, environment: process.env };
++  rmSync(work, { recursive: true, force: true });
++  mkdirSync(work, { recursive: true });
++  console.log(`${component.pluginId}: transpiling ${statSync(input).size} bytes`);
++  await transpilePluginComponentModulesAsync(input, work, base, context);
++  for (const name of pluginCoreModuleFilesV1(work, base)) {
++    const core = join(work, name);
++    if (process.env.SEMIO_WASM_OPT === "0" || !pluginCoreUsesOptimizerV1(statSync(core).size)) { console.log(`${name}: ${statSync(core).size} bytes, not optimized`); continue; }
++    console.log(`${name}: optimizing ${statSync(core).size} bytes`);
++    await optimizePluginCoreModuleAsync(core, `${core}.opt`, context);
++    renameSync(`${core}.opt`, core);
++    console.log(`${name}: ${statSync(core).size} bytes`);
++  }
++  writeFileSync(join(work, PLUGIN_HOST_SHIM_FILE), hostShimSource());
++  rewritePreview2ShimImports(join(work, `${base}.js`), vendor);
++  const answer = execFileSync("node", ["--experimental-wasm-jspi", "--input-type=module", "--eval", PLUGIN_DESCRIPTOR_PROBE_SOURCE, join(work, `${base}.js`)], { cwd: workspace, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 });
++  const descriptor = finalizePluginDescriptor(Buffer.from(answer.trim(), "base64"), component.pluginId), parsed = JSON.parse(descriptor.json);
++  const channel = parsed.executionProtocol?.appChannelVersion;
++  if (channel !== APP_CHANNEL_VERSION) throw new Error(`${component.pluginId}: the core speaks app channel ${channel}, this tree speaks ${APP_CHANNEL_VERSION}; link the core from the sources of this tree's state`);
++  writeFileSync(join(work, "🛂️.descriptor.semio"), descriptor.pack);
++  writeFileSync(join(work, "🔣️.json"), descriptor.json);
++  writeFileSync(join(work, MODULE_BRIDGE_FILE), pluginComponentBridgeSource(base, monolithicComponentTable(parsed, base)));
++  const crate = resolve(workspace, component.cratePath, "../..");
++  copyFileSync(join(work, "🔣️.json"), join(crate, "🔣️.json"));
++  copyFileSync(join(work, "🛂️.descriptor.semio"), join(crate, "🛂️.descriptor.semio"));
++  const output = join(modules, component.directory);
++  rmSync(output, { recursive: true, force: true });
++  mkdirSync(modules, { recursive: true });
++  renameSync(work, output);
++  own(output, componentModuleOwnerV1(component.cratePath));
++}
++
++/** 🧰️ The browser support every module shares: the preview2 shims and the shard worker. */
++function support(modules: string): void {
++  const vendor = join(modules, PREVIEW2_VENDOR_RELATIVE), shard = join(modules, MODULE_SHARD_DIRECTORY);
++  ensurePreview2ShimVendorAt(vendor, workspace);
++  own(vendor, "browser-support:preview2");
++  mkdirSync(shard, { recursive: true });
++  writeFileSync(join(shard, SHARD_WORKER_FILE), shardWorkerSource());
++  own(shard, "browser-support:shard");
++}
++
++/** 🧾️ Gathers and writes the third-party notices of the site just assembled. Cores are linked from the workspace named by
++ * `SEMIO_NORMS_CORE_WORKSPACE`; `CARGO` names the cargo to ask. */
++function notices(): void {
++  const cargo = process.env.CARGO ?? "cargo", framework = join(workspace, "🧰️framework");
++  const metadata = (directory: string, target: string) => JSON.parse(execFileSync(cargo, ["metadata", "--format-version", "1", "--offline", "--locked", "--filter-platform", target], { cwd: directory, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 }));
++  const installed = (name: string) => join(workspace, "node_modules", name);
++  const toolchain = join(execFileSync(process.env.RUSTC ?? "rustc", ["--print", "sysroot"], { encoding: "utf8" }).trim(), "share/doc/rust/licenses");
++  const standard: NormsNotice = { group: "Rust", name: "Rust standard library", version: "", licence: "MIT OR Apache-2.0", texts: ["MIT.txt", "Apache-2.0.txt"].filter((file) => existsSync(join(toolchain, file))).map((file) => ({ file, text: readFileSync(join(toolchain, file), "utf8") })) };
++  const icons: NormsNotice = { group: "asset", name: "Lucide icons (many interface icons were derived from them)", version: "", licence: "ISC", texts: [], remark: "https://github.com/lucide-icons/lucide" };
++  const fonts = join(framework, "🔨️modules/📚️compiler/🌍️world/🔤️fonts");
++  const result = writeNormsNotices(published, [
++    ...normsNpmNotices(JSON.parse(readFileSync(bundled, "utf8")), ["tailwindcss", "@bytecodealliance/preview2-shim", "@bytecodealliance/jco"].map(installed)),
++    ...normsCrateNotices(metadata(process.env.SEMIO_NORMS_CORE_WORKSPACE ?? join(workspace, "🌎️hub"), "wasm32-wasip2"), components.map((component) => component.packageName)),
++    ...normsCrateNotices(metadata(framework, "wasm32-unknown-unknown"), ["semio-framework-surface-component", "semio-framework-editor-component", "semio-framework-canvas-font-assets"]),
++    ...normsCrateNotices(metadata(join(framework, "🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧩️component/📦️packages/🦀️rust"), "wasm32-unknown-unknown"), ["semio-os-node-graph-component"]),
++    standard,
++    ...normsFontNotices(files(published).filter((file) => /\.(?:ttf|otf|woff2?)$/u.test(file)).map((file) => join(published, file)), [{ family: /^Noto (?:Color )?Emoji/u, file: join(fonts, "NotoOFL.txt") }, { family: /^Libertinus/u, file: join(fonts, "LibertinusOFL.txt") }]),
++    icons,
++  ]);
++  copyFileSync(join(workspace, "LICENSE.md"), join(published, "LICENSE.txt"));
++  console.log(`licences.txt: ${result.withoutText.length} without a text`);
++  for (const line of result.withoutText) console.log(`  without a text: ${line}`);
++  for (const line of result.flagged) console.log(`  flagged ${line}`);
++}
++
++async function run(command: string | undefined, cores: string | undefined): Promise<void> {
++  if (command === "modules") {
++    if (!cores) throw new Error("Usage: modules <folder with linked cores>");
++    const modules = builtPluginModulesRootIn(workspace, "release");
++    support(modules);
++    for (const component of components) await materialize(resolve(cores), component, modules);
++    return;
++  }
++  if (command === "bundle") {
++    const vite = join(dirname(createRequire(join(workspace, "package.json")).resolve("vite/package.json")), "bin/vite.js");
++    rmSync(bundled, { force: true });
++    const result = spawnSync(process.execPath, [vite, "build", "--config", join(site, "🏗️builder/🌐️vite/🟦️.ts"), "--configLoader", "native", "--outDir", bundle, "--emptyOutDir", "--mode", "release"], { cwd: site, stdio: "inherit", env: { ...process.env, SEMIO_BUILD_MODE: "release", SEMIO_NORMS_MODULES: bundled, ...(only?.length ? { SEMIO_NORMS_SCOPE: rows.map((row) => row.variant).join(",") } : {}) } });
++    if (result.status !== 0) throw new Error(`vite build failed (${result.status ?? result.signal})`);
++    return;
++  }
++  if (command === "assemble") {
++    const { PLAY_RUNTIME_TARGETS } = await import("../🎡️play/🔨️modules/🧩️runtime/🟦️.ts");
++    const { playRuntimeAssetSources } = await import("../🎡️play/🔨️modules/🧩️runtime/📦️assets/🟦️.ts");
++    const targets = PLAY_RUNTIME_TARGETS.filter((target) => rows.some((row) => row.variant === target.variant));
++    const sources = playRuntimeAssetSources(workspace, "release", "built", targets);
++    const modules = [...new Set(targets.map((target) => target.pluginId))].map((pluginId, index) => ({ pluginId, directory: sources[index]!.destination }));
++    await assembleNormsSite(bundle, published, sources, modules, (file) => console.log(file));
++    notices();
++    return;
++  }
++  if (command === "check") {
++    const findings = normsSiteFindings(published);
++    for (const finding of findings) console.error(finding);
++    if (findings.length) throw new Error(`${findings.length} findings; ${published} must not be published`);
++    console.log(`publishable: ${published}`);
++    return;
++  }
++  throw new Error("Usage: modules <folder> | bundle | assemble | check");
++}
++
++await run(process.argv[2], process.argv[3]);
+--- a/🏢️semio-tech/📕️norms/🌐️.html
++++ b/🏢️semio-tech/📕️norms/🌐️.html
+@@ -0,0 +1,12 @@
++<!doctype html>
++<html lang="en">
++  <head>
++    <meta charset="UTF-8" />
++    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
++    <title>semio Norms · semio Normen</title>
++  </head>
++  <body>
++    <div id="root"></div>
++    <script type="module" src="./🟦️.ts"></script>
++  </body>
++</html>
+--- a/🏢️semio-tech/📕️norms/🧪️tests/🎚️config/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🧪️tests/🎚️config/🟦️.ts
+@@ -0,0 +1,8 @@
++/** 🧪️ Tests for semio Norms. */
++import { dirname, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { defineConfig } from "vitest/config";
++
++const testRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
++
++export default defineConfig({ root: testRoot, test: { root: testRoot, name: "@semio-tech/semio-tech-norms", environment: "node", include: ["./🧪️tests/🟦️.ts"], passWithNoTests: false } });
+--- a/🏢️semio-tech/📕️norms/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🏢️semio-tech/📕️norms/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,39 @@
++{
++  "limits": { "host": "norms.semio-tech.com", "fileLimitBytes": 400, "siteLimitBytes": 900, "requiredFiles": ["index.html", "404.html", "CNAME"] },
++  "sites": [
++    { "name": "publishable", "files": { "index.html": "<script type=\"module\" src=\"/assets/a.js\"></script><a href=\"https://github.com/usalu\">source</a>", "404.html": "<link rel=\"stylesheet\" href=\"/assets/a.css\">", "CNAME": "norms.semio-tech.com\n", "assets/a.js": "fetch(\"https://norms.semio-tech.com/x\");const only=\"file://\"", "assets/a.css": "body{background:url(data:image/png;base64,AA==)}" }, "findings": [] },
++    { "name": "missing", "files": { "index.html": "<script src=\"./assets/gone.js\"></script>", "CNAME": "norms.semio-tech.com\n" }, "findings": ["missing 404.html", "index.html: missing ./assets/gone.js"] },
++    { "name": "other hosts", "files": { "index.html": "<script src=\"https://cdn.example.com/a.js\"></script>", "404.html": "", "CNAME": "play.semio-tech.com\n", "assets/a.js": "const a=\"https://assets.semio-tech.com/f\"" }, "findings": ["assets/a.js: names the other host assets.semio-tech.com", "index.html: loads from another host: https://cdn.example.com/a.js", "CNAME: is not norms.semio-tech.com"] },
++    { "name": "built machine", "files": { "index.html": "", "404.html": "", "CNAME": "norms.semio-tech.com\n", "m/a.js": "import a from './b.js';import c from '../../.cache/d.js';import 'bare';export * from './gone.js';const e = () => import('/m/b.js');", "m/b.js": "const h = 'file:///x';", "m/c.json": "{\"root\":\"/Users/someone\"}" }, "findings": ["m/a.js: holds .cache/", "m/a.js: missing ../../.cache/d.js", "m/a.js: unresolved import bare", "m/a.js: missing ./gone.js", "m/b.js: holds file:///", "m/c.json: holds /Users/"] },
++    { "name": "too large", "files": { "index.html": "", "404.html": "", "CNAME": "norms.semio-tech.com\n" }, "sizes": { "big.bin": 400, "second.bin": 399, "third.bin": 399 }, "findings": ["big.bin: 400 bytes, limit 400", "site: 1219 bytes, limit 900"] }
++  ],
++  "starts": [
++    { "observed": { "ready": false, "error": false, "elapsedMs": 0 }, "state": "starting" },
++    { "observed": { "ready": true, "error": false, "elapsedMs": 999999 }, "state": "ready" },
++    { "observed": { "ready": false, "error": true, "elapsedMs": 10 }, "state": "failed" },
++    { "observed": { "ready": false, "error": false, "elapsedMs": 180000 }, "state": "failed" }
++  ],
++  "legal": [
++    { "name": "nothing filled in", "locale": "en", "configuration": { "imprint": { "address": "", "text": { "en": "", "de": "" } }, "privacy": { "address": "", "text": { "en": " ", "de": "" } } }, "links": [] },
++    { "name": "no configuration", "locale": "de", "configuration": null, "links": [] },
++    { "name": "addresses", "locale": "de", "configuration": { "imprint": { "address": "https://example.org/impressum" }, "privacy": { "address": "javascript:alert(1)" } }, "links": [{ "id": "imprint", "title": "Impressum", "address": "https://example.org/impressum" }] },
++    { "name": "texts", "locale": "en", "configuration": { "imprint": { "text": { "de": "Name, Anschrift" } }, "privacy": { "text": { "en": "No cookies.", "de": "Keine Cookies." } } }, "links": [{ "id": "imprint", "title": "Legal notice", "text": "Name, Anschrift", "lang": "de" }, { "id": "privacy", "title": "Privacy", "text": "No cookies.", "lang": "en" }] }
++  ],
++  "licenceClasses": [{"expression": "MIT OR Apache-2.0", "class": "permissive"}, {"expression": "MIT/Apache-2.0", "class": "permissive"}, {"expression": "(MIT OR Apache-2.0) AND Unicode-3.0", "class": "permissive"}, {"expression": "Apache-2.0 WITH LLVM-exception", "class": "permissive"}, {"expression": "MIT OR GPL-3.0-only", "class": "permissive"}, {"expression": "MIT AND GPL-3.0-only", "class": "copyleft"}, {"expression": "MPL-2.0", "class": "copyleft"}, {"expression": "SEE LICENSE IN x", "class": "unknown"}, {"expression": null, "class": "unknown"}],
++  "font": {"names": {"0": "Copyright 2019 The Example Authors", "1": "Example Sans", "14": "https://openfontlicense.org"}},
++  "notices": {"files": {"node_modules/a/package.json": "{\"name\": \"a\", \"version\": \"1.0.0\", \"license\": \"MIT\"}", "node_modules/a/LICENSE": "MIT License\n\nPermission is granted.\n", "node_modules/@s/b/package.json": "{\"name\": \"@s/b\", \"version\": \"2.0.0\", \"license\": \"MPL-2.0\"}", "node_modules/@semio-tech/own/package.json": "{\"name\": \"@semio-tech/own\", \"version\": \"1.0.0\"}", "crates/c/LICENSE-MIT": "MIT License\r\n\r\nPermission is granted.\r\n", "crates/d/LICENSE": "build only", "crates/e/LICENSE": "macro only"}, "modules": ["node_modules/a/index.js", "node_modules/a/other.js?url", "node_modules/@s/b/x.js", "node_modules/@semio-tech/own/x.js"], "metadata": {"packages": [{"id": "app", "name": "app", "version": "0.0.0", "license": null, "source": null, "manifest_path": "crates/app/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "c", "name": "c", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/c/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "d", "name": "d-build", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/d/Cargo.toml", "targets": [{"kind": ["lib"]}]}, {"id": "e", "name": "e-macro", "version": "0.1.0", "license": "MIT", "source": "registry+x", "manifest_path": "crates/e/Cargo.toml", "targets": [{"kind": ["proc-macro"]}]}], "resolve": {"nodes": [{"id": "app", "deps": [{"pkg": "c", "dep_kinds": [{"kind": null}]}, {"pkg": "d", "dep_kinds": [{"kind": "build"}]}, {"pkg": "e", "dep_kinds": [{"kind": null}]}]}, {"id": "c", "deps": []}, {"id": "d", "deps": []}, {"id": "e", "deps": []}]}}, "withoutText": ["@s/b 2.0.0 (npm, MPL-2.0)"], "flagged": ["copyleft: @s/b 2.0.0 (npm, MPL-2.0)"], "lines": ["c 0.1.0 (Rust, MIT)\na 1.0.0 (npm, MIT)", "without a text / ohne Lizenztext (1)"], "absent": ["d-build", "e-macro", "@semio-tech/own"]},
++  "counts": [
++    { "locale": "en", "count": 1, "text": "1 norm" },
++    { "locale": "en", "count": 15, "text": "15 norms" },
++    { "locale": "de", "count": 1, "text": "1 Norm" },
++    { "locale": "de", "count": 15, "text": "15 Normen" }
++  ],
++  "gate": [
++    { "probe": { "jspi": true, "decompression": true }, "verdict": "open" },
++    { "probe": { "jspi": true, "decompression": true, "deviceMemoryGiB": 8 }, "verdict": "open" },
++    { "probe": { "jspi": true, "decompression": true, "deviceMemoryGiB": 2 }, "verdict": "low-memory" },
++    { "probe": { "jspi": false, "decompression": true, "deviceMemoryGiB": 8 }, "verdict": "unsupported" },
++    { "probe": { "jspi": true, "decompression": false }, "verdict": "unsupported" }
++  ],
++  "download": { "catalog": { "version": 1, "modules": [{ "pluginId": "norm-energy", "files": [{ "path": "n/a.wasm.gz.bin", "bytes": 3 }, { "path": "n/b.wasm.gz.bin", "bytes": 5 }] }] }, "percentages": [0, 37, 100] }
++}
+--- a/🏢️semio-tech/📕️norms/🧪️tests/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🧪️tests/🟦️.ts
+@@ -0,0 +1,139 @@
++/** 🧪️ semio Norms: publication check, browser gate, module download and assembly against language-agnostic fixtures, validated with Ajv. */
++import Ajv from "ajv";
++import { createHash } from "node:crypto";
++import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join } from "node:path";
++import { brotliCompressSync, gunzipSync } from "node:zlib";
++import { describe, expect, it } from "vitest";
++import fixture from "./🧫️fixtures/🔣️.json";
++import schema from "../🧬️schema/🔣️.json";
++import { normsSiteFindings, NORMS_SITE_POLICY } from "../🔨️modules/🔍️site-check/🟦️.ts";
++import { normsGateVerdict } from "../🔨️modules/🚪️gate/🟦️.ts";
++import { downloadNormsCores, normsDownloadPercent } from "../🔨️modules/⏳️core-download/🟦️.ts";
++import { assembleNormsSite } from "../🔨️modules/📦️assembly/🟦️.ts";
++import { NORMS_START_STYLES, NORMS_START_TEXTS, normsStartState, showNormsStartFailure } from "../🔨️modules/🚨️start-failure/🟦️.ts";
++import { normsCrateNotices, normsFontNames, normsLicenceClass, normsNoticesText, normsNpmNotices } from "../🔨️modules/⚖️licences/🟦️.ts";
++import { normsAppCount, normsIntroduction } from "../🪧️brand.ts";
++import { NORMS_NOTICE, normsLegalLinks } from "../🔨️modules/📰️notice/🟦️.ts";
++
++function directory(files: Record<string, string | Uint8Array>): string {
++  const root = realpathSync(mkdtempSync(join(tmpdir(), "norms-")));
++  for (const [name, content] of Object.entries(files)) {
++    mkdirSync(dirname(join(root, name)), { recursive: true });
++    writeFileSync(join(root, name), content);
++  }
++  return root;
++}
++const catalog = new Ajv().compile({ ...schema, $ref: "#/definitions/Catalog" });
++
++describe("semio Norms", () => {
++  it.each(fixture.sites)("finds exactly the faults of a $name site", (row) => {
++    const sizes = Object.entries((row as { sizes?: Record<string, number> }).sizes ?? {}).map(([name, bytes]) => [name, new Uint8Array(bytes)]);
++    const root = directory({ ...(row.files as Record<string, string>), ...Object.fromEntries(sizes) });
++    try { expect(normsSiteFindings(root, fixture.limits)).toEqual(row.findings); } finally { rmSync(root, { recursive: true, force: true }); }
++  });
++
++  it("publishes under the limits of a static host", () => {
++    expect(NORMS_SITE_POLICY.fileLimitBytes).toBeLessThanOrEqual(100 * 1000 * 1000);
++    expect(NORMS_SITE_POLICY.siteLimitBytes).toBeLessThanOrEqual(1000 ** 3);
++  });
++
++  it.each(fixture.gate)("answers $verdict", (row) => expect(normsGateVerdict(row.probe)).toBe(row.verdict));
++
++  it.each(fixture.starts)("reads a start as $state", (row) => expect(normsStartState(row.observed)).toBe(row.state));
++
++  it("says a failed start in every language, centred, with a button that tries again", () => {
++    type Node = { tag: string; children: Node[]; attributes: Record<string, string>; listeners: Record<string, () => void>; lang?: string; type?: string; textContent?: string; ownerDocument: unknown; appendChild: (child: Node) => Node; setAttribute: (name: string, value: string) => void; addEventListener: (name: string, listener: () => void) => void };
++    const document = { createElement: (tag: string): Node => ({ tag, children: [], attributes: {}, listeners: {}, ownerDocument: document, appendChild(child) { this.children.push(child); return child; }, setAttribute(name, value) { this.attributes[name] = value; }, addEventListener(name, listener) { this.listeners[name] = listener; } }) };
++    let retried = 0;
++    const page = showNormsStartFailure(document.createElement("div") as unknown as HTMLElement, () => { retried += 1; }) as unknown as Node;
++    expect(page.attributes.role).toBe("alert");
++    expect(page.attributes.style).toBe(NORMS_START_STYLES.page);
++    expect(page.children.map((section) => [section.lang, section.children[0]!.textContent, section.children[1]!.textContent])).toEqual(NORMS_START_TEXTS.map((text) => [text.lang, text.title, text.action]));
++    for (const section of page.children) {
++      expect(section.children[1]!.tag).toBe("button");
++      expect(section.children[1]!.attributes.style).toBe(NORMS_START_STYLES.button);
++      section.children[1]!.listeners.click!();
++    }
++    expect(retried).toBe(NORMS_START_TEXTS.length);
++  });
++
++  it.each(fixture.legal)("links what the configuration holds: $name", (row) => {
++    if (row.configuration) expect(new Ajv().compile({ ...schema, $ref: "#/definitions/SiteConfiguration" })(row.configuration)).toBe(true);
++    expect(normsLegalLinks(row.configuration, row.locale as "en" | "de")).toEqual(row.links);
++  });
++
++  it.each(["en", "de"] as const)("ends the welcome tour with the notice in %s", (locale) => expect(normsIntroduction(locale).steps.at(-1)!.body).toBe(NORMS_NOTICE[locale]));
++
++  it.each(fixture.licenceClasses)("classes $expression as $class", (row) => expect(normsLicenceClass(row.expression)).toBe(row.class));
++
++  it("collects the notices of bundled packages and linked crates, grouped by identical text", () => {
++    const root = directory(fixture.notices.files);
++    try {
++      const npm = normsNpmNotices(fixture.notices.modules.map((id) => join(root, id)));
++      const metadata = { ...fixture.notices.metadata, packages: fixture.notices.metadata.packages.map((entry) => ({ ...entry, manifest_path: join(root, entry.manifest_path) })) };
++      const rendered = normsNoticesText([...npm, ...normsCrateNotices(metadata, ["app"])]);
++      expect(rendered.withoutText).toEqual(fixture.notices.withoutText);
++      expect(rendered.flagged).toEqual(fixture.notices.flagged);
++      for (const line of fixture.notices.lines) expect(rendered.text).toContain(line);
++      for (const name of fixture.notices.absent) expect(rendered.text).not.toContain(name);
++      expect(rendered.text.split("Permission is granted.").length - 1).toBe(1);
++      expect(rendered.text).not.toContain(root);
++    } finally { rmSync(root, { recursive: true, force: true }); }
++  });
++
++  it.each(["ttf", "woff2"] as const)("reads the names a %s font declares", (kind) => {
++    const entries = Object.entries(fixture.font.names), strings = entries.map(([, value]) => Buffer.from(value, "utf16le").swap16());
++    const header = Buffer.alloc(6 + 12 * entries.length);
++    header.writeUInt16BE(entries.length, 2);
++    header.writeUInt16BE(header.length, 4);
++    entries.forEach(([id], index) => [3, 1, 0x409, Number(id), strings[index]!.length, strings.slice(0, index).reduce((sum, part) => sum + part.length, 0)].forEach((value, field) => header.writeUInt16BE(value, 6 + 12 * index + 2 * field)));
++    const table = Buffer.concat([header, ...strings]);
++    let font: Buffer;
++    if (kind === "ttf") {
++      const head = Buffer.alloc(28);
++      head.writeUInt32BE(0x00010000, 0);
++      head.writeUInt16BE(1, 4);
++      head.write("name", 12);
++      head.writeUInt32BE(28, 20);
++      head.writeUInt32BE(table.length, 24);
++      font = Buffer.concat([head, table]);
++    } else {
++      const body = brotliCompressSync(table), head = Buffer.alloc(48), size = [table.length >> 7 | 128, table.length & 127];
++      head.write("wOF2", 0);
++      head.writeUInt16BE(1, 12);
++      head.writeUInt32BE(body.length, 20);
++      font = Buffer.concat([head, Buffer.from([5, ...size]), body]);
++    }
++    expect(normsFontNames(font)).toEqual(fixture.font.names);
++  });
++
++  it.each(fixture.counts)("counts $text", (row) => expect(normsAppCount(row.locale as "en" | "de", row.count)).toBe(row.text));
++
++  it("reports the received bytes of exactly the module it boots", async () => {
++    const bytes: Record<string, number> = { "a.wasm.gz.bin": 3, "b.wasm.gz.bin": 5 };
++    const request = (async (url: URL) => new Response(url.pathname.endsWith(".json") ? JSON.stringify(fixture.download.catalog) : new Uint8Array(bytes[url.pathname.split("/").at(-1)!]!))) as typeof fetch;
++    const seen: number[] = [];
++    await downloadNormsCores("https://norms.semio-tech.com/", "norm-energy", new AbortController().signal, (state) => seen.push(normsDownloadPercent(state)), request);
++    expect(seen).toEqual(fixture.download.percentages);
++    await expect(downloadNormsCores("https://norms.semio-tech.com/", "norm", new AbortController().signal, () => {}, request)).rejects.toThrow("norm");
++  });
++
++  it("assembles one directory with compressed cores, their catalog and a 404 page", async () => {
++    const core = new Uint8Array(4096).fill(7);
++    const bundle = directory({ "index.html": "<p></p>", CNAME: "norms.semio-tech.com\n", ".nojekyll": "" });
++    const module = directory({ "n.js": "export function instantiate(getCoreModule, imports, instantiateCore, options) { return getCoreModule('n.core.wasm'); }", "n.core.wasm": core, ".semio-artifact.json": JSON.stringify({ version: 1, owner: "test", files: ["n.js", "n.core.wasm", "types/n.d.ts"] }), "types/n.d.ts": "export {};" });
++    const output = join(bundle, "..", `${bundle.split("/").at(-1)}-site`);
++    try {
++      const written = await assembleNormsSite(bundle, output, [{ root: module, destination: "🔌️plugin-modules/n", owner: "test" }], [{ pluginId: "norm", directory: "🔌️plugin-modules/n" }]);
++      expect(catalog(written)).toBe(true);
++      expect(existsSync(join(output, "🔌️plugin-modules/n/types"))).toBe(false);
++      expect(written.modules[0]!.files.map((file) => file.path)).toEqual(["n/n.core.wasm.gz.bin"]);
++      const unpacked = gunzipSync(readFileSync(join(output, "🔌️plugin-modules", written.modules[0]!.files[0]!.path)));
++      expect(createHash("sha256").update(unpacked).digest("hex")).toBe(createHash("sha256").update(core).digest("hex"));
++      expect(readFileSync(join(output, "404.html"), "utf8")).toBe("<p></p>");
++      expect(normsSiteFindings(output)).toEqual([]);
++    } finally { for (const path of [bundle, module, output]) rmSync(path, { recursive: true, force: true }); }
++  });
++});
+--- a/🏢️semio-tech/📕️norms/🧬️schema/🔣️.json
++++ b/🏢️semio-tech/📕️norms/🧬️schema/🔣️.json
+@@ -0,0 +1,97 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/semio-tech/norms/site/schema.json",
++  "definitions": {
++    "Policy": {
++      "const": {
++        "host": "norms.semio-tech.com",
++        "fileLimitBytes": 100000000,
++        "siteLimitBytes": 1000000000,
++        "requiredFiles": [
++          "index.html",
++          "404.html",
++          "CNAME",
++          ".nojekyll",
++          "🔌️plugin-modules/🧾️catalog.json"
++        ],
++        "minimumDeviceMemoryGiB": 4,
++        "startLimitSeconds": 180
++      }
++    },
++    "SiteConfiguration": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "imprint": { "$ref": "#/definitions/LegalEntry" },
++        "privacy": { "$ref": "#/definitions/LegalEntry" }
++      },
++      "default": {
++        "imprint": { "address": "", "text": { "en": "", "de": "" } },
++        "privacy": { "address": "", "text": { "en": "", "de": "" } }
++      }
++    },
++    "LegalEntry": {
++      "type": "object",
++      "additionalProperties": false,
++      "properties": {
++        "address": { "type": "string" },
++        "text": {
++          "type": "object",
++          "additionalProperties": false,
++          "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
++        }
++      }
++    },
++    "Catalog": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "version",
++        "modules"
++      ],
++      "properties": {
++        "version": {
++          "const": 1
++        },
++        "modules": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "pluginId",
++              "files"
++            ],
++            "properties": {
++              "pluginId": {
++                "type": "string",
++                "minLength": 1
++              },
++              "files": {
++                "type": "array",
++                "items": {
++                  "type": "object",
++                  "additionalProperties": false,
++                  "required": [
++                    "path",
++                    "bytes"
++                  ],
++                  "properties": {
++                    "path": {
++                      "type": "string",
++                      "minLength": 1
++                    },
++                    "bytes": {
++                      "type": "integer",
++                      "minimum": 0
++                    }
++                  }
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- a/🏢️semio-tech/📕️norms/⚛️app.tsx
++++ b/🏢️semio-tech/📕️norms/⚛️app.tsx
+@@ -0,0 +1,64 @@
++/** 📕️ The norms application, loaded only after the gate: the play landing and shells over the fifteen norms. */
++import { mountUiRoot, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import { LanguageChoice, bootstrapElementsSurfaceChromeDocument, initUiLocaleSync, readStoredUiChromeAppearance, readStoredUiChromeLocale, type LanguageChoiceOption } from "@semio-tech/ui-react";
++import type { ShellLocale } from "@semio-tech/framework";
++import { PlayShell } from "../🎡️play/⚛️play-shell.tsx";
++import { PlayLanding, playStorage, type PlayProduct } from "../🎡️play/🏠️play-landing.tsx";
++import { resolvePlayLocale, SEMIO_TECH_PLAY_LOGO_SVG, type PlayPaneSpec } from "../🎡️play/🪧️brand.ts";
++import { NormsCores } from "./🔨️modules/⏳️core-download/⚛️.tsx";
++import { NormsStartGuard } from "./🔨️modules/🚨️start-failure/⚛️.tsx";
++import { NormsFooter } from "./🔨️modules/📰️notice/⚛️.tsx";
++import { normsAppCount, normsIntroduction } from "./🪧️brand.ts";
++import "./🎨️globals.css";
++
++const NEVER = 2 ** 31 - 1;
++
++/** 📕️ One shell at a time on phones, and no unasked warm boot, because every module is a large download. */
++const NORMS_PRODUCT: PlayProduct = {
++  name: { en: "semio Norms", de: "semio Normen" },
++  logoSvg: SEMIO_TECH_PLAY_LOGO_SVG,
++  introduction: normsIntroduction,
++  appCount: normsAppCount,
++  footer: (locale) => <NormsFooter locale={locale} />,
++  lifecycle: (mobile) => ({ budget: mobile ? 1 : 4, warmStartMs: NEVER, warmIntervalMs: NEVER, suspendIdleMs: 2 * 60_000 }),
++};
++
++/** 🔌️ The same pane with the hub switched off: the published site has no server to sign in to. Stable per pane, so the shell's memos hold. */
++const hubless = new WeakMap<PlayPaneSpec, PlayPaneSpec>();
++function withoutHub(pane: PlayPaneSpec): PlayPaneSpec {
++  let held = hubless.get(pane);
++  if (!held) hubless.set(pane, (held = { ...pane, brand: { ...pane.brand, locks: { ...pane.brand.locks, hub: "off" } } }));
++  return held;
++}
++
++const renderPane = (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => (
++  <NormsCores variant={pane.variant} locale={locale}>
++    <NormsStartGuard awaitShell>
++      <PlayShell pane={withoutHub(pane)} opened={opened} locale={locale} />
++    </NormsStartGuard>
++  </NormsCores>
++);
++
++const LANGUAGE_OPTIONS: readonly LanguageChoiceOption<ShellLocale>[] = [{ value: "en", endonym: "English" }, { value: "de", endonym: "Deutsch" }];
++
++/** 🗣️ An absent supported user source renders an accessible bilingual choice before any norm boots. */
++function NormsBoot({ requested }: { readonly requested: ShellLocale | null }) {
++  const [locale, setLocale] = useState<ShellLocale | null>(requested);
++  if (locale) return <PlayLanding locale={locale} renderPane={renderPane} product={NORMS_PRODUCT} />;
++  const choose = (language: ShellLocale) => { initUiLocaleSync(language); setLocale(language); };
++  return (
++    <main className="flex min-h-screen flex-col items-center justify-center gap-single" aria-labelledby="norms-language-title">
++      <h1 id="norms-language-title"><span lang="en">Choose your language</span> / <span lang="de">Sprache auswählen</span></h1>
++      <LanguageChoice label="Language · Sprache" options={LANGUAGE_OPTIONS} onChoose={choose} />
++    </main>
++  );
++}
++
++/** 🚀️ Mounts the application into the root the gate left. */
++export function mountNorms(root: HTMLElement): void {
++  root.replaceChildren();
++  bootstrapElementsSurfaceChromeDocument(readStoredUiChromeAppearance(playStorage));
++  const requested = resolvePlayLocale(readStoredUiChromeLocale(playStorage), navigator.languages);
++  if (requested) initUiLocaleSync(requested);
++  mountUiRoot(root, <NormsStartGuard awaitShell={false}><NormsBoot requested={requested} /></NormsStartGuard>);
++}
+--- a/🏢️semio-tech/📕️norms/🟦️.ts
++++ b/🏢️semio-tech/📕️norms/🟦️.ts
+@@ -0,0 +1,14 @@
++/** 🚪️ semio Norms entry: the gate runs first and alone, the application is a second download. */
++import { normsGateProbe, normsGateVerdict, showNormsGateNotice } from "./🔨️modules/🚪️gate/🟦️.ts";
++import { showNormsStartFailure } from "./🔨️modules/🚨️start-failure/🟦️.ts";
++
++const root = document.getElementById("root")!;
++const verdict = normsGateVerdict(normsGateProbe());
++if (verdict !== "open") await showNormsGateNotice(root, verdict);
++try {
++  (await import("./⚛️app.tsx")).mountNorms(root);
++} catch (error) {
++  console.error(error);
++  root.replaceChildren();
++  showNormsStartFailure(root, () => window.location.reload());
++}
+--- a/🏢️semio-tech/🎡️play/🟦️.tsx
++++ b/🏢️semio-tech/🎡️play/🟦️.tsx
+@@ -2,7 +2,7 @@
+ /** 🎡️ semio-tech play — composition root of the landing ({@link PlayLanding}): binds the host ports, boots the user's locale and hosts each app's live shell on its own storage namespace. */
+ // #endregion 🧲️Header
+ 
+-import { mountUiRoot, useUiMemo as useMemo, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import { mountUiRoot, useUiState as useState } from "@semio-tech/ui-react/runtime";
+ import {
+   LanguageChoice,
+   bootstrapElementsSurfaceChromeDocument,
+@@ -11,49 +11,17 @@
+   readStoredUiChromeLocale,
+   type LanguageChoiceOption,
+ } from "@semio-tech/ui-react";
+-import { resolvePlaygroundBoot, type ShellLocale } from "@semio-tech/framework";
+-import { composeSpecificOsCatalogV1 } from "../../✏️s/🧑‍💻dev/🧩️catalog/🟦️.ts";
+-import { FrameworkOsShell, resolveShellLocks, resolveShellDefaults } from "@semio-tech/framework-renderer-react";
+-import { PUZZLE_BOARD_SESSION_FACTORIES } from "@semio-tech/puzzle-2d";
+-import { createFrameworkOsHostPortsV1 } from "@semio-tech/framework-os-dev/host-ports";
++import type { ShellLocale } from "@semio-tech/framework";
+ import { PlayLanding, playStorage } from "./🏠️play-landing.tsx";
+ import { resolvePlayLocale, type PlayPaneSpec } from "./🪧️brand.ts";
++import { PlayShell } from "./⚛️play-shell.tsx";
+ import "./🎨️globals.css";
+ 
+-/** 🪝️ The one set of ports every pane's shell reads: the page's composition root binds them once. */
+-const FRAMEWORK_OS_HOST_PORTS = createFrameworkOsHostPortsV1();
+-
+ bootstrapElementsSurfaceChromeDocument(readStoredUiChromeAppearance(playStorage));
+ const requestedLocale = resolvePlayLocale(readStoredUiChromeLocale(playStorage), typeof navigator === "undefined" ? [] : navigator.languages);
+ if (requestedLocale) initUiLocaleSync(requestedLocale);
+ 
+-//#region 🎡️PlayPages
+-/** 🎡️ One app's live shell on its own storage namespace; its own tour only while it is opened. */
+-function PlayShell({ pane, opened, locale }: { readonly pane: PlayPaneSpec; readonly opened: boolean; readonly locale: ShellLocale }) {
+-  const catalog = useMemo(() => composeSpecificOsCatalogV1(window.location.href, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => false, progress: () => {} }).catalog, []);
+-  const boot = useMemo(() => resolvePlaygroundBoot(catalog, pane.variant), [catalog, pane.variant]);
+-  const locks = useMemo(() => resolveShellLocks(pane.brand.locks), [pane.brand]);
+-  const defaults = useMemo(() => resolveShellDefaults(pane.brand, undefined), [pane.brand]);
+-  return (
+-    <FrameworkOsShell catalog={catalog}
+-      initialLocale={locale}
+-      pluginFilter={pane.variant}
+-      plugins={boot.plugins}
+-      surfaceSessionFactories={PUZZLE_BOARD_SESSION_FACTORIES}
+-      hostPorts={FRAMEWORK_OS_HOST_PORTS}
+-      appId={boot.defaultAppId}
+-      locks={locks}
+-      defaults={defaults}
+-      brand={pane.brand}
+-      shellId={pane.id}
+-      storageNamespace={pane.id}
+-      suppressAutoIntroduction={!opened}
+-    />
+-  );
+-}
+-
+ const renderPlayPane = (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => <PlayShell pane={pane} opened={opened} locale={locale} />;
+-//#endregion 🎡️PlayPages
+ 
+ const PLAY_LANGUAGE_OPTIONS: readonly LanguageChoiceOption<ShellLocale>[] = [{value:"en",endonym:"English"},{value:"de",endonym:"Deutsch"}];
+ 
+--- a/🏢️semio-tech/🎡️play/⚛️play-shell.tsx
++++ b/🏢️semio-tech/🎡️play/⚛️play-shell.tsx
+@@ -0,0 +1,35 @@
++/** 🎡️ The live shell of one pane, shared by every site built on the play landing. */
++import { useUiMemo as useMemo } from "@semio-tech/ui-react/runtime";
++import { resolvePlaygroundBoot, type ShellLocale } from "@semio-tech/framework";
++import { composeSpecificOsCatalogV1 } from "../../✏️s/🧑‍💻dev/🧩️catalog/🟦️.ts";
++import { FrameworkOsShell, resolveShellLocks, resolveShellDefaults } from "@semio-tech/framework-renderer-react";
++import { PUZZLE_BOARD_SESSION_FACTORIES } from "@semio-tech/puzzle-2d";
++import { createFrameworkOsHostPortsV1 } from "@semio-tech/framework-os-dev/host-ports";
++import type { PlayPaneSpec } from "./🪧️brand.ts";
++
++/** 🪝️ The one set of ports every pane's shell reads: the page's composition root binds them once. */
++const FRAMEWORK_OS_HOST_PORTS = createFrameworkOsHostPortsV1();
++
++/** 🎡️ One app's live shell on its own storage namespace; its own tour only while it is opened. */
++export function PlayShell({ pane, opened, locale }: { readonly pane: PlayPaneSpec; readonly opened: boolean; readonly locale: ShellLocale }) {
++  const catalog = useMemo(() => composeSpecificOsCatalogV1(window.location.href, { maxBytes: 2097152, maxRows: 512, maxEdges: 4096, maxWork: 65536, deadlineMs: performance.now() + 30000, now: () => performance.now(), cancelled: () => false, progress: () => {} }).catalog, []);
++  const boot = useMemo(() => resolvePlaygroundBoot(catalog, pane.variant), [catalog, pane.variant]);
++  const locks = useMemo(() => resolveShellLocks(pane.brand.locks), [pane.brand]);
++  const defaults = useMemo(() => resolveShellDefaults(pane.brand, undefined), [pane.brand]);
++  return (
++    <FrameworkOsShell catalog={catalog}
++      initialLocale={locale}
++      pluginFilter={pane.variant}
++      plugins={boot.plugins}
++      surfaceSessionFactories={PUZZLE_BOARD_SESSION_FACTORIES}
++      hostPorts={FRAMEWORK_OS_HOST_PORTS}
++      appId={boot.defaultAppId}
++      locks={locks}
++      defaults={defaults}
++      brand={pane.brand}
++      shellId={pane.id}
++      storageNamespace={pane.id}
++      suppressAutoIntroduction={!opened}
++    />
++  );
++}
+--- a/🏢️semio-tech/🎡️play/🏠️play-landing.tsx
++++ b/🏢️semio-tech/🎡️play/🏠️play-landing.tsx
+@@ -5,7 +5,7 @@
+ // #endregion 🧲️Header
+ 
+ import * as React from "react";
+-import { useUiCallback as useCallback, useUiMemo as useMemo, useUiState as useState } from "@semio-tech/ui-react/runtime";
++import { useUiCallback as useCallback, useUiEffect as useEffect, useUiMemo as useMemo, useUiState as useState } from "@semio-tech/ui-react/runtime";
+ import {
+   CardGridCell,
+   LayeredOverview,
+@@ -29,7 +29,7 @@
+   type LayeredDirection,
+   type LayeredPane,
+ } from "@semio-tech/ui-react";
+-import { createBrowserStoragePort, type ShellLocale } from "@semio-tech/framework";
++import { createBrowserStoragePort, type IntroductionDefinition, type ShellLocale } from "@semio-tech/framework";
+ import { PlayCard } from "./⚛️play-card.tsx";
+ import { PLAY_PANES, playIntroduction, SEMIO_TECH_PLAY_LOGO_SVG, type PlayPaneSpec } from "./🪧️brand.ts";
+ 
+@@ -97,6 +97,18 @@
+  * introduction never fights a wasm boot, every later one a 35 s plugin-load budget; a pristine shell untouched for two minutes is released. */
+ const PLAY_LIFECYCLE = { budget: 4, warmStartMs: 4_000, warmIntervalMs: 35_000, suspendIdleMs: 2 * 60_000 } as const;
+ 
++/** 🏷️ What differs between the sites built on this landing. */
++export type PlayProduct = {
++  readonly name: Readonly<Record<ShellLocale, string>>;
++  readonly logoSvg: string;
++  readonly introduction: (locale: ShellLocale) => IntroductionDefinition;
++  readonly appCount?: (locale: ShellLocale, count: number) => string;
++  readonly footer?: (locale: ShellLocale) => React.ReactNode;
++  readonly lifecycle: (mobile: boolean) => Readonly<{ budget: number; warmStartMs: number; warmIntervalMs: number; suspendIdleMs: number }>;
++};
++
++const PLAY_PRODUCT: PlayProduct = { name: { en: "semio Play", de: "semio Play" }, logoSvg: SEMIO_TECH_PLAY_LOGO_SVG, introduction: playIntroduction, lifecycle: () => PLAY_LIFECYCLE };
++
+ /** 📏️ When swiping, the cards and the neighbour hints stay below the navbar, which lies over the top of the overview. */
+ const PLAY_INSETS = { top: "var(--navbar-band-height)" } as const;
+ 
+@@ -119,7 +131,7 @@
+ //#endregion 🎡️PlayPages
+ 
+ //#region 🎡️PlayLanding
+-export function PlayLanding({locale, renderPane}: {readonly locale: ShellLocale; readonly renderPane: (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => React.ReactNode}) {
++export function PlayLanding({locale, renderPane, product = PLAY_PRODUCT}: {readonly locale: ShellLocale; readonly renderPane: (pane: PlayPaneSpec, opened: boolean, locale: ShellLocale) => React.ReactNode; readonly product?: PlayProduct}) {
+   const pages: readonly LayeredPane[] = useMemo(() => PLAY_PANES.map(pane => ({id:pane.id,label:pane.label,shortLabel:playPaneShortLabel(pane),icon:pane.icon,capturePoster:capturePosterFromCanvases,render:({opened}:{opened:boolean})=>renderPane(pane,opened,locale) })), [locale, renderPane]);
+   const viewportMobile = useMediaQuery(UI_MOBILE_MEDIA_QUERY);
+   const wide = useMediaQuery("(min-width: 90rem)");
+@@ -135,6 +147,17 @@
+   }, [desktop, viewportMobile]);
+   useElementsSurfaceChrome(surfaceChrome);
+ 
++  const [footer, setFooter] = useState<HTMLElement | null>(null);
++  const [footerHeight, setFooterHeight] = useState(0);
++  useEffect(() => {
++    if (!footer) return;
++    const observer = new ResizeObserver(() => setFooterHeight(footer.offsetHeight));
++    observer.observe(footer);
++    return () => observer.disconnect();
++  }, [footer]);
++  const insets = useMemo(() => (footerHeight ? { ...PLAY_INSETS, bottom: `${footerHeight}px` } : PLAY_INSETS), [footerHeight]);
++  const overlayStyle = useMemo(() => (footerHeight ? { ...grid.style, paddingBlockEnd: `${footerHeight}px` } : grid.style), [grid, footerHeight]);
++
+   const [introductionStep, setIntroductionStep] = useState(0);
+   const [introductionDismissed, setIntroductionDismissed] = useState(false);
+   const appCountLabel = useLabel(playLandingUiLabel("play.landing.appCount"), { apps: PLAY_PANES.length });
+@@ -162,24 +185,24 @@
+     opened ? null : (
+       <>
+         {introductionDismissed ? null : (
+-          <UIIntroduction introduction={playIntroduction(locale)} stepIndex={introductionStep} completedInteractionIndices={[]} onStepIndexChange={setIntroductionStep} onDismiss={() => setIntroductionDismissed(true)} />
++          <UIIntroduction introduction={product.introduction(locale)} stepIndex={introductionStep} completedInteractionIndices={[]} onStepIndexChange={setIntroductionStep} onDismiss={() => setIntroductionDismissed(true)} />
+         )}
+         {revealed ? null : (
+           <div className="pointer-events-none absolute inset-x-0 top-0 z-40">
+             <Navbar
+-              label="semio Play"
++              label={product.name[locale]}
+               items={[
+                 {
+                   key: "logoAndTitle",
+                   centered: true,
+                   content: (
+                     <div className="flex min-w-0 shrink-0 items-center gap-single">
+-                      <ShellBrandLogo svg={SEMIO_TECH_PLAY_LOGO_SVG} className="size-workbench shrink-0" />
++                      <ShellBrandLogo svg={product.logoSvg} className="size-workbench shrink-0" />
+                       <span data-slot="app-name" className="px-single text-sm font-semibold text-foreground">
+-                        semio Play
++                        {product.name[locale]}
+                       </span>
+                       <span data-slot="play-app-count" className="text-xs text-muted-foreground">
+-                        {appCountLabel}
++                        {product.appCount?.(locale, PLAY_PANES.length) ?? appCountLabel}
+                       </span>
+                     </div>
+                   ),
+@@ -189,6 +212,11 @@
+             />
+           </div>
+         )}
++        {product.footer ? (
++          <footer ref={setFooter} className="absolute inset-x-0 bottom-0 z-40">
++            {product.footer(locale)}
++          </footer>
++        ) : null}
+       </>
+     );
+ 
+@@ -198,11 +226,11 @@
+       cells={grid.cells}
+       renderCard={renderCard}
+       overlayClassName="grid items-stretch"
+-      overlayStyle={grid.style}
++      overlayStyle={overlayStyle}
+       renderChrome={renderChrome}
+       mode={viewportMobile ? "swipe" : "strip"}
+-      insets={PLAY_INSETS}
+-      lifecycle={PLAY_LIFECYCLE}
++      insets={insets}
++      lifecycle={product.lifecycle(viewportMobile)}
+       labels={labels}
+       onOpenedIdChange={dismissIntroduction}
+     />
+--- a/🏢️semio-tech/🎡️play/🏗️builder/🌐️vite/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🏗️builder/🌐️vite/🟦️.ts
+@@ -14,8 +14,8 @@
+ import { fileURLToPath } from "node:url";
+ import { playgroundFlowWasmDevStubPlugin } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🪝️playground-stubs/🟦️.ts";
+ import { playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🧰️scene-host/🟦️.ts";
+-import { semioAssetsVitePlugin } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
+-import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
++import { semioAssetsVitePlugin, semioReferencedAssetsVitePlugin } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🗃️assets/🟦️.ts";
++import { semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, type SemioHostHtmlSpec } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🌐️site-html/🟦️.ts";
+ import { semioViteBuild, staticDirMountVitePlugins } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🟦️.ts";
+ import { semioServeCloseVitePlugin } from "../../../../🧰️framework/🔨️modules/🖱️ui/🎨️styling/📦️packages/🟦️typescript/🏗️builder/🌐️vite/🚦️status-serve/🟦️.ts";
+ import { createAssetBuildPluginsV1 } from "../../../../🧰️framework/🔨️modules/🖼️assets/📦️packages/🟦️typescript/🔍️resolver/🧭️dispatch/🟦️.ts";
+@@ -43,17 +43,18 @@
+ const FRAMEWORK_ENGINE_OPTIMIZE_DEPS_EXCLUDE = ["@semio-tech/framework-surface-rs", "@semio-tech/framework-editor-rs", "@semio-tech/framework-os-node-graph-rs", "@semio-tech/puzzle-wasm", "@semio-tech/flow-core"];
+ 
+ /** 🎡️ Static assets every pane declares (meshes, map tiles, CAD examples). */
+-const scope = process.env.SEMIO_TECH_PLAY_SCOPE;
+-const engineFacet = scope === undefined ? "play" : "renderer";
+-
+ type PlayComponentReplay = Readonly<{
+   sourceRoot: string;
+   moduleRoot: string;
+   activation: NonNullable<ReturnType<typeof readPlayActivation>>;
+ }>;
+ 
++/** 🪧️ Another site built from the play runtime: its own root and host, one pane group, served at its host root without sibling pages. */
++export type PlaySite = Readonly<{ root: string; scope: string; html: SemioHostHtmlSpec & { readonly cnameHost: string } }>;
++
+ /** 🎬️ Creates the Play configuration for a verified private component replay or the live workspace. */
+-export const playViteConfig = (replay?: PlayComponentReplay) => defineOwnedBuildConfigFactory(({ command, mode }) => {
++export const playViteConfig = (replay?: PlayComponentReplay, site?: PlaySite) => defineOwnedBuildConfigFactory(({ command, mode }) => {
++  const scope = site?.scope ?? process.env.SEMIO_TECH_PLAY_SCOPE, engineFacet = scope === undefined ? "play" : "renderer", siteDir = site?.root ?? playDir;
+   if (replay && (command !== "serve" || mode !== "prototype" || scope !== "standards")) throw Error("Component replay requires the prototype Standards server");
+   const runtimeTargets = replay
+     ? playReplayTargets(scope!, replay.activation.receipt.plugins.map(plugin => plugin.pluginId))
+@@ -66,15 +67,15 @@
+   const pluginModulesDir = replay?.moduleRoot ?? builtPluginModulesRootIn(repoRoot, readBuildMode(mode));
+   const installedExtensionsDir = development?.extensionsDirectory ?? pluginModulesDir;
+   const extensionDir = (name: string): string => playExtensionDirectory(name, pluginModulesDir, development?.extensionDirectories);
+-  const productsRoot=repositoryCachePartitionRootDataV1(repoRoot,"products"),engineDeliveries=frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:readBuildMode(mode),facet:engineFacet}),flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:readBuildMode(mode),command}),flowSelected=playFlowSelectionV1(runtimeTargets).flowBrowser===true;
++  const productsRoot=repositoryCachePartitionRootDataV1(repoRoot,"products"),engineDeliveries=frameworkOsEngineDeliveriesV1(productsRoot,{version:1,mode:readBuildMode(mode),facet:engineFacet}),flowSelected=playFlowSelectionV1(runtimeTargets).flowBrowser===true,flowDelivery=flowBrowserDeliveryV1(repoRoot,productsRoot,{version:1,mode:readBuildMode(mode),command:flowSelected?command:"serve"});
+   return {
+-    root: playDir,
+-    base: "./",
++    root: siteDir,
++    base: site ? "/" : "./",
+     cacheDir: viteCacheDirectory(repoRoot, { ...process.env, SEMIO_BUILD_MODE: readBuildMode(mode) }),
+-    publicDir: path.join(playDir, "🌐️public"),
++    publicDir: path.join(siteDir, "🌐️public"),
+     assetsInclude: ["**/*.wasm"],
+     worker: { format: "es" },
+-    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(paneScope ?? ""), ...(command === "build" ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
++    define: { "import.meta.vitest": "undefined", "import.meta.env.SEMIO_TECH_PLAY_SCOPE": JSON.stringify(paneScope ?? ""), ...(site ? { "import.meta.env.VITE_S_HUB_URL": '""', "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": '""' } : {}), ...(command === "build" && !site ? { "import.meta.env.SEMIO_PLAY_PAGE_ORIGINS": JSON.stringify(JSON.stringify(playPageOrigins(PLAY_HOST))) } : {}) },
+     resolve: {
+       alias: [
+         ...playgroundSceneHostResolveAliases(repoRoot),
+@@ -105,8 +106,8 @@
+       managedWasmPackagesVitePluginV1(engineDeliveries.map(({packageName,root,entry,files,entrypoint})=>({packageName,root,entry,files,entrypoint}))),
+       canonicalWasmBuildVitePlugin(repoRoot, readBuildMode(mode)),
+       semioServeCloseVitePlugin(),
+-      ...semioHostHtmlVitePlugin(repoRoot, { title: "semio · Play", entry: "./🟦️.tsx", bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground", cnameHost: PLAY_HOST }),
+-      semioEmojiIndexHtmlVitePlugin(playDir),
++      ...semioHostHtmlVitePlugin(repoRoot, site?.html ?? { title: "semio · Play", entry: "./🟦️.tsx", bodyClass: "h-screen w-screen overflow-hidden bg-background text-foreground", cnameHost: PLAY_HOST }),
++      semioEmojiIndexHtmlVitePlugin(siteDir),
+       playgroundFlowWasmDevStubPlugin(repoRoot,flowDelivery),
+       semioBackboneVitePlugin(),
+       semioBlobVitePlugin(),
+@@ -114,14 +115,14 @@
+       ...(development && scope === undefined ? [playUnionReceiptVitePlugin({ workspace: repoRoot })] : []),
+       ...(development ? [semioActivationVitePlugin({ receiptDirectory: development.receiptDirectory, moduleRoot: pluginModulesDir, installRoot: installedExtensionsDir, ...(replay ? { replaySourceRoot: replay.sourceRoot } : {}), components: playActivationComponents(replay?.sourceRoot ?? repoRoot, development.extensionDirectories, development.receipt.plugins.map(plugin => plugin.pluginId)) })] : []),
+       ...(command === "serve" && !replay ? [semioExtensionStoreVitePlugin({ installRoot: installedExtensionsDir, repoRoot, streams: devStreamMuxServer })] : []),
+-      ...semioAssetsVitePlugin(repoRoot),
++      ...(site ? semioReferencedAssetsVitePlugin(repoRoot) : semioAssetsVitePlugin(repoRoot)),
+       ...(command === "build" ? [] : staticDirMountVitePlugins(repoRoot, [...playDevStaticDirMounts(repoRoot, extensionDir, readBuildMode(mode), runtimeTargets, pluginModulesDir), ...runtimeAssetDeliveries(), ...packageAssetDeliveries()])),
+       ...createAssetBuildPluginsV1(repoRoot, resolvedPlaygroundAssets, PLAYGROUND_ASSET_PROVIDERS_V1, playGisMapTileServeMode(command === "build" ? "build" : "serve")),
+       uiReactBuildPlugin(),
+       ...uiTailwindBuildPlugins(),
+     ],
+     optimizeDeps: {
+-      entries: [path.join(playDir, "🌐️.html")],
++      entries: [path.join(siteDir, "🌐️.html")],
+       ...playgroundSceneHostOptimizeDeps({ exclude: ["playwright", "playwright-core", "chromium-bidi", "fsevents", ...FRAMEWORK_ENGINE_OPTIMIZE_DEPS_EXCLUDE] }),
+     },
+     build: semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))),
+--- a/🏢️semio-tech/🎡️play/🧪️tests/🧪️playpanecoverage/🟦️.ts
++++ b/🏢️semio-tech/🎡️play/🧪️tests/🧪️playpanecoverage/🟦️.ts
+@@ -156,7 +156,7 @@
+ 
+     /** 🎛️ …and play's own mount never suppresses that switch. See {@link PLAY_PANE_SHELL_PROPS}. */
+     it("mounts every pane with exactly the shell props the grid states", () => {
+-      const source = readFileSync(join(repoRoot, "🏢️semio-tech/🎡️play/🟦️.tsx"), "utf8");
++      const source = readFileSync(join(repoRoot, "🏢️semio-tech/🎡️play/⚛️play-shell.tsx"), "utf8");
+       const mounts = [...source.matchAll(/<FrameworkOsShell\b([^>]*?)\/>/gs)];
+       expect(mounts.length).toBe(1);
+       expect([...new Set([...mounts[0]![1]!.matchAll(/(\w+)=/g)].map(match => match[1]!))].sort()).toEqual([...PLAY_PANE_SHELL_PROPS].sort());
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🪝️playground-stubs/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🏗️builder/🌐️vite/🪝️playground-stubs/🟦️.ts
+@@ -46,11 +46,11 @@
+ const FS_URL_PREFIX = "/@fs/";
+ 
+ export function playgroundWasmStubKey(cleanId: string): string {
+-  return cleanId.replace(/\//g, "__");
++  return cleanId.replace(/\//g, "__").replace(/^\./, "_dot");
+ }
+ 
+ function playgroundWasmStubKeyDecode(key: string): string {
+-  return key.replace(/__/g, "/");
++  return key.replace(/^_dot/, ".").replace(/__/g, "/");
+ }
+ 
+ const PLAYGROUND_WASM_JS_STUB = `const wasmMissing = () => { throw new Error("wasm pkg not built — run the matching wasm build target"); };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🔒️boot-and-locks/🟦️.ts
+@@ -33,13 +33,14 @@
+ 
+ //#endregion 👁️✏️BootAppRole
+ //#region 🔒️FrameworkOsLocks
+-/** 🔒️ Raw boot-time lock values from env, before validation (any of the five may be unset). */
++/** 🔒️ Raw boot-time lock values from env, before validation (any of the six may be unset). */
+ export type FrameworkOsLocks = {
+   readonly exampleId?: string;
+   readonly locale?: string;
+   readonly terminology?: string;
+   readonly themeId?: string;
+   readonly appearance?: string;
++  readonly hub?: string;
+ };
+ 
+ /** 🔒️ Validated locks: unknown values warn and fall back to a safe default while staying locked. */
+@@ -49,6 +50,7 @@
+   readonly terminology?: ShellTerminology;
+   readonly themeId?: string;
+   readonly appearance?: ElementsSurfaceAppearance;
++  readonly hub?: "off";
+ };
+ 
+ /**
+@@ -90,6 +92,7 @@
+       resolved.appearance = "system";
+     }
+   }
++  if (locks.hub !== undefined && locks.hub !== "") resolved.hub = "off";
+   return resolved;
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🎛️command-registry/🟦️.tsx
+@@ -234,7 +234,7 @@
+   locale: string = SHELL_LOCALES[0],
+   hasOpenArtifactSurfaces = false,
+ ): CommandDefinition[] {
+-  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : [])]);
++  const lockedCommandIds = new Set<string>([...(locks.appearance ? ["os.setAppearance"] : []), ...(locks.themeId ? ["os.setThemeId"] : []), ...(locks.locale ? ["os.setLocale"] : []), ...(locks.terminology ? ["os.setTerminology"] : []), ...(locks.hub ? [OPEN_HUB_COMMAND_ID] : [])]);
+   const commands: CommandDefinition[] = [
+     { id: SHOW_SHORTCUTS_COMMAND_ID, label: frozenLabelText(SHOW_SHORTCUTS_LABEL, locale), category: "help", iconId: "keyboard" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+     { id: TOGGLE_MENU_BAR_COMMAND_ID, label: frozenLabelText(TOGGLE_MENU_BAR_LABEL, locale), category: "view", iconId: "panel-left" as const, semantics: actionSemanticsForKind("shell"), kind: "shell" as const, inPalette: true, args: [], keybindings: [] },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟦️.tsx
+@@ -35,7 +35,7 @@
+ export function useCanvasAndFooter(core: ShellCoreAfterPanelHosting) {
+   const { hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, uiDevice, buildPanelSelectionProps, brand, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, registry, pluginStatusById, appRouter, spacePrograms, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, keysByActionId, hasOpenArtifactSurfaces, setShellContextMenu, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom } = buildPluginFilterState({ core });
+   const { canvas } = useCanvas({ spawnedWorkspacesRef: core.spawnedWorkspacesRef, hostMode, notFoundPath, navigateShellUri, primaryPluginId, pluginSupervisorById, dispatch, reloadPlugin, uninstallPlugin, error, sessionFault, session, initialExampleReady, uiTerminology, hostAppId, panel, onAction, openSpaceIdRef, loadedPlugins, appLabelsOverlay, uiLocale, applyModeChange, mobile, modeWindows, effectiveModeLayout, activeWindowId, handleActiveWindowChange, handleModeLayoutChange, handleTemplateDrop, noteShellCommand, effectiveModeLayoutRef, updateSpacePanel, world3dWindowViewRegistry, writeUtilityRegister, extraWindowInstancesRef, spawnedIds, extraWindowCounterRef, refreshUi, reportRefreshFault, localCatalog, shellStateRef, currentDocumentRuntimeKey, openKeptFile, sessionRef, admitProgramRetirementRef, requestCloseDocument, openDocumentSessionsRef, updateSpacePanelFrom });
+-  const { dispatchShellMenuAction, footerItems, buildPanelProps } = useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction });
++  const { dispatchShellMenuAction, footerItems, buildPanelProps } = useFooterItemsState({ locks: core.locks, uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction });
+   const { buildShellContextMenuItems } = useBuildShellContext({ session, activeWindowId, appLabelsOverlay, uiTerminology, uiLocale, keysByActionId, hasOpenArtifactSurfaces, dispatchShellMenuAction, setShellContextMenu });
+   useAgentShellPortV1(core);
+   return { canvas, footerItems, buildPanelProps, buildShellContextMenuItems };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟠️footer-items/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖼️canvas-footer/🟠️footer-items/🟦️.tsx
+@@ -13,7 +13,7 @@
+ import type { buildPluginFilterState } from "../🔶️plugin-filter/🟦️.tsx";
+ 
+ /** 🟡 Builds footer navigation, panel props and shell menu actions. */
+-export function useFooterItemsState({ uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction">) {
++export function useFooterItemsState({ locks, uiDevice, mobile, buildPanelSelectionProps, brand, uiLocale, presencePeers, timeTravelPeers, agentBridge, revealAgentApproval, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, panels, dispatch, treeOpenStates, activeToolId, focusedToolMeasuresByToolId, actionPaneStagedArgsByKey, scope, pluginFilter, hostMode, notFoundPath, error, session, initialExampleReady, registry, pluginStatusById, appRouter, spacePrograms, panel, contributionsPublisherRef, documentServices, browserActorUiByRuntimeKeyRef, routerFaultByPluginId, activeWindowId, onAction }: Pick<ReturnType<typeof buildPluginFilterState>, "uiDevice" | "mobile" | "buildPanelSelectionProps" | "brand" | "uiLocale" | "presencePeers" | "timeTravelPeers" | "agentBridge" | "revealAgentApproval" | "hubConnectionStatuses" | "hubSessionPresence" | "hubLink" | "openHubWorkspace" | "panels" | "dispatch" | "treeOpenStates" | "activeToolId" | "focusedToolMeasuresByToolId" | "actionPaneStagedArgsByKey" | "scope" | "pluginFilter" | "hostMode" | "notFoundPath" | "error" | "session" | "initialExampleReady" | "registry" | "pluginStatusById" | "appRouter" | "spacePrograms" | "panel" | "contributionsPublisherRef" | "documentServices" | "browserActorUiByRuntimeKeyRef" | "routerFaultByPluginId" | "activeWindowId" | "onAction">) {
+   const footerItems = useMemo((): NavbarItem[] => {
+     const compactFooter = uiDevice === "tablet";
+     const items: NavbarItem[] = [];
+@@ -33,13 +33,13 @@
+       for (const item of credits.filter((item) => item.placement === "trailing")) items.push(shellFooterNavbarItem(item, uiLocale, false));
+       if (credits.some((item) => item.placement === "trailing")) items.push({ key: "footerTrailingSpacer", className: "w-huge", content: null });
+     }
+-    if (!mobile && !(compactFooter && presencePeers.length === 0)) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
++    if (!locks.hub && !mobile && !(compactFooter && presencePeers.length === 0)) items.push({ key: "presenceBar", content: <PresenceBar id="s-presence-peers" peers={timeTravelPeers.peers} /> });
+     if (agentBridge.pendingApprovals.length > 0) items.push({ key: "agentApprovals", content: <AgentApprovalsNotice approvals={agentBridge.pendingApprovals} onReview={revealAgentApproval} /> });
+     if (agentBridge.status === "unavailable" || agentBridge.status === "incompatible") items.push({ key: "agentBridgeNotice", content: <AgentPresence status={agentBridge.status} presence={agentBridge.presence} versionMismatch={agentBridge.versionMismatch} /> });
+-    items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
++    if (!locks.hub) items.push({ key: "hubConnection", content: <HubConnectionIndicator statuses={hubConnectionStatuses} session={hubSessionPresence} link={hubLink} onSignIn={openHubWorkspace} /> });
+     if (!mobile) items.push({ key: "bottomRightPanelTabs", content: <PanelChromeTabBar anchor="bottom-right" compactLabels={compactFooter} {...buildPanelSelectionProps("bottom-right")} /> });
+     return items;
+-  }, [agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, mobile, openHubWorkspace, presencePeers, revealAgentApproval, timeTravelPeers.peers, uiDevice, uiLocale]);
++  }, [agentBridge.pendingApprovals, agentBridge.presence, agentBridge.status, agentBridge.versionMismatch, brand?.footerItems, buildPanelSelectionProps, hubConnectionStatuses, hubLink, hubSessionPresence, locks.hub, mobile, openHubWorkspace, presencePeers, revealAgentApproval, timeTravelPeers.peers, uiDevice, uiLocale]);
+ 
+   const buildPanelProps = useCallback(
+     (anchor: Anchor) => ({
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🟦️.tsx
+@@ -5,7 +5,7 @@
+ export type ShellCoreAfterCheckInAndSync = ShellCoreAfterDocumentTransferAndTabs & ReturnType<typeof useCheckInAndSync>;
+ export function useCheckInAndSync(core: ShellCoreAfterDocumentTransferAndTabs) {
+   const { currentSavedState, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, setBlobUploadPaused, browseSyncBackbonePath, selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, presencePeers, rowActionRefusals, timeTravelPeers, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace, routeAdmission, routeAdmissionNotice, hubOnlineUserIds, cancelHubCheckIn, dismissHubCheckIn, currentCheckIn } = useHostModeState({ core });
+-  const { historyDomRef, frameworkHistoryTab, frameworkSyncTab } = useAutoCheckinSchedulerState({ previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, setBlobUploadPaused, browseSyncBackbonePath });
++  const { historyDomRef, frameworkHistoryTab, frameworkSyncTab } = useAutoCheckinSchedulerState({ locks: core.locks, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, setBlobUploadPaused, browseSyncBackbonePath });
+   return {
+     currentSavedState, selectedSpaceArtifactCreationCatalog, selectedSpaceArtifactKinds, artifactCreationChoiceRevisionRef, presencePeers,
+     rowActionRefusals, timeTravelPeers, hubConnectionStatuses, hubSessionPresence, hubLink, openHubWorkspace,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/✅️check-in-sync/🔸️auto-checkin-scheduler/🟦️.tsx
+@@ -14,7 +14,7 @@
+ import type { useHostModeState } from "../🔶️host-mode/🟦️.tsx";
+ 
+ /** 🔹 Builds autoCheckinSchedulerRef, uncommittedEditCountRef, closingSpaceId, historyDomElementRef of useCheckInAndSync. */
+-export function useAutoCheckinSchedulerState({ previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: Pick<ReturnType<typeof useHostModeState>, "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
++export function useAutoCheckinSchedulerState({ locks, previousCheckpointIdRef, historyCheckpointId, checkpointDispatchedRef, currentDocumentRuntimeKey, requestHubCheckIn, openSpaceIdRef, currentDocumentId, touchSpaceIndexArtifact, isEditorSession, dispatchCheckpoint, focusedHistoryV1, historyStore, session, dispatchCheckpointRef, uiTerminology, uiLocale, focusedApp, focusedPanelBodyStores, onAction, appLabelsOverlay, treeWindowHost, panelTreeConfigCacheRef, focusedBrowserActorPanels, treeWindowGeneration, shellState, syncBackboneUri, syncStatusByDocumentId, syncPillState, syncCardKind, syncDraftPath, dispatch, attachSyncTarget, detachSyncBackbone, browseSyncBackbonePath, setBlobUploadPaused }: Pick<ReturnType<typeof useHostModeState>, "previousCheckpointIdRef" | "historyCheckpointId" | "checkpointDispatchedRef" | "currentDocumentRuntimeKey" | "requestHubCheckIn" | "openSpaceIdRef" | "currentDocumentId" | "touchSpaceIndexArtifact" | "isEditorSession" | "dispatchCheckpoint" | "focusedHistoryV1" | "historyStore" | "session" | "dispatchCheckpointRef" | "uiTerminology" | "uiLocale" | "focusedApp" | "focusedPanelBodyStores" | "onAction" | "appLabelsOverlay" | "treeWindowHost" | "panelTreeConfigCacheRef" | "focusedBrowserActorPanels" | "treeWindowGeneration" | "shellState" | "syncBackboneUri" | "syncStatusByDocumentId" | "syncPillState" | "syncCardKind" | "syncDraftPath" | "dispatch" | "attachSyncTarget" | "detachSyncBackbone" | "browseSyncBackbonePath" | "setBlobUploadPaused">) {
+   useEffect(() => {
+     const previous = previousCheckpointIdRef.current;
+     const next = historyCheckpointId;
+@@ -90,7 +90,7 @@
+   const quarantinedConflicts = useMemo(() => selectQuarantinedConflicts(shellState), [shellState]);
+   const frameworkSyncTab = useMemo((): PanelTabNode | null => {
+     const syncUtilities = buildFrameworkSyncUtilities(syncBackboneUri);
+-    if (!syncUtilities.length) return null;
++    if (locks.hub || !syncUtilities.length) return null;
+     const syncStatus = syncBackboneUri ? (syncStatusByDocumentId[syncBackboneUri.replace(/^actor:\/\//, "")] ?? null) : null;
+     return singleTreeLeaf({
+       id: "s-sync-status",
+@@ -129,6 +129,6 @@
+         ],
+       },
+     });
+-  }, [attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, quarantinedConflicts, uiLocale]);
++  }, [locks.hub, attachSyncTarget, browseSyncBackbonePath, detachSyncBackbone, setBlobUploadPaused, onAction, syncBackboneUri, syncCardKind, syncDraftPath, syncStatusByDocumentId, syncPillState, quarantinedConflicts, uiLocale]);
+   return { historyDomRef, frameworkHistoryTab, frameworkSyncTab };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/🎓️introduction-and-os-commands/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/🎓️introduction-and-os-commands/🟦️.ts
+@@ -80,6 +80,8 @@
+     expect(ids).not.toContain("os.setAppearance");
+     expect(ids).toContain("os.setTerminology");
+     expect(ids).toContain("os.setThemeId");
++    expect(ids).toContain("os.openHub");
++    expect(buildOsCommands([], [], false, { hub: "off" }).map((c) => c.id)).not.toContain("os.openHub");
+   });
+   it("dispatchOsCommand is a no-operation for a locked pref even if invoked directly", () => {
+     const dispatch = vi.fn();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/🔐️boot-locks-and-defaults/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔒️shell-option-locks/🔐️boot-locks-and-defaults/🟦️.ts
+@@ -19,6 +19,10 @@
+     expect(resolveShellLocks({ terminology: "some-app-declared-id" })).toMatchObject({ terminology: "some-app-declared-id" });
+     expect(resolveShellLocks({ terminology: "" })).toEqual({});
+   });
++  it("switches the hub off for any non-empty hub lock and leaves it available otherwise", () => {
++    expect(resolveShellLocks({ hub: "off" })).toEqual({ hub: "off" });
++    expect(resolveShellLocks({ hub: "" })).toEqual({});
++  });
+   it("returns an empty object for undefined locks", () => {
+     expect(resolveShellLocks(undefined)).toEqual({});
+   });
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -23072,6 +23072,7 @@
+  "semio-plugin-ownership",
+  "semio-plugin-retained-command",
+  "semio-plugin-retained-command-operation",
++ "semio-ui-contract",
+  "semio-ui-contract-values",
+  "serde",
+  "serde_json",

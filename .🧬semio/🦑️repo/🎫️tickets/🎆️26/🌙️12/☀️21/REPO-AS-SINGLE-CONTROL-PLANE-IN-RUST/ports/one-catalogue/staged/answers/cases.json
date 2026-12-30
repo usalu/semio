@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    { "argv": ["session", "list"], "inProcess": true },
+    { "argv": ["session", "status", "--json"], "inProcess": true },
+    { "argv": ["session", "open"], "inProcess": false },
+    { "argv": ["session", "close", "--all", "--force"], "inProcess": false },
+    { "argv": ["scheduler", "status", "--json"], "inProcess": true },
+    { "argv": ["scheduler", "cancel", "ticket"], "inProcess": false },
+    { "argv": ["scheduler", "prioritize", "ticket", "top"], "inProcess": false },
+    { "argv": ["serve", "status", "name"], "inProcess": true },
+    { "argv": ["serve", "list", "--json"], "inProcess": true },
+    { "argv": ["serve", "stop", "name"], "inProcess": false },
+    { "argv": ["serve", "wait", "name"], "inProcess": false },
+    { "argv": ["serve", "logs", "name", "--follow"], "inProcess": false },
+    { "argv": ["run-record", "show", "id"], "inProcess": true },
+    { "argv": ["run-record", "show"], "inProcess": false },
+    { "argv": ["leases", "status", "--json"], "inProcess": true },
+    { "argv": ["cache", "gc"], "inProcess": false }
+  ]
+}

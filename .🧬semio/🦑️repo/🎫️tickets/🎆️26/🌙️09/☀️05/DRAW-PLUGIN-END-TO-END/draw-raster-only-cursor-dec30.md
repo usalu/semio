@@ -1,0 +1,7 @@
+# Asset-only scene preparation
+
+`DocumentSceneCursor::new_rasters(document, limits, traced)` starts the existing bounded asset/decode cursor with no root count or root traversal and returns a plan with zero nodes. It only accepts screen policies and requires `advance_refining` with the same borrowed baseline and selection on every turn. Baseline catalogue length, per-ordinal ID, original width/height, orientation and media type must agree. The mounted owner must hold the exact immutable captured snapshot and baseline identity throughout; metadata checks alone cannot prove content custody. Exact raster Arc equality remains required for incremental budget credit.
+
+The explicit `traced` flag comes from the exact baseline source: when true the existing Whole rule overrides screen selection. Original-file Arc equality is intentionally not required. The process original cache normally preserves a weak entry while the baseline retains its bytes, but a poisoned cache mutex can produce a fresh equivalent Arc; treating that as a custody change would reject a legitimate read.
+
+Authored actual-cursor tests use a source that panics if roots are counted or read, two catalogue assets, screen/detail/trace cases, missing baseline and changed ID; native execution remains pending. Neutral fixture `📋️prepare/🧪️tests/🔣️raster-only.json` was checked against independent Sharp image dimensions and SQLite selection arithmetic: 1 test / 4 assertions, run 20261230T085118106Z-23032-bfi3w8. This does not execute Rust. No native compiler or browser job was started.

@@ -1,0 +1,127 @@
+{
+  "schema": "forms.results-column-roster-case.v1",
+  "pageSize": 2,
+  "definition": [
+    {
+      "id": "current",
+      "label": "Current",
+      "kind": "text"
+    },
+    {
+      "id": "active-date",
+      "label": "Date",
+      "kind": "date"
+    }
+  ],
+  "responses": [
+    [
+      {
+        "id": "current",
+        "label": "Former current",
+        "kind": "text"
+      },
+      {
+        "id": "retired-a",
+        "label": "First archived",
+        "kind": "text"
+      }
+    ],
+    [
+      {
+        "id": "retired-b",
+        "label": "Frühere Auswahl",
+        "kind": "single"
+      },
+      {
+        "id": "retired-a",
+        "label": "Changed archived label",
+        "kind": "text"
+      }
+    ],
+    [
+      {
+        "id": "retired-c",
+        "label": "旧い質問",
+        "kind": "number"
+      }
+    ]
+  ],
+  "expected": {
+    "columns": [
+      {
+        "id": "current",
+        "label": "Current",
+        "kind": "text"
+      },
+      {
+        "id": "active-date",
+        "label": "Date",
+        "kind": "date"
+      },
+      {
+        "id": "retired-a",
+        "label": "First archived",
+        "kind": "text"
+      },
+      {
+        "id": "retired-b",
+        "label": "Frühere Auswahl",
+        "kind": "single"
+      },
+      {
+        "id": "retired-c",
+        "label": "旧い質問",
+        "kind": "number"
+      }
+    ],
+    "pages": [
+      [
+        "current",
+        "active-date"
+      ],
+      [
+        "retired-a",
+        "retired-b"
+      ],
+      [
+        "retired-c"
+      ]
+    ],
+    "selected": {
+      "id": "retired-c",
+      "onPage": 0,
+      "expected": [
+        "retired-c",
+        "current",
+        "active-date"
+      ]
+    },
+    "steps": [
+      {
+        "folded": 0,
+        "complete": false
+      },
+      {
+        "folded": 1,
+        "complete": false
+      },
+      {
+        "folded": 2,
+        "complete": false
+      },
+      {
+        "folded": 3,
+        "complete": true
+      }
+    ]
+  },
+  "laws": [
+    "first saved answer owns historical label and kind",
+    "current definition metadata takes precedence",
+    "page and selected lookup do not scan the full roster",
+    "stale revision cannot publish over its successor",
+    "cancelled partial roster is retired without publication",
+    "instances and windows cannot read one another’s roster",
+    "a table remains visible while discovery advances"
+  ]
+}

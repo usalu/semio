@@ -11,8 +11,8 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
   rules) and imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path below is a
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 77 `✅apply` vectors
-  cover every kind of the current vocabulary (58 `change`, 4 `insert`, 4 `remove`) on a glued-laminated timber floor beam; each vector's after-snapshot and
+  declared `shared://` fixture, so neither side holds a transcription that could drift. The 209 `✅apply` vectors
+  cover every kind of the current vocabulary (175 `change`, 17 `insert`, 17 `remove`) on a glued-laminated timber floor beam; each vector's after-snapshot and
   diff were written by production dispatch and its mutation is the canonical Rust wire. Each side asserts the same
   laws in role — the applied document must BE the committed after-snapshot, an `applied` vector must move the
   document, and the mutation followed by its OWN computed inverse must restore the before-snapshot exactly, list
@@ -75,6 +75,7 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | change-member-bridge-a           | 🌉️change-member-bridge-a           | ✅apply  |
       | change-member-bridge-b           | 🌉️change-member-bridge-b           | ✅apply  |
       | change-member-bridge-crowd       | 🚶️change-member-bridge-crowd       | ✅apply  |
+      | change-member-bridge-deck-width       | 🌉️change-member-bridge-deck-width       | ✅apply  |
       | insert-member-action             | ➕️insert-member-action             | ✅apply  |
       | remove-member-action             | ➖️remove-member-action             | ✅apply  |
       | change-member-action-kind        | ⚖️change-member-action-kind        | ✅apply  |
@@ -107,9 +108,12 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | change-connection-plate-thickness        | ↔️change-connection-plate-thickness        | ✅apply  |
       | change-connection-shear-planes   | 🔢️change-connection-shear-planes   | ✅apply  |
       | change-connection-fuk            | 🛡️change-connection-fuk            | ✅apply  |
+      | change-connection-load-direction            | 🧭️change-connection-load-direction            | ✅apply  |
+      | change-connection-load-angle            | 📐️change-connection-load-angle            | ✅apply  |
       | insert-connection-action         | ➕️insert-connection-action         | ✅apply  |
       | remove-connection-action         | ➖️remove-connection-action         | ✅apply  |
       | change-connection-action-kind    | ⚖️change-connection-action-kind    | ✅apply  |
+      | change-connection-action-category | 🏢️change-connection-action-category | ✅apply  |
       | change-connection-load-duration  | ⏳️change-connection-load-duration  | ✅apply  |
       | change-connection-action-fk      | 🔩️change-connection-action-fk      | ✅apply  |
       | change-uls-equation | 🧮️change-uls-equation | ✅apply  |
@@ -246,6 +250,8 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | insert-panel-dupe | ➕️insert-panel | ⛔dupe |
       | remove-panel | ➖️remove-panel | ✅apply  |
       | change-panel-strength-class | 🧱️change-panel-strength-class | ✅apply  |
+      | change-panel-service-class | 🧱️change-panel-service-class | ✅apply  |
+      | change-panel-load-duration | 🧱️change-panel-load-duration | ✅apply  |
       | change-panel-span | 🧱️change-panel-span | ✅apply  |
       | change-panel-width | 🧱️change-panel-width | ✅apply  |
       | change-panel-load | 🧱️change-panel-load | ✅apply  |
@@ -307,6 +313,7 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | change-member-bridge-a           | 🌉️change-member-bridge-a           | ✅apply  |
       | change-member-bridge-b           | 🌉️change-member-bridge-b           | ✅apply  |
       | change-member-bridge-crowd       | 🚶️change-member-bridge-crowd       | ✅apply  |
+      | change-member-bridge-deck-width       | 🌉️change-member-bridge-deck-width       | ✅apply  |
       | insert-member-action             | ➕️insert-member-action             | ✅apply  |
       | remove-member-action             | ➖️remove-member-action             | ✅apply  |
       | change-member-action-kind        | ⚖️change-member-action-kind        | ✅apply  |
@@ -338,9 +345,12 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | change-connection-plate-thickness        | ↔️change-connection-plate-thickness        | ✅apply  |
       | change-connection-shear-planes   | 🔢️change-connection-shear-planes   | ✅apply  |
       | change-connection-fuk            | 🛡️change-connection-fuk            | ✅apply  |
+      | change-connection-load-direction            | 🧭️change-connection-load-direction            | ✅apply  |
+      | change-connection-load-angle            | 📐️change-connection-load-angle            | ✅apply  |
       | insert-connection-action         | ➕️insert-connection-action         | ✅apply  |
       | remove-connection-action         | ➖️remove-connection-action         | ✅apply  |
       | change-connection-action-kind    | ⚖️change-connection-action-kind    | ✅apply  |
+      | change-connection-action-category | 🏢️change-connection-action-category | ✅apply  |
       | change-connection-load-duration  | ⏳️change-connection-load-duration  | ✅apply  |
       | change-connection-action-fk      | 🔩️change-connection-action-fk      | ✅apply  |
       | change-uls-equation | 🧮️change-uls-equation | ✅apply  |
@@ -466,6 +476,8 @@ Feature: Apply every typed EN 1995 mutation against an independent Python implem
       | insert-panel | ➕️insert-panel | ✅apply  |
       | remove-panel | ➖️remove-panel | ✅apply  |
       | change-panel-strength-class | 🧱️change-panel-strength-class | ✅apply  |
+      | change-panel-service-class | 🧱️change-panel-service-class | ✅apply  |
+      | change-panel-load-duration | 🧱️change-panel-load-duration | ✅apply  |
       | change-panel-span | 🧱️change-panel-span | ✅apply  |
       | change-panel-width | 🧱️change-panel-width | ✅apply  |
       | change-panel-load | 🧱️change-panel-load | ✅apply  |

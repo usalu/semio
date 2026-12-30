@@ -1,6 +1,8 @@
 //! 🧱️ EN 1997 pile, retaining wall, overall stability and uplift checks.
 
 use super::*;
+use crate::catalogue::slopes::WaterTable;
+use semio_s_artifact_norm_en1997_model::{field_labels::yes_no, EarthPressureMode, RetainingWall};
 
 /// 🧱️ Pile, retaining wall, overall stability and uplift checks of [`check_project`]: the second half of its design loop, moved out unchanged.
 #[allow(clippy::too_many_arguments, reason = "the scope joins the locals of the original check_project phase")]
@@ -42,6 +44,77 @@ pub fn pile_design_resistance(pile: &semio_s_artifact_norm_en1997_model::Pile, a
     PileDesignResistance { r_c_d, r_s_k, gamma_b, gamma_s, xi3, xi4 }
 }
 
+/// 🔢️ Largest pile count and pile length [m] a remedy tries; they bound the search and are no values of a standard.
+const MOST_PILES: u32 = 10_000;
+const LONGEST_PILE: f64 = 100.0;
+
+/// 🪝️ Design tension resistance [N] of the pile group from the characteristic shaft resistance of one pile.
+fn pile_tension_resistance(r_s_k: f64, p: &AnnexParams, count: u32) -> f64 {
+    (r_s_k / p.gamma_st * f64::from(count)).max(1.0)
+}
+
+/// 🧭️ The two axial checks of a pile.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum AxialCheck {
+    Compression,
+    Tension,
+}
+
+/// 🪵️ What an axial check of a pile has to clear: every design situation under every verified factor combination.
+struct PileVerification<'a> {
+    approach: DesignApproach,
+    annex: AnnexChoice,
+    situations: &'a [String],
+}
+
+impl PileVerification<'_> {
+    fn ratios(&self, pile: &semio_s_artifact_norm_en1997_model::Pile, check: AxialCheck) -> Vec<(f64, f64)> {
+        let one = |approach: DesignApproach, situation: &str| {
+            let p = resolve_params(approach, self.annex, situation);
+            let own = pile_design_resistance(pile, approach, &p);
+            let (compression, tension) = pile_axial_actions(&p, pile, self.annex);
+            match check {
+                AxialCheck::Compression => (compression, own.r_c_d),
+                AxialCheck::Tension => (tension, pile_tension_resistance(own.r_s_k, &p, pile.count)),
+            }
+        };
+        semio_s_plugin_norm_compliance::record_ndp_reads(|| verified_combinations(self.approach).into_iter().flat_map(|approach| self.situations.iter().map(move |situation| (approach, situation))).map(|(approach, situation)| one(approach, situation)).collect()).0
+    }
+
+    fn carries(&self, pile: &semio_s_artifact_norm_en1997_model::Pile, check: AxialCheck) -> bool {
+        self.ratios(pile, check).iter().all(|(demand, resistance)| demand <= resistance)
+    }
+
+    /// 🔢️ The least tested pile count that is enough, as a remedy, or the statement that none up to [`MOST_PILES`] is.
+    fn more_piles(&self, pile: &semio_s_artifact_norm_en1997_model::Pile, check: AxialCheck, subject: SubjectRef, action: LocalizedCopy) -> Remedy {
+        let present = semio_s_artifact_norm_en1997_model::Pile { count: pile.count.max(1), ..pile.clone() };
+        let share = self.ratios(&present, check).into_iter().map(|(demand, resistance)| demand / resistance).fold(0.0, f64::max) * f64::from(present.count);
+        let first = (share.ceil().min(f64::from(MOST_PILES)) as u32).max(pile.count.saturating_add(1));
+        let required = (first..=first.saturating_add(1)).filter(|count| *count <= MOST_PILES).find(|count| self.carries(&semio_s_artifact_norm_en1997_model::Pile { count: *count, ..pile.clone() }, check));
+        match required {
+            Some(count) => Remedy::at_least(subject, Quantity::new(QuantityKind::Dimensionless, f64::from(pile.count)), Quantity::new(QuantityKind::Dimensionless, f64::from(count)), action),
+            None => Remedy::advisory(subject, loc(&format!("No pile count up to {MOST_PILES} is enough: choose thicker or longer piles, or reduce the load."), &format!("Keine Pfahlanzahl bis {MOST_PILES} reicht aus: dickere oder längere Pfähle wählen oder die Last verringern."))),
+        }
+    }
+}
+
+/// 🏋️ The axial loads of a pile: a permanent one, compression or tension, and a load in every listed variable action.
+pub fn pile_loads(pile: &semio_s_artifact_norm_en1997_model::Pile) -> Vec<missing_inputs::Need> {
+    let permanent = missing_inputs::Need {
+        path: id_path("piles", &pile.id, "compressionPermanent"),
+        en: "permanent axial load of the pile, compression or tension",
+        de: "ständige Axiallast des Pfahls, Druck oder Zug",
+        given: pile_is_loaded(pile),
+    };
+    let variable = pile.variable_actions.iter().map(|action| missing_inputs::variable_load(format!("piles[id={}].variableActions[id={}].compression", pile.id, action.id), action.compression != 0.0 || action.tension != 0.0));
+    std::iter::once(permanent).chain(variable).collect()
+}
+
+/// 🏋️ Whether a pile has a permanent axial load; without one its axial checks rest on variable actions alone or on nothing.
+pub fn pile_is_loaded(pile: &semio_s_artifact_norm_en1997_model::Pile) -> bool {
+    pile.compression_permanent != 0.0 || pile.tension_permanent != 0.0
+}
+
 /// 🪵️ Checks the axial resistance of every pile.
 fn check_pile_resistances(
     doc: &En1997Snapshot,
@@ -58,12 +131,17 @@ fn check_pile_resistances(
         entity_catalogue_cases::pile_settlement_catalogue(doc, pile, report);
         entity_catalogue_cases::pile_ground_catalogue(doc, pile, report);
         let path_l = id_path("piles", &pile.id, "length");
+        let accompanying = accompanying_rows(&pile.variable_actions);
+        let owner = missing_inputs::Owner { collection: "piles", id: &pile.id, en: label.en.clone(), de: label.de.clone(), annex };
+        let loads = pile_loads(pile);
+        let verification = PileVerification { approach, annex, situations: design_situations };
+        let path_count = id_path("piles", &pile.id, "count");
         let mut best_comp: Option<(f64, String, CheckResult)> = None;
         let mut best_ten: Option<(f64, CheckResult)> = None;
         for sit in design_situations.iter() {
             let p = resolve_params(approach, annex, sit);
-            let PileDesignResistance { r_c_d, r_s_k: r_s_k_t, gamma_b: gamma_b_t, gamma_s: gamma_s_t, xi3: xi3_t, xi4: xi4_t } = pile_design_resistance(pile, approach, &p);
-            let n_ed = design_actions(&p, pile.compression_permanent, pile.compression_variable);
+            let (PileDesignResistance { r_c_d, r_s_k: r_s_k_t, gamma_b: gamma_b_t, gamma_s: gamma_s_t, xi3: xi3_t, xi4: xi4_t }, xi_ids) = semio_s_plugin_norm_compliance::record_ndp_reads(|| pile_design_resistance(pile, approach, &p));
+            let (n_ed, t_ed) = pile_axial_actions(&p, pile, annex);
             let u = if r_c_d > 1e-9 { n_ed / r_c_d } else { 0.0 };
             let sit_lbl = situation_short(sit);
             let mut comp = CheckResult::assess(
@@ -76,34 +154,27 @@ fn check_pile_resistances(
             .utilization(Quantity::new(QuantityKind::Force, n_ed), Quantity::new(QuantityKind::Force, r_c_d))
             .annex(annex)
             .explanation(loc(
-                &format!("Governing sit={sit_lbl}; N_ed={:.0} kN vs R_c,d={:.0} kN (type={}, γ_b={:.2}, γ_s={:.2}, ξ3={:.2}, ξ4={:.2}).", n_ed / 1000.0, r_c_d / 1000.0, pile.pile_type, gamma_b_t, gamma_s_t, xi3_t, xi4_t),
-                &format!("Maßgebend sit={sit_lbl}; N_ed={:.0} kN gegen R_c,d={:.0} kN (Typ={}, γ_b={:.2}, γ_s={:.2}, ξ3={:.2}, ξ4={:.2}).", n_ed / 1000.0, r_c_d / 1000.0, pile.pile_type, gamma_b_t, gamma_s_t, xi3_t, xi4_t),
+                &format!("Governing sit={sit_lbl}; N_ed={:.0} kN vs R_c,d={:.0} kN (type={}, γ_b={:.2}, γ_s={:.2}, ξ3={:.2}, ξ4={:.2}).", n_ed / 1000.0, r_c_d / 1000.0, pile.pile_type.labels().label_en, gamma_b_t, gamma_s_t, xi3_t, xi4_t),
+                &format!("Maßgebend sit={sit_lbl}; N_ed={:.0} kN gegen R_c,d={:.0} kN (Typ={}, γ_b={}, γ_s={}, ξ3={}, ξ4={}).", n_ed / 1000.0, r_c_d / 1000.0, pile.pile_type.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", gamma_b_t)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", gamma_s_t)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", xi3_t)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", xi4_t))),
             ));
             if n_ed > r_c_d {
-                let n_req = ((n_ed / (r_c_d / pile.count.max(1) as f64)).ceil() as u32).max(pile.count);
-                comp = comp.remedy(Remedy::at_least(
-                    subject_entity(&pile.id, &id_path("piles", &pile.id, "count"), &label.en, &label.de),
-                    Quantity::new(QuantityKind::Dimensionless, pile.count as f64),
-                    Quantity::new(QuantityKind::Dimensionless, n_req as f64),
-                    loc("Increase pile count or length for compression.", "Pfahlan zahl oder -länge für Druck erhöhen."),
-                ));
+                comp = comp.remedy(verification.more_piles(pile, AxialCheck::Compression, subject_entity(&pile.id, &path_count, &label.en, &label.de), loc("Increase pile count or length for compression.", "Pfahlanzahl oder -länge für Druck erhöhen.")));
                 if pile.test_profiles.is_empty() {
-                    comp = comp.remedy(Remedy::at_least(
-                        subject_entity(&pile.id, &path_l, &label.en, &label.de),
-                        Quantity::length_m(pile.length),
-                        Quantity::length_m(pile.length * n_ed / r_c_d.max(1.0)),
-                        loc("Increase pile length to raise compression resistance.", "Pfahllänge erhöhen, um den Druckwiderstand zu steigern."),
-                    ));
+                    let subject = subject_entity(&pile.id, &path_l, &label.en, &label.de);
+                    let required = least_length(pile.length, LONGEST_PILE, |length| verification.carries(&semio_s_artifact_norm_en1997_model::Pile { length, ..pile.clone() }, AxialCheck::Compression));
+                    comp = comp.remedy(match required {
+                        Some(length) => Remedy::at_least(subject, Quantity::length_m(pile.length), Quantity::length_m(length), loc("Increase pile length to raise compression resistance.", "Pfahllänge erhöhen, um den Druckwiderstand zu steigern.")),
+                        None => Remedy::advisory(subject, loc(&format!("No pile length up to {LONGEST_PILE:.0} m is enough: add piles, choose a larger diameter or reduce the load."), &format!("Keine Pfahllänge bis {LONGEST_PILE:.0} m reicht aus: Pfähle ergänzen, einen größeren Durchmesser wählen oder die Last verringern."))),
+                    });
                 }
             }
             comp = comp.field("pile-shaft", station_fields::pile_shaft(&doc.layers, gwl, pile.length, r_s_k_t / gamma_s_t * pile.count as f64, n_ed, u));
-            let built = comp.ndps(&factor_ndp_ids(annex)).build();
+            let built = owner.resting_on(comp, u, &loads).ndps(&factor_ndp_ids(annex)).ndps(&xi_ids).ndps(&accompanying).build();
             if best_comp.as_ref().map(|(bu, _, _)| u > *bu).unwrap_or(true) {
                 best_comp = Some((u, sit.clone(), built));
             }
-            let t_ed = design_actions(&p, pile.tension_permanent, pile.tension_variable);
-            let r_t_d = (r_s_k_t / p.gamma_st * pile.count as f64).max(1.0);
-            if t_ed > 1.0 || pile.tension_permanent > 0.0 || pile.tension_variable > 0.0 {
+            let r_t_d = pile_tension_resistance(r_s_k_t, &p, pile.count);
+            if t_ed > 1.0 || pile.tension_permanent > 0.0 || pile.variable_actions.iter().any(|action| action.tension > 0.0) {
                 let u_t = if r_t_d > 1e-9 { t_ed / r_t_d } else { 0.0 };
                 let mut ten = CheckResult::assess(
                     format!("en1997.7.6.3.tension.{}", pile.id),
@@ -119,65 +190,43 @@ fn check_pile_resistances(
                     &format!("Sit={sit_lbl}; T_ed={:.0} kN gegen R_t,d={:.0} kN.", t_ed / 1000.0, r_t_d / 1000.0),
                 ));
                 if t_ed > r_t_d {
-                    let n_req = ((t_ed / (r_t_d / pile.count.max(1) as f64)).ceil() as u32).max(pile.count);
-                    let path_tv = id_path("piles", &pile.id, "tensionVariable");
-                    let t_var_cap = if pile.tension_variable > 1.0 {
-                        let p_only = design_actions(&p, pile.tension_permanent, 0.0);
-                        if p_only <= r_t_d {
-                            (pile.tension_variable * (r_t_d - p_only).max(0.0) / (t_ed - p_only).max(1.0)).max(0.0)
-                        } else {
-                            0.0
-                        }
-                    } else {
-                        0.0
+                    ten = ten.remedy(verification.more_piles(pile, AxialCheck::Tension, subject_entity(&pile.id, &path_count, &label.en, &label.de), loc("Increase pile count to raise tension resistance.", "Pfahlanzahl erhöhen, um den Zugwiderstand zu steigern.")));
+                    let largest = (0..pile.variable_actions.len()).max_by(|a, b| pile.variable_actions[*a].tension.total_cmp(&pile.variable_actions[*b].tension));
+                    let admissible = |at: usize| {
+                        let parts = action_parts(&pile.variable_actions, annex, |a| a.tension);
+                        let room = |approach: DesignApproach, situation: &str| {
+                            let p = resolve_params(approach, annex, situation);
+                            let resistance = pile_tension_resistance(pile_design_resistance(pile, approach, &p).r_s_k, &p, pile.count);
+                            (p.gamma_q > 0.0).then(|| (resistance - design_maximum(&p, pile.tension_permanent, 0.0)) / p.gamma_q)
+                        };
+                        let bounds = verified_combinations(approach).into_iter().flat_map(|approach| design_situations.iter().map(move |situation| (approach, situation))).map(|(approach, situation)| admissible_part(&parts, at, room(approach, situation)?));
+                        let least = bounds.collect::<Option<Vec<f64>>>()?.into_iter().fold(f64::INFINITY, f64::min);
+                        let reduced = |tension: f64| {
+                            let mut variant = pile.clone();
+                            variant.variable_actions[at].tension = tension;
+                            variant
+                        };
+                        [least, least * (1.0 - 1e-12)].into_iter().find(|bound| verification.carries(&reduced(*bound), AxialCheck::Tension)).map(|bound| (&pile.variable_actions[at], bound))
                     };
-                    ten = ten.remedy(Remedy::at_least(
-                        subject_entity(&pile.id, &id_path("piles", &pile.id, "count"), &label.en, &label.de),
-                        Quantity::new(QuantityKind::Dimensionless, pile.count as f64),
-                        Quantity::new(QuantityKind::Dimensionless, n_req as f64),
-                        loc("Increase pile count to raise tension resistance.", "Pfahlanzahl erhöhen, um den Zugwiderstand zu steigern."),
-                    ));
-                    if pile.tension_variable > t_var_cap + 1.0 {
+                    let bound = semio_s_plugin_norm_compliance::record_ndp_reads(|| largest.and_then(admissible)).0;
+                    if let Some((action, bound)) = bound.filter(|(action, bound)| action.tension > *bound) {
                         ten = ten.remedy(Remedy::at_most(
-                            subject_entity(&pile.id, &path_tv, &label.en, &label.de),
-                            Quantity::new(QuantityKind::Force, pile.tension_variable),
-                            Quantity::new(QuantityKind::Force, t_var_cap),
-                            loc("Reduce variable tension action.", "Veränderliche Zugeinwirkung reduzieren."),
-                        ));
-                    }
-                    if n_req <= pile.count {
-                        let path_tp = id_path("piles", &pile.id, "tensionPermanent");
-                        let t_perm_req = pile.tension_permanent * r_t_d / t_ed.max(1.0);
-                        ten = ten.remedy(Remedy::at_most(
-                            subject_entity(&pile.id, &path_tp, &label.en, &label.de),
-                            Quantity::new(QuantityKind::Force, pile.tension_permanent),
-                            Quantity::new(QuantityKind::Force, t_perm_req),
-                            loc("Reduce permanent tension action.", "Ständige Zugeinwirkung reduzieren."),
+                            subject_entity(&pile.id, &format!("piles[id={}].variableActions[id={}].tension", pile.id, action.id), &label.en, &label.de),
+                            Quantity::new(QuantityKind::Force, action.tension),
+                            Quantity::new(QuantityKind::Force, bound),
+                            loc("Reduce the largest variable tension action.", "Größte veränderliche Zugeinwirkung reduzieren."),
                         ));
                     }
                 }
-                let tb = ten.ndps(&factor_ndp_ids(annex)).build();
+                let tb = owner.resting_on(ten, u_t, &loads).ndps(&factor_ndp_ids(annex)).ndps(&xi_ids).ndps(&accompanying).build();
                 if best_ten.as_ref().map(|(bu, _)| u_t > *bu).unwrap_or(true) {
                     best_ten = Some((u_t, tb));
                 }
             }
         }
-        if let Some((u, sit, c)) = best_comp {
-            let chk = c.id.clone();
-            let chk_remedies = c.remedies.clone();
-            report.push(c);
-            push_governing_situation_summary(
-                report,
-                format!("en1997.governing.situation.pile.{}", pile.id),
-                part1,
-                annex,
-                subject_entity(&pile.id, &path_l, &label.en, &label.de),
-                &sit,
-                doc.design_approach.as_str(),
-                u,
-                &chk,
-                &chk_remedies,
-            );
+        if let Some((_, sit, governing)) = best_comp {
+            report.push(governing.clone());
+            push_governing_situation_summary(report, format!("en1997.governing.situation.pile.{}", pile.id), part1, annex, subject_entity(&pile.id, &path_l, &label.en, &label.de), &sit, doc.design_approach, &governing);
         }
         if let Some((_, c)) = best_ten { report.push(c); }
         lateral_and_seismic::check_pile(doc, pile, approach, annex, report);
@@ -190,6 +239,106 @@ fn check_pile_resistances(
                 .annex(annex)
                 .build(),
         );
+    }
+}
+
+/// 📏️ How much wider or deeper [m] a wall a remedy tries, and the lowest wall [m] it tries; they bound the search and are no values of a standard.
+const WALL_REACH: f64 = 20.0;
+const LOWEST_WALL: f64 = 0.5;
+
+/// 🧱️ The statics of a retaining wall with one factor combination: earth pressure, base sliding and overturning. The checks and the search of their remedies calculate with it.
+struct WallStatics<'a> {
+    wall: &'a RetainingWall,
+    approach: DesignApproach,
+    annex: AnnexChoice,
+    gwl: f64,
+}
+
+impl WallStatics<'_> {
+    fn phi(&self) -> f64 {
+        self.wall.backfill_phi_deg.clamp(0.0, 50.0)
+    }
+
+    fn height(&self) -> f64 {
+        lateral_and_seismic::thrust_height(self.wall, self.wall.base_width)
+    }
+
+    /// ⚖️ The wall with and without its relieving surcharge.
+    fn surcharges(&self) -> [f64; 2] {
+        [self.wall.surcharge, self.wall.surcharge.min(0.0)]
+    }
+
+    /// 🌍️ Coefficient, its name, the horizontal thrust of soil and surcharge, the vertical thrust, the design friction angles and the inclination of the thrust.
+    fn earth(&self, p: &AnnexParams, surcharge: f64) -> (f64, &'static str, (f64, f64), f64, f64, f64, f64) {
+        let (wall, height) = (self.wall, self.height());
+        let (batter, slope) = (wall.back_batter_deg.unwrap_or(0.0), wall.backfill_slope_deg.unwrap_or(0.0));
+        let phi_d = (self.phi().to_radians().tan() / p.gamma_phi).atan().to_degrees();
+        let delta_d = wall.wall_friction_deg.clamp(0.0, self.phi()).min(phi_d);
+        let (k, tag) = part_1::earth_pressure_coefficient(phi_d, wall.earth_pressure_mode.as_str(), wall.ocr, delta_d, (batter, slope));
+        let (e_g, e_q) = (0.5 * k * wall.backfill_gamma * height.powi(2), k * surcharge * height);
+        let dr = if tag == "K0" { 0.0 } else { (delta_d + batter).to_radians() };
+        (k, tag, (e_g * dr.cos(), e_q * dr.cos()), (e_g + e_q) * dr.sin(), phi_d, delta_d, dr)
+    }
+
+    /// 🏋️ Weight [N/m] of stem and base, buoyant below the groundwater.
+    fn self_weight(&self) -> f64 {
+        let (wall, gwl) = (self.wall, self.gwl);
+        let gamma_c = wall.concrete_gamma.max(1_000.0);
+        let gamma_c_prime = (gamma_c - 9_810.0).max(1_000.0);
+        let stem_vol = wall.stem_thickness * (wall.height + wall.base_width);
+        if gwl >= wall.height + wall.embedment {
+            stem_vol * gamma_c
+        } else if gwl <= 0.0 {
+            stem_vol * gamma_c_prime
+        } else {
+            let stem_below_gwl = (wall.embedment - gwl).max(0.0).min(wall.height + wall.embedment);
+            let frac_sub = (stem_below_gwl / (wall.height + wall.embedment).max(0.1)).clamp(0.0, 1.0);
+            stem_vol * (gamma_c * (1.0 - frac_sub) + gamma_c_prime * frac_sub)
+        }
+    }
+
+    /// ↔️ Design thrust, base resistance and characteristic passive force [N/m].
+    fn sliding(&self, p: &AnnexParams, surcharge: f64) -> (f64, f64, f64) {
+        let wall = self.wall;
+        let gamma_p = if self.gwl < wall.embedment { (wall.backfill_gamma - 9_810.0).max(1_000.0) } else { wall.backfill_gamma };
+        let (_, _, (e_ah_g, e_ah_q), e_av, phi_d, delta_d, _) = self.earth(p, surcharge);
+        let h_d = design_actions(p, e_ah_g, e_ah_q) + design_maximum(p, wall.horizontal_permanent, 0.0);
+        let r_base = part_1::sliding_resistance_with_params(wall.base_friction_deg.unwrap_or(self.phi()), 0.0, wall.vertical_permanent + self.self_weight() + e_av, wall.base_width, p, 0.0, 0.0, wall.backfill_gamma, false);
+        (h_d, r_base, part_1::passive_earth_force_n(phi_d, gamma_p, wall.embedment, 1.0, delta_d))
+    }
+
+    /// 🔄️ Destabilising and stabilising design moment [N·m/m] about the toe with the factors they come from.
+    fn overturning(&self, situation: &str, surcharge: f64) -> (f64, f64, UplParams) {
+        let (wall, height) = (self.wall, self.height());
+        let arm = wall.weight_arm.unwrap_or(wall.base_width / 2.0);
+        let equ = resolve_upl_params(self.annex, situation);
+        let project = resolve_params(self.approach, self.annex, situation);
+        let (_, _, (e_soil, e_surcharge), e_av, ..) = self.earth(&AnnexParams { gamma_phi: project.gamma_phi.max(equ.gamma_equ_phi), ..project }, surcharge);
+        let permanent = [e_soil * height / 3.0, wall.horizontal_permanent * wall.height / 2.0, -wall.vertical_permanent * arm, -self.self_weight() * arm, -e_av * wall.base_width];
+        let (m_dst, m_stb) = equilibrium_effects(&equ, &permanent, &[e_surcharge * height / 2.0]);
+        (m_dst, m_stb, equ)
+    }
+
+    /// ✅️ Whether the base holds in every situation with and without the surcharge.
+    fn holds_its_base(&self, situations: &[String]) -> bool {
+        let passive_share = catalogue::cited("9.5.passive-share").0;
+        situations.iter().all(|situation| {
+            let p = resolve_params(self.approach, self.annex, situation);
+            self.surcharges().into_iter().all(|surcharge| {
+                let (thrust, base, passive) = self.sliding(&p, surcharge);
+                thrust <= base + passive_share * passive / p.gamma_r_e
+            })
+        })
+    }
+
+    /// ✅️ Whether the wall stands in every situation with and without the surcharge.
+    fn stands_upright(&self, situations: &[String]) -> bool {
+        situations.iter().all(|situation| {
+            self.surcharges().into_iter().all(|surcharge| {
+                let (overturning, restoring, _) = self.overturning(situation, surcharge);
+                restoring >= overturning
+            })
+        })
     }
 }
 
@@ -207,62 +356,47 @@ fn check_retaining_walls(
 ) {
     for (_, wall) in doc.retaining_walls.iter().enumerate().filter(|(index, _)| scope.admits("retainingWalls", *index)) {
         let label = loc(&format!("Wall {}", wall.id), &format!("Wand {}", wall.id));
+        let owner = missing_inputs::Owner { collection: "retainingWalls", id: &wall.id, en: label.en.clone(), de: label.de.clone(), annex };
+        let needs = [
+            owner.need("height", "wall height", "Wandhöhe", wall.height > 0.0),
+            owner.need("backfillGamma", "backfill unit weight γ", "Wichte der Hinterfüllung γ", wall.backfill_gamma > 0.0),
+        ];
+        report.extend(owner.missing(owner.inputs("Inputs of the earth pressure", "Eingaben des Erddrucks"), CheckStatus::Fail, &needs));
         let phi_w = wall.backfill_phi_deg.clamp(0.0, 50.0);
-        let delta_w = wall.wall_friction_deg.clamp(0.0, phi_w);
         let geometry_fail = !(0.0..=50.0).contains(&wall.backfill_phi_deg) || !(0.0..=wall.backfill_phi_deg.clamp(0.0, 50.0)).contains(&wall.wall_friction_deg);
-        let earth = |p: &AnnexParams| {
-            let phi_d = (phi_w.to_radians().tan() / p.gamma_phi).atan().to_degrees();
-            let delta_d = delta_w.min(phi_d);
-            let (k, tag) = part_1::earth_pressure_coefficient(phi_d, wall.earth_pressure_mode.as_str(), wall.ocr, delta_d);
-            let e_a = 0.5 * k * wall.backfill_gamma * wall.height.powi(2) + k * wall.surcharge * wall.height;
-            let dr = if tag == "K0" { 0.0 } else { delta_d.to_radians() };
-            (k, tag, e_a * dr.cos(), e_a * dr.sin(), phi_d, delta_d, dr)
-        };
+        let (batter, slope) = (wall.back_batter_deg.unwrap_or(0.0), wall.backfill_slope_deg.unwrap_or(0.0));
+        let least_phi = design_situations.iter().map(|sit| resolve_params(approach, annex, sit).gamma_phi.max(resolve_upl_params(annex, sit).gamma_equ_phi)).fold(1.0, f64::max);
+        let steepest = (phi_w.to_radians().tan() / least_phi).atan().to_degrees();
+        report.extend(owner.missing(owner.catalogued("RW-01", "backfill_slope"), CheckStatus::Fail, &[missing_inputs::Need { path: if wall.backfill_slope_deg.is_some() { id_path("retainingWalls", &wall.id, "backfillSlopeDeg") } else { format!("retainingWalls[id={}]", wall.id) }, en: "slope of the ground behind the wall below the design friction angle of the backfill, a steeper one slides by itself", de: "Neigung des Geländes hinter der Wand unter dem Bemessungsreibungswinkel der Hinterfüllung, ein steileres rutscht von selbst", given: slope < steepest || slope == 0.0 }]));
+        let height = lateral_and_seismic::thrust_height(wall, wall.base_width);
+        let statics = WallStatics { wall, approach, annex, gwl };
+        let cleared = |variant: &RetainingWall, check: fn(&WallStatics<'_>, &[String]) -> bool| verified_combinations(approach).into_iter().all(|approach| check(&WallStatics { wall: variant, approach, annex, gwl }, design_situations));
+        let surcharges = statics.surcharges();
+        let (passive_share, passive_rows) = catalogue::cited("9.5.passive-share");
         let mut wall_sit = doc.design_situation.as_str().to_string();
         let mut wall_u = -1.0f64;
+        let mut surcharge = wall.surcharge;
         for sit in design_situations.iter() {
             let p = resolve_params(approach, annex, sit);
-            let (_, _, e_ah_try, e_av_try, phi_try, delta_try, _) = earth(&p);
-            let h_try = design_actions(&p, wall.horizontal_permanent + e_ah_try, 0.0);
-            let gamma_w_try = 9_810.0;
-            let gamma_c_try = wall.concrete_gamma.max(1_000.0);
-            let stem_vol = wall.stem_thickness * (wall.height + wall.base_width);
-            let self_w = stem_vol * gamma_c_try;
-            let v_try = wall.vertical_permanent + self_w + e_av_try;
-            let a_try = wall.base_width.max(0.1);
-            let gamma_p = if gwl < wall.embedment { (wall.backfill_gamma - gamma_w_try).max(1_000.0) } else { wall.backfill_gamma };
-            let e_p_k = part_1::passive_earth_force_n(phi_try, gamma_p, wall.embedment, 1.0, delta_try);
-            let r_slide = part_1::sliding_resistance_with_params(phi_w, 0.0, v_try, a_try, &p, 0.0, 0.0, wall.backfill_gamma, false) + 0.5 * e_p_k / p.gamma_r_e;
-            let u = if r_slide > 1e-9 { h_try / r_slide } else { 0.0 };
-            if u > wall_u {
-                wall_u = u;
-                wall_sit = sit.clone();
+            for candidate in &surcharges {
+                let (h_try, r_base, e_p_k) = statics.sliding(&p, *candidate);
+                let r_try = r_base + passive_share * e_p_k / p.gamma_r_e;
+                let u = if r_try > 1e-9 { h_try / r_try } else { 0.0 };
+                if u > wall_u {
+                    (wall_u, wall_sit, surcharge) = (u, sit.clone(), *candidate);
+                }
             }
         }
         let p_project = resolve_params(approach, annex, &wall_sit);
-        let (k_ep, k_label, e_ah, e_av, phi_d, delta_d, delta_rad) = earth(&p_project);
-        let h_d = design_actions(&p_project, wall.horizontal_permanent + e_ah, 0.0);
-        let gamma_w = 9_810.0;
-        let stem_below_gwl = (wall.embedment - gwl).max(0.0).min(wall.height + wall.embedment);
-        let gamma_c = wall.concrete_gamma.max(1_000.0);
-        let gamma_c_prime = (gamma_c - gamma_w).max(1_000.0);
-        let stem_vol = wall.stem_thickness * (wall.height + wall.base_width);
-        let self_weight = if gwl >= wall.height + wall.embedment {
-            stem_vol * gamma_c
-        } else if gwl <= 0.0 {
-            stem_vol * gamma_c_prime
-        } else {
-            let frac_sub = (stem_below_gwl / (wall.height + wall.embedment).max(0.1)).clamp(0.0, 1.0);
-            stem_vol * (gamma_c * (1.0 - frac_sub) + gamma_c_prime * frac_sub)
-        };
-        let v_k = wall.vertical_permanent + self_weight + e_av;
-        let a = wall.base_width * 1.0;
-        let gamma_p = if gwl < wall.embedment { (wall.backfill_gamma - gamma_w).max(1_000.0) } else { wall.backfill_gamma };
-        let e_p_k = part_1::passive_earth_force_n(phi_d, gamma_p, wall.embedment, 1.0, delta_d);
+        let (k_ep, k_label, _, _, phi_d, delta_d, delta_rad) = statics.earth(&p_project, surcharge);
+        let (h_d, r_base, e_p_k) = statics.sliding(&p_project, surcharge);
         let r_passive = e_p_k / p_project.gamma_r_e;
-        let r_base = part_1::sliding_resistance_with_params(phi_w, 0.0, v_k, a, &p_project, 0.0, 0.0, wall.backfill_gamma, false);
-        let r_slide = r_base + 0.5 * r_passive;
+        let r_slide = r_base + passive_share * r_passive;
+        let regime_rows = if k_label == "Ka*" { catalogue::cited("9.5.2.increased-active-share").1 } else { Vec::new() };
+        let passive_rows = if e_p_k > 0.0 { passive_rows } else { Vec::new() };
+        let at_rest = [owner.need("ocr", "overconsolidation ratio OCR (1 for normally consolidated ground)", "Überkonsolidierungsgrad OCR (1 bei normalkonsolidiertem Boden)", wall.ocr != 0.0 || k_label == "Ka-Coulomb")];
         let path_b = id_path("retainingWalls", &wall.id, "baseWidth");
+        let assumed = stand_ins::notes(&[stand_ins::level_ground(wall), stand_ins::base_friction(wall)].concat(), h_d <= r_slide);
         let mut slide = CheckResult::assess(
             format!("en1997.9.sliding.{}", wall.id),
             part1,
@@ -273,45 +407,37 @@ fn check_retaining_walls(
         .utilization(Quantity::new(QuantityKind::Force, h_d), Quantity::new(QuantityKind::Force, r_slide))
         .annex(annex)
         .explanation(loc(
-            &format!("Sit={}; H_d={:.0} kN, R_slide={:.0} kN, {k_label}={:.3}, embed={:.2} m, γ_R,e={:.2}.", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e),
-            &format!("Sit={}; H_d={:.0} kN, R_Gleiten={:.0} kN, {k_label}={:.3}, Einbindung={:.2} m, γ_R,e={:.2}.", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e),
+            &format!("Sit={}; H_d={:.0} kN, R_slide={:.0} kN, {k_label}={:.3}, embed={:.2} m, γ_R,e={:.2}.{}", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e, assumed.en),
+            &format!("Sit={}; H_d={:.0} kN, R_Gleiten={:.0} kN, {k_label}={}, Einbindung={} m, γ_R,e={}.{}", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k_ep)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", wall.embedment)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p_project.gamma_r_e)), assumed.de),
         ));
+        if h_d <= r_slide && !(stand_ins::level_ground(wall).iter().all(|value| value.open.is_none()) && stand_ins::base_friction(wall).is_empty()) {
+            slide = slide.status(CheckStatus::UnverifiedBasis);
+        }
         if h_d > r_slide {
             let path_h = id_path("retainingWalls", &wall.id, "height");
             let path_e = id_path("retainingWalls", &wall.id, "embedment");
-            let half_passive = 0.5 * r_passive;
-            let width_req = if r_base > 1e-9 {
-                wall.base_width * ((h_d - half_passive).max(0.0) / r_base).max(1.0) * 1.05
-            } else {
-                wall.base_width * h_d / r_slide.max(1.0) * 1.05
-            };
-            let e_p_need = 2.0 * (h_d - r_base).max(0.0) * p_project.gamma_r_e;
-            let embed_req = if e_p_k > 1e-9 {
-                (wall.embedment * (e_p_need / e_p_k).sqrt() * 1.05).max(wall.embedment)
-            } else {
-                (wall.embedment * 2.0).max(2.0)
-            };
-            let h_scale = (r_slide / h_d.max(1e-9)).sqrt().clamp(0.05, 1.0);
-            let height_req = (wall.height * h_scale * 0.95).max(0.5);
-            slide = slide.remedy(Remedy::at_least(
-                subject_entity(&wall.id, &path_b, &label.en, &label.de),
-                Quantity::length_m(wall.base_width),
-                Quantity::length_m(width_req),
-                loc("Widen wall base to raise sliding resistance.", "Sohlbreite erhöhen, um den Gleitwiderstand zu steigern."),
-            )).remedy(Remedy::at_least(
-                subject_entity(&wall.id, &path_e, &label.en, &label.de),
-                Quantity::length_m(wall.embedment),
-                Quantity::length_m(embed_req),
-                loc("Increase wall embedment to raise passive resistance.", "Wand-Einbindung erhöhen, um den Passivwiderstand zu steigern."),
-            )).remedy(Remedy::at_most(
-                subject_entity(&wall.id, &path_h, &label.en, &label.de),
-                Quantity::length_m(wall.height),
-                Quantity::length_m(height_req),
-                loc("Reduce retained height to lower active earth pressure.", "Stützhöhe reduzieren, um den aktiven Erddruck zu verringern."),
-            ));
+            let reach = wall.base_width + WALL_REACH;
+            let base = least_length(wall.base_width, reach, |base_width| cleared(&RetainingWall { base_width, ..wall.clone() }, |statics, situations| statics.holds_its_base(situations)));
+            let base_subject = subject_entity(&wall.id, &path_b, &label.en, &label.de);
+            slide = slide.remedy(match base {
+                Some(width) => Remedy::at_least(base_subject, Quantity::length_m(wall.base_width), Quantity::length_m(width), loc("Widen wall base to raise sliding resistance.", "Sohlbreite erhöhen, um den Gleitwiderstand zu steigern.")),
+                None => Remedy::advisory(base_subject, loc(&format!("No base up to {WALL_REACH:.0} m wider is enough on its own: raise the friction angle under the base or the weight of the wall as well."), &format!("Keine bis zu {WALL_REACH:.0} m breitere Sohle reicht allein aus: auch den Reibungswinkel unter der Sohle oder das Wandgewicht erhöhen."))),
+            });
+            let embedment = least_length(wall.embedment, wall.embedment + WALL_REACH, |embedment| cleared(&RetainingWall { embedment, ..wall.clone() }, |statics, situations| statics.holds_its_base(situations)));
+            let embedment_subject = subject_entity(&wall.id, &path_e, &label.en, &label.de);
+            slide = slide.remedy(match embedment {
+                Some(depth) => Remedy::at_least(embedment_subject, Quantity::length_m(wall.embedment), Quantity::length_m(depth), loc("Increase wall embedment to raise passive resistance.", "Wand-Einbindung erhöhen, um den Passivwiderstand zu steigern.")),
+                None => Remedy::advisory(embedment_subject, loc(&format!("No embedment up to {WALL_REACH:.0} m deeper is enough on its own."), &format!("Keine bis zu {WALL_REACH:.0} m tiefere Einbindung reicht allein aus."))),
+            });
+            let height = greatest_length(wall.height, LOWEST_WALL, |height| cleared(&RetainingWall { height, ..wall.clone() }, |statics, situations| statics.holds_its_base(situations)));
+            let height_subject = subject_entity(&wall.id, &path_h, &label.en, &label.de);
+            slide = slide.remedy(match height {
+                Some(height) => Remedy::at_most(height_subject, Quantity::length_m(wall.height), Quantity::length_m(height), loc("Reduce retained height to lower active earth pressure.", "Stützhöhe reduzieren, um den aktiven Erddruck zu verringern.")),
+                None => Remedy::advisory(height_subject, loc(&format!("No height down to {LOWEST_WALL:.1} m is enough on its own."), &format!("Keine Höhe bis hinunter zu {} m reicht allein aus.", semio_s_plugin_norm_compliance::german_number(format_args!("{LOWEST_WALL:.1}"))))),
+            });
         }
-        slide = slide.field("earth-pressure", station_fields::earth_pressure_profile(k_ep, wall.backfill_gamma, wall.surcharge, wall.height, delta_rad.cos(), if r_slide > 1e-9 { h_d / r_slide } else { 0.0 }));
-        report.push(slide.ndps(&factor_ndp_ids(annex)).build());
+        slide = slide.field("earth-pressure", station_fields::earth_pressure_profile(k_ep, wall.backfill_gamma, surcharge, height, delta_rad.cos(), if r_slide > 1e-9 { h_d / r_slide } else { 0.0 }));
+        report.push(owner.resting_on(slide, if r_slide > 1e-9 { h_d / r_slide } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&passive_rows).ndps(&regime_rows).build());
 
         let path_mode = id_path("retainingWalls", &wall.id, "earthPressureMode");
         let path_move = id_path("retainingWalls", &wall.id, "wallMovement");
@@ -327,8 +453,9 @@ fn check_retaining_walls(
             _ => false,
         };
         let regime_fail = !mode_ok || !move_ok || !consistent;
-        let regime_mode = if matches!(move_key.as_str(), "free" | "") { "active" } else { "increasedActive" };
-        let (k_required, _) = part_1::earth_pressure_coefficient(phi_d, regime_mode, wall.ocr, delta_d);
+        let regime = if matches!(move_key.as_str(), "free" | "") { EarthPressureMode::Active } else { EarthPressureMode::IncreasedActive };
+        let agrees = yes_no(!regime_fail);
+        let ((k_required, _), required_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1::earth_pressure_coefficient(phi_d, regime.as_str(), wall.ocr, delta_d, (batter, slope)));
         let mut ep = CheckResult::assess(
             format!("en1997.9.earthPressure.{}", wall.id),
             part1054,
@@ -339,8 +466,8 @@ fn check_retaining_walls(
         .utilization(Quantity::new(QuantityKind::Dimensionless, k_required), Quantity::new(QuantityKind::Dimensionless, k_ep))
         .annex(annex)
         .explanation(loc(
-            &format!("Mode={}, movement={}, {k_label}={:.3} against the {regime_mode} minimum {k_required:.3} of the movement class (Ka,R={:.3}, K0={:.3}); utilisation K_required/K_used; consistent={}.", wall.earth_pressure_mode, wall.wall_movement, k_ep, ka_r, k0, consistent && mode_ok && move_ok),
-            &format!("Ansatz={}, Bewegung={}, {k_label}={:.3} gegen das Minimum {k_required:.3} ({regime_mode}) der Bewegungsklasse (Ka,R={:.3}, K0={:.3}); Ausnutzung K_erf/K_ansatz; konsistent={}.", wall.earth_pressure_mode, wall.wall_movement, k_ep, ka_r, k0, consistent && mode_ok && move_ok),
+            &format!("Earth pressure: {}; wall: {}; {k_label}={:.3} against the minimum {k_required:.3} ({}) of the movement class (Ka,R={:.3}, K0={:.3}); utilisation K_required/K_used; consistent: {}.", wall.earth_pressure_mode.labels().label_en, wall.wall_movement.labels().label_en, k_ep, regime.labels().label_en, ka_r, k0, agrees.0),
+            &format!("Erddruck: {}; Wand: {}; {k_label}={} gegen das Minimum {} ({}) der Bewegungsklasse (Ka,R={}, K0={}); Ausnutzung K_erf/K_ansatz; konsistent: {}.", wall.earth_pressure_mode.labels().label_de, wall.wall_movement.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k_ep)), semio_s_plugin_norm_compliance::german_number(format_args!("{k_required:.3}")), regime.labels().label_de, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", ka_r)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k0)), agrees.1),
         ));
         if geometry_fail {
             let path_phi = id_path("retainingWalls", &wall.id, "backfillPhiDeg");
@@ -384,15 +511,21 @@ fn check_retaining_walls(
                 loc("Or change wall movement class to match the selected earth-pressure mode.", "Oder Wandbewegungsklasse dem gewählten Erddruckansatz anpassen."),
             ));
         }
-        report.push(ep.ndps(&factor_ndp_ids(annex)).build());
+        report.push(owner.resting_on(ep, if geometry_fail || regime_fail { f64::INFINITY } else { k_required / k_ep }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&regime_rows).ndps(&required_rows).build());
 
-        let equ = resolve_upl_params(annex, &wall_sit);
-        let delta_cos = delta_rad.cos();
-        let e_soil = 0.5 * k_ep * wall.backfill_gamma * wall.height.powi(2) * delta_cos;
-        let e_surcharge = k_ep * wall.surcharge * wall.height * delta_cos;
-        let m_dst = equ.gamma_equ_dst * (e_soil * wall.height / 3.0 + wall.horizontal_permanent * wall.height / 2.0) + equ.gamma_equ_q * e_surcharge * wall.height / 2.0;
-        let m_stb = equ.gamma_equ_stb * ((wall.vertical_permanent + self_weight) * wall.base_width / 2.0 + e_av * wall.base_width);
+        let ratio = |(m_dst, m_stb, _): &(f64, f64, UplParams)| if *m_stb > 1e-9 { m_dst / m_stb } else { f64::INFINITY };
+        let (mut equ_sit, mut worst) = (doc.design_situation.as_str().to_string(), statics.overturning(doc.design_situation.as_str(), wall.surcharge));
+        for sit in design_situations.iter() {
+            for candidate in &surcharges {
+                let next = statics.overturning(sit, *candidate);
+                if ratio(&next) > ratio(&worst) {
+                    (equ_sit, worst) = (sit.clone(), next);
+                }
+            }
+        }
+        let (m_dst, m_stb, equ) = worst;
         let path_e = id_path("retainingWalls", &wall.id, "embedment");
+        let level = stand_ins::notes(&[stand_ins::level_ground(wall), stand_ins::weight_arm(wall)].concat(), m_stb >= m_dst);
         let mut ot = CheckResult::assess(
             format!("en1997.9.overturning.{}", wall.id),
             part1,
@@ -402,32 +535,24 @@ fn check_retaining_walls(
         )
         .minimum(Quantity::new(QuantityKind::Moment, m_stb), Quantity::new(QuantityKind::Moment, m_dst))
         .annex(annex)
-        .explanation(loc(&format!("M_stb,d={:.0} kNm vs M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}).", m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q), &format!("M_stb,d={:.0} kNm gegen M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}).", m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q)));
-        if m_stb < m_dst {
-            ot = ot.remedy(Remedy::at_least(
-                subject_entity(&wall.id, &path_b, &label.en, &label.de),
-                Quantity::length_m(wall.base_width),
-                Quantity::length_m(wall.base_width * m_dst / m_stb.max(1.0)),
-                loc("Widen base to increase restoring moment.", "Sohlbreite erhöhen, um das rückstellende Moment zu steigern."),
-            ));
+        .explanation(loc(&format!("Sit={}; M_stb,d={:.0} kNm vs M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}, γ_φ={:.2}).{}", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q, equ.gamma_equ_phi, level.en), &format!("Sit={}; M_stb,d={:.0} kNm gegen M_dst,d={:.0} kNm (γ_stb={}, γ_dst={}, γ_Q={}, γ_φ={}).{}", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", equ.gamma_equ_stb)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", equ.gamma_equ_dst)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", equ.gamma_equ_q)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", equ.gamma_equ_phi)), level.de)));
+        if m_stb >= m_dst && !(stand_ins::level_ground(wall).iter().all(|value| value.open.is_none()) && stand_ins::weight_arm(wall).is_empty()) {
+            ot = ot.status(CheckStatus::UnverifiedBasis);
         }
-        report.push(ot.ndps(&factor_ndp_ids(annex)).build());
+        if m_stb < m_dst {
+            let subject = subject_entity(&wall.id, &path_b, &label.en, &label.de);
+            let base = least_length(wall.base_width, wall.base_width + WALL_REACH, |base_width| cleared(&RetainingWall { base_width, ..wall.clone() }, |statics, situations| statics.stands_upright(situations)));
+            ot = ot.remedy(match base {
+                Some(width) => Remedy::at_least(subject, Quantity::length_m(wall.base_width), Quantity::length_m(width), loc("Widen base to increase restoring moment.", "Sohlbreite erhöhen, um das rückstellende Moment zu steigern.")),
+                None => Remedy::advisory(subject, loc(&format!("No base up to {WALL_REACH:.0} m wider is enough on its own: raise the weight of the wall, or enter the lever arm of the weight that belongs to the wider base."), &format!("Keine bis zu {WALL_REACH:.0} m breitere Sohle reicht allein aus: Wandgewicht erhöhen oder den Hebelarm der Wandlast eingeben, der zur breiteren Sohle gehört."))),
+            });
+        }
+        report.push(owner.resting_on(ot, if m_stb > 1e-9 { m_dst / m_stb } else { f64::INFINITY }, &at_rest).ndps(&factor_ndp_ids(annex)).ndps(&regime_rows).build());
         entity_catalogue_cases::check_wall_catalogue(doc, wall, report);
         lateral_and_seismic::check_wall(doc, wall, annex, report);
-        if wall_u >= 0.0 {
-            let governing_remedies = report.checks.iter().find(|c| c.id == format!("en1997.9.sliding.{}", wall.id)).map(|c| c.remedies.clone()).unwrap_or_default();
-            push_governing_situation_summary(
-                report,
-                format!("en1997.governing.situation.wall.{}", wall.id),
-                part1,
-                annex,
-                subject_entity(&wall.id, &id_path("retainingWalls", &wall.id, "baseWidth"), &label.en, &label.de),
-                &wall_sit,
-                doc.design_approach.as_str(),
-                wall_u,
-                &format!("en1997.9.sliding.{}", wall.id),
-                &governing_remedies,
-            );
+        let governing = report.checks.iter().find(|c| wall_u >= 0.0 && c.id == format!("en1997.9.sliding.{}", wall.id)).cloned();
+        if let Some(governing) = governing {
+            push_governing_situation_summary(report, format!("en1997.governing.situation.wall.{}", wall.id), part1, annex, subject_entity(&wall.id, &id_path("retainingWalls", &wall.id, "baseWidth"), &label.en, &label.de), &wall_sit, doc.design_approach, &governing);
         }
     }
 
@@ -441,99 +566,239 @@ fn check_retaining_walls(
     }
 }
 
-/// ⛰️ Extruded 3D slip body of a slope with a stated width (SLOPE-05): the governing layer as homogeneous ground, the user circle or the critical circle of a grid search, cohesive end planes; `None` when no sliding mass develops.
-fn slope_extruded(doc: &En1997Snapshot, slope: &semio_s_artifact_norm_en1997_model::Slope, annex: AnnexChoice, gwl: f64, part1: &str, geo3: &AnnexParams, label: &LocalizedCopy) -> Option<CheckResult> {
-    use crate::catalogue::slopes::bishop_extruded;
-    let layer = doc.layers.iter().find(|l| l.id == slope.governing_layer_id)?;
-    let (tan_phi, c) = (layer.phi_prime_deg.to_radians().tan() / geo3.gamma_phi, layer.cohesion_effective / geo3.gamma_c);
-    let circle = entity_catalogue_cases::slope_circle(doc, slope, gwl, tan_phi, c)?;
-    let (f2, f3, gain, volume) = bishop_extruded(&circle, tan_phi, c, slope.width, 60).filter(|r| r.1.is_finite() && r.1 > 0.0)?;
-    let subject = subject_entity(&slope.id, &id_path("slopes", &slope.id, "width"), &label.en, &label.de);
-    let mut check = CheckResult::assess(
-        format!("en1997.11.bishop3d.{}", slope.id),
-        part1,
-        ClauseId::new("EN 1997-1", "11", "11.5"),
-        subject.clone(),
-        loc("Overall stability, extruded 3D slip body (SLOPE-05)", "Gesamtstandsicherheit, extrudierter 3D-Gleitkörper (SLOPE-05)"),
-    )
-    .minimum(Quantity::new(QuantityKind::Dimensionless, f3), Quantity::new(QuantityKind::Dimensionless, 1.0))
-    .annex(annex)
-    .explanation(loc(
-        &format!("F_3D = {f3:.2} = F_2D {f2:.2} + {gain:.3} from cohesive end planes; body width {:.1} m, volume {volume:.0} m3, governing layer {} as homogeneous ground, GEO-3 factors.", slope.width, slope.governing_layer_id),
-        &format!("F_3D = {f3:.2} = F_2D {f2:.2} + {gain:.3} aus kohäsiven Stirnflächen; Körperbreite {:.1} m, Volumen {volume:.0} m3, maßgebende Schicht {} als homogener Baugrund, GEO-3-Beiwerte.", slope.width, slope.governing_layer_id),
-    ));
-    if f3 < 1.0 {
-        check = check.remedy(Remedy::at_most(
-            subject_entity(&slope.id, &id_path("slopes", &slope.id, "angleDeg"), &label.en, &label.de),
-            Quantity::new(QuantityKind::Dimensionless, slope.angle_deg),
-            Quantity::new(QuantityKind::Dimensionless, (slope.angle_deg * 0.85).max(10.0)),
-            loc("Flatten the slope angle to raise the extruded slip body factor.", "Böschungswinkel abflachen, um die Sicherheit des extrudierten Gleitkörpers zu erhöhen."),
-        ));
+/// 🌀️ Where a slip circle comes from. The search always runs and its worst circle governs; a circle entered by the user adds rows of its own and never replaces the search.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CircleSource {
+    Searched,
+    Entered,
+}
+
+/// 🏷️ Row families of the plane check, searched and entered circle.
+const PLANE_ROWS: [&str; 2] = ["en1997.11.bishop.", "en1997.11.bishop-entered."];
+
+/// 🏷️ Row families of the extruded body, searched and entered circle.
+const BODY_ROWS: [&str; 2] = ["en1997.11.bishop3d.", "en1997.11.bishop3d-entered."];
+
+/// ⛰️ What the four stability rows of one slope share.
+struct SlopeRows<'a> {
+    slope: &'a semio_s_artifact_norm_en1997_model::Slope,
+    layers: &'a [SoilLayer],
+    annex: AnnexChoice,
+    gwl: f64,
+    part1: &'a str,
+    geo3: AnnexParams,
+    label: LocalizedCopy,
+}
+
+impl SlopeRows<'_> {
+    fn subject(&self, field: &str) -> SubjectRef {
+        subject_entity(&self.slope.id, &id_path("slopes", &self.slope.id, field), &self.label.en, &self.label.de)
     }
-    Some(check.ndps(&factor_ndp_ids(annex)).build())
+
+    fn start(&self, [searched, entered]: [&str; 2], source: CircleSource, subject: SubjectRef, title: LocalizedCopy) -> CheckBuilder {
+        let missing_inputs::Verification { id, part, clause, title } = self.row([searched, entered], source, title);
+        CheckResult::assess(id, part, clause, subject, title).annex(self.annex)
+    }
+
+    fn row(&self, [searched, entered]: [&str; 2], source: CircleSource, title: LocalizedCopy) -> missing_inputs::Verification {
+        let (family, name) = match source {
+            CircleSource::Searched => (searched, loc("worst slip circle of the search", "ungünstigster Gleitkreis der Suche")),
+            CircleSource::Entered => (entered, loc("entered slip circle", "eingegebener Gleitkreis")),
+        };
+        missing_inputs::Verification { id: format!("{family}{}", self.slope.id), part: self.part1.into(), clause: ClauseId::new("EN 1997-1", "11", "11.5"), title: loc(&format!("{}, {}", title.en, name.en), &format!("{}, {}", title.de, name.de)) }
+    }
+
+    /// 🌀️ The circle in words, with what its row decides.
+    fn circle_words(&self, source: CircleSource, [xc, yc, r]: [f64; 3]) -> LocalizedCopy {
+        let role = match source {
+            CircleSource::Searched if self.slope.circle_radius > 1e-6 => loc(" This circle governs; the entered circle has its own row.", " Dieser Kreis ist maßgebend; der eingegebene Kreis hat eine eigene Zeile."),
+            CircleSource::Searched => loc("", ""),
+            CircleSource::Entered => loc(" The entered circle alone does not verify the slope; the worst circle of the search governs.", " Der eingegebene Kreis allein weist die Böschung nicht nach; der ungünstigste Kreis der Suche ist maßgebend."),
+        };
+        loc(&format!(" Circle: centre ({xc:.2}, {yc:.2}) m, radius {r:.2} m.{}", role.en), &format!(" Kreis: Mittelpunkt ({}; {}) m, Radius {} m.{}", semio_s_plugin_norm_compliance::german_number(format_args!("{xc:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{yc:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{r:.2}")), role.de))
+    }
+
+    fn owner(&self) -> missing_inputs::Owner<'_> {
+        missing_inputs::Owner { collection: "slopes", id: &self.slope.id, en: self.label.en.clone(), de: self.label.de.clone(), annex: self.annex }
+    }
+
+    /// 🕳️ The entries without which no factor of the slope counts: its angle, its length, which bounds the search, and a strength (φ′ or c′) of every layer above the lowest point of the circles. A circle in ground without strength has no factor and would drop out of the search.
+    fn needs(&self, source: CircleSource) -> Vec<missing_inputs::Need> {
+        let slope = self.slope;
+        let lowest = match source {
+            CircleSource::Searched => part_1::slope_search_depth(self.layers, slope.height, slope.angle_deg, slope.length),
+            CircleSource::Entered => slope.height - slope.circle_centre_z + slope.circle_radius,
+        };
+        let owner = self.owner();
+        let shape = [owner.need("angleDeg", "slope angle β", "Böschungswinkel β", slope.angle_deg != 0.0), owner.need("length", "slope length", "Böschungslänge", slope.length != 0.0)];
+        let strengths = self.layers.iter().filter(|layer| layer.depth_top < lowest).map(|layer| missing_inputs::Need {
+            path: id_path("layers", &layer.id, "phiPrimeDeg"),
+            en: "strength of the soil layer, friction angle φ′ or cohesion c′",
+            de: "Festigkeit der Bodenschicht, Reibungswinkel φ′ oder Kohäsion c′",
+            given: layer.phi_prime_deg > 0.0 || layer.cohesion_effective > 0.0,
+        });
+        shape.into_iter().chain(strengths).collect()
+    }
+
+    /// ⛰️ The tested flatter angle as a remedy, or the statement that none is enough.
+    fn flatter(&self, tested: Option<f64>) -> Remedy {
+        match tested {
+            Some(angle) => Remedy::at_most(
+                self.subject("angleDeg"),
+                Quantity::new(QuantityKind::Dimensionless, self.slope.angle_deg),
+                Quantity::new(QuantityKind::Dimensionless, angle),
+                loc("Flatten the slope angle to raise the factor of safety.", "Böschungswinkel abflachen, um die Sicherheit zu erhöhen."),
+            ),
+            None => Remedy::advisory(self.subject("angleDeg"), loc("No flatter angle that was tried is enough: improve the ground, lower the groundwater or reduce the load on the crest.", "Kein flacherer geprüfter Winkel reicht aus: Baugrund verbessern, Grundwasser absenken oder die Auflast auf der Böschungskrone verringern.")),
+        }
+    }
+
+    /// 📐️ The plane check of the searched or the entered circle.
+    fn plane(&self, source: CircleSource, stability: &part_1::SlopeStability, flatter: Option<f64>) -> CheckResult {
+        let (slope, uncovered, fos) = (self.slope, stability.uncovered, stability.factor);
+        let title = loc("Overall stability (Bishop slices / GEO-3)", "Gesamtstandsicherheit (Bishop-Lamellen / GEO-3)");
+        let ground = || subject_entity(&slope.id, "layers", &self.label.en, &self.label.de);
+        let deeper = || Remedy::advisory(ground(), loc(&format!("Enter the soil layers down to at least {uncovered:.2} m below the crest."), &format!("Die Bodenschichten bis mindestens {} m unter der Böschungskrone eingeben.", semio_s_plugin_norm_compliance::german_number(format_args!("{uncovered:.2}")))));
+        let gap = loc(&format!("Slip circles reach {uncovered:.2} m below the crest, where no soil layer is entered; they have no factor."), &format!("Gleitkreise reichen {} m unter die Böschungskrone, wo keine Bodenschicht eingegeben ist; sie haben keinen Sicherheitswert.", semio_s_plugin_norm_compliance::german_number(format_args!("{uncovered:.2}"))));
+        let (owner, needs) = (self.owner(), self.needs(source));
+        let Some(circle) = stability.circle.filter(|_| fos.is_finite()) else {
+            if let Some(open) = owner.missing(self.row(PLANE_ROWS, source, title.clone()), CheckStatus::UnverifiedBasis, &needs).filter(|_| uncovered <= 0.0) {
+                return open;
+            }
+            let (subject, reason, remedy) = if uncovered > 0.0 {
+                (ground(), gap, deeper())
+            } else if source == CircleSource::Searched {
+                let advice = loc("Check the height and angle of the slope and run the check again.", "Höhe und Winkel der Böschung prüfen und den Nachweis erneut ausführen.");
+                (self.subject("angleDeg"), loc("the slip-circle search was cancelled or found no admissible circle.", "Gleitkreissuche abgebrochen oder kein zulässiger Gleitkreis gefunden."), Remedy::advisory(self.subject("angleDeg"), advice))
+            } else {
+                let advice = loc("Correct the entered slip circle, or enter the radius 0 to use the search alone.", "Den eingegebenen Gleitkreis berichtigen oder den Radius 0 eingeben und nur die Suche verwenden.");
+                (self.subject("circleRadius"), loc("the entered circle cuts no sliding mass.", "Der eingegebene Kreis schneidet keinen Gleitkörper ab."), Remedy::advisory(self.subject("circleRadius"), advice))
+            };
+            return self.start(PLANE_ROWS, source, subject, title).evidence_only(CheckStatus::UnverifiedBasis).explanation(loc(&format!("Not verified: {}", reason.en), &format!("Nicht nachgewiesen: {}", reason.de))).remedy(remedy).build();
+        };
+        let (water, circle) = (water_table_words(stability.water), self.circle_words(source, circle));
+        let other = part_1::SLOPE_WATER_TABLES.into_iter().find(|table| *table != stability.water).zip(stability.other).map_or_else(|| loc("", ""), |(table, factor)| {
+            let words = water_table_words(table);
+            loc(&format!("; {}: {factor:.2}", words.en), &format!("; {}: {}", words.de, semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}"))))
+        });
+        let gap = if uncovered > 0.0 { loc(&format!(" {}", gap.en), &format!(" {}", gap.de)) } else { loc("", "") };
+        let searched = match source {
+            CircleSource::Searched => {
+                let (thinnest, lowest) = (part_1::SLIP_LEAST_THICKNESS * slope.height, part_1::slope_search_depth(self.layers, slope.height, slope.angle_deg, slope.length));
+                loc(&format!(" Searched: slip bodies at least {thinnest:.2} m thick, down to {lowest:.2} m below the crest."), &format!(" Gesucht: Gleitkörper ab {} m Dicke bis {} m unter der Böschungskrone.", semio_s_plugin_norm_compliance::german_number(format_args!("{thinnest:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{lowest:.2}"))))
+            }
+            CircleSource::Entered => loc("", ""),
+        };
+        let circle = loc(&format!("{}{}", circle.en, searched.en), &format!("{}{}", circle.de, searched.de));
+        let load = stand_ins::notes(&stand_ins::crest_load(slope), fos >= 1.0);
+        let mut check = self.start(PLANE_ROWS, source, self.subject("angleDeg"), title).minimum(Quantity::new(QuantityKind::Dimensionless, fos), Quantity::new(QuantityKind::Dimensionless, 1.0)).explanation(loc(
+            &format!("FoS={fos:.2} (GEO-3 per EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; slices by depth, governing layer {}, L={:.1} m, GWL={:.1} m, γ_φ={:.2}). Governing water table: {}{}.{}{}{}", slope.governing_layer_id, slope.length, self.gwl, self.geo3.gamma_phi, water.en, other.en, circle.en, gap.en, load.en),
+            &format!("η={} (GEO-3 nach EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; Lamellen nach Tiefe, maßgebende Schicht {}, L={} m, GW={} m, γ_φ={}). Maßgebender Wasserspiegel: {}{}.{}{}{}", semio_s_plugin_norm_compliance::german_number(format_args!("{fos:.2}")), slope.governing_layer_id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", slope.length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", self.gwl)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", self.geo3.gamma_phi)), water.de, other.de, circle.de, gap.de, load.de),
+        ));
+        if fos < 1.0 {
+            check = check.remedy(self.flatter(flatter));
+        } else if uncovered > 0.0 {
+            check = check.status(CheckStatus::UnverifiedBasis).remedy(deeper());
+        } else if slope.crest_load.is_none() {
+            check = check.status(CheckStatus::UnverifiedBasis);
+        }
+        if !stability.slices.is_empty() {
+            check = check.field("slip-slice", station_fields::slip_slices(&stability.slices, if fos > 1e-9 { 1.0 / fos } else { 0.0 }));
+        }
+        owner.resting_on(check, 1.0 / fos, &needs).ndps(&factor_ndp_ids(self.annex)).build()
+    }
+
+    /// 🧱️ The extruded 3D slip body of a slope with a stated width ([`part_1::SlipBody`]). The method is an own simplification, so a factor of at least 1 stays unverified.
+    fn extruded(&self, source: CircleSource, body: Option<part_1::SlipBody>, flatter: Option<f64>) -> CheckResult {
+        let title = loc("Overall stability, extruded 3D slip body", "Gesamtstandsicherheit, extrudierter 3D-Gleitkörper");
+        let check = self.start(BODY_ROWS, source, self.subject("width"), title);
+        let Some(part_1::SlipBody { plane, gain, extruded, volume, circle, water }) = body else {
+            return check
+                .evidence_only(CheckStatus::UnverifiedBasis)
+                .explanation(loc("Not verified: a width is entered, but the 2D check gives no factor to build on.", "Nicht nachgewiesen: Eine Breite ist eingegeben, aber der 2D-Nachweis liefert keine Sicherheit, auf der er aufbauen kann."))
+                .remedy(Remedy::advisory(self.subject("width"), loc("Resolve the 2D check first: slope geometry, entered slip circle and soil layers. Or enter the width 0.", "Zuerst den 2D-Nachweis klären: Böschungsgeometrie, eingegebener Gleitkreis und Bodenschichten. Oder die Breite 0 eingeben.")))
+                .build();
+        };
+        let load = stand_ins::notes(&stand_ins::crest_load(self.slope), extruded >= 1.0);
+        let (water, circle, width) = (water_table_words(water), self.circle_words(source, circle), self.slope.width);
+        let check = check.minimum(Quantity::new(QuantityKind::Dimensionless, extruded), Quantity::new(QuantityKind::Dimensionless, 1.0)).explanation(loc(
+            &format!("F_3D = {extruded:.2} = F_2D {plane:.2} + {gain:.3} from the end faces; body width {width:.1} m, volume {volume:.0} m3, {}, GEO-3 factors.{} Our own simplification, not stated in EN 1997-1: the layered 2D factor of the same circle plus the cohesion of the layers the two end faces cut; friction on the end faces is left out.{}", water.en, circle.en, load.en),
+            &format!("F_3D = {} = F_2D {} + {} aus den Stirnflächen; Körperbreite {} m, Volumen {volume:.0} m3, {}, GEO-3-Beiwerte.{} Eigene Vereinfachung, nicht in EN 1997-1 angegeben: 2D-Sicherheit desselben Gleitkreises im geschichteten Baugrund plus Kohäsion der Schichten, die die beiden Stirnflächen schneiden; Reibung an den Stirnflächen bleibt außer Ansatz.{}", semio_s_plugin_norm_compliance::german_number(format_args!("{extruded:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{plane:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{gain:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{width:.1}")), water.de, circle.de, load.de),
+        ));
+        let check = if extruded < 1.0 {
+            check.remedy(self.flatter(flatter))
+        } else {
+            check.status(CheckStatus::UnverifiedBasis).remedy(Remedy::advisory(self.subject("width"), loc("Verify the three-dimensional effect with a recognised method, or enter the width 0 to rely on the 2D check.", "Die räumliche Wirkung mit einem anerkannten Verfahren nachweisen oder die Breite 0 eingeben und nur den 2D-Nachweis verwenden.")))
+        };
+        self.owner().resting_on(check, 1.0 / extruded, &self.needs(source)).ndps(&factor_ndp_ids(self.annex)).build()
+    }
+}
+
+/// 💧 The water table of a slope in words.
+pub fn water_table_words(water: WaterTable) -> LocalizedCopy {
+    match water {
+        WaterTable::Standing => loc("standing water in front of the slope", "freies Wasser vor der Böschung"),
+        WaterTable::Horizontal => loc("horizontal groundwater level that leaves the ground at the slope face", "waagerechter Grundwasserspiegel, der an der Böschung austritt"),
+        WaterTable::Parallel => loc("groundwater table following the ground surface", "Grundwasserspiegel parallel zur Geländeoberfläche"),
+    }
+}
+
+/// ⛰️ Flattest slope [°] a remedy tries; the calculation goes no lower.
+const FLATTEST_SLOPE: f64 = 3.0;
+
+/// ⛰️ The steepest of nine flatter angles [°], tenths of the entered one rounded down to half degrees, that a bisection finds stable, itself tested; `None` when the flattest is not. Every try is a whole circle search, so there are five at most.
+fn tested_angle(entered: f64, mut stable: impl FnMut(f64) -> bool) -> Option<f64> {
+    let angles: Vec<f64> = (1..=9).map(|tenth| (entered * f64::from(tenth) / 5.0).floor() / 2.0).filter(|angle| *angle >= FLATTEST_SLOPE).collect();
+    semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+        let mut found = *angles.first().filter(|angle| stable(**angle))?;
+        let (mut low, mut high) = (0, angles.len());
+        while high - low > 1 {
+            let middle = (low + high) / 2;
+            if stable(angles[middle]) {
+                (found, low) = (angles[middle], middle);
+            } else {
+                high = middle;
+            }
+        }
+        Some(found)
+    })
+    .0
 }
 
 /// ⚙️ Checks the overall stability of every slope.
 fn check_slopes(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoice, gwl: f64, part1: &str, scope: Scope<'_>, step: &mut dyn FnMut(f32) -> bool) {
     for (_, slope) in doc.slopes.iter().enumerate().filter(|(index, _)| scope.admits("slopes", *index)) {
         let geo3 = DesignApproach::Geo3.annex_params(annex);
+        let crest = part_1::design_crest_load(slope, &geo3);
         let label = loc(&format!("Slope {}", slope.id), &format!("Böschung {}", slope.id));
-        let path = id_path("slopes", &slope.id, "angleDeg");
         let path_gov = id_path("slopes", &slope.id, "governingLayerId");
-        let custom = slope.circle_radius > 1e-6;
-        let fixed = custom.then(|| part_1::bishop_fos_circle(&doc.layers, &slope.governing_layer_id, slope.height, slope.angle_deg, slope.length, gwl, geo3.gamma_phi, geo3.gamma_c, slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius)).flatten();
-        let fos_opt = if custom {
-            fixed.as_ref().map(|(fos, _)| *fos)
-        } else {
-            part_1::bishop_fos_slices_with(&doc.layers, &slope.governing_layer_id, slope.height, slope.angle_deg, slope.length, gwl, geo3.gamma_phi, geo3.gamma_c, step)
-        };
-        if let Some(fos) = fos_opt.filter(|f| f.is_nan()) {
-            let _ = fos;
-            report.push(
-                CheckResult::assess(
-                    format!("en1997.11.bishop.{}", slope.id),
-                    part1,
-                    ClauseId::new("EN 1997-1", "11", "11.5"),
-                    subject_entity(&slope.id, &path, &label.en, &label.de),
-                    loc("Overall stability (Bishop slices / GEO-3)", "Gesamtstandsicherheit (Bishop-Lamellen / GEO-3)"),
-                )
-                .annex(annex)
-                .not_applicable(loc("Not evaluated: the slip-circle search was cancelled or found no admissible circle (or the chosen circle cuts no sliding mass).", "Nicht ausgewertet: Gleitkreissuche abgebrochen oder kein zulässiger Gleitkreis gefunden."))
-                .build(),
-            );
-        } else if let Some(fos) = fos_opt {
-            let mut st = CheckResult::assess(
-                format!("en1997.11.bishop.{}", slope.id),
-                part1,
-                ClauseId::new("EN 1997-1", "11", "11.5"),
-                subject_entity(&slope.id, &path, &label.en, &label.de),
-                loc("Overall stability (Bishop slices / GEO-3)", "Gesamtstandsicherheit (Bishop-Lamellen / GEO-3)"),
-            )
-            .minimum(Quantity::new(QuantityKind::Dimensionless, fos), Quantity::new(QuantityKind::Dimensionless, 1.0))
-            .annex(annex)
-            .explanation(loc(
-                &format!("FoS={:.2} (GEO-3 per EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; slices by depth, governing layer {}, L={:.1} m, GWL={:.1} m, γ_φ={:.2}).", fos, slope.governing_layer_id, slope.length, gwl, geo3.gamma_phi),
-                &format!("η={:.2} (GEO-3 nach EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; Lamellen nach Tiefe, maßgebende Schicht {}, L={:.1} m, GW={:.1} m, γ_φ={:.2}).", fos, slope.governing_layer_id, slope.length, gwl, geo3.gamma_phi),
-            ));
-            if fos < 1.0 {
-                st = st.remedy(Remedy::at_most(
-                    subject_entity(&slope.id, &path, &label.en, &label.de),
-                    Quantity::new(QuantityKind::Dimensionless, slope.angle_deg),
-                    Quantity::new(QuantityKind::Dimensionless, (slope.angle_deg * 0.85).max(10.0)),
-                    loc("Flatten the slope angle to raise Bishop FoS.", "Böschungswinkel abflachen, um die Bishop-Sicherheit zu erhöhen."),
-                ));
-            }
-            let mobilisation = match &fixed {
-                Some((_, slices)) => Some(slices.clone()).filter(|slices| !slices.is_empty()),
-                None => part_1::bishop_critical_slices(&doc.layers, &slope.governing_layer_id, slope.height, slope.angle_deg, slope.length, gwl, geo3.gamma_phi, geo3.gamma_c),
-            };
-            if let Some(mobilisation) = mobilisation {
-                st = st.field("slip-slice", station_fields::slip_slices(&mobilisation, if fos > 1e-9 { 1.0 / fos } else { 0.0 }));
-            }
-            report.push(st.ndps(&factor_ndp_ids(annex)).build());
+        let searched = part_1::slope_search(&doc.layers, &slope.governing_layer_id, slope.height, slope.angle_deg, slope.length, crest, gwl, geo3.gamma_phi, geo3.gamma_c, slope.width, step);
+        let circle = [slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius];
+        let entered = (slope.circle_radius > 1e-6)
+            .then(|| part_1::bishop_circle(&doc.layers, &slope.governing_layer_id, slope.height, slope.angle_deg, slope.length, crest, gwl, geo3.gamma_phi, geo3.gamma_c, slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius))
+            .flatten();
+        let governing = entered.as_ref().or(searched.as_ref().map(|(plane, _)| plane)).map_or((part_1::SLOPE_WATER_TABLES[0], None), |stability| (stability.water, stability.circle));
+        entity_catalogue_cases::keep_governing(doc, slope, governing);
+        let flat_searched = searched.as_ref().filter(|(plane, _)| plane.factor < 1.0).and_then(|_| {
+            tested_angle(slope.angle_deg, |angle| part_1::slope_stands(&doc.layers, &slope.governing_layer_id, slope.height, angle, slope.length, crest, gwl, geo3.gamma_phi, geo3.gamma_c, &mut |_| step(1.0)))
+        });
+        let flat_entered = entered.as_ref().filter(|plane| plane.factor < 1.0).and_then(|_| {
+            tested_angle(slope.angle_deg, |angle| part_1::bishop_circle(&doc.layers, &slope.governing_layer_id, slope.height, angle, slope.length, crest, gwl, geo3.gamma_phi, geo3.gamma_c, slope.circle_centre_x, slope.circle_centre_z, slope.circle_radius).is_some_and(|plane| plane.factor >= 1.0))
+        });
+        if let Some((plane, body)) = &searched {
+            let rows = SlopeRows { slope, layers: &doc.layers, annex, gwl, part1, geo3, label: label.clone() };
+            report.push(rows.plane(CircleSource::Searched, plane, flat_searched));
             if slope.width > 1e-6 {
-                if let Some(extruded) = slope_extruded(doc, slope, annex, gwl, part1, &geo3, &label) {
-                    report.push(extruded);
+                report.push(rows.extruded(CircleSource::Searched, *body, flat_searched));
+            }
+            if let Some(plane) = &entered {
+                report.push(rows.plane(CircleSource::Entered, plane, flat_entered));
+                if slope.width > 1e-6 {
+                    let body = part_1::SLOPE_WATER_TABLES
+                        .into_iter()
+                        .filter_map(|water| part_1::slip_body(&doc.layers, slope.height, slope.angle_deg, slope.length, crest, gwl, water, geo3.gamma_phi, geo3.gamma_c, circle, slope.width))
+                        .min_by(|a, b| a.extruded.total_cmp(&b.extruded));
+                    report.push(rows.extruded(CircleSource::Entered, body, flat_entered));
                 }
             }
         } else {
@@ -557,18 +822,18 @@ fn check_slopes(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
                     subject_entity(&slope.id, &path_gov, &label.en, &label.de),
                     Quantity::new(QuantityKind::Dimensionless, 0.0),
                     Quantity::new(QuantityKind::Dimensionless, 1.0),
-                    loc("Add a soil layer and set slopes[].governingLayerId to its id.", "Bodenschicht anlegen und slopes[].governingLayerId setzen."),
+                    loc("Add a soil layer and choose it as the governing layer of the slope.", "Bodenschicht anlegen und als maßgebende Schicht der Böschung wählen."),
                 )
             } else {
                 Remedy::one_of(
                     subject_entity(&slope.id, &path_gov, &label.en, &label.de),
                     choices,
-                    loc("Set governingLayerId to an existing layer id.", "governingLayerId auf eine bestehende Schicht-Id setzen."),
+                    loc("Choose an existing layer as the governing layer of the slope.", "Eine bestehende Schicht als maßgebende Schicht der Böschung wählen."),
                 )
             });
             report.push(st.ndps(&factor_ndp_ids(annex)).build());
         }
-        entity_catalogue_cases::check_slope_catalogue(doc, slope, annex, gwl, report);
+        entity_catalogue_cases::check_slope_catalogue(doc, slope, annex, gwl, governing, report);
     }
 
     if doc.uplift_cases.is_empty() && scope.part("upl-na") {
@@ -585,6 +850,7 @@ fn check_slopes(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
 fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoice, gwl: f64, part1: &str, design_situations: &[String], scope: Scope<'_>) {
     for (_, u) in doc.uplift_cases.iter().enumerate().filter(|(index, _)| scope.admits("upliftCases", *index)) {
         let label = loc(&format!("Uplift {}", u.id), &format!("Aufschwimmen {}", u.id));
+        let variable = uplift_variable(u, annex);
         let pore_given = u.pore_pressure > 1.0;
         let pore = u.pore_pressure.max(0.0);
         let mut upl_sit = doc.design_situation.as_str().to_string();
@@ -593,7 +859,7 @@ fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
         for sit in design_situations.iter() {
             let p = resolve_upl_params(annex, sit);
             let stab_try = u.permanent_stabilizing * p.gamma_g_stb;
-            let dest_try = p.gamma_g_dst * u.permanent_destabilizing + p.gamma_q_dst * u.variable_destabilizing;
+            let dest_try = p.gamma_g_dst * u.permanent_destabilizing.max(0.0) + p.gamma_q_dst * variable;
             let u_try = if stab_try > 1e-9 { dest_try / stab_try } else { 0.0 };
             if u_try > upl_u {
                 upl_u = u_try;
@@ -602,7 +868,7 @@ fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
             }
         }
         let stab = u.permanent_stabilizing * upl_p.gamma_g_stb;
-        let dest = upl_p.gamma_g_dst * u.permanent_destabilizing + upl_p.gamma_q_dst * u.variable_destabilizing;
+        let dest = upl_p.gamma_g_dst * u.permanent_destabilizing.max(0.0) + upl_p.gamma_q_dst * variable;
         let path_s = id_path("upliftCases", &u.id, "permanentStabilizing");
         let mut upl = CheckResult::assess(
             format!("en1997.10.upl.{}", u.id),
@@ -615,7 +881,7 @@ fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
         .annex(annex)
         .explanation(loc(
             &format!("G_stb,d={:.0} kN vs V_dst,d={:.0} kN (γ_stb={:.2}, γ_dst={:.2}/γ_Q={:.2}).", stab/1000.0, dest/1000.0, upl_p.gamma_g_stb, upl_p.gamma_g_dst, upl_p.gamma_q_dst),
-            &format!("G_stb,d={:.0} kN gegen V_dst,d={:.0} kN (γ_stb={:.2}, γ_dst={:.2}/γ_Q={:.2}).", stab/1000.0, dest/1000.0, upl_p.gamma_g_stb, upl_p.gamma_g_dst, upl_p.gamma_q_dst),
+            &format!("G_stb,d={:.0} kN gegen V_dst,d={:.0} kN (γ_stb={}, γ_dst={}/γ_Q={}).", stab/1000.0, dest/1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", upl_p.gamma_g_stb)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", upl_p.gamma_g_dst)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", upl_p.gamma_q_dst))),
         ));
         if stab < dest {
             let g_req = dest / upl_p.gamma_g_stb.max(0.5);
@@ -626,10 +892,15 @@ fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
                 loc(&format!("Increase permanent stabilizing force to at least {:.0} kN.", g_req/1000.0), &format!("Ständige stabilisierende Einwirkung auf mindestens {:.0} kN erhöhen.", g_req/1000.0)),
             ));
         }
-        report.push(upl.ndps(&factor_ndp_ids(annex)).build());
+        let owner = missing_inputs::Owner { collection: "upliftCases", id: &u.id, en: label.en.clone(), de: label.de.clone(), annex };
+        let permanent = owner.need("permanentDestabilizing", "permanent destabilising action", "ständige destabilisierende Einwirkung", u.permanent_destabilizing != 0.0);
+        let variable = u.variable_actions.iter().map(|action| missing_inputs::variable_load(format!("upliftCases[id={}].variableActions[id={}].destabilizing", u.id, action.id), action.destabilizing != 0.0));
+        let destabilizing: Vec<missing_inputs::Need> = std::iter::once(permanent).chain(variable).collect();
+        report.push(owner.resting_on(upl, if stab > 1e-9 { dest / stab } else { f64::INFINITY }, &destabilizing).ndps(&factor_ndp_ids(annex)).ndps(&accompanying_rows(&u.variable_actions)).build());
 
-        let sigma_d = u.total_stress * upl_p.gamma_hyd_stb;
-        let u_d = pore * upl_p.gamma_hyd;
+        let hyd_p = design_situations.iter().map(|sit| resolve_upl_params(annex, sit)).fold(resolve_upl_params(annex, doc.design_situation.as_str()), |worst, p| if p.gamma_hyd / p.gamma_hyd_stb > worst.gamma_hyd / worst.gamma_hyd_stb { p } else { worst });
+        let sigma_d = u.total_stress * hyd_p.gamma_hyd_stb;
+        let u_d = pore * hyd_p.gamma_hyd;
         let path_t = id_path("upliftCases", &u.id, "totalStress");
         let mut hyd = CheckResult::assess(
             format!("en1997.10.hyd.{}", u.id),
@@ -641,41 +912,43 @@ fn check_uplift(doc: &En1997Snapshot, report: &mut CheckReport, annex: AnnexChoi
         .minimum(Quantity::new(QuantityKind::Pressure, sigma_d), Quantity::new(QuantityKind::Pressure, u_d))
         .annex(annex)
         .explanation(loc(
-            &format!("σ={:.0} kPa vs u_d={:.0} kPa (γ_HYD={:.2}, GWL={:.1} m).", sigma_d/1000.0, u_d/1000.0, upl_p.gamma_hyd, gwl),
-            &format!("σ={:.0} kPa gegen u_d={:.0} kPa (γ_HYD={:.2}, GW={:.1} m).", sigma_d/1000.0, u_d/1000.0, upl_p.gamma_hyd, gwl),
+            &format!("σ={:.0} kPa vs u_d={:.0} kPa (γ_HYD={:.2}, GWL={:.1} m).", sigma_d/1000.0, u_d/1000.0, hyd_p.gamma_hyd, gwl),
+            &format!("σ={:.0} kPa gegen u_d={:.0} kPa (γ_HYD={}, GW={} m).", sigma_d/1000.0, u_d/1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", hyd_p.gamma_hyd)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", gwl))),
         ));
         if sigma_d < u_d {
             hyd = hyd.remedy(Remedy::at_least(
                 subject_entity(&u.id, &path_t, &label.en, &label.de),
                 Quantity::new(QuantityKind::Pressure, u.total_stress),
-                Quantity::new(QuantityKind::Pressure, u_d / upl_p.gamma_hyd_stb.max(0.5)),
+                Quantity::new(QuantityKind::Pressure, u_d / hyd_p.gamma_hyd_stb.max(0.5)),
                 loc("Increase total stress or lower groundwater / pore pressure.", "Totalspannung erhöhen oder Grundwasser / Porenwasserdruck absenken."),
             )).remedy(Remedy::at_most(
                 subject_entity(&u.id, &id_path("upliftCases", &u.id, "porePressure"), &label.en, &label.de),
                 Quantity::new(QuantityKind::Pressure, u.pore_pressure),
-                Quantity::new(QuantityKind::Pressure, sigma_d / upl_p.gamma_hyd.max(0.5)),
+                Quantity::new(QuantityKind::Pressure, sigma_d / hyd_p.gamma_hyd.max(0.5)),
                 loc("Lower the pore pressure at the base.", "Porenwasserdruck an der Sohle absenken."),
             ));
         }
-        if !pore_given {
-            hyd = hyd.not_applicable(loc("No pore pressure given: the hydraulic-heave check needs the pore pressure at the base.", "Kein Porenwasserdruck angegeben: der Nachweis gegen hydraulischen Grundbruch braucht den Porenwasserdruck an der Sohle."));
+        if pore_given {
+            if semio_s_plugin_norm_compliance::within_limit(u_d / sigma_d.max(1e-9)) {
+                hyd = hyd.status(CheckStatus::UnverifiedBasis).explanation(loc(
+                    &format!("σ={:.0} kPa vs u_d={:.0} kPa (γ_HYD={:.2}). The pore pressure is entered and not checked: the document has no base depth to compare it with the groundwater level.", sigma_d / 1000.0, u_d / 1000.0, hyd_p.gamma_hyd),
+                    &format!("σ={:.0} kPa gegen u_d={:.0} kPa (γ_HYD={}). Der Porenwasserdruck ist eingegeben und nicht geprüft: Im Dokument fehlt die Sohltiefe für den Vergleich mit dem Grundwasserstand.", sigma_d / 1000.0, u_d / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", hyd_p.gamma_hyd))),
+                ));
+            }
+            report.push(hyd.ndps(&factor_ndp_ids(annex)).build().citing(&[]));
+        } else {
+            let heave = missing_inputs::Verification { id: format!("en1997.10.hyd.{}", u.id), part: part1.into(), clause: ClauseId::new("EN 1997-1", "10", "10.3"), title: loc("Hydraulic heave (HYD)", "Hydraulischer Grundbruch (HYD)") };
+            let pore = owner.need("porePressure", "pore pressure at the base", "Porenwasserdruck an der Sohle", false);
+            if u.total_stress == 0.0 {
+                report.extend(owner.zero_or_forgotten(heave, &[owner.need("totalStress", "total stress at the base", "Totalspannung an der Sohle", false), pore]));
+            } else {
+                report.extend(owner.missing(heave, CheckStatus::UnverifiedBasis, &[pore]));
+            }
         }
-        report.push(hyd.ndps(&factor_ndp_ids(annex)).build());
         entity_catalogue_cases::check_uplift_catalogue(doc, u, report);
-        if upl_u >= 0.0 {
-            let governing_remedies = report.checks.iter().find(|c| c.id == format!("en1997.10.upl.{}", u.id)).map(|c| c.remedies.clone()).unwrap_or_default();
-            push_governing_situation_summary(
-                report,
-                format!("en1997.governing.situation.uplift.{}", u.id),
-                part1,
-                annex,
-                subject_entity(&u.id, &path_s, &label.en, &label.de),
-                &upl_sit,
-                doc.design_approach.as_str(),
-                upl_u,
-                &format!("en1997.10.upl.{}", u.id),
-                &governing_remedies,
-            );
+        let governing = report.checks.iter().find(|c| upl_u >= 0.0 && c.id == format!("en1997.10.upl.{}", u.id)).cloned();
+        if let Some(governing) = governing {
+            push_governing_situation_summary(report, format!("en1997.governing.situation.uplift.{}", u.id), part1, annex, subject_entity(&u.id, &path_s, &label.en, &label.de), &upl_sit, doc.design_approach, &governing);
         }
     }
 }

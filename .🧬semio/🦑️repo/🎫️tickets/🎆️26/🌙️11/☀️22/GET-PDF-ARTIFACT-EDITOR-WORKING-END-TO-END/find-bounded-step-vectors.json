@@ -1,0 +1,244 @@
+{
+  "cases": [
+    {
+      "name": "known forward while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 0,
+      "complete": false,
+      "forward": true,
+      "expected": {
+        "state": "selected",
+        "index": 1
+      }
+    },
+    {
+      "name": "first known while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": null,
+      "complete": false,
+      "forward": true,
+      "expected": {
+        "state": "selected",
+        "index": 0
+      }
+    },
+    {
+      "name": "known previous while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 2,
+      "complete": false,
+      "forward": false,
+      "expected": {
+        "state": "selected",
+        "index": 1
+      }
+    },
+    {
+      "name": "forward boundary while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 3,
+      "complete": false,
+      "forward": true,
+      "expected": {
+        "state": "waiting",
+        "index": null
+      }
+    },
+    {
+      "name": "reverse boundary while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 0,
+      "complete": false,
+      "forward": false,
+      "expected": {
+        "state": "waiting",
+        "index": null
+      }
+    },
+    {
+      "name": "initial previous while scanning",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": null,
+      "complete": false,
+      "forward": false,
+      "expected": {
+        "state": "waiting",
+        "index": null
+      }
+    },
+    {
+      "name": "forward wrap after completion",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 3,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "selected",
+        "index": 0
+      }
+    },
+    {
+      "name": "reverse wrap after completion",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 0,
+      "complete": true,
+      "forward": false,
+      "expected": {
+        "state": "selected",
+        "index": 3
+      }
+    },
+    {
+      "name": "initial previous after completion",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": null,
+      "complete": true,
+      "forward": false,
+      "expected": {
+        "state": "selected",
+        "index": 3
+      }
+    },
+    {
+      "name": "no hits until completion",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 0,
+      "active": null,
+      "complete": false,
+      "forward": true,
+      "expected": {
+        "state": "waiting",
+        "index": null
+      }
+    },
+    {
+      "name": "no hits when complete",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 0,
+      "active": null,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "empty",
+        "index": null
+      }
+    },
+    {
+      "name": "same text previous epoch",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 3,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 0,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "retired",
+        "index": null
+      }
+    },
+    {
+      "name": "another mounted document",
+      "currentScope": 1,
+      "intentScope": 2,
+      "currentEpoch": 3,
+      "intentEpoch": 3,
+      "count": 4,
+      "active": 0,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "retired",
+        "index": null
+      }
+    },
+    {
+      "name": "a changed source revision",
+      "currentScope": 1,
+      "intentScope": 3,
+      "currentEpoch": 3,
+      "intentEpoch": 3,
+      "count": 4,
+      "active": 0,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "retired",
+        "index": null
+      }
+    },
+    {
+      "name": "a changed layer owner",
+      "currentScope": 1,
+      "intentScope": 4,
+      "currentEpoch": 3,
+      "intentEpoch": 3,
+      "count": 4,
+      "active": 0,
+      "complete": true,
+      "forward": true,
+      "expected": {
+        "state": "retired",
+        "index": null
+      }
+    },
+    {
+      "name": "stale selected hit",
+      "currentScope": 1,
+      "intentScope": 1,
+      "currentEpoch": 1,
+      "intentEpoch": 1,
+      "count": 4,
+      "active": 9,
+      "complete": false,
+      "forward": false,
+      "expected": {
+        "state": "waiting",
+        "index": null
+      }
+    }
+  ]
+}

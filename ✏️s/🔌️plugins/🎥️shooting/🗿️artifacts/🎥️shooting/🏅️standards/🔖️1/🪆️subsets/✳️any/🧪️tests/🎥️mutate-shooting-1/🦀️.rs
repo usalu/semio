@@ -60,6 +60,7 @@ const KINDS: &[&str] = &[
     "set-shot-auto-fit",
     "set-shot-sheet",
     "set-shot-section",
+    "set-shot-sources",
 ];
 
 /// 📸️ The one before-snapshot all thirty-one of this vocabulary's committed leaf fixtures share, read

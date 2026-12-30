@@ -1,0 +1,26 @@
+import { createHash } from "node:crypto";
+const base = "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/";
+const unit = await Bun.file(base + "📬️typed-operation-unit/🦀️.rs").text();
+const pump = await Bun.file(base + "🏃️mounted-run-and-pump/🦀️.rs").text();
+const job = await Bun.file("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/✏️editor/🔎️find/job.rs").text();
+const evidence = [unit.includes("let stale_window_config = window_config_selected && mounted.window_config_authority.as_ref().is_some_and"), pump.includes("self.publish_mounted_typed_interaction_unit(mounted, identity.as_deref_mut(), cx).await?"), job.includes("lanes: &[ArtifactToolPublicationLane::Interaction]")];
+if (evidence.some(value => !value)) throw new Error("source shape changed; inspect it again");
+const pumpStart = pump.indexOf("async fn publish_mounted_typed_interaction_unit(");
+const pumpEnd = pump.indexOf("        Ok(())\n    }", pumpStart);
+if (pumpStart < 0 || pumpEnd < 0) throw new Error("interaction unit boundary changed");
+const directUnit = pump.slice(pumpStart, pumpEnd);
+if (directUnit.includes("matches_committed") || directUnit.includes("window_config")) throw new Error("interaction owner changed; inspect custody afresh");
+const jobStart = job.indexOf("fn publish_selection<");
+const jobEnd = job.indexOf("fn empty(", jobStart);
+if (jobStart < 0 || jobEnd < 0 || job.slice(jobStart, jobEnd).includes("WorksheetPinOwner")) throw new Error("selection owner changed; inspect custody afresh");
+const input = await Bun.file(new URL("defined-name-window-custody.json", import.meta.url)).json();
+const outcomes = input.cases.map((c: any) => {
+  const selectedWindowMutation = false;
+  const authorityMatches = c.capturedWindow === c.liveWindow && c.capturedConfig === c.liveConfig;
+  const modeledCurrentAdmission = !(selectedWindowMutation && !authorityMatches);
+  return { name: c.name, expected: c.accepted, modeledCurrentAdmission };
+});
+if (outcomes.filter((x: any) => x.expected !== x.modeledCurrentAdmission).length !== 3) throw new Error("unexpected modeled mismatch count");
+for (const [name, text] of [["unit", unit], ["pump", pump], ["job", job]]) console.log(name, createHash("sha256").update(text).digest("hex"));
+console.log(JSON.stringify(outcomes, null, 2));
+console.log("Synthetic branch model only: no Rust compilation, job execution, or mounted publication.");

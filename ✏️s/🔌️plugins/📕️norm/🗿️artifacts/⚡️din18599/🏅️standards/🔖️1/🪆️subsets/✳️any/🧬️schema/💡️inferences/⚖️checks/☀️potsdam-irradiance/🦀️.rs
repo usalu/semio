@@ -86,3 +86,12 @@ pub fn potsdam_irradiance_w_m2(month: usize, azimuth_deg: f64, tilt_deg: f64) ->
     };
     Some(irradiance)
 }
+
+/// ☀️ Converts the monthly Potsdam mean irradiance to module-plane irradiation in kWh/m².
+pub fn potsdam_pv_irradiation_kwh_m2(azimuth_deg: f64, tilt_deg: f64) -> Option<[f64; 12]> {
+    let mut months = [0.0; 12];
+    for (month, value) in months.iter_mut().enumerate() {
+        *value = potsdam_irradiance_w_m2(month, azimuth_deg, tilt_deg)? * super::DIN_V_18599_1_DAYS_PER_MONTH[month] * 24.0 / 1000.0;
+    }
+    Some(months)
+}

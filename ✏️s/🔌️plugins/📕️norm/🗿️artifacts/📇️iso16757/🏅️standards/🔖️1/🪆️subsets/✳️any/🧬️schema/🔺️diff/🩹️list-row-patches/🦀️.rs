@@ -219,7 +219,7 @@ protocol::list_delta! {
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[value(rename_all = "camelCase")]
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
-pub struct Iso16757Type5Update { pub value: Option<semio_s_artifact_norm_iso16757_model::part_1::Type5Evidence> }
+pub struct Iso16757Type5Update { #[value(required)] pub value: Option<semio_s_artifact_norm_iso16757_model::part_1::Type5Evidence> }
 
 /// 🧩️ Type 5 evidence replacement for a variant identified within its product.
 #[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
@@ -231,8 +231,8 @@ pub struct Iso16757VariantType5Update { pub id: String, pub evidence: Iso16757Ty
 /// 🩹️ Sparse patch of the `catalogue.products` row addressed by its key.
 #[derive(Clone, Debug, Default, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase", default))]
-#[value(rename_all = "camelCase", default)]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
 pub struct Iso16757ProductsPatch {
     pub name: Option<String>,
     pub type5: Option<Iso16757Type5Update>,

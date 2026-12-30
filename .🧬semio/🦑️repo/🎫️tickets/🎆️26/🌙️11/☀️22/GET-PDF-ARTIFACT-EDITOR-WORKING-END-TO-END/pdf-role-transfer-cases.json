@@ -1,0 +1,49 @@
+[
+  {
+    "targets": [],
+    "existing": [],
+    "ownedTarget": null,
+    "clones": 0
+  },
+  {
+    "targets": [
+      8
+    ],
+    "existing": [],
+    "ownedTarget": 8,
+    "clones": 0
+  },
+  {
+    "targets": [
+      3,
+      8,
+      4
+    ],
+    "existing": [],
+    "ownedTarget": 4,
+    "clones": 2
+  },
+  {
+    "targets": [
+      8
+    ],
+    "existing": [
+      8
+    ],
+    "ownedTarget": 8,
+    "clones": 0
+  },
+  {
+    "targets": [
+      4,
+      8,
+      3
+    ],
+    "existing": [
+      8,
+      3
+    ],
+    "ownedTarget": 3,
+    "clones": 2
+  }
+]

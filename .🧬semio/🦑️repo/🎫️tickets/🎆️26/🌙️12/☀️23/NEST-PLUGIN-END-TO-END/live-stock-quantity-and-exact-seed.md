@@ -1,0 +1,9 @@
+# Live stock quantities and exact solver seeds
+
+2D part, sheet and curve-group quantities keep a numeric draft until Enter or blur. In the previous binding, typing the first digit of a multi-digit count could immediately prune authored rows or discard curve pins. The focused run demonstrated the regression by entering 10 and observing only copy 0 survive. After the change, the tested Enter, blur and Escape sequences preserve the expected copies in both sheet mutation paths. The curve inspector uses the same commit policy.
+
+An authored 2D reduction now captures affected placements and, for part counts, waiting reservations. A placement or reservation committed by a peer after dispatch refuses the stale reduction. Rows below the new bound and concurrent growth can proceed under the existing quantity guard. Growth and unchanged values avoid scanning for affected copies, and quantity dispatch no longer clones geometry just to read and set a count. The existing mutation schema and inverse representation were reused. The matching 3D guard and inspector verification are covered in the adjacent spatial report.
+
+Both solver seed inspectors use decimal text with the existing validation. The user can set any valid unsigned 64-bit seed without the browser Number field rounding it. The fixture covers the safe-integer boundary, the highest seed, overflow, negative and fractional values.
+
+Focused evidence includes twelve inspector-binding and 2D sheet/part pruning comparisons, nine 2D affected-row guard cases, and seven exact seed values against reference SQLite, using the existing native count pruning and guard expressions. Native inspector and dispatch tests were added and have not yet run. The guard captures authored state at command dispatch. It does not claim to guard against a peer change made before the command arrives.

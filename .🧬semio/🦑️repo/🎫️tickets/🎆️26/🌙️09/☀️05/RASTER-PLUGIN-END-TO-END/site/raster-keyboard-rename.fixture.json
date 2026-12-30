@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "canvas": [
+    512,
+    512
+  ],
+  "image": [
+    16,
+    16
+  ],
+  "rgba": [
+    30,
+    142,
+    214,
+    255
+  ],
+  "cancelled": "Unwanted Name",
+  "renamed": "Sunlit Ink",
+  "steps": [
+    {
+      "action": "cancel",
+      "name": "Imported Image"
+    },
+    {
+      "action": "commit",
+      "name": "Sunlit Ink"
+    },
+    {
+      "action": "undo",
+      "name": "Imported Image"
+    },
+    {
+      "action": "redo",
+      "name": "Sunlit Ink"
+    }
+  ]
+}

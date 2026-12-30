@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["logical","boolean","product","property","set","relation"],"properties":{"logical":{"const":["T","F","U"]},"boolean":{"const":["T","F"]},"product":{"type":"integer"},"property":{"type":"integer"},"set":{"type":"integer"},"relation":{"type":"integer"}}}

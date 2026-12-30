@@ -1,0 +1,7 @@
+# Captured natural-file binding
+
+Browser open-and-bind accepts an optional `captureAction`. When present, it checks that the invoking app declares a natural-file action, opens and keeps the selected document, reads the kept archive back at the captured document revision, hashes that snapshot Pack in cancellable 64 KiB BLAKE3 steps, and passes its hash and size with the artifact URI and original selected `File` through the existing paged action sender. The action uses the captured invoking owner and existing local or hosted publication guards. Capture replaces the ordinary bind dispatch; a refusal or cancellation does not fall back to an unpinned bind. Ordinary binders continue through their existing path.
+
+The language-neutral capture fixture records the BLAKE3 digest and chunk boundaries; the test also compares it with `@noble/hashes`. Exact picked-file identity, ordinary dispatch exclusion, cancellation and refusal behavior are exercised. Run `20261228T044314436Z-54030-1ukfoh` passed 33 tests and 74 assertions across open-and-bind and natural-file actions. A Bun syntax bundle of the shell scope passed in run `20261228T044204408Z-50437-1conn6`.
+
+The full TypeScript typecheck, an actual browser picker with the Energy capture action, the hosted actor publication route, and a fresh-profile replay remain unverified. Energy action declaration and native ingestion are owned separately. The snapshot pin identifies the verified archived Pack; this change does not add a separate blob publication service.

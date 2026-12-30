@@ -1,4 +1,7 @@
-import { describe, expect, it } from "vitest";
+import * as React from "react";
+import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
+import { afterEach, describe, expect, it } from "vitest";
+import pageShrink from "./page-shrink.json";
 import { renderToStaticMarkup } from "react-dom/server";
 import fixture from "./🔣️.json";
 import { draftPageRanges, replaceDraftPage, PagedDraft, DRAFT_PAGE_UNITS } from "./🟦️.tsx";
@@ -28,4 +31,28 @@ describe("bounded whole-source pages", () => {
     expect(markup).not.toContain("end</textarea>");
     expect(markup.match(/x/g)?.length).toBeLessThan(DRAFT_PAGE_UNITS + 100);
   });
+});
+
+
+afterEach(cleanup);
+
+it(pageShrink.name, () => {
+  const head = pageShrink.fill.repeat(DRAFT_PAGE_UNITS);
+  let draft = head + pageShrink.last;
+  function Editor() {
+    const [value, setValue] = React.useState(draft);
+    return <PagedDraft value={value} onChange={next => { draft = next; setValue(next); }} readOnly={false} label="Source" pageLabel="Page" previousLabel="Previous" nextLabel="Next" />;
+  }
+  const view = render(<Editor />);
+  const input = view.getByRole("textbox", { name: "Source" }) as HTMLTextAreaElement;
+  act(() => { fireEvent.click(view.getByRole("button", { name: "Next" })); });
+  expect(input.value).toBe(pageShrink.last);
+  act(() => { fireEvent.change(input, { target: { value: "" } }); });
+  expect(input.value).toBe(head);
+  input.focus(); input.setSelectionRange(0, 0);
+  act(() => { fireEvent.change(input, { target: { value: pageShrink.insert + head } }); });
+  expect(draft).toBe(pageShrink.insert + head);
+  expect((view.getByRole("combobox", { name: "Page" }) as HTMLSelectElement).value).toBe("0");
+  expect(input.value.startsWith(pageShrink.insert)).toBe(true);
+  expect(document.activeElement).toBe(input);
 });

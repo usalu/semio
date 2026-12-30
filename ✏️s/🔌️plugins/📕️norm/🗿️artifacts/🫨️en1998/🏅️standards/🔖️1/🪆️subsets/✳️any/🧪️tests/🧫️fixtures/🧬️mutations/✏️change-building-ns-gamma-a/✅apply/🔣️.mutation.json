@@ -1,0 +1,5 @@
+{
+  "mutation": "changeBuildingNsGammaA",
+  "id": "bldg-office",
+  "newNonstructuralGammaA": 1.5
+}

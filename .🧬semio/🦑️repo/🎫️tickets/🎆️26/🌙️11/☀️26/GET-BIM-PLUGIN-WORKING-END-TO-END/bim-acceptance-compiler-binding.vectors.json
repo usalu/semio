@@ -1,0 +1,42 @@
+[
+  [
+    "exact release compiler preserved",
+    null,
+    true
+  ],
+  [
+    "other candidate cut",
+    "candidateDigest",
+    false
+  ],
+  [
+    "other compiler file",
+    "provenance",
+    false
+  ],
+  [
+    "other compiler provenance digest",
+    "provenanceSha256",
+    false
+  ],
+  [
+    "other compiler component",
+    "componentSha256",
+    false
+  ],
+  [
+    "relative compiler source",
+    "sourceRoot",
+    false
+  ],
+  [
+    "missing compiler evidence",
+    "compiler",
+    false
+  ],
+  [
+    "missing lane identity",
+    "laneRoot",
+    false
+  ]
+]

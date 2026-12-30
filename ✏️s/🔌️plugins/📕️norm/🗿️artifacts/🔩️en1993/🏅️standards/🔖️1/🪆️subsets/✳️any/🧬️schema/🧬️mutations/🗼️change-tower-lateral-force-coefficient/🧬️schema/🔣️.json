@@ -31,6 +31,7 @@
     },
     "newLateralForceCoefficient": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Lateral force coefficient c_lat",

@@ -1,0 +1,5 @@
+# Curve idle frame reuse
+
+The 2D Curve preview cache already returned an Arc, but the scene converted it to an owned copy of every placement on each idle hover, viewer render, and report request. The scene now returns a borrowed-or-shared frame handle: live and accepted frames remain borrowed, while an idle frame shares the cached Arc. Paint and viewer use the same dereference interface. The old path copied O(placements) rows per request; the new idle path duplicates an Arc handle, while the existing cache still compares the plan and invalidates on change.
+
+The extracted real scene frame API and real linear engine passed the focused Rust probe, confirming Arc identity across repeated idle requests, a new Arc after a changed plan, and borrowed live and saved frames. SQLite independently checked the simple fixture's expected placement distance. The 2D WASI source-closure preflight read 16 crates with zero refusals. The harness stubs the surrounding snapshot and mutation codec; native typechecking and browser behavior remain unverified.

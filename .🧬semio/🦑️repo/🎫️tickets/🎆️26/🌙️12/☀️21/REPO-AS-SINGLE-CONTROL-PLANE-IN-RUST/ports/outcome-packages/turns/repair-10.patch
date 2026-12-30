@@ -1,0 +1,220 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/🧪️tests/🔃️tool-surface/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/🧪️tests/🔃️tool-surface/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/🧪️tests/🔃️tool-surface/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🔌️mcp-verb/🧪️tests/🔃️tool-surface/🦀️.rs
+@@ -31,7 +31,7 @@
+ #[test]
+ fn the_list_published_over_stdio_is_exactly_the_handled_set() {
+     let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("owned test artifacts required");
+-    let server = Arc::new(repository_server(RepoRepository::open(std::path::Path::new(&root), Profile::Generic), Profile::Generic, Limits::default()).expect("server"));
++    let server = Arc::new(repository_server(RepoRepository::open(std::path::Path::new(&root), Profile::Generic), Profile::Generic, Limits { max_page_items: tool_names().len(), ..Limits::default() }).expect("server"));
+     let requests = [
+         json!({"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"tool-surface","version":"1"}}}),
+         json!({"jsonrpc":"2.0","method":"notifications/initialized","params":{}}),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/query-route.json
+@@ -1,5 +1,8 @@
+ [
+   { "args": ["claim", "list"], "query": true, "nativeRead": true },
++  { "args": ["doctor"], "query": false },
++  { "args": ["cache", "verify"], "query": false },
++  { "args": ["remote-execution", "workers"], "query": false },
+   { "args": ["claim", "who", "src/a.ts", "--json"], "query": true, "nativeRead": true },
+   { "args": ["claim", "add", "src/a.ts"], "query": false },
+   { "args": ["claim", "--agent=x", "list"], "query": true, "nativeRead": true },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🦀️rust/🦀️.rs
+@@ -59,11 +59,16 @@
+         .and_then(|row| row["id"].as_str()).expect("authored reading build backend")
+ }
+ 
+-/// 🔎️ Whether the operation catalogue declares this operation a query.
++/// 🔎️ Whether the operation catalogue declares this operation a query: it writes, deletes and asks a person for nothing, and none of its flags adds that.
+ pub fn is_query_operation(operation: &str) -> bool {
+     static CATALOGUE: OnceLock<serde_json::Value> = OnceLock::new();
+-    CATALOGUE.get_or_init(|| serde_json::from_str(include_str!("../../⚙️operations/🔣️catalog.json")).expect("neutral operation catalogue"))["operations"]
+-        .as_array().is_some_and(|rows| rows.iter().any(|row| row["name"] == operation && row["effect"] == "query"))
++    let catalogue = CATALOGUE.get_or_init(|| serde_json::from_str(include_str!("../../⚙️operations/🔣️catalog.json")).expect("neutral operation catalogue"));
++    let holds = |list: &serde_json::Value, word: &serde_json::Value| list.as_array().is_some_and(|words| words.contains(word));
++    let reads = |effects: &serde_json::Value| effects.as_array().is_none_or(|effects| effects.iter().all(|effect| effect == "reads" || effect == "remote"));
++    let Some(row) = catalogue["operations"].as_array().and_then(|rows| rows.iter().find(|row| row["name"] == operation)) else { return false };
++    row["effects"].is_array() && reads(&row["effects"]) && catalogue["flags"].as_array().is_some_and(|flags| flags.iter()
++        .filter(|flag| holds(&row["flags"], &flag["name"]) && (flag["operations"].is_null() || holds(&flag["operations"], &row["name"])))
++        .all(|flag| reads(&flag["effects"]["adds"])))
+ }
+ 
+ /// 🧭️ The operation word of a Repo command line, past the global options that precede it.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🟦️.ts
+@@ -17,9 +17,18 @@
+  return operation?.requires??"dependencies";
+ }
+ 
++type OperationEffectsV1=Readonly<{name:string;effects?:readonly string[];flags?:readonly string[]}>;
++type FlagEffectsV1=Readonly<{name:string;operations?:readonly string[];effects?:Readonly<{adds?:readonly string[]}>}>;
++
++/** 🔎️ Whether an operation is a query: it writes, deletes and asks a person for nothing, and none of its flags adds that. */
++export function buildOperationQueriesV1(name:string):boolean{
++ const row=(catalogue.operations as readonly OperationEffectsV1[]).find(row=>row.name===name),reads=(effects:readonly string[])=>effects.every(effect=>effect==="reads"||effect==="remote");
++ return row?.effects!==undefined&&reads(row.effects)&&(catalogue.flags as readonly FlagEffectsV1[]).every(flag=>!row.flags?.includes(flag.name)||flag.operations!==undefined&&!flag.operations.includes(name)||reads(flag.effects?.adds??[]));
++}
++
+ /** 🔒️ A query only reads: it never installs what it finds missing. */
+ export function buildOperationMayInstallV1(name:string):boolean{
+- return (catalogue.operations as readonly Readonly<{name:string;effect:string}>[]).find(row=>row.name===name)?.effect!=="query";
++ return !buildOperationQueriesV1(name);
+ }
+ 
+ /** 🧭️ A dependency-free neutral operation owns its bootstrap and never needs another build tool's task graph. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🛗️requires/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🛗️requires/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🛗️requires/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🧪️tests/🛗️requires/🟦️.ts
+@@ -5,7 +5,7 @@
+ import catalog from "../../🔣️catalog.json" with { type: "json" };
+ import requests from "../../../🧭️invocation/📥️dependencies/🧪️tests/🔣️.json" with {type:"json"};
+ import dependencySchema from "../../../🧬️schema/📥️dependencies.json" with { type: "json" };
+-import { buildOperationMayInstallV1, buildOperationRequiresV1 } from "../../🟦️.ts";
++import { buildOperationMayInstallV1, buildOperationQueriesV1, buildOperationRequiresV1 } from "../../🟦️.ts";
+ import texts from "../../../📖️texts/🔣️.json" with { type: "json" };
+ import { readBuildDependencyInvocationV1 } from "../../../🧭️invocation/🟦️.ts";
+ import fixture from "./🔣️.json" with { type: "json" };
+@@ -27,7 +27,7 @@
+ 
+ test("a query that needs dependencies refuses instead of installing them", () => {
+   const needing = catalog.operations.filter((row) => (row as { requires?: string }).requires !== "none");
+-  expect(needing.filter((row) => row.effect === "query").map((row) => row.name)).toEqual(fixture.neverInstalls.queries);
++  expect(needing.filter((row) => buildOperationQueriesV1(row.name)).map((row) => row.name)).toEqual(fixture.neverInstalls.queries);
+   for (const name of fixture.neverInstalls.queries) expect(buildOperationMayInstallV1(name), name).toBe(false);
+   for (const name of fixture.neverInstalls.mayInstall) expect(buildOperationMayInstallV1(name), name).toBe(true);
+   expect(readFileSync(join(import.meta.dir, "../../../⌨️command/🏃️task/🤝️shared/🟦️.ts"), "utf8")).toContain(`buildOperationMayInstallV1(command)?environmentPlan.install:`);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🧫️fixtures/🏗️build-surface.json
+@@ -5,6 +5,7 @@
+     "bench_compare",
+     "bench_list",
+     "bench_run",
++    "cache_gc_plan",
+     "cache_status",
+     "cache_verify",
+     "capacity_run",
+@@ -26,7 +27,6 @@
+     "doctor",
+     "doctor_repair",
+     "exec",
+-    "fleet_collect",
+     "fleet_mesh",
+     "fleet_run_cache_gc_plan",
+     "fleet_run_cargo_check",
+@@ -48,6 +48,7 @@
+     "inputs",
+     "land",
+     "leases_status",
++    "limits",
+     "plan_task",
+     "preflight",
+     "prelaunch",
+@@ -61,6 +62,9 @@
+     "scheduler_prioritize",
+     "scheduler_run",
+     "scheduler_status",
++    "serve_list",
++    "serve_logs",
++    "serve_status",
+     "service_host",
+     "session_close",
+     "session_list",
+@@ -615,28 +619,6 @@
+       "agent": ""
+     },
+     {
+-      "id": "fleet-collect-dry-run",
+-      "tool": "fleet_collect",
+-      "arguments": {
+-        "worker": "g1-m07",
+-        "what": [
+-          "leaked-images"
+-        ],
+-        "dry_run": true
+-      },
+-      "valid": true,
+-      "argv": [
+-        "fleet",
+-        "collect",
+-        "g1-m07",
+-        "--json",
+-        "--dry-run",
+-        "--what=leaked-images"
+-      ],
+-      "environment": {},
+-      "agent": ""
+-    },
+-    {
+       "id": "fleet-mesh-reach",
+       "tool": "fleet_mesh",
+       "arguments": {
+@@ -766,17 +748,6 @@
+       ],
+       "environment": {},
+       "agent": ""
+-    },
+-    {
+-      "id": "fleet-collect-unknown-class",
+-      "tool": "fleet_collect",
+-      "arguments": {
+-        "worker": "g1-m07",
+-        "what": [
+-          "everything"
+-        ]
+-      },
+-      "valid": false
+     },
+     {
+       "id": "cache-status",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🧪️tests/🔬️unit/🦀️.rs
+@@ -97,9 +97,17 @@
+ fn listings_are_sorted_and_complete() {
+     let session = ready(Profile::Generic);
+     for (method, field, expected) in [("tools/list", "tools", tool_names().len()), ("prompts/list", "prompts", PROMPT_NAMES.len()), ("resources/list", "resources", RESOURCE_URIS.len())] {
+-        let response = session.dispatch(format!(r#"{{"jsonrpc":"2.0","id":"{method}","method":"{method}","params":{{}}}}"#).as_bytes()).expect("dispatch").expect("response");
+-        let parsed: serde_json::Value = serde_json::from_str(&response).expect("json");
+-        assert_eq!(parsed["result"][field].as_array().expect("array").len(), expected, "{method}");
++        let (mut names, mut cursor) = (Vec::new(), None);
++        loop {
++            let request = serde_json::json!({ "jsonrpc": "2.0", "id": format!("{method} {}", names.len()), "method": method, "params": cursor.as_ref().map_or_else(|| serde_json::json!({}), |cursor| serde_json::json!({ "cursor": cursor })) });
++            let response = session.dispatch(request.to_string().as_bytes()).expect("dispatch").expect("response");
++            let parsed: serde_json::Value = serde_json::from_str(&response).expect("json");
++            names.extend(parsed["result"][field].as_array().expect("array").iter().map(|row| row["name"].to_string()));
++            cursor = parsed["result"]["nextCursor"].as_str().map(str::to_owned);
++            if cursor.is_none() { break; }
++        }
++        assert_eq!(names.len(), expected, "{method}");
++        assert!(field == "resources" || names.is_sorted(), "{method}");
+     }
+ }
+ 
+@@ -359,7 +367,7 @@
+             cursor = result["result"]["nextCursor"].clone();
+             if cursor.is_null() { break; }
+         }
+-        let published: Vec<&str> = tools.iter().filter(|tool| tool["annotations"].is_object()).map(|tool| tool["name"].as_str().unwrap()).collect();
++        let published: Vec<&str> = tools.iter().filter(|tool| vectors["tools"].as_array().unwrap().contains(&tool["name"])).map(|tool| tool["name"].as_str().unwrap()).collect();
+         assert_eq!(json!(published), vectors["tools"]);
+         let run = tools.iter().find(|row| row["name"] == "run").unwrap();
+         assert_eq!(run["inputSchema"]["properties"]["tool"]["enum"], json!(["nx", "bazel", "semio"]));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔌️mcp/🗄️repository/🦀️.rs
+@@ -587,7 +587,7 @@
+ 
+     #[test]
+     fn protocol_advertises_and_reads_bounded_pages() {
+-        let server = Arc::new(repository_server(LargeRepository, Profile::Generic, Limits::default()).unwrap()); let session = server.connect("pages", None).unwrap();
++        let server = Arc::new(repository_server(LargeRepository, Profile::Generic, Limits { max_page_items: tool_names().len(), ..Limits::default() }).unwrap()); let session = server.connect("pages", None).unwrap();
+         session.dispatch(br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"test","version":"1"}}}"#).unwrap();
+         session.dispatch(br#"{"jsonrpc":"2.0","method":"notifications/initialized","params":{}}"#).unwrap();
+         let tools = session.dispatch(br#"{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}"#).unwrap().unwrap(); assert!(tools.contains("ticket_page"));

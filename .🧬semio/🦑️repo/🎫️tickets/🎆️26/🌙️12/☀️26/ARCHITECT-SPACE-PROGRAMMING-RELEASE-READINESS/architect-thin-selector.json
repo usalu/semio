@@ -1,0 +1,11 @@
+{
+  "package": "semio-hub-architect-component",
+  "other": "semio-hub-flow-component",
+  "owner": "🌎️hub/Cargo.toml",
+  "target": "wasm32-wasip2",
+  "current": "thin",
+  "otherLto": "off",
+  "selectionFree": "thin",
+  "limit": 268435456,
+  "observed": 338798874
+}

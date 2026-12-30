@@ -24,14 +24,15 @@ struct Roof<'a> {
     shape: RoofShape,
     pose: &'a super::layout::Pose,
     sk: f64,
-    annex: super::norm::AnnexChoice,
+    slope_mu: f64,
+    annex: norm::AnnexChoice,
     bound: Option<UtilisationBinding>,
     grips: Vec<String>,
 }
 
 impl Roof<'_> {
     fn s(&self, mu: f64) -> f64 {
-        part_1_3::roof_snow_pa(self.sk, mu, self.roof.c_e, self.roof.c_t)
+        part_1_3::roof_snow_pa(self.sk, mu, self.roof.c_e, self.roof.c_t, self.annex)
     }
 
     fn plan_points(&self, plan: &[[f64; 2]]) -> Vec<Vec3> {
@@ -69,8 +70,24 @@ fn arrangements(kind: RoofKind) -> Vec<(&'static str, &'static str, Vec<f64>)> {
     }
 }
 
-fn slopes_and_labels(r: &Roof, out: &mut Out) {
-    let mu1 = part_1_3::mu_1(r.roof.pitch_deg);
+/// 🧭️ The name of a part of the roof: a slope, a side of a hipped roof or the place of a drift.
+fn part_name(tag: &str, de: bool) -> &'static str {
+    let (english, german) = match tag {
+        "left" => ("left slope", "linke Dachseite"),
+        "right" => ("right slope", "rechte Dachseite"),
+        "south" => ("south side", "Südseite"),
+        "east" => ("east side", "Ostseite"),
+        "north" => ("north side", "Nordseite"),
+        "west" => ("west side", "Westseite"),
+        "parapet" => ("at the parapet", "an der Attika"),
+        "obstruction" => ("at the obstruction", "am Hindernis"),
+        _ => ("roof surface", "Dachfläche"),
+    };
+    if de { german } else { english }
+}
+
+fn slopes_and_labels(r: &Roof<'_>, out: &mut Out) {
+    let mu1 = r.slope_mu;
     for (prefix, layer, factors) in arrangements(r.shape.kind) {
         for ((tag, plan), factor) in r.shape.slopes().into_iter().zip(factors) {
             let s = r.s(mu1 * factor);
@@ -78,7 +95,7 @@ fn slopes_and_labels(r: &Roof, out: &mut Out) {
                 continue;
             }
             let arrangement = if prefix.is_empty() { loc("undrifted", "unverweht") } else { loc("alternative arrangement", "alternative Anordnung") };
-            let name = bi(|de| format!("{} {} {}", if de { "Schnee" } else { "Snow" }, r.roof.id, tag));
+            let name = bi(|de| format!("{} {} {}", if de { "Schnee" } else { "Snow" }, r.roof.id, part_name(tag, de)));
             let detail = bi(|de| format!("μ = {}, s = {} kN/m², {}", num(mu1 * factor, 2, de), num(s / 1000.0, 3, de), if de { &arrangement.de } else { &arrangement.en }));
             let points = r.area(format!("{}:{prefix}{tag}", r.roof.id), &plan, s, name, detail, layer, out);
             if prefix.is_empty() {
@@ -88,15 +105,15 @@ fn slopes_and_labels(r: &Roof, out: &mut Out) {
     }
 }
 
-fn drift(r: &Roof, tag: &str, x_start: f64, length: f64, mu: f64, out: &mut Out) {
+fn drift(r: &Roof<'_>, tag: &str, x_start: f64, length: f64, mu: f64, out: &mut Out) {
     if length <= 1e-6 {
         return;
     }
     let b = r.shape.b;
-    let peak = r.s(mu.max(part_1_3::mu_1(r.roof.pitch_deg)));
-    let base = r.s(part_1_3::mu_1(r.roof.pitch_deg));
+    let peak = r.s(mu.max(r.slope_mu));
+    let base = r.s(r.slope_mu);
     let plan = rect2(x_start, 0.0, x_start + length, b);
-    let name = bi(|de| format!("{} {}", if de { "Schneeverwehung" } else { "Snow drift" }, tag));
+    let name = bi(|de| format!("{} {}", if de { "Schneeverwehung" } else { "Snow drift" }, part_name(tag, de)));
     let detail = bi(|de| format!("μ = {}, l_s = {} m, s = {} kN/m²", num(mu, 2, de), num(length, 2, de), num(peak / 1000.0, 3, de)));
     r.area(format!("{}:drift-{tag}", r.roof.id), &plan, peak, name.clone(), detail.clone(), LAYER_SNOW, out);
     let from = r.shape.lift([x_start, b / 2.0], LIFT);
@@ -120,7 +137,7 @@ fn drift(r: &Roof, tag: &str, x_start: f64, length: f64, mu: f64, out: &mut Out)
     );
 }
 
-fn parapet(r: &Roof, out: &mut Out) -> Option<Drift> {
+fn parapet(r: &Roof<'_>, out: &mut Out) -> Option<Drift> {
     let height = r.roof.parapet_height;
     let (d, b) = (r.shape.d, r.shape.b);
     let loop_points = world(r.pose, &[[0.0, 0.0], [d, 0.0], [d, b], [0.0, b], [0.0, 0.0]].iter().map(|p| r.shape.lift(*p, 0.0)).collect::<Vec<_>>());
@@ -145,7 +162,7 @@ fn parapet(r: &Roof, out: &mut Out) -> Option<Drift> {
     Some(Drift { start, length: r.shape.d - start, peak: mu, rising: true })
 }
 
-fn obstruction(r: &Roof, out: &mut Out) -> Option<Drift> {
+fn obstruction(r: &Roof<'_>, out: &mut Out) -> Option<Drift> {
     let height = r.roof.drift_obstruction_height;
     let limit = r.shape.planar_limit()?;
     let x = OBSTRUCTION_POSITION * limit;
@@ -180,10 +197,10 @@ fn obstruction(r: &Roof, out: &mut Out) -> Option<Drift> {
     Some(Drift { start: x, length: length.min(limit - x), peak: mu, rising: false })
 }
 
-fn profile(r: &Roof, drifts: &[Drift], out: &mut Out) {
+fn profile(r: &Roof<'_>, drifts: &[Drift], out: &mut Out) {
     const STEPS: usize = 12;
     let points: Vec<Vec3> = (0..=STEPS).map(|i| r.shape.lift([r.shape.d * i as f64 / STEPS as f64, r.shape.b / 2.0], 2.0 * LIFT)).map(|p| r.pose.at(p.x, p.y, p.z)).collect();
-    let samples = fields::snow::samples(r.shape.d, STEPS, part_1_3::mu_1(r.roof.pitch_deg), drifts, |mu| r.s(mu));
+    let samples = fields::snow::samples(r.shape.d, STEPS, r.slope_mu, drifts, |mu| r.s(mu));
     out.push(
         Spec::new(
             EntityKind::Load,
@@ -201,14 +218,14 @@ fn profile(r: &Roof, drifts: &[Drift], out: &mut Out) {
     );
 }
 
-pub fn project(ctx: &Ctx, out: &mut Out) {
+pub fn project(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let Some(sk) = sk_of(d) else { return };
     for (index, roof) in d.roofs.iter().enumerate() {
         if !out.own(&roof.id) {
             continue;
         }
-        let r = Roof { roof, shape: RoofShape::of(d, Some(roof)), pose: layout.roof(index), sk, annex: d.annex, bound: ctx.binding(&roof.id, &[]), grips: handles::ids(d, layout, &roof.id) };
+        let r = Roof { roof, shape: RoofShape::of(d, Some(roof)), pose: layout.roof(index), sk, slope_mu: part_1_3::slope_mu(d, roof), annex: d.annex, bound: ctx.binding(&roof.id, &[]), grips: handles::ids(d, layout, &roof.id) };
         let mut drifts = Vec::new();
         slopes_and_labels(&r, out);
         if roof.has_parapet && roof.parapet_height > 1e-6 {

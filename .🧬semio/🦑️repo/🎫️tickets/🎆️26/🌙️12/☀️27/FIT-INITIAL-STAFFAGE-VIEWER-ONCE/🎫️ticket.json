@@ -1,0 +1,45 @@
+{
+  "title": "Fit initial Staffage viewer once",
+  "emoji": "📷",
+  "status": "closed",
+  "description": "Implement atomic initial scene and pose or animation configuration with one final viewer fit, preserving camera, events, cancellation, picking, animation and renderer behavior. Instrument fit count and compare geometry and camera against Three.js.",
+  "summary": "Applied initial viewer look atomically and fit once before ready while preserving announcements and camera carry. Shared controller and Staffage tests passed, with Three.js bounds and camera projection validation; exact Chromium and WebKit desktop and phone images matched pixel-for-pixel. Recorded the paired cold startup result and limitations.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:50:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Implement atomic initial scene and pose or animation configuration with one final viewer fit, preserving camera, events, cancellation, picking, animation and renderer behavior. Instrument fit count and compare geometry and camera against Three.js."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:22:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Applied initial viewer look atomically and fit once before ready while preserving announcements and camera carry. Shared controller and Staffage tests passed, with Three.js bounds and camera projection validation; exact Chromium and WebKit desktop and phone images matched pixel-for-pixel. Recorded the paired cold startup result and limitations.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🕹️controller/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/🧪️tests/🕹️controller/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️model-controls/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIT-INITIAL-STAFFAGE-VIEWER-ONCE"
+        }
+      ]
+    }
+  ]
+}

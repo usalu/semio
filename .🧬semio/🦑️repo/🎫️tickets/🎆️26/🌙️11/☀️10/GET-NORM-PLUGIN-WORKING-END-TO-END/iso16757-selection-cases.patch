@@ -1,0 +1,36 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 18:55:44
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	2026-12-23 18:55:44
+@@ -306,7 +306,7 @@
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities, layout = derived);
+ #[cfg(test)]
+-semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Iso16757PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Iso16757PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::selection_law_cases::selection_cases::cases);
+ //#endregion 🫧️LiveEditor
+ 
+ #[path = "📤️ifc-geometry-route/🦀️.rs"]
+@@ -648,6 +648,13 @@
+     pub mod viewport;
+ }
+ pub use semio_s_artifact_norm_iso16757_handcrafted as handcrafted;
++#[cfg(test)]
++#[path = "."]
++mod selection_law_cases {
++    use crate::handcrafted::CLASSES;
++    #[path = "../🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs"]
++    pub mod selection_cases;
++}
+ #[path = "."]
+ pub mod panels {
+     #[path = "📌️panels/📚️catalogue/🦀️.rs"]
+diff -ru a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust/Cargo.toml	2026-12-23 18:55:44
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/📦️packages/🦀️rust/Cargo.toml	2026-12-23 18:55:44
+@@ -24,3 +24,6 @@
+ semio-s-plugin-norm-compliance = { workspace = true }
+ semio-s-plugin-norm-structural-scene = { workspace = true }
+ semio-ui-locale = { workspace = true }
++
++[dev-dependencies]
++semio-s-plugin-norm-app-surface = { workspace = true, features = ["compliance-testing"] }

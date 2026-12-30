@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "dependency reshare",
+  "$defs": {
+    "Protocol": {
+      "const": {
+        "donors": 3,
+        "chunkBytes": 1048576,
+        "temporarySuffix": ".reshare",
+        "backend": "clonefile"
+      }
+    }
+  }
+}

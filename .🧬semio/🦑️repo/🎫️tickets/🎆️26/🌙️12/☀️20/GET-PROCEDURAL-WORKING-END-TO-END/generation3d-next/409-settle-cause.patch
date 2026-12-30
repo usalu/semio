@@ -1,0 +1,135 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts
+@@ -33,6 +33,8 @@
+  * admitting reply: an admission reports `mutationCount: 0` for every typed operation, and a completion
+  * that dirtied nothing, patched no history and requested no effect owes no pass at all — a retained
+  * operation completes on every drain poll, so paying for those is a refresh storm (wave B27 §2).
++ * Owing no pass never skips the cause: every completion settles the input that started its operation,
++ * or an agent's dispatch would report it running forever.
+  *
+  * 🏁️🪟️ The SAME terminal-publication subscription, for every spawned program. The session effect
+  * subscribes `session.pluginId`/`session.instanceId` and nothing else, so a spawned foreign editor's
+@@ -61,8 +63,7 @@
+         applyHistoryPatch(completion.historyPatch, false, { pluginId: target.pluginId, instanceId: target.instanceId });
+         const refresh = typedOperationCompletionRefreshV1(completion);
+         const owner = captureProgramEffectOwner(target);
+-        if (refresh === null) return;
+-        void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(owner, target, completion.operation)).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
++        if (refresh !== null) void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(owner, target, completion.operation)).catch(logUnlessRetiredV1("typed-operation completion effects failed"));
+         settleShellOperationCauseV1(target.pluginId, target.instanceId, completion.operation, completion.fault !== undefined);
+       });
+     } catch (error) {
+@@ -87,9 +88,8 @@
+           applyHistoryPatch(completion.historyPatch, false, { pluginId: spawned.pluginId, instanceId: spawned.instanceId });
+           const refresh = typedOperationCompletionRefreshV1(completion);
+           const target = liveTarget();
+-          if (refresh === null || !target) return;
+-          void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(captureProgramEffectOwner(target), target, completion.operation)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
+-          settleShellOperationCauseV1(target.pluginId, target.instanceId, completion.operation, completion.fault !== undefined);
++          if (refresh !== null && target) void applyHostEffects(completion.requestedEffects, target, refresh, attributedEffectOwnerV1(captureProgramEffectOwner(target), target, completion.operation)).catch(logUnlessRetiredV1("spawned typed-operation completion effects failed"));
++          settleShellOperationCauseV1(spawned.pluginId, spawned.instanceId, completion.operation, completion.fault !== undefined);
+         });
+         if (typeof dispose === "function") disposers.push(dispose);
+       } catch (error) {
+@@ -111,14 +111,14 @@
+       const target = (): ActiveSession | null => current() && lease.viewState ? { pluginId: lease.pluginId, instanceId, app, viewState: lease.viewState } : null;
+       const dispose = entry.handle.subscribeOperationCompletions(instanceId, completion => {
+         const receiver = target();
+-        if (!receiver) return;
+-        const owner = captureProgramEffectOwner(receiver);
+-        if (!isCurrentEffectOwner(owner)) return;
+-        settleOperation(entry.handle, completion);
+-        applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
+-        const refresh = typedOperationCompletionRefreshV1(completion);
+-        if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
+-        settleShellOperationCauseV1(receiver.pluginId, receiver.instanceId, completion.operation, completion.fault !== undefined);
++        const owner = receiver && captureProgramEffectOwner(receiver);
++        if (receiver && owner && isCurrentEffectOwner(owner)) {
++          settleOperation(entry.handle, completion);
++          applyHistoryPatch(completion.historyPatch, false, { pluginId: lease.pluginId, instanceId });
++          const refresh = typedOperationCompletionRefreshV1(completion);
++          if (refresh !== null) void applyHostEffects(completion.requestedEffects, receiver, refresh, attributedEffectOwnerV1(owner, receiver, completion.operation)).catch(logUnlessRetiredV1("contributor typed-operation completion effects failed"));
++        }
++        settleShellOperationCauseV1(lease.pluginId, instanceId, completion.operation, completion.fault !== undefined);
+       });
+       let diagnostics: (() => void) | undefined;
+       try {
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,59 @@
++/** 🧪️ Every typed operation's completion settles its cause, whether or not it owes a refresh pass. */
++import { describe, expect, test } from "bun:test";
++import { JSDOM } from "jsdom";
++import { act, createElement } from "react";
++import { createRoot } from "react-dom/client";
++
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { useOperationCompletionSubscriptions } from "../🟦️.ts";
++import { declareAgentDispatchV1, noteShellInputCauseV1, noteShellOperationCauseV1 } from "../../../🚧️agent-replacement-guard/🟦️";
++
++async function subscribed(receiver: string, current: boolean) {
++  const dom = new JSDOM("<!doctype html><body><div id=mount></div></body>", { url: "http://localhost" });
++  Object.assign(globalThis, { window: dom.window, document: dom.window.document, IS_REACT_ACT_ENVIRONMENT: true });
++  const listeners: ((completion: unknown) => void)[] = [];
++  const passes: unknown[] = [];
++  const app = { id: "note", modes: [] };
++  const viewState = { windowId: "editor", activeWindowKindId: "editor" };
++  const handle = {
++    pluginId: "note",
++    subscribeOperationCompletions: (_instance: number, listener: (completion: unknown) => void) => (listeners.push(listener), () => {}),
++    subscribeOperationDiagnostics: () => () => {},
++    subscribeOperationFaults: () => () => {},
++  };
++  const core: any = {
++    session: receiver === "session" ? { pluginId: "note", instanceId: 2, app, viewState } : { pluginId: "shell", instanceId: 1, app, viewState },
++    loadedPluginsRef: { current: [{ handle, manifest: { apps: [app] } }] },
++    hostMode: receiver === "spawned",
++    spawnedAppsRef: { current: receiver === "spawned" ? [{ pluginId: "note", instanceId: 2, appId: "note" }] : [] },
++    spawnedWorkspacesRef: { current: { read: () => (current ? { activeModeId: "edit" } : null) } },
++    spawnedRosterKey: "",
++    contributorInstancesRef: { current: new Map(receiver === "contributor" ? [["note", { pluginId: "note", appId: "note", viewState, instance: Promise.resolve(2) }]] : []) },
++    contributorRosterKey: "",
++    settleOperation() {}, applyHistoryPatch() {}, applyLeftoverInteractionView() {}, dropForRetiredInstance: () => false,
++    captureProgramEffectOwner: () => ({ inputSeq: null }), isCurrentEffectOwner: () => current,
++    showTransientNoticeRef: { current() {} }, uiTerminologyRef: { current: {} },
++    applyHostEffects: async (effects: unknown) => void passes.push(effects),
++  };
++  function Harness() { useOperationCompletionSubscriptions(core); return null; }
++  const root = createRoot(dom.window.document.querySelector("#mount")!);
++  await act(async () => { root.render(createElement(Harness)); });
++  return { listeners, passes, close: async () => { await act(async () => root.unmount()); dom.window.close(); } };
++}
++
++describe("operation completion settles its cause", () => {
++  test.each(fixture.cases.map((row, index) => ({ ...row, index })))("$name", async (row) => {
++    const shell = await subscribed(row.receiver, row.current);
++    const inputSeq = 4_000 + row.index;
++    const operation = BigInt(inputSeq);
++    const args = {};
++    const run = declareAgentDispatchV1(args, false);
++    noteShellInputCauseV1({ inputSeq, origin: "agent", causedBy: null }, args);
++    noteShellOperationCauseV1("note", 2, operation, inputSeq);
++    expect(run.state()).toBe("running");
++    expect(shell.listeners).toHaveLength(1);
++    shell.listeners[0]!({ operation, revision: 1n, uiScope: { kind: row.scope }, historyPatch: undefined, requestedEffects: [], ...(row.fault === null ? {} : { fault: { fault: { code: row.fault } } }) });
++    expect({ state: run.state(), passes: shell.passes.length }).toEqual({ state: row.state, passes: row.passes });
++    await shell.close();
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "cases": [
++    { "name": "a completion with nothing to refresh ends the agent's run", "receiver": "session", "current": true, "scope": "none", "fault": null, "passes": 0, "state": "applied" },
++    { "name": "a failed completion with nothing to refresh refuses the run", "receiver": "session", "current": true, "scope": "none", "fault": "interactive-job.failed", "passes": 0, "state": "refused" },
++    { "name": "a cancelled completion with nothing to refresh refuses the run", "receiver": "session", "current": true, "scope": "none", "fault": "interactive-job.cancelled", "passes": 0, "state": "refused" },
++    { "name": "a completion that owes a pass ends the run after asking for it", "receiver": "session", "current": true, "scope": "full", "fault": null, "passes": 1, "state": "applied" },
++    { "name": "a spawned program's idle completion ends the run", "receiver": "spawned", "current": true, "scope": "none", "fault": null, "passes": 0, "state": "applied" },
++    { "name": "a spawned program's cancelled completion refuses the run", "receiver": "spawned", "current": true, "scope": "none", "fault": "interactive-job.cancelled", "passes": 0, "state": "refused" },
++    { "name": "a spawned program without a workspace still ends the run", "receiver": "spawned", "current": false, "scope": "full", "fault": null, "passes": 0, "state": "applied" },
++    { "name": "a contributor's idle completion ends the run", "receiver": "contributor", "current": true, "scope": "none", "fault": null, "passes": 0, "state": "applied" },
++    { "name": "a contributor's failed completion refuses the run", "receiver": "contributor", "current": true, "scope": "none", "fault": "interactive-job.failed", "passes": 0, "state": "refused" },
++    { "name": "a contributor whose owner was replaced still ends the run", "receiver": "contributor", "current": false, "scope": "full", "fault": null, "passes": 0, "state": "applied" }
++  ]
++}

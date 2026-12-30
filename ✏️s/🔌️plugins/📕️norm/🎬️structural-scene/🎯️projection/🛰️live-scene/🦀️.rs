@@ -16,7 +16,7 @@ fn rollup(report: &CheckReport, report_seq: u64) -> Evaluation {
             "" => &mut evaluation.global,
             id => evaluation.entities.entry(id.to_owned()).or_default(),
         };
-        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.utilization.max(0.0), status: scene_status(check.status) });
+        slot.checks.push(CheckSample { check_id: check.id.clone(), utilisation: check.rated_utilisation().map(|ratio| ratio.max(0.0)), status: scene_status(check.status), severity: check.status.severity() });
         let stations = station_values(check);
         if !stations.is_empty() && slot.stations.as_ref().is_none_or(|known| known.len() < stations.len()) {
             slot.stations = Some(stations);

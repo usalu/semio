@@ -1,0 +1,19 @@
+[
+  {
+    "case": "keep",
+    "filename": "beam.ifc",
+    "draft": "unsaved",
+    "dialog": false
+  },
+  {
+    "case": "stale",
+    "filename": "beam.ifc",
+    "draft": "newer",
+    "dialog": false
+  },
+  {
+    "case": "discard",
+    "filename": "other.ifc",
+    "dialog": false
+  }
+]

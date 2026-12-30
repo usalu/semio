@@ -1,0 +1,88 @@
+{
+  "schema": "semio.proposal.table-draft-lease/v1",
+  "target": {
+    "recoveryDocument": "document-1",
+    "plugin": "note",
+    "app": "editor",
+    "scene": "scene-1",
+    "block": "table-1",
+    "row": 0,
+    "column": 0
+  },
+  "cases": [
+    {
+      "name": "same target second view",
+      "steps": [
+        "A acquires exact target",
+        "A writes draft A",
+        "B requests same target"
+      ],
+      "expected": "B blocked; A draft retained"
+    },
+    {
+      "name": "unowned cancel",
+      "steps": [
+        "A acquires exact target",
+        "A writes draft A",
+        "B attempts cancel without lease"
+      ],
+      "expected": "A checkpoint and lease retained"
+    },
+    {
+      "name": "stale release after replacement",
+      "steps": [
+        "A acquires exact target",
+        "A retires",
+        "B acquires exact target",
+        "A releases stale token"
+      ],
+      "expected": "B lease retained"
+    },
+    {
+      "name": "distinct target independent",
+      "steps": [
+        "A acquires exact target",
+        "B acquires a different exact cell"
+      ],
+      "expected": "both admitted"
+    },
+    {
+      "name": "conflicting actor update",
+      "steps": [
+        "A acquires exact target",
+        "A writes draft A",
+        "published table changes",
+        "A blurs"
+      ],
+      "expected": "no silent overwrite; A draft retained"
+    },
+    {
+      "name": "recovery in flight",
+      "steps": [
+        "recovery owns target",
+        "another view requests target",
+        "recovery refused"
+      ],
+      "expected": "writer blocked until recovery settles; checkpoint retained"
+    },
+    {
+      "name": "owner retired",
+      "steps": [
+        "A acquires exact target",
+        "A writes draft A",
+        "A owner retires",
+        "late A cancel arrives"
+      ],
+      "expected": "late cancel cannot delete a new owner checkpoint"
+    },
+    {
+      "name": "structure changed",
+      "steps": [
+        "A acquires exact target in projected table",
+        "table structure changes without stable cell witness",
+        "A attempts commit"
+      ],
+      "expected": "do not guess target; retain or surface conflict"
+    }
+  ]
+}

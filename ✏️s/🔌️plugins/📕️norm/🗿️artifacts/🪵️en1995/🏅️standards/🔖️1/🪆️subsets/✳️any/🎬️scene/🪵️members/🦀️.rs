@@ -126,7 +126,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 name: name.clone(),
                 detail: loc(
                     &format!("{} {word_en}, {:.0} × {:.0} mm, span {:.2} m, service class {}{residual}", member.strength_class.id(), member.b_m * 1e3, member.h_m * 1e3, member.span_m, member.service_class),
-                    &format!("{} {word_de}, {:.0} × {:.0} mm, Stützweite {:.2} m, Nutzungsklasse {}{residual_de}", member.strength_class.id(), member.b_m * 1e3, member.h_m * 1e3, member.span_m, member.service_class),
+                    &format!("{} {word_de}, {:.0} × {:.0} mm, Stützweite {} m, Nutzungsklasse {}{residual_de}", member.strength_class.id(), member.b_m * 1e3, member.h_m * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", member.span_m)), member.service_class),
                 ),
                 layer: LAYER_MEMBERS,
                 handles: handles::tagged(d, layout, &member.id, &["span", "width", "depth", "restraint"]),
@@ -181,7 +181,7 @@ fn annotations(input: &SceneInput, member: &TimberMember, frame: &Frame, length:
     if member.role == MemberRole::Bridge && member.bridge_crowd_per_m2 > 0.0 {
         let at = along(mid, &frame.z, h / 2.0 + 0.5);
         out.annotate(
-            Annotation::Label { id: format!("{}:crowd", member.id), anchor: at.clone(), text: loc(&format!("Pedestrian crowd {:.1} per m²", member.bridge_crowd_per_m2), &format!("Fußgängerdichte {:.1} je m²", member.bridge_crowd_per_m2)), tone: Tone::Neutral },
+            Annotation::Label { id: format!("{}:crowd", member.id), anchor: at.clone(), text: loc(&format!("Pedestrian crowd {:.1} per m²", member.bridge_crowd_per_m2), &format!("Fußgängerdichte {} je m²", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", member.bridge_crowd_per_m2)))), tone: Tone::Neutral },
             &at,
         );
     }
@@ -227,7 +227,7 @@ pub(crate) fn fire_layers(input: &SceneInput, layout: &Layout, member: &TimberMe
     tag(
         "char",
         loc(&format!("Char layer of {}", member.label_en), &format!("Abbrandschicht von {}", member.label_de)),
-        loc(&format!("char depth {:.1} mm after {:.0} min", fire.d_char * 1e3, fire.minutes), &format!("Abbrandtiefe {:.1} mm nach {:.0} min", fire.d_char * 1e3, fire.minutes)),
+        loc(&format!("char depth {:.1} mm after {:.0} min", fire.d_char * 1e3, fire.minutes), &format!("Abbrandtiefe {} mm nach {:.0} min", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fire.d_char * 1e3)), fire.minutes)),
         hull((b, h), front_outer),
         CHAR_RGB,
         0.92,
@@ -237,7 +237,7 @@ pub(crate) fn fire_layers(input: &SceneInput, layout: &Layout, member: &TimberMe
     tag(
         "front",
         loc(&format!("Char front of {}", member.label_en), &format!("Abbrandfront von {}", member.label_de)),
-        loc(&format!("char front at {:.1} mm after {:.0} min, advancing at β_n = {:.2} mm/min", fire.d_char * 1e3, fire.minutes, fire.beta_n * 6e4), &format!("Abbrandfront bei {:.1} mm nach {:.0} min, fortschreitend mit β_n = {:.2} mm/min", fire.d_char * 1e3, fire.minutes, fire.beta_n * 6e4)),
+        loc(&format!("char front at {:.1} mm after {:.0} min, advancing at β_n = {:.2} mm/min", fire.d_char * 1e3, fire.minutes, fire.beta_n * 6e4), &format!("Abbrandfront bei {} mm nach {:.0} min, fortschreitend mit β_n = {} mm/min", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fire.d_char * 1e3)), fire.minutes, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", fire.beta_n * 6e4)))),
         hull(front_outer, char_inner),
         FRONT_RGB,
         1.0,
@@ -247,7 +247,7 @@ pub(crate) fn fire_layers(input: &SceneInput, layout: &Layout, member: &TimberMe
     tag(
         "zsl",
         loc(&format!("Zero-strength layer of {}", member.label_en), &format!("Nullfestigkeitsschicht von {}", member.label_de)),
-        loc(&format!("effective depth {:.1} mm, zero-strength layer {:.1} mm", fire.d_ef * 1e3, (fire.d_ef - fire.d_char) * 1e3), &format!("wirksame Tiefe {:.1} mm, Nullfestigkeitsschicht {:.1} mm", fire.d_ef * 1e3, (fire.d_ef - fire.d_char) * 1e3)),
+        loc(&format!("effective depth {:.1} mm, zero-strength layer {:.1} mm", fire.d_ef * 1e3, (fire.d_ef - fire.d_char) * 1e3), &format!("wirksame Tiefe {} mm, Nullfestigkeitsschicht {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fire.d_ef * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", (fire.d_ef - fire.d_char) * 1e3)))),
         hull(char_inner, eff_inner),
         ZSL_RGB,
         0.7,
@@ -336,6 +336,11 @@ fn restraints(member: &TimberMember, frame: &Frame, out: &mut Out) {
         let at = along(&along(&frame.origin, &frame.x, distance), &frame.z, member.h_m / 2.0);
         support_entity(&member.id, &format!("restraint-{k}"), at, SupportKind::Roller { normal: frame.y.clone() }, loc("Lateral restraint", "Seitliche Halterung"), frame, out);
     }
+    let entered = ((length - 1e-6) / spacing) as u64;
+    if let Some((en, de)) = super::schema::checks::timber::partial_drawing(entered.min(MAX_RESTRAINTS as u64), entered, ("lateral restraints", "seitlichen Halterungen")) {
+        let at = along(&along(&frame.origin, &frame.x, MAX_RESTRAINTS as f64 * spacing), &frame.z, member.h_m / 2.0 + 0.2);
+        out.annotate(Annotation::Label { id: format!("{}:restraints-partial", member.id), anchor: at.clone(), text: loc(&en, &de), tone: Tone::Neutral }, &at);
+    }
 }
 
 fn notch(input: &SceneInput, member: &TimberMember, frame: &Frame, layout: &Layout, out: &mut Out) {
@@ -411,7 +416,7 @@ fn loads(member: &TimberMember, frame: &Frame, length: f64, out: &mut Out) {
         }
         if action.q_line_n_per_m.abs() > 0.0 {
             let (from, to) = (top.clone(), along(&top, &frame.x, length));
-            push("", LoadGlyph::Line { path: polyline(&[from.clone(), to]), direction: down.clone(), profile: LoadProfile::Uniform { value: Quantity::new(QuantityKind::ForcePerLength, action.q_line_n_per_m.abs()) }, case: case.clone() }, loc(&format!("Line load {} {:.2} kN/m", action.id, action.q_line_n_per_m / 1e3), &format!("Streckenlast {} {:.2} kN/m", action.id, action.q_line_n_per_m / 1e3)), from, out);
+            push("", LoadGlyph::Line { path: polyline(&[from.clone(), to]), direction: down.clone(), profile: LoadProfile::Uniform { value: Quantity::new(QuantityKind::ForcePerLength, action.q_line_n_per_m.abs()) }, case: case.clone() }, loc(&format!("Line load {} {:.2} kN/m", action.id, action.q_line_n_per_m / 1e3), &format!("Streckenlast {} {} kN/m", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", action.q_line_n_per_m / 1e3)))), from, out);
         }
         if action.f_point_n.abs() > 0.0 {
             let x = match member.support {
@@ -420,7 +425,7 @@ fn loads(member: &TimberMember, frame: &Frame, length: f64, out: &mut Out) {
                 SupportType::ContinuousTwoSpan => length / 4.0,
             };
             let at = along(&top, &frame.x, x);
-            push(":point", LoadGlyph::Point { at: at.clone(), direction: down.clone(), magnitude: Quantity::new(QuantityKind::Force, action.f_point_n.abs()), case }, loc(&format!("Point load {} {:.2} kN", action.id, action.f_point_n / 1e3), &format!("Einzellast {} {:.2} kN", action.id, action.f_point_n / 1e3)), at, out);
+            push(":point", LoadGlyph::Point { at: at.clone(), direction: down.clone(), magnitude: Quantity::new(QuantityKind::Force, action.f_point_n.abs()), case }, loc(&format!("Point load {} {:.2} kN", action.id, action.f_point_n / 1e3), &format!("Einzellast {} {} kN", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", action.f_point_n / 1e3)))), at, out);
         }
     }
 }

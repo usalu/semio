@@ -1,0 +1,1210 @@
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔀️cuts/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔀️cuts/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔀️cuts/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔀️cuts/🦀️.rs	2026-12-23 03:59:06
+@@ -0,0 +1,81 @@
++//! 🔀️ Booleans, compound cut, section and split in the retained job. A certified construction is only the faster road:
++//! whatever its planner refuses runs the direct operator's kernel operation, which alone may refuse.
++
++use neural_engine::{Dictionary, EvalError, Value};
++use semio_framework_3d_brep_engine::{Brep, BrepOperation, CertifiedBooleanResult, GeometryHandle};
++use semio_s_spatial_kernel_semio_session::{geometry_list, read_geometry, read_geometry_list, read_xyz};
++
++use super::*;
++
++/// 🧭️ The plan of one operator of this family.
++pub(super) fn plan(kind: GeometryOperation, session: &Session, input: &Dictionary) -> GeometryOutput {
++    certified(kind, session, input).unwrap_or_else(|_| GeometryOutput::Kernel(Default::default()))
++}
++
++fn certified(kind: GeometryOperation, session: &Session, input: &Dictionary) -> Result<GeometryOutput, ValueError> {
++    let plane = || Ok::<_, ValueError>((geometry_handle(input, "solid")?, point(input, "planeOrigin")?, point(input, "planeNormal")?));
++    Ok(match kind {
++        GeometryOperation::CompoundCut => GeometryOutput::CompoundCut(CompoundCutDraft::new(session, input)?),
++        GeometryOperation::Split => {
++            let (source, origin, normal) = plane()?;
++            GeometryOutput::SolidPair(Box::new(session.plan_plane_split(source, origin, normal)?))
++        }
++        GeometryOperation::Section => {
++            let (source, origin, normal) = plane()?;
++            if session.with_original_geometry_query(|kernel| kernel.original_section_is_empty(source, origin, normal))? {
++                return Ok(GeometryOutput::Empty("faces"));
++            }
++            match session.plan_section(source, origin, normal)? {
++                SectionPlan::Box(draft) => GeometryOutput::Section(draft),
++                SectionPlan::Conic(face) => GeometryOutput::Face(face, ConicFaceOutput::Section),
++                SectionPlan::Polygon(face, polygon) => GeometryOutput::PolygonFace(face, FaceOutput::Section(polygon)),
++                SectionPlan::Regions(faces) => GeometryOutput::SectionFaces(Box::new(faces)),
++            }
++        }
++        _ => {
++            let operation = match kind {
++                GeometryOperation::Fuse => BooleanOperation::Unite,
++                GeometryOperation::Cut => BooleanOperation::Cut,
++                _ => BooleanOperation::Intersect,
++            };
++            if !["a", "b"].into_iter().all(|channel| single_solid(input, channel)) {
++                return Ok(GeometryOutput::Kernel(Default::default()));
++            }
++            GeometryOutput::Boolean { first: session.capture_boolean_operand(geometry_handle(input, "a")?)?, operation }
++        }
++    })
++}
++
++/// 🔀️ The certified boolean of two captured operands, else the kernel run.
++pub(super) fn boolean(session: &Session, a: &str, b: &str, first: &BooleanOperand, operation: BooleanOperation) -> GeometryOutput {
++    match session.plan_certified_boolean(a, b, first, operation) {
++        Ok(CertifiedBooleanResult::Solid(solid)) => GeometryOutput::Solid(solid, "solid"),
++        Ok(CertifiedBooleanResult::Group(shapes)) => GeometryOutput::SolidPattern(shapes),
++        Err(_) => GeometryOutput::Kernel(Default::default()),
++    }
++}
++
++/// 🍃️ Whether the operand of `channel` is one solid, the only shape the certified boolean reads.
++fn single_solid(input: &Dictionary, channel: &str) -> bool {
++    input.get(channel).and_then(Value::as_dictionary).and_then(|value| value.get("kind")).and_then(Value::as_atom).and_then(Atom::as_str).is_none_or(|kind| kind == "solid")
++}
++
++/// 🧭️ The request the direct operator of this family makes; `None` for every other operator.
++pub(super) fn operation(kind: GeometryOperation, input: &Dictionary) -> Result<Option<BrepOperation>, EvalError> {
++    let operands = || Ok::<_, EvalError>((read_geometry(input, "a")?, read_geometry(input, "b")?));
++    let plane = || Ok::<_, EvalError>((read_geometry(input, "solid")?, read_xyz(input, "planeOrigin")?, read_xyz(input, "planeNormal")?));
++    Ok(Some(match kind {
++        GeometryOperation::Fuse => operands().map(|(a, b)| BrepOperation::Fuse { a, b })?,
++        GeometryOperation::Cut => operands().map(|(a, b)| BrepOperation::Cut { a, b })?,
++        GeometryOperation::Intersect => operands().map(|(a, b)| BrepOperation::Intersect { a, b })?,
++        GeometryOperation::CompoundCut => BrepOperation::CompoundCut { target: read_geometry(input, "target")?, tools: read_geometry_list(input, "tools")? },
++        GeometryOperation::Split => plane().map(|(solid, plane_origin, plane_normal)| BrepOperation::Split { solid, plane_origin, plane_normal })?,
++        GeometryOperation::Section => plane().map(|(solid, plane_origin, plane_normal)| BrepOperation::Section { solid, plane_origin, plane_normal })?,
++        _ => return Ok(None),
++    }))
++}
++
++/// 📤️ The direct section operator's output: every face of the plane, none when it misses.
++pub(super) fn section_output(kernel: &Brep, handles: &[GeometryHandle]) -> Result<Dictionary, EvalError> {
++    Ok(Dictionary::new().insert("faces", Value::Dictionary(geometry_list(kernel, handles.to_vec())?)))
++}
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔪️compound-cut/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔪️compound-cut/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔪️compound-cut/🦀️.rs	2026-12-23 03:59:05
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🔪️compound-cut/🦀️.rs	2026-12-23 03:59:06
+@@ -32,7 +32,7 @@
+ 
+     pub(super) fn demand(&self, session: &Session, input: &Dictionary) -> Result<RetirementDemand, ValueError> {
+         let depth = match self.selection(input)? {
+-            Some(handle) => session.certified_solid_depth(handle)?.max(dictionary_depth(tools(input)?)),
++            Some(handle) => session.certified_solid_depth(handle).unwrap_or(1).max(dictionary_depth(tools(input)?)),
+             None => 1,
+         }.max(dictionary_depth(input));
+         Ok(RetirementDemand { copy_bytes: size_of::<Bounds>(), depth, ..Default::default() })
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 03:59:06
+@@ -3,7 +3,7 @@
+ use std::mem::{size_of, take};
+ 
+ use neural_engine::{Atom, BudgetedOwnedEntry, Dictionary, EvalError, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, Value};
+-use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BooleanPreparation, CertifiedBooleanResult, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, PointRun, fit_helix_turns, fit_polygon_sides, flat_helix_circle, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
++use semio_framework_3d_brep_engine::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanOperation, BoxFinish, Brep, BoxSectionDraft, SectionPolygon, ShellDraft, ConicFacePublication, PointRun, fit_helix_turns, fit_polygon_sides, flat_helix_circle, CuboidSew, HelixWireRecipe, HullDraft, LoftDraft, LoftPlan, PolygonFacePublication, PolygonSectionSet, PolygonWirePublication, PolygonWireRecipe, PrismDraft, PlanarExtrusion, PlanarMeasureJob, WireLengthJob, SECTION_FACE_LIMIT, SectionPlan, SolidPrimitive, SolidPublication, VertexPublication};
+ use semio_framework_job::StepContext;
+ use semio_framework_3d_brep_engine::{CompoundPublication, SolidGroupPublication};
+ use semio_framework_3d_brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+@@ -17,6 +17,8 @@
+ #[path = "🧮️kernel-adapter/🦀️.rs"]
+ mod kernel_adapter;
+ use kernel_adapter::KernelRun;
++#[path = "🔀️cuts/🦀️.rs"]
++mod cuts;
+ #[path = "🧾️topology-output/🦀️.rs"]
+ mod topology_output;
+ #[path = "🧭️distance-search/🦀️.rs"]
+@@ -455,25 +457,7 @@
+                 };
+                 return Ok(GeometryOutput::Transform(transform));
+             }
+-            Self::CompoundCut => return CompoundCutDraft::new(session, input).map(GeometryOutput::CompoundCut),
+-            Self::Fuse | Self::Cut | Self::Intersect => {
+-                let operation = match self {
+-                    Self::Fuse => BooleanOperation::Unite,
+-                    Self::Cut => BooleanOperation::Cut,
+-                    _ => BooleanOperation::Intersect,
+-                };
+-                let a = geometry_handle(input, "a")?;
+-                let b = geometry_handle(input, "b")?;
+-                if !["a", "b"].into_iter().all(|channel| single_solid(input, channel)) {
+-                    return Ok(GeometryOutput::Kernel(Default::default()));
+-                }
+-                return match session.capture_boolean_operand(a) {
+-                    Ok(first) => Ok(GeometryOutput::Boolean { first, operation }),
+-                    Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner =>
+-                        session.plan_boolean_preparation(a,b).map(GeometryOutput::BooleanPreparation),
+-                    Err(error) => Err(error),
+-                };
+-            }
++            Self::Fuse | Self::Cut | Self::Intersect | Self::CompoundCut | Self::Split | Self::Section => return Ok(cuts::plan(self, session, input)),
+             Self::Loft => {
+                 number(input, "smooth", "value")?;
+                 let loft = match session.plan_exact_loft(loft_profiles(input)?)? {
+@@ -543,26 +527,6 @@
+                 let draft = HullDraft::new(point_list(input)?.len().saturating_sub(1))?;
+                 return Ok(GeometryOutput::Hull(draft));
+             }
+-            Self::Split => {
+-                let source = geometry_handle(input, "solid")?;
+-                let (origin, normal) = (point(input, "planeOrigin")?, point(input, "planeNormal")?);
+-                let pair = session.plan_plane_split(source, origin, normal);
+-                return GeometryOutput::certified_or_kernel(pair.map(|pair| GeometryOutput::SolidPair(Box::new(pair))), normal != [0.0; 3]);
+-            }
+-            Self::Section => {
+-                let source = geometry_handle(input, "solid")?;
+-                let (origin, normal) = (point(input, "planeOrigin")?, point(input, "planeNormal")?);
+-                if session.with_original_geometry_query(|kernel| kernel.original_section_is_empty(source, origin, normal))? {
+-                    return Ok(GeometryOutput::Empty("faces"));
+-                }
+-                let plan=session.plan_section(source,origin,normal)?;
+-                return Ok(match plan{
+-                    SectionPlan::Box(draft)=>GeometryOutput::Section(draft),
+-                    SectionPlan::Conic(face)=>GeometryOutput::Face(face,ConicFaceOutput::Section),
+-                    SectionPlan::Polygon(face,polygon)=>GeometryOutput::PolygonFace(face,FaceOutput::Section(polygon)),
+-                    SectionPlan::Regions(faces) => GeometryOutput::SectionFaces(Box::new(faces)),
+-                });
+-            }
+             Self::ChamferAll | Self::FilletAll => {
+                 let source = geometry_handle(input, "geometry")?;
+                 let amount = number(input, if matches!(self,Self::FilletAll) { "radius" } else { "distance" }, "value")?;
+@@ -668,7 +632,7 @@
+ 
+     /// 🧮️ Whether the kernel adapter takes over where the certified construction cannot.
+     fn kernel_backed(self) -> bool {
+-        matches!(self, Self::ChamferAll | Self::FilletAll | Self::ChamferEdges | Self::FilletEdges | Self::Shell | Self::OffsetSolid | Self::Draft | Self::Fuse | Self::Cut | Self::Intersect | Self::Split)
++        matches!(self, Self::ChamferAll | Self::FilletAll | Self::ChamferEdges | Self::FilletEdges | Self::Shell | Self::OffsetSolid | Self::Draft | Self::Fuse | Self::Cut | Self::Intersect | Self::CompoundCut | Self::Split | Self::Section)
+     }
+ 
+     fn source_depth(self, session: &Session, input: &Dictionary) -> Result<usize, ValueError> {
+@@ -900,7 +864,6 @@
+     TopologyList(Box<TopologyOutput>),
+     Solid(SolidPublication, &'static str),
+     Boolean { first: BooleanOperand, operation: BooleanOperation },
+-    BooleanPreparation(BooleanPreparation),
+     CompoundCut(CompoundCutDraft),
+     Face(ConicFacePublication, ConicFaceOutput),
+     PolygonFace(PolygonFacePublication, FaceOutput),
+@@ -1043,7 +1006,7 @@
+ 
+     fn handle(&self) -> Option<&str> {
+         match self {
+-            Self::Boolean { .. } | Self::BooleanPreparation(_) | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) | Self::Kernel(_) => None,
++            Self::Boolean { .. } | Self::CompoundCut(_) | Self::Transform(_) | Self::Hits(_) | Self::Empty(_) | Self::PointScan(_) | Self::Kernel(_) => None,
+             Self::Geometry(curve, _) => Some(curve.handle()),
+             Self::Compound(shape)=>Some(shape.handle()),
+             Self::StepGroup { group, .. } => Some(group.handle()),
+@@ -1259,7 +1222,6 @@
+             self.adjustments = self.kind.adjustments(session, &data.input, self.result.as_ref().unwrap())?;
+             match self.result.as_ref().unwrap() {
+                 GeometryOutput::Boolean { .. } => {},
+-                GeometryOutput::BooleanPreparation(_) => self.progress.phase = "boolean-acquire-faces",
+                 GeometryOutput::CompoundCut(_) => self.progress.phase = "compound-cut-tools",
+                 GeometryOutput::Geometry(..) => self.progress.phase = "analytic-geometry-output",
+                 GeometryOutput::Transform(_) => self.progress.phase = "affine-image-source",
+@@ -1423,16 +1385,6 @@
+             self.progress.phase = "geometry-query-output";
+             return Ok((None, Progress { copied_bytes: quote.copy_bytes, ..item() }));
+         }
+-        if let GeometryOutput::BooleanPreparation(preparation) = result {
+-            let a = geometry_handle(&data.input, "a")?;
+-            let b = geometry_handle(&data.input, "b")?;
+-            let (ready, receipt) = session.step_boolean_preparation(a,b,preparation,effect)?;
+-            if ready {
+-                return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,
+-                    "original Boolean face acquisition completed; general face imprinting is not funded").with_retained_progress(receipt));
+-            }
+-            return Ok((None,receipt));
+-        }
+         if let GeometryOutput::Boolean { first, operation } = result {
+             let a = geometry_handle(&data.input, "a")?;
+             let b = geometry_handle(&data.input, "b")?;
+@@ -1441,16 +1393,9 @@
+                 return Ok((None, empty));
+             }
+             let receipt = Progress { copied_items: 1, copied_bytes: bytes, ..empty };
+-            self.result = Some(match session.plan_certified_boolean(a, b, first, *operation) {
+-                Ok(CertifiedBooleanResult::Solid(solid)) => GeometryOutput::Solid(solid,"solid"),
+-                Ok(CertifiedBooleanResult::Group(shapes)) => GeometryOutput::SolidPattern(shapes),
+-                Err(error) if error.kind == ValueRefusalKind::UnsupportedOwner => {
+-                    self.progress.phase = "boolean-acquire-faces";
+-                    GeometryOutput::BooleanPreparation(session.plan_boolean_preparation(a,b)
+-                        .map_err(|error| error.with_retained_progress(receipt))?)
+-                }
+-                Err(error) => return Err(error.with_retained_progress(receipt)),
+-            });
++            let planned = cuts::boolean(session, a, b, first, *operation);
++            if matches!(planned, GeometryOutput::Kernel(_)) { self.progress.phase = "kernel-admission"; }
++            self.result = Some(planned);
+             return Ok((None, receipt));
+         }
+         if let GeometryOutput::Geometry(shape,_) = result {
+@@ -1521,7 +1466,11 @@
+             return Ok((None, receipt));
+         }
+         if let GeometryOutput::CompoundCut(draft) = result {
+-            let (solid, receipt) = draft.advance(session, &data.input, effect)?;
++            let Ok((solid, receipt)) = draft.advance(session, &data.input, effect) else {
++                self.result = Some(GeometryOutput::Kernel(Default::default()));
++                self.progress.phase = "kernel-admission";
++                return Ok((None, Progress { copied_bytes: size_of::<[[f64; 3]; 2]>(), ..item() }));
++            };
+             if let Some(solid) = solid {
+                 self.result = Some(GeometryOutput::Solid(solid, "solid"));
+                 self.progress.phase = "solid-primitive-topology";
+@@ -1813,7 +1762,7 @@
+             GeometryOutput::PolygonFace(face, _) => session.step_polygon_face_publication(face, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Vertex(vertex, _) => session.step_vertex_publication(vertex, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+             GeometryOutput::Wire(wire, _) => session.step_polygon_wire_publication(wire, &mut data.live_key, &mut data.claim_key, &mut self.claim_staged, effect)?,
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
+         };
+         Ok((if ready { data.output.take() } else { None }, progress))
+     }
+@@ -1867,9 +1816,6 @@
+         if let GeometryOutput::MeshExport(export) = result {
+             return session.mesh_export_demand(geometry_handle(&data.input, "geometry")?, export);
+         }
+-        if let GeometryOutput::BooleanPreparation(preparation) = result {
+-            return session.boolean_preparation_demand(geometry_handle(&data.input, "a")?, geometry_handle(&data.input, "b")?, preparation);
+-        }
+         if matches!(result, GeometryOutput::Boolean { .. }) {
+             return Ok(RetirementDemand { copy_bytes: BooleanOperand::recipe_copy_bytes(), depth: self.kind.source_depth(session, &data.input)?, ..empty });
+         }
+@@ -1977,7 +1923,7 @@
+             }
+             GeometryOutput::Wire(wire, _) => session.polygon_wire_demand(wire, self.claim_staged, copy),
+             GeometryOutput::Vertex(vertex, _) => session.vertex_publication_demand(vertex, self.claim_staged, copy),
+-            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::BooleanPreparation(_) | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
++            GeometryOutput::Query { .. } | GeometryOutput::Validation(_) | GeometryOutput::Healing(_) | GeometryOutput::TopologyList(_) | GeometryOutput::PlanarClosest(..) | GeometryOutput::PlanarMeasure(..) | GeometryOutput::Boolean { .. } | GeometryOutput::CompoundCut(_) | GeometryOutput::Prism(_) | GeometryOutput::Loft(_) | GeometryOutput::Shell { .. } | GeometryOutput::Sew(_) | GeometryOutput::Hull(_) | GeometryOutput::Section(_) | GeometryOutput::SectionFaces(_) | GeometryOutput::SolidPair(_) | GeometryOutput::WireLength(_) | GeometryOutput::Transform(_) | GeometryOutput::Hits(_) | GeometryOutput::Empty(_) | GeometryOutput::PointScan(_) | GeometryOutput::Kernel(_) => unreachable!("only geometry handles need a session claim"),
+         }
+     }
+ 
+@@ -2216,11 +2162,6 @@
+ 
+ fn geometry_handle<'a>(input: &'a Dictionary, channel: &str) -> Result<&'a str, ValueError> {
+     geometry_atom_handle(input.get(channel))
+-}
+-
+-/// 🍃️ Whether the operand of `channel` is one solid, the only shape the certified boolean reads.
+-fn single_solid(input: &Dictionary, channel: &str) -> bool {
+-    input.get(channel).and_then(Value::as_dictionary).and_then(|value| value.get("kind")).and_then(Value::as_atom).and_then(Atom::as_str).is_none_or(|kind| kind == "solid")
+ }
+ 
+ fn exchange_text(input: &Dictionary) -> Result<&str, ValueError> {
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs	2026-12-23 03:59:06
+@@ -9,7 +9,7 @@
+ use semio_framework_value::retained_clone::retained_clone_grant_admits;
+ use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, read_channel_number, read_geometry, read_geometry_list, read_geometry_list_or_empty, read_number_list_or_empty, read_point_list, read_xyz, Session};
+ 
+-use super::GeometryOperation;
++use super::{cuts, GeometryOperation};
+ 
+ /// 📏️ The least one kernel unit is quoted at: a host that grants a mebibyte still advances a small solid.
+ const UNIT_BYTES_FLOOR: usize = 1 << 20;
+@@ -117,7 +117,11 @@
+                 GeometryOperation::Split => &["positive", "negative"],
+                 _ => &["solid"],
+             };
+-            let output = with_notices(session.with_kernel_read(|kernel| published(kernel, channels, &handles))?, running.notices());
++            let output = session.with_kernel_read(|kernel| match kind {
++                GeometryOperation::Section => cuts::section_output(kernel, &handles),
++                _ => published(kernel, channels, &handles),
++            })?;
++            let output = with_notices(output, running.notices());
+             *job = None;
+             Ok((Some(output), "kernel-ready"))
+         }
+@@ -139,13 +143,8 @@
+ 
+ /// 🧭️ The request the direct operator makes of the same input.
+ fn operation(kind: GeometryOperation, input: &Dictionary) -> Result<BrepOperation, EvalError> {
+-    let operands = || Ok::<_, EvalError>((read_geometry(input, "a")?, read_geometry(input, "b")?));
+-    match kind {
+-        GeometryOperation::Fuse => return operands().map(|(a, b)| BrepOperation::Fuse { a, b }),
+-        GeometryOperation::Cut => return operands().map(|(a, b)| BrepOperation::Cut { a, b }),
+-        GeometryOperation::Intersect => return operands().map(|(a, b)| BrepOperation::Intersect { a, b }),
+-        GeometryOperation::Split => return Ok(BrepOperation::Split { solid: read_geometry(input, "solid")?, plane_origin: read_xyz(input, "planeOrigin")?, plane_normal: read_xyz(input, "planeNormal")? }),
+-        _ => {}
++    if let Some(operation) = cuts::operation(kind, input)? {
++        return Ok(operation);
+     }
+     let shape = read_geometry(input, "geometry")?;
+     Ok(match kind {
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔪️booleans-and-transforms/🦀️.rs	2026-12-23 03:59:06
+@@ -2,6 +2,7 @@
+ 
+ use super::*;
+ use semio_framework_3d_brep_boolean::BooleanRefusal;
++use semio_framework_3d_brep_engine::BrepOperation;
+ 
+ // #region 🔖️Booleans
+ /// ⏱️ BRep set operations retain kernel plans across evaluator turns; mesh modeling jobs use the same domain-neutral scheduler.
+@@ -37,8 +38,9 @@
+         self.0.with_kernel(|kernel| {
+             let target = read_geometry(input, "target")?;
+             let tools = read_geometry_list(input, "tools")?;
+-            let handle = kernel.compound_cut(&target, &tools).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("solid", geometry_dict(kernel, &handle)?))
++            let result = kernel.run_operation_noticed_sync(BrepOperation::CompoundCut { target, tools }).map_err(|error| map_kernel_error(&error))?;
++            let handle = result.value.first().ok_or_else(|| EvalError::InvalidInput("the operation produced no result / die Operation ergab kein Ergebnis".into()))?;
++            Ok(neural_engine::with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &result.notices))
+         })
+     }
+ }
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-difference.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-difference.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-difference.rs	2026-12-23 03:59:05
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-difference.rs	2026-12-23 03:59:24
+@@ -73,9 +73,8 @@
+         close_live_job(&mut job,&mut caller,&mut born,&mut free);
+         let terminal=terminal.unwrap();
+         if index>=cases.len(){
+-            let error=terminal.err().unwrap();
+-            assert!(error.contains(if kind=="empty"{"empty"}else{"UnsupportedOwner"}),"{error}");
+-            assert_eq!(counts(),before);
++            assert_eq!(kind,"empty");
++            assert_empty_group(&session,&terminal.unwrap());
+             caller.retire(stock());
+             continue;
+         }
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-intersection.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-intersection.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-intersection.rs	2026-12-23 03:59:05
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️original-skew-box-intersection.rs	2026-12-23 03:59:24
+@@ -74,10 +74,14 @@
+             close_live_job(&mut job,&mut caller,&mut born,&mut free);
+             let result=terminal.unwrap();
+             if index>=cases.len()+convex.len(){
+-                let error=result.err().unwrap();
+-                let expected=if index<cases.len()+convex.len()+empty.len(){"empty"}else{"UnsupportedOwner"};
+-                assert!(error.contains(expected),"{error}");
+-                assert_eq!(counts(),before);
++                if index<cases.len()+convex.len()+empty.len(){
++                    assert_empty_group(&session,&result.unwrap());
++                }else{
++                    match result{
++                        Ok(output)=>assert!(semio_s_spatial_kernel_semio_session::read_geometry(&output,"solid").is_ok()),
++                        Err(error)=>{assert!(!error.contains("UnsupportedOwner"),"{error}");assert_eq!(counts(),before);}
++                    }
++                }
+                 continue;
+             }
+             let output=result.unwrap();
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️retained-general-booleans.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️retained-general-booleans.test.ts
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️retained-general-booleans.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔀️retained-general-booleans.test.ts	2026-12-23 03:59:24
+@@ -0,0 +1,31 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️retained-general-booleans.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold } = wasm;
++type Point = [number, number, number];
++const cube = (size: number, offset: number[] = [0, 0, 0]) => Manifold.cube([size, size, size]).translate(offset as Point);
++const apply = (operator: string, a: InstanceType<typeof Manifold>, b: InstanceType<typeof Manifold>) =>
++  operator === "brep.bool.fuse" ? a.add(b) : operator === "brep.bool.cut" ? a.subtract(b) : a.intersect(b);
++
++test("Manifold matches the volumes of the general retained booleans", () => {
++  const a = cube(fixture.cube);
++  const b = cube(fixture.cube, fixture.shift);
++  for (const entry of fixture.overlap) expect(apply(entry.operator, a, b).volume()).toBeCloseTo(entry.volume, 10);
++  expect(apply(fixture.chain.operator, a.add(b), b).volume()).toBeCloseTo(fixture.chain.volume, 10);
++  expect(apply(fixture.imported.operator, a, b).volume()).toBeCloseTo(fixture.imported.volume, 10);
++  for (const entry of [fixture.separate, fixture.disjoint]) {
++    const result = apply(entry.operator, a, cube(fixture.cube, entry.offset));
++    expect(result.volume()).toBeCloseTo(entry.volume, 10);
++    expect(result.isEmpty() ? 0 : result.decompose().length).toBe(entry.members);
++  }
++  const { radius, tool, offset, operator, volume } = fixture.filleted;
++  const corners = [radius, fixture.cube - radius];
++  const rounded = Manifold.hull(corners.flatMap((x) => corners.flatMap((y) => corners.map((z) => Manifold.sphere(radius, 128).translate([x, y, z])))));
++  expect(apply(operator, rounded, cube(tool, offset)).volume()).toBeCloseTo(volume, 2);
++  const cut = fixture.compoundCut;
++  const result = cut.offsets.reduce((stock, place) => stock.subtract(cube(cut.tool, place)), cube(cut.target));
++  expect(result.volume()).toBeCloseTo(cut.volume, 10);
++});
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔗️original-booleans.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔗️original-booleans.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔗️original-booleans.rs	2026-12-23 03:59:05
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔗️original-booleans.rs	2026-12-23 03:59:24
+@@ -235,18 +235,8 @@
+                         let measured=retained_boolean_result(&registry,"brep.measure.area",input,&mut caller,&mut born,&mut free);
+                         assert!((read_channel_number(&measured,"area").unwrap()-section["area"].as_f64().unwrap()).abs()<1e-10);
+                     }else{
+-                        let mut job=Some(admit_live_job(&registry,"brep.intersect.section",input));
+-                        let mut failed=false;
+-                        for _ in 0..50{
+-                            run(&mut caller,stock(),&mut born,&mut free,|cx|{
+-                                failed=job.as_mut().unwrap().step(cx).is_err();
+-                                Ok(())
+-                            });
+-                            if failed{break;}
+-                        }
+-                        close_live_job(&mut job,&mut caller,&mut born,&mut free);
+-                        assert!(failed);
+-                        assert_eq!(counts()[0],live);
++                        let result=retained_boolean_result(&registry,"brep.intersect.section",input,&mut caller,&mut born,&mut free);
++                        assert!(result.get("faces").and_then(Value::as_dictionary).is_some());
+                     }
+                 }
+             }
+@@ -256,8 +246,7 @@
+                 assert!((read_channel_number(&measured,key).unwrap()-row[key].as_f64().unwrap()).abs()<1e-10);
+             }
+         } else {
+-            assert!(output.err().expect("a contact must publish no solid").contains("empty"));
+-            assert_eq!(counts(), before);
++            assert_empty_group(&session, &neural_engine::ColdOwner::new(output.unwrap()));
+         }
+         caller.retire(stock());
+     }
+@@ -470,7 +459,7 @@
+         let cavity=!empty&&!row["name"].as_str().unwrap().starts_with("disjoint sphere cut");
+         let centers=["a","b"].map(|side|fixture_xyz(&row["inputs"][side]["by"]));
+         let radii=["a","b"].map(|side|row["inputs"][side]["of"]["radius"].as_f64().unwrap());
+-        if empty||cavity{
++        if cavity{
+             let mut job=Some(admit_live_job(&registry,operator,input.clone()));
+             let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
+             let mut refused=false;
+@@ -484,14 +473,14 @@
+                 });
+                 if refused||counts()[1]==before[1]+2{break;}
+             }
+-            assert_eq!(refused,empty);
++            assert!(!refused);
+             if cavity{assert_eq!(counts()[1],before[1]+2);job.as_mut().unwrap().cancel();}
+             assert_eq!(counts()[0],before[0]);
+             close_live_job(&mut job,&mut caller,&mut born,&mut free);
+             assert_eq!(counts(),before);
+-            if empty{caller.retire(stock());continue;}
+         }
+         let output=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
++        if empty{assert_empty_group(&session,&output);caller.retire(stock());continue;}
+         let handle=read_geometry(&output,"solid").unwrap();
+         let labels=session.with_kernel_read(|kernel|{
+             for source in [&stock_solid,&tool]{
+@@ -831,6 +820,12 @@
+             Ok([kernel.live_handles().len(),body.vertices.len(),body.edges.len(),body.faces.len(),body.solids.len()])
+         }).unwrap();
+         let before=counts();
++        if row.get("fault").is_some(){
++            let output=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
++            assert_empty_group(&session,&output);
++            caller.retire(stock());
++            continue;
++        }
+         let mut draft=Some(admit_live_job(&registry,operator,input.clone()));
+         let grant=Grant{maximum_items:1,maximum_copy_bytes:128,..stock()};
+         let mut refused=false;
+@@ -844,12 +839,11 @@
+             });
+             if refused||counts()[2]>before[2]{break;}
+         }
+-        assert_eq!(refused,row.get("fault").is_some());
++        assert!(!refused);
+         assert_eq!(counts()[0],before[0]);
+         if !refused{assert!(counts()[2]>before[2]);draft.as_mut().unwrap().cancel();}
+         close_live_job(&mut draft,&mut caller,&mut born,&mut free);
+         assert_eq!(counts(),before);
+-        if refused{caller.retire(stock());continue;}
+         let result=retained_boolean_result(&registry,operator,input,&mut caller,&mut born,&mut free);
+         let handle=read_geometry(&result,"solid").unwrap();
+         let circular=row["retainedProfile"]=="cylinder";
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-booleans.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-booleans.json
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-booleans.json	2026-12-23 03:59:05
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️original-box-booleans.json	2026-12-23 03:59:24
+@@ -143,11 +143,6 @@
+       }
+     ]
+   },
+-  "acquisition": {
+-    "boxFaces": 6,
+-    "cylinderFaces": 3,
+-    "operator": "brep.bool.cut"
+-  },
+   "cavity": {
+     "a": {
+       "size": [
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-general-booleans.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-general-booleans.json
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-general-booleans.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️retained-general-booleans.json	2026-12-23 03:59:24
+@@ -0,0 +1,84 @@
++{
++  "cube": 2,
++  "shift": [
++    1,
++    1,
++    1
++  ],
++  "overlap": [
++    {
++      "operator": "brep.bool.fuse",
++      "volume": 15
++    },
++    {
++      "operator": "brep.bool.cut",
++      "volume": 7
++    },
++    {
++      "operator": "brep.bool.intersect",
++      "volume": 1
++    }
++  ],
++  "chain": {
++    "operator": "brep.bool.cut",
++    "volume": 7
++  },
++  "imported": {
++    "operator": "brep.bool.fuse",
++    "volume": 15
++  },
++  "filleted": {
++    "radius": 0.25,
++    "tool": 4,
++    "offset": [
++      -1,
++      -1,
++      1
++    ],
++    "operator": "brep.bool.intersect",
++    "volume": 3.8495114
++  },
++  "separate": {
++    "offset": [
++      5,
++      0,
++      0
++    ],
++    "operator": "brep.bool.fuse",
++    "volume": 16,
++    "members": 2
++  },
++  "disjoint": {
++    "offset": [
++      5,
++      0,
++      0
++    ],
++    "operator": "brep.bool.intersect",
++    "volume": 0,
++    "members": 0,
++    "notice": "boolean.empty-result"
++  },
++  "compoundCut": {
++    "target": 4,
++    "tool": 1,
++    "offsets": [
++      [
++        -0.5,
++        -0.5,
++        -0.5
++      ],
++      [
++        3.5,
++        -0.5,
++        -0.5
++      ],
++      [
++        -0.5,
++        3.5,
++        -0.5
++      ]
++    ],
++    "volume": 63.625
++  }
++}
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-23 03:59:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-23 03:59:24
+@@ -493,46 +493,83 @@
+ }
+ 
+ #[test]
+-fn general_boolean_acquires_source_faces_before_the_unfunded_imprint_boundary() {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️original-box-booleans.json")).unwrap();
+-    let acquisition = &fixture["acquisition"];
++fn general_booleans_run_the_kernel_operation_and_equal_the_direct_operator() {
++    use semio_framework_3d_brep_boolean::BooleanOp;
++    use semio_s_spatial_kernel_semio_session::{geometry_dict, map_kernel_error, read_geometry};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️retained-general-booleans.json")).unwrap();
+     let session = Session::new();
+     let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
+-    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97164), Generation(17), stock(), || Some(1000), 1500, 32768);
+-    let (mut born, mut free) = (0, 0);
+-    let params = Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
+-    let a = retained_boolean_result(&registry, "brep.prim3d.box", params, &mut caller, &mut born, &mut free);
+-    let params = Dictionary::new().insert("radius", number(0.5)).insert("height", number(6.0));
+-    let b = retained_boolean_result(&registry, "brep.prim3d.cylinder", params, &mut caller, &mut born, &mut free);
+-    let input = Dictionary::new().insert("a", a.get("solid").unwrap().clone()).insert("b", b.get("solid").unwrap().clone());
+-    let mut job = Some(admit_live_job(&registry, acquisition["operator"].as_str().unwrap(), input));
+-    let grant = Grant { maximum_items: 1, maximum_copy_bytes: 128, ..stock() };
+-    let mut acquired = 0;
+-    let mut refused = false;
+-    for _ in 0..100 {
+-        let current = job.as_ref().unwrap();
+-        let acquiring = current.progress().phase == "boolean-acquire-faces";
+-        let copied = current.next_step_copy_byte_demand().unwrap();
+-        run(&mut caller, grant, &mut born, &mut free, |cx| {
+-            match job.as_mut().unwrap().step(cx) {
+-                Ok((neural_engine::OperatorJobStep::Working(_), receipt)) => {
+-                    if acquiring && copied != 0 {
+-                        assert_eq!(receipt.copied_bytes, copied);
+-                        acquired += 1;
+-                    }
+-                }
+-                Err(_) => refused = true,
+-                _ => panic!("a curved general Boolean cannot publish before imprinting is funded"),
+-            }
+-            Ok(())
+-        });
+-        if refused { break; }
++    let size = fixture["cube"].as_f64().unwrap();
++    let cube = |size: f64, offset: [f64; 3]| session.with_kernel(|kernel| {
++        let raw = kernel.box_prim_sync(size, size, size).map_err(|error| map_kernel_error(&error))?;
++        let placed = kernel.translate_sync(&raw, offset).map_err(|error| map_kernel_error(&error))?;
++        geometry_dict(kernel, &placed)
++    }).unwrap();
++    let retained = |operator: &str, input: Dictionary| {
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97164), Generation(17), stock(), || Some(1000), 1500, 32768);
++        let (mut born, mut free) = (0, 0);
++        let output = retained_boolean_result(&registry, operator, input, &mut caller, &mut born, &mut free);
++        caller.retire(stock());
++        output
++    };
++    let measured = |output: &Dictionary| {
++        let handle = read_geometry(output, "solid").unwrap();
++        let compound = output.get("solid").and_then(Value::as_dictionary).and_then(|value| value.get("kind")).and_then(Value::as_atom).and_then(Atom::as_str) == Some("compound");
++        session.with_kernel(|kernel| {
++            let members = if compound { kernel.explode_sync(&handle).map_err(|error| map_kernel_error(&error))? } else { vec![handle.clone()] };
++            let volume = members.iter().try_fold(0.0, |sum, member| Ok::<_, neural_engine::EvalError>(sum + kernel.volume_sync(member).map_err(|error| map_kernel_error(&error))?))?;
++            Ok((volume, compound.then_some(members.len())))
++        }).unwrap()
++    };
++    let check = |a: &Dictionary, b: &Dictionary, case: &serde_json::Value| {
++        let operator = case["operator"].as_str().unwrap();
++        let op = match operator { "brep.bool.fuse" => BooleanOp::Unite, "brep.bool.cut" => BooleanOp::Cut, _ => BooleanOp::Intersect };
++        let input = Dictionary::new().insert("a", Value::Dictionary(a.clone())).insert("b", Value::Dictionary(b.clone()));
++        let direct = session.with_kernel(|kernel| {
++            let noticed = kernel.boolean_noticed_sync(&read_geometry(&input, "a")?, &read_geometry(&input, "b")?, op).map_err(|error| map_kernel_error(&error))?;
++            Ok(neural_engine::with_notices(Dictionary::new().insert("solid", Value::Dictionary(geometry_dict(kernel, &noticed.value)?)), &noticed.notices))
++        }).unwrap();
++        let output = retained(operator, input);
++        let expected = case["volume"].as_f64().unwrap();
++        for (volume, members) in [measured(&direct), measured(&output)] {
++            assert!((volume - expected).abs() <= 1e-3 * expected.max(1.0), "{operator}: {volume} is not {expected}");
++            assert_eq!(members, case.get("members").map(|count| count.as_u64().unwrap() as usize));
++        }
++        let codes = |output: &Dictionary| neural_engine::output_notices(output).into_iter().map(|found| found.notice.code).collect::<Vec<_>>();
++        assert_eq!(codes(&output), codes(&direct));
++        assert_eq!(codes(&output).first().map(String::as_str), case.get("notice").and_then(serde_json::Value::as_str));
++        output.get("solid").and_then(Value::as_dictionary).unwrap().clone()
++    };
++    let shift: [f64; 3] = fixture_xyz(&fixture["shift"]);
++    let (a, b) = (cube(size, [0.0; 3]), cube(size, shift));
++    let union = check(&a, &b, &fixture["overlap"][0]);
++    for case in &fixture["overlap"].as_array().unwrap()[1..] {
++        check(&a, &b, case);
+     }
+-    assert!(refused);
+-    assert_eq!(acquired, (acquisition["boxFaces"].as_u64().unwrap() + acquisition["cylinderFaces"].as_u64().unwrap()) as usize);
+-    assert_eq!(session.with_kernel_read(|kernel| Ok(kernel.live_handles().len())).unwrap(), 2);
+-    close_live_job(&mut job, &mut caller, &mut born, &mut free);
+-    caller.retire(stock());
++    check(&union, &b, &fixture["chain"]);
++    let imported = session.with_kernel(|kernel| {
++        let shape = kernel.export_shape(&read_geometry(&Dictionary::new().insert("a", Value::Dictionary(b.clone())), "a")?).map_err(|error| map_kernel_error(&error))?;
++        let handle = kernel.import_shape(&shape).map_err(|error| map_kernel_error(&error))?;
++        geometry_dict(kernel, &handle)
++    }).unwrap();
++    check(&a, &imported, &fixture["imported"]);
++    let filleted = session.with_kernel(|kernel| {
++        let handle = read_geometry(&Dictionary::new().insert("a", Value::Dictionary(a.clone())), "a")?;
++        let rounded = kernel.fillet_sync(&handle, fixture["filleted"]["radius"].as_f64().unwrap()).map_err(|error| map_kernel_error(&error))?;
++        geometry_dict(kernel, &rounded)
++    }).unwrap();
++    let tool = cube(fixture["filleted"]["tool"].as_f64().unwrap(), fixture_xyz(&fixture["filleted"]["offset"]));
++    check(&filleted, &tool, &fixture["filleted"]);
++    for name in ["separate", "disjoint"] {
++        check(&a, &cube(size, fixture_xyz(&fixture[name]["offset"])), &fixture[name]);
++    }
++    let cut = &fixture["compoundCut"];
++    let target = cube(cut["target"].as_f64().unwrap(), [0.0; 3]);
++    let tools = cut["offsets"].as_array().unwrap().iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, offset)| {
++        list.insert(index.to_string(), Value::Dictionary(cube(cut["tool"].as_f64().unwrap(), fixture_xyz(offset))))
++    });
++    let output = retained("brep.bool.compoundCut", Dictionary::new().insert("target", Value::Dictionary(target)).insert("tools", Value::Dictionary(tools)));
++    assert!((measured(&output).0 - cut["volume"].as_f64().unwrap()).abs() < 1e-9);
+ }
+ 
+ #[test]
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs	2026-12-23 03:59:02
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs	2026-12-23 03:59:24
+@@ -223,6 +223,11 @@
+     assert!(job.is_none());
+ }
+ 
++fn assert_empty_group(session: &semio_s_spatial_kernel_semio_session::Session, output: &Dictionary) {
++    let handle = semio_s_spatial_kernel_semio_session::read_geometry(output, "solid").unwrap();
++    session.with_kernel(|kernel| { assert!(kernel.explode_sync(&handle).unwrap().is_empty()); Ok(()) }).unwrap();
++}
++
+ fn retained_boolean_result(
+     registry: &Registry, operator: &str, input: Dictionary,
+     caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize,
+diff -ruN a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a2/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 03:59:06
+@@ -397,13 +397,6 @@
+ // #endregion 🔖️Evaluate
+ 
+ // #region 🔖️Topology
+-/// 📇️ A `geometry`-schema list, each entry carrying its own live [`GeometryKind`] (via
+-/// `geometry_dict`) — unlike [`topology_list`], which hardcodes one fixed schema/kind for the
+-/// vertex/edge/face lists it was built for, this never mislabels a shell as a `"solid"`.
+-fn geometry_list(kernel: &Brep, handles: Vec<GeometryHandle>) -> Result<Dictionary, EvalError> {
+-    handles.into_iter().enumerate().try_fold(Dictionary::with_schema("list"), |list, (index, handle)| Ok(list.insert(index.to_string(), Value::Dictionary(geometry_dict(kernel, &handle)?))))
+-}
+-
+ /// 🐚️ The solid's shells as independent geometry handles — `solid_shells` never silently fuses
+ /// or drops inner voids/cavities, one output entry per shell.
+ pub(super) struct SolidShells(pub(super) SessionCapture);
+diff -ruN a2/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
+--- a2/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs	2026-12-23 03:59:06
+@@ -12,7 +12,7 @@
+ use std::sync::{Arc,Weak};
+ 
+ pub use semio_s_spatial_kernel_semio_operator_registration::{
+-    brep_schema, classify_number, domain_span, empty_list_value, geometry_channel, geometry_dict, geometry_schema, kind_label, list_channel, list_indices, map_kernel_error, number_channel, number_dictionary, operator_info_with_outputs, out_area,
++    brep_schema, classify_number, domain_span, empty_list_value, geometry_channel, geometry_dict, geometry_list, geometry_schema, kind_label, list_channel, list_indices, map_kernel_error, number_channel, number_dictionary, operator_info_with_outputs, out_area,
+     out_box, out_center, out_classification, out_compound, out_curvature, out_curve, out_distance, out_face, out_face_result, out_geometry, out_geometry_result, out_length, out_normal, out_obj, out_point, out_point_result, out_report, out_solid,
+     out_span, out_stl, out_surface, out_vertex, out_volume, out_wire, point_channel, point_dictionary, points_to_grid, read_channel_number, read_geometry, read_geometry_list, read_geometry_list_or_empty, read_list, read_nested_point_lists, read_number_list_or_empty,
+     read_optional_geometry, read_point_list, read_text, read_xyz, read_xyz_dict, reg_geo, register_typed, register_untyped, text_dictionary, text_schema, topology_element_schema, topology_list, topology_output, vector_channel, vector_dictionary,
+diff -ruN a2/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/🦀️.rs
+--- a2/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/🦀️.rs	2026-12-23 03:59:03
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧰️operator-registration/🦀️.rs	2026-12-23 03:59:06
+@@ -22,6 +22,13 @@
+     }
+ }
+ 
++/// 📇️ A `geometry`-schema list, each entry carrying its own live [`GeometryKind`] (via
++/// `geometry_dict`) — unlike `topology_list`, which hardcodes one fixed schema/kind for the
++/// vertex/edge/face lists it was built for, this never mislabels a shell as a `"solid"`.
++pub fn geometry_list(kernel: &Brep, handles: Vec<GeometryHandle>) -> Result<Dictionary, EvalError> {
++    handles.into_iter().enumerate().try_fold(Dictionary::with_schema("list"), |list, (index, handle)| Ok(list.insert(index.to_string(), Value::Dictionary(geometry_dict(kernel, &handle)?))))
++}
++
+ pub fn geometry_dict(kernel: &Brep, handle: &GeometryHandle) -> Result<Dictionary, EvalError> {
+     let kind = kernel.kind(handle).map_err(|error| map_kernel_error(&error))?;
+     Ok(Dictionary::with_schema("geometry").insert("handle", Value::Atom(Atom::String(handle.as_str().to_string()))).insert("kind", Value::Atom(Atom::String(kind_label(kind).into()))))
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:59:06
+@@ -16,7 +16,7 @@
+ 
+ use super::*;
+ use semio_framework_3d_brep_offset::blend::BlendJob;
+-use semio_framework_3d_brep_boolean::{boolean_solid, model_tolerance, BooleanAdjustment, BooleanFoldJob, BooleanOp, BooleanRefusal, BooleanStage, MemberSplitJob, SectionJob, SheetJob, SplitJob};
++use semio_framework_3d_brep_boolean::{boolean_solid, model_tolerance, BooleanAdjustment, BooleanFoldJob, BooleanOp, BooleanRefusal, BooleanStage, MemberSplitJob, SectionJob, SetJob, SheetJob, SplitJob};
+ use semio_framework_3d_brep_offset::{DraftJob, OffsetFaceJob, OffsetSolidJob, ShellJob, ThickenJob};
+ use semio_framework_3d_brep_construction::primitives::{make_curve_wire, make_planar_face_from_points, planar_wire_support, ConvexHullJob};
+ use semio_framework_3d_brep_construction::sew::DefeatureJob;
+@@ -412,7 +412,7 @@
+             }
+             BrepOperation::Section { solid, plane_origin, plane_normal } => {
+                 let id = self.native.solid_id(solid)?;
+-                let x = self.extraction(&[solid])?;
++                let x = self.working(prepared, &[solid])?;
+                 let operand = x.solid(id)?;
+                 let tolerance = kernel(model_tolerance(&x.body, &[operand]))?;
+                 let stage = kernel(SectionJob::new(&x.body, operand, pnt(*plane_origin), vec3(*plane_normal), tolerance))?;
+@@ -423,42 +423,26 @@
+             BrepOperation::Intersect { a, b } => self.plan_boolean(a, b, BooleanOp::Intersect, prepared),
+             BrepOperation::Split { solid, plane_origin, plane_normal } => {
+                 if let Some(faces) = self.sheet_faces(solid)? {
+-                    let mut x = self.extraction(&[solid])?;
++                    let mut x = self.working(prepared, &[solid])?;
+                     let faces = x.faces(&faces)?;
+                     let stage = kernel(SheetJob::split(&mut x.body, faces, pnt(*plane_origin), vec3(*plane_normal), &mut OpRecorder::new()))?;
+                     return Ok(Planned { extraction: x, stage: Box::new(stage) });
+                 }
+                 if matches!(self.native.entity(solid)?, Entity::Compound(members, _) if !members.is_empty()) {
+-                    let x = self.extraction(&[solid])?;
++                    let x = self.working(prepared, &[solid])?;
+                     let members = self.operand_members(solid)?.into_iter().map(|member| x.solid(member)).collect::<Result<Vec<_>, _>>()?;
+                     let tolerance = kernel(model_tolerance(&x.body, &members))?;
+                     let stage = kernel(MemberSplitJob::new(&x.body, members, pnt(*plane_origin), vec3(*plane_normal), tolerance))?;
+                     return Ok(Planned { extraction: x, stage: Box::new(stage) });
+                 }
+                 let id = self.native.solid_id(solid)?;
+-                let x = self.extraction(&[solid])?;
++                let x = self.working(prepared, &[solid])?;
+                 let operand = x.solid(id)?;
+                 let tolerance = kernel(model_tolerance(&x.body, &[operand]))?;
+                 let stage = kernel(SplitJob::new(&x.body, operand, pnt(*plane_origin), vec3(*plane_normal), tolerance))?;
+                 Ok(Planned { extraction: x, stage: Box::new(stage) })
+             }
+-            BrepOperation::CompoundCut { target, tools } => {
+-                let mut handles = vec![target];
+-                handles.extend(tools.iter());
+-                let mut x = self.extraction(&handles)?;
+-                let target = self.united_operand(&mut x, target)?;
+-                let mut tool_ids = Vec::new();
+-                for tool in tools {
+-                    for member in self.operand_members(tool)? {
+-                        tool_ids.push(x.solid(member)?);
+-                    }
+-                }
+-                let mut operands = vec![target];
+-                operands.extend(&tool_ids);
+-                let tolerance = kernel(model_tolerance(&x.body, &operands))?;
+-                let stage = kernel(BooleanFoldJob::compound_cut(&x.body, target, &tool_ids, tolerance))?;
+-                Ok(Planned { extraction: x, stage: Box::new(stage) })
+-            }
++            BrepOperation::CompoundCut { target, tools } => self.plan_compound_cut(target, tools, prepared),
+             BrepOperation::LinearPattern { shape, direction, spacing, count } => {
+                 let direction = if *count == 1 { [0.0; 3] } else { require_direction("linear pattern direction", *direction).map(|()| *direction)? };
+                 let mut transforms = Vec::with_capacity(pattern_instances(*count)? - 1);
+@@ -531,6 +515,17 @@
+ 
+     /// 🔀️ Plans `a op b`: two solids or compounds by the exact boolean, a sheet against a solid as a trim.
+     fn plan_boolean(&self, a: &GeometryHandle, b: &GeometryHandle, op: BooleanOp, prepared: &mut Option<Extraction>) -> Result<Planned, BrepError> {
++        if self.is_empty_group(a) || self.is_empty_group(b) {
++            let kept = match op {
++                BooleanOp::Unite => [a, b].into_iter().find(|shape| !self.is_empty_group(shape)),
++                BooleanOp::Cut => Some(a).filter(|shape| !self.is_empty_group(shape)),
++                BooleanOp::Intersect => None,
++            };
++            let mut x = self.working(prepared, &[a, b])?;
++            let solid = kept.map(|shape| self.united_operand(&mut x, shape)).transpose()?;
++            let tolerance = kernel(model_tolerance(&x.body, solid.as_slice()))?;
++            return Ok(Planned { extraction: x, stage: Box::new(SetJob::answered(solid, tolerance)) });
++        }
+         let (sheet, tool) = match (self.sheet_faces(a)?, self.sheet_faces(b)?) {
+             (None, None) => (None, None),
+             (Some(faces), None) if op != BooleanOp::Unite => (Some(faces), Some(b)),
+@@ -548,8 +543,34 @@
+                 let left = self.united_operand(&mut x, a)?;
+                 let right = self.united_operand(&mut x, b)?;
+                 let tolerance = kernel(model_tolerance(&x.body, &[left, right]))?;
+-                Box::new(kernel(BooleanStage::new(&mut x.body, left, right, op, tolerance, &mut OpRecorder::new()))?)
++                let stage = BooleanStage::new(&mut x.body, left, right, op, tolerance, &mut OpRecorder::new());
++                Box::new(kernel(SetJob::new(stage, tolerance))?)
+             }
++        };
++        Ok(Planned { extraction: x, stage })
++    }
++
++    /// 🕳️ Whether the shape is the empty group an operation without a result publishes.
++    fn is_empty_group(&self, shape: &GeometryHandle) -> bool {
++        matches!(self.native.entity(shape), Ok(Entity::Compound(members, _)) if members.is_empty())
++    }
++
++    /// 🔪️ Plans the successive cut of every solid of `tools` from `target`; an empty target or no tool material needs no boolean.
++    fn plan_compound_cut(&self, target: &GeometryHandle, tools: &[GeometryHandle], prepared: &mut Option<Extraction>) -> Result<Planned, BrepError> {
++        let handles: Vec<&GeometryHandle> = std::iter::once(target).chain(tools).collect();
++        let mut x = self.working(prepared, &handles)?;
++        let target = if self.is_empty_group(target) { None } else { Some(self.united_operand(&mut x, target)?) };
++        let mut tool_ids = Vec::new();
++        for tool in tools.iter().filter(|tool| !self.is_empty_group(tool)) {
++            for member in self.operand_members(tool)? {
++                tool_ids.push(x.solid(member)?);
++            }
++        }
++        let operands: Vec<SolidId> = target.into_iter().chain(tool_ids.iter().copied()).collect();
++        let tolerance = kernel(model_tolerance(&x.body, &operands))?;
++        let stage: Box<dyn StagedOperation> = match target {
++            Some(target) if tools.is_empty() || !tool_ids.is_empty() => Box::new(kernel(SetJob::new(BooleanFoldJob::compound_cut(&x.body, target, &tool_ids, tolerance), tolerance))?),
++            target => Box::new(SetJob::answered(target, tolerance)),
+         };
+         Ok(Planned { extraction: x, stage })
+     }
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🪜️staged/🦀️.rs	2026-12-23 03:59:06
+@@ -40,6 +40,8 @@
+         BrepOperation::Fillet { shape, .. } | BrepOperation::Chamfer { shape, .. } | BrepOperation::ChamferAsymmetric { shape, .. } | BrepOperation::FilletEdges { shape, .. } | BrepOperation::ChamferEdges { shape, .. } | BrepOperation::Shell { shape, .. } | BrepOperation::OffsetSolid { shape, .. } => Some(vec![shape]),
+         BrepOperation::Fuse { a, b } | BrepOperation::Cut { a, b } | BrepOperation::Intersect { a, b } => Some(vec![a, b]),
+         BrepOperation::Draft { shape, faces, .. } => Some(std::iter::once(shape).chain(faces).collect()),
++        BrepOperation::Section { solid, .. } | BrepOperation::Split { solid, .. } => Some(vec![solid]),
++        BrepOperation::CompoundCut { target, tools } => Some(std::iter::once(target).chain(tools).collect()),
+         _ => None,
+     }
+ }
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs	2026-12-23 03:59:06
+@@ -44,11 +44,8 @@
+         matches!(self.native.entity(shape), Ok(Entity::Face(_) | Entity::Shell(_)))
+     }
+ 
+-    /// 🔀️ [`Brep::boolean_sync`] together with what was adjusted; a sheet operand runs the same job as the editor.
++    /// 🔀️ The operator's boolean, on the same operation job the editor steps: the result and what was adjusted.
+     pub fn boolean_noticed_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle, op: BooleanOp) -> Result<semio_framework_diagnostic::notice::Noticed<GeometryHandle>, BrepError> {
+-        if !self.is_sheet(a) && !self.is_sheet(b) {
+-            return self.boolean_sync(a, b, op).map(semio_framework_diagnostic::notice::Noticed::plain);
+-        }
+         let (a, b) = (a.clone(), b.clone());
+         let noticed = self.run_operation_noticed_sync(match op {
+             BooleanOp::Unite => BrepOperation::Fuse { a, b },
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🦀️.rs	2026-12-23 03:59:06
+@@ -12,6 +12,9 @@
+ #[path = "🍃️sheets/🦀️.rs"]
+ mod sheets;
+ pub use sheets::{MemberSplitJob, SheetJob};
++#[path = "🧮️set/🦀️.rs"]
++mod set;
++pub use set::SetJob;
+ 
+ // #region 🔖️HalfSpace
+ 
+@@ -99,6 +102,7 @@
+     behind: bool,
+     clip: Option<Clip>,
+     clipped: Option<SolidId>,
++    missed: bool,
+     plan: Plan,
+ }
+ 
+@@ -109,7 +113,7 @@
+         require_solid(body, solid)?;
+         let normal = plane_normal(normal)?;
+         let plan = Plan::new(&[("section", 2)]);
+-        Ok(Self { solid, origin, normal, tol, behind: false, clip: None, clipped: None, plan })
++        Ok(Self { solid, origin, normal, tol, behind: false, clip: None, clipped: None, missed: false, plan })
+     }
+ 
+     /// ✂️ Copies the faces of `clipped` that lie on the plane and frees the rest of it.
+@@ -133,6 +137,10 @@
+         self.plan.progress()
+     }
+ 
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.missed.then(|| BooleanAdjustment::PlaneBesideSolid.notice()).into_iter().collect()
++    }
++
+     fn close(&mut self) -> bool {
+         !self.clip.release()
+     }
+@@ -141,6 +149,7 @@
+         self.plan.take().ok_or_else(|| KernelError::Operation("section job already finished".into()))?;
+         if let Some(clipped) = self.clipped {
+             let faces = self.faces_on_plane(body, clipped, rec)?;
++            self.missed = faces.is_empty();
+             self.plan.settle();
+             return Ok(StageStep::Done(StageOutput::Faces(faces)));
+         }
+@@ -167,6 +176,7 @@
+                 self.plan.grow(0, 1);
+             }
+             Clipped::Empty => {
++                self.missed = true;
+                 self.plan.settle();
+                 return Ok(StageStep::Done(StageOutput::Faces(Vec::new())));
+             }
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs	2026-12-23 03:59:18
+@@ -0,0 +1,123 @@
++//! 🧮️ What a set operation answers: one solid, a group of its disconnected lumps, or nothing with a notice.
++
++use super::*;
++use semio_framework_3d_brep_construction::staged::Piece;
++
++/// 🔂️ What still has to run before the result can be read.
++enum Source {
++    Stage(Box<dyn StagedOperation>),
++    Solid(SolidId),
++    Nothing,
++    Finished,
++}
++
++/// 🧮️ Wraps a fuse, cut, intersect or compound cut: an empty result is an empty group, a disconnected one a group of its lumps.
++pub struct SetJob {
++    source: Source,
++    tol: f64,
++    empty: bool,
++    last: StageProgress,
++}
++
++impl SetJob {
++    /// 🔀️ Wraps an admitted boolean; admission proving the result empty is a result.
++    pub fn new<S: StagedOperation + 'static>(stage: Result<S, KernelError>, tol: f64) -> Result<Self, KernelError> {
++        let source = match stage {
++            Ok(stage) => Source::Stage(Box::new(stage)),
++            Err(KernelError::Boolean(BooleanError::EmptyResult)) => Source::Nothing,
++            Err(error) => return Err(error),
++        };
++        Ok(Self::over(source, tol))
++    }
++
++    /// 🪞️ The answer when one operand is empty: the other operand's `solid`, or nothing.
++    pub fn answered(solid: Option<SolidId>, tol: f64) -> Self {
++        Self::over(solid.map_or(Source::Nothing, Source::Solid), tol)
++    }
++
++    fn over(source: Source, tol: f64) -> Self {
++        Self { source, tol, empty: false, last: StageProgress { done: 0, total: 1, phase: "boolean" } }
++    }
++
++    /// 🧩️ The solid itself when it is connected, else one solid per lump, each void inside the lump holding it.
++    fn lumps(&self, body: &mut Body, solid: SolidId, rec: &mut OpRecorder) -> Result<StageOutput, KernelError> {
++        let Some(record) = body.solids.get(solid) else { return Err(KernelError::Operation("boolean result is missing".into())) };
++        let (outer, voids, label) = (record.outer, record.inners.clone(), record.label);
++        let groups = group_shells(body, &body.shell_faces(outer));
++        if groups.len() < 2 {
++            return Ok(StageOutput::Solid(solid));
++        }
++        rec.record_deleted(label);
++        body.solids.remove(solid);
++        if let Some(label) = body.shells.get(outer).map(|shell| shell.label) {
++            rec.record_deleted(label);
++        }
++        body.shells.remove(outer);
++        let shells: Vec<_> = groups.into_iter().map(|group| add_shell(body, group, rec)).collect();
++        let probes: Vec<SolidId> = shells.iter().map(|&shell| add_solid(body, shell, Vec::new(), rec)).collect();
++        let mut held = vec![Vec::new(); shells.len()];
++        for void in voids {
++            let inner = add_solid(body, void, Vec::new(), rec);
++            let mut home = 0;
++            for (index, &lump) in probes.iter().enumerate() {
++                if solid_wholly_inside(body, inner, lump, self.tol)? {
++                    home = index;
++                    break;
++                }
++            }
++            held[home].push(void);
++            body.solids.remove(inner);
++        }
++        for &probe in &probes {
++            body.solids.remove(probe);
++        }
++        let lumps = shells.into_iter().zip(held).map(|(shell, voids)| add_solid(body, shell, voids, rec)).collect();
++        Ok(StageOutput::Pieces(vec![Piece::Solids(lumps)]))
++    }
++}
++
++impl StagedOperation for SetJob {
++    fn progress(&self) -> StageProgress {
++        match &self.source {
++            Source::Stage(stage) => stage.progress(),
++            _ => self.last,
++        }
++    }
++
++    fn close(&mut self) -> bool {
++        match &mut self.source {
++            Source::Stage(stage) => {
++                if stage.close() {
++                    self.source = Source::Finished;
++                }
++                false
++            }
++            _ => true,
++        }
++    }
++
++    fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
++        self.empty.then(|| BooleanAdjustment::EmptyResult.notice()).into_iter().collect()
++    }
++
++    fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
++        let solid = match &mut self.source {
++            Source::Stage(stage) => match stage.advance(body, rec) {
++                Ok(StageStep::Done(StageOutput::Solid(solid))) => Some(solid),
++                Err(KernelError::Boolean(BooleanError::EmptyResult)) => None,
++                other => return other,
++            },
++            Source::Solid(solid) => Some(*solid),
++            Source::Nothing => None,
++            Source::Finished => return Err(KernelError::Operation("set job already finished".into())),
++        };
++        let done = self.progress().done + 1;
++        self.last = StageProgress { done, total: done, phase: "boolean" };
++        self.source = Source::Finished;
++        self.empty = solid.is_none();
++        Ok(StageStep::Done(match solid {
++            Some(solid) => self.lumps(body, solid, rec)?,
++            None => StageOutput::Pieces(vec![Piece::Solids(Vec::new())]),
++        }))
++    }
++}
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🚫️refusal/🦀️.rs	2026-12-23 03:59:06
+@@ -51,6 +51,7 @@
+ pub enum BooleanAdjustment {
+     PlaneBesideSolid,
+     SheetTrimmedAway,
++    EmptyResult,
+ }
+ 
+ impl BooleanAdjustment {
+@@ -64,6 +65,7 @@
+         match self {
+             Self::PlaneBesideSolid => "split.plane-beside-solid",
+             Self::SheetTrimmedAway => "boolean.sheet-trimmed-away",
++            Self::EmptyResult => "boolean.empty-result",
+         }
+     }
+ 
+@@ -72,6 +74,7 @@
+         match self {
+             Self::PlaneBesideSolid => ("The plane misses or only touches the solid", "Die Ebene verfehlt oder berührt den Körper nur"),
+             Self::SheetTrimmedAway => ("Nothing of the sheet remains", "Von der Fläche bleibt nichts übrig"),
++            Self::EmptyResult => ("The operation leaves no solid", "Die Operation lässt keinen Körper übrig"),
+         }
+     }
+ }
+@@ -88,7 +91,7 @@
+     pub fn notice(self) -> semio_framework_diagnostic::notice::Notice {
+         let (english, german) = self.text();
+         let params: Vec<(&str, String)> = match self {
+-            Self::PlaneBesideSolid | Self::SheetTrimmedAway => Vec::new(),
++            Self::PlaneBesideSolid | Self::SheetTrimmedAway | Self::EmptyResult => Vec::new(),
+         };
+         semio_framework_diagnostic::notice::Notice::new(self.code(), &params, english, german)
+     }
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 03:59:03
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🦀️.rs	2026-12-23 03:59:06
+@@ -147,7 +147,7 @@
+ 
+ #[path = "🧵️stitch-and-cleanup/🦀️.rs"]
+ mod stitch_and_cleanup;
+-use stitch_and_cleanup::{gc_orphan_edges_and_vertices, remove_solid_and_orphans, separate_contact_lumps, stitch_selected_faces};
++use stitch_and_cleanup::{gc_orphan_edges_and_vertices, group_shells, remove_solid_and_orphans, separate_contact_lumps, stitch_selected_faces};
+ 
+ #[path = "👁️mesh-preview-and-shell-helpers/🦀️.rs"]
+ mod mesh_preview_and_shell_helpers;
+@@ -163,7 +163,7 @@
+ 
+ #[path = "⏱️jobs/🦀️.rs"]
+ mod jobs;
+-pub use jobs::{BooleanFoldJob, MemberSplitJob, SectionJob, SheetJob, SplitJob};
++pub use jobs::{BooleanFoldJob, MemberSplitJob, SectionJob, SetJob, SheetJob, SplitJob};
+ 
+ // #endregion 🔖️Jobs
+ 
+diff -ruN a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch-and-cleanup/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch-and-cleanup/🦀️.rs
+--- a2/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch-and-cleanup/🦀️.rs	2026-12-23 03:59:05
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/🧵️stitch-and-cleanup/🦀️.rs	2026-12-23 03:59:06
+@@ -214,7 +214,7 @@
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn group_shells(body: &Body, selected: &[FaceId]) -> Vec<Vec<FaceId>> {
++pub(super) fn group_shells(body: &Body, selected: &[FaceId]) -> Vec<Vec<FaceId>> {
+     let mut edge_to_faces: HashMap<EdgeId, Vec<FaceId>> = HashMap::new();
+     for &f in selected {
+         for cid in body.face_coedges(f) {

@@ -1,0 +1,214 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -8,7 +8,7 @@
+ import {bootModuleRelativeV1} from "./🧭️boot-path/🟦️.ts";
+ import {ignoreWatchEventV1} from "./👁️watch-ignore/🟦️.ts";
+ import {StatBudgetV1,isStatsV1,type StatResultV1} from "./🐌️slow-fs/🟦️.ts";
+-import {appendFileSync,closeSync,existsSync,mkdirSync,openSync,readFileSync,readSync,readlinkSync,renameSync,rmSync,statSync,watch,writeFileSync,type BigIntStats,type Stats} from "node:fs";
++import {appendFileSync,closeSync,existsSync,lstatSync,mkdirSync,openSync,readFileSync,readSync,readlinkSync,renameSync,rmSync,statSync,watch,writeFileSync,type BigIntStats,type Stats} from "node:fs";
+ import {appendFile,chmod,copyFile,link,lstat,mkdir,open,readdir,readFile,readlink,rename,rm,stat,symlink,truncate,unlink,utimes,writeFile} from "node:fs/promises";
+ import {homedir,uptime,userInfo} from "node:os";
+ import {spawnSync} from "node:child_process";
+@@ -561,11 +561,32 @@
+ const replicaValidators=new Map<string,CompiledJsonSchemaSubset>();
+ 
+ /** 🛡️ Validates one document against a named definition of the replica schema and names the first problem. */
+-export function requireReplicaShapeV1(definition:"Machine"|"Cursor"|"Clock"|"Lock"|"SyncSwitch"|"Home"|"ProgressEvent"|"Status"|"VerifyReport",value:unknown,message:string):void{
++export function requireReplicaShapeV1(definition:"Machine"|"Cursor"|"Clock"|"Lock"|"SyncSwitch"|"PublicationHold"|"Home"|"ProgressEvent"|"Status"|"VerifyReport",value:unknown,message:string):void{
+  let validator=replicaValidators.get(definition);
+  if(validator===undefined){validator=compileJsonSchemaSubset({$ref:`#/definitions/${definition}`},schema);replicaValidators.set(definition,validator);}
+  const errors=validator.validate(value);
+  if(errors.length)throw Error(`${message}: ${errors[0]}`);
++}
++
++class PublicationHeldV1 extends Error {}
++
++function publicationHoldV1(worktree:string):boolean{
++ const path=join(worktree,".cache","f","publication-hold.json");
++ try{lstatSync(path);}catch(error){return (error as NodeJS.ErrnoException).code!=="ENOENT";}
++ try{
++  const text=readFileSync(path,"utf8");
++  if(Buffer.byteLength(text,"utf8")>4096)return true;
++  const match=/^[ \t\r\n]*\{[ \t\r\n]*("(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")[ \t\r\n]*:[ \t\r\n]*(1|true|false)[ \t\r\n]*,[ \t\r\n]*("(?:[^"\\\x00-\x1f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*")[ \t\r\n]*:[ \t\r\n]*(1|true|false)[ \t\r\n]*\}[ \t\r\n]*$/.exec(text);
++  if(match===null||JSON.parse(match[1])===JSON.parse(match[3]))return true;
++  const value:unknown=JSON.parse(text);
++  requireReplicaShapeV1("PublicationHold",value,"invalid publication hold");
++  return (value as {held:boolean}).held;
++ }catch{return true;}
++}
++
++async function appendUnheldV1(replica:ReplicaV1,events:FleetEventV1[]):Promise<FleetHeadV1>{
++ if(publicationHoldV1(replica.settings.worktree))throw new PublicationHeldV1();
++ return appendEventsV1(replica.settings.storeRoot,replica.settings.originId,events,journalRepair(replica));
+ }
+ 
+ const syncSeen=new Map<string,boolean>();
+@@ -1224,10 +1245,11 @@
+   held:visit=>{for(const id of book.stageIds())if(files.live(id))visit(book.name(id),plain(files.entryAt(id)));},
+   pending:()=>{const found=new Map<string,FleetManifestEntryV1>();for(const id of book.stageIds())if(queue.hasId(id))found.set(book.name(id),manifest.entryAt(id));return found;},
+   emit:async events=>{
++   if(publicationHoldV1(settings.worktree))return undefined;
+    try{
+     await ensureHome(replica);
+     const stamped:FleetEventV1[]=events.map(event=>({version:1,hlc:mint(replica),operation:event.operation,path:event.path,...(event.target===undefined?{}:{target:event.target}),base:null}));
+-    const head=await appendEventsV1(settings.storeRoot,settings.originId,stamped,journalRepair(replica));
++    const head=await appendUnheldV1(replica,stamped);
+     recordOutboundHead(replica,head);
+     for(const event of stamped){
+      const entry:StateEntry=event.operation==="delete"?{hlc:event.hlc,operation:"delete",mtimeMs:0,unverified:true as const}:{hlc:event.hlc,operation:"link",target:event.target!,mtimeMs:0,unverified:true as const},id=book.intern(event.path);
+@@ -1236,7 +1258,7 @@
+     replica.dirty=true;
+     return stamped.map(event=>event.hlc);
+    }catch(error){
+-    if(!sharing(error))throw error;
++    if(!sharing(error)&&!(error instanceof PublicationHeldV1))throw error;
+     noteOnce(replica,`blocked:journal:${code(error)}`,{event:"blocked",reason:code(error)});
+     return undefined;
+    }
+@@ -2044,6 +2066,7 @@
+ 
+ /** 🎭️ Publishes the stage, prioritising only incremental updates whose exact loose objects can be published first. */
+ async function publishStage(replica:ReplicaV1,signal?:AbortSignal,prepare?:(oids:readonly string[],paths:readonly string[])=>Promise<boolean>):Promise<boolean>{
++ if(publicationHoldV1(replica.settings.worktree))return false;
+  try{return !(await publishIndexV1(indexHost(replica),signal,prepare)).waiting;}
+  catch(error){if(signal?.aborted)throw error;noteOnce(replica,`error:git:${messageOf(error)}`,{event:"error",stage:"git",message:messageOf(error)});return false;}
+ }
+@@ -2052,6 +2075,7 @@
+ 
+ /** 📦️ Publishes the exact loose prerequisites of an incremental author stage before its registers. */
+ async function publishStageInputs(replica:ReplicaV1,oids:readonly string[],stagedPaths:readonly string[],signal:AbortSignal|undefined):Promise<Readonly<{ready:boolean;work?:PublishResultV1}>>{
++ if(publicationHoldV1(replica.settings.worktree))return {ready:false};
+  const {worktree,concurrency}=replica.settings;
+  const pathOf=(oid:string)=>objectsPrefix+oid.slice(0,2)+"/"+oid.slice(2);
+  const published=(path:string)=>replica.manifest.get(path)?.operation==="put";
+@@ -2566,6 +2590,7 @@
+ /** 🌱️ One round of what a retired origin still publishes: the first put of every path the replica knows no head or tombstone of, nothing else (no modification, no delete, no Git index). A first put cannot overwrite anything and so cannot be stale, while the tree of a retired origin may be older than the fleet in every path it has a head of. The receivers admit exactly these puts of a retired origin (`retiredPutVerdictV1`, reason `new-path`).
+  * @see ./🧬️schema/🔣️.json */
+ export async function publishNewPathsV1(replica:ReplicaV1,signal?:AbortSignal):Promise<PublishResultV1>{
++ if(publicationHoldV1(replica.settings.worktree))return {scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:[]};
+  const walked=await walkLocalV1(replica,signal);
+  return publishOnceV1(replica,signal,undefined,walked,undefined,undefined,undefined,false,true);
+ }
+@@ -2579,6 +2604,7 @@
+  const skipped:Record<string,number>={},retry:AuthorityRequestV1[]=[];
+  let republished=0;
+  if(requests.length===0)return {republished,skipped,retry};
++ if(publicationHoldV1(replica.settings.worktree))return {republished,skipped,retry:[...requests]};
+  if(publishGroundV1(replica)!=="ok"||rebaselineActiveV1(replica)||!await stateReady(replica))return {republished,skipped,retry:[...requests]};
+  const {worktree,storeRoot,originId}=replica.settings,kinds=await fleetReadsKindV1(storeRoot,originId),events:FleetEventV1[]=[],updates:[string,StateEntry][]=[],pending:AuthorityRequestV1[]=[];
+  for(const request of requests){
+@@ -2604,7 +2630,7 @@
+  if(events.length===0)return {republished,skipped,retry};
+  try{
+   await ensureHome(replica);
+-  const outbound=await appendEventsV1(storeRoot,originId,events,journalRepair(replica));
++  const outbound=await appendUnheldV1(replica,events);
+   recordOutboundHead(replica,outbound);
+   for(const event of events)track(replica,event);
+   for(const [path,state] of updates){setFile(replica,path,state);replica.manifest.set(path,plain(state));}
+@@ -2612,7 +2638,7 @@
+   activityV1("persist");
+   await persist(replica,false);
+  }catch(error){
+-  if(!sharing(error))throw error;
++  if(!sharing(error)&&!(error instanceof PublicationHeldV1))throw error;
+   retry.push(...pending);
+   noteOnce(replica,`blocked:journal:${code(error)}`,{event:"blocked",reason:code(error)});
+  }
+@@ -2660,8 +2686,9 @@
+ }
+ 
+ async function publishRoundV1(replica:ReplicaV1,signal?:AbortSignal,paths?:readonly string[],walked?:WalkV1,flat?:readonly string[],cold?:boolean,large?:LargePublishV1,durableHint=false,onlyNewPaths=false):Promise<PublishResultV1>{
++ const held=():PublishResultV1=>({scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:paths??[]});
++ if(publicationHoldV1(replica.settings.worktree))return held();
+  await liftResyncV1(replica);
+- const held=():PublishResultV1=>({scanned:0,published:0,deleted:0,touched:0,bytes:0,retry:paths??[]});
+  if(!rebaselineActiveV1(replica)&&await registerLagV1(replica,signal)==="lagging"){
+   noteOnce(replica,"state-missing:register-lag",{event:"state-missing",reason:"register-lag",count:replica.files.shared,message:"the applied register lags behind the fleet head: nothing is published until a receive-only resync compared every head with the tree / das angewendete Register liegt hinter dem Netz-Stand: nichts wird veröffentlicht, bis ein Abgleich im Empfangsmodus jeden Stand mit dem Baum verglichen hat"});
+   if(lagMarked.has(replica))return held();
+@@ -3078,7 +3105,7 @@
+      events.push(...merged);
+     }
+     if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));
+-    const head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));
++    const head=await phased(replica,"publish:append",()=>appendUnheldV1(replica,events));
+     recordOutboundHead(replica,head);
+     for(const event of events)track(replica,event);
+     published+=events.length-merged.length;
+@@ -3086,7 +3113,7 @@
+     deleted+=merged.length;
+     if(merged.length>0){deletions.length=0;for(const dir of new Set(merged.map(event=>dirname(absolute(worktree,event.path)))))await prune(replica,dir);}
+    }catch(error){
+-    if(!sharing(error))throw error;
++    if(!sharing(error)&&!(error instanceof PublicationHeldV1))throw error;
+     if(merged.length>0){retry.push(...merged.map(event=>event.path));deletions.length=0;}
+     for(const [path,,fresh] of updates)if(fresh)retry.push(path);
+     updates.splice(0,updates.length,...updates.filter(update=>!update[2]));
+@@ -3112,9 +3139,9 @@
+    events.push({version:1,hlc,operation:"delete",path,...(kinds?deleteKindV1(current):{}),base:current.operation==="put"?current.sha256!:null});
+   }
+   let head:FleetHeadV1;
+-  try{await phased(replica,"publish:home",()=>ensureHome(replica));if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));head=await phased(replica,"publish:append",()=>appendEventsV1(storeRoot,originId,events,journalRepair(replica)));}
++  try{await phased(replica,"publish:home",()=>ensureHome(replica));if(await fleetReadsSetsV1(storeRoot,originId))events.splice(0,events.length,...markSetsV1(events));head=await phased(replica,"publish:append",()=>appendUnheldV1(replica,events));}
+   catch(error){
+-   if(!sharing(error))throw error;
++   if(!sharing(error)&&!(error instanceof PublicationHeldV1))throw error;
+    retry.push(...slice);noteOnce(replica,`blocked:journal:${code(error)}`,{event:"blocked",reason:code(error)});
+    continue;
+   }
+@@ -4141,19 +4168,22 @@
+ /** 🚨️ Writes the probation breaches this replica noted (`refuseRetiredPuts`) once it may (`BreachAuthorityCase`): not while it is retired or incomplete, and only when it is caught up with every origin head; a fresh joiner judges a put against the part of the fleet it folded so far (g1-m20 retired g1-m14 on 14 Dec 17:44 with a head it did not have yet). Each pending breach is judged again against the head the replica has by then and written only when the put is still neither the head nor its fast-forward. Twin of `Replica::confirm_breaches`.
+  * @see ../🎣️tiers/🧬️schema/🔣️.json `BreachAuthorityCase` `ProbationPutCase` */
+ async function confirmBreachesV1(replica:ReplicaV1,signal?:AbortSignal):Promise<void>{
++ if(publicationHoldV1(replica.settings.worktree))return;
+  const pending=pendingBreaches.get(replica);
+  if(pending===undefined||pending.length===0)return;
+  const own=await readRetirementV1(replica.settings.storeRoot,replica.settings.originId).catch(()=>undefined);
+  if(!breachAuthorityVerdictV1(own?.retired===true,!rebaselineActiveV1(replica)&&lagFigures.get(replica)?.verdict!=="lagging").authority||!await rebaselineCaughtUpV1(replica,signal))return;
+- pendingBreaches.delete(replica);
++ if(publicationHoldV1(replica.settings.worktree))return;
+  const now=replica.settings.now();
+  for(const breach of pending){
+   const read=await readRetirementV1(replica.settings.storeRoot,breach.origin).catch(()=>undefined);
+   if(read===undefined||read.retired||read.probation===undefined)continue;
+   const entry=replica.manifest.get(breach.path),head=entry?.operation==="put"?entry.sha256??null:null;
+   if(contentAddressedV1(breach.path)||probationPutVerdictV1({hlc:read.hlc,retired:false,probationUntilMs:read.probation.untilMs},now,breach.hlc,head,breach.sha256,breach.base,baseIsHeldV1(replica,breach.path,breach.base),await publisherGuardedV1(replica,breach.origin)).admit)continue;
++  if(publicationHoldV1(replica.settings.worktree))return;
+   if(await retireAfterProbationBreachV1(replica.settings.storeRoot,replica.settings.originId,breach.origin,{path:breach.path,hlc:breach.hlc},now).catch(()=>false))originRetirements.get(replica)?.delete(breach.origin);
+  }
++ pendingBreaches.delete(replica);
+ }
+ 
+ const originRetirements=new WeakMap<ReplicaV1,Map<string,Readonly<{at:number;record:ProbationObservationV1|null}>>>();
+@@ -4892,7 +4922,7 @@
+       }
+      }
+      {
+-      const requests=takeAuthorityRequestsV1(settings.worktree,settings.now());
++      const requests=publicationHoldV1(settings.worktree)?[]:takeAuthorityRequestsV1(settings.worktree,settings.now());
+       if(requests.length>0&&!signal.aborted){
+        const answered=await outbound(()=>reassertAuthorityV1(replica,requests,signal));
+        const waiting=pendingAuthorityRequestsV1(settings.worktree)+answered.retry.length;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -4,6 +4,7 @@
+   "title": "Shared Worktree Replica Local State",
+   "description": "🔁️ The closed documents of the replica daemon: the machine identity (the binary local state of the shared tree is described by `💾️state/🧬️schema/🔣️.json`), the read positions, the clock, the daemon lock, the NDJSON progress events, the status report and the verify report. Every document lives under `.cache/f/` of the worktree except the progress events, which only travel on stdout, and the home marker, which the origin writes into its home store.",
+   "oneOf": [
++    { "$ref": "#/definitions/PublicationHold" },
+     { "$ref": "#/definitions/Machine" },
+     { "$ref": "#/definitions/Cursor" },
+     { "$ref": "#/definitions/Clock" },
+@@ -14,6 +15,12 @@
+     { "$ref": "#/definitions/VerifyReport" }
+   ],
+   "definitions": {
++    "PublicationHold": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["version", "held"],
++      "properties": {"version": {"const": 1}, "held": {"type": "boolean"}}
++    },
+     "Queue": {
+       "description": "Bounds retries of already blocked ordinary paths in one follow turn.",
+       "const": {"maximumWorktreeRetriesPerTurn": 64}

@@ -1,0 +1,2 @@
+pixel|01,02,03,ff|true|255|normal
+hidden|0a,14,1e,80|false|128|multiply

@@ -1,0 +1,8 @@
+{
+  "cases": [
+    { "id": "trapped-turn", "request": "turn", "thrown": "trap", "terminal": true },
+    { "id": "trapped-codec", "request": "codec", "thrown": "trap", "terminal": true },
+    { "id": "refused-turn", "request": "turn", "thrown": "error", "terminal": false },
+    { "id": "refused-codec", "request": "codec", "thrown": "error", "terminal": false }
+  ]
+}

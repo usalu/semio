@@ -1,0 +1,27 @@
+[
+  {
+    "name": "a writer holds the document",
+    "mode": "writer",
+    "result": "busy"
+  },
+  {
+    "name": "another writer cannot steal an active deletion",
+    "mode": "deleting",
+    "result": "done"
+  },
+  {
+    "name": "missing locks refuse deletion",
+    "mode": "missing",
+    "result": "unavailable"
+  },
+  {
+    "name": "a failed mutation releases both locks",
+    "mode": "failure",
+    "result": "done"
+  },
+  {
+    "name": "lock-manager refusal is unavailable",
+    "mode": "lock-error",
+    "result": "unavailable"
+  }
+]

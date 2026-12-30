@@ -1,0 +1,50 @@
+[
+  {
+    "name": "still saturated",
+    "deferred": true,
+    "shellFree": false,
+    "live": true,
+    "current": true,
+    "ready": false
+  },
+  {
+    "name": "capacity returned",
+    "deferred": true,
+    "shellFree": true,
+    "live": true,
+    "current": true,
+    "ready": true
+  },
+  {
+    "name": "already consumed",
+    "deferred": false,
+    "shellFree": true,
+    "live": true,
+    "current": true,
+    "ready": false
+  },
+  {
+    "name": "selection cleared",
+    "deferred": false,
+    "shellFree": true,
+    "live": true,
+    "current": true,
+    "ready": false
+  },
+  {
+    "name": "instance closed",
+    "deferred": true,
+    "shellFree": true,
+    "live": false,
+    "current": false,
+    "ready": false
+  },
+  {
+    "name": "revision superseded",
+    "deferred": true,
+    "shellFree": true,
+    "live": true,
+    "current": false,
+    "ready": false
+  }
+]

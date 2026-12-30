@@ -1,0 +1,6 @@
+[
+  {"case":"exclusive","route":1,"returnCount":1},
+  {"case":"released","route":null,"returnCount":1},
+  {"case":"replaced","route":0,"returnCount":1},
+  {"case":"unavailable","route":null,"returnCount":1}
+]

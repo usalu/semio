@@ -5,6 +5,7 @@
  * (`🪟️instance-chrome-store`) live in the child folders beside this file; `World3dHost` re-exports
  * the public names from the module that owns each of them.
  */
+import { worldInstanceOpacityRequiresNodeV1 } from "../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 
 import type { PreviewChannel } from "../../🛠️ShellHelpers/👻️preview-peers/🟦️.ts";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
@@ -31,6 +32,7 @@ import { SceneGumball } from "./🎛️scene-gumball/🟦️.tsx";
 import { createWorldComponentPreview } from "./🧬️component-preview/🟦️.ts";
 import { componentPreviewTargetsV1, createComponentPreviewGroupV1 } from "./🤝️component-preview-group/🟦️.ts";
 import { createComponentVisualBarrierV1 } from "./🤝️component-preview-group/🧱️visual-barrier.ts";
+import { worldTextureRetryMatchesV1 } from "./🧶️texture-retry/🟦️.ts";
 import type { WorldGumballLivePreviewDelta } from "../🧮️gumball-math/🟦️.ts";
 import { WorldBrushOutline, type WorldBrushOutlineHandle } from "./🖌️brush-outline/🟦️.tsx";
 import type { WorldGumballReadoutStateV1 } from "../🔐️gumball-lock/🟦️.ts";
@@ -53,8 +55,16 @@ const WORLD_COMPONENT_PREVIEW_MAX_STEPS = 1024;
 /** 🧊️ Retains the viewport's existing visual leases for both drawing and accessible publication status. A mesh still waiting for its slice is absent, or keeps its previous visual; a newer mesh list replaces what was waiting. */
 const visualRevisions = new WeakMap<MeshVisuals, number>();
 type VisualBarrier = ReturnType<typeof createComponentVisualBarrierV1<MeshVisuals>>;
-type VisualOwner = { barrier: VisualBarrier | null; refresh: () => void };
+type VisualOwner = { barrier: VisualBarrier | null; refresh: () => void; current: ReadonlyMap<string, MeshVisuals> | null; retry: Map<string, MeshVisuals> };
 const visualOwners = new WeakMap<ReadonlyMap<string, MeshVisuals>, VisualOwner>();
+
+/** 🔁️ Retries cancelled appearances only while the same surface still owns the visual map. */
+export function retryWorldCancelledTextures(visuals: ReadonlyMap<string, MeshVisuals>): void {
+  const owner = visualOwners.get(visuals);
+  if (!owner || owner.current !== visuals) return;
+  for (const [id, visual] of visuals) if (visual.appearance?.fault === "cancelled") owner.retry.set(id, visual);
+  if (owner.retry.size) owner.refresh();
+}
 function releaseVisualBarrier(owner: VisualOwner, barrier: VisualBarrier): void {
   if (owner.barrier !== barrier) return;
   owner.barrier = null;
@@ -66,7 +76,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
   const retiredMeshVisualsRef = useRef<MeshVisuals[]>([]);
   const pendingRef = useRef(false);
   const [slice, setSlice] = useState(0);
-  const visualOwner = useRef<VisualOwner>({ barrier: null, refresh: () => {} });
+  const visualOwner = useRef<VisualOwner>({ barrier: null, refresh: () => {}, current: null, retry: new Map() });
   visualOwner.current.refresh = () => setSlice(value => value + 1);
   const meshVisuals = useMemo(() => {
     const held = meshVisualsRef.current;
@@ -83,6 +93,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
     }
     for (const mesh of meshes) {
       const existing = held.get(mesh.id);
+      const retry = worldTextureRetryMatchesV1(visualOwner.current.retry, mesh.id, existing);
       if (existing && barrier?.has(mesh.id) && existing === barrier.original(mesh.id)) {
         const candidate = barrier.candidate(mesh.id);
         const signature = worldMeshImageSignature(mesh, images);
@@ -101,7 +112,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
         next.set(mesh.id, existing);
         continue;
       }
-      if (existing && existing.record === mesh && (existing.images ?? "") === worldMeshImageSignature(mesh, images)) {
+      if (existing && !retry && existing.record === mesh && (existing.images ?? "") === worldMeshImageSignature(mesh, images)) {
         visualRevisions.set(existing, revision);
         next.set(mesh.id, existing);
         continue;
@@ -112,6 +123,7 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
         continue;
       }
       if (existing) retiredMeshVisualsRef.current.push(existing);
+      visualOwner.current.retry.delete(mesh.id);
       try{next.set(mesh.id, buildMeshVisuals(mesh, images, existing));}catch(error){next.set(mesh.id,emptyMeshVisuals(mesh,error instanceof Error?error.message:String(error)));}
       const visual = next.get(mesh.id); if (visual) visualRevisions.set(visual, revision);
       built += 1;
@@ -125,9 +137,11 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
       }
       visualOwner.current.barrier = null;
     }
+    for (const id of visualOwner.current.retry.keys()) if (!meshes.some(mesh => mesh.id === id)) visualOwner.current.retry.delete(id);
     visualOwners.set(next, visualOwner.current);
+    visualOwner.current.current = next;
     meshVisualsRef.current = next;
-    pendingRef.current = waiting > 0;
+    pendingRef.current = waiting > 0 || (!visualOwner.current.barrier && visualOwner.current.retry.size > 0);
     closeSpan({ built, kept: meshes.length - built - waiting });
     return next;
   }, [meshes, revision, slice]);
@@ -143,6 +157,8 @@ export function useWorldMeshVisuals(meshes:readonly WorldMeshRecord[], revision:
     () => () => {
       const barrier = visualOwner.current.barrier;
       visualOwner.current.barrier = null;
+      visualOwner.current.current = null;
+      visualOwner.current.retry.clear();
       if (barrier) for (const entry of barrier.take().values()) disposeMeshVisuals(entry);
       for (const entry of meshVisualsRef.current.values()) disposeMeshVisuals(entry);
       meshVisualsRef.current = new Map();
@@ -379,7 +395,7 @@ export const WorldInstancesLayer = reactHostPort.memo(function WorldInstancesLay
       structural: (instance) => {
         const meshId = instance.meshId ?? instance.id;
         const data = meshById.get(meshId)?.data;
-        return paintMode || !data || data.indices.length === 0 || data.paintTextureBase64 !== undefined || !meshVisuals.get(meshId)?.geometry
+        return worldInstanceOpacityRequiresNodeV1(instance.opacity) || paintMode || !data || data.indices.length === 0 || data.paintTextureBase64 !== undefined || !meshVisuals.get(meshId)?.geometry
           || data.mode === "lines" || data.mode === "points" || data.joints !== undefined || data.morphs !== undefined
           || (instance.matrix !== undefined && worldMatrixMirrors(instance.matrix));
       },

@@ -10,6 +10,7 @@
   "properties": {
     "newAssumedHNet": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

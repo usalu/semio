@@ -1,0 +1,57 @@
+{
+  "title": "Staffage overlapping planar touch targets",
+  "emoji": "👆",
+  "status": "closed",
+  "description": "Disambiguate overlapping planar touch selections accessibly while preserving minimum targets, drag, context and route behavior.",
+  "summary": "Resolve ambiguous overlapping planar touch selection with localized accessible chooser, preserve direct intended hits and gestures; focused tests, typecheck and cross-browser touch evidence recorded in verification.md.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2885"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:11:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Disambiguate overlapping planar touch selections accessibly while preserving minimum targets, drag, context and route behavior."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:31:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Resolve ambiguous overlapping planar touch selection with localized accessible chooser, preserve direct intended hits and gestures; focused tests, typecheck and cross-browser touch evidence recorded in verification.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/👆️hit/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/👆️overlap-selection/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/👆️overlap-selection/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-OVERLAPPING-PLANAR-TOUCH-TARGETS/touch.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-OVERLAPPING-PLANAR-TOUCH-TARGETS/verification.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+[
+  { "notice": null, "activeTimers": 0 },
+  { "notice": "loading", "activeTimers": 1 },
+  { "notice": "starting", "activeTimers": 1 },
+  { "notice": null, "activeTimers": 0 },
+  { "notice": "ready", "activeTimers": 1 },
+  { "notice": null, "activeTimers": 0 }
+]

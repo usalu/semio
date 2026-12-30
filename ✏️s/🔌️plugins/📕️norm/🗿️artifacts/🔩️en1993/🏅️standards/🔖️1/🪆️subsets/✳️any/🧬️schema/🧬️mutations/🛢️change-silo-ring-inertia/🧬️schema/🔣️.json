@@ -31,6 +31,7 @@
     },
     "newRingInertia": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Ring stiffener second moment I_r about its own centroid",

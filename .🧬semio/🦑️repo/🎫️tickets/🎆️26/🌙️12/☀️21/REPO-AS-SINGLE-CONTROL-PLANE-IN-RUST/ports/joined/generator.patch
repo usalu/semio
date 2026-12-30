@@ -1,0 +1,10 @@
+--- a/✏️s/🧑‍💻dev/📋️project.json
++++ b/✏️s/🧑‍💻dev/📋️project.json
+@@ -6,6 +6,7 @@
+     "lang:typescript",
+     "role:tool"
+   ],
++  "metadata": {"semio": {"playgroundGeneratedTargets": ["generate-stdio-format-claims"]}},
+   "namedInputs": {
+     "catalogClosure": [
+       "sharedGlobals",

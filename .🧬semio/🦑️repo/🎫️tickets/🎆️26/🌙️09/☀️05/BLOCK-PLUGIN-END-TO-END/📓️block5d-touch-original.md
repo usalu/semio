@@ -1,0 +1,7 @@
+# Block5D original BRep import by touch
+
+The strict Block release check now opens the real menu by holding a point on the Plan at a 390 by 844 Chrome mobile viewport, taps the Import group and the Semio BRep item, verifies the picker accepts .sbrep, and imports the authored tetrahedron. It then switches to World, finds the representation attached to a live World instance, and verifies the GLB and exact original bytes using the existing source and geometry oracle. Both desktop contexts now wait for the document-switch cover to clear before choosing the initial window.
+
+The installed Pages proof predates the new original picker. Real Chrome nonetheless proved its long-press Plan menu and touch file chooser with the existing mesh entry (20261230T021546090Z-86151-7agff8). A second mounted probe imported an existing GLB fixture whose BRep was already attached, tapped World, and verified the exact carrier and coordinates in the actual preview (20261230T021747507Z-95896-oy56zt). The current conditional .sbrep menu check typechecked (20261230T021724367Z-92839-w2kcbe), but requires a fresh compiled guest and renderer before it can establish the original-media touch flow.
+
+An early exploratory tap on World happened while the initial document was still settling and sampled a short-lived placeholder. The reliable mounted probe waits for the document switch to finish and uses the Plan drawing surface for touch input. It does not assert that every World context-menu position is reliable.

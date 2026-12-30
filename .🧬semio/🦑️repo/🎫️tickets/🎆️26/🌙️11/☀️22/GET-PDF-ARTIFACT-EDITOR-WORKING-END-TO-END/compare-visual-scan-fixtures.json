@@ -1,0 +1,207 @@
+[
+  {
+    "name": "identical",
+    "size": [
+      4,
+      3
+    ],
+    "edits": [],
+    "budget": 5,
+    "expected": null
+  },
+  {
+    "name": "one corner",
+    "size": [
+      3,
+      5
+    ],
+    "edits": [
+      {
+        "coordinate": [
+          2,
+          4
+        ],
+        "rgba": [
+          0,
+          0,
+          255,
+          255
+        ]
+      }
+    ],
+    "budget": 7,
+    "expected": {
+      "bounds": [
+        2,
+        4,
+        3,
+        5
+      ],
+      "changedPixels": 1
+    }
+  },
+  {
+    "name": "disconnected edges",
+    "size": [
+      7,
+      3
+    ],
+    "edits": [
+      {
+        "coordinate": [
+          6,
+          0
+        ],
+        "rgba": [
+          0,
+          0,
+          255,
+          255
+        ]
+      },
+      {
+        "coordinate": [
+          0,
+          2
+        ],
+        "rgba": [
+          0,
+          255,
+          0,
+          255
+        ]
+      }
+    ],
+    "budget": 7,
+    "expected": {
+      "bounds": [
+        0,
+        0,
+        7,
+        3
+      ],
+      "changedPixels": 2
+    }
+  },
+  {
+    "name": "half-open bounds",
+    "size": [
+      5,
+      5
+    ],
+    "edits": [
+      {
+        "coordinate": [
+          2,
+          2
+        ],
+        "rgba": [
+          0,
+          0,
+          255,
+          255
+        ]
+      },
+      {
+        "coordinate": [
+          3,
+          3
+        ],
+        "rgba": [
+          0,
+          255,
+          0,
+          255
+        ]
+      }
+    ],
+    "budget": 2,
+    "expected": {
+      "bounds": [
+        2,
+        2,
+        4,
+        4
+      ],
+      "changedPixels": 2
+    }
+  },
+  {
+    "name": "single pixel steps",
+    "size": [
+      1,
+      4
+    ],
+    "edits": [
+      {
+        "coordinate": [
+          0,
+          0
+        ],
+        "rgba": [
+          0,
+          0,
+          255,
+          255
+        ]
+      },
+      {
+        "coordinate": [
+          0,
+          3
+        ],
+        "rgba": [
+          0,
+          255,
+          0,
+          255
+        ]
+      }
+    ],
+    "budget": 1,
+    "expected": {
+      "bounds": [
+        0,
+        0,
+        1,
+        4
+      ],
+      "changedPixels": 2
+    }
+  },
+  {
+    "name": "written then reverted",
+    "size": [
+      2,
+      1
+    ],
+    "edits": [
+      {
+        "coordinate": [
+          1,
+          0
+        ],
+        "rgba": [
+          0,
+          0,
+          255,
+          255
+        ]
+      },
+      {
+        "coordinate": [
+          1,
+          0
+        ],
+        "rgba": [
+          255,
+          255,
+          255,
+          255
+        ]
+      }
+    ],
+    "budget": 3,
+    "expected": null
+  }
+]

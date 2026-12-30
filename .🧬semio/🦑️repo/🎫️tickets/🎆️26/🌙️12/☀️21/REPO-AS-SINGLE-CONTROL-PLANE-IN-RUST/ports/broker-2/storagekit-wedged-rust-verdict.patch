@@ -1,0 +1,52 @@
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs	2026-12-22 14:09:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/⚖️fleet/🦀️.rs	2026-12-22 14:10:04
+@@ -73,7 +73,7 @@
+         if guards["volume"]["symlinks"] != true && guards["links"].as_u64().unwrap_or(0) > 0 { warnings.push(warning(origin, "symlinks", guards["links"].to_string())); }
+     }
+     for origin in origins { let item = &attestations[origin]; if item["legacy"] == true { warnings.push(warning(origin, "guards-unknown", clip(item["code"].as_str().unwrap_or(""), 12))); } }
+-    for (name, kind, window) in [("blob-wanted", "blobs", 120_000), ("blocked-disk-short", "disk-short", 120_000), ("apply-stalled", "apply-stalled", 21_600_000)] {
++    for (name, kind, window) in [("blob-wanted", "blobs", 120_000), ("blocked-disk-short", "disk-short", 120_000), ("apply-stalled", "apply-stalled", 21_600_000), ("storagekit-wedged", "storagekit-wedged", 1_200_000)] {
+         for origin in origins {
+             let item = &attestations[origin];
+             let wall = item["wallMs"].as_i64().unwrap_or(0);
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py	2026-12-22 14:09:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🐍️.py	2026-12-22 14:10:04
+@@ -79,6 +79,10 @@
+         if volume(origin)!=common: warnings.append({"originId":origin,"kind":"volume","detail":volume(origin)})
+         if guards["overBudget"]>0: warnings.append({"originId":origin,"kind":"over-budget","detail":str(guards["overBudget"])})
+         if not guards["volume"]["symlinks"] and guards["links"]>0: warnings.append({"originId":origin,"kind":"symlinks","detail":str(guards["links"])})
++    for origin in live:
++        item=attestations[origin]
++        wedged=next((failure for failure in item.get("failures",[]) if failure["kind"]=="storagekit-wedged" and item["wallMs"]-failure["lastMs"]<1_200_000),None)
++        if wedged is not None: warnings.append({"originId":origin,"kind":"storagekit-wedged","detail":str(wedged["count"])})
+     return warnings
+ 
+ 
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 14:09:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🧫️fixtures/🔣️.json	2026-12-22 14:10:04
+@@ -15445,8 +15445,9 @@
+     "m09",
+     "retired-one"
+    ]
+-  }
+- ],
++  },
++    {"name": "an origin with a wedged StorageKit is named by a warning for twenty minutes and the verdict stays ok", "now": 10000000, "heads": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 200}}, "attestations": {"a": {"version": 1, "originId": "a", "groupId": "g1", "platform": "linux", "wallMs": 9990000, "hlc": "0000009990000-000000-a", "sync": true, "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 200}}, "files": 4, "manifest": "1111111111111111111111111111111111111111111111111111111111111111", "head": {"ref": "refs/heads/main", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "indexTree": "cccccccccccccccccccccccccccccccccccccccc", "view": null, "queue": {"incoming": 0}, "latency": {"publishMs": {"p50": 120, "p95": 340}, "applyMs": {"p50": 80, "p95": 210}, "samples": {"publish": 12, "apply": 30}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 12, "lastMs": 410, "dutyPercent": 9.1}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 1, "lastMs": 41800, "dutyPercent": 5.0}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}, "guards": null, "failures": [{"kind": "storagekit-wedged", "count": 2, "lastMs": 9390000}]}, "b": {"version": 1, "originId": "b", "groupId": "g1", "platform": "darwin", "wallMs": 9990000, "hlc": "0000009990000-000000-b", "sync": true, "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 200}}, "files": 4, "manifest": "1111111111111111111111111111111111111111111111111111111111111111", "head": {"ref": "refs/heads/main", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "indexTree": "cccccccccccccccccccccccccccccccccccccccc", "view": null, "queue": {"incoming": 0}, "latency": {"publishMs": {"p50": null, "p95": null}, "applyMs": {"p50": null, "p95": null}, "samples": {"publish": 0, "apply": 0}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 0, "lastMs": null, "dutyPercent": null}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 0, "lastMs": null, "dutyPercent": null}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}, "guards": null, "failures": [{"kind": "storagekit-wedged", "count": 2, "lastMs": 8790000}]}, "c": {"version": 1, "originId": "c", "groupId": "g1", "platform": "win32", "wallMs": 9990000, "hlc": "0000009990000-000000-c", "sync": true, "code": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd", "cursors": {"a": {"segment": 0, "bytes": 100}, "b": {"segment": 0, "bytes": 200}}, "files": 4, "manifest": "1111111111111111111111111111111111111111111111111111111111111111", "head": {"ref": "refs/heads/main", "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}, "indexTree": "cccccccccccccccccccccccccccccccccccccccc", "view": null, "queue": {"incoming": 0}, "latency": {"publishMs": {"p50": null, "p95": null}, "applyMs": {"p50": null, "p95": null}, "samples": {"publish": 0, "apply": 0}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 0, "lastMs": null, "dutyPercent": null}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 0, "lastMs": null, "dutyPercent": null}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}, "guards": null}}, "retirements": {}, "expected": {"version": 1, "ok": true, "freshSeconds": 60, "rows": [{"originId": "a", "platform": "linux", "sync": true, "ageSeconds": 10, "behindOrigins": 0, "incoming": 0, "code": "dddddddddddd", "fresh": true, "settled": true, "view": null, "verdict": "ok", "differs": [], "latency": {"publishMs": {"p50": 120, "p95": 340}, "applyMs": {"p50": 80, "p95": 210}, "samples": {"publish": 12, "apply": 30}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 12, "lastMs": 410, "dutyPercent": 9.1}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 1, "lastMs": 41800, "dutyPercent": 5.0}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}}, {"originId": "b", "platform": "darwin", "sync": true, "ageSeconds": 10, "behindOrigins": 0, "incoming": 0, "code": "dddddddddddd", "fresh": true, "settled": true, "view": null, "verdict": "ok", "differs": [], "latency": {"publishMs": {"p50": null, "p95": null}, "applyMs": {"p50": null, "p95": null}, "samples": {"publish": 0, "apply": 0}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 0, "lastMs": null, "dutyPercent": null}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 0, "lastMs": null, "dutyPercent": null}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}}, {"originId": "c", "platform": "win32", "sync": true, "ageSeconds": 10, "behindOrigins": 0, "incoming": 0, "code": "dddddddddddd", "fresh": true, "settled": true, "view": null, "verdict": "ok", "differs": [], "latency": {"publishMs": {"p50": null, "p95": null}, "applyMs": {"p50": null, "p95": null}, "samples": {"publish": 0, "apply": 0}, "tiers": {"hot": {"passes": 0, "lastMs": null, "dutyPercent": null}, "sweep": {"passes": 0, "lastMs": null, "dutyPercent": null}, "file": {"passes": 0, "lastMs": null, "dutyPercent": null}, "walk": {"passes": 0, "lastMs": null, "dutyPercent": null}, "view": {"passes": 0, "lastMs": null, "dutyPercent": null}}}}], "differing": [], "warnings": [{"originId": "a", "kind": "storagekit-wedged", "detail": "2"}]}}
++  ],
+  "views": [
+   {
+    "name": "a clean tree has no lines and the digest of the empty string",
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json	2026-12-22 14:10:26
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧬️schema/🔣️.json	2026-12-22 14:10:26
+@@ -1323,6 +1323,7 @@
+             "view",
+             "disk-short",
+             "apply-stalled",
++            "storagekit-wedged",
+             "manifest-heads",
+             "manifest-unproven"
+           ]

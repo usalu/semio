@@ -1,0 +1,9 @@
+# WFC native host release, December 29
+
+The sealed browser component run `20261229T135112338Z-11751-ggdpx3` holds the verified source snapshot `1aa4d8714abe4c6160414204a75be618cf3e812e6ca57869a6ce714e1013761d`. Its source gate admitted 548 host units. The host emitted 620 Cargo compiler artifacts, including the Store engine, Store derived replay crate, backbone, text I/O, framework kernel and final `semio-plugin-describe` executable. Host Cargo finished and the component owner began build-record provenance checks (`20261229T140759948Z-93514-0w40av`, `20261229T140820933Z-98207-fvgm78`).
+
+The original kernel wrapper waited on remote connections while other crates continued. The runtime offload record for PID 57676 reports `offload-declined`, reason `queue-timeout`, after 303303 ms. The same run compiled and published the kernel locally, as recorded by its lane events (`20261229T140740518Z-90312-w26q4`, `20261229T140756134Z-92896-d0rgox`). The original release process was kept active. The repository supports `SEMIO_UNIT_CACHE_REMOTE=off` for local unit cache and `SEMIO_OFFLOAD=never` for a native retry if a later fleet wait warrants one. These flags were not applied to the active build.
+
+The actual held/live Bitmap site closure was independently confirmed as exactly `wfc`. Five focused native-site selection and plan tests passed, with 76 assertions. The native site command requires the actual component receipt for this digest. This checkpoint does not record a completed raw Wasm component, packed browser output or Pages promotion.
+
+The previous Pages receipt was independently rehashed at `20261229T141119583Z-29809-x2ztae`: all 219 entries, 98,053,802 bytes and five routes plus the preserved CNAME/README match the existing staged package. No checkout write or Git mutation occurred.

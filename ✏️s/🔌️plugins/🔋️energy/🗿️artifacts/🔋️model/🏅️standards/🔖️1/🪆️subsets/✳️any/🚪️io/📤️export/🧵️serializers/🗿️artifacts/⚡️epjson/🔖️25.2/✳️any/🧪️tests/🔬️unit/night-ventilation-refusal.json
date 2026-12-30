@@ -1,0 +1,5 @@
+[
+  { "case": "600", "refuse": false },
+  { "case": "650", "refuse": true },
+  { "case": "950", "refuse": true }
+]

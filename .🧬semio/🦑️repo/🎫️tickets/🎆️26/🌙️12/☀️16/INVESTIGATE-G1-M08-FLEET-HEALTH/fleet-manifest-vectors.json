@@ -1,0 +1,6 @@
+{
+  "name": "semio-framework-repo-cli-fleet-command",
+  "description": "The native fleet command: bounded read-only projections of the fleet status, scheduler, rates, broken workers and readiness.",
+  "removed": ["semio-framework-io-ordered-json", "semio-framework-process-metrics", "semio-framework-repo-fleet-status", "semio-framework-schema-validator"],
+  "retained": ["semio-framework-agent-sessions", "semio-framework-repo-capacity-command", "semio-framework-repo-fleet-status-readers"]
+}

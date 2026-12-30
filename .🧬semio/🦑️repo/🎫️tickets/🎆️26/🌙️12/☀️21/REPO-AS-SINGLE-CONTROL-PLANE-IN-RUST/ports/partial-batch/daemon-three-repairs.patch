@@ -1,0 +1,39 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+index 1a2d150..a80bdac 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -528,6 +528,7 @@ fn turns(options: &Options, replica: &mut Replica, local: &Paths, code: &str, su
+                                 for path in paths.iter().filter(|path| !replica.files.contains_key(*path) && !replica.manifest.contains_key(*path)) {
+                                     replica.waiting.note(path, seen, limit);
+                                     touched.insert(path.clone());
++                                    tree.bump();
+                                 }
+                             }
+                             (run.paths, run.scanned) = (paths, true);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+index 153d681..9bd8d70 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🧪️tests/🦀️.rs
+@@ -717,6 +717,9 @@ fn a_daemon_started_after_hours_off_sends_new_files_with_the_changed_ones_and_ta
+     assert!(rows.iter().all(|row| row.0 == "put"), "{rows:?}");
+     let first_changed = rows.iter().position(|row| changed.contains(&row.1)).unwrap();
+     let last_added = rows.iter().rposition(|row| added.contains(&row.1)).unwrap();
+-    assert!(last_added < first_changed + changed.len() + added.len(), "new and changed leave as one set: {rows:?}");
++    assert!(last_added < first_changed, "a receiver that stops anywhere in the journal holds every module of the importers it has: {rows:?}");
++    let segments = std::fs::read_dir(store.join("v1").join("origins").join("a").join("segments")).unwrap().flatten().map(|entry| std::fs::read_to_string(entry.path()).unwrap()).collect::<String>();
++    let sets: std::collections::BTreeSet<String> = segments.lines().filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok()).filter(|event| event["path"].as_str().is_some_and(|path| added.iter().any(|each| each == path) || (changed.iter().any(|each| each == path) && event["base"].is_string()))).map(|event| event["set"]["id"].to_string()).collect();
++    assert!(sets.len() == 1 && !sets.contains("null"), "new and changed are one change set: {sets:?}");
+     let _ = std::fs::remove_dir_all(&root);
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 9d05cff..1f9f4d4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -273,6 +273,7 @@ impl PublishSteps for Replica {
+         ordered.sort();
+         ordered.dedup();
+         ordered.retain(|path| !semio_framework_replica_git::index_realm(path));
++        ordered.sort_by_key(|path| !self.new_path(path));
+         let mut metas: Vec<Option<fs::Metadata>> = Vec::with_capacity(ordered.len());
+         for path in &ordered {
+             metas.push(match fs::symlink_metadata(absolute(&self.settings.worktree, path)) { Ok(meta) => Some(meta), Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => None, Err(error) => return Err(error.into()) });

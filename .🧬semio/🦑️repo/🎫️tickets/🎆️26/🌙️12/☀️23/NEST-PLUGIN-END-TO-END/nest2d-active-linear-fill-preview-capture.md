@@ -1,0 +1,15 @@
+# Active linear Fill: ownership boundary and preview capture
+
+The current host does not provide an atomic seeded replacement of a live mutating ToolRun. `ToolRunLane::admit` rejects a second live mutating run as busy; starting a run retires only terminal runs. `Effect::DispatchAction` does not transfer a candidate or supersede the lane, and the retargetable job interface exposes no incoming command intent. A standalone command therefore cannot safely own both the running solver candidate and publication/retirement authority. Active linear Fill remains unwired.
+
+The linear engine now records the authored index alongside each accepted warm row. The schema inference exposes `LinearSolve::preview_rows`, an allocation-free borrowed iterator over processed rows and every accepted warm row, with a visibility flag indicating whether each warm row remains pending. Advancing one iterator item examines one row, including invisible rows, so a future funded capture can charge each visit without a hidden scan. `display_result` uses those indices instead of rebuilding a set of processed IDs; its returned materialized result still clones and allocates. The order of visible rows remains the existing processed-then-pending order.
+
+The language-neutral active-fill fixture and the standalone actual-source driver compare each incremental preview with an independent SQLite ordering oracle and check warm preservation and stale acceptance. The linear progress driver covers cancellation and a 20,000-element solve; its mutation codec is a stub. A full workspace build was not started.
+
+A complete active route still needs host-owned immutable intent delivery or a sanctioned replacement transition, source and gesture freshness checks, incremental candidate ownership, cancellation/rebase, and budgeted retirement of displaced state. The iterator alone neither establishes those guarantees nor changes the active command.
+
+## Retained capture
+
+`LinearPreviewCapture` owns an `Arc<LinearSolve>` and advances at most one processed or warm row per call, delivering a borrowed row to a caller-supplied sink. It retains terminal cancelled/refused states and can return its source for explicit ownership transfer. Each warm cursor step seeks in the B-tree by identity instead of rescanning earlier rows. The actual-source driver checks every fixture preview state, cancellation and early refusal against the same SQLite ordering oracle.
+
+The resident job currently owns a mutable `LinearSolve`, not an `Arc<LinearSolve>`: moving it into a capture freezes that solver. No host seam yet keeps the regular solve running while supplying the immutable source. The capture itself does not allocate candidate storage; a sink that clones names or pushes rows still needs funded allocation, and final Arc release, candidate retirement, source identity and rebase all remain unfunded or unwired. Shared paged-list funding depends on framework-owned resource machinery absent from this inference boundary; it is not claimed here.

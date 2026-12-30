@@ -1,0 +1,9 @@
+# Store engine source boundary
+
+The observed host cut refused `semio-os-store-engine` at 269,412 bytes against its 262,144-byte boundary. The 33,480-byte projection Pack module is a cohesive candidate: its first 22,182 bytes own projection witness, receipt, capture, registry and job, and the remaining 11,298 bytes implement Store admission and checks. Four job methods also accept the concrete Store. The Store admission directly constructs and reads private authority fields; extracting the owner mechanically would either fail across crate privacy or expose the ability to forge authority. An architecturally sound split needs a narrow checked ownership interface and must preserve all Store identity checks. The text IO owner already owns Pack projection and SnapshotRead dependencies, but its source boundary must be assessed before choosing it.
+
+Other candidates: the pure initial-child identity owner is 1,985 bytes and does not by itself relieve the 7,268-byte overage. Replay census is 5,320 bytes and its hooks inspect ArtifactDerivedReplay internals. No engine product source was edited, no guard altered, and no compiler was run in this investigation.
+
+The independent architecture audit measured text-io at 198,630 bytes including tests; a 14,589-byte capture and job extraction fits its current 262,144-byte boundary before glue. A candidate is a generic retained source interface, with witness issuance, registry and exact Store generation, revision and pointer checks remaining in the engine. Four Store-borrowing job methods require a checked façade or trait; the original lease must survive through close. Refusal and retirement tests are necessary. The replay-census is cfg-gated and absent from the reported release closure.
+
+The coordinator identified an existing policy entry authorizing this exact engine library at 270,336 bytes. The cut and policy application are being checked before any split. No guard was changed.

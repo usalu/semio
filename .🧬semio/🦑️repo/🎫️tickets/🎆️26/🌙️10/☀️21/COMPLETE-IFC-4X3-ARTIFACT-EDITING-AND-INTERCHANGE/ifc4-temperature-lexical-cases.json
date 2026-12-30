@@ -1,0 +1,26 @@
+[
+  {
+    "input": "291.15",
+    "visible": true
+  },
+  {
+    "input": "+00291.1500",
+    "visible": true
+  },
+  {
+    "input": "2.9115E2",
+    "visible": true
+  },
+  {
+    "input": "-0.",
+    "visible": true
+  },
+  {
+    "input": "1.E-400",
+    "visible": false
+  },
+  {
+    "input": "9.E999",
+    "visible": false
+  }
+]

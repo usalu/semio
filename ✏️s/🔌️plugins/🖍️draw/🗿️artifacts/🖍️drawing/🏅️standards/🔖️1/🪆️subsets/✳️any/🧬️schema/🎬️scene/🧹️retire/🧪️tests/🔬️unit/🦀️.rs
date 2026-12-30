@@ -43,3 +43,31 @@ fn painted_scenes_retirement_zero_grants_preserve_original_owner(){
  semio_s_artifact_draw_drawing_scene::draw_scene_physical_close!(close,1);
  assert_eq!(testkit::physical_turn(RetainedCloneGrant::default(),|effect|close.close_step(0,effect)).progress(),Default::default());
 }
+
+#[test]
+fn the_last_scene_picture_alias_retires_original_bytes_and_page_metadata() {
+ let contract:Value=serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/🎬️scene/🧹️retire/📏️physical/🔣️.json")).unwrap();
+ let source=&contract["originalIndexedPng"];
+ let original=source["originalHex"].as_str().unwrap();
+ let mut bytes=Vec::with_capacity(65_536);
+ bytes.extend((0..original.len()).step_by(2).map(|from|u8::from_str_radix(&original[from..from+2],16).unwrap()));
+ let bytes=Arc::new(bytes);
+ let bytes_weak=Arc::downgrade(&bytes);
+ let picture=Arc::new(semio_s_artifact_draw_drawing_scene::picture::ScenePicture::new(
+  source["width"].as_u64().unwrap() as u32,source["height"].as_u64().unwrap() as u32,
+  "image/png",semio_framework_pixels::Orientation::NoTransforms,bytes,
+ ));
+ assert_eq!(picture.file.as_ref().unwrap().page.as_ref().unwrap().palette.as_slice(),&[217,51,22,38,89,175]);
+ let picture_weak=Arc::downgrade(&picture);
+ let make_plan=|picture|DocumentScenePlan{assets:vec![RasterSceneAsset{
+  id:"image".into(),
+  image:Arc::new(semio_framework_pixels::PagedRaster::default()),
+  picture:Some(picture),
+ }],nodes:Vec::new()};
+ drain(make_plan(Arc::clone(&picture)));
+ assert!(picture_weak.upgrade().is_some());
+ assert!(bytes_weak.upgrade().is_some());
+ drain(make_plan(picture));
+ assert!(picture_weak.upgrade().is_none());
+ assert!(bytes_weak.upgrade().is_none());
+}

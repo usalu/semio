@@ -1,0 +1,5 @@
+# Safe Release disk reclaim audit
+
+No independently safe targeted reclaim was established. The managed CAS unreferenced-only dry run `20261229T211610980Z-19452-o5n6mn` found zero candidates and protected all 4,066,652,160 accounted bytes. The last retired-area ledger reported zero entries and only 24,576 accounted bytes. The host source-capture collector retained its candidate because removal is disabled; the current operator surface exposes no supported switch to enable it. Prior loose-store and graph estimates are not lease-checked candidates or guaranteed host-block reclaim.
+
+No public dry run establishing an owner-controlled deduplication or retired compilation lane, with the necessary live owner and lease protections, was obtained. An attempted general cache plan did not return promptly and was cancelled to avoid contention with the active native Release compiler. No cleanup or cache mutation was performed. Continue the managed compilation and preserve active shared lanes and the protected graph.

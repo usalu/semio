@@ -224,8 +224,44 @@
     {
       "name": "annotations-authored-colour",
       "def": "annotationLayer",
-      "value": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "color": "#336699"}]},
-      "normalized": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "shape": "dot", "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "tone": "neutral", "color": "#336699"}]}
+      "value": {
+        "items": [
+          {
+            "kind": "marker",
+            "id": "mk-layer",
+            "position": [
+              1,
+              2,
+              3
+            ],
+            "text": {
+              "en": "Layer mark",
+              "de": "Ebenenmarke"
+            },
+            "color": "#336699"
+          }
+        ]
+      },
+      "normalized": {
+        "items": [
+          {
+            "kind": "marker",
+            "id": "mk-layer",
+            "position": [
+              1,
+              2,
+              3
+            ],
+            "shape": "dot",
+            "text": {
+              "en": "Layer mark",
+              "de": "Ebenenmarke"
+            },
+            "tone": "neutral",
+            "color": "#336699"
+          }
+        ]
+      }
     },
     {
       "name": "annotations-mixed",
@@ -717,13 +753,110 @@
           }
         ]
       }
+    },
+    {
+      "name": "options-section-cap-#E02040",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "tone": "secondary",
+            "color": "#E02040"
+          }
+        }
+      },
+      "normalized": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "tone": "secondary",
+            "color": "#E02040"
+          }
+        }
+      }
+    },
+    {
+      "name": "options-section-cap-#12aBcF",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "tone": "secondary",
+            "color": "#12aBcF"
+          }
+        }
+      },
+      "normalized": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "tone": "secondary",
+            "color": "#12aBcF"
+          }
+        }
+      }
     }
   ],
   "invalid": [
     {
       "name": "annotation-named-colour",
       "def": "annotationLayer",
-      "value": {"items": [{"kind": "marker", "id": "mk-layer", "position": [1, 2, 3], "text": {"en": "Layer mark", "de": "Ebenenmarke"}, "color": "red"}]},
+      "value": {
+        "items": [
+          {
+            "kind": "marker",
+            "id": "mk-layer",
+            "position": [
+              1,
+              2,
+              3
+            ],
+            "text": {
+              "en": "Layer mark",
+              "de": "Ebenenmarke"
+            },
+            "color": "red"
+          }
+        ]
+      },
       "ajvAccepts": false,
       "reason": "color is #rrggbb"
     },
@@ -1402,6 +1535,121 @@
       },
       "ajvAccepts": true,
       "reason": "a drag handle axis is a non-zero direction"
+    },
+    {
+      "name": "options-section-cap-invalid-#abc",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "color": "#abc"
+          }
+        }
+      },
+      "ajvAccepts": false,
+      "reason": "cap color is exactly #RRGGBB"
+    },
+    {
+      "name": "options-section-cap-invalid-#12345678",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "color": "#12345678"
+          }
+        }
+      },
+      "ajvAccepts": false,
+      "reason": "cap color is exactly #RRGGBB"
+    },
+    {
+      "name": "options-section-cap-invalid-#GG0000",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "color": "#GG0000"
+          }
+        }
+      },
+      "ajvAccepts": false,
+      "reason": "cap color is exactly #RRGGBB"
+    },
+    {
+      "name": "options-section-cap-invalid-red",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "color": "red"
+          }
+        }
+      },
+      "ajvAccepts": false,
+      "reason": "cap color is exactly #RRGGBB"
+    },
+    {
+      "name": "options-section-cap-invalid-null",
+      "def": "modellingOptions",
+      "value": {
+        "section": {
+          "origin": [
+            0,
+            0,
+            0
+          ],
+          "normal": [
+            0,
+            1,
+            0
+          ],
+          "cap": {
+            "color": null
+          }
+        }
+      },
+      "ajvAccepts": false,
+      "reason": "cap color must be a string"
     }
   ],
   "pickTargets": [

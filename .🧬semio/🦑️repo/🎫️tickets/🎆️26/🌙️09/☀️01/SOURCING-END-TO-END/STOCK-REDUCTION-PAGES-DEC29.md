@@ -1,0 +1,7 @@
+# Stock first reduction paged owner
+
+The held stock pair quote now admits the exact owned reduction projection and exact pair-root custody into the existing `ArtifactOriginalOperationBytes::admit_paged` with the Store's existing one-item payload/capacity bound. The root is held throughout encoding and writer cancellation, so the writer's child alias is returned before the root. Closing first drives the actual writer and its paid pages, clears its slot under a paid turn, then forwards the pair-root shared or original-control close and recovery. The Store facade re-exports the existing generic original-operation owner; no new Store implementation, picker, mutation page publication, or UI was added.
+
+The actual pair law now authors foreign-pair and unfunded admission refusal, exact two-owner transfer, full writer progression for the nonzero case, early cancellation for the zero case, denied close preservation, and paid shared-root terminal close. The language-neutral three-case chunk/cancel oracle passed with Buffer and lodash, but does not execute Rust or validate the actual encoded bytes. The Rust law and native compile remain unrun.
+
+The owner deliberately does not expose a consumer read/handoff yet: the generic writer's borrowed read lacks a source-aware paid page-read interface, and output publication and atomic archive reservation remain separate unresolved owners. The sole-owner original-control path and pending recovery also remain untested. This is only first-leaf page preparation, not a complete ordered pair or Stock CSV import.

@@ -1,0 +1,14 @@
+{
+  "cases": [
+    {
+      "key": "Escape",
+      "ctrlKey": false
+    },
+    {
+      "key": "Enter",
+      "ctrlKey": true
+    }
+  ],
+  "afterComposition": "textEditCommit",
+  "provisional": "abcdefgh"
+}

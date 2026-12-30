@@ -1,0 +1,9 @@
+{
+ "cases": [
+  {"name": "the hub of 29 December, 23:56", "totalMegabytes": 32768, "swapUsedMegabytes": 21531, "full": true},
+  {"name": "exactly at the danger line", "totalMegabytes": 40000, "swapUsedMegabytes": 22000, "full": true},
+  {"name": "one megabyte below it", "totalMegabytes": 40000, "swapUsedMegabytes": 21999, "full": false},
+  {"name": "at the guard line the read runs with a small pool", "totalMegabytes": 32768, "swapUsedMegabytes": 12000, "full": false},
+  {"name": "a host that cannot say its swap", "totalMegabytes": 32768, "swapUsedMegabytes": null, "full": false}
+ ]
+}

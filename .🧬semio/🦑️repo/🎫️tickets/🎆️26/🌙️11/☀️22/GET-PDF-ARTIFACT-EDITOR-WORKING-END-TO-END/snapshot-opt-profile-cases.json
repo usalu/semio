@@ -1,0 +1,22 @@
+[
+  {
+    "selector": null,
+    "valid": true
+  },
+  {
+    "selector": "1",
+    "valid": true
+  },
+  {
+    "selector": "2",
+    "valid": false
+  },
+  {
+    "selector": "s",
+    "valid": false
+  },
+  {
+    "selector": "",
+    "valid": false
+  }
+]

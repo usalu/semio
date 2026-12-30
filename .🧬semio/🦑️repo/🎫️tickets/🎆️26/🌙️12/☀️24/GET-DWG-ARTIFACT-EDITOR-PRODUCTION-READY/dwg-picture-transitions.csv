@@ -1,0 +1,11 @@
+name,fresh,styled,known,same,old,new,decision
+initial decoded empty,true,false,true,false,,,rebuild
+unchanged decoded empty,false,true,true,true,,,patch
+unchanged nonempty,false,true,true,true,1|9|20,1|9|20,patch
+selection and head only,false,true,true,true,1|9,1|9,patch
+style changes,false,false,true,true,1|9,1|9,patch
+hidden layers change,false,false,true,true,1|9,1|9,patch
+unknown build,false,true,false,true,1|9,1|9,patch
+new build same groups,false,true,true,false,1|9,1|9,patch
+new build changed order,false,true,true,false,1|9,9|1,rebuild
+new build changed count,false,true,true,false,1|9,1|9|20,rebuild

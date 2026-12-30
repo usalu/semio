@@ -133,6 +133,7 @@ export function containerIsRow(state: UiDocumentState, record: UiNodeRecord): bo
 function childIsFramed(state: UiDocumentState, record: UiNodeRecord): boolean {
   const component = record.component;
   if (component.type === "toggle") return component.appearance !== "checkbox";
+  if (component.type === "container" && record.bindings?.some(binding => binding.trigger === "activate")) return true;
   return component.type === "table" || FRAMED_CONTROL_TYPES.has(component.type) || containerIsRow(state, record);
 }
 

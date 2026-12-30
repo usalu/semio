@@ -1,0 +1,168 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs	
+@@ -5,9 +5,9 @@
+ use crate::editor_interaction::catalogue;
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+ use super::model_window::gestures::building::{upright, Aperture, Boundary, Building, Edit, Face, Refusal, NEW_ID};
+ use super::model_window::gestures::plan::{self, Targets};
+-use super::model_window::gestures::doors::{self, OpeningKey};
++use super::model_window::gestures::doors::{self, OpeningKey, SelectionKey};
+ #[path = "🚪️bridge/🦀️.rs"]
+ pub(super) mod bridge;
+ use super::model_window::gestures::session::{self, Phase, Pointer, Tool};
+ use super::model_window::transient::EnergyModelWindowTransient as State;
+@@ -217,20 +217,20 @@
+ }
+ 
+ /// 🧱️ The upright walls a typed window action addresses: the named surface, else the selected walls, the walls of
+ /// selected zones or the hosts of selected windows.
+-fn walls(building: &Building, surface: u32, selection: &[u32]) -> Vec<u32> {
++fn walls(building: &Building, surface: u32, selection: &[SelectionKey]) -> Vec<u32> {
+     if surface != 0 { return vec![surface]; }
+     let targets = Targets::of(building, selection.iter().copied());
+     let mut walls: Vec<u32> = targets.faces.iter().copied().filter(|id| building.face(*id).is_some_and(|face| upright(&face.ring))).collect();
+-    walls.extend(targets.windows.iter().filter_map(|id| building.aperture(*id).map(|window| window.surface)));
++    walls.extend(targets.windows.iter().filter_map(|id| building.aperture_key(*id).map(|window| window.surface)));
+     walls.extend(building.faces.iter().filter(|face| targets.zones.contains(&face.zone) && face.class == SurfaceClass::ExteriorWall && upright(&face.ring)).map(|face| face.id));
+     walls.sort_unstable();
+     walls.dedup();
+     walls
+ }
+ 
+-fn typed(command: &EnergyModelEditorCommand, before: &Building, selection: &[u32], view: Option<&semio_plugin::ViewModel>) -> Result<(Building, Option<String>), Fault> {
++fn typed(command: &EnergyModelEditorCommand, before: &Building, selection: &[SelectionKey], view: Option<&semio_plugin::ViewModel>) -> Result<(Building, Option<String>), Fault> {
+     use EnergyModelEditorCommand as Command;
+     let locale = view.map_or(Locale::En, |view| view.locale);
+     let refuse = |reason| refused(reason);
+     let after = match command {
+@@ -245,13 +245,13 @@
+             doors::door_at(before, wall, *width, *height, *sill, *offset, locale).map_err(refuse)?
+         }
+         Command::SetWindowRatio { surface, ratio, sill } => plan::window_ratio(before, &walls(before, *surface, selection), *ratio, *sill, locale).map_err(refuse)?,
+         Command::MoveSelection { element, dx, dy, dz } => {
+-            let targets = if *element == 0 { Targets::of(before, selection.iter().copied()) } else { Targets::of(before, [*element]) };
++            let targets = if *element == 0 { Targets::of(before, selection.iter().copied()) } else { Targets::of(before, [SelectionKey::Entity(*element)]) };
+             plan::move_by(before, &targets, [*dx, *dy, *dz]).map_err(refuse)?
+         }
+         Command::MoveCorner { element, corner, dx, dy, dz } => {
+-            let element = if *element != 0 { *element } else { selection.iter().copied().find(|id| before.face(*id).is_some() || before.aperture(*id).is_some()).ok_or_else(|| refuse(Refusal::NothingSelected))? };
++            let element = if *element != 0 { SelectionKey::Entity(*element) } else { selection.iter().copied().find(|id| match id { SelectionKey::Entity(id) => before.face(*id).is_some(), SelectionKey::Opening(key) => before.aperture_key(*key).is_some() }).ok_or_else(|| refuse(Refusal::NothingSelected))? };
+             plan::move_corner(before, element, *corner as usize, [*dx, *dy, *dz]).map_err(refuse)?
+         }
+         Command::MatchZones => {
+             let matched = plan::match_zones(before);
+@@ -291,15 +291,15 @@
+     view: Option<&semio_plugin::ViewModel>,
+     transient: &State,
+ ) -> Result<(Output, Option<State>), Fault> {
+     use EnergyModelEditorCommand as Command;
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let latch = ProjectionFault::default();
+     let model = doc.snapshot.model.read();
+     let rows = model.rows(&latch);
+-    let selection = if matches!(command, Command::WorldPointerDown { .. } | Command::WorldPointerMove { .. } | Command::WorldPointerUp { .. }) { model_window::visibility::Visible::new(&model, hidden).selection(&selection) } else { selection };
+     let mut before = building(&model, &rows);
+     before.concealed = hidden.to_vec();
++    let selection = if matches!(command, Command::WorldPointerDown { .. } | Command::WorldPointerMove { .. } | Command::WorldPointerUp { .. }) { session::visible_selection(&before, &selection) } else { selection };
+     let locale = view.map_or(Locale::En, |view| view.locale);
+     let tool = Tool::of(view.and_then(|view| view.active_utility_id.as_deref()));
+     let step = match command {
+         Command::WorldPointerDown { x, y, z, units_per_pixel, free } => Some(session::advance(transient, &before, tool, &selection, Phase::Down, Pointer { at: [*x, *y, *z], units_per_pixel: *units_per_pixel, free: *free }, locale)),
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️arrange-reduce/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️arrange-reduce/🦀️.rs	
+@@ -4,9 +4,9 @@
+ use super::*;
+ use crate::editor_interaction::catalogue::{self, Draft};
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+ use super::gesture_reduce::{building, bridge};
+-use super::model_window::gestures::doors::{ApertureKind, OpeningKey};
++use super::model_window::gestures::doors::{ApertureKind, OpeningKey, SelectionKey};
+ use super::model_window::gestures::building::NEW_ID;
+ use super::model_window::gestures::building::{Boundary, Building, Edit};
+ use super::model_window::gestures::plan::arrange::{arrange, ArrangeRefusal, Arranged, Arrangement};
+ use super::model_window::gestures::plan::Targets;
+@@ -42,13 +42,13 @@
+ fn invalid(reason: catalogue::Refusal) -> Fault {
+     refusal("app.command.invalid-payload", reason.en, reason.de)
+ }
+ 
+-fn sources(before: &Building, zone: u32, selection: &[u32]) -> Vec<u32> {
++fn sources(before: &Building, zone: u32, selection: &[SelectionKey]) -> Vec<u32> {
+     if zone != 0 { return vec![zone]; }
+     let targets = Targets::of(before, selection.iter().copied());
+     let host = |face: u32| before.face(face).map(|face| face.zone);
+-    let windows = targets.windows.iter().filter_map(|id| before.aperture(*id).and_then(|window| host(window.surface)));
++    let windows = targets.windows.iter().filter_map(|id| before.aperture_key(*id).and_then(|window| host(window.surface)));
+     targets.zones.iter().copied().chain(targets.faces.iter().filter_map(|face| host(*face))).chain(windows).collect()
+ }
+ 
+ struct Stored {
+@@ -206,9 +206,9 @@
+     Ok(draft.steps)
+ }
+ 
+ /// 🧮️ One arrangement of the live document: its mutations and what to tell the person who asked.
+-pub(super) fn arrange_steps(view: &EnergyModelView<'_>, zone: u32, arrangement: &Arrangement, selection: &[u32], locale: Locale) -> Result<(Vec<EnergyModelMutation>, String), Fault> {
++pub(super) fn arrange_steps(view: &EnergyModelView<'_>, zone: u32, arrangement: &Arrangement, selection: &[SelectionKey], locale: Locale) -> Result<(Vec<EnergyModelMutation>, String), Fault> {
+     let latch = ProjectionFault::default();
+     let rows = view.rows(&latch);
+     let before = building(view, &rows);
+     let arranged = arrange(&before, arrangement, &sources(&before, zone, selection)).map_err(refused)?;
+@@ -223,9 +223,9 @@
+ 
+ /// 🕹️ Runs one arrange command as a single publication, so one undo step.
+ pub(super) fn arrange_emit(command: &EnergyModelEditorCommand, doc: &ArtifactView<'_, EnergyModelSnapshot>, selection: &[String], view: Option<&semio_plugin::ViewModel>) -> Result<Output, Fault> {
+     let locale = view.map_or(Locale::En, |view| view.locale);
+-    let selection: Vec<u32> = selection.iter().filter_map(|id| id.parse().ok()).collect();
++    let selection: Vec<SelectionKey> = selection.iter().filter_map(|id| SelectionKey::parse(id)).collect();
+     let run = || -> Result<Output, Fault> {
+         let (zone, arrangement) = arrangement_of(command).ok_or_else(|| refusal("app.command.invalid-payload", "not an arrange command", "kein Anordnungsbefehl"))?;
+         let (artifact_mutations, message) = arrange_steps(&doc.snapshot.model.read(), zone, &arrangement, &selection, locale)?;
+         let mut emit = Output { artifact_mutations, ..Default::default() };
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs	
+@@ -116,13 +116,13 @@
+         use super::model_window::gestures::{building::Building, session};
+         let Some(window) = view_state.window_id.clone().filter(|id| view_state.window_instances.iter().any(|instance| instance.id == *id && instance.window_kind_id == model_window::WINDOW_KIND_ID)) else { return Default::default() };
+         let gesture = model_window::transient::current(transient);
+         let tool = session::Tool::of(view_state.active_utility_id.as_deref());
+-        let selection: Vec<u32> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
++        let selection: Vec<_> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| model_window::gestures::doors::SelectionKey::parse(id)).collect();
+         let model = doc.snapshot.model.read();
+         let hidden = model_window::config::current(cfg).map_or(&[][..], |window| window.hidden_zones.as_slice());
+         let building = Building { concealed: hidden.to_vec(), ..Building::of(&model) };
+-        let (hint, problem) = session::status(&gesture, &building, tool, &model_window::visibility::Visible::new(&model, hidden).selection(&selection), view_state.locale);
++        let (hint, problem) = session::status(&gesture, &building, tool, &session::visible_selection(&building, &selection), view_state.locale);
+         let hint = model_window::view::plan_hint(model_window::config::current(cfg), tool, view_state.locale).unwrap_or(hint);
+         let lines = std::iter::once(("engagement-step", hint)).chain(problem.map(|problem| ("engagement-result", problem))).map(|(id, text)| semio_plugin::WindowEngagementStatus { id: id.to_string(), text: text.to_string() }).collect();
+         std::collections::HashMap::from([(window, semio_plugin::WindowEngagement { session_active: Some(gesture.held || !gesture.points.is_empty()), options: None, input: None, control: None, controls: None, status: Some(lines), possible_engagements: None, requested_utility: None })])
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs	
+@@ -297,9 +297,9 @@
+         view::apply(&mut scene, window);
+     }
+     let mut refused = None;
+     if let (Some(editing), Some(building)) = (editing, building.as_ref()) {
+-        refused = engage(&mut scene, building, editing, &visible.selection(&selected_entities(interaction)), locale);
++        refused = engage(&mut scene, building, editing, &gestures::session::visible_selection(building, &interaction.selected_ids.iter().filter_map(|id| gestures::doors::SelectionKey::parse(id)).collect::<Vec<_>>()), locale);
+     }
+     let notice = crate::scene::budget::notice(crate::scene::budget::fit(&mut scene.meshes_json, &mut scene.instances_json), locale);
+     let caption = match (visible.caption(caption, locale), notice) {
+         (Some(caption), Some(notice)) => Some(format!("{caption} · {notice}")),
+@@ -351,9 +351,9 @@
+     if bad { "danger" } else { "primary" }
+ }
+ 
+ /// 🕹️ Arms the host's engagement pointer and paints the preview of the open gesture into `scene`.
+-pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[u32], locale: Locale) -> Option<gestures::building::Refusal> {
++pub fn engage(scene: &mut semio_plugin::World3dScene, building: &gestures::building::Building, editing: Editing<'_>, selection: &[gestures::doors::SelectionKey], locale: Locale) -> Option<gestures::building::Refusal> {
+     use gestures::session::{self, Engagement};
+     let plane = |origin, x_axis, y_axis| semio_plugin::World3dWorkingPlane { origin, x_axis, y_axis };
+     match session::engagement(editing.state, building, editing.tool, selection) {
+         Engagement::None => {}

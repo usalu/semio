@@ -3,34 +3,33 @@
 use super::super::projection;
 use super::super::{Context, CURVE, DOMAIN};
 use semio_plugin::{BuiltNode, UiAssemblyResult};
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, picked_ids, stack, Panel};
+use semio_s_artifact_norm_vdi3805_model::{addressable_id, CharacteristicCurve};
+use semio_s_artifact_norm_vdi3805_scene::names::unit_sign;
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, number_input_row, number_text, stack, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, render_diagrams, render_text, DiagramsWindowSpec};
 use semio_s_plugin_norm_structural_scene::Diagram2d;
+
+/// 📋️ The lines of the text alternative that always stand in the window; a longer text arrives in parts.
+const MOST_FIXED_LINES: usize = 8;
 
 /// 📈️ The diagrams of the product `id`: its characteristic curves and its computed performance curve, without the catalogue overview.
 pub fn diagrams_of(context: &Context<'_, '_>, id: &str) -> Vec<Diagram2d> {
     semio_s_artifact_norm_vdi3805_scene::diagrams(context.document, context.report, Some(id)).into_iter().filter(|diagram| !diagram.id.starts_with("utilisation:")).collect()
 }
 
-fn point_rows(context: &Context<'_, '_>, product_id: &str, ns: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
+fn point_row(context: &Context<'_, '_>, curve: &CharacteristicCurve, index: usize, ns: &str) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
-    let Some(product) = projection::product(context.document, product_id) else { return Ok(Vec::new()) };
-    let mut rows = Vec::new();
-    for curve in projection::curves_of(context.document, product).into_iter().filter(|curve| projection::selector_safe(&curve.id)) {
-        for (index, point) in curve.points.iter().enumerate() {
-            let label = format!("{}: {} {} ({} {}) [{}]", curve.id, chrome("Point", "Punkt", locale), index + 1, number_text(point.x, locale), curve.x_unit.symbol, curve.y_unit.symbol);
-            rows.push(number_input_row(context.surface.controller(), &format!("{ns}.{}.{index}", curve.id), &label, point.y, &format!("curves[id={}].points[{index}].y", curve.id))?);
-        }
-    }
-    Ok(rows)
+    let point = &curve.points[index];
+    let label = format!("{}: {} {} ({} {}) [{}]", curve.id, chrome("Point", "Punkt", locale), index + 1, number_text(point.x, locale), unit_sign(&curve.x_unit.symbol), unit_sign(&curve.y_unit.symbol));
+    number_input_row(context.surface.controller(), &format!("{ns}.{}.{index}", curve.id), &label, point.y, &format!("curves[id={}].points[{index}].y", curve.id))
 }
 
 /// 📈️ The body of the performance curve.
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let locale = context.locale;
-    let focus = projection::focus(context.document, &picked_ids(context.picked));
+    let focus = projection::focus(context.document, context.picked);
     let Some(product) = focus.product.as_deref().and_then(|id| projection::product(context.document, id)) else {
-        return render_text(chrome("The catalogue holds no product yet.", "Der Katalog enthält noch kein Produkt.", locale));
+        return render_text(projection::no_product_text(&focus, locale));
     };
     let body_key = context.surface.body_key(CURVE);
     let diagrams = diagrams_of(context, &product.id);
@@ -39,11 +38,15 @@ pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = format!("{body_key}.performance");
     let lines = projection::performance_lines(context.document, product, locale);
     let heading = format!("{} · {}", chrome("Characteristic curves", "Kennlinien", locale), product.id);
-    let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.text"), &format!("{} — {heading}", chrome("Text alternative", "Textalternative", locale)), true, lines.iter().enumerate().map(|(index, line)| info_row(&format!("{ns}.text.{index}"), line, None)).collect::<UiAssemblyResult<Vec<_>>>()?)?;
-    if context.surface.editable() && projection::selector_safe(&product.id) {
-        let rows = point_rows(context, &product.id, &format!("{ns}.edit"))?;
-        if !rows.is_empty() {
-            panel = panel.fixed(&format!("{ns}.edit"), &chrome("Curve points", "Kennlinienpunkte", locale), true, rows)?;
+    let (text, title) = (format!("{ns}.text"), format!("{} — {heading}", chrome("Text alternative", "Textalternative", locale)));
+    let numbered: Vec<_> = lines.iter().enumerate().collect();
+    let line_row = |(index, line): &(usize, &String)| info_row(&format!("{text}.{index}"), line, None);
+    let panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?;
+    let mut panel = if numbered.len() > MOST_FIXED_LINES { panel.windowed(&text, &title, true, &numbered, "–", line_row)? } else { panel.fixed(&text, &title, true, numbered.iter().map(line_row).collect::<UiAssemblyResult<Vec<_>>>()?)? };
+    if context.surface.editable() {
+        let points: Vec<_> = projection::curves_of(context.document, product).into_iter().filter(|curve| addressable_id(&curve.id)).flat_map(|curve| (0..curve.points.len()).map(move |index| (curve, index))).collect();
+        if !points.is_empty() {
+            panel = panel.windowed(&format!("{ns}.edit"), &chrome("Curve points", "Kennlinienpunkte", locale), true, &points, &chrome("No curve points.", "Keine Kennlinienpunkte.", locale), |(curve, index)| point_row(context, curve, *index, &format!("{ns}.edit")))?;
         }
     }
     stack(vec![drawing, panel.build()?])

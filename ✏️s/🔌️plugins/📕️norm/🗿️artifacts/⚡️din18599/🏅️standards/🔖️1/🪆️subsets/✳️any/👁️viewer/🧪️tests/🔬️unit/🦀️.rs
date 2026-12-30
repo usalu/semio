@@ -84,6 +84,7 @@ fn the_viewer_declares_the_three_modes_nine_layouts_and_no_editing_window() {
 
 #[semio_framework_async_macros::async_test]
 async fn the_viewer_signature_windows_read_in_both_languages_and_raise_no_edit() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let snapshot = Din18599Snapshot::default();
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);

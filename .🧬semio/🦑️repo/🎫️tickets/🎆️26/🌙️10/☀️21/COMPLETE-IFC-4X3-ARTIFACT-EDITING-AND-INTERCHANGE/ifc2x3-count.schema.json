@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC2x3 private CountMeasure witness",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixtureSha256",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "before",
+    "synthetic",
+    "unit",
+    "numericCases",
+    "invalid"
+  ],
+  "properties": {
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "relation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "set": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "property": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "before": {
+      "type": "string"
+    },
+    "synthetic": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unit": {
+      "type": "null"
+    },
+    "numericCases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "input",
+          "kind",
+          "token"
+        ],
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "integer",
+              "real"
+            ]
+          },
+          "token": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "invalid": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

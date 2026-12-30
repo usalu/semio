@@ -83,11 +83,11 @@
           "diameter": 0.025,
           "count": 4,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -98,8 +98,8 @@
       "punching": null,
       "prestress": null,
       "fire": {
-        "rating": "R90",
-        "axisDistance": 0.04,
+        "rating": "R60",
+        "axisDistance": 0.05,
         "slabSystem": "OneWay"
       },
       "actions": [
@@ -137,7 +137,7 @@
       "deflectionSensitive": false,
       "tightness": "Tc2",
       "hdOverH": 8.0,
-      "liquidSigmaS": 280000000.0,
+      "liquidSigmaS": 200000000.0,
       "liquidRhoPEff": 0.02,
       "liquidFCtEff": 3200000.0,
       "liquidSRMax": 0.22,
@@ -259,11 +259,11 @@
           "diameter": 0.02,
           "count": 2,
           "position": "Bottom",
-          "anchorageLength": 0.45,
-          "lapLength": 0.55,
+          "anchorageLength": 0.8,
+          "lapLength": 1.15,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -349,22 +349,22 @@
           "diameter": 0.02,
           "count": 4,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 0.8,
+          "lapLength": 1.15,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         },
         {
           "id": "comp",
           "diameter": 0.02,
           "count": 4,
           "position": "Top",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 0.8,
+          "lapLength": 1.15,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -376,7 +376,7 @@
       "prestress": null,
       "fire": {
         "rating": "R90",
-        "axisDistance": 0.04,
+        "axisDistance": 0.05,
         "slabSystem": "OneWay"
       },
       "actions": [
@@ -447,25 +447,25 @@
       "longitudinal": [
         {
           "id": "tens",
-          "diameter": 0.012,
-          "count": 12,
+          "diameter": 0.02,
+          "count": 4,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 0.98,
+          "lapLength": 1.27,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         },
         {
           "id": "comp",
-          "diameter": 0.012,
-          "count": 12,
+          "diameter": 0.02,
+          "count": 4,
           "position": "Top",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 0.98,
+          "lapLength": 1.27,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -549,13 +549,24 @@
         {
           "id": "bot",
           "diameter": 0.025,
-          "count": 6,
+          "count": 3,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
+        },
+        {
+          "id": "top",
+          "diameter": 0.025,
+          "count": 3,
+          "position": "Top",
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
+          "bondCondition": "Good",
+          "aggregateSize": 0.016,
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -566,7 +577,7 @@
       "punching": null,
       "prestress": null,
       "fire": {
-        "rating": "R90",
+        "rating": "R60",
         "axisDistance": 0.04,
         "slabSystem": "OneWay"
       },
@@ -628,10 +639,10 @@
       "reinforcementGradeId": "b500",
       "prestressSteelId": "",
       "exposure": "Xd1",
-      "width": 0.5,
+      "width": 0.8,
       "height": 1.2,
       "effectiveDepth": 1.12,
-      "cover": 0.04,
+      "cover": 0.055,
       "span": 14.0,
       "support": "SimplySupported",
       "bucklingLength": 0.0,
@@ -641,11 +652,11 @@
           "diameter": 0.032,
           "count": 8,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 1.5,
+          "lapLength": 2.2,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -657,7 +668,7 @@
       "prestress": null,
       "fire": {
         "rating": "R90",
-        "axisDistance": 0.04,
+        "axisDistance": 0.08,
         "slabSystem": "OneWay"
       },
       "actions": [
@@ -731,11 +742,11 @@
           "diameter": 0.02,
           "count": 6,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 0.9,
+          "lapLength": 1.3,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -790,7 +801,7 @@
       "deflectionSensitive": false,
       "tightness": "Tc2",
       "hdOverH": 8.0,
-      "liquidSigmaS": 280000000.0,
+      "liquidSigmaS": 200000000.0,
       "liquidRhoPEff": 0.02,
       "liquidFCtEff": 3200000.0,
       "liquidSRMax": 0.22,
@@ -1856,6 +1867,14 @@
         {
           "id": "pm_t",
           "value": 450000.0
+        },
+        {
+          "id": "r_inf",
+          "value": 0.9
+        },
+        {
+          "id": "r_sup",
+          "value": 1.1
         }
       ],
       "texts": [
@@ -2057,7 +2076,7 @@
         },
         {
           "id": "sigma_c_max",
-          "value": 12.0
+          "value": 4.0
         },
         {
           "id": "sigma_c_min",
@@ -2082,11 +2101,11 @@
         },
         {
           "id": "v_max",
-          "value": 200000.0
+          "value": 50000.0
         },
         {
           "id": "v_min",
-          "value": 100000.0
+          "value": 30000.0
         },
         {
           "id": "v_rd_c",
@@ -2496,7 +2515,7 @@
         },
         {
           "id": "phi",
-          "value": 20.0
+          "value": 12.0
         },
         {
           "id": "restraint",
@@ -2504,11 +2523,11 @@
         },
         {
           "id": "s",
-          "value": 200.0
+          "value": 125.0
         },
         {
           "id": "sigma_s",
-          "value": 250.0
+          "value": 200.0
         },
         {
           "id": "wk_lim",
@@ -2856,6 +2875,10 @@
           "value": 30.0
         },
         {
+          "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
           "id": "mu_fi",
           "value": 0.7
         },
@@ -2896,6 +2919,10 @@
         {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "l0_fi",
+          "value": 3000.0
         },
         {
           "id": "mu_fi",
@@ -2957,7 +2984,12 @@
           "value": 90.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "faces",
+          "value": "blr"
+        }
+      ]
     },
     {
       "id": "case-r-05",
@@ -3003,6 +3035,10 @@
         },
         {
           "id": "l0_fi",
+          "value": 3000.0
+        },
+        {
+          "id": "l0_fi_b",
           "value": 3000.0
         },
         {
@@ -3205,6 +3241,10 @@
           "value": 2.0
         },
         {
+          "id": "n_ed",
+          "value": 0.0
+        },
+        {
           "id": "v_ed",
           "value": 200000.0
         },
@@ -3293,7 +3333,7 @@
         },
         {
           "id": "s",
-          "value": 200.0
+          "value": 100.0
         }
       ],
       "texts": []
@@ -3347,7 +3387,7 @@
         },
         {
           "id": "v_ed",
-          "value": 200000.0
+          "value": 60000.0
         },
         {
           "id": "v_rd_c",
@@ -3696,7 +3736,7 @@
       "numbers": [
         {
           "id": "delta",
-          "value": 0.8
+          "value": 0.9
         },
         {
           "id": "fck",
@@ -3704,6 +3744,56 @@
         },
         {
           "id": "xu_d",
+          "value": 0.3
+        }
+      ],
+      "texts": [
+        {
+          "id": "steel_class",
+          "value": "B"
+        }
+      ]
+    },
+    {
+      "id": "case-a-07",
+      "labelEn": "Plastic rotation capacity",
+      "labelDe": "Plastische Rotationsfähigkeit",
+      "entryId": "A-07",
+      "numbers": [
+        {
+          "id": "b",
+          "value": 300.0
+        },
+        {
+          "id": "d",
+          "value": 450.0
+        },
+        {
+          "id": "fck",
+          "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "h",
+          "value": 500.0
+        },
+        {
+          "id": "lambda_shear",
+          "value": 3.0
+        },
+        {
+          "id": "theta_pl",
+          "value": 0.01
+        },
+        {
+          "id": "xu_d",
+          "value": 0.2
+        },
+        {
+          "id": "xy_d",
           "value": 0.3
         }
       ],
@@ -3747,11 +3837,11 @@
         },
         {
           "id": "m_edy",
-          "value": 150000000.0
+          "value": 80000000.0
         },
         {
           "id": "m_edz",
-          "value": 120000000.0
+          "value": 60000000.0
         },
         {
           "id": "m_rdy",
@@ -3839,12 +3929,24 @@
           "value": 20.0
         },
         {
+          "id": "eps_uk",
+          "value": 50.0
+        },
+        {
           "id": "fck",
           "value": 30.0
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
+        },
+        {
+          "id": "k",
+          "value": 1.08
         },
         {
           "id": "kappa_points",
@@ -3855,8 +3957,16 @@
           "value": 6000.0
         },
         {
+          "id": "l0_b",
+          "value": 2000.0
+        },
+        {
           "id": "n_ed",
           "value": 500000.0
+        },
+        {
+          "id": "phi_ef",
+          "value": 2.0
         },
         {
           "id": "steps",
@@ -3973,6 +4083,10 @@
       "entryId": "BR-03",
       "numbers": [
         {
+          "id": "alpha_deg",
+          "value": 90.0
+        },
+        {
           "id": "asw_s",
           "value": 0.9
         },
@@ -3989,8 +4103,32 @@
           "value": 450.0
         },
         {
+          "id": "fatigue",
+          "value": 1.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
+          "id": "rho",
+          "value": 0.008
+        },
+        {
+          "id": "s",
+          "value": 200.0
+        },
+        {
+          "id": "sigma_cp",
+          "value": 0.0
+        },
+        {
+          "id": "sigma_n",
+          "value": 0.0
         },
         {
           "id": "v_ed",
@@ -4037,9 +4175,17 @@
         {
           "id": "lambda4",
           "value": 1.0
+        },
+        {
+          "id": "phi_fat",
+          "value": 1.0
         }
       ],
       "texts": [
+        {
+          "id": "kind",
+          "value": "straight"
+        },
         {
           "id": "tendon_kind",
           "value": "post_curved_steel"
@@ -4053,8 +4199,16 @@
       "entryId": "BR-05",
       "numbers": [
         {
+          "id": "act",
+          "value": 75000.0
+        },
+        {
           "id": "b",
           "value": 300.0
+        },
+        {
+          "id": "f_cr",
+          "value": 100000.0
         },
         {
           "id": "fck",
@@ -4065,22 +4219,38 @@
           "value": 2.9
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
+        },
+        {
+          "id": "n_ed",
+          "value": 0.0
         },
         {
           "id": "prestressed_bonded",
           "value": 0.0
         },
         {
+          "id": "pure_tension",
+          "value": 0.0
+        },
+        {
           "id": "wk",
-          "value": 0.3
+          "value": 0.15
         }
       ],
       "texts": [
         {
           "id": "exposure",
           "value": "XC4"
+        },
+        {
+          "id": "part",
+          "value": "web"
         }
       ]
     },
@@ -4124,6 +4294,14 @@
           "value": 450.0
         },
         {
+          "id": "e1",
+          "value": 3000.0
+        },
+        {
+          "id": "e2",
+          "value": 3000.0
+        },
+        {
           "id": "fck",
           "value": 30.0
         },
@@ -4142,6 +4320,10 @@
         {
           "id": "rho_lz",
           "value": 0.01
+        },
+        {
+          "id": "sigma_cp",
+          "value": 0.0
         },
         {
           "id": "wheel_print",
@@ -4169,12 +4351,20 @@
           "value": 30.0
         },
         {
+          "id": "fyk",
+          "value": 500.0
+        },
+        {
           "id": "h",
           "value": 500.0
         },
         {
+          "id": "isolated",
+          "value": 1.0
+        },
+        {
           "id": "l0",
-          "value": 6000.0
+          "value": 2000.0
         },
         {
           "id": "n_ed",
@@ -4203,7 +4393,7 @@
         },
         {
           "id": "wk",
-          "value": 0.3
+          "value": 0.1
         },
         {
           "id": "x_compression",
@@ -4289,6 +4479,10 @@
           "value": 30.0
         },
         {
+          "id": "fct_eff",
+          "value": 2.9
+        },
+        {
           "id": "h",
           "value": 500.0
         },
@@ -4297,19 +4491,44 @@
           "value": 10.0
         },
         {
+          "id": "m_char",
+          "value": 50000000.0
+        },
+        {
           "id": "m_qp",
-          "value": 150000000.0
+          "value": 40000000.0
+        },
+        {
+          "id": "n_ed",
+          "value": 0.0
         },
         {
           "id": "phi",
           "value": 20.0
         },
         {
+          "id": "phi_inf",
+          "value": 2.4
+        },
+        {
+          "id": "prestressed_bonded",
+          "value": 0.0
+        },
+        {
+          "id": "s",
+          "value": 200.0
+        },
+        {
           "id": "sigma_s",
-          "value": 250.0
+          "value": 200.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "action",
+          "value": "bending"
+        }
+      ]
     },
     {
       "id": "case-lq-04",
@@ -4323,7 +4542,7 @@
         },
         {
           "id": "wk",
-          "value": 0.3
+          "value": 0.08
         }
       ],
       "texts": []
@@ -4366,7 +4585,7 @@
       "numbers": [
         {
           "id": "pm_t_per_m",
-          "value": 2500.0
+          "value": 3500.0
         },
         {
           "id": "pressure",
@@ -4399,7 +4618,7 @@
         },
         {
           "id": "checklist.2",
-          "value": 0.0
+          "value": 1.0
         },
         {
           "id": "checklist.3",
@@ -4465,7 +4684,7 @@
         },
         {
           "id": "rho",
-          "value": 0.002
+          "value": 0.004
         },
         {
           "id": "sigma_n",
@@ -4532,7 +4751,7 @@
       "numbers": [
         {
           "id": "delta_fd",
-          "value": 100000.0
+          "value": 50000.0
         },
         {
           "id": "delta_x",
@@ -4585,6 +4804,14 @@
           "value": 400.0
         },
         {
+          "id": "c2",
+          "value": 400.0
+        },
+        {
+          "id": "circular",
+          "value": 0.0
+        },
+        {
           "id": "d",
           "value": 450.0
         },
@@ -4601,11 +4828,20 @@
           "value": 0.01
         },
         {
+          "id": "sigma_cp",
+          "value": 0.0
+        },
+        {
           "id": "v_ed",
           "value": 200000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "position",
+          "value": "interior"
+        }
+      ]
     },
     {
       "id": "case-p-06",
@@ -4632,6 +4868,14 @@
         {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "footing_c1",
+          "value": 3000.0
+        },
+        {
+          "id": "footing_c2",
+          "value": 3000.0
         },
         {
           "id": "rho_ly",
@@ -4661,6 +4905,14 @@
         {
           "id": "c1",
           "value": 400.0
+        },
+        {
+          "id": "c2",
+          "value": 400.0
+        },
+        {
+          "id": "circular",
+          "value": 0.0
         },
         {
           "id": "d",
@@ -4695,7 +4947,12 @@
           "value": 200000.0
         }
       ],
-      "texts": []
+      "texts": [
+        {
+          "id": "position",
+          "value": "interior"
+        }
+      ]
     },
     {
       "id": "case-st-01",
@@ -4858,10 +5115,14 @@
         },
         {
           "id": "support_dof.0",
-          "value": 1.0
+          "value": 0.0
         },
         {
           "id": "support_dof.1",
+          "value": 1.0
+        },
+        {
+          "id": "support_dof.2",
           "value": 1.0
         },
         {
@@ -4870,6 +5131,10 @@
         },
         {
           "id": "support_node.1",
+          "value": 0.0
+        },
+        {
+          "id": "support_node.2",
           "value": 1.0
         }
       ],
@@ -5022,7 +5287,7 @@
         },
         {
           "id": "phi_m",
-          "value": 200.0
+          "value": 300.0
         },
         {
           "id": "z",
@@ -5216,11 +5481,11 @@
       "numbers": [
         {
           "id": "m_edy",
-          "value": 150000000.0
+          "value": 80000000.0
         },
         {
           "id": "m_edz",
-          "value": 120000000.0
+          "value": 60000000.0
         },
         {
           "id": "m_rdy",
@@ -5300,20 +5565,32 @@
           "value": 210.0
         },
         {
+          "id": "eps_uk",
+          "value": 50.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "fyk",
+          "value": 500.0
         },
         {
           "id": "h",
           "value": 500.0
         },
         {
+          "id": "k",
+          "value": 1.08
+        },
+        {
           "id": "m_edy",
-          "value": 150000000.0
+          "value": 80000000.0
         },
         {
           "id": "m_edz",
-          "value": 120000000.0
+          "value": 60000000.0
         },
         {
           "id": "n_ed",
@@ -5578,6 +5855,14 @@
           "value": 40.0
         },
         {
+          "id": "c2_left",
+          "value": 1000.0
+        },
+        {
+          "id": "c2_right",
+          "value": 1000.0
+        },
+        {
           "id": "d",
           "value": 16.0
         },
@@ -5590,12 +5875,20 @@
           "value": 30.0
         },
         {
+          "id": "gamma_inst",
+          "value": 1.0
+        },
+        {
           "id": "hef",
           "value": 100.0
         },
         {
           "id": "n_ed",
           "value": 20000.0
+        },
+        {
+          "id": "psi_h_nb",
+          "value": 1.0
         }
       ],
       "texts": []
@@ -5643,8 +5936,24 @@
           "value": 1.0
         },
         {
+          "id": "dense_reinforcement",
+          "value": 0.0
+        },
+        {
+          "id": "e_nx",
+          "value": 0.0
+        },
+        {
+          "id": "e_ny",
+          "value": 0.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "gamma_inst",
+          "value": 1.0
         },
         {
           "id": "hef",
@@ -5668,19 +5977,19 @@
         },
         {
           "id": "x_max",
-          "value": 100.0
+          "value": 300.0
         },
         {
           "id": "x_min",
-          "value": -100.0
+          "value": -300.0
         },
         {
           "id": "y_max",
-          "value": 100.0
+          "value": 300.0
         },
         {
           "id": "y_min",
-          "value": -100.0
+          "value": -300.0
         }
       ],
       "texts": [
@@ -5754,8 +6063,24 @@
           "value": 1.0
         },
         {
+          "id": "dense_reinforcement",
+          "value": 0.0
+        },
+        {
+          "id": "e_nx",
+          "value": 0.0
+        },
+        {
+          "id": "e_ny",
+          "value": 0.0
+        },
+        {
           "id": "fck",
           "value": 30.0
+        },
+        {
+          "id": "gamma_inst",
+          "value": 1.0
         },
         {
           "id": "hef",
@@ -5764,6 +6089,22 @@
         {
           "id": "v_ed",
           "value": 10000.0
+        },
+        {
+          "id": "x_max",
+          "value": 300.0
+        },
+        {
+          "id": "x_min",
+          "value": -300.0
+        },
+        {
+          "id": "y_max",
+          "value": 300.0
+        },
+        {
+          "id": "y_min",
+          "value": -300.0
         }
       ],
       "texts": [
@@ -5793,7 +6134,7 @@
         },
         {
           "id": "l_s",
-          "value": 500.0
+          "value": 700.0
         },
         {
           "id": "n_ed_re",

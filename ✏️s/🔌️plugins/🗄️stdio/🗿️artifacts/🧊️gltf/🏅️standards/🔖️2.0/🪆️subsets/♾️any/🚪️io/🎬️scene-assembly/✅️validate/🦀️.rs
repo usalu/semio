@@ -4,7 +4,7 @@
 
 use super::body::{attribute, render_mode};
 use super::{GltfFinding, GltfSeverity};
-use crate::standards::v2_0::subsets::any::io::{declared_decoded_view_bytes, decode_indices, draco_mesh, draco_needed, element_size, is_index_component, json_index, json_member, view_bytes, DracoRefusal, MAX_DECODED_VIEW_BYTES};
+use crate::standards::v2_0::subsets::any::io::{data_uri, decode_indices_with, draco_mesh_with, draco_needed, element_size, is_index_component, json_index, json_member, view_bytes_with, DracoRefusal, GltfReadContext, MAX_DECODED_VIEW_BYTES};
 use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, GltfCameraProjection, GltfComponentType, GltfDocument, GltfJson};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
@@ -51,7 +51,7 @@ impl Report<'_> {
     }
 }
 
-pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>) {
+pub(super) fn validate(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>) {
     let mut report = Report(findings);
     let document = &snapshot.document;
     if !document.asset.version.starts_with("2.") {
@@ -68,18 +68,24 @@ pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>)
     for name in document.extensions_used.iter().filter(|name| !SUPPORTED_EXTENSIONS.contains(&name.as_str()) && !document.extensions_required.contains(name)) {
         report.0.push(GltfFinding::new(GltfSeverity::Info, "unsupported-extension", "/extensionsUsed", &format!("The extension {name} is kept but not shown."), &format!("Die Erweiterung {name} bleibt erhalten, wird aber nicht angezeigt.")));
     }
-    if declared_decoded_view_bytes(document) > MAX_DECODED_VIEW_BYTES {
+    let oversized = reader.decoded_bytes() > MAX_DECODED_VIEW_BYTES;
+    let draco = document.meshes.iter().flat_map(|mesh| &mesh.primitives).any(|primitive| crate::standards::v2_0::subsets::any::io::draco_extension(primitive).is_some());
+    let required = document.extensions_required.iter().any(|name| name == "EXT_meshopt_compression");
+    let missing_fallback = || document.buffer_views.iter().enumerate()
+        .filter(|(_, view)| json_member(view.extensions.as_ref(), "EXT_meshopt_compression").is_some())
+        .any(|(index, _)| crate::standards::v2_0::subsets::any::io::meshopt_core_fallback(document, &snapshot.buffers, index, required).is_none());
+    if oversized && (draco || missing_fallback()) {
         report.error("compressed-data-too-large", "/bufferViews".into(), "The compressed data unpacks to more than can be shown.", "Die komprimierten Daten sind entpackt größer als darstellbar.");
     }
     for (index, buffer) in document.buffers.iter().enumerate() {
         let length = snapshot.buffers.get(index).map_or(0, Vec::len);
-        let fallback = document.buffer_views.iter().any(|view| view.buffer == index && json_member(view.extensions.as_ref(), "EXT_meshopt_compression").is_some()) && json_member(buffer.extensions.as_ref(), "EXT_meshopt_compression").is_some();
+        let fallback = crate::standards::v2_0::subsets::any::io::export::is_absent_required_meshopt_fallback(snapshot, index);
         if length >= buffer.byte_length || fallback {
             continue;
         }
         let pointer = format!("/buffers/{index}");
         match buffer.uri.as_deref() {
-            Some(uri) if uri.starts_with("data:") => report.error("invalid-data-uri", pointer, "The embedded data of the buffer cannot be decoded or is too short.", "Die eingebetteten Daten des Puffers sind nicht lesbar oder zu kurz."),
+            Some(uri) if data_uri::has_scheme(uri) => report.error("invalid-data-uri", pointer, "The embedded data of the buffer cannot be decoded or is too short.", "Die eingebetteten Daten des Puffers sind nicht lesbar oder zu kurz."),
             Some(_) if length == 0 => report.error("unresolved-uri", pointer, "The external buffer file is missing. Open it together with the document.", "Die externe Pufferdatei fehlt. Öffnen Sie sie zusammen mit dem Dokument."),
             _ => report.error("buffer-too-short", pointer, "The buffer holds fewer bytes than it declares.", "Der Puffer enthält weniger Bytes als angegeben."),
         }
@@ -129,7 +135,7 @@ pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>)
                 report.reference(Some(*accessor), accessors, || format!("{pointer}/attributes/{name}"));
             }
             if draco_needed(document, primitive) {
-                if let Err(refusal) = draco_mesh(document, &snapshot.buffers, primitive) {
+                if let Err(refusal) = draco_mesh_with(reader, &snapshot.buffers, primitive) {
                     let code = match refusal {
                         DracoRefusal::Version { .. } | DracoRefusal::Unsupported(_) => "unsupported-draco",
                         DracoRefusal::TooLarge => "compressed-data-too-large",
@@ -159,7 +165,7 @@ pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>)
             }
             for (name, accessor) in primitive.attributes.iter().filter(|(name, _)| name.starts_with("TEXCOORD_")) {
                 let fits = document.accessors.get(*accessor).is_some_and(|accessor| accessor.kind == GltfAccessorType::Vec2 && accessor.count == position.count);
-                if !fits || !super::readable(snapshot, *accessor) {
+                if !fits || !super::readable(reader, snapshot, *accessor) {
                     report.error("unreadable-attribute", format!("{pointer}/attributes/{name}"), "The texture coordinates cannot be read and are shown as zero.", "Die Texturkoordinaten sind nicht lesbar und werden als null angezeigt.");
                 }
             }
@@ -167,7 +173,7 @@ pub(super) fn validate(snapshot: &GltfSnapshot, findings: &mut Vec<GltfFinding>)
                 report.0.push(GltfFinding::new(GltfSeverity::Info, "joint-influences-reduced", format!("{pointer}/attributes/JOINTS_1"), "Vertices are deformed by their four strongest joint influences.", "Eckpunkte werden durch ihre vier stärksten Gelenkeinflüsse verformt."));
             }
             let Some(indices) = primitive.indices.filter(|indices| *indices < accessors) else { continue };
-            match *highest.entry(indices).or_insert_with(|| highest_index(snapshot, indices)) {
+            match *highest.entry(indices).or_insert_with(|| highest_index(reader, snapshot, indices)) {
                 Some(highest) if highest as usize >= position.count => report.error("index-out-of-range", format!("{pointer}/indices"), "An index refers to a vertex that does not exist; affected elements are not shown.", "Ein Index verweist auf einen nicht vorhandenen Eckpunkt; betroffene Elemente werden nicht angezeigt."),
                 Some(_) => {}
                 None => report.error("invalid-indices", format!("{pointer}/indices"), "The indices cannot be read as unsigned integers.", "Die Indizes sind nicht als vorzeichenlose Ganzzahlen lesbar."),
@@ -365,7 +371,7 @@ fn values(document: &GltfDocument, report: &mut Report<'_>) {
 }
 
 /// 🔝️ The largest index of an accessor; plain accessors are scanned in place.
-fn highest_index(snapshot: &GltfSnapshot, index: usize) -> Option<u32> {
+fn highest_index(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, index: usize) -> Option<u32> {
     let document = &snapshot.document;
     let accessor = &document.accessors[index];
     if !is_index_component(accessor.component_type) || accessor.kind != GltfAccessorType::Scalar || accessor.normalized {
@@ -374,11 +380,11 @@ fn highest_index(snapshot: &GltfSnapshot, index: usize) -> Option<u32> {
     match accessor.buffer_view.filter(|_| accessor.sparse.is_none()) {
         Some(view) => {
             let size = accessor.component_type.byte_size();
-            let bytes = view_bytes(document, &snapshot.buffers, view).ok()?;
+            let bytes = view_bytes_with(reader, &snapshot.buffers, view).ok()?;
             let end = accessor.count.checked_mul(size).and_then(|length| length.checked_add(accessor.byte_offset))?;
             Some(bytes.get(accessor.byte_offset..end)?.chunks_exact(size).map(|value| value.iter().rev().fold(0u32, |out, byte| (out << 8) | u32::from(*byte))).max().unwrap_or(0))
         }
-        None => Some(decode_indices(document, &snapshot.buffers, index).ok()?.into_iter().max().unwrap_or(0)),
+        None => Some(decode_indices_with(reader, &snapshot.buffers, index).ok()?.into_iter().max().unwrap_or(0)),
     }
 }
 

@@ -1,0 +1,778 @@
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+index 27ef6ff..6141a31 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts
+@@ -102,19 +102,17 @@ export function nativeImageShardGrowTargetV1(platform:string,rule:Pick<NativeIma
+ export function nativeImageShardCommittedBytesV1(live:NativeImageShardStateV1,root?:number):number{let sum=0;for(const record of live.values())if(root===undefined||record.root===root)sum+=record.capacityBytes;return sum;}
+ /** 📏️ The capacity a shard is born with: as large as the cap, the share of free host space and the room the commitment budget leaves allow (the backing is sparse, so the declared size costs nothing until written, but the declared sizes of one root never add up to more than the budget), never below the key's working set plus headroom. `refused` names why nothing can be born. Pure and language-agnostic. */
+ export function nativeImageShardCapacityV1(platform:string,rule:Pick<NativeImageShardRuleV1,"maximumImageBytes"|"volumeBytes"|"headroomPercent">,facts:Readonly<{needBytes:number;hostFreeBytes:number;budgetRoomBytes?:number;hostRoomBytes?:number}>):Readonly<{capacityBytes:number}|{refused:"cap"|"host-free"|"budget"|"commitment"}>{
+- const cap=alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),least=nativeImageShardWantBytesV1({headroomPercent:0},facts.needBytes);
+- if(least>cap)return{refused:"cap"};
++ const cap=alignDown(nativeImageShardCapBytesV1(platform,rule),protocol.alignBytes),want=nativeImageShardWantBytesV1(rule,facts.needBytes);
++ if(want>cap)return{refused:"cap"};
+  const room=alignDown(Math.max(0,facts.hostFreeBytes-nativeImageHostFloorBytesV1(rule.volumeBytes)),protocol.alignBytes);
+- if(room<least)return{refused:"host-free"};
++ if(room<want)return{refused:"host-free"};
+  const budget=facts.budgetRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.budgetRoomBytes),protocol.alignBytes);
+- if(budget<least)return{refused:"budget"};
++ if(budget<want)return{refused:"budget"};
+  const host=facts.hostRoomBytes===undefined?Infinity:alignDown(Math.max(0,facts.hostRoomBytes),protocol.alignBytes);
+- return host<least?{refused:"commitment"}:{capacityBytes:Math.min(cap,room,budget,host)};
++ return host<want?{refused:"commitment"}:{capacityBytes:Math.min(cap,room,budget,host)};
+ }
+-/** 🪫️ What a `host-free` refusal names, in bytes: what the host has free and protects, the least a birth needs (the working set), what it would take (with headroom) and what is left for it. */
+-export type NativeImageHostFreeV1=Readonly<{hostFreeBytes:number;reserveBytes:number;requiredBytes:number;desiredBytes:number;fittedBytes:number}>;
+ /** 🎯️ The decision for one logical path: the home image, an existing shard, a shard to birth at a capacity, or a refusal (`id-collision`, `shard-limit`, `cap`, `host-free`, `budget`). */
+-export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment";hostFree?:NativeImageHostFreeV1}>;
++export type NativeImageShardDecisionV1=Readonly<{kind:"home"}|{kind:"existing";id:string;key:string;root:number;capacityBytes:number}|{kind:"birth";id:string;key:string;root:number;capacityBytes:number}|{kind:"refused";id:string;key:string;root:number;reason:"id-collision"|"shard-limit"|"cap"|"host-free"|"budget"|"commitment"}>;
+ /** 🎯️ Decides which image holds a logical path. Disabled rules and unsupported platforms always answer home, so the layout before the switchover is the layout of a disabled rule. A `budgetBytes` bounds the declared capacities of the shards of the path's root: a birth that would exceed it is refused (`budget`); a `hostRoomBytes` is the room the host-wide commitment budget leaves over all images of all roots, a birth above it is refused (`commitment`). Pure and language-agnostic. */
+ export function nativeImageShardSelectV1(input:Readonly<{rule:NativeImageShardRuleV1;platform:string;live:NativeImageShardStateV1;path:string;hostFreeBytes:number;budgetBytes?:number;hostRoomBytes?:number}>):NativeImageShardDecisionV1{
+  if(!input.rule.enabled||!nativeImageShardSupportedV1(input.platform))return{kind:"home"};
+@@ -123,12 +121,7 @@ export function nativeImageShardSelectV1(input:Readonly<{rule:NativeImageShardRu
+  if(record!==undefined)return record.key===found.key?{kind:"existing",...shard,capacityBytes:record.capacityBytes}:{kind:"refused",...shard,reason:"id-collision"};
+  if(input.live.size>=protocol.maximumShards)return{kind:"refused",...shard,reason:"shard-limit"};
+  const made=nativeImageShardCapacityV1(input.platform,input.rule,{needBytes:input.rule.roots[found.root]!.needBytes,hostFreeBytes:input.hostFreeBytes,...input.budgetBytes===undefined?{}:{budgetRoomBytes:input.budgetBytes-nativeImageShardCommittedBytesV1(input.live,found.root)},...input.hostRoomBytes===undefined?{}:{hostRoomBytes:input.hostRoomBytes}});
+- return"refused"in made?{kind:"refused",...shard,reason:made.refused,...made.refused==="host-free"?{hostFree:nativeImageHostFreeV1(input.rule,input.rule.roots[found.root]!.needBytes,input.hostFreeBytes)}:{}}:{kind:"birth",...shard,capacityBytes:made.capacityBytes};
+-}
+-/** 🪫️ The detail of a birth the host has no room for. Pure and language-agnostic. */
+-function nativeImageHostFreeV1(rule:NativeImageShardRuleV1,needBytes:number,hostFreeBytes:number):NativeImageHostFreeV1{
+- const reserveBytes=nativeImageHostFloorBytesV1(rule.volumeBytes);
+- return{hostFreeBytes,reserveBytes,requiredBytes:nativeImageShardWantBytesV1({headroomPercent:0},needBytes),desiredBytes:nativeImageShardWantBytesV1(rule,needBytes),fittedBytes:alignDown(Math.max(0,hostFreeBytes-reserveBytes),protocol.alignBytes)};
++ return"refused"in made?{kind:"refused",...shard,reason:made.refused}:{kind:"birth",...shard,capacityBytes:made.capacityBytes};
+ }
+ /** 🗂️ Where one image lives: its directory (`<partition>/s/<id>`), backing, receipt, the logical mount point inside the home mount and the lease resource that guards it alone. The home image is the partition directory itself, mounted at `<directory>/m`. */
+ export type NativeImageShardLayoutV1=Readonly<{id:string;key:string|null;directory:string;image:string;receipt:string;mountPoint:string;leaseResource:string}>;
+@@ -345,18 +338,18 @@ export function createNativeImageShardDarwinLifecycleV1(given:Readonly<{run:Comm
+ export type NativeImageShardLifecycleV1=ReturnType<typeof createNativeImageShardDarwinLifecycleV1>;
+ type LockV1=<T>(body:()=>Promise<T>)=>Promise<T>;
+ /** 🌱️ Makes the image of one logical path exist and be mounted, born lazily: `home` for a path no root claims, the existing shard (mounted again when it is not), or a new one created at its capacity, mounted and logged, all inside `lock` so two commands never birth the same key. The order is log, create, mount: the birth is logged before its first file exists, so a crash leaves a logged shard that `repairNativeImageShardsV1` and `reclaimLeakedNativeImageShardsV1` retire, and a failed or cancelled birth detaches, removes and retires its shard before it rethrows. */
+-export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string;hostFree?:NativeImageHostFreeV1}>>{
++export async function ensureNativeImageShardV1(given:Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;path:string;hostFreeBytes:()=>number;budgetBytes?:()=>number|undefined;hostRoomBytes?:()=>number|undefined;measuredNeedBytes?:()=>number|undefined;now:()=>number;lifecycle:NativeImageShardLifecycleV1;lock:LockV1;check?:()=>void}>):Promise<Readonly<{kind:"home"}|{kind:"existing"|"birth";layout:NativeImageShardLayoutV1;capacityBytes:number}|{kind:"refused";reason:string;key:string}>>{
+  const check=given.check??(()=>{}),home=nativeImageShardHomeLayoutV1(given.directory),budget=given.budgetBytes?.();
+  const hostRoom=()=>given.hostRoomBytes?.();
+  const choose=()=>nativeImageShardSelectV1({rule:given.rule,platform:given.platform,live:nativeImageShardFoldV1(readNativeImageShardLedgerV1(given.directory)),path:given.path,hostFreeBytes:given.hostFreeBytes(),...budget===undefined?{}:{budgetBytes:budget},...hostRoom()===undefined?{}:{hostRoomBytes:hostRoom()!}});
+  const first=choose();check();
+  if(first.kind==="home")return{kind:"home"};
+- if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key,...first.hostFree===undefined?{}:{hostFree:first.hostFree}};
++ if(first.kind==="refused")return{kind:"refused",reason:first.reason,key:first.key};
+  if(first.kind==="existing"){const layout=nativeImageShardLayoutV1(given.directory,{...first,path:nativeImageShardPathV1(given.rule,first.root,first.key)});if(nativeImageShardImagePresentV1(layout)){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:first.capacityBytes};}}
+  return given.lock(async()=>{
+   const again=choose();check();
+   if(again.kind==="home")return{kind:"home"}as const;
+-  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key,...again.hostFree===undefined?{}:{hostFree:again.hostFree}}as const;
++  if(again.kind==="refused")return{kind:"refused",reason:again.reason,key:again.key}as const;
+   const layout=nativeImageShardLayoutV1(given.directory,{...again,path:nativeImageShardPathV1(given.rule,again.root,again.key)});
+   if(again.kind==="existing"){await given.lifecycle.attach(layout,home);return{kind:"existing",layout,capacityBytes:again.capacityBytes}as const;}
+   const capacityBytes=Math.min(again.capacityBytes,nativeImageShardSizedBytesV1(given.platform,given.rule,{needBytes:given.rule.roots[again.root]!.needBytes,...given.measuredNeedBytes?.()===undefined?{}:{measuredBytes:given.measuredNeedBytes()!}}));
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py
+index 129bca7..eafed5d 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🐍️.py
+@@ -27,13 +27,12 @@ def capacity(platform,rule,need,host_free,budget_room=None):
+     cap=min(cap,volume_cap(rule))
+     cap=cap//ALIGN*ALIGN
+     want=max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
+-    least=max(MINIMUM,-(-need//ALIGN)*ALIGN)
+-    if least>cap:return None
++    if want>cap:return None
+     room=max(0,host_free-floor_of(rule))//ALIGN*ALIGN
+-    if room<least:return None
++    if room<want:return None
+     if budget_room is None:return min(cap,room)
+     left=max(0,budget_room)//ALIGN*ALIGN
+-    return "budget" if left<least else min(cap,room,left)
++    return "budget" if left<want else min(cap,room,left)
+ def want(rule,need):
+     return max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
+ def cap_of(platform,rule):
+@@ -61,11 +60,10 @@ def select(rule,platform,live,path,host_free,budget=None):
+     need=rule["roots"][found["root"]]["needBytes"]
+     want=max(MINIMUM,-(-(need*(100+rule["headroomPercent"])//100)//ALIGN)*ALIGN)
+     cap=min(CAPS[platform],rule.get("maximumImageBytes",1<<62),volume_cap(rule))//ALIGN*ALIGN
+-    least=max(MINIMUM,-(-need//ALIGN)*ALIGN)
+-    if least>cap:return {"kind":"refused",**base,"reason":"cap"}
++    if want>cap:return {"kind":"refused",**base,"reason":"cap"}
+     room=None if budget is None else budget-sum(r["capacityBytes"] for r in live if r["root"]==found["root"])
+     c=capacity(platform,rule,need,host_free,room)
+-    if c is None:return {"kind":"refused",**base,"reason":"host-free","hostFree":{"hostFreeBytes":host_free,"reserveBytes":floor_of(rule),"requiredBytes":least,"desiredBytes":want,"fittedBytes":max(0,host_free-floor_of(rule))//ALIGN*ALIGN}}
++    if c is None:return {"kind":"refused",**base,"reason":"host-free","hostFree":{"hostFreeBytes":host_free,"reserveBytes":floor_of(rule),"requiredBytes":want,"desiredBytes":want,"fittedBytes":max(0,host_free-floor_of(rule))//ALIGN*ALIGN}}
+     if c=="budget":return {"kind":"refused",**base,"reason":"budget"}
+     return {"kind":"birth",**base,"capacityBytes":c}
+ def aggregate(rows):
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.json a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.json
+deleted file mode 100644
+index 85c3515..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.json
++++ /dev/null
+@@ -1,84 +0,0 @@
+-{
+-  "$comment": "The one host floor of the image lanes, read by the TypeScript test beside it, by the Rust image-shards test and by the Python oracle in the former.",
+-  "cases": [
+-    {
+-      "name": "a 256 GB host one byte short of the floor and the working set waits",
+-      "volumeBytes": 245107195904,
+-      "hostFreeBytes": 33100654181,
+-      "floorBytes": 24510719590,
+-      "requiredFreeBytes": 34174396006
+-    },
+-    {
+-      "name": "the same host with room for the smallest birth is born in what fits",
+-      "volumeBytes": 245107195904,
+-      "hostFreeBytes": 34174396006,
+-      "floorBytes": 24510719590,
+-      "requiredFreeBytes": 34174396006,
+-      "capacityBytes": 9663676416,
+-      "bornBytes": 9663676416
+-    },
+-    {
+-      "name": "the host that waited on 2026-12-23 with 54801 MiB free births",
+-      "volumeBytes": 245107195904,
+-      "hostFreeBytes": 57463013376,
+-      "floorBytes": 24510719590,
+-      "requiredFreeBytes": 34174396006,
+-      "capacityBytes": 28991029248,
+-      "bornBytes": 17179869184
+-    },
+-    {
+-      "name": "a crate set known to have needed 12 GiB waits one byte short of it",
+-      "volumeBytes": 245107195904,
+-      "hostFreeBytes": 37395621477,
+-      "floorBytes": 24510719590,
+-      "knownBytes": 12884901888,
+-      "requiredFreeBytes": 37395621478,
+-      "capacityBytes": 11811160064
+-    },
+-    {
+-      "name": "a crate set known to have needed 12 GiB is born at no less",
+-      "volumeBytes": 245107195904,
+-      "hostFreeBytes": 37395621478,
+-      "floorBytes": 24510719590,
+-      "knownBytes": 12884901888,
+-      "requiredFreeBytes": 37395621478,
+-      "capacityBytes": 12884901888,
+-      "bornBytes": 12884901888
+-    },
+-    {
+-      "name": "a 1 TB host keeps the bounded floor and waits one byte short of the working set",
+-      "volumeBytes": 999653638144,
+-      "hostFreeBytes": 42949672959,
+-      "floorBytes": 34359738368,
+-      "requiredFreeBytes": 44023414784
+-    },
+-    {
+-      "name": "a 1 TB host is born in the room above the bounded floor",
+-      "volumeBytes": 999653638144,
+-      "hostFreeBytes": 44023414784,
+-      "floorBytes": 34359738368,
+-      "requiredFreeBytes": 44023414784,
+-      "capacityBytes": 9663676416,
+-      "bornBytes": 9663676416
+-    },
+-    {
+-      "name": "EN 1996 test-large, measured 4.64 GiB from an empty lane on 2026-12-23 (5.8 GiB with 25 % headroom, inside the 8 GiB working set), waits one byte short of the floor and the working set",
+-      "volumeBytes": 245107195904,
+-      "floorBytes": 24510719590,
+-      "knownBytes": 4982345728,
+-      "requiredFreeBytes": 34174396006,
+-      "hostFreeBytes": 34174396005,
+-      "capacityBytes": 8589934592
+-    },
+-    {
+-      "name": "the same measured need is born with the smallest birth",
+-      "volumeBytes": 245107195904,
+-      "floorBytes": 24510719590,
+-      "knownBytes": 4982345728,
+-      "requiredFreeBytes": 34174396006,
+-      "hostFreeBytes": 34174396006,
+-      "capacityBytes": 9663676416,
+-      "bornBytes": 9663676416
+-    }
+-  ]
+-}
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.test.ts a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.test.ts
+deleted file mode 100644
+index afc587b..0000000
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.test.ts
++++ /dev/null
+@@ -1,35 +0,0 @@
+-/** 🧱️ One host floor for both clients of the lane images, from the shard protocol, checked against the shared vectors and a Python oracle. @see ./floor.json */
+-import{expect,test}from"bun:test";
+-import{spawnSync}from"node:child_process";
+-import{join}from"node:path";
+-import budget from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🔣️policy.json";
+-import machine from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json";
+-import{laneImageRuleV1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts";
+-import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapacityV1,nativeImageShardSizedBytesV1}from"../../🟦️.ts";
+-import{laneBirthCapacityV1}from"../../../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts";
+-import vectors from"./floor.json";
+-
+-type Row={name:string;volumeBytes:number;hostFreeBytes:number;floorBytes:number;knownBytes?:number;requiredFreeBytes:number;capacityBytes?:number;bornBytes?:number};
+-const rule=budget.partitions.rust.imageShards,need=rule.roots[0]!.needBytes;
+-
+-test("the TypeScript ports rule carries the volume, so both clients keep the same floor and refuse the same births",()=>{
+- for(const row of vectors.cases as Row[]){
+-  const lane=laneImageRuleV1(rule,row.volumeBytes),floor=nativeImageHostFloorBytesV1(lane.volumeBytes),room=nativeImageShardCapacityV1("darwin",lane,{needBytes:need,hostFreeBytes:row.hostFreeBytes});
+-  const known=row.knownBytes??0,requiredBytes=Math.max(need+NATIVE_IMAGE_SHARD_V1.alignBytes,known);
+-  const fitted=laneBirthCapacityV1({wantedBytes:nativeImageShardSizedBytesV1("darwin",lane,{needBytes:need,measuredBytes:known}),hostFreeBytes:row.hostFreeBytes,hostKeepBytes:floor,reservePercent:50,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes,requiredBytes});
+-  expect(floor,row.name).toBe(row.floorBytes);
+-  expect(floor+requiredBytes,row.name).toBe(row.requiredFreeBytes);
+-  expect("capacityBytes" in room?room.capacityBytes:undefined,row.name).toBe(row.capacityBytes);
+-  expect("capacityBytes" in room&&fitted.kind!=="short"?Math.min(fitted.capacityBytes,room.capacityBytes):undefined,row.name).toBe(row.bornBytes);
+-  if(known===0)expect(row.requiredFreeBytes).toBeLessThanOrEqual(Math.min(machine.hostReserveBytes,Math.floor(row.volumeBytes*machine.hostReservePercent/100/machine.alignBytes)*machine.alignBytes));
+- }
+-});
+-
+-test("a Python oracle computes the same floors from the authored protocol",()=>{
+- const oracle=`import json,sys
+-floor=json.load(open(sys.argv[1],encoding="utf8"))["definitions"]["Protocol"]["const"]["volume"]["hostFloor"]
+-print(json.dumps([min(floor["maximumBytes"],max(floor["minimumBytes"],case["volumeBytes"]*floor["basisPoints"]//10000)) for case in json.load(open(sys.argv[2],encoding="utf8"))["cases"]]))`;
+- const run=spawnSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I","-c",oracle,join(import.meta.dir,"../../🧬️schema/🔣️.json"),join(import.meta.dir,"floor.json")],{encoding:"utf8"});
+- expect(run.stderr).toBe("");
+- expect(JSON.parse(run.stdout)).toEqual(vectors.cases.map(row=>row.floorBytes));
+-});
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json
+index 1a9f484..a23ac6f 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "$comment": "Handcrafted inputs; every expected value is the answer of the independent Python oracle (🐍️.py), not of the TypeScript code. hostFree.requiredBytes is the threshold of the refusing check (rows selection pec11e9 and commitment 'a host without room'): a birth fits down and is refused only below the working set; desiredBytes adds the headroom.",
++  "$comment": "Handcrafted inputs; every expected value is the answer of the independent Python oracle (🐍️.py), not of the TypeScript code.",
+   "rule": {
+     "enabled": true,
+     "headroomPercent": 25,
+@@ -242,7 +242,7 @@
+         "hostFree": {
+           "hostFreeBytes": 5368709120,
+           "reserveBytes": 34359738368,
+-          "requiredBytes": 8589934592,
++          "requiredBytes": 10737418240,
+           "desiredBytes": 10737418240,
+           "fittedBytes": 0
+         }
+@@ -483,14 +483,7 @@
+         "key": "pnew1",
+         "kind": "refused",
+         "reason": "host-free",
+-        "root": 0,
+-        "hostFree": {
+-          "hostFreeBytes": 10737418240,
+-          "reserveBytes": 34359738368,
+-          "requiredBytes": 8589934592,
+-          "desiredBytes": 10737418240,
+-          "fittedBytes": 0
+-        }
++        "root": 0
+       }
+     },
+     {
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts
+index 52f1aac..27635cd 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/🟦️.ts
+@@ -447,5 +447,5 @@ test.skipIf(process.platform!=="darwin")("a real shard grows in place: its volum
+ test("the final under-lock refusal reports its own sampled host capacity",async()=>{
+  const directory=mkdtempSync(join(testScratchRootV1("shard"),"facts-"));let reads=0,created=0;
+  const lifecycle={create:async()=>{created++;},attach:async()=>{},detach:async()=>{},retire:async()=>{}} as unknown as NativeImageShardLifecycleV1;
+- try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:32*GiB,requiredBytes:8*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
++ try{const result=await ensureNativeImageShardV1({directory,rule,platform:"darwin",path:"u/l/pfacts",hostFreeBytes:()=>++reads===1?100*GiB:5*GiB,now:()=>1,lifecycle,lock:async body=>body()});expect(result).toEqual({kind:"refused",reason:"host-free",key:"pfacts",hostFree:{hostFreeBytes:5*GiB,reserveBytes:32*GiB,requiredBytes:10*GiB,desiredBytes:10*GiB,fittedBytes:0}});expect(reads).toBe(2);expect(created).toBe(0);}finally{rmSync(directory,{recursive:true,force:true});}
+ });
+diff --git b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json
+index 72da37f..9bbc051 100644
+--- b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json
++++ a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧬️schema/🔣️.json
+@@ -9,10 +9,10 @@
+           "darwin": 34359738368
+         },
+         "volume": {
+-          "description": "Every size that scales with the volume the images live on is a share of that volume in basis points, clamped to an absolute minimum and maximum (the same rule as the host floor of the disk watermark): the largest one image, the budget of all images together and the free bytes the host keeps beside them. A volume that is not known leaves the platform maximum and no floor. `hostFloor` is 10 % of the volume within 16 to 32 GiB (22.75 GiB on a 228 GiB disk, the machine floor there): collection only keeps the host reserve of 18 % free, so a floor near it plus a whole birth is never cleared, and 10 % is the lowest mark at which the watermark still engages. It was 10 % within 16 to 32 GiB until 16 December 2026, then 17.5 % within 16 to 64 GiB from fleet tuning with no incident recorded (about 40 GiB on the 228 GiB disk, where a birth of 16 GiB was refused below 56 GiB free).",
++          "description": "Every size that scales with the volume the images live on is a share of that volume in basis points, clamped to an absolute minimum and maximum (the same rule as the host floor of the disk watermark): the largest one image, the budget of all images together and the free bytes the host keeps beside them. A volume that is not known leaves the platform maximum and no floor.",
+           "imageMaximum": {"basisPoints": 1200, "minimumBytes": 4294967296, "maximumBytes": 137438953472},
+           "imageBudget": {"basisPoints": 3500, "minimumBytes": 25769803776, "maximumBytes": 206158430208},
+-          "hostFloor": {"basisPoints": 1000, "minimumBytes": 17179869184, "maximumBytes": 34359738368},
++          "hostFloor": {"basisPoints": 1750, "minimumBytes": 17179869184, "maximumBytes": 68719476736},
+           "swapReserve": {"ramMultipleBasisPoints": 20000, "maximumBytes": 68719476736},
+           "hostGrowth": {"shareBasisPoints": 5000, "minimumBytes": 8589934592, "maximumBytes": 34359738368, "imageMaximumBytes": 137438953472}
+         },
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+index 0b868df..94903e1 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+@@ -2,7 +2,7 @@ import { refuseCachingV1 } from "../../../../../📖️texts/🟦️.ts";
+ import{existsSync,readdirSync,renameSync}from"node:fs";
+ import {nativeStatfsSyncV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import{dirname,join,sep}from"node:path";
+-import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,nativeImageVolumeBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
++import{NATIVE_IMAGE_SHARD_V1,nativeImageHostFloorBytesV1,nativeImageShardCapBytesV1,createNativeImageShardDarwinLifecycleV1,ensureNativeImageShardV1,measureNativeImageShardFreeV1,measureNativeImageShardV1,nativeImageShardFoldV1,nativeImageShardKeyV1,nativeImageShardSizedBytesV1,nativeImageShardHomeLayoutV1,nativeImageShardLayoutV1,nativeImageShardMountedV1,nativeImageShardWantBytesV1,readNativeImageShardLedgerV1,reclaimLeakedNativeImageShardsV1,repairNativeImageShardsV1,retireNativeImageShardV1,type NativeImageShardLayoutV1,type NativeImageShardLifecycleV1,type NativeImageShardRuleV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+ import{createNativeImageDetachPortV1,createNativeImageExecRunnerV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts";
+ import{growNativeImageShardPlannedV1,nativeImageGrowthPlanV1,nativeImageLaneSizingV1,shrinkNativeImageShardPlannedV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🟦️.ts";
+ import{measureNativeImageCommitmentV1,nativeImageCommitmentDeclarableBytesV1}from"../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧮️commitment/🟦️.ts";
+@@ -18,7 +18,7 @@ const layout=UNIT_CACHE_POLICY_V1.layout;
+ /** 🧩️ What a lane image needs from its world: the partition directory of the image, the shard rule, the platform, the free bytes of the host volume, the free bytes it must keep (`hostFreeFloorBytes`, the machine budget's floor), the largest lane measured so far (`measuredNeedBytes`, what an existing image is stretched to), the sizes of the lanes measured so far (`laneSizes`: a new image is sized from their high percentile instead of the declared need, so a host with less room than the declared need still births one), what an image holds and its host has free (`measure`), the most the declared capacities of the lane images may add up to (`budgetBytes`, the compiler store's share of the machine budget under its host share), what all images of all roots declare in all against the host-wide ceiling (`hostCommitment`, the commitment budget every birth and growth is admitted against), the lifecycle of one shard and the lock that serialises births. */
+ export type LaneImagePortsV1=Readonly<{directory:string;rule:NativeImageShardRuleV1;platform:string;hostFreeBytes():number;hostFreeFloorBytes?():number;budgetBytes?():number|undefined;hostCommitment?():Readonly<{committedBytes:number;ceilingBytes:number}>|undefined;measuredNeedBytes?():number|undefined;laneSizes?():readonly number[];holders?(layout:NativeImageShardLayoutV1):Promise<number>;holderNames?(layout:NativeImageShardLayoutV1):Promise<string>;measure?(layout:NativeImageShardLayoutV1):Readonly<{usedBytes:number;hostFreeBytes:number}>|undefined;now():number;lifecycle:NativeImageShardLifecycleV1;lock:<T>(body:()=>Promise<T>)=>Promise<T>}>;
+ /** 🧭️ What became of the image of one lane: it stays in the home image (`home`, `off`), its image existed (`existing`), was stretched because the need outgrew it (`grown`), was born (`birth`), could not be born (`refused`) or the lifecycle failed (`failed`, the lane then stays home). */
+-export type LaneImageOutcomeV1=Readonly<{kind:"off"|"home"|"existing"|"grown"|"birth"|"refused"|"failed";id?:string;detail?:string;requiredFreeBytes?:number}>;
++export type LaneImageOutcomeV1=Readonly<{kind:"off"|"home"|"existing"|"grown"|"birth"|"refused"|"failed";id?:string;detail?:string}>;
+ 
+ /** 📍️ The partition directory whose home image holds a cache root (`<partition>/m/u`), `undefined` for a root that is no `m/u` of a partition with a home image. Pure apart from the existence check. */
+ export function laneImageDirectoryV1(root:string,exists:(path:string)=>boolean=existsSync):string|undefined{
+@@ -68,7 +68,7 @@ async function ensureLaneImageCoreV1(root:string,id:string,ports:LaneImagePortsV
+    const need=born?.();
+    return need===undefined?undefined:nativeImageShardWantBytesV1(sizedRule,need);
+   };
+-  let birthNow=birthRule,measuredNow=measuredBirth,requiredFreeBytes=0;
++  let birthNow=birthRule,measuredNow=measuredBirth;
+   const cutBirth=():boolean=>{
+    const percent=ports.rule.hostFreeReservePercent,learned=sizing?.needBytes;
+    if(shardId!==undefined||(percent===undefined&&learned===undefined))return true;
+@@ -76,20 +76,20 @@ async function ensureLaneImageCoreV1(root:string,id:string,ports:LaneImagePortsV
+    const hostKeepBytes=Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(birthRule.volumeBytes));
+    const requiredBytes=Math.max(minimumCapacity,learned??0);
+    const fitted=laneBirthCapacityV1({wantedBytes:wanted,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes,reservePercent:percent??100,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes,requiredBytes});
+-   if(fitted.kind==="short"){requiredFreeBytes=laneBirthRequirementV1({wantedBytes:wanted,requiredBytes,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes,reservePercent:percent??100,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes}).targetHostFreeBytes;return false;}
++   if(fitted.kind==="short")return false;
+    if(fitted.capacityBytes<wanted){birthNow={...birthRule,headroomPercent:0,roots:birthRule.roots.map((row,index)=>index===at?{...row,needBytes:fitted.capacityBytes}:row)};measuredNow=undefined;}
+    return true;
+   };
+   const reclaimWant=(wantedBytes:number,requiredBytes:number):number=>laneBirthRequirementV1({wantedBytes,requiredBytes,hostFreeBytes:ports.hostFreeBytes(),hostKeepBytes:Math.max(ports.hostFreeFloorBytes?.()??0,nativeImageHostFloorBytesV1(birthRule.volumeBytes)),reservePercent:ports.rule.hostFreeReservePercent??100,alignBytes:NATIVE_IMAGE_SHARD_V1.alignBytes}).reclaimBytesAboveFloor;
+   if(!cutBirth()){
+    await reclaimIdleLaneImagesForHostFreeV1(root,ports,ports.now(),reclaimWant(Number.MAX_SAFE_INTEGER,Math.max(minimumCapacity,sizing?.needBytes??0)));
+-   if(!cutBirth())return{kind:"refused",id,detail:"host-free",requiredFreeBytes};
++   if(!cutBirth())return{kind:"refused",id,detail:"host-free"};
+   }
+   const birth=()=>ensureNativeImageShardV1({directory:ports.directory,rule:birthNow,platform:ports.platform,path,hostFreeBytes:ports.hostFreeBytes,...ports.budgetBytes===undefined?{}:{budgetBytes:ports.budgetBytes},...ports.hostCommitment===undefined?{}:{hostRoomBytes:()=>laneImageHostRoomBytesV1(ports)},...measuredNow===undefined?{}:{measuredNeedBytes:measuredNow},now:ports.now,lifecycle:ports.lifecycle,lock:ports.lock});
+   let made=await birth();
+   if(made.kind==="refused"&&made.reason==="commitment"&&(await reclaimIdleLaneImageCommitmentV1(root,ports,ports.now())).length>0)made=await birth();
+   if(made.kind==="refused"&&made.reason==="host-free"&&(await reclaimIdleLaneImagesForHostFreeV1(root,ports,ports.now(),reclaimWant(nativeImageShardWantBytesV1(birthRule,birthRule.roots[0]?.needBytes??0),nativeImageShardWantBytesV1(birthRule,birthRule.roots[0]?.needBytes??0)))).length>0)made=await birth();
+-  if(made.kind==="refused")return{kind:"refused",id,detail:made.reason==="commitment"?laneImageCommitmentDetailV1(ports):made.reason,...made.hostFree===undefined?{}:{requiredFreeBytes:made.hostFree.reserveBytes+made.hostFree.requiredBytes}};
++  if(made.kind==="refused")return{kind:"refused",id,detail:made.reason==="commitment"?laneImageCommitmentDetailV1(ports):made.reason};
+   if(made.kind==="home")return{kind:"home",id};
+   const measure=ports.measure;
+   if(made.kind==="existing"&&measure!==undefined){
+@@ -381,18 +381,15 @@ export function laneFullVerdictV1(platform:string,rule:Parameters<typeof nativeI
+  const plan=nativeImageGrowthPlanV1(platform,laneGrowthRuleV1(platform,rule),{capacityBytes:facts.capacityBytes,usedBytes:facts.usedBytes,measuredBytes:Math.max(facts.peakBytes,facts.usedBytes),hostFreeBytes:facts.hostFreeBytes,held:false,...facts.hostKeepBytes===undefined?{}:{hostKeepBytes:facts.hostKeepBytes},...facts.budgetRoomBytes===undefined?{}:{budgetRoomBytes:facts.budgetRoomBytes}});
+  return plan.action==="grow"||plan.action==="wait"?{kind:"grows",targetBytes:plan.targetBytes}:{kind:"capped",reason:plan.reason};
+ }
+-/** 📜️ The rule lane images grow under: the authored rule on the volume that holds them, the twin of the Rust `lane_rule`, so both clients keep the one host floor of the shard protocol.
+- * @see ../../../../../../🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs */
+-export function laneImageRuleV1(rule:NativeImageShardRuleV1,volumeBytes:number|undefined):NativeImageShardRuleV1{return volumeBytes===undefined?rule:Object.freeze({...rule,volumeBytes});}
+ /** 🔌️ The real ports of a cache root, `undefined` when it has no image to shard (another platform, no home image, no budget, a rule that is off). The rule comes from the repository cache budget, read when needed so the lane module never depends on it statically. */
+ export async function laneImagePortsV1(root:string,signal?:AbortSignal,commitmentBytes?:number,affinity?:string):Promise<LaneImagePortsV1|undefined>{
+  if(process.platform!=="darwin")return undefined;
+  const directory=laneImageDirectoryV1(root);if(directory===undefined)return undefined;
+  const marker=[".cache","b","r"].join(sep),at=directory.lastIndexOf(sep+marker),state=machineStateDirectoryV1(),declared=state!==undefined&&directory===join(state,"b","r"),workspace=declared?dirname(state):at>=0&&directory.slice(at+1)===marker?directory.slice(0,at):undefined;if(workspace===undefined)return undefined;
+  try{
+-  const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),rule=repositoryCacheBudgetV1(workspace).partitions.rust.imageShards;
++  const{repositoryCacheBudgetV1}=await import("../../../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{machineHostFloorV1,machinePolicyV1}=await import("../../../../../💾️storage/🧾️ledger/🎚️machine/🟦️.ts"),floor=(total:number)=>machineHostFloorV1(machinePolicyV1(),total),rule=repositoryCacheBudgetV1(workspace).partitions.rust.imageShards;
+   if(rule===undefined||!rule.enabled)return undefined;
+   const run=createNativeImageExecRunnerV1({maxBuffer:8*1048576,timeout:NATIVE_IMAGE_SHARD_V1.commandMilliseconds,...signal===undefined?{}:{signal}});
+-  return Object.freeze({directory,rule:laneImageRuleV1(rule as NativeImageShardRuleV1,nativeImageVolumeBytesV1(dirname(directory))),platform:process.platform,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return Number(row.bavail)*row.bsize;},hostFreeFloorBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return nativeImageHostFloorBytesV1(Number(row.blocks)*row.bsize);},...commitmentBytes===undefined?{}:{budgetBytes:()=>commitmentBytes+laneIdleSlackBytesV1(root,directory,Date.now())},hostCommitment:()=>{const row=measureNativeImageCommitmentV1(dirname(directory));return{committedBytes:row.committedBytes,ceilingBytes:row.ceilingBytes};},measuredNeedBytes:()=>laneMeasuredNeedBytesV1(root,affinity),laneSizes:()=>laneSizesV1(root,affinity),holders:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length,holderNames:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).slice(0,6).map(row=>row.command+" pid "+row.pid).join(", ")||"none",measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes};},now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(root,signal)});
++  return Object.freeze({directory,rule:rule as NativeImageShardRuleV1,platform:process.platform,hostFreeBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return Number(row.bavail)*row.bsize;},hostFreeFloorBytes:()=>{const row=nativeStatfsSyncV1(dirname(directory));return floor(Number(row.blocks)*row.bsize);},...commitmentBytes===undefined?{}:{budgetBytes:()=>commitmentBytes+laneIdleSlackBytesV1(root,directory,Date.now())},hostCommitment:()=>{const row=measureNativeImageCommitmentV1(dirname(directory));return{committedBytes:row.committedBytes,ceilingBytes:row.ceilingBytes};},measuredNeedBytes:()=>laneMeasuredNeedBytesV1(root,affinity),laneSizes:()=>laneSizesV1(root,affinity),holders:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).length,holderNames:async layout=>(await createNativeImageDetachPortV1({cwd:directory,run,sleep:async()=>{}}).holders(layout.mountPoint)).slice(0,6).map(row=>row.command+" pid "+row.pid).join(", ")||"none",measure:layout=>{const row=measureNativeImageShardV1(layout);return row&&{usedBytes:row.usedBytes,hostFreeBytes:row.hostFreeBytes};},now:Date.now,lifecycle:createNativeImageShardDarwinLifecycleV1({run}),lock:laneImageLockV1(root,signal)});
+  }catch{return undefined;}
+ }
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/birth-reclaim.test.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/birth-reclaim.test.ts
+index f6aa8eb..67e2f7d 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/birth-reclaim.test.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/birth-reclaim.test.ts
+@@ -16,8 +16,6 @@ test("a larger explicit minimum reclaims only idle shards and reports an unsatis
+   for(const[id,size]of[["held",20],["idle",10]]as const)appendNativeImageShardEventV1(directory,{type:"born",id,key:id,root:0,path:"u/l/"+id,capacityBytes:size*GiB,atMs:1});
+   expect((await ensureLaneImageV1(root,"pnew0001",ports,world,7.5*GiB)).kind).toBe("birth");expect(calls).toEqual(["idle"]);
+   const stuck={...ports,hostFreeBytes:()=>floor+6*GiB,holders:async()=>1};const refused=await ensureLaneImageV1(root,"pnew0002",stuck,world,7.5*GiB);
+-  expect(refused).toEqual({kind:"refused",id:"pnew0002",detail:"host-free",requiredFreeBytes:floor+9*GiB});
+-  const peak={...stuck,hostFreeBytes:()=>floor+11*GiB,laneSizes:()=>[12*GiB,12*GiB,12*GiB,12*GiB]};
+-  expect(await ensureLaneImageV1(root,"pnew0003",peak,world)).toEqual({kind:"refused",id:"pnew0003",detail:"host-free",requiredFreeBytes:floor+12*GiB});
++  expect(refused.kind).toBe("refused");expect(refused.detail).toBe("host-free");
+  }finally{rmSync(base,{recursive:true,force:true});}
+ });
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🟦️.ts a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🟦️.ts
+index 5e271cc..7617986 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🟦️.ts
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🧪️tests/🟦️.ts
+@@ -73,7 +73,7 @@ test("a lane whose files already live in the home image stays there, nothing is
+ test("a host that cannot hold the image, a rule that is off, a home image that is not mounted and a failing lifecycle all leave the lane in the home image",async()=>{
+  const tight=world(15);
+  const refused=await ensureLaneImageV1(tight.root,"p000001",tight.ports,tight.fake);
+- expect(refused).toMatchObject({kind:"refused",id:"p000001",detail:"host-free"});
++ expect(refused).toEqual({kind:"refused",id:"p000001",detail:"host-free"});
+  expect(tight.calls).toEqual([]);
+  expect((await ensureLaneImageV1(tight.root,"p000001",undefined,tight.fake)).kind).toBe("off");
+  const off=world(100,{enabled:false});
+@@ -198,7 +198,7 @@ test("an explicit free-space minimum sizes a new or quiet compiler lane",async()
+ test("a lane image is sized from the measured lanes: a host with less room than the declared need still births one, a roomy host keeps the preferred size, an existing image grows by its plan and a holder makes it wait",async()=>{
+  const samples=[5*GiB,6*GiB,6*GiB,7*GiB];
+  const poor=world(nativeImageHostFloorBytesV1(rule.volumeBytes!)/GiB+7);
+- expect(await ensureLaneImageV1(poor.root,"p000001",poor.ports,poor.fake)).toMatchObject({kind:"refused",id:"p000001",detail:"host-free"});
++ expect(await ensureLaneImageV1(poor.root,"p000001",poor.ports,poor.fake)).toEqual({kind:"refused",id:"p000001",detail:"host-free"});
+  expect(await ensureLaneImageV1(poor.root,"p000002",{...poor.ports,laneSizes:()=>samples},poor.fake)).toMatchObject({kind:"birth",id:"p000002"});
+  expect(nativeImageShardFoldV1(readNativeImageShardLedgerV1(poor.directory)).get("p000002")!.capacityBytes).toBe(7*GiB);
+  const roomy=world(400);
+@@ -400,5 +400,5 @@ test("a lane image refused for the host floor retires the largest idle lane imag
+  expect(w.calls.filter(call=>call.startsWith("retire"))).toEqual(["retire:old1"]);
+  const live=nativeImageShardFoldV1(readNativeImageShardLedgerV1(w.directory));expect([...live.keys()].sort()).toEqual(["old2","old3","q57d9b5"]);
+  const stuck=world(0),tight:LaneImagePortsV1={...stuck.ports,hostFreeBytes:()=>floor+GiB};
+- expect(await ensureLaneImageV1(stuck.root,"q57d9b5",tight,stuck.fake)).toMatchObject({kind:"refused",id:"q57d9b5",detail:"host-free"});
++ expect(await ensureLaneImageV1(stuck.root,"q57d9b5",tight,stuck.fake)).toEqual({kind:"refused",id:"q57d9b5",detail:"host-free"});
+ });
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+index 46ebcbe..d1b4ae9 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🌱️lane-growth/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! Growth is the plan of the growth twin under the lane rule (never above the platform cap: a lane image above the unmap limit could never return blocks), executed as detach, resize, attach while no process holds the mount; a mount that stays held is waited for a bounded time and then reported with its holders, never silently skipped.
+ //! @see ../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts
+ 
+-use super::{want_bytes, Birth, Layout, Record, append_event, born_event, cap_bytes, critical_host_free_bytes, detach_layout, fold, home_layout, host_floor_bytes, key_of, lifecycle_command, protocol, read_ledger, require_rule, select, shard_layout, sized_bytes, supported, Decision, Event, Flavor};
++use super::{Birth, Layout, Record, append_event, born_event, cap_bytes, critical_host_free_bytes, detach_layout, fold, home_layout, host_floor_bytes, key_of, lifecycle_command, protocol, read_ledger, require_rule, select, shard_layout, sized_bytes, supported, Decision, Event, Flavor};
+ use semio_framework_io_ordered_json::Json;
+ use semio_framework_native_image_shard_growth as growth;
+ use semio_framework_repo_cargo_lanes as lanes;
+@@ -17,7 +17,7 @@ static SPARSE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_s
+ 
+ /// 🧭️ What became of the image of one lane: it has none (`Home`), is as it was (`Existing`), was mounted again (`Mounted`), was born (`Born`), was grown (`Grown`), could not grow for a named reason (`Waiting`, `Failed`) or could not be born because the host has no room for it (`Refused`: the lane waits, it never enters the home image).
+ #[derive(Clone, Debug, PartialEq)]
+-pub enum Outcome { Home, Existing, Mounted, Born { capacity_bytes: i64, wanted_bytes: i64 }, Grown { from_bytes: i64, to_bytes: i64 }, Waiting { reason: String }, Refused { reason: String, required_free_bytes: i64, host_free_bytes: i64 }, Failed { reason: String } }
++pub enum Outcome { Home, Existing, Mounted, Born { capacity_bytes: i64 }, Grown { from_bytes: i64, to_bytes: i64 }, Waiting { reason: String }, Refused { reason: String }, Failed { reason: String } }
+ 
+ /// 🌍️ What the growth reads and does in the world, replaceable in a test: run a program, list the holders of a mount, say whether a path is a mount point, measure the total and free bytes of a volume, sleep and be cancelled.
+ pub trait World {
+@@ -169,13 +169,6 @@ pub fn lane_birth_capacity(wanted_bytes: i64, host_free_bytes: i64, host_keep_by
+     if fitted > 0 && fitted >= smallest { Ok(fitted) } else { Err(available) }
+ }
+ 
+-/// 📐️ The free bytes the host volume must hold for a birth: the working set beside the host floor (`select`), and the smallest birth within the keep and the reserve share (`lane_birth_capacity`). Pure.
+-/// @see ../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🧪️tests/📏️volume/floor.json
+-pub fn lane_birth_required_free(floor_bytes: i64, keep_bytes: i64, working_bytes: i64, smallest_bytes: i64, reserve_percent: i64) -> i64 {
+-    let share = (smallest_bytes * 100 + reserve_percent.max(1) - 1) / reserve_percent.max(1);
+-    (floor_bytes + working_bytes.max(smallest_bytes)).max(keep_bytes + smallest_bytes).max(share)
+-}
+-
+ /// 🏠️ Whether the rule of the rust partition gives every new lane an image of its own on this platform.
+ pub fn lane_images_enabled(platform: &str) -> bool { supported(platform) && POLICY["partitions"]["rust"]["imageShards"]["enabled"].as_bool() == Some(true) }
+ 
+@@ -194,7 +187,7 @@ fn now_ms() -> i64 { i64::try_from(lanes::now_ms()).unwrap_or(i64::MAX) }
+ 
+ /// 🌱️ Gives the lane `id` an image of its own before its first byte is written: the rule decides (`select`), the birth is cut to the host room (`lane_birth_capacity`), the ledger records it, the image is created sparse at its initial extent with the silence seed, stretched to its capacity without writing a byte, described by its receipt and mounted at the logical path of the lane inside the home mount. A refusal for room is `Refused` (the lane waits); a lane that already has files, an unmounted home image or a platform without images is `Home`; every failure removes what the birth made, records the retirement and leaves the lane in the home image as `Failed`.
+ /// @see ../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts (`ensureLaneImageV1`)
+-pub fn birth_lane_image(root: &Path, id: &str, platform: &str, known_bytes: Option<u64>, world: &mut dyn World) -> Outcome {
++pub fn birth_lane_image(root: &Path, id: &str, platform: &str, world: &mut dyn World) -> Outcome {
+     let (Some(mount), Some(directory)) = (root.parent(), root.parent().and_then(Path::parent)) else { return Outcome::Home };
+     if root.file_name().and_then(|name| name.to_str()) != Some("u") || mount.file_name().and_then(|name| name.to_str()) != protocol()["mountDirectory"].as_str() || !lane_images_enabled(platform) { return Outcome::Home; }
+     let Some(partition) = directory.parent() else { return Outcome::Home };
+@@ -209,20 +202,16 @@ pub fn birth_lane_image(root: &Path, id: &str, platform: &str, known_bytes: Opti
+     if live.contains_key(&hit.id) { return Outcome::Home; }
+     let align = protocol()["alignBytes"].as_i64().unwrap_or(1 << 30);
+     let need = rule.roots[hit.root].need_bytes;
+-    let measured = lanes::lane_need_bytes(root, id).max(known_bytes).and_then(|bytes| i64::try_from(bytes).ok());
+-    let keep = host_floor_bytes(&rule).max(i64::try_from(critical_host_free_bytes()).unwrap_or(i64::MAX));
+-    let (sized, reserve) = (sized_bytes(platform, &rule, need, measured), rule.host_free_reserve_percent.unwrap_or(100));
+-    let smallest = PLACEMENT["minimumBirthBytes"].as_i64().unwrap_or(0).min(sized).max((need + align).max(measured.unwrap_or(0)).min(sized));
+-    let required_free_bytes = lane_birth_required_free(host_floor_bytes(&rule), keep, want_bytes(0, need), smallest, reserve);
+-    let refused = |reason: &str| Outcome::Refused { reason: reason.to_owned(), required_free_bytes, host_free_bytes: host_free };
++    let measured = lanes::lane_need_bytes(root, id).and_then(|bytes| i64::try_from(bytes).ok());
+     let allowed = match select(&super::Selection { rule: &rule, platform, live: &live, path: &wanted_path, host_free_bytes: host_free, budget_bytes: None, host_room_bytes: None }) {
+         Decision::Birth { capacity_bytes, .. } => capacity_bytes,
+-        Decision::Refused { reason, .. } => return refused(reason),
++        Decision::Refused { reason, .. } => return Outcome::Refused { reason: reason.to_owned() },
+         Decision::Home | Decision::Existing { .. } => return Outcome::Home,
+     };
+-    let capacity_bytes = match lane_birth_capacity(sized, host_free, keep, reserve, align, (need + align).max(measured.unwrap_or(0))) {
++    let keep = host_floor_bytes(&rule).max(i64::try_from(critical_host_free_bytes()).unwrap_or(i64::MAX));
++    let capacity_bytes = match lane_birth_capacity(sized_bytes(platform, &rule, need, measured), host_free, keep, rule.host_free_reserve_percent.unwrap_or(100), align, need + align) {
+         Ok(fitted) => fitted.min(allowed),
+-        Err(_) => return refused("host-free"),
++        Err(_) => return Outcome::Refused { reason: "host-free".to_owned() },
+     };
+     let event = match born_event(&Birth { rule: &rule, platform, live: &live, key: &hit.key, root: hit.root, capacity_bytes, at_ms: now_ms(), budget_bytes: None, host_room_bytes: None }) {
+         Ok(event) => event,
+@@ -232,7 +221,7 @@ pub fn birth_lane_image(root: &Path, id: &str, platform: &str, known_bytes: Opti
+     let layout = shard_layout(&text, &Record { id: hit.id.clone(), key: hit.key.clone(), root: hit.root as i64, path: path.clone(), capacity_bytes }, Flavor::host());
+     if let Err(reason) = append_event(directory, &event) { return Outcome::Failed { reason }; }
+     match create_image(&layout, capacity_bytes, platform, world) {
+-        Ok(()) => Outcome::Born { capacity_bytes, wanted_bytes: sized },
++        Ok(()) => Outcome::Born { capacity_bytes },
+         Err(reason) => {
+             let _ = world.detach(&layout);
+             world.remove_tree(Path::new(&layout.directory));
+@@ -270,9 +259,9 @@ fn create_image(layout: &Layout, capacity_bytes: i64, platform: &str, world: &mu
+ }
+ 
+ /// 🌱️ Makes the image of the lane `id` ready before a build enters it: the image of a lane that has one is mounted again and grown ([`ensure_lane_image`]), a lane without files and without an image is born one ([`birth_lane_image`]), a lane whose files live in the home image stays there.
+-pub fn prepare_lane_image(root: &Path, id: &str, platform: &str, wait_milliseconds: u64, known_bytes: Option<u64>, world: &mut dyn World) -> Outcome {
++pub fn prepare_lane_image(root: &Path, id: &str, platform: &str, wait_milliseconds: u64, world: &mut dyn World) -> Outcome {
+     match ensure_lane_image(root, id, platform, wait_milliseconds, world) {
+-        Outcome::Home => birth_lane_image(root, id, platform, known_bytes, world),
++        Outcome::Home => birth_lane_image(root, id, platform, world),
+         other => other,
+     }
+ }
+@@ -283,11 +272,8 @@ pub fn report_text(lane: &str, outcome: &Outcome) -> Option<String> {
+     match outcome {
+         Outcome::Grown { from_bytes, to_bytes } => Some(format!("[repo cargo] lane {lane}: its image grew from {} GiB to {} GiB before the build / Lane {lane}: ihr Image wuchs vor dem Build von {} GiB auf {} GiB", gib(*from_bytes), gib(*to_bytes), gib(*from_bytes), gib(*to_bytes))),
+         Outcome::Mounted => Some(format!("[repo cargo] lane {lane}: its image was mounted again / Lane {lane}: ihr Image wurde wieder eingehängt")),
+-        Outcome::Born { capacity_bytes, wanted_bytes } => {
+-            let (cut_en, cut_de) = if capacity_bytes < wanted_bytes { (format!(", smaller than the {} GiB wanted because the host has no more room", gib(*wanted_bytes)), format!(", kleiner als die gewünschten {} GiB, weil der Host nicht mehr Platz hat", gib(*wanted_bytes))) } else { (String::new(), String::new()) };
+-            Some(format!("[repo cargo] lane {lane}: born with an image of its own of {} GiB on the host volume{cut_en} / Lane {lane}: mit einem eigenen Image von {} GiB auf dem Host-Volume geboren{cut_de}", gib(*capacity_bytes), gib(*capacity_bytes)))
+-        }
+-        Outcome::Refused { reason, required_free_bytes, host_free_bytes } => Some(format!("[repo cargo] lane {lane} waits: the host volume has no room for an image of its own ({reason}): it needs {} GiB free and has {} GiB; it never enters the home image / Lane {lane} wartet: das Host-Volume hat keinen Platz für ein eigenes Image ({reason}): nötig sind {} GiB frei, frei sind {} GiB; sie betritt das Home-Image nie", gib(*required_free_bytes), gib(*host_free_bytes), gib(*required_free_bytes), gib(*host_free_bytes))),
++        Outcome::Born { capacity_bytes } => Some(format!("[repo cargo] lane {lane}: born with an image of its own of {} GiB on the host volume / Lane {lane}: mit einem eigenen Image von {} GiB auf dem Host-Volume geboren", gib(*capacity_bytes), gib(*capacity_bytes))),
++        Outcome::Refused { reason } => Some(format!("[repo cargo] lane {lane} waits: the host volume has no room for an image of its own ({reason}); it never enters the home image / Lane {lane} wartet: das Host-Volume hat keinen Platz für ein eigenes Image ({reason}); sie betritt das Home-Image nie")),
+         Outcome::Waiting { reason } => Some(format!("[repo cargo] lane {lane} is near its image capacity and its image does not grow: {reason}; processes holding the lane (a shell inside it) keep it from being resized / Lane {lane} ist nahe an der Kapazität ihres Images und das Image wächst nicht: {reason}; Prozesse, die die Lane halten (eine Shell darin), verhindern die Größenänderung")),
+         Outcome::Failed { reason } => Some(format!("[repo cargo] lane {lane}: growing its image failed ({reason}); the lane stays as it is / Lane {lane}: das Wachsen ihres Images scheiterte ({reason}); die Lane bleibt wie sie ist")),
+         Outcome::Home | Outcome::Existing => None,
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+index 35978d5..961b981 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs
+@@ -49,10 +49,7 @@ pub fn volume_scaled_bytes(node: &Value, total_bytes: Option<i64>) -> i64 {
+ }
+ 
+ /// 🧱️ The free bytes the host keeps beside the images: the declared share of the volume, none while the volume is unknown.
+-pub fn host_floor_bytes(rule: &Rule) -> i64 {
+-    static FLOOR: LazyLock<Value> = LazyLock::new(|| serde_json::from_str::<Value>(semio_framework_native_image_shard_growth::SHARD_SCHEMA).expect("shard protocol")["definitions"]["Protocol"]["const"]["volume"]["hostFloor"].take());
+-    rule.volume_bytes.map_or(0, |total| volume_scaled_bytes(&FLOOR, Some(total)))
+-}
++pub fn host_floor_bytes(rule: &Rule) -> i64 { rule.volume_bytes.map_or(0, |total| volume_scaled_bytes(&protocol()["volume"]["hostFloor"], Some(total))) }
+ 
+ /// 💤️ The bytes the host keeps for swap beside the images: a multiple of its memory within the declared maximum, 0 while the memory is unknown.
+ pub fn swap_reserve_bytes(ram_bytes: Option<i64>) -> i64 {
+@@ -282,27 +279,23 @@ pub type Refusal = &'static str;
+ /// 📏️ The capacity a shard is born with, or the reason it cannot be born.
+ pub fn capacity(platform: &str, rule: &Rule, need_bytes: i64, host_free_bytes: i64, budget_room_bytes: Option<i64>, host_room_bytes: Option<i64>) -> Result<i64, Refusal> {
+     let cap = align_down(rule_cap_bytes(platform, rule), align());
+-    let least = want_bytes(0, need_bytes);
+-    if least > cap { return Err("cap"); }
++    let want = want_bytes(rule.headroom_percent, need_bytes);
++    if want > cap { return Err("cap"); }
+     let room = align_down((host_free_bytes - host_floor_bytes(rule)).max(0), align());
+-    if room < least { return Err("host-free"); }
++    if room < want { return Err("host-free"); }
+     let budget = budget_room_bytes.map_or(UNBOUNDED, |left| align_down(left.max(0), align()));
+-    if budget < least { return Err("budget"); }
++    if budget < want { return Err("budget"); }
+     let host = host_room_bytes.map_or(UNBOUNDED, |left| align_down(left.max(0), align()));
+-    if host < least { Err("commitment") } else { Ok(cap.min(room).min(budget).min(host)) }
++    if host < want { Err("commitment") } else { Ok(cap.min(room).min(budget).min(host)) }
+ }
+ 
+-/// 🪫️ What a `host-free` refusal names, in bytes; the twin of `NativeImageHostFreeV1`.
+-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub struct HostFree { pub host_free_bytes: i64, pub reserve_bytes: i64, pub required_bytes: i64, pub desired_bytes: i64, pub fitted_bytes: i64 }
+-
+ /// 🎯️ The decision for one logical path.
+ #[derive(Clone, Debug, PartialEq)]
+ pub enum Decision {
+     Home,
+     Existing { id: String, key: String, root: usize, capacity_bytes: i64 },
+     Birth { id: String, key: String, root: usize, capacity_bytes: i64 },
+-    Refused { id: String, key: String, root: usize, reason: Refusal, host_free: Option<HostFree> },
++    Refused { id: String, key: String, root: usize, reason: Refusal },
+ }
+ 
+ impl Decision {
+@@ -312,11 +305,7 @@ impl Decision {
+             Decision::Home => serde_json::json!({"kind": "home"}),
+             Decision::Existing { id, key, root, capacity_bytes } => serde_json::json!({"kind": "existing", "id": id, "key": key, "root": root, "capacityBytes": capacity_bytes}),
+             Decision::Birth { id, key, root, capacity_bytes } => serde_json::json!({"kind": "birth", "id": id, "key": key, "root": root, "capacityBytes": capacity_bytes}),
+-            Decision::Refused { id, key, root, reason, host_free } => {
+-                let mut value = serde_json::json!({"kind": "refused", "id": id, "key": key, "root": root, "reason": reason});
+-                if let Some(detail) = host_free { value["hostFree"] = serde_json::json!({"hostFreeBytes": detail.host_free_bytes, "reserveBytes": detail.reserve_bytes, "requiredBytes": detail.required_bytes, "desiredBytes": detail.desired_bytes, "fittedBytes": detail.fitted_bytes}); }
+-                value
+-            }
++            Decision::Refused { id, key, root, reason } => serde_json::json!({"kind": "refused", "id": id, "key": key, "root": root, "reason": reason}),
+         }
+     }
+ }
+@@ -330,17 +319,13 @@ pub fn select(input: &Selection) -> Decision {
+     let Some(found) = key_of(&input.rule.roots, input.path) else { return Decision::Home };
+     let KeyHit { root, key, id } = found;
+     if let Some(record) = input.live.get(&id) {
+-        return if record.key == key { Decision::Existing { id, key, root, capacity_bytes: record.capacity_bytes } } else { Decision::Refused { id, key, root, reason: "id-collision", host_free: None } };
++        return if record.key == key { Decision::Existing { id, key, root, capacity_bytes: record.capacity_bytes } } else { Decision::Refused { id, key, root, reason: "id-collision" } };
+     }
+-    if input.live.len() as i64 >= number(protocol(), "maximumShards") { return Decision::Refused { id, key, root, reason: "shard-limit", host_free: None }; }
++    if input.live.len() as i64 >= number(protocol(), "maximumShards") { return Decision::Refused { id, key, root, reason: "shard-limit" }; }
+     let room = input.budget_bytes.map(|budget| budget - committed_bytes(input.live, Some(root as i64)));
+     match capacity(input.platform, input.rule, input.rule.roots[root].need_bytes, input.host_free_bytes, room, input.host_room_bytes) {
+         Ok(capacity_bytes) => Decision::Birth { id, key, root, capacity_bytes },
+-        Err(reason) => {
+-            let (need, floor) = (input.rule.roots[root].need_bytes, host_floor_bytes(input.rule));
+-            let host_free = (reason == "host-free").then(|| HostFree { host_free_bytes: input.host_free_bytes, reserve_bytes: floor, required_bytes: want_bytes(0, need), desired_bytes: want_bytes(input.rule.headroom_percent, need), fitted_bytes: align_down((input.host_free_bytes - floor).max(0), align()) });
+-            Decision::Refused { id, key, root, reason, host_free }
+-        }
++        Err(reason) => Decision::Refused { id, key, root, reason },
+     }
+ }
+ 
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🐍️lane-birth.py a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🐍️lane-birth.py
+index fcd936e..819828b 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🐍️lane-birth.py
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🐍️lane-birth.py
+@@ -1,5 +1,5 @@
+ """Independent oracle of the birth of a lane image: recomputes every expected value of `🧫️fixtures/lane-birth.json` from its inputs and the authored numbers (shards.json protocol, budget policy, lane placement policy); exits non-zero on any difference.
+-usage: python3 🐍️lane-birth.py <fixture> <shards.json> <policy.json> <placement.json> <image shard schema.json>"""
++usage: python3 🐍️lane-birth.py <fixture> <shards.json> <policy.json> <placement.json>"""
+ import json, sys
+ 
+ GIB = 1 << 30
+@@ -10,7 +10,7 @@ rule = policy["partitions"]["rust"]["imageShards"]
+ need = rule["roots"][0]["needBytes"]
+ align = protocol["alignBytes"]
+ cap = protocol["maximumImageBytes"]["darwin"]
+-floor_rule = json.load(open(sys.argv[5], encoding="utf8"))["definitions"]["Protocol"]["const"]["volume"]["hostFloor"]
++floor_rule = protocol["volume"]["hostFloor"]
+ 
+ 
+ def host_floor(volume):
+@@ -28,12 +28,12 @@ def birth(case):
+     floor = host_floor(volume)
+     sized = min(cap // align * align, want(max(need, case.get("measuredBytes") or 0)))
+     room = max(0, free - floor) // align * align
+-    if room < -(-need // align) * align:
++    if room < want(need):
+         return {"kind": "refused", "reason": "host-free"}
+     keep = max(floor, relief["criticalHostFreeBytes"])
+     available = max(0, min(free - keep, free * rule["hostFreeReservePercent"] // 100))
+     fitted = min(sized, available // align * align)
+-    smallest = max(min(placement["minimumBirthBytes"], sized), min(max(need + align, case.get("measuredBytes") or 0), sized))
++    smallest = max(min(placement["minimumBirthBytes"], sized), min(need + align, sized))
+     if fitted <= 0 or fitted < smallest:
+         return {"kind": "refused", "reason": "host-free"}
+     return {"kind": "born", "capacityBytes": min(fitted, cap // align * align, room)}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+index 1afcede..127a070 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🦀️.rs
+@@ -558,11 +558,11 @@ fn the_birth_of_a_lane_image_equals_the_independent_oracle() {
+             std::fs::create_dir_all(&paths.base).unwrap();
+             std::fs::write(paths.size, json!({"bytes": bytes}).to_string()).unwrap();
+         }
+-        let outcome = lane_growth::birth_lane_image(&root, "p000001", "darwin", None, &mut world);
++        let outcome = lane_growth::birth_lane_image(&root, "p000001", "darwin", &mut world);
+         let want = &case["expected"];
+         match want["kind"].as_str().unwrap() {
+             "born" => {
+-                assert!(matches!(outcome, lane_growth::Outcome::Born { capacity_bytes, .. } if capacity_bytes == want["capacityBytes"].as_i64().unwrap()), "{}: {outcome:?}", case["name"]);
++                assert_eq!(outcome, lane_growth::Outcome::Born { capacity_bytes: want["capacityBytes"].as_i64().unwrap() }, "{}", case["name"]);
+                 assert_eq!(world.commands, ["hdiutil create", "hdiutil resize", "diskutil image"], "{}", case["name"]);
+                 assert_eq!(world.seeded, 1);
+                 let live = fold(&read_ledger(&directory).unwrap()).unwrap();
+@@ -574,7 +574,7 @@ fn the_birth_of_a_lane_image_equals_the_independent_oracle() {
+                 assert!(world.directories.iter().any(|path| path.ends_with("m/u/l/p000001")), "{:?}", world.directories);
+             }
+             "refused" => {
+-                assert!(matches!(&outcome, lane_growth::Outcome::Refused { reason, .. } if reason == want["reason"].as_str().unwrap()), "{}: {outcome:?}", case["name"]);
++                assert_eq!(outcome, lane_growth::Outcome::Refused { reason: want["reason"].as_str().unwrap().to_owned() }, "{}", case["name"]);
+                 assert!(world.commands.is_empty() && read_ledger(&directory).unwrap().is_empty(), "{}", case["name"]);
+             }
+             _ => {
+@@ -592,7 +592,7 @@ fn a_failed_birth_removes_what_it_made_records_the_retirement_and_leaves_the_lan
+     let (partition, root) = (directory.parent().unwrap().to_path_buf(), directory.join("m").join("u"));
+     let mut world = BirthWorld::new(&partition, &directory, 926 << 30, 98 << 30);
+     world.fail = Some("create");
+-    let outcome = lane_growth::prepare_lane_image(&root, "p000002", "darwin", 0, None, &mut world);
++    let outcome = lane_growth::prepare_lane_image(&root, "p000002", "darwin", 0, &mut world);
+     assert!(matches!(&outcome, lane_growth::Outcome::Failed { reason } if reason.contains("create refused")), "{outcome:?}");
+     assert!(world.removed.iter().any(|path| path.ends_with("s/p000002")));
+     let events = read_ledger(&directory).unwrap();
+@@ -632,35 +632,3 @@ fn the_enabled_budget_policy_is_a_closed_shard_rule_of_the_lane_root() {
+     assert_eq!(key_of(&rule.roots, "u/l/p1f1f8").map(|hit| hit.id), Some("p1f1f8".to_owned()));
+     assert!(key_of(&rule.roots, "u/sealed").is_none() && key_of(&rule.roots, "cargo").is_none());
+ }
+-
+-#[test]
+-fn both_clients_keep_one_host_floor_and_a_refusal_names_the_free_bytes_it_needs() {
+-    let fixture = read(image().join("🧩️shard/🧪️tests/📏️volume/floor.json"));
+-    let machine = read(framework().join("🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json"));
+-    let number = |value: &Value| value.as_i64().expect("number");
+-    for case in fixture["cases"].as_array().unwrap() {
+-        let (volume, free) = (number(&case["volumeBytes"]), number(&case["hostFreeBytes"]));
+-        let rule = require_rule(&lane_growth::lane_rule("darwin", volume)).unwrap();
+-        let (need, floor) = (rule.roots[0].need_bytes, host_floor_bytes(&rule));
+-        assert_eq!(floor, number(&case["floorBytes"]), "{}", case["name"]);
+-        let least = want_bytes(0, need);
+-        let known = case["knownBytes"].as_i64().unwrap_or(0);
+-        let smallest = (need + (1 << 30)).max(known);
+-        assert_eq!(lane_growth::lane_birth_required_free(floor, floor, least, smallest, 50), number(&case["requiredFreeBytes"]), "{}", case["name"]);
+-        let sized = sized_bytes("darwin", &rule, need, Some(known));
+-        let born = capacity("darwin", &rule, need, free, None, None).ok().and_then(|room| lane_growth::lane_birth_capacity(sized, free, floor, 50, 1 << 30, smallest).ok().map(|fitted| fitted.min(room)));
+-        assert_eq!(born, case["bornBytes"].as_i64(), "{}", case["name"]);
+-        assert_eq!(capacity("darwin", &rule, need, free, None, None).ok(), case["capacityBytes"].as_i64(), "{}", case["name"]);
+-        let reserve = number(&machine["hostReserveBytes"]).min(volume * number(&machine["hostReservePercent"]) / 100 / number(&machine["alignBytes"]) * number(&machine["alignBytes"]));
+-        assert!(number(&case["requiredFreeBytes"]) <= reserve, "{}: a birth asks for more than collection keeps free", case["name"]);
+-        if case["bornBytes"].is_null() {
+-            let directory = scratch("lane-birth-threshold").join("r");
+-            let (partition, root) = (directory.parent().unwrap().to_path_buf(), directory.join("m").join("u"));
+-            std::fs::create_dir_all(root.join("l")).unwrap();
+-            let mut world = BirthWorld::new(&partition, &directory, volume, free);
+-            let outcome = lane_growth::birth_lane_image(&root, "p000003", "darwin", case["knownBytes"].as_u64(), &mut world);
+-            assert!(matches!(&outcome, lane_growth::Outcome::Refused { required_free_bytes, .. } if *required_free_bytes == number(&case["requiredFreeBytes"])), "{}: {outcome:?}", case["name"]);
+-            let _ = std::fs::remove_dir_all(directory.parent().unwrap());
+-        }
+-    }
+-}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/lane-birth.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/lane-birth.json
+index c0c436a..c3c1061 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/lane-birth.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧪️tests/🧫️fixtures/lane-birth.json
+@@ -33,7 +33,7 @@
+    "name": "a host below the floor and the wanted capacity refuses the birth",
+    "input": {
+     "volumeBytes": 994284929024,
+-    "hostFreeBytes": 41875931136,
++    "hostFreeBytes": 75161927680,
+     "occupied": false,
+     "homeMounted": true
+    },
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
+index c2b15db..1aa50d0 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🧬️schema/shards.json
+@@ -22,6 +22,11 @@
+       "minimumBytes": 25769803776,
+       "maximumBytes": 206158430208
+      },
++     "hostFloor": {
++      "basisPoints": 1750,
++      "minimumBytes": 17179869184,
++      "maximumBytes": 68719476736
++     },
+      "swapReserve": {
+       "ramMultipleBasisPoints": 20000,
+       "maximumBytes": 68719476736
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
+index f7d2ede..ae71b61 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs
+@@ -1254,13 +1254,6 @@ pub fn lane_need_bytes(root: &Path, id: &str) -> Option<u64> {
+     peak.into_iter().chain(size).max()
+ }
+ 
+-/// 📏️ The recorded peak of the crate set of a build in a workspace (`lane.peaks`), for a lane that is not entered yet and so has no record of its own; `None` without evidence.
+-pub fn recorded_peak_bytes(root: &Path, workspace: Option<&Path>, crates: &[String]) -> Option<u64> {
+-    let key = affinity(workspace.map(workspace_key).as_deref(), Some(&crate_key(crates)))?;
+-    let peaks: serde_json::Map<String, Value> = serde_json::from_slice(&std::fs::read(root.join(layout("peaks"))).ok()?).ok()?;
+-    peaks.get(&key).and_then(Value::as_u64)
+-}
+-
+ /// 📈️ Raises the recorded peak of the crate set of a lane to `bytes` (`lane.peaks`, never lowers it), the evidence a lane born after this one is sized from; best effort, a lane without a crate set or a write that fails records nothing. The twin of `recordLanePeakV1`.
+ /// @see ../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts
+ pub fn record_lane_peak(root: &Path, id: &str, bytes: u64) {
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+index 75bb83a..08ca164 100644
+--- b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -469,13 +469,12 @@ pub(super) fn place(store: &Path, root: &Path, cargo: &[String], fresh: bool, co
+         lanes::Report::Pool { text } => eprintln!("{text}"),
+     };
+     let (mut waited, mut reported): (Option<Instant>, Option<Instant>) = (None, None);
+-    let known = lanes::recorded_peak_bytes(&cache, Some(root), &crates);
+     let mut declared = WaitDeclaration::of_this_process();
+     let patience = std::time::Duration::from_millis(crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"]["returnMilliseconds"].as_u64().expect("return patience"));
+     let port = || port_for(&|name| std::env::var(name).ok(), crate::repo_cli::capacity_observation::checkout::bound()).ok();
+     loop {
+         let mut prepare = |id: &str| -> std::io::Result<()> {
+-            let outcome = images::prepare_lane_image(&cache, id, PLATFORM, 5_000, known, &mut images::Host { cancelled });
++            let outcome = images::prepare_lane_image(&cache, id, PLATFORM, 5_000, &mut images::Host { cancelled });
+             let text = images::report_text(id, &outcome);
+             if let Some(text) = text.as_deref() { eprintln!("{text}"); }
+             match outcome {

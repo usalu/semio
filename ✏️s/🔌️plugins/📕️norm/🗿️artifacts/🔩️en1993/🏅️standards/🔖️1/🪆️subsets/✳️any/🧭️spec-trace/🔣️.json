@@ -187,6 +187,7 @@
   "V-904",
   "V-905",
   "V-906",
+  "V-907",
   "V-453"
  ],
  "items": [
@@ -229,8 +230,8 @@
     ]
    },
    "description": {
-    "en": "Table 3.1 rows for t <= 40 mm (S235, S275, S355, S450), ndp.en1993.v-010.1 unverified",
-    "de": "Zeilen der Tabelle 3.1 für t <= 40 mm (S235, S275, S355, S450), ndp.en1993.v-010.1 ungeprüft"
+    "en": "All grades of Table 3.1 up to 40 mm and from 40 to 80 mm, ndp.en1993.v-010.1 unverified",
+    "de": "Alle Güten der Tabelle 3.1 bis 40 mm und von 40 bis 80 mm, ndp.en1993.v-010.1 ungeprüft"
    }
   },
   {
@@ -313,12 +314,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-1.5.2.alpha"
+     "en1993.1-1.5.2.alpha",
+     "en1993.1-1.5.2.horne"
     ]
    },
    "description": {
-    "en": "Elastic critical load factor alpha_cr per 5.2.1, realised as the storey check en1993.1-1.5.2.alpha",
-    "de": "Elastischer Verzweigungslastfaktor alpha_cr nach 5.2.1, umgesetzt als Geschossnachweis en1993.1-1.5.2.alpha"
+    "en": "Elastic critical load factor alpha_cr per 5.2.1, realised as the storey check en1993.1-1.5.2.alpha; the validity limits of the approximate alpha_cr (roof slope, beam axial force) are the check en1993.1-1.5.2.horne; the clause numbers were not read in print",
+    "de": "Elastischer Verzweigungslastfaktor alpha_cr nach 5.2.1, umgesetzt als Geschossnachweis en1993.1-1.5.2.alpha; die Gültigkeitsgrenzen des genäherten alpha_cr (Dachneigung, Riegelnormalkraft) sind der Nachweis en1993.1-1.5.2.horne; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -343,12 +345,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-1.5.2.frame"
+     "en1993.1-1.5.2.frame",
+     "en1993.1-1.5.2.member",
+     "en1993.1-1.5.2.second-order"
     ]
    },
    "description": {
-    "en": "Selection of global and local second-order effects per 5.2.2(5)/(6), realised as the frame bar check en1993.1-1.5.2.frame",
-    "de": "Wahl globaler und lokaler Einflüsse nach Theorie II. Ordnung gemäß 5.2.2(5)/(6), umgesetzt als Rahmenstabnachweis en1993.1-1.5.2.frame"
+    "en": "Selection of global and local second-order effects per 5.2.2(5)/(6), realised as the frame bar check en1993.1-1.5.2.frame; the cross-section and the member under the second-order forces of the frame are the checks en1993.1-1.5.2.second-order and en1993.1-1.5.2.member; the clause numbers were not read in print",
+    "de": "Wahl globaler und lokaler Einflüsse nach Theorie II. Ordnung gemäß 5.2.2(5)/(6), umgesetzt als Rahmenstabnachweis en1993.1-1.5.2.frame; Querschnitt und Stab unter den Schnittgrößen des Rahmens nach Theorie II. Ordnung sind die Nachweise en1993.1-1.5.2.second-order und en1993.1-1.5.2.member; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -455,8 +459,8 @@
     ]
    },
    "description": {
-    "en": "Plastic global analysis conditions (5.6) as a gate for members with plastic analysis: class 1 at the hinge, the restraint at the hinge location (restraint row with hingeToRestraint) and the stable length L_m of 6.3.5.3 (Eq. 6.67); the gate check en1993.5.6.plastic takes the larger of the class and the distance over L_m, without a hinge distance it is not applicable; the rotation capacity of 5.6(3) beyond class 1 and stiffeners at the hinge are not modelled; the ductility gate en1993.5.6.ductility requires f_u/f_y, the elongation and eps_u of the material (V-011) and offers the elastic analysis as remedy",
-    "de": "Voraussetzungen der plastischen Schnittgrößenermittlung (5.6) als Prüftor für Bauteile mit plastischer Berechnung: Klasse 1 am Gelenk, Halterung an der Gelenkstelle (Halterungszeile mit hingeToRestraint) und stabile Länge L_m nach 6.3.5.3 (Gl. 6.67); der Nachweis en1993.5.6.plastic nimmt das Größere aus Klasse und Abstand über L_m, ohne Gelenkabstand ist er nicht anwendbar; die Rotationskapazität nach 5.6(3) jenseits von Klasse 1 und Steifen am Gelenk sind nicht abgebildet; das Duktilitätstor en1993.5.6.ductility verlangt f_u/f_y, Bruchdehnung und eps_u des Werkstoffs (V-011) und bietet die elastische Berechnung als Abhilfe"
+    "en": "Plastic global analysis conditions (5.6) as a gate for members with plastic analysis: class 1 at the hinge, the restraint at the hinge location (restraint row with the distance from the hinge) and the stable length L_m of 6.3.5.3 (Eq. 6.67); the gate check en1993.5.6.plastic takes the larger of the class and the distance over L_m, without a hinge distance it is not applicable; the rotation capacity of 5.6(3) beyond class 1 and stiffeners at the hinge are not modelled; the ductility gate en1993.5.6.ductility requires f_u/f_y, the elongation and eps_u of the material (V-011) and offers the elastic analysis as remedy",
+    "de": "Voraussetzungen der plastischen Schnittgrößenermittlung (5.6) als Prüftor für Bauteile mit plastischer Berechnung: Klasse 1 am Gelenk, Halterung an der Gelenkstelle (Halterungszeile mit dem Abstand vom Gelenk) und stabile Länge L_m nach 6.3.5.3 (Gl. 6.67); der Nachweis en1993.5.6.plastic nimmt das Größere aus Klasse und Abstand über L_m, ohne Gelenkabstand ist er nicht anwendbar; die Rotationskapazität nach 5.6(3) jenseits von Klasse 1 und Steifen am Gelenk sind nicht abgebildet; das Duktilitätstor en1993.5.6.ductility verlangt f_u/f_y, Bruchdehnung und eps_u des Werkstoffs (V-011) und bietet die elastische Berechnung als Abhilfe"
    }
   },
   {
@@ -558,7 +562,8 @@
     "kind": "check",
     "checks": [
      "en1993.6.2.6.av",
-     "en1993.sections.param",
+     "en1993.sections.param.*",
+     "en1993.sections.param.fe",
      "en1993.6.2.4.n"
     ]
    },
@@ -604,12 +609,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.6.2.5.my"
+     "en1993.6.2.5.my",
+     "en1993.6.2.5.mz"
     ]
    },
    "description": {
-    "en": "Bending resistance Mc,Rd = Wpl fy/γM0 (class 1, 2), Wel,min fy/γM0 (class 3) and Weff,min fy/γM0 (class 4) with shear-reduced and class-dependent modulus (6.2.5). Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.",
-    "de": "Biegetragfähigkeit Mc,Rd = Wpl fy/γM0 (Klasse 1, 2), Wel,min fy/γM0 (Klasse 3) und Weff,min fy/γM0 (Klasse 4) mit querkraftabgemindertem und klassenabhängigem Widerstandsmoment (6.2.5). Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft."
+    "en": "Bending resistance Mc,Rd = Wpl fy/γM0 (class 1, 2), Wel,min fy/γM0 (class 3) and Weff,min fy/γM0 (class 4) with shear-reduced and class-dependent modulus (6.2.5). Class 4 member resistance rows use estimated effective properties and are unverified pending a complete effective-section assessment.; bending about the weak axis is the check en1993.6.2.5.mz; the clause numbers were not read in print",
+    "de": "Biegetragfähigkeit Mc,Rd = Wpl fy/γM0 (Klasse 1, 2), Wel,min fy/γM0 (Klasse 3) und Weff,min fy/γM0 (Klasse 4) mit querkraftabgemindertem und klassenabhängigem Widerstandsmoment (6.2.5). Widerstandszeilen für Bauteile der Klasse 4 verwenden geschätzte wirksame Querschnittswerte und sind bis zum vollständigen Nachweis ungeprüft.; Biegung um die schwache Achse ist der Nachweis en1993.6.2.5.mz; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -1089,12 +1095,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-1.6.4.chord"
+     "en1993.1-1.6.4.chord",
+     "en1993.1-1.6.4.outline"
     ]
    },
    "description": {
-    "en": "General requirements for built-up compression members per 6.4.1, realised as the check en1993.1-1.6.4.chord",
-    "de": "Allgemeine Anforderungen an mehrteilige Druckstäbe nach 6.4.1, umgesetzt als Nachweis en1993.1-1.6.4.chord"
+    "en": "General requirements for built-up compression members per 6.4.1, realised as the check en1993.1-1.6.4.chord; the torsion constants of the chord outline are the informative row en1993.1-1.6.4.outline; the clause numbers were not read in print",
+    "de": "Allgemeine Anforderungen an mehrteilige Druckstäbe nach 6.4.1, umgesetzt als Nachweis en1993.1-1.6.4.chord; die Torsionskennwerte der Gurtkontur sind die informative Zeile en1993.1-1.6.4.outline; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -1168,8 +1175,8 @@
     ]
    },
    "description": {
-    "en": "Floor natural frequency f1 = π/(2L²) √(EI/m) ≥ 3 Hz (7.2.3) for a simply supported beam under uniform load with mass from permanent actions",
-    "de": "Eigenfrequenz der Decke f1 = π/(2L²) √(EI/m) ≥ 3 Hz (7.2.3) für einen einfeldrigen Balken unter Gleichlast mit Masse aus ständigen Einwirkungen"
+    "en": "Floor natural frequency f1 = π/(2L²) √(EI/m) (7.2.3), reported without a limit because EN 1993-1-1 leaves the vibration criterion to the project, for a simply supported beam under uniform load with mass from permanent actions",
+    "de": "Eigenfrequenz der Decke f1 = π/(2L²) √(EI/m) (7.2.3), ohne Grenzwert angegeben, weil EN 1993-1-1 das Schwingungskriterium dem Projekt überlässt, für einen einfeldrigen Balken unter Gleichlast mit Masse aus ständigen Einwirkungen"
    }
   },
   {
@@ -1685,8 +1692,8 @@
     ]
    },
    "description": {
-    "en": "stress history (stressHistory, MPa) counted by the ASTM three-point rainflow of clauses::fatigue_fire::rainflow into the blocks of the Palmgren-Miner sum when the spectrum is empty; oracle: independent ASTM E1049 implementation (the third-party libraries rainflow and fatpack are not installed)",
-    "de": "Spannungsgeschichte (stressHistory, MPa) wird, wenn das Spektrum leer ist, mit dem ASTM-Drei-Punkt-Rainflow aus clauses::fatigue_fire::rainflow in die Blöcke der Palmgren-Miner-Summe gezählt; Orakel: unabhängige ASTM-E1049-Implementierung (die Fremdbibliotheken rainflow und fatpack sind nicht installiert)"
+    "en": "stress history (in MPa) counted by the ASTM three-point rainflow of clauses::fatigue_fire::rainflow into the blocks of the Palmgren-Miner sum when the spectrum is empty; oracle: independent ASTM E1049 implementation (the third-party libraries rainflow and fatpack are not installed)",
+    "de": "Spannungsgeschichte (in MPa) wird, wenn das Spektrum leer ist, mit dem ASTM-Drei-Punkt-Rainflow aus clauses::fatigue_fire::rainflow in die Blöcke der Palmgren-Miner-Summe gezählt; Orakel: unabhängige ASTM-E1049-Implementierung (die Fremdbibliotheken rainflow und fatpack sind nicht installiert)"
    }
   },
   {
@@ -2183,12 +2190,16 @@
     "kind": "check",
     "checks": [
      "en1993.1-3.cf",
-     "en1993.1-3.6.1."
+     "en1993.1-3.6.1.5",
+     "en1993.1-3.6.1.7",
+     "en1993.1-3.6.1.9",
+     "en1993.1-3.6.1.11",
+     "en1993.1-3.section.fe"
     ]
    },
    "description": {
-    "en": "Axial tension and compression resistance of cold-formed members per 6.1.2, realised by the checks en1993.1-3.cf and en1993.1-3.6.1.",
-    "de": "Zug- und Drucktragfähigkeit kaltgeformter Bauteile nach 6.1.2, umgesetzt durch die Nachweise en1993.1-3.cf und en1993.1-3.6.1."
+    "en": "Axial tension and compression resistance of cold-formed members per 6.1.2, realised by the checks en1993.1-3.cf and en1993.1-3.6.1.; the torsion constants of the section are the informative row en1993.1-3.section.fe (section 5.1); the clause numbers were not read in print",
+    "de": "Zug- und Drucktragfähigkeit kaltgeformter Bauteile nach 6.1.2, umgesetzt durch die Nachweise en1993.1-3.cf und en1993.1-3.6.1.; die Torsionskennwerte des Querschnitts sind die informative Zeile en1993.1-3.section.fe (Abschnitt 5.1); die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2372,8 +2383,8 @@
     ]
    },
    "description": {
-    "en": "Stainless steel fire resistance as the load ratio μ0 against the reduction factor k_0.2p,θ at the design temperature, with k_E,θ and k_u,θ interpolated from the registry table (grade 1.4301 only), realised as the check en1993.1-4.fire (unverified table)",
-    "de": "Brandwiderstand nichtrostenden Stahls als Lastgrad μ0 gegen den Abminderungsfaktor k_0,2p,θ bei der Bemessungstemperatur, mit k_E,θ und k_u,θ aus der Registertabelle interpoliert (nur Güte 1.4301), umgesetzt als Nachweis en1993.1-4.fire (ungeprüfte Tabelle)"
+    "en": "Stainless steel fire resistance as the load ratio μ0 against the reduction factor k_0.2p,θ at the higher of the entered and the calculated temperature, with k_E,θ and k_u,θ interpolated from the registry table (grade 1.4301 only), realised as the check en1993.1-4.fire (unverified table)",
+    "de": "Brandwiderstand nichtrostenden Stahls als Lastgrad μ0 gegen den Abminderungsfaktor k_0,2p,θ beim höheren Wert aus eingegebener und berechneter Temperatur, mit k_E,θ und k_u,θ aus der Registertabelle interpoliert (nur Güte 1.4301), umgesetzt als Nachweis en1993.1-4.fire (ungeprüfte Tabelle)"
    }
   },
   {
@@ -2521,8 +2532,7 @@
     "kind": "check",
     "checks": [
      "en1993.1-5.9.2",
-     "en1993.1-5.9.3",
-     "en1993.1-5.9."
+     "en1993.1-5.9.3"
     ]
    },
    "description": {
@@ -2623,17 +2633,19 @@
   },
   {
    "id": "V-376",
-   "clause": "EN 1993",
+   "clause": "EN 1993-1-5 Annex A, C, D",
    "entity": "platedPanels",
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-5.D.shear"
+     "en1993.1-5.D.shear",
+     "en1993.1-5.A.",
+     "en1993.1-5.C."
     ]
    },
    "description": {
-    "en": "Annex D corrugated webs wired in v4; Annex A stiffened-plate k_sigma,p, B and C stay open: the chart and table values are not verifiable in the repo; partial not-modelled: Annexes A to D of EN 1993-1-5 (reduced stress extension, FE, orthotropic plate, corrugated webs) belong to the EN 1993 v4 work package",
-    "de": "Anhang D Wellstegträger in v4 angebunden; Anhang A k_sigma,p ausgesteifter Platten, B und C bleiben offen: die Diagramm- und Tabellenwerte sind im Repository nicht prüfbar; teilweise nicht modelliert: Anhänge A bis D von EN 1993-1-5 (Vergleichsspannungserweiterung, FE, orthotrope Platte, Wellstege) gehören zum Arbeitspaket EN 1993 v4"
+    "en": "Annexes of EN 1993-1-5: the critical stress of a plate with one or two stiffeners (Annex A.2) is the check en1993.1-5.A, the entered finite element load factor (Annex C) the check en1993.1-5.C, and the shear resistance of corrugated webs (Annex D) the check en1993.1-5.D.shear; the k_sigma,p charts of Annex A.1 and Annex B are not encoded; the clause numbers were not read in print",
+    "de": "Anhänge von EN 1993-1-5: die kritische Spannung eines Blechs mit einer oder zwei Steifen (Anhang A.2) ist der Nachweis en1993.1-5.A, der eingegebene FE-Lastfaktor (Anhang C) der Nachweis en1993.1-5.C und die Schubtragfähigkeit von Wellstegen (Anhang D) der Nachweis en1993.1-5.D.shear; die k_sigma,p-Diagramme aus Anhang A.1 und Anhang B sind nicht hinterlegt; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2644,12 +2656,13 @@
     "kind": "check",
     "checks": [
      "en1993.1-6.shell",
-     "en1993.1-6.8.5.int"
+     "en1993.1-6.8.5.int",
+     "en1993.1-6.6.2.vm"
     ]
    },
    "description": {
-    "en": "Shell limit states LS1 to LS4 and reference resistance method per EN 1993-1-6 section 8, realised by the shell checks en1993.1-6.shell and en1993.1-6.8.5.int",
-    "de": "Grenzzustände LS1 bis LS4 von Schalen und Referenztragfähigkeitsverfahren nach EN 1993-1-6 Abschnitt 8, umgesetzt durch die Schalennachweise en1993.1-6.shell und en1993.1-6.8.5.int"
+    "en": "Shell limit states LS1 to LS4 and reference resistance method per EN 1993-1-6 section 8, realised by the shell checks en1993.1-6.shell and en1993.1-6.8.5.int; the plastic limit state LS1 by stress design (section 6.2) is the check en1993.1-6.6.2.vm; the clause numbers were not read in print",
+    "de": "Grenzzustände LS1 bis LS4 von Schalen und Referenztragfähigkeitsverfahren nach EN 1993-1-6 Abschnitt 8, umgesetzt durch die Schalennachweise en1993.1-6.shell und en1993.1-6.8.5.int; der plastische Grenzzustand LS1 mit Spannungsnachweis (Abschnitt 6.2) ist der Nachweis en1993.1-6.6.2.vm; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2659,12 +2672,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-6.8.5.x"
+     "en1993.1-6.8.5.x",
+     "en1993.1-6.8.5.theta",
+     "en1993.1-6.8.5.tau"
     ]
    },
    "description": {
-    "en": "Shell buckling limit state LS3 by the reference resistance method per 8.5, realised as the shell check en1993.1-6.8.5.x",
-    "de": "Grenzzustand LS3 Schalenbeulen nach dem Referenztragfähigkeitsverfahren gemäß 8.5, umgesetzt als Schalennachweis en1993.1-6.8.5.x"
+    "en": "Shell buckling limit state LS3 by the reference resistance method per 8.5, realised as the shell check en1993.1-6.8.5.x; circumferential and shear buckling are the checks en1993.1-6.8.5.theta and en1993.1-6.8.5.tau; the clause numbers were not read in print",
+    "de": "Grenzzustand LS3 Schalenbeulen nach dem Referenztragfähigkeitsverfahren gemäß 8.5, umgesetzt als Schalennachweis en1993.1-6.8.5.x; Umfangs- und Schubbeulen sind die Nachweise en1993.1-6.8.5.theta und en1993.1-6.8.5.tau; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2692,12 +2707,13 @@
     "kind": "check",
     "checks": [
      "en1993.4-1.5.2.ph",
-     "en1993.4-1.silo"
+     "en1993.4-1.silo",
+     "en1993.4-1.5.2.nx"
     ]
    },
    "description": {
-    "en": "Silo shell design under wall friction loads per EN 1993-4-1, realised by the checks en1993.4-1.5.2.ph and en1993.4-1.silo",
-    "de": "Bemessung von Silowänden unter Wandreibungslasten nach EN 1993-4-1, umgesetzt durch die Nachweise en1993.4-1.5.2.ph und en1993.4-1.silo"
+    "en": "Silo shell design under wall friction loads per EN 1993-4-1, realised by the checks en1993.4-1.5.2.ph and en1993.4-1.silo; the meridional compression of the wall is the check en1993.4-1.5.2.nx (section 5.3); the clause numbers were not read in print",
+    "de": "Bemessung von Silowänden unter Wandreibungslasten nach EN 1993-4-1, umgesetzt durch die Nachweise en1993.4-1.5.2.ph und en1993.4-1.silo; der Meridiandruck der Wand ist der Nachweis en1993.4-1.5.2.nx (Abschnitt 5.3); die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2752,12 +2768,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.3-1.5.lambda"
+     "en1993.3-1.5.lambda",
+     "en1993.3-1.tower.*",
+     "en1993.3-1.tower.nm"
     ]
    },
    "description": {
-    "en": "Effective slenderness of lattice tower members per EN 1993-3-1, realised as the check en1993.3-1.5.lambda",
-    "de": "Wirksame Schlankheit von Gittermaststäben nach EN 1993-3-1, umgesetzt als Nachweis en1993.3-1.5.lambda"
+    "en": "Effective slenderness of lattice tower members per EN 1993-3-1, realised as the check en1993.3-1.5.lambda; leg buckling and tension (section 6.3) and bending with axial force (EN 1993-1-1, 6.2.9) are the checks en1993.3-1.tower and en1993.3-1.tower.nm; the clause numbers were not read in print",
+    "de": "Wirksame Schlankheit von Gittermaststäben nach EN 1993-3-1, umgesetzt als Nachweis en1993.3-1.5.lambda; Knicken und Zug des Stiels (Abschnitt 6.3) sowie Biegung mit Normalkraft (EN 1993-1-1, 6.2.9) sind die Nachweise en1993.3-1.tower und en1993.3-1.tower.nm; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2784,12 +2802,13 @@
     "kind": "check",
     "checks": [
      "en1993.1-11.6.2.cable",
-     "en1993.1-11.6.2"
+     "en1993.1-11.6.2",
+     "en1993.1-11.tc"
     ]
    },
    "description": {
-    "en": "Resistance of cables and wire ropes with partial factor gamma_R per EN 1993-1-11, realised by the checks en1993.1-11.6.2.cable and en1993.1-11.6.2",
-    "de": "Tragfähigkeit von Seilen und Drahtseilen mit Teilsicherheitsbeiwert gamma_R nach EN 1993-1-11, umgesetzt durch die Nachweise en1993.1-11.6.2.cable und en1993.1-11.6.2"
+    "en": "Resistance of cables and wire ropes with partial factor gamma_R per EN 1993-1-11, realised by the checks en1993.1-11.6.2.cable and en1993.1-11.6.2; every tension component under its combined force is the check en1993.1-11.tc (section 6.2); the clause numbers were not read in print",
+    "de": "Tragfähigkeit von Seilen und Drahtseilen mit Teilsicherheitsbeiwert gamma_R nach EN 1993-1-11, umgesetzt durch die Nachweise en1993.1-11.6.2.cable und en1993.1-11.6.2; jedes Zugglied unter seiner kombinierten Kraft ist der Nachweis en1993.1-11.tc (Abschnitt 6.2); die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2799,12 +2818,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-8.3.6.rod"
+     "en1993.1-8.3.6.rod",
+     "en1993.1-8.3.13.pin.*",
+     "en1993.1-8.3.13.pinb"
     ]
    },
    "description": {
-    "en": "Tension resistance of threaded rods and pin joints per EN 1993-1-11 and 1-8, realised as the check en1993.1-8.3.6.rod",
-    "de": "Zugtragfähigkeit von Gewindestäben und Bolzenverbindungen nach EN 1993-1-11 und 1-8, umgesetzt als Nachweis en1993.1-8.3.6.rod"
+    "en": "Tension resistance of threaded rods and pin joints per EN 1993-1-11 and 1-8, realised as the check en1993.1-8.3.6.rod; pin and bearing of a clevis connection are the checks en1993.1-8.3.13.pin and en1993.1-8.3.13.pinb (EN 1993-1-8, 3.13); the clause numbers were not read in print",
+    "de": "Zugtragfähigkeit von Gewindestäben und Bolzenverbindungen nach EN 1993-1-11 und 1-8, umgesetzt als Nachweis en1993.1-8.3.6.rod; Bolzen und Lochleibung eines Gabelkopfs sind die Nachweise en1993.1-8.3.13.pin und en1993.1-8.3.13.pinb (EN 1993-1-8, 3.13); die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2814,12 +2835,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.5.5.2.m"
+     "en1993.5.5.2.m",
+     "en1993.5.comp",
+     "en1993.5.drive"
     ]
    },
    "description": {
-    "en": "Steel piling sections with interlock shear transfer reduction per EN 1993-5, realised as the check en1993.5.5.2.m",
-    "de": "Stahlspundbohlen mit Abminderung der Schubübertragung in den Schlössern nach EN 1993-5, umgesetzt als Nachweis en1993.5.5.2.m"
+    "en": "Steel piling sections with interlock shear transfer reduction per EN 1993-5, realised as the check en1993.5.5.2.m; bearing piles in compression (section 5.3) and the driving stress (section 2.7) are the checks en1993.5.comp and en1993.5.drive; the limit 0.9 f_y is unverified; the clause numbers were not read in print",
+    "de": "Stahlspundbohlen mit Abminderung der Schubübertragung in den Schlössern nach EN 1993-5, umgesetzt als Nachweis en1993.5.5.2.m; Tragpfähle unter Druck (Abschnitt 5.3) und die Rammspannung (Abschnitt 2.7) sind die Nachweise en1993.5.comp und en1993.5.drive; die Grenze 0,9 f_y ist unverifiziert; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2829,13 +2852,18 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.2.9.5",
-     "en1993.2.9.4"
+     "en1993.2.9.5.*",
+     "en1993.2.9.5.deck",
+     "en1993.2.9.4.deck.t",
+     "en1993.2.9.4.trough.t",
+     "en1993.2.9.4.trough.span",
+     "en1993.2.fat",
+     "en1993.2.int"
     ]
    },
    "description": {
-    "en": "Steel bridges per EN 1993-2 with γM0 = 1.0, γM1 = 1.1, γM2 = 1.25 and the plate girder rules of 1-5; deck minima and wheel strip fatigue wired in v4",
-    "de": "Stahlbrücken nach EN 1993-2 mit γM0 = 1,0, γM1 = 1,1, γM2 = 1,25 und den Plattenträgerregeln aus 1-5; Fahrbahnplatten-Mindestwerte und Radstreifen-Ermüdung in v4 angebunden"
+    "en": "Steel bridges per EN 1993-2 with γM0 = 1.0, γM1 = 1.1, γM2 = 1.25 and the plate girder rules of 1-5; deck minima and wheel strip fatigue wired in v4; the damage-equivalent stress range (section 9.5) and the interaction of axial force and bending (section 6.2) are the checks en1993.2.fat and en1993.2.int; the troughs between the cross beams are not verified, en1993.2.9.4.trough.span reports that the entered spacing is not used; the clause numbers were not read in print",
+    "de": "Stahlbrücken nach EN 1993-2 mit γM0 = 1,0, γM1 = 1,1, γM2 = 1,25 und den Plattenträgerregeln aus 1-5; Fahrbahnplatten-Mindestwerte und Radstreifen-Ermüdung in v4 angebunden; die schädigungsäquivalente Schwingbreite (Abschnitt 9.5) und die Interaktion aus Normalkraft und Biegung (Abschnitt 6.2) sind die Nachweise en1993.2.fat und en1993.2.int; die Tröge zwischen den Querträgern sind nicht nachgewiesen, en1993.2.9.4.trough.span meldet, dass der eingegebene Abstand nicht verwendet wird; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2846,12 +2874,13 @@
     "kind": "check",
     "checks": [
      "en1993.6.5.7.vm",
-     "en1993.6.9.fat"
+     "en1993.6.9.fat",
+     "en1993.6.crane"
     ]
    },
    "description": {
-    "en": "Crane supporting structures under wheel loads per EN 1993-6, realised by the checks en1993.6.5.7.vm and en1993.6.9.fat",
-    "de": "Kranbahnträger unter Radlasten nach EN 1993-6, umgesetzt durch die Nachweise en1993.6.5.7.vm und en1993.6.9.fat"
+    "en": "Crane supporting structures under wheel loads per EN 1993-6, realised by the checks en1993.6.5.7.vm and en1993.6.9.fat; the local vertical stress of the web (section 5.7.1) is the check en1993.6.crane; the clause numbers were not read in print",
+    "de": "Kranbahnträger unter Radlasten nach EN 1993-6, umgesetzt durch die Nachweise en1993.6.5.7.vm und en1993.6.9.fat; die örtliche Vertikalspannung des Stegs (Abschnitt 5.7.1) ist der Nachweis en1993.6.crane; die Abschnittsnummern wurden nicht im Druck gelesen"
    }
   },
   {
@@ -2861,12 +2890,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1993.1-10.t"
+     "en1993.1-10.t",
+     "en1993.1-10.plate"
     ]
    },
    "description": {
-    "en": "Brittle fracture avoidance per EN 1993-1-10 2.1 and Table 2.1: the check en1993.1-10.t.<member> compares the larger flange or web thickness with t_max by grade and sub-grade at T_Ed = T_md + dT_r + dT_sigma + dT_R + dT_eps,dot + dT_eps,cf (members carry T_md, the shifts and the cold forming radius); Table 2.1 is registered cell by cell for S235 to S460 and their sub-grades (JR/J0/J2/K2, N/NL, M/ML, Q/QL/QL1), the three stress levels 0.75/0.50/0.25 f_y(t) and T_Ed +10 to -50 C as unverified registry rows ndp.en1993.1-10.t21.<grade>-<sub-grade>.r<level>.t<T>: only the 49 cells of the 0.75 column of S235 JR/J0/J2 and S355 JR/J0/J2/K2 carry a number (from memory), every other cell is Unset and needs the printed table; t_max is interpolated linearly in T_Ed and between the stress columns bracketing sigma_Ed/f_y(t), a missing lower column or a ratio below 0.25 falls back on the next-higher-stress column (conservative, stated in the explanation), a ratio above 0.75, T_Ed below -50 C or no transcribed column is not applicable; the member diagram toughness:<member> plots t_max over T_Ed with the design point (T_Ed, t); a failing member carries a 3D failure glyph and label, plated panels carry no grade and are not checked",
-    "de": "Sprödbruchvermeidung nach EN 1993-1-10 2.1 und Tabelle 2.1: der Nachweis en1993.1-10.t.<Bauteil> vergleicht die größere Flansch- oder Stegdicke mit t_max nach Güte und Gütegruppe bei T_Ed = T_md + dT_r + dT_sigma + dT_R + dT_eps,dot + dT_eps,cf (Bauteile führen T_md, die Zuschläge und den Kaltumformradius); Tabelle 2.1 ist zellenweise für S235 bis S460 und ihre Gütegruppen (JR/J0/J2/K2, N/NL, M/ML, Q/QL/QL1), die drei Spannungsniveaus 0,75/0,50/0,25 f_y(t) und T_Ed +10 bis -50 C als ungeprüfte Registerzeilen ndp.en1993.1-10.t21.<Güte>-<Gütegruppe>.r<Niveau>.t<T> hinterlegt: nur die 49 Zellen der Spalte 0,75 von S235 JR/J0/J2 und S355 JR/J0/J2/K2 tragen einen Zahlenwert (aus dem Gedächtnis), jede andere Zelle ist Unset und braucht die gedruckte Tabelle; t_max wird linear in T_Ed und zwischen den das Verhältnis sigma_Ed/f_y(t) einschließenden Spannungsspalten interpoliert, eine fehlende untere Spalte oder ein Verhältnis unter 0,25 fällt auf die nächsthöhere Spannungsspalte zurück (konservativ, in der Erklärung genannt), ein Verhältnis über 0,75, T_Ed unter -50 C oder keine übertragene Spalte ist nicht anwendbar; das Bauteildiagramm toughness:<Bauteil> zeigt t_max über T_Ed mit dem Bemessungspunkt (T_Ed, t); ein nicht bestandenes Bauteil trägt ein 3D-Versagenszeichen mit Beschriftung, Bleche tragen keine Güte und werden nicht geprüft"
+    "en": "Brittle fracture avoidance per EN 1993-1-10 2.1 and Table 2.1: the check en1993.1-10.t.<member> compares the larger flange or web thickness with t_max by grade and sub-grade at T_Ed = T_md + dT_r + dT_sigma + dT_R + dT_eps,dot + dT_eps,cf (members carry T_md, the shifts and the cold forming radius); Table 2.1 is registered cell by cell for S235 to S460 and their sub-grades (JR/J0/J2/K2, N/NL, M/ML, Q/QL/QL1), the three stress levels 0.75/0.50/0.25 f_y(t) and T_Ed +10 to -50 C as unverified registry rows ndp.en1993.1-10.t21.<grade>-<sub-grade>.r<level>.t<T>: only the 49 cells of the 0.75 column of S235 JR/J0/J2 and S355 JR/J0/J2/K2 carry a number (from memory), every other cell is Unset and needs the printed table; t_max is interpolated linearly in T_Ed and between the stress columns bracketing sigma_Ed/f_y(t), a missing lower column or a ratio below 0.25 falls back on the next-higher-stress column (conservative, stated in the explanation), a ratio above 0.75, T_Ed below -50 C or no transcribed column is not applicable; the member diagram toughness:<member> plots t_max over T_Ed with the design point (T_Ed, t); a failing member carries a 3D failure glyph and label, en1993.1-10.plate.<panel> does the same for a plated panel with its own grade, sub-grade and T_Ed in the 0.75 column, and stays open while the grade is not given",
+    "de": "Sprödbruchvermeidung nach EN 1993-1-10 2.1 und Tabelle 2.1: der Nachweis en1993.1-10.t.<Bauteil> vergleicht die größere Flansch- oder Stegdicke mit t_max nach Güte und Gütegruppe bei T_Ed = T_md + dT_r + dT_sigma + dT_R + dT_eps,dot + dT_eps,cf (Bauteile führen T_md, die Zuschläge und den Kaltumformradius); Tabelle 2.1 ist zellenweise für S235 bis S460 und ihre Gütegruppen (JR/J0/J2/K2, N/NL, M/ML, Q/QL/QL1), die drei Spannungsniveaus 0,75/0,50/0,25 f_y(t) und T_Ed +10 bis -50 C als ungeprüfte Registerzeilen ndp.en1993.1-10.t21.<Güte>-<Gütegruppe>.r<Niveau>.t<T> hinterlegt: nur die 49 Zellen der Spalte 0,75 von S235 JR/J0/J2 und S355 JR/J0/J2/K2 tragen einen Zahlenwert (aus dem Gedächtnis), jede andere Zelle ist Unset und braucht die gedruckte Tabelle; t_max wird linear in T_Ed und zwischen den das Verhältnis sigma_Ed/f_y(t) einschließenden Spannungsspalten interpoliert, eine fehlende untere Spalte oder ein Verhältnis unter 0,25 fällt auf die nächsthöhere Spannungsspalte zurück (konservativ, in der Erklärung genannt), ein Verhältnis über 0,75, T_Ed unter -50 C oder keine übertragene Spalte ist nicht anwendbar; das Bauteildiagramm toughness:<Bauteil> zeigt t_max über T_Ed mit dem Bemessungspunkt (T_Ed, t); ein nicht bestandenes Bauteil trägt ein 3D-Versagenszeichen mit Beschriftung, en1993.1-10.plate.<Blech> leistet dasselbe für ein Blech mit eigener Güte, Gütegruppe und T_Ed in der Spalte 0,75 und bleibt offen, solange die Güte nicht angegeben ist"
    }
   },
   {
@@ -2959,8 +2989,23 @@
     ]
    },
    "description": {
-    "en": "Thin-shell gate t/r < 1/20 as a check of the wall slenderness, realised as en1993.1-6.8.thin; it reports the gate beside the shell checks V-800 to V-805 and does not suppress them",
-    "de": "Dünnschalen-Schranke t/r < 1/20 als Nachweis der Wandschlankheit, umgesetzt als en1993.1-6.8.thin; er meldet die Schranke neben den Schalennachweisen V-800 bis V-805 und unterdrückt sie nicht"
+    "en": "Scope t/r < 1/20 of the thin-shell checks, realised as en1993.1-6.8.thin; inside the scope the row informs, outside it stays open and no shell check V-800 to V-805 passes",
+    "de": "Geltungsbereich t/r < 1/20 der Dünnschalennachweise, umgesetzt als en1993.1-6.8.thin; innerhalb informiert die Zeile, außerhalb bleibt sie offen und kein Schalennachweis V-800 bis V-805 gilt als erfüllt"
+   }
+  },
+  {
+   "id": "V-907",
+   "clause": "1-3 Annex E",
+   "entity": "coldFormedMembers",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1993.1-3.E.purlin"
+    ]
+   },
+   "description": {
+    "en": "Simplified design of purlins (Annex E): the free flange on the lateral spring of the sheeting, realised as the check en1993.1-3.E.purlin; the clause was not compared with the print",
+    "de": "Vereinfachte Bemessung von Pfetten (Anhang E): der freie Gurt auf der seitlichen Feder der Trapezbleche, umgesetzt als Nachweis en1993.1-3.E.purlin; der Abschnitt wurde nicht mit dem Druck verglichen"
    }
   },
   {
@@ -3188,7 +3233,8 @@
     "V-257",
     "V-258",
     "V-259",
-    "V-260"
+    "V-260",
+    "V-907"
    ],
    "title": {
     "de": "Kaltgeformte Bauteile und Profilbleche",
@@ -3283,5 +3329,29 @@
     "en": "Fracture and high-strength rules"
    }
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1993.6.2.uls.*",
+   "reason": {
+    "en": "States that a member has no design actions; no resistance is judged.",
+    "de": "Meldet, dass ein Bauteil keine Bemessungseinwirkungen hat; es wird kein Widerstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1993.6.3.1.route.*",
+   "reason": {
+    "en": "Asks for the missing fabrication route of a hollow section, without which no buckling curve applies.",
+    "de": "Verlangt die fehlende Herstellungsart eines Hohlprofils, ohne die keine Knickspannungslinie gilt."
+   }
+  },
+  {
+   "pattern": "en1993.unchecked.*",
+   "reason": {
+    "en": "Lists the checks of a row that no input asks for and names the empty fields.",
+    "de": "Nennt die Nachweise einer Zeile, die keine Eingabe verlangt, und die leeren Felder."
+   }
+  }
+ ],
+ "complete": true
 }

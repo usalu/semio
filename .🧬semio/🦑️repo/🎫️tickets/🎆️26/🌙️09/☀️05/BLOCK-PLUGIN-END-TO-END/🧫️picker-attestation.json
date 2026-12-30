@@ -1,0 +1,53 @@
+{
+  "generation": "12",
+  "document": "doc",
+  "currentResponseSequence": 9,
+  "cases": [
+    {
+      "case": "direct",
+      "originSequence": 9,
+      "effectIndex": 0,
+      "accepted": true
+    },
+    {
+      "case": "deferred",
+      "originSequence": 4,
+      "effectIndex": 0,
+      "accepted": true
+    },
+    {
+      "case": "foreign-generation",
+      "originSequence": 4,
+      "effectIndex": 0,
+      "generation": "13",
+      "accepted": false
+    },
+    {
+      "case": "wrong-effect",
+      "originSequence": 4,
+      "effectIndex": 1,
+      "accepted": false
+    },
+    {
+      "case": "wrong-document",
+      "originSequence": 4,
+      "effectIndex": 0,
+      "document": "other",
+      "accepted": false
+    },
+    {
+      "case": "wrong-loan",
+      "originSequence": 4,
+      "effectIndex": 0,
+      "alterLoan": true,
+      "accepted": false
+    },
+    {
+      "case": "missing",
+      "originSequence": 4,
+      "effectIndex": 0,
+      "missing": true,
+      "accepted": false
+    }
+  ]
+}

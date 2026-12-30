@@ -1,0 +1,157 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🦀️.rs
+@@ -141,6 +141,7 @@
+ /// the ramp strip. It takes the FIRST root-child slot the bare caption used to take.
+ pub const LEGEND_NODE_ID: &str = "energy.model.3d.legend";
+ pub const LEGEND_STRIP_NODE_ID: &str = "energy.model.3d.legend.strip";
++pub const LEGEND_RANK_HELP_NODE_ID: &str = "energy.model.3d.legend.rank-help";
+ pub const LEGEND_MINIMUM_NODE_ID: &str = "energy.model.3d.legend.minimum";
+ pub const LEGEND_MAXIMUM_NODE_ID: &str = "energy.model.3d.legend.maximum";
+ /// 🔖️ `{prefix}{band index}` — one id per swatch, so eight siblings never collide on `#0`.
+@@ -206,7 +207,10 @@
+ /// shape, plus the explicit sibling ids that shape is missing, plus the ramp strip when the render
+ /// knows the bounds the ramp was normalized over. `bounds` is `None` for a caption that names no
+ /// numeric scale, and the whole legend is absent when there is no overlay at all.
+-fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,locale:Locale,energy:&str) -> UiAssemblyResult<BuiltNode> {
++#[derive(Clone, Copy, PartialEq, Eq)]
++pub enum LegendScale { Rank, Linear }
++
++fn with_caption(scene: BuiltNode, caption: &str, bounds: Option<(f64, f64)>,locale:Locale,energy:&str,scale:LegendScale) -> UiAssemblyResult<BuiltNode> {
+     let caption = SemanticLabel::try_from(caption.to_string()).map_err(|_| caption_error("the scene caption exceeds its UI label bound"))?;
+     let label = text(caption)
+         .try_id(CAPTION_NODE_ID)
+@@ -216,6 +220,15 @@
+     let mut legend = column().try_id(LEGEND_NODE_ID).map_err(|_| caption_error("the legend node id was refused"))?.try_child(label).map_err(|_| caption_error("the caption child was refused"))?;
+     if let Some((minimum, maximum)) = bounds {
+         legend = legend.try_child(legend_strip(minimum, maximum,locale,energy)?).map_err(|_| caption_error("the legend strip child was refused"))?;
++        if scale == LegendScale::Rank {
++            let help = match locale {
++                Locale::En => "Colours rank the run’s surfaces; equal colour steps do not mean equal energy differences. The endpoints show the smallest and largest values.",
++                Locale::De => "Die Farben ordnen die Flächen des Laufs nach Rang; gleiche Farbschritte bedeuten keine gleichen Energieunterschiede. Die Endpunkte zeigen den kleinsten und größten Wert.",
++            };
++            let help = SemanticLabel::try_from(help.to_string()).map_err(|_| caption_error("the legend explanation exceeds its UI label bound"))?;
++            let help = text(help).try_id(LEGEND_RANK_HELP_NODE_ID).map_err(|_| caption_error("the legend explanation id was refused"))?.try_build().map_err(|_| caption_error("the legend explanation was refused"))?;
++            legend = legend.try_child(help).map_err(|_| caption_error("the legend explanation child was refused"))?;
++        }
+     }
+     let legend = legend.try_build().map_err(|_| caption_error("the legend node was refused"))?;
+     let scene_stack = column()
+@@ -270,7 +283,7 @@
+     camera: Option<&config::EnergyModelWindowConfig>,
+     locale:Locale,
+ ) -> UiAssemblyResult<BuiltNode> {
+-    render_editing(model, interaction, overlay, caption, bounds, camera, locale, UnitSystem::Si, None)
++    render_editing(model, interaction, overlay, caption, bounds, camera, locale, UnitSystem::Si, LegendScale::Linear, None)
+ }
+ 
+ /// ✏️ The legend render with the armed tool's engagement and gesture preview.
+@@ -284,6 +297,7 @@
+     camera: Option<&config::EnergyModelWindowConfig>,
+     locale: Locale,
+     system: UnitSystem,
++    scale: LegendScale,
+     editing: Option<Editing<'_>>,
+ ) -> UiAssemblyResult<BuiltNode> {
+     let hidden = camera.map_or(&[][..], |window| window.hidden_zones.as_slice());
+@@ -311,7 +325,7 @@
+     };
+     let node = semio_plugin::scene_surface(BODY_KEY, SemanticSurfaceKind::World3d, &scene, semio_plugin::surface_name(locale, "Model view", "Modellansicht"), None)?;
+     match caption {
+-        Some(caption) => with_caption(node, &caption, bounds,locale,system.symbol(Dimension::Energy)),
++        Some(caption) => with_caption(node, &caption, bounds,locale,system.symbol(Dimension::Energy),scale),
+         None => Ok(node),
+     }
+ }
+@@ -376,7 +390,7 @@
+  struct Colors<'a,S:crate::editor_results::indexed::EnergyResultSource>{results:&'a crate::editor_results::indexed::IndexedEnergyResults<S>,field:crate::editor_config::ResultField}
+  impl<S:crate::editor_results::indexed::EnergyResultSource> EnergySceneColors for Colors<'_,S>{fn color(&self,id:u32)->Option<[f64;3]>{self.results.color(id,self.field)}}
+  let colors=results.map(|results|Colors{results,field});let caption=results.map(|results|results.caption_in(field,system,locale));let bounds=results.map(|results|{let[low,high]=results.bounds(field).map(|value|system.convert(Dimension::Energy,value));(low,high)});
+- render_editing(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale,system,editing)
++ render_editing(model,interaction,colors.as_ref().map(|colors|colors as &dyn EnergySceneColors),caption.as_deref(),bounds,camera,locale,system,LegendScale::Rank,editing)
+ }
+ //#endregion 🔖️Render
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🗓️period/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🗓️period/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🗓️ The month selector of the 3D window: a keyboard-operable slider above the scene and the colouring of
+ //! the selected month.
+ 
+-use super::{config, render_editing, render_indexed, Editing};
++use super::{config, render_editing, render_indexed, Editing, LegendScale};
+ use crate::editor_commands::{energy_model_action, ui_label, SET_RESULT_PERIOD_ACTION_ID};
+ use crate::editor_config::display_units::UnitSystem;
+ use crate::editor_config::ResultField;
+@@ -69,7 +69,7 @@
+     let scene = match months.and_then(|months| MonthView::new(months, period, field)) {
+         Some(view) => {
+             let (caption, bounds) = (view.caption(system, locale), view.bounds_in(system));
+-            render_editing(model, interaction, Some(&MonthColors(view)), Some(&caption), Some(bounds), camera, locale, system, editing)?
++            render_editing(model, interaction, Some(&MonthColors(view)), Some(&caption), Some(bounds), camera, locale, system, LegendScale::Linear, editing)?
+         }
+         None => render_indexed(model, interaction, results, field, locale, camera, system, editing)?,
+     };
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/🦀️.rs
+@@ -277,6 +277,39 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn rank_explanation_follows_only_the_rank_ramp_without_changing_selection() {
++    let law: serde_json::Value = serde_json::from_str(include_str!("rank.json")).unwrap();
++    let values = law["values"].as_array().unwrap();
++    let bands = law["bands"].as_array().unwrap();
++    let map = crate::editor_results::SurfaceEnergyMap(values.iter().enumerate().map(|(index, value)| {
++        (index as u32, crate::editor_results::SurfaceEnergy { conduction_loss_kwh: value.as_f64().unwrap(), ..Default::default() })
++    }).collect());
++    let (colors, low, high) = crate::editor_results::surface_colors(&map, crate::editor_config::ResultField::ConductionLoss);
++    assert_eq!((low, high), (0.0, 100.0));
++    for (index, band) in bands.iter().enumerate() {
++        assert_eq!(colors[&(index as u32)], crate::editor_results::hex_to_rgb01(crate::editor_results::SURFACE_ENERGY_BANDS[band.as_u64().unwrap() as usize]));
++    }
++    let model = bestest_600();
++    let selected = energy_target_id(model.surfaces[0].id);
++    let interaction = EnergyModelInteractionSnapshot { selected_ids: vec![selected.clone()], hovered_ids: Vec::new() };
++    let overlay: HashMap<u32, [f64; 3]> = model.surfaces.iter().map(|surface| (surface.id.0, [0.5, 0.5, 0.5])).collect();
++    for (locale, language) in [(Locale::En, "en"), (Locale::De, "de")] {
++        let render_scale = |scale, bounds| render_editing(&model, &interaction, Some(&overlay), Some("Energy"), bounds, None, locale, UnitSystem::Si, scale, None).unwrap();
++        let node = render_scale(LegendScale::Rank, Some((0.0, 100.0)));
++        let legend = &node.children[0];
++        let keys: Vec<&str> = legend.children.iter().map(|child| child.key.as_str()).collect();
++        assert_eq!(keys, vec![CAPTION_NODE_ID, LEGEND_STRIP_NODE_ID, LEGEND_RANK_HELP_NODE_ID]);
++        assert_eq!(text_values(&legend.children[2]), vec![law[language].as_str().unwrap().to_string()]);
++        assert!(scene_of(surface_node(&node)).selection_json.contains(&selected));
++        assert_sibling_keys_unique(&node, "rank legend");
++        for other in [render_scale(LegendScale::Linear, Some((0.0, 100.0))), render_scale(LegendScale::Rank, None)] {
++            assert!(!text_values(&other).contains(&law[language].as_str().unwrap().to_string()));
++            assert_eq!(scene_of(surface_node(&node)).selection_json, scene_of(surface_node(&other)).selection_json);
++        }
++    }
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn without_an_overlay_there_is_no_legend_at_all() {
+     let model = bestest_600();
+     let bare = render_with_legend(&model, &EnergyModelInteractionSnapshot::default(), None, None, Some((0.0, 9.0)), None,Locale::En).expect("the bare render assembles");
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧪️tests/🔬️unit/rank.json
+@@ -0,0 +1,19 @@
++{
++  "id": "energy.model.3d.legend.rank-help",
++  "en": "Colours rank the run’s surfaces; equal colour steps do not mean equal energy differences. The endpoints show the smallest and largest values.",
++  "de": "Die Farben ordnen die Flächen des Laufs nach Rang; gleiche Farbschritte bedeuten keine gleichen Energieunterschiede. Die Endpunkte zeigen den kleinsten und größten Wert.",
++  "values": [
++    0,
++    1,
++    1,
++    4,
++    100
++  ],
++  "bands": [
++    0,
++    2,
++    2,
++    5,
++    7
++  ]
++}

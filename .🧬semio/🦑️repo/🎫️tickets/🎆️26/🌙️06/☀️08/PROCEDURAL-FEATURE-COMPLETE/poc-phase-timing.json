@@ -1,0 +1,52 @@
+{
+  "scope": "loopback browser observation",
+  "origin": 1000,
+  "points": [
+    [
+      "interactionStart",
+      1010
+    ],
+    [
+      "lastInputDelivered",
+      1040
+    ],
+    [
+      "targetObserved",
+      1060
+    ],
+    [
+      "editedPaint",
+      1130
+    ],
+    [
+      "reloadStart",
+      1200
+    ],
+    [
+      "reloadNavigation",
+      1270
+    ],
+    [
+      "graphRestored",
+      1350
+    ],
+    [
+      "reloadedSliderObserved",
+      1370
+    ],
+    [
+      "reloadPaint",
+      1500
+    ]
+  ],
+  "durations": {
+    "inputDeliveryMs": 30,
+    "deliveryToTargetMs": 20,
+    "targetToPaintMs": 70,
+    "interactionToPaintMs": 120,
+    "reloadNavigationMs": 70,
+    "reloadToGraphMs": 150,
+    "graphToRepaintMs": 150,
+    "reloadToRepaintMs": 300
+  }
+}

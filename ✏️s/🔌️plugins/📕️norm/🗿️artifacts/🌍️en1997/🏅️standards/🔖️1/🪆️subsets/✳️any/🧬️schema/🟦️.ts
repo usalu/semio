@@ -83,6 +83,13 @@ export interface SpreadFoundation {
 
 export type PileType = "bored" | "driven" | "cfa";
 
+export interface PileVariableAction {
+  id: string;
+  category: VariableActionCategory;
+  compression: number;
+  tension: number;
+}
+
 export interface Pile {
   id: string;
   pileType: PileType;
@@ -93,9 +100,8 @@ export interface Pile {
   unitShaftResistance: number;
   unitBaseResistance: number;
   compressionPermanent: number;
-  compressionVariable: number;
   tensionPermanent: number;
-  tensionVariable: number;
+  variableActions: PileVariableAction[];
   bendingStiffnessEi: number;
   horizontalSubgradeModulus: number;
   lateralHeadLoad: number;
@@ -112,6 +118,7 @@ export interface Pile {
   hammerEfficiency: number;
   concreteClass: PileConcreteClass;
   testProfiles: PileTestProfile[];
+  shaftMobilisationSettlement?: number | null;
 }
 
 export type PileConcreteClass = "notGiven" | "c1215" | "c1620" | "c2025" | "c2530" | "c3037" | "c3545" | "c4050" | "c4555" | "c5060";
@@ -141,6 +148,11 @@ export interface RetainingWall {
   reinforcementSpacing: number;
   reinforcementWidth: number;
   reinforcementFriction: number;
+  backfillSlopeDeg?: number | null;
+  backBatterDeg?: number | null;
+  baseFrictionDeg?: number | null;
+  backfillSaturatedGamma?: number | null;
+  weightArm?: number | null;
 }
 
 export interface Slope {
@@ -153,13 +165,20 @@ export interface Slope {
   circleCentreZ: number;
   circleRadius: number;
   width: number;
+  crestLoad?: number | null;
+}
+
+export interface UpliftVariableAction {
+  id: string;
+  category: VariableActionCategory;
+  destabilizing: number;
 }
 
 export interface UpliftCase {
   id: string;
   permanentStabilizing: number;
   permanentDestabilizing: number;
-  variableDestabilizing: number;
+  variableActions: UpliftVariableAction[];
   porePressure: number;
   totalStress: number;
 }
@@ -181,6 +200,7 @@ export interface Anchor {
   minFreeLength: number;
   testFactor: number;
   tests: AnchorTest[];
+  spacing?: number | null;
 }
 
 export type EmbeddedWallKind = "freeEarth" | "cantilever";
@@ -198,6 +218,7 @@ export interface EmbeddedWall {
   deltaPassiveDeg: number;
   surcharge: number;
   undrainedStrength: number;
+  passiveMobilisation?: number | null;
 }
 
 export interface PileGroup {
@@ -212,6 +233,7 @@ export interface PileGroup {
   singleResistance: number;
   shaftCohesionSum: number;
   baseCohesion: number;
+  blockBearingFactor?: number | null;
 }
 
 export type LabTestKind = "oedometer" | "triaxial" | "directShear";
@@ -291,18 +313,32 @@ export interface PileTestProfile {
 
 export type SituationChoice = "persistent" | "transient" | "accidental";
 
+export type VariableActionCategory = "residential" | "office" | "congregation" | "retail" | "storage" | "trafficLight" | "trafficHeavy" | "roof" | "snow" | "snowHigh" | "wind" | "temperature" | "roadTraffic" | "footbridgeCrowd" | "railTraffic" | "windBridge" | "temperatureBridge" | "other";
+
+export interface VariableAction {
+  id: string;
+  category: VariableActionCategory;
+  vertical: number;
+  horizontal: number;
+  moment: number;
+  horizontalLengthwise?: number | null;
+  momentLengthwise?: number | null;
+}
+
+export type PrecautionConclusion = "adequate" | "inadequate";
+
 export interface FoundationLoadCase {
   id: string;
   designSituation: SituationChoice;
   verticalPermanent: number;
-  verticalVariable: number;
   horizontalPermanent: number;
-  horizontalVariable: number;
   momentPermanent: number;
-  momentVariable: number;
+  variableActions: VariableAction[];
   precautionReference?: string | null;
   precautionAssessment?: string | null;
-  precautionConclusion?: string | null;
+  precautionConclusion?: PrecautionConclusion | null;
+  horizontalPermanentLengthwise?: number | null;
+  momentPermanentLengthwise?: number | null;
 }
 
 export type InvestigationKind = "borehole" | "cpt" | "spt";
@@ -336,38 +372,43 @@ export interface CharacteristicBasis {
 
 export type ApproachChoice = "da1Str" | "da1Geo" | "da2" | "da2Star" | "da3" | "geo3";
 
-export const parseEn1997Artifact: NormWireReader<En1997Artifact> = normWireObject<En1997Artifact>({ structureId: normWireRequired(normWireString), geotechnicalCategory: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":255})), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), designApproach: normWireRequired(normWireRef(() => parseApproachChoice)), annex: normWireRequired(normWireLiteral("En", "De")), groundwaterLevel: normWireRequired(normWireNumber), investigationDepth: normWireRequired(normWireNumber), layers: normWireRequired(normWireArray(normWireRef(() => parseSoilLayer))), footings: normWireRequired(normWireArray(normWireRef(() => parseSpreadFoundation))), piles: normWireRequired(normWireArray(normWireRef(() => parsePile))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseRetainingWall))), slopes: normWireRequired(normWireArray(normWireRef(() => parseSlope))), upliftCases: normWireRequired(normWireArray(normWireRef(() => parseUpliftCase))), anchors: normWireRequired(normWireArray(normWireRef(() => parseAnchor))), embeddedWalls: normWireRequired(normWireArray(normWireRef(() => parseEmbeddedWall))), pileGroups: normWireRequired(normWireArray(normWireRef(() => parsePileGroup))), labTests: normWireRequired(normWireArray(normWireRef(() => parseLabTest))), layerWaters: normWireRequired(normWireArray(normWireRef(() => parseLayerWater))), placements: normWireRequired(normWireArray(normWireRef(() => parsePlacement))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))), investigations: normWireRequired(normWireArray(normWireRef(() => parseInvestigation))), characteristicBases: normWireRequired(normWireArray(normWireRef(() => parseCharacteristicBasis))) });
+export const parseEn1997Artifact: NormWireReader<En1997Artifact> = normWireObject<En1997Artifact>({ structureId: normWireRequired(normWireString), geotechnicalCategory: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":255})), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), designApproach: normWireRequired(normWireRef(() => parseApproachChoice)), annex: normWireRequired(normWireLiteral("En", "De")), groundwaterLevel: normWireRequired(normWireNumber), investigationDepth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), layers: normWireRequired(normWireArray(normWireRef(() => parseSoilLayer))), footings: normWireRequired(normWireArray(normWireRef(() => parseSpreadFoundation))), piles: normWireRequired(normWireArray(normWireRef(() => parsePile))), retainingWalls: normWireRequired(normWireArray(normWireRef(() => parseRetainingWall))), slopes: normWireRequired(normWireArray(normWireRef(() => parseSlope))), upliftCases: normWireRequired(normWireArray(normWireRef(() => parseUpliftCase))), anchors: normWireRequired(normWireArray(normWireRef(() => parseAnchor))), embeddedWalls: normWireRequired(normWireArray(normWireRef(() => parseEmbeddedWall))), pileGroups: normWireRequired(normWireArray(normWireRef(() => parsePileGroup))), labTests: normWireRequired(normWireArray(normWireRef(() => parseLabTest))), layerWaters: normWireRequired(normWireArray(normWireRef(() => parseLayerWater))), placements: normWireRequired(normWireArray(normWireRef(() => parsePlacement))), cases: normWireRequired(normWireArray(normWireRef(() => parseCaseRow))), investigations: normWireRequired(normWireArray(normWireRef(() => parseInvestigation))), characteristicBases: normWireRequired(normWireArray(normWireRef(() => parseCharacteristicBasis))) });
 export const parseSoilType: NormWireReader<SoilType> = normWireLiteral("sand", "gravel", "clay", "silt", "fill");
-export const parseSoilLayer: NormWireReader<SoilLayer> = normWireObject<SoilLayer>({ id: normWireRequired(normWireString), soilType: normWireRequired(normWireRef(() => parseSoilType)), depthTop: normWireRequired(normWireNumber), depthBottom: normWireRequired(normWireNumber), gamma: normWireRequired(normWireNumber), gammaPrime: normWireRequired(normWireNumber), phiPrimeDeg: normWireRequired(normWireNumber), cohesionEffective: normWireRequired(normWireNumber), cohesionUndrained: normWireRequired(normWireNumber), oedometricModulus: normWireRequired(normWireNumber), poissonRatio: normWireRequired(normWireNumber), cptQc: normWireRequired(normWireNumber), sptN: normWireRequired(normWireNumber), cptNkt: normWireRequired(normWireNumber) });
-export const parseSpreadFoundation: NormWireReader<SpreadFoundation> = normWireObject<SpreadFoundation>({ id: normWireRequired(normWireString), width: normWireRequired(normWireNumber), length: normWireRequired(normWireNumber), embedment: normWireRequired(normWireNumber), baseInclinationDeg: normWireRequired(normWireNumber), settlementLimit: normWireRequired(normWireNumber), baseInterfaceFrictionDeg: normWireOptional(normWireNullable(normWireNumber)), baseInterfaceReference: normWireOptional(normWireNullable(normWireString)), loadCases: normWireRequired(normWireArray(normWireRef(() => parseFoundationLoadCase))) });
+export const parseSoilLayer: NormWireReader<SoilLayer> = normWireObject<SoilLayer>({ id: normWireRequired(normWireString), soilType: normWireRequired(normWireRef(() => parseSoilType)), depthTop: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), depthBottom: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), gamma: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), gammaPrime: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), phiPrimeDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), cohesionEffective: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), cohesionUndrained: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), oedometricModulus: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), poissonRatio: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":0.5})), cptQc: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), sptN: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), cptNkt: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseSpreadFoundation: NormWireReader<SpreadFoundation> = normWireObject<SpreadFoundation>({ id: normWireRequired(normWireString), width: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), length: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), embedment: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), baseInclinationDeg: normWireRequired(normWireNumber), settlementLimit: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), baseInterfaceFrictionDeg: normWireOptional(normWireNullable(normWireNumber)), baseInterfaceReference: normWireOptional(normWireNullable(normWireString)), loadCases: normWireRequired(normWireArray(normWireRef(() => parseFoundationLoadCase))) });
 export const parsePileType: NormWireReader<PileType> = normWireLiteral("bored", "driven", "cfa");
-export const parsePile: NormWireReader<Pile> = normWireObject<Pile>({ id: normWireRequired(normWireString), pileType: normWireRequired(normWireRef(() => parsePileType)), diameter: normWireRequired(normWireNumber), length: normWireRequired(normWireNumber), count: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), alphaS: normWireRequired(normWireNumber), unitShaftResistance: normWireRequired(normWireNumber), unitBaseResistance: normWireRequired(normWireNumber), compressionPermanent: normWireRequired(normWireNumber), compressionVariable: normWireRequired(normWireNumber), tensionPermanent: normWireRequired(normWireNumber), tensionVariable: normWireRequired(normWireNumber), bendingStiffnessEi: normWireRequired(normWireNumber), horizontalSubgradeModulus: normWireRequired(normWireNumber), lateralHeadLoad: normWireRequired(normWireNumber), elasticModulus: normWireRequired(normWireNumber), settlingThickness: normWireRequired(normWireNumber), negativeFrictionBeta: normWireRequired(normWireNumber), dynamicTestCount: normWireRequired(normWireNumber), dynamicResistanceMean: normWireRequired(normWireNumber), dynamicResistanceMin: normWireRequired(normWireNumber), hammerWeight: normWireRequired(normWireNumber), dropHeight: normWireRequired(normWireNumber), setPerBlow: normWireRequired(normWireNumber), elasticCompression: normWireRequired(normWireNumber), hammerEfficiency: normWireRequired(normWireNumber), concreteClass: normWireRequired(normWireRef(() => parsePileConcreteClass)), testProfiles: normWireRequired(normWireArray(normWireRef(() => parsePileTestProfile))) });
+export const parsePileVariableAction: NormWireReader<PileVariableAction> = normWireObject<PileVariableAction>({ id: normWireRequired(normWireString), category: normWireRequired(normWireRef(() => parseVariableActionCategory)), compression: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), tension: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parsePile: NormWireReader<Pile> = normWireObject<Pile>({ id: normWireRequired(normWireString), pileType: normWireRequired(normWireRef(() => parsePileType)), diameter: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), length: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), count: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), alphaS: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), unitShaftResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), unitBaseResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), compressionPermanent: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), tensionPermanent: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), variableActions: normWireRequired(normWireArray(normWireRef(() => parsePileVariableAction))), bendingStiffnessEi: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), horizontalSubgradeModulus: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), lateralHeadLoad: normWireRequired(normWireNumber), elasticModulus: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), settlingThickness: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), negativeFrictionBeta: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), dynamicTestCount: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), dynamicResistanceMean: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), dynamicResistanceMin: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), hammerWeight: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), dropHeight: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), setPerBlow: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), elasticCompression: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), hammerEfficiency: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), concreteClass: normWireRequired(normWireRef(() => parsePileConcreteClass)), testProfiles: normWireRequired(normWireArray(normWireRef(() => parsePileTestProfile))), shaftMobilisationSettlement: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"exclusiveMinimum":0}))) });
 export const parsePileConcreteClass: NormWireReader<PileConcreteClass> = normWireLiteral("notGiven", "c1215", "c1620", "c2025", "c2530", "c3037", "c3545", "c4050", "c4555", "c5060");
 export const parseEarthPressureMode: NormWireReader<EarthPressureMode> = normWireLiteral("active", "atRest", "increasedActive");
 export const parseWallMovement: NormWireReader<WallMovement> = normWireLiteral("free", "rigid", "propped");
-export const parseRetainingWall: NormWireReader<RetainingWall> = normWireObject<RetainingWall>({ id: normWireRequired(normWireString), height: normWireRequired(normWireNumber), embedment: normWireRequired(normWireNumber), baseWidth: normWireRequired(normWireNumber), stemThickness: normWireRequired(normWireNumber), backfillPhiDeg: normWireRequired(normWireNumber), backfillGamma: normWireRequired(normWireNumber), wallFrictionDeg: normWireRequired(normWireNumber), earthPressureMode: normWireRequired(normWireRef(() => parseEarthPressureMode)), wallMovement: normWireRequired(normWireRef(() => parseWallMovement)), ocr: normWireRequired(normWireNumber), concreteGamma: normWireRequired(normWireNumber), surcharge: normWireRequired(normWireNumber), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), seismicKh: normWireRequired(normWireNumber), seismicKv: normWireRequired(normWireNumber), reinforcementSpacing: normWireRequired(normWireNumber), reinforcementWidth: normWireRequired(normWireNumber), reinforcementFriction: normWireRequired(normWireNumber) });
-export const parseSlope: NormWireReader<Slope> = normWireObject<Slope>({ id: normWireRequired(normWireString), angleDeg: normWireRequired(normWireNumber), height: normWireRequired(normWireNumber), length: normWireRequired(normWireNumber), governingLayerId: normWireRequired(normWireString), circleCentreX: normWireRequired(normWireNumber), circleCentreZ: normWireRequired(normWireNumber), circleRadius: normWireRequired(normWireNumber), width: normWireRequired(normWireNumber) });
-export const parseUpliftCase: NormWireReader<UpliftCase> = normWireObject<UpliftCase>({ id: normWireRequired(normWireString), permanentStabilizing: normWireRequired(normWireNumber), permanentDestabilizing: normWireRequired(normWireNumber), variableDestabilizing: normWireRequired(normWireNumber), porePressure: normWireRequired(normWireNumber), totalStress: normWireRequired(normWireNumber) });
+export const parseRetainingWall: NormWireReader<RetainingWall> = normWireObject<RetainingWall>({ id: normWireRequired(normWireString), height: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), embedment: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), baseWidth: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), stemThickness: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), backfillPhiDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), backfillGamma: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), wallFrictionDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), earthPressureMode: normWireRequired(normWireRef(() => parseEarthPressureMode)), wallMovement: normWireRequired(normWireRef(() => parseWallMovement)), ocr: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), concreteGamma: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), surcharge: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), seismicKh: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), seismicKv: normWireRequired(normWireNumber), reinforcementSpacing: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), reinforcementWidth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), reinforcementFriction: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), backfillSlopeDeg: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"minimum":0,"exclusiveMaximum":90}))), backBatterDeg: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"minimum":0,"exclusiveMaximum":45}))), baseFrictionDeg: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"minimum":0,"exclusiveMaximum":90}))), backfillSaturatedGamma: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"exclusiveMinimum":0}))), weightArm: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"minimum":0}))) });
+export const parseSlope: NormWireReader<Slope> = normWireObject<Slope>({ id: normWireRequired(normWireString), angleDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), height: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), length: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), governingLayerId: normWireRequired(normWireString), circleCentreX: normWireRequired(normWireNumber), circleCentreZ: normWireRequired(normWireNumber), circleRadius: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), width: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), crestLoad: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"minimum":0}))) });
+export const parseUpliftVariableAction: NormWireReader<UpliftVariableAction> = normWireObject<UpliftVariableAction>({ id: normWireRequired(normWireString), category: normWireRequired(normWireRef(() => parseVariableActionCategory)), destabilizing: normWireRequired(normWireNumber) });
+export const parseUpliftCase: NormWireReader<UpliftCase> = normWireObject<UpliftCase>({ id: normWireRequired(normWireString), permanentStabilizing: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), permanentDestabilizing: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), variableActions: normWireRequired(normWireArray(normWireRef(() => parseUpliftVariableAction))), porePressure: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), totalStress: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
 export const parseTendonType: NormWireReader<TendonType> = normWireLiteral("strand", "bar");
-export const parseAnchor: NormWireReader<Anchor> = normWireObject<Anchor>({ id: normWireRequired(normWireString), wallId: normWireRequired(normWireString), tendon: normWireRequired(normWireRef(() => parseTendonType)), headDepth: normWireRequired(normWireNumber), inclinationDeg: normWireRequired(normWireNumber), freeLength: normWireRequired(normWireNumber), fixedLength: normWireRequired(normWireNumber), fixedDiameter: normWireRequired(normWireNumber), bondStress: normWireRequired(normWireNumber), designForce: normWireRequired(normWireNumber), tendonYieldForce: normWireRequired(normWireNumber), minFreeLength: normWireRequired(normWireNumber), testFactor: normWireRequired(normWireNumber), tests: normWireRequired(normWireArray(normWireRef(() => parseAnchorTest))) });
+export const parseAnchor: NormWireReader<Anchor> = normWireObject<Anchor>({ id: normWireRequired(normWireString), wallId: normWireRequired(normWireString), tendon: normWireRequired(normWireRef(() => parseTendonType)), headDepth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), inclinationDeg: normWireRequired(normWireNumber), freeLength: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), fixedLength: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), fixedDiameter: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), bondStress: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), designForce: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), tendonYieldForce: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), minFreeLength: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), testFactor: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), tests: normWireRequired(normWireArray(normWireRef(() => parseAnchorTest))), spacing: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"exclusiveMinimum":0}))) });
 export const parseEmbeddedWallKind: NormWireReader<EmbeddedWallKind> = normWireLiteral("freeEarth", "cantilever");
-export const parseEmbeddedWall: NormWireReader<EmbeddedWall> = normWireObject<EmbeddedWall>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseEmbeddedWallKind)), retainedHeight: normWireRequired(normWireNumber), embedment: normWireRequired(normWireNumber), propDepth: normWireRequired(normWireNumber), thickness: normWireRequired(normWireNumber), backfillGamma: normWireRequired(normWireNumber), phiDeg: normWireRequired(normWireNumber), deltaActiveDeg: normWireRequired(normWireNumber), deltaPassiveDeg: normWireRequired(normWireNumber), surcharge: normWireRequired(normWireNumber), undrainedStrength: normWireRequired(normWireNumber) });
-export const parsePileGroup: NormWireReader<PileGroup> = normWireObject<PileGroup>({ id: normWireRequired(normWireString), pileId: normWireRequired(normWireString), rows: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), columns: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), spacing: normWireRequired(normWireNumber), capVertical: normWireRequired(normWireNumber), capMomentX: normWireRequired(normWireNumber), capMomentY: normWireRequired(normWireNumber), singleResistance: normWireRequired(normWireNumber), shaftCohesionSum: normWireRequired(normWireNumber), baseCohesion: normWireRequired(normWireNumber) });
+export const parseEmbeddedWall: NormWireReader<EmbeddedWall> = normWireObject<EmbeddedWall>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseEmbeddedWallKind)), retainedHeight: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), embedment: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), propDepth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), thickness: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), backfillGamma: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})), phiDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), deltaActiveDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), deltaPassiveDeg: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":90})), surcharge: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), undrainedStrength: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), passiveMobilisation: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"maximum":1,"exclusiveMinimum":0}))) });
+export const parsePileGroup: NormWireReader<PileGroup> = normWireObject<PileGroup>({ id: normWireRequired(normWireString), pileId: normWireRequired(normWireString), rows: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), columns: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), spacing: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), capVertical: normWireRequired(normWireNumber), capMomentX: normWireRequired(normWireNumber), capMomentY: normWireRequired(normWireNumber), singleResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), shaftCohesionSum: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), baseCohesion: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), blockBearingFactor: normWireOptional(normWireNullable(normWireRange(normWireNumber, {"exclusiveMinimum":0}))) });
 export const parseLabTestKind: NormWireReader<LabTestKind> = normWireLiteral("oedometer", "triaxial", "directShear");
-export const parseLabTest: NormWireReader<LabTest> = normWireObject<LabTest>({ id: normWireRequired(normWireString), layerId: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseLabTestKind)), voidRatio: normWireRequired(normWireNumber), preloadStress: normWireRequired(normWireNumber), drainageHeight: normWireRequired(normWireNumber), consolidationTime: normWireRequired(normWireNumber), compressionIndex: normWireRequired(normWireNumber), swellingIndex: normWireRequired(normWireNumber), stressIncrement: normWireRequired(normWireNumber), secondaryCompressionIndex: normWireRequired(normWireNumber), designLife: normWireRequired(normWireNumber), points: normWireRequired(normWireArray(normWireRef(() => parseLabPoint))) });
-export const parseLayerWater: NormWireReader<LayerWater> = normWireObject<LayerWater>({ id: normWireRequired(normWireString), layerId: normWireRequired(normWireString), piezometricDepth: normWireRequired(normWireNumber), permeability: normWireRequired(normWireNumber), headDifference: normWireRequired(normWireNumber), flowLength: normWireRequired(normWireNumber), wellRadius: normWireRequired(normWireNumber), wellWaterDepth: normWireRequired(normWireNumber), influenceRadius: normWireRequired(normWireNumber), wellCapacity: normWireRequired(normWireNumber) });
+export const parseLabTest: NormWireReader<LabTest> = normWireObject<LabTest>({ id: normWireRequired(normWireString), layerId: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseLabTestKind)), voidRatio: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), preloadStress: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), drainageHeight: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), consolidationTime: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), compressionIndex: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), swellingIndex: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), stressIncrement: normWireRequired(normWireNumber), secondaryCompressionIndex: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), designLife: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), points: normWireRequired(normWireArray(normWireRef(() => parseLabPoint))) });
+export const parseLayerWater: NormWireReader<LayerWater> = normWireObject<LayerWater>({ id: normWireRequired(normWireString), layerId: normWireRequired(normWireString), piezometricDepth: normWireRequired(normWireNumber), permeability: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), headDifference: normWireRequired(normWireNumber), flowLength: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), wellRadius: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), wellWaterDepth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), influenceRadius: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), wellCapacity: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
 export const parsePlacement: NormWireReader<Placement> = normWireObject<Placement>({ id: normWireRequired(normWireString), x: normWireRequired(normWireNumber), y: normWireRequired(normWireNumber), z: normWireRequired(normWireNumber), yaw: normWireRequired(normWireNumber) });
 export const parseCaseRow: NormWireReader<CaseRow> = normWireObject<CaseRow>({ id: normWireRequired(normWireString), labelEn: normWireRequired(normWireString), labelDe: normWireRequired(normWireString), entryId: normWireRequired(normWireString), numbers: normWireRequired(normWireArray(normWireRef(() => parseCaseNumber))), texts: normWireRequired(normWireArray(normWireRef(() => parseCaseText))) });
 export const parseCaseNumber: NormWireReader<CaseNumber> = normWireObject<CaseNumber>({ id: normWireRequired(normWireString), value: normWireRequired(normWireNumber) });
 export const parseCaseText: NormWireReader<CaseText> = normWireObject<CaseText>({ id: normWireRequired(normWireString), value: normWireRequired(normWireString) });
-export const parseLabPoint: NormWireReader<LabPoint> = normWireObject<LabPoint>({ id: normWireRequired(normWireString), normalStress: normWireRequired(normWireNumber), shearStress: normWireRequired(normWireNumber) });
-export const parseAnchorTest: NormWireReader<AnchorTest> = normWireObject<AnchorTest>({ id: normWireRequired(normWireString), pullOutResistance: normWireRequired(normWireNumber) });
-export const parsePileTestProfile: NormWireReader<PileTestProfile> = normWireObject<PileTestProfile>({ id: normWireRequired(normWireString), shaftResistance: normWireRequired(normWireNumber), baseResistance: normWireRequired(normWireNumber) });
+export const parseLabPoint: NormWireReader<LabPoint> = normWireObject<LabPoint>({ id: normWireRequired(normWireString), normalStress: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), shearStress: normWireRequired(normWireNumber) });
+export const parseAnchorTest: NormWireReader<AnchorTest> = normWireObject<AnchorTest>({ id: normWireRequired(normWireString), pullOutResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parsePileTestProfile: NormWireReader<PileTestProfile> = normWireObject<PileTestProfile>({ id: normWireRequired(normWireString), shaftResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), baseResistance: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
 export const parseSituationChoice: NormWireReader<SituationChoice> = normWireLiteral("persistent", "transient", "accidental");
-export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), verticalVariable: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), horizontalVariable: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), momentVariable: normWireRequired(normWireNumber), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireString)) });
+export const parseVariableActionCategory: NormWireReader<VariableActionCategory> = normWireLiteral("residential", "office", "congregation", "retail", "storage", "trafficLight", "trafficHeavy", "roof", "snow", "snowHigh", "wind", "temperature", "roadTraffic", "footbridgeCrowd", "railTraffic", "windBridge", "temperatureBridge", "other");
+export const parseVariableAction: NormWireReader<VariableAction> = normWireObject<VariableAction>({ id: normWireRequired(normWireString), category: normWireRequired(normWireRef(() => parseVariableActionCategory)), vertical: normWireRequired(normWireNumber), horizontal: normWireRequired(normWireNumber), moment: normWireRequired(normWireNumber), horizontalLengthwise: normWireOptional(normWireNullable(normWireNumber)), momentLengthwise: normWireOptional(normWireNullable(normWireNumber)) });
+export const parsePrecautionConclusion: NormWireReader<PrecautionConclusion> = normWireLiteral("adequate", "inadequate");
+export const parseFoundationLoadCase: NormWireReader<FoundationLoadCase> = normWireObject<FoundationLoadCase>({ id: normWireRequired(normWireString), designSituation: normWireRequired(normWireRef(() => parseSituationChoice)), verticalPermanent: normWireRequired(normWireNumber), horizontalPermanent: normWireRequired(normWireNumber), momentPermanent: normWireRequired(normWireNumber), variableActions: normWireRequired(normWireArray(normWireRef(() => parseVariableAction))), precautionReference: normWireOptional(normWireNullable(normWireString)), precautionAssessment: normWireOptional(normWireNullable(normWireString)), precautionConclusion: normWireOptional(normWireNullable(normWireRef(() => parsePrecautionConclusion))), horizontalPermanentLengthwise: normWireOptional(normWireNullable(normWireNumber)), momentPermanentLengthwise: normWireOptional(normWireNullable(normWireNumber)) });
 export const parseInvestigationKind: NormWireReader<InvestigationKind> = normWireLiteral("borehole", "cpt", "spt");
-export const parseInvestigationReading: NormWireReader<InvestigationReading> = normWireObject<InvestigationReading>({ id: normWireRequired(normWireString), depth: normWireRequired(normWireNumber), measurement: normWireRequired(normWireNumber) });
-export const parseInvestigation: NormWireReader<Investigation> = normWireObject<Investigation>({ id: normWireRequired(normWireString), positionX: normWireRequired(normWireNumber), positionY: normWireRequired(normWireNumber), groundLevel: normWireRequired(normWireNumber), depth: normWireRequired(normWireNumber), kind: normWireRequired(normWireRef(() => parseInvestigationKind)), readings: normWireRequired(normWireArray(normWireRef(() => parseInvestigationReading))) });
+export const parseInvestigationReading: NormWireReader<InvestigationReading> = normWireObject<InvestigationReading>({ id: normWireRequired(normWireString), depth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), measurement: normWireRequired(normWireNumber) });
+export const parseInvestigation: NormWireReader<Investigation> = normWireObject<Investigation>({ id: normWireRequired(normWireString), positionX: normWireRequired(normWireNumber), positionY: normWireRequired(normWireNumber), groundLevel: normWireRequired(normWireNumber), depth: normWireRequired(normWireRange(normWireNumber, {"minimum":0})), kind: normWireRequired(normWireRef(() => parseInvestigationKind)), readings: normWireRequired(normWireArray(normWireRef(() => parseInvestigationReading))) });
 export const parseCharacteristicParameter: NormWireReader<CharacteristicParameter> = normWireLiteral("undrainedStrength", "frictionAngle");
 export const parseParameterBasis: NormWireReader<ParameterBasis> = normWireLiteral("declared", "derived");
 export const parseCharacteristicBasis: NormWireReader<CharacteristicBasis> = normWireObject<CharacteristicBasis>({ id: normWireRequired(normWireString), layerId: normWireRequired(normWireString), parameter: normWireRequired(normWireRef(() => parseCharacteristicParameter)), basis: normWireRequired(normWireRef(() => parseParameterBasis)) });

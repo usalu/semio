@@ -3,19 +3,19 @@
 @comparison-ordered-json-v1
 @mutations-din16798-1-any
 Feature: Apply every typed DIN EN 16798 mutation against an independent Python implementation
-  `s.norm.din16798` is a semio-NATIVE artifact and no third party reads or writes it — checked, not
+  `s.norm-energy.din16798` is a semio-NATIVE artifact and no third party reads or writes it — checked, not
   assumed: PyPI serves no `din16798` distribution, and the nearest real packages (`structuralcodes`,
   `concreteproperties`, `anastruct`) implement design-code FORMULAE and speak no interchange format, so
   none of them could be authoritative over `Din16798Mutation`. The second producer a differential comparison
   needs is therefore a second IMPLEMENTATION: `semio_norm_vocabulary`, imported by `🐍️.py` beside this
-  file, reads every one of the 52 kinds from the naming mechanic (`new<Field>` sets the field its
+  file, reads every one of the 70 kinds from the naming mechanic (`new<Field>` sets the field its
   name spells) and the addressing convention (`<entity>Index` positions and `<entity>Id` native keys
   descend, in wire order, to the record the verb acts inside; inverses are computed from the base and
   are empty when the target is missing). It imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path
   below is a declared `shared://` fixture the Rust producer wrote and the Python engine independently
-  reached, so neither side holds a transcription that could drift. The 52 kinds edit an indoor-
+  reached, so neither side holds a transcription that could drift. The 70 kinds edit an indoor-
   environment building: document scalars (`change-theta-rm`, `change-envelope-n50`), zone fields
   addressed by the zone's native id (`{zoneId}`), ventilation-system fields addressed by `{ventId}`
   — whose collection is `ventSystems`, so the id itself, not a spelling, locates it — and the insert
@@ -114,6 +114,9 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | change-vent-humidification-provided | 🚿change-vent-humidification-provided | ✅apply  |
       | change-zone-unoccupied-ventilation | 🌛️change-zone-unoccupied-ventilation | ✅apply  |
       | clear-zone-unoccupied-ventilation | 🌜️clear-zone-unoccupied-ventilation | ✅apply  |
+      | change-envelope-pressure-test | 📐️change-envelope-pressure-test | ✅apply |
+      | change-site-wind | 💨️change-site-wind | ✅apply |
+      | change-steady-pressure | 🌀️change-steady-pressure | ✅apply |
       | change-zone-local-thermal-comfort | 🌡️change-zone-local-thermal-comfort | ✅apply |
       | clear-zone-local-thermal-comfort | 🧊️clear-zone-local-thermal-comfort | ✅apply |
       | change-zone-hourly-comfort | 🗓️change-zone-hourly-comfort | ✅apply |
@@ -122,10 +125,31 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | clear-vent-inspection-evidence | 🧽️clear-vent-inspection-evidence | ✅apply |
       | change-vent-monthly-fan-evidence | 📅️change-vent-monthly-fan-evidence | ✅apply |
       | clear-vent-monthly-fan-evidence | 🧹️clear-vent-monthly-fan-evidence | ✅apply |
+      | change-zone-ventilation-effectiveness | 🌡️change-zone-ventilation-effectiveness | ✅apply |
+      | clear-zone-ventilation-effectiveness | 🌡️clear-zone-ventilation-effectiveness | ✅apply |
+      | change-zone-ventilation-effectiveness-reference | 📎️change-zone-ventilation-effectiveness-reference | ✅apply |
+      | clear-zone-ventilation-effectiveness-reference | 📎️clear-zone-ventilation-effectiveness-reference | ✅apply |
+      | change-zone-local-air-temperature-c | 🌡️change-zone-local-air-temperature-c | ✅apply |
+      | clear-zone-local-air-temperature-c | 🌡️clear-zone-local-air-temperature-c | ✅apply |
+      | change-zone-mechanical-cooling    | 🆒️change-zone-mechanical-cooling    | ✅apply  |
       | change-vent-inspection-evidence-replace | 🗂️change-vent-inspection-evidence | 🔄️replace |
       | clear-vent-inspection-evidence-absent | 🧽️clear-vent-inspection-evidence | ⏸️absent |
       | change-vent-monthly-fan-evidence-replace | 📅️change-vent-monthly-fan-evidence | 🔄️replace |
       | clear-vent-monthly-fan-evidence-absent | 🧹️clear-vent-monthly-fan-evidence | ⏸️absent |
+      | change-zone-ventilation-effectiveness-noop | 🌡️change-zone-ventilation-effectiveness | 🟰noop |
+      | clear-zone-ventilation-effectiveness-absent | 🌡️clear-zone-ventilation-effectiveness | ⏸️absent |
+      | change-zone-ventilation-effectiveness-reference-noop | 📎️change-zone-ventilation-effectiveness-reference | 🟰noop |
+      | clear-zone-ventilation-effectiveness-reference-absent | 📎️clear-zone-ventilation-effectiveness-reference | ⏸️absent |
+      | change-zone-local-air-temperature-c-noop | 🌡️change-zone-local-air-temperature-c | 🟰noop |
+      | clear-zone-local-air-temperature-c-absent | 🌡️clear-zone-local-air-temperature-c | ⏸️absent |
+      | change-envelope-pressure-test-clear | 📐️change-envelope-pressure-test | 🧹clear |
+      | change-envelope-pressure-test-noop | 📐️change-envelope-pressure-test | 🟰noop |
+      | change-site-wind-clear | 💨️change-site-wind | 🧹clear |
+      | change-site-wind-noop | 💨️change-site-wind | 🟰noop |
+      | change-steady-pressure-clear | 🌀️change-steady-pressure | 🧹clear |
+      | change-steady-pressure-noop | 🌀️change-steady-pressure | 🟰noop |
+      | change-vent-inspection-evidence-noop | 🗂️change-vent-inspection-evidence | 🟰noop |
+      | change-vent-monthly-fan-evidence-noop | 📅️change-vent-monthly-fan-evidence | 🟰noop |
 
   @id-inverse
   @level-exhaustive
@@ -191,6 +215,9 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | change-vent-humidification-provided | 🚿change-vent-humidification-provided | ✅apply  |
       | change-zone-unoccupied-ventilation | 🌛️change-zone-unoccupied-ventilation | ✅apply  |
       | clear-zone-unoccupied-ventilation | 🌜️clear-zone-unoccupied-ventilation | ✅apply  |
+      | change-envelope-pressure-test | 📐️change-envelope-pressure-test | ✅apply |
+      | change-site-wind | 💨️change-site-wind | ✅apply |
+      | change-steady-pressure | 🌀️change-steady-pressure | ✅apply |
       | change-zone-local-thermal-comfort | 🌡️change-zone-local-thermal-comfort | ✅apply |
       | clear-zone-local-thermal-comfort | 🧊️clear-zone-local-thermal-comfort | ✅apply |
       | change-zone-hourly-comfort | 🗓️change-zone-hourly-comfort | ✅apply |
@@ -199,6 +226,13 @@ Feature: Apply every typed DIN EN 16798 mutation against an independent Python i
       | clear-vent-inspection-evidence | 🧽️clear-vent-inspection-evidence | ✅apply |
       | change-vent-monthly-fan-evidence | 📅️change-vent-monthly-fan-evidence | ✅apply |
       | clear-vent-monthly-fan-evidence | 🧹️clear-vent-monthly-fan-evidence | ✅apply |
+      | change-zone-ventilation-effectiveness | 🌡️change-zone-ventilation-effectiveness | ✅apply |
+      | clear-zone-ventilation-effectiveness | 🌡️clear-zone-ventilation-effectiveness | ✅apply |
+      | change-zone-ventilation-effectiveness-reference | 📎️change-zone-ventilation-effectiveness-reference | ✅apply |
+      | clear-zone-ventilation-effectiveness-reference | 📎️clear-zone-ventilation-effectiveness-reference | ✅apply |
+      | change-zone-local-air-temperature-c | 🌡️change-zone-local-air-temperature-c | ✅apply |
+      | clear-zone-local-air-temperature-c | 🌡️clear-zone-local-air-temperature-c | ✅apply |
+      | change-zone-mechanical-cooling    | 🆒️change-zone-mechanical-cooling    | ✅apply  |
 
   @id-identity-round-trip
   @level-long

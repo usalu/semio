@@ -1,0 +1,5 @@
+# y Cargo finalization observation
+
+At approximately 16:50 UTC on 2026-12-29, canonical run `20261229T155408505Z-1806-htrurz` remained running. Its log advanced from repeated shared `cargo:artifact-plan-receipt` activity to a completed target recipe read of 238 operations and 54,670 bytes, followed by `cargo:planning-capture`, `cargo:unit-metadata`, and another planning capture. The owner `🏃️process/📦️artifacts/🏗️native-build/🕸️units/📥️capture/🟦️.ts:129–130` performs metadata and Cargo unit-graph capture at this point. A later log tail showed different Cargo provenance record sizes being read under shared directory admission. The main Bun process was CPU-active at a snapshot, with no Cargo child at that instant; another observed Cargo metadata process belonged to a separate stdio job.
+
+Changing records and an active owner support ongoing finalization, not a demonstrated blocker. This observation does not guarantee completion or predict elapsed time. No build was started and no process was signalled.

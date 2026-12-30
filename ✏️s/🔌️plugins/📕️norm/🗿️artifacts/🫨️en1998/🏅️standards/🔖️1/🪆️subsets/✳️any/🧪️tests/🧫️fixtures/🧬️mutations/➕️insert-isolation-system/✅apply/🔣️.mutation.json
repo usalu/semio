@@ -8,6 +8,7 @@
     "strengthN": 300000.0,
     "stiffnessNPerM": 15000000.0,
     "yieldDisplacementM": 0.01,
-    "capacityM": 0.5
+    "capacityM": 0.5,
+    "offsetDisplacementM": 0.0
   }
 }

@@ -1,0 +1,7 @@
+# Tenth release lockfile parity
+
+The managed tenth capture refreshed its Hub lock while sealing `da1347aa9359`. The resolver added the already-declared worksheet-cells package and two direct edges. XLSX mutations now depends on worksheet-cells and Block exchange depends on framework replication. Every pre-existing package version and source identity is unchanged. The live Hub lock was structurally compared and atomically set to byte-identical managed content. The XLSX standalone workspace explicitly includes worksheet-cells and already had its exact package block, so its live lock needed only the existing mutations edge.
+
+The original read-only inventory counted 67 tracked lockfiles with either affected package record. Sixty-two had the XLSX owner record and eight had the Block owner record, with three in both sets. The Block standalone lock already contained its replication edge. Resolved package membership in those additional locks does not establish that each current workspace still selects the same closure. Only Hub and the explicitly matched XLSX workspace were reconciled in this pass.
+
+Evidence: capture and source parity `20261228T135549626Z-91853-7iwy4y` and `20261228T135602699Z-92229-ywmam9`. Authored records `20261228T135535187Z-91373-hhenmo`. Tracked lock groups `20261228T135632437Z-92985-r3qi0z`. Exact Hub lock `20261228T135709193Z-94045-ezip2i`; standalone XLSX edge `20261228T135731725Z-94593-ll3s0b`. This was a structural and byte-level comparison, separate from the active native build.

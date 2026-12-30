@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import {onStreamTextV1} from "../../../../../../../🔨️modules/🏃️process/📥️capture/🔤️stream-text/🟦️.ts";
 import { startNativeProgress } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
 import { runtimeSpawnSyncV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
 
@@ -26,11 +27,11 @@ export async function captureArtifactContract(command: string, args: string[], c
       forceKill.unref();
     }
   };
-  child.stdout.on("data", (chunk) => {
+  onStreamTextV1(child.stdout, (chunk) => {
     stdout += chunk;
     if (stdout.length > 64 * 1024 * 1024) terminate("output limit");
   });
-  child.stderr.on("data", (chunk) => {
+  onStreamTextV1(child.stderr, (chunk) => {
     stderr += chunk;
     if (stderr.length > 64 * 1024 * 1024) terminate("output limit");
   });

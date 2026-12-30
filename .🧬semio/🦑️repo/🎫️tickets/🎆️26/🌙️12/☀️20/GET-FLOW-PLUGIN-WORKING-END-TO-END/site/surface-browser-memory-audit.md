@@ -1,0 +1,28 @@
+# Surface browser release audit
+
+The direct Surface browser producer selects `🧰️framework/🔨️modules/🗺️surface/🧩️component/📦️packages/🦀️rust/Cargo.toml`, package `semio-framework-surface-component`, cdylib `semio_framework_surface_component`, wasm32-unknown-unknown, through buildAdmittedWasmWebV1. The previous managed Surface log records the strict final forecast 3072 MiB against a 768 MiB parent and +2304 MiB growth wait; it was cancelled after 120 seconds while waiting. This is not a measured compiler peak or completed final.
+
+A bounded read of available `/Users/ueli/.l/*/.../components/build-telemetry/units.jsonl` found no matching Surface component wasm32-unknown-unknown rows. Searches of the three known retained Cargo lane trees (1bb3, 519b, 3f08) found no matching component output or completion fingerprint. Consequently no defensible measured class or successful final-link receipt is available from these sources. The component Cargo.toml is identical in live, 1bb3 and 519b candidate cuts (SHA-256 e761b1b2357f66adb7239804afa2f8a7cc7f6c071e4f20eb8e297d399e559920), as is its entry (38a98bc664ede59aec1f43c2bf5f2b2af89d225a2e3843a93d7fdb01d6cdefbd); these matches cannot substitute for a measured link or verified transitive cut.
+
+The component directly depends on the Surface facade, which depends on paint, terrain, node-graph and tiled-map producers. A conservative traversal of the correct `🧰️framework/Cargo.lock` dependency list visited 482 package names and did not reach `semio-ui-wgpu-render`, the NodeGraph browser failure owner. The earlier Surface log also contains no such unit. This supports that the NodeGraph mesh handoff API blocker is not in this Surface target closure; lockfile traversal is an overapproximation rather than a fresh platform-selected Cargo plan. No build, source edit, process interruption or capacity mutation was made.
+
+
+## Fleet route and custody (27 December, read-only)
+
+The current CLI declares `repo fleet run --on <worker|any> cargo build --configuration=release --target=wasm32-unknown-unknown --packages=semio-framework-surface-component --output=<requester-directory> <workspace>`. This typed fleet operation runs repository Cargo on a ready compatible worker, enforces its normal budget, and returns named package Wasm artifacts via the content store with SHA-256 verification. Select the actual Cargo workspace and an output directory under this ticket when running; the command was not run and worker availability was not tested. The raw Wasm still needs the actual Surface release producer and validation to establish a complete browser release.
+
+The request uses a fresh replica cut, manifest and lock pins, and a workspace manifest-closure digest; the worker must satisfy its custody checks. These are useful for a fresh remote run but do not by themselves establish that a previous immutable full Rust source cut can be resumed on another machine. The explicit retained-source request is currently restricted to `dev process-matrix`, not `cargo build`. Do not describe the fleet command as an exact-cut resume or adopt its result into an existing candidate without independently matching the complete release source and producer receipts.
+
+Compiler-unit offload separately admits `wasm32-unknown-unknown` `cdylib` finals, reserves a cold 6,144 MiB for a linked Wasm unit, and requires compatible compiler/target and worker headroom. It preserves normal admission and can return a content-addressed unit, but this audit does not establish a currently available worker, a successful Surface final, or a mechanism to resume the old full graph. The closed fleet mesh verbs do not provide arbitrary remote command execution.
+
+Evidence: `repo cargo --help` and `repo fleet run --help`; remote-operation `🧪️tests/build.test.ts`, `🔌️client/🟦️.ts`, and `📌️pins/🧮️closure/🟦️.ts`; offload `📐️policy/🟦️.ts` and `🧬️schema/🔣️.json`. No build, worker reservation, or policy change was made.
+
+## Fleet admission recheck, 13:01 UTC
+
+The local replica cut mtime was 12:52:00.193 UTC, age 546.2 seconds at `20261227T130106404Z-77115-bstwwl`; it fails the 30-second signed-cut submission freshness gate. The concurrent host inventory listed nine hosts as free, but that is not proof of typed Cargo capability, compatible source or a reservation for the strict final. The two prerequisites were not jointly established. No fleet operation, local Cargo, synchronization override or worker reservation was started. Raw remote WASM, if later obtained, remains independent compile evidence and is not the managed Surface browser publication.
+
+## Current producer and Graph lane, December 28
+
+Read-only inventory at 03:48 UTC (20261228T034804307Z-12280-ejabbi) still found NodeGraph, Flow and Editor wasm package receipts dated December 27 or earlier and no Surface package receipt in the browser release wasm inventory. These receipts do not prove current source compatibility.
+
+The current catalog maps surface to framework Surface Rust owner; the supported selection is repo dev browser-tools surface with an issued release-mode Original. Its WasmScript invokes buildAdmittedWasmWebV1 for the Surface component, then validates the produced package through its browser test under the owned producer. Normal host and compiler admission and actual current input checks apply. The lane pool can select a same-owner kin lane, or unheld LRU lane under its bounds; no supported normal option was established that both shares compatible cached units and guarantees it will not claim or retag the existing Graph lane. Wait for the queued Graph owner to publish and settle before considering Surface; even afterward Graph lane retention is not guaranteed. No build, cleanup, promotion or browser was run.

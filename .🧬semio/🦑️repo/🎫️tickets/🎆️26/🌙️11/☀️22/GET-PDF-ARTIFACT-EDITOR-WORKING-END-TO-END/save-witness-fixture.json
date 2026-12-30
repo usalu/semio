@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "maxSamples": 16,
+  "rows": [
+    {
+      "case": "no-callback",
+      "phase": "waiting",
+      "cursor": 0,
+      "callbacks": 0,
+      "work": 0,
+      "copy": 0,
+      "bytes": 0,
+      "fuel": 0,
+      "decision": "idle"
+    },
+    {
+      "case": "fuel-only-first",
+      "phase": "baseline",
+      "cursor": 0,
+      "callbacks": 1,
+      "work": 4096,
+      "copy": 0,
+      "bytes": 0,
+      "fuel": 4096,
+      "decision": "outcome"
+    },
+    {
+      "case": "fuel-only-repeat",
+      "phase": "baseline",
+      "cursor": 0,
+      "callbacks": 2,
+      "work": 8192,
+      "copy": 0,
+      "bytes": 0,
+      "fuel": 4096,
+      "decision": "outcome"
+    },
+    {
+      "case": "cursor-advanced",
+      "phase": "baseline",
+      "cursor": 1,
+      "callbacks": 3,
+      "work": 12288,
+      "copy": 0,
+      "bytes": 0,
+      "fuel": 4096,
+      "decision": "outcome"
+    },
+    {
+      "case": "next-phase",
+      "phase": "plan",
+      "cursor": 0,
+      "callbacks": 4,
+      "work": 16384,
+      "copy": 8,
+      "bytes": 0,
+      "fuel": 4096,
+      "decision": "outcome"
+    },
+    {
+      "case": "emitted",
+      "phase": "emit",
+      "cursor": 0,
+      "callbacks": 5,
+      "work": 20480,
+      "copy": 8,
+      "bytes": 65536,
+      "fuel": 4096,
+      "decision": "outcome"
+    }
+  ],
+  "expected": [
+    "initial",
+    "phase",
+    "unchanged",
+    "advance",
+    "phase",
+    "phase"
+  ]
+}

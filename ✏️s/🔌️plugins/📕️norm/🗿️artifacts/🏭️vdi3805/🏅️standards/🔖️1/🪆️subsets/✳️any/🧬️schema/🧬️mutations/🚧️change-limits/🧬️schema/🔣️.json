@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-limits/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-limits/schema.json",
   "title": "ChangeLimits",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "newLimits": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/SecurityLimits",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/SecurityLimits",
       "x-semio-ui": {
         "role": "value",
         "label": {

@@ -31,6 +31,7 @@
     },
     "newFlangeMoment": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Flange moment M_f,Rd",

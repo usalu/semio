@@ -1,0 +1,14 @@
+[
+  {
+    "name": "🧰️framework/🔨️modules/🖱️ui/🧬️contract",
+    "directory": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🧬️contract/🦀️.rs",
+    "features": []
+  },
+  {
+    "name": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine",
+    "directory": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/📦️packages/🦀️rust",
+    "entry": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/⚙️engine/🦀️.rs",
+    "features": []
+  }
+]

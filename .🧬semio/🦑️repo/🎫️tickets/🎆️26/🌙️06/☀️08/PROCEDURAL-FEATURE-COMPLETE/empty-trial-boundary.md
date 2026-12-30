@@ -1,0 +1,7 @@
+# Empty trial bundle boundary
+
+The live no-component trial reached an empty admitted catalog and failed in Vite while loading framework_surface.js. The procedural entry nevertheless contained a literal dynamic import of the Play shell, so the browser availability guard alone did not keep that editor graph out of the bundle. SiteScript also passed existing renderer and Flow artifact requests even with no admitted editor.
+
+For a trial with zero admitted targets, Vite now defines SEMIO_SITE_EMPTY_TRIAL and the entry selects an unavailable rejection branch in place of the shell import. Empty trials omit renderer and Flow artifact requests while retaining any published catalog request. Trials with an admitted target and all non-trial builds keep the shell and engine inputs. This is a compilation boundary for the existing unavailable state; the interactive landing previews remain in the site entry.
+
+A native Vite synthetic fixture with a missing editor proved that the true branch produces no editor resolution. A neutral two-case Vitest fixture built both a preview marker and the real procedural entry through Vite: empty-trial mode omitted the intercepted shell; nonempty mode resolved and emitted it. Both tests passed (run 20261227T061937278Z-8414-jhu2lo). The real-entry test externalized its other static imports, so it does not prove that the landing has no separate path to Surface or other renderer dependencies; the coordinator owns the full trial retry. No whole trial or native build was launched here.

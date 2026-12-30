@@ -1,0 +1,61 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+@@ -88,6 +88,17 @@
+     if progress.is_object() { lines.push(("status.repair.progress".to_owned(), vec![("stage", progress["stage"].as_str().unwrap_or("-").to_owned()), ("done", progress["done"].to_string()), ("total", progress["total"].to_string())])); }
+     for path in check["unexplained"].as_array().into_iter().flatten().filter_map(Value::as_str) { lines.push(("status.repair.unexplained".to_owned(), vec![("path", path.to_owned())])); }
+     lines
++}
++
++/// 🧹️ The files a jump to a snapshot set aside or kept unpublished, each once, from `.cache/f/lost/jump.jsonl`; the newest hundred.
++fn set_aside(list: &std::path::Path) -> Vec<Value> {
++    let mut found = std::collections::BTreeMap::new();
++    for line in fs::read_to_string(list).unwrap_or_default().lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()) {
++        if let (Some(path), Some(verdict)) = (line["path"].as_str(), line["verdict"].as_str()) { found.insert(path.to_owned(), (line["wallMs"].as_u64().unwrap_or(0), verdict.to_owned())); }
++    }
++    let mut rows: Vec<_> = found.into_iter().collect();
++    rows.sort_by_key(|(_, (wall, _))| std::cmp::Reverse(*wall));
++    rows.into_iter().take(100).map(|(path, (_, verdict))| json!({"path": path, "verdict": verdict})).collect()
+ }
+ 
+ fn show(context: &mut Context<'_>, voice: &Voice, report: &Value, now: u64) -> Result<(), String> {
+@@ -106,6 +117,7 @@
+     let disk = &report["disk"];
+     if disk.is_object() { voice.say(context, if disk["short"] == true { "status.disk.short" } else { "status.disk.ok" }, &[("free", gib(&disk["freeBytes"])), ("reserve", gib(&disk["reserveBytes"])), ("waiting", number(&report["queue"]["incoming"]))])?; }
+     voice.say(context, "status.queue", &[("files", number(&report["files"])), ("incoming", number(&report["queue"]["incoming"])), ("outgoing", report["queue"]["outgoing"].as_u64().map_or("?".to_owned(), |count| count.to_string())), ("lost", number(&report["lost"]))])?;
++    for row in report["setAside"].as_array().into_iter().flatten() { voice.say(context, if row["verdict"] == "move" { "status.set-aside.moved" } else { "status.set-aside.unpublished" }, &[("path", text(&row["path"]))])?; }
+     if report["refused"].as_u64().is_some_and(|count| count > 0) { voice.say(context, "status.refused", &[("refused", number(&report["refused"]))])?; }
+     let recent = report["refusedPaths"]["recent"].as_array().cloned().unwrap_or_default();
+     if !recent.is_empty() {
+@@ -203,6 +215,8 @@
+     report["summary"] = json!({"source": reading.source, "ageSeconds": reading.age_seconds, "storeAgeSeconds": reading.store_age_seconds, "storeStale": reading.store_stale});
+     report["healer"] = healer::view(healer::read(worktree).as_ref(), sync_of(&local), now);
+     if let Some(code) = code { report["code"] = code; }
++    let aside = set_aside(&local.directory.join("lost/jump.jsonl"));
++    if !aside.is_empty() { report["setAside"] = aside.into(); }
+     if let Some(check) = repair_check(read_repair(worktree, &origin), worktree.join(REFOLD_FILE).exists()) { report["driftRepair"] = check; }
+     if let Some(check) = content_check(&Cycle::load(&worktree.join(DRIFT_FILE)), now) { report["contentCheck"] = check; }
+     if parsed.flags.contains("--json") { (context.write)(&report.to_string()); } else { show(context, &voice, &report, now)?; }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📖️texts/🔣️.json
+@@ -5,6 +5,8 @@
+     "de"
+   ],
+   "messages": {
++    "status.set-aside.moved": {"en": "Moved to .cache/f/lost because the snapshot no longer names it: {path}", "de": "Nach .cache/f/lost verschoben, weil der Schnappschuss die Datei nicht mehr nennt: {path}"},
++    "status.set-aside.unpublished": {"en": "Kept, but unpublished, although the snapshot no longer names it: {path}", "de": "Behalten, aber unveröffentlicht, obwohl der Schnappschuss die Datei nicht mehr nennt: {path}"},
+     "error.status.local-conflict": {
+       "en": "--local cannot be combined with --deep or --store.",
+       "de": "--local ist nicht mit --deep oder --store kombinierbar."
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🧬️schema/🔣️.json
+@@ -569,6 +569,7 @@
+             }
+           ]
+         },
++        "setAside": {"type": "array", "maxItems": 100, "items": {"type": "object", "additionalProperties": false, "required": ["path", "verdict"], "properties": {"path": {"type": "string"}, "verdict": {"enum": ["move", "unpublished"]}}}},
+         "retired": {
+           "anyOf": [
+             {

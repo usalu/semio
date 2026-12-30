@@ -1,0 +1,9 @@
+# CAD disk check, December 30 at 01:42 UTC
+
+One narrowly qualified candidate remains: `/Users/ueli/.sbc/w/.cache/b/p/m/browser/prototype/instances/boot-live/cad/modules/📐️cad/semio_hub_cad_component.core.wasm`. The old prototype browser materializer generated this stripped runtime. No active launch command or exact file or recursive instance holder was found. Its identity is (16777229,417838267,1798263682435122408,1798265592016698052), with one link, 338,670,262 logical bytes and 338,673,664 allocated bytes, SHA-256 `d71d3de8b0ecb386bcc809ecf73253c7bc5f00af4b0c2e467acdd82c9fef8245`. The APFS offset-zero device position is 174,652,932,096. No other named private browser core sampled shared it. That does not establish a filesystem-wide reference count, so count 338,673,664 bytes as an upper bound.
+
+The old protection of this adjacent runtime documented the prior removal of its larger named scratch. Two packed distributions, `site-good` release `b62e9e71c9b6` and update fixture `site-v19u` release `98657457f84b`, independently reconstructed the exact stripped core in this audit, verifying the hash and length of each compressed part. Only the exact raw core is in scope. Keep the surrounding instance, its source tree, both packages, current qualified witnesses, and all registered or active build lanes.
+
+The four `eaa067e4…` raw aliases share their observed APFS offset with the explicitly retained `i/v192r` working witness. The two 61,886,464-byte hidden Bun outputs nested in the `p15` source-copy pair share one observed physical position and have no clear CAD-only provenance. The old failed large-edit comparator `site-v192p/r/6ec01ca2c6c5` remains a lower-priority fallback. The disposable nver2 output already removed remains absent. No files were removed.
+
+Receipts `20261230T014139651Z-61476-yan0nz`, `20261230T014200203Z-62748-wy4s56`, `20261230T014218334Z-63780-6x9bfc`, and `20261230T014228071Z-64315-9yr4bh`.

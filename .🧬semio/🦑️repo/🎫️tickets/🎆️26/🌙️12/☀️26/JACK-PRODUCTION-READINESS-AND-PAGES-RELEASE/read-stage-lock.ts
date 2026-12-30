@@ -1,0 +1,2 @@
+import{readFile}from'node:fs/promises';const b='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/';for(const p of ['🔒️lock/🟦️.ts','🔒️lock/🔣️.json','🦀️cargo/🟦️.ts']){const s=await readFile(b+p,'utf8').catch(()=> '');console.log('FILE',p,s.slice(0,20000));}
+const schema=JSON.parse(await readFile(b+'🧬️schema/🔣️.json','utf8'));console.log('PROTOCOL',JSON.stringify({lock:schema.definitions.Lock.const,cargo:schema.definitions.Cargo.const}));

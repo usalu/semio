@@ -1,0 +1,13 @@
+single|lsct:0:-:8BIM|0|6e6f726d|0
+matching|lsct:0:6d756c20:8BIM,lsdk:0:6d756c20:8BIM|0|6d756c20|0
+same-section-no-blend|lsct:0:6d756c20:8BIM,lsdk:0:-:8BIM|0|6d756c20|0
+same-section-later-blend|lsct:0:-:8BIM,lsdk:0:6d756c20:8BIM|0|6d756c20|0
+section-conflict-last-layer|lsct:1:-:8BIM,lsdk:0:-:8BIM|0|6e6f726d|1
+section-conflict-last-open|lsct:0:-:8BIM,lsdk:1:-:8BIM|1|6e6f726d|1
+section-conflict-last-closed|lsct:0:-:8BIM,lsdk:2:-:8BIM|2|6e6f726d|1
+blend-conflict|lsct:0:6d756c20:8BIM,lsdk:0:7363726e:8BIM|0|7363726e|1
+blend-conflict-once|lsct:0:6d756c20:8BIM,lsdk:0:7363726e:8BIM,lsct:0:6d756c20:8BIM|0|6d756c20|1
+invalid-signature-ignored|lsct:0:6d756c20:8BIM,lsdk:0:7363726e:BAD!|0|6d756c20|0
+conflict-once|lsct:0:-:8BIM,lsdk:1:-:8BIM,lsct:0:-:8BIM|0|6e6f726d|1
+psb-matching|lsct:0:6d756c20:8BIM,lsdk:0:6d756c20:8BIM|0|6d756c20|0|2
+psb-conflict|lsct:1:-:8BIM,lsdk:0:-:8BIM|0|6e6f726d|1|2

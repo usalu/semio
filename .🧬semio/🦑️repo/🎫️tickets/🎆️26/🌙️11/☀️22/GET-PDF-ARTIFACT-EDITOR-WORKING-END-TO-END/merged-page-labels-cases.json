@@ -1,0 +1,225 @@
+[
+  {
+    "id": "insert preserves both owners",
+    "targetPages": 3,
+    "start": 1,
+    "replace": false,
+    "picks": [
+      1,
+      0
+    ],
+    "target": [
+      [
+        0,
+        "r",
+        "T-",
+        2
+      ]
+    ],
+    "source": [
+      [
+        1,
+        "D",
+        "B-",
+        5
+      ],
+      [
+        0,
+        "D",
+        "A-",
+        1
+      ]
+    ],
+    "expected": [
+      [
+        0,
+        "r",
+        "T-",
+        2
+      ],
+      [
+        1,
+        "D",
+        "B-",
+        5
+      ],
+      [
+        2,
+        "D",
+        "A-",
+        1
+      ],
+      [
+        3,
+        "r",
+        "T-",
+        3
+      ]
+    ]
+  },
+  {
+    "id": "same range crosses u32 max",
+    "targetPages": 0,
+    "start": 0,
+    "replace": false,
+    "picks": [
+      0,
+      1,
+      2
+    ],
+    "target": [],
+    "source": [
+      [
+        0,
+        "D",
+        "X-",
+        4294967295
+      ]
+    ],
+    "expected": [
+      [
+        0,
+        "D",
+        "X-",
+        4294967295
+      ]
+    ]
+  },
+  {
+    "id": "new range at an unrepresentable start",
+    "targetPages": 0,
+    "start": 0,
+    "replace": false,
+    "picks": [
+      1
+    ],
+    "target": [],
+    "source": [
+      [
+        0,
+        "D",
+        "X-",
+        4294967295
+      ]
+    ],
+    "expected": null
+  },
+  {
+    "id": "new range after previous max",
+    "targetPages": 2,
+    "start": 1,
+    "replace": true,
+    "picks": [
+      0
+    ],
+    "target": [
+      [
+        0,
+        "D",
+        "T-",
+        4294967295
+      ]
+    ],
+    "source": [
+      [
+        0,
+        "D",
+        "S-",
+        1
+      ]
+    ],
+    "expected": [
+      [
+        0,
+        "D",
+        "T-",
+        4294967295
+      ],
+      [
+        1,
+        "D",
+        "S-",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "prefix-only labels do not need a serial number",
+    "targetPages": 0,
+    "start": 0,
+    "replace": false,
+    "picks": [
+      4,
+      0,
+      2
+    ],
+    "target": [],
+    "source": [
+      [
+        0,
+        null,
+        "Blank",
+        4294967295
+      ]
+    ],
+    "expected": [
+      [
+        0,
+        null,
+        "Blank",
+        1
+      ]
+    ]
+  },
+  {
+    "id": "equal origins keep last entry, valid earlier key",
+    "targetPages": 2,
+    "start": 0,
+    "replace": true,
+    "picks": [
+      1
+    ],
+    "target": [
+      [
+        0,
+        "r",
+        "before-",
+        10
+      ]
+    ],
+    "source": [
+      [
+        0,
+        "D",
+        "wrong-",
+        1
+      ],
+      [
+        1,
+        "D",
+        "ignored-",
+        2
+      ],
+      [
+        1,
+        "D",
+        "winner-",
+        9
+      ]
+    ],
+    "expected": [
+      [
+        0,
+        "D",
+        "winner-",
+        9
+      ],
+      [
+        1,
+        "r",
+        "before-",
+        11
+      ]
+    ]
+  }
+]

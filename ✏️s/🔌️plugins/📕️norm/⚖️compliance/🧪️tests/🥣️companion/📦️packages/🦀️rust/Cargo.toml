@@ -22,6 +22,7 @@ semio-framework-diagnostic = { workspace = true }
 semio-framework-dispatch-macros = { workspace = true }
 semio-framework-dsl-record = { workspace = true }
 semio-framework-dsl-record-derive = { workspace = true }
+semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
 semio-framework-pack-json = { workspace = true }
 semio-framework-schema = { workspace = true }

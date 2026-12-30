@@ -1,0 +1,21 @@
+# Mounted panel refresh declaration repair
+
+Native run `20261229T202307521Z-62347-66260q` failed in `semio-plugin-instance-render` E0599: `ArtifactApp` lacked `mounted_ui_refresh_panel` and `take_mounted_ui_refresh_panel`, called from `🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs:274–275`. Live and active browser stage `.t63239-7bfe282b` had the same old app trait SHA `10da82e1cb0306df76441418b56e60e360230166bff56e6d8e27f0bd94f31526`, renderer SHA `ff2d41712100cede4c840a6e2890bc93edcf3055749cdc3689b088aee23f07d9`, and the same app/render manifest bytes. This was a real source mismatch, not an established stale metadata issue. The stage must not be used for a release.
+
+Read-only peer runs `20261229T203413005Z-98250-ub0osw` and `20261229T203413001Z-98249-odfj4q` found both peers have the same old app/editor trait and adapter without the hooks. m20 has the new renderer and m18 an older renderer; neither supplied a complete compatible authored cohort. The staged surface fixture already supplies intended editor-hook implementations, including witness of the exact owner reference. Another active worker confirmed no ownership of the declaration files.
+
+Claimed and patched three live files together after rechecking prior hashes. Both traits now default to no panel/no acknowledgement and take the real `ArtifactInstanceOperationOwnerHandle`; `EditorApp<E>` forwards the same owner, instance and panel to the underlying editor. Post-write hashes from `20261229T203639460Z-47448-vl0aim`:
+
+- `📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs`: `dfcb99f37de90779134dc3c8b609d2fb1bce44e036db0930dbbfc537d81dede1`.
+- `📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs`: `6d7746a69b41178313649aeaab4c388784bf9eea5dd14db62d8e23a88d83c43f`.
+- `📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs`: `61fbbbe0ac83fe95ad827d417ea54de9a4aa78a00ada3c1e97e5b2a7d239b768`.
+
+The existing fixture referenced two undeclared `SURFACE_MOUNTED_PANEL` cells. A separately claimed fixture root defines those cells and adds tests of the exact owner, instance, panel, refusal preservation and acknowledgement; `🧪️tests/🧬️mutation-fixtures-surface/🦀️.rs` SHA `7290e78a0f58d2574929532c99c738c2c059773b950af7582ac730ad684ddc61`. Existing fixture implementations were not overwritten.
+
+The ticket's source-extracted pinned-rustc `xlsx-panel-forwarding-law.ts` was red before (`20261229T203622059Z-40985-73khql`) and green after (`20261229T203647857Z-51396-qnwc6u`): same owner pointer, wrong instance or panel preserves work, acknowledgement clears exactly the panel, and default is empty. Independent SQLite checked three matching/refusal cases. This focused law uses a stand-in owner and is not a full-crate compile; the mounted fixture and fresh Cargo source cut still require real compilation.
+
+## Actual owner visibility follow-up
+
+Native d235 (`20261229T203658143Z-54206-tefkba`) reported two E0603 errors in the sealed earlier app trait: `crate::tool_contract::ArtifactInstanceOperationOwnerHandle` was only a private import within the mounted job module. This invalidates the earlier stand-in-only visibility assumption. An intervening owner already fixed all three live production files to use the established unqualified type imported by each actual crate parent: app trait SHA `0f41b0ab57de94f1d1238c6052c1915d6d9189817cd597d13c3ec4026f70dd97`, editor trait `01c6fc6242c02c083ca2738fc8397e6f3b566b72cbb045b9f72f407a6d9970f7`, adapter `40d3e933d18c5a9022a84de285e7fb1df1a47ae3a1c49d013fda78dc568d7463`. Parent app and surface roots both import `semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle`; the child modules use `super::*`. The separate test fixture's `crate::tool_contract` is correct because its own surface-fixture root explicitly reexports the public owner type from that crate.
+
+Run `20261229T205409195Z-40229-des3a8` used the pinned Rust compiler and the exact `semio_plugin_decl_tool_contract` `.rmeta` recorded in the d235 Cargo output, together with its recorded dependency directories, to typecheck all six actual current trait/adapter method bodies against the real public handle. It passed; this is a scoped metadata check, not a complete crate compile. No source was changed in this follow-up and pinned captures were untouched.

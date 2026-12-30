@@ -421,6 +421,23 @@ pub fn window_meta(window_id: &str, window_kind_id: &str) -> ActionMeta {
     }
 }
 
+/// 🎛️ Publishes a document edit without making the fixture select a window.
+pub async fn app_edit(app: &mut CadFixtureApp, id: &str, args: Value) {
+    let context = ActionMeta {
+        view_state: Some(std::sync::Arc::new(ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native))),
+        ..meta("local")
+    };
+    dispatch_edit(app, id, args, context).await;
+}
+
+/// 🎮️ Submits a typed edit and settles its retained operation under the supplied scope.
+pub async fn dispatch_edit(app: &mut CadFixtureApp, id: &str, args: Value, context: ActionMeta) {
+    let command = command_from_action(id, Some(&args));
+    let mut identity = semio_plugin::artifact_app_laws::fixture_identity();
+    dispatch_original_fixture_command(&mut app.0, &command, &context, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut identity, app.1.cx()).await.unwrap_or_else(|fault| panic!("{id}: {fault:?}"));
+    settle(app).await;
+}
+
 /// 🌲️ The forest document as an interaction-less render view.
 pub fn forest_view() -> CadPlayView {
     view(forest_play_scene(), CadPlayRuntime::default())

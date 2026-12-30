@@ -15,9 +15,9 @@ pub fn i_rf(i_r: f64, b_eff: f64, tf: f64, rail_fixed: bool) -> f64 {
     (if rail_fixed { i_r } else { 0.0 }) + b_eff * tf.powi(3) / 12.0
 }
 
-/// 🚜️ l_eff = 3.25 (I_rf/t_w)^(1/3).
+/// 🚜️ l_eff = k (I_rf/t_w)^(1/3) with k of `ndp.en1993.6.5.7.1.l-eff` (Table 5.1).
 pub fn l_eff(i_rf: f64, tw: f64) -> f64 {
-    3.25 * (i_rf / tw).cbrt()
+    crate::parts_2_6::crane_l_eff(i_rf, tw)
 }
 
 /// 🚜️ σ_oz,Ed = F_z,Ed/(l_eff t_w) and τ_oxz,Ed = 0.2 σ_oz,Ed.

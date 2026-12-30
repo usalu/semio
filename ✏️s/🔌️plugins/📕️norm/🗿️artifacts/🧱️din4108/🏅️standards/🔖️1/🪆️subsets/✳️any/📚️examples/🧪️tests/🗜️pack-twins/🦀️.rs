@@ -1,5 +1,6 @@
 //! 🗜️ Every committed pack and JSON twin of an EN example asset equals the document of the DSL of the same example.
 
+use semio_s_artifact_norm_din4108_inferences::evaluate;
 use semio_s_artifact_norm_din4108_io::binary::snapshot::{decode_din4108_pack, encode_din4108_pack};
 use semio_s_artifact_norm_din4108_io::text::snapshot::{decode_din4108_dsl, decode_din4108_snapshot_json};
 use std::collections::BTreeSet;
@@ -77,4 +78,17 @@ fn every_pack_and_json_twin_equals_the_dsl_document_of_its_example() {
     assert!(findings.is_empty(), "{} twin findings:
 {}", findings.len(), findings.join("
 "));
+}
+
+/// 🏷️ The name of an example is a promise: a `failing-` example has at least one failing check, every other example has none.
+#[test]
+fn every_example_keeps_the_promise_of_its_name() {
+    let documents = assets_ending("dsl.semio");
+    assert_eq!(documents.iter().map(|(id, _)| id).collect::<BTreeSet<_>>(), assets_ending(".json").iter().map(|(id, _)| id).collect::<BTreeSet<_>>(), "the independent oracle reads the JSON document of every example");
+    for (id, path) in &documents {
+        let document = decode_din4108_dsl(&std::fs::read_to_string(path).expect("the DSL asset is utf-8 text")).expect("the DSL asset decodes");
+        let report = evaluate(&document);
+        let fails: Vec<_> = report.failing().map(|check| check.id.as_str()).collect();
+        assert_eq!(!fails.is_empty(), id.starts_with("failing-"), "{id} fails {fails:?}");
+    }
 }

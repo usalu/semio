@@ -1,0 +1,47 @@
+{
+  "scopeWork": 10,
+  "cases": [
+    {
+      "name": "a funded Source quotes the whole slice",
+      "quoted": 32768,
+      "free": 2000000,
+      "source": 2000000,
+      "units": 32768
+    },
+    {
+      "name": "an empty step only waits",
+      "quoted": 0,
+      "free": 2000000,
+      "source": 2000000,
+      "units": 0
+    },
+    {
+      "name": "work held by live scopes comes back, so the request waits",
+      "quoted": 32768,
+      "free": 0,
+      "source": 5000,
+      "units": 0
+    },
+    {
+      "name": "the last affordable unit still arms",
+      "quoted": 32768,
+      "free": 11,
+      "source": 11,
+      "units": 10
+    },
+    {
+      "name": "a Source that cannot open a scope is spent",
+      "quoted": 32768,
+      "free": 10,
+      "source": 10,
+      "units": null
+    },
+    {
+      "name": "an empty Source is spent even in an empty step",
+      "quoted": 0,
+      "free": 0,
+      "source": 0,
+      "units": null
+    }
+  ]
+}

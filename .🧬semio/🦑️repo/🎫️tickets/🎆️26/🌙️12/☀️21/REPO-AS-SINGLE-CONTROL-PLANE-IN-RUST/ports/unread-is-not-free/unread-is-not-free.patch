@@ -1,0 +1,662 @@
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts
+@@ -127,15 +127,15 @@
+ /** 🔎️ The whole-disk device of a `dev-entry` (`/dev/disk30s1` is `/dev/disk30`); other text is returned unchanged. */
+ export const wholeDiskOfV1 = (device: string): string => wholeDevice.exec(device)?.[1] ?? device;
+ 
+-/** 🧲️ Reads the output of `hdiutil info -plist` into rows, or `undefined` when it is no property list. */
++/** 🧲️ Reads the output of `hdiutil info -plist` into rows, or `undefined` (unknown) when it is no property list with an `images` array. */
+ export function diskImageRowsOfOutputV1(text: string, real: (path: string) => string = realPathV1): readonly ImageRowV1[] | undefined {
+   try { return diskImageRowsOfInfoV1(parseDiskImagePlistV1(text), real); } catch { return undefined; }
+ }
+ 
+ /** 🧲️ Reduces the parsed `hdiutil info -plist` to rows; backing files are resolved through `real` so that a symbolic link or a case difference never hides an image. */
+-export function diskImageRowsOfInfoV1(document: unknown, real: (path: string) => string = realPathV1): readonly ImageRowV1[] {
++export function diskImageRowsOfInfoV1(document: unknown, real: (path: string) => string = realPathV1): readonly ImageRowV1[] | undefined {
+   const images = (document as { images?: unknown } | null)?.images;
+-  if (!Array.isArray(images)) return [];
++  if (!Array.isArray(images)) return undefined;
+   return images.flatMap((row: Record<string, unknown>) => {
+     const path = row["image-path"];
+     if (typeof path !== "string" || path === "") return [];
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟨️.mjs
+@@ -46,6 +46,11 @@
+         ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+         foreignMountWarningMount: " file system ",
++        wholeListings: [
++          "open",
++          "descriptors",
++          "working-directories"
++        ],
+         listings: {
+           open: [
+             "-n",
+@@ -686,7 +691,7 @@
+ function diskImageRowsOfInfoV1(document, real = realPathV1) {
+   const images = document?.images;
+   if (!Array.isArray(images))
+-    return [];
++    return;
+   return images.flatMap((row) => {
+     const path = row["image-path"];
+     if (typeof path !== "string" || path === "")
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🐍️.py
+@@ -61,8 +61,10 @@
+ 
+ def rows_of(text):
+     document = plistlib.loads(text.encode())
++    if not isinstance(document.get("images"), list):
++        return None
+     out = []
+-    for image in document.get("images", []):
++    for image in document["images"]:
+         path = image.get("image-path")
+         if not path:
+             continue
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🔣️.json
+@@ -791,6 +791,16 @@
+    "name": "no images",
+    "text": "<?xml version=\"1.0\"?>\n<plist version=\"1.0\"><dict><key>images</key><array/></dict></plist>",
+    "rows": []
++  },
++  {
++   "name": "a dictionary without an images array is unknown",
++   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n<key>framework</key><string>633.0.1</string>\n</dict>\n</plist>\n",
++   "rows": null
++  },
++  {
++   "name": "an images value that is no array is unknown",
++   "text": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n<key>images</key><string></string>\n</dict>\n</plist>\n",
++   "rows": null
+   }
+  ],
+  "unmount": [
+--- a/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧪️tests/🟦️.ts
+@@ -40,7 +40,7 @@
+ 
+ test("the plist reader equals plistlib on the vectors, and plutil on the real listing", () => {
+   for (const [index, row] of vectors.plists.entries()) {
+-    expect(JSON.parse(JSON.stringify(diskImageRowsOfInfoV1(parseDiskImagePlistV1(row.text), real))), row.name).toEqual(row.rows);
++    expect(JSON.parse(JSON.stringify(diskImageRowsOfInfoV1(parseDiskImagePlistV1(row.text), real) ?? null)), row.name).toEqual(row.rows);
+     expect(oracle.plists[index], row.name).toEqual(row.rows);
+   }
+   if (process.platform !== "darwin") return;
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🍎️mounted-image/📐️geometry/🟦️.ts
+@@ -25,7 +25,7 @@
+ /** 🧷️ Keeps only unique exact mount/image pairs backed by the Native owner. */
+ export function nativeOwnedMountedRootsV1(inventory:Readonly<Record<string,unknown>>,owner:(mount:string)=>string|undefined):ReadonlyMap<string,string>{
+  const roots=new Map<string,string>(),seen=new Set<string>();
+- if(!Array.isArray(inventory.images))return roots;
++ if(!Array.isArray(inventory.images))throw Error("Complete Native image inventory required");
+  for(const rawImage of inventory.images){
+   if(!rawImage||typeof rawImage!=="object")continue;
+   const image=rawImage["image-path"],entities=rawImage["system-entities"];
+@@ -44,7 +44,7 @@
+  if(process.platform!=="darwin")return new Map();
+  const policy=storageSchema.definitions.ImageProtocol.const;
+  const run=spawnSync(nativeImageHdiutilProgramV1,["info","-plist"],{encoding:"utf8",timeout:5000,maxBuffer:policy.informationMaximumBytes});
+- if(run.status!==0||run.error||run.stderr.trim())return new Map();
++ if(run.status!==0||run.error||run.stderr.trim())throw Error("Native image inventory unavailable");
+  return nativeOwnedMountedRootsV1(nativeImageInventoryV1(run.stdout),mount=>{
+   try{
+    if(realPathV1(mount)!==mount)return undefined;
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🩹️stale/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🩹️stale/🟦️.ts
+@@ -1,10 +1,11 @@
++import{mountsBelowV1,mountStateV1,readMountTableSyncV1,type MountTableV1}from"../../../../🗻️mount-table/🟦️.ts";
+ import{existsSync,lstatSync,rmSync,unlinkSync}from"node:fs";
+ import{isAbsolute,join,relative,resolve,sep}from"node:path";
+ import{nativeStorageForceDetachV1,nativeStorageMountPointsV1}from"../🔌️backends/📋️contract/🟦️.ts";
+ import"../🔌️backends/🧩️builtin/🟦️.ts";
+ 
+ /** 🔌️ What retiring a stale generation asks of the host: the mounted images and the detach of one. */
+-export type NativeStorageStalePortV1=Readonly<{mountPoints():readonly string[];detach(mountPoint:string):void}>;
++export type NativeStorageStalePortV1=Readonly<{mountTable():MountTableV1;mountPoints():readonly string[];detach(mountPoint:string):void}>;
+ /** 📋️ The top-level entries below the storage root that the stale journal describes (nested namespaces and the images below them). */
+ export type NativeStorageStalePlanV1=Readonly<{targets:readonly string[]}>;
+ 
+@@ -34,10 +35,12 @@
+   const below=()=>port.mountPoints().filter(point=>point===target||point.startsWith(target+sep)).sort((a,b)=>b.length-a.length);
+   for(const point of below())port.detach(point);
+   if(below().length)throw Error("Stale Native storage image still attached: "+target);
++  const table=port.mountTable(),own=mountStateV1(table,target),inside=mountsBelowV1(table,target);
++  if(own.kind!=="not-mounted"||inside.kind!=="listed"||inside.paths.length>0)throw Error("Stale Native storage namespace kept, a volume may be mounted below it: "+target+(table.kind==="unknown"?" ("+table.reason+")":""));
+   rmSync(target,{recursive:true,force:true});
+  }
+  try{unlinkSync(journal);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}
+ }
+ const lstatSafe=(path:string)=>{try{return lstatSync(path);}catch{return undefined;}};
+ /** 💻️ The host adapter: the mount table and the forced detach of whichever backend keeps the volume mounted. */
+-export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({mountPoints:nativeStorageMountPointsV1,detach:nativeStorageForceDetachV1});
++export const systemNativeStorageStalePortV1:NativeStorageStalePortV1=Object.freeze({mountPoints:nativeStorageMountPointsV1,detach:nativeStorageForceDetachV1,mountTable:()=>readMountTableSyncV1()});
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🩹️stale/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🩹️stale/🧪️tests/🟦️.ts
+@@ -34,7 +34,7 @@
+   mkdirSync(join(root,"manifests"));writeFileSync(join(root,"manifests","kept"),"x");writeFileSync(journal,text(row,root));
+   const attached=new Set([join(root,row.targets[0]!,"native","m")]),detached:string[]=[];
+   const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
+-  await retireStaleNativeStorageV1(root,journal,plan,{mountPoints:()=>[...attached],detach:mountPoint=>{detached.push(mountPoint);attached.delete(mountPoint);}});
++  await retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>unmounted,mountPoints:()=>[...attached],detach:mountPoint=>{detached.push(mountPoint);attached.delete(mountPoint);}});
+   expect(detached).toEqual([join(root,row.targets[0]!,"native","m")]);
+   expect(readdirSync(root).sort()).toEqual(["manifests"]);expect(existsSync(join(root,"manifests","kept"))).toBe(true);
+  }finally{rmSync(root,{recursive:true,force:true});}
+@@ -45,7 +45,7 @@
+  try{const row=corpus.cases[0]!,journal=join(root,"storage-events.jsonl"),target=join(root,row.targets[0]!);
+   mkdirSync(join(target,"native","m"),{recursive:true});writeFileSync(journal,text(row,root));
+   const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
+-  await expect(retireStaleNativeStorageV1(root,journal,plan,{mountPoints:()=>[join(target,"native","m")],detach:()=>{}})).rejects.toThrow();
++  await expect(retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>unmounted,mountPoints:()=>[join(target,"native","m")],detach:()=>{}})).rejects.toThrow();
+   expect(existsSync(target)).toBe(true);expect(existsSync(journal)).toBe(true);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+@@ -53,6 +53,7 @@
+ import*as issuer from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+ import{observeNativeStorageStateV1}from"../../🟦️.ts";
+ import type{ResourceLeaseControl}from"../../../../../🔒️leases/🎛️control/🟦️.ts";
++const unmounted={kind:"read" as const,rows:[{device:"x",path:"/",type:"apfs"}]};
+ 
+ test("the store opens a pre-sibling journal cleanly: it retires the journal with its nested namespaces and starts a fresh valid journal, also under concurrent openers",async()=>{
+  const base=fixture(),root=join(base,"m"),leaseDirectory=join(base,"l"),row=corpus.cases[0]!;
+@@ -67,3 +68,15 @@
+   expect(readdirSync(root).sort()).toEqual(["manifests"]);
+  }finally{rmSync(base,{recursive:true,force:true});}
+ },60000);
++
++test("retirement keeps a namespace with a mounted volume the backend does not list, and every namespace while the mount table is unread",async()=>{
++ const root=fixture();
++ try{const row=corpus.cases[0]!,journal=join(root,"storage-events.jsonl"),target=join(root,row.targets[0]!),mount=join(target,"native","m");
++  mkdirSync(mount,{recursive:true});writeFileSync(journal,text(row,root));
++  const plan=planStaleNativeStorageRetirementV1(root,text(row,root))!;
++  for(const table of [{kind:"read" as const,rows:[...unmounted.rows,{device:"y",path:mount,type:"apfs"}]},{kind:"unknown" as const,reason:"timeout" as const}]){
++   await expect(retireStaleNativeStorageV1(root,journal,plan,{mountTable:()=>table,mountPoints:()=>[],detach:()=>{}})).rejects.toThrow(/may be mounted below/u);
++   expect(existsSync(mount)).toBe(true);expect(existsSync(journal)).toBe(true);
++  }
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts
+@@ -135,12 +135,13 @@
+   return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args, milliseconds: policy.listingMilliseconds, maximumBytes: policy.listingMaximumBytes };
+ }
+ 
+-/** ⚖️ One finished listing: `unknown` unless it ran to an answered status. Pure when `real` is. */
+-export function judgeHolderListingV1(run: HolderRunV1, real: (path: string) => string | undefined = resolvedOrUnknown): HolderListingV1 {
++/** ⚖️ One finished listing: `unknown` unless it ran to an answered status, and for a listing of the whole machine also when it is empty. Pure when `real` is. */
++export function judgeHolderListingV1(name: HolderListingNameV1, run: HolderRunV1, real: (path: string) => string | undefined = resolvedOrUnknown): HolderListingV1 {
+   const unknown = (reason: HolderUnknownReasonV1, detail = ""): HolderListingV1 => ({ kind: "unknown", reason, detail });
+   if (run.missing) return unknown("no-program");
+   if (run.timedOut) return unknown("timeout");
+   if (run.status === null || !policy.answeredStatuses.includes(run.status)) return unknown("failed", run.stderr.trim());
++  if (run.stdout === "" && policy.wholeListings.includes(name)) return unknown("failed", run.stderr.trim());
+   return { kind: "listed", stdout: run.stdout, covers: paths => holderCensusStderrV1(run.stderr, paths, real) === "" };
+ }
+ 
+@@ -151,7 +152,7 @@
+   if (command === undefined) return nothing;
+   const ran = spawnSync(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL" });
+   const code = (ran.error as { code?: string } | undefined)?.code;
+-  return judgeHolderListingV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
++  return judgeHolderListingV1(name, { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
+ }
+ 
+ /** 🔭️ Lists without blocking; a cancelled listing answers `unknown`. */
+@@ -161,7 +162,7 @@
+   return new Promise(done => {
+     execFile(command.program, [...command.args], { encoding: "utf8", timeout: options.milliseconds ?? command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL", signal: options.signal }, (error, stdout, stderr) => {
+       const failed = error as (Error & { code?: unknown; killed?: boolean }) | null;
+-      done(judgeHolderListingV1({ status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
++      done(judgeHolderListingV1(name, { status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
+     });
+   });
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🐍️.py
+@@ -72,7 +72,7 @@
+ 
+ def listing(row):
+     run = row["run"]
+-    listed = run["status"] in (0, 1)
++    listed = run["status"] in (0, 1) and (run["stdout"] != "" or row["listing"] not in ("open", "descriptors", "working-directories"))
+     return {"listed": listed, "covers": listed and warnings_kept(run["stderr"], row["paths"], []) == ""}
+ 
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🔣️.json
+@@ -356,7 +356,8 @@
+     "/x/a"
+    ],
+    "listed": true,
+-   "covers": true
++   "covers": true,
++   "listing": "open"
+   },
+   {
+    "name": "a warning about the mount above a path leaves it uncovered",
+@@ -369,7 +370,8 @@
+     "/x/a"
+    ],
+    "listed": true,
+-   "covers": false
++   "covers": false,
++   "listing": "open"
+   },
+   {
+    "name": "a warning about another mount says nothing",
+@@ -382,7 +384,8 @@
+     "/x/a"
+    ],
+    "listed": true,
+-   "covers": true
++   "covers": true,
++   "listing": "open"
+   },
+   {
+    "name": "a failed listing is unknown",
+@@ -395,7 +398,8 @@
+     "/x/a"
+    ],
+    "listed": false,
+-   "covers": false
++   "covers": false,
++   "listing": "files-of"
+   },
+   {
+    "name": "a warning about an escaped mount above a path leaves it uncovered",
+@@ -408,7 +412,8 @@
+     "/x/ä/a"
+    ],
+    "listed": true,
+-   "covers": false
++   "covers": false,
++   "listing": "files-of"
+   }
+  ],
+  "proc": [
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ import Ajv from "ajv";
+ import vectors from "./🔣️.json" with { type: "json" };
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+-import { askHoldersSyncV1, askHoldersV1, holderAskedQuestionV1, judgeHolderListingV1, holderNameV1, readProcPathsV1, holderCensusCommandV1, holderUnknownTextV1, judgeHolderCensusV1, type HolderQuestionV1, type HolderRunV1 } from "../🟦️.ts";
++import { askHoldersSyncV1, askHoldersV1, holderAskedQuestionV1, judgeHolderListingV1, holderNameV1, readProcPathsV1, holderCensusCommandV1, holderUnknownTextV1, judgeHolderCensusV1, type HolderQuestionV1, type HolderListingNameV1, type HolderRunV1 } from "../🟦️.ts";
+ 
+ const cases = vectors.cases as unknown as { name: string; question: HolderQuestionV1; run: HolderRunV1; answer: unknown; ignore?: string[]; unresolved?: string[] }[];
+ const scratch = () => realpathSync(mkdtempSync(join(tmpdir(), "semio-holders-")));
+@@ -18,7 +18,7 @@
+   expect(JSON.parse(oracle.stdout.toString())).toEqual({ answers: cases.map(row => row.answer), asked: vectors.asked.map(row => row.asked), listings: vectors.listings.map(row => ({ listed: row.listed, covers: row.covers })), proc: vectors.proc.map(row => row.paths), names: vectors.names.map(row => row.name) });
+   expect(vectors.names.map(row => holderNameV1(row.escaped))).toEqual(vectors.names.map(row => row.name));
+   for (const row of vectors.listings) {
+-    const listing = judgeHolderListingV1(row.run as HolderRunV1, path => path);
++    const listing = judgeHolderListingV1(row.listing as HolderListingNameV1, row.run as HolderRunV1, path => path);
+     expect([listing.kind === "listed", listing.kind === "listed" && listing.covers(row.paths)], row.name).toEqual([row.listed, row.covers]);
+   }
+   for (const row of vectors.proc) {
+@@ -78,3 +78,9 @@
+     rmSync(root, { recursive: true, force: true });
+   }
+ });
++
++test("an empty listing of the whole machine is unknown, an empty listing of one port found nothing", () => {
++  const run = { status: 1, stdout: "", stderr: "" };
++  for (const name of ["open", "descriptors", "working-directories"] as const) expect(judgeHolderListingV1(name, run).kind, name).toBe("unknown");
++  expect(judgeHolderListingV1("listeners", run).kind).toBe("listed");
++});
+--- a/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json
+@@ -43,6 +43,11 @@
+     ],
+     "foreignMountWarningHead": "lsof: WARNING: can't stat() ",
+     "foreignMountWarningMount": " file system ",
++    "wholeListings": [
++      "open",
++      "descriptors",
++      "working-directories"
++    ],
+     "listings": {
+      "open": [
+       "-n",
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts
+@@ -12,9 +12,11 @@
+   return detachDiskImageV1({ image: expected.image, mount, root: expected.root, force: "unheld" }, { run: (program, args) => { const ran = run(program, args); return { status: ran.status, stdout: ran.stdout ?? "", message: ran.error?.message ?? "" }; }, ...rows === undefined ? {} : { list: rows } }).detached;
+ }
+ 
+-/** 🧲️ Lists the attached macOS disk images through the system tool, deepest backing file first. */
++/** 🧲️ Lists the attached macOS disk images through the system tool, deepest backing file first; throws while they cannot be listed. */
+ export function attachedDiskImagesV1(): readonly Readonly<{ image: string; target: string; device: string }>[] {
+-  return (listDiskImagesV1() ?? []).flatMap(row => {
++  const rows = listDiskImagesV1();
++  if (rows === undefined) throw new Error("The attached disk images cannot be listed, so nothing below a sandbox is removed / Die eingehängten Abbilder lassen sich nicht auflisten, deshalb wird unter einer Sandbox nichts entfernt");
++  return rows.flatMap(row => {
+     const target = row.mounts[0] ?? row.devices[0];
+     return target === undefined ? [] : [{ image: row.image, target, device: row.devices[0] ?? "" }];
+   }).sort((left, right) => right.image.length - left.image.length);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts
+@@ -1,5 +1,6 @@
+ /** 🧹️ The lane base of one checkout and the pruning of its idle snapshot lanes: the leaf the host-capacity disk recovery depends on, so it reaches neither the capture nor the frozen cut with their test declarations.
+  * @see ../🟦️.ts the capture that takes the lanes pruned here */
++import{readMountTableSyncV1}from"../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import {existsSync,lstatSync,readdirSync,readFileSync,realpathSync,renameSync,rmSync,statSync} from "node:fs";
+ import {rm as removeSnapshotDirectory} from "node:fs/promises";
+ import {spawn,spawnSync} from "node:child_process";
+@@ -131,18 +132,8 @@
+ 
+ /** 🏔️ Lists mount points so maintenance can preserve directories containing active volumes. */
+ export function snapshotMountsV1():readonly string[]|null{
+- if(process.platform==="win32")return [];
+- if(process.platform==="linux"){
+-  try{return readFileSync("/proc/self/mountinfo","utf8").split("\n").flatMap(line=>{
+-   const point=line.split(" ")[4];
+-   return point?[point.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)))]:[];
+-  });}catch{return null;}
+- }
+- const run=spawnSync("mount",[],{encoding:"utf8",timeout:10000,windowsHide:true});
+- return run.status===0?run.stdout.split("\n").flatMap(line=>{
+-  const point=/ on (.+) \([^()]*\)$/u.exec(line)?.[1];
+-  return point?[point]:[];
+- }):null;
++ const table=readMountTableSyncV1();
++ return table.kind==="read"?table.rows.map(row=>row.path):null;
+ }
+ 
+ /** 🗑️ Removes the snapshot folder a retired overlay root left behind (`<overlay parent>/<hash(root)>`), unless a live command holds a lane lease there or a volume is mounted inside it. Returns whether it is gone.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts
+@@ -1,3 +1,4 @@
++import{readMountTableSyncV1}from"../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import {spawn,spawnSync} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+ import {existsSync,lstatSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync} from "node:fs";
+@@ -208,18 +209,8 @@
+ 
+ /** 🏔️ Lists mount points so maintenance can preserve directories containing active volumes. */
+ export function snapshotMountsV1():readonly string[]|null{
+- if(process.platform==="win32")return [];
+- if(process.platform==="linux"){
+-  try{return readFileSync("/proc/self/mountinfo","utf8").split("\n").flatMap(line=>{
+-   const point=line.split(" ")[4];
+-   return point?[point.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)))]:[];
+-  });}catch{return null;}
+- }
+- const run=spawnSync("mount",[],{encoding:"utf8",timeout:10000,windowsHide:true});
+- return run.status===0?run.stdout.split("\n").flatMap(line=>{
+-  const point=/ on (.+) \([^()]*\)$/u.exec(line)?.[1];
+-  return point?[point]:[];
+- }):null;
++ const table=readMountTableSyncV1();
++ return table.kind==="read"?table.rows.map(row=>row.path):null;
+ }
+ 
+ /** 🪞️ Whether a root is a scratch overlay of `repo land` (`<overlay parent>/<hash>/<lane or w-nonce>`): it is already a private copy that only the landing writes, so a command runs in it directly and never snapshots it a second time.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -1,3 +1,4 @@
++import{readMountTableSyncV1}from"../../../../../../../🔨️modules/🏃️process/🗻️mount-table/🟦️.ts";
+ import {pressureRankV1,type PressureLevelV1,type PressureRemovalV1} from "../🌡️pressure-run/🟦️.ts";
+ import {processWriterAliveV1,recordWrittenMsV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {cacheShortFolderOwnV1,cacheShortPlaceStateV1,type CacheShortPlacesV1} from "../🏠️short-places/🟦️.ts";
+@@ -105,13 +106,11 @@
+  }).sort());
+ }
+ 
+-/** ⛰️ Lists every mount point of the machine, so no directory that has a volume mounted below it is ever emptied; platforms without a mount table list none. */
+-export async function cacheMountPointsV1(platform:NodeJS.Platform=process.platform):Promise<readonly string[]>{
+- if(platform==="win32")return[];
+- if(platform==="linux")return Object.freeze((await readFile("/proc/self/mounts","utf8")).split("\n").map(line=>line.split(" ")[1]?.replace(/\\([0-7]{3})/gu,(_,code:string)=>String.fromCharCode(parseInt(code,8)))).filter((point):point is string=>!!point));
+- const run=spawnSync("mount",{encoding:"utf8",timeout:10000}),table=run.stdout??"";
+- if(run.status!==0||!table)throw Error("mount:unavailable");
+- return Object.freeze(table.split("\n").map(line=>/^.+? on (.+) \([^()]*\)$/u.exec(line)?.[1]).filter((point):point is string=>!!point));
++/** ⛰️ Lists every mount point of the machine, so no directory that has a volume mounted below it is ever emptied; throws while the mount table is unread. */
++export async function cacheMountPointsV1():Promise<readonly string[]>{
++ const table=readMountTableSyncV1();
++ if(table.kind!=="read")throw Error("mount:unavailable:"+table.reason);
++ return Object.freeze(table.rows.map(row=>row.path));
+ }
+ 
+ /** 🔐️ Proves a SQLite lease file is unheld: an exclusive transaction without waiting only succeeds when no process holds a shared or exclusive lock; the probe gives the file its times back, so asking never counts as using it. */
+@@ -481,7 +480,7 @@
+    for(const name of names)if(name.endsWith(".lock")){const pid=Number((await readFile(join(base,name,"owner"),"utf8").catch(()=>"")).trim());if(Number.isSafeInteger(pid)&&pid>0&&ports.alive(pid,recordWrittenMsV1(join(base,name,"owner"))))return "pid:"+pid;}
+   }
+  }
+- let points:readonly string[];try{points=await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform));}catch{return "mount:unavailable";}
++ let points:readonly string[];try{points=await(ports.mountPoints?.()??cacheMountPointsV1());}catch{return "mount:unavailable";}
+  const real=await realpath(unit).catch(()=>unit),inside=(path:string):boolean=>[unit,real].some(root=>path===root||path.startsWith(root+sep));
+  const point=points.find(inside);
+  if(point!==undefined)return "mount:"+point;
+@@ -630,7 +629,7 @@
+    resolved.push({target:{id:retirement.root+":"+retirement.directory,kind:"retired",budgetBytes:null,unusedAgeMs:0,quietMs:retirement.quietMs,units:await observe(base,names,retirement.directory,"quiet",ports,undefined,undefined,false,retirement.quietMs)},base,prefix:[],unusedAgeMs:0});
+   }
+   if(ledger.strays!==undefined&&selected("retired")){
+-   const found=await(ports.strays?.(workspace,ledger)??cacheStrayRootsV1(workspace,ledger,ports.signal)),mounts=found.length?await(ports.mountPoints?.()??cacheMountPointsV1(ports.platform)).catch(()=>null):[];
++   const found=await(ports.strays?.(workspace,ledger)??cacheStrayRootsV1(workspace,ledger,ports.signal)),mounts=found.length?await(ports.mountPoints?.()??cacheMountPointsV1()).catch(()=>null):[];
+    if(found.length)notes.push(ledger.strays.reason[output.language]);
+    for(const stray of found){
+     ports.signal.throwIfAborted();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🟦️.ts
+@@ -1,7 +1,7 @@
+ import{existsSync}from"node:fs";
+ import{basename,dirname,join}from"node:path";
+ import{spawn}from"node:child_process";
+-import{detachDiskImageAsyncV1,isProtectedDiskImageV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
++import{detachDiskImageAsyncV1,diskImageRowsOfOutputV1,isProtectedDiskImageV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import{askHoldersV1,type HolderAnswerV1}from"../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+ import {guardMachineRemovalV1} from "../🚪️removal-door/🟦️.ts";
+@@ -14,15 +14,11 @@
+ export type OrphanImageReasonV1="out-of-scope"|"image-live"|"holders-unknown"|"held"|"no-device"|"limit";
+ export type OrphanImageVerdictV1=Readonly<{action:"detach"|"keep";reason:OrphanImageReasonV1|"file-gone"}>;
+ 
+-/** 🧟️ The attached images of `hdiutil info -plist` with their whole disk and mount points. Pure.
++/** 🧟️ The attached images of `hdiutil info -plist` with their whole disk and mount points; `null` when the answer is no complete listing. Pure.
+  * @see ./🧪️tests/🟦️.ts */
+-export function orphanImageAttachedV1(text:string):readonly OrphanImageAttachV1[]{
+- const unescape=(value:string)=>value.replace(/&lt;/gu,"<").replace(/&gt;/gu,">").replace(/&quot;/gu,"\"").replace(/&apos;/gu,"'").replace(/&amp;/gu,"&");
+- return text.split("<key>image-path</key>").slice(1).map((block):OrphanImageAttachV1|undefined=>{
+-  const path=/^\s*<string>([^<]*)<\/string>/u.exec(block)?.[1];
+-  if(path===undefined)return undefined;
+-  return{image:unescape(path),device:/<key>dev-entry<\/key>\s*<string>(\/dev\/disk\d+)<\/string>/u.exec(block)?.[1],mounts:[...block.matchAll(/<key>mount-point<\/key>\s*<string>([^<]*)<\/string>/gu)].map(row=>unescape(row[1]!))};
+- }).filter((row):row is OrphanImageAttachV1=>row!==undefined);
++export function orphanImageAttachedV1(text:string):readonly OrphanImageAttachV1[]|null{
++ const rows=diskImageRowsOfOutputV1(text,path=>path);
++ return rows===undefined?null:rows.map(row=>({image:row.image,device:row.devices[0],mounts:row.mounts}));
+ }
+ 
+ /** 🧟️ The decision table, first matching row wins: an image outside the checkout's cache directory stays, one whose file exists is live and stays, one without a device cannot be detached, unreadable holders keep it, a process that holds a file of its volume keeps it, otherwise it is detached because its file is gone. Pure.
+@@ -73,7 +69,7 @@
+  let stdout="";
+  try{
+   const child=spawn(program,[...args],{stdio:["ignore","pipe","ignore"],windowsHide:true,timeout:timeoutMs,killSignal:"SIGKILL",...signal===undefined?{}:{signal}});
+-  child.stdout.on("data",chunk=>{stdout=(stdout+String(chunk)).slice(-4194304);});
++  child.stdout.on("data",chunk=>{stdout+=String(chunk);if(stdout.length>4194304){child.kill("SIGKILL");done({code:null,stdout:""});}});
+   child.on("error",()=>done({code:null,stdout}));
+   child.on("close",code=>done({code,stdout}));
+  }catch{done({code:null,stdout});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧟️orphan-images/🧪️tests/🟦️.ts
+@@ -33,10 +33,11 @@
+ });
+ 
+ test("the attach table yields each image with its whole disk and mount points",()=>{
+- const plist=["<plist><array>",
++ const plist=["<plist><dict><key>images</key><array>",
+   "<dict><key>image-path</key><string>/w/.cache/b/a &amp; b/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk5</string></dict><dict><key>dev-entry</key><string>/dev/disk5s1</string><key>mount-point</key><string>/Volumes/a</string></dict></array></dict>",
+-  "<dict><key>image-path</key><string>/x.dmg</string></dict>","</array></plist>"].join("\n");
++  "<dict><key>image-path</key><string>/x.dmg</string></dict>","</array></dict></plist>"].join("\n");
+  expect(orphanImageAttachedV1(plist)).toEqual([{image:"/w/.cache/b/a & b/fixed.dmg",device:"/dev/disk5",mounts:["/Volumes/a"]},{image:"/x.dmg",device:undefined,mounts:[]}]);
++ for(const text of ["",plist.slice(0,plist.length/2),"<plist><dict><key>framework</key><string>1</string></dict></plist>"])expect(orphanImageAttachedV1(text),text).toBeNull();
+ });
+ 
+ const attach=(name:string,disk:number):OrphanImageAttachV1=>({image:"/w/.cache/b/"+name+"/fixed.dmg",device:"/dev/disk"+disk,mounts:["/Volumes/"+name]});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
+@@ -1,7 +1,7 @@
+ import type {CasCollectionV1} from "../../🗄️cas/🧹️collector/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import{execFile,spawnSync}from"node:child_process";
+-import{detachDiskImageAsyncV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
++import{detachDiskImageAsyncV1,diskImageRowsOfOutputV1}from"../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import{existsSync,lstatSync,readFileSync,readdirSync,statSync}from"node:fs";
+ import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import{rm}from"node:fs/promises";
+@@ -48,16 +48,13 @@
+  });
+ }
+ 
+-/** 💿️ The attached images of the `hdiutil info -plist` answer by their image path, each with the whole disk it is attached as (the first `/dev/diskN` of its system entities: detaching it detaches the volumes and the synthesized APFS disk with it; an attached image without one is listed with none). Pure.
++/** 💿️ The attached images of the `hdiutil info -plist` answer by their image path, each with the first whole disk it is attached as (detaching it detaches the volumes and the synthesized APFS disk with it; an attached image without one is listed with none); `null` when the answer is no complete listing. Pure.
+  * @see ./🧪️tests/🟦️.ts */
+-export function attachedImagesFromPlistV1(text:string):ReadonlyMap<string,readonly string[]>{
+- const found=new Map<string,string[]>(),blocks=text.split("<key>image-path</key>").slice(1);
+- for(const block of blocks){
+-  const path=/^\s*<string>([^<]*)<\/string>/u.exec(block)?.[1];
+-  if(path===undefined)continue;
+-  const devices=[...block.matchAll(/<key>dev-entry<\/key>\s*<string>(\/dev\/disk\d+)<\/string>/gu)].map(row=>row[1]!).slice(0,1);
+-  found.set(unescape(path),[...new Set([...found.get(unescape(path))??[],...devices])]);
+- }
++export function attachedImagesFromPlistV1(text:string):ReadonlyMap<string,readonly string[]>|null{
++ const rows=diskImageRowsOfOutputV1(text,path=>path);
++ if(rows===undefined)return null;
++ const found=new Map<string,string[]>();
++ for(const row of rows)found.set(row.image,[...new Set([...found.get(row.image)??[],...row.devices.slice(0,1)])]);
+  return found;
+ }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧪️tests/🖼️attached-images.test.ts
+@@ -0,0 +1,15 @@
++/** 🧪️ The attach table of the fleet collect is a complete listing or unknown (`null`), never "nothing attached". */
++import { expect, test } from "bun:test";
++import { attachedImagesFromPlistV1 } from "../🔌️real/🟦️.ts";
++
++const listing = (images: string) => `<plist><dict><key>images</key><array>${images}</array></dict></plist>`;
++
++test("attached images are read by path with their first whole disk", () => {
++  const image = "<dict><key>image-path</key><string>/b/fixed.dmg</string><key>system-entities</key><array><dict><key>dev-entry</key><string>/dev/disk5s1</string></dict></array></dict>";
++  expect(attachedImagesFromPlistV1(listing(image))).toEqual(new Map([["/b/fixed.dmg", ["/dev/disk5"]]]));
++  expect(attachedImagesFromPlistV1(listing(""))).toEqual(new Map());
++});
++
++test("a failed, cut-off or incomplete listing is unknown", () => {
++  for (const text of ["", listing("").slice(0, 40), "<plist><dict><key>framework</key><string>1</string></dict></plist>", "<plist><dict><key>images</key><string></string></dict></plist>"]) expect(attachedImagesFromPlistV1(text), text).toBeNull();
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🔎️holder-census/🟨️.mjs
+@@ -48,6 +48,11 @@
+         ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+         foreignMountWarningMount: " file system ",
++        wholeListings: [
++          "open",
++          "descriptors",
++          "working-directories"
++        ],
+         listings: {
+           open: [
+             "-n",
+@@ -379,7 +384,7 @@
+   const args = policy.listings[name].map((part) => part.replace(/<([a-z]+)>/gu, (whole, key) => values[key] ?? whole));
+   return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args, milliseconds: policy.listingMilliseconds, maximumBytes: policy.listingMaximumBytes };
+ }
+-function judgeHolderListingV1(run, real = resolvedOrUnknown) {
++function judgeHolderListingV1(name, run, real = resolvedOrUnknown) {
+   const unknown = (reason, detail = "") => ({ kind: "unknown", reason, detail });
+   if (run.missing)
+     return unknown("no-program");
+@@ -387,6 +392,8 @@
+     return unknown("timeout");
+   if (run.status === null || !policy.answeredStatuses.includes(run.status))
+     return unknown("failed", run.stderr.trim());
++  if (run.stdout === "" && policy.wholeListings.includes(name))
++    return unknown("failed", run.stderr.trim());
+   return { kind: "listed", stdout: run.stdout, covers: (paths) => holderCensusStderrV1(run.stderr, paths, real) === "" };
+ }
+ var nothing = { kind: "unknown", reason: "no-census", detail: "" };
+@@ -395,7 +402,7 @@
+     return nothing;
+   const ran = spawnSync(command.program, [...command.args], { encoding: "utf8", timeout: command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL" });
+   const code = ran.error?.code;
+-  return judgeHolderListingV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
++  return judgeHolderListingV1(name, { status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr || (ran.error?.message ?? ""), timedOut: code === "ETIMEDOUT", missing: code === "ENOENT" });
+ }
+ function listHoldersV1(name, options = {}) {
+   const command = holderListingCommandV1(name, options.values);
+@@ -404,7 +411,7 @@
+   return new Promise((done) => {
+     execFile(command.program, [...command.args], { encoding: "utf8", timeout: options.milliseconds ?? command.milliseconds, maxBuffer: command.maximumBytes, killSignal: "SIGKILL", signal: options.signal }, (error, stdout, stderr) => {
+       const failed = error;
+-      done(judgeHolderListingV1({ status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
++      done(judgeHolderListingV1(name, { status: failed === null ? 0 : typeof failed.code === "number" ? failed.code : null, stdout: String(stdout ?? ""), stderr: String(stderr ?? "") || (failed?.message ?? ""), timedOut: failed?.killed === true && !options.signal?.aborted, missing: failed?.code === "ENOENT" }));
+     });
+   });
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
+@@ -46,6 +46,11 @@
+         ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+         foreignMountWarningMount: " file system ",
++        wholeListings: [
++          "open",
++          "descriptors",
++          "working-directories"
++        ],
+         listings: {
+           open: [
+             "-n",
+@@ -686,7 +691,7 @@
+ function diskImageRowsOfInfoV1(document, real = realPathV1) {
+   const images = document?.images;
+   if (!Array.isArray(images))
+-    return [];
++    return;
+   return images.flatMap((row) => {
+     const path = row["image-path"];
+     if (typeof path !== "string" || path === "")
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
+@@ -147,11 +147,11 @@
+ 
+ test("holders come from one process table read; a machine that cannot tell answers null",()=>{
+  const paths=["/w/dist","/w/pkg"],table="p10\nn/w/dist/a.wasm\nn/other\np11\nn/w/pkg\np12\nn/w/distant\n";
+- const listed=(stderr:string)=>()=>judgeHolderListingV1({status:0,stdout:table,stderr},path=>path);
++ const listed=(stderr:string)=>()=>judgeHolderListingV1("open",{status:0,stdout:table,stderr},path=>path);
+  expect(buildOutputsHoldersV1(paths,"darwin",listed(""))).toEqual(new Map([["/w/dist",[10]],["/w/pkg",[11]]]));
+  expect(buildOutputsHoldersV1(paths,"win32",listed(""))).toBeNull();
+  expect(buildOutputsHoldersV1(paths,"darwin",listed("lsof: WARNING: can't stat() smbfs file system /w\n"))).toBeNull();
+- const missing=()=>judgeHolderListingV1({status:null,stdout:"",stderr:"",missing:true});
++ const missing=()=>judgeHolderListingV1("open",{status:null,stdout:"",stderr:"",missing:true});
+  expect(buildOutputsHoldersV1(paths,"darwin",missing)).toBeNull();
+  expect(buildOutputsHoldersV1(paths,"linux",missing,()=>({kind:"listed",paths:[{pid:7,descriptor:"cwd",path:"/w/pkg/x"}]}))).toEqual(new Map([["/w/dist",[]],["/w/pkg",[7]]]));
+  expect(buildOutputsHoldersV1(paths,"linux",missing,()=>({kind:"unknown",reason:"unreadable",detail:""}))).toBeNull();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs
+@@ -46,6 +46,11 @@
+         ],
+         foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+         foreignMountWarningMount: " file system ",
++        wholeListings: [
++          "open",
++          "descriptors",
++          "working-directories"
++        ],
+         listings: {
+           open: [
+             "-n",
+@@ -686,7 +691,7 @@
+ function diskImageRowsOfInfoV1(document, real = realPathV1) {
+   const images = document?.images;
+   if (!Array.isArray(images))
+-    return [];
++    return;
+   return images.flatMap((row) => {
+     const path = row["image-path"];
+     if (typeof path !== "string" || path === "")

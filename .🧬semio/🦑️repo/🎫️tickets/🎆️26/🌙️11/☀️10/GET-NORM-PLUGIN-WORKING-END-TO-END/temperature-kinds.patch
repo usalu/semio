@@ -1,0 +1,1055 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+@@ -233,7 +233,20 @@
+     pub applicable: bool,
+ }
+ 
++/// 🌡️ `check` with the utilisation [`celsius_ratio`] of `theta` against `limit` in °C; its quantities stay in kelvin and its verdict stays as built.
++pub fn rated_in_celsius(mut check: CheckResult, theta: f64, limit: f64) -> CheckResult {
++    let ratio = celsius_ratio(theta, limit);
++    check.utilization = if check.status == CheckStatus::Fail { ratio.max(1.0) } else { ratio };
++    check
++}
++
+ impl Remedy {
++    /// 📄️ The number `required` writes into the target field, which holds `field`: a temperature goes in the unit of the field, told by `current`, which is that field in kelvin.
++    pub fn field_number(&self, field: Option<f64>) -> f64 {
++        let held_in_celsius = self.required.kind == QuantityKind::Temperature && field.is_some_and(|field| (field - UnitId::Celsius.from_si(self.current.value)).abs() < 1e-6);
++        if held_in_celsius { (UnitId::Celsius.from_si(self.required.value) * 1e9).round() / 1e9 } else { self.required.value }
++    }
++
+     pub fn at_least(target: SubjectRef, current: Quantity, required: Quantity, action: LocalizedCopy) -> Self {
+         Self { target, current, required, bound: RemedyBound::AtLeast, options: Vec::new(), action, applicable: true }
+     }
+@@ -517,6 +530,20 @@
+         self
+     }
+ 
++    /// 🌡️ [`Self::utilization`] of two temperatures given in °C: ratio and verdict from the °C numbers, the quantities held in kelvin.
++    pub fn temperature_c_utilization(self, theta: f64, limit: f64) -> Self {
++        let mut built = self.utilization(Quantity::new(QuantityKind::Dimensionless, theta), Quantity::new(QuantityKind::Dimensionless, limit));
++        (built.computed, built.limit) = (temperature_c(theta), temperature_c(limit));
++        built
++    }
++
++    /// 🌡️ [`Self::minimum`] of two temperatures given in °C: ratio and verdict from the °C numbers, the quantities held in kelvin.
++    pub fn temperature_c_minimum(self, theta: f64, minimum: f64) -> Self {
++        let mut built = self.minimum(Quantity::new(QuantityKind::Dimensionless, theta), Quantity::new(QuantityKind::Dimensionless, minimum));
++        (built.computed, built.limit) = (temperature_c(theta), temperature_c(minimum));
++        built
++    }
++
+     pub fn minimum(mut self, computed: Quantity, minimum: Quantity) -> Self {
+         self.evidence_only = false;
+         self.computed = computed;
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/quantity-enum-wire.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/quantity-enum-wire.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/quantity-enum-wire.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/quantity-enum-wire.json
+@@ -20,6 +20,7 @@
+     "VentilationRate": 17,
+     "Acceleration": 18,
+     "Velocity": 19,
++    "TemperatureDifference": 24,
+     "EnergyPerArea": 20,
+     "PowerPerPerson": 21,
+     "FanPower": 22,
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
+@@ -35,7 +35,8 @@
+         "AirPermeability",
+         "VentilationRate",
+         "Acceleration",
+-        "Velocity"
++        "Velocity",
++        "TemperatureDifference"
+       ],
+       "x-semio-protobuf-enum-numbers": {
+         "Dimensionless": 0,
+@@ -61,7 +62,8 @@
+         "AirPermeability": 16,
+         "VentilationRate": 17,
+         "Acceleration": 18,
+-        "Velocity": 19
++        "Velocity": 19,
++        "TemperatureDifference": 24
+       }
+     },
+     "Quantity": {
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
+@@ -29,6 +29,7 @@
+   VentilationRate
+   Acceleration
+   Velocity
++  TemperatureDifference
+ }
+ type Quantity {
+   kind: QuantityKind!
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
+@@ -8,7 +8,7 @@
+   checks: CheckResult[];
+ }
+ 
+-export type QuantityKind = "Dimensionless" | "Length" | "Area" | "Volume" | "Mass" | "MassPerArea" | "Time" | "Temperature" | "Force" | "Pressure" | "Stress" | "Moment" | "Energy" | "EnergyPerArea" | "PowerPerPerson" | "Power" | "FanPower" | "ThermalConductivity" | "ThermalResistance" | "HeatTransferCoefficient" | "AirPermeability" | "VentilationRate" | "Acceleration" | "Velocity";
++export type QuantityKind = "Dimensionless" | "Length" | "Area" | "Volume" | "Mass" | "MassPerArea" | "Time" | "Temperature" | "Force" | "Pressure" | "Stress" | "Moment" | "Energy" | "EnergyPerArea" | "PowerPerPerson" | "Power" | "FanPower" | "ThermalConductivity" | "ThermalResistance" | "HeatTransferCoefficient" | "AirPermeability" | "VentilationRate" | "Acceleration" | "Velocity" | "TemperatureDifference";
+ 
+ export interface Quantity {
+   kind: QuantityKind;
+@@ -136,7 +136,7 @@
+ }
+ 
+ export const parseCheckReport: NormWireReader<CheckReport> = normWireObject<CheckReport>({ summary: normWireRequired(normWireRef(() => parseCheckReportSummary)), checks: normWireRequired(normWireArray(normWireRef(() => parseCheckResult))) });
+-export const parseQuantityKind: NormWireReader<QuantityKind> = normWireLiteral("Dimensionless", "Length", "Area", "Volume", "Mass", "MassPerArea", "Time", "Temperature", "Force", "Pressure", "Stress", "Moment", "Energy", "EnergyPerArea", "PowerPerPerson", "Power", "FanPower", "ThermalConductivity", "ThermalResistance", "HeatTransferCoefficient", "AirPermeability", "VentilationRate", "Acceleration", "Velocity");
++export const parseQuantityKind: NormWireReader<QuantityKind> = normWireLiteral("Dimensionless", "Length", "Area", "Volume", "Mass", "MassPerArea", "Time", "Temperature", "Force", "Pressure", "Stress", "Moment", "Energy", "EnergyPerArea", "PowerPerPerson", "Power", "FanPower", "ThermalConductivity", "ThermalResistance", "HeatTransferCoefficient", "AirPermeability", "VentilationRate", "Acceleration", "Velocity", "TemperatureDifference");
+ export const parseQuantity: NormWireReader<Quantity> = normWireObject<Quantity>({ kind: normWireRequired(normWireRef(() => parseQuantityKind)), value: normWireRequired(normWireNumber) });
+ export const parseClauseId: NormWireReader<ClauseId> = normWireObject<ClauseId>({ family: normWireRequired(normWireString), part: normWireRequired(normWireString), section: normWireRequired(normWireString) });
+ export const parseLocalizedCopy: NormWireReader<LocalizedCopy> = normWireObject<LocalizedCopy>({ en: normWireRequired(normWireString), de: normWireRequired(normWireString) });
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
+@@ -29,6 +29,7 @@
+   QUANTITY_KIND_VENTILATION_RATE = 17;
+   QUANTITY_KIND_ACCELERATION = 18;
+   QUANTITY_KIND_VELOCITY = 19;
++  QUANTITY_KIND_TEMPERATURE_DIFFERENCE = 24;
+ }
+ message Quantity {
+   QuantityKind kind = 1;
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
+@@ -32,6 +32,7 @@
+     VentilationRate,
+     Acceleration,
+     Velocity,
++    TemperatureDifference,
+ }
+ 
+ /// 📊️ A scalar value tagged with its physical quantity kind (SI units).
+@@ -41,6 +42,21 @@
+ pub struct Quantity {
+     pub kind: QuantityKind,
+     pub value: f64,
++}
++
++/// 🌡️ A temperature given in °C as a quantity in kelvin, the SI unit every [`Quantity`] holds; it is shown in °C.
++pub fn temperature_c(t: f64) -> Quantity {
++    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
++}
++
++/// ↕️ A difference of two temperatures in kelvin, which is shown in kelvin.
++pub fn temperature_difference_k(difference: f64) -> Quantity {
++    Quantity::new(QuantityKind::TemperatureDifference, difference)
++}
++
++/// ⚖️ Utilisation of a temperature against its limit, both in °C: the one ratio of check, scene and diagrams, because a ratio of kelvin values draws every result towards 1.
++pub fn celsius_ratio(theta: f64, limit: f64) -> f64 {
++    theta / limit.max(1.0)
+ }
+ 
+ impl Quantity {
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+@@ -35,7 +35,8 @@
+         QuantityKind::Angle => (180.0 / std::f64::consts::PI, "°", 1),
+         QuantityKind::Area => (1.0, "m²", 4),
+         QuantityKind::Volume => (1.0, "m³", 4),
+-        QuantityKind::Temperature => (1.0, "K", 1),
++        QuantityKind::Temperature => (1.0, "°C", 1),
++        QuantityKind::TemperatureDifference => (1.0, "K", 1),
+         QuantityKind::Mass => (1.0, "kg", 1),
+         QuantityKind::Time => (1.0, "s", 3),
+         QuantityKind::Energy => (1.0, "J", 1),
+@@ -50,10 +51,18 @@
+     }
+ }
+ 
++/// 🌡️ Shift of the presentation value of a kind after scaling: an absolute temperature is held in kelvin and shown in °C.
++pub fn offset(kind: QuantityKind) -> f64 {
++    match kind {
++        QuantityKind::Temperature => -273.15,
++        _ => 0.0,
++    }
++}
++
+ /// 🔢️ Locale-aware text of a quantity in presentation units.
+ pub fn quantity_text(q: &Quantity, unit: LengthUnit) -> World3dText {
+     let (scale, symbol, decimals) = presentation(q.kind, unit);
+-    with_unit(q.value * scale, symbol, decimals)
++    with_unit(q.value * scale + offset(q.kind), symbol, decimals)
+ }
+ 
+ /// 🌊️ Mode and buckling label of a deformation overlay: mode index, frequency, load factor alpha_cr and the drawn amplitude.
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🌈️fields/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🌈️fields/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🌈️fields/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🌈️fields/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🌈️ Scalar fields of `ColourChannel::Fields`: active-field selection (toolbar choice or track keyframes with blending), per-vertex sampling for baked ramp colours, a stable value domain for the legend and field titles.
+ 
+ use super::config::LengthUnit;
+-use super::overlays::presentation;
++use super::overlays::{offset, presentation};
+ use super::playback::TrackSample;
+ use super::scene::{ColourChannel, FieldSamples, LocalizedCopy, ParameterTrack, QuantityKind, SceneEntity, StationValue, StructuralScene};
+ 
+@@ -221,10 +221,10 @@
+     out
+ }
+ 
+-/// 📏️ Presentation scale and unit symbol of a field kind.
+-pub fn scale_of(unit: QuantityKind, length: LengthUnit) -> (f64, &'static str) {
++/// 📏️ Presentation scale, shift and unit symbol of a field kind.
++pub fn scale_of(unit: QuantityKind, length: LengthUnit) -> (f64, f64, &'static str) {
+     let (scale, symbol, _) = presentation(unit, length);
+-    (scale, symbol)
++    (scale, offset(unit), symbol)
+ }
+ 
+ /// 🕸️ Source node of every vertex of a flat-shaded row-major grid mesh (four triangles per cell, as `mesh::grid` emits).
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+@@ -634,10 +634,10 @@
+     let mid = frame(900.0);
+     let late = frame(3600.0);
+     let range = |o: &LoweredViewport| o.scalar_field.as_ref().map(|f| (f.range.min, f.range.max)).unwrap();
+-    assert_eq!(range(&early), (20.0, 1000.0));
++    assert_eq!(range(&early), (20.0 - 273.15, 1000.0 - 273.15));
+     assert_eq!(range(&mid), range(&late));
+     let first = mid.scalar_field.as_ref().unwrap().values[0].unwrap();
+-    assert!((first - (20.0 + (600.0 - 20.0) * 0.5)).abs() < 1e-9);
++    assert!((first - (20.0 + (600.0 - 20.0) * 0.5 - 273.15)).abs() < 1e-9);
+     assert_eq!(mid.readout.as_ref().map(|r| (r.en.as_str(), r.de.as_str())), Some(("Fire duration: 15 min", "Branddauer: 15 min")));
+     assert!(mid.description.contains("Fire duration: 15 min"));
+     assert_ne!(meshes_colours(&early), meshes_colours(&late));
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🎞️lowering/🦀️.rs
+@@ -156,7 +156,7 @@
+     let field_focus = if selected_util.is_some() { None } else { selected_field.or_else(|| (config.active_field.is_some() || worst_util.is_none()).then_some(any_field).flatten()) };
+     let focus = selected_util.or(worst_util).filter(|_| field_focus.is_none());
+     let mut field_values: Option<(String, Vec<Option<f64>>)> = None;
+-    let mut field_legend: Option<(ResolvedFieldInfo, f64)> = None;
++    let mut field_legend: Option<(ResolvedFieldInfo, f64, f64)> = None;
+ 
+     for (i, e) in scene.entities.iter().enumerate() {
+         let Some(parts) = placed.get(&i) else { continue };
+@@ -183,9 +183,9 @@
+             }
+             if field_focus == Some(i) && field_values.is_none() && !part.ghost {
+                 if let (Some(values), Some(r)) = (&baked, fields::resolve(e, &selection)) {
+-                    let (scale, symbol) = fields::scale_of(r.unit, config.unit);
+-                    field_values = Some((mesh_id.clone(), values.iter().map(|v| Some(v * scale)).collect()));
+-                    field_legend = Some((ResolvedFieldInfo { id: r.id.to_string(), symbol }, scale));
++                    let (scale, shift, symbol) = fields::scale_of(r.unit, config.unit);
++                    field_values = Some((mesh_id.clone(), values.iter().map(|v| Some(v * scale + shift)).collect()));
++                    field_legend = Some((ResolvedFieldInfo { id: r.id.to_string(), symbol }, scale, shift));
+                 }
+             }
+             if focus == Some(i) && field_values.is_none() && !part.ghost {
+@@ -217,9 +217,9 @@
+     }
+ 
+     let scalar_field = field_values.map(|(mesh_id, values)| match &field_legend {
+-        Some((info, scale)) => {
++        Some((info, scale, shift)) => {
+             let title = fields::title(&info.id);
+-            World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: lo * scale, max: hi * scale }, World3dText::new(title.en, title.de)).with_unit(info.symbol).with_ticks(5)
++            World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: lo * scale + shift, max: hi * scale + shift }, World3dText::new(title.en, title.de)).with_unit(info.symbol).with_ticks(5)
+         }
+         None => World3dScalarField::new(mesh_id, World3dScalarDomain::Vertex, values, config.ramp.framework(), World3dScalarRange { min: 0.0, max: config.domain_max }, Viewport3dWindowConfig::legend_title()).with_ticks(5),
+     });
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🏷️ids-chrome-and-labels/🦀️.rs
+@@ -134,7 +134,8 @@
+         QuantityKind::Mass => format!("{:.3} kg", quantity.value),
+         QuantityKind::MassPerArea => registered(UnitId::KilogramPerSquareMetre),
+         QuantityKind::Time => format!("{:.3} s", quantity.value),
+-        QuantityKind::Temperature => format!("{:.2} K", quantity.value),
++        QuantityKind::Temperature => format!("{:.2} {}", UnitId::Celsius.from_si(quantity.value), UnitId::Celsius.symbol()),
++        QuantityKind::TemperatureDifference => format!("{:.2} K", quantity.value),
+         QuantityKind::Acceleration => format!("{:.3} m/s²", quantity.value),
+         QuantityKind::Velocity => format!("{:.3} m/s", quantity.value),
+         QuantityKind::AirPermeability => format!("{:.3} m³/(m²h)", quantity.value),
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+@@ -284,11 +284,23 @@
+     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::length_m(0.08)).contains("mm"));
+     assert!(format_quantity(&semio_s_plugin_norm_compliance::Quantity::u_value_w_m2k(0.24)).contains("W/(m²K)"));
+     for row in serde_json::from_str::<Vec<serde_json::Value>>(include_str!("quantity-display.json")).unwrap() {
+-        let symbol = row["unit"].as_str().unwrap();
+-        let unit = semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| unit.symbol() == symbol).unwrap();
+-        let quantity = semio_s_plugin_norm_compliance::Quantity::new(unit.quantity_kind().unwrap(), row["si"].as_f64().unwrap());
++        let kind = match row["kind"].as_str() {
++            Some("Temperature") => semio_s_plugin_norm_compliance::QuantityKind::Temperature,
++            Some("TemperatureDifference") => semio_s_plugin_norm_compliance::QuantityKind::TemperatureDifference,
++            _ => semio_s_plugin_norm_compliance::UnitId::ALL.iter().copied().find(|unit| Some(unit.symbol()) == row["unit"].as_str()).and_then(|unit| unit.quantity_kind()).unwrap(),
++        };
++        let quantity = semio_s_plugin_norm_compliance::Quantity::new(kind, row["si"].as_f64().unwrap());
+         assert_eq!(format_quantity(&quantity), row["display"].as_str().unwrap());
+     }
++}
++
++#[test]
++fn a_temperature_remedy_writes_the_unit_of_its_field() {
++    use semio_s_plugin_norm_compliance::{temperature_c, temperature_difference_k, LocalizedCopy, Remedy, SubjectRef};
++    let remedy = |current, required| Remedy::at_most(SubjectRef::new("m1", "theta", LocalizedCopy::new("Temperature", "Temperatur")), current, required, LocalizedCopy::new("Lower it.", "Absenken."));
++    assert_eq!(remedy(temperature_c(600.0), temperature_c(550.0)).field_number(Some(600.0)), 550.0);
++    assert_eq!(remedy(temperature_c(600.0), temperature_c(550.0)).field_number(Some(873.15)), temperature_c(550.0).value);
++    assert_eq!(remedy(temperature_difference_k(2.0), temperature_difference_k(4.0)).field_number(Some(2.0)), 4.0);
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.test.ts b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.test.ts
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.test.ts
+@@ -0,0 +1,14 @@
++/** 🌡️ The shared quantity display cases: temperatures are held in kelvin, an absolute one is shown in °C and a difference in kelvin. */
++import { expect, test } from "bun:test";
++import { parseQuantityKind } from "../../../../../⚖️compliance/🧬️schema/🟦️.ts";
++import cases from "./quantity-display.json" with { type: "json" };
++
++test("temperature cases name a declared kind and agree with the platform number format", () => {
++  const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
++  const rows = cases.filter(row => "kind" in row) as { kind: string; si: number; display: string }[];
++  expect(rows.map(row => row.kind)).toContain("TemperatureDifference");
++  for (const row of rows) {
++    const kind = parseQuantityKind(row.kind, "kind");
++    expect(row.display).toBe(kind === "Temperature" ? `${format.format(row.si - 273.15)} °C` : `${format.format(row.si)} K`);
++  }
++});
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.json b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.json
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.json
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/quantity-display.json
+@@ -23,5 +23,8 @@
+     "unit": "W/(m³/s)",
+     "si": 1250,
+     "display": "1250.000 W/(m³/s)"
+-  }
++  },
++  { "kind": "Temperature", "si": 823.15, "display": "550.00 °C" },
++  { "kind": "Temperature", "si": 253.15, "display": "-20.00 °C" },
++  { "kind": "TemperatureDifference", "si": 4, "display": "4.00 K" }
+ ]
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
+@@ -125,24 +125,27 @@
+                 _ => semio_framework_value::DslValue::String(option.clone()),
+             }
+         }
+-        RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => match current {
+-            semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(remedy.required.value >= 0.5),
++        RemedyBound::AtLeast | RemedyBound::AtMost | RemedyBound::Exactly => {
++            let required = remedy.field_number(match current { semio_framework_value::DslValue::Number(number) => Some(number.as_f64()), _ => None });
++            match current {
++            semio_framework_value::DslValue::Bool(_) => semio_framework_value::DslValue::Bool(required >= 0.5),
+             semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(_)) => {
+-                let count = whole_limit(&remedy.bound, remedy.required.value).filter(|count| *count >= 0.0);
++                let count = whole_limit(&remedy.bound, required).filter(|count| *count >= 0.0);
+                 let Some(count) = count else {
+-                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", remedy.required.value)));
++                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-uint"), format!("required {} is not a u64 for '{path}'", required)));
+                 };
+                 semio_framework_value::DslValue::uint(count as u64)
+             }
+             semio_framework_value::DslValue::Number(semio_framework_value::Number::Int(_)) => {
+-                let Some(count) = whole_limit(&remedy.bound, remedy.required.value) else {
+-                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", remedy.required.value)));
++                let Some(count) = whole_limit(&remedy.bound, required) else {
++                    return Err(Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.apply-remedy-int"), format!("required {} is not an i64 for '{path}'", required)));
+                 };
+                 semio_framework_value::DslValue::int(count as i64)
+             }
+-            semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", remedy.required.value)),
+-            _ => semio_framework_value::DslValue::float(remedy.required.value),
+-        },
++            semio_framework_value::DslValue::String(_) => semio_framework_value::DslValue::String(format!("{}", required)),
++            _ => semio_framework_value::DslValue::float(required),
++        }
++        }
+     };
+     Ok(RemedyEdit::Set { path, value })
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-and-fatigue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-and-fatigue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-and-fatigue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-and-fatigue/🦀️.rs
+@@ -175,7 +175,7 @@
+                 kind: EntityKind::Load,
+                 id: fire.id.clone(),
+                 collection: "fireScenarios",
+-                geometry: Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::Temperature, (theta - 20.0).max(1e-3)), case: LoadCaseRef { id: fire.id.clone(), kind: LoadKind::Accidental, psi: None } }),
++                geometry: Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::TemperatureDifference, (theta - 20.0).max(1e-3)), case: LoadCaseRef { id: fire.id.clone(), kind: LoadKind::Accidental, psi: None } }),
+                 role: MaterialRole::Load { kind: LoadKind::Accidental },
+                 binding,
+                 detail: name.clone(),
+@@ -197,7 +197,7 @@
+         let theta = member_temperature(d, fire, section);
+         let Some(field) = part_1_2::temperature_field(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, fire.duration_s.max(0.0), theta) else { continue };
+         let critical = projection_kit::check_with(input.report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id)).filter(|c| c.limit.value.is_finite());
+-        let theta_cr = critical.map_or(550.0, |c| c.limit.value);
++        let theta_cr = critical.map_or(550.0, |c| semio_s_plugin_norm_compliance::UnitId::Celsius.from_si(c.limit.value));
+         let history = part_1_2::strip_history(section, alloy.f_o_pa, alloy.buckling_class_a, fire.theta_a, &FIRE_TIMES_S);
+         let end = along(&pose.frame.origin, &pose.frame.x, pose.length);
+         for (k, (band, th)) in facts::gross_bands(section, &alloy).iter().zip(&field.thetas).enumerate() {
+@@ -207,11 +207,11 @@
+             let polygon = Polygon2::solid(vec![Vec2::new(band.y - w / 2.0, band.z - h / 2.0), Vec2::new(band.y + w / 2.0, band.z - h / 2.0), Vec2::new(band.y + w / 2.0, band.z + h / 2.0), Vec2::new(band.y - w / 2.0, band.z + h / 2.0)]);
+             let scalars: Vec<ScalarField> = FIRE_TIMES_S.iter().enumerate().map(|(n, s)| {
+                 let v = history.get(k).and_then(|h| h.get(n)).copied().unwrap_or(*th);
+-                ScalarField { id: fire_field_id(*s), unit: QuantityKind::Temperature, samples: FieldSamples::Station { values: vec![StationValue { at: 0.0, value: v }, StationValue { at: 1.0, value: v }] } }
++                ScalarField { id: fire_field_id(*s), unit: QuantityKind::Temperature, samples: FieldSamples::Station { values: vec![StationValue { at: 0.0, value: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(v) }, StationValue { at: 1.0, value: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(v) }] } }
+             }).collect();
+             let active = FIRE_TIMES_S.iter().rev().find(|s| **s <= fire.duration_s).map_or_else(|| fire_field_id(0.0), |s| fire_field_id(*s));
+             if !out.legends.iter().any(|l| l.id == FIRE_LEGEND) {
+-                out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Strip temperature θ in the standard fire (°C)", "Streifentemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(FIRE_TIMES_S[FIRE_TIMES_S.len() - 1]), map: ColourMapRef { id: colour_maps::RampId::Warm.wire().into(), min: 20.0, max: FIELD_MAX_C }, unit: QuantityKind::Temperature } });
++                out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Strip temperature θ in the standard fire (°C)", "Streifentemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(FIRE_TIMES_S[FIRE_TIMES_S.len() - 1]), map: ColourMapRef { id: colour_maps::RampId::Warm.wire().into(), min: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(20.0), max: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(FIELD_MAX_C) }, unit: QuantityKind::Temperature } });
+             }
+             out.push_with_channel(
+                 Spec {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+@@ -451,7 +451,7 @@
+     let metal: Vec<Vec2> = times.iter().map(|t| Vec2::new(*t, part_1_2::member_temperature_c(fire.theta_a, a_m_v, t * 60.0, cover.as_ref()))).collect();
+     let theta_end = part_1_2::member_temperature_c(fire.theta_a, a_m_v, fire.duration_s.max(0.0), cover.as_ref());
+     let check = exact(report, &format!("en1999.1-2.fire.theta-cr.{}", fire.id));
+-    let theta_cr = check.map_or(550.0, |c| c.limit.value);
++    let theta_cr = check.map_or(550.0, |c| semio_s_plugin_norm_compliance::UnitId::Celsius.from_si(c.limit.value));
+     let focus = Some(EntityRef::new(EntityKind::Load, &fire.id, format!("fireScenarios[id={}]", fire.id)));
+     let tone = check_tone(check);
+     let mut binding = FieldBinding::new(format!("fireScenarios[id={}].durationS", fire.id), Affine { base: 0.0, k: 60.0 }, "s");
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️members/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️members/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️members/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️members/🦀️.rs
+@@ -18,7 +18,7 @@
+ pub fn q_moment(nm: f64) -> Quantity { Quantity::new(QuantityKind::Moment, nm) }
+ pub fn q_stress(pa: f64) -> Quantity { Quantity::new(QuantityKind::Stress, pa) }
+ pub fn q_length(m: f64) -> Quantity { Quantity::new(QuantityKind::Length, m) }
+-pub fn q_temp(c: f64) -> Quantity { Quantity::new(QuantityKind::Temperature, c) }
++pub fn q_temp(c: f64) -> Quantity { semio_s_plugin_norm_compliance::temperature_c(c) }
+ pub fn q_time(s: f64) -> Quantity { Quantity::new(QuantityKind::Time, s) }
+ pub fn q_dim(v: f64) -> Quantity { Quantity::new(QuantityKind::Dimensionless, v) }
+ pub fn loc(en: &str, de: &str) -> LocalizedCopy { LocalizedCopy::new(en, de) }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+@@ -181,7 +181,7 @@
+             format!("M_b,fi,Rd = {:.2} kNm; {tag_de}", r.m_b / 1e3), u_ltb, &[("mYK", my)]),
+         descriptive(utilization_builder(format!("en1999.1-2.fire.theta-cr.{}", fire.id), "DIN EN 1999-1-2", cl("4.2.5"), subject.clone(), loc("Member temperature beside the critical temperature of this calculation", "Bauteiltemperatur neben der kritischen Temperatur dieser Berechnung"), q_temp(theta), q_temp(theta_cr.max(1.0)), annex, &[factors.as_slice(), r20.rows.section.as_slice()].concat(),
+             loc(&format!("μ_0 = {mu0:.3} gives θ_cr = {theta_cr:.0} °C, derived from k_0.2(θ) and no limit of the standard; {tag_en}"),
+-                &format!("μ_0 = {mu0:.3} ergibt θ_cr = {theta_cr:.0} °C, aus k_0,2(θ) abgeleitet und kein Grenzwert der Norm; {tag_de}")), Vec::new())).build(),
++                &format!("μ_0 = {mu0:.3} ergibt θ_cr = {theta_cr:.0} °C, aus k_0,2(θ) abgeleitet und kein Grenzwert der Norm; {tag_de}")), Vec::new()).temperature_c_utilization(theta, theta_cr.max(1.0))).build(),
+     ];
+     let expansion = CheckResult::assess(format!("en1999.1-2.fire.thermal-elongation.{}", fire.id), "DIN EN 1999-1-2",
+         cl("3.3.1.1"), subject.clone(), loc("Free thermal elongation of the member", "Freie Wärmedehnung des Bauteils")).annex(annex);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+@@ -585,7 +585,7 @@
+     let markers: Vec<Marker> = rows.iter().map(|(r, (h, _))| marker(report, &format!("section-{}", r.id), [h / 2.0, r.depth], Some(format!("en1991.1-5.section-range.{}", r.id)), loc(&format!("{}: ΔT_M,heat = {h:.1} K, h = {:.2} m", r.id, r.depth), &format!("{}: ΔT_M,heat = {h:.1} K, h = {:.2} m", r.id, r.depth)), Some(bound(format!("thermalSections[id={}].depth", r.id), "m", 1.0, 0.05)))).collect();
+     Some(Diagram2d { id: "section:temperature-profile".into(),
+         title: loc("Linear temperature difference over the section", "Linearer Temperaturunterschied über den Querschnitt"), description: loc("Heating and cooling profile ΔT_M of the first bridge section over its depth (EN 1991-1-5, Table 6.1 base values times k_sur, unverified).", "Erwärmungs- und Abkühlungsprofil ΔT_M des ersten Brückenquerschnitts über seine Höhe (EN 1991-1-5, Grundwerte der Tabelle 6.1 mal k_sur, ungeprüft)."),
+-        axes: vec![axis("Temperature difference", "Temperaturunterschied", QuantityKind::Temperature, "K", AxisScale::Linear, None), axis("Height in the section", "Höhe im Querschnitt", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, first.depth)))], series: vec![line("heating", "Heating ΔT_M,heat", "Erwärmung ΔT_M,heat", heating.clone(), Tone::Error, 2.0, Dash::Solid), line("cooling", "Cooling ΔT_M,cool", "Abkühlung ΔT_M,cool", cooling, Tone::Info, 2.0, Dash::Solid)],
++        axes: vec![axis("Temperature difference", "Temperaturunterschied", QuantityKind::TemperatureDifference, "K", AxisScale::Linear, None), axis("Height in the section", "Höhe im Querschnitt", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, first.depth)))], series: vec![line("heating", "Heating ΔT_M,heat", "Erwärmung ΔT_M,heat", heating.clone(), Tone::Error, 2.0, Dash::Solid), line("cooling", "Cooling ΔT_M,cool", "Abkühlung ΔT_M,cool", cooling, Tone::Info, 2.0, Dash::Solid)],
+         markers, annotations: Vec::new(),
+         focus: Some(EntityRef::new(EntityKind::Solid, &first.id, format!("thermalSections[id={}]", first.id))), legend: true, table_twin: DataTable { columns: vec![column("Height in the section", "Höhe im Querschnitt", "m", heating.iter().map(|q| q[1]).collect()), column("Heating ΔT_M", "Erwärmung ΔT_M", "K", heating.iter().map(|q| q[0]).collect())] },
+     })
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -1007,9 +1007,9 @@
+         Some(scene::FieldSamples::Instance { values }) => values[0],
+         other => panic!("no instance field: {other:?}"),
+     };
+-    assert!((at(0.0) - 20.0).abs() < 1e-9);
+-    assert!((at(30.0) - (20.0 + 345.0 * (8.0_f64 * 30.0 + 1.0).log10())).abs() < 1e-6);
+-    assert!((at(30.0) - 841.8).abs() < 0.05);
++    assert!((at(0.0) - 293.15).abs() < 1e-9);
++    assert!((at(30.0) - (293.15 + 345.0 * (8.0_f64 * 30.0 + 1.0).log10())).abs() < 1e-6);
++    assert!((at(30.0) - 1114.95).abs() < 0.05);
+ }
+ 
+ #[test]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔥️thermal-fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔥️thermal-fire/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔥️thermal-fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🔥️thermal-fire/🦀️.rs
+@@ -87,7 +87,7 @@
+                 EntityKind::Load,
+                 "thermal",
+                 "@site",
+-                Geometry::Load(LoadGlyph::Thermal { target: target.clone(), delta_t: Quantity::new(QuantityKind::Temperature, delta), case: case("thermal-uniform", LoadKind::Thermal) }),
++                Geometry::Load(LoadGlyph::Thermal { target: target.clone(), delta_t: Quantity::new(QuantityKind::TemperatureDifference, delta), case: case("thermal-uniform", LoadKind::Thermal) }),
+                 load(LoadKind::Thermal),
+                 loc("Uniform temperature action", "Gleichmäßige Temperatureinwirkung"),
+                 LAYER_THERMAL,
+@@ -105,7 +105,7 @@
+                 EntityKind::Load,
+                 "thermal:gradient",
+                 "@site",
+-                Geometry::Load(LoadGlyph::Thermal { target, delta_t: Quantity::new(QuantityKind::Temperature, d.delta_t_m), case: case("thermal-gradient", LoadKind::Thermal) }),
++                Geometry::Load(LoadGlyph::Thermal { target, delta_t: Quantity::new(QuantityKind::TemperatureDifference, d.delta_t_m), case: case("thermal-gradient", LoadKind::Thermal) }),
+                 load(LoadKind::Thermal),
+                 loc("Linear temperature gradient", "Linearer Temperaturgradient"),
+                 LAYER_THERMAL,
+@@ -130,7 +130,7 @@
+                     LAYER_THERMAL,
+                 )
+                 .bound(bound.clone())
+-                .channel(ColourChannel::Fields { active: PROFILE_FIELD.into(), fields: vec![ScalarField { id: PROFILE_FIELD.into(), unit: QuantityKind::Temperature, samples: FieldSamples::Instance { values: vec![delta] } }] })
++                .channel(ColourChannel::Fields { active: PROFILE_FIELD.into(), fields: vec![ScalarField { id: PROFILE_FIELD.into(), unit: QuantityKind::TemperatureDifference, samples: FieldSamples::Instance { values: vec![delta] } }] })
+                 .detail(bi(|de| format!("ΔT(z) = {} K ({})", num(delta, 2, de), if de { "oben minus Mittel; Höhe überhöht dargestellt, linear über die Tiefe" } else { "top minus mean; depth exaggerated, linear through the depth" }))),
+                 &[pose.at(origin[0], origin[1], z0), pose.at(origin[0] + PROFILE_SIDE, origin[1] + PROFILE_SIDE, z0 + layer)],
+             );
+@@ -222,7 +222,7 @@
+                 EntityKind::Load,
+                 "fire:gas",
+                 "@site",
+-                Geometry::Load(LoadGlyph::Thermal { target: compartment_ref, delta_t: Quantity::new(QuantityKind::Temperature, theta - part_1_2::AMBIENT_K), case: case("fire-gas", LoadKind::Accidental) }),
++                Geometry::Load(LoadGlyph::Thermal { target: compartment_ref, delta_t: Quantity::new(QuantityKind::TemperatureDifference, theta - part_1_2::AMBIENT_K), case: case("fire-gas", LoadKind::Accidental) }),
+                 load(LoadKind::Accidental),
+                 loc("Fire gas temperature", "Brandgastemperatur"),
+                 LAYER_FIRE,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🎞️tracks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🎞️tracks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🎞️tracks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🎞️tracks/🦀️.rs
+@@ -23,7 +23,7 @@
+ }
+ 
+ pub fn fire(d: &En1991Snapshot, out: &mut Out) {
+-    let stops: Vec<(f64, f64)> = fire_stops(d.fire_duration).into_iter().filter_map(|m| gas_temperature_k(&En1991Snapshot { fire_duration: m * 60.0, ..d.clone() }).filter(|k| k.is_finite()).map(|k| (m, k - 273.15))).collect();
++    let stops: Vec<(f64, f64)> = fire_stops(d.fire_duration).into_iter().filter_map(|m| gas_temperature_k(&En1991Snapshot { fire_duration: m * 60.0, ..d.clone() }).filter(|k| k.is_finite()).map(|k| (m, k))).collect();
+     let rows: Vec<(f64, String, String, String)> = stops.iter().map(|(m, _)| (m * 60.0, fire_field(*m), format!("{m} min"), format!("{} min", format!("{m}").replace('.', ",")))).collect();
+     let borrowed: Vec<(f64, &str, &str, &str)> = rows.iter().map(|(t, f, en, de)| (*t, f.as_str(), en.as_str(), de.as_str())).collect();
+     let Some(track) = tracks::timed(TRACK_FIRE, TrackKind::Time, ("Fire duration", "Branddauer"), &borrowed) else { return };
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🌪️wave3/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🌪️wave3/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🌪️wave3/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🌪️wave3/🦀️.rs
+@@ -259,7 +259,7 @@
+             let anchor = pose.at(x0 - LIFT, width / 2.0, bottom + fraction * row.depth);
+             let id = format!("{}:band-{k}", row.id);
+             out.push(
+-                Spec::new(EntityKind::Load, id.clone(), "thermalSections", Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Solid, &row.id, "thermalSections"), delta_t: Quantity::new(QuantityKind::Temperature, value), case: case(&id, LoadKind::Thermal) }), load(LoadKind::Thermal), loc("Linear temperature difference band", "Band der linearen Temperaturdifferenz"), LAYER_THERMAL_SECTIONS).bound(binding_where(report, |c| c.id == check)).detail(bi(|de| format!("ΔT = {} K", num(value, 1, de)))).handles(grips.clone()),
++                Spec::new(EntityKind::Load, id.clone(), "thermalSections", Geometry::Load(LoadGlyph::Thermal { target: entity_ref(EntityKind::Solid, &row.id, "thermalSections"), delta_t: Quantity::new(QuantityKind::TemperatureDifference, value), case: case(&id, LoadKind::Thermal) }), load(LoadKind::Thermal), loc("Linear temperature difference band", "Band der linearen Temperaturdifferenz"), LAYER_THERMAL_SECTIONS).bound(binding_where(report, |c| c.id == check)).detail(bi(|de| format!("ΔT = {} K", num(value, 1, de)))).handles(grips.clone()),
+                 &[anchor],
+             );
+         }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -76,7 +76,7 @@
+ //#region 🔖️ComplianceReport
+ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
+ use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+-use semio_s_artifact_norm_en1991_checks::{copy, force_n as force, pressure_pa as pressure, ratio, temp_k as temp, assess_covers, assess_covers_on, assess_covers_with, entered_row, judge_entries, na_de, open_row, Entry, Zero, part_1_1, part_1_2, part_1_3, part_1_4, part_1_5, part_1_6, part_1_7, part_2, part_3, part_4, raise_fire_load_remedy, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, raise_temp_remedy, value_row, within_model};
++use semio_s_artifact_norm_en1991_checks::{raise_temp_difference_remedy, copy, force_n as force, pressure_pa as pressure, ratio, temp_k as temp, assess_covers, assess_covers_on, assess_covers_with, entered_row, judge_entries, na_de, open_row, Entry, Zero, part_1_1, part_1_2, part_1_3, part_1_4, part_1_5, part_1_6, part_1_7, part_2, part_3, part_4, raise_fire_load_remedy, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, raise_temp_remedy, value_row, within_model};
+ 
+ use semio_s_artifact_norm_en1991_checks::part_1_4::CPE_TOLERANCE;
+ fn lm1_axle_spacing_m() -> f64 {
+@@ -511,8 +511,8 @@
+         Some(_) if range_refused => {}
+         Some(req_dt) => {
+             let path_dt = "assumedDeltaT";
+-            let remedy_dt = if document.assumed_delta_t + 1e-9 < req_dt { Some(raise_temp_remedy(path_dt, "", "temperature difference", "Temperaturdifferenz", document.assumed_delta_t, req_dt)) } else { None };
+-            report.push(assess_covers_with("en1991.1-5.thermal", "DIN EN 1991-1-5", ClauseId::new("EN 1991-1-5", "§5 / §6.1", "5"), SubjectRef::new("", path_dt, copy("Thermal action", "Temperatureinwirkung")), copy("Temperature difference ΔT", "Temperaturdifferenz ΔT"), temp(document.assumed_delta_t), temp(req_dt), copy(&format!("Required ΔT = {:.1} K from T_max={:.1} °C, T_min={:.1} °C, T_0={:.1} °C, ΔT_M={:.1} K ({}); assumed {:.1} K.", req_dt, document.t_max, document.t_min, document.t_0, document.delta_t_m, document.thermal_element_type, document.assumed_delta_t), &format!("Erforderliches ΔT = {:.1} K aus T_max={:.1} °C, T_min={:.1} °C, T_0={:.1} °C, ΔT_M={:.1} K ({}); angenommen {:.1} K.", req_dt, document.t_max, document.t_min, document.t_0, document.delta_t_m, document.thermal_element_type, document.assumed_delta_t)), annex, remedy_dt, &[], &[&rail_silo::temperature_entries(document)[..], &[Entry::new("", "t0", ("Initial temperature T_0", "Aufstelltemperatur T_0"), document.t_0, Zero::Doubtful)][..]].concat()));
++            let remedy_dt = if document.assumed_delta_t + 1e-9 < req_dt { Some(raise_temp_difference_remedy(path_dt, "", "temperature difference", "Temperaturdifferenz", document.assumed_delta_t, req_dt)) } else { None };
++            report.push(assess_covers_with("en1991.1-5.thermal", "DIN EN 1991-1-5", ClauseId::new("EN 1991-1-5", "§5 / §6.1", "5"), SubjectRef::new("", path_dt, copy("Thermal action", "Temperatureinwirkung")), copy("Temperature difference ΔT", "Temperaturdifferenz ΔT"), semio_s_artifact_norm_en1991_checks::temp_difference_k(document.assumed_delta_t), semio_s_artifact_norm_en1991_checks::temp_difference_k(req_dt), copy(&format!("Required ΔT = {:.1} K from T_max={:.1} °C, T_min={:.1} °C, T_0={:.1} °C, ΔT_M={:.1} K ({}); assumed {:.1} K.", req_dt, document.t_max, document.t_min, document.t_0, document.delta_t_m, document.thermal_element_type, document.assumed_delta_t), &format!("Erforderliches ΔT = {:.1} K aus T_max={:.1} °C, T_min={:.1} °C, T_0={:.1} °C, ΔT_M={:.1} K ({}); angenommen {:.1} K.", req_dt, document.t_max, document.t_min, document.t_0, document.delta_t_m, document.thermal_element_type, document.assumed_delta_t)), annex, remedy_dt, &[], &[&rail_silo::temperature_entries(document)[..], &[Entry::new("", "t0", ("Initial temperature T_0", "Aufstelltemperatur T_0"), document.t_0, Zero::Doubtful)][..]].concat()));
+         }
+         None if !part_1_5::ELEMENT_TYPES.contains(&document.thermal_element_type.as_str()) => invalid(report, annex, "en1991.input.thermalElementType".into(), "DIN EN 1991-1-5", ClauseId::new("EN 1991-1-5", "§5", "5"), "", "thermalElementType".into(), ("thermal element type", "Temperatur-Bauteiltyp"), &document.thermal_element_type, part_1_5::ELEMENT_TYPES.iter().map(|t| t.to_string()).collect()),
+         None => invalid(report, annex, "en1991.input.thermalBridgeType".into(), "DIN EN 1991-1-5", ClauseId::new("EN 1991-1-5", "§6.1", "6.1"), "", "thermalBridgeType".into(), ("bridge deck type", "Brückendecktyp"), &document.thermal_bridge_type.to_string(), vec!["1".into(), "2".into(), "3".into()]),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌪️wave3-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌪️wave3-checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌪️wave3-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🌪️wave3-checks/🦀️.rs
+@@ -304,10 +304,10 @@
+     let Some((con, exp)) = part_1_5::bridge_delta_t_n(class, document.t_min, document.t_max, document.t_0) else { return };
+     let range = con + exp;
+     let shift_basis = ["ndp.en1991.e15.shifts"];
+-    let remedy = (row.assumed_range + 1e-9 < range).then(|| raise_temp_remedy(&format!("{base}.assumedRange"), &row.id, "movement range", "Bewegungsbereich", row.assumed_range, range));
+-    report.push(assess_covers_with(&id("section-range"), "DIN EN 1991-1-5", clause("§6.1.3"), subject("assumedRange"), copy("Temperature range ΔT_N,con + ΔT_N,exp of the bearings and joints", "Temperaturbereich ΔT_N,con + ΔT_N,exp der Lager und Fugen"), temp(row.assumed_range), temp(range), copy(&format!("T_min = {:.1} °C, T_max = {:.1} °C, T_0 = {:.1} °C: ΔT_N,con = {con:.1} K, ΔT_N,exp = {exp:.1} K, range {range:.1} K; assumed {:.1} K.", document.t_min, document.t_max, document.t_0, row.assumed_range), &format!("T_min = {:.1} °C, T_max = {:.1} °C, T_0 = {:.1} °C: ΔT_N,con = {con:.1} K, ΔT_N,exp = {exp:.1} K, Bereich {range:.1} K; angenommen {:.1} K.", document.t_min, document.t_max, document.t_0, row.assumed_range)), annex, remedy, &shift_basis, &rail_silo::temperature_entries(document)));
++    let remedy = (row.assumed_range + 1e-9 < range).then(|| raise_temp_difference_remedy(&format!("{base}.assumedRange"), &row.id, "movement range", "Bewegungsbereich", row.assumed_range, range));
++    report.push(assess_covers_with(&id("section-range"), "DIN EN 1991-1-5", clause("§6.1.3"), subject("assumedRange"), copy("Temperature range ΔT_N,con + ΔT_N,exp of the bearings and joints", "Temperaturbereich ΔT_N,con + ΔT_N,exp der Lager und Fugen"), semio_s_artifact_norm_en1991_checks::temp_difference_k(row.assumed_range), semio_s_artifact_norm_en1991_checks::temp_difference_k(range), copy(&format!("T_min = {:.1} °C, T_max = {:.1} °C, T_0 = {:.1} °C: ΔT_N,con = {con:.1} K, ΔT_N,exp = {exp:.1} K, range {range:.1} K; assumed {:.1} K.", document.t_min, document.t_max, document.t_0, row.assumed_range), &format!("T_min = {:.1} °C, T_max = {:.1} °C, T_0 = {:.1} °C: ΔT_N,con = {con:.1} K, ΔT_N,exp = {exp:.1} K, Bereich {range:.1} K; angenommen {:.1} K.", document.t_min, document.t_max, document.t_0, row.assumed_range)), annex, remedy, &shift_basis, &rail_silo::temperature_entries(document)));
+     let alpha = row.alpha_micro * 1.0e-6;
+-    info(report, annex, id("section-gradient"), "DIN EN 1991-1-5", clause("Table 6.1"), subject("deckType"), copy("Linear temperature difference ΔT_M (heating)", "Linearer Temperaturunterschied ΔT_M (Erwärmung)"), temp(heat), copy(&format!("ΔT_M,heat = {heat:.1} K, ΔT_M,cool = {cool:.1} K for deck type {} and surfacing {}.", row.deck_type, row.surfacing), &format!("ΔT_M,heat = {heat:.1} K, ΔT_M,cool = {cool:.1} K für Überbauart {} und Belag {}.", row.deck_type, row.surfacing)), &gradient_basis);
++    info(report, annex, id("section-gradient"), "DIN EN 1991-1-5", clause("Table 6.1"), subject("deckType"), copy("Linear temperature difference ΔT_M (heating)", "Linearer Temperaturunterschied ΔT_M (Erwärmung)"), semio_s_artifact_norm_en1991_checks::temp_difference_k(heat), copy(&format!("ΔT_M,heat = {heat:.1} K, ΔT_M,cool = {cool:.1} K for deck type {} and surfacing {}.", row.deck_type, row.surfacing), &format!("ΔT_M,heat = {heat:.1} K, ΔT_M,cool = {cool:.1} K für Überbauart {} und Belag {}.", row.deck_type, row.surfacing)), &gradient_basis);
+     let m = heat.max(cool);
+     let kappa = part_1_5::curvature_per_m(alpha, m, row.depth);
+     info(report, annex, id("section-curvature"), "DIN EN 1991-1-5", clause("§6.1.4"), subject("depth"), copy("Curvature κ = α ΔT_M/h (1/m)", "Krümmung κ = α ΔT_M/h (1/m)"), number(kappa), copy(&format!("κ = {kappa:.3e} 1/m for ΔT_M = {m:.1} K and h = {:.2} m.", row.depth), &format!("κ = {kappa:.3e} 1/m für ΔT_M = {m:.1} K und h = {:.2} m.", row.depth)), &gradient_basis);
+@@ -316,5 +316,5 @@
+     let travel = part_1_5::expansion_m(alpha, range, row.length);
+     info(report, annex, id("section-expansion"), "DIN EN 1991-1-5", clause("§6.1.3"), subject("length"), copy("Movement ΔL = α ΔT L of the joints", "Bewegung ΔL = α ΔT L der Fugen"), length(travel), copy(&format!("ΔL = {:.1} mm over {:.0} m for a range of {range:.1} K.", travel * 1000.0, row.length), &format!("ΔL = {:.1} mm über {:.0} m für einen Bereich von {range:.1} K.", travel * 1000.0, row.length)), &shift_basis);
+     let combined = part_1_5::combined_delta_t(con.max(exp), m);
+-    info(report, annex, id("section-combination"), "DIN EN 1991-1-5", clause("§6.1.5"), subject("deckType"), copy("Governing combination of ΔT_N and ΔT_M", "Maßgebende Kombination von ΔT_N und ΔT_M"), temp(combined), copy(&format!("max(ΔT_N + ω_M ΔT_M, ω_N ΔT_N + ΔT_M) = {combined:.1} K."), &format!("max(ΔT_N + ω_M ΔT_M, ω_N ΔT_N + ΔT_M) = {combined:.1} K.")), &[&shift_basis[..], &gradient_basis[..]].concat());
+-}
++    info(report, annex, id("section-combination"), "DIN EN 1991-1-5", clause("§6.1.5"), subject("deckType"), copy("Governing combination of ΔT_N and ΔT_M", "Maßgebende Kombination von ΔT_N und ΔT_M"), semio_s_artifact_norm_en1991_checks::temp_difference_k(combined), copy(&format!("max(ΔT_N + ω_M ΔT_M, ω_N ΔT_N + ΔT_M) = {combined:.1} K."), &format!("max(ΔT_N + ω_M ΔT_M, ω_N ΔT_N + ΔT_M) = {combined:.1} K.")), &[&shift_basis[..], &gradient_basis[..]].concat());
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
+@@ -11,6 +11,8 @@
+ pub fn pressure_pa(pa: f64) -> Quantity { Quantity::new(QuantityKind::Pressure, pa) }
+ pub fn force_n(n: f64) -> Quantity { Quantity::new(QuantityKind::Force, n) }
+ pub fn temp_k(k: f64) -> Quantity { Quantity::new(QuantityKind::Temperature, k) }
++/// ↕️ A temperature difference in kelvin.
++pub fn temp_difference_k(k: f64) -> Quantity { Quantity::new(QuantityKind::TemperatureDifference, k) }
+ pub fn kn_m2_to_pa(kn_m2: f64) -> f64 { kn_m2 * 1000.0 }
+ pub fn pa_to_kn_m2(pa: f64) -> f64 { pa / 1000.0 }
+ pub fn kn_to_n(kn: f64) -> f64 { kn * 1000.0 }
+@@ -56,6 +58,19 @@
+         SubjectRef::new(entity_id, path, copy(label_en, label_de)),
+         temp_k(current_k),
+         temp_k(required_k),
++        copy(
++            &format!("Raise assumed {label_en} from {current_k:.1} K to at least {required_k:.1} K."),
++            &format!("Angenommenen Wert ({label_de}) von {current_k:.1} K auf mindestens {required_k:.1} K erhöhen."),
++        ),
++    )
++}
++
++/// ↕️ Remedy raising an assumed temperature difference to the required value.
++pub fn raise_temp_difference_remedy(path: &str, entity_id: &str, label_en: &str, label_de: &str, current_k: f64, required_k: f64) -> Remedy {
++    Remedy::at_least(
++        SubjectRef::new(entity_id, path, copy(label_en, label_de)),
++        temp_difference_k(current_k),
++        temp_difference_k(required_k),
+         copy(
+             &format!("Raise assumed {label_en} from {current_k:.1} K to at least {required_k:.1} K."),
+             &format!("Angenommenen Wert ({label_de}) von {current_k:.1} K auf mindestens {required_k:.1} K erhöhen."),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+@@ -14,8 +14,8 @@
+     Ok(vec![
+         Outcome::info("T_e_min", "Minimum uniform temperature T_e,min", "Minimale Brückentemperatur T_e,min", QuantityKind::Temperature, kelvin(t_min + dn)).steps(format!("T_e,min = T_min + ΔT = {:.1} °C.", t_min + dn)).basis(&["ndp.en1991.e15.shifts"]),
+         Outcome::info("T_e_max", "Maximum uniform temperature T_e,max", "Maximale Brückentemperatur T_e,max", QuantityKind::Temperature, kelvin(t_max + dx)).steps(format!("T_e,max = T_max + ΔT = {:.1} °C.", t_max + dx)).basis(&["ndp.en1991.e15.shifts"]),
+-        Outcome::info("dT_con", "Contraction range ΔT_N,con", "Schrumpfbereich ΔT_N,con", QuantityKind::Temperature, con).steps(format!("ΔT_N,con = T_0 − T_e,min = {con:.1} K.")).basis(&["ndp.en1991.e15.shifts"]),
+-        Outcome::info("dT_exp", "Expansion range ΔT_N,exp", "Dehnbereich ΔT_N,exp", QuantityKind::Temperature, exp).steps(format!("ΔT_N,exp = T_e,max − T_0 = {exp:.1} K.")).basis(&["ndp.en1991.e15.shifts"]),
++        Outcome::info("dT_con", "Contraction range ΔT_N,con", "Schrumpfbereich ΔT_N,con", QuantityKind::TemperatureDifference, con).steps(format!("ΔT_N,con = T_0 − T_e,min = {con:.1} K.")).basis(&["ndp.en1991.e15.shifts"]),
++        Outcome::info("dT_exp", "Expansion range ΔT_N,exp", "Dehnbereich ΔT_N,exp", QuantityKind::TemperatureDifference, exp).steps(format!("ΔT_N,exp = T_e,max − T_0 = {exp:.1} K.")).basis(&["ndp.en1991.e15.shifts"]),
+         Outcome::info("dL_con", "Contraction of the length", "Verkürzung der Länge", QuantityKind::Length, part_1_5::expansion_m(alpha, con, l)).steps(format!("ΔL = α ΔT L over {l} m.")).steps_de(format!("ΔL = α ΔT L über {l} m.")),
+         Outcome::info("dL_exp", "Expansion of the length", "Verlängerung der Länge", QuantityKind::Length, part_1_5::expansion_m(alpha, exp, l)).steps(format!("ΔL = α ΔT L over {l} m.")).steps_de(format!("ΔL = α ΔT L über {l} m.")),
+     ])
+@@ -28,8 +28,8 @@
+         None => match c.s("surfacing")? { "unsurfaced" => (0.7, 0.9), "waterproofed" => (1.6, 1.1), "50mm" => (1.0, 1.0), "100mm" | "150mm" => (0.7, 1.2), "ballast" => (0.6, 1.4), other => return Err(Refusal::not_offered("surfacing", other)) },
+     };
+     Ok(vec![
+-        Outcome::info("dT_M_heat", "Heating gradient ΔT_M,heat", "Erwärmungsgradient ΔT_M,heat", QuantityKind::Temperature, heat * kh).steps(format!("ΔT_M,heat = {heat}·{kh} = {:.2} K.", heat * kh)).basis(&["ndp.en1991.e15.shifts"]),
+-        Outcome::info("dT_M_cool", "Cooling gradient ΔT_M,cool", "Abkühlgradient ΔT_M,cool", QuantityKind::Temperature, cool * kc).steps(format!("ΔT_M,cool = {cool}·{kc} = {:.2} K.", cool * kc)).basis(&["ndp.en1991.e15.shifts"]),
++        Outcome::info("dT_M_heat", "Heating gradient ΔT_M,heat", "Erwärmungsgradient ΔT_M,heat", QuantityKind::TemperatureDifference, heat * kh).steps(format!("ΔT_M,heat = {heat}·{kh} = {:.2} K.", heat * kh)).basis(&["ndp.en1991.e15.shifts"]),
++        Outcome::info("dT_M_cool", "Cooling gradient ΔT_M,cool", "Abkühlgradient ΔT_M,cool", QuantityKind::TemperatureDifference, cool * kc).steps(format!("ΔT_M,cool = {cool}·{kc} = {:.2} K.", cool * kc)).basis(&["ndp.en1991.e15.shifts"]),
+     ])
+ }
+ 
+@@ -42,8 +42,8 @@
+ fn e15_04(c: &Case) -> R {
+     let (m, n) = (c.n("dt_m")?, c.n("dt_n")?);
+     Ok(vec![
+-        Outcome::info("m_leading", "ΔT_M + ω_N ΔT_N", "ΔT_M + ω_N ΔT_N", QuantityKind::Temperature, m + 0.35 * n).steps(format!("{m} + 0.35·{n} = {:.3} K.", m + 0.35 * n)),
+-        Outcome::info("n_leading", "ΔT_N + ω_M ΔT_M", "ΔT_N + ω_M ΔT_M", QuantityKind::Temperature, n + 0.75 * m).steps(format!("{n} + 0.75·{m} = {:.3} K.", n + 0.75 * m)),
++        Outcome::info("m_leading", "ΔT_M + ω_N ΔT_N", "ΔT_M + ω_N ΔT_N", QuantityKind::TemperatureDifference, m + 0.35 * n).steps(format!("{m} + 0.35·{n} = {:.3} K.", m + 0.35 * n)),
++        Outcome::info("n_leading", "ΔT_N + ω_M ΔT_M", "ΔT_N + ω_M ΔT_M", QuantityKind::TemperatureDifference, n + 0.75 * m).steps(format!("{n} + 0.75·{m} = {:.3} K.", n + 0.75 * m)),
+     ])
+ }
+ 
+@@ -79,8 +79,8 @@
+     let (con, exp) = part_1_5::building_delta_t(t_min, t_max, t_0);
+     Ok(vec![
+         Outcome::info("t_0", "Initial temperature T_0", "Anfangstemperatur T_0", QuantityKind::Temperature, kelvin(t_0)).steps(format!("T_0 = {t_0} °C = {:.2} K.", kelvin(t_0))),
+-        Outcome::info("dT_con", "Cooling range T_0 − T_min", "Abkühlbereich T_0 − T_min", QuantityKind::Temperature, con).steps(format!("{con:.1} K.")),
+-        Outcome::info("dT_exp", "Heating range T_max − T_0", "Erwärmungsbereich T_max − T_0", QuantityKind::Temperature, exp).steps(format!("{exp:.1} K.")),
++        Outcome::info("dT_con", "Cooling range T_0 − T_min", "Abkühlbereich T_0 − T_min", QuantityKind::TemperatureDifference, con).steps(format!("{con:.1} K.")),
++        Outcome::info("dT_exp", "Heating range T_max − T_0", "Erwärmungsbereich T_max − T_0", QuantityKind::TemperatureDifference, exp).steps(format!("{exp:.1} K.")),
+     ])
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌈️fields/🦀️.rs
+@@ -62,7 +62,7 @@
+     let at = |i: usize, n: usize, w: f64| -w + 2.0 * w * i as f64 / (n - 1) as f64;
+     let z = column.length_m + LIFT;
+     let points: Vec<Vec3> = (0..py).flat_map(|j| (0..px).map(move |i| (i, j))).map(|(i, j)| pose.point(at(i, px, wx), at(j, py, wy), z)).collect();
+-    let scalars: Vec<ScalarField> = fields.iter().zip(&times).map(|(field, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(py, px, |j, i| field.sample(at(i, px, wx), at(j, py, wy))) } }).collect();
++    let scalars: Vec<ScalarField> = fields.iter().zip(&times).map(|(field, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(py, px, |j, i| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(field.sample(at(i, px, wx), at(j, py, wy)))) } }).collect();
+     let last = fields.last().map_or(0.0, column_fire::Field::max);
+     let name = loc(&format!("Fire temperature plate of {}", column.id), &format!("Brandtemperaturplatte von {}", column.id));
+     let detail = loc(
+@@ -75,7 +75,7 @@
+         .channel(ColourChannel::Fields { active: scalars[scalars.len() - 1].id.clone(), fields: scalars })
+         .translucent(0.85);
+     if !out.legends.iter().any(|l| l.id == FIRE_LEGEND) {
+-        out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: 20.0, max: FIRE_MAX_C }, unit: QuantityKind::Temperature } });
++        out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(20.0), max: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(FIRE_MAX_C) }, unit: QuantityKind::Temperature } });
+     }
+     out.push(spec, &points);
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-section/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-section/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-section/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔥️fire-section/🦀️.rs
+@@ -23,7 +23,7 @@
+ const STEP_MIN: f64 = 5.0;
+ 
+ fn scalars(times: &[f64], value: impl Fn(usize, usize) -> f64, rows: usize, columns: usize) -> Vec<ScalarField> {
+-    times.iter().enumerate().map(|(k, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(rows, columns, |r, c| value(k, r * columns + c)) } }).collect()
++    times.iter().enumerate().map(|(k, t)| ScalarField { id: fire_field_id(*t), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values: grid_values(rows, columns, |r, c| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(value(k, r * columns + c))) } }).collect()
+ }
+ 
+ fn stops(times: &[f64]) -> String {
+@@ -51,7 +51,7 @@
+     let active = |fields: &[ScalarField]| fields[fields.len() - 1].id.clone();
+     let legend = |out: &mut Out| {
+         if !out.legends.iter().any(|l| l.id == FIRE_LEGEND) {
+-            out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: 20.0, max: FIRE_MAX_C }, unit: QuantityKind::Temperature } });
++            out.legends.push(Legend { id: FIRE_LEGEND.into(), title: loc("Section temperature θ in the standard fire (°C)", "Querschnittstemperatur θ im Normbrand (°C)"), scale: LegendScale::Scalar { field_id: fire_field_id(times[times.len() - 1]), map: ColourMapRef { id: RampId::Warm.wire().into(), min: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(20.0), max: semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(FIRE_MAX_C) }, unit: QuantityKind::Temperature } });
+         }
+     };
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️compliance/🦀️.rs
+@@ -44,10 +44,7 @@
+ pub(crate) fn area(v: f64) -> Quantity {
+     Quantity::new(QuantityKind::Area, v)
+ }
+-/// 🌡️ A temperature given in °C as the absolute temperature [`Quantity`] in K.
+-pub(crate) fn temperature_c(t: f64) -> Quantity {
+-    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
+-}
++pub(crate) use semio_s_plugin_norm_compliance::temperature_c;
+ 
+ /// 🔖️ Registry rows a check family rests on beside its partial factors: clause readings, the rows of [`rows`] its formulas read and values the formulas still hold as numbers. None of them is confirmed, so no such row passes before its print is read.
+ const BASIS: &[(&str, &[&str])] = &[
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -741,17 +741,7 @@
+         catalogue::critical_temperature_c(eta_fi)
+     }
+ 
+-    /// 🌡️ Utilisation of a temperature against its limit, both in °C as in the tables of the standard: a ratio of kelvin values draws every result towards 1.
+-    pub fn celsius_ratio(theta: f64, limit: f64) -> f64 {
+-        theta / limit.max(1.0)
+-    }
+-
+-    /// 🌡️ `check` with the utilisation [`celsius_ratio`] of `theta` against `limit` in °C; its quantities stay in kelvin and its verdict stays as built.
+-    pub fn rated_in_celsius(mut check: semio_s_plugin_norm_compliance::CheckResult, theta: f64, limit: f64) -> semio_s_plugin_norm_compliance::CheckResult {
+-        let ratio = celsius_ratio(theta, limit);
+-        check.utilization = if check.status == semio_s_plugin_norm_compliance::CheckStatus::Fail { ratio.max(1.0) } else { ratio };
+-        check
+-    }
++    pub use semio_s_plugin_norm_compliance::{celsius_ratio, rated_in_celsius};
+ }
+ 
+ pub mod part_2 {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/🎞️tracks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/🎞️tracks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/🎞️tracks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️foundation/🎞️tracks/🦀️.rs
+@@ -76,7 +76,7 @@
+     let outline = if m.kind == MemberKind::FlatSlab { fire_field::rect_outline(width, m.height) } else { m.outline() };
+     let solved: Option<Vec<ScalarField>> = FIRE_MINUTES.iter().map(|&min| {
+         let field = fire_field::solve_outline(&outline, faces, min, fire_field::MOISTURE_DEFAULT)?;
+-        let values = (0..FIRE_NODES).flat_map(|r| (0..FIRE_NODES).map(move |c| (r, c))).map(|(r, c)| field.at(-width / 2.0 + width * c as f64 / (FIRE_NODES - 1) as f64, -m.height / 2.0 + m.height * r as f64 / (FIRE_NODES - 1) as f64)).collect();
++        let values = (0..FIRE_NODES).flat_map(|r| (0..FIRE_NODES).map(move |c| (r, c))).map(|(r, c)| semio_s_plugin_norm_compliance::UnitId::Celsius.to_si(field.at(-width / 2.0 + width * c as f64 / (FIRE_NODES - 1) as f64, -m.height / 2.0 + m.height * r as f64 / (FIRE_NODES - 1) as f64))).collect();
+         Some(ScalarField { id: format!("temperature@{min}"), unit: QuantityKind::Temperature, samples: FieldSamples::Vertex { values } })
+     }).collect();
+     let Some(fields) = solved else { return };
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+@@ -122,12 +122,12 @@
+             out.push(b.status(CheckStatus::UnverifiedBasis).explanation(loc(message.0, message.1)).build());
+             continue;
+         };
+-        let current = Quantity::new(QuantityKind::Temperature, value);
++        let current = semio_s_plugin_norm_compliance::temperature_c(value);
+         let confirmed = zone.comfort_model.trim() == "fixed_hvac_seasonal_operating" && zone.mechanical_cooling != semio_s_artifact_norm_din16798_model::MechanicalCooling::Absent;
+         let needs_system_evidence = doc.annex == AnnexChoice::De && usage == OccupancyType::Residential && !confirmed;
+         let result = if summer {
+-            let limit = Quantity::new(QuantityKind::Temperature, cooling);
+-            let b = b.utilization(current, limit).explanation(loc(
++            let limit = semio_s_plugin_norm_compliance::temperature_c(cooling);
++            let b = b.temperature_c_utilization(value, cooling).explanation(loc(
+                 format!("Summer design temperature {value:.1} °C. Reference cooling maximum {cooling:.1} °C."),
+                 format!("Auslegungstemperatur Sommer {value:.1} °C. Richtwert Kühlmaximum {cooling:.1} °C."),
+             ));
+@@ -143,8 +143,8 @@
+                 )))
+             } else { b }
+         } else {
+-            let limit = Quantity::new(QuantityKind::Temperature, heating);
+-            let b = b.minimum(current, limit).explanation(loc(
++            let limit = semio_s_plugin_norm_compliance::temperature_c(heating);
++            let b = b.temperature_c_minimum(value, heating).explanation(loc(
+                 format!("Winter design temperature {value:.1} °C. Reference heating minimum {heating:.1} °C."),
+                 format!("Auslegungstemperatur Winter {value:.1} °C. Richtwert Heizminimum {heating:.1} °C."),
+             ));
+@@ -244,25 +244,25 @@
+             return;
+         };
+         let t = zone.t_op_summer_c;
+-        let current = Quantity::new(QuantityKind::Temperature, t);
+-        let minimum = Quantity::new(QuantityKind::Temperature, lower);
+-        let maximum = Quantity::new(QuantityKind::Temperature, upper);
++        let current = semio_s_plugin_norm_compliance::temperature_c(t);
++        let minimum = semio_s_plugin_norm_compliance::temperature_c(lower);
++        let maximum = semio_s_plugin_norm_compliance::temperature_c(upper);
+         let explanation = loc(
+             format!("Operative temperature {t:.1} °C. Category {:?} design range {lower:.1}–{upper:.1} °C at running mean {:.1} °C.", cat, doc.theta_rm_c),
+             format!("Operative Temperatur {t:.1} °C. Auslegungsbereich für Kategorie {:?} {lower:.1}–{upper:.1} °C bei gleitendem Mittelwert {:.1} °C.", cat, doc.theta_rm_c),
+         );
+         let assessment = if t < lower {
+-            b.minimum(current, minimum).remedy(Remedy::at_least(target, current, minimum, loc(
++            b.temperature_c_minimum(t, lower).remedy(Remedy::at_least(target, current, minimum, loc(
+                 format!("Raise the operative temperature to at least {lower:.1} °C."),
+                 format!("Operative Temperatur auf mindestens {lower:.1} °C erhöhen."),
+             )))
+         } else if t > upper {
+-            b.utilization(current, maximum).remedy(Remedy::at_most(target, current, maximum, loc(
++            b.temperature_c_utilization(t, upper).remedy(Remedy::at_most(target, current, maximum, loc(
+                 format!("Lower the operative temperature to at most {upper:.1} °C."),
+                 format!("Operative Temperatur auf höchstens {upper:.1} °C senken."),
+             )))
+         } else {
+-            b.utilization(current, maximum)
++            b.temperature_c_utilization(t, upper)
+         };
+         out.push(assessment.explanation(explanation).build().citing(&reads));
+     } else {
+@@ -290,7 +290,7 @@
+         .explanation(loc(format!("Summer PMV={pmv_s:.3} at {clo_summer:.2} clo; |PMV| < {lim}"), format!("Sommer-PMV={pmv_s:.3} bei {clo_summer:.2} clo; |PMV| < {lim}")));
+         if pmv_s.abs() >= lim {
+             if let Some(t_req) = invert_t_op_for_pmv(zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_summer, lim * 0.55, pmv_s > 0.0) {
+-            bp_s = bp_s.remedy(Remedy::exactly(zone_subject(zone, path("tOpSummerC")), Quantity::new(QuantityKind::Temperature, zone.t_op_summer_c), Quantity::new(QuantityKind::Temperature, t_req),
++            bp_s = bp_s.remedy(Remedy::exactly(zone_subject(zone, path("tOpSummerC")), semio_s_plugin_norm_compliance::temperature_c(zone.t_op_summer_c), semio_s_plugin_norm_compliance::temperature_c(t_req),
+                 loc(format!("Set summer operative temperature to ≈{t_req:.1} °C so |PMV| < {lim}."), format!("Operative Sommertemperatur auf ≈{t_req:.1} °C setzen, damit |PMV| < {lim}."))));
+             }
+         }
+@@ -303,7 +303,7 @@
+         .explanation(loc(format!("Summer PPD={ppd_s:.1} %; must stay below {plim:.0} %"), format!("Sommer-PPD={ppd_s:.1} %; muss unter {plim:.0} % bleiben")));
+         if ppd_s >= plim {
+             if let Some(t_req) = invert_t_op_for_pmv(zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_summer, lim * 0.55, pmv_s > 0.0) {
+-            bppd_s = bppd_s.remedy(Remedy::exactly(zone_subject(zone, path("tOpSummerC")), Quantity::new(QuantityKind::Temperature, zone.t_op_summer_c), Quantity::new(QuantityKind::Temperature, t_req),
++            bppd_s = bppd_s.remedy(Remedy::exactly(zone_subject(zone, path("tOpSummerC")), semio_s_plugin_norm_compliance::temperature_c(zone.t_op_summer_c), semio_s_plugin_norm_compliance::temperature_c(t_req),
+                 loc(format!("Adjust summer θ_op to ≈{t_req:.1} °C to keep PPD < {plim:.0} %."), format!("Operative Sommertemperatur auf ≈{t_req:.1} °C anpassen, damit PPD < {plim:.0} %."))));
+             }
+         }
+@@ -317,7 +317,7 @@
+         .explanation(loc(format!("Winter PMV={pmv_w:.3} at an assumed {clo_winter:.2} clo; |PMV| < {lim}"), format!("Winter-PMV={pmv_w:.3} bei angenommenen {clo_winter:.2} clo; |PMV| < {lim}")));
+         if pmv_w.abs() >= lim {
+             if let Some(t_req) = invert_t_op_for_pmv(zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_winter, lim * 0.55, pmv_w > 0.0) {
+-            bp_w = bp_w.remedy(Remedy::exactly(zone_subject(zone, path("tOpWinterC")), Quantity::new(QuantityKind::Temperature, zone.t_op_winter_c), Quantity::new(QuantityKind::Temperature, t_req),
++            bp_w = bp_w.remedy(Remedy::exactly(zone_subject(zone, path("tOpWinterC")), semio_s_plugin_norm_compliance::temperature_c(zone.t_op_winter_c), semio_s_plugin_norm_compliance::temperature_c(t_req),
+                 loc(format!("Set winter operative temperature to ≈{t_req:.1} °C so |PMV| < {lim}."), format!("Operative Wintertemperatur auf ≈{t_req:.1} °C setzen, damit |PMV| < {lim}."))));
+             }
+         }
+@@ -330,7 +330,7 @@
+         .explanation(loc(format!("Winter PPD={ppd_w:.1} %; must stay below {plim:.0} %"), format!("Winter-PPD={ppd_w:.1} %; muss unter {plim:.0} % bleiben")));
+         if ppd_w >= plim {
+             if let Some(t_req) = invert_t_op_for_pmv(zone.rh_percent, zone.air_speed_m_s, zone.metabolic_rate_met, clo_winter, lim * 0.55, pmv_w > 0.0) {
+-            bppd_w = bppd_w.remedy(Remedy::exactly(zone_subject(zone, path("tOpWinterC")), Quantity::new(QuantityKind::Temperature, zone.t_op_winter_c), Quantity::new(QuantityKind::Temperature, t_req),
++            bppd_w = bppd_w.remedy(Remedy::exactly(zone_subject(zone, path("tOpWinterC")), semio_s_plugin_norm_compliance::temperature_c(zone.t_op_winter_c), semio_s_plugin_norm_compliance::temperature_c(t_req),
+                 loc(format!("Adjust winter θ_op to ≈{t_req:.1} °C to keep PPD < {plim:.0} %."), format!("Operative Wintertemperatur auf ≈{t_req:.1} °C anpassen, damit PPD < {plim:.0} %."))));
+             }
+         }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌀️vent-and-envelope-evaluation/🦀️.rs
+@@ -330,13 +330,13 @@
+         loc("Night setback", "Nachtabsenkung"),
+     ).annex(doc.annex);
+     let Some((setback_ndp, sb_min)) = part_5_1::building_night_setback_min_k(&doc.zones) else {
+-        out.push(bs.informative(Quantity::new(QuantityKind::Temperature, doc.night_setback_k)).status(CheckStatus::UnverifiedBasis).explanation(loc(
++        out.push(bs.informative(Quantity::new(QuantityKind::TemperatureDifference, doc.night_setback_k)).status(CheckStatus::UnverifiedBasis).explanation(loc(
+             "Add the zones of the building; their use determines the assumed reference for the night setback.",
+             "Die Zonen des Gebäudes anlegen; ihre Nutzung bestimmt den angenommenen Vergleichswert der Nachtabsenkung.",
+         )).build());
+         return out;
+     };
+-    bs = bs.ndp(setback_ndp).informative(Quantity::new(QuantityKind::Temperature, doc.night_setback_k)).explanation(loc(
++    bs = bs.ndp(setback_ndp).informative(Quantity::new(QuantityKind::TemperatureDifference, doc.night_setback_k)).explanation(loc(
+         format!("Δθ_night={:.1} K; assumed reference {sb_min:.1} K, the strictest of all zones. The reference is an assumption, so the values are shown without a verdict.", doc.night_setback_k),
+         format!("Δθ_Nacht={:.1} K; angenommener Vergleichswert {sb_min:.1} K, der strengste Wert aller Zonen. Der Vergleichswert ist eine Annahme; die Werte stehen daher ohne Bewertung.", doc.night_setback_k),
+     ));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🏹️loads-and-supports/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🏹️loads-and-supports/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🏹️loads-and-supports/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🏹️loads-and-supports/🦀️.rs
+@@ -134,7 +134,7 @@
+         gripped_glyph(
+             fire.id.clone(),
+             "fireExposures",
+-            LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::Temperature, (checks::fire_steel_temperature(d, fire) - 20.0).max(0.0)), case: case_ref(&fire.id, LoadKind::Accidental) },
++            LoadGlyph::Thermal { target: entity_ref(EntityKind::Member, &fire.member_id, "members"), delta_t: Quantity::new(QuantityKind::TemperatureDifference, (checks::fire_steel_temperature(d, fire) - 20.0).max(0.0)), case: case_ref(&fire.id, LoadKind::Accidental) },
+             LoadKind::Accidental,
+             binding(input.report, &[fire.id.as_str()]),
+             loc(&format!("Fire {} on {}", fire.rating.as_str().to_uppercase(), fire.member_id), &format!("Brand {} an {}", fire.rating.as_str().to_uppercase(), fire.member_id)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧬️core/🦀️.rs
+@@ -61,27 +61,7 @@
+     Quantity::new(QuantityKind::Dimensionless, v)
+ }
+ 
+-/// 🌡️ A temperature given in °C as a quantity in kelvin, the SI unit every [`Quantity`] holds.
+-pub fn temperature_c(t: f64) -> Quantity {
+-    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
+-}
+-
+-/// 🌡️ Utilisation of a temperature against its limit, both in °C: the one ratio of check, scene and diagrams, because a ratio of kelvin values draws every result towards 1.
+-pub fn celsius_ratio(theta: f64, limit: f64) -> f64 {
+-    theta / limit.max(1.0)
+-}
+-
+-/// 🌡️ `check` with the utilisation [`celsius_ratio`] of `theta` against `limit` in °C; its quantities stay in kelvin and its verdict stays as built.
+-pub fn rated_in_celsius(mut check: CheckResult, theta: f64, limit: f64) -> CheckResult {
+-    let ratio = celsius_ratio(theta, limit);
+-    check.utilization = if check.status == CheckStatus::Fail { ratio.max(1.0) } else { ratio };
+-    check
+-}
+-
+-/// 🌡️ The value of a document field stored in °C, for a remedy: applying a remedy writes its value into the field without conversion, so it carries the number of the field and no unit.
+-pub fn celsius_field(t: f64) -> Quantity {
+-    dimensionless(t)
+-}
++pub use semio_s_plugin_norm_compliance::{celsius_ratio, rated_in_celsius, temperature_c};
+ 
+ /// 🎯️ Restricts the per-row check loops to one row: `(scope tag, id)`; the default admits every row, `nothing` admits none.
+ #[derive(Clone, Copy, Debug, Default)]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🧪️fatigue-fire-vids/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🧪️fatigue-fire-vids/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🧪️fatigue-fire-vids/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🧾️vid-checks/🧪️fatigue-fire-vids/🦀️.rs
+@@ -253,8 +253,8 @@
+         let allowed = (ok * 10.0).floor() / 10.0;
+         return Some(Remedy::at_most(
+             SubjectRef::new(&fire.id, format!("fireExposures[id={}].designTemperature", fire.id), loc(&format!("Fire {}", fire.id), &format!("Brand {}", fire.id))),
+-            celsius_field(current.theta_a),
+-            celsius_field(allowed),
++            temperature_c(current.theta_a),
++            temperature_c(allowed),
+             loc(&format!("Limit the design steel temperature to {allowed:.1} °C."), &format!("Bemessungstemperatur des Stahls auf {allowed:.1} °C begrenzen.")),
+         ));
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+@@ -185,7 +185,7 @@
+         id: format!("output:{}", product.id),
+         title: loc(&format!("Heat output of {} over the excess temperature", product.id), &format!("Wärmeleistung von {} über der Übertemperatur", product.id)),
+         description: loc("Heat output Φ = Φ_N·(ΔT/ΔT_N)^n of the radiator (EN 442); the marker is the standard output at 75/65/20 °C.", "Wärmeleistung Φ = Φ_N·(ΔT/ΔT_N)^n des Heizkörpers (EN 442); die Markierung ist die Normleistung bei 75/65/20 °C."),
+-        axes: vec![axis("Excess temperature ΔT", "Übertemperatur ΔT", QuantityKind::Temperature, "K"), axis("Heat output Φ", "Wärmeleistung Φ", QuantityKind::Power, "W")],
++        axes: vec![axis("Excess temperature ΔT", "Übertemperatur ΔT", QuantityKind::TemperatureDifference, "K"), axis("Heat output Φ", "Wärmeleistung Φ", QuantityKind::Power, "W")],
+         series: vec![Series::Polyline { id: "output".into(), label: loc("Heat output", "Wärmeleistung"), points: dt.iter().zip(&phi).map(|(x, y)| p(*x, *y)).collect(), style: stroke(tone, 2.0, Dash::Solid) }],
+         markers: vec![Marker { id: format!("standard:{}", product.id), at: p(delta_t_nominal_k(), a.standard_output_w), shape: MarkerShape::Diamond, tone, label: loc("Standard output at 75/65/20 °C", "Normleistung bei 75/65/20 °C"), utilisation: None, bound_check: Some(check), binding: None }],
+         annotations: Vec::new(),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔤️localized-text-and-units/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔤️localized-text-and-units/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔤️localized-text-and-units/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔤️localized-text-and-units/🦀️.rs
+@@ -70,7 +70,7 @@
+             QuantityKind::Mass => VdiQuantityKind::Mass,
+             QuantityKind::MassPerArea => VdiQuantityKind::MassPerArea,
+             QuantityKind::Time => VdiQuantityKind::Time,
+-            QuantityKind::Temperature => VdiQuantityKind::Temperature,
++            QuantityKind::Temperature | QuantityKind::TemperatureDifference => VdiQuantityKind::Temperature,
+             QuantityKind::Force => VdiQuantityKind::Force,
+             QuantityKind::Pressure => VdiQuantityKind::Pressure,
+             QuantityKind::Stress => VdiQuantityKind::Stress,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
+@@ -59,8 +59,8 @@
+             .explanation(copy(format!("The maximum flow temperature must lie between {flow_min} and {flow_max} °C."), format!("Die maximale Vorlauftemperatur muss zwischen {flow_min} und {flow_max} °C liegen.")))
+             .remedy(Remedy::exactly(
+                 SubjectRef::new(article, attr_leaf_path(article, "flowTempMaxC"), copy("Flow temperature max", "Vorlauftemperatur max")),
+-                Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c),
+-                Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c.max(flow_min).min(flow_max)),
++                semio_s_plugin_norm_compliance::temperature_c(attrs.flow_temp_max_c),
++                semio_s_plugin_norm_compliance::temperature_c(attrs.flow_temp_max_c.max(flow_min).min(flow_max)),
+                 copy(format!("Move the maximum flow temperature into {flow_min} to {flow_max} °C."), format!("Maximale Vorlauftemperatur in den Bereich {flow_min} bis {flow_max} °C bringen.")),
+             ));
+     }
+@@ -85,8 +85,8 @@
+             .explanation(copy(format!("The minimum return temperature must be at least {return_min} °C and lie below the maximum flow temperature."), format!("Die minimale Rücklauftemperatur muss mindestens {return_min} °C betragen und unter der maximalen Vorlauftemperatur liegen.")))
+             .remedy(Remedy::exactly(
+                 SubjectRef::new(article, attr_leaf_path(article, "returnTempMinC"), copy("Return temperature min", "Rücklauftemperatur min")),
+-                Quantity::new(QuantityKind::Temperature, attrs.return_temp_min_c),
+-                Quantity::new(QuantityKind::Temperature, required),
++                semio_s_plugin_norm_compliance::temperature_c(attrs.return_temp_min_c),
++                semio_s_plugin_norm_compliance::temperature_c(required),
+                 copy(format!("Set the minimum return temperature to {required:.0} °C."), format!("Minimale Rücklauftemperatur auf {required:.0} °C setzen.")),
+             ));
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️test-support/🦀️.rs
+@@ -167,7 +167,7 @@
+         F::Volume => kind == K::Volume,
+         F::Mass => kind == K::Mass,
+         F::Time => kind == K::Time,
+-        F::Temperature => kind == K::Temperature,
++        F::Temperature => matches!(kind, K::Temperature | K::TemperatureDifference),
+         F::Angle => kind == K::Angle,
+         F::Velocity => kind == K::Velocity,
+         F::Acceleration => kind == K::Acceleration,
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🔗️.graphql
+@@ -136,6 +136,7 @@
+   VentilationRate
+   HeatTransferCoefficient
+   Power
++  TemperatureDifference
+ }
+ 
+ type Rgb {
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🟦️.ts
+@@ -103,7 +103,7 @@
+   | { kind: "arc"; data: Arc }
+   | { kind: "spline"; data: Spline3 };
+ 
+-export type QuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "angle" | "force" | "moment" | "pressure" | "stress" | "energy" | "acceleration" | "frequency" | "forcePerLength" | "stiffness" | "velocity" | "ventilationRate" | "heatTransferCoefficient" | "power";
++export type QuantityKind = "dimensionless" | "length" | "area" | "volume" | "mass" | "time" | "temperature" | "angle" | "force" | "moment" | "pressure" | "stress" | "energy" | "acceleration" | "frequency" | "forcePerLength" | "stiffness" | "velocity" | "ventilationRate" | "heatTransferCoefficient" | "power" | "temperatureDifference";
+ 
+ export interface Rgb {
+   r: number;
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/🛰️.proto
+@@ -131,6 +131,7 @@
+   QUANTITY_KIND_VENTILATION_RATE = 18;
+   QUANTITY_KIND_HEAT_TRANSFER_COEFFICIENT = 19;
+   QUANTITY_KIND_POWER = 20;
++  QUANTITY_KIND_TEMPERATURE_DIFFERENCE = 21;
+ }
+ 
+ message Rgb {
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧬️schema/📐️geometry/🦀️.rs
+@@ -150,6 +150,7 @@
+         VentilationRate,
+         HeatTransferCoefficient,
+         Power,
++        TemperatureDifference,
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎨️colour-maps/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎨️colour-maps/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎨️colour-maps/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎨️colour-maps/🦀️.rs
+@@ -85,7 +85,7 @@
+     pub fn of(kind: QuantityKind) -> Option<Self> {
+         match kind {
+             QuantityKind::Stress => Some(Self::Stress),
+-            QuantityKind::Temperature => Some(Self::Temperature),
++            QuantityKind::Temperature | QuantityKind::TemperatureDifference => Some(Self::Temperature),
+             QuantityKind::Pressure => Some(Self::Pressure),
+             QuantityKind::VentilationRate => Some(Self::Airflow),
+             QuantityKind::HeatTransferCoefficient | QuantityKind::Power => Some(Self::HeatFlow),

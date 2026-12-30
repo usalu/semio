@@ -1,0 +1,3 @@
+# Button appearance resource control
+
+`acro-button-resource-oracle.py` authors an in-memory PDF with four distinct Form XObject streams: preexisting `Ap0_0_On` and `Ap0_0_Off`, and new `Ap0_0_On_2` and `Ap0_0_Off_2`. The `_2` suffix matches the first candidate from the current `unused_form_id` when a stem is already occupied. The page resources retain all four, and the widget's normal on/off appearance references the two new forms. pypdf and PyMuPDF independently inspect object references and stream bytes. The fixture establishes the expected reference graph, not the output of the product's authoring operation. It does not test rendering, mutation replay or concurrent naming.

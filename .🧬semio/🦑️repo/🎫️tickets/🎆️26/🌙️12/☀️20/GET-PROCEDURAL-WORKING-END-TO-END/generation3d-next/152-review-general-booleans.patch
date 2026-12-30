@@ -1,0 +1,100 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:09:12
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:09:12
+@@ -1218,7 +1218,8 @@
+             let bytes = self.kind.output_bytes(&data.input);
+             let capacity=self.kind.output_capacity();
+             if grant.maximum_capacity_bytes<capacity||grant.maximum_copy_bytes < bytes || grant.maximum_depth < self.kind.source_depth(session, &data.input)? || !effect.performed(1)? { return Ok((None, empty)); }
+-            self.result = Some(self.kind.output(session, &data.input)?);
++            let (planned, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| self.kind.output(session, &data.input));
++            self.result = Some(planned?);
+             self.adjustments = self.kind.adjustments(session, &data.input, self.result.as_ref().unwrap())?;
+             match self.result.as_ref().unwrap() {
+                 GeometryOutput::Boolean { .. } => {},
+@@ -1261,8 +1262,13 @@
+                 GeometryOutput::Kernel(_) => self.progress.phase = "kernel-admission",
+                 GeometryOutput::Solid(..) | GeometryOutput::Face(..) | GeometryOutput::PolygonFace(..) | GeometryOutput::Wire(..) | GeometryOutput::Vertex(..) | GeometryOutput::StepGroup { .. } => {}
+             }
+-            let retained_capacity_bytes = if matches!(self.kind, GeometryOperation::Section) && !matches!(&self.result, Some(GeometryOutput::SectionFaces(_))) { 0 } else { capacity };
+-            return Ok((None, Progress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, ..empty }));
++            let (retained_capacity_bytes, released_bytes) = match &self.result {
++                Some(GeometryOutput::Kernel(_)) => (heap.requested_bytes, heap.released_bytes),
++                Some(GeometryOutput::SectionFaces(_)) => (capacity, 0),
++                _ if matches!(self.kind, GeometryOperation::Section) => (0, 0),
++                _ => (capacity, 0),
++            };
++            return Ok((None, Progress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, released_bytes }));
+         }
+         let result = self.result.as_mut().unwrap();
+         if let GeometryOutput::Kernel(run) = result {
+@@ -1393,10 +1399,11 @@
+                 return Ok((None, empty));
+             }
+             let receipt = Progress { copied_items: 1, copied_bytes: bytes, ..empty };
+-            let planned = cuts::boolean(session, a, b, first, *operation);
+-            if matches!(planned, GeometryOutput::Kernel(_)) { self.progress.phase = "kernel-admission"; }
++            let (planned, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| cuts::boolean(session, a, b, first, *operation));
++            let refused = matches!(planned, GeometryOutput::Kernel(_));
++            if refused { self.progress.phase = "kernel-admission"; }
+             self.result = Some(planned);
+-            return Ok((None, receipt));
++            return Ok((None, if refused { Progress { retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes, ..receipt } } else { receipt }));
+         }
+         if let GeometryOutput::Geometry(shape,_) = result {
+             if let Some(demand) = shape.construction_demand() {
+@@ -1466,10 +1473,11 @@
+             return Ok((None, receipt));
+         }
+         if let GeometryOutput::CompoundCut(draft) = result {
+-            let Ok((solid, receipt)) = draft.advance(session, &data.input, effect) else {
++            let (advanced, heap) = semio_framework_trace::observe_heap_allocations_on_this_thread(|| draft.advance(session, &data.input, effect));
++            let Ok((solid, receipt)) = advanced else {
+                 self.result = Some(GeometryOutput::Kernel(Default::default()));
+                 self.progress.phase = "kernel-admission";
+-                return Ok((None, Progress { copied_bytes: size_of::<[[f64; 3]; 2]>(), ..item() }));
++                return Ok((None, Progress { copied_bytes: size_of::<[[f64; 3]; 2]>(), retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes, ..item() }));
+             };
+             if let Some(solid) = solid {
+                 self.result = Some(GeometryOutput::Solid(solid, "solid"));
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-23 04:09:12
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧊️original-solids.rs	2026-12-23 04:09:12
+@@ -537,7 +537,7 @@
+         }
+         let codes = |output: &Dictionary| neural_engine::output_notices(output).into_iter().map(|found| found.notice.code).collect::<Vec<_>>();
+         assert_eq!(codes(&output), codes(&direct));
+-        assert_eq!(codes(&output).first().map(String::as_str), case.get("notice").and_then(serde_json::Value::as_str));
++        assert_eq!(codes(&output).first().map(|code| code.as_str()), case.get("notice").and_then(serde_json::Value::as_str));
+         output.get("solid").and_then(Value::as_dictionary).unwrap().clone()
+     };
+     let shift: [f64; 3] = fixture_xyz(&fixture["shift"]);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs	2026-12-23 04:09:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🔀️boolean/⏱️jobs/🧮️set/🦀️.rs	2026-12-23 04:09:12
+@@ -36,7 +36,7 @@
+     }
+ 
+     fn over(source: Source, tol: f64) -> Self {
+-        Self { source, tol, empty: false, last: StageProgress { done: 0, total: 1, phase: "boolean" } }
++        Self { source, tol, empty: false, last: StageProgress { done: 0, total: 1, phase: "boolean", detail: None } }
+     }
+ 
+     /// 🧩️ The solid itself when it is connected, else one solid per lump, each void inside the lump holding it.
+@@ -80,7 +80,7 @@
+     fn progress(&self) -> StageProgress {
+         match &self.source {
+             Source::Stage(stage) => stage.progress(),
+-            _ => self.last,
++            _ => self.last.clone(),
+         }
+     }
+ 
+@@ -112,7 +112,7 @@
+             Source::Finished => return Err(KernelError::Operation("set job already finished".into())),
+         };
+         let done = self.progress().done + 1;
+-        self.last = StageProgress { done, total: done, phase: "boolean" };
++        self.last = StageProgress { done, total: done, phase: "boolean", detail: None };
+         self.source = Source::Finished;
+         self.empty = solid.is_none();
+         Ok(StageStep::Done(match solid {

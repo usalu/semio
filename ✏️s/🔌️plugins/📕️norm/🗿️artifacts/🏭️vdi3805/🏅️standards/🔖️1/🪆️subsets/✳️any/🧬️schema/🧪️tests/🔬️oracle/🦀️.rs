@@ -26,11 +26,27 @@ mod tests {
         std::fs::write(path, json).expect("write snapshot");
     }
 
+    /// ⚖️ Whether the report agrees with one oracle row: a row whose id contains one of `needles` offers a correction or fails exactly when the entries miss a value of this program, and fails exactly when they are wrong in themselves.
+    fn agrees(report: &semio_s_plugin_norm_compliance::CheckReport, needles: &[&str], article: &str, row: &serde_json::Value, label: &str) {
+        use semio_s_plugin_norm_compliance::CheckStatus;
+        let rows: Vec<_> = report.checks.iter().filter(|check| needles.iter().any(|needle| check.id.contains(needle)) && check.id.contains(article)).collect();
+        assert_eq!(!rows.iter().any(|check| check.status == CheckStatus::Fail || (check.status == CheckStatus::UnverifiedBasis && !check.remedies.is_empty())), row["pass"].as_bool().expect("pass"), "{label}: {row}");
+        assert_eq!(rows.iter().any(|check| check.status == CheckStatus::Fail), row["fails"].as_bool().expect("fails"), "{label} fails: {row}");
+    }
+
     fn run_oracle(snapshot: &std::path::Path) -> serde_json::Value {
         let py = oracle_dir().join("🐍️.py");
         let out = semio_s_plugin_norm_compliance::python_oracle::command().arg(&py).arg(snapshot).output().expect("spawn python oracle");
         assert!(out.status.success(), "oracle failed: {}\n{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
         serde_json::from_slice(&out.stdout).expect("oracle json")
+    }
+
+    #[test]
+    fn the_tables_of_both_oracles_equal_the_registry_rows() {
+        for script in [oracle_dir().join("🐍️.py"), oracle_dir().join("../🚦️check-outcome/🐍️.py")] {
+            let out = semio_s_plugin_norm_compliance::python_oracle::command().arg(&script).arg("--self-check").output().expect("spawn python oracle");
+            assert!(out.status.success(), "{}: {}", script.display(), String::from_utf8_lossy(&out.stderr));
+        }
     }
 
     #[test]
@@ -42,49 +58,14 @@ mod tests {
             write_snapshot(&doc, &path);
             let oracle = run_oracle(&path);
             let report = evaluate(&doc);
-            let rust_pass = !report.failing().any(|_| true);
             let oracle_checks = oracle["checks"].as_array().expect("checks");
             for oc in oracle_checks {
                 let id = oc["id"].as_str().unwrap_or("");
-                let pass = oc["pass"].as_bool().unwrap_or(false);
-                if id == "structure" {
-                    let rust_struct_ok = report.checks.iter().any(|c| c.id.starts_with("vdi3805.1.structure") && c.status != semio_s_plugin_norm_compliance::CheckStatus::Fail);
-                    let has_struct_fail = report.failing().any(|c| c.id.contains("structure"));
-                    assert_eq!(!has_struct_fail, pass, "{name} structure oracle={pass} rust_fail={}", has_struct_fail);
-                    let _ = rust_struct_ok;
-                } else if let Some(article) = id.strip_prefix("dn:") {
-                    let has = report.failing().any(|c| c.id.contains(".dn.") && c.id.contains(article));
-                    assert_eq!(!has, pass, "{name} dn:{article}");
-                } else if let Some(article) = id.strip_prefix("kvs:") {
-                    let has = report.failing().any(|c| c.id.contains(".kvs.") && c.id.contains(article));
-                    assert_eq!(!has, pass, "{name} kvs:{article}");
-                } else if let Some(article) = id.strip_prefix("pn:") {
-                    let has = report.failing().any(|c| c.id.contains(".pn.") && c.id.contains(article));
-                    assert_eq!(!has, pass, "{name} pn:{article}");
-                } else if let Some(article) = id.strip_prefix("authority:") {
-                    let has = report.failing().any(|c| c.id.contains(".authority.") && c.id.contains(article));
-                    assert_eq!(!has, pass, "{name} authority:{article}");
-                } else if id.starts_with("phi:") {
-                    let has = report.failing().any(|c| c.id.contains(".phi."));
-                    assert_eq!(!has, pass, "{name} phi");
-                } else if id.starts_with("n:") {
-                    let has = report.failing().any(|c| c.id.contains(".n.") || c.id.contains("heatExponent") || c.id.contains("vdi3805.3.n"));
-                    assert_eq!(!has, pass, "{name} n");
-                } else if id.starts_with("q:") {
-                    let has = report.failing().any(|c| c.id.contains(".q.") || c.id.contains("nominalFlow"));
-                    assert_eq!(!has, pass, "{name} q");
-                } else if id.starts_with("eta:") {
-                    let has = report.failing().any(|c| c.id.contains(".eta."));
-                    assert_eq!(!has, pass, "{name} eta");
-                } else if id.starts_with("qn:") {
-                    let has = report.failing().any(|c| c.id.contains(".qn."));
-                    assert_eq!(!has, pass, "{name} qn");
-                } else if id.starts_with("fuel:") {
-                    let has = report.failing().any(|c| c.id.contains(".fuel."));
-                    assert_eq!(!has, pass, "{name} fuel");
-                } else if id.starts_with("mandatory:") {
-                    let has = report.failing().any(|c| c.id.contains(".mandatory."));
-                    assert_eq!(!has, pass, "{name} mandatory");
+                let (kind, article) = id.split_once(':').unwrap_or((id, ""));
+                match kind {
+                    "structure" => agrees(&report, &[".structure"], "", oc, name),
+                    "dn" | "kvs" | "pn" | "authority" => agrees(&report, &[&format!("vdi3805.2.{kind}.")], article, oc, name),
+                    _ => {}
                 }
                 if let Some(okvs) = oc.get("kvs_m3_h").and_then(|v| v.as_f64()) {
                     let article = id.strip_prefix("kvs:").unwrap_or("");
@@ -108,7 +89,7 @@ mod tests {
                     assert_eq!(oc["actual"].as_u64().unwrap_or(0) as usize, actual);
                 }
             }
-            let _ = (rust_pass, attributes_from_records(doc.catalog.products[0].sheet, &doc.catalog.products[0].records));
+            let _ = (attributes_from_records(doc.catalog.products[0].sheet, &doc.catalog.products[0].records),);
         }
     }
 
@@ -127,7 +108,7 @@ mod tests {
     fn python_oracle_agrees_on_every_assessed_blatt_within_half_percent() {
         let dir = std::env::temp_dir().join("vdi3805-oracle-blatts");
         let _ = std::fs::create_dir_all(&dir);
-        for (sheet, doc) in all_conforming_blatt_examples() {
+        for (sheet, doc) in all_conforming_blatt_examples().into_iter().chain(ASSESSED_BLATT_SHEETS.iter().map(|sheet| (*sheet, nonconforming_blatt_dataset(*sheet)))) {
             let path = dir.join(format!("blatt-{sheet}.json"));
             write_snapshot(&doc, &path);
             let oracle = run_oracle(&path);
@@ -135,49 +116,40 @@ mod tests {
             let oracle_checks = oracle["checks"].as_array().expect("checks");
             for oc in oracle_checks {
                 let id = oc["id"].as_str().unwrap_or("");
-                let pass = oc["pass"].as_bool().unwrap_or(false);
-                let rust_fail = |needle: &str| report.failing().any(|c| c.id.contains(needle));
                 if id.starts_with("phi:") {
-                    assert_eq!(!rust_fail(".phi."), pass, "blatt {sheet} phi");
+                    agrees(&report, &[".phi."], "", oc, &format!("blatt {sheet}"));
                     if let Some(v) = oc.get("phi").and_then(|x| x.as_f64()) {
                         if let Some(c) = report.checks.iter().find(|c| c.id.contains(".phi.")) {
                             assert!((c.computed.value - v).abs() <= 0.005 * v.max(1.0), "Φ ±0.5% sheet {sheet}: oracle={v} rust={}", c.computed.value);
                         }
                     }
                 } else if id.starts_with("n:") {
-                    assert_eq!(!rust_fail("vdi3805.3.n"), pass, "blatt {sheet} n");
+                    agrees(&report, &["vdi3805.6.n."], "", oc, &format!("blatt {sheet}"));
                     if let Some(v) = oc.get("n").and_then(|x| x.as_f64()) {
-                        if let Some(c) = report.checks.iter().find(|c| c.id.contains("vdi3805.3.n")) {
+                        if let Some(c) = report.checks.iter().find(|c| c.id.contains("vdi3805.6.n.")) {
                             assert!((c.computed.value - v).abs() <= 0.005 * v.max(1.0), "n ±0.5%");
                         }
                     }
                 } else if id.starts_with("q:") {
-                    assert_eq!(!rust_fail(".q."), pass, "blatt {sheet} q");
+                    agrees(&report, &[".q."], "", oc, &format!("blatt {sheet}"));
                     if let Some(v) = oc.get("q").and_then(|x| x.as_f64()) {
                         if let Some(c) = report.checks.iter().find(|c| c.id.contains(".q.")) {
-                            assert!((c.computed.value - v).abs() <= 0.005 * v.max(1e-6), "Q ±0.5%");
+                            let hourly = v * 3600.0;
+                            assert!((c.computed.value - hourly).abs() <= 0.005 * hourly.max(1e-6), "Q ±0.5% sheet {sheet}: oracle={hourly} m³/h rust={}", c.computed.value);
                         }
                     }
                 } else if id.starts_with("eta:") {
-                    assert_eq!(!rust_fail(".eta."), pass, "blatt {sheet} eta");
+                    agrees(&report, &[".eta."], "", oc, &format!("blatt {sheet}"));
                     if let Some(v) = oc.get("eta").and_then(|x| x.as_f64()) {
                         if let Some(c) = report.checks.iter().find(|c| c.id.contains(".eta.")) {
                             assert!((c.computed.value - v).abs() <= 0.005 * v.max(1e-6), "η ±0.5%");
                         }
                     }
                 } else if id.starts_with("qn:") {
-                    assert_eq!(!rust_fail(".qn."), pass, "blatt {sheet} qn");
+                    agrees(&report, &[".qn."], "", oc, &format!("blatt {sheet}"));
                     if let Some(v) = oc.get("qn").and_then(|x| x.as_f64()) {
                         if let Some(c) = report.checks.iter().find(|c| c.id.contains(".qn.")) {
                             assert!((c.computed.value - v).abs() <= 0.005 * v.max(1.0), "Qn ±0.5%");
-                        }
-                    }
-                } else if id.starts_with("cop:") {
-                    let has = report.failing().any(|c| c.id.contains("cop"));
-                    assert_eq!(!has, pass, "blatt {sheet} cop oracle={pass}");
-                    if let Some(v) = oc.get("cop").and_then(|x| x.as_f64()) {
-                        if let Some(c) = report.checks.iter().find(|c| c.id.contains("cop") && c.computed.value > 0.0) {
-                            assert!((c.computed.value - v).abs() <= 0.005 * v.max(1.0), "COP ±0.5% oracle={v} rust={}", c.computed.value);
                         }
                     }
                 } else if let Some(article) = id.strip_prefix("kvs:") {
@@ -188,12 +160,6 @@ mod tests {
                                 assert!((okvs - kvs_h).abs() <= 0.005 * kvs_h.max(1.0), "blatt {sheet} kvs ±0.5% for {article}");
                             }
                         }
-                    }
-                } else if id.starts_with("mandatory:") {
-                    let unverified = report.unverified().any(|c| c.id.starts_with(&format!("vdi3805.{sheet}.recordSchema.")));
-                    if !unverified {
-                        let has = report.failing().any(|c| c.id.contains(".mandatory.") || c.id.contains(".domain."));
-                        assert_eq!(!has, pass, "blatt {sheet} mandatory/domain oracle={pass}");
                     }
                 }
             }

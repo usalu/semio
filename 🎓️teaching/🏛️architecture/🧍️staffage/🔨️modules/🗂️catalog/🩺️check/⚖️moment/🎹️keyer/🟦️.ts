@@ -11,7 +11,7 @@
 import { readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import type { Asset, AssetDocument, BoneOffset, Clip, ClipKey, ContactSpan } from "../../../../../🧬️schema/🟦️.ts";
-import type { StructuralResult } from "../../../../🏗️structure/🟦️.ts";
+import type { StructuralResult } from "../../../../🔗️contracts/🟦️.ts";
 import { evaluate } from "../../../../🧮️evaluation/🟦️.ts";
 import { solveStructure } from "../../../../🏗️structure/🟦️.ts";
 import { DEFAULT_CATALOG_ROOT, assetPathsFromFiles, writeJsonAtomic } from "../../../📥️files/🟦️.ts";
@@ -181,6 +181,9 @@ function solveLinear(matrix: number[][], rhs: number[]): number[] {
 
 const round = (value: number): number => Math.round(value * 1e5) / 1e5 + 0;
 
+/** 🦴️ The bone offsets of a key, created where the key has none; the keyer edits them in place. */
+const bonesOf = (key: ClipKey): Record<string, BoneOffset> => ((key as { bones?: Record<string, BoneOffset> }).bones ??= {});
+
 /** 🎹️ Keys every clip of the asset (in place) and reports each key. Throws when the asset has no root joint to open or no contacts to take the stance from. */
 export function keySway(asset: Asset, options: SwayKeyerOptions = {}): SwayKeyerReport {
   const alongOn = options.alongLimitM !== 0, alongLimit = options.alongLimitM ?? 0.1, passes = options.alongPasses ?? 6, ramp = options.rampS ?? 0.1;
@@ -200,7 +203,7 @@ export function keySway(asset: Asset, options: SwayKeyerOptions = {}): SwayKeyer
     const closed = clip.loop && clip.keys[clip.keys.length - 1]!.t >= clip.durationS - 1e-9;
     const keys = (closed ? clip.keys.slice(0, -1) : clip.keys) as ClipKey[];
     for (const key of keys) {
-      const own = (key.bones ??= {}) as Record<string, BoneOffset>;
+      const own = bonesOf(key);
       if (own[asset.rig.root]?.dz !== undefined) throw new Error(`clip ${clip.id} is keyed already: key a clean asset (the leg angles are changed in place)`);
     }
     const measured = keys.map((key) => { const state = evaluate(asset, { kind: "clip", clip: clip.id, timeS: key.t }); const structure = solveStructure(state); return { feet: legs.map((leg) => state.bones[leg.foot]!.frame.o.z), heightM: structure.centreOfMass.y, gravityMS2: structure.gravityMS2 }; });
@@ -209,7 +212,7 @@ export function keySway(asset: Asset, options: SwayKeyerOptions = {}): SwayKeyer
     const zmpAt = (t: number): number => stanceTarget(stanceWeights(intervals, clip.durationS, clip.loop, t), placed, reach);
     const centreAt = pendulumCentre(zmpAt, clip.durationS, clip.loop, mean(measured.map((m) => m.heightM)), measured[0]!.gravityMS2);
     const fitters = keys.map((key, index) => {
-      const own = (key.bones ??= {}) as Record<string, BoneOffset>;
+      const own = bonesOf(key);
       let dx = 0;
       const put = (bone: string, patch: BoneOffset): void => void (own[bone] = { ...own[bone], ...patch });
       const read = () => evaluate(asset, { kind: "clip", clip: clip.id, timeS: key.t });
@@ -326,7 +329,7 @@ export function keySway(asset: Asset, options: SwayKeyerOptions = {}): SwayKeyer
     fitters.forEach((fitter) => fitter.finish());
     if (closed) {
       const head = clip.keys[0] as ClipKey, last = clip.keys[clip.keys.length - 1] as ClipKey;
-      const closing = (last.bones ??= {}) as Record<string, BoneOffset>;
+      const closing = bonesOf(last);
       for (const bone of Object.keys(head.bones ?? {})) closing[bone] = { ...closing[bone], ...head.bones![bone] };
     }
   }
@@ -345,7 +348,7 @@ if (import.meta.main) {
   const report = keySway(asset, { ...(values.clip ? { clip: values.clip } : {}), ...(values.limit ? { limitM: Number(values.limit) } : {}), ...(values.reach ? { reach: Number(values.reach) } : {}), ...(values["step-half-width"] ? { stepHalfWidthM: Number(values["step-half-width"]) } : {}), ...(values.feet ? { feet: values.feet.split(",") } : {}), ...(values["along-limit"] ? { alongLimitM: Number(values["along-limit"]) } : {}), ...(values["along-passes"] ? { alongPasses: Number(values["along-passes"]) } : {}), ...(values.ramp ? { rampS: Number(values.ramp) } : {}) });
   for (const key of report.keys) console.log(`${key.clip}@${key.t.toFixed(3)} target ${(key.targetM * 1000).toFixed(1)} mm, sway ${(key.dzM * 1000).toFixed(1)} mm, com ${(key.comZM * 1000).toFixed(1)} mm, feet ${key.footZM.map((z) => (z * 1000).toFixed(1)).join("/")} mm, foot miss ${(key.missM * 1000).toFixed(2)} mm, dx ${(key.dxM * 1000).toFixed(1)} mm, cop error ${(key.copErrorM * 1000).toFixed(1)} mm`);
   summary("after", asset);
-  if (values.list) for (const clip of asset.clips) if (values.clip === undefined || clip.id === values.clip) for (const b of momentBalances(asset, clip, momentInstants(clip, Number(values.samples)))) if (b.cause !== undefined) console.log(`fail ${clip.id}@${b.timeS.toFixed(4)} ${b.cause} ${b.normNm.toFixed(1)} of ${b.toleranceNm.toFixed(2)} N·m (x ${b.mxNm.toFixed(1)}, y ${b.myNm.toFixed(1)}, z ${b.mzNm.toFixed(1)}) overhang ${((b.overhangM ?? 0) * 1000).toFixed(0)} mm`);
+  if (values.list) for (const clip of asset.clips) if (values.clip === undefined || clip.id === values.clip) for (const b of momentBalances(asset, clip, momentInstants(clip, Number(values.samples)))) if (b.cause !== undefined) console.log(`fail ${clip.id}@${b.timeS.toFixed(4)} ${b.cause} ${b.normNm.toFixed(1)} of ${b.toleranceNm.toFixed(2)} N·m (x ${b.mxNm.toFixed(1)}, y ${b.myNm.toFixed(1)}, z ${b.mzNm.toFixed(1)})`);
   for (const t of (values.probe ?? "").split(",").filter(Boolean)) {
     const state = evaluate(asset, { kind: "clip", clip: values.clip!, timeS: Number(t) });
     const structure = solveStructure(state);

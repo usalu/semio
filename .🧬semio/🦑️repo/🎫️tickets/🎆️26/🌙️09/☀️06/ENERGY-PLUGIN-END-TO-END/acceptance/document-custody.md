@@ -1,0 +1,10 @@
+# Saved Energy document handover
+
+The candidate browser suite includes a two-tab check through the mounted browser document library. A new small Energy model is saved and opened in a second tab using the same kept identity. Both tabs display distinct writer and viewer roles. A rename by the first tab must reach the viewer while both stay open. The viewer then uses the published handover action. The original tab must become the viewer, the second rename must reach it, and the same kept document must reopen with the final name after a reload.
+
+The neutral fixture records the expected roles and revisions. The independent SQLite test proves the fixture admits only writes by the current holder and preserves the revision during transfer. It also checks the browser scenario loads and both handover labels match the document library schema. Both tests passed with 12 assertions in `20261230T012413817Z-4778-i6folz`. The two-tab Energy interaction requires the actual candidate and is pending.
+
+The browser route uses the browser-store document library, its `data-semio-document-id` rows, the active open button, the accessible save status, and the localized handover button. Older file-exchange probes still using the folder-backed dialog are being reconciled separately. This check does not change archive custody implementation.
+# Exact document identity through row reordering
+
+The acceptance helper previously found a document ID by list index and then clicked the row at that index. A concurrent library update can move the requested document between those operations. Two neutral cases reproduce the wrong selection using live JSDOM row reordering, including a prefix-collision ID and an ID with quotes and brackets (`20261230T031405442Z-92919-y08g9n`). The helper now uses an escaped exact document ID for the Playwright locator, keeping the user gesture targeted after reordering. The JSDOM oracle uses independent CSS escaping. Both identity cases and the existing custody and scenario inventory cases pass (`20261230T031427553Z-97469-rh0u64`, five tests, 195 assertions). The actual multi-tab browser scenario remains part of candidate acceptance.

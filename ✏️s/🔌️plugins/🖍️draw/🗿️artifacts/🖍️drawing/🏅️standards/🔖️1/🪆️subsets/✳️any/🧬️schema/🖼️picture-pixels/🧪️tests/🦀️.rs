@@ -210,3 +210,50 @@ fn converted_pictures_are_written_the_same_way_everywhere() {
         assert!(read.chunks_exact(channels).zip(&pixels).all(|(read, pixel)| read == &pixel[..channels]), "{row}");
     }
 }
+
+
+#[test]
+fn decoded_cache_limit_preserves_oversize_callers_and_lru_entries() {
+    let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🖼️picture-pixels/🧫️fixtures/🔣️cache-limit.json")).unwrap();
+    let limit = fixture["limit"].as_u64().unwrap() as usize;
+    let mut entries: Vec<Cached> = Vec::new();
+    for step in fixture["steps"].as_array().unwrap() {
+        let selector = |row: &serde_json::Value| ([row["key"].as_u64().unwrap() as u8; 32], row["side"].as_u64().map(|side| side as u32));
+        if let Some(row) = step.get("put") {
+            let (key, side) = selector(row);
+            let bytes = row["bytes"].as_u64().unwrap() as usize;
+            let decoded = match row["kind"].as_str().unwrap() {
+                "flat" => Decoded::Flat(Arc::new(RasterImage { width: 1, height: 1, pixels: vec![0; bytes] })),
+                "pages" => Decoded::Pages(Arc::new(PagedRaster { width: 1, height: 1, samples: std::iter::repeat([0; 4]).take(bytes / 4).collect() })),
+                _ => panic!("unknown fixture kind"),
+            };
+            place_in(&mut entries, key, side, decoded, limit);
+        } else {
+            let (key, side) = selector(&step["touch"]);
+            let index = entries.iter().position(|(id, size, _)| *id == key && *size == side).unwrap();
+            let entry = entries.remove(index); entries.push(entry);
+        }
+        let observed: Vec<serde_json::Value> = entries.iter().map(|(key, side, decoded)| serde_json::json!([key[0], side, match decoded { Decoded::Flat(_) => "flat", Decoded::Pages(_) => "pages" }, decoded.bytes()])).collect();
+        assert_eq!(observed, *step["expected"].as_array().unwrap());
+        assert!(entries.iter().map(|entry| entry.2.bytes()).sum::<usize>() <= limit);
+    }
+}
+
+#[test]
+fn completed_picture_is_owned_even_without_a_cache_entry() {
+    let picture = asset(named(&fixture(), "png-palette"));
+    let mut job = AssetPixelsJob::new(&picture, None).unwrap();
+    let image = Arc::new(RasterImage { width: 1, height: 1, pixels: vec![1, 2, 3, 4] });
+    job.result = Some(semio_framework_pixels::retirement::RasterLease(Arc::clone(&image)));
+    job.phase = 4;
+    assert!(Arc::ptr_eq(&job.result().unwrap(), &image));
+}
+
+#[test]
+fn shared_original_is_a_sized_owner_with_reclaimable_weak_tail(){
+ let mut source=asset(named(&fixture(),"png-palette"));let DrawingImageSource::Inline{hash,data}=&mut source.source;
+ data.extend_from_slice(b"semio-sized-original-custody");*hash=content_hash(data).into();let expected=data.clone();
+ let first:Arc<Vec<u8>>=original(&source);let second:Arc<Vec<u8>>=original(&source);assert!(Arc::ptr_eq(&first,&second));
+ let weak=Arc::downgrade(&first);drop(first);let recovered=Arc::into_inner(second).expect("the final strong owner yields the original vector");
+ assert_eq!(recovered,expected);assert!(weak.upgrade().is_none());
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "case": "same",
+    "property": "9910",
+    "value": "draft",
+    "dialog": false
+  },
+  {
+    "case": "keep",
+    "property": "9910",
+    "value": "draft",
+    "dialog": false
+  },
+  {
+    "case": "stale",
+    "property": "9910",
+    "value": "newer",
+    "dialog": false
+  },
+  {
+    "case": "discard",
+    "property": "9913",
+    "value": "Second",
+    "dialog": false
+  },
+  {
+    "case": "page-keep",
+    "property": "9913",
+    "value": "page draft",
+    "dialog": false
+  },
+  {
+    "case": "page-discard",
+    "property": "10254",
+    "value": "Value",
+    "dialog": false
+  }
+]

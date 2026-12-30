@@ -15,4 +15,6 @@ pub mod change_opening_position;
 pub mod change_concentrated_position;
 #[path = "../📏change-concentrated-distance-a1/🦀️.rs"]
 pub mod change_concentrated_distance_a1;
+#[path = "../🏷️change-concentrated-action/🦀️.rs"]
+pub mod change_concentrated_action;
 //#endregion 🪢️Mounts

@@ -12,7 +12,7 @@ const TABLE: SpecTraceTable = SpecTraceTable { code: "en0000", standard: "EN 000
 fn a_complete_trace_has_no_problems_and_counts_its_kinds() {
     let emitted = Emitted::default().with_checks(["en0000.3.2.grade.beam-1"]);
     assert!(problems(&TABLE, &emitted).is_empty());
-    assert_eq!(TABLE.counts(), TraceCounts { check: 1, data: 1, design_case: 0, not_modelled: 1 });
+    assert_eq!(TABLE.counts(), TraceCounts { check: 1, data: 1, design_case: 0, not_modelled: 1, out_of_scope: 0 });
     assert_eq!(TABLE.item("A-02").map(|item| item.realisation.kind()), Some("data"));
     assert_eq!(ITEMS[0].realisation.describe(&Locale::De), "en0000.3.2.grade");
     assert_traced(&TABLE, &emitted);

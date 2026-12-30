@@ -1,0 +1,198 @@
+[
+  {
+    "name": "nearest exposed segment",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "B",
+        "start": [
+          5,
+          -10,
+          0
+        ],
+        "end": [
+          5,
+          10,
+          0
+        ]
+      }
+    ],
+    "point": [
+      10,
+      2
+    ],
+    "tolerance": 6,
+    "expected": "A"
+  },
+  {
+    "name": "equal crossing between different grids",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "B",
+        "start": [
+          5,
+          -10,
+          0
+        ],
+        "end": [
+          5,
+          10,
+          0
+        ]
+      }
+    ],
+    "point": [
+      5,
+      0
+    ],
+    "tolerance": 6,
+    "expected": null
+  },
+  {
+    "name": "multiple crossing lines in one grid",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "A",
+        "start": [
+          5,
+          -10,
+          0
+        ],
+        "end": [
+          5,
+          10,
+          0
+        ]
+      }
+    ],
+    "point": [
+      5,
+      0
+    ],
+    "tolerance": 6,
+    "expected": "A"
+  },
+  {
+    "name": "outside pointer tolerance",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "B",
+        "start": [
+          5,
+          -10,
+          0
+        ],
+        "end": [
+          5,
+          10,
+          0
+        ]
+      }
+    ],
+    "point": [
+      15,
+      12
+    ],
+    "tolerance": 6,
+    "expected": null
+  },
+  {
+    "name": "tolerance beyond an endpoint",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          20,
+          0,
+          0
+        ]
+      }
+    ],
+    "point": [
+      22,
+      1
+    ],
+    "tolerance": 6,
+    "expected": "A"
+  },
+  {
+    "name": "a degenerate projection is skipped",
+    "targets": [
+      {
+        "id": "A",
+        "start": [
+          0,
+          0,
+          0
+        ],
+        "end": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "point": [
+      0,
+      0
+    ],
+    "tolerance": 6,
+    "expected": null
+  }
+]

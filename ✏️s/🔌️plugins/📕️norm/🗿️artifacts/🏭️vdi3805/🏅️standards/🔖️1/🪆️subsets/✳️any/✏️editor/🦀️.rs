@@ -1,4 +1,4 @@
-//! ✨️ VDI 3805 play app â the `ArtifactApp` impl (dispatch-only), the aggregated command enum and
+//! ✨️ VDI 3805 play app — the `ArtifactApp` impl (dispatch-only), the aggregated command enum and
 //! the manifest stitch.
 //!
 //! Everything substantive lives in a taxonomy node: command bodies in `🎮️commands/*`, the windows
@@ -43,25 +43,25 @@ use semio_plugin::NoDraftMutation;
 use semio_plugin::app::Dialect;
 use semio_framework_2d_compute::EngineHandles;
 
-//#region ðï¸Constants
-/// 🏷️ This standard's display name â the app label, its artifact-kind name and the catalogue headline.
+//#region 🔖️Constants
+/// 🏷️ This standard's display name — the app label, its artifact-kind name and the catalogue headline.
 pub const LABEL: &str = "VDI 3805";
-/// 🆔️ The playground/registry variant key â every body key, window id and schema is derived from it.
+/// 🆔️ The playground/registry variant key — every body key, window id and schema is derived from it.
 pub const VARIANT: &str = "vdi3805";
 /// 🆔️ Retained-command / UI action controller id.
-pub const CONTROLLER_ID: &str = "s.norm.vdi3805@1/*#editor";
+pub const CONTROLLER_ID: &str = "s.norm-product-data.vdi3805@1/*#editor";
 pub const DOCUMENT_SCHEMA: &str = "semio.norm.vdi3805/v1";
 
 /// 🏷️ The scene entity kinds VDI 3805 projects: catalogue products and parametric geometry are solids.
 pub const ENTITY_KIND_SCENE_KINDS: &[semio_s_plugin_norm_structural_scene::EntityKind] = &[semio_s_plugin_norm_structural_scene::EntityKind::Solid];
-//#endregion ðï¸Constants
+//#endregion 🔖️Constants
 
-//#region ðï¸Commands
+//#region 🔖️Commands
 semio_plugin::app_commands! {
-    /// 🎯️ `Vdi3805PlayApp::Command` â the SOLE dispatch surface for this app's own behavior, covering every
+    /// 🎯️ `Vdi3805PlayApp::Command` — the SOLE dispatch surface for this app's own behavior, covering every
     /// action `create_vdi3805_app` declares. Row order IS the binary variant ordinal (appending is safe,
     /// reordering is a wire-format break) and each row's two literals are the camelCase manifest action
-    /// id and the kebab `#[dsl(key)]` wire keyword respectively â both written out explicitly,
+    /// id and the kebab `#[dsl(key)]` wire keyword respectively — both written out explicitly,
     /// never derived from one another.
     pub enum Vdi3805Command for Vdi3805Snapshot, Vdi3805Mutation, NoConfig, NoConfigMutation {
         "setSelectedCheckId" as "selected-check" => selected_check::SetSelectedCheckId,
@@ -86,9 +86,9 @@ semio_plugin::app_commands! {
         "importFile" as "import-file" => import_file::ImportFile,
     }
 }
-//#endregion ðï¸Commands
+//#endregion 🔖️Commands
 
-//#region ðï¸Vdi3805PlayApp
+//#region 🔖️Vdi3805PlayApp
 #[derive(Default)]
 pub struct Vdi3805PlayApp;
 
@@ -139,7 +139,7 @@ impl ArtifactEditor for Vdi3805PlayApp {
     type Command = Vdi3805Command;
 
     fn interaction_topology(doc: &ArtifactView<'_, Vdi3805Snapshot>, _cfg: &ConfigView<'_, NoConfig>) -> Result<semio_plugin::InteractionTopology, semio_framework_value::ValueError> {
-        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, standard().interaction_domain())
+        semio_s_plugin_norm_app_surface::live_interaction_topology::<Self>(doc.snapshot, standard().interaction_domain()).map(|topology| crate::handcrafted::projection::with_rows(topology, standard().interaction_domain(), doc.snapshot))
     }
 
     const DIALECT: Dialect = semio_s_artifact_norm_vdi3805_model::VDI3805_DIALECT;
@@ -162,7 +162,7 @@ impl ArtifactEditor for Vdi3805PlayApp {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::EditorApp<Vdi3805PlayApp>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs",
-        controller: "s.norm.vdi3805@1/*#editor",
+        controller: "s.norm-product-data.vdi3805@1/*#editor",
         artifact_schema: "semio.norm.vdi3805/v1",
         factory: "Vdi3805BoundedCommandJobFactory",
         factory_type: Vdi3805BoundedCommandJobFactory,
@@ -217,7 +217,7 @@ impl ArtifactEditor for Vdi3805PlayApp {
     }
 
     fn render(body_key: &str, doc: &ArtifactView<'_, Vdi3805Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default())
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &[], &semio_s_plugin_norm_app_surface::LaneFrame::default()), view_state.locale)
     }
 
     fn render_with_request_context(
@@ -230,22 +230,22 @@ impl ArtifactEditor for Vdi3805PlayApp {
         interaction: &InteractionView<'_>,
         _cx: &mut semio_plugin::StepContext<'_>,
     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
-        render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))).map(Some).map_err(Into::into)
+        semio_s_plugin_norm_app_surface::contained_body(render_body(body_key, doc, cfg, view_state, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT)).ids, &semio_s_plugin_norm_app_surface::LaneFrame::of(transient.snapshot, interaction, &semio_s_plugin_norm_app_surface::interaction_domain_id(VARIANT))), view_state.locale).map(Some).map_err(Into::into)
     }
 
-    /// 🎞️ `"report:out"`/`"artifact:out"` â see `crate::app_surface::export_media`, which all fifteen apps
+    /// 🎞️ `"report:out"`/`"artifact:out"` — see `crate::app_surface::export_media`, which all fifteen apps
     /// share (overriding this method shadows the SDK default entirely, so `"artifact:out"` is
     /// re-implemented there rather than left unreachable).
     fn export_media(port: &str, doc: &ArtifactView<'_, Vdi3805Snapshot>) -> Result<Media, MediaError> {
         semio_s_plugin_norm_app_surface::export_media::<Vdi3805Family>(port, VARIANT, DOCUMENT_SCHEMA, doc.snapshot)
     }
 
-    /// 🎞️ `"model:in"`/`"artifact:in"` â see `crate::app_surface::import_media`.
+    /// 🎞️ `"model:in"`/`"artifact:in"` — see `crate::app_surface::import_media`.
     fn import_media(port: &str, media: &Media, _doc: &ArtifactView<'_, Vdi3805Snapshot>) -> Result<Emit<Vdi3805Mutation, NoConfigMutation, Self::DraftMutation>, MediaError> {
         semio_s_plugin_norm_app_surface::import_media(port, media)
     }
 }
-//#endregion ðï¸Vdi3805PlayApp
+//#endregion 🔖️Vdi3805PlayApp
 
 //#region 🪄️LiveRender
 fn render_body(body_key: &str, doc: &ArtifactView<'_, Vdi3805Snapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel, picked: &[String], frame: &semio_s_plugin_norm_app_surface::LaneFrame) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
@@ -256,10 +256,16 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Vdi3805Snapshot>, cfg: &Co
     match body_key {
         viewport::BODY_VIEWPORT => viewport::render(host.document(), host.report(), selection, frame, view_state),
         key if Surface::Play.role_of(key).is_some() => crate::handcrafted::render(Surface::Play.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::Play, document: host.document(), report: host.report(), picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }),
-        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain()),
+        key if standard().window_of_body(key, false) == Some(StandardWindow::Checks) => live.render_checks(&semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, CONTROLLER_ID, standard().interaction_domain(), crate::field_meta::vdi3805_field_meta),
         document_panel::BODY_ARTIFACT => document_panel::render(host, selection, view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, document_panel::BODY_ARTIFACT)),
         catalogue_panel::BODY_CATALOGUE => catalogue_panel::render(Vdi3805PlayApp::examples(), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::BODY_CATALOGUE), Some(semio_s_plugin_norm_app_surface::CatalogueAssessment { report: host.report(), settled: live.settled })),
-        inspection_panel::BODY_INSPECTION => inspection_panel::render(&host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID)),
+        inspection_panel::BODY_INSPECTION => {
+            let panel = inspection_panel::render(host, selected.as_deref(), view_state.locale, Some(CONTROLLER_ID));
+            match semio_plugin::app::artifact_render_publication_revision(doc) {
+                Ok(revision) => panel.and_then(|panel| inspection_panel::with_stated_zeros(panel, host, selected.as_deref(), view_state.locale, revision)),
+                Err(_) => panel,
+            }
+        }
         _ => semio_s_plugin_norm_app_surface::render_unknown_body(body_key, view_state.locale),
     }
     .map(semio_plugin::built_to_component_tree)
@@ -279,9 +285,11 @@ fn live_handles(document: &Vdi3805Snapshot, selection: &[semio_s_plugin_norm_str
 semio_s_plugin_norm_app_surface::norm_exchange_acceptance!(Vdi3805PlayApp, decode = semio_s_artifact_norm_vdi3805_io::text::snapshot::decode_vdi3805_dsl);
 semio_s_plugin_norm_app_surface::norm_live_editor!(Vdi3805PlayApp, Vdi3805Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_vdi3805_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| semio_s_plugin_norm_structural_scene::projection::memo_diagrams(VARIANT, d, r, "\u{0}", || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, None)).to_vec());
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived);
+semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_vdi3805_model::conforming_heat_generator_dataset(), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(5), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(10)]);
 #[cfg(test)]
-semio_s_plugin_norm_app_surface::norm_latency_bench!(Vdi3805PlayApp, variant = "vdi3805", seed = semio_s_artifact_norm_vdi3805_model::scaled_valve_dataset(220), scene = viewport::scene_of, full = viewport::full_scene_of);
+semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Vdi3805PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
+#[cfg(test)]
+semio_s_plugin_norm_app_surface::norm_latency_bench!(Vdi3805PlayApp, variant = "vdi3805", seed = semio_s_artifact_norm_vdi3805_model::scaled_valve_dataset(220), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
 //#endregion 🫧️LiveEditor
 
 //#region 🧵️RetainedCommands
@@ -305,6 +313,8 @@ impl semio_s_plugin_norm_app_surface::NormRetainedEditor for Vdi3805PlayApp {
     }
 
     fn inspector_rules() -> &'static semio_s_plugin_norm_app_surface::NormEditRules { &semio_s_artifact_norm_vdi3805_mutations::EDIT_RULES }
+
+    fn inspector_field_meta() -> semio_s_plugin_norm_app_surface::NormFieldMetaFn { crate::field_meta::vdi3805_field_meta }
 
     fn inspector_resolve(document: &Self::Snapshot, edit: &semio_s_plugin_norm_app_surface::NormEdit) -> Result<Vec<Self::Mutation>, String> {
         semio_s_artifact_norm_vdi3805_mutations::resolve_edit(document, edit)
@@ -385,7 +395,7 @@ semio_s_plugin_norm_compliance::norm_evaluation_family!(Vdi3805Family, semio_s_a
 pub type Host = NormHost<Vdi3805Family>;
 //#endregion 🧩️ComplianceFamily
 
-//#region ðï¸Manifest
+//#region 🔖️Manifest
 pub fn create_vdi3805_app() -> semio_plugin::AppDefinition {
     let workspace = crate::handcrafted::workspace();
     workspace.register(false);
@@ -530,10 +540,10 @@ pub fn create_vdi3805_app() -> semio_plugin::AppDefinition {
             .action_describe("viewportAct", LocalizedLabel::native("Changes the viewport view only: colour field, parameter track, value, play or pause and speed; the document is not changed.", "Ändert nur die Viewport-Ansicht: Farbfeld, Parameterverlauf, Wert, Abspielen oder Anhalten und Geschwindigkeit; das Dokument ändert sich nicht."))
             .build_definition()
 }
-//#endregion ðï¸Manifest
+//#endregion 🔖️Manifest
 
-//#region ð§ªï¸UnitTests
-//#endregion ð§ªï¸UnitTests
+//#region 🧪️UnitTests
+//#endregion 🧪️UnitTests
 
 //#region 🪢️TaxonomyMounts
 #[path = "📚️examples/🎬️demo-session/🦀️.rs"]
@@ -541,6 +551,9 @@ pub mod demo_session;
 #[cfg(test)]
 #[path = "📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
 mod example;
+#[cfg(test)]
+#[path = "🧪️tests/📚️sheets/🦀️.rs"]
+mod sheet_law;
 #[cfg(test)]
 #[path = "🧪️tests/🧩️nested/🦀️.rs"]
 mod nested;

@@ -1,0 +1,19 @@
+read 08:53:34
+g1-m01 sync started 25 Dec 23:06:45
+g1-m02 sync started 24 Dec 10:04:47
+g1-m03 sync started 30 Dec 02:42:23
+g1-m06 sync started 28 Dec 01:14:55
+g1-m07 sync started 27 Dec 14:31:11
+g1-m08 sync started 29 Dec 10:20:06
+g1-m10 sync started 27 Dec 09:18:32
+g1-m11 sync started 28 Dec 20:53:14
+g1-m12 sync started 27 Dec 04:20:20
+g1-m14 sync started 25 Dec 19:35:53
+g1-m15 sync started 29 Dec 22:30:17
+g1-m16 sync started 24 Dec 10:12:22
+g1-m17 sync started 25 Dec 19:23:00
+g1-m18 sync started 29 Dec 06:46:04
+g1-m20 sync started 27 Dec 05:03:58
+g1-m21 sync started 26 Dec 07:40:15
+g1-m22 sync started 29 Dec 02:29:31
+g1-server sync started 28 Dec 22:58:12

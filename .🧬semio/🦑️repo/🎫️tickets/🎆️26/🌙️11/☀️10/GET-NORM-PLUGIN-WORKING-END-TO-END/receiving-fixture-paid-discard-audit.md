@@ -1,0 +1,5 @@
+# Receiving fixture paid closure
+
+The failing wrong-sibling case prepared a settled receipt and then used `take`, which expressly rejects a retained finished Work proof. The fixture now uses an original-effect authority to pay either the existing resident-success acknowledgement or `discard_settled_into`, with the latter quoting any unreported child Work. All 14 analogous prepare-and-plain-take sites in this fixture use the same helper. Wrong sibling rejection, semantic Work and replay assertions remain; production custody checks are unchanged. The discard path asserts no child failure and a completed funded effect, but does not independently inspect every possible refusal that the old outcome assertion would have exposed.
+
+The fixture SHA-256 after this change is `21fb23c226571cf15f7a024568f315b114b16b46236b8552cb0a257a3ff60738`. The managed rustfmt request queued behind active work and was cancelled before admission. No compilation or real law verdict is claimed; an exact successor test is required.

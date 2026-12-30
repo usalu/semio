@@ -1,0 +1,7 @@
+# Storage-limit revert failure and retry
+
+Fresh live component already awaited cleanup before removing the unload guard and reloading, rendered the localized cleanup failure, and disabled buttons while busy. This task added a synchronous ref guard so two immediate clicks before React commits its busy render cannot start two confirmations or cleanups. It did not alter outbox selection or blob custody.
+
+The mounted JSDOM test `revert.test.tsx` and language-neutral `revert.json` cover pending, failed, retry and successful cleanup in English and German: one confirmation/cleanup under a double click, disabled control while pending, failure alert, no unload removal or reload on failure, retry, then removal and reload on success. The test substitutes a narrow window navigation object and mocks the outbox-facing state at the component boundary; it does not exercise browser navigation or the real outbox. The renderer React config explicitly registers the test.
+
+Managed Vitest run `20261230T042620420Z-37361-sjvd0b` passed two tests. Earlier runner attempts found the explicit policy and long test level necessary; they ran no tests. The red check could not run before the edit because the repository test-file route waited behind host scheduling; no red run is claimed. `storage-revert-sqlite.mjs` independently checks the bilingual fixture against the localization contract and models guard/reload expectations, not React behavior. Temporary Vitest cache and coverage directories were removed.

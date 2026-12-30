@@ -1,0 +1,49 @@
+{
+  "type": "array",
+  "minItems": 5,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "designs",
+      "elevation_m",
+      "weather_pa",
+      "density",
+      "calls"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "designs": {
+        "type": "integer",
+        "minimum": 0
+      },
+      "elevation_m": {
+        "type": "number"
+      },
+      "weather_pa": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      },
+      "density": {
+        "anyOf": [
+          {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "calls": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      }
+    }
+  }
+}

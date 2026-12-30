@@ -511,6 +511,15 @@ export function landStagedPolicyV1(changeset:LandChangesetV1):LandPolicyV1|undef
  return policyBytes===undefined?undefined:readLandPolicyV1(decode(policyBytes),schemaBytes===undefined?undefined:decode(schemaBytes));
 }
 
+/** 🧰️ Replaces a file in a writable overlay without changing the source inode or executable bits. */
+export function landReplaceOverlayFileV1(path:string,bytes:Uint8Array):void{
+ mkdirSync(dirname(path),{recursive:true});
+ const inherited=lstatSync(path,{throwIfNoEntry:false});
+ rmSync(path,{force:true});
+ const mode=inherited?.isFile()?(inherited.mode&0o777)|0o200:undefined;
+ writeFileSync(path,bytes,{flag:"wx",mode});
+}
+
 /** 🧱️ Builds the scratch overlay of the live tree and leaves the record of its checkout in the base of the overlays (the sweep removes the base once the checkout is gone) (a Rust root that is not staged is a real folder: its small members are cloned, its heavy members linked, because the source capture refuses a symbolic link inside it): the clone of the declared roots (and the top folder of every staged path), the root files, the mirrors and inputs, then the staged writes and deletes, then the inputs a staged land policy declares, then what `settle` puts in place and at last the dependency links (a staged policy is the policy of its own overlay). The live tree is only read. */
 export async function landBuildOverlayV1(root:string,overlay:string,changeset:LandChangesetV1,ports:LandOverlayPortsV1={},limits:LandPolicyV1=readLandPolicyV1()):Promise<void>{
  const clone=ports.clone??landCloneTreeV1,top=new Set<string>(limits.overlay.roots),rust=changeset.entries.some(entry=>limits.gates.rustExtensions.some(extension=>entry.path.endsWith(extension)));
@@ -545,7 +554,7 @@ export async function landBuildOverlayV1(root:string,overlay:string,changeset:La
  await landLinkWorkspaceV1(root,overlay,clone,ports.signal,limits,new Set(warm?limits.overlay.rustRoots.filter(name=>!staged.has(name)):[]),undefined,{current:true,trace:new Map()},phase);
  for(const entry of changeset.entries){
   const path=resolve(overlay,entry.path);
-  if(entry.op==="write"){mkdirSync(dirname(path),{recursive:true});writeFileSync(path,changeset.bytes.get(entry.path)!);}else rmSync(path,{force:true});
+  if(entry.op==="write")landReplaceOverlayFileV1(path,changeset.bytes.get(entry.path)!);else rmSync(path,{force:true});
  }
  const stagedPolicy=landStagedPolicyV1(changeset);
  if(stagedPolicy!==undefined)await landCopyInputsV1(root,overlay,stagedPolicy.overlay.inputs,clone,ports.signal);

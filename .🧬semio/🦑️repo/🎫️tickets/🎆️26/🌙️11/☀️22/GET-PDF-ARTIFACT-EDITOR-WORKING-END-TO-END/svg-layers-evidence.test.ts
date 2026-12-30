@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {validLayers} from "./svg-layers-evidence.mjs";
+const visible=["PAGEPUBLIC","GROUppUBLIC","FORMPUBLIC"],all=[...visible,"PAGEPRIVATE","FORMPRIVATE","XOBJECTPRIVATE"].sort(),hash="a".repeat(64);
+const rows=()=>["en","de"].flatMap(lang=>[{step:lang+": SVG optional content",pass:true,evidence:{phase:"complete",error:"",language:lang,fixture:{sha256:hash,pages:1,all,visible:[...visible].sort(),readers:["pypdf","pymupdf"]},svg:{sha256:hash,visible,hidden:[],textNodes:3,reader:"python-xml"},text:{sha256:hash,all,reader:"utf8"}}},{step:lang+" SVG optional content: no console errors beyond known noise",pass:true,evidence:{faults:[],intended:[]}}]);
+test("bilingual receipts and invalid output",()=>{expect(validLayers(rows())).toBe(true);for(const edit of [(r:any)=>r[0].evidence.svg.hidden.push("PAGEPRIVATE"),(r:any)=>r[2].evidence.text.all=[],(r:any)=>r[1].pass=false,(r:any)=>r[0].evidence.language="de",(r:any)=>r[2].evidence.fixture.sha256="x",(r:any)=>r[0].evidence.svg.textNodes=2]){const r=structuredClone(rows());edit(r);expect(validLayers(r)).toBe(false)}});

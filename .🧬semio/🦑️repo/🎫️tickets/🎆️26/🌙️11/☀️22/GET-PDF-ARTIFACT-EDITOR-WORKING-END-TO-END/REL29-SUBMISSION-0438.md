@@ -1,0 +1,5 @@
+# Fresh release submission on December 28
+
+The existing Rel29 waiter in repository run `20261227T083154198Z-53812-zbvur7` recorded the live PDF owner graph and submitted the lean current-source release with a 2,560 MiB parent request. The compiler reservation is queued. Snapshot `🗑️generated/rel29-owner-live-pre.json` exists and the native capture, site, seal and browser pass do not yet exist. The browser watcher started once as repository run `20261228T043837006Z-11845-ywa74z` and waits for that exact capture and seal.
+
+The named Fleet navigation attempts on m21, m18 and m02 reached their submission lanes and were declined for physical or scheduled headroom. The named m14 request had no scheduler registration. m22 was shown as idle by host telemetry and then its scheduler observation timed out. The any-worker attempt still could not read complete readiness. No remote test or build started. Prior remote build custody findings still apply. The verified Pages projection remains available while the new build waits.

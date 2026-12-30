@@ -1,0 +1,136 @@
+Index: 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+===================================================================
+--- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx	restored
++++ 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx	replayed
+@@ -1,12 +1,11 @@
+ /** 🔶️ The scope phase of useDocumentTransferAndTabs. */
+-import { stageOriginalNaturalFileV1, originalNaturalPrefixMatchesV1, holdOriginalNaturalFileV1, findOriginalNaturalFileV1, forgetOriginalNaturalFileV1, sameOriginalNaturalRevisionV1 } from "../📥️original-natural-file/🟦️.ts";
+ import { boundPickedFileFlowV1, type NaturalBindV1 } from "../../📥️open-and-bind/🟦️.ts";
+ import { dispatchNaturalBindV1 } from "../../📥️open-and-bind/receipt.ts";
+ import { verifyKeptArtifactV1 } from "../../🔗️linked-artifact-source/🟦️.ts";
+ import { unthrottledPause } from "@semio-tech/framework/async/continuation";
+ import { programRetirementKeepsDocumentV1, retirementSkipPersistenceV1, settleProgramRetirementsV1, type ProgramRetirementOwnerV1 } from "../../🚪️program-retirement/🟦️.ts";
+-import { dialectCoordinate, parseDialectCoordinate, examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
++import { examplesForApp, NATURAL_FILE_PORT_ID, parseSurfaceAppId, type AppDefinition, type Severity } from "@semio-tech/framework";
+ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { openPortableArchiveBlobV1 } from "../../../../../../📡️spr/🧵️channel/📦️archive/📦️portable/🌐️browser/🟦️.ts";
+ import { BYTE_CONTENT_TREE } from "../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
+@@ -663,15 +662,8 @@
+         const resourceBodies = primary ? owned.target.app.windowKinds.map(kind => kind.bodyKey) : spawned === undefined ? [] :
+           (core.spawnedWorkspacesRef.current.read(spawned)?.windows ?? []).map(window => spawnedWindowInstanceIdV1(spawned.id, window.id));
+         const releaseResources = scheduler?.deferResourceContinuations(resourceBodies);
+         try {
+-          const original = attached?.kept === true ? await findOriginalNaturalFileV1(attached.entry, format.formatKind, attached.expected, task.signal, task.progress) : null;
+-          if (original !== null) {
+-            await verifyDelivery();
+-            task.signal.throwIfAborted();
+-            downloadMediaExportBlob(file, original);
+-            return;
+-          }
+           await deliverNaturalMediaFileV1(declaration === null ? null : () =>
+             downloadDeclaredMediaFileV1({ instanceId: owned.target.instanceId, declaration, port: owned.handle, signal: task.signal, current: heldArchive, progress: task.progress, sinkFactory: shellSegmentedDownloadSinkFactory, beforeDelivery: verifyDelivery }),
+           verifyDelivery, async () => {
+             if (exportMedia === undefined) throw new Error("natural-file.exporter-unavailable");
+@@ -1011,10 +1003,8 @@
+     let pickedName = "";
+     let converted = false;
+     let viewOnly = false;
+     let refusal: ReturnType<typeof settledFaultNoticeV1> | null = null;
+-    let sourceRevision: { artifactRef: string; prefix: string } | undefined;
+-    let originalCandidate: { source: Blob; formatKind: string } | undefined;
+     const invoking = resolveSyncTargetSession();
+     const invokingOwner = invoking === null ? null : core.captureProgramEffectOwner(invoking);
+     const flow: PickedFileFlowPortV1<{ readonly handle: PluginWasmHandle; readonly app: AppDefinition }, File> = {
+       select: async () => {
+@@ -1032,9 +1022,8 @@
+         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
+         return openExtensionRouteV1({ programs: core.loadedPluginsRef.current, fileName: picked.name, host }) ?? route;
+       },
+       resolveOwner: async (route, picked, task) => {
+-        sourceRevision = route.confirmedRevision;
+         const host = hostSession === null ? null : { pluginId: hostSession.pluginId, appId: hostSession.app.id };
+         const offered = (routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null) => openWithCandidatesV1({ programs: core.loadedPluginsRef.current, extensions: route.resolution.format.extensions, routed, host }).filter((owner) => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId));
+         let routed: { readonly handle: PluginWasmHandle; readonly app: AppDefinition } | null = null;
+         try {
+@@ -1068,33 +1057,17 @@
+         if (format === null || importMedia === undefined) throw new Error("natural-file.importer-unavailable");
+         converted = naturalFileConvertsV1(owner.app, format);
+         task.signal.throwIfAborted();
+         const input = naturalFileMediaInputV1(format.formatKind);
+-        if (picked.size > input.maximumBytes && (owner.handle.openNaturalSource === undefined || picked.size > NATURAL_SOURCE_TRANSPORT_MAXIMUM_BYTES)) throw new PickedFileRefusedV1("file-too-large");
+-        let source: Blob = picked;
+-        let originalEligible = false;
+-        if (sourceRevision !== undefined && owner.app.dialect !== undefined && !converted) {
+-          try {
+-            const routed = sourceRevision.artifactRef.includes("#") ? parseSurfaceAppId(sourceRevision.artifactRef).dialect : parseDialectCoordinate(sourceRevision.artifactRef);
+-            originalEligible = dialectCoordinate(routed) === dialectCoordinate(owner.app.dialect);
+-          } catch { originalEligible = false; }
+-          if (originalEligible) {
+-            const staged = await stageOriginalNaturalFileV1(picked, task.signal, task.progress);
+-            if (await originalNaturalPrefixMatchesV1(staged, sourceRevision.prefix, task.signal)) {
+-              source = staged;
+-              originalCandidate = { source, formatKind: format.formatKind };
+-            }
+-          }
+-        }
+         if (picked.size > input.maximumBytes) {
+           window.addEventListener("pagehide", task.cancel, { once: true });
+           try {
+             const tell = (told: ReturnType<typeof naturalFileToldV1>): void => {
+               if (told === null) return;
+               const words = settledFaultNoticeV1(told, owner.app, core.uiTerminologyRef.current);
+               showTransientNoticeRef.current(words.text, words.kind, words.code);
+             };
+-            const opened = await owner.handle.openNaturalSource!(owner.app.id, format, source, { signal: task.signal, progress: task.progress, notice: (packed) => tell(naturalFileToldV1(packed)) }).catch((error: unknown) => {
++            const opened = await owner.handle.openNaturalSource!(owner.app.id, format, picked, { signal: task.signal, progress: task.progress, notice: (packed) => tell(naturalFileToldV1(packed)) }).catch((error: unknown) => {
+               if (!isOpenSecretRefusalV1(error)) tell(naturalFileRefusalV1(error));
+               throw error;
+             });
+             if (opened === null) throw new PickedFileRefusedV1("file-too-large");
+@@ -1105,9 +1078,9 @@
+           } finally {
+             window.removeEventListener("pagehide", task.cancel);
+           }
+         }
+-        const bytes = await readBlobBytesBoundedV1(source, {
++        const bytes = await readBlobBytesBoundedV1(picked, {
+           signal: task.signal, maximumBytes: input.maximumBytes, chunkBytes: NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1, progress: task.progress,
+         });
+         return openNaturalFileWithSecretV1({
+           name: picked.name,
+@@ -1126,33 +1099,10 @@
+       commit: async (owner, instanceId, task) => {
+         if (core.pluginOpInFlightRef.current.has(owner.handle.pluginId)) throw new Error("natural-file.program-retiring");
+         const program = spacePrograms.find((entry) => entry.pluginId === owner.handle.pluginId && entry.appId === owner.app.id);
+         const held = (): boolean => !core.pluginOpInFlightRef.current.has(owner.handle.pluginId);
+-        const publish = async (heldOwner: () => boolean) => {
+-          let boundOriginal: OpenDocumentSession | undefined;
+-          try {
+-          if (originalCandidate !== undefined && archive !== undefined && beforeOriginal !== undefined && afterOriginal !== undefined) {
+-            const entries = [...core.openDocumentSessionsRef.current.values()].filter(entry => entry.plugin === owner.handle && entry.session.instanceId === instanceId && entry.session.app.id === owner.app.id && entry.documentId === beforeOriginal.parent_document_id);
+-            const current = await owner.handle.readAppDocumentIdentity(instanceId);
+-            task.signal.throwIfAborted();
+-            if (heldOwner() && entries.length === 1 && sameOriginalNaturalRevisionV1(instanceId, beforeOriginal, afterOriginal, current) &&
+-                [...core.openDocumentSessionsRef.current.values()].includes(entries[0]!)) {
+-              holdOriginalNaturalFileV1(entries[0]!, originalCandidate.formatKind, originalCandidate.source, encodeDocumentArchiveBytes(archive));
+-              boundOriginal = entries[0]!;
+-            }
+-          }
+-          task.signal.throwIfAborted();
+-          const published = await publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, heldOwner);
+-          if (!published && boundOriginal !== undefined) forgetOriginalNaturalFileV1(boundOriginal);
+-          return published;
+-          } catch (error) {
+-            if (boundOriginal !== undefined) forgetOriginalNaturalFileV1(boundOriginal);
+-            throw error;
+-          }
+-        };
+-        const beforeOriginal = originalCandidate === undefined ? undefined : await owner.handle.readAppDocumentIdentity(instanceId);
++        const publish = (current: () => boolean) => publishOpenedProgram({ handle: owner.handle, app: owner.app, instanceId, label: program?.label, breadcrumb: program?.breadcrumb }, task, current);
+         const archive = await owner.handle.readAppDocumentArchive?.(instanceId);
+-        const afterOriginal = originalCandidate === undefined ? undefined : await owner.handle.readAppDocumentIdentity(instanceId);
+         const excess = archive === undefined ? null : archiveExcessV1(archive);
+         if (excess === null) return keepProgramDocument(owner, instanceId, pickedName, task, hostSession, held, publish);
+         const locale = uiLocaleRef.current;
+         const chosen = await core.openWithPrompts.request({

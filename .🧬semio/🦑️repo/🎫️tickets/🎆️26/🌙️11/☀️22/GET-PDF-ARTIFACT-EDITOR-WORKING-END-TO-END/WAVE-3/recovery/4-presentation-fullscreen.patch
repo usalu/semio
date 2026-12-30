@@ -1,0 +1,233 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -530,13 +530,14 @@
+     assert!(media_intake_layer(&sheet, 0..2, &ViewState { fixed: true, ..view }).is_none());
+ }
+ 
+-/// 🧠️ LAW: the page window tells the host how to reproduce its page and zoom,.
++/// 🧠️ LAW: the page window tells the host how to reproduce its page and zoom, and while presenting that it fills the screen.
+ #[test]
+-fn the_page_window_declares_its_view_memory() {
++fn the_page_window_declares_its_view_memory_and_presentation() {
+     let mut snapshot = blank();
+     snapshot.pages.push(PdfPage::new(200.0, 300.0));
+     let fresh = view_memory_layer(&snapshot, &ViewState::default());
+     assert_eq!(fresh["viewMemory"]["initial"].as_bool(), Some(true));
+     let moved = view_memory_layer(&snapshot, &ViewState { page: 1, mode: ZoomMode::Factor(1.5), ..Default::default() });
+     assert_eq!(moved["viewMemory"]["calls"], serde_json::json!([{ "action": "go-to-page", "args": { "page": 2, "extra": "1.5" } }]));
++    assert!(presentation_layer(&ViewState::default(), Locale::De).is_none());
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -516,6 +516,14 @@
+     };
+     let initial = view.page == 0 && view.mode == ZoomMode::ActualSize;
+     json!({ "id": "view-memory", "role": "meta", "viewMemory": { "key": view_key(snapshot), "initial": initial, "calls": calls } })
++}
++
++/// 🎦️ The meta layer that makes the host fill the screen and drive the pages by key while the view presents.
++pub fn presentation_layer(view: &ViewState, locale: Locale) -> Option<Value> {
++    ToolSettings::decode(&view.tools).presenting.then(|| {
++        let label = match locale { Locale::De => "Präsentation", _ => "Presentation" };
++        json!({ "id": "presentation", "role": "meta", "presentation": { "next": "next-page", "previous": "previous-page", "exit": "cancel-placement", "label": label } })
++    })
+ }
+ 
+ /// 🖼️ Paints the page window through the ephemeral local view with `overlay` layers on top.
+@@ -528,6 +536,7 @@
+     let mut layers = paint.layers;
+     layers.extend(media_intake_layer(&sheet, shown_pages(snapshot, view), view));
+     layers.push(view_memory_layer(snapshot, view));
++    layers.extend(presentation_layer(view, locale));
+     let mut scene = scene_for_view(snapshot, layers, view, viewport, overlay);
+     scene.overlay_layers_json = interaction_overlay(snapshot, selected, view, locale);
+     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene, labels.canvas_name.as_str(), Some(description.as_str()))
+@@ -599,6 +608,7 @@
+             let mut layers = painted.layers.clone();
+             layers.extend(media_intake_layer(&PageSheet::of(snapshot, view), painted.shown.clone(), view));
+             layers.push(view_memory_layer(snapshot, view));
++            layers.extend(presentation_layer(view, locale));
+             let scene = scene_for_view(snapshot, layers, view, viewport, overlay.clone());
+             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+             let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎦️presentation/🟦️.ts
+@@ -0,0 +1,58 @@
++/** 🎦️ Presentation of a surface: a scene declares a `presentation` record in a meta layer (`./🧬️schema`) while it
++ * presents. [Fullscreen API](https://fullscreen.spec.whatwg.org/) */
++
++export type PresentationV1 = Readonly<{ next: string; previous: string; exit: string; label: string }>;
++
++export function presentationV1(layers: readonly unknown[]): PresentationV1 | null {
++  for (const layer of layers) {
++    const record = (layer as { role?: unknown; presentation?: Partial<PresentationV1> } | null)?.role === "meta" ? (layer as { presentation?: Partial<PresentationV1> }).presentation : undefined;
++    if (record && typeof record.next === "string" && typeof record.previous === "string" && typeof record.exit === "string") return record as PresentationV1;
++  }
++  return null;
++}
++
++const FORWARD = ["ArrowRight", "ArrowDown", "PageDown", "Enter", " "];
++const BACKWARD = ["ArrowLeft", "ArrowUp", "PageUp", "Backspace"];
++
++/** ⌨️ The action a key runs while presenting; chords stay the browser's and the shell's. */
++export function presentationKeyV1(presentation: PresentationV1, event: Readonly<{ key: string; shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; altKey?: boolean }>): string | null {
++  if (event.ctrlKey || event.metaKey || event.altKey) return null;
++  if (event.key === "Escape") return presentation.exit;
++  if (event.key === " " && event.shiftKey) return presentation.previous;
++  if (FORWARD.includes(event.key)) return presentation.next;
++  return BACKWARD.includes(event.key) ? presentation.previous : null;
++}
++
++/** 🖥️ Fills the screen with `element` and runs the presentation's keys until the answered stop is called; leaving full
++ * screen by the browser's own means ends the presentation. A browser that refuses full screen keeps the surface covering
++ * its window. */
++export function startPresentationV1(element: HTMLElement, presentation: PresentationV1, run: (action: string) => void): () => void {
++  const view = element.ownerDocument;
++  let entered = false;
++  let stopped = false;
++  const changed = (): void => {
++    if (view.fullscreenElement === element) entered = true;
++    else if (entered) {
++      entered = false;
++      run(presentation.exit);
++    }
++  };
++  const pressed = (event: KeyboardEvent): void => {
++    const action = presentationKeyV1(presentation, event);
++    if (action === null) return;
++    event.preventDefault();
++    event.stopImmediatePropagation();
++    run(action);
++  };
++  view.addEventListener("fullscreenchange", changed);
++  view.defaultView!.addEventListener("keydown", pressed, true);
++  element.focus({ preventScroll: true });
++  element.requestFullscreen?.()?.catch((error: unknown) => console.warn("[os-shell] full screen was refused", error));
++  return () => {
++    if (stopped) return;
++    stopped = true;
++    view.removeEventListener("fullscreenchange", changed);
++    view.defaultView!.removeEventListener("keydown", pressed, true);
++    if (view.fullscreenElement === element) void view.exitFullscreen();
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎦️presentation/🟦️.tsx
+@@ -0,0 +1,16 @@
++/** 🎦️ Wires a canvas to {@link startPresentationV1}. @see ./🟦️.ts */
++import * as React from "../../⚛️react-port/🟦️.ts";
++import { presentationV1, startPresentationV1 } from "./🟦️.ts";
++
++export function usePresentation(containerRef: Readonly<{ current: HTMLElement | null }>, layers: readonly unknown[], dispatch: (action: string) => unknown): boolean {
++  const live = React.useRef(dispatch);
++  live.current = dispatch;
++  const presentation = presentationV1(layers);
++  const signature = presentation === null ? "" : JSON.stringify(presentation);
++  React.useEffect(() => {
++    const element = containerRef.current;
++    if (presentation === null || element === null) return;
++    return startPresentationV1(element, presentation, (action) => void live.current(action));
++  }, [containerRef, signature]);
++  return presentation !== null;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎦️presentation/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,40 @@
++/** 🎦️ LAW: while presenting, the surface is full screen and arrows, space, page keys and Escape drive it. Corpus
++ * `🧫️fixtures/🔣️.json`; Ajv checks the record and jsdom delivers the real keyboard events. */
++import Ajv from "ajv";
++import { JSDOM } from "jsdom";
++import { describe, expect, test } from "bun:test";
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { presentationKeyV1, presentationV1, startPresentationV1 } from "../🟦️.ts";
++
++describe("presentation", () => {
++  test("the record is found in a meta layer and matches its schema", () => {
++    expect(new Ajv().validate(schema, corpus.record)).toBe(true);
++    expect(presentationV1([{ role: "meta", presentation: corpus.record }])).toEqual(corpus.record);
++    expect(presentationV1([{ id: "paper" }])).toBeNull();
++  });
++
++  test.each(corpus.keys)("$key -> $action", (row) => expect(presentationKeyV1(corpus.record, row)).toBe(row.action));
++
++  test("full screen is requested, keys run actions, and leaving full screen ends it", () => {
++    const { window } = new JSDOM("<div tabindex='-1'></div>");
++    const element = window.document.querySelector("div")!;
++    let full: Element | null = null;
++    Object.defineProperty(window.document, "fullscreenElement", { get: () => full });
++    let requested = 0;
++    element.requestFullscreen = async () => { requested++; full = element; };
++    const ran: string[] = [];
++    const stop = startPresentationV1(element, corpus.record, (action) => ran.push(action));
++    expect(requested).toBe(1);
++    window.document.dispatchEvent(new window.Event("fullscreenchange"));
++    const key = new window.KeyboardEvent("keydown", { key: "PageDown", bubbles: true, cancelable: true });
++    element.dispatchEvent(key);
++    expect(key.defaultPrevented).toBe(true);
++    full = null;
++    window.document.dispatchEvent(new window.Event("fullscreenchange"));
++    expect(ran).toEqual(["next-page", "cancel-placement"]);
++    stop();
++    element.dispatchEvent(new window.KeyboardEvent("keydown", { key: "PageDown", bubbles: true }));
++    expect(ran).toHaveLength(2);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎦️presentation/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,19 @@
++{
++  "record": { "next": "next-page", "previous": "previous-page", "exit": "cancel-placement", "label": "Presentation" },
++  "keys": [
++    { "key": "ArrowRight", "action": "next-page" },
++    { "key": "ArrowDown", "action": "next-page" },
++    { "key": "PageDown", "action": "next-page" },
++    { "key": " ", "action": "next-page" },
++    { "key": "Enter", "action": "next-page" },
++    { "key": " ", "shiftKey": true, "action": "previous-page" },
++    { "key": "ArrowLeft", "action": "previous-page" },
++    { "key": "ArrowUp", "action": "previous-page" },
++    { "key": "PageUp", "action": "previous-page" },
++    { "key": "Backspace", "action": "previous-page" },
++    { "key": "Escape", "action": "cancel-placement" },
++    { "key": "a", "action": null },
++    { "key": "ArrowRight", "ctrlKey": true, "action": null },
++    { "key": "r", "metaKey": true, "action": null }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎦️presentation/🧬️schema/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Presentation of a canvas surface",
++  "description": "🎦️ The `presentation` record of a `meta` canvas layer: while present, the surface takes the whole screen and its keys run these actions.",
++  "type": "object",
++  "required": ["next", "previous", "exit", "label"],
++  "additionalProperties": false,
++  "properties": { "next": { "type": "string", "minLength": 1 }, "previous": { "type": "string", "minLength": 1 }, "exit": { "type": "string", "minLength": 1 }, "label": { "type": "string" } }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -11,6 +11,7 @@
+ import { Canvas2dTextEdit, canvasTextEdit } from "./✏️text-edit/🟦️.tsx";
+ import { useMediaDrop } from "./🛬️media-drop/🟦️.tsx";
+ import { useViewMemory } from "./🧠️view-memory/🟦️.tsx";
++import { usePresentation } from "./🎦️presentation/🟦️.tsx";
+ 
+ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, readScene, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+@@ -20,11 +21,12 @@
+   const media = useMediaDrop({ node, scene, readScene, windowInstanceId, containerRef, cameraRef, dispatch });
+   const textEdit = canvasTextEdit(readScene(scene?.layersJson));
+   useViewMemory(node.controllerId, readScene(scene?.layersJson), dispatch);
++  const presenting = usePresentation(containerRef, readScene(scene?.layersJson), dispatch);
+   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
+   return (
+     <Surface
+       ref={containerRef}
+-      className="semio-canvas-2d-host relative h-full min-h-[24rem] w-full outline-none"
++      className={`semio-canvas-2d-host h-full min-h-[24rem] w-full outline-none ${presenting ? "fixed inset-0 z-[2147483000] bg-black" : "relative"}`}
+       tabIndex={-1}
+       onPointerDownCapture={(event) => {
+         if (event.target instanceof HTMLInputElement) return;

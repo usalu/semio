@@ -1,0 +1,3 @@
+# WGPU linked artifacts preflight
+
+The live frame-worker boot and close modules statically import `installWgpuLinkedArtifacts` and `retireWgpuLinkedArtifacts` from a missing `🔗️linked-artifacts/🟦️.ts`. The exact path is absent from g1-m21 (read receipt `20261227T045507555Z-9236-xpkwvf`) and all local retained cuts under `/Users/ueli/.l/3f08/c` and `/Users/ueli/.l/3f08/s` (receipt `20261227T045532594Z-15749-5mlhq5`). Searching the retained frame-worker trees also found no inline definition of `installWgpuLinkedArtifacts` (receipt `20261227T045550455Z-19153-gb6dmt`). No host ownership code was reconstructed and no source was changed; the exact owner remains unavailable.

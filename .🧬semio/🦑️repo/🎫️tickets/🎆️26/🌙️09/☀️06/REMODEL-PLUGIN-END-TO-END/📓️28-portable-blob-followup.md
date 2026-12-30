@@ -1,0 +1,7 @@
+# Portable Blob export follow-up
+
+The normal local Export Document path now makes the canonical immutable Blob immediately after archive-size validation and before reference inspection, then stages it through the existing paged portable consumer. The signed actor path keeps its existing encoded bytes and validation. The adapter accepts Blob or Uint8Array and checks cancellation and optional owner retirement, including immediately after progress callbacks. Shell portable staging forwards either type. This avoids explicit contiguous encoded archive assembly in that local path; it does not change the whole native archive capture, establish browser memory savings, or prove large-archive save/reopen.
+
+Changed in L: portable/🌐️browser/🟦️.ts, ShellHost/📤️document-transfer-tabs/📦️portable-export/🟦️.ts and 🔶️scope/🟦️.tsx. The parent had already restored the Blob encoder and public export. No R or P changes.
+
+Validation via repo test-file: archive Blob neutral schema/protobuf fixture 4/4; archive length suite 4/4. Portable browser suite initially had 9/10 passing, revealing that initial progress retirement reached the next read before checking owner; after correction it passed 10/10 (25 assertions), including Blob immutability, cancellation, owner retirement, independently assembled AP1 framing and closure restoration. Targeted repo typecheck was stopped after over 90 seconds without a result; no typecheck or mounted browser result is claimed for these three changes. No build or browser was run.

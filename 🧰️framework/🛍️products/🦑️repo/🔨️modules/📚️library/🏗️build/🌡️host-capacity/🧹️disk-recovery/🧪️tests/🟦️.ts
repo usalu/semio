@@ -47,7 +47,7 @@ test("the registry is closed: unique ids and priorities, a command and a bound i
  expect(priority("cargo-incremental")).toBeLessThan(priority("leaked-staging"));
  expect(priority("leaked-staging")).toBeLessThan(priority("cas-lru"));
  expect(priority("cas-lru")).toBeLessThan(priority("replica-lost"));
- expect(priority("replica-lost")).toBeLessThan(priority("bun-cache"));
+ expect(priority("bun-cache")).toBeLessThan(priority("replica-lost"));
  for(const item of rows)expect(item.command.startsWith("repo ")||item.command.startsWith("cd ")).toBe(true);
  expect(()=>requireDiskWritersV1([row("a",1),row("a",2)])).toThrow();
  expect(()=>requireDiskWritersV1([row("a",1,{collector:"manual"}),row("b",2)])).toThrow();
@@ -281,9 +281,6 @@ test("bounds: waves go by age and keep the newest few, footprint logs are bounde
  const rotated=selectRotatedV1(logs,now,DISK_BOUNDS_V1.footprintLogs);
  expect(logs.length-rotated.length).toBeLessThanOrEqual(DISK_BOUNDS_V1.footprintLogs.keepNewest);expect(rotated).not.toContain("l0");
  expect([entry("1-fresh-1",1,now),entry("1-old-2",3,now)].filter(finishedReadVerdictV1(now,DISK_BOUNDS_V1.readVerdicts,()=>false)).map(row=>row.name)).toEqual(["1-old-2"]);
- const lost=Array.from({length:40},(_,index)=>entry("x"+index,index*24,now));
- const gone=selectExpiredV1(lost,now,DISK_BOUNDS_V1.replicaLost);
- expect(gone).not.toContain("x0");expect(gone).not.toContain("x15");expect(gone).toContain("x39");
 });
 
 test("the sealed code snapshots of the layout before the short one are a registered writer whose root is the obsolete directory of the resilience schema and whose children are all reclaimed after the declared age",()=>{
@@ -378,9 +375,10 @@ test("an inode sweep runs the dependency generations first, ranks are unique and
  expect(spawnedAreas).toEqual(["dependencies","cargo-store"]);
 });
 
-test("the writers that had no bound have one in the registry and in the real writers: waves, footprint logs, read verdicts, staging, the replica's overwritten files, each with a collector that the command `repo cache gc` runs",async()=>{
+test("the writers that had no bound have one in the registry and in the real writers: waves, footprint logs, read verdicts, staging, each with a collector that the command `repo cache gc` runs; the files the replica overwrote have none",async()=>{
  const rows=new Map(DISK_WRITERS_V1.map(item=>[item.id,item]));
- for(const id of ["stale-waves","footprint-logs","read-verdicts","leaked-staging","replica-lost"]){expect(rows.get(id)?.relief).toBe("host");expect(rows.get(id)?.collector).not.toBe("manual");expect(rows.get(id)?.command).toBe("repo cache gc");}
+ for(const id of ["stale-waves","footprint-logs","read-verdicts","leaked-staging"]){expect(rows.get(id)?.relief).toBe("host");expect(rows.get(id)?.collector).not.toBe("manual");expect(rows.get(id)?.command).toBe("repo cache gc");}
+ expect(rows.get("replica-lost")?.collector).toBe("manual");
  const root=fresh(),tmp=join(root,"tmp"),now=Date.now(),old=(now-100*86400000)/1000;
  mkdirSync(join(root,".cache","f","owner-pool-waves"),{recursive:true});mkdirSync(join(root,".cache","f","lost"),{recursive:true});mkdirSync(join(tmp,"semio-footprint"),{recursive:true});
  for(let index=0;index<12;index++){const dir=join(root,".cache","f","owner-pool-waves","wave"+index);mkdirSync(dir);writeFileSync(join(dir,"session.bin"),"x".repeat(9000));const time=old+index*86400;utimesSync(join(dir,"session.bin"),time,time);utimesSync(dir,time,time);}

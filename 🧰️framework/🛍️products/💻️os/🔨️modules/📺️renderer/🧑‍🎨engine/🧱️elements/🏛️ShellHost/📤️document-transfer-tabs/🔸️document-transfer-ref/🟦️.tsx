@@ -1,3 +1,4 @@
+import { trackFileIntakeV1 } from "../../🏁️operation-settle/📥️handoff/intake.ts";
 /** 🔸️ The document transfer ref phase of useDocumentTransferAndTabs. */
 import { onByteFilesUnlistedV1 } from "../📦️archive-byte-references/🟦️.ts";
 import { documentLibraryModeV1, documentViewRoutesV1 } from "../../🗂️local-documents/🚧️library-mode/🟦️.ts";
@@ -43,10 +44,10 @@ import { FRAMEWORK_CHAT_PANEL_ID } from "../../../📌️ChromePanels/🆔️pan
 import { focusAgentApprovalV1 } from "../../../🤖️AgentApprovals/🟦️.tsx";
 import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
 import type { buildScopeState } from "../🔶️scope/🟦️.tsx";
-import { gestureEnterV1, gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
+import { gestureCommandBindingV1, gestureCommandsOfActionsV1, registerGestureCommandSourceV1 } from "../../../🎛️gesture-bar/🟦️.tsx";
 import { captureShortcutDispatchV1, runAfterGestureLanesV1, runAfterReleaseV1 } from "../../🎯️input-ledger/🟦️.ts";
 import { actsOncePerPressV1 } from "../../⏸️held-command/🟦️.ts";
-import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1 } from "../../🛬️natural-file-drop/🟦️.ts";
+import { droppedWindowV1, installNaturalFileDropV1, type NaturalFileHoldV1, type NaturalFilePlacementV1, type NaturalFileTreeV1 } from "../../🛬️natural-file-drop/🟦️.ts";
 import { DROP_OPENING_POLL_MS_V1, droppedFilesHeldV1, droppedOpeningCodeV1, droppedOpeningTextV1, holdDroppedFilesV1, type DroppedDocumentSignalsV1 } from "../../🛬️natural-file-drop/⏳️opening/🟦️.ts";
 import { documentOpeningV1 } from "../../🛟️browser-recovery/🟦️.ts";
 import { NEW_DOCUMENT_COMMAND_V1, offersNewDocumentV1 } from "../../🆕️new-document/🟦️.ts";
@@ -83,6 +84,7 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
   documentTransferRef.current = transfer;
   core.documentTransferRef = documentTransferRef;
   const placeDroppedFilesRef = useRef<NaturalFilePlacementV1>(() => undefined);
+  const directoryScans = useRef(new Map<string, AbortController>());
   useEffect(() => lostGesturesV1.subscribe((notice) => notifyDocumentTransfer(notice, "", notice === "stroke-interrupted" ? "info" : notice === "stroke-lost" ? "error" : "warning")), [notifyDocumentTransfer]);
   placeDroppedFilesRef.current = (files, target, client, tree) => {
     const found = droppedWindowV1(core.scope.rootRef.current, target, activeWindowIdRef.current);
@@ -101,20 +103,49 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
     const owner = resolveOwner();
     if (!owner) return Promise.resolve();
     const { app } = owner;
+    const scanOwner = JSON.stringify([owner.pluginId, app.id, owner.instanceId]);
+    const scans = directoryScans.current;
+    scans.get(scanOwner)?.abort();
     const current = () => {
       const live = resolveOwner();
       return live?.pluginId === owner.pluginId && live.instanceId === owner.instanceId && live.app.id === app.id;
     };
-    const importDroppedFiles = (files: readonly File[], tree?: () => Promise<readonly File[]>) => {
+    const importDroppedFiles = (files: readonly File[], tree?: NaturalFileTreeV1) => {
       const ports: Parameters<typeof importDroppedFilesV1>[3] = { open: (file) => documentTransferRef.current.openNaturalFile(file), dispatch: async (action) => { if (current()) await onAction(action); }, refuse: (name, maximumBytes) => documentTransferRef.current.notifyDocumentTransfer("import-size-limit", name, "error", { maximumBytes }), report: (report) => {
         const text = droppedSetNoticeTextV1(report, uiLocale);
         if (text !== undefined) showTransientNotice(text, "warning", "file-drop.skipped");
       } };
       if (tree === undefined || !takesDroppedSetV1(app)) return importDroppedFilesV1(app, windowId, files, ports);
-      const failed = () => documentTransferRef.current.notifyDocumentTransfer("import-failed", files[0]?.name ?? "", "error");
-      return tree().then((inside) => !current() ? undefined : importDroppedFilesV1(app, windowId, inside, ports) ?? failed(), (error: unknown) => {
-        failed();
-        console.warn("[os-shell] dropped folder reading failed", error);
+      const label = files[0]?.name ?? localizedLabelTextV1({ en: "Dropped folder", de: "Abgelegter Ordner" }, uiLocale);
+      const transfers = documentTransferRef.current;
+      const retired = new AbortController();
+      scans.set(scanOwner, retired);
+      const task = transfers.trackDocumentTransfer(label, owner.pluginId);
+      const signal = AbortSignal.any([task.signal, retired.signal]);
+      const failed = () => transfers.notifyDocumentTransfer("import-failed", label, "error");
+      const discover = async () => {
+        try {
+          return await trackFileIntakeV1(documentTransferRef, { title: label, signal, cancel: task.cancel, phase: "discovering" }, report => tree({
+            signal, progress: count => {
+              if (!current()) { retired.abort(); return; }
+              task.progress(count, null);
+              report(count, null);
+            },
+          }));
+        } catch (error) {
+          if (!current() || retired.signal.aborted || (error instanceof Error && error.name === "AbortError" && !task.signal.aborted)) return;
+          if (task.signal.aborted) transfers.notifyDocumentTransfer("import-cancelled", label, "info");
+          else {
+            failed();
+            console.warn("[os-shell] dropped folder reading failed", error);
+          }
+        } finally {
+          if (scans.get(scanOwner) === retired) scans.delete(scanOwner);
+          task.finish();
+        }
+      };
+      return discover().then(inside => {
+        if (inside && current() && !signal.aborted) return importDroppedFilesV1(app, windowId, inside, ports) ?? failed();
       });
     };
     const ports = mediaClipboardPortsV1(app);
@@ -475,11 +506,14 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
       const submit = captureShortcut(windowId);
       const actions = resolveWindowActions(keyApp, kind).map((action) => ({ id: action.id, label: resolveAppLabel(appLabelsOverlay, "action", action.id, resolveManifestLabel(action.label as LocalizedLabel | string, uiTerminology, uiLocale)) }));
       return gestureCommandsOfActionsV1({ keybindings: bindings, actions }).map((command) => {
-        const bound = bindings.find(binding => binding.action.action === command.actionId && (command.id !== "done" || gestureEnterV1(binding.keys)))?.action ?? { controllerId: keyApp.controllerId, action: command.actionId };
-        return { ...command, run: () => void afterGestureLanes(() => submit({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId } })) };
+        const bound = gestureCommandBindingV1(bindings, command)?.action ?? { controllerId: keyApp.controllerId, action: command.actionId };
+        return { ...command, run: () => {
+          const dispatch = () => afterGestureLanes(() => submit({ ...bound, args: { ...(typeof bound.args === "object" && bound.args !== null ? (bound.args as Record<string, unknown>) : {}), windowId } }));
+          if (command.actionId === "canvasEscape") void dispatch(); else void chainKeyDispatch(dispatch);
+        } };
       });
     }, core.scope.rootRef);
-  }, [session, focusedApp, appLabelsOverlay, uiTerminology, uiLocale, captureShortcut, afterGestureLanes, core.scope.rootRef, bindings, mountedWindows]);
+  }, [session, focusedApp, appLabelsOverlay, uiTerminology, uiLocale, captureShortcut, afterGestureLanes, chainKeyDispatch, core.scope.rootRef, bindings, mountedWindows]);
   useEffect(() => {
     const forget = spaceTap.cancel;
     const onKeyUp = (event: globalThis.KeyboardEvent) => {
@@ -571,7 +605,8 @@ export function useDocumentTransferRefState({ openKeptFile, returnToProgram, exp
   const activeRightPanelTab = focusedApp?.panelTabs.find((tab) => panelAnchorForGroup(tab.group) === "top-right");
   const activePanelTabId = panel?.activePanelTab ?? (activeRightPanelTab ? panelTabKindId(activeRightPanelTab.kind) : undefined) ?? (focusedApp?.panelTabs[0] ? panelTabKindId(focusedApp.panelTabs[0].kind) : undefined);
   const currentDocumentId = currentDocumentRuntimeKey === null ? null : openDocumentSessionsRef.current.get(currentDocumentRuntimeKey)?.documentId ?? null;
-  const untitledName = core.localDataDir && offersNewDocumentV1(focusedApp) ? localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, uiLocale) : null;
-  const currentDocument = { id: currentDocumentId, name: currentDocumentNameV1(core.localCatalog.documents, currentDocumentId, untitledName) };
+  const untitledName = localizedLabelTextV1(NEW_DOCUMENT_COMMAND_V1.untitled, uiLocale);
+  const canKeepUnlisted = Boolean(core.localDataDir) && offersNewDocumentV1(focusedApp);
+  const currentDocument = { id: currentDocumentId, name: currentDocumentNameV1(core.localCatalog.documents, currentDocumentId, untitledName, canKeepUnlisted) };
   return { documentsView, setDocumentsView, currentDocument, focusedBrowserActorPanels, revealAgentApproval, currentDocumentRuntimeKey, currentLocalDocumentOwner, currentBrowserActorUi };
 }

@@ -1,0 +1,35 @@
+[
+  {
+    "id": "missing",
+    "files": [],
+    "selector": "a",
+    "result": "refuse"
+  },
+  {
+    "id": "one",
+    "files": [
+      "a"
+    ],
+    "selector": "a",
+    "result": "deliver"
+  },
+  {
+    "id": "unrelated",
+    "files": [
+      "a",
+      "b"
+    ],
+    "selector": "a",
+    "result": "deliver"
+  },
+  {
+    "id": "duplicate",
+    "files": [
+      "a",
+      "b",
+      "a"
+    ],
+    "selector": "a",
+    "result": "refuse"
+  }
+]

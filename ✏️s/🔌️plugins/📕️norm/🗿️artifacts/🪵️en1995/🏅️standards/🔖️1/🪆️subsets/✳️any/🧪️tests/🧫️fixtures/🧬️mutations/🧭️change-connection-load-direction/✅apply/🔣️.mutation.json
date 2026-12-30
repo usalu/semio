@@ -1,0 +1,6 @@
+{
+  "ChangeConnectionLoadDirection": {
+    "connectionId": "conn-C1",
+    "newValue": "alongGrain"
+  }
+}

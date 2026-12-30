@@ -1,0 +1,7 @@
+# Finite Vite custody rerecovery
+
+The live distribution script and shared Vite release configuration lost their finite DWG method and build-channel wiring again before the active release took its cut. Restored the previously verified received-build method from the replica lost record into the current distribution script, preserving its newer local-site changes. Restored Vite build-channel selection, the cut-qualified session fingerprint and projection, variant component selection and cut-qualified artifact copy; the build-owner export was restored. The local-site virtual aliases now use the selected session directory, avoiding the otherwise undefined sessionRoot while retaining the local-site selection.
+
+Repository-registered focused Bun run 20261227T035406630Z-50508-7whz7w passed 12 tests and 144 assertions covering both wiring checks, prepared engine routing and the independent session fingerprint checks. Direct module imports passed in run 20261227T035449859Z-54112-3c1mca. The three touched sources were claimed for coordination and the live method and channel were rechecked after the tests. These checks do not prove an actual release compile or publication.
+
+The adjacent local-site selection passed workspace where the helper requires the managed products root. Corrected it using the existing partition owner. A focused wiring regression failed before the fix (20261227T035550096Z-58862-5i1cea) and passed with the finite/session checks afterward (20261227T035603331Z-60094-2nlz0y; 5 tests, 19 assertions).

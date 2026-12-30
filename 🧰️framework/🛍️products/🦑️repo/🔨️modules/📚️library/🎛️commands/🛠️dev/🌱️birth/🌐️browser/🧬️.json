@@ -5,6 +5,63 @@
     "release"
   ],
   "defaultMode": "prototype",
+  "$defs": {
+    "LocalBundleSelectionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "variant",
+        "mode"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "variant": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+          "maxLength": 64
+        },
+        "mode": {
+          "const": "release"
+        }
+      }
+    },
+    "PreparedEnergySiteSelectionV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "destination",
+        "descriptors"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!--).+"
+        },
+        "descriptors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^(?!--).+"
+          }
+        },
+        "previous": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?!--).+"
+        }
+      }
+    }
+  },
   "routes": {
     "browser-assets": {
       "length": 3,

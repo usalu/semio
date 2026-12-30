@@ -1,0 +1,68 @@
+diff --git a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧾️receipt/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧾️receipt/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧾️receipt/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️decode/🧾️receipt/🧪️tests/🦀️.rs
+@@ -76,3 +76,64 @@
+ close(JsonSourceCursor::from_grammar(source,grammar),closing,maximum_turns);
+ }
+ }
++
++#[test]
++fn contiguous_json_grammar_progress_and_cancelled_prefixes_keep_the_original_source() {
++    crate::warm();
++    let law: serde_json::Value = serde_json::from_str(crate::text("📥️decode/🧾️receipt/🧪️tests/🧫️fixtures/⚠️frontier.json")).unwrap();
++    let grant = RetainedCloneGrant { maximum_items: 8, maximum_copy_bytes: 65536, maximum_capacity_bytes: 65536, maximum_release_bytes: 65536, maximum_depth: 256 };
++    let close_grant = RetainedCloneGrant { maximum_items: 1, ..grant };
++    let maximum = law["maximumTurns"].as_u64().unwrap();
++    let scalar = law["sources"][0].as_str().unwrap();
++    let long = format!("[{}]", vec![scalar; 64].join(","));
++    for source in [long.as_str()] {
++        let oracle: serde_json::Value = serde_json::from_str(source).unwrap();
++        for cut in [0usize, 1, 4, 7, usize::MAX] {
++            let pointer = source.as_ptr();
++            let mut parser = JsonGrammarCursor::<DslValue>::new(JsonMemberPolicy::Reject);
++            let accepts = Cell::new(true);
++            let mut accepted = |_| accepts.get();
++            let mut control = semio_framework_value_native_owned::native_decoding::NativeDecodeControl::new_retained(&mut accepted);
++            let mut output = None;
++            let mut previous = (0, 0);
++            for turn in 0..maximum {
++                if turn as usize == cut { break }
++                let result = crate::fx(grant, |effect| parser.step_owned_source(source.as_bytes(), 8, &mut control, effect));
++                assert_eq!(source.as_ptr(), pointer);
++                assert!(parser.position() >= previous.0 && parser.validated_position() >= previous.1);
++                assert!(parser.last_turn_work() <= 8);
++                assert!(parser.normal_step_progress().fits(grant));
++                previous = (parser.position(), parser.validated_position());
++                if let Some(value) = result.unwrap() { output = Some(value); break }
++            }
++            if cut != usize::MAX {
++                assert!(output.is_none(), "cut must precede completion");
++                if cut > 0 { assert!(previous.1 > 0); }
++                accepts.set(false);
++                let canceled = crate::fx(grant, |effect| parser.step_owned_source(source.as_bytes(), 8, &mut control, effect)).unwrap_err();
++                assert!(matches!(&canceled, JsonError::Native(error) if error.kind() == ValueRefusalKind::Canceled));
++                assert_eq!((parser.position(), parser.validated_position()), previous);
++                let mut incoming = Some(canceled);
++                let mut owner = Some(crate::fx(close_grant, |effect| semio_framework_value::admit_owned_retirement(&mut incoming, effect)).result.unwrap().unwrap().0);
++                assert!(incoming.is_none());
++                for _ in 0..maximum { if owner.is_none() { break } crate::fp(close_grant, |effect| semio_framework_value::close_factory_ticket(&mut owner, close_grant.maximum_copy_bytes, effect)).result.unwrap(); }
++                assert!(owner.is_none());
++            }
++            if cut == usize::MAX {
++                let value = output.as_ref().expect("full original input completes");
++                assert_eq!(serde_json::from_str::<serde_json::Value>(&to_json_string(value)).unwrap(), oracle);
++            }
++            close(JsonSourceCursor::from_grammar(source, parser), close_grant, maximum);
++            if let Some(value) = output {
++                let mut incoming = Some(value);
++                let mut owner = Some(crate::fx(close_grant, |effect| semio_framework_value::admit_owned_retirement(&mut incoming, effect)).result.unwrap().unwrap().0);
++                assert!(incoming.is_none());
++                for _ in 0..maximum {
++                    if owner.is_none() { break }
++                    crate::fp(close_grant, |effect| semio_framework_value::close_factory_ticket(&mut owner, close_grant.maximum_copy_bytes, effect)).result.unwrap();
++                }
++                assert!(owner.is_none());
++            }
++        }
++    }
++}

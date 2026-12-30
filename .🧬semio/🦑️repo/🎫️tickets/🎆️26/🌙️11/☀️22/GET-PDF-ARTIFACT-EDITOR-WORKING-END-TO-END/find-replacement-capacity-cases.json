@@ -1,0 +1,85 @@
+[
+  {
+    "name": "single exact UTF8 byte ceiling",
+    "text": "A猫B",
+    "query": "猫",
+    "replacement": "😀",
+    "limit": 6,
+    "only": 1,
+    "want": "A😀B"
+  },
+  {
+    "name": "one byte below total with tail",
+    "text": "A猫B",
+    "query": "猫",
+    "replacement": "😀",
+    "limit": 5,
+    "only": 1,
+    "refused": true
+  },
+  {
+    "name": "complete shrink to zero",
+    "text": "aaaa",
+    "query": "aa",
+    "replacement": "",
+    "limit": 0,
+    "want": ""
+  },
+  {
+    "name": "preserved gaps use budget",
+    "text": "a-a",
+    "query": "a",
+    "replacement": "猫",
+    "limit": 6,
+    "refused": true
+  },
+  {
+    "name": "exact multiple runs",
+    "text": "a-a",
+    "query": "a",
+    "replacement": "猫",
+    "limit": 7,
+    "want": "猫-猫"
+  },
+  {
+    "name": "overlapping next row uses disjoint replacement",
+    "text": "aaaaa",
+    "query": "aa",
+    "replacement": "x",
+    "limit": 3,
+    "want": "xxa"
+  },
+  {
+    "name": "no hit remains distinct from cap rejection",
+    "text": "abc",
+    "query": "z",
+    "replacement": "long",
+    "limit": 0,
+    "want": null
+  },
+  {
+    "name": "past-end selected hit remains distinct",
+    "text": "abc",
+    "query": "b",
+    "replacement": "long",
+    "limit": 0,
+    "only": 2,
+    "want": null
+  },
+  {
+    "name": "an over-ceiling unchanged output fails materialization",
+    "text": "abc",
+    "query": "b",
+    "replacement": "b",
+    "limit": 2,
+    "refused": true
+  },
+  {
+    "name": "rounded growth stays under capacity",
+    "text": "aaaaaaaa",
+    "query": "a",
+    "replacement": "猫",
+    "limit": 24,
+    "want": "猫猫猫猫猫猫猫猫"
+  }
+]

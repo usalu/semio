@@ -11,6 +11,4 @@ pub struct LowpolyPresence {
     pub world_camera_target: [f64; 3],
     #[state(presence)]
     pub world_camera_fov: f64,
-    #[state(presence)]
-    pub paint_utility: String,
 }

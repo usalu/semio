@@ -1,0 +1,20 @@
+[
+  {
+    "writer": "saved",
+    "blocked": false,
+    "failure": null,
+    "followerPending": 0
+  },
+  {
+    "writer": "pending",
+    "blocked": true,
+    "failure": null,
+    "followerPending": 0
+  },
+  {
+    "writer": "failed",
+    "blocked": true,
+    "failure": "write-not-confirmed",
+    "followerPending": 0
+  }
+]

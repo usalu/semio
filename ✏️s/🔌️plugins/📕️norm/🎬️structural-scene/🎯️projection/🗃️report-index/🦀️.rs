@@ -94,6 +94,11 @@ impl ReportIndex {
         &self.summary
     }
 
+    /// 🧺️ Every indexed row by subject, without a copy.
+    pub fn rows(&self) -> impl Iterator<Item = &CheckResult> {
+        self.slots.values().flat_map(|slot| slot.rows.iter())
+    }
+
     /// 🧾️ The full report again, rows in report order.
     pub fn report(&self) -> CheckReport {
         CheckReport { summary: self.summary.clone(), checks: Self::ordered(self.slots.values()) }

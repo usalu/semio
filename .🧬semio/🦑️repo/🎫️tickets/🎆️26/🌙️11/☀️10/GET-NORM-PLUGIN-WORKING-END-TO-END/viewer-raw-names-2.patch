@@ -1,0 +1,26 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs	2026-12-25 11:50:14
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs	2026-12-25 11:50:14
+@@ -84,7 +84,7 @@
+ 
+     pub fn naming(&self, check: CheckBuilder, needs: &[Need], reason: LocalizedCopy) -> CheckBuilder {
+         let open: Vec<&Need> = needs.iter().filter(|need| !need.given).collect();
+-        let list = |label: fn(&Need) -> &'static str| open.iter().map(|need| format!("{} ({})", label(need), need.path.rsplit_once("[id=").map_or("", |(_, id)| id.split(']').next().unwrap_or(id)))).collect::<Vec<_>>().join(", ");
++        let list = |label: fn(&Need) -> &'static str| open.iter().map(|need| format!("{}{}", label(need), need.path.rsplit_once("[id=").map_or_else(String::new, |(_, id)| format!(" ({})", id.split(']').next().unwrap_or(id))))).collect::<Vec<_>>().join(", ");
+         let check = check.explanation(loc(&format!("{}: {}.", reason.en, list(|need| need.en)), &format!("{}: {}.", reason.de, list(|need| need.de))));
+         open.iter().fold(check, |check, need| check.remedy(Remedy::advisory(self.subject(&need.path), loc(&format!("Enter: {}.", need.en), &format!("Eingeben: {}.", need.de)))))
+     }
+diff -ru a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs	2026-12-25 11:50:14
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs	2026-12-25 11:50:14
+@@ -14,8 +14,8 @@
+ 
+ /// 🧩️ An empty field whose value is favourable or has no source; the row names the field to enter.
+ pub fn missing_entry(path: String, label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> StandIn {
+-    let subject = path.rsplit_once("[id=").map_or("", |(_, id)| id.trim_end_matches(']'));
+-    let open = open_because((&format!("this entry is missing: {} ({subject})", label.0), &format!("diese Eingabe fehlt: {} ({subject})", label.1)));
++    let subject = path.rsplit_once("[id=").map_or_else(String::new, |(_, id)| format!(" ({})", id.trim_end_matches(']')));
++    let open = open_because((&format!("this entry is missing: {}{subject}", label.0), &format!("diese Eingabe fehlt: {}{subject}", label.1)));
+     StandIn { note: value_note(label, value, basis), open, entry: Some((path, loc(label.0, label.1))) }
+ }
+ 

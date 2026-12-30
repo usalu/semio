@@ -18,5 +18,5 @@ path = "../../🦀️.rs"
 [dependencies]
 semio-s-artifact-norm-en1995-model = { workspace = true }
 semio-s-artifact-norm-en1995-mutations = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 

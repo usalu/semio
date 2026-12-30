@@ -1,0 +1,15 @@
+# Preview-only authored linear-placement fallback
+
+The guarded portable candidate `ifc-linear-fallback-overlay.ts` exports `geometrySource`, `appSource`, `geometry`, `app`, `pins` and `register`. It operates only at the represented-product extraction call site. The original placement traversal and placement-validity/authoring authority remain unchanged. The candidate requires an explicit parent placement accepted by existing bounded traversal, a simple declared linear placement and point-by-distance axis, and a valid authored 3D Cartesian fallback. It composes the existing parent and axis, rejects unstable near-parallel axes and nonfinite or singular results, preserves existing geometry and shared value grants, and checkpoints cancellation. It does not evaluate the alignment or assert equivalence of authored fallback to it.
+
+Each represented product using this route receives warning `geometry.linear-placement-fallback` with [product ID, linear placement ID, Cartesian axis ID]. EN/DE text states that the authored fallback is not independently verified. A missing or malformed fallback, missing/unresolved parent, cyclic parent or degenerate axes retain refusal.
+
+The standalone transforms are preimage pinned:
+- geometry `2e9ce30166f6322e228458fab65846eb8fc9f0636208d2ea6319ad608074fd7d` → `d9bdc6cb15e04c88780aa573911b5112515823fc26b5ca650c6ee9ca460fdc0e`
+- app `c56fb91d4cb7291ee60e5aa62809a25ec9c20271368299aa269ec064cd759782` → `e559f69769e789b2a23a1127e1a655e2d68a4ac78d1c0f8c42f10d1c3c066094`
+
+Virtual strict TypeScript passed `20261229T174322308Z-16524-fek1jo`. Baseline failed the real fixture finding `20261229T174039264Z-24185-z4ruuh`. The candidate passed the expanded neutral-schema, actual fixture, Three.js transformed vertex, nonidentity parent, invalid/missing/degenerate/cyclic placements, shared grant, cancellation, unchanged snapshot and source file hash tests: 5 tests / 35 assertions `20261229T174403987Z-39513-n8xbzi`. A standalone analytic straight and level calculation independently verifies #3020, as documented in `ifc-linear-signal-placement-audit.md`; no computed-placement claim is made for other stations. IfcOpenShell 0.8.4 independently decoded the authored Cartesian axis and parent, but did not evaluate this product's linear frame in its geometry backend.
+
+The actual official source has 25 placements accepted, zero refused, 25 distinct fallback products with a rendered mesh and 33 meshes (`20261229T174613211Z-11228-0qb1ss`). It still has 28 unsupported-item and 33 style-unsupported findings: a product with one rendered mesh is not necessarily rendered in full.
+
+A virtual eight-file package with inventory `de413d84167b51a03295b910fa89c446d1bfbde9e79c860a09b34c4e86226574` passed Chromium `20261229T174537439Z-91480-62tkmu`: focus #3020 produces 343 selected pixels, localized warning includes #3020, #3021 and #6303, and downloaded bytes exactly match the official input. The original app preimage subsequently changed due to independent R218 work; compose and pin the final app source anew. No ordinary source was written.

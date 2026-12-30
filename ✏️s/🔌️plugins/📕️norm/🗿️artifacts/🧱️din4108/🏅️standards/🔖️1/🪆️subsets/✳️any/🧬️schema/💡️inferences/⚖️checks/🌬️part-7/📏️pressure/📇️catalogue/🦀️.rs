@@ -56,7 +56,7 @@ impl CaseCatalogue for Din4108PressureCases {
                 .status(if passes { CheckStatus::Pass } else { CheckStatus::Fail })
                 .explanation(LocalizedCopy::new(
                     &format!("Measured {measured:.2} m³/h against the {paragraph} maximum of {:.2} m³/h. Both pressure directions must meet the limit.", result.limit_m3_h),
-                    &format!("Gemessen {measured:.2} m³/h gegenüber dem Höchstwert nach {paragraph} von {:.2} m³/h. Beide Druckrichtungen müssen den Grenzwert einhalten.", result.limit_m3_h),
+                    &format!("Gemessen {} m³/h gegenüber dem Höchstwert nach {paragraph} von {} m³/h. Beide Druckrichtungen müssen den Grenzwert einhalten.", semio_s_plugin_norm_compliance::german_number(format_args!("{measured:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", result.limit_m3_h))),
                 ));
             if passes {
                 return assessment.build();

@@ -187,7 +187,8 @@ impl<'ctx> ChromeViewCtx<'ctx> {
                 self.input.right_click = RightClickState { pending: true, x, y, engagement: false };
                 return Ok(());
             }
-            if let Some(suggestions) = self.input.world3d_suggestions_request(x, y, self.surfaces, input.modifiers.alt) {
+            let suggestions_owned = self.input.retained_context_menu_window(x, y).is_some_and(|(id, _)| self.dock.window_declares_action(self.docs, self.plugins, &id, "openVortexSuggestions"));
+            if let Some(suggestions) = suggestions_owned.then(|| self.input.world3d_suggestions_request(x, y, self.surfaces, input.modifiers.alt)).flatten() {
                 if let Some(action) = suggestions {
                     self.as_actions().dispatch_action(action).await?;
                 }

@@ -10,7 +10,7 @@ extern crate semio_s_plugin_norm_structural_scene as scene;
 
 use members::kit::Out;
 use members::layout::Layout;
-use members::{accidental, cases, collections, dynamics, envelope, gravity, handles, kit, layout, silo, thermal_fire, wave3, wave3_rows, wind, Ctx, SceneInput};
+use members::{accidental, cases, collections, envelope, gravity, handles, kit, layout, rail_silo, silo, thermal_fire, wave3, wave3_rows, wind, Ctx, SceneInput};
 use scene::projection::{Fragment, Part};
 
 #[path = "../🌉️traffic/🦀️.rs"]
@@ -21,9 +21,11 @@ pub mod snow;
 pub mod deflection;
 #[path = "../🚁hazards/🦀️.rs"]
 pub mod hazards;
+#[path = "../📌️marks/🦀️.rs"]
+pub mod marks;
 
 /// 🧩️ The part of the scene of `input` that belongs to `part`: every scene entity is owned by one snapshot row or one global entity (`kit::global`), and each module emits only what its guard `Out::own` lets through.
-pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
+pub fn fragment(input: &SceneInput<'_>, part: Part<'_>) -> Fragment {
     let layout = Layout::of(input.document, input.placements);
     let ctx = Ctx { input, layout: &layout };
     let mut out = Out::scoped(part);
@@ -62,8 +64,12 @@ pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     wave3_rows::support_collisions(&ctx, &mut out);
     wave3_rows::local_fires(&ctx, &mut out);
     wave3_rows::snow_guards(&ctx, &mut out);
+    rail_silo::derailments(&ctx, &mut out);
+    rail_silo::load_groups(&ctx, &mut out);
+    rail_silo::dust_explosions(&ctx, &mut out);
     deflection::project(&ctx, &mut out);
     cases::project(&ctx, &mut out);
+    marks::project(&ctx, part, &mut out);
     scene::projection_kit::highlight_owners(out.into_fragment(), input.report, part)
 }
 

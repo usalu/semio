@@ -1,0 +1,7 @@
+# Renderer neutral fixtures and surface accessibility
+
+The requested activation, localized stall, editor controls and trace switch fixture paths were absent from the live tree and every retained cut under /Users/ueli/.l/3f08/c. They were reconstructed from their current consuming laws, not claimed as recovered originals. The separately missing focus-handoff fixture was likewise reconstructed from its consumer, covering focus transfer in both directions and preservation of external focus.
+
+The focused run 20261228T090326712Z-44356-xet0q0 passed 41 command-stall, type-ahead and hop-trace tests, using existing Testing Library, Vitest fake timers and User Timing spy as independent oracles. Surface focus initially exposed real modifier/repeat activation, nested custody, hidden focus target, focus priority and visible focus defects. The table owner exposed the same activation defect. The shell, table and style owners now implement the existing laws. Surface tests pass 32/32 (20261228T090606076Z-52726-ddx19i); mounted table activation cases pass 9/9 (20261228T090606076Z-52725-8ucs8m).
+
+The broader mounted windowed table group initially passed 24 and failed one (20261228T090632017Z-54273-l4zpmf). That test asserted that the ARIA grid itself had the scroll slot, while the actual owner puts it on the nested rowgroup; its mock consequently also targeted the wrong element. Correcting the test to address the real scroller retained its existing action and report assertions. The group now passes 25/25 (20261228T090719517Z-56828-46nm53).

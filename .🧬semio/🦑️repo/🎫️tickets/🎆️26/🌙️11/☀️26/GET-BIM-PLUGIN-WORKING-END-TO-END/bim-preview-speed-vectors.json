@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "house visible",
+      "model": "house",
+      "actions": {
+        "wallPreview.plan": {
+          "count": 3,
+          "withoutVisibleChange": 1
+        }
+      },
+      "expected": "pass"
+    },
+    {
+      "name": "office invisible",
+      "model": "office",
+      "actions": {
+        "wallPreview.plan": {
+          "count": 0,
+          "withoutVisibleChange": 8
+        }
+      },
+      "expected": "no-visible-preview"
+    },
+    {
+      "name": "house missing",
+      "model": "house",
+      "actions": {},
+      "expected": "instrumentation-unavailable"
+    },
+    {
+      "name": "bad count",
+      "model": "office",
+      "actions": {
+        "wallPreview.plan": {
+          "count": -1,
+          "withoutVisibleChange": 0
+        }
+      },
+      "expected": "instrumentation-unavailable"
+    },
+    {
+      "name": "empty exempt",
+      "model": "empty",
+      "actions": {},
+      "expected": "not-applicable"
+    }
+  ]
+}

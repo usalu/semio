@@ -4,11 +4,14 @@ use super::*;
 use super::model_window::actions as gestures;
 #[path = "../🧮️native-extent/🦀️.rs"]
 mod native_extent;
+#[path = "📤️json/🦀️.rs"]
+mod json;
 use native_extent::native_tree_extent;
 
 //#region 🧵️RetainedCommands
 const ENERGY_MODEL_RETAINED_PAYLOAD_SCHEMA: &str = "energy.model.tool-command.v1";
 pub(super) const ENERGY_MODEL_RETAINED_RAW_BYTES: usize = 262_144;
+pub(super) const ENERGY_MODEL_OUTPUT_BYTES: usize = 32 * 1024 * 1024;
 /// 🧮️ One retained work item covers one whole-model edit.
 pub(super) const ENERGY_MODEL_RETAINED_WORK_ITEMS: usize = 65_536;
 /// 📏️ The nodes and text bytes of a document one command may read, about 1,400 furnished zones: an edit builds only the
@@ -16,7 +19,7 @@ pub(super) const ENERGY_MODEL_RETAINED_WORK_ITEMS: usize = 65_536;
 pub(super) const ENERGY_MODEL_EXTENT_ITEMS: usize = 4_194_304;
 
 pub(super) fn energy_model_contract() -> ToolExecutionContract {
-    ToolExecutionContract::bounded_first_step(ENERGY_MODEL_RETAINED_RAW_BYTES, ENERGY_MODEL_RETAINED_WORK_ITEMS, 1, 262_144, 7_500)
+    ToolExecutionContract::bounded_first_step(ENERGY_MODEL_RETAINED_RAW_BYTES, ENERGY_MODEL_RETAINED_WORK_ITEMS, 128, ENERGY_MODEL_OUTPUT_BYTES, 7_500)
 }
 
 /// ⛔️ Refuses a first step whose document is larger than the declared retained extent, so an

@@ -57,6 +57,19 @@ def characteristic(values, lowest, readings):
     return dict(n=n, readings=readings, method="cautious", mean=float(v.mean()), variation=0.0, kn=0.0, characteristic=float(lowest))
 
 
+def usable(doc, kind, reading, parameter):
+    """🕳️ Whether a reading gives a value of the parameter: a positive net cone resistance for c_u, a positive reading under a positive effective stress for phi'."""
+    total, eff = stresses(doc, reading["depth"])
+    return reading["measurement"] > total if parameter == "undrainedStrength" else reading["measurement"] > 0 and eff > 0
+
+
+def unusable(doc, layer_id, parameter):
+    """🕳️ The readings of the layer that should give the parameter and do not."""
+    layer = next(l for l in doc["layers"] if l["id"] == layer_id)
+    kinds = ("cpt",) if parameter == "undrainedStrength" else ("cpt", "spt")
+    return [(inv["id"], r["id"]) for inv in doc["investigations"] if inv["kind"] in kinds for r in inv["readings"] if layer["depthTop"] <= r["depth"] < layer["depthBottom"] and not usable(doc, inv["kind"], r, parameter)]
+
+
 def derive(doc, layer_id, parameter):
     layer = next(l for l in doc["layers"] if l["id"] == layer_id)
     per_sounding = registry_row("ndp.en1997.2.characteristic-samples-per-sounding", doc["annex"])
@@ -64,13 +77,12 @@ def derive(doc, layer_id, parameter):
     for inv in doc["investigations"]:
         values = []
         for r in inv["readings"]:
-            if not (layer["depthTop"] <= r["depth"] < layer["depthBottom"]):
+            if not (layer["depthTop"] <= r["depth"] < layer["depthBottom"]) or inv["kind"] == "borehole" or not usable(doc, inv["kind"], r, parameter):
                 continue
             total, eff = stresses(doc, r["depth"])
             if parameter == "undrainedStrength" and inv["kind"] == "cpt":
                 nkt = layer["cptNkt"] if layer["cptNkt"] > 0 else registry_nkt(doc["annex"])
-                if r["measurement"] - total > 0:
-                    values.append((r["depth"], (r["measurement"] - total) / nkt))
+                values.append((r["depth"], (r["measurement"] - total) / nkt))
             if parameter == "frictionAngle" and inv["kind"] == "spt":
                 n1 = r["measurement"] * min(np.sqrt(100000.0 / eff), 1.7)
                 values.append((r["depth"], np.sqrt(20.0 * n1) + 20.0))

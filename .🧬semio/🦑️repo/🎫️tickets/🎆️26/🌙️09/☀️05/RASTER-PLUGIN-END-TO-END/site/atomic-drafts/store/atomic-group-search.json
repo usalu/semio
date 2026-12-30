@@ -1,0 +1,356 @@
+{
+  "cases": [
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "exact",
+      "expected": "provisional"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k0",
+          "authoredId": "other",
+          "rows": [
+            "m1"
+          ]
+        },
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "other-edit",
+      "expected": "provisional"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-2",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "unrelated-generation",
+      "expected": "unavailable"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        },
+        {
+          "key": "k2",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "ambiguous",
+      "expected": "unavailable"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "omitted",
+      "expected": "unavailable"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3",
+            "m4"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "extra",
+      "expected": "unavailable"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m2",
+            "m1",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": null,
+      "id": "reordered",
+      "expected": "unavailable"
+    },
+    {
+      "scope": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "current": {
+        "issuance": "ledger-1",
+        "authority": "authority-1",
+        "revision": "rev-1",
+        "inspection": "inspection-1",
+        "instance": "instance-1",
+        "generation": "generation-1",
+        "document": "document-1",
+        "schema": "schema-1"
+      },
+      "authoredId": "edit-1",
+      "original": [
+        "m1",
+        "m2",
+        "m3"
+      ],
+      "candidates": [
+        {
+          "key": "k1",
+          "authoredId": "edit-1",
+          "rows": [
+            "m1",
+            "m2",
+            "m3"
+          ]
+        }
+      ],
+      "cancelAfter": 2,
+      "id": "cancel-mid-read",
+      "expected": "unavailable"
+    }
+  ]
+}

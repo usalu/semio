@@ -10,15 +10,17 @@ pub fn runs_of<'a>(runs: &'a [WeldRun], member_id: &str) -> Vec<&'a WeldRun> {
     runs.iter().filter(|r| r.member_id == member_id).collect()
 }
 
-/// 🧵️ HAZ extent b_haz per side of one run [m]: the override when positive, else the §6.1.6.3 step value of the plate thickness times 1.5 for TIG and 1.33 in a T-junction.
-pub fn haz_extent(run: &WeldRun, thickness: f64) -> f64 {
-    if run.haz_extent > 0.0 { return run.haz_extent; }
-    let process = if run.process == semio_s_artifact_norm_en1999_model::WeldProcess::Tig { 1.5 } else { 1.0 };
-    let junction = if run.t_junction { 1.33 } else { 1.0 };
-    part_1_1::haz_width(thickness) * process * junction
+/// 🧵️ HAZ extent b_haz per side of one run by the rule [m]: the §6.1.6.3 step value of the plate thickness times [`part_1_1::haz_factor`].
+pub fn haz_table_extent(run: &WeldRun, thickness: f64) -> f64 {
+    part_1_1::haz_width(thickness) * part_1_1::haz_factor(run.process, run.t_junction)
 }
 
-/// 🧵️ The b_haz overrides [m] the runs declare per plate element (the widest positive `hazExtent` of the runs on that element) for the section strips of the member checks.
+/// 🧵️ HAZ extent b_haz per side of one run [m]: the wider of [`haz_table_extent`] and the entered extent, so an entry never narrows the zone.
+pub fn haz_extent(run: &WeldRun, thickness: f64) -> f64 {
+    haz_table_extent(run, thickness).max(run.haz_extent)
+}
+
+/// 🧵️ The b_haz entries [m] the runs declare per plate element (the widest positive `hazExtent` of the runs on that element) for the section strips of the member checks.
 pub fn haz_overrides(runs: &[&WeldRun]) -> Vec<(String, f64)> {
     let mut out: Vec<(String, f64)> = Vec::new();
     for run in runs.iter().filter(|r| r.haz_extent > 0.0 && r.haz_extent.is_finite()) {
@@ -89,8 +91,18 @@ pub fn check_run(doc: &En1999Snapshot, run: &WeldRun) -> Vec<CheckResult> {
         let (field, current, required) = if finite && span_end > length + 1e-9 && run.direction != semio_s_artifact_norm_en1999_model::WeldDirection::Transverse { ("length", run.length, (length - run.start).max(0.0)) } else if finite && span_end > length + 1e-9 { ("start", run.start, length) } else if finite { ("offset", run.offset, element.map_or(0.0, |e| e.width)) } else { ("length", run.length, 0.0) };
         out.push(refusal(doc, run, "geometry", field, ("Weld run geometry", "Nahtgeometrie"),
             format!("Weld run '{}' must lie on its member and plate element with finite non-negative values (start {:.3} m, length {:.3} m, offset {:.4} m).", run.id, run.start, run.length, run.offset),
-            format!("Schweißnaht '{}' muss auf Bauteil und Blechelement liegen und endliche, nichtnegative Werte haben (Anfang {:.3} m, Länge {:.3} m, Lage {:.4} m).", run.id, run.start, run.length, run.offset),
+            format!("Schweißnaht '{}' muss auf Bauteil und Blechelement liegen und endliche, nichtnegative Werte haben (Anfang {} m, Länge {} m, Lage {} m).", run.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", run.start)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", run.length)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", run.offset))),
             Remedy::at_most(subject(field), q_length(current), q_length(required), loc("Shorten the run or move it back onto the member and element.", "Naht kürzen oder zurück auf Bauteil und Blechelement legen."))));
+    }
+    if run.start == 0.0 && run.direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse {
+        out.push(CheckResult::assess(format!("en1999.ref.weldrun.position.{}", run.id), "DIN EN 1999-1-1", clause("6.3.3.3"), subject("start"), loc("Position of the transverse weld", "Lage der Quernaht"))
+            .status(CheckStatus::UnverifiedBasis)
+            .explanation(loc(
+                &format!("The position x_s of the transverse run '{}' is 0, so the weld lies at the member end and does not reduce the buckling resistance (ω_x = 1). Zero may be meant or forgotten.", run.id),
+                &format!("Die Lage x_s der Quernaht '{}' ist 0, daher liegt die Naht am Bauteilende und mindert die Knicktragfähigkeit nicht (ω_x = 1). Null kann gemeint oder vergessen sein.", run.id)))
+            .annex(doc.annex)
+            .remedy(Remedy::advisory(subject("start"), loc("Enter the position x_s of the weld along the member, or verify separately that zero is meant.", "Lage x_s der Naht entlang des Bauteils eingeben oder gesondert nachweisen, dass null gemeint ist.")))
+            .build());
     }
     if !(run.throat > 0.0) {
         out.push(refusal(doc, run, "throat", "throat", ("Weld throat", "Kehlnahtdicke"),
@@ -98,27 +110,17 @@ pub fn check_run(doc: &En1999Snapshot, run: &WeldRun) -> Vec<CheckResult> {
             Remedy::at_least(subject("throat"), q_length(run.throat), q_length(0.003), loc("Give the weld a throat of at least 3 mm.", "Naht mit einer Kehlnahtdicke von mindestens 3 mm versehen."))));
     }
     if let (Some(el), true) = (element, finite) {
+        let table = haz_table_extent(run, el.thickness);
         let b_haz = haz_extent(run, el.thickness);
+        let entry = if run.haz_extent > 0.0 { (format!(" (entered {:.1} mm, §6.1.6.3 {:.1} mm, the wider governs)", run.haz_extent * 1e3, table * 1e3), format!(" (eingegeben {} mm, §6.1.6.3 {} mm, der größere Wert ist maßgebend)", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", run.haz_extent * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", table * 1e3)))) } else { (String::new(), String::new()) };
         let reach = if run.direction == semio_s_artifact_norm_en1999_model::WeldDirection::Transverse { el.width } else { 2.0 * b_haz };
-        let mut c = CheckResult::assess(format!("en1999.6.1.6.haz.{}", run.id), "DIN EN 1999-1-1", clause("6.1.6"), subject("hazExtent"), loc("HAZ extent of the weld run (§6.1.6.3)", "WEZ-Ausdehnung der Naht (§6.1.6.3)"))
+        let c = CheckResult::assess(format!("en1999.6.1.6.haz.{}", run.id), "DIN EN 1999-1-1", clause("6.1.6"), subject("hazExtent"), loc("HAZ extent of the weld run (§6.1.6.3)", "WEZ-Ausdehnung der Naht (§6.1.6.3)"))
             .utilization(q_length(reach), q_length(el.width.max(1e-9)))
             .annex(doc.annex)
             .explanation(loc(
-                &format!("Run {}: b_haz = {:.1} mm per side ({:?} weld{}), HAZ reach {:.1} mm of the {:.1} mm wide element {}.", run.id, b_haz * 1e3, run.process, if run.t_junction { " in a T-junction" } else { "" }, reach * 1e3, el.width * 1e3, el.id),
-                &format!("Naht {}: b_haz = {:.1} mm je Seite ({:?}-Naht{}), WEZ-Reichweite {:.1} mm des {:.1} mm breiten Elements {}.", run.id, b_haz * 1e3, run.process, if run.t_junction { " im T-Stoß" } else { "" }, reach * 1e3, el.width * 1e3, el.id)));
-        if reach > el.width {
-            if let Some(sec) = section {
-                let width = SubjectRef::new(&sec.id, format!("sections[id={}].elements[id={}].width", sec.id, el.id), loc("Plate element", "Blechelement"));
-                c = c.remedy(Remedy::at_least(width, q_length(el.width), q_length(reach), loc("Widen the plate element beyond the HAZ reach.", "Blechelement über die WEZ-Reichweite verbreitern.")));
-            }
-            if run.process == semio_s_artifact_norm_en1999_model::WeldProcess::Tig {
-                c = c.remedy(Remedy::one_of(subject("process"), vec!["mig".into()], loc("A MIG weld has the narrower HAZ.", "Eine MIG-Naht hat die schmalere WEZ.")));
-            }
-            if run.haz_extent > 0.0 {
-                c = c.remedy(Remedy::at_most(subject("hazExtent"), q_length(run.haz_extent), q_length(0.49 * el.width), loc("Reduce the HAZ extent below half the element width.", "WEZ-Ausdehnung unter die halbe Elementbreite senken.")));
-            }
-        }
-        out.push(c.build());
+                &format!("Run {}: b_haz = {:.1} mm per side{} ({} weld{}), HAZ reach {:.1} mm of the {:.1} mm wide element {}.", run.id, b_haz * 1e3, entry.0, english_name(&run.process), if run.t_junction { " in a T-junction" } else { "" }, reach * 1e3, el.width * 1e3, el.id),
+                &format!("Naht {}: b_haz = {} mm je Seite{} ({}-Naht{}), WEZ-Reichweite {} mm des {} mm breiten Elements {}.", run.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", b_haz * 1e3)), entry.1, german_name(&run.process), if run.t_junction { " im T-Stoß" } else { "" }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", reach * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", el.width * 1e3)), el.id)));
+        out.push(descriptive(c).build());
     }
     out
 }

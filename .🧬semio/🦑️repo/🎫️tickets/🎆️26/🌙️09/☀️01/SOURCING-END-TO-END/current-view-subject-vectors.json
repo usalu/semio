@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "object": "a/b",
+      "representation": "c",
+      "subject": "3:a/b1:c"
+    },
+    {
+      "object": "a",
+      "representation": "b/c",
+      "subject": "1:a3:b/c"
+    },
+    {
+      "object": "é",
+      "representation": "x",
+      "subject": "2:é1:x"
+    },
+    {
+      "object": "a",
+      "representation": null,
+      "subject": "1:a0:"
+    }
+  ]
+}

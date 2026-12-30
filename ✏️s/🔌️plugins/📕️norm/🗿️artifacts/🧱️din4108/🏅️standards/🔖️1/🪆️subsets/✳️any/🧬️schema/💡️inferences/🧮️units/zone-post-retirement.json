@@ -1,0 +1,6 @@
+[
+ {"pristine":true,"result":false,"retirement":true,"selected":true,"demand":[9,0,8,1],"birth":[3,7,0,2],"quote":[9,7,8,2]},
+ {"pristine":false,"result":false,"retirement":true,"selected":false,"demand":[9,0,8,1],"birth":[3,7,0,2],"quote":[9,0,8,1]},
+ {"pristine":true,"result":true,"retirement":true,"selected":false,"demand":[9,0,8,1],"birth":[3,7,0,2],"quote":[9,0,8,1]},
+ {"pristine":true,"result":false,"retirement":false,"selected":false,"demand":[9,0,8,1],"birth":[3,7,0,2],"quote":[9,0,8,1]}
+]

@@ -1,0 +1,54 @@
+{
+  "title": "Let Staffage catalog fallback settle before page recovery",
+  "emoji": "🛟",
+  "status": "closed",
+  "description": "Coordinate known catalog asset fallback with stale-module recovery so a successful local read prevents an unnecessary whole-page reload. Keep real stale chunks recoverable after a failed fallback, preserve independent required imports and cancellation, and verify delayed success and failure in the packaged app.",
+  "summary": "Coordinated delayed catalog fallback and Vite recovery by actual error identity and consumer lifetime. Verified no replacement navigation after a successful fallback and exactly one guarded recovery after a failed fallback in packaged Chromium and WebKit. Confirmed Automatic travel facing in eight packaged browser combinations, Firefox responsive checks, 691 React tests and all 2,941 generated Pages files.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:40:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Coordinate known catalog asset fallback with stale-module recovery so a successful local read prevents an unnecessary whole-page reload. Keep real stale chunks recoverable after a failed fallback, preserve independent required imports and cancellation, and verify delayed success and failure in the packaged app."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:51:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Coordinated delayed catalog fallback and Vite recovery by actual error identity and consumer lifetime. Verified no replacement navigation after a successful fallback and exactly one guarded recovery after a failed fallback in packaged Chromium and WebKit. Confirmed Automatic travel facing in eight packaged browser combinations, Firefox responsive checks, 691 React tests and all 2,941 generated Pages files.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-fallback/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🛟️recovery/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/📄️host-document/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LET-STAFFAGE-CATALOG-FALLBACK-SETTLE-BEFORE-PAGE-RECOVERY/catalog-recovery.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LET-STAFFAGE-CATALOG-FALLBACK-SETTLE-BEFORE-PAGE-RECOVERY/recover-catalog.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LET-STAFFAGE-CATALOG-FALLBACK-SETTLE-BEFORE-PAGE-RECOVERY/verification.md"
+        }
+      ]
+    }
+  ]
+}

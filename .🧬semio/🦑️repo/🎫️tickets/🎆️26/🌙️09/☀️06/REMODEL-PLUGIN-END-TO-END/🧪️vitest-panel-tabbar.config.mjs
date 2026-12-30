@@ -1,0 +1,2 @@
+import { resolve } from "node:path";
+export default { cacheDir: resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-panel-tabbar"), test: { environment: "jsdom", include: [resolve("🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/overflow.test.tsx"), resolve("🧰️framework/🔨️modules/🖱️ui/🧱️elements/🧭️PanelTabBar/wrap.test.tsx")], maxWorkers: 1, fileParallelism: false } };

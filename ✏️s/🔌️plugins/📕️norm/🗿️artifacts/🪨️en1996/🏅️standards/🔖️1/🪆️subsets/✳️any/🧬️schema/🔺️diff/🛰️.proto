@@ -22,3 +22,467 @@ message En1996Diff {
   // @state artifact
   optional string reliability_class = 10;
 }
+message En1996OpeningPatch {
+  optional double width_m = 1;
+  optional double height_m = 2;
+  optional double sill_height_m = 3;
+  optional double position_m = 4;
+}
+message En1996OpeningRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996OpeningInsertion {
+  uint64 index = 1;
+  WallOpening row = 2;
+}
+message En1996OpeningRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996OpeningModification {
+  string id = 1;
+  En1996OpeningPatch patch = 2;
+}
+message En1996OpeningDelta {
+  repeated En1996OpeningRemoval removed = 1;
+  repeated En1996OpeningInsertion inserted = 2;
+  repeated En1996OpeningRelocation moved = 3;
+  repeated En1996OpeningModification modified = 4;
+}
+message En1996ConcentratedPatch {
+  optional double force_n = 1;
+  optional double bearing_area_m2 = 2;
+  optional double bearing_length_m = 3;
+  optional double distance_a1_m = 4;
+  optional double position_m = 5;
+  optional string action = 6;
+}
+message En1996ConcentratedRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996ConcentratedInsertion {
+  uint64 index = 1;
+  ConcentratedLoad row = 2;
+}
+message En1996ConcentratedRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996ConcentratedModification {
+  string id = 1;
+  En1996ConcentratedPatch patch = 2;
+}
+message En1996ConcentratedDelta {
+  repeated En1996ConcentratedRemoval removed = 1;
+  repeated En1996ConcentratedInsertion inserted = 2;
+  repeated En1996ConcentratedRelocation moved = 3;
+  repeated En1996ConcentratedModification modified = 4;
+}
+message En1996LoadCasePatch {
+  optional string design_situation = 1;
+  optional string imposed_category = 2;
+  optional double g_k_slab_n = 3;
+  optional double q_k_imposed_pa = 4;
+  optional double tributary_area_m2 = 5;
+  optional double slab_span_m = 6;
+  optional double q_k_snow_pa = 7;
+  optional double q_p_wind_pa = 8;
+  optional double c_pe = 9;
+  optional double h_k_earth_n = 10;
+  optional En1996ConcentratedDelta concentrated = 11;
+}
+message En1996LoadCaseRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996LoadCaseInsertion {
+  uint64 index = 1;
+  WallLoadCase row = 2;
+}
+message En1996LoadCaseRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996LoadCaseModification {
+  string id = 1;
+  En1996LoadCasePatch patch = 2;
+}
+message En1996LoadCaseDelta {
+  repeated En1996LoadCaseRemoval removed = 1;
+  repeated En1996LoadCaseInsertion inserted = 2;
+  repeated En1996LoadCaseRelocation moved = 3;
+  repeated En1996LoadCaseModification modified = 4;
+}
+message En1996WallPatch {
+  optional string label_en = 1;
+  optional string label_de = 2;
+  optional string wall_type = 3;
+  optional double thickness_m = 4;
+  optional double height_m = 5;
+  optional double length_m = 6;
+  optional uint32 support_sides = 7;
+  optional double slab_bearing_depth_m = 8;
+  optional double eccentricity_top_m = 9;
+  optional double eccentricity_bottom_m = 10;
+  optional string unit_group = 11;
+  optional string unit_material = 12;
+  optional double f_b_pa = 13;
+  optional double unit_length_m = 14;
+  optional double unit_width_m = 15;
+  optional double unit_height_m = 16;
+  optional string mortar_type = 17;
+  optional string mortar_class = 18;
+  optional double mortar_strength_pa = 19;
+  optional double bed_joint_thickness_m = 20;
+  optional bool reinforced = 21;
+  optional double as_vertical_m2 = 22;
+  optional double as_horizontal_m2 = 23;
+  optional double f_yd_pa = 24;
+  optional uint32 fire_rei_min = 25;
+  optional string exposure = 26;
+  optional double mu = 27;
+  optional double density_kg_m3 = 28;
+  optional double phi_infinity = 29;
+  optional bool is_basement = 30;
+  optional En1996OpeningDelta openings = 31;
+  optional En1996LoadCaseDelta load_cases = 32;
+  optional En1996PierDelta piers = 33;
+  optional En1996LintelDelta lintels = 34;
+  optional En1996TieDelta ties = 35;
+  optional En1996PrestressDelta prestress = 36;
+  optional En1996ConfinedDelta confined = 37;
+  optional En1996FlangeDelta flanges = 38;
+  optional En1996BarDelta bars = 39;
+  optional string frost_class = 40;
+  optional double cover_m = 41;
+  optional double deflection_limit = 42;
+  optional double soil_height_m = 43;
+  optional double soil_density_kg_m3 = 44;
+  optional double isotherm_depth_m = 45;
+  optional double plan_x_m = 46;
+  optional double plan_y_m = 47;
+  optional double plan_angle_deg = 48;
+  optional double in_plane_shear_n = 49;
+  optional double in_plane_moment_nm = 50;
+  optional string bracing_system = 51;
+  optional double diaphragm_stiffness_n_per_m = 52;
+  optional double web_spacing_m = 53;
+}
+message En1996WallRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996WallInsertion {
+  uint64 index = 1;
+  MasonryWall row = 2;
+}
+message En1996WallRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996WallModification {
+  string id = 1;
+  En1996WallPatch patch = 2;
+}
+message En1996WallDelta {
+  repeated En1996WallRemoval removed = 1;
+  repeated En1996WallInsertion inserted = 2;
+  repeated En1996WallRelocation moved = 3;
+  repeated En1996WallModification modified = 4;
+}
+message En1996PlacementPatch {
+  optional double x = 1;
+  optional double y = 2;
+  optional double z = 3;
+  optional double yaw = 4;
+}
+message En1996PlacementRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996PlacementInsertion {
+  uint64 index = 1;
+  Placement row = 2;
+}
+message En1996PlacementRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996PlacementModification {
+  string id = 1;
+  En1996PlacementPatch patch = 2;
+}
+message En1996PlacementDelta {
+  repeated En1996PlacementRemoval removed = 1;
+  repeated En1996PlacementInsertion inserted = 2;
+  repeated En1996PlacementRelocation moved = 3;
+  repeated En1996PlacementModification modified = 4;
+}
+message En1996ChasePatch {
+  optional string wall_id = 1;
+  optional string kind = 2;
+  optional double x_m = 3;
+  optional double y_m = 4;
+  optional double width_m = 5;
+  optional double length_m = 6;
+  optional double depth_m = 7;
+}
+message En1996ChaseRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996ChaseInsertion {
+  uint64 index = 1;
+  WallChase row = 2;
+}
+message En1996ChaseRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996ChaseModification {
+  string id = 1;
+  En1996ChasePatch patch = 2;
+}
+message En1996ChaseDelta {
+  repeated En1996ChaseRemoval removed = 1;
+  repeated En1996ChaseInsertion inserted = 2;
+  repeated En1996ChaseRelocation moved = 3;
+  repeated En1996ChaseModification modified = 4;
+}
+message En1996JointPatch {
+  optional string wall_id = 1;
+  optional double position_m = 2;
+}
+message En1996JointRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996JointInsertion {
+  uint64 index = 1;
+  MovementJoint row = 2;
+}
+message En1996JointRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996JointModification {
+  string id = 1;
+  En1996JointPatch patch = 2;
+}
+message En1996JointDelta {
+  repeated En1996JointRemoval removed = 1;
+  repeated En1996JointInsertion inserted = 2;
+  repeated En1996JointRelocation moved = 3;
+  repeated En1996JointModification modified = 4;
+}
+message En1996PierPatch {
+  optional double position_m = 1;
+  optional double width_m = 2;
+}
+message En1996PierRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996PierInsertion {
+  uint64 index = 1;
+  WallPier row = 2;
+}
+message En1996PierRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996PierModification {
+  string id = 1;
+  En1996PierPatch patch = 2;
+}
+message En1996PierDelta {
+  repeated En1996PierRemoval removed = 1;
+  repeated En1996PierInsertion inserted = 2;
+  repeated En1996PierRelocation moved = 3;
+  repeated En1996PierModification modified = 4;
+}
+message En1996LintelPatch {
+  optional double position_m = 1;
+  optional double span_m = 2;
+  optional double depth_m = 3;
+  optional double bearing_length_m = 4;
+}
+message En1996LintelRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996LintelInsertion {
+  uint64 index = 1;
+  WallLintel row = 2;
+}
+message En1996LintelRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996LintelModification {
+  string id = 1;
+  En1996LintelPatch patch = 2;
+}
+message En1996LintelDelta {
+  repeated En1996LintelRemoval removed = 1;
+  repeated En1996LintelInsertion inserted = 2;
+  repeated En1996LintelRelocation moved = 3;
+  repeated En1996LintelModification modified = 4;
+}
+message En1996TiePatch {
+  optional string kind = 1;
+  optional double position_m = 2;
+  optional double level_m = 3;
+  optional double capacity_n = 4;
+}
+message En1996TieRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996TieInsertion {
+  uint64 index = 1;
+  WallTie row = 2;
+}
+message En1996TieRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996TieModification {
+  string id = 1;
+  En1996TiePatch patch = 2;
+}
+message En1996TieDelta {
+  repeated En1996TieRemoval removed = 1;
+  repeated En1996TieInsertion inserted = 2;
+  repeated En1996TieRelocation moved = 3;
+  repeated En1996TieModification modified = 4;
+}
+message En1996PrestressPatch {
+  optional double force_n = 1;
+  optional double area_m2 = 2;
+  optional double f_pk_pa = 3;
+  optional double position_m = 4;
+  optional double eccentricity_m = 5;
+  optional double loss_ratio = 6;
+}
+message En1996PrestressRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996PrestressInsertion {
+  uint64 index = 1;
+  WallPrestress row = 2;
+}
+message En1996PrestressRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996PrestressModification {
+  string id = 1;
+  En1996PrestressPatch patch = 2;
+}
+message En1996PrestressDelta {
+  repeated En1996PrestressRemoval removed = 1;
+  repeated En1996PrestressInsertion inserted = 2;
+  repeated En1996PrestressRelocation moved = 3;
+  repeated En1996PrestressModification modified = 4;
+}
+message En1996ConfinedPatch {
+  optional double position_m = 1;
+  optional double width_m = 2;
+  optional double depth_m = 3;
+  optional double as_m2 = 4;
+}
+message En1996ConfinedRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996ConfinedInsertion {
+  uint64 index = 1;
+  ConfinedElement row = 2;
+}
+message En1996ConfinedRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996ConfinedModification {
+  string id = 1;
+  En1996ConfinedPatch patch = 2;
+}
+message En1996ConfinedDelta {
+  repeated En1996ConfinedRemoval removed = 1;
+  repeated En1996ConfinedInsertion inserted = 2;
+  repeated En1996ConfinedRelocation moved = 3;
+  repeated En1996ConfinedModification modified = 4;
+}
+message En1996FlangePatch {
+  optional double length_m = 1;
+  optional double thickness_m = 2;
+  optional double position_m = 3;
+}
+message En1996FlangeRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996FlangeInsertion {
+  uint64 index = 1;
+  ShearFlange row = 2;
+}
+message En1996FlangeRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996FlangeModification {
+  string id = 1;
+  En1996FlangePatch patch = 2;
+}
+message En1996FlangeDelta {
+  repeated En1996FlangeRemoval removed = 1;
+  repeated En1996FlangeInsertion inserted = 2;
+  repeated En1996FlangeRelocation moved = 3;
+  repeated En1996FlangeModification modified = 4;
+}
+message En1996BarPatch {
+  optional string kind = 1;
+  optional double diameter_m = 2;
+  optional double length_m = 3;
+  optional double spacing_m = 4;
+}
+message En1996BarRemoval {
+  string id = 1;
+  uint64 index = 2;
+}
+message En1996BarInsertion {
+  uint64 index = 1;
+  WallBar row = 2;
+}
+message En1996BarRelocation {
+  string id = 1;
+  uint64 from = 2;
+  uint64 to = 3;
+}
+message En1996BarModification {
+  string id = 1;
+  En1996BarPatch patch = 2;
+}
+message En1996BarDelta {
+  repeated En1996BarRemoval removed = 1;
+  repeated En1996BarInsertion inserted = 2;
+  repeated En1996BarRelocation moved = 3;
+  repeated En1996BarModification modified = 4;
+}

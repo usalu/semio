@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from "../../../⚛️react-port/🟦️.ts";
 import { historyRefreshOwnerV1, type HistoryOwner } from "./🧾️history-owner.ts";
 import { FRAMEWORK_PANEL_TAB_HISTORY_ID, FRAMEWORK_PANEL_TAB_INSPECTION_ID, FRAMEWORK_PANEL_TAB_TOOL_RUN_ID, SET_ACTIVE_TOOL_ACTION_ID } from "@semio-tech/framework";
-import { spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { focusedProgramKeyV1, spawnedIdOfWindowInstanceV1, spawnedWindowKindOfInstanceV1 } from "../../🪟️spawned-program/🟦️.ts";
 import { type Anchor, ANCHORS, findPanelTabInDock, findPanelTabPath, panelFitV1, panelTabChildren, reconcileActivePath } from "@semio-tech/ui-react";
 import { leftoverWorldSelectionOverlayV1 } from "../../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { FRAMEWORK_CATEGORY_DISPLAY_ID, FRAMEWORK_CATEGORY_TOOL_ID } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -108,7 +108,7 @@ export function inspectionRevealsV1(shownPath: readonly string[]): boolean {
  *    `transactionCommit` is the one leg that dispatches. A rollback therefore really does leave
  *    the document untouched, which is the property the two-phase shape exists to give.
  */
-export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, panelActivePaths, activeToolId, onActionStable, toolGeneration, resolvedTargetViewState, applyModeChange }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "scope" | "focusedApp" | "extraWindowInstancesRef" | "resolvedTargetViewState" | "applyModeChange">) {
+export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, focusedProgram, extraWindowInstancesRef, spawnedWorkspacesRef, mountedWindowIdsRef, agentDeferredPlansRef, agentArtifactRouteRef, sessionRef, spawnedAppsRef, loadedPluginsRef, onActionRef, activeWindowIdRef, leftoverInspectionIdsRef, leftoverInspectionEpoch, dock, panels, dispatch, uiRefreshCacheRef, refreshUi, reportRefreshFault, activeWindowId, spawnedIdsRef, detailsOverrideTabId, detailsOverrideAnchor, studioOverrideAnchor, mobile, mobilePanelPath, mobilePanelTabs, panelActivePaths, activeToolId, onActionStable, toolGeneration, resolvedTargetViewState, applyModeChange }: Pick<ReturnType<typeof useDockModel>, "spawnedWorkspacesRef" | "mountedWindowIdsRef" | "agentDeferredPlansRef" | "agentArtifactRouteRef" | "sessionRef" | "spawnedAppsRef" | "loadedPluginsRef" | "onActionRef" | "activeWindowIdRef" | "leftoverInspectionIdsRef" | "leftoverInspectionEpoch" | "dock" | "panels" | "dispatch" | "uiRefreshCacheRef" | "refreshUi" | "reportRefreshFault" | "activeWindowId" | "spawnedIdsRef" | "mobile" | "mobilePanelPath" | "mobilePanelTabs" | "activeToolId" | "onActionStable" | "toolGeneration"> & Pick<ReturnType<typeof useOverrideAnchorsAndIntroductionIds>, "detailsOverrideTabId" | "detailsOverrideAnchor" | "studioOverrideAnchor"> & Pick<ReturnType<typeof usePanelPathsAndOverrideReveals>, "panelActivePaths"> & Pick<ShellCoreAfterCommandBar, "scope" | "focusedApp" | "focusedProgram" | "extraWindowInstancesRef" | "resolvedTargetViewState" | "applyModeChange">) {
   const agentViewPortsRef = useRef({ resolvedTargetViewState, applyModeChange });
   agentViewPortsRef.current = { resolvedTargetViewState, applyModeChange };
   useEffect(() => {
@@ -183,8 +183,9 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extr
     const panelBodies = flattenPanelTabLeaves(currentSession.app.panelTabs)
       .map((tab) => tab.bodyKey)
       .filter((bodyKey): bodyKey is string => Boolean(bodyKey));
-    if (panelBodies.length === 0) return;
-    void refreshUi(currentSession, { kind: "partial", panelBodies }).catch((error: unknown) => reportRefreshFault(currentSession.pluginId, error));
+    const tools = (currentSession.app.tools?.length ?? 0) > 0;
+    if (panelBodies.length === 0 && !tools) return;
+    void refreshUi(currentSession, { kind: "partial", panelBodies, ...(tools ? { tools } : {}) }).catch((error: unknown) => reportRefreshFault(currentSession.pluginId, error));
   }, [activeWindowId, refreshUi]);
 
   const lastDetailsOverrideTabIdRef = useRef<string | undefined>(undefined);
@@ -213,9 +214,11 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extr
    * press, a `DockUiStateStore` arrangement restored on boot, an introduction step, a program
    * `setActiveTool` effect, a utility claiming the pointer — so the tab and the tool can never disagree,
    * and the very first press on a restored `tool.fill` leaf arms Fill instead of reading as a re-press.
-   * Skipped wholesale (leaving `toolTabSelectionRef` untouched) while the Tool category is not the active
-   * root, so an armed tool survives browsing the Command palette and is reconciled again on re-entry.
+   * Reconciliation pauses while another category is open. An app change first adopts the new
+   * register so the shared dock path and any pending press from the previous app cannot arm it.
    */
+  const toolTabProgramKey = focusedProgramKeyV1(focusedProgram);
+  const previousToolTabProgramKeyRef = useRef<string | null>(null);
   const toolTabSelectionRef = useRef<ToolTabSelection | null>(null);
   const pendingToolActivateRef = useRef<string | null | undefined>(undefined);
   const revealedToolIdRef = useRef<string | null>(null);
@@ -225,6 +228,14 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extr
     const toolCategoryTabs = mobile ? mobilePanelTabs : dock.anchors[toolAnchor];
     const branchPath = findPanelTabPath(toolCategoryTabs, FRAMEWORK_CATEGORY_TOOL_ID);
     if (!branchPath) return;
+    const previousProgramKey = previousToolTabProgramKeyRef.current;
+    const programChanged = previousProgramKey !== null && previousProgramKey !== toolTabProgramKey;
+    previousToolTabProgramKeyRef.current = toolTabProgramKey;
+    if (programChanged) {
+      pendingToolActivateRef.current = undefined;
+      revealedToolIdRef.current = null;
+      toolTabSelectionRef.current = { toolId: activeToolId, selected: activeToolId };
+    }
     const path = mobile ? mobilePanelPath : panelActivePaths[toolAnchor];
     const toolCategoryActive = !branchPath.some((segment, index) => path[index] !== segment);
     if (programArmedToolRevealV1(revealedToolIdRef.current, activeToolId, toolCategoryActive)) {
@@ -248,7 +259,9 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extr
         pendingToolActivateRef.current = undefined;
       }
     }
-    const { next, effect } = reconcileToolTabSelection(toolTabSelectionRef.current, activeToolId, selectedToolId);
+    const { next, effect } = programChanged
+      ? { next: { toolId: activeToolId, selected: activeToolId }, effect: { kind: selectedToolId === activeToolId ? "idle" : "select" } as const }
+      : reconcileToolTabSelection(toolTabSelectionRef.current, activeToolId, selectedToolId);
     toolTabSelectionRef.current = next;
     if (effect.kind === "activate") {
       pendingToolActivateRef.current = effect.toolId;
@@ -256,8 +269,8 @@ export function useToolTabSelectionEffects({ scope: shellScope, focusedApp, extr
       return;
     }
     if (effect.kind === "select") {
-      const value = (effect.toolId ? findPanelTabPath(toolCategoryTabs, `tool.${effect.toolId}`) : undefined) ?? branchPath;
+      const value = (activeToolId ? findPanelTabPath(toolCategoryTabs, `tool.${activeToolId}`) : undefined) ?? branchPath;
       dispatch(mobile ? { type: "SET_MOBILE_PANEL_PATH", value } : { type: "SET_PANEL_PATH", anchor: toolAnchor, value });
     }
-  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, focusedApp, toolGeneration]);
+  }, [activeToolId, dock, mobile, mobilePanelPath, mobilePanelTabs, onActionStable, panelActivePaths, focusedApp, toolGeneration, toolTabProgramKey]);
 }

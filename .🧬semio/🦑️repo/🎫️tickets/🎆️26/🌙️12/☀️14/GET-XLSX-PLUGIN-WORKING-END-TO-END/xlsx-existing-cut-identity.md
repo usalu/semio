@@ -1,0 +1,5 @@
+# Existing source cut identity check
+
+On 2026-12-29 at approximately 13:42 UTC, a read-only listing of the local checkout snapshot base found one 12-hex checkout directory: 69c5c1305b64. The live and retained replay-ordinary.rs bytes differed: live SHA-256 8a44a7dce923a6a93847df7b02ca365ffcc108d5000371f4b4597eccf67a97e7, retained SHA-256 1f32be3a06efb6a71fd9c31b9f75eb5dc1130e96c20b5405503a87ef0d8fbd65. The hashes were rechecked before recording this result. Therefore that retained checkout cannot be the exact current source generation. This does not establish whether the directory has a valid browser-site receipt.
+
+The derived replay provider and factory files matched between that checkout and the live tree, respectively SHA-256 d90932f152f9431940dcd5194ac69820798ed53ef019c67a5bbd8a9926362634 and 1277d1d91b369faddac67b65048ee4d32091dcaddbed601af8c71b593768bd20. Chart and cross-epoch files were not checked because the ordinary mismatch already rules out exact current identity. No snapshot, collection, or build was started.

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "success",
+    "path": "exchange",
+    "reason": "success",
+    "grant": 1,
+    "expected": "closed"
+  },
+  {
+    "name": "failed-exchange",
+    "path": "drain",
+    "reason": "failure",
+    "grant": 1,
+    "expected": "closed"
+  },
+  {
+    "name": "cancel",
+    "path": "drain",
+    "reason": "cancel",
+    "grant": 1,
+    "expected": "closed"
+  },
+  {
+    "name": "zero-grant",
+    "path": "drain",
+    "reason": "cancel",
+    "grant": 0,
+    "expected": "waiting"
+  },
+  {
+    "name": "superseded-no-app-port",
+    "path": "retiring-lane",
+    "reason": "superseded",
+    "grant": 1,
+    "expected": "blocked"
+  },
+  {
+    "name": "instance-close-no-app-port",
+    "path": "close-lane",
+    "reason": "close",
+    "grant": 1,
+    "expected": "blocked"
+  }
+]

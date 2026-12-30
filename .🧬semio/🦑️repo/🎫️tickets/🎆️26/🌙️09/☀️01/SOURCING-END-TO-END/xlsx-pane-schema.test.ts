@@ -1,0 +1,21 @@
+import { test, expect } from "bun:test";
+import Ajv from "ajv";
+import { readFileSync } from "node:fs";
+const root="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/";
+const xlsx=root+"📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/";
+const xml=root+"📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🧬️schema/";
+const read=(path:string)=>JSON.parse(readFileSync(path,"utf8"));
+test("pane mutation schema agrees with the typed wire and resolves its real dependencies",()=>{
+ const schema=read(xlsx+"🧊️set-worksheet-pane/🧬️schema/🔣️.json"), metadata=read(xlsx+"🧊️set-worksheet-pane/🔣️.json");
+ const ajv=new Ajv({strict:false});
+ for(const source of [xlsx+"🧭️cell-vacancy-address/🔣️.json",xml+"📸️snapshot/🔣️.json",xml+"🔺️diff/🔣️.json"]) ajv.addSchema(read(source));
+ const validate=ajv.compile(schema);
+ const row={mutation:"setWorksheetPane",worksheet:{partPath:"xl/worksheets/sheet1.xml",nodePath:[0],namespaceUri:"http://schemas.openxmlformats.org/spreadsheetml/2006/main",localName:"sheetData",revision:"0123456789abcdef"},workbookViewId:0,revision:"missing",freeze:true};
+ expect(validate(row)).toBe(true); expect(validate({...row,restore:{revision:"abc",document:{}}})).toBe(true);
+ for(const invalid of [{...row,freeze:1},{...row,workbookViewId:-1},{...row,workbookViewId:4294967296},{...row,extra:1},{...row,restore:{revision:"abc"}},{...row,worksheet:{...row.worksheet,partPath:"../sheet.xml"}}]) expect(validate(invalid)).toBe(false);
+ const fixtures=read(xlsx+"🧊️set-worksheet-pane/wire-fixture.json");
+ for(const row of fixtures.valid) expect(validate(row)).toBe(true);
+ expect(metadata.binaryTag).toBe(27); expect(metadata.aggregateVariant).toBe("SetWorksheetPane"); expect(metadata.payloadSchema).toBe("🧬️schema/🔣️.json");
+ const proto=readFileSync(xlsx+"🛰️.proto","utf8"), ts=readFileSync(xlsx+"🟦️.ts","utf8");
+ expect(proto).toContain("SetWorksheetPane set_worksheet_pane = 27"); for(const field of ["worksheet", "workbookViewId", "revision", "freeze", "restore"]) expect(ts.slice(ts.indexOf("mutation: \x27setWorksheetPane\x27"),ts.indexOf("mutation: \x27setWorksheetPane\x27")+230)).toContain(field);
+});

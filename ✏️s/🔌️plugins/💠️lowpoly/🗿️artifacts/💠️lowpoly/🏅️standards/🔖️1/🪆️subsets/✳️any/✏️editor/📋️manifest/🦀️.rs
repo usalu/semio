@@ -217,7 +217,7 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
                 ActionArgOption::new("ico_sphere", LocalizedLabel::native("Ico Sphere", "Ikosphäre")),
             ]).default_value(&"box")])
             .command_args("markUvSeam", vec![ActionArgDef::toggle("seam", LocalizedLabel::native("Seam", "Naht")).default_value(&true)])
-            .command_args("projectUv", vec![ActionArgDef::select("kind", LocalizedLabel::native("Projection", "Projektion"), vec![ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")), ActionArgOption::new("view", LocalizedLabel::native("From view", "Aus der Ansicht")), ActionArgOption::new("camera", LocalizedLabel::native("Camera", "Kamera")), ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")), ActionArgOption::new("x", LocalizedLabel::native("Planar X", "Planar X")), ActionArgOption::new("y", LocalizedLabel::native("Planar Y", "Planar Y")), ActionArgOption::new("z", LocalizedLabel::native("Planar Z", "Planar Z"))]).default_value(&"box")])
+            .command_args("projectUv", vec![ActionArgDef::select("kind", LocalizedLabel::native("Projection", "Projektion"), vec![ActionArgOption::new("box", LocalizedLabel::native("Box", "Quader")), ActionArgOption::new("view", LocalizedLabel::native("From view", "Aus der Ansicht")), ActionArgOption::new("camera", LocalizedLabel::native("Camera", "Kamera")), ActionArgOption::new("cylinder", LocalizedLabel::native("Cylinder", "Zylinder")), ActionArgOption::new("x", LocalizedLabel::native("Planar X", "Planar X")), ActionArgOption::new("y", LocalizedLabel::native("Planar Y", "Planar Y")), ActionArgOption::new("z", LocalizedLabel::native("Planar Z", "Planar Z"))]).default_value(&"box"), ActionArgDef::text("modelWindowId", LocalizedLabel::native("Model window", "Modellfenster"))])
             .command_args("seamByAngle", vec![ActionArgDef::number("angle", LocalizedLabel::native("Angle", "Winkel")).default_value(&60.0)])
             .command_args("transformUv", vec![
                 ActionArgDef::number("translateU", LocalizedLabel::native("Move U", "Verschieben U")).default_value(&0.0),
@@ -564,6 +564,10 @@ pub fn create_lowpoly_app() -> semio_plugin::AppDefinition {
             .action_interactive_job("worldPointerUp", InteractiveJobClassification::Migrated)
             .action_describe("worldPointerUp", LocalizedLabel::native("Ends the drag; a click without movement confirms the operation.", "Beendet das Ziehen; ein Klick ohne Bewegung bestätigt die Operation."))
             .action_audience("worldPointerUp", semio_plugin::CapabilityAudience::Input)
+            .action_with(semio_plugin::ActionDefinition::new("worldPointerCancel", LocalizedLabel::native("Pointer Cancel", "Zeiger abgebrochen"), semio_plugin::ActionKind::View, "sliders-horizontal"))
+            .action_interactive_job("worldPointerCancel", InteractiveJobClassification::Migrated)
+            .action_describe("worldPointerCancel", LocalizedLabel::native("Cancels the drag and restores the previous value.", "Bricht das Ziehen ab und stellt den vorherigen Wert wieder her."))
+            .action_audience("worldPointerCancel", semio_plugin::CapabilityAudience::Input)
             .action_destructive("importSnapshotJson")
             .build_definition()
 }

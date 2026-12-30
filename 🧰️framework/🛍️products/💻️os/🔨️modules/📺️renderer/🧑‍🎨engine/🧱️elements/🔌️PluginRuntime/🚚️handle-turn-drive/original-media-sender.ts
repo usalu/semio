@@ -23,7 +23,8 @@ type OriginalMediaSink = (frame: OriginalMediaFrame, bytes?: Uint8Array) => Prom
 
 /** 📄️ A selected file that cannot be read within the admitted extent. */
 export class OriginalMediaReadRefusal extends Error {
-  constructor(readonly reason: "empty" | "limit" | "changed", message: string) { super(message); }
+  readonly reason: "empty" | "limit" | "changed";
+  constructor(reason: "empty" | "limit" | "changed", message: string) { super(message); this.reason = reason; }
 }
 
 export const ORIGINAL_MEDIA_PAGE_BYTES = 4096;

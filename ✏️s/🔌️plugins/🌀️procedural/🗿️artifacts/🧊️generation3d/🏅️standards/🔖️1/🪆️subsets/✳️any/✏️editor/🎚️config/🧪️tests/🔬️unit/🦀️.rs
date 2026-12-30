@@ -2,6 +2,17 @@ use super::*;
 use protocol::{ColdMutation, Mutation};
 
 #[test]
+fn preview_camera_scalar_defaults_are_const_and_match_the_camera() {
+    const POSITION: [f64; 3] = default_preview_cam_pos();
+    const TARGET: [f64; 3] = default_preview_cam_target();
+    const FOV: f64 = default_preview_fov();
+    let camera = Generation3dPreviewCamera::default();
+    assert_eq!(camera.position, POSITION);
+    assert_eq!(camera.target, TARGET);
+    assert_eq!(camera.fov, FOV);
+}
+
+#[test]
 fn generation3d_config_default_matches_the_former_runtime_defaults() {
     let config = Generation3dConfig::default();
     assert_eq!(config.show_mode, "shaded");

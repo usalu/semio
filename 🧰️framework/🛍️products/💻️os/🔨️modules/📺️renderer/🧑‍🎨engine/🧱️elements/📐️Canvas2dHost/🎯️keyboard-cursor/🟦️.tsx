@@ -204,6 +204,7 @@ export type CanvasKeyboardPointerV1 = {
   pointerDown(x: number, y: number, button: number, extend: boolean): void;
   pointerMove(x: number, y: number): void;
   pointerUp(x: number, y: number): void;
+  pointerInterrupted(): void;
   moveCamera(camera: CanvasCamera): void;
 };
 
@@ -226,18 +227,33 @@ function CanvasKeyboardCrosshair({ cursor, camera }: Readonly<{ cursor: CanvasKe
 }
 
 /** 🪝️ Binds the cursor to a canvas: the key handler of its surface, the crosshair to draw and its speech. */
-export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string | undefined; readUtility?: () => string; camera: ObservedCameraRefV1; pointer(): CanvasKeyboardPointerV1 | null; onFinish(action: string): void }>) {
+export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string | undefined; readUtility?: () => string; camera: ObservedCameraRefV1; pointer(): CanvasKeyboardPointerV1 | null; pointerBlocked?(): boolean; onFinish(action: string): void; onRelease?(key: string): void }>) {
   const record = canvasKeyboardCursorRecordV1(props.layersJson, props.readUtility?.());
   const [cursor, setCursor] = useState<CanvasKeyboardCursorV1 | null>(null);
   const held = useRef<CanvasKeyboardCursorV1 | null>(null);
+  const readPointer = useRef(props.pointer);
+  readPointer.current = props.pointer;
   const [announcer] = useState(() => createCanvasKeyboardAnnouncerV1(announceV1));
   const hold = (next: CanvasKeyboardCursorV1 | null) => {
     held.current = next;
     setCursor(next);
   };
+  const cancelHeld = () => { if (held.current) hold({ ...held.current, down: false, clicked: null, cycle: null }); };
+  const interruptHeld = (alreadyInterrupted = false) => {
+    if (!held.current?.down) return;
+    try { if (!alreadyInterrupted) readPointer.current()?.pointerInterrupted(); } finally { cancelHeld(); }
+  };
+  useEffect(() => {
+    const interrupt = () => interruptHeld();
+    const hidden = () => { if (document.visibilityState === "hidden") interrupt(); };
+    window.addEventListener("blur", interrupt);
+    document.addEventListener("visibilitychange", hidden);
+    return () => { window.removeEventListener("blur", interrupt); document.removeEventListener("visibilitychange", hidden); };
+  }, []);
   const utility = record?.utility;
   useEffect(() => {
-    if (utility !== undefined && held.current) hold({ ...held.current, down: false, clicked: null, cycle: null });
+    interruptHeld();
+    if (held.current) hold({ ...held.current, down: false, clicked: null, cycle: null });
   }, [utility]);
   const speech = record && cursor ? record.announcement ?? `x ${Math.round(cursor.x)}, y ${Math.round(cursor.y)}` : null;
   useEffect(() => {
@@ -247,6 +263,12 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
   useEffect(() => () => announcer.stop(), [announcer]);
   const onKeyDown = (event: KeyboardEvent<HTMLElement>): boolean => {
     if (!record || (props.readUtility && props.readUtility() !== record.utility) || event.nativeEvent.isComposing || event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.defaultPrevented) return false;
+    if (props.pointerBlocked?.() && (DIRECTIONS[event.key] || event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.key === " ") yieldCanvasSpaceV1(event.currentTarget);
+      return true;
+    }
     const pointer = props.pointer();
     const box = event.currentTarget.getBoundingClientRect();
     const camera = props.camera.current;
@@ -264,12 +286,12 @@ export function useCanvasKeyboardCursorV1(props: Readonly<{ layersJson: string |
     if (step.camera) pointer.moveCamera({ ...camera, ...step.camera });
     for (const [phase, x, y, extend] of step.calls) {
       if (phase === "down") pointer.pointerDown(x, y, 0, extend);
-      else if (phase === "up") pointer.pointerUp(x, y);
+      else if (phase === "up") { pointer.pointerUp(x, y); props.onRelease?.(event.key); }
       else pointer.pointerMove(x, y);
     }
     if (step.finish !== null) props.onFinish(step.finish);
     return true;
   };
   const crosshair = record && cursor ? <CanvasKeyboardCrosshair cursor={cursor} camera={props.camera} /> : null;
-  return { onKeyDown, crosshair, utility };
+  return { onKeyDown, crosshair, utility, cancelHeld, interruptHeld };
 }

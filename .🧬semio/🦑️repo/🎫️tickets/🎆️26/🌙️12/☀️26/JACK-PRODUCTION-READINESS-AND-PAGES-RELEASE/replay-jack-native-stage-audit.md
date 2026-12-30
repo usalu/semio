@@ -1,0 +1,13 @@
+# Jack replay native patch-stage exercise
+
+The Repo-native short overlay input is [pn/patch-stage.json](🗑️generated/pn/patch-stage.json), with its [candidate patch](🗑️generated/pn/candidate.patch). It has no copied source tree. Repo's actual `readPatchStageV1` verified two exact preimages and postimages, eight owned input pins and a neutral JSON fixture embedded byte-for-byte in the test source. The descriptor SHA-256 is `cae4e79fe4d1649c6af01b718013446aaa613a739b3836a45ee4fb1279b0683a`. The actual owner is `semio-s-artifact-trinity-jack-language-service`: its lib root mounts `io::text::mutations`, where the six staged `operation_codec` laws reside. The parser verification ran successfully through Repo's light tool route; no native compilation ran.
+
+The [one-shot dispatcher](run-replay-native-once.ts) remains unarmed. It checks the exact producer `20261229T152622502Z-37121-ayzr2c`, command, PID, terminal state and timestamps from its real run receipt, revalidates the descriptor and original sources with Repo's parser, and claims a unique one-shot marker before invoking the managed stage Cargo route. It selects the Jack workspace manifest, package `semio-s-artifact-trinity-jack-language-service`, `--lib operation_codec`, offline resolution and one test thread. It demands all six named passing laws and refuses zero-test or partial results. The overlay supplies the proposed manifest; offline Cargo may need to update its scratch workspace lock and will fail closed if its exact dependencies are unavailable.
+
+The default invocation was exercised and printed `UNARMED`; no native build was started. The extracted producer guard passed twelve checks covering running, invalid, missing, mismatched and valid terminal receipts. The exact producer remained running when last inspected. After it reaches a valid terminal state and capacity is independently admitted by Repo, the deliberately explicit invocation is:
+
+`repo tools exec --light bun -- '<ticket>/run-replay-native-once.ts' --execute`
+
+This exercise still does not force the original binding through a genuine pending continuation, original-loan recovery or exclusive-owner Birth. The staged test only rejects unsolicited reentry, and no acceptance is claimed for any native law or replay capability. No Cargo or live source was touched.
+
+A separate guarded pq dispatcher 20261229T163410781Z-15176-jaktvl is armed after the exact successful Flow terminal receipt. Its wait verifies the current producer's process-creation identity. It rechecks the pq source pins and records one managed Cargo child only after that terminal condition. No native replay result is claimed at launch.

@@ -1,0 +1,10 @@
+{
+  "building": "bldg-office",
+  "rows": ["sys-x.baseShear", "sys-y.baseShear", "sys-x.storeyForces.s1", "sys-x.storeyForces.s2", "sys-x.pdelta.s1", "sys-x.pdelta.s2", "sys-x.drift.s1", "sys-x.drift.s2"],
+  "opened": [0.1292, 0.1292, 0.5971, 0.5243, 0.7815, 0.7217, 0.1524, 0.1714],
+  "edits": [
+    { "id": "stronger-ground-motion", "path": "site.sApR", "before": 1.5, "after": 3.0, "utilisation": [0.2583, 0.2583, 1.0075, 0.8973, 0.3907, 0.3609, 0.1524, 0.1714], "failing": ["sys-x.storeyForces.s1", "sys-y.storeyForces.s1"], "reshaped": false },
+    { "id": "higher-ground-storey", "path": "buildings[id=bldg-office].storeys[id=s1].heightM", "before": 3.5, "after": 5.0, "utilisation": [0.1197, 0.1197, 0.5292, 0.4818, 0.5904, 0.8001, 0.1067, 0.1714], "failing": [], "reshaped": true },
+    { "id": "weak-x-direction", "path": "buildings[id=bldg-office].systems[id=sys-x].baseShearResistanceN", "before": 1200000.0, "after": 100000.0, "utilisation": [1.5499, 0.1292, 0.5971, 0.5243, 0.7815, 0.7217, 0.1524, 0.1714], "failing": ["sys-x.baseShear", "sys-x.componentCombination"], "reshaped": false }
+  ]
+}

@@ -8,6 +8,9 @@ import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { Surface } from "@semio-tech/ui-react";
+import { WindowActiveUtilityContext } from "../../🧱️elements/🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+import { useInkSessionState } from "../../🧱️elements/🖋️InkCanvasHost/🧰️ink-session-state/🟦️.ts";
+import noteOwnership from "../../../../../../../../✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🧫️fixtures/input-ownership.json";
 import { InkCanvasHost } from "../../🧱️elements/🖋️InkCanvasHost/🟦️.tsx";
 import { inkCanvasEditingFixtureUrl } from "@semio-tech/ui/testing/fixtures";
 
@@ -21,6 +24,19 @@ function actionEvents(actions: readonly any[]): any[] {
 
 describe("InkCanvas text and table-cell editing", () => {
   afterEach(() => cleanup());
+
+  for (const row of noteOwnership.cases) {
+    it(row.name, () => {
+      const node = { type: "componentScene", ...law.scene, surfaceId: row.window, inkCanvas: { ...law.scene.inkCanvas, viewMode: row.mode, interactive: row.interactive } };
+      const Probe = () => {
+        const { rootRef, readUtility } = useInkSessionState({ node, onAction: () => {} });
+        return <div ref={rootRef} data-ink-input>{readUtility()}</div>;
+      };
+      const readTool = () => ({ value: row.tool, generation: 1, revision: 1, pending: false });
+      const view = render(<WindowActiveUtilityContext.Provider value={{ surfaceId: row.window, utilityId: row.utility, readTool }}><Probe /></WindowActiveUtilityContext.Provider>);
+      expect(view.container.querySelector("[data-ink-input]")?.textContent).toBe(row.expected);
+    });
+  }
 
   it("keeps the empty drawing in a keyboard-scrollable shared frame and scopes each viewport grid", () => {
     const node = { type: "componentScene", ...law.scene, inkCanvas: { ...law.scene.inkCanvas, documentJson: JSON.stringify({ ...law.document, gridVisible: true }) } };

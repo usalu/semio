@@ -1,0 +1,160 @@
+{
+  "cases": [
+    {
+      "name": "report",
+      "value": {
+        "sequence": 1,
+        "viewport": {
+          "cssWidth": 800,
+          "cssHeight": 600,
+          "dpr": 2
+        }
+      },
+      "valid": true
+    },
+    {
+      "name": "withdraw",
+      "value": {
+        "sequence": 2,
+        "viewport": null
+      },
+      "valid": true
+    },
+    {
+      "name": "missing viewport",
+      "value": {
+        "sequence": 2
+      },
+      "valid": false
+    },
+    {
+      "name": "missing sequence",
+      "value": {
+        "viewport": null
+      },
+      "valid": false
+    },
+    {
+      "name": "zero sequence",
+      "value": {
+        "sequence": 0,
+        "viewport": null
+      },
+      "valid": false
+    },
+    {
+      "name": "unsafe sequence",
+      "value": {
+        "sequence": 9007199254740992,
+        "viewport": null
+      },
+      "valid": false
+    },
+    {
+      "name": "fraction sequence",
+      "value": {
+        "sequence": 1.5,
+        "viewport": null
+      },
+      "valid": false
+    },
+    {
+      "name": "missing dimension",
+      "value": {
+        "sequence": 1,
+        "viewport": {
+          "cssWidth": 2,
+          "dpr": 1
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "extra nested field",
+      "value": {
+        "sequence": 1,
+        "viewport": {
+          "cssWidth": 2,
+          "cssHeight": 3,
+          "dpr": 1,
+          "windowId": "x"
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "zero dpr",
+      "value": {
+        "sequence": 1,
+        "viewport": {
+          "cssWidth": 2,
+          "cssHeight": 3,
+          "dpr": 0
+        }
+      },
+      "valid": false
+    },
+    {
+      "name": "extra outer field",
+      "value": {
+        "sequence": 1,
+        "viewport": null,
+        "windowId": "x"
+      },
+      "valid": false
+    }
+  ],
+  "steps": [
+    {
+      "sequence": 1,
+      "viewport": {
+        "cssWidth": 800,
+        "cssHeight": 600,
+        "dpr": 2
+      },
+      "published": true
+    },
+    {
+      "sequence": 3,
+      "viewport": null,
+      "published": true
+    },
+    {
+      "sequence": 2,
+      "viewport": {
+        "cssWidth": 800,
+        "cssHeight": 600,
+        "dpr": 2
+      },
+      "published": false
+    },
+    {
+      "sequence": 4,
+      "viewport": {
+        "cssWidth": 800,
+        "cssHeight": 600,
+        "dpr": 1
+      },
+      "published": true
+    },
+    {
+      "sequence": 3,
+      "viewport": null,
+      "published": false
+    },
+    {
+      "sequence": 5,
+      "viewport": {
+        "cssWidth": 800,
+        "cssHeight": 600,
+        "dpr": 1
+      },
+      "published": true
+    },
+    {
+      "sequence": 5,
+      "viewport": null,
+      "published": false
+    }
+  ]
+}

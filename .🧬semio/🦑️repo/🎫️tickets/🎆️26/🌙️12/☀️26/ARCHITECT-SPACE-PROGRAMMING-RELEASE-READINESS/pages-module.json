@@ -1,0 +1,31 @@
+[
+  {
+    "field": null,
+    "match": true
+  },
+  {
+    "field": "pluginId",
+    "value": "note",
+    "match": false
+  },
+  {
+    "field": "profile",
+    "value": "prototype",
+    "match": false
+  },
+  {
+    "field": "wasmBytes",
+    "value": 9,
+    "match": false
+  },
+  {
+    "field": "sourceTreeDigest",
+    "value": "9999999999999999999999999999999999999999999999999999999999999999",
+    "match": false
+  },
+  {
+    "field": "provenanceSha256",
+    "value": "8888888888888888888888888888888888888888888888888888888888888888",
+    "match": false
+  }
+]

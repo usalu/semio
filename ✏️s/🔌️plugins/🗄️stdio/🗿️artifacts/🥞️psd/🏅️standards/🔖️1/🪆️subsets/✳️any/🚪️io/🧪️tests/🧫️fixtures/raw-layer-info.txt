@@ -1,0 +1,4 @@
+psd|group|true|3|-3|354|356|360
+psb|group|false|3|3|390|392|400
+psd|empty|false|0|none|0|0|4
+psb|empty|true|0|none|0|0|8

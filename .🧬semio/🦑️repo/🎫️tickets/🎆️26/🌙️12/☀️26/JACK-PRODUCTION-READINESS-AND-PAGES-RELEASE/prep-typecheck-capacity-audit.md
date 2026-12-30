@@ -1,0 +1,25 @@
+# Preparation batch TypeScript capacity and retry custody
+
+The active Repo batch is 20261229T150327867Z-74312-shonnq, PID 74312. Its exact full argv was observed in process run 20261229T162805990Z-99244-wgrr13; its structured record truncates the command to 200 bytes. It judges mm, nn, mp, r, ne in that order. The exact normal retry command, conditional on the checks below, is:
+
+```
+repo land batch --json '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/JACK-PRODUCTION-READINESS-AND-PAGES-RELEASE/🗑️generated/mm' '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/JACK-PRODUCTION-READINESS-AND-PAGES-RELEASE/🗑️generated/nn' '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/JACK-PRODUCTION-READINESS-AND-PAGES-RELEASE/🗑️generated/mp' '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/JACK-PRODUCTION-READINESS-AND-PAGES-RELEASE/🗑️generated/r' '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/JACK-PRODUCTION-READINESS-AND-PAGES-RELEASE/🗑️generated/ne'
+```
+
+Read-only inventory 20261229T162743971Z-98339-revo94 showed all 25 changed paths at their exact stage bases, and 20261229T162932333Z-3245-tr7u2g verified all 25 staged postimages match the currently held warm-0 overlay. A new run must repeat those checks immediately before dispatch and preserve each tree inventory, not merely stage.json. Current stage.json and tree-inventory SHA-256 observations (20261229T162900381Z-1949-bflxyx):
+
+| Stage | stage.json | ordered tree inventory |
+|---|---|---|
+| mm | 3441bfc6d968f02be01dd2e92d87ae8c65186e422abccda113f1704a6f9e87f1 | 42197aaffe7ce1793981484a2e3420956fca78ba99913c328aa1578eac9f62d6 |
+| nn | 602d5a51b37777275c80e55b42e0c5eb449f6161a110acc1cd1dd823b4cbebc9 | 1b1eddfdabdf6f591387b52382b5c76da5f925a2568ccfbaec242e7b44e1da1a |
+| mp | 7a8b5607ccb8e48ab4681708b679a6dbf8fc266bfb16eb8a5b8f5c1aec83fe41 | 91439b6b2d7514142548f8ea385e95be05c5a7872d600bbdbd661346f96672c4 |
+| r | 9a0ab0a9553cd3e6bbd587f87c05d697289fe58c865024ed0f1cbaf5966064e5 | 3b6f673c0b6a89e0ad2851e62a3266a3949ed04fa8514bf4b3b6390914bb4fda |
+| ne | 0ef2448a68fe9900afa06c03b52181e26b7987f7beae939444640dc937033901 | 64a0aee5a15fa244edea958d131b9accd03ada3b79cf6354a915f4c45e24e042 |
+
+The manifests match prior pin records; nn/mp/r inventories are independently pinned in nq-compose.ts, and ne individual postimages in reference-release-export-ne.md. The mm/ne aggregate tree digests above are current observations; the 25-entry held-overlay comparison binds their changed bytes to the active batch.
+
+The remote gate originally sent 13 paths, but three offers failed because this replica had published no cut; it then committed to local execution. The selected warm-0 workspace configuration names 12 files, extends root tsconfig and retains normal transitive imports (20261229T162618416Z-94631-6px2o3). It already qualifies for the ≤40-file small lineage. Host-capacity reproduction 20261229T162337438Z-88156-qcdgjn selected measured 7390 MB, not a fixed 16 GiB fraction: the measured class includes a 5912 MB peak, and the 90th-percentile estimate applies a 25% margin. Smaller file batches remain in the same class and can share expensive imports; splitting alone is neither a lower reservation nor proven equivalent to the original full project diagnostics.
+
+The actual replica cut is now fresh and schema-valid (23 origins, 20261229T162543419Z-92861-dr558p; actual replica cut API 20261229T162558006Z-93665-dv0htc). A read-only replica census returned 13 eligible origins in 20261229T162636768Z-95320-jrg0hj. This is not a remote execution proof: the status endpoint was reachable but its current scheduler sample had no worker both non-draining and with headroom; fleet why-not-ready returned store unreadable. The exact remote-only canary 20261229T162817639Z-99788-9kf9uf was still waiting for local admission at 20261229T162937480Z-3450-bjiq4z. Do not retry until it demonstrates an actual verified remote answer and the fresh cut/peer conditions are rechecked immediately before the retry. No typecheck was started for this audit.
+
+The dispatcher watcher is run 20261229T152337311Z-21619-ydzyy9, pinned to the original batch ID and holding jack-managed-dispatch.l exclusively. It accepts only the exact command prefix, terminal exit 0 and a unique native batch result listing all five stages landed with no unpublished entries; it then invokes nq-gate.ts with that same ID. It cannot retarget itself. After a successful canary, safe switching requires cooperatively stopping that exact watcher, observing its terminal record and released lock, then cooperatively cancelling only the exact old batch and confirming its complete process tree and overlay/apply authority have ended. Recheck whether the old batch actually landed and re-read all bases, postimages, stage hashes and the live replica cut before any new batch: if a conflicting or unrecorded application occurred, refuse rather than duplicate. Dispatch the unchanged ordered command only with matching custody; capture its new Repo run ID and start exactly one new watcher with that ID. Do not reuse the original record or infer success from process exit alone. The replacement must again yield a unique five-member landed result before nq-gate can run.

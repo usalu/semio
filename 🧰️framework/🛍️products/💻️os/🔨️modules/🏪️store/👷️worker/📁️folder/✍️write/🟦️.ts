@@ -12,7 +12,7 @@ import { ownedArrayBuffer } from "../../📥️execution-target-read/🟦️.ts"
 import type { MutationEnvelope } from "@semio-tech/framework-replication";
 import { discardAtomicHubEdits } from "../../📦️atomic-hub-group/🟦️.ts";
 import { archiveBinding, setStatus, type ArchiveBinding } from "../../🚦️document-status/🟦️.ts";
-import { announceStoredPeerEdits, coverPeerEdits } from "../../🤝️peer-edits/🟦️.ts";
+import { BrowserStoreErrorV1 } from "../../../🌐️browser-store/🟦️.ts";
 import { ARCHIVE_REFUSAL_HEADER_V1, browserArchiveLaneV1 } from "../../../🌐️browser-store/🛤️archive-lane/🟦️.ts";
 import { keepBrowserImagesV1 } from "../../../🌐️browser-store/🫧️images/🟦️.ts";
 import { atomicHubRows } from "../../📦️atomic-hub-group/🚿️queue/🟦️.ts";
@@ -46,10 +46,10 @@ export function folderWriteFailureCodeV1(error: unknown): "open-elsewhere" | "qu
   return message.endsWith("(423)") ? "open-elsewhere" : message.endsWith("(507)") ? "quota-exceeded" : "folder-write-failed";
 }
 
-/** 🛤️ One read or whole write of the archive, through the dev server's folder route or this browser's store. */
-export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, archive?: Uint8Array, references: readonly string[] = [], opening = false): Promise<BinaryFetchTimeoutResponse> {
-  if (binding.kind === "browser") return browserArchiveLaneV1().request(binding.key ?? state.config.documentId, archive === undefined ? undefined : { method: "PUT", body: archive, schema: state.config.schema, references, epoch: binding.epoch });
-  return await folderRequest(state, binding, archive === undefined ? undefined : { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(archive) }, opening);
+/** 🛤️ Reads an archive through the dev server's folder route or the browser store. */
+export async function archiveRequest(state: ArtifactState, binding: ArchiveBinding, opening = false): Promise<BinaryFetchTimeoutResponse> {
+  if (binding.kind === "browser") return browserArchiveLaneV1().request(binding.key ?? state.config.documentId);
+  return folderRequest(state, binding, undefined, opening);
 }
 
 /** 🩺️ A refused request as an error that carries the store's own reason, when it gave one. */
@@ -65,7 +65,7 @@ export async function retireCurrentFolderCanonicalBootstrapMirror(state: Artifac
   if (state.canonicalFolderMirror === owner) state.canonicalFolderMirror = null;
 }
 
-export async function writeFolder(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, references: readonly string[] = []): Promise<void> {
+export async function writeFolder(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array): Promise<void> {
   await retireCurrentFolderCanonicalBootstrapMirror(state);
   const bytes = archive;
   if (bytes.length > DOCUMENT_ARCHIVE_MAXIMUM_BYTES) throw new Error("document archive exceeds its fixed byte authority");
@@ -74,10 +74,27 @@ export async function writeFolder(state: ArtifactState, binding: ArchiveBinding,
     emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
     return;
   }
-  const response = await archiveRequest(state, binding, bytes, references);
-  if (!response.ok) throw archiveFailure("folder backbone write failed", response);
-  await response.text();
-  state.folderArchive = bytes;
+  const acknowledge = async (response: BinaryFetchTimeoutResponse): Promise<void> => {
+    if (!response.ok) throw archiveFailure("folder backbone write failed", response);
+    await response.text();
+  };
+  if (binding.kind === "browser") {
+    const { epoch } = binding;
+    if (epoch === undefined) throw new BrowserStoreErrorV1("follower");
+    const id = binding.key ?? state.config.documentId;
+    const lane = browserArchiveLaneV1();
+    const lines = folderImageLines(state);
+    const signal = state.docAbort.signal;
+    await lane.withWriterCustody(id, epoch, async ({ custody }) => {
+      signal.throwIfAborted();
+      const references = await keepBrowserImagesV1(folderImageBlobs, id, lines, signal, hashes => lane.announce(id, hashes), undefined, hash => console.warn(`[store] a listed file is not on this device: ${hash}`), custody);
+      signal.throwIfAborted();
+      await acknowledge(await lane.request(id, { method: "PUT", body: bytes, schema: state.config.schema, references, epoch, custody }));
+    });
+  } else {
+    await acknowledge(await folderRequest(state, binding, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(bytes) }));
+  }
+  setHeldFolderArchiveV1(state, bytes);
   state.folderBootstrapped = true;
   emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
 }
@@ -88,12 +105,30 @@ const archiveWriteQueues = new WeakMap<ArtifactState, ArchiveWriteQueue>();
 /** 🗄️ Edits the folder already holds that still await the hub: they stay pending and in the durable outbox until the hub acknowledges them. */
 const folderHeld = new WeakSet<MutationEnvelope>();
 const capturedCoverage = new WeakMap<ArtifactState, readonly MutationEnvelope[]>();
+const capturedArchiveBase = new WeakMap<readonly MutationEnvelope[], object>();
+const archiveBases = new WeakMap<ArtifactState, object>();
 const ARCHIVE_RETRY_BASE_MS = 200;
 const ARCHIVE_RETRY_MAXIMUM_MS = 5_000;
 const STORED_EDIT_IDS_MAXIMUM = 4_096;
 
+function archiveBase(state: ArtifactState): object {
+  const prior = archiveBases.get(state);
+  if (prior !== undefined) return prior;
+  const base = {};
+  archiveBases.set(state, base);
+  return base;
+}
+
+/** 📍️ Changes the archive base without retaining earlier archive bytes in pending writes. */
+export function setHeldFolderArchiveV1(state: ArtifactState, archive: Uint8Array | null): void {
+  if (state.folderArchive === archive) return;
+  state.folderArchive = archive;
+  archiveBases.set(state, {});
+}
+
 /** 💾️ The one acknowledged archive write of a folder document. Writes of one document run one at a time in submission order and a newer archive supersedes a queued older one, so a slower older PUT can never land after a newer one. Only the mutations the archive covered leave `pendingMutations`, and `persisted` turns true only when none remain; an edit admitted while the write was in flight stays unsaved. A refused write keeps the edit pending, reports `persisted: false` and retries the newest archive with backoff until the folder acknowledges it. */
 export function persistFolderArchive(state: ArtifactState, binding: ArchiveBinding, archive: Uint8Array, covered: readonly MutationEnvelope[] = [...state.pendingMutations]): Promise<void> {
+  if (!capturedArchiveBase.has(covered)) capturedArchiveBase.set(covered, archiveBase(state));
   return trackLegacySendV1(state, state.openClientInstanceId, () => persistFolderArchiveOwnedV1(state, binding, archive, covered), TRACKED_LEGACY_SEND_MAXIMUM_V1, () => {
     const queue = archiveWriteQueues.get(state);
     return !state.closed && !state.docAbort.signal.aborted && state.folderArchive !== null && state.status.writeFailure === undefined
@@ -107,12 +142,14 @@ function persistFolderArchiveOwnedV1(state: ArtifactState, binding: ArchiveBindi
     if (state.status.writeFailure?.code !== "browser-follower") setStatus(state, { writeFailure: { code: "browser-follower" } });
     return Promise.resolve();
   }
+  const following = state.follows();
+  if ((following || state.followedPeer) && capturedArchiveBase.get(covered) !== archiveBase(state)) return Promise.resolve();
   const queue = archiveWriteQueues.get(state) ?? { running: null, next: null, followed: null, failures: 0, retry: null };
   archiveWriteQueues.set(state, queue);
   if (queue.retry !== null) clearTimeout(queue.retry);
   queue.retry = null;
   noteFolderImages(state, covered.map((envelope) => state.exactLocalEnvelopes.get(envelope)?.envelope.references));
-  if (state.follows()) {
+  if (following) {
     leaveToWriter(state, queue, { archive, covered });
     return Promise.resolve();
   }
@@ -138,14 +175,13 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
         setStatus(state, { writeFailure: { code: "external-divergence" } });
         return;
       }
-      let references: readonly string[] = [];
       if (binding.kind === "folder") await writeFolderImages(state, state.docAbort.signal, folderImagePorts(binding.path, state.config.documentId));
-      else references = await keepBrowserImagesV1(folderImageBlobs, binding.key ?? state.config.documentId, folderImageLines(state), state.docAbort.signal, (hashes) => browserArchiveLaneV1().announce(binding.key ?? state.config.documentId, hashes), undefined, (hash) => console.warn(`[store] a listed file is not on this device: ${hash}`));
-      await writeFolder(state, binding, write.archive, references);
+      await writeFolder(state, binding, write.archive);
     } catch (error) {
       if (state.closed || state.docAbort.signal.aborted) return;
       if (state.follows()) return leaveToWriter(state, queue, queue.next ?? write);
-      if ((error as { saveFailureCode?: string }).saveFailureCode === "browser-conflict") {
+      const archiveFailureCode = (error as { saveFailureCode?: string }).saveFailureCode ?? (binding.kind === "browser" && error instanceof BrowserStoreErrorV1 ? "browser-" + error.reason : undefined);
+      if (archiveFailureCode === "browser-conflict") {
         queue.next ??= write;
         setStatus(state, { writeFailure: { code: "external-divergence" } });
         return;
@@ -153,7 +189,7 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
       console.error("[backbone-worker] folder write failed", state.config.documentId, error);
       queue.failures += 1;
       queue.next ??= write;
-      setStatus(state, { writeFailure: { code: (error as { saveFailureCode?: string }).saveFailureCode ?? (binding.kind === "folder" ? folderWriteFailureCodeV1(error) : (error as { code?: string }).code === "storage.full" ? "browser-quota" : "browser-failed") } });
+      setStatus(state, { writeFailure: { code: archiveFailureCode ?? (binding.kind === "folder" ? folderWriteFailureCodeV1(error) : (error as { code?: string }).code === "storage.full" ? "browser-quota" : "browser-failed") } });
       queue.retry = setTimeout(() => {
         queue.retry = null;
         const retained = queue.next;
@@ -168,7 +204,6 @@ async function drainArchiveWrites(state: ArtifactState, binding: ArchiveBinding,
     await lateCoverage.get(write.covered);
     if (state.closed) return;
     acknowledgeStoredFolderMutationsV1(state, write.covered);
-    announceStoredPeerEdits(state, write.covered);
   }
 }
 
@@ -210,8 +245,9 @@ function leaveToWriter(state: ArtifactState, queue: ArchiveWriteQueue, write: Ar
 export function resumeFollowedArchive(state: ArtifactState, binding: ArchiveBinding): void {
   const queue = archiveWriteQueues.get(state);
   const waiting = queue?.followed;
-  if (!waiting || state.follows() || state.pendingMutations.length === 0) return;
+  if (!waiting || state.follows()) return;
   queue.followed = null;
+  if (state.pendingMutations.length === 0 || capturedArchiveBase.get(waiting.covered) !== archiveBase(state)) return;
   void persistFolderArchive(state, binding, waiting.archive, waiting.covered);
 }
 
@@ -228,9 +264,9 @@ export function trackSealingEdit(state: ArtifactState, sealed: Promise<readonly 
 
 function coverageNow(state: ArtifactState): readonly MutationEnvelope[] {
   const covered = [...state.pendingMutations];
+  capturedArchiveBase.set(covered, archiveBase(state));
   const sealing = [...(sealingEdits.get(state) ?? [])];
   if (sealing.length) lateCoverage.set(covered, Promise.allSettled(sealing).then((results) => results.forEach((result) => result.status === "fulfilled" && covered.push(...result.value))));
-  coverPeerEdits(state, covered);
   return covered;
 }
 
@@ -269,7 +305,7 @@ async function folderDivergedFromHeld(state: ArtifactState, binding: ArchiveBind
   const response = await archiveRequest(state, binding);
   if (response.status === 204 || response.status === 404) {
     if (state.folderArchive !== held && state.folderArchive !== null) throw new Error("folder archive changed during preflight");
-    state.folderArchive = null;
+    setHeldFolderArchiveV1(state, null);
     return false;
   }
   if (!response.ok) throw archiveFailure("folder backbone read failed", response);

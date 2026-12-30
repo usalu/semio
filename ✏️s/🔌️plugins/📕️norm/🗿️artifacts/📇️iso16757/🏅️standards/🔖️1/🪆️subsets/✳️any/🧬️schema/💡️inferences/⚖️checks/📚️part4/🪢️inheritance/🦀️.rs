@@ -1,6 +1,6 @@
 //! 🪢️ ISO 16757-4:2025 §§4.3.1 and 4.4.1 inherited properties of imported product subjects.
 
-use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, subject};
+use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, quoted, subject};
 use semio_s_artifact_norm_iso16757_model::{Iso16757Snapshot, part_4::{Dictionary, RelationshipKind, Subject, SubjectKind}};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 use std::collections::HashSet;
@@ -72,10 +72,11 @@ pub(super) fn check_inherited_product_properties(doc: &Iso16757Snapshot, report:
         let result = inherited_properties(&doc.dictionary, &item.id, &mut work);
         let (status, explanation, count) = match &result {
             Ok(properties) => {
-                let names = properties.iter().take(3).map(|id| id.chars().take(80).collect::<String>()).collect::<Vec<_>>().join(", ");
+                let names = quoted(properties.iter().take(3).map(|id| id.chars().take(80).collect::<String>()));
+                let first = if names.is_empty() { copy(" (0 = none)", " (0 = keine)") } else { copy(format!(", first {names}"), format!(", zuerst {names}")) };
                 (CheckStatus::Info, copy(
-                    format!("{} properties are inherited through recorded product-subject subtype links. First IDs: {names}. This count does not establish a complete data template.", properties.len()),
-                    format!("{} Eigenschaften werden über erfasste Produktsubjekt-Untertypbeziehungen geerbt. Erste Kennungen: {names}. Diese Anzahl belegt keine vollständige Datenvorlage.", properties.len()),
+                    format!("Properties inherited through recorded subtype relationships of product subjects: {}{}. This count does not establish a complete data template.", properties.len(), first.en),
+                    format!("Über erfasste Untertypbeziehungen von Produktsubjekten geerbte Eigenschaften: {}{}. Diese Anzahl belegt keine vollständige Datenvorlage.", properties.len(), first.de),
                 ), properties.len() as f64)
             },
             Err(Incomplete::Ambiguous) => (CheckStatus::UnverifiedBasis, copy(
@@ -83,8 +84,8 @@ pub(super) fn check_inherited_product_properties(doc: &Iso16757Snapshot, report:
                 "Die geerbten Eigenschaften sind nicht bestimmbar, weil ein erreichbares Subjekt fehlt, doppelt, zyklisch oder nicht als Produktklasse modelliert ist oder eine Eigenschaftskennung mehrdeutig ist.",
             ), 0.0),
             Err(Incomplete::MultipleParents) => (CheckStatus::Fail, copy(
-                "A reachable product subject has more than one isSubtypeOf parent; ISO 16757-4:2025 4.4.1 allows at most one.",
-                "Ein erreichbares Produktsubjekt hat mehr als ein isSubtypeOf-Obersubjekt; ISO 16757-4:2025 4.4.1 erlaubt höchstens eines.",
+                "A reachable product subject is a subtype of more than one parent; ISO 16757-4:2025 4.4.1 allows at most one.",
+                "Ein erreichbares Produktsubjekt hat mehr als ein Obersubjekt; ISO 16757-4:2025 4.4.1 erlaubt höchstens eines.",
             ), 0.0),
             Err(Incomplete::Budget) => (CheckStatus::UnverifiedBasis, copy(
                 "The dictionary inheritance review exceeded its work budget; remaining subjects are unverified.",
@@ -97,7 +98,6 @@ pub(super) fn check_inherited_product_properties(doc: &Iso16757Snapshot, report:
             copy("Inherited product-subject properties", "Geerbte Produktsubjekt-Eigenschaften"), explanation,
             status, q_dim(count), q_dim(0.0), Vec::new(),
         ));
-        if result == Err(Incomplete::Budget) { break; }
     }
 }
 

@@ -1,0 +1,5 @@
+# Comparison row identity across refreshed reports
+
+A rendered row now carries the operation generation and operation ID of the comparison that created it. The two fixed-width hexadecimal values pass through the normal view action argument, and the retained navigation handler checks the token against the report currently installed for the committed document. A row from a previous comparison against the same PDF revision cannot activate an index in a newer report. Clearing and accepting whole reports still need ordering against a pending comparison.
+
+The updated schema and decoder accepted or refused 41 neutral report vectors. The previous decoder accepted three malformed or missing token forms in 20261228T093254713Z-52051-jp9vny. The updated extracted decoder, revision gate and row handler passed in 20261228T093407580Z-58907-24ve1w. The row fixture covers a matching token, the previous report token, no supplied token and a changed final digit. The SQLite binary comparison independently agreed. The real editor/browser tests for the rendered argument remain pending.

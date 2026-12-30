@@ -16,6 +16,8 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1994-compliance-shared = { path = "../../🧮️compliance/🤝️shared/📦️packages/🦀️rust" }
+semio-s-artifact-norm-en1994-compliance-fire = { path = "../../🧮️compliance/🔥️fire-and-bridge/📦️packages/🦀️rust" }
 serde = { workspace = true, optional = true }
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }

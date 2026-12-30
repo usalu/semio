@@ -1,0 +1,413 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+index 9f8d44ebd85..10ff5a2b6e0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🗄️durable/🟦️.ts
+@@ -8,7 +8,11 @@ import type { BlobInputV1, BrowserBlobStore } from "../../🧱️blob-cache/🗄
+ 
+ export const OUTBOX_DATABASE_NAME = "semio-outbox";
+ export const OUTBOX_STORE = "entries";
+-const DATABASE_VERSION = 1;
++const DATABASE_VERSION = 2;
++const EPOCH_STORE = "scope-epochs";
++const scopeKey = (scope: DurableScope): string => JSON.stringify([scope.user, scope.document]);
++const superseded = () => new DOMException("outbox writer generation was superseded", "OutboxSupersededError");
++const pinnedUnsupported = () => new DOMException("pinned records require separate custody", "OutboxPinnedUnsupportedError");
+ const LOCK_PREFIX = "semio-outbox-writer:";
+ const RETRY_BASE_MS = 500;
+ const RETRY_MAXIMUM_MS = 30_000;
+@@ -20,6 +24,7 @@ export type DurableRecord = { sequence?: number; user: string; document: string;
+ export type DurableState = Readonly<{ unstored: number; fault?: "storage.full" | "storage.failed" }>;
+ export type DurableWriter = Readonly<{
+   writer: string;
++  admissionReady(): Promise<boolean>;
+   append(edits: readonly DurableEdit[]): void;
+   remove(ids: readonly string[]): void;
+   adopt(): Promise<DurableRecord[]>;
+@@ -55,13 +60,19 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+   const open = (): Promise<IDBDatabase> =>
+     (database ??= new Promise<IDBDatabase>((resolve, reject) => {
+       const opening = factory.open(OUTBOX_DATABASE_NAME, DATABASE_VERSION);
+-      opening.onupgradeneeded = () => {
+-        const store = opening.result.createObjectStore(OUTBOX_STORE, { keyPath: "sequence", autoIncrement: true });
+-        store.createIndex("entry", ["user", "document", "id"]);
+-        store.createIndex("scope", ["user", "document"]);
+-        store.createIndex("user", "user");
++      let blocked = false;
++      opening.onblocked = () => { blocked = true; reject(new DOMException("outbox schema upgrade is blocked", "OutboxUpgradeBlockedError")); };
++      opening.onupgradeneeded = event => {
++        if ((event?.oldVersion ?? 0) < 1) {
++          const store = opening.result.createObjectStore(OUTBOX_STORE, { keyPath: "sequence", autoIncrement: true });
++          store.createIndex("entry", ["user", "document", "id"]);
++          store.createIndex("scope", ["user", "document"]);
++          store.createIndex("user", "user");
++        }
++        if ((event?.oldVersion ?? 0) < 2) opening.result.createObjectStore(EPOCH_STORE, { keyPath: "scope" });
+       };
+       opening.onsuccess = () => {
++        if (blocked) { opening.result.close(); return; }
+         opening.result.onversionchange = () => {
+           opening.result.close();
+           database = undefined;
+@@ -74,15 +85,15 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+       throw error;
+     }));
+ 
+-  async function transact<T>(mode: IDBTransactionMode, body: (store: IDBObjectStore) => Promise<T>): Promise<T> {
+-    const transaction = (await open()).transaction([OUTBOX_STORE], mode, { durability: mode === "readwrite" ? "strict" : "default" });
++  async function transact<T>(mode: IDBTransactionMode, body: (store: IDBObjectStore, transaction: IDBTransaction) => Promise<T>): Promise<T> {
++    const transaction = (await open()).transaction([OUTBOX_STORE, EPOCH_STORE], mode, { durability: mode === "readwrite" ? "strict" : "default" });
+     const done = new Promise<void>((resolve, reject) => {
+       transaction.oncomplete = () => resolve();
+       transaction.onabort = () => reject(transaction.error ?? new DOMException("transaction aborted", "AbortError"));
+     });
+     done.catch(() => undefined);
+     try {
+-      const value = await body(transaction.objectStore(OUTBOX_STORE));
++      const value = await body(transaction.objectStore(OUTBOX_STORE), transaction);
+       await done;
+       return value;
+     } catch (error) {
+@@ -94,7 +105,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     }
+   }
+ 
+-  function writer(scope: DurableScope, onState: (state: DurableState) => void = () => {}): DurableWriter {
++  async function writer(scope: DurableScope, onState: (state: DurableState) => void = () => {}): Promise<DurableWriter> {
+     const id = crypto.randomUUID(), additions = new Map<string, DurableEdit>(), removals = new Set<string>();
+     const holder = (edit: string) => `${scope.user}/${scope.document}/${edit}`;
+     const key = (edit: string) => [scope.user, scope.document, edit];
+@@ -106,18 +117,34 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         granted();
+       }));
+     });
+-    let running: Promise<void> | undefined, retry: ReturnType<typeof setTimeout> | undefined, failures = 0, failed = false;
++    await locked;
++    let generation: number;
++    try {
++      generation = await transact("readwrite", async (_store, tx) => {
++        const epochs = tx.objectStore(EPOCH_STORE), key = scopeKey(scope);
++        const current = await request<{ scope: string; generation: number } | undefined>(epochs.get(key));
++        if (current) return current.generation;
++        await request(epochs.add({ scope: key, generation: 0 }));
++        return 0;
++      });
++    } catch (error) { release(); throw error; }
++    const check = async (tx: IDBTransaction): Promise<void> => {
++      const current = await request<{ generation: number } | undefined>(tx.objectStore(EPOCH_STORE).get(scopeKey(scope)));
++      if (!current || current.generation !== generation) throw superseded();
++    };
++    let running: Promise<void> | undefined, retry: ReturnType<typeof setTimeout> | undefined, failures = 0, failed = false, retired = false;
+ 
+     async function write(): Promise<void> {
+       await locked;
+       const gone = [...removals];
+       if (gone.length) {
+-        const released = await transact("readwrite", async store => {
++        const released = await transact("readwrite", async (store, tx) => {
++          await check(tx);
+           const pinned: string[] = [];
+           for (const edit of gone) {
+             const found = await request<DurableRecord | undefined>(store.index("entry").get(key(edit)));
+             if (!found) continue;
+-            if (found.pinned) pinned.push(edit);
++            if (found.pinned) throw pinnedUnsupported();
+             await request(store.delete(found.sequence!));
+           }
+           return pinned;
+@@ -127,8 +154,9 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+       }
+       const added = [...additions.values()];
+       if (!added.length) return;
+-      for (const edit of added) if (edit.blobs?.length) await blobs!.pin(holder(edit.id), edit.blobs);
+-      await transact("readwrite", async store => {
++      if (added.some(edit => edit.blobs?.length)) throw pinnedUnsupported();
++      await transact("readwrite", async (store, tx) => {
++        await check(tx);
+         for (const edit of added) {
+           if (await request(store.index("entry").getKey(key(edit.id)))) continue;
+           await request(store.add({ ...scope, writer: id, id: edit.id, dependencies: [...edit.dependencies], payload: edit.payload, pinned: (edit.blobs?.length ?? 0) > 0 } satisfies DurableRecord));
+@@ -149,7 +177,8 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+           failed = true;
+           const full = (error as { name?: string; code?: unknown }).name === "QuotaExceededError" || (error as { code?: unknown }).code === "storage.full";
+           onState({ unstored: additions.size, fault: full ? "storage.full" : "storage.failed" });
+-          retry = setTimeout(() => void drain(), Math.min(RETRY_BASE_MS * 2 ** failures++, RETRY_MAXIMUM_MS));
++          if (["OutboxSupersededError", "OutboxPinnedUnsupportedError"].includes((error as { name?: string }).name ?? "")) retired = true;
++          else retry = setTimeout(() => void drain(), Math.min(RETRY_BASE_MS * 2 ** failures++, RETRY_MAXIMUM_MS));
+         }
+       })().finally(() => {
+         running = undefined;
+@@ -157,12 +186,25 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     }
+ 
+     const schedule = () => {
++      if (retired) { onState({ unstored: additions.size, fault: "storage.failed" }); return; }
+       clearTimeout(retry);
+       void drain();
+     };
+ 
+     return {
+       writer: id,
++      async admissionReady() {
++        if (retired) return false;
++        try {
++          await transact("readonly", async (_store, tx) => check(tx));
++          return !retired;
++        } catch (error) {
++          if ((error as { name?: string }).name !== "OutboxSupersededError") throw error;
++          retired = true;
++          onState({ unstored: additions.size, fault: "storage.failed" });
++          return false;
++        }
++      },
+       append(edits) {
+         for (const edit of edits) {
+           removals.delete(edit.id);
+@@ -184,7 +226,8 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         const alive = new Set(((await locks?.query())?.held ?? []).map(lock => lock.name));
+         const dead = new Set(found.map(record => record.writer).filter(other => other !== id && !alive.has(LOCK_PREFIX + other)));
+         if (!dead.size) return [];
+-        const claimed = await transact("readwrite", async store => {
++        const claimed = await transact("readwrite", async (store, tx) => {
++          await check(tx);
+           const claimed: DurableRecord[] = [];
+           for (const record of await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]))) {
+             if (!dead.has(record.writer)) continue;
+@@ -199,6 +242,7 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+         while (running) await running;
+       },
+       async close() {
++        retired = true;
+         while (running) await running;
+         clearTimeout(retry);
+         release();
+@@ -220,19 +264,21 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
+     return transact("readonly", async store => (await request<IDBValidKey[]>(store.index("user").getAllKeys(user))).length);
+   }
+ 
+-  /** 🧹️ Drops the specified scope, optionally restricted to the writer that claimed an unreplayable edit. */
++  /** 🧹️ Drops the specified scope under its original generation cut. */
+   async function discard(scope: DurableScope | UnreplayedScope): Promise<void> {
+-    const released = await transact("readwrite", async store => {
+-      const pinned: string[] = [];
++    await transact("readwrite", async (store, tx) => {
+       const rows = await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]));
+-      for (const row of rows) {
+-        if ("writer" in scope && (scope.writer !== row.writer || row.sequence === undefined || row.sequence > scope.through)) continue;
+-        await request(store.delete(row.sequence!));
+-        if (row.pinned) pinned.push(row.id);
++      const selected = rows.filter(row => !("writer" in scope) || (scope.writer === row.writer && row.sequence !== undefined && row.sequence <= scope.through));
++      if (selected.some(row => row.pinned || row.sequence === undefined)) throw pinnedUnsupported();
++      if (!("writer" in scope)) {
++        const epochs = tx.objectStore(EPOCH_STORE), key = scopeKey(scope);
++        const current = await request<{ generation: number } | undefined>(epochs.get(key));
++        const generation = current?.generation ?? 0;
++        if (!Number.isSafeInteger(generation) || generation >= Number.MAX_SAFE_INTEGER) throw new Error("outbox generation overflow");
++        await request(epochs.put({ scope: key, generation: generation + 1 }));
+       }
+-      return pinned;
++      for (const row of selected) await request(store.delete(row.sequence!));
+     });
+-    for (const id of released) await blobs?.acknowledge(`${scope.user}/${scope.document}/${id}`);
+   }
+ 
+   return { writer, clear, count, discard };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+index 98681c265f1..da59974689a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+@@ -27,14 +27,27 @@ async function sessionUser(state: ArtifactState): Promise<string | undefined> {
+   return browserSessionAuthority?.userId;
+ }
+ 
+-function bind(state: ArtifactState, user: string): void {
+-  if (durableOutboxBound(state)) return;
+-  const writer = outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
+-    if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+-    else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
++const bindings = new WeakMap<ArtifactState, Promise<void>>();
++function bind(state: ArtifactState, user: string): Promise<void> {
++  if (durableOutboxBound(state)) return Promise.resolve();
++  const existing = bindings.get(state);
++  if (existing) return existing;
++  const attempt = (async () => {
++    const writer = await outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
++      if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
++      else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
++    });
++    if (state.closed || state.docAbort.signal.aborted) { await writer.close(); return; }
++    bindDurableOutbox(state, writer);
++    state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
++    if (state.docAbort.signal.aborted) await writer.close();
++  })().catch(error => {
++    if (!state.closed) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
++    throw error;
+   });
+-  bindDurableOutbox(state, writer);
+-  state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
++  bindings.set(state, attempt);
++  void attempt.then(() => bindings.delete(state), () => bindings.delete(state));
++  return attempt;
+ }
+ 
+ function revive(state: ArtifactState, record: DurableRecord): MutationEnvelope {
+@@ -107,14 +120,15 @@ async function restore(state: ArtifactState, replayed: boolean): Promise<void> {
+   const user = await sessionUser(state);
+   if (state.closed) return;
+   if (user === undefined) return setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+-  if (!durableOutboxBound(state) && state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+-  bind(state, user);
++  await bind(state, user);
++  if (state.closed || state.docAbort.signal.aborted || !durableOutboxBound(state)) return;
+   await adopt(state, replayed);
+ }
+ 
+ export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
+   if (!outbox() || archiveBinding(state.config) === null) return;
+-  bind(state, "local");
++  await bind(state, "local");
++  if (state.closed || state.docAbort.signal.aborted || !durableOutboxBound(state)) return;
+   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
+   if (state.docAbort.signal.aborted) return;
+   const { singles, edits } = await adopt(state, true);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts
+index 7c56fb6656c..072df8e8c93 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🚪️artifact-open/🟦️.ts
+@@ -30,7 +30,7 @@ if (folder) {
+     state.revalidateFolder = createTrackedFolderRevalidatorV1(state, () => pollFolderOnce(state, folder));
+     if (config.watchExternal !== false) watchFolder(state, folder);
+     else void state.revalidateFolder();
+-    void restoreFolderOutbox(state);
++    void restoreFolderOutbox(state).catch(() => undefined);
+   }
+   if (hub && hub.requestedSurfaceId === undefined && hub.installedTarget === undefined && documentSocketGrantTestIssue === null) {
+     const scope = artifactScope(state);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+index a6a074e7423..f04a215c46f 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+@@ -10,7 +10,7 @@ import { type ArtifactState, artifactRuntimeKey, artifacts, emitEvent } from "..
+ import { CONFIG_FACETS, foldConfigFacet } from "../🗂️config-lane/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+ import { closeArtifactRuntime } from "../🛑️session-teardown/🟦️.ts";
+-import { admitAtomicEdit, documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
++import { durableOutboxBound, admitAtomicEdit, documentBackboneAdmissionReady, rejectDocumentBackboneBootstrapAdmission, rejectDocumentBackboneCapacity, rejectLocally, rejectMutationQueueOverflow, rejectReadOnlyExecutionTarget } from "../📮️hub-outbox/🟦️.ts";
+ import { PENDING_MUTATIONS_QUEUE_LIMIT } from "../⚙️constants/🟦️.ts";
+ import { relayMutationsToHub, sendWireFrame } from "../🛰️hub-relay/🟦️.ts";
+ import { opaqueEnvelopeFromWire, stampSession } from "../🌉️wire-bridge/🟦️.ts";
+@@ -172,6 +172,27 @@ async function admitLocalAtomicPart(state: ArtifactState, part: Parameters<typeo
+ }
+ 
+ export async function handleLocalMsg(state: ArtifactState, message: ArtifactActorMsg): Promise<void> {
++  if (message.kind === "documentBackbone" || message.kind === "localMutations") {
++    const readOnly = () => state.executionTargetLease?.live && !state.executionTargetLease.fields().grant.write;
++    if (readOnly()) {
++      rejectLocally(state, localCommandRejectionV1("local.read-only", "execution target is read-only"));
++      return;
++    }
++    if (archiveBinding(state.config) !== null) {
++      const writer = durableOutboxBound(state);
++      let ready = false;
++      try { ready = writer !== undefined && await writer.admissionReady(); } catch {}
++      if (!ready || state.closed || durableOutboxBound(state) !== writer) {
++        setStatus(state, { writeFailure: { code: "edit-not-stored" } });
++        rejectLocally(state, localCommandRejectionV1("local.outbox-not-ready", "document outbox writer is not ready"));
++        return;
++      }
++      if (readOnly()) {
++        rejectLocally(state, localCommandRejectionV1("local.read-only", "execution target is read-only"));
++        return;
++      }
++    }
++  }
+   switch (message.kind) {
+     case "documentBackbone": {
+       if (hubBinding(state.config) !== null && !documentBackboneAdmissionReady(state)) {
+diff --git a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+index a9d1b454eef..a034c561214 100644
+--- a/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🪢️wire-contracts/🟦️.ts
+@@ -36,7 +36,7 @@ export const BACKBONE_GENESIS_MAXIMUM_BYTES = 4 * 1024 * 1024;
+  * when its diagnostics do not decode) and the local actor's own refusals before any frame leaves it — mirrors Rust
+  * `CommandRejectionCode`.
+  * @see ./🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json */
+-export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"] as const;
++export const COMMAND_REJECTION_CODES_V1 = ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.outbox-not-ready", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"] as const;
+ 
+ /** 🧾️ One {@link COMMAND_REJECTION_CODES_V1} member. */
+ export type CommandRejectionCodeV1 = (typeof COMMAND_REJECTION_CODES_V1)[number];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
+index 0b235d5b768..fb39fcf4a73 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧬️schema/🔣️command-rejection/🔣️.json
+@@ -6,8 +6,8 @@
+   "$defs": {
+     "Code": {
+       "title": "Command Rejection Code",
+-      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling.",
+-      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"]
++      "description": "`hub.refused`: the hub refused the batch and its messages decoded; `hub.unreadable`: the hub refused it and its messages did not decode; `local.read-only`: the verified execution target admits no edit; `local.queue-full`: the pending mutation queue is full; `local.outbox-not-ready`: the local durable outbox writer is not ready; `local.backbone-capacity`: the document backbone's pending retention is full or the message breaks its hot limit; `local.backbone-duplicate`: a mutation of the batch is already retained, unsent; `local.backbone-pair-unavailable`: the document has no verified canonical pair to admit mutations against; `local.backbone-scope-mismatch`: an envelope names another document than the actor's; `local.backbone-malformed`: the backbone message does not decode; `local.socket-frame-ceiling`: one envelope's frame alone exceeds the socket's ceiling.",
++      "enum": ["hub.refused", "hub.unreadable", "local.read-only", "local.queue-full", "local.outbox-not-ready", "local.backbone-capacity", "local.backbone-duplicate", "local.backbone-pair-unavailable", "local.backbone-scope-mismatch", "local.backbone-malformed", "local.socket-frame-ceiling"]
+     },
+     "Count": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 },
+     "Detail": {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+index edb6a7b5ead..1715ed54474 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧭️backbone-retention-bootstrap-and-command-acks/🦀️.rs
+@@ -136,6 +136,8 @@ pub enum CommandRejectionCode {
+     LocalReadOnly,
+     #[value(rename = "local.queue-full")]
+     LocalQueueFull,
++    #[value(rename = "local.outbox-not-ready")]
++    LocalOutboxNotReady,
+     #[value(rename = "local.backbone-capacity")]
+     LocalBackboneCapacity,
+     #[value(rename = "local.backbone-duplicate")]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs
+index 550aee56776..4b31cb7f183 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🦀️.rs
+@@ -35,7 +35,7 @@ fn the_code_set_is_the_schema_code_set() {
+         let decoded = code(text);
+         assert_eq!(serde_json::Value::String(text.clone()), serde_json::from_str::<serde_json::Value>(&semio_framework_pack_json::to_json_string(&decoded)).expect("code json"), "{text} round-trips");
+     }
+-    assert_eq!(codes.len(), 10, "every CommandRejectionCode variant is a schema code");
++    assert_eq!(codes.len(), 11, "every CommandRejectionCode variant is a schema code");
+ }
+ 
+ #[test]
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
+index d3dd471fa4d..a1c909b55a9 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🧪️tests/🧪️command-rejection/🟦️.ts
+@@ -10,7 +10,7 @@ import { loadKernelHistoryPatchSchema } from "../../../../../../../🔨️module
+ 
+ 
+ type Rejection = { readonly kind: "rejected"; readonly code: string; readonly reason: string; readonly messages: readonly unknown[]; readonly detail?: Readonly<Record<string, number>> };
+-type LocalCode = "local.read-only" | "local.queue-full" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling";
++type LocalCode = "local.read-only" | "local.queue-full" | "local.outbox-not-ready" | "local.backbone-capacity" | "local.backbone-pair-unavailable" | "local.backbone-scope-mismatch" | "local.backbone-malformed" | "local.socket-frame-ceiling";
+ type Fixture = {
+   readonly hub: readonly { readonly name: string; readonly reason: string; readonly messages: string; readonly expect: Rejection }[];
+   readonly local: readonly { readonly code: LocalCode; readonly reason: string; readonly detail?: Readonly<Record<string, number>>; readonly expect: Rejection }[];
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+index 2cd9f3dd693..49b4c8ad5a1 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🧫️fixtures/🧫️command-rejection/🔣️.json
+@@ -144,6 +144,16 @@
+     }
+   ],
+   "local": [
++    {
++      "code": "local.outbox-not-ready",
++      "reason": "document outbox writer is not ready",
++      "expect": {
++        "kind": "rejected",
++        "code": "local.outbox-not-ready",
++        "reason": "document outbox writer is not ready",
++        "messages": []
++      }
++    },
+     {
+       "code": "local.read-only",
+       "reason": "execution target is read-only",

@@ -79,7 +79,9 @@ async function adopt(state: ArtifactState, replayed: boolean): Promise<Restored>
   });
   if (beyondReplayV1(records)) {
     const channel = new BroadcastChannel(UNREPLAYED_CHANNEL_V1);
-    channel.postMessage({ document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) });
+    const { user, document, writer } = records[0]!;
+    const through = records.reduce((last, record) => Math.max(last, record.sequence ?? 0), 0);
+    channel.postMessage({ user, document, writer, through });
     channel.close();
     return { singles: [], edits: [] };
   }

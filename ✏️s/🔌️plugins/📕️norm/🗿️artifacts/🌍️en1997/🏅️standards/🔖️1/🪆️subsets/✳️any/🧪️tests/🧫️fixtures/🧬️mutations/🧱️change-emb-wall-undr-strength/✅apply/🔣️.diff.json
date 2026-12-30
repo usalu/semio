@@ -31,7 +31,9 @@
           "deltaActiveDeg": null,
           "deltaPassiveDeg": null,
           "surcharge": null,
-          "undrainedStrength": 1.5
+          "undrainedStrength": 1.5,
+          "passiveMobilisation": null,
+          "clearPassiveMobilisation": null
         }
       }
     ]

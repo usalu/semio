@@ -1,0 +1,9 @@
+# Store engine source boundary failure
+
+The typed parent error in run 20261227T072831775Z-74852-i4hj0w is `process.source.boundary-exceeded` for `semio-os-store-engine`: 266061 bytes across 12 files against 262144 bytes and 32 files. The 9503 in the nested `process.source.read-bytes-exceeded` is not a recorded or stale file extent. The closure reader at `📥️source/🎟️admission/🟦️.ts:79` passes the remaining total source budget to the physical reader. 262144 − 9503 = 252641 bytes already read; the next 13420-byte file makes 266061, 3917 over the authored ceiling. The package manifest `🏪️store/⚙️engine/📦️packages/🦀️rust/Cargo.toml` explicitly declares maxSourceBytes 262144 and maxSourceFiles 32.
+
+The immutable snapshot and live `🏪️store/⚙️engine/📥️lifted/🏪️store/🧯️close-host-drop-and-pair-merge/🦀️.rs` both contain 13420 bytes with SHA-256 `fc8a935d82354650f5af1b11fad844f13c485da94fe02c168e638060c00931b1`. This does not indicate a stale or damaged snapshot.
+
+The existing store decomposition already provides engine-close, engine-live and other crates, but the offending file remains explicitly included by `engine/📥️lifted/🏪️store/🦀️.rs`. It imports `super::*` and implements the foreign close-host trait, methods and Drop for the engine-owned `ArtifactStore`; simply moving the file to the existing close crate would cross Rust ownership/orphan and private-state boundaries. A real split needs an ownership/API design and independent tests, or an explicitly justified boundary-policy change by its owner. No source was changed in this audit.
+
+The same run reports `semio-os-store-document` at 259114/262144 bytes (99%), a warning, not a breach. Engine is the only observed breach before admission stopped; later unvisited units cannot be classified from this run. The report does not assert that every current workspace crate is below its boundary.

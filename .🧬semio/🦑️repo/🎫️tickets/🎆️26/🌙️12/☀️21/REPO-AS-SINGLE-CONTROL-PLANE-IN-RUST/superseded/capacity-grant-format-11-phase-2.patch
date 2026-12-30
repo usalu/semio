@@ -1,0 +1,79 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🛑️outdated.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🛑️outdated.test.ts
+index cfa21ba..447fd10 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🛑️outdated.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🛑️outdated.test.ts
+@@ -5,10 +5,10 @@ import {hostCapacityErrorV1} from "../../📏️decision/🟦️.ts";
+ import schema from "../../🧬️schema/🔣️.json";
+ 
+ test("the outdated binary error is typed and bilingual",()=>{
+- const values={operation:"cargo",format:11,current:10,command:"repo run repo-mcp:install"};
++ const values={operation:"cargo",format:12,current:11,command:"repo run repo-mcp:install"};
+  for(const language of ["en","de"] as const){
+   const error=hostCapacityErrorV1("binaryOutdated",values,{SEMIO_LANGUAGE:language});
+-  expect(error.message).toContain("11");expect(error.message).toContain("10");expect(error.message).toContain("repo run repo-mcp:install");
++  expect(error.message).toContain("12");expect(error.message).toContain("11");expect(error.message).toContain("repo run repo-mcp:install");
+  }
+- expect(schema.definitions.Protocol.const.grantFormat).toBe(10);
++ expect(schema.definitions.Protocol.const.grantFormat).toBe(11);
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
+index b9248ec..aeee4b6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🪤️foreign-row/🧫️fixtures/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+- "current": 10,
++ "current": 11,
+  "fallbackMegabytes": 2048,
+  "fingerprints": {
+   "1": "019f92faa0fc79d7800aa0cabe159efc6feab1a0874608e9a1547811ffdcdab6",
+@@ -11,7 +11,8 @@
+   "7": "088bca39a6741921c27a599c99c63d626008e92cdf87789fcf84aac842d2e5ef",
+   "8": "44f708cde164989e725b9eab5729245c165613bfb5b2308e7b6f8f7513914465",
+   "9": "10c414afdcc21415a1b957a607a597edc2b8d6e6c7572e809375510730659f0e",
+-  "10": "250dc97e9ce1da031885c39cb7f163e050d7d3762890e9f6147880cf57dfd282"
++  "10": "250dc97e9ce1da031885c39cb7f163e050d7d3762890e9f6147880cf57dfd282",
++  "11": "f89e00cd6a447d6d104623fd2c043287c37fdd832bde34c5aaaa26e738be8c22"
+  },
+  "rows": [
+   {
+@@ -54,7 +55,7 @@
+    "relation": "newer",
+    "megabytes": 4096,
+    "declared": true,
+-   "format": 11
++   "format": 12
+   },
+   {
+    "name": "a row of the current format whose charge has the wrong type",
+@@ -72,7 +73,7 @@
+    "relation": "invalid",
+    "megabytes": 2048,
+    "declared": false,
+-   "format": 10
++   "format": 11
+   },
+   {
+    "name": "a row of the current format with a negative charge",
+@@ -90,7 +91,7 @@
+    "relation": "invalid",
+    "megabytes": 2048,
+    "declared": false,
+-   "format": 10
++   "format": 11
+   },
+   {
+    "name": "a row without any format whose charge is a fraction",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+index 79aaf1d..9bb5ef7 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -120,7 +120,7 @@
+     "Protocol": {
+       "const": {
+         "resource": "semio.host.capacity/v1",
+-        "grantFormat": 10,
++        "grantFormat": 11,
+         "oldestGrantFormat": 9,
+         "reexecEnvironment": "SEMIO_REPO_SELF_REINSTALL_ATTEMPTED",
+         "maximumReexecs": 1,

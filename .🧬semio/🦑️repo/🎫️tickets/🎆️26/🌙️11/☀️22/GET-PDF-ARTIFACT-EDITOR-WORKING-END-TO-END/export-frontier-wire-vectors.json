@@ -1,0 +1,12 @@
+{
+  "proposal": "MediaExportStatus with preparation u64 immediately after applied_progress; this is not the current protocol",
+  "fields": ["tag", "inReplyTo", "appInstanceId", "parentDocumentId", "operationId", "baseRevision", "generation", "state", "appliedProgress", "preparation", "checkpointAvailable", "mimeType", "totalBytes", "detail", "descriptor"],
+  "cases": [
+    {"id":"zero", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,0,0,0,0,0,0], "valid":true, "generation":"9007199254740995", "preparation":"0"},
+    {"id":"beyond-js-integer", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,129,128,128,128,128,128,128,16,0,0,0,0,0], "valid":true, "generation":"9007199254740995", "preparation":"9007199254740993"},
+    {"id":"truncated-frontier", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,129], "valid":false},
+    {"id":"overflow-frontier", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,255,255,255,255,255,255,255,255,255,2,0,0,0,0,0], "valid":false},
+    {"id":"invalid-boolean", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,0,2,0,0,0,0], "valid":false},
+    {"id":"trailing-byte", "bytes":[29,9,42,3,100,111,99,11,12,131,128,128,128,128,128,128,16,0,0,0,0,0,0,0,0,1], "valid":false}
+  ]
+}

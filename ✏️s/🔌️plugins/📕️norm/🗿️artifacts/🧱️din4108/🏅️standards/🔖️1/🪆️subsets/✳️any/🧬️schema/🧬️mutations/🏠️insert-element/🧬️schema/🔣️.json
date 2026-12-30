@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/mutation/insert-element/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/mutation/insert-element/schema.json",
   "title": "InsertElement",
   "type": "object",
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       }
     },
     "element": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/EnvelopeElement",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/EnvelopeElement",
       "x-semio-ui": {
         "role": "value",
         "label": {

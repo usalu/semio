@@ -26,6 +26,7 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-en1997-model = { workspace = true }
 semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-s-plugin-norm-mechanics = { workspace = true }
 

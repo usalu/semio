@@ -46,3 +46,23 @@ async fn details_edits_resolve_to_the_kind_of_the_addressed_block() {
 async fn every_declared_action_has_a_handler() {
     semio_plugin::artifact_app_laws::assert_every_declared_action_has_a_handler::<semio_plugin::EditorApp<DwgAc1018Editor>>(create_dwg_ac1018_editor).await;
 }
+
+#[test]
+fn dwg_window_scope_ac1018_uses_the_same_canvas_targets() {
+    let rows = semio_framework_pack_json::parse(include_str!("../../../../../../🔟ac1024/🪆️subsets/✳️any/✏️editor/🎮️commands/🧪️tests/scope.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        for (id, kind) in [("left", "dwg-canvas"), ("right", "dwg-canvas"), ("side", "dwg-layers")] {
+            view.window_instances.push(semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: kind.into() });
+        }
+        view.window_id = row.get("window").and_then(|v| v.as_str()).map(str::to_string);
+        view.focused_window_id = row.get("focused").and_then(|v| v.as_str()).map(str::to_string);
+        let command = editing::SnapshotEditingCommand::Native(semio_s_artifact_stdio_dwg_editor::editor::dwg_ac1024::commands::DwgEditorCommand { action: "canvasPointerDown".into(), payload: "{}".into() });
+        let expected = row.get("canvas").and_then(|v| v.as_str()).map(|id| (id, "dwg-canvas"));
+        assert_eq!(<DwgAc1018Editor as ArtifactEditor>::retained_window_transient_target(&command, Some(&view)).unwrap(), expected);
+        assert_eq!(<DwgAc1018Editor as ArtifactEditor>::render_window_transient_target("dwg-layers", &view), expected);
+    }
+    let manifest = create_dwg_ac1018_editor();
+    assert!(manifest.interactions.iter().any(|interaction| interaction.id == "dwg-object"));
+    assert!(manifest.interactions.iter().any(|interaction| interaction.id == "dwg-space"));
+}

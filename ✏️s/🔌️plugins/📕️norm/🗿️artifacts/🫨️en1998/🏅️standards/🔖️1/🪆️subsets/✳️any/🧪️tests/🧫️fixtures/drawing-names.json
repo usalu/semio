@@ -1,0 +1,28 @@
+{
+  "categories": [
+    {"value": "a", "en": "Residential (A)", "de": "Wohnen (A)"},
+    {"value": "b", "en": "Office (B)", "de": "Büro (B)"},
+    {"value": "c", "en": "Congregation (C)", "de": "Versammlung (C)"},
+    {"value": "d", "en": "Retail (D)", "de": "Verkauf (D)"},
+    {"value": "e", "en": "Storage (E)", "de": "Lager (E)"},
+    {"value": "f", "en": "Traffic (F)", "de": "Verkehr (F)"},
+    {"value": "g", "en": "Vehicles (G)", "de": "Fahrzeuge (G)"},
+    {"value": "h", "en": "Roofs (H)", "de": "Dächer (H)"},
+    {"value": "snow", "en": "Snow", "de": "Schnee"},
+    {"value": "wind", "en": "Wind", "de": "Wind"},
+    {"value": "trafficNormal", "en": "Bridge: normal traffic or footbridge", "de": "Brücke: normaler Verkehr oder Fußgängerbrücke"},
+    {"value": "trafficRoadSevere", "en": "Road bridge: severe traffic", "de": "Straßenbrücke: starker Verkehr"},
+    {"value": "trafficRail", "en": "Railway bridge", "de": "Eisenbahnbrücke"}
+  ],
+  "devices": [
+    {"value": "fixed", "en": "fixed", "de": "fest"},
+    {"value": "elastomeric", "en": "elastomeric", "de": "Elastomer"},
+    {"value": "sliding", "en": "sliding", "de": "gleitend"},
+    {"value": "isolator", "en": "isolator", "de": "Isolator"}
+  ],
+  "materials": [
+    {"value": "concrete", "en": "Concrete", "de": "Beton"},
+    {"value": "timber", "en": "Timber", "de": "Holz"},
+    {"value": "steelDeck", "en": "Steel deck", "de": "Stahlprofiltafel"}
+  ]
+}

@@ -5,21 +5,17 @@
  */
 import type { Group, Object3D, BufferGeometry } from "@semio-tech/ui-react";
 import { type WorldInstanceRecord, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
-import { readRigLane } from "../🧬️lane/🟦️.ts";
+import type { RigLane } from "../🧬️lane/🟦️.ts";
 
 const MARKED = new WeakMap<WorldInstanceRecord, WorldInstanceRecord>();
 
 /** 🏃️ The same records with those a clip or skin moves marked `animated`; unchanged records keep their identity. */
-export function rigAnimatedInstances(records: readonly WorldInstanceRecord[], rigJson: string | undefined): readonly WorldInstanceRecord[] {
-  const lane = readRigLane(rigJson).lane;
+export function rigAnimatedInstances(records: readonly WorldInstanceRecord[], lane: RigLane | null): readonly WorldInstanceRecord[] {
   if (!lane) return records;
-  const moving = new Set(lane.clips.flatMap((clip) => clip.channels.filter((channel) => channel.path !== "weights").map((channel) => channel.node)));
-  for (const at of lane.order) if (moving.has(lane.nodes[at]!.parent)) moving.add(at);
-  const nodes = new Set([...moving].map((at) => lane.nodes[at]!.id));
-  const skinned = new Set(lane.bindings.map((binding) => binding.instance));
-  if (nodes.size === 0 && skinned.size === 0) return records;
+  const { animatedNodes, skinnedInstances } = lane;
+  if (animatedNodes.size === 0 && skinnedInstances.size === 0) return records;
   return records.map((record) => {
-    if (!skinned.has(record.id) && !nodes.has(record.id.slice(0, record.id.lastIndexOf("-")))) return record;
+    if (!skinnedInstances.has(record.id) && !animatedNodes.has(record.id.slice(0, record.id.lastIndexOf("-")))) return record;
     let marked = MARKED.get(record);
     if (!marked) MARKED.set(record, (marked = { ...record, animated: true }));
     return marked;
@@ -30,7 +26,7 @@ function corners(root: Object3D): number[] {
   const out: number[] = [];
   root.traverse((object) => {
     const mesh = object as Object3D & { isMesh?: boolean; geometry?: BufferGeometry };
-    if (!mesh.isMesh || !mesh.geometry) return;
+    if (!mesh.geometry || (!mesh.isMesh && mesh.geometry.userData.world3dAuthoredStroke !== true)) return;
     if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
     const { min, max } = mesh.geometry.boundingBox!;
     for (let corner = 0; corner < 8; corner += 1) out.push(corner & 1 ? max.x : min.x, corner & 2 ? max.y : min.y, corner & 4 ? max.z : min.z);

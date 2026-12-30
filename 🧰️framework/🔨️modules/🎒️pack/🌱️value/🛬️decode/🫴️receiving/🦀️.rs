@@ -22,7 +22,7 @@ impl Default for Owned{fn default()->Self{Self{frames:Vec::new(),scalar:FieldVal
 pub struct RetainedRecordReceiving{
  source:OriginalWireSourceIdentity,range:(usize,usize),cursor:RecordCursor,spec:BorrowedRecordSpec,
  owned:ManuallyDrop<Owned>,retiring:Option<ControlledRetirement<Owned>>,maximum:usize,allocated:usize,frames:usize,position:usize,sealed:bool,
- pending:Option<Token>,copy:CopyPhase,dynamic:Option<usize>,complete:bool,closing:bool,closed:bool,failed:bool,
+ pending:Option<Token>,copy:CopyPhase,dynamic:Option<usize>,complete:bool,closing:bool,closed:bool,failed:bool,checkpoint_refused:bool,
 }
 fn invalid(text:&'static str)->ValueError{ValueError::literal(ValueRefusalKind::InvalidValue,text)}
 fn dynamic_scalar(value:&FieldValue)->bool{matches!(value,FieldValue::Bool(_)|FieldValue::Int(_)|FieldValue::UInt(_)|FieldValue::Float(_)|FieldValue::Text(_)|FieldValue::Value(_))}
@@ -47,7 +47,7 @@ impl RetainedRecordReceiving{
  pub fn admit<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),spec:BorrowedRecordSpec,limits:PackLimits,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{let mut work=0;let result=(||{
   if range.0>range.1||range.1>source.original_source_identity().extent{return Err(invalid("original Record range escaped its source"))}if (range.1-range.0)as u64>limits.max_file_len{return Err(invalid("original Record range exceeds declared maximum"))}if !funded(grant,Self::birth_demand()){return Ok(None)}
   work=1;let maximum=limits.max_total_alloc.min(isize::MAX as u64) as usize;let frames=usize::from(limits.max_depth)+1;let length=range.1-range.0;let symbols=length.min(limits.max_symbols as usize);let cursor=RecordCursor::Body(RetainedRecordBodyCursor::try_new(limits,symbols,length,length,maximum).map_err(pack)?);
-  Ok(Some((Self{source:source.original_source_identity(),range,cursor,spec,owned:ManuallyDrop::new(Owned::default()),retiring:None,maximum,allocated:0,frames,position:0,sealed:false,pending:None,copy:CopyPhase::None,dynamic:None,complete:false,closing:false,closed:false,failed:false},RetainedCloneProgress{copied_items:1,copied_bytes:Self::birth_demand().copy_bytes,..Default::default()})))
+  Ok(Some((Self{source:source.original_source_identity(),range,cursor,spec,owned:ManuallyDrop::new(Owned::default()),retiring:None,maximum,allocated:0,frames,position:0,sealed:false,pending:None,copy:CopyPhase::None,dynamic:None,complete:false,closing:false,closed:false,failed:false,checkpoint_refused:false},RetainedCloneProgress{copied_items:1,copied_bytes:Self::birth_demand().copy_bytes,..Default::default()})))
  })();RetainedWorkOutcome{result,work}}
  /// 🎟️ A cold Document header retains its declaration before separately funded fallible driver backing.
  pub fn document_birth_demand()->RetirementDemand{Self::birth_demand()}
@@ -55,7 +55,7 @@ impl RetainedRecordReceiving{
  pub fn admit_document<S:RetainedWireByteSource+?Sized>(source:&S,range:(usize,usize),spec:BorrowedRecordSpec,limits:PackLimits,grant:RetainedCloneGrant)->RetainedWorkOutcome<Option<(Self,RetainedCloneProgress)>>{let mut work=0;let result=(||{
   if range.0>range.1||range.1>source.original_source_identity().extent{return Err(invalid("original Pack Record range escaped its source"))}if (range.1-range.0)as u64>limits.max_file_len{return Err(invalid("original Pack Record exceeds declared file maximum"))}if !funded(grant,Self::document_birth_demand()){return Ok(None)}
   work=1;let maximum=limits.max_total_alloc.min(isize::MAX as u64) as usize;let frames=usize::from(limits.max_depth)+1;let cursor=RecordCursor::Document(document_cursor::DocumentOwner::new(limits,range.1-range.0,maximum));
-  Ok(Some((Self{source:source.original_source_identity(),range,cursor,spec,owned:ManuallyDrop::new(Owned::default()),retiring:None,maximum,allocated:0,frames,position:0,sealed:false,pending:None,copy:CopyPhase::None,dynamic:None,complete:false,closing:false,closed:false,failed:false},RetainedCloneProgress{copied_items:1,copied_bytes:Self::birth_demand().copy_bytes,..Default::default()})))
+  Ok(Some((Self{source:source.original_source_identity(),range,cursor,spec,owned:ManuallyDrop::new(Owned::default()),retiring:None,maximum,allocated:0,frames,position:0,sealed:false,pending:None,copy:CopyPhase::None,dynamic:None,complete:false,closing:false,closed:false,failed:false,checkpoint_refused:false},RetainedCloneProgress{copied_items:1,copied_bytes:Self::birth_demand().copy_bytes,..Default::default()})))
  })();RetainedWorkOutcome{result,work}}
  fn validate<S:RetainedWireByteSource+?Sized>(&self,source:&S)->Result<(),ValueError>{if self.source!=source.original_source_identity(){return Err(invalid("original Record source identity changed"))}Ok(())}
  fn shape(&self)->Option<BorrowedShape>{self.owned.frames.last().and_then(|frame|if frame.table.is_some(){frame.id.and_then(|id|frame.record.and_then(|spec|spec.fields.iter().find(|field|field.id==id).map(|field|field.shape)))}else{match &frame.value{FieldValue::Record(_)=>frame.id.and_then(|id|frame.record.and_then(|spec|spec.fields.iter().find(|field|field.id==id).map(|field|field.shape))),FieldValue::List(_)|FieldValue::Tuple(_)=>match frame.shape{Some(BorrowedShape::List(item)|BorrowedShape::Tuple(item,_))=>Some(item()),Some(BorrowedShape::Table(record))=>Some(BorrowedShape::Record(record)),_=>None},FieldValue::Map(_)=>match frame.shape{Some(BorrowedShape::Map(item))=>Some(item()),_=>None},FieldValue::Block(_)=>match frame.shape{Some(BorrowedShape::Block(item))=>Some(item()),_=>None},FieldValue::Statements(_)=>match frame.shape{Some(BorrowedShape::Statements(variants))=>frame.key.as_deref().and_then(|key|variants.iter().find(|(keyword,_)|*keyword==key).map(|(_,make)|BorrowedShape::Record(*make))),_=>None},_=>None}})}
@@ -153,12 +153,13 @@ impl RetainedRecordReceiving{
   RetainedWorkOutcome{result:Ok(total),work}
  }
  /// 🎬️ One action; a batch checks cancellation between actions itself, and may consume a whole byte payload run at once.
- fn act<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,checked:bool,runs:bool)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
+  fn act<S:RetainedWireByteSource+?Sized>(&mut self,source:&S,native:&mut NativeDecodeControl<'_>,effect:&mut RetainedAllocationEffect<'_>,checked:bool,runs:bool)->RetainedWorkOutcome<RetainedCloneProgress,ValueError>{
+   self.checkpoint_refused=false;
   let grant=effect.grant();let demand=match self.demands(source){Ok(d)=>d,Err(e)=>return RetainedWorkOutcome{result:Err(e),work:0}};
   if self.failed{return RetainedWorkOutcome{result:Err(invalid("failed original Record receiver requires paid close")),work:0}}
   if self.complete||self.closing||!funded(grant,demand){return RetainedWorkOutcome{result:Ok(Default::default()),work:0}}
   if demand.capacity_bytes>self.maximum.saturating_sub(self.allocated)||native.owned_bytes().checked_add(demand.capacity_bytes).is_none_or(|n|n>native.maximum_bytes()){return RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"original Record allocation maximum exhausted")),work:0}}
-  if checked{if let Err(error)=native.checkpoint(){return RetainedWorkOutcome{result:Err(error),work:0}}}
+   if checked{if let Err(error)=native.checkpoint(){self.checkpoint_refused=true;return RetainedWorkOutcome{result:Err(error),work:0}}}
   let recorded=effect.performed_work();
   let before=self.allocated;let mut work:u128=0;let mut copied_bytes=0;
   if self.owned.scratch.capacity()>0{let released_bytes=self.owned.scratch.capacity();drop(std::mem::take(&mut self.owned.scratch));let progress=RetainedCloneProgress{copied_items:1,released_bytes,..Default::default()};return match effect.performed(1){Ok(true)=>RetainedWorkOutcome{result:Ok(progress),work:effect.performed_work()-recorded},Ok(false)=>{self.failed=true;RetainedWorkOutcome{result:Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original Record scratch release exceeded its original work")),work:effect.performed_work()-recorded}},Err(error)=>{self.failed=true;RetainedWorkOutcome{result:Err(error),work:effect.performed_work()-recorded}}}}
@@ -209,7 +210,11 @@ impl RetainedRecordReceiving{
   if result.is_err(){self.failed=true}
   RetainedWorkOutcome{result,work:effect.performed_work()-recorded}
  }
- pub fn is_ready(&self)->bool{self.complete&&!self.closing&&self.owned.output.is_some()}
+  /// ⏱️ Confirms the last refusal happened at the checkpoint before any action mutation.
+  pub fn checkpoint_refused_before_action(&self)->bool{self.checkpoint_refused&&!self.failed&&!self.closing&&!self.closed}
+  /// 🧹️ Clears the proof before a caller begins a new scoped attempt.
+  pub fn clear_checkpoint_refusal(&mut self){self.checkpoint_refused=false;}
+  pub fn is_ready(&self)->bool{self.complete&&!self.closing&&self.owned.output.is_some()}
  pub fn take_into(&mut self,output:&mut Option<RecordValue>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress>{let mut work=0;let result=(||{let demand=RetirementDemand{depth:1,..Default::default()};if !self.is_ready()||output.is_some()||!funded(grant,demand){return Ok(Default::default())}work=1;*output=self.owned.output.take();Ok(RetainedCloneProgress{copied_items:1,copied_bytes:demand.copy_bytes,..Default::default()})})();RetainedWorkOutcome{result,work}}
  /// 🪶️ Moves the one exact dynamic payload while retaining empty Record backing for paid close.
  pub fn take_value_into(&mut self,field:u16,output:&mut Option<DslValue>,grant:RetainedCloneGrant)->RetainedWorkOutcome<RetainedCloneProgress>{let mut work=0;let result=(||{

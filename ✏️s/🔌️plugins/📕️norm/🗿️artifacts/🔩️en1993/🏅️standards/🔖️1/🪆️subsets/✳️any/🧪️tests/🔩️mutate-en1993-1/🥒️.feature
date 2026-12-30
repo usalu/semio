@@ -11,10 +11,8 @@ Feature: Apply every typed EN 1993 mutation against an independent Python implem
   rules) and imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path below is a
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 685 `✅apply` vectors
-  cover every kind of the current vocabulary (555 `change`, 38 `insert`, 38 `remove`) on a high-strength bolted steel connection; each vector's after-snapshot and
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 685 `✅apply` vectors
-  cover every kind of the current vocabulary (68 `change`, 18 `insert`, 18 `remove`) on a high-strength bolted steel connection; each vector's after-snapshot and
+  declared `shared://` fixture, so neither side holds a transcription that could drift. The 701 `✅apply` vectors
+  cover every kind of the current vocabulary (613 `change`, 44 `insert`, 44 `remove`); each vector's after-snapshot and
   diff were written by production dispatch and its mutation is the canonical Rust wire. Each side asserts the same
   laws in role — the applied document must BE the committed after-snapshot, an `applied` vector must move the
   document, and the mutation followed by its OWN computed inverse must restore the before-snapshot exactly, list

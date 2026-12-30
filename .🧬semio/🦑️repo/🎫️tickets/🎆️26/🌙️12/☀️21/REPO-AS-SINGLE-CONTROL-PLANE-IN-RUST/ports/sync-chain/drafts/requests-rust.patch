@@ -1,0 +1,281 @@
+--- rq-base/Cargo.lock
++++ rq/Cargo.lock
+@@ -7546,6 +7546,7 @@
+  "semio-framework-replica-engine-follow",
+  "semio-framework-replica-engine-persist",
+  "semio-framework-replica-engine-refresh",
++ "semio-framework-replica-engine-sets",
+  "semio-framework-replica-entry",
+  "semio-framework-replica-git",
+  "semio-framework-replica-journal",
+--- rq-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
++++ rq/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs
+@@ -33,6 +33,8 @@
+ pub mod healer;
+ #[path = "🩺️report/🦀️.rs"]
+ pub mod report;
++#[path = "../🧾️requests/🦀️.rs"]
++pub mod requests;
+ #[path = "🧾️summary/🦀️.rs"]
+ pub mod summary;
+ #[path = "🔄️update/🦀️.rs"]
+@@ -477,6 +479,12 @@
+         replica.draining = draining;
+         replica.apply_state.limits.stage_workers = if draining { base_workers.max(pace("drainStageWorkers") as usize) } else { base_workers };
+         let mut busy = false;
++        if store_ok && synced {
++            match requests::serve_tree_request(&worktree, &replica.settings.store, &|| sync_on(&worktree), &wall_ms, &mut || Ok(())) {
++                Ok(served) => busy |= served,
++                Err(error) => emit(notice("error", "daemon.error", &[("reason", error.to_string())])),
++            }
++        }
+         if store_ok && synced && retired == Some(true) {
+             match follow_slice(replica, &disk, &mut failures, tree, &mut clock.follow, now, draining, false, cancelled, &mut *emit) {
+                 Ok(changed) => { failures.streak = 0; if changed { dirty = true; busy = true; } }
+--- rq-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
++++ rq/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml
+@@ -61,6 +61,7 @@
+ semio-framework-schema-validator.workspace = true
+ semio-framework-attest = { path = "../../../../🩺️attest/📦️packages/🦀️rust" }
+ semio-framework-capacity-sampling = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
++semio-framework-replica-engine-sets = { path = "../../../🧳️engine-sets/📦️packages/🦀️rust" }
+ semio-framework-replica-engine-drift = { path = "../../../🔭️engine-drift/📦️packages/🦀️rust" }
+ semio-framework-canary = { path = "../../../../🚦️canary/📦️packages/🦀️rust" }
+ semio-framework-trust = { path = "../../../../🔏️trust/📦️packages/🦀️rust" }
+--- /dev/null
++++ rq/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🦀️.rs
+@@ -0,0 +1,147 @@
++//! 🧾️ Requests of the side processes to change the shared tree: a side process writes one file under `.cache/f/requests/tree/`, the daemon, the only writer of the tree, checks every row against the journals, carries it out through `replace_judged` and writes the answer beside it. While synchronisation is off a request is left lying.
++//! @see ./🧬️schema/🔣️.json
++//! @see ./🟦️.ts
++
++use semio_framework_replica_engine_sets::replace::{replace_held, unfinished, Coming, Content};
++use semio_framework_replica_journal::{blob::blob_path, event::is_sha, store::{list_origins, store_paths}};
++use serde_json::{json, Value};
++use std::{collections::HashSet, fs, io, path::{Path, PathBuf}, sync::LazyLock};
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("tree request schema"));
++
++/// 📐️ The policy of the tree requests (`Policy` of the schema).
++pub fn policy() -> &'static Value { &SCHEMA["definitions"]["Policy"]["const"] }
++
++fn limit(name: &str) -> u64 { policy()[name].as_u64().expect("policy limit") }
++
++fn name_of(name: &str) -> &'static str { policy()[name].as_str().expect("policy name") }
++
++struct Event { path: String, origin: String, hlc: String, put: bool, sha256: Option<String>, reassert: bool, executable: bool }
++
++struct Row<'a> { path: &'a str, judged: &'a str, coming: &'a str, origin: &'a str, hlc: &'a str }
++
++struct Request<'a> { restore: bool, until_ms: u64, rows: Vec<Row<'a>> }
++
++fn request_of<'a>(value: &'a Value, id: &str) -> Option<Request<'a>> {
++    let restore = match value["reason"].as_str()? { "held-release" => false, "held-restore" => true, _ => return None };
++    let (at, expires) = (value["atMs"].as_u64()?, value["expiresMs"].as_u64()?);
++    let rows = value["rows"].as_array().filter(|rows| value["version"] == 1 && value["id"] == id && rows.len() as u64 <= limit("maximumRows"))?;
++    let rows = rows.iter().map(|row| Some(Row { path: row["path"].as_str()?, judged: row["judged"].as_str().filter(|text| is_sha(text))?, coming: row["coming"].as_str().filter(|text| is_sha(text))?, origin: row["origin"].as_str()?, hlc: row["hlc"].as_str()? })).collect::<Option<Vec<_>>>()?;
++    Some(Request { restore, until_ms: expires.min(at.saturating_add(limit("maximumAgeMilliseconds"))), rows })
++}
++
++/// 📚️ The events the journals of the store hold for `paths`, the newest segments of every origin up to the byte limit.
++fn events_of(store: &Path, paths: &HashSet<&str>) -> io::Result<Vec<Event>> {
++    let mut found = Vec::new();
++    for origin in list_origins(store)? {
++        let mut segments: Vec<PathBuf> = fs::read_dir(store_paths(store).origins.join(&origin).join("segments")).into_iter().flatten().flatten().map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|kind| kind == "jsonl")).collect();
++        segments.sort();
++        let mut budget = limit("maximumJournalBytes");
++        for segment in segments.iter().rev() {
++            if budget == 0 { break; }
++            let bytes = fs::read(segment).unwrap_or_default();
++            budget = budget.saturating_sub(bytes.len() as u64);
++            for line in bytes.split(|byte| *byte == b'\n') {
++                let Ok(row) = serde_json::from_slice::<Value>(line) else { continue };
++                let (Some(path), Some(hlc)) = (row["path"].as_str().filter(|path| paths.contains(path)), row["hlc"].as_str()) else { continue };
++                found.push(Event { path: path.to_owned(), origin: origin.clone(), hlc: hlc.to_owned(), put: row["operation"] == "put", sha256: row["sha256"].as_str().map(str::to_owned), reassert: row["reassert"] == true, executable: row["executable"] == true });
++            }
++        }
++    }
++    Ok(found)
++}
++
++fn order(hlc: &str) -> (u64, u64) {
++    let mut parts = hlc.split('-').map(|part| part.parse::<u64>().unwrap_or_default());
++    (parts.next().unwrap_or_default(), parts.next().unwrap_or_default())
++}
++
++fn excluded(path: &str) -> bool { path.starts_with('/') || path.contains(['\\', '\0']) || path.split('/').any(|part| matches!(part, "" | "." | "..") || part.eq_ignore_ascii_case(".git") || part.eq_ignore_ascii_case(".cache")) }
++
++/// ⚖️ The event that bears a row out, or why the journals do not: a release installs a put of its origin that is no re-assertion, over content that was published for the path before; a restore installs an older put of another origin over the re-assertion that reverted it. Nothing newer with other content may exist.
++fn bearing<'a>(restore: bool, row: &Row<'_>, events: &'a [Event]) -> Result<&'a Event, &'static str> {
++    let all = || events.iter().filter(|event| event.path == row.path);
++    let Some(event) = all().find(|event| event.put && event.origin == row.origin && event.hlc == row.hlc) else { return Err("not-in-journal") };
++    let holds = |other: &Event, content: &str| other.sha256.as_deref() == Some(content);
++    if all().any(|other| order(&other.hlc) > order(row.hlc) && !holds(other, row.coming)) { return Err("superseded"); }
++    let borne = if restore {
++        holds(event, row.judged) && all().any(|other| other.put && holds(other, row.coming) && other.origin != row.origin && order(row.hlc) > order(&other.hlc))
++    } else {
++        holds(event, row.coming) && !event.reassert && all().any(|other| holds(other, row.judged) && order(&other.hlc) <= order(row.hlc))
++    };
++    if borne { Ok(event) } else { Err("not-in-journal") }
++}
++
++#[cfg(unix)]
++fn runs(target: &Path) -> bool {
++    use std::os::unix::fs::PermissionsExt;
++    fs::symlink_metadata(target).is_ok_and(|meta| meta.permissions().mode() & 0o111 != 0)
++}
++
++#[cfg(not(unix))]
++fn runs(_target: &Path) -> bool { false }
++
++/// ✍️ Carries one row out: its outcome, or `None` while another call holds the tree or an unfinished one holds the path.
++fn carry(worktree: &Path, store: &Path, restore: bool, row: &Row<'_>, events: &[Event], now_ms: u64) -> Option<(&'static str, Option<String>)> {
++    if excluded(row.path) { return Some(("excluded", None)); }
++    let target = worktree.join(row.path);
++    let stands = |content: &str| matches!(Content::of(&target), Ok(Content::File(found)) if found == content);
++    if stands(row.coming) { return Some(("carried", None)); }
++    if !stands(row.judged) { return Some(("state-changed", None)); }
++    let event = match bearing(restore, row, events) { Ok(event) => event, Err(why) => return Some((why, None)) };
++    let blob = blob_path(store, row.coming).ok().filter(|blob| fs::symlink_metadata(blob).is_ok_and(|meta| meta.len() <= limit("maximumFileBytes")));
++    let Some(bytes) = blob.and_then(|blob| fs::read(blob).ok()).filter(|bytes| semio_framework_hash::sha256_hex(bytes) == row.coming) else { return Some(("no-blob", None)) };
++    if unfinished(worktree).is_some_and(|open| open.paths.iter().any(|path| path == row.path)) { return None; }
++    let coming = Coming::Bytes { bytes, executable: if restore { runs(&target) } else { event.executable } };
++    match replace_held(worktree, now_ms, row.path, Some(row.judged), coming) {
++        Ok(true) => Some(("carried", None)),
++        Ok(false) => Some((if stands(row.judged) { "refused-by-system" } else { "state-changed" }, None)),
++        Err(error) if error.kind() == io::ErrorKind::WouldBlock => None,
++        Err(error) => Some(("refused-by-system", Some(format!("{:?}", error.kind())))),
++    }
++}
++
++fn write_answer(file: &Path, answer: &Value) -> io::Result<()> {
++    let temporary = file.with_extension(format!("{}.tmp", std::process::id()));
++    let written = fs::write(&temporary, answer.to_string()).and_then(|()| fs::rename(&temporary, file));
++    if written.is_err() { let _ = fs::remove_file(&temporary); }
++    written
++}
++
++/// 🛎️ Serves the oldest unanswered request; `true` when an answer was written. `enabled` is asked before each write: once it says no, the request stays as it is. `replaced` runs after each row that was carried out.
++pub fn serve_tree_request(worktree: &Path, store: &Path, enabled: &dyn Fn() -> bool, now: &dyn Fn() -> u64, replaced: &mut dyn FnMut() -> io::Result<()>) -> io::Result<bool> {
++    let directory = worktree.join(name_of("directory"));
++    let (request_suffix, answer_suffix) = (name_of("requestSuffix"), name_of("answerSuffix"));
++    let mut names: Vec<String> = match fs::read_dir(&directory) {
++        Ok(entries) => entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok()).filter(|name| name.ends_with(request_suffix)).collect(),
++        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(false),
++        Err(error) => return Err(error),
++    };
++    names.sort();
++    let Some((name, id)) = names.iter().filter_map(|name| Some((name, name.strip_suffix(request_suffix)?))).find(|(_, id)| !directory.join(format!("{id}{answer_suffix}")).exists()) else { return Ok(false) };
++    if !enabled() { return Ok(false); }
++    let file = directory.join(name);
++    let value = fs::symlink_metadata(&file).ok().filter(|meta| meta.len() <= limit("maximumRequestBytes")).and_then(|_| serde_json::from_slice::<Value>(&fs::read(&file).ok()?).ok());
++    let row_of = |path: &str, outcome: &str, code: Option<String>| match code { Some(code) => json!({"path": path, "outcome": outcome, "code": code}), None => json!({"path": path, "outcome": outcome}) };
++    let rows: Vec<Value> = match value.as_ref().and_then(|value| request_of(value, id)) {
++        None => vec![row_of("", "malformed", None)],
++        Some(request) if now() > request.until_ms => request.rows.iter().map(|row| row_of(row.path, "expired", None)).collect(),
++        Some(request) => {
++            let events = events_of(store, &request.rows.iter().map(|row| row.path).collect())?;
++            let mut rows = Vec::with_capacity(request.rows.len());
++            for row in &request.rows {
++                if !enabled() { return Ok(false); }
++                let Some((outcome, code)) = carry(worktree, store, request.restore, row, &events, now()) else { return Ok(false) };
++                if outcome == "carried" { replaced()?; }
++                rows.push(row_of(row.path, outcome, code));
++            }
++            rows
++        }
++    };
++    write_answer(&directory.join(format!("{id}{answer_suffix}")), &json!({"version": 1, "id": id, "atMs": now(), "rows": rows}))?;
++    Ok(true)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ rq/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🧪️tests/🦀️.rs
+@@ -0,0 +1,72 @@
++//! 🧪️ The shared cases of the tree requests on a real file system.
++
++use super::*;
++use std::cell::Cell;
++
++const TABLE: &str = include_str!("🧫️fixtures/🔣️.json");
++
++fn text(value: &Value) -> &str { value.as_str().unwrap() }
++
++fn sha(value: &Value) -> String { semio_framework_hash::sha256_hex(text(value).as_bytes()) }
++
++fn put(file: &Path, bytes: &[u8]) {
++    fs::create_dir_all(file.parent().unwrap()).unwrap();
++    fs::write(file, bytes).unwrap();
++}
++
++fn run(case: &Value, now_ms: u64) -> Vec<String> {
++    let root = std::env::temp_dir().join(format!("tree-request-{}-{}", text(&case["id"]), std::process::id()));
++    let _ = fs::remove_dir_all(&root);
++    let (worktree, store) = (root.join("tree"), root.join("store"));
++    let directory = worktree.join(name_of("directory"));
++    for (path, content) in case["files"].as_object().unwrap() { put(&worktree.join(path), text(content).as_bytes()); }
++    for content in case["blobs"].as_array().unwrap() { put(&blob_path(&store, &sha(content)).unwrap(), text(content).as_bytes()); }
++    for event in case["events"].as_array().unwrap() {
++        let segment = store_paths(&store).origins.join(text(&event["origin"])).join("segments").join("000000000001.jsonl");
++        let mut line = event.clone();
++        line.as_object_mut().unwrap().remove("origin");
++        if let Some(content) = line.as_object_mut().unwrap().remove("text") { line["sha256"] = json!(sha(&content)); }
++        put(&segment, format!("{}{line}\n", fs::read_to_string(&segment).unwrap_or_default()).as_bytes());
++    }
++    let mut asked = 0;
++    let mut ask = || {
++        let id = format!("release-{asked}");
++        asked += 1;
++        let rows: Vec<Value> = case["rows"].as_array().unwrap().iter().map(|row| { let mut row = row.clone(); row["judged"] = json!(sha(&row["judged"])); row["coming"] = json!(sha(&row["coming"])); row }).collect();
++        let request = json!({"version": 1, "id": id, "healer": "g1-server", "reason": case["reason"], "atMs": now_ms, "expiresMs": now_ms + limit("maximumAgeMilliseconds"), "rows": rows});
++        put(&directory.join(format!("{id}{}", name_of("requestSuffix"))), request.to_string().as_bytes());
++        id
++    };
++    let mut last = ask();
++    let enabled = Cell::new(true);
++    for step in case["steps"].as_array().unwrap() {
++        match text(step) {
++            "off" => enabled.set(false),
++            "on" => enabled.set(true),
++            "ask-again" => last = ask(),
++            step => {
++                let later = if step == "serve-later" { limit("maximumAgeMilliseconds") + 1 } else { 0 };
++                let dies = step == "die-after-replace";
++                let served = serve_tree_request(&worktree, &store, &|| enabled.get(), &|| now_ms + later, &mut || if dies { Err(io::Error::other("gone")) } else { Ok(()) });
++                assert_eq!(served.is_err(), dies, "{}", case["id"]);
++            }
++        }
++    }
++    let mut wrong = Vec::new();
++    for (path, content) in case["expect"]["files"].as_object().unwrap() {
++        if fs::read_to_string(worktree.join(path)).ok().as_deref() != Some(text(content)) { wrong.push(format!("{}: file {path}", case["id"])); }
++    }
++    let answer = directory.join(format!("{last}{}", name_of("answerSuffix")));
++    let outcomes = fs::read(&answer).ok().map(|bytes| serde_json::from_slice::<Value>(&bytes).unwrap()["rows"].as_array().unwrap().iter().map(|row| row["outcome"].clone()).collect::<Vec<_>>());
++    if json!(outcomes) != case["expect"]["answer"] { wrong.push(format!("{}: answer {}", case["id"], json!(outcomes))); }
++    if answer.exists() == case["expect"]["left"].as_bool().unwrap() { wrong.push(format!("{}: left", case["id"])); }
++    let _ = fs::remove_dir_all(&root);
++    wrong
++}
++
++#[test]
++fn tree_requests_follow_the_shared_cases() {
++    let table: Value = serde_json::from_str(TABLE).unwrap();
++    let wrong: Vec<String> = table["cases"].as_array().unwrap().iter().flat_map(|case| run(case, table["nowMs"].as_u64().unwrap())).collect();
++    assert!(wrong.is_empty(), "{} differ:\n{}", wrong.len(), wrong.join("\n"));
++}
+--- rq-base/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️tree-writers/📇️writers.json
++++ rq/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧱️tree-writers/📇️writers.json
+@@ -193,7 +193,8 @@
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🚧️quarantine/🦀️.rs#release": 2,
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🩹️repair/🦀️.rs#run": 1,
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs#locked": 1,
+-    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs#write_machine": 3
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/🪪️identity/🦀️.rs#write_machine": 3,
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧾️requests/🦀️.rs#write_answer": 3
+    }
+   },
+   {

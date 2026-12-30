@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "id": "fresh active",
+      "shownRev": "r1",
+      "currentRev": "r1",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": 0,
+      "shown": [
+        "A",
+        "B"
+      ],
+      "current": [
+        "A",
+        "B"
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "fresh none selects first",
+      "shownRev": "r1",
+      "currentRev": "r1",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": null,
+      "shown": [
+        "A",
+        "B"
+      ],
+      "current": [
+        "A",
+        "B"
+      ],
+      "expected": "A"
+    },
+    {
+      "id": "stale active after removal",
+      "shownRev": "r1",
+      "currentRev": "r2",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": 0,
+      "shown": [
+        "A",
+        "B"
+      ],
+      "current": [
+        "B"
+      ],
+      "expected": null
+    },
+    {
+      "id": "stale no ordinal",
+      "shownRev": "r1",
+      "currentRev": "r2",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": null,
+      "shown": [
+        "A",
+        "B"
+      ],
+      "current": [
+        "B"
+      ],
+      "expected": null
+    },
+    {
+      "id": "different instance",
+      "shownRev": "r1",
+      "currentRev": "r1",
+      "shownOwner": "i1",
+      "currentOwner": "i2",
+      "active": 0,
+      "shown": [
+        "A"
+      ],
+      "current": [
+        "A"
+      ],
+      "expected": null
+    },
+    {
+      "id": "same ordinal different hit",
+      "shownRev": "r1",
+      "currentRev": "r1",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": 0,
+      "shown": [
+        "A"
+      ],
+      "current": [
+        "B"
+      ],
+      "expected": null
+    },
+    {
+      "id": "invalid ordinal no fallback",
+      "shownRev": "r1",
+      "currentRev": "r1",
+      "shownOwner": "i1",
+      "currentOwner": "i1",
+      "active": 2,
+      "shown": [
+        "A"
+      ],
+      "current": [
+        "A"
+      ],
+      "expected": null
+    }
+  ]
+}

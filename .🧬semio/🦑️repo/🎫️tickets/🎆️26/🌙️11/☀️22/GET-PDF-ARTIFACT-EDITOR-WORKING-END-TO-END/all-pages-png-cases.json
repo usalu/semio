@@ -1,0 +1,26 @@
+[
+  {
+    "pages": 1,
+    "locale": "en",
+    "current": 0,
+    "all": null
+  },
+  {
+    "pages": 1,
+    "locale": "de",
+    "current": 0,
+    "all": null
+  },
+  {
+    "pages": 2,
+    "locale": "en",
+    "current": 1,
+    "all": "Export all pages as PNG at 150 ppi"
+  },
+  {
+    "pages": 6,
+    "locale": "de",
+    "current": 3,
+    "all": "Alle Seiten als PNG mit 150 ppi exportieren"
+  }
+]

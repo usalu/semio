@@ -1,0 +1,218 @@
+[
+  {
+    "name": "plain",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": true,
+    "ownedPlain": true
+  },
+  {
+    "name": "primary-copiedItems",
+    "primaryProgress": {
+      "copiedItems": 1,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": true,
+    "ownedPlain": false
+  },
+  {
+    "name": "primary-copiedBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 1,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": true,
+    "ownedPlain": false
+  },
+  {
+    "name": "primary-retainedCapacityBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 1,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": true,
+    "ownedPlain": false
+  },
+  {
+    "name": "primary-releasedBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 1
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": true,
+    "ownedPlain": false
+  },
+  {
+    "name": "effects-copiedItems",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 1,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "effects-copiedBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 1,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "effects-retainedCapacityBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 1,
+      "releasedBytes": 0
+    },
+    "secondary": "none",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "effects-releasedBytes",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 1
+    },
+    "secondary": "none",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "receipt",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "receipt",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "context",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "context",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  },
+  {
+    "name": "work",
+    "primaryProgress": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "effects": {
+      "copiedItems": 0,
+      "copiedBytes": 0,
+      "retainedCapacityBytes": 0,
+      "releasedBytes": 0
+    },
+    "secondary": "work",
+    "borrowedPlain": false,
+    "ownedPlain": false
+  }
+]

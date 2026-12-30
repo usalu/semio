@@ -1,0 +1,842 @@
+{
+  "cases": [
+    {
+      "name": "two adjacent whole runs",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": [
+        [
+          "a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "three adjacent whole runs",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "h",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "el",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "c",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            99,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": [
+        [
+          "a",
+          "b",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "overlap across runs",
+      "query": "aa",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "a",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "a",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "c",
+          "text": "a",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            99,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "b",
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "style boundary not yet proved",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "color"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "line move blocks joining",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "line"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "explicit movement blocks joining",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "move"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "text-object boundary blocks joining",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        },
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "hidden run does not bridge",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "z",
+          "visible": false,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "c",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            99,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "unpainted run does not bridge",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "z",
+          "visible": true,
+          "displayed": false,
+          "rect": [
+            98,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "c",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            99,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "unknown TJ positioning blocks join",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "TJ"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "partial first run is excluded",
+      "query": "ello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "partial last run is excluded",
+      "query": "hell",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "spaces preserved rather than invented",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel ",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            4,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "source whitespace participates",
+      "query": "hel lo",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel ",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            4,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": [
+        [
+          "a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "empty text not a bridge",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            0,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "c",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            99,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "supplementary scalar offsets",
+      "query": "😀a",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "😀",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "a",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            1,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": [
+        [
+          "a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "page break",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "page"
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            98,
+            0,
+            2,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "single object remains existing path",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "BT"
+        },
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hello",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            97,
+            0,
+            5,
+            10
+          ]
+        },
+        {
+          "kind": "ET"
+        }
+      ],
+      "hits": []
+    },
+    {
+      "name": "text outside BT not admitted",
+      "query": "hello",
+      "ops": [
+        {
+          "kind": "Tj",
+          "id": "a",
+          "text": "hel",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            1,
+            0,
+            3,
+            10
+          ]
+        },
+        {
+          "kind": "Tj",
+          "id": "b",
+          "text": "lo",
+          "visible": true,
+          "displayed": true,
+          "rect": [
+            4,
+            0,
+            2,
+            10
+          ]
+        }
+      ],
+      "hits": []
+    }
+  ]
+}

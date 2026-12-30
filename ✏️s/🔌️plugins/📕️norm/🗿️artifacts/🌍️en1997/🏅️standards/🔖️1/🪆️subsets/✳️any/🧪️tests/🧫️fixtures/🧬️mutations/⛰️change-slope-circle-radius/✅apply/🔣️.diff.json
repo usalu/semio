@@ -25,7 +25,9 @@
           "circleCentreX": null,
           "circleCentreZ": null,
           "circleRadius": 1.5,
-          "width": null
+          "width": null,
+          "crestLoad": null,
+          "clearCrestLoad": null
         }
       }
     ]

@@ -1,0 +1,5 @@
+# Archive event schema recovery
+
+The missing `🧰️framework/🔨️modules/🛰️backbone/📨️worker-messages/📬️archive-event.schema.json` was recovered exactly from authenticated `g1-m18` closed-gate read. Its SHA-256 is `24243b08086b5960664da811f63e72e0a37b11db7a298bef9e7e2bb858130aff` (1,406 bytes). The same peer supplied worker-wire consumer SHA-256 `3536dbd82db88ab55fcfeb5cf8c1e215ccf1f9db43f82fc68cfbad9be4b2cf99`, equal to the live consumer. The install receipt `20261229T121238800Z-69141-t4dbr6` independently checked both hashes and JSON parsing and used exclusive creation, preserving concurrent work. Peers m21, m15, m06, m01 and m12 reported missing; m03 refused the schema read.
+
+Focused schema proof `20261229T121304164Z-72423-d0u3vu` accepted a valid archive event and rejected a zero receipt id with both the repository validator and independent Ajv 2020. A first attempt `20261229T121251638Z-70728-069vu1` had a mistyped validator path; the corrected run passed. Direct worker-wire import succeeded and exported the response decoder in `20261229T121308554Z-72967-mpo6uq`. No release or promotion was started.

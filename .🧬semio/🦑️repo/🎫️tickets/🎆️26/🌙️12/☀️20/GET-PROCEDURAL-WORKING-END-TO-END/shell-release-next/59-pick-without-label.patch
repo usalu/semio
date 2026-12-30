@@ -1,0 +1,57 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📋️canvas-pick/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📋️canvas-pick/🟦️.tsx
+@@ -20,8 +20,31 @@
+   readonly title?: UiLabel;
+ };
+ 
++/** 🧯️ Keeps a fault of the pick list inside the list: it is logged and the pick dismissed, the surface around it and its session stay. */
++class CanvasPickMenuBoundary extends React.Component<{ readonly onDismiss: () => void; readonly children: React.ReactNode }, { readonly failed: boolean }> {
++  override state = { failed: false };
++  static getDerivedStateFromError(): { readonly failed: boolean } {
++    return { failed: true };
++  }
++  override componentDidCatch(error: unknown): void {
++    console.error("[canvas-pick] the pick list failed", error);
++    this.props.onDismiss();
++  }
++  override render(): React.ReactNode {
++    return this.state.failed ? null : this.props.children;
++  }
++}
++
+ /** 🎯️ Fixed DOM pick list for overlapping canvas targets (not painted on the infinite canvas). */
+-export function CanvasPickMenu({ request, hoveredKey, onHoverKey, onPick, onDismiss, renderRow, title }: CanvasPickMenuProps): React.ReactNode {
++export function CanvasPickMenu(props: CanvasPickMenuProps): React.ReactNode {
++  return (
++    <CanvasPickMenuBoundary key={props.request?.targets.map(canvasPickTargetKey).join(" ") ?? ""} onDismiss={props.onDismiss}>
++      <CanvasPickList {...props} />
++    </CanvasPickMenuBoundary>
++  );
++}
++
++function CanvasPickList({ request, hoveredKey, onHoverKey, onPick, onDismiss, renderRow, title }: CanvasPickMenuProps): React.ReactNode {
+   const menuRef = React.useRef<HTMLDivElement | null>(null);
+   const frameRef = useSharedBorderFrameRef<HTMLDivElement>(menuRef);
+   const selectTargetLabel = useLabel("ui.common.selectTarget");
+--- a/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🎯️canvas-pick-targets/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🔨️modules/🎯️canvas-pick-targets/🟦️.ts
+@@ -14,7 +14,7 @@
+ 
+ /** 🔽️ Orders overlapping pick targets from the most general to the most specific. */
+ export function sortCanvasPickTargetsGeneralFirst(targets: readonly CanvasPickTarget[]): readonly CanvasPickTarget[] {
+-  return [...targets].sort((left, right) => left.generality - right.generality || left.label.localeCompare(right.label));
++  return [...targets].sort((left, right) => left.generality - right.generality || (left.label ?? left.id).localeCompare(right.label ?? right.id));
+ }
+ 
+ /** 🔼️ Picks the most specific of several overlapping targets. */
+--- a/🧰️framework/🔨️modules/🛂️manifest/🏷️ui-contract-and-canvas-types/🟦️.ts
++++ b/🧰️framework/🔨️modules/🛂️manifest/🏷️ui-contract-and-canvas-types/🟦️.ts
+@@ -141,7 +141,7 @@
+   readonly domain: string;
+   readonly id: string;
+   readonly generality: number;
+-  readonly label: string;
++  readonly label?: string;
+   readonly kind?: string;
+ };
+ 

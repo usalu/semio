@@ -1,0 +1,67 @@
+{
+  "wall": {
+    "origin": [
+      1,
+      2,
+      0
+    ],
+    "u": [
+      0.6,
+      0.8,
+      0
+    ],
+    "v": [
+      0,
+      0,
+      1
+    ],
+    "width": 4,
+    "height": 3
+  },
+  "cases": [
+    {
+      "name": "floor door",
+      "rect": [
+        1,
+        0,
+        1.9,
+        2.1
+      ],
+      "expectedArea": 1.89,
+      "inside": true
+    },
+    {
+      "name": "raised door",
+      "rect": [
+        2,
+        0.2,
+        3.2,
+        2.4
+      ],
+      "expectedArea": 2.64,
+      "inside": true
+    },
+    {
+      "name": "outside right",
+      "rect": [
+        3.5,
+        0,
+        4.4,
+        2.1
+      ],
+      "expectedArea": 1.89,
+      "inside": false
+    },
+    {
+      "name": "outside top",
+      "rect": [
+        1,
+        1.1,
+        2,
+        3.1
+      ],
+      "expectedArea": 2,
+      "inside": false
+    }
+  ]
+}

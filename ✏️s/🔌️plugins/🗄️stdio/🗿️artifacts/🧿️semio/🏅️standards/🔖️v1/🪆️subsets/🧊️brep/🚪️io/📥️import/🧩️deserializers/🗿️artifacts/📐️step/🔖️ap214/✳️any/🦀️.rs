@@ -19,11 +19,8 @@
 //! - An edge/face whose underlying curve/surface entity is outside the vocabulary above (e.g.
 //!   `SURFACE_OF_REVOLUTION`, `OFFSET_CURVE_3D`, `RECTANGULAR_TRIMMED_SURFACE`) fails the WHOLE
 //!   conversion with a descriptive `PackError`, never a guessed/defaulted shape.
-//! - `EDGE_CURVE.same_sense` is not modeled — `BrepEdge.start_vertex`/`end_vertex` are taken
-//!   directly from `EDGE_CURVE`'s own `edge_start`/`edge_end`, matching the convention step's own
-//!   `analyze_brep_mesh` already uses for its simpler planar-only case.
-//! - `VECTOR.magnitude` is dropped — `BrepCurve::Line.direction` stores only the unit `DIRECTION`,
-//!   matching `engine::brep::brep_mesh_to_part21`'s own existing round-trip convention.
+//! - `EDGE_CURVE.same_sense` is not modeled. Only `.T.` is admitted; `.F.` and invalid senses
+//!   fail conversion because the typed edge cannot preserve the reversed curve sense.
 //! - `AXIS2_PLACEMENT_3D.ref_direction` (the local X axis / in-plane rotation) is not modeled —
 //!   `BrepCurve::Circle`/`Ellipse`/`BrepSurface::Cylinder`/`Cone`/`Torus` only carry `axis` (the
 //!   placement's Z direction) plus radii, so a re-exported entity is re-oriented to a canonical
@@ -153,16 +150,28 @@ impl<'a> Resolver<'a> {
         let e = self.get(id).ok_or_else(|| format!("dangling VECTOR reference #{id}"))?;
         let args = args_for_type(e, "VECTOR").ok_or_else(|| format!("#{id} is not a VECTOR"))?;
         let dir_ref = args.get(1).and_then(as_ref_id).ok_or_else(|| format!("VECTOR #{id}: orientation not a reference"))?;
-        self.direction(dir_ref)
+        let direction = self.direction(dir_ref)?;
+        let magnitude = args.get(2).and_then(as_real).ok_or_else(|| format!("VECTOR #{id}: magnitude not a number"))?;
+        let norm = direction.x.hypot(direction.y).hypot(direction.z);
+        if !norm.is_finite() || norm == 0.0 || !magnitude.is_finite() || magnitude <= 0.0 {
+            return Err(format!("VECTOR #{id}: invalid direction or magnitude"));
+        }
+        Ok(SemioPoint3 { x: direction.x / norm * magnitude, y: direction.y / norm * magnitude, z: direction.z / norm * magnitude })
     }
     fn axis_placement(&self, id: u64) -> Result<(SemioPoint3, SemioPoint3), String> {
         let e = self.get(id).ok_or_else(|| format!("dangling AXIS2_PLACEMENT_3D reference #{id}"))?;
         let args = args_for_type(e, "AXIS2_PLACEMENT_3D").ok_or_else(|| format!("#{id} is not an AXIS2_PLACEMENT_3D"))?;
         let loc_ref = args.get(1).and_then(as_ref_id).ok_or_else(|| format!("AXIS2_PLACEMENT_3D #{id}: location not a reference"))?;
         let origin = self.point(loc_ref)?;
-        let axis = match args.get(2).and_then(as_ref_id) {
-            Some(r) => self.direction(r)?,
-            None => SemioPoint3 { x: 0.0, y: 0.0, z: 1.0 },
+        let axis = match args.get(2) {
+            Some(StepValue::Reference(r)) => {
+                let direction = self.direction(*r)?;
+                let norm = direction.x.hypot(direction.y).hypot(direction.z);
+                if !norm.is_finite() || norm == 0.0 { return Err(format!("AXIS2_PLACEMENT_3D #{id}: invalid axis")); }
+                SemioPoint3 { x: direction.x / norm, y: direction.y / norm, z: direction.z / norm }
+            }
+            Some(StepValue::Unset) => SemioPoint3 { x: 0.0, y: 0.0, z: 1.0 },
+            _ => return Err(format!("AXIS2_PLACEMENT_3D #{id}: invalid axis reference")),
         };
         Ok((origin, axis))
     }
@@ -314,6 +323,18 @@ impl ArtifactDeserializer for SemioBrepFromStep {
         let mut out = Noticed::plain(Self::deserialize(from).await?);
         out = dropped(out, "semio.step-brep.presentation", from.entities.iter().filter(|entity| matches!(entity.name.as_str(), "STYLED_ITEM" | "COLOUR_RGB")).count(), "STEP colors and styles were dropped.", "STEP-Farben und -Stile wurden verworfen.");
         out = dropped(out, "semio.step-brep.products", from.entities.iter().filter(|entity| entity.name == "PRODUCT").count(), "STEP product records were dropped.", "STEP-Produktdatensätze wurden verworfen.");
+        let resolver = Resolver::new(from);
+        let mut placements = std::collections::HashSet::new();
+        for entity in &from.entities {
+            let geometry = args_for_type(entity, "EDGE_CURVE").and_then(|args| args.get(3)).or_else(|| args_for_type(entity, "ADVANCED_FACE").and_then(|args| args.get(2))).and_then(as_ref_id).and_then(|id| resolver.get(id));
+            if let Some(geometry) = geometry {
+                for name in ["CIRCLE", "ELLIPSE", "PLANE", "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "SPHERICAL_SURFACE", "TOROIDAL_SURFACE"] {
+                    if let Some(placement) = args_for_type(geometry, name).and_then(|args| args.get(1)).and_then(as_ref_id) { placements.insert(placement); }
+                }
+            }
+        }
+        let count = placements.into_iter().filter(|id| resolver.get(*id).and_then(|entity| args_for_type(entity, "AXIS2_PLACEMENT_3D")).and_then(|args| args.get(3)).and_then(as_ref_id).is_some()).count();
+        out = dropped(out, "semio.step-brep.placement-reference-direction", count, "STEP placement reference directions were not retained.", "STEP-Platzierungsreferenzrichtungen wurden nicht erhalten.");
         Ok(out)
     }
 
@@ -323,6 +344,7 @@ impl ArtifactDeserializer for SemioBrepFromStep {
         let mut edges = Vec::new();
         let mut loops = Vec::new();
         let mut faces = Vec::new();
+        let mut reversed_bounds = HashMap::new();
         let mut shells = Vec::new();
         let mut solids = Vec::new();
 
@@ -335,6 +357,11 @@ impl ArtifactDeserializer for SemioBrepFromStep {
             }
             if has_type(e, "EDGE_CURVE") {
                 let args = args_for_type(e, "EDGE_CURVE").expect("has_type just confirmed EDGE_CURVE");
+                match args.get(4) {
+                    Some(StepValue::Enum(value)) if value.eq_ignore_ascii_case("T") => {}
+                    Some(StepValue::Enum(value)) if value.eq_ignore_ascii_case("F") => return Err(step_err(&format!("EDGE_CURVE #{}: reversed curve sense is not represented", e.id))),
+                    _ => return Err(step_err(&format!("EDGE_CURVE #{}: invalid curve sense", e.id))),
+                }
                 let start_ref = args.get(1).and_then(as_ref_id).ok_or_else(|| step_err(&format!("EDGE_CURVE #{}: edge_start not a reference", e.id)))?;
                 let end_ref = args.get(2).and_then(as_ref_id).ok_or_else(|| step_err(&format!("EDGE_CURVE #{}: edge_end not a reference", e.id)))?;
                 let curve_ref = args.get(3).and_then(as_ref_id).ok_or_else(|| step_err(&format!("EDGE_CURVE #{}: edge_geometry not a reference", e.id)))?;
@@ -367,7 +394,14 @@ impl ArtifactDeserializer for SemioBrepFromStep {
                     let bound_args =
                         args_for_type(bound_entity, "FACE_OUTER_BOUND").or_else(|| args_for_type(bound_entity, "FACE_BOUND")).ok_or_else(|| step_err(&format!("ADVANCED_FACE #{}: #{bound_id} is neither FACE_BOUND nor FACE_OUTER_BOUND", e.id)))?;
                     let loop_ref = bound_args.get(1).and_then(as_ref_id).ok_or_else(|| step_err(&format!("bound #{bound_id}: bound not a reference")))?;
-                    let loop_id = format!("l{loop_ref}");
+                    let loop_id = match bound_args.get(2) {
+                        Some(StepValue::Enum(value)) if value.eq_ignore_ascii_case("T") => format!("l{loop_ref}"),
+                        Some(StepValue::Enum(value)) if value.eq_ignore_ascii_case("F") => {
+                            reversed_bounds.insert(bound_id, loop_ref);
+                            format!("lb{bound_id}")
+                        }
+                        _ => return Err(step_err(&format!("bound #{bound_id}: invalid orientation"))),
+                    };
                     if is_outer || outer_loop.is_none() {
                         if outer_loop.is_some() {
                             inner_loops.push(loop_id);
@@ -407,6 +441,14 @@ impl ArtifactDeserializer for SemioBrepFromStep {
                 }
                 solids.push(BrepSolid { id: format!("so{}", e.id), shells: members });
             }
+        }
+
+        let mut reversed_bounds: Vec<_> = reversed_bounds.into_iter().collect();
+        reversed_bounds.sort_unstable_by_key(|(bound, _)| *bound);
+        for (bound, source) in reversed_bounds {
+            let original = loops.iter().find(|item| item.id == format!("l{source}")).ok_or_else(|| step_err(&format!("bound #{bound}: missing EDGE_LOOP #{source}")))?;
+            let members = original.edges.iter().rev().map(|edge| BrepLoopEdge { edge: edge.edge.clone(), orientation: !edge.orientation }).collect();
+            loops.push(BrepLoop { id: format!("lb{bound}"), edges: members });
         }
 
         Ok(SemioBrepSnapshot { schema: STDIO_SEMIOBREP_DOCUMENT_SCHEMA.into(), vertices, edges, loops, faces, shells, solids, coedges: Vec::new(), next_label: 0 })

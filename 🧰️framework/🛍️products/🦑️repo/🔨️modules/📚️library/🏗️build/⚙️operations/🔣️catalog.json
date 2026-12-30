@@ -162,6 +162,13 @@
       "description": { "en": "land: the wave named in the landings entry header (default: SEMIO_LAND_WAVE, else Landing).", "de": "land: die Welle im Kopf des Eintrags in den Landungen (Standard: SEMIO_LAND_WAVE, sonst Landing)." }
     },
     {
+      "name": "--reason",
+      "value": "required",
+      "valueName": "reason",
+      "operations": ["land"],
+      "description": { "en": "land change: the reason recorded with the change group.", "de": "land change: der Grund, der mit der Änderungsgruppe erfasst wird." }
+    },
+    {
       "name": "--lib",
       "value": "none",
       "operations": ["cargo"],
@@ -624,6 +631,25 @@
       "description": { "en": "Restrict the operation to one dependency owner; sync accepts the flag repeatedly for several owners.", "de": "Beschränkt die Operation auf einen Abhängigkeits-Eigentümer; sync nimmt das Flag mehrfach für mehrere Eigentümer." }
     },
     {
+      "name": "--batch",
+      "value": "none",
+      "operations": ["stage"],
+      "description": { "en": "stage lock: resolve locks against the listed prerequisite stages and write one or more receipted output stages.", "de": "stage lock: löst Locks gegen die genannten vorausgehenden Stages auf und schreibt eine oder mehrere Ausgabe-Stages mit Quittungen." }
+    },
+    {
+      "name": "--online",
+      "value": "none",
+      "operations": ["stage"],
+      "description": { "en": "stage lock: allow network access when regenerating locks; the default is offline.", "de": "stage lock: erlaubt Netzwerkzugriff beim Neuerzeugen der Locks; standardmäßig offline." }
+    },
+    {
+      "name": "--cargo-manifest",
+      "value": "separate",
+      "valueName": "workspace Cargo.toml",
+      "operations": ["dependencies"],
+      "description": { "en": "Fetch the locked dependencies of one declared Cargo workspace.", "de": "Ruft die gesperrten Abhängigkeiten eines deklarierten Cargo-Workspaces ab." }
+    },
+    {
       "name": "--store",
       "value": "required",
       "valueName": "shared|isolated",
@@ -897,7 +923,7 @@
     {
       "name": "--what",
       "value": "required",
-      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|implementation-refresh|stale-daemon|fsmonitor-daemons|repository-partitions|content-store-unreferenced",
+      "valueName": "unit-cache|content-store|ticket-output|overlays|leaked-images|leaked-processes|worktree-cache|cache-images|build-outputs|implementation|implementation-refresh|stale-daemon|fsmonitor-daemons|repository-partitions|source-snapshots|content-store-unreferenced",
       "operations": ["fleet"],
       "description": {
         "en": "fleet collect: the classes of collection the worker runs with its own collectors, a comma-separated list or repeated (default: the routine classes). content-store-unreferenced requires one cache host and --dry-run. Leaked images are disk image files below the ticket folders and the scratch root that are no declared cache image, not attached, held by no process and whose creator is gone or that were unchanged for 6 h. Leaked processes are trees of repository work (the processes the memory warden manages, never a foreign process) whose owner is gone (reparented to init or a reaper), that no live capacity grant covers and that are at least 15 min old and 64 MB big; they get SIGTERM, then SIGKILL after 5 s. The worktree cache (routine, only while the free space is below the reclaim trigger of the disk policy) is the cache root of the checkout, swept without repo cache gc: a runaway file of a declared cache area is emptied by its apparent size, and every folder that no ledger area declares goes once it is idle, held by no process and no mount point, the biggest first below the hard disk floor and the oldest first above it. Repository partitions (explicit, only while the free space is below the hard disk floor) are the rebuildable cache partitions (products, nx, diagnostics) and the unit cache that no live process holds and no live lease covers; each is set aside under its retained sibling name and removed, and a volume that is still mounted stays set aside until the next restart.",
@@ -1534,12 +1560,12 @@
       "effect": "command",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline [--json] [--dry-run] [--hold] [--await-release] [--outage] [--no-rebase] [--resolve-added-lines] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>]",
+      "synopsis": "land checkout <dir> <path>... | delete <dir> <path>... | [check] <dir> | verify <path>... | batch <dir>... | rollback <id> | release <id> | status | baseline [--json] [--dry-run] [--hold] [--await-release] [--outage] [--no-rebase] [--resolve-added-lines] [--no-wait] [--bench] [--list] [--lane <lane>] [--title <title>] [--wave <wave>] [--reason <reason>]",
       "summary": { "en": "Land a staged changeset only once it holds: check it against a scratch overlay of the live tree, then apply all files atomically under the area locks, in the landing slot, with a rollback point and the landings entry.", "de": "Landet einen vorbereiteten Änderungssatz erst, wenn er hält: prüft ihn gegen ein Scratch-Overlay des Live-Baums und wendet dann alle Dateien atomar unter den Bereichssperren im Landefenster an, mit Rücksetzpunkt und Eintrag in den Landungen." },
       "dryRun": true,
       "progress": true,
       "cancellable": true,
-      "flags": ["--json", "--dry-run", "--hold", "--await-release", "--outage", "--no-rebase", "--resolve-added-lines", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave"],
+      "flags": ["--json", "--dry-run", "--hold", "--await-release", "--outage", "--no-rebase", "--resolve-added-lines", "--no-wait", "--bench", "--list", "--lane", "--title", "--wave", "--reason"],
       "nativeHandlers": ["land_status::try_run", "land_stage::try_run"],
       "examples": [
         {
@@ -1587,7 +1613,7 @@
       "effect": "command",
       "kernel": "runtime",
       "requires": "none",
-      "synopsis": "stage quickcheck <stage> [--json] [--language <en|de>] | stage test <stage> [--json] [--language <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--language <en|de>] [--] [<file>...] | stage lock <stage> [--stale] [--json] [--language <en|de>] | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language <en|de>] -- <cargo args>",
+      "synopsis": "stage quickcheck <stage> [--json] [--language <en|de>] | stage test <stage> [--json] [--language <en|de>] [--] [<file>...] | stage typecheck <stage> [--json] [--language <en|de>] [--] [<file>...] | stage lock <stage> [--stale] [--online] [--json] [--language <en|de>] | stage lock <output> --batch [--stale] [--online] -- <input-stage>... | stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] [--json] [--language <en|de>] -- <cargo args>",
       "summary": { "en": "Test, type-check, re-lock or build a staged changeset in a warm scratch overlay of live plus stage at a short path (copy-on-write clone), with the markers, dependency links and harness environment of the land check, without touching the live tree.", "de": "Testet, prüft die Typen, erzeugt die Cargo-Locks neu oder baut einen vorbereiteten Änderungssatz in einem warmen Scratch-Overlay aus Live und Stage auf einem kurzen Pfad (Copy-on-Write-Klon), mit den Markern, Abhängigkeitslinks und der Test-Umgebung der Landungsprüfung, ohne den Live-Baum zu berühren." },
       "dryRun": false,
       "progress": true,
@@ -1596,15 +1622,16 @@
         { "name": "quickcheck", "synopsis": "stage quickcheck <stage>", "flags": ["--json"], "summary": { "en": "Type-check the staged files alone against live plus stage, without an overlay and in seconds; importers are not checked, the landing gate does that. Run it before a stage is queued for landing.", "de": "Prüft die Typen allein der vorbereiteten Dateien gegen Live plus Stage, ohne Overlay und in Sekunden; Importeure werden nicht geprüft, das übernimmt das Landungs-Gate. Vor dem Einreihen einer Stage zur Landung ausführen." } },
         { "name": "test", "synopsis": "stage test <stage> [--] [<file>...]", "flags": ["--json"], "summary": { "en": "Run the test files in the overlay of the stage (without files: the declared and affected tests of the staged paths, as the land check selects them).", "de": "Führt die Testdateien im Overlay der Stage aus (ohne Dateien: die deklarierten und betroffenen Tests der vorbereiteten Pfade, wie die Landungsprüfung sie wählt)." } },
         { "name": "typecheck", "synopsis": "stage typecheck <stage> [--] [<file>...]", "flags": ["--json"], "summary": { "en": "Type-check files in the overlay of the stage (without files: the staged scripts and the importers of the deleted ones).", "de": "Prüft die Typen von Dateien im Overlay der Stage (ohne Dateien: die vorbereiteten Skripte und die Importeure der gelöschten)." } },
-        { "name": "lock", "synopsis": "stage lock <stage> [--stale]", "flags": ["--json", "--stale"], "summary": { "en": "Regenerate offline, in the overlay of the stage, the Cargo.lock of every workspace whose Cargo.toml the stage changes, adds or deletes (the path-dependency closure), with --stale also every Cargo.lock that fails the lock check, check that each lock resolves its manifests and stage the locks, so that repo land applies manifests and locks atomically; progress per workspace, Ctrl-C stages nothing.", "de": "Erzeugt offline im Overlay der Stage die Cargo.lock jedes Workspaces neu, dessen Cargo.toml die Stage ändert, hinzufügt oder löscht (der Abschluss der Pfadabhängigkeiten), mit --stale zudem jede Cargo.lock, die die Lock-Prüfung nicht besteht, prüft, dass jede Lock ihre Manifeste auflöst, und bereitet die Locks vor, damit repo land Manifeste und Locks atomar anwendet; Fortschritt je Workspace, Strg-C bereitet nichts vor." } },
+        { "name": "lock", "synopsis": "stage lock <stage> [--stale] [--online] | stage lock <output> --batch [--stale] [--online] -- <input-stage>...", "flags": ["--json", "--stale", "--batch", "--online"], "summary": { "en": "Regenerate affected Cargo locks offline by default; --online permits network access. --stale also repairs stale locks. With --batch, resolve against the cumulative input stages and write one or more receipted output stages; the receipted closure lands atomically. Use --json before -- and land all output stages with the inputs: for multiple outputs use the returned stages array, otherwise use stage. Progress is reported per workspace; Ctrl-C stages nothing.", "de": "Erzeugt betroffene Cargo-Locks standardmäßig offline neu; --online erlaubt Netzwerkzugriff. --stale repariert zudem veraltete Locks. Mit --batch wird gegen die kumulativen Eingabe-Stages aufgelöst und eine oder mehrere Ausgabe-Stages mit Quittung geschrieben; der quittierte Abschluss landet atomar. --json vor -- verwenden und alle Ausgabe-Stages mit den Eingaben landen: bei mehreren Ausgaben das zurückgegebene stages-Array verwenden, sonst stage. Fortschritt je Workspace; Strg-C bereitet nichts vor." } },
         { "name": "cargo", "synopsis": "stage cargo <stage> [--store=shared|isolated] [--configuration=prototype|release] -- <cargo args>", "flags": ["--json", "--store", "--configuration"], "summary": { "en": "Run a Cargo command against the overlay of the stage (live plus stage) through the same Cargo ingress, tool registry, capacity gate, progress and cancellation as repo cargo, to compile or measure a large carve before repo land; it writes neither the stage nor the live tree.", "de": "Führt einen Cargo-Befehl gegen das Overlay der Stage (Live plus Stage) über dasselbe Cargo-Eingangstor, dieselbe Werkzeugregistrierung, dasselbe Kapazitätstor, denselben Fortschritt und Abbruch wie repo cargo aus, um einen großen Umbau vor repo land zu kompilieren oder zu messen; er schreibt weder die Stage noch den Live-Baum." } }
       ],
-      "flags": ["--json", "--stale"],
+      "flags": ["--json", "--stale", "--batch", "--online"],
       "examples": [
         { "command": "repo stage test ./stage -- path/to/🧪️tests/🟦️.ts", "description": { "en": "Run one test file against live plus stage; the overlay stays warm for the next run.", "de": "Führt eine Testdatei gegen Live plus Stage aus; das Overlay bleibt für den nächsten Lauf warm." } },
         { "command": "repo stage typecheck ./stage", "description": { "en": "Type-check every staged script and the importers of deleted ones.", "de": "Prüft die Typen jedes vorbereiteten Skripts und der Importeure gelöschter." } },
         { "command": "repo stage lock ./stage", "description": { "en": "After a multi-crate carve: regenerate every Cargo.lock the staged manifests affect inside the overlay and stage them next to the manifests.", "de": "Nach einem Mehr-Crate-Umbau: erzeugt jede von den vorbereiteten Manifesten betroffene Cargo.lock im Overlay neu und bereitet sie neben den Manifesten vor." } },
         { "command": "repo stage lock ./stage --stale", "description": { "en": "Repair locks that went stale without a manifest edit in this stage.", "de": "Repariert Locks, die ohne Manifest-Änderung dieser Stage veraltet sind." } },
+        { "command": "repo stage lock ./locks --batch -- ./stage-a ./stage-b", "description": { "en": "Resolve both input stages together and write their locks to receipted output stages.", "de": "Löst beide Eingabe-Stages gemeinsam auf und schreibt ihre Locks in Ausgabe-Stages mit Quittungen." } },
         { "command": "repo stage cargo ./stage --store=shared --configuration=prototype -- check -p <crate> --lib", "description": { "en": "Type-check one crate of the carve against live plus stage before landing.", "de": "Prüft eine Crate des Umbaus gegen Live plus Stage vor dem Landen." } }
       ]
     },
@@ -2079,7 +2106,7 @@
       "nativeHandlers": ["dependency_request::try_run"],
       "kernel": "dependencies",
       "requires": "none",
-      "synopsis": "dependencies sync|lock --all|--scope <owner> | ensure",
+      "synopsis": "dependencies sync --cargo-manifest <workspace Cargo.toml> | sync|lock --all|--scope <owner> | ensure",
       "summary": { "en": "Install, lock or ensure the workspace dependencies.", "de": "Installiert, sperrt oder stellt die Abhängigkeiten des Workspace sicher." },
       "dryRun": false,
       "progress": true,
@@ -2087,7 +2114,7 @@
       "subcommands": [
         {
           "name": "sync",
-          "synopsis": "dependencies sync --all|--scope <owner>", "flags": ["--all", "--scope"],
+          "synopsis": "dependencies sync --all|--scope <owner>|--cargo-manifest <workspace Cargo.toml>", "flags": ["--all", "--scope", "--cargo-manifest"],
           "summary": { "en": "Install the locked dependencies into the dependencies partition.", "de": "Installiert die gesperrten Abhängigkeiten in die Abhängigkeits-Partition." }
         },
         {

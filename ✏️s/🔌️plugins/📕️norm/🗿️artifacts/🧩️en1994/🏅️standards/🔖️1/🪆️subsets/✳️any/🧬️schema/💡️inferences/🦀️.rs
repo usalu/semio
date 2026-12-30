@@ -66,12 +66,15 @@ pub fn en1994_artifact_inference_descriptor() -> semio_framework_schema_registry
 //#region 🧪️Tests
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "🧪️tests/🔖️registry-reads/🦀️.rs"]
+mod registry_reads;
 //#endregion 🧪️Tests
 
 //#region 🔖️ComplianceReport
 #[path = "🧮️compliance/🦀️.rs"]
 mod compliance;
-pub use compliance::{evaluate, evaluate_scoped};
+pub use compliance::{evaluate, evaluate_scoped, input_bounds, InputBound};
 
 #[path = "🧮️units/🦀️.rs"]
 mod units;

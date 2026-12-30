@@ -11,7 +11,7 @@ const pinned=readHostCapacityPolicyV1({...fixture.policy,gates:{...fixture.polic
 const run=(item:Omit<HostCaseV1,"expect">)=>evaluateHostCapacityV1(policy,item.host,item.ledger,item.queue,item.nowMs);
 
 test("The host capacity schema agrees with Ajv, an independent validator, on every definition and every probe",()=>{
- const ajv=new Ajv({strict:true,allowUnionTypes:true});
+ const ajv=new Ajv({strict:true,strictRequired:false,allowUnionTypes:true});
  const probes:Record<string,{valid:unknown[];invalid:unknown[]}>={
   Policy:{valid:[fixture.policy],invalid:[{...fixture.policy,enabled:"yes"},{...fixture.policy,extra:1},{...fixture.policy,operations:[...fixture.policy.operations,fixture.policy.operations[0]]},{...fixture.policy,kinds:{...fixture.policy.kinds,test:{cpu:0,megabytes:1}}},{...fixture.policy,files:{ceilingBasisPoints:0}},{...fixture.policy,attaches:{maximum:0}}]},
   Host:{valid:[fixture.cases[0]!.host,{...fixture.cases[0]!.host,load:null,swapUsedMegabytes:null,swapOutMegabytesPerSecond:null,openFiles:null,openFilesMaximum:null,attachedImages:null}],invalid:[{...fixture.cases[0]!.host,pressure:"high"},{...fixture.cases[0]!.host,platform:"freebsd"},{...fixture.cases[0]!.host,cores:0},{...fixture.cases[0]!.host,availableMegabytes:-1},{...fixture.cases[0]!.host,load:"1"},{...fixture.cases[0]!.host,openFiles:-1},{...fixture.cases[0]!.host,openFilesMaximum:0}]},

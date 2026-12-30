@@ -1,0 +1,7 @@
+# Publication recovery inspection, 2026-12-29
+
+At 11:09:38 UTC, ordered wrapper run `20261229T110905390Z-93946-z7ys0g` remained running and unverified, with descriptor publisher PID 93951 alive. Its graph child PID 94138 waited for memory admission. At 11:09:53, capacity reported the child growing to 2,048 MB, 2,893 MB short; six active MCP services held 396 MB apiece, and one service also queued a nested 2,048 MB request. The host had negative admissible headroom and warn memory pressure. Lease status reported zero waiting leases and zero cycles, so a lock deadlock was not established. Blocker `g1-m11-989` records this admission issue.
+
+Doctor reported missing Rust and graph partition images, and host graph service status reported no service; these are distinct diagnostics and do not establish the running publisher’s current failure. Historical incident `stdio-graph-headroom-recovery.md` records a previous terminal graph filesystem headroom shortfall, not a result of this run. Existing `managed-descriptor-capacity-audit.md` documents nested admission concerns and that a live grant does not establish an abandoned owner.
+
+No safe immediate acceleration was established. The active owner can release its own unnecessary sessions if appropriate; do not lower admission floors, stop other owners, start another publisher or assume elapsed time proves abandonment. Observe the existing exact run and verify its terminal receipt. No infrastructure or product source was changed, and no build was started.

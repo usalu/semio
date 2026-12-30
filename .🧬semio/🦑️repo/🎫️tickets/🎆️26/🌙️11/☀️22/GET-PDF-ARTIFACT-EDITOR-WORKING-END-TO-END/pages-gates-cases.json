@@ -1,0 +1,20 @@
+{
+  "invalid": [
+    "0",
+    "-1",
+    "bad",
+    "9999",
+    "1p",
+    "01"
+  ],
+  "selected": [
+    "1",
+    "4"
+  ],
+  "exits": {
+    "runner-probe-1": 7,
+    "runner-probe-1-2": 0,
+    "runner-probe-4": 0
+  },
+  "expectedExit": 7
+}

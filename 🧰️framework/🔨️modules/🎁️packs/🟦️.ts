@@ -451,7 +451,16 @@ export function encodePackValue(value: unknown): Uint8Array<ArrayBuffer> {
  * dispatch with it, which is the very failure this function exists to end. */
 export function viewContextWireValue(view: unknown): unknown {
   if (view === null || typeof view !== "object" || Array.isArray(view)) return view;
-  return viewContextWithIntegerCarriers(view as PluginViewState, (value) => (isPackInteger(value) ? value : packUInt(BigInt(value as number))));
+  const context = view as PluginViewState;
+  const recent = context.recentWindowIds;
+  const roster = context.windowInstances;
+  const valid = Array.isArray(recent) && recent.length <= 64 && new Set(recent).size === recent.length
+    && recent.every(id => typeof id === "string" && id.length > 0 && Array.from(id).length <= 256 && !/[\u0000-\u001f\u007f]/u.test(id));
+  const ids = valid && (roster === undefined || Array.isArray(roster))
+    ? new Set((roster ?? []).flatMap(window => window && typeof window.id === "string" ? [window.id] : [])) : undefined;
+  const live = ids ? recent!.filter(id => ids.has(id)) : undefined;
+  const projected = live && live.length !== recent?.length ? { ...context, recentWindowIds: live } : context;
+  return viewContextWithIntegerCarriers(projected, (value) => (isPackInteger(value) ? value : packUInt(BigInt(value as number))));
 }
 
 type CompletionFaultFields = {

@@ -15,8 +15,8 @@ impl RasterSceneAsset{
  pub fn extent(&self)->[u32;2]{self.picture.as_ref().map_or([self.image.width,self.image.height],|picture|[picture.width,picture.height])}
 }
 impl RetireOwned for RasterSceneAsset{
- type RetirementCursor=<(String,PagedRasterLease) as RetireOwned>::RetirementCursor;
- fn retirement_seed(self)->Self::RetirementCursor{(self.id,PagedRasterLease(self.image)).retirement_seed()}
+ type RetirementCursor=<(String,PagedRasterLease,ArcLease<crate::picture::ScenePicture>) as RetireOwned>::RetirementCursor;
+ fn retirement_seed(self)->Self::RetirementCursor{(self.id,PagedRasterLease(self.image),ArcLease(self.picture)).retirement_seed()}
  fn controlled_retirement_supported()->bool{true}
 }
 #[derive(Clone,Debug)]
@@ -50,7 +50,7 @@ use semio_s_artifact_draw_drawing_geometry::raster::{PathRasterJob, PathRasterIn
 use semio_framework_pixels::{editing::{validate_extent,validate_image},compositing::{CompositeJob,CompositeRetirement,CompositeLayer,CompositeContent,CompositeBlend}};
 pub use semio_framework_pixels::retirement::PagedRasterLease;
 use semio_framework_pixels::retirement::{RasterLease,RasterSourceLease,validate_raster_source};
-use semio_framework_value::retirement::RetireOwned;
+use semio_framework_value::retirement::{RetireOwned, arc_custody::ArcLease};
 pub const IDENTITY:[f64;6]=[1.0,0.0,0.0,1.0,0.0,0.0];
 #[derive(semio_framework_value::RetireOwned)]
 struct SceneTable<T:RetireOwned>(Vec<(String,T)>);

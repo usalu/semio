@@ -1,41 +1,54 @@
-message AccessoryLink { string accessory_id = 1; bool required = 2; uint32 quantity = 3; }
-message CompositionLink { string component_id = 1; uint32 quantity = 2; }
-message GenericAttribute { string key = 1; string value = 2; string unit = 3; }
 syntax = "proto3";
-package semio.s.norm.vdi3805.snapshot;
+package semio.s.norm_product_data.vdi3805;
 
 // 🧬️ Vdi3805 snapshot schema — artifact-lane fields only.
 
 message LocalizedText { string locale = 1; string text = 2; }
-message BuildingSystemNumber { string system_code = 1; string subsystem = 2; int32 sequence = 3; }
-message ExtensionFields { map<string, string> fields = 1; }
+message StatedZero { string path = 1; string reason = 2; }
+message BuildingSystemNumber { string system_code = 1; string subsystem = 2; uint32 sequence = 3; }
+message ExtensionBag { map<string, string> fields = 1; }
 message ManufacturerFile {
   string header_version = 1;
   string manufacturer = 2;
   BuildingSystemNumber building_system_number = 3;
   string created = 4;
   string charset = 5;
-  int32 record_count = 6;
-  ExtensionFields extensions = 7;
+  uint32 record_count = 6;
+  ExtensionBag extensions = 7;
 }
-message NativeRecord { string family = 1; repeated string fields = 2; ExtensionFields extensions = 3; }
+message NativeRecord { string family = 1; repeated string fields = 2; ExtensionBag extensions = 3; }
 message ValveHeatingAttributes {
-  uint32 dn = 1; double kvs_m3_s = 2; string pressure_class = 3; string connection_type = 4; double authority_min = 5; double authority_max = 6;
+  uint32 dn = 1;
+  double kvs_m3_s = 2;
+  string pressure_class = 3;
+  string connection_type = 4;
+  double authority_min = 5;
+  double authority_max = 6;
 }
 message RadiatorAttributes {
-  double standard_output_w = 1; double heat_exponent_n = 2; double length_m = 3; double height_m = 4; double depth_m = 5; string connection_type = 6;
+  double standard_output_w = 1;
+  double heat_exponent_n = 2;
+  double length_m = 3;
+  double height_m = 4;
+  double depth_m = 5;
+  string connection_type = 6;
 }
 message PumpHeatingAttributes {
-  uint32 dn_suction = 1; uint32 dn_discharge = 2; double nominal_flow_m3_s = 3; double nominal_head_m = 4; double motor_power_w = 5; double hydraulic_efficiency = 6; optional string qh_curve_ref = 7;
+  uint32 dn_suction = 1;
+  uint32 dn_discharge = 2;
+  double nominal_flow_m3_s = 3;
+  double nominal_head_m = 4;
+  double motor_power_w = 5;
+  double hydraulic_efficiency = 6;
+  optional string qh_curve_ref = 7;
 }
 message HeatGeneratorAttributes {
-  double nominal_heat_output_w = 1; string fuel_type = 2; double flow_temp_max_c = 3; double return_temp_min_c = 4;
+  double nominal_heat_output_w = 1;
+  string fuel_type = 2;
+  double flow_temp_max_c = 3;
+  double return_temp_min_c = 4;
 }
-message GenericAttribute {
-  string key = 1;
-  string value = 2;
-  optional string unit = 3;
-}
+message GenericAttribute { string key = 1; string value = 2; optional string unit = 3; }
 message GenericAttributes { repeated GenericAttribute entries = 1; }
 message SheetAttributes {
   oneof payload {
@@ -53,7 +66,9 @@ message Configuration {
   repeated string function_refs = 4;
 }
 message ProductIdentity { string manufacturer_code = 1; string product_group = 2; string article_number = 3; }
-message Product {
+message AccessoryLink { string accessory_id = 1; bool required = 2; uint32 quantity = 3; }
+message CompositionLink { string component_id = 1; uint32 quantity = 2; }
+message CatalogueProduct {
   string id = 1;
   ProductIdentity identity = 2;
   repeated LocalizedText title = 3;
@@ -62,29 +77,66 @@ message Product {
   Configuration configuration = 6;
   repeated AccessoryLink accessories = 7;
   repeated CompositionLink components = 8;
-  ExtensionFields extensions = 9;
+  ExtensionBag extensions = 9;
 }
-message ManufacturerCatalog { ManufacturerFile file = 1; repeated Product products = 2; ExtensionFields extensions = 3; }
-message EditionId { int32 year = 1; int32 month = 2; }
+message ManufacturerCatalog { ManufacturerFile file = 1; repeated CatalogueProduct products = 2; ExtensionBag extensions = 3; }
+message EditionId { uint32 year = 1; uint32 month = 2; }
 message BoundingBox { double min_x = 1; double min_y = 2; double min_z = 3; double max_x = 4; double max_y = 5; double max_z = 6; }
-message GeometryConnection { string id = 1; string medium = 2; repeated double position = 3; repeated double direction = 4; optional double diameter_mm = 5; }
-message ParametricGeometry { string id = 1; BoundingBox bbox = 2; repeated GeometryConnection connections = 3; map<string, double> parameters = 4; }
+message ConnectionPoint {
+  string id = 1;
+  string medium = 2;
+  repeated double position = 3;
+  repeated double direction = 4;
+  optional double diameter_mm = 5;
+}
+message ParametricGeometry { string id = 1; BoundingBox bbox = 2; repeated ConnectionPoint connections = 3; map<string, double> parameters = 4; }
 message CurvePoint { double x = 1; double y = 2; }
-message CharacteristicCurve { string id = 1; repeated CurvePoint points = 2; }
+message VdiUnit { string symbol = 1; VdiQuantityKind kind = 2; bool delta = 3; double si_factor = 4; }
+message CharacteristicCurve { string id = 1; VdiUnit x_unit = 2; VdiUnit y_unit = 3; repeated CurvePoint points = 4; }
+message SecurityLimits { uint64 max_file_bytes = 1; uint64 max_records = 2; uint64 max_field_length = 3; uint64 max_nesting_depth = 4; }
+enum EditionProfileChoice { EDITION_PROFILE_CHOICE_LEGACY = 0; EDITION_PROFILE_CHOICE_CURRENT = 1; }
+enum VdiQuantityKind {
+  VDI_QUANTITY_KIND_DIMENSIONLESS = 0;
+  VDI_QUANTITY_KIND_LENGTH = 1;
+  VDI_QUANTITY_KIND_AREA = 2;
+  VDI_QUANTITY_KIND_VOLUME = 3;
+  VDI_QUANTITY_KIND_MASS = 4;
+  VDI_QUANTITY_KIND_TIME = 5;
+  VDI_QUANTITY_KIND_TEMPERATURE = 6;
+  VDI_QUANTITY_KIND_FORCE = 7;
+  VDI_QUANTITY_KIND_PRESSURE = 8;
+  VDI_QUANTITY_KIND_STRESS = 9;
+  VDI_QUANTITY_KIND_MOMENT = 10;
+  VDI_QUANTITY_KIND_ENERGY = 11;
+  VDI_QUANTITY_KIND_ENERGY_PER_AREA = 12;
+  VDI_QUANTITY_KIND_POWER_PER_PERSON = 13;
+  VDI_QUANTITY_KIND_POWER = 14;
+  VDI_QUANTITY_KIND_FAN_POWER = 15;
+  VDI_QUANTITY_KIND_THERMAL_CONDUCTIVITY = 16;
+  VDI_QUANTITY_KIND_THERMAL_RESISTANCE = 17;
+  VDI_QUANTITY_KIND_HEAT_TRANSFER_COEFFICIENT = 18;
+  VDI_QUANTITY_KIND_AIR_PERMEABILITY = 19;
+  VDI_QUANTITY_KIND_VENTILATION_RATE = 20;
+  VDI_QUANTITY_KIND_ACCELERATION = 21;
+  VDI_QUANTITY_KIND_VELOCITY = 22;
+  VDI_QUANTITY_KIND_MASS_PER_AREA = 23;
+}
 
 message Vdi3805Snapshot {
   // @state artifact
+  ManufacturerCatalog catalog = 1;
   // @state artifact
-  ManufacturerCatalog catalog = 2;
+  map<string, EditionProfileChoice> edition_profile = 2;
   // @state artifact
-  map<string, string> edition_profile = 3;
+  EditionId correction_as_of = 3;
   // @state artifact
-  EditionId correction_as_of = 4;
+  bool strict_mode = 4;
   // @state artifact
-  bool strict_mode = 5;
+  map<string, ParametricGeometry> geometry = 5;
   // @state artifact
-  map<string, ParametricGeometry> geometry = 7;
+  map<string, CharacteristicCurve> curves = 6;
   // @state artifact
-  map<string, CharacteristicCurve> curves = 8;
+  SecurityLimits limits = 7;
   // @state artifact
+  repeated StatedZero stated_zeros = 8;
 }

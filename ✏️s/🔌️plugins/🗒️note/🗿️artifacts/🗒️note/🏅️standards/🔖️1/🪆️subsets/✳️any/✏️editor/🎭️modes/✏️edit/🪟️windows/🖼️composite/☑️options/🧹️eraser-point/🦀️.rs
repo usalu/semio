@@ -1,4 +1,4 @@
-//! 🧹️ Composite-window option — eraser radius, scoped to the `eraserPoint` canvas utility.
+//! 🎛️ App-wide ink tool options.
 //! Its command handler lives in `🎮️commands/✏️drawing::set_eraser_radius`.
 
 use crate::editor::note::terminology::NotePlayLabels;
@@ -8,10 +8,10 @@ use semio_plugin::WindowMeasure;
 //#region 🔖️Measure
 pub fn measure(document: &NoteSnapshot, labels: &NotePlayLabels) -> WindowMeasure {
     WindowMeasure::Group {
-        id: "note-utility-options-eraserPoint".into(),
+        id: "note-tool-options-eraserPoint".into(),
         label: labels.measure_eraser_radius.into(),
         default_open: Some(true),
-        active_utility_id: Some("eraserPoint".into()),
+        active_utility_id: None,
         value: None,
         min: None,
         max: None,

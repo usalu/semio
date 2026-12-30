@@ -1,0 +1,412 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-24 23:16:31
+@@ -6597,6 +6597,63 @@
+    "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+   },
+   {
++   "id": "ndp.en16798-1.noise.bedroom.category-i",
++   "code": "EN 16798-1",
++   "part": "",
++   "clause": "Tables B.20, NA.11",
++   "symbol": "L_Aeq,nT bedroom I",
++   "recommended": 25,
++   "naDe": 27,
++   "unit": "dB(A)",
++   "source": {
++    "document": "EN 16798-1",
++    "edition": "2019; German annex 2022-03",
++    "locator": "Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"
++   },
++   "status": "unverified",
++   "specRef": "secondary sources, 24 December 2026",
++   "asWritten": "Building-services noise, bedroom, category I: at most 25 dB(A) (EN), 27 dB(A) (German annex).",
++   "evidence": "UNVERIFIED. EN: https://doi.org/10.3390/designs5030048, the same table gives 30/35/40 for living rooms, as registered. German annex: the same extract gives 30/35/35 for living rooms, as registered; read Table NA.11 in print."
++  },
++  {
++   "id": "ndp.en16798-1.noise.bedroom.category-ii",
++   "code": "EN 16798-1",
++   "part": "",
++   "clause": "Tables B.20, NA.11",
++   "symbol": "L_Aeq,nT bedroom II",
++   "recommended": 30,
++   "naDe": 30,
++   "unit": "dB(A)",
++   "source": {
++    "document": "EN 16798-1",
++    "edition": "2019; German annex 2022-03",
++    "locator": "Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"
++   },
++   "status": "unverified",
++   "specRef": "secondary sources, 24 December 2026",
++   "asWritten": "Building-services noise, bedroom, category II: at most 30 dB(A) (EN), 30 dB(A) (German annex).",
++   "evidence": "UNVERIFIED. EN: https://doi.org/10.3390/designs5030048, the same table gives 30/35/40 for living rooms, as registered. German annex: the same extract gives 30/35/35 for living rooms, as registered; read Table NA.11 in print."
++  },
++  {
++   "id": "ndp.en16798-1.noise.bedroom.category-iii",
++   "code": "EN 16798-1",
++   "part": "",
++   "clause": "Tables B.20, NA.11",
++   "symbol": "L_Aeq,nT bedroom III",
++   "recommended": 35,
++   "naDe": 30,
++   "unit": "dB(A)",
++   "source": {
++    "document": "EN 16798-1",
++    "edition": "2019; German annex 2022-03",
++    "locator": "Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"
++   },
++   "status": "unverified",
++   "specRef": "secondary sources, 24 December 2026",
++   "asWritten": "Building-services noise, bedroom, category III: at most 35 dB(A) (EN), 30 dB(A) (German annex).",
++   "evidence": "UNVERIFIED. EN: https://doi.org/10.3390/designs5030048, the same table gives 30/35/40 for living rooms, as registered. German annex: the same extract gives 30/35/35 for living rooms, as registered; read Table NA.11 in print."
++  },
++  {
+    "id": "ndp.en16798-1.noise.classroom.category-i",
+    "code": "EN 16798-1",
+    "part": "",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din16798/🦀️.rs	2026-12-24 23:16:31
+@@ -7,8 +7,8 @@
+ const S1: &str = "DIN EN 16798-1";
+ const S2: &str = "2022-03";
+ const S3: &str = "EN 16798-3";
+-const S4: &str = "l/(s m2)";
+-const S5: &str = "dB(A)";
++const S4: &str = "dB(A)";
++const S5: &str = "l/(s m2)";
+ const S6: &str = "l/(s person)";
+ const S7: &str = "ppm";
+ const S8: &str = "W/(m3/s)";
+@@ -97,60 +97,63 @@
+     d("ndp.en16798-1.local.category-iii.vertical-discomfort", S0, "Table NA.4", "PD vertical III", Unset, Number(10.0), "%", S1).ed(S2),
+     d("ndp.en16798-1.local.category-iii.vertical-max", S0, "Table NA.4", "Δθ_a vertical III", Unset, Number(4.0), "K", S1).ed(S2),
+     d("ndp.en16798-1.local.category-iii.winter-speed-max", S0, "Table NA.4", "v winter III", Unset, Number(0.21), S9, S1).ed(S2),
+-    c("ndp.en16798-1.noise.classroom.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom I", Number(30.0), S5, S0),
+-    d("ndp.en16798-1.noise.classroom.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom II", Number(34.0), Number(35.0), S5, S0),
+-    d("ndp.en16798-1.noise.classroom.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom III", Number(38.0), Number(35.0), S5, S0),
+-    c("ndp.en16798-1.noise.corridor.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor I", Number(35.0), S5, S0),
+-    c("ndp.en16798-1.noise.corridor.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor II", Number(40.0), S5, S0),
+-    c("ndp.en16798-1.noise.corridor.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor III", Number(45.0), S5, S0),
+-    c("ndp.en16798-1.noise.dwelling.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling I", Number(30.0), S5, S0),
+-    c("ndp.en16798-1.noise.dwelling.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling II", Number(35.0), S5, S0),
+-    d("ndp.en16798-1.noise.dwelling.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling III", Number(40.0), Number(35.0), S5, S0),
+-    d("ndp.en16798-1.noise.kitchen.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen I", Number(45.0), Number(50.0), S5, S0),
+-    d("ndp.en16798-1.noise.kitchen.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen II", Number(50.0), Number(55.0), S5, S0),
+-    d("ndp.en16798-1.noise.kitchen.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen III", Number(55.0), Number(60.0), S5, S0),
+-    c("ndp.en16798-1.noise.meeting.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting I", Number(30.0), S5, S0),
+-    c("ndp.en16798-1.noise.meeting.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting II", Number(35.0), S5, S0),
+-    c("ndp.en16798-1.noise.meeting.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting III", Number(40.0), S5, S0),
+-    c("ndp.en16798-1.noise.office.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT office I", Number(30.0), S5, S0),
+-    c("ndp.en16798-1.noise.office.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT office II", Number(35.0), S5, S0),
+-    d("ndp.en16798-1.noise.office.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT office III", Number(40.0), Number(35.0), S5, S0),
+-    d("ndp.en16798-1.noise.retail.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT retail I", Number(35.0), Number(40.0), S5, S0),
+-    d("ndp.en16798-1.noise.retail.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT retail II", Number(40.0), Number(45.0), S5, S0),
+-    d("ndp.en16798-1.noise.retail.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT retail III", Number(45.0), Number(50.0), S5, S0),
++    d("ndp.en16798-1.noise.bedroom.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT bedroom I", Number(25.0), Number(27.0), S4, S0).ed("2019; German annex 2022-03").at("Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"),
++    c("ndp.en16798-1.noise.bedroom.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT bedroom II", Number(30.0), S4, S0).ed("2019; German annex 2022-03").at("Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"),
++    d("ndp.en16798-1.noise.bedroom.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT bedroom III", Number(35.0), Number(30.0), S4, S0).ed("2019; German annex 2022-03").at("Table B.20: secondary, N. Granzotto, Designs 2021, 5(3), 48, Table 1, page 3. Table NA.11: secondary, search extract of an unofficial copy, page not seen"),
++    c("ndp.en16798-1.noise.classroom.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom I", Number(30.0), S4, S0),
++    d("ndp.en16798-1.noise.classroom.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom II", Number(34.0), Number(35.0), S4, S0),
++    d("ndp.en16798-1.noise.classroom.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT classroom III", Number(38.0), Number(35.0), S4, S0),
++    c("ndp.en16798-1.noise.corridor.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor I", Number(35.0), S4, S0),
++    c("ndp.en16798-1.noise.corridor.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor II", Number(40.0), S4, S0),
++    c("ndp.en16798-1.noise.corridor.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT corridor III", Number(45.0), S4, S0),
++    c("ndp.en16798-1.noise.dwelling.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling I", Number(30.0), S4, S0),
++    c("ndp.en16798-1.noise.dwelling.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling II", Number(35.0), S4, S0),
++    d("ndp.en16798-1.noise.dwelling.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT dwelling III", Number(40.0), Number(35.0), S4, S0),
++    d("ndp.en16798-1.noise.kitchen.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen I", Number(45.0), Number(50.0), S4, S0),
++    d("ndp.en16798-1.noise.kitchen.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen II", Number(50.0), Number(55.0), S4, S0),
++    d("ndp.en16798-1.noise.kitchen.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT kitchen III", Number(55.0), Number(60.0), S4, S0),
++    c("ndp.en16798-1.noise.meeting.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting I", Number(30.0), S4, S0),
++    c("ndp.en16798-1.noise.meeting.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting II", Number(35.0), S4, S0),
++    c("ndp.en16798-1.noise.meeting.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT meeting III", Number(40.0), S4, S0),
++    c("ndp.en16798-1.noise.office.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT office I", Number(30.0), S4, S0),
++    c("ndp.en16798-1.noise.office.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT office II", Number(35.0), S4, S0),
++    d("ndp.en16798-1.noise.office.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT office III", Number(40.0), Number(35.0), S4, S0),
++    d("ndp.en16798-1.noise.retail.category-i", S0, "Tables B.20, NA.11", "L_Aeq,nT retail I", Number(35.0), Number(40.0), S4, S0),
++    d("ndp.en16798-1.noise.retail.category-ii", S0, "Tables B.20, NA.11", "L_Aeq,nT retail II", Number(40.0), Number(45.0), S4, S0),
++    d("ndp.en16798-1.noise.retail.category-iii", S0, "Tables B.20, NA.11", "L_Aeq,nT retail III", Number(45.0), Number(50.0), S4, S0),
+     c("ndp.en16798-1.occupancy.classroom", S0, "Annex B", "typical floor area per person, classroom", Number(2.0), S11, S0),
+     c("ndp.en16798-1.occupancy.meeting", S0, "Annex B", "typical floor area per person, meeting", Number(2.0), S11, S0),
+     c("ndp.en16798-1.occupancy.office", S0, "Annex B", "typical floor area per person, office", Number(10.0), S11, S0),
+     c("ndp.en16798-1.occupancy.retail", S0, "Annex B", "typical floor area per person, retail", Number(7.0), S11, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-i.low", S0, "Tables B.7, NA.7", "q_B I low", Number(1.0), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-i.non-low", S0, "Tables B.7, NA.7", "q_B I non-low", Number(2.0), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-i.very-low", S0, "Tables B.7, NA.7", "q_B I very-low", Number(0.5), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-ii.low", S0, "Tables B.7, NA.7", "q_B II low", Number(0.7), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-ii.non-low", S0, "Tables B.7, NA.7", "q_B II non-low", Number(1.4), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-ii.very-low", S0, "Tables B.7, NA.7", "q_B II very-low", Number(0.35), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iii.low", S0, "Tables B.7, NA.7", "q_B III low", Number(0.4), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iii.non-low", S0, "Tables B.7, NA.7", "q_B III non-low", Number(0.8), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iii.very-low", S0, "Tables B.7, NA.7", "q_B III very-low", Number(0.2), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iv.low", S0, "Tables B.7, NA.7", "q_B IV low", Number(0.3), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iv.non-low", S0, "Tables B.7, NA.7", "q_B IV non-low", Number(0.6), S4, S0),
+-    c("ndp.en16798-1.outdoor-air.area.category-iv.very-low", S0, "Tables B.7, NA.7", "q_B IV very-low", Number(0.15), S4, S0),
+-    d("ndp.en16798-1.outdoor-air.dwelling.category-i.area", S0, "Table B.11", "q_a dwelling I", Number(0.25), Unset, S4, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-i.low", S0, "Tables B.7, NA.7", "q_B I low", Number(1.0), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-i.non-low", S0, "Tables B.7, NA.7", "q_B I non-low", Number(2.0), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-i.very-low", S0, "Tables B.7, NA.7", "q_B I very-low", Number(0.5), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-ii.low", S0, "Tables B.7, NA.7", "q_B II low", Number(0.7), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-ii.non-low", S0, "Tables B.7, NA.7", "q_B II non-low", Number(1.4), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-ii.very-low", S0, "Tables B.7, NA.7", "q_B II very-low", Number(0.35), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iii.low", S0, "Tables B.7, NA.7", "q_B III low", Number(0.4), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iii.non-low", S0, "Tables B.7, NA.7", "q_B III non-low", Number(0.8), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iii.very-low", S0, "Tables B.7, NA.7", "q_B III very-low", Number(0.2), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iv.low", S0, "Tables B.7, NA.7", "q_B IV low", Number(0.3), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iv.non-low", S0, "Tables B.7, NA.7", "q_B IV non-low", Number(0.6), S5, S0),
++    c("ndp.en16798-1.outdoor-air.area.category-iv.very-low", S0, "Tables B.7, NA.7", "q_B IV very-low", Number(0.15), S5, S0),
++    d("ndp.en16798-1.outdoor-air.dwelling.category-i.area", S0, "Table B.11", "q_a dwelling I", Number(0.25), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-i.person-only", S0, "Table B.11", "q_p dwelling I, persons only", Number(10.0), Unset, S6, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-i.person-with-area", S0, "Table B.11", "q_p dwelling I", Number(3.5), Unset, S6, S0),
+-    d("ndp.en16798-1.outdoor-air.dwelling.category-ii.area", S0, "Table B.11", "q_a dwelling II", Number(0.15), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.dwelling.category-ii.area", S0, "Table B.11", "q_a dwelling II", Number(0.15), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-ii.person-only", S0, "Table B.11", "q_p dwelling II, persons only", Number(7.0), Unset, S6, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-ii.person-with-area", S0, "Table B.11", "q_p dwelling II", Number(2.5), Unset, S6, S0),
+-    d("ndp.en16798-1.outdoor-air.dwelling.category-iii.area", S0, "Table B.11", "q_a dwelling III", Number(0.1), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.dwelling.category-iii.area", S0, "Table B.11", "q_a dwelling III", Number(0.1), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-iii.person-only", S0, "Table B.11", "q_p dwelling III, persons only", Number(4.0), Unset, S6, S0),
+     d("ndp.en16798-1.outdoor-air.dwelling.category-iii.person-with-area", S0, "Table B.11", "q_p dwelling III", Number(1.5), Unset, S6, S0),
+     c("ndp.en16798-1.outdoor-air.hygienic-min", S0, "B.3.1.1", "q_p,min", Number(4.0), S6, S1).ed(S2).at("NA.5.1.1"),
+-    d("ndp.en16798-1.outdoor-air.office.category-i.area", S0, "Table B.10", "q office I per area", Number(2.0), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.office.category-i.area", S0, "Table B.10", "q office I per area", Number(2.0), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.office.category-i.person", S0, "Table B.10", "q office I per person", Number(20.0), Unset, S6, S0),
+-    d("ndp.en16798-1.outdoor-air.office.category-ii.area", S0, "Table B.10", "q office II per area", Number(1.4), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.office.category-ii.area", S0, "Table B.10", "q office II per area", Number(1.4), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.office.category-ii.person", S0, "Table B.10", "q office II per person", Number(14.0), Unset, S6, S0),
+-    d("ndp.en16798-1.outdoor-air.office.category-iii.area", S0, "Table B.10", "q office III per area", Number(0.8), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.office.category-iii.area", S0, "Table B.10", "q office III per area", Number(0.8), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.office.category-iii.person", S0, "Table B.10", "q office III per person", Number(8.0), Unset, S6, S0),
+-    d("ndp.en16798-1.outdoor-air.office.category-iv.area", S0, "Table B.10", "q office IV per area", Number(0.55), Unset, S4, S0),
++    d("ndp.en16798-1.outdoor-air.office.category-iv.area", S0, "Table B.10", "q office IV per area", Number(0.55), Unset, S5, S0),
+     d("ndp.en16798-1.outdoor-air.office.category-iv.person", S0, "Table B.10", "q office IV per person", Number(5.5), Unset, S6, S0),
+     c("ndp.en16798-1.outdoor-air.person.category-i", S0, "Table B.6", "q_p I", Number(10.0), S6, S1).ed(S2).at("Table NA.6"),
+     c("ndp.en16798-1.outdoor-air.person.category-ii", S0, "Table B.6", "q_p II", Number(7.0), S6, S1).ed(S2).at("Table NA.6"),
+@@ -180,10 +183,10 @@
+     c("ndp.en16798-1.top.office.category-iii.winter-min", S0, "Table B.2", "θ_o,min office III", Number(19.0), "°C", S1).ed(S2).at("Table NA.3"),
+     c("ndp.en16798-1.top.office.category-iv.summer-max", S0, "Table B.2", "θ_o,max office IV", Number(28.0), "°C", S1).ed(S2).at("Table NA.3"),
+     c("ndp.en16798-1.top.office.category-iv.winter-min", S0, "Table B.2", "θ_o,min office IV", Number(18.0), "°C", S1).ed(S2).at("Table NA.3"),
+-    d("ndp.en16798-1.unoccupied.nonresidential-min", S0, "B.3.1.5", "unoccupied non-residential room air flow rate per floor area", Number(0.15), Unset, S4, S0),
++    d("ndp.en16798-1.unoccupied.nonresidential-min", S0, "B.3.1.5", "unoccupied non-residential room air flow rate per floor area", Number(0.15), Unset, S5, S0),
+     d("ndp.en16798-1.unoccupied.purge-window", S0, "B.3.1.5", "period before occupancy in which one zone air volume is supplied", Number(2.0), Unset, "h", S0),
+-    d("ndp.en16798-1.unoccupied.residential-max", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, upper bound", Number(0.15), Unset, S4, S0),
+-    d("ndp.en16798-1.unoccupied.residential-min", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, lower bound", Number(0.1), Unset, S4, S0),
++    d("ndp.en16798-1.unoccupied.residential-max", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, upper bound", Number(0.15), Unset, S5, S0),
++    d("ndp.en16798-1.unoccupied.residential-min", S0, "B.3.2.5", "unoccupied dwelling air flow rate per floor area, lower bound", Number(0.1), Unset, S5, S0),
+     c("ndp.en16798-3.duct.leakage.atc-1", S3, "Table 19", "c_leak ATC 1", Number(0.00033), S10, S3),
+     c("ndp.en16798-3.duct.leakage.atc-2", S3, "Table 19", "c_leak ATC 2", Number(0.001), S10, S3),
+     c("ndp.en16798-3.duct.leakage.atc-3", S3, "Table 19", "c_leak ATC 3", Number(0.003), S10, S3),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json	2026-12-24 23:16:31
+@@ -1,6 +1,24 @@
+ {
+  "description": "Ids of numeric NDP entries whose EN recommended value differs from the NA-DE value; switching the annex changes exactly these values. Generated from the registry by 🧰️ndp/ndp_annex_differences.py; do not edit by hand.",
+  "differing": [
++  "ndp.en16798-1.co2.category-i",
++  "ndp.en16798-1.co2.category-ii",
++  "ndp.en16798-1.co2.category-iii",
++  "ndp.en16798-1.draught.category-ii",
++  "ndp.en16798-1.humidity.category-i.humidify-min",
++  "ndp.en16798-1.humidity.category-ii.humidify-min",
++  "ndp.en16798-1.noise.bedroom.category-i",
++  "ndp.en16798-1.noise.bedroom.category-iii",
++  "ndp.en16798-1.noise.classroom.category-ii",
++  "ndp.en16798-1.noise.classroom.category-iii",
++  "ndp.en16798-1.noise.dwelling.category-iii",
++  "ndp.en16798-1.noise.kitchen.category-i",
++  "ndp.en16798-1.noise.kitchen.category-ii",
++  "ndp.en16798-1.noise.kitchen.category-iii",
++  "ndp.en16798-1.noise.office.category-iii",
++  "ndp.en16798-1.noise.retail.category-i",
++  "ndp.en16798-1.noise.retail.category-ii",
++  "ndp.en16798-1.noise.retail.category-iii",
+   "ndp.en1990.a1.override.gamma.allowed",
+   "ndp.en1990.a1.override.xi.allowed",
+   "ndp.en1990.psi.footbridge_service.1",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples/🧪️tests/🚦️names/🐍️.py	2026-12-24 23:16:31
+@@ -14,6 +14,7 @@
+ PMV = {"I": 0.2, "II": 0.5, "III": 0.7, "IV": 1.0}
+ PPD = {"I": 6.0, "II": 10.0, "III": 15.0, "IV": 25.0}
+ NOISE = {"I": 30.0, "II": 35.0, "III": 40.0}
++BEDROOM_NOISE = {"en": {"I": 25.0, "II": 30.0, "III": 35.0}, "de": {"I": 27.0, "II": 30.0, "III": 30.0}}
+ DRAUGHT = {"en": {"I": 10.0, "II": 20.0, "III": 30.0}, "de": {"I": 10.0, "II": 15.0, "III": 30.0}}
+ LEAKAGE = {"A": 0.027, "B": 0.009, "C": 0.003, "D": 0.001}
+ DUCT_CLASS = {"A": 5, "B": 4, "C": 3, "D": 2}
+@@ -69,6 +70,7 @@
+             held.update({f"1.noise.{room}.{key}": NOISE[roman] for room in ("office", "dwelling")})
+             held.update({f"1.draught.{key}": DRAUGHT["en"][roman], f"1.outdoor-air.dwelling.{key}.person-with-area": flow("residential", "method_1", 1, 0), f"1.outdoor-air.dwelling.{key}.area": flow("residential", "method_1", 0, 1), f"1.outdoor-air.dwelling.{key}.person-only": flow("residential", "method_3", 1, 0)})
+             assert REGISTRY[f"1.draught.{key}"]["naDe"] == DRAUGHT["de"][roman], key
++            assert values(f"1.noise.bedroom.{key}") == (BEDROOM_NOISE["en"][roman],) and REGISTRY[f"1.noise.bedroom.{key}"]["naDe"] == BEDROOM_NOISE["de"][roman], key
+             assert REGISTRY[f"1.noise.office.{key}"]["naDe"] == (35.0 if roman == "III" else NOISE[roman]), key
+     held.update({f"3.sfp.class-{number}-max": RATES.sfp_bound(number) for number in range(8)})
+     held.update({f"3.duct.leakage.atc-{number}": LEAKAGE[letter] for letter, number in DUCT_CLASS.items()})
+@@ -88,7 +90,7 @@
+         for season, limit in (("summer", "summer-max"), ("winter", "winter-min")):
+             rows.update({f"din16798-1.{vote}.{season}.{name}": [f"1.{vote}.{category}"] for vote in ("pmv", "ppd")})
+             rows[f"din16798-1.top.{season}.{name}"] = [f"1.top.{room}.{category}.{limit}"]
+-        rows[f"din16798-1.noise.{name}"] = [f"1.noise.{room}.{category}"]
++        rows[f"din16798-1.noise.{name}"] = [f"1.noise.{'bedroom' if usage == 'residential_bedroom' else room}.{category}"]
+         rows[f"din16798-1.illuminance.{name}"] = ["1.illuminance.task-min"]
+         rows[f"din16798-1.draught.{name}"] = [f"1.draught.{category}"]
+         rows[f"din16798-1.co2.{name}"] = [f"1.co2.dwelling.{usage.removeprefix('residential_')}.{category}" if dwelling and annex == "en" else f"1.co2.{category}"]
+@@ -182,7 +184,7 @@
+             sides = camel(zone)
+             need = max(RATES.design_flow({**sides, "floorAreaM2": zone["floor-area-m2"]}, annex, limit) or 0.0, RATES.hygienic_minimum(sides))
+             rows[f"din16798-1.vent.{name}"] = zone["outdoor-air-supplied-m3-h"] >= need - 1e-9
+-        rows[f"din16798-1.noise.{name}"] = zone["noise-db"] <= (35.0 if annex == "de" and category == "III" else NOISE[category])
++        rows[f"din16798-1.noise.{name}"] = zone["noise-db"] <= (BEDROOM_NOISE[annex][category] if usage == "residential_bedroom" else 35.0 if annex == "de" and category == "III" else NOISE[category])
+         if usage == "office":
+             rows[f"din16798-1.illuminance.{name}"] = zone["illuminance-lx"] >= 500.0
+         if 20.0 <= (zone.get("local-air-temperature-c") or 0.0) <= 26.0:
+@@ -232,7 +234,7 @@
+             if not empty(zone, ("air-speed-m-s", "metabolic-rate-met", "rh-percent")):
+                 for vote in vote_open(zone, season):
+                     leave_open(f"din16798-1.{vote}.{season}.{name}")
+-        if zone["usage-type"] in ("residential", "residential_bedroom"):
++        if zone["usage-type"] in ("residential",):
+             leave_open(f"din16798-1.noise.{name}")
+         cold = min(max(zone["t-op-winter-c"], 20.0), 26.0)
+         if RATES.draught_rate_percent(cold, zone["air-speed-m-s"], zone["turbulence-intensity-percent"]) > DRAUGHT[document["annex"]].get(zone["comfort-category"], 100.0):
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔆️lighting-and-noise/🔣️.tsv b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔆️lighting-and-noise/🔣️.tsv
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔆️lighting-and-noise/🔣️.tsv	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔆️lighting-and-noise/🔣️.tsv	2026-12-24 23:16:31
+@@ -55,3 +55,11 @@
+ de	corridor	II	-	40
+ de	corridor	III	-	45
+ de	corridor	IV	-	-
++en	residential_bedroom	I	-	25
++en	residential_bedroom	II	-	30
++en	residential_bedroom	III	-	35
++en	residential_bedroom	IV	-	-
++de	residential_bedroom	I	-	27
++de	residential_bedroom	II	-	30
++de	residential_bedroom	III	-	30
++de	residential_bedroom	IV	-	-
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏠️zone-evaluation/🦀️.rs	2026-12-24 23:16:31
+@@ -688,12 +688,13 @@
+         format!("din16798-1.noise.{}", zone.id), "DIN EN 16798-1", part_1_clause(sound_rule, "L_Aeq,nT"),
+         sound_target.clone(), loc("Indoor building-services noise", "Anlagenbedingter Innengeräuschpegel"),
+     ).annex(doc.annex);
+-    let (maximum, reads) = record_ndp_reads(|| acoustic_limit_db(doc.annex, usage, cat));
++    let (maximum, reads) = record_ndp_reads(|| acoustic_limit_for_room(doc.annex, &zone.usage_type, cat));
+     if let Some(maximum) = maximum {
+         let reading = Quantity::new(QuantityKind::Dimensionless, zone.noise_db);
+         let limit = Quantity::new(QuantityKind::Dimensionless, maximum);
+         let profile = match usage {
+             OccupancyType::Office => ("Small-office reference.", "Richtwert für kleine Büros."),
++            OccupancyType::Residential if residential_room(&zone.usage_type) == Some("bedroom") => ("Bedroom reference.", "Richtwert für Schlafzimmer."),
+             OccupancyType::Residential => ("Living-room reference.", "Richtwert für Wohnzimmer."),
+             OccupancyType::Retail => ("Shop reference.", "Richtwert für Ladengeschäfte."),
+             OccupancyType::Kitchen => ("Commercial kitchen reference.", "Richtwert für gewerbliche Küchen."),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📜️annex-parameters-and-parts/🦀️.rs	2026-12-24 23:16:31
+@@ -109,6 +109,14 @@
+         (cat != ComfortCategory::IV).then(|| ndp_cell("ndp.en16798-1.noise", &[room, cat.key()], annex))
+     }
+ 
++    /// 🛏️ Equipment sound level in the room a document names; a bedroom has its own rows, an unnamed dwelling is compared with the living room.
++    pub fn acoustic_limit_for_room(annex: AnnexChoice, usage_type: &str, cat: ComfortCategory) -> Option<f64> {
++        if residential_room(usage_type) != Some("bedroom") {
++            return acoustic_limit_db(annex, parse_usage(usage_type), cat);
++        }
++        (cat != ComfortCategory::IV).then(|| ndp_cell("ndp.en16798-1.noise.bedroom", &[cat.key()], annex))
++    }
++
+     fn adaptive(key: &str) -> f64 { ndp_cell("ndp.en16798-1.adaptive", &[key], AnnexChoice::En) }
+ 
+     /// 📈️ The running-mean outdoor temperatures Figure B.1 lies strictly between.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/cases.json	2026-12-24 23:16:31
+@@ -47,8 +47,8 @@
+     { "name": "adaptive-activity-not-sedentary", "set": {"annex": "en", "comfortModel": "adaptive", "mechanicalCooling": "absent", "metabolicRateMet": 2, "tOpSummerC": 24.5}, "check": "din16798-1.adaptive.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].metabolicRateMet" },
+     { "name": "adaptive-activity-at-the-end", "set": {"annex": "en", "comfortModel": "adaptive", "mechanicalCooling": "absent", "metabolicRateMet": 1.3, "tOpSummerC": 24.5}, "check": "din16798-1.adaptive.zone-office", "status": "unverifiedBasis", "field": null },
+     { "name": "adaptive-activity-still-fails", "set": {"annex": "en", "comfortModel": "adaptive", "mechanicalCooling": "absent", "metabolicRateMet": 2, "tOpSummerC": 32}, "check": "din16798-1.adaptive.zone-office", "status": "fail", "field": "zones[id=zone-office].tOpSummerC" },
+-    { "name": "bedroom-noise-below-living-room-value", "set": {"usageType": "residential_bedroom", "noiseDb": 33}, "check": "din16798-1.noise.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].usageType" },
+-    { "name": "bedroom-noise-above-living-room-value", "set": {"usageType": "residential_bedroom", "noiseDb": 36}, "check": "din16798-1.noise.zone-office", "status": "fail", "field": "zones[id=zone-office].noiseDb" },
++    { "name": "bedroom-noise-below-living-room-value", "set": {"usageType": "residential_bedroom", "noiseDb": 33}, "check": "din16798-1.noise.zone-office", "status": "fail", "field": "zones[id=zone-office].noiseDb" },
++    { "name": "bedroom-noise-at-its-own-value", "set": {"usageType": "residential_bedroom", "noiseDb": 30}, "check": "din16798-1.noise.zone-office", "status": "unverifiedBasis", "field": null },
+     { "name": "unnamed-dwelling-noise", "set": {"usageType": "residential", "noiseDb": 33}, "check": "din16798-1.noise.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].usageType" },
+     { "name": "living-room-noise", "set": {"usageType": "residential_living", "noiseDb": 33}, "check": "din16798-1.noise.zone-office", "status": "unverifiedBasis", "field": null },
+     { "name": "draught-met-in-summer-only", "set": {"airSpeedMS": 0.15, "localAirTemperatureC": 24.5}, "check": "din16798-1.draught.zone-office", "status": "unverifiedBasis", "field": "zones[id=zone-office].airSpeedMS" },
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🦀️.rs	2026-12-24 23:16:31
+@@ -190,13 +190,13 @@
+                 ),
+                 action: loc("Enter the measured or designed sound level L_Aeq,nT.", "Gemessenen oder geplanten Schallpegel L_Aeq,nT eintragen."),
+             }],
+-            Some("din16798-1.noise.") if parse_usage(&zone.usage_type) == OccupancyType::Residential && part_1::residential_room(&zone.usage_type) != Some("living") => vec![Gap {
++            Some("din16798-1.noise.") if parse_usage(&zone.usage_type) == OccupancyType::Residential && part_1::residential_room(&zone.usage_type).is_none() => vec![Gap {
+                 target: target("usageType"),
+                 reason: loc(
+-                    format!("The recorded {} dB(A) meet {} dB(A), the value for living rooms. Bedrooms need their own value, which is not recorded here.", zone.noise_db, check.limit.value),
+-                    format!("Die erfassten {} dB(A) halten {} dB(A) ein, den Wert für Wohnzimmer. Schlafzimmer brauchen einen eigenen Wert, der hier nicht hinterlegt ist.", semio_s_plugin_norm_compliance::german_number(zone.noise_db), semio_s_plugin_norm_compliance::german_number(check.limit.value)),
++                    format!("The recorded {} dB(A) meet {} dB(A), the value for living rooms. Bedrooms have their own, lower value.", zone.noise_db, check.limit.value),
++                    format!("Die erfassten {} dB(A) halten {} dB(A) ein, den Wert für Wohnzimmer. Für Schlafzimmer gilt ein eigener, niedrigerer Wert.", semio_s_plugin_norm_compliance::german_number(zone.noise_db), semio_s_plugin_norm_compliance::german_number(check.limit.value)),
+                 ),
+-                action: loc("Select living room if the zone is one, or assess the bedroom against its own value.", "Wohnzimmer wählen, falls die Zone eines ist, oder das Schlafzimmer mit seinem eigenen Wert nachweisen."),
++                action: loc("Select living room or bedroom.", "Wohnzimmer oder Schlafzimmer wählen."),
+             }],
+             Some("din16798-1.vent.unoccupied.") if setback_area_too_small(zone) => vec![Gap {
+                 target: target("unoccupiedVentilation.assessedAreaM2"),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🕳️missing-inputs/🧪️tests/🔬️unit/🦀️.rs	2026-12-24 23:16:31
+@@ -137,7 +137,7 @@
+     adaptive_activity_at_the_end => "adaptive-activity-at-the-end",
+     adaptive_activity_still_fails => "adaptive-activity-still-fails",
+     bedroom_noise_below_living_room_value => "bedroom-noise-below-living-room-value",
+-    bedroom_noise_above_living_room_value => "bedroom-noise-above-living-room-value",
++    bedroom_noise_at_its_own_value => "bedroom-noise-at-its-own-value",
+     unnamed_dwelling_noise => "unnamed-dwelling-noise",
+     living_room_noise => "living-room-noise",
+     draught_met_in_summer_only => "draught-met-in-summer-only",
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔖️registry-reads/🦀️.rs	2026-12-24 23:16:31
+@@ -15,7 +15,7 @@
+ const UNOCCUPIED_REPORT: &str = include_str!("../../🌙️unoccupied-ventilation/🧾️report/🦀️.rs");
+ 
+ /// 📖️ Source, function, the registry rows it decides on and the equal numbers that mean something else there: unit factors, table axes, applicability ranges and the assumed winter clothing.
+-const READERS: [(&str, &str, &[&str], &[f64]); 41] = [
++const READERS: [(&str, &str, &[&str], &[f64]); 42] = [
+     (PARTS, "pmv_limit", &["1.pmv."], &[]),
+     (PARTS, "ppd_limit", &["1.ppd."], &[]),
+     (PARTS, "seasonal_design_temperatures", &["1.top."], &[]),
+@@ -26,6 +26,7 @@
+     (PARTS, "co2_above_outdoor_ppm", &["1.co2."], &[]),
+     (PARTS, "illuminance_min_lx", &["1.illuminance."], &[]),
+     (PARTS, "acoustic_limit_db", &["1.noise."], &[]),
++    (PARTS, "acoustic_limit_for_room", &["1.noise."], &[]),
+     (PARTS, "adaptive_running_mean_range_c", &["1.adaptive."], &[]),
+     (PARTS, "adaptive_comfort_temperature_c", &["1.adaptive."], &[]),
+     (PARTS, "adaptive_operative_bounds", &["1.adaptive."], &[]),
+@@ -124,7 +125,7 @@
+                     let usage = parse_usage(room);
+                     part_1::seasonal_design_temperatures(annex, usage, category);
+                     part_1::illuminance_min_lx(usage);
+-                    part_1::acoustic_limit_db(annex, usage, category);
++                    part_1::acoustic_limit_for_room(annex, room, category);
+                     part_1::residential_co2_above_outdoor_ppm(room, category);
+                     part_1::hygienic_outdoor_air_minimum_m3_h(1, usage);
+                     for method in [VentMethod::Method1PerceivedAirQuality, VentMethod::Method3PredefinedRates] {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs	2026-12-24 23:16:31
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🔬️comfort-vectors/🦀️.rs	2026-12-24 23:16:31
+@@ -448,7 +448,7 @@
+         let usage = parse_usage(columns[1]);
+         let cat = parse_category(columns[2]);
+         assert_eq!(part_1::illuminance_min_lx(usage), columns[3].parse().ok(), "{line}");
+-        assert_eq!(part_1::acoustic_limit_db(annex, usage, cat), columns[4].parse().ok(), "{line}");
++        assert_eq!(part_1::acoustic_limit_for_room(annex, columns[1], cat), columns[4].parse().ok(), "{line}");
+     }
+ }
+ 

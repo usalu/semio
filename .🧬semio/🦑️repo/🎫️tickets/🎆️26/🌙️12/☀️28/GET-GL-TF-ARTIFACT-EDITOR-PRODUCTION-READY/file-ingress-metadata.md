@@ -1,0 +1,5 @@
+# File ingress and image metadata
+
+Source review of the format-neutral reader. The React bounded `dataUrl` route passes standalone recognized image bytes through the documented lossless metadata-removal job. That job preserves encoded picture data, Exif orientation, the color profile, gamma and other appearance-bearing fields. It removes position, owner/device fields, comments, XMP and IPTC. A GLB or ZIP passes through as an opaque container, so its embedded resources follow the package parser. The WebGPU file picker currently uses FileReader data URLs directly.
+
+This is an intentional sanitation contract for standalone input, so it was left in place. The archive and sidecar smoke fixtures contain metadata-free or prechecked bytes. Their equality check covers the glTF import/export path without asserting that standalone uploads retain private annotations. A decision to retain those annotations or sanitize inside a model container would require an explicit format-neutral import policy across the host doors. No change or new build was launched for this review.

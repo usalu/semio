@@ -1,0 +1,85 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "bytes",
+          "document",
+          "revision",
+          "instance",
+          "selector",
+          "unique",
+          "cancel",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "document": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "revision": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "instance": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "selector": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "unique": {
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "cancel": {
+            "enum": [
+              0,
+              1,
+              2,
+              3
+            ]
+          },
+          "expected": {
+            "enum": [
+              "deliver",
+              "refuse",
+              "cancel"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

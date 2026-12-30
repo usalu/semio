@@ -1,0 +1,52 @@
+[
+  [
+    "exact release",
+    "exact",
+    true
+  ],
+  [
+    "failed compiler capture",
+    "failed",
+    false
+  ],
+  [
+    "moved capture edition",
+    "capture",
+    false
+  ],
+  [
+    "different core owner",
+    "proof",
+    false
+  ],
+  [
+    "wrong stage name",
+    "name",
+    false
+  ],
+  [
+    "different seal capture",
+    "seal",
+    false
+  ],
+  [
+    "changed stage bytes",
+    "site",
+    false
+  ],
+  [
+    "missing core evidence",
+    "missing",
+    false
+  ],
+  [
+    "core proof claims different delivery bytes",
+    "asset",
+    false
+  ],
+  [
+    "sealed stage omits the named core",
+    "missing-asset",
+    false
+  ]
+]

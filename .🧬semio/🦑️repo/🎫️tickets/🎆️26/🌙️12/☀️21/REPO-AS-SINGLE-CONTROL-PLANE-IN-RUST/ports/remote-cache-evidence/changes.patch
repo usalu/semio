@@ -1,0 +1,444 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 5b998fc..9aed29f 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -849,6 +849,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+index 80316cc..14e8fcc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -128,6 +128,7 @@ semio-framework-process-lease-transaction = { path = "../../../../../../🔨️m
+ semio-framework-io-ordered-json = { path = "../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+ semio-framework-repo-dependency-facts = { path = "../../../📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/📦️packages/🦀️rust" }
+ semio-framework-repo-dependency-ownership = { path = "../../../📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/📦️packages/🦀️rust" }
++semio-framework-repo-remote-cache-evidence = { path = "../../../📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust" }
+ semio-framework-repo-remote-cache-status = { path = "../../../📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust" }
+ semio-framework-repo-remote-execution-status = { path = "../../../📚️library/🏗️build/🌐️remote-execution/📊️status/📦️packages/🦀️rust" }
+ semio-framework-repo-typecheck-observations = { path = "../../../📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+index fab361b..4f0d66d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -268,6 +268,33 @@ mod test_file_plan {
+ #[path = "📊️execution-status/🦀️.rs"]
+ mod remote_execution_status;
+ 
++/// 🧾️ Binds the native evidence list; whatever it cannot answer from the local fleet facts stays with the TypeScript command.
++mod remote_cache_evidence {
++    use super::{script_runtime, version::{self, build_operation_index}};
++    use semio_framework_repo_remote_cache_evidence::{self as evidence, Outcome, Request};
++    use std::io::{self, Write};
++
++    pub(super) fn try_run(args: &[String]) -> Option<i32> {
++        let mut at = build_operation_index(args)?;
++        let build = (args[at] == "build").then_some(at);
++        if build.is_some() { at += 1 + build_operation_index(&args[at + 1..])?; }
++        if args[at] != "remote-cache" { return None; }
++        let subcommand = at + 1 + build_operation_index(&args[at + 1..])?;
++        if args[subcommand] != "evidence" { return None; }
++        let words: Vec<String> = args.iter().enumerate().filter(|(index, _)| ![Some(at), Some(subcommand), build].contains(&Some(*index))).map(|(_, word)| word.clone()).collect();
++        let request = Request::parse(&words)?;
++        let env = |name: &str| std::env::var(name).ok();
++        let root = version::paired_root(&version::start_directory(&env).ok()?).ok()??;
++        let cancellation = script_runtime::observe_cancellation();
++        let cancelled = || cancellation.as_ref().is_some_and(|check| check());
++        match evidence::list(root, std::env::vars().collect(), &request, &cancelled, &mut |line| eprintln!("{line}")) {
++            Outcome::Document(document) => Some(if io::stdout().lock().write_all(document.as_bytes()).is_ok() { 0 } else { 1 }),
++            Outcome::Cancelled => Some(130),
++            Outcome::Undecided => None,
++        }
++    }
++}
++
+ /// 📊️ Binds native remote-cache presentation to the scoped credentialed observation process.
+ mod remote_cache_status {
+     use super::{owned_child, script_runtime, version::{self, build_operation_index}};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+index 7698d66..34c323f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/🔣️catalog.json
+@@ -2204,7 +2204,7 @@
+     {
+       "name": "remote-cache",
+       "effect": "command",
+-      "nativeHandlers": ["remote_cache_status::try_run"],
++      "nativeHandlers": ["remote_cache_status::try_run", "remote_cache_evidence::try_run"],
+       "kernel": "cache",
+       "requires": "none",
+       "synopsis": "remote-cache serve|status|gc|rotate|evidence",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs
+index 7dc827f..7719a2f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs
+@@ -21,10 +21,13 @@ fn parse(bytes: &[u8]) -> Result<Value, String> {
+ static MESSAGES: LazyLock<Value> = LazyLock::new(|| parse(TEXTS.as_bytes()).unwrap());
+ static BUILD_POLICY: LazyLock<Value> = LazyLock::new(|| parse(POLICY.as_bytes()).unwrap());
+ static LIMITS: LazyLock<Value> = LazyLock::new(|| parse(OBSERVATION.as_bytes()).unwrap());
+-static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
++static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| definition_validator("Status"));
++
++/// 🧬️ The validator of one definition of the remote-cache schema with the definitions it refers to.
++pub fn definition_validator(root: &str) -> OwnedJsonSchemaValidator {
+     let schema = parse(SCHEMA.as_bytes()).unwrap();
+     let definitions = schema["definitions"].as_object().unwrap();
+-    let mut pending = vec!["Status".to_owned()];
++    let mut pending = vec![root.to_owned()];
+     let mut selected = json::Object::new();
+     while let Some(name) = pending.pop() {
+         if selected.contains_key(&name) { continue; }
+@@ -33,9 +36,9 @@ static VALIDATOR: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| {
+         selected.insert(name,definition.clone());
+     }
+     OwnedJsonSchemaValidator::compile_value(&object([
+-        ("definitions",Value::Object(selected)), ("$ref","#/definitions/Status".into()),
+-    ])).expect("authored remote-cache status schema")
+-});
++        ("definitions",Value::Object(selected)), ("$ref",format!("#/definitions/{root}").into()),
++    ])).expect("authored remote-cache schema")
++}
+ const LANGUAGES: [&str; 2] = ["en", "de"];
+ 
+ fn object<const N: usize>(fields: [(&str, Value); N]) -> Value {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📖️texts/🔣️.json
+index 8e8c8b2..ebafb3f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📖️texts/🔣️.json
+@@ -225,6 +225,10 @@
+       "en": "The cache server did not deliver its evidence (status {status}; 0 means it did not answer).",
+       "de": "Der Cache-Server hat seine Belege nicht geliefert (Status {status}; 0 bedeutet, er hat nicht geantwortet)."
+     },
++    "evidence.progress": {
++      "en": "Reading the evidence of the cache server…",
++      "de": "Die Belege des Cache-Servers werden gelesen…"
++    },
+     "evidence.unknown": {
+       "en": "No evidence {id}; repo remote-cache evidence list shows the ids.",
+       "de": "Kein Beleg {id}; repo remote-cache evidence list zeigt die Ids."
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+index 0000000..acd5c78
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,19 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-framework-repo-remote-cache-evidence"
++version = "0.1.0"
++edition = "2021"
++publish = false
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pack-json = { path = "../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-schema-validator = { workspace = true }
++semio-framework-repo-remote-cache-status = { path = "../../../📊️status/📦️packages/🦀️rust" }
++semio-framework-repo-fleet-status-reader-context = { path = "../../../../🚢️fleet-status/📥️readers/🔌️context/📦️packages/🦀️rust" }
++semio-framework-repo-fleet-status-reader-fleet = { path = "../../../../🚢️fleet-status/📥️readers/🌍️fleet/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🦀️.rs
+new file mode 100644
+index 0000000..467c61b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🦀️.rs
+@@ -0,0 +1,100 @@
++//! 🧾️ `repo remote-cache evidence [list]`: the evidence a running cache server keeps of the writes it refused, asked with the signed client of the fleet reader and printed as the TypeScript command prints it. Whatever the local copy of the fleet facts cannot answer is left to that command, which refreshes them.
++//!
++//! @see ../⌨️command/🟦️.ts `remoteCacheEvidenceV1`
++use semio_framework_pack_json::{self as json, JsonMemberPolicy, Value};
++use semio_framework_repo_fleet_status_reader_context::{Base, Context};
++use semio_framework_repo_fleet_status_reader_fleet::cache_evidence;
++use semio_framework_repo_remote_cache_status::definition_validator;
++use semio_framework_schema_validator::ValidationControl;
++use std::collections::BTreeMap;
++use std::path::PathBuf;
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{mpsc, Arc};
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
++
++const TEXTS: &str = include_str!("../📖️texts/🔣️.json");
++const POLICY: &str = include_str!("../../🔣️policy.json");
++const LANGUAGES: [&str; 2] = ["en", "de"];
++const MAXIMUM_BYTES: usize = 16 * 1024 * 1024;
++
++fn parse(bytes: &[u8]) -> Option<Value> { json::parse_bytes(bytes, JsonMemberPolicy::Reject).ok() }
++
++/// 🧭️ A request for the evidence list and the language its notices were asked in.
++#[derive(Debug, PartialEq)]
++pub struct Request { pub language: Option<String> }
++
++impl Request {
++    /// 🔤️ Reads the words left after `remote-cache evidence`; `None` for everything this command does not answer (`show`, an unknown or repeated option, an unknown language).
++    pub fn parse(words: &[String]) -> Option<Self> {
++        let (mut language, mut listed) = (None, false);
++        let mut words = words.iter().map(String::as_str);
++        while let Some(word) = words.next() {
++            match word.split_once('=').map_or((word, None), |(name, value)| (name, Some(value))) {
++                ("--language", value) if language.is_none() => language = Some(value.or_else(|| words.next()).filter(|value| LANGUAGES.contains(value))?.to_owned()),
++                ("list", None) if !listed => listed = true,
++                _ => return None,
++            }
++        }
++        Some(Self { language })
++    }
++}
++
++/// ⏳️ The progress notice, in the asked language or in every language.
++pub fn progress(language: Option<&str>) -> String {
++    let texts = parse(TEXTS.as_bytes()).expect("remote-cache texts");
++    LANGUAGES.iter().filter(|id| language.is_none_or(|asked| asked == **id))
++        .map(|id| texts["messages"]["evidence.progress"][*id].as_str().expect("evidence progress text").to_owned()).collect::<Vec<_>>().join("\n")
++}
++
++/// 📋️ The printed `EvidenceList` of a server answer; `None` when it is not a closed list.
++pub fn render(body: &[u8]) -> Option<String> {
++    let mut document = json::Object::new();
++    document.insert("version".to_owned(), 1u64.into());
++    document.insert("action".to_owned(), "list".into());
++    document.insert("evidence".to_owned(), parse(body)?.as_object()?.get("evidence")?.clone());
++    let document = Value::Object(document);
++    definition_validator("EvidenceList").validate_value_observing(&document, &ValidationControl::default(), &|| false).ok()?;
++    Some(json::to_string_pretty(&document) + "\n")
++}
++
++/// 🏁️ How a request ended: with its document, by the caller's cancellation, or undecided.
++#[derive(Debug, PartialEq)]
++pub enum Outcome { Document(String), Cancelled, Undecided }
++
++/// ⏱️ The time one request may take: the timeout variable of the remote cache, else the policy's.
++pub fn timeout(environment: &BTreeMap<String, String>) -> Duration {
++    let policy = parse(POLICY.as_bytes()).expect("build policy");
++    let remote = &policy["remoteCache"];
++    let asked = remote["environment"]["timeoutSeconds"].as_str().and_then(|name| environment.get(name)).and_then(|value| value.parse::<u64>().ok()).filter(|seconds| *seconds > 0);
++    Duration::from_secs(asked.or_else(|| remote["defaults"]["timeoutSeconds"].as_u64()).expect("remote-cache timeout"))
++}
++
++/// 📡️ Asks for the evidence of the checkout at `root`, saying once a second that it still waits and returning as soon as the caller cancels.
++pub fn list(root: PathBuf, environment: BTreeMap<String, String>, request: &Request, cancelled: &dyn Fn() -> bool, notice: &mut dyn FnMut(String)) -> Outcome {
++    let limit = timeout(&environment);
++    let stop = Arc::new(AtomicBool::new(false));
++    let base = Base {
++        root, language: request.language.clone().unwrap_or_else(|| LANGUAGES[0].to_owned()),
++        now: SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64),
++        origin: None, worker_origin: None, environment: Arc::new(environment), cancelled: stop.clone(),
++    };
++    let (sender, receiver) = mpsc::channel();
++    std::thread::spawn(move || {
++        let context = Context::new(&base, Instant::now() + limit);
++        let _ = sender.send(cache_evidence(&context, limit, MAXIMUM_BYTES).and_then(|body| render(&body)));
++    });
++    let mut heard = Instant::now();
++    loop {
++        match receiver.recv_timeout(Duration::from_millis(50)) {
++            Ok(Some(document)) => return Outcome::Document(document),
++            Ok(None) | Err(mpsc::RecvTimeoutError::Disconnected) => return Outcome::Undecided,
++            Err(mpsc::RecvTimeoutError::Timeout) => {}
++        }
++        if cancelled() { stop.store(true, Ordering::Release); return Outcome::Cancelled; }
++        if heard.elapsed() >= Duration::from_secs(1) { notice(progress(request.language.as_deref())); heard = Instant::now(); }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🔣️cases.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🔣️cases.json
+new file mode 100644
+index 0000000..d564216
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🔣️cases.json
+@@ -0,0 +1,108 @@
++{
++ "arguments": [
++  {
++   "words": [],
++   "native": true,
++   "language": null
++  },
++  {
++   "words": [
++    "list"
++   ],
++   "native": true,
++   "language": null
++  },
++  {
++   "words": [
++    "--language",
++    "de"
++   ],
++   "native": true,
++   "language": "de"
++  },
++  {
++   "words": [
++    "list",
++    "--language=en"
++   ],
++   "native": true,
++   "language": "en"
++  },
++  {
++   "words": [
++    "show",
++    "1"
++   ],
++   "native": false,
++   "language": null
++  },
++  {
++   "words": [
++    "list",
++    "list"
++   ],
++   "native": false,
++   "language": null
++  },
++  {
++   "words": [
++    "--language",
++    "fr"
++   ],
++   "native": false,
++   "language": null
++  },
++  {
++   "words": [
++    "--language=de",
++    "--language=en"
++   ],
++   "native": false,
++   "language": null
++  },
++  {
++   "words": [
++    "--json"
++   ],
++   "native": false,
++   "language": null
++  }
++ ],
++ "answers": [
++  {
++   "name": "no evidence",
++   "body": "{\"evidence\":[]}",
++   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": []\n}\n"
++  },
++  {
++   "name": "two entries keep the order of the server, of the list and of the members",
++   "body": "{\"evidence\":[{\"id\":\"1\",\"atMs\":1766400000123,\"outcome\":\"refused\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}]},{\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}],\"differing\":[\"out/lib.rlib\"],\"refusedOrigin\":\"g1-b\",\"keptOrigin\":\"g1-a\",\"key\":\"k-ü\",\"namespace\":\"main\",\"sort\":\"cargo-unit\",\"outcome\":\"refused\",\"atMs\":1766400000123,\"id\":\"2\"}]}",
++   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": [\n    {\n      \"id\": \"1\",\n      \"atMs\": 1766400000123,\n      \"outcome\": \"refused\",\n      \"sort\": \"cargo-unit\",\n      \"namespace\": \"main\",\n      \"key\": \"k-ü\",\n      \"keptOrigin\": \"g1-a\",\n      \"refusedOrigin\": \"g1-b\",\n      \"differing\": [\n        \"out/lib.rlib\"\n      ],\n      \"files\": [\n        {\n          \"name\": \"kept.ac\",\n          \"side\": \"kept\",\n          \"path\": \"\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n          \"bytes\": 12,\n          \"stored\": true\n        },\n        {\n          \"name\": \"0.bin\",\n          \"side\": \"refused\",\n          \"path\": \"out/lib.rlib\",\n          \"sha256\": \"\",\n          \"bytes\": 0,\n          \"stored\": false\n        }\n      ]\n    },\n    {\n      \"files\": [\n        {\n          \"name\": \"kept.ac\",\n          \"side\": \"kept\",\n          \"path\": \"\",\n          \"sha256\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n          \"bytes\": 12,\n          \"stored\": true\n        },\n        {\n          \"name\": \"0.bin\",\n          \"side\": \"refused\",\n          \"path\": \"out/lib.rlib\",\n          \"sha256\": \"\",\n          \"bytes\": 0,\n          \"stored\": false\n        }\n      ],\n      \"differing\": [\n        \"out/lib.rlib\"\n      ],\n      \"refusedOrigin\": \"g1-b\",\n      \"keptOrigin\": \"g1-a\",\n      \"key\": \"k-ü\",\n      \"namespace\": \"main\",\n      \"sort\": \"cargo-unit\",\n      \"outcome\": \"refused\",\n      \"atMs\": 1766400000123,\n      \"id\": \"2\"\n    }\n  ]\n}\n"
++  },
++  {
++   "name": "members beside the list are not printed",
++   "body": "{\"version\":7,\"evidence\":[],\"other\":true}",
++   "output": "{\n  \"version\": 1,\n  \"action\": \"list\",\n  \"evidence\": []\n}\n"
++  },
++  {
++   "name": "an entry with an unknown member is refused",
++   "body": "{\"evidence\":[{\"id\":\"3\",\"atMs\":1766400000123,\"outcome\":\"refused\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}],\"secret\":\"x\"}]}",
++   "output": null
++  },
++  {
++   "name": "an entry with an unknown outcome is refused",
++   "body": "{\"evidence\":[{\"id\":\"4\",\"atMs\":1766400000123,\"outcome\":\"kept\",\"sort\":\"cargo-unit\",\"namespace\":\"main\",\"key\":\"k-ü\",\"keptOrigin\":\"g1-a\",\"refusedOrigin\":\"g1-b\",\"differing\":[\"out/lib.rlib\"],\"files\":[{\"name\":\"kept.ac\",\"side\":\"kept\",\"path\":\"\",\"sha256\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"bytes\":12,\"stored\":true},{\"name\":\"0.bin\",\"side\":\"refused\",\"path\":\"out/lib.rlib\",\"sha256\":\"\",\"bytes\":0,\"stored\":false}]}]}",
++   "output": null
++  },
++  {
++   "name": "an answer without a list is refused",
++   "body": "{}",
++   "output": null
++  },
++  {
++   "name": "an answer that is no JSON is refused",
++   "body": "Unauthorized\n",
++   "output": null
++  }
++ ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..bcb89db
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🟦️.ts
+@@ -0,0 +1,18 @@
++import{expect,test}from"bun:test";
++import{mkdtempSync,rmSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{remoteCacheEvidenceV1}from"../../⌨️command/🟦️.ts";
++import cases from"./🔣️cases.json"with{type:"json"};
++
++test("the TypeScript command prints a server answer as the shared cases say",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"evidence-"));let body="";
++ const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch:request=>new URL(request.url).pathname==="/evidence"?new Response(body,{headers:{"content-type":"application/json"}}):new Response(null,{status:404})});
++ try{
++  for(const row of cases.answers){
++   body=row.body;
++   const printed=await remoteCacheEvidenceV1(["list"],{root,environment:{SEMIO_REMOTE_CACHE_ENDPOINT:"http://127.0.0.1:"+server.port},signal:new AbortController().signal,progress:async()=>{},write:()=>{},tools:async()=>[]}).then(result=>JSON.stringify(result,null,2)+"\n",()=>null);
++   expect(printed,row.name).toBe(row.output);
++  }
++ }finally{server.stop(true);rmSync(root,{recursive:true,force:true});}
++});
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..d0d47ea
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/🧪️tests/🦀️.rs
+@@ -0,0 +1,25 @@
++//! ⚖️ The shared evidence cases against the native command.
++use super::*;
++
++fn cases() -> serde_json::Value { serde_json::from_str(include_str!("🔣️cases.json")).expect("evidence cases") }
++
++#[test]
++fn the_words_are_read_as_the_shared_cases_say() {
++    for case in cases()["arguments"].as_array().unwrap() {
++        let words: Vec<String> = serde_json::from_value(case["words"].clone()).unwrap();
++        let expected = (case["native"] == true).then(|| Request { language: case["language"].as_str().map(str::to_owned) });
++        assert_eq!(Request::parse(&words), expected, "{words:?}");
++    }
++}
++
++#[test]
++fn an_answer_prints_as_the_shared_cases_say() {
++    for case in cases()["answers"].as_array().unwrap() {
++        assert_eq!(render(case["body"].as_str().unwrap().as_bytes()), case["output"].as_str().map(str::to_owned), "{}", case["name"]);
++    }
++}
++
++#[test]
++fn every_language_has_a_progress_notice() {
++    assert_eq!(progress(None), LANGUAGES.map(|id| progress(Some(id))).join("\n"));
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs
+index f028aac..ccfedf3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs
+@@ -43,6 +43,16 @@ pub fn scheduler_roster(ctx: &Context) -> Result<serde_json::Value, &'static str
+     contract::decode_scheduler_roster(&response.body).ok_or("invalid")
+ }
+ 
++/// 🧾️ The evidence document of the cache this context resolves to by the local copy of the fleet facts; `None` when no cache is known or it does not answer with 200, which a caller that can refresh the facts then decides.
++pub fn cache_evidence(ctx: &Context, timeout: std::time::Duration, maximum: usize) -> Option<Vec<u8>> {
++    let copy = resolve::local_copy(ctx);
++    let cache = resolve::cache(ctx, copy.as_ref())?;
++    let mut fetcher = fetch::Fetcher::new(ctx, resolve::named(copy.as_ref()), Some(&cache));
++    fetcher.timeout = timeout;
++    let response = fetcher.get(&format!("{}/evidence", cache.endpoint.trim_end_matches('/')), "cache-read", Audience::Cache, &[], maximum).ok()?;
++    (response.status == 200).then_some(response.body)
++}
++
+ /// 🚨️ The text of a cache fault in the chosen language.
+ pub fn fault_text(language: &str, fault: &Json) -> String {
+     let kind = fault.at("kind").text();

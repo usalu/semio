@@ -1,6 +1,6 @@
 /** 🎮️ The world keeps its scene while its bound WebGL canvas recovers or is retried. */
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useWorldCanvasDeviceV1 } from "../../🎮️canvas-device/🟦️.ts";
 import fixture from "../../🧫️fixtures/🎮️canvas-device/🔣️.json";
 
@@ -14,6 +14,25 @@ function lose(canvas: HTMLCanvasElement): boolean {
 }
 
 describe("World canvas device recovery", () => {
+  it("retires the bound canvas's uploads synchronously and releases a fresh context on retry", () => {
+    const canvas = document.createElement("canvas");
+    const retire = vi.fn();
+    const { result } = renderHook(() => useWorldCanvasDeviceV1(true, retire));
+    act(() => result.current.canvasReady({ domElement: canvas }));
+    expect(retire).not.toHaveBeenCalled();
+    act(() => {
+      expect(lose(canvas)).toBe(true);
+      expect(retire).toHaveBeenCalledOnce();
+      lose(canvas);
+      expect(retire).toHaveBeenCalledOnce();
+    });
+    act(() => { canvas.dispatchEvent(new Event(fixture.restored.event)); });
+    expect(retire).toHaveBeenCalledOnce();
+    act(() => result.current.retry());
+    expect(retire).toHaveBeenCalledTimes(2);
+    expect(lose(canvas)).toBe(false);
+  });
+
   it("reports a recoverable fault and clears it when the same canvas is restored", () => {
     const canvas = document.createElement("canvas");
     const { result } = renderHook(() => useWorldCanvasDeviceV1(true));

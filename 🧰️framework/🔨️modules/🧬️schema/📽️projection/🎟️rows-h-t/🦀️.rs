@@ -4,6 +4,12 @@
 
     pub(super) const ROWS: &[SchemaMetadata] = &[
         SchemaMetadata {
+            name: "HostIngress",
+            version: 1,
+            typescript: r####"/** 🚪️ A host ingress required by a command. */
+export type HostIngress = "original-media";"####,
+        },
+        SchemaMetadata {
             name: "PureInvocation",
             version: 1,
             typescript: r####"/** 🧭️ A declaration-owned action or command preview. */

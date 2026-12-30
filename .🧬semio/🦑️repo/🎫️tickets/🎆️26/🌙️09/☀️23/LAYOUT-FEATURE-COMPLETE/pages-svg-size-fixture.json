@@ -1,0 +1,9 @@
+{
+  "width": 595,
+  "height": 842,
+  "cases": [
+    { "unit": "pt", "valid": true },
+    { "unit": "px", "valid": false },
+    { "unit": "", "valid": false }
+  ]
+}

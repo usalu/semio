@@ -49,7 +49,7 @@ def generated_rows():
     rows = {}
     for crate in sorted(TABLE.glob("*/🦀️.rs")):
         for line in crate.read_text(encoding="utf-8").splitlines():
-            m = re.match(r'    ([cd])\("([^"]+)",', line)
+            m = re.match(r'    (c|d|own)\("([^"]+)",', line)
             if m:
                 tokens = [(a and float(a), b) if a or b is not None else None for a, b in TOKEN.findall(line)] if False else [x for x in TOKEN.finditer(line)]
                 values = [float(x.group(1)) if x.group(1) is not None else x.group(2) if x.group(0).startswith("Text") else None for x in tokens]
@@ -70,7 +70,7 @@ def generated_tables_equal_registry(e):
         kind, values, verified = rows[x["id"]]
         assert verified == annex_verified(x), x["id"]
         assert (x["status"] == "verified") == all(verified), x["id"]
-        want = [x["recommended"], x["naDe"]] if kind == "d" else [x["recommended"]]
+        want = [x["recommended"], x["naDe"]] if kind != "c" else [x["recommended"]]
         assert values[:len(want)] == [float(v) if isinstance(v, (int, float)) else v for v in want], (x["id"], values, want)
 
 def evidence_invariants(e):
@@ -162,7 +162,7 @@ def sorted_and_provenanced(ctx):
     ids = [x["id"] for x in e]
     assert ids == sorted(ids) and len(set(ids)) == len(ids)
     for x in e:
-        assert x["code"] and x["clause"].strip() not in ("", "?") and x["source"]["document"] and x["status"] in ("verified", "unverified")
+        assert x["code"] and x["clause"].strip() not in ("", "?") and ("basis" in x["source"] or x["source"]["document"]) and x["status"] in ("verified", "unverified")
     evidence_invariants(e)
 
 

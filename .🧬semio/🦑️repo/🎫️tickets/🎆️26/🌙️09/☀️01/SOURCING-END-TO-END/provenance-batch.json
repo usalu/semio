@@ -1,0 +1,13 @@
+{
+  "files": [
+    {
+      "path": "a.txt",
+      "text": "alpha"
+    },
+    {
+      "path": "b.txt",
+      "text": "beta"
+    }
+  ],
+  "absent": "missing.txt"
+}

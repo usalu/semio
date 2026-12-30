@@ -111,7 +111,7 @@ pub(crate) fn bars(d: &En1990Snapshot, layout: &Layout) -> Vec<Bar> {
                 width: BIN_WIDTH,
                 ghost: false,
                 name: loc(&format!("Spectrum bin {} of {}", bin.id, member.label_en), &format!("Kollektiv-Klasse {} von {}", bin.id, member.label_de)),
-                detail: loc(&format!("Δσ = {:.1} MPa, n = {:.3e}, Δσ_C = {:.0} MPa", bin.stress_range * 1e-6, bin.cycles, bin.detail_category * 1e-6), &format!("Δσ = {:.1} MPa, n = {:.3e}, Δσ_C = {:.0} MPa", bin.stress_range * 1e-6, bin.cycles, bin.detail_category * 1e-6)),
+                detail: loc(&format!("Δσ = {:.1} MPa, n = {:.3e}, Δσ_C = {:.0} MPa", bin.stress_range * 1e-6, bin.cycles, bin.detail_category * 1e-6), &format!("Δσ = {} MPa, n = {}, Δσ_C = {:.0} MPa", german(format_args!("{:.1}", bin.stress_range * 1e-6)), german(format_args!("{:.3e}", bin.cycles)), bin.detail_category * 1e-6)),
                 subjects: first.iter().cloned().collect(),
             });
         }
@@ -127,20 +127,20 @@ pub(crate) fn bars(d: &En1990Snapshot, layout: &Layout) -> Vec<Bar> {
         } else {
             analysis_form(resistance, action).map_or(f64::NAN, |form| form.beta)
         };
-        let detail = loc(&format!("β = {beta:.2}, μ_R = {:.1} kN, μ_E = {:.1} kN", analysis.resistance_mean / 1000.0, analysis.action_mean / 1000.0), &format!("β = {beta:.2}, μ_R = {:.1} kN, μ_E = {:.1} kN", analysis.resistance_mean / 1000.0, analysis.action_mean / 1000.0));
+        let detail = loc(&format!("β = {beta:.2}, μ_R = {:.1} kN, μ_E = {:.1} kN", analysis.resistance_mean / 1000.0, analysis.action_mean / 1000.0), &format!("β = {}, μ_R = {} kN, μ_E = {} kN", german(format_args!("{beta:.2}")), german(format_args!("{:.1}", analysis.resistance_mean / 1000.0)), german(format_args!("{:.1}", analysis.action_mean / 1000.0))));
         out.push(Bar { owner: analysis.id.clone(), suffix: None, collection: "reliabilityAnalyses", field: Some("resistanceMean"), value: analysis.resistance_mean, per_metre: scale, step: scale / 1000.0, x: cursor, y: LANE_Y, width: PAIR_WIDTH, ghost: false, name: loc(&format!("Resistance of {}", analysis.id), &format!("Widerstand von {}", analysis.id)), detail: detail.clone(), subjects: vec![analysis.id.clone()] });
         out.push(Bar { owner: analysis.id.clone(), suffix: Some("action"), collection: "reliabilityAnalyses", field: Some("actionMean"), value: analysis.action_mean, per_metre: scale, step: scale / 1000.0, x: cursor + PAIR_PITCH, y: LANE_Y, width: PAIR_WIDTH, ghost: true, name: loc(&format!("Action of {}", analysis.id), &format!("Einwirkung von {}", analysis.id)), detail, subjects: Vec::new() });
         if second {
-            out.push(Bar { owner: analysis.id.clone(), suffix: Some("action2"), collection: "reliabilityAnalyses", field: Some("secondActionMean"), value: analysis.second_action_mean, per_metre: scale, step: scale / 1000.0, x: cursor + 2.0 * PAIR_PITCH, y: LANE_Y, width: PAIR_WIDTH, ghost: true, name: loc(&format!("Second action of {}", analysis.id), &format!("Zweite Einwirkung von {}", analysis.id)), detail: loc(&format!("β = {beta:.2}, μ_E2 = {:.1} kN, σ_E2 = {:.1} kN", analysis.second_action_mean / 1000.0, analysis.second_action_sd / 1000.0), &format!("β = {beta:.2}, μ_E2 = {:.1} kN, σ_E2 = {:.1} kN", analysis.second_action_mean / 1000.0, analysis.second_action_sd / 1000.0)), subjects: Vec::new() });
+            out.push(Bar { owner: analysis.id.clone(), suffix: Some("action2"), collection: "reliabilityAnalyses", field: Some("secondActionMean"), value: analysis.second_action_mean, per_metre: scale, step: scale / 1000.0, x: cursor + 2.0 * PAIR_PITCH, y: LANE_Y, width: PAIR_WIDTH, ghost: true, name: loc(&format!("Second action of {}", analysis.id), &format!("Zweite Einwirkung von {}", analysis.id)), detail: loc(&format!("β = {beta:.2}, μ_E2 = {:.1} kN, σ_E2 = {:.1} kN", analysis.second_action_mean / 1000.0, analysis.second_action_sd / 1000.0), &format!("β = {}, μ_E2 = {} kN, σ_E2 = {} kN", german(format_args!("{beta:.2}")), german(format_args!("{:.1}", analysis.second_action_mean / 1000.0)), german(format_args!("{:.1}", analysis.second_action_sd / 1000.0)))), subjects: Vec::new() });
             cursor += PAIR_PITCH;
         }
         cursor += 2.0 * PAIR_PITCH + PAIR_GAP;
     }
     let mut test_cursor = layout.members().map(|(_, pose)| pose.frame.origin.x + pose.length).fold(0.0, f64::max) + PAIR_GAP;
     for series in &d.test_series {
-        let design = test_design_value(series.distribution.as_str(), series.sample_size, series.mean, series.std_dev, series.variation_known, series.conversion_factor).unwrap_or(0.0);
+        let design = test_design_value(d.annex, series.distribution.as_str(), series.sample_size, series.mean, series.std_dev, series.variation_known, series.conversion_factor).unwrap_or(0.0);
         let scale = decade_scale(series.mean.abs().max(series.required.abs()).max(design.abs()));
-        let detail = loc(&format!("n = {}, X_d = {design:.3}, required {:.3}", series.sample_size, series.required), &format!("n = {}, X_d = {design:.3}, gefordert {:.3}", series.sample_size, series.required));
+        let detail = loc(&format!("n = {}, X_d = {design:.3}, required {:.3}", series.sample_size, series.required), &format!("n = {}, X_d = {}, gefordert {}", series.sample_size, german(format_args!("{design:.3}")), german(format_args!("{:.3}", series.required))));
         out.push(Bar { owner: series.id.clone(), suffix: None, collection: "testSeries", field: None, value: design.max(0.0), per_metre: scale, step: scale / 1000.0, x: test_cursor, y: TEST_LANE_Y, width: PAIR_WIDTH, ghost: false, name: loc(&format!("Design value of {}", series.id), &format!("Bemessungswert von {}", series.id)), detail: detail.clone(), subjects: vec![series.id.clone()] });
         out.push(Bar { owner: series.id.clone(), suffix: Some("required"), collection: "testSeries", field: Some("required"), value: series.required, per_metre: scale, step: scale / 1000.0, x: test_cursor + PAIR_PITCH, y: TEST_LANE_Y, width: PAIR_WIDTH, ghost: true, name: loc(&format!("Required value of {}", series.id), &format!("Geforderter Wert von {}", series.id)), detail, subjects: Vec::new() });
         test_cursor += 2.0 * PAIR_PITCH + PAIR_GAP;
@@ -152,7 +152,7 @@ pub(crate) fn bars(d: &En1990Snapshot, layout: &Layout) -> Vec<Bar> {
         let annex = super::inferences::factor_overrides::annex_value(d, row);
         let state = if verdicts[index] != super::inferences::factor_overrides::Verdict::Applied { ("not applied", "nicht angewendet") } else if deviating[index] { ("deviates from NA", "weicht vom NA ab") } else { ("equals NA", "entspricht dem NA") };
         let target = if row.target.trim().is_empty() { ("all actions", "alle Einwirkungen") } else { (row.target.trim(), row.target.trim()) };
-        let detail = loc(&format!("{} on {}: {:.3}, NA {} ({})", row.factor, target.0, row.value, annex.map_or_else(|| "-".to_string(), |a| format!("{a:.3}")), state.0), &format!("{} auf {}: {:.3}, NA {} ({})", row.factor, target.1, row.value, annex.map_or_else(|| "-".to_string(), |a| format!("{a:.3}")), state.1));
+        let detail = loc(&format!("{} on {}: {:.3}, NA {} ({})", row.factor, target.0, row.value, annex.map_or_else(|| "-".to_string(), |a| format!("{a:.3}")), state.0), &format!("{} auf {}: {}, NA {} ({})", row.factor, target.1, german(format_args!("{:.3}", row.value)), annex.map_or_else(|| "-".to_string(), |a| format!("{}", german(format_args!("{a:.3}")))), state.1));
         out.push(Bar { owner: row.id.clone(), suffix: None, collection: "factorOverrides", field: Some("value"), value: row.value.max(0.0), per_metre: FACTOR_PER_METRE, step: 0.01, x: override_cursor, y: OVERRIDE_LANE_Y, width: PAIR_WIDTH, ghost: !deviating[index], name: loc(&format!("Factor override {}", row.id), &format!("Faktorüberschreibung {}", row.id)), detail: detail.clone(), subjects: vec![row.id.clone()] });
         out.push(Bar { owner: row.id.clone(), suffix: Some("annex"), collection: "factorOverrides", field: None, value: annex.unwrap_or(0.0).max(0.0), per_metre: FACTOR_PER_METRE, step: 0.01, x: override_cursor + PAIR_PITCH, y: OVERRIDE_LANE_Y, width: PAIR_WIDTH, ghost: true, name: loc(&format!("National Annex value of {}", row.id), &format!("Wert des Nationalen Anhangs von {}", row.id)), detail, subjects: Vec::new() });
         override_cursor += 2.0 * PAIR_PITCH + PAIR_GAP;

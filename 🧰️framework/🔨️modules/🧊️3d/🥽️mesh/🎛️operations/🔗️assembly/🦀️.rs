@@ -8,11 +8,6 @@ mod primitives;
 pub use primitives::{primitive, PrimitiveKind, PrimitiveParams};
 
 #[cfg(test)]
-use semio_framework_3d_mesh_document::{EdgeId, FaceId, HalfedgeMesh, VertexId};
-#[cfg(test)]
-use semio_framework_3d_mesh_operations_kernel::polygon;
-
-#[cfg(test)]
 #[path = "../🧪️tests/🦀️.rs"]
 mod tests;
 #[cfg(test)]

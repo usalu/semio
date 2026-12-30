@@ -1,0 +1,19 @@
+{
+  "description": "Two plan drawings at 1:100: a pane with a sliding leaf that is beside it at rest and covers all but 0.04 mm of it when open, and a pane that is 0.04 mm wide at rest.",
+  "denominator": 100,
+  "penMm": 0.1,
+  "openDxM": -1.191,
+  "drawings": [
+    {
+      "id": "sliding-door",
+      "rects": [
+        { "id": "pane", "bone": "ground", "z": 0, "x": 0, "y": 0, "w": 1, "h": 0.1 },
+        { "id": "leaf", "bone": "leaf", "z": 1, "x": 1.2, "y": -0.02, "w": 1.1, "h": 0.14 }
+      ]
+    },
+    {
+      "id": "narrow-pane",
+      "rects": [{ "id": "slit", "bone": "ground", "z": 0, "x": 0, "y": 0, "w": 0.004, "h": 0.1 }]
+    }
+  ]
+}

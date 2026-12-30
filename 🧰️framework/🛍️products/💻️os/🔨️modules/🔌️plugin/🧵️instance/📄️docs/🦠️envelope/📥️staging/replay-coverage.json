@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "cases": [
+    {"id": "single-ordinary-committed", "expected": "exact"},
+    {"id": "undo-redo-transition", "expected": "exact"},
+    {"id": "same-id-altered-actor", "expected": "refused"},
+    {"id": "changed-inspection-epoch", "expected": "refused"},
+    {"id": "changed-document-or-revision", "expected": "refused"},
+    {"id": "different-frame-authority", "expected": "refused"},
+    {"id": "missing-pending-or-conflicting-mutation", "expected": "refused"},
+    {"id": "partial-group-member-or-retract", "expected": "refused"},
+    {"id": "cancel-before-owner-return", "expected": "cancelled"}
+  ]
+}

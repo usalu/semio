@@ -1,0 +1,125 @@
+{
+  "width": 20,
+  "height": 20,
+  "cases": [
+    {
+      "name": "wall and open sky",
+      "sky": [
+        245,
+        245,
+        249,
+        255
+      ],
+      "building": [
+        176,
+        137,
+        107,
+        255
+      ],
+      "count": 160,
+      "visible": true
+    },
+    {
+      "name": "blue glazing with warm wall of similar luminance",
+      "sky": [
+        168,
+        111,
+        85,
+        255
+      ],
+      "building": [
+        78,
+        127,
+        148,
+        255
+      ],
+      "count": 130,
+      "visible": true
+    },
+    {
+      "name": "uniform dark frame",
+      "sky": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "building": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "count": 0,
+      "visible": false
+    },
+    {
+      "name": "uniform light frame",
+      "sky": [
+        245,
+        245,
+        249,
+        255
+      ],
+      "building": [
+        245,
+        245,
+        249,
+        255
+      ],
+      "count": 400,
+      "visible": false
+    },
+    {
+      "name": "one bright pixel",
+      "sky": [
+        0,
+        0,
+        0,
+        255
+      ],
+      "building": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "count": 1,
+      "visible": false
+    },
+    {
+      "name": "barely different background shades",
+      "sky": [
+        245,
+        245,
+        249,
+        255
+      ],
+      "building": [
+        247,
+        242,
+        249,
+        255
+      ],
+      "count": 160,
+      "visible": false
+    },
+    {
+      "name": "invisible colored pixels",
+      "sky": [
+        245,
+        245,
+        249,
+        255
+      ],
+      "building": [
+        32,
+        170,
+        190,
+        0
+      ],
+      "count": 160,
+      "visible": false
+    }
+  ]
+}

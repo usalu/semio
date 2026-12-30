@@ -1,23 +1,6 @@
-//! 🖥️ Shell UI state single source of truth. `ShellState` + `ShellCommand` + `ShellEvent` +
-//! `ShellError` + the pure [`reduce`] function are the ONE place semantic shell UI state (which
-//! windows exist, what is focused, active mode/tool/utility, panel and dock layout,
-//! dialogs/overlays, sync/merge state, user-visible prefs) lives. The React `🐚️Shell/component.tsx`
-//! reducer, the ShellHost `useState`s, and the wgpu `🐚️Shell/component.rs` struct are three
-//! independent, drifting copies of this today; they become projections of this module in later
-//! adoption packets (H1–H4). Nothing outside those host files can observe or drive shell state
-//! today — that is exactly why the OS is not LLM-first. `shell_capabilities()` (in `🧬️schema`) is
-//! what lets an MCP gateway (a later packet) advertise every `ShellCommand` variant as an
-//! invocable, schema-described tool.
-//!
-//! This file owns ONLY the pure [`reduce`] transition and the fixture suite. Every wire type
-//! (`ShellState`/`ShellCommand`/`ShellEvent`/`ShellError`/`ShellCapability` and their leaves), the
-//! JSON-Schema derivation entry point for `ShellCommand`, and the Rust schema registry the
-//! TypeScript mirror is rendered from live in the `🧬️schema` module below, whose `🔣️.json` is
-//! the language-neutral authority; this file is a CONSUMER of them and re-exports them flat.
-//!
-//! Pure: no I/O, no clock (callers pass `now_ms`), no `wasm_bindgen`/`web_sys`/`winit`/`tokio`/
-//! `std::thread`/`SystemTime`/`Instant::now`/`std::fs`/`std::net`. Compiles for native AND
-//! `wasm32-unknown-unknown` — both the React host and wgpu-web run this crate directly.
+//! 🖥️ Pure shell transitions for native and web hosts. The schema defines the wire vocabulary.
+//! The Rust and TypeScript reducers share fixtures for [`reduce`]. App tools and staged commands
+//! survive focus changes. Each window owns its utility and staged actions.
 //!
 //! See `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/LLM-FIRST-OS-VIA-THE-SEMIO-OS-MCP-GATEWAY/📓️luna-shellstate-audit.md`
 //! for the row-by-row classification this module is built from, and `📓️terra-P9-report.md` for
@@ -139,26 +122,16 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
         }
         ShellCommand::SetActiveUtility { window_id, utility_id } => {
             require_non_empty(window_id, "window_id")?;
-            next.active_utility_by_window.insert(window_id.clone(), utility_id.clone());
-            if utility_id.is_some() && next.active_window_id.as_deref() == Some(window_id.as_str()) && next.active_tool_id.is_some() {
-                let previous = next.active_tool_id.take();
-                events.push(ShellEvent::ActiveToolChanged { previous, current: None });
+            let previous = next.active_utility_by_window.insert(window_id.clone(), utility_id.clone());
+            if previous.as_ref() != Some(utility_id) {
+                events.push(ShellEvent::ActiveUtilityChanged { window_id: window_id.clone(), previous: previous.flatten(), current: utility_id.clone() });
             }
         }
         ShellCommand::SetActiveTool { tool_id } => {
-            let previous_tool = next.active_tool_id.clone();
-            next.active_tool_id = tool_id.clone();
-            if tool_id.is_some() {
-                if let Some(window_id) = next.active_window_id.clone() {
-                    if let Some(slot) = next.active_utility_by_window.get_mut(&window_id) {
-                        if slot.is_some() {
-                            let previous = slot.take();
-                            events.push(ShellEvent::ActiveUtilityChanged { window_id, previous, current: None });
-                        }
-                    }
-                }
+            if next.active_tool_id != *tool_id {
+                let previous = std::mem::replace(&mut next.active_tool_id, tool_id.clone());
+                events.push(ShellEvent::ActiveToolChanged { previous, current: tool_id.clone() });
             }
-            let _ = previous_tool;
         }
 
         ShellCommand::SetCommandExpanded { command_id } => {
@@ -235,13 +208,22 @@ pub fn reduce(state: &ShellState, command: &ShellCommand, now_ms: u64) -> Result
         }
         ShellCommand::SetExtraWindows { windows } => {
             next.extra_windows = windows.clone();
-            if let Some(active) = next.active_window_id.clone() {
-                let was_extra = state.extra_windows.iter().any(|w| w.window_id == active);
-                let still_present = next.extra_windows.iter().any(|w| w.window_id == active);
-                if was_extra && !still_present {
-                    let fallback = next.extra_windows.last().map(|w| w.window_id.clone());
+            let live: std::collections::BTreeSet<_> = windows.iter().map(|window| window.window_id.as_str()).collect();
+            for window in &state.extra_windows {
+                let id = &window.window_id;
+                if live.contains(id.as_str()) {
+                    continue;
+                }
+                next.action_pane_folded_by_window.remove(id);
+                next.action_pane_expanded_by_window.remove(id);
+                next.staged_action_args.remove(id);
+                next.active_utility_by_window.remove(id);
+                next.window_titles_by_id.remove(id);
+                next.window_icons_by_id.remove(id);
+                if next.active_window_id.as_ref() == Some(id) {
+                    let fallback = windows.last().map(|window| window.window_id.clone());
                     next.active_window_id = fallback.clone();
-                    events.push(ShellEvent::WindowFocusChanged { previous: Some(active), current: fallback });
+                    events.push(ShellEvent::WindowFocusChanged { previous: Some(id.clone()), current: fallback });
                 }
             }
         }

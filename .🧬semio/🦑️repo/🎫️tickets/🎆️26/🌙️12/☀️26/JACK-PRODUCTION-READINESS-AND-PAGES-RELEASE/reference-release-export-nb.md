@@ -1,0 +1,23 @@
+# Reference-owned release evidence export
+
+Candidate: `🗑️generated/nb`. The existing `@semio-tech/framework-os-dev:plugin-reference` project declares `forwardAllArgs: true`; its script routes remaining `plugin reference` segments into `PluginReferenceScript.run`. The staged owner keeps the one-ID behavior and accepts `trinity --export=<request.json>` only for an issued release Original. This route has not yet been exercised through the real project wrapper: dry run `20261229T132347196Z-45957-oj4hxl` was cancelled while graph planning waited.
+
+The schema-first request requires absolute site, retained checkout root, unique ticket-generated output, full snapshot and site-manifest SHA-256 values, and nonempty caller-supplied source pins. Within nested held model and module artifact tasks, the candidate admits the release Trinity receipt, compares the canonical site receipt and its inventory row, verifies every physically present and inventoried Trinity compressed core against the admitted transpile selection twice, and proves canonical source rows and request pins against the held exact checkout, including recorded absences. It streams the raw copy with cancellation and progress and writes `component.wasm`, `sources.json`, and `transpile.json` while held. It rechecks artifacts and site evidence, and removes only its owned output directory if later checkout or artifact inspection fails.
+
+The caller supplies the pin list: it must be the authoritative release pin set, not an arbitrary nonempty list. This exporter checks only the matching component receipt and all Trinity cores against the pinned site manifest; the existing promotion preflight remains responsible for complete site inventory, observer, preview contract and other release gates. It resolves the product paths offered by the issued reference target; an unavailable or different current generation refuses, with no promise that an older generation is still retained. The output must not be used until the target exits successfully and the full independent promotion preflight passes.
+
+Unit tests use a language-neutral five-case schema fixture and Ajv plus malformed request and wrong-model refusals. The integration test stages synthetic release model and module artifacts inside a private repository, captures an actual checkout, invokes the same issued `repository.invoke` pattern as the existing target identity, expects exact output, then changes one compressed core and expects refusal. This is not a real project-wrapper launch or a real product-store observation. Bun syntax passed `20261229T132819587Z-57155-eqgewq`; independent Ajv fixture check passed 5 cases in `20261229T132019583Z-37767-y24el6`. Final stage test `20261229T132825003Z-57407-25z0vh` is pending; earlier staged attempts were cancelled before test execution. No publisher, landing or real artifact export ran.
+
+Candidate SHA-256:
+
+- `stage.json`: `b597d5d70452511f70cb4b7ffa8a6640a5b448c5e88450aa8e761b77176721dd`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/📤️export/🟦️.ts`: `a3ab65c58a4c10c55dfdb1706c58d02848af03df5e58361942ffef659fcceab8`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/📤️export/🧬️schema/🔣️.json`: `8e9ddc0de652f33ae61f2658115ab55a1875b264bd2c3f985e1a2e4ed6f82064`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🟦️.integration.test.ts`: `526811478493298616ccf106e3359a7cbda415fd265cd525b2957e336a27d88f`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🟦️.test.ts`: `6601fba3771460c5c856ac63b51ba34fcc3a326546a90adc1bb77324885006e1`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🟦️.ts`: `9d8ea9f662b780f05a330e2f10ada29cb28a61a3d4f69bf54edee8a8e9874048`
+- `tree/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️reference/🧫️fixtures/export.json`: `24422f2d2f0a447055287a12c7036981513e8184766f9fe940a5845be12fcdfd`
+
+The frozen test reached the local test-file queue; no test ran because Repo admission reported insufficient available memory and later swapping pressure. The job remains queued under its run ID. The earlier graph-only wrapper check was cancelled before a plan was produced.
+
+Independent lightweight fixture run `20261229T133058466Z-66994-5mo8yo` passed 4 tests and 32 assertions using `nb-reference-preload.ts` to map the exact staged nb files and resolve other imports against the then-live checkout. This verifies unit/schema and wrong-model refusals under that mixed source custody; it does not exercise the private release integration, project wrapper, official isolated overlay, or retained product artifacts. The initial malformed Bun test path was refused before running in `20261229T133047483Z-66064-bylw0h`.

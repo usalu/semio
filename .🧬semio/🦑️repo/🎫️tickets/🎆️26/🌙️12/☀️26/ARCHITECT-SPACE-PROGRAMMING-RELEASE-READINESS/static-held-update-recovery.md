@@ -1,0 +1,6 @@
+# Packed static update owner
+
+The packed site's boot installer imports the held-update notice alongside the static route setup. The owner was missing locally and the authored eight-case neutral fixture remained present. Fleet g1-m16 returned the original 3,653 bytes. The local exclusive creation verified SHA-256 `8f6cc63bd816bed3a089dda4dd72d94f4a49d065b283bb54e5b26adb1f3f82da` (receipt `20261227T061001471Z-58453-9ltwwe`).
+
+- The focused test failed on the missing source (`20261227T060944213Z-57823-xezyug`), then passed 8 cases and 42 assertions with jsdom (`20261227T061001856Z-58452-b2n4wq`). It used the existing locale, browser registration, dismissal, and worker lifecycle fixture.
+- Two separately packed static fixture versions exercised the actual plugin service worker in Chromium on loopback. The first client was controlled, the second build waited during its live session, the German notice could be dismissed while the update remained installed, and reopening after closing the client used an activated worker with no waiting update (`20261227T061102450Z-60709-tdsemy`). These checks cover static packaging and the browser update lifecycle. Interactive Architect release verification remains pending.

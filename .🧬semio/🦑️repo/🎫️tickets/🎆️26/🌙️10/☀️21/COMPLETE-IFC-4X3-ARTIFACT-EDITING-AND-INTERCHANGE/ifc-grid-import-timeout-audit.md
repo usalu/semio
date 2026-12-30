@@ -1,0 +1,9 @@
+# R279 grid isolation import timeout
+
+Batch `20261229T235632763Z-56931-gby1n4` passed the collinear browser test and then timed out selecting #293: the locator resolved to an empty disabled #entity select. The log shows two Playwright retries over the 15 second timeout, but records no operation status, page errors, request failures or worker state. Other grid tests in the batch passed. These observations do not identify the cause or establish whether it was in the product or the test environment.
+
+The loader invokes `activateIfcEditor` only after loading the app module; that activation exposes #editor via the locale handler. The app installs `file.onchange` before activation. Playwright's selectOption already waits for the entity select to become enabled, so adding another equivalent DOM wait is not supported by this evidence.
+
+The exact R279 candidate `🗑️generated/r279-a`, inventory `47bf3e4d576c154f193601d293702c2cf6933d03d748a0c4dd70b97e9e366526`, passed the isolated original test `20261229T235824367Z-59414-runkpv` (1/17), then the original collinear→isolation order `20261229T235832137Z-59561-wef69m` (2/29). Isolation itself completed in approximately one second in both. The collinear test transfers and compares full canvas RGBA arrays and took about eight seconds; that may contribute to resource pressure, but the failure does not prove a connection.
+
+A separate ticket diagnostic `ifc-grid-import-diagnostic.test.ts` performs five new-context imports on the same package and records file handler/readiness, page errors, failed requests and select readiness. Receipt `20261229T235914428Z-60209-x1nwf1` passed 1/11: the file was enabled with its change handler installed, loader status was empty, no page or request failures were recorded, and the entity option became selectable in 132–158 ms. This is a small non-load sample, not proof that the sporadic failure cannot recur. Existing tests and ordinary sources were not edited.

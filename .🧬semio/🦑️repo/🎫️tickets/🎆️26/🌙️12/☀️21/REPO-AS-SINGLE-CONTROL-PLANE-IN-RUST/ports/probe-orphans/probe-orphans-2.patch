@@ -1,0 +1,220 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🟨️.mjs
+@@ -4,7 +4,7 @@
+ import{laneBoundPathV1}from"../../../../🏗️build/📸️snapshot/🧲️lane-bound/🟨️.mjs";
+ const observe=path=>observeCurrentSourceRevisionV1(path,REVISION_POLICY_V1.maximumSourceBytes).sha256,currentSha=row=>{const sealed=globalThis.__semioCapturedReaderV1?.(row.path);if(sealed!==undefined)return createHash("sha256").update(sealed).digest("hex");const bound=laneBoundPathV1(row.path);if(bound===row.path)return observe(row.path);try{return observe(bound);}catch{return observe(row.path);}};
+ import {readFileSync} from "node:fs";
+-import {spawnSync} from "node:child_process";
++import {guardedProbePolicyV1,guardedProgramV1,guardedSpawnSyncV1} from "../../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import {createHash} from "node:crypto";
+ import {ownerArgumentsSourceIdentityV1,ownerArgumentsSourceRevisionsV1} from "../../../../🏗️build/📤️arguments/🟨️.mjs";
+ import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+@@ -33,8 +33,8 @@
+ 
+ const probeCode='import(process.env.SEMIO_NX_PROJECTION_PROBE).then(module=>process.stdout.write(JSON.stringify({identity:module.nxBuildDependencyImplementationV1(),revisions:module.nxBuildDependencyImplementationRevisionsV1()}))).catch(error=>{process.stderr.write(String(error?.message??error).split("\\n")[0]);process.exit(1);});';
+ /** 🌱️ Lets a fresh process evaluate the current projection sources and report their identity and revisions: the process is the admission of the current code, the Original adopts what it reports. A process that fails, times out or answers more than the bound is an error. */
+-export function nxBuildDependencySourceProbeV1({execPath=process.execPath,timeoutMilliseconds=120000,maximumBytes=1048576,run=spawnSync,root=fileURLToPath(new URL("./🟨️.mjs",library))}={}){
+- const result=run(execPath,["--eval",probeCode],{encoding:"utf8",timeout:timeoutMilliseconds,maxBuffer:maximumBytes,env:{...process.env,SEMIO_NX_PROJECTION_PROBE:root},stdio:["ignore","pipe","pipe"],windowsHide:true});
++export function nxBuildDependencySourceProbeV1({execPath=process.execPath,timeoutMilliseconds=120000,maximumBytes=1048576,run=guardedSpawnSyncV1,root=fileURLToPath(new URL("./🟨️.mjs",library))}={}){
++ const result=run(execPath,["--eval",guardedProgramV1(probeCode,timeoutMilliseconds+guardedProbePolicyV1.graceMilliseconds)],{encoding:"utf8",timeout:timeoutMilliseconds,maxBuffer:maximumBytes,env:{...process.env,SEMIO_NX_PROJECTION_PROBE:root},stdio:["ignore","pipe","pipe"],windowsHide:true});
+  if(result.error)throw result.error;
+  if(result.status!==0)throw refuseCachingV1("failed","bootstrap.projection-probe-ended-with-status",{status:String(result.status),value:String((result.stderr?": "+String(result.stderr).split("\n")[0].slice(0,200):""))});
+  const value=JSON.parse(result.stdout);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🧪️tests/🌱️probe/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🔌️nx-plugin/🔏️implementation/🧪️tests/🌱️probe/🟦️.ts
+@@ -1,14 +1,14 @@
+ /** 🌱️ Contract: a fresh process evaluates the current projection sources and reports their identity and revisions; a process that fails, times out, answers garbage or answers too much is an error, and the report of a real child process is read back unchanged. */
+ import{expect,test}from"bun:test";
+ import{mkdtempSync,realpathSync,rmSync,writeFileSync}from"node:fs";
+-import{spawnSync}from"node:child_process";
++import{guardedProbePolicyV1,guardedProgramV1,guardedSpawnSyncV1}from"../../../../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import{tmpdir}from"node:os";
+ import{join,resolve}from"node:path";
+ import{fileURLToPath,pathToFileURL}from"node:url";
+ import{loadProductFunctionsSyncV1}from"../../../../../../../../../../🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts";
+ 
+ const module_=resolve(import.meta.dirname,"../../🟨️.mjs");
+-const probe=loadProductFunctionsSyncV1(module_,["nxBuildDependencySourceProbeV1"],{spawnSync,fileURLToPath,library:pathToFileURL(resolve(import.meta.dirname,"../../../../../../")+"/")}).nxBuildDependencySourceProbeV1;
++const probe=loadProductFunctionsSyncV1(module_,["nxBuildDependencySourceProbeV1"],{guardedProbePolicyV1,guardedProgramV1,guardedSpawnSyncV1,fileURLToPath,library:pathToFileURL(resolve(import.meta.dirname,"../../../../../../")+"/")}).nxBuildDependencySourceProbeV1;
+ const failureOf=(run:()=>unknown):unknown=>{try{run();}catch(error){return error;}throw Error("the probe must fail");};
+ const scratch=()=>mkdtempSync(join(realpathSync(tmpdir()),"projection-probe-"));
+ const identity="c".repeat(64),revision={path:"/x/a.mjs",sha256:"d".repeat(64)};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏛️seal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🏛️seal/🟦️.ts
+@@ -1,5 +1,5 @@
++import {guardedProbePolicyV1,guardedProgramV1,guardedSpawnSyncV1} from "../../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import {processWriterAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+-import {spawnSync} from "node:child_process";
+ import {createHash,randomBytes} from "node:crypto";
+ import {appendFileSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmdirSync,rmSync,statSync,utimesSync,writeFileSync} from "node:fs";
+ import {allocatedCargoBytesV1,assertCargoGcRemovalV1,removeCargoGcTreeV1,type CargoGcControlV1} from "../🧹️gc/📏️tree/🟦️.ts";
+@@ -76,7 +76,7 @@
+ 
+ /** 🥾️ Imports one sealed entry in a child of the runtime: a renamed export, a missing file or a throwing top level of a half-finished edit fails here, before any compiler call runs it. */
+ function bootV1(runtime:string,entry:string):string|undefined{
+- const run=spawnSync(runtime,["--eval","import(process.env.SEMIO_SEAL_BOOT).then(()=>process.exit(0),error=>{process.stderr.write(String(error&&error.message||error).slice(0,400));process.exit(1);})"],{env:{...process.env,SEMIO_SEAL_BOOT:pathToFileURL(entry).href},encoding:"utf8",timeout:60000,windowsHide:true});
++ const run=guardedSpawnSyncV1(runtime,["--eval",guardedProgramV1("import(process.env.SEMIO_SEAL_BOOT).then(()=>process.exit(0),error=>{process.stderr.write(String(error&&error.message||error).slice(0,400));process.exit(1);})",60000+guardedProbePolicyV1.graceMilliseconds)],{env:{...process.env,SEMIO_SEAL_BOOT:pathToFileURL(entry).href},timeout:60000});
+  return run.status===0?undefined:String(run.error?.message??run.stderr??"does not load").replace(/\s+/gu," ").trim()||"does not load";
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
+@@ -1,3 +1,4 @@
++import {guardedProbePolicyV1,guardedToolProgramV1} from "../../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import {raiseRemoteCacheFileLimitCommandV1} from "../../../🌐️remote-cache/📏️fd-budget/🟦️.ts";
+ import {existsSync,mkdtempSync,rmSync} from "node:fs";
+ import {homedir,tmpdir} from "node:os";
+@@ -362,10 +363,10 @@
+ 
+ /** 🔬️ Whether the code a role would restart into loads: the runtime bundles the entry module with everything it imports (syntax, every import and named export resolved) without running any of it, into a throw-away directory; `undefined` when it loads, else the first line of the refusal. A check that does not finish within `verify.timeoutMilliseconds` proves nothing against the code and answers `undefined`. @see ../🧬️schema/🔣️.json `verify` */
+ export async function sidecarCodeLoadsV1(entry:string,options:Readonly<{runtime?:string;timeoutMilliseconds?:number;cwd?:string}>={}):Promise<string|undefined>{
+- const verify=sidecarRestartPolicyV1.verify,out=mkdtempSync(join(tmpdir(),"sidecar-load-"));
++ const verify=sidecarRestartPolicyV1.verify,timeout=options.timeoutMilliseconds??verify.timeoutMilliseconds,out=mkdtempSync(join(tmpdir(),"sidecar-load-"));
+  try{
+   let timedOut=false;
+-  const child=Bun.spawn([options.runtime??process.execPath,"build",entry,"--target=bun","--outdir",out],{stdout:"ignore",stderr:"pipe",...options.cwd===undefined?{}:{cwd:options.cwd}}),timer=setTimeout(()=>{timedOut=true;child.kill();},options.timeoutMilliseconds??verify.timeoutMilliseconds);
++  const runtime=options.runtime??process.execPath,child=Bun.spawn([runtime,"-e",guardedToolProgramV1(runtime,["build",entry,"--target=bun","--outdir",out],timeout+guardedProbePolicyV1.graceMilliseconds)],{stdin:"pipe",stdout:"ignore",stderr:"pipe",...options.cwd===undefined?{}:{cwd:options.cwd}}),timer=setTimeout(()=>{timedOut=true;child.kill();},timeout);
+   const [text,code]=await Promise.all([new Response(child.stderr).text(),child.exited]);clearTimeout(timer);
+   if(code===0||timedOut)return undefined;
+   return text.split("\n").map(line=>line.trim()).find(line=>/error/iu.test(line))?.slice(0,verify.refusalCharacters)??`exit ${code}`;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧾️owner-records/🛡️bounded-read/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧾️owner-records/🛡️bounded-read/🟨️.mjs
+@@ -1,3 +1,4 @@
++import {guardedProbePolicyV1,guardedProgramV1} from "../../../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import { refuseBuildV1 } from "../../../../📖️texts/🟦️.ts";
+ import{existsSync}from"node:fs";
+ import{spawn}from"node:child_process";
+@@ -101,8 +102,9 @@
+ export function importProbeV1({execPath=process.execPath,spawnProcess=spawn,environment=process.env}={}){
+  return(urls,{signal}={})=>new Promise((resolve,reject)=>{
+   signal?.throwIfAborted();
+-  const child=spawnProcess(execPath,["-e",PROBE],{stdio:["ignore","pipe","inherit"],windowsHide:true,env:{...environment,[P.preflight.environment]:JSON.stringify(urls)}});
++  const child=spawnProcess(execPath,["-e",guardedProgramV1(PROBE,P.preflight.seconds*1000+guardedProbePolicyV1.graceMilliseconds)],{stdio:["pipe","pipe","inherit"],windowsHide:true,env:{...environment,[P.preflight.environment]:JSON.stringify(urls)}});
+   let text="";
++  child.stdin?.on("error",()=>{});
+   const stop=()=>{try{child.kill();}catch{}};
+   signal?.addEventListener("abort",stop,{once:true});
+   child.stdout?.on("data",chunk=>{text+=chunk;});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/⌨️command/🟦️.ts
+@@ -1,3 +1,4 @@
++import {guardedProgramV1} from "../../../../../../../🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs";
+ import {confirmUnverifiedDownloadV1} from "../../📥️downloads/🟦️.ts";
+ import {browserExecutableProbeV1} from "../../../🧪️testing/🌐️browser/🩺️executables/🟦️.ts";
+ import {runToolHookBoundedV1,toolHookSafePhaseV1,toolHookParentPhaseV1,TOOL_HOOK_POLICY_V1,type ToolHookPortsV1} from "../⏱️hook-bound/🟦️.ts";
+@@ -164,7 +165,12 @@
+     const browsers = environment.PLAYWRIGHT_BROWSERS_PATH ?? repoPlaywrightBrowsersPath(root), directory = join(browsers, "chromium-" + pin);
+     try {
+       const registry=join(dirname(resolveSiblingPackageV1(root,"playwright-core","playwright")),"lib/coreBundle.js");
+-      await capture(process.execPath,["--eval",browserExecutableProbeV1(registry)],root,signal,{...environment,PLAYWRIGHT_BROWSERS_PATH:browsers});
++      const probe=(phase:ResourceLeaseControl)=>withOwnedCommandChannelV1(process.execPath,["--eval",guardedProgramV1(browserExecutableProbeV1(registry))],root,{control:phase,signal:phase.signal,env:scriptResourceProcessEnvironmentV1(phase,{...environment,PLAYWRIGHT_BROWSERS_PATH:browsers}),output:{maximumBytes:65536,maximumLines:256}},async channel=>{
++        while(await readOwnedCommandChannelLineV1(channel)!==null);
++        return readOwnedCommandChannelTerminalV1(channel);
++      });
++      const answer=await (signal===control.signal?probe(control):withRequestedIssuedResourceControlV1(control,0,probe,signal));
++      if(answer.value.status!==0||answer.value.signal!==null)return {found:null,location:null};
+       return {found:pin,location:directory};
+     } catch {signal.throwIfAborted();return {found:null,location:null};}
+ 
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🪢️guarded-probe/🟨️.d.mts
+@@ -0,0 +1,5 @@
++export declare const guardedProbePolicyV1: Readonly<{ graceMilliseconds: number; deadlineMilliseconds: number; maximumBytes: number }>;
++export declare const probeGuardV1: string;
++export declare function guardedProgramV1(body: string, deadlineMs?: number): string;
++export declare function guardedToolProgramV1(command: string, args: readonly string[], deadlineMs?: number): string;
++export declare function guardedSpawnSyncV1(command: string, args: readonly string[], options?: Readonly<{ timeout?: number; maxBuffer?: number; env?: Readonly<Record<string, string | undefined>>; cwd?: string }>): Readonly<{ status: number | null; signal: string | null; stdout: string; stderr: string; error?: Error & { code?: string } }>;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🪢️guarded-probe/🟨️.mjs
+@@ -0,0 +1,27 @@
++import {spawn} from "node:child_process";
++import {MessageChannel,receiveMessageOnPort,Worker} from "node:worker_threads";
++
++/** ⏱️ How much longer than the deadline of its parent a probe lives by its own clock, and the deadline of a probe whose parent sets none. */
++export const guardedProbePolicyV1=Object.freeze({graceMilliseconds:2_000,deadlineMilliseconds:120_000,maximumBytes:1_048_576});
++
++/** 🪢️ The guard of a probe process, run on a thread of its own so that code which never yields cannot hold it: the process kills itself when the pipe on its standard input closes (the parent is gone, however it ended) or when its own deadline passes. */
++export const probeGuardV1=`const {parentPort,workerData}=require("node:worker_threads");const end=()=>process.kill(process.pid,"SIGKILL");setTimeout(end,workerData);require("node:fs").createReadStream(null,{fd:0}).on("end",end).on("error",end).resume();parentPort.postMessage(0);`;
++
++/** 🛡️ The program of a guarded probe: `body` runs once the guard runs, and the guard holds no probe alive that has finished its work. Its standard input must be a pipe its parent keeps open. */
++export const guardedProgramV1=(body,deadlineMs=guardedProbePolicyV1.deadlineMilliseconds)=>`const {Worker}=require("node:worker_threads");const guard=new Worker(${JSON.stringify(probeGuardV1)},{eval:true,workerData:${Math.ceil(deadlineMs)}});guard.once("message",async()=>{guard.unref();${body}});`;
++
++/** 🧰️ The program that runs an external tool, which cannot carry a guard itself: it kills the tool when its own standard input closes or its deadline passes, and ends with the tool's status. It runs no code of others, so it needs no thread. */
++export const guardedToolProgramV1=(command,args,deadlineMs=guardedProbePolicyV1.deadlineMilliseconds)=>`const child=require("node:child_process").spawn(${JSON.stringify(command)},${JSON.stringify(args)},{stdio:["ignore","ignore","inherit"],windowsHide:true});const stop=()=>{child.kill("SIGKILL");process.exit(1);};require("node:fs").createReadStream(null,{fd:0}).on("end",stop).on("error",stop).resume();setTimeout(stop,${Math.ceil(deadlineMs)});child.on("error",error=>process.stderr.write("error: "+error.message,()=>process.exit(1)));child.on("exit",code=>process.exit(code??1));`;
++
++const SUPERVISOR=`const {workerData:{port,flag,command,args,options}}=require("node:worker_threads");const {spawn}=require("node:child_process");const out=[],err=[];let size=0,failure,timer;const done=row=>{clearTimeout(timer);port.postMessage({...row,stdout:Buffer.concat(out).toString("utf8"),stderr:Buffer.concat(err).toString("utf8")});Atomics.store(flag,0,1);Atomics.notify(flag,0);};try{const child=spawn(command,args,{stdio:["pipe","pipe","pipe"],env:options.env,cwd:options.cwd,windowsHide:true});const stop=code=>{failure??=Object.assign(Error(code),{code});child.kill("SIGKILL");};const keep=into=>chunk=>{size+=chunk.length;if(size>options.maxBuffer)stop("ENOBUFS");else into.push(chunk);};child.stdout.on("data",keep(out));child.stderr.on("data",keep(err));child.stdin.on("error",()=>{});if(options.timeout>0)timer=setTimeout(()=>stop("ETIMEDOUT"),options.timeout);child.on("error",error=>done({status:null,signal:null,failure:{message:error.message,code:error.code}}));child.on("close",(status,signal)=>done({status,signal,failure:failure&&{message:failure.message,code:failure.code}}));}catch(error){done({status:null,signal:null,failure:{message:error.message,code:error.code}});}`;
++
++/** 🚪️ Runs a guarded program and waits for it in this thread, answering like `spawnSync` with `utf8` text. `spawnSync` itself closes the standard input of its child at once; here a thread of this process holds the pipe, so it closes exactly when this process ends. */
++export function guardedSpawnSyncV1(command,args,{timeout=guardedProbePolicyV1.deadlineMilliseconds,maxBuffer=guardedProbePolicyV1.maximumBytes,env=process.env,cwd}={}){
++ const {port1,port2}=new MessageChannel(),flag=new Int32Array(new SharedArrayBuffer(4));
++ const worker=new Worker(SUPERVISOR,{eval:true,workerData:{port:port2,flag,command,args,options:{timeout,maxBuffer,env:{...env},cwd}},transferList:[port2]});
++ Atomics.wait(flag,0,0,timeout+2*guardedProbePolicyV1.graceMilliseconds);
++ const row=receiveMessageOnPort(port1)?.message??{status:null,signal:null,stdout:"",stderr:"",failure:{message:"ETIMEDOUT",code:"ETIMEDOUT"}};
++ worker.terminate();
++ port1.close();
++ return {status:row.status,signal:row.signal,stdout:row.stdout,stderr:row.stderr,error:row.failure&&Object.assign(Error(row.failure.message),{code:row.failure.code})};
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🪢️guarded-probe/🧪️tests/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "boundMilliseconds": 5000,
++  "deadlineMilliseconds": 1500,
++  "maximumProcesses": 5,
++  "hang": "for(;;){}",
++  "answers": { "text": "answered", "status": 3 }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🪢️guarded-probe/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,51 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawn} from "node:child_process";
++import {existsSync,mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,resolve} from "node:path";
++import {pathToFileURL} from "node:url";
++import {guardedProgramV1,guardedSpawnSyncV1,guardedToolProgramV1,probeGuardV1} from "../🟨️.mjs";
++import {importProbeProgramV1} from "../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟨️.mjs";
++import cases from "./🔣️.json" with {type:"json"};
++
++/** 🪢️ A synchronous probe never outlives its parent, answers like `spawnSync`, ends at its own deadline, and the boot program guards with the same text.
++ * @see ../🟨️.mjs */
++const directory=realpathSync(mkdtempSync(join(tmpdir(),"guarded-probe-"))),started:number[]=[];
++const alive=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch{return false;}};
++const until=async(condition:()=>boolean,milliseconds:number):Promise<boolean>=>{for(const end=Date.now()+milliseconds;!condition();await Bun.sleep(50))if(Date.now()>end)return false;return true;};
++afterAll(()=>{for(const pid of started)if(alive(pid))process.kill(pid,"SIGKILL");rmSync(directory,{recursive:true,force:true});});
++
++test("a parent blocked in a synchronous probe and killed hard takes the probe with it",async()=>{
++ const pid=join(directory,"probe.pid"),parent=join(directory,"parent.mjs");
++ const body=`require("node:fs").writeFileSync(${JSON.stringify(pid)},String(process.pid));${cases.hang}`;
++ writeFileSync(parent,`import {guardedProgramV1,guardedSpawnSyncV1} from ${JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../🟨️.mjs")).href)};\nguardedSpawnSyncV1(process.execPath,["--eval",guardedProgramV1(${JSON.stringify(body)},600000)],{timeout:600000});\n`);
++ const running=spawn(process.execPath,[parent],{stdio:"ignore"});started.push(running.pid!);
++ expect(await until(()=>existsSync(pid)&&readFileSync(pid,"utf8")!=="",30_000),"the probe runs").toBe(true);
++ const probe=Number(readFileSync(pid,"utf8"));started.push(probe);
++ running.kill("SIGKILL");
++ expect(await until(()=>!alive(probe),cases.boundMilliseconds)).toBe(true);
++},60_000);
++
++test("answers text and status, ends at its own deadline, and a probe that finished is not held by its guard",()=>{
++ const said=guardedSpawnSyncV1(process.execPath,["--eval",guardedProgramV1(`process.stdout.write(${JSON.stringify(cases.answers.text)});process.exitCode=${cases.answers.status};`)]);
++ expect([said.status,said.stdout,said.error]).toEqual([cases.answers.status,cases.answers.text,undefined]);
++ const at=Date.now(),hung=guardedSpawnSyncV1(process.execPath,["--eval",guardedProgramV1(cases.hang,cases.deadlineMilliseconds)],{timeout:600000});
++ expect(hung.signal).toBe("SIGKILL");
++ expect(Date.now()-at).toBeLessThan(cases.deadlineMilliseconds+cases.boundMilliseconds);
++},60_000);
++
++test("a tool that cannot guard itself is killed when the parent of its probe is killed hard",async()=>{
++ const pid=join(directory,"tool.pid"),parent=join(directory,"tool-parent.mjs"),tool=`require("node:fs").writeFileSync(${JSON.stringify(pid)},String(process.pid));${cases.hang}`;
++ writeFileSync(parent,`import {spawn} from "node:child_process";\nimport {guardedToolProgramV1} from ${JSON.stringify(pathToFileURL(resolve(import.meta.dir,"../🟨️.mjs")).href)};\nspawn(process.execPath,["-e",guardedToolProgramV1(process.execPath,["-e",${JSON.stringify(tool)}],600000)],{stdio:["pipe","ignore","ignore"]});\nsetInterval(()=>{},1000);\n`);
++ const running=spawn(process.execPath,[parent],{stdio:"ignore"});started.push(running.pid!);
++ expect(await until(()=>existsSync(pid)&&readFileSync(pid,"utf8")!=="",30_000),"the tool runs").toBe(true);
++ const grandchild=Number(readFileSync(pid,"utf8"));started.push(grandchild);
++ running.kill("SIGKILL");
++ expect(await until(()=>!alive(grandchild),cases.boundMilliseconds)).toBe(true);
++},60_000);
++
++test("the boot program guards with the same text and nothing is left",async()=>{
++ expect(importProbeProgramV1([],1000)).toContain(JSON.stringify(probeGuardV1));
++ expect(started.length).toBeLessThanOrEqual(cases.maximumProcesses);
++ expect(await until(()=>started.every(pid=>!alive(pid)),cases.boundMilliseconds)).toBe(true);
++});

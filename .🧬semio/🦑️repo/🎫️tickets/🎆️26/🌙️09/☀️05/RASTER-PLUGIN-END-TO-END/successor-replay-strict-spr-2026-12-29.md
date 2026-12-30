@@ -1,0 +1,5 @@
+# Strict complete SPR framing inspection — 2026-12-29
+
+The retained fuel-driven SPR verifier now offers finish_complete as a separate terminal operation. It requires at least one verified commit and zero bytes after its verified end; it retains the existing cancellation, budget and frame/commit/hash-chain checks. The existing finish operation and its recovery semantics are unchanged. The result is a framing and commit-completeness inspection: it does not assert decoded mutation membership, artifact scope, recursive archive ownership, or a durable archive receipt.
+
+The neutral complete-stream fixture names a header with no commit, truncated commits, a complete but uncommitted frame, and one- and two-commit streams. The Rust regression examines every prefix of the existing two-commit writer fixture under three fuel sizes, plus trailing incomplete data, cancellation and premature finish. Existing verifier tests independently check chain results with the third-party blake3 library. Native tests and builds were not run as directed; the new Rust code is therefore unverified by compilation. The full successor replay retirement issue remains open.

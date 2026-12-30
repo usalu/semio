@@ -19,7 +19,7 @@ pub(crate) fn declared(row: &CaseRow) -> bool {
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let ext = |row: &CaseRow, size: Size| super::ties::extras(input.document.annex, row, size);
     for row in &input.document.cases {
-        let (Some(pose), true) = (layout.case(&row.id), out.wants(&row.id)) else { continue };
+        let (Some(pose), true) = (layout.case(&row.id), out.enter("cases", &row.id)) else { continue };
         let Some(CaseDraw { entities, points, label, anchor, notes, .. }) = forms::draw_with::<En1992Cases>(row, pose, input.report, COLLECTION, LAYER_CASES, &MaterialRole::Concrete, &ext) else { continue };
         for (index, entity) in entities.into_iter().enumerate() {
             let bound: &[Vec3] = if index == 0 { &points } else { &[] };

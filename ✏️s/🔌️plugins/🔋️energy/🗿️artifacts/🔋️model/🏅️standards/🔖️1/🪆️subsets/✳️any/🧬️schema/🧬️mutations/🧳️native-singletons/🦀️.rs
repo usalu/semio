@@ -13,6 +13,8 @@ use semio_s_artifact_energy_model_native_mutations::{leaf,row,scalar,custody,ret
 
 #[path="🔗️root/🦀️.rs"]pub mod root;
 
+#[path="🌧️portable-weather/🦀️.rs"]pub mod portable_weather;
+
 #[path="📊️outputs/🦀️.rs"]pub mod outputs;
 
 #[path="🫧️network/🦀️.rs"]pub mod network;

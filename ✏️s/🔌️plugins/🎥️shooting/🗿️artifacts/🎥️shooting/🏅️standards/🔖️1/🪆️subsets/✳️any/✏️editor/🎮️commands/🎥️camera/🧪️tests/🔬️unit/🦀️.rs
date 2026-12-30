@@ -33,6 +33,20 @@ async fn save_camera_stores_the_submitted_label() {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn restored_camera_ids_are_not_reused_by_save() {
+    let mut app = shooting_app().await;
+    crate::editor::shooting::unit_tests::context::restore_occupied_ids(&mut app).await;
+    let before = app.snapshot().expect("restored snapshot").saved_cameras;
+    let result = dispatch(&mut app, ShootingCommand::SaveCamera(save_camera::SaveCamera { label: "Restored".into() })).await;
+    assert!(result.edited_document());
+    let after = app.snapshot().expect("saved snapshot").saved_cameras;
+    assert_eq!(after.len(), before.len() + 1);
+    let saved = after.last().unwrap();
+    assert!(!before.iter().any(|camera| camera.id == saved.id));
+    assert_eq!(saved.label, "Restored");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn set_camera_never_touches_the_document() {
     let mut app = shooting_app().await;
     let result = dispatch(&mut app, ShootingCommand::SetCamera(set_camera::SetCamera { camera: ShootingCamera { position: [1.0, 2.0, 3.0], ..ShootingCamera::default() }, viewport: Vec::new(), resized: false })).await;

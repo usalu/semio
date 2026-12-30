@@ -1,6 +1,7 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the En1997 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule, SetFieldArgument, SetFieldArgumentSource};
+use semio_framework_value::DslValue;
+use semio_s_plugin_norm_app_surface_live_core::{parse_path, PathSegment, IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule, SetFieldArgument, SetFieldArgumentSource};
 use crate::En1997Mutation;
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
 
@@ -9,6 +10,36 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
     set_field_arguments: &[
         SetFieldArgument { path: "footings[].baseInterfaceFrictionDeg", kind: "change-footing-interface", argument: "reference", source: SetFieldArgumentSource::Sibling("baseInterfaceReference") },
         SetFieldArgument { path: "footings[].baseInterfaceReference", kind: "change-footing-interface", argument: "frictionDeg", source: SetFieldArgumentSource::Sibling("baseInterfaceFrictionDeg") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionReference", kind: "change-load-case-precautions", argument: "assessment", source: SetFieldArgumentSource::Sibling("precautionAssessment") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionReference", kind: "change-load-case-precautions", argument: "conclusion", source: SetFieldArgumentSource::Sibling("precautionConclusion") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionAssessment", kind: "change-load-case-precautions", argument: "reference", source: SetFieldArgumentSource::Sibling("precautionReference") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionAssessment", kind: "change-load-case-precautions", argument: "conclusion", source: SetFieldArgumentSource::Sibling("precautionConclusion") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionConclusion", kind: "change-load-case-precautions", argument: "reference", source: SetFieldArgumentSource::Sibling("precautionReference") },
+        SetFieldArgument { path: "footings[].loadCases[].precautionConclusion", kind: "change-load-case-precautions", argument: "assessment", source: SetFieldArgumentSource::Sibling("precautionAssessment") },
+        SetFieldArgument { path: "retainingWalls[].backfillSlopeDeg", kind: "change-wall-ground", argument: "backBatterDeg", source: SetFieldArgumentSource::Sibling("backBatterDeg") },
+        SetFieldArgument { path: "retainingWalls[].backfillSlopeDeg", kind: "change-wall-ground", argument: "baseFrictionDeg", source: SetFieldArgumentSource::Sibling("baseFrictionDeg") },
+        SetFieldArgument { path: "retainingWalls[].backfillSlopeDeg", kind: "change-wall-ground", argument: "backfillSaturatedGamma", source: SetFieldArgumentSource::Sibling("backfillSaturatedGamma") },
+        SetFieldArgument { path: "retainingWalls[].backfillSlopeDeg", kind: "change-wall-ground", argument: "weightArm", source: SetFieldArgumentSource::Sibling("weightArm") },
+        SetFieldArgument { path: "retainingWalls[].backBatterDeg", kind: "change-wall-ground", argument: "backfillSlopeDeg", source: SetFieldArgumentSource::Sibling("backfillSlopeDeg") },
+        SetFieldArgument { path: "retainingWalls[].backBatterDeg", kind: "change-wall-ground", argument: "baseFrictionDeg", source: SetFieldArgumentSource::Sibling("baseFrictionDeg") },
+        SetFieldArgument { path: "retainingWalls[].backBatterDeg", kind: "change-wall-ground", argument: "backfillSaturatedGamma", source: SetFieldArgumentSource::Sibling("backfillSaturatedGamma") },
+        SetFieldArgument { path: "retainingWalls[].backBatterDeg", kind: "change-wall-ground", argument: "weightArm", source: SetFieldArgumentSource::Sibling("weightArm") },
+        SetFieldArgument { path: "retainingWalls[].baseFrictionDeg", kind: "change-wall-ground", argument: "backfillSlopeDeg", source: SetFieldArgumentSource::Sibling("backfillSlopeDeg") },
+        SetFieldArgument { path: "retainingWalls[].baseFrictionDeg", kind: "change-wall-ground", argument: "backBatterDeg", source: SetFieldArgumentSource::Sibling("backBatterDeg") },
+        SetFieldArgument { path: "retainingWalls[].baseFrictionDeg", kind: "change-wall-ground", argument: "backfillSaturatedGamma", source: SetFieldArgumentSource::Sibling("backfillSaturatedGamma") },
+        SetFieldArgument { path: "retainingWalls[].baseFrictionDeg", kind: "change-wall-ground", argument: "weightArm", source: SetFieldArgumentSource::Sibling("weightArm") },
+        SetFieldArgument { path: "retainingWalls[].backfillSaturatedGamma", kind: "change-wall-ground", argument: "backfillSlopeDeg", source: SetFieldArgumentSource::Sibling("backfillSlopeDeg") },
+        SetFieldArgument { path: "retainingWalls[].backfillSaturatedGamma", kind: "change-wall-ground", argument: "backBatterDeg", source: SetFieldArgumentSource::Sibling("backBatterDeg") },
+        SetFieldArgument { path: "retainingWalls[].backfillSaturatedGamma", kind: "change-wall-ground", argument: "baseFrictionDeg", source: SetFieldArgumentSource::Sibling("baseFrictionDeg") },
+        SetFieldArgument { path: "retainingWalls[].backfillSaturatedGamma", kind: "change-wall-ground", argument: "weightArm", source: SetFieldArgumentSource::Sibling("weightArm") },
+        SetFieldArgument { path: "retainingWalls[].weightArm", kind: "change-wall-ground", argument: "backfillSlopeDeg", source: SetFieldArgumentSource::Sibling("backfillSlopeDeg") },
+        SetFieldArgument { path: "retainingWalls[].weightArm", kind: "change-wall-ground", argument: "backBatterDeg", source: SetFieldArgumentSource::Sibling("backBatterDeg") },
+        SetFieldArgument { path: "retainingWalls[].weightArm", kind: "change-wall-ground", argument: "baseFrictionDeg", source: SetFieldArgumentSource::Sibling("baseFrictionDeg") },
+        SetFieldArgument { path: "retainingWalls[].weightArm", kind: "change-wall-ground", argument: "backfillSaturatedGamma", source: SetFieldArgumentSource::Sibling("backfillSaturatedGamma") },
+        SetFieldArgument { path: "footings[].loadCases[].horizontalPermanentLengthwise", kind: "change-load-case-lengthwise", argument: "momentPermanentLengthwise", source: SetFieldArgumentSource::Sibling("momentPermanentLengthwise") },
+        SetFieldArgument { path: "footings[].loadCases[].momentPermanentLengthwise", kind: "change-load-case-lengthwise", argument: "horizontalPermanentLengthwise", source: SetFieldArgumentSource::Sibling("horizontalPermanentLengthwise") },
+        SetFieldArgument { path: "footings[].loadCases[].variableActions[].horizontalLengthwise", kind: "change-variable-action-lengthwise", argument: "momentLengthwise", source: SetFieldArgumentSource::Sibling("momentLengthwise") },
+        SetFieldArgument { path: "footings[].loadCases[].variableActions[].momentLengthwise", kind: "change-variable-action-lengthwise", argument: "horizontalLengthwise", source: SetFieldArgumentSource::Sibling("horizontalLengthwise") },
     ],
     move_item: &[],
     set_field: &[
@@ -43,20 +74,25 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "footings[].settlementLimit", kind: "change-footing-settlement-limit", selectors: &[SelectorKey::Id("id")], value: "newSettlementLimit" },
         SetFieldRule { path: "footings[].loadCases[].designSituation", kind: "change-load-case-design-situation", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newDesignSituation" },
         SetFieldRule { path: "footings[].loadCases[].verticalPermanent", kind: "change-load-case-vertical-perm", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newVerticalPermanent" },
-        SetFieldRule { path: "footings[].loadCases[].verticalVariable", kind: "change-load-case-vertical-var", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newVerticalVariable" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].category", kind: "change-variable-action-category", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newCategory" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].vertical", kind: "change-variable-action-vertical", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newVertical" },
         SetFieldRule { path: "footings[].loadCases[].horizontalPermanent", kind: "change-load-case-horiz-permanent", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newHorizontalPermanent" },
-        SetFieldRule { path: "footings[].loadCases[].horizontalVariable", kind: "change-load-case-horiz-variable", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newHorizontalVariable" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].horizontal", kind: "change-variable-action-horizontal", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newHorizontal" },
         SetFieldRule { path: "footings[].loadCases[].momentPermanent", kind: "change-load-case-moment-permanent", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newMomentPermanent" },
-        SetFieldRule { path: "footings[].loadCases[].momentVariable", kind: "change-load-case-moment-variable", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "newMomentVariable" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].moment", kind: "change-variable-action-moment", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newMoment" },
+        SetFieldRule { path: "footings[].loadCases[].precautionReference", kind: "change-load-case-precautions", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "reference" },
+        SetFieldRule { path: "footings[].loadCases[].precautionAssessment", kind: "change-load-case-precautions", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "assessment" },
+        SetFieldRule { path: "footings[].loadCases[].precautionConclusion", kind: "change-load-case-precautions", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "conclusion" },
         SetFieldRule { path: "piles[].pileType", kind: "change-pile-pile-type", selectors: &[SelectorKey::Id("id")], value: "newPileType" },
         SetFieldRule { path: "piles[].diameter", kind: "change-pile-diameter", selectors: &[SelectorKey::Id("id")], value: "newDiameter" },
         SetFieldRule { path: "piles[].alphaS", kind: "change-pile-alpha-s", selectors: &[SelectorKey::Id("id")], value: "newAlphaS" },
         SetFieldRule { path: "piles[].unitShaftResistance", kind: "change-pile-unit-shaft-resistance", selectors: &[SelectorKey::Id("id")], value: "newUnitShaftResistance" },
         SetFieldRule { path: "piles[].unitBaseResistance", kind: "change-pile-unit-base-resistance", selectors: &[SelectorKey::Id("id")], value: "newUnitBaseResistance" },
         SetFieldRule { path: "piles[].compressionPermanent", kind: "change-pile-compression-permanent", selectors: &[SelectorKey::Id("id")], value: "newCompressionPermanent" },
-        SetFieldRule { path: "piles[].compressionVariable", kind: "change-pile-compression-variable", selectors: &[SelectorKey::Id("id")], value: "newCompressionVariable" },
+        SetFieldRule { path: "piles[].variableActions[].category", kind: "change-pile-action-category", selectors: &[SelectorKey::Id("pileId"), SelectorKey::Id("id")], value: "newCategory" },
+        SetFieldRule { path: "piles[].variableActions[].compression", kind: "change-pile-action-compression", selectors: &[SelectorKey::Id("pileId"), SelectorKey::Id("id")], value: "newCompression" },
         SetFieldRule { path: "piles[].tensionPermanent", kind: "change-pile-tension-permanent", selectors: &[SelectorKey::Id("id")], value: "newTensionPermanent" },
-        SetFieldRule { path: "piles[].tensionVariable", kind: "change-pile-tension-variable", selectors: &[SelectorKey::Id("id")], value: "newTensionVariable" },
+        SetFieldRule { path: "piles[].variableActions[].tension", kind: "change-pile-action-tension", selectors: &[SelectorKey::Id("pileId"), SelectorKey::Id("id")], value: "newTension" },
         SetFieldRule { path: "piles[].testProfiles[].shaftResistance", kind: "change-profile-shaft-resistance", selectors: &[SelectorKey::Id("pileId"), SelectorKey::Id("id")], value: "newShaftResistance" },
         SetFieldRule { path: "piles[].testProfiles[].baseResistance", kind: "change-profile-base-resistance", selectors: &[SelectorKey::Id("pileId"), SelectorKey::Id("id")], value: "newBaseResistance" },
         SetFieldRule { path: "retainingWalls[].height", kind: "change-wall-height", selectors: &[SelectorKey::Id("id")], value: "newHeight" },
@@ -80,7 +116,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "slopes[].circleRadius", kind: "change-slope-circle-radius", selectors: &[SelectorKey::Id("id")], value: "newCircleRadius" },
         SetFieldRule { path: "upliftCases[].permanentStabilizing", kind: "change-uplift-perm-stabilizing", selectors: &[SelectorKey::Id("id")], value: "newPermanentStabilizing" },
         SetFieldRule { path: "upliftCases[].permanentDestabilizing", kind: "change-uplift-perm-destabilizing", selectors: &[SelectorKey::Id("id")], value: "newPermanentDestabilizing" },
-        SetFieldRule { path: "upliftCases[].variableDestabilizing", kind: "change-uplift-var-destabilizing", selectors: &[SelectorKey::Id("id")], value: "newVariableDestabilizing" },
+        SetFieldRule { path: "upliftCases[].variableActions[].category", kind: "change-uplift-action-category", selectors: &[SelectorKey::Id("upliftCaseId"), SelectorKey::Id("id")], value: "newCategory" },
+        SetFieldRule { path: "upliftCases[].variableActions[].destabilizing", kind: "change-uplift-action-destabilizing", selectors: &[SelectorKey::Id("upliftCaseId"), SelectorKey::Id("id")], value: "newDestabilizing" },
         SetFieldRule { path: "upliftCases[].porePressure", kind: "change-uplift-pore-pressure", selectors: &[SelectorKey::Id("id")], value: "newPorePressure" },
         SetFieldRule { path: "upliftCases[].totalStress", kind: "change-uplift-total-stress", selectors: &[SelectorKey::Id("id")], value: "newTotalStress" },
         SetFieldRule { path: "anchors[].wallId", kind: "change-anchor-wall-id", selectors: &[SelectorKey::Id("id")], value: "newWallId" },
@@ -181,6 +218,20 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "characteristicBases[].parameter", kind: "change-characteristic-basis-parameter", selectors: &[SelectorKey::Id("id")], value: "newParameter" },
         SetFieldRule { path: "characteristicBases[].basis", kind: "change-characteristic-basis-basis", selectors: &[SelectorKey::Id("id")], value: "newBasis" },
         SetFieldRule { path: "layers[].cptNkt", kind: "change-layer-cpt-nkt", selectors: &[SelectorKey::Id("id")], value: "newCptNkt" },
+        SetFieldRule { path: "retainingWalls[].backfillSlopeDeg", kind: "change-wall-ground", selectors: &[SelectorKey::Id("id")], value: "backfillSlopeDeg" },
+        SetFieldRule { path: "retainingWalls[].backBatterDeg", kind: "change-wall-ground", selectors: &[SelectorKey::Id("id")], value: "backBatterDeg" },
+        SetFieldRule { path: "retainingWalls[].baseFrictionDeg", kind: "change-wall-ground", selectors: &[SelectorKey::Id("id")], value: "baseFrictionDeg" },
+        SetFieldRule { path: "retainingWalls[].backfillSaturatedGamma", kind: "change-wall-ground", selectors: &[SelectorKey::Id("id")], value: "backfillSaturatedGamma" },
+        SetFieldRule { path: "retainingWalls[].weightArm", kind: "change-wall-ground", selectors: &[SelectorKey::Id("id")], value: "weightArm" },
+        SetFieldRule { path: "slopes[].crestLoad", kind: "change-slope-crest-load", selectors: &[SelectorKey::Id("id")], value: "crestLoad" },
+        SetFieldRule { path: "footings[].loadCases[].horizontalPermanentLengthwise", kind: "change-load-case-lengthwise", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "horizontalPermanentLengthwise" },
+        SetFieldRule { path: "footings[].loadCases[].momentPermanentLengthwise", kind: "change-load-case-lengthwise", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("id")], value: "momentPermanentLengthwise" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].horizontalLengthwise", kind: "change-variable-action-lengthwise", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "horizontalLengthwise" },
+        SetFieldRule { path: "footings[].loadCases[].variableActions[].momentLengthwise", kind: "change-variable-action-lengthwise", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "momentLengthwise" },
+        SetFieldRule { path: "pileGroups[].blockBearingFactor", kind: "change-pile-group-block-factor", selectors: &[SelectorKey::Id("id")], value: "blockBearingFactor" },
+        SetFieldRule { path: "piles[].shaftMobilisationSettlement", kind: "change-pile-shaft-mobilisation", selectors: &[SelectorKey::Id("id")], value: "shaftMobilisationSettlement" },
+        SetFieldRule { path: "embeddedWalls[].passiveMobilisation", kind: "change-emb-wall-mobilisation", selectors: &[SelectorKey::Id("id")], value: "passiveMobilisation" },
+        SetFieldRule { path: "anchors[].spacing", kind: "change-anchor-spacing", selectors: &[SelectorKey::Id("id")], value: "spacing" },
     ],
     insert_item: &[
         InsertItemRule { path: "footings", kind: "insert-footing", selectors: &[], index: "index", item: "footing" },
@@ -197,7 +248,10 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         InsertItemRule { path: "characteristicBases", kind: "insert-characteristic-basis", selectors: &[], index: "index", item: "characteristicBasis" },
         InsertItemRule { path: "investigations", kind: "insert-ground-investigation", selectors: &[], index: "index", item: "investigation" },
         InsertItemRule { path: "footings[].loadCases", kind: "insert-load-case", selectors: &[SelectorKey::Id("footingId")], index: "index", item: "loadCase" },
+        InsertItemRule { path: "footings[].loadCases[].variableActions", kind: "insert-variable-action", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId")], index: "index", item: "variableAction" },
         InsertItemRule { path: "piles[].testProfiles", kind: "insert-test-profile", selectors: &[SelectorKey::Id("pileId")], index: "index", item: "testProfile" },
+        InsertItemRule { path: "piles[].variableActions", kind: "insert-pile-action", selectors: &[SelectorKey::Id("pileId")], index: "index", item: "pileAction" },
+        InsertItemRule { path: "upliftCases[].variableActions", kind: "insert-uplift-action", selectors: &[SelectorKey::Id("upliftCaseId")], index: "index", item: "upliftAction" },
         InsertItemRule { path: "anchors[].tests", kind: "insert-anchor-test", selectors: &[SelectorKey::Id("anchorId")], index: "index", item: "anchorTest" },
         InsertItemRule { path: "labTests[].points", kind: "insert-lab-point", selectors: &[SelectorKey::Id("labTestId")], index: "index", item: "labPoint" },
         InsertItemRule { path: "investigations[].readings", kind: "insert-ground-investigation-reading", selectors: &[SelectorKey::Id("investigationId")], index: "index", item: "investigationReading" },
@@ -219,7 +273,10 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         RemoveItemRule { path: "characteristicBases", kind: "remove-characteristic-basis", selectors: &[], index: "index" },
         RemoveItemRule { path: "investigations", kind: "remove-ground-investigation", selectors: &[], index: "index" },
         RemoveItemRule { path: "footings[].loadCases", kind: "remove-load-case", selectors: &[SelectorKey::Id("footingId")], index: "index" },
+        RemoveItemRule { path: "footings[].loadCases[].variableActions", kind: "remove-variable-action", selectors: &[SelectorKey::Id("footingId"), SelectorKey::Id("loadCaseId")], index: "index" },
         RemoveItemRule { path: "piles[].testProfiles", kind: "remove-test-profile", selectors: &[SelectorKey::Id("pileId")], index: "index" },
+        RemoveItemRule { path: "piles[].variableActions", kind: "remove-pile-action", selectors: &[SelectorKey::Id("pileId")], index: "index" },
+        RemoveItemRule { path: "upliftCases[].variableActions", kind: "remove-uplift-action", selectors: &[SelectorKey::Id("upliftCaseId")], index: "index" },
         RemoveItemRule { path: "anchors[].tests", kind: "remove-anchor-test", selectors: &[SelectorKey::Id("anchorId")], index: "index" },
         RemoveItemRule { path: "labTests[].points", kind: "remove-lab-point", selectors: &[SelectorKey::Id("labTestId")], index: "index" },
         RemoveItemRule { path: "investigations[].readings", kind: "remove-ground-investigation-reading", selectors: &[SelectorKey::Id("investigationId")], index: "index" },
@@ -232,7 +289,12 @@ pub const ID_REMOVALS: &[IdRemoval] = &[
         IdRemoval { path: "cases", kind: "remove-case", selectors: &[], id: "id" },
 ];
 
-/// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], every other path through [`EDIT_RULES`].
+/// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], the choice `notAssessed` of a precaution conclusion as the `null` that clears it, every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &En1997Snapshot, edit: &NormEdit) -> Result<Vec<En1997Mutation>, String> {
+    if let NormEdit::SetField { path, value: DslValue::String(value) } = edit {
+        if value == "notAssessed" && matches!(parse_path(path).as_deref(), Ok([.., PathSegment::Field(field)]) if field == "precautionConclusion") {
+            return EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, &NormEdit::SetField { path: path.clone(), value: DslValue::Null });
+        }
+    }
     EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit)
 }

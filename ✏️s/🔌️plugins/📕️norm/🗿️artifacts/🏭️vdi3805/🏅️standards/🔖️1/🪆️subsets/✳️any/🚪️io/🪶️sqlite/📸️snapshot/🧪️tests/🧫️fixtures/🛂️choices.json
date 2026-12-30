@@ -16,14 +16,18 @@
     "stress",
     "moment",
     "energy",
+    "energyPerArea",
+    "powerPerPerson",
     "power",
+    "fanPower",
     "thermalConductivity",
     "thermalResistance",
     "heatTransferCoefficient",
     "airPermeability",
     "ventilationRate",
     "acceleration",
-    "velocity"
+    "velocity",
+    "massPerArea"
   ],
   "unsigned64Words": [
     "0",

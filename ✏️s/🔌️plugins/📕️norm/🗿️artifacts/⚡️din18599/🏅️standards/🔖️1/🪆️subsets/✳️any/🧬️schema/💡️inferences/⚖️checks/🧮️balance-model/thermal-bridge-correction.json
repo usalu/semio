@@ -62,6 +62,19 @@
     "expected": 0.02
   },
   {
+    "id": "below-zero",
+    "base": "B",
+    "area": 100,
+    "bridges": [
+      {
+        "length": 40,
+        "actual": -0.1,
+        "reference": null
+      }
+    ],
+    "expected": -0.01
+  },
+  {
     "id": "combined",
     "base": "A",
     "area": 100,

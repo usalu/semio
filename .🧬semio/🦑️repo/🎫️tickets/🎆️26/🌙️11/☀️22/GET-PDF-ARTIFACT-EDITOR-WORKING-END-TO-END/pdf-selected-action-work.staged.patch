@@ -1,0 +1,258 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📎️selected-action.rs
+@@ -0,0 +1,255 @@
++//! 📎️ Retained, revision-bound selection for one attachment download action.
++
++use std::mem::ManuallyDrop;
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++use semio_plugin::{ArtifactApp, Emit, MediaConstruction};
++use semio_plugin::app::{plugin_typed_owner_demand, plugin_typed_owner_original};
++use semio_plugin::__job::{close_original_retained_effect_step, InteractiveJobCloseStep, OriginalConstructionDemand, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
++use semio_plugin::plugin_app_close_prelude::store::os_store::snapshot_read::settle_close_poll;
++
++pub const SELECTED_ATTACHMENT_ACTION: &str = "download-selected-attachment";
++const PORT: &str = "pdf.attachment";
++type Output<A> = Emit<<A as ArtifactApp>::Mutation, <A as ArtifactApp>::ConfigMutation, <A as ArtifactApp>::DraftMutation>;
++
++/// 📨️ Binds a rendered row to its committed actor, parent and complete canonical revision.
++pub struct SelectedAttachmentWork<A: ArtifactApp<Snapshot = PdfSnapshot>> {
++    payload: fn(&A::Command) -> Option<&str>,
++    binding: Option<OriginalSourceBinding>,
++    operation: Option<(u32, u64, u64, [u8; 32])>,
++    row: Option<usize>,
++    scan: usize,
++    scan_byte: usize,
++    seen: bool,
++    resolved: bool,
++    text_phase: u8,
++    text_ready: bool,
++    text_offset: usize,
++    construction: MediaConstruction,
++    id: ManuallyDrop<Option<String>>,
++    parent: ManuallyDrop<Option<String>>,
++    port: ManuallyDrop<Option<String>>,
++    id_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    parent_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    port_close: ManuallyDrop<Option<ControlledRetirement<String>>>,
++    output: ManuallyDrop<Option<Output<A>>>,
++    output_close: ManuallyDrop<Option<ControlledRetirement<Output<A>>>>,
++    output_ready: bool,
++    published: bool,
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> SelectedAttachmentWork<A> {
++    pub fn new(payload: fn(&A::Command) -> Option<&str>) -> Self {
++        Self { payload, binding: None, operation: None, row: None, scan: 0, scan_byte: 0, seen: false,
++            resolved: false, text_phase: 0, text_ready: false, text_offset: 0, construction: Default::default(),
++            id: Default::default(), parent: Default::default(), port: Default::default(), id_close: Default::default(),
++            parent_close: Default::default(), port_close: Default::default(), output: Default::default(),
++            output_close: Default::default(), output_ready: false, published: false }
++    }
++
++    fn close_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if !self.construction.terminal_is_empty() { return self.construction.close_demand(body); }
++        if self.output.is_some() || self.output_close.is_some() { return plugin_typed_owner_demand(&self.output, &self.output_close, body); }
++        if self.id.is_some() || self.id_close.is_some() { return plugin_typed_owner_demand(&self.id, &self.id_close, body); }
++        if self.parent.is_some() || self.parent_close.is_some() { return plugin_typed_owner_demand(&self.parent, &self.parent_close, body); }
++        plugin_typed_owner_demand(&self.port, &self.port_close, body)
++    }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot> + 'static> ArtifactCommandWork<A> for SelectedAttachmentWork<A> {
++    fn tool_id(&self) -> &'static str { SELECTED_ATTACHMENT_ACTION }
++    fn extent(&self, command: &A::Command, _snapshot: &PdfSnapshot, _interaction: &semio_plugin::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        (self.payload)(command).map(|_| 1)
++    }
++    fn supports_checkpoint(&self) -> bool { false }
++    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        cx.original_source_parent()?;
++        input.snapshot_read.validate_current(input.snapshot, cx)?;
++        let binding = *self.binding.get_or_insert_with(|| OriginalSourceBinding::borrow(cx));
++        let operation = input.operation;
++        let key = (operation.app_instance_id, operation.operation_id, operation.generation, operation.canonical_base_revision);
++        if !binding.matches(cx) || self.operation.is_some_and(|original| original != key) {
++            return Err(ValueError::invariant("PDF attachment action lost its source owner").into());
++        }
++        if cx.should_yield() || cx.is_cancelled() { return Ok(pending()); }
++        if self.row.is_none() {
++            let payload = (self.payload)(input.command).ok_or_else(|| ValueError::invariant("PDF attachment action lost its payload"))?;
++            if payload.len() > 700 { return Err(ValueError::invariant("PDF attachment action payload is oversized").into()); }
++            let mut fields = payload.splitn(4, '\n');
++            let instance = fields.next().and_then(|v| v.parse::<u32>().ok());
++            let revision = fields.next().unwrap_or("");
++            let row = fields.next().and_then(|v| v.parse::<u32>().ok()).map(|v| v as usize);
++            let document = fields.next().unwrap_or("");
++            let work = payload.len().saturating_add(operation.parent_document_id.len()).saturating_add(32);
++            let grant = cx.retained_grant();
++            if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < work || cx.fuel_remaining() < work as u64 { return Ok(pending()); }
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: work, ..Default::default() })?;
++            cx.consume_fuel(work as u64);
++            if instance != Some(operation.app_instance_id) || document.is_empty() || document.len() > 512
++                || document != operation.parent_document_id || !matches_revision(revision, &operation.canonical_base_revision) {
++                return Err(ValueError::invariant("PDF attachment rendered source changed").into());
++            }
++            let row = row.filter(|row| *row < input.snapshot.embedded_files.len()).ok_or_else(|| ValueError::invariant("PDF attachment rendered row is gone"))?;
++            let id = &input.snapshot.embedded_files[row].id;
++            if id.is_empty() || id.len() > 4096 { return Err(ValueError::invariant("PDF attachment identity is invalid").into()); }
++            self.row = Some(row);
++            self.operation = Some(key);
++            return Ok(pending());
++        }
++        let row = self.row.expect("validated attachment row");
++        let id = &input.snapshot.embedded_files[row].id;
++        if !self.resolved {
++            if let Some(file) = input.snapshot.embedded_files.get(self.scan) {
++                if cx.fuel_remaining() == 0 { return Ok(pending()); }
++                cx.consume_fuel(1);
++                if file.id.len() != id.len() { self.scan += 1; self.scan_byte = 0; return Ok(pending()); }
++                let grant = cx.retained_grant();
++                if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(pending()); }
++                let limit = (grant.maximum_copy_bytes / 2).min(usize::try_from(cx.fuel_remaining() / 2).unwrap_or(usize::MAX));
++                let mut count = 0;
++                let mut differs = false;
++                while self.scan_byte < id.len() && count < limit && !cx.should_yield() && !cx.is_cancelled() {
++                    differs = file.id.as_bytes()[self.scan_byte] != id.as_bytes()[self.scan_byte];
++                    self.scan_byte += 1;
++                    count += 1;
++                    if differs { break; }
++                }
++                if count != 0 {
++                    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: count * 2, ..Default::default() })?;
++                    cx.consume_fuel((count * 2) as u64);
++                }
++                if differs { self.scan += 1; self.scan_byte = 0; return Ok(pending()); }
++                if self.scan_byte == id.len() {
++                    if self.seen { return Err(ValueError::invariant("PDF attachment identity is ambiguous").into()); }
++                    self.seen = true;
++                    self.scan += 1;
++                    self.scan_byte = 0;
++                }
++                return Ok(pending());
++            }
++            if !self.seen { return Err(ValueError::invariant("PDF attachment identity is missing").into()); }
++            self.resolved = true;
++        }
++        if self.text_phase < 3 {
++            let (source, output) = match self.text_phase {
++                0 => (id.as_str(), &mut *self.id),
++                1 => (operation.parent_document_id.as_str(), &mut *self.parent),
++                _ => (PORT, &mut *self.port),
++            };
++            if copy_text(source, output, &mut self.text_ready, &mut self.text_offset, &mut self.construction, cx)? {
++                self.text_phase += 1; self.text_ready = false; self.text_offset = 0;
++            }
++            return Ok(pending());
++        }
++        if !self.output_ready {
++            let selected_id = &mut self.id;
++            let parent = &mut self.parent;
++            let port = &mut self.port;
++            let bytes = size_of::<Output<A>>();
++            let capacity = size_of::<semio_plugin::Effect>();
++            self.output_ready = self.construction.built(cx, &mut self.output, OriginalConstructionDemand {
++                items: 1, copy_bytes: bytes, capacity_bytes: capacity, release_bytes: 0, depth: 1,
++            }, || {
++                let mut effects = Vec::new();
++                effects.try_reserve_exact(1).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "PDF attachment effect allocation refused"))?;
++                effects.push(semio_plugin::Effect::DownloadSelectedMediaExport {
++                    port: port.take().expect("funded attachment port"),
++                    parent_document_id: parent.take().expect("funded attachment parent"),
++                    selector: semio_plugin::kernel::SelectedMediaExportSelector::Attachment {
++                        id: selected_id.take().expect("funded attachment ID"), canonical_revision: operation.canonical_base_revision,
++                    },
++                });
++                let retained_capacity_bytes = effects.capacity() * size_of::<semio_plugin::Effect>();
++                Ok((Emit { effects, ..Default::default() }, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, ..Default::default() }))
++            })?;
++            return Ok(pending());
++        }
++        if self.published { return Err(ValueError::invariant("PDF attachment effect was already published").into()); }
++        let grant = cx.retained_grant();
++        let bytes = size_of::<Output<A>>();
++        if grant.maximum_items == 0 || grant.maximum_depth == 0 || grant.maximum_copy_bytes < bytes || cx.fuel_remaining() == 0 { return Ok(pending()); }
++        let output = self.output.take().ok_or_else(|| ValueError::invariant("PDF attachment effect was lost"))?;
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })?;
++        cx.consume_fuel(1);
++        self.published = true;
++        Ok(ArtifactCommandWorkStep::Complete(output))
++    }
++    fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demand(0)?.copy_bytes) }
++    fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.close_demand(body)?.capacity_bytes) }
++    fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demand(0)?.release_bytes) }
++    fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demand(0)?.depth) }
++    fn terminal_is_empty(&self) -> bool {
++        self.construction.terminal_is_empty() && self.output.is_none() && self.output_close.is_none()
++            && self.id.is_none() && self.id_close.is_none() && self.parent.is_none() && self.parent_close.is_none()
++            && self.port.is_none() && self.port_close.is_none()
++    }
++    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        if let Some(progress) = self.construction.close_step(cx)? {
++            return Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } });
++        }
++        let demand = self.close_demand(cx.retained_grant().maximum_copy_bytes)?;
++        let step = close_original_retained_effect_step(cx, demand, |effect| {
++            if self.output.is_some() || self.output_close.is_some() { return settle_close_poll(plugin_typed_owner_original(&mut self.output, &mut self.output_close, effect)); }
++            if self.id.is_some() || self.id_close.is_some() { return settle_close_poll(plugin_typed_owner_original(&mut self.id, &mut self.id_close, effect)); }
++            if self.parent.is_some() || self.parent_close.is_some() { return settle_close_poll(plugin_typed_owner_original(&mut self.parent, &mut self.parent_close, effect)); }
++            settle_close_poll(plugin_typed_owner_original(&mut self.port, &mut self.port_close, effect))
++        })?;
++        Ok(if self.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { InteractiveJobCloseStep::Pending { progress: step.progress() } })
++    }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> Drop for SelectedAttachmentWork<A> {
++    fn drop(&mut self) {
++        assert!(std::thread::panicking() || self.construction.terminal_is_empty() && self.output.is_none() && self.output_close.is_none()
++            && self.id.is_none() && self.id_close.is_none() && self.parent.is_none() && self.parent_close.is_none()
++            && self.port.is_none() && self.port_close.is_none(), "PDF attachment action requires paid close");
++    }
++}
++
++fn pending<A: ArtifactApp>() -> ArtifactCommandWorkStep<A> { ArtifactCommandWorkStep::Pending { stage: "pdf-attachment-select", preview: b"" } }
++fn matches_revision(value: &str, revision: &[u8; 32]) -> bool {
++    const HEX: &[u8; 16] = b"0123456789abcdef";
++    value.len() == 64 && revision.iter().enumerate().all(|(i, byte)| value.as_bytes()[i * 2] == HEX[usize::from(*byte >> 4)] && value.as_bytes()[i * 2 + 1] == HEX[usize::from(*byte & 15)])
++}
++fn copy_text(input: &str, output: &mut Option<String>, ready: &mut bool, offset: &mut usize, construction: &mut MediaConstruction, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++    if cx.should_yield() || cx.is_cancelled() { return Ok(false); }
++    if !*ready {
++        *ready = construction.built(cx, output, OriginalConstructionDemand { items: 1, copy_bytes: size_of::<String>(), capacity_bytes: input.len(), release_bytes: 0, depth: 1 }, || {
++            let mut value = String::new();
++            value.try_reserve_exact(input.len()).map_err(|_| ValueError::literal(ValueRefusalKind::AllocationFailed, "PDF attachment action allocation refused"))?;
++            let capacity = value.capacity();
++            Ok((value, RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<String>(), retained_capacity_bytes: capacity, ..Default::default() }))
++        })?;
++        return Ok(false);
++    }
++    let grant = cx.retained_grant();
++    if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
++    let limit = (grant.maximum_copy_bytes / 2).min(usize::try_from(cx.fuel_remaining() / 2).unwrap_or(usize::MAX));
++    let mut end = offset.saturating_add(limit).min(input.len());
++    while end > *offset && !input.is_char_boundary(end) { end -= 1; }
++    if end == *offset { return Ok(*offset == input.len()); }
++    let value = output.as_mut().ok_or_else(|| ValueError::invariant("PDF attachment action lost its paid text"))?;
++    if value.len() != *offset || value.capacity() < input.len() { return Err(ValueError::invariant("PDF attachment action text frontier changed").into()); }
++    value.push_str(&input[*offset..end]);
++    let count = end - *offset; *offset = end;
++    cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: count * 2, ..Default::default() })?;
++    cx.consume_fuel((count * 2) as u64);
++    Ok(end == input.len())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::matches_revision;
++    #[test]
++    fn full_revision_must_match() {
++        let revision = [0xabu8; 32];
++        assert!(matches_revision(&"ab".repeat(32), &revision));
++        assert!(!matches_revision(&format!("{}{}", "ab".repeat(8), "cd".repeat(24)), &revision));
++        assert!(!matches_revision(&"AB".repeat(32), &revision));
++        assert!(!matches_revision(&"ab".repeat(31), &revision));
++    }
++}
++

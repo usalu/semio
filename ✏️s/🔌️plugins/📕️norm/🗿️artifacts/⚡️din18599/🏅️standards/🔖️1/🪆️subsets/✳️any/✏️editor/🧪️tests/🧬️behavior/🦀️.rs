@@ -9,18 +9,16 @@ pub(crate) mod unit_tests {
 }
 
 use crate::unit_tests::context;
-use semio_plugin::PluginApp;
 use semio_s_artifact_norm_din18599_editor::commands::selected_check;
 use semio_s_artifact_norm_din18599_editor::commands::set_field;
 
-//#region ðï¸Behavior
-/// 🧮️ `setSelectedCheckId` is Results-window-config-only â it must dispatch cleanly and never touch the document.
+//#region 🔖️Behavior
+/// 🧮️ `setSelectedCheckId` is Results-window-config-only — it must dispatch cleanly and never touch the document.
 #[semio_framework_async_macros::async_test]
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -30,8 +28,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, Din18599Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(app.snapshot().expect("projection"), before, "a View action never changes the document");
     context::close(&mut app);
 }
 
@@ -125,9 +124,12 @@ async fn extended_thermal_bridge_draft_is_one_undoable_record() {
         path: "thermalBridgeCorrectionDraft".into(),
         value_json: draft.into(),
     });
-    let saved = context::dispatch(&mut app, command("Kategorie = B\nAbdeckung bestätigt = ja\nW1 | 12 | 0,22 | nicht gelistet | Berechnung W1")).await;
-    assert_eq!(saved.mutations.len(), 1);
+    context::dispatch(&mut app, command("Kategorie = B\nAbdeckung bestätigt = ja\nW1 | 12 | 0,22 | nicht gelistet | Berechnung W1")).await;
     let edited = app.snapshot().expect("edited document");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("undone record"), initial, "one undo takes the whole record back");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "redo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("redone record"), edited);
     assert_eq!(edited.delta_u_wb_w_m2k, initial.delta_u_wb_w_m2k);
     let evidence = edited.thermal_bridge_correction.as_ref().unwrap();
     assert_eq!(evidence.category, ThermalBridgeCategory::B);
@@ -135,8 +137,7 @@ async fn extended_thermal_bridge_draft_is_one_undoable_record() {
     assert_eq!(evidence.bridges[0].reference_psi_w_mk, None);
     assert_eq!(evidence.bridges[0].actual_psi_w_mk, 0.22);
 
-    let cleared = context::dispatch(&mut app, command("entfernen")).await;
-    assert_eq!(cleared.mutations.len(), 1);
+    context::dispatch(&mut app, command("entfernen")).await;
     assert_eq!(app.snapshot().expect("restored document"), initial);
     semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("undo restored the evidence"), edited);
@@ -148,16 +149,37 @@ async fn air_treatment_draft_is_one_undoable_record() {
     let mut app = context::app_with_registry().await;
     let initial = app.snapshot().expect("initial document");
     let command = |draft: &str| Din18599Command::SetField(set_field::SetField { path: "airTreatmentEvidenceDraft".into(), value_json: draft.into() });
-    let saved = context::dispatch(&mut app, command("Zeitraum = 07\nProzess = Kühlen\nKennwert kWh je m3/h = 0,15\nZuluft m3/h = 500\nKennwertquelle = Projektberechnung\nVolumenstromquelle = Planung\nNichtwohngebäude mit mechanischer Außenluft = ja")).await;
-    assert_eq!(saved.mutations.len(), 1);
+    context::dispatch(&mut app, command("Zeitraum = 07\nProzess = Kühlen\nKennwert kWh je m3/h = 0,15\nZuluft m3/h = 500\nKennwertquelle = Projektberechnung\nVolumenstromquelle = Planung\nNichtwohngebäude mit mechanischer Außenluft = ja")).await;
     let edited = app.snapshot().expect("edited document");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("undone record"), initial, "one undo takes the whole record back");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "redo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("redone record"), edited);
     let evidence = edited.air_treatment_evidence.as_ref().unwrap();
-    assert_eq!(evidence.process, "cooling");
+    assert_eq!(evidence.period, semio_s_artifact_norm_din18599_model::AirTreatmentPeriod::July);
+    assert_eq!(evidence.process, semio_s_artifact_norm_din18599_model::AirTreatmentProcess::Cooling);
     assert_eq!(evidence.airflow_m3_h, 500.0);
-    let cleared = context::dispatch(&mut app, command("entfernen")).await;
-    assert_eq!(cleared.mutations.len(), 1);
+    context::dispatch(&mut app, command("entfernen")).await;
     assert_eq!(app.snapshot().expect("restored document"), initial);
-    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
     assert_eq!(app.snapshot().expect("undo restored evidence"), edited);
+    context::close(&mut app);
+}
+
+/// 🛂️ A value the document refuses never reaches the store: the command is refused, nothing changes and the app takes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_value_is_refused_before_the_store_and_the_app_lives_on() {
+    let mut app = context::app_with_registry().await;
+    let receiver = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField { path: "netFloorAreaM2".into(), value_json: "120".into() })).await;
+    let base = app.snapshot().expect("projection");
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &Din18599Command::SetField(set_field::SetField { path: "elements[0].orientationDeg".into(), value_json: "400".into() }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("the value is refused");
+    assert!(format!("{refusal:?}").contains("norm.editor.value-refused"), "{refusal:?}");
+    assert_eq!(app.snapshot().expect("projection"), base);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    context::dispatch(&mut app, Din18599Command::SetField(set_field::SetField { path: "netFloorAreaM2".into(), value_json: "120".into() })).await;
+    assert_ne!(app.snapshot().expect("projection"), undone, "the app takes the next edit");
     context::close(&mut app);
 }

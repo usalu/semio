@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "valid",
+    "allowed": true
+  },
+  {
+    "kind": "cargo-failed",
+    "allowed": false
+  },
+  {
+    "kind": "cargo-signalled",
+    "allowed": false
+  },
+  {
+    "kind": "missing-lock",
+    "allowed": false
+  },
+  {
+    "kind": "unchanged",
+    "allowed": false
+  },
+  {
+    "kind": "invalid-lock",
+    "allowed": false
+  },
+  {
+    "kind": "lock-check-failed",
+    "allowed": false
+  },
+  {
+    "kind": "source-drift",
+    "allowed": false
+  },
+  {
+    "kind": "abort",
+    "allowed": false
+  }
+]

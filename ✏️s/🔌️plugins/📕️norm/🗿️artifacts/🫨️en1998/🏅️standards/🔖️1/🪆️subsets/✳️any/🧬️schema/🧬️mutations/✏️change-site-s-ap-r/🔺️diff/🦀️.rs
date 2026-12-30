@@ -10,5 +10,5 @@ pub fn diff(payload: &ChangeSiteSApR, base: &En1998Snapshot) -> protocol::Mutati
     if site == base.site {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", "The site already has this value.");
     }
-    protocol::MutationOutcome::new(En1998Diff { site: Some(site), ..Default::default() })
+    protocol::MutationOutcome::new(En1998Diff { site: Some(site), ..Default::default() }.following(base))
 }

@@ -15,12 +15,12 @@ use semio_s_artifact_norm_en1993_model::{LoadCase, SteelJoint, SteelMaterial, St
 //#region 🔖️ComplianceHelpers
 /// 📐️ Pure EN 1993 compliance helpers — hierarchical subject, computed χ/χ_LT, remedies.
 use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef, UnitId};
+pub use semio_s_plugin_norm_compliance::record_ndp_reads;
 use semio_s_artifact_norm_en1993_model::rolled_heb_catalogue;
 use semio_s_artifact_norm_en1993_model::En1993Snapshot;
 
-pub fn loc(en: &str, de: &str) -> LocalizedCopy {
-    LocalizedCopy::new(en, de)
-}
+pub use semio_s_artifact_norm_en1993_checks_domain::*;
+pub use semio_s_artifact_norm_en1993_checks_frame_context::*;
 
 pub fn subject_member(member: &SteelMember, path: &str) -> SubjectRef {
     let de_label = format!("Bauteil {} ({})", member.id, member.label);
@@ -29,6 +29,11 @@ pub fn subject_member(member: &SteelMember, path: &str) -> SubjectRef {
 
 pub fn subject_joint(joint: &SteelJoint, path: &str) -> SubjectRef {
     SubjectRef::new(&joint.id, path, loc(&format!("Joint {}", joint.id), &format!("Anschluss {}", joint.id)))
+}
+
+/// 🔢️ A number of the registry in German notation for an explanation.
+pub fn german(value: f64) -> String {
+    value.to_string().replace('.', ",")
 }
 
 pub fn force_n(n: f64) -> Quantity {
@@ -55,10 +60,7 @@ pub fn dimensionless(v: f64) -> Quantity {
     Quantity::new(QuantityKind::Dimensionless, v)
 }
 
-/// 🌡️ A temperature given in °C as the absolute temperature [`Quantity`] in K.
-pub fn temperature_c(t: f64) -> Quantity {
-    Quantity::new(QuantityKind::Temperature, UnitId::Celsius.to_si(t))
-}
+pub use semio_s_plugin_norm_compliance::{celsius_ratio, rated_in_celsius, temperature_c};
 
 /// 🎯️ Restricts the per-row check loops to one row: `(scope tag, id)`; the default admits every row, `nothing` admits none.
 #[derive(Clone, Copy, Debug, Default)]
@@ -89,20 +91,20 @@ impl<'a> Scope<'a> {
 
 pub use semio_s_artifact_norm_en1993_clauses as clauses;
 
-#[path = "../📇️catalogue/🦀️.rs"]
-pub mod case_catalogue;
+pub use semio_s_artifact_norm_en1993_checks_catalogue as case_catalogue;
 pub use semio_s_artifact_norm_en1993_parts::*;
 
-#[path = "../🧰️structure-helpers/🦀️.rs"]
-pub mod structure_helpers;
-pub use structure_helpers::*;
+#[path = "../🏷️choice-names/🦀️.rs"]
+pub mod choice_names;
+pub use choice_names::*;
 
-#[path = "../🔗️special-checks/🔩️joint-row-model/🦀️.rs"]
-pub mod joint_row_model;
-pub use joint_row_model::{joint_row_summary, joint_secant, JointRowSummary};
+#[path = "../🧩️stand-ins/🦀️.rs"]
+pub mod stand_ins;
 
-#[path = "../🕸️frame-envelope/🦀️.rs"]
-pub mod frame_envelope;
-pub use frame_envelope::frame_derived_effects;
+#[path = "../🗃️section-analysis/🦀️.rs"]
+pub mod section_analysis;
+
+#[path = "../🧯️senseless-values/🦀️.rs"]
+pub mod senseless_values;
 
 //#endregion 🔖️ComplianceHelpers

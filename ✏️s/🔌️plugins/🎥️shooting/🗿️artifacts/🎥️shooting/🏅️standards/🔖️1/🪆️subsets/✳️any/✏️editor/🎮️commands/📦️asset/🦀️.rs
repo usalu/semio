@@ -9,16 +9,13 @@ use crate::mutations::delete_asset::DeleteAsset as DeleteAssetMutation;
 use crate::mutations::rename_asset::RenameAsset;
 use crate::mutations::set_active_asset::SetActiveAsset as SetActiveAssetMutation;
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
-use crate::next_shooting_id;
-use crate::editor::shooting::commands::shot::fresh_id;
 use crate::{ShootingAsset, ShootingSnapshot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
 use semio_plugin::{ArtifactView, ConfigView, Effect, Emit, Fault, FaultCode, FaultOrigin};
 use semio_framework_value_derive::{FromValue, ToValue};
 
-#[path = "🚚️interchange/🦀️.rs"]
-pub mod interchange;
+pub use semio_s_artifact_shooting_mesh_interchange as interchange;
 use interchange::{import_model, model_stem, ModelFault, ModelFormat};
 
 /// 📦️ The largest model file the asset picker takes: one node of a byte file addresses it.
@@ -180,7 +177,7 @@ pub mod import_asset {
     /// still bumps here, that stays a genuinely app-owned config field.
     pub fn handle(payload: &ImportAsset, doc: &ArtifactView<'_, ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
-        let id = next_shooting_id("asset");
+        let id = doc.operation()?.entity_id("asset", "picked-model")?;
         let file_name = payload.name.as_deref().unwrap_or_default();
         let resolved_name = Some(model_stem(file_name)).filter(|name| !name.is_empty()).map(str::to_string).unwrap_or_else(|| format!("Asset {}", snapshot.assets.len() + 1));
         let imported = match import_model(file_name, &payload.payload, SHOOTING_ASSET_FILE_BYTES as usize) {
@@ -302,21 +299,22 @@ pub fn remove_assets(snapshot: &ShootingSnapshot, ids: &[String], fit_revision: 
 }
 
 /// 📑️ Copies assets to the end of the list under new names; the first copy becomes active.
-pub fn duplicate_assets(snapshot: &ShootingSnapshot, ids: &[String]) -> Emit<ShootingMutation, ShootingConfigMutation> {
+pub(crate) fn duplicate_assets(doc: &ArtifactView<'_, ShootingSnapshot>, ids: &[String]) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
+    let snapshot = doc.snapshot;
     let mut names: Vec<String> = snapshot.assets.iter().map(|asset| asset.name.clone()).collect();
     let mut copies: Vec<String> = Vec::new();
     let mut mutations = Vec::new();
     for source in snapshot.assets.iter().filter(|asset| ids.contains(&asset.id)) {
         let name = (2u32..).map(|count| format!("{} ({count})", source.name)).find(|name| !names.contains(name)).unwrap_or_else(|| source.name.clone());
         names.push(name.clone());
-        let id = fresh_id("asset", snapshot.assets.iter().map(|asset| asset.id.as_str()).chain(copies.iter().map(String::as_str)));
+        let id = doc.operation()?.entity_id("asset", &source.id)?;
         mutations.push(ShootingMutation::CreateAsset(CreateAsset { asset: ShootingAsset { id: id.clone(), name, ..source.clone() }, index: Some(snapshot.assets.len() + copies.len()) }));
         copies.push(id);
     }
     if let Some(first) = copies.first() {
         mutations.push(ShootingMutation::SetActiveAsset(SetActiveAssetMutation { asset_id: Some(first.clone()) }));
     }
-    Emit::mutations(mutations)
+    Ok(Emit::mutations(mutations))
 }
 //#endregion 🔖️DeleteAsset
 

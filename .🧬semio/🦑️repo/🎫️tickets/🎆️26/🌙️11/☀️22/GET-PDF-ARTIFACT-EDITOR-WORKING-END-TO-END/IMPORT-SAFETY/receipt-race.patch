@@ -1,0 +1,199 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/🦀️.rs
+@@ -23,7 +23,7 @@
+ 
+ pub fn drive_raw_media<PA: PluginApp>(
+     runtime: &PluginRuntime<PA>, events: &mut Option<Event>, command_page: &mut Option<(CommandPageCursor, FixedCommandPage)>,
+-    closing: &[u32], _identity: &mut EntityIdentityAuthority<'_>, cx: &mut StepContext<'_>,
++    closing: &[u32], commands_owned: usize, cx: &mut StepContext<'_>,
+ ) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+     if let Some(Event::WindowSelectionControl(event))=events.as_ref(){
+         if command_page.is_some()||closing.contains(&event.instance)||event.activation_generation==0||event.action_sequence==0||event.request_id==0||event.attempt==0||!matches!(event.phase.as_str(),"request"|"poll"|"release"){return Err(reactor_close_fault("selection ACK control is invalid").into())}
+@@ -64,7 +64,7 @@
+         return Ok(Some(CommandIngressStatus::MountedDownloadAck(semio_framework::kernel::MountedDownloadAck{instance:event.instance,activation_generation:event.activation_generation,operation_id:event.operation_id,generation:event.generation,offset:event.offset,action:event.action,length:event.length,chunk:chunk.map(|(_,bytes,output_closed)|semio_framework::kernel::MountedDownloadChunk{offset:chunk_offset.expect("paid chunk offset"),bytes,output_closed}),acknowledged,source_closed})));
+     }
+     if !matches!(events.as_ref(), Some(Event::OriginalMediaControl(_))) {
+-        if let Some(status) = natural_source::drive(runtime, events, command_page, closing, cx)? { return Ok(Some(status)); }
++        if let Some(status) = natural_source::drive(runtime, events, command_page, closing, commands_owned != 0, cx)? { return Ok(Some(status)); }
+     }
+     if let Some(Event::OriginalMediaControl(event)) = events.as_ref() {
+         if command_page.is_some() { return Err(reactor_close_fault("original media control shares a fixed-page turn").into()); }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
+@@ -1,4 +1,10 @@
+ //! 🪢️ Drives the reserved natural source family before assembled command ingress.
++//!
++//! ⏳️ A turn answers one ingress status. While an ingress lane owns a command (`retained_command_ingress_occupancy`), a
++//! pending natural-source receipt and an unconsumed control event wait, so they never overwrite that command's status; they
++//! go out on the first turn without a page after it settled, was refused or was cancelled by the close of its window. The
++//! wait is bounded by the ingress lanes, not by a number of turns: the host gives an import a turn without a page after
++//! every single gap call, so a stream of commands cannot starve the receipt.
+ 
+ use super::{fault, reactor_close_fault, with_slot};
+ use semio_framework::kernel::{
+@@ -18,10 +24,11 @@
+ 
+ pub(super) fn drive<PA: PluginApp>(
+     runtime: &PluginRuntime<PA>, events: &mut Option<Event>,
+-    page: &mut Option<(CommandPageCursor, FixedCommandPage)>, closing: &[u32],
++    page: &mut Option<(CommandPageCursor, FixedCommandPage)>, closing: &[u32], command_owned: bool,
+     cx: &mut StepContext<'_>,
+ ) -> Result<Option<CommandIngressStatus>, OriginalTurnFailure> {
+     match events.as_ref() {
++        Some(Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_)) if page.is_none() && command_owned => return Ok(None),
+         Some(Event::NaturalSourcePrepare(_) | Event::NaturalSourceControl(_)) => {
+             if page.is_some() { return Err(reactor_close_fault("natural source control shares a fixed-page turn").into()); }
+             return Ok(Some(drive_control(runtime, events, closing, cx)?.unwrap_or(CommandIngressStatus::Idle)));
+@@ -46,7 +53,7 @@
+         })?.flatten();
+         return Ok(Some(answer.unwrap_or(CommandIngressStatus::Backpressure(cursor))));
+     }
+-    if events.is_some() || page.is_some() { return Ok(None); }
++    if events.is_some() || page.is_some() || command_owned { return Ok(None); }
+     let instance = runtime.guest_lifetimes.try_borrow_mut().map_err(|_| reactor_close_fault("natural source lifetime is busy"))?
+         .next_natural_source_poll(closing);
+     let Some(instance) = instance else { return Ok(None); };
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+@@ -66,7 +66,7 @@
+         if !pending || (cx.fuel_remaining(), cx.retained_progress()) == before || !quiet_slice_open(effects.len() != document_host_bound, cx.should_yield(), guest_turn_executing_us()) { break pending }
+     };
+     let document_load_work = restored_load_work || COLD_PAIR_DOCUMENT_LOAD.with(|slot| slot.borrow().is_some());
+-    let media_ingress = semio_plugin_runtime_ops::ops_raw_media::drive_raw_media(runtime, events, command_page, &close_instances, identity, cx)?;
++    let media_ingress = semio_plugin_runtime_ops::ops_raw_media::drive_raw_media(runtime, events, command_page, &close_instances, retained_command_ingress_occupancy(state), cx)?;
+     let media_priority = match media_ingress.as_ref() {
+         Some(semio_framework::kernel::CommandIngressStatus::OriginalMediaAck(ack))
+             if ack.phase == semio_framework::kernel::OriginalMediaWirePhase::Cancel => Some(ack.loan.instance_id),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+@@ -929,6 +929,115 @@
+     }.await);
+ }
+ 
++/// 🧾️ The ingress statuses one live runtime answered, split into command terminals and natural-source receipts.
++#[derive(Default)]
++struct Answers { terminals: Vec<String>, receipts: Vec<semio_plugin::kernel::NaturalSourceWireAck> }
++
++impl Answers {
++    fn take(&mut self, status: &semio_plugin::kernel::CommandIngressStatus) {
++        use semio_plugin::kernel::CommandIngressStatus as Status;
++        match status {
++            Status::CommandComplete(_) => self.terminals.push("complete".into()),
++            Status::Fault { fault, .. } => self.terminals.push(String::from_utf8_lossy(fault).into_owned()),
++            Status::NaturalSourceAck(ack) => self.receipts.push(ack.clone()),
++            _ => {}
++        }
++    }
++}
++
++/// ⏳️ LAW: a natural-source receipt waits exactly while a command is owned, however long, goes out once after the command
++/// settled or its window closed, and the command's status arrives once.
++#[semio_framework_async_macros::async_test]
++async fn natural_file_route_holds_a_source_receipt_only_while_a_command_is_owned() {
++    use semio_plugin::{app::{MediaArtifactDescriptor, MediaWireFormat}, artifact_app_laws as laws, PluginApp};
++    use semio_plugin::kernel::{ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt as Receipt, CommandBatch, CommandBatchDriver, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus as Status, Event, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireControl, NaturalSourceWireDeclaration, NaturalSourceWirePhase as Phase, NaturalSourceWireResult, NATURAL_SOURCE_COMMAND_KIND};
++    let law = import_runtime_law();
++    let held_turns = law["heldTurns"].as_u64().unwrap();
++    for closes in [false, true] {
++        let _arena = laws::FixtureUiArena::admit();
++        let mut scope = laws::OriginalFixtureScope::admit();
++        let fuel = laws::arm_host_turn_fuel(SHARD_TURN_FUEL);
++        let ShardHost { runtime, app_id, .. } = pdf17_shard_host();
++        let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
++        let mut lifetimes = Vec::new();
++        for instance in [1u32, 2] {
++            lifetimes.push(shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await);
++            ShellSide { instance, events: Default::default(), effects: Vec::new() }.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++        }
++        let (declaration, extent) = shell_host(&runtime, 1, |app| app.natural_source_capability().map(|(declaration, _)| (NaturalSourceWireDeclaration { format_kind: declaration.format_kind.into(), extension: declaration.extension.into(), media_type: declaration.media_type.into(), binary: declaration.binary }, 4_096u32))).expect("the PDF editor takes natural sources");
++        let mut answers = Answers::default();
++        let mut event = Some(Event::NaturalSourcePrepare(NaturalSourcePrepare { instance_id: 1, seq: 700, declaration, extent }));
++        let mut loan = None;
++        for _ in 0..SHARD_STALL_TURNS {
++            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut None).await.expect("the offer turn is funded");
++            if let Status::NaturalSourceAck(ack) = result.command_ingress { loan = ack.loan; break; }
++        }
++        let loan = loan.expect("the offer is accepted");
++        let mut event = Some(Event::NaturalSourceControl(NaturalSourceControlEvent { loan, owner: 1, seq: 700, kind: NATURAL_SOURCE_COMMAND_KIND, extent, control: NaturalSourceWireControl::Begin }));
++        for _ in 0..SHARD_STALL_TURNS {
++            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut None).await.expect("the begin turn is funded");
++            if matches!(&result.command_ingress, Status::NaturalSourceAck(ack) if ack.phase == Phase::Begin && ack.result == NaturalSourceWireResult::Accepted) { break; }
++        }
++        assert!(event.is_none(), "the source begins");
++
++        let format_kind = String::from("no-such-kind");
++        let descriptor = MediaArtifactDescriptor { edge_id: None, port_id: Some("no-such-port".into()), kind_id: Some(format_kind.clone()), media_type: None, blob_hash: None, wire: MediaWireFormat::Binary { format_kind } };
++        let command = semio_os_kernel::AppCommand::MediaIn { seq: 512, port: "no-such-port".into(), descriptor: semio_os_kernel::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&descriptor)), data: vec![0; 3 * semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES] };
++        let mut envelopes = CommandEnvelopeSet::try_new().expect("fixed command batch authority");
++        envelopes.try_push(CommandEnvelope { instance: 2, seq: 512, command: semio_os_kernel::encode_app_command(&command).await.expect("the command encodes") }).unwrap_or_else(|(fault, _)| panic!("admit: {fault:?}"));
++        let mut driver = CommandBatchDriver::new(512, CommandBatch::try_new(512, envelopes).unwrap_or_else(|(fault, _)| panic!("batch: {fault:?}")));
++        let mut page = driver.next_page().expect("the host owner produces its first page");
++        for _ in 0..SHARD_STALL_TURNS {
++            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut None, &mut page).await.expect("the first page turn is funded");
++            answers.take(&result.command_ingress);
++            if matches!(result.command_ingress, Status::PageAccepted(_)) { driver.observe(&result.command_ingress, semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES).expect("the page is accepted"); break; }
++        }
++        for _ in 0..held_turns {
++            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut None, &mut None).await.expect("a held turn is funded");
++            answers.take(&result.command_ingress);
++        }
++        assert!(answers.receipts.is_empty() && answers.terminals.is_empty(), "the receipt waits while the command is owned");
++        assert_eq!(semio_plugin::reactor_turn_laws::retained_command_ingress_occupancy(turn_state.as_ref()), 1);
++
++        if closes {
++            let mut pending = std::collections::VecDeque::from([Event::InstanceClose(ActorInstanceCloseRequest { lifetime: lifetimes.pop().unwrap(), request_sequence: 9 })]);
++            for _ in 0..16_384 {
++                let mut event = pending.pop_front();
++                let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut event, &mut None).await.expect("a close turn is funded");
++                if let Some(event) = event { pending.push_front(event); }
++                answers.take(&result.command_ingress);
++                if let Some(receipt) = result.lifecycle_receipt {
++                    pending.push_back(Event::InstanceLifecycleAck(ActorInstanceLifecycleAck { receipt }));
++                }
++                if runtime.guest_lifetimes.borrow().get(2).is_none() && !answers.receipts.is_empty() { break; }
++            }
++            assert!(runtime.guest_lifetimes.borrow().get(2).is_none(), "the closed window leaves nothing behind");
++        } else {
++            page = driver.next_page().ok().flatten();
++            for _ in 0..SHARD_STALL_TURNS {
++                let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut None, &mut page).await.expect("a page turn is funded");
++                answers.take(&result.command_ingress);
++                if !answers.terminals.is_empty() { break; }
++                if matches!(result.command_ingress, Status::PageAccepted(_) | Status::Backpressure(_)) {
++                    driver.observe(&result.command_ingress, semio_plugin::kernel::COMMAND_PAGE_MAXIMUM_BYTES).expect("the page status is its own");
++                    page = driver.next_page().ok().flatten();
++                }
++            }
++            assert!(answers.receipts.is_empty(), "the command status arrives first");
++        }
++        for _ in 0..64 {
++            let (result, _) = shard_turn(&runtime, turn_state.as_ref(), &mut scope, &mut None, &mut None).await.expect("a free turn is funded");
++            answers.take(&result.command_ingress);
++        }
++        assert_eq!(answers.terminals.len(), 1, "closes {closes}: the command answers once: {:?}", answers.terminals);
++        if closes { assert_eq!(answers.terminals[0], "plugin.command-cancelled-by-close"); }
++        assert_eq!(answers.receipts.iter().map(|ack| ack.phase).collect::<Vec<_>>(), vec![Phase::Page], "closes {closes}: the receipt goes out once");
++        assert_eq!(semio_plugin::reactor_turn_laws::retained_command_ingress_occupancy(turn_state.as_ref()), 0);
++        for lifetime in lifetimes { shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await; }
++        fuel.settle(scope.cx());
++    }
++}
++
+ /// 🖼️ LAW: an image exports to exactly the recorded file, whose sample streams an independent reader returns unchanged, so a change in how samples are held can never reach the written bytes.
+ #[test]
+ fn natural_file_route_exports_images_to_the_recorded_bytes() {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔒️import-runtime/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔒️import-runtime/🔣️.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔒️import-runtime/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🔒️import-runtime/🔣️.json
+@@ -6,6 +6,7 @@
+  "atomicTool": "s.stdio.pdf@1.7/*#editor#original-media",
+  "title": "renamed while importing",
+  "pages": 2,
++ "heldTurns": 1000,
+  "midDispatch": [
+   { "load": "import", "command": "set-info-field", "retryable": false },
+   { "load": "archive", "command": "set-info-field", "retryable": true }

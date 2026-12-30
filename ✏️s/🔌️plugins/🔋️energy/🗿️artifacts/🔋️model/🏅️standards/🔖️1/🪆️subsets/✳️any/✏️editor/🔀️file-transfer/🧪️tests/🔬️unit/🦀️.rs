@@ -1,6 +1,6 @@
 use super::*;
 use crate::editor_commands::{localized, MODEL_EXPORT_FORMATS, RESULT_EXPORT_FORMATS};
-use crate::editor_impl::natural_file::decode;
+use crate::natural_file::decode;
 use semio_plugin::kernel::media_export_bytes;
 
 const ADDRESS_MODEL: &str = "600";
@@ -48,7 +48,7 @@ fn the_energyplus_formats_open_and_are_readable_by_third_party_readers() {
 
 #[test]
 fn natural_idf_import_retains_the_exact_reason_without_publishing_a_model() {
-    use crate::editor_impl::natural_file::{fault_notices, stream};
+    use crate::natural_file::{fault_notices, stream};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("idf-admission.json")).unwrap();
     let bytes = |key: &str| serde_json::from_value::<Vec<u8>>(fixture[key].clone()).unwrap();
     let (_, idf) = download(&export_model(&bestest(), "case 600", "idf", None).unwrap());
@@ -86,8 +86,27 @@ fn a_refusal_is_told_in_one_language_and_has_a_declared_notice() {
     assert_eq!(localized(fault.clone(), Some(Locale::En)).message, "There are no simulation results yet. Run the simulation first.");
     let unknown = export_model(&bestest(), "m", "pdf", Some(Locale::En)).unwrap_err();
     for code in [fault.code.0.as_str(), unknown.code.0.as_str(), "energy.export.not-utf8", "energy.export.model", "energy.export.refused"] {
-        assert!(crate::editor_impl::natural_file::fault_notices().iter().any(|(declared, _)| *declared == code), "{code}");
+        assert!(crate::natural_file::fault_notices().iter().any(|(declared, _)| *declared == code), "{code}");
     }
+}
+
+#[test]
+fn central_air_export_keeps_format_specific_guidance_and_native_json() {
+    let bytes = include_bytes!("../../../../🧪️tests/🧫️fixtures/🌬️central-air/🔣️.json");
+    let (snapshot, _) = decode(bytes).unwrap();
+    for format in ["idf", "epjson"] {
+        let fault = export_model(&snapshot, "central air", format, None).unwrap_err();
+        assert_eq!(fault.code.0, "energy.export.central-air");
+        assert_eq!(fault.param("format"), Some(format));
+        let en = localized(fault.clone(), Some(Locale::En)).message;
+        let de = localized(fault, Some(Locale::De)).message;
+        assert!(en.contains(&format!("EnergyPlus {format}")) && en.contains("choose JSON"));
+        assert!(de.contains(&format!("EnergyPlus {format}")) && de.contains("JSON auswählen"));
+    }
+    let (name, written) = download(&export_model(&snapshot, "central air", "json", None).unwrap());
+    assert!(name.ends_with(".json"));
+    let (reopened, _) = decode(&written).unwrap();
+    assert_eq!(semio_framework_pack_json::to_json_string(&snapshot), semio_framework_pack_json::to_json_string(&reopened));
 }
 
 #[test]

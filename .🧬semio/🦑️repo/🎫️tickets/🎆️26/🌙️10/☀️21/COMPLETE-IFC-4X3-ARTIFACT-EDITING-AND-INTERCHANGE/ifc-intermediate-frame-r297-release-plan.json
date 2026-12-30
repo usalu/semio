@@ -1,0 +1,14 @@
+[
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/render.ts",
+    "before": "b58cdc91c449712a00c707819cddd9784fbd9775d66af2fb1f4abaf47e9fa548",
+    "after": "40084f3a4aa36cec650ac70aa89e50d82db4170701048ddca5e2014dfdf86b33",
+    "bytes": 23101
+  },
+  {
+    "path": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "0f436e479c7383b0ee84f1224e94f0280a077b8e85f749eb9d2fb3ca83fba682",
+    "after": "61fb2cb8da84c0373b83bb947966b3f3d612231290a4bd02ada0466ea1452f67",
+    "bytes": 364601
+  }
+]

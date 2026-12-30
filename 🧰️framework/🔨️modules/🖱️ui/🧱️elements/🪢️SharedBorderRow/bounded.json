@@ -1,0 +1,4 @@
+[
+  {"kind":"row","axis":"vertical","wrap":false,"limit":"max-h-[40%]","paneHeight":200,"extent":80,"steps":[-1,0,-1]},
+  {"kind":"row","axis":"horizontal","wrap":true,"limit":"max-h-[50%]","paneHeight":160,"extent":80,"steps":[-1,0,-1]}
+]

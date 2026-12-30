@@ -69,7 +69,20 @@
   "D-65",
   "D-66",
   "D-67",
-  "D-68"
+  "D-68",
+  "D-69",
+  "D-70",
+  "D-71",
+  "D-72",
+  "D-73",
+  "D-74",
+  "D-75",
+  "D-76",
+  "D-77",
+  "D-78",
+  "D-79",
+  "D-80",
+  "D-81"
  ],
  "items": [
   {
@@ -79,7 +92,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "din4108-2.table3.",
+     "din4108-2.table3.*",
      "din4108-2.mass."
     ]
    },
@@ -110,7 +123,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "din4108-2.summer."
+     "din4108-2.summer.*"
     ]
    },
    "description": {
@@ -552,8 +565,8 @@
     ]
    },
    "description": {
-    "en": "Reports the entered n50 measurement with an unverified basis until the scope of the building work and the measurement method are established.",
-    "de": "Weist den erfassten n50-Messwert mit ungeprüfter Grundlage aus, solange der Umfang der Baumaßnahme und das Messverfahren nicht feststehen."
+    "en": "Compares the entered n50 rate with the limit for buildings with or without mechanical ventilation. A rate within the limit keeps an unverified basis until the pressure test is recorded.",
+    "de": "Vergleicht den erfassten n50-Wert mit dem Grenzwert für Gebäude mit oder ohne raumlufttechnische Anlage. Ein eingehaltener Wert behält eine ungeprüfte Grundlage, bis die Differenzdruckmessung erfasst ist."
    }
   },
   {
@@ -984,6 +997,215 @@
     "en": "Assess a documented installed membrane overlap and inspection. Listed methods are examples; the entire envelope and long-term durability remain unverified.",
     "de": "Eine dokumentierte ausgeführte Bahnenüberlappung und ihre Prüfung bewerten. Die genannten Verfahren sind Beispiele; gesamte Gebäudehülle und Dauerhaftigkeit bleiben ungeprüft."
    }
+  },
+  {
+   "id": "D-69",
+   "clause": "no clause known / keine Bestimmung bekannt",
+   "entity": "ThermalZone",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-2.zone-ht."
+    ]
+   },
+   "description": {
+    "en": "Compares the transmission heat loss of a zone's opaque elements with the loss the same areas would have at the minimum resistances of DIN 4108-2 Table 3. No clause that demands this comparison is known, so its result is unverified whether the value is met or exceeded. Only an impossible entry, such as an area of 0, fails: that is a contradiction in the entered data and rests on no clause.",
+    "de": "Vergleicht den Transmissionswärmeverlust der opaken Bauteile einer Zone mit dem Verlust derselben Flächen bei den Mindestwärmedurchlasswiderständen nach DIN 4108-2, Tabelle 3. Eine Bestimmung, die diesen Vergleich fordert, ist nicht bekannt; das Ergebnis ist daher ungeprüft, ob der Wert eingehalten oder überschritten ist. Nur eine unmögliche Eingabe, etwa eine Fläche von 0, besteht nicht: Das ist ein Widerspruch in den eingegebenen Daten und stützt sich auf keine Bestimmung."
+   }
+  },
+  {
+   "id": "D-70",
+   "clause": "no clause known / keine Bestimmung bekannt",
+   "entity": "EnvelopeElement / ThermalBridge",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-6.u-prime."
+    ]
+   },
+   "description": {
+    "en": "Distributes the thermal bridges over the opaque elements by area and compares each increased U-value with the U-value of a component that has the minimum resistance in DIN 4108-2 Table 3 plus the surface resistances. No clause that demands this comparison is known, so its result is unverified whether the value is met or exceeded. Only an impossible entry, such as an area of 0, fails: that is a contradiction in the entered data and rests on no clause.",
+    "de": "Verteilt die Wärmebrücken nach Fläche auf die opaken Bauteile und vergleicht jeden erhöhten U-Wert mit dem U-Wert eines Bauteils, das den Mindestwärmedurchlasswiderstand nach DIN 4108-2, Tabelle 3, zuzüglich der Wärmeübergangswiderstände hat. Eine Bestimmung, die diesen Vergleich fordert, ist nicht bekannt; das Ergebnis ist daher ungeprüft, ob der Wert eingehalten oder überschritten ist. Nur eine unmögliche Eingabe, etwa eine Fläche von 0, besteht nicht: Das ist ein Widerspruch in den eingegebenen Daten und stützt sich auf keine Bestimmung."
+   }
+  },
+  {
+   "id": "D-71",
+   "clause": "DIN 4108-2:2026-05 §§1, 5, 6, 8",
+   "entity": "DesignCase / room",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-2.scope."
+    ]
+   },
+   "description": {
+    "en": "Reports for each of sections 5, 6 and 8 whether it applies to the room recorded in case DINM-01.",
+    "de": "Gibt für jeden der Abschnitte 5, 6 und 8 an, ob er für den im Fall DINM-01 erfassten Raum gilt."
+   }
+  },
+  {
+   "id": "D-72",
+   "clause": "DIN 4108-2:2013-02 §§6.2–6.3",
+   "entity": "DesignCase / junction",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-2.junction.frsi."
+    ]
+   },
+   "description": {
+    "en": "Reports the comparison of the coldest-point temperature factor recorded in case DINM-03 with its limit.",
+    "de": "Gibt den Vergleich des im Fall DINM-03 erfassten Temperaturfaktors an der kältesten Stelle mit seinem Grenzwert an."
+   }
+  },
+  {
+   "id": "D-73",
+   "clause": "DIN 4108-3:2024-03 §5, Annex A",
+   "entity": "DesignCase / construction",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-3.annex-a.basis."
+    ]
+   },
+   "description": {
+    "en": "Reports the result of each moisture design case on site, roof exposure, construction type, material evidence and drying reserve.",
+    "de": "Gibt das Ergebnis jedes Feuchteschutz-Nachweisfalls zu Standort, Dachrandbedingung, Konstruktionsart, Baustoffnachweis und Trocknungsreserve an."
+   }
+  },
+  {
+   "id": "D-74",
+   "clause": "DIN 4108-3:2024-03 §§5.3.4.2.1, 5.3.4.2.5–5.3.4.2.7, 5.3.4.2.10, 5.3.4.2.11 / Table 4",
+   "entity": "DesignCase / roof",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-3.roof-above-structure.",
+     "din4108-3.roof-foam-rafter.",
+     "din4108-3.roof-foam-diffusion.",
+     "din4108-3.roof-joist.",
+     "din4108-3.roof-variable-sd."
+    ]
+   },
+   "description": {
+    "en": "Reports every condition of the roof cases DINA-12, DINA-14, DINA-17, DINA-19 and DINA-20 as its own result, so that a single failed condition stays visible.",
+    "de": "Gibt jede Bedingung der Dachfälle DINA-12, DINA-14, DINA-17, DINA-19 und DINA-20 als eigenes Ergebnis an, damit eine einzelne verletzte Bedingung sichtbar bleibt."
+   }
+  },
+  {
+   "id": "D-75",
+   "clause": "DIN 4108-3:2024-03 §6",
+   "entity": "DesignCase / driving rain",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-3.rain."
+    ]
+   },
+   "description": {
+    "en": "Reports the results of the driving-rain cases on coatings, joints, exposure group and masonry example.",
+    "de": "Gibt die Ergebnisse der Schlagregenfälle zu Beschichtung, Fugen, Beanspruchungsgruppe und Mauerwerksbeispiel an."
+   }
+  },
+  {
+   "id": "D-76",
+   "clause": "DIN 4108-7:2026-04 §4 and Annex B",
+   "entity": "DesignCase / airtightness concept",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-7.plan.",
+     "din4108-7.quality."
+    ]
+   },
+   "description": {
+    "en": "Reports each recorded part of the airtightness concept and each construction-stage inspection as its own result.",
+    "de": "Gibt jeden erfassten Teil des Luftdichtheitskonzepts und jede baubegleitende Prüfung als eigenes Ergebnis an."
+   }
+  },
+  {
+   "id": "D-77",
+   "clause": "DIN 4108-7:2026-04 §§8.1, 9.2.1, 9.2.4, 9.4.1, 9.4.2",
+   "entity": "DesignCase / connection",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-7.uv-protection.",
+     "din4108-7.overlap.",
+     "din4108-7.penetration.",
+     "din4108-7.window-sequence.",
+     "din4108-7.window-perimeter."
+    ]
+   },
+   "description": {
+    "en": "Reports the installed connection details of cases DINL-04 to DINL-07: window reveal and perimeter, penetration, UV protection and membrane overlap.",
+    "de": "Gibt die ausgeführten Anschlussdetails der Fälle DINL-04 bis DINL-07 an: Fensterlaibung und -anschluss, Durchdringung, UV-Schutz und Bahnenüberlappung."
+   }
+  },
+  {
+   "id": "D-78",
+   "clause": "FLiB/dena July 2026 material benchmark; WTA E-6-9:2024 Annex 2",
+   "entity": "DesignCase / material sample",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-7.material."
+    ]
+   },
+   "description": {
+    "en": "Reports the comparison of the measured sample airflow in case DINL-03 with the published benchmark, which is not a requirement of DIN 4108-7.",
+    "de": "Gibt den Vergleich des im Fall DINL-03 gemessenen Probenvolumenstroms mit dem veröffentlichten Richtwert an, der keine Anforderung der DIN 4108-7 ist."
+   }
+  },
+  {
+   "id": "D-79",
+   "clause": "DIN 4108-11:2026-08 §§1, 5 / DIN EN 17990:2025-12 §1",
+   "entity": "DesignCase / adhesive assembly",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-11.bond.",
+     "din4108-11.bond-ageing."
+    ]
+   },
+   "description": {
+    "en": "Reports the recorded adhesive evidence of case DINB-01 and the ageing duration of case DINB-02.",
+    "de": "Gibt den erfassten Klebenachweis des Falls DINB-01 und die Alterungsdauer des Falls DINB-02 an."
+   }
+  },
+  {
+   "id": "D-80",
+   "clause": "DIN/TS 4108-8:2022-09 §§4.2.1, 5.2–5.3",
+   "entity": "DesignCase / room climate",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-8.surface-exposure.",
+     "din4108-8.steady-humidity."
+    ]
+   },
+   "description": {
+    "en": "Reports the duration of high surface humidity in case DINM-02 and the steady room humidity in case DINM-04.",
+    "de": "Gibt die Dauer hoher Oberflächenfeuchte im Fall DINM-02 und die stationäre Raumluftfeuchte im Fall DINM-04 an."
+   }
+  },
+  {
+   "id": "D-81",
+   "clause": "DIN 4108 Beiblatt 2:2019-06 §§7.1–7.28 / Berichtigung 1:2025-02",
+   "entity": "DesignCase / thermal-bridge detail",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "din4108-bb2.corrected-detail.",
+     "din4108-bb2.corrected-note.",
+     "din4108-bb2.pictorial-setback.",
+     "din4108-bb2.category-b-reference."
+    ]
+   },
+   "description": {
+    "en": "Reports the results of the detail cases DINT-01 to DINT-06: corrected reference values and notes, the setback, and the related Category B figures.",
+    "de": "Gibt die Ergebnisse der Detailfälle DINT-01 bis DINT-06 an: berichtigte Referenzwerte und Hinweise, den Versatz und die zugehörigen Bilder der Kategorie B."
+   }
   }
  ],
  "sections": [
@@ -1001,7 +1223,10 @@
     "D-08",
     "D-11",
     "D-15",
-    "D-33"
+    "D-33",
+    "D-69",
+    "D-70",
+    "D-71"
    ]
   },
   {
@@ -1020,7 +1245,8 @@
     "D-62",
     "D-25",
     "D-23",
-    "D-20"
+    "D-20",
+    "D-73"
    ],
    "part": "3"
   },
@@ -1048,7 +1274,8 @@
     "D-24",
     "D-22",
     "D-39",
-    "D-40"
+    "D-40",
+    "D-74"
    ]
   },
   {
@@ -1062,7 +1289,8 @@
     "D-59",
     "D-60",
     "D-61",
-    "D-64"
+    "D-64",
+    "D-75"
    ]
   },
   {
@@ -1087,7 +1315,11 @@
     "D-42",
     "D-48",
     "D-67",
-    "D-68"
+    "D-68",
+    "D-76",
+    "D-77",
+    "D-78",
+    "D-79"
    ]
   },
   {
@@ -1100,7 +1332,8 @@
    "specIds": [
     "D-10",
     "D-43",
-    "D-47"
+    "D-47",
+    "D-80"
    ]
   },
   {
@@ -1118,8 +1351,55 @@
     "D-38",
     "D-45",
     "D-46",
-    "D-44"
+    "D-44",
+    "D-72",
+    "D-81"
    ]
+  }
+ ],
+ "complete": true,
+ "inputChecks": [
+  {
+   "pattern": "din4108.integrity.duplicate.*",
+   "reason": {
+    "en": "Reports an id used more than once for zones, elements, thermal bridges or cases; the building is not judged.",
+    "de": "Meldet eine mehrfach vergebene Id bei Zonen, Bauteilen, Wärmebrücken oder Nachweisfällen; das Gebäude wird nicht beurteilt."
+   }
+  },
+  {
+   "pattern": "din4108.integrity.elements.*.zoneId",
+   "reason": {
+    "en": "Tests whether the zone named by an element exists in the document.",
+    "de": "Prüft, ob die in einem Bauteil genannte Zone im Dokument vorhanden ist."
+   }
+  },
+  {
+   "pattern": "din4108.integrity.layers.*.materialId",
+   "reason": {
+    "en": "Tests whether the material named by a layer exists in the material table.",
+    "de": "Prüft, ob der in einer Schicht genannte Baustoff in der Baustofftabelle vorhanden ist."
+   }
+  },
+  {
+   "pattern": "din4108.integrity.segments.*.materialId",
+   "reason": {
+    "en": "Tests whether the material named by a layer segment exists in the material table.",
+    "de": "Prüft, ob der in einem Schichtsegment genannte Baustoff in der Baustofftabelle vorhanden ist."
+   }
+  },
+  {
+   "pattern": "din4108-2.table3.none",
+   "reason": {
+    "en": "States that no envelope element is entered; no thermal resistance is judged.",
+    "de": "Meldet, dass kein Hüllflächenbauteil eingegeben ist; es wird kein Wärmedurchlasswiderstand beurteilt."
+   }
+  },
+  {
+   "pattern": "din4108-2.summer.none",
+   "reason": {
+    "en": "States that no thermal zone is entered; no summer heat protection is judged.",
+    "de": "Meldet, dass keine thermische Zone eingegeben ist; es wird kein sommerlicher Wärmeschutz beurteilt."
+   }
   }
  ]
 }

@@ -96,5 +96,6 @@ def inspect(root):
     }
 
 
-for root in sys.argv[1:]:
-    print(json.dumps(inspect(Path(root).resolve()), ensure_ascii=False))
+if __name__ == "__main__":
+    for root in sys.argv[1:]:
+        print(json.dumps(inspect(Path(root).resolve()), ensure_ascii=False))

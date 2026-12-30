@@ -23,17 +23,17 @@ pub fn definition() -> PanelTabDefinition {
 //#region 📚️AlloyCatalogue
 /// 🧪 EN 1999-1-1 Table 3.2 alloy/temper reference rows (designation, f_o, f_u, ρ_o,haz, ρ_u,haz).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1999_field_meta));
     tables.push(alloy_table_3_2());
     tables
 }
 
 pub fn alloy_table_3_2() -> CatalogueTable {
-    use semio_s_artifact_norm_en1999_checks::part_1_1::CATALOGUE_ALLOY_ROWS;
+    use semio_s_artifact_norm_en1999_checks::part_1_1::catalogue_alloys;
     CatalogueTable {
         id: "table-3-2",
-        title_en: "Aluminium alloys and tempers",
-        title_de: "Aluminiumlegierungen und Zustände",
+        title_en: "Aluminium alloys and tempers, extruded profile",
+        title_de: "Aluminiumlegierungen und Zustände, Strangpressprofil",
         clause: ClauseId::new("EN 1999-1-1", "§3.2", "3.2"),
         columns: vec![
             CatalogueColumn { id: "des", label_en: "Designation", label_de: "Bezeichnung", unit: None },
@@ -42,10 +42,10 @@ pub fn alloy_table_3_2() -> CatalogueTable {
             CatalogueColumn { id: "rho_o", label_en: "ρ_o,haz", label_de: "ρ_o,WEZ", unit: None },
             CatalogueColumn { id: "rho_u", label_en: "ρ_u,haz", label_de: "ρ_u,WEZ", unit: None },
         ],
-        rows: CATALOGUE_ALLOY_ROWS.iter().map(|(des, props)| CatalogueRow {
-            id: (*des).into(),
+        rows: catalogue_alloys().into_iter().map(|(des, props)| CatalogueRow {
+            id: des.into(),
             cells: vec![
-                CatalogueCell::text(*des),
+                CatalogueCell::text(des),
                 CatalogueCell::number(props.f_o_pa / 1e6, 0),
                 CatalogueCell::number(props.f_u_pa / 1e6, 0),
                 CatalogueCell::number(props.rho_o_haz, 2),

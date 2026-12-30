@@ -1,0 +1,6 @@
+[
+  {"code":"inference.capacity","en":"The service is busy. Try again shortly.","de":"Der Dienst ist ausgelastet. Versuchen Sie es in Kürze erneut."},
+  {"code":"installed-service.unavailable","en":"This command needs a document in a shared space. Documents that are kept only on this device cannot use it.","de":"Dieser Befehl braucht ein Dokument in einem gemeinsamen Bereich. Dokumente, die nur auf diesem Gerät liegen, können ihn nicht nutzen."},
+  {"code":"inference-proposal: exact document owner required","en":"This command needs a document in a shared space. Documents that are kept only on this device cannot use it.","de":"Dieser Befehl braucht ein Dokument in einem gemeinsamen Bereich. Dokumente, die nur auf diesem Gerät liegen, können ihn nicht nutzen."},
+  {"code":"other","en":null,"de":null}
+]

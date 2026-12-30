@@ -1,6 +1,7 @@
 /** 🏠️ Starts the lightweight phone overview or opens the loaded desktop grid. */
-import { useCallback, useLayoutEffect, useRef, type ReactElement } from "react";
+import { Suspense, lazy, useCallback, useLayoutEffect, useRef, type ReactElement } from "react";
 import { useArchive, useRows } from "../🧭️context/🟦️.tsx";
+import { useConditions } from "../🌍️conditions/📡️live/🟦️.ts";
 import { Icon, PageFrame, SharedBorderRow } from "../🪟️chrome/🟦️.tsx";
 import type { Breakpoint } from "../🥞️levels/📏️breakpoint/🟦️.ts";
 import { formatAddress, routePath, type Route } from "../🗺️routing/🟦️.ts";
@@ -10,6 +11,9 @@ import { desktopOverview, isPhoneCatalog, phoneCatalog } from "./🚪️routes/�
 import { isWorkspace, WorkspacePane } from "./🦥️pages/🟦️.tsx";
 
 const OPEN = { opened: true, revealed: false } as const;
+
+const PhoneSeasonPanel = lazy(() => import("./🌳️seasonal/🟦️.tsx").then((module) => ({ default: module.PhoneSeasonPanel })));
+const SeasonalTile = lazy(() => import("./🌳️seasonal/🟦️.tsx").then((module) => ({ default: module.SeasonalTile })));
 
 function scrollOwner(outlet: HTMLElement | null): HTMLElement | null {
   const page = outlet?.querySelector("[data-staffage-results]") ?? outlet?.firstElementChild;
@@ -40,8 +44,10 @@ export function RootLevel({ breakpoint, route }: { readonly breakpoint: Breakpoi
 function PhoneOverview(): ReactElement {
   const { language, t, catalog } = useArchive();
   const { manifest } = useRows();
+  const [conditions] = useConditions();
   return (
     <PageFrame page="overview" title={t("brand.title")}>
+      <Suspense fallback={null}><PhoneSeasonPanel /></Suspense>
       <SharedBorderRow as="nav" orientation="vertical" aria-label={t("overview.label")}>
         {ROOT_PAGES.flatMap((id) => {
           const category = (manifest?.categories ?? catalog.bootstrapCategories)?.find((entry) => entry.id === id);
@@ -52,7 +58,7 @@ function PhoneOverview(): ReactElement {
             <a key={id} href={formatAddress(routeOfRootPage(id))} data-staffage-preload={isWorkspace(id) ? `workspace:${id}` : "catalog:browse"} data-shared-border-cell="" className="staffage-phone-link flex min-w-0 items-center gap-double px-double py-double text-sm font-medium text-foreground no-underline hover:bg-hover-panel">
               <Icon icon={icon} size="small" className="shrink-0" />
               <span className="min-w-0 flex-1 break-words">{title}</span>
-              {isCategory(id) ? <span className="h-10 w-24 shrink-0"><Still id={id} phone /></span> : null}
+              {isCategory(id) ? <span className="h-10 w-24 shrink-0">{id === "vegetation" && conditions !== null ? <Suspense fallback={null}><SeasonalTile category={id} /></Suspense> : <Still id={id} phone />}</span> : null}
               <Icon icon="chevron-right" size="small" className="shrink-0" />
             </a>
           );

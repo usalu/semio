@@ -1,0 +1,7 @@
+# Funded validation-index terminal prerequisite
+
+The existing owned lookup reads the first owner at node slots 3–4 and terminal/element flags at slot 5. The paid arena could append nodes and link them but had no way to register a completed key. It now quotes a fixed-width terminal demand and provides an original-effect-funded terminal step. The first registration records the source address; subsequent registrations return that first address and only add the element-membership bit. Invalid addresses or flag states and sealed/closing arenas are refused; an insufficient grant leaves the node unchanged.
+
+The neutral `validation-terminal.json` vectors cover first registration, an element duplicate and a later non-element duplicate. The Rust regressions exercise denied funding, first-owner preservation, cumulative membership, sealing and source-independent retirement, and feed a registered terminal to the existing funded `ValidationKeyLookup` against its captured snapshot/operation. Bun/Ajv and SQLite independently validated the vector's schema, first-owner order and accumulated membership (receipt `20261229T144305660Z-86652-dkbb3m`).
+
+This is a structural producer prerequisite, not an owned trie builder or a mounted validation phase. The builder still needs funded byte traversal, node insertion/linking, duplicate diagnostic production, cancellation and source/operation/revision checks on every transition, followed by ordered rule phases and revision-fenced durable publication. Native compilation and Rust tests were not run while the compiler is held.

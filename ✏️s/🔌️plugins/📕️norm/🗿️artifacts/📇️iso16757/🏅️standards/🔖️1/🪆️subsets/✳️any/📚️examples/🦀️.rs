@@ -18,4 +18,7 @@ pub mod ifc_box;
 #[cfg(test)]
 #[path = "🧪️tests/🗜️pack-twins/🦀️.rs"]
 mod pack_twins;
+#[cfg(test)]
+#[path = "🧪️tests/🏷️name-promise/🦀️.rs"]
+mod name_promise;
 //#endregion 🪢️Mounts

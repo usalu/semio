@@ -1,0 +1,226 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
+@@ -1,4 +1,4 @@
+-# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins. It also counts the check ids of the sources that no row names (`unnamed`), those whose family is a variable (`open`) and those about the input itself (`input`); `--unnamed` lists them. `inputChecks` of a trace accounts for checks that judge only the input, an entry without a check fails; `"complete": true` makes every unnamed check fail. `--only=<norm>` (repeatable) limits the run, `--write` included. `loose` counts row fragments that match several check families, a warning only.
++# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins. It also counts the check ids of the sources that no row names (`unnamed`), those whose family is a variable (`open`) and those about the input itself (`input`); `--unnamed` lists them. `inputChecks` of a trace accounts for checks that judge only the input, an entry without a check fails; `"complete": true` makes every unnamed check fail. `--only=<norm>` (repeatable) limits the run, `--write` included. `loose` counts row fragments that match several check families, a warning only. Inline test modules are cut out, and a slot fed by a `for` loop over a literal list is read as its values.
+ import json, os, re, sys
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+@@ -12,7 +12,11 @@
+ LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+ ENTRY_SHAPE = re.compile(r"[a-z]{1,4}-\d+[a-z]?")
+ SLOT = re.compile(r"\{[^{}]*\}")
+-INLINE_TESTS = re.compile(r"#\[cfg\(test\)\]\s*(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*\{")
++OPAQUE = re.compile(r"""//[^\n]*|/\*.*?\*/|\bb?r(#*)".*?"\1|"(?:[^"\\]|\\.)*"|'(?:[^'\\\n]|\\[^\n][^'\n]*)'""", re.S)
++LOOP = re.compile(r"\bfor\s+([^{};<]+?)\s+in\s+")
++LIST = re.compile(r"&?(?:\[|([A-Z][A-Z0-9_]*)\b)")
++AFTER_LIST = re.compile(r"(?:\s*\.(?:iter|into_iter)\(\))?\s*\{")
++INLINE_TESTS = re.compile(r"#\[cfg\(test\)\]\s*(?:#\[[^\]]*\]\s*)*(?:pub(?:\([a-z]+\))?\s+)?mod\s+\w+\s*\{")
+ DOCUMENT_KINDS = {"diff", "document", "op", "pack", "spr"}
+ INPUT_FAMILIES = {"cancelled", "empty", "input", "integrity", "link", "na", "none"}
+ 
+@@ -151,9 +155,97 @@
+     return composed(code, c, [text] if texts is None else texts)
+ 
+ 
++def masked(text):
++    return OPAQUE.sub(lambda m: " " * len(m.group()), text)
++
++
++def closing(mask, start):
++    depth = 0
++    for at in range(start, len(mask)):
++        depth += (mask[at] in "([{") - (mask[at] in ")]}")
++        if depth == 0:
++            return at + 1
++    return len(mask)
++
++
++def without_tests(text):
++    mask, out, at = masked(text), [], 0
++    for m in INLINE_TESTS.finditer(mask):
++        if m.start() >= at:
++            out.append(text[at:m.start()])
++            at = closing(mask, m.end() - 1)
++    return "".join(out) + text[at:]
++
++
++def split_list(text, mask, start, end):
++    parts, at = [], start + 1
++    while at < end - 1:
++        stop = at
++        while stop < end - 1 and mask[stop] != ",":
++            stop = closing(mask, stop) if mask[stop] in "([{" else stop + 1
++        parts.append((at, stop))
++        at = stop + 1
++    return [(a, b) for a, b in parts if text[a:b].strip()]
++
++
++def rows_of(text, mask, pattern, at):
++    head = LIST.match(mask, at)
++    if head is None or re.fullmatch(r"\([\w\s,&]*\)|&?\w+", pattern) is None:
++        return []
++    start, after = head.end() - 1, head.end()
++    if head.group(1):
++        const = re.search(r"\bconst\s+" + head.group(1) + r"\s*:[^=]*=\s*&?\[", mask)
++        if const is None:
++            return []
++        start = const.end() - 1
++    stop = closing(mask, start)
++    if AFTER_LIST.match(mask, after if head.group(1) else stop) is None:
++        return []
++    names, rows = [name.strip(" &\n") for name in pattern.strip("()").split(",")], []
++    for a, b in split_list(text, mask, start, stop):
++        cells = [(a, b)]
++        if pattern.startswith("("):
++            opening = a + len(text[a:b]) - len(text[a:b].lstrip())
++            cells = split_list(text, mask, opening, closing(mask, opening)) if mask[opening] == "(" else []
++        values = [LITERAL.fullmatch(text[x:y].strip()) for x, y in cells]
++        rows.append({name: value.group(1) for name, value in zip(names, values) if value})
++    known = set(names).intersection(*rows) if rows else set()
++    return [{name: row[name] for name in known} for row in rows]
++
++
++def loops(text, mask):
++    found = []
++    for m in LOOP.finditer(mask):
++        at = m.end()
++        while at < len(mask) and mask[at] not in "{;":
++            at = closing(mask, at) if mask[at] in "([" else at + 1
++        if at < len(mask) and mask[at] == "{":
++            found.append((at, closing(mask, at), set(re.findall(r"\w+", m.group(1))), rows_of(text, mask, m.group(1), m.end())))
++    return found
++
++
++def expanded(template, at, bindings, mask):
++    def scope(slot):
++        return max((loop for loop in bindings if loop[0] < at < loop[1] and slot in loop[2]), default=None, key=lambda loop: loop[0])
++
++    for slot in re.findall(r"\{(\w+)\}", template):
++        loop = scope(slot)
++        if loop is None or not loop[3] or slot not in loop[3][0] or re.search(r"\blet\s+(?:mut\s+)?" + slot + r"\b|\|[^|\n]*\b" + slot + r"\b[^|\n]*\|", mask[loop[0]:at]):
++            continue
++        filled = [re.sub(r"\{(\w+)\}", lambda m: row.get(m.group(1), m.group()) if scope(m.group(1)) is loop else m.group(), template) for row in loop[3]]
++        return [value for one in filled for value in expanded(one, at, bindings, mask)]
++    return [template]
++
++
+ def check_templates(code, texts):
+     head = re.compile(re.escape(code) + r"[.-][^\s/\\]+")
+-    found = {value for text in texts for value in literals(INLINE_TESTS.split(text)[0]) if head.fullmatch(value)}
++    found = set()
++    for text in map(without_tests, texts):
++        mask, bindings = masked(text), None
++        for m in LITERAL.finditer(text):
++            if head.fullmatch(m.group(1)):
++                bindings = loops(text, mask) if bindings is None else bindings
++                found.update(expanded(m.group(1), m.start(), bindings, mask))
+     return sorted(value for value in found if "." in value and value[-1] not in ".-" and value[len(code) + 1:] not in DOCUMENT_KINDS)
+ 
+ 
+@@ -163,7 +255,7 @@
+ 
+ 
+ def names(selector, template):
+-    return covers(selector, template) if "*" in selector else selector in template
++    return covers(selector, template) if "*" in selector else selector in template or selector == template + "."
+ 
+ 
+ def may_name(selector, template):
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🐍️.py
+@@ -20,6 +20,7 @@
+     stale, unnamed = len(case["found"].get("stale", [])), len(case["found"].get("unnamed", []))
+     assert len(generator.accounting(doc, found)) == stale, case["name"]
+     assert len(generator.accounting({**doc, "complete": True}, found)) == stale + unnamed, case["name"]
+-inline = '"en9.a.real"\n#[cfg(test)]\nmod tests { "en9.a.fake" }'
+-assert generator.coverage("en9", trace([".tie"], []), [inline])["unnamed"] == ["en9.a.real"]
+-print(len(cases), "cases ok")
++sources = json.load(open(os.path.join(HERE, "🔣️sources.json"), encoding="utf-8"))
++for case in sources:
++    assert generator.check_templates("en9", ["\n".join(case["source"])]) == case["ids"], (case["name"], generator.check_templates("en9", ["\n".join(case["source"])]))
++print(len(cases) + len(sources), "cases ok")
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🔣️coverage.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🔣️coverage.json
+@@ -7,5 +7,6 @@
+   {"name": "an input entry accounts for exactly its id", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.owner", "en9.5.{}.owner.{}"], "found": {"input": ["en9.5.{}.owner"], "unnamed": ["en9.5.{}.owner.{}"]}},
+   {"name": "an input entry without a check is stale", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.owner"]}},
+   {"name": "an input entry for a check with a row is stale", "rows": [".tie"], "inputs": ["en9.5.*.tie"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.tie"]}},
+-  {"name": "a fragment over two families is loose, two entities of one family are not", "rows": [".shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{id}.shear", "en9.4.{}.shear"], "found": {"named": ["en9.2.{id}.shear", "en9.2.{}.shear", "en9.4.{}.shear"], "loose": ["R-1 .shear: en9.2.*.shear, en9.4.*.shear"]}}
++  {"name": "a fragment over two families is loose, two entities of one family are not", "rows": [".shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{id}.shear", "en9.4.{}.shear"], "found": {"named": ["en9.2.{id}.shear", "en9.2.{}.shear", "en9.4.{}.shear"], "loose": ["R-1 .shear: en9.2.*.shear, en9.4.*.shear"]}},
++  {"name": "a fragment with a closing dot names the id a later part is appended to, and no longer one", "rows": ["en9.6.punching."], "inputs": [], "ids": ["en9.6.punching", "en9.6.punching-max"], "found": {"named": ["en9.6.punching"], "unnamed": ["en9.6.punching-max"]}}
+ ]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🔣️sources.json
+@@ -0,0 +1,71 @@
++[
++  {
++    "name": "a test module is cut out and the code behind it is read",
++    "source": [
++      "id(\"en9.a.real\");",
++      "#[cfg(test)]",
++      "#[allow(dead_code)]",
++      "mod tests { const OPEN: char = '{'; const TEXT: &str = \"}\"; // }",
++      "fn t() { id(\"en9.a.fake\"); } }",
++      "id(\"en9.a.behind\");"
++    ],
++    "ids": [
++      "en9.a.behind",
++      "en9.a.real"
++    ]
++  },
++  {
++    "name": "a loop over a literal list gives its values",
++    "source": [
++      "for state in [\"sd\", \"nc\"] { id(format!(\"en9.3.{}.n2.{state}\", a)); }"
++    ],
++    "ids": [
++      "en9.3.{}.n2.nc",
++      "en9.3.{}.n2.sd"
++    ]
++  },
++  {
++    "name": "the parts of a tuple stay together",
++    "source": [
++      "for (part, _, name) in [(\"1\", 2.0, \"x\"), (\"2\", f(3, 4), \"y\")] { id(format!(\"en9.{part}.{name}\")); }"
++    ],
++    "ids": [
++      "en9.1.x",
++      "en9.2.y"
++    ]
++  },
++  {
++    "name": "a constant list gives its values",
++    "source": [
++      "const STATES: [&str; 2] = [\"dl\", \"nc\"];",
++      "for state in STATES.iter() { id(format!(\"en9.3.{state}\")); }"
++    ],
++    "ids": [
++      "en9.3.dl",
++      "en9.3.nc"
++    ]
++  },
++  {
++    "name": "a computed value, a new binding and a use behind the loop stay open",
++    "source": [
++      "for state in [\"sd\", other()] { id(format!(\"en9.1.{state}\")); }",
++      "for state in [\"sd\"] { let state = next(state); id(format!(\"en9.2.{state}\")); }",
++      "for state in [\"sd\"] {} id(format!(\"en9.3.{state}\"));"
++    ],
++    "ids": [
++      "en9.1.{state}",
++      "en9.2.{state}",
++      "en9.3.{state}"
++    ]
++  },
++  {
++    "name": "the inner loop hides the outer one",
++    "source": [
++      "for x in [\"a\"] { for x in items() { id(format!(\"en9.1.{x}\")); } for x in [\"b\"] { id(format!(\"en9.2.{x}\")); } }"
++    ],
++    "ids": [
++      "en9.1.{x}",
++      "en9.2.b"
++    ]
++  }
++]

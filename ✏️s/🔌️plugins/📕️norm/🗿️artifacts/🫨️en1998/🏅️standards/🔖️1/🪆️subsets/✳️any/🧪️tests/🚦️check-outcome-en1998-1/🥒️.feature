@@ -3,7 +3,10 @@
 @comparison-numerical-v1
 Feature: EN 1998 check outcome of committed documents
   A committed before-snapshot of the mutation fixtures is evaluated by the production report and by the independent seismic utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (EN 1998-1 spectrum, lateral force method, storey shears, drift, P-delta, torsion, regularity, overturning, joint gap, non-structural force, capacity design and member detailing per building, the tie beams and slopes of EN 1998-5, the Annex E wall thrust and water thrust of every retaining wall and the 5.4.1.1 foundation sliding, system, storey and member).
+  The gravity load of a check is G_k + sum psi_2 Q_k where it increases the effect and G_k alone where it relieves; foundations and assessments take the direction that governs. A variable action whose category belongs to the other kind of structure fails its integrity check.
   Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous.
+  The rows `unsafe-*` hold one document in which every direction, class and position differs: each verdict was more favourable before the checks used the governing value of its own direction.
+  A reference acceleration of 0 exempts the site only where `statedZeros` states it with its source; without a statement, without a reason or under the other annex the exemption stays open, and a statement the document contradicts fails.
 
   @id-check-outcome
   @level-quick
@@ -14,34 +17,34 @@ Feature: EN 1998 check outcome of committed documents
     Then its status is "<status>" with utilisation <utilisation> within relative tolerance <tolerance>
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
-      | pass-01 | shared://🧬️mutations/↪️change-tower-m-rd-nm/✅apply/🔣️.after.json | en1998.1.bldg-office.sys-x.baseShear | pass | 0.129162421 | 1e-6 |
-      | pass-02 | shared://🧬️mutations/➕️insert-building/⛔dupe/🔣️.after.json | en1998.1.bldg-annex.sys-x.baseShear | pass | 0.115878892 | 1e-6 |
-      | pass-03 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.after.json | en1998.1.pad-2.sys-x.baseShear | pass | 0.129162421 | 1e-6 |
-      | pass-04 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.before.json | en1998.1.pad-1.sys-x.baseShear | pass | 0.129162421 | 1e-6 |
-      | pass-05 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | pass | 0.126 | 1e-6 |
-      | pass-06 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | pass | 0.157360235 | 1e-6 |
-      | pass-07 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.drift.s3 | pass | 0.19047619 | 1e-6 |
-      | pass-08 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s1 | pass | 0.778571429 | 1e-6 |
-      | pass-09 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.torsion | pass | 0.8125 | 1e-6 |
-      | pass-10 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.storey.s1.planRegularity | pass | 0.577350269 | 1e-6 |
-      | pass-11 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.elevationRegularity.s1-s2 | pass | 0.661111111 | 1e-6 |
-      | pass-12 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.plan.slenderness | pass | 0.375 | 1e-6 |
+      | pass-01 | shared://🧬️mutations/↪️change-tower-m-rd-nm/✅apply/🔣️.after.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.129162421 | 1e-6 |
+      | pass-02 | shared://🧬️mutations/➕️insert-building/⛔dupe/🔣️.after.json | en1998.1.bldg-annex.sys-x.baseShear | unverifiedBasis | 0.115878892 | 1e-6 |
+      | pass-03 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.after.json | en1998.1.pad-2.sys-x.baseShear | unverifiedBasis | 0.129162421 | 1e-6 |
+      | pass-04 | shared://🧬️mutations/➖️remove-building/🔬️middle-row/🔣️.before.json | en1998.1.pad-1.sys-x.baseShear | unverifiedBasis | 0.129162421 | 1e-6 |
+      | pass-05 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.126 | 1e-6 |
+      | pass-06 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.252876549 | 1e-6 |
+      | pass-07 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.drift.s3 | unverifiedBasis | 0.19047619 | 1e-6 |
+      | pass-08 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s1 | unverifiedBasis | 0.801094388 | 1e-6 |
+      | pass-09 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.torsion | info | 0 | 1e-6 |
+      | pass-10 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.storey.s1.planRegularity | unverifiedBasis | 0.577350269 | 1e-6 |
+      | pass-11 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.elevationRegularity.s1-s2 | unverifiedBasis | 0.661111111 | 1e-6 |
+      | pass-12 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.plan.slenderness | unverifiedBasis | 0.375 | 1e-6 |
       | pass-13 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.joint.gap | pass | 0.179133718 | 1e-6 |
-      | pass-14 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.nonstructural.force | pass | 0.123575186 | 1e-6 |
+      | pass-14 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.nonstructural.force | unverifiedBasis | 0.123575186 | 1e-6 |
       | pass-15 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.capacityDesign.nodes | pass | 0.722222222 | 1e-6 |
-      | pass-16 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-annex.sys-x.componentCombination | pass | 0.268657836 | 1e-6 |
-      | pass-17 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.rho | pass | 0.3 | 1e-6 |
-      | pass-18 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.omegaWdBeam | pass | 0.266666667 | 1e-6 |
-      | pass-19 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.overturning | pass | 0.0216350058 | 1e-6 |
+      | pass-16 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-annex.sys-x.componentCombination | unverifiedBasis | 0.268657836 | 1e-6 |
+      | pass-17 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.rho | unverifiedBasis | 0.3 | 1e-6 |
+      | info-01 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.omegaWdBeam | info | 0 | 1e-6 |
+      | pass-19 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.overturning | unverifiedBasis | 0.0216350058 | 1e-6 |
       | pass-29 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-1 | pass | 0.577777778 | 1e-6 |
       | pass-30 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-2 | pass | 0.693333333 | 1e-6 |
-      | pass-32 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | pass | 0.286057692 | 1e-6 |
-      | pass-33 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | pass | 0.206508743 | 1e-6 |
-      | pass-34 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | pass | 0.305724159 | 1e-6 |
-      | pass-35 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | pass | 0.220706219 | 1e-6 |
+      | pass-32 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.286057692 | 1e-6 |
+      | pass-33 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.206508743 | 1e-6 |
+      | pass-34 | shared://🚦️check-outcome/seismic-rayleigh-gross/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.489158654 | 1e-6 |
+      | pass-35 | shared://🚦️check-outcome/seismic-rayleigh-cracked/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0.35312995 | 1e-6 |
       | fail-20 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | fail | 1.512 | 1e-6 |
-      | fail-21 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | fail | 1.2825 | 1e-6 |
-      | fail-22 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s2 | fail | 3.2053467 | 1e-6 |
+      | fail-21 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | fail | 2.629125 | 1e-6 |
+      | fail-22 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s2 | fail | 3.28808211 | 1e-6 |
       | fail-23 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.elevationRegularity.s3-s4 | fail | 2.625 | 1e-6 |
       | fail-24 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.elevation.setback | fail | 1.5 | 1e-6 |
       | fail-25 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.joint.gap | fail | 1.57543645 | 1e-6 |
@@ -49,137 +52,153 @@ Feature: EN 1998 check outcome of committed documents
       | fail-27 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.rho | fail | 1.5 | 1e-6 |
       | fail-28 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.steel-c2.steel.class | fail | 4 | 1e-6 |
       | fail-31 | shared://🚦️check-outcome/seismic-rich-fail/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-1 | fail | 1.17 | 1e-6 |
-      | pass-36 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.t1Given | pass | 0.491260043 | 1e-6 |
-      | pass-37 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.plan.envelope | pass | 0.4 | 1e-6 |
-      | pass-38 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.elevation.setback | pass | 0.5 | 1e-6 |
-      | pass-39 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.qLimit | pass | 0.666666667 | 1e-6 |
-      | pass-40 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.drift.s3 | pass | 0.19047619 | 1e-6 |
+      | info-02 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.t1Given | info | 0 | 1e-6 |
+      | pass-37 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.plan.envelope | unverifiedBasis | 0.4 | 1e-6 |
+      | pass-38 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.elevation.setback | unverifiedBasis | 0.5 | 1e-6 |
+      | pass-39 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.qLimit | unverifiedBasis | 0.666666667 | 1e-6 |
+      | pass-40 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.drift.s3 | unverifiedBasis | 0.19047619 | 1e-6 |
       | pass-41 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.steel-c2.steel.class | pass | 0.5 | 1e-6 |
-      | pass-42 | shared://🚦️check-outcome/seismic-detail-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.noSteelClass | pass | 0 | 1e-6 |
-      | fail-43 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.t1Given | fail | 1.84222516 | 1e-6 |
+      | info-03 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.t1Given | info | 0 | 1e-6 |
       | fail-44 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.plan.envelope | fail | 1.6 | 1e-6 |
       | fail-45 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.plan.slenderness | fail | 1.5 | 1e-6 |
       | fail-46 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.nonstructural.force | fail | 1.44886999 | 1e-6 |
-      | fail-47 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-y.torsion | fail | 1.328125 | 1e-6 |
+      | fail-47 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-y.torsion | info | 0 | 1e-6 |
+      | centre-01 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s1].centreOfMassXM | fail | 1 | 1e-6 |
+      | centre-02 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s2].centreOfMassXM | fail | 1 | 1e-6 |
+      | centre-03 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s3].centreOfMassXM | fail | 1 | 1e-6 |
+      | centre-04 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.centre.buildings[id=bldg-office].storeys[id=s4].centreOfMassXM | fail | 1 | 1e-6 |
       | fail-48 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.drift.s2 | fail | 1.14285714 | 1e-6 |
       | fail-49 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.overturning | fail | 3.56044253 | 1e-6 |
-      | fail-50 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.omegaWdBeam | fail | 1.66666667 | 1e-6 |
-      | fail-51 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.noSteelClass | fail | 2 | 1e-6 |
+      | info-04 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.omegaWdBeam | info | 0 | 1e-6 |
+      | integrity-01 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.integrity.steelClass.buildings[id=bldg-office].members[id=col-c1].steelSectionClass | fail | 1 | 1e-6 |
       | fail-52 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.sys-x.qLimit | fail | 1.55555556 | 1e-6 |
       | fail-53 | shared://🚦️check-outcome/seismic-detail-fail/🔣️.json | en1998.1.bldg-office.storey.s1.planRegularity | fail | 9.0419443 | 1e-6 |
       | fail-54 | shared://🚦️check-outcome/seismic-cracked-fail/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | fail | 1.23905246 | 1e-6 |
       | fail-55 | shared://🚦️check-outcome/seismic-cracked-fail/🔣️.json | en1998.1.bldg-office.sys-x.componentCombination | fail | 1.6107682 | 1e-6 |
-      | pass-56 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.qLimit | pass | 1 | 1e-6 |
-      | pass-57 | shared://🚦️check-outcome/seismic-shear-pass/🔣️.json | en1998.3.as-1.cyclicShear | pass | 0.501490727 | 1e-6 |
+      | pass-56 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.qLimit | unverifiedBasis | 1 | 1e-6 |
+      | pass-57 | shared://🚦️check-outcome/seismic-shear-pass/🔣️.json | en1998.3.as-1.cyclicShear | unverifiedBasis | 0.501490727 | 1e-6 |
       | fail-58 | shared://🚦️check-outcome/seismic-shear-fail/🔣️.json | en1998.3.as-1.cyclicShear | fail | 1.504472180 | 1e-6 |
-      | pass-59 | shared://🚦️check-outcome/seismic-tie-slope-pass/🔣️.json | en1998.5.tb-1.tie | unverifiedBasis | 0.543353266 | 1e-6 |
+      | pass-59 | shared://🚦️check-outcome/seismic-tie-slope-pass/🔣️.json | en1998.5.tb-1.tie | unverifiedBasis | 0.5590717 | 1e-6 |
       | pass-60 | shared://🚦️check-outcome/seismic-tie-slope-pass/🔣️.json | en1998.5.tb-1.displacement | pass | 0.333333333 | 1e-6 |
-      | pass-61 | shared://🚦️check-outcome/seismic-tie-slope-pass/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0.847328895 | 1e-5 |
-      | fail-62 | shared://🚦️check-outcome/seismic-tie-slope-fail/🔣️.json | en1998.5.tb-1.tie | fail | 1.630059798 | 1e-6 |
+      | pass-61 | shared://🚦️check-outcome/seismic-tie-slope-pass/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0.86643129 | 1e-5 |
+      | fail-62 | shared://🚦️check-outcome/seismic-tie-slope-fail/🔣️.json | en1998.5.tb-1.tie | fail | 1.6772151 | 1e-6 |
       | fail-63 | shared://🚦️check-outcome/seismic-tie-slope-fail/🔣️.json | en1998.5.tb-1.displacement | fail | 1.333333333 | 1e-6 |
-      | fail-64 | shared://🚦️check-outcome/seismic-tie-slope-fail/🔣️.json | en1998.5.sl-1.slope | fail | 1.781547990 | 1e-5 |
+      | fail-64 | shared://🚦️check-outcome/seismic-tie-slope-fail/🔣️.json | en1998.5.sl-1.slope | fail | 1.83998598 | 1e-5 |
       | pass-65 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.rw-1.thrust | unverifiedBasis | 0.172574272 | 1e-6 |
       | pass-66 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.rw-1.water | unverifiedBasis | 0.05255 | 1e-6 |
       | pass-67 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.rw-2.thrust | unverifiedBasis | 0.202957301 | 1e-6 |
       | pass-68 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.rw-3.water | unverifiedBasis | 0.04905 | 1e-6 |
-      | pass-69 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.024203631 | 1e-6 |
-      | pass-70 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.fd-2.sliding | unverifiedBasis | 0.031275264 | 1e-6 |
+      | pass-69 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.0412703261 | 1e-6 |
+      | pass-70 | shared://🚦️check-outcome/seismic-walls-pass/🔣️.json | en1998.5.fd-2.sliding | unverifiedBasis | 0.053780316 | 1e-6 |
       | fail-71 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.rw-1.thrust | fail | 2.300990297 | 1e-6 |
       | fail-72 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.rw-2.thrust | fail | 1.268483131 | 1e-6 |
       | fail-73 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.rw-3.thrust | fail | 4.558552734 | 1e-6 |
       | fail-74 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.rw-3.water | fail | 1.308 | 1e-6 |
-      | fail-75 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.fd-2.sliding | fail | 2.069102315 | 1e-6 |
-      | pass-76 | shared://🚦️check-outcome/seismic-sliding-irregular-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.900017184 | 1e-6 |
-      | fail-77 | shared://🚦️check-outcome/seismic-sliding-irregular-fail/🔣️.json | en1998.5.fd-1.sliding | fail | 1.100035255 | 1e-6 |
-      | pass-78 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.tb-1.tie | unverifiedBasis | 0.724471021 | 1e-6 |
+      | fail-75 | shared://🚦️check-outcome/seismic-walls-fail/🔣️.json | en1998.5.fd-2.sliding | fail | 3.55798674 | 1e-6 |
+      | pass-76 | shared://🚦️check-outcome/seismic-sliding-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.779704878 | 1e-6 |
+      | fail-77 | shared://🚦️check-outcome/seismic-sliding-irregular-fail/🔣️.json | en1998.5.fd-1.sliding | fail | 1.14847913 | 1e-6 |
+      | pass-78 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.tb-1.tie | unverifiedBasis | 0.745428933 | 1e-6 |
       | pass-79 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.tb-1.displacement | pass | 0.333333333 | 1e-6 |
-      | pass-80 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0.838377732 | 1e-6 |
+      | pass-80 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0 | 1e-6 |
       | pass-81 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.rw-1.thrust | unverifiedBasis | 0.302733135 | 1e-6 |
       | pass-82 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.rw-1.water | unverifiedBasis | 0.044145 | 1e-6 |
-      | pass-83 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.0578759105 | 1e-6 |
-      | pass-84 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.fd-2.sliding | unverifiedBasis | 0.122791021 | 1e-6 |
-      | pass-85 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-setback.elevation.setback | pass | 0.75 | 1e-6 |
-      | pass-86 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-setback.sys-x.qLimit | pass | 0.923076923 | 1e-6 |
-      | pass-87 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-setback.sys-x.storeyForces.r3 | pass | 0.438678172 | 1e-6 |
-      | pass-88 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | pass | 0.210793071 | 1e-6 |
-      | pass-89 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-steel-hall.t1Given | pass | 0.911247374 | 1e-6 |
-      | pass-90 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-steel-hall.sys-x.qLimit | pass | 0.875 | 1e-6 |
-      | fail-91 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.tb-1.tie | fail | 2.17341306 | 1e-6 |
+      | pass-83 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.fd-1.sliding | unverifiedBasis | 0.101291578 | 1e-6 |
+      | pass-84 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.5.fd-2.sliding | unverifiedBasis | 0.219037451 | 1e-6 |
+      | pass-85 | shared://🚦️check-outcome/seismic-setback/🔣️.json | en1998.1.bldg-setback.elevation.setback | unverifiedBasis | 0.75 | 1e-6 |
+      | pass-86 | shared://🚦️check-outcome/seismic-setback/🔣️.json | en1998.1.bldg-setback.sys-x.qLimit | unverifiedBasis | 0.923076923 | 1e-6 |
+      | pass-87 | shared://🚦️check-outcome/seismic-setback/🔣️.json | en1998.1.bldg-setback.sys-x.storeyForces.r3 | unverifiedBasis | 0.570281624 | 1e-6 |
+      | pass-88 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.210793071 | 1e-6 |
+      | info-05 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-steel-hall.t1Given | info | 0 | 1e-6 |
+      | pass-90 | shared://🚦️check-outcome/seismic-showcase-pass/🔣️.json | en1998.1.bldg-steel-hall.sys-x.qLimit | unverifiedBasis | 0.875 | 1e-6 |
+      | fail-91 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.tb-1.tie | fail | 2.2362868 | 1e-6 |
       | fail-92 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.tb-1.displacement | fail | 1.33333333 | 1e-6 |
-      | fail-93 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.sl-1.slope | fail | 1.78154799 | 1e-6 |
+      | fail-93 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.sl-1.slope | fail | 1.83998598 | 1e-6 |
       | fail-94 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.rw-1.thrust | fail | 5.00652714 | 1e-6 |
       | fail-95 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.rw-1.water | fail | 3.1392 | 1e-6 |
-      | fail-96 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.fd-1.sliding | fail | 25.2951686 | 1e-6 |
+      | fail-96 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.5.fd-1.sliding | fail | 36.9725038 | 1e-6 |
       | fail-97 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.1.bldg-setback.elevation.setback | fail | 1.75 | 1e-6 |
       | fail-98 | shared://🚦️check-outcome/seismic-showcase-fail/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | fail | 2.52951686 | 1e-6 |
-      | pass-v30-1 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.planDims | pass | 0.000625 | 1e-2 |
       | pass-v30-2 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.multipleSystems | pass | 0 | 1e-2 |
-      | pass-v30-3 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.lfm | pass | 0 | 1e-2 |
+      | pass-v30-3 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.lfm | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-4 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.direction | pass | 0 | 1e-2 |
-      | pass-v30-5 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-annex.lfm | pass | 0 | 1e-2 |
-      | fail-v30-6 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.planDims | fail | 2 | 1e-2 |
+      | pass-v30-5 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-annex.lfm | unverifiedBasis | 0 | 1e-2 |
+      | integrity-02 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.integrity.plan.buildings[id=bldg-office].planWidthM | fail | 1 | 1e-6 |
       | fail-v30-7 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.multipleSystems | fail | 1 | 1e-2 |
       | fail-v30-8 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.direction | fail | 1 | 1e-2 |
       | fail-v30-9 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-y.direction | fail | 1 | 1e-2 |
       | fail-v30-10 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-annex.t1Rayleigh | fail | 1 | 1e-2 |
-      | pass-v30-11 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-annex.lfm | warning | 0 | 1e-2 |
+      | open-v30-1 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-annex.elevationRegularity.s1-s2 | unverifiedBasis | 0 | 1e-2 |
+      | open-v30-2 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-annex.storey.s1.planRegularity | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-11 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-annex.lfm | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-12 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.qDetail | pass | 0 | 1e-2 |
-      | pass-v30-13 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.minB | pass | 0.714285714 | 1e-2 |
-      | pass-v30-14 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.beamMinB | pass | 0.666666667 | 1e-2 |
-      | pass-v30-15 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.rhoPrimeAbs | pass | 0.5 | 1e-2 |
+      | pass-v30-13 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.minB | unverifiedBasis | 0.714285714 | 1e-2 |
+      | pass-v30-14 | shared://🚦️check-outcome/seismic-rich-pass/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.beamMinB | unverifiedBasis | 0.666666667 | 1e-2 |
       | fail-v30-16 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.qDetail | fail | 1 | 1e-2 |
       | fail-v30-17 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.minB | fail | 1.25 | 1e-2 |
       | fail-v30-18 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.omegaWd | fail | 12 | 1e-2 |
-      | fail-v30-19 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.col-c1.rc.rhoPrimeAbs | fail | 4.16666667 | 1e-2 |
       | fail-v30-20 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.beamMinB | fail | 1.33333333 | 1e-2 |
       | fail-v30-21 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.sys-x.member.beam-b1.rc.rhoPrime | fail | 5 | 1e-2 |
       | pass-v30-22 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.site.groundClass | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-23 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.1.bldg-office.importance | info | 0 | 1e-2 |
       | pass-v30-24 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.1.bldg-office.regularity.claim | pass | 0 | 1e-2 |
-      | pass-v30-25 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.1.bldg-office.regularity.derived | pass | 0 | 1e-2 |
+      | pass-v30-25 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.1.bldg-office.regularity.derived | unverifiedBasis | 0 | 1e-2 |
       | pass-v30-26 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.supportedBuilding | pass | 0 | 1e-2 |
-      | pass-v30-27 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.limitState | pass | 0 | 1e-2 |
-      | pass-v30-28 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.capacity | pass | 0.607084046 | 1e-2 |
+      | pass-v30-27 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.limitState | unverifiedBasis | 0 | 1e-2 |
+      | pass-v30-28 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.capacity | unverifiedBasis | 0.607084046 | 1e-2 |
       | pass-v30-29 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.3.as-1.analysisMethod | pass | 0 | 1e-2 |
-      | pass-v30-30 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.2.br-1.periodRatio | pass | 0.5 | 1e-2 |
-      | pass-v30-31 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.2.br-1.pier.pier-1.shear | unverifiedBasis | 0.759375 | 1e-2 |
-      | pass-v30-32 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.si-1.wall | pass | 0.689296636 | 1e-2 |
-      | pass-v30-33 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.si-1.anchor | pass | 0.499490316 | 1e-2 |
-      | pass-v30-34 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.tk-1.shear | pass | 0.32774112 | 1e-2 |
+      | info-06 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.2.br-1.periodRatio | info | 0 | 1e-6 |
+      | pass-v30-31 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.2.br-1.pier.pier-1.shear | unverifiedBasis | 0.7640663 | 1e-3 |
+      | pass-v30-32 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.si-1.wall | unverifiedBasis | 0.779055046 | 1e-2 |
+      | pass-v30-33 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.si-1.anchor | unverifiedBasis | 0.499490316 | 1e-2 |
+      | pass-v30-34 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.tk-1.shear | unverifiedBasis | 0.32774112 | 1e-2 |
       | pass-v30-35 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.4.tk-1.slosh | unverifiedBasis | 0.0947708885 | 1e-2 |
       | pass-v30-36 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.5.fd-1.supportedBuilding | pass | 0 | 1e-2 |
-      | pass-v30-37 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.5.fd-1.radiationDamping | pass | 0.5625 | 1e-2 |
+      | info-07 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.5.fd-1.radiationDamping | info | 0 | 1e-6 |
       | pass-v30-38 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.6.tw-1.period | info | 0 | 1e-2 |
-      | pass-v30-39 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.6.tw-1.overturning | pass | 0.648461536 | 1e-2 |
+      | pass-v30-39 | shared://🚦️check-outcome/families-pass/🔣️.json | en1998.6.tw-1.overturning | unverifiedBasis | 0.648461536 | 1e-2 |
       | fail-v30-40 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.site.groundClass | fail | 1 | 1e-2 |
       | pass-v30-41 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.site.aGr.derived | warning | 0 | 1e-2 |
-      | fail-v30-42 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.1.bldg-setback.regularity.claim | fail | 1 | 1e-2 |
+      | fail-v30-42 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.1.bldg-setback.regularity.claim | unverifiedBasis | 0 | 1e-2 |
       | fail-v30-43 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.3.as-1.capacity | fail | 1.512 | 1e-2 |
-      | fail-v30-44 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.2.br-1.pier.pier-1.shear | fail | 1.265625 | 1e-2 |
-      | fail-v30-45 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.4.si-1.wall | fail | 2.06788991 | 1e-2 |
+      | fail-v30-44 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.2.br-1.pier.pier-1.shear | fail | 1.2734438 | 1e-3 |
+      | fail-v30-45 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.4.si-1.wall | fail | 2.74160245 | 1e-2 |
       | fail-v30-46 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.4.tk-1.shear | fail | 2.46025845 | 1e-2 |
       | fail-v30-47 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.4.tk-1.slosh | fail | 1.58167224 | 1e-2 |
-      | fail-v30-48 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.5.fd-1.radiationDamping | fail | 1.125 | 1e-2 |
+      | info-08 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.5.fd-1.radiationDamping | info | 0 | 1e-6 |
       | fail-v30-49 | shared://🚦️check-outcome/families-fail/🔣️.json | en1998.6.tw-1.overturning | fail | 1.72923076 | 1e-2 |
       | fail-v30-50 | shared://🚦️check-outcome/families-en-fail/🔣️.json | en1998.site.deNaConsistencyUnderEn | fail | 1 | 1e-2 |
-      | pass-v30-51 | shared://🚦️check-outcome/families-zone0/🔣️.json | en1998.1.bldg-office.zone0 | notApplicable | 0 | 1e-2 |
-      | pass-v31-01 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.displacement | pass | 0.0344556451 | 1e-2 |
-      | pass-v31-02 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.713485494 | 1e-2 |
-      | pass-v31-03 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.350392548 | 1e-2 |
-      | pass-v31-04 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.damping | unverifiedBasis | 0.478297731 | 1e-2 |
-      | pass-v31-05 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.shear | pass | 0.279208669 | 1e-2 |
+      | hinge-01 | shared://🚦️check-outcome/families-en-fail/🔣️.json | en1998.2.br-1.pier.pier-1.shear | unverifiedBasis | 0 | 1e-6 |
+      | hinge-02 | shared://🚦️check-outcome/families-en-fail/🔣️.json | en1998.2.br-1.pier.pier-2.shear | unverifiedBasis | 0.759375 | 1e-6 |
+      | none-v30-3 | shared://🚦️check-outcome/families-zone0/🔣️.json | en1998.1.bldg-office.zone0 | notApplicable | 0 | 1e-2 |
+      | none-v30-4 | shared://🚦️check-outcome/families-zone0/🔣️.json | en1998.site.zone0 | notApplicable | 0 | 1e-2 |
+      | open-zero-01 | shared://🚦️check-outcome/seismic-zone0-unstated/🔣️.json | en1998.site.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-02 | shared://🚦️check-outcome/seismic-zone0-unstated/🔣️.json | en1998.1.bldg-office.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-03 | shared://🚦️check-outcome/seismic-zone0-reasonless/🔣️.json | en1998.site.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-04 | shared://🚦️check-outcome/seismic-zone0-reasonless/🔣️.json | en1998.1.bldg-office.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-05 | shared://🚦️check-outcome/seismic-zone0-other-annex/🔣️.json | en1998.site.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | open-zero-06 | shared://🚦️check-outcome/seismic-zone0-other-annex/🔣️.json | en1998.1.bldg-office.zone0 | unverifiedBasis | 0 | 1e-2 |
+      | fail-zero-07 | shared://🚦️check-outcome/seismic-stated-zero-fail/🔣️.json | en1998.site.aGr.derived | fail | 1 | 1e-2 |
+      | fail-zero-08 | shared://🚦️check-outcome/seismic-stated-zero-fail/🔣️.json | en1998.statedZero.1 | fail | 1 | 1e-2 |
+      | fail-zero-09 | shared://🚦️check-outcome/seismic-stated-nonzero-fail/🔣️.json | en1998.statedZero.2 | fail | 1 | 1e-2 |
+      | none-zero-10 | shared://🚦️check-outcome/seismic-stated-zero-fail/🔣️.json | en1998.site.zone0 | notApplicable | 0 | 1e-2 |
+      | fail-zero-11 | shared://🚦️check-outcome/seismic-stated-nonzero-fail/🔣️.json | en1998.statedZero.1 | fail | 1 | 1e-2 |
+      | pass-v31-01 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.displacement | unverifiedBasis | 0.050056698 | 1e-2 |
+      | pass-v31-02 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.745245946 | 1e-2 |
+      | pass-v31-03 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.335459725 | 1e-2 |
+      | pass-v31-04 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.damping | unverifiedBasis | 0.463543908 | 1e-2 |
+      | pass-v31-05 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.isolation.iso-1.shear | unverifiedBasis | 0.275141745 | 1e-2 |
       | pass-v31-06 | shared://🚦️check-outcome/isolation-pass/🔣️.json | en1998.2.br-1.base.pb-1.springs | info | 0 | 1e-2 |
-      | pass-v31-07 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.displacement | pass | 0.25076993 | 1e-2 |
-      | pass-v31-08 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.279880011 | 1e-2 |
-      | pass-v31-09 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.893239925 | 1e-2 |
+      | pass-v31-07 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.displacement | unverifiedBasis | 0.376154894 | 1e-2 |
+      | pass-v31-08 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.period | unverifiedBasis | 0.289819658 | 1e-2 |
+      | pass-v31-09 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.maxPeriod | unverifiedBasis | 0.862605394 | 1e-2 |
       | fail-v31-10 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.damping | fail | 1.02004824 | 1e-2 |
-      | pass-v31-11 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.shear | pass | 0.0625384965 | 1e-2 |
+      | pass-v31-11 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.isolation.iso-1.shear | unverifiedBasis | 0.0625384965 | 1e-2 |
       | pass-v31-12 | shared://🚦️check-outcome/isolation-fail/🔣️.json | en1998.2.br-1.base.pb-1.springs | info | 0 | 1e-2 |
       | pass-v31-13 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.layer.l1.poreRatio | info | 0 | 1e-2 |
       | pass-v31-14 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.layer.l2.poreRatio | info | 0 | 1e-2 |
-      | pass-v31-15 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.spreading | unverifiedBasis | 0 | 1e-2 |
-      | pass-v31-16 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.pile.liquefiedBuckling | unverifiedBasis | 0.0494465689 | 1e-2 |
-      | pass-v31-17 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.pile.liquefiedMoment | unverifiedBasis | 0.426511799 | 1e-2 |
+      | pass-v31-15 | shared://🚦️check-outcome/seismic-liquefied-pile/🔣️.json | en1998.5.fd-1.spreading | unverifiedBasis | 0 | 1e-2 |
+      | pass-v31-16 | shared://🚦️check-outcome/seismic-liquefied-pile/🔣️.json | en1998.5.fd-1.pile.liquefiedBuckling | unverifiedBasis | 0.0494465689 | 1e-2 |
+      | pass-v31-17 | shared://🚦️check-outcome/seismic-liquefied-pile/🔣️.json | en1998.5.fd-1.pile.liquefiedMoment | unverifiedBasis | 0.426511799 | 1e-2 |
       | pass-v31-18 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.5.fd-1.profile.shearModulus | info | 0 | 1e-2 |
       | pass-v31-19 | shared://🚦️check-outcome/hazard-pass/🔣️.json | en1998.2.br-1.base.pb-1.springs | info | 0 | 1e-2 |
       | pass-v31-20 | shared://🚦️check-outcome/hazard-fail/🔣️.json | en1998.5.fd-1.layer.l1.poreRatio | info | 0 | 1e-2 |
@@ -203,7 +222,7 @@ Feature: EN 1998 check outcome of committed documents
       | pass-v30-63 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-1.pile.length | pass | 0.492913931 | 1e-2 |
       | pass-v30-64 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-1.pile.inertial | info | 0 | 1e-2 |
       | pass-v30-65 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-1.pile.kinematic | info | 0 | 1e-2 |
-      | pass-v30-66 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-1.pile.moment | pass | 0.258038968 | 1e-2 |
+      | pass-v30-66 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-1.pile.moment | unverifiedBasis | 0.258038968 | 1e-2 |
       | pass-v30-67 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-2.liquefaction | unverifiedBasis | 0.607394295 | 1e-2 |
       | pass-v30-68 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-2.liquefaction.youd | info | 0 | 1e-2 |
       | pass-v30-69 | shared://🚦️check-outcome/geotechnics-pass/🔣️.json | en1998.5.fd-2.liquefaction.screen | info | 0 | 1e-2 |
@@ -225,10 +244,10 @@ Feature: EN 1998 check outcome of committed documents
       | fail-v30-85 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.layer.l3.liquefaction | fail | 1.12197588 | 1e-2 |
       | pass-v30-86 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.layer.l4.liquefaction | unverifiedBasis | 1.25e-09 | 1e-2 |
       | pass-v30-87 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.profile.liquefaction | info | 0 | 1e-2 |
-      | fail-v30-88 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.length | fail | 1.26749297 | 1e-2 |
+      | model-01 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.length | unverifiedBasis | 0 | 1e-6 |
       | pass-v30-89 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.inertial | info | 0 | 1e-2 |
       | pass-v30-90 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.kinematic | info | 0 | 1e-2 |
-      | pass-v30-91 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.moment | pass | 0.908786052 | 1e-2 |
+      | model-02 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-1.pile.moment | unverifiedBasis | 0 | 1e-6 |
       | pass-v30-92 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.liquefaction | unverifiedBasis | 0.75747177 | 1e-2 |
       | pass-v30-93 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.liquefaction.youd | info | 0 | 1e-2 |
       | pass-v30-94 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.liquefaction.screen | info | 0 | 1e-2 |
@@ -238,3 +257,107 @@ Feature: EN 1998 check outcome of committed documents
       | pass-v30-98 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.pile.length | pass | 0.593969728 | 1e-2 |
       | pass-v30-99 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.pile.inertial | info | 0 | 1e-2 |
       | fail-v30-100 | shared://🚦️check-outcome/geotechnics-fail/🔣️.json | en1998.5.fd-2.pile.moment | fail | 2.13340543 | 1e-2 |
+      | pass-design-01 | shared://🚦️check-outcome/seismic-sliding-pass/🔣️.json | en1998.5.fd-2.bearing | unverifiedBasis | 0.13889489 | 1e-6 |
+      | pass-design-02 | shared://🚦️check-outcome/seismic-sliding-pass/🔣️.json | en1998.2.br-1.totalShear | unverifiedBasis | 0.110166072 | 1e-6 |
+      | fail-design-03 | shared://🚦️check-outcome/seismic-design-effects-fail/🔣️.json | en1998.4.si-1.wall | fail | 1.50491257 | 1e-6 |
+      | fail-design-04 | shared://🚦️check-outcome/seismic-design-effects-fail/🔣️.json | en1998.5.fd-2.sliding | fail | 1.54720381 | 1e-6 |
+      | fail-design-05 | shared://🚦️check-outcome/seismic-design-effects-fail/🔣️.json | en1998.5.fd-2.bearing | fail | 1.09690833 | 1e-6 |
+      | fail-design-06 | shared://🚦️check-outcome/seismic-design-effects-fail/🔣️.json | en1998.2.br-1.totalShear | fail | 1.03484568 | 1e-6 |
+      | fail-design-07 | shared://🚦️check-outcome/seismic-design-effects-fail/🔣️.json | en1998.2.isolation.iso-1.displacement | fail | 1.25048674 | 1e-6 |
+      | fail-pattern-01 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.1.bldg-annex.sys-x.baseShear | fail | 1.01363572 | 1e-6 |
+      | fail-pattern-02 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.1.bldg-annex.sys-x.drift.s1 | fail | 1.14285714 | 1e-6 |
+      | fail-pattern-03 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.1.bldg-office.nonstructural.force | fail | 1.20105472 | 1e-6 |
+      | fail-pattern-04 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.1.bldg-annex.nonstructural.importance | fail | 1.25 | 1e-6 |
+      | fail-pattern-05 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.3.as-1.capacity | fail | 1.19942188 | 1e-6 |
+      | fail-pattern-06 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.5.fd-2.sliding | fail | 1.2239677 | 1e-6 |
+      | fail-pattern-07 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.5.fd-2.bearing | fail | 1.14559813 | 1e-6 |
+      | fail-pattern-08 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.2.isolation.iso-1.displacement | fail | 1.1262662 | 1e-6 |
+      | fail-pattern-09 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.integrity.category.bridges[id=br-1].variables[id=br-q1].category | fail | 1 | 1e-6 |
+      | fail-pattern-10 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.3.as-1.cyclicShear | fail | 1.09993633 | 1e-6 |
+      | fail-pattern-11 | shared://🚦️check-outcome/seismic-combination-patterns-fail/🔣️.json | en1998.1.bldg-office.joint.gap | fail | 1.0854822 | 1e-6 |
+      | pass-route-1 | shared://🧬️mutations/✏️change-silo-content-qk-n/✅apply/🔣️.before.json | en1998.4.si-1.wall | unverifiedBasis | 0.732227829 | 1e-6 |
+      | pass-route-2 | shared://🧬️mutations/✏️change-silo-content-qk-n/✅apply/🔣️.before.json | en1998.4.si-1.anchor | unverifiedBasis | 0.41624193 | 1e-6 |
+      | fail-route-3 | shared://🧬️mutations/✏️change-silo-content-qk-n/✅apply/🔣️.after.json | en1998.4.si-1.wall | fail | 1.62136162 | 1e-6 |
+      | pass-route-4 | shared://🧬️mutations/✏️change-silo-content-qk-n/✅apply/🔣️.after.json | en1998.4.si-1.anchor | unverifiedBasis | 0.921678559 | 1e-6 |
+      | missing-01 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-office.joint.gap | unverifiedBasis | 0 | 1e-6 |
+      | missing-02 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-office.nonstructural.force | fail | 1 | 1e-6 |
+      | missing-03 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-office.capacityDesign.nodes | notApplicable | 0 | 1e-6 |
+      | missing-04 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-office.sys-x.drift.s1 | fail | 1 | 1e-6 |
+      | missing-05 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-office.sys-x.pdelta.s1 | fail | 1 | 1e-6 |
+      | missing-06 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-annex.nonstructural.force | notApplicable | 0 | 1e-6 |
+      | missing-07 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-annex.capacityDesign.nodes | unverifiedBasis | 0 | 1e-6 |
+      | missing-08 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-annex.sys-x.baseShear | fail | 1 | 1e-6 |
+      | missing-09 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.1.bldg-annex.sys-y.baseShear | fail | 1 | 1e-6 |
+      | missing-10 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.liquefaction | fail | 1 | 1e-6 |
+      | missing-11 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.annexF | fail | 1 | 1e-6 |
+      | missing-12 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.pile.moment | fail | 1 | 1e-6 |
+      | missing-13 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.profile.liquefaction | fail | 1 | 1e-6 |
+      | missing-14 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.profile.siteResponse | notApplicable | 0 | 1e-6 |
+      | missing-15 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.bearing | fail | 1 | 1e-6 |
+      | missing-16 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.5.fd-1.sliding | fail | 1 | 1e-6 |
+      | missing-17 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.2.br-1.pier.shear | fail | 1 | 1e-6 |
+      | missing-18 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.2.br-1.totalShear | fail | 1 | 1e-6 |
+      | missing-19 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.3.as-1.cyclicShear | fail | 1 | 1e-6 |
+      | missing-20 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.4.si-1.wall | fail | 1 | 1e-6 |
+      | missing-21 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.4.si-1.anchor | fail | 1 | 1e-6 |
+      | missing-22 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.4.tk-1.shear | fail | 1 | 1e-6 |
+      | missing-23 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.6.tw-1.overturning | fail | 1 | 1e-6 |
+      | forgotten-01 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.storey.s1.planRegularity | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-02 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.elevationRegularity.s1-s2 | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-03 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.sys-x.drift.s1 | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-04 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.nonstructural.force | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-05 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.joint.gap | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-06 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-masonry-house.sys-x.torsion | info | 0 | 1e-6 |
+      | forgotten-07 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-masonry-house.sys-x.storeyForces.m1 | unverifiedBasis | 0 | 1e-6 |
+      | eccentricity-01 | shared://🚦️check-outcome/seismic-larger-eccentricity/🔣️.json | en1998.1.bldg-office.sys-x.torsion | info | 0 | 1e-6 |
+      | eccentricity-02 | shared://🚦️check-outcome/seismic-larger-eccentricity/🔣️.json | en1998.1.bldg-office.sys-x.storeyForces.s2 | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-08 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.capacityDesign.joint.joint-1 | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-09 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.region.cr-1.length | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-10 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.1.bldg-office.region.cr-1.hoopDiameter | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-11 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.4.si-1.wall | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-12 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.4.si-1.anchor | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-13 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.4.tk-1.shear | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-14 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.5.rw-1.thrust | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-15 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-16 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.5.tb-1.displacement | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-17 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.2.br-1.pier.pier-1.shear | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-18 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.4.tk-1.pressure | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-19 | shared://🚦️check-outcome/seismic-forgotten-entries/🔣️.json | en1998.4.tk-1.slosh | unverifiedBasis | 0 | 1e-6 |
+      | forgotten-20 | shared://🚦️check-outcome/isolation-forgotten-resistance/🔣️.json | en1998.2.isolation.iso-1.shear | unverifiedBasis | 0 | 1e-6 |
+      | open-01 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.5.fd-1.layer.l1.poreRatio | info | 0 | 1e-6 |
+      | open-02 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.5.fd-1.layer.l1.liquefaction | unverifiedBasis | 0.351241851 | 1e-6 |
+      | open-03 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.1.bldg-office.joint.gap | unverifiedBasis | 0 | 1e-6 |
+      | open-04 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.5.fd-1.layer.l0.liquefaction | notApplicable | 0 | 1e-6 |
+      | open-05 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.5.fd-1.layer.l2.liquefaction | unverifiedBasis | 0 | 1e-6 |
+      | open-06 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.3.as-1.chordRotation | unverifiedBasis | 0 | 1e-6 |
+      | open-07 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.3.as-1.cyclicShear | unverifiedBasis | 0 | 1e-6 |
+      | open-08 | shared://🚦️check-outcome/seismic-open-inputs/🔣️.json | en1998.5.tb-1.displacement | unverifiedBasis | 0 | 1e-6 |
+      | bound-01 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.foundations[id=fd-1].pileAxialLoadN | fail | 1 | 1e-6 |
+      | bound-02 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].heightM | fail | 1 | 1e-6 |
+      | bound-03 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].sections[id=lower].topM | fail | 1 | 1e-6 |
+      | bound-04 | shared://🚦️check-outcome/seismic-missing-inputs/🔣️.json | en1998.integrity.bound.tankShellAssessments[id=shell-1].sections[id=lower].thicknessM | fail | 1 | 1e-6 |
+      | declared-01 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-office.regularity.claim | unverifiedBasis | 0 | 1e-6 |
+      | declared-02 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-office.lfm | notApplicable | 0 | 1e-6 |
+      | declared-03 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-steel-hall.regularity.claim | unverifiedBasis | 0 | 1e-6 |
+      | declared-04 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-steel-hall.sys-x.torsion | info | 0 | 1e-6 |
+      | declared-05 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-masonry-house.regularity.claim | fail | 1 | 1e-6 |
+      | declared-06 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-masonry-house.lfm | fail | 1 | 1e-6 |
+      | declared-07 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-timber-hall.regularity.claim | fail | 1 | 1e-6 |
+      | declared-08 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.1.bldg-timber-hall.sys-x.torsion | info | 0 | 1e-6 |
+      | declared-09 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.3.as-1.chordRotation | fail | 1.0666666667 | 1e-6 |
+      | declared-10 | shared://🚦️check-outcome/seismic-declared-methods/🔣️.json | en1998.3.as-2.chordRotation | unverifiedBasis | 0.6666666667 | 1e-6 |
+      | unsafe-01 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.sys-x.diaphragm.dia-1.chord | unverifiedBasis | 0.330953664 | 1e-6 |
+      | unsafe-02 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.sys-y.diaphragm.dia-1.chord | fail | 2.02868231 | 1e-6 |
+      | unsafe-03 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.sys-x.baseShear | unverifiedBasis | 0.105 | 1e-6 |
+      | unsafe-04 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.sys-y.baseShear | unverifiedBasis | 0.286057692 | 1e-6 |
+      | unsafe-05 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.region.cr-1.confinement | fail | 1.14917532 | 1e-6 |
+      | unsafe-06 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.joint.gap | pass | 0.519187399 | 1e-6 |
+      | unsafe-07 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-office.nonstructural.force | unverifiedBasis | 0.163158215 | 1e-6 |
+      | unsafe-08 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.1.bldg-steel-hall.sys-x.member.col-st1.steel.class | fail | 1 | 1e-6 |
+      | unsafe-09 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.4.si-1.wall | fail | 1.03874006 | 1e-6 |
+      | unsafe-10 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.5.tb-1.tie | unverifiedBasis | 0.745428933 | 1e-6 |
+      | unsafe-11 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.5.sl-1.slope | fail | 1.03307726 | 1e-5 |
+      | unsafe-12 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.5.rw-1.thrust | unverifiedBasis | 0.290739663 | 1e-6 |
+      | unsafe-13 | shared://🚦️check-outcome/seismic-unsafe-patterns-fail/🔣️.json | en1998.2.br-1.vertical | unverifiedBasis | 0 | 1e-6 |
+      | unsafe-14 | shared://🚦️check-outcome/seismic-structure-fail/🔣️.json | en1998.1.bldg-office.unbraced.y | unverifiedBasis | 0 | 1e-6 |
+      | unsafe-15 | shared://🚦️check-outcome/seismic-slope-soft-layer-pass/🔣️.json | en1998.5.sl-1.slope | unverifiedBasis | 0 | 1e-6 |

@@ -36,12 +36,85 @@ use semio_ui_contract::*;
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub enum HostEffectOwner { Independent, Mounted { origin:Option<semio_framework::kernel::MountedUiActionOrigin>, operation:u64, generation:u64, instance:u32 } }
 semio_framework_value::artifact_retire_leaf!(HostEffectOwner);
+/// 🧾️ Scheduler-issued identity for one paid effect publication.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct HostEffectIssuance { pub sequence:u32, pub attempt:u8 }
+semio_framework_value::artifact_retire_leaf!(HostEffectIssuance);
+/// 🪪️ Scheduler-issued identity bound to one queued file-open request.
+#[derive(Clone,Copy,Debug,PartialEq,Eq)]
+pub struct MountedFileOpenPublicationIdentity { pub instance:u32, pub operation:u64, pub generation:u64, pub sequence:u32, pub attempt:u8, pub request:u64 }
+
 /// 📨️ A queued effect and the operation that produced it.
 #[derive(Debug,semio_framework_value::RetireOwned)]
 #[value(crate="::semio_framework_value")]
-pub struct OwnedHostEffect { pub effect:Effect, pub owner:HostEffectOwner }
+pub struct OwnedHostEffect { pub effect:Effect, pub owner:HostEffectOwner, pub issuance:Option<HostEffectIssuance> }
 impl OwnedHostEffect {
- pub fn independent(effect:Effect)->Self{Self{effect,owner:HostEffectOwner::Independent}}
+ pub fn independent(effect:Effect)->Self{Self{effect,owner:HostEffectOwner::Independent,issuance:None}}
+ /// 🎫️ Returns only a mounted effect publication identity.
+ pub fn mounted_publication_identity(&self)->Option<(u32,u64,u64,u32,u8)>{
+  let HostEffectOwner::Mounted{instance,operation,generation,..}=self.owner else{return None};let issuance=self.issuance?;Some((instance,operation,generation,issuance.sequence,issuance.attempt))
+ }
+ /// 📎️ Binds the scheduler publication identity to the request in the same file-open effect.
+ pub fn mounted_file_open_publication_identity(&self)->Option<MountedFileOpenPublicationIdentity>{
+  let Effect::RequestFileOpen{req,..}=&self.effect else{return None};
+  let (instance,operation,generation,sequence,attempt)=self.mounted_publication_identity()?;
+  Some(MountedFileOpenPublicationIdentity{instance,operation,generation,sequence,attempt,request:req.0})
+ }
+ /// 🪪️ Borrows scheduler-owned mounted action custody for this exact queued effect.
+ pub fn mounted_action_custody(&self)->Option<(semio_framework::kernel::MountedUiActionOrigin,u64,u64,u32)>{
+  match self.owner{HostEffectOwner::Mounted{origin:Some(origin),operation,generation,instance}=>Some((origin,operation,generation,instance)),_=>None}
+ }
+}
+
+#[cfg(test)]
+mod mounted_effect_custody_tests {
+ use super::*;
+ #[test]
+ fn scheduler_effect_publication_identity_is_exact() {
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("mounted-effect-issuance.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap() {
+   let mounted=row["owner"]=="mounted";
+   let owner=if mounted {HostEffectOwner::Mounted{origin:None,operation:42,generation:3,instance:7}} else {HostEffectOwner::Independent};
+   let sequence=row["sequence"].as_u64().unwrap() as u32;let attempt=row["attempt"].as_u64().unwrap() as u8;
+   let effect=OwnedHostEffect{effect:Effect::Notify{message:String::new()},owner,issuance:mounted.then_some(HostEffectIssuance{sequence,attempt})};
+   let identity=effect.mounted_publication_identity();assert_eq!(identity.is_some(),row["expected"].as_bool().unwrap());
+   if mounted {assert_eq!(identity,Some((7,42,3,sequence,attempt)));}
+  }
+ }
+ #[test]
+ fn mounted_file_open_identity_binds_actual_request_and_issuance() {
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("mounted-file-open-issuance.json")).unwrap();
+  let n=|key:&str|fixture[key].as_u64().unwrap();
+  for row in fixture["cases"].as_array().unwrap() {
+   let request=row["request"].as_u64().unwrap();
+   let effect=if row["picker"].as_bool().unwrap() {Effect::RequestFileOpen{req:semio_framework::kernel::RequestId(request),accept:String::new(),read_as:None,import_action:String::new(),multiple:false,args:None,max_file_bytes:None}} else {Effect::Notify{message:String::new()}};
+   let owner=if row["mounted"].as_bool().unwrap() {HostEffectOwner::Mounted{origin:None,instance:n("instance") as u32,operation:n("operation"),generation:n("generation")}} else {HostEffectOwner::Independent};
+   let issuance=row["issued"].as_bool().unwrap().then_some(HostEffectIssuance{sequence:n("sequence") as u32,attempt:n("attempt") as u8});
+   let identity=OwnedHostEffect{effect,owner,issuance}.mounted_file_open_publication_identity();
+   assert_eq!(identity.is_some(),row["expected"].as_bool().unwrap(),"{}",row["name"]);
+   if let Some(identity)=identity {assert_eq!((identity.instance,identity.operation,identity.generation,identity.sequence,identity.attempt,identity.request),(n("instance") as u32,n("operation"),n("generation"),n("sequence") as u32,n("attempt") as u8,request));}
+  }
+ }
+ #[test]
+ fn range_claim_does_not_create_scheduler_issuance() {
+  let range=||Effect::CurrentByteRange{req:semio_framework::kernel::RequestId(11),operation:42,generation:3,revision:[1;32],url:"semio-blob:test".into(),offset:0,length:1};
+  let unowned=OwnedHostEffect::independent(range());
+  assert_eq!(unowned.mounted_publication_identity(),None);
+  let unissued=OwnedHostEffect{effect:range(),owner:HostEffectOwner::Mounted{origin:None,instance:7,operation:42,generation:3},issuance:None};
+  assert_eq!(unissued.mounted_publication_identity(),None);
+ }
+ #[test]
+ fn only_scheduler_owned_action_exposes_custody() {
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("mounted-picker-owner.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap() {
+   let origin=semio_framework::kernel::MountedUiActionOrigin{activation_generation:5,action_sequence:9};
+   let owner=if row["owner"]=="independent" {HostEffectOwner::Independent} else {HostEffectOwner::Mounted{origin:row["origin"].as_bool().unwrap().then_some(origin),operation:42,generation:3,instance:7}};
+   let effect=OwnedHostEffect{effect:Effect::Notify{message:String::new()},owner,issuance:None};
+   let custody=effect.mounted_action_custody();
+   assert_eq!(custody.is_some(),row["expected"].as_bool().unwrap());
+   if let Some((actual,operation,generation,instance))=custody {assert_eq!((actual,operation,generation,instance),(origin,42,3,7));}
+  }
+ }
 }
 
 /// 🪂️ Pending reserved work: the reserved commits, render trees, configuration commands and their failure custody.

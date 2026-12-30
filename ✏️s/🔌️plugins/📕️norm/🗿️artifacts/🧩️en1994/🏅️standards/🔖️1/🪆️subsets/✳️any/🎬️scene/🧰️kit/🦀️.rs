@@ -2,12 +2,61 @@
 
 use super::*;
 use scene::*;
-pub use scene::projection_kit::{self, base_id, loc, v3, add, mul, entity_ref, polyline, envelope, field_along, clause_of, tone_of, utilisation_words, check_with, binding_of_subject as binding, worst_of_subject as worst};
+pub use scene::projection_kit::{self, base_id, loc, v3, add, mul, entity_ref, polyline, envelope, field_along, clause_of, tone_of, utilisation_words, check_with, binding_at_ratio, binding_of_subject as binding, worst_of_subject as worst};
 use scene::projection::{Fragment, Part};
 use std::collections::BTreeSet;
 
 /// 🔩 Upper bound of the shear studs a beam drawing and its stud handles resolve.
 pub const MAX_STUDS_DRAWN: usize = 2000;
+
+/// 🛣️ Upper bound of the lanes whose width a bridge girder drawing shows.
+pub const MAX_LANES_DRAWN: usize = 12;
+
+/// 🔢️ What a text about `total` parts adds when only `drawn` of them are drawn, in English and German; empty when all are.
+pub fn shown_of(drawn: usize, total: usize) -> (String, String) {
+    if drawn >= total { Default::default() } else { (format!(", shows {drawn} of {total}"), format!(", zeigt {drawn} von {total}")) }
+}
+
+/// ✂️ At most [`MAX_STUDS_DRAWN`] of `rows`, evenly spread over all of them, and what the title adds then.
+pub fn spread<T>(rows: Vec<T>) -> (Vec<T>, (String, String)) {
+    let total = rows.len();
+    let shown: Vec<T> = rows.into_iter().step_by(total.div_ceil(MAX_STUDS_DRAWN).max(1)).collect();
+    let note = shown_of(shown.len(), total);
+    (shown, note)
+}
+
+/// 🪢️ The bars a drawing shows for an entered spacing: every bar up to [`Self::LIMIT`], beyond it fewer bars spread over the same length, never further apart than that length, and without a usable spacing bars at [`Self::ASSUMED_SPACING_M`] that the text calls an assumption.
+pub struct BarRow {
+    pub entered_m: Option<f64>,
+    pub total: usize,
+    pub drawn: usize,
+    pub spacing_m: f64,
+}
+
+impl BarRow {
+    pub const LIMIT: usize = 400;
+    pub const ASSUMED_SPACING_M: f64 = 0.15;
+
+    /// 📏️ The row over `length_m`, with a bar at both ends when `closed` and at least `least` bars.
+    pub fn over(length_m: f64, spacing_m: f64, closed: bool, least: usize) -> Self {
+        let entered_m = (spacing_m.is_finite() && spacing_m > 0.0).then_some(spacing_m);
+        let spacing = entered_m.unwrap_or(Self::ASSUMED_SPACING_M);
+        let total = ((length_m / spacing + 1e-9).floor() as usize).saturating_add(usize::from(closed)).max(least);
+        let drawn = total.min(Self::LIMIT);
+        Self { entered_m, total, drawn, spacing_m: if drawn == total { spacing.min(length_m) } else { length_m / drawn as f64 } }
+    }
+
+    /// 〰️ The length between the first and the last drawn bar.
+    pub fn reach_m(&self) -> f64 {
+        (self.drawn - 1) as f64 * self.spacing_m
+    }
+
+    /// ⚪️ The diameter that gives `area_per_m`, and the one drawn, which stays visible.
+    pub fn diameters_m(&self, area_per_m: f64) -> (f64, f64) {
+        let exact = (4.0 * area_per_m.max(0.0) * self.entered_m.unwrap_or(Self::ASSUMED_SPACING_M) / std::f64::consts::PI).sqrt();
+        (exact, exact.clamp(0.006, 0.025))
+    }
+}
 pub const LAYER_MODE_BUCKLING: &str = "mode-buckling";
 pub const LAYER_MODE_LTB: &str = "mode-ltb";
 pub const LAYER_STEEL: &str = "steel";
@@ -27,7 +76,7 @@ pub const LAYER_CASES: &str = "cases";
 const LAYERS: [(&str, &str, &str); 15] = [
     (LAYER_CASES, "Design cases", "Bemessungsfälle"),
     (LAYER_FIELDS, "Temperature and crack-width fields", "Temperatur- und Rissbreitenfelder"),
-    (LAYER_SLIP, "Interface slip arrows", "Fugenschlupf-Pfeile"),
+    (LAYER_SLIP, "Interface slip arrows (information)", "Fugenschlupf-Pfeile (Information)"),
     (LAYER_STEEL, "Steel sections", "Stahlprofile"),
     (LAYER_SLAB, "Concrete slabs", "Betongurte"),
     (LAYER_SHEETING, "Profiled sheeting", "Profilbleche"),
@@ -129,20 +178,6 @@ pub fn v2(x: f64, y: f64) -> Vec2 {
 
 pub fn rect(x0: f64, x1: f64, y0: f64, y1: f64) -> Polygon2 {
     Polygon2::solid(vec![v2(x0, y0), v2(x1, y0), v2(x1, y1), v2(x0, y1)])
-}
-
-/// 🔁️ A binding scaled to a share of its governing ratio (the shear-flow indicator of one stud zone).
-pub fn scaled(binding: &Option<UtilisationBinding>, share: f64) -> Option<UtilisationBinding> {
-    binding.as_ref().map(|b| {
-        let ratio = b.ratio * share;
-        let status = match b.status {
-            scene::CheckStatus::NotApplicable => b.status,
-            _ if !scene::norm::within_limit(ratio) => scene::CheckStatus::Fail,
-            _ if ratio > 0.8 => scene::CheckStatus::Warning,
-            _ => scene::CheckStatus::Pass,
-        };
-        UtilisationBinding { check_id: b.check_id.clone(), ratio, status, per_station: None, stale: b.stale }
-    })
 }
 
 /// 🧱️ Everything one scene entity needs before sealing.
@@ -329,16 +364,16 @@ pub fn entities_of(document: &model::En1994Snapshot) -> Vec<EntityRef> {
     [of("beams", document.beams.iter().map(|e| e.id.as_str()).collect()), of("columns", document.columns.iter().map(|e| e.id.as_str()).collect()), of("slabs", document.slabs.iter().map(|e| e.id.as_str()).collect()), of("cases", document.cases.iter().filter(|e| declared(e)).map(|e| e.id.as_str()).collect())].concat()
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends, the description and the mode track.
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation legend, the role legend when a drawn part has a role it names, the description and the mode track.
 pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     let fields = std::mem::take(&mut scene.legends);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation, shear flow and interface slip", "Ausnutzung, Schubfluss und Fugenschlupf")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation and shear flow", "Ausnutzung und Schubfluss"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
 }

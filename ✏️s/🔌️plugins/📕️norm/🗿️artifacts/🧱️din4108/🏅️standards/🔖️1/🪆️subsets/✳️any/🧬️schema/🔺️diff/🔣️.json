@@ -1,14 +1,20 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/diff.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/diff.json",
   "title": "Din4108Diff",
   "type": "object",
   "additionalProperties": false,
+  "required": [
+    "zones",
+    "elements",
+    "thermalBridges",
+    "cases"
+  ],
   "properties": {
     "climateZone": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/climateZone"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/climateZone"
         },
         {
           "type": "null"
@@ -19,7 +25,7 @@
     "usage": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/usage"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/usage"
         },
         {
           "type": "null"
@@ -30,7 +36,7 @@
     "tIntC": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/tIntC"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/tIntC"
         },
         {
           "type": "null"
@@ -41,7 +47,7 @@
     "rhInt": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/rhInt"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/rhInt"
         },
         {
           "type": "null"
@@ -52,7 +58,7 @@
     "hasMechanicalVentilation": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/hasMechanicalVentilation"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/hasMechanicalVentilation"
         },
         {
           "type": "null"
@@ -63,7 +69,7 @@
     "airtightnessN50": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/airtightnessN50"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/airtightnessN50"
         },
         {
           "type": "null"
@@ -74,7 +80,7 @@
     "bb2DetailsConform": {
       "anyOf": [
         {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/properties/bb2DetailsConform"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/properties/bb2DetailsConform"
         },
         {
           "type": "null"
@@ -118,6 +124,12 @@
     "Din4108WindowDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -177,7 +189,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/ZoneWindow"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/ZoneWindow"
         }
       }
     },
@@ -280,6 +292,12 @@
     "Din4108LayerDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -339,7 +357,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/LayerDocument"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/LayerDocument"
         }
       }
     },
@@ -492,7 +510,7 @@
             {
               "type": "array",
               "items": {
-                "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/LayerSegment"
+                "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/LayerSegment"
               }
             },
             {
@@ -505,6 +523,12 @@
     "Din4108ZoneDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -564,7 +588,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/ThermalZone"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/ThermalZone"
         }
       }
     },
@@ -611,6 +635,9 @@
     "Din4108ZonePatch": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "windows"
+      ],
       "properties": {
         "floorAreaM2": {
           "anyOf": [
@@ -650,6 +677,12 @@
     "Din4108ElementDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -709,7 +742,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/EnvelopeElement"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/EnvelopeElement"
         }
       }
     },
@@ -756,6 +789,9 @@
     "Din4108ElementPatch": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "layers"
+      ],
       "properties": {
         "kind": {
           "anyOf": [
@@ -855,6 +891,12 @@
     "Din4108ThermalBridgeDelta": {
       "type": "object",
       "additionalProperties": false,
+      "required": [
+        "removed",
+        "inserted",
+        "moved",
+        "modified"
+      ],
       "properties": {
         "removed": {
           "type": "array",
@@ -914,7 +956,7 @@
           "maximum": 4294967295
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/ThermalBridge"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/ThermalBridge"
         }
       }
     },
@@ -1002,7 +1044,7 @@
         "value": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseNumber/properties/value"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseNumber/properties/value"
             },
             {
               "type": "null"
@@ -1051,7 +1093,7 @@
           "minimum": 0
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseNumber"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseNumber"
         }
       },
       "x-semio-formats": [
@@ -1156,7 +1198,7 @@
         "value": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseText/properties/value"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseText/properties/value"
             },
             {
               "type": "null"
@@ -1205,7 +1247,7 @@
           "minimum": 0
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseText"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseText"
         }
       },
       "x-semio-formats": [
@@ -1310,7 +1352,7 @@
         "labelEn": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseRow/properties/labelEn"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseRow/properties/labelEn"
             },
             {
               "type": "null"
@@ -1320,7 +1362,7 @@
         "labelDe": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseRow/properties/labelDe"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseRow/properties/labelDe"
             },
             {
               "type": "null"
@@ -1330,7 +1372,7 @@
         "entryId": {
           "anyOf": [
             {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseRow/properties/entryId"
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseRow/properties/entryId"
             },
             {
               "type": "null"
@@ -1385,7 +1427,7 @@
           "minimum": 0
         },
         "row": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/snapshot.json#/$defs/CaseRow"
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/snapshot.json#/$defs/CaseRow"
         }
       },
       "x-semio-formats": [

@@ -1,0 +1,155 @@
+*** Begin Patch
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs
+@@
+     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
++
++    /// 📌️ The panel body whose completed mounted publication still owes a refresh.
++    fn mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32) -> Option<&'static str> { None }
++
++    /// 📬️ Acknowledges the named panel debt after its scope enters the host outbox.
++    fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel_body: &'static str) -> bool { false }
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🎛️artifact-app-trait/🦀️.rs
+@@
+     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
++
++    /// 📌️ The panel body whose completed mounted publication still owes a refresh.
++    fn mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32) -> Option<&'static str> { None }
++
++    /// 📬️ Acknowledges the named panel debt after its scope enters the host outbox.
++    fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel_body: &'static str) -> bool { false }
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🖊️editor-app/🦀️.rs
+@@
+     fn take_mounted_ui_refresh(instance_id: u32) -> bool { E::take_mounted_ui_refresh(instance_id) }
++    fn mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32) -> Option<&'static str> { E::mounted_ui_refresh_panel(owner, instance_id) }
++    fn take_mounted_ui_refresh_panel(owner: &ArtifactInstanceOperationOwnerHandle, instance_id: u32, panel_body: &'static str) -> bool { E::take_mounted_ui_refresh_panel(owner, instance_id, panel_body) }
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🦀️.rs
+@@
+ use crate::render_bundle::RenderCtx;
++
++#[path = "📌️scoped/🦀️.rs"]
++mod scoped;
++use scoped::admit_mounted_panel_refresh;
+@@
+ mod mounted_refresh_tests {
+     use super::*;
++
++    #[test]
++    fn scoped_mounted_refresh_matches_the_shared_cases() {
++        use semio_framework::kernel::UiDirtyScope;
++        for line in include_str!("🧪️tests/📌️scoped.csv").lines().skip(1) {
++            let row: Vec<_> = line.split(',').collect();
++            let pending = (row[0] == "true").then_some("raster.play.layers");
++            let acknowledgements = std::cell::Cell::new(0);
++            let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(row[2].parse().unwrap());
++            let panel = |key: &str| UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![key.into()], utilities: false, tools: false, engagements: false, measures: false, labels: false };
++            match row[3] { "panel" => outbox.push(panel("raster.play.layers")).unwrap(), "other" => outbox.push(panel("other")).unwrap(), "full" => outbox.push(UiDirtyScope::Full).unwrap(), "empty" => {}, _ => panic!("invalid fixture") }
++            let admitted = admit_mounted_panel_refresh(pending, row[1] == "true", &mut outbox, |_| acknowledgements.set(acknowledgements.get() + 1));
++            assert_eq!(admitted, row[4] == "true", "{line}");
++            assert_eq!(acknowledgements.get(), usize::from(row[5] == "true"), "{line}");
++            let output = match outbox.pop() { None => "empty", Some(UiDirtyScope::Full) => "full", Some(UiDirtyScope::Partial { panel_bodies, .. }) if panel_bodies == ["raster.play.layers"] => "panel", Some(UiDirtyScope::Partial { .. }) => "other", _ => panic!("unexpected scope") };
++            assert_eq!(output, row[6], "{line}");
++            assert!(outbox.pop().is_none(), "{line}");
++        }
++    }
++
++    #[test]
++    fn scoped_refresh_retries_without_losing_or_reacknowledging_the_debt() {
++        use semio_framework::kernel::UiDirtyScope;
++        let pending = std::cell::Cell::new(Some("raster.play.layers"));
++        let acknowledgements = std::cell::Cell::new(0);
++        let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(1);
++        outbox.push(UiDirtyScope::None).unwrap();
++        let acknowledge = |key| { assert_eq!(pending.replace(None), Some(key)); acknowledgements.set(acknowledgements.get() + 1); };
++        assert!(!admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
++        assert_eq!(pending.get(), Some("raster.play.layers"));
++        assert_eq!(outbox.pop(), Some(UiDirtyScope::None));
++        assert!(!admit_mounted_panel_refresh(pending.get(), true, &mut outbox, acknowledge));
++        assert!(outbox.pop().is_none());
++        assert!(admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
++        assert!(outbox.pop().unwrap().wants_panel_body("raster.play.layers"));
++        assert!(admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
++        assert_eq!(acknowledgements.get(), 1);
++        assert!(outbox.pop().is_none());
++    }
+@@
+         if !admit_mounted_refresh(refresh_pending, &mut self.tools.typed_ui_outbox, || { A::take_mounted_ui_refresh(render_operation.app_instance_id); }) || refresh_pending { return Ok(None); }
++        let owner = &self.tools.instance_operation_owner;
++        let panel = A::mounted_ui_refresh_panel(owner, render_operation.app_instance_id);
++        if !admit_mounted_panel_refresh(panel, cx.is_cancelled(), &mut self.tools.typed_ui_outbox, |panel| { A::take_mounted_ui_refresh_panel(owner, render_operation.app_instance_id, panel); }) || panel.is_some() { return Ok(None); }
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/📌️scoped/🦀️.rs
++//! 📌️ Admission of a mounted panel refresh into the instance's bounded host outbox.
++
++pub(super) fn admit_mounted_panel_refresh(panel: Option<&'static str>, cancelled: bool, outbox: &mut semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue<semio_framework::kernel::UiDirtyScope>, acknowledge: impl FnOnce(&'static str)) -> bool {
++    let Some(panel) = panel else { return true };
++    if cancelled { return false; }
++    if !outbox.items.iter().any(|scope| scope.wants_panel_body(panel)) {
++        if !outbox.can_push() { return false; }
++        let scope = semio_framework::kernel::UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![panel.into()], utilities: false, tools: false, engagements: false, measures: false, labels: false };
++        if outbox.push(scope).is_err() { return false; }
++    }
++    acknowledge(panel);
++    true
++}
+*** Add File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🖼️render/📥️staging/🪟️projections/🧪️tests/📌️scoped.csv
++pending,cancelled,capacity,existing,admitted,acknowledged,output
++true,false,1,empty,true,true,panel
++true,false,1,panel,true,true,panel
++true,false,1,full,true,true,full
++true,false,1,other,false,false,other
++true,true,1,empty,false,false,empty
++true,true,1,panel,false,false,panel
++false,false,1,empty,true,false,empty
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🦀️.rs
+@@
+ thread_local! { static SURFACE_MOUNTED_REFRESH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }; }
++thread_local! { static SURFACE_MOUNTED_PANEL: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) }; }
++thread_local! { static SURFACE_MOUNTED_PANEL_OWNER: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+@@
+     assert_eq!(demand.depth, 1);
+ }
++/// 📌️ A mounted editor's panel debt travels through the instance poll and the host UI outbox once.
++#[semio_framework_async_macros::async_test]
++async fn mounted_panel_refresh_reaches_the_host_outbox() {
++    use crate::app_testing::artifact_app_laws as laws;
++    use semio_framework::kernel::UiDirtyScope;
++    let mut caller = laws::OriginalFixtureCaller::admit().expect("original caller policy admission");
++    let mut context = caller.context();
++    let policy = laws::fixture_mounted_policy();
++    let mut app = new_registered_app::<EditorApp<SurfaceEditorFixture>, _>(surface_manifest(), protocol::ActorId(protocol::LOCAL_ACTOR_ID.into()), policy, &mut laws::fixture_identity()).await;
++    let _ = app.bind_instance_id(314159).await;
++    let mut baseline_ready = false;
++    for _ in 0..10_000 {
++        if laws::fixture_pending_effects(&mut app, None).await.expect("baseline pending poll").is_some() { baseline_ready = true; break; }
++    }
++    assert!(baseline_ready, "the mounted instance reaches its idle baseline");
++    while app.take_typed_operation_ui_scope().is_some() {}
++    let owner_address = &app.tools.instance_operation_owner as *const _ as usize;
++    SURFACE_MOUNTED_PANEL.with(|pending| pending.set(Some("raster.play.layers")));
++    let mut received = None;
++    for _ in 0..10_000 {
++        laws::fixture_pending_effects(&mut app, None).await.expect("mounted pending poll");
++        if let Some(scope) = app.take_typed_operation_ui_scope() { received = Some(scope); break; }
++    }
++    match received.expect("the mounted panel scope reaches the host") {
++        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
++            assert!(window_bodies.is_empty());
++            assert_eq!(panel_bodies, ["raster.play.layers"]);
++            assert!(!(utilities || tools || engagements || measures || labels));
++        }
++        other => panic!("expected a targeted panel scope, got {other:?}"),
++    }
++    assert_eq!(SURFACE_MOUNTED_PANEL.with(|pending| pending.get()), None);
++    assert_eq!(SURFACE_MOUNTED_PANEL_OWNER.with(|witness| witness.get()), owner_address, "the poll and acknowledgement use the mounted instance's exact owner");
++    for _ in 0..4 { laws::fixture_pending_effects(&mut app, None).await.expect("idle poll"); }
++    assert!(app.take_typed_operation_ui_scope().is_none(), "the debt is acknowledged exactly once");
++    close_registered_fixture_app(&mut app, policy, &mut context).expect("original fixture terminal close");
++    let fuel = context.fuel_remaining();
++    drop(context);
++    caller.retire(fuel).expect("original caller paid terminal retirement");
++}
+*** Update File: 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🧬️mutation-fixtures-surface/🪟️editor-and-viewer-fixtures/🦀️.rs
+@@
+     fn take_mounted_ui_refresh(instance: u32) -> bool { instance == 314159 && SURFACE_MOUNTED_REFRESH.with(|pending| pending.replace(false)) }
++    fn mounted_ui_refresh_panel(owner: &crate::tool_contract::ArtifactInstanceOperationOwnerHandle, instance: u32) -> Option<&'static str> { SURFACE_MOUNTED_PANEL_OWNER.with(|witness| witness.set(owner as *const _ as usize)); (instance == 314159).then(|| SURFACE_MOUNTED_PANEL.with(|pending| pending.get())).flatten() }
++    fn take_mounted_ui_refresh_panel(owner: &crate::tool_contract::ArtifactInstanceOperationOwnerHandle, instance: u32, panel: &'static str) -> bool { SURFACE_MOUNTED_PANEL_OWNER.with(|witness| assert_eq!(witness.get(), owner as *const _ as usize)); instance == 314159 && SURFACE_MOUNTED_PANEL.with(|pending| if pending.get() == Some(panel) { pending.set(None); true } else { false }) }
+*** End Patch

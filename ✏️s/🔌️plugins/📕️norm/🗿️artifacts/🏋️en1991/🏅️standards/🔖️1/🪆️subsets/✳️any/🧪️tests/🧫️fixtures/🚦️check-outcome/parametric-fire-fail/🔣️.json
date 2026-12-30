@@ -59,7 +59,7 @@
   "floors": [
     {
       "id": "office-l1",
-      "category": "B1",
+      "category": "B",
       "area": 240.0,
       "assumedQk": 1384.6153846153845,
       "assumedQkConcentrated": 625.0,
@@ -165,6 +165,7 @@
   "assumedHNet": 51084.33332174361,
   "fireCompartmentArea": 100.0,
   "fireCompartmentHeight": 3.0,
+  "fireEnclosingArea": 320.0,
   "fireOpeningFactor": 0.13740381056766582,
   "fireThermalInertia": 1160.0,
   "fireOccupancy": "office",

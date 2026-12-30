@@ -54,6 +54,34 @@
       "unloadable": false
     },
     {
+      "name": "a foreign held archive alone cannot create a save for the requested document",
+      "stored": null,
+      "held": "another drawing",
+      "heldDocumentId": "02-other",
+      "attachHeld": null,
+      "outcome": "nothing-stored",
+      "program": {
+        "documentId": "02-other",
+        "content": "another drawing"
+      },
+      "folder": null,
+      "unloadable": false
+    },
+    {
+      "name": "a foreign held archive cannot displace the requested document in its folder",
+      "stored": "two walls",
+      "held": "another drawing",
+      "heldDocumentId": "02-other",
+      "attachHeld": false,
+      "outcome": "rebound",
+      "program": {
+        "documentId": "01-walls",
+        "content": "two walls"
+      },
+      "folder": "two walls",
+      "unloadable": false
+    },
+    {
       "name": "an archive the program cannot load is taken back, and the folder keeps it",
       "stored": "two walls",
       "held": null,

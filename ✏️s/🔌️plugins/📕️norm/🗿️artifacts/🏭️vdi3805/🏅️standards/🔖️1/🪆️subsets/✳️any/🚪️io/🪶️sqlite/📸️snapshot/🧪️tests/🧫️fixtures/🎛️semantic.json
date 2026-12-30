@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 10309,
+  "schemaBytes": 13473,
   "tableWidths": {
     "vdi3805_accessory": 6,
     "vdi3805_building_system": 5,
@@ -29,14 +29,15 @@
     "vdi3805_record": 4,
     "vdi3805_record_extension": 4,
     "vdi3805_record_field": 4,
+    "vdi3805_stated_zero": 5,
     "vdi3805_title": 5,
     "vdi3805_valve": 14
   },
   "cases": [
     {
       "id": "full",
-      "rows": 57,
-      "valueBytes": 2794
+      "rows": 59,
+      "valueBytes": 2947
     },
     {
       "id": "emptyCollections",

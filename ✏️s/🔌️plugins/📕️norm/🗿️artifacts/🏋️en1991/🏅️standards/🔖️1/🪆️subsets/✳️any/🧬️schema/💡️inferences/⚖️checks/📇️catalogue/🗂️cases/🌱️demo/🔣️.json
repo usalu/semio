@@ -464,8 +464,10 @@
   },
   "E2.18.1": {
     "numbers": {
+      "rail_aero_edge": 2.0,
       "rail_aero_end": 8.0,
-      "rail_aero_q": 700.0
+      "rail_aero_q": 700.0,
+      "rail_aero_q_other": 0.0
     },
     "texts": {
       "rail_aero_train": "streamlined"
@@ -475,7 +477,8 @@
     "numbers": {
       "rail_aero_end": 8.0,
       "rail_aero_height": 5.0,
-      "rail_aero_q": 500.0
+      "rail_aero_q": 500.0,
+      "rail_aero_q_other": 0.0
     }
   },
   "E2.18.3": {
@@ -596,6 +599,7 @@
     "numbers": {
       "dc": 8.0,
       "silo_delta_cooling": 35.0,
+      "silo_solid_poisson": 0.3,
       "silo_unloading_modulus": 180000000.0,
       "silo_wall_expansion": 12.0,
       "silo_wall_modulus": 200000000000.0,

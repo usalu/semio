@@ -1,0 +1,5 @@
+# 2D keyboard placement audit
+
+The 2D editor exposes keyboard selection and nudges for already placed copies: `✏️editor/🚀️editor-assembly/🦀️.rs` binds bracket keys to selection and arrow keys to nudges; `✏️editor/🧭️dispatch/🦀️.rs` selects only `document.placements` in `SelectStep`. The command inventory in `✏️editor/🪛️artifact-editor/🦀️.rs` exposes no command for placing an existing unplaced part. `operations::place_part` is reached by the canvas drop and pointer-created part paths in dispatch, so a keyboard-only user cannot manually place an existing unplaced copy to a chosen location. The solver can create placements, and existing placements can then be moved by keyboard; that does not provide direct manual placement of a specific unplaced copy. This is a source-level finding, not a browser accessibility verification.
+
+A complete repair should expose an accessible command to select an existing part and stock copy and enter placement coordinates, route it through the same validated placement operation, and verify focus, errors, persistence and keyboard-only behavior in the mounted editor.

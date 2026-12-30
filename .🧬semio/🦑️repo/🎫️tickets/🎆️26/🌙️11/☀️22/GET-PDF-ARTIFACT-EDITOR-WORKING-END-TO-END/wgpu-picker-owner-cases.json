@@ -1,0 +1,110 @@
+[
+  {
+    "name": "original",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [
+      [
+        "forms",
+        31,
+        "pdf"
+      ]
+    ],
+    "accepted": true
+  },
+  {
+    "name": "switched within controller",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [
+      [
+        "forms",
+        32,
+        "pdf"
+      ]
+    ],
+    "accepted": false
+  },
+  {
+    "name": "closed",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [],
+    "accepted": false
+  },
+  {
+    "name": "cross plugin",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [
+      [
+        "other",
+        31,
+        "pdf"
+      ]
+    ],
+    "accepted": false
+  },
+  {
+    "name": "cross controller",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [
+      [
+        "forms",
+        31,
+        "html"
+      ]
+    ],
+    "accepted": false
+  },
+  {
+    "name": "original in spawned slot",
+    "receiver": [
+      "forms",
+      31
+    ],
+    "controller": "pdf",
+    "live": [
+      [
+        "forms",
+        32,
+        "pdf"
+      ],
+      [
+        "forms",
+        31,
+        "pdf"
+      ]
+    ],
+    "accepted": true
+  },
+  {
+    "name": "unbound file",
+    "receiver": null,
+    "controller": "pdf",
+    "live": [
+      [
+        "forms",
+        31,
+        "pdf"
+      ]
+    ],
+    "accepted": false
+  }
+]

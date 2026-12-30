@@ -1,0 +1,17 @@
+// Ticket-only focused test input for the existing supervisor test module.
+// This records the current proposal behavior; it does not supply or verify authority.
+#[test]
+fn cached_watch_pass_is_only_a_restart_proposal_after_time_has_elapsed() {
+    let rule = Rule { stable: 0, defer_limit: u64::MAX, jitter_span: 0, minimum_uptime: 100, return_after: 0, busy_cap: 0 };
+    let mut watch = Watch::new(rule, "scratch", "old", 0);
+    assert_eq!(watch.tick(1, Some("new"), false), Action::Check);
+    watch.answer("new", Some(Ok(())));
+    assert_eq!(watch.tick(2, None, false), Action::Idle);
+    assert_eq!(watch.tick(101, None, false), Action::Restart);
+    assert_eq!(watch.adopted(), Some("new"));
+}
+
+// A production consumption test must retain the trusted authority capability and
+// expected binary/cut identity across the real async Done channel; the current
+// Done { restart: bool } cannot express those inputs. After the authority is
+// revoked between production and consumption, the result must remain pending.

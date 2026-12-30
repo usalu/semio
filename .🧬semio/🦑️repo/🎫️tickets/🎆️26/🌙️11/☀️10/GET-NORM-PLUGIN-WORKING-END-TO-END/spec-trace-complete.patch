@@ -1,0 +1,242 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧬️schema/🔣️.json
+@@ -48,6 +48,32 @@
+       "items": {
+         "$ref": "#/definitions/Section"
+       }
++    },
++    "complete": {
++      "description": "Whether every check of the sources must have a row or an input entry; true makes the generator fail otherwise.",
++      "type": "boolean"
++    },
++    "inputChecks": {
++      "description": "Checks that judge only the entered data, never the design. A pattern is a whole check id with `*` for each variable part.",
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "pattern",
++          "reason"
++        ],
++        "properties": {
++          "pattern": {
++            "type": "string",
++            "pattern": "^[a-z]+[0-9]+[.-][^*]+(?:\\*[^*]+)*\\*?$"
++          },
++          "reason": {
++            "$ref": "#/definitions/Text"
++          }
++        }
++      }
+     }
+   },
+   "definitions": {
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧰️codegen/🐍️.py
+@@ -1,4 +1,4 @@
+-# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins. It also counts the check ids of the sources that no row names (`unnamed`), those whose family is a variable (`open`) and those about the input itself (`input`); `--unnamed` lists them.
++# 🧭️ Spec-trace twin generator and verifier. `python -I 🐍️.py` validates every artifact `🧭️spec-trace/🔣️.json` against the shared schema (third-party `jsonschema`), checks spec order, completeness and that every check fragment occurs in the artifact sources, and fails when a `🦀️.rs` twin is stale; `--write` regenerates the twins. It also counts the check ids of the sources that no row names (`unnamed`), those whose family is a variable (`open`) and those about the input itself (`input`); `--unnamed` lists them. `inputChecks` of a trace accounts for checks that judge only the input, an entry without a check fails; `"complete": true` makes every unnamed check fail. `--only=<norm>` (repeatable) limits the run, `--write` included. `loose` counts row fragments that match several check families, a warning only.
+ import json, os, re, sys
+ 
+ HERE = os.path.dirname(os.path.abspath(__file__))
+@@ -157,11 +157,13 @@
+     return sorted(value for value in found if "." in value and value[-1] not in ".-" and value[len(code) + 1:] not in DOCUMENT_KINDS)
+ 
+ 
++def covers(pattern, template):
++    slot = r"\{[^{}]*\}(?:\.\{[^{}]*\})*"
++    return re.fullmatch(slot.join(map(re.escape, pattern.split("*"))), template) is not None
++
++
+ def names(selector, template):
+-    if "*" in selector:
+-        slot = r"\{[^{}]*\}(?:\.\{[^{}]*\})*"
+-        return re.fullmatch(slot.join(map(re.escape, selector.split("*"))), template) is not None
+-    return selector in template
++    return covers(selector, template) if "*" in selector else selector in template
+ 
+ 
+ def may_name(selector, template):
+@@ -190,21 +192,41 @@
+ 
+ 
+ def coverage(code, doc, texts):
+-    selectors = [c for it in doc["items"] if it["realisation"]["kind"] == "check" for c in it["realisation"]["checks"]]
+-    found = {"named": [], "open": [], "input": [], "unnamed": []}
+-    for template in check_templates(code, texts):
++    rows = [(it["id"], c) for it in doc["items"] if it["realisation"]["kind"] == "check" for c in it["realisation"]["checks"]]
++    selectors = [selector for _, selector in rows]
++    inputs = [entry["pattern"] for entry in doc.get("inputChecks", [])]
++    templates = check_templates(code, texts)
++    found = {"named": [], "open": [], "input": [], "unnamed": [], "loose": [], "stale": []}
++    for template in templates:
+         fixed = SLOT.sub("", template[len(code) + 1:])
+         variable = SLOT.search(template) is not None and re.search(r"[A-Za-z]", fixed) is None
+         if any(names(selector, template) for selector in selectors):
+             kind = "named"
+-        elif INPUT_FAMILIES & set(template.split(".")):
++        elif INPUT_FAMILIES & set(template.split(".")) or any(covers(pattern, template) for pattern in inputs):
+             kind = "input"
+         elif variable or any(may_name(selector, template) for selector in selectors):
+             kind = "open"
+         else:
+             kind = "unnamed"
+         found[kind].append(template)
++    found["stale"] = [pattern for pattern in inputs if not any(covers(pattern, template) for template in found["input"])]
++    for row, selector in rows:
++        families = {re.sub(r"\{[^{}]*\}(?:\.\{[^{}]*\})*", "*", template) for template in templates if "*" not in selector and selector in template}
++        if len(families) > 1:
++            found["loose"].append(f"{row} {selector}: {', '.join(sorted(families))}")
+     return found
++
++
++def accounting(doc, found):
++    problems = [f"input check {pattern} matches no check without a row" for pattern in found["stale"]]
++    if doc.get("complete"):
++        problems += [f"check {template} has no row" for template in found["unnamed"]]
++    for entry in doc.get("inputChecks", []):
++        if entry["reason"]["en"] == entry["reason"]["de"]:
++            problems.append(f"input check {entry['pattern']}: en and de reason are identical")
++        if any(len(entry["reason"][k].strip()) < 20 for k in ("en", "de")):
++            problems.append(f"input check {entry['pattern']}: reason shorter than 20 characters")
++    return problems
+ 
+ 
+ def verify(code, doc, text=None):
+@@ -253,8 +275,11 @@
+ 
+ 
+ if __name__ == "__main__":
++    only = [argument.split("=", 1)[1] for argument in sys.argv[1:] if argument.startswith("--only=")]
++    if set(only) - set(FOLDERS):
++        sys.exit(f"--only: unknown norm {sorted(set(only) - set(FOLDERS))}, known {list(FOLDERS)}")
+     bad = 0
+-    for code in FOLDERS:
++    for code in only or FOLDERS:
+         p = os.path.join(trace_dir(code), "🔣️.json")
+         if not os.path.exists(p):
+             print(code, "missing")
+@@ -267,9 +292,10 @@
+         elif open(os.path.join(trace_dir(code), "🦀️.rs"), encoding="utf-8").read() != render_rust(doc):
+             problems.append("🦀️.rs twin is stale")
+         found = coverage(code, doc, files(code))
++        problems += accounting(doc, found)
+         print(code, len(doc["items"]), "ok" if not problems else problems, " ".join(f"{kind}={len(ids)}" for kind, ids in found.items()))
+         if "--unnamed" in sys.argv:
+-            for kind in ("unnamed", "open", "input"):
++            for kind in ("unnamed", "open", "input", "loose"):
+                 for template in found[kind]:
+                     print(f"  {kind} {template}")
+         bad += bool(problems)
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🟦️.ts
+@@ -16,6 +16,8 @@
+     realisation: { kind: "check"; checks: string[] } | { kind: "data" | "design-case" | "not-modelled" } | { kind: "out-of-scope"; edition: string; source: string; reason: { en: string; de: string } };
+   }[];
+   sections: { id: string; specIds: string[] }[];
++  inputChecks?: { pattern: string; reason: { en: string; de: string } }[];
++  complete?: boolean;
+ };
+ 
+ test("all Norm overviews show every authored trace row in its declared section order", () => {
+@@ -83,3 +85,16 @@
+     }
+   } finally { db.close(); }
+ });
++
++test("input checks need a whole qualified pattern and a reason in both languages", () => {
++  const validate = semioSchemaAjvV1({ strict: true }).compile({ definitions: schema.definitions, ...schema.properties.inputChecks });
++  const reason = { en: "Judges only the entered data.", de: "Beurteilt nur die eingegebenen Daten." };
++  for (const pattern of ["en1998.site.consistency", "en1998.5.*.owner", "din4108-2.*.*-*"]) {
++    expect(validate([{ pattern, reason }]), pattern).toBe(true);
++  }
++  for (const pattern of ["*", ".owner", "en1998.", "en1998.*", "en1998.5.**"]) {
++    expect(validate([{ pattern, reason }]), pattern).toBe(false);
++  }
++  expect(validate([{ pattern: "en1998.5.*.owner", reason: { en: reason.en } }])).toBe(false);
++  expect(validate([])).toBe(false);
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🐍️.py
+@@ -0,0 +1,25 @@
++# 🧪️ Runs the coverage cases of `🔣️coverage.json` against the spec-trace generator, and the `complete` switch: `python -I -B 🐍️.py`.
++import importlib.util, json, os
++
++HERE = os.path.dirname(os.path.abspath(__file__))
++spec = importlib.util.spec_from_file_location("spec_trace", os.path.join(HERE, "..", "..", "🧰️codegen", "🐍️.py"))
++generator = importlib.util.module_from_spec(spec)
++spec.loader.exec_module(generator)
++
++
++def trace(rows, inputs):
++    reason = {"en": "Judges only the entered data.", "de": "Beurteilt nur die eingegebenen Daten."}
++    return {"items": [{"id": "R-1", "realisation": {"kind": "check", "checks": rows}}], "inputChecks": [{"pattern": pattern, "reason": reason} for pattern in inputs]}
++
++
++cases = json.load(open(os.path.join(HERE, "🔣️coverage.json"), encoding="utf-8"))
++for case in cases:
++    doc = trace(case["rows"], case["inputs"])
++    found = generator.coverage("en9", doc, [" ".join(json.dumps(value) for value in case["ids"])])
++    assert {kind: ids for kind, ids in found.items() if ids} == case["found"], (case["name"], found)
++    stale, unnamed = len(case["found"].get("stale", [])), len(case["found"].get("unnamed", []))
++    assert len(generator.accounting(doc, found)) == stale, case["name"]
++    assert len(generator.accounting({**doc, "complete": True}, found)) == stale + unnamed, case["name"]
++inline = '"en9.a.real"\n#[cfg(test)]\nmod tests { "en9.a.fake" }'
++assert generator.coverage("en9", trace([".tie"], []), [inline])["unnamed"] == ["en9.a.real"]
++print(len(cases), "cases ok")
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧭️spec-trace/🧪️tests/🔬️unit/🔣️coverage.json
+@@ -0,0 +1,11 @@
++[
++  {"name": "a fragment names every id that contains it", "rows": [".tie"], "inputs": [], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"]}},
++  {"name": "a star stands for the variable parts between two fixed ones", "rows": ["en9.2.*.shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{}.pier.{}.shear"], "found": {"named": ["en9.2.{}.shear"], "unnamed": ["en9.2.{}.pier.{}.shear"]}},
++  {"name": "a variable family that a row may name stays open", "rows": ["en9.1-1.imposed"], "inputs": [], "ids": ["en9.1-1.{id}.{}"], "found": {"open": ["en9.1-1.{id}.{}"]}},
++  {"name": "a number or a letter is a family", "rows": [".tie"], "inputs": [], "ids": ["en9-2.6.8", "en9.6.n.{article}", "en9.3.{id}.{}"], "found": {"open": ["en9.3.{id}.{}"], "unnamed": ["en9-2.6.8", "en9.6.n.{article}"]}},
++  {"name": "document kinds, content ids and prefixes are no checks", "rows": [".tie"], "inputs": [], "ids": ["en9.integrity.x.{}", "en9.pack", "en9-climate", "en9.6."], "found": {"input": ["en9.integrity.x.{}"]}},
++  {"name": "an input entry accounts for exactly its id", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.owner", "en9.5.{}.owner.{}"], "found": {"input": ["en9.5.{}.owner"], "unnamed": ["en9.5.{}.owner.{}"]}},
++  {"name": "an input entry without a check is stale", "rows": [".tie"], "inputs": ["en9.5.*.owner"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.owner"]}},
++  {"name": "an input entry for a check with a row is stale", "rows": [".tie"], "inputs": ["en9.5.*.tie"], "ids": ["en9.5.{}.tie"], "found": {"named": ["en9.5.{}.tie"], "stale": ["en9.5.*.tie"]}},
++  {"name": "a fragment over two families is loose, two entities of one family are not", "rows": [".shear"], "inputs": [], "ids": ["en9.2.{}.shear", "en9.2.{id}.shear", "en9.4.{}.shear"], "found": {"named": ["en9.2.{id}.shear", "en9.2.{}.shear", "en9.4.{}.shear"], "loose": ["R-1 .shear: en9.2.*.shear, en9.4.*.shear"]}}
++]
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json
+@@ -2179,5 +2179,36 @@
+     "de": "Stahlschale eines Tanks über die ganze Höhe: elastisches Beulen und elastisch-plastisches Versagen an jedem dokumentierten Schnitt und die Abdeckung der Schale durch die Schnitte. Eine unvollständige Schnittliste bleibt ungeprüft. ST-18 vergleicht einen einzelnen Schnitt. Die Stelle ist nicht mit der gedruckten Norm verglichen."
+    }
+   }
+- ]
++ ],
++ "inputChecks": [
++  {
++   "pattern": "en1998.site.deNaConsistencyUnderEn",
++   "reason": {
++    "en": "Compares two entries of the site, the German ground combination and the ground type.",
++    "de": "Vergleicht zwei Eingaben des Standorts, die deutsche Baugrundkombination und die Baugrundklasse."
++   }
++  },
++  {
++   "pattern": "en1998.3.*.supportedBuilding",
++   "reason": {
++    "en": "Tests whether the building named by an assessment exists.",
++    "de": "Prüft, ob das in einer Beurteilung genannte Gebäude vorhanden ist."
++   }
++  },
++  {
++   "pattern": "en1998.5.*.supportedBuilding",
++   "reason": {
++    "en": "Tests whether the building named by a foundation exists.",
++    "de": "Prüft, ob das in einem Fundament genannte Gebäude vorhanden ist."
++   }
++  },
++  {
++   "pattern": "en1998.3.retrofit.frp-shear.association.*.verification",
++   "reason": {
++    "en": "Tests whether a design case for fibre reinforcement belongs to the entered member.",
++    "de": "Prüft, ob ein Bemessungsfall für Faserverstärkung zum eingegebenen Bauteil gehört."
++   }
++  }
++ ],
++ "complete": true
+ }

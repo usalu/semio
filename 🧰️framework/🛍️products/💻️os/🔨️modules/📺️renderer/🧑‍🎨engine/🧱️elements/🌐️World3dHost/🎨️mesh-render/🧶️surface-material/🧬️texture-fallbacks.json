@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "World material optional image fallbacks",
+  "type": "object",
+  "propertyNames": {
+    "enum": [
+      "baseColorTexture",
+      "metallicRoughnessTexture",
+      "normalTexture",
+      "occlusionTexture",
+      "emissiveTexture",
+      "clearcoatTexture",
+      "clearcoatRoughnessTexture",
+      "clearcoatNormalTexture",
+      "sheenColorTexture",
+      "sheenRoughnessTexture",
+      "transmissionTexture",
+      "thicknessTexture",
+      "specularTexture",
+      "specularColorTexture",
+      "iridescenceTexture",
+      "iridescenceThicknessTexture",
+      "anisotropyTexture"
+    ]
+  },
+  "additionalProperties": {
+    "type": "string",
+    "minLength": 1
+  }
+}

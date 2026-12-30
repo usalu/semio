@@ -68,7 +68,7 @@ fn strip(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: &profile
     let id = format!("{}:{STRIP_TAG}", wall.id);
     let mut spec = Spec::new(EntityKind::Member, id, geometry, MaterialRole::Masonry, LAYER_PATTERNS, loc("Wall strip under wind (indicative)", "Wandstreifen unter Wind (indikativ)"));
     let peak = overlay(&curve, &pose.axis_y(), h).map_or(0.0, |o| o.samples.iter().map(|s| s.delta.length()).fold(0.0, f64::max));
-    spec.detail = loc(&format!("One-metre strip of {:.0} mm masonry, w = {:.0} Pa, E = {:.1} GPa, largest deflection {:.2} mm", t * 1000.0, prof.wind, e_modulus / 1e9, peak * 1000.0), &format!("Ein-Meter-Streifen aus {:.0} mm Mauerwerk, w = {:.0} Pa, E = {:.1} GPa, größte Durchbiegung {:.2} mm", t * 1000.0, prof.wind, e_modulus / 1e9, peak * 1000.0));
+    spec.detail = loc(&format!("One-metre strip of {:.0} mm masonry, w = {:.0} Pa, E = {:.1} GPa, largest deflection {:.2} mm", t * 1000.0, prof.wind, e_modulus / 1e9, peak * 1000.0), &format!("Ein-Meter-Streifen aus {:.0} mm Mauerwerk, w = {:.0} Pa, E = {} GPa, größte Durchbiegung {} mm", t * 1000.0, prof.wind, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", e_modulus / 1e9)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", peak * 1000.0))));
     spec.binding = binding_of(input.report, &format!("en1996.m-31.w-rd.{}.{}", wall.id, prof.load_case));
     spec.deformation = overlay(&curve, &pose.axis_y(), h);
     out.push(spec, &[start, end]);
@@ -91,7 +91,7 @@ fn cracked(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: &profi
         }
         let points = mesh.points().to_vec();
         let mut spec = Spec::new(EntityKind::Solid, format!("{}:{CRACKED_TAG}{tag}", wall.id), mesh.solid(), MaterialRole::Neutral, LAYER_PATTERNS, loc("Cracked zone", "Gerissene Zone"));
-        spec.detail = loc(&format!("Eccentricity {:.1} mm exceeds t/6 = {:.1} mm: the section is cracked over {:.0} mm of {:.0} mm", e * 1000.0, t / 6.0 * 1000.0, depth * 1000.0, t * 1000.0), &format!("Ausmitte {:.1} mm überschreitet t/6 = {:.1} mm: der Querschnitt ist auf {:.0} mm von {:.0} mm gerissen", e * 1000.0, t / 6.0 * 1000.0, depth * 1000.0, t * 1000.0));
+        spec.detail = loc(&format!("Eccentricity {:.1} mm exceeds t/6 = {:.1} mm: the section is cracked over {:.0} mm of {:.0} mm", e * 1000.0, t / 6.0 * 1000.0, depth * 1000.0, t * 1000.0), &format!("Ausmitte {} mm überschreitet t/6 = {} mm: der Querschnitt ist auf {:.0} mm von {:.0} mm gerissen", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", e * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", t / 6.0 * 1000.0)), depth * 1000.0, t * 1000.0));
         spec.binding = binding_of(input.report, &compression_id(&wall.id, &prof.load_case, station));
         spec.opacity = 0.55;
         spec.hatch = Some(Hatch::Diagonal);
@@ -110,7 +110,7 @@ fn flanges(wall: &MasonryWall, pose: &WallPose, out: &mut Out) {
         let points = mesh.points().to_vec();
         let mut spec = Spec::new(EntityKind::Solid, format!("{}:{FLANGE_TAG}{}", wall.id, flange.id), mesh.solid(), MaterialRole::Masonry, LAYER_MASONRY, loc(&format!("Flange {}", flange.id), &format!("Flansch {}", flange.id)));
         spec.nested = format!(".flanges[id={}]", flange.id);
-        spec.detail = loc(&format!("Flange wall {:.2} m long, {:.0} mm thick at x = {:.2} m", flange.length_m, flange.thickness_m * 1000.0, x0), &format!("Flanschwand {:.2} m lang, {:.0} mm dick bei x = {:.2} m", flange.length_m, flange.thickness_m * 1000.0, x0));
+        spec.detail = loc(&format!("Flange wall {:.2} m long, {:.0} mm thick at x = {:.2} m", flange.length_m, flange.thickness_m * 1000.0, x0), &format!("Flanschwand {} m lang, {:.0} mm dick bei x = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", flange.length_m)), flange.thickness_m * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", x0))));
         out.push(spec, &points);
     }
 }
@@ -123,7 +123,8 @@ fn stress_blocks(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: 
                 continue;
             }
             let x = c.position_m.clamp(0.0, l);
-            let sigma = c.force_n / (c.bearing_length_m * t).max(EPS);
+            let factor = m::concentrated_factor(input.document.annex, input.document.reliability_class, input.document.design_situation, lc, c.action);
+            let sigma = factor * c.force_n.max(0.0) / (c.bearing_length_m * t).max(EPS);
             let ratio = sigma / prof.f_d.max(1.0);
             let depth = (STRESS_BLOCK_MAX_HEIGHT * ratio).clamp(0.02, STRESS_BLOCK_MAX_HEIGHT);
             let half = 0.5 * c.bearing_length_m;
@@ -131,9 +132,9 @@ fn stress_blocks(input: &SceneInput, wall: &MasonryWall, pose: &WallPose, prof: 
             mesh.cuboid(pose, ((x - half).max(0.0), (x + half).min(l)), (0.0, t), ((h - depth).max(0.0), h));
             let points = mesh.points().to_vec();
             let nested = format!(".loadCases[id={}].concentrated[id={}]", lc.id, c.id);
-            let mut spec = Spec::new(EntityKind::Solid, format!("{}:{STRESS_TAG}{}-{}", wall.id, lc.id, c.id), mesh.solid(), MaterialRole::Load { kind: LoadKind::Permanent }, LAYER_PATTERNS, loc("Bearing stress block", "Lagerpressungs-Spannungsblock"));
+            let mut spec = Spec::new(EntityKind::Solid, format!("{}:{STRESS_TAG}{}-{}", wall.id, lc.id, c.id), mesh.solid(), MaterialRole::Load { kind: super::loads::kind_of(c.action) }, LAYER_PATTERNS, loc("Bearing stress block", "Lagerpressungs-Spannungsblock"));
             spec.nested = nested;
-            spec.detail = loc(&format!("Rectangular bearing stress σ = {:.2} MPa over {:.0} mm, {:.0} % of f_d = {:.2} MPa", sigma / 1e6, c.bearing_length_m * 1000.0, ratio * 100.0, prof.f_d / 1e6), &format!("Rechteckige Lagerpressung σ = {:.2} MPa auf {:.0} mm, {:.0} % von f_d = {:.2} MPa", sigma / 1e6, c.bearing_length_m * 1000.0, ratio * 100.0, prof.f_d / 1e6));
+            spec.detail = loc(&format!("Rectangular bearing stress σ = {:.2} MPa over {:.0} mm, {:.0} % of f_d = {:.2} MPa", sigma / 1e6, c.bearing_length_m * 1000.0, ratio * 100.0, prof.f_d / 1e6), &format!("Rechteckige Lagerpressung σ = {} MPa auf {:.0} mm, {:.0} % von f_d = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sigma / 1e6)), c.bearing_length_m * 1000.0, ratio * 100.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", prof.f_d / 1e6))));
             spec.binding = binding_of(input.report, &format!("en1996.6.1.3.concentrated.{}.{}.{}", wall.id, lc.id, c.id));
             spec.opacity = 0.5;
             spec.channel = Some(ColourChannel::Utilisation);

@@ -1,0 +1,23 @@
+{
+  "sourceSha256": "727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e",
+  "real": {
+    "product": "246",
+    "relation": "357",
+    "set": "332",
+    "members": [
+      "323",
+      "329",
+      "330",
+      "331"
+    ],
+    "property": "323",
+    "before": "Generic 150mm - Filled",
+    "after": "local multi-member"
+  },
+  "synthetic": {
+    "description": "Append existing shared #688 to #332 members before opening; test composition of two distinct copied members in one set.",
+    "extraMember": "688",
+    "before": "Street",
+    "after": "second in same set"
+  }
+}

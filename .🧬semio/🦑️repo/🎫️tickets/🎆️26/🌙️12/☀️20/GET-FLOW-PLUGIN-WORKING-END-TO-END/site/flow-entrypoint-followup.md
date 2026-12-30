@@ -1,0 +1,3 @@
+# Flow entrypoint comparison
+
+Read-only bounded source sample 2026-12-28. The ticket first-visit case removes the demo query (flow-acceptance.ts:413–421); the remaining candidate cases use the demo query (line 1014). The acceptance command helper opens the public command UI and selects an ID (264–269); current app dispatch includes importGraphRequest and importGraph (Flow editor/🎛️flow-play-app/🦀️.rs:376–377), and acceptance exercises export and import plus document archive and recent-document entrypoints. This comparison did not establish a launch-blocking unreachable authored workflow. It is not a full command catalog or actual browser proof; no build or browser was run.

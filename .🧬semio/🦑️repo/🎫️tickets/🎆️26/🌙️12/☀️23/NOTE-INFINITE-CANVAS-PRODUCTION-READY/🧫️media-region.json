@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "key": "track",
+      "type": "media",
+      "assetKey": "track",
+      "media": "audio",
+      "region": "play-track",
+      "label": "Audio: track"
+    },
+    {
+      "key": "movie",
+      "type": "media",
+      "assetKey": "movie",
+      "media": "video",
+      "region": "play-movie",
+      "label": "Video: movie"
+    }
+  ],
+  "assets": {
+    "track": {
+      "mime": "audio/ogg",
+      "data": "data:audio/ogg;base64,AA=="
+    },
+    "movie": {
+      "mime": "video/webm",
+      "data": "data:video/webm;base64,AA=="
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sealed atomic prepared header cases",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "bytes",
+      "edit"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "bytes": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      },
+      "edit": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  }
+}

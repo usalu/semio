@@ -1,0 +1,4 @@
+#!/bin/sh
+export SEMIO_NATIVE_TARGET=/private/tmp/claude-501/s/021920679700/scratchpad/native CARGO_RESOLVER_LOCKFILE_PATH=/private/tmp/claude-501/s/021920679700/scratchpad/native/lock/Cargo.lock SEMIO_TEST_ARTIFACT_DIR=/private/tmp/claude-501/s/021920679700/scratchpad/native/artifacts
+mkdir -p $SEMIO_TEST_ARTIFACT_DIR
+sh "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/COMPLETE-ANDROID-APP-FOR-THE-REPO-DASHBOARD/gateway-native.sh" test --offline --no-fail-fast -j 2 -p semio-framework-replica-tiers -p semio-framework-replica-engine -p semio-framework-replica-engine-follow -p semio-framework-replica-engine-refresh -p semio-framework-replica-native -p semio-framework-replica-supervisor -p semio-framework-replica-daemon > "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️21/REPO-AS-SINGLE-CONTROL-PLANE-IN-RUST/🗑️generated/native-replica2.log" 2>&1; echo "replica rc=$?"

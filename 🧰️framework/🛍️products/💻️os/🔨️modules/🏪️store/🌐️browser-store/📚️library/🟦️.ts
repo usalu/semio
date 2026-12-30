@@ -1,12 +1,13 @@
 import {validateJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
-import {BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1} from "../🟦️.ts";
+import {BrowserStoreErrorV1,type BrowserEntryV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1,type BrowserThumbnailV1,type BrowserRecoverySelectionV1} from "../🟦️.ts";
+import {browserCustodyHolderV1,withBrowserCustodyV1,type BrowserCustodyAcknowledgementV1} from "../🔒️custody/🟦️.ts";
+import {recoverBrowserCustodyV1} from "../🔒️custody/🧹️recovery/🟦️.ts";
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
 
 export const BROWSER_DOCUMENT_FILE_V1=schema.definitions.Container.const;
 export type BrowserBlobV1=Readonly<{hash:string;mediaType:string;encoding:string;bytes:Uint8Array}>;
 /** 🫧️ What the library needs of the pinned blob store; a holder keeps its blobs until it acknowledges. */
-export type BrowserBlobsV1=Readonly<{get(hash:string):Promise<BrowserBlobV1|undefined>;pin(holder:string,blobs:readonly BrowserBlobV1[]):Promise<void>;hold(holder:string,hashes:readonly string[]):Promise<readonly string[]>;acknowledge(holder:string):Promise<unknown>}>;
-export const browserBlobHolderV1=(id:string):string=>`browser:${id}`;
+export type BrowserBlobsV1=Readonly<{get(hash:string):Promise<BrowserBlobV1|undefined>;pin(holder:string,blobs:readonly BrowserBlobV1[],options?:Readonly<{signal?:AbortSignal}>):Promise<void>;hold(holder:string,hashes:readonly string[],options?:Readonly<{signal?:AbortSignal}>):Promise<readonly string[]>;acknowledge(holder:string):Promise<BrowserCustodyAcknowledgementV1>}>;
 /** 🫴️ A document as it is right now, saved or not: its archive, the images its newest edits name, and its name and schema. */
 export type BrowserPresentDocumentV1=Readonly<{archive:Uint8Array;references:readonly string[];name:string;schema:string}>;
 
@@ -16,13 +17,14 @@ export type BrowserLibraryV1=Readonly<{
  list(options?:Readonly<{deleted?:boolean}>):Promise<readonly BrowserEntryV1[]>;
  create(name:string,schema:string,origin?:string):Promise<string>;
  rename(id:string,name:string):Promise<void>;
- duplicate(id:string,name:string):Promise<string>;
+ duplicate(id:string,name:string,signal?:AbortSignal):Promise<string>;
+ copyVersion(id:string,name:string,selection:BrowserRecoverySelectionV1):Promise<string>;
  remove(id:string):Promise<void>;
  restore(id:string):Promise<void>;
  purge(id:string):Promise<void>;
- thumbnail(id:string):Promise<Uint8Array|null>;
- file(id:string,present?:BrowserPresentDocumentV1):Promise<Uint8Array>;
- open(file:Uint8Array):Promise<string>;
+ thumbnail(id:string):Promise<BrowserThumbnailV1|null>;
+ file(id:string,present?:BrowserPresentDocumentV1,signal?:AbortSignal):Promise<Uint8Array>;
+ open(file:Uint8Array,signal?:AbortSignal):Promise<string>;
  subscribe(listener:BrowserLibraryListenerV1):()=>void;
 }>;
 
@@ -34,64 +36,130 @@ export async function documentFileV1(about:Readonly<{name:string;schema:string}>
 
 /** 🛟️ The file of a drawing as the store holds it, for when nothing else of it works: no program, worker or lane takes part.
  * An image that cannot be read within `patience` is left out and said so; `complete` is then `false`. */
-export async function storedDocumentFileV1(store:Pick<BrowserStoreV1,"read"|"list"|"references">,blobs:Pick<BrowserBlobsV1,"get">,id:string,name:string,patience=3_000):Promise<Readonly<{name:string;bytes:Uint8Array;complete:boolean}>>{
- const document=await store.read(id);
- if(!document)throw new BrowserStoreErrorV1("failed");
- const kept=await store.list().then(rows=>rows.find(row=>row.id===id),()=>undefined);
- let complete=true;
- const hashes=await store.references(id).catch(()=>{complete=false;return [] as readonly string[];});
- const within=(hash:string)=>Promise.race([blobs.get(hash).catch(()=>undefined),new Promise<undefined>(resolve=>setTimeout(resolve,patience))]);
- const parts=(await Promise.all([...new Set(hashes)].sort().map(within))).filter((part):part is BrowserBlobV1=>part!==undefined);
- const about={name:kept?.name||name,schema:kept?.schema??""};
- return {name:about.name,bytes:await documentFileV1(about,document.bytes,parts),complete:complete&&parts.length===new Set(hashes).size};
+export async function storedDocumentFileV1(store:Pick<BrowserStoreV1,"readBackup">,blobs:Pick<BrowserBlobsV1,"get">,id:string,name:string,patience=schema.definitions.BackupImageReads.const.patienceMilliseconds):Promise<Readonly<{name:string;bytes:Uint8Array;complete:boolean}>>{
+ const saved=await store.readBackup(id);
+ if(!saved)throw new BrowserStoreErrorV1("failed");
+ const {document,entry}=saved,hashes=[...new Set(saved.references)].sort();
+ const collected = new Array<BrowserBlobV1 | undefined>(hashes.length);
+ const deadline = Promise.withResolvers<undefined>();
+ let cursor = 0, expired = false;
+ const alarm = setTimeout(() => { expired = true; deadline.resolve(undefined); }, patience);
+ const read = async () => {
+  while (!expired && cursor < hashes.length) {
+   const index = cursor++, hash = hashes[index]!;
+   collected[index] = await Promise.race([
+    Promise.resolve().then(() => blobs.get(hash)).catch(() => undefined),
+    deadline.promise,
+   ]);
+  }
+ };
+ try {
+  await Promise.all(Array.from({ length: Math.min(hashes.length, schema.definitions.BackupImageReads.const.maximumConcurrent) }, read));
+ } finally {
+  clearTimeout(alarm);
+  deadline.resolve(undefined);
+ }
+ const parts = collected.filter((part): part is BrowserBlobV1 => part !== undefined);
+ const about={name:entry?.name||name,schema:entry?.schema??""};
+ return {name:about.name,bytes:await documentFileV1(about,document.bytes,parts),complete:parts.length===hashes.length};
+}
+
+/** 🛑️ Lets the caller stop waiting for a read whose storage port cannot cancel it. */
+async function readWithSignal<T>(read:()=>Promise<T>,signal?:AbortSignal):Promise<T>{
+ if(!signal)return read();
+ signal.throwIfAborted();
+ const cancelled=Promise.withResolvers<never>(),abort=()=>cancelled.reject(signal.reason);
+ signal.addEventListener("abort",abort,{once:true});
+ try{return await Promise.race([cancelled.promise,Promise.resolve().then(()=>{signal.throwIfAborted();return read();})]);}
+ finally{signal.removeEventListener("abort",abort);}
 }
 
 /** 📚️ The library over the browser store and the blob store: a copy holds the same images, a purged document releases them, and a saved file carries them.
  * @see ../🧬️schema/🔣️.json */
-export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,identity:()=>string=()=>crypto.randomUUID()):BrowserLibraryV1{
- const entry=async(id:string):Promise<BrowserEntryV1>=>{const found=(await store.list()).find(row=>row.id===id)??(await store.list({deleted:true})).find(row=>row.id===id);if(!found)throw new BrowserStoreErrorV1("failed");return found;};
+export function browserLibraryV1(store:BrowserStoreV1,blobs:BrowserBlobsV1,identity:()=>string=()=>crypto.randomUUID(),locks:Pick<LockManager,"request">|undefined=typeof navigator==="undefined"?undefined:navigator.locks):BrowserLibraryV1{
+ const publish=async<T>(id:string,run:(custody:BrowserCustodyAuthorityV1,holder:string)=>Promise<T>,signal?:AbortSignal):Promise<T>=>withBrowserCustodyV1(locks,id,async permit=>{
+  signal?.throwIfAborted();await recoverBrowserCustodyV1(store,blobs,id,permit,signal);signal?.throwIfAborted();
+  const reserved=await store.reserveCustody(id,permit),custody={generation:reserved.generation,permit},holder=browserCustodyHolderV1(id,reserved.generation);
+  try{signal?.throwIfAborted();return await run(custody,holder);}catch(error){
+   try{const current=await store.readCustody(id,permit);if(current?.generation===reserved.generation&&current.state==="pending"){if(!await store.retirePendingCustody(id,reserved.generation,permit))throw new Error("browser custody: retirement refused");await recoverBrowserCustodyV1(store,blobs,id,permit);}}catch(cleanup){throw new AggregateError([error,cleanup],"browser custody: cleanup failed");}
+   throw error;
+  }
+ });
  return Object.freeze({
   list:options=>store.list(options),
-  async create(name,kind,origin){const id=identity();await store.create(id,name,kind,origin);return id;},
+  async create(name,kind,origin){const id=identity();return publish(id,async custody=>{await store.createReserved(id,name,kind,origin,custody.generation,custody.permit);return id;});},
   rename:(id,name)=>store.rename(id,name),
-  async duplicate(id,name){
-   const copy=identity(),held=await store.references(id);
-   if(held.length&&(await blobs.hold(browserBlobHolderV1(copy),held)).length){await blobs.acknowledge(browserBlobHolderV1(copy));throw new BrowserStoreErrorV1("failed");}
-   await store.duplicate(id,copy,name);return copy;
+  async copyVersion(id,name,selection){
+   const selected={kind:selection.kind,revision:selection.revision,savedAt:selection.savedAt,bytes:selection.bytes.slice()},copy=identity();if(copy===id)throw new BrowserStoreErrorV1("failed");
+   return publish(copy,async(custody,holder)=>{
+    const held=await store.references(id);
+    if(held.length&&(await blobs.hold(holder,held)).length)throw new BrowserStoreErrorV1("failed");
+    await store.copyVersion(id,copy,name,selected,held,custody);return copy;
+   });
+  },
+  async duplicate(id,name,signal){
+   signal?.throwIfAborted();
+   const copy=identity();if(copy===id)throw new BrowserStoreErrorV1("failed");
+   return publish(copy,async(custody,holder)=>{
+    for(let attempt=0;;attempt++){
+     const held=await readWithSignal(()=>store.references(id),signal);
+     if(held.length&&(await blobs.hold(holder,held,{signal})).length)throw new BrowserStoreErrorV1("failed");
+     signal?.throwIfAborted();
+     try{await store.duplicate(id,copy,name,{...custody,references:held},signal);return copy;}
+     catch(error){if(!(error instanceof BrowserStoreErrorV1)||error.reason!=="conflict"||attempt>=2)throw error;}
+    }
+   },signal);
   },
   remove:id=>store.remove(id),
   restore:id=>store.restore(id),
-  async purge(id){await store.purge(id);await blobs.acknowledge(browserBlobHolderV1(id));},
+  async purge(id){await withBrowserCustodyV1(locks,id,async permit=>{const current=await store.readCustody(id,permit);if(current?.state!=="active")throw new BrowserStoreErrorV1("failed");await store.purgeReserved(id,{generation:current.generation,permit});await recoverBrowserCustodyV1(store,blobs,id,permit);});},
   thumbnail:id=>store.thumbnail(id),
-  async file(id,present){
+  async file(id,present,signal){
    let about:Readonly<{name:string;schema:string}>,archive:Uint8Array,stored:readonly string[];
    if(present){
     about=present;archive=present.archive;
-    stored=await store.references(id);
+    stored=await readWithSignal(()=>store.references(id),signal);
    }else{
-    const document=await store.read(id);
-    if(!document)throw new BrowserStoreErrorV1("failed");
-    about=await entry(id);archive=document.bytes;stored=await store.references(id);
+    const saved=await readWithSignal(()=>store.readBackup(id),signal);
+    if(!saved?.entry)throw new BrowserStoreErrorV1("failed");
+    about=saved.entry;archive=saved.document.bytes;stored=saved.references;
    }
    const parts:BrowserBlobV1[]=[];
-   for(const hash of [...new Set([...stored,...present?.references??[]])].sort()){const blob=await blobs.get(hash);if(!blob)throw new BrowserStoreErrorV1("failed");parts.push(blob);}
-   return documentFileV1(about,archive,parts);
+   for(const hash of [...new Set([...stored,...present?.references??[]])].sort()){const blob=await readWithSignal(()=>blobs.get(hash),signal);if(!blob)throw new BrowserStoreErrorV1("failed");parts.push(blob);}
+   return readWithSignal(()=>documentFileV1(about,archive,parts),signal);
   },
-  async open(file){
-   const text=new TextDecoder(),magic=BROWSER_DOCUMENT_FILE_V1.magic,end=file.indexOf(10,magic.length);
-   if(text.decode(file.subarray(0,magic.length))!==magic||end<0)throw new BrowserStoreErrorV1("failed");
-   const length=Number(text.decode(file.subarray(magic.length,end))),start=end+1;
-   let header:{format:number;schema:string;name:string;archive:number;blobs:{hash:string;mediaType:string;encoding:string;bytes:number}[]};
-   try{header=JSON.parse(text.decode(file.subarray(start,start+length)));}catch(error){throw new BrowserStoreErrorV1("failed",{cause:error});}
-   if(header.format>BROWSER_DOCUMENT_FILE_V1.format)throw new BrowserStoreErrorV1("newer");
-   if(validateJsonSchemaSubset(schema.definitions.ContainerHeader,header,schema).length||start+length+header.archive+header.blobs.reduce((sum,blob)=>sum+blob.bytes,0)!==file.byteLength)throw new BrowserStoreErrorV1("failed");
+  async open(file,signal){
+   signal?.throwIfAborted();
+   const magic=BROWSER_DOCUMENT_FILE_V1.magic;
+   for(let i=0;i<magic.length;i++)if(file[i]!==magic.charCodeAt(i))throw new BrowserStoreErrorV1("failed");
+   let end=magic.length,length=0,digits=0;
+   while(end<file.length&&file[end]!==10){
+    const digit=file[end]!-48;
+    if(digit<0||digit>9||digits>=schema.definitions.ContainerLength.maxLength||(digits>0&&file[magic.length]===48))throw new BrowserStoreErrorV1("failed");
+    length=length*10+digit;digits++;end++;
+   }
+   if(!digits||end>=file.length||!Number.isSafeInteger(length)||length>file.length-end-1)throw new BrowserStoreErrorV1("failed");
+   const start=end+1;
+   let header:unknown;
+   try{header=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(file.subarray(start,start+length)));}catch(error){throw new BrowserStoreErrorV1("failed",{cause:error});}
+   if(typeof header!=="object"||header===null||Array.isArray(header))throw new BrowserStoreErrorV1("failed");
+   const format=(header as {format?:unknown}).format;
+   if(typeof format==="number"&&Number.isSafeInteger(format)&&format>BROWSER_DOCUMENT_FILE_V1.format)throw new BrowserStoreErrorV1("newer");
+   if(validateJsonSchemaSubset(schema.definitions.ContainerHeader,header,schema).length)throw new BrowserStoreErrorV1("failed");
+   const value=header as {format:number;schema:string;name:string;archive:number;blobs:{hash:string;mediaType:string;encoding:string;bytes:number}[]};
+   let remaining=file.length-start-length;
+   const consume=(count:number):void=>{if(!Number.isSafeInteger(count)||count<0||count>remaining)throw new BrowserStoreErrorV1("failed");remaining-=count;};
+   consume(value.archive);for(const blob of value.blobs)consume(blob.bytes);
+   if(remaining!==0)throw new BrowserStoreErrorV1("failed");
    let at=start+length;
-   const take=(count:number):Uint8Array=>file.slice(at,at+=count),id=identity(),archive=take(header.archive),parts=header.blobs.map(blob=>({hash:blob.hash,mediaType:blob.mediaType,encoding:blob.encoding,bytes:take(blob.bytes)}));
-   if(parts.length)await blobs.pin(browserBlobHolderV1(id),parts);
-   await store.create(id,header.name,header.schema);
-   const written=await store.write(id,archive,null,{references:parts.map(part=>part.hash)});
-   if(!written.ok)throw new BrowserStoreErrorV1(written.reason);
-   return id;
+   const take=(count:number):Uint8Array=>file.slice(at,at+=count),id=identity(),archive=take(value.archive),parts=value.blobs.map(blob=>({hash:blob.hash,mediaType:blob.mediaType,encoding:blob.encoding,bytes:take(blob.bytes)}));
+   return publish(id,async(custody,holder)=>{
+    signal?.throwIfAborted();
+    if(parts.length)await blobs.pin(holder,parts,{signal});
+    signal?.throwIfAborted();
+    await store.openReserved(id,value.name,value.schema,archive,parts.map(part=>part.hash),custody,signal);
+    return id;
+   },signal);
   },
   subscribe:listener=>store.subscribe(listener,{local:true}),
  } satisfies BrowserLibraryV1);

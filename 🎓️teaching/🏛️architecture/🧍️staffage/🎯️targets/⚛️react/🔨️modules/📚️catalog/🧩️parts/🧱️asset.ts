@@ -10,8 +10,15 @@ export type IndexedAssetPayload = {
   readonly index: { readonly revision: string; readonly volumes: readonly { readonly denominator: number; readonly status: "authored" | "unavailable" }[] };
 };
 
-type State = { readonly index: IndexedAssetPayload["index"]; readonly cache: VolumePartCache; readonly loaded: Set<number> };
+type State = { readonly base: Asset; readonly index: IndexedAssetPayload["index"]; readonly cache: VolumePartCache; readonly loaded: Set<number> };
 const indexed = new WeakMap<Asset, State>();
+
+/** 🪴️ A view whose volumes are derived lazily from a source shares its hydration state. */
+export function derivedAsset(source: Asset, view: Asset): Asset {
+  const state = indexed.get(source);
+  if (state !== undefined) indexed.set(view, state);
+  return view;
+}
 const decode = (text: string): unknown => JSON.parse(new TextDecoder().decode(inflateZlib(Uint8Array.from(atob(text), (character) => character.charCodeAt(0)))));
 
 /** 📖️ Creates a status-readable asset which refuses access to unhydrated volume bodies; whoever only lists a volume, as the development build of React does with every property it is given, does not meet them. */
@@ -35,7 +42,7 @@ export function indexedAsset(payload: IndexedAssetPayload, source: PartSource): 
       return value;
     } });
   }
-  indexed.set(asset, { index: payload.index, cache: new VolumePartCache(source), loaded: new Set() });
+  indexed.set(asset, { base: asset, index: payload.index, cache: new VolumePartCache(source), loaded: new Set() });
   return asset;
 }
 
@@ -75,7 +82,7 @@ export async function ensureAssetVolumes(asset: Asset, scales: readonly number[]
       controller.signal.throwIfAborted();
       const volume = volumeOfPart(part);
       if (volume.status !== "authored") { state.cache.forget(state.index.revision, scale); throw new Error(`Volume 1:${scale} does not match its index`); }
-      Object.defineProperty(asset.volumes, String(scale), { enumerable: true, configurable: true, value: volume });
+      Object.defineProperty(state.base.volumes, String(scale), { enumerable: true, configurable: true, value: volume });
       state.loaded.add(scale);
     }));
   } catch (error) {

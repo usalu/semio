@@ -1,0 +1,84 @@
+{
+  "title": "Keep Staffage movement routes intact when moving actors",
+  "emoji": "🧭️",
+  "status": "closed",
+  "description": "Make pointer dragging, keyboard nudges and numeric placement coordinates translate the entire movement route consistently. Keep the route shape and timing intact within the playground bounds, keep individual waypoint editing independent, and verify via the real page, undo and share-link round trips.",
+  "summary": "Moves the placement anchor and all waypoints as one bounded, live-previewed operation. Aligns timeline timing and phase controls with authored route motion and corrects baked cyclic offsets and front-elevation projection. Built and verified the combined release, including 3D route previews and quick/detailed JSON. Staged 2,939 byte-verified files in the local Staffage Pages checkout. The React typecheck and 639 tests across 70 suites passed, with one skipped. Final browser checks passed in Chromium, WebKit and Firefox.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:40:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Make pointer dragging, keyboard nudges and numeric placement coordinates translate the entire movement route consistently. Keep the route shape and timing intact within the playground bounds, keep individual waypoint editing independent, and verify via the real page, undo and share-link round trips."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:12:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Moves the placement anchor and all waypoints as one bounded, live-previewed operation. Aligns timeline timing and phase controls with authored route motion and corrects baked cyclic offsets and front-elevation projection. Built and verified the combined release, including 3D route previews and quick/detailed JSON. Staged 2,939 byte-verified files in the local Staffage Pages checkout. The React typecheck and 639 tests across 70 suites passed, with one skipped. Final browser checks passed in Chromium, WebKit and Firefox.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎛️asset/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/🧭️translate/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🎞️retime/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧮️pipeline/🏁️drawing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧲️playground-drag/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️playground-timeline/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️playground-timeline/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-STAFFAGE-MOVEMENT-ROUTES-INTACT-WHEN-MOVING-ACTORS/route-drag.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/KEEP-STAFFAGE-MOVEMENT-ROUTES-INTACT-WHEN-MOVING-ACTORS/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

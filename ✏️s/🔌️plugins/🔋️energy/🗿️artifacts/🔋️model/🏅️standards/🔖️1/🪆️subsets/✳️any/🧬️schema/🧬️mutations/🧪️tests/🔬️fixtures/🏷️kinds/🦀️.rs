@@ -192,6 +192,7 @@ pub const KINDS: &[&str] = &[
     "change-air-loop-design-supply-air-flow",
     "add-air-loop-terminal-zone",
     "remove-air-loop-terminal-zone",
+    "configure-air-system",
     "create-plant-loop",
     "delete-plant-loop",
     "rename-plant-loop",
@@ -314,5 +315,7 @@ pub const KINDS: &[&str] = &[
     "delete-glazing-material",
     "create-gas-material",
     "delete-gas-material",
+    "set-portable-weather",
+    "replace-surface-with-apertures",
 ];
 //#endregion 🔖️Roster

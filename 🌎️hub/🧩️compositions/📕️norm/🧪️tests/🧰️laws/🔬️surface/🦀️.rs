@@ -12,9 +12,8 @@ macro_rules! surface_law {
 
 //#region 🗂️RosterExamples
 /// 🗂️ Asserts every example one family editor offers in its navbar picker loads through `setActiveExample`,
-/// and that the picker roster is exactly the family's `📚️examples/*` example modules — an example on disk
-/// the picker hides, or a picker entry `setActiveExample` cannot load, is the drift this law exists for
-/// (en1992 offered five examples and loaded two).
+/// that no id is offered twice, and that the picker hides none of the family's `📚️examples/*` example modules — the drift this
+/// law exists for (en1992 offered five examples and loaded two). Generated documents (catalogue, showcases) are offered without a module.
 macro_rules! roster_examples_case {
     ($name:ident, $editor:ty, $snapshot:ty, $family_dir:literal) => {
         #[test]
@@ -28,11 +27,12 @@ macro_rules! roster_examples_case {
                     .unwrap_or_else(|fault| panic!("{}: example '{}' must load: {fault:?}", stringify!($name), example.id()));
                 assert!(loaded.is_some(), "{}: example '{}' loaded nothing", stringify!($name), example.id());
             }
-            let mut rostered: Vec<String> = roster.iter().map(|example| example.id().to_string()).collect();
-            rostered.sort();
-            let mut on_disk = example_ids_on_disk($family_dir);
-            on_disk.sort();
-            assert_eq!(rostered, on_disk, "{}: the picker roster must be exactly the family's 📚️examples/* modules", stringify!($name));
+            let rostered: std::collections::BTreeSet<String> = roster.iter().map(|example| example.id().to_string()).collect();
+            assert_eq!(rostered.len(), roster.len(), "{}: the picker offers an example id twice", stringify!($name));
+            let on_disk = example_ids_on_disk($family_dir);
+            assert!(!on_disk.is_empty(), "{}: the family has no 📚️examples/* module", stringify!($name));
+            let hidden: Vec<&String> = on_disk.iter().filter(|id| !rostered.contains(*id)).collect();
+            assert!(hidden.is_empty(), "{}: the picker hides the example modules {hidden:?}", stringify!($name));
         }
     };
 }

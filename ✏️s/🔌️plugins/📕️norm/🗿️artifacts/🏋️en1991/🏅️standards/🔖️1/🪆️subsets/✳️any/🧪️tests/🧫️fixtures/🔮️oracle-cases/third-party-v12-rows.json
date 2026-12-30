@@ -356,7 +356,7 @@
       "expected": {
         "A_foot": {
           "value": 0.81,
-          "unit": "m2",
+          "unit": "m^2",
           "profile": "eurocode-quantities-v1"
         }
       },
@@ -386,7 +386,7 @@
       "expected": {
         "A_foot": {
           "value": 0.3825,
-          "unit": "m2",
+          "unit": "m^2",
           "profile": "eurocode-quantities-v1"
         }
       },

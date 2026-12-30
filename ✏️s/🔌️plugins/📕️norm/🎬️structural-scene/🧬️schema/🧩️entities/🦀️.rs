@@ -678,24 +678,24 @@ impl Validate for SceneEntity {
 
 impl Validate for StructuralScene {
     fn check(&self, path: &str, out: &mut Vec<Violation>) {
-        self.check_with(path, out, None);
+        self.check_with(path, out, None, std::iter::empty());
     }
 }
 
 impl StructuralScene {
-    /// ✅️ Reuses local checks only for entities identical to a previously fully validated scene.
-    pub fn validate_against(&self, previous: Option<&StructuralScene>) -> Result<(), Vec<Violation>> {
+    /// ✅️ [`Validate::validate`] that skips the local laws of each entity still equal to one that already passed them: the one at its position in `vouched`, from its fragment, or the one of its id in the validated scene `previous`.
+    pub fn validate_vouched<'a>(&self, previous: Option<&StructuralScene>, vouched: impl IntoIterator<Item = Option<&'a SceneEntity>>) -> Result<(), Vec<Violation>> {
         let prior: Option<BTreeMap<&str, &SceneEntity>> = previous.map(|scene| scene.entities.iter().map(|entity| (entity.entity.id.as_str(), entity)).collect());
         let mut out = Vec::new();
-        self.check_with("$", &mut out, prior.as_ref());
+        self.check_with("$", &mut out, prior.as_ref(), vouched.into_iter());
         if out.is_empty() { Ok(()) } else { Err(out) }
     }
 
-    fn check_with(&self, path: &str, out: &mut Vec<Violation>, prior: Option<&BTreeMap<&str, &SceneEntity>>) {
+    fn check_with<'a>(&self, path: &str, out: &mut Vec<Violation>, prior: Option<&BTreeMap<&str, &SceneEntity>>, mut vouched: impl Iterator<Item = Option<&'a SceneEntity>>) {
         expect(out, &at(path, "schema"), self.schema == SCENE_SCHEMA_ID, "schema-id");
         self.bounds.check(&at(path, "bounds"), out);
         for (index, entity) in self.entities.iter().enumerate() {
-            if !prior.is_some_and(|entities| entities.get(entity.entity.id.as_str()).is_some_and(|old| *old == entity)) {
+            if vouched.next().flatten() != Some(entity) && !prior.is_some_and(|entities| entities.get(entity.entity.id.as_str()).is_some_and(|old| *old == entity)) {
                 let at = nth(path, "entities", index);
                 entity.check_content(&at, out);
                 entity.check_seal(&at, out);

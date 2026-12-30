@@ -23,5 +23,8 @@
     "unit": "W/(m³/s)",
     "si": 1250,
     "display": "1250.000 W/(m³/s)"
-  }
+  },
+  { "kind": "Temperature", "si": 823.15, "display": "550.00 °C" },
+  { "kind": "Temperature", "si": 253.15, "display": "-20.00 °C" },
+  { "kind": "TemperatureDifference", "si": 4, "display": "4.00 K" }
 ]

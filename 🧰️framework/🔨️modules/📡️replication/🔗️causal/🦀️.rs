@@ -118,6 +118,10 @@ pub struct InverseMutation {
 
 //#endregion 🔖️Envelope
 
+#[path="transition-comparison.rs"]
+mod transition_comparison;
+pub use transition_comparison::RetainedTransitionRowComparison;
+
 #[path="dag-observation.rs"]
 mod dag_observation;
 pub use dag_observation::{CausalIdentityObservation,RetainedDagObservation};

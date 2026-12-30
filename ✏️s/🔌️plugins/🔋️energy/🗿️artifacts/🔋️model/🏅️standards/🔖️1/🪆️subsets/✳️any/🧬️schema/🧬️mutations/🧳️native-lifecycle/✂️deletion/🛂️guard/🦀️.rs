@@ -33,3 +33,5 @@ impl<R:EntityRow> RowDeletionGuard<R> for NoRowReferences{
 #[path="🤝️all/🦀️.rs"]mod all;pub use all::AllRowReferences;
 
 #[path="🌳️root/🦀️.rs"]mod root;pub use root::{RootReferenceSource,RootReferenceGuard};
+
+#[path="🌬️air-design/🦀️.rs"]mod air_design;pub use air_design::OutdoorAirDesignGuard;

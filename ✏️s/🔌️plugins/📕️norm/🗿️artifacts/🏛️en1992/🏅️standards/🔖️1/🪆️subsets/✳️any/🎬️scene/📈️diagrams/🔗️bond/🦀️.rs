@@ -65,7 +65,7 @@ pub fn diagrams(input: &SceneInput, m: &RcMember, kind: EntityKind, path: &str) 
         if layer.anchorage_length > 0.0 {
             anchorage.series.push(Series::Limit { id: format!("provided-{}", layer.id), label: name("Provided anchorage, layer", "Vorhandene Verankerung, Lage"), axis: AxisRef::Y, value: layer.anchorage_length * 1.0e3, style: stroke(1.0, Dash::Dotted, Tone::Warning) });
         }
-        strength.markers.push(marker(input, m, layer, "b-01.fbd", f_bd, format!("{}: Ø{:.0} mm, f_bd = {f_bd:.2} MPa", layer.id, layer.diameter * 1.0e3), format!("{}: Ø{:.0} mm, f_bd = {f_bd:.2} MPa", layer.id, layer.diameter * 1.0e3)));
+        strength.markers.push(marker(input, m, layer, "b-01.fbd", f_bd, format!("{}: Ø{:.0} mm, f_bd = {f_bd:.2} MPa", layer.id, layer.diameter * 1.0e3), format!("{}: Ø{:.0} mm, f_bd = {} MPa", layer.id, layer.diameter * 1.0e3, semio_s_plugin_norm_compliance::german_number(format_args!("{f_bd:.2}")))));
         anchorage.markers.push(marker(input, m, layer, "b-02.lb_rqd", l_b, format!("{}: Ø{:.0} mm, l_b,rqd = {l_b:.0} mm", layer.id, layer.diameter * 1.0e3), format!("{}: Ø{:.0} mm, l_b,rqd = {l_b:.0} mm", layer.id, layer.diameter * 1.0e3)));
     }
     let first = &sweeps[0];
@@ -101,7 +101,7 @@ fn zone(m: &RcMember, pose: &super::layout::MemberPose, layer: &BarLayer, centre
 /// 🎬️ The anchorage zones `l_bd` at both bar ends and the lap zones `l_0` between the lapped pieces of every layer, the lengths of the limits of the checks `en1992.8.4.anchorage.<member>.<layer>` and `en1992.8.7.lap.<member>.<layer>`, drawn on the bars and toned by those checks; with a label of `f_bd` and `l_b,rqd` per layer.
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in &input.document.members {
-        let (true, Some(pose)) = (out.wants(&m.id), layout.member(&m.id)) else { continue };
+        let (true, Some(pose)) = (out.enter("members", &m.id), layout.member(&m.id)) else { continue };
         if m.span <= 1e-6 || m.height <= 1e-6 || m.width <= 1e-6 {
             continue;
         }
@@ -125,13 +125,13 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 let pieces = lap_spans(from, to, STOCK_LENGTH, if layer.lap_share > 0.0 { layer.lap_length } else { 0.0 });
                 for (j, pair) in pieces.windows(2).enumerate() {
                     let start = pair[1].0;
-                    zone(m, pose, layer, centre, width, (start, start + required), &format!("lap-{}-{j}", layer.id), lap, "lap zone", "Übergreifungsbereich", out);
+                    zone(m, pose, layer, centre, width, (start, start + required), &format!("lap-zone-{}-{j}", layer.id), lap, "lap zone", "Übergreifungsbereich", out);
                 }
             }
             if let Some((f_bd, l_b)) = bond_values(input, m, layer, layer.diameter * 1.0e3) {
                 let tone = tone_of(&anchorage.map(projection_kit::binding_of_check));
                 let anchor = at(&pose.frame, from, centre.0, z + 3.0 * layer.diameter);
-                let text = loc(&format!("{}: f_bd = {f_bd:.2} MPa, l_b,rqd = {l_b:.0} mm", layer.id), &format!("{}: f_bd = {f_bd:.2} MPa, l_b,rqd = {l_b:.0} mm", layer.id));
+                let text = loc(&format!("{}: f_bd = {f_bd:.2} MPa, l_b,rqd = {l_b:.0} mm", layer.id), &format!("{}: f_bd = {} MPa, l_b,rqd = {l_b:.0} mm", layer.id, semio_s_plugin_norm_compliance::german_number(format_args!("{f_bd:.2}"))));
                 out.annotate(Annotation::Label { id: format!("{}:bond-label-{}", m.id, layer.id), anchor: anchor.clone(), text, tone }, &anchor);
             }
         }

@@ -32,7 +32,23 @@ pub fn convective_period_s(height_m: f64, radius_m: f64) -> f64 {
 pub fn convective_damping_eta() -> f64 { (10.0_f64 / 5.5).sqrt() }
 pub fn silo_behaviour_factor(q_nominal: f64) -> f64 { q_nominal.min(1.5).max(1.0) }
 pub fn srss(a: f64, b: f64) -> f64 { (a * a + b * b).sqrt() }
-/// ⬇️ Axial demand of a silo shell N = m·g·(1 + a_vg/g) with a_vg = 0.9·a_g (EN 1998-1 §3.2.2.3 type 1 ratio, unverified NDP).
-pub fn silo_axial_demand_n(mass_kg: f64, a_g: f64) -> f64 {
-    mass_kg * (9.81 + semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.vertical-spectrum.avg-ratio") * a_g)
+/// ↕️ Vertical acceleration of the fluid of a tank for the design ground acceleration a_g = γ_I·a_gR: the plateau 3·0.9·a_g of the vertical spectrum (EN 1998-1 §3.2.2.3, unverified ratio), because the breathing period of the shell is not known.
+pub fn tank_vertical_acceleration(a_g: f64) -> f64 {
+    3.0 * semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.vertical-spectrum.avg-ratio") * a_g
+}
+
+/// 🔄 Overturning moment M = V H/2 at the base of a silo that stands on the ground, the mass spread over the height of the wall.
+pub fn silo_overturning_moment_nm(base_shear_n: f64, height_m: f64) -> f64 {
+    0.5 * base_shear_n * height_m
+}
+
+/// 🔄 Axial force 2M/R with the same largest wall compression as the overturning moment M: M/(π R² t) = N/(2 π R t); infinity without a radius.
+pub fn silo_overturning_axial_n(moment_nm: f64, radius_m: f64) -> f64 {
+    if radius_m > 0.0 { 2.0 * moment_nm / radius_m } else if moment_nm > 0.0 { f64::INFINITY } else { 0.0 }
+}
+
+/// ⬇️ Axial demand of a silo shell N = m·g + max(E_H + 0.3 E_V, 0.3 E_H + E_V): the vertical effect E_V = m·a_vg with a_vg = 0.9·a_g and the design ground acceleration a_g = γ_I·a_gR (EN 1998-1 §3.2.2.3 type 1 ratio, unverified NDP), the horizontal one E_H = 2M/R of the overturning (combination EN 1998-1 §4.3.3.5.2(4)).
+pub fn silo_axial_demand_n(mass_kg: f64, a_g: f64, overturning_axial_n: f64) -> f64 {
+    let vertical = mass_kg * semio_s_plugin_norm_compliance::ndp_common("ndp.en1998.vertical-spectrum.avg-ratio") * a_g;
+    mass_kg * 9.81 + (overturning_axial_n + 0.3 * vertical).max(0.3 * overturning_axial_n + vertical)
 }

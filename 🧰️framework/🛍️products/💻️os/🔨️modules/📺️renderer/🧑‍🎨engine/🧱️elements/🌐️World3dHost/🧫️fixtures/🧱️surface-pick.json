@@ -1,0 +1,341 @@
+{
+ "viewport": {
+  "width": 1400,
+  "height": 900
+ },
+ "camera": {
+  "position": [
+   21.0,
+   -1.4000000000000004,
+   553.3
+  ],
+  "target": [
+   10.0,
+   12.0,
+   543.5
+  ],
+  "up": [
+   0,
+   0,
+   1
+  ],
+  "fov": 50.0,
+  "halfHeight": 11.5
+ },
+ "floor": 542.0,
+ "mesh": {
+  "id": "wall",
+  "positions": [
+   0.0,
+   -0.15,
+   0.0,
+   8.0,
+   -0.15,
+   0.0,
+   0.0,
+   0.15,
+   0.0,
+   8.0,
+   0.15,
+   0.0,
+   0.0,
+   -0.15,
+   3.0,
+   8.0,
+   -0.15,
+   3.0,
+   0.0,
+   0.15,
+   3.0,
+   8.0,
+   0.15,
+   3.0
+  ],
+  "indices": [
+   0,
+   2,
+   3,
+   0,
+   3,
+   1,
+   4,
+   5,
+   7,
+   4,
+   7,
+   6,
+   0,
+   1,
+   5,
+   0,
+   5,
+   4,
+   2,
+   6,
+   7,
+   2,
+   7,
+   3,
+   0,
+   4,
+   6,
+   0,
+   6,
+   2,
+   1,
+   3,
+   7,
+   1,
+   7,
+   5
+  ]
+ },
+ "instance": {
+  "id": "w-south",
+  "meshId": "wall",
+  "position": [
+   6.0,
+   9.0,
+   542.0
+  ],
+  "rotation": [
+   0.0,
+   0.0,
+   -0.6502878401571164,
+   0.7596879128588216
+  ],
+  "scale": [
+   1,
+   1,
+   1
+  ]
+ },
+ "cases": [
+  {
+   "id": "orthographic-door-on-wall-face",
+   "projection": "orthographic",
+   "pointer": [
+    410.2652688310044,
+    547.2276331601402
+   ],
+   "section": null,
+   "surface": [
+    6.919461993051856,
+    4.082979597018832,
+    543.0
+   ],
+   "floor": [
+    5.797013013459994,
+    5.450326535794374,
+    542.0
+   ]
+  },
+  {
+   "id": "orthographic-near-the-wall-end",
+   "projection": "orthographic",
+   "pointer": [
+    358.61493589630714,
+    542.6709322131125
+   ],
+   "section": null,
+   "surface": [
+    7.320515762759579,
+    1.5140973743773838,
+    544.4
+   ],
+   "floor": [
+    4.62663821173923,
+    4.795730027438536,
+    542.0
+   ]
+  },
+  {
+   "id": "orthographic-cut-below-the-click",
+   "projection": "orthographic",
+   "pointer": [
+    410.2652688310044,
+    547.2276331601402
+   ],
+   "section": {
+    "origin": [
+     0.0,
+     0.0,
+     542.9
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "surface": [
+    6.5445207240451495,
+    4.53972623380882,
+    542.6659614148849
+   ],
+   "floor": [
+    5.797013013459994,
+    5.450326535794374,
+    542.0
+   ]
+  },
+  {
+   "id": "orthographic-beside-the-model",
+   "projection": "orthographic",
+   "pointer": [
+    202.9315990972328,
+    521.1715004390153
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    0.843067504880711,
+    3.1343331802102288,
+    542.0
+   ]
+  },
+  {
+   "id": "orthographic-floor-3-2",
+   "projection": "orthographic",
+   "pointer": [
+    512.3649590446514,
+    566.1975431648029
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    8.438817597848479,
+    6.344408027496586,
+    542.0
+   ]
+  },
+  {
+   "id": "orthographic-floor-3-4",
+   "projection": "orthographic",
+   "pointer": [
+    579.7905426979104,
+    585.7490166697426
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    10.414880846034201,
+    6.652910927271757,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-door-on-wall-face",
+   "projection": "perspective",
+   "pointer": [
+    267.8710947369609,
+    595.0115093530205
+   ],
+   "section": null,
+   "surface": [
+    6.919461993051856,
+    4.082979597018831,
+    543.0
+   ],
+   "floor": [
+    5.552419468105429,
+    4.615307713234254,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-near-the-wall-end",
+   "projection": "perspective",
+   "pointer": [
+    94.14435871757682,
+    614.4629861345122
+   ],
+   "section": null,
+   "surface": [
+    7.320515762759577,
+    1.51409737437739,
+    544.4
+   ],
+   "floor": [
+    3.6316660808071255,
+    2.299921385445445,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-cut-below-the-click",
+   "projection": "perspective",
+   "pointer": [
+    267.8710947369609,
+    595.0115093530205
+   ],
+   "section": {
+    "origin": [
+     0.0,
+     0.0,
+     542.9
+    ],
+    "normal": [
+     0.0,
+     0.0,
+     1.0
+    ]
+   },
+   "surface": [
+    6.596174255472523,
+    4.208868257540124,
+    542.7635130351252
+   ],
+   "floor": [
+    5.552419468105429,
+    4.615307713234254,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-beside-the-model",
+   "projection": "perspective",
+   "pointer": [
+    79.1663879922597,
+    538.8925138055749
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    0.8430675048807537,
+    3.1343331802101817,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-floor-3-2",
+   "projection": "perspective",
+   "pointer": [
+    438.7087783960265,
+    611.8109168006465
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    8.438817597848479,
+    6.344408027496586,
+    542.0
+   ]
+  },
+  {
+   "id": "perspective-floor-3-4",
+   "projection": "perspective",
+   "pointer": [
+    523.808527286379,
+    648.9678657841512
+   ],
+   "section": null,
+   "surface": null,
+   "floor": [
+    10.414880846034201,
+    6.652910927271757,
+    542.0
+   ]
+  }
+ ]
+}

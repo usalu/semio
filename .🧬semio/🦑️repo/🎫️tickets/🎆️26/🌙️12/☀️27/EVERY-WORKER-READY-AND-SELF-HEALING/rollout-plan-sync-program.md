@@ -1,5 +1,7 @@
 # 🗺️ Bringing the new sync program to the machines: plan
 
+> **30 December, 06:35: no machine is copied completely in the strict sense.** Left out are files over 1 MB, ticket folders, folders unchanged for 14 days and edits of equal size older than 72 hours; the newest edits may have gaps too (`young-copy.py`), `slow-copy.py` makes them again. The full looks stand. No reset, restart or healer change rests on a copy named here alone.
+
 29 December 2026, 08:47. Belongs to the proposal `native-candidate-for-the-user.md` (change-sets). **Nothing is installed or prepared on any machine.** The program itself is not finished yet. Every machine needs a person who starts one command there; the first one also needs your yes.
 
 ## First of all: how it stays on ONE machine
@@ -128,7 +130,7 @@ The main session opens it, nobody else. m01 stays closed while its switch `SEMIO
 - Shown in scratch: the list of old work is complete while the sync is off; a withdrawn reset order stays withdrawn.
 - **m08:** what the new program does with a half-done reset is in no test yet. Not before a scratch scenario of its own.
 - **m15:** its people were asked about the energy plugin (1,630 files; live does not compile there without them). An answer before its turn saves a round.
-- **m14 is the choice for the first machine.** Compared 10:08 with m21 (10 real differences, 0.6 MB, and people working there: 3,505 own changes in 48 h) and m16 (93 differences, 5,213 changes, another program version). On m14 a tree frozen on 25 December lies below `.cache/live-tree/view`; copy it first. Files above 1 MB and edits that kept the exact size are not covered.
+- **m14 is the choice for the first machine.** Compared 10:08 with m21 (10 real differences, 0.6 MB, and people working there: 3,505 own changes in 48 h) and m16 (93 differences, 5,213 changes, another program version). On m14 a tree frozen on 25 December lies below `.cache/live-tree` (201.5 MB, 24,160 files, 29 December 13:35); copy it first, from m14 itself, the gate shows nothing below `.cache`. Files above 1 MB and edits that kept the exact size are not covered.
 
 ## The machines that send normally: what lies only there (copied 29 December, 10:57)
 Copied to the hub: files whose size differs from live's or that live does not have, up to 1 MB. **Not compared:** files of equal size but another date; there are too many of them (m16 about 73,000, m21 about 239,000), so a small number of real differences may still be among them.
@@ -140,3 +142,12 @@ Copied to the hub: files whose size differs from live's or that live does not ha
 | m21 | 70 (new in this copy) | test data of norm, 19 December (68) |
 
 Most look like older states, not fresh work; that is inferred from their dates, not judged file by file. For m14, the first machine: compare these 159 with the journals before its start, as the last check.
+
+## Shows only once a new `repo` command is there (for the user's proposal)
+- `repo fleet why-not-ready` says of m07, m10, m16 and m21 "stage native keeps failing, retrying in the background". That is wrong: the stage is held on purpose and nothing is tried again. Prepared: `degraded-held-stage` ("held on purpose, nothing is retried"); its Rust part is written, not compiled.
+- `repo replica touch` (hand a file to the sync by hand) and the hub's own reinstall switch are in live's text only.
+
+## Five machines wait for exactly this program (for the user's proposal)
+**m02, m05, m08, m12 and m22** carry an order to reset themselves (m05 and m12 with the sync switched off). Under the program of 21 December, which runs there now, the end of such a reset goes by the date of the order alone: on m08 about 20,000 files of the last nine days would go out at once, on m22 newer work would leave its folders. A fresh order would make it worse: it would clear away everything unsent, also what was saved a minute before.
+The new program judges each file by itself: own work that is younger than the fleet's version stays and is sent, only old states and files deleted since are set aside. So these five can take part again **only** with it, in this order: our packages live, then the program, then the sync. To be proven before: an edit made on an old version is held and shown, never sent over somebody else's part (trial by change-sets, nine cases, `join-again-m05-m12.md`).
+m05 is a Windows machine: whether the new program can be built for it is asked.

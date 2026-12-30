@@ -1,0 +1,664 @@
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/🧪️tests/🥣️companion/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/🧪️tests/🥣️companion/🦀️.rs
+@@ -8,7 +8,7 @@
+     use semio_framework_3d_mesh_contract::{Vec3,MeshKernelError,MeshResult,MeshPolygonSoup as Soup,MeshSourceVertex as SourceVertex,MeshRankedEdge as Ranked};
+     use semio_framework_mesh_engine::{HistoryFoldIndex,HistoryFoldSet};
+     use std::{cmp::Reverse,collections::BinaryHeap};
+-    use convex_intersection::{MeshConvexDifference,MeshConvexIntersection,MeshConvexUnion};
++    use semio_framework_3d_mesh_clipping::{mesh_clip_edge,MeshClipJob,MeshConvexDifference,MeshConvexIntersection,MeshConvexUnion};
+     use semio_framework_3d_mesh_contract::{MeshConvexIntersectionStep,MeshIntersectionSolid,MeshIntersectionFace};
+     #[path = "../🦀️.rs"]
+     mod tests;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust/Cargo.toml
+@@ -32,6 +32,7 @@
+ semio-framework-3d-brep-engine.workspace = true
+ semio-framework-3d-brep-queries.workspace = true
+ semio-framework-3d-brep-representation.workspace = true
++semio-framework-3d-brep-shape-value.workspace = true
+ semio-framework-3d-brep-tessellation.workspace = true
+ semio-framework-async-macros.workspace = true
+ semio-framework-job.workspace = true
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🔬️inspection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/🔬️inspection/🦀️.rs
+@@ -1,18 +1,23 @@
+ //! 🔬️ Feature-owned immutable observations for retained modeling integration laws.
+ 
+ use super::*;
++use super::inflate_orient_and_fill_holes::ShellWinding;
+ use semio_framework_3d_mesh_reconstruction::MeshTopologyInspection;
+ 
+ pub struct MeshSnapshotInspection<'a>{pub snapshot:&'a Snapshot}
+ impl<'a> MeshSnapshotInspection<'a>{pub fn snapshot(&self)->&'a Snapshot{self.snapshot}}
+ pub struct MeshTessellationInspection<'a>{pub snapshot:&'a Snapshot,pub tessellation:Option<&'a MeshTessellationJob>,pub tessellation_retirement:Option<()>}
+ pub struct MeshTransformInspection<'a>{pub mesh:&'a HalfedgeMesh,pub phase:u8,pub vertex:usize}
++pub struct MeshShellWindingInspection<'a>(&'a ShellWinding);
++impl MeshShellWindingInspection<'_>{pub fn reverse(&self)->bool{self.0.reverse()}}
+ pub struct MeshOrientationInspection<'a>{
++    work:&'a Orient,pub outward_flip:&'a Vec<bool>,pub shell:Option<MeshShellWindingInspection<'a>>,
+     pub snapshot:&'a Snapshot,pub edges:&'a HistoryFoldIndex<(u32,u32),Vec<(usize,bool)>>,pub keys:&'a Vec<(u32,u32)>,
+     pub adjacency:&'a Vec<Vec<(usize,bool)>>,pub component:&'a Vec<usize>,pub flipped:&'a Vec<bool>,pub stack:&'a Vec<usize>,
+     pub active:Option<usize>,pub face:usize,pub corner:usize,pub cursor:usize,pub neighbor:usize,pub reversing:usize,
+     pub incidence:u8,pub flip_count:usize,pub phase:u8,pub build:Option<MeshTopologyInspection<'a>>,
+ }
++impl MeshOrientationInspection<'_>{pub fn accumulates(&self,face:usize,shell:&MeshShellWindingInspection<'_>)->bool{self.work.accumulates(face,shell.0)}}
+ pub struct MeshBevelInspection<'a>{pub snapshot:&'a Snapshot,pub phase:u8,pub planes:&'a Vec<(Vec3,f32)>,pub edge:usize,pub build:Option<MeshTopologyInspection<'a>>}
+ pub struct MeshCandidateInspection<'a>{pub phase:u8,pub soup:&'a Soup,pub a:u32,pub b:u32}
+ pub struct MeshDecimationInspection<'a>{pub snapshot:&'a Snapshot,pub phase:u8,pub candidate:Option<MeshCandidateInspection<'a>>,pub build:Option<MeshTopologyInspection<'a>>}
+@@ -31,7 +36,7 @@
+             Work::Merge(work)=>MeshModelingInspection::Merge(MeshSnapshotInspection{snapshot:work.snapshot()}),
+             Work::Subdivide(work)=>MeshModelingInspection::Subdivide(MeshTessellationInspection{snapshot:&work.snapshot,tessellation:work.tessellation.as_ref(),tessellation_retirement:work.tessellation_retirement.as_ref().map(|_|())}),
+             Work::LoopCut(work)=>MeshModelingInspection::LoopCut(MeshSnapshotInspection{snapshot:&work.snapshot}),
+-            Work::Orient(work)=>MeshModelingInspection::Orient(MeshOrientationInspection{snapshot:&work.snapshot,edges:&work.edges,keys:&work.keys,adjacency:&work.adjacency,component:&work.component,flipped:&work.flipped,stack:&work.stack,active:work.active,face:work.face,corner:work.corner,cursor:work.cursor,neighbor:work.neighbor,reversing:work.reversing,incidence:work.incidence,flip_count:work.flip_count,phase:work.phase,build:work.build.as_ref().map(Build::inspection)}),
++            Work::Orient(work)=>MeshModelingInspection::Orient(MeshOrientationInspection{work,outward_flip:&work.outward_flip,shell:work.shell.as_ref().map(MeshShellWindingInspection),snapshot:&work.snapshot,edges:&work.edges,keys:&work.keys,adjacency:&work.adjacency,component:&work.component,flipped:&work.flipped,stack:&work.stack,active:work.active,face:work.face,corner:work.corner,cursor:work.cursor,neighbor:work.neighbor,reversing:work.reversing,incidence:work.incidence,flip_count:work.flip_count,phase:work.phase,build:work.build.as_ref().map(Build::inspection)}),
+             Work::FillHoles(work)=>MeshModelingInspection::FillHoles(MeshSnapshotInspection{snapshot:&work.snapshot}),
+             Work::Bridge(work)=>MeshModelingInspection::Bridge(MeshSnapshotInspection{snapshot:&work.snapshot}),
+             Work::BoundaryExtrude(work)=>MeshModelingInspection::BoundaryExtrude(MeshSnapshotInspection{snapshot:&work.snapshot}),
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -474,7 +474,6 @@
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧿️face-publication/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/📦️packages/🦀️rust",
+-    "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧬️kernel-contract/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🧵️session-cursors/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/📦️packages/🦀️rust",
+@@ -507,7 +506,6 @@
+     "🔨️modules/🧊️3d/📐️brep/🛠️operations/🧿️solid-boundaries/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
+-    "🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/🥽️mesh/📝️journal/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/🥽️mesh/🔎️quality/📦️packages/🦀️rust",
+     "🔨️modules/🧊️3d/🥽️mesh/🛠️modeling/✂️clipping/📦️packages/🦀️rust",
+--- a/🧰️framework/Cargo.lock
++++ b/🧰️framework/Cargo.lock
+@@ -4998,6 +4998,7 @@
+  "semio-framework-3d-brep-engine",
+  "semio-framework-3d-brep-queries",
+  "semio-framework-3d-brep-representation",
++ "semio-framework-3d-brep-shape-value",
+  "semio-framework-3d-brep-tessellation",
+  "semio-framework-3d-testing-support",
+  "semio-framework-async-macros",
+@@ -5005,45 +5006,6 @@
+  "semio-framework-pack-json",
+  "semio-framework-value",
+  "semio-os-store-test-support",
+- "serde_json",
+-]
+-
+-[[package]]
+-name = "semio-framework-3d-brep-engine-unit-tests"
+-version = "0.1.0"
+-dependencies = [
+- "parry3d",
+- "semio-framework-3d-brep-analysis",
+- "semio-framework-3d-brep-boolean",
+- "semio-framework-3d-brep-construction",
+- "semio-framework-3d-brep-curve",
+- "semio-framework-3d-brep-engine",
+- "semio-framework-3d-brep-intersect",
+- "semio-framework-3d-brep-kernel-contract",
+- "semio-framework-3d-brep-mesh-io",
+- "semio-framework-3d-brep-native-face-publication",
+- "semio-framework-3d-brep-native-registry",
+- "semio-framework-3d-brep-offset",
+- "semio-framework-3d-brep-queries",
+- "semio-framework-3d-brep-representation",
+- "semio-framework-3d-brep-shape-value",
+- "semio-framework-3d-brep-solid-boundaries",
+- "semio-framework-3d-brep-surface",
+- "semio-framework-3d-brep-sweep",
+- "semio-framework-3d-brep-tessellation",
+- "semio-framework-3d-brep-tolerance",
+- "semio-framework-3d-brep-validation",
+- "semio-framework-3d-brep-vector",
+- "semio-framework-3d-testing-support",
+- "semio-framework-async-macros",
+- "semio-framework-hash",
+- "semio-framework-job",
+- "semio-framework-mesh-engine",
+- "semio-framework-pack-json",
+- "semio-framework-trace",
+- "semio-framework-value",
+- "semio-os-store-test-support",
+- "serde",
+  "serde_json",
+ ]
+ 
+@@ -5487,25 +5449,6 @@
+ dependencies = [
+  "parry3d",
+  "semio-framework-3d-mesh-contract",
+- "semio-framework-3d-testing-support",
+- "semio-framework-mesh-engine",
+- "semio-framework-pack-json",
+- "semio-framework-test-fixtures",
+- "semio-framework-value",
+- "semio-framework-value-derive",
+- "semio-framework-value-native-owned",
+- "semio-os-store-test-support",
+- "serde",
+- "serde_json",
+-]
+-
+-[[package]]
+-name = "semio-framework-3d-mesh-document-tests"
+-version = "0.1.0"
+-dependencies = [
+- "parry3d",
+- "semio-framework-3d-mesh-contract",
+- "semio-framework-3d-mesh-document",
+  "semio-framework-3d-testing-support",
+  "semio-framework-mesh-engine",
+  "semio-framework-pack-json",
+--- a/📋️build-owners.json
++++ b/📋️build-owners.json
+@@ -10864,12 +10864,6 @@
+       "packages": []
+     },
+     {
+-      "name": "semio-framework-3d-brep-engine-unit-tests",
+-      "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+-      "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+-      "packages": []
+-    },
+-    {
+       "name": "semio-framework-3d-brep-intersect-tests",
+       "root": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✂️intersect/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+@@ -11047,12 +11041,6 @@
+       "name": "semio-framework-3d-mesh-document",
+       "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust",
+       "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/📦️packages/🦀️rust/Cargo.toml",
+-      "packages": []
+-    },
+-    {
+-      "name": "semio-framework-3d-mesh-document-tests",
+-      "root": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust",
+-      "manifest": "🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml",
+       "packages": []
+     },
+     {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️test-registration/🧪️tests/orphans.json
+@@ -891,10 +891,6 @@
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧩️artifact/🫴️receiving/🧪️tests/🦀️.rs",
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧪️tests/🫙️prefix/🦀️.rs",
+ "🧰️framework/🔨️modules/🚪️io/🪶️sqlite-snapshot/🧵️composition/🧪️tests/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️shape-exchange/🧪️tests/🔬️unit/🦀️.rs",
+-"🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/♻️retention/🦀️.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🔎️analysis/🧵️threaded-bore.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/✅validation/🧪️tests/🌳️broadphase/🦀️.rs",
+ "🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧪️tests/🔺️cone-uv/🦀️.rs",
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/🦀️.rs
++++ /dev/null
+@@ -1,166 +0,0 @@
+-//! 🥣️ Companion tests of `semio-framework-3d-brep-engine`: companion tests of the brep engine: retention, operation jobs, shape exchange and analysis session laws.
+-#![cfg(test)]
+-
+-pub use semio_framework_3d_brep_engine::*;
+-
+-#[path = "."]
+-mod w_tests {
+-    use std::collections::HashMap;
+-    use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, mesh_transfer_buffer_bytes, mesh_transfer_output_bytes, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations};
+-    use semio_framework_3d_brep_mesh_io::{MeshDecode, ObjDecode, StlDecode};
+-    use semio_framework_3d_brep_mesh_io::{MeshTextExport, MeshTextFormat};
+-    use mesh_publication::MeshPublication;
+-    use semio_framework_3d_brep_representation::contract::*;
+-    use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire};
+-    use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops};
+-    use semio_framework_3d_brep_kernel_contract::map_err;
+-    use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
+-    use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, SectionPolygon};
+-    use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+-    use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
+-    use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+-    use semio_framework_3d_brep_construction::euler::make_vertex;
+-    use semio_framework_3d_brep_intersect::intersect_curve_curve;
+-    use semio_framework_3d_brep_intersect::intersect_curve_surface;
+-    use semio_framework_3d_brep_intersect::intersect_surface_surface;
+-    use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
+-    use semio_framework_3d_brep_construction::sew::{convert_to_nurbs, heal_solid, sew_faces};
+-    use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+-    use semio_framework_3d_brep_queries::classification::point_in_solid;
+-    use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, closest_point_on_solid, distance_solid_solid, edge_length, face_area, solid_bounding_box, solid_center_of_mass, solid_surface_area, solid_volume};
+-    use semio_framework_3d_brep_tessellation::TessellationJob;
+-    use semio_framework_3d_brep_validation::{issue_reaches, validate_body};
+-    use semio_framework_3d_brep_validation::SolidHealing;
+-    use semio_framework_3d_brep_representation::arena::{ArenaId, EdgeId, FaceId, SolidId};
+-    use {semio_framework_3d_brep_curve::curve_ops::{approximate_curve_with_count, closest_parameter as curve_closest_parameter_fn, interpolate_curve, ParamMethod}, semio_framework_3d_brep_surface::surface_ops::{coons_patch_nurbs, interpolate_surface_grid}};
+-    use semio_framework_3d_brep_curve::Curve3;
+-    use semio_framework_3d_brep_representation::error::{KernelError, ValidationIssue};
+-    use semio_framework_3d_brep_surface::surface_ops::closest_uv as surface_closest_uv_fn;
+-    use semio_framework_3d_brep_surface::Surface;
+-    use semio_framework_3d_brep_tolerance::Tol;
+-    use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+-    use semio_framework_3d_brep_representation::topology::Body;
+-    use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3};
+-    use semio_framework_3d_brep_vector::{Pnt3, Vec3 as NativeVec3};
+-    use semio_framework_3d_brep_representation::contract::Vec3 as EVec3;
+-    use semio_framework_3d_brep_mesh_io::{export_solid_glb, export_solid_mesh, export_solid_obj, export_solid_stl, import_glb_to_body, import_mesh_to_body, import_obj_to_body, import_stl_to_body};
+-    use semio_framework_3d_brep_representation::topology::history::PersistentLabel;
+-    use semio_framework_3d_brep_representation::topology::EntityRef;
+-    use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep};
+-    use semio_framework_3d_brep_native_registry::{analytic_arc_recipe, BrepRegistry, Entity, SolidProvenance, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, require_finite_scalar, require_finite_vector, require_positive_size, require_scale_factor, vec3};
+-    use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, CuboidSew, PrismDraft, SolidExchangeBoundary, SolidPublication, VertexPublication};
+-    use semio_framework_3d_brep_native_face_publication::{ConicFacePublication, PolygonFacePublication, PolygonSectionSet, SECTION_FACE_LIMIT, SectionPlan};
+-    use semio_framework_3d_brep_native_face_publication::{ConicFacePublishing, MappedPolygonFacePublishing, PolygonFacePublishing};
+-    use primitive_preview::PrimitivePreviewJob;
+-    use planar_volume::{PlanarMeasureJob, WireLengthJob};
+-    use semio_framework_3d_brep_construction::primitives::SolidPrimitive;
+-    use semio_framework_3d_brep_native_registry::OwnedSolidPublication;
+-    use intersection_evaluation_and_measure::PlanarClosestJob;
+-    use semio_framework_3d_brep_analysis::PlanarClosestOutput;
+-    use solid_pattern::{SolidPatternPublication, SolidPatternRecipe};
+-    use validation_gate_and_labels::all_edges;
+-    use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
+-    use retention::BrepRetentionJob;
+-    use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+-    use semio_framework_3d_testing_support as test_support;
+-    use semio_framework_3d_brep_native_registry::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
+-    use topology_reach::{NativeTopologyReach, PreviewReach, ReachedTopology};
+-    use validation_report::NativeValidationReport;
+-    #[path = "../🔬️unit/🦀️.rs"]
+-    mod tests;
+-}
+-#[path = "."]
+-mod w_retention_tests {
+-    use std::collections::HashMap;
+-    use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, mesh_transfer_buffer_bytes, mesh_transfer_output_bytes, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations};
+-    use semio_framework_3d_brep_mesh_io::{MeshDecode, ObjDecode, StlDecode};
+-    use semio_framework_3d_brep_mesh_io::{MeshTextExport, MeshTextFormat};
+-    use mesh_publication::MeshPublication;
+-    use semio_framework_3d_brep_representation::contract::*;
+-    use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire};
+-    use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops};
+-    use semio_framework_3d_brep_kernel_contract::map_err;
+-    use semio_framework_3d_brep_solid_boundaries::prism_boundary::PrismBoundary;
+-    use semio_framework_3d_brep_construction::primitives::{BoxSectionDraft, SectionPolygon};
+-    use semio_framework_3d_brep_native_registry::{ShellDraft, HullDraft, LoftDraft, LoftPlan, PlanarExtrusion};
+-    use semio_framework_3d_brep_boolean::BooleanOp as BooleanOperation;
+-    use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+-    use semio_framework_3d_brep_construction::euler::make_vertex;
+-    use semio_framework_3d_brep_intersect::intersect_curve_curve;
+-    use semio_framework_3d_brep_intersect::intersect_curve_surface;
+-    use semio_framework_3d_brep_intersect::intersect_surface_surface;
+-    use {semio_framework_3d_brep_construction::primitives::{make_box, make_cone, make_cylinder, make_planar_face_from_points, make_planar_face_from_wire, make_polyline_wire, make_rectangle_wire, make_regular_polygon_wire, make_sphere, make_torus}, semio_framework_3d_brep_representation::topology::Wire};
+-    use semio_framework_3d_brep_construction::sew::{convert_to_nurbs, heal_solid, sew_faces};
+-    use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+-    use semio_framework_3d_brep_queries::classification::point_in_solid;
+-    use semio_framework_3d_brep_queries::mass_properties::{closest_point_on_face, closest_point_on_solid, distance_solid_solid, edge_length, face_area, solid_bounding_box, solid_center_of_mass, solid_surface_area, solid_volume};
+-    use semio_framework_3d_brep_tessellation::TessellationJob;
+-    use semio_framework_3d_brep_validation::{issue_reaches, validate_body};
+-    use semio_framework_3d_brep_validation::SolidHealing;
+-    use semio_framework_3d_brep_representation::arena::{ArenaId, EdgeId, FaceId, SolidId};
+-    use {semio_framework_3d_brep_curve::curve_ops::{approximate_curve_with_count, closest_parameter as curve_closest_parameter_fn, interpolate_curve, ParamMethod}, semio_framework_3d_brep_surface::surface_ops::{coons_patch_nurbs, interpolate_surface_grid}};
+-    use semio_framework_3d_brep_curve::Curve3;
+-    use semio_framework_3d_brep_representation::error::{KernelError, ValidationIssue};
+-    use semio_framework_3d_brep_surface::surface_ops::closest_uv as surface_closest_uv_fn;
+-    use semio_framework_3d_brep_surface::Surface;
+-    use semio_framework_3d_brep_tolerance::Tol;
+-    use semio_framework_3d_brep_representation::topology::history::OpRecorder;
+-    use semio_framework_3d_brep_representation::topology::Body;
+-    use semio_framework_3d_brep_vector::matrix::{Affine3, Frame3};
+-    use semio_framework_3d_brep_vector::{Pnt3, Vec3 as NativeVec3};
+-    use semio_framework_3d_brep_representation::contract::Vec3 as EVec3;
+-    use semio_framework_3d_brep_mesh_io::{export_solid_glb, export_solid_mesh, export_solid_obj, export_solid_stl, import_glb_to_body, import_mesh_to_body, import_obj_to_body, import_stl_to_body};
+-    use semio_framework_3d_brep_representation::topology::history::PersistentLabel;
+-    use semio_framework_3d_brep_representation::topology::EntityRef;
+-    use brep_session_state::{Brep, BrepBooleanAdmission, BrepBooleanJob, BrepBooleanStep};
+-    use semio_framework_3d_brep_native_registry::{analytic_arc_recipe, BrepRegistry, Entity, SolidProvenance, entity_roots, entity_tag, evec, label_of_entity, pnt, require_direction, require_finite_scalar, require_finite_vector, require_positive_size, require_scale_factor, vec3};
+-    use semio_framework_3d_brep_native_registry::{AnalyticCurveParameters, AnalyticPublication, AnalyticTransform, BooleanOperand, BooleanPreparation, CertifiedBooleanResult, BorePreviewSource, BoxFinish, HelixWireRecipe, PolygonWirePublication, PolygonWireRecipe, CuboidSew, PrismDraft, SolidExchangeBoundary, SolidPublication, VertexPublication};
+-    use semio_framework_3d_brep_native_face_publication::{ConicFacePublication, PolygonFacePublication, PolygonSectionSet, SECTION_FACE_LIMIT, SectionPlan};
+-    use semio_framework_3d_brep_native_face_publication::{ConicFacePublishing, MappedPolygonFacePublishing, PolygonFacePublishing};
+-    use primitive_preview::PrimitivePreviewJob;
+-    use planar_volume::{PlanarMeasureJob, WireLengthJob};
+-    use semio_framework_3d_brep_construction::primitives::SolidPrimitive;
+-    use semio_framework_3d_brep_native_registry::OwnedSolidPublication;
+-    use intersection_evaluation_and_measure::PlanarClosestJob;
+-    use semio_framework_3d_brep_analysis::PlanarClosestOutput;
+-    use solid_pattern::{SolidPatternPublication, SolidPatternRecipe};
+-    use validation_gate_and_labels::all_edges;
+-    use solid_exchange_codecs::{GlbSolidExporter, GlbSolidImporter, ObjSolidExporter, ObjSolidImporter, SolidExporter, SolidImporter, StlSolidExporter, StlSolidImporter};
+-    use retention::BrepRetentionJob;
+-    use operation_jobs::{BrepOperationAdmission, BrepOperationJob, BrepOperationProgress, BrepOperationStep};
+-    use semio_framework_3d_testing_support as test_support;
+-    use semio_framework_3d_brep_native_registry::{CompoundPublication, TopologyAlias, TopologyList, TopologySelection};
+-    use topology_reach::{NativeTopologyReach, PreviewReach, ReachedTopology};
+-    use validation_report::NativeValidationReport;
+-    #[path = "../♻️retention/🦀️.rs"]
+-    mod retention_tests;
+-}
+-#[path = "."]
+-mod w_operation_jobs_tests {
+-    pub use semio_framework_3d_brep_engine::operation_jobs::*;
+-    use semio_framework_3d_brep_offset::blend::BlendJob;
+-    use semio_framework_3d_brep_boolean::{BooleanFoldJob, SectionJob, SplitJob};
+-    use semio_framework_3d_brep_offset::{DraftJob, OffsetFaceJob, OffsetSolidJob, ShellJob, ThickenJob};
+-    use semio_framework_3d_brep_construction::primitives::{make_curve_wire, planar_wire_support, ConvexHullJob};
+-    use semio_framework_3d_brep_construction::sew::DefeatureJob;
+-    use semio_framework_3d_brep_construction::staged::{StageOutput, StageProgress, StageStep, StagedOperation};
+-    use semio_framework_3d_brep_sweep::{ExtrudeJob, ExtrudeWireJob, LoftJob, RevolveJob, SweepJob};
+-    use semio_framework_3d_brep_representation::topology::{EntityRef, MergeMap};
+-    #[path = "../../⏱️operation-jobs/🧪️tests/🔬️unit/🦀️.rs"]
+-    mod tests;
+-}
+-#[path = "."]
+-mod w_shape_exchange_tests {
+-    pub use semio_framework_3d_brep_engine::shape_exchange::*;
+-    use semio_framework_3d_brep_shape_value::registry_exchange;
+-    #[path = "../../🚚️shape-exchange/🧪️tests/🔬️unit/🦀️.rs"]
+-    mod tests;
+-}
+-#[path = "."]
+-mod w_analysis_session_tests {
+-    pub use semio_framework_3d_brep_engine::analysis_session::*;
+-    use semio_framework_3d_brep_analysis::{self as analysis, ClosestPair, ManifoldReport, PointDistance, ShapeAnalysis, ShapeBounds, ShapeKind, ShapeMassProperties, ShapeScope, SurfaceDifferential, TopologyCounts, ValidityReport};
+-    use semio_framework_3d_brep_vector::Pnt3;
+-    #[path = "../../🔎️analysis-session/🧪️tests/🔬️unit/🦀️.rs"]
+-    mod tests;
+-}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
++++ /dev/null
+@@ -1,58 +0,0 @@
+-[package]
+-workspace = "../../../../../../../.."
+-name = "semio-framework-3d-brep-engine-unit-tests"
+-version = "0.1.0"
+-edition = "2021"
+-rust-version.workspace = true
+-description = "Companion tests of the brep engine: retention, operation jobs, shape exchange and analysis session laws"
+-publish = false
+-
+-[package.metadata.semio]
+-role = "framework"
+-id = "3d-brep-engine-unit-tests"
+-
+-[package.metadata.semio.rust-source-boundary]
+-maxSourceBytes = 262144
+-maxSourceFiles = 32
+-maxActiveLines = 4000
+-
+-[lints]
+-workspace = true
+-
+-[lib]
+-path = "../../🦀️.rs"
+-
+-[dev-dependencies]
+-semio-framework-3d-brep-engine = { path = "../../../../📦️packages/🦀️rust" }
+-semio-os-store-test-support = { path = "../../../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+-semio-framework-async-macros.workspace = true
+-parry3d = "0.17"
+-serde.workspace = true
+-serde_json.workspace = true
+-semio-framework-trace.workspace = true
+-semio-framework-3d-testing-support = { path = "../../../../../../🧪️tests/🧰️support/📦️packages/🦀️rust" }
+-semio-framework-3d-brep-native-registry.workspace = true
+-semio-framework-3d-brep-native-face-publication.workspace = true
+-semio-framework-3d-brep-kernel-contract.workspace = true
+-semio-framework-3d-brep-mesh-io.workspace = true
+-semio-framework-3d-brep-shape-value.workspace = true
+-semio-framework-3d-brep-vector.workspace = true
+-semio-framework-3d-brep-tolerance.workspace = true
+-semio-framework-3d-brep-surface.workspace = true
+-semio-framework-3d-brep-curve.workspace = true
+-semio-framework-3d-brep-analysis.workspace = true
+-semio-framework-3d-brep-intersect.workspace = true
+-semio-framework-3d-brep-tessellation.workspace = true
+-semio-framework-3d-brep-validation.workspace = true
+-semio-framework-job.workspace = true
+-semio-framework-3d-brep-construction.workspace = true
+-semio-framework-3d-brep-solid-boundaries.workspace = true
+-semio-framework-3d-brep-boolean.workspace = true
+-semio-framework-3d-brep-sweep.workspace = true
+-semio-framework-3d-brep-offset.workspace = true
+-semio-framework-3d-brep-queries.workspace = true
+-semio-framework-3d-brep-representation.workspace = true
+-semio-framework-hash.workspace = true
+-semio-framework-mesh-engine.workspace = true
+-semio-framework-pack-json = { path = "../../../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+-semio-framework-value.workspace = true
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/🦀️.rs
++++ /dev/null
+@@ -1,36 +0,0 @@
+-//! 🥣️ Companion tests of the mesh document: tessellation reservation, metadata, channel, projection, normal, polygon and ownership laws.
+-#![cfg(test)]
+-
+-use semio_framework_test_fixtures::fixture_path;
+-
+-pub use semio_framework_3d_mesh_document::*;
+-pub(crate) use semio_framework_3d_testing_support as test_support;
+-
+-pub(crate) fn fixture_json(relative: &str) -> serde_json::Value {
+-    let path = fixture_path!("../../..").join(relative);
+-    let text = std::fs::read_to_string(&path).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display()));
+-    serde_json::from_str(&text).unwrap_or_else(|error| panic!("fixture {}: {error}", path.display()))
+-}
+-
+-#[path = "../../../🧪️tests/🔬️tessellation/🎟️reservation/🦀️.rs"]
+-mod tessellation_reservation_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/🎨️metadata/🦀️.rs"]
+-mod tessellation_metadata_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/📤️corner/🦀️.rs"]
+-mod tessellation_corner_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/📤️edge/🦀️.rs"]
+-mod tessellation_edge_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/📤️triangle/🦀️.rs"]
+-mod tessellation_triangle_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/🎨️projection/🦀️.rs"]
+-mod tessellation_projection_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/🧭️face/🦀️.rs"]
+-mod tessellation_face_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/⏱️normal/🦀️.rs"]
+-mod tessellation_normal_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/⏱️polygons/🦀️.rs"]
+-mod tessellation_polygon_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/🎨️channels/🦀️.rs"]
+-mod tessellation_channel_tests;
+-#[path = "../../../🧪️tests/🔬️tessellation/📦️ownership/🦀️.rs"]
+-mod ownership_tests;
+--- a/🧰️framework/🔨️modules/🧊️3d/🥽️mesh/📄️document/🧪️tests/🥣️companion/📦️packages/🦀️rust/Cargo.toml
++++ /dev/null
+@@ -1,38 +0,0 @@
+-[package]
+-workspace = "../../../../../../../.."
+-name = "semio-framework-3d-mesh-document-tests"
+-version = "0.1.0"
+-edition = "2021"
+-rust-version.workspace = true
+-description = "Companion tests of the mesh document: codec round trips, tessellation reservation, channel, normal and ownership laws"
+-publish = false
+-
+-[package.metadata.semio]
+-role = "framework"
+-id = "3d-mesh-document-tests"
+-
+-[package.metadata.semio.rust-source-boundary]
+-maxSourceBytes = 262144
+-maxSourceFiles = 32
+-maxActiveLines = 4000
+-
+-[lints]
+-workspace = true
+-
+-[lib]
+-path = "../../🦀️.rs"
+-
+-[dev-dependencies]
+-semio-framework-3d-mesh-document = { path = "../../../../📦️packages/🦀️rust" }
+-semio-framework-3d-mesh-contract = { path = "../../../../../🧬️contract/📦️packages/🦀️rust" }
+-semio-framework-pack-json = { path = "../../../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
+-semio-framework-value.workspace = true
+-semio-framework-mesh-engine.workspace = true
+-semio-framework-value-derive.workspace = true
+-semio-os-store-test-support = { path = "../../../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
+-semio-framework-value-native-owned.workspace = true
+-serde.workspace = true
+-serde_json.workspace = true
+-parry3d = "0.17"
+-semio-framework-3d-testing-support = { path = "../../../../../../🧪️tests/🧰️support/📦️packages/🦀️rust" }
+-semio-framework-test-fixtures = { path = "../../../../../../../🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🔬️unit/🦀️.rs
++++ /dev/null
+@@ -1,38 +0,0 @@
+-use super::super::*;
+-use super::*;
+-use std::collections::BTreeSet;
+-
+-/// 📸️ Everything observable about a session: the whole body, the live handle set and the pending mutations. Two equal
+-/// snapshots mean the session is byte-identical.
+-fn snapshot(kernel: &Brep) -> String {
+-    format!("{:?}|{:?}|{}", kernel.native.body, kernel.native.live.keys().collect::<Vec<_>>(), kernel.native.pending_mutations.count())
+-}
+-
+-
+-/// 🔒️ `Body::extract` copies exactly what the roots reach with every label kept, and `Body::absorb` gives
+-/// each surviving copy a fresh label while leaving everything already in the body untouched.
+-#[test]
+-fn extract_and_absorb_isolate_a_working_copy() {
+-    let mut kernel = Brep::new();
+-    let kept = kernel.box_prim_sync(1.0, 2.0, 3.0).unwrap();
+-    let other = kernel.box_prim_sync(4.0, 4.0, 4.0).unwrap();
+-    let solid = kernel.geometry_solid(&kept).unwrap();
+-    let before = snapshot(&kernel);
+-    let base = kernel.native.body.labels.next();
+-    let (scratch, map) = kernel.native.body.extract(&[EntityRef::Solid(solid)]);
+-    assert_eq!(snapshot(&kernel), before, "extracting reads the body only");
+-    assert_eq!((scratch.solids.len(), scratch.faces.len(), scratch.edges.len(), scratch.vertices.len()), (1, 6, 12, 8), "only what the box reaches is copied");
+-    assert_eq!(scratch.labels.next(), base, "the copy's label counter continues at the body's");
+-    for (old, new) in &map.faces {
+-        assert_eq!(scratch.faces.get(*new).unwrap().label, kernel.native.body.faces.get(*old).unwrap().label, "labels are preserved in the copy");
+-    }
+-    let other_solid = kernel.geometry_solid(&other).unwrap();
+-    let other_label = kernel.native.body.solids.get(other_solid).unwrap().label;
+-    let absorbed = kernel.native.body.absorb(&scratch, &[EntityRef::Solid(map.solids[&solid])], base);
+-    let copy = absorbed.solids[&map.solids[&solid]];
+-    assert_ne!(kernel.native.body.solids.get(copy).unwrap().label, kernel.native.body.solids.get(solid).unwrap().label, "a surviving copy never shares its source's label");
+-    assert_eq!(kernel.native.body.solids.get(other_solid).unwrap().label, other_label, "existing entities are untouched");
+-    let body = &kernel.native.body;
+-    let labels: Vec<u64> = body.vertices.iter().map(|(_, v)| v.label.0).chain(body.edges.iter().map(|(_, e)| e.label.0)).chain(body.faces.iter().map(|(_, f)| f.label.0)).chain(body.shells.iter().map(|(_, s)| s.label.0)).chain(body.solids.iter().map(|(_, s)| s.label.0)).collect();
+-    assert_eq!(labels.iter().collect::<BTreeSet<_>>().len(), labels.len(), "no two live entities share a label");
+-}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🚚️shape-exchange/🧪️tests/🔬️unit/🦀️.rs
++++ /dev/null
+@@ -1,28 +0,0 @@
+-//! 🔬️ Shape exchange: 1 test covering shape value import refuses dangling references without mutation.
+-use super::{Brep, BrepError};
+-use semio_framework_3d_brep_representation::topology::history::LabelSource;
+-use semio_framework_3d_brep_shape_value::ShapeRoot;
+-use semio_framework_3d_brep_representation::arena::{ArenaId, Curve3Id, SolidId};
+-
+-
+-/// 🛡️ A decoded value with dangling references is refused instead of panicking, and the session stays untouched.
+-#[test]
+-fn shape_value_import_refuses_dangling_references_without_mutation() {
+-    let mut source = Brep::new();
+-    let solid = source.box_prim_sync(1.0, 2.0, 3.0).unwrap();
+-    let shape = source.export_shape(&solid).unwrap();
+-    let mut missing_root = shape.clone();
+-    missing_root.root = ShapeRoot::Solid(SolidId::from_raw(99, 0));
+-    let mut missing_curve = shape.clone();
+-    let edge = missing_curve.body.edges.ids().next().unwrap();
+-    missing_curve.body.edges.get_mut(edge).unwrap().curve = Curve3Id::from_raw(77, 0);
+-    let mut stale_labels = shape.clone();
+-    stale_labels.body.labels = LabelSource::from_next(0);
+-    let mut target = Brep::new();
+-    let before = (target.native.body.clone(), target.native.live.len());
+-    for (name, broken) in [("root", missing_root), ("curve", missing_curve), ("labels", stale_labels)] {
+-        assert!(matches!(target.import_shape(&broken), Err(BrepError::InvalidInput(_))), "{name}");
+-        assert!(matches!(broken.tessellate_job(0.1), Err(BrepError::InvalidInput(_))), "{name}");
+-    }
+-    assert_eq!((target.native.body.clone(), target.native.live.len()), before);
+-}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔎️analysis-session/🧪️tests/🔬️unit/🦀️.rs
++++ /dev/null
+@@ -1,21 +0,0 @@
+-use super::*;
+-use semio_framework_3d_brep_analysis::Watertightness;
+-
+-
+-#[test]
+-fn validate_judges_the_selected_shape_not_the_whole_session() {
+-    let mut kernel = Brep::new();
+-    let sound = kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap();
+-    let broken = kernel.box_prim_sync(2.0, 2.0, 2.0).unwrap();
+-    let face = kernel.native.body.solid_faces(kernel.geometry_solid(&broken).unwrap())[0];
+-    kernel.native.body.faces.get_mut(face).unwrap().flipped ^= true;
+-    let ok = |json: &str| json.contains("\"ok\":true");
+-    assert!(ok(&kernel.validate_sync(&sound).unwrap()), "{}", kernel.validate_sync(&sound).unwrap());
+-    assert!(!ok(&kernel.validate_sync(&broken).unwrap()));
+-    assert!(kernel.validity_sync(&sound).unwrap().ok);
+-    let verdict = kernel.watertightness_sync(&broken).unwrap();
+-    assert_eq!((verdict.verdict, verdict.misoriented_edges), (Watertightness::Misoriented, 4));
+-    assert_eq!(kernel.watertightness_sync(&sound).unwrap().verdict, Watertightness::Watertight);
+-    let shells = kernel.solid_shells_sync(&sound).unwrap();
+-    assert!(kernel.validate_sync(&shells[0]).unwrap().contains("\"ok\":true"), "validate also answers for a shell");
+-}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/♻️retention/🦀️.rs
++++ /dev/null
+@@ -1,58 +0,0 @@
+-use super::*;
+-use semio_framework_job::OriginalRetirementPump;
+-use semio_framework_value::{RetainedAllocationEffect, retained_clone::RetainedCloneGrant as Grant};
+-
+-/// 🏦️ Issues one finite original retirement effect under the caller's exact retained grant.
+-fn funded<R>(grant: Grant, step: impl FnOnce(&mut RetainedAllocationEffect<'_>) -> R) -> R {
+-    OriginalRetirementPump::new()
+-        .turn(1 << 16, 1 << 20, || Some(1), grant)
+-        .and_then(|mut turn| turn.with_effect(step))
+-        .expect("original retirement turn")
+-        .expect("work quote admitted")
+-        .0
+-}
+-/// 🏁️ Reads a completed retirement poll as its funded step; a pending poll made no progress.
+-fn settled(poll:semio_framework_value::OriginalRetirementPoll)->Result<semio_framework_value::retained_clone::RetainedCloneStep,semio_framework_value::ValueError>{match poll{semio_framework_value::RetainedWorkPoll::Complete(turn)=>turn.result.map_err(semio_framework_value::OriginalRetirementFailure::into_value_error),semio_framework_value::RetainedWorkPoll::Pending{..}=>Ok(semio_framework_value::retained_clone::RetainedCloneStep::Progress(Default::default()))}}
+-
+-/// 🔁️ Steps the retention job under `grant`; a refused quote retries once with copy and capacity widened to the job's exact quote, and the grant actually used is returned.
+-fn narrow_job(grant:Grant,job:&mut BrepRetentionJob,kernel:&mut Brep)->(semio_framework_value::retained_clone::RetainedCloneStep,Grant){
+-    let first=funded(grant,|effect|job.step(kernel,effect)).unwrap();
+-    if first.progress()!=Default::default()||job.terminal_is_empty(){return(first,grant)}
+-    let copy=grant.maximum_copy_bytes.max(job.next_copy_byte_demand(kernel).unwrap());
+-    let wide=Grant{maximum_copy_bytes:copy,maximum_capacity_bytes:grant.maximum_capacity_bytes.max(job.next_capacity_byte_demand(kernel,copy).unwrap()),..grant};
+-    (funded(wide,|effect|job.step(kernel,effect)).unwrap(),wide)
+-}
+-
+-/// 🧹️ Original live handles, roots and body slots retire in exact funded turns without a copied directory.
+-#[test]
+-fn original_brep_retention_borrows_live_rows_and_restarts_changed_source(){
+-    use semio_framework_3d_testing_support::observe_tessellation_system as observe;
+-    use semio_framework_value::{retirement::controlled::ControlledRetirement,retained_clone::RetainedCloneGrant};
+-    let law:serde_json::Value=serde_json::from_str(include_str!("../../../📸️representation/🕸️topology/🧪️tests/🧫️fixtures/🎟️reachability/🔣️.json")).unwrap();
+-    for copy_grant in [1,3,64]{for changing in [false,true]{
+-        let((mut kernel,kept,discard),source)=observe(||{let mut kernel=Brep::new();let kept=kernel.box_prim_sync(1.,1.,1.).unwrap();let discard=kernel.box_prim_sync(2.,2.,2.).unwrap();(kernel,kept,discard)});
+-        let (mut job,heap)=observe(||BrepRetentionJob::new(&kernel));assert_eq!(heap,(0,0));let(mut born,mut freed,mut turns,mut changed)=(source.0,source.1,0,false);let mut new=None;
+-        while !job.terminal_is_empty(){
+-            if changing&&!changed&&turns==20{let(handle,heap)=observe(||kernel.box_prim_sync(3.,3.,3.).unwrap());born+=heap.0;freed+=heap.1;new=Some(handle);changed=true;}
+-            if let Some(handle)=job.candidate_handle(&kernel){let decision=handle==kept.as_str()||new.as_ref().is_some_and(|source|source.as_str()==handle);let(result,heap)=observe(||job.decide(&kernel,decision));result.unwrap();assert_eq!(heap,(0,0));}
+-            let copy=job.next_copy_byte_demand(&kernel).unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy_grant.max(copy),maximum_capacity_bytes:job.next_capacity_byte_demand(&kernel,copy_grant).unwrap(),maximum_release_bytes:job.next_release_byte_demand(&kernel).unwrap(),maximum_depth:job.next_depth_demand(&kernel).unwrap()};
+-            let(step,heap)=observe(||funded(RetainedCloneGrant{maximum_items:0,..grant},|effect|job.step(&mut kernel,effect)).unwrap());assert_eq!(step.progress(),Default::default());assert_eq!(heap,(0,0));let((step,grant),heap)=observe(||narrow_job(grant,&mut job,&mut kernel));assert!(step.progress().fits(grant));assert!(step.progress().copied_items<=1);assert!(step.progress().copied_items!=0||job.terminal_is_empty(),"original retained frontier stalls at turn {turns}: copyDemand={copy} grant={grant:?} receipt={:?} originalPhysical={born}/{freed} actualSystem={heap:?}",step.progress());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;turns+=1;assert!(turns<100000);assert!(kernel.native.live.get(kept.as_str()).is_some());
+-        }
+-        assert!(kernel.native.live.get(discard.as_str()).is_none());assert_eq!(kernel.native.body.entity_counts().solids,law["retention"]["keptBoxes"].as_u64().unwrap()as usize+usize::from(changing));let(_,heap)=observe(||drop(job));assert_eq!(heap,(0,0));
+-        let(mut handles,heap)=observe(||ControlledRetirement::new((kept.0,discard.0,new.map(|handle|handle.0))).unwrap_or_else(|(error,_)|panic!("original retained caller handles: {error}")));assert_eq!(heap,(0,0));while !handles.terminal_is_empty(){let copy=handles.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:handles.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:handles.next_release_byte_demand().unwrap(),maximum_depth:handles.next_depth_demand().unwrap()};let(step,heap)=observe(||settled(funded(grant,|effect|handles.step(grant.maximum_copy_bytes,effect))).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}let(_,heap)=observe(||drop(handles));assert_eq!(heap,(0,0));
+-        let(mut owner,heap)=observe(||ControlledRetirement::new(kernel).unwrap_or_else(|(error,_)|panic!("original kernel close: {error}")));assert_eq!(heap,(0,0));while !owner.terminal_is_empty(){let copy=owner.next_copy_byte_demand().unwrap();let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:copy,maximum_capacity_bytes:owner.next_capacity_byte_demand(copy).unwrap(),maximum_release_bytes:owner.next_release_byte_demand().unwrap(),maximum_depth:owner.next_depth_demand().unwrap()};let(step,heap)=observe(||settled(funded(grant,|effect|owner.step(grant.maximum_copy_bytes,effect))).unwrap());assert_eq!(heap,(step.progress().retained_capacity_bytes,step.progress().released_bytes));born+=heap.0;freed+=heap.1;}assert_eq!(born,freed);let(_,heap)=observe(||drop(owner));assert_eq!(heap,(0,0));
+-    }}
+-}
+-
+-/// 🧹️ An open mesh import blocks retention with a typed refusal, and releasing it unblocks retention.
+-#[test]
+-fn open_mesh_import_blocks_retention_with_a_typed_refusal() {
+-    let mut kernel=Brep::new();kernel.box_prim_sync(1.,1.,1.).unwrap();
+-    let mut cursor=MeshImportCursor::new(vec![0.,0.,0.,1.,0.,0.,0.,1.,0.],Vec::new(),vec![0,1,2],1e-6).unwrap();
+-    kernel.step_mesh_import_sync(&mut cursor,1).unwrap();
+-    let mut job=BrepRetentionJob::new(&kernel);
+-    let grant=Grant{maximum_items:1,maximum_copy_bytes:1<<16,maximum_capacity_bytes:1<<16,maximum_release_bytes:1<<16,maximum_depth:1<<8};
+-    assert!(funded(grant,|effect|job.step(&mut kernel,effect)).is_err());
+-    drop(cursor);
+-    assert!(funded(grant,|effect|job.step(&mut kernel,effect)).is_ok());
+-}

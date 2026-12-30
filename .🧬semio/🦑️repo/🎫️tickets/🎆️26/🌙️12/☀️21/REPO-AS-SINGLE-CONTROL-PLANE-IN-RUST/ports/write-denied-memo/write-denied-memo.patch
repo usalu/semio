@@ -1,0 +1,191 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗄️content/🟦️.ts
+@@ -38,7 +38,7 @@
+ }
+ 
+ /** ⚙️ How to reach the shared store over its HTTP protocol (`/<instance>/cas/<sha256>`, `/<instance>/ac/<sha256>`, bearer token). */
+-export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;onWriteRefused?:(instance:string)=>void;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number;retryWindowMilliseconds?:number}>;
++export type RemoteExecutionHttpContentOptionsV1=Readonly<{endpoint:string;onWriteRefused?:(instance:string,status:401|403|507)=>void;token?:string|undefined;fetch?:typeof fetch;concurrency?:number;timeoutSeconds?:number;retries?:number;retryAfterCapMilliseconds?:number;retryWindowMilliseconds?:number}>;
+ 
+ const CONTENT_REFUSAL_CODES=new Map<number,number>([
+  [400,GRPC_CODES_V1.INVALID_ARGUMENT],[401,GRPC_CODES_V1.UNAUTHENTICATED],[403,GRPC_CODES_V1.PERMISSION_DENIED],
+@@ -150,7 +150,7 @@
+   finally{release();}
+  };
+  const settle=async(instance:string,response:Response,what:string,signal?:AbortSignal):Promise<void>=>{
+-  if(response.status===507)options.onWriteRefused?.(instance);
++  if(response.status===401||response.status===403||response.status===507)options.onWriteRefused?.(instance,response.status);
+   if(response.status===200){await response.body?.cancel();return;}
+   const preview=await refusalPreview(response,signal);
+   refuse(response,what,preview.text,preview.complete);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🈵️store-refusal/🟦️.ts
+@@ -14,13 +14,26 @@
+ /** 🪪️ Names the content namespace without persisting the endpoint or credentials. */
+ const storeKey=(endpoint:string,instance:string):string=>createHash("sha256").update(JSON.stringify([endpoint.replace(/\/+$/u,""),instance])).digest("hex");
+ 
+-/** 🈵️ Records an HTTP write refusal against the endpoint and instance that received the write. */
+-export function rememberFleetStoreRefusalV1(root:string,endpoint:string,instance:string):void{
+- writeOffloadMemoV1(root,"store-full",{atMs:Date.now(),store:storeKey(endpoint,instance)});
++const memoName=(status:number):string=>status===507?"store-full":"write-denied";
++const memo=(root:string,name:string,endpoint:string,instance:string,windowMs:number):number|undefined=>{
++ const row=readOffloadMemoV1<{atMs:number;store:string;status:number}>(root,name,Date.now(),windowMs);
++ return row!==undefined&&Number.isSafeInteger(row.atMs)&&row.atMs>=0&&Object.keys(row).length===(name==="store-full"?2:3)&&row.store===storeKey(endpoint,instance)?name==="store-full"?507:Number.isInteger(row.status)?row.status:undefined:undefined;
++};
++
++/** 🈵️ Records an HTTP write refusal (507 the store is full, 401 or 403 this machine may not write) against the endpoint and instance that received the write; `true` when it was not remembered within `windowMs` before, so it is announced once. */
++export function rememberFleetStoreRefusalV1(root:string,endpoint:string,instance:string,status:number,windowMs:number):boolean{
++ const known=memo(root,memoName(status),endpoint,instance,windowMs)!==undefined;
++ writeOffloadMemoV1(root,memoName(status),{atMs:Date.now(),store:storeKey(endpoint,instance),...status===507?{}:{status}});
++ return !known;
+ }
+ 
+-/** 🕰️ Checks the observed content namespace within the offload policy window. */
++/** 🕰️ Whether the store of this endpoint and instance refused a write as full within `windowMs`. */
+ export function fleetStoreRefusedV1(root:string,endpoint:string,instance:string,windowMs:number):boolean{
+- const row=readOffloadMemoV1<{atMs:number;store:string}>(root,"store-full",Date.now(),windowMs);
+- return row!==undefined&&Number.isSafeInteger(row.atMs)&&row.atMs>=0&&Object.keys(row).length===2&&row.store===storeKey(endpoint,instance);
++ return memo(root,memoName(507),endpoint,instance,windowMs)!==undefined;
+ }
++
++/** 🔐️ The status (401 or 403) with which the store of this endpoint and instance refused a write of this machine within `windowMs`, else `undefined`.
++ * @see ../🧪️tests/🔐️write-denied/🟦️.ts */
++export function fleetWriteDeniedV1(root:string,endpoint:string,instance:string,windowMs:number):number|undefined{
++ return memo(root,memoName(403),endpoint,instance,windowMs);
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {fleetStoreRefusedV1,rememberFleetStoreRefusalV1} from "./🈵️store-refusal/🟦️.ts";
++import {fleetStoreRefusedV1,fleetWriteDeniedV1,rememberFleetStoreRefusalV1} from "./🈵️store-refusal/🟦️.ts";
+ import {appendFileSync,mkdirSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+ import {createHash,randomBytes} from "node:crypto";
+ import {dirname,join,resolve} from "node:path";
+@@ -187,6 +187,8 @@
+  if(signal?.aborted)return{decline:"cancelled",detail:""};
+  if(!ports?.content&&(!cacheEndpoint||!instance))return{decline:"no-endpoint",detail:`cache contract incomplete: endpoint ${cacheEndpoint??"-"}, instance ${instance??"-"}`};
+  if(cacheEndpoint!==undefined&&instance!==undefined&&fleetStoreRefusedV1(input.root,cacheEndpoint,instance,policy.limits.storeFullMemoMilliseconds))return{decline:"infrastructure",detail:"Content store answered 507 (memo)",storeFull:true};
++  const denied=cacheEndpoint===undefined||instance===undefined?undefined:fleetWriteDeniedV1(input.root,cacheEndpoint,instance,policy.limits.writeDeniedMemoMilliseconds);
++  if(denied!==undefined)return{decline:"no-credential",detail:offloadTextsV1("writeDenied.remembered",{status:denied,seconds:policy.limits.writeDeniedMemoMilliseconds/1000})};
+  const declined=input.queue===true?undefined:readOffloadMemoV1<{atMs:number;reason?:OffloadReasonV1;detail?:string;health?:unknown;cache?:string}>(input.root,"declined",Date.now(),policy.limits.declineMemoMilliseconds);
+  const cacheKey=()=>createHash("sha256").update(cacheEndpoint??"").digest("hex");
+  if(declined?.health!==undefined){
+@@ -209,7 +211,7 @@
+   }
+   writeOffloadMemoV1(input.root,"reachable",{atMs:Date.now(),endpoint:cacheEndpoint!});
+  }
+- const content=ports?.content??httpRemoteExecutionContentV1({endpoint:cacheEndpoint!,onWriteRefused:namespace=>rememberFleetStoreRefusalV1(input.root,cacheEndpoint!,namespace),token,fetch:transport,timeoutSeconds:Math.ceil(policy.timeouts.requestMilliseconds/1000),retries:policy.limits.contentRetries,retryAfterCapMilliseconds:policy.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:policy.limits.contentRetryWindowMilliseconds});
++ const content=ports?.content??httpRemoteExecutionContentV1({endpoint:cacheEndpoint!,onWriteRefused:(namespace,status)=>{const window=status===507?policy.limits.storeFullMemoMilliseconds:policy.limits.writeDeniedMemoMilliseconds;if(rememberFleetStoreRefusalV1(input.root,cacheEndpoint!,namespace,status,window)&&status!==507)process.stderr.write(`[unit-cache] ${offloadTextsV1("writeDenied.remembered",{status,seconds:window/1000})}\n`);},token,fetch:transport,timeoutSeconds:Math.ceil(policy.timeouts.requestMilliseconds/1000),retries:policy.limits.contentRetries,retryAfterCapMilliseconds:policy.limits.contentRetryAfterCapMilliseconds,retryWindowMilliseconds:policy.limits.contentRetryWindowMilliseconds});
+  const signs=ports?.token===undefined&&resolved?.endpointFrom==="fleet-facts"&&workspace!==undefined&&loadFleetSignerV1(workspace,"submit")!==undefined;
+  return{endpoint,content,instance:instance!,token,executionToken:signs?undefined:token,...signs?{executionAuth:"fleet-submit"}:{},workspace};
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -16,6 +16,32 @@
+         "sealedFailure": {"enum": ["server-key-unknown", "refused", "reply-refused"]}
+       }
+     },
++    "StoreWriteDenial": {
++     "type": "object",
++     "additionalProperties": false,
++     "description": "EN: The remembered refusal of a write by a content store (401 or 403) for one endpoint and instance. DE: Die gemerkte Ablehnung eines Schreibzugriffs durch einen Inhaltsspeicher (401 oder 403) für genau einen Endpunkt und eine Instanz.",
++     "required": [
++      "atMs",
++      "store",
++      "status"
++     ],
++     "properties": {
++      "atMs": {
++       "type": "integer",
++       "minimum": 1
++      },
++      "store": {
++       "type": "string",
++       "pattern": "^[0-9a-f]{64}$"
++      },
++      "status": {
++       "enum": [
++        401,
++        403
++       ]
++      }
++     }
++    },
+     "StoreWriteRefusal": {
+       "type": "object",
+       "additionalProperties": false,
+@@ -170,6 +196,7 @@
+             "workersMemoMilliseconds",
+             "fleetIdleMemoMilliseconds",
+             "storeFullMemoMilliseconds",
++            "writeDeniedMemoMilliseconds",
+             "contentRetries",
+             "contentRetryAfterCapMilliseconds",
+             "contentRetryWindowMilliseconds",
+@@ -275,6 +302,11 @@
+               "minimum": 1,
+               "description": "EN: How long the idle count of the fleet is shared by every compiler call of the machine (a build of hundreds of units asks the scheduler about once per window). DE: Wie lange die Zahl freier Plaetze der Flotte von allen Compiler-Aufrufen der Maschine geteilt wird (ein Build mit hunderten Einheiten fragt den Scheduler etwa einmal je Fenster)."
+             },
++            "writeDeniedMemoMilliseconds": {
++             "type": "integer",
++             "minimum": 0,
++             "description": "EN: How long this machine uploads nothing to a content store that refused one of its writes with 401 or 403: no pause repairs a refused identity, so every unit compiles here at once. DE: Wie lange dieser Rechner nichts an einen Inhaltsspeicher hochlädt, der einen Schreibzugriff mit 401 oder 403 abgelehnt hat: Keine Pause repariert eine abgelehnte Kennung, daher wird jede Einheit sofort hier gebaut."
++            },
+             "storeFullMemoMilliseconds": {
+               "type": "integer",
+               "minimum": 0
+@@ -1143,6 +1175,7 @@
+       "workersMemoMilliseconds": 15000,
+       "fleetIdleMemoMilliseconds": 2000,
+       "storeFullMemoMilliseconds": 30000,
++      "writeDeniedMemoMilliseconds": 600000,
+       "contentRetries": 3,
+       "contentRetryAfterCapMilliseconds": 2000,
+       "contentRetryWindowMilliseconds": 20000,
+@@ -1470,7 +1503,8 @@
+       "stage.executing": "Unit {crate} is compiling on another machine.",
+       "reason.not-portable": "its kind cannot be compiled elsewhere",
+       "reason.no-endpoint": "no execution endpoint is configured",
+-      "reason.no-credential": "no fleet credential is available",
++      "reason.no-credential": "no fleet credential is available, or the fleet store refuses the writes of this machine",
++      "writeDenied.remembered": "The fleet store refuses the writes of this machine (HTTP {status}); this is remembered for {seconds} s, nothing is uploaded meanwhile and units compile here.",
+       "reason.unmapped-path": "it names a path outside the workspace that cannot be mapped",
+       "reason.unmapped-path.module-dir": "no path remap covers the directory of its module",
+       "reason.unmapped-path.working-dir": "no path remap covers its working directory",
+@@ -1541,7 +1575,8 @@
+       "stage.executing": "Einheit {crate} wird auf einer anderen Maschine kompiliert.",
+       "reason.not-portable": "ihre Art lässt sich nicht anderswo kompilieren",
+       "reason.no-endpoint": "kein Ausführungsendpunkt ist eingerichtet",
+-      "reason.no-credential": "kein Flottenzugang ist verfügbar",
++      "reason.no-credential": "kein Flottenzugang ist verfügbar, oder der Flottenspeicher verweigert diesem Rechner das Schreibrecht",
++      "writeDenied.remembered": "Der Flottenspeicher verweigert diesem Rechner das Schreibrecht (HTTP {status}); das ist für {seconds} s gemerkt, solange wird nichts hochgeladen und Einheiten werden hier gebaut.",
+       "reason.unmapped-path": "sie nennt einen Pfad außerhalb des Arbeitsbereichs, der sich nicht abbilden lässt",
+       "reason.unmapped-path.module-dir": "keine Pfadabbildung deckt das Verzeichnis seines Moduls ab",
+       "reason.unmapped-path.working-dir": "keine Pfadabbildung deckt sein Arbeitsverzeichnis ab",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🔐️write-denied/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🔐️write-denied/🟦️.ts
+@@ -1,11 +1,13 @@
+ import {expect,test} from "bun:test";
+-import {mkdtempSync,realpathSync,rmSync} from "node:fs";
++import {mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {offloadRustcUnitV1} from "../../🟦️.ts";
+ import {offloadTextV1} from "../../📐️policy/🟦️.ts";
+ import {createTestCheckoutV1,testRustEnvironmentV1} from "../🧰️workspace/🟦️.ts";
+ import cases from "./🔣️.json";
++import Ajv from "ajv";
++import policy from "../../🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** 🔐️ Contract: a content store that answers 401 or 403 to a write ends the offload of the unit as `no-credential` after one upload round, is remembered for `limits.writeDeniedMemoMilliseconds`, and never keeps a unit that waits for a larger machine in an upload loop.
+  * @see ../../🈵️store-refusal/🟦️.ts */
+@@ -25,6 +27,9 @@
+   expect(log.puts,"the first attempt did try to write").toBeGreaterThan(0);
+   const after=log.puts,second=await run("2".repeat(64));
+   expect(second).toMatchObject({kind:"local",reason:cases.expected.reason});expect(log.puts-after).toBe(cases.expected.uploadsOfLaterAttempts);
++  for(const language of ["remembered for","Schreibrecht"])expect(String((second as {detail:string}).detail)).toContain(language);
++  const memo=JSON.parse(readFileSync(join(root,"offload-write-denied.json"),"utf8"));
++  expect(new Ajv().compile(policy.definitions.StoreWriteDenial)(memo)).toBe(true);expect(memo.status).toBe(row.status);
+   const lines:string[]=[],third=await run("3".repeat(64),{beyondHost:{cause:"host-limit",report:(text:string)=>lines.push(text)}});
+   expect(third).toMatchObject({kind:"local",reason:cases.expected.beyondHostReason});expect(log.puts-after).toBe(cases.expected.uploadsOfLaterAttempts);
+   expect(Date.now()-started).toBeLessThan(cases.expected.maximumMilliseconds);

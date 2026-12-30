@@ -1,0 +1,8 @@
+{
+  "cases": [
+    {"id":"prune-held", "reader":true, "operation":"prune", "removes":false},
+    {"id":"collect-held", "reader":true, "operation":"collect", "removes":false},
+    {"id":"prune-released", "reader":false, "operation":"prune", "removes":true},
+    {"id":"collect-released", "reader":false, "operation":"collect", "removes":true}
+  ]
+}

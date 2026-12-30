@@ -1,0 +1,3 @@
+# Revised out3 AcroForm attempt
+
+The revised English widget journey was submitted against the exact sealed out3 static site, with an isolated Chromium context, independent fixture directory, local temporary loopback server and 1,400 MiB broker reservation. The complete pre-run site seal matched `c1f45e08f8e95238cb9467866f6a246976ff28c159faaf7950ff273981610bdc`; its receipt is under `🗑️generated/acro-r5-revised`. At this checkpoint setup has waited more than five minutes for memory and no browser or fixture has started. The previous R5 English run failed waiting for the old Field value locator; it did not establish widget failure. This revised run has no acceptance result yet.

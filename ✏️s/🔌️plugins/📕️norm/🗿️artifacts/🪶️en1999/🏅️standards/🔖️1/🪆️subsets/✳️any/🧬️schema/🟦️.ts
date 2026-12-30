@@ -257,6 +257,7 @@ export interface WeldGroup {
   throat: number;
   length: number;
   betaW: number;
+  direction: WeldDirection;
   hazExtent: number;
 }
 
@@ -327,7 +328,7 @@ export const parseActionCategory: NormWireReader<ActionCategory> = normWireLiter
 export const parseActionSource: NormWireReader<ActionSource> = normWireLiteral("udl", "external");
 export const parseMemberAction: NormWireReader<MemberAction> = normWireObject<MemberAction>({ id: normWireRequired(normWireString), kind: normWireRequired(normWireRef(() => parseActionKind)), category: normWireRequired(normWireRef(() => parseActionCategory)), source: normWireRequired(normWireRef(() => parseActionSource)), gKLine: normWireRequired(normWireNumber), qKLine: normWireRequired(normWireNumber), nK: normWireRequired(normWireNumber), vYK: normWireRequired(normWireNumber), vZK: normWireRequired(normWireNumber), mYK: normWireRequired(normWireNumber), mZK: normWireRequired(normWireNumber), torsionK: normWireRequired(normWireNumber), localLoadK: normWireRequired(normWireNumber) });
 export const parseBoltGroup: NormWireReader<BoltGroup> = normWireObject<BoltGroup>({ material: normWireRequired(normWireString), diameter: normWireRequired(normWireNumber), rows: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), boltsPerRow: normWireRequired(normWireRange(normWireInteger, {"minimum":0,"maximum":4294967295})), edgeDistance: normWireRequired(normWireNumber), pitch: normWireRequired(normWireNumber), gauge: normWireRequired(normWireNumber), plateThickness: normWireRequired(normWireNumber) });
-export const parseWeldGroup: NormWireReader<WeldGroup> = normWireObject<WeldGroup>({ fillerAlloy: normWireRequired(normWireString), throat: normWireRequired(normWireNumber), length: normWireRequired(normWireNumber), betaW: normWireRequired(normWireNumber), hazExtent: normWireRequired(normWireNumber) });
+export const parseWeldGroup: NormWireReader<WeldGroup> = normWireObject<WeldGroup>({ fillerAlloy: normWireRequired(normWireString), throat: normWireRequired(normWireNumber), length: normWireRequired(normWireNumber), betaW: normWireRequired(normWireNumber), direction: normWireRequired(normWireRef(() => parseWeldDirection)), hazExtent: normWireRequired(normWireNumber) });
 export const parseWeldProcess: NormWireReader<WeldProcess> = normWireLiteral("mig", "tig");
 export const parseWeldDirection: NormWireReader<WeldDirection> = normWireLiteral("longitudinal", "transverse");
 export const parsePlateElement: NormWireReader<PlateElement> = normWireObject<PlateElement>({ id: normWireRequired(normWireString), width: normWireRequired(normWireNumber), thickness: normWireRequired(normWireNumber), outstand: normWireRequired(normWireBoolean), welded: normWireRequired(normWireBoolean), weldPosition: normWireRequired(normWireNumber), weldProcess: normWireRequired(normWireRef(() => parseWeldProcess)), weldTJunction: normWireRequired(normWireBoolean), weldDirection: normWireRequired(normWireRef(() => parseWeldDirection)), edgeStiffenerDepth: normWireRequired(normWireNumber), edgeStiffenerThickness: normWireRequired(normWireNumber) });

@@ -1,0 +1,10 @@
+{
+  "counts": [
+    500,
+    1000,
+    2000
+  ],
+  "spacing": 2,
+  "boxSize": 1,
+  "repeats": 3
+}

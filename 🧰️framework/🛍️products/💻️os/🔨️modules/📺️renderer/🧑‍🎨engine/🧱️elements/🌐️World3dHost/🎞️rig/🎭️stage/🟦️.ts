@@ -6,10 +6,14 @@
  */
 import { setWorldCameraOwned } from "../../../../../../../../../🔨️modules/♾️infinite/🌍️world/🎨️r3f/📷️camera-view/📏️clip-planes/🟦️.ts";
 import type { Bone, BufferGeometry, DirectionalLight, Group, Matrix4, Mesh, Object3D, PointLight, Skeleton, SkinnedMesh, SpotLight } from "@semio-tech/ui-react";
-import { type RigLane, type RigLight } from "../🧬️lane/🟦️.ts";
+import { type RigLane, type RigLight, type RigSkin } from "../🧬️lane/🟦️.ts";
 import { createRigPose, poseRig, rigEmptyBox, rigGrowBox, rigJointBoxes, rigMultiply, type RigBox } from "../🦴️pose/🟦️.ts";
 import { type RigTransport } from "../⏯️transport/🟦️.ts";
-import { rigFrustum } from "../📷️view/🟦️.ts";
+import { applyRigFrustum, rigFrustum } from "../📷️view/🟦️.ts";
+import { createWorldSkinTexture, WorldSkinTextureLimit } from "../🦵️gpu-skin/🟦️.ts";
+import { worldSkinInfluences, worldSkinVertex } from "../🦴️pose/🦵️influences/🟦️.ts";
+import { attachWorldSkinDraw } from "./🦵️draw/🟦️.ts";
+import { watchWorldContext } from "../../🌤️view-environment/🟦️.ts";
 import { markWorldDeformed } from "../../🎨️mesh-render/🌲️surface-raycast/🧭️deformed/🟦️.ts";
 
 /** 🧰️ The three.js constructors the stage builds with, handed in by the host. */
@@ -27,10 +31,27 @@ export type RigKit = {
 type Controls = { enabled: boolean };
 type Camera = Object3D & { fov?: number; near: number; far: number; zoom: number; aspect?: number; isPerspectiveCamera?: boolean; isOrthographicCamera?: boolean; projectionMatrix: Matrix4; projectionMatrixInverse: Matrix4; updateProjectionMatrix: () => void };
 
-export type RigView = { readonly scene: Object3D; readonly camera: Object3D; readonly controls: unknown; readonly size: { readonly width: number; readonly height: number }; readonly invalidate: () => void };
+export type RigView = { readonly scene: Object3D; readonly camera: Object3D; readonly controls: unknown; readonly size: { readonly width: number; readonly height: number }; readonly invalidate: () => void; readonly gl?: { readonly capabilities: { readonly maxTextureSize: number }; readonly shadowMap?: { readonly enabled: boolean }; readonly domElement?: EventTarget; readonly getContext?: () => Pick<WebGL2RenderingContext, "getParameter" | "MAX_ARRAY_TEXTURE_LAYERS"> } };
 
-type Deformed = { readonly source: BufferGeometry; readonly posed: BufferGeometry; readonly boxes: RigBox[] | null; readonly rest: RigBox; readonly reach: readonly number[]; skin: number | null; skeleton: Skeleton | null };
-type Skinnable = Mesh & { isSkinnedMesh?: boolean; skeleton?: Skeleton; bindMatrix?: Matrix4; bindMatrixInverse?: Matrix4; getVertexPosition: unknown; applyBoneTransform?: unknown; boundingBox?: unknown; morphTargetInfluences?: number[] };
+type Deformed = {
+  readonly source: BufferGeometry;
+  readonly posed: BufferGeometry;
+  readonly boxes: RigBox[] | null;
+  readonly rest: RigBox;
+  readonly reach: readonly number[];
+  readonly skin: number | null;
+  readonly skeleton: Skeleton | null;
+  readonly bonesChanged: (() => void) | null;
+  readonly extendedDraw: ReturnType<typeof attachWorldSkinDraw> | null;
+  readonly skinLimited: boolean;
+  readonly world: Matrix4 | null;
+  poseKey: string | null;
+  node: number;
+  weights: number[] | undefined;
+  holding: boolean;
+  revision: number;
+};
+type Skinnable = Mesh & { isLine?: boolean; isPoints?: boolean; isSkinnedMesh?: boolean; skeleton?: Skeleton; bindMatrix?: Matrix4; bindMatrixInverse?: Matrix4; getVertexPosition: unknown; applyBoneTransform?: unknown; boundingBox?: unknown; morphTargetInfluences?: number[] };
 
 const noRaycast = () => {};
 
@@ -111,13 +132,65 @@ export function rigAwaitsStage(lane: RigLane | null, drawable: boolean): lane is
   return drawable && lane !== null && rigNeedsStage(lane);
 }
 
-export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigTransport, view: () => RigView, group: Group) {
+function sameRigValues(left: ArrayLike<number>, right: ArrayLike<number>): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  for (let at = 0; at < left.length; at++) if (left[at] !== right[at]) return false;
+  return true;
+}
+
+function keepsRigResources(previous: RigLane, next: RigLane): boolean {
+  return previous.nodes.length === next.nodes.length && previous.nodes.every((node, at) => {
+    const peer = next.nodes[at]!;
+    return node.id === peer.id && node.weights.length === peer.weights.length;
+  }) && previous.bindings.length === next.bindings.length && previous.bindings.every((binding, at) => {
+    const peer = next.bindings[at]!;
+    return binding.instance === peer.instance && binding.node === peer.node && binding.skin === peer.skin;
+  }) && previous.skins.length === next.skins.length && previous.skins.every((skin, at) => {
+    const peer = next.skins[at];
+    return skin && peer ? sameRigValues(skin.joints, peer.joints) && sameRigValues(skin.inverseBind, peer.inverseBind) : skin === peer;
+  }) && previous.lights.length === next.lights.length && previous.lights.every((light, at) => {
+    const peer = next.lights[at]!;
+    return light.node === peer.node && light.type === peer.type && light.intensity === peer.intensity && light.range === peer.range
+      && light.innerConeAngle === peer.innerConeAngle && light.outerConeAngle === peer.outerConeAngle && sameRigValues(light.color, peer.color);
+  });
+}
+
+/** 🦴️ Updates a stage-owned skeleton's bone texture only after its joint matrices change. */
+function stageSkeleton(kit: RigKit, skin: RigSkin) {
+  const { joints, inverseBind } = skin;
+  const skeleton = new kit.Skeleton(joints.map(() => new kit.Bone()),
+    joints.map((_joint, slot) => new kit.Matrix4().fromArray(Array.from(inverseBind.subarray(slot * 16, slot * 16 + 16)))));
+  const update = skeleton.update.bind(skeleton);
+  let dirty = true;
+  skeleton.update = () => {
+    if (!dirty) return;
+    update();
+    dirty = false;
+  };
+  return { skeleton, bonesChanged: () => { dirty = true; } };
+}
+
+function animatedNodes(lane: RigLane): Set<number> {
+  const nodes = new Set(lane.clips.flatMap(clip => clip.channels.map(channel => channel.node)));
+  for (const at of lane.order) if (nodes.has(lane.nodes[at]!.parent)) nodes.add(at);
+  return nodes;
+}
+
+const deformsAtRest = (lane: RigLane): boolean =>
+  lane.bindings.length > 0 || lane.nodes.some(node => node.weights.some(weight => weight !== 0));
+
+export function createRigStage(kit: RigKit, initialLane: RigLane, transport: () => RigTransport, view: () => RigView, group: Group, onSkinLimit?: (limited: boolean) => void) {
+  let lane = initialLane;
+  let revision = 0;
   const pose = createRigPose(lane);
   const nodeByName = new Map(lane.nodes.map((node, at) => [node.id, at]));
   const bindings = new Map(lane.bindings.map((binding) => [binding.instance, binding]));
-  const deforms = lane.bindings.length > 0 || lane.nodes.some((node) => node.weights.some((weight) => weight !== 0));
+  let deforms = deformsAtRest(lane);
   const moved = new Set<Object3D>();
   const deformed = new Map<Skinnable, Deformed>();
+  let limitedSkins = 0;
+  let reportedLimit: boolean | undefined;
   const hidden = new Set<Object3D>();
   const silenced = new Map<Mesh, Mesh["raycast"]>();
   const scratch = new Float64Array(16);
@@ -126,7 +199,7 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
   let movingClip: string | null = null;
   let movingNodes: ReadonlySet<number> = new Set();
   let posedKey: string | null = null;
-  let holding: string | null = "";
+  let holding = true;
 
   const lights = lane.lights.map((source: RigLight) => {
     const [r, g, b] = source.color as [number, number, number];
@@ -154,18 +227,59 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     return (movingNodes = targets);
   };
 
-  const place = (object: Object3D, elements: ArrayLike<number>) => {
+  const place = (object: Object3D, elements: ArrayLike<number>, wasPlaced = false) => {
+    if (wasPlaced && !object.matrixWorldNeedsUpdate && sameRigValues(object.matrix.elements, elements)) return;
     object.matrix.fromArray(elements as number[]);
     object.matrix.decompose(object.position, object.quaternion, object.scale);
     object.matrixWorldNeedsUpdate = true;
     object.updateMatrixWorld(true);
   };
 
+  const textures = new Map<BufferGeometry, { resource: ReturnType<typeof createWorldSkinTexture>; leases: number }>();
+  let rejectedTextures = new WeakSet<BufferGeometry>();
+  let layerBudget: number | undefined;
+  const arrayLayers = () => {
+    if (layerBudget !== undefined) return layerBudget;
+    const gl = view().gl?.getContext?.();
+    const depth = gl?.getParameter(gl.MAX_ARRAY_TEXTURE_LAYERS);
+    return (layerBudget = typeof depth === "number" && Number.isInteger(depth) && depth > 0 ? depth : 1);
+  };
+
+  const skinDraw = (mesh: Skinnable, source: BufferGeometry, influences: NonNullable<ReturnType<typeof worldSkinInfluences>>) => {
+    const renderer = view().gl;
+    if (!renderer) return null;
+    if (rejectedTextures.has(source)) return false as const;
+    let texture = textures.get(source);
+    if (!texture) {
+      try {
+        texture = { resource: createWorldSkinTexture(influences, renderer.capabilities.maxTextureSize, arrayLayers), leases: 0 };
+      } catch (error) {
+        if (!(error instanceof WorldSkinTextureLimit)) throw error;
+        rejectedTextures.add(source);
+        return false as const;
+      }
+      textures.set(source, texture);
+    }
+    texture.leases += 1;
+    const draw = attachWorldSkinDraw(mesh, texture.resource);
+    return {
+      sync: draw.sync,
+      dispose: () => {
+        draw.dispose();
+        if (--texture.leases !== 0) return;
+        texture.resource.dispose();
+        textures.delete(source);
+      },
+    };
+  };
+
   const release = (mesh: Skinnable) => {
     const record = deformed.get(mesh);
     if (!record) return;
     deformed.delete(mesh);
+    if (record.skinLimited) limitedSkins -= 1;
     if (mesh.geometry === record.posed) mesh.geometry = record.source;
+    record.extendedDraw?.dispose();
     record.posed.dispose();
     record.skeleton?.dispose();
     if (record.skeleton) {
@@ -184,11 +298,15 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     if (known && mesh.geometry === known.posed && known.skin === skin) return known;
     if (known) release(mesh);
     const source = mesh.geometry;
-    const skinned = skin !== null && source.getAttribute("skinIndex") !== undefined;
-    if (!skinned && !source.morphAttributes.position) return null;
+    const hasSkin = skin !== null && source.getAttribute("skinIndex") !== undefined;
+    if (!hasSkin && !source.morphAttributes.position) return null;
+    const influences = hasSkin ? worldSkinInfluences(source) : undefined;
+    const extendedDraw = influences && (influences.stride > 4 || mesh.isPoints) ? skinDraw(mesh, source, influences) : null;
+    const skinned = hasSkin && extendedDraw !== false;
     const posed = new kit.BufferGeometry();
     for (const [name, attribute] of Object.entries(source.attributes)) posed.setAttribute(name, attribute);
     posed.setIndex(source.index);
+    posed.setDrawRange(source.drawRange.start, source.drawRange.count);
     posed.morphAttributes = source.morphAttributes;
     posed.morphTargetsRelative = source.morphTargetsRelative;
     posed.groups = source.groups;
@@ -197,9 +315,14 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     if (!source.boundingSphere) source.computeBoundingSphere();
     posed.boundingBox = source.boundingBox!.clone();
     posed.boundingSphere = source.boundingSphere!.clone();
-    const joints = skinned ? lane.skins[skin]!.joints : [];
+    const joints = skinned ? lane.skins[skin!]!.joints : [];
     const measured = measure(source);
-    if (skinned && !measured.joints.has(joints.length)) measured.joints.set(joints.length, rigJointBoxes(source.getAttribute("position").array, source.getAttribute("skinIndex").array, source.getAttribute("skinWeight").array, joints.length));
+    if (skinned && !measured.joints.has(joints.length)) {
+      const indices = influences?.joints ?? source.getAttribute("skinIndex").array;
+      const weights = influences?.weights ?? source.getAttribute("skinWeight").array;
+      measured.joints.set(joints.length, rigJointBoxes(source.getAttribute("position").array, indices, weights, joints.length, influences?.stride));
+    }
+    const bones = skinned ? stageSkeleton(kit, lane.skins[skin!]!) : null;
     const record: Deformed = {
       source,
       posed,
@@ -207,7 +330,16 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
       rest: measured.rest,
       reach: measured.reach,
       skin,
-      skeleton: skinned ? new kit.Skeleton(joints.map(() => new kit.Bone()), joints.map((_joint, slot) => new kit.Matrix4().fromArray([...lane.skins[skin]!.inverseBind.subarray(slot * 16, slot * 16 + 16)]))) : null,
+      extendedDraw: extendedDraw || null,
+      skinLimited: extendedDraw === false,
+      world: skinned ? new kit.Matrix4() : null,
+      poseKey: null,
+      node: -1,
+      weights: undefined,
+      holding: false,
+      revision: 0,
+      skeleton: bones?.skeleton ?? null,
+      bonesChanged: bones?.bonesChanged ?? null,
     };
     mesh.geometry = posed;
     if (record.skeleton) {
@@ -216,36 +348,62 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
       mesh.bindMatrix = new kit.Matrix4();
       mesh.bindMatrixInverse = new kit.Matrix4();
       mesh.getVertexPosition = kit.SkinnedMesh.prototype.getVertexPosition;
-      mesh.applyBoneTransform = kit.SkinnedMesh.prototype.applyBoneTransform;
+      mesh.applyBoneTransform = influences && influences.stride > 4 ? worldSkinVertex(influences, pose.joints[skin!]!, mesh.bindMatrix, mesh.bindMatrixInverse) : kit.SkinnedMesh.prototype.applyBoneTransform;
     }
     deformed.set(mesh, record);
+    if (record.skinLimited) limitedSkins += 1;
     return record;
   };
 
   const deform = (mesh: Skinnable, node: number, skin: number | null) => {
     const record = prepare(mesh, skin);
     if (!record) return;
-    markWorldDeformed(record.posed, holding);
-    const weights = pose.weights[node]!;
+    record.extendedDraw?.sync(view().gl?.shadowMap?.enabled === true);
     const targets = record.source.morphAttributes.position?.length ?? 0;
+    const weightsReplaced = targets > 0 && (record.weights !== mesh.morphTargetInfluences || record.weights?.length !== targets);
+    const poseChanged = record.poseKey !== posedKey;
+    const changed = poseChanged || record.node !== node || weightsReplaced
+      || (record.world !== null && !record.world.equals(mesh.matrixWorld));
+    if (changed) {
+      record.poseKey = posedKey;
+      record.node = node;
+      record.world?.copy(mesh.matrixWorld);
+      record.revision += 1;
+    }
+    if (changed || record.holding !== holding) {
+      record.holding = holding;
+      const key = String(record.revision);
+      markWorldDeformed(record.posed, holding ? key : null, key);
+    }
+    if (!changed) return;
     let pad = 0;
     if (targets) {
       if (mesh.morphTargetInfluences?.length !== targets) mesh.morphTargetInfluences = Array.from({ length: targets }, () => 0);
+      const weights = pose.weights[node]!;
+      record.weights = mesh.morphTargetInfluences;
       for (let target = 0; target < targets; target += 1) {
         const weight = weights[target] ?? 0;
-        mesh.morphTargetInfluences![target] = weight;
+        record.weights![target] = weight;
         pad += Math.abs(weight) * record.reach[target]!;
       }
     }
     const bounds = rigEmptyBox();
     const grown = (source: RigBox): RigBox => source.map((value, at) => value + (at < 3 ? -pad : pad));
     if (record.skeleton) {
+      const { bones } = record.skeleton;
       const joints = lane.skins[record.skin!]!.joints;
+      let bonesChanged = false;
       joints.forEach((joint, slot) => {
-        record.skeleton!.bones[slot]!.matrixWorld.fromArray(pose.world as unknown as number[], joint * 16);
+        const world = bones[slot]!.matrixWorld;
+        const offset = joint * 16;
+        if (poseChanged && world.elements.some((value, at) => value !== pose.world[offset + at])) {
+          world.fromArray(pose.world as unknown as number[], offset);
+          bonesChanged = true;
+        }
         const vertices = record.boxes![slot]!;
         if (vertices[0]! <= vertices[3]!) rigGrowBox(bounds, grown(vertices), pose.joints[record.skin!]!, slot * 16);
       });
+      if (bonesChanged) record.bonesChanged?.();
       mesh.bindMatrixInverse!.copy(mesh.matrixWorld).invert().multiply(matrix.fromArray(lane.frame as number[]));
       const local = rigEmptyBox();
       rigGrowBox(local, bounds, mesh.bindMatrixInverse!.elements, 0);
@@ -272,8 +430,7 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
   };
 
   const index = instanceIndex(group);
-  const everMoving = new Set(lane.clips.flatMap((clip) => clip.channels.map((channel) => channel.node)));
-  for (const at of lane.order) if (everMoving.has(lane.nodes[at]!.parent)) everMoving.add(at);
+  let everMoving = animatedNodes(lane);
   const posedRoots = new Set<Object3D>();
   group.userData.world3dPosedRoots = posedRoots;
   let targets: (readonly [Object3D, string, number])[] = [];
@@ -291,11 +448,14 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
   };
 
   const instances = (posing: boolean, nodes: ReadonlySet<number>, stale: Set<Object3D>) => {
+    const roots = new Set<Object3D>();
+    const meshes = new Set<Skinnable>();
     for (const [instance, id, node] of relevant()) {
+      roots.add(instance);
       const binding = bindings.get(id);
       const rest = instance.userData.world3dMatrix as readonly number[] | undefined;
       if (rest && nodes.has(node)) {
-        place(instance, sceneMatrix(node));
+        place(instance, sceneMatrix(node), moved.has(instance));
         moved.add(instance);
       } else if (rest && moved.delete(instance)) place(instance, rest);
       if (moved.has(instance)) instance.userData.world3dPosed = "moved";
@@ -304,8 +464,10 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
       else posedRoots.delete(instance);
       if (!binding && lane.nodes[node]!.weights.length === 0) continue;
       instance.traverse((object) => {
-        const mesh = object as Skinnable & { isMesh?: boolean; isLine?: boolean };
-        if (mesh.isMesh) {
+        const mesh = object as Skinnable;
+        const authoredStroke = (mesh.isLine || mesh.isPoints) && mesh.geometry.userData.world3dAuthoredStroke === true;
+        if (mesh.isMesh || authoredStroke) {
+          meshes.add(mesh);
           deform(mesh, node, binding?.skin ?? null);
           if (deformed.has(mesh)) {
             instance.userData.world3dPosed = "deformed";
@@ -317,6 +479,13 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
           hide(mesh);
         }
       });
+    }
+    for (const mesh of deformed.keys()) if (!meshes.has(mesh)) release(mesh);
+    for (const instance of posedRoots) {
+      if (roots.has(instance)) continue;
+      if (moved.delete(instance) && instance.userData.world3dMatrix) place(instance, instance.userData.world3dMatrix as number[]);
+      delete instance.userData.world3dPosed;
+      posedRoots.delete(instance);
     }
   };
 
@@ -380,6 +549,11 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     if (!source) return;
     const controls = current.controls as Controls | null;
     held ??= { camera, controls, enabled: controls?.enabled ?? true, position: camera.position.toArray(), quaternion: camera.quaternion.toArray().slice(0, 4) as number[], scale: camera.scale.toArray(), near: camera.near, far: camera.far, perspective: camera.isPerspectiveCamera === true, orthographic: camera.isOrthographicCamera === true };
+    if (held.controls !== controls) {
+      if (held.controls) held.controls.enabled = held.enabled;
+      held.controls = controls;
+      held.enabled = controls?.enabled ?? true;
+    }
     if (controls) controls.enabled = false;
     setWorldCameraOwned(camera, "file-camera", true);
     matrix.fromArray(sceneMatrix(source.node) as unknown as number[]).decompose(camera.position, camera.quaternion, camera.scale);
@@ -390,26 +564,32 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     camera.far = frustum.far;
     camera.isPerspectiveCamera = !frustum.orthographic;
     camera.isOrthographicCamera = frustum.orthographic;
-    if (frustum.orthographic) camera.projectionMatrix.makeOrthographic(frustum.left, frustum.right, frustum.top, frustum.bottom, frustum.near, frustum.far);
-    else camera.projectionMatrix.makePerspective(frustum.left, frustum.right, frustum.top, frustum.bottom, frustum.near, frustum.far);
+    applyRigFrustum(camera.projectionMatrix, frustum);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
   };
 
+  let contextLost = false;
   const apply = (drawn: number | null = null) => {
+    if (contextLost) return;
     const state = transport();
     const clip = state.posed ? (lane.clips.find((item) => item.id === state.clip && !item.disabled) ?? null) : null;
-    const key = clip ? `${clip.id}@${state.time}` : "";
-    if (key !== posedKey) poseRig(lane, pose, clip, state.time);
+    const key = clip ? `${revision}:${clip.id}@${state.time}` : `${revision}:rest`;
+    const poseChanged = key !== posedKey;
+    if (poseChanged) poseRig(lane, pose, clip, state.time);
     posedKey = key;
-    holding = state.playing ? null : key;
+    holding = !state.playing;
     const stale = new Set<Object3D>();
     if (deforms || clip || moved.size > 0 || deformed.size > 0) instances(clip !== null, moving(clip), stale);
-    for (const mesh of deformed.keys()) if (!mesh.parent) release(mesh);
+    const limited = limitedSkins > 0;
+    if (reportedLimit !== limited) {
+      reportedLimit = limited;
+      onSkinLimit?.(limited);
+    }
     const handles = state.playing ? furniture() : [];
     for (const child of handles) stale.add(child);
     show(stale);
     gumball(handles, state.playing);
-    placeLights();
+    if (poseChanged) placeLights();
     look(state.camera, drawn);
   };
 
@@ -421,12 +601,34 @@ export function createRigStage(kit: RigKit, lane: RigLane, transport: () => RigT
     apply(canvas && canvas.height > 0 ? canvas.width / canvas.height : null);
   };
   scene.onBeforeRender = hook;
+  const canvas = view().gl?.domElement;
+  const unwatch = canvas && watchWorldContext(canvas, lost => {
+    contextLost = lost;
+    if (lost) {
+      for (const mesh of deformed.keys()) release(mesh);
+      rejectedTextures = new WeakSet();
+      layerBudget = undefined;
+    } else view().invalidate();
+  });
   view().invalidate();
 
   return {
     group,
     apply,
+    update: (next: RigLane) => {
+      if (next === lane) return true;
+      if (!keepsRigResources(lane, next)) return false;
+      lane = next;
+      revision += 1;
+      movingClip = null;
+      movingNodes = new Set();
+      everMoving = animatedNodes(lane);
+      deforms = deformsAtRest(lane);
+      indexed = null;
+      return true;
+    },
     release: () => {
+      unwatch?.();
       if (scene.onBeforeRender === hook) scene.onBeforeRender = before;
       free();
       gumball([], false);

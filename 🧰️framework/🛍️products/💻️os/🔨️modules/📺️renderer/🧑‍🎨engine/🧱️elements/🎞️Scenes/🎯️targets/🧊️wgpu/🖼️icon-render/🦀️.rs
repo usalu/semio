@@ -134,6 +134,11 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
         std::sync::Arc::new(request)
     };
 
+    let asset_url = match request.single_asset_url() {
+        Ok(url) => url,
+        Err(_) => return render_icon_render_empty(bounds, ctx, icon_render_status_message(IconRenderStatus::Failed, hosts.chrome_labels.icon_render).unwrap_or(hosts.chrome_labels.icon_render.empty_scene)),
+    };
+
     let shape = request.shape.clone().unwrap_or_else(|| "rectangle".into());
     let (footer_height, _) = icon_render_footer_layout(bounds, icon_render.footer.as_deref(), ctx.atlas, ctx.theme.font_size_small);
     let frame = icon_render_frame(bounds, request.width, request.height, footer_height);
@@ -171,7 +176,7 @@ pub fn render_icon_render(scene: &UiComponentSceneNode, bounds: Rect, ctx: &mut 
     }
     #[cfg(not(target_os = "wasi"))]
     svg_panes::cancel(&scene.host_id);
-    let asset_url = crate::mesh_assets::mesh_asset_transport_url(&request.asset_url);
+    let asset_url = crate::mesh_assets::mesh_asset_transport_url(asset_url);
     let mesh_id = if asset_url.starts_with("data:") { "mesh:icon-render-subject".to_owned() } else { semio_plugin::world3d_mesh_id_from_url(&asset_url) };
     let surface_id = scene.surface_id.clone();
     let controller_id = scene.controller_id.clone();

@@ -1,0 +1,16 @@
+[
+  {
+    "runA": "1",
+    "runB": "4294967297",
+    "sameRevision": true,
+    "sameInstance": true,
+    "expectedDistinct": true
+  },
+  {
+    "runA": "9007199254740992",
+    "runB": "9007199254740993",
+    "sameRevision": true,
+    "sameInstance": true,
+    "expectedDistinct": true
+  }
+]

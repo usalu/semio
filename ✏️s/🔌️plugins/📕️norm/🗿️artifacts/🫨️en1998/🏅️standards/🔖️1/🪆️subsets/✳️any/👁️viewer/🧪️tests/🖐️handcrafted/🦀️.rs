@@ -40,11 +40,16 @@ fn kinds_of(node: &WindowLayoutNode, out: &mut Vec<String>) {
 }
 
 fn shown(role: &str, locale: Locale) -> String {
+    shown_under(semio_s_plugin_norm_compliance::AnnexChoice::De, role, locale)
+}
+
+/// 🪟️ The signature window `role` of the example under `annex`, with room for every row of its open entries.
+fn shown_under(annex: semio_s_plugin_norm_compliance::AnnexChoice, role: &str, locale: Locale) -> String {
     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
-    let snapshot = En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let snapshot = En1998Snapshot::example(annex);
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
-    let built = <En1998Viewer as ArtifactViewer>::render(&semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, false, role), &doc, &ConfigView { snapshot: &NoConfig::default(), window: None }, &semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native)).expect("viewer assembly");
+    let built = <En1998Viewer as ArtifactViewer>::render(&semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, false, role), &doc, &ConfigView { snapshot: &NoConfig::default(), window: None }, &semio_plugin::ViewModel { tree_viewport_rows: Some(500), ..semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native) }).expect("viewer assembly");
     semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(built).expect("json")
 }
 
@@ -108,6 +113,37 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
             }
             for command in ["setField", "insertItem", "removeItem", "applyRemedy"] {
                 assert!(!text.contains(command), "the viewer {role} raises no {command}");
+            }
+        }
+    }
+}
+
+fn texts(node: &Value, out: &mut Vec<String>) {
+    match node {
+        Value::String(text) => out.push(text.clone()),
+        Value::Array(items) => items.iter().for_each(|item| texts(item, out)),
+        Value::Object(entries) => entries.values().for_each(|item| texts(item, out)),
+        _ => {}
+    }
+}
+
+/// 🏷️ A reader sees the localized label of every field and never its name in the document.
+#[test]
+fn every_field_row_of_the_viewer_carries_its_localized_label_and_never_the_raw_field_name() {
+    use semio_s_plugin_norm_compliance::AnnexChoice;
+    for window in fixture()["signatureWindows"].as_array().expect("windows") {
+        let role = window["role"].as_str().expect("role");
+        for (key, locale) in [("en", Locale::En), ("de", Locale::De)] {
+            let mut found = Vec::new();
+            for annex in [AnnexChoice::De, AnnexChoice::En] {
+                texts(&serde_json::from_str(&shown_under(annex, role, locale)).expect("tree json"), &mut found);
+            }
+            let fields = window["fields"].as_array().expect("fields");
+            assert!(!fields.is_empty(), "{role} lists its fields");
+            for field in fields {
+                let (name, label) = (field["name"].as_str().expect("name"), field[key].as_str().expect("label"));
+                assert!(found.iter().any(|text| text == label || text.starts_with(&format!("{label} ("))), "{role} in {key} labels {name} as {label}");
+                assert!(!found.iter().any(|text| text == name), "{role} in {key} shows the raw name {name}");
             }
         }
     }

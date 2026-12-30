@@ -25,7 +25,7 @@ fn explicit_step_box_selection_matches_neutral_vectors() {
 fn selected_box_topology_admission_keeps_its_original_source_and_cancels() { selected_box_session(false); }
 
 #[test]
-fn selected_box_session_writes_into_same_source_page_custody() { selected_box_session(true); }
+fn selected_box_session_writes_its_text_under_the_same_source() { selected_box_session(true); }
 
 fn selected_box_session(produce: bool) {
     use semio_framework_job::{Generation, OperationId, OriginalJobFixtureCaller};
@@ -81,28 +81,14 @@ fn selected_box_session(produce: bool) {
     writer.begin_close();
     for _ in 0..100000 { if writer.terminal_is_empty() { break; } caller.turn(stock, |cx| writer.close_step(cx)).unwrap(); }
     assert!(writer.terminal_is_empty()); drop(writer);
-    if produce {
-        let mut chunks = None;
-        while chunks.is_none() { caller.turn(stock, |cx| semio_plugin::app::ArtifactOutputChunks::original_birth_admit(1 << 19, &mut chunks, cx)).unwrap(); }
-        let mut pages = None;
-        assert!(caller.turn(stock, |cx| crate::step_output::DownloadOutputHandoff::admit_named(&mut text, &mut chunks, &mut pages, "geometry.step", "application/step", 1 << 19, stock.maximum_release_bytes, cx)).unwrap());
-        assert!(text.is_none() && chunks.is_none());
-        let mut pages = pages.unwrap();
-        let mut ready = false;
-        for _ in 0..100000 { if caller.turn(stock, |cx| pages.step(cx)).unwrap() == crate::step_output::DownloadOutputStep::Ready { ready = true; break; } }
-        assert!(ready);
-        let mut loan = None;
-        while loan.is_none() { caller.turn(stock, |cx| cx.original_source_parent()?.admit_loan(&mut loan, cx)).unwrap(); }
-        let (mut download, mut custody, mut destination) = (None, None, None);
-        for _ in 0..4 { if caller.turn(stock, |cx| pages.publish_custody(&mut loan, &mut download, &mut custody, &mut destination, cx)).unwrap() { break; } }
-        assert!(destination.is_some() && loan.is_none() && download.is_none() && custody.is_none());
-        let mut custody = destination.unwrap();
-        caller.cancel().cancel_now(); custody.begin_close();
-        for _ in 0..100000 { if custody.terminal_is_empty() { break; } caller.turn(stock, |cx| custody.close_step(cx)).unwrap(); }
-        assert!(custody.terminal_is_empty()); drop(custody);
-        pages.begin_close();
-        for _ in 0..100000 { if pages.terminal_is_empty() { break; } caller.turn(stock, |cx| pages.close_step(cx)).unwrap(); }
-        assert!(pages.terminal_is_empty()); drop(pages);
+    if let Some(text) = text {
+        let mut text = semio_framework_value::retirement::controlled::ControlledRetirement::retain(text);
+        for _ in 0..1000 {
+            if text.terminal_is_empty() { break; }
+            let demand = text.next_demand(stock.maximum_copy_bytes).unwrap();
+            caller.turn(stock, |cx| semio_framework_job::close_original_effect_step(cx, demand, |effect| text.step(effect.grant().maximum_copy_bytes, effect))).unwrap();
+        }
+        assert!(text.terminal_is_empty());
     }
     caller.retire(stock);
 }

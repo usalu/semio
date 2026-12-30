@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["🔨️modules/🧮️simulation/📦️packages/🦀️rust"]
+
+[workspace.metadata.semio.repository]
+schema-version = 1
+member-manifests = ["🔨️modules/🧮️simulation/📦️packages/🦀️rust/Cargo.toml"]
+exclude-patterns = []

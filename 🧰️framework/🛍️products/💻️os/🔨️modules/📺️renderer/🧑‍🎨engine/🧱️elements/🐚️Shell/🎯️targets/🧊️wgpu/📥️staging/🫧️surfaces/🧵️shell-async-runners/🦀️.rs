@@ -48,12 +48,31 @@ impl<T: 'static> ShellDetached<T> {
     where
         T: Send,
     {
+        Self::spawn_native_waking(semio_framework_async::Lane::Interactive, request)
+    }
+
+    /// 📦️ Runs retained file I/O away from interactive work and wakes the host on settlement.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn spawn_io_waking(request: impl std::future::Future<Output = T> + Send + 'static) -> Self
+    where
+        T: Send,
+    {
+        Self::spawn_native_waking(semio_framework_async::Lane::Io, request)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn spawn_native_waking(lane: semio_framework_async::Lane, request: impl std::future::Future<Output = T> + Send + 'static) -> Self
+    where
+        T: Send,
+    {
         let answer = std::sync::Arc::new(std::sync::Mutex::new(None));
         let slot = answer.clone();
-        semio_renderer_wgpu_host_base::spawn_app_task(async move {
-            let value = request.await;
-            store_shell_answer_and_wake(&slot, value, semio_renderer_wgpu_host_base::wake_host);
-        });
+        let _ = semio_renderer_wgpu_host_base::KernelPoolFuture::spawn(
+            semio_renderer_wgpu_host_base::renderer_worker_pool(), lane, async move {
+                let value = request.await;
+                store_shell_answer_and_wake(&slot, value, semio_renderer_wgpu_host_base::wake_host);
+            },
+        );
         Self { answer }
     }
 

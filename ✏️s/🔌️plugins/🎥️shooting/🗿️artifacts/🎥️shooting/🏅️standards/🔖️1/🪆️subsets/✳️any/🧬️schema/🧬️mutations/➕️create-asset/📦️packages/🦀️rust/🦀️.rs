@@ -9,7 +9,7 @@ pub use crate::standards::v1::subsets::any::schema::snapshot::ShootingSnapshot;
 pub mod mutations {
     pub use crate::standards::v1::subsets::any::schema::mutations::*;
 }
-pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera, ShootingSection, ShootingShot};
+pub use semio_s_artifact_shooting_shooting_inferences::{ShootingAsset, ShootingCamera, ShootingSection, ShootingShot, ShootingShotSource, shooting_sources_valid};
 pub use semio_s_artifact_shooting_shooting_schema::{ShootingAssetPatch, ShootingAssigned, ShootingShotPatch};
 
 #[path = "."]
@@ -53,6 +53,16 @@ pub mod standards {
                             #[path = "../../../📄️set-shot-sheet/🔺️diff/🦀️.rs"]
                             pub mod diff;
                             #[path = "../../../📄️set-shot-sheet/↩️inverse/🦀️.rs"]
+                            pub mod inverse;
+                        }
+                        #[path = "."]
+                        pub mod set_shot_sources {
+                            #[path = "../../../🧩️set-shot-sources/🦀️.rs"]
+                            mod component;
+                            pub use component::*;
+                            #[path = "../../../🧩️set-shot-sources/🔺️diff/🦀️.rs"]
+                            pub mod diff;
+                            #[path = "../../../🧩️set-shot-sources/↩️inverse/🦀️.rs"]
                             pub mod inverse;
                         }
                         #[path = "."]
@@ -134,9 +144,6 @@ pub mod editor {
         }
         #[path = "../../../../../✏️editor/📚️examples/🎬️demo-session/🦀️.rs"]
         pub mod demo_session;
-        #[cfg(test)]
-        #[path = "../../../../../✏️editor/📚️examples/🎬️demo-session/🧪️tests/🧩️example/🦀️.rs"]
-        pub mod example;
         #[path = "."]
         pub mod presence {
             pub use semio_s_artifact_shooting_shooting_config::editor::shooting::presence::*;

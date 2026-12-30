@@ -1,0 +1,520 @@
+{
+  "title": "Staffage export workflows",
+  "emoji": "📤",
+  "status": "closed",
+  "description": "Implement quick and customizable asset and playground exports, with real supported formats and tests.",
+  "summary": "Fixed GLB animation timestamps that became non-increasing after float32 encoding. A real City Car 40 fps playground export reproduced four Three.js/Khronos errors on the staged reference; the exact candidate passed in Chromium and WebKit with zero validator errors and correct duration and movement. Focused 11-test scene export, 55-test GLB suite and React typecheck pass.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2874"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:05:55",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Implement quick and customizable asset and playground exports, with real supported formats and tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:16:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added quick asset SVG/GLB export and quick/detailed playground SVG, PNG and model export controls. Documented remaining composition formats and test-runner blockers; validated focused tests with the authorized native fallback.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 01:16:11",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Integrate playground CAD exports and expand practical detailed export options."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:21:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added quick asset and playground exports, detailed CAD and raster settings, and wired playground SVG/PNG/DXF/DWG and 3D model exports to cancellable jobs. The remaining format and customization gaps are recorded in the ticket.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/README.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 01:21:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Implement composed planar PDF export end-to-end from the styled current playhead."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:39:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added vector PDF composition export from the styled current playhead with a cancellable worker, and added composed 3D representation and still-playhead GLB options. PDF/3D focused tests passed 16/16; remaining export gaps are recorded in the ticket.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/📕️pdf/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📕️pdf/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/⚙️encode/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-tabs/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 01:39:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Add composed 3D animation export range and sampling controls with independent validation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:51:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added bounded timeline range and FPS sampling for composed GLB, FBX and JSON. Original keys and interpolated boundaries are retained, variants retarget material tracks without duplicates, and the worker reports progress and cancels. Six focused tests pass; Chromium and WebKit release probes verified the UI and range before the final material-track change.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/⚙️encode/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 02:05:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit SVG, DWG, GLB and FBX customization and implement the most material supported remaining capability with independent-reader tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:19:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Audited staged SVG, DWG, GLB and FBX controls and added FBX still-at-playhead export with sampled pose and materials. Fixed GLB nested skinned-parent hierarchy exposed by independent reader comparisons. Scene export tests passed 8/8 and framework GLB tests 55/55; staged audit and remaining gaps are recorded in the ticket.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/⚙️encode/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/🧪️staged-audit.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/🧪️vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 02:28:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Implement configurable interval and sample rate for individual asset animated GLB and FBX downloads, with authored defaults and independent validation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:50:28",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added authored-default animated asset GLB and FBX interval and sample-rate customization, shared cancellable animation sampling and worker exports; independently validated Three.js readback and Khronos GLB, and passed React typecheck and export suites. Remaining format limitations are documented in the ticket.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🎞️range/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🎞️range/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🧱️buffer/🟦️.ts"
+        },
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🧊️glb/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎬️fbx/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🧊️volume/⏱️job/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🏷️names/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🧊️volume/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧊️model-exports/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/📤️exports/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/📤️exports/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧊️model.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️german/🧊️model.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/⚙️encode/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 02:50:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Correct paths in the completion record."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:51:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Corrected the German localization paths in the preceding completion record. React typecheck and export tests pass; findings and limitations are in the ticket.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧊️model.ts"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:00:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Investigate and implement an authored-quality geometry or tessellation control for individual GLB and FBX exports, with schema-first and independent validation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:14:12",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Added scale-adaptive and fine curved-geometry quality for individual GLB and FBX exports, preserving explicit solid segment counts. The 24-test asset export suite, independent Three.js and Khronos validation, and full React typecheck pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🎚️quality/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🎚️quality/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🗿️model/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🧊️glb/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎬️fbx/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/📤️exports/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/📤️export-panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/📖️detail.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧊️model-downloads/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/📋️export-gaps.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:23:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit the current staged 3D GLB, FBX and JSON export controls and implement a reproducible remaining correctness fix with an independent reader."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:43:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Fixed GLB animation timestamps that became non-increasing after float32 encoding. A real City Car 40 fps playground export reproduced four Three.js/Khronos errors on the staged reference; the exact candidate passed in Chromium and WebKit with zero validator errors and correct duration and movement. Focused 11-test scene export, 55-test GLB suite and React typecheck pass.",
+      "files": [
+        {
+          "path": "🧰️framework/🔨️modules/🧊️3d/🗿️model/📤️export/🧊️glb/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/collision-live.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-WORKFLOWS/float32-animation.md"
+        }
+      ]
+    }
+  ]
+}

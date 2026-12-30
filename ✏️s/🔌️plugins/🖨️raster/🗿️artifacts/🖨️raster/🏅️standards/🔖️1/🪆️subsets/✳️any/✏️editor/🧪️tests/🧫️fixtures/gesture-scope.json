@@ -1,0 +1,8 @@
+[
+  {"utility":null,"tool":null,"expected":"selectLayers"},
+  {"utility":null,"tool":"paintEraser","expected":"paintEraser"},
+  {"utility":"panCanvas","tool":"paintEraser","expected":"panCanvas"},
+  {"utility":null,"tool":"paintBrush","expected":"paintBrush"},
+  {"utility":"","tool":"","expected":"selectLayers"},
+  {"utility":"","tool":"paintBrush","expected":"paintBrush"}
+]

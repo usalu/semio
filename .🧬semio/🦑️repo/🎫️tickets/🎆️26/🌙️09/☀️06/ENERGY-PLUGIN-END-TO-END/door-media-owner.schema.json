@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "steps",
+          "published",
+          "terminal"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "duplicate",
+                "stage",
+                "source",
+                "proof",
+                "invalid",
+                "emit",
+                "cancel",
+                "return",
+                "retire",
+                "starve",
+                "replace"
+              ]
+            }
+          },
+          "published": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "terminal": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sourceSide",
+    "distance",
+    "pixelTolerance",
+    "minimumSide"
+  ],
+  "properties": {
+    "sourceSide": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "distance": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "pixelTolerance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "minimumSide": {
+      "type": "integer",
+      "minimum": 32
+    }
+  }
+}

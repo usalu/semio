@@ -4,7 +4,10 @@ from __future__ import annotations
 
 # region 🔖️Imports
 import copy
+import functools
+import importlib.util
 import json
+import pathlib
 
 from semio_norm_vocabulary_document import (
     normalised,
@@ -91,7 +94,9 @@ def catalogued(before, after):
 
 
 def declared_row(items, selector, arguments, kind):
-    """🎯 The row one declared selector picks out of `items`: by the row id the payload key carries, by the position it carries, or the only row for an implied selector."""
+    """🎯 The row one declared selector picks out of `items`: by the row id the payload key carries, by the position it carries, or the only row for an implied selector. A collection keyed by row id is addressed by id only."""
+    if isinstance(items, dict) and selector["kind"] == "id":
+        return items.get(arguments.get(selector["key"]))
     if not isinstance(items, list):
         raise Refused("%s addresses a list this document does not carry" % kind, "mutation.target-missing")
     if selector["kind"] == "implied":
@@ -366,7 +371,46 @@ def apply_mutation(base, kind, arguments, view=MISSING):
     mutated = rebuild_derived(derived_view(base) if view is MISSING else view, catalogued(base, apply_verb(copy.deepcopy(base), kind, arguments)) if CATALOGUE else apply_verb(copy.deepcopy(base), kind, arguments), base)
     for settle in SETTLERS:
         mutated = settle(base, mutated)
-    return mutated
+    dropped = dropped_zeros(base, mutated) if kind not in STATED_ZERO_KINDS else []
+    return with_statements(mutated, [statement for statement in mutated["statedZeros"] if statement not in dropped]) if dropped else mutated
+
+
+#: 0️⃣ The kinds that state an entry's 0 as meant, and withdraw the statement again.
+STATED_ZERO_KINDS = ("change-stated-zero", "remove-stated-zero")
+
+
+@functools.lru_cache(maxsize=None)
+def stated_zeros():
+    """0️⃣ The independent reference of the stated zeros (`⚖️compliance/0️⃣️stated-zeros/🐍️.py`)."""
+    spec = importlib.util.spec_from_file_location("semio_norm_stated_zeros", pathlib.Path(__file__).resolve().parents[3] / "⚖️compliance" / "0️⃣️stated-zeros" / "🐍️.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def with_statements(document, statements):
+    """📃 `document` holding `statements`; an empty list has no key."""
+    document.pop("statedZeros", None)
+    return {**document, "statedZeros": statements} if statements else document
+
+
+def apply_stated_zero(document, kind, arguments):
+    """✍️ States or withdraws one 0; a path without a statement has nothing to withdraw."""
+    held, path = document.get("statedZeros", []), arguments["path"]
+    if kind == "remove-stated-zero":
+        if all(statement["path"] != path for statement in held):
+            raise Refused("%s addresses %r, whose 0 is not stated" % (kind, path), "mutation.target-missing")
+        rows = {"stated": [], "withdrawn": [path]}
+    else:
+        rows = {"stated": [{"path": path, "reason": arguments["newReason"]}], "withdrawn": []}
+    return with_statements(document, stated_zeros().applied(rows, held))
+
+
+def dropped_zeros(base, after):
+    """🔗️ The statements of `base` whose own entry an edit to `after` changes or removes."""
+    held = base.get("statedZeros", [])
+    kept = stated_zeros().followed(held, base, after) if held else []
+    return [statement for statement in held if statement not in kept]
 
 
 def type5_target(document, arguments):
@@ -408,6 +452,8 @@ def apply_verb(document, kind, arguments):
     """⚙️ The verb itself, on a document this call owns — inside the record a nested addressing selects."""
     if kind == "set-product-type5-evidence":
         return apply_type5(document, arguments)
+    if kind in STATED_ZERO_KINDS:
+        return apply_stated_zero(document, kind, arguments)
     if kind in DECLARED:
         return declared_apply(document, kind, arguments)
     if kind in SETS and declared_set(document, kind, arguments) is not None:
@@ -629,6 +675,22 @@ def collection_verb(document, kind, arguments):
 
 
 def inverse_mutation(kinds, document, kind, arguments):
+    """↩️ [`inverse_verb`], followed by one `change-stated-zero` for every statement the mutation takes away or replaces."""
+    held = document.get("statedZeros", []) if isinstance(document, dict) else []
+    if kind in STATED_ZERO_KINDS:
+        before = [statement for statement in held if statement["path"] == arguments["path"]]
+        return [("change-stated-zero", {"path": row["path"], "newReason": row["reason"]}) for row in before] or ([("remove-stated-zero", {"path": arguments["path"]})] if kind == "change-stated-zero" else [])
+    steps = inverse_verb(kinds, document, kind, arguments)
+    if not held:
+        return steps
+    try:
+        dropped = dropped_zeros(document, apply_mutation(document, kind, arguments))
+    except Refused:
+        return steps
+    return steps + [("change-stated-zero", {"path": row["path"], "newReason": row["reason"]}) for row in dropped]
+
+
+def inverse_verb(kinds, document, kind, arguments):
     """↩️ The mutation's own inverse, always computed from the BASE document, and empty when the target
     is missing — both stated by the addressing convention. A nested kind inverts inside the record its
     addressing selects and every inverse step keeps that same addressing."""

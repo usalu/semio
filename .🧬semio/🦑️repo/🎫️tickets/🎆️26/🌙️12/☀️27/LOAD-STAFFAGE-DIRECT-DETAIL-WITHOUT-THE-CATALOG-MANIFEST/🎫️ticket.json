@@ -1,0 +1,180 @@
+{
+  "title": "Load Staffage direct detail without the catalog manifest",
+  "emoji": "🚀",
+  "status": "closed",
+  "description": "Serve known direct Staffage detail routes and model controls from an exact asset manifest row and shared warmed asset while deferring the full manifest; preserve validation, navigation, custom sources, cancellation and exports. Verify with gated and throttled browser tests.",
+  "summary": "Preserved asynchronous findings for readers joining after acquisition; restarting withdrawn checks uses a still-active reader while retaining single-reader signal identity. Focused integration and typecheck pass.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2891"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:33:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Serve known direct Staffage detail routes and model controls from an exact asset manifest row and shared warmed asset while deferring the full manifest; preserve validation, navigation, custom sources, cancellation and exports. Verify with gated and throttled browser tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:01:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Serve verified direct asset detail from the shared packed asset and its authoritative manifest row without requesting the full manifest; preserve navigation, custom sources, styles, cancellation and exports. Exact combined release passed blocked-manifest Chromium/WebKit, GLB decoder and three-sample A/B checks.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/📦️documents/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🏷️title/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🖥️desktop/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗜️catalog-payload/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/design.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/direct.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/navigation.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/export.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/waterfall.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/server.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/vite.config.mjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:04:19",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix duplicate custom-source direct-detail asset requests found by full phone grid integration while preserving bundled direct manifest deferral and cancellation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:17:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Fixed duplicate custom and bundled fallback asset loading with independently cancellable shared acquisition, preserved reader-scoped background validation, and verified mounted regressions plus actual packaged failed-chunk recovery.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-fallback/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/failure.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:21:10",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Investigate variability of actual browser retries after an intentionally failed asset chunk on the final release candidate."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:24:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Explained recovery request variability on the final package: fallback can complete before a delayed 404 recovery navigation and cause one additional successful load, with final model ready.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/failure.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/findings.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:29:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix verified late-reader asynchronous findings withdrawal without disrupting other active readers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:33:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Preserved asynchronous findings for readers joining after acquisition; restarting withdrawn checks uses a still-active reader while retaining single-reader signal identity. Focused integration and typecheck pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️direct-detail/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-DIRECT-DETAIL-WITHOUT-THE-CATALOG-MANIFEST/findings.md"
+        }
+      ]
+    }
+  ]
+}

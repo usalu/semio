@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Retained replay source issuer lifecycle law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "state",
+        "event",
+        "funded",
+        "sameSource",
+        "sameIssuer",
+        "sameAction",
+        "expected",
+        "sameLoan",
+        "sameBody"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "enum": [
+            "vacant",
+            "bound",
+            "selected",
+            "borrowed",
+            "closing",
+            "pending",
+            "closed"
+          ]
+        },
+        "event": {
+          "enum": [
+            "bind",
+            "select",
+            "borrow",
+            "return",
+            "beginClose",
+            "suspend",
+            "recover",
+            "close"
+          ]
+        },
+        "funded": {
+          "type": "boolean"
+        },
+        "sameSource": {
+          "type": "boolean"
+        },
+        "sameIssuer": {
+          "type": "boolean"
+        },
+        "sameAction": {
+          "type": "boolean"
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "state",
+            "outcome",
+            "calls"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "vacant",
+                "bound",
+                "selected",
+                "borrowed",
+                "closing",
+                "pending",
+                "closed"
+              ]
+            },
+            "outcome": {
+              "enum": [
+                "progress",
+                "waiting",
+                "refused",
+                "complete",
+                "pending"
+              ]
+            },
+            "calls": {
+              "enum": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "sameLoan": {
+          "type": "boolean"
+        },
+        "sameBody": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

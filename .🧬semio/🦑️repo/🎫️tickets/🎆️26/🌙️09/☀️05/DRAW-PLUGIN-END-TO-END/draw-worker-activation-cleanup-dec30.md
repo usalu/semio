@@ -1,0 +1,7 @@
+# Draw service worker activation with stalled cache cleanup
+
+The worker previously made activation depend on CacheStorage opening, enumerating keys and deleting obsolete entries. A refusal or a browser operation that never resolved prevented the worker from claiming tabs. The worker now bounds the whole cleanup to three seconds, then claims clients. Cleanup stops submitting deletes after expiry. A delete that was already submitted to CacheStorage can still finish.
+
+Healthy cleanup still deletes only obsolete entries from this worker’s own scope. The timed recovery does not report offline readiness. The staged-worker fixture covers a refused open and suspended key enumeration and deletion. It releases the suspended operations after activation to check that no new deletion occurs. Verified inventory entries and another application’s cache remain present. Before the fix all three cases failed or timed out. The complete worker and launcher suite passed 104 tests across 18 files, and controlled Vite staging and digest-pinned promotion verified the installed fixture.
+
+At 02:15 UTC the source-fresh Draw build and descriptor receipts still report running with an unverified outcome. The sampled process inventory did not establish a safe Draw-owned cleanup that would yield a compiler grant. The joined BrowserStore implementation reported by the archive owners is not present at the shared local entry point. Production Pages installation and release-browser verification remain outstanding.

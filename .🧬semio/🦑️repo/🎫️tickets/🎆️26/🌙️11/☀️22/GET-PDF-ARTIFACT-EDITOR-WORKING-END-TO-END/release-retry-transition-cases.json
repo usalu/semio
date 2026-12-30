@@ -1,0 +1,68 @@
+[
+  {
+    "name": "initial reservation",
+    "state": "new",
+    "event": "reserve",
+    "allowed": true
+  },
+  {
+    "name": "cannot submit before preflight",
+    "state": "reserved",
+    "event": "submit",
+    "allowed": false
+  },
+  {
+    "name": "normal preflight granted",
+    "state": "reserved",
+    "event": "preflight",
+    "allowed": true
+  },
+  {
+    "name": "build submitted",
+    "state": "ready",
+    "event": "submit",
+    "allowed": true
+  },
+  {
+    "name": "build failure classified",
+    "state": "building",
+    "event": "build-failed",
+    "allowed": true
+  },
+  {
+    "name": "sealed build",
+    "state": "building",
+    "event": "sealed",
+    "allowed": true
+  },
+  {
+    "name": "successful browser",
+    "state": "accepting",
+    "event": "browser-ok",
+    "allowed": true
+  },
+  {
+    "name": "failed browser",
+    "state": "accepting",
+    "event": "browser-failed",
+    "allowed": true
+  },
+  {
+    "name": "no install route",
+    "state": "done",
+    "event": "install",
+    "allowed": false
+  },
+  {
+    "name": "retry after stop",
+    "state": "stopped",
+    "event": "reserve",
+    "allowed": false
+  },
+  {
+    "name": "second active candidate",
+    "state": "building",
+    "event": "reserve",
+    "allowed": false
+  }
+]

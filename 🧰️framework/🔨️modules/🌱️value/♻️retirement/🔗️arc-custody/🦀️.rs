@@ -19,8 +19,8 @@ impl<T:RetireOwned+Sync> RetireOwned for ArcLease<T>{
     type RetirementCursor=ArcLeaseRetirement<T>;
     fn retirement_seed(self)->Self::RetirementCursor{ArcLeaseRetirement::from_source(self.0)}
     fn retirement_birth_bytes(&self)->Option<usize>{Some(size_of::<ArcLeaseRetirement<T>>())}
-    fn retirement_cold_bytes(&self)->Option<usize>{let Some(source)=self.0.as_ref()else{return Some(0)};if Arc::weak_count(source)!=0{return None}if Arc::strong_count(source)>1{return Some(0)}shared_retirement_allocation_bytes::<T>().checked_add(source.retirement_cold_bytes()?)}
-    fn retirement_cold_release(mut self)->Result<usize,Self>{let Some(quote)=self.retirement_cold_bytes()else{return Err(self)};let Some(source)=self.0.take()else{return Ok(quote)};Ok(match Arc::into_inner(source){None=>0,Some(payload)=>shared_retirement_allocation_bytes::<T>()+match payload.retirement_cold_release(){Ok(bytes)=>bytes,Err(_)=>unreachable!("a cold quote covers the leased payload")}})}
+    /// 🛑️ A raw Arc count cannot reserve which thread will take the last payload.
+    fn retirement_cold_bytes(&self)->Option<usize>{self.0.is_none().then_some(0)}
     fn controlled_retirement_supported()->bool{T::controlled_retirement_supported()}
 }
 /// 🪪️ The one original Arc lease cursor: Arc backing release, then the elected payload as a child cursor.
@@ -54,3 +54,37 @@ impl<T:RetireOwned+Sync> RetirementCursor for ArcLeaseRetirement<T>{
     fn terminal_release_bytes(&self)->Option<usize>{Some(size_of::<Self>())}
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Barrier;
+
+    #[test]
+    fn raw_arc_aliases_never_promise_a_cold_release() {
+        let bytes = Arc::new(vec![37u8; 65_536]);
+        let alias = Arc::clone(&bytes);
+        let release = Barrier::new(2);
+        let lease = ArcLease::new(bytes);
+        let quote_with_alias = std::thread::scope(|scope| {
+            let release = &release;
+            let retire = scope.spawn(move || {
+                release.wait();
+                drop(alias);
+            });
+            let quote = lease.retirement_cold_bytes();
+            release.wait();
+            retire.join().unwrap();
+            quote
+        });
+        assert_eq!(quote_with_alias, None);
+        assert_eq!(lease.retirement_cold_bytes(), None);
+        let Err(lease) = lease.retirement_cold_release() else {
+            panic!("a live raw Arc must keep its payload for controlled retirement");
+        };
+        let bytes = Arc::into_inner(lease.0.unwrap()).unwrap();
+        assert_eq!(bytes.len(), 65_536);
+        assert!(bytes.iter().all(|&byte| byte == 37));
+        assert_eq!(ArcLease::<Vec<u8>>(None).retirement_cold_release(), Ok(0));
+    }
+}

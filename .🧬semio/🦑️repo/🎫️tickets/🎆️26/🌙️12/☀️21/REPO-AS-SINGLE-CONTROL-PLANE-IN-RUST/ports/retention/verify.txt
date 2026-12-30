@@ -1,0 +1,5 @@
+consumer links 327, broken 0
+♻️mit-bestand: 1446 direct dependencies, 1019 resolved by require.resolve, 427 only as an installed package (no require entry), 0 missing 
+🌎️hub: 1478 direct dependencies, 1040 resolved by require.resolve, 438 only as an installed package (no require entry), 0 missing 
+🎓️teaching: 933 direct dependencies, 659 resolved by require.resolve, 274 only as an installed package (no require entry), 0 missing 
+🏢️semio-tech: 1431 direct dependencies, 1008 resolved by require.resolve, 423 only as an installed package (no require entry), 0 missing 

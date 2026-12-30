@@ -1,0 +1,9 @@
+# Envelope crate source boundary
+
+The live `repo limits` result for 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📦️packages/🦀️rust/Cargo.toml is 260,685 / 262,144 physical source bytes for the test closure, 1,459 bytes below its ceiling. It reported no over-limit issue for this crate. This is a changing shared tree; the earlier ~273 KB observation is no longer current.
+
+The smallest coherent owner extraction with material headroom is the `ReplayIngress` type, its inherent implementation, and closely related value types/helpers at the start of 🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/replay-ingress.rs: 12,750 of the file's 47,844 physical bytes precede the `impl EnvelopeJobs` adapter. Put that owner in a dedicated replay-ingress owner package depending on semio-framework-value and semio-os-kernel Store replay types; the existing envelope crate depends on it and keeps its adapter. Net reduction is approximately 11–12 KB after local imports. The adapter currently accesses private fields directly, so a narrow owner API or movement of those operations is required; this is not a mechanical file move. The remaining 35,094 bytes are inherent methods of `EnvelopeJobs` and cannot become inherent methods in another crate. Projection owner/output similarly implement EnvelopeJobs directly and would need a deeper state/owner refactor.
+
+The managed Cargo unit source admission at 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📦️units/📥️inputs/🟦️.ts checks the source closure against the package boundary and raises “Rust crate Source boundary exceeded before compiler”; this is a compiler admission boundary, not merely a landing warning. The `repo limits` command separately reports the same closure. This observation does not establish how an unmanaged direct Cargo invocation behaves.
+
+No production files were changed; no build was started.

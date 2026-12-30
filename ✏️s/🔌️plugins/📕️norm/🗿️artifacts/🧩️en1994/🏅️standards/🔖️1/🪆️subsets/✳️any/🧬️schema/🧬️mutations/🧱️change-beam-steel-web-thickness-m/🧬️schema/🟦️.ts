@@ -8,4 +8,4 @@ export interface ChangeBeamSteelWebThicknessM {
   newTwM: number;
 }
 
-export const parseChangeBeamSteelWebThicknessM: NormWireReader<ChangeBeamSteelWebThicknessM> = normWireObject<ChangeBeamSteelWebThicknessM>({ id: normWireRequired(normWireString), newTwM: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSteelWebThicknessM: NormWireReader<ChangeBeamSteelWebThicknessM> = normWireObject<ChangeBeamSteelWebThicknessM>({ id: normWireRequired(normWireString), newTwM: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

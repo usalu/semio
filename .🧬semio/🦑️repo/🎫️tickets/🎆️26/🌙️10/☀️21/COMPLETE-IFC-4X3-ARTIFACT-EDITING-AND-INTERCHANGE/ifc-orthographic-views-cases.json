@@ -1,0 +1,92 @@
+[
+  {
+    "view": "top",
+    "en": "Top (XY)",
+    "de": "Oben (XY)",
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "right": [
+      1,
+      0,
+      0
+    ]
+  },
+  {
+    "view": "bottom",
+    "en": "Bottom (XY)",
+    "de": "Unten (XY)",
+    "normal": [
+      0,
+      0,
+      -1
+    ],
+    "right": [
+      1,
+      0,
+      0
+    ]
+  },
+  {
+    "view": "front",
+    "en": "Front (XZ)",
+    "de": "Vorne (XZ)",
+    "normal": [
+      0,
+      1,
+      0
+    ],
+    "right": [
+      1,
+      0,
+      0
+    ]
+  },
+  {
+    "view": "back",
+    "en": "Back (XZ)",
+    "de": "Hinten (XZ)",
+    "normal": [
+      0,
+      -1,
+      0
+    ],
+    "right": [
+      -1,
+      0,
+      0
+    ]
+  },
+  {
+    "view": "side",
+    "en": "Right (YZ)",
+    "de": "Rechts (YZ)",
+    "normal": [
+      1,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      -1,
+      0
+    ]
+  },
+  {
+    "view": "left",
+    "en": "Left (YZ)",
+    "de": "Links (YZ)",
+    "normal": [
+      -1,
+      0,
+      0
+    ],
+    "right": [
+      0,
+      1,
+      0
+    ]
+  }
+]

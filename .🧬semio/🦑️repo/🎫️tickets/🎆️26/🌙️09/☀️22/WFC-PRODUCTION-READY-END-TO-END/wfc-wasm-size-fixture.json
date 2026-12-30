@@ -1,0 +1,21 @@
+{
+  "hex": "0061736d01000000010401600000030201000a040102000b",
+  "bytes": 24,
+  "sections": [
+    {
+      "id": 1,
+      "name": "type",
+      "bytes": 4
+    },
+    {
+      "id": 3,
+      "name": "function",
+      "bytes": 2
+    },
+    {
+      "id": 10,
+      "name": "code",
+      "bytes": 4
+    }
+  ]
+}

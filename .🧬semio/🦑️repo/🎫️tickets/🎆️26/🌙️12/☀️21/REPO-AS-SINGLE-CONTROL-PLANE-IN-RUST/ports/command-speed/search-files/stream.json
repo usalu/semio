@@ -1,0 +1,17 @@
+{
+  "files": {
+    "notes/alpha.md": "# quokka\n\ntext\n",
+    "notes/zebrafish.md": "# other\n",
+    "notes/plain.md": "# nothing\n\n## quokka\n"
+  },
+  "queries": [
+    { "query": "quokka", "files": [], "sections": ["quokka", "quokka"] },
+    { "query": "zebrafish", "files": ["notes/zebrafish.md"], "sections": [] },
+    { "query": "axolotl", "files": [], "sections": [] }
+  ],
+  "status": [
+    { "language": "en", "hits": 3, "text": "3 hits" },
+    { "language": "de", "hits": 3, "text": "3 Treffer" },
+    { "language": "", "hits": 3, "text": "3 hits / 3 Treffer" }
+  ]
+}

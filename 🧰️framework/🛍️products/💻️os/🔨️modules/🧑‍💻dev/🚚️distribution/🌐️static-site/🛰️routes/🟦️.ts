@@ -1,4 +1,5 @@
 import { staticSitePartSizeV1 } from "../📐️policy/🟦️.ts";
+import {readStaticBodyV1,StaticBodyTooLargeV1} from "./📥️bounded-body.ts";
 import packedSchema from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
 import { PACKED_LOAD_SCOPE_PREFIX, type PackedLoadCode, type PackedLoadEvent, type PackedLoadStage } from "../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 
@@ -10,6 +11,7 @@ export type StaticSiteManifest = Readonly<{ version: 1; release?: string; files:
 
 export const STATIC_SITE_DATABASE = "semio-static-store";
 export const STATIC_SITE_PARTS_CACHE = "semio-parts";
+const CACHE_WAIT_MS = 1500;
 const LIMIT = 256 * 1024 * 1024;
 const STORES = ["documents", "owners", "blobs"];
 
@@ -24,9 +26,35 @@ export function staticSitePartCacheV1(path: string): Readonly<{ name: string; ke
   return { name, key: path.replace(/^\/r\/[a-f0-9]{12}(?=\/semio-parts\/)/u, "") };
 }
 
-/** 🗃️ Opens the optional part cache, allowing network fallback when access is refused. */
-export async function openStaticSitePartCacheV1(scope: Pick<typeof globalThis, "caches">, name: string): Promise<Cache | undefined> {
-  try { return await scope.caches?.open(name); } catch { return undefined; }
+/** ⏳️ Bounds optional cache work without delaying cancellation of the part stream. */
+export async function awaitStaticSiteCacheV1<T>(operation: () => Promise<T | undefined> | undefined, signal: AbortSignal, discard?: (value: T) => void): Promise<T | undefined> {
+  signal.throwIfAborted();
+  const stop = Promise.withResolvers<undefined>();
+  const abort = () => stop.reject(signal.reason);
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(() => stop.resolve(undefined), CACHE_WAIT_MS);
+  let finished = false, available: T | undefined;
+  const pending = Promise.resolve().then(() => signal.aborted ? undefined : operation()).catch(() => undefined).then(value => {
+    if (finished && value !== undefined) discard?.(value);
+    else available = value;
+    return value;
+  });
+  try {
+    const result = await Promise.race([pending, stop.promise]);
+    signal.throwIfAborted();
+    if (result !== undefined) available = undefined;
+    return result;
+  } finally {
+    finished = true;
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+    if (available !== undefined) discard?.(available);
+  }
+}
+
+/** 🗃️ Opens the optional part cache with a cancellable network fallback. */
+export function openStaticSitePartCacheV1(scope: Pick<typeof globalThis, "caches">, name: string, signal: AbortSignal): Promise<Cache | undefined> {
+  return awaitStaticSiteCacheV1(() => scope.caches?.open(name), signal);
 }
 
 /** 🧾️ Checks manifest authority separately from the contents of any cache entry. */
@@ -39,7 +67,10 @@ function staticSitePartDigestRequiredV1(part: StaticSitePart): string {
 
 /** 🧾️ Reads a bounded part and verifies its bytes before they enter the content-addressed cache. */
 export async function readStaticSitePartV1(part: StaticSitePart, response: Response, progress?: (bytes: number) => void, crypto: Crypto = globalThis.crypto, signal?: AbortSignal): Promise<Blob> {
-  if (!response.ok || !response.body) throw new Error(`Static site part ${part.path} answered ${response.status} without a usable body`);
+  if (!response.ok || !response.body) {
+    const code = response.status === 404 ? "missing" : "network";
+    throw new StaticCoreTransferError(code, `Static site part ${part.path} answered ${response.status} without a usable body`);
+  }
   const expected = staticSitePartDigestRequiredV1(part);
   const reader = response.body.getReader();
   let bytes = 0, body: Uint8Array;
@@ -52,7 +83,7 @@ export async function readStaticSitePartV1(part: StaticSitePart, response: Respo
     for (let step = await reader.read(); !step.done; step = await reader.read()) {
       signal?.throwIfAborted();
       if (step.value.byteLength > part.bytes - bytes) {
-        const error = new Error(`Static site part exceeds its declared size: ${part.path}`);
+        const error = new StaticCoreTransferError("corrupt", `Static site part exceeds its declared size: ${part.path}`);
         void reader.cancel(error).catch(() => undefined);
         throw error;
       }
@@ -61,15 +92,19 @@ export async function readStaticSitePartV1(part: StaticSitePart, response: Respo
       progress?.(step.value.byteLength);
     }
     signal?.throwIfAborted();
+  } catch (error) {
+    signal?.throwIfAborted();
+    if (error instanceof StaticCoreTransferError) throw error;
+    throw new StaticCoreTransferError("network", `Static site part read failed: ${part.path}`, { cause: error });
   } finally {
     signal?.removeEventListener("abort", cancel);
     reader.releaseLock();
   }
-  if (bytes !== part.bytes) throw new Error(`Invalid static site part size: ${part.path}`);
+  if (bytes !== part.bytes) throw new StaticCoreTransferError("incomplete", `Invalid static site part size: ${part.path}`);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", body.buffer as ArrayBuffer));
   signal?.throwIfAborted();
   const hex = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
-  if (hex !== expected) throw new Error(`Invalid static site part checksum: ${part.path}`);
+  if (hex !== expected) throw new StaticCoreTransferError("corrupt", `Invalid static site part checksum: ${part.path}`);
   return new Blob([body.buffer as ArrayBuffer]);
 }
 
@@ -78,7 +113,9 @@ export async function cachedStaticSitePartV1(part: StaticSitePart, cache: Cache 
   signal.throwIfAborted();
   staticSitePartDigestRequiredV1(part);
   const { key } = staticSitePartCacheV1(part.path);
-  const held = await cache?.match(key).catch(() => undefined);
+  const held = cache && await awaitStaticSiteCacheV1(() => cache.match(key), signal, response => {
+    void response.body?.cancel(signal.reason).catch(() => undefined);
+  });
   signal.throwIfAborted();
   if (!held) return undefined;
   try {
@@ -87,15 +124,30 @@ export async function cachedStaticSitePartV1(part: StaticSitePart, cache: Cache 
     return new Response(body, { status: held.status, statusText: held.statusText, headers: held.headers });
   } catch {
     signal.throwIfAborted();
-    await cache?.delete(key).catch(() => false);
+    await awaitStaticSiteCacheV1(() => cache?.delete(key), signal);
     signal.throwIfAborted();
     return undefined;
   }
 }
 
-type Scope = typeof globalThis & { __semioRoutes?: (url: URL) => boolean; __semioStaticDocumentStorage?: StaticSiteManifest["documentStorage"] };
-type Row = Readonly<{ revision: number; body: Blob }>;
-type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retired" | "generic"; capability?: string; archive?: Blob }>;
+type StaticCoreTransfer = Readonly<{ response: Response; failure(): unknown; cancel(): void }>;
+
+type Scope = typeof globalThis & {
+  __semioRoutes?: (url: URL) => boolean;
+  __semioCore?: {
+    has(url: URL): boolean;
+    open(url: URL, options: { recovery: "deferred"; signal: AbortSignal; report: (event: PackedLoadEvent) => void }): StaticCoreTransfer | undefined;
+  };
+  __semioStaticDocumentStorage?: StaticSiteManifest["documentStorage"];
+};
+
+class StaticCoreTransferError extends Error {
+  constructor(readonly code: PackedLoadCode, message: string, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+type Row = Readonly<{ revision: number; body: Uint8Array<ArrayBuffer> }>;
+type Owner = Readonly<{ epoch: number; state: "reserved" | "published" | "retired" | "generic"; capability?: string; archive?: Uint8Array<ArrayBuffer> }>;
 type Store = Readonly<{ get<T>(store: string, key: string): Promise<T | undefined>; put(store: string, key: string, value: unknown): void; refuse(status: number): never }>;
 
 class Refusal extends Error {
@@ -179,8 +231,8 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
       const hidden = found.owner && found.owner.state !== "generic" && found.owner.state !== "published";
       return found.row && !hidden ? bytes(found.row.body, "application/octet-stream") : empty(204);
     }
-    const body = await request.blob();
-    if (body.size > LIMIT) return empty(413);
+    let body:Uint8Array<ArrayBuffer>;
+    try { body = await readStaticBodyV1(request,LIMIT); } catch(error) { if(error instanceof StaticBodyTooLargeV1)return empty(413);throw error; }
     if (action === null && request.method === "PUT") {
       const revision = await transact("readwrite", async store => {
         const owner = await store.get<Owner>("owners", key), row = await store.get<Row>("documents", key);
@@ -228,14 +280,14 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
     if (request.method === "PUT") {
       const hash = url.searchParams.get("hash");
       if (!hash) return json(422, { code: "blob.hash-mismatch" });
-      const body = await request.blob(), type = url.searchParams.get("mediaType") ?? "application/octet-stream";
+      const body = new Uint8Array(await request.arrayBuffer()), type = url.searchParams.get("mediaType") ?? "application/octet-stream";
       await transact("readwrite", async store => { if (!await store.get("blobs", hash)) store.put("blobs", hash, { type, body }); });
       return json(200, { hash });
     }
     if (request.method !== "GET") return empty(405);
     const hash = url.pathname.slice("/semio-blob/".length);
     if (!hash) return empty(400);
-    const row = await transact("readonly", store => store.get<{ type: string; body: Blob }>("blobs", hash));
+    const row = await transact("readonly", store => store.get<{ type: string; body: Uint8Array<ArrayBuffer> }>("blobs", hash));
     return row ? bytes(row.body, row.type) : empty(404);
   }
 
@@ -275,10 +327,14 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
   async function part(row: StaticSitePart, signal: AbortSignal, progress?: (bytes: number) => void): Promise<Response> {
     const { path } = row;
     const { name, key } = staticSitePartCacheV1(path);
-    const cache = await openStaticSitePartCacheV1(scope, name);
+    const cache = await openStaticSitePartCacheV1(scope, name, signal);
     const held = await cachedStaticSitePartV1(row, cache, signal, scope.crypto);
     if (held) { progress?.(row.bytes); return held; }
-    const payload = await readStaticSitePartV1(row, await network(path, { signal }), progress, scope.crypto, signal);
+    const response = await network(path, { signal }).catch(error => {
+      signal.throwIfAborted();
+      throw new StaticCoreTransferError("network", `Static site part request failed: ${path}`, { cause: error });
+    });
+    const payload = await readStaticSitePartV1(row, response, progress, scope.crypto, signal);
     signal.throwIfAborted();
     const verified = new Response(payload, { headers: { "content-type": "application/gzip" } });
     if (cache && !signal.aborted) cachePart(cache, key, verified, signal);
@@ -296,21 +352,25 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
   };
 
   /** 🧵️ The original file as one stream, with scoped demand progress through validated cached or network parts. */
-  function joined(file: StaticSiteSplitFile, requestSignal: AbortSignal): Response {
+  function joined(file: StaticSiteSplitFile, requestSignal: AbortSignal, deferredReport?: (event: PackedLoadEvent) => void): StaticCoreTransfer {
     const cancellation = new AbortController();
     const signal = AbortSignal.any([requestSignal, cancellation.signal]);
-    const progressChannel = file.load === "on-demand" ? listen() : undefined;
+    const progressChannel = !deferredReport && file.load === "on-demand" ? listen() : undefined;
     const fileId = progressChannel ? file.path + "#" + scope.crypto.randomUUID() : file.path;
     const totalBytes = file.parts.reduce((sum, row) => sum + row.bytes, 0);
     let loadedBytes = 0, unpackedBytes = 0, terminal = false, reportedAt = 0;
+    let failure: StaticCoreTransferError | undefined;
     let lastStage: PackedLoadStage | undefined;
     const report = (stage: PackedLoadStage, code?: PackedLoadCode): void => {
-      if (!progressChannel) return;
+      if (!progressChannel && !deferredReport) return;
       const now = Date.now();
       if ((stage === "loading" || stage === "unpacking") && stage === lastStage && now - reportedAt < 100) return;
       lastStage = stage; reportedAt = now;
       const event: PackedLoadEvent = { kind: "load", file: fileId, stage, loadedBytes, totalBytes, unpackedBytes, sizeBytes: file.bytes, ...(code ? { code } : {}) };
-      try { progressChannel.postMessage(event); } catch {}
+      try {
+        if (deferredReport) deferredReport(event);
+        else progressChannel?.postMessage(event);
+      } catch {}
     };
     const finish = (stage: "ready" | "failed" | "cancelled", code?: PackedLoadCode): void => {
       if (terminal) return;
@@ -324,10 +384,8 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
       finish("cancelled", "cancelled");
       void output?.cancel(signal.reason).catch(() => undefined);
     };
-    if (progressChannel) {
-      demand.add(cancellation);
-      report("loading");
-    }
+    if (progressChannel) demand.add(cancellation);
+    if (!signal.aborted) report("loading");
     signal.addEventListener("abort", aborted, { once: true });
     if (signal.aborted) aborted();
     let index = 0, reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -364,7 +422,13 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
           report("unpacking");
           controller.enqueue(step.value);
         } catch (error) {
-          finish(signal.aborted ? "cancelled" : "failed", signal.aborted ? "cancelled" : "network");
+          if (signal.aborted) finish("cancelled", "cancelled");
+          else {
+            failure = error instanceof StaticCoreTransferError
+              ? error
+              : new StaticCoreTransferError("corrupt", `Static site stream failed: ${file.path}`, { cause: error });
+            finish("failed", deferredReport ? failure.code : "network");
+          }
           controller.error(error);
         }
       },
@@ -373,8 +437,27 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
         return output?.cancel(reason);
       },
     });
-    return new Response(body, { headers: { "content-type": file.type } });
+    return {
+      response: new Response(body, { headers: { "content-type": file.type } }),
+      failure: () => failure,
+      cancel: () => cancellation.abort(),
+    };
   }
+
+  const deferredCore = (url: URL): StaticSiteSplitFile | undefined => {
+    if (url.origin !== scope.location.origin) return undefined;
+    const file = splitFile(url.pathname);
+    if (file?.load !== "on-demand") return undefined;
+    const gzipCore = file.encoding === "identity" && file.type === "application/octet-stream" && url.pathname.endsWith(".wasm.gz.bin");
+    return file.type === "application/wasm" || gzipCore ? file : undefined;
+  };
+  scope.__semioCore = {
+    has: url => deferredCore(url) !== undefined,
+    open: (url, { signal, report }) => {
+      const file = deferredCore(url);
+      return file ? joined(file, signal, report) : undefined;
+    },
+  };
 
   /** 🚨️ A failed local route as the answer the shell understands; a full browser store is its own status. */
   const failed = (error: unknown): Response => error instanceof Refusal ? empty(error.status) : (error as { name?: string } | null)?.name === "QuotaExceededError" ? json(507, { code: "storage.full" }) : new Response(String(error), { status: 500 });
@@ -386,7 +469,7 @@ export function installStaticRoutesV1(site: StaticSiteManifest, scope: Scope = g
       if (url.pathname === "/semio-blob" || url.pathname.startsWith("/semio-blob/")) return request => blob(request, url).catch(failed);
     }
     const file = splitFile(url.pathname);
-    return file ? async request => joined(file, request.signal) : undefined;
+    return file ? async request => joined(file, request.signal).response : undefined;
   }
 
   scope.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {

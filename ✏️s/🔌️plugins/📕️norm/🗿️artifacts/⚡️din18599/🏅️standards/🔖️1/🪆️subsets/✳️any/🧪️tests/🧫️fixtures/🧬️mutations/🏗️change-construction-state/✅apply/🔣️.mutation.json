@@ -1,0 +1,4 @@
+{
+  "mutation": "changeConstructionState",
+  "newConstructionState": "ExistingBuilding"
+}

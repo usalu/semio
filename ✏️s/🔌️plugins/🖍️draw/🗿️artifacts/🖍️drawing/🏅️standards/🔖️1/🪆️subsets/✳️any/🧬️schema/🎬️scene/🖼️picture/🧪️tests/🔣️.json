@@ -1,0 +1,44 @@
+[
+  {
+    "width": 3,
+    "height": 2,
+    "side": 2048,
+    "expected": null
+  },
+  {
+    "width": 2,
+    "height": 3,
+    "side": 3072,
+    "expected": null
+  },
+  {
+    "width": 2048,
+    "height": 1024,
+    "side": 2048,
+    "expected": null
+  },
+  {
+    "width": 3072,
+    "height": 1536,
+    "side": 2048,
+    "expected": 2048
+  },
+  {
+    "width": 3072,
+    "height": 1536,
+    "side": 3072,
+    "expected": null
+  },
+  {
+    "width": 4096,
+    "height": 128,
+    "side": 3072,
+    "expected": 3072
+  },
+  {
+    "width": 4096,
+    "height": 128,
+    "side": null,
+    "expected": null
+  }
+]

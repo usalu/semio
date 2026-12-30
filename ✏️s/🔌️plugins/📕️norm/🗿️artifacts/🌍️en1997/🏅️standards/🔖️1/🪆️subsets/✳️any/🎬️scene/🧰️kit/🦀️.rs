@@ -68,7 +68,7 @@ pub const ENTITY_KINDS: &[EntityKindSpec] = &[
     kind("retainingWall", "retainingWalls", "Retaining wall", "Stützwand", "separator-vertical", EntityKind::Solid),
     kind("slope", "slopes", "Slope", "Böschung", "triangle", EntityKind::Solid),
     kind("upliftCase", "upliftCases", "Uplift case", "Auftriebsfall", "droplets", EntityKind::Plate),
-    kind("embeddedWall", "embeddedWalls", "Embedded wall", "Eingespannte Wand", "separator-vertical", EntityKind::Solid),
+    kind("embeddedWall", "embeddedWalls", "Embedded wall", "Eingebettete Wand", "separator-vertical", EntityKind::Solid),
     kind("anchor", "anchors", "Ground anchor", "Verpressanker", "move-down-right", EntityKind::Group),
     kind("pileGroup", "pileGroups", "Pile group", "Pfahlgruppe", "grip", EntityKind::Group),
     kind("labTest", "labTests", "Laboratory series", "Laborversuchsreihe", "flask-conical", EntityKind::Solid),
@@ -137,6 +137,7 @@ pub fn entity_dependencies(document: &model::En1997Snapshot, id: &str) -> Vec<St
         out.insert(water.layer_id.clone());
     }
     if d.embedded_walls.iter().any(|e| e.id == base) {
+        out.extend(d.investigations.iter().map(|i| i.id.clone()));
         out.extend(d.anchors.iter().filter(|a| a.wall_id == base).map(|a| a.id.clone()));
     }
     if d.piles.iter().any(|e| e.id == base) {
@@ -144,6 +145,29 @@ pub fn entity_dependencies(document: &model::En1997Snapshot, id: &str) -> Vec<St
     }
     out.remove(base);
     out.into_iter().collect()
+}
+
+/// ✂️ Largest number of readings of one sounding that a drawing shows.
+pub const DRAWN_READINGS: usize = 400;
+
+/// ✂️ `rows` in their order, thinned beyond [`DRAWN_READINGS`]: every section of equal length keeps its smallest and its largest value, so no peak and no weak zone disappears.
+pub fn thinned<T: Copy>(rows: &[T], value: impl Fn(&T) -> f64) -> Vec<T> {
+    if rows.len() <= DRAWN_READINGS {
+        return rows.to_vec();
+    }
+    let size = rows.len().div_ceil(DRAWN_READINGS / 2);
+    rows.chunks(size).flat_map(|chunk| {
+        let by = |a: &usize, b: &usize| value(&chunk[*a]).total_cmp(&value(&chunk[*b]));
+        let (low, high) = ((0..chunk.len()).min_by(by).unwrap_or(0), (0..chunk.len()).max_by(by).unwrap_or(0));
+        let mut kept = vec![low.min(high), low.max(high)];
+        kept.dedup();
+        kept.into_iter().map(|i| chunk[i]).collect::<Vec<T>>()
+    }).collect()
+}
+
+/// 🏷️ What a text adds when fewer readings are drawn than entered, English and German; empty when all are drawn.
+pub fn thinned_note(drawn: usize, count: usize) -> (String, String) {
+    if drawn >= count { Default::default() } else { (format!(", {drawn} of {count} readings drawn"), format!(", {drawn} von {count} Messwerten gezeichnet")) }
 }
 
 pub fn soil(class: &str) -> MaterialRole {
@@ -382,7 +406,7 @@ pub fn layout_stamps(document: &model::En1997Snapshot, layout: &Layout) -> std::
     let logs = document.lab_tests.iter().map(|t| (t.id.clone(), format!("{:?}|{}", layout.pose(&t.id), document.investigation_depth)));
     let bases = document.characteristic_bases.iter().enumerate().map(|(i, b)| (b.id.clone(), i.to_string()));
     let poses = document.footings.iter().map(|f| format!("{:?}", layout.pose(&f.id))).collect::<Vec<_>>().join("|");
-    layers.chain(posed).chain(logs).chain(bases).chain([(UNIT_SETTLEMENT.to_owned(), poses)]).collect()
+    layers.chain(posed).chain(logs).chain(bases).chain([(UNIT_SETTLEMENT.to_owned(), format!("{poses}|{}", document.groundwater_level))]).collect()
 }
 
 /// 🌐️ What only the entity's own fragment reads of the site: the bounds the soil layers, layer waters, characteristic bases and the groundwater plane span. Dependents never read them, so moving a footing rebuilds these and not the footings below them.
@@ -402,10 +426,10 @@ pub fn finish(scene: &mut StructuralScene, layout: &Layout, description: Localiz
     scene.bounds = if content { Aabb::of_points(&[scene.bounds.min.clone(), scene.bounds.max.clone(), site.min.clone(), site.max.clone()]).unwrap_or(site) } else { site };
     let table: Vec<(&str, &str, &str)> = LAYERS.iter().chain(STAGE_LAYERS.iter()).copied().collect();
     scene.layers = projection_kit::legends::layers(&table, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
 }
@@ -432,11 +456,18 @@ fn role_legend(entities: &[SceneEntity]) -> Vec<LegendRole> {
 /// 🧭️ The collection whose entity draws each check family, from the `entity` of the spec-trace item that lists the family; longer prefixes first.
 pub const CHECK_OWNERS: &[(&str, &str)] = &[
     ("en1997.6.5.bearing.undrained.", "footings"),
+    ("en1997.6.5.bearing.below.", "footings"),
     ("en1997.2.4.2.investigation.", "footings"),
+    ("en1997.11.bishop3d-entered.", "slopes"),
+    ("en1997.6.5.3.active-earth.", "footings"),
     ("en1997.pile-04.deflection.", "piles"),
     ("en1997.7.6.2.compression.", "piles"),
+    ("en1997.11.bishop-entered.", "slopes"),
     ("en1997.2.characteristic.", "cases"),
     ("en1997.pile-07.buckling.", "piles"),
+    ("en1997.2.phi.derived.", "layers"),
+    ("en1997.6.6.rotation.", "footings"),
+    ("en1997.2.declared.", "layers"),
     ("en1997.9.earthPressure.", "retainingWalls"),
     ("en1997.6.6.settlement.", "footings"),
     ("en1997.6.5.3.sliding.", "footings"),
@@ -445,10 +476,13 @@ pub const CHECK_OWNERS: &[(&str, &str)] = &[
     ("en1997.6.5.bearing.", "footings"),
     ("en1997.6.6.angular.", "footings"),
     ("en1997.6.6.elastic.", "footings"),
+    ("en1997.11.bishop3d.", "slopes"),
     ("en1997.layer.model", "layers"),
     ("en1997.11.bishop.", "slopes"),
     ("en1997.9.sliding.", "retainingWalls"),
     ("en1997.6.6.tilt.", "footings"),
+    ("en1997.2.phi.cpt.", "layers"),
+    ("en1997.2.phi.spt.", "layers"),
     ("en1997.slope-02.", "slopes"),
     ("en1997.slope-03.", "slopes"),
     ("en1997.slope-04.", "slopes"),
@@ -483,6 +517,7 @@ pub const CHECK_OWNERS: &[(&str, &str)] = &[
     ("en1997.rw-08.", "retainingWalls"),
     ("en1997.rw-09.", "retainingWalls"),
     ("en1997.rw-10.", "retainingWalls"),
+    ("en1997.rw-12.", "embeddedWalls"),
     ("en1997.g-02.", "cases"),
     ("en1997.dew-02.", "layerWaters"),
     ("en1997.gi-02.", "cases"),
@@ -518,10 +553,10 @@ pub fn owner_entity(document: &model::En1997Snapshot, check: &norm::CheckResult)
 /// 📈️ The check families a dedicated diagram draws (profiles, factors, pressures, curves, sections and plans of their entity).
 pub const DRAWN_FAMILIES: &[&str] = &[
     "en1997.layer.model", "en1997.g-02.", "en1997.2.characteristic.", "en1997.2.4.2.investigation.", "en1997.gi-01.", "en1997.gi-02.", "en1997.gi-03.", "en1997.gi-04.", "en1997.gi-05.", "en1997.gi-06.", "en1997.gi-07.", "en1997.gi-08.", "en1997.gi-09.", "en1997.gi-14.", "en1997.gi-15.", "en1997.gi-16.",
-    "en1997.6.5.bearing.", "en1997.6.5.bearing.undrained.", "en1997.geo-f03.", "en1997.6.5.3.sliding.", "en1997.6.6.settlement.", "en1997.6.6.elastic.", "en1997.6.6.angular.", "en1997.6.6.tilt.",
+    "en1997.6.5.bearing.", "en1997.6.5.bearing.undrained.", "en1997.6.5.bearing.below.", "en1997.geo-f03.", "en1997.6.5.3.sliding.", "en1997.6.6.settlement.", "en1997.6.6.elastic.", "en1997.6.6.angular.", "en1997.6.6.tilt.",
     "en1997.9.earthPressure.", "en1997.9.overturning.", "en1997.9.sliding.", "en1997.rw-02.", "en1997.rw-04.", "en1997.rw-05.", "en1997.rw-10.",
     "en1997.rw-03.", "en1997.rw-07.", "en1997.hyd-02.", "en1997.hyd-03.", "en1997.10.upl.", "en1997.10.hyd.",
-    "en1997.11.bishop.", "en1997.anc-01.", "en1997.anc-02.", "en1997.anc-03.", "en1997.anc-04.",
+    "en1997.11.bishop.", "en1997.11.bishop-entered.", "en1997.anc-01.", "en1997.anc-02.", "en1997.anc-03.", "en1997.anc-04.",
     "en1997.sls-02.", "en1997.sls-03.", "en1997.gi-11.", "en1997.gi-12.",
     "en1997.pile-04.deflection.", "en1997.pile-06.", "en1997.pile-09.",
 ];
@@ -529,8 +564,9 @@ pub const DRAWN_FAMILIES: &[&str] = &[
 /// 📊️ The check families without a dedicated diagram: the outcome diagram of their entity draws every check of them as a utilisation bar against the limit line.
 pub const OUTCOME_FAMILIES: &[&str] = &[
     "en1997.7.6.2.compression.", "en1997.7.6.3.tension.", "en1997.pile-05.", "en1997.pile-07.buckling.", "en1997.pile-08.",
+    "en1997.2.phi.cpt.", "en1997.2.phi.spt.", "en1997.2.phi.derived.", "en1997.2.declared.", "en1997.6.5.3.active-earth.", "en1997.6.6.rotation.", "en1997.rw-12.",
     "en1997.rw-08.", "en1997.rw-09.", "en1997.dew-01.", "en1997.dew-02.", "en1997.dew-03.",
-    "en1997.slope-02.", "en1997.slope-03.", "en1997.slope-04.", "en1997.gi-10.", "en1997.gi-13.", "en1997.gi-17.",
+    "en1997.11.bishop3d.", "en1997.11.bishop3d-entered.", "en1997.slope-02.", "en1997.slope-03.", "en1997.slope-04.", "en1997.gi-10.", "en1997.gi-13.", "en1997.gi-17.",
 ];
 
 /// 📄️ The check families that belong to the document as a whole (design situation, governing combination, integrity and link rules, missing-entity notes); they select the global badge.

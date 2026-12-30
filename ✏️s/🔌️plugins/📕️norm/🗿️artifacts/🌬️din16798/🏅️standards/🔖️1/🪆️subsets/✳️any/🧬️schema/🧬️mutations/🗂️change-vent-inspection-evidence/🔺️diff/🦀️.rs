@@ -9,7 +9,6 @@ pub fn diff(payload: &ChangeVentInspectionEvidence, base: &Din16798Snapshot) -> 
         return protocol::MutationOutcome::fatal("mutation.invariant", "ventilation system not found", Vec::<String>::new());
     };
     let e = &payload.new_inspection_evidence;
-    if !["unknown", "noneAvailable", "availableUnassessed", "reviewed"].contains(&e.original_documents.as_str()) || !["unknown", "noneKnown", "noneAvailable", "availableUnassessed", "reviewed"].contains(&e.subsequent_alterations.as_str()) { return protocol::MutationOutcome::fatal("mutation.invariant", "invalid documentation state", Vec::<String>::new()); }
     if [e.supply_airflow_m3_h, e.extract_airflow_m3_h].into_iter().flatten().any(|value| !value.is_finite() || value < 0.0) { return protocol::MutationOutcome::fatal("mutation.invariant", "invalid directional airflow", Vec::<String>::new()); }
     if e.fan_power_kw.is_some_and(|value| !value.is_finite() || value < 0.0) { return protocol::MutationOutcome::fatal("mutation.invariant", "invalid fan electrical power", Vec::<String>::new()); }
     if row.inspection_evidence.as_ref() == Some(&payload.new_inspection_evidence) {

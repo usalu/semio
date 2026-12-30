@@ -1,0 +1,232 @@
+{
+  "tokens": {
+    "old": "101",
+    "fresh": "202"
+  },
+  "cases": [
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "old"
+    },
+    {
+      "client": "fresh",
+      "path": "bridge",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "fresh"
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "fresh",
+      "path": "bridge",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "receipt",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "old"
+    },
+    {
+      "client": "fresh",
+      "path": "receipt",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "fresh"
+    },
+    {
+      "client": "old",
+      "path": "receipt",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "fresh",
+      "path": "receipt",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "shim",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "old"
+    },
+    {
+      "client": "fresh",
+      "path": "shim",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "fresh"
+    },
+    {
+      "client": "old",
+      "path": "shim",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "fresh",
+      "path": "shim",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "component",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "old"
+    },
+    {
+      "client": "fresh",
+      "path": "component",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "fresh"
+    },
+    {
+      "client": "old",
+      "path": "component",
+      "query": "?v=202",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "fresh",
+      "path": "component",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=0101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101&v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101&x=1",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?%76=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=%31%30%31",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101#x",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "unknown",
+      "path": "bridge",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101",
+      "method": "HEAD",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101",
+      "method": "GET",
+      "mode": "navigate",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "bridge",
+      "query": "?v=101#",
+      "method": "GET",
+      "mode": "cors",
+      "expected": null
+    },
+    {
+      "client": "old",
+      "path": "core",
+      "query": "?h=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "method": "GET",
+      "mode": "cors",
+      "expected": "base"
+    }
+  ]
+}

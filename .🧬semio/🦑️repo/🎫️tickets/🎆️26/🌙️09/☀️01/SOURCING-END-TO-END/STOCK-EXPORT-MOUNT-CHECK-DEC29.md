@@ -1,0 +1,5 @@
+# Stock export mount check
+
+The active `✏️editor/🧰️retained-commands/🦀️.rs` registers the resumable `stockFromCatalogue` job only. It does not declare or construct a Stock CSV export job. `✏️editor/🎮️commands/📤️export-stock-csv/🦀️.rs` explicitly refuses, while `✏️editor/🧰️retained-commands/🧵️transfer-work/🦀️.rs` is not mounted from the retained-commands module and its Stock arm collects cloned rows into an unbound vector before creating the older `ExportRun`. The separate `stock-run.rs` paid writer therefore does not have a mounted consumer.
+
+The present source does not establish a single consumable incremental mount retaining the original snapshot, funded row measurements and terminal output owner. Enabling the old transfer work or its button would expose a different, unproved route; wiring only a new factory would be incomplete. No product change or native build was made. A complete future turn must join the paid snapshot/measurement read, `StockCsvRun` output reservation, terminal effect owner and all close/cancel paths before making the control reachable.

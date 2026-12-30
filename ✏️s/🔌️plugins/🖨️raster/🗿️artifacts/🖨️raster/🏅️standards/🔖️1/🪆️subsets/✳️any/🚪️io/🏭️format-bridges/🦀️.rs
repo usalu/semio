@@ -20,6 +20,10 @@ pub use vector_and_gif_bridge::*;
 mod losses;
 pub use losses::*;
 
+#[path = "🥞️psd/🦀️.rs"]
+mod psd_bridge;
+pub use psd_bridge::*;
+
 #[path = "🧩️append/🦀️.rs"]
 mod append;
 pub use append::*;

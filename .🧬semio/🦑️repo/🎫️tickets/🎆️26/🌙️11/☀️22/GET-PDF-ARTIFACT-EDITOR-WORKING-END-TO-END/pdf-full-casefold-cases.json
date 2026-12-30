@@ -1,0 +1,121 @@
+[
+  {
+    "name": "sharp-s expansion",
+    "text": "Straße STRASSE",
+    "query": "strasse",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "reverse expansion",
+    "text": "ss ß ẞ",
+    "query": "ß",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "no partial expansion",
+    "text": "ß s S",
+    "query": "s",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "suffix after expansion",
+    "text": "ßX sx",
+    "query": "x",
+    "matchCase": false,
+    "replacement": "Ω"
+  },
+  {
+    "name": "Greek final sigma",
+    "text": "ςΣσ",
+    "query": "σ",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "ligature",
+    "text": "oﬃce office",
+    "query": "ffi",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "partial ligature",
+    "text": "ﬃ fi",
+    "query": "fi",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "Turkic default",
+    "text": "İ i ı I",
+    "query": "i",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "combining expansion",
+    "text": "İ i̇",
+    "query": "i̇",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "exact sensitive",
+    "text": "ß SS ẞ",
+    "query": "ß",
+    "matchCase": true,
+    "replacement": "X"
+  },
+  {
+    "name": "sensitive bypass",
+    "text": "Σσς",
+    "query": "σ",
+    "matchCase": true,
+    "replacement": "X"
+  },
+  {
+    "name": "no normalization",
+    "text": "é é",
+    "query": "é",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "overlap",
+    "text": "aaa",
+    "query": "aa",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "multibyte prefix",
+    "text": "😀ßx ßx",
+    "query": "SSX",
+    "matchCase": false,
+    "replacement": "Ω"
+  },
+  {
+    "name": "replacement empty",
+    "text": "ßss",
+    "query": "ss",
+    "matchCase": false,
+    "replacement": ""
+  },
+  {
+    "name": "empty query",
+    "text": "abc",
+    "query": "",
+    "matchCase": false,
+    "replacement": "X"
+  },
+  {
+    "name": "no hit",
+    "text": "abc",
+    "query": "z",
+    "matchCase": false,
+    "replacement": "X"
+  }
+]

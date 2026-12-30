@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "label": "Forms component and descriptor pair",
+  "fullCommand": ["./📜️script.ts", "dev", "browser-build", "forms", "release"],
+  "snapshotCases": [
+    { "options": ["--omit-graph", "--poc-preview", "--snapshot-root", "ABS", "--lock-run", "LOCK"], "snapshot": "ABS", "lock": "LOCK" },
+    { "options": ["--lock-run", "LOCK", "--snapshot-root", "ABS", "--poc-preview", "--omit-graph"], "snapshot": "ABS", "lock": "LOCK" },
+    { "options": ["GRAPH", "--build-only", "--snapshot-root", "ABS"], "refuse": true },
+    { "options": ["--omit-graph", "--poc-preview", "--snapshot-root", "relative"], "refuse": true },
+    { "options": ["--omit-graph", "--poc-preview", "--snapshot-root", "ABS", "--snapshot-root", "ABS"], "refuse": true }
+  ],
+  "command": [
+    "./📜️script.ts",
+    "dev",
+    "browser-describe",
+    "forms"
+  ],
+  "expanded": [
+    "describe",
+    "forms",
+    "--profile",
+    "release",
+    "--facet",
+    "browser",
+    "--snapshot-sources"
+  ]
+}

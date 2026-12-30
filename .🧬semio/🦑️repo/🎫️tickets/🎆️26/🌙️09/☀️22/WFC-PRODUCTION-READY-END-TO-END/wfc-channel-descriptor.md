@@ -1,0 +1,3 @@
+# WFC descriptor channel freshness
+
+The WFC published descriptor currently has `executionProtocol.appChannelVersion` 25; the authoritative channel pin is 27. The declared checker directs regeneration with `repo components describe wfc --profile prototype`. That single-owner command was attempted but remained in source snapshot consistency waiting because `🧑‍💻dev/🖥️renderer/🔣️entries.json` is missing from the live tree. It was cancelled after the blocker was confirmed. Peer g1-m21 also lacks that input; its WFC JSON descriptor exceeds the fleet read limit. No descriptor was modified or freshness claimed. Once the source owner lands the missing entries, rerun the official single-plugin generator and verify both its JSON channel and descriptor pack.

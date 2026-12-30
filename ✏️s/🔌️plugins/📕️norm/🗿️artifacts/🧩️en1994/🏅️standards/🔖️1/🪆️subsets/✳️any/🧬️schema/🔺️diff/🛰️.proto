@@ -79,7 +79,7 @@ message En1994BeamsPatch {
   optional double spacing_m = 2;
   optional string support = 3;
   optional string construction = 4;
-  optional SteelSection steel = 5;
+  optional string steel_designation = 5;
   optional double steel_height_m = 6;
   optional double steel_width_m = 7;
   optional double steel_tw_m = 8;

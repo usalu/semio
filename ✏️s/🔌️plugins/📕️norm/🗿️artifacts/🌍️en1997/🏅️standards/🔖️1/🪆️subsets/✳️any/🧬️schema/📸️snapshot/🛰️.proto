@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm_eurocode.en1997;
+package semio.s.norm_eurocode_ground.en1997;
 message En1997Snapshot {
   // @state artifact
   string structure_id = 1;
@@ -61,9 +61,9 @@ message SpreadFoundation {
   double embedment = 4;
   double base_inclination_deg = 5;
   double settlement_limit = 6;
-  repeated FoundationLoadCase load_cases = 7;
   optional double base_interface_friction_deg = 8;
   optional string base_interface_reference = 9;
+  repeated FoundationLoadCase load_cases = 7;
 }
 enum SoilType {
   SOIL_TYPE_SAND = 0;
@@ -93,6 +93,12 @@ enum PileType {
   PILE_TYPE_DRIVEN = 1;
   PILE_TYPE_CFA = 2;
 }
+message PileVariableAction {
+  string id = 1;
+  VariableActionCategory category = 2;
+  double compression = 3;
+  double tension = 4;
+}
 message Pile {
   string id = 1;
   PileType pile_type = 2;
@@ -103,25 +109,25 @@ message Pile {
   double unit_shaft_resistance = 7;
   double unit_base_resistance = 8;
   double compression_permanent = 9;
-  double compression_variable = 10;
-  double tension_permanent = 11;
-  double tension_variable = 12;
-  double bending_stiffness_ei = 13;
-  double horizontal_subgrade_modulus = 14;
-  double lateral_head_load = 15;
-  double elastic_modulus = 16;
-  double settling_thickness = 17;
-  double negative_friction_beta = 18;
-  double dynamic_test_count = 19;
-  double dynamic_resistance_mean = 20;
-  double dynamic_resistance_min = 21;
-  double hammer_weight = 22;
-  double drop_height = 23;
-  double set_per_blow = 24;
-  double elastic_compression = 25;
-  double hammer_efficiency = 26;
-  PileConcreteClass concrete_class = 27;
-  repeated PileTestProfile test_profiles = 28;
+  double tension_permanent = 10;
+  repeated PileVariableAction variable_actions = 11;
+  double bending_stiffness_ei = 12;
+  double horizontal_subgrade_modulus = 13;
+  double lateral_head_load = 14;
+  double elastic_modulus = 15;
+  double settling_thickness = 16;
+  double negative_friction_beta = 17;
+  double dynamic_test_count = 18;
+  double dynamic_resistance_mean = 19;
+  double dynamic_resistance_min = 20;
+  double hammer_weight = 21;
+  double drop_height = 22;
+  double set_per_blow = 23;
+  double elastic_compression = 24;
+  double hammer_efficiency = 25;
+  PileConcreteClass concrete_class = 26;
+  repeated PileTestProfile test_profiles = 27;
+  optional double shaft_mobilisation_settlement = 28;
 }
 enum PileConcreteClass {
   PILE_CONCRETE_CLASS_NOT_GIVEN = 0;
@@ -140,18 +146,51 @@ enum SituationChoice {
   SITUATION_CHOICE_TRANSIENT = 1;
   SITUATION_CHOICE_ACCIDENTAL = 2;
 }
+enum VariableActionCategory {
+  VARIABLE_ACTION_CATEGORY_RESIDENTIAL = 0;
+  VARIABLE_ACTION_CATEGORY_OFFICE = 1;
+  VARIABLE_ACTION_CATEGORY_CONGREGATION = 2;
+  VARIABLE_ACTION_CATEGORY_RETAIL = 3;
+  VARIABLE_ACTION_CATEGORY_STORAGE = 4;
+  VARIABLE_ACTION_CATEGORY_TRAFFIC_LIGHT = 5;
+  VARIABLE_ACTION_CATEGORY_TRAFFIC_HEAVY = 6;
+  VARIABLE_ACTION_CATEGORY_ROOF = 7;
+  VARIABLE_ACTION_CATEGORY_SNOW = 8;
+  VARIABLE_ACTION_CATEGORY_SNOW_HIGH = 9;
+  VARIABLE_ACTION_CATEGORY_WIND = 10;
+  VARIABLE_ACTION_CATEGORY_TEMPERATURE = 11;
+  VARIABLE_ACTION_CATEGORY_ROAD_TRAFFIC = 12;
+  VARIABLE_ACTION_CATEGORY_FOOTBRIDGE_CROWD = 13;
+  VARIABLE_ACTION_CATEGORY_RAIL_TRAFFIC = 14;
+  VARIABLE_ACTION_CATEGORY_WIND_BRIDGE = 15;
+  VARIABLE_ACTION_CATEGORY_TEMPERATURE_BRIDGE = 16;
+  VARIABLE_ACTION_CATEGORY_OTHER = 17;
+}
+message VariableAction {
+  string id = 1;
+  VariableActionCategory category = 2;
+  double vertical = 3;
+  double horizontal = 4;
+  double moment = 5;
+  optional double horizontal_lengthwise = 6;
+  optional double moment_lengthwise = 7;
+}
+enum PrecautionConclusion {
+  PRECAUTION_CONCLUSION_ADEQUATE = 0;
+  PRECAUTION_CONCLUSION_INADEQUATE = 1;
+}
 message FoundationLoadCase {
   string id = 1;
   SituationChoice design_situation = 2;
   double vertical_permanent = 3;
-  double vertical_variable = 4;
-  double horizontal_permanent = 5;
-  double horizontal_variable = 6;
-  double moment_permanent = 7;
-  double moment_variable = 8;
-  optional string precaution_reference = 9;
-  optional string precaution_assessment = 10;
-  optional string precaution_conclusion = 11;
+  double horizontal_permanent = 4;
+  double moment_permanent = 5;
+  repeated VariableAction variable_actions = 6;
+  optional string precaution_reference = 7;
+  optional string precaution_assessment = 8;
+  optional PrecautionConclusion precaution_conclusion = 9;
+  optional double horizontal_permanent_lengthwise = 10;
+  optional double moment_permanent_lengthwise = 11;
 }
 message PileTestProfile {
   string id = 1;
@@ -189,6 +228,11 @@ message RetainingWall {
   double reinforcement_spacing = 18;
   double reinforcement_width = 19;
   double reinforcement_friction = 20;
+  optional double backfill_slope_deg = 21;
+  optional double back_batter_deg = 22;
+  optional double base_friction_deg = 23;
+  optional double backfill_saturated_gamma = 24;
+  optional double weight_arm = 25;
 }
 message Slope {
   string id = 1;
@@ -200,12 +244,18 @@ message Slope {
   double circle_centre_z = 7;
   double circle_radius = 8;
   double width = 9;
+  optional double crest_load = 10;
+}
+message UpliftVariableAction {
+  string id = 1;
+  VariableActionCategory category = 2;
+  double destabilizing = 3;
 }
 message UpliftCase {
   string id = 1;
   double permanent_stabilizing = 2;
   double permanent_destabilizing = 3;
-  double variable_destabilizing = 4;
+  repeated UpliftVariableAction variable_actions = 4;
   double pore_pressure = 5;
   double total_stress = 6;
 }
@@ -232,6 +282,7 @@ message Anchor {
   double min_free_length = 12;
   double test_factor = 13;
   repeated AnchorTest tests = 14;
+  optional double spacing = 15;
 }
 enum EmbeddedWallKind {
   EMBEDDED_WALL_KIND_FREE_EARTH = 0;
@@ -250,6 +301,7 @@ message EmbeddedWall {
   double delta_passive_deg = 10;
   double surcharge = 11;
   double undrained_strength = 12;
+  optional double passive_mobilisation = 13;
 }
 message PileGroup {
   string id = 1;
@@ -263,6 +315,7 @@ message PileGroup {
   double single_resistance = 9;
   double shaft_cohesion_sum = 10;
   double base_cohesion = 11;
+  optional double block_bearing_factor = 12;
 }
 message LabPoint {
   string id = 1;

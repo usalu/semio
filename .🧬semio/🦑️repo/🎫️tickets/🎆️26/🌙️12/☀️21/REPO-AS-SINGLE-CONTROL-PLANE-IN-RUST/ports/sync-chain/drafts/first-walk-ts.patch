@@ -1,0 +1,110 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -265,7 +265,7 @@
+  enqueueId(replica,id);
+ }
+ 
+-const waitingOf=new WeakMap<ReplicaV1,WaitingV1>(),undiscoveredOf=new WeakSet<ReplicaV1>(),blobAnswers=new WeakMap<ReplicaV1,Map<string,Readonly<{tip:string;blobs:CommittedBlobsV1}>>>(),pendingShown=new WeakMap<ReplicaV1,string>();
++const waitingOf=new WeakMap<ReplicaV1,WaitingV1>(),undiscoveredOf=new WeakSet<ReplicaV1>(),walkWanted=new WeakSet<ReplicaV1>(),blobAnswers=new WeakMap<ReplicaV1,Map<string,Readonly<{tip:string;blobs:CommittedBlobsV1}>>>(),pendingShown=new WeakMap<ReplicaV1,string>();
+ 
+ /** 🧩️ The paths the publisher of this replica is still deciding on. */
+ export const changeSetWaitingV1=(replica:ReplicaV1):WaitingV1=>waitingFor(replica);
+@@ -279,7 +279,10 @@
+ /** 🧩️ Whether the change set of this round stays back: a path the publisher is still deciding on is young, or the files without a row are not listed yet and the set changes a known file.
+  * @see ./🧩️change-set/🧬️schema/🔣️.json `ChangeSetCase` */
+ function changeSetHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[]):boolean{
+- return (waitingFor(replica).blocked?.paths.size??0)>0||waitingFor(replica).young(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
++ if((waitingFor(replica).blocked?.paths.size??0)>0||waitingFor(replica).young(replica.settings.now()))return true;
++ const undiscovered=undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
++ if(undiscovered)walkWanted.add(replica);
++ return undiscovered;
+ }
+ 
+ /** 📚️ Whether the round may not judge what it publishes: the history set of the tip is missing. Asked whenever something is about to leave or is already held for it.
+@@ -4579,6 +4582,7 @@
+  const hintEvery=options.hintMilliseconds??hintMilliseconds,hotEvery=options.hotMilliseconds??hotMilliseconds,sweepEvery=options.sweepMilliseconds??sweepMilliseconds,slow=Math.max(settings.pollMilliseconds,Math.min(1000,settings.pollMilliseconds*4));
+  let fullDeferrals=0,rounds=0,walk:Promise<void>|undefined,walked:WalkV1|undefined,wake:(()=>void)|undefined,lastTouch=0,full=false,nextWalk=0,outage=false,outageSince=0,recovering=true,watcher:WatchSetV1|undefined,suspended=false,ignoreSeen=replica.ignoreHash,hinting=false,settledAt=-1,failed=0,healthAt=-Infinity,maintainedAt=-Infinity,tendedAt=-Infinity,fsmonitorAt=-Infinity,daemonReapAt=-Infinity,daemonReaping=false,compactionAt=Date.now();
+  undiscoveredOf.add(replica);
++ let pulled=false;
+  const memoryState={at:-Infinity,over:false,sampling:false};
+ 
+  let holding:Parameters<typeof activityV1>[0]="idle",pendingSince:number|undefined,flushing=false,completedTurns=0;
+@@ -5021,6 +5025,7 @@
+      };
+      if(yielded.run){full=false;walked=undefined;touched.clear();largeReady.clear();if(walk===undefined)startWalk();file.next=settings.now()+scanDelayV1(settings.scanSeconds);}
+      else{
++      if(!recovering&&!pulled&&walk===undefined&&walked===undefined&&walkWanted.has(replica)&&undiscoveredOf.has(replica)){pulled=true;nextWalk=Math.min(nextWalk,now);replica.say({event:"scan",reason:"first-walk"});}
+       if(walked!==undefined){const scan=walked;walked=undefined;retry.push(...(await outbound(()=>publishOnceV1(replica,signal,undefined,scan,undefined,undefined,large))).retry);undiscoveredOf.delete(replica);}
+       else if(walk===undefined&&now>=nextWalk)startWalk();
+       const batch=new Set<string>(),flat=new Set<string>();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -14,6 +14,7 @@
+     { "$ref": "#/definitions/VerifyReport" }
+   ],
+   "definitions": {
++   "FirstWalkCases": {"description": "EN: a restarted daemon whose last walk is recent: known files changed while it was down, whether the sync switch is on, how often the first walk is pulled forward and whether the changes leave long before the next scheduled walk. DE: ein neu gestarteter Daemon mit frischem Durchlauf: geänderte bekannte Dateien, Sync-Schalter, wie oft der erste Durchlauf vorgezogen wird und ob die Änderungen lange vor dem nächsten geplanten Durchlauf hinausgehen.", "type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "sync", "changes", "pulls", "leaves"], "properties": {"name": {"type": "string"}, "sync": {"type": "boolean"}, "changes": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "pulls": {"type": "integer"}, "leaves": {"type": "boolean"}}}},
+    "ApplyMark": {"description": "One line of .cache/f/applying.jsonl, the record of an apply batch whose rows are not saved yet. `rows` (new rows) and `begun` (paths already in a row) are appended and flushed before the first write of a batch; `written` is appended and flushed after its last write, once every folder written to is flushed. Lines merge: the last row of a path wins. The file goes once a save holds the rows.", "type": "object", "additionalProperties": false, "required": ["version"], "properties": {"version": {"const": 1}, "rows": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "hlc", "operation"], "properties": {"path": {"type": "string"}, "hlc": {"type": "string"}, "operation": {"enum": ["put", "link", "delete"]}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "bytes": {"type": "integer"}, "executable": {"type": "boolean"}, "target": {"type": "string"}, "set": {"type": "string"}}}}, "begun": {"type": "array", "items": {"type": "string"}}, "written": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["path", "mtimeMs"], "properties": {"path": {"type": "string"}, "sha256": {"type": ["string", "null"]}, "mtimeMs": {"type": "number"}}}}}},
+    "Reapplied": {"description": "EN: .cache/f/reapplied.json, the one report of a start after an unfinished apply batch: the changes made again: new files that were missing and are written again, and files created anew with identical content that are deleted again. DE: .cache/f/reapplied.json, die eine Meldung eines Starts nach einem unvollendeten Apply-Stapel: die erneut ausgeführten Änderungen: fehlende neue Dateien, die wieder geschrieben, und mit gleichem Inhalt neu angelegte, die wieder gelöscht werden.", "type": "object", "additionalProperties": false, "required": ["version", "count", "paths", "atMs"], "properties": {"version": {"const": 1}, "count": {"type": "integer", "minimum": 1}, "paths": {"type": "array", "items": {"type": "string"}}, "atMs": {"type": "integer"}}},
+     "StalledSets": {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚶️first-walk.ts
+@@ -0,0 +1,50 @@
++/** 🚶️ The cases of `🚶️first-walk.json`: a round held only for the first walk pulls that walk forward.
++ * @see ./🧫️fixtures/🚶️first-walk.json */
++import {afterAll,expect,test} from "bun:test";
++import Ajv from "ajv";
++import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {writeHintV1} from "../../🎣️tiers/🟦️.ts";
++import {readEventsV1} from "../../📒️journal/🟦️.ts";
++import {runV1,seedV1,setSyncEnabledV1,type ReplicaEventV1,type ReplicaOptionsV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import cases from "./🧫️fixtures/🚶️first-walk.json" with {type:"json"};
++
++const made:string[]=[];
++const temporary=():string=>{const path=mkdtempSync(join(tmpdir(),"first-walk-"));made.push(path);return path;};
++afterAll(()=>{for(const path of made)rmSync(path,{recursive:true,force:true});});
++
++async function until(check:()=>boolean|Promise<boolean>,milliseconds:number):Promise<boolean>{
++ const end=Date.now()+milliseconds;
++ while(!await check()){if(Date.now()>end)return false;await Bun.sleep(20);}
++ return true;
++}
++
++test("the shared cases fit their schema",()=>{
++ expect(new Ajv({strict:false}).validate({$ref:"#/definitions/FirstWalkCases",definitions:schema.definitions},cases)).toBe(true);
++});
++
++for(const row of cases)test(row.name,async()=>{
++ const worktree=temporary(),storeRoot=temporary(),options:ReplicaOptionsV1={worktree,storeRoot,originId:"a",groupId:"g1",watch:false,lock:false,pollMilliseconds:10,scanSeconds:3600,debounceMilliseconds:5,persistMilliseconds:0,hintMilliseconds:15,minimumUptimeMilliseconds:0,restartJitterMilliseconds:0,logFiles:[]};
++ writeFileSync(join(worktree,".gitignore"),".cache/\n");
++ for(const name of row.changes)writeFileSync(join(worktree,name),"seed\n");
++ await seedV1(options);
++ const events:ReplicaEventV1[]=[],published=async()=>(await readEventsV1(storeRoot,"a",undefined)).events.length;
++ const start=(signal:AbortSignal)=>runV1(options,signal,event=>{events.push(event);});
++ const first=new AbortController(),walking=start(first.signal);
++ await Bun.sleep(1500);
++ first.abort();await walking;
++ const before=await published();
++ events.length=0;
++ await setSyncEnabledV1(worktree,row.sync);
++ const second=new AbortController(),running=start(second.signal);
++ try{
++  await Bun.sleep(300);
++  for(const name of row.changes){writeFileSync(join(worktree,name),`changed ${name}\n`);await writeHintV1(worktree,[name]);await Bun.sleep(30);}
++  const left=await until(async()=>await published()>=before+row.changes.length,row.leaves?15_000:2_000);
++  expect(left).toBe(row.leaves);
++  if(!row.leaves)expect(await published()).toBe(before);
++  expect(events.filter(event=>event.event==="scan"&&event.reason==="first-walk").length).toBe(row.pulls);
++ }finally{second.abort();await running;}
++},60_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧫️fixtures/🚶️first-walk.json
+@@ -0,0 +1,5 @@
++[
++ {"name": "a restart with a fresh walk note sends a changed known file after one walk, not after the interval", "sync": true, "changes": ["edit.txt"], "pulls": 1, "leaves": true},
++ {"name": "several held rounds pull one walk", "sync": true, "changes": ["edit.txt", "other.txt", "third.txt"], "pulls": 1, "leaves": true},
++ {"name": "while sync is off no walk is pulled and nothing leaves", "sync": false, "changes": ["edit.txt"], "pulls": 0, "leaves": false}
++]

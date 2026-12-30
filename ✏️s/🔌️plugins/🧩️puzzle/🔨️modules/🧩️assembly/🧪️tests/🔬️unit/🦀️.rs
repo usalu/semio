@@ -141,3 +141,25 @@ fn surface_files_import_as_gltf_with_the_same_geometry() {
         assert_cloud(&points, &expected("yUp"));
     }
 }
+
+#[test]
+fn gltf_bin_png_set_keeps_the_generic_glb_and_geometry() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/🚪️io/📥️import/🧪️tests/file-set-bin-png.json")).unwrap();
+    let document = fixture["document"].to_string();
+    let resources = fixture["files"].as_array().unwrap().iter().map(|file| {
+        let name = file["name"].as_str().unwrap().to_owned();
+        let bytes = file["bytes"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        (name, bytes)
+    }).collect::<Vec<_>>();
+    let companions = resources.iter().map(|(name, bytes)| GltfCompanionFile { path: name, bytes }).collect::<Vec<_>>();
+    let files = [("model.gltf", document.as_bytes()), (resources[0].0.as_str(), resources[0].1.as_slice()), (resources[1].0.as_str(), resources[1].1.as_slice())];
+    let limits = GltfFileSetLimits { maximum_files: 64, maximum_total_bytes: MAXIMUM_PART_BYTES, maximum_resolved_bytes: MAXIMUM_PART_BYTES };
+    let expected = encode_gltf_file_set(document.as_bytes(), &companions, limits, MAXIMUM_PART_BYTES).unwrap();
+    let actual = normalize_gltf_file_set(&files).unwrap();
+    assert_eq!(actual, expected);
+    let (reader, buffers, images) = gltf::import_slice(&actual).unwrap();
+    let positions = reader.meshes().next().unwrap().primitives().next().unwrap().reader(|buffer| Some(&buffers[buffer.index()])).read_positions().unwrap().flatten().collect::<Vec<_>>();
+    assert_eq!(positions, vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0]);
+    assert_eq!((images[0].width, images[0].height), (1,1));
+    assert!(normalize_gltf_file_set(&files[..2]).is_err());
+}

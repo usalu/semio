@@ -65,6 +65,14 @@ const outline = async (context: Context, surface: string): Promise<V[]> => {
   }, 6000, 100);
   return ready?.value ?? [];
 };
+const windowPoint = async (context: Context, key: string): Promise<V | null> => {
+  if (!await pick(context, key)) return null;
+  const coordinates = await Promise.all(["x", "y", "z"].map(async axis =>
+    (await control(context, `fenestration.vertex.0.${axis}.input`))?.inputValue({timeout: 1000}).catch(() => undefined),
+  ));
+  if (!coordinates.every(value => value != null && value.trim() !== "" && Number.isFinite(Number(value)))) return null;
+  return coordinates.map(Number) as V;
+};
 const facing = async (context: Context, walls: Row[]): Promise<{row: Row; ring: V[]} | null> => {
   const view = await camera(context);
   for (const row of walls) {
@@ -83,6 +91,49 @@ const unchanged = async (context: Context, surface: string, before: V[]) => unti
   return ring.length === before.length && ring.every((point, index) => apart(point, before[index]!) < 0.001);
 }, 20_000, 300);
 const walls = (rows: Row[]) => rows.filter(row => /ExteriorWall|exteriorWall/u.test(row.text));
+
+async function splitGlazedWall(context: Context): Promise<void> {
+  const initialZones = await zones(context);
+  const initialSurfaces = await surfaces(context);
+  const first = await command(context, "draw-zone", {x: "42", y: "0", width: "4", depth: "4", height: "3", name: "Glazed split A"});
+  if (!context.check("glazed split original zone", first && await reaches(() => zones(context), initialZones.length + 1))) return;
+  const x = 46;
+  let wall: {key: string; ring: V[]} | undefined;
+  for (const candidate of walls(fresh(await surfaces(context), initialSurfaces))) {
+    const ring = await outline(context, candidate.key);
+    if (ring.length === 4 && ring.every(point => Math.abs(point[0] - x) < 0.001)) {
+      wall = {key: candidate.key, ring};
+      break;
+    }
+  }
+  if (!context.check("glazed split original wall", wall) || !wall) return;
+  const before = await windows(context);
+  await pick(context, wall.key);
+  const drew = await command(context, "add-window", {width: "0.6", height: "1", sill: "1"});
+  const added = drew ? await reaches(() => windows(context), before.length + 1) : null;
+  const pane = fresh(added?.value ?? [], before)[0];
+  if (!context.check("window is authored on the split wall", pane) || !pane) return;
+  const hostOfWindow = async () => {
+    if (!await pick(context, pane.key)) return "";
+    const host = await control(context, "fenestration.surface.select") ?? await control(context, "fenestration.surface");
+    return host ? (await host.innerText({timeout: 2000}).catch(() => "")).trim() : "";
+  };
+  const original = await hostOfWindow();
+  if (!context.check("window reports its original host", original)) return;
+  const second = await command(context, "draw-zone", {x: String(x), y: "3", width: "4", depth: "2", height: "3", name: "Glazed split B"});
+  if (!context.check("glazed split partial neighbour", second && await reaches(() => zones(context), initialZones.length + 2))) return;
+  await deselect(context);
+  const matched = await command(context, "match-zones");
+  const rehosted = matched && await until(async () => {
+    const current = await hostOfWindow();
+    return current && current !== original ? current : null;
+  }, 20_000, 200);
+  if (!context.check("matching partially adjacent zones gives the same window a new host", rehosted)) return;
+  await context.shot("split-glazed-wall");
+  await undo(context);
+  const restored = await until(async () => await hostOfWindow() === original, 20_000, 200);
+  context.check("undo restores the original window host and full wall", restored && await unchanged(context, wall.key, wall.ring));
+}
 
 export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in the 3d window, typed twins, refusals and undo", async run(context) {
   if (!context.check("600 loaded", await example(context, /bestest[ -]?600\b/iu) !== null)) return;
@@ -152,16 +203,18 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
   await arm(context, "w");
   await drag(context, await screen(context, on(wall!.ring, 0.25, 0.3)), await screen(context, on(wall!.ring, 0.75, 0.75)), "window");
   const glazed = await reaches(() => windows(context), windowsBefore.length + 1);
+  let aperture: {key: string; vertex: V} | undefined;
   if (context.check("drag on the selected wall draws a window", glazed)) {
     const pane = fresh(glazed!.value!, windowsBefore)[0]!;
-    await pick(context, pane.key);
     const normal = cross(sub(wall!.ring[1]!, wall!.ring[0]!), sub(wall!.ring[3]!, wall!.ring[0]!));
-    const at = await Promise.all(["x", "y", "z"].map(async axis => Number(await (await control(context, `fenestration.vertex.0.${axis}.input`))?.inputValue()))) as V;
-    context.check("window lies in its wall", Math.abs(dot(sub(at, wall!.ring[0]!), normal)) / Math.hypot(...normal) < 0.01, JSON.stringify(at));
+    const at = await until(() => windowPoint(context, pane.key), 6000, 100);
+    if (context.check("window lies in its wall", at && Math.abs(dot(sub(at.value!, wall!.ring[0]!), normal)) / Math.hypot(...normal) < 0.01, JSON.stringify(at?.value))) {
+      aperture = {key: pane.key, vertex: at!.value!};
+    }
     await undo(context);
     context.check("undo removes the window", await reaches(() => windows(context), windowsBefore.length));
     await redo(context);
-    await reaches(() => windows(context), windowsBefore.length + 1);
+    context.check("redo restores the same window", (await reaches(() => windows(context), windowsBefore.length + 1))?.value?.some(row => row.key === pane.key));
   }
 
   await pick(context, zone.key);
@@ -180,8 +233,24 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
   if (context.check("dragging the selected zone moves it", shifted)) {
     const delta = sub(mean(shifted!.value!), mean(before));
     context.check("zone moved by the dragged distance", apart(delta, [1, -2, 0]) < 0.3, JSON.stringify(delta));
+    if (aperture) {
+      const {key, vertex} = aperture;
+      const translated = await until(async () => {
+        const point = await windowPoint(context, key);
+        return point && apart(sub(point, vertex), delta) < 0.05 ? point : null;
+      }, 15_000, 200);
+      context.check("the hosted window moves with its wall", translated, JSON.stringify(translated?.value));
+    }
     await undo(context);
     context.check("undo moves it back", await unchanged(context, wall!.row.key, before));
+    if (aperture) {
+      const {key, vertex} = aperture;
+      const restored = await until(async () => {
+        const point = await windowPoint(context, key);
+        return point && apart(point, vertex) < 0.001 ? point : null;
+      }, 15_000, 200);
+      context.check("one undo restores the wall and its window", restored, JSON.stringify(restored?.value));
+    }
   }
 
   await pick(context, wall!.row.key);
@@ -227,6 +296,7 @@ export const scenario: Scenario = {id: "draw", title: "Draw, move and reshape in
     await undo(context);
   }
 
+  await splitGlazedWall(context);
   await deselect(context);
   const lastZones = await zones(context), lastSurfaces = await surfaces(context);
   if (!context.check("model controls are clear", await closeEditingPanels(context))) return;

@@ -197,6 +197,7 @@ const idFault = (ok: boolean): string | null => (ok ? null : AGENT_SHELL_TARGET_
 export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShellHostV1, view = host.view()): string | null {
   const { dispatch } = host;
   const empty = (value: string): boolean => value.trim().length === 0;
+  const ownsWindow = (windowId: string): boolean => !empty(windowId) && host.hasWindow(windowId);
   const windowKindOf = (windowId: string): string | null => {
     const extra = view.store.layout.extraWindowInstances.find((instance) => instance.id === windowId);
     return extra?.windowKindId ?? (host.windowKindIds().includes(windowId) ? windowId : null);
@@ -244,23 +245,23 @@ export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShe
       return null;
     }
     case "setActionPaneFolded":
-      if (!host.hasWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "SET_ACTION_PANE_FOLDED", windowId: command.windowId, value: command.folded });
       return null;
     case "setActionPaneExpanded":
-      if (!host.hasWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "SET_ACTION_PANE_EXPANDED", windowId: command.windowId, value: command.actionId });
       return null;
     case "stageActionArg":
-      if (!host.hasWindow(command.windowId) || empty(command.actionId) || empty(command.argId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId) || empty(command.actionId) || empty(command.argId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "STAGE_ACTION_ARG", windowId: command.windowId, actionId: command.actionId, argId: command.argId, value: command.value });
       return null;
     case "resetActionArgs":
-      if (!host.hasWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId) || empty(command.actionId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "RESET_ACTION_ARGS", windowId: command.windowId, actionId: command.actionId });
       return null;
     case "setActiveUtility":
-      return idFault(host.hasWindow(command.windowId) && host.writeUtility(command.windowId, command.utilityId));
+      return idFault(ownsWindow(command.windowId) && host.writeUtility(command.windowId, command.utilityId));
     case "setActiveTool":
       return idFault(host.writeTool(command.toolId));
     case "setCommandExpanded":
@@ -271,6 +272,7 @@ export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShe
       dispatch({ type: "STAGE_COMMAND_ARG", commandId: command.commandId, argId: command.argId, value: command.value });
       return null;
     case "resetCommandArgs":
+      if (empty(command.commandId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "RESET_COMMAND_ARGS", commandId: command.commandId });
       return null;
     case "setPanelVisible":
@@ -337,12 +339,12 @@ export function executeAgentShellCommandV1(command: ShellCommand, host: AgentShe
     }
     case "setWindowTitle":
       if (empty(command.windowId)) return AGENT_SHELL_VALUE_FAULT;
-      if (!host.hasWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "SET_WINDOW_TITLE", windowId: command.windowId, title: command.title });
       return null;
     case "setWindowIcon":
       if (empty(command.windowId)) return AGENT_SHELL_VALUE_FAULT;
-      if (!host.hasWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
+      if (!ownsWindow(command.windowId)) return AGENT_SHELL_TARGET_FAULT;
       dispatch({ type: "SET_WINDOW_ICON", windowId: command.windowId, iconId: command.icon as Extract<ShellAction, { type: "SET_WINDOW_ICON" }>["iconId"] });
       return null;
     case "setSearchOpen":

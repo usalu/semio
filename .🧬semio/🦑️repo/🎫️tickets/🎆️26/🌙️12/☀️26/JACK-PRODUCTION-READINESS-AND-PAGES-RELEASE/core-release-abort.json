@@ -1,0 +1,4 @@
+[
+ {"name":"one of two holders","holders":2,"released":1,"aborts":0,"remaining":1},
+ {"name":"last holder","holders":2,"released":2,"aborts":1,"remaining":0}
+]

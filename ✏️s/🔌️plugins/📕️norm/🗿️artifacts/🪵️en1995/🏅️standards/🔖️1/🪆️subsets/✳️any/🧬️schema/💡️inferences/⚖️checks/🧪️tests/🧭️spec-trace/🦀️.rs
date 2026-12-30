@@ -6,11 +6,18 @@ use semio_s_plugin_norm_compliance::spec_trace::{assert_traced, Emitted, Realisa
 use semio_s_plugin_norm_compliance::AnnexChoice;
 use std::collections::BTreeSet;
 
+/// 🪢️ A beam that also carries a tensile force: no example document holds a tie.
+fn tie_document() -> En1995Snapshot {
+    let mut document = En1995Snapshot::compliant_building_beam();
+    document.members[0].actions[0].n_t_k_n = 10_000.0;
+    document
+}
+
 fn example_documents() -> Vec<En1995Snapshot> {
     semio_s_artifact_norm_en1995_examples::examples()
         .into_iter()
         .map(|example| semio_s_artifact_norm_en1995_io::text::snapshot::decode_en1995_dsl(&example.document()).unwrap_or_else(|e| panic!("{}: {e}", example.id())))
-        .chain([En1995Snapshot::compliant_building_beam(), En1995Snapshot::noncompliant_building(), catalogue_demo_document(), entity_demo_document(), steel_connection_demo_document()])
+        .chain([En1995Snapshot::compliant_building_beam(), En1995Snapshot::noncompliant_building(), catalogue_demo_document(), entity_demo_document(), steel_connection_demo_document(), tie_document()])
         .collect()
 }
 

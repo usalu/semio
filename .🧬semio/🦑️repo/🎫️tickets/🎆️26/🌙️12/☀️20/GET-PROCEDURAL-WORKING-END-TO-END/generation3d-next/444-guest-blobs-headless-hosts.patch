@@ -1,0 +1,144 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/⚙️plugin-runtime/📦️packages/🦀️rust/Cargo.toml
+@@ -32,6 +32,7 @@
+ semio-framework = { workspace = true }
+ semio-framework-actor = { path = "../../../../../../../🔨️modules/🎭️actor/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
++semio-framework-blob-folder = { path = "../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true }
+ semio-framework-async-sync = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🏠️workspace/📨️plugin-artifact-channel/🔀️extension-router/🦀️.rs
+@@ -87,6 +87,20 @@
+     Ok(completions)
+ }
+ 
++/// 🫙️ The completion of one guest `blob-write` or `blob-load`, served from the content store; `None` for any other effect.
++pub(crate) fn guest_blob_completion(effect: &Effect) -> Option<Event> {
++    let (req, answered) = match effect {
++        Effect::BlobWrite { req, bytes, .. } => (*req, semio_framework_blob_folder::guest_write(bytes).map(String::into_bytes)),
++        Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::guest_read(hash)),
++        _ => return None,
++    };
++    let result = match answered {
++        Ok(bytes) => RequestOutcome::Ok(bytes),
++        Err(error) => RequestOutcome::Err(fault_to_pack(&semio_framework::Fault::new(semio_framework::FaultOrigin::Os, semio_framework::FaultCode::new("os.blob-refused"), error.to_string()))),
++    };
++    Some(Event::Completed { req, result })
++}
++
+ /// 📨️ The event an extension instance is asked with: a shell-origin request from the requesting instance.
+ pub(crate) fn extension_request_event(req: RequestId, requester: u32, capability: &str, payload: Vec<u8>) -> Event {
+     Event::Request { req, from: MessageEndpoint::Shell { instance: PluginInstanceId(requester.to_string()) }, capability: capability.to_string(), payload }
+@@ -130,7 +144,9 @@
+         let mut actors = self.extension_actors.take().unwrap_or_else(|| Box::new(NoExtensionActors));
+         let settled = settle_extension_effects(&plugin_id, instance, invocations, actors.as_mut(), scope);
+         self.extension_actors = Some(actors);
+-        settled
++        let mut completions: Vec<Event> = invocations.iter().filter_map(guest_blob_completion).collect();
++        completions.extend(settled?);
++        Ok(completions)
+     }
+ }
+ //#endregion 🔖️ExtensionRouter
+@@ -183,14 +199,14 @@
+     pub(super) fn note_deferred(&mut self, effect: &Effect) {
+         self.note_jobs(effect);
+         self.unapplied_load |= matches!(effect, Effect::LoadDocument { spr, .. } if !spr.is_empty());
+-        if matches!(effect, Effect::InvokeExtension { .. } | Effect::DispatchAction { .. }) || matches!(effect, Effect::LoadDocument { spr, .. } if spr.is_empty()) {
++        if matches!(effect, Effect::InvokeExtension { .. } | Effect::DispatchAction { .. } | Effect::BlobWrite { .. } | Effect::BlobLoad { .. }) || matches!(effect, Effect::LoadDocument { spr, .. } if spr.is_empty()) {
+             if self.deferred_effects.len() >= DEFERRED_EFFECTS_CEILING { self.deferred_effects.remove(0); }
+             self.deferred_effects.push(effect.clone());
+         }
+     }
+ 
+     pub(super) fn take_deferred_invocations(&mut self) -> Vec<Effect> {
+-        let (invocations, rest) = std::mem::take(&mut self.deferred_effects).into_iter().partition(|effect| matches!(effect, Effect::InvokeExtension { .. }));
++        let (invocations, rest) = std::mem::take(&mut self.deferred_effects).into_iter().partition(|effect| matches!(effect, Effect::InvokeExtension { .. } | Effect::BlobWrite { .. } | Effect::BlobLoad { .. }));
+         self.deferred_effects = rest;
+         invocations
+     }
+@@ -297,6 +313,17 @@
+     }
+ 
+     #[test]
++    fn a_blob_a_guest_wrote_is_loaded_and_an_unknown_address_is_refused() {
++        let write = Effect::BlobWrite { req: RequestId(4), media_type: semio_framework::MediaType { class: semio_framework::MediaClass::Data, form: semio_framework::MediaForm::Value }, bytes: b"semio".to_vec() };
++        let Some(Event::Completed { result: RequestOutcome::Ok(address), .. }) = guest_blob_completion(&write) else { panic!("written") };
++        let load = Effect::BlobLoad { req: RequestId(5), hash: String::from_utf8(address).unwrap() };
++        assert!(matches!(guest_blob_completion(&load), Some(Event::Completed { req: RequestId(5), result: RequestOutcome::Ok(bytes) }) if bytes == b"semio"));
++        let missing = Effect::BlobLoad { req: RequestId(6), hash: "0".repeat(64) };
++        assert!(matches!(guest_blob_completion(&missing), Some(Event::Completed { req: RequestId(6), result: RequestOutcome::Err(_) })));
++        assert!(guest_blob_completion(&invoke(7)).is_none());
++    }
++
++    #[test]
+     fn response_selection_requires_one_exact_request_id() {
+         let rows: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️fixtures/extension-response-correlation.json")).unwrap();
+         for row in rows.as_array().unwrap() {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust/Cargo.toml
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@
+ semio-framework-pack = { path = "../../../../../../🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-blob-folder = { path = "../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path = "../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+ semio-framework-value-native-owned = { path = "../../../../../../🔨️modules/🌱️value/🛬️decode/🧳️owned/📦️packages/🦀️rust" }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏃️run/🧠️wasmtime-node-host/🦀️.rs
+@@ -859,6 +859,25 @@
+                 self.retained_command_closes.begin_close(operation, generation).map_err(|fault| RunError::Host(format!("{}: {}", fault.code.0, fault.message)))?;
+                 while !self.retained_command_closes.close_step(semio_framework::kernel::COMMAND_PAGE_MAXIMUM_BYTES).0 {}
+                 return Err(error);
++            }
++            let mut served = 0;
++            while served < effects.len() {
++                if let Some(completion) = guest_blob_completion(&effects[served]) {
++                    let mut events = vec![completion];
++                    loop {
++                        if check_cancellation && ctx.cancel.is_cancelled_now() {
++                            return Err(RunError::Cancelled);
++                        }
++                        let turn = self.run_turn(actor, events).await?;
++                        let more = matches!(turn.status, semio_framework::kernel::TurnStatus::MoreWork);
++                        effects.extend(turn.effects);
++                        if !more {
++                            break;
++                        }
++                        events = vec![Event::Wake];
++                    }
++                }
++                served += 1;
+             }
+             for effect in effects {
+                 if let Effect::Respond { req, result } = effect {
+@@ -876,7 +895,22 @@
+     }
+ }
+ 
++/// 🫙️ The completion of one guest `blob-write` or `blob-load`, served from the content store; `None` for any other effect.
+ #[cfg(not(target_arch = "wasm32"))]
++fn guest_blob_completion(effect: &Effect) -> Option<Event> {
++    let (req, answered) = match effect {
++        Effect::BlobWrite { req, bytes, .. } => (*req, semio_framework_blob_folder::guest_write(bytes).map(String::into_bytes)),
++        Effect::BlobLoad { req, hash } => (*req, semio_framework_blob_folder::guest_read(hash)),
++        _ => return None,
++    };
++    let result = match answered {
++        Ok(bytes) => RequestOutcome::Ok(bytes),
++        Err(error) => RequestOutcome::Err(store::pack_rt::encode_wire_value(&semio_framework_value::ToValue::to_value(&semio_framework::Fault::new(semio_framework::FaultOrigin::Os, semio_framework::FaultCode::new("os.blob-refused"), error.to_string())))),
++    };
++    Some(Event::Completed { req, result })
++}
++
++#[cfg(not(target_arch = "wasm32"))]
+ fn persistent_command_completion_port_ready() -> bool {
+     use semio_framework::kernel::{COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES};
+     COMMAND_MAXIMUM_PAGES != 0 && COMMAND_MAXIMUM_BYTES >= COMMAND_PAGE_MAXIMUM_BYTES

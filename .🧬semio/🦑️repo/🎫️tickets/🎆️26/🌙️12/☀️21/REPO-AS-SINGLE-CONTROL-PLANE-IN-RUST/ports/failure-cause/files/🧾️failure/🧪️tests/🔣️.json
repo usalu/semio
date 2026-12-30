@@ -1,0 +1,9 @@
+{
+  "cases": [
+    { "name": "credentials in an address", "line": "GET https://user:hunter2@registry.example/x", "kept": "GET https://***@registry.example/x" },
+    { "name": "a named token", "line": "npm_config__authToken=abc123def456", "kept": "npm_config__authToken=***" },
+    { "name": "a bearer header", "line": "Authorization: Bearer abcdefghijklmnop", "kept": "Authorization: Bearer ***" },
+    { "name": "a prefixed key", "line": "using ghp_0123456789abcdefghij now", "kept": "using *** now" },
+    { "name": "an ordinary line", "line": "error: Current shared Source-owner generation changed   ", "kept": "error: Current shared Source-owner generation changed" }
+  ]
+}

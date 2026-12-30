@@ -1,0 +1,112 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "example": "blank",
+  "trimMillimetres": [
+    210,
+    297
+  ],
+  "rectangle": {
+    "position": [
+      -6,
+      24
+    ],
+    "size": [
+      120,
+      64
+    ],
+    "rgb": [
+      51,
+      61,
+      77
+    ]
+  },
+  "locales": [
+    {
+      "id": "en",
+      "browser": "en-US",
+      "addFrame": "Add Frame",
+      "exportPdf": "Export PDF",
+      "bleedLabel": "Bleed (pt)"
+    },
+    {
+      "id": "de",
+      "browser": "de-DE",
+      "addFrame": "Rahmen hinzufügen",
+      "exportPdf": "PDF exportieren",
+      "bleedLabel": "Anschnitt (pt)"
+    }
+  ],
+  "choices": [
+    {
+      "id": "bleed",
+      "points": 12.5,
+      "samples": [
+        {
+          "at": [
+            9.5,
+            49
+          ],
+          "painted": true
+        },
+        {
+          "at": [
+            3,
+            49
+          ],
+          "painted": false
+        },
+        {
+          "at": [
+            32,
+            49
+          ],
+          "painted": true
+        },
+        {
+          "at": [
+            28,
+            6
+          ],
+          "painted": false
+        }
+      ]
+    },
+    {
+      "id": "trim",
+      "points": 0,
+      "samples": [
+        {
+          "at": [
+            1,
+            36
+          ],
+          "painted": true
+        },
+        {
+          "at": [
+            19.5,
+            36.5
+          ],
+          "painted": true
+        },
+        {
+          "at": [
+            130,
+            36
+          ],
+          "painted": false
+        },
+        {
+          "at": [
+            16,
+            12
+          ],
+          "painted": false
+        }
+      ]
+    }
+  ]
+}

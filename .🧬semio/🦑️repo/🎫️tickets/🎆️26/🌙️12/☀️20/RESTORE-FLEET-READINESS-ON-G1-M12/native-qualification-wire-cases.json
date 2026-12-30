@@ -1,0 +1,80 @@
+[
+ {
+  "name": "qualified",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":1,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": true,
+  "exit": 0
+ },
+ {
+  "name": "same-json-number",
+  "json": "{\"version\":1.0,\"ok\":true,\"nativeReadinessPolicy\":1.0,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": true,
+  "exit": 0
+ },
+ {
+  "name": "generic-script",
+  "json": "{\"version\":1,\"ok\":true,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "missing-version",
+  "json": "{\"ok\":true,\"nativeReadinessPolicy\":1,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": false,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "wrong-version",
+  "json": "{\"version\":2,\"ok\":true,\"nativeReadinessPolicy\":1,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": false,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "string-capability",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":\"1\",\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": false,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "boolean-capability",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":true,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": false,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "wrong-capability",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":2,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": false,
+  "native": false,
+  "exit": 0
+ },
+ {
+  "name": "nonzero-child",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":1,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": false,
+  "exit": 1
+ },
+ {
+  "name": "failed-report",
+  "json": "{\"version\":1,\"ok\":false,\"digest\":null,\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": false,
+  "exit": 1
+ },
+ {
+  "name": "source-digest",
+  "json": "{\"version\":1,\"ok\":true,\"nativeReadinessPolicy\":1,\"digest\":\"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\",\"modules\":0,\"schemas\":0,\"texts\":0,\"error\":null}",
+  "schema": true,
+  "native": true,
+  "exit": 0,
+  "digest": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+ }
+]

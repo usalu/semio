@@ -1,0 +1,15 @@
+{
+  "cases": [
+    {
+      "locale": "en-US",
+      "title": "Unable to open semio note",
+      "retry": "Try again"
+    },
+    {
+      "locale": "de-CH",
+      "title": "semio note konnte nicht geöffnet werden",
+      "retry": "Erneut versuchen"
+    }
+  ],
+  "failureEvent": "semio:note-boot-failed"
+}

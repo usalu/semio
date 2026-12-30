@@ -103,6 +103,7 @@ test("rapid section changes supersede an in-flight same-view frame", async () =>
     await page.locator("#section-enabled").check();
     await page.locator("#frame-progress").waitFor({ state: "visible", timeout: 15000 });
     const start = await page.evaluate(() => { const seen = (window as any).sectionPublications as number[], offset = document.querySelector<HTMLInputElement>("#section-offset")!; const count = seen.length; offset.value = offset.min; offset.dispatchEvent(new Event("input", { bubbles: true })); offset.value = offset.max; offset.dispatchEvent(new Event("input", { bubbles: true })); return count; });
+    await page.waitForFunction(count => (window as any).sectionPublications.length > count,start,{timeout:90000});
     await page.locator("#frame-progress").waitFor({ state: "hidden", timeout: 90000 });
     const publications = await page.evaluate(start => (window as any).sectionPublications.slice(start), start);
     expect(publications).toHaveLength(1);

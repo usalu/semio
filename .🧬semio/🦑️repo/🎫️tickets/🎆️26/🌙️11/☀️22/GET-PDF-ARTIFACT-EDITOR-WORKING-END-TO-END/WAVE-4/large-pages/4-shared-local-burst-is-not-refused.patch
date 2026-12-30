@@ -1,0 +1,48 @@
+--- a/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🧪️tests/📨️document-backbone-batches/🟦️.ts
+@@ -170,6 +170,34 @@
+       } finally {
+         closeArtifact(documentId, "space-1");
+         (globalThis as unknown as { WebSocket: unknown }).WebSocket = originalWebSocket;
++        (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = originalBroadcastChannel;
++      }
++    }, 30_000);
++
++    it("takes a local document's burst of far more than the retention bound, refusing nothing", async () => {
++      const documentId = "doc-local-burst";
++      const originalBroadcastChannel = globalThis.BroadcastChannel;
++      const posted: unknown[] = [];
++      (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = class { onmessage = null; postMessage(message: unknown) { posted.push(message); } close() {} };
++      const outcomes: BackboneWorkerResponse[] = [];
++      testSeams.workerPostTestSink = (message) => outcomes.push(message);
++      try {
++        openArtifact({ documentId, schema: "demo/v1", bindings: [], actor: "caller", actorIdentityGrant: WORKER_LAW_ACTOR_IDENTITY_GRANT });
++        await flushSocketGrantTurns();
++        const state = artifactState(documentId)!;
++        const text = "x".repeat(110_000);
++        for (let index = 0; index < 40; index += 1) {
++          const message = encodeBackboneMessage({
++            kind: "mutations",
++            envelopes: encodeDocumentBackboneEnvelopeBatchExact([{ mutation_id: `burst-${index}`, document_id: documentId, actor: "caller", dependencies: [], observed: null, target: [], diff: { schema: "demo/v1", payload: encodePackValue(text) }, inverse: { schema: "demo/v1", payload: encodePackValue(null) }, timestamp: { actor: 1n, physical_ms: 2n, logical: BigInt(index) }, transaction: null, verb: null, line: null }]),
++          });
++          handleTsRequest({ kind: "send", documentId, clientInstanceId: state.openClientInstanceId, message: { kind: "documentBackbone", message } });
++        }
++        expect(outcomes.filter((outcome) => outcome.kind === "event" && outcome.event.kind === "commandOutcome")).toEqual([]);
++        expect(state.pendingMutations.length).toBe(40);
++        expect(posted.length).toBe(40);
++        closeArtifact(documentId, undefined, state.openClientInstanceId);
++      } finally {
+         (globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = originalBroadcastChannel;
+       }
+     }, 30_000);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/♻️artifact-lifecycle/🟦️.ts
+@@ -154,7 +154,7 @@
+     return false;
+   }
+   if (exactEnvelopes !== null && (!Number.isSafeInteger(exactMessageBytes) || exactMessageBytes < 1 || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes)) throw new Error("document backbone: invalid retained byte charge");
+-  if (exactEnvelopes !== null && (state.pendingDocumentBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - state.pendingDocumentBackboneBytes)) {
++  if (exactEnvelopes !== null && hubBinding(state.config) !== null && (state.pendingDocumentBackboneMessages >= DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumMessages || exactMessageBytes > DOCUMENT_BACKBONE_RETENTION_LIMITS.maximumBytes - state.pendingDocumentBackboneBytes)) {
+     rejectDocumentBackboneCapacity(state, envelopes, exactMessageBytes);
+     return false;
+   }

@@ -15,8 +15,8 @@
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Filling eccentricity e_f",
-          "de": "Befüllungsausmitte e_f"
+          "en": "Filling eccentricity e_f (0 = none)",
+          "de": "Befüllungsausmitte e_f (0 = keine)"
         },
         "unit": "m",
         "step": 0.05,

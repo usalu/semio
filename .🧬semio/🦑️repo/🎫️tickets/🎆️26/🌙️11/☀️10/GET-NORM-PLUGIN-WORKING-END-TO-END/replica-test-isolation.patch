@@ -1,0 +1,141 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-22 05:58:45
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts	2026-12-22 05:58:45
+@@ -40,7 +40,7 @@
+ import {awaitWorktreeAccessV1,type AccessRecordV1} from "../🔐️access/🟦️.ts";
+ import {openWatchSetV1,watchLayoutV1,type WatchSetV1} from "../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🌳️roots/🟦️.ts";
+ import {codeDigestV1,codeRootV1,readPublishObservationV1,type RestartCheckV1} from "../🩺️attest/🟦️.ts";
+-import {entryDirectoryV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
++import {entryClaimV1,entryDirectoryV1,maintainEntryV1,migrateAgentV1} from "./🥾️entry/🟦️.ts";
+ import {ensureLauncherConsentV1} from "../../📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
+ import {packLocalV1,packPartsV1,prepareStagePackedObjectsV1,readPackAuthorisationV1,rescueLocalPacksV1} from "./🧷️packgate/🟦️.ts";
+ import {looseObjectIdV1} from "./🧷️packgate/🪨️loose/🟦️.ts";
+@@ -4576,11 +4576,14 @@
+  };
+  const keepEntry=async():Promise<void>=>{
+   if(attester.running()===""||relative(settings.worktree,running).startsWith("..")||relative(settings.worktree,running).startsWith(".cache"))return;
+-  const entryDirectory=options.entryDirectory??entryDirectoryV1(),result=await maintainEntryV1({worktree:settings.worktree,moduleRoot:running,storeRoot:settings.storeRoot,entryDirectory,signal});
++  const entryDirectory=options.entryDirectory??entryDirectoryV1(),claim=options.entryDirectory===undefined?entryClaimV1(entryDirectory,settings.worktree):"own";
++  if(claim==="foreign")return;
++  const result=await maintainEntryV1({worktree:settings.worktree,moduleRoot:running,storeRoot:settings.storeRoot,entryDirectory,signal});
+   if(result.action.startsWith("refused"))noteOnce(replica,"entry-boot:update",{event:"error",stage:"entry",message:`${result.action}: ${result.reason??result.installed??""}`});
+-  else{resolved(replica,"entry-boot:update");if(result.action==="installed")replica.say({event:"sync",stage:"entry",result:`boot program ${result.version} installed`});if(options.entryDirectory===undefined)migrateAgentV1({home:homedir(),entryDirectory});}
+-  if(options.entryDirectory===undefined)keepService(entryDirectory);
+-  if(options.entryDirectory===undefined&&process.platform==="darwin")try{ensureLauncherConsentV1({root:settings.worktree,probeScript:fileURLToPath(new URL("../../📚️library/🏗️build/🏡️resident/🔐️consent/🔎️probe/🟨️.mjs",import.meta.url)),run:(program,args)=>{const outcome=spawnSync(program,[...args],{windowsHide:true,encoding:"utf8",timeout:10_000});return{status:outcome.status??1,stdout:outcome.stdout??""};},waitMilliseconds:0});}catch{}
++  else{resolved(replica,"entry-boot:update");if(result.action==="installed")replica.say({event:"sync",stage:"entry",result:`boot program ${result.version} installed`});if(options.entryDirectory===undefined&&entryClaimV1(entryDirectory,settings.worktree)==="own")migrateAgentV1({home:homedir(),entryDirectory});}
++  if(options.entryDirectory!==undefined||entryClaimV1(entryDirectory,settings.worktree)!=="own")return;
++  keepService(entryDirectory);
++  if(process.platform==="darwin")try{ensureLauncherConsentV1({root:settings.worktree,probeScript:fileURLToPath(new URL("../../📚️library/🏗️build/🏡️resident/🔐️consent/🔎️probe/🟨️.mjs",import.meta.url)),run:(program,args)=>{const outcome=spawnSync(program,[...args],{windowsHide:true,encoding:"utf8",timeout:10_000});return{status:outcome.status??1,stdout:outcome.stdout??""};},waitMilliseconds:0});}catch{}
+  };
+  void booted.then(()=>keepEntry()).catch(()=>{});
+  const entryTimer=setInterval(()=>{void keepEntry().catch(()=>{});},options.entryMilliseconds??3_600_000);entryTimer.unref?.();
+@@ -4692,7 +4695,7 @@
+   const open=applyPhaseOf(replica).open();
+   void replaceOriginFileV1(settings.storeRoot,settings.originId,"phase.json",JSON.stringify({version:1,originId:settings.originId,pid:process.pid,atMs:now,turns:rounds,queued:replica.queue.size,sets:setCountsV1(replica),phase:open[open.length-1]?.label??null,open})).catch(()=>{});
+  };
+- const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);upgradeNative(replica,options.entryDirectory??entryDirectoryV1());escalateExhausted(replica,options.entryDirectory??entryDirectoryV1());};
++ const upgradeTimer=():void=>{const running=attester.running();if(running!==""&&Date.now()-replica.startedMs>=120_000)upgradeToSnapshot(replica,running);const entry=options.entryDirectory??entryDirectoryV1();if(options.entryDirectory!==undefined||entryClaimV1(entry,settings.worktree)==="own"){upgradeNative(replica,entry);escalateExhausted(replica,entry);}};
+  const heartbeat=setInterval(()=>{eventProbe();daemonProbe();writePhase();attest();upgradeTimer();},options.attestMilliseconds??healthMilliseconds);
+  let lastHealth:HealthV1|undefined;
+  const pulseMilliseconds=Math.max(1000,Math.floor((options.attestMilliseconds??healthMilliseconds)/3));
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts	2026-12-22 05:58:45
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🥾️entry/🟦️.ts	2026-12-22 05:58:45
+@@ -2,7 +2,7 @@
+ import {randomBytes} from "node:crypto";
+ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,writeFileSync} from "node:fs";
+ import {homedir,tmpdir} from "node:os";
+-import {extname,join,posix,relative,win32} from "node:path";
++import {resolve,extname,join,posix,relative,win32} from "node:path";
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import {bootModuleRelativeV1} from "../🧭️boot-path/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+@@ -27,6 +27,13 @@
+ export function entryDirectoryV1(env:Readonly<Record<string,string|undefined>>=process.env,platform:string=process.platform,home:string=homedir()):string{
+  const {join:combine}=platform==="win32"?win32:posix;
+  return env.SEMIO_FLEET_ENTRY_DIR??(platform==="win32"?combine(env.LOCALAPPDATA??combine(home,"AppData","Local"),"semio","fleet","entry"):platform==="darwin"?combine(home,"Library","Application Support","semio","fleet","entry"):combine(env.XDG_DATA_HOME??combine(home,".local","share"),"semio","fleet","entry"));
++}
++
++/** 🏠️ Whose account-wide boot program and service this is for `worktree`: `own` when `entry/worktree` names it, `unclaimed` when nothing is installed, else `foreign`. A daemon of a `foreign` worktree never touches the entry directory or the service of the account. */
++export function entryClaimV1(entry:string,worktree:string):"own"|"unclaimed"|"foreign"{
++ let named:string;
++ try{named=readFileSync(join(entry,"worktree"),"utf8").trim();}catch(error){return (error as NodeJS.ErrnoException).code==="ENOENT"?"unclaimed":"foreign";}
++ return resolve(named)===resolve(worktree)?"own":"foreign";
+ }
+ 
+ /** 🩺️ Reads the state file of the boot program; `undefined` when there is none or it is unreadable. */
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🏠️entry-claim.ts	2026-12-22 05:58:45
+@@ -0,0 +1,17 @@
++/** 🏠️ A test worktree never reaches the service of the account. */
++import {expect,test} from "bun:test";
++import {mkdtemp,rm,writeFile} from "node:fs/promises";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {entryClaimV1} from "../🥾️entry/🟦️.ts";
++
++test("only the worktree named in entry/worktree owns the account's boot program and service",async()=>{
++ const root=await mkdtemp(join(tmpdir(),"entry-claim-")),entry=join(root,"entry"),installed=join(root,"installed"),temporary=join(root,"temporary");
++ try{
++  expect(entryClaimV1(root,temporary)).toBe("unclaimed");
++  await writeFile(join(root,"worktree"),`${installed}\n`);
++  expect(entryClaimV1(root,installed)).toBe("own");
++  expect(entryClaimV1(root,temporary)).toBe("foreign");
++  expect(entryClaimV1(entry,temporary)).toBe("unclaimed");
++ }finally{await rm(root,{recursive:true,force:true});}
++});
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts	2026-12-22 05:47:02
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🚦️canary.ts	2026-12-22 05:47:02
+@@ -148,7 +148,7 @@
+  const root=temp("code");put(root,"x/🟦️.ts","export const a=1;\n");
+  const events:ReplicaEventV1[]=[],controller=new AbortController(),worktree=temp("a1");
+  put(worktree,"a.txt","alpha\n");
+- const options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:root,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>check};
++ const options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:root,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>check};
+  await seedV1(options);
+  const done=runV1(options,controller.signal,event=>events.push(event));
+  await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
+@@ -176,7 +176,7 @@
+  for(const [reason,refused] of [["the worktree code does not start: exit 1",true],["the code on disk ran before and was superseded",false]] as const){
+   const store=temp("store"),running=temp("run"),watch=temp("watch"),worktree=temp("w");
+   put(running,"x/🟦️.ts","export const a=1;\n");put(watch,"x/🟦️.ts","export const a=2;\n");put(worktree,"a.txt","alpha\n");
+-  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:running,watchRoot:watch,fallback:{guard:"code-fallback",source:"snapshot",reason},gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),admit:async()=>({ok:false,reason:"waiting"})};
++  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:running,watchRoot:watch,fallback:{guard:"code-fallback",source:"snapshot",reason},gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),admit:async()=>({ok:false,reason:"waiting"})};
+   await seedV1(options);
+   const done=runV1(options,controller.signal,event=>events.push(event)),failed=await codeDigestV1(watch);
+   await until(async()=>(await readAttestationV1(store,"a1"))!==undefined);
+@@ -194,7 +194,7 @@
+   const digest=await codeDigestV1(running);
+   await recordRunV1(worktree,digest,now+first);
+   put(worktree,".cache/f/boot/loop-blocked-restart.json",JSON.stringify({version:1,count:1,pid:1,wallMs:now+ended,lagMs:130_000,phase:"run",reason:"blocked",judge:createHash("sha256").update(judged==="own"?readFileSync(join(running,"🔁️replica","🛟️supervisor","🟦️.ts")):"older supervisor").digest("hex"),activity:"sweep",sample:null}));
+-  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,codeRoot:running,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true})};
++  const controller=new AbortController(),events:ReplicaEventV1[]=[],options:ReplicaOptionsV1={worktree,storeRoot:store,originId:"a1",groupId:"g1",...fast,entryDirectory:join(worktree,".cache","entry"),codeRoot:running,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true})};
+   await seedV1(options);
+   const done=runV1(options,controller.signal,event=>events.push(event));
+   if(blamed){
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts	2026-12-22 05:47:02
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛟️boot.ts	2026-12-22 05:47:02
+@@ -307,7 +307,7 @@
+ test("a healthy daemon seals its code, refreshes the boot stage copy and publishes its sealed snapshot to the store, and prunes the old ones",async()=>{
+  const where=tree("healthy",command("worktree","ok")),store=temp("store");
+  put(where.module,"x/🟦️.ts","export const a=1;\n");
+- const options:ReplicaOptionsV1={worktree:where.repo,storeRoot:store,originId:"h1",groupId:"g1",...fast,codeRoot:where.module,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),publishCodeMilliseconds:300,codeKeep:1};
++ const options:ReplicaOptionsV1={worktree:where.repo,storeRoot:store,originId:"h1",groupId:"g1",...fast,codeRoot:where.module,gitState:async()=>git,gitView:async()=>null,selfCheck:async()=>({ok:true}),publishCodeMilliseconds:300,codeKeep:1,entryDirectory:join(where.repo,".cache","entry")};
+  put(where.repo,"a.txt","alpha\n");
+  await seedV1(options);
+  const controller=new AbortController(),events:ReplicaEventV1[]=[],done=runV1(options,controller.signal,event=>events.push(event));
+diff -ru a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts	2026-12-22 05:47:02
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🛡️resilience.ts	2026-12-22 05:47:02
+@@ -116,7 +116,7 @@
+  const script=(ok:boolean):string=>`import {codeDigestV1} from ${JSON.stringify(attest)};\nconst digest=await codeDigestV1(${JSON.stringify(module)});\nconsole.log(JSON.stringify({version:1,ok:${ok},digest,modules:1,schemas:0,texts:0,error:${ok?"null":JSON.stringify("module boom does not load")}}));\nprocess.exit(${ok?0:1});\n`;
+  put(module,"a/🟦️.ts","export const a=1;\n");
+  put(module,"🔁️replica/📜️script.ts",script(false));
+- const store=temp("store"),who=runner("a1",store,{codeRoot:module,selfCheck:undefined,worktree:repo,storeRoot:store});
++ const store=temp("store"),who=runner("a1",store,{codeRoot:module,selfCheck:undefined,worktree:repo,storeRoot:store,entryDirectory:join(repo,".cache","entry")});
+  put(repo,"a.txt","alpha\n");
+  await seedV1(who.options);
+  start(who);

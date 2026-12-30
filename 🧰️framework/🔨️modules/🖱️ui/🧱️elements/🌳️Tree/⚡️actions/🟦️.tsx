@@ -167,6 +167,7 @@ export interface TreeCheckboxProps {
    * draft — stamped as `data-published-value` so a reader outside React can tell a pending draft from a
    * landed change. See `WindowMeasureToggle`. */
   publishedValue?: string;
+  sharedBorderCell?: boolean;
 }
 
 /**
@@ -180,8 +181,8 @@ export interface TreeCheckboxProps {
  *
  * @see https://html.spec.whatwg.org/multipage/input.html#checkbox-state-(type=checkbox)
  */
-export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheckedChange, title, disabled, ariaLabel, ariaLabelledBy, ariaDescribedBy, ariaRequired, ariaInvalid, ariaErrorMessage, publishedValue, text }) => (
-  <label data-slot="tree-action-checkbox-wrapper" className={text === undefined ? "inline-flex h-medium min-w-6 flex-shrink-0 cursor-pointer items-center justify-center" : "flex min-h-medium min-w-0 cursor-pointer items-center justify-start gap-double text-start [@media(pointer:coarse)]:min-h-11"} title={title} onClick={(event) => event.stopPropagation()}>
+export const TreeCheckbox: React.FC<TreeCheckboxProps> = ({ id, checked, onCheckedChange, title, disabled, ariaLabel, ariaLabelledBy, ariaDescribedBy, ariaRequired, ariaInvalid, ariaErrorMessage, publishedValue, text, sharedBorderCell }) => (
+  <label data-shared-border-cell={sharedBorderCell ? "" : undefined} data-slot="tree-action-checkbox-wrapper" className={text === undefined ? "inline-flex h-medium min-w-6 flex-shrink-0 cursor-pointer items-center justify-center" : "flex min-h-medium min-w-0 cursor-pointer items-center justify-start gap-double text-start [@media(pointer:coarse)]:min-h-11"} title={title} onClick={(event) => event.stopPropagation()}>
     <input
       data-slot="tree-action-checkbox"
       id={id}
@@ -271,7 +272,7 @@ function TreeRowActionButton({ action }: { readonly action: TreeSectionAction })
 
 const renderTreeHeaderAction = (action: TreeHeaderAction, key: React.Key) =>
   action.kind === "checkbox" ? (
-    <TreeCheckbox key={key} id={action.id} checked={action.checked} onCheckedChange={action.onCheckedChange} title={action.title} disabled={action.disabled} ariaLabel={action.ariaLabel} />
+    <TreeCheckbox key={key} sharedBorderCell id={action.id} checked={action.checked} onCheckedChange={action.onCheckedChange} title={action.title} disabled={action.disabled} ariaLabel={action.ariaLabel} />
   ) : (
     <TreeRowActionButton key={key} action={action} />
   );

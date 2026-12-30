@@ -30,6 +30,33 @@ pub(super) fn retained_context(transient: LowpolyTransient, transient_generation
 }
 
 #[test]
+fn uv_window_press_precedes_staged_fill() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/uv-before-fill.json")).unwrap();
+    let snapshot = semio_s_artifact_lowpoly_lowpoly_model::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let press = every_command().into_iter().find(|command| matches!(command, LowpolyCommand::CanvasPointerDown(_))).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.active_tool_id = row["tool"].as_str().map(str::to_owned);
+        let config = LowpolyConfig::default();
+        view.active_utility_id = row["utility"].as_str().map(str::to_owned);
+        view.window_id = row["window"].as_str().map(str::to_owned);
+        view.focused_window_id = row["focused"].as_str().map(str::to_owned);
+        if let Some(windows) = row["windows"].as_object() {
+            view.active_utility_by_window_id = windows.iter().map(|(id, utility)| (id.clone(), utility.as_str().map(str::to_owned))).collect();
+        }
+        assert_eq!(crate::play_app::active_control(&view), row["control"].as_str().unwrap(), "{row}");
+        let mut context = retained_context(LowpolyTransient::default(), 19);
+        std::sync::Arc::get_mut(&mut context).unwrap().view_state = Some(std::sync::Arc::new(view));
+        assert_eq!(canvas_paint_enabled(&context), row["ownsPaint"].as_bool().unwrap(), "{row}");
+        assert_eq!(lowpoly_opening_fill(&press, &snapshot, &config, &context).is_some(), row["opensFill"].as_bool().unwrap(), "{row}");
+        let mut context = std::sync::Arc::try_unwrap(context).ok().unwrap();
+        let mut view = std::sync::Arc::try_unwrap(context.view_state.take().unwrap()).ok().unwrap();
+        std::mem::take(&mut view.active_utility_by_window_id).retire_cold();
+        assert!(context.forfeit_unissued());
+    }
+}
+
+#[test]
 fn retained_route_partition_and_publication_are_exact() {
     use semio_framework::{ToolCancellationPolicy, ToolExecutionShape};
 
@@ -348,6 +375,7 @@ fn retained_fill_pays_for_pixel_work_and_exposes_cancellation_boundaries() {
             ArtifactCommandWorkStep::Progress { .. } | ArtifactCommandWorkStep::Replay { .. } => progress_turns += 1,
             ArtifactCommandWorkStep::Pending { .. } => {},
             ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("fill does not export a download"),
+            ArtifactCommandWorkStep::CompleteGenesis => panic!("fill does not create a genesis"),
         }
     }
     let emit = completed.expect("bounded fill completes within its declared extent");

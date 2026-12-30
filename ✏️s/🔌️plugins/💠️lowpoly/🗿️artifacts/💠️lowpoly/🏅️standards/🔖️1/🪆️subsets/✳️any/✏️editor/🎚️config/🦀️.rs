@@ -1,10 +1,10 @@
 //! 🧮️ Lowpoly play app — view state (`LowpolyConfig`) and its patch operations
 //! (`LowpolyConfigMutation`). Absorbs every field that used to live in the old ui crate's
 //! `LowpolyPlayRuntime` app-struct `RefCell` (selection, active object, paint utility/layer, selection
-//! method/mode, hover, world camera, sun, and show-edges) — session-only editor settings round-trip through the config
+//! method/mode, hover, sun, and show-edges) — session-only editor settings round-trip through the config
 //! `ArtifactStore` exactly like document content, with a real `backwards` per
 //! `LowpolyConfigMutation`, mirroring the `shooting_engine::ShootingConfig` pilot. Nested value types
-//! (`LowpolySelection`, the world camera, hover target, sun, paint color) are flattened into scalar
+//! (`LowpolySelection`, hover target, sun, paint color) are flattened into scalar
 //! fields rather than embedded as DSL blocks — `LowpolySelection`/`WorldSunConfig` aren't
 //! `dsl::DslField`-capable today and flattening avoids widening that surface just for this migration.
 
@@ -12,6 +12,10 @@ extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
+
+#[path = "🎥️model-camera/🦀️.rs"]
+mod model_camera;
+pub use model_camera::ModelCamera;
 
 //#region 🧩️Modules
 #[path = "🧬️schema/🦀️.rs"]
@@ -33,8 +37,6 @@ use serde::{Deserialize, Serialize};
 pub struct LowpolyConfig {
     /// 👁️ Was `LowpolyPlayRuntime::active_object_id`.
     pub active_object_id: String,
-    /// 👁️ Was `LowpolyPlayRuntime::paint_utility`.
-    pub paint_utility: String,
     /// 👁️ Was `LowpolyPlayRuntime::active_paint_layer`.
     pub active_paint_layer: u32,
     /// 👁️ Was `LowpolyPlayRuntime::utility_params` (`serde_json::Value`) — carried as canonical JSON
@@ -45,13 +47,6 @@ pub struct LowpolyConfig {
     pub paint_color_g: u8,
     pub paint_color_b: u8,
     pub paint_color_a: u8,
-    /// 🎥️ Was `LowpolyPlayRuntime::world_camera` (`LowpolyWorldCamera`), flattened.
-    #[dsl(coord)]
-    pub world_camera_position: [f64; 3],
-    #[dsl(coord)]
-    pub world_camera_target: [f64; 3],
-    #[dsl(angle = "deg")]
-    pub world_camera_fov: f64,
     /// 👁️ Was `LowpolyPlayRuntime::engagement_input`.
     pub engagement_input: String,
     /// 👁️ Was `LowpolyPlayRuntime::show_edges`.
@@ -125,16 +120,12 @@ impl Default for LowpolyConfig {
     fn default() -> Self {
         Self {
             active_object_id: String::new(),
-            paint_utility: "brush".into(),
             active_paint_layer: 0,
             utility_params_json: default_utility_params_json(),
             paint_color_r: 255,
             paint_color_g: 64,
             paint_color_b: 64,
             paint_color_a: 255,
-            world_camera_position: [18.0, -18.0, 12.0],
-            world_camera_target: [0.0, 0.0, 0.0],
-            world_camera_fov: 45.0,
             engagement_input: String::new(),
             show_edges: true,
             sun_enabled: false,
@@ -170,16 +161,12 @@ store::config_diff! {
     diff: LowpolyConfigDiff,
     fields: {
         active_object_id: String,
-        paint_utility: String,
         active_paint_layer: u32,
         utility_params_json: String,
         paint_color_r: u8,
         paint_color_g: u8,
         paint_color_b: u8,
         paint_color_a: u8,
-        world_camera_position: [f64; 3],
-        world_camera_target: [f64; 3],
-        world_camera_fov: f64,
         engagement_input: String,
         show_edges: bool,
         sun_enabled: bool,
@@ -206,16 +193,12 @@ pub enum LowpolyConfigMutation {
 
     #[dsl(key = "active-object")]
     SetActiveObject(SetActiveObjectEdit),
-    #[dsl(key = "paint-utility")]
-    SetPaintUtility(SetPaintUtilityEdit),
     #[dsl(key = "active-paint-layer")]
     SetActivePaintLayer(SetActivePaintLayerEdit),
     #[dsl(key = "utility-params")]
     SetUtilityParams(SetUtilityParamsEdit),
     #[dsl(key = "paint-color")]
     SetPaintColor(SetPaintColorEdit),
-    #[dsl(key = "world-camera")]
-    SetWorldCamera(SetWorldCameraEdit),
     #[dsl(key = "engagement-input")]
     SetEngagementInput(SetEngagementInputEdit),
     #[dsl(key = "show-edges")]
@@ -229,13 +212,6 @@ pub enum LowpolyConfigMutation {
 #[canonical_json(owner = semio_framework_pack_json)]
 pub struct SetActiveObjectEdit {
     pub object_id: String,
-}
-
-/// 📦️ `SetPaintUtility` payload record — wire-identical to the former named variant.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-pub struct SetPaintUtilityEdit {
-    pub value: String,
 }
 
 /// 📦️ `SetActivePaintLayer` payload record — wire-identical to the former named variant.
@@ -260,17 +236,6 @@ pub struct SetPaintColorEdit {
     pub g: u8,
     pub b: u8,
     pub a: u8,
-}
-
-/// 📦️ `SetWorldCamera` payload record — wire-identical to the former named variant.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree)]
-#[canonical_json(owner = semio_framework_pack_json)]
-pub struct SetWorldCameraEdit {
-    #[dsl(coord)]
-    pub position: [f64; 3],
-    #[dsl(coord)]
-    pub target: [f64; 3],
-    pub fov: f64,
 }
 
 /// 📦️ `SetEngagementInput` payload record — wire-identical to the former named variant.
@@ -379,22 +344,6 @@ impl Mutation<LowpolyConfig> for LowpolyConfigMutation {
         },
         protocol::MutationLeafDescriptor {
             schema_version: 1,
-            owner: "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/⚙️set-paint-utility",
-            semantic_kind: "set-paint-utility",
-            display_name: "Set Paint Utility",
-            emoji: "⚙️",
-            aggregate_variant: "SetPaintUtility",
-            payload_schema: "🧬️schema/🔣️.json",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
             owner: "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/⚙️set-active-paint-layer",
             semantic_kind: "set-active-paint-layer",
             display_name: "Set Active Paint Layer",
@@ -432,22 +381,6 @@ impl Mutation<LowpolyConfig> for LowpolyConfigMutation {
             display_name: "Set Paint Color",
             emoji: "⚙️",
             aggregate_variant: "SetPaintColor",
-            payload_schema: "🧬️schema/🔣️.json",
-            text_opcode: None,
-            binary_tag: None,
-            invertibility: protocol::MutationInvertibility::ExplicitMutation,
-            diff_participation: protocol::MutationDiffParticipation::Detect,
-            outcome_classes: &[protocol::MutationOutcomeClass::Applied],
-            composition: protocol::MutationComposition::Atomic,
-            required_language_surfaces: &[protocol::MutationLanguageSurface::Rust, protocol::MutationLanguageSurface::JsonSchema],
-        },
-        protocol::MutationLeafDescriptor {
-            schema_version: 1,
-            owner: "✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/⚙️set-world-camera",
-            semantic_kind: "set-world-camera",
-            display_name: "Set World Camera",
-            emoji: "⚙️",
-            aggregate_variant: "SetWorldCamera",
             payload_schema: "🧬️schema/🔣️.json",
             text_opcode: None,
             binary_tag: None,
@@ -510,14 +443,12 @@ impl Mutation<LowpolyConfig> for LowpolyConfigMutation {
     fn descriptor(&self) -> &'static protocol::MutationLeafDescriptor {
         match self {
             LowpolyConfigMutation::SetActiveObject(_) => &Self::DESCRIPTORS[0],
-            LowpolyConfigMutation::SetPaintUtility(_) => &Self::DESCRIPTORS[1],
-            LowpolyConfigMutation::SetActivePaintLayer(_) => &Self::DESCRIPTORS[2],
-            LowpolyConfigMutation::SetUtilityParams(_) => &Self::DESCRIPTORS[3],
-            LowpolyConfigMutation::SetPaintColor(_) => &Self::DESCRIPTORS[4],
-            LowpolyConfigMutation::SetWorldCamera(_) => &Self::DESCRIPTORS[5],
-            LowpolyConfigMutation::SetEngagementInput(_) => &Self::DESCRIPTORS[6],
-            LowpolyConfigMutation::SetShowEdges(_) => &Self::DESCRIPTORS[7],
-            LowpolyConfigMutation::SetSun(_) => &Self::DESCRIPTORS[8],
+            LowpolyConfigMutation::SetActivePaintLayer(_) => &Self::DESCRIPTORS[1],
+            LowpolyConfigMutation::SetUtilityParams(_) => &Self::DESCRIPTORS[2],
+            LowpolyConfigMutation::SetPaintColor(_) => &Self::DESCRIPTORS[3],
+            LowpolyConfigMutation::SetEngagementInput(_) => &Self::DESCRIPTORS[4],
+            LowpolyConfigMutation::SetShowEdges(_) => &Self::DESCRIPTORS[5],
+            LowpolyConfigMutation::SetSun(_) => &Self::DESCRIPTORS[6],
         }
     }
 }
@@ -528,11 +459,9 @@ impl protocol::ColdMutation<LowpolyConfig> for LowpolyConfigMutation {
     fn diff(&self, _base: &LowpolyConfig) -> protocol::MutationOutcome<LowpolyConfigDiff> {
         protocol::MutationOutcome::new(match self {
             LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id }) => LowpolyConfigDiff { active_object_id: Some(object_id.clone()), ..Default::default() },
-            LowpolyConfigMutation::SetPaintUtility(SetPaintUtilityEdit { value }) => LowpolyConfigDiff { paint_utility: Some(value.clone()), ..Default::default() },
             LowpolyConfigMutation::SetActivePaintLayer(SetActivePaintLayerEdit { value }) => LowpolyConfigDiff { active_paint_layer: Some(*value), ..Default::default() },
             LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json }) => LowpolyConfigDiff { utility_params_json: Some(json.clone()), ..Default::default() },
             LowpolyConfigMutation::SetPaintColor(SetPaintColorEdit { r, g, b, a }) => LowpolyConfigDiff { paint_color_r: Some(*r), paint_color_g: Some(*g), paint_color_b: Some(*b), paint_color_a: Some(*a), ..Default::default() },
-            LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position, target, fov }) => LowpolyConfigDiff { world_camera_position: Some(*position), world_camera_target: Some(*target), world_camera_fov: Some(*fov), ..Default::default() },
             LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value }) => LowpolyConfigDiff { engagement_input: Some(value.clone()), ..Default::default() },
             LowpolyConfigMutation::SetShowEdges(SetShowEdgesEdit { value }) => LowpolyConfigDiff { show_edges: Some(*value), ..Default::default() },
             LowpolyConfigMutation::SetSun(SetSunEdit { enabled, azimuth, elevation, intensity, color }) => LowpolyConfigDiff {
@@ -548,11 +477,9 @@ impl protocol::ColdMutation<LowpolyConfig> for LowpolyConfigMutation {
     fn inverse(&self, base: &LowpolyConfig) -> Result<Vec<Self>, semio_framework_value::ValueError> {
         Ok(vec![match self {
             LowpolyConfigMutation::SetActiveObject(_) => LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id: base.active_object_id.clone() }),
-            LowpolyConfigMutation::SetPaintUtility(_) => LowpolyConfigMutation::SetPaintUtility(SetPaintUtilityEdit { value: base.paint_utility.clone() }),
             LowpolyConfigMutation::SetActivePaintLayer(_) => LowpolyConfigMutation::SetActivePaintLayer(SetActivePaintLayerEdit { value: base.active_paint_layer }),
             LowpolyConfigMutation::SetUtilityParams(_) => LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: base.utility_params_json.clone() }),
             LowpolyConfigMutation::SetPaintColor(_) => LowpolyConfigMutation::SetPaintColor(SetPaintColorEdit { r: base.paint_color_r, g: base.paint_color_g, b: base.paint_color_b, a: base.paint_color_a }),
-            LowpolyConfigMutation::SetWorldCamera(_) => LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position: base.world_camera_position, target: base.world_camera_target, fov: base.world_camera_fov }),
             LowpolyConfigMutation::SetEngagementInput(_) => LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value: base.engagement_input.clone() }),
             LowpolyConfigMutation::SetShowEdges(_) => LowpolyConfigMutation::SetShowEdges(SetShowEdgesEdit { value: base.show_edges }),
             LowpolyConfigMutation::SetSun(_) => LowpolyConfigMutation::SetSun(SetSunEdit { enabled: base.sun_enabled,

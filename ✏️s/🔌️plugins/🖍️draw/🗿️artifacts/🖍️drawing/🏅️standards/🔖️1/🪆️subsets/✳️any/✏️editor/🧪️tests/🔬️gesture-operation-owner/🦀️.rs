@@ -148,8 +148,8 @@ fn drawing_gesture_owner_closes_under_the_framework_page_grant() {
 
 #[test]
 fn drawing_retained_decoder_is_incremental_exact_and_fail_closed() {
-    let pointer_move = wire(&DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, samples: Vec::new() }));
-    let pointer_up = wire(&DrawingCommand::CanvasPointerUp(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_up::CanvasPointerUp { alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, shift: false, ctrl: false, meta: false, cancelled: false }));
+    let pointer_move = wire(&DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, samples: Vec::new() }));
+    let pointer_up = wire(&DrawingCommand::CanvasPointerUp(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false,  x: 1.0, y: 2.0, width: 10.0, height: 10.0, shift: false, ctrl: false, meta: false, cancelled: false }));
     assert!(decode_retained("canvasPointerMove", &pointer_move));
     assert!(decode_retained("canvasEscape", &wire(&DrawingCommand::CanvasEscape(semio_s_artifact_draw_drawing_editor_tool::canvas_escape::CanvasEscape {}))));
     assert!(!decode_retained("canvasPointerMove", &pointer_up), "a variant swap rejects");
@@ -165,16 +165,16 @@ fn drawing_preview_drops_a_resting_gesture_while_a_live_one_outlives_another_aut
     let operation = key(9, 4);
     assert!(owner.operations.admit(operation, DrawingGestureOperationOwner::new(DRAWING_DEFAULT_UTILITY, "")).is_ok());
     let source=SceneIdentity{instance:1,base:11,generation:4,revision:[1;32]};
-    owner.active = Some((operation, source));
-    assert!(owner.preview_projection(SceneIdentity{revision:[2;32],..source}, "selectDirect").is_none());
-    assert!(owner.active.is_none());
+    owner.windows.slots[0].active = Some((operation, source));
+    assert!(owner.preview_projection(SceneIdentity{revision:[2;32],..source}, None, "selectDirect", false).is_none());
+    assert!(owner.windows.slots[0].active.is_none());
     let remote=key(10, 4);
     assert!(owner.operations.admit(remote, DrawingGestureOperationOwner::new(DRAWING_DEFAULT_UTILITY, "")).is_ok());
-    owner.active = Some((remote, source));
+    owner.windows.slots[0].active = Some((remote, source));
     assert!(owner.carries_over(remote, source, SceneIdentity{revision:[2;32],base:12,..source}), "another author's change keeps the gesture");
     assert!(!owner.carries_over(remote, source, SceneIdentity{instance:2,..source}), "another app instance never inherits it");
     owner.operations.cancel(remote);
-    owner.active = None;
+    owner.windows.slots[0].active = None;
     for _ in 0..128 {
         if owner.operations.is_empty() {
             break;
@@ -190,7 +190,7 @@ fn mounted_vector_gesture_preview_requires_all_captured_full_width_source_lanes(
  let cases:serde_json::Value=serde_json::from_str(fixture_text!("../../../../../🧪️tests/🧫️fixtures/🎬️scene/🪪️identity/🔣️.json")).unwrap();
  let decode=|value:&serde_json::Value|SceneIdentity{instance:u32::try_from(value["instance"].as_u64().unwrap()).unwrap(),base:semio_s_artifact_draw_drawing_scene::identity::parse_scene_identity_u64(value["base"].as_str().unwrap()).unwrap(),generation:semio_s_artifact_draw_drawing_scene::identity::parse_scene_identity_u64(value["generation"].as_str().unwrap()).unwrap(),revision:value["revision"].as_array().unwrap().iter().map(|byte|u8::try_from(byte.as_u64().unwrap()).unwrap()).collect::<Vec<_>>().try_into().unwrap()};
  for row in cases.as_array().unwrap(){let captured=decode(&row["captured"]);let live=decode(&row["live"]);let mut owner=DrawingInstanceOperationOwner::new();let operation=key(901,captured.generation);let mut gesture=DrawingGestureOperationOwner::new("selectDirect","");let document=semio_s_artifact_draw_drawing_model::default_drawing_document("empty",None);
-  gesture.session.as_mut().unwrap().point_query=Some(canvas_pointer_down::DrawingPointQuery::new("canvasPointerDown",canvas_pointer_down::TracePointerJob::new_query(&document,[0.0,0.0],0.0,false),false,"replace".into(),false));assert!(owner.operations.admit(operation,gesture).is_ok());owner.active=Some((operation,captured));let expected=row["matches"].as_bool().unwrap();assert_eq!(owner.preview_projection(live,"selectDirect").is_some(),expected,"{}",row["name"]);assert_eq!(owner.active.is_some(),expected);owner.operations.cancel(operation);owner.active=None;drain(&mut owner.operations);
+  gesture.session.as_mut().unwrap().point_query=Some(canvas_pointer_down::DrawingPointQuery::new("canvasPointerDown",canvas_pointer_down::TracePointerJob::new_query(&document,[0.0,0.0],0.0,false),false,"replace".into(),false));assert!(owner.operations.admit(operation,gesture).is_ok());owner.windows.slots[0].active=Some((operation,captured));let expected=row["matches"].as_bool().unwrap();assert_eq!(owner.preview_projection(live,None,"selectDirect",false).is_some(),expected,"{}",row["name"]);assert_eq!(owner.windows.slots[0].active.is_some(),expected);owner.operations.cancel(operation);owner.windows.slots[0].active=None;drain(&mut owner.operations);
  }
 }
 
@@ -298,12 +298,12 @@ fn drawing_gesture_only_a_hover_of_an_older_revision_is_superseded() {
     assert!(caller.turn(grant(32, DRAWING_GESTURE_RETAINED_BYTES), |cx| Ok(owner.admit_live(live, "shapeRect", "law", cx))).unwrap().expect("the session is admitted"));
     let newer = SceneIdentity { instance: 1, base: 9, generation: 5, revision: [5; 32] };
     let older = SceneIdentity { instance: 1, base: 8, generation: 4, revision: [4; 32] };
-    owner.active = Some((live, newer));
-    let moved = DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
-    assert!(owner.hover_is_superseded(&moved, older), "a hover of the older revision has nothing left to say");
-    assert!(!owner.hover_is_superseded(&moved, newer), "a hover of the current revision is answered");
+    owner.windows.slots[0].active = Some((live, newer));
+    let moved = DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: false, space: false, shift: false, alt: false, x: 320.0, y: 420.0, width: 1000.0, height: 800.0, samples: Vec::new() });
+    assert!(owner.hover_is_superseded(&moved, older, None), "a hover of the older revision has nothing left to say");
+    assert!(!owner.hover_is_superseded(&moved, newer, None), "a hover of the current revision is answered");
     owner.operations.get_mut(live).and_then(|held| held.session.as_mut()).expect("the live session").press(canvas_pointer_down::DrawingPointer { utility: "shapeRect".into(), world: [10.0, 10.0], shift: false, alt: false, ctrl: false, meta: false }).expect("a shape press");
-    assert!(!owner.hover_is_superseded(&moved, older), "a move of a drag in flight is never dropped");
+    assert!(!owner.hover_is_superseded(&moved, older, None), "a move of a drag in flight is never dropped");
     owner.operations.cancel(live);
     drain(&mut owner.operations);
     caller.retire_exact();
@@ -333,4 +333,145 @@ fn drawing_gesture_admission_yields_while_the_predecessor_is_still_retiring() {
     owner.operations.cancel(second);
     drain(&mut owner.operations);
     caller.retire_exact();
+}
+
+#[test]
+fn full_freehand_world_batch_fits_the_retained_wire_budget() {
+    let samples = (0..256).map(|i| [i as f64, (i as f64) / 2.0]).collect::<Vec<_>>();
+    let command = DrawingCommand::CanvasPointerMove(semio_s_artifact_draw_drawing_editor_tool::canvas_pointer_move::CanvasPointerMove { world_x: Some(255.0), world_y: Some(127.5), world_samples: samples.clone(), pressure: Some(0.5), pressures: vec![0.5; 256], ctrl: false, meta: false, space: false, shift: false, alt: false, x: 255.0, y: 127.5, width: 800.0, height: 600.0, samples });
+    let encoded = wire(&command);
+    assert!(encoded.len() <= DRAWING_GESTURE_RAW_BYTES, "{} bytes exceed the retained budget", encoded.len());
+    assert!(decode_retained("canvasPointerMove", &encoded));
+}
+
+/// 🪟️ Two windows retain separate live gestures and local drafts when one is cancelled.
+#[test]
+fn drawing_gestures_and_drafts_remain_owned_by_their_windows() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-owners.json")).unwrap();
+    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    for (id, kind) in [("left", "drawing-composite"), ("right", "drawing-composite"), ("side", "drawing-layers")] { view.window_instances.push(semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: kind.into() }); }
+    for row in fixture["addresses"].as_array().unwrap() {
+        view.window_id = row["window"].as_str().map(str::to_string);
+        assert_eq!(semio_s_artifact_draw_drawing_editor::DrawingGestureWindows::canvas_window_id(&view), row["expected"].as_str());
+    }
+    for generation in [Generation(0), Generation(1), Generation(u64::MAX)] {
+        for slot in 0..64 {
+            let key = semio_s_artifact_draw_drawing_editor::DrawingGestureWindows::operation_key(slot, generation);
+            assert_eq!(((key.operation.0 ^ key.generation.0.rotate_left(17)) as usize) % 64, slot);
+        }
+    }
+    let mut owner = DrawingInstanceOperationOwner::new();
+    let source = SceneIdentity { instance: 73, base: 1, generation: 1, revision: [4; 32] };
+    let document = semio_s_artifact_draw_drawing_model::default_drawing_document("window-test", None);
+    for row in fixture["windows"].as_array().unwrap() {
+        let id = row["id"].as_str().unwrap();
+        let index = row["slot"].as_u64().unwrap() as usize;
+        let utility = row["utility"].as_str().unwrap();
+        assert_eq!(owner.windows.reserve(Some(id), &owner.operations), Some(index));
+        let operation = key(index as u64, 1);
+        let mut gesture = DrawingGestureOperationOwner::new(utility, "");
+        let session = gesture.session.as_mut().unwrap();
+        session.window_id = Some(id.into());
+        session.pending_retry = Some((1, Vec::new()));
+        assert!(session.has_live_gesture());
+        session.pending_retry = None;
+        session.point_query = Some(canvas_pointer_down::DrawingPointQuery::new("canvasPointerDown", canvas_pointer_down::TracePointerJob::new_query(&document, [0.0, 0.0], 0.0, false), false, "replace".into(), false));
+        assert!(owner.operations.admit(operation, gesture).is_ok());
+        owner.windows.slots[index].active = Some((operation, source));
+        canvas_pointer_down::keep_open_draft(73, Some(id), "window-test", Some(utility));
+        canvas_pointer_down::keep_held_nudge(73, Some(id), "window-test", Some(canvas_pointer_down::HeldNudge { total: [index as f64 + 1.0, 0.0], ..Default::default() }));
+    }
+    let left = fixture["cancel"].as_str().unwrap();
+    let right = fixture["survivor"].as_str().unwrap();
+    assert!(owner.preview_projection(source, Some(left), "pen", false).is_some());
+    assert!(owner.preview_projection(source, Some(right), "pen", false).is_some());
+    assert!(owner.preview_projection(source, Some(right), "selectDirect", true).is_some());
+    let left_slot = owner.windows.find(Some(left), &owner.operations).unwrap();
+    let left_key = owner.windows.slots[left_slot].active.unwrap().0;
+    let right_slot = owner.windows.find(Some(right), &owner.operations).unwrap();
+    let right_key = owner.windows.slots[right_slot].active.unwrap().0;
+    owner.windows.slots[right_slot].waiting = Some((right_key, Some(9), 1));
+    owner.operations.get_mut(left_key).unwrap().session.as_mut().unwrap().pending_retry = Some((2, vec!["selected".into()]));
+    assert!(owner.operations.get(right_key).unwrap().session.as_ref().unwrap().pending_retry.is_none());
+    semio_plugin::ArtifactInstanceOperationOwner::retire_window(&mut owner, 74, left);
+    assert!(owner.windows.find(Some(left), &owner.operations).is_some());
+    semio_plugin::ArtifactInstanceOperationOwner::retire_window(&mut owner, 73, left);
+    assert!(owner.operations.get(left_key).is_none());
+    assert!(owner.windows.find(Some(left), &owner.operations).is_none());
+    assert!(owner.windows.slots[right_slot].waiting.is_some());
+    assert!(owner.preview_projection(source, Some(right), "pen", false).is_some());
+    assert!(canvas_pointer_down::draft_is_open(73, Some(right), "window-test", "pen"));
+    assert!(!canvas_pointer_down::draft_is_open(73, Some(left), "window-test", "pen"));
+    assert_eq!(canvas_pointer_down::held_nudge(73, Some(right), "window-test").unwrap().0.total, [2.0, 0.0]);
+    assert!(canvas_pointer_down::held_nudge(73, Some(left), "window-test").is_none());
+    canvas_pointer_down::keep_open_draft(73, Some(right), "window-test", None);
+    canvas_pointer_down::keep_held_nudge(73, Some(right), "window-test", None);
+    let right_slot = owner.windows.find(Some(right), &owner.operations).unwrap();
+    let right_key = owner.windows.slots[right_slot].active.unwrap().0;
+    owner.operations.cancel(right_key);
+    owner.windows.forget(right_key);
+    drain(&mut owner.operations);
+}
+
+/// 🪑️ A genuinely free bucket takes priority over a cancelled predecessor.
+#[test]
+fn gesture_window_prefers_free_bucket_to_closing() {
+    let mut owner = DrawingInstanceOperationOwner::new();
+    let source = SceneIdentity { instance: 73, base: 1, generation: 1, revision: [4; 32] };
+    let slot = owner.windows.reserve(Some("old"), &owner.operations).unwrap();
+    let operation = semio_s_artifact_draw_drawing_editor::DrawingGestureWindows::operation_key(slot, Generation(7));
+    let mut gesture = DrawingGestureOperationOwner::new("pen", "");
+    gesture.session.as_mut().unwrap().window_id = Some("old".into());
+    assert!(owner.operations.admit(operation, gesture).is_ok());
+    owner.windows.slots[slot].active = Some((operation, source));
+    owner.operations.cancel(operation);
+    owner.windows.forget(operation);
+    assert_eq!(owner.windows.reserve(Some("new"), &owner.operations), Some(1));
+    drain(&mut owner.operations);
+}
+
+/// 🧱️ Saturation and cancellation keep exact operation generations and pane ownership isolated.
+#[test]
+fn gesture_window_saturation_and_exact_forget() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("window-owners.json")).unwrap();
+    let capacity = fixture["capacity"].as_u64().unwrap() as usize;
+    let mut owner = DrawingInstanceOperationOwner::new();
+    let source = SceneIdentity { instance: 73, base: 1, generation: 1, revision: [4; 32] };
+    for index in 0..capacity {
+        let id = format!("pane-{index}");
+        let slot = owner.windows.reserve(Some(&id), &owner.operations).unwrap();
+        let operation = semio_s_artifact_draw_drawing_editor::DrawingGestureWindows::operation_key(slot, Generation(7));
+        let mut gesture = DrawingGestureOperationOwner::new("pen", "");
+        gesture.session.as_mut().unwrap().window_id = Some(id);
+        assert!(owner.operations.admit(operation, gesture).is_ok());
+        owner.windows.slots[slot].active = Some((operation, source));
+    }
+    assert!(owner.windows.reserve(Some("overflow"), &owner.operations).is_none());
+    let slot = owner.windows.find(Some("pane-0"), &owner.operations).unwrap();
+    let original = owner.windows.slots[slot].active.unwrap().0;
+    let other_generation = semio_s_artifact_draw_drawing_editor::DrawingGestureWindows::operation_key(slot, Generation(8));
+    owner.windows.forget(other_generation);
+    assert_eq!(owner.windows.find(Some("pane-0"), &owner.operations), Some(slot));
+    assert!(!owner.operations.is_closing(original));
+    owner.operations.cancel(original);
+    assert!(owner.operations.is_closing(original));
+    assert!(!owner.operations.is_closing(other_generation));
+    owner.windows.forget(original);
+    assert!(owner.windows.find(Some("pane-0"), &owner.operations).is_none());
+    assert_eq!(owner.windows.reserve(Some("replacement"), &owner.operations), Some(slot));
+    assert!(owner.windows.find(Some("pane-1"), &owner.operations).is_some());
+    for slot in 0..capacity { if let Some((key, _)) = owner.windows.slots[slot].active { owner.operations.cancel(key); owner.windows.forget(key); } }
+    drain(&mut owner.operations);
+    assert!(!owner.operations.is_closing(original));
+}
+
+/// 🛠️ Only a live app-wide authoring tool continues after the shared tool register clears.
+#[test]
+fn only_authoring_tools_continue_unarmed() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("unarmed-continuation.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut session = canvas_pointer_down::DrawingSession::new(row["utility"].as_str().unwrap(), "");
+        if row["live"].as_bool().unwrap() { session.pending_retry = Some((1, Vec::new())); }
+        assert_eq!(session.continues_unarmed_tool(), row["continues"].as_bool().unwrap());
+    }
 }

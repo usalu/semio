@@ -1,0 +1,17 @@
+# 🔎 Handoff audit, 29 December 2026
+
+Read-only inspection; no browser, builds or test runs. The handoff and release report describe 17b as present in the Pages checkout, not tested there on first visit or upgrade, and list five known defects. The current source and build 18 are distinct; neither is established as production ready by those reports.
+
+## Exact checkout comparison
+
+Compared regular files recursively excluding `.git` in `/Users/ueli/Documents/bim.semio-tech.com` and `/Users/ueli/.frz/site-1228-i` with SHA-256. The frozen tree contains 1,356 files, all present in the checkout; 1,355 match byte for byte and `storage-worker.js` differs. Frozen: 49,456 bytes, SHA-256 `9a206440727356c051d4bac5a7ee1281dd844cb80ea5667f6458f8ad437a5ca8`; checkout: 81,796 bytes, SHA-256 `913e3f3bc31d5adbce88c02b9e2651cd53adb16ff9e59462ef4b47f70314cf54`. Checkout additionally contains 1,345 regular files including CNAME, README and prior hashed asset trees. Thus this is not an exact frozen 17b tree, and behavior cannot be inferred solely from its frozen test results.
+
+Read-only `git --no-optional-locks status --short --untracked-files=all` in the Pages checkout reported five modified tracked files (`404.html`, `index.html`, `release.json`, `storage-worker.js`, `🌐️.html`) and 1,345 untracked files. This is local unpublished work; this check does not establish remote deployment status. The checkout must not be modified by a smoke test.
+
+## Existing harness and limitations
+
+All paths below are relative to this ticket. `site/first-visit.mjs` accepts a URL and output folder; `site/boot-1228.mjs` accepts rounds and URL(s), uses a fresh browser context per round and tests cold then warm load. `site/gate-1228.sh <url> <output>` calls first visit, drawing, keyboard, race, service-worker-less and upgrade checks, with `FIRST` and `SECOND` deploy folders. It writes logs/output under its output folder, hardcodes a macOS Bun cache lookup, runs Chrome with Metal, and prints individual exit codes but does not propagate them as a gate failure. Inspect logs individually.
+
+`site/upgrade.mjs <first deploy folder> <second deploy folder> <work folder> [en,de]` runs a persistent isolated profile on localhost port 6363 through `pages-server.mjs`, symlinks `work/current` first to the first tree and then the second, draws and reloads a wall, checks either survival or retained download, continued drawing, request and console errors. The real checkout can be the second folder; use a separate ticket-generated work directory and a suitable old deployment as first. It removes profiles and symlink inside work and writes logs/screenshots there, so never use the checkout as work. It uses Chrome/Metal, Bun, and a fixed port; its kept-download assertion compares size only, not bytes. No such test was run in this audit.
+
+`site/fields-1228.mjs`, `repro-open-file-1228.mjs`, and the 1229 scripts including `clipboard-twice-1229.mjs`, `repro-escape-drops-walls-1229.mjs`, `large-1229.mjs`, `many-edits-1229.mjs`, `new-parts-1229.mjs`, and `rooms-compare-1229.mjs` target a served URL via `BASE`; 1229 helpers write under ticket `🗑️generated/acc1229`. Serve the real checkout read-only at a local URL and set `BASE` explicitly. These are targeted regressions, not evidence of a passed release gate. `rooms-compare` requires separate collection from both deployments before diffing. Browser storage and output artifacts change, but the site folder need not.

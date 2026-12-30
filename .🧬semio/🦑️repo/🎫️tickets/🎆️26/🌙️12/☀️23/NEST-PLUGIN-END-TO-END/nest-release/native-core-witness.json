@@ -1,0 +1,8 @@
+[
+  {"case":"matching","allowed":true},
+  {"case":"optimized-hash","allowed":false},
+  {"case":"missing-core","allowed":false},
+  {"case":"duplicate-core","allowed":false},
+  {"case":"other-component","allowed":true},
+  {"case":"wrong-variant","allowed":false}
+]

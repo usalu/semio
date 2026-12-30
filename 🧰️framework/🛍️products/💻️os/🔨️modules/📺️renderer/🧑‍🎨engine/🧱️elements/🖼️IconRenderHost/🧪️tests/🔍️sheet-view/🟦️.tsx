@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import { act, cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
 import { configureHostPorts, uiI18n } from "@semio-tech/ui-react";
 import { Matrix3, Vector2 } from "three";
 import { afterEach, expect, it } from "vitest";
+import { DrawingSheetView, type SheetFrame } from "../../🔍️sheet-view/🟦️.tsx";
 import { IconRenderHost } from "../../🟦️.tsx";
 import { opaqueSheetColor, rasterTooCoarse, sheetCamera, sheetCommand, sheetKeyCommand, sheetPercent, sheetPlacement, type SheetCommand, type SheetView } from "../../🔍️sheet-view/🧮️math/🟦️.ts";
 import fixture from "../🧫️fixtures/🔍️sheet-view/🔣️.json";
@@ -116,12 +117,58 @@ it("re-renders a large raster shot at full size only once the screen outgrows th
     image.dispatchEvent(new Event("load"));
     await new Promise((resolve) => setTimeout(resolve, 250));
     expect(options).toEqual([{ rasterPreview: true }]);
-    fireEvent.click(view.getByRole("button", { name: "Actual size (100 %)" }));
+    fireEvent.click(view.getByRole("button", { name: "100 %, actual size" }));
     await waitFor(() => expect(image.getAttribute("src")).toBe("data:image/png;base64,ZnVsbA=="));
     expect(options).toEqual([{ rasterPreview: true }, undefined]);
   } finally {
     cleanup();
     restore();
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
+  }
+});
+
+
+it("restores the sheet when an active pointer is cancelled or Escape is pressed", async () => {
+  await uiI18n.changeLanguage("en");
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 432 });
+  Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 332 });
+  let frame: SheetFrame | undefined;
+  try {
+    const view = render(<DrawingSheetView sheet={{ width: 800, height: 400 }} sheetKey="cancel" color="#fff">{value => { frame = value; return null; }}</DrawingSheetView>);
+    const surface = view.getByRole("group", { name: "Drawing preview" });
+    const initial = frame!.placement!.left;
+    fireEvent.pointerDown(surface, { pointerId: 1, button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 1, clientX: 120, clientY: 100 });
+    expect(frame!.placement!.left).toBe(initial + 20);
+    fireEvent.pointerCancel(surface, { pointerId: 1 });
+    expect(frame!.placement!.left).toBe(initial);
+    fireEvent.pointerDown(surface, { pointerId: 2, button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 2, clientX: 120, clientY: 100 });
+    fireEvent.keyDown(surface, { key: "Escape" });
+    expect(frame!.placement!.left).toBe(initial);
+    fireEvent.pointerDown(surface, { pointerId: 3, button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 3, clientX: 120, clientY: 100 });
+    fireEvent.pointerCancel(surface, { pointerId: 99 });
+    expect(frame!.placement!.left).toBe(initial + 20);
+    fireEvent.pointerUp(surface, { pointerId: 3 });
+    act(() => { surface.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: 3 })); });
+    expect(frame!.placement!.left).toBe(initial + 20);
+    fireEvent.pointerDown(surface, { pointerId: 4, button: 0, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 4, clientX: 130, clientY: 100 });
+    act(() => { surface.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: 4 })); });
+    expect(frame!.placement!.left).toBe(initial + 20);
+    const beforePinch = frame!.placement!;
+    fireEvent.pointerDown(surface, { pointerId: 5, button: 0, pointerType: "touch", clientX: 100, clientY: 100 });
+    fireEvent.pointerDown(surface, { pointerId: 6, button: 0, pointerType: "touch", clientX: 200, clientY: 100 });
+    fireEvent.pointerMove(surface, { pointerId: 6, pointerType: "touch", clientX: 250, clientY: 100 });
+    expect(frame!.placement!.width).toBeGreaterThan(beforePinch.width);
+    fireEvent.pointerCancel(surface, { pointerId: 6, pointerType: "touch" });
+    expect(frame!.placement).toEqual(beforePinch);
+    fireEvent.pointerMove(surface, { pointerId: 5, pointerType: "touch", clientX: 150, clientY: 100 });
+    expect(frame!.placement).toEqual(beforePinch);
+  } finally {
+    cleanup();
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
     delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientHeight;
   }

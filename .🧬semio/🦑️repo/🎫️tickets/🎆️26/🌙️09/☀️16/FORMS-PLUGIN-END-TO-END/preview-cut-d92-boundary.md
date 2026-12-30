@@ -1,0 +1,5 @@
+# Active Forms cut d92e02334fea
+
+Read-only comparison for active owner 20261228T062845953Z-45529-i7532r against prior cut 0ff3fab6311d. Ten scoped ISO/model/XML, workbook cursor, cell text and calculation join source files have identical SHA-256 digests between cuts (20261228T063314731Z-58331-q2phfo). The active cut explicitly contains the ISO enum and owner, direct/cached XML writes, the cursor accessor and relationship method, nested Rust-2021 conditional and join's explicit lifetime capture (20261228T063323655Z-58665-plev1r). Identical files do not establish native correctness.
+
+The active cut's 25 selected XLSX Wasip2 closures produced zero source-boundary findings (20261228T063327773Z-58881-fb7igz); model is 260116/262144 bytes and 4509/4608 active lines. Store engine with Wasip2 + replay-census and component cfg measured 12 files, 261360 bytes, 3574 lines (20261228T063348815Z-59689-ni8m1x). All 12 selected store paths and digests exactly match the prior cut (20261228T063413151Z-61060-ba5spu). No compiler, product edit or process action was performed; actual guest compilation remains authoritative.

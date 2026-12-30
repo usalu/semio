@@ -1,0 +1,9 @@
+# Scaled PNG and JPEG packed-browser gate
+
+The optional scenario **Scaled PNG and JPEG exports** uses the actual File menu, image picker and staged action controls. It imports the neutral four-quadrant RGBA fixture into a cleared 512 × 512 document. PNG uses 50% and hard pixel edges; JPEG uses width 256, hard pixel edges, quality 100 and background #204060. Sharp decodes each real download. The oracle checks format and 256 × 256 dimensions, every PNG alpha pixel, color samples from all quadrants, JPEG opacity and independently calculated compositing against the background with a bounded lossy tolerance. The sample checks catch a blank image even when full-image averages would hide the missing source.
+
+Fixture and schema are in site/raster-scaled-export-fixture.json and site/raster-scaled-export-fixture.schema.json; driver and oracle are site/raster-scaled-export-gate.ts and site/raster-scaled-export-oracle.ts. The scenario is registered only with RASTER_SCALED_EXPORT=1; existing default coverage is unchanged. With a current packed site and sufficient memory, run:
+
+    RASTER_SCALED_EXPORT=1 RASTER_SCENARIOS='^Scaled PNG and JPEG exports$' repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/RASTER-PLUGIN-END-TO-END/site/raster-release-browser.ts /absolute/path/to/packed/site
+
+The focused offline fixture/oracle test passed: 3 tests, 9 expectations, run 20261229T152110709Z-46774-88o6s1. It validates the schema with Ajv, independently constructs PNG/JPEG via Sharp, and rejects incorrect dimensions, transparency, background and blank content. Initial test-first run 20261229T151928371Z-42826-ud7vit failed on the missing oracle, as expected. No browser, build or download was launched. Actual packed staged-control behavior and output remain unverified until the candidate is available and the scenario runs; the gate must remain opt-in until then.

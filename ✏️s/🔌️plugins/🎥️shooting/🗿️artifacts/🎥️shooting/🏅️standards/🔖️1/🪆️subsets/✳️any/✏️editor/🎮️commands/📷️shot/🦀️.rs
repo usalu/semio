@@ -21,6 +21,7 @@ use crate::mutations::set_active_shot::SetActiveShot as SetActiveShotMutation;
 use crate::mutations::set_shot_auto_fit::SetShotAutoFit;
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
 use crate::editor::shooting::transient::{layers_token, ShootingModelLayers};
+use crate::standards::v1::subsets::any::io::text::snapshot::{shooting_shot_assets, ShootingShotModel};
 use crate::{ShootingAsset, ShootingSection, ShootingShot};
 use semio_framework_pack_json::json;
 use semio_framework_pack_json::Value;
@@ -149,6 +150,21 @@ pub fn asset_world_bounds(local: [f64; 6], asset: &ShootingAsset) -> [f64; 6] {
     bounds
 }
 
+/// 🧱️ World bounds of every source in one shot, once their hosted bounds are available.
+fn shot_model_bounds(snapshot: &crate::ShootingSnapshot, shot: &ShootingShot, models: &[ShootingModelLayers]) -> Option<[f64; 6]> {
+    let bounds_for = |ShootingShotModel { asset, .. }: ShootingShotModel<'_>| {
+        let token = layers_token(&asset.url);
+        let local = models.iter().find(|model| model.token == token)?.bounds?;
+        Some(asset_world_bounds(local, asset))
+    };
+    let mut assets = shooting_shot_assets(snapshot, shot)?.into_iter().filter(|source| source.role != Some("cutter"));
+    let first = bounds_for(assets.next()?)?;
+    assets.try_fold(first, |bounds, source| {
+        let local = bounds_for(source)?;
+        Some(std::array::from_fn(|axis| if axis < 3 { bounds[axis].min(local[axis]) } else { bounds[axis].max(local[axis]) }))
+    })
+}
+
 /// ✂️ The plane of a preset in a model of world box `bounds`: a plan `height` above its lowest point, a vertical cut through its centre.
 pub fn section_preset(preset: &str, bounds: [f64; 6], height: f64) -> Option<([f64; 3], [f64; 3])> {
     let normal = section_preset_normal(preset)?;
@@ -186,16 +202,6 @@ pub fn section_mutations(shot: &ShootingShot, field: &str, raw: &str) -> Option<
         }
         Ok(vec![ShootingMutation::SetShotSection(SetShotSectionMutation { id: shot.id.clone(), section: Some(section) })])
     })())
-}
-
-/// 🆔️ A generated id no row in `taken` uses yet.
-pub(crate) fn fresh_id<'a>(prefix: &str, taken: impl Iterator<Item = &'a str> + Clone) -> String {
-    loop {
-        let id = crate::next_shooting_id(prefix);
-        if !taken.clone().any(|used| used == id) {
-            return id;
-        }
-    }
 }
 
 fn selection(shot_ids: Vec<String>) -> ShootingConfigMutation {
@@ -321,6 +327,7 @@ pub mod patch_shots {
             "color" => mapping.color = optional,
             "fillColor" => mapping.fill_color = optional,
             "width" => mapping.width = match optional { Some(width) => Some(width.trim().parse().ok()?), None => None },
+            "opacity" => mapping.opacity = match optional { Some(opacity) => Some(opacity.trim().parse().ok()?), None => None },
             "visible" => mapping.visible = value.parse().ok()?,
             _ => return None,
         }
@@ -411,6 +418,65 @@ pub mod patch_shots {
         PatchShotCamera::valid_camera(camera)
     }
 
+    fn patch_sources(snapshot: &crate::ShootingSnapshot, shot: &ShootingShot, field: &str, value: &str) -> Result<Option<Vec<crate::ShootingShotSource>>, Fault> {
+        let invalid = || invalid_value(field, value);
+        let active = || crate::active_asset(snapshot).into_iter().map(|asset| crate::ShootingShotSource { asset_id: asset.id.clone(), opacity: None, role: None }).collect();
+        if field == "sourceMode" {
+            return match value {
+                "active" => Ok(None),
+                "selection" => Ok(Some(shot.sources.clone().unwrap_or_else(active))),
+                _ => Err(invalid()),
+            };
+        }
+        let (property, asset_id) = field.strip_prefix("source:").and_then(|field| field.split_once(':')).ok_or_else(invalid)?;
+        if !snapshot.assets.iter().any(|asset| asset.id == asset_id) {
+            return Err(invalid());
+        }
+        let mut sources = shot.sources.clone().unwrap_or_else(active);
+        let index = sources.iter().position(|source| source.asset_id == asset_id);
+        match property {
+            "enabled" => match (value.parse::<bool>().map_err(|_| invalid())?, index) {
+                (true, None) => sources.push(crate::ShootingShotSource { asset_id: asset_id.into(), opacity: None, role: None }),
+                (false, Some(index)) => { sources.remove(index); }
+                _ => return Ok(shot.sources.clone()),
+            },
+            "opacity" => {
+                let value = value.trim();
+                let opacity = if value.is_empty() { None } else { Some(value.parse::<f64>().ok().filter(|number| (0.0..=1.0).contains(number)).ok_or_else(invalid)?) };
+                let Some(index) = index else { return Ok(shot.sources.clone()); };
+                if sources[index].opacity == opacity {
+                    return Ok(shot.sources.clone());
+                }
+                sources[index].opacity = opacity;
+            }
+            "order" => {
+                let requested = value.trim().parse::<usize>().ok().and_then(|position| position.checked_sub(1)).ok_or_else(invalid)?;
+                let Some(index) = index.filter(|_| shot.sources.is_some()) else { return Ok(shot.sources.clone()); };
+                if requested >= sources.len() { return Err(invalid()); }
+                if requested == index { return Ok(shot.sources.clone()); }
+                let source = sources.remove(index);
+                sources.insert(requested, source);
+            }
+            "role" => {
+                let role = match value {
+                    "subject" => None,
+                    "cutter" => Some("cutter".to_owned()),
+                    _ => return Err(invalid()),
+                };
+                let Some(index) = index else { return Ok(shot.sources.clone()); };
+                if sources[index].role == role {
+                    return Ok(shot.sources.clone());
+                }
+                sources[index].role = role;
+            }
+            _ => return Err(invalid()),
+        }
+        if sources.len() > 256 {
+            return Err(invalid());
+        }
+        Ok(Some(sources))
+    }
+
     pub fn handle(payload: &PatchShots, doc: &ArtifactView<'_, crate::ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let field = payload.field.as_str();
         let value = json!(payload.value);
@@ -428,6 +494,13 @@ pub mod patch_shots {
         }
         for id in &payload.shot_ids {
             let Some(shot) = doc.snapshot.shots.iter().find(|shot| &shot.id == id) else { continue };
+            if field == "sourceMode" || field.starts_with("source:") {
+                let sources = patch_sources(doc.snapshot, shot, field, &payload.value)?;
+                if sources != shot.sources {
+                    result.artifact_mutations.push(ShootingMutation::SetShotSources(crate::mutations::set_shot_sources::SetShotSources { id: id.clone(), sources }));
+                }
+                continue;
+            }
             let mappings = mappings_of(shot);
             if removal && !removable(shot) {
                 continue;
@@ -482,14 +555,15 @@ pub mod add_shot {
 
     pub fn handle(payload: &AddShot, doc: &ArtifactView<'_, crate::ShootingSnapshot>, cfg: &ConfigView<'_, ShootingConfig>, _ctx: &mut ShootingDispatchCtx) -> Result<Emit<ShootingMutation, ShootingConfigMutation>, Fault> {
         let snapshot = doc.snapshot;
-        let id = fresh_id("shot", snapshot.shots.iter().map(|shot| shot.id.as_str()));
-        let camera_id = fresh_id("camera", snapshot.saved_cameras.iter().map(|camera| camera.id.as_str()));
+        let operation = doc.operation()?;
+        let id = operation.entity_id("shot", "shot")?;
+        let camera_id = operation.entity_id("camera", "view")?;
         let (width, height) = match payload.sheet.as_deref().filter(|sheet| !sheet.is_empty() && *sheet != CUSTOM_SHEET) {
             Some(sheet) => sheet_pixels(sheet, ShootingShot::DEFAULT_RESOLUTION).ok_or_else(|| invalid_value("sheet", sheet))?,
             None => NEW_SHOT_SIZE,
         };
         let saved_camera = crate::ShootingSavedCamera { id: camera_id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), camera: cfg.snapshot.camera.clone() };
-        let shot = ShootingShot { id: id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), width, height, format: payload.format.clone(), shape: payload.shape.clone(), background: None, drawing: None, camera_id: Some(camera_id), auto_fit: Some(true), resolution: None, scale: None, section: None };
+        let shot = ShootingShot { id: id.clone(), label: format!("Shot {}", snapshot.shots.len() + 1), width, height, format: payload.format.clone(), shape: payload.shape.clone(), background: None, drawing: None, camera_id: Some(camera_id), auto_fit: Some(true), resolution: None, scale: None, sources: None, section: None };
         Ok(Emit {
             artifact_mutations: vec![ShootingMutation::CreateSavedCamera(CreateSavedCamera { saved_camera, index: Some(snapshot.saved_cameras.len()) }), ShootingMutation::CreateShot(CreateShot { shot, index: Some(snapshot.shots.len()) }), ShootingMutation::SetActiveShot(SetActiveShotMutation { shot_id: Some(id.clone()) })],
             config_mutations: vec![selection(vec![id])],
@@ -521,10 +595,11 @@ pub mod duplicate_shots {
             let Some(position) = snapshot.shots.iter().position(|shot| shot.id == source.id) else { continue };
             let label = (2u32..).map(|count| format!("{} ({count})", source.label)).find(|label| !labels.contains(label)).unwrap_or_else(|| source.label.clone());
             labels.push(label.clone());
-            let id = fresh_id("shot", snapshot.shots.iter().map(|shot| shot.id.as_str()).chain(copies.iter().map(String::as_str)));
+            let operation = doc.operation()?;
+            let id = operation.entity_id("shot", &source.id)?;
             let mut shot = ShootingShot { id: id.clone(), label: label.clone(), ..source.clone() };
             if let Some(camera) = source.camera_id.as_ref().and_then(|camera_id| snapshot.saved_cameras.iter().find(|entry| &entry.id == camera_id)) {
-                let camera_id = fresh_id("camera", snapshot.saved_cameras.iter().map(|entry| entry.id.as_str()));
+                let camera_id = operation.entity_id("camera", &source.id)?;
                 let saved_camera = crate::ShootingSavedCamera { id: camera_id.clone(), label, camera: camera.camera.clone() };
                 mutations.push(ShootingMutation::CreateSavedCamera(CreateSavedCamera { saved_camera, index: Some(cameras) }));
                 cameras += 1;
@@ -716,18 +791,16 @@ pub mod set_shot_section {
         }
         let snapshot = doc.snapshot;
         let unread = || Fault::new(FaultOrigin::App, FaultCode::new("shooting.section.model-unread"), "the model has not been read yet; open the scene once, then cut it");
-        let asset = crate::active_asset(snapshot).ok_or_else(unread)?;
-        let token = layers_token(&asset.url);
-        let local = ctx.models.iter().find(|model: &&ShootingModelLayers| model.token == token).and_then(|model| model.bounds).ok_or_else(unread)?;
-        let (origin, normal) = section_preset(&payload.preset, asset_world_bounds(local, asset), height).ok_or_else(unread)?;
-        let mutations = target_shots(snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids)
-            .into_iter()
-            .filter_map(|shot| {
-                let (hatch, fill) = shot.section.as_ref().map_or_else(|| ("solid".to_owned(), None), |section| (section.hatch.clone(), section.fill.clone()));
-                let section = Some(ShootingSection { origin, normal, hatch, fill });
-                (shot.section != section).then(|| ShootingMutation::SetShotSection(SetShotSectionMutation { id: shot.id.clone(), section }))
-            })
-            .collect();
+        let mut mutations = Vec::new();
+        for shot in target_shots(snapshot, &payload.shot_ids, &cfg.snapshot.selected_shot_ids) {
+            let bounds = shot_model_bounds(snapshot, shot, &ctx.models).ok_or_else(unread)?;
+            let (origin, normal) = section_preset(&payload.preset, bounds, height).ok_or_else(unread)?;
+            let (hatch, fill) = shot.section.as_ref().map_or_else(|| ("solid".to_owned(), None), |section| (section.hatch.clone(), section.fill.clone()));
+            let section = Some(ShootingSection { origin, normal, hatch, fill });
+            if shot.section != section {
+                mutations.push(ShootingMutation::SetShotSection(SetShotSectionMutation { id: shot.id.clone(), section }));
+            }
+        }
         Ok(Emit::mutations(mutations))
     }
 }

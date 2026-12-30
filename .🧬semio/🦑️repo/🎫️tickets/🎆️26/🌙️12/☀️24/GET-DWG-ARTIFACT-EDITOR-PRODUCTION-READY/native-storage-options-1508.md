@@ -1,0 +1,7 @@
+# Native storage headroom after 52448
+
+52448 stopped at 847 units with NativeBuildReserveShortfallV1: 2,147,459,072 bytes available and 2,147,483,648 required, ENOSPC. The exception records laneDevice and provisionalBacking as undefined. The guard checks the minimum of storage root, host and compiler mounts; the exact limiting mount is not identified by the log.
+
+At 15:08 UTC, checkout host statfs had about 29.68 GB free; the distinct mounted Cargo unit-cache image at /Users/ueli/.l/3f08/x/p-16c1dec9/m/u had about 2.223 GB free of 17.073 GB. Those are post-failure measurements, not proof of the limiting mount. The rust area in cache status was reported full, but its mountpoint at the time of this check was on the host device; that status cannot be assumed current for the detached image.
+
+repo cache status documents cargo-store and unit-cache as Cargo-owned; cache gc says owner-kept Cargo areas are reported rather than collected. A dry-run restricted to compile-cache-rust could inspect a local 74 MB recorded Node compile cache, but it does not target the separately mounted unit image and cannot establish enough headroom there. repo fleet collect <local-worker> --what=unit-cache --dry-run is the supported worker-owned eligibility report, but still targets shared unit cache and is outside the present no-shared-cache instruction. repo cargo --fresh-lane does not avoid unit cache. No cleaning or fleet requests were performed.

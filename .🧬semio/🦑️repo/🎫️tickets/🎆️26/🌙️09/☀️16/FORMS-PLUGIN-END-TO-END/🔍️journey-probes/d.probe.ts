@@ -1,0 +1,41 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { largeForm } from "../../../../../../../../✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🐘️scale/🏭️generator/🟦️.ts";
+import { backup, Forms, journeys, repository, test } from "../../../../../../../../🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/📋️forms-journeys/🧰️driver/🟦️.ts";
+const scale = JSON.parse(readFileSync(join(repository, journeys.scaleFixture), "utf8"));
+test.use({ locale: "en-US", viewport: { width: 1440, height: 900 } });
+const sizes = (process.env.PROBE_SIZES ?? "q:10,q:50,q:200").split(",");
+for (const size of sizes) test("probe " + size, async ({ page }, info) => {
+  test.setTimeout(900_000);
+  const [kind, amount] = size.split(":");
+  const forms = new Forms(page, "en", info);
+  const definition = kind === "q" ? largeForm({ ...scale.form, pages: Math.max(1, Math.round(Number(amount) / scale.form.questionsPerPage)) }) : { steps: [{ id: "a", title: "A", blocks: [{ id: "n", kind: "note", label: "Note", text: "x", src: "data:text/plain," + "x".repeat(Number(amount) * 1024) }] }] };
+  const buffer = Buffer.from(JSON.stringify(backup("large", "Large", definition)));
+  page.on("console", message => console.log("console", message.type(), message.text().slice(0, 300)));
+  await forms.open();
+  const panel = await forms.panel("artifact");
+  const item = forms.node("forms-play-document.transfer.import");
+  if (!(await item.isVisible())) await panel.getByText("Actions", { exact: true }).click();
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), item.click()]);
+  await page.evaluate(() => {
+    const state = window as any; state.started = performance.now(); state.seen = []; state.posts = [];
+    let last = "";
+    new MutationObserver(() => { const now = [...document.querySelectorAll('[role="progressbar"], [data-semio-transient-notice], [data-slot*="progress"]')].map(e => (e.getAttribute("aria-label") ?? "") + " " + (e.textContent ?? "") + " " + (e.getAttribute("aria-valuenow") ?? "")).join(" | ").slice(0, 200); if (now !== last) { last = now; state.seen.push([Math.round(performance.now() - state.started), now]); } }).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+  });
+  const started = performance.now();
+  await chooser.setFiles({ name: "form.json", mimeType: "application/json", buffer });
+  const apply = forms.node("forms-play-document.transfer.apply");
+  const seen = await apply.waitFor({ timeout: Number(process.env.PROBE_WAIT ?? 300_000) }).then(() => true, () => false);
+  console.log("RESULT", size, "bytes", buffer.length, "preview", seen, Math.round(performance.now() - started), "ms", JSON.stringify((await page.evaluate(() => (window as any).seen)).slice(0, 12)));
+  if (!seen) return;
+  const applied = performance.now();
+  const reported = () => page.evaluate(() => (window as any).seen.splice(0).slice(-20));
+  await reported();
+  const again = (await apply.textContent())?.includes(forms.label("importApplyAgain"));
+  if (again) { const [file] = await Promise.all([page.waitForEvent("filechooser"), apply.click()]); await file.setFiles({ name: "form.json", mimeType: "application/json", buffer }); }
+  else await apply.click();
+  const done = await forms.node("forms-play-document.transfer.cancel").waitFor({ state: "detached", timeout: Number(process.env.PROBE_APPLY ?? 60_000) }).then(() => true, () => false);
+  console.log("RESULT", size, "again", again, "done", done, JSON.stringify(await reported()).slice(0, 900));
+  if (!done) return;
+  console.log("RESULT", size, "applied", Math.round(performance.now() - applied), "ms");
+});

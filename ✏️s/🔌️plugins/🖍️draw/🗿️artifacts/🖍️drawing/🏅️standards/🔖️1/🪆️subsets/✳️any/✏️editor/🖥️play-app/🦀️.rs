@@ -3,6 +3,9 @@
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
+#[path = "🔍️raster-quality/🦀️.rs"]
+mod raster_quality;
+
 //#region 🔖️DrawingPlayApp
 /// 🧪️ Drawing editor owner; durable content stays in the document while concrete Canvas windows own
 /// persisted navigation and ephemeral engagement/trace progress.
@@ -53,12 +56,12 @@ fn render_canvas_body(
     peers: Vec<DrawingPeerGesture>,
 ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let mut preview=match doc.render_operation() {
-            Some(operation)=>owner.with_mut::<DrawingInstanceOperationOwner,_>(|owner|Ok(owner.preview_projection(semio_s_artifact_draw_drawing_scene_mounted::identity(operation),drawing_active_utility(view_state))))
+            Some(operation)=>owner.with_mut::<DrawingInstanceOperationOwner,_>(|owner|Ok(owner.preview_projection(semio_s_artifact_draw_drawing_scene_mounted::identity(operation),view_state.window_id.as_deref(),drawing_active_utility(view_state),view_state.window_input().is_none())))
                 .map_err(|error|semio_plugin::PluginAssemblyError::new("drawing.gesture.preview-owner",error.message))?.unwrap_or_default(),
             None=>DrawingGesturePreview::default(),
         };
         preview.text_edit=semio_s_artifact_draw_drawing_editor_tool::DrawingTextEdit::read(&canvas_window::transient::current(transient).text_edit);
-        if let Some((held,turn))=doc.render_operation().and_then(|operation|semio_s_artifact_draw_drawing_editor_tool::held_nudge(operation.app_instance_id, &doc.snapshot.id.to_string_owner())) {preview.transformation=held.transformation;preview.node_translation=held.node_translation;preview.sequence=turn;}
+        if let Some((held,turn))=doc.render_operation().and_then(|operation|semio_s_artifact_draw_drawing_editor_tool::held_nudge(operation.app_instance_id, view_state.window_id.as_deref(), &doc.snapshot.id.to_string_owner())) {preview.transformation=held.transformation;preview.node_translation=held.node_translation;preview.sequence=turn;}
         if let Some(operation)=doc.render_operation() {preview.outlines=semio_s_artifact_draw_drawing_editor_tool::region_preview::outlines(operation.app_instance_id,operation.canonical_base_revision,&interaction.selection(DRAWING_INTERACTION_DOMAIN).ids);}
         preview.peers=peers;
         preview.instance=doc.render_operation().map_or(0,|operation|operation.app_instance_id);
@@ -231,9 +234,30 @@ impl ArtifactEditor for DrawingPlayApp {
         drawing_bounded_proofs()
     }
 
-    fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, _windows: &semio_plugin::WindowConfigOwnerRegistry, _view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
-        semio_plugin::MountedSnapshotReadPreparation { ready: semio_s_artifact_draw_drawing_scene_mounted::prepare(operation, snapshot), progress: Default::default() }
+    fn mounted_job_prepare_snapshot_read(operation: semio_plugin::AppRenderOperationContext, snapshot: &Self::Snapshot, windows: &semio_plugin::WindowConfigOwnerRegistry, window_transients: &semio_plugin::WindowTransientOwnerRegistry, view: Option<&semio_plugin::ViewModel>, _grant: semio_framework_value::retained_clone::RetainedCloneGrant) -> semio_plugin::MountedSnapshotReadPreparation {
+        use semio_s_artifact_draw_drawing_scene_mounted as mounted;
+        let panes = view.into_iter().flat_map(|view| &view.window_instances)
+            .filter(|window| window.window_kind_id == DRAWING_PLAY_WINDOW_CANVAS)
+            .filter_map(|window| {
+                let owner = windows.borrow(DRAWING_PLAY_WINDOW_CANVAS, &window.id)?;
+                let config = owner.get::<canvas_window::config::DrawingCanvasWindowConfigOwner>()?;
+                let (_, state) = window_transients
+                    .borrow_committed::<canvas_window::transient::DrawingCanvasWindowTransientOwner>(&window.id, window_transients.document_generation())?;
+                let measurement = state.viewport_measurement?;
+                let center = config.framed.then_some([config.viewport.x, config.viewport.y]);
+                raster_quality::RasterPane::measured(center, [measurement.css_width, measurement.css_height], config.viewport.zoom, measurement.dpr)
+            });
+        let selection = mounted::with_visual(Some(operation), |scene, _, fresh| {
+            if fresh { scene.map(|scene| raster_quality::raster_details(scene, panes)) } else { None }
+        });
+        let ready = match selection {
+            Some(selection) => mounted::prepare_asset_quality(operation, snapshot, selection),
+            None => mounted::prepare(operation, snapshot),
+        };
+        semio_plugin::MountedSnapshotReadPreparation { ready, progress: Default::default() }
     }
+    fn mounted_deferred_retirement_pending(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::raster_preparation_retry_ready(instance) }
+    fn take_mounted_pending_effects_retry(instance: u32) -> bool { semio_s_artifact_draw_drawing_scene_mounted::take_raster_preparation_retry(instance) }
     fn mounted_job_maintenance_phase(instance: u32) -> Option<semio_plugin::MountedOwnerPhaseV1> { semio_s_artifact_draw_drawing_scene_mounted::maintenance_pending(instance).then_some(semio_plugin::MountedOwnerPhaseV1::Maintenance) }
     fn mounted_job_maintenance_demands(instance:u32,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{semio_s_artifact_draw_drawing_scene_mounted::maintenance_demands(instance,body)}
     fn mounted_job_maintenance_step(instance:u32,cx:&mut semio_framework_job::StepContext<'_>,grant:semio_framework_value::retained_clone::RetainedCloneGrant)->Result<semio_plugin::PluginLifecycleStep,semio_plugin::PluginLifecycleFailure>{semio_s_artifact_draw_drawing_scene_mounted::maintenance(instance,cx,grant)}
@@ -382,7 +406,7 @@ impl ArtifactEditor for DrawingPlayApp {
     ) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let preview = match doc.render_operation() {
             Some(operation) => owner
-                .with_mut::<DrawingInstanceOperationOwner, _>(|owner| Ok(owner.preview_projection(semio_s_artifact_draw_drawing_scene_mounted::identity(operation), drawing_active_utility(view_state))))
+                .with_mut::<DrawingInstanceOperationOwner, _>(|owner| Ok(owner.preview_projection(semio_s_artifact_draw_drawing_scene_mounted::identity(operation), view_state.window_id.as_deref(), drawing_active_utility(view_state), view_state.window_input().is_none())))
                 .map_err(|error| semio_plugin::PluginAssemblyError::new("drawing.gesture.preview-owner", error.message))?
                 .unwrap_or_default(),
             None => DrawingGesturePreview::default(),
@@ -438,10 +462,13 @@ impl ArtifactEditor for DrawingPlayApp {
     fn window_measures(_doc: &ArtifactView<'_, DrawingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<semio_plugin::WindowMeasure>> {
         let Some(window_id) = view_state.window_id.clone() else { return HashMap::new() };
         let (config, labels) = (canvas_window::config::current(cfg), semio_plugin::resolve_labels::<DrawingPlayLabels>(view_state));
-        let mut measures = vec![canvas_window::snapping_options::measure(&config, labels)];
-        measures.extend(canvas_window::shape_options::measure(&config, labels, drawing_active_utility(view_state)));
-        measures.push(canvas_window::guide_options::measure(&config, labels));
+        let measures = vec![canvas_window::snapping_options::measure(&config, labels), canvas_window::guide_options::measure(&config, labels)];
         HashMap::from([(window_id, measures)])
+    }
+
+    fn tool_measures(_doc: &ArtifactView<'_, DrawingSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<semio_plugin::WindowMeasure>> {
+        let (config, labels) = (canvas_window::config::current(cfg), semio_plugin::resolve_labels::<DrawingPlayLabels>(view_state));
+        semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.iter().filter_map(|tool| canvas_window::shape_options::measure(&config, labels, tool).map(|measure| ((*tool).into(), vec![measure]))).collect()
     }
 
     fn window_engagements(doc: &ArtifactView<'_, DrawingSnapshot>, _cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, WindowEngagement> {

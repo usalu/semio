@@ -2,6 +2,7 @@ use semio_s_plugin_norm_compliance::CheckStatus;
 use crate::evaluate;
 use semio_s_artifact_norm_din4108_model::Din4108Snapshot;
 use semio_framework_value::ToValue;
+use semio_framework_value_native_decoding_loan::NativeDecodeWithRetirement;
 
 struct JsonArmProducer{interrupt:bool}
 struct JsonArmContext<'turn,'source>{cursor:&'turn mut semio_framework_pack_json_native_input::JsonNativeInputCursor<'static,semio_framework_value::DslValue>,control:&'turn mut semio_framework_value_native_owned::NativeDecodeControl<'source>,witness:semio_framework_value_native_owned::OriginalSourceTurnWitness<'turn>,grant:semio_framework_value::RetainedCloneGrant}
@@ -18,7 +19,7 @@ fn native_json_arm_post_survives_interrupted_reply_and_denied_first_advance() {
     use semio_framework_pack_json::JsonReadLimits;
     use semio_framework_pack_json_native_input::JsonNativeInputCursor;
     use semio_framework_value::{DslValue,OriginalRetirementFailure,RetainedCloneGrant,RetainedWorkOutcome,RetainedWorkPoll,ValueError};
-    use semio_framework_value::native_decoding::{NativeReceivingConstructionBinding,NativeReceivingEffect,NativeReceivingEffectState,OriginalEffectAuthority,OriginalEffectReply};
+    use semio_framework_value::native_decoding::{NativeReceivingConstructionBinding,NativeReceivingEffect,NativeReceivingEffectPoll,NativeReceivingEffectState,OriginalEffectAuthority,OriginalEffectReply};
     use semio_framework_value_testing_admission::{session_nested,session_open,session_step,EffectBank,Wallet};
     use semio_framework_value_testing_allocator::observe_retirement_allocations as observe;
     let fixture:serde_json::Value=serde_json::from_str(include_str!("json-arm-issuer.json")).unwrap();
@@ -32,7 +33,11 @@ fn native_json_arm_post_survives_interrupted_reply_and_denied_first_advance() {
     let RetainedWorkPoll::Complete(armed)=arm() else{panic!("arm recovery pending")};assert!(matches!(armed.result.unwrap(),NativeReceivingEffectState::Ready{..}));drop(arm);let binding=binding.unwrap();assert!(cursor.pending_local_action());
     let denied=session_nested(&bank,grant,|control,witness|{let proof=control.with_original_work_and_construction(|work,physical|frame.settled_receipt_proof(physical,work,binding)).unwrap().unwrap();let short=RetainedCloneGrant{maximum_copy_bytes:0,..grant};cursor.advance_armed(&proof,control,witness,4096,1024,short)});assert!(matches!(denied,RetainedWorkPoll::Pending{work:0}));assert_eq!(cursor.pending_local_request().is_some(),fixture["requestRetained"].as_bool().unwrap());
     cursor.begin_close();assert_eq!(cursor.needs_cancel_fresh_request(),fixture["freshBeforeCancellation"].as_bool().unwrap());let cancelled=session_nested(&bank,grant,|control,_|{let mut result=None;let action=control.with_allocated_effect(quote,1,|control,effect|control.with_retirement::<_,ValueError>(grant,|retirement|{let mut reply=None;drop(cursor.cancel_local_request(retirement,effect,OriginalEffectReply::borrow(&mut reply)?)?);result=reply;Ok(())}));assert!(action.unwrap().unwrap().is_ok());RetainedWorkPoll::Complete(RetainedWorkOutcome{result:result.expect("cancel reply"),work:0})});let RetainedWorkPoll::Complete(cancelled)=cancelled else{panic!("cancel pending")};assert!(cancelled.result.is_ok());assert!(!cursor.pending_local_action());assert_eq!(cursor.needs_cancel_fresh_request(),fixture["freshAfterCancellation"].as_bool().unwrap());
-    let settled=session_nested(&bank,grant,|control,_|{let result=frame.prepare_settled_receipt_transfer(control,binding).and_then(|()|frame.take(control));RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:0})});let RetainedWorkPoll::Complete(settled)=settled else{panic!("arm Post close pending")};assert!(settled.result.unwrap().result.is_ok());assert!(authority.into_producer().is_ok());
+    let prepared=session_nested(&bank,grant,|control,_|RetainedWorkPoll::Complete(RetainedWorkOutcome{result:frame.prepare_settled_receipt_transfer(control,binding),work:0}));let RetainedWorkPoll::Complete(prepared)=prepared else{panic!("arm Post settlement pending")};prepared.result.unwrap();
+    let demand=frame.transfer_demand().unwrap();let work=frame.transfer_work_demand();let(mut settled,mut transfer)=(None,NativeReceivingEffect::<ValueError>::default());
+    let paid=session_nested(&bank,grant,|control,_|{let result=control.receive_effect(demand,work,&mut transfer,|_,effect|{let before=effect.performed_work();let mut reply=None;let result=(||{drop(frame.transfer_into(&mut settled,effect,OriginalEffectReply::borrow(&mut reply)?)?);reply.take().ok_or_else(||ValueError::invariant("arm Post transfer pending"))?})();RetainedWorkOutcome{result,work:effect.performed_work()-before}});RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:0})});
+    let RetainedWorkPoll::Complete(paid)=paid else{panic!("arm Post transfer turn pending")};assert!(matches!(paid.result.unwrap(),NativeReceivingEffectPoll::Complete(turn) if turn.work==u128::from(work)&&turn.result.is_ok()));
+    assert!(settled.take().expect("transferred arm Post").result.is_ok());assert!(frame.has_no_retained_custody()&&authority.into_producer().is_ok());
     for _ in 0..100_000{if cursor.terminal_is_empty(){break}let demand=cursor.close_demands(4096).unwrap();let work=cursor.close_work_demand(4096).unwrap().max(1);let mut closed=None;let _=session_nested(&bank,grant,|control,_|{closed=Some(control.with_allocated_effect(demand,work,|control,effect|control.with_retirement::<_,ValueError>(grant,|retirement|Ok(cursor.close_step(retirement,effect)))));RetainedWorkPoll::Complete(RetainedWorkOutcome{result:Ok::<(),ValueError>(()),work:0})});let RetainedWorkPoll::Complete(turn)=closed.unwrap().unwrap().expect("close admitted").unwrap() else{panic!("close pending")};turn.result.unwrap();}
     assert_eq!(cursor.terminal_is_empty(),fixture["terminalAfterClose"].as_bool().unwrap());
 }
@@ -51,8 +56,9 @@ fn native_json_receiver_ready_transition_requires_funded_action() {
     let decoded:serde_json::Value=serde_json::from_str(source).unwrap();
     assert_eq!(decoded[0]["id"],fixture["resultId"]);assert_eq!(decoded[0]["status"],fixture["status"]);
     let grant=RetainedCloneGrant{maximum_items:1<<20,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};
-    let mut bank=EffectBank::new(Wallet::new(grant,1<<30));session_open(&bank);
-    let limits=JsonReadLimits{maximum_bytes:source.len(),maximum_allocation_bytes:1<<20,maximum_depth:64,maximum_items:4096};
+    let turns=source.len();let stock=RetainedCloneGrant{maximum_items:grant.maximum_items*turns,maximum_copy_bytes:grant.maximum_copy_bytes*turns,maximum_capacity_bytes:grant.maximum_capacity_bytes*turns,maximum_release_bytes:grant.maximum_release_bytes*turns,..grant};
+    let mut bank=EffectBank::new(Wallet::new(stock,1<<30));session_open(&bank);
+    let limits=JsonReadLimits{maximum_bytes:source.len() as u64,maximum_allocation_bytes:1<<20,maximum_depth:64,maximum_items:4096};
     let ((mut cursor,receipt),heap)=observe(||session_step(&bank,grant,1,|control,effect|{assert!(effect.performed(1).unwrap());JsonNativeInputCursor::<Vec<CheckResult>>::admit(source,limits,control,grant).unwrap().unwrap()}).expect("cursor admission"));
     bank.post(receipt,grant,heap);
     let mut pending_heap=(0,0);
@@ -93,9 +99,11 @@ fn apply_numeric(snap: &mut Din4108Snapshot, path: &str, value: f64) {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn compliant_example_complies() {
+async fn compliant_example_has_no_failure_and_waits_for_confirmed_norm_values() {
     let report = evaluate(&Din4108Snapshot::compliant_etics_dwelling());
-    assert!(report.complies(), "fails: {:?}", report.failing().map(|c| c.id.clone()).collect::<Vec<_>>());
+    assert_eq!(report.failing().map(|check| check.id.clone()).collect::<Vec<_>>(), Vec::<String>::new());
+    assert!(report.checks.iter().any(|check| check.status == CheckStatus::UnverifiedBasis));
+    assert!(!report.complies());
     assert!(report.checks.len() >= 10);
 }
 
@@ -107,7 +115,11 @@ async fn failing_example_has_failures_and_remedies() {
     assert!(fails.len() >= 2);
     for f in fails {
         assert!(!f.remedies.is_empty(), "no remedy on {}", f.id);
-        assert!(f.remedies.iter().any(|r| r.applicable), "no applicable remedy on {}", f.id);
+        let measured = ["din4108-7.n50", "gmodg.26."].iter().any(|family| f.id.starts_with(family));
+        assert_eq!(f.remedies.iter().any(|r| r.applicable), !measured, "a measured value asks for a new measurement, every other failure on {} offers an edit", f.id);
+        if measured {
+            assert!(f.remedies.iter().any(|r| r.action.en.contains("repeat the pressure test") && r.action.de.contains("wiederholen")), "{} does not say what to do", f.id);
+        }
     }
     let frsi = report.checks.iter().find(|c| c.id == "din4108-2.frsi.wall-north").unwrap();
     assert_eq!(frsi.status, CheckStatus::Fail);
@@ -127,14 +139,14 @@ async fn remedy_law_insulation_thickness_fixes_min_r() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn remedy_law_n50_fixes_airtightness() {
-    let mut snap = Din4108Snapshot::failing_thin_insulation();
-    let report = evaluate(&snap);
-    let fail = report.failing().find(|c| c.id == "din4108-7.n50").expect("n50");
-    let remedy = fail.remedies.iter().find(|r| r.applicable).expect("remedy");
-    apply_numeric(&mut snap, &remedy.target.path, remedy.required.value);
-    let after = evaluate(&snap);
-    assert_eq!(after.checks.iter().find(|c| c.id == fail.id).unwrap().status, CheckStatus::Pass);
+async fn an_entered_n50_fails_above_its_limit_and_never_passes_without_its_test() {
+    for (snap, limit, expected) in [(Din4108Snapshot::compliant_etics_dwelling(), 1.5, CheckStatus::UnverifiedBasis), (Din4108Snapshot::failing_thin_insulation(), 3.0, CheckStatus::Fail)] {
+        let report = evaluate(&snap);
+        let check = report.checks.iter().find(|c| c.id == "din4108-7.n50").expect("n50");
+        assert_eq!(check.status, expected);
+        assert_eq!((check.computed.value, check.limit.value), (snap.airtightness_n50, limit));
+        assert!(check.remedies.iter().all(|remedy| !remedy.applicable), "no remedy may invent a measurement");
+    }
 }
 
 #[test]
@@ -165,7 +177,7 @@ fn empty_zones_unit_matches_scoped_evaluation_and_preserves_ndp_gaps() {
             assert_eq!(actual.len(), usize::from(document.zones.is_empty()));
             if with_gap && document.zones.is_empty() {
                 assert_eq!(actual[0].status, CheckStatus::UnverifiedBasis);
-                assert_eq!(actual[0].ndps, ["test.unregistered"]);
+                assert_eq!(*actual[0].ndps(), ["test.unregistered"]);
             }
         }
     }
@@ -193,7 +205,7 @@ fn registered_empty_zone_result_retires_nested_owners_under_effects() {
         + row.id.capacity() + row.part.capacity() + row.clause.family.capacity() + row.clause.part.capacity() + row.clause.section.capacity()
         + subject(&row.subject) + text(&row.title) + text(&row.explanation) + row.station_field.capacity()
         + row.remedies.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Remedy>()
-        + row.ndps.capacity() * std::mem::size_of::<String>() + row.ndps.iter().map(String::capacity).sum::<usize>()
+        + row.ndps().capacity() * std::mem::size_of::<String>() + row.ndps().iter().map(String::capacity).sum::<usize>()
         + row.stations.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Station>()
         + row.stations.iter().map(|station| station.at.capacity() * std::mem::size_of::<f64>() + station.values.capacity() * std::mem::size_of::<semio_s_plugin_norm_compliance::Quantity>()).sum::<usize>()
         + row.remedies.iter().map(|remedy| subject(&remedy.target) + text(&remedy.action) + remedy.options.capacity() * std::mem::size_of::<String>() + remedy.options.iter().map(String::capacity).sum::<usize>()).sum::<usize>();
@@ -414,14 +426,17 @@ fn empty_zone_admission_requires_current_snapshot_issuer() {
     assert!(owner.is_born());
     for _ in 0..100_000 {
         if owner.terminal_is_empty() { break; }
-        if owner.requires_original_birth() {
+        if owner.may_select_original_birth() {
+            let mut selected = false;
             let (poll, heap) = observe(|| session_nested(&bank, grant, |control, _| {
-                let result = control.with_retirement::<_, ValueError>(grant, |retirement| retirement.with_original_close(|loan| Ok(owner.close_original_birth(loan, grant))));
-                result.unwrap()
+                let result = control.with_retirement::<_, ValueError>(grant, |retirement| retirement.with_original_close(|loan| owner.selected_original_birth(loan, 4096, grant)));
+                match result.unwrap() { Some(poll) => { selected = true; poll }, None => RetainedWorkPoll::Complete(semio_framework_value::RetainedWorkOutcome { result: Ok(semio_framework_value::RetainedCloneStep::Progress(Default::default())), work: 0 }) }
             }));
-            let RetainedWorkPoll::Complete(turn) = poll else { panic!("owner original Birth pending") };
-            bank.post(turn.result.unwrap().progress(), grant, heap);
-            continue;
+            if selected {
+                let RetainedWorkPoll::Complete(turn) = poll else { panic!("owner original Birth pending") };
+                bank.post(turn.result.unwrap().progress(), grant, heap);
+                continue;
+            }
         }
         let demand = owner.close_demand(4096).unwrap();
         let work = owner.close_work_demand(4096).unwrap().max(1);

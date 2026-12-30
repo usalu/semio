@@ -9,15 +9,70 @@ use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot:
 #[test]
 fn sqlite_snapshot_energy_actual_owner_declares_capability(){
     let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
-    assert_eq!(corpus["modelCollections"].as_array().unwrap().len(),37);
+    assert_eq!(corpus["modelCollections"].as_array().unwrap().len(),38);
     assert_eq!(corpus["scheduleCollections"].as_array().unwrap().len(),5);
     assert!(<EnergyModelSnapshot as ::semio_os_kernel::os_store::serialization::ArtifactStoreSnapshot>::sqlite_snapshot_codec().is_some(),"actual Energy owner is missing its relational capability");
 }
 
 #[test]
+fn sqlite_snapshot_central_air_retains_components_and_terminals(){
+ let law:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/📸️snapshot/🧳️state/🧪️tests/🌬️air-design.json")).unwrap();
+ let mut source=EnergyModelSnapshot::empty().unwrap();
+ source.model.air_system_designs=serde_json::from_value(law["designs"].clone()).unwrap();
+ source.model.air_system_designs[0].fan_pressure_pa=-0.0;
+ let db=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|source.to_sqlite_database(c)).unwrap();
+ assert_eq!(db.table("energy_air_system_design").unwrap().rows.len(),2);
+ assert_eq!(db.table("energy_air_system_terminal").unwrap().rows.len(),3);
+ let restored=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|EnergyModelSnapshot::from_sqlite_database(&db,c)).unwrap();
+ assert_eq!(restored.model.air_system_designs,source.model.air_system_designs);
+ assert_eq!(restored.model.air_system_designs[0].fan_pressure_pa.to_bits(),(-0.0f64).to_bits());
+ assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|restored.to_sqlite_database(c)).unwrap(),db);
+ use std::{io::Write,process::{Command,Stdio}};
+ let bytes=store::sqlite_snapshot::export_sqlite_database(&db,SqliteDatabaseLimits::default(),&mut |_|true).unwrap();
+ let script=r#"import{Database}from'bun:sqlite';const db=Database.deserialize(new Uint8Array(await Bun.stdin.arrayBuffer()),{safeIntegers:true});let rows=0,bytes=0;for(const {name} of db.query("SELECT name FROM sqlite_schema WHERE type='table'").all()){const parts=db.query('PRAGMA table_info('+name+')').all().map(({name})=>{const c='"'+name.replaceAll('"','""')+'"';return "CASE typeof("+c+") WHEN 'integer' THEN 8 WHEN 'real' THEN 8 WHEN 'text' THEN length(CAST("+c+" AS BLOB)) WHEN 'blob' THEN length("+c+") ELSE 0 END"});const result=db.query('SELECT COUNT(*) AS rows,COALESCE(SUM('+parts.join('+')+'),0) AS bytes FROM '+name).get();rows+=Number(result.rows);bytes+=Number(result.bytes)}console.log(JSON.stringify({rows,bytes}));db.close()"#;
+ let mut child=Command::new("bun").arg("-e").arg(script).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();child.stdin.take().unwrap().write_all(&bytes).unwrap();let output=child.wait_with_output().unwrap();assert!(output.status.success(),"{}",String::from_utf8_lossy(&output.stderr));let extent:serde_json::Value=serde_json::from_slice(&output.stdout).unwrap();
+ let exact=SqliteDatabaseLimits{max_rows:extent["rows"].as_u64().unwrap()as usize,max_value_bytes:extent["bytes"].as_u64().unwrap()as usize,..SqliteDatabaseLimits::default()};
+ assert_eq!(original_owners::with_sqlite_recipient(exact,&mut |_|true,|c|source.to_sqlite_database(c)).unwrap(),db);
+ assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits{max_value_bytes:exact.max_value_bytes-1,..exact},&mut |_|true,|c|source.to_sqlite_database(c)).is_err());
+}
+
+#[test]
+fn sqlite_snapshot_portable_weather_retains_pinned_source_and_refuses_invalid_rows(){
+ use store::sqlite_snapshot::SnapshotEncoding;
+ let corpus:serde_json::Value=serde_json::from_str(include_str!("../../../../🧬️schema/📸️snapshot/🌧️portable-weather/🧪️.json")).unwrap();
+ let link=store::ArtifactLink{target:semio_framework_artifact_reference::ArtifactRef{artifact_id:"station-zurich".into(),dialect:semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.stdio.epw".into(),standard:"energyplus".into(),subset:"*".into()}},pin:store::LinkPin::Checkpoint{id:"checkpoint-42".into()},role:"weather".into()};
+ let source=corpus["source"].as_str().unwrap().repeat(100);
+ let mut document=EnergyModelSnapshot::empty().unwrap();
+ document.weather_link=Some(link.clone());
+ document.portable_weather=Some(crate::portable_weather::PortableWeather{link:link.clone(),source:semio_framework_value::paged::PagedUtf8::try_from_str(&source).unwrap()});
+ let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|document.to_sqlite_database(c)).unwrap();
+ assert!(database.table("energy_portable_weather_chunk").unwrap().rows.len()>1);
+ let mut fragmented=semio_framework_value::paged::PagedUtf8::default();for _ in 0..100{fragmented.try_push_str(corpus["source"].as_str().unwrap()).unwrap();}
+ let mut alternate=document.clone();alternate.portable_weather.as_mut().unwrap().source=fragmented;
+ assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|alternate.to_sqlite_database(c)).unwrap(),database);
+ let restored=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|EnergyModelSnapshot::from_sqlite_database(&database,c)).unwrap();
+ assert_eq!(restored.portable_weather,document.portable_weather);
+ assert!(restored.selected_portable_weather().unwrap().source.eq_str(&source));
+ let mut foreign=restored.clone();foreign.weather_link=None;assert!(foreign.selected_portable_weather().is_none());assert_eq!(foreign.portable_weather,document.portable_weather);
+ let mut malformed=database.clone();malformed.table_mut("energy_portable_weather_link").unwrap().rows[0].values[6]=SqliteValue::Text("head".into());
+ assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|EnergyModelSnapshot::from_sqlite_database(&malformed,c)).is_err());
+ let mut malformed=database.clone();malformed.table_mut("energy_portable_weather_chunk").unwrap().rows[0].values[3]=SqliteValue::Text("x".repeat(1025));
+ assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|EnergyModelSnapshot::from_sqlite_database(&malformed,c)).is_err());
+ let mut empty=document.clone();let capture=empty.portable_weather.as_mut().unwrap();capture.link.pin=store::LinkPin::Snapshot{blob:store::BlobRef{hash:"sha256-1".into(),size:u64::MAX,media_type:"text/plain".into()}};capture.source=Default::default();
+ let empty_db=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|empty.to_sqlite_database(c)).unwrap();
+ assert!(empty_db.table("energy_portable_weather_chunk").unwrap().rows.is_empty());
+ let empty_roundtrip=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|c|EnergyModelSnapshot::from_sqlite_database(&empty_db,c)).unwrap();assert_eq!(empty_roundtrip.portable_weather,empty.portable_weather);
+ for encoding in[SnapshotEncoding::Binary,SnapshotEncoding::Text]{
+  let payload=original_owners::with_encoding(|owner|document.encode_sqlite_snapshot_native(encoding,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()),owner)).unwrap();
+  let decoded=original_owners::with_decoding(|owner|EnergyModelSnapshot::decode_sqlite_snapshot_native(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default()),owner)).unwrap();
+  assert_eq!(decoded.portable_weather,document.portable_weather);
+ }
+}
+
+#[test]
 fn sqlite_snapshot_energy_typed_full_document_and_independent_edits(){
  let mut source=EnergyModelSnapshot::empty().unwrap();source.schema="custom\0🌍".into();source.model.name="full native root".into();source.model.zones=vec![crate::model::Zone{id:crate::model::EntityId(u32::MAX),name:"duplicate domain".into(),volume_m3:f64::from_bits(0x7ff8000000000042),multiplier:u32::MAX,conditioned:true,part_of_total_floor_area:false},crate::model::Zone{id:crate::model::EntityId(u32::MAX),name:"unresolved".into(),volume_m3:-0.0,multiplier:0,conditioned:false,part_of_total_floor_area:true}];
- let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();assert_eq!(database.tables.len(),69);let reconstructed=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&database, sqlite_control)).unwrap();assert_eq!(reconstructed.schema,source.schema);assert_eq!(reconstructed.model.zones[0].volume_m3.to_bits(),source.model.zones[0].volume_m3.to_bits());assert_eq!(reconstructed.model.zones[1].volume_m3.to_bits(),source.model.zones[1].volume_m3.to_bits());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|reconstructed.to_sqlite_database(sqlite_control)).unwrap(),database);
+ let database=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|source.to_sqlite_database(sqlite_control)).unwrap();assert_eq!(database.tables.len(),77);let reconstructed=original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&database, sqlite_control)).unwrap();assert_eq!(reconstructed.schema,source.schema);assert_eq!(reconstructed.model.zones[0].volume_m3.to_bits(),source.model.zones[0].volume_m3.to_bits());assert_eq!(reconstructed.model.zones[1].volume_m3.to_bits(),source.model.zones[1].volume_m3.to_bits());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|reconstructed.to_sqlite_database(sqlite_control)).unwrap(),database);
  let mut edited=database.clone();edited.table_mut("energy_zone").unwrap().rows[0].values[4]=SqliteValue::Text("edited entity".into());assert_eq!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|EnergyModelSnapshot::from_sqlite_database(&edited, sqlite_control)).unwrap().model.zones[0].name,"edited entity");
 }
 

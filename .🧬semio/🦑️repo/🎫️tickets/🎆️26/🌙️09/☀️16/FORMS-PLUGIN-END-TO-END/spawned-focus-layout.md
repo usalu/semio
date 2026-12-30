@@ -1,0 +1,3 @@
+# Spawned focus layout
+
+The spawned focus path passed the app's optional framework `WindowLayout` wrapper where the focus planner requires a concrete layout node. It now resolves the app's declared or absent default using the same canonical layout seed as the primary focus path, and only when opening a window. A language-neutral fixture covers an app without a default layout, an unresolved workspace, and raising an existing window. Light Vitest run `20261226T235806533Z-83282-32ck5p` passed all three tests. The initial fixture omitted required body keys and was corrected before the passing run; the shared strict project check is pending.

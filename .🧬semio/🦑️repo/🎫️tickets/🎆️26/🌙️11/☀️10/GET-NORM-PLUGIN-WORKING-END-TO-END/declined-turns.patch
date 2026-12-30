@@ -1,0 +1,1779 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧬️schema/🔣️.json
+@@ -291,6 +291,23 @@
+         }
+       }
+     },
++    "RetainedCommandDeclinedTurns": {
++      "description": "⏳️ How many fresh turns in a row may decline a command's work before it fails, and the share of its step slice (one over the divisor) a turn must still offer to count as fresh.",
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "maximumDeclinedTurns",
++        "freshSliceDivisor"
++      ],
++      "properties": {
++        "maximumDeclinedTurns": {
++          "const": 8
++        },
++        "freshSliceDivisor": {
++          "const": 2
++        }
++      }
++    },
+     "RetainedCommandClassBudget": {
+       "type": "object",
+       "additionalProperties": false,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/⏳️declined-turns/🦀️.rs
+@@ -0,0 +1,92 @@
++//! ⏳️ Ends a command whose work is declined before it starts in turn after turn, so a step that never fits its time slice fails with a recorded fault instead of retrying for ever.
++
++use super::ArtifactCommandWorkStep;
++use semio_plugin_decl_app::ArtifactApp;
++
++const SCHEMA: &str = include_str!("../../🧬️schema/🔣️.json");
++
++/// 🧬️ The declined fresh turns in a row that end a command, read from the retained-command schema.
++const MAXIMUM_DECLINED_TURNS: u32 = schema_const(SCHEMA, "\"maximumDeclinedTurns\":");
++
++/// 🧬️ The divisor of the step slice a turn must still offer to be fresh, read from the retained-command schema.
++const FRESH_SLICE_DIVISOR: u32 = schema_const(SCHEMA, "\"freshSliceDivisor\":");
++
++const fn after(text: &[u8], needle: &[u8], start: usize) -> usize {
++    let mut at = start;
++    while at + needle.len() <= text.len() {
++        let mut length = 0;
++        while length < needle.len() && text[at + length] == needle[length] { length += 1; }
++        if length == needle.len() { return at + length; }
++        at += 1;
++    }
++    panic!("the retained-command schema lacks a declined-turn number")
++}
++
++const fn schema_const(document: &str, property: &str) -> u32 {
++    let text = document.as_bytes();
++    let mut at = after(text, b"\"const\":", after(text, property.as_bytes(), 0));
++    while text[at] == b' ' { at += 1; }
++    let mut value = 0;
++    while text[at].is_ascii_digit() { value = value * 10 + (text[at] - b'0') as u32; at += 1; }
++    assert!(value > 0, "a declined-turn number must be positive");
++    value
++}
++
++/// 🚦️ What one work step means for the row of declined turns.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(super) enum CommandTurn { Advanced, Neutral, Declined }
++
++impl CommandTurn {
++    /// 🔎️ Reads one finished step: `declined` is the work's own report of a refused start, `posted` whether the step spent any currency, `expired` whether its deadline has passed.
++    pub(super) fn of<A: ArtifactApp>(step: &ArtifactCommandWorkStep<A>, declined: bool, posted: bool, expired: bool, cancelled: bool) -> Self {
++        let kind = match step {
++            ArtifactCommandWorkStep::Replay { .. } => StepKind::Replay,
++            ArtifactCommandWorkStep::Pending { .. } => StepKind::Pending,
++            ArtifactCommandWorkStep::Progress { .. } | ArtifactCommandWorkStep::Complete(_) | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => StepKind::Advancing,
++        };
++        Self::decide(kind, declined, posted, expired, cancelled)
++    }
++
++    fn decide(kind: StepKind, declined: bool, posted: bool, expired: bool, cancelled: bool) -> Self {
++        match kind {
++            _ if cancelled => Self::Neutral,
++            StepKind::Replay => Self::Neutral,
++            _ if declined => Self::Declined,
++            StepKind::Advancing => Self::Advanced,
++            StepKind::Pending if posted => Self::Advanced,
++            StepKind::Pending if expired => Self::Declined,
++            StepKind::Pending => Self::Neutral,
++        }
++    }
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++enum StepKind { Advancing, Pending, Replay }
++
++/// 🧮️ Counts the fresh turns in a row that declined the work.
++#[derive(Clone, Copy, Debug)]
++pub(crate) struct DeclinedTurns { slice_us: u32, count: u32, epoch: Option<u64> }
++
++impl DeclinedTurns {
++    pub(crate) const fn new(slice_us: u32) -> Self { Self { slice_us, count: 0, epoch: None } }
++
++    /// 🛑️ Notes one step and answers whether the command must end; a turn counts once and only when it still offered a fresh share of the step slice.
++    pub(super) fn note(&mut self, turn: CommandTurn, epoch: Option<u64>, remaining_us: Option<u64>) -> bool {
++        match turn {
++            CommandTurn::Advanced => self.count = 0,
++            CommandTurn::Neutral => {}
++            CommandTurn::Declined => {
++                let fresh = remaining_us.is_some_and(|remaining| remaining.saturating_mul(u64::from(FRESH_SLICE_DIVISOR)) >= u64::from(self.slice_us));
++                if fresh && (epoch.is_none() || epoch != self.epoch) {
++                    self.epoch = epoch;
++                    self.count += 1;
++                }
++            }
++        }
++        self.count >= MAXIMUM_DECLINED_TURNS
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/⏳️declined-turns/🧪️tests/🦀️.rs
+@@ -0,0 +1,28 @@
++use super::*;
++
++#[test]
++fn declined_turns_end_a_command_only_at_the_schema_owned_limit() {
++    let schema: serde_json::Value = serde_json::from_str(SCHEMA).unwrap();
++    let contract = &schema["$defs"]["RetainedCommandDeclinedTurns"]["properties"];
++    assert_eq!(contract["maximumDeclinedTurns"]["const"].as_u64(), Some(u64::from(MAXIMUM_DECLINED_TURNS)));
++    assert_eq!(contract["freshSliceDivisor"]["const"].as_u64(), Some(u64::from(FRESH_SLICE_DIVISOR)));
++    let law: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for case in law["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut declined = DeclinedTurns::new(law["sliceMicros"].as_u64().unwrap() as u32);
++        let mut ended = None;
++        for (index, turn) in case["steps"].as_array().unwrap().iter().enumerate() {
++            let flag = |key: &str| turn[key].as_bool().unwrap();
++            let kind = match turn["step"].as_str().unwrap() {
++                "advancing" => StepKind::Advancing,
++                "pending" => StepKind::Pending,
++                "replay" => StepKind::Replay,
++                other => panic!("{name}: unknown step {other}"),
++            };
++            let verdict = CommandTurn::decide(kind, flag("declined"), flag("posted"), flag("expired"), flag("cancelled"));
++            if declined.note(verdict, turn["epoch"].as_u64(), turn["remainingMicros"].as_u64()) && ended.is_none() { ended = Some(index as u64); }
++            assert_eq!(u64::from(declined.count), turn["count"].as_u64().unwrap(), "{name}: step {index}");
++        }
++        assert_eq!(ended, case["endsAt"].as_u64(), "{name}");
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/⏳️declined-turns/🧪️tests/🔣️.json
+@@ -0,0 +1,1187 @@
++{
++  "sliceMicros": 7500,
++  "cases": [
++    {
++      "name": "seven declined turns still retry",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "the eighth declined turn fails",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 8
++        }
++      ],
++      "endsAt": 7
++    },
++    {
++      "name": "progress after seven declined turns starts again",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": false,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 9,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 10,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 11,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 12,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 13,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 14,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 15,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "clean-up between attempts neither counts nor resets",
++      "steps": [
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 9,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 10,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 11,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 12,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 13,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 14,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 15,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 16,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 8
++        },
++        {
++          "epoch": 17,
++          "remainingMicros": 7400,
++          "step": "replay",
++          "declined": true,
++          "posted": true,
++          "expired": false,
++          "cancelled": false,
++          "count": 8
++        }
++      ],
++      "endsAt": 14
++    },
++    {
++      "name": "several declined steps of one turn count once",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "the tail of a busy turn does not count",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 9,
++          "remainingMicros": 3749,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 10,
++          "remainingMicros": 3750,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "a missing clock does not count",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": null,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "a caller without turn epochs counts every step",
++      "steps": [
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": null,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 8
++        }
++      ],
++      "endsAt": 7
++    },
++    {
++      "name": "an empty step that ran into its deadline is declined",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": true,
++          "cancelled": false,
++          "count": 8
++        }
++      ],
++      "endsAt": 7
++    },
++    {
++      "name": "an empty step before its deadline only waits",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 9,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": false,
++          "expired": false,
++          "cancelled": false,
++          "count": 0
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "a long job that posts work every turn never fails",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 9,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 10,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        },
++        {
++          "epoch": 11,
++          "remainingMicros": 7400,
++          "step": "pending",
++          "declined": false,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 0
++        }
++      ],
++      "endsAt": null
++    },
++    {
++      "name": "a cancelled turn neither counts nor resets",
++      "steps": [
++        {
++          "epoch": 1,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 1
++        },
++        {
++          "epoch": 2,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 2
++        },
++        {
++          "epoch": 3,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 3
++        },
++        {
++          "epoch": 4,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 4
++        },
++        {
++          "epoch": 5,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 5
++        },
++        {
++          "epoch": 6,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 6
++        },
++        {
++          "epoch": 7,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": false,
++          "count": 7
++        },
++        {
++          "epoch": 8,
++          "remainingMicros": 7400,
++          "step": "advancing",
++          "declined": true,
++          "posted": true,
++          "expired": true,
++          "cancelled": true,
++          "count": 7
++        }
++      ],
++      "endsAt": null
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/⏳️declined-turns/🧪️tests/🧬️.json
+@@ -0,0 +1,98 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "sliceMicros",
++    "cases"
++  ],
++  "properties": {
++    "sliceMicros": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "steps",
++          "endsAt"
++        ],
++        "properties": {
++          "name": {
++            "type": "string",
++            "minLength": 1
++          },
++          "steps": {
++            "type": "array",
++            "minItems": 1,
++            "items": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "epoch",
++                "remainingMicros",
++                "step",
++                "declined",
++                "posted",
++                "expired",
++                "cancelled",
++                "count"
++              ],
++              "properties": {
++                "epoch": {
++                  "type": [
++                    "integer",
++                    "null"
++                  ],
++                  "minimum": 0
++                },
++                "remainingMicros": {
++                  "type": [
++                    "integer",
++                    "null"
++                  ],
++                  "minimum": 0
++                },
++                "step": {
++                  "enum": [
++                    "advancing",
++                    "pending",
++                    "replay"
++                  ]
++                },
++                "declined": {
++                  "type": "boolean"
++                },
++                "posted": {
++                  "type": "boolean"
++                },
++                "expired": {
++                  "type": "boolean"
++                },
++                "cancelled": {
++                  "type": "boolean"
++                },
++                "count": {
++                  "type": "integer",
++                  "minimum": 0
++                }
++              }
++            }
++          },
++          "endsAt": {
++            "type": [
++              "integer",
++              "null"
++            ],
++            "minimum": 0
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/⏳️declined-turns/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,39 @@
++import Ajv from "ajv";
++import {Database} from "bun:sqlite";
++import {expect,test} from "bun:test";
++import owner from "../../../🧬️schema/🔣️.json";
++import law from "./🔣️.json";
++import schema from "./🧬️.json";
++
++test("eight declined fresh turns in a row end a command and seven do not",()=>{
++ const ajv=new Ajv({strict:false});
++ expect(ajv.compile(schema)(law)).toBe(true);
++ const contract=owner.$defs.RetainedCommandDeclinedTurns;
++ const limits={maximumDeclinedTurns:contract.properties.maximumDeclinedTurns.const,freshSliceDivisor:contract.properties.freshSliceDivisor.const};
++ const validate=ajv.compile(contract);
++ expect(limits.maximumDeclinedTurns).toBe(8);
++ expect(validate(limits)).toBe(true);
++ expect(validate({...limits,maximumDeclinedTurns:7})).toBe(false);
++ using db=new Database(":memory:");
++ for(const {name,steps,endsAt} of law.cases){
++  const rows=db.query(`
++   with raw as (
++    select key as i, json_extract(value,'$.epoch') as epoch, json_extract(value,'$.step') as step, json_extract(value,'$.posted') as posted,
++     json_extract(value,'$.expired') as expired, json_extract(value,'$.declined') as declined, json_extract(value,'$.cancelled') as cancelled,
++     coalesce(json_extract(value,'$.remainingMicros')*?2>=?3,0) as fresh
++    from json_each(?1)),
++   verdict as (
++    select i, epoch, fresh,
++     not cancelled and step<>'replay' and (declined or (step='pending' and not posted and expired)) as refused,
++     not cancelled and step<>'replay' and not declined and (step='advancing' or posted) as advanced
++    from raw),
++   counted as (
++    select i, advanced, refused and fresh and (epoch is null or not exists(select 1 from verdict earlier where earlier.i<v.i and earlier.epoch=v.epoch and earlier.refused and earlier.fresh)) as counts
++    from verdict v),
++   grouped as (select i, counts, sum(advanced) over (order by i) as section from counted)
++   select sum(counts) over (partition by section order by i) as count from grouped order by i`).all(JSON.stringify(steps),limits.freshSliceDivisor,law.sliceMicros) as {count:number}[];
++  expect(rows.map(row=>row.count),name).toEqual(steps.map(step=>step.count));
++  const end=rows.findIndex(row=>row.count>=limits.maximumDeclinedTurns);
++  expect(end<0?null:end,name).toBe(endsAt);
++ }
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧵️retained-command-job/🦀️.rs
+@@ -4,6 +4,10 @@
+ use crate::producer::custody::ArtifactRetainedCommandCustody;
+ use semio_plugin_decl_app::tool_contract::ArtifactOriginalToolCommand;
+ 
++#[path = "⏳️declined-turns/🦀️.rs"]
++pub(crate) mod declined_turns;
++use declined_turns::{CommandTurn, DeclinedTurns};
++
+ //#region 🧳️Payload
+ /// 🧳️ Owned command roots and completion authority admitted into a retained payload.
+ pub struct ArtifactRetainedCommandInputs<A:ArtifactApp,C=<A as ArtifactApp>::Command>{
+@@ -133,6 +137,7 @@
+     pub(super) progress_interval: u32,
+     pub(super) checkpoint_steps: u32,
+     pub(super) progress_steps: u32,
++    pub(super) declined_turns: DeclinedTurns,
+     pub(crate) closing: bool,
+ }
+ 
+@@ -327,6 +332,7 @@
+             progress_interval: payload.contract.progress_every_steps.max(1),
+             checkpoint_steps: 0,
+             progress_steps: 0,
++            declined_turns: DeclinedTurns::new(payload.contract.max_step_micros),
+             closing: false,
+         }
+     }
+@@ -632,9 +638,16 @@
+                     cx.consume_fuel(1);
+                     return Ok(None);
+                 }
++                let remaining_us = cx.now_us().map(|now| cx.deadline_us().saturating_sub(now));
+                 let step = work.step(&input, cx)?;
++                let posted = cx.retained_progress() != before || cx.fuel_remaining() != fuel;
++                let turn = CommandTurn::of(&step, work.declined_start(), posted, cx.deadline_exceeded(), cx.is_cancelled());
+                 if cx.retained_progress() == before { Self::metadata(cx)?; }
+                 if cx.fuel_remaining() == fuel { cx.consume_fuel(1); }
++                if self.declined_turns.note(turn, cx.original_source_epoch(), remaining_us) {
++                    self.fault(crate::admission::static_fault!("interactive-job.command-work-deadline","retained command work was declined before it could start in too many turns in a row"));
++                    return Ok(None);
++                }
+                 match step {
+                     ArtifactCommandWorkStep::Pending { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
+                     ArtifactCommandWorkStep::Replay { stage, preview } => { cx.set_stage(stage); self.work_checkpoint_due(); self.work_preview(preview); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧯️raw-allocation-close-oracle/🦀️.rs
+@@ -5,7 +5,7 @@
+ #[doc(hidden)]
+ pub fn test_raw_allocation_close<A: ArtifactApp>(raw: Vec<u8>) -> ArtifactRetainedCommandJob<A> {
+     ArtifactRetainedCommandJob {
+-    checkpoint_interval: 1, progress_interval: 1, checkpoint_steps: 0, progress_steps: 0,
++    checkpoint_interval: 1, progress_interval: 1, checkpoint_steps: 0, progress_steps: 0, declined_turns: retained_command_job::declined_turns::DeclinedTurns::new(1),
+ 
+     original_command_admitted:false,
+     command: None,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/🦀️.rs
+@@ -186,6 +186,8 @@
+         Ok(RetirementDemand { depth: 1, ..Default::default() })
+     }
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, _cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure>;
++    /// ⏳️ Reports, right after [`Self::step`], that the step's work was refused before it started; what the attempt itself was charged is no progress.
++    fn declined_start(&self) -> bool { false }
+     /// 🛠️ Lends the original producer's mounted instance owner during a work turn.
+     fn step_with_instance_owner(
+         &mut self,
+@@ -235,6 +237,7 @@
+     fn extent(&self, command: &A::Command, snapshot: &A::Snapshot, interaction: &protocol::InteractionState, context: Option<&ArtifactOwnedToolJobContext<A>>) -> Option<usize> { (**self).extent(command, snapshot, interaction, context) }
+     fn work_demands(&self, input: &ArtifactCommandInputs<'_, A>, maximum_copy_bytes: usize) -> Result<RetirementDemand, ValueError> { (**self).work_demands(input, maximum_copy_bytes) }
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> { (**self).step(input, cx) }
++    fn declined_start(&self) -> bool { (**self).declined_start() }
+     fn step_with_instance_owner(&mut self, input: &ArtifactCommandInputs<'_, A>, owner: Option<&semio_plugin_decl_tool_contract::ArtifactInstanceOperationOwnerHandle>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, semio_framework_job::OriginalTurnFailure> {
+         (**self).step_with_instance_owner(input, owner, cx)
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
+@@ -535,7 +535,7 @@
+             #[cfg(test)]
+             if self.observed.original().is_some() { record_declined_start(self.source, window); }
+             self.retire_observation(cx)?;
+-            return Ok(progress("evaluation-local", r#"{"en":"Waiting for rule resources","de":"Warten auf Regelressourcen"}"#, cx.retained_progress() != before));
++            return Ok(WorkStep::Replay { stage: "evaluation-local", preview: r#"{"en":"Waiting for rule resources","de":"Warten auf Regelressourcen"}"#.as_bytes() });
+         }
+         if self.paid.original().is_some() && !self.failure.terminal_is_empty() {
+             let body = cx.retained_grant().maximum_copy_bytes;let demand = self.failure.retirement_demands(body)?;
+@@ -635,6 +635,8 @@
+         trace_evaluation_phase(self.source, window, receiver_phase, cx.retained_progress() != before);
+         Ok(progress("evaluation-rule", r#"{"en":"Evaluating thermal zones","de":"Thermische Zonen werden geprüft"}"#, cx.retained_progress() != before))
+     }
++
++    fn declined_start(&self) -> bool { self.retiring_unentered_observation() }
+ 
+     fn begin_close(&mut self) { self.receiver.begin_close(); }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.rs
+@@ -6,9 +6,10 @@
+ const ARM_POSTED: u64 = 1 << 15;
+ const OBSERVED: u64 = 1;
+ 
+-async fn refused_start_ends(index: usize) {
+-    let fixture: serde_json::Value = serde_json::from_str(include_str!("deadline.json")).unwrap();
++async fn refused_start_ends(fixture: &str, index: usize) {
++    let fixture: serde_json::Value = serde_json::from_str(fixture).unwrap();
+     let case = &fixture["cases"][index];
++    let quotes = case["refusedQuotes"].as_u64().unwrap();
+     let (window, selected) = (case["window"].as_str().unwrap().to_owned(), fixture["selected"].as_str().unwrap());
+     let owner = format!("window:{window}");
+     let live = semio_s_artifact_norm_din4108_inferences::live::retire;
+@@ -34,20 +35,24 @@
+     let _refusal = NativeWorkQuoteRefusalScope::arm({
+         let (refused, window) = (refused.clone(), window.clone());
+         Box::new(move || {
+-            let start = refused.get() == 0 && peek_last_frontier(source, &window) & (ARM_POSTED | OBSERVED) == ARM_POSTED;
+-            if start { refused.set(1); }
++            let start = refused.get() < quotes && peek_last_frontier(source, &window) & (ARM_POSTED | OBSERVED) == ARM_POSTED;
++            if start { refused.set(refused.get() + 1); }
+             start
+         })
+     });
+     let command = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec![selected.into()]), reason: fixture["reason"].as_str().unwrap().into() });
+     laws::dispatch_original_fixture_command(&mut app, &command, &meta, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("funded evaluation dispatch");
+     let maximum = fixture["maximumTurns"].as_u64().unwrap() as usize;
++    let mut ended = None;
+     for _ in 0..maximum {
+-        if refused.get() != 0 { break; }
+-        let (_, _, complete) = laws::advance_registered_typed_operation_within(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx(), 1).await.expect("bounded evaluation turn");
+-        assert!(!complete, "evaluation ended before its first observed rule");
++        if refused.get() == quotes { break; }
++        match laws::advance_registered_typed_operation_within(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx(), 1).await {
++            Ok((_, _, complete)) => assert!(!complete, "evaluation ended before its first observed rule"),
++            Err(failure) if refused.get() == quotes => { ended = Some(failure); break; }
++            Err(failure) => panic!("bounded evaluation turn: {failure:?}"),
++        }
+     }
+-    assert_eq!(refused.get(), case["refusedQuotes"].as_u64().unwrap(), "the observed rule reached its Work quote");
++    assert_eq!(refused.get(), quotes, "the observed rule reached its Work quote");
+     assert_eq!(peek_first_receive(source, &window) != 0, case["observedBeforeEnd"].as_bool().unwrap(), "no rule result exists after the refused start");
+     if case["cancel"].as_bool().unwrap() {
+         let operation = app.tools.operation_progress_snapshot().into_iter().find(|row| row.tool_id == "evaluateUnits" && row.window_id.as_deref() == Some(window.as_str())).expect("original operation mounted");
+@@ -56,7 +61,10 @@
+         let mut active = None;
+         assert!(laws::retire_fixture_owned(&mut result, &mut active, policy.close, scope.cx()).expect("cancel response retires"));
+     }
+-    let settled = laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await;
++    let settled = match ended {
++        Some(failure) => Err(failure),
++        None => laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await.map(|_| ()),
++    };
+     match (settled, case["faultCode"].as_str()) {
+         (Ok(_), None) => {}
+         (Err(failure), Some(code)) => {
+@@ -80,10 +88,20 @@
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn funded_evaluation_retries_a_rule_whose_deadline_passes_before_it_starts() {
+-    refused_start_ends(0).await;
++    refused_start_ends(include_str!("deadline.json"), 0).await;
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn funded_evaluation_cancelled_before_its_rule_starts_ends_in_the_recorded_fault() {
+-    refused_start_ends(1).await;
++    refused_start_ends(include_str!("deadline.json"), 1).await;
+ }
++
++#[semio_framework_async_macros::async_test]
++async fn funded_evaluation_still_retries_after_seven_declined_starts() {
++    refused_start_ends(include_str!("declined-turns.json"), 0).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn funded_evaluation_fails_at_the_eighth_declined_start_in_a_row() {
++    refused_start_ends(include_str!("declined-turns.json"), 1).await;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/declined-turns.json
+@@ -0,0 +1,25 @@
++{
++  "selected": "part:zones-none",
++  "reason": "manual",
++  "maximumTurns": 100000,
++  "cases": [
++    {
++      "window": "fixture-seven-declined-starts",
++      "cancel": false,
++      "refusedQuotes": 7,
++      "observedBeforeEnd": false,
++      "declinedStart": true,
++      "faultCode": null,
++      "revisionDelta": 1
++    },
++    {
++      "window": "fixture-eight-declined-starts",
++      "cancel": false,
++      "refusedQuotes": 8,
++      "observedBeforeEnd": false,
++      "declinedStart": true,
++      "faultCode": "interactive-job.command-work-deadline",
++      "revisionDelta": 0
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/declined-turns.schema.json
+@@ -0,0 +1,71 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "selected",
++    "reason",
++    "maximumTurns",
++    "cases"
++  ],
++  "properties": {
++    "selected": {
++      "type": "string",
++      "minLength": 1
++    },
++    "reason": {
++      "type": "string",
++      "minLength": 1
++    },
++    "maximumTurns": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 2,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "window",
++          "cancel",
++          "refusedQuotes",
++          "observedBeforeEnd",
++          "declinedStart",
++          "faultCode",
++          "revisionDelta"
++        ],
++        "properties": {
++          "window": {
++            "type": "string",
++            "minLength": 1
++          },
++          "cancel": {
++            "const": false
++          },
++          "refusedQuotes": {
++            "type": "integer",
++            "minimum": 1
++          },
++          "observedBeforeEnd": {
++            "const": false
++          },
++          "declinedStart": {
++            "const": true
++          },
++          "faultCode": {
++            "enum": [
++              null,
++              "interactive-job.command-work-deadline"
++            ]
++          },
++          "revisionDelta": {
++            "type": "integer",
++            "minimum": 0,
++            "maximum": 1
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/declined-turns.test.ts
+@@ -0,0 +1,12 @@
++import Ajv from "ajv";
++import {expect,test} from "bun:test";
++import owner from "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🧬️schema/🔣️.json";
++import law from "./declined-turns.json";
++import schema from "./declined-turns.schema.json";
++
++test("DIN fails exactly at the schema-owned number of declined starts",()=>{
++ expect(new Ajv().compile(schema)(law)).toBe(true);
++ const maximum=owner.$defs.RetainedCommandDeclinedTurns.properties.maximumDeclinedTurns.const;
++ expect(law.cases.map(row=>row.refusedQuotes)).toEqual([maximum-1,maximum]);
++ for(const row of law.cases)expect(row.faultCode).toBe(row.refusedQuotes<maximum?null:"interactive-job.command-work-deadline");
++});

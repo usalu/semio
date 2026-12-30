@@ -1,0 +1,1258 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+@@ -14908,22 +14908,20 @@
+    "id": "ndp.en1991.1-1.c3-choice",
+    "code": "EN 1991",
+    "part": "1-1",
+-   "clause": "6.3.1.2, choice within Table 6.2",
++   "clause": "Table 6.2",
+    "symbol": "q_k of category C3 (EN)",
+-   "recommended": 4.0,
+-   "naDe": 4.0,
++   "recommended": 5.0,
++   "naDe": 5.0,
+    "unit": "kN/m2",
+    "source": {
+-    "basis": "ownAssumption",
+-    "reason": {
+-     "en": "EN 1991-1-1 Table 6.2 gives a range of 3.0 to 5.0 kN/m2 for category C3; this repository chooses 4.0 kN/m2 when the EN values are selected.",
+-     "de": "EN 1991-1-1 Tabelle 6.2 gibt für Kategorie C3 einen Bereich von 3,0 bis 5,0 kN/m2 an; dieses Repository wählt 4,0 kN/m2, wenn die EN-Werte gewählt sind."
+-    }
++    "document": "DIN EN 1991-1-1",
++    "edition": "2010-12",
++    "locator": "Table 6.2, page 17; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, page 145"
+    },
+    "status": "unverified",
+-   "specRef": "assumption used by the artifact",
+-   "asWritten": "Imposed load of category C3 chosen within the range of the EN | Nutzlast der Kategorie C3, gewählt im Bereich der EN",
+-   "evidence": "Assumption of this repository, not a norm value. The range is taken from the spec text E11.03, not from the print. The German values do not use this row. It can never be verified against a print."
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Recommended imposed load of category C3 | Empfohlene Nutzlast der Kategorie C3",
++   "evidence": "One reading in print, second reading outstanding. 5.0 is the underlined, that is recommended, value of the range; it replaces the own choice of 4.0."
+   },
+   {
+    "id": "ndp.en1991.1-1.density-choice",
+@@ -16666,6 +16664,44 @@
+    "evidence": ""
+   },
+   {
++   "id": "ndp.en1991.1-3.step-mu-max",
++   "code": "EN 1991",
++   "part": "1-1",
++   "clause": "5.3.6 (1)",
++   "symbol": "step-mu-max",
++   "recommended": 4.0,
++   "naDe": 2.4,
++   "unit": "",
++   "source": {
++    "document": "EN 1991-1-3; DIN EN 1991-1-3/NA",
++    "edition": "2003; 2010-12",
++    "locator": "5.3.6 (1), page 26; NDP to 5.3.6 (1) note 1, Eq. (NA.5), page 10; print, web copy of BS EN 1991-1-3:2003 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 56"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Largest drift coefficient behind a roof step",
++   "evidence": "One reading in print, second reading outstanding. EN bounds mu_w alone, Germany the sum mu_w + mu_s; 2.0 for open canopies up to 3 m and the smaller alpine bound of Eq. (NA.7) are not used."
++  },
++  {
++   "id": "ndp.en1991.1-3.step-mu-min-alpine",
++   "code": "EN 1991",
++   "part": "1-1",
++   "clause": "5.3.6 (1)",
++   "symbol": "step-mu-min-alpine",
++   "recommended": null,
++   "naDe": 1.2,
++   "unit": "",
++   "source": {
++    "document": "DIN EN 1991-1-3/NA",
++    "edition": "2010-12",
++    "locator": "NDP to 5.3.6 (1) note 1, Eq. (NA.7), page 10; print, reprint Nds. MBl. 37b/2012, Anlagenband 2, page 56"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Smallest sum mu_w + mu_s in the alpine region",
++   "evidence": "One reading in print, second reading outstanding. For the alpine region with s_k above 3 kN/m2; applied to every German site with such a load."
++  },
++  {
+    "id": "ndp.en1991.1-4.c-pi.1",
+    "code": "EN 1991",
+    "part": "1-4",
+@@ -17052,17 +17088,17 @@
+    "clause": "Table 7.2",
+    "symbol": "c_pe flat roof zone I suction",
+    "recommended": -0.2,
+-   "naDe": -0.2,
++   "naDe": -0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.2"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.2, page 39; NCI to 7.2.3, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "Zone I, both load cases; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. Germany: for sharp eaves and parapets; curved and mansard eaves keep the EN value."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.flat.i.plus",
+@@ -19595,39 +19631,39 @@
+    "id": "ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c1",
+    "code": "EN 1991",
+    "part": "1",
+-   "clause": "Tables 7.3a/7.4a",
++   "clause": "Table 7.4a",
+    "symbol": "c_pe,1 pitched roof zone I primary -5 deg",
+-   "recommended": -0.3,
+-   "naDe": -0.3,
++   "recommended": -0.6,
++   "naDe": -0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Tables 7.3a/7.4a"
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Pitched roof coefficient for wind direction 0 deg; the series split into suction and pressure is made by the sign of the primary c_pe,10; as used by the artifact",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, suction case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c10",
+    "code": "EN 1991",
+    "part": "1",
+-   "clause": "Tables 7.3a/7.4a",
++   "clause": "Table 7.4a",
+    "symbol": "c_pe,10 pitched roof zone I primary -5 deg",
+-   "recommended": -0.3,
+-   "naDe": -0.3,
++   "recommended": -0.6,
++   "naDe": -0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Tables 7.3a/7.4a"
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Pitched roof coefficient for wind direction 0 deg; the series split into suction and pressure is made by the sign of the primary c_pe,10; as used by the artifact",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, suction case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.pitched0.i.primary.p15.c1",
+@@ -19858,6 +19894,44 @@
+    "evidence": ""
+   },
+   {
++   "id": "ndp.en1991.1-4.cpe.pitched0.i.secondary.m5.c1",
++   "code": "EN 1991",
++   "part": "1",
++   "clause": "Table 7.4a",
++   "symbol": "c_pe,1 pitched roof zone I secondary -5 deg",
++   "recommended": 0.2,
++   "naDe": 0.2,
++   "unit": "",
++   "source": {
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, pressure case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
++  },
++  {
++   "id": "ndp.en1991.1-4.cpe.pitched0.i.secondary.m5.c10",
++   "code": "EN 1991",
++   "part": "1",
++   "clause": "Table 7.4a",
++   "symbol": "c_pe,10 pitched roof zone I secondary -5 deg",
++   "recommended": 0.2,
++   "naDe": 0.2,
++   "unit": "",
++   "source": {
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, pressure case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
++  },
++  {
+    "id": "ndp.en1991.1-4.cpe.pitched0.j.primary.m15.c1",
+    "code": "EN 1991",
+    "part": "1",
+@@ -19975,39 +20049,39 @@
+    "id": "ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c1",
+    "code": "EN 1991",
+    "part": "1",
+-   "clause": "Tables 7.3a/7.4a",
++   "clause": "Table 7.4a",
+    "symbol": "c_pe,1 pitched roof zone J primary -5 deg",
+-   "recommended": -0.3,
+-   "naDe": -0.3,
++   "recommended": -0.6,
++   "naDe": -0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Tables 7.3a/7.4a"
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Pitched roof coefficient for wind direction 0 deg; the series split into suction and pressure is made by the sign of the primary c_pe,10; as used by the artifact",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, suction case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c10",
+    "code": "EN 1991",
+    "part": "1",
+-   "clause": "Tables 7.3a/7.4a",
++   "clause": "Table 7.4a",
+    "symbol": "c_pe,10 pitched roof zone J primary -5 deg",
+-   "recommended": -0.3,
+-   "naDe": -0.3,
++   "recommended": -0.6,
++   "naDe": -0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Tables 7.3a/7.4a"
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Pitched roof coefficient for wind direction 0 deg; the series split into suction and pressure is made by the sign of the primary c_pe,10; as used by the artifact",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, suction case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.pitched0.j.primary.p15.c1",
+@@ -20238,6 +20312,44 @@
+    "evidence": ""
+   },
+   {
++   "id": "ndp.en1991.1-4.cpe.pitched0.j.secondary.m5.c1",
++   "code": "EN 1991",
++   "part": "1",
++   "clause": "Table 7.4a",
++   "symbol": "c_pe,1 pitched roof zone J secondary -5 deg",
++   "recommended": 0.2,
++   "naDe": 0.2,
++   "unit": "",
++   "source": {
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, pressure case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
++  },
++  {
++   "id": "ndp.en1991.1-4.cpe.pitched0.j.secondary.m5.c10",
++   "code": "EN 1991",
++   "part": "1",
++   "clause": "Table 7.4a",
++   "symbol": "c_pe,10 pitched roof zone J secondary -5 deg",
++   "recommended": 0.2,
++   "naDe": 0.2,
++   "unit": "",
++   "source": {
++    "document": "EN 1991-1-4",
++    "edition": "2005+A1:2010",
++    "locator": "Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Duopitch roof, wind direction 0 deg, pitch -5 deg, pressure case",
++   "evidence": "One reading in print, second reading outstanding. The German annex was not available."
++  },
++  {
+    "id": "ndp.en1991.1-4.cpe.pitched0.j.secondary.p5.c1",
+    "code": "EN 1991",
+    "part": "1",
+@@ -20358,17 +20470,17 @@
+    "clause": "Table 7.1",
+    "symbol": "c_pe,1 zone A h/d h5",
+    "recommended": -1.4,
+-   "naDe": -1.4,
++   "naDe": -1.7,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.1"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "External pressure coefficient of vertical walls, linear in h/d; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. The German table differs from Table 7.1."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.wall.a.h5.c10",
+@@ -20377,17 +20489,17 @@
+    "clause": "Table 7.1",
+    "symbol": "c_pe,10 zone A h/d h5",
+    "recommended": -1.2,
+-   "naDe": -1.2,
++   "naDe": -1.4,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.1"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "External pressure coefficient of vertical walls, linear in h/d; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. The German table differs from Table 7.1."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.wall.b.h0-25.c1",
+@@ -20586,17 +20698,17 @@
+    "clause": "Table 7.1",
+    "symbol": "c_pe,1 zone C h/d h5",
+    "recommended": -0.5,
+-   "naDe": -0.5,
++   "naDe": -0.7,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.1"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "External pressure coefficient of vertical walls, linear in h/d; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. The German table differs from Table 7.1."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.wall.c.h5.c10",
+@@ -20738,17 +20850,17 @@
+    "clause": "Table 7.1",
+    "symbol": "c_pe,1 zone E h/d h0-25",
+    "recommended": -0.3,
+-   "naDe": -0.3,
++   "naDe": -0.5,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.1"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "External pressure coefficient of vertical walls, linear in h/d; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. The German table differs from Table 7.1."
+   },
+   {
+    "id": "ndp.en1991.1-4.cpe.wall.e.h0-25.c10",
+@@ -20833,17 +20945,17 @@
+    "clause": "Table 7.1",
+    "symbol": "c_pe,10 zone E h/d h5",
+    "recommended": -0.7,
+-   "naDe": -0.7,
++   "naDe": -0.5,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 7.1"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "External pressure coefficient of vertical walls, linear in h/d; as used by the artifact",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. The German table differs from Table 7.1."
+   },
+   {
+    "id": "ndp.en1991.1-4.cscd-simple-height",
+@@ -21688,17 +21800,17 @@
+    "clause": "4.2",
+    "symbol": "n",
+    "recommended": 0.5,
+-   "naDe": null,
++   "naDe": 1.0,
+    "unit": "1",
+    "source": {
+-    "document": "EN 1991-1-4",
+-    "edition": "to be recorded at verification",
+-    "locator": "4.2"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "4.2 (2) note 5; NDP to 4.2 (2)P note 5, page 5; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 217"
+    },
+    "status": "unverified",
+-   "specRef": "value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "Exponent of c_prob. Recalled from the standard, not checked against the print; German value unknown",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. Above 50 years the German values give the larger pressure, below 50 years the smaller one."
+   },
+   {
+    "id": "ndp.en1991.1-4.prob-shape",
+@@ -21707,17 +21819,17 @@
+    "clause": "4.2",
+    "symbol": "K",
+    "recommended": 0.2,
+-   "naDe": null,
++   "naDe": 0.1,
+    "unit": "1",
+    "source": {
+-    "document": "EN 1991-1-4",
+-    "edition": "to be recorded at verification",
+-    "locator": "4.2"
++    "document": "EN 1991-1-4; DIN EN 1991-1-4/NA",
++    "edition": "2005+A1:2010; 2010-12",
++    "locator": "4.2 (2) note 5; NDP to 4.2 (2)P note 5, page 5; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 217"
+    },
+    "status": "unverified",
+-   "specRef": "value as used by the artifact",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "Shape parameter of c_prob. Recalled from the standard, not checked against the print; German value unknown",
+-   "evidence": ""
++   "evidence": "One reading in print, second reading outstanding. Above 50 years the German values give the larger pressure, below 50 years the smaller one."
+   },
+   {
+    "id": "ndp.en1991.1-4.terrain.i.z0",
+@@ -22200,18 +22312,18 @@
+    "part": "1-5",
+    "clause": "Table 6.2",
+    "symbol": "k_sur cooling surfacing 1",
+-   "recommended": 1.1,
+-   "naDe": 1.1,
++   "recommended": 0.6,
++   "naDe": 0.6,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 6.2"
++    "document": "EN 1991-1-5",
++    "edition": "2003",
++    "locator": "Table 6.2, page 26; print, web copy of BS EN 1991-1-5:2003"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Recalled from the standard, not checked against the print; steel deck surfacing factor (0 none, 1 waterproofed, 2 50 mm, 3 100 mm, 4 150 mm); the ballast row is not registered",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Steel deck, waterproofed, bottom warmer than top",
++   "evidence": "One reading in print, second reading outstanding. Replaces the recalled 1.1. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.1-5.ksur-cool.2",
+@@ -23185,23 +23297,23 @@
+    "evidence": ""
+   },
+   {
+-   "id": "ndp.en1991.2.derail-i-line-load",
++   "id": "ndp.en1991.2.derail-i-factor",
+    "code": "EN 1991",
+    "part": "2",
+-   "clause": "6.7.1",
+-   "symbol": "Q_A1d",
+-   "recommended": 45000.0,
+-   "naDe": 45000.0,
+-   "unit": "N/m",
++   "clause": "6.7.1 (3)",
++   "symbol": "derail-i-factor",
++   "recommended": 1.4,
++   "naDe": 1.4,
++   "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "6.7.1"
++    "document": "EN 1991-2",
++    "edition": "2003",
++    "locator": "6.7.1 (3), page 113; print, web copy of BS EN 1991-2:2003"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Line load of derailment design situation I. UNVERIFIED: spec line E2.19 (derailment design situations I and II; the spec marks the values [V] and calls the situation I line load lateral); compare with the printed text before use.",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Design situation I: alpha x 1.4 x LM71",
++   "evidence": "One reading in print, second reading outstanding. Replaces the line load of 45 kN/m, which the print does not hold: situation I takes alpha x 1.4 x LM71, distributed load and axle loads. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.2.derail-ii-factor",
+@@ -23644,20 +23756,20 @@
+    "id": "ndp.en1991.2.footbridge-service-axle",
+    "code": "EN 1991",
+    "part": "2",
+-   "clause": "5.6.3",
++   "clause": "5.6.3 (2)",
+    "symbol": "Q_sv axle",
+-   "recommended": 40000.0,
+-   "naDe": 40000.0,
++   "recommended": 80000.0,
++   "naDe": 80000.0,
+    "unit": "N",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "5.6.3"
++    "document": "EN 1991-2",
++    "edition": "2003",
++    "locator": "5.6.3 (2) and Figure 5.2, page 64; print, web copy of BS EN 1991-2:2003"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Axle load of the footbridge service vehicle. UNVERIFIED: spec line E2.12 (service vehicle Q_sv: two axles of 40 kN, axle spacing 3.0 m, wheel contact 0.20 x 0.20 m; the spec carries question marks); compare with the printed text before use.",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Two-axle load group of 80 and 40 kN",
++   "evidence": "One reading in print, second reading outstanding. The heavier axle; the other one carries 40 kN. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.2.footbridge-service-spacing",
+@@ -24078,6 +24190,25 @@
+    "evidence": ""
+   },
+   {
++   "id": "ndp.en1991.2.rail-braking-line-sw2",
++   "code": "EN 1991",
++   "part": "2",
++   "clause": "6.5.3 (2)",
++   "symbol": "rail-braking-line-sw2",
++   "recommended": 35000.0,
++   "naDe": 35000.0,
++   "unit": "N/m",
++   "source": {
++    "document": "EN 1991-2",
++    "edition": "2003",
++    "locator": "6.5.3 (2), Eq. (6.22), page 97; print, web copy of BS EN 1991-2:2003"
++   },
++   "status": "unverified",
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Braking force of Load Model SW/2 per metre",
++   "evidence": "One reading in print, second reading outstanding. Without cap and without alpha. The German annex was not available."
++  },
++  {
+    "id": "ndp.en1991.2.rail-dynamic-factor",
+    "code": "EN 1991",
+    "part": "2",
+@@ -24233,39 +24364,39 @@
+    "id": "ndp.en1991.3.test-dynamic",
+    "code": "EN 1991",
+    "part": "3",
+-   "clause": "2.9",
++   "clause": "2.10 (4)",
+    "symbol": "Q_T dynamic factor",
+-   "recommended": 1.25,
+-   "naDe": 1.25,
++   "recommended": 1.1,
++   "naDe": 1.1,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "2.9"
++    "document": "EN 1991-3",
++    "edition": "2006",
++    "locator": "2.10 (4), page 30; print, web copy of BS EN 1991-3:2006"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Dynamic test load Q_T = 1.25 Q_H as written on the spec line E3.04 (clause 2.9). UNVERIFIED and probably inverted: the same spec file writes the dynamic test as 1.1 on the phi_6 line (en1990-en1991-target.md l.337 'phi_6 test load factor 1.0? (dynamic test 1.1?)'), and crane practice (EN 1991-3 test loads, EN 13001) loads the static test with 1.25 Q_H and the dynamic test with phi_6 Q_H, phi_6 = 0.5 (1 + phi_2) of about 1.1. The two repo lines contradict each other, so no value is changed here; compare with the print.",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Dynamic test load: at least 110 % of the nominal hoist load, still to be multiplied by the dynamic factor phi_6",
++   "evidence": "One reading in print, second reading outstanding. The static and the dynamic factor were exchanged before. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.3.test-static",
+    "code": "EN 1991",
+    "part": "3",
+-   "clause": "2.9",
++   "clause": "2.10 (4)",
+    "symbol": "Q_T static factor",
+-   "recommended": 1.1,
+-   "naDe": 1.1,
++   "recommended": 1.25,
++   "naDe": 1.25,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "2.9"
++    "document": "EN 1991-3",
++    "edition": "2006",
++    "locator": "2.10 (4), page 31; print, web copy of BS EN 1991-3:2006"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Static test load Q_T = 1.1 Q_H as written on the spec line E3.04 (clause 2.9). UNVERIFIED and probably inverted: the same spec file writes the dynamic test as 1.1 on the phi_6 line (en1990-en1991-target.md l.337 'phi_6 test load factor 1.0? (dynamic test 1.1?)'), and crane practice (EN 1991-3 test loads, EN 13001) loads the static test with 1.25 Q_H and the dynamic test with phi_6 Q_H, phi_6 = 0.5 (1 + phi_2) of about 1.1. The two repo lines contradict each other, so no value is changed here; compare with the print.",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "Static test load: at least 125 % of the nominal hoist load",
++   "evidence": "One reading in print, second reading outstanding. The static and the dynamic factor were exchanged before. The German annex was not available."
+   },
+   {
+    "id": "ndp.en1991.4.a-k",
+@@ -25591,18 +25722,18 @@
+    "part": "1-1",
+    "clause": "6.3.1.2",
+    "symbol": "q_k/Q_k by use category",
+-   "recommended": "A 2.0/2.0; B 3.0/4.5; C1 3.0/4.0; C2 4.0/4.0; C3 4.0/4.0; C4 5.0/4.0; C5 5.0/4.5; D1 4.0/4.0; D2 5.0/7.0; E1 7.5/7.0; F 2.5/20.0; G 5.0/90.0; H 0.4/1.0",
+-   "naDe": "A1 1.0/1.0; A2 1.5/1.0; A3 2.0/1.0; B1 2.0/1.0; B2 3.0/1.5; B3 5.0/4.0; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/4.0; C5 5.0/4.0; C6 7.5/10.0; D1 5.0/4.0; D2 5.0/4.0; D3 5.0/4.0; E1 6.0/7.0; T1 2.0/2.0; T2 3.0/3.0; Z 4.0/2.0; F 2.5/20.0; G 5.0/90.0; H 0.0/1.0",
++   "recommended": "A 2.0/2.0; B 3.0/4.5; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/7.0; C5 5.0/4.5; D1 4.0/4.0; D2 5.0/7.0; E1 7.5/7.0; F 2.5/20.0; G 5.0/90.0; H 0.4/1.0",
++   "naDe": "A1 1.0/1.0; A2 1.5/1.0; A3 2.0/1.0; B1 2.0/2.0; B2 3.0/3.0; B3 5.0/4.0; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/7.0; C5 5.0/4.0; C6 7.5/10.0; D1 2.0/2.0; D2 5.0/4.0; D3 5.0/7.0; E1 6.0/7.0; T1 3.0/2.0; T2 5.0/2.0; Z 4.0/2.0; F 2.5/20.0; G 5.0/90.0; H 0.0/1.0",
+    "unit": "kN/m2, kN",
+    "source": {
+-    "document": "EN 1991-1-1; DIN EN 1991-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 6.2; Table 6.1DE"
++    "document": "DIN EN 1991-1-1; DIN EN 1991-1-1/NA",
++    "edition": "2010-12",
++    "locator": "Table 6.2 page 17, Table 6.4 page 19, Table 6.8 page 23, Table 6.10 page 24; Table 6.1DE pages 6 and 7, Table 6.8DE page 11, Table 6.10DE page 11; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145, 147, 151, 152, 174, 175, 179"
+    },
+    "status": "unverified",
+-   "specRef": "en1990-en1991-target.md E11.03",
++   "specRef": "read in print, 24 December 2026",
+    "asWritten": "Imposed loads q_k/Q_k by use category: EN from Table 6.2, DE from Table 6.1DE | Nutzlasten q_k/Q_k je Nutzungskategorie: EN nach Tabelle 6.2, DE nach Tabelle 6.1DE",
+-   "evidence": "Values as used by the artifact, equal to the spec text E11.03 except: EN C3 uses 4.0 of the range 3.0 to 5.0 (1-1.c3-choice); DE A2 uses Q_k = 1.0 where the spec text gives none. Not compared with the print."
++   "evidence": "One reading in print, second reading outstanding. EN: the underlined (recommended) values, category A for floors. DE: E1 is category E1.2; A2 has no concentrated load in the annex, 1.0 kN is an addition of this repository on the safe side; F holds for loaded areas above 20 m2, below it is 3.5 kN/m2; the annex has no category G, its row repeats the EN values."
+   },
+   {
+    "id": "ndp.en1991.e11.partition",
+@@ -28328,17 +28459,17 @@
+    "clause": "6.3.1.2(8)",
+    "symbol": "g3",
+    "recommended": 3.0,
+-   "naDe": 6.0,
++   "naDe": null,
+    "unit": "kN/m",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "6.3.1.2(8)"
++    "document": "DIN EN 1991-1-1; DIN EN 1991-1-1/NA",
++    "edition": "2010-12",
++    "locator": "6.3.1.2 (8), page 17; NCI to 6.3.1.2 (8), page 7; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145 and 175"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "g3: EN 3.0 / DE 6.0",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "g3: EN 3.0 / DE none",
++   "evidence": "One reading in print, second reading outstanding. The German annex ends at 5 kN/m, the second band; heavier walls are no area load."
+   },
+   {
+    "id": "ndp.en1991.partition.band3.q",
+@@ -28347,17 +28478,17 @@
+    "clause": "6.3.1.2(8)",
+    "symbol": "q3",
+    "recommended": 1.2,
+-   "naDe": 1.6,
++   "naDe": null,
+    "unit": "kN/m2",
+    "source": {
+-    "document": "DIN EN 1991/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "6.3.1.2(8)"
++    "document": "DIN EN 1991-1-1; DIN EN 1991-1-1/NA",
++    "edition": "2010-12",
++    "locator": "6.3.1.2 (8), page 17; NCI to 6.3.1.2 (8), page 7; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145 and 175"
+    },
+    "status": "unverified",
+-   "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "q3: EN 1.2 / DE 1.6",
+-   "evidence": ""
++   "specRef": "read in print, 24 December 2026",
++   "asWritten": "q3: EN 1.2 / DE none",
++   "evidence": "One reading in print, second reading outstanding. The German annex ends at 5 kN/m, the second band; heavier walls are no area load."
+   },
+   {
+    "id": "ndp.en1991.snow.drift-mu2-cap",
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1991/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1991/🦀️.rs
+@@ -13,36 +13,41 @@
+ const S7: &str = "DIN EN 1991-2/NA";
+ const S8: &str = "DIN EN 1991-1-5/NA";
+ const S9: &str = "DIN EN 1991-3/NA";
+-const S10: &str = "EN 1991-1-2";
+-const S11: &str = "DIN EN 1991-1-7/NA";
+-const S12: &str = "2015-09";
+-const S13: &str = "DIN EN 1991-1-6/NA";
+-const S14: &str = "DIN EN 1991-4/NA";
+-const S15: &str = "DIN EN 1991-1-3/NA";
+-const S16: &str = "EN 1991-2; DIN EN 1991-2/NA";
+-const S17: &str = "2010-12";
+-const S18: &str = "N/m";
+-const S19: &str = "fem";
+-const S20: &str = "W/m2";
+-const S21: &str = "EN 1991-1-3";
+-const S22: &str = "fire_load_density_qf";
+-const S23: &str = "m/s";
++const S10: &str = "2010-12";
++const S11: &str = "EN 1991-1-2";
++const S12: &str = "DIN EN 1991-1-3/NA";
++const S13: &str = "DIN EN 1991-1-7/NA";
++const S14: &str = "2015-09";
++const S15: &str = "EN 1991-1-4; DIN EN 1991-1-4/NA";
++const S16: &str = "DIN EN 1991-1-6/NA";
++const S17: &str = "DIN EN 1991-4/NA";
++const S18: &str = "2005+A1:2010; 2010-12";
++const S19: &str = "EN 1991-1-4";
++const S20: &str = "2005+A1:2010";
++const S21: &str = "EN 1991-2; DIN EN 1991-2/NA";
++const S22: &str = "N/m";
++const S23: &str = "fem";
++const S24: &str = "W/m2";
++const S25: &str = "EN 1991-1-3";
++const S26: &str = "2003";
++const S27: &str = "fire_load_density_qf";
++const S28: &str = "m/s";
+ 
+ /// 📊️ Registered NDPs and table cells of en1991.
+ pub const ROWS: &[NdpEntry] = &[
+-    own("ndp.en1991.1-1.c3-choice", S0, "6.3.1.2, choice within Table 6.2", "q_k of category C3 (EN)", Number(4.0), Number(4.0), S3, "EN 1991-1-1 Table 6.2 gives a range of 3.0 to 5.0 kN/m2 for category C3; this repository chooses 4.0 kN/m2 when the EN values are selected.", "EN 1991-1-1 Tabelle 6.2 gibt für Kategorie C3 einen Bereich von 3,0 bis 5,0 kN/m2 an; dieses Repository wählt 4,0 kN/m2, wenn die EN-Werte gewählt sind."),
++    c("ndp.en1991.1-1.c3-choice", S0, "Table 6.2", "q_k of category C3 (EN)", Number(5.0), S3, "DIN EN 1991-1-1").ed(S10).at("Table 6.2, page 17; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, page 145"),
+     own("ndp.en1991.1-1.density-choice", S0, "Annex A, choice within the ranges", "gamma by material", Text("lightweight_concrete 18.0 of 9.0 to 20.0; timber 5.0 of 3.5 to 5.0; softwood 5.0 of 3.5 to 5.0; hardwood 8.0 of 6.0 to 10.0; glulam 4.2 of 3.7 to 4.4; plywood 6.0 of 4.5 to 7.0; masonry 18.0 of 7.0 to 22.0; brick 18.0 of 7.0 to 22.0; calcium_silicate 18.0 of 12.0 to 22.0; aerated_concrete 6.0 of 4.0 to 9.0; mortar 21.0 of 19.0 to 23.0; asphalt 23.0 of 23.0 to 24.0; sand 18.0 of 17.0 to 20.0; gravel 20.0 of 16.0 to 20.0; soil_fill 20.0 of 16.0 to 22.0"), Text("lightweight_concrete 18.0 of 9.0 to 20.0; timber 5.0 of 3.5 to 5.0; softwood 5.0 of 3.5 to 5.0; hardwood 8.0 of 6.0 to 10.0; glulam 4.2 of 3.7 to 4.4; plywood 6.0 of 4.5 to 7.0; masonry 18.0 of 7.0 to 22.0; brick 18.0 of 7.0 to 22.0; calcium_silicate 18.0 of 12.0 to 22.0; aerated_concrete 6.0 of 4.0 to 9.0; mortar 21.0 of 19.0 to 23.0; asphalt 23.0 of 23.0 to 24.0; sand 18.0 of 17.0 to 20.0; gravel 20.0 of 16.0 to 20.0; soil_fill 20.0 of 16.0 to 22.0"), "kN/m3", "Annex A of EN 1991-1-1 gives ranges of the density for these materials; this repository chooses one value within each range.", "Anhang A der EN 1991-1-1 gibt für diese Baustoffe Bereiche der Wichte an; dieses Repository wählt je Bereich einen Wert."),
+     c("ndp.en1991.1-2.combustion-factor", S0, "Annex E", "m", Number(0.8), "", S1),
+     c("ndp.en1991.1-2.configuration-factor", S0, "3.1 Eq. 3.2", "Phi", Number(1.0), "", S1),
+-    d("ndp.en1991.1-2.fire-load-bb.dwelling", S0, "BB.3.2", "q_f,k 90 % quantile dwelling", Unset, Number(1085.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 1, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.hospital", S0, "BB.3.2", "q_f,k 90 % quantile hospital", Unset, Number(320.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 3, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.hotel", S0, "BB.3.2", "q_f,k 90 % quantile hotel", Unset, Number(431.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 4, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.library", S0, "BB.3.2", "q_f,k 90 % quantile library", Unset, Number(2087.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 5, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.office", S0, "BB.3.2", "q_f,k 90 % quantile office", Unset, Number(584.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 2, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.school", S0, "BB.3.2", "q_f,k 90 % quantile school", Unset, Number(397.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 6, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.shopping", S0, "BB.3.2", "q_f,k 90 % quantile shopping", Unset, Number(835.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 7, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.theatre", S0, "BB.3.2", "q_f,k 90 % quantile theatre", Unset, Number(417.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 8, column 3, p. 19"),
+-    d("ndp.en1991.1-2.fire-load-bb.transport", S0, "BB.3.2", "q_f,k 90 % quantile transport", Unset, Number(139.0), S5, S6).ed(S12).at("BB.3.2, Table BB.1 row 9, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.dwelling", S0, "BB.3.2", "q_f,k 90 % quantile dwelling", Unset, Number(1085.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 1, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.hospital", S0, "BB.3.2", "q_f,k 90 % quantile hospital", Unset, Number(320.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 3, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.hotel", S0, "BB.3.2", "q_f,k 90 % quantile hotel", Unset, Number(431.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 4, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.library", S0, "BB.3.2", "q_f,k 90 % quantile library", Unset, Number(2087.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 5, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.office", S0, "BB.3.2", "q_f,k 90 % quantile office", Unset, Number(584.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 2, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.school", S0, "BB.3.2", "q_f,k 90 % quantile school", Unset, Number(397.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 6, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.shopping", S0, "BB.3.2", "q_f,k 90 % quantile shopping", Unset, Number(835.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 7, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.theatre", S0, "BB.3.2", "q_f,k 90 % quantile theatre", Unset, Number(417.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 8, column 3, p. 19"),
++    d("ndp.en1991.1-2.fire-load-bb.transport", S0, "BB.3.2", "q_f,k 90 % quantile transport", Unset, Number(139.0), S5, S6).ed(S14).at("BB.3.2, Table BB.1 row 9, column 3, p. 19"),
+     d("ndp.en1991.1-2.fire-load-fractile.dwelling", S0, "Annex E Table E.4", "q_f,k 80 % fractile dwelling", Number(948.0), Unset, S5, S1),
+     d("ndp.en1991.1-2.fire-load-fractile.hospital", S0, "Annex E Table E.4", "q_f,k 80 % fractile hospital", Number(280.0), Unset, S5, S1),
+     d("ndp.en1991.1-2.fire-load-fractile.hotel", S0, "Annex E Table E.4", "q_f,k 80 % fractile hotel", Number(377.0), Unset, S5, S1),
+@@ -53,30 +58,30 @@
+     d("ndp.en1991.1-2.fire-load-fractile.theatre", S0, "Annex E Table E.4", "q_f,k 80 % fractile theatre", Number(365.0), Unset, S5, S1),
+     d("ndp.en1991.1-2.fire-load-fractile.transport", S0, "Annex E Table E.4", "q_f,k 80 % fractile transport", Number(122.0), Unset, S5, S1),
+     c("ndp.en1991.1-2.flame-emissivity", S0, "3.1 Eq. 3.2", "eps_f", Number(1.0), "", S1),
+-    d("ndp.en1991.1-2.local-diameter-max", S0, "Annex C", "D max", Number(10.0), Unset, "m", S10),
+-    c("ndp.en1991.1-2.local-flux-intercept", S0, "C.2", "Hasemi flux intercept", Number(136300.0), S20, S1),
+-    c("ndp.en1991.1-2.local-flux-plateau", S0, "C.2", "Hasemi flux plateau", Number(100000.0), S20, S1),
+-    c("ndp.en1991.1-2.local-flux-slope", S0, "C.2", "Hasemi flux slope", Number(121000.0), S20, S1),
+-    c("ndp.en1991.1-2.local-flux-tail", S0, "C.2", "Hasemi flux tail", Number(15000.0), S20, S1),
++    d("ndp.en1991.1-2.local-diameter-max", S0, "Annex C", "D max", Number(10.0), Unset, "m", S11),
++    c("ndp.en1991.1-2.local-flux-intercept", S0, "C.2", "Hasemi flux intercept", Number(136300.0), S24, S1),
++    c("ndp.en1991.1-2.local-flux-plateau", S0, "C.2", "Hasemi flux plateau", Number(100000.0), S24, S1),
++    c("ndp.en1991.1-2.local-flux-slope", S0, "C.2", "Hasemi flux slope", Number(121000.0), S24, S1),
++    c("ndp.en1991.1-2.local-flux-tail", S0, "C.2", "Hasemi flux tail", Number(15000.0), S24, S1),
+     c("ndp.en1991.1-2.local-flux-tail-exponent", S0, "C.2", "Hasemi tail exponent", Number(-3.7), "", S1),
+     c("ndp.en1991.1-2.local-lh-coefficient", S0, "C.2", "L_H coefficient", Number(2.9), "", S1),
+     c("ndp.en1991.1-2.local-lh-exponent", S0, "C.2", "L_H exponent", Number(0.33), "", S1),
+-    d("ndp.en1991.1-2.local-power-max", S0, "Annex C", "Q max", Number(50.0), Unset, "MW", S10),
++    d("ndp.en1991.1-2.local-power-max", S0, "Annex C", "Q max", Number(50.0), Unset, "MW", S11),
+     c("ndp.en1991.1-2.local-q-denominator", S0, "C.2", "Q* denominator", Number(1110000.0), "W", S1),
+     c("ndp.en1991.1-2.local-zprime-factor", S0, "C.2", "z' factor", Number(2.4), "", S1),
+     c("ndp.en1991.1-2.member-emissivity", S0, "3.1 Eq. 3.2", "eps_m", Number(0.8), "", S1),
+-    d("ndp.en1991.1-2.parametric-area-max", S0, "Annex A", "A_f max", Number(500.0), Unset, "m2", S10),
+-    d("ndp.en1991.1-2.parametric-b-max", S0, "Annex A", "b max", Number(2200.0), Unset, "J/(m2 s^0.5 K)", S10),
+-    d("ndp.en1991.1-2.parametric-b-min", S0, "Annex A", "b min", Number(100.0), Unset, "J/(m2 s^0.5 K)", S10),
+-    d("ndp.en1991.1-2.parametric-curve", S0, "Annex A", "theta_g, t_max, cooling", Text("20 + 1325 (1 - 0.324 e^(-0.2t*) - 0.204 e^(-1.7t*) - 0.472 e^(-19t*)); t_max = max(0.2e-3 q_t,d / O, t_lim); cooling 625, 250 (3 - t*_max), 250"), Unset, "degC, t* in h", S10),
+-    d("ndp.en1991.1-2.parametric-height-max", S0, "Annex A", "H max", Number(4.0), Unset, "m", S10),
+-    d("ndp.en1991.1-2.parametric-o-max", S0, "Annex A", "O max", Number(0.2), Unset, "m^0.5", S10),
+-    d("ndp.en1991.1-2.parametric-o-min", S0, "Annex A", "O min", Number(0.02), Unset, "m^0.5", S10),
+-    d("ndp.en1991.1-2.parametric-qtd-max", S0, "Annex A", "q_t,d max", Number(1000.0), Unset, S5, S10),
+-    d("ndp.en1991.1-2.parametric-qtd-min", S0, "Annex A", "q_t,d min", Number(50.0), Unset, S5, S10),
++    d("ndp.en1991.1-2.parametric-area-max", S0, "Annex A", "A_f max", Number(500.0), Unset, "m2", S11),
++    d("ndp.en1991.1-2.parametric-b-max", S0, "Annex A", "b max", Number(2200.0), Unset, "J/(m2 s^0.5 K)", S11),
++    d("ndp.en1991.1-2.parametric-b-min", S0, "Annex A", "b min", Number(100.0), Unset, "J/(m2 s^0.5 K)", S11),
++    d("ndp.en1991.1-2.parametric-curve", S0, "Annex A", "theta_g, t_max, cooling", Text("20 + 1325 (1 - 0.324 e^(-0.2t*) - 0.204 e^(-1.7t*) - 0.472 e^(-19t*)); t_max = max(0.2e-3 q_t,d / O, t_lim); cooling 625, 250 (3 - t*_max), 250"), Unset, "degC, t* in h", S11),
++    d("ndp.en1991.1-2.parametric-height-max", S0, "Annex A", "H max", Number(4.0), Unset, "m", S11),
++    d("ndp.en1991.1-2.parametric-o-max", S0, "Annex A", "O max", Number(0.2), Unset, "m^0.5", S11),
++    d("ndp.en1991.1-2.parametric-o-min", S0, "Annex A", "O min", Number(0.02), Unset, "m^0.5", S11),
++    d("ndp.en1991.1-2.parametric-qtd-max", S0, "Annex A", "q_t,d max", Number(1000.0), Unset, S5, S11),
++    d("ndp.en1991.1-2.parametric-qtd-min", S0, "Annex A", "q_t,d min", Number(50.0), Unset, S5, S11),
+     c("ndp.en1991.1-3.cylindrical-mu3-cap", S0, "5.3.5", "mu3 cap cylindrical", Number(2.0), "", S1),
+-    d("ndp.en1991.1-3.drift-length-max", S0, "5.3.6 / 6.2", "l_s max", Number(15.0), Unset, "m", S21),
+-    d("ndp.en1991.1-3.drift-length-min", S0, "5.3.6 / 6.2", "l_s min", Number(5.0), Unset, "m", S21),
++    d("ndp.en1991.1-3.drift-length-max", S0, "5.3.6 / 6.2", "l_s max", Number(15.0), Unset, "m", S25),
++    d("ndp.en1991.1-3.drift-length-min", S0, "5.3.6 / 6.2", "l_s min", Number(5.0), Unset, "m", S25),
+     c("ndp.en1991.1-3.drift-mu-w-reading", S0, "5.3.6", "mu_w limit reading", Number(0.0), "", S1),
+     c("ndp.en1991.1-3.exceptional-factor", S0, "NA.4", "s_Ad/s_k", Number(2.3), "", S1),
+     c("ndp.en1991.1-3.mu1.a0", S0, "Table 5.2", "mu_1 at 0 deg", Number(0.8), "", S1),
+@@ -91,8 +96,8 @@
+     c("ndp.en1991.1-3.sliding-share", S0, "5.3.6", "sliding share", Number(0.5), "", S1),
+     c("ndp.en1991.1-3.snow-altitude-offset", S0, "NA.4", "altitude offset", Number(140.0), "m", S1),
+     c("ndp.en1991.1-3.snow-altitude-scale", S0, "NA.4", "altitude scale", Number(760.0), "m", S1),
+-    d("ndp.en1991.1-3.snow-density", S0, "5.3.6 / 6.2", "gamma", Number(2000.0), Unset, "N/m3", S21),
+-    d("ndp.en1991.1-3.snow-probability-max", S0, "Annex D", "P max", Number(0.2), Unset, "1", S21),
++    d("ndp.en1991.1-3.snow-density", S0, "5.3.6 / 6.2", "gamma", Number(2000.0), Unset, "N/m3", S25),
++    d("ndp.en1991.1-3.snow-probability-max", S0, "Annex D", "P max", Number(0.2), Unset, "1", S25),
+     d("ndp.en1991.1-3.snow-zone.z1.a", S0, "NA.4 ground snow", "s_k zone z1 a", Unset, Number(0.19), S3, S1),
+     d("ndp.en1991.1-3.snow-zone.z1.b", S0, "NA.4 ground snow", "s_k zone z1 b", Unset, Number(0.91), S3, S1),
+     d("ndp.en1991.1-3.snow-zone.z1.factor", S0, "NA.4 ground snow", "s_k zone z1 zone factor", Unset, Number(1.0), "", S1),
+@@ -113,6 +118,8 @@
+     d("ndp.en1991.1-3.snow-zone.z3.b", S0, "NA.4 ground snow", "s_k zone z3 b", Unset, Number(2.91), S3, S1),
+     d("ndp.en1991.1-3.snow-zone.z3.factor", S0, "NA.4 ground snow", "s_k zone z3 zone factor", Unset, Number(1.0), "", S1),
+     d("ndp.en1991.1-3.snow-zone.z3.min", S0, "NA.4 ground snow", "s_k zone z3 s_k minimum", Unset, Number(1.1), S3, S1),
++    d("ndp.en1991.1-3.step-mu-max", S0, "5.3.6 (1)", "step-mu-max", Number(4.0), Number(2.4), "", "EN 1991-1-3; DIN EN 1991-1-3/NA").ed("2003; 2010-12").at("5.3.6 (1), page 26; NDP to 5.3.6 (1) note 1, Eq. (NA.5), page 10; print, web copy of BS EN 1991-1-3:2003 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 56"),
++    d("ndp.en1991.1-3.step-mu-min-alpine", S0, "5.3.6 (1)", "step-mu-min-alpine", Unset, Number(1.2), "", S12).ed(S10).at("NDP to 5.3.6 (1) note 1, Eq. (NA.7), page 10; print, reprint Nds. MBl. 37b/2012, Anlagenband 2, page 56"),
+     c("ndp.en1991.1-4.c-pi.1", S0, "7.2.9", "c_pi overpressure", Number(0.2), "", S1),
+     c("ndp.en1991.1-4.c-pi.2", S0, "7.2.9", "c_pi suction", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.flat.curved.f.r0-05.c1", S0, "Table 7.2", "c_pe,1 flat roof curved zone F r0-05", Number(-1.5), "", S1),
+@@ -133,7 +140,7 @@
+     c("ndp.en1991.1-4.cpe.flat.curved.h.r0-10.c10", S0, "Table 7.2", "c_pe,10 flat roof curved zone H r0-10", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.flat.curved.h.r0-20.c1", S0, "Table 7.2", "c_pe,1 flat roof curved zone H r0-20", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.flat.curved.h.r0-20.c10", S0, "Table 7.2", "c_pe,10 flat roof curved zone H r0-20", Number(-0.3), "", S1),
+-    c("ndp.en1991.1-4.cpe.flat.i.minus", S0, "Table 7.2", "c_pe flat roof zone I suction", Number(-0.2), "", S1),
++    d("ndp.en1991.1-4.cpe.flat.i.minus", S0, "Table 7.2", "c_pe flat roof zone I suction", Number(-0.2), Number(-0.6), "", S15).ed(S18).at("Table 7.2, page 39; NCI to 7.2.3, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
+     c("ndp.en1991.1-4.cpe.flat.i.plus", S0, "Table 7.2", "c_pe flat roof zone I pressure", Number(0.2), "", S1),
+     c("ndp.en1991.1-4.cpe.flat.mansard.f.a30.c1", S0, "Table 7.2", "c_pe,1 flat roof mansard zone F a30", Number(-1.5), "", S1),
+     c("ndp.en1991.1-4.cpe.flat.mansard.f.a30.c10", S0, "Table 7.2", "c_pe,10 flat roof mansard zone F a30", Number(-1.0), "", S1),
+@@ -267,8 +274,8 @@
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.m30.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary -30 deg", Number(-0.6), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.m45.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone I primary -45 deg", Number(-0.7), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.m45.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary -45 deg", Number(-0.7), "", S1),
+-    c("ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone I primary -5 deg", Number(-0.3), "", S1),
+-    c("ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary -5 deg", Number(-0.3), "", S1),
++    c("ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c1", S0, "Table 7.4a", "c_pe,1 pitched roof zone I primary -5 deg", Number(-0.6), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
++    c("ndp.en1991.1-4.cpe.pitched0.i.primary.m5.c10", S0, "Table 7.4a", "c_pe,10 pitched roof zone I primary -5 deg", Number(-0.6), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p15.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone I primary 15 deg", Number(-0.4), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p15.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary 15 deg", Number(-0.4), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p30.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone I primary 30 deg", Number(-0.4), "", S1),
+@@ -281,14 +288,16 @@
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p60.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary 60 deg", Number(-0.2), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p75.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone I primary 75 deg", Number(-0.2), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.i.primary.p75.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone I primary 75 deg", Number(-0.2), "", S1),
++    c("ndp.en1991.1-4.cpe.pitched0.i.secondary.m5.c1", S0, "Table 7.4a", "c_pe,1 pitched roof zone I secondary -5 deg", Number(0.2), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
++    c("ndp.en1991.1-4.cpe.pitched0.i.secondary.m5.c10", S0, "Table 7.4a", "c_pe,10 pitched roof zone I secondary -5 deg", Number(0.2), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m15.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary -15 deg", Number(-1.2), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m15.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary -15 deg", Number(-0.7), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m30.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary -30 deg", Number(-1.4), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m30.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary -30 deg", Number(-0.8), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m45.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary -45 deg", Number(-1.5), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.m45.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary -45 deg", Number(-1.0), "", S1),
+-    c("ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary -5 deg", Number(-0.3), "", S1),
+-    c("ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary -5 deg", Number(-0.3), "", S1),
++    c("ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c1", S0, "Table 7.4a", "c_pe,1 pitched roof zone J primary -5 deg", Number(-0.6), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
++    c("ndp.en1991.1-4.cpe.pitched0.j.primary.m5.c10", S0, "Table 7.4a", "c_pe,10 pitched roof zone J primary -5 deg", Number(-0.6), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p15.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary 15 deg", Number(-1.5), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p15.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary 15 deg", Number(-1.0), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p30.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary 30 deg", Number(-0.5), "", S1),
+@@ -301,14 +310,16 @@
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p60.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary 60 deg", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p75.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J primary 75 deg", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.primary.p75.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J primary 75 deg", Number(-0.3), "", S1),
++    c("ndp.en1991.1-4.cpe.pitched0.j.secondary.m5.c1", S0, "Table 7.4a", "c_pe,1 pitched roof zone J secondary -5 deg", Number(0.2), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
++    c("ndp.en1991.1-4.cpe.pitched0.j.secondary.m5.c10", S0, "Table 7.4a", "c_pe,10 pitched roof zone J secondary -5 deg", Number(0.2), "", S19).ed(S20).at("Table 7.4a, page 45; print, web copy of BS EN 1991-1-4:2005+A1:2010"),
+     c("ndp.en1991.1-4.cpe.pitched0.j.secondary.p5.c1", S0, "Tables 7.3a/7.4a", "c_pe,1 pitched roof zone J secondary 5 deg", Number(0.2), "", S1),
+     c("ndp.en1991.1-4.cpe.pitched0.j.secondary.p5.c10", S0, "Tables 7.3a/7.4a", "c_pe,10 pitched roof zone J secondary 5 deg", Number(0.2), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.a.h0-25.c1", S0, "Table 7.1", "c_pe,1 zone A h/d h0-25", Number(-1.4), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.a.h0-25.c10", S0, "Table 7.1", "c_pe,10 zone A h/d h0-25", Number(-1.2), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.a.h1.c1", S0, "Table 7.1", "c_pe,1 zone A h/d h1", Number(-1.4), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.a.h1.c10", S0, "Table 7.1", "c_pe,10 zone A h/d h1", Number(-1.2), "", S1),
+-    c("ndp.en1991.1-4.cpe.wall.a.h5.c1", S0, "Table 7.1", "c_pe,1 zone A h/d h5", Number(-1.4), "", S1),
+-    c("ndp.en1991.1-4.cpe.wall.a.h5.c10", S0, "Table 7.1", "c_pe,10 zone A h/d h5", Number(-1.2), "", S1),
++    d("ndp.en1991.1-4.cpe.wall.a.h5.c1", S0, "Table 7.1", "c_pe,1 zone A h/d h5", Number(-1.4), Number(-1.7), "", S15).ed(S18).at("Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
++    d("ndp.en1991.1-4.cpe.wall.a.h5.c10", S0, "Table 7.1", "c_pe,10 zone A h/d h5", Number(-1.2), Number(-1.4), "", S15).ed(S18).at("Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
+     c("ndp.en1991.1-4.cpe.wall.b.h0-25.c1", S0, "Table 7.1", "c_pe,1 zone B h/d h0-25", Number(-1.1), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.b.h0-25.c10", S0, "Table 7.1", "c_pe,10 zone B h/d h0-25", Number(-0.8), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.b.h1.c1", S0, "Table 7.1", "c_pe,1 zone B h/d h1", Number(-1.1), "", S1),
+@@ -319,7 +330,7 @@
+     c("ndp.en1991.1-4.cpe.wall.c.h0-25.c10", S0, "Table 7.1", "c_pe,10 zone C h/d h0-25", Number(-0.5), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.c.h1.c1", S0, "Table 7.1", "c_pe,1 zone C h/d h1", Number(-0.5), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.c.h1.c10", S0, "Table 7.1", "c_pe,10 zone C h/d h1", Number(-0.5), "", S1),
+-    c("ndp.en1991.1-4.cpe.wall.c.h5.c1", S0, "Table 7.1", "c_pe,1 zone C h/d h5", Number(-0.5), "", S1),
++    d("ndp.en1991.1-4.cpe.wall.c.h5.c1", S0, "Table 7.1", "c_pe,1 zone C h/d h5", Number(-0.5), Number(-0.7), "", S15).ed(S18).at("Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
+     c("ndp.en1991.1-4.cpe.wall.c.h5.c10", S0, "Table 7.1", "c_pe,10 zone C h/d h5", Number(-0.5), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.d.h0-25.c1", S0, "Table 7.1", "c_pe,1 zone D h/d h0-25", Number(1.0), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.d.h0-25.c10", S0, "Table 7.1", "c_pe,10 zone D h/d h0-25", Number(0.7), "", S1),
+@@ -327,12 +338,12 @@
+     c("ndp.en1991.1-4.cpe.wall.d.h1.c10", S0, "Table 7.1", "c_pe,10 zone D h/d h1", Number(0.8), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.d.h5.c1", S0, "Table 7.1", "c_pe,1 zone D h/d h5", Number(1.0), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.d.h5.c10", S0, "Table 7.1", "c_pe,10 zone D h/d h5", Number(0.8), "", S1),
+-    c("ndp.en1991.1-4.cpe.wall.e.h0-25.c1", S0, "Table 7.1", "c_pe,1 zone E h/d h0-25", Number(-0.3), "", S1),
++    d("ndp.en1991.1-4.cpe.wall.e.h0-25.c1", S0, "Table 7.1", "c_pe,1 zone E h/d h0-25", Number(-0.3), Number(-0.5), "", S15).ed(S18).at("Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
+     c("ndp.en1991.1-4.cpe.wall.e.h0-25.c10", S0, "Table 7.1", "c_pe,10 zone E h/d h0-25", Number(-0.3), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.e.h1.c1", S0, "Table 7.1", "c_pe,1 zone E h/d h1", Number(-0.5), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.e.h1.c10", S0, "Table 7.1", "c_pe,10 zone E h/d h1", Number(-0.5), "", S1),
+     c("ndp.en1991.1-4.cpe.wall.e.h5.c1", S0, "Table 7.1", "c_pe,1 zone E h/d h5", Number(-0.7), "", S1),
+-    c("ndp.en1991.1-4.cpe.wall.e.h5.c10", S0, "Table 7.1", "c_pe,10 zone E h/d h5", Number(-0.7), "", S1),
++    d("ndp.en1991.1-4.cpe.wall.e.h5.c10", S0, "Table 7.1", "c_pe,10 zone E h/d h5", Number(-0.7), Number(-0.5), "", S15).ed(S18).at("Table 7.1, page 37; Table NA.1, page 8; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 220"),
+     c("ndp.en1991.1-4.cscd-simple-height", S0, "6.2", "h limit c_s c_d = 1", Number(15.0), "m", S1),
+     c("ndp.en1991.1-4.delta-s.concrete", S0, "Annex F", "structural damping delta_s concrete", Number(0.1), "", S1),
+     c("ndp.en1991.1-4.delta-s.mixed", S0, "Annex F", "structural damping delta_s mixed", Number(0.08), "", S1),
+@@ -377,8 +388,8 @@
+     c("ndp.en1991.1-4.na-profile.inland.e3", S0, "NA.B simplified profile", "q_p profile inland e3", Number(0.24), "", S1),
+     c("ndp.en1991.1-4.na-profile.inland.limit1", S0, "NA.B simplified profile", "q_p profile inland limit1", Number(7.0), "m", S1),
+     c("ndp.en1991.1-4.na-profile.inland.limit2", S0, "NA.B simplified profile", "q_p profile inland limit2", Number(50.0), "m", S1),
+-    d("ndp.en1991.1-4.prob-exponent", S0, "4.2", "n", Number(0.5), Unset, "1", "EN 1991-1-4"),
+-    d("ndp.en1991.1-4.prob-shape", S0, "4.2", "K", Number(0.2), Unset, "1", "EN 1991-1-4"),
++    d("ndp.en1991.1-4.prob-exponent", S0, "4.2", "n", Number(0.5), Number(1.0), "1", S15).ed(S18).at("4.2 (2) note 5; NDP to 4.2 (2)P note 5, page 5; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 217"),
++    d("ndp.en1991.1-4.prob-shape", S0, "4.2", "K", Number(0.2), Number(0.1), "1", S15).ed(S18).at("4.2 (2) note 5; NDP to 4.2 (2)P note 5, page 5; print, web copy of BS EN 1991-1-4 and reprint Nds. MBl. 37b/2012, Anlagenband 2, page 217"),
+     c("ndp.en1991.1-4.terrain.i.z0", S0, "Table 4.1", "z_0 category i", Number(0.01), "m", S1),
+     c("ndp.en1991.1-4.terrain.i.zmin", S0, "Table 4.1", "z_min category i", Number(1.0), "m", S1),
+     c("ndp.en1991.1-4.terrain.ii.z0", S0, "Table 4.1", "z_0 category ii", Number(0.05), "m", S1),
+@@ -404,7 +415,7 @@
+     c("ndp.en1991.1-5.isotherm-t-max-base", S0, "Annex A", "T_max base", Number(37.0), "degC", S1),
+     c("ndp.en1991.1-5.isotherm-t-min-base", S0, "Annex A", "T_min base", Number(-24.0), "degC", S1),
+     c("ndp.en1991.1-5.ksur-cool.0", S0, "Table 6.2", "k_sur cooling surfacing 0", Number(0.9), "", S1),
+-    c("ndp.en1991.1-5.ksur-cool.1", S0, "Table 6.2", "k_sur cooling surfacing 1", Number(1.1), "", S1),
++    c("ndp.en1991.1-5.ksur-cool.1", S0, "Table 6.2", "k_sur cooling surfacing 1", Number(0.6), "", "EN 1991-1-5").ed(S26).at("Table 6.2, page 26; print, web copy of BS EN 1991-1-5:2003"),
+     c("ndp.en1991.1-5.ksur-cool.2", S0, "Table 6.2", "k_sur cooling surfacing 2", Number(1.0), "", S1),
+     c("ndp.en1991.1-5.ksur-cool.3", S0, "Table 6.2", "k_sur cooling surfacing 3", Number(1.2), "", S1),
+     c("ndp.en1991.1-5.ksur-cool.4", S0, "Table 6.2", "k_sur cooling surfacing 4", Number(1.2), "", S1),
+@@ -418,10 +429,10 @@
+     c("ndp.en1991.1-5.omega-n", S0, "6.1.5", "omega_N", Number(0.35), "", S1),
+     c("ndp.en1991.1-6.combination-psi0", S0, "Annex A.2", "psi_0 of construction loads", Number(1.0), "", S1),
+     c("ndp.en1991.1-6.construction-load", S0, "4.11.1", "q_c by activity", Text("storage 0.2; machinery 3.0; concreting 3.0; scaffolding 1.0; formwork 1.0; personnel 1.0"), S3, "EN 1991-1-6; DIN EN 1991-1-6/NA").at("4.11.1 Table 4.1 (personnel, storage); not known for the others"),
+-    d("ndp.en1991.1-6.stage-return.days3", S0, "Table 3.1", "T return period, duration up to 3 days", Number(2.0), Unset, "a", S13),
+-    d("ndp.en1991.1-6.stage-return.longer", S0, "Table 3.1", "T return period, duration over 1 year", Number(50.0), Unset, "a", S13),
+-    d("ndp.en1991.1-6.stage-return.months3", S0, "Table 3.1", "T return period, duration over 3 days up to 3 months", Number(5.0), Unset, "a", S13),
+-    d("ndp.en1991.1-6.stage-return.year1", S0, "Table 3.1", "T return period, duration over 3 months up to 1 year", Number(10.0), Unset, "a", S13),
++    d("ndp.en1991.1-6.stage-return.days3", S0, "Table 3.1", "T return period, duration up to 3 days", Number(2.0), Unset, "a", S16),
++    d("ndp.en1991.1-6.stage-return.longer", S0, "Table 3.1", "T return period, duration over 1 year", Number(50.0), Unset, "a", S16),
++    d("ndp.en1991.1-6.stage-return.months3", S0, "Table 3.1", "T return period, duration over 3 days up to 3 months", Number(5.0), Unset, "a", S16),
++    d("ndp.en1991.1-6.stage-return.year1", S0, "Table 3.1", "T return period, duration over 3 months up to 1 year", Number(10.0), Unset, "a", S16),
+     c("ndp.en1991.1-7.derailment-table", S0, "4.4 Tables 4.4-4.5", "derailment forces F_dx, F_dy", Number(0.0), "", S1),
+     c("ndp.en1991.1-7.forklift-factor", S0, "4.5", "F_d,x/W forklift", Number(5.0), "", S1),
+     c("ndp.en1991.1-7.gas-base", S0, "Annex D", "p_d base", Number(3.0), S3, S1),
+@@ -436,7 +447,7 @@
+     c("ndp.en1991.1-7.tie-internal", S0, "Annex A.5.1", "internal tie factor", Number(0.8), "", S1),
+     c("ndp.en1991.1-7.tie-min", S0, "Annex A.5.1", "T_min", Number(75000.0), "N", "EN 1991-1-7; DIN EN 1991-1-7/NA").at("A.5.1"),
+     c("ndp.en1991.1-7.tie-peripheral", S0, "Annex A.5.1", "peripheral tie factor", Number(0.4), "", S1),
+-    c("ndp.en1991.1-7.vehicle-stiffness", S0, "Annex C", "k", Number(300000.0), S18, S1),
++    c("ndp.en1991.1-7.vehicle-stiffness", S0, "Annex C", "k", Number(300000.0), S22, S1),
+     c("ndp.en1991.2.alpha-q-udl.1", S0, "4.3.2 (3)", "alpha_q1", Number(1.0), "", S1),
+     c("ndp.en1991.2.alpha-q-udl.2", S0, "4.3.2 (3)", "alpha_q2", Number(1.0), "", S1),
+     c("ndp.en1991.2.alpha-q-udl.3", S0, "4.3.2 (3)", "alpha_q3", Number(1.0), "", S1),
+@@ -456,7 +467,7 @@
+     c("ndp.en1991.2.collision-deck-fy", S0, "4.7.3.1", "F_dy deck level", Number(500000.0), "N", S1),
+     c("ndp.en1991.2.collision-soffit-fx", S0, "4.7.3.1", "F_dx soffit", Number(500000.0), "N", S1),
+     c("ndp.en1991.2.derail-gauge", S0, "6.7.1", "track gauge s", Number(1.435), "m", S1),
+-    c("ndp.en1991.2.derail-i-line-load", S0, "6.7.1", "Q_A1d", Number(45000.0), S18, S1),
++    c("ndp.en1991.2.derail-i-factor", S0, "6.7.1 (3)", "derail-i-factor", Number(1.4), "", "EN 1991-2").ed(S26).at("6.7.1 (3), page 113; print, web copy of BS EN 1991-2:2003"),
+     c("ndp.en1991.2.derail-ii-factor", S0, "6.7.1", "Q_A2d factor", Number(1.4), "", S1),
+     c("ndp.en1991.2.derail-length", S0, "6.7.1", "L derailment", Number(20.0), "m", S1),
+     c("ndp.en1991.2.derail-offset-factor", S0, "6.7.1", "offset factor", Number(1.5), "", S1),
+@@ -479,20 +490,20 @@
+     c("ndp.en1991.2.footbridge-q-max", S0, "5.3.2.1", "q_fk,max", Number(5000.0), "Pa", S1),
+     c("ndp.en1991.2.footbridge-q-min", S0, "5.3.2.1", "q_fk,min", Number(2500.0), "Pa", S1),
+     c("ndp.en1991.2.footbridge-q-offset", S0, "5.3.2.1", "q_fk offset", Number(30.0), "m", S1),
+-    c("ndp.en1991.2.footbridge-q-slope", S0, "5.3.2.1", "q_fk numerator", Number(120000.0), S18, S1),
+-    c("ndp.en1991.2.footbridge-service-axle", S0, "5.6.3", "Q_sv axle", Number(40000.0), "N", S1),
++    c("ndp.en1991.2.footbridge-q-slope", S0, "5.3.2.1", "q_fk numerator", Number(120000.0), S22, S1),
++    c("ndp.en1991.2.footbridge-service-axle", S0, "5.6.3 (2)", "Q_sv axle", Number(80000.0), "N", "EN 1991-2").ed(S26).at("5.6.3 (2) and Figure 5.2, page 64; print, web copy of BS EN 1991-2:2003"),
+     c("ndp.en1991.2.footbridge-service-spacing", S0, "5.6.3", "Q_sv axle spacing", Number(3.0), "m", S1),
+     c("ndp.en1991.2.footbridge-service-wheel", S0, "5.6.3", "Q_sv wheel contact", Number(0.2), "m", S1),
+     c("ndp.en1991.2.footbridge-walk-f-max", S0, "5.7", "f walking max", Number(2.1), "Hz", S1),
+     c("ndp.en1991.2.footbridge-walk-f-min", S0, "5.7", "f walking min", Number(1.7), "Hz", S1),
+-    c("ndp.en1991.2.footway-gr1a-q", S0, "4.5", "q_fk in gr1a", Number(3000.0), "Pa", S16).at("Table 4.4a"),
+-    c("ndp.en1991.2.footway-q", S0, "5.3", "q_fk", Number(5000.0), "Pa", S16).at("5.3, clause not certain"),
++    c("ndp.en1991.2.footway-gr1a-q", S0, "4.5", "q_fk in gr1a", Number(3000.0), "Pa", S21).at("Table 4.4a"),
++    c("ndp.en1991.2.footway-q", S0, "5.3", "q_fk", Number(5000.0), "Pa", S21).at("5.3, clause not certain"),
+     c("ndp.en1991.2.lm1-axle-spacing", S0, "4.3.2 Fig. 4.2b", "axle spacing", Number(1.2), "m", S1),
+-    c("ndp.en1991.2.lm3-axle", S0, "Annex A", "Q_axle of the special vehicles", Number(200000.0), "N", S16),
++    c("ndp.en1991.2.lm3-axle", S0, "Annex A", "Q_axle of the special vehicles", Number(200000.0), "N", S21),
+     c("ndp.en1991.2.lm3-axle-spacing", S0, "Annex A", "LM3 axle line spacing", Number(1.5), "m", S1),
+     c("ndp.en1991.2.lm3-vehicle-width", S0, "Annex A", "LM3 vehicle width", Number(3.0), "m", S1),
+-    c("ndp.en1991.2.lm4-q", S0, "4.3.5", "q_fk", Number(5000.0), "Pa", S16),
+-    c("ndp.en1991.2.notional-lanes", S0, "4.2.3", "n_1, w_l by carriageway width w", Text("w < 5.4 m: 1 lane of 3.0 m; 5.4 m <= w < 6.0 m: 2 lanes of w/2; w >= 6.0 m: Int(w/3) lanes of 3.0 m"), "", S16).at("Table 4.1"),
++    c("ndp.en1991.2.lm4-q", S0, "4.3.5", "q_fk", Number(5000.0), "Pa", S21),
++    c("ndp.en1991.2.notional-lanes", S0, "4.2.3", "n_1, w_l by carriageway width w", Text("w < 5.4 m: 1 lane of 3.0 m; 5.4 m <= w < 6.0 m: 2 lanes of w/2; w >= 6.0 m: Int(w/3) lanes of 3.0 m"), "", S21).at("Table 4.1"),
+     c("ndp.en1991.2.rail-alpha.1", S0, "6.3.2", "alpha 1", Number(0.75), "", S1),
+     c("ndp.en1991.2.rail-alpha.2", S0, "6.3.2", "alpha 2", Number(0.83), "", S1),
+     c("ndp.en1991.2.rail-alpha.3", S0, "6.3.2", "alpha 3", Number(0.91), "", S1),
+@@ -502,21 +513,22 @@
+     c("ndp.en1991.2.rail-alpha.7", S0, "6.3.2", "alpha 7", Number(1.33), "", S1),
+     c("ndp.en1991.2.rail-alpha.8", S0, "6.3.2", "alpha 8", Number(1.46), "", S1),
+     c("ndp.en1991.2.rail-braking-cap", S0, "6.5.3", "Q_lbk cap", Number(6000000.0), "N", S1),
+-    c("ndp.en1991.2.rail-braking-line", S0, "6.5.3", "Q_lbk per metre", Number(20000.0), S18, S1),
+-    c("ndp.en1991.2.rail-dynamic-factor", S0, "6.4.5.2", "Phi_2, Phi_3", Text("Phi_2 = 1.44/(sqrt(L_Phi) - 0.2) + 0.82, 1.00 to 1.67; Phi_3 = 2.16/(sqrt(L_Phi) - 0.2) + 0.73, 1.00 to 2.00"), "", S16),
++    c("ndp.en1991.2.rail-braking-line", S0, "6.5.3", "Q_lbk per metre", Number(20000.0), S22, S1),
++    c("ndp.en1991.2.rail-braking-line-sw2", S0, "6.5.3 (2)", "rail-braking-line-sw2", Number(35000.0), S22, "EN 1991-2").ed(S26).at("6.5.3 (2), Eq. (6.22), page 97; print, web copy of BS EN 1991-2:2003"),
++    c("ndp.en1991.2.rail-dynamic-factor", S0, "6.4.5.2", "Phi_2, Phi_3", Text("Phi_2 = 1.44/(sqrt(L_Phi) - 0.2) + 0.82, 1.00 to 1.67; Phi_3 = 2.16/(sqrt(L_Phi) - 0.2) + 0.73, 1.00 to 2.00"), "", S21),
+     c("ndp.en1991.2.rail-nosing", S0, "6.5.2", "Q_sk", Number(100000.0), "N", S1),
+     c("ndp.en1991.2.rail-traction-cap", S0, "6.5.3", "Q_lak cap", Number(1000000.0), "N", S1),
+-    c("ndp.en1991.2.rail-traction-line", S0, "6.5.3", "Q_lak per metre", Number(33000.0), S18, S1),
++    c("ndp.en1991.2.rail-traction-line", S0, "6.5.3", "Q_lak per metre", Number(33000.0), S22, S1),
+     c("ndp.en1991.3.beta-3-grab", S0, "2.5", "beta_3 grab", Number(0.5), "", S1),
+     c("ndp.en1991.3.beta-3-magnet", S0, "2.5", "beta_3 magnet", Number(1.0), "", S1),
+     c("ndp.en1991.3.drive-friction-mu", S0, "5.3.2", "mu", Number(0.2), "", S1),
+     c("ndp.en1991.3.phi-5", S0, "2.7", "phi_5", Number(1.5), "", S1),
+-    c("ndp.en1991.3.test-dynamic", S0, "2.9", "Q_T dynamic factor", Number(1.25), "", S1),
+-    c("ndp.en1991.3.test-static", S0, "2.9", "Q_T static factor", Number(1.1), "", S1),
++    c("ndp.en1991.3.test-dynamic", S0, "2.10 (4)", "Q_T dynamic factor", Number(1.1), "", "EN 1991-3").ed("2006").at("2.10 (4), page 30; print, web copy of BS EN 1991-3:2006"),
++    c("ndp.en1991.3.test-static", S0, "2.10 (4)", "Q_T static factor", Number(1.25), "", "EN 1991-3").ed("2006").at("2.10 (4), page 31; print, web copy of BS EN 1991-3:2006"),
+     own("ndp.en1991.4.a-k", S0, "Annex E, one value for all solids", "a_K", Number(1.2), Number(1.2), "", "Annex E of EN 1991-4 gives this factor for each bulk solid; this repository uses 1.2 for all solids.", "Anhang E der EN 1991-4 gibt diesen Beiwert je Schüttgut an; dieses Repository verwendet 1,2 für alle Schüttgüter."),
+     own("ndp.en1991.4.a-mu", S0, "Annex E, one value for all solids", "a_mu", Number(1.15), Number(1.15), "", "Annex E of EN 1991-4 gives this factor for each bulk solid; this repository uses 1.15 for all solids.", "Anhang E der EN 1991-4 gibt diesen Beiwert je Schüttgut an; dieses Repository verwendet 1,15 für alle Schüttgüter."),
+-    c("ndp.en1991.4.aac-class1-below", S0, "EN 1991-4 2.2 Table 2.1", "silo capacity below which the action assessment class is 1", Number(100.0), "t", S14),
+-    c("ndp.en1991.4.aac-class3-above", S0, "EN 1991-4 2.2 Table 2.1", "silo capacity above which the action assessment class is 3", Number(10000.0), "t", S14),
++    c("ndp.en1991.4.aac-class1-below", S0, "EN 1991-4 2.2 Table 2.1", "silo capacity below which the action assessment class is 1", Number(100.0), "t", S17),
++    c("ndp.en1991.4.aac-class3-above", S0, "EN 1991-4 2.2 Table 2.1", "silo capacity above which the action assessment class is 3", Number(10000.0), "t", S17),
+     c("ndp.en1991.4.discharge-c-h", S0, "5.3", "C_h", Number(1.15), "", S1),
+     c("ndp.en1991.4.discharge-c-w", S0, "5.3", "C_w", Number(1.1), "", S1),
+     c("ndp.en1991.4.dust-kst-max", S0, "EN 14491", "K_St upper bound", Number(300.0), "", S1),
+@@ -549,14 +561,14 @@
+     c("ndp.en1991.8.parapet-open-add", S0, "Table 8.1", "d open parapet per side", Number(0.3), "m", S1),
+     c("ndp.en1991.8.traffic-rail-add", S0, "8.3.1", "d rail traffic", Number(4.0), "m", S1),
+     c("ndp.en1991.8.traffic-road-add", S0, "8.3.1", "d road traffic", Number(2.0), "m", S1),
+-    d("ndp.en1991.alpha-a.de-area", S0, "6.3.1.2(10)", "α_A reference area", Unset, Number(10.0), "m2", S4).ed(S17).at("(6.1a DE) and (6.1b DE), printed p. 8"),
+-    d("ndp.en1991.alpha-a.de-base-abz", S0, "6.3.1.2(10)", "α_A base for A, B and Z", Unset, Number(0.5), "", S4).ed(S17).at("(6.1a DE), printed p. 8"),
+-    d("ndp.en1991.alpha-a.de-base-c-e11", S0, "6.3.1.2(10)", "α_A base for C, D and E1.1", Unset, Number(0.7), "", S4).ed(S17).at("(6.1b DE), printed p. 8"),
+-    d("ndp.en1991.alpha-a.de-max", S0, "6.3.1.2(10)", "α_A upper limit", Unset, Number(1.0), "", S4).ed(S17).at("(6.1a DE) and (6.1b DE), printed p. 8"),
++    d("ndp.en1991.alpha-a.de-area", S0, "6.3.1.2(10)", "α_A reference area", Unset, Number(10.0), "m2", S4).ed(S10).at("(6.1a DE) and (6.1b DE), printed p. 8"),
++    d("ndp.en1991.alpha-a.de-base-abz", S0, "6.3.1.2(10)", "α_A base for A, B and Z", Unset, Number(0.5), "", S4).ed(S10).at("(6.1a DE), printed p. 8"),
++    d("ndp.en1991.alpha-a.de-base-c-e11", S0, "6.3.1.2(10)", "α_A base for C, D and E1.1", Unset, Number(0.7), "", S4).ed(S10).at("(6.1b DE), printed p. 8"),
++    d("ndp.en1991.alpha-a.de-max", S0, "6.3.1.2(10)", "α_A upper limit", Unset, Number(1.0), "", S4).ed(S10).at("(6.1a DE) and (6.1b DE), printed p. 8"),
+     d("ndp.en1991.alpha-a.en-a0", S0, "6.3.1.2(10)", "A0", Number(10.0), Unset, "m2", S1),
+     d("ndp.en1991.alpha-a.en-min-cd", S0, "6.3.1.2(10)", "α_A min C D", Number(0.6), Unset, "", S1),
+-    d("ndp.en1991.alpha-n.de-base", S0, "6.3.1.2(11)", "α_n base for A to D and Z", Unset, Number(0.7), "", S4).ed(S17).at("(6.2 DE), printed p. 9"),
+-    d("ndp.en1991.alpha-n.de-storeys", S0, "6.3.1.2(11)", "α_n numerator for A to D and Z", Unset, Number(0.6), "", S4).ed(S17).at("(6.2 DE), printed p. 9"),
++    d("ndp.en1991.alpha-n.de-base", S0, "6.3.1.2(11)", "α_n base for A to D and Z", Unset, Number(0.7), "", S4).ed(S10).at("(6.2 DE), printed p. 9"),
++    d("ndp.en1991.alpha-n.de-storeys", S0, "6.3.1.2(11)", "α_n numerator for A to D and Z", Unset, Number(0.6), "", S4).ed(S10).at("(6.2 DE), printed p. 9"),
+     c("ndp.en1991.c-44.1", S0, "1.8", "?", Unset, "", S6),
+     c("ndp.en1991.c-48.1", S0, "1.9", "?", Unset, "", S7),
+     d("ndp.en1991.density.steel", S0, "Annex A Table A.4", "γ steel", Number(77.0), Number(78.5), "kN/m3", S1),
+@@ -579,12 +591,12 @@
+     c("ndp.en1991.e11.barrier", S0, "e11", "e11.barrier", Unset, "", S1),
+     d("ndp.en1991.e11.density", S0, "Annex A", "gamma by material", Text("concrete 24.0; reinforced_concrete 25.0; lightweight_concrete 18.0; steel 77.0; aluminium 27.0; timber 5.0; softwood 5.0; hardwood 8.0; glulam 4.2; plywood 6.0; masonry 18.0; brick 18.0; calcium_silicate 18.0; aerated_concrete 6.0; natural_stone 27.0; mortar 21.0; cement_screed 22.0; asphalt 23.0; plaster 14.0; glass 25.0; water 10.0; sand 18.0; gravel 20.0; soil_fill 20.0"), Text("concrete 24.0; reinforced_concrete 25.0; lightweight_concrete 18.0; steel 78.5; aluminium 27.0; timber 5.0; softwood 5.0; hardwood 8.0; glulam 4.2; plywood 6.0; masonry 18.0; brick 18.0; calcium_silicate 18.0; aerated_concrete 6.0; natural_stone 27.0; mortar 21.0; cement_screed 22.0; asphalt 23.0; plaster 14.0; glass 25.0; water 10.0; sand 18.0; gravel 20.0; soil_fill 20.0"), "kN/m3", "EN 1991-1-1; DIN EN 1991-1-1/NA"),
+     c("ndp.en1991.e11.forklift", S0, "e11", "e11.forklift", Unset, "", S1),
+-    d("ndp.en1991.e11.na-table", S0, "6.3.1.2", "q_k/Q_k by use category", Text("A 2.0/2.0; B 3.0/4.5; C1 3.0/4.0; C2 4.0/4.0; C3 4.0/4.0; C4 5.0/4.0; C5 5.0/4.5; D1 4.0/4.0; D2 5.0/7.0; E1 7.5/7.0; F 2.5/20.0; G 5.0/90.0; H 0.4/1.0"), Text("A1 1.0/1.0; A2 1.5/1.0; A3 2.0/1.0; B1 2.0/1.0; B2 3.0/1.5; B3 5.0/4.0; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/4.0; C5 5.0/4.0; C6 7.5/10.0; D1 5.0/4.0; D2 5.0/4.0; D3 5.0/4.0; E1 6.0/7.0; T1 2.0/2.0; T2 3.0/3.0; Z 4.0/2.0; F 2.5/20.0; G 5.0/90.0; H 0.0/1.0"), "kN/m2, kN", "EN 1991-1-1; DIN EN 1991-1-1/NA").at("Table 6.2; Table 6.1DE"),
++    d("ndp.en1991.e11.na-table", S0, "6.3.1.2", "q_k/Q_k by use category", Text("A 2.0/2.0; B 3.0/4.5; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/7.0; C5 5.0/4.5; D1 4.0/4.0; D2 5.0/7.0; E1 7.5/7.0; F 2.5/20.0; G 5.0/90.0; H 0.4/1.0"), Text("A1 1.0/1.0; A2 1.5/1.0; A3 2.0/1.0; B1 2.0/2.0; B2 3.0/3.0; B3 5.0/4.0; C1 3.0/4.0; C2 4.0/4.0; C3 5.0/4.0; C4 5.0/7.0; C5 5.0/4.0; C6 7.5/10.0; D1 2.0/2.0; D2 5.0/4.0; D3 5.0/7.0; E1 6.0/7.0; T1 3.0/2.0; T2 5.0/2.0; Z 4.0/2.0; F 2.5/20.0; G 5.0/90.0; H 0.0/1.0"), "kN/m2, kN", "DIN EN 1991-1-1; DIN EN 1991-1-1/NA").ed(S10).at("Table 6.2 page 17, Table 6.4 page 19, Table 6.8 page 23, Table 6.10 page 24; Table 6.1DE pages 6 and 7, Table 6.8DE page 11, Table 6.10DE page 11; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145, 147, 151, 152, 174, 175, 179"),
+     c("ndp.en1991.e11.partition", S0, "e11", "e11.partition", Unset, "", S1),
+-    c("ndp.en1991.e12-03.1", S0, "2.2", S22, Unset, "", S6),
+-    c("ndp.en1991.e12-03.2", S0, "2.2", S22, Unset, "", S6),
+-    c("ndp.en1991.e12-03.3", S0, "2.2", S22, Unset, "", S6),
+-    c("ndp.en1991.e12-03.4", S0, "2.2", S22, Unset, "", S6),
++    c("ndp.en1991.e12-03.1", S0, "2.2", S27, Unset, "", S6),
++    c("ndp.en1991.e12-03.2", S0, "2.2", S27, Unset, "", S6),
++    c("ndp.en1991.e12-03.3", S0, "2.2", S27, Unset, "", S6),
++    c("ndp.en1991.e12-03.4", S0, "2.2", S27, Unset, "", S6),
+     c("ndp.en1991.e12-04.1", S0, "E12.04", "?", Unset, "", S6),
+     c("ndp.en1991.e12-05.1", S0, "E12.05", "?", Unset, "", S6),
+     c("ndp.en1991.e12-08.1", S0, "E12.08", "?", Unset, "", S6),
+@@ -594,13 +606,13 @@
+     c("ndp.en1991.e12.annex-e", S0, "e12", "e12.annex-e", Unset, "", S1),
+     c("ndp.en1991.e12.annex-f", S0, "e12", "e12.annex-f", Unset, "", S1),
+     c("ndp.en1991.e12.firecurves", S0, "3.2", "theta_g of the nominal curves", Text("standard 20 + 345 log10(8t + 1); external 20 + 660 (1 - 0.687 e^(-0.32t) - 0.313 e^(-3.8t)); hydrocarbon 20 + 1080 (1 - 0.325 e^(-0.167t) - 0.675 e^(-2.5t))"), "degC, t in min", "EN 1991-1-2; DIN EN 1991-1-2/NA").at("Eq. (3.4) to (3.6)"),
+-    c("ndp.en1991.e13-01.1", S0, "E13.01", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-01.2", S0, "E13.01", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-03.1", S0, "1.6", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-04.1", S0, "E13.04", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-05.1", S0, "E13.05", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-06.1", S0, "2.3", "?", Unset, "", S15),
+-    c("ndp.en1991.e13-11.1", S0, "E13.11", "?", Unset, "", S15),
++    c("ndp.en1991.e13-01.1", S0, "E13.01", "?", Unset, "", S12),
++    c("ndp.en1991.e13-01.2", S0, "E13.01", "?", Unset, "", S12),
++    c("ndp.en1991.e13-03.1", S0, "1.6", "?", Unset, "", S12),
++    c("ndp.en1991.e13-04.1", S0, "E13.04", "?", Unset, "", S12),
++    c("ndp.en1991.e13-05.1", S0, "E13.05", "?", Unset, "", S12),
++    c("ndp.en1991.e13-06.1", S0, "2.3", "?", Unset, "", S12),
++    c("ndp.en1991.e13-11.1", S0, "E13.11", "?", Unset, "", S12),
+     c("ndp.en1991.e13.drift", S0, "e13", "e13.drift", Unset, "", S1),
+     c("ndp.en1991.e13.en-annex-c", S0, "e13", "e13.en-annex-c", Unset, "", S1),
+     c("ndp.en1991.e13.na-zones", S0, "e13", "e13.na-zones", Unset, "", S1),
+@@ -638,7 +650,7 @@
+     c("ndp.en1991.e14-14.2", S0, "2.4", "?", Unset, "", S2),
+     c("ndp.en1991.e14-15.1", S0, "E14.15", "?", Unset, "", S2),
+     c("ndp.en1991.e14-16.1", S0, "Table 7.", "?", Unset, "", S2),
+-    c("ndp.en1991.e14.annex-b", S0, "Annex F", "n_1", Text("n_1 = 46/h (F.2), h in m"), "Hz", "EN 1991-1-4; DIN EN 1991-1-4/NA").at("Annex F (F.2)"),
++    c("ndp.en1991.e14.annex-b", S0, "Annex F", "n_1", Text("n_1 = 46/h (F.2), h in m"), "Hz", S15).at("Annex F (F.2)"),
+     c("ndp.en1991.e14.annex-e", S0, "e14", "e14.annex-e", Unset, "", S1),
+     c("ndp.en1991.e14.bridge", S0, "e14", "e14.bridge", Unset, "", S1),
+     c("ndp.en1991.e14.cpe-flat", S0, "e14", "e14.cpe-flat", Unset, "", S1),
+@@ -656,30 +668,30 @@
+     c("ndp.en1991.e15-07.1", S0, "E15.07", "?", Unset, "", S8),
+     c("ndp.en1991.e15.altitude", S0, "e15", "e15.altitude", Unset, "", S1),
+     c("ndp.en1991.e15.shifts", S0, "e15", "e15.shifts", Unset, "", S1),
+-    c("ndp.en1991.e16-01.1", S0, "Table 3.2", "?", Unset, "", S13),
+-    c("ndp.en1991.e16-01.2", S0, "E16.01", "?", Unset, "", S13),
+-    c("ndp.en1991.e16-02.1", S0, "1.0", "?", Unset, "", S13),
+-    c("ndp.en1991.e16-02.2", S0, "1.0", "?", Unset, "", S13),
+-    c("ndp.en1991.e16-02.3", S0, "1.0", "?", Unset, "", S13),
++    c("ndp.en1991.e16-01.1", S0, "Table 3.2", "?", Unset, "", S16),
++    c("ndp.en1991.e16-01.2", S0, "E16.01", "?", Unset, "", S16),
++    c("ndp.en1991.e16-02.1", S0, "1.0", "?", Unset, "", S16),
++    c("ndp.en1991.e16-02.2", S0, "1.0", "?", Unset, "", S16),
++    c("ndp.en1991.e16-02.3", S0, "1.0", "?", Unset, "", S16),
+     c("ndp.en1991.e16.returns", S0, "e16", "e16.returns", Unset, "", S1),
+-    c("ndp.en1991.e17-01.1", S0, "Table 4.1", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-01.2", S0, "Table 4.1", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-01.3", S0, "Table 4.1", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-02.1", S0, "E17.02", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-02.2", S0, "E17.02", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-02.3", S0, "E17.02", "?", Unset, "", S11),
+-    c("ndp.en1991.e17-02.4", S0, "E17.02", "?", Unset, "", S11),
++    c("ndp.en1991.e17-01.1", S0, "Table 4.1", "?", Unset, "", S13),
++    c("ndp.en1991.e17-01.2", S0, "Table 4.1", "?", Unset, "", S13),
++    c("ndp.en1991.e17-01.3", S0, "Table 4.1", "?", Unset, "", S13),
++    c("ndp.en1991.e17-02.1", S0, "E17.02", "?", Unset, "", S13),
++    c("ndp.en1991.e17-02.2", S0, "E17.02", "?", Unset, "", S13),
++    c("ndp.en1991.e17-02.3", S0, "E17.02", "?", Unset, "", S13),
++    c("ndp.en1991.e17-02.4", S0, "E17.02", "?", Unset, "", S13),
+     c("ndp.en1991.e17.blast", S0, "Annex D", "p_d", Text("D.1: p_d = 3 + p_v; D.2: p_d = 3 + p_v/2 + 0.04/(A_v/V)^2"), S3, "EN 1991-1-7; DIN EN 1991-1-7/NA").at("Annex D (D.1), (D.2)"),
+     c("ndp.en1991.e17.impact", S0, "e17", "e17.impact", Unset, "", S1),
+     c("ndp.en1991.e17.robust", S0, "e17", "e17.robust", Unset, "", S1),
+     c("ndp.en1991.e2-01.1", S0, "5.4", "?", Unset, "", S7),
+     c("ndp.en1991.e2-02.1", S0, "E2.02", "?", Unset, "", S7),
+     c("ndp.en1991.e2-04.1", S0, "E2.04", "?", Unset, "", S7),
+-    c("ndp.en1991.e2-07.1", S0, "E2.07", S19, Unset, "", S7),
+-    c("ndp.en1991.e2-07.2", S0, "E2.07", S19, Unset, "", S7),
+-    c("ndp.en1991.e2-07.3", S0, "E2.07", S19, Unset, "", S7),
+-    c("ndp.en1991.e2-07.4", S0, "Table 6.11", S19, Unset, "", S7),
+-    c("ndp.en1991.e2-07.5", S0, "E2.07", S19, Unset, "", S7),
++    c("ndp.en1991.e2-07.1", S0, "E2.07", S23, Unset, "", S7),
++    c("ndp.en1991.e2-07.2", S0, "E2.07", S23, Unset, "", S7),
++    c("ndp.en1991.e2-07.3", S0, "E2.07", S23, Unset, "", S7),
++    c("ndp.en1991.e2-07.4", S0, "Table 6.11", S23, Unset, "", S7),
++    c("ndp.en1991.e2-07.5", S0, "E2.07", S23, Unset, "", S7),
+     c("ndp.en1991.e2-14.1", S0, "Table 6.1", "?", Unset, "", S7),
+     c("ndp.en1991.e2-14.2", S0, "Table 6.1", "?", Unset, "", S7),
+     c("ndp.en1991.e2-14.3", S0, "Table 6.1", "?", Unset, "", S7),
+@@ -698,13 +710,13 @@
+     c("ndp.en1991.e3-07.1", S0, "E3.07", "?", Unset, "", S9),
+     c("ndp.en1991.e3-07.2", S0, "Table 2.", "?", Unset, "", S9),
+     c("ndp.en1991.e3.cranes", S0, "e3", "e3.cranes", Unset, "", S1),
+-    c("ndp.en1991.e4-01.1", S0, "E4.01", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-01.2", S0, "E4.01", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-01.3", S0, "2.10", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-01.4", S0, "2.10", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-02.1", S0, "§5.2.4 / §6", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-04.1", S0, "E4.04", "?", Unset, "", S14),
+-    c("ndp.en1991.e4-04.2", S0, "E4.04", "?", Unset, "", S14),
++    c("ndp.en1991.e4-01.1", S0, "E4.01", "?", Unset, "", S17),
++    c("ndp.en1991.e4-01.2", S0, "E4.01", "?", Unset, "", S17),
++    c("ndp.en1991.e4-01.3", S0, "2.10", "?", Unset, "", S17),
++    c("ndp.en1991.e4-01.4", S0, "2.10", "?", Unset, "", S17),
++    c("ndp.en1991.e4-02.1", S0, "§5.2.4 / §6", "?", Unset, "", S17),
++    c("ndp.en1991.e4-04.1", S0, "E4.04", "?", Unset, "", S17),
++    c("ndp.en1991.e4-04.2", S0, "E4.04", "?", Unset, "", S17),
+     c("ndp.en1991.e4.silo", S0, "e4", "e4.silo", Unset, "", S1),
+     c("ndp.en1991.e6-01.1", S0, "Eq. 4.2", "K, n", Unset, "", S1),
+     c("ndp.en1991.e90-17.1", S0, "1.0", "?", Unset, "", S6),
+@@ -713,24 +725,24 @@
+     c("ndp.en1991.l520.1", S0, "5.00", "?", Unset, "", S4),
+     c("ndp.en1991.l569.1", S0, "1.25", "?", Unset, "", S2),
+     c("ndp.en1991.l603.1", S0, "7.6", "?", Unset, "", S8),
+-    c("ndp.en1991.l621.1", S0, "6.0", "?", Unset, "", S11),
+-    c("ndp.en1991.l621.2", S0, "6.0", "?", Unset, "", S11),
+-    c("ndp.en1991.l631.1", S0, "7.8", "?", Unset, "", S11),
++    c("ndp.en1991.l621.1", S0, "6.0", "?", Unset, "", S13),
++    c("ndp.en1991.l621.2", S0, "6.0", "?", Unset, "", S13),
++    c("ndp.en1991.l631.1", S0, "7.8", "?", Unset, "", S13),
+     c("ndp.en1991.l653.1", S0, "1.05", "?", Unset, "", S9),
+-    c("ndp.en1991.na-de.2", S0, "2.3", "?", Unset, "", S15),
+-    c("ndp.en1991.na-de.3", S0, "2.3", "?", Unset, "", S15),
++    c("ndp.en1991.na-de.2", S0, "2.3", "?", Unset, "", S12),
++    c("ndp.en1991.na-de.3", S0, "2.3", "?", Unset, "", S12),
+     d("ndp.en1991.partition.band1.limit", S0, "6.3.1.2(8)", "g1", Number(1.0), Number(3.0), "kN/m", S1),
+     d("ndp.en1991.partition.band1.q", S0, "6.3.1.2(8)", "q1", Number(0.5), Number(0.8), S3, S1),
+     d("ndp.en1991.partition.band2.limit", S0, "6.3.1.2(8)", "g2", Number(2.0), Number(5.0), "kN/m", S1),
+     d("ndp.en1991.partition.band2.q", S0, "6.3.1.2(8)", "q2", Number(0.8), Number(1.2), S3, S1),
+-    d("ndp.en1991.partition.band3.limit", S0, "6.3.1.2(8)", "g3", Number(3.0), Number(6.0), "kN/m", S1),
+-    d("ndp.en1991.partition.band3.q", S0, "6.3.1.2(8)", "q3", Number(1.2), Number(1.6), S3, S1),
++    d("ndp.en1991.partition.band3.limit", S0, "6.3.1.2(8)", "g3", Number(3.0), Unset, "kN/m", "DIN EN 1991-1-1; DIN EN 1991-1-1/NA").ed(S10).at("6.3.1.2 (8), page 17; NCI to 6.3.1.2 (8), page 7; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145 and 175"),
++    d("ndp.en1991.partition.band3.q", S0, "6.3.1.2(8)", "q3", Number(1.2), Unset, S3, "DIN EN 1991-1-1; DIN EN 1991-1-1/NA").ed(S10).at("6.3.1.2 (8), page 17; NCI to 6.3.1.2 (8), page 7; print, reprint Nds. MBl. 37a/2012, Anlagenband 1, pages 145 and 175"),
+     d("ndp.en1991.snow.drift-mu2-cap", S0, "Annex B", "μ2 max", Number(4.0), Number(2.0), "", S1),
+     c("ndp.en1991.t-122.1", S0, "EN 1995-2 Annex A, 5", "Qd", Unset, "", S7),
+     c("ndp.en1991.v-900.1", S0, "2.1", " approx. with ", Unset, "", S8),
+     c("ndp.en1991.v-900.2", S0, "2.1", "Tmd", Unset, "", S8),
+-    d("ndp.en1991.vb0.zone1", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 1", Unset, Number(22.5), S23, S1),
+-    d("ndp.en1991.vb0.zone2", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 2", Unset, Number(25.0), S23, S1),
+-    d("ndp.en1991.vb0.zone3", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 3", Unset, Number(27.5), S23, S1),
+-    d("ndp.en1991.vb0.zone4", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 4", Unset, Number(30.0), S23, S1),
++    d("ndp.en1991.vb0.zone1", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 1", Unset, Number(22.5), S28, S1),
++    d("ndp.en1991.vb0.zone2", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 2", Unset, Number(25.0), S28, S1),
++    d("ndp.en1991.vb0.zone3", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 3", Unset, Number(27.5), S28, S1),
++    d("ndp.en1991.vb0.zone4", S0, "NA.A.1 Table NA.A.1", "v_b,0 zone 4", Unset, Number(30.0), S28, S1),
+ ];
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-annex-differences/🔣️.json
+@@ -5,13 +5,20 @@
+   "ndp.en1990.a1.override.xi.allowed",
+   "ndp.en1990.psi.footbridge_service.1",
+   "ndp.en1990.psi.temperature_bridge.0",
++  "ndp.en1991.1-3.step-mu-max",
++  "ndp.en1991.1-4.cpe.flat.i.minus",
++  "ndp.en1991.1-4.cpe.wall.a.h5.c1",
++  "ndp.en1991.1-4.cpe.wall.a.h5.c10",
++  "ndp.en1991.1-4.cpe.wall.c.h5.c1",
++  "ndp.en1991.1-4.cpe.wall.e.h0-25.c1",
++  "ndp.en1991.1-4.cpe.wall.e.h5.c10",
++  "ndp.en1991.1-4.prob-exponent",
++  "ndp.en1991.1-4.prob-shape",
+   "ndp.en1991.density.steel",
+   "ndp.en1991.partition.band1.limit",
+   "ndp.en1991.partition.band1.q",
+   "ndp.en1991.partition.band2.limit",
+   "ndp.en1991.partition.band2.q",
+-  "ndp.en1991.partition.band3.limit",
+-  "ndp.en1991.partition.band3.q",
+   "ndp.en1991.snow.drift-mu2-cap",
+   "ndp.en1992.alpha-cc-pl",
+   "ndp.en1992.beta-interior",

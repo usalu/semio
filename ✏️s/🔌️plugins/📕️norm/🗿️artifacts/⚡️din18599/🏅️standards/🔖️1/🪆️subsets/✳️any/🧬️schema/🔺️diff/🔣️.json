@@ -93,10 +93,42 @@
       ],
       "x-semio-state": "artifact"
     },
+    "thermalBridgeCorrection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThermalBridgeCorrectionPatch"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "airTreatmentEvidence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AirTreatmentEvidencePatch"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "automationClass": {
       "anyOf": [
         {
           "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/properties/automationClass"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-state": "artifact"
+    },
+    "constructionState": {
+      "anyOf": [
+        {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/properties/constructionState"
         },
         {
           "type": "null"
@@ -203,168 +235,9 @@
       ],
       "x-semio-state": "artifact"
     },
-    "thermalBridgeCorrection": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "value"
-          ],
-          "properties": {
-            "value": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "category",
-                    "coverageConfirmed",
-                    "bridges"
-                  ],
-                  "properties": {
-                    "category": {
-                      "type": "string",
-                      "enum": [
-                        "A",
-                        "B"
-                      ]
-                    },
-                    "coverageConfirmed": {
-                      "type": "boolean"
-                    },
-                    "bridges": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "required": [
-                          "id",
-                          "source",
-                          "lengthM",
-                          "actualPsiWMk",
-                          "referencePsiWMk"
-                        ],
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "lengthM": {
-                            "type": "number"
-                          },
-                          "actualPsiWMk": {
-                            "type": "number"
-                          },
-                          "referencePsiWMk": {
-                            "type": [
-                              "number",
-                              "null"
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ],
+    "statedZeros": {
+      "$ref": "#/$defs/StatedZerosRows",
       "x-semio-state": "artifact"
-    },
-    "airTreatmentEvidence": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "value"
-          ],
-          "properties": {
-            "value": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "period",
-                    "process",
-                    "indicatorKwhPerM3H",
-                    "airflowM3H",
-                    "indicatorReference",
-                    "airflowReference",
-                    "scope"
-                  ],
-                  "properties": {
-                    "period": {
-                      "enum": [
-                        "annual",
-                        "01",
-                        "02",
-                        "03",
-                        "04",
-                        "05",
-                        "06",
-                        "07",
-                        "08",
-                        "09",
-                        "10",
-                        "11",
-                        "12"
-                      ]
-                    },
-                    "process": {
-                      "enum": [
-                        "heating",
-                        "cooling",
-                        "humidification",
-                        "dehumidification"
-                      ]
-                    },
-                    "indicatorKwhPerM3H": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "airflowM3H": {
-                      "type": "number",
-                      "minimum": 0
-                    },
-                    "indicatorReference": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    },
-                    "airflowReference": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "\\S"
-                    },
-                    "scope": {
-                      "const": "nonResidentialMechanicalOutsideAir"
-                    }
-                  }
-                },
-                {
-                  "type": "null"
-                }
-              ]
-            }
-          }
-        },
-        {
-          "type": "null"
-        }
-      ]
     }
   },
   "$defs": {
@@ -425,7 +298,14 @@
       ],
       "properties": {
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/CoolingSystem/properties/plant"
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/CoolingPlant"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -433,13 +313,23 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "dwellingCount",
         "specificDemandKwhPersonA",
         "storageLossKwhA",
         "distributionLossKwhA",
-        "energyCarrier",
-        "dwellingCount"
+        "energyCarrier"
       ],
       "properties": {
+        "dwellingCount": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/DhwSystem/properties/dwellingCount"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "specificDemandKwhPersonA": {
           "anyOf": [
             {
@@ -474,16 +364,6 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/DhwSystem/properties/energyCarrier"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "dwellingCount": {
-          "anyOf": [
-            {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/DhwSystem/properties/dwellingCount"
             },
             {
               "type": "null"
@@ -666,19 +546,14 @@
           ]
         },
         "transparentAreaRatio": {
-          "type": [
-            "object",
-            "null"
-          ],
-          "additionalProperties": false,
-          "required": [
-            "value"
-          ],
-          "properties": {
-            "value": {
-              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/EnvelopeElement/properties/transparentAreaRatio"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ElementsPatchTransparentAreaRatioValue"
+            },
+            {
+              "type": "null"
             }
-          }
+          ]
         },
         "adjacency": {
           "anyOf": [
@@ -831,14 +706,44 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
+        "pvMonthly",
+        "heatLedCogeneration",
+        "windProduction",
         "pvAreaM2",
         "pvEfficiency",
-        "solarThermalKwhA",
-        "pvMonthly",
-        "windProduction",
-        "heatLedCogeneration"
+        "solarThermalKwhA"
       ],
       "properties": {
+        "pvMonthly": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599RenewablesPatchPvMonthlyValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "heatLedCogeneration": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599RenewablesPatchHeatLedCogenerationValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "windProduction": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599RenewablesPatchWindProductionValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "pvAreaM2": {
           "anyOf": [
             {
@@ -863,32 +768,6 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/Renewables/properties/solarThermalKwhA"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "pvMonthly": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Din18599RenewablesPatchPvMonthlyValue"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "heatLedCogeneration": {
-          "anyOf": [
-            { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/properties/renewables/properties/heatLedCogeneration" } } },
-            { "type": "null" }
-          ]
-        },
-        "windProduction": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Din18599RenewablesPatchWindProductionValue"
             },
             {
               "type": "null"
@@ -1000,6 +879,10 @@
         "labelEn",
         "labelDe",
         "usageProfile",
+        "fanSchedule",
+        "occupancyProfile",
+        "facadeDaylight",
+        "lightingRoomIndex",
         "areaM2",
         "volumeM3",
         "thetaIHeatC",
@@ -1008,11 +891,7 @@
         "internalGainsWM2",
         "lightingPowerWM2",
         "thermalMassClass",
-        "cWirkWhM2k",
-        "fanSchedule",
-        "occupancyProfile",
-        "facadeDaylight",
-        "lightingRoomIndex"
+        "cWirkWhM2k"
       ],
       "properties": {
         "labelEn": {
@@ -1039,6 +918,46 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalZone/properties/usageProfile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "fanSchedule": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ZonesPatchFanScheduleValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "occupancyProfile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ZonesPatchOccupancyProfileValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facadeDaylight": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ZonesPatchFacadeDaylightValue"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "lightingRoomIndex": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Din18599ZonesPatchLightingRoomIndexValue"
             },
             {
               "type": "null"
@@ -1129,42 +1048,6 @@
           "anyOf": [
             {
               "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalZone/properties/cWirkWhM2k"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "fanSchedule": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Din18599ZonesPatchFanScheduleValue"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "occupancyProfile": {
-          "anyOf": [
-            { "type": "object", "additionalProperties": false, "required": ["value"], "properties": { "value": { "type": ["string", "null"], "enum": ["individualOffice2018", "groupOffice2018", "openPlanOffice2018", "meetingAndSeminar2018", "serviceCounterHall2018", "retail2018", "refrigeratedFoodRetail2018", "schoolClassroom2018", "lectureHallAuditorium2018", "patientBedroom2018", "hotelRoom2018", "canteen2018", "restaurant2018", "commercialKitchen2018", "kitchenSupport2018", "washrooms2018", "otherOccupiedRoom2018", "ancillaryRoom2018", "circulation2018", "storageTechnicalArchive2018", "dataCentre2018", "industrialHeavyWork2018", "industrialMediumWork2018", "industrialLightWork2018", "spectatorArea2018", "theatreFoyer2018", "theatreStage2018", "exhibitionAndCongress2018", "museumConservation2018", "libraryReading2018", "libraryOpenAccess2018", "libraryStorage2018", "sportsHall2018", "privateCarPark2018", "publicCarPark2018", "sauna2018", "fitness2018", "laboratory2018", "diagnosisTreatment2018", "specialistCare2018", "generalCareCirculation2018", "healthcarePractice2018", "logisticsHall2018", null] } } },
-            { "type": "null" }
-          ]
-        },
-        "facadeDaylight": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Din18599ZonesPatchFacadeDaylightValue"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "lightingRoomIndex": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/Din18599ZonesPatchLightingRoomIndexValue"
             },
             {
               "type": "null"
@@ -1272,7 +1155,14 @@
       ],
       "properties": {
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/properties/renewables/properties/windProduction"
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/WindProductionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -1284,7 +1174,14 @@
       ],
       "properties": {
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalZone/properties/facadeDaylight"
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/FacadeDaylightEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       }
     },
@@ -1296,7 +1193,130 @@
       ],
       "properties": {
         "value": {
-          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalZone/properties/lightingRoomIndex"
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/LightingRoomIndexEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ThermalBridgeCorrectionPatch": {
+      "title": "ThermalBridgeCorrectionPatch",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/ThermalBridgeCorrectionEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "AirTreatmentEvidencePatch": {
+      "title": "AirTreatmentEvidencePatch",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/AirTreatmentEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Din18599RenewablesPatchHeatLedCogenerationValue": {
+      "title": "Din18599RenewablesPatchHeatLedCogenerationValue",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/HeatLedCogenerationEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Din18599ZonesPatchOccupancyProfileValue": {
+      "title": "Din18599ZonesPatchOccupancyProfileValue",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "anyOf": [
+            {
+              "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/OccupancyProfile"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "Din18599ElementsPatchTransparentAreaRatioValue": {
+      "title": "Din18599ElementsPatchTransparentAreaRatioValue",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value"
+      ],
+      "properties": {
+        "value": {
+          "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/EnvelopeElement/properties/transparentAreaRatio"
+        }
+      }
+    },
+    "StatedZerosRows": {
+      "title": "StatedZerosRows",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stated",
+        "withdrawn"
+      ],
+      "properties": {
+        "stated": {
+          "type": "array",
+          "items": {
+            "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din18599/snapshot/schema.json#/$defs/StatedZero"
+          }
+        },
+        "withdrawn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       }
     }

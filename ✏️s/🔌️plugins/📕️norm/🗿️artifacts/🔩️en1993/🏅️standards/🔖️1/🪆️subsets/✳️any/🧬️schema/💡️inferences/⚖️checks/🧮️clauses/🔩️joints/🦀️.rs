@@ -2,45 +2,52 @@
 
 use std::f64::consts::PI;
 
-pub fn bolt_fyb(class: &str) -> f64 {
+/// 🔖️ Number of the registry row `ndp.en1993.1-8.<key>`.
+fn row(key: &str) -> f64 {
+    semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1993.1-8.{key}"))
+}
+
+/// 🔖️ Key of a bolt class in the rows `3.1.f-yb.*` and `3.1.f-ub.*` (Table 3.1); an unknown class takes 8.8.
+fn class_key(class: &str) -> &'static str {
     match class {
-        "4.6" => 240.0,
-        "4.8" => 320.0,
-        "5.6" => 300.0,
-        "5.8" => 400.0,
-        "6.8" => 480.0,
-        "8.8" => 640.0,
-        "10.9" => 900.0,
-        _ => 640.0,
+        "4.6" => "4-6",
+        "4.8" => "4-8",
+        "5.6" => "5-6",
+        "5.8" => "5-8",
+        "6.8" => "6-8",
+        "10.9" => "10-9",
+        _ => "8-8",
     }
+}
+
+/// 🔖️ Whether Table 3.1 has the bolt class.
+pub fn known_bolt_class(class: &str) -> bool {
+    class == "8.8" || class_key(class) != "8-8"
+}
+
+pub fn bolt_fyb(class: &str) -> f64 {
+    row(&format!("3.1.f-yb.{}", class_key(class)))
 }
 
 pub fn bolt_fub(class: &str) -> f64 {
-    match class {
-        "4.6" | "4.8" => 400.0,
-        "5.6" | "5.8" => 500.0,
-        "6.8" => 600.0,
-        "8.8" => 800.0,
-        "10.9" => 1000.0,
-        _ => 800.0,
-    }
+    row(&format!("3.1.f-ub.{}", class_key(class)))
 }
 
+/// 🔩️ Tensile stress areas A_s (mm²) of the standard bolt diameters (mm).
+const STRESS_AREAS: [(f64, f64); 11] = [(12.0, 84.3), (14.0, 115.0), (16.0, 157.0), (18.0, 192.0), (20.0, 245.0), (22.0, 303.0), (24.0, 353.0), (27.0, 459.0), (30.0, 561.0), (33.0, 694.0), (36.0, 817.0)];
+
+fn standard_stress_area(d: f64) -> Option<f64> {
+    STRESS_AREAS.iter().find(|(size, _)| (d - size).abs() < 1e-6).map(|(_, area)| *area)
+}
+
+/// 🔖️ Whether the diameter `d` (mm) is a standard size with a tabulated stress area.
+pub fn known_bolt_size(d: f64) -> bool {
+    standard_stress_area(d).is_some()
+}
+
+/// 🔩️ Tensile stress area of a bolt; a diameter without a tabulated area takes the thread core of an assumed pitch 0.15 d, which a check may only show as open (see `stand_ins`).
 pub fn bolt_as(d: f64) -> f64 {
-    match d.round() as i64 {
-        12 => 84.3,
-        14 => 115.0,
-        16 => 157.0,
-        18 => 192.0,
-        20 => 245.0,
-        22 => 303.0,
-        24 => 353.0,
-        27 => 459.0,
-        30 => 561.0,
-        33 => 694.0,
-        36 => 817.0,
-        _ => PI / 4.0 * (d - 0.9382 * (d * 0.15)).powi(2),
-    }
+    standard_stress_area(d).unwrap_or_else(|| PI / 4.0 * (d - 0.9382 * (d * 0.15)).powi(2))
 }
 
 pub fn hole_diameter(d: f64) -> f64 {
@@ -48,13 +55,8 @@ pub fn hole_diameter(d: f64) -> f64 {
 }
 
 pub fn alpha_v(class: &str, thread_in_shear_plane: bool) -> f64 {
-    if !thread_in_shear_plane {
-        return 0.6;
-    }
-    match class {
-        "4.6" | "5.6" | "8.8" => 0.6,
-        _ => 0.5,
-    }
+    let brittle = thread_in_shear_plane && !matches!(class, "4.6" | "5.6" | "8.8");
+    row(if brittle { "3.6.alpha-v.brittle" } else { "3.6.alpha-v" })
 }
 
 pub fn fv_rd(class: &str, d: f64, thread_in_plane: bool, gm2: f64) -> f64 {
@@ -71,13 +73,24 @@ pub fn beta_packing(d: f64, tp: f64) -> f64 {
 }
 
 pub fn alpha_b(end_bolt: bool, e1: f64, p1: f64, d0: f64, fub: f64, fu: f64) -> f64 {
-    let ad = if end_bolt { e1 / (3.0 * d0) } else { p1 / (3.0 * d0) - 0.25 };
+    let ad = if end_bolt { e1 / (3.0 * d0) } else { p1 / (3.0 * d0) - inner_bolt_constant() };
     ad.min(fub / fu).min(1.0)
 }
 
 pub fn k1_bearing(edge_bolt: bool, e2: f64, p2: f64, d0: f64) -> f64 {
-    let inner = (1.4 * p2 / d0 - 1.7).min(2.5);
-    if edge_bolt { (2.8 * e2 / d0 - 1.7).min(inner) } else { inner }
+    let constant = row("3.6.bearing.k1-constant");
+    let inner = (row("3.6.bearing.k1-inner") * p2 / d0 - constant).min(row("3.6.bearing.k1-cap"));
+    if edge_bolt { (row("3.6.bearing.k1-edge") * e2 / d0 - constant).min(inner) } else { inner }
+}
+
+/// 🔩️ k_1 of an edge bolt in a single line across the load, without the p_2 term (Table 3.4).
+pub fn k1_edge(e2: f64, d0: f64) -> f64 {
+    (row("3.6.bearing.k1-edge") * e2 / d0 - row("3.6.bearing.k1-constant")).min(row("3.6.bearing.k1-cap"))
+}
+
+/// 🔩️ k_2 of F_t,Rd of a bolt that is not countersunk (Table 3.4) from `3.6.k2`.
+pub fn k2() -> f64 {
+    row("3.6.k2")
 }
 
 pub fn fb_rd(k1: f64, alpha_b: f64, fu: f64, d: f64, t: f64, gm2: f64, hole_factor: f64) -> f64 {
@@ -89,34 +102,55 @@ pub fn hole_bearing_factor(oversize: bool, slotted: bool) -> f64 {
 }
 
 pub fn ft_rd(class: &str, d: f64, countersunk: bool, gm2: f64) -> f64 {
-    (if countersunk { 0.63 } else { 0.9 }) * bolt_fub(class) * bolt_as(d) / gm2
+    row(if countersunk { "3.6.k2.countersunk" } else { "3.6.k2" }) * bolt_fub(class) * bolt_as(d) / gm2
 }
 
 pub fn bp_rd(dm: f64, tp: f64, fu: f64, gm2: f64) -> f64 {
-    0.6 * PI * dm * tp * fu / gm2
+    row("3.6.punching") * PI * dm * tp * fu / gm2
+}
+
+/// 🔩️ Divisor of the tension term in the shear/tension interaction of Table 3.4 from `3.6.interaction`.
+pub fn interaction_divisor() -> f64 {
+    row("3.6.interaction")
+}
+
+/// 🔧️ Factor of the σ⊥ limit of the directional method from `4.5.normal-stress`.
+pub fn normal_stress_factor() -> f64 {
+    row("4.5.normal-stress")
+}
+
+/// 🔩️ Constant subtracted from p_1/(3 d_0) in α_d of inner bolts (Table 3.4) from `3.6.bearing.inner-constant`.
+pub fn inner_bolt_constant() -> f64 {
+    row("3.6.bearing.inner-constant")
 }
 
 /// 🔩️ Table 3.4 shear/tension interaction as one utilisation, max with the tension-only ratio.
 pub fn shear_tension_utilisation(fv_ed: f64, fv_rd: f64, ft_ed: f64, ft_rd: f64) -> f64 {
-    (fv_ed / fv_rd + ft_ed / (1.4 * ft_rd)).max(ft_ed / ft_rd)
+    (fv_ed / fv_rd + ft_ed / (interaction_divisor() * ft_rd)).max(ft_ed / ft_rd)
 }
 
 pub fn fp_c(class: &str, d: f64) -> f64 {
-    0.7 * bolt_fub(class) * bolt_as(d)
+    row("3.9.preload") * bolt_fub(class) * bolt_as(d)
 }
 
-pub fn mu_slip(class: char) -> f64 {
-    match class {
-        'A' => 0.5,
-        'B' => 0.4,
-        'C' => 0.3,
-        _ => 0.2,
-    }
+/// 🔩️ Slip factor of friction surfaces of class A, the largest of Table 3.7.
+pub fn mu_class_a() -> f64 {
+    row("3.9.mu.a")
 }
 
-/// 🔩️ F_s,Rd with tension relief (category B: factor 0.8 on F_t,Ed).
-pub fn fs_rd(ks: f64, n: f64, mu: f64, fp: f64, ft_ed: f64, gm3: f64) -> f64 {
-    ks * n * mu * (fp - 0.8 * ft_ed) / gm3
+/// 🔩️ Share of the bolt tension that reduces the clamping force (§3.9.2).
+pub fn tension_relief() -> f64 {
+    row("3.9.tension-relief")
+}
+
+/// 🔩️ Preload left for friction under the tension `ft_ed` (§3.9.2), both of the whole joint; none is left when the tension takes all of it.
+pub fn clamping_force(preload: f64, ft_ed: f64) -> f64 {
+    (preload - tension_relief() * ft_ed.max(0.0)).max(0.0)
+}
+
+/// 🔩️ F_s,Rd = k_s n μ F/γ_M3 of the clamping force `clamping` (§3.9).
+pub fn slip_resistance(ks: f64, surfaces: f64, mu: f64, clamping: f64, gm3: f64) -> f64 {
+    ks * surfaces * mu * clamping / gm3
 }
 
 pub fn block_tearing(fu: f64, fy: f64, a_nt: f64, a_nv: f64, concentric: bool, gm0: f64, gm2: f64) -> f64 {
@@ -124,11 +158,8 @@ pub fn block_tearing(fu: f64, fy: f64, a_nt: f64, a_nv: f64, concentric: bool, g
 }
 
 pub fn angle_beta(n_bolts: usize, p1: f64, d0: f64) -> f64 {
-    let (b_lo, b_hi) = match n_bolts {
-        2 => (0.4, 0.7),
-        _ => (0.5, 0.7),
-    };
-    b_lo + ((p1 - 2.5 * d0) / (2.5 * d0)).clamp(0.0, 1.0) * (b_hi - b_lo)
+    let (b_lo, b_hi, pitch) = (row(if n_bolts == 2 { "3.10.3.beta-2.short" } else { "3.10.3.beta-3.short" }), row("3.10.3.beta.long"), row("3.10.3.pitch"));
+    b_lo + ((p1 - pitch * d0) / (pitch * d0)).clamp(0.0, 1.0) * (b_hi - b_lo)
 }
 
 pub fn angle_net_resistance(n_bolts: usize, p1: f64, d0: f64, a_net: f64, e2: f64, t: f64, fu: f64, gm2: f64) -> f64 {
@@ -141,23 +172,27 @@ pub struct SpacingCheck {
     pub limit: f64,
     pub is_minimum: bool,
     pub ok: bool,
+    pub rows: Vec<&'static str>,
 }
 
-/// 📏️ Table 3.3 minimum and maximum end/edge distances and spacings (steel not exposed).
+/// 📏️ Table 3.3 minimum and maximum end/edge distances and spacings (steel not exposed), each with the registry rows of its limit.
 pub fn spacing_checks(e1: f64, e2: f64, p1: f64, p2: f64, d0: f64, t: f64) -> Vec<SpacingCheck> {
     let mut v = Vec::new();
-    let mut add = |name: &'static str, value: f64, limit: f64, is_min: bool| {
+    let mut add = |name: &'static str, value: f64, limit: &dyn Fn() -> f64, is_min: bool| {
+        let (limit, rows) = semio_s_plugin_norm_compliance::record_ndp_reads(limit);
         let ok = if is_min { value >= limit } else { value <= limit };
-        v.push(SpacingCheck { name, value, limit, is_minimum: is_min, ok });
+        v.push(SpacingCheck { name, value, limit, is_minimum: is_min, ok, rows });
     };
-    add("e1,min", e1, 1.2 * d0, true);
-    add("e2,min", e2, 1.2 * d0, true);
-    add("p1,min", p1, 2.2 * d0, true);
-    add("p2,min", p2, 2.4 * d0, true);
-    add("e1,max", e1, 4.0 * t + 40.0, false);
-    add("e2,max", e2, 4.0 * t + 40.0, false);
-    add("p1,max", p1, (14.0 * t).min(200.0), false);
-    add("p2,max", p2, (14.0 * t).min(200.0), false);
+    let e_max = || row("3.5.e-max.t-factor") * t + row("3.5.e-max.constant");
+    let p_max = || (row("3.5.p-max.t-factor") * t).min(row("3.5.p-max.cap"));
+    add("e1,min", e1, &|| row("3.5.e1-min") * d0, true);
+    add("e2,min", e2, &|| row("3.5.e2-min") * d0, true);
+    add("p1,min", p1, &|| row("3.5.p1-min") * d0, true);
+    add("p2,min", p2, &|| row("3.5.p2-min") * d0, true);
+    add("e1,max", e1, &e_max, false);
+    add("e2,max", e2, &e_max, false);
+    add("p1,max", p1, &p_max, false);
+    add("p2,max", p2, &p_max, false);
     v
 }
 
@@ -172,25 +207,34 @@ pub fn bolt_group_force(points: &[(f64, f64)], fx: f64, fy: f64, mz: f64, i: usi
     (rx * rx + ry * ry).sqrt()
 }
 
-pub fn beta_w(grade: &str) -> f64 {
+/// 🔖️ Key of a steel grade in the rows `4.5.beta-w.*` (Table 4.1); a grade without a row takes S460.
+fn weld_key(grade: &str) -> &'static str {
     match grade {
-        "S235" | "S235W" => 0.8,
-        "S275" | "S275N" | "S275NL" | "S275M" | "S275ML" => 0.85,
-        "S355" | "S355W" | "S355N" | "S355NL" | "S355M" | "S355ML" => 0.9,
-        "S420N" | "S420NL" | "S420M" | "S420ML" | "S420" => 1.0,
-        "S460N" | "S460NL" | "S460M" | "S460ML" | "S460Q" | "S460QL" | "S460QL1" | "S460" => 1.0,
-        _ => 1.0,
+        "S235" | "S235W" => "4.5.beta-w.s235",
+        "S275" | "S275N" | "S275NL" | "S275M" | "S275ML" => "4.5.beta-w.s275",
+        "S355" | "S355W" | "S355N" | "S355NL" | "S355M" | "S355ML" => "4.5.beta-w.s355",
+        "S420N" | "S420NL" | "S420M" | "S420ML" | "S420" => "4.5.beta-w.s420",
+        _ => "4.5.beta-w.s460",
     }
+}
+
+/// 🔖️ Whether Table 4.1 has the steel grade.
+pub fn known_weld_grade(grade: &str) -> bool {
+    grade.starts_with("S460") || weld_key(grade) != "4.5.beta-w.s460"
+}
+
+pub fn beta_w(grade: &str) -> f64 {
+    row(weld_key(grade))
 }
 
 pub fn fvw_d(fu: f64, beta_w: f64, gm2: f64) -> f64 {
     fu / (3.0_f64.sqrt() * beta_w * gm2)
 }
 
-/// 🔧️ Both criteria of the directional method (EN 1993-1-8 4.5.3.2, Eq. 4.1 and the σ⊥ limit) as utilisations: (`[σ⊥² + 3 (τ⊥² + τ∥²)]^0.5 / (f_u / (β_w γ_M2))`, `|σ⊥| / (0.9 f_u / γ_M2)`).
+/// 🔧️ Both criteria of the directional method (EN 1993-1-8 4.5.3.2, Eq. 4.1 and the σ⊥ limit) as utilisations: (`[σ⊥² + 3 (τ⊥² + τ∥²)]^0.5 / (f_u / (β_w γ_M2))`, `|σ⊥| / (k f_u / γ_M2)` with k of `4.5.normal-stress`).
 pub fn weld_directional_criteria(sigma_perp: f64, tau_perp: f64, tau_par: f64, fu: f64, beta_w: f64, gm2: f64) -> (f64, f64) {
     let equiv = (sigma_perp * sigma_perp + 3.0 * (tau_perp * tau_perp + tau_par * tau_par)).sqrt();
-    (equiv / (fu / (beta_w * gm2)), sigma_perp.abs() / (0.9 * fu / gm2))
+    (equiv / (fu / (beta_w * gm2)), sigma_perp.abs() / (normal_stress_factor() * fu / gm2))
 }
 
 /// 🔧️ Directional method (4.5.3.2): the governing utilisation of both criteria for the throat stresses.
@@ -256,14 +300,19 @@ pub fn fc_fb_rd(mc_rd: f64, h: f64, tfb: f64) -> f64 {
     mc_rd / (h - tfb)
 }
 
-/// 🧊 Net tension and net shear areas (A_nt, A_nv) of the block around the outer bolt lines of a group (§3.10.2): `n1` rows along the load with pitch `p1`, `n2` bolts across with spacing `p2`, end distance `e1`, edge distance `e2`, hole `d0`, plate thickness `t`.
-pub fn block_tearing_areas(n1: u32, n2: u32, p1: f64, p2: f64, e1: f64, e2: f64, d0: f64, t: f64) -> (f64, f64) {
+/// 🧊 Net tension and net shear areas (A_nt, A_nv) of the block that governs (§3.10.2). With several lines of bolts it is either the block between the outer lines with two shear faces, or the plate tears out to its edge: beside both outer lines with two shear faces when the force acts at the centre, across all lines with one shear face when it acts beside them. Of the block: `n1` rows along the load with pitch `p1`, `n2` bolts across with spacing `p2`, end distance `e1`, edge distance `e2`, hole `d0`, plate thickness `t`.
+pub fn block_tearing_areas(n1: u32, n2: u32, p1: f64, p2: f64, e1: f64, e2: f64, d0: f64, t: f64, concentric: bool, fu: f64, fy: f64, gm0: f64, gm2: f64) -> (f64, f64) {
     let rows = n1.max(1) as f64;
     let l_v = (e1 + (rows - 1.0) * p1 - (rows - 0.5) * d0).max(0.0);
     if n2 <= 1 {
         (((e2 - 0.5 * d0) * t).max(0.0), l_v * t)
     } else {
-        (((n2 - 1) as f64 * (p2 - d0) * t).max(0.0), 2.0 * l_v * t)
+        let between = (n2 - 1) as f64 * (p2 - d0);
+        let edge = e2 - 0.5 * d0;
+        let middle = ((between * t).max(0.0), 2.0 * l_v * t);
+        let outside = if concentric { ((2.0 * edge * t).max(0.0), 2.0 * l_v * t) } else { (((between + edge) * t).max(0.0), l_v * t) };
+        let resistance = |(a_nt, a_nv): (f64, f64)| block_tearing(fu, fy, a_nt, a_nv, concentric, gm0, gm2);
+        if resistance(outside) < resistance(middle) { outside } else { middle }
     }
 }
 

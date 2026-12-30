@@ -31,6 +31,7 @@
     },
     "newDistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Distance d from the track axis",

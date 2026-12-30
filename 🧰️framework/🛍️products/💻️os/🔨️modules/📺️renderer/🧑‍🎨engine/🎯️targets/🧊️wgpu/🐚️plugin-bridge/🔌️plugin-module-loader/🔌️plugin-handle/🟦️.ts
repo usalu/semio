@@ -7,7 +7,7 @@ import { AppChannelClient, faultDisplayMessage } from "@semio-tech/framework/app
 import { type AppFrameValue, decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { decodePackValue, decodePackWire, encodePackValue } from "@semio-tech/framework/packs";
 import { decodeCausalEnvelopeBatch } from "@semio-tech/framework-replication";
-import { operationCompletionPublication, performInvocation, stashOperationPublication, takeOperationPublications, takeWgpuSettlements, wgpuEphemeralSnapshot, type WgpuPluginHandle } from "../../🧾️typed-operations-and-handle/🟦️.ts";
+import { completeWgpuDownload, retireWgpuDownloads, takeWgpuDownloads, operationCompletionPublication, performInvocation, stashOperationPublication, takeOperationPublications, takeWgpuSettlements, wgpuEphemeralSnapshot, type WgpuPluginHandle } from "../../🧾️typed-operations-and-handle/🟦️.ts";
 import { declareWgpuBootSubphase, jsonEffects } from "../../🎛️contributions-and-effects/🟦️.ts";
 import { submitActorWork } from "../../🧵️shard-and-actor-calls/🟦️.ts";
 import { retireWgpuOwnedUiInstanceLifecycle, settleInstanceLifecycle, WgpuOwnedUiInstanceRoute } from "../../🍽️ui-intake-and-route/🟦️.ts";
@@ -24,7 +24,8 @@ import { globalInstanceIds } from "./🧰️module-instance-ids/🟦️.ts";
 import { createClosedPluginInstances, PluginHandleRetirementError } from "../../../../../🧱️elements/🔌️PluginRuntime/🪢️handle-scope/detached-retirement.ts";
 
 /** 🧷️ Assembles the plugin handle over the closure state of the earlier groups. */
-export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads }: { readonly pluginId: string; readonly linkedReads?: { admit(instanceId: number, pluginId: string, appId: string): void; retire(instanceId: number): void } } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+export function buildPluginHandle({ pluginId, manifest, packageId, componentSha256, state, actorIdByInstance, closingInstances, registry, shardClient, lifecycleByInstance, executeFor, uiRouteByInstance, channelHandle, channelRequests, channelByInstance, openingInstances, retiringInstances, releaseInstance, requireChannel, renderSurface, requireActorId, deliverTimer, captureExtensionCompletion, invoke, dispatchInvokeExtension, pushScopedContributions, documentBackbone, receiveDocumentBackbone, codecActorId, retireRequestActor, retireInvocations, turnOutcomes, adoptHostDocumentEffect, takeAttributedDocumentEffect, acknowledgeHostDocumentOutcome, notifyHostDocumentProgress, retireHostDocumentEffects, linkedReads }: { readonly pluginId: string; readonly linkedReads?: { admit(instanceId: number, pluginId: string, appId: string): void; retire(instanceId: number): void } } & Pick<Awaited<ReturnType<typeof acquirePluginDescriptor>>, "manifest" | "packageId" | "componentSha256" | "registry" | "shardClient"> & Pick<ReturnType<typeof createInstanceBookkeeping>, "state" | "actorIdByInstance" | "closingInstances" | "lifecycleByInstance" | "executeFor" | "uiRouteByInstance" | "channelRequests" | "channelByInstance" | "openingInstances" | "retiringInstances" | "releaseInstance" | "requireChannel" | "requireActorId" | "codecActorId"> & Pick<ReturnType<typeof createTurnDrivers>, "channelHandle" | "turnOutcomes" | "deliverTimer" | "adoptHostDocumentEffect" | "takeAttributedDocumentEffect" | "acknowledgeHostDocumentOutcome" | "notifyHostDocumentProgress" | "retireHostDocumentEffects"> & Pick<ReturnType<typeof createRenderSurface>, "renderSurface"> & Pick<ReturnType<typeof createExtensionCompletion>, "captureExtensionCompletion"> & Pick<ReturnType<typeof createRequestActor>, "invoke" | "dispatchInvokeExtension" | "retireRequestActor" | "retireInvocations"> & Pick<ReturnType<typeof createContributionsAndBackbone>, "pushScopedContributions" | "documentBackbone" | "receiveDocumentBackbone">) {
+  const downloadListeners = new Set<(instanceId: number) => void>();
   const timerOwners = new Map<number, () => void>();
   const closedInstances = createClosedPluginInstances();
   const handle: WgpuPluginHandle = {
@@ -80,7 +81,13 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
         await settleInstanceLifecycle(lifecycle, route, openingTurns, execute, instanceId);
         requireOpening();
         const channel = new AppChannelClient(channelHandle, channelRequests, instanceId, appId);
-        channel.onOperationCompleted((completion) => stashOperationPublication(instanceId, operationCompletionPublication(completion)));
+        channel.onOperationCompleted(completion => {
+          if (closingInstances.has(instanceId) || actorIdByInstance.get(instanceId) !== actorId || state.disposing) return;
+          stashOperationPublication(instanceId, operationCompletionPublication(completion));
+          if (completion.operation !== undefined && completeWgpuDownload(instanceId, completion.operation)) {
+            for (const listener of downloadListeners) listener(instanceId);
+          }
+        });
         channelByInstance.set(instanceId, channel);
         timers.opened();
         return instanceId;
@@ -106,6 +113,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       const actorId = closedInstances.actorFor(instanceId) ?? actorIdByInstance.get(instanceId);
       if (!actorId) return Promise.resolve();
       closingInstances.add(instanceId);
+      retireInvocations(instanceId);
       const retirement = Promise.resolve().then(() => closedInstances.release(instanceId, actorId, async () => {
         linkedReads?.retire(instanceId);
         timerOwners.get(instanceId)?.();
@@ -113,6 +121,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
         const opening = openingInstances.get(instanceId);
         await opening?.then(() => {}, () => {});
         if (actorIdByInstance.get(instanceId) !== actorId) throw new Error("plugin-retirement.owner-changed");
+        retireWgpuDownloads(instanceId);
         retireHostDocumentEffects(instanceId);
         channelByInstance.get(instanceId)?.dispose();
         const lifecycle = lifecycleByInstance.get(instanceId);
@@ -139,6 +148,16 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
       return { appInstanceId: identity.app_instance_id, parentDocumentId: identity.parent_document_id, baseRevision: identity.base_revision.toString() };
     },
     captureExtensionCompletion,
+    captureDocumentOriginalCompletion: captureExtensionCompletion,
+    retireHostDocumentEffects,
+    subscribeWgpuDownloads: listener => {
+      if (state.disposing) throw new Error("wgpu-plugin-handle.closed");
+      downloadListeners.add(listener);
+      return () => { downloadListeners.delete(listener); };
+    },
+    takeWgpuDownloads: instanceId => actorIdByInstance.has(instanceId) && !closingInstances.has(instanceId) ? takeWgpuDownloads(instanceId) : [],
+    takeSegmentedDownloadChunk: (instanceId, operation) => shardClient.takeSegmentedDownloadChunk(requireActorId(instanceId), instanceId, operation),
+    retireSegmentedDownload: (instanceId, operation) => shardClient.retireSegmentedDownload(requireActorId(instanceId), instanceId, operation),
     invoke,
     dispatchInvokeExtension,
     pushScopedContributions,
@@ -164,6 +183,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     notifyHostDocumentProgress,
     loadAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).loadDocumentArchive(decodeDocumentArchiveBytes(archive), signal, progress),
     inspectAppDocumentArchive: (instanceId, archive, signal, progress) => requireChannel(instanceId).inspectDocumentArchive(decodeDocumentArchiveBytes(archive), signal, progress),
+    readAppDocumentReplayCoverage: (instanceId, documentId, inspectionOperation, frames, signal, progress) => requireChannel(instanceId).readDocumentReplayCoverage(documentId, inspectionOperation, frames, signal, progress),
     readAppDocumentArchive: async (instanceId, signal, progress) => encodeDocumentArchiveBytes(await requireChannel(instanceId).readDocumentArchive(signal, progress)),
     readHistory: async (instanceId) => {
       const frames = await requireChannel(instanceId).readHistory();
@@ -193,6 +213,7 @@ export function buildPluginHandle({ pluginId, manifest, packageId, componentSha2
     dispose: () => {
       if (state.disposal) return state.disposal;
       state.disposing = true;
+      downloadListeners.clear();
       const instances = [...new Set([...actorIdByInstance.keys(), ...closedInstances.pendingInstances()])];
       const retirements = instances.map(instanceId => handle.destroyApp(instanceId));
       state.disposal = Promise.allSettled([...retirements, retireRequestActor()]).then((results) => {

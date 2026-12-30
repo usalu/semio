@@ -1,0 +1,56 @@
+{
+  "shift": [
+    {
+      "start": 91,
+      "normalC": 10,
+      "actualC": 10
+    },
+    {
+      "start": 91,
+      "normalC": 10,
+      "actualC": 12
+    },
+    {
+      "start": 91,
+      "normalC": 10,
+      "actualC": 8
+    },
+    {
+      "start": 120,
+      "normalC": 3,
+      "actualC": 8
+    }
+  ],
+  "states": [
+    {
+      "site": "hillside-badminton-house",
+      "slot": "tree",
+      "day": 60
+    },
+    {
+      "site": "hillside-badminton-house",
+      "slot": "tree",
+      "day": 80
+    },
+    {
+      "site": "slope-cantilever-house",
+      "slot": "flower",
+      "day": 90
+    },
+    {
+      "site": "slope-cantilever-house",
+      "slot": "flower",
+      "day": 210
+    },
+    {
+      "site": "courtyard-pool-house",
+      "slot": "tree",
+      "day": 15
+    },
+    {
+      "site": "corner-football-house",
+      "slot": "tree",
+      "day": 330
+    }
+  ]
+}

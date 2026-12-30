@@ -7,6 +7,8 @@ const R="/Users/ueli/Documents/semio",B=join(R,"🧰️framework/🛍️products
 const EXIT={green:0,red:1,usage:2,unusable:3,empty:4,banned:5,none:75} as const,LIMIT={together:Number(process.env.WORKER_ONLY_TOGETHER??6),mine:Number(process.env.WORKER_ONLY_MINE??2),waitMinutes:Number(process.env.WORKER_ONLY_MINUTES??60),pauseMilliseconds:20_000,faults:3,attestMinutes:30,queueMilliseconds:process.env.WORKER_ONLY_ORIGIN?Number(process.env.WORKER_ONLY_QUEUE_SECONDS??55)*1000:240_000} as const,ONLY=process.env.WORKER_ONLY_ORIGIN;
 /** 🎯️ `WORKER_ONLY_ORIGIN` names the one machine of a trial: no other is asked, one request, at most a minute in the queue. */
 if(ONLY!==undefined&&!/^g1-m\d+$/u.test(ONLY)){console.log("WORKER_ONLY_ORIGIN names no worker");process.exit(2);}
+/** ✂️ The end of an output, and a line that says so when its beginning is missing. */
+const lastV1=(text:string):string=>text.length>6000?`… CUT, ${text.length-6000} characters before this\n${text.slice(-6000)}`:text;
 const begin=Date.now(),say=(line:string):void=>console.log(`${new Date().toTimeString().slice(0,8)} ${line}`);
 const [kind,stage,...paths]=process.argv.slice(2);
 if(!["test","typecheck","cargo"].includes(kind!)||!stage||!paths.length)process.exit(EXIT.usage);
@@ -40,8 +42,8 @@ const open=async():Promise<string[]>=>(await replica?.peers?.(undefined,stop.sig
 });
 
 /** 📌️ The state of the hub at the start, kept for every ask of this run: a worker only has to reach a fixed point, not a moving one. Later texts on the worker are allowed; the bases of the stage are compared by checksum there. */
-let cut:unknown;for(let tries=0;cut===undefined&&tries<30&&!stop.signal.aborted;tries++){cut=await replica?.cut(stop.signal).catch(()=>undefined);if(cut===undefined)await Bun.sleep(1000);}
-if(cut===undefined){say("RESULT: the hub gave no state of its own replica within 30 s, nothing ran");process.exit(EXIT.none);}
+let cut:unknown;for(let tries=0;cut===undefined&&tries<240&&!stop.signal.aborted;tries++){cut=await replica?.cut(stop.signal).catch(()=>undefined);if(cut===undefined)await Bun.sleep(1000);}
+if(cut===undefined){say("RESULT: the hub gave no state of its own replica within its time (240 tries), nothing ran");process.exit(EXIT.none);}
 
 type Done=Readonly<{kind:"done";origin:string;exitCode:number;seconds:number;result:any}>;
 /** 🚧️ The machines that must not get the job: every one seen lately that is not open now, but for those whose drain mark holds an hour longer, which the scheduler leaves out by itself. The scheduler takes 16 names; more is no answer, never a shorter list. */
@@ -51,7 +53,7 @@ const closedTo=(workers:readonly string[]):readonly string[]=>readdirSync(O).fil
 const ask=async(label:string,gate:"tests"|"typecheck"|"cargo",files:readonly string[],set:Changeset|undefined):Promise<Done|"none"|"fault">=>{
  const until=begin+LIMIT.waitMinutes*60_000,oneUntil=Date.now()+50_000,entries=set?.entries.map(row=>({path:row.path,op:row.op,...row.base?{base:row.base}:{},...row.after?{after:row.after}:{}})),bytes=new Map<string,Uint8Array>();let faults=0,said="",asked=false;const failed=new Set<string>(),wait=(why:string):void=>{if(why!==said)say(`${label}: waits (${said=why})`);};
  for(const row of set?.entries??[])if(row.after&&set!.bytes.has(row.path))bytes.set(row.after,set!.bytes.get(row.path)!);
- const need=gate==="tests"?budgets.testFileNeedMegabytesV1(budgets.readTestFileBudgetsV1(),files):gate==="cargo"?1536:undefined,budgetSeconds={tests:900,typecheck:1800,cargo:1500}[gate];
+ const need=gate==="tests"?budgets.testFileNeedMegabytesV1(budgets.readTestFileBudgetsV1(),files):gate==="cargo"?1536:undefined,budgetSeconds=Number(process.env.WORKER_ONLY_BUDGET_SECONDS)||{tests:900,typecheck:1800,cargo:1500}[gate];
  for(;;){
   const workers=(await open()).filter(worker=>!failed.has(worker)),avoid=closedTo(workers),place=Array.from({length:LIMIT.together},(_,at)=>"place-"+(at+1)).find(name=>claim(name,label));
   if(stop.signal.aborted){if(place!==undefined)release(place);return "none";}
@@ -61,7 +63,7 @@ const ask=async(label:string,gate:"tests"|"typecheck"|"cargo",files:readonly str
    let done=false,where="";
    try{
     say(`${label}: in the scheduler's queue for ${workers.join(" ")}`);said="";asked=true;
-    const answer=await offloadCheckoutTestV1({root:R,memoRoot:checkoutTestMemoRootV1(R),environment:{...process.env,SEMIO_WORKSPACE_ROOT:R},file:files[0]!,avoid,queue:true,queueMilliseconds:LIMIT.queueMilliseconds,...need===undefined?{}:{needMegabytes:need},...entries===undefined?{}:{overlay:{value:{entries,gate:{kind:gate,paths:files}},bytes}},cut,budgetSeconds,retryMilliseconds:0,language:"en",signal:AbortSignal.any([stop.signal,AbortSignal.timeout((budgetSeconds+900)*1000+LIMIT.queueMilliseconds)]),onOutput:(piece:string,origin:string)=>{if(origin!==where)say(`${label}: ${origin} answers`);where=origin;for(const row of piece.split("\n"))if(row.trim()!==""&&!row.startsWith("[script]"))say(`  ${origin}> ${row.slice(0,400)}`);},onStage:(name:string)=>{say(`${label}: ${name}`);}});
+    const answer=await offloadCheckoutTestV1({root:R,memoRoot:checkoutTestMemoRootV1(R),environment:{...process.env,SEMIO_WORKSPACE_ROOT:R},file:files[0]!,avoid,queue:true,queueMilliseconds:LIMIT.queueMilliseconds,...need===undefined?{}:{needMegabytes:need},...entries===undefined?{}:{overlay:{value:{entries,gate:{kind:gate,paths:files}},bytes}},cut,budgetSeconds,retryMilliseconds:0,language:"en",signal:AbortSignal.any([stop.signal,AbortSignal.timeout((budgetSeconds+900)*1000+LIMIT.queueMilliseconds)]),onOutput:(piece:string,origin:string)=>{if(origin!==where)say(`${label}: ${origin} answers`);where=origin;for(const row of piece.split("\n"))if(row.trim()!==""&&!row.startsWith("[script]"))say(`  ${origin}> ${row.length>4000?row.slice(0,4000)+` … CUT, ${row.length-4000} more characters`:row}`);},onStage:(name:string)=>{say(`${label}: ${name}`);}});
     if(answer.kind==="done"){if(!avoid.includes(answer.origin))return answer;say(`${label}: ${answer.origin} answered although it is closed, not used`);faults++;}
     else if(answer.kind==="unmet"){failed.add(answer.origin);done=true;say(`${label}: ${answer.origin} lacks ${answer.unmet.map((row:{kind:string;id:string})=>row.kind+" "+row.id).join(", ")}`);}
     else if(["no-idle-machine","no-compatible-worker","queue-timeout","worker-policy","capacity-expired"].includes(answer.reason)){count({refused:answer.worker??"queue",why:answer.reason,detail:answer.detail.slice(0,1200)});if(process.env.WORKER_ONLY_SHOW)say(`  WHY ${answer.detail.slice(0,1500)}`);wait(answer.reason);}
@@ -76,7 +78,7 @@ const ask=async(label:string,gate:"tests"|"typecheck"|"cargo",files:readonly str
   await Bun.sleep(LIMIT.pauseMilliseconds);
  }
 };
-const codes:number[]=[],none=(label:string,answer:"none"|"fault"):void=>{say(`RESULT ${label}: ${answer==="none"?`no worker within ${LIMIT.waitMinutes} min, nothing ran`:"no usable answer"}`);const code=answer==="none"?EXIT.none:EXIT.unusable;count({code,label,seconds:0,sinceStart:Math.round((Date.now()-begin)/1000)});codes.push(code);};
+const codes:number[]=[],none=(label:string,answer:"none"|"fault"):void=>{say(`RESULT ${label}: ${answer==="none"?`no worker took it (waited ${Math.round((Date.now()-begin)/1000)} s in all), nothing ran`:"no usable answer"}`);const code=answer==="none"?EXIT.none:EXIT.unusable;count({code,label,seconds:0,sinceStart:Math.round((Date.now()-begin)/1000)});codes.push(code);};
 if(changeset)say(`stage ${stage}: ${changeset.entries.length} files`);
 /** 🚦️ `WORKER_ONLY_GO` names a file: everything is loaded first, and the one request goes out when the file appears, at most 25 minutes later. */
 if(process.env.WORKER_ONLY_GO){
@@ -95,7 +97,7 @@ if(kind==="test"){
   const rows=answer.result?.files??[],row=rows.find((item:{file:string})=>item.file===file)??rows[0],judged=landTestRowsV1({files:rows}),counts=`${row?.pass??0} passed, ${row?.fail??0} failed, ${row?.skip??0} skipped`;
   const code=row===undefined?EXIT.unusable:judged.failures.length?EXIT.red:judged.notVerified.length||judged.expired.length||answer.exitCode!==0?EXIT.unusable:(row.pass??0)>0?EXIT.green:EXIT.empty;
   say(`RESULT ${label}: ${{0:"GREEN",1:"RED",3:"NOT VERIFIED",4:"NO CASE RAN"}[code]}, exit ${answer.exitCode}, ${counts}, ${answer.origin}, ${answer.seconds} s, stage ${stage}`);
-  count({code,label,worker:answer.origin,seconds:answer.seconds,sinceStart:Math.round((Date.now()-begin)/1000)});if(code!==EXIT.green)console.log(((row?.error??"")+"\n"+(row?.tail??"")).trim().slice(-6000));codes.push(code);
+  count({code,label,worker:answer.origin,seconds:answer.seconds,sinceStart:Math.round((Date.now()-begin)/1000)});if(code!==EXIT.green||process.env.WORKER_ONLY_SHOW)console.log(lastV1(((row?.error??"")+"\n"+(row?.tail??"")).trim()));codes.push(code);
  }}));
 }else{
  const set=changeset??probe(),gate=kind as "typecheck"|"cargo",answer=await ask(kind!,gate,paths,set);
@@ -109,7 +111,7 @@ if(kind==="test"){
    if(before!==undefined&&typeof before!=="string"){const old=errors(text(before)),fresh=errors(text(answer)).filter(row=>{const at=old.indexOf(row);if(at<0)return true;old.splice(at,1);return false;}),cut=text(answer).length>=5900||text(before).length>=5900,all=errors(text(answer)).length;note=`, ${fresh.length} new, ${all-fresh.length} also on live${cut?", LIST CUT, so not sure":""}`;if(!fresh.length&&all>0&&!cut)code=EXIT.green;for(const row of fresh)console.log("NEW "+row);}
    else note=", live not compared";
   }
-  say(`RESULT ${kind}: ${code===EXIT.green?"GREEN":"RED"}, exit ${answer.result.exitCode}${note}, ${answer.origin}, ${answer.seconds} s, stage ${stage}`);count({code,label:kind,worker:answer.origin,seconds:answer.seconds,sinceStart:Math.round((Date.now()-begin)/1000)});if(code!==EXIT.green||process.env.WORKER_ONLY_SHOW)console.log(text(answer).trim().slice(-6000));codes.push(code);
+  say(`RESULT ${kind}: ${code===EXIT.green?"GREEN":"RED"}, exit ${answer.result.exitCode}${note}, ${answer.origin}, ${answer.seconds} s, stage ${stage}`);count({code,label:kind,worker:answer.origin,seconds:answer.seconds,sinceStart:Math.round((Date.now()-begin)/1000)});if(code!==EXIT.green||process.env.WORKER_ONLY_SHOW)console.log(lastV1(text(answer).trim()));codes.push(code);
  }
 }
 process.exit([EXIT.red,EXIT.banned,EXIT.empty,EXIT.unusable,EXIT.none].find(code=>codes.includes(code))??EXIT.green);

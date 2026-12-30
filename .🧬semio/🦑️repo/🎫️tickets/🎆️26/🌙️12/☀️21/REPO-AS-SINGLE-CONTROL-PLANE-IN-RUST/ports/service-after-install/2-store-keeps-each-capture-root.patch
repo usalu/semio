@@ -1,0 +1,81 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔀️partition/📌️retention/🟦️.ts
+@@ -20,7 +20,7 @@
+ const parse=(text:string):PartitionGroupV1|undefined=>{try{const value=JSON.parse(text);if(!value||Object.keys(value).sort().join(",")!=="door,kernels,version"||value.version!==1||!Array.isArray(value.kernels))return;return partitionGroupV1(value.door,value.kernels);}catch{return;}};
+ const doorKeyV1=(door:SealedPointerV1)=>door.digest;
+ const quarantinedV1=(db:SqliteDatabaseV1,group:PartitionGroupV1)=>db.query<{door:string},[string]>("SELECT digest FROM quarantined WHERE digest=?").get(doorKeyV1(group.door))!==null;
+-const groupKey=(door:string,kernels:readonly string[])=>sealedHashV1(JSON.stringify([door,[...kernels].sort()]));
++const groupKey=(door:string,kernels:readonly string[],source:string)=>sealedHashV1(JSON.stringify([door,[...kernels].sort(),source]));
+ function database(root:string,policy:SealedPolicyV1){const dir=join(resolve(root),...policy.cacheDirectory.split("/"));mkdirSync(dir,{recursive:true});const file=join(dir,"partition.sqlite");try{return openStoreV1(file);}catch(error){if(!/malformed|not a database|disk image|corrupt|encrypted/iu.test(String((error as Error).message)))throw error;renameSync(file,file+".corrupt-"+Date.now());rmSync(file+"-wal",{force:true});rmSync(file+"-shm",{force:true});return openStoreV1(file);}}
+ /** 🧱️ Opens the partition store; a store a crash left unreadable is set aside by the caller and the groups are published again by the next promotion, which never trusts it. */
+ function openStoreV1(file:string){const db=openSqliteSharedV1(file);try{retrySqliteBusyV1(()=>db.exec("CREATE TABLE IF NOT EXISTS groups (id TEXT PRIMARY KEY, current TEXT NOT NULL, previous TEXT NOT NULL); CREATE TABLE IF NOT EXISTS pins (token TEXT PRIMARY KEY, pid INTEGER NOT NULL, value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS quarantined (digest TEXT PRIMARY KEY, at INTEGER NOT NULL)"));return db;}catch(error){db.close();throw error;}}
+@@ -67,9 +67,9 @@
+ }
+ /** 🔎️ The most unusable members a refusal names. */
+ export const partitionRefusalMembersV1=8;
+-/** 🪪️ Atomically publishes a coherent group and pins it for the caller; a failed candidate retains the last usable group: the current group of the same kernels, else an earlier group of them, else the best usable group of the same door that covers the kernels or is a subset of them (the kernels it lacks are answered in `missing`), so a promotion that cannot finish never leaves a command without a sealed group. */
++/** 🪪️ Atomically publishes a coherent group and pins it for the caller. A store keeps the current and earlier groups of each capture root apart, so publications captured in another checkout never push out this one's; a failed candidate retains the last usable group: the current group of the same kernels, else an earlier group of them, else the best usable group of the same door that covers the kernels or is a subset of them (the kernels it lacks are answered in `missing`), so a promotion that cannot finish never leaves a command without a sealed group. */
+ export function acquirePartitionGroupV1(root:string,doorEntry:string,kernelEntries:readonly string[],candidate:PartitionGroupV1|undefined,policy:SealedPolicyV1=sealedPolicyV1,source?:string):Readonly<{token:string;group:PartitionGroupV1;committed:boolean;missing:readonly string[]}>{
+- const id=groupKey(doorEntry,kernelEntries),expected=[...kernelEntries].sort();
++ const id=groupKey(doorEntry,kernelEntries,resolve(source??(candidate?groupSourceV1(root,candidate,policy):root))),expected=[...kernelEntries].sort();
+  return withPartitionStoreV1(root,policy,db=>{const row=db.query<{current:string;previous:string},[string]>("SELECT current,previous FROM groups WHERE id=?").get(id),old=row&&parse(row.current),matches=(group:PartitionGroupV1)=>group.door.entry===doorEntry&&JSON.stringify(group.kernels.map(value=>value.entry).sort())===JSON.stringify(expected),next=candidate&&matches(candidate)&&!quarantinedV1(db,candidate)&&groupMatchesSourceV1(root,candidate,policy,source)&&partitionUsableV1(root,candidate,policy)?candidate:undefined,earlier=row?previousGroupsV1(row.previous):[],group=next??[old,...earlier].find(value=>!!value&&matches(value)&&!quarantinedV1(db,value)&&groupMatchesSourceV1(root,value,policy,source)&&partitionUsableV1(root,value,policy))??fallbackGroupV1(db,doorEntry,expected,root,policy,source);if(!group){const facts=partitionRefusalFactsV1(db,root,doorEntry,candidate,policy,source);throw refuseBuildV1("failed","sealed.no-usable-partition-group-named",{door:doorEntry.split("/").slice(-2).join("/"),examined:String(facts.examined),members:facts.members});}
+   if(next){const count=db.query<{count:number},[]>("SELECT COUNT(*) AS count FROM groups").get()?.count??0;if(!row&&count>=schema.$defs.limits.const.groups)throw refuseBuildV1("invalid","sealed.sealed-partition-group-capacity-exceeded");const previous=old&&JSON.stringify(old)!==JSON.stringify(next)?[old,...(row?JSON.parse(row.previous):[])].slice(0,policy.keepPrevious):row?JSON.parse(row.previous):[];db.run("INSERT OR REPLACE INTO groups(id,current,previous) VALUES(?,?,?)",id,JSON.stringify(next),JSON.stringify(previous));}
+   if(livePins(db).length>=schema.$defs.limits.const.readers)throw refuseBuildV1("invalid","sealed.sealed-partition-reader-capacity-exceeded");const token=randomUUID()+"@"+ownProcessIdentityV1().startMs;db.run("INSERT INTO pins(token,pid,value) VALUES(?,?,?)",token,process.pid,JSON.stringify(group));return Object.freeze({token,group,committed:next!==undefined,missing:Object.freeze(expected.filter(entry=>!group.kernels.some(value=>value.entry===entry)))});});
+@@ -77,7 +77,7 @@
+ /** 🛟️ Whether a start can run a coherent group that covers its door and kernels without capturing anything: the current or an earlier group of exactly these entries, else a stored group of the same door that covers every requested kernel, that is usable here. A subset group does not serve (the kernels it lacks could not run).
+  * @see ../../🧪️tests/🔀️partition/🟦️.ts */
+ export function partitionServesV1(root:string,doorEntry:string,kernelEntries:readonly string[],policy:SealedPolicyV1=sealedPolicyV1,source?:string):boolean{
+- const id=groupKey(doorEntry,kernelEntries),expected=[...kernelEntries].sort(),covers=(group:PartitionGroupV1)=>group.door.entry===doorEntry&&expected.every(entry=>group.kernels.some(value=>value.entry===entry));
++ const id=groupKey(doorEntry,kernelEntries,resolve(source??root)),expected=[...kernelEntries].sort(),covers=(group:PartitionGroupV1)=>group.door.entry===doorEntry&&expected.every(entry=>group.kernels.some(value=>value.entry===entry));
+  return withPartitionStoreV1(root,policy,db=>{
+   const row=db.query<{current:string;previous:string},[string]>("SELECT current,previous FROM groups WHERE id=?").get(id),own=row?[parse(row.current),...previousGroupsV1(row.previous)]:[];
+   if(own.some(group=>!!group&&covers(group)&&groupMatchesSourceV1(root,group,policy,source)&&partitionUsableV1(root,group,policy)))return true;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧫️fixtures/🧲️group-world.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🧫️fixtures/🧲️group-world.ts
+@@ -5,10 +5,10 @@
+ 
+ /** 🧲️ A store of named entries whose snapshots, loaders, receipts and pointers are written by hand: two entries agree (their captures are coherent) when they were installed with the same `shared` hash for the one path both fingerprint.
+  * @see ../🔀️partition/🛟️fallback.ts the pattern */
+-export function groupWorldV1(overrides:Partial<SealedPolicyV1>={},loader="loader"):Readonly<{root:string;policy:SealedPolicyV1;install:(name:string,label:string,shared:string,promotedAtMs?:number)=>SealedPointerV1;dispose:()=>void}>{
++export function groupWorldV1(overrides:Partial<SealedPolicyV1>={},loader="loader"):Readonly<{root:string;policy:SealedPolicyV1;install:(name:string,label:string,shared:string,promotedAtMs?:number,capture?:string)=>SealedPointerV1;dispose:()=>void}>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"group-")),policy={...sealedPolicyV1,quietMilliseconds:0,...overrides};
+- const install=(name:string,label:string,shared:string,promotedAtMs=1):SealedPointerV1=>{
+-  const entry=sealedEntryOfV1(root,name,policy),text=JSON.stringify({version:1,root,entry:name,files:[{label}]}),digest=sealedHashV1(text),loaderHash=sealedHashV1(loader);
++ const install=(name:string,label:string,shared:string,promotedAtMs=1,capture=root):SealedPointerV1=>{
++  const entry=sealedEntryOfV1(root,name,policy),text=JSON.stringify({version:1,root:capture,entry:name,files:[{label}]}),digest=sealedHashV1(text),loaderHash=sealedHashV1(loader);
+   const value={version:1 as const,entry:name,digest,loader:loaderHash,bytes:Buffer.byteLength(text),files:1,promotedAtMs,previous:[]},tree={files:[["shared",sealedHashV1(shared),"stamp"]],directories:[],listings:[],absent:[]};
+   writeSealedFileV1(entry.snapshot(digest),text);writeSealedFileV1(entry.loader(loaderHash),loader);
+   writeSealedFileV1(entry.receipt(digest),JSON.stringify({version:2,entry:name,digest,loader:loaderHash,createdAtMs:1,changes:{previous:null,added:1,removed:0,changed:0,paths:[]},validation:{syntaxFiles:1,syntaxMilliseconds:0,loadMilliseconds:0},tree}));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/capture-roots.json
+@@ -0,0 +1,4 @@
++[
++ {"name":"one publication of another checkout leaves this one's group","others":1},
++ {"name":"more publications of another checkout than the store keeps earlier groups leave this one's group","others":6}
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/🔀️partition/capture-roots.test.ts
+@@ -0,0 +1,23 @@
++import{expect,test}from"bun:test";
++import{Database}from"bun:sqlite";
++import{acquirePartitionGroupV1,partitionGroupV1,partitionServesV1,releasePartitionPinV1}from"../../🔀️partition/📌️retention/🟦️.ts";
++import{groupWorldV1}from"../🧫️fixtures/🧲️group-world.ts";
++import cases from"./capture-roots.json"with{type:"json"};
++
++test.each(cases)("a shared store never pushes out the groups of another capture root: $name",row=>{
++ const world=groupWorldV1();
++ using oracle=new Database(":memory:");
++ oracle.run("CREATE TABLE published(at INTEGER PRIMARY KEY,source TEXT,digest TEXT)");
++ try{
++  const publish=(capture:string,label:string)=>{
++   const door=world.install("door",label,"same",1,capture),kernel=world.install("one",label,"same",1,capture),admission=acquirePartitionGroupV1(world.root,"door",["one"],partitionGroupV1(door,[kernel]),world.policy);
++   releasePartitionPinV1(world.root,admission.token,world.policy);expect(admission.committed).toBe(true);
++   oracle.query("INSERT INTO published(source,digest) VALUES(?,?)").run(capture,door.digest);
++  };
++  publish(world.root,"own");
++  for(let at=0;at<row.others;at++)publish(world.root+"-other","other"+at);
++  expect(partitionServesV1(world.root,"door",["one"],world.policy,world.root)).toBe(true);
++  const held=acquirePartitionGroupV1(world.root,"door",["one"],undefined,world.policy,world.root);releasePartitionPinV1(world.root,held.token,world.policy);
++  expect(held.group.door.digest).toBe((oracle.query("SELECT digest FROM published WHERE source=? ORDER BY at DESC LIMIT 1").get(world.root) as{digest:string}).digest);
++ }finally{world.dispose();}
++});

@@ -16,6 +16,7 @@ workspace = true
 path = "🦀️.rs"
 
 [dependencies]
+semio-s-artifact-puzzle-2d-owned-json = { path = "../../../../../../🚪️io/📤️export/📦️owned/📦️packages/🦀️rust" }
 semio-s-plugin-puzzle-hub-conversions = { path = "../../../../../../../../../../../../🔨️modules/🔀️hub-conversions/📦️packages/🦀️rust" }
 semio-s-artifact-block-2d-model = { path = "../../../../../../../../../../../../../🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/📦️packages/🦀️rust" }
 semio-s-plugin-block = { path = "../../../../../../../../../../../../../🧱️block/📦️packages/🦀️rust" }

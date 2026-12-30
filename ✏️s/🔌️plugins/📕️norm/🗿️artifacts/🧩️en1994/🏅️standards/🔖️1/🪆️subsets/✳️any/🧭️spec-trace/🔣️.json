@@ -59,7 +59,23 @@
   "C-54",
   "C-55",
   "C-56",
-  "C-57"
+  "C-57",
+  "C-58",
+  "C-59",
+  "C-60",
+  "C-61",
+  "C-62",
+  "C-63",
+  "C-64",
+  "C-65",
+  "C-66",
+  "C-67",
+  "C-68",
+  "C-69",
+  "C-70",
+  "C-71",
+  "C-72",
+  "C-73"
  ],
  "items": [
   {
@@ -116,7 +132,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1994.5.4.2.analysis"
+     "en1994.5.4.2.analysis",
+     "en1994.5.4.2.3.cracked"
     ]
    },
    "description": {
@@ -382,17 +399,18 @@
   },
   {
    "id": "C-22",
-   "clause": "6.2.2",
+   "clause": "6.2.2, 6.2.2.4",
    "entity": "",
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1994.6.2.2.vpl"
+     "en1994.6.2.2.vpl",
+     "en1994.6.2.2.4.vm"
     ]
    },
    "description": {
-    "en": "Vertical shear resistance Vpl,a,Rd = Av fy/(√3 γM0) of the steel section with the shear buckling check for slender webs (6.2.2)",
-    "de": "Querkrafttragfähigkeit Vpl,a,Rd = Av fy/(√3 γM0) des Stahlquerschnitts mit dem Schubbeulnachweis für schlanke Stege (6.2.2)"
+    "en": "Vertical shear resistance Vpl,a,Rd = Av fy/(√3 γM0) of the steel section with the shear buckling check for slender webs, and the bending resistance reduced by shear in the span and at the support (6.2.2, 6.2.2.4)",
+    "de": "Querkrafttragfähigkeit Vpl,a,Rd = Av fy/(√3 γM0) des Stahlquerschnitts mit dem Schubbeulnachweis für schlanke Stege sowie die durch Querkraft abgeminderte Momententragfähigkeit im Feld und an der Stütze (6.2.2, 6.2.2.4)"
    }
   },
   {
@@ -921,6 +939,222 @@
     "en": "Whole width, depth and reinforcement alternatives from Table 4.1 and the reinforcement-axis distances from Table 4.2.",
     "de": "Zusammengehörige Breiten-, Höhen- und Bewehrungswerte aus Tabelle 4.1 sowie Bewehrungsachsabstände aus Tabelle 4.2."
    }
+  },
+  {
+   "id": "C-58",
+   "clause": "6.2.1",
+   "entity": "beams",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1994.6.2.1.construction"
+    ]
+   },
+   "description": {
+    "en": "Bending of the steel section alone under the construction-stage loads (6.2.1; clause not compared with the printed standard)",
+    "de": "Biegung des Stahlprofils allein unter den Lasten des Bauzustands (6.2.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-59",
+   "clause": "6.2.1",
+   "entity": "beams",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1994.6.2.1.reversal"
+    ]
+   },
+   "description": {
+    "en": "Bending under net uplift: the slab is in tension, the steel section resists alone with a free compression flange (6.2.1; clause not compared with the printed standard)",
+    "de": "Biegung bei abhebender Belastung: Die Platte wird gezogen, das Stahlprofil trägt allein mit freiem Druckgurt (6.2.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-60",
+   "clause": "F:4.2",
+   "entity": "beams",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1994.1-2.4.2.insulation"
+    ]
+   },
+   "description": {
+    "en": "Minimum board thickness of the beam insulation by fire rating (F:4.2; clause and thicknesses without a source, ndp.en1994.1-2.tables)",
+    "de": "Mindestdicke der Trägerbekleidung nach Feuerwiderstandsklasse (F:4.2; Abschnitt und Dicken ohne Quelle, ndp.en1994.1-2.tables)"
+   }
+  },
+  {
+   "id": "C-61",
+   "clause": "F:4.3.2",
+   "entity": "slabs",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1994.1-2.slab.insulation"
+    ]
+   },
+   "description": {
+    "en": "Insulation criterion of the composite slab: effective thickness against the thickness required for the fire rating (F:4.3.2; clause and thicknesses not compared with the printed standard, ndp.en1994.1-2.heff)",
+    "de": "Wärmedämmkriterium der Verbunddecke: wirksame Dicke gegen die für die Feuerwiderstandsklasse erforderliche Dicke (F:4.3.2; Abschnitt und Dicken nicht mit der gedruckten Norm verglichen, ndp.en1994.1-2.heff)"
+   }
+  },
+  {
+   "id": "C-62",
+   "clause": "6.6.4.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-01"
+   },
+   "description": {
+    "en": "Headed stud resistance with profiled sheeting with entered values, as a design case of its own (6.6.4.2; clause not compared with the printed standard)",
+    "de": "Dübeltragfähigkeit mit Profilblech mit eingegebenen Werten, als eigener Bemessungsfall (6.6.4.2; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-63",
+   "clause": "EN 1993-1-5 6",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-02"
+   },
+   "description": {
+    "en": "Patch loading of a web with bending interaction with entered values, as a design case of its own (EN 1993-1-5 6; clause not compared with the printed standard)",
+    "de": "Lasteinleitung in den Steg mit Biegeinteraktion mit eingegebenen Werten, als eigener Bemessungsfall (EN 1993-1-5 6; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-64",
+   "clause": "6.7.4",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-03"
+   },
+   "description": {
+    "en": "Load introduction into a composite column with entered values, as a design case of its own (6.7.4; clause not compared with the printed standard)",
+    "de": "Lasteinleitung in eine Verbundstütze mit eingegebenen Werten, als eigener Bemessungsfall (6.7.4; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-65",
+   "clause": "7.3.1",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-04"
+   },
+   "description": {
+    "en": "Deflection of a simply supported composite beam with entered values, as a design case of its own (7.3.1; clause not compared with the printed standard)",
+    "de": "Durchbiegung eines Verbundträgers als Einfeldträger mit eingegebenen Werten, als eigener Bemessungsfall (7.3.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-66",
+   "clause": "7.3.1",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-05"
+   },
+   "description": {
+    "en": "Deflection of a two-span composite beam with entered values, as a design case of its own (7.3.1; clause not compared with the printed standard)",
+    "de": "Durchbiegung eines zweifeldrigen Verbundträgers mit eingegebenen Werten, als eigener Bemessungsfall (7.3.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-67",
+   "clause": "F:3.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-06"
+   },
+   "description": {
+    "en": "Steel strength at elevated temperature with entered values, as a design case of its own (F:3.2; clause not compared with the printed standard)",
+    "de": "Stahlfestigkeit bei erhöhter Temperatur mit eingegebenen Werten, als eigener Bemessungsfall (F:3.2; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-68",
+   "clause": "6.2.1.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-07"
+   },
+   "description": {
+    "en": "Sagging plastic moment resistance with full shear connection with entered values, as a design case of its own (6.2.1.2; clause not compared with the printed standard)",
+    "de": "Plastische Momententragfähigkeit im Feld bei vollständiger Verdübelung mit eingegebenen Werten, als eigener Bemessungsfall (6.2.1.2; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-69",
+   "clause": "6.2.1.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-08"
+   },
+   "description": {
+    "en": "Hogging plastic moment resistance with entered values, as a design case of its own (6.2.1.2; clause not compared with the printed standard)",
+    "de": "Plastische Momententragfähigkeit über der Stütze mit eingegebenen Werten, als eigener Bemessungsfall (6.2.1.2; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-70",
+   "clause": "7.3.1",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-09"
+   },
+   "description": {
+    "en": "Natural frequency of a composite floor beam with entered values, as a design case of its own (7.3.1; clause not compared with the printed standard)",
+    "de": "Eigenfrequenz eines Verbunddeckenträgers mit eingegebenen Werten, als eigener Bemessungsfall (7.3.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-71",
+   "clause": "6.4.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-10"
+   },
+   "description": {
+    "en": "Lateral-torsional buckling of a continuous composite beam over the support with entered values, as a design case of its own (6.4.2; clause not compared with the printed standard)",
+    "de": "Biegedrillknicken eines Durchlaufverbundträgers über der Stütze mit eingegebenen Werten, als eigener Bemessungsfall (6.4.2; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-72",
+   "clause": "7.3.1",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-11"
+   },
+   "description": {
+    "en": "Deflection with creep and shrinkage of a composite beam with entered values, as a design case of its own (7.3.1; clause not compared with the printed standard)",
+    "de": "Durchbiegung eines Verbundträgers mit Kriechen und Schwinden mit eingegebenen Werten, als eigener Bemessungsfall (7.3.1; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
+  },
+  {
+   "id": "C-73",
+   "clause": "F:4.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "C94-12"
+   },
+   "description": {
+    "en": "Protected steel temperature against the critical temperature with entered values, as a design case of its own (F:4.3; clause not compared with the printed standard)",
+    "de": "Temperatur des bekleideten Stahls gegen die kritische Temperatur mit eingegebenen Werten, als eigener Bemessungsfall (F:4.3; Abschnitt nicht mit der gedruckten Norm verglichen)"
+   }
   }
  ],
  "sections": [
@@ -951,7 +1185,13 @@
     "C-13",
     "C-22",
     "C-23",
-    "C-24"
+    "C-24",
+    "C-58",
+    "C-59",
+    "C-63",
+    "C-68",
+    "C-69",
+    "C-71"
    ],
    "title": {
     "de": "Verbundträger",
@@ -968,7 +1208,8 @@
     "C-18",
     "C-19",
     "C-20",
-    "C-21"
+    "C-21",
+    "C-62"
    ],
    "title": {
     "de": "Verbundfuge und Dübelermüdung",
@@ -984,7 +1225,8 @@
     "C-28",
     "C-29",
     "C-30",
-    "C-31"
+    "C-31",
+    "C-64"
    ],
    "title": {
     "de": "Verbundstützen",
@@ -1013,7 +1255,11 @@
     "C-40",
     "C-41",
     "C-42",
-    "C-43"
+    "C-43",
+    "C-65",
+    "C-66",
+    "C-70",
+    "C-72"
    ],
    "title": {
     "de": "Gebrauchstauglichkeit",
@@ -1030,7 +1276,11 @@
     "C-47",
     "C-55",
     "C-56",
-    "C-57"
+    "C-57",
+    "C-60",
+    "C-61",
+    "C-67",
+    "C-73"
    ],
    "title": {
     "de": "Brandbemessung",
@@ -1053,5 +1303,50 @@
     "en": "Composite bridges"
    }
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1994.1-2.requirement.beams",
+   "reason": {
+    "en": "States that no fire rating is entered for the beams; no fire resistance is judged.",
+    "de": "Meldet, dass für die Träger keine Feuerwiderstandsklasse eingegeben ist; es wird kein Brandwiderstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1994.1-2.requirement.slabs",
+   "reason": {
+    "en": "States that no fire rating is entered for the slabs; no fire resistance is judged.",
+    "de": "Meldet, dass für die Decken keine Feuerwiderstandsklasse eingegeben ist; es wird kein Brandwiderstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1994.1-2.requirement.columns",
+   "reason": {
+    "en": "States that no fire rating is entered for the columns; no fire resistance is judged.",
+    "de": "Meldet, dass für die Stützen keine Feuerwiderstandsklasse eingegeben ist; es wird kein Brandwiderstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1994.1-2.4.2.table-column.*",
+   "reason": {
+    "en": "Checks a concrete-filled hollow section by Table 4.7. For the other column kinds it names their table, which needs entries the column does not hold and is evaluated only in the design cases C94-13 and C94-15.",
+    "de": "Weist ein betongefülltes Hohlprofil nach Tabelle 4.7 nach. Für die anderen Stützenarten nennt die Zeile deren Tabelle; dafür fehlen der Stütze Eingaben, ausgewertet wird sie nur in den Bemessungsfällen C94-13 und C94-15."
+   }
+  },
+  {
+   "pattern": "en1994.2.fatigue",
+   "reason": {
+    "en": "States that the entered structure kind is not a bridge; no fatigue resistance is judged.",
+    "de": "Meldet, dass die eingegebene Tragwerksart keine Brücke ist; es wird kein Ermüdungswiderstand beurteilt."
+   }
+  },
+  {
+   "pattern": "en1994.action.single-source.*",
+   "reason": {
+    "en": "Checks that an action holds either an area load or a point force, and a fatigue action neither of them.",
+    "de": "Prüft, dass eine Einwirkung entweder eine Flächenlast oder eine Einzellast enthält und eine Ermüdungseinwirkung keine von beiden."
+   }
+  }
+ ],
+ "complete": true
 }

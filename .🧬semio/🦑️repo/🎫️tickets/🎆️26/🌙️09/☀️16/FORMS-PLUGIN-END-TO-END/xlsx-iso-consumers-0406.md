@@ -1,0 +1,5 @@
+# XLSX ISO date consumers at 04:06
+
+The failed 069bcf679fff guest reported E0432 in workbook-selection/workbook-epoch.rs importing vocabulary::iso_date. Both sealed and live XLSX base scans identify the same four consumers: workbook-selection once; calculation twice through direct vocabulary::iso_date; and editor numeric-reference-lookup and retained-source/workbook-source through model::vocabulary::iso_date (20261228T040550212Z-63581-7z47ld; 20261228T040637330Z-66154-5gzf58). Workbook-selection and calculation already declare the vocabulary dependency (20261228T040611076Z-64690-jjvdir).
+
+The observed owner log had no further error[E...] after that first E0432 at the sampled moment (20261228T040617795Z-64958-sfjp7h); downstream compilation remained incomplete. The smallest meaningful next source check verifies the owner exports the exact module and that both direct vocabulary and model reexport paths resolve to its XlsxIsoEpoch and parse_xlsx_iso_date; the authenticated Wasip2 admission/build remains necessary. No source or job was changed.

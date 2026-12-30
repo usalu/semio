@@ -1,0 +1,11 @@
+{
+  "manifest": {
+    "version": 1,
+    "notices": [
+      { "group": "npm", "name": "tailwindcss", "version": "4.0.0", "licence": "MIT", "texts": [{ "file": "LICENSE", "text": "Permission is hereby granted." }] },
+      { "group": "npm", "name": "@bytecodealliance/preview2-shim", "version": "0.17.0", "licence": "Apache-2.0 WITH LLVM-exception", "texts": [] },
+      { "group": "npm", "name": "@bytecodealliance/jco", "version": "1.0.0", "licence": null, "texts": [] }
+    ]
+  },
+  "missingPackage": "@bytecodealliance/jco"
+}

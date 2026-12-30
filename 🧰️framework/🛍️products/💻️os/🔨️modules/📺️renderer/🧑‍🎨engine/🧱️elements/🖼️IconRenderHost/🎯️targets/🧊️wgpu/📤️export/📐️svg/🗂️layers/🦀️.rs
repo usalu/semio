@@ -15,6 +15,7 @@ pub(super) struct Target {
 pub(super) struct Route {
     pub target: u32,
     pub fill: Option<[f32; 3]>,
+    pub opacity: f32,
 }
 
 /// 🗺️ Targets in the order their first source appears; a hidden source has no route.
@@ -38,7 +39,7 @@ impl LayerTable {
                 table.targets.push(Target { name: name.clone(), color: None, width: None });
                 table.targets.len() - 1
             });
-            table.routes.push(Some(Route { target: target as u32, fill: mapping.and_then(|mapping| mapping.fill_color.as_deref()).map(parse_linear) }));
+            table.routes.push(Some(Route { target: target as u32, fill: mapping.and_then(|mapping| mapping.fill_color.as_deref()).map(parse_linear), opacity: mapping.and_then(|mapping| mapping.opacity).unwrap_or(1.0) as f32 }));
         }
         for mapping in mappings {
             let Some(route) = sources.iter().position(|source| source == &mapping.source).and_then(|source| table.routes[source]) else { continue };

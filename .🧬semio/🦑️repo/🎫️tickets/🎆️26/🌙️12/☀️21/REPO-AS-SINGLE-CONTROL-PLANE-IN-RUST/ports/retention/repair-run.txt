@@ -1,0 +1,11 @@
+sealing: 32 entries
+sealing: 43360 entries
+♻️mit-bestand: the store published 82ef46a30b606f17f36f while the checkout runs on 07c216e0176dc54f1c7e; 07c216e0176dc54f1c7e is published now.
+♻️mit-bestand: der Speicher veröffentlichte 82ef46a30b606f17f36f, der Checkout läuft auf 07c216e0176dc54f1c7e; jetzt ist 07c216e0176dc54f1c7e veröffentlicht.
+🌎️hub: the store published ec0f0054724815752a03 while the checkout runs on a86a75cb0c29df9d5c65; a86a75cb0c29df9d5c65 is published now.
+🌎️hub: der Speicher veröffentlichte ec0f0054724815752a03, der Checkout läuft auf a86a75cb0c29df9d5c65; jetzt ist a86a75cb0c29df9d5c65 veröffentlicht.
+🎓️teaching: the store published 1b92c74212321b14df19 while the checkout runs on 7af75b28d8306a1db50d; 7af75b28d8306a1db50d is published now.
+🎓️teaching: der Speicher veröffentlichte 1b92c74212321b14df19, der Checkout läuft auf 7af75b28d8306a1db50d; jetzt ist 7af75b28d8306a1db50d veröffentlicht.
+🏢️semio-tech: the store published f8eaebda4983b4c5a546 while the checkout runs on 9b2b898443f080d167e9; 9b2b898443f080d167e9 is published now.
+🏢️semio-tech: der Speicher veröffentlichte f8eaebda4983b4c5a546, der Checkout läuft auf 9b2b898443f080d167e9; jetzt ist 9b2b898443f080d167e9 veröffentlicht.
+[{"scope":"♻️mit-bestand","published":"82ef46a30b606f17f36f","linked":"07c216e0176dc54f1c7e","verdict":"repointed"},{"scope":"🌎️hub","published":"ec0f0054724815752a03","linked":"a86a75cb0c29df9d5c65","verdict":"repointed"},{"scope":"🎓️teaching","published":"1b92c74212321b14df19","linked":"7af75b28d8306a1db50d","verdict":"repointed"},{"scope":"🏢️semio-tech","published":"f8eaebda4983b4c5a546","linked":"9b2b898443f080d167e9","verdict":"repointed"}]

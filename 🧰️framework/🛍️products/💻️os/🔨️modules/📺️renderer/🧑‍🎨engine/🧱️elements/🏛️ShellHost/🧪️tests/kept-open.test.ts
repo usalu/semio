@@ -1,8 +1,19 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { supersedeGateV1 } from "../../🛠️ShellHelpers/🧊️static-site/🚧️supersede/🟦️.ts";
 import { buildScopeState } from "../📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 
-function setup(busy: boolean) {
+vi.mock("../🔐️identity-binding/🟦️.ts", async (importOriginal) => {
+  const bindings = await importOriginal<typeof import("../🔐️identity-binding/🟦️.ts")>();
+  return {
+    ...bindings,
+    readViteSEnv: (name: Parameters<typeof bindings.readViteSEnv>[0]) => name === "VITE_S_BROWSER_STORE" ? process.env[name] : bindings.readViteSEnv(name),
+  };
+});
+
+afterEach(() => vi.unstubAllEnvs());
+
+function setup(busy: boolean, library = false) {
+  vi.stubEnv("VITE_S_BROWSER_STORE", library ? "1" : "0");
   const document = { documentId: "kept-raster", name: "Raster" };
   const publishNotice = vi.fn();
   const openKeptDocumentRef = { current: async (_id: string) => false };
@@ -30,6 +41,7 @@ it("reports busy kept Raster as refused through the production open route", asyn
   const view = setup(true);
   expect(await view.openKeptDocumentRef.current(view.document.documentId)).toBe(false);
   expect(view.publishNotice).toHaveBeenCalledOnce();
+  expect(view.openBrowser).not.toHaveBeenCalled();
   expect(view.documentTransferFlightRef.current).toBe(true);
   expect(view.documentTransfersRef.current.size).toBe(0);
 });
@@ -46,4 +58,13 @@ it("preserves browser document fallback when the catalog has no matching kept en
   const view = setup(false);
   expect(await view.openKeptDocumentRef.current("browser")).toBe(true);
   expect(view.openBrowser).toHaveBeenCalledWith("browser");
+});
+
+
+it("opens the browser-owned document even when the folder catalog lists the same ID", async () => {
+  const view = setup(false, true);
+  expect(await view.openKeptDocumentRef.current(view.document.documentId)).toBe(true);
+  expect(view.openBrowser).toHaveBeenCalledExactlyOnceWith(view.document.documentId);
+  expect(view.publishNotice).not.toHaveBeenCalled();
+  expect(view.documentTransfersRef.current.size).toBe(0);
 });

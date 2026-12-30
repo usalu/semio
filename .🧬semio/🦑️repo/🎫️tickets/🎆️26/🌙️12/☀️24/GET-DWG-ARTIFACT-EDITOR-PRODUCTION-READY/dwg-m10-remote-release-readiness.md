@@ -1,0 +1,7 @@
+# g1-m10 remote release readiness
+
+The 11:07 UTC remote-execution sample supplied to this audit reports g1-m10 idle, headroom available, serving and non-draining, with darwin-arm64, wasm32-wasip2 and checkout-test capabilities. This is action readiness, not a reservation or proof of a whole DWG release with exact capture and retained inventory. No remote execution or new producer was started.
+
+`🌐️remote-execution/🔬️checkout-test/📐️policy/🟦️.ts` defines overlay gates as typecheck, tests, or Cargo check. `🌐️remote-execution/🛰️remote-operation/🧳️carried-source/🟦️.ts` runs validated Cargo actions against carried source; `📦️artifacts/🟦️.ts` collects the named Cargo packages’ `.wasm` outputs, and its build test describes content-store digest return. These contracts do not establish return of the native compiler inventory or the retained browser-pack publication required by the finite release.
+
+`🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts` describes offload as placement of Cargo units, not transfer of the whole managed release. Its `🛰️fleet-grant/🟦️.ts` falls back to local grant sizing when a scheduler does not publish usable slots. An available Bazel execution worker therefore does not remove the need for local managed owner admission or establish a deliverable release on that host. The fleet store remained unavailable in the earlier recorded fleet assessment; no independent supported exact-cut whole-release and inventory-return route was established here.

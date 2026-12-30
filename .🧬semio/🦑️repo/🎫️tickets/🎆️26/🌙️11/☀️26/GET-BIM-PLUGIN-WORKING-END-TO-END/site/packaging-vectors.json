@@ -1,0 +1,17 @@
+{
+  "input": [
+    "index.html",
+    "🧶️bundles/app.js",
+    "🖼️assets/🖼️images/🧊️pattern-sphere.glb",
+    "🖼️assets/🌱️metabolism/🔋️long/dynamic.glb",
+    "🔌️plugin-modules/b/x.core.wasm",
+    "nested/.semio-artifact.json"
+  ],
+  "expected": [
+    "index.html",
+    "🧶️bundles/app.js",
+    "🖼️assets/🖼️images/🧊️pattern-sphere.glb",
+    "🖼️assets/🌱️metabolism/🔋️long/dynamic.glb",
+    "🔌️plugin-modules/b/x.core.wasm"
+  ]
+}

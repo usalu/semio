@@ -1,0 +1,2178 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/README.md b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/README.md
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/README.md
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/README.md
+@@ -58,7 +58,7 @@
+ 2. Change the span of a member with its handle; the deflection limit L/n and the checks follow the new span.
+ 3. Open "High Consequence Office" and change the reliability class; K_FI and the beta target change with it.
+ 
+-Tests: the specification examples E90-01 to E90-09 and E90-15 are encoded in the kernel tests; 76 catalogue cases are compared with an independent Python oracle (scipy for Phi and FORM).
++Tests: the specification examples E90-01 to E90-09 and E90-15 are encoded in the kernel tests; 78 catalogue cases are compared with an independent Python oracle (scipy for Phi and FORM), each also without each of its inputs: a design case asks for a missing input by name and never replaces it by a value. Only the serviceability limits of the annex apply without an own entry, and the row names their registry id.
+ 
+ ### Handcrafted workspace
+ 
+@@ -121,7 +121,7 @@
+ 2. Die Spannweite eines Stabs mit seinem Griff ändern; die Grenze L/n und die Nachweise folgen der neuen Spannweite.
+ 3. "Büro mit hoher Schadensfolge" öffnen und die Zuverlässigkeitsklasse ändern; K_FI und das Beta-Ziel ändern sich mit.
+ 
+-Tests: Die Spezifikationsbeispiele E90-01 bis E90-09 und E90-15 sind in den Kerntests kodiert; 76 Katalogfälle werden mit einem unabhängigen Python-Orakel verglichen (scipy für Phi und FORM).
++Tests: Die Spezifikationsbeispiele E90-01 bis E90-09 und E90-15 sind in den Kerntests kodiert; 78 Katalogfälle werden mit einem unabhängigen Python-Orakel verglichen (scipy für Phi und FORM), jeder auch ohne jede seiner Eingaben: Ein Nachweisfall nennt eine fehlende Eingabe und ersetzt sie nie durch einen Wert. Nur die Gebrauchstauglichkeitsgrenzen des Anhangs gelten ohne eigenen Eintrag; die Zeile nennt dann ihre Register-ID.
+ 
+ ### Handgefertigter Arbeitsbereich
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -157,11 +157,11 @@
+ 
+ 
+ def kfi_of(case):
+-    return case["num"]["k_fi"] if "k_fi" in case["num"] else KFI[int(case["num"].get("rc", 2))]
++    return KFI[int(case["num"]["rc"])]
+ 
+ 
+ def group_of(case):
+-    return 2 if case["text"].get("structure", "building") in ("bridge", "road_bridge", "footbridge", "rail_bridge") else 1
++    return 2 if case["text"]["structure"] == "bridge" else 1
+ 
+ 
+ def info(v):
+@@ -299,17 +299,119 @@
+             x = lambda m: 0.0 if m == float("inf") else 1.0 / m
+             return k0 if n == n0 else k1 if n == n1 else float(np.interp(1.0 / n, [x(n1), x(n0)], [k1, k0]))
+     return None
++
++
++def building_deflection(num):
++    """📏️ EN 1990 A1.4.3, Figure A1.1: w_tot = w1 + w2 + w3 and w_max = w_tot - w_c; a cantilever counts with twice its length."""
++    span = num["span"] * (2.0 if num["cantilever"] > 0.5 else 1.0)
++    total_deflection = num["w1"] + num["w2"] + num["w3"]
++    return {
++        "w-tot": info(total_deflection),
++        "w-net-fin": magnitude(total_deflection - num["w_c"], span * 1000 / num.get("ratio_net", 250.0)),
++        "w-3": magnitude(num["w3"], span * 1000 / num.get("ratio_w3", 300.0)),
++    }
++
++
++NEEDED = {
++    "E90.01": ["use"],
++    "E90.02": ["cc", "rc"],
++    "E90.03": ["category"],
++    "E90.04": ["years"],
++    "E90.05": ["rc", "dsl", "il"],
++    "E90.06": ["situations"],
++    "E90.07": ["variation", "origin", "spatial", "nature", "effect"],
++    "E90.08": ["g_value_basis", "q_value_basis"],
++    "E90.10": ["x_k", "eta"],
++    "E90.11": ["a_nom", "delta_a"],
++    "E90.12": ["analysis"],
++    "E90.15": ["actions", "structure", "rc", "t_d"],
++    "E90.16": ["actions", "structure", "rc", "set"],
++    "E90.17": ["actions", "structure", "lead_psi"],
++    "E90.18": ["actions", "structure"],
++    "E90.19": ["actions", "structure"],
++    "E90.20": ["gamma_f", "gamma_sd", "gamma_m", "gamma_rd", "f_rep", "x_k", "eta", "section"],
++    "E90.21": ["spectrum", "delta_sigma_c", "gamma_mf", "gamma_ff"],
++    "E90.22": ["category"],
++    "E90.23": ["structure", "category"],
++    "E90.25": ["category"],
++    "E90.26": ["actions", "rc"],
++    "E90.28": ["rc", "t_years"],
++    "E90.29": ["r_dist", "r_mean", "r_sd", "e_dist", "e_mean", "e_sd", "beta_t"],
++}
++COMPARISONS = {
++    "E90.24": [(["span", "cantilever", "w_c", "w1", "w2", "w3"], []), (["f1"], ["f_min"]), (["u", "height"], []), (["u_storey", "h_storey"], [])],
++    "E90.27": [(["acc_v"], ["acc_v_limit"]), (["acc_h", "crowd"], ["acc_h_limit"]), (["twist", "v_kmh"], []), (["deflection", "span"], ["deflection_ratio"])],
++    "E90.29": [(["e2_dist", "e2_mean", "e2_sd"], ["e2_k"])],
++}
++CHARACTERISTIC = {"single-mean": ["g_mean"], "normal-bounds": ["g_mean", "v_g"], "prescribed-bounds": ["g_prescribed_lower", "g_prescribed_upper"], "annual-gumbel": ["q_mean", "q_cov", "q_probability"], "prescribed": ["q_prescribed"]}
+ 
+ 
++DISTRIBUTIONS = ["normal", "lognormal", "gumbel", "weibull"]
++CHOICES = {
++    "structure": ["building", "bridge"],
++    "set": ["B", "C", "C-geo2"],
++    "dist": ["normal", "lognormal"],
++    "lead_psi": ["psi1", "psi2"],
++    "track": ["ballasted", "slab"],
++    "variation": ["permanent", "variable", "accidental"],
++    "origin": ["direct", "indirect"],
++    "spatial": ["fixed", "free"],
++    "nature": ["static", "dynamic"],
++    "effect": ["favourable", "unfavourable"],
++    "r_dist": DISTRIBUTIONS,
++    "e_dist": DISTRIBUTIONS,
++    "e2_dist": DISTRIBUTIONS,
++    "g_value_basis": ["none", "single-mean", "normal-bounds", "prescribed-bounds"],
++    "q_value_basis": ["none", "annual-gumbel", "prescribed"],
++}
++
++
++def missing(case):
++    """🙋️ The inputs without which the clause of the entry gives no value; the standard fixes none of them for the case. A limit of the annex is no input: without an own one the recommended value applies."""
++    e, text = case["entry"], case["text"]
++    entered = set(case["num"]) | set(text)
++    needed = list(NEEDED.get(e, []))
++    for group, limits in COMPARISONS.get(e, []):
++        needed += group if entered & {*group, *limits} else []
++    if e == "E90.24" and not needed:
++        needed = COMPARISONS[e][0][0]
++    if e == "E90.27" and "deck_acc" in entered:
++        needed += ["track"]
++    if e == "E90.08":
++        needed += [key for basis in ("g_value_basis", "q_value_basis") for key in CHARACTERISTIC.get(text.get(basis), [])]
++    if e == "E90.09":
++        needed = ["category"] if "category" in entered or not entered & {"psi0", "psi1", "psi2"} else ["psi0", "psi1", "psi2"]
++    if e == "E90.10" and "gamma_m" not in entered and text.get("material", "other") == "other":
++        needed += ["gamma_m"] if "material" in entered else ["gamma_m", "material"]
++    if e in ("E90.13", "E90.30"):
++        needed = ["pairs", "v_rt", "g_rt_mean", "eta_d", "gamma_m"] if entered & {"pairs", "v_rt", "g_rt_mean"} else ["n", "mean", "v", "v_known", "dist", "eta_d", "gamma_m"]
++    variable = [row.split("|")[3].strip() for row in text.get("actions", "").split(";") if row.count("|") >= 3 and row.split("|")[1].strip() == "Q"]
++    snow = {"snow", "snow_high"} & {*variable, *([text["category"]] if e in ("E90.09", "E90.22") and "category" in text else [])}
++    return [key for key in needed + (["altitude"] if snow else []) if key not in entered]
++
++
++def without_each_input(cases):
++    """🕳️ Every case once without each of its inputs: the names it then asks for, or the values that remain."""
++    out = {}
++    for case in cases:
++        rows = out[case["id"]] = {}
++        for key in [*case["num"], *case["text"]]:
++            reduced = {**case, "num": {k: v for k, v in case["num"].items() if k != key}, "text": {k: v for k, v in case["text"].items() if k != key}}
++            names = missing(reduced)
++            rows[key] = {"missing": names} if names else {"values": catalogue(reduced)}
++    return out
++
++
+ def catalogue(case):
+     e, num, text, annex = case["entry"], case["num"], case["text"], case["annex"]
+     out = {}
+     if e == "E90.01":
+         out["annex-group"] = info(1 if text["use"] in ("building", "crane_runway", "silo", "tower") else 2)
+     elif e == "E90.02":
+-        cc = int(num["cc"]); rc = int(num.get("rc", cc)); k = KFI[rc]
+-        gf = num.get("gamma_f", FACTORS.ndp("ndp.en1990.gG_sup.str.A1", annex))
+-        out["k-fi"] = info(k); out["gamma-f-eff"] = info(k * gf)
++        cc = int(num["cc"]); rc = int(num["rc"]); k = KFI[rc]
++        out["k-fi"] = info(k)
++        if "gamma_f" in num:
++            out["gamma-f-eff"] = info(k * num["gamma_f"])
+         out["rc-vs-cc"] = limit(abs(rc - cc), 0.0)
+         if "k_fi_declared" in num:
+             out["k-fi-declared"] = minimum(num["k_fi_declared"], k)
+@@ -334,7 +436,7 @@
+             bits += idx << shift
+         out["class-bits"] = info(bits)
+     elif e == "E90.08":
+-        g_basis = text.get("g_value_basis")
++        g_basis = text["g_value_basis"]
+         if g_basis == "single-mean":
+             out["g-k"] = info(num["g_mean"])
+         elif g_basis == "normal-bounds":
+@@ -345,20 +447,20 @@
+         elif g_basis == "prescribed-bounds":
+             out["g-k-sup"] = info(num["g_prescribed_upper"])
+             out["g-k-inf"] = info(num["g_prescribed_lower"])
+-        q_basis = text.get("q_value_basis")
++        q_basis = text["q_value_basis"]
+         if q_basis == "prescribed":
+             out["q-k"] = info(num["q_prescribed"])
+         elif q_basis == "annual-gumbel":
+             m, v = num["q_mean"], num["q_cov"]
+             scale = m * v * math.sqrt(6) / math.pi
+             location = m - np.euler_gamma * scale
+-            out["q-k"] = info(m if scale == 0 else stats.gumbel_r.ppf(num.get("q_probability", 0.98), loc=location, scale=scale))
++            out["q-k"] = info(m if scale == 0 else stats.gumbel_r.ppf(num["q_probability"], loc=location, scale=scale))
+     elif e == "E90.09":
+         row = psi_of(annex, category(text["category"], num.get("altitude", 0.0))) if "category" in text else (num["psi0"], num["psi1"], num["psi2"])
+         out["psi0"], out["psi1"], out["psi2"] = info(row[0]), info(row[1]), info(row[2])
+     elif e == "E90.10":
+-        gm = num.get("gamma_m") or {"concrete": 1.5, "steel": 1.0, "timber": 1.3, "other": 1.0}[text.get("material", "other")]
+-        xd = capacity(num.get("eta", 1.0), num["x_k"]) / gm
++        gm = num["gamma_m"] if "gamma_m" in num else {"concrete": 1.5, "steel": 1.0, "timber": 1.3}[text["material"]]
++        xd = capacity(num["eta"], num["x_k"]) / gm
+         out["x-d"] = info(xd)
+         if "e_d" in num:
+             out["e-d-vs-x-d"] = magnitude(num["e_d"], xd)
+@@ -370,24 +472,24 @@
+             out["alpha-cr"] = minimum(num["alpha_cr"], {"first-order": 10.0, "second-order": 10.0, "plastic": 15.0, "non-linear": 15.0}[text["analysis"]])
+     elif e in ("E90.13", "E90.30") and "pairs" in text:
+         pairs = [tuple(map(float, row.split(":"))) for row in text["pairs"].split(";") if row.strip()]
+-        fit = standard_evaluation(pairs, num.get("v_rt", 0.0), num["g_rt_mean"])
++        fit = standard_evaluation(pairs, num["v_rt"], num["g_rt_mean"])
+         out["b"] = info(fit["b"]); out["v-delta"] = info(fit["v-delta"]); out["v-r"] = info(fit["v-r"]); out["k-n"] = info(fit["k-n"]); out["r-k"] = info(fit["r-k"])
+-        out["r-d"] = info(num.get("eta_d", 1.0) * fit["r-k"] / num.get("gamma_m", 1.0)); out["sample-size"] = info(len(pairs))
++        out["r-d"] = info(num["eta_d"] * fit["r-k"] / num["gamma_m"]); out["sample-size"] = info(len(pairs))
+     elif e in ("E90.13", "E90.30"):
+-        n, known = num["n"], num.get("v_known", 0.0) > 0.5
++        n, known = num["n"], num["v_known"] > 0.5
+         k = kn(n, known); v = num["v"]; mean = num["mean"]
+-        if text.get("dist", "normal") == "lognormal":
++        if text["dist"] == "lognormal":
+             sy = math.sqrt(math.log(1 + v * v)); xk = math.exp(math.log(mean) - 0.5 * sy * sy - k * sy)
+         else:
+             xk = mean * (1 - k * v)
+-        xd = num.get("eta_d", 1.0) * xk / num.get("gamma_m", 1.0)
++        xd = num["eta_d"] * xk / num["gamma_m"]
+         out["k-n"] = info(k); out["x-k"] = info(xk); out["x-d"] = info(xd)
+         if known:
+             kdn = kd(n, True); out["k-d-n"] = info(kdn)
+-            if text.get("dist", "normal") == "lognormal":
+-                out["x-d-direct"] = info(num.get("eta_d", 1.0) * math.exp(math.log(mean) - 0.5 * sy * sy - kdn * sy))
++            if text["dist"] == "lognormal":
++                out["x-d-direct"] = info(num["eta_d"] * math.exp(math.log(mean) - 0.5 * sy * sy - kdn * sy))
+             else:
+-                out["x-d-direct"] = info(num.get("eta_d", 1.0) * mean * (1 - kdn * v))
++                out["x-d-direct"] = info(num["eta_d"] * mean * (1 - kdn * v))
+         if n < 3:
+             out["few-tests"] = limit(3.0 - n, 0.0)
+         if not known:
+@@ -397,41 +499,39 @@
+     elif e in ("E90.15", "E90.16", "E90.17", "E90.18", "E90.19", "E90.23", "E90.26"):
+         out.update(combination_entry(case))
+     elif e == "E90.20":
+-        gt = num["gamma_f"] * num.get("gamma_sd", 1.0); ed = gt * num["f_rep"]
+-        xd = capacity(num.get("eta", 1.0), num["x_k"]) / num["gamma_m"]; rd = capacity(num.get("section", 1.0), xd) / num.get("gamma_rd", 1.0)
++        gt = num["gamma_f"] * num["gamma_sd"]; ed = gt * num["f_rep"]
++        xd = capacity(num["eta"], num["x_k"]) / num["gamma_m"]; rd = capacity(num["section"], xd) / num["gamma_rd"]
+         out["gamma-F"] = info(gt); out["e-d"] = info(ed); out["x-d"] = info(xd); out["verification"] = magnitude(ed, rd)
+     elif e == "E90.21":
+         rows = [tuple(map(float, r.split(":"))) for r in text["spectrum"].split(";") if r.strip()]
+-        dc = num["delta_sigma_c"] / num.get("gamma_mf", 1.0)
+-        damage = sum(n / endurance(r * num.get("gamma_ff", 1.0), dc) for r, n in rows if endurance(r * num.get("gamma_ff", 1.0), dc))
++        dc = num["delta_sigma_c"] / num["gamma_mf"]
++        damage = sum(n / endurance(r * num["gamma_ff"], dc) for r, n in rows if endurance(r * num["gamma_ff"], dc))
+         out["miner"] = limit(damage, 1.0)
+     elif e in ("E90.22", "E90.25"):
+         row = psi_of(annex, category(text["category"], num.get("altitude", 0.0)))
+         out["psi0"], out["psi1"], out["psi2"] = info(row[0]), info(row[1]), info(row[2])
+     elif e == "E90.24":
+-        span = num["span"] * (2.0 if num.get("cantilever", 0) > 0.5 else 1.0)
+-        tot = num.get("w1", 0) + num.get("w2", 0) + num.get("w3", 0); wn = tot - num.get("w_c", 0)
+-        out["w-tot"] = info(tot)
+-        out["w-net-fin"] = magnitude(wn, span * 1000 / num.get("ratio_net", 250.0)); out["w-3"] = magnitude(num.get("w3", 0), span * 1000 / num.get("ratio_w3", 300.0))
++        if "span" in num:
++            out.update(building_deflection(num))
+         if "f1" in num:
+             out["vibration"] = minimum(num["f1"], num.get("f_min", 3.0))
+-        if "u" in num and "height" in num:
++        if "u" in num:
+             out["drift"] = magnitude(num["u"], num["height"] * 1000 / num.get("drift_ratio", 500.0))
+-        if "u_storey" in num and "h_storey" in num:
++        if "u_storey" in num:
+             out["storey-drift"] = magnitude(num["u_storey"], num["h_storey"] * 1000 / num.get("storey_ratio", 300.0))
+     elif e == "E90.27":
+         if "acc_v" in num:
+             out["acc-v"] = magnitude(num["acc_v"], num.get("acc_v_limit", 0.7))
+         if "acc_h" in num:
+-            out["acc-h"] = magnitude(num["acc_h"], num.get("acc_h_limit", 0.4 if num.get("crowd", 0) > 0.5 else 0.2)); out["lock-in-trigger"] = info(0.1)
++            out["acc-h"] = magnitude(num["acc_h"], num.get("acc_h_limit", 0.4 if num["crowd"] > 0.5 else 0.2)); out["lock-in-trigger"] = info(0.1)
+         if "deck_acc" in num:
+-            out["deck-acc"] = magnitude(num["deck_acc"], 5.0 if text.get("track") == "slab" else 3.5)
++            out["deck-acc"] = magnitude(num["deck_acc"], 5.0 if text["track"] == "slab" else 3.5)
+         if "twist" in num:
+             v = num["v_kmh"]; out["twist"] = magnitude(num["twist"], 4.5 if v <= 120 else 3.0 if v <= 200 else 1.5)
+         if "deflection" in num:
+             out["deflection"] = magnitude(num["deflection"], num["span"] * 1000 / num.get("deflection_ratio", 600.0))
+     elif e == "E90.28":
+-        rc = int(num["rc"]); t = num.get("t_years", 50.0); b1, b50 = BETA[rc]
++        rc = int(num["rc"]); t = num["t_years"]; b1, b50 = BETA[rc]
+         target = beta_target(b1, b50, t)
+         out["beta-target"] = info(target); out["p-f"] = info(N.sf(target))
+         out["beta-50-from-1"] = info(float(-N.ppf(-math.expm1(50 * math.log1p(-N.sf(b1))))))
+@@ -439,7 +539,7 @@
+             out["beta"] = minimum(num["beta"], target)
+     elif e == "E90.29" and "e2_dist" in text:
+         r = scipy_dist(text["r_dist"], num["r_mean"], num["r_sd"]); e1 = scipy_dist(text["e_dist"], num["e_mean"], num["e_sd"]); e2 = scipy_dist(text["e2_dist"], num["e2_mean"], num["e2_sd"])
+-        beta, alpha, xs = form_multi(r, [e1, e2]); bt = num.get("beta_t", 3.8)
++        beta, alpha, xs = form_multi(r, [e1, e2]); bt = num["beta_t"]
+         out["beta"] = info(beta); out["alpha-r"] = info(alpha[0]); out["alpha-e"] = info(alpha[1]); out["alpha-e2"] = info(alpha[2])
+         out["r-d"] = info(xs[0]); out["e-d"] = info(xs[1]); out["e2-d"] = info(xs[2]); out["p-f"] = info(float(N.sf(beta))); out["beta-target"] = minimum(beta, bt)
+         sds = [num["e_sd"], num["e2_sd"]]; mus = [num["e_mean"], num["e2_mean"]]
+@@ -457,7 +557,7 @@
+     elif e == "E90.29":
+         r = scipy_dist(text["r_dist"], num["r_mean"], num["r_sd"]); ev = scipy_dist(text["e_dist"], num["e_mean"], num["e_sd"])
+         beta, ar, ae, rd, ed = form(r, ev)
+-        bt = num.get("beta_t", 3.8)
++        bt = num["beta_t"]
+         ratio = num["e_sd"] / num["r_sd"]
+         a_r, a_e = (0.8, -0.7) if 0.16 < ratio < 7.6 else (0.4, -1.0) if ratio >= 7.6 else (1.0, -0.4)
+         out["beta"] = info(beta); out["alpha-r"] = info(ar); out["alpha-e"] = info(ae); out["r-d"] = info(rd); out["e-d"] = info(ed)
+@@ -474,34 +574,35 @@
+ 
+ def combination_entry(case):
+     e, num, text, annex = case["entry"], case["num"], case["text"], case["annex"]
+-    group = group_of(case)
+-    kfi = kfi_of(case)
++    group = 2 if e == "E90.26" else group_of(case)
++    kfi = kfi_of(case) if e in ("E90.15", "E90.16", "E90.26") else 1.0
+     actions = parse_actions(text.get("actions", ""), num.get("altitude", 0.0), annex)
+     out = {}
+     if e == "E90.15":
+         w = worst(combos(actions, "6.10", annex, group, "equ", kfi), True)
+-        out["e-dst"] = info(w[0]); out["e-stb"] = info(-w[1]); out["equ"] = limit(w[0], -w[1] + num.get("t_d", 0.0))
+-        if num.get("t_d", 0.0) > 0.0:
++        out["e-dst"] = info(w[0]); out["e-stb"] = info(-w[1]); out["equ"] = limit(w[0], -w[1] + num["t_d"])
++        if num["t_d"] > 0.0:
+             w2 = worst(combos(actions, "6.10", annex, group, "str", kfi), True)
+             out["equ-set-b"] = limit(w2[0], -w2[1] + num["t_d"])
+     elif e == "E90.16":
+-        fam = "geo" if text.get("set", "B") == "C" else "str"
++        fam = "geo" if text["set"] == "C" else "str"
++        structural = text["set"] == "B"
+         r = num.get("r_d")
+         w = worst(combos(actions, "6.10", annex, group, fam, kfi)); out["e610"] = lim_or_info(total(w), r)
+         uplift(out, "e610", combos(actions, "6.10", annex, group, fam, kfi, d=-1.0), r)
+-        if annex != "De" and group == 1 and fam == "str":
++        if annex != "De" and group == 1 and structural:
+             a = total(worst(combos(actions, "6.10a", annex, group, fam, kfi))); b = total(worst(combos(actions, "6.10b", annex, group, fam, kfi)))
+             out["e610a"] = lim_or_info(a, r); out["e610b"] = lim_or_info(b, r); out["e610ab"] = lim_or_info(max(a, b), r)
+             for eq in ("6.10a", "6.10b"):
+                 uplift(out, eq.replace("6.", "e6"), combos(actions, eq, annex, group, fam, kfi, d=-1.0), r)
+         qs = [a for a in actions if a["cls"] == "Q" and a["value"] > 0]
+-        if annex == "De" and fam == "str" and len(qs) > 1:
++        if annex == "De" and structural and len(qs) > 1:
+             g = sum(a["value"] for a in actions if a["cls"] in ("G", "P") and a["value"] > 0); q = sum(a["value"] for a in qs)
+             out["simplified"] = lim_or_info(kfi * (GAMMA_G[annex][("str", 1)][0] * g + FACTORS.ndp("ndp.en1990.simplified.gq", annex) * q), r)
+     elif e == "E90.17":
+-        cs = combos(actions, "6.11b", annex, group, "str", kfi, text.get("lead_psi", "psi1") != "psi2")
++        cs = combos(actions, "6.11b", annex, group, "str", kfi, text["lead_psi"] == "psi1")
+         out["6.11b"] = lim_or_info(total(worst(cs)), num.get("r_d")); out["branches"] = info(len(cs))
+-        uplift(out, "6.11b", combos(actions, "6.11b", annex, group, "str", kfi, text.get("lead_psi", "psi1") != "psi2", d=-1.0), num.get("r_d"))
++        uplift(out, "6.11b", combos(actions, "6.11b", annex, group, "str", kfi, text["lead_psi"] == "psi1", d=-1.0), num.get("r_d"))
+     elif e == "E90.18":
+         out["6.12b"] = lim_or_info(total(worst(combos(actions, "6.12b", annex, group, "str", kfi))), num.get("r_d"))
+         uplift(out, "6.12b", combos(actions, "6.12b", annex, group, "str", kfi, d=-1.0), num.get("r_d"))
+@@ -510,8 +611,8 @@
+             out[key] = lim_or_info(total(worst(combos(actions, eq, annex, group, "str", kfi))), num.get(lim))
+             uplift(out, key, combos(actions, eq, annex, group, "str", kfi, d=-1.0), num.get(lim))
+     elif e == "E90.23":
+-        g = 2 if text["structure"] in ("bridge", "road_bridge", "footbridge", "rail_bridge") else 1
+-        cat = text.get("category", "office")
++        g = 2 if text["structure"] == "bridge" else 1
++        cat = text["category"]
+         for fam in ("equ", "str", "geo"):
+             sup, inf = GAMMA_G[annex][(fam, g)]
+             q = GAMMA_Q_BUILDING[annex][fam] if g == 1 else GAMMA_Q_BRIDGE[annex][(fam, kind_of(cat))]
+@@ -630,6 +731,10 @@
+     if argv[1] == "catalogue":
+         cases = json.load(open(argv[2]))
+         print(json.dumps({c["id"]: catalogue(c) for c in cases}))
++    elif argv[1] == "without-each-input":
++        print(json.dumps(without_each_input(json.load(open(argv[2])))))
++    elif argv[1] == "choices":
++        print(json.dumps(CHOICES))
+     elif argv[1] == "table-d1":
+         print(json.dumps(table_d1()))
+     elif argv[1] == "table-d2":
+@@ -638,7 +743,7 @@
+         docs = json.load(sys.stdin)
+         print(json.dumps({name: snapshot(doc) for name, doc in docs.items()}))
+     else:
+-        raise SystemExit("usage: catalogue <fixture> | snapshot | table-d1 | table-d2")
++        raise SystemExit("usage: catalogue <fixture> | without-each-input <fixture> | choices | snapshot | table-d1 | table-d2")
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1990-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1990-1/🥒️.feature
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1990-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1990-1/🥒️.feature
+@@ -111,3 +111,5 @@
+       | e90-24-73 | 73    | E90.24 | sls-upward |
+       | e90-26-74 | 74    | E90.26 | bridge-uplift |
+       | e90-27-75 | 75    | E90.27 | bridge-upward |
++      | e90-16-76 | 76    | E90.16 | geo2-de |
++      | e90-16-77 | 77    | E90.16 | geo2-en |
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/characteristic-actions.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/characteristic-actions.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/characteristic-actions.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/characteristic-actions.json
+@@ -111,7 +111,8 @@
+     "id": "gumbel_annual_98",
+     "num": {
+       "q_mean": 2,
+-      "q_cov": 0.3
++      "q_cov": 0.3,
++      "q_probability": 0.98
+     },
+     "text": {
+       "g_value_basis": "none",
+@@ -149,7 +150,8 @@
+     "id": "gumbel_zero_variation",
+     "num": {
+       "q_mean": 100,
+-      "q_cov": 0
++      "q_cov": 0,
++      "q_probability": 0.98
+     },
+     "text": {
+       "g_value_basis": "none",
+@@ -174,7 +176,8 @@
+     "id": "gumbel_invalid_mean",
+     "num": {
+       "q_mean": 0,
+-      "q_cov": 0.1
++      "q_cov": 0.1,
++      "q_probability": 0.98
+     },
+     "text": {
+       "g_value_basis": "none",
+@@ -185,7 +188,8 @@
+   {
+     "id": "gumbel_missing_variation",
+     "num": {
+-      "q_mean": 100
++      "q_mean": 100,
++      "q_probability": 0.98
+     },
+     "text": {
+       "g_value_basis": "none",
+@@ -223,7 +227,8 @@
+       "g_mean": 100,
+       "v_g": 0.1,
+       "q_mean": 2,
+-      "q_cov": 0.3
++      "q_cov": 0.3,
++      "q_probability": 0.98
+     },
+     "text": {
+       "g_value_basis": "normal-bounds",
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/📚️demo-document/🔣️.json
+@@ -223,6 +223,10 @@
+         {
+           "id": "k_fi_declared",
+           "value": 1.1
++        },
++        {
++          "id": "rc",
++          "value": 3.0
+         }
+       ],
+       "texts": []
+@@ -438,7 +442,15 @@
+       "labelDe": "Versuchsgestützte Bemessung",
+       "entryId": "E90.13",
+       "numbers": [
++        {
++          "id": "eta_d",
++          "value": 1.0
++        },
+         {
++          "id": "gamma_m",
++          "value": 1.0
++        },
++        {
+           "id": "mean",
+           "value": 50.0
+         },
+@@ -543,6 +555,10 @@
+       "labelDe": "Lagesicherheit EQU",
+       "entryId": "E90.15",
+       "numbers": [
++        {
++          "id": "rc",
++          "value": 2.0
++        },
+         {
+           "id": "t_d",
+           "value": 0.0
+@@ -566,8 +582,16 @@
+       "entryId": "E90.16",
+       "numbers": [
+         {
++          "id": "altitude",
++          "value": 0.0
++        },
++        {
+           "id": "r_d",
+           "value": 120.0
++        },
++        {
++          "id": "rc",
++          "value": 2.0
+         }
+       ],
+       "texts": [
+@@ -591,6 +615,10 @@
+       "labelDe": "Außergewöhnliche Kombination",
+       "entryId": "E90.17",
+       "numbers": [
++        {
++          "id": "altitude",
++          "value": 0.0
++        },
+         {
+           "id": "r_d",
+           "value": 300.0
+@@ -618,6 +646,10 @@
+       "entryId": "E90.18",
+       "numbers": [
+         {
++          "id": "altitude",
++          "value": 0.0
++        },
++        {
+           "id": "r_d",
+           "value": 300.0
+         }
+@@ -640,6 +672,10 @@
+       "entryId": "E90.19",
+       "numbers": [
+         {
++          "id": "altitude",
++          "value": 0.0
++        },
++        {
+           "id": "cd_char",
+           "value": 100.0
+         },
+@@ -671,6 +707,10 @@
+       "numbers": [],
+       "texts": [
+         {
++          "id": "category",
++          "value": "office"
++        },
++        {
+           "id": "structure",
+           "value": "building"
+         }
+@@ -695,6 +735,10 @@
+       "labelDe": "Gebrauchstauglichkeit Hochbau",
+       "entryId": "E90.24",
+       "numbers": [
++        {
++          "id": "cantilever",
++          "value": 0.0
++        },
+         {
+           "id": "drift_ratio",
+           "value": 500.0
+@@ -776,6 +820,10 @@
+         {
+           "id": "r_d",
+           "value": 3000.0
++        },
++        {
++          "id": "rc",
++          "value": 2.0
+         }
+       ],
+       "texts": [
+@@ -824,6 +872,10 @@
+         {
+           "id": "rc",
+           "value": 2.0
++        },
++        {
++          "id": "t_years",
++          "value": 50.0
+         }
+       ],
+       "texts": []
+@@ -915,6 +967,10 @@
+         {
+           "id": "v",
+           "value": 0.08
++        },
++        {
++          "id": "v_known",
++          "value": 0.0
+         }
+       ],
+       "texts": [
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json
+@@ -24,7 +24,8 @@
+   "num": {
+    "cc": 3,
+    "gamma_f": 1.5,
+-   "k_fi_declared": 1.1
++   "k_fi_declared": 1.1,
++   "rc": 3
+   },
+   "text": {}
+  },
+@@ -35,7 +36,8 @@
+   "num": {
+    "cc": 2,
+    "rc": 3,
+-   "k_fi_declared": 1.0
++   "k_fi_declared": 1.0,
++   "gamma_f": 1.35
+   },
+   "text": {}
+  },
+@@ -109,7 +111,8 @@
+    "g_mean": 100,
+    "v_g": 0.1,
+    "q_mean": 2.0,
+-   "q_cov": 0.3
++   "q_cov": 0.3,
++   "q_probability": 0.98
+   },
+   "text": {
+    "g_value_basis": "normal-bounds",
+@@ -125,7 +128,8 @@
+    "v_g": 0.03
+   },
+   "text": {
+-   "g_value_basis": "single-mean"
++   "g_value_basis": "single-mean",
++   "q_value_basis": "none"
+   }
+  },
+  {
+@@ -178,7 +182,8 @@
+   "annex": "De",
+   "num": {
+    "x_k": 30,
+-   "gamma_m": 1.5
++   "gamma_m": 1.5,
++   "eta": 1
+   },
+   "text": {}
+  },
+@@ -211,9 +216,13 @@
+    "n": 5,
+    "mean": 50,
+    "v": 0.1,
+-   "v_known": 1
++   "v_known": 1,
++   "eta_d": 1,
++   "gamma_m": 1
+   },
+-  "text": {}
++  "text": {
++   "dist": "normal"
++  }
+  },
+  {
+   "entry": "E90.14",
+@@ -227,10 +236,12 @@
+   "id": "equ-worked",
+   "annex": "De",
+   "num": {
+-   "t_d": 0
++   "t_d": 0,
++   "rc": 2
+   },
+   "text": {
+-   "actions": "Gs|G|-400;Gd|G|120;Qd|Q|60|office"
++   "actions": "Gs|G|-400;Gd|G|120;Qd|Q|60|office",
++   "structure": "building"
+   }
+  },
+  {
+@@ -251,10 +262,14 @@
+   "id": "str-de",
+   "annex": "De",
+   "num": {
+-   "r_d": 120
++   "r_d": 120,
++   "rc": 2,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow",
++   "structure": "building",
++   "set": "B"
+   }
+  },
+  {
+@@ -262,10 +277,14 @@
+   "id": "str-en",
+   "annex": "En",
+   "num": {
+-   "r_d": 120
++   "r_d": 120,
++   "rc": 2,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow",
++   "structure": "building",
++   "set": "B"
+   }
+  },
+  {
+@@ -273,20 +292,27 @@
+   "id": "str-en-rc3",
+   "annex": "En",
+   "num": {
+-   "rc": 3
++   "rc": 3,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;P|P|30;Gf|G|-20"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;P|P|30;Gf|G|-20",
++   "structure": "building",
++   "set": "B"
+   }
+  },
+  {
+   "entry": "E90.16",
+   "id": "geo-set-c",
+   "annex": "De",
+-  "num": {},
++  "num": {
++   "rc": 2,
++   "altitude": 0
++  },
+   "text": {
+    "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow",
+-   "set": "C"
++   "set": "C",
++   "structure": "building"
+   }
+  },
+  {
+@@ -294,10 +320,13 @@
+   "id": "str-altitude",
+   "annex": "De",
+   "num": {
+-   "altitude": 1500
++   "altitude": 1500,
++   "rc": 2
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow",
++   "structure": "building",
++   "set": "B"
+   }
+  },
+  {
+@@ -305,20 +334,26 @@
+   "id": "accidental",
+   "annex": "De",
+   "num": {
+-   "r_d": 300
++   "r_d": 300,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;Ad|A|100"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;Ad|A|100",
++   "structure": "building",
++   "lead_psi": "psi1"
+   }
+  },
+  {
+   "entry": "E90.17",
+   "id": "accidental-psi2",
+   "annex": "En",
+-  "num": {},
++  "num": {
++   "altitude": 0
++  },
+   "text": {
+    "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;Ad|A|100;Ad2|A|60",
+-   "lead_psi": "psi2"
++   "lead_psi": "psi2",
++   "structure": "building"
+   }
+  },
+  {
+@@ -326,10 +361,12 @@
+   "id": "seismic",
+   "annex": "De",
+   "num": {
+-   "r_d": 300
++   "r_d": 300,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;E1|E|40;E2|E|25"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;E1|E|40;E2|E|25",
++   "structure": "building"
+   }
+  },
+  {
+@@ -339,10 +376,12 @@
+   "num": {
+    "cd_char": 100,
+    "cd_freq": 80,
+-   "cd_qp": 60
++   "cd_qp": 60,
++   "altitude": 0
+   },
+   "text": {
+-   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow"
++   "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow",
++   "structure": "building"
+   }
+  },
+  {
+@@ -400,7 +439,8 @@
+   "annex": "De",
+   "num": {},
+   "text": {
+-   "structure": "building"
++   "structure": "building",
++   "category": "office"
+   }
+  },
+  {
+@@ -427,7 +467,8 @@
+    "u": 30,
+    "height": 12,
+    "u_storey": 5,
+-   "h_storey": 3.2
++   "h_storey": 3.2,
++   "cantilever": 0
+   },
+   "text": {}
+  },
+@@ -442,7 +483,8 @@
+    "w2": 2,
+    "w3": 10,
+    "ratio_net": 125,
+-   "ratio_w3": 150
++   "ratio_w3": 150,
++   "w_c": 0
+   },
+   "text": {}
+  },
+@@ -478,7 +520,8 @@
+   "id": "bridge-groups",
+   "annex": "De",
+   "num": {
+-   "r_d": 3000
++   "r_d": 3000,
++   "rc": 2
+   },
+   "text": {
+    "actions": "G|G|1000;TS|Q|300|road_traffic|gr1a;UDL|Q|150|road_udl|gr1a;SA|Q|200|road_single_axle|gr1b;W|Q|80|wind_bridge;T|Q|50|temperature_bridge"
+@@ -527,7 +570,8 @@
+   "annex": "De",
+   "num": {
+    "rc": 2,
+-   "beta": 3.7
++   "beta": 3.7,
++   "t_years": 50
+   },
+   "text": {}
+  },
+@@ -596,7 +640,8 @@
+    "r_mean": 150,
+    "r_sd": 18,
+    "e_mean": 70,
+-   "e_sd": 21
++   "e_sd": 21,
++   "beta_t": 3.8
+   },
+   "text": {
+    "r_dist": "weibull",
+@@ -612,9 +657,12 @@
+    "mean": 100,
+    "v": 0.08,
+    "eta_d": 0.9,
+-   "gamma_m": 1.25
++   "gamma_m": 1.25,
++   "v_known": 0
+   },
+-  "text": {}
++  "text": {
++   "dist": "normal"
++  }
+  },
+  {
+   "entry": "E90.30",
+@@ -624,7 +672,9 @@
+    "n": 15,
+    "mean": 100,
+    "v": 0.12,
+-   "v_known": 1
++   "v_known": 1,
++   "eta_d": 1,
++   "gamma_m": 1
+   },
+   "text": {
+    "dist": "lognormal"
+@@ -637,9 +687,14 @@
+   "num": {
+    "n": 3,
+    "mean": 80,
+-   "v": 0.1
++   "v": 0.1,
++   "v_known": 0,
++   "eta_d": 1,
++   "gamma_m": 1
+   },
+-  "text": {}
++  "text": {
++   "dist": "normal"
++  }
+  },
+  {
+   "entry": "E90.30",
+@@ -649,9 +704,13 @@
+    "n": 2,
+    "mean": 90,
+    "v": 0.1,
+-   "v_known": 1
++   "v_known": 1,
++   "eta_d": 1,
++   "gamma_m": 1
+   },
+-  "text": {}
++  "text": {
++   "dist": "normal"
++  }
+  },
+  {
+   "entry": "E90.16",
+@@ -663,7 +722,8 @@
+   },
+   "text": {
+    "actions": "Gs|G|100;Qt|Q|80|road_traffic|gr1a;Qw|Q|30|wind_rail;Qs|Q|20|settlement;Qo|Q|10|variable_other",
+-   "structure": "bridge"
++   "structure": "bridge",
++   "set": "B"
+   }
+  },
+  {
+@@ -730,7 +790,9 @@
+   "annex": "En",
+   "num": {
+    "v_rt": 0.0,
+-   "g_rt_mean": 250
++   "g_rt_mean": 250,
++   "eta_d": 1,
++   "gamma_m": 1
+   },
+   "text": {
+    "pairs": "260:250;231:240;274:255;244:250"
+@@ -745,9 +807,12 @@
+    "mean": 100,
+    "v": 0.1,
+    "v_known": 1,
+-   "eta_d": 0.9
++   "eta_d": 0.9,
++   "gamma_m": 1
+   },
+-  "text": {}
++  "text": {
++   "dist": "normal"
++  }
+  },
+  {
+   "entry": "E90.12",
+@@ -783,13 +848,15 @@
+   }
+  },
+  {"entry": "E90.10", "id": "xd-reversed", "annex": "De", "num": {"x_k": 355, "eta": 0.9, "e_d": -400}, "text": {"material": "steel"}},
+- {"entry": "E90.16", "id": "uplift-de", "annex": "De", "num": {"r_d": 150, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind"}},
+- {"entry": "E90.16", "id": "uplift-en", "annex": "En", "num": {"r_d": 150, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind"}},
+- {"entry": "E90.17", "id": "uplift-accidental", "annex": "De", "num": {"r_d": 60, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind;A1|A|-120"}},
+- {"entry": "E90.18", "id": "uplift-seismic", "annex": "De", "num": {"r_d": 60, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind;E1|E|150"}},
+- {"entry": "E90.19", "id": "uplift-sls", "annex": "De", "num": {"cd_char": 100, "cd_freq": 100, "cd_qp": 100, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind"}},
++ {"entry": "E90.16", "id": "uplift-de", "annex": "De", "num": {"r_d": 150, "altitude": 200, "rc": 2}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind", "structure": "building", "set": "B"}},
++ {"entry": "E90.16", "id": "uplift-en", "annex": "En", "num": {"r_d": 150, "altitude": 200, "rc": 2}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind", "structure": "building", "set": "B"}},
++ {"entry": "E90.17", "id": "uplift-accidental", "annex": "De", "num": {"r_d": 60, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind;A1|A|-120", "structure": "building", "lead_psi": "psi1"}},
++ {"entry": "E90.18", "id": "uplift-seismic", "annex": "De", "num": {"r_d": 60, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind;E1|E|150", "structure": "building"}},
++ {"entry": "E90.19", "id": "uplift-sls", "annex": "De", "num": {"cd_char": 100, "cd_freq": 100, "cd_qp": 100, "altitude": 200}, "text": {"actions": "G1|G|50;S|Q|10|snow;W|Q|-200|wind", "structure": "building"}},
+  {"entry": "E90.20", "id": "partial-reversed", "annex": "De", "num": {"gamma_f": 1.35, "gamma_sd": 1.05, "gamma_m": 1.1, "gamma_rd": 1.05, "f_rep": -300, "x_k": 355, "eta": 1.0, "section": 1.0}, "text": {}},
+- {"entry": "E90.24", "id": "sls-upward", "annex": "De", "num": {"span": 6, "w1": -10, "w2": -5, "w3": -25, "u": -20, "height": 5, "u_storey": -15, "h_storey": 3}, "text": {}},
+- {"entry": "E90.26", "id": "bridge-uplift", "annex": "De", "num": {"r_d": 150}, "text": {"actions": "G1|G|50;TS|Q|20|road_traffic|gr1a;W|Q|-200|wind_bridge"}},
+- {"entry": "E90.27", "id": "bridge-upward", "annex": "De", "num": {"acc_v": -0.9, "acc_h": -0.3, "deck_acc": -4, "twist": -5, "v_kmh": 160, "deflection": -40, "span": 15}, "text": {"track": "ballasted"}}
++ {"entry": "E90.24", "id": "sls-upward", "annex": "De", "num": {"span": 6, "w1": -10, "w2": -5, "w3": -25, "u": -20, "height": 5, "u_storey": -15, "h_storey": 3, "cantilever": 0, "w_c": 0}, "text": {}},
++ {"entry": "E90.26", "id": "bridge-uplift", "annex": "De", "num": {"r_d": 150, "rc": 2}, "text": {"actions": "G1|G|50;TS|Q|20|road_traffic|gr1a;W|Q|-200|wind_bridge"}},
++ {"entry": "E90.27", "id": "bridge-upward", "annex": "De", "num": {"acc_v": -0.9, "acc_h": -0.3, "deck_acc": -4, "twist": -5, "v_kmh": 160, "deflection": -40, "span": 15, "crowd": 0}, "text": {"track": "ballasted"}},
++ {"entry": "E90.16", "id": "geo2-de", "annex": "De", "num": {"r_d": 120, "rc": 2, "altitude": 0}, "text": {"actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow", "structure": "building", "set": "C-geo2"}},
++ {"entry": "E90.16", "id": "geo2-en", "annex": "En", "num": {"r_d": 120, "rc": 2, "altitude": 0}, "text": {"actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow", "structure": "building", "set": "C-geo2"}}
+ ]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-building/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-building/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-building/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/forgotten-entries-building/🔣️.json
+@@ -224,6 +224,10 @@
+       "entryId": "E90.24",
+       "numbers": [
+         {
++          "id": "cantilever",
++          "value": 0.0
++        },
++        {
+           "id": "span",
+           "value": 6.0
+         },
+@@ -238,6 +242,10 @@
+         {
+           "id": "w3",
+           "value": 11.25
++        },
++        {
++          "id": "w_c",
++          "value": 0.0
+         }
+       ],
+       "texts": []
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+@@ -31,22 +31,22 @@
+       "en": "Partial factor set",
+       "de": "Teilsicherheitsbeiwertsatz",
+       "confidence": "high",
+-      "note": "A B C as parsed in match",
++      "note": "sets of the STR/GEO combinations",
+       "choices": [
+         {
+-          "value": "A",
+-          "en": "Set A (EQU)",
+-          "de": "Satz A (EQU)"
+-        },
+-        {
+           "value": "B",
+-          "en": "Set B (STR/GEO)",
+-          "de": "Satz B (STR/GEO)"
++          "en": "STR/GEO with the factors of Set B",
++          "de": "STR/GEO mit den Beiwerten der Reihe B"
+         },
+         {
+           "value": "C",
+-          "en": "Set C (GEO)",
+-          "de": "Satz C (GEO)"
++          "en": "GEO with the factors of Set C",
++          "de": "GEO mit den Beiwerten der Reihe C"
++        },
++        {
++          "value": "C-geo2",
++          "en": "GEO, design approach 2 (factors of Set B)",
++          "de": "GEO, Nachweisverfahren 2 (Beiwerte der Reihe B)"
+         }
+       ],
+       "example": "B"
+@@ -262,7 +262,7 @@
+       "en": "Material",
+       "de": "Werkstoff",
+       "confidence": "medium",
+-      "note": "default other"
++      "note": "concrete, steel or timber; any other material needs gamma_m"
+     },
+     {
+       "key": "analysis",
+@@ -649,7 +649,7 @@
+       "en": "Cross-section parameter",
+       "de": "Querschnittsparameter",
+       "confidence": "low",
+-      "note": "c.o section",
++      "note": "factor on X_d",
+       "unit": "1",
+       "unitId": "One",
+       "example": 1.0
+@@ -1011,7 +1011,7 @@
+       "en": "Distribution of the resistance",
+       "de": "Verteilung des Widerstands",
+       "confidence": "high",
+-      "note": "normal or lognormal",
++      "note": "distributions of Annex C",
+       "choices": [
+         {
+           "value": "normal",
+@@ -1022,6 +1022,16 @@
+           "value": "lognormal",
+           "en": "Lognormal",
+           "de": "Lognormalverteilung"
++        },
++        {
++          "value": "gumbel",
++          "en": "Gumbel",
++          "de": "Gumbel-Verteilung"
++        },
++        {
++          "value": "weibull",
++          "en": "Weibull",
++          "de": "Weibull-Verteilung"
+         }
+       ],
+       "example": "normal"
+@@ -1043,6 +1053,16 @@
+           "value": "lognormal",
+           "en": "Lognormal",
+           "de": "Lognormalverteilung"
++        },
++        {
++          "value": "gumbel",
++          "en": "Gumbel",
++          "de": "Gumbel-Verteilung"
++        },
++        {
++          "value": "weibull",
++          "en": "Weibull",
++          "de": "Weibull-Verteilung"
+         }
+       ],
+       "example": "normal"
+@@ -1293,7 +1313,7 @@
+       "en": "Fractile probability for annual maxima",
+       "de": "Fraktilwahrscheinlichkeit für Jahresmaxima",
+       "confidence": "high",
+-      "note": "0.98 is the default for ordinary climatic annual maxima.",
++      "note": "0.98 belongs to ordinary climatic annual maxima (4.1.2(7)).",
+       "unit": "1",
+       "unitId": "One",
+       "min": 0.0,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+@@ -6,7 +6,7 @@
+ /// 📚️ Every input key the evaluators read; rows with a `scope` apply to the listed catalogue ids only.
+ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::choice("structure", "Structure type", "Bauwerksart", &[InputChoice::new("building", "Building", "Hochbau"), InputChoice::new("bridge", "Bridge", "Brücke")]).example_text("building"),
+-    InputSpec::choice("set", "Partial factor set", "Teilsicherheitsbeiwertsatz", &[InputChoice::new("A", "Set A (EQU)", "Satz A (EQU)"), InputChoice::new("B", "Set B (STR/GEO)", "Satz B (STR/GEO)"), InputChoice::new("C", "Set C (GEO)", "Satz C (GEO)")]).example_text("B"),
++    InputSpec::choice("set", "Partial factor set", "Teilsicherheitsbeiwertsatz", &[InputChoice::new("B", "STR/GEO with the factors of Set B", "STR/GEO mit den Beiwerten der Reihe B"), InputChoice::new("C", "GEO with the factors of Set C", "GEO mit den Beiwerten der Reihe C"), InputChoice::new("C-geo2", "GEO, design approach 2 (factors of Set B)", "GEO, Nachweisverfahren 2 (Beiwerte der Reihe B)")]).example_text("B"),
+     InputSpec::choice("dist", "Distribution", "Verteilung", &[InputChoice::new("normal", "Normal", "Normalverteilung"), InputChoice::new("lognormal", "Lognormal", "Lognormalverteilung")]).example_text("normal"),
+     InputSpec::choice("lead_psi", "Leading accidental value", "Leitwert der außergewöhnlichen Kombination", &[InputChoice::new("psi1", "Leading action with ψ₁", "Leiteinwirkung mit ψ₁"), InputChoice::new("psi2", "Leading action with ψ₂", "Leiteinwirkung mit ψ₂")]).example_text("psi1"),
+     InputSpec::choice("track", "Track type", "Gleisart", &[InputChoice::new("ballasted", "Ballasted track", "Schotteroberbau"), InputChoice::new("slab", "Slab track", "Feste Fahrbahn")]).example_text("ballasted"),
+@@ -91,8 +91,8 @@
+     InputSpec::number("deflection_ratio", "Deflection limit L/ratio", "Grenzwert L/Faktor der Durchbiegung", UnitId::One),
+     InputSpec::number("beta", "Reliability index β", "Zuverlässigkeitsindex β", UnitId::One),
+     InputSpec::number("beta_t", "Target reliability index β_t", "Zielwert β_t des Zuverlässigkeitsindex", UnitId::One),
+-    InputSpec::choice("r_dist", "Distribution of the resistance", "Verteilung des Widerstands", &[InputChoice::new("normal", "Normal", "Normalverteilung"), InputChoice::new("lognormal", "Lognormal", "Lognormalverteilung")]).example_text("normal"),
+-    InputSpec::choice("e_dist", "Distribution of the action effect", "Verteilung der Beanspruchung", &[InputChoice::new("normal", "Normal", "Normalverteilung"), InputChoice::new("lognormal", "Lognormal", "Lognormalverteilung")]).example_text("normal"),
++    InputSpec::choice("r_dist", "Distribution of the resistance", "Verteilung des Widerstands", &[InputChoice::new("normal", "Normal", "Normalverteilung"), InputChoice::new("lognormal", "Lognormal", "Lognormalverteilung"), InputChoice::new("gumbel", "Gumbel", "Gumbel-Verteilung"), InputChoice::new("weibull", "Weibull", "Weibull-Verteilung")]).example_text("normal"),
++    InputSpec::choice("e_dist", "Distribution of the action effect", "Verteilung der Beanspruchung", &[InputChoice::new("normal", "Normal", "Normalverteilung"), InputChoice::new("lognormal", "Lognormal", "Lognormalverteilung"), InputChoice::new("gumbel", "Gumbel", "Gumbel-Verteilung"), InputChoice::new("weibull", "Weibull", "Weibull-Verteilung")]).example_text("normal"),
+     InputSpec::number("r_mean", "Mean resistance", "Mittelwert des Widerstands", UnitId::One),
+     InputSpec::number("r_sd", "Standard deviation of the resistance", "Standardabweichung des Widerstands", UnitId::One),
+     InputSpec::number("e_mean", "Mean action effect", "Mittelwert der Beanspruchung", UnitId::One),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🔣️.json
+@@ -10,7 +10,8 @@
+    "numbers": {
+     "cc": 3.0,
+     "gamma_f": 1.5,
+-    "k_fi_declared": 1.1
++    "k_fi_declared": 1.1,
++    "rc": 3.0
+    }
+   },
+   "E90.03": {
+@@ -85,6 +86,8 @@
+   },
+   "E90.13": {
+    "numbers": {
++    "eta_d": 1.0,
++    "gamma_m": 1.0,
+     "mean": 50.0,
+     "n": 5.0,
+     "v": 0.1,
+@@ -115,6 +118,7 @@
+   },
+   "E90.15": {
+    "numbers": {
++    "rc": 2.0,
+     "t_d": 0.0
+    },
+    "texts": {
+@@ -123,7 +127,9 @@
+   },
+   "E90.16": {
+    "numbers": {
+-    "r_d": 120.0
++    "altitude": 0.0,
++    "r_d": 120.0,
++    "rc": 2.0
+    },
+    "texts": {
+     "actions": "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow"
+@@ -131,6 +137,7 @@
+   },
+   "E90.17": {
+    "numbers": {
++    "altitude": 0.0,
+     "r_d": 300.0
+    },
+    "texts": {
+@@ -139,6 +146,7 @@
+   },
+   "E90.18": {
+    "numbers": {
++    "altitude": 0.0,
+     "r_d": 300.0
+    },
+    "texts": {
+@@ -147,6 +155,7 @@
+   },
+   "E90.19": {
+    "numbers": {
++    "altitude": 0.0,
+     "cd_char": 100.0,
+     "cd_freq": 80.0,
+     "cd_qp": 60.0
+@@ -162,6 +171,7 @@
+   },
+   "E90.24": {
+    "numbers": {
++    "cantilever": 0.0,
+     "f1": 2.5,
+     "h_storey": 3.2,
+     "height": 12.0,
+@@ -181,7 +191,8 @@
+   },
+   "E90.26": {
+    "numbers": {
+-    "r_d": 3000.0
++    "r_d": 3000.0,
++    "rc": 2.0
+    },
+    "texts": {
+     "actions": "G|G|1000;TS|Q|300|road_traffic|gr1a;UDL|Q|150|road_udl|gr1a;SA|Q|200|road_single_axle|gr1b;W|Q|80|wind_bridge;T|Q|50|temperature_bridge"
+@@ -197,7 +208,8 @@
+   "E90.28": {
+    "numbers": {
+     "beta": 3.7,
+-    "rc": 2.0
++    "rc": 2.0,
++    "t_years": 50.0
+    }
+   },
+   "E90.29": {
+@@ -220,8 +232,14 @@
+     "gamma_m": 1.25,
+     "mean": 100.0,
+     "n": 6.0,
+-    "v": 0.08
++    "v": 0.08,
++    "v_known": 0.0
+    }
++  },
++  "E90.23": {
++   "texts": {
++    "category": "office"
++   }
+   }
+  }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🗂️cases/🌱️demo/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🌱️ Demo values of the design cases beyond the vocabulary examples: the numbers, text choices and vectors an evaluator reads without a default. Seeded demo inputs of a plausible EN1990 design situation, not normative values. Generated from `./🔣️.json` by `🧰️scripts/demo-values/demo_gen.py`. See [`super`].
++//! 🌱️ Demo values of the design cases beyond the vocabulary examples: the numbers, text choices and vectors an evaluator asks for. Seeded demo inputs of a plausible EN1990 design situation, not normative values. Generated from `./🔣️.json` by `🧰️scripts/demo-values/demo_gen.py`. See [`super`].
+ 
+ use semio_s_plugin_norm_compliance::design_case::CaseValues;
+ 
+@@ -11,7 +11,7 @@
+ 
+ const DEMOS: &[Demo] = &[
+     Demo { entry: "E90.01", numbers: &[], texts: &[("use", "building")], vectors: &[] },
+-    Demo { entry: "E90.02", numbers: &[("cc", 3.0), ("gamma_f", 1.5), ("k_fi_declared", 1.1)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.02", numbers: &[("cc", 3.0), ("gamma_f", 1.5), ("k_fi_declared", 1.1), ("rc", 3.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.03", numbers: &[("category", 2.0), ("years", 40.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.04", numbers: &[("years", 50.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.05", numbers: &[("dsl", 2.0), ("il", 3.0), ("rc", 3.0)], texts: &[], vectors: &[] },
+@@ -22,22 +22,23 @@
+     Demo { entry: "E90.10", numbers: &[("e_d", 250.0), ("eta", 0.9), ("x_k", 355.0)], texts: &[("material", "steel")], vectors: &[] },
+     Demo { entry: "E90.11", numbers: &[("a_nom", 300.0), ("delta_a", -5.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.12", numbers: &[("alpha_cr", 8.5)], texts: &[("analysis", "second-order")], vectors: &[] },
+-    Demo { entry: "E90.13", numbers: &[("mean", 50.0), ("n", 5.0), ("v", 0.1), ("v_known", 1.0)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.13", numbers: &[("eta_d", 1.0), ("gamma_m", 1.0), ("mean", 50.0), ("n", 5.0), ("v", 0.1), ("v_known", 1.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.20", numbers: &[("eta", 0.85), ("f_rep", 80.0), ("gamma_f", 1.35), ("gamma_m", 1.5), ("gamma_rd", 1.1), ("gamma_sd", 1.05), ("section", 4.0), ("x_k", 30.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.21", numbers: &[("delta_sigma_c", 71.0), ("gamma_ff", 1.0), ("gamma_mf", 1.15)], texts: &[("spectrum", "90:200000;60:2000000;40:6000000;20:50000000")], vectors: &[] },
+-    Demo { entry: "E90.15", numbers: &[("t_d", 0.0)], texts: &[("actions", "Gs|G|-400;Gd|G|120;Qd|Q|60|office")], vectors: &[] },
+-    Demo { entry: "E90.16", numbers: &[("r_d", 120.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow")], vectors: &[] },
+-    Demo { entry: "E90.17", numbers: &[("r_d", 300.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;Ad|A|100")], vectors: &[] },
+-    Demo { entry: "E90.18", numbers: &[("r_d", 300.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;E1|E|40;E2|E|25")], vectors: &[] },
+-    Demo { entry: "E90.19", numbers: &[("cd_char", 100.0), ("cd_freq", 80.0), ("cd_qp", 60.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow")], vectors: &[] },
++    Demo { entry: "E90.15", numbers: &[("rc", 2.0), ("t_d", 0.0)], texts: &[("actions", "Gs|G|-400;Gd|G|120;Qd|Q|60|office")], vectors: &[] },
++    Demo { entry: "E90.16", numbers: &[("altitude", 0.0), ("r_d", 120.0), ("rc", 2.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow")], vectors: &[] },
++    Demo { entry: "E90.17", numbers: &[("altitude", 0.0), ("r_d", 300.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;Ad|A|100")], vectors: &[] },
++    Demo { entry: "E90.18", numbers: &[("altitude", 0.0), ("r_d", 300.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow;E1|E|40;E2|E|25")], vectors: &[] },
++    Demo { entry: "E90.19", numbers: &[("altitude", 0.0), ("cd_char", 100.0), ("cd_freq", 80.0), ("cd_qp", 60.0)], texts: &[("actions", "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow")], vectors: &[] },
+     Demo { entry: "E90.22", numbers: &[], texts: &[("category", "G")], vectors: &[] },
+-    Demo { entry: "E90.24", numbers: &[("f1", 2.5), ("h_storey", 3.2), ("height", 12.0), ("span", 6.0), ("u", 30.0), ("u_storey", 5.0), ("w1", 6.0), ("w2", 3.0), ("w3", 11.25), ("w_c", 5.0)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.24", numbers: &[("cantilever", 0.0), ("f1", 2.5), ("h_storey", 3.2), ("height", 12.0), ("span", 6.0), ("u", 30.0), ("u_storey", 5.0), ("w1", 6.0), ("w2", 3.0), ("w3", 11.25), ("w_c", 5.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.25", numbers: &[], texts: &[("category", "temperature_bridge")], vectors: &[] },
+-    Demo { entry: "E90.26", numbers: &[("r_d", 3000.0)], texts: &[("actions", "G|G|1000;TS|Q|300|road_traffic|gr1a;UDL|Q|150|road_udl|gr1a;SA|Q|200|road_single_axle|gr1b;W|Q|80|wind_bridge;T|Q|50|temperature_bridge")], vectors: &[] },
++    Demo { entry: "E90.26", numbers: &[("r_d", 3000.0), ("rc", 2.0)], texts: &[("actions", "G|G|1000;TS|Q|300|road_traffic|gr1a;UDL|Q|150|road_udl|gr1a;SA|Q|200|road_single_axle|gr1b;W|Q|80|wind_bridge;T|Q|50|temperature_bridge")], vectors: &[] },
+     Demo { entry: "E90.27", numbers: &[("acc_h", 0.3), ("acc_v", 0.5), ("crowd", 1.0)], texts: &[], vectors: &[] },
+-    Demo { entry: "E90.28", numbers: &[("beta", 3.7), ("rc", 2.0)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.28", numbers: &[("beta", 3.7), ("rc", 2.0), ("t_years", 50.0)], texts: &[], vectors: &[] },
+     Demo { entry: "E90.29", numbers: &[("beta_t", 3.8), ("e2_k", 25.0), ("e2_mean", 20.0), ("e2_sd", 6.0), ("e_k", 65.0), ("e_mean", 60.0), ("e_sd", 12.0), ("r_k", 85.0), ("r_mean", 100.0), ("r_sd", 10.0)], texts: &[], vectors: &[] },
+-    Demo { entry: "E90.30", numbers: &[("eta_d", 0.9), ("gamma_m", 1.25), ("mean", 100.0), ("n", 6.0), ("v", 0.08)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.30", numbers: &[("eta_d", 0.9), ("gamma_m", 1.25), ("mean", 100.0), ("n", 6.0), ("v", 0.08), ("v_known", 0.0)], texts: &[], vectors: &[] },
++    Demo { entry: "E90.23", numbers: &[], texts: &[("category", "office")], vectors: &[] },
+ ];
+ 
+ /// 🌱️ The demo values of one catalogue entry on top of the vocabulary examples.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -33,46 +33,79 @@
+     pub fn opt(&self, key: &str) -> Option<f64> {
+         self.num.get(key).copied()
+     }
+-    pub fn o(&self, key: &str, default: f64) -> f64 {
+-        self.opt(key).unwrap_or(default)
++    fn entered(&self, key: &str) -> bool {
++        self.num.contains_key(key) || self.text.contains_key(key)
+     }
++    fn absent_or_zero(&self, key: &str) -> bool {
++        self.opt(key).is_none_or(|value| value == 0.0)
++    }
++    /// 🙋️ Refuses the case while one of the inputs is missing and names all of them; no evaluator replaces a missing input by a value.
++    fn needs(&self, keys: &[&str]) -> Result<(), String> {
++        let missing: Vec<&str> = keys.iter().copied().filter(|key| !self.entered(key)).collect();
++        match missing[..] {
++            [] => Ok(()),
++            [key] => Err(format!("missing input {key}")),
++            _ => Err(format!("missing inputs: {}", missing.join(", "))),
++        }
++    }
++    /// 🧩️ Which comparisons of an entry are in use: the first entered input of a group (its needed inputs, then its optional limits) asks for the needed ones.
++    fn groups<const N: usize>(&self, groups: [(&[&'static str], &[&'static str]); N]) -> Result<[bool; N], String> {
++        let used = groups.map(|(needed, optional)| needed.iter().chain(optional).any(|key| self.entered(key)));
++        let needed: Vec<&str> = groups.iter().zip(used).filter(|(_, used)| *used).flat_map(|((needed, _), _)| needed.iter().copied()).collect();
++        self.needs(&needed).map(|()| used)
++    }
++    /// 📏️ The entered limit, else the value the registry row `id` holds for the annex; [`Outcome::registry_limit`] names it in the row.
++    fn limit(&self, key: &str, id: &str) -> f64 {
++        let recommended = ndp(self.annex, id);
++        self.opt(key).unwrap_or(recommended)
++    }
++    /// 🔽️ The entered choice of a picker input; only the choices its vocabulary row offers are accepted.
++    fn choice(&self, key: &str) -> Result<&str, String> {
++        let value = self.s(key)?;
++        let offered: Vec<&str> = case_inputs::VOCABULARY.iter().filter(|row| row.key == key).flat_map(|row| row.choices).map(|choice| choice.value).collect();
++        if offered.contains(&value) {
++            return Ok(value);
++        }
++        let (last, others) = offered.split_last().ok_or_else(|| format!("missing input {key}"))?;
++        Err(format!("{key} must be {} or {last}", others.join(", ")))
++    }
+     pub fn s(&self, key: &str) -> Result<&str, String> {
+         self.text.get(key).map(String::as_str).ok_or_else(|| format!("missing input {key}"))
+     }
+-    pub fn so<'a>(&'a self, key: &str, default: &'a str) -> &'a str {
+-        self.text.get(key).map_or(default, String::as_str)
+-    }
+     fn domain(&self) -> Result<Domain, String> {
+-        match self.so("structure", "building") {
++        match self.choice("structure")? {
+             "building" => Ok(Domain::Building),
+             "bridge" => Ok(Domain::Bridge),
+-            other => Domain::of(other).ok_or_else(|| format!("unknown structure {other}")),
++            other => Err(format!("unknown structure {other}")),
+         }
+     }
+     fn k_fi(&self) -> Result<f64, String> {
+-        match self.opt("k_fi") {
+-            Some(k) => Ok(k),
+-            None => k_fi_for_rc(self.o("rc", 2.0) as u8).ok_or_else(|| "rc must be 1..3".to_string()),
+-        }
++        k_fi_for_rc(self.n("rc")? as u8).ok_or_else(|| "rc must be 1..3".to_string())
+     }
+     fn context(&self, set: FactorSet) -> Result<Context, String> {
+         self.context_in(self.domain()?, set)
+     }
+     /// 🌉️ The combination context of a fixed domain: every domain rule (such as wind without temperature on bridges) follows from the domain given here.
+     fn context_in(&self, domain: Domain, set: FactorSet) -> Result<Context, String> {
+-        let mut ctx = Context::new(self.annex, domain, set, self.k_fi()?);
+-        ctx.accidental_leading_psi1 = self.so("lead_psi", "psi1") != "psi2";
+-        Ok(ctx)
++        Ok(Context::new(self.annex, domain, set, self.k_fi()?))
+     }
++    /// 🧊️ The context of the accidental, seismic and serviceability combinations, which contain neither γ_F nor K_FI (6.4.3.3, 6.4.3.4, 6.5.3).
++    fn unfactored_context(&self) -> Result<Context, String> {
++        Ok(Context::new(self.annex, self.domain()?, FactorSet::StrB, 1.0))
++    }
++    /// 🌨️ The ψ row of a category: snow needs the altitude that decides between its two rows.
++    fn psi_category(&self, category: &str) -> Result<String, String> {
++        let altitude = if matches!(category, "snow" | "snow_high") { self.n("altitude")? } else { 0.0 };
++        Ok(resolve_psi_category(self.annex, category, altitude))
++    }
+     fn actions(&self) -> Result<Vec<Action>, String> {
+-        let altitude = self.o("altitude", 0.0);
+         let mut actions = Action::parse_list(self.s("actions")?)?;
+         for action in actions.iter_mut().filter(|action| action.class == ActionClass::Variable) {
+-            action.category = resolve_psi_category(self.annex, &action.category, altitude);
++            action.category = self.psi_category(&action.category)?;
+         }
+         Ok(actions)
+     }
+-    /// 🕳️ The inputs that leave every combination of the case open: an action of 0, or snow without the altitude that decides its ψ factors.
++    /// 🕳️ The inputs that leave every combination of the case open: an action of 0, or snow with the altitude 0, which decides its ψ factors.
+     fn open_combination(&self, inputs: &[&str]) -> Vec<&'static str> {
+         let actions = if inputs.contains(&"actions") { self.actions().unwrap_or_default() } else { Vec::new() };
+         let snow = actions.iter().any(|action| action.class == ActionClass::Variable && matches!(action.category.as_str(), "snow" | "snow_high"));
+@@ -80,7 +113,7 @@
+         if actions.iter().any(|action| action.value == 0.0) {
+             open.push("actions");
+         }
+-        if snow && self.o("altitude", 0.0) == 0.0 {
++        if snow && self.absent_or_zero("altitude") {
+             open.push("altitude");
+         }
+         open
+@@ -125,7 +158,15 @@
+     }
+     /// 🕳️ Names the inputs a comparison rests on: while one of them is absent or 0, a met comparison stays open.
+     fn rests_on(mut self, case: &Case, keys: &[&'static str]) -> Self {
+-        self.open.extend(keys.iter().copied().filter(|key| case.o(key, 0.0) == 0.0));
++        self.open.extend(keys.iter().copied().filter(|key| case.absent_or_zero(key)));
++        self
++    }
++    /// 📏️ Names the registry row that supplies the limit while no own one is entered; its value and status stand in the citation of the row.
++    fn registry_limit(mut self, case: &Case, key: &str, id: &str) -> Self {
++        if !case.entered(key) {
++            self.steps += &format!(". No own limit is entered for {key}: the registry value {id} applies.");
++            self.steps_de += &format!(". Für {key} ist kein eigener Grenzwert eingetragen: Es gilt der Registerwert {id}.");
++        }
+         self
+     }
+     /// 📕️ Gives the reason why a met comparison stays open because of its basis.
+@@ -326,17 +367,18 @@
+ }
+ 
+ fn e90_02(c: &Case) -> R {
+-    let cc = c.n("cc")?;
+-    let rc = c.o("rc", cc);
++    c.needs(&["cc", "rc"])?;
++    let (cc, rc) = (c.n("cc")?, c.n("rc")?);
+     let k = k_fi_for_rc(rc as u8).ok_or("rc must be 1..3")?;
+     within(cc, 1.0, 3.0, "cc")?;
+     let expected = reliability_class_of(c.annex, cc as u8).ok_or("cc must be 1..3")?;
+-    let gamma_f = c.o("gamma_f", gamma_g(c.annex, Domain::Building, FactorSet::StrB).0);
+     let mut out = vec![
+         info("k-fi", "K_FI for the reliability class", "K_FI der Zuverlässigkeitsklasse", k, format!("K_FI(RC{}) = {} (Table B3)", rc as u8, f(k))),
+-        info("gamma-f-eff", "Effective γ_F = K_FI · γ_F (unfavourable)", "Wirksames γ_F = K_FI · γ_F (ungünstig)", k * gamma_f, format!("{} · {} = {}", f(k), f(gamma_f), f(k * gamma_f))),
+         Outcome::notice("rc-vs-cc", "RC consistent with CC", "RC konsistent mit CC", DIM, (rc - expected).abs(), format!("RC{} against CC{} (Annex B.3){}", rc as u8, cc as u8, if rc == expected { String::new() } else { format!(": the recommended class RC{expected} is not met") })).steps_de(format!("RC{} gegenüber CC{} (Anhang B.3){}", rc as u8, cc as u8, if rc == expected { String::new() } else { format!(": Die empfohlene Klasse RC{expected} ist nicht eingehalten") })),
+     ];
++    if let Some(gamma_f) = c.opt("gamma_f") {
++        out.push(info("gamma-f-eff", "Effective γ_F = K_FI · γ_F (unfavourable)", "Wirksames γ_F = K_FI · γ_F (ungünstig)", k * gamma_f, format!("{} · {} = {}", f(k), f(gamma_f), f(k * gamma_f))));
++    }
+     if let Some(declared) = c.opt("k_fi_declared") {
+         out.push(Outcome::minimum("k-fi-declared", "Declared K_FI covers the table value", "Deklariertes K_FI deckt Tabellenwert ab", DIM, declared, k, format!("declared {} vs table {}", f(declared), f(k))));
+     }
+@@ -378,6 +420,7 @@
+ }
+ 
+ fn e90_05(c: &Case) -> R {
++    c.needs(&["rc", "dsl", "il"])?;
+     let rc = c.n("rc")?;
+     let mut out = Vec::new();
+     for (key, en, de) in [("dsl", "Design supervision level", "Entwurfsüberwachung"), ("il", "Inspection level", "Ausführungsüberwachung")] {
+@@ -414,9 +457,10 @@
+ }
+ 
+ fn e90_07(c: &Case) -> R {
++    c.needs(&["variation", "origin", "spatial", "nature", "effect"])?;
+     let mut bits = 0.0;
+     for (key, left, right, shift) in [("variation", "permanent", "variable", 0), ("origin", "direct", "indirect", 2), ("spatial", "fixed", "free", 3), ("nature", "static", "dynamic", 4), ("effect", "favourable", "unfavourable", 5)] {
+-        let value = c.s(key)?;
++        let value = c.choice(key)?;
+         let index = if key == "variation" && value == "accidental" { 2 } else if value == left { 0 } else if value == right { 1 } else { return Err(format!("{key} must be {left} or {right}")) };
+         bits += f64::from(index << shift);
+     }
+@@ -424,12 +468,13 @@
+ }
+ 
+ fn e90_08(c: &Case) -> R {
++    c.needs(&["g_value_basis", "q_value_basis"])?;
+     let mut out = Vec::new();
+     let force = |id, en, de, value, steps| Outcome::info(id, en, de, QuantityKind::Force, value, steps);
+     let given = |key| c.n(key).and_then(|value| {
+         if value.is_finite() { Ok(value) } else { Err(format!("Enter a finite value for {key}")) }
+     });
+-    match c.so("g_value_basis", "none") {
++    match c.choice("g_value_basis")? {
+         "none" => {}
+         "single-mean" => out.push(force("g-k", "Single characteristic permanent action G_k", "Einzelner charakteristischer Wert der ständigen Einwirkung G_k", given("g_mean")?,
+             "§4.1.2(2)–(3): G_k equals the mean when the action variability is small and the structure is insensitive to that variability.".into())),
+@@ -453,14 +498,14 @@
+         }
+         _ => return Err("Select the documented characteristic-value basis for the permanent action".into()),
+     }
+-    match c.so("q_value_basis", "none") {
++    match c.choice("q_value_basis")? {
+         "none" => {}
+         "prescribed" => out.push(force("q-k", "Prescribed variable action Q_k", "Vorgegebene veränderliche Einwirkung Q_k", given("q_prescribed")?,
+             "§4.1.2(7): project-supplied characteristic or nominal value.".into())),
+         "annual-gumbel" => {
+             let mean = given("q_mean")?;
+             let cov = given("q_cov")?;
+-            let probability = c.o("q_probability", 0.98);
++            let probability = given("q_probability")?;
+             if mean <= 0.0 || cov < 0.0 || probability <= 0.0 || probability >= 1.0 || !probability.is_finite() {
+                 return Err("Enter a positive annual-maximum mean, a nonnegative variation and a fractile probability between zero and one".into());
+             }
+@@ -481,8 +526,10 @@
+ 
+ fn e90_09(c: &Case) -> R {
+     let row = match c.text.get("category") {
+-        Some(category) => psi_lookup(c.annex, &resolve_psi_category(c.annex, category, c.o("altitude", 0.0))).ok_or_else(|| format!("unknown ψ category {category}"))?,
++        Some(category) => psi_lookup(c.annex, &c.psi_category(category)?).ok_or_else(|| format!("unknown ψ category {category}"))?,
++        None if !["psi0", "psi1", "psi2"].iter().any(|key| c.entered(key)) => return Err("missing input category".into()),
+         None => {
++            c.needs(&["psi0", "psi1", "psi2"])?;
+             for key in ["psi0", "psi1", "psi2"] {
+                 within(c.n(key)?, 0.0, 1.0, key)?;
+             }
+@@ -497,15 +544,15 @@
+ }
+ 
+ fn e90_10(c: &Case) -> R {
+-    let (xk, eta) = (c.n("x_k")?, c.o("eta", 1.0));
+-    positive(c.opt("gamma_m").unwrap_or(1.0), "gamma_m")?;
+-    let gamma_m = match c.opt("gamma_m") {
+-        Some(g) => g,
+-        None => {
+-            let material = c.so("material", "other");
+-            ndp_lookup(c.annex, &format!("ndp.en1990.gM.{material}")).ok_or_else(|| format!("unknown material {material}"))?
+-        }
++    c.needs(&["x_k", "eta"])?;
++    let (xk, eta) = (c.n("x_k")?, c.n("eta")?);
++    let gamma_m = match (c.opt("gamma_m"), c.text.get("material").map(String::as_str)) {
++        (Some(g), _) => g,
++        (None, None) => return Err("missing input gamma_m/material".into()),
++        (None, Some("other")) => return Err("missing input gamma_m".into()),
++        (None, Some(material)) => ndp_lookup(c.annex, &format!("ndp.en1990.gM.{material}")).ok_or_else(|| format!("unknown material {material}"))?,
+     };
++    positive(gamma_m, "gamma_m")?;
+     let xd = capacity_of(&[eta, xk]) / gamma_m;
+     let mut out = vec![info("x-d", "Design property X_d = η X_k / γ_m", "Bemessungswert X_d = η X_k / γ_m", xd, format!("{} · {} / {} = {}", f(eta), f(xk), f(gamma_m), f(xd)))];
+     if let Some(ed) = c.opt("e_d") {
+@@ -515,6 +562,7 @@
+ }
+ 
+ fn e90_11(c: &Case) -> R {
++    c.needs(&["a_nom", "delta_a"])?;
+     let (nominal, delta) = (c.n("a_nom")?, c.n("delta_a")?.abs());
+     Ok(vec![info("a-d-plus", "a_d = a_nom + Δa", "a_d = a_nom + Δa", nominal + delta, "6.4".into()), info("a-d-minus", "a_d = a_nom − Δa", "a_d = a_nom − Δa", nominal - delta, "6.4".into())])
+ }
+@@ -561,11 +609,12 @@
+ 
+ //#region 🔖️ActionEntries
+ fn e90_20(c: &Case) -> R {
+-    let (gamma_f, gamma_sd, gamma_m, gamma_rd) = (c.n("gamma_f")?, c.o("gamma_sd", 1.0), c.n("gamma_m")?, c.o("gamma_rd", 1.0));
++    c.needs(&["gamma_f", "gamma_sd", "gamma_m", "gamma_rd", "f_rep", "x_k", "eta", "section"])?;
++    let (gamma_f, gamma_sd, gamma_m, gamma_rd) = (c.n("gamma_f")?, c.n("gamma_sd")?, c.n("gamma_m")?, c.n("gamma_rd")?);
+     positive(gamma_m, "gamma_m")?;
+     positive(gamma_rd, "gamma_rd")?;
+     positive(gamma_sd, "gamma_sd")?;
+-    let (f_rep, x_k, eta, section) = (c.n("f_rep")?, c.n("x_k")?, c.o("eta", 1.0), c.o("section", 1.0));
++    let (f_rep, x_k, eta, section) = (c.n("f_rep")?, c.n("x_k")?, c.n("eta")?, c.n("section")?);
+     let gamma_total = gamma_f * gamma_sd;
+     let e_d = gamma_total * f_rep;
+     let x_d = capacity_of(&[eta, x_k]) / gamma_m;
+@@ -593,16 +642,16 @@
+ }
+ 
+ fn e90_21(c: &Case) -> R {
++    c.needs(&["spectrum", "delta_sigma_c", "gamma_mf", "gamma_ff"])?;
+     let spectrum = parse_pairs(c.s("spectrum")?)?;
+     non_negative(spectrum.iter().map(|(range, cycles)| range.min(*cycles)).fold(0.0, f64::min), "spectrum")?;
+-    for (key, value) in [("delta_sigma_c", c.n("delta_sigma_c")?), ("gamma_mf", c.o("gamma_mf", 1.0)), ("gamma_ff", c.o("gamma_ff", 1.0))] {
+-        positive(value, key)?;
++    for key in ["delta_sigma_c", "gamma_mf", "gamma_ff"] {
++        positive(c.n(key)?, key)?;
+     }
+-    let delta_c = c.n("delta_sigma_c")? / c.o("gamma_mf", 1.0);
+-    let gamma_ff = c.o("gamma_ff", 1.0);
++    let (delta_c, gamma_ff) = (c.n("delta_sigma_c")? / c.n("gamma_mf")?, c.n("gamma_ff")?);
+     let scaled: Vec<(f64, f64)> = spectrum.iter().map(|(range, cycles)| (range * gamma_ff, *cycles)).collect();
+     let damage = miner_damage(&scaled, delta_c);
+-    let mut sum = Outcome::limit("miner", "Palmgren-Miner damage Σ n_i/N_i ≤ 1", "Palmgren-Miner-Schädigung Σ n_i/N_i ≤ 1", DIM, damage, 1.0, format!("{} rows, Δσ_C/γ_Mf = {}, damage = {}", scaled.len(), f(delta_c), f(damage))).rests_on(c, &["gamma_mf", "gamma_ff"]);
++    let mut sum = Outcome::limit("miner", "Palmgren-Miner damage Σ n_i/N_i ≤ 1", "Palmgren-Miner-Schädigung Σ n_i/N_i ≤ 1", DIM, damage, 1.0, format!("{} rows, Δσ_C/γ_Mf = {}, damage = {}", scaled.len(), f(delta_c), f(damage)));
+     if spectrum.iter().any(|(range, cycles)| *range == 0.0 || *cycles == 0.0) {
+         sum.open.push("spectrum");
+     }
+@@ -637,9 +686,10 @@
+ }
+ 
+ fn e90_15(c: &Case) -> R {
++    c.needs(&["actions", "structure", "rc", "t_d"])?;
+     let ctx = c.context(FactorSet::EquA)?;
+     let actions = c.actions()?;
+-    let t_d = c.o("t_d", 0.0);
++    let t_d = c.n("t_d")?;
+     let combos = combinations(&ctx, &actions, Equation::E610)?;
+     let worst = governing(&combos, true).ok_or("no actions")?;
+     let mut out = vec![
+@@ -659,7 +709,8 @@
+ }
+ 
+ fn e90_16(c: &Case) -> R {
+-    let set = match c.so("set", "B") {
++    c.needs(&["actions", "structure", "rc", "set"])?;
++    let set = match c.choice("set")? {
+         "B" => FactorSet::StrB,
+         "C" => FactorSet::GeoC,
+         "C-geo2" => FactorSet::Geo2,
+@@ -693,7 +744,9 @@
+ }
+ 
+ fn e90_17(c: &Case) -> R {
+-    let ctx = c.context(FactorSet::StrB)?;
++    c.needs(&["actions", "structure", "lead_psi"])?;
++    let mut ctx = c.unfactored_context()?;
++    ctx.accidental_leading_psi1 = c.choice("lead_psi")? == "psi1";
+     let actions = c.actions()?;
+     let combos = combinations(&ctx, &actions, Equation::E611b)?;
+     let worst = governing(&combos, false).ok_or("no accidental action (class A)")?;
+@@ -703,7 +756,8 @@
+ }
+ 
+ fn e90_18(c: &Case) -> R {
+-    let ctx = c.context(FactorSet::StrB)?;
++    c.needs(&["actions", "structure"])?;
++    let ctx = c.unfactored_context()?;
+     let actions = c.actions()?;
+     let combos = combinations(&ctx, &actions, Equation::E612b)?;
+     let worst = governing(&combos, false).ok_or("no seismic action (class E)")?;
+@@ -713,7 +767,8 @@
+ }
+ 
+ fn e90_19(c: &Case) -> R {
+-    let ctx = c.context(FactorSet::StrB)?;
++    c.needs(&["actions", "structure"])?;
++    let ctx = c.unfactored_context()?;
+     let actions = c.actions()?;
+     let mut out = Vec::new();
+     for (equation, key, limit_key, en, de) in [
+@@ -729,14 +784,14 @@
+ }
+ 
+ fn e90_23(c: &Case) -> R {
+-    c.s("structure")?;
+-    let domain = c.domain()?;
++    c.needs(&["structure", "category"])?;
++    let (domain, category) = (c.domain()?, c.s("category")?);
+     let mut out = Vec::new();
+     for (set, key, title) in [(FactorSet::EquA, "equ", "EQU"), (FactorSet::StrB, "str", "STR"), (FactorSet::GeoC, "geo", "GEO")] {
+         let (sup, inf) = gamma_g(c.annex, domain, set);
+         out.push(info(&format!("{key}-g-sup"), &format!("{title} γG,sup"), &format!("{title} γG,sup"), sup, format!("Table {}", set.label(domain))));
+         out.push(info(&format!("{key}-g-inf"), &format!("{title} γG,inf"), &format!("{title} γG,inf"), inf, format!("Table {}", set.label(domain))));
+-        let q = gamma_q(c.annex, domain, set, c.so("category", "office"));
++        let q = gamma_q(c.annex, domain, set, category);
+         out.push(info(&format!("{key}-q"), &format!("{title} γQ"), &format!("{title} γQ"), q, format!("Table {}", set.label(domain))));
+     }
+     out.push(info("xi", "ξ (Eq. 6.10b)", "ξ (Gl. 6.10b)", xi(c.annex, domain), "NA-DE offers Eq. 6.10 only".into()));
+@@ -746,8 +801,8 @@
+ pub const COMBINATION_ENTRIES: &[Entry] = &[
+     Entry { id: "E90.15", part: "§6.4.2", clause: "6.5-6.8", en: "Equilibrium EQU", de: "Lagesicherheit EQU", inputs: &["actions", "structure", "rc", "t_d", "altitude"], eval: e90_15 },
+     Entry { id: "E90.16", part: "§6.4.3.2", clause: "6.10", en: "Fundamental combination STR/GEO", de: "Grundkombination STR/GEO", inputs: &["actions", "structure", "rc", "set", "r_d", "altitude"], eval: e90_16 },
+-    Entry { id: "E90.17", part: "§6.4.3.3", clause: "6.11b", en: "Accidental combination", de: "Außergewöhnliche Kombination", inputs: &["actions", "structure", "rc", "lead_psi", "r_d", "altitude"], eval: e90_17 },
+-    Entry { id: "E90.18", part: "§6.4.3.4", clause: "6.12b", en: "Seismic combination", de: "Erdbebenkombination", inputs: &["actions", "structure", "rc", "r_d", "altitude"], eval: e90_18 },
++    Entry { id: "E90.17", part: "§6.4.3.3", clause: "6.11b", en: "Accidental combination", de: "Außergewöhnliche Kombination", inputs: &["actions", "structure", "lead_psi", "r_d", "altitude"], eval: e90_17 },
++    Entry { id: "E90.18", part: "§6.4.3.4", clause: "6.12b", en: "Seismic combination", de: "Erdbebenkombination", inputs: &["actions", "structure", "r_d", "altitude"], eval: e90_18 },
+     Entry { id: "E90.19", part: "§6.5.3", clause: "6.14b-6.16b", en: "Serviceability combinations", de: "Gebrauchstauglichkeitskombinationen", inputs: &["actions", "structure", "altitude", "cd_char", "cd_freq", "cd_qp"], eval: e90_19 },
+     Entry { id: "E90.23", part: "Annex A1/A2", clause: "A1.2, A2.4", en: "Partial factor sets", de: "Teilsicherheitsbeiwertsätze", inputs: &["structure", "category"], eval: e90_23 },
+ ];
+@@ -755,11 +810,13 @@
+ 
+ //#region 🔖️AnnexEntries
+ fn psi_outcomes(c: &Case, prefix: &str, table: &str) -> R {
+-    let category = resolve_psi_category(c.annex, c.s("category")?, c.o("altitude", 0.0));
+-    let entry = psi_entry_of(&category).ok_or_else(|| format!("unknown ψ category {category}"))?;
++    let row_of = |category: &str| psi_entry_of(category).ok_or_else(|| format!("unknown ψ category {category}"));
++    let category = c.s("category")?;
++    let entry = row_of(category)?;
+     if !entry.table.starts_with(table) {
+         return Err(format!("category {category} belongs to Table {}, not Annex {prefix}", entry.table));
+     }
++    let entry = row_of(&c.psi_category(category)?)?;
+     let row = entry.row(c.annex);
+     Ok(vec![
+         info("psi0", "ψ0", "ψ0", row.psi_0, format!("{} Table {}", entry.label_en, entry.table)),
+@@ -777,39 +834,48 @@
+ }
+ 
+ fn e90_24(c: &Case) -> R {
+-    positive(c.n("span")?, "span")?;
+-    for key in ["ratio_net", "ratio_w3", "drift_ratio", "storey_ratio"] {
+-        positive(c.o(key, 1.0), key)?;
++    const DEFLECTION: &[&str] = &["span", "cantilever", "w_c", "w1", "w2", "w3"];
++    let [deflection, vibration, drift, storey_drift] = c.groups([(DEFLECTION, &[]), (&["f1"], &["f_min"]), (&["u", "height"], &[]), (&["u_storey", "h_storey"], &[])])?;
++    if !(deflection || vibration || drift || storey_drift) {
++        c.needs(DEFLECTION)?;
+     }
+-    let span = c.n("span")? * if c.o("cantilever", 0.0) > 0.5 { 2.0 } else { 1.0 };
+-    let (wc, w1, w2, w3) = (c.o("w_c", 0.0), c.o("w1", 0.0), c.o("w2", 0.0), c.o("w3", 0.0));
+-    let w_tot = w1 + w2 + w3;
+-    let w_net = w_tot - wc;
+-    let ratio_net = c.o("ratio_net", ndp(c.annex, "ndp.en1990.sls.w_net.ratio"));
+-    let ratio_w3 = c.o("ratio_w3", ndp(c.annex, "ndp.en1990.sls.w3.ratio"));
+-    let mut out = vec![
+-        info("w-tot", "w_tot = w1 + w2 + w3 [mm]", "w_tot = w1 + w2 + w3 [mm]", w_tot, format!("{} + {} + {}", f(w1), f(w2), f(w3))),
+-        Outcome::magnitude("w-net-fin", "w_net,fin ≤ L/ratio [mm]", "w_net,fin ≤ L/Faktor [mm]", LEN, w_net, span * 1000.0 / ratio_net, format!("w_net,fin = w_tot − w_c = {}; L = {} m, L/{}", f(w_net), f(span), f(ratio_net))).rests_on(c, &["w1", "w3"]),
+-        Outcome::magnitude("w-3", "w3 ≤ L/ratio [mm]", "w3 ≤ L/Faktor [mm]", LEN, w3, span * 1000.0 / ratio_w3, format!("w3 = {}; L/{}", f(w3), f(ratio_w3))).rests_on(c, &["w3"]),
+-    ];
+-    if let Some(f1) = c.opt("f1") {
+-        let f_min = c.o("f_min", ndp(c.annex, "ndp.en1990.sls.floor_frequency_hz"));
+-        out.push(Outcome::minimum("vibration", "Natural frequency f1 ≥ f_min [Hz]", "Eigenfrequenz f1 ≥ f_min [Hz]", DIM, f1, f_min, format!("f1 = {} Hz vs {} Hz", f(f1), f(f_min))).positive_bound(c, "f_min"));
++    for key in ["span", "ratio_net", "ratio_w3", "drift_ratio", "storey_ratio"] {
++        c.opt(key).map_or(Ok(()), |value| positive(value, key))?;
+     }
+-    if let Some(u) = c.opt("u") {
+-        let height = c.n("height")?;
+-        let ratio = c.o("drift_ratio", ndp(c.annex, "ndp.en1990.sls.frame_drift.ratio"));
+-        out.push(Outcome::magnitude("drift", "Horizontal displacement u ≤ H/ratio [mm]", "Horizontalverschiebung u ≤ H/Faktor [mm]", LEN, u, height * 1000.0 / ratio, format!("u = {} mm, H/{} = {} mm", f(u), f(ratio), f(height * 1000.0 / ratio))).rests_on(c, &["u"]));
++    let mut out = Vec::new();
++    if deflection {
++        let span = c.n("span")? * if c.n("cantilever")? > 0.5 { 2.0 } else { 1.0 };
++        let (wc, w1, w2, w3) = (c.n("w_c")?, c.n("w1")?, c.n("w2")?, c.n("w3")?);
++        let w_tot = w1 + w2 + w3;
++        let w_net = w_tot - wc;
++        let (net_id, w3_id) = ("ndp.en1990.sls.w_net.ratio", "ndp.en1990.sls.w3.ratio");
++        let (ratio_net, ratio_w3) = (c.limit("ratio_net", net_id), c.limit("ratio_w3", w3_id));
++        out.extend([
++            info("w-tot", "w_tot = w1 + w2 + w3 [mm]", "w_tot = w1 + w2 + w3 [mm]", w_tot, format!("{} + {} + {}", f(w1), f(w2), f(w3))),
++            Outcome::magnitude("w-net-fin", "w_net,fin ≤ L/ratio [mm]", "w_net,fin ≤ L/Faktor [mm]", LEN, w_net, span * 1000.0 / ratio_net, format!("w_net,fin = w_tot − w_c = {}; L = {} m, L/{}", f(w_net), f(span), f(ratio_net))).registry_limit(c, "ratio_net", net_id).rests_on(c, &["w1", "w3"]),
++            Outcome::magnitude("w-3", "w3 ≤ L/ratio [mm]", "w3 ≤ L/Faktor [mm]", LEN, w3, span * 1000.0 / ratio_w3, format!("w3 = {}; L/{}", f(w3), f(ratio_w3))).registry_limit(c, "ratio_w3", w3_id).rests_on(c, &["w3"]),
++        ]);
+     }
+-    if let Some(drift) = c.opt("u_storey") {
+-        let storey = c.n("h_storey")?;
+-        let ratio = c.o("storey_ratio", ndp(c.annex, "ndp.en1990.sls.storey_drift.ratio"));
+-        out.push(Outcome::magnitude("storey-drift", "Storey drift u_i ≤ h_i/ratio [mm]", "Stockwerksverschiebung u_i ≤ h_i/Faktor [mm]", LEN, drift, storey * 1000.0 / ratio, format!("u_i = {} mm, h_i/{} = {} mm", f(drift), f(ratio), f(storey * 1000.0 / ratio))).rests_on(c, &["u_storey"]));
++    if vibration {
++        let (f1, id) = (c.n("f1")?, "ndp.en1990.sls.floor_frequency_hz");
++        let f_min = c.limit("f_min", id);
++        out.push(Outcome::minimum("vibration", "Natural frequency f1 ≥ f_min [Hz]", "Eigenfrequenz f1 ≥ f_min [Hz]", DIM, f1, f_min, format!("f1 = {} Hz vs {} Hz", f(f1), f(f_min))).registry_limit(c, "f_min", id).positive_bound(c, "f_min"));
++    }
++    if drift {
++        let (u, height, id) = (c.n("u")?, c.n("height")?, "ndp.en1990.sls.frame_drift.ratio");
++        let ratio = c.limit("drift_ratio", id);
++        out.push(Outcome::magnitude("drift", "Horizontal displacement u ≤ H/ratio [mm]", "Horizontalverschiebung u ≤ H/Faktor [mm]", LEN, u, height * 1000.0 / ratio, format!("u = {} mm, H/{} = {} mm", f(u), f(ratio), f(height * 1000.0 / ratio))).registry_limit(c, "drift_ratio", id).rests_on(c, &["u"]));
+     }
++    if storey_drift {
++        let (drift, storey, id) = (c.n("u_storey")?, c.n("h_storey")?, "ndp.en1990.sls.storey_drift.ratio");
++        let ratio = c.limit("storey_ratio", id);
++        out.push(Outcome::magnitude("storey-drift", "Storey drift u_i ≤ h_i/ratio [mm]", "Stockwerksverschiebung u_i ≤ h_i/Faktor [mm]", LEN, drift, storey * 1000.0 / ratio, format!("u_i = {} mm, h_i/{} = {} mm", f(drift), f(ratio), f(storey * 1000.0 / ratio))).registry_limit(c, "storey_ratio", id).rests_on(c, &["u_storey"]));
++    }
+     Ok(out)
+ }
+ 
+ fn e90_26(c: &Case) -> R {
++    c.needs(&["actions", "rc"])?;
+     let actions = c.actions()?;
+     let r_d = resistance(c);
+     let mut out = Vec::new();
+@@ -832,18 +898,21 @@
+ }
+ 
+ fn e90_27(c: &Case) -> R {
++    c.groups([(&["acc_v"], &["acc_v_limit"]), (&["acc_h", "crowd"], &["acc_h_limit"]), (&["twist", "v_kmh"], &[]), (&["deflection", "span"], &["deflection_ratio"])])?;
+     let mut out = Vec::new();
+     if let Some(a) = c.opt("acc_v") {
+-        let limit = c.o("acc_v_limit", ndp(c.annex, "ndp.en1990.a2.footbridge.acc_v"));
+-        out.push(Outcome::magnitude("acc-v", "Vertical acceleration [m/s²]", "Vertikale Beschleunigung [m/s²]", QuantityKind::Acceleration, a, limit, format!("a_v = {} vs {}", f(a), f(limit))).rests_on(c, &["acc_v"]));
++        let id = "ndp.en1990.a2.footbridge.acc_v";
++        let limit = c.limit("acc_v_limit", id);
++        out.push(Outcome::magnitude("acc-v", "Vertical acceleration [m/s²]", "Vertikale Beschleunigung [m/s²]", QuantityKind::Acceleration, a, limit, format!("a_v = {} vs {}", f(a), f(limit))).registry_limit(c, "acc_v_limit", id).rests_on(c, &["acc_v"]));
+     }
+     if let Some(a) = c.opt("acc_h") {
+-        let limit = c.o("acc_h_limit", if c.o("crowd", 0.0) > 0.5 { ndp(c.annex, "ndp.en1990.a2.footbridge.acc_h_crowd") } else { ndp(c.annex, "ndp.en1990.a2.footbridge.acc_h") });
+-        out.push(Outcome::magnitude("acc-h", "Horizontal acceleration [m/s²]", "Horizontale Beschleunigung [m/s²]", QuantityKind::Acceleration, a, limit, format!("a_h = {} vs {}", f(a), f(limit))).rests_on(c, &["acc_h"]));
++        let id = if c.n("crowd")? > 0.5 { "ndp.en1990.a2.footbridge.acc_h_crowd" } else { "ndp.en1990.a2.footbridge.acc_h" };
++        let limit = c.limit("acc_h_limit", id);
++        out.push(Outcome::magnitude("acc-h", "Horizontal acceleration [m/s²]", "Horizontale Beschleunigung [m/s²]", QuantityKind::Acceleration, a, limit, format!("a_h = {} vs {}", f(a), f(limit))).registry_limit(c, "acc_h_limit", id).rests_on(c, &["acc_h"]));
+         out.push(info("lock-in-trigger", "Lock-in trigger acceleration [m/s²]", "Lock-in-Auslöser [m/s²]", ndp(c.annex, "ndp.en1990.a2.footbridge.lock_in"), "horizontal lateral synchronisation".into()).steps_de("horizontale seitliche Synchronisation"));
+     }
+     if let Some(a) = c.opt("deck_acc") {
+-        let limit = if c.so("track", "ballasted") == "slab" { ndp(c.annex, "ndp.en1990.a2.rail.acc_slab") } else { ndp(c.annex, "ndp.en1990.a2.rail.acc_ballast") };
++        let limit = if c.choice("track")? == "slab" { ndp(c.annex, "ndp.en1990.a2.rail.acc_slab") } else { ndp(c.annex, "ndp.en1990.a2.rail.acc_ballast") };
+         out.push(Outcome::magnitude("deck-acc", "Rail deck acceleration [m/s²]", "Gleisträger-Beschleunigung [m/s²]", QuantityKind::Acceleration, a, limit, format!("a = {} vs {}", f(a), f(limit))).rests_on(c, &["deck_acc"]));
+     }
+     if let Some(t) = c.opt("twist") {
+@@ -853,8 +922,9 @@
+     }
+     if let Some(delta) = c.opt("deflection") {
+         let span = c.n("span")?;
+-        let ratio = c.o("deflection_ratio", ndp(c.annex, "ndp.en1990.a2.rail.deflection.ratio"));
+-        out.push(Outcome::magnitude("deflection", "Vertical deflection δ ≤ L/ratio [mm]", "Vertikale Durchbiegung δ ≤ L/Faktor [mm]", LEN, delta, span * 1000.0 / ratio, format!("δ = {} mm, L/{} = {} mm", f(delta), f(ratio), f(span * 1000.0 / ratio))).rests_on(c, &["deflection"]).positive_bound(c, "deflection_ratio"));
++        let id = "ndp.en1990.a2.rail.deflection.ratio";
++        let ratio = c.limit("deflection_ratio", id);
++        out.push(Outcome::magnitude("deflection", "Vertical deflection δ ≤ L/ratio [mm]", "Vertikale Durchbiegung δ ≤ L/Faktor [mm]", LEN, delta, span * 1000.0 / ratio, format!("δ = {} mm, L/{} = {} mm", f(delta), f(ratio), f(span * 1000.0 / ratio))).registry_limit(c, "deflection_ratio", id).rests_on(c, &["deflection"]).positive_bound(c, "deflection_ratio"));
+     }
+     if out.is_empty() {
+         return Err("give at least one of acc_v, acc_h, deck_acc, twist with v_kmh, deflection with span".into());
+@@ -866,15 +936,15 @@
+     Entry { id: "E90.22", part: "Annex A1", clause: "Table A1.1", en: "ψ factors for buildings", de: "ψ-Beiwerte Hochbau", inputs: &["category", "altitude"], eval: e90_22 },
+     Entry { id: "E90.24", part: "Annex A1", clause: "A1.4", en: "Serviceability of buildings", de: "Gebrauchstauglichkeit Hochbau", inputs: &["span", "cantilever", "w_c", "w1", "w2", "w3", "ratio_net", "ratio_w3", "f1", "f_min", "u", "height", "drift_ratio", "u_storey", "h_storey", "storey_ratio"], eval: e90_24 },
+     Entry { id: "E90.25", part: "Annex A2", clause: "Tables A2.1-A2.3", en: "ψ factors for bridges", de: "ψ-Beiwerte Brücken", inputs: &["category"], eval: e90_25 },
+-    Entry { id: "E90.26", part: "Annex A2", clause: "Table A2.4", en: "Partial factors and combinations for bridges", de: "Teilsicherheitsbeiwerte und Kombinationen Brücken", inputs: &["actions", "rc", "r_d"], eval: e90_26 },
+-    Entry { id: "E90.27", part: "Annex A2", clause: "A2.4.3-A2.4.4", en: "Serviceability of bridges", de: "Gebrauchstauglichkeit Brücken", inputs: &["acc_v", "acc_h", "crowd", "deck_acc", "track", "twist", "v_kmh", "deflection", "span", "deflection_ratio"], eval: e90_27 },
++    Entry { id: "E90.26", part: "Annex A2", clause: "Table A2.4", en: "Partial factors and combinations for bridges", de: "Teilsicherheitsbeiwerte und Kombinationen Brücken", inputs: &["actions", "rc", "r_d", "altitude"], eval: e90_26 },
++    Entry { id: "E90.27", part: "Annex A2", clause: "A2.4.3-A2.4.4", en: "Serviceability of bridges", de: "Gebrauchstauglichkeit Brücken", inputs: &["acc_v", "acc_v_limit", "acc_h", "crowd", "acc_h_limit", "deck_acc", "track", "twist", "v_kmh", "deflection", "span", "deflection_ratio"], eval: e90_27 },
+ ];
+ //#endregion 🔖️AnnexEntries
+ 
+ //#region 🔖️ReliabilityEntries
+ fn e90_28(c: &Case) -> R {
+-    let rc = c.n("rc")? as u8;
+-    let period = c.o("t_years", 50.0);
++    c.needs(&["rc", "t_years"])?;
++    let (rc, period) = (c.n("rc")? as u8, c.n("t_years")?);
+     let target = target_reliability_index_for(rc, period).ok_or("rc must be 1..3 and t_years positive")?;
+     let mut out = vec![
+         info("beta-target", "Target reliability index β", "Zielwert des Zuverlässigkeitsindex β", target, format!("RC{rc}, T = {} a", f(period))),
+@@ -891,16 +961,11 @@
+ }
+ 
+ fn dist(c: &Case, prefix: &str) -> Result<Dist, String> {
+-    Dist::parse(c.s(&format!("{prefix}_dist"))?, c.n(&format!("{prefix}_mean"))?, c.n(&format!("{prefix}_sd"))?)
++    Dist::parse(c.choice(&format!("{prefix}_dist"))?, c.n(&format!("{prefix}_mean"))?, c.n(&format!("{prefix}_sd"))?)
+ }
+ 
+-/// 🎯️ The target β of a case: the entered one, else the value of RC2 for 50 years in Table B2.
+-fn entered_target(c: &Case) -> f64 {
+-    c.opt("beta_t").unwrap_or_else(|| ndp(c.annex, "ndp.en1990.beta50.2"))
+-}
+-
+ fn e90_29_multi(c: &Case, r: Dist, e: Dist) -> R {
+-    let (e2, beta_t) = (dist(c, "e2")?, entered_target(c));
++    let (e2, beta_t) = (dist(c, "e2")?, c.n("beta_t")?);
+     let form = form_multi(&r, &[e, e2]);
+     if !form.converged || !form.beta.is_finite() {
+         return Err(format!("FORM did not converge in {} iterations (indeterminate, no verdict)", form.iterations));
+@@ -933,11 +998,12 @@
+ }
+ 
+ fn e90_29(c: &Case) -> R {
+-    let (r, e) = (dist(c, "r")?, dist(c, "e")?);
+-    if c.text.contains_key("e2_dist") {
++    c.needs(&["r_dist", "r_mean", "r_sd", "e_dist", "e_mean", "e_sd", "beta_t"])?;
++    let [second] = c.groups([(&["e2_dist", "e2_mean", "e2_sd"], &["e2_k"])])?;
++    let (r, e, beta_t) = (dist(c, "r")?, dist(c, "e")?, c.n("beta_t")?);
++    if second {
+         return e90_29_multi(c, r, e);
+     }
+-    let beta_t = entered_target(c);
+     let form = form_r_minus_e(&r, &e);
+     if !form.converged || !form.beta.is_finite() {
+         return Err(format!("FORM did not converge in {} iterations (indeterminate, no verdict)", form.iterations));
+@@ -967,9 +1033,10 @@
+ 
+ fn e90_30_standard(c: &Case, pairs: &str) -> R {
+     let results = parse_pairs(pairs)?;
+-    let (eta_d, gamma_m) = (c.o("eta_d", 1.0), c.o("gamma_m", 1.0));
+-    non_negative(c.o("v_rt", 0.0), "v_rt")?;
+-    let fit = standard_evaluation(c.annex, &results, c.o("v_rt", 0.0), c.n("g_rt_mean")?)?;
++    let (eta_d, gamma_m, v_rt) = (c.n("eta_d")?, c.n("gamma_m")?, c.n("v_rt")?);
++    non_negative(v_rt, "v_rt")?;
++    positive(gamma_m, "gamma_m")?;
++    let fit = standard_evaluation(c.annex, &results, v_rt, c.n("g_rt_mean")?)?;
+     let steps = format!("n = {}, b = Σ r_e r_t / Σ r_t²", results.len());
+     Ok(vec![
+         info("b", "Mean correction b (D.7.2)", "Mittlerer Korrekturfaktor b (D.7.2)", fit.b, steps),
+@@ -983,19 +1050,22 @@
+ }
+ 
+ fn e90_30(c: &Case) -> R {
+-    if let Some(pairs) = c.text.get("pairs") {
+-        return e90_30_standard(c, pairs);
++    if ["pairs", "v_rt", "g_rt_mean"].iter().any(|key| c.entered(key)) {
++        c.needs(&["pairs", "v_rt", "g_rt_mean", "eta_d", "gamma_m"])?;
++        return e90_30_standard(c, c.s("pairs")?);
+     }
++    c.needs(&["n", "mean", "v", "v_known", "dist", "eta_d", "gamma_m"])?;
+     let n = c.n("n")?;
+     if n.fract() != 0.0 {
+         return Err(format!("n must be a whole number of tests, got {}", f(n)));
+     }
+-    let (mean, eta_d, gamma_m) = (c.n("mean")?, c.o("eta_d", 1.0), c.o("gamma_m", 1.0));
+-    let v_known = c.o("v_known", 0.0) > 0.5;
++    let (mean, eta_d, gamma_m) = (c.n("mean")?, c.n("eta_d")?, c.n("gamma_m")?);
++    let v_known = c.n("v_known")? > 0.5;
+     let v = c.n("v")?;
+     non_negative(v, "v")?;
++    positive(gamma_m, "gamma_m")?;
+     let kn = k_n(c.annex, n, v_known).ok_or("n must be at least 1 (V known) or 3 (V unknown)")?;
+-    let lognormal = c.so("dist", "normal") == "lognormal";
++    let lognormal = c.choice("dist")? == "lognormal";
+     let x_k = if lognormal {
+         let s_y = (1.0 + v * v).ln().sqrt();
+         (mean.ln() - 0.5 * s_y * s_y - kn * s_y).exp()
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+@@ -2033,12 +2033,12 @@
+ fn a_negative_entry_fails_a_design_case_like_a_positive_one() {
+     let rows = |id: &str, case: &Case| evaluate_case(id, case).into_iter().filter(|check| check.limit.value > 0.0 && check.utilization > 0.0).map(|check| (check.id, check.status, check.utilization)).collect::<Vec<_>>();
+     for (id, fixed, signed) in [
+-        ("E90.10", &[("x_k", 355.0), ("gamma_m", 1.0)][..], &[("e_d", 400.0)][..]),
+-        ("E90.20", &[("gamma_f", 1.35), ("gamma_m", 1.1), ("x_k", 355.0)][..], &[("f_rep", 300.0)][..]),
+-        ("E90.24", &[("span", 6.0), ("height", 5.0), ("h_storey", 3.0)][..], &[("w1", 10.0), ("w2", 5.0), ("w3", 25.0), ("u", 20.0), ("u_storey", 15.0)][..]),
+-        ("E90.27", &[("v_kmh", 160.0), ("span", 15.0)][..], &[("acc_v", 0.9), ("acc_h", 0.3), ("deck_acc", 4.0), ("twist", 5.0), ("deflection", 40.0)][..]),
++        ("E90.10", &[("x_k", 355.0), ("eta", 1.0), ("gamma_m", 1.0)][..], &[("e_d", 400.0)][..]),
++        ("E90.20", &[("gamma_f", 1.35), ("gamma_sd", 1.0), ("gamma_m", 1.1), ("gamma_rd", 1.0), ("x_k", 355.0), ("eta", 1.0), ("section", 1.0)][..], &[("f_rep", 300.0)][..]),
++        ("E90.24", &[("span", 6.0), ("cantilever", 0.0), ("w_c", 0.0), ("height", 5.0), ("h_storey", 3.0)][..], &[("w1", 10.0), ("w2", 5.0), ("w3", 25.0), ("u", 20.0), ("u_storey", 15.0)][..]),
++        ("E90.27", &[("v_kmh", 160.0), ("span", 15.0), ("crowd", 0.0)][..], &[("acc_v", 0.9), ("acc_h", 0.3), ("deck_acc", 4.0), ("twist", 5.0), ("deflection", 40.0)][..]),
+     ] {
+-        let case = |sign: f64| signed.iter().fold(fixed.iter().fold(Case::new("c", AnnexChoice::De), |case, (key, value)| case.with_n(key, *value)), |case, (key, value)| case.with_n(key, sign * value));
++        let case = |sign: f64| signed.iter().fold(fixed.iter().fold(Case::new("c", AnnexChoice::De).with_s("track", "ballasted"), |case, (key, value)| case.with_n(key, *value)), |case, (key, value)| case.with_n(key, sign * value));
+         let (up, down) = (rows(id, &case(1.0)), rows(id, &case(-1.0)));
+         assert_eq!(up, down, "{id}");
+         assert_eq!(down.iter().filter(|row| row.1 == CheckStatus::Fail).count(), if id == "E90.24" { 4 } else { signed.len() }, "{id}: {down:?}");
+@@ -2049,7 +2049,7 @@
+ #[test]
+ fn an_uplift_beyond_the_resistance_fails_the_combination_cases() {
+     let status = |id: &str, extra: &str, key: &str, r_d: f64| {
+-        let case = Case::new("c", AnnexChoice::De).with_s("actions", &format!("G1|G|50;W|Q|-200|wind{extra}")).with_n(key, r_d);
++        let case = Case::new("c", AnnexChoice::De).with_s("structure", "building").with_s("set", "B").with_s("lead_psi", "psi1").with_n("rc", 2.0).with_s("actions", &format!("G1|G|50;W|Q|-200|wind{extra}")).with_n(key, r_d);
+         evaluate_case(id, &case).into_iter().filter(|check| check.id.contains("-min.")).map(|check| check.status).collect::<Vec<_>>()
+     };
+     for (id, extra, key) in [("E90.16", "", "r_d"), ("E90.17", ";A1|A|-120", "r_d"), ("E90.18", ";E1|E|150", "r_d"), ("E90.19", "", "cd_char")] {
+@@ -2062,16 +2062,115 @@
+ #[test]
+ fn negative_scatter_and_spectrum_entries_are_refused() {
+     let refused = |id: &str, case: Case| evaluate_outcomes(id, &case).err().unwrap_or_else(|| panic!("{id} accepts a negative entry"));
+-    let fatigue = |spectrum: &str| Case::new("c", AnnexChoice::De).with_n("delta_sigma_c", 80.0).with_s("spectrum", spectrum);
++    let fatigue = |spectrum: &str| Case::new("c", AnnexChoice::De).with_n("delta_sigma_c", 80.0).with_n("gamma_mf", 1.0).with_n("gamma_ff", 1.0).with_s("spectrum", spectrum);
+     assert!(refused("E90.21", fatigue("-100:1000000")).contains("spectrum"));
+     assert!(refused("E90.21", fatigue("100:2000000;100:-2000000")).contains("spectrum"));
+-    assert!(refused("E90.30", Case::new("c", AnnexChoice::De).with_n("n", 5.0).with_n("mean", 50.0).with_n("v", -0.1)).contains("input v "));
+-    let deflected = Case::new("c", AnnexChoice::De).with_n("span", 6.0).with_n("w1", 40.0).with_n("w3", 1.0).with_n("f1", 5.0).with_n("f_min", 0.0);
++    assert!(refused("E90.30", Case::new("c", AnnexChoice::De).with_n("n", 5.0).with_n("mean", 50.0).with_n("v", -0.1).with_n("v_known", 0.0).with_s("dist", "normal").with_n("eta_d", 1.0).with_n("gamma_m", 1.0)).contains("input v "));
++    let deflected = Case::new("c", AnnexChoice::De).with_n("span", 6.0).with_n("cantilever", 0.0).with_n("w_c", 0.0).with_n("w1", 40.0).with_n("w2", 0.0).with_n("w3", 1.0).with_n("f1", 5.0).with_n("f_min", 0.0);
+     let status = |key: &str| evaluate_case("E90.24", &deflected).into_iter().find(|check| check.id == format!("en1990.e90.24.{key}.c")).expect("row").status;
+     assert_eq!((status("w-net-fin"), status("vibration")), (CheckStatus::Fail, CheckStatus::UnverifiedBasis));
+ }
+ 
++/// 🕳️ Every catalogue case is evaluated once without each of its inputs, next to the oracle: the case asks for the input by a name its entry offers, or only the rows of that input disappear. A row that falls back to a limit of the annex names the registry row.
+ #[test]
++fn no_design_case_hides_a_default() {
++    const ANNEX_LIMITS: [&str; 8] = ["ratio_net", "ratio_w3", "f_min", "drift_ratio", "storey_ratio", "acc_v_limit", "acc_h_limit", "deflection_ratio"];
++    let oracle = fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py");
++    let fixture = fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json");
++    let cases: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(&fixture).expect("fixture")).expect("fixture json");
++    let output = semio_s_plugin_norm_compliance::python_oracle::run_ok(&oracle, &[std::ffi::OsStr::new("without-each-input"), fixture.as_os_str()], None);
++    let expected: serde_json::Value = serde_json::from_slice(&output.stdout).expect("oracle json");
++    let (mut asked, mut gone) = (0usize, 0usize);
++    for case in &cases {
++        let (id, entry_id) = (case["id"].as_str().expect("id"), case["entry"].as_str().expect("entry"));
++        let offered = catalogue::entry(entry_id).expect("entry").inputs;
++        let mut full = Case::new(id, if case["annex"] == "De" { AnnexChoice::De } else { AnnexChoice::En });
++        full.num.extend(case["num"].as_object().expect("num").iter().map(|(key, value)| (key.clone(), value.as_f64().expect("number"))));
++        full.text.extend(case["text"].as_object().expect("text").iter().map(|(key, value)| (key.clone(), value.as_str().expect("text").to_owned())));
++        let complete = evaluate_outcomes(entry_id, &full).unwrap_or_else(|reason| panic!("{entry_id} {id}: {reason}"));
++        for key in full.num.keys().chain(full.text.keys()) {
++            assert!(offered.contains(&key.as_str()), "{entry_id} {id}: {key} is not offered");
++            let mut reduced = full.clone();
++            reduced.num.remove(key);
++            reduced.text.remove(key);
++            let wanted = &expected[id][key];
++            match evaluate_outcomes(entry_id, &reduced) {
++                Err(reason) => {
++                    let names = reason.strip_prefix("missing input ").or(reason.strip_prefix("missing inputs: ")).unwrap_or_else(|| panic!("{entry_id} {id} without {key}: {reason}"));
++                    let names: std::collections::BTreeSet<&str> = names.split([',', ' ', '/']).filter(|name| !name.is_empty()).collect();
++                    let oracle_names: std::collections::BTreeSet<&str> = wanted["missing"].as_array().unwrap_or_else(|| panic!("{entry_id} {id} without {key}: the oracle asks for nothing, the kernel: {reason}")).iter().map(|name| name.as_str().expect("name")).collect();
++                    assert_eq!(names, oracle_names, "{entry_id} {id} without {key}");
++                    assert!(names.contains(key.as_str()) && names.iter().all(|name| offered.contains(name)), "{entry_id} {id} without {key}: {reason}");
++                    asked += 1;
++                }
++                Ok(rows) => {
++                    let values = wanted["values"].as_object().unwrap_or_else(|| panic!("{entry_id} {id} without {key}: the oracle asks for {wanted}"));
++                    assert_eq!(rows.iter().map(|row| row.key.as_str()).collect::<std::collections::BTreeSet<_>>(), values.keys().map(String::as_str).filter(|name| !name.starts_with('_')).collect::<std::collections::BTreeSet<_>>(), "{entry_id} {id} without {key}");
++                    for row in &rows {
++                        let before = complete.iter().find(|before| before.key == row.key);
++                        let kept = before.is_some_and(|before| (before.demand, before.capacity) == (row.demand, row.capacity) || before.mode != row.mode && [before.demand, before.capacity].contains(&row.capacity));
++                        assert!(kept || ANNEX_LIMITS.contains(&key.as_str()) && row.steps.contains("ndp.en1990.") && row.steps_de.contains("ndp.en1990."), "{entry_id} {id} without {key} changes {}", row.key);
++                    }
++                    gone += 1;
++                }
++            }
++        }
++    }
++    assert_eq!((asked, gone), (305, 51));
++}
++
++/// 🔽️ Every picker offers exactly the choices its entry accepts: the oracle names the choices the clause knows, every offered one is accepted in a stored case, and a word another picker or the document knows is refused.
++#[test]
++fn every_picker_offers_exactly_what_its_entry_accepts() {
++    use catalogue::En1990Cases;
++    use semio_s_plugin_norm_compliance::design_case::{declared, CaseCatalogue, InputKind};
++    let oracle = fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py");
++    let output = semio_s_plugin_norm_compliance::python_oracle::run_ok(&oracle, &[std::ffi::OsStr::new("choices")], None);
++    let expected: std::collections::BTreeMap<String, Vec<String>> = serde_json::from_slice(&output.stdout).expect("oracle json");
++    let stored: Vec<serde_json::Value> = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json")).expect("fixture json");
++    let words: std::collections::BTreeSet<&str> = expected.values().flatten().map(String::as_str).chain(["A", "road_bridge", "footbridge", "rail_bridge", "unknown", ""]).collect();
++    let mut seen = std::collections::BTreeSet::new();
++    for entry in En1990Cases::entries() {
++        for row in declared::<En1990Cases>(&entry).into_iter().filter(|row| row.kind == InputKind::Choice) {
++            let offered: Vec<&str> = row.choices.iter().map(|choice| choice.value).collect();
++            assert_eq!(offered, expected[row.key].iter().map(String::as_str).collect::<Vec<_>>(), "{} {}", entry.id, row.key);
++            assert!(row.example_text.is_none_or(|example| offered.contains(&example)), "{} {}", entry.id, row.key);
++            let stored = stored.iter().find(|case| case["entry"] == entry.id && case["text"].get(row.key).is_some()).unwrap_or_else(|| panic!("{}: no stored case enters {}", entry.id, row.key));
++            for word in &words {
++                let mut case = Case::new("picker", AnnexChoice::De);
++                case.num.extend(stored["num"].as_object().expect("num").iter().map(|(key, value)| (key.clone(), value.as_f64().expect("number"))));
++                case.text.extend(stored["text"].as_object().expect("text").iter().map(|(key, value)| (key.clone(), value.as_str().expect("text").to_owned())));
++                let result = evaluate_outcomes(entry.id, &case.with_s(row.key, word));
++                let refused = result.as_ref().is_err_and(|reason| reason.starts_with(&format!("{} must be ", row.key)));
++                assert_eq!(refused, !offered.contains(word), "{} {} = {word:?}: {result:?}", entry.id, row.key);
++                assert!(refused || result.as_ref().map_or_else(|reason| reason.starts_with("missing input"), |rows| !rows.is_empty()), "{} {} = {word:?}: {result:?}", entry.id, row.key);
++            }
++            seen.insert(row.key);
++        }
++    }
++    assert_eq!(seen, expected.keys().map(String::as_str).collect::<std::collections::BTreeSet<_>>());
++}
++
++/// 🧊️ The accidental, seismic and serviceability combinations contain no K_FI, so none is cited. Their rows still rest on the unverified γ_G of the generator: even permanent actions alone stay open, and a value beyond the limit fails.
++#[test]
++fn the_combinations_without_k_fi_stay_open() {
++    for (id, key, actions, limit_key, limit, effect) in [
++        ("E90.17", "6.11b", "G|G|50;Ad|A|100", "r_d", 300.0, 150.0),
++        ("E90.18", "6.12b", "G|G|50;E1|E|40", "r_d", 300.0, 90.0),
++        ("E90.19", "6.16b", "G|G|50", "cd_qp", 60.0, 50.0),
++    ] {
++        let row = |limit: f64| {
++            let case = Case::new("c", AnnexChoice::De).with_s("structure", "building").with_s("lead_psi", "psi1").with_s("actions", actions).with_n(limit_key, limit);
++            evaluate_case(id, &case).into_iter().find(|check| check.id == format!("en1990.{}.{key}.c", id.to_ascii_lowercase())).expect("row")
++        };
++        let open = row(limit);
++        assert_eq!((open.status, open.computed.value, open.limit.value), (CheckStatus::UnverifiedBasis, effect, limit), "{id}");
++        assert!(open.ndps().iter().any(|id| id == "ndp.en1990.gG_sup.str.A1") && !open.ndps().iter().any(|id| id.contains(".kfi.")), "{id}: {:?}", open.ndps());
++        assert_eq!(row(effect - 1.0).status, CheckStatus::Fail, "{id}");
++    }
++}
++
++#[test]
+ fn a_catalogue_case_names_the_input_it_lacks() {
+     let run = |id: &str, case: Case| evaluate_outcomes(id, &case).err().expect("incomplete case");
+     let bridge = || Case::new("E90.27", AnnexChoice::En);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -12,8 +12,13 @@
+ 
+ const WORKED: &str = "G|G|50;Q1|Q|20|office;W|Q|10|wind;S|Q|8|snow";
+ 
++/// 🏢️ A building of class RC2 at 200 m; every value the combination entries ask for is entered.
++fn building(id: &str, annex: AnnexChoice) -> Case {
++    Case::new(id, annex).with_s("structure", "building").with_s("set", "B").with_s("lead_psi", "psi1").with_n("rc", 2.0).with_n("altitude", 200.0).with_n("t_d", 0.0)
++}
++
+ fn worked(annex: AnnexChoice) -> Case {
+-    Case::new("worked", annex).with_s("actions", WORKED)
++    building("worked", annex).with_s("actions", WORKED)
+ }
+ 
+ #[test]
+@@ -100,7 +105,7 @@
+ 
+ #[test]
+ fn spec_example_e90_06_equ_stabilising_and_destabilising() {
+-    let case = Case::new("equ", AnnexChoice::De).with_s("actions", "Gs|G|-400;Gd|G|120;Qd|Q|60|office");
++    let case = building("equ", AnnexChoice::De).with_s("actions", "Gs|G|-400;Gd|G|120;Qd|Q|60|office");
+     close(value(&case, "E90.15", "e-stb"), 0.9 * 400.0);
+     close(value(&case, "E90.15", "e-dst"), 1.1 * 120.0 + 1.5 * 60.0);
+     let with_anchor = case.clone().with_n("t_d", 200.0);
+@@ -113,16 +118,16 @@
+     close(value(&sls, "E90.19", "6.14b"), 50.0 + 20.0 + 0.6 * 10.0 + 0.5 * 8.0);
+     close(value(&sls, "E90.19", "6.15b"), 50.0 + 0.5 * 20.0);
+     close(value(&sls, "E90.19", "6.16b"), 50.0 + 0.3 * 20.0);
+-    let accidental = Case::new("a", AnnexChoice::De).with_s("actions", &format!("{WORKED};Ad|A|100"));
++    let accidental = building("a", AnnexChoice::De).with_s("actions", &format!("{WORKED};Ad|A|100"));
+     close(value(&accidental, "E90.17", "6.11b"), 50.0 + 100.0 + 0.5 * 20.0);
+-    let seismic = Case::new("s", AnnexChoice::De).with_s("actions", &format!("{WORKED};E|E|40"));
++    let seismic = building("s", AnnexChoice::De).with_s("actions", &format!("{WORKED};E|E|40"));
+     close(value(&seismic, "E90.18", "6.12b"), 50.0 + 40.0 + 0.3 * 20.0);
+ }
+ 
+ #[test]
+ fn spec_example_e90_15_bridge_traffic_group_is_one_leading_unit() {
+     let actions = "G|G|1000;TS|Q|300|road_traffic|gr1a;UDL|Q|150|road_udl|gr1a;W|Q|80|wind_bridge";
+-    let case = Case::new("bridge", AnnexChoice::De).with_s("actions", actions);
++    let case = Case::new("bridge", AnnexChoice::De).with_n("rc", 2.0).with_s("actions", actions);
+     close(value(&case, "E90.26", "str-e610"), 1.35 * 1000.0 + 1.35 * (300.0 + 150.0) + 1.5 * 0.6 * 80.0);
+     close(value(&case, "E90.26", "exclusive-groups"), 1.0);
+ }
+@@ -150,7 +155,7 @@
+     let ctx = Context::new(AnnexChoice::De, Domain::Building, FactorSet::StrB, 1.1);
+     let total = governing(&combinations(&ctx, &actions, Equation::E610).expect("combinations"), false).expect("governing").total();
+     close(total, 1.1 * 1.35 * 100.0 - 1.0 * 20.0);
+-    let rc3 = Case::new("k", AnnexChoice::De).with_n("cc", 3.0).with_n("gamma_f", 1.5);
++    let rc3 = Case::new("k", AnnexChoice::De).with_n("cc", 3.0).with_n("rc", 3.0).with_n("gamma_f", 1.5);
+     close(value(&rc3, "E90.02", "gamma-f-eff"), 1.1 * 1.5);
+ }
+ 
+@@ -199,7 +204,7 @@
+     assert!(k_n(AnnexChoice::En, 2.0, false).is_none());
+     let between = k_n(AnnexChoice::En, 15.0, true).expect("kn");
+     assert!(between < 1.72 && between > 1.68);
+-    let case = Case::new("d", AnnexChoice::De).with_n("n", 6.0).with_n("mean", 100.0).with_n("v", 0.08);
++    let case = Case::new("d", AnnexChoice::De).with_n("n", 6.0).with_n("mean", 100.0).with_n("v", 0.08).with_n("v_known", 0.0).with_s("dist", "normal").with_n("eta_d", 1.0).with_n("gamma_m", 1.0);
+     close(value(&case, "E90.30", "x-k"), 100.0 * (1.0 - 2.18 * 0.08));
+ }
+ 
+@@ -221,13 +226,13 @@
+     assert!(en1993_endurance_cycles(1.0, 100.0).is_none());
+     let damage = miner_damage(&[(100.0, 1.0e6), (100.0, 1.0e6)], 100.0);
+     close(damage, 1.0);
+-    let case = Case::new("f", AnnexChoice::De).with_s("spectrum", "100:1000000;100:1000000").with_n("delta_sigma_c", 100.0);
++    let case = Case::new("f", AnnexChoice::De).with_s("spectrum", "100:1000000;100:1000000").with_n("delta_sigma_c", 100.0).with_n("gamma_mf", 1.0).with_n("gamma_ff", 1.0);
+     close(value(&case, "E90.21", "miner"), 1.0);
+ }
+ 
+ #[test]
+ fn serviceability_deflection_components_follow_figure_a1_1() {
+-    let case = Case::new("d", AnnexChoice::De).with_n("span", 6.0).with_n("w_c", 5.0).with_n("w1", 6.0).with_n("w2", 3.0).with_n("w3", 11.25);
++    let case = Case::new("d", AnnexChoice::De).with_n("span", 6.0).with_n("cantilever", 0.0).with_n("w_c", 5.0).with_n("w1", 6.0).with_n("w2", 3.0).with_n("w3", 11.25);
+     close(value(&case, "E90.24", "w-net-fin"), 15.25);
+     let results = evaluate_case("E90.24", &case);
+     assert!(results.iter().all(|c| matches!(c.status, CheckStatus::Info | CheckStatus::Pass | CheckStatus::UnverifiedBasis)), "{results:?}");
+@@ -258,7 +263,7 @@
+ 
+ #[test]
+ fn review_demo_a_gamma_follows_the_sign_of_the_effect() {
+-    let case = Case::new("a", AnnexChoice::De).with_s("actions", "G1|G|100;G2|G|-40;Q|Q|20|office");
++    let case = building("a", AnnexChoice::De).with_s("actions", "G1|G|100;G2|G|-40;Q|Q|20|office");
+     close(value(&case, "E90.16", "e610"), 1.35 * 100.0 + 1.0 * -40.0 + 1.5 * 20.0);
+ }
+ 
+@@ -331,7 +336,7 @@
+ 
+ #[test]
+ fn form_without_convergence_is_indeterminate() {
+-    let case = Case::new("f", AnnexChoice::De).with_n("r_mean", 100.0).with_n("r_sd", 10.0).with_n("e_mean", 60.0).with_n("e_sd", 12.0).with_s("r_dist", "normal").with_s("e_dist", "normal");
++    let case = Case::new("f", AnnexChoice::De).with_n("r_mean", 100.0).with_n("r_sd", 10.0).with_n("e_mean", 60.0).with_n("e_sd", 12.0).with_n("beta_t", 3.8).with_s("r_dist", "normal").with_s("e_dist", "normal");
+     assert!(evaluate_outcomes("E90.29", &case).is_ok());
+     let zero = Case::new("z", AnnexChoice::De).with_n("span", 0.0);
+     assert!(evaluate_outcomes("E90.24", &zero).is_err());
+@@ -362,7 +367,7 @@
+     within(form.design_e[1], 100.0 + 40.0 / norm * form.beta * 40.0, 1e-12);
+     let two = form_r_minus_e(&r, &Dist::Normal { mean: 300.0, sd: (10.0_f64.powi(2) + 40.0_f64.powi(2)).sqrt() });
+     within(form_multi(&r, &[Dist::Normal { mean: 300.0, sd: (10.0_f64.powi(2) + 40.0_f64.powi(2)).sqrt() }]).beta, two.beta, 1e-12);
+-    let case = Case::new("two", AnnexChoice::De).with_s("r_dist", "normal").with_s("e_dist", "normal").with_s("e2_dist", "normal").with_n("r_mean", 500.0).with_n("r_sd", 50.0).with_n("e_mean", 200.0).with_n("e_sd", 10.0).with_n("e2_mean", 100.0).with_n("e2_sd", 40.0).with_n("r_k", 420.0).with_n("e_k", 200.0).with_n("e2_k", 160.0);
++    let case = Case::new("two", AnnexChoice::De).with_s("r_dist", "normal").with_s("e_dist", "normal").with_s("e2_dist", "normal").with_n("r_mean", 500.0).with_n("r_sd", 50.0).with_n("e_mean", 200.0).with_n("e_sd", 10.0).with_n("e2_mean", 100.0).with_n("e2_sd", 40.0).with_n("beta_t", 3.8).with_n("r_k", 420.0).with_n("e_k", 200.0).with_n("e2_k", 160.0);
+     within(value(&case, "E90.29", "beta"), 3.0860669992418384, 1e-9);
+     within(value(&case, "E90.29", "gamma-r"), 1.1024999968008158, 1e-7);
+     within(value(&case, "E90.29", "gamma-e2"), 1.1011904840590572, 1e-7);
+@@ -370,7 +375,7 @@
+ 
+ #[test]
+ fn form_of_a_lognormal_resistance_against_normal_and_gumbel_actions_matches_scipy() {
+-    let case = Case::new("gumbel", AnnexChoice::En).with_s("r_dist", "lognormal").with_s("e_dist", "normal").with_s("e2_dist", "gumbel").with_n("r_mean", 300.0).with_n("r_sd", 30.0).with_n("e_mean", 100.0).with_n("e_sd", 10.0).with_n("e2_mean", 60.0).with_n("e2_sd", 18.0).with_n("e2_k", 110.0);
++    let case = Case::new("gumbel", AnnexChoice::En).with_s("r_dist", "lognormal").with_s("e_dist", "normal").with_s("e2_dist", "gumbel").with_n("r_mean", 300.0).with_n("r_sd", 30.0).with_n("e_mean", 100.0).with_n("e_sd", 10.0).with_n("e2_mean", 60.0).with_n("e2_sd", 18.0).with_n("beta_t", 3.8).with_n("e2_k", 110.0);
+     within(value(&case, "E90.29", "beta"), 3.5236976164761438, 2e-6);
+     within(value(&case, "E90.29", "alpha-e2"), -0.864350127572305, 2e-6);
+     within(value(&case, "E90.29", "gamma-e2"), 1.3340640106563628, 2e-6);
+@@ -398,7 +403,7 @@
+ 
+ #[test]
+ fn annex_c7_fixed_alphas_give_the_accompanying_action_forty_percent_of_the_leading_sensitivity() {
+-    let case = Case::new("c7", AnnexChoice::De).with_s("r_dist", "normal").with_s("e_dist", "normal").with_s("e2_dist", "normal").with_n("r_mean", 500.0).with_n("r_sd", 50.0).with_n("e_mean", 200.0).with_n("e_sd", 10.0).with_n("e2_mean", 100.0).with_n("e2_sd", 40.0);
++    let case = Case::new("c7", AnnexChoice::De).with_s("r_dist", "normal").with_s("e_dist", "normal").with_s("e2_dist", "normal").with_n("r_mean", 500.0).with_n("r_sd", 50.0).with_n("e_mean", 200.0).with_n("e_sd", 10.0).with_n("e2_mean", 100.0).with_n("e2_sd", 40.0).with_n("beta_t", 3.8);
+     within(value(&case, "E90.29", "r-d-fixed"), 500.0 - 0.8 * 3.8 * 50.0, 1e-12);
+     within(value(&case, "E90.29", "e-lead-fixed"), 100.0 + 0.7 * 3.8 * 40.0, 1e-12);
+     within(value(&case, "E90.29", "e-second-fixed"), 200.0 + 0.28 * 3.8 * 10.0, 1e-12);
+@@ -415,7 +420,7 @@
+     assert!(k_d_n(AnnexChoice::En, 5.0, false).is_none() && k_d_n(AnnexChoice::En, 0.5, true).is_none());
+     let between = k_d_n(AnnexChoice::En, 7.0, true).expect("kd");
+     assert!(between < k_d_n(AnnexChoice::En, 6.0, true).expect("kd") && between > k_d_n(AnnexChoice::En, 8.0, true).expect("kd"));
+-    let case = Case::new("d2", AnnexChoice::De).with_n("n", 10.0).with_n("mean", 100.0).with_n("v", 0.1).with_n("v_known", 1.0).with_n("eta_d", 0.9);
++    let case = Case::new("d2", AnnexChoice::De).with_n("n", 10.0).with_n("mean", 100.0).with_n("v", 0.1).with_n("v_known", 1.0).with_s("dist", "normal").with_n("eta_d", 0.9).with_n("gamma_m", 1.0);
+     within(value(&case, "E90.30", "k-d-n"), 3.23, 1e-12);
+     within(value(&case, "E90.30", "x-d-direct"), 0.9 * 100.0 * (1.0 - 3.23 * 0.1), 1e-12);
+ }

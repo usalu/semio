@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {test} from "node:test";
+import Ajv from "ajv";
+import sharp from "sharp";
+import {portableImagePartsV1,assertSamePortableImagesV1} from "./portable-image-oracle-dec30.mjs";
+const input=JSON.parse(await readFile(new URL("./svg-retained-image-fixture.json",import.meta.url),"utf8"));
+const schema=JSON.parse(await readFile(new URL("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🌐️browser-store/🧬️schema/🔣️.json",import.meta.url),"utf8"));
+const png=Buffer.from(input.input.encodedPng);
+const pack=(payload=png,headerOverride={})=>{const header={format:1,schema:"s.draw",name:"Fixture",archive:3,blobs:[{hash:"synthetic-image",mediaType:"image/png",encoding:"identity",bytes:payload.length}],...headerOverride},raw=Buffer.from(JSON.stringify(header));return Buffer.concat([Buffer.from(`semio-document\n${raw.length}\n`),raw,Buffer.from([1,2,3]),payload]);};
+test("extracts and compares actual portable image bytes",async()=>{
+ const result=portableImagePartsV1(pack());
+ assert(new Ajv({strict:false}).compile({definitions:schema.definitions,$ref:"#/definitions/ContainerHeader"})(result.header));
+ const decoded=await sharp(result.parts[0].bytes).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+ assert.deepEqual([decoded.info.width,decoded.info.height],[2,2]);
+ assert.deepEqual([...decoded.data],input.expectedRgba);
+ assertSamePortableImagesV1(result,portableImagePartsV1(pack()));
+ const changed=Buffer.from(png);changed[30]^=1;assert.throws(()=>assertSamePortableImagesV1(result,portableImagePartsV1(pack(changed))),/image bytes differ/i);
+ assert.throws(()=>portableImagePartsV1(pack().subarray(0,-1)),/length/i);
+ assert.throws(()=>portableImagePartsV1(pack(png,{blobs:[]})),/length/i);
+ const metadata=portableImagePartsV1(pack(png,{blobs:[{hash:"synthetic-image",mediaType:"other",encoding:"identity",bytes:png.length}]}));
+ assert.throws(()=>assertSamePortableImagesV1(result,metadata),/metadata differs/i);
+ assert.throws(()=>portableImagePartsV1(pack(Buffer.concat([png,png]),{blobs:[{hash:"same",mediaType:"image/png",encoding:"identity",bytes:png.length},{hash:"same",mediaType:"image/png",encoding:"identity",bytes:png.length}]})),/portable blob/i);
+});

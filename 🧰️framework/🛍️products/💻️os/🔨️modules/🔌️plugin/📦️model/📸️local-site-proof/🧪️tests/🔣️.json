@@ -1,0 +1,12 @@
+{
+  "file": "component.rs",
+  "captured": "const VERSION: u32 = 1;\n",
+  "live": "const VERSION: u32 = 2;\n",
+  "cases": [
+    {"name": "live-current", "kind": "live", "observation": "live", "accept": true},
+    {"name": "live-refuses-drift", "kind": "live", "observation": "captured", "accept": false},
+    {"name": "snapshot-accepts-exact-capture", "kind": "snapshot", "observation": "captured", "accept": true},
+    {"name": "snapshot-refuses-live-observation", "kind": "snapshot", "observation": "live", "accept": false},
+    {"name": "snapshot-refuses-mixed-components", "kind": "snapshot", "observation": "mixed", "accept": false}
+  ]
+}

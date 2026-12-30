@@ -1,0 +1,30 @@
+[
+ {
+  "condition": "exact",
+  "result": "append"
+ },
+ {
+  "condition": "unclassified-tail",
+  "result": "extent is not closed"
+ },
+ {
+  "condition": "short",
+  "result": "extent is not closed"
+ },
+ {
+  "condition": "invalid-boundary",
+  "result": "extent is not closed"
+ },
+ {
+  "condition": "changed-head",
+  "result": "head changed"
+ },
+ {
+  "condition": "foreign-origin",
+  "result": "another origin"
+ },
+ {
+  "condition": "closed-lease",
+  "result": "admission is closed"
+ }
+]

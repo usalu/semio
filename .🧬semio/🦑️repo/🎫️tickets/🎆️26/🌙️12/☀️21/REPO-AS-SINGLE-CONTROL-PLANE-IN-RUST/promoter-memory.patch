@@ -1,0 +1,554 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.test.ts	2026-12-22 08:02:49
+@@ -5,10 +5,12 @@
+ import{dirname,join}from"node:path";
+ import{fileURLToPath}from"node:url";
+ import vectors from"./🧪️tests/vectors.json"with{type:"json"};
++import named from"./🧪️tests/named-contents.json"with{type:"json"};
++import{Database}from"bun:sqlite";
+ import native from"../../📥️source/🔏️closure/🧱️materialization/🧪️tests/manifest.json"with{type:"json"};
+ import sealedPolicy from"../🔣️.json"with{type:"json"};
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+-import{contentStoreDirectoryV1,ContentStoreV1,collectContentsV1,contentPathV1,leaseContentsV1,leasedContentsV1,manifestContentsV1,manifestDigestV1,manifestTextV1,ownSourcesUnaffectedV1,pinContentsV1,pinnedContentsV1,sha256V1,stateDigestV1,stateLineV1,type ManifestV1,type StateV1}from"./🟦️.ts";
++import{contentStoreDirectoryV1,ContentStoreV1,collectContentsV1,contentPathV1,leaseContentsV1,leasedContentsV1,manifestContentsV1,manifestDigestV1,manifestTextV1,namedContentsOfFileV1,ownSourcesUnaffectedV1,pinContentsV1,pinnedContentsV1,sha256V1,stateDigestV1,stateLineV1,type ManifestV1,type StateV1}from"./🟦️.ts";
+ 
+ const here=dirname(fileURLToPath(import.meta.url)),oracle=JSON.parse(spawnSync("python3",["-I",here+"/🐍️.py",here],{encoding:"utf8"}).stdout);
+ const text=(k:string)=>vectors.contents[k as keyof typeof vectors.contents]!,con=(k:string)=>sha256V1(text(k));
+@@ -90,4 +92,13 @@
+ 
+ test("the store directory a build tool names equals the cache directory of the sealed policy",()=>{
+  expect(schema.definitions.Policy.const.store).toBe(sealedPolicy.cacheDirectory);expect(contentStoreDirectoryV1("/w")).toBe("/w/"+sealedPolicy.cacheDirectory);
++});
++test("the names of a manifest file read in chunks equal the ones SQLite finds in the whole document, at every chunk size",()=>{
++ using db=new Database(":memory:");const directory=mkdtempSync(join(tmpdir(),"named-")),file=join(directory,"manifest.json");
++ try{for(const row of named.cases){
++  const text=JSON.stringify(row.manifest);writeFileSync(file,text);
++  const oracle=(db.query("select distinct value from json_tree(?1) where key in ('sha256','proven') order by value").all(text) as{value:string}[]).map(found=>found.value);
++  expect(oracle,row.id).toEqual(row.names);
++  for(const chunk of named.chunkBytes){const into=new Set<string>();namedContentsOfFileV1(file,into,chunk);expect([...into].sort(),row.id+" "+chunk).toEqual(row.names);}
++ }}finally{rmSync(directory,{recursive:true,force:true});}
+ });
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🟦️.ts	2026-12-22 08:02:49
+@@ -1,5 +1,5 @@
+ import{createHash,randomBytes}from"node:crypto";
+-import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
++import{chmodSync,closeSync,constants,copyFileSync,existsSync,fsyncSync,lstatSync,utimesSync,mkdirSync,openSync,readdirSync,readFileSync,readSync,renameSync,rmSync,statSync,writeFileSync,writeSync}from"node:fs";
+ import{dirname,join,resolve}from"node:path";
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+ 
+@@ -95,6 +95,18 @@
+  const kept=new Set<string>(),base=join(store.directory,"roots");let names:string[];try{names=readdirSync(base);}catch{return kept;}
+  for(const name of names){if(!name.endsWith(".json"))continue;try{for(const sha of (JSON.parse(readFileSync(join(base,name),"utf8")) as{shas:unknown[]}).shas)if(typeof sha==="string")kept.add(sha);}catch{}}
+  return kept;
++}
++/** 🔎️ Adds the contents the manifest file `path` names to `into`, reading it in chunks of `chunkBytes` so that the memory held never grows with the file. Every name is copied: a matched substring keeps the whole text it was cut from alive, so a set of substrings would retain every manifest of the store.
++ * @see ./🧪️tests/named-contents.json */
++export function namedContentsOfFileV1(path:string,into:Set<string>,chunkBytes:number=policy.scan.chunkBytes):void{
++ const carried=policy.scan.overlapBytes,buffer=Buffer.alloc(carried+chunkBytes),fd=openSync(path,constants.O_RDONLY);
++ try{
++  for(let kept=0,read=0;(read=readSync(fd,buffer,kept,chunkBytes,null))>0;){
++   const filled=kept+read;
++   for(const found of buffer.toString("latin1",0,filled).matchAll(/"(?:sha256|proven)":"([0-9a-f]{64})"/gu))if(!into.has(found[1]!))into.add(Buffer.from(found[1]!,"latin1").toString("latin1"));
++   kept=Math.min(carried,filled);buffer.copyWithin(0,filled-kept,filled);
++  }
++ }finally{closeSync(fd);}
+ }
+ /** 🧹️ Removes every content that no kept manifest and no live lease names and that has been quiet for `quietMilliseconds` (a writer stores contents before the manifest that names them, so a fresh content is never taken); answers the count and the bytes. */
+ export function collectContentsV1(store:ContentStoreV1,named:ReadonlySet<string>,leased:ReadonlySet<string>,now:number,quietMilliseconds:number):Readonly<{removed:number;bytes:number}>{
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/named-contents.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/named-contents.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/named-contents.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧪️tests/named-contents.json	2026-12-22 08:02:49
+@@ -0,0 +1,306 @@
++{
++ "version": 1,
++ "chunkBytes": [
++  1,
++  7,
++  64,
++  75,
++  4096,
++  1048576
++ ],
++ "cases": [
++  {
++   "id": "empty",
++   "manifest": {
++    "version": 1,
++    "files": []
++   },
++   "names": []
++  },
++  {
++   "id": "shared-and-held",
++   "manifest": {
++    "version": 1,
++    "files": [
++     {
++      "path": "a.ts",
++      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "size": 1
++     },
++     {
++      "path": "🧰️b/🟦️.ts",
++      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++      "size": 2
++     },
++     {
++      "path": "c.ts",
++      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "size": 1
++     }
++    ],
++    "held": [
++     {
++      "path": "a.ts",
++      "live": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
++      "proven": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
++     }
++    ]
++   },
++   "names": [
++    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
++    "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
++   ]
++  },
++  {
++   "id": "many",
++   "manifest": {
++    "version": 1,
++    "files": [
++     {
++      "path": "🛍️products/0.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
++      "size": 0
++     },
++     {
++      "path": "🛍️products/1.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000001",
++      "size": 1
++     },
++     {
++      "path": "🛍️products/2.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000002",
++      "size": 2
++     },
++     {
++      "path": "🛍️products/3.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000003",
++      "size": 3
++     },
++     {
++      "path": "🛍️products/4.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000004",
++      "size": 4
++     },
++     {
++      "path": "🛍️products/5.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000005",
++      "size": 5
++     },
++     {
++      "path": "🛍️products/6.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000006",
++      "size": 6
++     },
++     {
++      "path": "🛍️products/7.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000007",
++      "size": 7
++     },
++     {
++      "path": "🛍️products/8.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000008",
++      "size": 8
++     },
++     {
++      "path": "🛍️products/9.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000009",
++      "size": 9
++     },
++     {
++      "path": "🛍️products/10.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000a",
++      "size": 10
++     },
++     {
++      "path": "🛍️products/11.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000b",
++      "size": 11
++     },
++     {
++      "path": "🛍️products/12.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000c",
++      "size": 12
++     },
++     {
++      "path": "🛍️products/13.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000d",
++      "size": 13
++     },
++     {
++      "path": "🛍️products/14.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000e",
++      "size": 14
++     },
++     {
++      "path": "🛍️products/15.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000000f",
++      "size": 15
++     },
++     {
++      "path": "🛍️products/16.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000010",
++      "size": 16
++     },
++     {
++      "path": "🛍️products/17.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000011",
++      "size": 17
++     },
++     {
++      "path": "🛍️products/18.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000012",
++      "size": 18
++     },
++     {
++      "path": "🛍️products/19.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000013",
++      "size": 19
++     },
++     {
++      "path": "🛍️products/20.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000014",
++      "size": 20
++     },
++     {
++      "path": "🛍️products/21.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000015",
++      "size": 21
++     },
++     {
++      "path": "🛍️products/22.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000016",
++      "size": 22
++     },
++     {
++      "path": "🛍️products/23.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000017",
++      "size": 23
++     },
++     {
++      "path": "🛍️products/24.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000018",
++      "size": 24
++     },
++     {
++      "path": "🛍️products/25.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000019",
++      "size": 25
++     },
++     {
++      "path": "🛍️products/26.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001a",
++      "size": 26
++     },
++     {
++      "path": "🛍️products/27.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001b",
++      "size": 27
++     },
++     {
++      "path": "🛍️products/28.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001c",
++      "size": 28
++     },
++     {
++      "path": "🛍️products/29.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001d",
++      "size": 29
++     },
++     {
++      "path": "🛍️products/30.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001e",
++      "size": 30
++     },
++     {
++      "path": "🛍️products/31.ts",
++      "sha256": "000000000000000000000000000000000000000000000000000000000000001f",
++      "size": 31
++     },
++     {
++      "path": "🛍️products/32.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000020",
++      "size": 32
++     },
++     {
++      "path": "🛍️products/33.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000021",
++      "size": 33
++     },
++     {
++      "path": "🛍️products/34.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000022",
++      "size": 34
++     },
++     {
++      "path": "🛍️products/35.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000023",
++      "size": 35
++     },
++     {
++      "path": "🛍️products/36.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000024",
++      "size": 36
++     },
++     {
++      "path": "🛍️products/37.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000025",
++      "size": 37
++     },
++     {
++      "path": "🛍️products/38.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000026",
++      "size": 38
++     },
++     {
++      "path": "🛍️products/39.ts",
++      "sha256": "0000000000000000000000000000000000000000000000000000000000000027",
++      "size": 39
++     }
++    ]
++   },
++   "names": [
++    "0000000000000000000000000000000000000000000000000000000000000000",
++    "0000000000000000000000000000000000000000000000000000000000000001",
++    "0000000000000000000000000000000000000000000000000000000000000002",
++    "0000000000000000000000000000000000000000000000000000000000000003",
++    "0000000000000000000000000000000000000000000000000000000000000004",
++    "0000000000000000000000000000000000000000000000000000000000000005",
++    "0000000000000000000000000000000000000000000000000000000000000006",
++    "0000000000000000000000000000000000000000000000000000000000000007",
++    "0000000000000000000000000000000000000000000000000000000000000008",
++    "0000000000000000000000000000000000000000000000000000000000000009",
++    "000000000000000000000000000000000000000000000000000000000000000a",
++    "000000000000000000000000000000000000000000000000000000000000000b",
++    "000000000000000000000000000000000000000000000000000000000000000c",
++    "000000000000000000000000000000000000000000000000000000000000000d",
++    "000000000000000000000000000000000000000000000000000000000000000e",
++    "000000000000000000000000000000000000000000000000000000000000000f",
++    "0000000000000000000000000000000000000000000000000000000000000010",
++    "0000000000000000000000000000000000000000000000000000000000000011",
++    "0000000000000000000000000000000000000000000000000000000000000012",
++    "0000000000000000000000000000000000000000000000000000000000000013",
++    "0000000000000000000000000000000000000000000000000000000000000014",
++    "0000000000000000000000000000000000000000000000000000000000000015",
++    "0000000000000000000000000000000000000000000000000000000000000016",
++    "0000000000000000000000000000000000000000000000000000000000000017",
++    "0000000000000000000000000000000000000000000000000000000000000018",
++    "0000000000000000000000000000000000000000000000000000000000000019",
++    "000000000000000000000000000000000000000000000000000000000000001a",
++    "000000000000000000000000000000000000000000000000000000000000001b",
++    "000000000000000000000000000000000000000000000000000000000000001c",
++    "000000000000000000000000000000000000000000000000000000000000001d",
++    "000000000000000000000000000000000000000000000000000000000000001e",
++    "000000000000000000000000000000000000000000000000000000000000001f",
++    "0000000000000000000000000000000000000000000000000000000000000020",
++    "0000000000000000000000000000000000000000000000000000000000000021",
++    "0000000000000000000000000000000000000000000000000000000000000022",
++    "0000000000000000000000000000000000000000000000000000000000000023",
++    "0000000000000000000000000000000000000000000000000000000000000024",
++    "0000000000000000000000000000000000000000000000000000000000000025",
++    "0000000000000000000000000000000000000000000000000000000000000026",
++    "0000000000000000000000000000000000000000000000000000000000000027"
++   ]
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🌳️state/🧬️schema/🔣️.json	2026-12-22 08:02:49
+@@ -9,6 +9,7 @@
+     "contents": "contents",
+     "contentsEnvironment": "SEMIO_CONTENTS_DIRECTORY",
+     "fanout": 2,
++    "scan": {"chunkBytes": 1048576, "overlapBytes": 80},
+     "fileMode": "0444",
+     "directoryMode": "0555",
+     "copy": {
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/📤️promotion/🟦️.ts	2026-12-22 08:02:49
+@@ -5,7 +5,7 @@
+ import{partitionDigestVariableV1,partitionRootVariableV1,withPartitionRootsV1}from"../🔀️partition/📌️retention/🟦️.ts";
+ import{sealedEntryOfV1}from"../🟦️.ts";
+ import contentStoreSchemaV1 from"../🌳️state/🧬️schema/🔣️.json"with{type:"json"};
+-import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
++import{byteOrderV1,collectContentsV1,ContentStoreV1,leasedContentsV1,namedContentsOfFileV1,pinnedContentsV1,manifestTextV1,stateLineV1,type HeldV1,type ManifestV1}from"../🌳️state/🟦️.ts";
+ import{closureAbsentVersionV1,closureTargetSchemesV1}from"../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧭️sites/🟦️.ts";
+ import{lastProvenFallbackV1}from"./🛟️last-proven/🟦️.ts";
+ import{strictParseProgressTextV1,strictParseRowsV1}from"../../📥️source/🔏️closure/🟢️node/🔬️strict-parse/🟦️.ts";
+@@ -432,7 +432,7 @@
+  const marker=join(store,"contents","collected.json");
+  try{if(now-(JSON.parse(readFileSync(marker,"utf8")) as{atMs:number}).atMs<60000)return{removed:0,bytes:0};}catch{}
+  const named=new Set<string>();
+- try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{for(const found of readFileSync(join(directory,file),"utf8").matchAll(/"(?:sha256|proven)":"([0-9a-f]{64})"/gu))named.add(found[1]!);}catch{}}}}catch{return{removed:0,bytes:0};}
++ try{for(const name of readdirSync(store)){const directory=join(store,name);let files:string[];try{files=readdirSync(directory);}catch{continue;}for(const file of files){if(!/^[0-9a-f]{64}\.json$/u.test(file))continue;try{namedContentsOfFileV1(join(directory,file),named);}catch{}}}}catch{return{removed:0,bytes:0};}
+  const content=new ContentStoreV1(store),swept=collectContentsV1(content,named,new Set([...leasedContentsV1(content,now,contentStoreSchemaV1.definitions.Policy.const.lease.maximumMilliseconds),...pinnedContentsV1(content)]),now,policy.quietMilliseconds);
+  try{writeSealedFileV1(marker,JSON.stringify({atMs:now}));}catch{}
+  return swept;
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🛡️memory.ts	2026-12-22 08:02:49
+@@ -1,14 +1,20 @@
+ import{HOST_WARDEN_POLICY_V1,type HostWardenStateV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+ import{memoryMovingNowV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🌊️pressure/🟦️.ts";
+ 
++import{sealedLanguagesV1,sealedTextV1}from"../../🟦️.ts";
++
+ type Grant=Readonly<{id:string;pid:number;reservedMegabytes:number;retainReservation?:boolean;lentSinceMs?:number}>;
+-type Ports=Readonly<{id:string;pid:number;grant:()=>Grant|undefined;footprint:()=>number|null;warden:()=>HostWardenStateV1|null;now:()=>number;every:(run:()=>void)=>()=>void;learn?:(peakMegabytes:number,outgrown:boolean)=>void}>;
++type Ports=Readonly<{id:string;pid:number;grant:()=>Grant|undefined;footprint:()=>number|null;warden:()=>HostWardenStateV1|null;now:()=>number;every:(run:()=>void)=>()=>void;reclaim?:()=>void;environment?:Readonly<Record<string,string|undefined>>;learn?:(peakMegabytes:number,outgrown:boolean)=>void}>;
+ 
+-/** 🛡️ Cooperatively stops an owned fresh promotion when its kernel footprint exceeds its live grant while memory is moving, and reports the peak footprint it saw (and whether it had to stop the run) so the next reservation is sized from what the run really held. */
+-export function promotionMemoryGuardV1(parent:AbortSignal,ports:Ports):Readonly<{signal:AbortSignal;close:()=>void}>{
+- const controller=new AbortController(),signal=AbortSignal.any([parent,controller.signal]),policy=HOST_WARDEN_POLICY_V1;
++/** 🛡️ Cooperatively stops the kernel of an owned fresh promotion whose footprint exceeds the live grant while memory is moving, naming footprint, reservation and limit, and reports the peak footprint it saw (and whether it had to stop) so the next reservation is sized from what the run really held. `entry` answers the signal of the next kernel: after a stop it releases what can be released and watches anew, so one stopped kernel never cancels the ones after it.
++ * @see ./🧪️tests/memory.json */
++export function promotionMemoryGuardV1(parent:AbortSignal,ports:Ports):Readonly<{signal:AbortSignal;entry:()=>AbortSignal;close:()=>void}>{
++ const policy=HOST_WARDEN_POLICY_V1;let controller=new AbortController(),signal=AbortSignal.any([parent,controller.signal]);
+  const grant=()=>{const row=ports.grant();return row?.id===ports.id&&row.pid===ports.pid&&row.retainReservation===true&&row.lentSinceMs===undefined&&Number.isSafeInteger(row.reservedMegabytes)&&row.reservedMegabytes>0?row:undefined;};
+- let cancel=()=>{},peak=0,reported=false;const report=(outgrown:boolean)=>{if(reported&&!outgrown||peak<=0)return;reported=true;try{ports.learn?.(Math.ceil(peak),outgrown);}catch{}};const sample=()=>{try{const current=grant(),bytes=ports.footprint();if(!current||bytes===null||!Number.isSafeInteger(bytes)||bytes<0){cancel();return;}peak=Math.max(peak,bytes/1048576);const state=ports.warden(),age=state?ports.now()-state.atMs:-1;if(!state||age<0||age>policy.staleMilliseconds)return;const excess=bytes/1048576-current.reservedMegabytes,threshold=Math.max(policy.grantOverMinimumMegabytes,Math.floor(current.reservedMegabytes*policy.grantOverBasisPoints/10000));if(excess>=threshold&&(state.level!=="calm"||memoryMovingNowV1(policy,state.host,false))){report(true);controller.abort(Error("Tooling publication exceeded its memory reservation. / Die Veröffentlichung der Werkzeuge hat ihre Speicherzusage überschritten."));cancel();}}catch{cancel();}};
+- try{const first=grant();if(first){const bytes=ports.footprint();if(bytes!==null&&Number.isSafeInteger(bytes)&&bytes>=0){sample();if(!signal.aborted)cancel=ports.every(sample);}}}catch{}
+- return Object.freeze({signal,close:()=>{cancel();report(false);}});
++ const stopped=(footprint:number,reservation:number,limit:number)=>Object.assign(Error(sealedLanguagesV1(ports.environment).map(language=>sealedTextV1([language],"memoryExceeded",{footprint:Math.ceil(footprint),reservation,limit})).join(" / ")),{code:"SEMIO_PUBLICATION_MEMORY"});
++ let cancel=()=>{},peak=0,reported=false;const report=(outgrown:boolean)=>{if(reported&&!outgrown||peak<=0)return;reported=true;try{ports.learn?.(Math.ceil(peak),outgrown);}catch{}};const sample=()=>{try{const current=grant(),bytes=ports.footprint();if(!current||bytes===null||!Number.isSafeInteger(bytes)||bytes<0){cancel();return;}peak=Math.max(peak,bytes/1048576);const state=ports.warden(),age=state?ports.now()-state.atMs:-1;if(!state||age<0||age>policy.staleMilliseconds)return;const excess=bytes/1048576-current.reservedMegabytes,threshold=Math.max(policy.grantOverMinimumMegabytes,Math.floor(current.reservedMegabytes*policy.grantOverBasisPoints/10000));if(excess>=threshold&&(state.level!=="calm"||memoryMovingNowV1(policy,state.host,false))){report(true);controller.abort(stopped(bytes/1048576,current.reservedMegabytes,current.reservedMegabytes+threshold));cancel();}}catch{cancel();}};
++ const watch=()=>{cancel=()=>{};try{const first=grant();if(first){const bytes=ports.footprint();if(bytes!==null&&Number.isSafeInteger(bytes)&&bytes>=0){sample();if(!signal.aborted)cancel=ports.every(sample);}}}catch{}};
++ watch();
++ const entry=():AbortSignal=>{if(controller.signal.aborted&&!parent.aborted){controller=new AbortController();signal=AbortSignal.any([parent,controller.signal]);try{ports.reclaim?.();}catch{}watch();}return signal;};
++ return Object.freeze({signal,entry,close:()=>{cancel();report(false);}});
+ }
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts	2026-12-22 08:02:49
+@@ -11,12 +11,12 @@
+ /** 🪜️ The mode a publication runs in: with the memory of its size (`full`) or with the smaller size it degraded to (`segmented`: one entry at a time, the read generation of each released before the next). */
+ export type PublicationModeV1="full"|"segmented";
+ /** 🔔️ What `work` calls when a promotion is due; it answers the mode once the memory is held. */
+-export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationModeV1}>;
++export type PublicationDueV1=(()=>Promise<void>)&Readonly<{mode:()=>PublicationModeV1;signal?:()=>AbortSignal}>;
+ /** 🧩️ What a caller may know of `due`: the call itself, and the mode when its capacity wrapper answers one. */
+ export type PublicationDueLikeV1=(()=>Promise<void>)&Partial<Readonly<{mode:()=>PublicationModeV1}>>;
+ /** 🧩️ Whether the publication behind `due` runs segmented; a `due` of a caller that knows no modes never does. */
+ export const publicationSegmentedV1=(due:PublicationDueLikeV1|undefined):boolean=>due?.mode?.()==="segmented";
+-type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;close:()=>void}>|undefined>}>;
++type Ports=Readonly<{background?:boolean;rules?:PublicationRulesV1;phased?:boolean;progressiveGrowth?:boolean;check?:(directory:string,megabytes:number,ceilingMegabytes:number)=>number;read?:typeof readLiveHostCapacityReservationV1;reserve?:typeof reserveRootCommandCapacityV1;declare?:typeof declareHostCapacityNeedV1;upgrade?:typeof upgradeBuildCapacityV1;size?:(directory:string,environment:Environment,megabytes:number)=>PublicationSizeV1;guard?:(environment:Environment,signal:AbortSignal,directory:string,learn?:(peakMegabytes:number,outgrown:boolean)=>void)=>Promise<Readonly<{signal:AbortSignal;entry?:()=>AbortSignal;close:()=>void}>|undefined>}>;
+ 
+ const PUBLICATION_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication"),CHECK_LINEAGE_V1=hostEstimateLineageV1("command","tooling-check"),STOPPED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-stopped"),SEGMENTED_LINEAGE_V1=hostEstimateLineageV1("command","tooling-publication-segmented");
+ 
+@@ -44,7 +44,7 @@
+  if(process.platform!=="darwin")return;
+  const [{systemDarwinFootprintPortV1},{readLiveHostGrantV1},{readHostWardenStateV1},{promotionMemoryGuardV1}]=await Promise.all([import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🍏️native-footprint/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts"),import("../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts"),import("./🛡️memory.ts")]);
+  const port=systemDarwinFootprintPortV1(),id=environment.SEMIO_HOST_CAPACITY_GRANT;if(!port||!id)return;
+- return promotionMemoryGuardV1(signal,{id,pid:process.pid,grant:()=>readLiveHostGrantV1(environment,id,BUILD_HOST_CAPACITY_POLICY_V1),footprint:()=>port.footprint(process.pid),warden:()=>readHostWardenStateV1(directory),now:Date.now,every:run=>{const timer=setInterval(run,2000);timer.unref();return()=>clearInterval(timer);},learn:learn});
++ return promotionMemoryGuardV1(signal,{id,pid:process.pid,grant:()=>readLiveHostGrantV1(environment,id,BUILD_HOST_CAPACITY_POLICY_V1),footprint:()=>port.footprint(process.pid),warden:()=>readHostWardenStateV1(directory),now:Date.now,every:run=>{const timer=setInterval(run,2000);timer.unref();return()=>clearInterval(timer);},reclaim:()=>(globalThis as{Bun?:{gc:(force:boolean)=>void}}).Bun?.gc(true),environment,learn:learn});
+ }
+ 
+ /** 🪜️ Asks for the memory of a publication rung by rung instead of waiting for ever: the full size until `degradeAfterMilliseconds`, then the smaller segmented size, then the typed refusal `SEMIO_PUBLICATION_DEFERRED` after `deferAfterMilliseconds` (the start then runs on the snapshot it has; a command that needs the new code stops with the refusal and the background promoter asks again). `attempt` withdraws its own wait when its signal aborts. A size that has no smaller one asks once until the deferral. The deferral does not discard an attempt whose queue progressed: after `deferAfterMilliseconds` the wait goes on while a request ahead left, a grant ended or the spare memory grew within `progressWindowMilliseconds` (`publicationDeferralV1`), up to `deferMaximumMilliseconds`.
+@@ -73,7 +73,7 @@
+   stop.throwIfAborted();
+   const policy=BUILD_HOST_CAPACITY_POLICY_V1;
+   const inherited=(ports.read??readLiveHostCapacityReservationV1)(environment,policy);
+-  const entire:PublicationDueV1=Object.assign(()=>Promise.resolve(),{mode:():PublicationModeV1=>"full"});
++  const entire:PublicationDueV1=Object.assign(()=>Promise.resolve(),{mode:():PublicationModeV1=>"full",signal:()=>stop});
+   if(inherited!==undefined&&inherited.id===environment.SEMIO_HOST_CAPACITY_GRANT){
+    const minimum=sealedPolicyV1.promotion.verify.stageMegabytes;
+    if(inherited.reservedMegabytes<minimum){if(!(ports.declare??declareHostCapacityNeedV1)(environment,minimum))throw new RangeError("Cannot declare the capture capacity need. / Der Speicherbedarf für die Erfassung kann nicht angemeldet werden.");await (ports.upgrade??upgradeBuildCapacityV1)(stop,environment);}
+@@ -111,13 +111,13 @@
+     const actual=guard?.signal??stop;actual.throwIfAborted();
+     let grown:Promise<void>|undefined;
+     const due:PublicationDueV1=Object.assign((()=>grown??=phased?(async()=>{
+-     await degradingV1({...size,segmentMegabytes:size.megabytes},rules,actual,async(megabytes,rung)=>{
++     await degradingV1({...size,segmentMegabytes:size.megabytes},rules,guard?.entry?.()??actual,async(megabytes,rung)=>{
+       if(!(ports.declare??declareHostCapacityNeedV1)(admitted,megabytes))throw new RangeError("Cannot declare the publication capacity need. / Der Speicherbedarf für die Veröffentlichung kann nicht angemeldet werden.");
+       if(await (ports.upgrade??upgradeBuildCapacityV1)(rung,admitted)==="absent")throw new RangeError("The tooling reservation is gone and cannot grow to the publication size. / Die Zusage für die Werkzeuge ist entfallen und kann nicht auf die Größe der Veröffentlichung wachsen.");
+      },ports.progressiveGrowth===true?watch:undefined);
+      const live=(ports.read??readLiveHostCapacityReservationV1)(admitted,policy);
+      mode=live!==undefined&&live.reservedMegabytes<need?"segmented":"full";published=true;
+-    })():Promise.resolve()),{mode:()=>mode});
++    })():Promise.resolve()),{mode:()=>mode,signal:()=>guard?.entry?.()??actual});
+     return await work(admitted,actual,due);
+    }finally{guard?.close();}
+   }finally{reservation?.release();await reservation?.ended();}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.json	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.json	2026-12-22 08:02:49
+@@ -1 +1 @@
+-{"version":1,"cases":[{"id":"moving-over","memory":4136,"growth":3000,"level":"calm","owned":true,"fresh":true,"cancel":true},{"id":"guard-over","memory":2700,"growth":0,"level":"guard","owned":true,"fresh":true,"cancel":true},{"id":"normal-over","memory":4136,"growth":0,"level":"calm","owned":true,"fresh":true,"cancel":false},{"id":"moving-within","memory":2500,"growth":3000,"level":"calm","owned":true,"fresh":true,"cancel":false},{"id":"other-owner","memory":4136,"growth":3000,"level":"guard","owned":false,"fresh":true,"cancel":false},{"id":"stale","memory":4136,"growth":3000,"level":"guard","owned":true,"fresh":false,"cancel":false}]}
++{"version":1,"cases":[{"id":"moving-over","memory":4136,"growth":3000,"level":"calm","owned":true,"fresh":true,"cancel":true},{"id":"guard-over","memory":2700,"growth":0,"level":"guard","owned":true,"fresh":true,"cancel":true},{"id":"normal-over","memory":4136,"growth":0,"level":"calm","owned":true,"fresh":true,"cancel":false},{"id":"moving-within","memory":2500,"growth":3000,"level":"calm","owned":true,"fresh":true,"cancel":false},{"id":"other-owner","memory":4136,"growth":3000,"level":"guard","owned":false,"fresh":true,"cancel":false},{"id":"stale","memory":4136,"growth":3000,"level":"guard","owned":true,"fresh":false,"cancel":false}],"entries":[{"id":"one-stopped-kernel","reservation":2048,"footprints":[1000,4136,1200,1300],"stopped":[false,true,false,false]},{"id":"still-over","reservation":2048,"footprints":[4136,4136,900],"stopped":[true,true,false]}]}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🧪️tests/memory.test.ts	2026-12-22 08:02:49
+@@ -26,3 +26,12 @@
+   expect(learned).toEqual([[outgrownCase?4136:2000,outgrownCase]]);
+  }
+ });
++
++test("a stopped kernel names footprint, reservation and limit and never cancels the kernels after it",()=>{
++ using db=new Database(":memory:");for(const row of fixture.entries){
++  let bytes=0,tick=()=>{},reclaimed=0;const guard=promotionMemoryGuardV1(new AbortController().signal,{id:"own",pid:42,grant:()=>({id:"own",pid:42,reservedMegabytes:row.reservation,retainReservation:true}),footprint:()=>bytes,warden:()=>({atMs:1000,level:"guard",host:{}} as never),now:()=>1000,every:run=>{tick=run;return()=>{};},reclaim:()=>{reclaimed++;},environment:{}});
++  const stopped=row.footprints.map(footprint=>{bytes=footprint*1048576;const signal=guard.entry();tick();if(signal.aborted)for(const part of[footprint,row.reservation,row.reservation+512])expect(signal.reason.message,row.id).toContain(part+" MB");return signal.aborted;});
++  const oracle=row.footprints.map(footprint=>Boolean((db.query("select ?1 - ?2 >= max(512, ?2 / 4) answer").get(footprint,row.reservation)as{answer:number}).answer));
++  expect(stopped,row.id).toEqual(row.stopped);expect(oracle,row.id).toEqual(row.stopped);expect(reclaimed).toBe(row.stopped.slice(0,-1).filter(Boolean).length);guard.close();
++ }
++});
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔣️.json	2026-12-22 08:02:49
+@@ -296,6 +296,10 @@
+       "en": "the record of the blocked promotion names no file (reason: blocked-record-without-rows)",
+       "de": "der Eintrag der blockierten Beförderung nennt keine Datei (Grund: blocked-record-without-rows)"
+     },
++    "memoryExceeded": {
++      "en": "The publication stopped this kernel: it holds {footprint} MB, its reservation is {reservation} MB and the limit that stops it is {limit} MB; the kernels promoted before it stand",
++      "de": "Die Veröffentlichung hat diesen Kern angehalten: er belegt {footprint} MB, seine Zusage ist {reservation} MB und die Grenze, die ihn anhält, ist {limit} MB; die davor beförderten Kerne bleiben bestehen"
++    },
+     "kernelFailed": {
+       "en": "[implementation] The promotion of the kernel {entry} did not finish: {reason}. A command that needs the current tree stops with exit 75; any other command runs the newest sound snapshots it has.",
+       "de": "[implementation] Die Beförderung des Kerns {entry} wurde nicht fertig: {reason}. Ein Befehl, der den aktuellen Baum braucht, endet mit Exit 75; jeder andere Befehl führt die neuesten einwandfreien Schnappschüsse aus, die er hat."
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🟦️.ts	2026-12-22 08:02:49
+@@ -204,7 +204,7 @@
+   const roundStartedMs=retryBusy?Date.now():startedAtMs;
+   const status=await capacity(environment,say,stop.signal,async(admitted,signal,due)=>{
+    const generation=createNxAuthorizerReadSessionV1(),demand:TrampolineDemandV1={signal,...currentCommand?{current:true as const}:{},...due?{due}:{}};
+-   const run=async(path:string)=>{signal.throwIfAborted();const entry=(await import("./🧲️group/🟦️.ts")).entrySessionV1(generation,due);try{const result=await promote(root,path,admitted,say,undefined,entry.session,demand,roundStartedMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);return promotionSummaryV1(result);}finally{entry.release();}};
++   const run=async(path:string)=>{const kernel=due?.signal?.()??signal;kernel.throwIfAborted();const entry=(await import("./🧲️group/🟦️.ts")).entrySessionV1(generation,due);try{const result=await promote(root,path,admitted,say,undefined,entry.session,{...demand,signal:kernel},roundStartedMs);if(result.status==="drifted-served"){driftedServed=true;promoted.add(path);}else if(["fresh","refreshed","promoted","served"].includes(result.status))promoted.add(path);return promotionSummaryV1(result);}finally{entry.release();}};
+    try{
+     const first=doorFirst?await promoteBatchV1(paths.slice(0,1),run,1):[];
+     outcomes=first.some(row=>"error" in row)?first:[...first,...await promoteBatchV1(doorFirst?paths.slice(1):paths,run,stageParallelOnHostV1(policy,admitted))];
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json	2026-12-22 08:02:48
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧬️schema/🔣️.json	2026-12-22 08:02:49
+@@ -539,6 +539,7 @@
+         "noneWaiting",
+         "blockedEmpty",
+         "kernelFailed",
++        "memoryExceeded",
+         "promoteDone",
+         "rebased",
+         "adopted",
+@@ -621,6 +622,9 @@
+           "$ref": "#/definitions/Text"
+         },
+         "kernelFailed": {
++          "$ref": "#/definitions/Text"
++        },
++        "memoryExceeded": {
+           "$ref": "#/definitions/Text"
+         },
+         "promoteDone": {

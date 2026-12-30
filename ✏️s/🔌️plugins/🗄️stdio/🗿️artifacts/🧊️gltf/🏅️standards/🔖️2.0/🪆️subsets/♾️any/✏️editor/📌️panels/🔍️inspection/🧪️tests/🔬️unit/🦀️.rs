@@ -25,6 +25,25 @@ fn a_selected_material_has_focus_and_light_kinds_are_german() {
 }
 
 #[test]
+fn selection_summary_describes_the_focused_fields_and_node_action_scope() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("selection-scope.json")).unwrap();
+    let snapshot = parse_gltf_document(fixture["document"].to_string().as_bytes()).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let selected: Vec<String> = serde_json::from_value(case["selected"].clone()).unwrap();
+        let indices: Vec<usize> = serde_json::from_value(case["nodes"].clone()).unwrap();
+        assert_eq!(chosen_nodes(&snapshot.document, &selected), indices);
+        for (locale, lang) in [(Locale::En, "en"), (Locale::De, "de")] {
+            let expected: Option<(String, String)> = serde_json::from_value(case[lang].clone()).unwrap();
+            let actual = selection_row(&snapshot.document, &selected, &focus(&selected), locale);
+            assert_eq!(actual.map(|row| match row {
+                Row::Fact(label, value) => (label, value),
+                _ => panic!("selection summary is a fact"),
+            }), expected, "{selected:?} in {lang}");
+        }
+    }
+}
+
+#[test]
 fn document_actions_preserve_export_formats_in_both_languages() {
     for (locale, captions) in [
         (Locale::En, ["Save as .glb", "Save as .gltf"]),
@@ -151,4 +170,14 @@ fn a_picker_past_the_select_capacity_keeps_the_current_entry_and_takes_a_number(
     let [Row::Select { value, options, .. }, Row::Input { .. }] = rows.as_slice() else { panic!("expected a select and a number") };
     assert_eq!((value.as_str(), options.len()), ("90", 32));
     assert!(options.iter().any(|(option, _)| option == "90"));
+}
+
+#[test]
+fn morph_animation_actions_follow_node_and_clip_context(){
+    let snapshot=parse_gltf_document(br#"{"asset":{"version":"2.0"},"nodes":[{"mesh":0},{}],"meshes":[{"primitives":[{"attributes":{},"targets":[{},{}]}]}],"animations":[{}]}"#).unwrap();
+    for (locale,caption) in [(Locale::En,"Animate morph weights"),(Locale::De,"Morph-Gewichte animieren")]{
+        assert!(node_rows(&snapshot.document,"node-0",0,locale).iter().any(|row|matches!(row,Row::Button{caption:label,action:"gltfAddWeightsAnimation",..} if label==caption)));
+        assert!(!node_rows(&snapshot.document,"node-1",1,locale).iter().any(|row|matches!(row,Row::Button{action:"gltfAddWeightsAnimation",..})));
+        assert!(animation_rows(&snapshot.document,"animation-0",0,locale).iter().any(|row|matches!(row,Row::Input{action:"gltfAppendWeightsTrack",..})));
+    }
 }

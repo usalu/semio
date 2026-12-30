@@ -47,8 +47,10 @@ impl std::error::Error for PackageSchemaError {}
 /// 🏷️ The plugin that owns the artifact kind `s.<owner>.<artifact>` of a norm family: the plugin whose component declares it, since an artifact identity must be owned by its declaring plugin.
 pub fn artifact_owner(artifact: &str) -> &'static str {
     match artifact {
-        "din18599" => "norm-energy",
-        "en1990" | "en1991" | "en1997" | "en1998" => "norm-eurocode",
+        "din18599" | "din4108" | "din16798" => "norm-energy",
+        "iso16757" | "vdi3805" => "norm-product-data",
+        "en1990" | "en1991" => "norm-eurocode",
+        "en1997" | "en1998" => "norm-eurocode-ground",
         "en1992" | "en1993" | "en1994" => "norm-eurocode-structural",
         "en1995" | "en1996" | "en1999" => "norm-eurocode-materials",
         _ => "norm",

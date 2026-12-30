@@ -1,0 +1,26 @@
+{
+ "held": {
+  "en": "Half-sent change: everybody has {count} of your files, but not the new files they name; only your machine has those. Others cannot load or build this part since {time}. Nothing is lost. If the change is finished, leave the files as they are, they follow; if not, put the reference back until it is. {list}",
+  "de": "Halb gesendete Änderung: Alle haben {count} deiner Dateien, aber nicht die neuen Dateien, die sie nennen; die hat nur deine Maschine. Andere können diesen Teil seit {time} nicht laden oder bauen. Nichts ist verloren. Ist die Änderung fertig, lass die Dateien, wie sie sind, sie folgen nach; sonst nimm den Verweis zurück, bis sie es ist. {list}"
+ },
+ "absent": {
+  "en": "Half-sent change: {count} of your files name files that nobody has, your machine included. Others cannot load or build this part since {time}. Create the named files or take the reference out. {list}",
+  "de": "Halb gesendete Änderung: {count} deiner Dateien nennen Dateien, die niemand hat, auch deine Maschine nicht. Andere können diesen Teil seit {time} nicht laden oder bauen. Lege die genannten Dateien an oder nimm den Verweis heraus. {list}"
+ },
+ "unknown": {
+  "en": "Half-sent change: {count} of your files name files that everybody else lacks since {time}. Your machine did not say whether it has them. Please check. {list}",
+  "de": "Halb gesendete Änderung: {count} deiner Dateien nennen Dateien, die allen anderen seit {time} fehlen. Deine Maschine hat nicht geantwortet, ob sie sie hat. Bitte prüfe es. {list}"
+ },
+ "row": {
+  "en": "{path} names {missing}.",
+  "de": "{path} nennt {missing}."
+ },
+ "more": {
+  "en": "And {count} more.",
+  "de": "Und {count} weitere."
+ },
+ "failed": {
+  "en": "the look for half-sent changes could not run: {reason}",
+  "de": "die Suche nach halb gesendeten Änderungen konnte nicht laufen: {reason}"
+ }
+}

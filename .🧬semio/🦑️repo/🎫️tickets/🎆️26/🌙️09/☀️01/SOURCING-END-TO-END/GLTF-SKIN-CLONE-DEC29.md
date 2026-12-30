@@ -1,0 +1,5 @@
+# Mounted GLB skeleton ownership
+
+The active World3d GLB surface used `Object3D.clone(true)`, which leaves each cloned skinned mesh attached to the original skeleton and original bone objects. Two rendered instances could therefore share skeletal state with each other and the parsed cache. The surface clone now builds a source-to-clone node mapping, allocates a separate skeleton per skinned mesh, and binds it to the matching cloned bones. Each surface owner disposes its own skeleton resources when retired; source geometry, source skeletons and sibling instances remain untouched. A skin whose joint is outside the cloned scene is explicitly refused rather than silently binding an unrelated object.
+
+The language-neutral fixture is validated by Ajv and checked against Three SkeletonUtils as an independent reference. The actual mounted clone function is exercised with two Three skinned instances, bone mutation isolation, disposal, and the missing-bone refusal. The full glTF material suite passed 26 tests and 90 assertions. No GPU, browser or native job ran. KTX2 remains deferred because the existing pre-Canvas URL-keyed parse does not own an exact renderer.

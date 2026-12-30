@@ -1,0 +1,46 @@
+[
+  {
+    "change": "existing",
+    "proceeds": true
+  },
+  {
+    "change": "remove",
+    "field": "originMilliseconds",
+    "proceeds": false
+  },
+  {
+    "change": "replace",
+    "field": "originMilliseconds",
+    "value": 0,
+    "proceeds": false
+  },
+  {
+    "change": "replace",
+    "field": "originMilliseconds",
+    "value": "1500",
+    "proceeds": false
+  },
+  {
+    "change": "replace",
+    "field": "originMilliseconds",
+    "value": 0.5,
+    "proceeds": false
+  },
+  {
+    "change": "replace",
+    "field": "maximumStatusBytes",
+    "value": null,
+    "proceeds": false
+  },
+  {
+    "change": "remove",
+    "field": "parallelism",
+    "proceeds": false
+  },
+  {
+    "change": "replace",
+    "field": "originMilliseconds",
+    "value": 4000,
+    "proceeds": true
+  }
+]

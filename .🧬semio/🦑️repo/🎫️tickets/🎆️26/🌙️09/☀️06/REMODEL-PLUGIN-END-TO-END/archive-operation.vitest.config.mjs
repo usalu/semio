@@ -1,0 +1,1 @@
+export default { cacheDir: ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/archive-operation-vitest", test: { include: ["🧰️framework/🛍️products/💻️os/🧪️tests/🧾️app-channel-codec/🟦️.ts", "🧰️framework/🛍️products/💻️os/🧪️tests/📞️app-channel-client/🟦️.ts"], maxWorkers: 1, fileParallelism: false } };

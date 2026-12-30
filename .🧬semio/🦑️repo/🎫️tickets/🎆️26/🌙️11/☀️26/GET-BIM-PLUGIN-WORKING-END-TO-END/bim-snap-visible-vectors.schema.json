@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "owners",
+      "hidden",
+      "admitted"
+    ],
+    "properties": {
+      "owners": {
+        "type": "array",
+        "items": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "maxItems": 2
+      },
+      "hidden": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "admitted": {
+        "type": "boolean"
+      }
+    }
+  }
+}

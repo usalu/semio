@@ -17,6 +17,7 @@ pub enum PsdError {
     UnsupportedCompression(u16),
     Truncated(&'static str),
     Malformed(&'static str),
+    IncompleteCmykLayer,
     Limit { what: &'static str, requested: u64, limit: u64 },
     Cancelled,
 }
@@ -32,6 +33,7 @@ impl PsdError {
             Self::UnsupportedCompression(_) => "psd.unsupported.compression",
             Self::Truncated(_) => "psd.truncated",
             Self::Malformed(_) => "psd.malformed",
+            Self::IncompleteCmykLayer => "psd.malformed.cmyk-layer-plates",
             Self::Limit { .. } => "psd.limit",
             Self::Cancelled => "psd.cancelled",
         }
@@ -57,6 +59,10 @@ impl PsdError {
             Self::UnsupportedCompression(method) => pick(format!("Compression method {method} is not supported."), format!("Das Kompressionsverfahren {method} wird nicht unterstützt.")),
             Self::Truncated(context) => pick(format!("The file ends inside {context}."), format!("Die Datei endet innerhalb von {context}.")),
             Self::Malformed(context) => pick(format!("The file is damaged in {context}."), format!("Die Datei ist in {context} beschädigt.")),
+            Self::IncompleteCmykLayer => pick(
+                "A layer is missing one or more CMYK colour channels.".into(),
+                "In einer Ebene fehlen ein oder mehrere CMYK-Farbkanäle.".into(),
+            ),
             Self::Limit { what, requested, limit } => pick(format!("Too large: {what} is {requested}, the limit is {limit}."), format!("Zu groß: {what} ist {requested}, die Grenze ist {limit}.")),
             Self::Cancelled => pick("Cancelled.".into(), "Abgebrochen.".into()),
         }
@@ -72,12 +78,13 @@ impl std::fmt::Display for PsdError {
 impl std::error::Error for PsdError {}
 
 /// 🗒️ Stable code, English and German sentence of each notice.
-pub const PSD_NOTICES: [(&str, &str, &str); 5] = [
+pub const PSD_NOTICES: [(&str, &str, &str); 6] = [
     ("psd.read.cmyk-converted", "CMYK was converted to RGB without a colour profile.", "CMYK wurde ohne Farbprofil in RGB umgewandelt."),
     ("psd.read.indexed-converted", "The indexed palette was expanded to RGB.", "Die indizierte Palette wurde in RGB aufgelöst."),
     ("psd.read.legacy-name", "A layer name without Unicode lost non-ASCII characters.", "Ein Ebenenname ohne Unicode verlor Zeichen außerhalb von ASCII."),
     ("psd.read.unknown-blend", "An unknown blend mode is kept as it is.", "Ein unbekannter Mischmodus bleibt unverändert erhalten."),
     ("psd.read.unbalanced-group", "A layer group was not closed properly.", "Eine Ebenengruppe war nicht sauber abgeschlossen."),
+    ("psd.read.conflicting-section-dividers", "A layer contains conflicting section dividers.", "Eine Ebene enthält widersprüchliche Abschnittsmarkierungen."),
 ];
 
 /// 🔔️ Something a reader changed or could not interpret; `detail` names the layer or mode.

@@ -14,8 +14,7 @@ use fatigue_fire_and_thin_walled_checks::{check_fatigue_and_fire, check_cold_for
 mod shell_and_structure_checks;
 use shell_and_structure_checks::{check_shell_and_member_properties, check_bridge_tower_pile_and_crane};
 
-#[path = "🔭️special-parts-checks/🦀️.rs"]
-mod special_parts_checks;
+use semio_s_artifact_norm_en1993_checks_special_parts::special_parts_checks;
 
 #[path = "🏛️annex-block-checks/🦀️.rs"]
 mod annex_block_checks;

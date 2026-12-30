@@ -1,0 +1,128 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs
+@@ -55,11 +55,12 @@
+     let mut profile = [0.0f64; 24];
+     let mut filled = 0usize;
+     let mut until: Option<usize> = None;
+     let mut approximated: Vec<String> = Vec::new();
++    let mut malformed = items.iter().any(|item| row_text(item).is_none());
+     let close = |periods: &mut Vec<Period>, selectors: &[String], profile: &mut [f64; 24], filled: &mut usize, approximated: &mut Vec<String>| {
+         let Some(period) = periods.last_mut() else { return };
+-        if selectors.is_empty() {
++        if selectors.is_empty() || *filled == 0 {
+             return;
+         }
+         if *filled < 24 {
+             approximated.push(format!("For: {} ends at hour {filled}", selectors.join(" ")));
+@@ -91,8 +92,9 @@
+         }
+         (*profile, *filled) = ([0.0; 24], 0);
+     };
+     for entry in items.iter().filter_map(row_text) {
++        if until.is_some() && ["Through", "For", "Until", "Interpolate"].iter().any(|key| after(&entry, key).is_some()) { malformed = true; until = None; }
+         if let Some(rest) = after(&entry, "Through") {
+             close(&mut periods, &selectors, &mut profile, &mut filled, &mut approximated);
+             selectors.clear();
+             let mut parts = rest.split('/').map(|part| part.trim().parse::<u8>().unwrap_or(0));
+@@ -104,35 +106,51 @@
+             if !entry.to_lowercase().ends_with("no") {
+                 approximated.push("interpolation is not kept".to_string());
+             }
+         } else if let Some(rest) = after(&entry, "Until") {
+-            let mut parts = rest.split(':').map(|part| part.trim().parse::<usize>().unwrap_or(0));
++            let mut parts = rest.split(':').map(|part| part.trim().parse::<usize>().unwrap_or(usize::MAX));
+             let (hour, minute) = (parts.next().unwrap_or(24), parts.next().unwrap_or(0));
++            if hour > 24 || minute > 59 || (hour == 24 && minute != 0) { malformed = true; until = None; continue; }
+             if minute != 0 {
+                 approximated.push(format!("Until: {rest} is rounded to a full hour"));
+             }
+             until = Some((hour + usize::from(minute >= 30)).min(24));
+         } else if let Some(end) = until.take() {
+-            let value = entry.parse::<f64>().unwrap_or_else(|_| {
+-                approximated.push(format!("\"{entry}\" is not a number and reads as 0"));
+-                0.0
+-            });
++            if end <= filled { malformed = true; continue; }
++            let Ok(value) = entry.parse::<f64>() else {
++                approximated.push(format!("\"{entry}\" is not a number"));
++                malformed = true; continue;
++            };
++            if !value.is_finite() { approximated.push(format!("\"{entry}\" is not finite")); malformed = true; continue; }
+             for slot in profile.iter_mut().take(end).skip(filled) {
+                 *slot = value;
+             }
+             filled = filled.max(end);
+         } else {
+-            approximated.push(format!("\"{entry}\" is skipped"));
++            approximated.push(format!("\"{entry}\" is skipped")); malformed = true;
+         }
+     }
+     close(&mut periods, &selectors, &mut profile, &mut filled, &mut approximated);
+     if !approximated.is_empty() {
+         let listed = approximated.join(", ");
+         notices.push(notice("epjson.schedule.approximated", "Schedule:Compact", name, format!("approximated: {listed}"), format!("angenähert: {listed}")));
+     }
++    if malformed || until.is_some() || approximated.iter().any(|entry| entry.ends_with("profile is not kept")) { periods.clear(); }
+     periods
+ }
+ 
++fn usable_periods(periods: &[Period]) -> bool {
++    let mut previous = (0, 0);
++    for period in periods {
++        let (month, day) = period.end;
++        let days = [31u8, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
++        if month == 0 || month > 12 || day == 0 || day > days[usize::from(month - 1)] || period.end <= previous { return false; }
++        if period.week.iter().any(|entry| entry.as_ref().or(period.other.as_ref()).is_none_or(|profile| profile.iter().any(|value| !value.is_finite()))) { return false; }
++        previous = period.end;
++    }
++    previous == (12, 31)
++}
++
+ /// 📅️ Decodes every schedule of the document into the model and returns their names.
+ pub(super) fn decode_schedules(root: &Object, model: &mut Model, notices: &mut Vec<Notice>) -> ScheduleNames {
+     let constants: Vec<(&str, &Object)> = objects(root, "Schedule:Constant").into_iter().filter(|(name, _)| !name.eq_ignore_ascii_case(DUAL_SETPOINT_CONTROL_SCHEDULE)).collect();
+     let compacts = objects(root, "Schedule:Compact");
+@@ -147,18 +165,27 @@
+     let ambiguous = |name: &str| name_counts.get(&name.to_lowercase()).copied().unwrap_or(0) != 1 || schedule_id_from_name(name).is_some_and(|id| id_counts.get(&id.0).copied().unwrap_or(0) != 1);
+     for (kind, name) in &rows { if ambiguous(name) { notices.push(notice("epjson.schedule.ambiguous", kind, name, "The schedule is skipped because its name or numeric identity is ambiguous.", "Der Zeitplan wird übersprungen, weil sein Name oder seine numerische Identität mehrdeutig ist.")); } }
+     let constants: Vec<_> = constants.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
+     let compacts: Vec<_> = compacts.iter().copied().filter(|(name, _)| !ambiguous(name)).collect();
+-    let explicit: std::collections::BTreeSet<u32> = constants.iter().chain(&compacts).filter_map(|(name, _)| schedule_id_from_name(name)).map(|id| id.0).collect();
++    let mut parsed_compacts = Vec::new();
++    for (name, fields) in compacts {
++        let periods = parse_compact(name, fields.get("data").and_then(Value::as_array).map_or::<&[Value], _>(&[], Vec::as_slice), notices);
++        if !usable_periods(&periods) {
++            notices.push(notice("epjson.schedule.invalid-compact", "Schedule:Compact", name, "The schedule has no usable complete yearly profile. The schedule is skipped.", "Der Zeitplan hat kein verwendbares vollständiges Jahresprofil. Der Zeitplan wird übersprungen."));
++            continue;
++        }
++        parsed_compacts.push((name, periods));
++    }
++    let explicit: std::collections::BTreeSet<u32> = constants.iter().map(|(name, _)| *name).chain(parsed_compacts.iter().map(|(name, _)| *name)).filter_map(|name| schedule_id_from_name(name)).map(|id| id.0).collect();
+     let mut minted = 100_000u32;
+     let mut mint = move || {
+         minted += 1;
+         while explicit.contains(&minted) {
+             minted += 1;
+         }
+         ScheduleId(minted)
+     };
+-    for (kind, name) in constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))) {
++    for (kind, name) in constants.iter().map(|(name, _)| ("Schedule:Constant", *name)).chain(parsed_compacts.iter().map(|(name, _)| ("Schedule:Compact", *name))) {
+         let id = schedule_id_from_name(name).unwrap_or_else(|| {
+             let id = mint();
+             notices.push(notice("epjson.schedule.name-not-kept", kind, name, format!("the model names schedules by number; it becomes schedule {}", id.0), format!("das Modell benennt Zeitpläne mit Nummern; er wird Zeitplan {}", id.0)));
+             id
+@@ -168,11 +195,10 @@
+     for (name, fields) in &constants {
+         model.schedules.constants.push(ConstantSchedule { id: names.find(name).expect("accepted schedule was indexed"), value: number_or(fields, "hourly_value", 0.0) });
+     }
+     let mut composed = Vec::new();
+-    for (name, fields) in &compacts {
++    for (name, periods) in &parsed_compacts {
+         let id = names.find(name).expect("accepted schedule was indexed");
+-        let periods = parse_compact(name, fields.get("data").and_then(Value::as_array).map_or::<&[Value], _>(&[], Vec::as_slice), notices);
+         let weeks: Vec<((u8, u8), [[f64; 24]; 7])> = periods.iter().map(|period| (period.end, std::array::from_fn(|slot| period.week[slot].or(period.other).unwrap_or([0.0; 24])))).collect();
+         match weeks.as_slice() {
+             [] => model.schedules.daily.push(day_schedule(id, [0.0; 24])),
+             [(_, week)] if week.iter().all(|day| day == &week[0]) => model.schedules.daily.push(day_schedule(id, week[0])),

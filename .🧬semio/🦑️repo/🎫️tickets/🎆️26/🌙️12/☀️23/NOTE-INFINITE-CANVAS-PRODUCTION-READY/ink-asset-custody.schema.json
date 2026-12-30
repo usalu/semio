@@ -1,0 +1,449 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed Note asset owner and cancellation test vectors",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "maxPageBytes",
+    "owners",
+    "assets",
+    "cases",
+    "destinationBeforeHex",
+    "dataUris"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "maxPageBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65536
+    },
+    "owners": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "controller",
+          "instance",
+          "document",
+          "revision",
+          "generation",
+          "assetKey",
+          "plugin",
+          "window",
+          "surfaceGeneration",
+          "sceneKey",
+          "sceneHost",
+          "componentGeneration"
+        ],
+        "properties": {
+          "controller": {
+            "type": "string",
+            "minLength": 1
+          },
+          "instance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "document": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "generation": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "assetKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "plugin": {
+            "type": "string",
+            "minLength": 1
+          },
+          "window": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sceneKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "sceneHost": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surfaceGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          },
+          "componentGeneration": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]*$"
+          }
+        }
+      }
+    },
+    "assets": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mime",
+          "hex"
+        ],
+        "properties": {
+          "mime": {
+            "type": "string"
+          },
+          "hex": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{2})*$"
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "events",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "BEGIN",
+                    "OPENED",
+                    "READ",
+                    "PAGE",
+                    "PREPARE",
+                    "COMMIT",
+                    "CANCEL",
+                    "REPLACE",
+                    "CLOSE_ACK"
+                  ]
+                },
+                "owner": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^[1-9][0-9]*$"
+                },
+                "receipt": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "extent": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "offset": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                },
+                "max": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "hex": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-f]{2})*$"
+                },
+                "terminal": {
+                  "type": "boolean"
+                },
+                "cleanupOk": {
+                  "type": "boolean"
+                },
+                "maximumBytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]*)$"
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "BEGIN",
+                          "OPENED",
+                          "READ",
+                          "PAGE",
+                          "PREPARE",
+                          "COMMIT",
+                          "CANCEL",
+                          "CLOSE_ACK"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "owner",
+                      "operation",
+                      "receipt"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "OPENED"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "extent"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "READ"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "offset",
+                      "max"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "PAGE"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "offset",
+                      "hex",
+                      "terminal"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "REPLACE"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "owner"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "enum": [
+                          "CLOSE_ACK"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "cleanupOk"
+                    ]
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "type": {
+                        "const": "BEGIN"
+                      }
+                    },
+                    "required": [
+                      "type"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "maximumBytes"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "expect": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "outcome",
+              "committedHex",
+              "sourceClosed",
+              "tempRemaining",
+              "peakBytes",
+              "destinationHex"
+            ],
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "delivered",
+                  "rejected",
+                  "failed",
+                  "cancelled",
+                  "cleanup-failed"
+                ]
+              },
+              "committedHex": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^(?:[0-9a-f]{2})*$"
+                  }
+                ]
+              },
+              "sourceClosed": {
+                "type": "boolean"
+              },
+              "tempRemaining": {
+                "type": "boolean"
+              },
+              "peakBytes": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "destinationHex": {
+                "type": "string",
+                "pattern": "^(?:[0-9a-f]{2})*$"
+              }
+            }
+          },
+          "authority": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "destinationBeforeHex": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{2})*$"
+    },
+    "dataUris": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "uri",
+          "mime",
+          "accepted",
+          "hex"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uri": {
+            "type": "string"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "hex": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^(?:[0-9a-f]{2})*$"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

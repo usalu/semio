@@ -1,0 +1,5 @@
+# 🔐 Host partition identity audit
+
+`pinnedHostIdentityV1` verifies the actual group against its claim, independently verifies the door against its claim, requires the utility kernel, and returns the group digest. Endpoint `validateHostPartitionIdentityV1` checks both claims but compares implementation against the door; comparing implementation against the verified group aligns the contract while retaining both checks and the utility fingerprint.
+
+Pinned `hostReloadIdentityV1` calls `hostImplementationV1` and compares its verified group with the running identity, so it already agrees. `followImplementation` returns early for a partition pin; its door override applies only to the unpinned path. `🏡️resident/🧪️tests/🔖️revision/partition.test.ts` already tests group-based identity and pinned reload. Distinct test incompatibility: `🏡️resident/🧪️tests/🔏️sealed-identity/🔣️.json` expects the door as accepted implementation. Update that oracle to the group, with distinct group and door values and independent mismatch cases. No tests were run or source changed in this audit.

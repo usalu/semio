@@ -1,15 +1,20 @@
 //! 🧮️ VDI 3805 variant matrix: the variants (products) of the selected product family side by side, one row per variant and one column per attribute of the sheet, each with its worst check status as glyph and word; a row selects the variant, the editor adds a variant and removes the selected one.
 
-use super::super::projection::{self, Cell, Family};
+use super::super::projection::{self, Cell, Family, Focus};
+use super::sheets::insert_row;
 use super::super::{Context, DOMAIN, MATRIX};
 use semio_plugin::{BuiltNode, UiAssemblyResult, UiValue};
 use semio_s_artifact_norm_vdi3805_model::text_in;
-use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, picked_ids, status_word, Panel};
+use semio_s_plugin_norm_app_surface::handcrafted_panels::{action_row, info_row, pick_row, status_word, Panel};
 use semio_s_plugin_norm_app_surface::{chrome, ui_value_text};
 use semio_ui_locale::Locale;
 
 fn family_title(family: &Family, locale: Locale) -> String {
     format!("{} {} · {} {}", chrome("Product family", "Produktfamilie", locale), family.group, chrome("Sheet", "Blatt", locale), family.sheet)
+}
+
+fn variants(locale: Locale, family: &Family) -> String {
+    projection::counted(locale, family.members.len(), ("variant", "variants"), ("Variante", "Varianten"))
 }
 
 fn variant_cells(context: &Context<'_, '_>, id: &str) -> Vec<Cell> {
@@ -28,12 +33,12 @@ fn variant_label(context: &Context<'_, '_>, id: &str) -> String {
     if title.is_empty() { id.to_owned() } else { format!("{id} · {title}") }
 }
 
-fn summary(context: &Context<'_, '_>, families: &[Family], family: Option<&Family>) -> String {
+fn summary(context: &Context<'_, '_>, families: &[Family], family: Option<&Family>, focus: &Focus) -> String {
     let locale = context.locale;
+    let offered = projection::counted(locale, families.len(), ("product family", "product families"), ("Produktfamilie", "Produktfamilien"));
     match family {
-        Some(family) if locale == Locale::De => format!("{} Produktfamilien. {}: {} Varianten.", families.len(), family_title(family, locale), family.members.len()),
-        Some(family) => format!("{} product families. {}: {} variants.", families.len(), family_title(family, locale), family.members.len()),
-        None => chrome("The catalogue holds no product family yet.", "Der Katalog enthält noch keine Produktfamilie.", locale),
+        Some(family) => format!("{offered}. {}: {}.", family_title(family, locale), variants(locale, family)),
+        None => format!("{offered}. {}", projection::no_product_text(focus, locale)),
     }
 }
 
@@ -43,12 +48,16 @@ fn header(context: &Context<'_, '_>, family: &Family) -> String {
     format!("{} · {columns} · {}", chrome("Variant", "Variante", locale), chrome("Status", "Status", locale))
 }
 
-fn edit_rows(context: &Context<'_, '_>, selected: Option<&str>, ns: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
+fn edit_rows(context: &Context<'_, '_>, focus: &Focus, ns: &str) -> UiAssemblyResult<Vec<BuiltNode>> {
     let locale = context.locale;
     let controller = context.surface.controller();
-    let mut rows = vec![action_row(controller, &format!("{ns}.add-variant"), &chrome("Add variant", "Variante hinzufügen", locale), None, "insertItem", vec![("path", ui_value_text("catalog.products")?), ("index", UiValue::Number(context.document.catalog.products.len() as f64))])?];
-    if let Some(id) = selected.filter(|id| projection::selector_safe(id)) {
-        rows.push(action_row(controller, &format!("{ns}.remove-variant"), &format!("{}: {id}", chrome("Remove variant", "Variante entfernen", locale)), None, "removeItem", vec![("path", ui_value_text(format!("catalog.products[id={id}]"))?), ("index", UiValue::Number(0.0))])?);
+    let mut rows = Vec::new();
+    if focus.sheet.is_none_or(projection::admits_products) {
+        rows.push(insert_row(context, &format!("{ns}.add-variant"), &chrome("Add variant", "Variante hinzufügen", locale), focus.sheet)?);
+    }
+    if let Some(product) = focus.product.as_deref().and_then(|id| projection::product(context.document, id)) {
+        let id = &product.id;
+        rows.push(action_row(controller, &format!("{ns}.remove-variant"), &format!("{}: {id}", chrome("Remove variant", "Variante entfernen", locale)), None, "removeItem", vec![("path", ui_value_text(context.document.catalog.product_path(product))?), ("index", UiValue::Number(0.0))])?);
     }
     Ok(rows)
 }
@@ -57,18 +66,21 @@ fn edit_rows(context: &Context<'_, '_>, selected: Option<&str>, ns: &str) -> UiA
 pub fn render(context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     let ns = context.surface.body_key(MATRIX);
     let locale = context.locale;
-    let focus = projection::focus(context.document, &picked_ids(context.picked));
+    let focus = projection::focus(context.document, context.picked);
     let families = projection::families(context.document);
     let family = focus.product.as_deref().and_then(|id| projection::family_of(context.document, id));
     let heading = chrome("Text alternative", "Textalternative", locale);
-    let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.text"), &heading, true, vec![info_row(&format!("{ns}.text.summary"), &summary(context, &families, family.as_ref()), None)?])?;
+    let mut panel = Panel::new(&ns, context.windows, context.surface.controller(), DOMAIN)?.fixed(&format!("{ns}.text"), &heading, true, vec![info_row(&format!("{ns}.text.summary"), &summary(context, &families, family.as_ref(), &focus), None)?])?;
     if context.surface.editable() {
-        panel = panel.fixed(&format!("{ns}.edit"), &chrome("Edit variants", "Varianten bearbeiten", locale), true, edit_rows(context, focus.product.as_deref(), &format!("{ns}.edit"))?)?;
+        let rows = edit_rows(context, &focus, &format!("{ns}.edit"))?;
+        if !rows.is_empty() {
+            panel = panel.fixed(&format!("{ns}.edit"), &chrome("Edit variants", "Varianten bearbeiten", locale), true, rows)?;
+        }
     }
     panel = panel.windowed(&format!("{ns}.families"), &chrome("Product families", "Produktfamilien", locale), true, &families, &chrome("No product families.", "Keine Produktfamilien.", locale), |entry| {
         let selected = family.as_ref() == Some(entry);
         let first = entry.members.first().map_or("", String::as_str);
-        pick_row(semio_s_artifact_norm_vdi3805_scene::PRODUCTS, first, &family_title(entry, locale), Some(format!("{} {}", entry.members.len(), chrome("variants", "Varianten", locale))), selected)
+        pick_row(semio_s_artifact_norm_vdi3805_scene::PRODUCTS, first, &family_title(entry, locale), Some(variants(locale, entry)), selected)
     })?;
     let members = family.as_ref().map(|family| family.members.clone()).unwrap_or_default();
     let columns = family.as_ref().map(|family| header(context, family));

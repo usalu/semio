@@ -1,0 +1,11 @@
+# DIN 16798 Scene Design Basis
+
+Base checkout 0f69aa7494118ad998a39ca11a2016a45a13d38e1738dc9755dd85e5b78071ba failed with three missing Part 1 scene calls. The ventilation diagram now calls the same required_outdoor_air_for_method owner and category-specific CO2 gradient as the zone report. It skips categories for a returned basis gap and retains the hygienic limit. In particular, the German dwelling basis is explicitly unverified by the current inference owner, so the existing scene test now checks that no numerical category bar is fabricated.
+
+SQLite CO2 and source-owner law was red in 20261221T053614298Z-67926-wyoaz5 and green in 20261221T053718822Z-70726-831nn2; the final ventilation source parsed with pinned rustfmt in 20261221T053718302Z-70725-fi474m. Provenance separately aligned the temperature consumer and the adjacent test; both production owners and the coordinated test file were read in 20261221T053809675Z-73299-za86m2. Native compiler evidence remains pending.
+
+A fresh normal Base build/Describe was submitted as session 11607 with local qualified unit cache and remote cache disabled. Its held source and actual result remain to be verified.
+
+Base 11607 sealed checkout 4e4faecd8604f1cab10bdb44297f4d6ae555a025ff45bfa53fc0339985b2c0e3 with the complete fixes physically verified in 20261221T054654169Z-97661-6tc6uj. Its local-qualified cache run reached 203 units in 804 seconds with no reported hits; preceding cache-off reached 840 units in 1,913 seconds. On the coordinator's instruction, only its own coordinator was interrupted and session 11607 settled exit 130. The ticket helper gained a closed, exact full-digest option through the existing verified checkout owner, with mutual-exclusion guard; TypeScript parse and selection law passed 20261221T060441820Z-41038-45wl5m. Cache-off one-pool replay session 70116 is pending, retaining normal admission and Describe verification.
+
+For the verified replay the helper now runs the same complete repair and manifest guards on the retained checkout itself; the normal fresh-capture live and staged checks remain in place. Direct execution of both guards against the 4e4f root, TypeScript parsing, and routing checks passed 20261221T060611656Z-45300-589gf4.

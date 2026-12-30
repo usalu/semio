@@ -119,7 +119,21 @@ fn the_member_ratios_follow_the_demands_of_both_mechanisms() {
     a.shear_force_demand_n = 1.0e5;
     let both = member_ratios(&a, AnnexChoice::De);
     let shear = both.shear.expect("brittle ratio");
-    near(shear, 1.0e5 / both.shear_capacity_n);
+    assert!(both.shear_demand.from_hinge(), "θ_Ed 0.02 exceeds θ_y 0.005");
+    let hinge = both.shear_demand.governing_n();
+    assert!((hinge - 181_541.0).abs() <= 5.0e-3 * hinge, "M_u/L_V of the independent section integration: {hinge}");
+    near(shear, hinge / both.shear_capacity_n);
+    a.chord_rotation_demand_rad = 0.004;
+    near(member_ratios(&a, AnnexChoice::De).shear_demand.governing_n(), 1.0e5);
+    (a.chord_rotation_demand_rad, a.shear_force_demand_n) = (0.02, -3.0e5);
+    near(member_ratios(&a, AnnexChoice::De).shear_demand.governing_n(), 3.0e5);
+    (a.knowledge_level, a.shear_force_demand_n) = (KnowledgeLevel::Kl1, 1.0e5);
+    let upper = member_ratios(&a, AnnexChoice::De).shear_demand.governing_n();
+    assert!((upper - 232_486.0).abs() <= 5.0e-3 * upper, "the strengths times CF = 1.35: {upper}");
+    a.analysis_method = semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Pushover;
+    near(member_ratios(&a, AnnexChoice::De).shear_demand.governing_n(), hinge);
+    (a.knowledge_level, a.shear_force_demand_n) = (KnowledgeLevel::Kl3, 1.0e5);
+    let both = member_ratios(&a, AnnexChoice::De);
     near(both.governing().expect("governing"), both.chord.expect("ductile ratio").max(shear));
 }
 

@@ -1,0 +1,47 @@
+[
+  {
+    "label": "ordinary selection",
+    "project": "@semio-tech/framework-os-dev",
+    "target": "build-local-site-stdio-dwg-ac1024-react-release",
+    "configuration": null,
+    "siteGrant": null,
+    "flowGrant": null,
+    "route": "ordinary"
+  },
+  {
+    "label": "retained flow grant",
+    "project": "example",
+    "target": "flow",
+    "configuration": "release",
+    "siteGrant": "@semio-tech/framework-os-dev:build-local-site-stdio-dwg-ac1024-react-release",
+    "flowGrant": "example:flow",
+    "route": "flow"
+  },
+  {
+    "label": "exact retained site target",
+    "project": "@semio-tech/framework-os-dev",
+    "target": "build-local-site-stdio-dwg-ac1024-react-release",
+    "configuration": "release",
+    "siteGrant": "@semio-tech/framework-os-dev:build-local-site-stdio-dwg-ac1024-react-release",
+    "flowGrant": null,
+    "route": "site"
+  },
+  {
+    "label": "different prerequisite target",
+    "project": "@semio-tech/framework-os-dev",
+    "target": "build-static-font",
+    "configuration": "release",
+    "siteGrant": "@semio-tech/framework-os-dev:build-local-site-stdio-dwg-ac1024-react-release",
+    "flowGrant": null,
+    "route": "refused"
+  },
+  {
+    "label": "wrong site configuration",
+    "project": "@semio-tech/framework-os-dev",
+    "target": "build-local-site-stdio-dwg-ac1024-react-release",
+    "configuration": "prototype",
+    "siteGrant": "@semio-tech/framework-os-dev:build-local-site-stdio-dwg-ac1024-react-release",
+    "flowGrant": null,
+    "route": "refused"
+  }
+]

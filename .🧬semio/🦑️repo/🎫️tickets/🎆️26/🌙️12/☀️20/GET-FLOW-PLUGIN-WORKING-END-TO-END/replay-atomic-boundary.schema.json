@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.ticket.replay-atomic-boundary/v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "cases", "ordinary"],
+  "properties": {
+    "schema": { "const": "semio.ticket.replay-atomic-boundary/v1" },
+    "ordinary": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "change", "valid"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "change": { "enum": ["none", "drop-last", "empty", "trailing"] },
+          "valid": { "type": "boolean" }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "arrival", "fault", "outcome", "arrivalRoster"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "arrival": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "type": "integer", "minimum": 0, "maximum": 1 } },
+          "fault": { "enum": ["none", "foreign-document", "foreign-actor", "foreign-generation", "foreign-digest", "truncated-part", "retire-before", "retire-during-seal"] },
+          "outcome": { "enum": ["complete", "pending", "rejected"] },
+          "arrivalRoster": { "enum": ["canonical", "noncanonical", "incomplete"] }
+        }
+      }
+    }
+  }
+}

@@ -31,6 +31,7 @@
     },
     "newColumnMomentResistance": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column plastic moment M_c,pl,Rd",

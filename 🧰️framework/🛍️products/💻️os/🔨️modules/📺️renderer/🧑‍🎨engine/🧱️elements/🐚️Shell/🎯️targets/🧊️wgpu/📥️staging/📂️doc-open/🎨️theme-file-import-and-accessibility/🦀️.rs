@@ -23,9 +23,7 @@ mod kept_file_open;
 pub use kept_file_open::KeptFileRequest;
 #[cfg(not(target_arch = "wasm32"))]
 pub use kept_file_open::{KeptFileContinuation, NativeKeptArchive, kept_file_continuation_is_current};
-#[path = "🧭️natural-route.rs"]
-mod natural_route;
-pub use natural_route::{browser_natural_format, route_browser_file, BrowserCatalog, BrowserOpenRouting, BrowserPickedFile, RangeCache};
+pub use semio_renderer_wgpu_picked_file_routing::{browser_natural_format, route_browser_file, BrowserCatalog, BrowserOpenRouting, BrowserPickedFile, RangeCache};
 #[cfg(target_arch = "wasm32")]
 #[path = "🌐️open.rs"]
 mod browser_file_open;
@@ -79,6 +77,7 @@ pub fn import_transfer_notice(notice: &str, file: &str, maximum_bytes: Option<u3
         "import-cancelled" => ("Import of “{file}” cancelled.", "Import von „{file}“ abgebrochen."),
         "import-unconfirmed" => ("The outcome of importing “{file}” could not be confirmed.", "Das Ergebnis des Imports von „{file}“ konnte nicht bestätigt werden."),
         "import-size-limit" => ("“{file}” exceeds the {limit} limit for this import.", "„{file}“ überschreitet die Grenze von {limit} für diesen Import."),
+        "import-svg-unsupported" => ("“{file}” uses SVG features this import cannot safely render. Use simple shapes without external resources.", "„{file}“ verwendet SVG-Funktionen, die dieser Import nicht sicher darstellen kann. Verwende einfache Formen ohne externe Ressourcen."),
         _ => ("“{file}” could not be opened as a document.", "„{file}“ konnte nicht als Dokument geöffnet werden."),
     };
     let limit = maximum_bytes.map(byte_limit_text).unwrap_or_default();
@@ -287,6 +286,39 @@ pub fn read_picked_file(path: &std::path::Path, max_file_bytes: Option<u32>) -> 
     if bytes.len() as u64 > limit { Err("import-size-limit") } else { Ok(bytes) }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+fn read_native_bounded(mut reader: impl std::io::Read, maximum: Option<u32>, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, &'static str> {
+    let mut bytes = Vec::new();
+    let mut chunk = [0u8; 64 * 1024];
+    loop {
+        if cancelled() { return Err("import-cancelled"); }
+        let budget = maximum.map_or(chunk.len(), |maximum| (u64::from(maximum).saturating_sub(bytes.len() as u64) + 1).min(chunk.len() as u64) as usize);
+        let count = match reader.read(&mut chunk[..budget]) {
+            Ok(count) => count,
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err("import-failed"),
+        };
+        if cancelled() { return Err("import-cancelled"); }
+        if count == 0 { return Ok(bytes); }
+        let length = bytes.len().checked_add(count).ok_or("import-size-limit")?;
+        if maximum.is_some_and(|maximum| length as u64 > u64::from(maximum)) { return Err("import-size-limit"); }
+        bytes.try_reserve(count).map_err(|_| "import-failed")?;
+        bytes.extend_from_slice(&chunk[..count]);
+    }
+}
+
+/// 🛡️ Reads only the selected path while its original pick remains live.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_picked_file_guarded(path: &std::path::Path, maximum: Option<u32>, cancelled: &dyn Fn() -> bool) -> Result<Vec<u8>, &'static str> {
+    if cancelled() { return Err("import-cancelled"); }
+    let file = std::fs::File::open(path).map_err(|_| "import-failed")?;
+    if cancelled() { return Err("import-cancelled"); }
+    if let Some(maximum) = maximum {
+        if file.metadata().map_err(|_| "import-failed")?.len() > u64::from(maximum) { return Err("import-size-limit"); }
+    }
+    read_native_bounded(file, maximum, cancelled)
+}
+
 /// 📤️ Opens the native file picker; one entry per selected file in selection order, or the refusal (`import-size-limit` for a file above `max_file_bytes`, `import-failed` for an unreadable one) that a person is told about.
 #[cfg(not(target_arch = "wasm32"))]
 pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
@@ -304,11 +336,17 @@ pub(crate) async fn native_pick_paths(accept: &str, multiple: bool) -> (Vec<std:
 /// 📤️ Reads picked or dropped files; one entry per file in order, or the refusal a person is told about.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn read_file_open_answer(paths: Vec<std::path::PathBuf>, extension: Option<&str>, read_as: Option<&str>, max_file_bytes: Option<u32>) -> FileOpenAnswer {
+    read_file_open_answer_guarded(paths, extension, read_as, max_file_bytes, &|| false)
+}
+
+/// 🛡️ Reads each selected file only while its picker witness remains live.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn read_file_open_answer_guarded(paths: Vec<std::path::PathBuf>, extension: Option<&str>, read_as: Option<&str>, max_file_bytes: Option<u32>, cancelled: &dyn Fn() -> bool) -> FileOpenAnswer {
     let mut answer = FileOpenAnswer::default();
     for path in paths {
         let name = path.file_name().map(|name| name.to_string_lossy().to_string()).unwrap_or_default();
         let refuse = |notice: &'static str| FileOpenRefusal { notice, file: name.clone(), maximum_bytes: max_file_bytes };
-        let bytes = match read_picked_file(&path, max_file_bytes) {
+        let bytes = match read_picked_file_guarded(&path, max_file_bytes, cancelled) {
             Ok(bytes) => bytes,
             Err(notice) => {
                 answer.opened.clear();
@@ -337,7 +375,13 @@ pub fn read_file_open_answer(paths: Vec<std::path::PathBuf>, extension: Option<&
 /// 📤️ Opens the browser file picker through the page-owned door; one entry per selected file in selection order, EMPTY on cancel, or the refusal the page names (`{"refusal":{"notice","file"}}`) for a file above `max_file_bytes`; any other failure is an `import-failed` refusal, never a silent cancel.
 #[cfg(target_arch = "wasm32")]
 pub async fn request_file_open_answer(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>) -> FileOpenAnswer {
-    file_open_answer(serde_json::json!({ "op": "request-file-open", "accept": accept, "readAs": read_as, "multiple": multiple, "maxFileBytes": max_file_bytes }), accept).await
+    request_file_open_answer_with_vector(accept, read_as, multiple, max_file_bytes, None).await
+}
+
+/// 🖋️ Opens an action-scoped vector-picture picker through the same page door.
+#[cfg(target_arch = "wasm32")]
+pub async fn request_file_open_answer_with_vector(accept: &str, read_as: Option<&str>, multiple: bool, max_file_bytes: Option<u32>, vector_picture_maximum_pixels: Option<u32>) -> FileOpenAnswer {
+    file_open_answer(serde_json::json!({ "op": "request-file-open", "accept": accept, "readAs": read_as, "multiple": multiple, "maxFileBytes": max_file_bytes, "vectorPictureMaxPixels": vector_picture_maximum_pixels }), accept).await
 }
 
 /// 📤️ Selects browser files during the gesture while leaving their bytes unread.
@@ -352,8 +396,8 @@ pub async fn select_held_files(accept: &str, multiple: bool) -> Result<Vec<(u32,
 
 /// 🛬️ Reads a dropped file the page holds, with the answers of the picker; the page lets go of the file.
 #[cfg(target_arch = "wasm32")]
-pub async fn read_dropped_file_answer(token: u32, name: &str, read_as: &str, max_file_bytes: u32) -> FileOpenAnswer {
-    file_open_answer(serde_json::json!({ "op": "import-held-file", "token": token, "readAs": read_as, "maxFileBytes": max_file_bytes }), name).await
+pub async fn read_dropped_file_answer(token: u32, name: &str, accept: &str, read_as: &str, max_file_bytes: u32, vector_picture_maximum_pixels: Option<u32>) -> FileOpenAnswer {
+    file_open_answer(serde_json::json!({ "op": "import-held-file", "token": token, "accept": accept, "readAs": read_as, "maxFileBytes": max_file_bytes, "vectorPictureMaxPixels": vector_picture_maximum_pixels }), name).await
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -392,7 +436,7 @@ pub fn parse_file_open_answer(answer: &str) -> Result<FileOpenAnswer, String> {
     match serde_json::from_str::<Answer>(answer).map_err(|error| error.to_string())? {
         Answer::Picked(files) => Ok(FileOpenAnswer { opened: files.into_iter().map(|file| OpenedFile { name: file.name, contents: file.contents }).collect(), refusal: None }),
         Answer::Refused { refusal } => {
-            let notice = if refusal.notice == "import-size-limit" { "import-size-limit" } else { "import-failed" };
+            let notice = match refusal.notice.as_str() { "import-size-limit" => "import-size-limit", "import-svg-unsupported" => "import-svg-unsupported", _ => "import-failed" };
             Ok(FileOpenAnswer { opened: Vec::new(), refusal: Some(FileOpenRefusal { notice, file: refusal.file, maximum_bytes: refusal.maximum_bytes }) })
         }
     }
@@ -473,4 +517,22 @@ pub fn icon_import_value(name: &str, data_url: &str) -> Option<String> {
         _ => return None,
     };
     Some(format!("data:{mime};base64,{payload}").trim().to_string())
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod native_guarded_read_tests {
+    use super::*;
+    use std::{cell::Cell, io::Cursor};
+
+    #[test]
+    fn bounded_reads_obey_neutral_size_and_revocation_cases() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️native-guarded-read.json")).unwrap();
+        let data = vec![37; fixture["bytes"].as_u64().unwrap() as usize];
+        let exact = fixture["bytes"].as_u64().unwrap() as u32;
+        assert_eq!(read_native_bounded(Cursor::new(&data), Some(exact), &|| false).unwrap(), data);
+        assert_eq!(read_native_bounded(Cursor::new(&data), Some(exact - 1), &|| false).unwrap_err(), "import-size-limit");
+        let calls = Cell::new(0);
+        let cancelled = || { calls.set(calls.get() + 1); calls.get() > fixture["cancelAfterChecks"].as_u64().unwrap() as usize };
+        assert_eq!(read_native_bounded(Cursor::new(&data), Some(exact), &cancelled).unwrap_err(), "import-cancelled");
+    }
 }

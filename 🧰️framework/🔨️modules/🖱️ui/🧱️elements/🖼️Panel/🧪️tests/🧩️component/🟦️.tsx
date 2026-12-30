@@ -3,6 +3,7 @@ import { act, fireEvent, render } from "@testing-library/react";
 import * as React from "react";
 import { describe, expect, it } from "vitest";
 import { liveTreePanelDefinition, PanelChromeTabBar, PanelTreeUnitsPane } from "@semio-tech/ui-react";
+import { TREE_SEARCH_MIN_ROWS } from "../../../🌳️Tree/🔎️search/🟦️.ts";
 import focusCases from "./open.json";
 import { createMemoryStoragePort } from "../../../../🔨️modules/🗄️storage-port/🟦️.ts";
 import { publishShellNavbarLeadingEndPx, useShellChromePanelBoxes } from "../../../../🔨️modules/🛟️chrome-safe-area/🟦️.tsx";
@@ -134,7 +135,8 @@ describe("🫧️ strip-only chrome-hosted panel", () => {
 
 // #region 🦶️HostedBandRow
 describe("🦶️ chrome-hosted panel band row", () => {
-  const nested = [{ kind: "branch", id: "command", icon: Layers, name: "Command", order: 0, children: [{ kind: "leaf", id: "document", icon: Layers, name: "Document", order: 0, trees: [] }, { kind: "leaf", id: "transfer", icon: Layers, name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
+  const items = Array.from({ length: TREE_SEARCH_MIN_ROWS }, (_, index) => ({ id: String(index), label: String(index) }));
+  const nested = [{ kind: "branch", id: "command", icon: Layers, name: "Command", order: 0, children: [singleTreeLeaf({ id: "document", icon: Layers, name: "Document", order: 0, tree: { sections: [{ id: "documents", label: "Documents", items }] } }), { kind: "leaf", id: "transfer", icon: Layers, name: "Transfer", order: 1, trees: [] }] }] as unknown as React.ComponentProps<typeof Panel>["tabs"];
 
   const focusActivations = (["chrome", "panel"] as const).flatMap(host => focusCases.map(({ detail, focus }) => ({ host, detail, focus })));
   it.each(focusActivations)("routes focus to $focus from the folded $host tab", ({ host, detail, focus }) => {
@@ -163,6 +165,7 @@ describe("🦶️ chrome-hosted panel band row", () => {
       expect(content).toBeTruthy();
       expect(content.contains(document.activeElement)).toBe(focus === "search");
       if (focus === "search") {
+        expect(document.activeElement).toBe(content.querySelector('[role="searchbox"]'));
         fireEvent.keyDown(document.activeElement!, { key: "Escape" });
         const restored = root.querySelector(folded + ' button[data-tab-id="command"]');
         expect(restored).toBeTruthy();

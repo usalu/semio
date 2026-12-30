@@ -1,0 +1,108 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
+index dc947cb..8d64fe3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
+@@ -1,6 +1,6 @@
+ //! 📂️ Issues the PDF retained PickImage from its original command snapshot and authority.
+ 
+-use super::{check_image_placement, revision_bytes, ImagePlacement, PngTarget, IMPORT, INSERT_OPERATOR, PdfMutation, PdfSnapshot};
++use super::{check_image_placement, revision_bytes, ImagePlacement, PngTarget, IMAGE_ACCEPT, IMPORT, INSERT_OPERATOR, PdfMutation, PdfSnapshot};
+ use semio_plugin::__value::retained_clone::RetainedCloneProgress;
+ use semio_plugin::original_media::{OriginalMediaLoan, RawMediaIntent, ORIGINAL_MEDIA_COMMAND_KIND, issue::issue_args};
+ use semio_plugin::__job::{OriginalTurnFailure, StepContext};
+@@ -58,7 +58,7 @@ where
+         }
+         let args = issue_args(original.as_ref().expect("admitted PDF placement has a typed intent"), cx)?
+             .ok_or_else(|| Fault::from("PDF picker exhausted its reserved emission grant"))?;
+-        let accepted = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif".to_owned();
++        let accepted = IMAGE_ACCEPT.to_owned();
+         let import_action = IMPORT.to_owned();
+         let lexical = accepted.capacity() + import_action.capacity();
+         let emit = Emit::effect(Effect::RequestFileOpen {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+index e531ddd..83e2e6c 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+@@ -5,6 +5,8 @@ use super::{ImagePlacement, JPEG_PREFIX, MAX_DATA_URL, PNG_PREFIX};
+ use semio_plugin::Fault;
+ use semio_plugin::__value::DslValue;
+ 
++/// 🖼️ The one declaration of the image files the editor takes: the picker offers them and the page accepts them dropped or pasted.
++pub const IMAGE_ACCEPT: &str = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif";
+ pub const IMPORT: &str = "import-local-image";
+ pub const INSERT: &str = "insert-image";
+ pub const REPLACE: &str = "replace-image";
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+index bec5a82..1c93687 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -467,3 +467,27 @@ fn a_press_takes_the_whole_block_and_a_line_once_entered() {
+     assert_eq!(press(&snapshot, &[ids[3].clone()], &pointer).gesture.unwrap().ids, [ids[0].clone()]);
+     assert_eq!(manipulation_layers(&snapshot, &ids, None, "").len(), 1, "one frame around the block");
+ }
++
++/// 🛬️ LAW: the page window declares every shown page as a place for images, mapped as a click on it is, and a read-only view declares none.
++#[test]
++fn the_page_window_declares_every_shown_page_as_a_place_for_images() {
++    let mut snapshot = blank();
++    let mut turned = PdfPage::new(200.0, 300.0);
++    (turned.rotate, turned.user_unit, turned.crop_box) = (90, Some(2.0), Some([10.0, 20.0, 110.0, 220.0]));
++    snapshot.pages.push(turned);
++    let view = ViewState { page: 1, ..Default::default() };
++    let layer = media_intake_layer(&snapshot, 0..2, &view).unwrap();
++    assert_eq!((layer["role"].as_str(), layer["mediaIntake"]["accept"].as_str()), (Some("meta"), Some("image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif")));
++    let regions = layer["mediaIntake"]["regions"].as_array().unwrap();
++    assert_eq!(regions.len(), 2);
++    for (index, (region, viewport)) in regions.iter().zip(page_viewports(&snapshot)).enumerate() {
++        let [left, top, width, height] = four(&region["rect"]);
++        assert_eq!([left, top, width, height], viewport.clip_rect());
++        let (x, y) = (left + width / 3.0, top + height / 4.0);
++        let map: Vec<f64> = region["point"].as_array().unwrap().iter().filter_map(Value::as_f64).collect();
++        let expected = viewport.user_point(x, y);
++        assert!((map[0] * x + map[2] * y + map[4] - expected.0).abs() < 1e-6 && (map[1] * x + map[3] * y + map[5] - expected.1).abs() < 1e-6, "{region}");
++        assert_eq!((region["current"].as_bool(), region["args"]["page"].as_u64(), region["action"].as_str(), region["delivers"].as_str()), (Some(index == 1), Some(index as u64 + 1), Some("insert-image"), Some("import-local-image")));
++    }
++    assert!(media_intake_layer(&snapshot, 0..2, &ViewState { fixed: true, ..view }).is_none());
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+index db2fb7c..ede5516 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -483,12 +483,25 @@ pub fn render_inspector(
+ }
+ 
+ //#region 🔭️ViewGlue
++/// 🛬️ The meta layer that declares the `shown` pages as places for dropped or pasted images: each page's rectangle, the insert call and the map from a canvas point to its page coordinates; `None` while the view is read-only.
++pub fn media_intake_layer(snapshot: &PdfSnapshot, shown: std::ops::Range<usize>, view: &ViewState) -> Option<Value> {
++    (!view.fixed).then(|| {
++        let regions: Vec<Value> = page_viewports(snapshot).enumerate().skip(shown.start).take(shown.len()).map(|(index, viewport)| {
++            let (origin, across, down) = (viewport.user_point(0.0, 0.0), viewport.user_point(1.0, 0.0), viewport.user_point(0.0, 1.0));
++            json!({ "rect": viewport.clip_rect(), "current": index == view.page, "action": INSERT, "delivers": IMPORT, "args": { "page": page_number(index), "width": 0.0, "height": 0.0 }, "point": [across.0 - origin.0, across.1 - origin.1, down.0 - origin.0, down.1 - origin.1, origin.0, origin.1] })
++        }).collect();
++        json!({ "id": "media-intake", "role": "meta", "mediaIntake": { "accept": IMAGE_ACCEPT, "regions": regions } })
++    })
++}
++
+ /// 🖼️ Paints the page window through the ephemeral local view with `overlay` layers on top.
+ pub fn render_view(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let labels = pdf_editor_labels(locale);
+     let paint = canvas_paint_layers(snapshot, shown_pages(snapshot, view), selected.iter().map(String::as_str), locale, &view.layers);
+     let description = paint.description(locale);
+-    let mut scene = scene_for_view(snapshot, paint.layers, view, viewport, overlay);
++    let mut layers = paint.layers;
++    layers.extend(media_intake_layer(snapshot, shown_pages(snapshot, view), view));
++    let mut scene = scene_for_view(snapshot, layers, view, viewport, overlay);
+     scene.overlay_layers_json = interaction_overlay(snapshot, selected, view, locale);
+     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene, labels.canvas_name.as_str(), Some(description.as_str()))
+ }
+@@ -553,7 +566,9 @@ pub fn render_view_retaining(min_bytes: usize, snapshot: &PdfSnapshot, selected:
+                 let description = paint.description(locale);
+                 std::rc::Rc::new(PaintedCanvas { snapshot: snapshot.clone(), shown, selected: selected.to_vec(), locale, layers: paint.layers, description })
+             });
+-            let scene = scene_for_view(snapshot, painted.layers.clone(), view, viewport, overlay.clone());
++            let mut layers = painted.layers.clone();
++            layers.extend(media_intake_layer(snapshot, painted.shown.clone(), view));
++            let scene = scene_for_view(snapshot, layers, view, viewport, overlay.clone());
+             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+             let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
+             PAGED_CANVAS.with(|slot| *slot.borrow_mut() = memo);

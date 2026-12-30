@@ -1,0 +1,40 @@
+{
+  "base": "🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev",
+  "cases": [
+    {
+      "case": "actual frozen library import",
+      "module": "../../🗂️local-documents/🚧️library-mode/🟦️.ts",
+      "importer": "../📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx",
+      "relative": true,
+      "folder": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗂️local-documents/🚧️library-mode"
+    },
+    {
+      "case": "resolved module export",
+      "module": "@ROOT@/framework/ui/Button.ts",
+      "importer": "../shell.ts",
+      "relative": false,
+      "folder": "framework/ui"
+    },
+    {
+      "case": "resolved path relative to build root",
+      "module": "../renderer/ui/Button.ts",
+      "importer": "../other/feature.ts",
+      "relative": false,
+      "folder": "🧰️framework/🛍️products/💻️os/🔨️modules/renderer/ui"
+    },
+    {
+      "case": "refuse an outside path",
+      "module": "@ROOT@/../external/Button.ts",
+      "importer": "../shell.ts",
+      "relative": true,
+      "folder": null
+    },
+    {
+      "case": "refuse broad root recovery",
+      "module": "@ROOT@/Button.ts",
+      "importer": "../shell.ts",
+      "relative": true,
+      "folder": null
+    }
+  ]
+}

@@ -552,6 +552,15 @@ async fn native_catalog_forms_cover_the_complete_mutation_vocabulary() {
         let command = crate::editor_commands::args_bridge::command_from_action(&action.id, None).unwrap();
         assert_eq!(command.action_id(), action.id);
     }
+    let descriptor = descriptors.iter().find(|descriptor| descriptor.semantic_kind == "configure-air-system").unwrap();
+    let action = actions.iter().find(|action| action.id == descriptor.aggregate_variant).unwrap();
+    use semio_ui_locale::{Locale, Terminology};
+    assert_eq!(action.label.resolve(Terminology::Native, Locale::En), "Configure central air");
+    assert_eq!(action.label.resolve(Terminology::Native, Locale::De), "Zentrale Lüftung konfigurieren");
+    let fields = action.args.iter().map(|field| field.id.as_str()).collect::<Vec<_>>();
+    for field in ["airLoopId", "design", "index"] {
+        assert!(fields.contains(&field), "missing central-air input {field}");
+    }
 }
 
 /// ❄️ Ideal loads retain native unlimited capacity and editable supply/outdoor-air controls.

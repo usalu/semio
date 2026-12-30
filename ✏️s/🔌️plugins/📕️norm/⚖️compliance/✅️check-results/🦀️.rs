@@ -4,8 +4,9 @@ use super::*;
 
 // #region 🔖️Check
 /// ✅️ Outcome of a single norm compliance check.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub enum CheckStatus {
     Pass,
     Warning,
@@ -13,6 +14,77 @@ pub enum CheckStatus {
     NotApplicable,
     UnverifiedBasis,
     Info,
+}
+
+/// 📖️ The schema of the verdict order: its `enum` names the statuses from most to least severe.
+const VERDICT_ORDER: &str = include_str!("../🚦️verdict-order/🧬️schema/🔣️.json");
+
+/// 🔢️ The rank of the status called `name` in [`VERDICT_ORDER`], read at compile time: the higher, the more severe.
+const fn severity_of(name: &str) -> u8 {
+    let (schema, name, key) = (VERDICT_ORDER.as_bytes(), name.as_bytes(), b"\"enum\"");
+    let (mut at, mut matched) = (0, 0);
+    while matched < key.len() {
+        matched = if schema[at] == key[matched] { matched + 1 } else if schema[at] == key[0] { 1 } else { 0 };
+        at += 1;
+    }
+    let (mut count, mut found) = (0u8, u8::MAX);
+    while schema[at] != b']' {
+        if schema[at] == b'"' {
+            at += 1;
+            let mut length = 0;
+            while schema[at + length] != b'"' {
+                length += 1;
+            }
+            let mut same = 0;
+            while same < length && same < name.len() && schema[at + same] == name[same] {
+                same += 1;
+            }
+            if same == length && same == name.len() {
+                found = count;
+            }
+            count += 1;
+            at += length;
+        }
+        at += 1;
+    }
+    assert!(found != u8::MAX, "the verdict order misses a check status");
+    count - 1 - found
+}
+
+impl CheckStatus {
+    /// 🗣️ The word of this status in English and German, the one table every surface shows.
+    pub const fn words(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Pass => ("Pass", "Erfüllt"),
+            Self::Warning => ("Warning", "Warnung"),
+            Self::Fail => ("Fail", "Nicht erfüllt"),
+            Self::NotApplicable => ("Not applicable", "Nicht anwendbar"),
+            Self::UnverifiedBasis => ("Unverified basis", "Ungeprüfte Grundlage"),
+            Self::Info => ("Info", "Hinweis"),
+        }
+    }
+
+    /// 🚦️ The rank of this status in the verdict order: a group of checks shows the status of its highest ranked member.
+    pub const fn severity(self) -> u8 {
+        match self {
+            Self::Pass => const { severity_of("pass") },
+            Self::Warning => const { severity_of("warning") },
+            Self::Fail => const { severity_of("fail") },
+            Self::NotApplicable => const { severity_of("notApplicable") },
+            Self::UnverifiedBasis => const { severity_of("unverifiedBasis") },
+            Self::Info => const { severity_of("info") },
+        }
+    }
+}
+
+/// 👑️ The check that stands for a group: the most severe status, then the highest utilisation, then the first given.
+pub fn governing_check<'a>(checks: impl IntoIterator<Item = &'a CheckResult>) -> Option<&'a CheckResult> {
+    checks.into_iter().reduce(|best, check| if check.verdict_cmp(best).is_gt() { check } else { best })
+}
+
+/// 📶️ The utilisation a group reports: that of the governing check among those that have a ratio, `None` when none has one. The status of the group stays the one of [`governing_check`].
+pub fn reported_utilisation<'a>(checks: impl IntoIterator<Item = &'a CheckResult>) -> Option<f64> {
+    governing_check(checks.into_iter().filter(|check| check.rated_utilisation().is_some())).and_then(CheckResult::rated_utilisation)
 }
 
 /// 🧮️ Utilisation reported for a demand against a vanishing or non-finite capacity; keeps wire JSON finite.
@@ -24,6 +96,27 @@ pub const UTILIZATION_TOLERANCE: f64 = 1.0e-9;
 /// 🎯️ The one shared limit rule: a utilisation within the relative [`UTILIZATION_TOLERANCE`] of 1 is still within its limit.
 pub fn within_limit(utilization: f64) -> bool {
     utilization <= 1.0 + UTILIZATION_TOLERANCE
+}
+
+/// 📶️ The percentage of a utilisation just above its limit with one decimal, rounded up (`100.4`), so that no text shows a failed limit as 100 %; `None` for every other value.
+pub fn just_over_percent(utilization: f64) -> Option<String> {
+    (!within_limit(utilization) && utilization < 1.005).then(|| format!("{:.1}", (utilization * 1000.0).ceil() / 10.0))
+}
+
+/// 🧢️ Utilisation above which a text names only this bound: a missing required value counts as an unbounded ratio, never as a number worth reading.
+pub const SPOKEN_UTILISATION_MAX: f64 = 99.99;
+
+/// 📶️ The percentage of a utilisation as text: `84 %`, `100.4 %` just above the limit, `> 9999 %` beyond [`SPOKEN_UTILISATION_MAX`].
+pub fn percent_text(utilization: f64) -> String {
+    if utilization > SPOKEN_UTILISATION_MAX {
+        return "> 9999 %".to_owned();
+    }
+    format!("{} %", just_over_percent(utilization).unwrap_or_else(|| format!("{:.0}", utilization * 100.0)))
+}
+
+/// 📶️ The ratio of a utilisation as text: `0.84`, `> 99.99` beyond [`SPOKEN_UTILISATION_MAX`].
+pub fn ratio_text(utilization: f64) -> String {
+    if utilization > SPOKEN_UTILISATION_MAX { format!("> {SPOKEN_UTILISATION_MAX:.2}") } else { format!("{utilization:.2}") }
 }
 
 /// 🎯️ The shared status of a utilisation against its limit: [`CheckStatus::Pass`] within [`within_limit`], otherwise [`CheckStatus::Fail`].
@@ -82,10 +175,11 @@ fn ratio(demand: f64, capacity: f64) -> f64 {
 }
 
 /// 🌐️ Mandatory bilingual copy for norm report text (en + de; no default language).
-#[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct LocalizedCopy {
     pub en: String,
     pub de: String,
@@ -106,10 +200,11 @@ impl LocalizedCopy {
 }
 
 /// 🎯 Stable pointer to the subject entity a check concerns.
-#[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct SubjectRef {
     pub entity_id: String,
     pub path: String,
@@ -127,8 +222,9 @@ impl SubjectRef {
 }
 
 /// 📐️ How a remedy's required value relates to the subject field.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub enum RemedyBound {
     AtLeast,
     AtMost,
@@ -142,10 +238,11 @@ pub enum RemedyBound {
 pub const MAX_REMEDY_WRITES: usize = 64;
 
 /// 🩹️ Concrete remediation that makes a failing (or warning) check comply.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct Remedy {
     pub target: SubjectRef,
     pub current: Quantity,
@@ -157,7 +254,20 @@ pub struct Remedy {
     pub applicable: bool,
 }
 
+/// 🌡️ `check` with the utilisation [`celsius_ratio`] of `theta` against `limit` in °C; its quantities stay in kelvin and its verdict stays as built.
+pub fn rated_in_celsius(mut check: CheckResult, theta: f64, limit: f64) -> CheckResult {
+    let ratio = celsius_ratio(theta, limit);
+    check.utilization = if check.status == CheckStatus::Fail { ratio.max(1.0) } else { ratio };
+    check
+}
+
 impl Remedy {
+    /// 📄️ The number `required` writes into the target field, which holds `field`: a temperature goes in the unit of the field, told by `current`, which is that field in kelvin.
+    pub fn field_number(&self, field: Option<f64>) -> f64 {
+        let held_in_celsius = self.required.kind == QuantityKind::Temperature && field.is_some_and(|field| (field - UnitId::Celsius.from_si(self.current.value)).abs() < 1e-6);
+        if held_in_celsius { (UnitId::Celsius.from_si(self.required.value) * 1e9).round() / 1e9 } else { self.required.value }
+    }
+
     pub fn at_least(target: SubjectRef, current: Quantity, required: Quantity, action: LocalizedCopy) -> Self {
         Self { target, current, required, bound: RemedyBound::AtLeast, options: Vec::new(), action, applicable: true }
     }
@@ -207,10 +317,11 @@ impl Remedy {
 }
 
 /// 📍️ One sampled position of a check: entity-local `at` (`[s]` along a member, `[x, y]` on a plate or `[x, y, z]` in a solid), its utilisation and the governing quantities there.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct Station {
     pub at: Vec<f64>,
     pub utilization: f64,
@@ -254,10 +365,11 @@ impl Station {
 }
 
 /// 📋️ One computed check with clause traceability, subject binding, and remediation.
-#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue)]
+#[derive(Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, value_derive::NativeReceive)]
 #[cfg_attr(any(test, feature = "compliance-testing"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "compliance-testing"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
+#[value(native_owned = "::semio_framework_value_native_owned")]
 pub struct CheckResult {
     pub id: String,
     pub part: String,
@@ -266,17 +378,87 @@ pub struct CheckResult {
     pub status: CheckStatus,
     pub title: LocalizedCopy,
     pub explanation: LocalizedCopy,
+    #[cfg_attr(any(test, feature = "compliance-testing"), serde(default, skip_serializing_if = "std::ops::Not::not"))]
+    #[value(default, skip_serializing_if = "std::ops::Not::not")]
+    pub evidence_only: bool,
     pub computed: Quantity,
     pub limit: Quantity,
     pub utilization: f64,
     pub annex: AnnexChoice,
     pub remedies: Vec<Remedy>,
-    pub ndps: Vec<String>,
+    ndps: Vec<String>,
     pub stations: Vec<Station>,
     pub station_field: String,
 }
 
+/// 🧾️ `text` with its one list sentence under `lead` naming `list`: a sentence already there is rewritten in place.
+fn restated(text: &str, lead: &str, list: &str) -> String {
+    let sentence = format!("{lead}: {list}.");
+    match text.split_once(&format!("{lead}: ")) {
+        Some((head, tail)) => format!("{head}{sentence}{}", tail.find(". ").map_or("", |end| &tail[end + 1..])),
+        None => format!("{text} {sentence}").trim().to_owned(),
+    }
+}
+
 impl CheckResult {
+    /// 🧷️ The registry and assumption ids this verdict rests on, in citation order; [`Self::citing`] is the only way to add one.
+    pub fn ndps(&self) -> &Vec<String> {
+        &self.ndps
+    }
+
+    /// 📎️ Cites further ids on a built result, each once, and applies the basis to verdict and reason again.
+    pub fn citing(mut self, ids: &[&str]) -> Self {
+        for id in ids {
+            if !self.ndps.iter().any(|known| known == id) {
+                self.ndps.push((*id).to_owned());
+            }
+        }
+        self.judge_basis();
+        self.name_assumptions();
+        self
+    }
+
+    /// 🪨️ A pass, warning or unverified basis resting on unverified rows is [`CheckStatus::UnverifiedBasis`] with one sentence listing them.
+    fn judge_basis(&mut self) {
+        let open = self.ndps.iter().map(String::as_str).filter(|id| !ndp_is_verified_for(id, self.annex)).collect::<Vec<_>>().join(", ");
+        if open.is_empty() || !matches!(self.status, CheckStatus::Pass | CheckStatus::Warning | CheckStatus::UnverifiedBasis) {
+            return;
+        }
+        self.status = CheckStatus::UnverifiedBasis;
+        self.explanation = LocalizedCopy::new(
+            restated(&self.explanation.en, "Unverified basis, not a compliant verdict", &open),
+            restated(&self.explanation.de, "Ungeprüfte Grundlage, kein Konformitätsnachweis", &open),
+        );
+    }
+
+    /// 🗯️ Names every cited own assumption with its reason once, whatever the verdict.
+    fn name_assumptions(&mut self) {
+        if self.status == CheckStatus::NotApplicable {
+            return;
+        }
+        for entry in self.ndps.iter().filter_map(|id| ndp(id)).filter(|entry| matches!(entry.source, NdpSource::OwnAssumption { .. })) {
+            for (text, locale) in [(&mut self.explanation.en, semio_ui_locale::Locale::En), (&mut self.explanation.de, semio_ui_locale::Locale::De)] {
+                let note = format!("{} ({})", source_text(&entry.source, &locale), entry.id);
+                if !text.contains(&note) {
+                    *text = format!("{text} {note}").trim().to_owned();
+                }
+            }
+        }
+    }
+
+    /// ⚖️ Orders two checks by verdict: [`CheckStatus::severity`], then utilisation; the greater one governs.
+    pub fn verdict_cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.status.severity().cmp(&other.status.severity()).then(self.utilization.total_cmp(&other.utilization))
+    }
+
+    /// 📶️ The utilisation ratio of this row, `None` when nothing was compared: not applicable, informative, evidence only, a bare status or the 0.00 of an open row without a computed value; a utilisation above 0 is always shown.
+    pub fn rated_utilisation(&self) -> Option<f64> {
+        let placeholder = self.status == CheckStatus::UnverifiedBasis && self.computed.value == 0.0;
+        let compared = self.utilization > 0.0 || !self.stations.is_empty() || (!placeholder && self.limit.value != 0.0);
+        let applicable = !self.evidence_only && !matches!(self.status, CheckStatus::NotApplicable | CheckStatus::Info);
+        (applicable && compared && self.utilization.is_finite()).then_some(self.utilization)
+    }
+
     /// 📍️ Largest station utilisation, when stations are present.
     pub fn max_station_utilization(&self) -> Option<f64> {
         self.stations.iter().map(|s| s.utilization).reduce(f64::max)
@@ -307,6 +489,7 @@ pub struct CheckBuilder {
     pub(super) subject: SubjectRef,
     pub(super) title: LocalizedCopy,
     pub(super) explanation: LocalizedCopy,
+    evidence_only: bool,
     computed: Quantity,
     limit: Quantity,
     pub(super) utilization: f64,
@@ -320,6 +503,7 @@ pub struct CheckBuilder {
     degenerate_capacity: bool,
     stations: Vec<Station>,
     station_field: String,
+    beside: Option<Quantity>,
 }
 
 impl CheckResult {
@@ -337,6 +521,7 @@ impl CheckResult {
             subject,
             title,
             explanation: LocalizedCopy::new("", ""),
+            evidence_only: false,
             computed: Quantity::new(QuantityKind::Dimensionless, 0.0),
             limit: Quantity::new(QuantityKind::Dimensionless, 0.0),
             utilization: 0.0,
@@ -350,12 +535,14 @@ impl CheckResult {
             degenerate_capacity: false,
             stations: Vec::new(),
             station_field: String::new(),
+            beside: None,
         }
     }
 }
 
 impl CheckBuilder {
     pub fn utilization(mut self, computed: Quantity, limit: Quantity) -> Self {
+        self.evidence_only = false;
         self.computed = computed;
         self.limit = limit;
         self.utilization = ratio(computed.value, limit.value);
@@ -364,7 +551,22 @@ impl CheckBuilder {
         self
     }
 
+    /// 🌡️ [`Self::utilization`] of two temperatures given in °C: ratio and verdict from the °C numbers, the quantities held in kelvin.
+    pub fn temperature_c_utilization(self, theta: f64, limit: f64) -> Self {
+        let mut built = self.utilization(Quantity::new(QuantityKind::Dimensionless, theta), Quantity::new(QuantityKind::Dimensionless, limit));
+        (built.computed, built.limit) = (temperature_c(theta), temperature_c(limit));
+        built
+    }
+
+    /// 🌡️ [`Self::minimum`] of two temperatures given in °C: ratio and verdict from the °C numbers, the quantities held in kelvin.
+    pub fn temperature_c_minimum(self, theta: f64, minimum: f64) -> Self {
+        let mut built = self.minimum(Quantity::new(QuantityKind::Dimensionless, theta), Quantity::new(QuantityKind::Dimensionless, minimum));
+        (built.computed, built.limit) = (temperature_c(theta), temperature_c(minimum));
+        built
+    }
+
     pub fn minimum(mut self, computed: Quantity, minimum: Quantity) -> Self {
+        self.evidence_only = false;
         self.computed = computed;
         self.limit = minimum;
         self.utilization = if minimum.value <= 0.0 && computed.value.is_finite() { 0.0 } else { ratio(minimum.value, computed.value) };
@@ -400,12 +602,14 @@ impl CheckBuilder {
 
     /// 📍️ Attaches sampled stations; the governing utilisation becomes their maximum.
     pub fn stations(mut self, stations: Vec<Station>) -> Self {
+        self.evidence_only = false;
         self.stations = stations;
         self
     }
 
     /// 🗺️ Attaches stations of a named 2D/3D field (for example `soil-pressure`, `wall-phi`, `punching-perimeter`).
     pub fn field(mut self, name: &str, stations: Vec<Station>) -> Self {
+        self.evidence_only = false;
         self.station_field = name.to_owned();
         self.stations(stations)
     }
@@ -425,10 +629,36 @@ impl CheckBuilder {
 
     /// ℹ️ Informative row without a limit: reported as [`CheckStatus::Info`], never as a failure and never counted in the worst utilisation.
     pub fn informative(mut self, value: Quantity) -> Self {
+        self.evidence_only = false;
         self.computed = value;
+        self.limit = Quantity::new(QuantityKind::Dimensionless, 0.0);
         self.utilization = 0.0;
+        self.degenerate_capacity = false;
+        self.stations.clear();
+        self.station_field.clear();
+        self.beside = None;
         self.status = Some(CheckStatus::Info);
         self
+    }
+
+    /// ↔️ [`Self::informative`] that shows `comparison` as the limit beside the value for as long as the row stays information.
+    pub fn beside(mut self, value: Quantity, comparison: Quantity) -> Self {
+        self = self.informative(value);
+        self.beside = Some(comparison);
+        self
+    }
+
+
+    /// 📑️ Marks a documented-evidence verdict without a numerical measure or comparison.
+    pub fn evidence_only(mut self, status: CheckStatus) -> Self {
+        self.evidence_only = true;
+        self.computed = Quantity::new(QuantityKind::Dimensionless, 0.0);
+        self.limit = Quantity::new(QuantityKind::Dimensionless, 0.0);
+        self.utilization = 0.0;
+        self.degenerate_capacity = false;
+        self.stations.clear();
+        self.station_field.clear();
+        self.status(status)
     }
 
     pub fn status(mut self, status: CheckStatus) -> Self {
@@ -458,6 +688,12 @@ impl CheckBuilder {
     pub fn remedy(mut self, remedy: Remedy) -> Self {
         self.remedies.push(remedy);
         self
+    }
+
+    /// 🚫 Whether the row is a failure already, by its status or by one of its stations.
+    pub(super) fn fails(&self) -> bool {
+        let stations = matches!(self.status, None | Some(CheckStatus::Pass | CheckStatus::Warning)) && self.stations.iter().any(|station| !within_limit(station.utilization));
+        !self.not_applicable && (self.status == Some(CheckStatus::Fail) || stations)
     }
 
     /// 🩹 Names the post-pass function of the artifact that attaches the remedies after `build()`; the remedy law (`⚖️compliance/🧪️tests/🩹️remedy-law`) checks that the function exists.
@@ -521,31 +757,8 @@ impl CheckBuilder {
                 format!("{} Beanspruchung bei nicht positivem Widerstand.", explanation.de).trim().to_owned(),
             );
         }
-        if matches!(status, CheckStatus::Pass | CheckStatus::Warning) {
-            let open: Vec<&str> = self.ndps.iter().map(String::as_str).filter(|id| !ndp_is_verified_for(id, self.annex)).collect();
-            if !open.is_empty() {
-                status = CheckStatus::UnverifiedBasis;
-                let list = open.join(", ");
-                explanation = LocalizedCopy::new(
-                    format!("{} Unverified basis, not a compliant verdict: {list}.", explanation.en).trim().to_owned(),
-                    format!("{} Ungeprüfte Grundlage, kein Konformitätsnachweis: {list}.", explanation.de).trim().to_owned(),
-                );
-            }
-        }
         let gaps = if self.not_applicable { Vec::new() } else { drain_ndp_gaps() };
-        if !gaps.is_empty() {
-            status = CheckStatus::UnverifiedBasis;
-            let (en, de): (Vec<String>, Vec<String>) = gaps.iter().map(|gap| (gap.notice().en, gap.notice().de)).unzip();
-            explanation = LocalizedCopy::new(format!("{} Refused: {}.", explanation.en, en.join("; ")).trim().to_owned(), format!("{} Verweigert: {}.", explanation.de, de.join("; ")).trim().to_owned());
-            for gap in &gaps {
-                if !self.ndps.contains(&gap.id) {
-                    self.ndps.push(gap.id.clone());
-                }
-            }
-        }
-        let utilization = if status == CheckStatus::Fail { ratio(governing, 1.0).max(1.0) } else if governing.is_nan() { UTILIZATION_CAP } else { governing };
-        let missing = (status == CheckStatus::Fail && self.remedies.is_empty() && self.remedies_attached_by.is_none()).then(|| MissingRemedy { check_id: self.id.clone() });
-        let check = CheckResult {
+        let mut check = CheckResult {
             id: self.id,
             part: self.part,
             clause: self.clause,
@@ -553,15 +766,35 @@ impl CheckBuilder {
             status,
             title: self.title,
             explanation,
+            evidence_only: self.evidence_only,
             computed: self.computed,
             limit: self.limit,
-            utilization,
+            utilization: governing,
             annex: self.annex,
             remedies: self.remedies,
             ndps: self.ndps,
             stations: if self.not_applicable { Vec::new() } else { self.stations },
             station_field: self.station_field,
         };
+        if matches!(check.status, CheckStatus::Pass | CheckStatus::Warning) {
+            check.judge_basis();
+        }
+        if !gaps.is_empty() {
+            check.status = CheckStatus::UnverifiedBasis;
+            let (en, de): (Vec<String>, Vec<String>) = gaps.iter().map(|gap| (gap.notice().en, gap.notice().de)).unzip();
+            check.explanation = LocalizedCopy::new(format!("{} Refused: {}.", check.explanation.en, en.join("; ")).trim().to_owned(), format!("{} Verweigert: {}.", check.explanation.de, de.join("; ")).trim().to_owned());
+            for gap in &gaps {
+                if !check.ndps.contains(&gap.id) {
+                    check.ndps.push(gap.id.clone());
+                }
+            }
+        }
+        check.name_assumptions();
+        check.utilization = if check.status == CheckStatus::Fail { ratio(governing, 1.0).max(1.0) } else if governing.is_nan() { UTILIZATION_CAP } else { governing };
+        if let (CheckStatus::Info, Some(comparison)) = (check.status, self.beside) {
+            check.limit = comparison;
+        }
+        let missing = (check.status == CheckStatus::Fail && check.remedies.is_empty() && self.remedies_attached_by.is_none()).then(|| MissingRemedy { check_id: check.id.clone() });
         (check, missing)
     }
 }

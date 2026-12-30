@@ -1,0 +1,7 @@
+# Draw update download cancellation and notice ownership
+
+Draw used to offer Cancel only after an update worker reported transferred bytes. An already-running controlled tab now gets an indeterminate download notice when the installer first appears. A received progress message replaces the indeterminate display with actual byte counts. A synchronous refusal leaves Cancel available. Once Cancel reaches the installer, late progress from that worker cannot restore its notice. The first uncontrolled visit keeps its existing startup prompts.
+
+Download and ready-to-reload notices retain the controlling worker identity and stay behind an active foreground save. A replacement controller cannot receive requests from the retired notice. A completed install can still present its update action after the foreground save notice clears.
+
+JSDOM reproduced the missing early action and progress displacing the save in `20261230T053900382Z-4995-k8bf8m`, and reproduced the same collision at installation completion in `20261230T054327289Z-34369-8b2rja`. The real staged worker fixture holds the first HTTP response headers and checks that cancellation terminates the installation without publishing a cache entry. The current startup and worker suites passed 213 of 213 in `20261230T054355067Z-70947-rcl02n`. The separately assembled Vite fixture passed verified staging, digest-pinned promotion, installed-byte verification and an offline exchange in `20261230T054402283Z-79184-frxrv0`. These checks do not replace browser acceptance on a fresh packaged Draw build.

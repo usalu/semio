@@ -16,6 +16,9 @@ import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import Ajv from "ajv";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { compile } from "@tailwindcss/node";
+import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
+import panes from "./panes.json" with { type: "json" };
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentChatPanel } from "../../🟦️.tsx";
@@ -146,7 +149,26 @@ function agentReply(id: string, text: string, state: "streaming" | "complete", i
   return { kind: "agentMessage", id, text, state, inReplyTo, atMs: 0 };
 }
 
+import transcript from "./transcript.json" with { type: "json" };
+
 describe("AgentChatPanel agent reply", () => {
+  it.each(transcript)("preserves scroll intent while $name", ({ position, extent, height, next, expected }) => {
+    const panel = (count: number) => <AgentChatPanel status="open" presence={IDLE_PRESENCE} conversation={Array.from({ length: count }, (_, index) => toolCall(String(index), "ok"))} onSendMessage={() => true} />;
+    const view = render(panel(2));
+    const feed = view.container.querySelector<HTMLElement>("[data-semio-agent-chat-feed]")!;
+    let content = extent, offset = position;
+    Object.defineProperties(feed, {
+      clientHeight: { value: height },
+      scrollHeight: { get: () => content },
+      scrollTop: { get: () => offset, set: (value: number) => { offset = Math.min(value, content - height); } },
+    });
+    feed.dispatchEvent(new Event("scroll"));
+    content = next;
+    view.rerender(panel(3));
+    expect(feed.scrollTop).toBe(expected);
+    expect(feed.getAttribute("data-shared-border-scroll")).toBe("vertical");
+    expect(feed.parentElement?.hasAttribute("data-shared-border-frame")).toBe(true);
+  });
   it("renders the agent's own words as their own row, addressable by reply id", () => {
     render(<AgentChatPanel status="open" presence={IDLE_PRESENCE} conversation={[agentReply("rep_1", "Widening that wall means the 300 mm variant.", "complete", "msg_1")]} onSendMessage={() => true} />);
     const row = document.querySelector("[data-semio-agent-chat-entry='agentMessage']")!;
@@ -210,6 +232,38 @@ describe("AgentChatPanel approval affordance", () => {
     withdrawal,
     atMs: Date.now(),
   });
+
+  it("keeps all approval choices reachable above the composer in small panes", async () => {
+    const path = join(here, "../../../../../../../../../🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css");
+    const theme = await compile(readFileSync(path, "utf8"), { base: dirname(path), from: path, onDependency: () => {} });
+    const browser = await launchChromium();
+    try {
+      for (const { width, height, language, decisions } of panes) {
+        await setUiLocale(language as "en" | "de");
+        render(<AgentChatPanel status="open" presence={IDLE_PRESENCE} conversation={[toolCall("job", "ok"), approval("pending")]} onSendMessage={() => true} onResolveApproval={vi.fn()} />);
+        const root = document.querySelector("[data-semio-agent-chat-panel]")!;
+        const css = theme.build([...new Set([root, ...root.querySelectorAll("[class]")].flatMap(element => [...element.classList]))]);
+        const page = await browser.newPage({ viewport: { width, height }, hasTouch: true });
+        await page.setContent(`<div class="semio-scope" style="height:100dvh">${root.outerHTML}</div>`);
+        await page.addStyleTag({ content: css });
+        const metrics = await page.evaluate(() => {
+          const feed = document.querySelector<HTMLElement>("[data-semio-agent-chat-feed]")!;
+          const before = feed.getBoundingClientRect();
+          const buttons = Array.from(feed.querySelectorAll<HTMLButtonElement>('[role="group"] button'));
+          const reachable = buttons.every(button => {
+            button.scrollIntoView({ block: "nearest" });
+            const rect = button.getBoundingClientRect();
+            return button.scrollWidth <= button.clientWidth + 1 && rect.top >= before.top - 1 && rect.bottom <= before.bottom + 1 && rect.left >= 0 && rect.right <= innerWidth + 1;
+          });
+          return { count: buttons.length, reachable, fixed: feed.getBoundingClientRect().top === before.top, width: feed.scrollWidth, height: before.height, overflow: document.body.scrollHeight - innerHeight };
+        });
+        expect(metrics, JSON.stringify({ width, height, metrics })).toMatchObject({ count: decisions, reachable: true, fixed: true, overflow: 0 });
+        expect(metrics.width).toBeLessThanOrEqual(width);
+        await page.close();
+        cleanup();
+      }
+    } finally { await browser.close(); await setUiLocale("en"); }
+  }, 90000);
 
   it("renders the pending approval once, with its countdown, and decides it in place", () => {
     const onResolveApproval = vi.fn();

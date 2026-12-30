@@ -1,0 +1,7 @@
+# Preview resource lifetime
+
+InkAssetPreview previously reused the same image/audio/video DOM element after its asset key or derived source changed. In a mounted DOM test, dispatching an error at the old element after replacement invoked the new handler and hid the replacement. This simulates a late event; it does not establish how often a browser delivers one after a source swap.
+
+The preview now keeps a state-owned component identity for an exact (asset key, derived source) pair. Changing either unmounts the old resource and mounts a new one, without using encoded asset bytes as a React key. Re-rendering with a different asset object but equal key and source keeps the same element and focus; active media cleanup pauses the old element on replacement. Existing failure display and missing-resource behavior remain covered by the mounted suite.
+
+The language-neutral fixture 🎞️resource-lifetime.json exercises image, audio and video. The mounted test uses the Testing Library/jsdom DOM as its independent event and focus implementation. Red run 20261228T081131729Z-50134-y7i4bd reproduced stale error hiding the replacement. Final scoped run 20261228T081316205Z-61123-r7wmte passed all three; the full surface run 20261228T081327963Z-62180-3k0omv passed 165/165. The earlier full run had a separate stale text-overlay selector, corrected concurrently by the coordinator. No browser timing or full typecheck claim is made.

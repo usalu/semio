@@ -1,0 +1,9 @@
+# Serial pinned site component publication
+
+`browser-site/🟦️.ts` invokes the existing component publication plan for its declared roster. A pinned source runs singleton descriptions in order; each earlier description gets its own scoped support collector and the last uses the outer collector consumed by the site build. An unpinned source retains one full-roster description. Existing frozen source/model verification is unchanged.
+
+The schema-backed neutral fixture is checked independently by Ajv and SQLite. Its targeted test stages actual artifact publications, reports their live proofs into separate real collectors, verifies the final collector with a held artifact group, tests pinned and unpinned ordering, and confirms cancellation. It also checks the actual site owner is wired to the planner and final collector; the site build itself was not run by this worker. Red pre-wiring run `20261229T160224952Z-41980-9h2ewn` failed on the missing planner call. Final focused run `20261229T160407100Z-48178-662nj3` passed 1 test / 12 assertions. Existing plan suite `20261229T160340608Z-46562-9t0ivr` passed 4 tests / 22 assertions. `repo limits` reported no overages; no native build was started.
+
+Production SHA-256 `61ce1f5ab552768b6bf36d508b36e94f2bb3abe83cd3d4ff6f075d50fb33b605`; direct test `0ffd388da8999b5217b6e134b3e558e0399fb191ef4e973ff52c1da7e62ddd48`; neutral fixture `9a5d6004601625f51feccfe41dcaa771f1453168788c5e67b4bfe44b1c0ffaaa`; schema `019cf5928f5377ed5aa65ed7e6abfe6175d5d25fe8d13cd90b16574712ed3b80`.
+
+The coordinator was reformatted without changing its sequencing. The wiring assertions now ignore whitespace. The complete direct generation suite passed 4 tests and 34 assertions (`20261229T160602436Z-55130-b84oi0`). The final production SHA-256 is `253471038ba283f89ccd93b3b8cb0b1f9a6bc1f098b0a9cd43543e04cd26d7ac` and the final direct test SHA-256 is `21f4d8d3f4175a971ec21fbc454942d846ed60e93463d643904d58ae246b8e7d`.

@@ -6,10 +6,16 @@ export function browserSupportV1(view) {
     new view.Worker("data:text/javascript,", { get type() { moduleWorkers = true; return "module"; } }).terminate();
   } catch {}
   if (!moduleWorkers || typeof wasm?.Suspending !== "function" || typeof wasm.promising !== "function" || typeof wasm.compileStreaming !== "function" || typeof view.DecompressionStream !== "function") return "none";
+  return browserCanKeepV1(view) ? "full" : "unsaved";
+}
+
+/** 🗃️ Checks whether the browser provides the drawing store and its ownership APIs. */
+export function browserCanKeepV1(view) {
   try {
-    if (view.indexedDB && view.navigator.locks && view.localStorage) return "full";
-  } catch {}
-  return "unsaved";
+    return !!(view.indexedDB && view.navigator.locks && view.localStorage);
+  } catch {
+    return false;
+  }
 }
 
 /** 🚦️ Whether the program is on the page, so the boot panel's starting line can go: a surface canvas, a start the program itself gave up on, or a mounted shell with nothing left busy. */

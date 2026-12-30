@@ -4,7 +4,7 @@
  */
 
 // #region 🔌️Adapters
-import { Button, canvasHostRootClass, cn, CanvasPickMenu, editorShellRootClass, floatingPaneAsideClass, Input, LevelProvider, MenuItem, Select, SelectContent, SelectionMarquee, SelectItem, SelectTrigger, SelectValue, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, ToggleGroup, WINDOW_SEARCH_USER, type ReactNode } from "@semio-tech/ui-react";
+import { Button, canvasHostRootClass, cn, CanvasPickMenu, editorShellRootClass, floatingPaneAsideClass, Input, LevelProvider, MenuItem, Select, SelectContent, SelectionMarquee, SelectItem, SelectTrigger, SelectValue, SharedBorderRow, SharedBorderRowCell, SharedBorderRowField, SharedBorderRowLabel, ToggleGroup, reactHostPort, type ReactNode } from "@semio-tech/ui-react";
 // #endregion 🔌️Adapters
 import { canvasPickTargetKey } from "@semio-tech/framework";
 import { useCadReplLabels } from "../🗣️labels/🟦️.ts";
@@ -57,6 +57,7 @@ function ReplToggleSection({ id, title, ariaLabel, masterAriaLabel, masterState,
 /** 🪩️ Full spatial REPL: canvas, interaction palette, history controls, last response. */
 export function InteractionRepl(props: InteractionReplProps): ReactNode {
   const labels = useCadReplLabels();
+  const menuId = reactHostPort.useId();
   const core = {} as ReplCoreAfter5;
   Object.assign(core, useReplViewState(props));
   Object.assign(core, useReplSessionLifecycle(core));
@@ -66,7 +67,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
   const { labelText, activeModelDefinitionId, activeSelectionAccept, activeTransformGumballConfig, applySelectionPrune, asideExtra, asideStyle, autoFitBehavior, autoFitMeshes, canvasFrameloop, canvasOverrides, cmdLine, cmdRef, committedMeshesForView, completionSuffix, dispatchSelectionTargets, displayedSelectionTargets, documentModel, dragOverlayPoints, dragOverlayRect, dragSelection, effectiveSelectionKindToggles, engagementActionMode, externalPendingProjectionSpec, factoryFaceMeshesForView, fillHost, filterPrimitiveToggles, filterTypologyToggles, handleCanvasReady, handleProjectionSpecChange, handleTransformGumballCommit, handleTransformGumballPreview, handleTransformGumballPreviewEnd, hideModelDefinitionControls, hostPickingEnabled, hoveredPickKey, hoveredReferenceId, interactionId, interactionMatches, interactionMenuOpen, lr, mergedDisplay, modelDefinitionRevision, modelDefinitionScope, modelDefinitions, onApplyTransformation, onCameraNavigate, onDocumentModelChange, onGroundPickProp, onInputKeyDown, onReferenceHover, onReferenceRelocate, onReferenceSelect, onScenePointerMove, onSelectionRequest, onSpatialInteractionEvent, pickPlaneOn, pickSourceGeometry, pointerMoveActive, primitiveFilterGroupState, primitiveShowGroupState, projectionSpec, referenceRelocateActive, renderDisplayItem, revealedReferenceIds, rootStyle, rt, runSuggestion, runTransitionRow, sceneKindToggles, scopeTypologyIds, selectedPickKey, selectedPickKeys, selectedReferenceIds, selectionInvalidateKey, selectionMenu, selectionPrimitiveToggles, selectionTypologyToggles, setActiveModelDefinitionId, setCmdLine, setExternalPendingProjectionSpec, setFilterPrimitiveToggles, setFilterTypologyToggles, setHoveredPickKey, setInteractionMenuOpen, setModelDefinitionRevision, setSelectionMenu, setSelectionPrimitiveToggles, setSelectionTypologyToggles, setTransfersFromResetKey, setTransfersToResetKey, showAside, showPickLayer, snapshot, spatialViewOverrides, transfersFrom, transfersFromResetKey, transfersTo, transfersToResetKey, transitionRows, typologySelectionGroupState, typologyShowGroupState, viewFilterKindToggles, viewGeometry, viewObjectCount, viewSlots, viewTheme, worldReferences } = core;
 
   return (
-    <div className={fillHost ? canvasHostRootClass : editorShellRootClass} data-level="base" style={rootStyle}>
+    <div ref={core.keyOwner} data-editor-key-owner={core.captureGlobalKeys ? "active" : "disabled"} className={fillHost ? canvasHostRootClass : editorShellRootClass} data-level="base" style={rootStyle}>
       <div className="relative min-h-0 min-w-0 flex-1">
         <InteractionCanvas
           {...canvasOverrides}
@@ -175,7 +176,7 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
           <SharedBorderRowCell className="shrink-0">
             <strong className="text-sm font-semibold">{labels.editor}</strong>
           </SharedBorderRowCell>
-          <SharedBorderRow orientation="vertical" className="min-h-0 flex-1 overflow-auto [&>*]:shrink-0">
+          <SharedBorderRow orientation="vertical" scrollable={{ frameClassName: "min-h-0 flex-1" }}>
             {transitionRows.length ? (
               <SharedBorderRow wrap>
                 {transitionRows.map((row) => (
@@ -203,11 +204,10 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                 value={cmdLine}
                 onChange={(e) => {
                   setCmdLine(replNormalizeActionText(e.target.value, engagementActionMode));
-                  if (interactionMenuOpen) setInteractionMenuOpen(true);
                 }}
                 onKeyDown={onInputKeyDown}
-                placeholder={WINDOW_SEARCH_USER.actionPlaceholder}
-                aria-label={WINDOW_SEARCH_USER.actionPlaceholder}
+                placeholder={interactionId ? labels.actionActive : labels.action}
+                aria-label={interactionId ? labels.actionActive : labels.action}
                 className="bg-transparent"
               />
               <Button
@@ -221,7 +221,10 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                   setInteractionMenuOpen((open) => !open);
                   cmdRef.current?.focus();
                 }}
-                aria-label={WINDOW_SEARCH_USER.suggestionsAria}
+                aria-label={labels.suggestions}
+                aria-expanded={interactionMenuOpen}
+                aria-controls={interactionMenuOpen ? menuId : undefined}
+                aria-haspopup="menu"
               />
               {completionSuffix ? (
                 <div aria-hidden className="text-element pointer-events-none absolute inset-y-0 left-0 right-medium overflow-hidden px-single py-single text-sm leading-normal whitespace-pre">
@@ -229,28 +232,24 @@ export function InteractionRepl(props: InteractionReplProps): ReactNode {
                   <span className="text-muted-foreground">{completionSuffix}</span>
                 </div>
               ) : null}
-              {interactionMenuOpen ? (
-                <div className="absolute inset-x-0 top-full z-[3]" onPointerDown={(e) => e.stopPropagation()}>
-                  <SharedBorderRow role="menu" aria-label={WINDOW_SEARCH_USER.suggestionsAria} orientation="vertical" edges={["right", "bottom", "left"]} className={floatingPaneAsideClass} data-level="menu">
-                    <SharedBorderRow orientation="vertical" className="max-h-layout-floating-menu-sm overflow-y-auto [&>*]:shrink-0">
-                      {interactionMatches.length ? (
-                        interactionMatches.map((suggestion) => (
-                          <MenuItem key={`${suggestion.kind}:${suggestion.key}:${suggestion.detail}`} data-shared-border-cell="" className="rounded-none px-single py-single" onClick={() => runSuggestion(suggestion)}>
-                            <div className="flex items-center gap-single">
-                              <kbd className="text-muted-foreground inline-block min-w-6 text-center font-sans text-2xs font-bold uppercase">{suggestion.key}</kbd>
-                              <span>{suggestion.label}</span>
-                            </div>
-                            {suggestion.detail ? <div className="text-muted-foreground text-2xs">{suggestion.detail}</div> : null}
-                          </MenuItem>
-                        ))
-                      ) : (
-                        <SharedBorderRowCell className="text-muted-foreground text-xs">{WINDOW_SEARCH_USER.noMatches}</SharedBorderRowCell>
-                      )}
-                    </SharedBorderRow>
-                  </SharedBorderRow>
-                </div>
-              ) : null}
             </SharedBorderRow>
+            {interactionMenuOpen ? (
+              <SharedBorderRow id={menuId} role="menu" aria-label={labels.suggestions} orientation="vertical" scrollable={{ frameClassName: "max-h-layout-floating-menu-sm shrink-0" }} edges={["right", "bottom", "left"]} overlay="menu" onPointerDown={(event) => event.stopPropagation()}>
+                {interactionMatches.length ? (
+                  interactionMatches.map((suggestion) => (
+                    <MenuItem key={`${suggestion.kind}:${suggestion.key}:${suggestion.detail}`} data-shared-border-cell="" className="rounded-none px-single py-single" onClick={() => runSuggestion(suggestion)}>
+                      <div className="flex items-center gap-single">
+                        <kbd className="text-muted-foreground inline-block min-w-6 text-center font-sans text-2xs font-bold uppercase">{suggestion.key}</kbd>
+                        <span>{suggestion.label}</span>
+                      </div>
+                      {suggestion.detail ? <div className="text-muted-foreground text-2xs">{suggestion.detail}</div> : null}
+                    </MenuItem>
+                  ))
+                ) : (
+                  <SharedBorderRowCell className="text-muted-foreground text-xs">{labels.noMatches}</SharedBorderRowCell>
+                )}
+              </SharedBorderRow>
+            ) : null}
             {asideExtra ? <SharedBorderRowCell>{asideExtra}</SharedBorderRowCell> : null}
             {onDocumentModelChange ? (
               <SelectionAttributesPane

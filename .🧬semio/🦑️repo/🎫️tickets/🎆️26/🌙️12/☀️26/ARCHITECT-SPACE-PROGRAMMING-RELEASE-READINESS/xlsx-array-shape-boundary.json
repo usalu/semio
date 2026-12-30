@@ -1,0 +1,33 @@
+{
+  "owner": "semio-s-artifact-stdio-xlsx-base-array-shape",
+  "limitBytes": 262144,
+  "maxFiles": 32,
+  "maxLines": 4000,
+  "files": [
+    "shape.rs",
+    "groupby.rs",
+    "pivotby.rs",
+    "regression.rs"
+  ],
+  "contract": [
+    "expression",
+    "overlaps",
+    "sheet_name",
+    "cell_value",
+    "reference_area",
+    "operand",
+    "scalar",
+    "spend",
+    "lambda_arity",
+    "lambda_invoke",
+    "dynamic_reference",
+    "modes",
+    "compare",
+    "binary_value",
+    "compare_value",
+    "matrix_eliminate",
+    "matrix_multiply"
+  ],
+  "manifest": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/📋️array-calculation/📐️shape/📦️packages/🦀️rust/Cargo.toml",
+  "root": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧮️calculation/📋️array-calculation"
+}

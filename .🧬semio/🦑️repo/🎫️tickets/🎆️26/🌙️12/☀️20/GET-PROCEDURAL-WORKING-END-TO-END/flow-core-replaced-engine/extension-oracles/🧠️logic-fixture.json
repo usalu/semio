@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {"id": "less", "operator": "logic.less", "input": {"a": {"$schema": "number", "value": 1}, "b": {"$schema": "number", "value": 2}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "lessEqualInputs", "operator": "logic.less", "input": {"a": {"$schema": "number", "value": 2}, "b": {"$schema": "number", "value": 2}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "greaterOrEqual", "operator": "logic.greaterOrEqual", "input": {"a": {"$schema": "number", "value": 2}, "b": {"$schema": "number", "value": 2}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "lessOrEqual", "operator": "logic.lessOrEqual", "input": {"a": {"$schema": "number", "value": 3}, "b": {"$schema": "number", "value": 2}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "equalExact", "operator": "logic.equal", "input": {"a": {"$schema": "number", "value": 0.5}, "b": {"$schema": "number", "value": 0.5}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "equalRounding", "operator": "logic.equal", "input": {"a": {"$schema": "number", "value": 0.30000000000000004}, "b": {"$schema": "number", "value": 0.3}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "equalWithinTolerance", "operator": "logic.equal", "input": {"a": {"$schema": "number", "value": 0.30000000000000004}, "b": {"$schema": "number", "value": 0.3}, "tolerance": {"$schema": "number", "value": 1e-09}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "equalNegativeTolerance", "operator": "logic.equal", "input": {"a": {"$schema": "number", "value": 1}, "b": {"$schema": "number", "value": 1}, "tolerance": {"$schema": "number", "value": -1}}, "error": "tolerance must not be negative"},
+    {"id": "and00", "operator": "logic.and", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "and01", "operator": "logic.and", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "and10", "operator": "logic.and", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "and11", "operator": "logic.and", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "or00", "operator": "logic.or", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "or01", "operator": "logic.or", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "or10", "operator": "logic.or", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "or11", "operator": "logic.or", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "xor00", "operator": "logic.xor", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "xor01", "operator": "logic.xor", "input": {"a": {"$schema": "boolean", "value": false}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "xor10", "operator": "logic.xor", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": false}}, "output": {"boolean": {"$schema": "boolean", "value": true}}},
+    {"id": "xor11", "operator": "logic.xor", "input": {"a": {"$schema": "boolean", "value": true}, "b": {"$schema": "boolean", "value": true}}, "output": {"boolean": {"$schema": "boolean", "value": false}}},
+    {"id": "selectTrue", "operator": "logic.select", "input": {"condition": {"$schema": "boolean", "value": true}, "a": {"$schema": "number", "value": 1}, "b": {"$schema": "number", "value": 2}}, "output": {"selected": {"$schema": "number", "value": 1}}},
+    {"id": "selectFalse", "operator": "logic.select", "input": {"condition": {"$schema": "boolean", "value": false}, "a": {"$schema": "number", "value": 1}, "b": {"$schema": "text", "value": "no"}}, "output": {"selected": {"$schema": "text", "value": "no"}}}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "buildingCategory": null,
+  "attachment": null,
+  "useClass": null,
+  "method": null,
+  "netFloorAreaM2": null,
+  "heatedVolumeM3": null,
+  "gegQpFactor": null,
+  "deltaUWbWM2k": null,
+  "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
+  "automationClass": null,
+  "constructionState": null,
+  "zones": {
+    "removed": [
+      {
+        "id": "zone-living",
+        "index": 0
+      }
+    ],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "elements": null,
+  "heating": null,
+  "dhw": null,
+  "ventilation": null,
+  "cooling": null,
+  "lighting": null,
+  "renewables": null,
+  "climate": null,
+  "statedZeros": {
+    "stated": [],
+    "withdrawn": [
+      "zones[id=zone-living].lightingPowerWM2",
+      "zones[id=zone-living].occupants"
+    ]
+  }
+}

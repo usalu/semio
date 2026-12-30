@@ -15,8 +15,8 @@
 // #endregion 🧲️Header
 
 // #region 🔌️Adapters
-import { type ReactElement, useEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
-import { Button, Textarea, useLabel } from "@semio-tech/ui-react";
+import { type ReactElement, useLayoutEffect, useRef, useState } from "../⚛️react-port/🟦️.ts";
+import { Button, SharedBorderRow, Textarea, useLabel } from "@semio-tech/ui-react";
 import { AgentPresence, type AgentPresenceProps } from "../🚦️AgentPresence/🟦️.tsx";
 import { agentUiLabel } from "../🔗️AgentBridge/🟦️.tsx";
 import { type AgentConversationEntry } from "../🔗️AgentBridge/🟢️shared/🟦️.tsx";
@@ -146,10 +146,11 @@ export function AgentChatPanel({ status, presence, versionMismatch = null, conve
   const feedRef = useRef<HTMLOListElement | null>(null);
   const connected = status === "open";
 
-  useEffect(() => {
+  const following = useRef(true);
+  useLayoutEffect(() => {
     const feed = feedRef.current;
-    if (feed) feed.scrollTop = feed.scrollHeight;
-  }, [conversation.length]);
+    if (feed && following.current && (feed === feed.ownerDocument.activeElement || !feed.contains(feed.ownerDocument.activeElement))) feed.scrollTop = feed.scrollHeight;
+  }, [conversation]);
 
   const submit = (): void => {
     const trimmed = draft.trim();
@@ -158,15 +159,19 @@ export function AgentChatPanel({ status, presence, versionMismatch = null, conve
   };
 
   return (
-    <div data-semio-agent-chat-panel="" className="flex w-full min-w-0 flex-col">
-      <div data-shared-border-frame="" data-shared-border-edges="bottom" className="flex shrink-0 items-center justify-between gap-double px-single py-single">
+    <SharedBorderRow data-semio-agent-chat-panel="" orientation="vertical" className="h-full w-full min-h-0">
+      <div data-shared-border-cell="" className="flex shrink-0 flex-wrap items-center justify-between px-single py-single">
         <span className="text-sm font-medium">{title}</span>
         <AgentPresence status={status} presence={presence} versionMismatch={versionMismatch} />
       </div>
-      <ol ref={feedRef} id="framework.chat.feed" data-semio-agent-chat-feed="" aria-label={transcriptLabel} aria-live="polite" className="min-h-huge flex min-w-0 flex-col overflow-y-auto">
+      <SharedBorderRow as="ol" orientation="vertical" ref={feedRef} scrollable={{ frameClassName: "flex-1" }} id="framework.chat.feed" data-semio-agent-chat-feed="" aria-label={transcriptLabel} aria-live="polite" className="flex-1"
+        onScroll={event => {
+          const feed = event.currentTarget;
+          following.current = feed.scrollHeight - feed.clientHeight - feed.scrollTop <= 1;
+        }}>
         {conversation.length === 0 ? <li className="px-single py-single text-xs text-muted-foreground">{emptyLabel}</li> : conversation.map((entry) => <AgentChatEntry key={`${entry.kind}:${entry.id}`} entry={entry} onCancelToolCall={onCancelToolCall} onResolveApproval={onResolveApproval} />)}
-      </ol>
-      <div className="flex shrink-0 flex-col">
+      </SharedBorderRow>
+      <SharedBorderRow orientation="vertical" scrollable={{ frameClassName: "max-h-[50%] shrink-0" }}>
         {connected ? null : <p className="px-single py-single text-2xs text-muted-foreground">{disconnectedLabel}</p>}
         <Textarea
           id="framework.chat.draft"
@@ -185,8 +190,8 @@ export function AgentChatPanel({ status, presence, versionMismatch = null, conve
         <div className="flex items-stretch">
           <Button type="button" className="flex-1" id="framework.chat.send" text={sendLabel} icon="arrow-right" onClick={submit} disabled={!connected || !draft.trim()} />
         </div>
-      </div>
-    </div>
+      </SharedBorderRow>
+    </SharedBorderRow>
   );
 }
 //#endregion 🔖️AgentChatPanel

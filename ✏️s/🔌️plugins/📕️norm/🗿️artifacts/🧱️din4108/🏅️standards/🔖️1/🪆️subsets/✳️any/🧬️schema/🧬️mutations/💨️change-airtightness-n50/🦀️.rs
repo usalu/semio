@@ -47,10 +47,10 @@ pub mod diff {
 
     pub fn diff(payload: &ChangeAirtightnessN50, base: &Din4108Snapshot) -> protocol::MutationOutcome<Din4108Diff> {
         if !(payload.new_airtightness_n50.is_finite() && payload.new_airtightness_n50 >= 0.0) {
-            return protocol::MutationOutcome::fatal("mutation.invariant", "airtightness_n50 must be a non-negative finite number.", Vec::<String>::new());
+            return protocol::MutationOutcome::fatal("mutation.invariant", "The airtightness n₅₀ must be a non-negative finite number.", Vec::<String>::new());
         }
         if base.airtightness_n50 == payload.new_airtightness_n50 {
-            return protocol::MutationOutcome::empty().warning("mutation.no-op", "airtightness_n50 already has this value.");
+            return protocol::MutationOutcome::empty().warning("mutation.no-op", "The airtightness n₅₀ already has this value.");
         }
         protocol::MutationOutcome::new(Din4108Diff { airtightness_n50: Some(payload.new_airtightness_n50), ..Default::default() })
     }

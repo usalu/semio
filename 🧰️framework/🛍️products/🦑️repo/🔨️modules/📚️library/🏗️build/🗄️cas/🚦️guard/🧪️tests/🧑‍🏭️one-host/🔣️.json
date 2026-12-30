@@ -1,0 +1,29 @@
+{
+ "$comment": "🧑‍🏭️ Who may clean up a store: `mine`, `other`, `dead` (its process is gone), `unnamed` (a record without a process), `expired` or `none` declared the cache host. `cleans`: whether the process that asks cleans up itself.",
+ "cases": [
+  {
+   "host": "none",
+   "cleans": true
+  },
+  {
+   "host": "mine",
+   "cleans": true
+  },
+  {
+   "host": "other",
+   "cleans": false
+  },
+  {
+   "host": "dead",
+   "cleans": true
+  },
+  {
+   "host": "unnamed",
+   "cleans": true
+  },
+  {
+   "host": "expired",
+   "cleans": true
+  }
+ ]
+}

@@ -1,0 +1,13 @@
+# Local acceptance-server timing
+
+The receipt-pinned loopback test server now exposes `semio-receipt-read` and, on compressed responses, `semio-gzip` through Server-Timing. Receipt-read measures file read, SHA-256 and manifest comparison after exact path lookup. Gzip measures compression from invocation to resolution. Response bytes, candidate custody, MIME, caching and refusal conditions stay the same.
+
+The browser gate’s opening report adds an optional `acceptanceServer` object with the counts and summed milliseconds from timings actually observed on transferred same-origin navigation and resource entries. These are elapsed request-level cost samples. Individual requests can overlap. Do not subtract the sums from graph-ready or first-value wall time, and do not attribute them to GitHub Pages. Cached and uninstrumented responses produce no sample. There is no new acceptance threshold.
+
+The language-neutral fixture covers identity and gzip. The red assertion was reproduced with `20261229T200304734Z-1232-jazomm`. The updated receipt/pinned-bytes server test passed 1 test and 14 assertions (`20261229T200338896Z-2243-z36g4f`). Independent Playwright API HTTP requests against the same fixture produced the corresponding timing names, valid numeric durations and identical decoded bytes in both cases (`20261229T200407757Z-3219-3gaqde`). The changed main acceptance source passed the Bun parser (`20261229T200338896Z-2241-m88jhk`); browser Resource Timing collection and actual Flow performance remain unverified until there is a candidate.
+
+## Encoding and cache identity
+
+The receipt-pinned loopback now honors explicit gzip and identity quality values and wildcard exclusions. Every response that selects an encoding sends `Vary: Accept-Encoding`. Strong ETags identify the actual encoded representation; receipt admission independently hashes the original file before sending bytes. A request excluding both supported representations receives 406. These behaviors prevent the local browser diagnostics from conflating identity and gzip cache entries. This change is scoped to the local acceptance server. The gzip timing still measures compression only; the encoded ETag hash is computed after that measurement.
+
+The red case showed an identity response missing `Vary` (`20261229T224337590Z-1624-yc4fuo`). The updated pinned server suite passed 52 assertions (`20261229T224412270Z-7953-2z9o2b`). An independent Python HTTP client checked seven raw representations, HEAD, and refusal, including wire lengths, gzip decoding and a separately calculated SHA-256 for each served ETag (`20261229T224442266Z-13410-tyuim1`). The checked fixture is not a Flow candidate or evidence about deployed Pages headers.

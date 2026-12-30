@@ -63,7 +63,7 @@ use semio_s_artifact_norm_en1999_mut_cold_formed::{change_sheet_material_id, cha
 use semio_s_artifact_norm_en1999_mut_cold_formed_action::{change_sheet_action_category, change_sheet_action_g_k_line, change_sheet_action_kind, change_sheet_action_n_k, change_sheet_action_q_k_line, change_sheet_action_source, change_sheet_action_v_y_k};
 use semio_s_artifact_norm_en1999_mut_cold_formed_actions::{change_sheet_action_local_load_k, change_sheet_action_m_y_k, change_sheet_action_m_z_k, change_sheet_action_torsion_k, change_sheet_action_v_z_k};
 use semio_s_artifact_norm_en1999_mut_connection::{change_conn_bolts_diameter, change_conn_bolts_edge_distance, change_conn_bolts_material, change_conn_bolts_pitch, change_conn_kind, change_conn_material_id, change_conn_member_id, change_conn_force_method};
-use semio_s_artifact_norm_en1999_mut_connection_fasteners::{change_conn_bolts_gauge, change_conn_bolts_plate_thickness, change_conn_welds_beta_w, change_conn_welds_filler_alloy, change_conn_welds_haz_extent, change_conn_welds_length};
+use semio_s_artifact_norm_en1999_mut_connection_fasteners::{change_conn_bolts_gauge, change_conn_bolts_plate_thickness, change_conn_welds_beta_w, change_conn_welds_direction, change_conn_welds_filler_alloy, change_conn_welds_haz_extent, change_conn_welds_length};
 use semio_s_artifact_norm_en1999_mut_connection_action::{change_conn_action_category, change_conn_action_g_k_line, change_conn_action_kind, change_conn_action_n_k, change_conn_action_q_k_line, change_conn_action_source, change_conn_action_v_y_k};
 use semio_s_artifact_norm_en1999_mut_connection_components::{change_conn_action_local_load_k, change_conn_action_m_y_k, change_conn_action_m_z_k, change_conn_action_torsion_k, change_conn_action_v_z_k};
 use semio_s_artifact_norm_en1999_mut_fatigue_detail::{change_fatigue_delta_sigma_c, change_fatigue_delta_sigma_ed, change_fatigue_detail_category, change_fatigue_m1, change_fatigue_m2, change_fatigue_member_id, change_fatigue_n_cycles};
@@ -171,6 +171,7 @@ pub enum En1999MutationDsl {
     ChangeConnWeldsFillerAlloy { connection_id: String, new_welds_filler_alloy: String },
     ChangeConnWeldsLength { connection_id: String, new_welds_length: f64 },
     ChangeConnWeldsBetaW { connection_id: String, new_welds_beta_w: f64 },
+    ChangeConnWeldsDirection { connection_id: String, new_welds_direction: WeldDirection },
     ChangeConnWeldsHazExtent { connection_id: String, new_welds_haz_extent: f64 },
     ChangeConnActionKind { connection_id: String, action_id: String, new_kind: ActionKind },
     ChangeConnActionCategory { connection_id: String, action_id: String, new_category: ActionCategory },
@@ -454,6 +455,7 @@ pub fn en1999_mutation_to_dsl(mutation: &En1999Mutation) -> En1999MutationDsl {
             ConnectionFastenersMutation::ChangeConnWeldsFillerAlloy(p) => En1999MutationDsl::ChangeConnWeldsFillerAlloy { connection_id: p.connection_id.clone(), new_welds_filler_alloy: p.new_welds_filler_alloy.clone() },
             ConnectionFastenersMutation::ChangeConnWeldsLength(p) => En1999MutationDsl::ChangeConnWeldsLength { connection_id: p.connection_id.clone(), new_welds_length: p.new_welds_length },
             ConnectionFastenersMutation::ChangeConnWeldsBetaW(p) => En1999MutationDsl::ChangeConnWeldsBetaW { connection_id: p.connection_id.clone(), new_welds_beta_w: p.new_welds_beta_w },
+            ConnectionFastenersMutation::ChangeConnWeldsDirection(p) => En1999MutationDsl::ChangeConnWeldsDirection { connection_id: p.connection_id.clone(), new_welds_direction: p.new_welds_direction },
             ConnectionFastenersMutation::ChangeConnWeldsHazExtent(p) => En1999MutationDsl::ChangeConnWeldsHazExtent { connection_id: p.connection_id.clone(), new_welds_haz_extent: p.new_welds_haz_extent },
         },
         En1999Mutation::ConnectionAction(group) => match group {
@@ -744,6 +746,7 @@ pub fn en1999_mutation_from_dsl(mutation: En1999MutationDsl) -> En1999Mutation {
         En1999MutationDsl::ChangeConnWeldsFillerAlloy { connection_id, new_welds_filler_alloy } => En1999Mutation::ConnectionFasteners(ConnectionFastenersMutation::ChangeConnWeldsFillerAlloy(change_conn_welds_filler_alloy::ChangeConnWeldsFillerAlloy { connection_id, new_welds_filler_alloy })),
         En1999MutationDsl::ChangeConnWeldsLength { connection_id, new_welds_length } => En1999Mutation::ConnectionFasteners(ConnectionFastenersMutation::ChangeConnWeldsLength(change_conn_welds_length::ChangeConnWeldsLength { connection_id, new_welds_length })),
         En1999MutationDsl::ChangeConnWeldsBetaW { connection_id, new_welds_beta_w } => En1999Mutation::ConnectionFasteners(ConnectionFastenersMutation::ChangeConnWeldsBetaW(change_conn_welds_beta_w::ChangeConnWeldsBetaW { connection_id, new_welds_beta_w })),
+        En1999MutationDsl::ChangeConnWeldsDirection { connection_id, new_welds_direction } => En1999Mutation::ConnectionFasteners(ConnectionFastenersMutation::ChangeConnWeldsDirection(change_conn_welds_direction::ChangeConnWeldsDirection { connection_id, new_welds_direction })),
         En1999MutationDsl::ChangeConnWeldsHazExtent { connection_id, new_welds_haz_extent } => En1999Mutation::ConnectionFasteners(ConnectionFastenersMutation::ChangeConnWeldsHazExtent(change_conn_welds_haz_extent::ChangeConnWeldsHazExtent { connection_id, new_welds_haz_extent })),
         En1999MutationDsl::ChangeConnActionKind { connection_id, action_id, new_kind } => En1999Mutation::ConnectionAction(ConnectionActionMutation::ChangeConnActionKind(change_conn_action_kind::ChangeConnActionKind { connection_id, action_id, new_kind })),
         En1999MutationDsl::ChangeConnActionCategory { connection_id, action_id, new_category } => En1999Mutation::ConnectionAction(ConnectionActionMutation::ChangeConnActionCategory(change_conn_action_category::ChangeConnActionCategory { connection_id, action_id, new_category })),

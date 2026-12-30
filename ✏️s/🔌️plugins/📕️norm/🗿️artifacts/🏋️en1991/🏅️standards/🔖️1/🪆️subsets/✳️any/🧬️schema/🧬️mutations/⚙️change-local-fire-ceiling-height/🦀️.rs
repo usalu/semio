@@ -13,7 +13,7 @@ pub struct ChangeLocalFireCeilingHeight {
     pub new_ceiling_height: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLocalFireCeilingHeight where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_local_fire_ceiling_height::ChangeLocalFireCeilingHeight> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLocalFireCeilingHeight where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLocalFireCeilingHeight> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "local-fire-ceiling-height",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeLocalFireCeilingHe
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLocalFireCeilingHeight where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_local_fire_ceiling_height::ChangeLocalFireCeilingHeight> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeLocalFireCeilingHeight where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeLocalFireCeilingHeight> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_local_fire_ceiling_height::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_local_fire_ceiling_height::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

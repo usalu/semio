@@ -14,8 +14,6 @@ use crate::mutations::set_active_asset::SetActiveAsset as SetActiveAssetMutation
 #[allow(unused_imports)]
 use crate::standards::v1::subsets::any::schema::mutations::ShootingMutation;
 #[allow(unused_imports)]
-use crate::next_shooting_id;
-#[allow(unused_imports)]
 use crate::{ShootingAsset, ShootingSnapshot};
 #[allow(unused_imports)]
 use semio_framework_pack_json::json;
@@ -52,6 +50,21 @@ async fn import_asset_names_and_activates_the_new_asset() {
     assert_eq!(imported.name, "chair");
     assert!(imported.url.starts_with("data:model/gltf-binary;base64,"));
     assert_eq!(snapshot.active_asset_id, imported.id);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn restored_asset_ids_are_not_reused_by_import() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🔣️recovered-identities.json")).unwrap();
+    let mut app = shooting_app().await;
+    crate::editor::shooting::unit_tests::context::restore_occupied_ids(&mut app).await;
+    let before = app.snapshot().expect("restored snapshot").assets;
+    let result = dispatch(&mut app, ShootingCommand::ImportAsset(import_asset::ImportAsset { payload: model_file(fixture["model"].as_str().unwrap()), name: Some("restored.obj".into()) })).await;
+    assert!(result.edited_document());
+    let after = app.snapshot().expect("imported snapshot");
+    assert_eq!(after.assets.len(), before.len() + 1);
+    let imported = after.assets.last().unwrap();
+    assert!(!before.iter().any(|asset| asset.id == imported.id));
+    assert_eq!(after.active_asset_id, imported.id);
 }
 
 #[semio_framework_async_macros::async_test]

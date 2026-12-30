@@ -1,0 +1,527 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📥️admission.rs
+@@ -8,7 +8,7 @@
+ /// 🖼️ The one declaration of the image files the editor takes: the picker offers them and the page accepts them dropped or pasted.
+ pub const IMAGE_ACCEPT: &str = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif";
+ pub const IMPORT: &str = "import-local-image";
+-pub use semio_s_artifact_stdio_pdf_image_route::IMAGE_MAXIMUM_BYTES;
++pub use semio_s_artifact_stdio_pdf_image_route::{IMAGE_MAXIMUM_BYTES, JPEG_MAXIMUM_PIXELS, PNG_MAXIMUM_PIXELS};
+ pub const INSERT: &str = "insert-image";
+ pub const REPLACE: &str = "replace-image";
+ const BINARY_PREFIX: &str = "data:application/octet-stream;base64,";
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -515,6 +515,7 @@
+     let layer = media_intake_layer(&sheet, 0..2, &view).unwrap();
+     assert_eq!((layer["role"].as_str(), layer["mediaIntake"]["accept"].as_str()), (Some("meta"), Some("image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif")));
+     assert_eq!(layer["mediaIntake"]["maximumBytes"].as_u64(), Some(512 * 1024));
++    assert_eq!(layer["mediaIntake"]["maximumPixels"], serde_json::json!({ "image/png": 262144, "image/jpeg": 67108864 }));
+     let regions = layer["mediaIntake"]["regions"].as_array().unwrap();
+     assert_eq!(regions.len(), 2);
+     for (index, (region, viewport)) in regions.iter().zip(sheet.viewports()).enumerate() {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -493,7 +493,7 @@
+             let (origin, across, down) = (viewport.user_point(0.0, 0.0), viewport.user_point(1.0, 0.0), viewport.user_point(0.0, 1.0));
+             json!({ "rect": viewport.clip_rect(), "current": index == view.page, "action": INSERT, "delivers": IMPORT, "args": { "page": page_number(index), "width": 0.0, "height": 0.0 }, "point": [across.0 - origin.0, across.1 - origin.1, down.0 - origin.0, down.1 - origin.1, origin.0, origin.1] })
+         }).collect();
+-        json!({ "id": "media-intake", "role": "meta", "mediaIntake": { "accept": IMAGE_ACCEPT, "maximumBytes": IMAGE_MAXIMUM_BYTES, "regions": regions } })
++        json!({ "id": "media-intake", "role": "meta", "mediaIntake": { "accept": IMAGE_ACCEPT, "maximumBytes": IMAGE_MAXIMUM_BYTES, "maximumPixels": { "image/png": PNG_MAXIMUM_PIXELS, "image/jpeg": JPEG_MAXIMUM_PIXELS }, "regions": regions } })
+     })
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -11,6 +11,8 @@
+ import { browserDocumentReplacedV1 } from "../../💽️browser-documents/🟦️.tsx";
+ import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { heldMediaV1 } from "../../../🛬️media-intake/🟦️.ts";
++import { browserRasterCodecV1, declaredRasterLimitsV1, fitRasterV1 } from "../../../🛬️media-intake/🗜️raster-fit/🟦️.ts";
++import mediaLabels from "../../../🛬️media-intake/🗣️labels/🔣️.json" with { type: "json" };
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+@@ -159,7 +161,27 @@
+     const held = heldMediaV1.claim(baseSession.app.controllerId, importAction);
+     let inserted = false;
+     try {
+-      const status = await pickOriginalMedia(request, exchange, held ? async () => [held.file] : () => requestFileSelectionV1(filter), current, (file) => {
++      const choose = held ? async () => [held.file] : () => requestFileSelectionV1(filter);
++      const pixels = declaredRasterLimitsV1(baseSession.app.controllerId);
++      const fitted = pixels === undefined ? choose : async () => (await Promise.all((await choose()).map(async (file) => {
++        const task = transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
++        try {
++          const language = String(core.uiLocaleRef.current).startsWith("de") ? "de" : "en";
++          const kilobytes = (bytes: number) => new Intl.NumberFormat(language, { style: "unit", unit: "kilobyte", maximumFractionDigits: 0 }).format(bytes / 1024);
++          const consent = (planned: Readonly<{ width: number; height: number }>) => globalThis.confirm(mediaLabels[language].confirmReduce.replace("{name}", file.name).replace("{size}", kilobytes(file.size)).replace("{limit}", kilobytes(request.maximumFileBytes)).replace("{width}", String(planned.width)).replace("{height}", String(planned.height)));
++          const fit = await fitRasterV1(file, { maximumBytes: request.maximumFileBytes, pixels }, browserRasterCodecV1, { consent, signal: task.signal, progress: task.progress });
++          if (fit.file === null) pickedName = file.name;
++          if (fit.reduced !== null) core.showTransientNotice(mediaLabels[language].reduced.replace("{name}", file.name).replace("{width}", String(fit.reduced.width)).replace("{height}", String(fit.reduced.height)), "info", "media.reduced");
++          return fit.file;
++        } catch (error) {
++          if (!task.signal.aborted) throw error;
++          pickedName = file.name;
++          return null;
++        } finally {
++          task.finish();
++        }
++      }))).filter((file) => file !== null);
++      const status = await pickOriginalMedia(request, exchange, fitted, current, (file) => {
+         pickedName = file.name;
+         return transfers.trackDocumentTransfer(file.name, baseSession.pluginId);
+       });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🛬️media-drop/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🛬️media-drop/🟦️.tsx
+@@ -3,6 +3,7 @@
+ import { useEffect, useMemo, useRef, useState, type DragEvent, type RefObject } from "../../⚛️react-port/🟦️.ts";
+ import { type ComponentSceneHostProps } from "@semio-tech/framework";
+ import { heldMediaV1, mediaIntakeCallV1, mediaIntakeClaimsTypeV1, mediaIntakeClaimsV1, mediaIntakePasteTargetV1, mediaIntakeRegionAtV1, mediaIntakeV1, registerMediaPasteSurfaceV1, type MediaIntakeRegionV1, type MediaPointV1 } from "../../🛬️media-intake/🟦️.ts";
++import { declareRasterLimitsV1 } from "../../🛬️media-intake/🗜️raster-fit/🟦️.ts";
+ import labels from "../../🛬️media-intake/🗣️labels/🔣️.json" with { type: "json" };
+ import { carriesOsFilesV1, claimNaturalFileDropV1 } from "../../🏛️ShellHost/🛬️natural-file-drop/🟦️.ts";
+ import { screenToWorldLogical, worldToScreenLogical } from "../📷️camera-math/🟦️.ts";
+@@ -19,6 +20,7 @@
+   const [announcement, setAnnouncement] = useState("");
+   const live = useRef({ intake, dispatch });
+   live.current = { intake, dispatch };
++  useEffect(() => { if (intake) declareRasterLimitsV1(node.controllerId, intake.maximumPixels); }, [node.controllerId, intake]);
+ 
+   const insert = useMemo(() => (items: readonly Readonly<{ region: MediaIntakeRegionV1; at: MediaPointV1; file: File }>[]) => {
+     setAnnouncement("");
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗜️raster-fit/🟦️.ts
+@@ -0,0 +1,112 @@
++/** 🗜️ Fits a picked, dropped or pasted picture into the limits a scene declares: a picture above the byte or pixel limit is
++ * re-encoded smaller through a codec port, opaque pictures as JPEG and transparent ones as PNG, instead of being refused.
++ * Corpus `../🧪️tests/🗜️raster-fit/🧫️fixtures/🔣️.json`. */
++
++/** 📏️ The most pixels of one picture, per encoded type. */
++export type RasterPixelLimitsV1 = Readonly<Record<string, number>>;
++export type RasterTypeV1 = "image/png" | "image/jpeg";
++export type RasterAttemptV1 = Readonly<{ type: RasterTypeV1; width: number; height: number; quality: number }>;
++
++/** 🖼️ One decoded, upright picture. */
++export type DecodedRasterV1 = Readonly<{ width: number; height: number; alpha: boolean; encode: (attempt: RasterAttemptV1) => Promise<Blob>; close: () => void }>;
++export type RasterCodecPortV1 = Readonly<{ decode: (file: File) => Promise<DecodedRasterV1> }>;
++
++export type RasterFitV1 = Readonly<{ file: File; reduced: null | Readonly<{ width: number; height: number; type: RasterTypeV1 }> }> | Readonly<{ file: null; reduced: null }>;
++
++export const RASTER_FIT_LONGEST_SIDE_V1 = 4096;
++const JPEG_QUALITIES = [0.85, 0.7] as const;
++const SHRINK = 0.75;
++const STEPS = 16;
++
++/** 🪜️ The encodings to try, best first: the largest size the pixel limit allows, then ever smaller ones. */
++export function rasterFitAttemptsV1(source: Readonly<{ width: number; height: number; alpha: boolean }>, limits: RasterPixelLimitsV1): readonly RasterAttemptV1[] {
++  const type: RasterTypeV1 = source.alpha || limits["image/jpeg"] === undefined ? "image/png" : "image/jpeg";
++  const pixels = limits[type] ?? Number.MAX_SAFE_INTEGER;
++  let scale = Math.min(1, RASTER_FIT_LONGEST_SIDE_V1 / Math.max(source.width, source.height), Math.sqrt(pixels / (source.width * source.height)));
++  const attempts: RasterAttemptV1[] = [];
++  for (let step = 0; step < STEPS; step++, scale *= SHRINK) {
++    const width = Math.max(1, Math.floor(source.width * scale));
++    const height = Math.max(1, Math.floor(source.height * scale));
++    for (const quality of type === "image/jpeg" ? JPEG_QUALITIES : [1]) attempts.push({ type, width, height, quality });
++    if (width === 1 && height === 1) break;
++  }
++  return attempts;
++}
++
++/** 🗜️ The file to insert: the picked one while it is within both limits or is no raster. Above them nothing is changed without
++ * the person's consent: `consent` is asked once, and a refusal answers no file. Otherwise the first smaller encoding that
++ * fits `maximumBytes`. Cancellable between encodings; `progress` counts them. */
++export async function fitRasterV1(file: File, limits: Readonly<{ maximumBytes: number; pixels: RasterPixelLimitsV1 }>, codec: RasterCodecPortV1, control: Readonly<{ consent: (planned: RasterAttemptV1) => boolean | Promise<boolean>; signal?: AbortSignal; progress?: (completed: number, total: number) => void }>): Promise<RasterFitV1> {
++  const unchanged: RasterFitV1 = { file, reduced: null };
++  const own = limits.pixels[file.type];
++  if (own === undefined) return unchanged;
++  control.signal?.throwIfAborted();
++  let decoded: DecodedRasterV1;
++  try {
++    decoded = await codec.decode(file);
++  } catch {
++    return unchanged;
++  }
++  try {
++    if (file.size <= limits.maximumBytes && decoded.width * decoded.height <= own) return unchanged;
++    const attempts = rasterFitAttemptsV1(decoded, limits.pixels);
++    if (!(await control.consent(attempts[0]!))) return { file: null, reduced: null };
++    for (const [index, attempt] of attempts.entries()) {
++      control.signal?.throwIfAborted();
++      control.progress?.(index, attempts.length);
++      const blob = await decoded.encode(attempt);
++      if (blob.size === 0 || blob.size > limits.maximumBytes) continue;
++      control.signal?.throwIfAborted();
++      const name = `${file.name.replace(/\.[^.]*$/, "") || "image"}.${attempt.type === "image/png" ? "png" : "jpg"}`;
++      return { file: new File([blob], name, { type: attempt.type }), reduced: { width: attempt.width, height: attempt.height, type: attempt.type } };
++    }
++    return unchanged;
++  } finally {
++    decoded.close();
++  }
++}
++
++/** 🌐️ The browser's own codec: EXIF orientation applied, transparency read from a sample of at most 1024 pixels a side. */
++export const browserRasterCodecV1: RasterCodecPortV1 = {
++  async decode(file) {
++    const bitmap = await createImageBitmap(file);
++    const draw = (width: number, height: number, backdrop: string | null) => {
++      const canvas = new OffscreenCanvas(width, height);
++      const context = canvas.getContext("2d")!;
++      if (backdrop !== null) {
++        context.fillStyle = backdrop;
++        context.fillRect(0, 0, width, height);
++      }
++      context.imageSmoothingQuality = "high";
++      context.drawImage(bitmap, 0, 0, width, height);
++      return { canvas, context };
++    };
++    let alpha = false;
++    if (file.type !== "image/jpeg") {
++      const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
++      const width = Math.max(1, Math.floor(bitmap.width * scale));
++      const height = Math.max(1, Math.floor(bitmap.height * scale));
++      const data = draw(width, height, null).context.getImageData(0, 0, width, height).data;
++      for (let at = 3; at < data.length && !alpha; at += 4) alpha = data[at] !== 255;
++    }
++    return {
++      width: bitmap.width,
++      height: bitmap.height,
++      alpha,
++      encode: ({ type, width, height, quality }) => draw(width, height, type === "image/jpeg" ? "#ffffff" : null).canvas.convertToBlob({ type, quality }),
++      close: () => bitmap.close(),
++    };
++  },
++};
++
++const declared = new Map<string, RasterPixelLimitsV1>();
++
++/** 📣️ Records the pixel limits the surface of one program declares for its media. */
++export function declareRasterLimitsV1(controller: string, limits: RasterPixelLimitsV1 | undefined): void {
++  if (limits === undefined) declared.delete(controller);
++  else declared.set(controller, limits);
++}
++
++export function declaredRasterLimitsV1(controller: string): RasterPixelLimitsV1 | undefined {
++  return declared.get(controller);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🗣️labels/🔣️.json
+@@ -1,4 +1,4 @@
+ {
+-  "en": { "drop": "Drop to insert here", "inserted": "Files inserted: {count}", "tooLarge": "The image on the clipboard is larger than {limit} KiB and was not inserted.", "unsupported": "This image on the clipboard cannot be inserted. Copy it as PNG or JPEG." },
+-  "de": { "drop": "Zum Einfügen hier ablegen", "inserted": "Eingefügte Dateien: {count}", "tooLarge": "Das Bild in der Zwischenablage ist grösser als {limit} KiB und wurde nicht eingefügt.", "unsupported": "Dieses Bild aus der Zwischenablage kann nicht eingefügt werden. Kopiere es als PNG oder JPEG." }
++  "en": { "drop": "Drop to insert here", "confirmReduce": "“{name}” ({size}) is larger than the editor can insert unchanged ({limit}). Insert a reduced copy of at most {width} × {height} pixels? Detail is lost.", "reduced": "“{name}” was too large and was inserted smaller ({width} × {height} pixels).", "inserted": "Files inserted: {count}", "tooLarge": "The image on the clipboard is larger than {limit} KiB and was not inserted.", "unsupported": "This image on the clipboard cannot be inserted. Copy it as PNG or JPEG." },
++  "de": { "drop": "Zum Einfügen hier ablegen", "confirmReduce": "„{name}“ ({size}) ist grösser, als der Editor unverändert einfügen kann ({limit}). Eine verkleinerte Kopie mit höchstens {width} × {height} Pixeln einfügen? Details gehen verloren.", "reduced": "„{name}“ war zu gross und wurde verkleinert eingefügt ({width} × {height} Pixel).", "inserted": "Eingefügte Dateien: {count}", "tooLarge": "Das Bild in der Zwischenablage ist grösser als {limit} KiB und wurde nicht eingefügt.", "unsupported": "Dieses Bild aus der Zwischenablage kann nicht eingefügt werden. Kopiere es als PNG oder JPEG." }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🟦️.ts
+@@ -9,7 +9,7 @@
+ /** 📍️ One place that takes media: its rectangle, the action to run there, the file request that action raises and the affine
+  * map `[a, b, c, d, e, f]` from a canvas point to the action's `x` and `y`. */
+ export type MediaIntakeRegionV1 = Readonly<{ rect: MediaRectV1; current?: boolean; action: string; delivers: string; args?: Readonly<Record<string, unknown>>; point: readonly [number, number, number, number, number, number] }>;
+-export type MediaIntakeV1 = Readonly<{ accept: string; maximumBytes?: number; regions: readonly MediaIntakeRegionV1[] }>;
++export type MediaIntakeV1 = Readonly<{ accept: string; maximumBytes?: number; maximumPixels?: Readonly<Record<string, number>>; regions: readonly MediaIntakeRegionV1[] }>;
+ export type MediaIntakeCallV1 = Readonly<{ action: string; delivers: string; args: Readonly<Record<string, unknown>> }>;
+ 
+ const numbers = (value: unknown, count: number): boolean => Array.isArray(value) && value.length === count && value.every(Number.isFinite);
+@@ -23,7 +23,7 @@
+ export function mediaIntakeV1(layers: readonly unknown[]): MediaIntakeV1 | null {
+   for (const layer of layers) {
+     const record = (layer as { role?: unknown; mediaIntake?: Partial<MediaIntakeV1> } | null)?.role === "meta" ? (layer as { mediaIntake?: Partial<MediaIntakeV1> }).mediaIntake : undefined;
+-    if (record && typeof record.accept === "string" && Array.isArray(record.regions)) return { accept: record.accept, ...(Number.isSafeInteger(record.maximumBytes) ? { maximumBytes: record.maximumBytes } : {}), regions: record.regions.filter(admittedRegion) };
++    if (record && typeof record.accept === "string" && Array.isArray(record.regions)) return { accept: record.accept, ...(Number.isSafeInteger(record.maximumBytes) ? { maximumBytes: record.maximumBytes } : {}), ...(typeof record.maximumPixels === "object" && record.maximumPixels !== null && Object.values(record.maximumPixels).every(Number.isSafeInteger) ? { maximumPixels: record.maximumPixels } : {}), regions: record.regions.filter(admittedRegion) };
+   }
+   return null;
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🗜️raster-fit/🟦️.test.ts
+@@ -0,0 +1,77 @@
++/** 🗜️ LAW: a picture above the declared limits is inserted smaller, never refused. Corpus `🧫️fixtures/🔣️.json`; libvips
++ * (through `sharp`) encodes the real pictures and independently arrives at the planned sizes. */
++import { randomBytes } from "node:crypto";
++import sharp from "sharp";
++import { describe, expect, test } from "bun:test";
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { fitRasterV1, rasterFitAttemptsV1, type RasterCodecPortV1 } from "../../🗜️raster-fit/🟦️.ts";
++
++const pixels = corpus.pixels as Record<string, number>;
++const limits = { maximumBytes: corpus.maximumBytes, pixels };
++
++const codec: RasterCodecPortV1 = {
++  async decode(file) {
++    const bytes = Buffer.from(await file.arrayBuffer());
++    const meta = await sharp(bytes).metadata();
++    const alpha = meta.hasAlpha === true && (await sharp(bytes).stats()).isOpaque === false;
++    return {
++      width: meta.width!,
++      height: meta.height!,
++      alpha,
++      encode: async ({ type, width, height, quality }) => {
++        const resized = sharp(bytes).resize(width, height, { fit: "fill" });
++        const out = type === "image/png" ? resized.png() : resized.flatten({ background: "#ffffff" }).jpeg({ quality: Math.round(quality * 100) });
++        return new Blob([new Uint8Array(await out.toBuffer())], { type });
++      },
++      close: () => {},
++    };
++  },
++};
++
++const picture = async (width: number, height: number, format: "jpeg" | "png"): Promise<File> => {
++  const raw = sharp(randomBytes(width * height * 3), { raw: { width, height, channels: 3 } });
++  const bytes = await (format === "jpeg" ? raw.jpeg({ quality: 100, chromaSubsampling: "4:4:4" }) : raw.png({ compressionLevel: 0 })).toBuffer();
++  return new File([new Uint8Array(bytes)], `photo.${format}`, { type: `image/${format}` });
++};
++
++describe("raster fit", () => {
++  test.each(corpus.cases)("$name", (row) => {
++    const attempts = rasterFitAttemptsV1(row, pixels);
++    expect(attempts.slice(0, 3).map((a) => [a.type, a.width, a.height, a.quality])).toEqual(row.first as never);
++    expect(attempts).toHaveLength(row.count);
++  });
++
++  test.each(corpus.cases)("$name: libvips keeps the planned size inside the same box", async (row) => {
++    const first = rasterFitAttemptsV1(row, pixels)[0]!;
++    const blank = sharp({ create: { width: row.width, height: row.height, channels: 3, background: "#808080" } });
++    const inside = await sharp(await blank.png().toBuffer()).resize(row.width >= row.height ? { width: first.width } : { height: first.height }).png().toBuffer({ resolveWithObject: true });
++    expect(Math.abs(inside.info.width - first.width)).toBeLessThanOrEqual(1);
++    expect(Math.abs(inside.info.height - first.height)).toBeLessThanOrEqual(1);
++    expect(first.width * first.height).toBeLessThanOrEqual(pixels[first.type]!);
++  });
++
++  test.each(["jpeg", "png"] as const)("a 12 megapixel %s above 8 MB is inserted within the limits", async (format) => {
++    const file = await picture(4000, 3000, format);
++    expect(file.size).toBeGreaterThan(8_000_000);
++    const fitted = await fitRasterV1(file, limits, codec, { consent: () => true });
++    expect(fitted.reduced).not.toBeNull();
++    expect(fitted.file!.size).toBeLessThanOrEqual(corpus.maximumBytes);
++    const meta = await sharp(Buffer.from(await fitted.file!.arrayBuffer())).metadata();
++    expect([meta.width, meta.height, meta.format]).toEqual([fitted.reduced!.width, fitted.reduced!.height, "jpeg"]);
++  }, 120_000);
++
++  test("a picture within both limits is kept byte for byte, and cancelling stops the work", async () => {
++    const small = await picture(64, 64, "jpeg");
++    expect((await fitRasterV1(small, limits, codec, { consent: () => false })).file).toBe(small);
++    const large = await picture(1200, 900, "jpeg");
++    const abort = new AbortController();
++    await expect(fitRasterV1(large, limits, codec, { consent: () => true, signal: abort.signal, progress: () => abort.abort() })).rejects.toThrow();
++  }, 60_000);
++
++  test("nothing above the limits is changed without consent", async () => {
++    const asked: number[] = [];
++    const fitted = await fitRasterV1(await picture(1200, 900, "jpeg"), limits, codec, { consent: (planned) => asked.push(planned.width) === 0 });
++    expect(fitted).toEqual({ file: null, reduced: null });
++    expect(asked).toEqual([1200]);
++  }, 60_000);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧪️tests/🗜️raster-fit/🧫️fixtures/🔣️.json
+@@ -0,0 +1,199 @@
++{
++ "schema": "semio.media-intake.raster-fit/v1",
++ "maximumBytes": 524288,
++ "pixels": {
++  "image/png": 262144,
++  "image/jpeg": 67108864
++ },
++ "cases": [
++  {
++   "name": "12 megapixel camera photo",
++   "width": 4000,
++   "height": 3000,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     4000,
++     3000,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     4000,
++     3000,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     3000,
++     2250,
++     0.85
++    ]
++   ],
++   "count": 32
++  },
++  {
++   "name": "phone portrait photo",
++   "width": 3024,
++   "height": 4032,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     3024,
++     4032,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     3024,
++     4032,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     2268,
++     3024,
++     0.85
++    ]
++   ],
++   "count": 32
++  },
++  {
++   "name": "48 megapixel photo",
++   "width": 8064,
++   "height": 6048,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     4096,
++     3072,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     4096,
++     3072,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     3072,
++     2304,
++     0.85
++    ]
++   ],
++   "count": 32
++  },
++  {
++   "name": "screenshot without transparency",
++   "width": 2880,
++   "height": 1800,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     2880,
++     1800,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     2880,
++     1800,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     2160,
++     1350,
++     0.85
++    ]
++   ],
++   "count": 32
++  },
++  {
++   "name": "transparent artwork",
++   "width": 3000,
++   "height": 2000,
++   "alpha": true,
++   "first": [
++    [
++     "image/png",
++     627,
++     418,
++     1
++    ],
++    [
++     "image/png",
++     470,
++     313,
++     1
++    ],
++    [
++     "image/png",
++     352,
++     235,
++     1
++    ]
++   ],
++   "count": 16
++  },
++  {
++   "name": "small picture over the byte limit",
++   "width": 800,
++   "height": 600,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     800,
++     600,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     800,
++     600,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     600,
++     450,
++     0.85
++    ]
++   ],
++   "count": 32
++  },
++  {
++   "name": "panorama",
++   "width": 12000,
++   "height": 900,
++   "alpha": false,
++   "first": [
++    [
++     "image/jpeg",
++     4096,
++     307,
++     0.85
++    ],
++    [
++     "image/jpeg",
++     4096,
++     307,
++     0.7
++    ],
++    [
++     "image/jpeg",
++     3072,
++     230,
++     0.85
++    ]
++   ],
++   "count": 32
++  }
++ ]
++}
+\ No newline at end of file
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛬️media-intake/🧬️schema/🔣️.json
+@@ -8,6 +8,7 @@
+   "properties": {
+     "accept": { "type": "string", "minLength": 1 },
+     "maximumBytes": { "type": "integer", "minimum": 1 },
++    "maximumPixels": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 1 } },
+     "regions": {
+       "type": "array",
+       "items": {

@@ -1,7 +1,15 @@
+import {depthSpan} from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/column-depth-source.ts";
+import {ifcSourceIdentity} from "./source-identity.ts";
+import {planSnapshotBatches,SnapshotBatchFallback} from "./preview-batches.ts";
+import {planIdentifierForks,type ForkPlan} from "./earlier-fork-source-plan.ts";
+import {readIfc4x3StepWorkerPreview} from "../🚪️io/geometry.ts";
+import {IfcStepError} from "../🚪️io/control.ts";
 import {IFC_LABEL_MAX_CODE_UNITS,validateLabelPayload,validatePrivateScalar,type PrivateScalarValue} from "../../../../../🔎️details/✏️edit/private_label.ts";
 import { hostContinuations } from "@semio-tech/framework-async/continuation";
 import { LengthUnitWork, DEFAULT_LENGTH_UNIT_LIMITS } from "../../../../../📐️geometry/📏️units/🟦️.ts";
 import type { GeometryGraph } from "../../../../../📐️geometry/📖️graph/🟦️.ts";
+import {openOwnedCardinalEvidence} from "./ifc-earlier-composite-open.ts";
+import {projectSelected,projectControlled as projectSourceOwned} from "../../../../../📐️geometry/🟦️.ts";
 import { Ifc4GeometryGraph } from "../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
 import { Ifc2x3GeometryGraph } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📐️geometry/📖️reader/🟦️.ts";
 import { decodeIfc4 } from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/🟦️.ts";
@@ -9,23 +17,26 @@ import { Ifc4NameOwner, ifc4SupportsLongName } from "../../../../4️⃣4/🪆�
 import { ifc4AttributeDeclarations, ifc4IsSubtype } from "../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📚️catalog/🟦️.ts";
 import { projectControlled as projectIfc4, type GeometryScene } from "../../../../4️⃣4/🪆️subsets/✳️any/🧬️schema/📐️geometry/🟦️.ts";
 import { decodeIfc2x3 } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🚪️io/🟦️.ts";
+import type { Part21Value } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🟦️.ts";
 import { Ifc2x3NameOwner, ifc2x3SupportsLongName } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/name-owner.ts";
 import { ifc2x3AttributeDeclarations, ifc2x3IsSubtype } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📚️catalog/🟦️.ts";
 import { projectControlled as projectIfc2x3 } from "../../../../🔖️2x3/🪆️subsets/🧱️base/🧬️schema/📐️geometry/🟦️.ts";
 import { projectEarlierIfcSpatial } from "./edition-spatial.ts";
 import { exportEarlierIfcSource } from "./edition-source.ts";
+import {materialReplacementSpans} from "../../../../4️⃣4/🪆️subsets/✳️any/🚪️io/material-replace-source.ts";
+import {materialReplacementSpans as materialReplacementSpans2} from "../../../../🔖️2x3/🪆️subsets/🧱️base/🚪️io/🪟️details/material-replace-source.ts";
 import { writeIfcStepValue } from "../🚪️io/step-values.ts";
 import type { IfcValue } from "../🧬️schema/📸️snapshot/🟦️.ts";
 import type { SpatialIndex } from "./spatial-index.ts";
 import { detectIfcEdition, probeIfcEdition, ifcEditionFailureReason } from "./edition.ts";
 import { IfcUtf8Error, readIfcUtf8 } from "../🚪️io/control.ts";
-import type { EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
+import type { ForkChange, EditionChange, EditionEdit, EditionEditState, EditionEntity, EditionMessage, EditionPreview, EditionRequest } from "./edition.ts";
 
 async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (work: number) => void = () => {}, signal?: AbortSignal): Promise<number | undefined> {
  if (!Number.isSafeInteger(graph.length) || graph.length < 1 || graph.length > DEFAULT_LENGTH_UNIT_LIMITS.entities) return undefined;
  signal?.throwIfAborted();
  const source = graph.sourceIdentity(), length = graph.length, index = new Map<bigint, number>();
- const declaredRoots = new Set<bigint>();
+ const declaredRoots = new Set<bigint>(), mapOrdinals: number[] = [];
  const slice = 256;
  let work = 0, project: bigint | undefined, unit: LengthUnitWork | undefined;
  const checkpoint = () => {
@@ -41,7 +52,7 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
    if (!entity || entity.id <= 0n || index.has(entity.id)) return undefined;
    index.set(entity.id, i);
    if (entity.name === "IFCPROJECT") { if (project !== undefined || entity.constituentCount !== 1) return undefined; project = entity.id; }
-   if (entity.name === "IFCMAPPEDITEM" || entity.name === "IFCREPRESENTATIONMAP") return undefined;
+   if (entity.name === "IFCMAPPEDITEM" || entity.name === "IFCREPRESENTATIONMAP") { if (graph.standard !== "IFC2X3") return undefined; mapOrdinals.push(i); }
    { const pending = checkpoint(); if (pending) await pending; }
   }
   if (project === undefined || graph.sourceIdentity() !== source || graph.length !== length) return undefined;
@@ -55,6 +66,65 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
    declaredRoots.add(id);
    const pending = checkpoint();
    if (pending) await pending;
+  }
+  if (graph.standard === "IFC2X3") {
+   if (!(graph instanceof Ifc2x3GeometryGraph)) return undefined;
+   const lookup = (id: bigint | undefined) => id === undefined ? undefined : graph.entity(index.get(id) ?? -1);
+   const reference = (value: V | undefined) => graph.values.reference(value);
+   const unset = (value: V | undefined) => value !== undefined && graph.values.unset(value);
+   const exactIdentity = (value: V | undefined, expected: 0 | 1): boolean => {
+    const raw = value as unknown as Part21Value | undefined;
+    if (raw?.kind === "int") return raw.value === BigInt(expected);
+    if (raw?.kind !== "real") return false;
+    const decimal = raw.value, coefficient = decimal.coefficient, exponent = decimal.exponent ?? 0;
+    if (typeof coefficient !== "string" || coefficient.length < 1 || coefficient.length > 4096 || !/^\d+$/.test(coefficient) || !Number.isSafeInteger(decimal.scale) || decimal.scale < 0 || !Number.isSafeInteger(exponent)) return false;
+    if (expected === 0) return /^0+$/.test(coefficient);
+    const digits = coefficient.replace(/^0+/, "");
+    return !decimal.negative && /^10*$/.test(digits) && exponent - decimal.scale + digits.length - 1 === 0;
+   };
+   const zeroPoint = (id: bigint | undefined): boolean => {
+    const point = lookup(id), coordinates = graph.values.aggregate(point?.args[0]);
+    return !!point && point.constituentCount === 1 && point.name === "IFCCARTESIANPOINT" && point.args.length === 1 && !!coordinates && coordinates.length === 3 && coordinates.every(value => exactIdentity(value, 0));
+   };
+   const maps = new Map<bigint, bigint[]>(), states = new Map<bigint, number>();
+   let mappingWork = 0; const mappingLimit = Math.min(length * 64 + 256, DEFAULT_LENGTH_UNIT_LIMITS.references);
+   try {
+    for (const i of mapOrdinals) {
+     const entity = graph.entity(i); if (!entity) return undefined;
+     if (entity.name === "IFCREPRESENTATIONMAP") {
+      if (entity.constituentCount !== 1 || entity.args.length !== 2) return undefined;
+      const axis = lookup(reference(entity.args[0])), representation = lookup(reference(entity.args[1]));
+      if (!axis || axis.constituentCount !== 1 || axis.name !== "IFCAXIS2PLACEMENT3D" || axis.args.length !== 3 || !zeroPoint(reference(axis.args[0])) || !unset(axis.args[1]) || !unset(axis.args[2]) || !representation || representation.constituentCount !== 1 || !["IFCSHAPEREPRESENTATION", "IFCSHAPEMODEL"].includes(representation.name)) return undefined;
+      const items = graph.values.aggregate(representation.args[3]); if (!items?.length) return undefined;
+      const children: bigint[] = [];
+      for (const value of items) {
+       if (++mappingWork > mappingLimit) return undefined;
+       const child = lookup(reference(value)); if (!child || child.constituentCount !== 1) return undefined;
+       if (child.name === "IFCMAPPEDITEM") { const id = reference(child.args[0]); if (id === undefined) return undefined; children.push(id); }
+       const pending = checkpoint(); if (pending) await pending;
+      }
+      maps.set(entity.id, children);
+     } else if (entity.name === "IFCMAPPEDITEM") {
+      if (entity.constituentCount !== 1 || entity.args.length !== 2) return undefined;
+      const map = lookup(reference(entity.args[0])), target = lookup(reference(entity.args[1]));
+      if (!map || map.constituentCount !== 1 || map.name !== "IFCREPRESENTATIONMAP" || !target || target.constituentCount !== 1 || target.name !== "IFCCARTESIANTRANSFORMATIONOPERATOR3D" || target.args.length !== 5 || !unset(target.args[0]) || !unset(target.args[1]) || !zeroPoint(reference(target.args[2])) || !(unset(target.args[3]) || exactIdentity(target.args[3], 1)) || !unset(target.args[4])) return undefined;
+     }
+     const pending = checkpoint(); if (pending) await pending;
+    }
+    for (const root of maps.keys()) {
+     if (states.get(root) === 2) continue;
+     const stack: {id: bigint; next: number}[] = [{id: root, next: 0}]; states.set(root, 1);
+     while (stack.length) {
+      if (++mappingWork > mappingLimit || stack.length > DEFAULT_LENGTH_UNIT_LIMITS.depth) return undefined;
+      const top = stack[stack.length - 1]!, children = maps.get(top.id); if (!children) return undefined;
+      if (top.next === children.length) { states.set(top.id, 2); stack.pop(); }
+      else { const child = children[top.next++]!, state = states.get(child); if (state === 1 || !maps.has(child)) return undefined; if (state !== 2) { states.set(child, 1); stack.push({id: child, next: 0}); } }
+      const pending = checkpoint(); if (pending) await pending;
+     }
+    }
+   } finally {
+    for (const lookup of [maps, states]) for (const id of lookup.keys()) { lookup.delete(id); if (++mappingWork % slice === 0) await hostContinuations.yieldContinuation(); }
+   }
   }
   let shapeRoot: bigint | undefined;
   for (let i = 0; i < length; i++) {
@@ -90,6 +160,7 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
  } finally {
   if (unit) while (!unit.close(slice)) await hostContinuations.yieldContinuation();
   let retired = 0;
+  while (mapOrdinals.length) { mapOrdinals.pop(); if (++retired % slice === 0) await hostContinuations.yieldContinuation(); }
   for (const lookup of [index, declaredRoots]) {
    for (const id of lookup.keys()) {
     lookup.delete(id);
@@ -99,6 +170,7 @@ async function resolveEarlierMeasurement<V>(graph: GeometryGraph<V>, progress: (
  }
 }
 
+let snapshotAck:{sequence:number;resolve:()=>void}|undefined;
 const worker = globalThis as unknown as {
   onmessage: (event: MessageEvent<EditionRequest>) => void;
   postMessage: (message: EditionMessage) => void;
@@ -112,8 +184,26 @@ type Editor = {
     readonly canRedo: boolean;
     readProperties(revision:string,product:bigint,requestId:string,progress:(work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"properties"}>>;
     setPrivateScalar(revision:string,request:Extract<EditionEdit,{kind:"setPrivateScalar"}>,control:PropertyWorkControl):Promise<EditionChange>;
-    checkPrivateScalar(revision:string,request:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,expected:"IFCBOOLEAN"|"IFCINTEGER"|"IFCTEXT",progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"property-scalar-eligibility"}>>;
+    checkPrivateScalar(revision:string,request:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,expected:"IFCBOOLEAN"|"IFCLOGICAL"|"IFCINTEGER"|"IFCTEXT"|"IFCREAL"|"IFCPOSITIVELENGTHMEASURE"|"IFCCOUNTMEASURE"|"IFCLENGTHMEASURE"|"IFCAREAMEASURE"|"IFCVOLUMEMEASURE"|"IFCPLANEANGLEMEASURE"|"IFCTHERMODYNAMICTEMPERATUREMEASURE"|"IFCMASSMEASURE"|"IFCNORMALISEDRATIOMEASURE"|"IFCIDENTIFIER"|"IFCQUANTITYLENGTH"|"IFCQUANTITYAREA"|"IFCQUANTITYVOLUME",progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"property-scalar-eligibility"}>>;
+    inspectOccurrenceMaterial?(revision:string,occurrence:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"occurrence-material"}>>;
+    inspectInheritedTypeMaterial?(revision:string,occurrence:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"inherited-material"}>>;
+    inspectTypeLayerDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-layer-display"}>>;
+    inspectTypeMaterialDisplay?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-display"}>>;
+    inspectPrivateTypeMaterial?(revision:string,type:bigint,requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-material-eligibility"}>>;
+    prepareColumnDepth?(revision:string,request:{product:bigint;value:string},control:PropertyWorkControl):Promise<{product:bigint;representation:bigint;scene:GeometryScene;unchanged:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
+    depthHistoryPending?(direction:"undo"|"redo"):boolean;
+    prepareColumnDepthHistory?(revision:string,direction:"undo"|"redo",control:PropertyWorkControl):Promise<{nonDepth:true}|{product:bigint;solid:bigint;representation:bigint;sourceOriginal:string;scene:GeometryScene;token:string}>;
+    commitColumnDepth?(revision:string,token:string,control:PropertyWorkControl):Promise<EditionChange>;
+    setColumnDepth?(revision:string,request:Extract<EditionEdit,{kind:"setColumnDepth"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    replaceOccurrenceMaterial?(revision:string,request:Extract<EditionEdit,{kind:"replaceOccurrenceMaterial"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    setPrivateTypeMaterial?(revision:string,request:Extract<EditionEdit,{kind:"setPrivateTypeMaterial"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    inspectLayerUsage?(revision:string,product:bigint,requestId:string,progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"layer-usage"}>>;
+    inspectPrivateMaterial?(revision:string,product:bigint,requestId:string,progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"material-eligibility"}>>;
+    setPrivateMaterial?(revision:string,request:Extract<EditionEdit,{kind:"setPrivateMaterial"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    setPrivateTypeLabel?(revision:string,request:Extract<EditionEdit,{kind:"setPrivateTypeLabel"}>,control:PropertyWorkControl):Promise<EditionChange>;
+    checkPrivateTypeLabel?(revision:string,request:{type:bigint;set:bigint;property:bigint},requestId:string,control:PropertyWorkControl):Promise<Extract<EditionMessage,{kind:"type-property-eligibility"}>>;
     setPrivateLabel(revision: string, request: Extract<EditionEdit, {kind:"setPrivateLabel"}>, control: PropertyWorkControl): Promise<EditionChange>;
+    replayPrivateLabel?(revision: string, request: Extract<EditionEdit, {kind:"setPrivateLabel"}>, control: PropertyWorkControl): Promise<EditionChange>;
     checkPrivateLabel(revision:string,request:{product:bigint;set:bigint;relation:bigint;property:bigint},requestId:string,progress:(phase:string,work:number,limit:number)=>void):Promise<Extract<EditionMessage,{kind:"property-eligibility"}>>;
     setName(revision: string, id: bigint, value: string | null): EditionChange;
     setDescription(revision: string, id: bigint, value: string | null): EditionChange;
@@ -126,6 +216,9 @@ type Editor = {
     redoControlled(revision: string, control: PropertyWorkControl): Promise<EditionChange>;
     redo(revision: string): EditionChange;
   };
+  fork?: (revision:string,edit:Extract<EditionEdit,{kind:"forkIdentifier"}>,control:PropertyWorkControl)=>Promise<ForkChange>;
+  isForked?:(id:bigint)=>boolean;
+  preflightCloneEdit?:(revision:string,id:bigint,value:string,control:PropertyWorkControl)=>Promise<void>;
   export: () => Promise<Blob>;
   record: (change: EditionChange) => void;
   spatial: () => SpatialIndex;
@@ -147,10 +240,19 @@ function state(owner: Editor["owner"]): EditionEditState {
   return { revision: owner.revision, canUndo: owner.canUndo, canRedo: owner.canRedo };
 }
 
-async function change(owner: Editor["owner"], revision: string, edit: EditionEdit): Promise<EditionChange> {
+async function change(editor: Editor, revision: string, edit: EditionEdit, replaying=false): Promise<EditionChange> {
+  const owner=editor.owner;
   const control:PropertyWorkControl={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};
-  if(edit.kind==="setPrivateScalar"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n))throw Error("ifc.scalar.input");const value=validatePrivateScalar(edit.value);if(value.kind==="text"){const encoded=writeIfcStepValue({kind:"string",value:value.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.text.exchange-length");}return await owner.setPrivateScalar(revision,{...edit,value},control);}
-  if(edit.kind==="setPrivateLabel"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n)||typeof edit.value!=="string")throw Error("ifc.label.input");if(edit.value.length>IFC_LABEL_MAX_CODE_UNITS)throw Error("ifc.label.length");validateLabelPayload({value:edit.value});const encoded=writeIfcStepValue({kind:"string",value:edit.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.label.exchange-length");return await owner.setPrivateLabel(revision,edit,control);}
+  if(edit.kind==="setColumnDepth"){if(!replaying||!owner.setColumnDepth||Object.keys(edit).length!==3||typeof edit.product!=="bigint"||edit.product<1n||typeof edit.value!=="string")throw Error("ifc.depth.staging-required");return await owner.setColumnDepth(revision,edit,control)}
+  if(!replaying&&(edit.kind==="undo"||edit.kind==="redo")&&owner.depthHistoryPending?.(edit.kind))throw Error("ifc.depth.staging-required");
+  if(edit.kind==="replaceOccurrenceMaterial"){const ids=[edit.product,edit.relation,edit.original,edit.replacement];if(!owner.replaceOccurrenceMaterial||Object.keys(edit).length!==5||ids.some(id=>typeof id!=="bigint"||id<1n||id>18446744073709551615n)||new Set(ids).size!==4)throw Error("ifc.material-replace.input");return await owner.replaceOccurrenceMaterial(revision,edit,control)}
+  if(edit.kind==="setPrivateTypeMaterial"){if(!owner.setPrivateTypeMaterial||Object.keys(edit).length!==5||![edit.type,edit.relation,edit.material].every(id=>typeof id==="bigint"&&id>0n)||new Set([edit.type,edit.relation,edit.material]).size!==3||typeof edit.value!=="string")throw Error("ifc.type-material.input");const value=validateLabelPayload({value:edit.value},"IFC4");if(!value.trim()||[...value].length>255)throw Error("ifc.type-material.value");const encoded=writeIfcStepValue({kind:"string",value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.type-material.length");return await owner.setPrivateTypeMaterial(revision,{...edit,value},control)}
+  if(edit.kind==="setPrivateMaterial"){if(!owner.setPrivateMaterial||Object.keys(edit).length!==5||![edit.product,edit.relation,edit.material].every(id=>typeof id==="bigint"&&id>0n)||new Set([edit.product,edit.relation,edit.material]).size!==3||typeof edit.value!=="string")throw Error("ifc.material.input");const value=validateLabelPayload({value:edit.value},"IFC2X3");if(!value.trim())throw Error("ifc.material.name");const encoded=writeIfcStepValue({kind:"string",value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.material.length");return await owner.setPrivateMaterial(revision,{...edit,value},control)}
+  if(edit.kind==="setPrivateTypeLabel"){if(!owner.setPrivateTypeLabel||Object.keys(edit).length!==5||![edit.type,edit.set,edit.property].every(id=>typeof id==="bigint"&&id>0n)||typeof edit.value!=="string")throw Error("ifc.type-label.input");validateLabelPayload({value:edit.value},"IFC4");return await owner.setPrivateTypeLabel(revision,edit,control);}
+  if(edit.kind==="forkIdentifier"){if(!editor.fork||Object.keys(edit).length!==6||![edit.product,edit.relation,edit.set,edit.property].every(id=>typeof id==="bigint"&&id>0n)||typeof edit.value!=="string"||edit.value.length>32767||!edit.value.isWellFormed())throw Error("ifc.fork.input");const encoded=writeIfcStepValue({kind:"string",value:edit.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.fork.exchange-length");return await editor.fork(revision,edit,control)}
+  if(("id" in edit&&editor.isForked?.(edit.id))||(edit.kind==="setPrivateLabel"&&editor.isForked?.(edit.property))||(edit.kind==="setPrivateScalar"&&editor.isForked?.(edit.property)&&edit.value.kind!=="identifier"))throw Error("ifc.fork.new-property-edit");
+  if(edit.kind==="setPrivateScalar"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n))throw Error("ifc.scalar.input");const value=validatePrivateScalar(edit.value);if(value.kind==="text"||value.kind==="identifier"){const encoded=writeIfcStepValue({kind:"string",value:value.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.text.exchange-length");}if(value.kind==="identifier"&&editor.isForked?.(edit.property)){if(!editor.preflightCloneEdit)throw Error("ifc.fork.authority");await editor.preflightCloneEdit(revision,edit.property,value.value,control)}return await owner.setPrivateScalar(revision,{...edit,value},control);}
+  if(edit.kind==="setPrivateLabel"){if(Object.keys(edit).length!==6||![edit.product,edit.set,edit.relation,edit.property].every(id=>typeof id==="bigint"&&id>0n)||typeof edit.value!=="string")throw Error("ifc.label.input");if(edit.value.length>IFC_LABEL_MAX_CODE_UNITS)throw Error("ifc.label.length");validateLabelPayload({value:edit.value});const encoded=writeIfcStepValue({kind:"string",value:edit.value});if(new TextEncoder().encode(encoded.slice(1,-1)).byteLength>32767)throw Error("ifc.label.exchange-length");return await (replaying&&owner.replayPrivateLabel?owner.replayPrivateLabel(revision,edit,control):owner.setPrivateLabel(revision,edit,control));}
   if (edit.kind === "set" || edit.kind === "setDescription" || edit.kind === "setObjectType" || edit.kind === "setTag" || edit.kind === "setLongName") {
     const objectType = edit.kind === "setObjectType", tag = edit.kind === "setTag", name = edit.kind === "set", longName = edit.kind === "setLongName";
     if (objectType && edit.value === null) throw new Error("ifc.object-type.clear-unsupported");
@@ -203,10 +305,15 @@ function sourceSlots(count: number, rowAt: (index: number) => { id: bigint; type
   return slots;
 }
 
-async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise<void> {
+async function readSource(original:Blob){
+  return readIfcUtf8(original.stream(),original.size,{progress:event=>progress(event.phase,event.completed,event.total)});
+}
+
+async function prepareEarlier(request:Extract<EditionRequest,{kind:"open"}>,source:string){
   if (request.replay.length > 16_384) throw new Error("IFC edit history limit reached");
-  const original = request.source;
-  const source = await readIfcUtf8(original.stream(), original.size, { progress: event => progress(event.phase, event.completed, event.total) });
+  const original=request.source;
+  const depthChanges=new Map<bigint,{value:string;sourceOriginal:string}>();
+  const materialChanges=new Map<bigint,{product:bigint;relation:bigint;original:bigint;replacement:bigint}>();
   const nameChanges = new Map<bigint, string | null>();
   const descriptionChanges = new Map<bigint, string | null>();
   const objectChanges = new Map<bigint, string | null>();
@@ -214,10 +321,15 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
   const longNameChanges = new Map<bigint, string | null>();
   const labelChanges = new Map<bigint, {slot:number;value:string}>();
   const scalarChanges = new Map<bigint,{slot:number;value:PrivateScalarValue}>();
-  let fileNameChange: string | undefined;
+  let fileNameChange: string | undefined;const activeForks=new Map<bigint,ForkChange>();
   const record = (applied: EditionChange) => {
-    if ("kind" in applied && applied.kind === "property-scalar") scalarChanges.set(applied.id,{slot:applied.slot,value:applied.value});
-    else if ("kind" in applied && applied.kind === "property") labelChanges.set(applied.id,{slot:applied.slot,value:applied.value});
+    if("kind" in applied&&applied.kind==="column-depth"){if(!applied.unchanged){if(applied.value===applied.sourceOriginal)depthChanges.delete(applied.id);else{if(!depthChanges.has(applied.id)&&depthChanges.size>=32)throw Error("ifc.depth.capacity");depthChanges.set(applied.id,{value:applied.value,sourceOriginal:applied.sourceOriginal})}}}
+    else if("kind" in applied&&applied.kind==="material-replacement"){if(applied.value===applied.sourceOriginal)materialChanges.delete(applied.relation);else materialChanges.set(applied.relation,{product:applied.product,relation:applied.relation,original:applied.sourceOriginal,replacement:applied.value})}
+    else if ("kind" in applied && applied.kind === "type-material"){if(!applied.unchanged)nameChanges.set(applied.id,applied.value)}
+    else if ("kind" in applied && applied.kind === "material-name"){if(!applied.unchanged)nameChanges.set(applied.id,applied.value)}
+    else if ("kind" in applied && applied.kind === "fork-property"){if(!applied.unchanged){if(typeof applied.newProperty!=="bigint")throw Error("ifc.fork.identity");if(applied.direction==="undo"){scalarChanges.delete(applied.newProperty);activeForks.delete(applied.newProperty)}else activeForks.set(applied.newProperty,applied);}}
+    else if ("kind" in applied && applied.kind === "property-scalar") {if(!applied.unchanged)scalarChanges.set(applied.id,{slot:applied.slot,value:applied.value});}
+    else if ("kind" in applied && (applied.kind === "property"||applied.kind === "type-property")) {if(!applied.unchanged)labelChanges.set(applied.id,{slot:applied.slot,value:applied.value});}
     else if ("kind" in applied) fileNameChange = applied.value;
     else (applied.field === "longName" ? longNameChanges : applied.field === "tag" ? tagChanges : applied.field === "objectType" ? objectChanges : applied.field === "description" ? descriptionChanges : nameChanges).set(applied.id, applied.value);
   };
@@ -228,19 +340,23 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
     progress("prototype-preview", work, budget);
     return "continue" as const;
   };
+  const openComposite=async(edition:"IFC4"|"IFC2X3")=>{
+    if(!request.preview||source.length>1_000_000||!/IFCCOMPOSITECURVE/i.test(source)||!/IFCARBITRARYPROFILEDEFWITHVOIDS/i.test(source))return;
+    return await openOwnedCardinalEvidence(source,edition,undefined,{yieldNow:()=>hostContinuations.yieldContinuation(),progress:event=>progress(event.phase,event.completed,event.total),decodeProgress:(work,budget)=>progress("edition-parse",work,budget)});
+  };
   let scene: GeometryScene | undefined;
   let metresPerUnit: number | undefined;
   let opened: Editor;
   let fileName: string | undefined;
   if (request.edition === "IFC4") {
-    const model = decodeIfc4(source, options);
+    const composite=await openComposite("IFC4"),ordinary=composite?undefined:Ifc4NameOwner.openSource(source, options);
+    const owner=(composite?.owner??ordinary!.owner) as Ifc4NameOwner,model=(composite?.model??ordinary!.model) as ReturnType<typeof Ifc4NameOwner.openSource>["model"];
     const headerName = model.header.fileName[0];
     if (headerName?.kind === "string") fileName = headerName.value;
-    const owner = new Ifc4NameOwner(model);
     opened = { owner, record,
-      export: () => exportEarlierIfcSource(original, source,
+      export: async () => {const extra=await materialReplacementSpans(source,[...materialChanges.values()],outputControl);for(const [id,change] of depthChanges){const span=await depthSpan(source,id,{signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress});if(span.raw!==change.sourceOriginal)throw Error("ifc.depth.source");extra.push({start:span.start,end:span.end,text:change.value})}return await exportEarlierIfcSource(original, source,
         sourceSlots(model.entities.length, index => { const entity = model.entities[index]!; return entity.complex?.length ? undefined : { id: entity.id, typeName: entity.name }; }, ifc4AttributeDeclarations, nameChanges, descriptionChanges, objectChanges, tagChanges, longNameChanges),
-        fileNameChange, outputControl, labelChanges, scalarChanges),
+        fileNameChange, outputControl, labelChanges, scalarChanges,extra)},
       spatial: () => projectEarlierIfcSpatial("IFC4", model, progress) };
     if (request.preview) {
       for (const entity of model.entities) {
@@ -260,7 +376,7 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
         const ls = attributes.map((item, slot) => ({ item, slot })).filter(row => row.item.name === "LongName" && !row.item.derived && row.item.optional && row.item.typeExpr.kind === "named" && row.item.typeExpr.name === "IFCLABEL");
         const ln = ls.length === 1 ? ls[0] : undefined, lv = ln && entity.args[ln.slot];
         if (index >= 0) entities.push({
-          id: entity.id, globalId, typeName: entity.name, name: value?.kind === "string" ? value.value : undefined,
+          id: entity.id, globalId, typeName: entity.name, materialType:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), materialOccurrence:!entity.complex?.length && ifc4IsSubtype(entity.name,"IFCOBJECT") && !ifc4IsSubtype(entity.name,"IFCTYPEOBJECT"), name: value?.kind === "string" ? value.value : undefined,
           editable: !entity.complex?.length && (value?.kind === "string" || (value?.kind === "unset" && optional)), optional,
           description: dv?.kind === "string" ? dv.value : undefined, descriptionOptional: desc?.item.optional ?? false,
           descriptionEditable: !entity.complex?.length && !!desc && (dv?.kind === "string" || (dv?.kind === "unset" && desc.item.optional)),
@@ -269,20 +385,23 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
           longName: lv?.kind === "string" ? lv.value : undefined, longNameEditable: !entity.complex?.length && ifc4SupportsLongName(entity.name) && !!ln && (lv?.kind === "string" || lv?.kind === "unset"),
         });
       }
-      scene = projectIfc4(model, undefined, projectProgress);
+      scene = composite?projectSourceOwned(composite.graph as Ifc4GeometryGraph,undefined,projectProgress,composite.capability):projectIfc4(model, undefined, projectProgress);
       const graph = new Ifc4GeometryGraph(model);
       metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   } else {
-    const model = decodeIfc2x3(source, options);
+    const composite=await openComposite("IFC2X3"),ordinary=composite?undefined:Ifc2x3NameOwner.openSource(source,options),model=(composite?.model??ordinary!.model) as ReturnType<typeof decodeIfc2x3>;
     const headerName = model.document.header.fileName[0];
     if (headerName?.kind === "str") fileName = headerName.value;
-    const owner = new Ifc2x3NameOwner(model);
-    opened = { owner, record,
-      export: () => exportEarlierIfcSource(original, source,
-        sourceSlots(model.document.instances.length, index => { const instance = model.document.instances[index]!; return instance.entities.length === 1 ? { id: instance.id, typeName: instance.entities[0]!.typeName } : undefined; }, ifc2x3AttributeDeclarations, nameChanges, descriptionChanges, objectChanges, tagChanges, longNameChanges),
-        fileNameChange, outputControl, labelChanges, scalarChanges),
-      spatial: () => projectEarlierIfcSpatial("IFC2X3", model, progress) };
+    const owner=(composite?.owner??ordinary!.owner) as Ifc2x3NameOwner;
+    const renderOwned=async(candidate?:ForkChange,signal?:AbortSignal,override?:{id:bigint;value:string})=>{
+      const c={...outputControl,signal},forks=new Map(activeForks),scalars=new Map(scalarChanges),plans:ForkPlan[]=[];
+      if(candidate){if(typeof candidate.newProperty!=="bigint"||forks.has(candidate.newProperty))throw Error("ifc.fork.identity");forks.set(candidate.newProperty,candidate)}
+      if(override&&!forks.has(override.id))throw Error("ifc.fork.stale");
+      for(const [id,fork] of forks){signal?.throwIfAborted();const clone=scalars.get(id);if(clone&&(clone.slot!==2||clone.value.kind!=="identifier"))throw Error("ifc.fork.source");const after=override?.id===id?override.value:clone?(clone.value as Extract<PrivateScalarValue,{kind:"identifier"}>).value:fork.after;scalars.delete(id);plans.push({...fork,after} as ForkPlan)}
+      const extra=[...await planIdentifierForks(source,plans,c),...await materialReplacementSpans2(source,[...materialChanges.values()],c)];return await exportEarlierIfcSource(original,source,sourceSlots(model.document.instances.length,index=>{const instance=model.document.instances[index]!;return instance.entities.length===1?{id:instance.id,typeName:instance.entities[0]!.typeName}:undefined},ifc2x3AttributeDeclarations,nameChanges,descriptionChanges,objectChanges,tagChanges,longNameChanges),fileNameChange,c,labelChanges,scalars,extra)
+    };
+    opened={owner,record,export:()=>renderOwned(),isForked:id=>activeForks.has(id),preflightCloneEdit:async(revision,id,value,control)=>{if(owner.revision!==revision||!activeForks.has(id))throw Error("ifc.fork.stale");await renderOwned(undefined,control.signal,{id,value});control.signal.throwIfAborted();if(owner.revision!==revision)throw Error("ifc.fork.stale")},fork:async(revision,edit,control)=>{if(nameChanges.has(edit.property)||descriptionChanges.has(edit.property)||objectChanges.has(edit.property)||tagChanges.has(edit.property)||longNameChanges.has(edit.property)||labelChanges.has(edit.property)||scalarChanges.has(edit.property))throw Error("ifc.fork.modified-source");const prepared=await owner.prepareIdentifierFork(revision,edit,control),preview=prepared.preview;if(preview.unchanged)return preview;if(activeForks.size>=64)throw Error("ifc.fork.capacity");if(!prepared.token||typeof preview.newProperty!=="bigint")throw Error("ifc.fork.authority");await renderOwned(preview,control.signal);control.signal.throwIfAborted();if(owner.revision!==revision)throw Error("ifc.fork.stale");return await owner.commitIdentifierFork(revision,prepared.token,control)},spatial:()=>projectEarlierIfcSpatial("IFC2X3",model,progress)};
     if (request.preview) {
       for (const instance of model.document.instances) {
         if (instance.entities.length !== 1) continue;
@@ -312,16 +431,18 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
           longName: lv?.kind === "str" ? lv.value : undefined, longNameEditable: ifc2x3SupportsLongName(entity.typeName) && !!ln && (lv?.kind === "str" || lv?.kind === "unset"),
         });
       }
-      scene = projectIfc2x3(model, undefined, projectProgress);
+      scene = composite?projectSourceOwned(composite.graph as Ifc2x3GeometryGraph,undefined,projectProgress,composite.capability):projectIfc2x3(model, undefined, projectProgress);
       const graph = new Ifc2x3GeometryGraph(model.document);
       metresPerUnit = await resolveEarlierMeasurement(graph, work => progress("edition-units", work, graph.length * 68 + 256));
     }
   }
   const rows = new Map(entities.map(row => [row.id, row]));
   for (const [index, edit] of request.replay.entries()) {
-    const applied = await change(opened.owner, opened.owner.revision, edit);
+    const applied = await change(opened, opened.owner.revision, edit,true);
+    if("kind" in applied&&(applied.kind==="column-depth"||applied.kind==="type-property"||applied.kind==="property"||applied.kind==="property-scalar"||applied.kind==="fork-property")&&applied.unchanged)throw Error("ifc.scalar.noop-replay");
     opened.record(applied);
-    if ("kind" in applied && (applied.kind === "property"||applied.kind === "property-scalar")) {
+    if("kind" in applied&&applied.kind==="column-depth"){if(scene){const matches=scene.meshes.filter(mesh=>mesh.product===applied.product);if(matches.length>1||matches.length===1&&matches[0]!.representation!==applied.representation)throw Error("ifc.depth.replay-scene");if(matches.length===1)scene={...scene,meshes:scene.meshes.map(mesh=>mesh===matches[0]?applied.scene.meshes[0]!:mesh)}}}
+    else if ("kind" in applied && (applied.kind === "type-property"||applied.kind === "property"||applied.kind === "property-scalar"||applied.kind === "fork-property"||applied.kind === "material-replacement")) {
     } else if ("kind" in applied) {
       fileName = applied.value;
     } else {
@@ -330,11 +451,29 @@ async function open(request: Extract<EditionRequest, { kind: "open" }>): Promise
     }
     progress("edition-replay", index + 1, request.replay.length);
   }
-  editor = opened;
-  worker.postMessage({ kind: "opened", preview: scene && preview(entities, scene, fileName, metresPerUnit), state: state(opened.owner) });
+  return {opened,preview:scene&&preview(entities,scene,fileName,metresPerUnit)};
+}
+
+async function open(request:Extract<EditionRequest,{kind:"open"}>){
+  const prepared=await prepareEarlier(request,await readSource(request.source));
+  editor=prepared.opened;
+  worker.postMessage({kind:"opened",preview:prepared.preview,state:state(editor.owner)});
+}
+
+async function selectedSource(data:Extract<EditionRequest,{kind:"selected-source"}>){
+  const original=await readSource(data.source);
+  if(detectIfcEdition(original)!==data.edition)throw Error("ifc.selected.edition");
+  if(!data.replay?.length)return original;
+  const prepared=await prepareEarlier({kind:"open",edition:data.edition,source:data.source,preview:false,replay:data.replay},original);
+  return readSource(await prepared.opened.export());
 }
 
 worker.onmessage = async ({ data }) => {
+  if(!data||typeof data!=="object"||Array.isArray(data)||typeof data.kind!=="string"){
+    worker.postMessage({kind:"error",message:"ifc.worker.input"});
+    return;
+  }
+  if(data.kind==="ifc4x3-ack") {if(snapshotAck&&data.sequence===snapshotAck.sequence){const resolve=snapshotAck.resolve;snapshotAck=undefined;resolve();}return;}
   if (busy) {
     worker.postMessage({ kind: "error", message: "An IFC worker request is already active" });
     return;
@@ -357,25 +496,64 @@ worker.onmessage = async ({ data }) => {
       }
       return;
     }
+    if(data.kind==="ifc4x3-preview"){
+      try{
+        const source=data.source,result=await readIfc4x3StepWorkerPreview(source),sourceIdentity=data.sourceIdentity?await ifcSourceIdentity(source):undefined;
+        let plan:Awaited<ReturnType<typeof planSnapshotBatches>>;
+        try{plan=await planSnapshotBatches(result.snapshot,{nodes:32768,edges:65536,chars:400000},{related:result.geometry,yieldControl:()=>hostContinuations.yieldContinuation()});}
+        catch(failure){if(failure instanceof SnapshotBatchFallback){worker.postMessage({kind:"ifc4x3-preview",...result,...sourceIdentity?{sourceIdentity}:{}});return;}throw failure;}
+        const send=async(message:EditionMessage,sequence:number)=>{const wait=new Promise<void>(resolve=>{snapshotAck={sequence,resolve}});worker.postMessage(message);await wait};
+        await send({kind:"ifc4x3-header",header:result.snapshot.header,count:result.snapshot.entities.length,batches:plan.batches.length},-1);
+        for(let sequence=0;sequence<plan.batches.length;sequence++){const [start,end]=plan.batches[sequence]!;await send({kind:"ifc4x3-batch",sequence,start,entities:result.snapshot.entities.slice(start,end)},sequence);}
+        worker.postMessage({kind:"ifc4x3-complete",geometry:result.geometry,...sourceIdentity?{sourceIdentity}:{}});
+      }catch(failure){
+        worker.postMessage({kind:"ifc4x3-error",message:failure instanceof Error?failure.message:String(failure),
+          ...(failure instanceof IfcStepError?{code:failure.code,offset:failure.offset}:{})});
+      }
+      return;
+    }
+    if(data.kind==="selected-source"){
+      if(typeof data.product!=="bigint"||data.product<=0n||data.product>18446744073709551615n||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128||typeof data.revision!=="string"||!data.revision||(data.edition!=="IFC4"&&data.edition!=="IFC2X3")||!(data.source instanceof Blob)||(data.replay!==undefined&&(!Array.isArray(data.replay)||data.replay.length>16_384)))throw Error("ifc.selected.input");
+      const source=await selectedSource(data);
+      const options={progress:(work:number,budget:number)=>{progress("edition-parse",work,budget);return true}};
+      const report=({work,budget}:{work:number;budget:number})=>{progress("prototype-preview",work,budget);return "continue" as const};
+      const scene=data.edition==="IFC4"?projectSelected(data.product,new Ifc4GeometryGraph(decodeIfc4(source,options)),undefined,report):projectSelected(data.product,new Ifc2x3GeometryGraph(decodeIfc2x3(source,options).document),undefined,report);
+      if(scene.status!=="complete"||!scene.meshes.length)throw Error("ifc.selected."+(scene.issues[0]?.reason??scene.status));
+      worker.postMessage({kind:"selected-source",product:data.product,revision:data.revision,requestId:data.requestId,preview:preview([],scene)});return;
+    }
     if (data.kind === "open") return await open(data);
     if (!editor || data.revision !== editor.owner.revision) throw new Error("The IFC worker revision changed");
-    if(data.kind==="property-scalar-eligibility"){const {revision,requestId,product,set,relation,property,expected}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT")throw Error("ifc.scalar.input");worker.postMessage(await editor.owner.checkPrivateScalar(revision,{product,set,relation,property},requestId,expected,progress));} else if (data.kind === "property-eligibility") {
+    if(data.kind==="prepare-column-depth-history"){if(data.direction!=="undo"&&data.direction!=="redo")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=editor.owner.prepareColumnDepthHistory?await editor.owner.prepareColumnDepthHistory(data.revision,data.direction,control):{nonDepth:true as const};if("nonDepth" in prepared)worker.postMessage({kind:"column-depth-history-prepared",revision:data.revision,...prepared});else worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="prepare-column-depth"){if(!editor.owner.prepareColumnDepth||typeof data.product!=="bigint"||data.product<1n||typeof data.value!=="string")throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},prepared=await editor.owner.prepareColumnDepth(data.revision,{product:data.product,value:data.value},control);worker.postMessage({kind:"column-depth-prepared",revision:data.revision,...prepared})}else if(data.kind==="commit-column-depth"){if(!editor.owner.commitColumnDepth||typeof data.token!=="string"||!data.token||data.token.length>128)throw Error("ifc.depth.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress},applied=await editor.owner.commitColumnDepth(data.revision,data.token,control);editor.record(applied);worker.postMessage({kind:"edited",change:applied,state:state(editor.owner)})}else if(data.kind==="type-property-eligibility"){const {revision,requestId,type,set,property}=data;if(!editor.owner.checkPrivateTypeLabel||typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.type-label.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.checkPrivateTypeLabel(revision,{type,set,property},requestId,control));} else if(data.kind==="property-scalar-eligibility"){const {revision,requestId,product,set,relation,property,expected}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128||expected!=="IFCBOOLEAN"&&expected!=="IFCLOGICAL"&&expected!=="IFCINTEGER"&&expected!=="IFCTEXT"&&expected!=="IFCREAL"&&expected!=="IFCPOSITIVELENGTHMEASURE"&&expected!=="IFCCOUNTMEASURE"&&expected!=="IFCLENGTHMEASURE"&&expected!=="IFCAREAMEASURE"&&expected!=="IFCVOLUMEMEASURE"&&expected!=="IFCPLANEANGLEMEASURE"&&expected!=="IFCTHERMODYNAMICTEMPERATUREMEASURE"&&expected!=="IFCMASSMEASURE"&&expected!=="IFCNORMALISEDRATIOMEASURE"&&expected!=="IFCIDENTIFIER"&&expected!=="IFCQUANTITYLENGTH"&&expected!=="IFCQUANTITYAREA"&&expected!=="IFCQUANTITYVOLUME")throw Error("ifc.scalar.input");worker.postMessage(await editor.owner.checkPrivateScalar(revision,{product,set,relation,property},requestId,expected,progress));} else if (data.kind === "property-eligibility") {
       const {revision,requestId,product,set,relation,property}=data;if(typeof requestId!=="string"||!requestId||requestId.length>128)throw Error("ifc.label.input");
       const result=await editor.owner.checkPrivateLabel(revision,{product,set,relation,property},requestId,progress);worker.postMessage(result);
+    } else if (data.kind === "occurrence-material-inspection") {
+      if(!editor.owner.inspectOccurrenceMaterial||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.occurrence-material.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectOccurrenceMaterial(data.revision,data.occurrence,data.requestId,control));
+    } else if (data.kind === "inherited-material-inspection") {
+      if(!editor.owner.inspectInheritedTypeMaterial||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.inherited-material.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectInheritedTypeMaterial(data.revision,data.occurrence,data.requestId,control));
+    } else if (data.kind === "type-layer-inspection") {
+      if(!editor.owner.inspectTypeLayerDisplay||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.type-layer.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectTypeLayerDisplay(data.revision,data.type,data.requestId,control));
+    } else if (data.kind === "type-material-display") {
+      if(!editor.owner.inspectTypeMaterialDisplay||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.type-material.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectTypeMaterialDisplay(data.revision,data.type,data.requestId,control));
+    } else if (data.kind === "type-material-inspection") {
+      if(!editor.owner.inspectPrivateTypeMaterial||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.type-material.input");const control={signal:new AbortController().signal,yieldControl:()=>hostContinuations.yieldContinuation(),progress};worker.postMessage(await editor.owner.inspectPrivateTypeMaterial(data.revision,data.type,data.requestId,control));
+    } else if (data.kind === "layer2-inspection") {
+      if(!editor.owner.inspectLayerUsage||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.layer2.input");worker.postMessage(await editor.owner.inspectLayerUsage(data.revision,data.product,data.requestId,progress));
+    } else if (data.kind === "material-inspection") {
+      if(!editor.owner.inspectPrivateMaterial||typeof data.requestId!=="string"||!data.requestId||data.requestId.length>128)throw Error("ifc.material.input");worker.postMessage(await editor.owner.inspectPrivateMaterial(data.revision,data.product,data.requestId,progress));
     } else if (data.kind === "properties") {
       const result=await editor.owner.readProperties(data.revision,data.product,data.requestId,(work,limit)=>progress("edition-properties",work,limit));
       worker.postMessage(result);
     } else if (data.kind === "edit") {
-      const applied = await change(editor.owner, data.revision, data.edit);
+      const applied = await change(editor, data.revision, data.edit);
       editor.record(applied);
       worker.postMessage({ kind: "edited", change: applied, state: state(editor.owner) });
     } else if (data.kind === "spatial") {
       const index = editor.spatial();
       worker.postMessage({ kind: "spatial", index });
-    } else {
+    } else if(data.kind==="export"){
       const file = await editor.export();
       worker.postMessage({ kind: "exported", file });
-    }
+    }else throw Error("ifc.worker.command");
   }
   catch (failure) { worker.postMessage({ kind: "error", message: failure instanceof Error ? failure.message : String(failure), ...(failure instanceof IfcUtf8Error ? {encoding:true} : {}) }); }
   finally { busy = false; }

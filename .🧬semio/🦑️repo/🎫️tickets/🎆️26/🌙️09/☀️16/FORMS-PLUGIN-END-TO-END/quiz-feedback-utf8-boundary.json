@@ -1,0 +1,21 @@
+{
+  "description": "UTF-8 feedback boundary: schema maxLength counts code points, runtime counts bytes",
+  "cases": [
+    {
+      "codePoint": "U+00E9",
+      "repeat": 256,
+      "unicodeCodePoints": 256,
+      "utf8Bytes": 512,
+      "jsonSchemaMaxLength512": true,
+      "runtimeMaximumBytes512": true
+    },
+    {
+      "codePoint": "U+00E9",
+      "repeat": 257,
+      "unicodeCodePoints": 257,
+      "utf8Bytes": 514,
+      "jsonSchemaMaxLength512": true,
+      "runtimeMaximumBytes512": false
+    }
+  ]
+}

@@ -31,6 +31,7 @@
     },
     "newPinFyp": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Pin yield strength f_yp",

@@ -35,7 +35,7 @@ fn a_viewer_steps_checks_and_combinations_through_its_ephemeral_lane_without_any
     let history = semio_plugin::HistoryView::empty();
     let doc = ArtifactView::new(&snapshot, &history);
     let cfg = ConfigView { snapshot: &NoConfig::default(), window: None };
-    let lane = crate::lanes::NormLaneTransient::default();
+    let lane = lanes::NormLaneTransient::default();
     let transient = semio_plugin::TransientView { snapshot: &lane, window: None };
     for action in ["viewportStepCheck", "viewportStepGoverning", "viewportStepCombination"] {
         let command = En1991ViewCommand::ViewportAct(viewport_act::ViewportAct { action: action.to_string(), text: None, number: Some(1.0) });

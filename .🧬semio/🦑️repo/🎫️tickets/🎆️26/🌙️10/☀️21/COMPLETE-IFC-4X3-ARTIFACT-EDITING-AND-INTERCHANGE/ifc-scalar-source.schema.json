@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","type":"object","additionalProperties":false,"required":["types","product","property","quantity","precision"],"properties":{"types":{"const":["IFCLOGICAL","IFCMASSMEASURE","IFCTIMEMEASURE"]},"product":{"type":"integer"},"property":{"type":"integer"},"quantity":{"const":"IFCQUANTITYLENGTH"},"precision":{"const":"1.E-05"}}}

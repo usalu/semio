@@ -106,7 +106,7 @@ pub const FIRE_INSULATIONS: &[Field<FireInsulation>] = &[
     field!("density", "density", |r| r.density, "1", 10.0, 0.0, 10000.0, "Density ρ_p [kg/m³]", "Rohdichte ρ_p [kg/m³]"),
 ];
 
-/// 🚫 The numeric schema fields no viewport grip writes: none. Known limit: the outline vertices beyond the first [`MAX_VERTEX_HANDLES`](super::MAX_VERTEX_HANDLES) of a section have no drag grip and are edited in the properties window.
+/// 🚫 The numeric schema fields no viewport grip writes: none. Known limit: the outline vertices beyond the first [`MAX_VERTEX_HANDLES`](super::MAX_VERTEX_HANDLES) of a section have no drag grip and are edited in the properties window; the member label says so.
 pub const EXEMPT: &[(&str, &str)] = &[];
 
 /// 📐️ The schema steps the gauges do not take over and why: `members[].bearingLength` is a length in metres whose schema step reads 5 (a millimetre value on a metre field); the schema tool has to correct the step, until then the gauge uses 5 mm.

@@ -103,3 +103,15 @@ fn large_load_parent_is_paged_and_retires_under_the_close_grant() {
         caller.retire(stock);
     }
 }
+
+#[test]
+fn replay_coverage_original_body_retains_exact_scope_and_refuses_trailing() {
+ let valid = [54, 7, 3, 3, 1, 1];
+ let command = AppCommand::ReplayCoverage { seq: 7, body: vec![3, 1, 1] };
+ run(&valid, Some(&command));
+ run_encoded(&command);
+ run(&[54, 0x87, 0, 3, 3, 1, 1], None);
+ run(&[54, 7, 0x83, 0, 3, 1, 1], None);
+ run(&[54, 7, 4, 3, 1, 1, 0], None);
+ run(&[54, 7, 3, 3, 1, 1, 0], None);
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "action": "importMeshFile",
+  "command": "importMeshFile",
   "name": "triangle.obj",
   "source": "o Triangle\nv 0 0 0\nv 2 0 0\nv 0 3 0\nf 1 2 3\n",
   "paddingLine": "# imported padding\n",

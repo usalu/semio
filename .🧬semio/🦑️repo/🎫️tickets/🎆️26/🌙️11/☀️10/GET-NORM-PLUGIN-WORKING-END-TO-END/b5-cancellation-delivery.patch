@@ -1,0 +1,79 @@
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+@@ -356,8 +356,14 @@
+     pub fn cancelled_turn<'job>(&mut self)->Option<Result<Option<JobOutcomeBorrow<'job>>,OriginalTurnFailure>>{
+         self.is_cancelled().then(||JobOutcomeBorrow::admit_cancelled(self).map_err(OriginalTurnFailure::from))
+     }
+-    pub fn observe_original_cancellation(&mut self)->Result<(),ValueError>{self.original_source_parent()?;if self.original_clock_binding.is_none(){return Err(ValueError::invariant("original cancellation observation requires its bound source clock"))}let original=self.borrowed_original_cancel_token()?;self.cancel=StepCancelReference::Observed(original);Ok(())}
++    pub fn observe_original_cancellation(&mut self)->Result<(),ValueError>{self.cancel=self.observed_cancellation()?;Ok(())}
++    fn observed_cancellation(&self)->Result<StepCancelReference<'a>,ValueError>{self.original_source_parent()?;if self.original_clock_binding.is_none(){return Err(ValueError::invariant("original cancellation observation requires its bound source clock"))}Ok(StepCancelReference::Observed(self.borrowed_original_cancel_token()?))}
++    /// 🛑️ Runs one callback that reads this turn as cancelled under the same token, then restores the turn's own reading, also when the callback unwinds.
++    pub fn with_observed_cancellation<R>(&mut self,run:impl FnOnce(&mut Self)->Result<R,OriginalTurnFailure>)->Result<R,OriginalTurnFailure>{let observed=self.observed_cancellation()?;let turn=ObservedCancellation{previous:Some(std::mem::replace(&mut self.cancel,observed)),context:self};run(&mut *turn.context)}
+ }
++/// 🩹️ Returns the turn's own cancellation reading when one observed callback ends in any way.
++struct ObservedCancellation<'turn,'a>{previous:Option<StepCancelReference<'a>>,context:&'turn mut StepContext<'a>}
++impl Drop for ObservedCancellation<'_,'_>{fn drop(&mut self){if let Some(previous)=self.previous.take(){self.context.cancel=previous}}}
+ //#endregion 🧭️StepContext
+ 
+ //#region 🐕️Drive
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs
+@@ -559,7 +559,7 @@
+                 return Ok(PluginLifecycleStep::Progress(RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}));
+             }
+             let demand=rejected.retirement_demands(grant.maximum_copy_bytes)?;
+-            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{let step=rejected.close_step(cx)?.admit(grant,rejected.terminal_is_empty())?;Ok((match step{
++            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items,..grant},demand,|cx,_|{let issued=cx.retained_grant();let step=rejected.close_step(cx)?.admit(issued,rejected.terminal_is_empty())?;Ok((match step{
+                 semio_framework_job::InteractiveJobCloseStep::Pending{progress}|semio_framework_job::InteractiveJobCloseStep::Complete{progress}=>PluginLifecycleStep::Progress(progress),
+                 semio_framework_job::InteractiveJobCloseStep::Blocked=>PluginLifecycleStep::AwaitingInput{reason:"typed operation rejected-session close awaits its worker handback"},
+ 
+@@ -601,9 +601,9 @@
+                 Err(semio_framework_job_worker::WorkerJobDemandError::Contention(_))=>return Ok(PluginLifecycleStep::AwaitingInput{reason:"typed operation original worker close quote awaits its handback"}),
+                 Err(semio_framework_job_worker::WorkerJobDemandError::Refused(error))=>return Err(error.into())
+             };
+-            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant|{let step=session.close_step(cx)?;Ok((match step{
+-                semio_framework_job_worker_authority::WorkerJobCloseStep::Pending{progress}if progress.fits(grant)=>PluginLifecycleStep::Progress(progress),
+-                semio_framework_job_worker_authority::WorkerJobCloseStep::Complete{progress}if progress.fits(grant)&&session.terminal_is_empty()=>PluginLifecycleStep::Progress(progress),
++            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items,..grant},demand,|cx,_|{let issued=cx.retained_grant();let step=session.close_step(cx)?;Ok((match step{
++                semio_framework_job_worker_authority::WorkerJobCloseStep::Pending{progress}if progress.fits(issued)=>PluginLifecycleStep::Progress(progress),
++                semio_framework_job_worker_authority::WorkerJobCloseStep::Complete{progress}if progress.fits(issued)&&session.terminal_is_empty()=>PluginLifecycleStep::Progress(progress),
+                 semio_framework_job_worker_authority::WorkerJobCloseStep::Blocked=>PluginLifecycleStep::AwaitingInput{reason:"typed operation mounted session close awaits its worker handback"},
+ 
+                 _=>return Err(plugin_sdk_fault("typed operation worker violated its original grant or terminal witness").with_retained_progress(step.progress()).into())
+@@ -653,8 +653,9 @@
+         let step_fuel=cx.fuel_remaining().min(contract.max_work_units_per_step);
+         let step_deadline_us=cx.now_us().map_or(cx.deadline_us(),|now|now.saturating_add(u64::from(contract.max_step_micros)));
+         let producer=RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items,..grant};
++        let cancelled=self.user_cancel_requested;
+         let diagnostic_fuel = semio_framework_trace::runtime_diagnostics_enabled().then(|| cx.fuel_remaining());
+-        let pumped = cx.with_retained_loan(producer,|loaned|loaned.with_original_work_loan(step_fuel,step_deadline_us,|same|session.pump_one_for_interactive_turn(same)));
++        let pumped = cx.with_retained_loan(producer,|loaned|loaned.with_original_work_loan(step_fuel,step_deadline_us,|same|if cancelled{same.with_observed_cancellation(|same|session.pump_one_for_interactive_turn(same))}else{session.pump_one_for_interactive_turn(same)}));
+         if let Some(before) = diagnostic_fuel {
+             LAST_WORKER_STEP.with(|slot| slot.set(Some((
+                 self.meta.instance_id,
+@@ -911,11 +912,12 @@
+                 Err(semio_framework_job_worker::WorkerJobDemandError::Contention(_)) => return Ok(PluginLifecycleStep::AwaitingInput { reason: "typed operation original worker close quote awaits its handback" }),
+                 Err(semio_framework_job_worker::WorkerJobDemandError::Refused(error)) => return Err(error.into()),
+             };
+-            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,grant,demand,|cx,grant| {
++            return semio_plugin_ownership::bounded_ownership::original_lifecycle_step(cx,RetainedCloneGrant{maximum_items:cx.retained_grant().maximum_items,..grant},demand,|cx,_| {
++                let issued = cx.retained_grant();
+                 let step = session.close_step(cx)?;
+                 Ok((match step {
+-                    semio_framework_job_worker_authority::WorkerJobCloseStep::Pending { progress } if progress.fits(grant) => PluginLifecycleStep::Progress(progress),
+-                    semio_framework_job_worker_authority::WorkerJobCloseStep::Complete { progress } if progress.fits(grant) => PluginLifecycleStep::Progress(progress),
++                    semio_framework_job_worker_authority::WorkerJobCloseStep::Pending { progress } if progress.fits(issued) => PluginLifecycleStep::Progress(progress),
++                    semio_framework_job_worker_authority::WorkerJobCloseStep::Complete { progress } if progress.fits(issued) => PluginLifecycleStep::Progress(progress),
+                     semio_framework_job_worker_authority::WorkerJobCloseStep::Blocked => PluginLifecycleStep::AwaitingInput { reason: "typed operation mounted session close awaits its worker handback" },
+ 
+                     _ => return Err(plugin_sdk_fault("typed operation worker violated its original grant or terminal witness").with_retained_progress(step.progress()).into()),
+--- a/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🧪️tests/🛬️decoder/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎭️actor/🎟️retained-turn/🎟️context/🧪️tests/🛬️decoder/🦀️.rs
+@@ -51,6 +51,7 @@
+    if output.is_none(){let mut scope=None;let mut captured=None;cx.with_native_receiving(&mut scope,|control,_|{captured=Some(control.receive_shared(&mut raw,&mut output,semio_framework_value::shared_issuance::SharedIssuer::owned(),&mut shared_allocation_frame));Ok(())})?;captured.expect("native receiving ran the shared receipt").result.map_err(|primary|OriginalTurnFailure::from(semio_framework_job::OriginalTurnPrimary::Receiving(primary)))?;}
+    let current=cx.native_receiving_identity().expect("actual native receiving source exists after paid admission");if let Some(original)=decoder{assert_eq!(original,current)}else{decoder=Some(current)}
+    identity=Some(serde_json::json!({"operation":cx.operation().0,"generation":cx.generation().0,"parent":cx.original_source_parent()?.source_identity()?,"payload":format!("{:?}",cx.payload_authority_identity()),"decoder":format!("{:?}",current),"recipient":cx.original_recipient_identity(),"clock":cx.original_clock_binding(),"deadline":cx.original_absolute_deadline_us()}));
++   if !phase["cancelled"].as_bool().unwrap(){let before=cx.is_cancelled();cx.with_observed_cancellation(|cx|{assert!(cx.is_cancelled());assert!(binding.unwrap().matches(cx));Ok(())})?;assert_eq!(cx.is_cancelled(),before);let unwound=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||cx.with_observed_cancellation(|_|->Result<(),OriginalTurnFailure>{panic!("observed cancellation unwind")})));assert!(unwound.is_err());assert_eq!(cx.is_cancelled(),before);}
+    if phase["cancelled"].as_bool().unwrap(){cx.observe_original_cancellation()?;cx.with_original_retirement(|cx|{assert!(binding.unwrap().matches(cx));assert_eq!(cx.native_receiving_identity(),decoder);Ok(())})?;}
+    Ok::<_,OriginalTurnFailure>(())
+   });assert!(call.result.is_ok(),"{:?}",call.result);assert_eq!(call.receipt_spent,external);assert_eq!(call.receipt().unwrap().remaining,slot.context.as_ref().unwrap().remaining_grant().unwrap());phases.push(phase["name"].as_str().unwrap());

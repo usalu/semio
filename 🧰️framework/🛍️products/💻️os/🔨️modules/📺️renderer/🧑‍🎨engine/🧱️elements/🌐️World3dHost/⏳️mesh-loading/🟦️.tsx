@@ -1,6 +1,7 @@
 import { Progress, SharedBorderRow, SharedBorderRowCell } from "@semio-tech/ui-react";
 import { WorldStatusRow, worldStatusActionClass } from "../🪟️status-rail/🟦️.tsx";
-import { Component, Suspense, type ReactNode, createContext, useCallback, useContext, useLayoutEffect, useState, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
+import { Component, Suspense, type ReactNode, createContext, useCallback, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
+import { WorldMeshHttpStatusError } from "../🌐️http-mesh-transfer/🟦️.ts";
 import { localizedLabelTextV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
 import { worldMeshDownloadProgress, type WorldMeshProgress } from "./📏️progress/🟦️.ts";
 import type { WorldMeshLoading, WorldMeshOutcome } from "./🟦️.ts";
@@ -70,6 +71,7 @@ type MeshAssetProps = MeshFaultProps & {
   readonly retainSource?: (url: string) => (() => void) | undefined;
   readonly canCancelSource?: (url: string) => boolean;
   readonly fallback?: ReactNode;
+  readonly openSource?: (url: string) => { readonly ready: Promise<unknown>; readonly release: () => void } | undefined;
 };
 
 /** 🛟️ Confines a mesh load failure and scopes cancellation to the current source and World. */
@@ -77,15 +79,35 @@ export function WorldMeshAsset(props: MeshAssetProps) {
   return <WorldMeshAttempt key={props.url} {...props} />;
 }
 
-function WorldMeshAttempt({ url, children, resetCache, retainSource, canCancelSource, fallback }: MeshAssetProps) {
+function WorldMeshAttempt({ url, children, resetCache, retainSource, canCancelSource, fallback, openSource }: MeshAssetProps) {
   const loading = useContext(WorldMeshLoadingContext);
   const [cancelled, setCancelled] = useState(false);
+  const [generation, setGeneration] = useState(0);
+  const [sourceState, setSourceState] = useState<"pending" | "ready" | "failed">(openSource ? "pending" : "ready");
   const cancel = useCallback(() => setCancelled(true), []);
-  const resume = useCallback(() => setCancelled(false), []);
+  const resume = useCallback(() => {
+    if (openSource) setSourceState("pending");
+    setCancelled(false);
+  }, [openSource]);
+  useLayoutEffect(() => {
+    if (cancelled || !openSource) return;
+    let active = true;
+    const source = openSource(url);
+    if (!source) { setSourceState("ready"); return; }
+    setSourceState("pending");
+    void source.ready.then(() => { if (active) setSourceState("ready"); }, error => { if (active) setSourceState(error instanceof WorldMeshHttpStatusError ? "failed" : "ready"); });
+    return () => { active = false; source.release(); };
+  }, [url, openSource, generation, cancelled]);
+  useLayoutEffect(() => {
+    if (sourceState !== "failed" || cancelled) return;
+    return loading?.offerRetry(url, { resetCache: () => resetCache(url), restart: () => { setSourceState("pending"); setGeneration(value => value + 1); } });
+  }, [sourceState, cancelled, loading, resetCache, url]);
   useLayoutEffect(() => {
     if (!cancelled) return retainSource?.(url);
   }, [retainSource, url, cancelled]);
   if (cancelled) return <><WorldMeshReport url={url} outcome="cancelled" action={resume} />{fallback}</>;
+  if (sourceState === "failed") return <><WorldMeshReport url={url} outcome="failed" />{fallback}</>;
+  if (sourceState === "pending") return <><WorldMeshReport url={url} outcome="pending" action={canCancelSource?.(url) ? cancel : undefined} />{fallback}</>;
   return (
     <MeshFaultBoundary url={url} resetCache={resetCache} loading={loading}>
       <Suspense fallback={<><WorldMeshReport url={url} outcome="pending" action={canCancelSource?.(url) ? cancel : undefined} />{fallback}</>}>
@@ -107,6 +129,22 @@ export function WorldMeshLoadingPane({ loading, progress = idleProgress, locale 
   useSyncExternalStore(progress.subscribe, progress.revision, idleProgress.revision);
   const bytes = pending ? worldMeshDownloadProgress(loading.pendingSources(), progress.active) : undefined;
   const label = localizedLabelTextV1(meshLoadingTexts, locale ?? "");
+  const cancelledFocus = useRef<HTMLButtonElement | null>(null);
+  const resumeButton = useRef<HTMLButtonElement | null>(null);
+  const resumedFocus = useRef<HTMLButtonElement | null>(null);
+  const cancelButton = useRef<HTMLButtonElement | null>(null);
+  useLayoutEffect(() => {
+    if (!cancelledFocus.current || pending > 0 || cancelled === 0) return;
+    const origin = cancelledFocus.current;
+    cancelledFocus.current = null;
+    if (document.activeElement === document.body || document.activeElement === origin) resumeButton.current?.focus();
+  }, [pending, cancelled]);
+  useLayoutEffect(() => {
+    if (!resumedFocus.current || cancelled > 0 || pending === 0 || !canCancel) return;
+    const origin = resumedFocus.current;
+    resumedFocus.current = null;
+    if (document.activeElement === document.body || document.activeElement === origin) cancelButton.current?.focus();
+  }, [pending, cancelled, canCancel]);
   return (
     <>
       {pending > 0 ? (
@@ -115,7 +153,7 @@ export function WorldMeshLoadingPane({ loading, progress = idleProgress, locale 
             <SharedBorderRowCell role="status">{label}</SharedBorderRowCell>
             <Progress label={label} value={bytes?.read} max={bytes?.total} />
           </SharedBorderRow>
-          {canCancel && <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={loading.cancelPending}>
+          {canCancel && <button ref={cancelButton} type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={(event) => { cancelledFocus.current = document.activeElement === event.currentTarget ? event.currentTarget : null; loading.cancelPending(); }}>
             {localizedLabelTextV1(meshCancelTexts, locale ?? "")}
           </button>}
         </WorldStatusRow>
@@ -123,7 +161,7 @@ export function WorldMeshLoadingPane({ loading, progress = idleProgress, locale 
       {cancelled > 0 ? (
         <WorldStatusRow data-slot="world-mesh-cancelled" data-cancelled-meshes={cancelled}>
           <SharedBorderRowCell role="status" className="flex-1">{localizedLabelTextV1(meshCancelledTexts, locale ?? "")}</SharedBorderRowCell>
-          <button type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={loading.resumeCancelled}>
+          <button ref={resumeButton} type="button" data-shared-border-cell="" className={worldStatusActionClass} onClick={(event) => { resumedFocus.current = document.activeElement === event.currentTarget ? event.currentTarget : null; loading.resumeCancelled(); }}>
             {localizedLabelTextV1(meshResumeTexts, locale ?? "")}
           </button>
         </WorldStatusRow>

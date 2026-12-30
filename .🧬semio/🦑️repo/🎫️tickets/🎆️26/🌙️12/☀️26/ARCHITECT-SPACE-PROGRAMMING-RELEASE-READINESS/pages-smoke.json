@@ -1,0 +1,94 @@
+[
+  {
+    "locale": "en-GB",
+    "areaChart": {
+      "name": "Area chart",
+      "total": "65 m² in total"
+    },
+    "path": "/#architect",
+    "mobileMenu": {
+      "open": "Menu",
+      "window": "Window",
+      "trace": "Trace"
+    },
+    "spaces": [
+      "Reception",
+      "Waiting"
+    ],
+    "register": "Spaces",
+    "renamedSpace": "Reception desk",
+    "before": "Required",
+    "after": "Preferred",
+    "explicitAdjacency": "Prohibited",
+    "workbench": {
+      "query": "Search (press Enter)",
+      "results": "Results",
+      "validationAction": "Run validation",
+      "validationPrompt": "Run validation to check the program.",
+      "validationFindings": "Findings in the last run: ",
+      "validationClear": "The last run found no issues.",
+      "exportCsv": "Export registers as CSV",
+      "exportXlsx": "Export program as Excel",
+      "importFile": "Import program file",
+      "importedName": "Reception desk, revised",
+      "workbookImportedName": "Reception desk & waiting area",
+      "analysisAction": "Gap",
+      "analysisResult": "Gap Analysis"
+    },
+    "spaceNameLabelPrefix": "Name · Space ",
+    "report": {
+      "generate": "Generate report",
+      "example": "Executive Summary",
+      "kind": "Type: Executive summary",
+      "sections": "Sections",
+      "overview": "Overview",
+      "spacesUnit": "elements"
+    }
+  },
+  {
+    "locale": "de-CH",
+    "areaChart": {
+      "name": "Flächendiagramm",
+      "total": "65 m² insgesamt"
+    },
+    "path": "/#architect",
+    "mobileMenu": {
+      "open": "Menü",
+      "window": "Fenster",
+      "trace": "Nachverfolgung"
+    },
+    "spaces": [
+      "Reception",
+      "Waiting"
+    ],
+    "register": "Räume",
+    "renamedSpace": "Empfangstheke",
+    "before": "Erforderlich",
+    "after": "Bevorzugt",
+    "explicitAdjacency": "Unzulässig",
+    "workbench": {
+      "query": "Suche (Eingabetaste drücken)",
+      "results": "Ergebnisse",
+      "validationAction": "Prüfung starten",
+      "validationPrompt": "Starten Sie die Prüfung des Raumprogramms.",
+      "validationFindings": "Hinweise in der letzten Prüfung: ",
+      "validationClear": "Die letzte Prüfung hat keine Probleme gefunden.",
+      "exportCsv": "Register als CSV exportieren",
+      "exportXlsx": "Raumprogramm als Excel exportieren",
+      "importFile": "Raumprogrammdatei importieren",
+      "importedName": "Empfangstheke, überarbeitet",
+      "workbookImportedName": "Empfangstheke & Wartebereich",
+      "analysisAction": "Lücke",
+      "analysisResult": "Lückenanalyse"
+    },
+    "spaceNameLabelPrefix": "Name · Raum ",
+    "report": {
+      "generate": "Bericht erstellen",
+      "example": "Kurzfassung",
+      "kind": "Art: Zusammenfassung",
+      "sections": "Abschnitte",
+      "overview": "Übersicht",
+      "spacesUnit": "Räume"
+    }
+  }
+]

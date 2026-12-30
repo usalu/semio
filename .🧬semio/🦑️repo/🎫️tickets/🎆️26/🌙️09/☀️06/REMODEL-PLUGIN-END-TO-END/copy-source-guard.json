@@ -1,0 +1,22 @@
+[
+  {
+    "file": "shell",
+    "required": [
+      "duplicateBrowserDocumentV1",
+      "copyAppDocumentArchive",
+      "openBrowserRetainedCopyV1",
+      "selectPresentArchiveV1",
+      "saveUnstoredPortableV1"
+    ],
+    "forbidden": [
+      "documentFileV1({ name, schema: \"\" }, archive, [])"
+    ]
+  },
+  {
+    "file": "scope",
+    "required": [
+      "exportPortable: async (handle, instanceId)"
+    ],
+    "forbidden": []
+  }
+]

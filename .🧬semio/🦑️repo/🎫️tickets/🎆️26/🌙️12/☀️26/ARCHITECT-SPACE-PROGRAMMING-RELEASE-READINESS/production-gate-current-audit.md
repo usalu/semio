@@ -1,0 +1,11 @@
+# Production gate and large Checks
+
+`verify-programming-release.ts` now unconditionally runs both `verify-pages.ts` and `verify-large-checks.ts`; the earlier ticket note describing the latter as opt-in no longer describes this entry point. The large gate imports 2,000 orphan requirements through the real file chooser, demands 2,001 findings and then demands the same result after creating another document and reopening the first. It has not been run against the actual packed site.
+
+The current production `run_validation::handle_with_view` (`✏️editor/🎮️commands/🔬️analysis/🦀️.rs:20–29`) calls the whole localized validator synchronously and serializes the full diagnostics vector into one `last_result_json` config mutation. The validator emits one orphan diagnostic with the fixture ID in both message and entity ID per requirement (`🧬️schema/💡️inferences/🔀️adjacency-and-validation/🦀️.rs:1070–1081,1266–1285`). A normal compact JSON representation of these 2,000 records alone is roughly 434 KB; the existing config apply admission audit identifies an aggregate payload ceiling of 229,376 bytes before extra serialization overhead. The exact runtime refusal has not been observed, but this is a concrete high-volume publication and progress risk, not merely a selector issue. The panel windows visible rows only after parsing and grouping the full saved vector (`✏️editor/📌️panels/🩺️checks/🦀️.rs:55–98`). The staged cursor and page-custody work is not mounted by this command.
+
+No additional deterministic export or shell-selector mismatch was established in this scoped inspection. The real gate still needs a packed browser run; fixture-only runs do not establish this outcome.
+
+## Current compact-path qualification
+
+The later live source uses saved_checks_result_json, which attempts complete compact inline encoding before explicit partial fallback; the older claim that this fixture necessarily fails is stale. The unresolved real acceptance workflow is 2,001 findings through browser save and archive reopen. The gate requires complete count and checks first and last windows after reopen, while the panel pack-law is a source-level test; neither establishes every finding or cross-device page custody. No packed-site outcome is claimed. Source read receipt: 20261228T102708396Z-59932-jg4bsz.

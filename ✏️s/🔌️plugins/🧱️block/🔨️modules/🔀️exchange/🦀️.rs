@@ -2,6 +2,18 @@
 //! file becomes one more representation whose url carries the mesh, and the 3d and 5d editors share the download, the file picker,
 //! the format choice and the notices. The 2d editor shares the file plumbing.
 
+#[cfg(feature = "brep_source")]
+#[path = "📤️brep-source/🦀️.rs"]
+pub mod brep_source_export;
+
+#[path = "🧊️brep-data-url/🦀️.rs"]
+mod brep_data_url;
+pub use brep_data_url::BrepDataUrl;
+
+#[path = "📂️brep-picker/🦀️.rs"]
+mod brep_picker;
+pub use brep_picker::issue_brep_picker;
+
 use semio_framework::kernel::Effect;
 use semio_plugin::app::{ArtifactDownloadOutput, ArtifactOutputChunks};
 use semio_plugin::Fault;
@@ -77,7 +89,11 @@ pub fn part_representation(file_name: &str, bytes: &[u8], existing: &[&str]) -> 
             Some(format @ (AssemblyFormat::Obj | AssemblyFormat::Stl | AssemblyFormat::Ply)) => import_mesh_part(bytes, format),
             _ => import_part(bytes),
         }
-    }.map_err(|_| Refusal::Unreadable)?;
+    }.map_err(|error| match error.as_str() {
+        "malformed" => Refusal::MeshDamaged,
+        message if message.starts_with("external:") => Refusal::MeshNeedsFile,
+        _ => Refusal::Unreadable,
+    })?;
     if mesh_url.len() > PART_URL_BYTES {
         return Err(Refusal::PartTooLarge);
     }
@@ -283,22 +299,27 @@ pub fn opened(name: &str, payload: &str) -> Result<Upload, Refusal> {
     Ok(opened)
 }
 
-/// 🎛️ The `format` argument of the export command, shared by both editors.
+const PUZZLE_CATALOG_FORMAT: (&str, &str, &str) = ("puzzle-catalog", "Puzzle catalog", "Puzzle-Katalog");
+
+/// 🎛️ The shared Block representation export formats.
 pub fn format_arg() -> semio_plugin::ActionArgDef {
-    representation_format_arg(None)
+    representation_format_arg(&[])
 }
 
-/// 🧊️ Offers exact Semio BRep export on the Block3D editor.
+/// 🧊️ Offers exact Semio BRep and Puzzle catalog export on the Block3D editor.
 pub fn brep_format_arg() -> semio_plugin::ActionArgDef {
-    representation_format_arg(Some(("sbrep", "Semio BRep — exact original source", "Semio-BRep – exakte Originalquelle")))
+    representation_format_arg(&[
+        ("sbrep", "Semio BRep — exact original source", "Semio-BRep – exakte Originalquelle"),
+        PUZZLE_CATALOG_FORMAT,
+    ])
 }
 
-/// 🧩️ Offers exact Puzzle geometry JSON on the Block5D editor.
+/// 🧩️ Offers exact Puzzle geometry export on the Block5D editor.
 pub fn puzzle_format_arg() -> semio_plugin::ActionArgDef {
-    representation_format_arg(Some(("puzzle-catalog", "Puzzle catalog", "Puzzle-Katalog")))
+    representation_format_arg(&[PUZZLE_CATALOG_FORMAT])
 }
 
-fn representation_format_arg(extra: Option<(&str, &str, &str)>) -> semio_plugin::ActionArgDef {
+fn representation_format_arg(extra: &[(&str, &str, &str)]) -> semio_plugin::ActionArgDef {
     let label = semio_ui_locale::LocalizedLabel::native;
     let option = |value: &str, en: &str, de: &str| semio_plugin::ActionArgOption::new(value, label(en, de));
     let mut formats = vec![
@@ -312,7 +333,7 @@ fn representation_format_arg(extra: Option<(&str, &str, &str)>) -> semio_plugin:
         option("ply", "PLY — surfaces of the shown representations, no materials", "PLY – Flächen der angezeigten Darstellungen, ohne Materialien"),
         option("png", "PNG — a picture of the shown representations", "PNG – ein Bild der angezeigten Darstellungen"),
     ];
-    if let Some((value, en, de)) = extra { formats.push(option(value, en, de)); }
+    formats.extend(extra.iter().map(|&(value, en, de)| option(value, en, de)));
     semio_plugin::ActionArgDef::select("format", label("Format", "Format"), formats).default_value(&"json")
 }
 

@@ -1,7 +1,9 @@
 /** 📂️ Law: a picker is only given extensions the browser takes, a picker that cannot open is replaced by the upload field or a
  * download, and cancelling stays cancelling. */
 import { expect, test } from "bun:test";
-import { openBrowserFileV1, pickerExtensionV1, pickerTypesV1, saveBrowserFileV1, type FileKindV1 } from "../🟦️.ts";
+import { Database } from "bun:sqlite";
+import cancellation from "./picker-cancellation.json" with { type: "json" };
+import { openBrowserFileV1, waitForBrowserFileV1, pickerExtensionV1, pickerTypesV1, saveBrowserFileV1, type FileKindV1 } from "../🟦️.ts";
 
 const own: FileKindV1 = { description: "Drawing", mime: "application/x-semio-document", extension: ".semio-document" };
 const svg: FileKindV1 = { description: "SVG", mime: "image/svg+xml", extension: ".svg" };
@@ -10,7 +12,7 @@ const fault = (name: string) => Object.assign(new Error(name), { name });
 const page = (failure: Error) => {
   const given: unknown[] = [], clicked: string[] = [];
   const element = () => {
-    const listeners = new Map<string, () => void>(), node = { type: "", accept: "", href: "", download: "", files: [] as File[], addEventListener: (name: string, run: () => void) => void listeners.set(name, run), remove: () => {}, click: () => { clicked.push(node.download || node.accept); listeners.get("cancel")?.(); } };
+    const listeners = new Map<string, () => void>(), node = { type: "", accept: "", href: "", download: "", files: [] as File[], addEventListener: (name: string, run: () => void) => void listeners.set(name, run), removeEventListener: (name: string) => void listeners.delete(name), remove: () => {}, click: () => { clicked.push(node.download || node.accept); listeners.get("cancel")?.(); } };
     return node;
   };
   const refuse = async (options: unknown) => { given.push(options); throw failure; };
@@ -34,4 +36,48 @@ test("a picker that does not open gives way to the upload field and the download
 test("a cancelled picker stays cancelled", async () => {
   const run = page(fault("AbortError"));
   expect([await openBrowserFileV1(run.host, [own]), await saveBrowserFileV1(run.host, "a", new Uint8Array([1]), own), run.clicked]).toEqual([null, false, []]);
+});
+
+
+for (const row of cancellation) test(`an aborted ${row.phase} picker settles and ignores late data`, async () => {
+  const selected = Promise.withResolvers<readonly {getFile():Promise<File>}[]>(), read = Promise.withResolvers<ArrayBuffer>(), reading = Promise.withResolvers<void>();
+  const controller = new AbortController(); let fileReads = 0, bytesReads = 0, removed = 0, listeners = 0;
+  class Input extends EventTarget {
+    type = ""; accept = ""; files: File[] = [];
+    override addEventListener(type: string, callback: EventListenerOrEventListenerObject | null, options?: AddEventListenerOptions | boolean) { listeners++; super.addEventListener(type, callback, options); }
+    override removeEventListener(type: string, callback: EventListenerOrEventListenerObject | null, options?: EventListenerOptions | boolean) { listeners--; super.removeEventListener(type, callback, options); }
+    click() {} remove() { removed++; }
+  }
+  const input = new Input();
+  const file = { name:"late.semio-document", arrayBuffer: () => { bytesReads++; reading.resolve(); return read.promise; } } as File;
+  const host = { document: { createElement: () => input } as unknown as Document, ...(row.phase === "fallback" ? {} : {showOpenFilePicker: () => selected.promise}) };
+  const pending = openBrowserFileV1(host, [own], controller.signal);
+  if (row.phase === "reading") { selected.resolve([{getFile: async () => { fileReads++; return file; }}]); await reading.promise; }
+  controller.abort();
+  const value = await Promise.race([pending, new Promise((_, reject) => setTimeout(() => reject(Error("picker did not cancel")), 100))]);
+  using db = new Database(":memory:");
+  const expected = db.query("select null as result").get() as {result:null};
+  expect(value).toEqual(expected.result); expect(value).toEqual(row.result);
+  selected.resolve([{getFile: async () => { fileReads++; return file; }}]);
+  read.resolve(new Uint8Array([1]).buffer);
+  input.files = [file]; input.dispatchEvent(new Event("change"));
+  await Promise.resolve(); await Promise.resolve();
+  if (row.phase === "native") expect(fileReads).toBe(0);
+  if (row.phase === "fallback") { expect(listeners).toBe(0); expect(removed).toBe(1); expect(bytesReads).toBe(0); }
+});
+
+
+test("an already cancelled request never opens a picker", async () => {
+  const controller = new AbortController(); controller.abort(); let calls = 0;
+  const host = { document: {} as Document, showOpenFilePicker: async () => { calls++; return []; } };
+  expect(await openBrowserFileV1(host, [own], controller.signal)).toBeNull();
+  expect(calls).toBe(0);
+});
+
+
+test("file waiting preserves real failures and ignores late rejection after cancellation",async()=>{
+ const failure=new Error("storage refused"),controller=new AbortController(),pending=Promise.withResolvers<string>();
+ const waiting=waitForBrowserFileV1(pending.promise,controller.signal);controller.abort();expect(await waiting).toBeNull();pending.reject(failure);await Promise.resolve();
+ await expect(waitForBrowserFileV1(Promise.reject(failure),new AbortController().signal)).rejects.toBe(failure);
+ expect(await waitForBrowserFileV1(Promise.resolve("picked"))).toBe("picked");
 });

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "edges": [
+    {
+      "owner": "block",
+      "feature": "brep",
+      "member": "dep:semio-s-artifact-stdio-semio-brep-snapshot"
+    },
+    {
+      "owner": "block",
+      "feature": "brep",
+      "member": "semio-s-artifact-stdio-semio-brep-snapshot/owned-receiving"
+    },
+    {
+      "owner": "snapshot",
+      "feature": "owned-receiving",
+      "member": "semio-s-artifact-stdio-semio-base/geometry-owned-receiving"
+    }
+  ]
+}

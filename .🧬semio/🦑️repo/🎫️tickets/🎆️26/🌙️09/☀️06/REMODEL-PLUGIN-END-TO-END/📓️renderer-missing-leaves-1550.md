@@ -1,0 +1,3 @@
+# Missing renderer leaves, 15:50 UTC
+
+The exact `🌐️World3dHost/🖼️picture/🪝️request/🟦️.ts` and `🏛️ShellHost/🪞️agent-shell-state/🪝️port/editor-targets.ts` paths under the renderer elements root were absent locally. Authenticated `g1-server` exact-path read reported both missing (run `20261227T154917668Z-53782-a2nhvp`), and the replica conflict listing filtered to these exact paths returned no records. Additional reads from `g1-m21` and `g1-m16` did not return before cancellation, so no conclusion is drawn about those peers. No authored bytes were recovered or written, and no build or full graph was run.

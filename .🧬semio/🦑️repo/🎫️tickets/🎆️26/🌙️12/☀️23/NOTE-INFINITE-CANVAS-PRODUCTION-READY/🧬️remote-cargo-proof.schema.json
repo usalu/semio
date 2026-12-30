@@ -1,0 +1,87 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 11,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "checks",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "checks": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "verifiedSignature",
+              "nonceMatches",
+              "workerMatches",
+              "requestMatches",
+              "closureComplete",
+              "sourceCurrent",
+              "receiptBound",
+              "artifactBound",
+              "locallyStaged",
+              "cancelled"
+            ],
+            "properties": {
+              "verifiedSignature": {
+                "type": "boolean"
+              },
+              "nonceMatches": {
+                "type": "boolean"
+              },
+              "workerMatches": {
+                "type": "boolean"
+              },
+              "requestMatches": {
+                "type": "boolean"
+              },
+              "closureComplete": {
+                "type": "boolean"
+              },
+              "sourceCurrent": {
+                "type": "boolean"
+              },
+              "receiptBound": {
+                "type": "boolean"
+              },
+              "artifactBound": {
+                "type": "boolean"
+              },
+              "locallyStaged": {
+                "type": "boolean"
+              },
+              "cancelled": {
+                "type": "boolean"
+              }
+            }
+          },
+          "expected": {
+            "enum": [
+              "accept",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

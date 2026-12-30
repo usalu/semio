@@ -37,24 +37,24 @@ pub(super) fn push_input_validation(report: &mut CheckReport, document: &En1990S
 }
 
 pub(super) fn push_rc_vs_cc(report: &mut CheckReport, document: &En1990Snapshot) {
-    if !matches!(document.consequence_class, 1..=3) {
-        return;
-    }
-    let equal = document.consequence_class == document.reliability_class.number();
+    let (expected, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| reliability_class_of(document.annex, document.consequence_class));
+    let Some(expected) = expected else { return };
+    let equal = expected == f64::from(document.reliability_class.number());
     let subject = SubjectRef::new(document.project_id.clone(), "reliabilityClass", copy("Reliability class", "Zuverlässigkeitsklasse"));
     let mut check = CheckResult::assess("en1990.annex-b.rc-vs-cc", "EN 1990 Annex B", ClauseId::new("EN 1990", "Annex B", "B3"), subject.clone(), copy("Reliability class derived from consequence class", "Zuverlässigkeitsklasse aus Schadensfolgeklasse"))
-        .status(if equal { CheckStatus::Pass } else { CheckStatus::Warning })
-        .annex(document.annex)
-        .explanation(copy(
-            format!("CC{} gives RC{} by default; RC{} is an explicit Annex B.3 override.", document.consequence_class, document.consequence_class, document.reliability_class.number()),
-            format!("CC{} ergibt standardmäßig RC{}; RC{} ist eine ausdrückliche Abweichung nach Anhang B.3.", document.consequence_class, document.consequence_class, document.reliability_class.number()),
-        ));
-    if !equal {
-        check = check.remedy(Remedy::one_of(
-            subject,
-            vec![format!("RC{}", document.consequence_class)],
-            copy(format!("Set the reliability class to RC{}, the default of CC{} (Annex B.3), or keep the override with a justification.", document.consequence_class, document.consequence_class), format!("Zuverlässigkeitsklasse auf RC{} setzen, den Standard von CC{} (Anhang B.3), oder die Abweichung begründet beibehalten.", document.consequence_class, document.consequence_class)),
-        ));
+        .ndps(&read)
+        .annex(document.annex);
+    let text = copy(
+        format!("CC{} gives RC{expected:.0} by default; RC{} is an explicit Annex B.3 override.", document.consequence_class, document.reliability_class.number()),
+        format!("CC{} ergibt standardmäßig RC{expected:.0}; RC{} ist eine ausdrückliche Abweichung nach Anhang B.3.", document.consequence_class, document.reliability_class.number()),
+    );
+    if equal {
+        check = check.explanation(text);
+    } else {
+        let recommended = format!("RC{expected:.0}");
+        let action = copy(format!("Set the reliability class to {recommended}, the default of CC{} (Annex B.3), or keep the override with a justification.", document.consequence_class), format!("Zuverlässigkeitsklasse auf {recommended} setzen, den Standard von CC{} (Anhang B.3), oder die Abweichung begründet beibehalten.", document.consequence_class));
+        let text = unmet_recommendation(text, &format!("RC{}", document.reliability_class.number()), &recommended, &action);
+        check = check.status(CheckStatus::Warning).explanation(text).remedy(Remedy::one_of(subject, vec![recommended], action));
     }
     report.push(check.build());
 }

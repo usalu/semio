@@ -50,9 +50,9 @@
       return label;
     },
     steps() {
-      const m = document.body.innerText.match(/(\d+)\/(\d+) Steps · ([\d.]+(?:e-?\d+)?) m³/);
-      if (m) return { k: +m[1], n: +m[2], vol: +m[3] };
-      const f = document.body.innerText.match(/(\d+)\/(\d+) Steps · (Preview failed[^\n]{0,80})/);
+      const m = document.body.innerText.match(/(\d+)\/(\d+) (?:Steps|Schritte) · ([\d.,]+(?:e-?\d+)?) m³/);
+      if (m) return { k: +m[1], n: +m[2], vol: Number(m[3].replace(",", ".")) };
+      const f = document.body.innerText.match(/(\d+)\/(\d+) (?:Steps|Schritte) · ((?:Preview failed|Vorschau fehlgeschlagen)[^\n]{0,80})/);
       return f ? { k: +f[1], n: +f[2], vol: null, preview: f[3] } : null;
     },
     async until(fn, ms = 20000, what = "condition") {
@@ -106,20 +106,32 @@
       throw new Error("ASSERT no action: " + label + " groups=" + this.groupTabs().map((g) => g.getAttribute("aria-label") + ":" + g.getAttribute("aria-selected")).join(",") + " lists=" + [...document.querySelectorAll("[role=tablist]")].map((l) => l.getAttribute("aria-label")).join(",") + " cmd=" + (this.tabBtn("Command") && this.tabBtn("Command").getAttribute("aria-pressed")) + " btns=" + [...document.querySelectorAll("button")].map((b) => b.innerText.trim().split("\n")[0]).slice(0, 60).join("|"));
     },
     async panel(name) { const b = () => this.tabBtn(name); if (b().getAttribute("aria-pressed") !== "true") { b().click(); await this.until(() => b().getAttribute("aria-pressed") === "true", 10000, name + " panel"); } await this.wait(1200); },
-    formRow(label) { const head = label.replace("…", "").trim().toUpperCase(); return [...document.querySelectorAll("[data-slot=tree-section-row]")].find((r) => r.innerText.trim().split("\n")[0].trim() === head && [...r.querySelectorAll("button")].some((x) => x.innerText.trim() === "Execute")); },
+    formRow(label) { const head = label.replace("…", "").trim().toUpperCase(); return [...document.querySelectorAll("[data-slot=tree-section-row]")].find((row) => row.innerText.trim().split("\n")[0].trim() === head && this.executeButton(row)); },
     formOpen(label) { return !!this.formRow(label); },
     async form(label) { await this.actions(); this.lastForm = label; if (this.formOpen(label)) return; await this.reveal(label); if (!this.formOpen(label)) this.find(label).click(); await this.until(() => this.formOpen(label), 8000, "form " + label); await this.wait(300); },
     formScope() { const r = this.lastForm && this.formRow(this.lastForm); return (r && r.closest("[data-slot=tree-section-wrapper]")) || document; },
     async pick(option) {
-      const boxes = [...this.formScope().querySelectorAll("[role=combobox]")].filter((b) => b.getAttribute("aria-label") !== "Example");
-      const box = boxes[boxes.length - 1];
-      if (!box) throw new Error("ASSERT no form combobox");
-      box.click();
-      const opt = await this.until(() => this.find(option), 8000, "option " + option);
-      opt.click();
-      await this.wait(500);
+      const controls = [...this.formScope().querySelectorAll('[role="combobox"][aria-controls]')].filter(box => !box.disabled && box.getAttribute("aria-label") !== "Example");
+      for (const original of controls.reverse()) {
+        const box = () => original.id ? document.getElementById(original.id) : original;
+        const live = box();
+        if (!live) continue;
+        const list = () => document.getElementById(live.getAttribute("aria-controls"));
+        if (live.getAttribute("aria-expanded") !== "true") live.click();
+        const popup = await this.until(list, 8000, "options for " + live.id);
+        const match = [...popup.querySelectorAll('[role="option"]')].find(item => this.nm(item) === option);
+        if (match) {
+          match.click();
+          await this.wait(500);
+          return;
+        }
+        box()?.click();
+        await this.until(() => !list(), 8000, "closed options for " + live.id);
+      }
+      throw new Error("ASSERT no form option: " + option);
     },
-    async exec() { const r = this.lastForm && this.formRow(this.lastForm); const b = r ? [...r.querySelectorAll("button")].find((x) => x.innerText.trim() === "Execute") : this.find("Execute"); if (!b) throw new Error("ASSERT no Execute for " + this.lastForm); b.click(); await this.wait(800); },
+    executeButton(scope) { return [...scope.querySelectorAll("button")].find(button => /^(Execute|Ausführen)$/.test(button.innerText.trim())); },
+    async exec() { const row = this.lastForm && this.formRow(this.lastForm); const button = this.executeButton(row || document); if (!button) throw new Error("ASSERT no Execute for " + this.lastForm); button.click(); await this.wait(800); },
     setInput(el, value) {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
       el.focus(); setter.call(el, String(value));

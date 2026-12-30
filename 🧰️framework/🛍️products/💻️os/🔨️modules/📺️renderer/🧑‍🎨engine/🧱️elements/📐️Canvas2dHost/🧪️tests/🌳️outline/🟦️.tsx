@@ -1,4 +1,5 @@
 /** 🌳️ The canvas outline reads the retained scene lane, maps its keys, pages without selecting and is a multi select listbox to a role query. */
+import selectMode from "./select-mode.json";
 import surfaceRows from "../../../../🧪️tests/🎞️editor-feedback/surface-rows.json";
 import { cleanup, fireEvent, render, screen } from "@semio-tech/ui-react/test";
 import { createElement } from "react";
@@ -58,7 +59,7 @@ describe("canvas outline", () => {
     expect(panel.className).toContain("flex-col");
     expect(panel.hasAttribute("data-shared-border-frame")).toBe(true);
     expect(list.getAttribute("data-orientation")).toBe(surfaceRows.outline.axis);
-    const pages = screen.getAllByRole("button");
+    const pages = surfaceRows.outline.pages.map(name => screen.getByRole("button", { name }));
     expect(pages.map(button => button.textContent)).toEqual(surfaceRows.outline.pages);
     expect(pages.every(button => button.hasAttribute("data-shared-border-cell"))).toBe(true);
     expect(pages[0]?.parentElement?.hasAttribute("data-shared-border-cells")).toBe(true);
@@ -68,6 +69,44 @@ describe("canvas outline", () => {
     expect(document.activeElement).toBe(list);
     fireEvent.blur(list, { relatedTarget: document.body });
     expect(panel.className).not.toContain("flex-col");
+  });
+
+  it("offers a touch multi-selection mode without changing ordinary picks", () => {
+    const paged = { ...outline, rows: outline.rows.map(row => ({ ...row, selected: false })), total: 101, after: "d", page: { ...outline.page, earlier: "Earlier", later: "Later" } };
+    const onAction = vi.fn();
+    render(createElement(SelectionOutlineV1, { outline: paged, onAction, onLeave: vi.fn() }));
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    const toggle = screen.getByRole("button", { name: /Select multiple/ });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    const options = screen.getAllByRole("option");
+    fireEvent.click(options[0]!); fireEvent.click(options[1]!);
+    expect(onAction.mock.calls.map(([, args]) => [JSON.parse(args.targets)[0].id, args.merge])).toEqual([["a", "invertive"], ["b", "invertive"]]);
+    fireEvent.click(toggle); fireEvent.click(options[2]!);
+    expect(onAction.mock.calls.at(-1)![1].merge).toBe("replace");
+  });
+
+  it("opens a one-page outline and allows touch-style multiple selection", () => {
+    const single = { ...outline, rows: outline.rows.map(row => ({ ...row, selected: false })) };
+    const onAction = vi.fn();
+    render(createElement(SelectionOutlineV1, { outline: single, onAction, onLeave: vi.fn() }));
+    fireEvent.click(screen.getByRole("button", { name: "Layers" }));
+    const list = screen.getByRole("listbox", { name: "Layers" });
+    expect(document.activeElement).toBe(list);
+    expect(screen.queryByRole("button", { name: "Earlier" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Later" })).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Select multiple" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    const options = screen.getAllByRole("option");
+    toggle.focus();
+    fireEvent.pointerDown(options[0]!, { pointerType: "touch" });
+    expect(document.activeElement).toBe(list);
+    fireEvent.click(options[0]!); fireEvent.click(options[1]!);
+    fireEvent.click(toggle); fireEvent.click(options[2]!);
+    expect(onAction.mock.calls.map(([, args]) => ({ id: JSON.parse(args.targets)[0].id, merge: args.merge }))).toEqual(selectMode.activations);
   });
 
   it("does not reopen a pending context menu after the list loses focus", () => {

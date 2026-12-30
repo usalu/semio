@@ -92,6 +92,46 @@ async fn kit_in_block5d_profile_keeps_ordered_representation_identity_and_reject
 
 
 #[semio_framework_async_macros::async_test]
+async fn kit_in_block5d_resolves_existing_rope_and_fastener_atomically() {
+    let mut app = app_with_registry();
+    let seed = parse(include_str!("🧫️fixtures/🧩️add-node-native.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let mut document = seed.get("document").cloned().unwrap();
+    let catalogs = document.get_mut("kindCatalogs").unwrap();
+    catalogs.as_object_mut().unwrap().insert("ropes".into(), semio_framework_pack_json::json!([{ "id": "rope-a", "name": "Rope", "label": "Rope A", "defaultFastenerKind": "fastener-a" }]));
+    catalogs.as_object_mut().unwrap().insert("fasteners".into(), semio_framework_pack_json::json!([{ "id": "fastener-a", "name": "Fastener", "label": "Fastener A" }]));
+    let args = semio_framework_pack_json::json!({ "payload": document });
+    let imported = dispatch_through_action(&mut app, "importSnapshot", &semio_framework_pack_json::to_dsl_value(&args)).unwrap();
+    let (pack, spr) = imported.requested_effects.iter().find_map(|effect| match effect { Effect::LoadDocument { pack, spr } => Some((pack.clone(), spr.clone())), _ => None }).unwrap();
+    let files = store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() };
+    semio_plugin::artifact_app_laws::load_document(&mut app.0, &files, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap();
+    let before = projection_of(&app);
+    let mut fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🧩️block5d-catalog.json")).unwrap();
+    fixture["grips"][1]["defaultRopeKind"] = serde_json::json!("rope-a");
+    let media = |value: &serde_json::Value| Media { media_type: MediaType { class: MediaClass::Kit, form: MediaForm::Type }, payload: semio_plugin::MediaPayload::Structured { schema: "kit.catalog".into(), json: value.to_string() } };
+    let mut operation = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut operation).await.expect("resolve destination rope");
+    let after = projection_of(&app);
+    let snapshot: Puzzle5dSnapshot = semio_framework_pack_json::from_json_str(&after.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+    let catalog = crate::standards::v1::subsets::any::schema::kind_catalogs::kind_catalogs_of(&snapshot.kind_catalogs, &snapshot.kind_catalogs_extra).unwrap();
+    assert_eq!(catalog.grips.iter().find(|row| row.id == "grip-kind-b").unwrap().default_rope_kind, "rope-a");
+    assert_eq!(catalog.ropes.iter().find(|row| row.id == "rope-a").unwrap().default_fastener_kind, "fastener-a");
+    assert_eq!(catalog.fasteners.iter().filter(|row| row.id == "fastener-a").count(), 1);
+    let mut repeat = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut repeat).await.expect("redelivery");
+    assert_eq!(projection_of(&app), after);
+    fixture["grips"][1]["defaultRopeKind"] = serde_json::json!("missing");
+    let mut rejected = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut rejected).await.expect_err("unknown rope");
+    assert_eq!(projection_of(&app), after);
+    fixture["grips"][1]["defaultRopeKind"] = serde_json::json!("");
+    let mut conflict = mount_original_import(&mut app, "kit:in", media(&fixture)).await;
+    finish_original_import(&mut app, "kit:in", &mut conflict).await.expect_err("conflicting binding");
+    assert_eq!(projection_of(&app), after);
+    dispatch(&mut app, "undo", None, None).expect("undo catalog import");
+    assert_eq!(projection_of(&app), before);
+}
+
+#[semio_framework_async_macros::async_test]
 async fn block_catalog_geometry_file_merges_through_the_mounted_import_action() {
     let fixture = parse(include_str!("../../../../../../../../../../../🧱️block/🔨️modules/🔀️exchange/🖐️5d/🧪️tests/🔣️catalog-geometry.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
     let mut app = app_with_registry();

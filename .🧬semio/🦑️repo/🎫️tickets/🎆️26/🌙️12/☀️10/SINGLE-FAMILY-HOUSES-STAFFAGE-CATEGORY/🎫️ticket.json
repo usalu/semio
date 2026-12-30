@@ -3,7 +3,7 @@
   "emoji": "🏠",
   "status": "open",
   "description": "Extend staffage with a new category: single family houses. Modern asymmetric houses with cantilevers up to 10 m (bridge walls with tiny side windows, glazed front with loggia and glass plate railing), single curved colourful pipes as structure and/or railing, clean polygonal shapes, flat roofs, swing below cantilevers, cantilever roofs as balconies with curved pipe railing, 1-3 storeys, some cellars, pools and/or wooden verandas matching the plan, rooftop sports fields fenced by curved pipes with spanned nets, slope/plain sites, street-facing or garden sites, modelled terrain. Every house with floor plans, sections and elevations. Fable 5.2 for 2D/3D modelling, Sonnet for medium/high tasks, Haiku for read-only audits.",
-  "summary": "Release build of the staffage site made (2026-12-28 16:46, 5281 files, all eight houses with their girders) and all houses looked at on it, realistic and in five styles, from the front and from behind (96 views). One fault found and fixed afterwards: missing outer skin on the north wall of the low wing in the watercolour slope house (0 problems, openings blocked 0). A second release build with this correction is refused by the build tool since 17:53 because another worker's package file is missing (g1-m03-553). Structural figures still need an engineer. Report: fourth-pass/summary.md.",
+  "summary": "All pipes of the eight houses measured on the finished models (pipes.py, tested): 0 faults at four scales; every end and bend looked at enlarged. Missing foot plates of the court gate of the street house added; house valid with volumes, 4/4 silhouettes, 25/25 scenarios, styles 0 problems. Release site built 2026-12-29 18:17, checked and placed in the Pages checkout; its owner commits and pushes. Open: fire resistance, fatigue and the verification by an engineer. Reports: fourth-pass/summary.md, fourth-pass/stability.md.",
   "github": {
     "issue": "https://github.com/usalu/semio/issues/2824"
   },
@@ -445,6 +445,191 @@
       "checkpoint": "1e58feae7da9c30856be0952fbecc35556859115",
       "prompt": "Regenerate the lock files without the incomplete PointPlot entry and make the release build with the last watercolour correction.",
       "llm": "opus-5-6"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 00:10:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Final release build of the staffage site made (2026-12-29 00:49, exit 0, 5280 files) with all eight houses, the slab girders and the corrected watercolour slope house; all houses seen on it, realistic and in five styles, from the front and from behind (96 views, no fault). Built with the repo's bun command because the regular build could not install its packages again (g1-m03-553). The lock files are unchanged: the PointPlot entry was taken out for a while and put back when its package file arrived. Not deployed. Structural figures are a preliminary check, an engineer has to verify them before anything is built. Report: fourth-pass/summary.md.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-29 12:21:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Close every open EPS edge found in the enlarged corner review (wall feet on the ground, stairwell slab edges, core wall ends, lift overrun), check it with closed.py, publish the houses again and rebuild the site for the Pages folder."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 14:57:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "All corners in the 1:50 plans and sections enlarged and looked at. 44 places with open EPS in six houses closed (wall feet on the ground, slab edges at stairwells, core wall ends, lift overrun); closed.py (tested) finds 0 in all eight houses. Six changed houses proved again: VALID with volumes, 24/24 silhouettes, 25/25 scenarios, 30 renditions 0 problems. Published, release site built 2026-12-29 15:55 (5280 files, check passed) and placed byte for byte in the Pages checkout; its owner commits and pushes. Open: structural figures need an engineer. Report: fourth-pass/summary.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/hillside-badminton-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/stacked-box-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/twin-cantilever-house/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/closed.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/test_closed.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/perfection/corners.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-29 15:01:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Check shear with windows in the bridge walls and vibration of the decks; correct the corner house's mesh and the depth of the street house's sports roof; publish and rebuild the site."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 16:23:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Shear in the cantilever walls with all windows in place, cracking and vibration of the decks calculated (shear.py, deck.py, tested). Two faults corrected: heavier mesh Q335A in the bridge walls of the corner house; sports roof of the street house 0.55 instead of 0.45 m (top storey 2.60 m clear), also in its five styles. All eight houses carry the result in their structural assumptions. 8/8 valid, 25/25 scenarios, 40 renditions 0 problems. Release site built 2026-12-29 17:20, checked and placed in the Pages checkout; its owner commits and pushes. Open: fire resistance, fatigue and the verification by an engineer. Reports: fourth-pass/summary.md, fourth-pass/stability.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/corner-football-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/courtyard-pool-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/garden-veranda-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/hillside-badminton-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/slope-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/stacked-box-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/twin-cantilever-house/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🎭️styles/aquarell/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🎭️styles/futuristic/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🎭️styles/goofy/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🎭️styles/manga/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🎭️styles/retro/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/shear.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/deck.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/test_shear.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/stability.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-29 16:32:23",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Measure all pipes of the houses and look at every pipe joint enlarged; add the missing foot plates of the court gate of the street house; publish and rebuild the site."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 17:18:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "All pipes of the eight houses measured on the finished models (pipes.py, tested): 0 faults at four scales; every end and bend looked at enlarged. Missing foot plates of the court gate of the street house added; house valid with volumes, 4/4 silhouettes, 25/25 scenarios, styles 0 problems. Release site built 2026-12-29 18:17, checked and placed in the Pages checkout; its owner commits and pushes. Open: fire resistance, fatigue and the verification by an engineer. Reports: fourth-pass/summary.md, fourth-pass/stability.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🏠️houses/street-court-house/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/street-court-house/model.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/pipes.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/assets/shell/test_pipes.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/perfection/joints.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️10/SINGLE-FAMILY-HOUSES-STAFFAGE-CATEGORY/fourth-pass/summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-30 01:55:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Enhance all eight single-family houses with individually selected European sites, site orientation and views, native garden palettes and modeled planting, roof PV and bespoke PV structures for occupied roofs, and a physically grounded calendar, weather, vegetation and staffage experience in the published viewer."
     }
   ]
 }

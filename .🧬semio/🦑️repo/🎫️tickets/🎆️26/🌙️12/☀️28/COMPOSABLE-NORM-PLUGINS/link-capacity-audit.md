@@ -1,0 +1,7 @@
+# Link capacity audit
+
+`repo capacity status` reported 435.27 MiB free, hard disk watermark, and an active Cargo grant. Its previous automatic hard reclaim freed 1.27 MiB. The active receipt `20261229T113027914Z-83641-bd1uks` remained running and reported approximately 27 MB of output, with norm-energy and norm-eurocode-ground compiling. These are point-in-time observations.
+
+`repo cache gc --dry-run` reported that lane `pb349e` is in use or compiler-locked and retains its unit hashes. It found zero stale ticket target directories, compiler temporary files, eligible lanes, or incremental sets. The dry run was cancelled when its subsequent capacity inspection queued. No artifacts were deleted. The cache ledger's recorded orphan is not established as owned by this ticket or safe to remove; logical size is not proof of reclaimable physical space.
+
+The zero-byte Product Data output and masked linker stderr do not establish an ENOSPC cause, the linker's temporary allocation, or a minimum free-space requirement. Concurrent writes also change available capacity. Obtain the actual linker diagnostic and measure the output and temporary peak on an admitted isolated retry after this lane completes; use only a verified inactive ticket-owned artifact or repository collector's explicit eligible result for recovery. Do not remove the live lane or infer physical release from hard-linked file sizes.

@@ -1,0 +1,32 @@
+{
+  "first": {
+    "id": "lowpoly-main",
+    "position": [
+      10,
+      -5,
+      8
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "fov": 45
+  },
+  "second": {
+    "id": "model-second",
+    "position": [
+      5,
+      10,
+      8
+    ],
+    "target": [
+      0,
+      0,
+      0
+    ],
+    "fov": 45
+  },
+  "uvId": "lowpoly-uv",
+  "faceId": "lowpoly-document.obj-1.face.0"
+}

@@ -1,0 +1,7 @@
+# DIN fixture settlement budget
+
+The repaired captured DIN law reaches the real worker and stops after 9,597 turns with zero capacity grant and first-receive flags zero. Its cumulative receipt reports 269,831,914 bytes born and 269,456,183 bytes released; their difference is 375,731 bytes. Those are aggregate counters across the fixture lifetime, not a physical heap snapshot or proof of the owner causing churn.
+
+OriginalFixtureScope lends one original caller. The authored caller policy grants 268,435,456 bytes capacity per original stock. fixture_renew_turn ends a turn and renews its per-turn grant, but does not issue successor stock. The bound original return budget records retained capacity and released bytes in separate cumulative currencies: raw_remaining subtracts cumulative retained_capacity_bytes from the issued capacity and release does not automatically replenish it. Successor event stock is explicitly issued at real event boundaries, including fixture close, and is not authorized by merely looping a worker turn.
+
+The settlement idle detector compares the full retained-progress receipt and observable lanes. Repeated allocation and release count as progress even if the worker has not advanced; after capacity exhaustion the detector can count 4,096 truly unchanged turns before reporting WorkLimit. More fixture stock or invented event renewal would not establish a correct fix. The coordinator is investigating the original read/worker phase that repeatedly consumes capacity.

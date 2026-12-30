@@ -5,7 +5,7 @@ import { Occluders, classifyOutline, clipEdge, clipTriangle, projectPoint, type 
 import { Cleanup, type LineClass } from "../../🧹️line-cleanup/🟦️.ts";
 import { DEPTH_TOLERANCE, Regions } from "../../🗺️fill-regions/🟦️.ts";
 import { Sampler, type Payload } from "../../../../../🎬️scene/📐️math/🧊️brep/🟦️.ts";
-import { clipSectionSegment, hatchSection, sectionPieces, type SectionPoint } from "../../✂️section-cut/🟦️.ts";
+import { hatchSection, sectionPieces, type SectionPoint } from "../../✂️section-cut/🟦️.ts";
 import { HATCH_ANGLES, seesSection, type CutFace, type IconRenderSection } from "../✂️section/🟦️.ts";
 import { FacetPainter, surfaceColor, type Paint, type SurfaceColor } from "../🎨️paint/🟦️.ts";
 import type { LayerTable, SourcePlacement } from "../🗂️layers/🟦️.ts";
@@ -26,6 +26,7 @@ type Triangle = readonly [Point, Point, Point];
 
 /** 🧵️ Analytic edges of a model and the frame that places them. */
 export interface IconBrepLinework {
+  readonly source: THREE.Object3D;
   readonly payload: Payload;
   readonly matrixWorld: () => readonly number[];
 }
@@ -40,7 +41,7 @@ export interface View {
   readonly drawing: Drawing;
   readonly painter: FacetPainter;
   readonly textures: TextureMeans;
-  readonly brep?: IconBrepLinework;
+  readonly breps?: readonly IconBrepLinework[];
   readonly section?: IconRenderSection;
   /** 🫧️ Size below which lines connected to nothing else are left out: the thinnest line, at most one CSS pixel of the sheet. */
   readonly fragmentExtent: number;
@@ -116,7 +117,9 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
     const ax = mx0 * x0 + mx1 * y0 + mx2 * z0 + mx3, ay = my0 * x0 + my1 * y0 + my2 * z0 + my3, az = mz0 * x0 + mz1 * y0 + mz2 * z0 + mz3, aw = mw0 * x0 + mw1 * y0 + mw2 * z0 + mw3;
     const bx = mx0 * x1 + mx1 * y1 + mx2 * z1 + mx3, by = my0 * x1 + my1 * y1 + my2 * z1 + my3, bz = mz0 * x1 + mz1 * y1 + mz2 * z1 + mz3, bw = mw0 * x1 + mw1 * y1 + mw2 * z1 + mw3;
     const cx = mx0 * x2 + mx1 * y2 + mx2 * z2 + mx3, cy = my0 * x2 + my1 * y2 + my2 * z2 + my3, cz = mz0 * x2 + mz1 * y2 + mz2 * z2 + mz3, cw = mw0 * x2 + mw1 * y2 + mw2 * z2 + mw3;
-    const turn = ax * (by * cw - cy * bw) - bx * (ay * cw - cy * aw) + cx * (ay * bw - by * aw);
+    const determinant = ax * (by * cw - cy * bw) - bx * (ay * cw - cy * aw) + cx * (ay * bw - by * aw);
+    const error = 16 * Number.EPSILON * (Math.abs(ax) * (Math.abs(by * cw) + Math.abs(cy * bw)) + Math.abs(bx) * (Math.abs(ay * cw) + Math.abs(cy * aw)) + Math.abs(cx) * (Math.abs(ay * bw) + Math.abs(by * aw)));
+    const turn = Math.abs(determinant) <= error ? 0 : determinant;
     facing[face] = turn;
     target[face] = placement.target;
     const front = turn > 0;
@@ -136,7 +139,8 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
           if (onNear(from) && onNear(to)) cuts.push([projectPoint(from, width, height), projectPoint(to, width, height)]);
         }
       }
-      for (const point of polygon) outlines.data.set(projectPoint(point, width, height), outlines.extend(3));
+      const at = outlines.extend(polygon.length * 3);
+      for (const [index, point] of polygon.entries()) outlines.data.set(projectPoint(point, width, height), at + index * 3);
     }
     let surface = surfaces.get(material);
     if (!surface) surfaces.set(material, (surface = surfaceColor(material)));
@@ -153,8 +157,9 @@ export async function viewFaces({ model, primitives, layers, camera, width, heig
     const key = placement.target * COLORS + color;
     let shades = paintIds.get(key);
     if (!shades) paintIds.set(key, (shades = []));
-    let id = shades.find((known) => paints[known!]!.opacity === surface.opacity);
-    if (id === undefined) shades.push((id = paints.push({ target: placement.target, color: `#${color.toString(16).padStart(6, "0")}`, opacity: surface.opacity }) - 1));
+    const opacity = surface.opacity * placement.opacity;
+    let id = shades.find((known) => paints[known!]!.opacity === opacity);
+    if (id === undefined) shades.push((id = paints.push({ target: placement.target, color: `#${color.toString(16).padStart(6, "0")}`, opacity }) - 1));
     paint[face] = id;
   }
   starts[model.count] = outlines.length;
@@ -269,7 +274,7 @@ function bodyEdges({ topology, faces: members }: Body, faces: Faces, section: Dr
  * boundary. Cut faces occlude, and cut contours are section lines that nothing hides.
  */
 export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], cuts: readonly CutFace[], shown: Record<LineClass, boolean>, outlined: boolean, fills: boolean): Promise<{ chains: Record<LineClass, Chain[][]>; boundaries: Boundary[] }> {
-  const { model, primitives, layers, camera, width, height, drawing, brep, slices } = view;
+  const { model, primitives, layers, camera, width, height, drawing, breps, slices } = view;
   const matrix = viewProjection(camera);
   const drawn = shown.visible || shown.hidden || shown.outline;
   const angle = drawing.creaseAngle ?? 30;
@@ -381,12 +386,21 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
   };
   const lines = drawn && drawing.intersectionLines !== false;
   const contacts = fills || lines ? await surfaceContacts(model, slices) : [];
+  const certified = new Set(breps?.map(({ source }) => source));
+  const analytic = certified.size ? primitives.map(({ object }) => {
+    for (let ancestor: THREE.Object3D | null = object; ancestor; ancestor = ancestor.parent) {
+      if (certified.has(ancestor)) return true;
+    }
+    return false;
+  }) : [];
   const edges = function* (): Generator<void, void> {
     const facing = new Float64Array(model.bodies.reduce((most, body) => Math.max(most, body.faces.length), 0));
     for (const body of model.bodies) {
+      const sourceFace = body.faces[0];
+      const certifiedBody = sourceFace !== undefined && analytic[model.slots[sourceFace]!] === true;
       for (let edge = 0; edge < body.topology.edges; edge++) {
         if (slices.due()) yield;
-        const found = bodyEdges(body, faces, model.section, angle, brep !== undefined, edge, facing);
+        const found = bodyEdges(body, faces, model.section, angle, certifiedBody, edge, facing);
         const line = drawn ? found.line : undefined;
         const bounds = fills && found.boundary;
         if (line === undefined && !bounds) continue;
@@ -418,12 +432,24 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
     const placement = layers.place(primitives[slot]!.layer);
     if (placement) await classified(clip(points[0]), clip(points[1]), placement.target);
   }
-  if (brep && drawn) {
-    const placed = new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().fromArray(brep.matrixWorld())).toArray();
-    for (const { id, curve, layer } of brep.payload.edges) {
+  for (const brep of drawn ? breps ?? [] : []) {
+    const worldMatrix = brep.matrixWorld();
+    const placed = new THREE.Matrix4().fromArray(matrix).multiply(new THREE.Matrix4().fromArray(worldMatrix)).toArray();
+    const section = view.section;
+    const sectioned = model.section;
+    const halfSpace = section && sectioned ? {
+      tolerance: sectioned.tolerance,
+      evaluate: (point: ClipPoint) => {
+        const [x, y, z, w] = transform(worldMatrix, ...point);
+        const [nx, ny, nz] = sectioned.frame.normal;
+        return nx * (x - section.origin[0] * w) + ny * (y - section.origin[1] * w) + nz * (z - section.origin[2] * w);
+      },
+    } : undefined;
+    for (const { id, curve, layer, periodicSeam } of brep.payload.edges) {
+      if (periodicSeam) continue;
       const placement = layers.place(layer ?? "");
       if (!placement) continue;
-      const sampler = new Sampler(curve, ([x, y, z, w]) => [...transform(placed, x!, y!, z!, w!)], [width, height], BREP_TOLERANCE, BREP_BUDGET);
+      const sampler = new Sampler(curve, ([x, y, z, w]) => [...transform(placed, x!, y!, z!, w!)], [width, height], BREP_TOLERANCE, BREP_BUDGET, halfSpace);
       for (;;) {
         await slices.tick();
         const step = sampler.step();
@@ -431,16 +457,7 @@ export async function viewLines(view: View, faces: Faces, caps: readonly Cap[], 
         if (step.kind === "fault") throw new Error(`Icon SVG BRep edge ${id}: ${step.reason}`);
         if (step.kind === "segment") {
           const [a, b] = step.segment;
-          if (!view.section) {
-            await classified(transform(placed, ...a), transform(placed, ...b), placement.target);
-            continue;
-          }
-          const world = (point: typeof a): SectionPoint => {
-            const [x, y, z, w] = transform(brep.matrixWorld(), ...point);
-            return [x / w, y / w, z / w];
-          };
-          const kept = clipSectionSegment(view.section, model.section!.tolerance, world(a), world(b));
-          if (kept) await classified(clip(kept[0]), clip(kept[1]), placement.target);
+          await classified(transform(placed, ...a), transform(placed, ...b), placement.target);
         }
       }
     }

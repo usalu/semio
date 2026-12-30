@@ -37,7 +37,7 @@ fn part2_heating_valve_base_record_applies_published_correction() {
         assert_eq!(result.map(|check| check.status), expected_status, "{case}");
         if let Some(result) = result.filter(|result| result.status == CheckStatus::Fail) {
             assert!(result.remedies.iter().any(|remedy| !remedy.applicable), "{case}");
-            assert!(result.explanation.en.contains(&format!("[{}]", expected.replace(',', ", "))), "{case}");
+            assert!(result.explanation.en.contains(&format!("Fields {} are ", expected.replace(',', ", "))), "{case}");
         }
     }
 }
@@ -145,7 +145,7 @@ fn part23_series_indices_follow_the_correction_date() {
     document.correction_as_of = EditionId::new(2026, 5);
     assert!(evaluate(&document).checks.iter().all(|check| check.id != id));
     document.correction_as_of = EditionId::new(2026, 6);
-    for (value, status) in [("1", CheckStatus::Fail), ("10", CheckStatus::Fail), ("11", CheckStatus::Pass)] {
+    for (value, status) in [("0", CheckStatus::Fail), ("-3", CheckStatus::Fail), ("1", CheckStatus::Fail), ("10", CheckStatus::Fail), ("11", CheckStatus::Pass)] {
         document.catalog.products[0].records[index].fields[1] = value.into();
         let report = evaluate(&document);
         assert_eq!(report.checks.iter().find(|check| check.id == id).unwrap().status, status);
@@ -320,7 +320,10 @@ fn part20_exposes_identity_and_connection_encoding_gaps() {
     document.catalog.file.record_count += 1;
     let report = evaluate(&document);
     let check = report.unverified().find(|check| check.id.starts_with("vdi3805.20.connectionDesignationBasis.")).unwrap();
-    assert!(check.explanation.en.contains("ATWW") && check.explanation.de.contains("EHST"));
+    for line in include_str!("../🔬️unit/🧫️fixtures/part20-connection-designations.tsv").lines().skip(1) {
+        let [code, en, de]: [&str; 3] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        assert!(check.explanation.en.contains(&format!("{code} ({en})")) && check.explanation.de.contains(&format!("{code} ({de})")), "{code}");
+    }
 }
 
 #[test]
@@ -429,7 +432,7 @@ fn check_published_field_cases(sheet: u16, fixture: &str) {
             _ => Some(CheckStatus::Fail),
         }, "{case}");
         if matches!(sheet, 4 | 18 | 20 | 21) && expected != "scope" && expected != "-" {
-            assert!(check.unwrap().explanation.en.contains(&format!("[{}]", expected.replace(',', ", "))), "{case}");
+            assert!(check.unwrap().explanation.en.contains(&format!("Fields {} are ", expected.replace(',', ", "))), "{case}");
         }
         assert!(report.unverified().any(|check| check.id.starts_with(&format!("vdi3805.{sheet}.recordSchema."))), "{case}");
     }
@@ -593,6 +596,30 @@ fn part27_exposes_record_100_identity_encoding_gap() {
 }
 
 #[test]
+fn part27_function_declaration_follows_current_edition_and_correction_date() {
+    use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, EditionProfileChoice};
+    for line in include_str!("../🔬️unit/🧫️fixtures/part27-function-declaration.tsv").lines().skip(1) {
+        let [case, sheet, date, profile, selected]: [&str; 5] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
+        let date: u32 = date.parse().unwrap();
+        let mut document = conforming_blatt_dataset(sheet.parse().unwrap());
+        document.correction_as_of = EditionId::new((date / 100) as u16, (date % 100) as u8);
+        match profile {
+            "current" => { document.edition_profile.cold_insert("27".into(), EditionProfileChoice::Current); }
+            "legacy" => { document.edition_profile.cold_insert("27".into(), EditionProfileChoice::Legacy); }
+            "" => { document.edition_profile.cold_remove("27"); }
+            _ => panic!("unknown fixture profile"),
+        }
+        let report = evaluate(&document);
+        let check = report.checks.iter().find(|check| check.id == format!("vdi3805.27.functionDeclarationBasis.{}", document.catalog.products[0].id));
+        assert_eq!(check.map(|check| check.status), (selected == "1").then_some(CheckStatus::UnverifiedBasis), "{case}");
+        for token in ["PART27_Schraeganordnung", "Winkel, Betriebsart, Korrektur", "CHARACTER(256)"] {
+            assert!(check.is_none_or(|check| check.explanation.en.contains(token) && check.explanation.de.contains(token)), "{case}: {token}");
+        }
+        assert!(report.unverified().any(|check| check.id.starts_with(&format!("vdi3805.{sheet}.recordSchema."))), "{case}");
+    }
+}
+
+#[test]
 fn part27_connection_fields_apply_only_to_the_published_correction() {
     use semio_s_artifact_norm_vdi3805_model::{conforming_blatt_dataset, EditionId, NativeRecord, RecordFamilyId};
     for line in include_str!("../🔬️unit/🧫️fixtures/part27-module-connection.tsv").lines().skip(1).chain(include_str!("../🔬️unit/🧫️fixtures/part27-headpiece.tsv").lines().skip(1)).chain(include_str!("../🔬️unit/🧫️fixtures/part27-collector.tsv").lines().skip(1)) {
@@ -609,7 +636,7 @@ fn part27_connection_fields_apply_only_to_the_published_correction() {
         let expected = match invalid { "none" => None, "" => Some(CheckStatus::Pass), _ => Some(CheckStatus::Fail) };
         assert_eq!(result.map(|check| check.status), expected, "{case}");
         if let Some(result) = result.filter(|result| result.status == CheckStatus::Fail) {
-            assert!(result.explanation.en.contains(&format!("[{}]", invalid.replace(',', ", "))), "{case}");
+            assert!(result.explanation.en.contains(&format!("Fields {} are ", invalid.replace(',', ", "))), "{case}");
             assert!(result.remedies.iter().all(|remedy| !remedy.applicable), "{case}");
         }
         if sheet == "27" { assert!(report.unverified().any(|check| check.id.starts_with("vdi3805.27.recordSchema.")), "{case}"); }

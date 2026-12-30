@@ -507,6 +507,10 @@
           "en": "[repo cargo] compiler image: {freeGib} GiB free, a compile needs {needGib} GiB: lane {lane} stays held for this run, which is about to build in it, and is not removed while the run waits",
           "de": "[repo cargo] Compiler-Image: {freeGib} GiB frei, ein Compile braucht {needGib} GiB: Lane {lane} bleibt für diesen Lauf gehalten, der gleich darin baut, und wird nicht entfernt, solange der Lauf wartet"
         },
+        "laneHoldUnreadable": {
+          "en": "[repo cargo] lane {lane}: the file {path} cannot be read as its lane record; the lane counts as held for a restart until {until}",
+          "de": "[repo cargo] Lane {lane}: Die Datei {path} lässt sich nicht als ihr Lane-Eintrag lesen; die Lane gilt bis {until} als für einen Neustart gehalten"
+        },
         "poolCannotHold": {
           "en": "[repo cargo] the lanes of build flavour {flavour} need {needMib} MiB but the compiler image holds {imageMib} MiB below its high-water mark; no lane was removed, the build continues and refills from the shared unit cache (enlarge the image or build a smaller flavour)",
           "de": "[repo cargo] Die Lanes der Build-Variante {flavour} brauchen {needMib} MiB, das Compiler-Image fasst unterhalb seiner Hochwassermarke aber nur {imageMib} MiB; es wurde keine Lane entfernt, der Build läuft weiter und füllt sich aus dem gemeinsamen Unit-Cache (Image vergrößern oder eine kleinere Variante bauen)"

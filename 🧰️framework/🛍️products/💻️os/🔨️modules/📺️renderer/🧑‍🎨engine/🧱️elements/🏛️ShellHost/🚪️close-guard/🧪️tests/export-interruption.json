@@ -1,0 +1,11 @@
+[
+  {
+    "action": "stay"
+  },
+  {
+    "action": "retry"
+  },
+  {
+    "action": "unmount"
+  }
+]

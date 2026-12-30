@@ -3,8 +3,11 @@ import { clampPreviewZoom, type Camera } from "./render.ts";
 export const initialCamera: Readonly<Camera> = { yaw: 0.7, pitch: 0.5, zoom: 1, panX: 0, panY: 0 };
 const fixedViews = new Map<string, Pick<Camera, "yaw" | "pitch">>([
   ["top", { yaw: 0, pitch: Math.PI / 2 }],
+  ["bottom", { yaw: 0, pitch: -Math.PI / 2 }],
   ["front", { yaw: 0, pitch: 0 }],
+  ["back", { yaw: Math.PI, pitch: 0 }],
   ["side", { yaw: Math.PI / 2, pitch: 0 }],
+  ["left", { yaw: -Math.PI / 2, pitch: 0 }],
 ]);
 
 /** 🧭 Match the published camera against its fixed IFC axis views. */
@@ -13,7 +16,7 @@ export function viewportDirection(camera: Camera): string {
   return "orbit";
 }
 type Pointer = { x: number; y: number };
-type Drag = Pointer & { pointer: number; origin: Pointer; moved: boolean; pan: boolean };
+type Drag = Pointer & { pointer: number; origin: Pointer; moved: boolean; pan: boolean; pickable: boolean };
 
 /** 🧭 Connect keyboard, drag, zoom and multi-touch gestures to the same viewport camera. */
 export function connectViewportInput(
@@ -22,6 +25,7 @@ export function connectViewportInput(
   redraw: () => void,
   pick: (x: number, y: number) => void,
   invalidatePick: () => void,
+  fitCamera: () => Camera | undefined,
 ) {
   const touches = new Map<number, Pointer>();
   let drag: Drag | undefined;
@@ -32,8 +36,19 @@ export function connectViewportInput(
     camera.panY += y / side;
     redraw();
   };
-  const zoom = (factor: number) => {
-    camera.zoom = clampPreviewZoom(camera.zoom * factor);
+  const zoom = (factor: number, anchor?: Pointer, target = anchor) => {
+    const next = clampPreviewZoom(camera.zoom * factor);
+    if (anchor && target) {
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      const side = Math.max(1, Math.min(width, height));
+      const bounds = canvas.getBoundingClientRect();
+      const originX = bounds.left + canvas.clientLeft + width / 2 + camera.panX * side;
+      const originY = bounds.top + canvas.clientTop + height / 2 + camera.panY * side;
+      const ratio = next / camera.zoom;
+      camera.panX += (target.x - anchor.x + (anchor.x - originX) * (1 - ratio)) / side;
+      camera.panY += (target.y - anchor.y + (anchor.y - originY) * (1 - ratio)) / side;
+    }
+    camera.zoom = next;
     redraw();
   };
   const setDirection = (direction: string) => {
@@ -42,7 +57,7 @@ export function connectViewportInput(
     Object.assign(camera, initialCamera, fixed);
     redraw();
   };
-  const fit = () => { camera.zoom = 1; camera.panX = 0; camera.panY = 0; redraw(); };
+  const fit = () => { const next=fitCamera();if(!next)return;Object.assign(camera,next);invalidatePick();redraw(); };
   const togglePan = () => {
     panMode = !panMode;
     canvas.dataset.pan = String(panMode);
@@ -90,7 +105,7 @@ export function connectViewportInput(
     invalidatePick();
     const middleButton = event.button === 1;
     if (middleButton) event.preventDefault();
-    drag = { ...position, pointer: event.pointerId, origin: position, moved: middleButton, pan: middleButton || event.shiftKey || panMode };
+    drag = { ...position, pointer: event.pointerId, origin: position, moved: middleButton, pan: middleButton || event.shiftKey || panMode, pickable: !middleButton && (event.pointerType === "touch" || (!event.shiftKey && (!panMode || !(event.ctrlKey || event.altKey || event.metaKey)))) };
     canvas.setPointerCapture(event.pointerId);
   };
   canvas.onpointermove = event => {
@@ -102,8 +117,9 @@ export function connectViewportInput(
         const partner = [...touches].find(([id]) => id !== pointer)![1];
         const from = Math.hypot(partner.x - touch.x, partner.y - touch.y);
         const to = Math.hypot(partner.x - x, partner.y - y);
-        if (from > 1 && to > 1) zoom(to / from);
-        pan((x - touch.x) / 2, (y - touch.y) / 2);
+        const previousCenter = { x: (partner.x + touch.x) / 2, y: (partner.y + touch.y) / 2 };
+        const currentCenter = { x: (partner.x + x) / 2, y: (partner.y + y) / 2 };
+        zoom(from > 1 && to > 1 ? to / from : 1, previousCenter, currentCenter);
         return;
       }
     }
@@ -122,12 +138,12 @@ export function connectViewportInput(
   const finishTouch = (pointer: number): boolean => {
     if (!touches.delete(pointer) || !touches.size) return false;
     const [next, point] = touches.entries().next().value!;
-    drag = { ...point, pointer: next, origin: point, moved: true, pan: true };
+    drag = { ...point, pointer: next, origin: point, moved: true, pan: true, pickable: false };
     return true;
   };
   canvas.onpointerup = event => {
     if (finishTouch(event.pointerId) || !drag || drag.pointer !== event.pointerId) return;
-    if (!drag.pan && !drag.moved && Math.hypot(event.clientX - drag.origin.x, event.clientY - drag.origin.y) <= 4) pick(event.clientX, event.clientY);
+    if (drag.pickable && !drag.moved && (event.pointerType === "touch" || (!event.shiftKey && (!drag.pan || !(event.ctrlKey || event.altKey || event.metaKey)))) && Math.hypot(event.clientX - drag.origin.x, event.clientY - drag.origin.y) <= 4) pick(event.clientX, event.clientY);
     drag = undefined;
   };
   canvas.onlostpointercapture = canvas.onpointercancel = event => {
@@ -135,7 +151,12 @@ export function connectViewportInput(
   };
   canvas.addEventListener("wheel", event => {
     event.preventDefault();
-    zoom(Math.exp(-event.deltaY * 0.001));
+    const mode = event.deltaMode;
+    const unit = mode === event.DOM_DELTA_LINE ? 16
+      : mode === event.DOM_DELTA_PAGE ? canvas.clientHeight : 1;
+    const pixels = event.deltaY * unit;
+    if (pixels === 0 || !Number.isFinite(pixels)) return;
+    zoom(Math.exp(-pixels * 0.001), { x: event.clientX, y: event.clientY });
   }, { passive: false });
   return { actions, fit, setDirection, togglePan };
 }

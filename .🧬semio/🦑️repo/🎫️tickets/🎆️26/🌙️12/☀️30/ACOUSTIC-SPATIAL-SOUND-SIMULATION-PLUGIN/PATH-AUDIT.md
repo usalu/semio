@@ -1,0 +1,7 @@
+# First-order path geometry audit
+
+Both engines accept source and receiver positions on room boundaries, yet first-order reflections do not require a bounce strictly between source and receiver or inside the wall face. With the shared scene fixture and source x set to 0, the direct path and left-wall reflection both have distance 4 m and delay 0.011661807580174927 s; the bounce equals the source. Direct energy is 0.0049735919716217296 and the duplicate modeled wall arrival is 0.0039788735772973835. The same geometry contributes to metrics and headphone impulse responses. This demonstrates a degeneracy, not an empirical prediction of boundary coupling.
+
+Second-order paths already exclude endpoint and edge/corner intersections. A coherent next step is to specify first-order segment and wall-face validity in a language-neutral geometry fixture, then apply matching conventions in JS and Rust. Test wall-mounted source, wall-mounted receiver, edge/corner cases, interior reciprocity and near-boundary inputs, as well as native/browser parity. Define numeric tolerances in the contract so valid nearby paths are not inadvertently discarded. Document that boundary source coupling and coherent wave interference remain outside this model; omission of a degenerate geometrical path is not a full wave-physics correction. The existing output shape need not change.
+
+The reproduction was run through the repository Node tool; run ID 20261230T055534763Z-35577-3b9eo0. No simulation source was modified during this audit.

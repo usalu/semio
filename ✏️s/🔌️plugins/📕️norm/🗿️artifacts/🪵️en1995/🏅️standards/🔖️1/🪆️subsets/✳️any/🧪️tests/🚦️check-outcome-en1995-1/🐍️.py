@@ -22,7 +22,7 @@ def _layer():
 
 def outcomes(steps, path):
     answers = steps.run_oracle(ORACLE, ["--json"], json.load(open(path, encoding="utf8")))
-    return {row["id"]: (unverified_or(steps.pass_or_fail(row["utilization"]), row), row["utilization"]) for row in answers["checks"]}
+    return {row["id"]: (row.get("status") or unverified_or(steps.pass_or_fail(row["utilization"]), row), row["utilization"]) for row in answers["checks"]}
 
 
 def unverified_or(status, row):

@@ -1,0 +1,36 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🚪️entrypoint/language-flag.json
+@@ -22,6 +22,7 @@
+   "claim",
+   "clean",
+   "commit",
++  "completion",
+   "components",
+   "concurrency",
+   "configure",
+@@ -29,6 +30,8 @@
+   "contributor",
+   "cpp",
+   "dashboard",
++  "debug",
++  "debugger",
+   "definition",
+   "dependencies",
+   "dev",
+@@ -44,6 +47,7 @@
+   "folder",
+   "format",
+   "generate",
++  "git",
+   "goal",
+   "graph",
+   "graphql",
+@@ -93,6 +97,7 @@
+   "stdio",
+   "sync",
+   "technology",
++  "terminal",
+   "test",
+   "test-file",
+   "test-rust",

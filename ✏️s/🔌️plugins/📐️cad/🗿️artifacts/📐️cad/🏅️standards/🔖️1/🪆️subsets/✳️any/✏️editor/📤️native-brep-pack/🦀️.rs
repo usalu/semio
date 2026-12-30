@@ -2,6 +2,15 @@
 
 #[path = "📦️carrier.rs"]
 pub mod carrier;
+#[path = "📤️download.rs"]
+pub mod download;
+pub use semio_s_artifact_cad_cad_io::brep_selection as selection;
+#[path = "🔗️selected-source.rs"]
+pub mod selected_source;
+#[path = "📦️staging.rs"]
+pub mod staging;
+#[path = "🧵️job.rs"]
+pub mod job;
 
 use semio_framework_job::{close_original_retained_step, InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError};
@@ -67,9 +76,13 @@ impl CadBrepPackWork {
                 self.scan += 1;
             }
             self.scanned = self.scan == snapshot.breps.len();
-            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() })?;
+            let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() };
+            let receipt = cx.consume_retained(progress);
             cx.consume_fuel((end.saturating_sub(start) as u64).max(1));
-            if duplicate || (self.scanned && !self.found) { return Err(Fault::from("cad.export.brep-child-not-owned").into()); }
+            if duplicate || (self.scanned && !self.found) {
+                return Err(OriginalTurnFailure { effects: progress, primary: Fault::from("cad.export.brep-child-not-owned").into(), receipt_refusal: receipt.err(), context_refusal: None, work_refusal: None });
+            }
+            receipt?;
             return Ok(false);
         }
         let child = children.typed_read::<SemioBrepSnapshot>("breps", child_id).map_err(OriginalTurnFailure::from)?;

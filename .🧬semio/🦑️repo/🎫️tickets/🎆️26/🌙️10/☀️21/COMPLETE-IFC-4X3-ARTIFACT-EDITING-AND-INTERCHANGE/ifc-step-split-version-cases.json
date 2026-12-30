@@ -1,0 +1,32 @@
+[
+  {
+    "label": "valid generated marker",
+    "marker": "c666d426fab1d42a",
+    "accepted": true
+  },
+  {
+    "label": "missing marker",
+    "marker": null,
+    "accepted": false
+  },
+  {
+    "label": "nonhex",
+    "marker": "x666d426fab1d42a",
+    "accepted": false
+  },
+  {
+    "label": "short marker",
+    "marker": "c666d426fab1d42",
+    "accepted": false
+  },
+  {
+    "label": "uppercase marker",
+    "marker": "C666D426FAB1D42A",
+    "accepted": false
+  },
+  {
+    "label": "extra characters",
+    "marker": "c666d426fab1d42a&v=evil",
+    "accepted": false
+  }
+]

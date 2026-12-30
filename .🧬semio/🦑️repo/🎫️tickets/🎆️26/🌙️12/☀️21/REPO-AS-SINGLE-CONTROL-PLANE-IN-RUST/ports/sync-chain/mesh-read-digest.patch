@@ -1,0 +1,925 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -230,6 +230,8 @@
+ /** 💾️ Writes one owner-only gate transcript. */
+ export function meshCappedResultV1(result: unknown, bytes: number): Readonly<{ result: any; omitted: string[] }>;
+ export function meshTranscriptTextV1(peer: string, command: string | undefined, answer: Readonly<Record<string, unknown>>): Readonly<{ command: string; stdout: string; omitted?: string[] }>;
++export function meshDigestV1(stream: AsyncIterable<Buffer>, peer: string, directory?: string, platform?: string): Promise<Readonly<Record<string, unknown>>>;
++export function meshGateRolloutV1(input: Readonly<{ storeRoot: string; nowMs?: number; origins?: readonly string[]; rule?: Readonly<{ gateVersion: number; heardMilliseconds: number }> }>): Readonly<{ required: number; done: boolean; machines: number; lacking: readonly Readonly<{ origin: string; gateVersion: number }>[]; unknown: readonly string[]; notice: Readonly<{ key: string; en: string; de: string }> }>;
+ export function meshLeanResultV1(verb: string, result: unknown, reveals?: Readonly<Record<string, Readonly<{ content?: readonly string[] }>>>): Readonly<{ result: any; omitted: string[] }>;
+ export function meshWriteTranscriptV1(directory: string, record: MeshTranscriptV1, retention?: Readonly<{ keep: number; slack: number }>): "present" | "failed";
+ /** 🚪️ Runs one gated command for a peer. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -12,7 +12,7 @@
+ import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
+ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
+ import {holderAliveV1,holderBornByV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
+-import {lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1} from "./🧺️lost/🟨️.mjs";
++import {lostDigestV1,lostListV1,lostReadJsonV1,lostReadV1,lostRoundReadV1,lostRoundsV1,lostSweepV1} from "./🧺️lost/🟨️.mjs";
+ import {gateClosureV1,healGateClosureV1} from "./🧩️gate-closure/🟨️.mjs";
+ import {gateSetEnteredV1,gateSetEntryV1,gateSetSourceV1,gateSetVersionV1,installGateSetV1,installedGateV1,installedGateVersionV1,markGateUseV1,sweepGateSetsV1} from "./🗂️gate-sets/🟨️.mjs";
+ import {serviceReportV1} from "./🩺️service/🟨️.mjs";
+@@ -212,7 +212,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=49;
++export const meshGateVersionV1=50;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=gateSetVersionV1;
+@@ -919,6 +919,31 @@
+  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+  const input=await lostReadJsonV1(stream,policy.maximumInputBytes),result=lostReadV1(worktree,Array.isArray(input.paths)?input.paths.filter(path=>typeof path==="string"):[],policy);
+  return {...result,notice:meshNoticeV1("lost.read",{files:result.rows.filter(row=>row.error===undefined).length,bytes:result.bytes,refused:result.rows.filter(row=>row.error!==undefined).length,rest:result.rest.length})};
++}
++
++/** 🚚️ Whether the way for older gates can go: every origin of the usable roster of the store says in its mesh state (`gateVersion`, written by its healer) that it has gate `Policy.rollout.gateVersion` or later. An origin not heard from within `heardMilliseconds`, or that says no version, is `unknown`, never updated. The notice names those that lack it and those unknown.
++ * @see ./🧪️tests/🧫️fixtures/🚚️rollout.json */
++export function meshGateRolloutV1(input){
++ const nowMs=input.nowMs??Date.now(),rule=input.rule??meshPolicyV1.rollout,paths=meshStorePathsV1(input.storeRoot),store=input.origins===undefined?meshReadStoreV1(input.storeRoot):undefined,origins=(input.origins??meshUsableRosterV1(store.roster,store.revocations,nowMs).map(row=>row.originId)).toSorted();
++ const lacking=[],unknown=[];
++ for(const origin of origins){
++  const state=readJson(paths.state(origin)),heard=Number.isInteger(state?.gateVersion)&&Number.isInteger(state.wallMs)&&nowMs-state.wallMs<=rule.heardMilliseconds;
++  if(!heard)unknown.push(origin);else if(state.gateVersion<rule.gateVersion)lacking.push({origin,gateVersion:state.gateVersion});
++ }
++ const done=origins.length>0&&lacking.length===0&&unknown.length===0;
++ return {required:rule.gateVersion,done,machines:origins.length,lacking,unknown,notice:meshNoticeV1(done?"mesh.rollout-done":"mesh.rollout-pending",{gate:String(rule.gateVersion),machines:String(origins.length),lacking:lacking.map(row=>`${row.origin} (${row.gateVersion})`).join(", ")||"–",unknown:unknown.join(", ")||"–"})};
++}
++
++/** 🔢️ The answer of the read-only gate verb `digest` (`lostDigestV1`): which of the named files of the worktree of this machine differ from what the caller holds, without their content. The readings are remembered in the owner-only file `digest.memoFile` of the mesh directory; one that cannot be read is empty. */
++export async function meshDigestV1(stream,peer,directory=meshDirectoryV1(),platform=meshPlatformV1(),policy=meshPolicyV1.lost){
++ const worktree=entryManifest(platform)?.worktree;
++ if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
++ const input=await lostReadJsonV1(stream,policy.maximumInputBytes),file=join(directory,policy.digest.memoFile),stored=readJson(file);
++ const memo=Object.assign(Object.create(null),Object.fromEntries(Object.entries(stored?.version===1&&typeof stored.rows==="object"&&stored.rows!==null?stored.rows:{}).filter(([,row])=>Array.isArray(row)&&row.length===5&&(row[4]==="-"||/^[0-9a-f]{64}$/u.test(row[4])))));
++ const before=JSON.stringify(memo),{answer,withheld}=lostDigestV1(worktree,input,policy,memo,Date.now(),undefined,platform);
++ if(JSON.stringify(memo)!==before)try{writeAtomic(file,JSON.stringify({version:1,rows:memo}),0o600);}catch{}
++ if(withheld>0){const refusals=join(directory,"gate-refused.jsonl");appendLine(refusals,{version:1,atMs:Date.now(),peer,verb:"digest",refused:withheld});boundLog(refusals);}
++ return {...answer,notice:meshNoticeV1("lost.digested",{differing:answer.rows.length,same:answer.same?"yes / ja":"no / nein",rest:answer.rest.length})};
+ }
+ 
+ /** 🗃️ The answer of the read-only gate verb `lost`: what the replica and `sweep-lost` set aside under `.cache/f/lost` of the worktree of this machine, the one place below the protected `.cache` the gate looks into, and of that only copies of paths the sync itself shares (`lostSharedV1`). `{op:"list",sinceMs,after,limit}` (the default) lists the rounds (`lostRoundsV1`), `{op:"read",rounds}` reads named rounds (`lostRoundReadV1`), all within the limits of `read`; everything else is counted in `refused` and never named; nothing is written and no link is followed.
+@@ -1845,7 +1870,7 @@
+  try{
+   if(meshPolicyV1.sync.heldVerbs.includes(verdict.verb)&&meshSyncSwitchV1(entryManifest(platform)?.worktree)!=="on"){const notice=meshNoticeV1("gate.sync-held");throw Object.assign(Error(`${notice.en} / ${notice.de}`),{notice});}
+   const origin=verdict.verb==="ping"?readJson(join(directory,"origin.json"))?.originId:undefined;
+-  const args=verdict.args,result=verdict.verb==="ping"?{atMs,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):verdict.verb==="service"?meshServiceV1(platform):undefined;
++  const args=verdict.args,result=verdict.verb==="ping"?{atMs,gateVersion:meshGateVersionV1,originId:typeof origin==="string"&&new RegExp(meshSchemaV1.definitions.Origin.pattern,"u").test(origin)?origin:null}:verdict.verb==="status"?meshGateStatusV1(directory,platform):verdict.verb==="stopped"?meshProcessCensusV1(directory,Date.now(),platform):verdict.verb==="resume"?meshResumeV1(directory,args,platform):verdict.verb==="restart-replica"?meshRestartReplicaV1(platform):verdict.verb==="restart-ready"?meshRestartReadyV1(platform):verdict.verb==="rebaseline"?meshRebaselineV1(args.length===1,platform):verdict.verb==="sync-on"?meshSyncOnV1(platform):verdict.verb==="sync-off"?meshSyncOffV1(platform):verdict.verb==="adopt"?await meshAdoptV1(args[0],process.stdin,platform):verdict.verb==="reap"?await meshReapV1(directory,platform):verdict.verb==="end-orphans"?await meshEndOrphansV1(platform):verdict.verb==="log"?meshLogV1(platform):verdict.verb==="collect"?meshCollectV1(directory,platform):verdict.verb==="listing"?await meshListingV1(process.stdin,platform):verdict.verb==="sweep-lost"?await meshSweepLostV1(process.stdin,platform):verdict.verb==="read"?await meshReadV1(process.stdin,platform):verdict.verb==="digest"?await meshDigestV1(process.stdin,peer,directory,platform):verdict.verb==="lost"?await meshLostV1(process.stdin,platform):verdict.verb==="service"?meshServiceV1(platform):undefined;
+   if(verdict.verb==="collect"&&result.reached===false&&result.freedBytes===0){
+    const gib=bytes=>bytes===null?"?":(bytes/1073741824).toFixed(1),blocked=result.blocked.slice(0,4).map(row=>`${row.name} ${gib(row.bytes)} GiB (${row.reason})`).join(", "),notice=meshNoticeV1("gate.failed",{verb:"collect",caller:peer,error:`freed nothing, free ${gib(result.freeBeforeBytes)} of floor ${gib(result.floorBytes)} GiB${result.steps.some(step=>step.note==="timed out")?", timed out":""}; blocked by: ${blocked===""?"nothing named":blocked}`});
+    return finish(1,{ok:false,verb:"collect",result,notice},{peer,verb:"collect",ok:false,error:notice.en});
+@@ -1936,6 +1961,11 @@
+   say(meshNoticeV1("mesh.enrolled",{origin:originId,steps:plan.length===0?"-":plan.join(", "),accepted:String(result.accepted),known:String(result.known)}));
+   process.stdout.write(`${JSON.stringify({plan,accepted:result.accepted,known:result.known,service:result.service})}\n`);return 0;
+  }
++ if(command==="status"){
++  if(typeof storeRoot!=="string"){process.stderr.write("status needs a provisioned mesh directory or --store / status braucht ein eingerichtetes Netzverzeichnis oder --store\n");return 2;}
++  const finding=meshGateRolloutV1({storeRoot});
++  process.stdout.write(`${JSON.stringify({rollout:finding})}\n`);return 0;
++ }
+  if(command==="reach"){
+   if(typeof storeRoot!=="string"||typeof origin?.originId!=="string"){process.stderr.write("reach needs a provisioned mesh directory or --store / reach braucht ein eingerichtetes Netzverzeichnis oder --store\n");return 2;}
+   for(const row of meshReachReadV1({storeRoot,self:origin.originId}))process.stdout.write(`${JSON.stringify(row)}\n`);return 0;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🐍️rollout.py
+@@ -0,0 +1,15 @@
++"""🚚️ Independent oracle of the finding whether the old read path can go.
++@see ./🧫️fixtures/🚚️rollout.json"""
++import json,os,sys
++T=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"🧫️fixtures","🚚️rollout.json"),encoding="utf-8"))
++bad=[]
++for case in T["cases"]:
++    lacking=[];unknown=[]
++    for origin in sorted(case["origins"]):
++        row=case["machines"][origin]
++        if row is None or "gateVersion" not in row or row["ageMs"]>86400000: unknown.append(origin)
++        elif row["gateVersion"]<50: lacking.append({"origin":origin,"gateVersion":row["gateVersion"]})
++    if (bool(case["origins"]) and not lacking and not unknown,lacking,unknown)!=(case["done"],case["lacking"],case["unknown"]): bad.append(case["name"])
++print("%d checks, %d failures"%(len(T["cases"]),len(bad)))
++for name in bad: print(" ",name)
++sys.exit(1 if bad else 0)
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🚚️rollout.test.ts
+@@ -0,0 +1,40 @@
++/** 🚚️ Law: as long as the disk sweep still reads older gates whole, the mesh can say whether that way can go, naming the machines that still need it. The table is shared with `./🐍️rollout.py`.
++ * @see ./🧫️fixtures/🚚️rollout.json */
++import{afterEach,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
++import{meshGateRolloutV1,meshGateVersionV1,meshPolicyV1}from"../🟨️.mjs";
++import{diskSweepAskV1}from"../../🚑️healer/🧹️disk-sweep/🟨️.mjs";
++import table from"./🧫️fixtures/🚚️rollout.json"with{type:"json"};
++
++const scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
++const rule=(meshPolicyV1 as unknown as {rollout?:{gateVersion:number;readIntervalMilliseconds:number;heardMilliseconds:number}}).rollout;
++type Machine=Readonly<{gateVersion?:number;ageMs:number}>|null;
++function store(machines:Record<string,Machine>,nowMs:number):string{
++ const root=mkdtempSync(join(tmpdir(),"semio-rollout-"));scratch.push(root);
++ for(const [origin,row] of Object.entries(machines))if(row!==null){const file=join(root,"v1","origins",origin,"mesh.json");mkdirSync(dirname(file),{recursive:true});writeFileSync(file,JSON.stringify({version:1,originId:origin,wallMs:nowMs-row.ageMs,...row.gateVersion===undefined?{}:{gateVersion:row.gateVersion}}));}
++ return root;
++}
++
++test("while the sweep has a way for older gates, the finding about it exists and the mesh prints it",()=>{
++ expect(typeof diskSweepAskV1).toBe("function");
++ expect(rule===undefined,"the rule and the finding go together with the old way, not before it").toBe(false);
++ expect(rule!.gateVersion).toBeLessThanOrEqual(meshGateVersionV1);
++ const root=store({},0),run=spawnSync(process.execPath,[join(import.meta.dir,"..","🟨️.mjs"),"status","--store",root],{encoding:"utf8",env:{...process.env,SEMIO_FLEET_MESH_DIR:root}});
++ expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout).rollout.done).toBe(false);
++});
++
++test("every case of the table: updated only when every machine of the roster said so lately, the others are named in both languages",()=>{
++ const nowMs=1_800_000_000_000;
++ for(const row of table.cases){
++  const finding=meshGateRolloutV1({storeRoot:store(row.machines as Record<string,Machine>,nowMs),nowMs,origins:row.origins,rule:{gateVersion:50,heardMilliseconds:86_400_000}});
++  expect({done:finding.done,lacking:finding.lacking,unknown:finding.unknown},row.name).toEqual({done:row.done,lacking:row.lacking,unknown:row.unknown});
++  for(const text of [finding.notice.en,finding.notice.de]){expect(text).not.toContain("{");for(const named of [...row.unknown,...row.lacking.map(item=>item.origin)])expect(text,row.name).toContain(named);}
++  expect(finding.notice.en).not.toBe(finding.notice.de);
++ }
++ const oracle=spawnSync(Bun.which("python3")??Bun.which("python")!,["-I",join(import.meta.dir,"🐍️rollout.py")],{encoding:"utf8"});
++ expect([oracle.status,oracle.stdout.trim()]).toEqual([0,`${table.cases.length} checks, 0 failures`]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🚚️rollout.json
+@@ -0,0 +1,88 @@
++{
++ "description": "EN: Whether the old read path of the disk sweep can go: a machine not heard from, or saying no version, is unknown and never updated. DE: Ob der alte Leseweg entfallen kann: eine nicht gehörte oder keine Version nennende Maschine ist unbekannt, nie aktualisiert.",
++ "cases": [
++  {
++   "name": "every machine updated",
++   "origins": [
++    "g1-m11",
++    "g1-server"
++   ],
++   "machines": {
++    "g1-m11": {
++     "gateVersion": 50,
++     "ageMs": 1000
++    },
++    "g1-server": {
++     "gateVersion": 50,
++     "ageMs": 0
++    }
++   },
++   "done": true,
++   "lacking": [],
++   "unknown": []
++  },
++  {
++   "name": "an older gate",
++   "origins": [
++    "g1-m12",
++    "g1-server"
++   ],
++   "machines": {
++    "g1-m12": {
++     "gateVersion": 49,
++     "ageMs": 0
++    },
++    "g1-server": {
++     "gateVersion": 50,
++     "ageMs": 0
++    }
++   },
++   "done": false,
++   "lacking": [
++    {
++     "origin": "g1-m12",
++     "gateVersion": 49
++    }
++   ],
++   "unknown": []
++  },
++  {
++   "name": "not heard for too long, no version and never heard",
++   "origins": [
++    "g1-m13",
++    "g1-m14",
++    "g1-m15",
++    "g1-server"
++   ],
++   "machines": {
++    "g1-m13": {
++     "gateVersion": 50,
++     "ageMs": 90000000
++    },
++    "g1-m14": {
++     "ageMs": 0
++    },
++    "g1-m15": null,
++    "g1-server": {
++     "gateVersion": 50,
++     "ageMs": 0
++    }
++   },
++   "done": false,
++   "lacking": [],
++   "unknown": [
++    "g1-m13",
++    "g1-m14",
++    "g1-m15"
++   ]
++  },
++  {
++   "name": "an empty roster",
++   "origins": [],
++   "machines": {},
++   "done": false,
++   "lacking": [],
++   "unknown": []
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔢️gate-set.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔢️gate-set.json
+@@ -1,8 +1,8 @@
+ {
+- "version": 49,
++ "version": 50,
+  "files": {
+-  "mesh-schema.json": "ff5b50e3912ea5d0033e8b84e08dcfecc5787a1c556940d4aebd63593a2ee806",
+-  "mesh.mjs": "e05228a87d0cf46f74d3701483895b5fb6a19c79f62b54050a7989b1851ca761",
++  "mesh-schema.json": "f5396b9df51f52123a4dd371c65d11572ed0c99c5a7ab074af781e9154e72e63",
++  "mesh.mjs": "2979998588b1ba47a0f8119a523d1c18a227a0474563da9363529c8b99df8616",
+   "💽️statfs/🟨️.mjs": "8ebad2183e6b0f8eb55f4aaf9e0db1e1ba4605b6bbe18954fede16f6a0e64e68",
+   "🔌️commands/🟨️.mjs": "ff236fa17ae575f796b6346e9a5f0fabbf16f74a157471c2a4d6eb0a30958a15",
+   "🔎️holder-census/🟨️.mjs": "17e158ec7714630a95d49aa5c0e9f36c54f48e5c40ee36ff59aeeed07336c164",
+@@ -15,7 +15,7 @@
+   "🧩️gate-closure/🟨️.mjs": "ebc92f3a6594da4546fd668dd5bae5dda371e980c4d8f2b2a87cb239457313eb",
+   "🧭️reach/🟨️.mjs": "f13569e28da91671701ec3e2b929fee5fc20a505544786a8a7a495ec0a75ecb9",
+   "🧹️build-outputs/🟨️.mjs": "07e5b85f9852a3e5057ac52faa4ea75312d26c4db2d97a112a101681e460053e",
+-  "🧺️lost/🟨️.mjs": "2bcc2fdbf25aea4f0a677e208eb7245e376780d6825e63032e0a2194bb636098",
++  "🧺️lost/🟨️.mjs": "06134d1abc9ea86d13018d5c380f22c1cea95730d79b2fd32f92c2fb37877cf5",
+   "🩺️service/🟨️.mjs": "efe39f20976dcaae9e7428f47f0df973bbb22b9cff25a0fd90c50a11453dffcd",
+   "🫀️holder/🟨️.mjs": "94a88da604d754b1001ec4e828641d1f406c1cd8fbdc03518bc2d6321204fc82"
+  }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -42,6 +42,7 @@
+     "listing",
+     "sweep-lost",
+     "read",
++    "digest",
+     "lost",
+     "service"
+    ]
+@@ -74,7 +75,8 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 49,
++    "gateVersion": 50,
++    "rollout": {"gateVersion": 50, "readIntervalMilliseconds": 3600000, "heardMilliseconds": 86400000},
+     "signals": {"minimumPid": 2},
+     "sets": {"program": "mesh.mjs", "schema": "mesh-schema.json", "directory": "sets", "pointer": "current", "users": "users", "digestCharacters": 16, "kept": 2, "keptMilliseconds": 86400000},
+     "sets": {"program": "mesh.mjs", "schema": "mesh-schema.json", "directory": "sets", "pointer": "current", "users": "users", "digestCharacters": 16, "kept": 2, "keptMilliseconds": 86400000},
+@@ -111,7 +113,8 @@
+      "maximumReadTotalBytes": 3145728,
+      "readIgnored": [".git", ".cache", "node_modules", "target"],
+      "rounds": {"folderPattern": "^[0-9]{13}-[0-9a-f]{12}$", "defaultPage": 100, "maximumPage": 200, "maximumManifestBytes": 16384},
+-     "never": {"segments": [".git", ".cache", "secrets", "🗑️generated"], "names": ["machine.json", ".DS_Store", "keys.json", "authorized_keys", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"], "suffixes": [".pem", ".key", ".p12", ".pfx", ".ppk", ".jks", ".keystore"], "prefixes": [".env", "._"], "headerBytes": 128, "headers": ["^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----", "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----", "^PuTTY-User-Key-File-[0-9]+:"]},
++     "digest": {"maximumPaths": 1000, "memoEntries": 20000, "settleMilliseconds": 2000, "memoFile": "digest-memo.json", "changeTimeProof": {"macos": true, "linux": true, "windows": false}, "unprovenReason": {"en": "On Windows it is not proven that every rewrite of a file moves the change time this program sees, so nothing is remembered there and every file is hashed again.", "de": "Unter Windows ist nicht belegt, dass jedes Neuschreiben einer Datei die Änderungszeit bewegt, die dieses Programm sieht; dort wird deshalb nichts gemerkt und jede Datei erneut gehasht."}},
++      "never": {"segments": [".git", ".cache", "secrets", "🗑️generated"], "names": ["machine.json", ".DS_Store", "keys.json", "authorized_keys", "id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"], "suffixes": [".pem", ".key", ".p12", ".pfx", ".ppk", ".jks", ".keystore"], "prefixes": [".env", "._"], "headerBytes": 128, "headers": ["^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY(?: BLOCK)?-----", "^---- BEGIN SSH2 (?:[A-Z0-9]+ )*PRIVATE KEY ----", "^PuTTY-User-Key-File-[0-9]+:"]},
+      "maximumInputBytes": 4194304,
+      "stampPattern": "^[0-9a-z][0-9a-z-]{0,47}$",
+      "layout": {"digestCharacters": 12, "maximumNameCharacters": 80, "manifestName": ".lost.json", "reservedPrefix": "_", "zeroMilliseconds": "0000000000000", "origin": "mesh-gate"}
+@@ -159,7 +162,7 @@
+     "connectTimeoutSeconds": 6,
+     "commandTimeoutSeconds": 900,
+     "reveals": {
+-      "ping": {"gives": [], "starts": false, "allowed": {"en": "The time and the origin id of this machine.", "de": "Die Zeit und die Kennung dieser Maschine."}},
++      "ping": {"gives": [], "starts": false, "allowed": {"en": "The time, the origin id and the gate version of this machine.", "de": "Die Zeit, die Kennung und die Torversion dieser Maschine."}},
+       "status": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Health facts: disk, load, boot and replica state, mount paths, process names and pids, and the last line of the boot shim log.", "de": "Zustandsangaben: Platte, Last, Start- und Replikzustand, Einhängepfade, Prozessnamen und PIDs sowie die letzte Zeile des Protokolls des Startskripts."}, "content": ["boot.shim.text"]},
+       "stopped": {"gives": ["names"], "starts": false, "allowed": {"en": "Stopped and zombie processes: pid, parent and program name, never arguments.", "de": "Angehaltene und Zombie-Prozesse: PID, Eltern-PID und Programmname, nie Argumente."}},
+       "resume": {"gives": [], "starts": true, "allowed": {"en": "Continues the named pids; answers pids.", "de": "Setzt die genannten PIDs fort; antwortet mit PIDs."}},
+@@ -176,6 +179,7 @@
+       "listing": {"gives": ["names"], "starts": false, "allowed": {"en": "Names, kinds, sizes and times of shared files and folders only; the rest as a count.", "de": "Namen, Arten, Größen und Zeiten nur geteilter Dateien und Ordner; der Rest als Anzahl."}},
+       "sweep-lost": {"gives": ["names"], "starts": true, "allowed": {"en": "Moves named untracked files under .cache/f/lost; answers counts and samples of the paths the caller named.", "de": "Verschiebt genannte, nicht verfolgte Dateien nach .cache/f/lost; antwortet mit Anzahlen und Beispielen der vom Aufrufer genannten Pfade."}},
+       "read": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Contents of shared files only, never a private one; one refusal for everything else.", "de": "Inhalte nur geteilter Dateien, nie privater; eine Ablehnung für alles andere."}, "content": ["rows[].base64"]},
++      "digest": {"gives": ["names"], "starts": false, "allowed": {"en": "Sizes, times and digests of shared files among the paths the caller named, never content; a refused path tells nothing.", "de": "Größen, Zeiten und Prüfsummen geteilter Dateien unter den vom Aufrufer genannten Pfaden, nie Inhalte; ein abgelehnter Pfad sagt nichts."}},
+       "lost": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "Copies below .cache/f/lost of shared paths only; everything else as a count.", "de": "Kopien unter .cache/f/lost nur von geteilten Pfaden; alles andere als Anzahl."}, "content": ["rows[].base64"]},
+       "service": {"gives": ["content", "names"], "starts": false, "allowed": {"en": "The states of the service jobs, the signatures of the fleet binaries and the TCC log lines of `Policy.serviceReport`.", "de": "Die Zustände der Dienste, die Signaturen der Flottenprogramme und die TCC-Protokollzeilen aus `Policy.serviceReport`."}, "content": ["tcc.lines"]}
+     },
+@@ -247,6 +251,11 @@
+       "input": "json"
+      },
+      "read": {
++      "enabled": true,
++      "arguments": "none",
++      "input": "json"
++     },
++     "digest": {
+       "enabled": true,
+       "arguments": "none",
+       "input": "json"
+@@ -1958,7 +1967,7 @@
+    "required": ["originId", "atMs"],
+    "properties": {
+     "originId": {"anyOf": [{"$ref": "#/definitions/Origin"}, {"type": "null"}]},
+-    "atMs": {"type": "integer", "minimum": 0}
++    "gateVersion": {"type": "integer", "minimum": 1}, "atMs": {"type": "integer", "minimum": 0}
+    }
+   },
+   "ServiceError": {
+@@ -2077,6 +2086,7 @@
+     "originId": {
+      "$ref": "#/definitions/Origin"
+     },
++    "gateVersion": {"type": "integer", "minimum": 0},
+     "wallMs": {
+      "type": "integer"
+     },
+@@ -2338,6 +2348,10 @@
+      "en": "Read {files} files ({bytes} bytes) of the worktree without writing anything; {refused} refused, {rest} left for the next call. Only files the sync itself shares are served, never a private one; a refusal does not say whether a file exists.",
+      "de": "{files} Dateien ({bytes} Bytes) des Arbeitsbaums gelesen, ohne etwas zu schreiben; {refused} abgelehnt, {rest} für den nächsten Aufruf übrig. Ausgeliefert werden nur Dateien, die die Synchronisation selbst teilt, nie eine private; eine Ablehnung sagt nicht, ob es die Datei gibt."
+     },
++    "lost.digested": {
++     "en": "Compared without content: {differing} files differ (all the same: {same}), {rest} left for the next call.",
++     "de": "Ohne Inhalte verglichen: {differing} Dateien weichen ab (alles gleich: {same}), {rest} für den nächsten Aufruf übrig."
++    },
+     "lost.rounds-listed": {
+      "en": "Listed {rounds} rounds set aside under {directory}; {refused} entries are not served: only copies of paths the sync itself shares leave this machine, never a private file or anything without a whole manifest.",
+      "de": "{rounds} unter {directory} zurückgestellte Runden aufgelistet; {refused} Einträge werden nicht ausgeliefert: nur Kopien von Pfaden, die die Synchronisation selbst teilt, verlassen diese Maschine, nie eine private Datei oder etwas ohne ganzes Manifest."
+@@ -2734,6 +2748,14 @@
+     "mesh.closure-incomplete": {
+      "en": "The gate of {origin} lacks imported files and the synced tree cannot supply them yet.",
+      "de": "Dem Tor von {origin} fehlen importierte Dateien und der synchronisierte Baum kann sie noch nicht liefern."
++    },
++    "mesh.rollout-done": {
++     "en": "Every one of the {machines} machines of the roster has gate {gate} or later: the old read path of the disk sweep can go.",
++     "de": "Jede der {machines} Maschinen des Verzeichnisses hat Tor {gate} oder neuer: der alte Leseweg des Plattenabgleichs kann entfallen."
++    },
++    "mesh.rollout-pending": {
++     "en": "The old read path of the disk sweep is still needed for gate {gate} ({machines} machines in the roster). Older gate: {lacking}. Unknown, not heard from or saying no version: {unknown}.",
++     "de": "Der alte Leseweg des Plattenabgleichs wird für Tor {gate} noch gebraucht ({machines} Maschinen im Verzeichnis). Älteres Tor: {lacking}. Unbekannt, nicht gehört oder ohne Versionsangabe: {unknown}."
+     },
+     "mesh.renewal-newer-installed": {
+      "en": "The gate of this machine was not renewed: version {installed} is installed and this program is the older version {own}. Restart the mesh sidecar (the replica daemon) so that it runs the current code.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
+@@ -1,5 +1,5 @@
+ export type LostNeverV1 = Readonly<{ segments: readonly string[]; names: readonly string[]; prefixes: readonly string[]; suffixes: readonly string[]; headerBytes: number; headers: readonly string[] }>;
+-export type LostPolicyV1 = Readonly<{ directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; rounds: LostRoundsPolicyV1; never: LostNeverV1; layout: LostLayoutV1 }>;
++export type LostPolicyV1 = Readonly<{ digest: Readonly<{ maximumPaths: number; memoEntries: number; settleMilliseconds: number; memoFile: string; changeTimeProof: Readonly<Record<string, boolean>>; unprovenReason: Readonly<{ en: string; de: string }> }>; directory: string; maximumPathCharacters: number; protected: readonly string[]; samples: number; maximumDirectories: number; maximumListedEntries: number; maximumDirectoryEntries: number; maximumPaths: number; maximumReadPaths: number; maximumReadFileBytes: number; maximumReadTotalBytes: number; readIgnored: readonly string[]; stampPattern: string; maximumInputBytes: number; rounds: LostRoundsPolicyV1; never: LostNeverV1; layout: LostLayoutV1 }>;
+ export type LostRoundsPolicyV1 = Readonly<{ folderPattern: string; defaultPage: number; maximumPage: number; maximumManifestBytes: number }>;
+ export type LostLayoutV1 = Readonly<{ digestCharacters: number; maximumNameCharacters: number; manifestName: string; reservedPrefix: string; zeroMilliseconds: string; origin: string }>;
+ export type LostPathRefusalV1 = "empty" | "too-long" | "absolute" | "separator" | "traversal" | "protected";
+@@ -11,7 +11,7 @@
+ export type LostReadRowV1 = Readonly<{ path: string; bytes: number; mtimeMs: number; sha256: string; base64: string }> | Readonly<{ path: string; error: string }>;
+ export type LostReadV1 = Readonly<{ version: 1; rows: readonly LostReadRowV1[]; rest: readonly string[]; bytes: number }>;
+ /** 🧺️ The disk facts of the two verbs; each defaults to the file system. */
+-export interface LostPortsV1 { open(path: string): Readonly<{ stat(): import("node:fs").Stats; read(bytes: number): Buffer; close(): void }>; ignored(worktree: string, paths: readonly string[]): Set<string> | null; lstat(path: string): import("node:fs").Stats; readdir(path: string): import("node:fs").Dirent[]; exists(path: string): boolean; mkdirs(path: string): void; rename(from: string, to: string): void; copy(from: string, to: string, link: boolean): void; remove(path: string): void; write(path: string, text: string): void; digest(path: string): string; read(path: string): Buffer; real(path: string): string; tracked(worktree: string): ReadonlySet<string> | null }
++export interface LostPortsV1 { stamp(path: string): import("node:fs").BigIntStats; open(path: string): Readonly<{ stat(): import("node:fs").Stats; read(bytes: number): Buffer; close(): void }>; ignored(worktree: string, paths: readonly string[]): Set<string> | null; lstat(path: string): import("node:fs").Stats; readdir(path: string): import("node:fs").Dirent[]; exists(path: string): boolean; mkdirs(path: string): void; rename(from: string, to: string): void; copy(from: string, to: string, link: boolean): void; remove(path: string): void; write(path: string, text: string): void; digest(path: string): string; read(path: string): Buffer; real(path: string): string; tracked(worktree: string): ReadonlySet<string> | null }
+ export type LostSweepPortsV1 = Partial<LostPortsV1>;
+ /** 🧭️ Why a worktree-relative path is refused, `null` when it is acceptable. */
+ export function lostPathVerdictV1(path: unknown, policy: LostPolicyV1, root?: boolean): LostPathRefusalV1 | null;
+@@ -39,6 +39,12 @@
+ export function lostPrivateV1(path: string, never: LostNeverV1): boolean;
+ /** 🤝️ The paths that the sync itself shares, the only ones whose copies may leave the machine. */
+ export function lostSharedV1(worktree: string, paths: readonly string[], policy: LostPolicyV1, ports?: LostPortsV1): Set<string>;
++export type LostDigestRowV1 = Readonly<{ path: string; bytes: number; mtimeMs: number; sha256: string }>;
++export type LostDigestMemoV1 = Record<string, [number, string, string, string, string]>;
++/** 🧮️ The digest of a set of files, the same in every language. */
++export function lostFolderDigestV1(rows: Iterable<readonly [string, string]>): string;
++/** 🔢️ What differs from what a caller holds, without a byte of content. */
++export function lostDigestV1(worktree: string, request: Readonly<{ paths?: readonly string[]; digest?: string; files?: readonly (readonly [string, string])[] }>, policy: LostPolicyV1, memo: LostDigestMemoV1, nowMs?: number, ports?: LostPortsV1, platform?: string): Readonly<{ answer: Readonly<{ version: 1; same: boolean; rows: readonly (LostDigestRowV1 | Readonly<{ path: string; sha256: "-" }>)[]; rest: readonly string[] }>; withheld: number }>;
+ /** 🗂️ Why a round folder is unusable, else its manifest and the size of the kept file. */
+ export function lostRoundCheckV1(base: string, name: string, policy: Pick<LostPolicyV1, "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }, ports?: LostPortsV1): LostRoundCheckV1;
+ /** 🗃️ The rounds below the lost directory, read-only, paged by round name. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+@@ -23,7 +23,7 @@
+  }catch{return null;}finally{if(home!==undefined)rmSync(home,{recursive:true,force:true});}
+ };
+ 
+-const portsV1={lstat:path=>lstatSync(path),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>{const fd=openSync(path,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0)|(fsConstants.O_NONBLOCK??0));return {stat:()=>fstatSync(fd),read:bytes=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>{closeSync(fd);}};},ignored:(worktree,paths)=>ignoredByRootV1(worktree,paths),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-c","core.fsmonitor=false","-C",worktree,...args],{maxBuffer:1<<30,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
++const portsV1={lstat:path=>lstatSync(path),stamp:path=>lstatSync(path,{bigint:true}),readdir:path=>readdirSync(path,{withFileTypes:true}),exists:path=>existsSync(path),mkdirs:path=>{mkdirSync(path,{recursive:true});},rename:(from,to)=>{renameSync(from,to);},copy:(from,to,link)=>{if(link)symlinkSync(readlinkSync(from),to);else copyFileSync(from,to);},remove:path=>{rmSync(path,{force:true});},write:(path,text)=>{writeFileSync(path,text);},digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),fd=openSync(path,"r");try{for(let n=readSync(fd,buffer,0,buffer.length,null);n>0;n=readSync(fd,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,n));}finally{closeSync(fd);}return hash.digest("hex");},read:path=>readFileSync(path),real:path=>realpathSync(path),open:path=>{const fd=openSync(path,fsConstants.O_RDONLY|(fsConstants.O_NOFOLLOW??0)|(fsConstants.O_NONBLOCK??0));return {stat:()=>fstatSync(fd),read:bytes=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>{closeSync(fd);}};},ignored:(worktree,paths)=>ignoredByRootV1(worktree,paths),tracked:worktree=>{const list=args=>{const out=meshCommandV1("git",["-c","core.fsmonitor=false","-C",worktree,...args],{maxBuffer:1<<30,env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}});return out.status===0?out.stdout.toString("utf8").split("\u0000").filter(Boolean).map(path=>path.normalize("NFC")):null;},index=list(["ls-files","-z","--cached"]);return index===null?null:new Set([...index,...(list(["ls-tree","-r","-z","--name-only","--full-tree","HEAD"])??[])]);}};
+ const kindOf=info=>info.isSymbolicLink()?"l":info.isDirectory()?"d":info.isFile()?"f":"o";
+ 
+ /** 🧭️ Why a worktree-relative path is refused (`empty`, `too-long`, `absolute`, `separator` for a backslash or NUL, `traversal` for a `.` or `..` part or an empty part, `protected` below a root of `policy.protected`, compared without case and in NFC), `null` when it is acceptable. The empty path is the worktree itself and is acceptable only for a directory (`root`). */
+@@ -160,6 +160,47 @@
+  return {version:1,rows,rest,bytes:total};
+ }
+ 
++/** 🧮️ The digest of a set of files, the same in every language: SHA-256 over one record per path, in the order of the UTF-8 bytes of the paths, each `<path>` NUL `<sha256 of the file, or "-" when it has none here>` line feed. A path named twice counts once.
++ * @see ./🧪️tests/🧫️fixtures/🧮️folder.json */
++export const lostFolderDigestV1=rows=>createHash("sha256").update(Buffer.concat([...new Map(rows)].map(([path,sha])=>[Buffer.from(path,"utf8"),sha]).sort((left,right)=>Buffer.compare(left[0],right[0])).map(([path,sha])=>Buffer.concat([path,Buffer.from(`\0${sha}\n`)])))).digest("hex");
++
++/** 🔢️ What differs from what a caller holds, without a byte of content: only paths the sync itself shares (`lostSharedV1`, asked once), judged and opened as `read` does, at most `digest.maximumPaths` (`rest`: the others). `request` is `{paths,digest}` (the caller's `lostFolderDigestV1` of the paths) or `{files:[[path,sha256|"-"]]}`. The answer is `{same,rows,rest}`, and `same` says one thing in both forms: the folder digest over what the caller holds and over what is here agree. With `digest` `rows` is empty; with `files` every asked path whose state differs has a row, `{path,bytes,mtimeMs,sha256}`, or `{path,sha256:"-"}` where no file is served: the same for a missing one, a refused name, an unshared, too large or private-key file, so it tells nothing about why. `memo` maps a path to `[bytes,mtimeNs,inode,ctimeNs,sha256]` of the last reading: a file is opened only when one of them differs, so a rewrite that restores size and time is noticed by its change time, which no program can set; a file changed within `digest.settleMilliseconds` is not remembered. Only where `digest.changeTimeProof` says the change time of the platform is proven is `memo` read or written; elsewhere every file is hashed again. `memo` is changed in place; `withheld` counts the refused paths. */
++export function lostDigestV1(worktree,request,policy,memo,nowMs=Date.now(),ports=portsV1,platform={win32:"windows",darwin:"macos"}[process.platform]??"linux"){
++ const held=Array.isArray(request.files)?new Map(request.files.filter(row=>Array.isArray(row)&&typeof row[0]==="string"&&typeof row[1]==="string")):null;
++ const all=held===null?[...new Set((Array.isArray(request.paths)?request.paths:[]).filter(path=>typeof path==="string"))]:[...held.keys()],asked=all.slice(0,policy.digest.maximumPaths),rest=all.slice(policy.digest.maximumPaths);
++ const folders=new Map(),ignored=policy.readIgnored.map(name=>name.normalize("NFC").toLowerCase()),shared=lostSharedV1(worktree,asked.filter(path=>!path.endsWith("/")),policy,ports);
++ let base,withheld=0;try{base=ports.real(worktree);}catch{base=null;}
++ const spelled=new Map(asked.map(path=>{
++  const parts=path.split("/");
++  if(!shared.has(path)||parts.some(part=>ignored.includes(part.normalize("NFC").toLowerCase()))){withheld++;return [path,null];}
++  return [path,lostWalkV1(worktree,parts.slice(0,-1),ports)===null?lostSpelledV1(worktree,parts,folders,ports):null];
++ }));
++ const respelled=[...spelled].flatMap(([path,parts])=>parts===null||parts.join("/")===path?[]:[parts.join("/")]),again=respelled.length===0?new Set():lostSharedV1(worktree,respelled,policy,ports);
++ const found=new Map(),proven=policy.digest.changeTimeProof[platform]===true;
++ for(const [path,parts] of spelled){
++  if(parts===null||base===null||(parts.join("/")!==path&&!again.has(parts.join("/"))))continue;
++  const source=join(worktree,...parts);let info;
++  try{info=ports.stamp(source);}catch{continue;}
++  if(!info.isFile()||info.size>BigInt(policy.maximumReadFileBytes))continue;
++  const stamp=[Number(info.size),String(info.mtimeNs),String(info.ino),String(info.ctimeNs)],known=proven&&Object.hasOwn(memo,path)?memo[path]:undefined;
++  let sha=known!==undefined&&stamp.every((value,index)=>known[index]===value)?known[4]:undefined;
++  if(sha===undefined){
++   const taken=lostTakeV1(source,join(base,...parts),policy.never,()=>true,ports);
++   if(taken.error!==undefined&&taken.error!=="refused")continue;
++   sha=taken.error==="refused"?"-":createHash("sha256").update(taken.data).digest("hex");
++   delete memo[path];
++   const touched=info.mtimeNs>info.ctimeNs?info.mtimeNs:info.ctimeNs;
++   if(proven&&BigInt(nowMs)*1000000n-touched>=BigInt(policy.digest.settleMilliseconds)*1000000n)memo[path]=[...stamp,sha];
++  }
++  if(sha==="-")withheld++;else found.set(path,{path,bytes:stamp[0],mtimeMs:Number(info.mtimeNs/1000000n),sha256:sha});
++ }
++ for(const path of Object.keys(memo).slice(0,Math.max(0,Object.keys(memo).length-policy.digest.memoEntries)))delete memo[path];
++ const here=path=>found.get(path)?.sha256??"-",digestOf=side=>lostFolderDigestV1(asked.map(path=>[path,side(path)]));
++ const rows=held===null?[]:asked.flatMap(path=>here(path)===held.get(path)?[]:[found.get(path)??{path,sha256:"-"}]);
++ const same=digestOf(here)===(held===null?request.digest:digestOf(path=>held.get(path)));
++ return {answer:{version:1,same,rows,rest},withheld};
++}
++
+ /** 🗂️ Why a round folder of the lost directory is unusable (`not-directory` for a link or a file in its place, `manifest-missing`, `manifest-invalid` for a manifest that is a link, too large, not JSON or not the closed record of `🗃️lost-layout` with plain file names, `not-file` for kept bytes that are missing, a link or not a file, `error` for a folder that cannot be listed), `null` when the round is whole. `extra` (absent without any) names every other file of the folder and every one the manifest lists in `aside`: `{name,bytes,listedBytes,sha256}`, `bytes` `null` when it is not there as a plain file, `listedBytes` and `sha256` `null` when the manifest does not list it. Reads the manifest and looks at names and sizes; nothing is followed through a link.
+  * @see ../../../🗃️lost-layout/🧬️schema/🔣️.json `Manifest` */
+ export function lostRoundCheckV1(base,name,policy,ports=portsV1){
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🧮️folder.py
+@@ -0,0 +1,17 @@
++"""🧮️ Independent oracle of the digest of a set of files with `hashlib` and `json` only.
++@see ../🧫️fixtures/🧮️folder.json"""
++import hashlib,json,os,sys
++T=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","🧫️fixtures","🧮️folder.json"),encoding="utf-8"))
++def digest(rows): return hashlib.sha256(b"".join(path+b"\0"+sha.encode("ascii")+b"\n" for path,sha in sorted((path.encode("utf-8"),sha) for path,sha in dict(rows).items()))).hexdigest()
++bad=[case["name"] for case in T["cases"] if digest(case["rows"])!=case["digest"]]
++proof=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","..","🧬️schema","🔣️.json"),encoding="utf-8"))["definitions"]["Policy"]["const"]["lost"]["digest"]["changeTimeProof"]
++bad+=[row["platform"] for row in T["platforms"] if proof[row["platform"]]!=row["remembered"]]
++sha=lambda text:"-" if text is None else hashlib.sha256(text.encode()).hexdigest()
++for case in T["agreement"]:
++    served={path:text for path,text in case["here"].items() if not path.startswith(".env")}
++    differ=[[path,served.get(path)] for path,text in case["held"].items() if sha(served.get(path))!=sha(text)]
++    held=[[path,sha(text)] for path,text in case["held"].items()];here=[[path,sha(served.get(path))] for path in case["held"]]
++    if differ!=case["rows"] or (digest(held)==digest(here))!=(case["rows"]==[]): bad.append(case["name"])
++print("%d checks, %d failures"%(len(T["cases"])+len(T["platforms"])+len(T["agreement"]),len(bad)))
++for name in bad: print(" ",name)
++sys.exit(1 if bad else 0)
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🧮️folder.json
+@@ -0,0 +1,168 @@
++{
++ "description": "EN: The digest of a set of files: SHA-256 over `<path>` NUL `<sha256 or ->` line feed per path, in the order of the UTF-8 bytes of the paths. DE: Die Prüfsumme einer Menge von Dateien: SHA-256 über `<Pfad>` NUL `<sha256 oder ->` Zeilenvorschub je Pfad, in der Reihenfolge der UTF-8-Bytes der Pfade.",
++ "cases": [
++  {
++   "name": "no file",
++   "rows": [],
++   "digest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
++  },
++  {
++   "name": "one file",
++   "rows": [
++    [
++     "a.txt",
++     "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
++    ]
++   ],
++   "digest": "68fc94621b84800414242acfd5ddec838c319f145bfeb8f8724392bd9ef94228"
++  },
++  {
++   "name": "order of the question does not count",
++   "rows": [
++    [
++     "b.txt",
++     "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d"
++    ],
++    [
++     "a.txt",
++     "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
++    ]
++   ],
++   "digest": "25f42a976af2372b237c417343731a9a04f125da611549f68bede2e210482d1d"
++  },
++  {
++   "name": "a file that is not there",
++   "rows": [
++    [
++     "a.txt",
++     "-"
++    ]
++   ],
++   "digest": "b029e8181e99b527a1f7e8b80eb556d7e9760bf63c08ed3ee16274d152b6e942"
++  },
++  {
++   "name": "bytes order, not text order",
++   "rows": [
++    [
++     "a/🧰",
++     "2d711642b726b04401627ca9fbac32f5c8530fb1903cc4db02258717921a4881"
++    ],
++    [
++     "a/～",
++     "a1fce4363854ff888cff4b8e7875d600c2682390412a8cf79b37d0b11148b0fa"
++    ],
++    [
++     "Z",
++     "594e519ae499312b29433b7dd8a97ff068defcba9755b6d5d00e84c524d67b06"
++    ]
++   ],
++   "digest": "f0ee6ac1252c23e1b790d28ef9a8029625c0b2c8b5eb2d7ebbc3c49f6a4ea5eb"
++  },
++  {
++   "name": "a path named twice counts once, the last wins",
++   "rows": [
++    [
++     "a.txt",
++     "cba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4"
++    ],
++    [
++     "a.txt",
++     "ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb"
++    ]
++   ],
++   "digest": "68fc94621b84800414242acfd5ddec838c319f145bfeb8f8724392bd9ef94228"
++  }
++ ],
++ "platforms": [
++  {
++   "platform": "macos",
++   "remembered": true
++  },
++  {
++   "platform": "linux",
++   "remembered": true
++  },
++  {
++   "platform": "windows",
++   "remembered": false
++  }
++ ],
++ "agreement": [
++  {
++   "name": "all equal",
++   "here": {
++    "a.txt": "a"
++   },
++   "held": {
++    "a.txt": "a"
++   },
++   "rows": []
++  },
++  {
++   "name": "a missing file",
++   "here": {},
++   "held": {
++    "a.txt": "a"
++   },
++   "rows": [
++    [
++     "a.txt",
++     null
++    ]
++   ]
++  },
++  {
++   "name": "a refused file the caller holds",
++   "here": {
++    ".env": "made up"
++   },
++   "held": {
++    ".env": "made up"
++   },
++   "rows": [
++    [
++     ".env",
++     null
++    ]
++   ]
++  },
++  {
++   "name": "a file only here",
++   "here": {
++    "a.txt": "a"
++   },
++   "held": {
++    "a.txt": null
++   },
++   "rows": [
++    [
++     "a.txt",
++     "a"
++    ]
++   ]
++  },
++  {
++   "name": "nowhere",
++   "here": {},
++   "held": {
++    "a.txt": null
++   },
++   "rows": []
++  },
++  {
++   "name": "other bytes",
++   "here": {
++    "a.txt": "b"
++   },
++   "held": {
++    "a.txt": "a"
++   },
++   "rows": [
++    [
++     "a.txt",
++     "b"
++    ]
++   ]
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧮️digest.test.ts
+@@ -0,0 +1,96 @@
++/** 🧮️ Law: the verb `digest` hands out no content, opens a file only when its size, times or inode changed, answers the unchanged case in one line and says nothing about a refused path. The folder digest table is shared with `./🐍️oracle/🧮️folder.py`; every content is made up.
++ * @see ./🧫️fixtures/🧮️folder.json */
++import{afterEach,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{createHash}from"node:crypto";
++import{closeSync,fstatSync,lstatSync,mkdirSync,mkdtempSync,openSync,readdirSync,readSync,realpathSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{dirname,join}from"node:path";
++import{lostDigestV1,lostFolderDigestV1}from"../🟨️.mjs";
++import{meshPolicyV1}from"../../🟨️.mjs";
++import table from"./🧫️fixtures/🧮️folder.json"with{type:"json"};
++
++const policy=meshPolicyV1.lost as never,scratch:string[]=[];
++afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
++const put=(path:string,text:string):void=>{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,text);};
++const sha=(text:string):string=>createHash("sha256").update(text).digest("hex");
++const later=()=>Date.now()+60_000;
++function tree(files:Record<string,string>):string{
++ const root=mkdtempSync(join(tmpdir(),"semio-digest-"));scratch.push(root);
++ put(join(root,".gitignore"),"node_modules/\nbuild/\n");for(const [path,text] of Object.entries(files))put(join(root,path),text);
++ return root;
++}
++function counting(){
++ const opened:string[]=[];
++ const ports={lstat:(path:string)=>lstatSync(path),stamp:(path:string)=>lstatSync(path,{bigint:true}),readdir:(path:string)=>readdirSync(path,{withFileTypes:true}),real:(path:string)=>realpathSync(path),ignored:(_:string,paths:string[])=>new Set(paths.filter(path=>path.startsWith("build/"))),open:(path:string)=>{opened.push(path);const fd=openSync(path,"r");return {stat:()=>fstatSync(fd),read:(bytes:number)=>{const buffer=Buffer.alloc(bytes);let done=0;for(let count=1;done<bytes&&count>0;done+=count)count=readSync(fd,buffer,done,bytes-done,done);return buffer.subarray(0,done);},close:()=>closeSync(fd)};}};
++ return {ports:ports as never,opened};
++}
++
++test("the digest of a set of files is the table's in both languages",()=>{
++ for(const row of table.cases)expect(lostFolderDigestV1(row.rows as [string,string][]),row.name).toBe(row.digest);
++ const oracle=spawnSync(Bun.which("python3")??Bun.which("python")!,["-I",join(import.meta.dir,"🐍️oracle","🧮️folder.py")],{encoding:"utf8"});
++ expect([oracle.status,oracle.stdout.trim()]).toEqual([0,`${table.cases.length+table.platforms.length+table.agreement.length} checks, 0 failures`]);
++});
++
++test("1000 unchanged files are one line, and the second question opens none of them",()=>{
++ const files=Object.fromEntries(Array.from({length:1000},(_,index)=>[`src/${index}.txt`,`made-up text ${index}\n`])),root=tree(files),{ports,opened}=counting(),memo={};
++ const paths=Object.keys(files),request={paths,digest:lostFolderDigestV1(Object.entries(files).map(([path,text])=>[path,sha(text)] as const))};
++ const first=lostDigestV1(root,request,policy,memo,later(),ports,"linux");
++ expect(opened.length).toBe(1000);opened.length=0;
++ const second=lostDigestV1(root,request,policy,memo,later(),ports,"linux");
++ expect(opened).toEqual([]);expect(second.answer).toEqual(first.answer);expect(second.answer).toEqual({version:1,same:true,rows:[],rest:[]});
++ expect(JSON.stringify(second.answer).includes("\n")).toBe(false);
++});
++
++test("with the files of the caller only the differing ones are answered, without content",()=>{
++ const root=tree({"a.txt":"same\n","b.txt":"held here\n"}),files=[["a.txt",sha("same\n")],["b.txt",sha("held there\n")],["gone.txt",sha("x")]] as const,answer=lostDigestV1(root,{files},policy,{},later()).answer;
++ expect(answer.rows).toEqual([{path:"b.txt",bytes:10,mtimeMs:expect.any(Number),sha256:sha("held here\n")}]);expect(answer.same).toBe(false);
++ expect(JSON.stringify(answer)).not.toContain("held");
++});
++
++test("a file rewritten with the same size and time is noticed by its change time, and a file just written is not remembered",async()=>{
++ const root=tree({"a.txt":"first\n"}),file=join(root,"a.txt"),stamp=new Date(1_700_000_000_000);utimesSync(file,stamp,stamp);const memo:Record<string,unknown[]>={},ask=(now:number)=>lostDigestV1(root,{files:[["a.txt","-"]]},policy,memo as never,now).answer.rows[0]!.sha256;
++ expect(ask(Date.now())).toBe(sha("first\n"));expect(Object.keys(memo)).toEqual([]);
++ expect(ask(later())).toBe(sha("first\n"));expect(Object.keys(memo)).toEqual(["a.txt"]);
++ const before=statSync(file,{bigint:true});await Bun.sleep(20);
++ writeFileSync(file,"other\n");utimesSync(file,stamp,stamp);
++ const after=statSync(file,{bigint:true});
++ expect([after.size,after.mtimeNs,after.ino],"only the change time tells the two apart").toEqual([before.size,before.mtimeNs,before.ino]);expect(after.ctimeNs).toBeGreaterThan(before.ctimeNs);
++ expect(ask(later())).toBe(sha("other\n"));
++});
++
++test("a refused path tells nothing and counts as absent in the folder digest",()=>{
++ const root=tree({".env":"MADE_UP=1\n","secrets/x":"made up\n","build/o":"made up\n","src/k":"-----BEGIN MADE UP PRIVATE KEY-----\n","a.txt":"a\n"});
++ const names=[".env","secrets/x","build/o","src/k","nowhere","a.txt"],files=names.map(path=>[path,"-"] as const),out=lostDigestV1(root,{files},policy,{},later());
++ expect(out.answer.rows.map(row=>row.path)).toEqual(["a.txt"]);expect(out.answer.same).toBe(false);expect(out.withheld).toBe(4);
++ const held=lostDigestV1(root,{files:names.map(path=>[path,sha("made up")] as const)},policy,{},later()).answer;
++ for(const row of held.rows.filter(row=>row.path!=="a.txt"))expect(row,"missing, refused, unshared and a key look alike").toEqual({path:row.path,sha256:"-"});
++ expect(held.rows.length).toBe(names.length);
++ const digest=lostFolderDigestV1(names.map(path=>[path,path==="a.txt"?sha("a\n"):"-"] as const));
++ expect(lostDigestV1(root,{paths:names,digest},policy,{},later()).answer).toEqual({version:1,same:true,rows:[],rest:[]});
++});
++
++test("the two forms of the question never contradict each other, and every path that differs has a row",()=>{
++ for(const row of table.agreement){
++  const root=tree(row.here as unknown as Record<string,string>),held=Object.entries(row.held as Record<string,string|null>).map(([path,text])=>[path,text===null?"-":sha(text)] as const);
++  const byFiles=lostDigestV1(root,{files:held},policy,{},later()).answer,byDigest=lostDigestV1(root,{paths:held.map(([path])=>path),digest:lostFolderDigestV1(held)},policy,{},later()).answer;
++  expect(byFiles.rows.map(found=>[found.path,found.sha256]),row.name).toEqual((row.rows as [string,string|null][]).map(([path,text])=>[path,text===null?"-":sha(text)]));
++  expect([byFiles.same,byDigest.same],row.name).toEqual([row.rows.length===0,row.rows.length===0]);
++ }
++});
++
++test("where the change time is not proven nothing is remembered and every file is read again, by the switch of the policy",()=>{
++ const root=tree({"a.txt":"a"});
++ for(const row of table.platforms){
++  const {ports,opened}=counting(),memo={};
++  for(let round=0;round<2;round++)lostDigestV1(root,{files:[["a.txt","-"]]},policy,memo,later(),ports,row.platform);
++  expect([opened.length,Object.keys(memo).length],row.platform).toEqual(row.remembered?[1,1]:[2,0]);
++ }
++ expect((meshPolicyV1.lost as unknown as {digest:{unprovenReason:{en:string;de:string}}}).digest.unprovenReason.de).toContain("Windows");
++});
++
++test("the memo keeps at most the declared number of files",()=>{
++ const root=tree({a:"1",b:"2",c:"3"}),memo={},small={...(policy as object),digest:{...(meshPolicyV1.lost as unknown as {digest:object}).digest,memoEntries:2}} as never;
++ lostDigestV1(root,{files:[["a","-"],["b","-"],["c","-"]]},small,memo,later());
++ expect(Object.keys(memo)).toEqual(["b","c"]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
+@@ -8,6 +8,7 @@
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import {meshAdoptStdinV1,meshCallV1,meshReadStoreV1,meshPausedHealV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshSyncSwitchV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
++import {installedGateVersionV1} from "../🕸️mesh/🗂️gate-sets/🟨️.mjs";
+ 
+ import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {heldReleaseNoticeV1,heldReleasePolicyV1,heldReleaseRoundV1} from "./🩹️held-release/🟨️.mjs";
+@@ -429,7 +430,7 @@
+    try{const result=await diskSweepRoundV1({worktree,storeRoot,self,directory,call:meshCallV1,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),signal:abort.signal,audit:row=>healAuditFileV1(storeRoot,`${self}-held`,row),log:row=>{if(row.error!==undefined)say(`disk sweep ${row.error}`);}});if(!result.idle&&(result.differing>0||result.failed>0))say(text(diskSweepNoticeV1("disk-sweep.round",result)));}catch(error){say(`disk sweep failed / Plattenprüfung fehlgeschlagen: ${error.message??error}`);}
+   }
+   if(provisioned!==undefined&&!stopping)try{probes=await meshProbeRoundV1({self,roster:meshUsableRosterV1(provisioned.roster,provisioned.revocations,Date.now(),undefined,provisioned.originKeys),probes,nowMs:Date.now(),directory,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(healPolicyV1.probeRoundMaximumMilliseconds)])});}catch{}
+-  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice,diagnosis:provisioned.diagnosis.slice(0,8)};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
++  if(provisioned!==undefined)try{const state={version:1,originId:self,wallMs:Date.now(),gateVersion:installedGateVersionV1(directory),service:provisioned.service,accepted:provisioned.accepted,known:provisioned.known,sshd:meshServeReportV1(directory),peers,probes,unmeshed,notice,diagnosis:provisioned.diagnosis.slice(0,8)};if(validate("MeshState",state))writeAtomic(meshStorePathsV1(storeRoot).state(self),`${JSON.stringify(state)}\n`);}catch{}
+   for(let waited=0;waited<meshPolicyV1.provisionMilliseconds&&!stopping;waited+=1000)await sleep(1000);
+  }
+  return 0;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🟨️.mjs
+@@ -9,6 +9,8 @@
+ import {dirname,join} from "node:path";
+ import {pendingAuthorityRequestsV1,writeAuthorityBatchV1} from "../../../🏛️authority/🟨️.mjs";
+ import {heldReleaseCurrentV1,heldReleaseHlcCompareV1,heldReleaseIgnoredV1} from "../🩹️held-release/🟨️.mjs";
++import {lostFolderDigestV1} from "../../🕸️mesh/🧺️lost/🟨️.mjs";
++import {meshPolicyV1} from "../../🕸️mesh/🟨️.mjs";
+ import {heldRestoreHistoryV1} from "../🩹️held-release/↩️restore/🟨️.mjs";
+ import schemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+@@ -80,6 +82,27 @@
+  return diskSweepSelectV1(out,policy).sort(diskSweepCompareV1);
+ }
+ 
++/** 🔢️ What one worker holds differently: `known` are `[path,sha256|"-"]` of this machine. A gate of version `Policy.rollout.gateVersion` of the mesh or later (its `ping` says so; an older one names none) answers the verb `digest`: one question with the folder digest and, only when that differs, one with the files, so that the `Map<path,{sha256,mtimeMs,bytes}>` holds only the differing ones. An older gate is read whole, at most once per `readIntervalMilliseconds` (`state.reads`), else `"waiting"`; `null` when it cannot be asked. The older way goes once `meshGateRolloutV1` finds every machine updated. A differing file the worker does not serve comes with `sha256` `null`. */
++export async function diskSweepAskV1(input,entry,known,state,nowMs,policy=diskSweepPolicyV1,rollout=input.rollout??meshPolicyV1.rollout){
++ const ask=async(verb,body)=>{
++  const outcome=await input.call({peer:entry,verb,args:[],directory:input.directory,timeoutSeconds:policy.readTimeoutSeconds,...body===undefined?{}:{stdin:stream=>{stream.end(JSON.stringify(body));}}});
++  return outcome?.status===0?outcome.answer?.result:undefined;
++ };
++ const ping=await ask("ping");
++ if(ping===undefined)return null;
++ if((ping.gateVersion??0)<rollout.gateVersion){
++  if(nowMs-(state.reads?.[entry.originId]??0)<rollout.readIntervalMilliseconds)return "waiting";
++  (state.reads??={})[entry.originId]=nowMs;
++  return diskSweepReadV1(input,entry,known.map(([path])=>path),policy);
++ }
++ const first=await ask("digest",{paths:known.map(([path])=>path),digest:lostFolderDigestV1(known)});
++ if(first===undefined||first.rest?.length!==0)return null;
++ if(first.same===true)return new Map();
++ const second=await ask("digest",{files:known});
++ if(second===undefined||second.rest?.length!==0||!Array.isArray(second.rows))return null;
++ return new Map(second.rows.filter(row=>typeof row.path==="string"&&(isSha(row.sha256)||row.sha256==="-")).map(row=>[row.path,row.sha256==="-"?{sha256:null}:{sha256:row.sha256,mtimeMs:row.mtimeMs,bytes:row.bytes}]));
++}
++
+ /** 📖️ The files of one worker through its gate verb `read`: `Map<path,{sha256,mtimeMs}>`, or `null` when it cannot be asked (a refusal, a timeout or a malformed answer). A path beyond a bound of the verb comes back in `rest` and is asked again, at most 16 turns. */
+ export async function diskSweepReadV1(input,entry,paths,policy=diskSweepPolicyV1){
+  const got=new Map();
+@@ -113,16 +136,23 @@
+  const judge=(path,worker,head)=>{const times=attemptsOf(path);return diskSweepVerdictV1({path,coordinator:coordinator.get(path),head,worker:worker.sha256,ageMilliseconds:Number.isFinite(worker.mtimeMs)?Math.max(0,Math.round(nowMs-worker.mtimeMs)):null,attempts:times.length,sinceMilliseconds:times.length===0?null:nowMs-Math.max(...times),ignored:ignoredSet.has(path)},policy);};
+  const found=[],others=input.roster.filter(entry=>entry.originId!==input.self),turn=Number.isSafeInteger(state.turn)?state.turn:0,order=others.length===0?[]:[...others.slice(turn%others.length),...others.slice(0,turn%others.length)];
+  let cut=false,at=0;
++ const absent=Object.fromEntries(Object.entries(state.absent??{}).filter(([,atMs])=>nowMs-atMs<policy.windowMilliseconds)),absentKey=(origin,path)=>`${origin}\0${path}`;
++ const knownOf=origin=>window.map(path=>{const sha=coordinator.get(path);return [path,isSha(sha)&&absent[absentKey(origin,path)]===undefined?sha:"-"];});
+  const worker=async()=>{
+   while(at<order.length){
+    if(input.signal?.aborted||Date.now()-started>policy.deadlineMilliseconds){cut=true;return;}
+-   const entry=order[at++],files=await (input.read??((origin,paths)=>diskSweepReadV1(input,entry,paths,policy)))(entry.originId,window);
++   const entry=order[at++],files=await (input.read===undefined?diskSweepAskV1(input,entry,knownOf(entry.originId),state,nowMs,policy):input.read(entry.originId,window));
++   if(files==="waiting"){stats.waiting=(stats.waiting??0)+1;continue;}
+    if(files===null){stats.failed++;continue;}
+    stats.workers++;
+    for(const path of window){
+     const row=files.get(path);
+     if(row===undefined)continue;
+-    const verdict=judge(path,row,coordinator.get(path));
++    const verdict=judge(path,row,coordinator.get(path)),key=absentKey(entry.originId,path);
++    if(verdict==="absent"){
++     if(absent[key]!==undefined)continue;
++     absent[key]=nowMs;audit(entry.originId,"held",diskSweepNoticeV1("disk-sweep.absent",{peer:entry.originId,name:path.slice(path.lastIndexOf("/")+1)}),{path});
++    }else if(row.sha256!==null)delete absent[key];
+     if(verdict==="equal")continue;
+     if(verdict==="republish")found.push({origin:entry.originId,path,worker:row});else count(verdict);
+    }
+@@ -152,7 +182,7 @@
+   for(const path of Object.keys(state.attempts))if(attemptsOf(path).length===0)delete state.attempts[path];
+   const temporary=`${stateFile}.${process.pid}.${randomBytes(4).toString("hex")}.tmp`;
+   mkdirSync(dirname(stateFile),{recursive:true});
+-  try{writeFileSync(temporary,`${JSON.stringify({version:1,turn:turn+1,cursor:cut&&stats.workers===0?state.cursor:next,attempts:state.attempts,atMs:nowMs})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
++  try{writeFileSync(temporary,`${JSON.stringify({version:1,turn:turn+1,cursor:cut&&stats.workers===0?state.cursor:next,attempts:state.attempts,atMs:nowMs,...state.reads===undefined?{}:{reads:state.reads},...Object.keys(absent).length===0?{}:{absent}})}\n`);renameSync(temporary,stateFile);}catch(error){rmSync(temporary,{force:true});throw error;}
+  }
+  return stats;
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🧪️tests/🔢️digest.test.ts
+@@ -0,0 +1,63 @@
++/** 🔢️ Law: the disk sweep asks a newer gate by digest, reads an older one only at the longer interval, and says once per window that a worker does not serve a file.
++ * @see ../🧬️schema/🔣️.json */
++import{expect,test}from"bun:test";
++import{createHash}from"node:crypto";
++import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{diskSweepAskV1,diskSweepPolicyV1,diskSweepRoundV1}from"../🟨️.mjs";
++import{lostFolderDigestV1}from"../../../🕸️mesh/🧺️lost/🟨️.mjs";
++import{meshPolicyV1}from"../../../🕸️mesh/🟨️.mjs";
++
++const rollout=(meshPolicyV1 as unknown as {rollout:{gateVersion:number;readIntervalMilliseconds:number}}).rollout;
++const sha=createHash("sha256").update("x").digest("hex"),known:[string,string][]=[["a",sha],["b","-"]];
++function peer(version:number|undefined,same:boolean){
++ const asked:[string,unknown][]=[];
++ const call=async(request:{verb:string;stdin?:(stream:{end(text:string):void})=>void})=>{
++  let body:unknown;request.stdin?.({end:text=>{body=JSON.parse(text);}});asked.push([request.verb,body]);
++  const result=request.verb==="ping"?{atMs:1,originId:null,...version===undefined?{}:{gateVersion:version}}:request.verb==="read"?{version:1,rows:[{path:"a",sha256:sha,mtimeMs:1}],rest:[]}:(body as {files?:unknown}).files===undefined?{version:1,same,rows:[],rest:[]}:{version:1,same:false,rows:[{path:"a",sha256:"0".repeat(64),mtimeMs:2,bytes:3}],rest:[]};
++  return {status:0,answer:{result}};
++ };
++ return {input:{call,directory:"d"},asked};
++}
++
++test("a gate of the version is asked once by the folder digest, and by files only when that differs",async()=>{
++ const unchanged=peer(rollout.gateVersion,true);
++ expect(await diskSweepAskV1(unchanged.input,{originId:"g1-m11"},known,{},0)).toEqual(new Map());
++ expect(unchanged.asked.map(row=>row[0])).toEqual(["ping","digest"]);
++ expect(unchanged.asked[1]![1]).toEqual({paths:["a","b"],digest:lostFolderDigestV1(known)});
++ const changed=peer(rollout.gateVersion,false);
++ expect(await diskSweepAskV1(changed.input,{originId:"g1-m11"},known,{},0)).toEqual(new Map([["a",{sha256:"0".repeat(64),mtimeMs:2,bytes:3}]]));
++ expect(changed.asked.map(row=>row[0])).toEqual(["ping","digest","digest"]);
++});
++
++test("an older gate is known by its version, read whole, and not again within the longer interval",async()=>{
++ for(const version of [undefined,rollout.gateVersion-1]){
++  const old=peer(version,true),state={};
++  expect(await diskSweepAskV1(old.input,{originId:"g1-m11"},known,state,rollout.readIntervalMilliseconds)).toEqual(new Map([["a",{sha256:sha,mtimeMs:1}]]));
++  expect(await diskSweepAskV1(old.input,{originId:"g1-m11"},known,state,rollout.readIntervalMilliseconds+1)).toBe("waiting");
++  expect(old.asked.map(row=>row[0])).toEqual(["ping","read","ping"]);
++ }
++});
++
++test("a file a worker does not serve is never asked to be republished, is said once per window and then no longer asked about",async()=>{
++ const root=mkdtempSync(join(tmpdir(),"semio-absent-")),name="made-up/Cargo.toml";
++ try{
++  mkdirSync(join(root,"tree","made-up"),{recursive:true});writeFileSync(join(root,"tree",name),"x");
++  const audited:{outcome:string;notice:{en:string;de:string}}[]=[],held:string[]=[];
++  const call=async(request:{verb:string;stdin?:(stream:{end(text:string):void})=>void})=>{
++   let body:{files?:[string,string][];digest?:string}={};request.stdin?.({end:text=>{body=JSON.parse(text);}});
++   if(body.files!==undefined)held.push(body.files[0]![1]);
++   const absent=body.files===undefined?body.digest===lostFolderDigestV1([[name,"-"]]):body.files[0]![1]==="-";
++   const result=request.verb==="ping"?{gateVersion:rollout.gateVersion}:body.files===undefined?{version:1,same:absent,rows:[],rest:[]}:{version:1,same:absent,rows:absent?[]:[{path:name,sha256:"-"}],rest:[]};
++   return {status:0,answer:{result}};
++  };
++  const round=(nowMs:number)=>diskSweepRoundV1({worktree:join(root,"tree"),storeRoot:join(root,"store"),self:"g1-server",roster:[{originId:"g1-server"},{originId:"g1-m11"}],call,directory:"d",nowMs,list:()=>[name],ignored:()=>new Set<string>(),audit:(row:never)=>audited.push(row),policy:diskSweepPolicyV1});
++  const first=await round(1_800_000_000_000),second=await round(1_800_000_300_000);
++  expect([first.requested,second.requested,audited.length,audited[0]!.outcome]).toEqual([0,0,1,"held"]);
++  expect(held,"the second round no longer asks about the file").toEqual([createHash("sha256").update("x").digest("hex")]);
++  expect(audited[0]!.notice.en).not.toBe(audited[0]!.notice.de);
++  await round(1_800_000_000_000+diskSweepPolicyV1.windowMilliseconds+1);
++  expect(audited.length).toBe(2);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🧹️disk-sweep/🧬️schema/🔣️.json
+@@ -6,7 +6,7 @@
+  "definitions": {
+   "Sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+   "Policy": {
+-   "description": "EN: Who sweeps (`origins`), how often (`intervalMilliseconds`), which files (`names`: the base names; a path below `excludedPrefixes` or with a part of `excludedParts` is never swept), how many paths a round reads (`roundPaths`, rolling behind a cursor) from how many workers at once (`concurrency`, the order of the workers rotates every round so that a round cut by `deadlineMilliseconds` never starves the same workers), how many paths a call of `read` names (`readBatch`) and how long it may take (`readTimeoutSeconds`), how long the list of paths is kept (`listTtlMilliseconds`) and how long it may take to build (`listTimeoutMilliseconds`), the bound of a round (`deadlineMilliseconds`), how long a worker file must have been untouched (`quietMilliseconds`), how often one path is answered (`maximumAttempts` inside `windowMilliseconds`, `cooldownMilliseconds` apart), how many requests one round writes (`maximumRepublishes`) and how many may wait in the drop directory (`maximumRepublishPending`), how many paths one round resolves in the journal (`maximumHistoryPaths`) and where the state lives. DE: Richtlinie der Plattenprüfung.",
++   "description": "EN: Who sweeps (`origins`), how often (`intervalMilliseconds`), which files (`names`: the base names; a path below `excludedPrefixes` or with a part of `excludedParts` is never swept), how many paths a round reads (`roundPaths`, rolling behind a cursor) from how many workers at once (`concurrency`, the order of the workers rotates every round so that a round cut by `deadlineMilliseconds` never starves the same workers), how an older worker gate is still read is `Policy.rollout` of the mesh, how many paths a call of `read` names (`readBatch`) and how long it may take (`readTimeoutSeconds`), how long the list of paths is kept (`listTtlMilliseconds`) and how long it may take to build (`listTimeoutMilliseconds`), the bound of a round (`deadlineMilliseconds`), how long a worker file must have been untouched (`quietMilliseconds`), how often one path is answered (`maximumAttempts` inside `windowMilliseconds`, `cooldownMilliseconds` apart), how many requests one round writes (`maximumRepublishes`) and how many may wait in the drop directory (`maximumRepublishPending`), how many paths one round resolves in the journal (`maximumHistoryPaths`) and where the state lives. DE: Richtlinie der Plattenprüfung.",
+    "const": {
+     "version": 1,
+     "action": "sweep-worker-disk",
+@@ -87,11 +87,11 @@
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["version", "cursor", "attempts"],
+-   "properties": {"version": {"const": 1}, "turn": {"type": "integer", "minimum": 0}, "cursor": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "attempts": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer"}}}, "atMs": {"type": "integer"}}
++   "properties": {"version": {"const": 1}, "turn": {"type": "integer", "minimum": 0}, "cursor": {"anyOf": [{"type": "string"}, {"type": "null"}]}, "attempts": {"type": "object", "additionalProperties": {"type": "array", "items": {"type": "integer"}}}, "reads": {"type": "object", "additionalProperties": {"type": "integer"}}, "absent": {"type": "object", "additionalProperties": {"type": "integer"}}, "atMs": {"type": "integer"}}
+   },
+   "Messages": {
+    "const": {
+-    "disk-sweep.republish": {
++    "disk-sweep.absent": {"en": "{peer}: does not serve {name}, which the coordinator holds (missing there, or a file its gate never hands out); not asked to republish, said once per window.", "de": "{peer}: liefert {name} nicht, die der Koordinator hat (dort fehlend oder eine Datei, die ihr Tor nie herausgibt); keine Neuveröffentlichung verlangt, einmal je Zeitfenster gemeldet."}, "disk-sweep.republish": {
+      "en": "{peer}: holds other bytes of {name} ({bytes} bytes at the coordinator) than the journal head; asked the authority to republish it over the stale content.",
+      "de": "{peer}: hält andere Bytes von {name} ({bytes} Bytes beim Koordinator) als der Journalkopf; die Autorität gebeten, es über den veralteten Inhalt neu zu veröffentlichen."
+     },

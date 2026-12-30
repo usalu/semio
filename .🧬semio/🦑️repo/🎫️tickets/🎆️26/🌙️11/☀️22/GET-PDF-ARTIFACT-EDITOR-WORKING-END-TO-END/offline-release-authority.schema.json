@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "origin",
+    "inventorySha256",
+    "generation",
+    "siteSha256",
+    "captureSha256",
+    "componentSha256",
+    "token",
+    "versionEnvelopeGeneration"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.pdf.static-release-trust/v1"
+    },
+    "origin": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "inventorySha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "siteSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "captureSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "componentSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "token": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "versionEnvelopeGeneration": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

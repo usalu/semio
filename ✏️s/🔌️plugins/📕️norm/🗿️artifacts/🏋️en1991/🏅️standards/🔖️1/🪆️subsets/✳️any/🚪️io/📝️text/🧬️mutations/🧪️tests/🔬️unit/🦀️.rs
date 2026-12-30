@@ -20,3 +20,12 @@ fn every_demo_case_resolves_its_ids_and_is_accepted() {
     let failures = semio_os_store_test_support::mutation_demo_case_failures(&demo_mutation_base(), demo_mutation_cases());
     assert!(failures.is_empty(), "{} demo case breach(es): {failures:#?}", failures.len());
 }
+
+#[test]
+fn a_case_input_without_its_value_is_refused_and_null_removes_it() {
+    for kind in ["ChangeCaseText", "ChangeCaseNumber"] {
+        let error = decode_en1991_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"case","key":"input"}}}}"#)).expect_err("the schema requires the value");
+        assert!(error.contains("value"), "{kind}: {error}");
+        assert!(decode_en1991_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"case","key":"input","value":null}}}}"#)).is_ok(), "{kind}: null removes the input");
+    }
+}

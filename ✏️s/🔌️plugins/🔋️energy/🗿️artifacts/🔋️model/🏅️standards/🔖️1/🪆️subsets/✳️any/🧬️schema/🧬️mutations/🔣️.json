@@ -933,6 +933,15 @@
     },
     {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/change-pv-system-mounting/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/set-portable-weather/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/replace-surface-with-apertures/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/configure-air-system/schema.json"
     }
   ]
 }

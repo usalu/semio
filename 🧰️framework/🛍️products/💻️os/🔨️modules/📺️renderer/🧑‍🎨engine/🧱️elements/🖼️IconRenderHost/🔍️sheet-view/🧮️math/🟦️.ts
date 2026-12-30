@@ -52,10 +52,35 @@ export function sheetKeyCommand(key: string): SheetCommand | null {
 /** 🔬️ Whether a bounded raster preview now covers fewer pixels than the screen shows and the shot holds. */
 export const rasterTooCoarse = (raster: number, shot: number, span: number, density: number): boolean => raster > 0 && raster < shot && span * density > raster * 1.01;
 
-/** 🏁️ Whether the exported drawing paints its whole sheet, in the given opaque color. */
+/** 🏁️ Whether the exported drawing paints its whole sheet in a definite opaque color. */
 export function opaqueSheetColor(background: string | undefined, painted: boolean): string | null {
   const color = background?.trim();
-  if (!painted || !color || color === "transparent") return null;
-  const alpha = /^#(?:[0-9a-f]{3}([0-9a-f])|[0-9a-f]{6}([0-9a-f]{2}))$/i.exec(color);
-  return alpha && (alpha[1] ?? alpha[2])!.toLowerCase() !== (alpha[1] ? "f" : "ff") ? null : color;
+  if (!painted || !color || /^(?:transparent|none|currentcolor|initial|inherit|unset|revert|revert-layer)$/i.test(color)) return null;
+  if (color.startsWith("#")) {
+    return /^#(?:[0-9a-f]{3}(?:f)?|[0-9a-f]{6}(?:ff)?)$/i.test(color) ? color : null;
+  }
+  if (/^[a-z]+$/i.test(color)) return color;
+  const functional = /^(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\((.*)\)$/is.exec(color);
+  if (!functional) return null;
+  const body = functional[2]!.replace(/\/\*.*?\*\//gs, " ");
+  let depth = 0;
+  let commas = 0;
+  let alpha: string | undefined;
+  for (let index = 0; index < body.length; index += 1) {
+    const token = body[index];
+    if (token === "(") depth += 1;
+    else if (token === ")") depth -= 1;
+    else if (depth === 0 && token === ",") {
+      commas += 1;
+      if (commas !== 3) continue;
+      alpha = body.slice(index + 1).trim();
+      break;
+    } else if (depth === 0 && token === "/") {
+      alpha = body.slice(index + 1).trim();
+      break;
+    }
+  }
+  if (alpha === undefined) return /^\s*from\s/i.test(body) ? null : color;
+  const scalar = /^([+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?)(%)?$/i.exec(alpha);
+  return scalar && Number(scalar[1]) >= (scalar[2] ? 100 : 1) ? color : null;
 }

@@ -78,7 +78,7 @@ fn admitted_scalar_controls_keep_their_original_typed_commit() {
     for locale in [Locale::En, Locale::De] {
         let field = field_view("editable", &scalar, &scalar, locale, Some(metadata), UnitSystem::Engineering);
         assert!(!field.read_only);
-        let controls = field_controls(&field, &scalar, "norm-inputs.editable", "norm.mock", locale).expect("admitted controls");
+        let controls = field_controls(&field, &scalar, "norm-inputs.editable", "norm.mock", locale, &semio_plugin::TreeWindows::unhosted()).expect("admitted controls");
         assert!(controls.into_iter().any(|control| projection(control).contains("setField")));
     }
 }
@@ -89,10 +89,10 @@ fn bulk_commit_requires_admission_for_every_selected_row() {
     let row = |id: &str, amount: f64| DslValue::object([("id".into(), DslValue::String(id.into())), ("editable".into(), DslValue::float(amount))]);
     let tree = DslValue::object([("items".into(), DslValue::Array(vec![row("b1", 0.0015), row("b2", 0.0025), row("b3", 0.0015)]))]);
     for locale in [Locale::En, Locale::De] {
-        let blocked = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b2".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering).expect("read-only bulk"));
+        let blocked = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b2".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering, &semio_plugin::TreeWindows::unhosted()).expect("read-only bulk"));
         assert!(!blocked.contains("setFields"), "{blocked}");
         assert!(blocked.contains(if locale == Locale::En { "Read only" } else { "Schreibgeschützt" }), "{blocked}");
-        let admitted = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b3".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering).expect("admitted bulk"));
+        let admitted = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b3".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering, &semio_plugin::TreeWindows::unhosted()).expect("admitted bulk"));
         assert!(admitted.contains("setFields"), "{admitted}");
     }
 }

@@ -27,3 +27,18 @@ fn material_record_retains_all_authored_texture_order() {
     let expected:Vec<_>=fixture["cases"].as_array().unwrap().last().unwrap()["slots"].as_array().unwrap().iter().map(|slot|slot.as_str().unwrap()).collect();
     assert_eq!(material.textures.iter().map(|texture|texture.slot).collect::<Vec<_>>(),expected);assert!(findings.is_empty());
 }
+
+#[test]
+fn webp_fallback_respects_required_extension_and_selected_source() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("fallback-cases.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let required = if case["required"].as_bool().unwrap() { vec!["EXT_texture_webp"] } else { Vec::new() };
+        let document = serde_json::json!({"asset":{"version":"2.0"},"extensionsRequired":required,"images":[{},{}],"textures":[{"source":0,"extensions":{"EXT_texture_webp":{"source":1}}}],"materials":[{"pbrMetallicRoughness":{"baseColorTexture":{"index":0}}}]});
+        let snapshot = crate::standards::v2_0::subsets::any::io::import::parse_gltf_document(document.to_string().as_bytes()).unwrap();
+        let availability = if case["webp"].as_bool().unwrap() { ImageAvailability::Webp } else { ImageAvailability::Missing };
+        let mut findings=Vec::new();
+        let material=record(&snapshot.document,Some(0),1,&[ImageAvailability::Other,availability],"/materials/0",&mut findings);
+        assert_eq!(material.textures.first().map(|texture|texture.image.as_str()),case["expectedImage"].as_str(),"{}",case["name"]);
+        assert_eq!(material.textures.first().and_then(|texture|texture.fallback_image.as_deref()),case["fallback"].as_str(),"{}",case["name"]);
+    }
+}

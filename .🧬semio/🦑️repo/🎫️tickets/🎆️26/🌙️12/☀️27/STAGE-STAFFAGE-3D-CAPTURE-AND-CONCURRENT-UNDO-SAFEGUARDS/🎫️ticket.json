@@ -1,0 +1,18 @@
+{
+  "title": "Stage Staffage 3D capture and concurrent Undo safeguards",
+  "emoji": "📦",
+  "status": "open",
+  "description": "Assemble a sealed release with asset and Playground 3D image capture plus protection against two-tab ordinary Undo overwrites. Validate current framing, app-wide responsive workflows and the file staging before copying to the owner’s Pages checkout.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 09:01:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Assemble a sealed release with asset and Playground 3D image capture plus protection against two-tab ordinary Undo overwrites. Validate current framing, app-wide responsive workflows and the file staging before copying to the owner’s Pages checkout."
+    }
+  ]
+}

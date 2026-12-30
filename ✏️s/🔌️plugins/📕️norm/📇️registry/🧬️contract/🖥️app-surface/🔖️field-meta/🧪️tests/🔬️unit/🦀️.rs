@@ -14,6 +14,37 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("beams[].grade", FieldSpec::choice("Grade", "Güte", &[NormFieldChoice { value: "S355", label_en: "S355", label_de: "S355" }])),
 ];
 
+const KEYED: &[(&str, FieldSpec)] = &[
+    ("rows[].entries[].value", FieldSpec::new("Value", "Wert")),
+    ("rows[].entries[key=grade].value", FieldSpec::choice("Grade", "Güte", &[NormFieldChoice { value: "S355", label_en: "S355", label_de: "S355" }])),
+];
+
+fn keyed_meta(path: &str) -> Option<FieldSpec> {
+    admit_field_meta(lookup_norm_field_meta(KEYED, path), !path.contains("[key=") && !path.starts_with("rows[id=locked]"))
+}
+
+/// 🔑️ A row without an id is described by its key, at any position; the entry for every row serves the others, and editing is asked at the stored path.
+#[test]
+fn a_row_is_described_by_its_key_and_edited_at_its_position() {
+    use semio_framework_value::DslValue;
+    let text = |value: &str| DslValue::String(value.to_owned());
+    let entry = |key: &str| DslValue::object([("key".to_owned(), text(key)), ("value".to_owned(), text("S355"))]);
+    let row = |id: &str| DslValue::object([("id".to_owned(), text(id)), ("entries".to_owned(), DslValue::Array(vec![entry("mass"), entry("grade"), entry("a.b")]))]);
+    let root = DslValue::object([("rows".to_owned(), DslValue::Array(vec![row("R1"), row("locked")]))]);
+    for (path, described, label, read_only) in [
+        ("rows[id=R1].entries[0].value", "rows[id=R1].entries[key=mass].value", "Value", false),
+        ("rows[id=R1].entries[1].value", "rows[id=R1].entries[key=grade].value", "Grade", false),
+        ("rows[0].entries[1].value", "rows[0].entries[key=grade].value", "Grade", false),
+        ("rows[id=locked].entries[1].value", "rows[id=locked].entries[key=grade].value", "Grade", true),
+        ("rows[id=R1].entries[2].value", "rows[id=R1].entries[2].value", "Value", false),
+        ("rows[id=R1].entries[9].value", "rows[id=R1].entries[9].value", "Value", false),
+    ] {
+        assert_eq!(described_path(&root, path), described);
+        let spec = resolve_row_meta(path, &root, Some(keyed_meta)).expect("described");
+        assert_eq!((spec.label.en, spec.read_only, spec.choices().is_some()), (label, read_only, label == "Grade"), "{path}");
+    }
+}
+
 fn close(a: f64, b: f64) -> bool {
     (a - b).abs() < 1e-12
 }
@@ -95,4 +126,16 @@ fn list_capabilities_do_not_change_scalar_admission() {
     let meta = admit_list_meta(admit_field_meta(None, true), false, false).unwrap();
     assert!(!meta.read_only);
     assert!(!meta.can_insert && !meta.can_remove);
+}
+
+#[test]
+fn building_areas_stay_square_metres_section_areas_show_square_millimetres_and_a_field_may_keep_its_unit() {
+    let area = FieldSpec::quantity("Net floor area", "Nettogrundfläche", UnitId::SquareMetre);
+    let pressure = FieldSpec { kind: FieldKind::Quantity { stored: UnitId::Pascal, display: UnitId::Pascal, units: &[UnitId::Pascal] }, ..area };
+    for system in [UnitSystem::Engineering, UnitSystem::Si] {
+        assert_eq!(area.display_unit(system), Some(UnitId::SquareMetre));
+        assert_eq!(area.shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre]).display_unit(system), Some(UnitId::SquareMillimetre));
+        assert_eq!(FieldSpec::quantity("Altitude", "Höhe", UnitId::Metre).shown_in(&[UnitId::Metre]).display_unit(system), Some(UnitId::Metre));
+        assert_eq!(pressure.display_unit(system), Some(UnitId::Pascal));
+    }
 }

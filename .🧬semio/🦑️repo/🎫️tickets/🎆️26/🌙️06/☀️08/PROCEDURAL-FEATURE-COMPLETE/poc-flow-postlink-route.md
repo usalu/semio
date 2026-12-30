@@ -1,0 +1,7 @@
+# Flow wasm post-link route audit
+
+The maintained `buildWasmWebV1` admits the exact Cargo source roster, holds compiler storage, Cargo build lease, source proof and post-link admission, then runs the admitted threaded Cargo plus bindgen or wasm-pack route and issues the completed package to its consumer. Its `finally` removes the invocation cargo and package capture directories. Its `reuseWasmPackageV1` route admits a completed stored package with the same input manifest; it is not a raw-Wasm post-link resume. `withProducedWasmPackageTaskV1` requires a live issued completed-package token, not a path to a retained raw Wasm. No supported standalone post-link-only resume with source custody and publication was found in the inspected route.
+
+The available enrolled fleet operations expose bounded cargo-check, test-file, typecheck, tools, graph and similar tasks; no exact remote Flow engine post-link operation was identified. A generic worker does not by itself carry this run’s held snapshot, original compiler storage, raw Wasm proof and publication authority. No safe cross-host post-link transfer is established here. The queued admitted `repo capacity run --memory=3072 -- repo ... site procedural engine flow` retry is the supported fallback; compiler unit reuse may reduce recompilation, but only a successful completed package and provenance receipt proves publication. Do not execute bindgen directly on an orphan raw file.
+
+Read-only inspection; no job started or stopped. This is a bounded search, not proof no other owner route exists.

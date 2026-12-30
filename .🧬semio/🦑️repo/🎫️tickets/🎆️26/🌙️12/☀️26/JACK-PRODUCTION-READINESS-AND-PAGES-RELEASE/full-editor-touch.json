@@ -1,0 +1,13 @@
+{
+ "viewport": {"width":390,"height":844},
+ "locale":"en-US",
+ "editorName":"Jack query",
+ "query":"MATCH (a:Piece)-[r:Connection]->(b:Piece) WHERE a.name = 'b' RETURN a, r, b",
+ "resultColumn":"a",
+ "selectionCases":[
+  {"name":"selected node","before":{"selectedIds":[]},"after":{"selectedIds":["node-a"]},"accepted":true},
+  {"name":"unchanged","before":{"selectedIds":["node-a"]},"after":{"selectedIds":["node-a"]},"accepted":false},
+  {"name":"empty","before":{"selectedIds":["node-a"]},"after":{"selectedIds":[]},"accepted":false},
+  {"name":"missing","before":{"selectedIds":[]},"after":{},"accepted":false}
+ ]
+}

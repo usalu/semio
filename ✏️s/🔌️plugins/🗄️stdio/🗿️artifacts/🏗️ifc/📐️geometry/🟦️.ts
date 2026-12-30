@@ -11,6 +11,7 @@ import type {GeometryGraph, GeometryEntity} from "./📖️graph/🟦️.ts";
 
 export type Point = [number, number, number];
 export type Triangle = [number, number, number];
+type CompositeSegment = {kind:'line';start:Point;end:Point;startId:bigint;endId:bigint}|{kind:'arc';start:Point;end:Point;startId:bigint;endId:bigint;center:Point;centerId:bigint;circleId:bigint;radius:number;quarters:number;direction:number};
 export const CURVE_RELATIVE_TOLERANCE = 0.001;
 export const CURVE_SEGMENTS = 72;
 
@@ -26,7 +27,7 @@ export interface GeometryPayloads {cameraPosition: Point; cameraTarget: Point; m
 
 const fail = (reason: string): never => {throw new Error(reason);};
 const cross2 = (a: number[], b: number[], c: number[]): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-function createProjector<V>(graph:GeometryGraph<V>,limits:GeometryLimits,progress:(value:GeometryProgress)=>GeometryControl){
+function createProjector<V>(graph:GeometryGraph<V>,limits:GeometryLimits,progress:(value:GeometryProgress)=>GeometryControl,verifyComposite:CompositeClaims|undefined){
 const values=graph.values;
 const ref=(entity:GeometryEntity<V>,index:number):bigint|undefined=>values.reference(entity.args[index]);
 const optionalRef=(entity:GeometryEntity<V>,index:number):bigint|undefined=>{const value=entity.args[index];if(value===undefined||values.unset(value))return undefined;return values.reference(value)??fail("invalid-optional-reference");};
@@ -43,6 +44,9 @@ class Projector {
   readonly entities = new Map<bigint, GeometryEntity<V>>();
   readonly vertexIndices = new Map<string, number>();
   readonly openings=new Map<bigint,bigint[]>();
+  sampledComposite = false;
+  currentProduct:bigint|undefined;
+  compositeSegments = new WeakMap<Point[],CompositeSegment[]>();
   vertices = 0;
   triangles = 0;
   readonly limits: GeometryLimits;readonly progress: (value: GeometryProgress) => GeometryControl;
@@ -130,6 +134,8 @@ class Projector {
     return meshes;
   }
   product(product:GeometryEntity<V>,shape:GeometryEntity<V>):void{
+    this.sampledComposite=false;
+    this.currentProduct=product.id;
     let meshes=this.productMeshes(product,shape);
     for(const id of this.openings.get(product.id)??[]){
       this.tick();const opening=this.entity(id),representation=ref(opening,6),openingShape=representation===undefined?undefined:this.entities.get(representation);
@@ -139,6 +145,7 @@ class Projector {
       for(const mesh of meshes){let result={vertices:mesh.vertices,triangles:mesh.triangles};for(const cutter of cutters){this.tick();result=this.solidOperation("difference",result,cutter);if(this.vertices+result.vertices.length>this.limits.vertices||this.triangles+result.triangles.length>this.limits.triangles){this.scene.status="limited";fail("boolean-output-limit");}this.vertices+=result.vertices.length;this.triangles+=result.triangles.length;}if(result.triangles.length)next.push({...mesh,...result});}meshes=next;
     }
     for(const mesh of meshes)this.scene.meshes.push(mesh);
+    if(meshes.length&&this.sampledComposite)this.scene.issues.push({entity:product.id,reason:"sampled-composite-profile-preview"});
   }
   vertex(mesh: GeometryMesh, point: Point, transform: Matrix): number {
     this.tick();
@@ -325,8 +332,64 @@ class Projector {
     if(!polygon.length||!polygon[0].every((value,index)=>value===polygon[polygon.length-1][index]))fail("profile-must-be-closed");
     polygon.pop();return polygon;
   }
+  compositeProfileCurve(curve: GeometryEntity<V>): Point[] {
+    if(!verifyComposite||this.currentProduct===undefined||!verifyComposite.product(this.currentProduct)||curve.args.length!==2||values.enumeration(curve.args[1])!=='F')fail('unsupported-composite-profile');
+    let sampled=false,firstId:bigint|undefined,lastId:bigint|undefined;const segments:CompositeSegment[]=[];const result:Point[]=[],same=(a:Point,b:Point)=>a.every((n,i)=>n===b[i]);
+    for(const segmentId of this.references(curve,0)){
+      this.tick();const segment=this.entity(segmentId);
+      if(segment.name!=='IFCCOMPOSITECURVESEGMENT'||segment.args.length!==3||values.enumeration(segment.args[0])!=='CONTINUOUS')fail('unsupported-composite-segment');
+      const sameSense=values.enumeration(segment.args[1]);if(sameSense!=='T'&&sameSense!=='F')fail('unsupported-composite-segment-sense');
+      const parent=this.entity(ref(segment,2)??fail('missing-composite-parent'));let points:Point[]=[],startId:bigint|undefined,endId:bigint|undefined,arc:{center:Point;centerId:bigint;circleId:bigint;radius:number;quarters:number;direction:number}|undefined;
+      if(parent.name==='IFCPOLYLINE'){
+        if(parent.args.length!==1)fail('invalid-composite-polyline');
+        for(const id of this.references(parent,0)){this.requireDimension(id,2);points.push(this.point(id));if(startId===undefined)startId=id;endId=id;}
+        if(points.length!==2)fail('invalid-composite-polyline');
+        if(!verifyComposite||startId===undefined||endId===undefined||!verifyComposite.axis(startId,endId))fail('unproved-composite-source');
+      } else if(parent.name==='IFCTRIMMEDCURVE'){
+        if(parent.args.length!==5||values.enumeration(parent.args[4])!=='CARTESIAN')fail('unsupported-composite-trim');
+        const sense=values.enumeration(parent.args[3]);if(sense!=='T'&&sense!=='F')fail('unsupported-composite-trim-sense');
+        const circle=this.entity(ref(parent,0)??fail('missing-composite-circle'));if(circle.name!=='IFCCIRCLE'||circle.args.length!==2)fail('unsupported-composite-basis');
+        const placement=this.entity(ref(circle,0)??fail('missing-composite-circle-placement'));if(placement.name!=='IFCAXIS2PLACEMENT2D'||placement.args.length!==2||optionalRef(placement,1)!==undefined)fail('unsupported-composite-circle-placement');
+        const centerId=ref(placement,0)??fail('missing-composite-center');this.requireDimension(centerId,2);const center=this.point(centerId),radius=real(circle.args[1]);
+        if(!(radius>=2.2250738585072014e-308)||Math.max(Math.abs(center[0]),Math.abs(center[1]))/radius>1e6||center.slice(0,2).some(c=>!Number.isFinite(c+radius)||!Number.isFinite(c-radius)||c+radius===c||c-radius===c))fail('ill-conditioned-composite-circle');
+        const a=aggregate(parent.args[1]),b=aggregate(parent.args[2]);if(a.length!==1||b.length!==1)fail('unsupported-composite-trim-select');
+        const aid=values.reference(a[0])??fail('unsupported-composite-trim-select'),bid=values.reference(b[0])??fail('unsupported-composite-trim-select');startId=aid;endId=bid;if(!verifyComposite||!verifyComposite.cardinal(aid,circle.id)||!verifyComposite.cardinal(bid,circle.id))fail('unproved-composite-source');this.requireDimension(aid,2);this.requireDimension(bid,2);
+        const start=this.point(aid),end=this.point(bid),cardinal=(p:Point)=>{const x=p[0]-center[0],y=p[1]-center[1];if(center[0]+x!==p[0]||center[1]+y!==p[1])return -1;if(x===radius&&y===0)return 0;if(x===0&&y===radius)return 1;if(x===-radius&&y===0)return 2;if(x===0&&y===-radius)return 3;return -1;},i=cardinal(start),j=cardinal(end);
+        if(i<0||j<0||i===j)fail('unsupported-composite-trim-points');sampled=true;const quarters=sense==='T'?(j-i+4)%4:(i-j+4)%4,count=quarters*CURVE_SEGMENTS/4,direction=sense==='T'?1:-1;arc={center,centerId,circleId:circle.id,radius,quarters,direction};points.push(start);
+        for(let k=1;k<=count;k++){this.tick();const angle=(i*Math.PI/2)+direction*k*2*Math.PI/CURVE_SEGMENTS,p:Point=k===count?end:[center[0]+radius*Math.cos(angle),center[1]+radius*Math.sin(angle),0];if(p.some(n=>!Number.isFinite(n)))fail('nonfinite-composite-point');if(same(points[points.length-1],p))fail('collapsed-composite-sample');points.push(p);}
+      } else return fail('unsupported-composite-parent-'+parent.name);
+      if(startId===undefined||endId===undefined)return fail('missing-composite-endpoint');if(sameSense==='F'){points.reverse();[startId,endId]=[endId,startId];if(arc)arc.direction=-arc.direction;}if(firstId===undefined)firstId=startId;else if(lastId!==startId)fail('disconnected-composite-profile');lastId=endId;segments.push(arc?{kind:'arc',start:points[0],end:points[points.length-1],startId,endId,...arc}:{kind:'line',start:points[0],end:points[points.length-1],startId,endId});if(!result.length)result.push(points[0]);else if(!same(result[result.length-1],points[0]))fail('disconnected-composite-profile');
+      for(let i=1;i<points.length;i++){this.tick();result.push(points[i]);}
+    }
+    if(result.length<4||firstId!==lastId||!same(result[0],result[result.length-1]))fail('composite-profile-must-close');result.pop();this.sampledComposite ||= sampled;this.compositeSegments.set(result,segments);return result;
+  }
+  certifyCompositeClearance(polygons:Point[][]):void {
+    if(!polygons.some(p=>this.compositeSegments.has(p)))return;
+    if(polygons.length!==2)return fail('unsupported-composite-topology');
+    const outer=this.compositeSegments.get(polygons[0]),inner=this.compositeSegments.get(polygons[1]);
+    if(!outer||!inner||outer.length!==4||inner.length!==2)return fail('unsupported-composite-topology');
+    const arcs=outer.filter(s=>s.kind==='arc'),lines=outer.filter(s=>s.kind==='line');
+    if(arcs.length!==1||lines.length!==3||arcs[0].kind!=='arc'||arcs[0].quarters!==2)return fail('unsupported-composite-topology');
+    const arc=arcs[0],holeA=inner[0],holeB=inner[1];
+    if(holeA.kind!=='arc'||holeB.kind!=='arc'||holeA.quarters!==2||holeB.quarters!==2||holeA.direction!==holeB.direction||holeA.radius!==holeB.radius)return fail('unsupported-composite-hole');
+    const same=(a:Point,b:Point)=>a.every((n,i)=>n===b[i]);
+    if(!same(holeA.center,holeB.center)||!same(holeA.start,holeB.end)||!same(holeA.end,holeB.start))return fail('unsupported-composite-hole');
+    if(!verifyComposite||holeA.centerId!==holeB.centerId||!verifyComposite.equalRadius(holeA.circleId,holeB.circleId)||!verifyComposite.inside(holeA.centerId,holeA.circleId,outer.map(s=>s.startId)))return fail('unproved-composite-source');
+    const points=outer.map(s=>s.start),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),extent=Math.max(maxX-minX,maxY-minY);
+    if(!(extent>0)||!Number.isFinite(extent)||Math.max(Math.abs(minX),Math.abs(maxX),Math.abs(minY),Math.abs(maxY))/extent>1e6)return fail('ill-conditioned-composite-boundary');
+    const margin=extent*1e-7,corners=new Set(points.map(p=>p[0]+','+p[1]));
+    if(corners.size!==4||points.some(p=>(p[0]!==minX&&p[0]!==maxX)||(p[1]!==minY&&p[1]!==maxY))||lines.some(s=>(s.start[0]===s.end[0])===(s.start[1]===s.end[1])))return fail('unsupported-composite-topology');
+    const vertical=arc.start[0]===arc.end[0]&&arc.start[1]!==arc.end[1],horizontal=arc.start[1]===arc.end[1]&&arc.start[0]!==arc.end[0];
+    if(!vertical&&!horizontal)return fail('unsupported-composite-topology');
+    const dx=arc.start[0]-arc.center[0],dy=arc.start[1]-arc.center[1],midX=arc.center[0]-arc.direction*dy,midY=arc.center[1]+arc.direction*dx;
+    if(!(midX<minX-margin||midX>maxX+margin||midY<minY-margin||midY>maxY+margin))return fail('unsupported-composite-topology');
+    const x=holeA.center[0],y=holeA.center[1],r=holeA.radius;
+    if(!(x-r>minX+margin&&x+r<maxX-margin&&y-r>minY+margin&&y+r<maxY-margin))return fail('composite-boundary-clearance');
+    this.tick();
+  }
   profileCurve(id: bigint): Point[] {
     const curve = this.entity(id);
+    if (curve.name === "IFCCOMPOSITECURVE") {try{return this.compositeProfileCurve(curve);}catch(error){if(this.scene.status!=="complete")throw error;return fail("unsupported-profile-curve-IFCCOMPOSITECURVE");}}
     if (curve.name === "IFCINDEXEDPOLYCURVE") return this.indexedProfileCurve(curve);
     if (curve.name === "IFCCIRCLE" || curve.name === "IFCELLIPSE") {
       const a = real(curve.args[1]), b = curve.name === "IFCCIRCLE" ? a : real(curve.args[2]);
@@ -344,6 +407,25 @@ class Projector {
   }
   profile(id: bigint): Point[] {
     const entity = this.entity(id), position = optionalRef(entity, 2);
+    if(graph.standard==="IFC2X3"&&entity.name==="IFCISHAPEPROFILEDEF"&&entity.args.length===8&&values.unset(entity.args[7])){
+      if(values.enumeration(entity.args[0])!=="AREA"||position===undefined||this.entity(position).name!=="IFCAXIS2PLACEMENT2D")return fail("invalid-i-profile");
+      const w=real(entity.args[3]),d=real(entity.args[4]),web=real(entity.args[5]),flange=real(entity.args[6]);
+      if(!(w>0&&d>0&&web>0&&flange>0&&web<w&&2*flange<d))return fail("invalid-i-profile");
+      const W=w/2,D=d/2,u=web/2,transform=this.axis(position),points:Point[]=[];
+      for(const [x,y] of [[-W,-D],[W,-D],[W,-D+flange],[u,-D+flange],[u,D-flange],[W,D-flange],[W,D],[-W,D],[-W,D-flange],[-u,D-flange],[-u,-D+flange],[-W,-D+flange]]){
+        this.tick();const point=transformPoint(transform,[x,y,0]);if(point.some(n=>!Number.isFinite(n)))fail("invalid-i-profile");points.push(point);
+      }
+      return points;
+    }
+    if(graph.standard==="IFC2X3"&&entity.name==="IFCISHAPEPROFILEDEF"){
+      if(entity.args.length!==8||values.enumeration(entity.args[0])!=="AREA"||position===undefined||this.entity(position).name!=="IFCAXIS2PLACEMENT2D"||values.unset(entity.args[7]))return fail("invalid-i-profile");
+      const w=real(entity.args[3]),d=real(entity.args[4]),web=real(entity.args[5]),flange=real(entity.args[6]),r=real(entity.args[7]);
+      if(!(w>0&&d>0&&web>0&&flange>0&&r>0&&web<w&&2*flange<d&&r<(w-web)/2&&r<(d-2*flange)/2))return fail("invalid-i-profile");
+      const W=w/2,D=d/2,u=web/2,points:Point[]=[],transform=this.axis(position),quarter=CURVE_SEGMENTS/4;
+      const add=(x:number,y:number)=>{this.tick();const point=transformPoint(transform,[x,y,0]);if(point.some(n=>!Number.isFinite(n)))fail("invalid-i-profile");points.push(point);};
+      const arc=(x:number,y:number,start:number)=>{for(let i=0;i<=quarter;i++){const angle=start-i*Math.PI/(2*quarter);add(x+r*Math.cos(angle),y+r*Math.sin(angle));}};
+      add(-W,-D);add(W,-D);add(W,-D+flange);arc(u+r,-D+flange+r,-Math.PI/2);arc(u+r,D-flange-r,Math.PI);add(W,D-flange);add(W,D);add(-W,D);add(-W,D-flange);arc(-u-r,D-flange-r,Math.PI/2);arc(-u-r,-D+flange+r,0);add(-W,-D+flange);return points;
+    }
     if(entity.name==="IFCROUNDEDRECTANGLEPROFILEDEF")return this.roundedRectangle(entity,position);
     if (["IFCCIRCLEPROFILEDEF", "IFCELLIPSEPROFILEDEF"].includes(entity.name)) {
       if (values.enumeration(entity.args[0]) !== "AREA") fail("profile-must-be-area");
@@ -383,6 +465,7 @@ class Projector {
     const profile = ref(entity, 0) ?? fail("missing-swept-area"), position = ref(entity, 1), directionId = ref(entity, 2) ?? fail("missing-extrusion-direction"), depth = real(entity.args[3]);
     if (depth <= 0) fail("invalid-extrusion-depth");
     const polygons = this.profileRings(profile), direction = normalize(this.point(directionId, true));
+    try{this.certifyCompositeClearance(polygons);}catch(error){if(this.scene.status!=="complete")throw error;return fail("unsupported-profile-curve-IFCCOMPOSITECURVE");}
     if (Math.abs(direction[2]) < 1e-12) fail("extrusion-direction-in-profile-plane");
     const points: Point[] = [], rings: number[][] = [];
     for (const polygon of polygons) {
@@ -413,9 +496,11 @@ class Projector {
 return {projector:new Projector(limits,progress),ref,productHint};
 }
 /** 🚦️ Project complete products with original caller cancellation and finite source-work limits. */
-export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue"): GeometryScene {
+interface CompositeClaims{product(id:bigint):boolean;cardinal(point:bigint,circle:bigint):boolean;axis(a:bigint,b:bigint):boolean;equalRadius(a:bigint,b:bigint):boolean;inside(center:bigint,circle:bigint,corners:readonly bigint[]):boolean}
+function projectGraph<V>(selected:bigint|undefined, graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue", claimComposite?:(graph:object)=>CompositeClaims|undefined): GeometryScene {
   if (Object.values(limits).some(value => !Number.isSafeInteger(value) || value < 0)) return {meshes: [], issues: [{entity: 0n, reason: "invalid-geometry-limits"}], status: "limited", work: 0};
-  const {projector,ref,productHint}=createProjector(graph,limits,progress);
+  if(selected!==undefined&&(typeof selected!=="bigint"||selected<=0n||selected>18446744073709551615n||Object.keys(limits).length!==4||(["work","vertices","triangles","depth"] as const).some(key=>!Number.isSafeInteger(limits[key])||limits[key]<0||limits[key]>DEFAULT_GEOMETRY_LIMITS[key]))) return {meshes: [], issues: [{entity: 0n, reason: "invalid-selected-geometry-request"}], status: "limited", work: 0};
+  const {projector,ref,productHint}=createProjector(graph,limits,progress,typeof claimComposite==='function'?claimComposite(graph):undefined);
   try {
     projector.tick();
     for(let i=0;i<graph.length;i++){
@@ -429,7 +514,9 @@ export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLi
       projector.tick();
       if(relation.name==="IFCRELVOIDSELEMENT"){const host=ref(relation,4),opening=ref(relation,5);if(host!==undefined){if(opening===undefined||relation.constituentCount!==1)excluded.set(host,"invalid-opening-relation-#"+relation.id);else {const ids=projector.openings.get(host)??[];if(!ids.includes(opening))ids.push(opening);projector.openings.set(host,ids);}}if(opening!==undefined)excluded.set(opening,"opening-is-a-void-volume");}
     }
-    for (const product of projector.entities.values()) {
+    const selectedProduct=selected===undefined?undefined:projector.entities.get(selected);
+    if(selected!==undefined&&(!selectedProduct||!productHint(selectedProduct)||ref(selectedProduct,6)===undefined)){projector.scene.issues.push({entity:selected,reason:"selected-product-has-no-representation"});return projector.scene;}
+    for (const product of selectedProduct?[selectedProduct]:projector.entities.values()) {
       projector.tick();
       const representation = ref(product, 6), shape = representation === undefined ? undefined : projector.entities.get(representation);
       if (representation === undefined) continue;
@@ -446,6 +533,8 @@ export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLi
   } catch (error) {if (projector.scene.status === "complete") throw error;}
   return projector.scene;
 }
+export function projectControlled<V>(graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue", claimComposite?:(graph:object)=>CompositeClaims|undefined): GeometryScene {return projectGraph(undefined,graph,limits,progress,claimComposite);}
+export function projectSelected<V>(selected: bigint, graph: GeometryGraph<V>, limits: GeometryLimits = DEFAULT_GEOMETRY_LIMITS, progress: (value: GeometryProgress) => GeometryControl = () => "continue", claimComposite?:(graph:object)=>CompositeClaims|undefined): GeometryScene {if(typeof selected!=="bigint")return {meshes:[],issues:[{entity:0n,reason:"invalid-selected-geometry-request"}],status:"limited",work:0};return projectGraph(selected,graph,limits,progress,claimComposite);}
 export function project<V>(graph: GeometryGraph<V>): GeometryScene {return projectControlled(graph);}
 export function projectWith<V>(graph: GeometryGraph<V>, limits: GeometryLimits, progress: (value: GeometryProgress) => boolean): GeometryScene {return projectControlled(graph, limits, value => progress(value) ? "continue" : "cancel");}
 export function geometryBounds(scene: GeometryScene): [Point, Point] | undefined {

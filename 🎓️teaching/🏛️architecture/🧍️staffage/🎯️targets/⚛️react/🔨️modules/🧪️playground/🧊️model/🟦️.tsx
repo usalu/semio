@@ -18,6 +18,7 @@ import type { ModelDocument } from "../../../../../../../../🧰️framework/�
 import type { StaffageClock } from "../../⏱️clock/🧱️core/🟦️.ts";
 import { translator, type Key } from "../../🌐️i18n/🟦️.ts";
 import type { Placement } from "../../💾️persistence/🟦️.ts";
+import { seasonedName, type SeasonLabel } from "../../🌍️conditions/🟦️.ts";
 import { flowsIn } from "../../🌊️flow/🟦️.ts";
 import { figureAir, type AirView } from "../../🌊️flow/🌬️air/🟦️.ts";
 import { FlowStage } from "../../🌊️flow/🖥️stage/🟦️.ts";
@@ -51,6 +52,9 @@ export type ModelPlaygroundProps = {
   readonly style: StyleId;
   /** 🧩️ The registry entry and loaded rendition of `style` for each placed asset that is offered in it at `scale`. */
   readonly stylings?: ReadonlyMap<string, Styling>;
+  readonly season?: SeasonLabel;
+  /** ⏳️ Whether the placed plants are still on their way into the season, so that nothing is exported under its name yet. */
+  readonly pending?: boolean;
   readonly camera: CameraPresetName;
   readonly surface: string;
   readonly language: Language;
@@ -87,7 +91,7 @@ const WEIGHTS = { prepare: 0.8, compose: 0.05 } as const;
 
 /** 🧊️ The 3D playground. */
 export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
-  const { placements, assets, scale, view, style, stylings, camera, surface, language, clock, timelineS, settleMs = 200 } = props;
+  const { placements, assets, scale, view, style, stylings, season, camera, surface, language, clock, timelineS, settleMs = 200 } = props;
   const t = useMemo(() => translator(language), [language]);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   const viewer = useRef<ModelViewer | null>(null);
@@ -160,7 +164,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   }), [placements, assets, scale]);
   const skipped = useMemo(() => placements.filter((placement) => !drawn.includes(placement) && assets.has(placement.asset)), [placements, drawn, assets]);
   const stylingOf = (placement: Placement): Styling | undefined => (style === "realistic" ? undefined : stylings?.get(placement.asset));
-  const key = JSON.stringify([scale, timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), stylingOf(placement) === undefined ? "realistic" : style, placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS, placement.holdRouteS, placement.path, placement.autoTiming, placement.speedMS, placement.facing, placement.phases, placement.dwells])]);
+  const key = JSON.stringify([scale, season?.tag ?? "", timelineS, drawn.map((placement) => [placement.id, serialOf(assets.get(placement.asset)!), stylingOf(placement) === undefined ? "realistic" : style, placement.xM, placement.zM, placement.yawDeg, placement.pick, placement.offsetS, placement.startS, placement.durationS, placement.speed, placement.loop, placement.holdS, placement.holdRouteS, placement.path, placement.autoTiming, placement.speedMS, placement.facing, placement.phases, placement.dwells])]);
   useEffect(() => {
     const element = canvas.current;
     if (element === null) return;
@@ -282,7 +286,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       void (async () => {
         setStage({ phase: "preparing", fraction: 0, message: t("model.phase.model") });
         try {
-          const document = await preparePlayground({ placements: drawn, assets, scale, view, style, stylings, language, timelineS }, {
+          const document = await preparePlayground({ placements: drawn, assets, scale, view, style, stylings, language, timelineS, ...(season && { season }) }, {
             signal: controller.signal,
             progress: (fraction, phase) => setStage({ phase: "preparing", fraction: fraction * WEIGHTS.prepare, message: fraction === 1 ? t("playground.model.composing") : t(`model.phase.${phase}` as Key) }),
           });
@@ -333,7 +337,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
   const animatedExport = exportFormat === "json" || (exportFormat !== "png" && exportMotion === "animation");
   const trackCount = documentRef.current?.animations.find((animation) => animation.id === TIMELINE_ANIMATION)?.tracks.length ?? 0;
   const validRange = Number.isFinite(exportStart) && Number.isFinite(rangeEnd) && exportStart >= 0 && rangeEnd <= timelineS && rangeEnd - exportStart >= 1e-6 && Number.isInteger(exportFps) && exportFps >= 1 && exportFps <= 60 && Math.ceil((rangeEnd - exportStart) * exportFps) + 1 <= 36000 && (Math.ceil((rangeEnd - exportStart) * exportFps) + 1) * trackCount <= 2000000;
-  const canExport = stage.phase === "ready" && skipped.length === 0 && exportProgress === null;
+  const canExport = stage.phase === "ready" && !props.pending && loaded.current === key && skipped.length === 0 && exportProgress === null;
   const canCapture = canExport && !contextLost && viewer.current !== null;
   const exportModel = async (format: ModelExportOption, quick = false): Promise<void> => {
     const document = documentRef.current;
@@ -349,7 +353,7 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
         const timeS = clock.state.frame / clock.state.fps;
         const blob = await encodeViewportPng(viewer.current.snapshot(), [...flows.current.values()].map((flow) => flow.captureCanvas()), controller.signal);
         controller.signal.throwIfAborted();
-        const filename = `staffage-playground_${view}_1-${scale}-t${timeS.toFixed(2).replace(".", "p")}.png`;
+        const filename = seasonedName(`staffage-playground_${view}_1-${scale}-t${timeS.toFixed(2).replace(".", "p")}.png`, latest.current.season);
         downloadBlob(filename, blob);
         setExportOutcome({ kind: "info", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(blob.size / 1024)) }) });
         return;
@@ -361,10 +365,10 @@ export function ModelPlayground(props: ModelPlaygroundProps): ReactElement {
       const options = { signal: controller.signal, ...(format === "json" ? {} : { scene: sceneIdOf(scale, modeOf(selectedView)), variant: variantOf(selectedView) }), ...(still ? { stillTimeS: timeS } : !quick ? { range: { startS: exportStart, endS: rangeEnd, fps: exportFps } } : {}), progress: (fraction: number) => setExportProgress({ done: Math.round(fraction * 100), total: 100, label: t("playground.export.progress") }) };
       const fine = !quick && format !== "json" && geometryQuality === "fine";
       const blob = fine
-        ? await (await import("../📤️export/🧊️model/🎚️quality/🟦️.ts")).exportFinePlaygroundModel({ placements: drawn, assets: new Map(drawn.map((placement) => [placement.asset, assets.get(placement.asset)!])), scale, view, style, ...(stylings === undefined ? {} : { stylings: new Map(drawn.flatMap((placement) => { const styling = stylings.get(placement.asset); return styling === undefined ? [] : [[placement.asset, styling] as const]; })) }), language, timelineS }, format, options)
+        ? await (await import("../📤️export/🧊️model/🎚️quality/🟦️.ts")).exportFinePlaygroundModel({ placements: drawn, assets: new Map(drawn.map((placement) => [placement.asset, assets.get(placement.asset)!])), scale, view, style, ...(stylings === undefined ? {} : { stylings: new Map(drawn.flatMap((placement) => { const styling = stylings.get(placement.asset); return styling === undefined ? [] : [[placement.asset, styling] as const]; })) }), language, timelineS, ...(season && { season }) }, format, options)
         : await exportPlaygroundModel(document, format, options);
       controller.signal.throwIfAborted();
-      const filename = `staffage-playground${format === "json" ? "" : `_${selectedView}`}_1-${scale}${fine ? "-fine" : ""}${still ? `-t${timeS.toFixed(2).replace(".", "p")}` : !quick ? `-t${exportStart.toFixed(2).replace(".", "p")}-${rangeEnd.toFixed(2).replace(".", "p")}` : ""}.${format}`;
+      const filename = seasonedName(`staffage-playground${format === "json" ? "" : `_${selectedView}`}_1-${scale}${fine ? "-fine" : ""}${still ? `-t${timeS.toFixed(2).replace(".", "p")}` : !quick ? `-t${exportStart.toFixed(2).replace(".", "p")}-${rangeEnd.toFixed(2).replace(".", "p")}` : ""}.${format}`, latest.current.season);
       downloadBlob(filename, blob);
       setExportOutcome({ kind: "info", text: t("playground.export.done", { filename, kb: Math.max(1, Math.round(blob.size / 1024)) }) });
     } catch (error) {

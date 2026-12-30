@@ -1,0 +1,1 @@
+{"vertices":[[0,0,0],[2,0,0],[0,1,0]],"edges":[[0,1],[1,2],[2,0]],"input":[[0,true],[1,true],[2,true]],"cases":[{"orientation":true,"expected":[[0,true],[1,true],[2,true]],"normalZ":2},{"orientation":false,"expected":[[2,false],[1,false],[0,false]],"normalZ":-2}]}

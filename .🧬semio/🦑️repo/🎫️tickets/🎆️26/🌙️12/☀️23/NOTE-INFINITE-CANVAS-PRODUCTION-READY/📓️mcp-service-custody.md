@@ -1,0 +1,7 @@
+# MCP service capacity custody
+
+`repo capacity status` sampled 12 `root:dev mcp stdio` interactive-service grants under session `apul6aznoy`, reserving 6,730 MiB. All have `retainReservation: true`, service timestamps and observed process memory; `idleGrants` was empty. PID 2601 also has a queued catalog receipt. `repo session list` identifies that session as live, process-origin `codex-40e39806`, anchored to PID 1880, with recent activity. Shared agent attribution is not proof the twelve connections are orphaned or owned by this audit. Observed memory below reservation is not a safe manual release criterion.
+
+The managed status shows service resume/upgrade and lending fields, but this read-only audit found no supported operator action that safely shrinks these live serving grants without connection-owner cooperation. An idle session elsewhere is not evidence that these services are idle. Do not close the live session, kill a service, change ledger rows or override admission. The connection owner may end an individually verified unused connection through its normal lifecycle; the managed gate can then reclaim its grant. No process or guard was changed.
+
+At 09:24 UTC the supported dead-session collector returned an empty set in `20261227T092431964Z-6136-pl0eya`. It closed no sessions and altered no resources. The current retained-service admission gap was recorded as fleet blocker `g1-m12-1348`, with the actual decoder and descriptor wait traces. Live services were left under their owners.

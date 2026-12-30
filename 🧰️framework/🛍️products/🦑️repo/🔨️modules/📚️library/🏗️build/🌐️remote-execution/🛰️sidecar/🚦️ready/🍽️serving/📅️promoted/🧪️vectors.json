@@ -1,0 +1,204 @@
+{
+ "version": 1,
+ "origin": "g1-m11",
+ "nowMs": 1798620000000,
+ "cases": [
+  {
+   "name": "behind",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "newest version runs",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": null
+   },
+   "expected": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": null
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "a clock ahead",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798620003000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798620003000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "one millisecond fresh",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619940001,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619940001,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "schemaValid": true
+  },
+  {
+   "name": "stale",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619940000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": true
+  },
+  {
+   "name": "another origin",
+   "record": {
+    "version": 1,
+    "origin": "g1-m12",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": true
+  },
+  {
+   "name": "another version",
+   "record": {
+    "version": 2,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "an extra key",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000,
+    "x": 1
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "no behindSinceMs",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a short digest",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "abc",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a text for a time",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": "1",
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "a time beyond dates",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 8640000000000001,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 1798595000000
+   },
+   "expected": null,
+   "schemaValid": false
+  },
+  {
+   "name": "behind since zero",
+   "record": {
+    "version": 1,
+    "origin": "g1-m11",
+    "updatedMs": 1798619995000,
+    "promotedAtMs": 1798594800000,
+    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "behindSinceMs": 0
+   },
+   "expected": null,
+   "schemaValid": false
+  }
+ ]
+}

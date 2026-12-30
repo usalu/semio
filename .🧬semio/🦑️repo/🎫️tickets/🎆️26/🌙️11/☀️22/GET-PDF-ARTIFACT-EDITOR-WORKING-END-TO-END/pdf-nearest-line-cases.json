@@ -1,0 +1,218 @@
+[
+  {
+    "name": "empty",
+    "lines": [],
+    "point": [
+      0,
+      0
+    ],
+    "winner": null,
+    "offset": 0,
+    "candidateVisits": 0,
+    "baselineVisits": 0
+  },
+  {
+    "name": "wide singleton",
+    "lines": [
+      [
+        0,
+        100,
+        10,
+        40,
+        0
+      ]
+    ],
+    "point": [
+      205,
+      10
+    ],
+    "winner": 0,
+    "offset": 20,
+    "candidateVisits": 0,
+    "baselineVisits": 0
+  },
+  {
+    "name": "first wins exact tie",
+    "lines": [
+      [
+        0,
+        10,
+        10,
+        2,
+        0
+      ],
+      [
+        0,
+        10,
+        10,
+        2,
+        0
+      ]
+    ],
+    "point": [
+      15,
+      10
+    ],
+    "winner": 0,
+    "offset": 1,
+    "candidateVisits": 4,
+    "baselineVisits": 4
+  },
+  {
+    "name": "rotate coordinates",
+    "lines": [
+      [
+        0,
+        10,
+        10,
+        2,
+        0
+      ],
+      [
+        0,
+        -30,
+        10,
+        3,
+        1
+      ],
+      [
+        0,
+        30,
+        10,
+        2,
+        0
+      ]
+    ],
+    "point": [
+      30,
+      25
+    ],
+    "winner": 1,
+    "offset": 4,
+    "candidateVisits": 7,
+    "baselineVisits": 10
+  },
+  {
+    "name": "wide line remains winner",
+    "lines": [
+      [
+        0,
+        10,
+        10,
+        7000,
+        0
+      ],
+      [
+        0,
+        30,
+        10,
+        1,
+        0
+      ],
+      [
+        0,
+        45,
+        10,
+        1,
+        0
+      ],
+      [
+        0,
+        60,
+        10,
+        1,
+        0
+      ],
+      [
+        0,
+        75,
+        10,
+        1,
+        0
+      ]
+    ],
+    "point": [
+      4,
+      10
+    ],
+    "winner": 0,
+    "offset": 0,
+    "candidateVisits": 7004,
+    "baselineVisits": 28004
+  },
+  {
+    "name": "final line wins",
+    "lines": [
+      [
+        0,
+        10,
+        10,
+        3,
+        0
+      ],
+      [
+        0,
+        25,
+        10,
+        4,
+        0
+      ],
+      [
+        10,
+        40,
+        10,
+        4,
+        0
+      ],
+      [
+        10,
+        55,
+        10,
+        1,
+        0
+      ]
+    ],
+    "point": [
+      17,
+      55
+    ],
+    "winner": 3,
+    "offset": 12,
+    "candidateVisits": 12,
+    "baselineVisits": 20
+  },
+  {
+    "name": "equal nearby distances",
+    "lines": [
+      [
+        0,
+        10,
+        10,
+        2,
+        0
+      ],
+      [
+        0,
+        30,
+        10,
+        2,
+        0
+      ],
+      [
+        0,
+        45,
+        10,
+        2,
+        0
+      ]
+    ],
+    "point": [
+      15,
+      17
+    ],
+    "winner": 0,
+    "offset": 1,
+    "candidateVisits": 6,
+    "baselineVisits": 8
+  }
+]

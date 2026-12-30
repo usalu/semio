@@ -1,0 +1,949 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🧬️twin-dialect/🔣️.json
+index 8439277c5ab3c79d0db8c1c1bd11495e0eede929..57a7726342ae887c5208660157b586a7e824a9bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🧬️twin-dialect/🔣️.json
+@@ -1,4 +1,5 @@
+ {
+   "dialect": "semio.schema-twins.dialect/v1",
+-  "projection": "off"
++  "projection": "off",
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🧬️twin-dialect/🔣️.json
+index 8439277c5ab3c79d0db8c1c1bd11495e0eede929..57a7726342ae887c5208660157b586a7e824a9bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🧬️twin-dialect/🔣️.json
+@@ -1,4 +1,5 @@
+ {
+   "dialect": "semio.schema-twins.dialect/v1",
+-  "projection": "off"
++  "projection": "off",
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🧬️twin-dialect/🔣️.json
+index 8439277c5ab3c79d0db8c1c1bd11495e0eede929..57a7726342ae887c5208660157b586a7e824a9bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🧬️twin-dialect/🔣️.json
+@@ -1,4 +1,5 @@
+ {
+   "dialect": "semio.schema-twins.dialect/v1",
+-  "projection": "off"
++  "projection": "off",
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🧬️twin-dialect/🔣️.json
+index 8439277c5ab3c79d0db8c1c1bd11495e0eede929..57a7726342ae887c5208660157b586a7e824a9bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🧬️twin-dialect/🔣️.json
+@@ -1,4 +1,5 @@
+ {
+   "dialect": "semio.schema-twins.dialect/v1",
+-  "projection": "off"
++  "projection": "off",
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🧬️twin-dialect/🔣️.json
+index 8439277c5ab3c79d0db8c1c1bd11495e0eede929..57a7726342ae887c5208660157b586a7e824a9bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🧬️twin-dialect/🔣️.json
+@@ -1,4 +1,5 @@
+ {
+   "dialect": "semio.schema-twins.dialect/v1",
+-  "projection": "off"
++  "projection": "off",
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]}
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🧬️twin-dialect/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧬️twin-dialect/🔣️.json
+index 0b66df68ac0d8b3dd4c1ef1cd5ef25be665858d8..08ee38a9de34bd88a378466e4f9a805147704997 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧬️twin-dialect/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧬️twin-dialect/🔣️.json
+@@ -16,5 +16,6 @@
+     "🧬️mutations": { "emoji": "🧺️", "summary": "the mutation aggregate, branch for branch as `./🔣️.json` spells it" },
+     "📝️text": { "emoji": "📝️", "summary": "the serialized text form this facet's grammar and codec speak" }
+   },
++  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]},
+   "leaf": { "summary": "the leaf payload" }
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+index 0f4dcc5716959184dfbf7bd3833680ea4a00ea7d..e6eed4a53be806c2c16a44d3fda4b989a14f115f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+@@ -166,24 +166,17 @@ impl Grant {
+         stop:&(dyn Fn()->Option<Stop>+Sync),start:&dyn Fn()->io::Result<()>,
+     )->Result<(i32,bool),ExecuteError>{
+         let Some(mut class)=self.learning else {
++            let next=AtomicU64::new(0);
++            let holder=|pid|measured(observe,stop,&next,pid,&||{});
+             return match work {
+-                Work::Child(command)=>self.run_with_start(command,policy,observe,stop,start).map(|code|(code,false)),
+-                Work::Scope(body)=>self.run_scope(policy,observe,stop,body).map(|result|(scope_codes(result).0,false)),
++                Work::Child(command)=>self.run_with_start(command,policy,&holder,stop,start).map(|code|(code,false)),
++                Work::Scope(body)=>self.run_scope(policy,&holder,stop,body).map(|result|(scope_codes(result).0,false)),
+             };
+         };
+         let next=AtomicU64::new(u64::MAX);
+         let tainted=AtomicBool::new(class.initially_pressured);
+-        let since=|milliseconds:u64|milliseconds.saturating_add(1000);
+-        let holder=|pid|{
+-            let mut observed=observe(pid)?;
+-            if observed.now_ms>=next.load(Ordering::Relaxed) && stop().is_none(){
+-                next.store(since(observed.now_ms),Ordering::Relaxed);
+-                if pressure()!=Some(false){tainted.store(true,Ordering::Relaxed);}
+-                observed.footprint=semio_framework_capacity_ledger::FootprintSample::from_attempt(outcome::trees(&[pid.try_into().ok()?],semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?,&||stop().is_some()));
+-                if !observe(pid).is_some_and(|after|after.start_ms==observed.start_ms && after.boot_at_ms==observed.boot_at_ms){return None;}
+-            }
+-            Some(observed)
+-        };
++        let due=||if pressure()!=Some(false){tainted.store(true,Ordering::Relaxed);};
++        let holder=|pid|measured(observe,stop,&next,pid,&due);
+         let begin_sampling=||{
+             if let Some(owner)=observe(u64::from(std::process::id())) {
+                 next.store(owner.now_ms.saturating_add(250),Ordering::Relaxed);
+@@ -210,3 +203,16 @@ impl Grant {
+         Ok((code,applied))
+     }
+ }
++
++/// 📏️ One heartbeat sample of the holder `pid`: once `next` is due (then at most once a second) `due` runs and the holder's process tree is measured; a holder that changed identity meanwhile is no sample. Every run with a retained booking is measured, whether or not it teaches its class.
++/// @see ./🧪️tests/retained-measured.rs
++fn measured(observe:&(dyn Fn(u64)->Option<HolderSample>+Sync),stop:&(dyn Fn()->Option<Stop>+Sync),next:&AtomicU64,pid:u64,due:&dyn Fn())->Option<HolderSample>{
++    let mut observed=observe(pid)?;
++    if observed.now_ms>=next.load(Ordering::Relaxed) && stop().is_none(){
++        next.store(observed.now_ms.saturating_add(1000),Ordering::Relaxed);
++        due();
++        observed.footprint=semio_framework_capacity_ledger::FootprintSample::from_attempt(outcome::trees(&[pid.try_into().ok()?],semio_framework_capacity_schema::DOCUMENT["definitions"]["Protocol"]["const"]["footprintDeadlineMilliseconds"].as_u64()?,&||stop().is_some()));
++        if !observe(pid).is_some_and(|after|after.start_ms==observed.start_ms && after.boot_at_ms==observed.boot_at_ms){return None;}
++    }
++    Some(observed)
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/retained-measured.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/retained-measured.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..c55ec934b6af14d5a99e2a2e86f8a02da6152b8d
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/retained-measured.rs
+@@ -0,0 +1,53 @@
++//! 📏️ A retained run that teaches no class is still measured, so the ledger never has to treat it as unobserved.
++use super::*;
++
++const CHILD: &str = "SEMIO_TEST_RETAINED_MEASURED_CHILD";
++
++fn case() -> Value {
++    serde_json::from_str::<Value>(include_str!("../../../🧪️tests/🎟️booked-limit/🔣️.json")).unwrap()["measured"][0].clone()
++}
++
++#[test]
++fn command() {
++    let Some(marker)=std::env::var_os(CHILD) else { return; };
++    let case=case();
++    let held=std::hint::black_box(vec![1u8;(case["childMegabytes"].as_u64().unwrap()<<20) as usize]);
++    let id=std::env::var("SEMIO_HOST_CAPACITY_GRANT").unwrap();
++    let row=PathBuf::from(std::env::var_os("SEMIO_HOST_CAPACITY_DIRECTORY").unwrap()).join("grants").join(format!("{id}.json"));
++    let deadline=Instant::now()+Duration::from_secs(20);
++    loop {
++        let grant:Value=serde_json::from_slice(&fs::read(&row).unwrap()).unwrap();
++        assert_eq!(grant["retainReservation"],true);
++        if grant["observedMegabytes"].as_u64().is_some_and(|seen|seen>=case["observedAtLeastMegabytes"].as_u64().unwrap()) { break; }
++        assert!(Instant::now()<deadline,"never measured: {grant}");
++        std::thread::sleep(Duration::from_millis(100));
++    }
++    std::hint::black_box(&held);
++    fs::write(marker,id).unwrap();
++    std::process::exit(7);
++}
++
++#[test]
++fn retained_run_without_a_class_is_measured() {
++    let root=Scratch::new("retained-measured");
++    let (gate,policy)=setup();
++    let marker=root.0.join("child");
++    let argv=[std::env::current_exe().unwrap().into_os_string(),"--exact".into(),"tests::retained_measured::command".into()];
++    let prepared=prepare(&policy,&root.0,case()["bookedMegabytes"].as_u64().unwrap(),"batch",&argv);
++    let mut previous=Value::Null;
++    let mut sample=|| {
++        let sample=gate.sample_host(&previous,None,None,&clock,&|_,_|None,&||false)?;
++        previous=json!({"host":sample.host.clone(),"swappedOutMegabytes":sample.swapped_out_megabytes});
++        Some(sample)
++    };
++    let result=wait_owned(&root.0,&prepared,&gate,Ports {
++        session:None,sample:&mut sample,holder:&observe_holder,now:&clock,warden:&||Ok(None),cancelled:&||false,progress:&mut |_|{},
++        deadline:Some(Instant::now()+Duration::from_secs(8)),
++    }).unwrap();
++    let mut command=prepared.command();
++    command.env(CHILD,&marker);
++    let (status,_)=result.run_learning(&root.0,&gate,command,&gate.monitor().unwrap(),&observe_holder,&||Some(false),&||None,&||Ok(())).unwrap();
++    assert_eq!(status,7);
++    assert_eq!(fs::read_to_string(marker).unwrap(),"pending-1234");
++    assert!(root.0.join("grants").read_dir().unwrap().next().is_none());
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
+index 3fad2a5c01b34d5bad286e05a660c7252f9fdfd2..1aad782813f867993cb26489be04a93c39d36621 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/🦀️.rs
+@@ -221,6 +221,9 @@ mod policy_sized;
+ #[path = "quoted-ask.rs"]
+ mod quoted_ask;
+ 
++#[path = "retained-measured.rs"]
++mod retained_measured;
++
+ #[path = "stress.rs"]
+ mod stress;
+ 
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+index 07f112a4d7fd8b4217aded48baf63db3819ded90..27a6f4066d1bf62d52819a9a56aac4285c0caa8e 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/metadata.rs
+@@ -7,7 +7,7 @@ use semio_framework_job::{OriginalConstructionAdmission,OriginalSourceBinding,Or
+ use semio_framework_value::{RetainedCloneStep,RetainedWorkOutcome,RetainedWorkPoll,retained_clone::NativeAllocationIdentity};
+ use semio_framework_value::native_decoding::NativeSharedAdmission;
+ use semio_plugin_decl_emission::ViewLease;
+-use semio_plugin_job_receiving::original_steps::{begun,fixed,funded,receipt,receiver_close,receiving,receiving_primary,retired,retired_poll};
++use semio_plugin_job_receiving::original_steps::{begun,fixed,funded,receipt,receiver_close,receiving,receiving_primary,retired,retired_native,retired_poll};
+ use crate::{adopted,built,built_with,unbuilt};
+ 
+ pub(super) struct OriginalManifestMetadata{
+@@ -105,7 +105,7 @@ impl OriginalManifestMetadata{
+    if admission.terminal_is_empty(){self.admission.take();}
+    return Ok(false)
+   }
+-  if let Some(receiver)=self.receiver.as_mut(){if !receiver.terminal_is_empty(){let d=if receiver.is_closing(){receiver.close_demands(body)?}else{receiver.begin_close_demand()?};retired_poll(cx,d,|effect|receiver_close(receiver,body,effect))?;return Ok(false)}if paid(cx,size_of::<usize>())?{self.receiver.take();}return Ok(false)}
++  if let Some(receiver)=self.receiver.as_mut(){if !receiver.terminal_is_empty(){let d=if receiver.is_closing(){receiver.close_demands(body)?}else{receiver.begin_close_demand()?};retired_native(cx,d,|effect|receiver_close(receiver,body,effect))?;return Ok(false)}if paid(cx,size_of::<usize>())?{self.receiver.take();}return Ok(false)}
+   if !self.allocation.terminal_is_empty(){let d=self.allocation.close_demand()?;retired_poll(cx,d,|effect|self.allocation.close_step(effect))?;return Ok(false)}
+   if !self.retirement.is_empty(){let d=self.retirement.demands(body)?;retired_poll(cx,d,|effect|self.retirement.step_granted(body,effect))?;return Ok(false)}
+   macro_rules! close{($field:ident,$ty:ty)=>{if self.$field.is_some(){let d=self.retirement.next_owner_demands::<$ty>(true,&None,body)?;begun(cx,d,|effect|self.retirement.begin_granted(&mut self.$field,effect))?;return Ok(false)}}}close!(bytes,Vec<u8>);close!(parsed,DslValue);close!(source,RetainedCloneSource<DslValue>);close!(owned_view,ViewModel);close!(view,ViewLease);close!(actor,String);close!(meta,ActionMeta);unbuilt(cx,&mut self.construction)
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
+index 50ac286e6609781adb4cb2099e0a225b5268026b..fb72bc89966c65876e763c64f906e2582047022c 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🦀️.rs
+@@ -59,14 +59,16 @@ impl OriginalWorkFixture{
+   Ok(match step{PluginLifecycleStep::Progress(progress)=>InteractiveJobCloseStep::Pending{progress},PluginLifecycleStep::Complete(progress)=>InteractiveJobCloseStep::Complete{progress},PluginLifecycleStep::Blocked{..}|PluginLifecycleStep::AwaitingInput{..}=>InteractiveJobCloseStep::Blocked})
+  })}
+  /// ♻️ Retires an original fixture root through this caller's funded physical source.
+- pub fn retire_owned<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant){
++ pub fn retire_owned<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant){self.retire_through(value,grant,false)}
++ /// 🚪️ Drives one root retirement; `sourced` lends each uncontrolled step the turn's own Source, which residents born under a receiving turn require.
++ fn retire_through<T:semio_framework_value::retirement::RetireOwned>(&mut self,value:T,grant:RetainedCloneGrant,sourced:bool){
+   use semio_framework_value::ErasedSnapshotRetirement;
+   let mut owner=semio_framework_value::retirement::controlled::ControlledRetirement::retain(value);let mut last_fuel=0;let mut last_grant=grant;
+   for _ in 0..self.source_stock.maximum_items {
+    if owner.terminal_is_empty(){break}
+    self.turn(grant,|cx|{
+     last_fuel=cx.fuel_remaining();last_grant=cx.retained_grant();let body=cx.retained_grant().maximum_copy_bytes;let demand=owner.selected_demand(body)?;let birth=owner.requires_original_birth();let controlled=ErasedSnapshotRetirement::requires_original_control(&owner);
+-    if !birth&&!controlled{semio_framework_job::close_original_effect_step(cx,demand,|effect|owner.step(body,effect))?;return Ok(())}
++    if !birth&&!controlled{let advance=|effect:&mut RetainedAllocationEffect<'_>|owner.step(body,effect);if sourced{semio_framework_job::close_original_source_effect_step(cx,demand,advance)?;}else{semio_framework_job::close_original_effect_step(cx,demand,advance)?;}return Ok(())}
+     if cx.retirement_should_yield()||!cx.retained_work_can_enter(demand){return Ok(())}
+     let loan=cx.retained_grant();let Some((polled,_))=cx.with_original_source_effect(loan,|cx,effect|cx.with_native_retirement(|native|native.with_original_close(|original|Ok::<_,ValueError>(if birth{owner.step_original_birth(original,loan)}else{ErasedSnapshotRetirement::close_original_step(&mut owner,original,body,effect)}))))? else{return Ok(())};
+     let turn=match polled?{RetainedWorkPoll::Pending{work}=>RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work},RetainedWorkPoll::Complete(turn)=>turn};semio_framework_job::receive_original_retained_work(cx,turn)?;Ok(())
+@@ -75,7 +77,7 @@ impl OriginalWorkFixture{
+   assert!(owner.terminal_is_empty(),"finite original fixture source must fund root retirement: type={} demand={:?} work={:?} control={} birth={} grant={last_grant:?} fuel={last_fuel}",std::any::type_name::<T>(),owner.selected_demand(last_grant.maximum_copy_bytes),owner.next_computational_work(last_grant.maximum_copy_bytes),ErasedSnapshotRetirement::requires_original_control(&owner),owner.requires_original_birth());
+  }
+  /// ♻️ Retires the whole native receiver through its typed original-controlled retirement owner.
+- pub fn retire_receiver<I,T>(&mut self,owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{self.retire_owned(owner,grant)}
++ pub fn retire_receiver<I,T>(&mut self,owner:NativeReceivingOriginal<I,T>,grant:RetainedCloneGrant) where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{self.retire_through(owner,grant,true)}
+  /// 🛬️ Receives the caller's genuine original input with the same decoder, grants and funded cleanup.
+  pub fn receive_native<I,T>(&mut self,input:I,grant:RetainedCloneGrant)->T where I:semio_framework_value::retirement::RetireOwned+Sync,T:NativeReceive<I>{
+   self.try_receive_native(input,grant).unwrap_or_else(|failure|panic!("original native fixture receiving: {failure:?}"))
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs
+index f801798284bb9803fee43cb4a4be4a5bed3b2714..698c7ab918d6564c8918ea321d5a616c08f7e45b 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🦀️.rs
+@@ -20,3 +20,20 @@ fn original_native_fixture_array_receiving_matches_serde_rows(){
+ fn original_native_fixture_refuses_invalid_rows_and_closes_partial_owners(){
+     let fixture=fixture();for row in fixture["invalid"].as_array().unwrap(){let mut caller=OriginalWorkFixture::with_source(OperationId(996),Generation(17),policy(),||Some(1),u64::MAX,1<<24);let result=caller.try_receive_native::<DslValue,PersistentList<i64>>(native(row),policy());let error=match result{Ok(value)=>{caller.retire_owned(value,policy());panic!("invalid native fixture was accepted: {row}")},Err(error)=>error};assert!(error.receiving().is_some());caller.retire_owned(error,policy());let list:PersistentList<i64>=caller.receive_native(vec![7i64].to_value(),policy());assert_eq!(list.get(0),Some(&7));caller.retire_owned(list,policy());caller.finish();}
+ }
++
++#[test]
++fn original_native_fixture_closes_a_partly_received_record_after_every_early_turn(){
++    let fixture=fixture();let row=&fixture["record"];let turn=RetainedCloneGrant{maximum_items:64,maximum_copy_bytes:32768,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:4096};
++    let mut caller=OriginalWorkFixture::with_source(OperationId(997),Generation(17),policy(),||Some(1),u64::MAX,1<<24);
++    let actual:semio_framework::ViewModel=caller.try_receive_native(native(row),turn).unwrap();assert_eq!(actual,serde_json::from_value::<semio_framework::ViewModel>(row.clone()).unwrap());caller.retire_owned(actual,turn);caller.finish();
++    for prefix in 1..=fixture["recordPrefixTurns"].as_u64().unwrap(){
++        let mut caller=OriginalWorkFixture::with_source(OperationId(998),Generation(17),policy(),||Some(1),u64::MAX,1<<24);
++        let source=caller.admit_source(native(row),turn);let mut owner=NativeReceivingOriginal::<DslValue,semio_framework::ViewModel>::new(source);let mut quote=None;
++        for step in 0..prefix+4096{
++            if owner.output_ready()||step>=prefix&&!owner.advance_pending(){break}
++            let mut refused=None;caller.turn(turn,|cx|receive_scope(cx,&mut owner,&mut quote,&mut refused)).unwrap();assert!(refused.is_none(),"prefix {prefix}: {refused:?}");
++        }
++        assert!(!owner.advance_pending()||owner.output_ready(),"prefix {prefix} left an unsettled receiving action");
++        caller.retire_receiver(owner,turn);caller.finish();
++    }
++}
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json
+index 395d65f857067091fa54a055e734998c403325b3..cfd2d370b08d1f66c0e591d7aa60cc2080768873 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/👷️work/🧪️tests/🧫️fixtures/🔣️.json
+@@ -7,5 +7,7 @@
+   "maximumReleaseBytes":1073741824,
+   "maximumDepth":4096,
+   "valid":[[],[7],[0,2,4,6,8,10,12,14,16,18,20,22,24,26,28,30,32]],
+-  "invalid":[null,{},"array",["number"],[1.5]]
++  "invalid":[null,{},"array",["number"],[1.5]],
++  "record":{"activeModeId":"edit","activeToolId":"move","focusedWindowId":"main","locale":"de","terminology":"reuse"},
++  "recordPrefixTurns":128
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+index 396e0cd9cb2a19a0c12f29325e1dda9717a3f536..5b8f16ff4b579bbd39c20370cb8d7dfa41784685 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -153,6 +153,14 @@ pub fn install_flight(args: &[String]) -> Option<i32> {
+ /// 🛑️ Observes terminal cancellation in the internal graph verification reader.
+ pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
+ 
++/// 📣️ Writes diagnostic bytes straight to the terminal of this process.
++pub(crate) fn write_terminal_diagnostic_raw(bytes: &[u8]) -> std::io::Result<()> {
++    use std::io::Write;
++    let mut terminal = std::io::stderr().lock();
++    terminal.write_all(bytes)?;
++    terminal.flush()
++}
++
+ #[path = "🏃️script-runtime/🦀️.rs"]
+ pub mod script_runtime;
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..e4893688baabf8bec51bf5789c59fcaf2b0c0d41
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🔣️.json
+@@ -0,0 +1 @@
++{"root":"../../🦀️.rs","modules":["../../🏃️script-runtime/🦀️.rs"],"required":["write_terminal_diagnostic_raw"]}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..c04a4348255b498c6267e72ac087b0d71d66c459
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🧪️tests/🧭️root-names/🟦️.ts
+@@ -0,0 +1,16 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {readFileSync} from "node:fs";
++import law from "./🔣️.json" with {type:"json"};
++
++/** 🧭️ Every `super::` name a root module uses is declared by the crate root, so a lost root item fails without a native build.
++ * @see ../../🦀️.rs */
++const read=(path:string)=>readFileSync(new URL(path,import.meta.url),"utf8");
++test("every name the mounted modules take from the crate root is declared there, as the SQLite set difference states",()=>{
++ const root=read(law.root),used=[...new Set(law.modules.flatMap(path=>[...read(path).matchAll(/(?<!super::)\bsuper::([a-z_]\w*)/gu)].map(match=>match[1]!)))];
++ const declared=used.filter(name=>new RegExp(`\\b(?:fn|mod|struct|enum|const|static|type|trait|as)\\s+${name}\\b|\\buse\\s[^;\\n]*\\b${name}\\b`,"u").test(root));
++ using database=new Database(":memory:");
++ const missing=database.query("select value from json_each(?1) except select value from json_each(?2)").all(JSON.stringify(used),JSON.stringify(declared));
++ expect(missing).toEqual([]);
++ expect(law.required.filter(name=>!used.includes(name)||!declared.includes(name))).toEqual([]);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🟦️.ts
+index 39f37719b326f308e54cb4b01a86c4943077016d..b12b91aa49b6cfe3944b50787d77aee0f3e19df1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🟦️.ts
+@@ -14,6 +14,14 @@ export function protoPackage(id: string): string {
+ /** 🏷️ True when the schema keeps a record out of protobuf (`x-semio-formats` without `🛰️protobuf`). */
+ export const keptInProtobuf = (node: Node): boolean => !Array.isArray(node["x-semio-formats"]) || node["x-semio-formats"].includes("🛰️protobuf");
+ 
++const SCALAR_ARMS: Readonly<Record<string, string>> = { boolean: "bool flag", integer: "int64 integer", number: "double number", string: "string text" };
++
++/** 🔀️ The `oneof` arms of a property whose type lists several scalars, else `undefined`. */
++function scalarArms(member: Node): readonly string[] | undefined {
++  const kinds: string[] = Array.isArray(member.type) ? member.type.filter((kind: unknown) => kind !== "null") : [];
++  return kinds.length > 1 && kinds.every((kind) => Object.hasOwn(SCALAR_ARMS, kind)) ? kinds.map((kind) => SCALAR_ARMS[kind]!) : undefined;
++}
++
+ /** 🔢️ The protobuf scalar a nullable scalar property keeps instead of the framework's `bytes` carrier, or `undefined` when the property is no scalar. */
+ function nullableScalar(member: Node, module: SchemaModule, index: ReadonlyMap<string, SchemaModule>): string | undefined {
+   const kinds: unknown[] = Array.isArray(member.type) ? member.type : [member.type];
+@@ -74,19 +82,23 @@ function aggregateMessage(name: string, members: readonly { readonly variant: st
+ /** 🏛️ Puts the `@state` comment of each property above its field line and keeps a nullable scalar a scalar, when the message declares the properties in order. */
+ function withStates(message: string, node: Node, module: SchemaModule, index: ReadonlyMap<string, SchemaModule>): string {
+   const numbers = declaredNumbers(node, "x-semio-protobuf-field-numbers", Object.keys(node.properties ?? {}), FIELD_RANGES, false);
+-  const properties = Object.entries<Node>(node.properties ?? {}).map(([key, member]) => ({ key: snake(key), state: member["x-semio-state"], scalar: nullableScalar(member, module, index) }));
++  const properties = Object.entries<Node>(node.properties ?? {}).map(([key, member]) => ({ key: snake(key), state: member["x-semio-state"], scalar: nullableScalar(member, module, index), name: key, arms: scalarArms(member) }));
+   if (properties.length === 0) return message;
+   const tag = (key: string, line: string): string => (numbers === undefined ? line : line.replace(/ = \d+;$/u, ` = ${[...numbers].find(([name]) => snake(name) === key)![1]};`));
+-  return message
++  const choice = (name: string): string => `${/^message (\w+)/u.exec(message)![1]}${name[0]!.toUpperCase()}${name.slice(1)}`;
++  const fields = message
+     .split("\n")
+     .flatMap((line) => {
+       const field = /^ {2}(?:optional |repeated )?(?:map<[^>]+>|[A-Za-z0-9_.]+) ([a-z0-9_]+) = \d+;$/u.exec(line)?.[1];
+       const entry = field === undefined ? undefined : properties.find((property) => property.key === field);
+       if (entry === undefined) return [line];
+-      const typed = tag(entry.key, entry.scalar !== undefined && line.startsWith("  optional bytes ") ? line.replace("optional bytes", `optional ${entry.scalar}`) : line);
++      const carried = entry.arms !== undefined ? line.replace(/^( {2}(?:optional )?)[A-Za-z0-9_.]+ /u, `$1${choice(entry.name)} `) : entry.scalar !== undefined && line.startsWith("  optional bytes ") ? line.replace("optional bytes", `optional ${entry.scalar}`) : line;
++      const typed = tag(entry.key, carried);
+       return typeof entry.state === "string" ? [`  // @state ${entry.state}`, typed] : [typed];
+     })
+     .join("\n");
++  const choices = properties.flatMap((entry) => (entry.arms === undefined ? [] : [`message ${choice(entry.name)} {\n  oneof value {\n${entry.arms.map((arm, at) => `    ${arm} = ${at + 1};`).join("\n")}\n  }\n}`]));
++  return [fields, ...choices].join("\n");
+ }
+ 
+ /** 📝️ The generated protobuf text of one module. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🦀️.rs
+index 1510747563b6943c31800b64c95e9b4bd31e3b83..7f9774c8ac24df43530f0af0c1814656bc21fde9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🛰️protobuf/🦀️.rs
+@@ -74,6 +74,12 @@ fn nullable_scalar(member: &Json, module: &SchemaModule, index: &Index<'_>) -> O
+     }
+ }
+ 
++fn scalar_arms(member: &Json) -> Option<Vec<&'static str>> {
++    let kinds: Vec<&str> = member.get("type").and_then(Json::as_array)?.iter().filter_map(Json::as_str).filter(|kind| *kind != "null").collect();
++    let arms: Vec<&'static str> = kinds.iter().filter_map(|kind| match *kind { "boolean" => Some("bool flag"), "integer" => Some("int64 integer"), "number" => Some("double number"), "string" => Some("string text"), _ => None }).collect();
++    (kinds.len() > 1 && arms.len() == kinds.len()).then_some(arms)
++}
++
+ fn screaming(name: &str) -> String {
+     let mut out = String::new();
+     let mut pending = false;
+@@ -122,13 +128,15 @@ fn field_name(line: &str) -> Option<&str> {
+ fn with_states(message: &str, node: &Json, module: &SchemaModule, index: &Index<'_>) -> Result<String, Text> {
+     let names: Vec<String> = node.get("properties").and_then(Json::as_object).map(|map| map.keys().cloned().collect()).unwrap_or_default();
+     let numbers = declared_numbers(node, "x-semio-protobuf-field-numbers", &names, FIELD_RANGES, false)?;
+-    let properties: Vec<(String, Option<String>, Option<&'static str>)> = node.get("properties").and_then(Json::as_object).map(|map| map.iter().map(|(key, member)| (snake(key), member.get("x-semio-state").and_then(Json::as_str).map(str::to_owned), nullable_scalar(member, module, index))).collect()).unwrap_or_default();
++    let owner = message.strip_prefix("message ").and_then(|rest| rest.split_whitespace().next()).unwrap_or_default();
++    let properties: Vec<(String, Option<String>, Option<&'static str>, String, Option<Vec<&'static str>>)> = node.get("properties").and_then(Json::as_object).map(|map| map.iter().map(|(key, member)| { let mut letters = key.chars(); let choice = letters.next().map(|first| format!("{owner}{}{}", first.to_uppercase(), letters.as_str())).unwrap_or_default(); (snake(key), member.get("x-semio-state").and_then(Json::as_str).map(str::to_owned), nullable_scalar(member, module, index), choice, scalar_arms(member)) }).collect()).unwrap_or_default();
+     if properties.is_empty() { return Ok(message.to_owned()); }
+     let mut lines = Vec::new();
+     for line in message.split('\n') {
+         let entry = field_name(line).and_then(|field| properties.iter().find(|property| property.0 == field));
+-        let Some((_, state, scalar)) = entry else { lines.push(line.to_owned()); continue };
+-        let typed = match scalar { Some(scalar) if line.starts_with("  optional bytes ") => line.replacen("optional bytes", &format!("optional {scalar}"), 1), _ => line.to_owned() };
++        let Some((_, state, scalar, choice, arms)) = entry else { lines.push(line.to_owned()); continue };
++        let typed = match scalar {
++            _ if arms.is_some() => { let (label, value) = line.rsplit_once(" = ").unwrap_or((line, "")); let (head, field) = label.rsplit_once(' ').unwrap_or((label, "")); let optional = if head.trim_start().starts_with("optional ") { "optional " } else { "" }; format!("  {optional}{choice} {field} = {value}") } Some(scalar) if line.starts_with("  optional bytes ") => line.replacen("optional bytes", &format!("optional {scalar}"), 1), _ => line.to_owned() };
+         let typed = match numbers.as_ref().and_then(|entries| entries.iter().find(|entry| snake(&entry.0) == field_name(line).unwrap_or_default()).map(|entry| entry.1)) {
+             Some(number) => match typed.rfind(" = ") { Some(at) => format!("{} = {number};", &typed[..at]), None => typed },
+             None => typed,
+@@ -136,6 +144,9 @@ fn with_states(message: &str, node: &Json, module: &SchemaModule, index: &Index<
+         if let Some(state) = state { lines.push(format!("  // @state {state}")); }
+         lines.push(typed);
+     }
++    for (_, _, _, choice, arms) in &properties {
++        if let Some(arms) = arms { lines.push(format!("message {choice} {{\n  oneof value {{\n{}\n  }}\n}}", arms.iter().enumerate().map(|(at, arm)| format!("    {arm} = {};", at + 1)).collect::<Vec<_>>().join("\n"))); }
++    }
+     Ok(lines.join("\n"))
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️.ts
+index 9784235bca8e022d28bc410eb3f69419ea1b7add..af3a38688f8072c2b522a262dcffcb6c371ce3f7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️.ts
+@@ -39,8 +39,7 @@ const RENDERERS: Partial<Record<Language, (module: SchemaModule, index: Readonly
+ };
+ 
+ /** 🗺️ Every twin the schemas under `scope` produce, for the languages asked. */
+-export function planTwins(scope: string, languages: readonly Facet[]): TwinPlan[] {
+-  const modules = loadModules(scope);
++export function planTwins(scope: string, languages: readonly Facet[], modules: readonly SchemaModule[] = loadModules(scope)): TwinPlan[] {
+   const index = indexModules(modules);
+   const plans: TwinPlan[] = [];
+   for (const module of modules) {
+@@ -58,6 +57,15 @@ export function planTwins(scope: string, languages: readonly Facet[]): TwinPlan[
+   return plans;
+ }
+ 
++/** 🕳️ The twins a family requires that do not exist, so that a missing file fails instead of dropping out of the comparison; a family that is not projected is held to it too. */
++export function missingTwins(modules: readonly SchemaModule[], languages: readonly Facet[]): string[] {
++  return modules.flatMap((module) => {
++    const required = dialectOf(module)?.required;
++    if (required === undefined || !module.dir.split(sep).join("/").endsWith(`/${required.under}`)) return [];
++    return required.modules.flatMap((facet) => required.twins.filter((language) => languages.includes(language)).map((language) => join(module.dir, facet, TWIN_FILE[language])).filter((path) => !existsSync(path)));
++  });
++}
++
+ /** 🦀️ The leaf `🦀️.rs` files with their payload struct regenerated from the payload schema. */
+ function planLeafStructs(modules: readonly SchemaModule[], index: ReadonlyMap<string, SchemaModule>): TwinPlan[] {
+   const plans: TwinPlan[] = [];
+@@ -200,11 +208,13 @@ export function parseTwinArguments(root: string, argv: readonly string[]): { rea
+ /** ▶️ Runs `generate` or `check` over the plans. Ctrl-C cancels between twins through `signal`; `progress` hears every twin done. */
+ export function runTwins(root: string, argv: readonly string[], signal?: AbortSignal, progress?: (done: number, total: number) => void): TwinReport {
+   const options = parseTwinArguments(root, argv);
+-  const plans = planTwins(options.scope, options.languages);
++  const modules = loadModules(options.scope);
++  const plans = planTwins(options.scope, options.languages, modules);
+   const counts: Record<Equivalence, number> = { identical: 0, style: 0, drift: 0 };
+   const byLanguage: Record<string, Record<Equivalence, number>> = {};
+   const drifted: string[] = [];
+-  const problems: string[] = [];
++  const problems: string[] = missingTwins(modules, options.languages).map((path) => `${portable(root, path)}: the family requires this twin and it does not exist.`);
++  if (options.command === "check" && plans.length === 0) problems.push(`nothing under ${portable(root, options.scope) || "."} is compared: no schema there is projected.`);
+   const styled: string[] = [];
+   let written = 0;
+   for (const [done, plan] of plans.entries()) {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🟦️.ts
+index 455ff87c5bc261db0b14961d453c36fdf69efb7c..fef1598ef9e8fd480fbe2973d4c507dfe8cddf6b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🟦️.ts
+@@ -127,8 +127,12 @@ function shape(node: Node, scope: Scope, uses: Uses, context: string, named?: st
+   switch (types[0]) {
+     case "null":
+       return literal([null], uses, dialect);
+-    case "string":
+-      return { type: "string", read: typeof node.pattern === "string" ? `${wireOf(uses, dialect, "Pattern")}(${wireOf(uses, dialect, "String")}, ${JSON.stringify(node.pattern)})` : wireOf(uses, dialect, "String") };
++    case "string": {
++      const lengths = Object.fromEntries(["minLength", "maxLength"].filter((key) => typeof node[key] === "number").map((key) => [key, node[key]]));
++      const text = wireOf(uses, dialect, "String");
++      const sized = Object.keys(lengths).length > 0 ? `${wireOf(uses, dialect, "Length")}(${text}, ${JSON.stringify(lengths)})` : text;
++      return { type: "string", read: typeof node.pattern === "string" ? `${wireOf(uses, dialect, "Pattern")}(${sized}, ${JSON.stringify(node.pattern)})` : sized };
++    }
+     case "boolean":
+       return { type: "boolean", read: wireOf(uses, dialect, "Boolean") };
+     case "number":
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🦀️.rs
+index 60b0685f9f8c958ff57ec2c576ad2690b2158ca2..e996ba056b251a7eb6a0cdfdcda3f0931eef1003 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🟦️typescript/🦀️.rs
+@@ -134,7 +134,9 @@ fn shape(node: &Json, scope: Scope<'_, '_>, uses: &mut Uses, context: &str, name
+         "null" => Ok(literal(&[&Json::Null], uses, dialect)),
+         "string" => {
+             let reader = uses.wire(dialect.reader_name("String"));
+-            let read = match node.get("pattern") { Some(Json::Str(pattern)) => format!("{}({reader}, {})", uses.wire(dialect.reader_name("Pattern")), json::stringify(&Json::Str(pattern.clone()), None)), _ => reader };
++            let lengths = Json::object(["minLength", "maxLength"].iter().filter_map(|key| node.get(key).filter(|value| value.as_f64().is_some()).map(|value| ((*key).to_owned(), value.clone()))));
++            let sized = if lengths.as_object().is_some_and(|map| !map.is_empty()) { format!("{}({reader}, {})", uses.wire(dialect.reader_name("Length")), json::stringify(&lengths, None)) } else { reader };
++            let read = match node.get("pattern") { Some(Json::Str(pattern)) => format!("{}({sized}, {})", uses.wire(dialect.reader_name("Pattern")), json::stringify(&Json::Str(pattern.clone()), None)), _ => sized };
+             Ok(Shape { ty: "string".to_owned(), read })
+         }
+         "boolean" => Ok(Shape { ty: "boolean".to_owned(), read: uses.wire(dialect.reader_name("Boolean")) }),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🦀️.rs
+index e86a76189f2880b085a027ae638643b234437426..bf4f40695de467a82b0f2b26f10bdd4e2943c781 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🦀️.rs
+@@ -189,11 +189,26 @@ fn record_home(module: &SchemaModule, source: &mut dyn FnMut(&Path) -> Option<St
+     [Some(beside), above].into_iter().flatten().find(|path| source(path).is_some_and(|text| !is_foreign(&text)))
+ }
+ 
+-/// 🗺️ Every twin the schemas under `scope` produce, for the languages asked.
+-pub fn plan_twins(scope: &Path, languages: &[Facet], stopped: &dyn Fn() -> bool) -> Result<Vec<TwinPlan>, Failure> {
+-    let modules = load_modules(scope, stopped).map_err(Text::same)?;
++/// 🕳️ The twins a family requires that do not exist, so that a missing file fails instead of dropping out of the comparison; a family that is not projected is held to it too.
++pub fn missing_twins(modules: &[SchemaModule], languages: &[Facet]) -> Result<Vec<PathBuf>, Text> {
++    let mut dialects = Dialects::default();
++    let mut missing = Vec::new();
++    for module in modules {
++        let Some(dialect) = dialects.of(module).map_err(Text::same)? else { continue };
++        let Some(required) = &dialect.required else { continue };
++        if !module.dir_text().ends_with(&format!("/{}", required.under)) { continue; }
++        for facet in &required.modules {
++            let dir = if facet == "." { module.dir.clone() } else { module.dir.join(facet) };
++            missing.extend(required.twins.iter().filter(|language| languages.contains(language)).map(|language| dir.join(language.file())).filter(|path| !path.exists()));
++        }
++    }
++    Ok(missing)
++}
++
++/// 🗺️ Every twin the schema `modules` produce, for the languages asked.
++pub fn plan_twins(modules: &[SchemaModule], languages: &[Facet], stopped: &dyn Fn() -> bool) -> Result<Vec<TwinPlan>, Failure> {
+     if stopped() { return Err(Failure::Cancelled); }
+-    let mut planner = Planner { modules: &modules, index: Index::new(&modules), dialects: Dialects::default(), owned: vec![None; modules.len()], stopped };
++    let mut planner = Planner { modules, index: Index::new(modules), dialects: Dialects::default(), owned: vec![None; modules.len()], stopped };
+     let mut plans = planner.plan_modules(languages)?;
+     if languages.contains(&Facet::Rust) {
+         plans.extend(planner.plan_leaf_structs()?);
+@@ -314,8 +329,17 @@ fn slot(state: Equivalence) -> usize { match state { Equivalence::Identical => 0
+ 
+ /// ▶️ Runs `generate` or `check` over the plans; `stopped` cancels between twins and `progress` hears every twin done.
+ pub fn run_twins(root: &Path, options: &Options, stopped: &dyn Fn() -> bool, progress: &mut dyn FnMut(usize, usize)) -> Result<TwinReport, Failure> {
+-    let plans = plan_twins(&options.scope, &options.languages, stopped)?;
++    let modules = load_modules(&options.scope, stopped).map_err(Text::same)?;
++    let plans = plan_twins(&modules, &options.languages, stopped)?;
+     let mut report = TwinReport::default();
++    for path in missing_twins(&modules, &options.languages)? {
++        let shown = portable(root, &path);
++        report.problems.push(Text::new(format!("{shown}: the family requires this twin and it does not exist."), format!("{shown}: die Familie verlangt diesen Zwilling und er fehlt.")));
++    }
++    if options.command == "check" && plans.is_empty() {
++        let shown = Some(portable(root, &options.scope)).filter(|path| !path.is_empty()).unwrap_or_else(|| ".".to_owned());
++        report.problems.push(Text::new(format!("nothing under {shown} is compared: no schema there is projected."), format!("unter {shown} wird nichts verglichen: kein Schema dort wird projiziert.")));
++    }
+     for (done, plan) in plans.iter().enumerate() {
+         if stopped() { return Err(Failure::Cancelled); }
+         progress(done, plans.len());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🧫️fixtures/🧬️twin-vectors/📼️cases.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🧫️fixtures/🧬️twin-vectors/📼️cases.json
+index 461bf8fb322ac1e005d9548fa538a6ef9a67d819..bc7a91635abf640362b7d9a41decb6cae45d31b3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🧫️fixtures/🧬️twin-vectors/📼️cases.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🧫️fixtures/🧬️twin-vectors/📼️cases.json
+@@ -11,13 +11,16 @@
+ {"name":"proto-graphql-aggregate-states","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"pub struct Other;\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\",\n      \"x-semio-state\": \"persisted\"\n    },\n    \"opt\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ],\n      \"minimum\": 0,\n      \"x-semio-state\": \"ephemeral\"\n    },\n    \"$schema\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️mutations/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/mutations/artifact.json\",\n  \"title\": \"Mutation\",\n  \"oneOf\": [\n    {\n      \"$ref\": \"https://x.test/s/fam/add/artifact.json\"\n    }\n  ]\n}\n","fam/🧬️mutations/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/🧬️schema/🔗️.graphql":"stale\n"},"steps":[{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=3 style=0 drift=5\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   protobuf: identical=0 style=0 drift=2\n[schema twins]   graphql: identical=0 style=0 drift=2\n[schema twins]   rust: identical=1 style=0 drift=0\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireInteger,wireLiteral,wireNullable,wireObject,wireOptional,wireRange,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🛰️.proto\n    committed: stale | generated: message AddThingPayload{string mutation=1;string name=2;optional uint64 opt=3;}\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🔗️.graphql\n    committed: stale | generated: type AddThingPayload{mutation:String! name:String! opt:Int}\n[schema twins] drift fam/🧬️mutations/🧬️schema/🛰️.proto\n    committed: stale | generated: message AddThingPayload{string name=1;optional uint64 opt=2;}\n[schema twins] drift fam/🧬️mutations/🧬️schema/🔗️.graphql\n    committed: stale | generated: type AddThingPayload{name:String! opt:Int}\n"},{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=3 style=0 drift=5 written=5\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   protobuf: identical=0 style=0 drift=2\n[schema twins]   graphql: identical=0 style=0 drift=2\n[schema twins]   rust: identical=1 style=0 drift=0\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🔗️.graphql\n[schema twins] drift fam/🧬️mutations/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/🧬️schema/🔗️.graphql\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=8 style=0 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   protobuf: identical=2 style=0 drift=0\n[schema twins]   graphql: identical=2 style=0 drift=0\n[schema twins]   rust: identical=1 style=0 drift=0\n"}],"tree":{"fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"pub struct Other;\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"type AddThingPayload {\n  mutation: String!\n  name: String!\n  opt: Int\n}\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\",\n      \"x-semio-state\": \"persisted\"\n    },\n    \"opt\": {\n      \"type\": [\n        \"integer\",\n        \"null\"\n      ],\n      \"minimum\": 0,\n      \"x-semio-state\": \"ephemeral\"\n    },\n    \"$schema\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.add;\nmessage AddThingPayload {\n  string mutation = 1;\n  // @state persisted\n  string name = 2;\n  // @state ephemeral\n  optional uint64 opt = 3;\n}\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"/** ➕️ `AddThing` wire twin: the leaf payload `AddThingPayload`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireInteger, wireLiteral, wireNullable, wireObject, wireOptional, wireRange, wireRequired, wireString } from \"@x/contract\";\n\nexport interface AddThingPayload {\n  mutation: \"add\";\n  /** @state persisted */\n  name: string;\n  /** @state ephemeral */\n  opt?: number | null;\n  \"$schema\"?: string;\n}\n\nexport const parseAddThingPayload: WireReader<AddThingPayload> = wireObject<AddThingPayload>({ mutation: wireRequired(wireLiteral(\"add\")), name: wireRequired(wireString), opt: wireOptional(wireNullable(wireRange(wireInteger, {\"minimum\":0}))), \"$schema\": wireOptional(wireString) }, false);\n","fam/🧬️mutations/🧬️schema/🔗️.graphql":"union Mutation = AddThingPayload\ntype AddThingPayload {\n  name: String!\n  opt: Int\n}\n","fam/🧬️mutations/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/mutations/artifact.json\",\n  \"title\": \"Mutation\",\n  \"oneOf\": [\n    {\n      \"$ref\": \"https://x.test/s/fam/add/artifact.json\"\n    }\n  ]\n}\n","fam/🧬️mutations/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.mutations;\nmessage Mutation {\n  oneof kind {\n    AddThingPayload add_thing_payload = 1;\n  }\n}\nmessage AddThingPayload {\n  // @state persisted\n  string name = 1;\n  // @state ephemeral\n  optional uint64 opt = 2;\n}\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+ {"name":"rust-leaf","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"use x;\n\n#[derive(Old)]\npub struct AddThingPayload {\n    pub stale: bool,\n}\n\nimpl AddThingPayload { fn f() {} }\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️mutations/two/🔣️.json":"{\n  \"semanticKind\": \"Two\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"two\"\n}\n","fam/🧬️mutations/two/🦀️.rs":"pub struct TwoPayload {\n    pub old: bool,\n}\n","fam/🧬️mutations/two/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/two/artifact.json\",\n  \"title\": \"TwoPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"a\",\n    \"b\",\n    \"c\",\n    \"d\",\n    \"ok\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"two\"\n    },\n    \"a\": {\n      \"type\": \"string\",\n      \"x-semio-rust\": {\n        \"doc\": [\n          \"Docs here\",\n          \"\",\n          \"more\"\n        ],\n        \"attributes\": [\n          \"#[serde(skip)]\"\n        ],\n        \"name\": \"renamed\",\n        \"type\": \"crate::Kind\"\n      }\n    },\n    \"b\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": \"number\"\n      }\n    },\n    \"c\": {\n      \"type\": \"object\",\n      \"additionalProperties\": {\n        \"type\": \"integer\",\n        \"minimum\": 0,\n        \"maximum\": 70000\n      }\n    },\n    \"d\": {\n      \"$ref\": \"#/$defs/Rec\"\n    },\n    \"fl\": {\n      \"type\": \"number\",\n      \"format\": \"float\"\n    },\n    \"big\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 5000000000\n    },\n    \"u\": {\n      \"type\": \"integer\",\n      \"minimum\": 0\n    },\n    \"ok\": {\n      \"type\": \"boolean\",\n      \"x-semio-state\": \"ephemeral\",\n      \"x-semio-dsl\": {\n        \"unit\": \"m\",\n        \"table\": true,\n        \"off\": false\n      }\n    },\n    \"ar\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": [\n          \"string\",\n          \"null\"\n        ]\n      }\n    }\n  },\n  \"$defs\": {\n    \"Rec\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"name\": \"Renamed\"\n      }\n    }\n  },\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Debug\"\n    ]\n  }\n}\n","fam/🧬️mutations/two/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/two/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/two/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️mutations/three/🔣️.json":"{\n  \"semanticKind\": \"Three\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"three\"\n}\n","fam/🧬️mutations/three/🦀️.rs":"pub struct ThreePayload {\n    pub kept: bool,\n}\n","fam/🧬️mutations/three/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/three/artifact.json\",\n  \"title\": \"ThreePayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"three\"\n    },\n    \"e\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  }\n}\n","fam/🧬️mutations/three/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/three/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/three/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️mutations/four/🔣️.json":"{\n  \"semanticKind\": \"Four\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"four\"\n}\n","fam/🧬️mutations/four/🦀️.rs":"// no struct here\n","fam/🧬️mutations/four/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/four/artifact.json\",\n  \"title\": \"FourPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"four\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200\n    }\n  }\n}\n","fam/🧬️mutations/four/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/four/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/four/🧬️schema/🔗️.graphql":"stale\n"},"steps":[{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=6 style=0 drift=14\n[schema twins]   json: identical=4 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=4\n[schema twins]   protobuf: identical=0 style=0 drift=4\n[schema twins]   graphql: identical=0 style=0 drift=4\n[schema twins]   rust: identical=2 style=0 drift=2\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireInteger,wireLiteral,wireObject,wireOptional,wireRange,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🛰️.proto\n    committed: stale | generated: message AddThingPayload{string mutation=1;string name=2;optional uint32 count=3;}\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🔗️.graphql\n    committed: stale | generated: type AddThingPayload{mutation:String! name:String! count:Int}\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireInteger,wireLiteral,wireObject,wireOptional,wireRange,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🛰️.proto\n    committed: stale | generated: message FourPayload{string mutation=1;string name=2;optional uint32 count=3;}\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🔗️.graphql\n    committed: stale | generated: type FourPayload{mutation:String! name:String! count:Int}\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireLiteral,wireObject,wireOptional,wireRequired}from \"@x/contract\"\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🛰️.proto\n    committed: stale | generated: message ThreePayload{string mutation=1;optional string e=2;}\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🔗️.graphql\n    committed: stale | generated: type ThreePayload{mutation:String! e:String}\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🟦️.ts\n    committed: stale | generated: import{type WireJson,type WireReader,wireArray,wireBoolean,wireInteger,wireJson,wireLiteral,wireMap,wireNullable,wireNumber,wireObject,wireOptional,wireRange,wireRef,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🛰️.proto\n    committed: stale | generated: message Rec{bytes value=1;}\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🔗️.graphql\n    committed: stale | generated: scalar JSON\n[schema twins] drift fam/🧬️mutations/add/🦀️.rs\n    committed: #[derive(Old)] pub struct AddThingPayload{pub stale:bool,} | generated: #[derive(Clone,Debug,PartialEq,dsl::MutationLeaf,value_derive::ToValue,value_derive::FromValue,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree,semio_framework_value::RetainedClone)] #[canonical_json(owner=semio_framework_pack_json)] #[cfg_attr(any(test,feature=\"test-suppo\n[schema twins] drift fam/🧬️mutations/two/🦀️.rs\n    committed: pub struct TwoPayload{pub old:bool,} | generated: #[derive(Clone,Debug)] #[canonical_json(owner=semio_framework_pack_json)] #[cfg_attr(any(test,feature=\"test-support\"),derive(serde::Serialize,serde::Deserialize))] #[cfg_attr(any(test,feature=\"test-support\"),serde(rename_all=\"camelCase\"))] #[mutation_leaf(contract=::protocol)] #[value(rename_all=\"ca\n"},{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=6 style=0 drift=14 written=14\n[schema twins]   json: identical=4 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=4\n[schema twins]   protobuf: identical=0 style=0 drift=4\n[schema twins]   graphql: identical=0 style=0 drift=4\n[schema twins]   rust: identical=2 style=0 drift=2\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🔗️.graphql\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/four/🧬️schema/🔗️.graphql\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/three/🧬️schema/🔗️.graphql\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/two/🧬️schema/🔗️.graphql\n[schema twins] drift fam/🧬️mutations/add/🦀️.rs\n[schema twins] drift fam/🧬️mutations/two/🦀️.rs\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=20 style=0 drift=0\n[schema twins]   json: identical=4 style=0 drift=0\n[schema twins]   typescript: identical=4 style=0 drift=0\n[schema twins]   protobuf: identical=4 style=0 drift=0\n[schema twins]   graphql: identical=4 style=0 drift=0\n[schema twins]   rust: identical=4 style=0 drift=0\n"},{"argv":["check","--under","fam","--only","rust"],"exit":0,"stdout":"[schema twins] check: identical=4 style=0 drift=0\n[schema twins]   rust: identical=4 style=0 drift=0\n"},{"argv":["generate","--under","fam","--only","rust"],"exit":0,"stdout":"[schema twins] generate: identical=4 style=0 drift=0 written=0\n[schema twins]   rust: identical=4 style=0 drift=0\n"},{"write":{"fam/🧬️mutations/two/🦀️.rs":"#[derive(Clone, Debug)]\n#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]\n#[canonical_json(owner = semio_framework_pack_json)]\n#[mutation_leaf(contract = ::protocol)]\n#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]\n#[value(rename_all = \"camelCase\")]\npub struct TwoPayload {\n    /// Docs here\n    ///\n    /// more\n    #[serde(skip)]\n    pub renamed: crate::Kind,\n    pub b: Option<Vec<f64>>,\n    pub c: BTreeMap<String, u32>,\n    pub d: Renamed,\n    pub fl: Option<f32>,\n    pub big: Option<u64>,\n    pub u: Option<usize>,\n    #[dsl(unit = \"m\", table)]\n    #[state(ephemeral)]\n    pub ok: bool,\n    pub ar: Option<Vec<Option<String>>>,\n}\n"}},{"argv":["check","--under","fam","--only","rust","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=3 style=1 drift=0\n[schema twins]   rust: identical=3 style=1 drift=0\n[schema twins] style fam/🧬️mutations/two/🦀️.rs\n"},{"argv":["check","--under","fam","--only","rust"],"exit":0,"stdout":"[schema twins] check: identical=3 style=1 drift=0\n[schema twins]   rust: identical=3 style=1 drift=0\n[schema twins] style fam/🧬️mutations/two/🦀️.rs\n"}],"tree":{"fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"use x;\n\n#[derive(Clone, Debug, PartialEq, dsl::MutationLeaf, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]\n#[canonical_json(owner = semio_framework_pack_json)]\n#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]\n#[mutation_leaf(contract = ::protocol)]\n#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]\n#[value(rename_all = \"camelCase\")]\npub struct AddThingPayload {\n    pub name: String,\n    pub count: Option<u8>,\n}\n\nimpl AddThingPayload { fn f() {} }\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"type AddThingPayload {\n  mutation: String!\n  name: String!\n  count: Int\n}\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.add;\nmessage AddThingPayload {\n  string mutation = 1;\n  string name = 2;\n  optional uint32 count = 3;\n}\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"/** ➕️ `AddThing` wire twin: the leaf payload `AddThingPayload`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireInteger, wireLiteral, wireObject, wireOptional, wireRange, wireRequired, wireString } from \"@x/contract\";\n\nexport interface AddThingPayload {\n  mutation: \"add\";\n  name: string;\n  count?: number;\n}\n\nexport const parseAddThingPayload: WireReader<AddThingPayload> = wireObject<AddThingPayload>({ mutation: wireRequired(wireLiteral(\"add\")), name: wireRequired(wireString), count: wireOptional(wireRange(wireInteger, {\"minimum\":0,\"maximum\":200})) }, false);\n","fam/🧬️mutations/four/🔣️.json":"{\n  \"semanticKind\": \"Four\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"four\"\n}\n","fam/🧬️mutations/four/🦀️.rs":"// no struct here\n","fam/🧬️mutations/four/🧬️schema/🔗️.graphql":"type FourPayload {\n  mutation: String!\n  name: String!\n  count: Int\n}\n","fam/🧬️mutations/four/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/four/artifact.json\",\n  \"title\": \"FourPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"four\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200\n    }\n  }\n}\n","fam/🧬️mutations/four/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.four;\nmessage FourPayload {\n  string mutation = 1;\n  string name = 2;\n  optional uint32 count = 3;\n}\n","fam/🧬️mutations/four/🧬️schema/🟦️.ts":"/** ➕️ `Four` wire twin: the leaf payload `FourPayload`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireInteger, wireLiteral, wireObject, wireOptional, wireRange, wireRequired, wireString } from \"@x/contract\";\n\nexport interface FourPayload {\n  mutation: \"four\";\n  name: string;\n  count?: number;\n}\n\nexport const parseFourPayload: WireReader<FourPayload> = wireObject<FourPayload>({ mutation: wireRequired(wireLiteral(\"four\")), name: wireRequired(wireString), count: wireOptional(wireRange(wireInteger, {\"minimum\":0,\"maximum\":200})) }, false);\n","fam/🧬️mutations/three/🔣️.json":"{\n  \"semanticKind\": \"Three\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"three\"\n}\n","fam/🧬️mutations/three/🦀️.rs":"pub struct ThreePayload {\n    pub kept: bool,\n}\n","fam/🧬️mutations/three/🧬️schema/🔗️.graphql":"type ThreePayload {\n  mutation: String!\n  e: String\n}\n","fam/🧬️mutations/three/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/three/artifact.json\",\n  \"title\": \"ThreePayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"three\"\n    },\n    \"e\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  }\n}\n","fam/🧬️mutations/three/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.three;\nmessage ThreePayload {\n  string mutation = 1;\n  optional string e = 2;\n}\n","fam/🧬️mutations/three/🧬️schema/🟦️.ts":"/** ➕️ `Three` wire twin: the leaf payload `ThreePayload`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireLiteral, wireObject, wireOptional, wireRequired } from \"@x/contract\";\n\nexport interface ThreePayload {\n  mutation: \"three\";\n  e?: \"x\";\n}\n\nexport const parseThreePayload: WireReader<ThreePayload> = wireObject<ThreePayload>({ mutation: wireRequired(wireLiteral(\"three\")), e: wireOptional(wireLiteral(\"x\")) }, false);\n","fam/🧬️mutations/two/🔣️.json":"{\n  \"semanticKind\": \"Two\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"two\"\n}\n","fam/🧬️mutations/two/🦀️.rs":"#[derive(Clone, Debug)]\n#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]\n#[canonical_json(owner = semio_framework_pack_json)]\n#[mutation_leaf(contract = ::protocol)]\n#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]\n#[value(rename_all = \"camelCase\")]\npub struct TwoPayload {\n    /// Docs here\n    ///\n    /// more\n    #[serde(skip)]\n    pub renamed: crate::Kind,\n    pub b: Option<Vec<f64>>,\n    pub c: BTreeMap<String, u32>,\n    pub d: Renamed,\n    pub fl: Option<f32>,\n    pub big: Option<u64>,\n    pub u: Option<usize>,\n    #[dsl(unit = \"m\", table)]\n    #[state(ephemeral)]\n    pub ok: bool,\n    pub ar: Option<Vec<Option<String>>>,\n}\n","fam/🧬️mutations/two/🧬️schema/🔗️.graphql":"scalar JSON\n\ntype TwoPayload {\n  mutation: String\n  a: String!\n  b: [Float!]\n  c: JSON!\n  d: Rec!\n  fl: Float\n  big: Int\n  u: Int\n  ok: Boolean!\n  ar: [String]\n}\nscalar Rec\n","fam/🧬️mutations/two/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/two/artifact.json\",\n  \"title\": \"TwoPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"a\",\n    \"b\",\n    \"c\",\n    \"d\",\n    \"ok\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"two\"\n    },\n    \"a\": {\n      \"type\": \"string\",\n      \"x-semio-rust\": {\n        \"doc\": [\n          \"Docs here\",\n          \"\",\n          \"more\"\n        ],\n        \"attributes\": [\n          \"#[serde(skip)]\"\n        ],\n        \"name\": \"renamed\",\n        \"type\": \"crate::Kind\"\n      }\n    },\n    \"b\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": \"number\"\n      }\n    },\n    \"c\": {\n      \"type\": \"object\",\n      \"additionalProperties\": {\n        \"type\": \"integer\",\n        \"minimum\": 0,\n        \"maximum\": 70000\n      }\n    },\n    \"d\": {\n      \"$ref\": \"#/$defs/Rec\"\n    },\n    \"fl\": {\n      \"type\": \"number\",\n      \"format\": \"float\"\n    },\n    \"big\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 5000000000\n    },\n    \"u\": {\n      \"type\": \"integer\",\n      \"minimum\": 0\n    },\n    \"ok\": {\n      \"type\": \"boolean\",\n      \"x-semio-state\": \"ephemeral\",\n      \"x-semio-dsl\": {\n        \"unit\": \"m\",\n        \"table\": true,\n        \"off\": false\n      }\n    },\n    \"ar\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": [\n          \"string\",\n          \"null\"\n        ]\n      }\n    }\n  },\n  \"$defs\": {\n    \"Rec\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"name\": \"Renamed\"\n      }\n    }\n  },\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Debug\"\n    ]\n  }\n}\n","fam/🧬️mutations/two/🧬️schema/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.two;\nmessage TwoPayload {\n  optional string mutation = 1;\n  string a = 2;\n  optional bytes b = 3;\n  map<string, uint32> c = 4;\n  Rec d = 5;\n  optional float fl = 6;\n  optional uint64 big = 7;\n  optional uint64 u = 8;\n  // @state ephemeral\n  bool ok = 9;\n  optional bytes ar = 10;\n}\nmessage Rec {\n  bytes value = 1;\n}\n","fam/🧬️mutations/two/🧬️schema/🟦️.ts":"/** ➕️ `Two` wire twin: the leaf payload `TwoPayload`, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireJson, type WireReader, wireArray, wireBoolean, wireInteger, wireJson, wireLiteral, wireMap, wireNullable, wireNumber, wireObject, wireOptional, wireRange, wireRef, wireRequired, wireString } from \"@x/contract\";\n\nexport interface TwoPayload {\n  mutation?: \"two\";\n  a: string;\n  b?: number[] | null;\n  c: { [key: string]: number };\n  d: Rec;\n  fl?: number;\n  big?: number;\n  u?: number;\n  /** @state ephemeral */\n  ok: boolean;\n  ar?: (string | null)[];\n}\n\nexport type Rec = { [key: string]: WireJson };\n\nexport const parseTwoPayload: WireReader<TwoPayload> = wireObject<TwoPayload>({ mutation: wireOptional(wireLiteral(\"two\")), a: wireRequired(wireString), b: wireOptional(wireNullable(wireArray(wireNumber))), c: wireRequired(wireMap(wireRange(wireInteger, {\"minimum\":0,\"maximum\":70000}))), d: wireRequired(wireRef(() => parseRec)), fl: wireOptional(wireNumber), big: wireOptional(wireRange(wireInteger, {\"minimum\":0,\"maximum\":5000000000})), u: wireOptional(wireRange(wireInteger, {\"minimum\":0})), ok: wireRequired(wireBoolean), ar: wireOptional(wireArray(wireNullable(wireString))) }, false);\nexport const parseRec: WireReader<Rec> = wireMap(wireJson);\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+ {"name":"rust-records","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/r/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/r/artifact.json\",\n  \"title\": \"RecRoot\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Debug\"\n    ],\n    \"doc\": [\n      \"The root\",\n      \"second\"\n    ],\n    \"attributes\": [\n      \"#[serde(deny_unknown_fields)]\"\n    ],\n    \"artifactSchema\": \"https://x.test/r\"\n  },\n  \"x-semio-dsl\": {\n    \"keyword\": \"root\",\n    \"layout\": \"block\"\n  },\n  \"required\": [\n    \"a\"\n  ],\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\",\n      \"x-semio-rust\": {\n        \"doc\": [\n          \"Field doc\"\n        ],\n        \"name\": \"alpha\"\n      }\n    },\n    \"b\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"$ref\": \"#/$defs/Row\"\n      }\n    },\n    \"c\": {\n      \"type\": \"integer\",\n      \"x-semio-state\": \"persisted\",\n      \"x-semio-dsl\": {\n        \"statements\": \"yes\"\n      }\n    }\n  },\n  \"$defs\": {\n    \"Row\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ]\n      },\n      \"required\": [\n        \"id\"\n      ],\n      \"properties\": {\n        \"id\": {\n          \"type\": \"string\"\n        },\n        \"n\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\",\n              \"minimum\": 0,\n              \"maximum\": 9\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        }\n      }\n    },\n    \"Moved\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ],\n        \"file\": \"🧱️rows/🦀️.rs\"\n      },\n      \"properties\": {\n        \"m\": {\n          \"type\": \"boolean\"\n        }\n      }\n    },\n    \"Plain\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"z\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/r/🟦️.ts":"stale\n","fam/🧬️schema/r/🦀️.rs":"pub struct Before;\n\n#[derive(Stale)]\npub struct Row {\n    pub old: bool,\n}\n\nimpl Row {}\n","fam/🧬️schema/r/🧱️rows/🦀️.rs":"// rows\npub struct Keep;\n","fam/🧬️schema/📸️snapshot/s/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/s/artifact.json\",\n  \"title\": \"SnapRoot\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Default\"\n    ]\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/📸️snapshot/s/🦀️.rs":"stale\n","fam/🧬️schema/bad/escape/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/e/artifact.json\",\n  \"title\": \"Esc\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ],\n    \"file\": \"../🦀️.rs\"\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/bad/escape/🦀️.rs":"stale\n","fam/🧬️schema/bad/untyped/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/u/artifact.json\",\n  \"title\": \"Untyped\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ]\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/bad/untyped/🦀️.rs":"stale\n","fam/🧬️schema/bad/missing/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/m/artifact.json\",\n  \"title\": \"Missing\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ],\n    \"file\": \"nowhere/🦀️.rs\"\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/bad/missing/🦀️.rs":"stale\n"},"steps":[{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=9 style=0 drift=3\n[schema twins]   json: identical=5 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   rust: identical=4 style=0 drift=2\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/escape/🔣️.json: invalid Rust record file for root.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/missing/🔣️.json: Rust record file for root is missing or owned elsewhere.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/untyped/🔣️.json Untyped.a has no derivable Rust type (an inline enum or an unresolved reference): state it with \"x-semio-rust\": { \"type\": \"<Rust type>\" }.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/📸️snapshot/s/🔣️.json: snapshot record SnapRoot derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).\n[schema twins] drift fam/🧬️schema/r/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireArray,wireBoolean,wireInteger,wireNullable,wireObject,wireOptional,wireRange,wireRef,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️schema/r/🦀️.rs\n    committed: #[derive(Stale)] pub struct Row{pub old:bool,} | generated: #[derive(Clone)] pub struct Row{pub id:String,pub n:Option<u8>,}\n[schema twins] drift fam/🧬️schema/r/🧱️rows/🦀️.rs\n    committed:  | generated: #[derive(Clone)] pub struct Moved{pub m:Option<bool>,}\n"},{"argv":["generate","--under","fam"],"exit":1,"stdout":"[schema twins] generate: identical=9 style=0 drift=3 written=3\n[schema twins]   json: identical=5 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   rust: identical=4 style=0 drift=2\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/escape/🔣️.json: invalid Rust record file for root.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/missing/🔣️.json: Rust record file for root is missing or owned elsewhere.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/untyped/🔣️.json Untyped.a has no derivable Rust type (an inline enum or an unresolved reference): state it with \"x-semio-rust\": { \"type\": \"<Rust type>\" }.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/📸️snapshot/s/🔣️.json: snapshot record SnapRoot derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).\n[schema twins] drift fam/🧬️schema/r/🟦️.ts\n[schema twins] drift fam/🧬️schema/r/🦀️.rs\n[schema twins] drift fam/🧬️schema/r/🧱️rows/🦀️.rs\n"},{"argv":["check","--under","fam","--strict"],"exit":1,"stdout":"[schema twins] check: identical=12 style=0 drift=0\n[schema twins]   json: identical=5 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   rust: identical=6 style=0 drift=0\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/escape/🔣️.json: invalid Rust record file for root.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/missing/🔣️.json: Rust record file for root is missing or owned elsewhere.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/untyped/🔣️.json Untyped.a has no derivable Rust type (an inline enum or an unresolved reference): state it with \"x-semio-rust\": { \"type\": \"<Rust type>\" }.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/📸️snapshot/s/🔣️.json: snapshot record SnapRoot derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).\n"},{"argv":["check","--under","fam","--strict"],"exit":1,"stdout":"[schema twins] check: identical=12 style=0 drift=0\n[schema twins]   json: identical=5 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   rust: identical=6 style=0 drift=0\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/escape/🔣️.json: invalid Rust record file for root.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/missing/🔣️.json: Rust record file for root is missing or owned elsewhere.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/bad/untyped/🔣️.json Untyped.a has no derivable Rust type (an inline enum or an unresolved reference): state it with \"x-semio-rust\": { \"type\": \"<Rust type>\" }.\n[schema twins] problem [schema twins] <root>/fam/🧬️schema/📸️snapshot/s/🔣️.json: snapshot record SnapRoot derives Default; snapshot entities are constructed explicitly (NO-DEFAULTS).\n"}],"tree":{"fam/🧬️schema/bad/escape/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/e/artifact.json\",\n  \"title\": \"Esc\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ],\n    \"file\": \"../🦀️.rs\"\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/bad/escape/🦀️.rs":"stale\n","fam/🧬️schema/bad/missing/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/m/artifact.json\",\n  \"title\": \"Missing\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ],\n    \"file\": \"nowhere/🦀️.rs\"\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/bad/missing/🦀️.rs":"stale\n","fam/🧬️schema/bad/untyped/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/u/artifact.json\",\n  \"title\": \"Untyped\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\"\n    ]\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/bad/untyped/🦀️.rs":"stale\n","fam/🧬️schema/r/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/r/artifact.json\",\n  \"title\": \"RecRoot\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Debug\"\n    ],\n    \"doc\": [\n      \"The root\",\n      \"second\"\n    ],\n    \"attributes\": [\n      \"#[serde(deny_unknown_fields)]\"\n    ],\n    \"artifactSchema\": \"https://x.test/r\"\n  },\n  \"x-semio-dsl\": {\n    \"keyword\": \"root\",\n    \"layout\": \"block\"\n  },\n  \"required\": [\n    \"a\"\n  ],\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\",\n      \"x-semio-rust\": {\n        \"doc\": [\n          \"Field doc\"\n        ],\n        \"name\": \"alpha\"\n      }\n    },\n    \"b\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"$ref\": \"#/$defs/Row\"\n      }\n    },\n    \"c\": {\n      \"type\": \"integer\",\n      \"x-semio-state\": \"persisted\",\n      \"x-semio-dsl\": {\n        \"statements\": \"yes\"\n      }\n    }\n  },\n  \"$defs\": {\n    \"Row\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ]\n      },\n      \"required\": [\n        \"id\"\n      ],\n      \"properties\": {\n        \"id\": {\n          \"type\": \"string\"\n        },\n        \"n\": {\n          \"anyOf\": [\n            {\n              \"type\": \"integer\",\n              \"minimum\": 0,\n              \"maximum\": 9\n            },\n            {\n              \"type\": \"null\"\n            }\n          ]\n        }\n      }\n    },\n    \"Moved\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ],\n        \"file\": \"🧱️rows/🦀️.rs\"\n      },\n      \"properties\": {\n        \"m\": {\n          \"type\": \"boolean\"\n        }\n      }\n    },\n    \"Plain\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"z\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/r/🟦️.ts":"/**  `RecRoot` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireArray, wireBoolean, wireInteger, wireNullable, wireObject, wireOptional, wireRange, wireRef, wireRequired, wireString } from \"@x/contract\";\n\nexport interface RecRoot {\n  a: string;\n  b?: Row[];\n  /** @state persisted */\n  c?: number;\n}\n\nexport interface Row {\n  id: string;\n  n?: number | null;\n}\n\nexport interface Moved {\n  m?: boolean;\n}\n\nexport interface Plain {\n  z?: string;\n}\n\nexport const parseRecRoot: WireReader<RecRoot> = wireObject<RecRoot>({ a: wireRequired(wireString), b: wireOptional(wireArray(wireRef(() => parseRow))), c: wireOptional(wireInteger) }, false);\nexport const parseRow: WireReader<Row> = wireObject<Row>({ id: wireRequired(wireString), n: wireOptional(wireNullable(wireRange(wireInteger, {\"minimum\":0,\"maximum\":9}))) }, false);\nexport const parseMoved: WireReader<Moved> = wireObject<Moved>({ m: wireOptional(wireBoolean) }, false);\nexport const parsePlain: WireReader<Plain> = wireObject<Plain>({ z: wireOptional(wireString) }, false);\n","fam/🧬️schema/r/🦀️.rs":"pub struct Before;\n\n#[derive(Clone)]\npub struct Row {\n    pub id: String,\n    pub n: Option<u8>,\n}\n\nimpl Row {}\n\n/// The root\n/// second\n#[derive(Clone, Debug)]\n#[serde(deny_unknown_fields)]\n#[dsl(keyword = \"root\", layout = \"block\")]\n#[artifact_schema(id = \"https://x.test/r\")]\npub struct RecRoot {\n    /// Field doc\n    pub alpha: String,\n    pub b: Option<Vec<Row>>,\n    #[dsl(statements = \"yes\")]\n    #[state(persisted)]\n    pub c: Option<i64>,\n}\n","fam/🧬️schema/r/🧱️rows/🦀️.rs":"// rows\npub struct Keep;\n\n#[derive(Clone)]\npub struct Moved {\n    pub m: Option<bool>,\n}\n","fam/🧬️schema/📸️snapshot/s/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/s/artifact.json\",\n  \"title\": \"SnapRoot\",\n  \"type\": \"object\",\n  \"x-semio-rust\": {\n    \"derive\": [\n      \"Clone\",\n      \"Default\"\n    ]\n  },\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/📸️snapshot/s/🦀️.rs":"stale\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+-{"name":"owned-elsewhere","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🦀️.rs":"// 🤖️ Generated by surface-schema\n","fam/🎚️config/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🎚️config/c/🟦️.ts":"stale\n","fam/👥️presence/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/p/artifact.json\",\n  \"title\": \"P\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/👥️presence/🟦️.ts":"stale\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🟦️.ts":"stale\n","fam/🧬️schema/b/🛰️.proto":"//#region 🚪️Parsers\n","off/x/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/off/x/artifact.json\",\n  \"title\": \"X\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","off/x/🟦️.ts":"stale\n","off/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"projection\": \"off\"\n}\n","none/y/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/none/y/artifact.json\",\n  \"title\": \"Y\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","none/y/🟦️.ts":"stale\n","fam/not-a-schema/🔣️.json":"{\n  \"title\": \"no meta\"\n}\n","fam/broken/🔣️.json":"{ nope","fam/.hidden/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/node_modules/pkg/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n"},"steps":[{"argv":["check","--under",".","--strict"],"exit":0,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n"},{"argv":["generate","--under","."],"exit":0,"stdout":"[schema twins] generate: identical=0 style=0 drift=0 written=0\n"},{"argv":["check","--under",".","--strict"],"exit":0,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n"}],"tree":{"fam/.hidden/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/broken/🔣️.json":"{ nope","fam/node_modules/pkg/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/not-a-schema/🔣️.json":"{\n  \"title\": \"no meta\"\n}\n","fam/🎚️config/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🎚️config/c/🟦️.ts":"stale\n","fam/👥️presence/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/p/artifact.json\",\n  \"title\": \"P\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/👥️presence/🟦️.ts":"stale\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🦀️.rs":"// 🤖️ Generated by surface-schema\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🛰️.proto":"//#region 🚪️Parsers\n","fam/🧬️schema/b/🟦️.ts":"stale\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","none/y/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/none/y/artifact.json\",\n  \"title\": \"Y\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","none/y/🟦️.ts":"stale\n","off/x/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/off/x/artifact.json\",\n  \"title\": \"X\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","off/x/🟦️.ts":"stale\n","off/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"projection\": \"off\"\n}\n"}},
++{"name":"owned-elsewhere","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🦀️.rs":"// 🤖️ Generated by surface-schema\n","fam/🎚️config/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🎚️config/c/🟦️.ts":"stale\n","fam/👥️presence/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/p/artifact.json\",\n  \"title\": \"P\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/👥️presence/🟦️.ts":"stale\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🟦️.ts":"stale\n","fam/🧬️schema/b/🛰️.proto":"//#region 🚪️Parsers\n","off/x/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/off/x/artifact.json\",\n  \"title\": \"X\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","off/x/🟦️.ts":"stale\n","off/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"projection\": \"off\"\n}\n","none/y/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/none/y/artifact.json\",\n  \"title\": \"Y\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","none/y/🟦️.ts":"stale\n","fam/not-a-schema/🔣️.json":"{\n  \"title\": \"no meta\"\n}\n","fam/broken/🔣️.json":"{ nope","fam/.hidden/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/node_modules/pkg/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n"},"steps":[{"argv":["check","--under",".","--strict"],"exit":1,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n[schema twins] problem nothing under . is compared: no schema there is projected.\n"},{"argv":["generate","--under","."],"exit":0,"stdout":"[schema twins] generate: identical=0 style=0 drift=0 written=0\n"},{"argv":["check","--under",".","--strict"],"exit":1,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n[schema twins] problem nothing under . is compared: no schema there is projected.\n"}],"tree":{"fam/.hidden/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/broken/🔣️.json":"{ nope","fam/node_modules/pkg/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"properties\": {}\n}\n","fam/not-a-schema/🔣️.json":"{\n  \"title\": \"no meta\"\n}\n","fam/🎚️config/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🎚️config/c/🟦️.ts":"stale\n","fam/👥️presence/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/p/artifact.json\",\n  \"title\": \"P\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/👥️presence/🟦️.ts":"stale\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🦀️.rs":"// 🤖️ Generated by surface-schema\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🛰️.proto":"//#region 🚪️Parsers\n","fam/🧬️schema/b/🟦️.ts":"stale\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","none/y/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/none/y/artifact.json\",\n  \"title\": \"Y\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","none/y/🟦️.ts":"stale\n","off/x/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/off/x/artifact.json\",\n  \"title\": \"X\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","off/x/🟦️.ts":"stale\n","off/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"projection\": \"off\"\n}\n"}},
+ {"name":"styles","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"$id\":\"https://x.test/s/fam/a/artifact.json\",\"title\":\"A\",\"type\":\"object\",\"required\":[\"v\"],\"properties\":{\"v\":{\"type\":\"string\"},\"w\":{\"type\":\"integer\"},\"list\":{\"type\":[\"array\",\"null\"],\"items\":{\"type\":\"string\"}}},\"$defs\":{\"B\":{\"type\":\"object\",\"properties\":{\"x\":{\"type\":\"string\"}}}}}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🛰️.proto":"stale\n","fam/🧬️schema/a/🔗️.graphql":"stale\n","fam/🧬️schema/a/🦀️.rs":"#[derive(Clone)]\n#[cfg_attr(test, derive(Debug))]\nstruct Unrelated {}\n","fam/🧬️schema/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/c/🟦️.ts":"stale\n","fam/🧬️schema/c/🛰️.proto":"stale\n","fam/🧬️schema/c/🔗️.graphql":"stale\n"},"steps":[{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=1 style=1 drift=6 written=7\n[schema twins]   json: identical=1 style=1 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins]   protobuf: identical=0 style=0 drift=2\n[schema twins]   graphql: identical=0 style=0 drift=2\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] drift fam/🧬️schema/a/🔗️.graphql\n[schema twins] drift fam/🧬️schema/c/🟦️.ts\n[schema twins] drift fam/🧬️schema/c/🛰️.proto\n[schema twins] drift fam/🧬️schema/c/🔗️.graphql\n[schema twins] style fam/🧬️schema/a/🔣️.json\n"},{"write":{"fam/🧬️schema/a/🟦️.ts":"\nexport const parseB: WireReader<B> = wireObject<B>({ x: wireOptional(wireString) }, false);\nexport const parseA: WireReader<A> = wireObject<A>({ v: wireRequired(wireString), w: wireOptional(wireInteger), list: wireOptional(wireNullable(wireArray(wireString))) }, false);\n\n}\n  x?: string;\nexport interface B {\n\n}\n  list?: string[] | null;\n  w?: number;\n  v: string;\nexport interface A {\n\nimport { type WireReader, wireArray, wireInteger, wireNullable, wireObject, wireOptional, wireRequired, wireString } from \"@x/contract\";\n * @see ./🔣️.json */\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n/**  `A` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n// comment\n\n\n","fam/🧬️schema/a/🛰️.proto":"// leading comment\n\nB {\n  optional string x = 1;\n}\n\nmessage A {\n  string v = 1;\n  optional int64 w = 2;\n  optional bytes list = 3;\n}\nmessage syntax = \"proto3\";\npackage semio.s.fam.a;","fam/🧬️schema/a/🔗️.graphql":"# note\ntype A {\n\n  v: String!\n\n  w: Int\n\n  list: [String!]\n\n}\n\ntype B {\n\n  x: String\n\n}\n\n","fam/🧬️schema/c/🔣️.json":"{\n    \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n    \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n    \"title\": \"C\",\n    \"type\": \"object\",\n    \"properties\": {\n        \"v\": {\n            \"type\": \"string\"\n        }\n    }\n}\n"}},{"argv":["check","--under","fam"],"exit":1,"stdout":"[schema twins] check: identical=4 style=2 drift=2\n[schema twins]   json: identical=1 style=1 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=1\n[schema twins]   protobuf: identical=1 style=0 drift=1\n[schema twins]   graphql: identical=1 style=1 drift=0\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] style fam/🧬️schema/a/🔗️.graphql\n[schema twins] style fam/🧬️schema/c/🔣️.json\n"},{"argv":["check","--under","fam","--strict"],"exit":1,"stdout":"[schema twins] check: identical=4 style=2 drift=2\n[schema twins]   json: identical=1 style=1 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=1\n[schema twins]   protobuf: identical=1 style=0 drift=1\n[schema twins]   graphql: identical=1 style=1 drift=0\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] style fam/🧬️schema/a/🔗️.graphql\n[schema twins] style fam/🧬️schema/c/🔣️.json\n"},{"argv":["check","--under","fam","--strict","--explain","--only","typescript,protobuf,graphql"],"exit":1,"stdout":"[schema twins] check: identical=3 style=1 drift=2\n[schema twins]   typescript: identical=1 style=0 drift=1\n[schema twins]   protobuf: identical=1 style=0 drift=1\n[schema twins]   graphql: identical=1 style=1 drift=0\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n    committed: export const parseA:WireReader<A>=wireObject<A>({v:wireRequired(wireString),w:wireOptional(wireInteger),list:wireOptional(wireNullable(wireArray(wireString)))},false);}x?:string; | generated: export const parseA:WireReader<A>=wireObject<A>({v:wireRequired(wireString),w:wireOptional(wireInteger),list:wireOptional(wireNullable(wireArray(wireString)))},false);\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n    committed: B{optional string x=1;} | generated: message B{optional string x=1;}\n[schema twins] style fam/🧬️schema/a/🔗️.graphql\n"},{"argv":["generate","--under","fam","--only","json"],"exit":0,"stdout":"[schema twins] generate: identical=1 style=1 drift=0 written=1\n[schema twins]   json: identical=1 style=1 drift=0\n[schema twins] style fam/🧬️schema/c/🔣️.json\n"},{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=5 style=1 drift=2 written=3\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=1\n[schema twins]   protobuf: identical=1 style=0 drift=1\n[schema twins]   graphql: identical=1 style=1 drift=0\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] style fam/🧬️schema/a/🔗️.graphql\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=8 style=0 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=2 style=0 drift=0\n[schema twins]   protobuf: identical=2 style=0 drift=0\n[schema twins]   graphql: identical=2 style=0 drift=0\n"}],"tree":{"fam/🧬️schema/a/🔗️.graphql":"type A {\n  v: String!\n  w: Int\n  list: [String!]\n}\ntype B {\n  x: String\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"required\": [\n    \"v\"\n  ],\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    },\n    \"w\": {\n      \"type\": \"integer\"\n    },\n    \"list\": {\n      \"type\": [\n        \"array\",\n        \"null\"\n      ],\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"$defs\": {\n    \"B\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"x\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/a/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.a;\nmessage A {\n  string v = 1;\n  optional int64 w = 2;\n  optional bytes list = 3;\n}\nmessage B {\n  optional string x = 1;\n}\n","fam/🧬️schema/a/🟦️.ts":"/**  `A` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireArray, wireInteger, wireNullable, wireObject, wireOptional, wireRequired, wireString } from \"@x/contract\";\n\nexport interface A {\n  v: string;\n  w?: number;\n  list?: string[] | null;\n}\n\nexport interface B {\n  x?: string;\n}\n\nexport const parseA: WireReader<A> = wireObject<A>({ v: wireRequired(wireString), w: wireOptional(wireInteger), list: wireOptional(wireNullable(wireArray(wireString))) }, false);\nexport const parseB: WireReader<B> = wireObject<B>({ x: wireOptional(wireString) }, false);\n","fam/🧬️schema/a/🦀️.rs":"#[derive(Clone)]\n#[cfg_attr(test, derive(Debug))]\nstruct Unrelated {}\n","fam/🧬️schema/c/🔗️.graphql":"type C {\n  v: String\n}\n","fam/🧬️schema/c/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/c/artifact.json\",\n  \"title\": \"C\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/c/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.c;\nmessage C {\n  optional string v = 1;\n}\n","fam/🧬️schema/c/🟦️.ts":"/**  `C` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireObject, wireOptional, wireString } from \"@x/contract\";\n\nexport interface C {\n  v?: string;\n}\n\nexport const parseC: WireReader<C> = wireObject<C>({ v: wireOptional(wireString) }, false);\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+ {"name":"styles-ts-reorder","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    },\n    \"o\": {\n      \"$ref\": \"https://x.test/s/fam/b/artifact.json\"\n    }\n  },\n  \"$defs\": {\n    \"Z\": {\n      \"type\": \"string\"\n    },\n    \"Y\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🟦️.ts":"stale\n"},"steps":[{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=2 style=0 drift=2 written=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/b/🟦️.ts\n"},{"write":{"fam/🧬️schema/a/🟦️.ts":"/**  `A` wire twin:  , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, unusedName, wireNullable, wireObject, wireOptional, wireString } from \"@x/contract\";\nimport { type B, parseB } from \"../b/🟦️.ts\";\n  \nexport interface A {\n  v?:  string;\n  o?:  B;\n}\n  \nexport type Z = string;\n  \nexport type Y = string | null;\n  \nexport const parseA:  WireReader<A> = wireObject<A>({ v:  wireOptional(wireString), o:  wireOptional(parseB) }, false);\nexport const parseZ:  WireReader<Z> = wireString;\nexport const parseY:  WireReader<Y> = wireNullable(wireString);\n"}},{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=3 style=1 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=1 drift=0\n[schema twins] style fam/🧬️schema/a/🟦️.ts\n"},{"argv":["check","--under","fam"],"exit":0,"stdout":"[schema twins] check: identical=3 style=1 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=1 drift=0\n[schema twins] style fam/🧬️schema/a/🟦️.ts\n"}],"tree":{"fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    },\n    \"o\": {\n      \"$ref\": \"https://x.test/s/fam/b/artifact.json\"\n    }\n  },\n  \"$defs\": {\n    \"Z\": {\n      \"type\": \"string\"\n    },\n    \"Y\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"/**  `A` wire twin:  , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, unusedName, wireNullable, wireObject, wireOptional, wireString } from \"@x/contract\";\nimport { type B, parseB } from \"../b/🟦️.ts\";\n  \nexport interface A {\n  v?:  string;\n  o?:  B;\n}\n  \nexport type Z = string;\n  \nexport type Y = string | null;\n  \nexport const parseA:  WireReader<A> = wireObject<A>({ v:  wireOptional(wireString), o:  wireOptional(parseB) }, false);\nexport const parseZ:  WireReader<Z> = wireString;\nexport const parseY:  WireReader<Y> = wireNullable(wireString);\n","fam/🧬️schema/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/b/artifact.json\",\n  \"title\": \"B\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/b/🟦️.ts":"/**  `B` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireObject, wireOptional, wireString } from \"@x/contract\";\n\nexport interface B {\n  v?: string;\n}\n\nexport const parseB: WireReader<B> = wireObject<B>({ v: wireOptional(wireString) }, false);\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+ {"name":"args-errors","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n"},"steps":[{"argv":["bogus"],"exit":1,"stdout":"","error":"[schema twins] unknown command \"bogus\" (expected generate | check | annotate)."},{"argv":["check","--nope"],"exit":1,"stdout":"","error":"[schema twins] unknown argument \"--nope\"."},{"argv":["check","--under"],"exit":1,"stdout":"","error":"[schema twins] --under requires a value."},{"argv":["check","--under","--strict"],"exit":1,"stdout":"","error":"[schema twins] --under requires a value."},{"argv":["check","--only","cobol"],"exit":1,"stdout":"","error":"[schema twins] unknown language \"cobol\" (expected typescript | rust | protobuf | graphql | json)."},{"argv":["check","--only"],"exit":1,"stdout":"","error":"[schema twins] --only requires a value."},{"argv":["generate","--out"],"exit":1,"stdout":"","error":"[schema twins] --out requires a value."},{"argv":["check","--under","fam","extra","--explain"],"exit":1,"stdout":"[schema twins] check: identical=1 style=0 drift=1\n[schema twins]   json: identical=1 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireObject,wireOptional,wireString}from \"@x/contract\"\n"},{"argv":["check","--under","fam","--only","json,typescript","--strict"],"exit":1,"stdout":"[schema twins] check: identical=1 style=0 drift=1\n[schema twins]   json: identical=1 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n"},{"argv":["--under","fam"],"exit":1,"stdout":"","error":"[schema twins] unknown command \"--under\" (expected generate | check | annotate)."}],"tree":{"fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+ {"name":"out-dir","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🛰️.proto":"stale\n","fam/🧬️schema/a/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ab/artifact.json\",\n  \"title\": \"AB\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/b/🟦️.ts":"stale\n"},"steps":[{"argv":["generate","--under","fam","--out","scratch/dir"],"exit":0,"stdout":"[schema twins] generate: identical=2 style=0 drift=3 written=3\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins]   protobuf: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] drift fam/🧬️schema/a/b/🟦️.ts\n"},{"argv":["generate","--under","fam","--out","scratch/dir","--only","typescript"],"exit":0,"stdout":"[schema twins] generate: identical=0 style=0 drift=2 written=2\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/b/🟦️.ts\n"},{"argv":["check","--under","fam"],"exit":1,"stdout":"[schema twins] check: identical=2 style=0 drift=3\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins]   protobuf: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n[schema twins] drift fam/🧬️schema/a/b/🟦️.ts\n"},{"argv":["generate","--under","./fam/../fam/","--only","protobuf"],"exit":0,"stdout":"[schema twins] generate: identical=0 style=0 drift=1 written=1\n[schema twins]   protobuf: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n"},{"argv":["check","--under","fam","--strict"],"exit":1,"stdout":"[schema twins] check: identical=3 style=0 drift=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=2\n[schema twins]   protobuf: identical=1 style=0 drift=0\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/b/🟦️.ts\n"}],"tree":{"fam/🧬️schema/a/b/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ab/artifact.json\",\n  \"title\": \"AB\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/b/🟦️.ts":"stale\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"A\",\n  \"type\": \"object\",\n  \"properties\": {\n    \"v\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️schema/a/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.a;\nmessage A {\n  optional string v = 1;\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","scratch/dir/fam/🧬️schema/a/b/🟦️.ts":"/**  `AB` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireObject, wireOptional, wireString } from \"@x/contract\";\n\nexport interface AB {\n  v?: string;\n}\n\nexport const parseAB: WireReader<AB> = wireObject<AB>({ v: wireOptional(wireString) }, false);\n","scratch/dir/fam/🧬️schema/a/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.a;\nmessage A {\n  optional string v = 1;\n}\n","scratch/dir/fam/🧬️schema/a/🟦️.ts":"/**  `A` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireObject, wireOptional, wireString } from \"@x/contract\";\n\nexport interface A {\n  v?: string;\n}\n\nexport const parseA: WireReader<A> = wireObject<A>({ v: wireOptional(wireString) }, false);\n"}},
+ {"name":"annotate","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"pub struct AddThingPayload {\n    pub name: String,\n    pub count: u8,\n    pub odd_value: crate::Odd,\n}\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200\n    },\n    \"odd\": {\n      \"type\": \"string\"\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"stale\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️schema/r/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/r/artifact.json\",\n  \"title\": \"RecRoot\",\n  \"type\": \"object\",\n  \"required\": [\n    \"a\"\n  ],\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    },\n    \"bB\": {\n      \"type\": \"integer\",\n      \"minimum\": 0\n    },\n    \"c\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"d\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  },\n  \"$defs\": {\n    \"Row\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"id\"\n      ],\n      \"properties\": {\n        \"id\": {\n          \"type\": \"string\"\n        },\n        \"n\": {\n          \"type\": [\n            \"integer\",\n            \"null\"\n          ]\n        }\n      }\n    },\n    \"Gone\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"q\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"Pre\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ]\n      },\n      \"properties\": {\n        \"z\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/r/🦀️.rs":"/// Docs of rec\n#[derive(Clone, Debug)]\n#[serde(deny_unknown_fields)]\n#[dsl(keyword = \"rec\", table)]\npub struct RecRoot {\n    /// the a\n    #[state(persisted)]\n    pub a: String,\n    #[serde(skip)]\n    pub b_b: Option<usize>,\n    pub c: Option<Vec<String>>,\n    pub d: Kind,\n}\n\n#[derive(Clone)]\npub struct Row {\n    pub id: String,\n    pub n: Option<i64>,\n}\n\n#[derive(Clone)]\npub struct Pre {\n    pub z: String,\n}\n\npub struct Gone {\n    pub q: String,\n    pub extra: bool,\n}\n"},"steps":[{"argv":["annotate","--under","fam"],"exit":0,"stdout":"[schema twins] annotate: 2 schema files now carry the Rust annotations of their committed structs.\n"},{"argv":["annotate","--under","fam"],"exit":0,"stdout":"[schema twins] annotate: 0 schema files now carry the Rust annotations of their committed structs.\n"},{"argv":["check","--under","fam","--only","rust,json","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=2 style=0 drift=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   rust: identical=0 style=0 drift=2\n[schema twins] drift fam/🧬️mutations/add/🦀️.rs\n    committed: pub struct AddThingPayload{pub name:String,pub count:u8,pub odd_value:crate::Odd,} | generated: #[derive(Clone,Debug,PartialEq,dsl::MutationLeaf,value_derive::ToValue,value_derive::FromValue,semio_framework_value::RetireOwned,semio_framework_value::CanonicalJsonTree,semio_framework_value::RetainedClone)] #[canonical_json(owner=semio_framework_pack_json)] #[cfg_attr(any(test,feature=\"test-suppo\n[schema twins] drift fam/🧬️schema/r/🦀️.rs\n    committed: #[derive(Clone)] pub struct Pre{pub z:String,} | generated: #[derive(Clone)] pub struct Pre{pub z:Option<String>,}\n"},{"argv":["generate","--under","fam","--only","rust"],"exit":0,"stdout":"[schema twins] generate: identical=0 style=0 drift=2 written=2\n[schema twins]   rust: identical=0 style=0 drift=2\n[schema twins] drift fam/🧬️mutations/add/🦀️.rs\n[schema twins] drift fam/🧬️schema/r/🦀️.rs\n"},{"argv":["check","--under","fam","--strict"],"exit":1,"stdout":"[schema twins] check: identical=4 style=0 drift=3\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   protobuf: identical=0 style=0 drift=1\n[schema twins]   graphql: identical=0 style=0 drift=1\n[schema twins]   rust: identical=2 style=0 drift=0\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🟦️.ts\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🛰️.proto\n[schema twins] drift fam/🧬️mutations/add/🧬️schema/🔗️.graphql\n"}],"tree":{"fam/🧬️mutations/add/🔣️.json":"{\n  \"semanticKind\": \"AddThing\",\n  \"emoji\": \"➕️\",\n  \"aggregateVariant\": \"add\"\n}\n","fam/🧬️mutations/add/🦀️.rs":"#[derive(Clone, Debug, PartialEq, dsl::MutationLeaf, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]\n#[canonical_json(owner = semio_framework_pack_json)]\n#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]\n#[mutation_leaf(contract = ::protocol)]\n#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]\n#[value(rename_all = \"camelCase\")]\npub struct AddThingPayload {\n    pub name: String,\n    pub count: Option<u8>,\n    pub odd_value: Option<crate::Odd>,\n}\n","fam/🧬️mutations/add/🧬️schema/🔗️.graphql":"stale\n","fam/🧬️mutations/add/🧬️schema/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/add/artifact.json\",\n  \"title\": \"AddThingPayload\",\n  \"type\": \"object\",\n  \"required\": [\n    \"mutation\",\n    \"name\"\n  ],\n  \"properties\": {\n    \"mutation\": {\n      \"const\": \"add\"\n    },\n    \"name\": {\n      \"type\": \"string\"\n    },\n    \"count\": {\n      \"type\": \"integer\",\n      \"minimum\": 0,\n      \"maximum\": 200,\n      \"x-semio-rust\": {\n        \"type\": \"u8\"\n      }\n    },\n    \"odd\": {\n      \"type\": \"string\",\n      \"x-semio-rust\": {\n        \"name\": \"odd_value\",\n        \"type\": \"crate::Odd\"\n      }\n    }\n  }\n}\n","fam/🧬️mutations/add/🧬️schema/🛰️.proto":"stale\n","fam/🧬️mutations/add/🧬️schema/🟦️.ts":"stale\n","fam/🧬️schema/r/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/r/artifact.json\",\n  \"title\": \"RecRoot\",\n  \"type\": \"object\",\n  \"required\": [\n    \"a\"\n  ],\n  \"properties\": {\n    \"a\": {\n      \"type\": \"string\"\n    },\n    \"bB\": {\n      \"type\": \"integer\",\n      \"minimum\": 0\n    },\n    \"c\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"d\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"x\"\n      ]\n    }\n  },\n  \"$defs\": {\n    \"Row\": {\n      \"type\": \"object\",\n      \"required\": [\n        \"id\"\n      ],\n      \"properties\": {\n        \"id\": {\n          \"type\": \"string\"\n        },\n        \"n\": {\n          \"type\": [\n            \"integer\",\n            \"null\"\n          ]\n        }\n      },\n      \"x-semio-rust\": {\n        \"doc\": [],\n        \"derive\": [\n          \"Clone\"\n        ]\n      }\n    },\n    \"Gone\": {\n      \"type\": \"object\",\n      \"properties\": {\n        \"q\": {\n          \"type\": \"string\"\n        }\n      }\n    },\n    \"Pre\": {\n      \"type\": \"object\",\n      \"x-semio-rust\": {\n        \"derive\": [\n          \"Clone\"\n        ]\n      },\n      \"properties\": {\n        \"z\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/r/🦀️.rs":"/// Docs of rec\n#[derive(Clone, Debug)]\n#[serde(deny_unknown_fields)]\n#[dsl(keyword = \"rec\", table)]\npub struct RecRoot {\n    /// the a\n    #[state(persisted)]\n    pub a: String,\n    #[serde(skip)]\n    pub b_b: Option<usize>,\n    pub c: Option<Vec<String>>,\n    pub d: Kind,\n}\n\n#[derive(Clone)]\npub struct Row {\n    pub id: String,\n    pub n: Option<i64>,\n}\n\n#[derive(Clone)]\npub struct Pre {\n    pub z: Option<String>,\n}\n\npub struct Gone {\n    pub q: String,\n    pub extra: bool,\n}\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
+-{"name":"ts-pattern-and-graphql-records","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/ext/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ext/artifact.json\",\n  \"title\": \"En2Ext\",\n  \"type\": \"object\",\n  \"properties\": {},\n  \"$defs\": {\n    \"Case\": {\n      \"title\": \"Case\",\n      \"type\": \"object\",\n      \"required\": [\n        \"label\"\n      ],\n      \"properties\": {\n        \"label\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Root\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"code\"\n  ],\n  \"x-semio-graphql-include\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case\"\n  ],\n  \"x-semio-graphql-scalar-refs\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n  ],\n  \"properties\": {\n    \"code\": {\n      \"type\": \"string\",\n      \"pattern\": \"^[a-z][a-z0-9_]*$\"\n    },\n    \"label\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"tag\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"pattern\": \"\\\\S\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🔗️.graphql":"stale\n"},"steps":[{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=2 style=0 drift=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   graphql: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireNullable,wireObject,wireOptional,wirePattern,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️schema/a/🔗️.graphql\n    committed: stale | generated: type Case{label:String!}\n"},{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=2 style=0 drift=2 written=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   graphql: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🔗️.graphql\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=4 style=0 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   graphql: identical=1 style=0 drift=0\n"}],"tree":{"fam/🧬️schema/a/🔗️.graphql":"type En2Root {\n  code: String!\n  label: String\n  tag: String\n}\ntype Case {\n  label: String!\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Root\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"code\"\n  ],\n  \"x-semio-graphql-include\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case\"\n  ],\n  \"x-semio-graphql-scalar-refs\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n  ],\n  \"properties\": {\n    \"code\": {\n      \"type\": \"string\",\n      \"pattern\": \"^[a-z][a-z0-9_]*$\"\n    },\n    \"label\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"tag\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"pattern\": \"\\\\S\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"/**  `En2Root` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireNullable, wireObject, wireOptional, wirePattern, wireRequired, wireString } from \"@x/contract\";\n\nexport interface En2Root {\n  code: string;\n  label?: string | null;\n  tag?: string | null;\n}\n\nexport const parseEn2Root: WireReader<En2Root> = wireObject<En2Root>({ code: wireRequired(wirePattern(wireString, \"^[a-z][a-z0-9_]*$\")), label: wireOptional(wireNullable(wireString)), tag: wireOptional(wireNullable(wirePattern(wireString, \"\\\\S\"))) });\n","fam/🧬️schema/ext/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ext/artifact.json\",\n  \"title\": \"En2Ext\",\n  \"type\": \"object\",\n  \"properties\": {},\n  \"$defs\": {\n    \"Case\": {\n      \"title\": \"Case\",\n      \"type\": \"object\",\n      \"required\": [\n        \"label\"\n      ],\n      \"properties\": {\n        \"label\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}}
++{"name":"ts-pattern-and-graphql-records","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/ext/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ext/artifact.json\",\n  \"title\": \"En2Ext\",\n  \"type\": \"object\",\n  \"properties\": {},\n  \"$defs\": {\n    \"Case\": {\n      \"title\": \"Case\",\n      \"type\": \"object\",\n      \"required\": [\n        \"label\"\n      ],\n      \"properties\": {\n        \"label\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Root\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"code\"\n  ],\n  \"x-semio-graphql-include\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case\"\n  ],\n  \"x-semio-graphql-scalar-refs\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n  ],\n  \"properties\": {\n    \"code\": {\n      \"type\": \"string\",\n      \"pattern\": \"^[a-z][a-z0-9_]*$\"\n    },\n    \"label\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"tag\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"pattern\": \"\\\\S\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🔗️.graphql":"stale\n"},"steps":[{"argv":["check","--under","fam","--strict","--explain"],"exit":1,"stdout":"[schema twins] check: identical=2 style=0 drift=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   graphql: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n    committed: stale | generated: import{type WireReader,wireNullable,wireObject,wireOptional,wirePattern,wireRequired,wireString}from \"@x/contract\"\n[schema twins] drift fam/🧬️schema/a/🔗️.graphql\n    committed: stale | generated: type Case{label:String!}\n"},{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=2 style=0 drift=2 written=2\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   graphql: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🔗️.graphql\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=4 style=0 drift=0\n[schema twins]   json: identical=2 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   graphql: identical=1 style=0 drift=0\n"}],"tree":{"fam/🧬️schema/a/🔗️.graphql":"type En2Root {\n  code: String!\n  label: String\n  tag: String\n}\ntype Case {\n  label: String!\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Root\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"code\"\n  ],\n  \"x-semio-graphql-include\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case\"\n  ],\n  \"x-semio-graphql-scalar-refs\": [\n    \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n  ],\n  \"properties\": {\n    \"code\": {\n      \"type\": \"string\",\n      \"pattern\": \"^[a-z][a-z0-9_]*$\"\n    },\n    \"label\": {\n      \"anyOf\": [\n        {\n          \"$ref\": \"https://x.test/s/fam/ext/artifact.json#/$defs/Case/properties/label\"\n        },\n        {\n          \"type\": \"null\"\n        }\n      ]\n    },\n    \"tag\": {\n      \"type\": [\n        \"string\",\n        \"null\"\n      ],\n      \"pattern\": \"\\\\S\"\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"/**  `En2Root` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireNullable, wireObject, wireOptional, wirePattern, wireRequired, wireString } from \"@x/contract\";\n\nexport interface En2Root {\n  code: string;\n  label?: string | null;\n  tag?: string | null;\n}\n\nexport const parseEn2Root: WireReader<En2Root> = wireObject<En2Root>({ code: wireRequired(wirePattern(wireString, \"^[a-z][a-z0-9_]*$\")), label: wireOptional(wireNullable(wireString)), tag: wireOptional(wireNullable(wirePattern(wireString, \"\\\\S\"))) });\n","fam/🧬️schema/ext/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/ext/artifact.json\",\n  \"title\": \"En2Ext\",\n  \"type\": \"object\",\n  \"properties\": {},\n  \"$defs\": {\n    \"Case\": {\n      \"title\": \"Case\",\n      \"type\": \"object\",\n      \"required\": [\n        \"label\"\n      ],\n      \"properties\": {\n        \"label\": {\n          \"type\": \"string\"\n        }\n      }\n    }\n  }\n}\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}},
++{"name":"required-twin-missing","files":{"fam/🧬️twin-dialect/🔣️.json":"{\"dialect\": \"semio.schema-twins.dialect/v1\", \"projection\": \"off\", \"required\": {\"under\": \"✳️any/🧬️schema\", \"modules\": [\".\", \"📸️snapshot\"], \"twins\": [\"typescript\", \"rust\"]}}","fam/✳️any/🧬️schema/🔣️.json":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"title\":\"En1Root\",\"type\":\"object\",\"properties\":{}}","fam/✳️any/🧬️schema/🟦️.ts":"","fam/✳️any/🧬️schema/🦀️.rs":"","fam/✳️any/🧬️schema/📸️snapshot/🟦️.ts":""},"steps":[{"argv":["check","--under","fam"],"exit":1,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n[schema twins] problem fam/✳️any/🧬️schema/📸️snapshot/🦀️.rs: the family requires this twin and it does not exist.\n[schema twins] problem nothing under fam is compared: no schema there is projected.\n"}],"tree":{"fam/🧬️twin-dialect/🔣️.json":"{\"dialect\": \"semio.schema-twins.dialect/v1\", \"projection\": \"off\", \"required\": {\"under\": \"✳️any/🧬️schema\", \"modules\": [\".\", \"📸️snapshot\"], \"twins\": [\"typescript\", \"rust\"]}}","fam/✳️any/🧬️schema/🔣️.json":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"title\":\"En1Root\",\"type\":\"object\",\"properties\":{}}","fam/✳️any/🧬️schema/🟦️.ts":"","fam/✳️any/🧬️schema/🦀️.rs":"","fam/✳️any/🧬️schema/📸️snapshot/🟦️.ts":""}},
++{"name":"nothing-compared","files":{"fam/🧬️twin-dialect/🔣️.json":"{\"dialect\": \"semio.schema-twins.dialect/v1\", \"projection\": \"off\", \"required\": {\"under\": \"✳️any/🧬️schema\", \"modules\": [\".\", \"📸️snapshot\"], \"twins\": [\"typescript\", \"rust\"]}}","fam/✳️any/🧬️schema/🔣️.json":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"title\":\"En1Root\",\"type\":\"object\",\"properties\":{}}","fam/✳️any/🧬️schema/🟦️.ts":"","fam/✳️any/🧬️schema/🦀️.rs":"","fam/✳️any/🧬️schema/📸️snapshot/🟦️.ts":"","fam/✳️any/🧬️schema/📸️snapshot/🦀️.rs":""},"steps":[{"argv":["check","--under","fam"],"exit":1,"stdout":"[schema twins] check: identical=0 style=0 drift=0\n[schema twins] problem nothing under fam is compared: no schema there is projected.\n"}],"tree":{"fam/🧬️twin-dialect/🔣️.json":"{\"dialect\": \"semio.schema-twins.dialect/v1\", \"projection\": \"off\", \"required\": {\"under\": \"✳️any/🧬️schema\", \"modules\": [\".\", \"📸️snapshot\"], \"twins\": [\"typescript\", \"rust\"]}}","fam/✳️any/🧬️schema/🔣️.json":"{\"$schema\":\"http://json-schema.org/draft-07/schema#\",\"title\":\"En1Root\",\"type\":\"object\",\"properties\":{}}","fam/✳️any/🧬️schema/🟦️.ts":"","fam/✳️any/🧬️schema/🦀️.rs":"","fam/✳️any/🧬️schema/📸️snapshot/🟦️.ts":"","fam/✳️any/🧬️schema/📸️snapshot/🦀️.rs":""}},
++{"name":"ts-proto-string-lengths-and-scalar-union","files":{"fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n","fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Sized\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"id\",\n    \"code\",\n    \"seed\"\n  ],\n  \"properties\": {\n    \"id\": {\n      \"type\": \"string\",\n      \"minLength\": 1\n    },\n    \"code\": {\n      \"type\": \"string\",\n      \"minLength\": 2,\n      \"maxLength\": 4,\n      \"pattern\": \"^[a-z]+$\"\n    },\n    \"seed\": {\n      \"type\": [\n        \"number\",\n        \"string\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"stale\n","fam/🧬️schema/a/🛰️.proto":"stale\n"},"steps":[{"argv":["generate","--under","fam"],"exit":0,"stdout":"[schema twins] generate: identical=1 style=0 drift=2 written=2\n[schema twins]   json: identical=1 style=0 drift=0\n[schema twins]   typescript: identical=0 style=0 drift=1\n[schema twins]   protobuf: identical=0 style=0 drift=1\n[schema twins] drift fam/🧬️schema/a/🟦️.ts\n[schema twins] drift fam/🧬️schema/a/🛰️.proto\n"},{"argv":["check","--under","fam","--strict"],"exit":0,"stdout":"[schema twins] check: identical=3 style=0 drift=0\n[schema twins]   json: identical=1 style=0 drift=0\n[schema twins]   typescript: identical=1 style=0 drift=0\n[schema twins]   protobuf: identical=1 style=0 drift=0\n"}],"tree":{"fam/🧬️schema/a/🔣️.json":"{\n  \"$schema\": \"http://json-schema.org/draft-07/schema#\",\n  \"$id\": \"https://x.test/s/fam/a/artifact.json\",\n  \"title\": \"En2Sized\",\n  \"type\": \"object\",\n  \"additionalProperties\": false,\n  \"required\": [\n    \"id\",\n    \"code\",\n    \"seed\"\n  ],\n  \"properties\": {\n    \"id\": {\n      \"type\": \"string\",\n      \"minLength\": 1\n    },\n    \"code\": {\n      \"type\": \"string\",\n      \"minLength\": 2,\n      \"maxLength\": 4,\n      \"pattern\": \"^[a-z]+$\"\n    },\n    \"seed\": {\n      \"type\": [\n        \"number\",\n        \"string\"\n      ]\n    }\n  }\n}\n","fam/🧬️schema/a/🛰️.proto":"syntax = \"proto3\";\npackage semio.s.fam.a;\nmessage En2Sized {\n  string id = 1;\n  string code = 2;\n  En2SizedSeed seed = 3;\n}\nmessage En2SizedSeed {\n  oneof value {\n    double number = 1;\n    string text = 2;\n  }\n}\n","fam/🧬️schema/a/🟦️.ts":"/**  `En2Sized` wire twin: , exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`\n * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.\n * @see ./🔣️.json */\nimport { type WireReader, wireAny, wireLength, wireNumber, wireObject, wirePattern, wireRequired, wireString } from \"@x/contract\";\n\nexport interface En2Sized {\n  id: string;\n  code: string;\n  seed: number | string;\n}\n\nexport const parseEn2Sized: WireReader<En2Sized> = wireObject<En2Sized>({ id: wireRequired(wireLength(wireString, {\"minLength\":1})), code: wireRequired(wirePattern(wireLength(wireString, {\"minLength\":2,\"maxLength\":4}), \"^[a-z]+$\")), seed: wireRequired(wireAny<[number, string]>(wireNumber, wireString)) });\n","fam/🧬️twin-dialect/🔣️.json":"{\n  \"dialect\": \"semio.schema-twins.dialect/v1\",\n  \"typescript\": {\n    \"contractModule\": \"@x/contract\",\n    \"readerPrefix\": \"wire\",\n    \"readerType\": \"WireReader\",\n    \"jsonType\": \"WireJson\",\n    \"generatedBy\": \"repo schema twins generate\",\n    \"recordPrefix\": \"^(?:En|Din)\\\\d*\"\n  },\n  \"facets\": {\n    \"🧬️schema\": {\n      \"emoji\": \"🧬️\",\n      \"summary\": \"the artifact document\"\n    },\n    \"📸️snapshot\": {\n      \"emoji\": \"📸️\",\n      \"summary\": \"the persisted snapshot\"\n    },\n    \"📝️text\": {\n      \"emoji\": \"📝️\",\n      \"summary\": \"the text form\"\n    },\n    \"🧬️mutations\": {\n      \"emoji\": \"🧺️\",\n      \"summary\": \"the mutation aggregate\"\n    }\n  },\n  \"leaf\": {\n    \"summary\": \"the leaf payload\"\n  }\n}\n"}}
+ ],
+ "collation":[
+ {"left":"#[derive(Clone, Debug)]","right":"#[derive(Clone, Debug)]","order":0},
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🫥️required-twins/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🫥️required-twins/🟦️.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..afe00ffe36a1477e7bd04c203775b00a9b2150fd
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧪️tests/🫥️required-twins/🟦️.test.ts
+@@ -0,0 +1,28 @@
++import { expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { readFileSync } from "node:fs";
++import { renderTwinReport, runTwins } from "../../🟦️.ts";
++
++/** 🫥️ The recorded cases the native command replays: a required twin that is missing, and a scope where nothing is compared, both fail. */
++const vectors = JSON.parse(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../🧫️fixtures/🧬️twin-vectors/📼️cases.json"), "utf8"));
++
++for (const name of ["required-twin-missing", "nothing-compared"]) {
++  test(name, () => {
++    const row = vectors.cases.find((entry: { name: string }) => entry.name === name);
++    const root = mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR ?? tmpdir(), "twins-"));
++    try {
++      for (const [path, text] of Object.entries<string>(row.files)) {
++        mkdirSync(dirname(join(root, path)), { recursive: true });
++        writeFileSync(join(root, path), text);
++      }
++      const report = runTwins(root, row.steps[0].argv);
++      expect(report.problems.length).toBeGreaterThan(0);
++      expect(renderTwinReport("check", report)).toBe(row.steps[0].stdout);
++    } finally {
++      rmSync(root, { recursive: true, force: true });
++    }
++  });
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🟦️.ts
+index 0d0c6e71cf1ea1aebdf5e8153e2ffdf12f5443ea..c77e9fb8cad74df559d9635ab0e3aea301fab3e3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🟦️.ts
+@@ -3,7 +3,7 @@
+  */
+ import { existsSync, readFileSync } from "node:fs";
+ import { dirname, join, sep } from "node:path";
+-import type { Node, SchemaModule } from "../🧩️model/🟦️.ts";
++import type { Language, Node, SchemaModule } from "../🧩️model/🟦️.ts";
+ 
+ /** 🗂️ The folder that declares the dialect of every module below it. */
+ export const DIALECT_DIRECTORY = "🧬️twin-dialect";
+@@ -14,6 +14,13 @@ export interface FacetStyle {
+   readonly summary: string;
+ }
+ 
++/** 📌️ The twins every record facet of a family must carry: below each folder ending in `under`, the `modules` (`.` is the folder itself) each hold every language of `twins`. */
++export interface RequiredTwins {
++  readonly under: string;
++  readonly modules: readonly string[];
++  readonly twins: readonly Language[];
++}
++
+ /** 🧭️ How a family spells its twins. */
+ export interface Dialect {
+   readonly enabled: boolean;
+@@ -26,6 +33,7 @@ export interface Dialect {
+   readonly recordPrefixPattern: RegExp;
+   readonly facets: ReadonlyMap<string, FacetStyle>;
+   readonly leaf: { readonly summary: string };
++  readonly required?: RequiredTwins;
+ }
+ 
+ /** 🔤️ The wire reader a family spells for a reader kind (`Object` to `normWireObject`). */
+@@ -45,6 +53,7 @@ export function parseDialect(document: Node, directory: string): Dialect {
+     recordPrefixPattern: new RegExp(ts.recordPrefix ?? "^$", "u"),
+     facets: new Map(Object.entries<FacetStyle>(document.facets ?? {})),
+     leaf: document.leaf,
++    required: document.required,
+   };
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🦀️.rs
+index 237621ba7bb53aff8703898f26eadba56fdd9c51..04abfa612944183da4b477745ed15ed18eadbb11 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🧭️dialect/🦀️.rs
+@@ -2,7 +2,7 @@
+ //! @see 🧭️dialect/🟦️.ts
+ 
+ use crate::json::{self, Json};
+-use crate::model::{normalize, slash, SchemaModule};
++use crate::model::{normalize, slash, Facet, SchemaModule};
+ use crate::pattern::Pattern;
+ use std::collections::HashMap;
+ use std::fs;
+@@ -16,6 +16,10 @@ pub const DIALECT_DIRECTORY: &str = "🧬️twin-dialect";
+ #[derive(Clone, Debug)]
+ pub struct FacetStyle { pub emoji: Option<String>, pub summary: Option<String> }
+ 
++/// 📌️ The twins every record facet of a family must carry: below each folder ending in `under`, the `modules` (`.` is the folder itself) each hold every language of `twins`.
++#[derive(Clone, Debug)]
++pub struct RequiredTwins { pub under: String, pub modules: Vec<String>, pub twins: Vec<Facet> }
++
+ /// 🧭️ How a family spells its twins.
+ pub struct Dialect {
+     pub enabled: bool,
+@@ -28,6 +32,7 @@ pub struct Dialect {
+     pub record_prefix: Pattern,
+     pub facets: Vec<(String, FacetStyle)>,
+     pub leaf_summary: Option<String>,
++    pub required: Option<RequiredTwins>,
+ }
+ 
+ impl Dialect {
+@@ -57,6 +62,16 @@ pub fn parse_dialect(document: &Json, directory: &Path) -> Result<Dialect, Strin
+         record_prefix: Pattern::compile(&source).map_err(|error| format!("recordPrefix {source:?}: {error}"))?,
+         facets,
+         leaf_summary: document.get("leaf").and_then(|leaf| leaf.get("summary")).map(Json::display),
++        required: document.get("required").map(parse_required).transpose()?,
++    })
++}
++
++fn parse_required(document: &Json) -> Result<RequiredTwins, String> {
++    let list = |key: &str| document.get(key).and_then(Json::as_array).map(|items| items.iter().map(Json::display).collect::<Vec<_>>()).ok_or_else(|| format!("required.{key} is not a list"));
++    Ok(RequiredTwins {
++        under: document.get("under").and_then(Json::as_str).ok_or("required.under is not a string")?.to_owned(),
++        modules: list("modules")?,
++        twins: list("twins")?.iter().map(|name| Facet::parse(name).ok_or_else(|| format!("required.twins names the unknown language {name}"))).collect::<Result<_, _>>()?,
+     })
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/📜️diagnostics/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/📜️diagnostics/🦀️.rs
+index 5d0f5910b22572710263328771351d39260c6e8a..ae14519a5bb6851e228eb60781a1cf88d1e483f4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/📜️diagnostics/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission/🔁️reinstall/📜️diagnostics/🦀️.rs
+@@ -1,81 +1,112 @@
+-//! 📜️ Bounded diagnostics for the machine-wide native CLI reinstall flight.
++//! 📜️ Bounds the automatic install's diagnostics under the exclusive flight.
+ 
+-use std::fs::{self, File, OpenOptions};
++use semio_framework_filesystem_workspace::{EntryFacts, Workspace};
++use std::fs::{File, OpenOptions};
+ use std::io::{self, Write};
+ use std::path::{Path, PathBuf};
+ 
+-#[cfg(unix)]
+-#[path = "../../../../../../../../../🔨️modules/📁️filesystem/🛡️durability/📂️open/🦀️.rs"]
+-mod physical;
+-
+ pub(super) struct Log {
+-    path: PathBuf,
+-    previous: PathBuf,
++    root: PathBuf,
++    owner: Workspace,
++    active: &'static str,
++    previous: &'static str,
++    maximum: u64,
+     file: Option<File>,
+-    limit: u64,
+-    length: u64,
++    written: u64,
+ }
+ 
++fn io(error: impl std::fmt::Display) -> io::Error { io::Error::other(error.to_string()) }
++
+ impl Log {
+-    pub(super) fn open(directory: &Path, current: &str, previous: &str, limit: u64) -> io::Result<Self> {
+-        if limit == 0 {
+-            return Err(io::Error::new(io::ErrorKind::InvalidInput, "zero log limit"));
++    pub(super) fn open(root: &Path, active: &'static str, previous: &'static str, maximum: u64) -> io::Result<Self> {
++        if maximum == 0 || active == previous { return Err(io::Error::from(io::ErrorKind::InvalidInput)); }
++        let root = root.canonicalize()?;
++        let owner = Workspace::new(&root).map_err(io)?;
++        let mut log = Self { root, owner, active, previous, maximum, file: None, written: 0 };
++        log.next()?;
++        Ok(log)
++    }
++
++    fn generation(&self, name: &str) -> io::Result<Option<EntryFacts>> {
++        let facts = self.owner.entry_facts(name, &|| false).map_err(io)?;
++        if facts.as_ref().is_some_and(|row| row.directory || row.link_count() != 1 || row.byte_length() > self.maximum) {
++            return Err(io::Error::from(io::ErrorKind::InvalidData));
+         }
+-        let path = directory.join(current);
+-        let file = open_log(&path)?;
+-        let length = file.metadata()?.len();
+-        Ok(Self { path, previous: directory.join(previous), file: Some(file), limit, length })
++        Ok(facts)
+     }
+ 
+-    pub(super) fn write(&mut self, mut bytes: &[u8]) -> io::Result<()> {
+-        while !bytes.is_empty() {
+-            if self.length >= self.limit {
+-                self.rotate()?;
++    fn next(&mut self) -> io::Result<()> {
++        if Workspace::new(&self.root).and_then(|owner| owner.root_identity()).map_err(io)? != self.owner.root_identity().map_err(io)? {
++            return Err(io::Error::from(io::ErrorKind::InvalidData));
++        }
++        let active = self.generation(self.active)?;
++        self.generation(self.previous)?;
++        if let Some(file) = self.file.take() {
++            let owned = EntryFacts::from_handle(&file, self.active).map_err(io)?;
++            if active.as_ref() != Some(&owned) || owned.byte_length() != self.written {
++                return Err(io::Error::from(io::ErrorKind::InvalidData));
+             }
+-            let remaining = usize::try_from(self.limit - self.length).unwrap_or(usize::MAX);
+-            let take = bytes.len().min(remaining);
+-            self.file.as_mut().expect("open diagnostic log").write_all(&bytes[..take])?;
+-            self.length += take as u64;
+-            bytes = &bytes[take..];
++            file.sync_all()?;
++            drop(file);
++        }
++        let path = self.root.join(self.active);
++        if active.is_some() {
++            replace(&path, &self.root.join(self.previous))?;
++            #[cfg(unix)]
++            File::open(&self.root)?.sync_all()?;
++        }
++        let mut options = OpenOptions::new();
++        options.write(true).create_new(true);
++        #[cfg(unix)]
++        {
++            use std::os::unix::fs::OpenOptionsExt;
++            options.mode(0o600);
+         }
++        self.file = Some(options.open(path)?);
++        self.written = 0;
+         Ok(())
+     }
+ 
+-    pub(super) fn sync(&self) -> io::Result<()> {
+-        self.file.as_ref().map_or(Ok(()), File::sync_data)
++    pub(super) fn write(&mut self, mut bytes: &[u8]) -> io::Result<()> {
++        while !bytes.is_empty() {
++            if self.written == self.maximum { self.next()?; }
++            let count = (self.maximum - self.written).min(bytes.len() as u64) as usize;
++            self.file.as_mut().ok_or_else(|| io::Error::from(io::ErrorKind::BrokenPipe))?.write_all(&bytes[..count])?;
++            self.written += count as u64;
++            bytes = &bytes[count..];
++        }
++        Ok(())
+     }
+ 
+-    fn rotate(&mut self) -> io::Result<()> {
+-        self.sync()?;
+-        drop(self.file.take());
+-        fs::rename(&self.path, &self.previous)?;
+-        self.file = Some(open_log(&self.path)?);
+-        self.length = 0;
+-        Ok(())
++    pub(super) fn sync(&self) -> io::Result<()> {
++        self.file.as_ref().ok_or_else(|| io::Error::from(io::ErrorKind::BrokenPipe))?.sync_all()
+     }
+ }
+ 
+-fn open_log(path: &Path) -> io::Result<File> {
+-    let mut options = OpenOptions::new();
+-    options.create(true).append(true);
+-    #[cfg(unix)]
+-    {
+-        use std::os::unix::fs::OpenOptionsExt;
+-        options.mode(0o600).custom_flags(physical::physical_flags(false, true));
+-    }
+-    #[cfg(windows)]
+-    {
+-        use std::os::windows::fs::OpenOptionsExt;
+-        const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+-        options.custom_flags(FILE_FLAG_OPEN_REPARSE_POINT);
++#[cfg(not(windows))]
++fn replace(source: &Path, destination: &Path) -> io::Result<()> { std::fs::rename(source, destination) }
++
++#[cfg(windows)]
++fn replace(source: &Path, destination: &Path) -> io::Result<()> {
++    use std::os::windows::ffi::OsStrExt;
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        fn MoveFileExW(source: *const u16, destination: *const u16, flags: u32) -> i32;
+     }
+-    let file = options.open(path)?;
+-    if !file.metadata()?.is_file() {
+-        return Err(io::Error::new(io::ErrorKind::InvalidData, "diagnostic log is not a regular file"));
++    const REPLACE_EXISTING: u32 = 0x1;
++    const WRITE_THROUGH: u32 = 0x8;
++    let source: Vec<_> = source.as_os_str().encode_wide().chain([0]).collect();
++    let destination: Vec<_> = destination.as_os_str().encode_wide().chain([0]).collect();
++    if unsafe { MoveFileExW(source.as_ptr(), destination.as_ptr(), REPLACE_EXISTING | WRITE_THROUGH) } == 0 {
++        return Err(io::Error::last_os_error());
+     }
+-    Ok(file)
++    Ok(())
+ }
+ 
+ #[cfg(test)]
+-#[path = "../../🧪️tests/🔁️reinstall/bounded-log.rs"]
++#[path = "🧪️tests/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "../../🧪️tests/🔁️reinstall/bounded-log.rs"]
++mod bounded_log;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs
+index 514be0ebce815228ca5992060217b26506aadb6e..7421b40e7d08a2247f0edba499ac4e58c6f7ba0c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🌲️schema-walk/🦀️.rs
+@@ -40,8 +40,11 @@ pub fn git_submodule_paths(root: &Path) -> Vec<String> {
+     paths
+ }
+ 
+-/// 🚧️ The opaque path prefixes of one taxonomy and repository: declared exclusions plus git submodules, NFC.
+-pub fn opaque_prefixes(root: &Path, taxonomy: &Taxonomy) -> Vec<String> { taxonomy.opaque_paths.iter().cloned().chain(git_submodule_paths(root)).map(|prefix| nfc(&prefix)).collect() }
++/// 🏗️ The root directory holding sealed build units: ignored by Git, a copy of sources that must never own a scope.
++const BUILD_UNIT_STORE: &str = "units";
++
++/// 🚧️ The opaque path prefixes of one taxonomy and repository: declared exclusions, git submodules and the sealed build-unit store, NFC.
++pub fn opaque_prefixes(root: &Path, taxonomy: &Taxonomy) -> Vec<String> { taxonomy.opaque_paths.iter().cloned().chain(git_submodule_paths(root)).chain([BUILD_UNIT_STORE.to_owned()]).map(|prefix| nfc(&prefix)).collect() }
+ 
+ struct Walker<'a, 'c, 'l> {
+     context: &'a Context<'c>,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts
+index 756b3641c0a51bb9565e2281e4098639cabb0882..1e93910ce35da4fee3b3db55d257e0185ae37e14 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🟦️.ts
+@@ -287,15 +287,18 @@ export function gitSubmodulePaths(repoRoot: string): readonly string[] {
+   return paths;
+ }
+ 
++/** 🏗️ The root directory holding sealed build units: ignored by Git, a copy of sources that must never own a scope. */
++const BUILD_UNIT_STORE = "units";
++
+ /**
+  * 🌲️ The ONE walk of the repository tree for schema work: the catalog generator and every law that compares the tree with the catalog read this walk, so their file sets cannot disagree.
+  *
+- * Dot directories, discovery skip directories, symbolic links, declared git submodules and the taxonomy's opaque path exclusions are never entered; `under` narrows the walk to one subtree.
++ * Dot directories, discovery skip directories, symbolic links, declared git submodules, the sealed build-unit store and the taxonomy's opaque path exclusions are never entered; `under` narrows the walk to one subtree.
+  */
+ export function walkSchemaTree(repoRoot: string, taxonomy: SchemaWalkTaxonomy, under = ""): SchemaWalkResult {
+   const directories: string[] = [];
+   const files: string[] = [];
+-  const opaque = [...Object.values(taxonomy.pathExclusions).map((exclusion) => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(repoRoot)].map((prefix) => prefix.normalize("NFC"));
++  const opaque = [...Object.values(taxonomy.pathExclusions).map((exclusion) => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(repoRoot), BUILD_UNIT_STORE].map((prefix) => prefix.normalize("NFC"));
+   const visit = (relDir: string): void => {
+     let entries: import("node:fs").Dirent<string>[];
+     try {
+@@ -321,7 +324,7 @@ export function walkSchemaTree(repoRoot: string, taxonomy: SchemaWalkTaxonomy, u
+ 
+ /** 🛑️ Inspects the original taxonomy walk with explicit unavailable evidence, progress and cancellation. */
+ export async function inventorySchemaValidationReads(repoRoot: string, taxonomy: Taxonomy = loadCatalogTaxonomy(), observer: SchemaReadObserver = {}): Promise<SchemaValidationReadIndex> {
+-  const root = resolve(repoRoot), files: string[] = [], unavailablePaths: string[] = [], opaque = [...Object.values(taxonomy.pathExclusions).map(exclusion => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(root)].map(prefix => prefix.normalize("NFC"));
++  const root = resolve(repoRoot), files: string[] = [], unavailablePaths: string[] = [], opaque = [...Object.values(taxonomy.pathExclusions).map(exclusion => exclusion.path.replaceAll("\\", "/").replace(/^\.\//u, "").replace(/\/+$/u, "")), ...gitSubmodulePaths(root), BUILD_UNIT_STORE].map(prefix => prefix.normalize("NFC"));
+   let completed = 0;
+   observer.onProgress?.({ phase: "walk", completed, total: null, path: null });
+   const visit = async (directory: string): Promise<void> => {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts
+index d1748fafabad6d099e79b8283fa307574b023f27..f5711177f0867e8148ce11cff934fba10dc495fa 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/🧾️schema-scope-catalog/🧪️tests/🟦️.ts
+@@ -57,6 +57,7 @@ function definitionTree(): string {
+   put(root, `${MODULES}/🧩️alpha/🧪️tests/🧫️fixtures/specimen/🧬️schema/🔣️.json`, { $schema: DIALECT, $id: `${ID_BASE}alpha/specimen.json`, type: "object" });
+   put(root, `${MODULES}/🧩️alpha/node_modules/pkg/🧬️schema/🔣️.json`, { $schema: DIALECT, type: "object" });
+   put(root, `${MODULES}/🧩️alpha/.state/🧬️schema/🔣️.json`, { $schema: DIALECT, type: "object" });
++  put(root, `units/sealed/0/${MODULES}/🧩️alpha/🧬️schema/🔣️.json`, { $schema: DIALECT, $id: `${ID_BASE}alpha/schema.json`, type: "object" });
+   clearSchemaContractCache();
+   return root;
+ }
+@@ -83,7 +84,7 @@ test("law: the schema-contract rule's tree walk is the generator's tree walk", (
+   const root = definitionTree();
+   const walked = [...walkSchemaTree(root, loadCatalogTaxonomy()).files].sort();
+   expect(schemaTreeFiles(root)).toEqual(walked);
+-  expect(walked.some((path) => path.includes("node_modules") || path.includes("/.state/"))).toBe(false);
++  expect(walked.some((path) => path.includes("node_modules") || path.includes("/.state/") || path.startsWith("units/"))).toBe(false);
+   expect(schemaTreeFiles(root, `${MODULES}/🧩️alpha`)).toEqual(walked.filter((path) => path.startsWith(`${MODULES}/🧩️alpha/`)));
+ });
+ 

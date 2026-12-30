@@ -1,0 +1,7 @@
+# Crop runtime validation
+
+No diagnostic browser was started: the local capacity gate reported −1022 MB spare with critical enforced pressure, and `repo serve list` reported no managed serves. The pinned Chromium 1248 and headless-shell assets exist under `.🧬semio/🦑️repo/⚡️cache/tools/ms-playwright`; system Chrome also exists, and the ticket `pages-chrome-dec28.mjs` shim selects its `chrome` channel. Availability of these binaries is not evidence of an admitted browser run.
+
+Source checks confirm the canvas is inside the `data-drawing-surface` target; the window file-drop handler passes the real `File` through the media route with its filename; and the image inspector row is `drawing-inspector.canvasCrop`, labeled Crop on Canvas, wired to `canvasCommitDraft`. The crop draft accepts the selected image only with a picking utility. The crop preview replaces the image node and separately draws the full source dimmed. The journey now requires the original red tile to disappear visibly during the held drag before sending blur, then requires exact restored preview and unchanged saved JSON.
+
+The red-tile predicate is independently checked on a scaled, padded PNG and on a same-frame cropped composition made with Sharp. The crop oracle suite passed two tests with 13 assertions, and the journey passed Node syntax checking. No live Draw import, crop, export or browser acceptance has been observed.

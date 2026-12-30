@@ -1,0 +1,87 @@
+{
+  "maximumUtf8Bytes": 255,
+  "shortExtension": "ASCII alphanumeric, 1 to 16 characters",
+  "cases": [
+    {
+      "id": "unchanged",
+      "input": {
+        "text": "résumé-港.pdf"
+      },
+      "expected": {
+        "text": "résumé-港.pdf"
+      }
+    },
+    {
+      "id": "ascii-extension",
+      "input": {
+        "repeat": "a",
+        "count": 300,
+        "suffix": ".pdf"
+      },
+      "expected": {
+        "repeat": "a",
+        "count": 251,
+        "suffix": ".pdf"
+      }
+    },
+    {
+      "id": "multibyte-extension",
+      "input": {
+        "repeat": "港",
+        "count": 100,
+        "suffix": ".txt"
+      },
+      "expected": {
+        "repeat": "港",
+        "count": 83,
+        "suffix": ".txt"
+      }
+    },
+    {
+      "id": "astral-extension",
+      "input": {
+        "repeat": "📎",
+        "count": 100,
+        "suffix": ".jpeg"
+      },
+      "expected": {
+        "repeat": "📎",
+        "count": 62,
+        "suffix": ".jpeg"
+      }
+    },
+    {
+      "id": "no-extension",
+      "input": {
+        "repeat": "a",
+        "count": 300
+      },
+      "expected": {
+        "repeat": "a",
+        "count": 255
+      }
+    },
+    {
+      "id": "trailing-space-after-truncate",
+      "input": {
+        "repeat": "a",
+        "count": 250,
+        "suffix": " 港.pdf"
+      },
+      "expected": {
+        "repeat": "a",
+        "count": 250,
+        "suffix": ".pdf"
+      }
+    },
+    {
+      "id": "reserved-device",
+      "input": {
+        "text": "CON.txt"
+      },
+      "expected": {
+        "text": "_CON.txt"
+      }
+    }
+  ]
+}

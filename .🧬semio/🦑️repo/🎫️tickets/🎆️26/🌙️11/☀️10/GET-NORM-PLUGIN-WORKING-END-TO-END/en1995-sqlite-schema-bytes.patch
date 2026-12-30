@@ -1,0 +1,24 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+index 12710b4..499aa15 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts
+@@ -70,7 +70,7 @@ import {en1995SnapshotToSqliteDatabase as normSemanticProject,en1995SnapshotFrom
+ import {exportSqliteDatabase as normSemanticExport,importSqliteDatabase as normSemanticImport} from "@semio-tech/framework/io/sqlite-snapshot";
+ import {independentSqliteExtent as normIndependentExtent} from "@semio-tech/framework/io/sqlite-snapshot/testing/semantic-extent";
+ test("EN1995 complete independent cells preserve copied limits and required empty metadata",async()=>{
+- expect(normSemanticContract["schemaBytes"]).toEqual(32164);expect(normSemanticContract["tableWidths"]).toEqual({"en1995_bracing":28,"en1995_case":7,"en1995_case_number":7,"en1995_case_text":5,"en1995_connection":37,"en1995_connection_action":10,"en1995_cutout":26,"en1995_deck":54,"en1995_diaphragm":34,"en1995_document":4,"en1995_fastener":29,"en1995_fastener_position":10,"en1995_floor":35,"en1995_member":70,"en1995_member_action":28,"en1995_panel":19,"en1995_panel_layer":9,"en1995_placement":16,"en1995_taper":26,"en1995_truss":34});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":12,"valueBytes":2372},{"id":"emptyCollections","rows":1,"valueBytes":18}]);
++ expect(normSemanticContract["schemaBytes"]).toEqual(32218);expect(normSemanticContract["tableWidths"]).toEqual({"en1995_bracing":28,"en1995_case":7,"en1995_case_number":7,"en1995_case_text":5,"en1995_connection":37,"en1995_connection_action":10,"en1995_cutout":26,"en1995_deck":54,"en1995_diaphragm":34,"en1995_document":4,"en1995_fastener":29,"en1995_fastener_position":10,"en1995_floor":35,"en1995_member":70,"en1995_member_action":28,"en1995_panel":19,"en1995_panel_layer":9,"en1995_placement":16,"en1995_taper":26,"en1995_truss":34});expect(normSemanticContract["cases"]).toEqual([{"id":"full","rows":12,"valueBytes":2372},{"id":"emptyCollections","rows":1,"valueBytes":18}]);
+  for(const item of normSemanticContract.cases){const source=ownedFixture();if(item.id==="emptyCollections"){source.members=[];source.connections=[];source.cases=[];}const database=await normSemanticProject(source),bytes=await normSemanticExport(database);expect(normIndependentExtent(bytes)).toEqual({rows:item.rows,valueBytes:item.valueBytes,schemaBytes:normSemanticContract.schemaBytes,tableWidths:normSemanticContract.tableWidths});const limits={maxRows:item.rows,maxValueBytes:item.valueBytes,maxSchemaBytes:normSemanticContract.schemaBytes,maxTables:20,maxColumns:70};expect(await normSemanticProject(source,limits)).toEqual(database);expect(await normSemanticRestore(await normSemanticImport(bytes),limits)).toEqual(source);
+   for(const short of[{...limits,maxRows:item.rows-1},{...limits,maxValueBytes:item.valueBytes-1},{...limits,maxSchemaBytes:limits.maxSchemaBytes-1},{...limits,maxTables:19},{...limits,maxColumns:69}]){await expect(normSemanticProject(source,short)).rejects.toThrow();await expect(normSemanticRestore(database,short)).rejects.toThrow();}
+  }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
+index 12b9c8c..5ffdcb4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🎛️semantic.json
+@@ -1,5 +1,5 @@
+ {
+-  "schemaBytes": 32164,
++  "schemaBytes": 32218,
+   "tableWidths": {
+     "en1995_bracing": 28,
+     "en1995_case": 7,

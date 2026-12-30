@@ -221,6 +221,24 @@ fn progress_is_reported_and_cancellation_stops_the_analysis() {
     assert_eq!(cancelled, Err(MechanicsError::Cancelled));
 }
 
+/// 🪶️ A slender plate girder and box keep the matrix within its limit by a coarser mesh; torsion constant and shear centre still follow the thin-walled closed forms.
+#[test]
+fn slender_sections_stay_within_the_matrix_limit() {
+    let (h, b, tf, tw) = (1.4, 0.073, 0.0069, 0.0047);
+    let girder = profiles::i_section(h, b, tf, tw, 0.0, 1);
+    let c = analyse_section(&girder.0, &girder.1, &material(0.3)).expect("girder");
+    let finest = 2.0 * c.area / (2.0 * h + 4.0 * b - 2.0 * tw) / SectionOptions::standard().cells_across_wall;
+    assert!(c.max_edge > finest, "the mesh got coarser: {} against {finest}", c.max_edge);
+    let thin = (2.0 * b * tf.powi(3) + (h - 2.0 * tf) * tw.powi(3)) / 3.0;
+    close(c.j, thin, 0.03, "I_t of the girder");
+    close(c.shear_centre_z, c.centroid_z, 1e-3, "shear centre of a doubly symmetric section");
+    let (h, b, t) = (24.0, 0.2, 0.01);
+    let hollow = profiles::rectangular_hollow_section(h, b, t, 0.0, 1);
+    let c = analyse_section(&hollow.0, &hollow.1, &material(0.3)).expect("box");
+    let (hm, bm) = (h - t, b - t);
+    close(c.j, 4.0 * (hm * bm).powi(2) * t / (2.0 * (hm + bm)), 0.01, "I_t of the box");
+}
+
 #[test]
 fn analysis_is_deterministic() {
     let (outer, holes) = hexagon_hole();

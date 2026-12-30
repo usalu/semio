@@ -1,0 +1,28 @@
+path	decision	reason
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/README.md	ours	rewritten against the code; theirs lists existing checks as missing and an id nothing emits
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-structures/🛞️isolation-views/🦀️.rs	ours	check ids are en1998.1/2.isolation.*, theirs still looks up en1998.isolation.*
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🛞️isolation/🦀️.rs	ours	check ids are en1998.1/2.isolation.*, theirs still looks up en1998.isolation.*
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌍️site-and-structures/🐍️.py	ours	check ids are en1998.1/2.isolation.*, theirs still looks up en1998.isolation.*
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/🧬️mutations/📡️.protocol.semio	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🏭️silos-tanks/🦀️.rs	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🦀️.rs	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts	ours	only additions on our side: tank shell tables; 33 sqlite tests pass
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🫨️mutate-en1998-1/🐍️.py	ours	adds the reference for the six tank shell events; nothing else dropped
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🫨️mutate-en1998-1/🥒️.feature	ours	adds the tank shell rows; no feature row of theirs is missing
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🫨️mutate-en1998-1/🦀️.rs	ours	adds 80 kinds and 8 vectors, drops an expect on a closure; no kind of theirs is missing
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔗️.graphql	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts	ours	generated twin, identical to the renderer; theirs lacks the scope pattern
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts	ours	generated twin, identical to the renderer; theirs lacks the scope pattern
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔗️.graphql	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔣️.json	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛰️.proto	ours	generated twin, identical to what the schema generates; theirs lacks tank shell content
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🟦️.ts	ours	generated twin, same members in KINDS order
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🦀️.rs	ours	only additions on our side: the six tank shell events
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🔣️.json	ours	122 ids; all 86 of theirs are included, with older selectors and texts there
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧭️spec-trace/🦀️.rs	ours	same rows as the JSON; theirs is the 86-row state

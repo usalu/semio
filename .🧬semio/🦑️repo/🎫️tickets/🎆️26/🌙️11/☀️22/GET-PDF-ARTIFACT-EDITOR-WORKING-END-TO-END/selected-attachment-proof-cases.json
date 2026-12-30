@@ -1,0 +1,50 @@
+[
+  {
+    "caseId": "both_locales",
+    "accept": true
+  },
+  {
+    "caseId": "wrong_locale_file",
+    "accept": false
+  },
+  {
+    "caseId": "missing_locale",
+    "accept": false
+  },
+  {
+    "caseId": "unreconciled_save",
+    "accept": false
+  },
+  {
+    "caseId": "file_changed",
+    "accept": false
+  },
+  {
+    "caseId": "wrong_delivery_port",
+    "accept": false
+  },
+  {
+    "caseId": "wrong_delivery_bytes",
+    "accept": false
+  },
+  {
+    "caseId": "insufficient_pages",
+    "accept": false
+  },
+  {
+    "caseId": "traversing_id",
+    "accept": false
+  },
+  {
+    "caseId": "repeated_verdict",
+    "accept": false
+  },
+  {
+    "caseId": "bad_elapsed",
+    "accept": false
+  },
+  {
+    "caseId": "no_empty_file",
+    "accept": false
+  }
+]

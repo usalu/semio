@@ -53,6 +53,7 @@ impl EnergyJobAuthority {
             }
         }
         if let Some(demand) = self.precompute_close_demands(0) { return demand; }
+        if let Some(demand)=self.timestep_work.as_ref().and_then(TimestepWork::air_close_demand){return Ok(RetirementDemand{release_bytes:demand.release_bytes.max(ENERGY_RUNG_DEMAND.release_bytes),..demand});}
         Ok(ENERGY_RUNG_DEMAND)
     }
 
@@ -209,6 +210,7 @@ impl EnergyJobAuthority {
             return Ok(energy_one());
         }
         if let Some(work) = self.timestep_work.as_mut() {
+            if work.air_close_demand().is_some(){return Ok(InteractiveJobCloseStep::Pending{progress:work.close_air_funded(grant)});}
             if !work.close_step(maximum_items) {
                 return Ok(energy_one());
             }

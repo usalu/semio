@@ -1,0 +1,11 @@
+# Identity mapping scan successor
+
+R249's exact identity mapping verifier scans the entire IFC2x3 graph a second time even when there are no maps. The ticket-only successor collects map and mapped-item ordinals during the already bounded first owner scan and examines only those ordinals in the existing identity verifier. The ordinal array is bounded by the existing 200,000-entity admission; it is retired in 256-item yielding batches. Mapping references remain capped at 200,000, nesting at the existing depth limit, and all exact-decimal, context and unit checks remain unchanged.
+
+On the original IFC2x3 official Architecture fixture without maps, an instrumented actual worker shows 10,256 graph entity reads before and 8,210 after in every sample, exactly 2,046 fewer reads (`20261229T211836528Z-3395-xpwmzp`, `20261229T211842977Z-3591-l7npb2`). Results retain the same 12 meshes and 0.001 metre scale. The few full-open timings were noisy and the successor samples were slower, so no wall-time speedup is claimed.
+
+A separate scale probe appends 10,000 unreferenced Cartesian points in memory to that source, leaving the same rendered geometry. The worker's count drops from 60,256 to 48,210 reads (`20261229T212227294Z-11471-giw45z`, `20261229T212234796Z-11823-8vtm6t`). This is a synthetic enlarged input, not a second original fixture or a browser latency result; those sequential timing samples likewise showed no reliable speedup.
+
+The successor `ifc2x3-identity-measure-scan-overlay.ts` SHA-256 `560467c0591a5f3adad2e95fb3513206c56cdf51c64fe04b5807b681b83d294f` exports `source`, `update`, `register`, `file`, `preimage`. Its worker preimage `71f9f68559621d7ee18a0a2a93229a2eddc42a81a7cad2e23039da21f00bc372` becomes `2d750bb73f01eae1176eb214e4ee32864e790c00b7d30451a8f04626e807ba3c`; strict source checking passed `20261229T211800521Z-2273-2393yv`.
+
+The original identity, exact-decimal and refusal vectors passed 3/39 (`20261229T211917156Z-4687-d6i93i`). The prior earlier-source history and replay suite passed separately 1/16 (`20261229T211811471Z-2621-uoh19k`); placing those two fake-worker test modules in one Bun process caused a test-only cached-module `onmessage` collision (`20261229T211800520Z-2272-lwva2s`). The actual isolated Worker context suite passed 14/30 (`20261229T211958456Z-6035-s1vpv3`). No ordinary files were changed.

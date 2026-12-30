@@ -1,6 +1,6 @@
 //! 🎚️ Explicit controlled-list value membership in an imported ISO 16757 catalogue.
 
-use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, q_dim, subject};
+use semio_s_artifact_norm_iso16757_checks_common::{assess, copy, entries::open, q_dim, subject};
 use semio_s_artifact_norm_iso16757_model::{Iso16757Snapshot, CatalogueValue, part_4::Dictionary};
 use semio_s_plugin_norm_compliance::{CheckReport, CheckStatus};
 
@@ -30,6 +30,11 @@ pub(super) fn check_controlled_values(doc: &Iso16757Snapshot, report: &mut Check
     let mut budget = 100_000;
     let mut record = |value: &CatalogueValue, id: String, path: String| {
         let CatalogueValue::Controlled { value, list_id } = value else { return };
+        if value.trim().is_empty() {
+            let field = subject(&id, path, "Controlled value", "Kontrollierter Wert");
+            report.push(open(format!("iso16757.4.6.3.2.explicitValue.{id}"), "4", "6.3.2", copy("Referenced controlled value", "Referenzierter kontrollierter Wert"), &[field]));
+            return;
+        }
         let (status, explanation) = match membership(&doc.dictionary, list_id, value, &mut budget) {
             Verdict::Member => (CheckStatus::Pass, copy("The value occurs in its explicitly referenced unfiltered list. Other dictionary requirements are assessed separately.", "Der Wert ist in seiner ausdrücklich referenzierten ungefilterten Liste enthalten. Weitere Wörterbuchanforderungen werden gesondert beurteilt.")),
             Verdict::NotMember => (CheckStatus::Fail, copy("The value is absent from its explicitly referenced list.", "Der Wert fehlt in seiner ausdrücklich referenzierten Liste.")),

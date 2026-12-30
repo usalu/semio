@@ -1,0 +1,61 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -106,6 +106,16 @@
+  * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
+ export const CLIENT_BOUND_ENVIRONMENT_V1=Object.freeze([LEASE_OWNER_ENVIRONMENT_V1,"SEMIO_BUILD_INVOCATION_PID","SEMIO_BUILD_INVOCATION_PIDS","SEMIO_SCRIPT_PROCESS_OWNER","SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_CAPABILITIES","SEMIO_SCRIPT_POLICY","SEMIO_HOST_CAPACITY_GRANT","SEMIO_HOST_CAPACITY_PLAN","SEMIO_HOST_CAPACITY_PHASE_MARKS","SEMIO_HOST_CAPACITY_REQUESTER","SEMIO_HOST_CAPACITY_HANDOVER","SEMIO_BUILD_GRAPH_PLAN_OUT","SEMIO_BUILD_GRAPH_YIELD_TICKET","SEMIO_BUILD_REUSE_GRAPH","SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_OWNER"]);
+ 
++/** 🔏️ The variable that names the seal a service is started for: the digest of the partition group, which the front door of the service pins for itself (`🚪️door/🔏️host-seal`). */
++export const HOST_SEAL_ENVIRONMENT_V1="SEMIO_HOST_SEAL";
++
++/** 🔏️ The seal of a client that runs from a sealed pin: its partition group digest when it holds a pin and the digest is well formed, else `undefined`. The pin itself, its root and its door stay with the client.
++ * @see ../../🧪️tests/🔏️host-seal/🟦️.ts */
++export function hostSealOfEnvironmentV1(environment){
++ const digest=environment.SEMIO_SEALED_PARTITION_DIGEST;
++ return environment.SEMIO_SEALED_PARTITION_PIN&&/^[a-f0-9]{64}$/u.test(digest??"")?digest:undefined;
++}
++
+ /** 🚫️ Why a service that a running service starts (`SEMIO_SERVICE_ROUTE_REQUIRED=launchd`, the reload) never starts directly on macOS below a protected folder: the direct child inherits the responsible app of the service that spawned it and loses the file access of the checkout the moment that one ends, so only a launchd job under the launcher may carry the service over; otherwise the next client starts it under its own access. */
+ export const REPLACEMENT_REFUSAL_V1="A graph service is not started from inside a running service unless launchd runs it under the launcher: a direct child loses the file access of the checkout when the service that started it ends, so the next client starts it under its own access / Ein Graphdienst wird nicht aus einem laufenden Dienst gestartet, wenn ihn nicht launchd unter dem Launcher ausführt: ein direktes Kind verliert den Dateizugriff auf den Checkout, sobald der startende Dienst endet; der nächste Client startet ihn mit seinem eigenen Zugriff";
+ 
+@@ -130,12 +140,14 @@
+   mkdirSync(runtime.directory,{recursive:true,mode:0o700});prepareHostLogV1(runtime.log);
+   const required=environment.SEMIO_SERVICE_ROUTE_REQUIRED==="launchd"&&protectedFolderOfV1(cwd,{platform:launchd.route?.platform??process.platform,...launchd.route?.home?{home:launchd.route.home}:{}})!==undefined,env={...environment,BUN_JSC_forceRAMSize:String(graphServiceHeapBytesV1()),[HOST_POLICY_V1.memoryPurge.environmentVariable]:String(HOST_POLICY_V1.memoryPurge.delayMilliseconds)};
+    delete env[READY_SLICE_REPORT_POLICY_V1.grantEnvironment];
+-  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH"])delete env[name];
++  for(const name of[...CLIENT_BOUND_ENVIRONMENT_V1,HOST_SEAL_ENVIRONMENT_V1,"SEMIO_SERVICE_ROUTE_REQUIRED","SEMIO_SERVICE_LOG_PATH"])delete env[name];
++  const seal=hostSealOfEnvironmentV1(environment);
++  if(seal!==undefined)env[HOST_SEAL_ENVIRONMENT_V1]=seal;
+   const refuseDirect=()=>{throw Error(REPLACEMENT_REFUSAL_V1);};
+   const linux=process.platform==="linux",name="graph-"+createHash("sha256").update(runtime.directory).digest("hex").slice(0,12),service={name,limitMegabytes:graphServiceLimitMegabytesV1(fleetHostReadingV1().hostMegabytes),softRatioBasisPoints:9000};
+   if(linux)sweepEmptyServiceGroupsV1("graph-",undefined);
+   const group=linux?prepareServiceGroupV1(service):undefined,argv=group?serviceLaunchArgumentsV1(join(group,"cgroup.procs"),command):command;
+-  const eligible=launchdRouteV1({command,environment,cwd,runtimeDirectory:runtime.directory,tag:runtime.tag,...launchd.route}),remembered=eligible?(launchd.refused??launchdRefusalV1)(cwd):undefined,route=remembered?undefined:eligible;
++  const eligible=launchdRouteV1({command,environment,cwd,runtimeDirectory:runtime.directory,tag:seal===undefined?runtime.tag:runtime.tag+":"+seal,...launchd.route}),remembered=eligible?(launchd.refused??launchdRefusalV1)(cwd):undefined,route=remembered?undefined:eligible;
+   if(remembered){const place=remembered.place||cwd,clock=new Date(Number.isFinite(remembered.at)?remembered.at:Date.now()).toTimeString().slice(0,5),minutes=Math.max(1,Math.ceil(((Number.isFinite(remembered.at)?remembered.at:Date.now())+LAUNCHD_REFUSAL_RETRY_MILLISECONDS_V1-Date.now())/60_000));sayBuildV1("resident.the-graph-service-runs-under-the-access-a184ea",{place:String(place),clock:String(clock),minutes:String(minutes)});}
+   if(required&&!route)refuseDirect();
+   if(route){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.d.mts
+@@ -17,6 +17,10 @@
+ 
+ /** 🚫️ Why a service that a running service starts (`SEMIO_SERVICE_ROUTE_REQUIRED=launchd`, the reload) never starts directly on macOS below a protected folder: the direct child inherits the responsible app of the service that spawned it and loses the file access of the checkout the moment that one ends, so only a launchd job under the launcher may carry the service over; otherwise the next client starts it under its own access. */
+ export const REPLACEMENT_REFUSAL_V1: string;
+-/** 🧷️ The environment names of the client that happened to start the service, which the service drops so they never follow it (its capacity grant, its plan child, its lease owner and its graph hand-over).
++/** 🧷️ The environment names of the client that happened to start the service, which the service drops so they never follow it (its capacity requester and grant, its plan child, its lease owner and its graph hand-over).
+  * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
+ export const CLIENT_BOUND_ENVIRONMENT_V1: readonly string[];
++/** 🔏️ The variable that names the seal a service is started for. */
++export const HOST_SEAL_ENVIRONMENT_V1: "SEMIO_HOST_SEAL";
++/** 🔏️ The partition group digest of a client that runs from a sealed pin, else `undefined`. */
++export function hostSealOfEnvironmentV1(environment:Readonly<Record<string,string|undefined>>):string|undefined;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔏️host-seal/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔏️host-seal/🟦️.ts
+@@ -31,7 +31,7 @@
+  spawnHostServiceV1({command:[process.execPath,"door","repo","service","host","run"],environment:{HOME:home,SEMIO_SEALED_PARTITION_PIN:"client-pin",SEMIO_SEALED_PARTITION_ROOT:cwd,SEMIO_SEALED_PARTITION_DIGEST:digest},cwd,launchd:{route:{platform:"darwin",home,uid:501,executable:process.execPath,exists:()=>true},ensure:()=>({state:"ready"}),run,options:{write:(path:string,text:string)=>{plist=text;label=path.split("/").at(-1)!.replace(/\.plist$/u,"");},files:()=>[],wait:()=>undefined},guard:{}}})({runtime});
+  expect(label).toBe(launchAgentLabelV1(directory,runtime.tag+":"+digest));expect(label).not.toBe(launchAgentLabelV1(directory,runtime.tag));
+  const oracle=spawnSync("python3",["-I","-c","import json,plistlib,sys; print(json.dumps(plistlib.loads(sys.stdin.buffer.read())['EnvironmentVariables']))"],{input:plist,encoding:"utf8"});
+- expect(oracle.status).toBe(0);const environment=JSON.parse(oracle.stdout);expect(environment.SEMIO_HOST_SEAL).toBe(digest);expect(environment.SEMIO_HOST_SEAL_ROOT).toBe(cwd);expect(environment.SEMIO_SEALED_PARTITION_PIN).toBeUndefined();
++ expect(oracle.status).toBe(0);const environment=JSON.parse(oracle.stdout);expect(environment.SEMIO_HOST_SEAL).toBe(digest);expect(environment.SEMIO_SEALED_PARTITION_PIN).toBeUndefined();
+ });
+ 
+ const started=async(name:string,environment:Record<string,string>)=>{

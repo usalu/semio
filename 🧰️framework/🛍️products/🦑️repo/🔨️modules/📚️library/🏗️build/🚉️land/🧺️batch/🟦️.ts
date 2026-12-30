@@ -4,12 +4,13 @@ import type {LandMergedV1} from "../🟦️.ts";
 import {basename,dirname,join,resolve} from "node:path";
 import {landTakenBackGateV1} from "../🕰️taken-back/🟦️.ts";
 import {isRepoErrorV1,renderRepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import {landAppendLandingV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landLockV1,landRollbackBeforeV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
+import {landAppendLandingV1,landBaseProblemsV1,landCacheDirectoryV1,landCadencePathsV1,landChangesetV1,landClosureIdentityV1,landLockGroupIdentityV1,landLockV1,landRollbackBeforeV1,landStageReceiptV1,landVerifyAppliedV1,landVerifyRefusalV1,landMergeGitV1,landRecordRollbackV1,type LandChangesetV1,type LandPolicyV1,readLandPolicyV1} from "../🟦️.ts";
 import {landGroupedApplyV1} from "../🧩️group/🟦️.ts";
 import {landPublishMarkV1} from "../📡️published/🟦️.ts";
 import {landAdmitV1,landAwaitAdmissionV1,landRunningReadsV1,type LandCadencePathsV1,type LandVerdictV1} from "../🚦️admission/🟦️.ts";
 import {landRemarksV1,landConfirmPublishedV1,landProblemLinesV1,landRunV1,landSettleBasesV1,landWaitingTextV1,type LandAdmissionInfoV1,type LandFlowPortsV1,type LandRequestV1,type LandResultV1} from "../🧭️flow/🟦️.ts";
 import {landJudgedV1} from "../🧑‍⚖️judged/🟦️.ts";
+import {landClosureSourcesV1} from "./📌️sources/🟦️.ts";
 import {landTextV1,refuseLandV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 
 /** 🧺️ Why a staged changeset is not part of the batch: its `stage.json` is invalid, a base moved (and could not be rebased), it needs a stage that is not listed before it or that is left out (`order`, `dependency`), it shares a path with an earlier changeset, the declared maximum of stages or of gate runs is reached, or it is the first stage that turns the cumulative gates red (`red`) or leaves tests bound to the live workspace (`bound-tests`: it lands alone). `detail` says more in the chosen language. */
@@ -113,6 +114,47 @@ export function landChainHeldV1(changeset:LandChangesetV1,outputs:ReadonlyMap<st
  return new Map(changeset.entries.flatMap(entry=>outputs.has(entry.path)?[[entry.path,outputs.get(entry.path) as string|null] as const]:[]));
 }
 
+/** 🧾️ Refuses a prerequisite receipt unless the named parent is present exactly once and has the recorded changeset. */
+export function landReceiptMismatchV1(changeset:LandChangesetV1,parents:readonly LandChangesetV1[]):readonly [string,string]|undefined{
+ const needs=changeset.stage.after??[];
+ return Object.entries(changeset.stage.requires??{}).find(([name,hash])=>!needs.includes(name)||parents.filter(parent=>parent.stage.id===name).length!==1||landStageReceiptV1(parents.find(parent=>parent.stage.id===name)!)!==hash);
+}
+
+const sameKeys=(first:readonly string[],second:readonly string[]):boolean=>JSON.stringify([...first].sort())===JSON.stringify([...second].sort());
+const orderedPins=(value:Readonly<Record<string,string|null>>):string=>JSON.stringify(Object.entries(value).sort(([a],[b])=>a<b?-1:a>b?1:0));
+
+/** 🧾️ Verifies the complete source closure and every bounded slice of its Cargo locks. */
+export function landClosedLockV1(changesets:readonly LandChangesetV1[]):LandChangesetV1|undefined{
+ const locks=changesets.filter(row=>Object.keys(row.stage.requires??{}).length>0);
+ const sources=changesets.filter(row=>!Object.keys(row.stage.requires??{}).length);
+ const first=locks[0],sourceIds=sources.map(row=>row.stage.id);
+ if(!first||!sources.length||changesets.some(row=>row.stage.closure===undefined||row.stage.closure!==first.stage.closure)
+   ||new Set(changesets.map(row=>row.stage.id)).size!==changesets.length||sources.some(row=>row.stage.lockGroup!==undefined)
+   ||landClosureIdentityV1(sources)!==first.stage.closure) return undefined;
+ const inputPaths=new Set(sources.flatMap(row=>row.entries.map(entry=>entry.path)));
+ if(!sameKeys(sourceIds,Object.keys(first.stage.requires??{}))||!sameKeys(sourceIds,first.stage.after??[])
+   ||Object.keys(first.stage.sourcePins??{}).some(path=>inputPaths.has(path))
+   ||landReceiptMismatchV1(first,sources)) return undefined;
+ const group=first.stage.lockGroup;
+ if(group===undefined) return locks.length===1?first:undefined;
+ if(group.count!==locks.length||first.stage.sourcePins===undefined||first.stage.manifestInventory===undefined
+   ||landLockGroupIdentityV1(locks)!==group.sha256) return undefined;
+ const pinned=orderedPins(first.stage.sourcePins),receipts=orderedPins(first.stage.requires??{}),paths=new Set(inputPaths);
+ for(const lock of locks){
+  const {stage,entries}=lock;
+  if(stage.lockGroup?.count!==group.count||stage.lockGroup?.sha256!==group.sha256
+    ||stage.lane!==first.stage.lane||stage.manifestInventory!==first.stage.manifestInventory
+    ||stage.sourcePins===undefined||orderedPins(stage.sourcePins)!==pinned
+    ||orderedPins(stage.requires??{})!==receipts||!sameKeys(sourceIds,stage.after??[])
+    ||stage.takesBack?.length||!entries.length) return undefined;
+  for(const entry of entries){
+   if(basename(entry.path)!=="Cargo.lock"||paths.has(entry.path)||Object.hasOwn(stage.sourcePins,entry.path)) return undefined;
+   paths.add(entry.path);
+  }
+ }
+ return first;
+}
+
 /** 🧱️ The cumulative changeset of stages in landing order: for a path that several stages write (a chain), one entry from the first base to the last output (a path created and deleted again drops out), the bytes of the last writer; the entries, bases and deletions of the others in one. */
 export function landChainUnionV1(changesets:readonly LandChangesetV1[],id:string):LandChangesetV1{
  const entries=new Map<string,LandChangesetV1["entries"][number]>(),bytes=new Map<string,Uint8Array>();
@@ -144,12 +186,24 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   guard();
   try{
    const changeset=landChangesetV1(directory,limits);
-   if(!changeset.entries.length)throw refuseLandV1("refused","changeset.empty");
+   if(!changeset.entries.length&&!Object.keys(changeset.stage.requires??{}).length)throw refuseLandV1("refused","changeset.empty");
    read[index]=changeset;ids[index]=changeset.stage.id;
   }catch(error){
    if(!isRepoErrorV1(error))throw error;
    read[index]=said(error,language);ids[index]=basename(resolve(directory));
   }
+ }
+ const valid=read.filter((row):row is LandChangesetV1=>typeof row!=="string"),closed=valid.some(row=>row.stage.closure!==undefined||row.stage.lockGroup!==undefined||Object.keys(row.stage.requires??{}).length>0);
+ const closureRefusal=():LandBatchResultV1=>{
+  const detail=text("batch.detail.dependency",{needs:"closure"});
+  for(const [index,row] of read.entries())if(!leftRows.has(index))leave(index,ids[index]??"stage","dependency",detail,blank(ids[index]??"stage","refused",detail,typeof row==="string"?undefined:row));
+  return done("refused",[],{reason:detail});
+ };
+ if(closed){
+  const lock=read.length===valid.length?landClosedLockV1(valid):undefined;
+  if(!lock)return closureRefusal();
+  const sourcesCurrent=await landClosureSourcesV1(root,lock.stage,limits,ports.signal);guard();
+  if(!sourcesCurrent)return closureRefusal();
  }
  const mergedOf=new Map<number,readonly LandMergedV1[]>(),snapshots=new Map<string,LandSnapshotV1>();
  const chain=landChainOrderV1(ids,read.map(row=>typeof row==="string"?[]:row.stage.after??[])),rank=new Map(chain.order.map((index,position)=>[index,position])),cyclic=new Set(chain.cyclic);
@@ -161,6 +215,8 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   if(cyclic.has(index)){const detail=text("batch.detail.order",{needs:needs.filter(name=>ids.some((other,at)=>other===name&&cyclic.has(at))).join(", ")});leave(index,id,"order",detail,blank(id,"refused",detail,loaded));continue;}
   const lost=needs.find(name=>[...leftRows.entries()].some(([other,row])=>rank.has(other)&&rank.get(other)!<rank.get(index)!&&row.id===name));
   if(lost!==undefined){const detail=text("batch.detail.dependency",{needs:lost});leave(index,id,"dependency",detail,blank(id,"refused",detail,loaded));continue;}
+  const receiptMismatch=landReceiptMismatchV1(loaded,parents.map(parent=>parent.changeset));
+  if(receiptMismatch!==undefined){const detail=text("batch.detail.dependency",{needs:receiptMismatch[0]});leave(index,id,"dependency",detail,blank(id,"refused",detail,loaded));continue;}
   if(loaded.entries.some(entry=>[...touched.get(entry.path)??[]].some(other=>!ancestors.has(other)))){leave(index,id,"overlap",undefined,blank(id,"refused",text("batch.left.overlap"),loaded));continue;}
   const held=new Map<string,Uint8Array|null>();
   for(const entry of loaded.entries)if(touched.has(entry.path))held.set(entry.path,written.get(entry.path) as Uint8Array|null);
@@ -173,6 +229,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   for(const entry of changeset.entries){written.set(entry.path,changeset.bytes.get(entry.path)??null);touched.set(entry.path,new Set([...touched.get(entry.path)??[],index]));}
   const row={index,changeset,after:needs,ancestors};candidates.push(row);byIndex.set(index,row);
  }
+ if(closed&&candidates.length!==read.length)return closureRefusal();
  const judgeAdmission=async():Promise<LandVerdictV1>=>{const at=now();verdict=landAdmitV1({paths,nowMs:at,beginMs:begin,waitedMs:waitStart===undefined?0:at-waitStart,offsetMinutes:-new Date(at).getTimezoneOffset(),running:paths.closure.length?await (ports.running??(()=>landRunningReadsV1(root)))():[]},limits);return verdict;};
  paths=landCadencePathsV1(candidates.flatMap(row=>row.changeset.entries.map(entry=>entry.path)),limits);
  if(!(options.outage||options.dryRun||options.hold)&&paths.closure.length&&(await judgeAdmission()).reason==="busy")waitStart=now();
@@ -201,6 +258,7 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
   const run=resultOf(row.run!),detail=row.files!==undefined?text("batch.detail.named",{count:row.run!.length,gates:run.gates.filter(gate=>gate.status==="failed").map(gate=>gate.id).join(", ")||"-",files:row.files.join(", ")}):row.reason==="red"?text("batch.detail.red",{count:row.run!.length,gates:run.gates.filter(gate=>gate.status==="failed"||gate.status==="unverified").map(gate=>gate.id).join(", ")||"-"}):text("batch.detail.bound-tests",{files:(run.deferred??[]).join(", ")});
   leave(index,id,row.reason,detail,{...run,id,entries:member.changeset.entries.map(entry=>({...entry})),areas:[...new Set(member.changeset.entries.map(entry=>entry.area))].sort()});
  }
+ if(closed&&plan.kept.length!==read.length)return closureRefusal();
  const final=plan.kept.length?resultOf(plan.kept):undefined;
  const accepted=plan.kept.map(key=>byIndex.get(Number(key))!);
  for(const member of accepted)rows[member.index]={...final!,id:member.changeset.stage.id,entries:member.changeset.entries.map(entry=>({...entry})),areas:[...new Set(member.changeset.entries.map(entry=>entry.area))].sort()};
@@ -241,9 +299,17 @@ export async function landBatchV1(root:string,request:LandBatchRequestV1,ports:L
    for(const entry of row.changeset.entries)after.set(entry.path,entry.after);
    return true;
   });
+  if(closed){
+   const lock=ready.length===accepted.length?landClosedLockV1(ready.map(row=>row.changeset)):undefined;
+   if(!lock)return closureRefusal();
+   notice(text("progress.bases",{count:Object.keys(lock.stage.sourcePins??{}).length}));
+   const sourcesCurrent=await landClosureSourcesV1(root,lock.stage,limits,ports.signal);guard();
+   if(!sourcesCurrent)return closureRefusal();
+  }
   guard();
   const seen=snapshots.get(plan.kept.join("\n"));
   if(seen!==undefined&&ready.length){await landSettleSnapshotV1(seen);drifted=landLateChangesV1(root,seen,landChainUnionV1(ready.map(row=>row.changeset),id),limits);}
+  if(closed&&drifted!==undefined)return closureRefusal();
   for(const row of ready){
    const rollback=landRecordRollbackV1(root,row.changeset,cacheDirectory,now());
    notice(text("progress.apply",{count:row.changeset.entries.length}));

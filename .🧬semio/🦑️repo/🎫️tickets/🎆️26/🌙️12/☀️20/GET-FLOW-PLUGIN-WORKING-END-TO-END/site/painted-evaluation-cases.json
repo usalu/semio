@@ -1,0 +1,28 @@
+[
+  {
+    "painted": "{\"x\":1}",
+    "eval": "{\"x\":2}",
+    "expected": {
+      "x": 1
+    }
+  },
+  {
+    "painted": "",
+    "eval": "{\"x\":2}",
+    "expected": {
+      "x": 2
+    }
+  },
+  {
+    "painted": "{\"x\":3}",
+    "eval": "{\"x\":2}",
+    "expected": {
+      "x": 3
+    }
+  },
+  {
+    "painted": "",
+    "eval": "bad",
+    "expected": null
+  }
+]

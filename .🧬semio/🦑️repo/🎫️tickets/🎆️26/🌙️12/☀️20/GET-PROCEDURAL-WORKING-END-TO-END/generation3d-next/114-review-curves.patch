@@ -1,0 +1,75 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:20:10
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:25:08
+@@ -92,6 +92,11 @@
+         self.samples(8).all(|parameter| (self.curve.eval(parameter) - start).cross(direction).norm() <= JOIN_TOLERANCE)
+     }
+ 
++    /// 🪡️ Whether `next` runs on along the same conic through its parameter seam.
++    fn continues(&self, next: &Piece) -> bool {
++        matches!(self.curve, Curve3::Circle { .. } | Curve3::Ellipse { .. }) && self.curve == next.curve && self.from <= self.to && next.from <= next.to && (self.to - next.from - std::f64::consts::TAU).abs() <= 1e-9
++    }
++
+     /// ⭕️ The centre, axis and radius when the piece is a circular arc.
+     fn circle(&self) -> Option<(Pnt3, Vec3, f64)> {
+         let quarter = |share: f64| self.curve.eval(self.from + (self.to - self.from) * share);
+@@ -207,12 +212,23 @@
+     /// ➰️ The part from one arc length to another; on a closed path an end beyond the length runs on through the seam.
+     fn span(&self, start: f64, end: f64) -> Path {
+         let length = self.length();
++        let whole = end - start >= length - JOIN_TOLERANCE;
+         if end <= length + JOIN_TOLERANCE {
+-            return self.between(start, end);
++            let mut part = self.between(start, end);
++            part.closed = self.closed && whole;
++            return part;
+         }
+         let mut part = self.between(start, length);
+-        part.pieces.extend(self.between(0.0, end - length).pieces);
+-        part.closed = end - start >= length - JOIN_TOLERANCE;
++        let mut rest = self.between(0.0, end - length).pieces.into_iter();
++        if let Some(next) = rest.next() {
++            let joined = part.pieces.last().is_some_and(|last| last.continues(&next));
++            match part.pieces.last_mut() {
++                Some(last) if joined => last.to = next.to + std::f64::consts::TAU,
++                _ => part.pieces.push(next),
++            }
++        }
++        part.pieces.extend(rest);
++        part.closed = whole;
+         part
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json	2026-12-23 03:20:10
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json	2026-12-23 03:25:08
+@@ -22,7 +22,7 @@
+     "brep.curve.project": {"icon": "emoji:🔦️", "abbreviation": "Proj"},
+     "brep.curve.rectangle": {"icon": "emoji:🖼️", "abbreviation": "Rect"},
+     "brep.curve.trim": {"icon": "emoji:🪓️", "abbreviation": "Trim"},
+-    "brep.curve.split": {"icon": "emoji:🔪️", "abbreviation": "Splt"},
++    "brep.curve.split": {"icon": "emoji:🔪️", "abbreviation": "SplC"},
+     "brep.curve.extend": {"icon": "emoji:📏️", "abbreviation": "Extd"},
+     "brep.edge": {"icon": "emoji:📐️", "abbreviation": "Edge"},
+     "brep.eval.curveClosestParameter": {"icon": "emoji:🎯️", "abbreviation": "ClsC"},
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:20:10
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:25:08
+@@ -21,6 +21,8 @@
+     "farLine": {"operator": "brep.curve.line", "input": {"start": [5, 5, 5], "end": [6, 5, 5]}},
+     "plumbLine": {"operator": "brep.curve.line", "input": {"end": [0, 0, 2]}},
+     "floor": {"operator": "brep.surf.plane", "input": {}},
++    "wholeRectangle": {"operator": "brep.curve.trim", "input": {"curve": {"ref": "rectangle.wire"}, "end": 1}},
++    "seamArc": {"operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "start": 0.75, "end": 0.25}},
+     "farCube": {"operator": "brep.xform.translate", "input": {"geometry": {"ref": "cube.solid"}, "offset": [10, 0, 0]}},
+     "boxEdges": {"operator": "brep.topology.edges", "input": {"geometry": {"ref": "box.solid"}}},
+     "triangle": {"operator": "brep.curve.polyline", "input": {"points": {"list": [[0, 0, 0], [2, 0, 0], [0, 2, 0], [0, 0, 0]]}}},
+@@ -119,6 +121,8 @@
+     {"name": "join prepends a curve that meets the start", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legTwo.curve"}, {"ref": "legOne.curve"}, {"ref": "legThree.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},
+     {"name": "join of one curve keeps it", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "line.curve"}]}}, "expect": [{"channel": "wire", "length": 10}]},
+     {"name": "join refuses a gap", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "farLine.curve"}]}}, "refusal": "does not meet"},
++    {"name": "trim of a whole closed wire stays closed", "operator": "brep.curve.extend", "input": {"curve": {"ref": "wholeRectangle.result"}}, "expect": [{"channel": "result", "length": 10}], "notices": ["curve.extend.closed"]},
++    {"name": "extend an arc through the seam stops at the full circle", "operator": "brep.curve.extend", "input": {"curve": {"ref": "seamArc.result"}, "end": 100}, "expect": [{"channel": "result", "length": 6.283185307179586}], "notices": ["curve.extend.fullCircle"]},
+     {"name": "join refuses an empty list", "operator": "brep.curve.join", "input": {"curves": {"list": []}}, "refusal": "at least one"},
+     {"name": "project a skew line onto the floor", "operator": "brep.curve.project", "input": {"curve": {"ref": "skewLine.curve"}, "surface": {"ref": "floor.surface"}}, "expect": [{"channel": "result", "length": 5}]},
+     {"name": "project a raised circle onto the floor", "operator": "brep.curve.project", "input": {"curve": {"ref": "highCircle.curve"}, "surface": {"ref": "floor.surface"}}, "expect": [{"channel": "result", "length": 6.283185307179586}]},

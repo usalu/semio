@@ -14,7 +14,24 @@
       "const": "changeZoneLightingRoomIndex"
     },
     "zoneId": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Thermal zone",
+          "de": "Thermische Zone"
+        },
+        "description": {
+          "en": "The zone this mutation addresses.",
+          "de": "Das Objekt (Zone), das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "newLightingRoomIndex": {
       "oneOf": [
@@ -24,7 +41,20 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Artificial-light room geometry",
+          "de": "Kunstlicht-Raumgeometrie"
+        },
+        "description": {
+          "en": "One rectangular calculation area for artificial light.",
+          "de": "Ein rechteckiger Berechnungsbereich für Kunstlicht."
+        },
+        "group": "zone",
+        "order": 20
+      }
     }
   }
 }

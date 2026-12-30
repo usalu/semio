@@ -1,0 +1,114 @@
+[
+  {
+    "rest": false,
+    "point": false,
+    "trace": false,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": false,
+    "trace": false,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": false,
+    "trace": true,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": false,
+    "trace": true,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": true,
+    "trace": false,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": true,
+    "trace": false,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": true,
+    "trace": true,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": false,
+    "point": true,
+    "trace": true,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": false,
+    "trace": false,
+    "retry": false,
+    "live": false
+  },
+  {
+    "rest": true,
+    "point": false,
+    "trace": false,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": false,
+    "trace": true,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": false,
+    "trace": true,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": true,
+    "trace": false,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": true,
+    "trace": false,
+    "retry": true,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": true,
+    "trace": true,
+    "retry": false,
+    "live": true
+  },
+  {
+    "rest": true,
+    "point": true,
+    "trace": true,
+    "retry": true,
+    "live": true
+  }
+]

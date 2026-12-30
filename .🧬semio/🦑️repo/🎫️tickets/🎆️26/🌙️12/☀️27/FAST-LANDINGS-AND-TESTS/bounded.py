@@ -1,7 +1,9 @@
 """🪢️ Runs one command with a booked and guarded memory, for tests in scratch copies that nobody else books. Usage: python3 -I bounded.py [--memory=4096 MB] [--minutes=15] -- <command> <argument>...
 Books the memory through `repo capacity run` (waiting does not count as time), runs the command niced in the folder it was called from, in a process group of its own, adds up once a second what the group and everything it started really use, compressed and swapped memory included, and ends only those. Exit: the command's own; 125 above the memory, 124 over the time, 2 wrong call. macOS and Linux. Killed with SIGKILL itself, it cannot end the command.
-The command and everything below it may not start the service manager, not even to read: launchd is one per user and ignores HOME, so a test's plist once took the place of the hub's real mesh (28 December 2026, 14 hours). macOS: the kernel refuses `launchctl` by name, by path and from scripts (a sandbox profile, inherited by every child; programs with set-uid, such as sudo, crontab and at, do not start either, `ps` does; a command that applies a sandbox of its own ends with `sandbox_apply: Operation not permitted`). Linux: stand-ins that refuse come first on PATH, so a call by absolute path is NOT caught. BOUNDED_ALSO_REFUSE=<path>:<path> adds programs, nothing takes one away."""
-import ctypes,json,os,signal,subprocess,sys,tempfile,time
+The command and everything below it may not start the service manager, not even to read: launchd is one per user and ignores HOME, so a test's plist once took the place of the hub's real mesh (28 December 2026, 14 hours). macOS: the kernel refuses `launchctl` by name, by path and from scripts (a sandbox profile, inherited by every child; programs with set-uid, such as sudo, crontab and at, do not start either, `ps` does; a command that applies a sandbox of its own ends with `sandbox_apply: Operation not permitted`). Linux: stand-ins that refuse come first on PATH, so a call by absolute path is NOT caught. BOUNDED_ALSO_REFUSE=<path>:<path> adds programs, nothing takes one away.
+BOUNDED_NO_WRITE=<folder>[:<folder>...] closes folders for the command and everything below it: no writing, creating, renaming, deleting or changing of rights there, by whatever path or link; BOUNDED_WRITE_STILL=<folder>[:...] leaves parts of them open. macOS only (the kernel refuses). A closed folder that does not exist, an exception that is no part of a closed one, and any other system end the call with 2 before anything runs. Not seen by it: a hard link outside to a file inside.
+"""
+import ctypes,fcntl,json,os,signal,subprocess,sys,tempfile,time
 SERVICES={'darwin':['/bin/launchctl'],'linux':['systemctl','loginctl','service']}
 def options(argv):
     memory,minutes=4096,15.0
@@ -35,11 +37,30 @@ def end(root,known,first):
         for _ in range(wait*10):
             if not family(root,known):return
             time.sleep(.1)
+def real(path):
+    """The one path the kernel knows a folder by: links resolved, upper and lower case and accents as on the disk."""
+    handle=os.open(path,os.O_RDONLY|os.O_DIRECTORY)
+    try:return os.fsdecode(fcntl.fcntl(handle,50,bytes(1024)).split(b'\0',1)[0]) if sys.platform=='darwin' else os.path.realpath(path)
+    finally:os.close(handle)
+def closed():
+    """The rules for the folders the command may not write to; empty without BOUNDED_NO_WRITE."""
+    names=lambda key:[p for p in os.environ.get(key,'').split(':') if p]
+    if not names('BOUNDED_NO_WRITE'):
+        if names('BOUNDED_WRITE_STILL'):raise ValueError('BOUNDED_WRITE_STILL without BOUNDED_NO_WRITE')
+        return ''
+    if sys.platform!='darwin':raise ValueError('BOUNDED_NO_WRITE is not possible on this system')
+    try:shut_,still=[real(p) for p in names('BOUNDED_NO_WRITE')],[real(p) for p in names('BOUNDED_WRITE_STILL')]
+    except OSError as e:raise ValueError(f'BOUNDED_NO_WRITE: {e}')
+    for p in still:
+        if any(p==q or q.startswith(p+'/') for q in shut_) or not any(p.startswith(q+'/') for q in shut_):raise ValueError('BOUNDED_WRITE_STILL must be a part of a closed folder: '+p)
+    row=lambda verb,paths:f'({verb} file-write* '+' '.join('(subpath '+json.dumps(p,ensure_ascii=False)+')' for p in paths)+')' if paths else ''
+    return row('deny',shut_)+row('allow',still)
 def shut(command,folder):
     also=[os.path.realpath(p) for p in os.environ.get('BOUNDED_ALSO_REFUSE','').split(':') if p]
     if sys.platform=='darwin':
         deny=' '.join('(literal '+json.dumps(p,ensure_ascii=False)+')' for p in SERVICES['darwin']+also)
-        return ['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny process-exec* '+deny+')(allow process-exec* (with no-sandbox) (literal "/bin/ps"))',*command]
+        return ['/usr/bin/sandbox-exec','-p','(version 1)(allow default)(deny process-exec* '+deny+')(allow process-exec* (with no-sandbox) (literal "/bin/ps"))'+closed(),*command]
+    closed()
     for name in SERVICES['linux']+[os.path.basename(p) for p in also]:
         with open(os.path.join(folder,name),'w') as f:f.write('#!/bin/sh\necho "[bounded] refused: '+name+' $*" >&2\nexit 126\n')
         os.chmod(os.path.join(folder,name),0o755)
@@ -60,7 +81,7 @@ def watched(memory,minutes,command):
     if family(child.pid,known):print('[bounded] left behind by the command, ended now:',len(known),flush=True);end(child.pid,known,signal.SIGTERM)
     print(f'[bounded] exit {child.returncode}, peak {peak} MB of {memory}, {time.time()-start:.0f} s',flush=True);return child.returncode if child.returncode>=0 else 128-child.returncode
 if __name__=='__main__':
-    try:memory,minutes,command=options(sys.argv[1:])
+    try:memory,minutes,command=options(sys.argv[1:]);closed()
     except ValueError as e:print('[bounded]',e,'\n',__doc__);sys.exit(2)
     if os.environ.get('BOUNDED_BOOKED')==str(memory):
         os.chdir(os.environ.pop('BOUNDED_FOLDER',os.getcwd()));del os.environ['BOUNDED_BOOKED'];sys.exit(guard(memory,minutes,command))

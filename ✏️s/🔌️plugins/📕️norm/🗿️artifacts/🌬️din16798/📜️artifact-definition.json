@@ -1,6 +1,6 @@
 {
   "definition_version": 1,
-  "id": "s.norm.din16798",
+  "id": "s.norm-energy.din16798",
   "artifact": "din16798",
   "directory": "🌬️din16798",
   "rust_package": "semio-s-artifact-norm-din16798",

@@ -83,3 +83,19 @@ Feature: The batch export of the 3D models
     Given an export of many frames
     When the signal aborts after the evaluation
     Then no file is written
+
+  @id-seasonal-houses
+  @level-quick
+  @mode-differential
+  Scenario: Batch export carries a house season
+    Given a catalog house and a requested month
+    When a model is exported in winter and then in summer
+    Then its neutral model and ZIP contain site details and the summer export replaces the winter cache entry
+
+  @id-seasonal-site-plan
+  @level-quick
+  @mode-differential
+  Scenario: House site plan export follows calendar and weather
+    Given a house with a site plan and its authored site
+    When a snowy winter date and a clear summer date are exported as SVG
+    Then the results differ and the seasonal site plans have distinct filenames

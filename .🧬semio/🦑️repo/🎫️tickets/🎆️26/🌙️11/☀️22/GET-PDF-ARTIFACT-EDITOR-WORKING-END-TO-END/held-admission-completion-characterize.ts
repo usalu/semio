@@ -1,0 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { strict as assert } from 'node:assert';
+const p='🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts';
+const source=readFileSync(p,'utf8'),start=source.indexOf('function attributedEffectOwnerV1<'),end=source.indexOf('\n}',start);assert.ok(start>=0&&end>start);
+const code=new Bun.Transpiler({loader:'ts'}).transformSync(source.slice(start,end+2));
+let cause:number|undefined=7;const run=new Function('shellOperationCauseV1',code+'\nreturn attributedEffectOwnerV1;')(()=>cause);
+const owner={inputSeq:null,heldMedia:undefined};const actual=run(owner,{pluginId:'pdf',instanceId:3},5n);
+assert.equal(actual.inputSeq,7);assert.equal(actual.heldMedia,undefined);
+cause=undefined;const early=run({inputSeq:null,heldMedia:undefined},{pluginId:'pdf',instanceId:3},6n);cause=8;assert.equal(early.inputSeq,null);assert.equal(early.heldMedia,undefined);
+console.log('actual completion attribution changes only inputSeq; a later cause cannot repair an already captured owner');

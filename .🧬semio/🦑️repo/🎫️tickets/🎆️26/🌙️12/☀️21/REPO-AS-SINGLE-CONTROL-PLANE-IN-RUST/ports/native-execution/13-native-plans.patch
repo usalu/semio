@@ -1,0 +1,720 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
+@@ -4,6 +4,10 @@
+   "description": "EN: The documents of the native graph producer. A Graph holds the project roster, the project nodes (the pure answers of the derived-node kinds project-set and project over the manifests of a project root), the resolved project edges and the external package names. The producer seals one Graph as a generation whose manifest follows the generation schema. DE: Die Dokumente des nativen Graph-Erzeugers. Ein Graph enthält die Projektliste, die Projektknoten (die reinen Antworten der Derived-Node-Arten project-set und project über die Manifeste einer Projektwurzel), die aufgelösten Projektkanten und die externen Paketnamen. Der Erzeuger versiegelt einen Graph als Generation, deren Manifest dem Generationsschema folgt.",
+   "definitions": {
+     "ProducerIdentity": { "const": { "name": "semio-native-graph-producer", "rules": 1 } },
++    "NativeRuns": {
++      "description": "EN: The kinds of target a plan may take from a native graph, each written as execution:verb, or selection for which projects, targets and edges exist. The comparison of both producers over the whole tree decides them; its evidence has to show each opened kind without a closing target. DE: Die Arten von Zielen, die ein Plan aus einem nativen Graphen nehmen darf, jede als Ausführung:Verb geschrieben, oder selection dafür, welche Projekte, Ziele und Kanten es gibt. Der Vergleich beider Erzeuger über den ganzen Baum entscheidet darüber; sein Beleg muss jede geöffnete Art ohne schließendes Ziel zeigen.",
++      "const": { "verbs": ["build", "check", "test", "lint", "verify", "generate", "dev", "deps"], "opened": [] }
++    },
+     "Policy": {
+       "const": {
+         "version": 1,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/current.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/current.rs
+@@ -1,6 +1,6 @@
+ //! 🗺️ Renders a bounded whole graph from its authenticated current generation.
+ 
+-use semio_framework_repo_graph_generation_reader::{current_assembly, public_catalogue::{Catalogue,GraphStoreBackend,ReportConsumer}};
++use semio_framework_repo_graph_generation_reader::{current_assembly, native_runs, public_catalogue::{Catalogue,GraphStoreBackend,ReportConsumer,Source}};
+ use std::{cell::OnceCell, io::{self,Write}, path::Path, time::Instant};
+ 
+ pub use current_assembly::{requested,Request};
+@@ -25,9 +25,9 @@
+     progress:&dyn Fn(&str),publication:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+     use current_assembly::OutputScope;
+     let scope=if report {OutputScope::WholeReport} else {OutputScope::WholeStdout};
+-    current_assembly::read(workspace, budget, backend, scope, deadline, cancelled, progress, publication, |frames,manifest,registry,limit,cancelled| {
++    current_assembly::read(workspace, budget, backend, Source::Newest, scope, deadline, cancelled, progress, publication, |frames,head,registry,limit,cancelled| {
+         let mut output = Output { bytes:Vec::new(),limit };
+-        super::assembly::reconstruct_current(frames, &mut output, manifest, registry, limit, cancelled)
++        super::assembly::reconstruct_current(frames, &mut output, &head.document, registry, limit, cancelled)
+             .map_err(|status| match status { 130=>HeadError::Cancelled, 2=>HeadError::Corrupt, _=>HeadError::Unsupported })?;
+         String::from_utf8(output.bytes).map_err(|_|HeadError::Corrupt)
+     })
+@@ -37,19 +37,19 @@
+ pub fn read_selection_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, request:&serde_json::Value, deadline:Instant,
+     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+     let status=|code| match code { 130=>HeadError::Cancelled, 2=>HeadError::Corrupt, _=>HeadError::Unsupported };
+-    current_assembly::read(workspace, budget, backend, current_assembly::OutputScope::Selection, deadline, cancelled, progress, None, |frames,manifest,registry,limit,cancelled| {
++    native_runs::second(|source| current_assembly::read(workspace, budget, backend, source, current_assembly::OutputScope::Selection, deadline, cancelled, progress, None, |frames,head,registry,limit,cancelled| {
+         let mut output = Output { bytes:Vec::new(),limit };
+-        super::assembly::reconstruct_current(frames, &mut output, manifest, registry, limit, cancelled).map_err(status)?;
++        super::assembly::reconstruct_current(frames, &mut output, &head.document, registry, limit, cancelled).map_err(status)?;
+         let graph = String::from_utf8(output.bytes).map_err(|_|HeadError::Corrupt)?;
+-        super::assembly::selection_plan::render(&graph, request, manifest["assembly"]["sha256"].as_str(), 75, cancelled).map_err(status)
+-    })
++        super::assembly::selection_plan::render(&graph, request, head.document["assembly"]["sha256"].as_str(), head.native, 75, cancelled).map_err(status)
++    }))
+ }
+ 
+ /// 🏷️ Resolves the selected frame under the authenticated generation and its resource leases.
+ pub fn read_project(workspace:&Path, budget:&Path, backend:GraphStoreBackend, name:&str, report:bool, deadline:Instant,
+     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str),publication:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+-    current_assembly::read(workspace,budget,backend,current_assembly::OutputScope::Project {name,report},deadline,cancelled,progress,publication,|frame,manifest,_,limit,stop|{
+-        super::assembly::project_frame::render(frame,manifest,name,limit,stop)
++    current_assembly::read(workspace,budget,backend,Source::Newest,current_assembly::OutputScope::Project {name,report},deadline,cancelled,progress,publication,|frame,head,_,limit,stop|{
++        super::assembly::project_frame::render(frame,&head.document,name,limit,stop)
+             .map_err(|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported})
+     })
+ }
+@@ -76,6 +76,11 @@
+ /// 🗓️ Projects one task and its dependencies from a single authenticated manifest. An exact-manifest request requires a dry run and fails with `Changed` if the custody head differs. Callers requiring fresh source authority also check the returned staleness.
+ pub fn read_task_plan(workspace:&Path, budget:&Path, backend:GraphStoreBackend, plan:&semio_framework_repo_task_model::run_many_request::pinned_plan::Plan, scope:TaskPlanScope<'_>,
+     deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
++    native_runs::second(|source|task_plan_of(source,workspace,budget,backend,plan,scope,deadline,cancelled,progress))
++}
++
++fn task_plan_of(source:Source, workspace:&Path, budget:&Path, backend:GraphStoreBackend, plan:&semio_framework_repo_task_model::run_many_request::pinned_plan::Plan, scope:TaskPlanScope<'_>,
++    deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+     if cancelled() { return Err(HeadError::Cancelled); }
+     let single=plan.single.as_ref().ok_or(HeadError::Unsupported)?;
+     let manifest=scope.manifest(plan.dry_run)?;
+@@ -85,9 +90,11 @@
+     for _ in 0..64 {
+         let missing=std::cell::RefCell::new(Vec::new());
+         let loaded:Vec<&str>=names.iter().map(String::as_str).collect();
+-        let read=current_assembly::read(workspace,budget,backend,current_assembly::OutputScope::Frames {names:&loaded,manifest:&manifest},deadline,cancelled,progress,None,|frames,manifest,_,limit,stop|{
+-            super::assembly::task_plan::render(frames,manifest,single,plan.request.clone(),execute,limit,&missing,&cache,stop)
+-                .map_err(|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported})
++        let read=current_assembly::read(workspace,budget,backend,source,current_assembly::OutputScope::Frames {names:&loaded,manifest:&manifest},deadline,cancelled,progress,None,|frames,head,_,limit,stop|{
++            let status=|code|match code {130=>HeadError::Cancelled,2=>HeadError::Corrupt,_=>HeadError::Unsupported};
++            let document=super::assembly::task_plan::render(frames,&head.document,single,plan.request.clone(),execute,limit,&missing,&cache,stop).map_err(status)?;
++            if head.native { native_runs::admit(cache.borrow().kinds(&document).map_err(status)?)?; }
++            Ok(document)
+         });
+         let missing=missing.into_inner();
+         if !matches!(read,Err(HeadError::Unsupported)) || missing.is_empty() { return read; }
+@@ -99,11 +106,16 @@
+ /// 📥️ Projects owner-local inputs from the authenticated frame, or the whole assembly of the same manifest.
+ pub fn read_task_inputs(workspace:&Path, budget:&Path, backend:GraphStoreBackend, target:&str, deadline:Instant,
+     cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
++    native_runs::second(|source|task_inputs_of(source,workspace,budget,backend,target,deadline,cancelled,progress))
++}
++
++fn task_inputs_of(source:Source, workspace:&Path, budget:&Path, backend:GraphStoreBackend, target:&str, deadline:Instant,
++    cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str)) -> Result<Catalogue,HeadError> {
+     let (project,task)=target.split_once(':').map(|(project,task)|(project.to_owned(),task.split(':').next().unwrap_or_default().to_owned())).ok_or(HeadError::Unsupported)?;
+     let held = OnceCell::new();
+-    let scoped = current_assembly::read(workspace, budget, backend,
+-        current_assembly::OutputScope::TaskInputs {project:Some(&project),manifest:&held}, deadline, cancelled, progress, None, |frames,manifest,_,_,stop| {
+-            super::assembly::task_inputs::render(frames,manifest,&project,&task,target,stop)
++    let scoped = current_assembly::read(workspace, budget, backend, source,
++        current_assembly::OutputScope::TaskInputs {project:Some(&project),manifest:&held}, deadline, cancelled, progress, None, |frames,head,_,_,stop| {
++            super::assembly::task_inputs::render(frames,&head.document,&project,&task,target,head.native,stop)
+         });
+     match scoped {
+         Ok(answer) => {
+@@ -113,11 +125,12 @@
+         Err(HeadError::Unsupported) if held.get().is_some() => {}
+         Err(error) => return Err(error),
+     }
+-    current_assembly::read(workspace, budget, backend, current_assembly::OutputScope::TaskInputs {project:None,manifest:&held}, deadline, cancelled, progress, None, |frames,manifest,registry,limit,cancelled| {
++    current_assembly::read(workspace, budget, backend, source, current_assembly::OutputScope::TaskInputs {project:None,manifest:&held}, deadline, cancelled, progress, None, |frames,head,registry,limit,cancelled| {
+         let mut output = Output { bytes:Vec::new(),limit };
+-        super::assembly::reconstruct_current(frames, &mut output, manifest, registry, limit, cancelled)
++        super::assembly::reconstruct_current(frames, &mut output, &head.document, registry, limit, cancelled)
+             .map_err(|status| match status { 130=>HeadError::Cancelled, 2=>HeadError::Corrupt, _=>HeadError::Unsupported })?;
+         let graph:serde_json::Value=serde_json::from_slice(&output.bytes).map_err(|_|HeadError::Corrupt)?;
++        if head.native { native_runs::admit([native_runs::kind(&task,&graph["projects"][&project]["targets"][&task])])?; }
+         let planning=planning_graph(&graph,&project,&task,cancelled)?;
+         super::assembly::task_inputs::document(&planning.0,target,&planning.1,&planning.2,cancelled)
+     })
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/selection_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/selection_plan.rs
+@@ -2,6 +2,7 @@
+ //! @see ../../../🧮️task-model/🟦️.ts `taskPlanningViewV1` and `buildProjectOrderV1`
+ 
+ use super::super::current::planning_project;
++use semio_framework_repo_graph_generation_reader::native_runs;
+ use serde_json::{json, Map, Value};
+ use std::collections::{BTreeMap, HashMap, HashSet};
+ 
+@@ -69,8 +70,8 @@
+     }).collect()
+ }
+ 
+-/// 🗓️ Plans the selection a `run-many`, `affected` or `exec` request makes over the whole graph; an empty selection answers a document that selects nothing.
+-pub(crate) fn render(graph: &str, request: &Value, assembly: Option<&str>, unavailable: i32, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
++/// 🗓️ Plans the selection a `run-many`, `affected` or `exec` request makes over the whole graph; an empty selection answers a document that selects nothing. A `native` graph has to be proven for the selection and every planned kind of target, and for all kinds when changed files select, because an input it misses would silently leave a project out.
++pub(crate) fn render(graph: &str, request: &Value, assembly: Option<&str>, native: bool, unavailable: i32, cancelled: &dyn Fn() -> bool) -> Result<String, i32> {
+     let graph: Value = serde_json::from_str(graph).map_err(|_| 2)?;
+     let whole = graph["projects"].as_object().ok_or(2)?;
+     let edges = graph["dependencies"].as_array().ok_or(2)?;
+@@ -81,6 +82,11 @@
+         &view
+     } else { whole };
+     let affected = request["selection"]["operation"] == "affected";
++    let admit = |kinds: Vec<String>| native_runs::admit(kinds).map_err(|_| unavailable);
++    if native {
++        admit(vec![native_runs::SELECTION.to_owned()])?;
++        if affected { admit(whole.values().filter_map(|project| project["targets"].as_object()).flatten().map(|(name, target)| native_runs::kind(name, target)).collect())?; }
++    }
+     let mut names: Vec<&String> = declared.keys().collect();
+     names.sort_by_cached_key(|name| name.parse::<u32>().ok().filter(|value| value.to_string() == **name).unwrap_or(u32::MAX));
+     let (mut projects, mut targets_order) = (Map::new(), Vec::new());
+@@ -103,6 +109,10 @@
+         return Ok(json!({"plan": {"selected": []}, "tasks": [], "mode": request["authority"], "assembly": assembly}).to_string() + "\n");
+     }
+     let plan = semio_framework_repo_task_model::dry_run_document(&planning, &planned, unavailable, cancelled)?;
++    if native && !exec {
++        let document: Value = serde_json::from_str(&plan).map_err(|_| 2)?;
++        admit(super::task_plan::kinds(&document, |project, target| whole.get(project).map(|owner| &owner["targets"][target]))?)?;
++    }
+     super::task_plan::execution_document(&plan, declared, &dependencies, &request["authority"], assembly)
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/task_inputs.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/task_inputs.rs
+@@ -2,6 +2,7 @@
+ 
+ use super::{End, project_frame, record};
+ use crate::projection::current::{HeadError, planning_project};
++use semio_framework_repo_graph_generation_reader::native_runs;
+ use semio_framework_schema_validator::JsonValue;
+ use serde_json::{Value, json};
+ use std::collections::BTreeSet;
+@@ -65,7 +66,7 @@
+     answer["document"].as_str().map(str::to_owned).ok_or(HeadError::Unsupported)
+ }
+ 
+-pub(crate) fn render(frames: &[u8], manifest: &JsonValue, project: &str, key: &str, target: &str,
++pub(crate) fn render(frames: &[u8], manifest: &JsonValue, project: &str, key: &str, target: &str, native: bool,
+     cancelled: &dyn Fn() -> bool) -> Result<String, HeadError> {
+     if cancelled() { return Err(HeadError::Cancelled); }
+     let (member, tail) = project_frame::checked_member(frames, manifest, project, cancelled).map_err(status)?;
+@@ -74,6 +75,7 @@
+     let groups: Value = serde_json::from_str(end.named_inputs.get()).map_err(|_| HeadError::Corrupt)?;
+     if !groups.is_object() { return Err(HeadError::Corrupt); }
+     let row: Value = serde_json::from_str(member.project.get()).map_err(|_| HeadError::Corrupt)?;
++    if native { native_runs::admit([native_runs::kind(key, &row["targets"][key])])?; }
+     owner_local(&row, key, &groups, cancelled)?;
+     let mut order = Vec::new();
+     let owner = planning_project(&row, &|name| name == key, &mut order)?;
+@@ -103,7 +105,7 @@
+             let frames = format!("{member}\n{end}\n");
+             let manifest = json!({"owners":{"app":{"kind":"project","fragment":fragment,"root":"app","targets":["build"]}}}).to_string();
+             let manifest = parse_bounded_buffer(&manifest, JsonBufferBounds::for_bytes(manifest.len()), &|| false).unwrap();
+-            let actual = render(frames.as_bytes(), &manifest, "app", "build", "app:build:release", &|| row["cancelled"] == true);
++            let actual = render(frames.as_bytes(), &manifest, "app", "build", "app:build:release", false, &|| row["cancelled"] == true);
+             if row["cancelled"] == true {
+                 assert_eq!(actual, Err(HeadError::Cancelled), "{name}");
+             } else if row["fallback"] == true {
+@@ -152,7 +154,7 @@
+             assert_eq!(sha256_hex(&bytes[start..]), row["sha256"].as_str().unwrap());
+         }
+         let target = format!("{}:{}:{}", read("owner"), read("target"), read("configuration"));
+-        let output = render(&bytes, &manifest, read("owner"), read("target"), &target, &|| false).unwrap();
++        let output = render(&bytes, &manifest, read("owner"), read("target"), &target, false, &|| false).unwrap();
+         assert_eq!(serde_json::from_str::<Value>(&output).unwrap(), pin["expected"]);
+         let reference = std::env::var_os("SEMIO_SCOPED_INPUTS_REFERENCE").map(fs::read_to_string).transpose().unwrap();
+         if let Some(reference) = reference { assert_eq!(format!("{output}\n"), reference); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/task_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧩️assembly/task_plan.rs
+@@ -2,6 +2,7 @@
+ 
+ use super::{portable, record, sealed, Member, PROJECT};
+ use crate::projection::current::{planning_project, HeadError};
++use semio_framework_repo_graph_generation_reader::native_runs;
+ use semio_framework_repo_task_model::run_many_request::pinned_plan::SinglePlan;
+ use semio_framework_schema_validator::JsonValue;
+ use serde::Deserialize;
+@@ -93,6 +94,22 @@
+     entries: HashMap<String, Entry>,
+ }
+ 
++impl Cache {
++    /// 🏷️ The kinds of target one rendered plan holds, from the declarations it was planned with.
++    pub(crate) fn kinds(&self, document: &str) -> Result<Vec<String>, i32> {
++        let document: Value = serde_json::from_str(document).map_err(|_| 2)?;
++        kinds(document.get("plan").unwrap_or(&document), |project, target| self.entries.get(project).map(|entry| &entry.project["targets"][target]))
++    }
++}
++
++/// 🏷️ The kind of every task of a plan.
++pub(super) fn kinds<'a>(plan: &Value, declared: impl Fn(&str, &str) -> Option<&'a Value>) -> Result<Vec<String>, i32> {
++    plan["tasks"]["tasks"].as_object().ok_or(2)?.values().map(|task| {
++        let (project, target) = (task["target"]["project"].as_str().ok_or(2)?, task["target"]["target"].as_str().ok_or(2)?);
++        Ok(native_runs::kind(target, declared(project, target).ok_or(2)?))
++    }).collect()
++}
++
+ struct Entry {
+     fragment: String,
+     project: Value,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/selection_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/selection_plan.rs
+@@ -15,7 +15,7 @@
+ 
+ fn planned(graph: &Value, argv: &[&str], mode: Option<&str>) -> (Value, Value) {
+     let request = admitted(argv, mode).unwrap_or_else(|| panic!("admitted {argv:?}"));
+-    let document = render(&graph.to_string(), &request, Some("sealed"), 75, &|| false).unwrap_or_else(|code| panic!("{argv:?} answered {code}"));
++    let document = render(&graph.to_string(), &request, Some("sealed"), false, 75, &|| false).unwrap_or_else(|code| panic!("{argv:?} answered {code}"));
+     (serde_json::from_str(&document).expect("document"), request)
+ }
+ 
+@@ -73,5 +73,17 @@
+ #[test]
+ fn a_cancelled_plan_ends() {
+     let request = admitted(&["run-many", "--targets=build"], None).expect("admitted");
+-    assert_eq!(render(&CASES["graph"].to_string(), &request, None, 75, &|| true), Err(130));
++    assert_eq!(render(&CASES["graph"].to_string(), &request, None, false, 75, &|| true), Err(130));
+ }
++
++/// 🚪️ While the evidence opens no selection, a native graph serves none, and says which kind is missing.
++#[test]
++fn a_native_selection_waits_for_its_evidence() {
++    let _ = semio_framework_repo_graph_generation_reader::take_unsupported_reason();
++    let case = &CASES["cases"][0];
++    let request = admitted(&words(&case["argv"]), case["mode"].as_str()).expect("admitted");
++    let answer = render(&CASES["graph"].to_string(), &request, None, true, 75, &|| false);
++    if native_runs::admit([native_runs::SELECTION.to_owned()]).is_ok() { return; }
++    assert_eq!(answer, Err(75));
++    assert_eq!(semio_framework_repo_graph_generation_reader::take_unsupported_reason(), "native-kind-closed:selection");
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/current_assembly.rs
+@@ -1,11 +1,11 @@
+ //! 🧩️ Verifies the readable assembly published with a complete current generation.
+ 
+-use super::{fragment, public_catalogue, read_error, read_head, reserved_visit, HeadError, JsonValue, POLICY, SCHEMA};
++use super::{fragment, public_catalogue, read_error, read_head, reserved_visit, CatalogueHead, HeadError, JsonValue, POLICY, SCHEMA};
+ #[path="project_scope.rs"]
+ mod project_scope;
+ #[path="closure_scope.rs"]
+ mod closure_scope;
+-use public_catalogue::{Catalogue, GraphStoreBackend, ReportConsumer};
++use public_catalogue::{Catalogue, GraphStoreBackend, ReportConsumer, Source};
+ use semio_framework_hash::{hex_lower, Sha256};
+ use std::path::Path;
+ use std::time::Instant;
+@@ -29,6 +29,8 @@
+         !stale || held_publication || matches!(self,Self::WholeStdout | Self::Project {report:false,..} | Self::Frames {..} | Self::TaskInputs {..})
+     }
+ 
++    fn plans(self) -> bool { matches!(self,Self::Frames {..}|Self::TaskInputs {..}|Self::Selection) }
++
+     fn project(self) -> Option<&'a str> {
+         match self {
+             Self::Project {name,..}=>Some(name),
+@@ -68,15 +70,14 @@
+ #[cfg(unix)]
+ pub use semio_framework_repo_cache_custody::{publish_existing_report,publish_existing_report_guarded,report_wait_notice,ReportFailure};
+ 
+-/// 🔏️ Projects the ordinary local generation only while its published assembly and Original Store agree.
+-pub fn read(workspace:&Path, budget:&Path, backend:GraphStoreBackend, output:OutputScope<'_>, deadline:Instant, cancelled:&dyn Fn()->bool,
+-    progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>, render:impl FnOnce(&[u8], &JsonValue, &str, usize, &dyn Fn()->bool) -> Result<String,HeadError>) -> Result<Catalogue,HeadError> {
+-    let (mut answer, moved) = public_catalogue::admitted(workspace, budget, backend, deadline, cancelled, progress,
+-        !matches!(output,OutputScope::Frames {..}|OutputScope::TaskInputs {..}|OutputScope::Selection), |files, (store, blocked), registry, implementation, cancelled, source_holds| {
++/// 🔏️ Projects the ordinary local generation only while its published assembly and Original Store agree. The renderer of a plan holds a native head against the opened kinds of target.
++pub fn read(workspace:&Path, budget:&Path, backend:GraphStoreBackend, source:Source, output:OutputScope<'_>, deadline:Instant, cancelled:&dyn Fn()->bool,
++    progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>, render:impl FnOnce(&[u8], &CatalogueHead, &str, usize, &dyn Fn()->bool) -> Result<String,HeadError>) -> Result<Catalogue,HeadError> {
++    if output.plans() != (source != Source::Newest) { return Err(crate::unsupported("source-of-output")); }
++    let (mut answer, moved) = public_catalogue::admitted(workspace, budget, backend, deadline, cancelled, progress, source, |files, (store, blocked), registry, implementation, cancelled, source_holds| {
+         let mut visit = reserved_visit(files);
+         let mut head = read_head(registry.identity(), implementation, cancelled, &mut visit)?;
+         output.require_manifest(&head.digest)?;
+-        if head.native && matches!(output,OutputScope::Frames {..}|OutputScope::TaskInputs {..}|OutputScope::Selection) { return Err(crate::unsupported("native-inputs-incomplete")); }
+         progress("graph-head");
+         let receipt = head.document.get("assembly").ok_or_else(||crate::unsupported("assembly-absent"))?;
+         head.stale = public_catalogue::sealed_before(head.stale, receipt["registrySource"].as_str(), registry.source_digest());
+@@ -155,7 +156,7 @@
+             fragment(&mut visit, digest, maximum_fragment, HeadError::Corrupt, &mut |_|())?;
+         }
+         progress("graph-fragments");
+-        let rendered = render(&body, &head.document, registry, limit as usize, cancelled)?;
++        let rendered = render(&body, &head, registry, limit as usize, cancelled)?;
+         progress("graph-render");
+         let mut answer=public_catalogue::from_head(files,&head,rendered,unavailable)?;
+         answer.store=store;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/public_catalogue.rs
+@@ -307,6 +307,10 @@
+ /// 🗄️ The store a native read took its generation from.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum Store { Shared, Private }
++
++/// 🧭️ The stores a read may answer from: the better of both, or exactly one.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum Source { Newest, Shared, Private }
+ 
+ /// 🥇️ What ranks one admitted generation against another: whether it matches the tree, then when it was sealed.
+ #[derive(Clone, Copy)]
+@@ -336,7 +340,7 @@
+ /// 📖️ Projects the current local catalogue after source, boot, partition and generation admission.
+ pub fn read(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, subject:Subject, json:bool,
+     deadline:Instant, cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), report:Option<ReportConsumer<'_>>) -> Result<Catalogue,HeadError> {
+-    let (mut answer, moved) = admitted(workspace, budget_root, backend, deadline, cancelled, progress, true, |files, (store, blocked), registry, implementation, stopped, source_holds| {
++    let (mut answer, moved) = admitted(workspace, budget_root, backend, deadline, cancelled, progress, Source::Newest, |files, (store, blocked), registry, implementation, stopped, source_holds| {
+         let mut head = current_catalogue(files, registry.identity(), implementation, stopped)?;
+         head.stale = sealed_before(head.stale, head.document.get("assembly").and_then(|receipt| receipt["registrySource"].as_str()), registry.source_digest());
+         let subject = match subject { Subject::Projects => "projects", Subject::Targets => "targets" };
+@@ -377,15 +381,15 @@
+ 
+ /// 🔏️ Runs a body over the sealed generation and reports whether the live sources moved while it was served; a moved or unobservable source marks the answer stale and never refuses it.
+ pub(super) fn admitted<R>(workspace:&Path, budget_root:&Path, backend:GraphStoreBackend, deadline:Instant,
+-    cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), private_serves:bool,
++    cancelled:&dyn Fn()->bool, progress:&dyn Fn(&str), asked:Source,
+     body: impl FnOnce(&GraphGenerationFiles<'_>, (Option<Store>, Option<&str>), &RegistryAuthority, &str, &dyn Fn()->bool, &dyn Fn()->bool) -> Result<R,HeadError>) -> Result<(R,bool),HeadError> {
+     let stopped = || cancelled() || Instant::now() >= deadline;
+     let failure = || if stopped() { HeadError::Cancelled } else { crate::unsupported("gate-failed") };
+     let enabled = std::env::var("SEMIO_REPO_PROFILE").is_ok_and(|value| !matches!(value.to_ascii_lowercase().as_str(), "" | "0" | "off" | "false"));
+     let measure = |name:&str, begin:bool| if enabled { progress(&format!("profile:{}:{name}", if begin { "begin" } else { "end" })); };
+     macro_rules! measured { ($name:literal, $body:expr) => {{ measure($name,true); let value = $body; measure($name,false); value }}; }
+-    let private = private_serves.then(|| private_store(workspace, budget_root)).flatten();
+-    if private.is_none() && graph_generation_absent(budget_root) { return Err(HeadError::NoLocalGeneration); }
++    let private = (asked != Source::Shared).then(|| private_store(workspace, budget_root)).flatten();
++    if private.is_none() && (asked == Source::Private || graph_generation_absent(budget_root)) { return Err(HeadError::NoLocalGeneration); }
+     let source = measured!("aggregate-capture", (0..CAPTURE_ATTEMPTS).find_map(|_| if stopped() { None } else { AggregateAuthority::capture(workspace, &stopped) })).ok_or_else(failure)?;
+     let registry_memo = registry_observations();
+     let registry = measured!("registry-capture", (0..CAPTURE_ATTEMPTS).map(|_| match &registry_memo { Some(directory) => RegistryAuthority::capture_remembered(workspace, directory, &stopped), None => RegistryAuthority::capture(workspace, &stopped) })
+@@ -409,10 +413,11 @@
+     };
+     let own = private.as_ref().and_then(|store| read_plain_generations(store, &stopped, |files| Ok(candidate(files, &registry, sources, &stopped))).ok().flatten());
+     let store = own.map(|own| {
++        if asked == Source::Private { return Store::Private; }
+         let shared = read_graph_generations(budget_root, backend, deadline, &stopped, progress, |files, _| Ok(candidate(files, &registry, sources, &stopped)));
+         newest(shared.ok().and_then(|(shared, _)| shared), own)
+     });
+-    if store != Some(Store::Private) && graph_generation_absent(budget_root) { return Err(HeadError::NoLocalGeneration); }
++    if store != Some(Store::Private) && (asked == Source::Private || graph_generation_absent(budget_root)) { return Err(HeadError::NoLocalGeneration); }
+     let blocked = oversized.as_deref();
+     let (result, served) = measured!("store", match (store, private.as_ref()) {
+         (Some(Store::Private), Some(directory)) => read_plain_generations(directory, &stopped, |files| {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🏃️native-runs/📊️evidence.json
+@@ -0,0 +1,10 @@
++{
++  "version": 1,
++  "producer": {
++    "name": "semio-native-graph-producer",
++    "rules": 1
++  },
++  "typescript": null,
++  "native": null,
++  "kinds": {}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🏃️native-runs/🦀️.rs
+@@ -0,0 +1,56 @@
++//! 🏃️ Which kinds of target a plan may take from a natively sealed graph.
++//!
++//! A kind is how a target is executed and the verb its name starts with. The schema value `NativeRuns` opens it, and the evidence beside this file has to show that no target of the kind claims more or watches less natively than the TypeScript graph.
++//! @see ../../../🏭️native-producer/🧬️schema/🔣️.json
++
++use super::public_catalogue::{Catalogue, Source};
++use super::{take_unsupported_reason, unsupported, HeadError, NATIVE_PRODUCER};
++use serde_json::Value;
++
++/// 🧺️ The kind of everything a selection reads beside the planned targets: which projects, targets and edges exist.
++pub const SELECTION: &str = "selection";
++
++fn rule(name: &str) -> &'static [Value] { NATIVE_PRODUCER["definitions"]["NativeRuns"]["const"][name].as_array().map_or(&[], Vec::as_slice) }
++
++/// 🏷️ The kind of a target.
++pub fn kind(name: &str, target: &Value) -> String {
++    let execution = &target["execution"];
++    let family = match execution["nativeOwnerCommand"]["arguments"].as_array() {
++        Some(words) if words.len() > 2 && words[1] == "native" && words[2] == "cargo" => "crate",
++        Some(_) => "crate-script",
++        None if execution["ownerArguments"] == true => "wrapped-script",
++        None => execution["kind"].as_str().unwrap_or("unknown"),
++    };
++    let verb = name.split('-').next().filter(|verb| rule("verbs").iter().any(|row| row == verb)).unwrap_or("other");
++    format!("{family}:{verb}")
++}
++
++fn closed(opened: &[Value], kinds: impl IntoIterator<Item = String>) -> Option<String> {
++    kinds.into_iter().find(|kind| !opened.iter().any(|row| row == kind))
++}
++
++/// 🚪️ Admits a plan over a native graph only when every kind it relies on is opened, and records the first closed one as the reason.
++pub fn admit(kinds: impl IntoIterator<Item = String>) -> Result<(), HeadError> {
++    closed(rule("opened"), kinds).map_or(Ok(()), |kind| Err(unsupported(format!("native-kind-closed:{kind}"))))
++}
++
++/// 🥈️ Asks the shared store, and the private one only when the shared one holds no current answer; what the private one refuses leaves the shared answer and its reason as they were.
++pub fn second(attempt: impl Fn(Source) -> Result<Catalogue, HeadError>) -> Result<Catalogue, HeadError> { ordered(!rule("opened").is_empty(), attempt) }
++
++fn ordered(any: bool, attempt: impl Fn(Source) -> Result<Catalogue, HeadError>) -> Result<Catalogue, HeadError> {
++    let shared = attempt(Source::Shared);
++    let unanswered = match &shared { Ok(answer) => answer.stale, Err(error) => matches!(error, HeadError::NoLocalGeneration | HeadError::Unsupported) };
++    if !any || !unanswered { return shared; }
++    let reason = take_unsupported_reason();
++    match attempt(Source::Private) {
++        Ok(answer) if !answer.stale => Ok(answer),
++        _ => {
++            let _ = unsupported(reason);
++            shared
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🏃️native-runs/🧪️tests/🔣️.json
+@@ -0,0 +1,36 @@
++{
++  "kinds": [
++    {"name": "check", "target": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["cargo/script.ts", "native", "cargo", "check"]}}}, "kind": "crate:check"},
++    {"name": "test-unit", "target": {"execution": {"kind": "command", "ownerArguments": true, "nativeOwnerCommand": {"arguments": ["./script.ts", "test"]}}}, "kind": "crate-script:test"},
++    {"name": "build", "target": {"execution": {"kind": "command", "ownerArguments": true}}, "kind": "wrapped-script:build"},
++    {"name": "tested", "target": {"execution": {"kind": "command"}}, "kind": "command:other"},
++    {"name": "all", "target": {"execution": {"kind": "noop"}}, "kind": "noop:other"},
++    {"name": "build", "target": {}, "kind": "unknown:build"}
++  ],
++  "evidence": [
++    {"name": "nothing opened needs no evidence", "opened": [], "kinds": {}, "holds": true},
++    {"name": "every target agrees", "opened": ["crate:check"], "kinds": {"crate:check": {"targets": 3, "moreInputs": 1, "lessCached": 1, "closed": 0}}, "holds": true},
++    {"name": "one target closes the kind", "opened": ["crate:check"], "kinds": {"crate:check": {"targets": 3, "moreInputs": 0, "lessCached": 0, "closed": 1}}, "holds": false},
++    {"name": "no target was compared", "opened": ["crate:check"], "kinds": {"crate:check": {"targets": 0, "moreInputs": 0, "lessCached": 0, "closed": 0}}, "holds": false},
++    {"name": "the kind is not in the evidence", "opened": ["crate:test"], "kinds": {"crate:check": {"targets": 3, "moreInputs": 0, "lessCached": 0, "closed": 0}}, "holds": false}
++  ],
++  "admission": [
++    {"name": "nothing opened", "opened": [], "kinds": ["crate:check"], "closed": "crate:check"},
++    {"name": "every kind of the plan opened", "opened": ["crate:check", "crate:test"], "kinds": ["crate:test", "crate:check"], "closed": null},
++    {"name": "one dependency of a closed kind", "opened": ["crate:check"], "kinds": ["crate:check", "command:build", "crate:test"], "closed": "command:build"},
++    {"name": "a selection needs its own kind", "opened": ["crate:check"], "kinds": ["selection", "crate:check"], "closed": "selection"},
++    {"name": "an empty plan", "opened": [], "kinds": [], "closed": null}
++  ],
++  "stores": [
++    {"name": "nothing opened never asks the private store", "opened": false, "shared": "absent", "private": "current", "answers": "absent", "asked": ["shared"]},
++    {"name": "a current shared answer is final", "opened": true, "shared": "current", "private": "current", "answers": "shared", "asked": ["shared"]},
++    {"name": "no shared generation", "opened": true, "shared": "absent", "private": "current", "answers": "private", "asked": ["shared", "private"]},
++    {"name": "a stale shared generation", "opened": true, "shared": "stale", "private": "current", "answers": "private", "asked": ["shared", "private"]},
++    {"name": "both stale", "opened": true, "shared": "stale", "private": "stale", "answers": "shared", "asked": ["shared", "private"]},
++    {"name": "a refused shared read", "opened": true, "shared": "refused", "private": "current", "answers": "private", "asked": ["shared", "private"]},
++    {"name": "both refuse, the shared reason stays", "opened": true, "shared": "refused", "private": "closed", "answers": "refused", "asked": ["shared", "private"]},
++    {"name": "a closed kind behaves as without a private store", "opened": true, "shared": "absent", "private": "closed", "answers": "absent", "asked": ["shared", "private"]},
++    {"name": "a store that changes is asked again by the caller", "opened": true, "shared": "changed", "private": "current", "answers": "changed", "asked": ["shared"]},
++    {"name": "cancelled", "opened": true, "shared": "cancelled", "private": "current", "answers": "cancelled", "asked": ["shared"]}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🏃️native-runs/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,25 @@
++/** 📊️ The schema opens only kinds of target the evidence shows without a closing one, and the kinds of the cases are those the rule names. */
++import {expect,test} from "bun:test";
++import cases from "./🔣️.json";
++import evidence from "../📊️evidence.json";
++import schema from "../../../../🏭️native-producer/🧬️schema/🔣️.json";
++
++type Counts=Record<string,{targets:number;closed:number}|undefined>;
++type Target={execution?:{kind?:string;ownerArguments?:boolean;nativeOwnerCommand?:{arguments:string[]}}};
++const rule=schema.definitions.NativeRuns.const as {verbs:string[];opened:string[]};
++const proven=(kinds:Counts,opened:readonly string[])=>opened.every(kind=>kinds[kind]?.closed===0&&kinds[kind].targets>0);
++const kind=(name:string,{execution={}}:Target)=>{
++ const words=execution.nativeOwnerCommand?.arguments,verb=name.split("-")[0]!;
++ const family=words?words[1]==="native"&&words[2]==="cargo"?"crate":"crate-script":execution.ownerArguments?"wrapped-script":execution.kind??"unknown";
++ return `${family}:${rule.verbs.includes(verb)?verb:"other"}`;
++};
++
++test("the opened kinds are those the evidence shows",()=>{
++ for(const row of cases.evidence)expect(proven(row.kinds as Counts,row.opened),row.name).toBe(row.holds);
++ expect(evidence.producer).toEqual(schema.definitions.ProducerIdentity.const);
++ expect(proven(evidence.kinds as Counts,rule.opened)).toBe(true);
++});
++
++test("a kind is how a target runs and its verb",()=>{
++ for(const row of cases.kinds)expect(kind(row.name,row.target as Target),row.name).toBe(row.kind);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🏃️native-runs/🧪️tests/🦀️.rs
+@@ -0,0 +1,67 @@
++use super::*;
++use std::cell::RefCell;
++
++static CASES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("cases"));
++
++fn rows(name: &str) -> &'static Vec<Value> { CASES[name].as_array().expect("rows") }
++
++fn list(value: &Value) -> &[Value] { value.as_array().expect("list") }
++
++fn proven(kinds: &Value, opened: &[Value]) -> bool {
++    opened.iter().all(|kind| kind.as_str().and_then(|kind| kinds.get(kind)).is_some_and(|row| row["closed"] == 0 && row["targets"].as_u64().is_some_and(|count| count > 0)))
++}
++
++/// 📊️ Every opened kind is one the evidence of the present producer rules shows without a closing target.
++#[test]
++fn the_opened_kinds_are_those_the_evidence_shows() {
++    for case in rows("evidence") { assert_eq!(proven(&case["kinds"], list(&case["opened"])), case["holds"] == true, "{}", case["name"]); }
++    let evidence: Value = serde_json::from_str(include_str!("../📊️evidence.json")).expect("evidence");
++    assert_eq!(evidence["producer"], NATIVE_PRODUCER["definitions"]["ProducerIdentity"]["const"]);
++    assert!(proven(&evidence["kinds"], rule("opened")), "{:?}", rule("opened"));
++}
++
++#[test]
++fn the_kind_is_how_a_target_runs_and_its_verb() {
++    for case in rows("kinds") { assert_eq!(kind(case["name"].as_str().expect("name"), &case["target"]), case["kind"].as_str().expect("kind"), "{case}"); }
++}
++
++#[test]
++fn one_closed_kind_refuses_the_whole_plan() {
++    for case in rows("admission") {
++        let kinds = list(&case["kinds"]).iter().filter_map(Value::as_str).map(str::to_owned);
++        assert_eq!(closed(list(&case["opened"]), kinds).as_deref(), case["closed"].as_str(), "{}", case["name"]);
++    }
++}
++
++fn reply(source: Source, said: &str) -> Result<Catalogue, HeadError> {
++    let generation = u64::from(source == Source::Private);
++    match said {
++        "current" | "stale" => Ok(Catalogue { document: String::new(), generation, owners: 0, modified_ms: None, stale: said == "stale", unavailable: Value::Null, store: None, blocked: None }),
++        "absent" => Err(HeadError::NoLocalGeneration),
++        "changed" => Err(HeadError::Changed),
++        "cancelled" => Err(HeadError::Cancelled),
++        reason => Err(unsupported(reason)),
++    }
++}
++
++#[test]
++fn the_private_store_is_only_ever_the_second() {
++    for case in rows("stores") {
++        let _ = take_unsupported_reason();
++        let asked = RefCell::new(Vec::new());
++        let answer = ordered(case["opened"] == true, |source| {
++            let name = if source == Source::Private { "private" } else { "shared" };
++            asked.borrow_mut().push(name);
++            reply(source, case[name].as_str().expect("reply"))
++        });
++        let said = match answer {
++            Ok(answer) => if answer.generation == 1 { "private".to_owned() } else { "shared".to_owned() },
++            Err(HeadError::NoLocalGeneration) => "absent".to_owned(),
++            Err(HeadError::Changed) => "changed".to_owned(),
++            Err(HeadError::Cancelled) => "cancelled".to_owned(),
++            Err(_) => take_unsupported_reason(),
++        };
++        assert_eq!(said, case["answers"].as_str().expect("answer"), "{}", case["name"]);
++        assert_eq!(serde_json::json!(asked.into_inner()), case["asked"], "{}", case["name"]);
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🦀️.rs
+@@ -148,7 +148,7 @@
+     hex_lower(&hash.finalize())
+ }
+ 
+-/// 🚪️ Whether a reader of this registry identity admits the manifest identity: `Some(true)` for a native generation, which serves queries only.
++/// 🚪️ Whether a reader of this registry identity admits the manifest identity: `Some(true)` for a native generation, which serves queries, and plans only of the opened kinds of target.
+ fn admits(manifest:Option<&str>, identity:&str) -> Option<bool> {
+     match manifest? { found if found==identity => Some(false), found if found==native_identity(identity) => Some(true), _ => None }
+ }
+@@ -216,6 +216,9 @@
+ mod project;
+ mod inventory;
+ 
++#[path = "🏃️native-runs/🦀️.rs"]
++pub mod native_runs;
++
+ #[cfg(test)]
+ #[path = "🧪️tests/native-identity.rs"]
+ mod native_identity_tests;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.json
+@@ -6,19 +6,19 @@
+       "name": "typescript",
+       "manifest": "c419dddf845017abae3b0a9dd3d6ed7452755d70764f30158e45cc1447a3ea51",
+       "admitted": true,
+-      "queryOnly": false
++      "native": false
+     },
+     {
+       "name": "native",
+       "manifest": "a4631e286714c96bdadbbdf812a431d8dd3f5827497d92ed2d1a658561567c71",
+       "admitted": true,
+-      "queryOnly": true
++      "native": true
+     },
+     {
+       "name": "foreign",
+       "manifest": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+       "admitted": false,
+-      "queryOnly": false
++      "native": false
+     }
+   ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/native-identity.rs
+@@ -1,13 +1,13 @@
+ use super::{admits,native_identity};
+ 
+-/// 🪪️ The shared identity cases: a native generation is admitted as query-only, a foreign one not at all.
++/// 🪪️ The shared identity cases: a native generation is admitted as native, a foreign one not at all.
+ #[test]
+ fn a_native_generation_is_never_the_registrys_own() {
+     let corpus:serde_json::Value=serde_json::from_str(include_str!("native-identity.json")).unwrap();
+     let registry=corpus["registry"].as_str().unwrap();
+     assert_eq!(native_identity(registry),corpus["native"].as_str().unwrap());
+     for case in corpus["cases"].as_array().unwrap() {
+-        let expected=case["admitted"].as_bool().unwrap().then(||case["queryOnly"].as_bool().unwrap());
++        let expected=case["admitted"].as_bool().unwrap().then(||case["native"].as_bool().unwrap());
+         assert_eq!(admits(case["manifest"].as_str(),registry),expected,"{}",case["name"]);
+     }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🗣️messages/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🗣️messages/🧬️schema/🔣️.json
+@@ -92,6 +92,7 @@
+             "store-ImageMissing": "partition image `{partition}` is missing on this machine",
+             "store-LeaseBusy": "the lease queue of the graph store did not grant this read in time",
+             "stale-for-output": "the sealed generation predates the implementation or registry of this checkout, and this output needs a current one; seal it again with `repo graph --graph-policy=fresh`",
++            "native-kind-closed": "the native graph is not yet proven for targets of the kind {partition}; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`",
+             "assembly-absent": "the sealed generation carries no assembly; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`",
+             "assembly-bounds": "the assembly of the sealed generation is empty or exceeds the limit of this reader",
+             "project-frames-absent": "the sealed generation carries no project frames; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`",
+@@ -197,6 +198,7 @@
+             "store-ImageMissing": "das Partitions-Image `{partition}` fehlt auf dieser Maschine",
+             "store-LeaseBusy": "die Lease-Warteschlange des Graph-Speichers hat dieses Lesen nicht rechtzeitig zugelassen",
+             "stale-for-output": "die versiegelte Generation ist älter als die Implementierung oder das Register dieses Checkouts, und diese Ausgabe braucht eine aktuelle; mit `repo graph --graph-policy=fresh` neu versiegeln",
++            "native-kind-closed": "der native Graph ist für Ziele der Art {partition} noch nicht belegt; den gemeinsamen mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln",
+             "assembly-absent": "die versiegelte Generation enthält keine Zusammenstellung; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln",
+             "assembly-bounds": "die Zusammenstellung der versiegelten Generation ist leer oder überschreitet die Grenze dieses Lesers",
+             "project-frames-absent": "die versiegelte Generation enthält keine Projektrahmen; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧬️schema/🗜️runtime/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧬️schema/🗜️runtime/🔣️.json
+@@ -1 +1 @@
+-{"sha256":"261522003abf5d1f6e3054b1c1a5c464e6e478e10bf8e809d2f6ad8d10d4ebb2","definitions":{"AssemblyReceipt":{"type":"object","additionalProperties":false,"required":["sha256","bytes","registry","registrySource"],"properties":{"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"registry":{"type":"string","pattern":"^[a-f0-9]{64}$"},"registrySource":{"type":"string","pattern":"^[a-f0-9]{64}$"},"projectFrames":{"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/ProjectFrame"}},"bytes":{"type":"integer","minimum":1,"maximum":134217728},"inventories":{"type":"array","maxItems":4096,"items":{"type":"object","additionalProperties":false,"required":["namespace","digest"],"properties":{"namespace":{"enum":["build-input-closures","build-lock-closures"]},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}},"end":{"type":"object","additionalProperties":false,"required":["offset","length","sha256"],"properties":{"offset":{"type":"integer","minimum":0,"maximum":134217728},"length":{"type":"integer","minimum":1,"maximum":134217728},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}}},"CatalogueUnavailable":{"type":"array","maxItems":65536,"items":{"type":"object","additionalProperties":false,"required":["root","source","sha256","reason"],"properties":{"root":{"type":"string","minLength":1,"maxLength":4096},"source":{"type":"string","minLength":1,"maxLength":4096},"project":{"type":"string","minLength":1,"maxLength":4096},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"reason":{"type":"string","maxLength":4096},"missing":{"type":"array","maxItems":65536,"items":{"type":"string","maxLength":4096}}}}},"Manifest":{"type":"object","additionalProperties":false,"required":["version","generation","parent","identity","implementation","env","membership","frontier","factIndex","global","owners","built"],"properties":{"catalogueUnavailable":{"$ref":"#/definitions/CatalogueUnavailable"},"assembly":{"$ref":"#/definitions/AssemblyReceipt"},"version":{"const":1},"generation":{"type":"integer","minimum":0,"maximum":9007199254740991},"parent":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"identity":{"type":"string","pattern":"^[a-f0-9]{64}$"},"implementation":{"type":"string","pattern":"^[a-f0-9]{64}$"},"env":{"type":"string","pattern":"^[a-f0-9]{64}$"},"membership":{"type":"string","pattern":"^[a-f0-9]{64}$"},"frontier":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"factIndex":{"type":"string","pattern":"^[a-f0-9]{64}$"},"global":{"type":"string","pattern":"^[a-f0-9]{64}$"},"owners":{"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/OwnerRow"}},"built":{"type":"object","additionalProperties":false,"required":["kind","base","dirty"],"properties":{"kind":{"enum":["cold","delta","refresh"]},"base":{"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},"dirty":{"type":"array","items":{"type":"string"}}}},"envParts":{"type":"object","additionalProperties":false,"required":["packages","modules","workspaces","lock","taxonomy"],"description":"The parts of the environment the digest `env` is made of, except the owner table (the owner rows): package and module names with their project, workspace manifests with their digest, the lock and the taxonomy digest. The next build diffs them against its own to find the owners whose edges may differ.","properties":{"packages":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"modules":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"workspaces":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"lock":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"taxonomy":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]}}}}},"Messages":{"const":{"en":{"current":"graph: serving generation {generation} without verification (graph policy current)","verified":"graph: generation {generation} verified, {checked} facts checked","waiting":"graph: waiting for the graph build of a peer ({seconds} s in the queue, generation {generation} was the newest when this command queued)","covered":"graph: generation {generation} was sealed by a peer after this command began and already covers it, nothing is checked again","pinned":"graph: generation {generation} pinned by the invoking build serves this command ({count} projects), no queue and no check of the live tree","building":"graph: refreshing {dirty} projects (generation {generation})","published":"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges)","restamped":"graph: {count} projects kept their edges: no part of the environment they read moved, nothing derived again","healing":"graph: {count} projects carry edges of an older environment, deriving them again under the published one","indexed":"graph: fact index of generation {generation}: {rows} facts of {owners} projects, {expanded} MB expanded ({percent} % of the {limit} MB limit), {packed} MB packed","swept":"graph: {removed} superseded observation blocks removed ({megabytes} MB, {headers} records kept their blocks)","closure":"graph: {count} projects of the closure verified, no other project read","cold":"graph: no usable generation ({reason}), building the first one","stale":"graph: serving generation {generation}, sealed before the implementation or the registry of this checkout changed; repo graph --graph-policy fresh seals the current sources (graph policy current)","nativeDeclined":"graph: the native read of the sealed generation declined ({reason}); the command continues with the TypeScript reader","planned":"graph: {count} projects planned by a child process that has exited","summary":"graph: {rows} stale facts ({kinds}) leave {projects} projects stale","reason":"graph: {project} is stale: {why}","reasonStamp":"the inference protocol of {inferrer} changed from {recorded} to {current}","reasonInput":"the input file {path} changed","reasonListing":"the entries of the directory {path} changed","reasonData":"the declared data file {path} changed","reasonAnalysis":"the source analysis of {path} changed","reasonFact":"the recorded {kind} fact of {path} changed","reasonDerived":"the derived result of {path} changed","cutoff":"graph: {questions} derived results asked again after {rows} stale facts: {held} unchanged, {changed} changed","reasonMembership":"the workspace file {path} was {change}","reasonMore":"graph: {count} more stale inputs are not listed","pendingCrate":"graph: the crate manifest {path} has no build project owner yet; it stays out of the graph and does not make the workspace stale until its owner row is registered (run {command})","withheldDependency":"graph: {project} is withheld: {source} depends on projects that this graph snapshot does not contain ({target}), created or removed while the graph was built; run the command again to include them, or remove them from the native sources of {project}","withheldSource":"graph: {project} is withheld: {source} could not be inferred (sha256 {sha}): {reason}; fix the cause and run the command again","changeAdded":"added","changeRemoved":"removed","changeChanged":"changed","merged":"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges) and merged onto the generation a peer published meanwhile ({theirs} projects of peers kept)","restored":"graph: generation {generation} ({owners} projects) restored from the remote cache, {documents} documents ({megabytes} MB) downloaded in {seconds} s, from a state {age} min old with {stale} projects stale","uploaded":"graph: generation {generation} ({owners} projects) uploaded to the remote cache, {documents} documents ({megabytes} MB) in {seconds} s","restoredHead":"graph: restored fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","uploadedHead":"graph: published fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","exchangeFailed":"graph: the remote cache did not exchange the generation ({reason}), going on without it","storing":"graph: all project results are in, storing {count} project fragments","indexing":"graph: fragments stored, merging the facts of {count} projects into the fact index","sealing":"graph: fact index merged, packing and publishing generation {generation}","privateStore":"graph: generation {generation} is the private native one of this machine; the shared generation was not written (graph policy current)","sharedStore":"graph: generation {generation} is the shared one; the private native generation of this machine does not rank before it (graph policy current)","sealedAge":"graph: answering from sealed generation {generation} ({owners} projects), {age} old, without verification and without inference (graph policy current)","projectNeverSealed":"graph: this machine holds no sealed generation of the workspace to answer {project} from, and a question about one project under graph policy current never starts the inference that would seal one. Start the whole read on purpose (repo graph --graph-policy fresh).","neverSealed":"graph: this machine holds no sealed generation of the whole workspace, and a question about every project never starts the hours of inference it would need.{fleet} {progress} Ask about one project (repo show project <name>), or start the whole read on purpose (repo graph --graph-policy fresh).","fleetHolds":" The fleet cache holds a sealed generation; the whole read fetches it first.","progressRunning":"The whole read of this machine is at {phase}, {done} of {total}, running for {held}.","progressIdle":"No whole read is running on this machine.","closureMissing":"graph: the sealed generation names {count} build input closure leaves that are not on this machine (first {key}, named by {projects} projects), and a question under graph policy current never rebuilds. Run repo graph --graph-policy fresh once: it obtains each leaf from the fleet cache or derives again only the {projects} projects that name them, in one round, and shows its progress.","closureUnrepaired":"graph: {count} build input closure leaves (first {key}, named by {projects} projects) are not on this machine, and neither the fleet cache could give them nor deriving those projects again brought them back. Check the access to the fleet cache and the sources of those projects, then ask again; every attempt keeps the leaves it recovered.","overlay":"graph: a whole read of this machine holds the graph custody; this command refreshed {computed} projects for itself in {seconds} s on top of the sealed generation {generation} and published nothing, so it did not wait","overlayFailed":"graph: the private refresh beside the whole read failed ({reason}); waiting for the custody as before","resumed":"graph: generation {generation} ({owners} projects) was built by a command that was cut off and is published now; the tree is checked against it next","resumedWaves":"graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest","journalsCollected":"graph: {groups} dead build journals ({files} files, {megabytes} MB) removed from the generation store, {kept} kept ({used} % of the volume in use)","journalsWouldCollect":"graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)","nativeRefused":"graph: the native read of the sealed generation was refused ({reason}); this query has no other reader and stops without an answer. Retry when the host is calm, or seal a generation with `repo graph --graph-policy=fresh`","unsupported":{"implementation-oversized":"source closure over its limit ({partition}); reduce its imports","schema-limit":"a stored document exceeds the finite limit of this reader","catalogue-unavailable-absent":"the sealed generation carries no list of unavailable owners; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/command/graph.json`","store-Unavailable":"the graph store failed a check and no serving copy of a sealed generation is published","store-Unavailable:boot-ledger-absent":"the boot recovery ledger of the lease partition is missing","store-Unavailable:boot-not-committed":"the boot recovery of this machine has not committed","store-Unavailable:compiler-partition-receipt":"the image receipt of the compiler partition is missing","store-Unavailable:directory-attachment":"the directory store could not be attached","store-Unavailable:host-boot":"the boot identity of this machine could not be read","store-Unavailable:identity":"the identity of the mounted image could not be proven","store-Unavailable:image-receipt-shape":"an image receipt has an unexpected shape","store-Unavailable:image-sweep-stamp-absent":"the image sweep stamp of the lease partition is missing","store-Unavailable:image-sweep-stamp-stale":"the image sweep stamp of the lease partition is older than the sweep period","store-Unavailable:journal-absent":"the storage journal of the graph partition is missing","store-Unavailable:lease-namespace-directory":"the lease namespace directory is missing","store-Unavailable:lease-transaction":"the lease transaction of the store was refused","store-Unavailable:record-absent":"a storage record of the graph partition is missing","store-Unavailable:record-shape":"a storage record of the graph partition has an unexpected shape","store-Unavailable:report-directory":"the report directory of the store could not be read","store-Unavailable:serving-copy-absent":"no serving copy of a sealed generation is published","store-Unavailable:serving-copy-io":"the serving copy could not be read","store-Unavailable:snapshot-file":"a snapshot file of the store is missing","store-Unavailable:snapshots-directory":"the snapshot directory of the store is missing","store-ImageMissing":"partition image `{partition}` is missing on this machine","store-LeaseBusy":"the lease queue of the graph store did not grant this read in time","stale-for-output":"the sealed generation predates the implementation or registry of this checkout, and this output needs a current one; seal it again with `repo graph --graph-policy=fresh`","assembly-absent":"the sealed generation carries no assembly; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/command/graph.json`","assembly-bounds":"the assembly of the sealed generation is empty or exceeds the limit of this reader","project-frames-absent":"the sealed generation carries no project frames; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/command/graph.json`","not-a-project-owner":"the name is not a project of the sealed generation","frame-digest-absent":"the project frames of the sealed generation carry no digests; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/command/graph.json`","end-row-absent":"the assembly of the sealed generation carries no end row digest; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/command/graph.json`","payload-bounds":"a stored payload exceeds the bounds of this reader","project-unknown":"the name is not an owner of the sealed generation","implementation-receipts-absent":"the implementation receipts of this checkout are not readable","inventory-bounds":"an input inventory exceeds the bounds of this reader","classification-schema":"the stored classification follows another schema than this reader","catalogue-projection":"the catalogue could not be projected from the sealed generation","output-bounds":"the answer exceeds the output limit of this reader","gate-failed":"a gate of the native read refused it","registry-capture":"the registry of this checkout could not be captured"}},"de":{"current":"Graph: Generation {generation} wird ohne Prüfung geliefert (Graph-Richtlinie current)","verified":"Graph: Generation {generation} geprüft, {checked} Fakten kontrolliert","waiting":"Graph: wartet auf den Graph-Aufbau eines anderen Prozesses ({seconds} s in der Warteschlange, Generation {generation} war beim Einreihen die neueste)","covered":"Graph: Generation {generation} wurde von einem anderen Prozess nach dem Beginn dieses Befehls versiegelt und deckt ihn bereits ab, nichts wird erneut geprüft","pinned":"Graph: die vom aufrufenden Build gepinnte Generation {generation} bedient diesen Befehl ({count} Projekte), ohne Warteschlange und ohne Prüfung des Arbeitsbaums","building":"Graph: {dirty} Projekte werden erneuert (Generation {generation})","published":"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten)","restamped":"Graph: {count} Projekte behalten ihre Kanten: kein Teil der Umgebung, den sie gelesen haben, hat sich bewegt, es wird nichts neu abgeleitet","healing":"Graph: {count} Projekte tragen Kanten einer älteren Umgebung, sie werden unter der veröffentlichten Umgebung neu abgeleitet","indexed":"Graph: Faktenindex der Generation {generation}: {rows} Fakten von {owners} Projekten, {expanded} MB entpackt ({percent} % der Grenze von {limit} MB), {packed} MB gepackt","swept":"Graph: {removed} überholte Beobachtungsblöcke entfernt ({megabytes} MB, {headers} Aufzeichnungen behalten ihre Blöcke)","closure":"Graph: {count} Projekte des Abschlusses geprüft, kein weiteres Projekt gelesen","cold":"Graph: keine brauchbare Generation ({reason}), die erste wird aufgebaut","stale":"Graph: Generation {generation} wird geliefert, sie wurde versiegelt, bevor sich Implementierung oder Registry dieses Arbeitsbaums änderten; repo graph --graph-policy fresh versiegelt die aktuellen Quellen (Graph-Richtlinie current)","nativeDeclined":"Graph: das native Lesen der versiegelten Generation wurde abgelehnt ({reason}); der Befehl läuft mit dem TypeScript-Leser weiter","planned":"Graph: {count} Projekte von einem beendeten Kindprozess geplant","summary":"Graph: {rows} veraltete Fakten ({kinds}) lassen {projects} Projekte veralten","reason":"Graph: {project} ist veraltet: {why}","reasonStamp":"das Inferenzprotokoll von {inferrer} wechselte von {recorded} zu {current}","reasonInput":"die Eingabedatei {path} hat sich geändert","reasonListing":"die Einträge des Verzeichnisses {path} haben sich geändert","reasonData":"die deklarierte Datendatei {path} hat sich geändert","reasonAnalysis":"die Quellanalyse von {path} hat sich geändert","reasonFact":"der aufgezeichnete Fakt {kind} von {path} hat sich geändert","reasonDerived":"das abgeleitete Ergebnis von {path} hat sich geändert","cutoff":"Graph: {questions} abgeleitete Ergebnisse nach {rows} veralteten Fakten erneut abgefragt: {held} unverändert, {changed} verändert","reasonMembership":"die Arbeitsbereichsdatei {path} wurde {change}","reasonMore":"Graph: {count} weitere veraltete Eingaben werden nicht aufgelistet","pendingCrate":"Graph: das Crate-Manifest {path} hat noch keinen Build-Projekt-Eigner; es bleibt außerhalb des Graphen und macht den Arbeitsbereich nicht veraltet, bis seine Eigner-Zeile eingetragen ist ({command} ausführen)","withheldDependency":"Graph: {project} wird zurückgehalten: {source} hängt von Projekten ab, die dieser Graph-Schnappschuss nicht enthält ({target}); sie wurden während des Graph-Aufbaus angelegt oder entfernt; den Befehl erneut ausführen, um sie aufzunehmen, oder sie aus den nativen Quellen von {project} entfernen","withheldSource":"Graph: {project} wird zurückgehalten: {source} konnte nicht abgeleitet werden (sha256 {sha}): {reason}; die Ursache beheben und den Befehl erneut ausführen","changeAdded":"hinzugefügt","changeRemoved":"entfernt","changeChanged":"geändert","merged":"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten) und auf die Generation eines anderen Prozesses zusammengeführt ({theirs} Projekte anderer Prozesse übernommen)","restored":"Graph: Generation {generation} ({owners} Projekte) aus dem Remote-Cache wiederhergestellt, {documents} Dokumente ({megabytes} MB) in {seconds} s geladen, von einem Stand von vor {age} Min. mit {stale} veralteten Projekten","uploaded":"Graph: Generation {generation} ({owners} Projekte) in den Remote-Cache hochgeladen, {documents} Dokumente ({megabytes} MB) in {seconds} s","restoredHead":"Graph: Flottenstand wiederhergestellt origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","uploadedHead":"Graph: Flottenstand veröffentlicht origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","exchangeFailed":"Graph: der Remote-Cache hat die Generation nicht ausgetauscht ({reason}), es geht ohne sie weiter","storing":"Graph: alle Projektergebnisse liegen vor, {count} Projektfragmente werden gespeichert","indexing":"Graph: Fragmente gespeichert, die Fakten von {count} Projekten werden in den Faktenindex eingefügt","sealing":"Graph: Faktenindex zusammengeführt, Generation {generation} wird verpackt und veröffentlicht","privateStore":"Graph: Generation {generation} ist die private native dieses Rechners; die gemeinsame Generation wurde nicht geschrieben (Graph-Richtlinie current)","sharedStore":"Graph: Generation {generation} ist die gemeinsame; die private native Generation dieses Rechners geht ihr nicht vor (Graph-Richtlinie current)","sealedAge":"Graph: Antwort aus der versiegelten Generation {generation} ({owners} Projekte), {age} alt, ohne Prüfung und ohne Ableitung (Graph-Richtlinie current)","projectNeverSealed":"Graph: Diese Maschine hat keine versiegelte Generation des Arbeitsbereichs, aus der {project} beantwortet werden könnte, und eine Frage nach einem Projekt unter der Graph-Richtlinie current startet nie die Ableitung, die eine versiegelte Generation erzeugen würde. Starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).","neverSealed":"Graph: Diese Maschine hat keine versiegelte Generation des ganzen Arbeitsbereichs, und eine Frage über alle Projekte startet nie die stundenlange Ableitung, die sie bräuchte.{fleet} {progress} Frage nach einem Projekt (repo show project <Name>) oder starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).","fleetHolds":" Der Flotten-Cache hält eine versiegelte Generation; das ganze Lesen holt sie zuerst.","progressRunning":"Das ganze Lesen dieser Maschine steht bei {phase}, {done} von {total}, seit {held}.","progressIdle":"Auf dieser Maschine läuft kein ganzes Lesen.","closureMissing":"Graph: Die versiegelte Generation nennt {count} Quellabschluss-Blätter, die nicht auf dieser Maschine liegen (erstes {key}, genannt von {projects} Projekten), und eine Frage unter der Graph-Richtlinie current baut nie neu. Führe einmal repo graph --graph-policy fresh aus: Es holt jedes Blatt aus dem Flotten-Cache oder leitet nur die {projects} Projekte neu ab, die sie nennen, in einer Runde, und zeigt seinen Fortschritt.","closureUnrepaired":"Graph: {count} Quellabschluss-Blätter (erstes {key}, genannt von {projects} Projekten) liegen nicht auf dieser Maschine, und weder der Flotten-Cache konnte sie liefern noch brachte die erneute Ableitung dieser Projekte sie zurück. Prüfe den Zugriff auf den Flotten-Cache und die Quellen dieser Projekte und frage dann erneut; jeder Versuch behält die Blätter, die er zurückgeholt hat.","overlay":"Graph: ein ganzes Lesen dieser Maschine hält die Graph-Obhut; dieser Befehl hat {computed} Projekte für sich in {seconds} s auf der versiegelten Generation {generation} erneuert und nichts veröffentlicht, er hat also nicht gewartet","overlayFailed":"Graph: die private Erneuerung neben dem ganzen Lesen ist fehlgeschlagen ({reason}); es wird wie bisher auf die Obhut gewartet","resumed":"Graph: Generation {generation} ({owners} Projekte) wurde von einem abgebrochenen Befehl aufgebaut und wird jetzt veröffentlicht; danach wird der Arbeitsbaum dagegen geprüft","resumedWaves":"Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet","journalsCollected":"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)","journalsWouldCollect":"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)","nativeRefused":"Graph: das native Lesen der versiegelten Generation wurde verweigert ({reason}); diese Abfrage hat keinen anderen Leser und endet ohne Antwort. Erneut versuchen, wenn der Host ruhig ist, oder eine Generation mit `repo graph --graph-policy=fresh` versiegeln","unsupported":{"implementation-oversized":"Quellenhülle über der Grenze ({partition}); Importe verringern","schema-limit":"ein gespeichertes Dokument überschreitet die endliche Grenze dieses Lesers","catalogue-unavailable-absent":"die versiegelte Generation enthält keine Liste nicht verfügbarer Eigner; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/command/graph.json` versiegeln","store-Unavailable":"der Graph-Speicher hat eine Prüfung nicht bestanden und keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht","store-Unavailable:boot-ledger-absent":"das Boot-Wiederherstellungsprotokoll der Lease-Partition fehlt","store-Unavailable:boot-not-committed":"die Boot-Wiederherstellung dieser Maschine ist nicht abgeschlossen","store-Unavailable:compiler-partition-receipt":"die Image-Quittung der Compiler-Partition fehlt","store-Unavailable:directory-attachment":"der Verzeichnisspeicher konnte nicht angebunden werden","store-Unavailable:host-boot":"die Boot-Kennung dieser Maschine konnte nicht gelesen werden","store-Unavailable:identity":"die Identität des eingehängten Images konnte nicht belegt werden","store-Unavailable:image-receipt-shape":"eine Image-Quittung hat eine unerwartete Form","store-Unavailable:image-sweep-stamp-absent":"die Image-Aufräummarke der Lease-Partition fehlt","store-Unavailable:image-sweep-stamp-stale":"die Image-Aufräummarke der Lease-Partition ist älter als die Aufräumperiode","store-Unavailable:journal-absent":"das Speicherjournal der Graph-Partition fehlt","store-Unavailable:lease-namespace-directory":"das Lease-Namensraumverzeichnis fehlt","store-Unavailable:lease-transaction":"die Lease-Transaktion des Speichers wurde abgelehnt","store-Unavailable:record-absent":"ein Speichereintrag der Graph-Partition fehlt","store-Unavailable:record-shape":"ein Speichereintrag der Graph-Partition hat eine unerwartete Form","store-Unavailable:report-directory":"das Berichtsverzeichnis des Speichers konnte nicht gelesen werden","store-Unavailable:serving-copy-absent":"keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht","store-Unavailable:serving-copy-io":"die Bereitstellungskopie konnte nicht gelesen werden","store-Unavailable:snapshot-file":"eine Snapshot-Datei des Speichers fehlt","store-Unavailable:snapshots-directory":"das Snapshot-Verzeichnis des Speichers fehlt","store-ImageMissing":"das Partitions-Image `{partition}` fehlt auf dieser Maschine","store-LeaseBusy":"die Lease-Warteschlange des Graph-Speichers hat dieses Lesen nicht rechtzeitig zugelassen","stale-for-output":"die versiegelte Generation ist älter als die Implementierung oder das Register dieses Checkouts, und diese Ausgabe braucht eine aktuelle; mit `repo graph --graph-policy=fresh` neu versiegeln","assembly-absent":"die versiegelte Generation enthält keine Zusammenstellung; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/command/graph.json` versiegeln","assembly-bounds":"die Zusammenstellung der versiegelten Generation ist leer oder überschreitet die Grenze dieses Lesers","project-frames-absent":"die versiegelte Generation enthält keine Projektrahmen; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/command/graph.json` versiegeln","not-a-project-owner":"der Name ist kein Projekt der versiegelten Generation","frame-digest-absent":"die Projektrahmen der versiegelten Generation tragen keine Prüfsummen; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/command/graph.json` versiegeln","end-row-absent":"die Zusammenstellung der versiegelten Generation trägt keine Prüfsumme der Endzeile; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/command/graph.json` versiegeln","payload-bounds":"eine gespeicherte Nutzlast überschreitet die Grenzen dieses Lesers","project-unknown":"der Name ist kein Eigner der versiegelten Generation","implementation-receipts-absent":"die Implementierungsbelege dieses Checkouts sind nicht lesbar","inventory-bounds":"ein Eingabeinventar überschreitet die Grenzen dieses Lesers","classification-schema":"die gespeicherte Klassifikation folgt einem anderen Schema als dieser Leser","catalogue-projection":"der Katalog konnte nicht aus der versiegelten Generation projiziert werden","output-bounds":"die Antwort überschreitet die Ausgabegrenze dieses Lesers","gate-failed":"ein Tor des nativen Lesens hat es abgelehnt","registry-capture":"das Register dieses Checkouts konnte nicht erfasst werden"}}}},"OwnerRow":{"type":"object","additionalProperties":false,"required":["root","kind","fragment","bytes","edgesReads","targets"],"properties":{"root":{"type":"string","minLength":1,"maxLength":4096},"kind":{"enum":["project","unavailable"]},"fragment":{"type":"string","pattern":"^[a-f0-9]{64}$"},"bytes":{"type":"integer","minimum":0,"maximum":67108864},"edgesReads":{"type":"string","pattern":"^[a-f0-9]{64}$","description":"The digest of exactly the environment components the edges of this owner read (see 🧩️environment-components). An owner whose digest still holds under a newer environment keeps its edges without deriving them again."},"targets":{"type":"array","items":{"type":"string"}},"config":{"type":"string","minLength":1,"maxLength":4096},"nativeRoot":{"type":"string","minLength":1,"maxLength":4096},"tag":{"type":"string","minLength":1,"maxLength":64},"reads":{"type":"object","additionalProperties":false,"description":"What the edges of this owner read from the environment (owners it resolved to, directories it found no owner for, package and module names, Cargo workspaces, the lock file); an owner whose reads no edited environment row touches keeps its edges. Absent when unknown: such an owner is refreshed whenever the environment moves.","properties":{"owners":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"paths":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"packages":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"modules":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"workspaces":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"lock":{"const":true}}}}},"Pointer":{"type":"object","additionalProperties":false,"required":["version","generation","manifest","parent"],"properties":{"version":{"const":1},"generation":{"type":"integer","minimum":0,"maximum":9007199254740991},"manifest":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"parent":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"reason":{"type":"string","minLength":1,"maxLength":256},"verified":{"type":"object","additionalProperties":false,"required":["atMs","count","owners"],"properties":{"atMs":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":65536},"owners":{"type":"string"}}}}},"Policy":{"const":{"version":1,"pointer":"current.json","manifests":"m","fragments":"o","assemblySuffix":".graph","maximumAssemblyBytes":134217728,"maximumAssemblyInventories":4096,"maximumAssemblyInventoryBytes":16777216,"indexes":"x","frontiers":"f","envOwner":"@env","policies":["fresh","current"],"retainGenerations":4,"privateStore":"g/native","graceMilliseconds":600000,"verifyChunkRows":4096,"doubtChunkRows":8192,"yieldMilliseconds":250,"progressReportMilliseconds":1000,"directoryStampsFile":"directory-stamps.json","verifyParallelChunks":4,"bisectBudgetCalls":64,"racyMilliseconds":2000,"readConcurrency":32,"fragmentBatch":16,"publishWaitMilliseconds":30000,"pollMaximumMilliseconds":250,"maximumOwners":65536,"maximumManifestBytes":134217728,"maximumFragmentBytes":67108864,"maximumIndexBytes":536870912,"indexCacheEntries":2,"indexCacheBytes":134217728,"indexRowBytes":1024,"pendingCrateReports":4096,"compactionFactor":2,"compactionFloor":1024,"compactionGrowth":1.25,"compactionDuplication":1.5,"brotliQuality":5,"brotliWindow":22,"reasonRows":16,"stampVerification":true,"waitNoticeMilliseconds":20000,"headRetryMilliseconds":300000,"headRetryLimit":64,"sweepWaitMilliseconds":120000,"hintMaximumAgeMilliseconds":1000,"ownerWave":48,"ownerWaveMaximum":960,"ownerWaveGrowth":4,"ownerWaveGrowthInferring":2,"ownerWaveBudgetMilliseconds":900000,"ownerAhead":480,"textMaximumCharacters":4096,"reasonMaximumCharacters":256,"rowKeyTextLimit":128,"leaseStaleMilliseconds":600000,"expansionMaximumProjects":32,"expansionMaximumBytes":16777216,"withheldReasonCharacters":2048,"pathDisplayCharacters":160,"journalRetainMilliseconds":21600000,"journalPressureRetainMilliseconds":3600000,"highWatermarkBasisPoints":8500,"lowWatermarkBasisPoints":7000,"journalCollectBatch":64}},"ProjectFrame":{"type":"object","additionalProperties":false,"required":["neighbors"],"properties":{"neighbors":{"type":"array","maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"offset":{"type":"integer","minimum":0,"maximum":134217728},"length":{"type":"integer","minimum":1,"maximum":134217728},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}}}
++{"sha256":"261522003abf5d1f6e3054b1c1a5c464e6e478e10bf8e809d2f6ad8d10d4ebb2","definitions":{"AssemblyReceipt":{"type":"object","additionalProperties":false,"required":["sha256","bytes","registry","registrySource"],"properties":{"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"registry":{"type":"string","pattern":"^[a-f0-9]{64}$"},"registrySource":{"type":"string","pattern":"^[a-f0-9]{64}$"},"projectFrames":{"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/ProjectFrame"}},"bytes":{"type":"integer","minimum":1,"maximum":134217728},"inventories":{"type":"array","maxItems":4096,"items":{"type":"object","additionalProperties":false,"required":["namespace","digest"],"properties":{"namespace":{"enum":["build-input-closures","build-lock-closures"]},"digest":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}},"end":{"type":"object","additionalProperties":false,"required":["offset","length","sha256"],"properties":{"offset":{"type":"integer","minimum":0,"maximum":134217728},"length":{"type":"integer","minimum":1,"maximum":134217728},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}}},"CatalogueUnavailable":{"type":"array","maxItems":65536,"items":{"type":"object","additionalProperties":false,"required":["root","source","sha256","reason"],"properties":{"root":{"type":"string","minLength":1,"maxLength":4096},"source":{"type":"string","minLength":1,"maxLength":4096},"project":{"type":"string","minLength":1,"maxLength":4096},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"},"reason":{"type":"string","maxLength":4096},"missing":{"type":"array","maxItems":65536,"items":{"type":"string","maxLength":4096}}}}},"Manifest":{"type":"object","additionalProperties":false,"required":["version","generation","parent","identity","implementation","env","membership","frontier","factIndex","global","owners","built"],"properties":{"catalogueUnavailable":{"$ref":"#/definitions/CatalogueUnavailable"},"assembly":{"$ref":"#/definitions/AssemblyReceipt"},"version":{"const":1},"generation":{"type":"integer","minimum":0,"maximum":9007199254740991},"parent":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"identity":{"type":"string","pattern":"^[a-f0-9]{64}$"},"implementation":{"type":"string","pattern":"^[a-f0-9]{64}$"},"env":{"type":"string","pattern":"^[a-f0-9]{64}$"},"membership":{"type":"string","pattern":"^[a-f0-9]{64}$"},"frontier":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"factIndex":{"type":"string","pattern":"^[a-f0-9]{64}$"},"global":{"type":"string","pattern":"^[a-f0-9]{64}$"},"owners":{"type":"object","maxProperties":65536,"additionalProperties":{"$ref":"#/definitions/OwnerRow"}},"built":{"type":"object","additionalProperties":false,"required":["kind","base","dirty"],"properties":{"kind":{"enum":["cold","delta","refresh"]},"base":{"anyOf":[{"type":"integer","minimum":0,"maximum":9007199254740991},{"type":"null"}]},"dirty":{"type":"array","items":{"type":"string"}}}},"envParts":{"type":"object","additionalProperties":false,"required":["packages","modules","workspaces","lock","taxonomy"],"description":"The parts of the environment the digest `env` is made of, except the owner table (the owner rows): package and module names with their project, workspace manifests with their digest, the lock and the taxonomy digest. The next build diffs them against its own to find the owners whose edges may differ.","properties":{"packages":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"modules":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"workspaces":{"type":"array","items":{"type":"array","minItems":2,"maxItems":2,"items":{"type":"string"}}},"lock":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"taxonomy":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]}}}}},"Messages":{"const":{"en":{"current":"graph: serving generation {generation} without verification (graph policy current)","verified":"graph: generation {generation} verified, {checked} facts checked","waiting":"graph: waiting for the graph build of a peer ({seconds} s in the queue, generation {generation} was the newest when this command queued)","covered":"graph: generation {generation} was sealed by a peer after this command began and already covers it, nothing is checked again","pinned":"graph: generation {generation} pinned by the invoking build serves this command ({count} projects), no queue and no check of the live tree","building":"graph: refreshing {dirty} projects (generation {generation})","published":"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges)","restamped":"graph: {count} projects kept their edges: no part of the environment they read moved, nothing derived again","healing":"graph: {count} projects carry edges of an older environment, deriving them again under the published one","indexed":"graph: fact index of generation {generation}: {rows} facts of {owners} projects, {expanded} MB expanded ({percent} % of the {limit} MB limit), {packed} MB packed","swept":"graph: {removed} superseded observation blocks removed ({megabytes} MB, {headers} records kept their blocks)","closure":"graph: {count} projects of the closure verified, no other project read","cold":"graph: no usable generation ({reason}), building the first one","stale":"graph: serving generation {generation}, sealed before the implementation or the registry of this checkout changed; repo graph --graph-policy fresh seals the current sources (graph policy current)","nativeDeclined":"graph: the native read of the sealed generation declined ({reason}); the command continues with the TypeScript reader","planned":"graph: {count} projects planned by a child process that has exited","summary":"graph: {rows} stale facts ({kinds}) leave {projects} projects stale","reason":"graph: {project} is stale: {why}","reasonStamp":"the inference protocol of {inferrer} changed from {recorded} to {current}","reasonInput":"the input file {path} changed","reasonListing":"the entries of the directory {path} changed","reasonData":"the declared data file {path} changed","reasonAnalysis":"the source analysis of {path} changed","reasonFact":"the recorded {kind} fact of {path} changed","reasonDerived":"the derived result of {path} changed","cutoff":"graph: {questions} derived results asked again after {rows} stale facts: {held} unchanged, {changed} changed","reasonMembership":"the workspace file {path} was {change}","reasonMore":"graph: {count} more stale inputs are not listed","pendingCrate":"graph: the crate manifest {path} has no build project owner yet; it stays out of the graph and does not make the workspace stale until its owner row is registered (run {command})","withheldDependency":"graph: {project} is withheld: {source} depends on projects that this graph snapshot does not contain ({target}), created or removed while the graph was built; run the command again to include them, or remove them from the native sources of {project}","withheldSource":"graph: {project} is withheld: {source} could not be inferred (sha256 {sha}): {reason}; fix the cause and run the command again","changeAdded":"added","changeRemoved":"removed","changeChanged":"changed","merged":"graph: generation {generation} published, {computed} projects refreshed in {seconds} s ({carried} kept their edges) and merged onto the generation a peer published meanwhile ({theirs} projects of peers kept)","restored":"graph: generation {generation} ({owners} projects) restored from the remote cache, {documents} documents ({megabytes} MB) downloaded in {seconds} s, from a state {age} min old with {stale} projects stale","uploaded":"graph: generation {generation} ({owners} projects) uploaded to the remote cache, {documents} documents ({megabytes} MB) in {seconds} s","restoredHead":"graph: restored fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","uploadedHead":"graph: published fleet head origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","exchangeFailed":"graph: the remote cache did not exchange the generation ({reason}), going on without it","storing":"graph: all project results are in, storing {count} project fragments","indexing":"graph: fragments stored, merging the facts of {count} projects into the fact index","sealing":"graph: fact index merged, packing and publishing generation {generation}","privateStore":"graph: generation {generation} is the private native one of this machine; the shared generation was not written (graph policy current)","sharedStore":"graph: generation {generation} is the shared one; the private native generation of this machine does not rank before it (graph policy current)","sealedAge":"graph: answering from sealed generation {generation} ({owners} projects), {age} old, without verification and without inference (graph policy current)","projectNeverSealed":"graph: this machine holds no sealed generation of the workspace to answer {project} from, and a question about one project under graph policy current never starts the inference that would seal one. Start the whole read on purpose (repo graph --graph-policy fresh).","neverSealed":"graph: this machine holds no sealed generation of the whole workspace, and a question about every project never starts the hours of inference it would need.{fleet} {progress} Ask about one project (repo show project <name>), or start the whole read on purpose (repo graph --graph-policy fresh).","fleetHolds":" The fleet cache holds a sealed generation; the whole read fetches it first.","progressRunning":"The whole read of this machine is at {phase}, {done} of {total}, running for {held}.","progressIdle":"No whole read is running on this machine.","closureMissing":"graph: the sealed generation names {count} build input closure leaves that are not on this machine (first {key}, named by {projects} projects), and a question under graph policy current never rebuilds. Run repo graph --graph-policy fresh once: it obtains each leaf from the fleet cache or derives again only the {projects} projects that name them, in one round, and shows its progress.","closureUnrepaired":"graph: {count} build input closure leaves (first {key}, named by {projects} projects) are not on this machine, and neither the fleet cache could give them nor deriving those projects again brought them back. Check the access to the fleet cache and the sources of those projects, then ask again; every attempt keeps the leaves it recovered.","overlay":"graph: a whole read of this machine holds the graph custody; this command refreshed {computed} projects for itself in {seconds} s on top of the sealed generation {generation} and published nothing, so it did not wait","overlayFailed":"graph: the private refresh beside the whole read failed ({reason}); waiting for the custody as before","resumed":"graph: generation {generation} ({owners} projects) was built by a command that was cut off and is published now; the tree is checked against it next","resumedWaves":"graph: {done} of {total} projects were derived by a command that was cut off, deriving the rest","journalsCollected":"graph: {groups} dead build journals ({files} files, {megabytes} MB) removed from the generation store, {kept} kept ({used} % of the volume in use)","journalsWouldCollect":"graph: {groups} dead build journals ({files} files, {megabytes} MB) would be removed from the generation store, {kept} kept ({used} % of the volume in use)","nativeRefused":"graph: the native read of the sealed generation was refused ({reason}); this query has no other reader and stops without an answer. Retry when the host is calm, or seal a generation with `repo graph --graph-policy=fresh`","unsupported":{"implementation-oversized":"source closure over its limit ({partition}); reduce its imports","schema-limit":"a stored document exceeds the finite limit of this reader","catalogue-unavailable-absent":"the sealed generation carries no list of unavailable owners; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","store-Unavailable":"the graph store failed a check and no serving copy of a sealed generation is published","store-Unavailable:boot-ledger-absent":"the boot recovery ledger of the lease partition is missing","store-Unavailable:boot-not-committed":"the boot recovery of this machine has not committed","store-Unavailable:compiler-partition-receipt":"the image receipt of the compiler partition is missing","store-Unavailable:directory-attachment":"the directory store could not be attached","store-Unavailable:host-boot":"the boot identity of this machine could not be read","store-Unavailable:identity":"the identity of the mounted image could not be proven","store-Unavailable:image-receipt-shape":"an image receipt has an unexpected shape","store-Unavailable:image-sweep-stamp-absent":"the image sweep stamp of the lease partition is missing","store-Unavailable:image-sweep-stamp-stale":"the image sweep stamp of the lease partition is older than the sweep period","store-Unavailable:journal-absent":"the storage journal of the graph partition is missing","store-Unavailable:lease-namespace-directory":"the lease namespace directory is missing","store-Unavailable:lease-transaction":"the lease transaction of the store was refused","store-Unavailable:record-absent":"a storage record of the graph partition is missing","store-Unavailable:record-shape":"a storage record of the graph partition has an unexpected shape","store-Unavailable:report-directory":"the report directory of the store could not be read","store-Unavailable:serving-copy-absent":"no serving copy of a sealed generation is published","store-Unavailable:serving-copy-io":"the serving copy could not be read","store-Unavailable:snapshot-file":"a snapshot file of the store is missing","store-Unavailable:snapshots-directory":"the snapshot directory of the store is missing","store-ImageMissing":"partition image `{partition}` is missing on this machine","store-LeaseBusy":"the lease queue of the graph store did not grant this read in time","stale-for-output":"the sealed generation predates the implementation or registry of this checkout, and this output needs a current one; seal it again with `repo graph --graph-policy=fresh`","native-kind-closed":"the native graph is not yet proven for targets of the kind {partition}; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","assembly-absent":"the sealed generation carries no assembly; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","assembly-bounds":"the assembly of the sealed generation is empty or exceeds the limit of this reader","project-frames-absent":"the sealed generation carries no project frames; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","not-a-project-owner":"the name is not a project of the sealed generation","frame-digest-absent":"the project frames of the sealed generation carry no digests; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","end-row-absent":"the assembly of the sealed generation carries no end row digest; seal the shared one with `repo graph --graph-policy=fresh --file=.cache/graph.json`","payload-bounds":"a stored payload exceeds the bounds of this reader","project-unknown":"the name is not an owner of the sealed generation","implementation-receipts-absent":"the implementation receipts of this checkout are not readable","inventory-bounds":"an input inventory exceeds the bounds of this reader","classification-schema":"the stored classification follows another schema than this reader","catalogue-projection":"the catalogue could not be projected from the sealed generation","output-bounds":"the answer exceeds the output limit of this reader","gate-failed":"a gate of the native read refused it","registry-capture":"the registry of this checkout could not be captured"}},"de":{"current":"Graph: Generation {generation} wird ohne Prüfung geliefert (Graph-Richtlinie current)","verified":"Graph: Generation {generation} geprüft, {checked} Fakten kontrolliert","waiting":"Graph: wartet auf den Graph-Aufbau eines anderen Prozesses ({seconds} s in der Warteschlange, Generation {generation} war beim Einreihen die neueste)","covered":"Graph: Generation {generation} wurde von einem anderen Prozess nach dem Beginn dieses Befehls versiegelt und deckt ihn bereits ab, nichts wird erneut geprüft","pinned":"Graph: die vom aufrufenden Build gepinnte Generation {generation} bedient diesen Befehl ({count} Projekte), ohne Warteschlange und ohne Prüfung des Arbeitsbaums","building":"Graph: {dirty} Projekte werden erneuert (Generation {generation})","published":"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten)","restamped":"Graph: {count} Projekte behalten ihre Kanten: kein Teil der Umgebung, den sie gelesen haben, hat sich bewegt, es wird nichts neu abgeleitet","healing":"Graph: {count} Projekte tragen Kanten einer älteren Umgebung, sie werden unter der veröffentlichten Umgebung neu abgeleitet","indexed":"Graph: Faktenindex der Generation {generation}: {rows} Fakten von {owners} Projekten, {expanded} MB entpackt ({percent} % der Grenze von {limit} MB), {packed} MB gepackt","swept":"Graph: {removed} überholte Beobachtungsblöcke entfernt ({megabytes} MB, {headers} Aufzeichnungen behalten ihre Blöcke)","closure":"Graph: {count} Projekte des Abschlusses geprüft, kein weiteres Projekt gelesen","cold":"Graph: keine brauchbare Generation ({reason}), die erste wird aufgebaut","stale":"Graph: Generation {generation} wird geliefert, sie wurde versiegelt, bevor sich Implementierung oder Registry dieses Arbeitsbaums änderten; repo graph --graph-policy fresh versiegelt die aktuellen Quellen (Graph-Richtlinie current)","nativeDeclined":"Graph: das native Lesen der versiegelten Generation wurde abgelehnt ({reason}); der Befehl läuft mit dem TypeScript-Leser weiter","planned":"Graph: {count} Projekte von einem beendeten Kindprozess geplant","summary":"Graph: {rows} veraltete Fakten ({kinds}) lassen {projects} Projekte veralten","reason":"Graph: {project} ist veraltet: {why}","reasonStamp":"das Inferenzprotokoll von {inferrer} wechselte von {recorded} zu {current}","reasonInput":"die Eingabedatei {path} hat sich geändert","reasonListing":"die Einträge des Verzeichnisses {path} haben sich geändert","reasonData":"die deklarierte Datendatei {path} hat sich geändert","reasonAnalysis":"die Quellanalyse von {path} hat sich geändert","reasonFact":"der aufgezeichnete Fakt {kind} von {path} hat sich geändert","reasonDerived":"das abgeleitete Ergebnis von {path} hat sich geändert","cutoff":"Graph: {questions} abgeleitete Ergebnisse nach {rows} veralteten Fakten erneut abgefragt: {held} unverändert, {changed} verändert","reasonMembership":"die Arbeitsbereichsdatei {path} wurde {change}","reasonMore":"Graph: {count} weitere veraltete Eingaben werden nicht aufgelistet","pendingCrate":"Graph: das Crate-Manifest {path} hat noch keinen Build-Projekt-Eigner; es bleibt außerhalb des Graphen und macht den Arbeitsbereich nicht veraltet, bis seine Eigner-Zeile eingetragen ist ({command} ausführen)","withheldDependency":"Graph: {project} wird zurückgehalten: {source} hängt von Projekten ab, die dieser Graph-Schnappschuss nicht enthält ({target}); sie wurden während des Graph-Aufbaus angelegt oder entfernt; den Befehl erneut ausführen, um sie aufzunehmen, oder sie aus den nativen Quellen von {project} entfernen","withheldSource":"Graph: {project} wird zurückgehalten: {source} konnte nicht abgeleitet werden (sha256 {sha}): {reason}; die Ursache beheben und den Befehl erneut ausführen","changeAdded":"hinzugefügt","changeRemoved":"entfernt","changeChanged":"geändert","merged":"Graph: Generation {generation} veröffentlicht, {computed} Projekte in {seconds} s erneuert ({carried} behielten ihre Kanten) und auf die Generation eines anderen Prozesses zusammengeführt ({theirs} Projekte anderer Prozesse übernommen)","restored":"Graph: Generation {generation} ({owners} Projekte) aus dem Remote-Cache wiederhergestellt, {documents} Dokumente ({megabytes} MB) in {seconds} s geladen, von einem Stand von vor {age} Min. mit {stale} veralteten Projekten","uploaded":"Graph: Generation {generation} ({owners} Projekte) in den Remote-Cache hochgeladen, {documents} Dokumente ({megabytes} MB) in {seconds} s","restoredHead":"Graph: Flottenstand wiederhergestellt origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","uploadedHead":"Graph: Flottenstand veröffentlicht origin={origin} producerGeneration={generation} scope={scope} manifest={manifest}","exchangeFailed":"Graph: der Remote-Cache hat die Generation nicht ausgetauscht ({reason}), es geht ohne sie weiter","storing":"Graph: alle Projektergebnisse liegen vor, {count} Projektfragmente werden gespeichert","indexing":"Graph: Fragmente gespeichert, die Fakten von {count} Projekten werden in den Faktenindex eingefügt","sealing":"Graph: Faktenindex zusammengeführt, Generation {generation} wird verpackt und veröffentlicht","privateStore":"Graph: Generation {generation} ist die private native dieses Rechners; die gemeinsame Generation wurde nicht geschrieben (Graph-Richtlinie current)","sharedStore":"Graph: Generation {generation} ist die gemeinsame; die private native Generation dieses Rechners geht ihr nicht vor (Graph-Richtlinie current)","sealedAge":"Graph: Antwort aus der versiegelten Generation {generation} ({owners} Projekte), {age} alt, ohne Prüfung und ohne Ableitung (Graph-Richtlinie current)","projectNeverSealed":"Graph: Diese Maschine hat keine versiegelte Generation des Arbeitsbereichs, aus der {project} beantwortet werden könnte, und eine Frage nach einem Projekt unter der Graph-Richtlinie current startet nie die Ableitung, die eine versiegelte Generation erzeugen würde. Starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).","neverSealed":"Graph: Diese Maschine hat keine versiegelte Generation des ganzen Arbeitsbereichs, und eine Frage über alle Projekte startet nie die stundenlange Ableitung, die sie bräuchte.{fleet} {progress} Frage nach einem Projekt (repo show project <Name>) oder starte das ganze Lesen absichtlich (repo graph --graph-policy fresh).","fleetHolds":" Der Flotten-Cache hält eine versiegelte Generation; das ganze Lesen holt sie zuerst.","progressRunning":"Das ganze Lesen dieser Maschine steht bei {phase}, {done} von {total}, seit {held}.","progressIdle":"Auf dieser Maschine läuft kein ganzes Lesen.","closureMissing":"Graph: Die versiegelte Generation nennt {count} Quellabschluss-Blätter, die nicht auf dieser Maschine liegen (erstes {key}, genannt von {projects} Projekten), und eine Frage unter der Graph-Richtlinie current baut nie neu. Führe einmal repo graph --graph-policy fresh aus: Es holt jedes Blatt aus dem Flotten-Cache oder leitet nur die {projects} Projekte neu ab, die sie nennen, in einer Runde, und zeigt seinen Fortschritt.","closureUnrepaired":"Graph: {count} Quellabschluss-Blätter (erstes {key}, genannt von {projects} Projekten) liegen nicht auf dieser Maschine, und weder der Flotten-Cache konnte sie liefern noch brachte die erneute Ableitung dieser Projekte sie zurück. Prüfe den Zugriff auf den Flotten-Cache und die Quellen dieser Projekte und frage dann erneut; jeder Versuch behält die Blätter, die er zurückgeholt hat.","overlay":"Graph: ein ganzes Lesen dieser Maschine hält die Graph-Obhut; dieser Befehl hat {computed} Projekte für sich in {seconds} s auf der versiegelten Generation {generation} erneuert und nichts veröffentlicht, er hat also nicht gewartet","overlayFailed":"Graph: die private Erneuerung neben dem ganzen Lesen ist fehlgeschlagen ({reason}); es wird wie bisher auf die Obhut gewartet","resumed":"Graph: Generation {generation} ({owners} Projekte) wurde von einem abgebrochenen Befehl aufgebaut und wird jetzt veröffentlicht; danach wird der Arbeitsbaum dagegen geprüft","resumedWaves":"Graph: {done} von {total} Projekten wurden von einem abgebrochenen Befehl abgeleitet, der Rest wird abgeleitet","journalsCollected":"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)","journalsWouldCollect":"Graph: {groups} tote Bau-Journale ({files} Dateien, {megabytes} MB) würden aus dem Generationsspeicher entfernt, {kept} behalten ({used} % des Volumens belegt)","nativeRefused":"Graph: das native Lesen der versiegelten Generation wurde verweigert ({reason}); diese Abfrage hat keinen anderen Leser und endet ohne Antwort. Erneut versuchen, wenn der Host ruhig ist, oder eine Generation mit `repo graph --graph-policy=fresh` versiegeln","unsupported":{"implementation-oversized":"Quellenhülle über der Grenze ({partition}); Importe verringern","schema-limit":"ein gespeichertes Dokument überschreitet die endliche Grenze dieses Lesers","catalogue-unavailable-absent":"die versiegelte Generation enthält keine Liste nicht verfügbarer Eigner; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","store-Unavailable":"der Graph-Speicher hat eine Prüfung nicht bestanden und keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht","store-Unavailable:boot-ledger-absent":"das Boot-Wiederherstellungsprotokoll der Lease-Partition fehlt","store-Unavailable:boot-not-committed":"die Boot-Wiederherstellung dieser Maschine ist nicht abgeschlossen","store-Unavailable:compiler-partition-receipt":"die Image-Quittung der Compiler-Partition fehlt","store-Unavailable:directory-attachment":"der Verzeichnisspeicher konnte nicht angebunden werden","store-Unavailable:host-boot":"die Boot-Kennung dieser Maschine konnte nicht gelesen werden","store-Unavailable:identity":"die Identität des eingehängten Images konnte nicht belegt werden","store-Unavailable:image-receipt-shape":"eine Image-Quittung hat eine unerwartete Form","store-Unavailable:image-sweep-stamp-absent":"die Image-Aufräummarke der Lease-Partition fehlt","store-Unavailable:image-sweep-stamp-stale":"die Image-Aufräummarke der Lease-Partition ist älter als die Aufräumperiode","store-Unavailable:journal-absent":"das Speicherjournal der Graph-Partition fehlt","store-Unavailable:lease-namespace-directory":"das Lease-Namensraumverzeichnis fehlt","store-Unavailable:lease-transaction":"die Lease-Transaktion des Speichers wurde abgelehnt","store-Unavailable:record-absent":"ein Speichereintrag der Graph-Partition fehlt","store-Unavailable:record-shape":"ein Speichereintrag der Graph-Partition hat eine unerwartete Form","store-Unavailable:report-directory":"das Berichtsverzeichnis des Speichers konnte nicht gelesen werden","store-Unavailable:serving-copy-absent":"keine Bereitstellungskopie einer versiegelten Generation ist veröffentlicht","store-Unavailable:serving-copy-io":"die Bereitstellungskopie konnte nicht gelesen werden","store-Unavailable:snapshot-file":"eine Snapshot-Datei des Speichers fehlt","store-Unavailable:snapshots-directory":"das Snapshot-Verzeichnis des Speichers fehlt","store-ImageMissing":"das Partitions-Image `{partition}` fehlt auf dieser Maschine","store-LeaseBusy":"die Lease-Warteschlange des Graph-Speichers hat dieses Lesen nicht rechtzeitig zugelassen","stale-for-output":"die versiegelte Generation ist älter als die Implementierung oder das Register dieses Checkouts, und diese Ausgabe braucht eine aktuelle; mit `repo graph --graph-policy=fresh` neu versiegeln","native-kind-closed":"der native Graph ist für Ziele der Art {partition} noch nicht belegt; den gemeinsamen mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","assembly-absent":"die versiegelte Generation enthält keine Zusammenstellung; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","assembly-bounds":"die Zusammenstellung der versiegelten Generation ist leer oder überschreitet die Grenze dieses Lesers","project-frames-absent":"die versiegelte Generation enthält keine Projektrahmen; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","not-a-project-owner":"der Name ist kein Projekt der versiegelten Generation","frame-digest-absent":"die Projektrahmen der versiegelten Generation tragen keine Prüfsummen; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","end-row-absent":"die Zusammenstellung der versiegelten Generation trägt keine Prüfsumme der Endzeile; die gemeinsame mit `repo graph --graph-policy=fresh --file=.cache/graph.json` versiegeln","payload-bounds":"eine gespeicherte Nutzlast überschreitet die Grenzen dieses Lesers","project-unknown":"der Name ist kein Eigner der versiegelten Generation","implementation-receipts-absent":"die Implementierungsbelege dieses Checkouts sind nicht lesbar","inventory-bounds":"ein Eingabeinventar überschreitet die Grenzen dieses Lesers","classification-schema":"die gespeicherte Klassifikation folgt einem anderen Schema als dieser Leser","catalogue-projection":"der Katalog konnte nicht aus der versiegelten Generation projiziert werden","output-bounds":"die Antwort überschreitet die Ausgabegrenze dieses Lesers","gate-failed":"ein Tor des nativen Lesens hat es abgelehnt","registry-capture":"das Register dieses Checkouts konnte nicht erfasst werden"}}}},"OwnerRow":{"type":"object","additionalProperties":false,"required":["root","kind","fragment","bytes","edgesReads","targets"],"properties":{"root":{"type":"string","minLength":1,"maxLength":4096},"kind":{"enum":["project","unavailable"]},"fragment":{"type":"string","pattern":"^[a-f0-9]{64}$"},"bytes":{"type":"integer","minimum":0,"maximum":67108864},"edgesReads":{"type":"string","pattern":"^[a-f0-9]{64}$","description":"The digest of exactly the environment components the edges of this owner read (see 🧩️environment-components). An owner whose digest still holds under a newer environment keeps its edges without deriving them again."},"targets":{"type":"array","items":{"type":"string"}},"config":{"type":"string","minLength":1,"maxLength":4096},"nativeRoot":{"type":"string","minLength":1,"maxLength":4096},"tag":{"type":"string","minLength":1,"maxLength":64},"reads":{"type":"object","additionalProperties":false,"description":"What the edges of this owner read from the environment (owners it resolved to, directories it found no owner for, package and module names, Cargo workspaces, the lock file); an owner whose reads no edited environment row touches keeps its edges. Absent when unknown: such an owner is refreshed whenever the environment moves.","properties":{"owners":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"paths":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"packages":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"modules":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"workspaces":{"type":"array","minItems":1,"maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"lock":{"const":true}}}}},"Pointer":{"type":"object","additionalProperties":false,"required":["version","generation","manifest","parent"],"properties":{"version":{"const":1},"generation":{"type":"integer","minimum":0,"maximum":9007199254740991},"manifest":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"parent":{"anyOf":[{"type":"string","pattern":"^[a-f0-9]{64}$"},{"type":"null"}]},"reason":{"type":"string","minLength":1,"maxLength":256},"verified":{"type":"object","additionalProperties":false,"required":["atMs","count","owners"],"properties":{"atMs":{"type":"integer","minimum":0,"maximum":9007199254740991},"count":{"type":"integer","minimum":0,"maximum":65536},"owners":{"type":"string"}}}}},"Policy":{"const":{"version":1,"pointer":"current.json","manifests":"m","fragments":"o","assemblySuffix":".graph","maximumAssemblyBytes":134217728,"maximumAssemblyInventories":4096,"maximumAssemblyInventoryBytes":16777216,"indexes":"x","frontiers":"f","envOwner":"@env","policies":["fresh","current"],"retainGenerations":4,"privateStore":"g/native","graceMilliseconds":600000,"verifyChunkRows":4096,"doubtChunkRows":8192,"yieldMilliseconds":250,"progressReportMilliseconds":1000,"directoryStampsFile":"directory-stamps.json","verifyParallelChunks":4,"bisectBudgetCalls":64,"racyMilliseconds":2000,"readConcurrency":32,"fragmentBatch":16,"publishWaitMilliseconds":30000,"pollMaximumMilliseconds":250,"maximumOwners":65536,"maximumManifestBytes":134217728,"maximumFragmentBytes":67108864,"maximumIndexBytes":536870912,"indexCacheEntries":2,"indexCacheBytes":134217728,"indexRowBytes":1024,"pendingCrateReports":4096,"compactionFactor":2,"compactionFloor":1024,"compactionGrowth":1.25,"compactionDuplication":1.5,"brotliQuality":5,"brotliWindow":22,"reasonRows":16,"stampVerification":true,"waitNoticeMilliseconds":20000,"headRetryMilliseconds":300000,"headRetryLimit":64,"sweepWaitMilliseconds":120000,"hintMaximumAgeMilliseconds":1000,"ownerWave":48,"ownerWaveMaximum":960,"ownerWaveGrowth":4,"ownerWaveGrowthInferring":2,"ownerWaveBudgetMilliseconds":900000,"ownerAhead":480,"textMaximumCharacters":4096,"reasonMaximumCharacters":256,"rowKeyTextLimit":128,"leaseStaleMilliseconds":600000,"expansionMaximumProjects":32,"expansionMaximumBytes":16777216,"withheldReasonCharacters":2048,"pathDisplayCharacters":160,"journalRetainMilliseconds":21600000,"journalPressureRetainMilliseconds":3600000,"highWatermarkBasisPoints":8500,"lowWatermarkBasisPoints":7000,"journalCollectBatch":64}},"ProjectFrame":{"type":"object","additionalProperties":false,"required":["neighbors"],"properties":{"neighbors":{"type":"array","maxItems":65536,"items":{"type":"string","minLength":1,"maxLength":4096}},"offset":{"type":"integer","minimum":0,"maximum":134217728},"length":{"type":"integer","minimum":1,"maximum":134217728},"sha256":{"type":"string","pattern":"^[a-f0-9]{64}$"}}}}}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -386,7 +386,7 @@
+     let document: Value = serde_json::from_str(&answer.document).ok()?;
+     let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+     let site = Site { root, language, env, words: &words, stop: &stop, phase };
+-    direct_engine::serve(&site, args, &plan.request, &document, answer.generation, backend, &budget, deadline, run, noted)
++    direct_engine::serve(&site, args, &plan.request, &document, (answer.generation, answer.store), backend, &budget, deadline, run, noted)
+ }
+ 
+ /// 🖨️ Writes one plan document to the caller and the run record.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs
+@@ -436,7 +436,7 @@
+ 
+ /// 🏁️ Serves one executing request from the sealed generation; `None` leaves it, untouched, to the TypeScript route with its reason named.
+ #[allow(clippy::too_many_arguments)]
+-pub(super) fn serve(site: &Site<'_>, args: &[String], request: &Value, document: &Value, generation: u64, backend: public_catalogue::GraphStoreBackend, budget: &Path, deadline: Instant, run: &mut Option<Run>, noted: &mut Option<String>) -> Option<i32> {
++pub(super) fn serve(site: &Site<'_>, args: &[String], request: &Value, document: &Value, sealed: (u64, Option<public_catalogue::Store>), backend: public_catalogue::GraphStoreBackend, budget: &Path, deadline: Instant, run: &mut Option<Run>, noted: &mut Option<String>) -> Option<i32> {
+     let &Site { root, language, env, words, stop, phase, .. } = site;
+     *noted = None;
+     let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{text}"); };
+@@ -471,7 +471,7 @@
+         let Ok(decision) = decision::decide(task, flags.skip_cache) else { return declined("executor") };
+         if !decision.cache { continue; }
+         let Ok(answer) = projection::current::read_task_inputs(root, budget, backend, id, deadline, stop, &progress) else { return declined("inputs") };
+-        if answer.stale || answer.generation != generation { return declined("inputs"); }
++        if answer.stale || (answer.generation, answer.store) != sealed { return declined("inputs"); }
+         let Some(rows) = declared(&answer.document) else { return declined("inputs") };
+         if rows.iter().any(|row| matches!(row, Input::External(_))) { return declined("external-input"); }
+         if !readable(task, &rows) { return declined("pattern"); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_many.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_many.rs
+@@ -72,5 +72,5 @@
+     }
+     let words = crate::repo_cli::build_queries::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+     let site = Site { root, language, env, words: &words, stop: &stop, phase };
+-    direct_engine::serve(&site, args, &request, &document, answer.generation, backend, &budget, deadline, run, noted)
++    direct_engine::serve(&site, args, &request, &document, (answer.generation, answer.store), backend, &budget, deadline, run, noted)
+ }

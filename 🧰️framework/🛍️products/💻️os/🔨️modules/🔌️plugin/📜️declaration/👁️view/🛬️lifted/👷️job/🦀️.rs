@@ -20,6 +20,8 @@ pub trait ArtifactInstanceOperationOwner: std::any::Any + Send {
     fn as_any_mut(&mut self) -> &mut dyn std::any::Any;
     /// 📎️ Resolves an ephemeral hover group from a currently mounted window publication.
     fn interaction_hover_group(&self, _domain: &str, _window: &str, _reference: &str) -> Option<(&'static str, Vec<String>)> { None }
+    /// 🪟️ Cancels work owned by one exact retiring window; its ordinary maintenance retires the cancelled work.
+    fn retire_window(&mut self, _instance: u32, _window: &str) {}
     /// 📏️ Exact per-axis grant the owner's next maintenance or close turn needs.
     fn retirement_demands(&self, body: usize) -> Result<RetirementDemand, ValueError>;
     fn maintenance_step(&mut self,cx:&mut StepContext<'_>,loan:RetainedCloneGrant)->Result<PluginLifecycleStep,PluginLifecycleFailure>;
@@ -277,6 +279,16 @@ impl ArtifactInstanceOperationOwnerHandle {
             Ok(owner) => Ok(owner.interaction_hover_group(domain, window, reference)),
             Err(semio_plugin_mounted_owner::alias_retirement::MountedOwnerCellErrorV1::Busy) => Ok(None),
             Err(semio_plugin_mounted_owner::alias_retirement::MountedOwnerCellErrorV1::Poisoned) => Err(Fault::new(FaultOrigin::Framework, FaultCode::new("interactive-job.instance-owner-poisoned"), "app-instance operation owner is poisoned")),
+        }
+    }
+
+    /// 🚪️ Attempts the exact-window cancellation without blocking a worker borrowing the owner.
+    pub fn retire_window(&self, instance: u32, window: &str) -> Result<bool, ValueError> {
+        let Some(inner) = self.inner.as_ref() else { return Ok(true) };
+        match inner.try_lock() {
+            Ok(mut owner) => { owner.retire_window(instance, window); Ok(true) }
+            Err(semio_plugin_mounted_owner::alias_retirement::MountedOwnerCellErrorV1::Busy) => Ok(false),
+            Err(semio_plugin_mounted_owner::alias_retirement::MountedOwnerCellErrorV1::Poisoned) => Err(ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "original instance owner is poisoned")),
         }
     }
 

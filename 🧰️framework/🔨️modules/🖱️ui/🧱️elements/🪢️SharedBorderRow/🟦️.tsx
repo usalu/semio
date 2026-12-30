@@ -54,7 +54,7 @@ interface WrapRow {
 }
 
 const wrapPending = new Set<WrapRow>();
-const wrapRows = new WeakMap<Element, WrapRow>();
+const wrapRows = new WeakMap<Element, Set<WrapRow>>();
 let wrapScheduled = false;
 let wrapResize: ResizeObserver | undefined;
 
@@ -77,65 +77,78 @@ function wrapObserver(): ResizeObserver | undefined {
   if (typeof ResizeObserver === "undefined") return undefined;
   return (wrapResize ??= new ResizeObserver(entries => {
     for (const entry of entries) {
-      const row = wrapRows.get(entry.target);
-      if (row) wrapPending.add(row);
+      for (const row of wrapRows.get(entry.target) ?? []) wrapPending.add(row);
     }
     flushWrapRows();
   }));
+}
+
+function watchWrapSize(element: Element, owner: WrapRow): void {
+  let owners = wrapRows.get(element);
+  if (!owners) {
+    owners = new Set();
+    wrapRows.set(element, owners);
+    wrapObserver()?.observe(element);
+  }
+  owners.add(owner);
+}
+
+function releaseWrapSize(element: Element, owner: WrapRow): void {
+  const owners = wrapRows.get(element);
+  if (!owners?.delete(owner) || owners.size) return;
+  wrapRows.delete(element);
+  wrapResize?.unobserve(element);
 }
 
 /**
  * 🧮️ Keeps `data-wrap-end` / `data-wrap-last` on the cells of a wrapped row current while it resizes or its cells change, so wrapped cells share one hairline across lines instead of drawing doubled edges at the frame.
  * `row` holds the wrapping element; the hook is inactive (and leaves no attributes) while `enabled` is false. All rows share one observer and flush together: every row reads its cells' lines before any row writes a tag.
  */
-export function useSharedBorderWrap(row: React.RefObject<HTMLElement | null>, enabled: boolean): void {
+export function useSharedBorderWrap(row: React.RefObject<HTMLElement | null>, enabled: boolean, tag?: SharedBorderRowElement): void {
   React.useLayoutEffect(() => {
     const element = row.current;
     if (!element || !enabled) return;
-    let cells: HTMLElement[] = [];
-    const resize = wrapObserver();
+    let cells = new Set<HTMLElement>();
     const owner: WrapRow = {
       measure: () => {
-        const next = [...element.querySelectorAll<HTMLElement>(wrapCellSelector)];
-        if (next.length !== cells.length || next.some((cell, index) => cell !== cells[index])) {
-          for (const cell of cells) if (!next.includes(cell)) {
-            resize?.unobserve(cell);
-            wrapRows.delete(cell);
-            cell.removeAttribute("data-wrap-end");
-            cell.removeAttribute("data-wrap-last");
+        const next = new Set(element.querySelectorAll<HTMLElement>(wrapCellSelector));
+        const removed = [...cells].filter(cell => !next.has(cell));
+        for (const cell of removed) releaseWrapSize(cell, owner);
+        for (const cell of next) if (!cells.has(cell)) watchWrapSize(cell, owner);
+        cells = next;
+        const rendered = element.getClientRects().length > 0;
+        const visible = [...next].filter(cell => !cell.hidden && (!rendered || cell.getClientRects().length));
+        const placements = sharedBorderWrapPlacements(visible.map(cell => cell.offsetTop));
+        return () => {
+          let index = 0;
+          for (const cell of [...next, ...removed]) {
+            if (cell.parentElement !== element && cell.parentElement?.hasAttribute("data-shared-border-wrap")) continue;
+            const placement = cell === visible[index] ? placements[index++] : undefined;
+            const end = placement?.end ?? false;
+            const last = placement?.last ?? false;
+            if (cell.hasAttribute("data-wrap-end") !== end) cell.toggleAttribute("data-wrap-end", end);
+            if (cell.hasAttribute("data-wrap-last") !== last) cell.toggleAttribute("data-wrap-last", last);
           }
-          for (const cell of next) if (!cells.includes(cell)) {
-            wrapRows.set(cell, owner);
-            resize?.observe(cell);
-          }
-          cells = next;
-        }
-        const placements = cells.length ? sharedBorderWrapPlacements(cells.map(cell => cell.offsetTop)) : [];
-        return () => cells.forEach((cell, index) => {
-          const { end, last } = placements[index] ?? { end: false, last: false };
-          if (cell.hasAttribute("data-wrap-end") !== end) cell.toggleAttribute("data-wrap-end", end);
-          if (cell.hasAttribute("data-wrap-last") !== last) cell.toggleAttribute("data-wrap-last", last);
-        });
+        };
       },
     };
-    wrapRows.set(element, owner);
-    resize?.observe(element);
-    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => scheduleWrapRow(owner));
-    mutation?.observe(element, { childList: true });
+    watchWrapSize(element, owner);
+    const mutation = typeof MutationObserver === "undefined" ? null : new MutationObserver(records => {
+      if (records.some(record => record.target === element || (record.type === "attributes" && record.target.parentElement === element))) scheduleWrapRow(owner);
+    });
+    mutation?.observe(element, { childList: true, subtree: true, attributeFilter: ["hidden"] });
     scheduleWrapRow(owner);
     return () => {
       wrapPending.delete(owner);
-      resize?.unobserve(element);
-      wrapRows.delete(element);
+      releaseWrapSize(element, owner);
       for (const cell of cells) {
-        resize?.unobserve(cell);
-        wrapRows.delete(cell);
+        releaseWrapSize(cell, owner);
         cell.removeAttribute("data-wrap-end");
         cell.removeAttribute("data-wrap-last");
       }
       mutation?.disconnect();
     };
-  }, [enabled, row]);
+  }, [enabled, row, tag]);
 }
 
 /**
@@ -187,7 +200,7 @@ function ScrollingRow({ as, framed, edges, tone, overlay, scrollable, orientatio
 function RowCells({ as: TagName = "div", orientation = "horizontal", framed = true, edges = allEdges, tone = "default", wrap = false, className, ref, children, ...props }: SharedBorderRowProps) {
   const frameRef = useSharedBorderFrameRef<HTMLElement>(ref);
   const rowRef = React.useRef<HTMLElement | null>(null);
-  useSharedBorderWrap(rowRef, wrap);
+  useSharedBorderWrap(rowRef, wrap, TagName);
   const setRef = React.useCallback((node: HTMLElement | null) => {
     rowRef.current = node;
     if (framed) return frameRef(node);

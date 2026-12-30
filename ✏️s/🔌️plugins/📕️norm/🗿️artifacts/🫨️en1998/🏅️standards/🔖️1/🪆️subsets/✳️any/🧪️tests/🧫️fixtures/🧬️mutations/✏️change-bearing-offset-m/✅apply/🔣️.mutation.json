@@ -1,0 +1,5 @@
+{
+  "mutation": "changeBearingOffsetM",
+  "id": "bear-1",
+  "newOffsetDisplacementM": 0.02
+}

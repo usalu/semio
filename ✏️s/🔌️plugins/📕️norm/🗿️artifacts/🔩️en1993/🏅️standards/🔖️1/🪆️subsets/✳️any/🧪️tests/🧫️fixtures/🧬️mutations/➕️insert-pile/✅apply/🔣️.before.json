@@ -115,6 +115,12 @@
       "name": "Imposed Q",
       "kind": "Imposed",
       "category": "office"
+    },
+    {
+      "id": "w-wind",
+      "name": "Wind",
+      "kind": "Wind",
+      "category": "wind"
     }
   ],
   "memberActions": [

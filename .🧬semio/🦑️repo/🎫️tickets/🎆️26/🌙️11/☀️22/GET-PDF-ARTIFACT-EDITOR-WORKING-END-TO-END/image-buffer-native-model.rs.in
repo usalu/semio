@@ -1,0 +1,47 @@
+#[derive(Debug)]
+pub enum PdfEngineError { Unsupported(String) }
+pub type PResult<T> = Result<T, PdfEngineError>;
+
+struct PdfPackedSamples;
+impl PdfPackedSamples {
+    fn new(items: &[u8], width: u32, height: u32, components: u32, bits: u32) -> Result<Self, &'static str> {
+        let row_bits = u64::from(width) * u64::from(components) * u64::from(bits);
+        if u64::from(height) * row_bits.div_ceil(8) != items.len() as u64 {
+            return Err("invalid sample extent");
+        }
+        Ok(Self)
+    }
+}
+enum PdfImageBody {
+    Samples { packed: Vec<u8> },
+    Artifact { reference: usize },
+}
+struct Image { width: u32, height: u32, channels: u32, bits: u32 }
+impl Image {
+    fn components(&self) -> u32 { self.channels }
+    fn depth(&self) -> u32 { self.bits }
+}
+fn sampled_artifact_reference(_: &(), _: &[u8], filters: &Option<usize>) -> PResult<Option<usize>> {
+    Ok(*filters)
+}
+
+NATIVE_SAMPLE_VALIDATION
+
+fn lift_sample_branch(image: &Image, data: Vec<u8>, dict: &(), filters: &Option<usize>) -> PResult<PdfImageBody> {
+    Ok(NATIVE_SAMPLE_BRANCH)
+}
+fn main() {
+    let [width, height, channels, bits] = [FIXTURE_IMAGE];
+    let image = Image { width, height, channels, bits };
+    let expected = FIXTURE_RAW;
+    let input = expected.to_vec();
+    let backing = input.as_ptr();
+    let PdfImageBody::Samples { packed } = lift_sample_branch(&image, input, &(), &None).unwrap() else { panic!("no samples") };
+    assert_eq!(packed.as_ptr(), backing);
+    assert_eq!(packed, expected);
+    let short = FIXTURE_SHORT;
+    assert!(matches!(lift_sample_branch(&image, short.to_vec(), &(), &None),
+        Err(PdfEngineError::Unsupported(reason)) if reason == "invalid sample extent"));
+    assert!(matches!(lift_sample_branch(&image, expected.to_vec(), &(), &Some(3)),
+        Ok(PdfImageBody::Artifact { reference: 3 })));
+}

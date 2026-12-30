@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:semio:stdio.xlsx.clipboard.format-package",
+  "description": "Draft portable source style package. Indices name effective source cell formats, never destination formats. The importer must remap referenced style components and theme colors before writing.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "styleSheet",
+    "theme",
+    "date1904",
+    "indices"
+  ],
+  "properties": {
+    "styleSheet": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Complete source SpreadsheetML styleSheet XML, or null for an implicit default style table."
+    },
+    "theme": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Source workbook theme XML when referenced by the style table."
+    },
+    "date1904": {
+      "type": "boolean"
+    },
+    "indices": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16384,
+      "items": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 16384,
+        "items": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

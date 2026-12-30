@@ -2,21 +2,27 @@
 use semio_framework_pixels::Orientation;
 use semio_s_artifact_draw_drawing_model::{picture_pixels::{self,PictureFault},DrawingImageAsset};
 use std::sync::Arc;
+use semio_framework_value::retirement::{RetireOwned, arc_custody::ArcLease};
 
 /// 🖥️ The longest side a screen plan decodes.
 pub const SCREEN_PICTURE_SIDE:u32=2048;
 
 /// 🗂️ What a writer needs besides the decoded pixels: the upright authored size and the file as imported.
 #[derive(Debug)]
-pub struct ScenePicture{pub width:u32,pub height:u32,pub media_type:&'static str,pub orientation:Orientation,pub bytes:Arc<[u8]>,pub page:Option<PageImage>}
+pub struct ScenePicture{pub width:u32,pub height:u32,pub media_type:&'static str,pub orientation:Orientation,pub file:Option<ScenePictureFile>}
+/// 📎️ The imported file and optional metadata for passing its compressed stream to a page writer.
+#[derive(Debug)]
+pub struct ScenePictureFile{pub bytes:Arc<Vec<u8>>,pub page:Option<PageImage>}
 /// 🧭️ What a scene's pictures are needed as: decoded for a screen or whole, or left as their files where a writer passes them on.
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
-pub enum PicturePixels{#[default]Screen,Whole,SvgFiles,PageFiles}
+pub enum PicturePixels{#[default]Screen,ScreenSide(u32),Whole,SvgFiles,PageFiles}
 impl PicturePixels{
  /// 📏️ The longest side a decode of this use asks for.
- pub fn side(self)->Option<u32>{(self==Self::Screen).then_some(SCREEN_PICTURE_SIDE)}
+ pub fn side(self)->Option<u32>{match self{Self::Screen=>Some(SCREEN_PICTURE_SIDE),Self::ScreenSide(side)=>Some(side),_=>None}}
+ /// 📐️ A screen tier at least as large as the upright original uses the natural-size cache key.
+ pub fn side_for(self,picture:&ScenePicture)->Option<u32>{self.side().filter(|side|*side<picture.width.max(picture.height))}
  /// 📨️ Whether a writer takes this picture's file as it is, so that nothing has to be decoded.
- pub fn passes(self,picture:&ScenePicture)->bool{match self{Self::SvgFiles=>true,Self::PageFiles=>picture.page.is_some(),Self::Screen|Self::Whole=>false}}
+ pub fn passes(self,picture:&ScenePicture)->bool{match self{Self::SvgFiles=>picture.file.is_some(),Self::PageFiles=>picture.file.as_ref().is_some_and(|file|file.page.is_some()),Self::Screen|Self::ScreenSide(_)|Self::Whole=>false}}
 }
 /// 🗜️ The page filter that reads a passed-on stream.
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
@@ -24,6 +30,28 @@ pub enum PageFilter{Dct,PngRows}
 /// 📄️ A picture a page description reads without decoding: the stored extent, the colour channels of a row, the palette and where the stream lies in the file.
 #[derive(Debug)]
 pub struct PageImage{pub filter:PageFilter,pub width:u32,pub height:u32,pub colors:u8,pub palette:Vec<u8>,spans:Vec<(usize,usize)>}
+
+impl RetireOwned for ScenePicture {
+ type RetirementCursor = <Option<ScenePictureFile> as RetireOwned>::RetirementCursor;
+ fn retirement_seed(self) -> Self::RetirementCursor { self.file.retirement_seed() }
+ fn controlled_retirement_supported() -> bool { true }
+}
+
+impl RetireOwned for ScenePictureFile {
+ type RetirementCursor = <(ArcLease<Vec<u8>>, Option<PageImage>) as RetireOwned>::RetirementCursor;
+ fn retirement_seed(self) -> Self::RetirementCursor {
+  (ArcLease::new(self.bytes), self.page).retirement_seed()
+ }
+ fn controlled_retirement_supported() -> bool { true }
+}
+
+impl RetireOwned for PageImage {
+ type RetirementCursor = <(Vec<u8>, Vec<(usize, usize)>) as RetireOwned>::RetirementCursor;
+ fn retirement_seed(self) -> Self::RetirementCursor {
+  (self.palette, self.spans).retirement_seed()
+ }
+ fn controlled_retirement_supported() -> bool { true }
+}
 impl PageImage{
  /// ⚖️ The length of the stream a page takes.
  pub fn length(&self)->usize{self.spans.iter().map(|span|span.1).sum()}
@@ -58,9 +86,22 @@ impl PageImage{
 }
 impl ScenePicture{
  /// 🧱️ One picture from its header facts and its file.
- pub fn new(width:u32,height:u32,media_type:&'static str,orientation:Orientation,bytes:Arc<[u8]>)->Self{let page=PageImage::of(media_type,&bytes);Self{width,height,media_type,orientation,bytes,page}}
+ pub fn new(width:u32,height:u32,media_type:&'static str,orientation:Orientation,bytes:Arc<Vec<u8>>)->Self{let page=PageImage::of(media_type,&bytes);Self{width,height,media_type,orientation,file:Some(ScenePictureFile{bytes,page})}}
  /// 🔎️ Reads the header of the asset's original, which must state the authored size, and shares its bytes.
- pub fn of(asset:&DrawingImageAsset)->Result<Arc<Self>,PictureFault>{let bytes=picture_pixels::original(asset);let info=picture_pixels::probe(&bytes)?;if[info.width,info.height]!=[asset.width,asset.height]{return Err(PictureFault::Unreadable);}Ok(Arc::new(Self::new(asset.width,asset.height,info.media_type,info.orientation,bytes)))}
+ pub fn of(asset:&DrawingImageAsset,pictures:PicturePixels)->Result<Arc<Self>,PictureFault>{
+  let info=picture_pixels::probe_asset(asset)?;
+  if[info.width,info.height]!=[asset.width,asset.height]{return Err(PictureFault::Unreadable);}
+  let file=match pictures{
+   PicturePixels::Screen|PicturePixels::ScreenSide(_)=>None,
+   PicturePixels::SvgFiles=>Some(ScenePictureFile{bytes:picture_pixels::original(asset),page:None}),
+   PicturePixels::Whole|PicturePixels::PageFiles=>{
+    let bytes=picture_pixels::original(asset);
+    let page=PageImage::of(info.media_type,&bytes);
+    Some(ScenePictureFile{bytes,page})
+   }
+  };
+  Ok(Arc::new(Self{width:info.width,height:info.height,media_type:info.media_type,orientation:info.orientation,file}))
+ }
  /// 📐️ The matrix that shows the stored file upright inside the unit square, y down.
  pub fn upright(&self)->Option<[f64;6]>{(self.orientation!=Orientation::NoTransforms).then(||self.orientation.unit_square())}
  /// 📏️ The size of the file's own rows and columns, before the orientation turns it.

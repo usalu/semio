@@ -1,0 +1,316 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.json
+@@ -2,5 +2,6 @@
+   "refusal": "original construction refused",
+   "drives": 3,
+   "producerCalls": 0,
+-  "transferReady": true
++  "transferReady": true,
++  "custodyAfterTake": false
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/refused-construction.schema.json
+@@ -6,7 +6,8 @@
+     "refusal",
+     "drives",
+     "producerCalls",
+-    "transferReady"
++    "transferReady",
++    "custodyAfterTake"
+   ],
+   "properties": {
+     "refusal": {
+@@ -22,6 +23,9 @@
+     },
+     "transferReady": {
+       "const": true
++    },
++    "custodyAfterTake": {
++      "const": false
+     }
+   }
+ }
+--- a/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🛬️decode/🏭️construction/📦️effect/🧪️tests/retained-outcome.rs
+@@ -358,5 +358,6 @@
+   assert_eq!((refusal.kind,refusal.message.as_ref()),(ValueRefusalKind::WorkLimit,message));
+  }
+  assert_eq!(semantic.producer().value,policy["producerCalls"].as_u64().unwrap());assert_eq!(frame.transfer_ready(),policy["transferReady"].as_bool().unwrap());assert!(frame.settled_receipt_binding().is_none());
+- assert!(bank.run(&mut control,|control|Ok(control.finish_receiving(&mut frame))).unwrap().result.is_err());
++ assert!(frame.refused_construction().is_some());assert!(bank.run(&mut control,|control|Ok(control.finish_receiving(&mut frame))).unwrap().result.is_err());
++ assert_eq!(frame.has_pending_recovery(),policy["custodyAfterTake"].as_bool().unwrap());assert!(frame.refused_construction().is_none());
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️units/zones-none-admission.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️units/zones-none-admission.rs
+@@ -67,6 +67,13 @@
+  pub fn has_pending_frame(&self)->bool{self.frame.has_pending_recovery()}
+  /// ♻️ Whether the accepted frame has been reconciled for controlled success retirement.
+  pub fn frame_ready_to_close(&self)->bool{self.frame.transfer_ready()}
++ /// 🙅️ Whether the settled construction was refused, so no Post can follow and only its release remains.
++ pub fn is_refused(&self)->bool{self.frame.refused_construction().is_some()}
++ /// 🫳️ Takes the refused outcome its drive has already reported and leaves the frame free of custody; a release that keeps custody returns its own failure.
++ pub fn release_refused(&mut self,control:&mut NativeRetirementDecodeControl<'_, '_>)->Result<(),semio_framework_value::native_decoding::OriginalReceivingPrimary>{
++  if !self.is_refused(){return Err(invalid().into())}
++  match control.finish_retirement_receiving(&mut self.frame).result{Err(failure) if self.frame.has_pending_recovery()=>Err(failure),_=>Ok(())}
++ }
+  /// 🧾️ Drives the actual admission and leaves its authenticated Post resident.
+  pub fn drive_admission(&mut self,receiver:&mut ZoneReceiver,control:&mut NativeRetirementDecodeControl<'_, '_>)->Result<(NativeReceivingEffectState,RetainedCloneProgress),ValueError>{
+   if let Some(transition)=self.follow_retirement(control)?{return Ok(transition)}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
+@@ -380,7 +380,12 @@
+         Ok(ZoneRecoveryPostOwner::birth_demand())
+     }
+ 
++    fn holds_refused_post(&self) -> bool {
++        [&self.local_arm, &self.local_arm_cancel, &self.local_admission, &self.local_transfer, &self.local_take, &self.local_reconcile, &self.local_consumer, &self.local_clear, &self.local_reset].into_iter().any(|owner| owner.is_refused())
++    }
++
+     fn demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.holds_refused_post() { return Ok(RetirementDemand { depth: 1, ..Default::default() }); }
+         if self.observed_failure_pending() { return Ok(self.observed_failure_demand()); }
+         if self.retiring_unentered_observation() { return self.observed.next_demand(body); }
+         if self.owns_observed_close() { return self.observed_close_demand(body); }
+@@ -644,6 +649,7 @@
+         self.validate(cx)?;
+         let body = cx.retained_grant().maximum_copy_bytes;
+         let demand = self.demands(body)?;
++        if self.holds_refused_post() { return self.release_refused_post(cx, demand); }
+         if self.observed_failure_pending() {
+             self.drive_observed_failure(cx)?;
+             return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() });
+@@ -990,7 +996,22 @@
+         settle_frame_scope(outcome)
+     }
+ 
++    fn release_refused_post(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        let mut outcome = None;
++        cx.with_native_retirement_receiving_value(&mut outcome, StepContext::native_retirement_quote(demand, 1), |native, _, _| {
++            let before = native.actual_work();
++            let result = match [&mut self.local_arm, &mut self.local_arm_cancel, &mut self.local_admission, &mut self.local_transfer, &mut self.local_take, &mut self.local_reconcile, &mut self.local_consumer, &mut self.local_clear, &mut self.local_reset].into_iter().find(|owner| owner.is_refused()) {
++                Some(owner) => owner.release_refused(native),
++                None => Err(invalid().into()),
++            };
++            let work = native.actual_work().saturating_sub(before);
++            Ok(RetainedWorkOutcome { result: result.map(|()| semio_framework_job::OriginalNativeFrameStatus::Pending), work }.into())
++        })?;
++        settle_frame_scope(outcome)
++    }
++
+     fn close_receiver(&mut self, cx: &mut StepContext<'_>, demand: RetirementDemand, body: usize) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        if self.holds_refused_post() { return self.release_refused_post(cx, demand); }
+         if self.owns_observed_close() { return self.close_observed(cx, demand, body); }
+         if self.local_arm_cancel.post().is_some() {
+             if self.local_arm.post().is_some() { return self.reconcile_local_arm(cx, demand); }
+--- a/🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️testing/👁️progress/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🛬️receiving/🧪️testing/👁️progress/🦀️.rs
+@@ -13,3 +13,9 @@
+     impl NativeWorkQuoteRefusalScope{pub fn arm(refuse:NativeWorkQuoteRefusal)->Self{Self{previous:NATIVE_WORK_QUOTE_REFUSAL.with(|slot|slot.replace(Some(refuse)))}}}
+     impl Drop for NativeWorkQuoteRefusalScope{fn drop(&mut self){let displaced=NATIVE_WORK_QUOTE_REFUSAL.with(|slot|slot.replace(self.previous.take()));drop(displaced);}}
+     pub fn refuse_native_work_quote()->bool{NATIVE_WORK_QUOTE_REFUSAL.with(|slot|slot.borrow_mut().as_mut().is_some_and(|refuse|refuse()))}
++    thread_local!{static NATIVE_CONSTRUCTION_REFUSAL:std::cell::RefCell<Option<NativeWorkQuoteRefusal>>=const{std::cell::RefCell::new(None)};}
++    /// 🚧️ Keeps one refusal decision for construction grants armed on this thread and restores the previous one when dropped.
++    pub struct NativeConstructionRefusalScope{previous:Option<NativeWorkQuoteRefusal>}
++    impl NativeConstructionRefusalScope{pub fn arm(refuse:NativeWorkQuoteRefusal)->Self{Self{previous:NATIVE_CONSTRUCTION_REFUSAL.with(|slot|slot.replace(Some(refuse)))}}}
++    impl Drop for NativeConstructionRefusalScope{fn drop(&mut self){let displaced=NATIVE_CONSTRUCTION_REFUSAL.with(|slot|slot.replace(self.previous.take()));drop(displaced);}}
++    pub fn refuse_native_construction()->bool{NATIVE_CONSTRUCTION_REFUSAL.with(|slot|slot.borrow_mut().as_mut().is_some_and(|refuse|refuse()))}
+--- a/🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/🛬️receiving/🪙️budget/🦀️.rs
+@@ -25,6 +25,7 @@
+ }
+ impl OriginalJobConstructionRecipient<'_>{
+  fn grant_for(&mut self,demand:semio_framework_value_retained_clone::RetirementDemand)->Result<RetainedCloneGrant,ValueError>{
++  #[cfg(any(test,feature="testkit"))]if crate::testkit::refuse_native_construction(){return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"native construction refused by its law"))}
+   if !self.construction_open{return Err(ValueError::literal(ValueRefusalKind::WorkLimit,"original pending construction must return before another admission"))}
+   if !semio_framework_value_retained_clone::retained_clone::retained_clone_grant_admits(self.original,demand){return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"native construction exceeds original Job grant"))}
+   Ok(retained_remaining(self.original,retained_delta(*self.spent,self.start)))
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testkit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🧪️testkit/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧪️ Test and testkit hooks that reach private StepContext state; compiled only for tests and the `testkit` feature.
+     use super::*;
+     thread_local!{static NEXT_LOAN_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_PUBLISHER_BIRTH_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};static NEXT_CANCEL_REFUSAL:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+-    pub use semio_framework_job_receiving::testkit::{with_native_decode_progress,observe_native_decode_progress,NativeWorkQuoteRefusal,NativeWorkQuoteRefusalScope};
++    pub use semio_framework_job_receiving::testkit::{with_native_decode_progress,observe_native_decode_progress,NativeWorkQuoteRefusal,NativeWorkQuoteRefusalScope,NativeConstructionRefusalScope};
+     pub fn set_loan_receipt_refusal(value:bool){NEXT_LOAN_REFUSAL.with(|flag|flag.set(value))}
+     pub fn set_birth_receipt_refusal(value:bool){NEXT_BIRTH_REFUSAL.with(|flag|flag.set(value))}
+     /// 🧪️ Requests a one-shot receipt refusal at the publisher birth stage.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.rs
+@@ -1,12 +1,18 @@
+ //! ⏰️ A deadline or cancellation just before an observed rule starts never leaves the evaluation waiting.
+ use super::*;
+-use semio_framework_job::testkit::NativeWorkQuoteRefusalScope;
++use semio_framework_job::testkit::{NativeConstructionRefusalScope, NativeWorkQuoteRefusal, NativeWorkQuoteRefusalScope};
+ use std::{cell::Cell, rc::Rc};
+ 
+ const ARM_POSTED: u64 = 1 << 15;
+ const OBSERVED: u64 = 1;
++const ADMISSION_BORN: u64 = 1 << 17;
++const ADMISSION_POSTED: u64 = 1 << 18;
+ 
+ async fn refused_start_ends(fixture: &str, index: usize) {
++    refusal_ends(fixture, index, (ARM_POSTED | OBSERVED, ARM_POSTED), NativeWorkQuoteRefusalScope::arm).await;
++}
++
++async fn refusal_ends<S>(fixture: &str, index: usize, (mask, frontier): (u64, u64), arm: impl FnOnce(NativeWorkQuoteRefusal) -> S) {
+     let fixture: serde_json::Value = serde_json::from_str(fixture).unwrap();
+     let case = &fixture["cases"][index];
+     let quotes = case["refusedQuotes"].as_u64().unwrap();
+@@ -32,10 +38,10 @@
+     let before = memo().expect("committed selected memo");
+     let _diagnostic = FirstReceiveGuard::register(source, &window);
+     let refused = Rc::new(Cell::new(0u64));
+-    let _refusal = NativeWorkQuoteRefusalScope::arm({
++    let _refusal = arm({
+         let (refused, window) = (refused.clone(), window.clone());
+         Box::new(move || {
+-            let start = refused.get() < quotes && peek_last_frontier(source, &window) & (ARM_POSTED | OBSERVED) == ARM_POSTED;
++            let start = refused.get() < quotes && peek_last_frontier(source, &window) & mask == frontier;
+             if start { refused.set(refused.get() + 1); }
+             start
+         })
+@@ -52,8 +58,8 @@
+             Err(failure) => panic!("bounded evaluation turn: {failure:?}"),
+         }
+     }
+-    assert_eq!(refused.get(), quotes, "the observed rule reached its Work quote");
+-    assert_eq!(peek_first_receive(source, &window) != 0, case["observedBeforeEnd"].as_bool().unwrap(), "no rule result exists after the refused start");
++    assert_eq!(refused.get(), quotes, "the evaluation reached the refused step");
++    assert_eq!(peek_first_receive(source, &window) != 0, case["observedBeforeEnd"].as_bool().unwrap(), "the rule result exists exactly when the refusal came after it");
+     if case["cancel"].as_bool().unwrap() {
+         let operation = app.tools.operation_progress_snapshot().into_iter().find(|row| row.tool_id == "evaluateUnits" && row.window_id.as_deref() == Some(window.as_str())).expect("original operation mounted");
+         let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{:016x}", operation.operation_id))), ("generation".into(), semio_framework_value::DslValue::String(format!("{:016x}", operation.generation)))]);
+@@ -66,7 +72,14 @@
+         None => laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await.map(|_| ()),
+     };
+     match (settled, case["faultCode"].as_str()) {
+-        (Ok(_), None) => {}
++        (Err(failure), None) if case["faultText"].is_string() => {
++            assert!(format!("{failure:?}").contains(case["faultText"].as_str().unwrap()), "{failure:?}");
++            let mut failure = Some(failure);
++            let mut active = None;
++            assert!(laws::retire_fixture_owned(&mut failure, &mut active, policy.close, scope.cx()).expect("refusal retires"));
++            laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("the owner closes after its refused construction");
++        }
++        (Ok(_), None) => assert!(!case["faultText"].is_string(), "the refused construction must end the evaluation"),
+         (Err(failure), Some(code)) => {
+             assert_eq!(failure.plain_refusal().unwrap_or_else(|| panic!("the refused start did not yield its fault: {failure:?}")).code.as_str(), code, "{failure:?}");
+             let mut failure = Some(failure);
+@@ -97,6 +110,11 @@
+ }
+ 
+ #[semio_framework_async_macros::async_test]
++async fn funded_evaluation_closes_after_its_local_admission_is_refused() {
++    refusal_ends(include_str!("refused-construction.json"), 0, (ADMISSION_BORN | ADMISSION_POSTED, ADMISSION_BORN), NativeConstructionRefusalScope::arm).await;
++}
++
++#[semio_framework_async_macros::async_test]
+ async fn funded_evaluation_still_retries_after_seven_declined_starts() {
+     refused_start_ends(include_str!("declined-turns.json"), 0).await;
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/refused-construction.json
+@@ -0,0 +1,17 @@
++{
++  "selected": "part:zones-none",
++  "reason": "manual",
++  "maximumTurns": 100000,
++  "cases": [
++    {
++      "window": "fixture-refused-admission",
++      "cancel": false,
++      "refusedQuotes": 1,
++      "observedBeforeEnd": true,
++      "declinedStart": false,
++      "faultCode": null,
++      "faultText": "native construction refused by its law",
++      "revisionDelta": 0
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/refused-construction.schema.json
+@@ -0,0 +1,70 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "selected",
++    "reason",
++    "maximumTurns",
++    "cases"
++  ],
++  "properties": {
++    "selected": {
++      "type": "string",
++      "minLength": 1
++    },
++    "reason": {
++      "type": "string",
++      "minLength": 1
++    },
++    "maximumTurns": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "window",
++          "cancel",
++          "refusedQuotes",
++          "observedBeforeEnd",
++          "declinedStart",
++          "faultCode",
++          "faultText",
++          "revisionDelta"
++        ],
++        "properties": {
++          "window": {
++            "type": "string",
++            "minLength": 1
++          },
++          "cancel": {
++            "const": false
++          },
++          "refusedQuotes": {
++            "const": 1
++          },
++          "observedBeforeEnd": {
++            "const": true
++          },
++          "declinedStart": {
++            "const": false
++          },
++          "faultCode": {
++            "type": "null"
++          },
++          "revisionDelta": {
++            "const": 0
++          },
++          "faultText": {
++            "type": "string",
++            "minLength": 1
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/refused-construction.test.ts
+@@ -0,0 +1,9 @@
++import Ajv from "ajv";
++import {expect,test} from "bun:test";
++import law from "./refused-construction.json";
++import schema from "./refused-construction.schema.json";
++
++test("a refused local admission ends DIN's evaluation once and publishes nothing",()=>{
++ expect(new Ajv({allowUnionTypes:true}).compile(schema)(law)).toBe(true);
++ for(const row of law.cases){expect(row.refusedQuotes).toBe(1);expect(row.revisionDelta).toBe(0);}
++});

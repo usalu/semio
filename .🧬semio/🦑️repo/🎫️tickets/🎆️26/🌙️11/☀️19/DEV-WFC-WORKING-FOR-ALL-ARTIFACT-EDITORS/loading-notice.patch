@@ -1,0 +1,451 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts
+@@ -1,38 +1,57 @@
+ /** 📥️ Loads a packed core: verified parts from Cache Storage or the network, several at a time and resumed where a connection broke, one gzip stream in part order, streaming compilation, progress and cancel on a broadcast channel.
+  * @see ../🧬️schema/🔣️.json
+  * @see ../🟦️.ts */
++export const PACKED_LOAD_SCOPE_PREFIX = "semio-packed:";
++
+ export type PackedPartV1 = { readonly path: string; readonly bytes: number; readonly sha256: string };
+ export type PackedFileV1 = { readonly path: string; readonly bytes: number; readonly sha256: string; readonly encoding: "gzip"; readonly encodedBytes: number; readonly parts: readonly PackedPartV1[] };
+ export type PackedLoadStage = "loading" | "unpacking" | "preparing" | "ready" | "failed" | "cancelled";
+ export type PackedLoadCode = "missing" | "corrupt" | "incomplete" | "network" | "insecure" | "compile" | "cancelled";
+-export type PackedLoadEvent = { readonly kind: "load"; readonly file: string; readonly stage: PackedLoadStage; readonly loadedBytes: number; readonly totalBytes: number; readonly unpackedBytes: number; readonly sizeBytes: number; readonly code?: PackedLoadCode; readonly part?: string };
++export type PackedLoadEvent = { readonly kind: "load"; readonly file: string; readonly load?: string; readonly stage: PackedLoadStage; readonly loadedBytes: number; readonly totalBytes: number; readonly unpackedBytes: number; readonly sizeBytes: number; readonly code?: PackedLoadCode; readonly part?: string };
+ export type PackedLoadCommand = { readonly kind: "cancel" };
+-export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly manifestSchema: string; readonly channel: string; readonly cachePrefix: string; readonly parallelParts: number; readonly attempts: number; readonly retryDelayMs: number; readonly stallMs: number };
++export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly manifestSchema: string; readonly channel: string; readonly cachePrefix: string; readonly parallelParts: number; readonly attempts: number; readonly retryDelayMs: number; readonly stallMs: number; readonly cacheReadMs: number };
+ 
+ /** 🧊️ The loader of one realm; `load` answers `null` when the build's manifest does not list the URL. Where `compile` refuses a sound stream,
+  * `collected` gets the whole core as one buffer, filled by a second pass over the parts (from the cache where there is one).
+  * Self-contained on purpose: the generated shard worker embeds this function's source text. */
+-export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1) {
++export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: string, assetRoot = "/") {
+   const running = new Set<AbortController>();
+-  let channel: BroadcastChannel | undefined;
+-  let manifest: Promise<{ url: URL; files: readonly PackedFileV1[] } | null> | undefined;
+-  let unread = false;
++  let channel: BroadcastChannel | undefined, writes = 0, pruning = false, unread = false;
++  const manifests = new Map<string, ReturnType<typeof readManifest>>();
+ 
+   function fault(code: PackedLoadCode, part?: string, cause?: unknown) {
+     return Object.assign(new Error("packed-core." + code + (part ? ": " + part : ""), { cause }), { code, part });
+   }
+ 
+-  async function readManifest(coreUrl: string) {
+-    const url = new URL("/" + policy.manifestFile, coreUrl);
++  async function readManifest(url: URL) {
+     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+-    const response = await fetch(url.href, { cache: "no-cache" }).catch((error) => { throw fault("network", policy.manifestFile, error); });
+-    if (response.status === 404 || !(response.headers.get("content-type") ?? "").includes("json")) return null;
+-    if (!response.ok) throw fault("network", policy.manifestFile);
+-    const value = await response.json().catch((error) => { throw fault("corrupt", policy.manifestFile, error); });
+-    if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
+-    return { url, files: value.files as readonly PackedFileV1[] };
++    const signal = AbortSignal.timeout(policy.stallMs);
++    try {
++      const response = await fetch(url.href, { cache: "no-cache", signal });
++      if (response.status === 404) return null;
++      if (!response.ok) throw fault("network", policy.manifestFile);
++      if (!(response.headers.get("content-type") ?? "").includes("json")) return null;
++      const value = await response.json();
++      if (value?.schema !== policy.manifestSchema || !Array.isArray(value.files)) throw fault("corrupt", policy.manifestFile);
++      return value.files as readonly PackedFileV1[];
++    } catch (error) {
++      if ((error as { code?: string }).code === "corrupt") throw error;
++      throw fault(!signal.aborted && error instanceof SyntaxError ? "corrupt" : "network", policy.manifestFile, error);
++    }
+   }
+ 
++  function interruptible<T>(work: Promise<T>, signal: AbortSignal, timeout?: number): Promise<T> {
++    return new Promise<T>((resolve, reject) => {
++      let timer: ReturnType<typeof setTimeout> | undefined;
++      const finish = () => { signal.removeEventListener("abort", abort); if (timer !== undefined) clearTimeout(timer); };
++      const abort = () => { finish(); reject(signal.reason); };
++      if (signal.aborted) { void work.catch(() => undefined); abort(); return; }
++      signal.addEventListener("abort", abort, { once: true });
++      if (timeout !== undefined) timer = setTimeout(() => { finish(); reject(new Error("cache timeout")); }, timeout);
++      work.then((value) => { finish(); resolve(value); }, (error) => { finish(); reject(error); });
++    });
++  }
++
+   async function verified(bytes: Uint8Array, part: PackedPartV1) {
+     if (!globalThis.crypto?.subtle) throw fault("insecure", part.path);
+     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes as Uint8Array<ArrayBuffer>));
+@@ -40,19 +59,24 @@
+   }
+ 
+   function listen() {
+-    if (channel || typeof BroadcastChannel !== "function") return;
+-    channel = new BroadcastChannel(policy.channel);
++    if (channel || !scope || typeof BroadcastChannel !== "function") return;
++    channel = new BroadcastChannel(policy.channel + ":" + scope);
+     channel.onmessage = (event: MessageEvent) => { if (event.data?.kind === "cancel") for (const controller of running) controller.abort(); };
+   }
+ 
+-  async function compileEntry<Module>(base: URL, entry: PackedFileV1, controller: AbortController, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module> {
++  async function compileEntry<Module>(base: URL, entry: PackedFileV1, controller: AbortController, compile: (response: Response) => Promise<Module>, collected: ((bytes: Uint8Array) => Promise<Module>) | undefined, load: string): Promise<Module> {
+     const { signal } = controller;
+-    const cache = typeof caches === "undefined" ? null : await caches.open(policy.cachePrefix + entry.sha256).catch(() => null);
++    let cacheUsable = true;
++    const optional = async <T>(work: Promise<T>): Promise<T | undefined> => {
++      try { return await interruptible(work, signal, Math.min(policy.stallMs, policy.cacheReadMs)); }
++      catch (error) { signal.throwIfAborted(); cacheUsable = false; return undefined; }
++    };
++    let cache: Cache | undefined;
+     let stage: PackedLoadStage = "loading", loadedBytes = 0, unpackedBytes = 0, reportedAt = 0, failure: unknown;
+     const report = (force: boolean, code?: PackedLoadCode, part?: string) => {
+-      if (!force && Date.now() - reportedAt < 100) return;
++      if ((signal.aborted && stage !== "cancelled") || (!force && Date.now() - reportedAt < 100)) return;
+       reportedAt = Date.now();
+-      channel?.postMessage({ kind: "load", file: entry.path, stage, loadedBytes, totalBytes: entry.encodedBytes, unpackedBytes, sizeBytes: entry.bytes, code, part } satisfies PackedLoadEvent);
++      channel?.postMessage({ kind: "load", file: entry.path, load, stage, loadedBytes, totalBytes: entry.encodedBytes, unpackedBytes, sizeBytes: entry.bytes, code, part } satisfies PackedLoadEvent);
+     };
+     const unpack = async <Result>(use: (unpacked: ReadableStream<Uint8Array>) => Promise<Result>): Promise<Result> => {
+       const halt = new AbortController(), stopped = halt.signal, drop = () => halt.abort();
+@@ -68,11 +92,15 @@
+       const readPart = async (part: PackedPartV1): Promise<Uint8Array> => {
+         const url = new URL(part.path.split("/").map(encodeURIComponent).join("/"), base);
+         url.searchParams.set("h", part.sha256.slice(0, 32));
+-        const hit = await cache?.match(url.href);
++        const cacheKey = new URL("/" + policy.cachePrefix + encodeURIComponent(part.sha256), base).href;
++        const hit = cache && cacheUsable ? await optional(cache.match(cacheKey)) : undefined;
+         if (hit) {
+-          const kept = new Uint8Array(await hit.arrayBuffer());
+-          if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
+-          await cache!.delete(url.href);
++          const held = await optional(hit.arrayBuffer());
++          if (held?.byteLength === part.bytes) {
++            const kept = new Uint8Array(held);
++            if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
++          }
++
+         }
+         const bytes = new Uint8Array(part.bytes);
+         let filled = 0, reached = 0, idle = 0, refetched = false;
+@@ -108,7 +136,10 @@
+           }
+           if (overflow || filled === part.bytes) {
+             if (!overflow && await verified(bytes, part)) {
+-              await cache?.put(url.href, new Response(bytes)).catch(() => undefined);
++              if (cache && cacheUsable && writes < policy.parallelParts) {
++                writes += 1;
++                void cache.put(cacheKey, new Response(bytes)).catch(() => undefined).finally(() => { writes -= 1; });
++              }
+               return bytes;
+             }
+             if (refetched) throw fault("corrupt", part.path);
+@@ -151,7 +182,7 @@
+         },
+       }));
+       try {
+-        return await use(unpacked);
++        return await interruptible(use(unpacked), signal);
+       } finally {
+         halt.abort();
+         signal.removeEventListener("abort", drop);
+@@ -168,12 +199,13 @@
+       return bytes;
+     };
+     try {
++      cache = typeof caches === "undefined" ? undefined : await optional(caches.open(policy.cachePrefix + entry.sha256));
+       let module: Module;
+       try {
+         module = await unpack((unpacked) => compile(new Response(unpacked, { headers: { "Content-Type": "application/wasm" } })));
+       } catch (error) {
+         if (!collected || failure || signal.aborted) throw error;
+-        module = await collected(await unpack(collect));
++        module = await interruptible(collected(await unpack(collect)), signal);
+       }
+       signal.throwIfAborted();
+       stage = "ready";
+@@ -195,31 +227,52 @@
+   }
+ 
+   function manifestEvent(stage: PackedLoadStage, code?: PackedLoadCode) {
+-    listen();
+     channel?.postMessage({ kind: "load", file: policy.manifestFile, stage, loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0, code, part: policy.manifestFile } satisfies PackedLoadEvent);
+   }
+ 
+   return {
+     async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module | null> {
+-      manifest ??= readManifest(coreUrl);
+-      const listed = await manifest.catch((error: { code?: PackedLoadCode }) => {
+-        manifest = undefined;
+-        unread = true;
+-        manifestEvent("failed", error.code);
+-        throw error;
+-      });
+-      if (unread) { unread = false; manifestEvent("ready"); }
+-      if (!listed) return null;
+-      const path = decodeURIComponent(new URL(coreUrl).pathname), entry = listed.files.find((file) => "/" + file.path === path);
+-      if (!entry) return null;
++      const core = new URL(coreUrl), base = new URL(assetRoot, core);
++      const directory = decodeURIComponent(base.pathname), path = decodeURIComponent(core.pathname);
++      if (!path.startsWith(directory)) return null;
+       listen();
+       const controller = new AbortController();
+       running.add(controller);
++      let started = false, entry: PackedFileV1 | undefined;
++      const id = Math.random().toString(36).slice(2), locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+       try {
+-        const run = () => compileEntry(listed.url, entry, controller, compile, collected);
+-        const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, run) as Promise<Module>) : await run();
+-        await prune(listed.files).catch(() => undefined);
++        const url = new URL(policy.manifestFile, base), key = url.href;
++        let manifest = manifests.get(key);
++        if (!manifest) {
++          manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; });
++          manifests.set(key, manifest);
++        }
++        const files = await interruptible(manifest, controller.signal);
++        if (unread) { unread = false; manifestEvent("ready"); }
++        if (!files) return null;
++        entry = files.find((file) => file.path === path.slice(directory.length));
++        if (!entry) return null;
++        const found = entry;
++        const run = () => { started = true; return compileEntry(url, found, controller, compile, collected, id); };
++        const unguarded = (refusal: unknown) => (!controller.signal.aborted && (refusal as { name?: string }).name === "SecurityError" ? run() : Promise.reject(refusal));
++        const open = () => {
++          channel?.postMessage({ kind: "load", file: found.path, load: id, stage: "loading", loadedBytes: 0, totalBytes: found.encodedBytes, unpackedBytes: 0, sizeBytes: found.bytes } satisfies PackedLoadEvent);
++          return locks ? (locks.request(policy.cachePrefix + found.sha256, { signal: controller.signal }, run) as Promise<Module>).catch(unguarded) : run();
++        };
++        const module = locks ? await (locks.request(policy.cachePrefix + "load/" + id, open) as Promise<Module>).catch((refusal) => (!started && (refusal as { name?: string }).name === "SecurityError" ? open() : Promise.reject(refusal))) : await open();
++        if (!pruning) {
++          pruning = true;
++          void prune(files).catch(() => undefined).finally(() => { pruning = false; });
++        }
+         return module;
++      } catch (error) {
++        if (!started && controller.signal.aborted) {
++          if (entry) channel?.postMessage({ kind: "load", file: entry.path, load: id, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
++          throw fault("cancelled");
++        }
++        const unreadable = error as { code?: PackedLoadCode; part?: string };
++        if (!started && unreadable.part === policy.manifestFile) { unread = true; manifestEvent("failed", unreadable.code); }
++        throw error;
+       } finally {
+         running.delete(controller);
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts
+@@ -8,6 +8,14 @@
+ type Language = keyof typeof texts;
+ type TextKey = keyof (typeof texts)["en"];
+ const watched = new WeakMap<Document, () => void>();
++const scopes = new WeakMap<Document, string>();
++
++/** 🪪️ One scope for every shard and notice belonging to this page. */
++export function packedLoadScopeV1(page: Document): string {
++  const scope = scopes.get(page) ?? globalThis.crypto.randomUUID();
++  scopes.set(page, scope);
++  return scope;
++}
+ const unfinished = ["loading", "unpacking", "preparing"] as const;
+ 
+ /** 🌍️ The page's language, else the browser's first supported one, else every supported language: none is assumed. */
+@@ -19,39 +27,64 @@
+   return ["en", "de"];
+ }
+ 
+-/** 👀️ Shows the notice while this origin's workers load packed cores; answers the function that stops watching. */
+-export function watchPackedLoadsV1(page: Document, reload: () => void = () => page.defaultView?.location.reload()): () => void {
++/** 🎨️ The notice as the shell draws a chip: square, hairline, flat, in the tokens of the theme scope it stands in.
++ * @see ../../../../🧑‍💻dev/🌐️site/🎨️style/🟦️.ts */
++const SHEET = "position:fixed;box-sizing:border-box;z-index:2147483647;background:var(--muted,Canvas);color:var(--foreground,CanvasText);border:var(--stroke-hairline,1px) solid var(--border-color,CanvasText);border-radius:var(--radius-lg,0);font-family:var(--font-sans,system-ui,sans-serif);font-size:var(--text-sm,0.875rem);line-height:1.5";
++const PART = "[data-semio=packed-load]";
++const RULES = `${PART} progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:0.375rem;border:0;background:var(--base,Canvas)}${PART} progress::-webkit-progress-bar{background:var(--base,Canvas)}${PART} progress::-webkit-progress-value{background:var(--active-base,Highlight)}${PART} progress::-moz-progress-bar{background:var(--active-base,Highlight)}${PART} button{font:inherit;color:inherit;background:none;border:var(--stroke-hairline,1px) solid var(--border-color,currentColor);border-radius:var(--radius-lg,0);padding:0 0.75rem;margin-inline-end:0.5rem;min-height:2.75rem;cursor:pointer}${PART}[data-compact] button{min-height:2rem}${PART} button:hover{background:var(--hover-interactive-fill,ButtonFace)}${PART} button:focus-visible{outline:var(--stroke-focus,3px) solid var(--active-base,Highlight);outline-offset:2px}${PART} [hidden]{display:none}@media (pointer:coarse){${PART}[data-compact] button{min-height:2.75rem}}`;
++
++/** 👀️ Shows the notice while this page's workers load packed cores; answers the function that stops watching.
++ * Until the page has opened its program the notice stands over the page; a later load is a small status at the side.
++ * A load whose worker is gone is forgotten: its lock comes free without a last event. */
++export function watchPackedLoadsV1(page: Document, reload: () => void = () => page.defaultView?.location.reload(), scope = packedLoadScopeV1(page)): () => void {
+   const active = watched.get(page);
+   if (active) return active;
+-  const channel = new BroadcastChannel(schema.$defs.PackedSitePolicyV1.const.channel);
+-  const files = new Map<string, PackedLoadEvent>();
+-  let notice: { root: HTMLElement; title: HTMLElement; status: HTMLElement; bar: HTMLProgressElement; detail: HTMLElement; button: HTMLButtonElement } | undefined;
++  const policy = schema.$defs.PackedSitePolicyV1.const;
++  const channel = new BroadcastChannel(policy.channel + ":" + scope);
++  const loads = new Map<string, PackedLoadEvent>();
++  let opened = false;
++  let notice: { root: HTMLElement; title: HTMLElement; status: HTMLElement; bar: HTMLProgressElement; detail: HTMLElement; button: HTMLButtonElement; dismiss: HTMLButtonElement } | undefined;
+ 
+   const say = (key: TextKey, values: (language: Language) => Record<string, string> = () => ({})) =>
+     languages(page).map((language) => texts[language][key].replace(/\{(\w+)\}/gu, (_match, name: string) => values(language)[name] ?? "")).join(" / ");
+   const set = (element: HTMLElement, text: string) => { if (element.textContent !== text) element.textContent = text; };
++  const running = (row: PackedLoadEvent) => (unfinished as readonly string[]).includes(row.stage);
++  const close = () => { notice?.root.remove(); notice = undefined; };
+ 
+   const open = () => {
+     const make = <K extends keyof HTMLElementTagNameMap>(tag: K, parent: HTMLElement) => parent.appendChild(page.createElement(tag));
+-    const root = page.body.appendChild(page.createElement("section"));
++    const root = page.createElement("section");
+     root.dataset.semio = "packed-load";
+-    root.style.cssText = "position:fixed;inset-inline:0;bottom:1rem;margin-inline:auto;width:min(32rem,calc(100% - 2rem));box-sizing:border-box;padding:1rem;z-index:2147483647;color-scheme:light dark;background:var(--semio-load-background,Canvas);color:var(--semio-load-foreground,CanvasText);border:1px solid var(--semio-load-border,CanvasText);border-radius:var(--semio-load-radius,0.5rem);font:var(--semio-load-font,1rem system-ui,sans-serif)";
+-    const title = make("strong", root), status = make("p", root), bar = make("progress", root), detail = make("p", root), button = make("button", root);
++    set(make("style", root), RULES);
++    const title = make("strong", root), status = make("p", root), bar = make("progress", root), detail = make("p", root), button = make("button", root), dismiss = make("button", root);
+     title.id = "semio-packed-load-title";
+     root.setAttribute("aria-labelledby", title.id);
+     bar.setAttribute("aria-labelledby", title.id);
+-    bar.style.width = "100%";
+-    button.type = "button";
++    button.type = dismiss.type = "button";
+     for (const line of [status, detail]) line.style.margin = "0.5rem 0";
+-    button.style.cssText = "font:inherit;color:inherit;background:none;border:1px solid currentColor;padding:0.5rem 1rem;min-height:2.75rem;cursor:pointer";
+-    return { root, title, status, bar, detail, button };
++    button.style.marginTop = dismiss.style.marginTop = "0.5rem";
++    return { root, title, status, bar, detail, button, dismiss };
+   };
+ 
+   const render = () => {
+-    const rows = [...files.values()];
+-    if (rows.every((row) => row.stage === "ready")) { notice?.root.remove(); notice = undefined; files.clear(); return; }
++    const all = [...loads.values()];
++    if (all.every((row) => row.stage === "ready")) {
++      opened ||= all.some((row) => row.sizeBytes > 0);
++      close();
++      loads.clear();
++      return;
++    }
++    const rows = all.filter((row) => row.stage !== "ready" && !(opened && row.stage === "cancelled"));
++    if (!rows.length) return close();
+     notice ??= open();
+-    const { title, status, bar, detail, button } = notice;
++    const { root, title, status, bar, detail, button, dismiss } = notice;
++    const host = page.querySelector(".semio-scope") ?? page.body;
++    if (root.parentElement !== host) host.appendChild(root);
++    const compact = root.hasAttribute("data-compact");
++    if (compact !== opened || !root.style.position) {
++      root.toggleAttribute("data-compact", opened);
++      root.style.cssText = SHEET + (opened ? ";inset-inline-end:0.5rem;bottom:3rem;width:min(18rem,calc(100% - 1rem));padding:0.5rem" : ";inset-inline:0;bottom:1rem;margin-inline:auto;width:min(32rem,calc(100% - 2rem));padding:1rem");
++    }
+     const stopped = rows.find((row) => row.stage === "failed") ?? rows.find((row) => row.stage === "cancelled");
+     const stage = unfinished.find((name) => rows.some((row) => row.stage === name));
+     const sum = (key: "loadedBytes" | "totalBytes" | "unpackedBytes" | "sizeBytes") => rows.reduce((total, row) => total + row[key], 0);
+@@ -59,21 +92,33 @@
+     set(title, say("title"));
+     status.setAttribute("role", stopped ? "alert" : "status");
+     set(status, stopped ? say(stopped.code!, () => ({ part: stopped.part ?? "" })) : say(stage!));
+-    bar.hidden = detail.hidden = stopped !== undefined;
++    bar.hidden = stopped !== undefined;
++    detail.hidden = stopped !== undefined || opened;
+     bar.max = sum("sizeBytes") + sum("totalBytes");
+     if (stage === "preparing") bar.removeAttribute("value");
+     else bar.value = sum("loadedBytes") + sum("unpackedBytes");
+     set(detail, say("progress", (language) => ({ loaded: size(sum("loadedBytes"), language), total: size(sum("totalBytes"), language), unpacked: size(sum("unpackedBytes"), language), size: size(sum("sizeBytes"), language) })));
+     set(button, say(stopped ? "retry" : "cancel"));
+     button.onclick = stopped ? reload : () => channel.postMessage({ kind: "cancel" });
++    dismiss.hidden = !(opened && stopped);
++    set(dismiss, say("dismiss"));
++    dismiss.onclick = () => { loads.clear(); close(); };
+   };
+ 
+   channel.onmessage = (event: MessageEvent<PackedLoadEvent>) => {
+     if (event.data?.kind !== "load") return;
+-    files.set(event.data.file, event.data);
++    const row = event.data, key = row.load ?? row.file;
++    if (row.load !== undefined && !loads.has(key) && running(row)) {
++      void page.defaultView?.navigator.locks?.request(policy.cachePrefix + "load/" + row.load, () => void setTimeout(() => {
++        const last = loads.get(key);
++        if (last && running(last)) { loads.delete(key); render(); }
++      }, 250));
++    }
++    if (row.stage === "ready") for (const [other, known] of loads) if (known.file === row.file && !running(known)) loads.delete(other);
++    loads.set(key, row);
+     render();
+   };
+-  const stop = () => { channel.close(); notice?.root.remove(); watched.delete(page); };
++  const stop = () => { channel.close(); close(); watched.delete(page); };
+   watched.set(page, stop);
+   return stop;
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/📖️texts/🔣️.json
+@@ -7,6 +7,7 @@
+     "progress": "{loaded} of {total} downloaded, {unpacked} of {size} unpacked",
+     "cancel": "Cancel",
+     "retry": "Try again",
++    "dismiss": "Dismiss",
+     "cancelled": "Loading was cancelled.",
+     "missing": "A part of the program is missing on the server: {part}",
+     "corrupt": "A part of the program is damaged: {part}",
+@@ -14,7 +15,7 @@
+     "network": "The program could not be loaded. Check the connection.",
+     "insecure": "The program cannot be verified on an insecure connection. Open this page with https.",
+     "compile": "This browser could not prepare the program.",
+-    "unsupported": "This browser cannot run the editors. They work in Chrome and Edge 137, Firefox 153, Safari and iOS 27, or newer."
++    "unsupported": "This browser cannot run the editors. Try Chrome 137, Edge 137, Firefox 153, Safari 27, or a later version."
+   },
+   "de": {
+     "title": "Programm wird bereitgestellt",
+@@ -24,6 +25,7 @@
+     "progress": "{loaded} von {total} heruntergeladen, {unpacked} von {size} entpackt",
+     "cancel": "Abbrechen",
+     "retry": "Erneut versuchen",
++    "dismiss": "Ausblenden",
+     "cancelled": "Das Laden wurde abgebrochen.",
+     "missing": "Ein Teil des Programms fehlt auf dem Server: {part}",
+     "corrupt": "Ein Teil des Programms ist beschädigt: {part}",
+@@ -31,6 +33,6 @@
+     "network": "Das Programm konnte nicht geladen werden. Bitte die Verbindung prüfen.",
+     "insecure": "Das Programm kann über eine unsichere Verbindung nicht geprüft werden. Diese Seite mit https öffnen.",
+     "compile": "Dieser Browser konnte das Programm nicht vorbereiten.",
+-    "unsupported": "Dieser Browser kann die Editoren nicht ausführen. Sie laufen in Chrome und Edge 137, Firefox 153, Safari und iOS 27 oder neuer."
++    "unsupported": "Dieser Browser kann die Editoren nicht ausführen. Verwenden Sie Chrome 137, Edge 137, Firefox 153, Safari 27 oder eine neuere Version."
+   }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🧬️schema/🔣️.json
+@@ -5,7 +5,8 @@
+   "$ref": "#/$defs/PackedManifestV1",
+   "$defs": {
+     "PackedSitePolicyV1": {
+-      "const": { "manifestFile": "🧾️packed.json", "manifestSchema": "semio.web.packed-files/v1", "channel": "semio.packed-load.v1", "cachePrefix": "semio-packed/", "partBytes": 8388608, "parallelParts": 3, "attempts": 5, "retryDelayMs": 500, "stallMs": 30000, "minimumPackedBytes": 1048576, "hostFileBytes": 100000000, "hostSiteBytes": 1000000000 }
++      "const": { "manifestFile": "🧾️packed.json", "manifestSchema": "semio.web.packed-files/v1", "channel": "semio.packed-load.v1", "cachePrefix": "semio-packed/", "partBytes": 8388608, "parallelParts": 3, "attempts": 5, "retryDelayMs": 500, "stallMs": 30000,
++        "cacheReadMs": 100, "minimumPackedBytes": 1048576, "hostFileBytes": 100000000, "hostSiteBytes": 1000000000 }
+     },
+     "Sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+     "PackedPartV1": {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🔌️actor-loading-and-replies/🟦️.ts
+@@ -1,7 +1,7 @@
+ /** 🔌️ The shard worker reply, runtime diagnostics and actor loading text. */
+ import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FAULT_INJECTION_KEY, SHARD_WORKER_FAULT_INJECTION_PARAM } from "../../🧾️contract/🟦️.ts";
+ import { setWasmMemoryMaximumV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
+-import { createPackedCoreLoaderV1 } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
++import { createPackedCoreLoaderV1, PACKED_LOAD_SCOPE_PREFIX } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+ import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
+ import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
+ 
+@@ -130,7 +130,7 @@
+ const setWasmMemoryMaximum = ${setWasmMemoryMaximumV1.toString()};
+ const coreMemoryGrants = new Map();
+ ${createPackedCoreLoaderV1.toString()}
+-const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)});
++const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)}, self.name?.startsWith(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}) ? self.name.slice(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}.length) : undefined);
+ const coreModules = new ShardCoreModules(async (url) => {
+   const memoryBytes = coreMemoryGrants.get(url);
+   const compile = memoryBytes === undefined ? (bytes) => WebAssembly.compileStreaming(bytes) : async (bytes) => WebAssembly.compile(setWasmMemoryMaximum(new Uint8Array(await bytes.arrayBuffer()), memoryBytes));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -16,7 +16,8 @@
+ import { shardWorkerUrl,DEFAULT_SHARD_BUDGET } from "@semio-tech/framework/actor/shard-runtime";
+ import { OwnedResidentLedger } from "@semio-tech/framework/value/resident";
+ import { rendererResidentLedger } from "@semio-tech/framework/canvas/renderer-resident";
+-import { browserSupportV1, showUnsupportedBrowserV1, UNSUPPORTED_BROWSER_TEXTS_V1, watchPackedLoadsV1 } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
++import { browserSupportV1, showUnsupportedBrowserV1, UNSUPPORTED_BROWSER_TEXTS_V1, watchPackedLoadsV1, packedLoadScopeV1 } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts";
++import { PACKED_LOAD_SCOPE_PREFIX } from "../../../../../🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/📥️loader/🟦️.ts";
+ import { notePluginLoadProgressForInFlightV1 } from "../🫀️load-progress/🟦️.ts";
+ 
+ //#region 🔖️plugin-runtime
+@@ -264,7 +265,7 @@
+  * is untestable in isolation since it hardcodes a real DOM `Worker`, which this suite's `jsdom`
+  * environment doesn't provide. `createWorker` defaults to the real `Worker` constructor for every
+  * production call (`getShardClient` never passes an override). */
+-export function buildShardClientOptions(createWorker: () => ShardWorkerLike = () => new Worker(shardWorkerUrl(), { type: "module" }) as unknown as ShardWorkerLike): {
++export function buildShardClientOptions(createWorker: () => ShardWorkerLike = () => new Worker(shardWorkerUrl(), { type: "module", name: PACKED_LOAD_SCOPE_PREFIX + packedLoadScopeV1(document) }) as unknown as ShardWorkerLike): {
+   readonly residentLedger: OwnedResidentLedger;
+   readonly originalWorkStock: ReturnType<typeof rendererOriginalWorkStock>;
+   readonly shardCount: number;

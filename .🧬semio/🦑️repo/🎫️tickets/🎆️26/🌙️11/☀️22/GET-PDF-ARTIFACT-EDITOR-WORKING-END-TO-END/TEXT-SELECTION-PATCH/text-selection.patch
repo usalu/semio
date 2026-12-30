@@ -1,0 +1,3192 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs	2026-12-23 10:17:43
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs	2026-12-23 22:09:59
+@@ -123,8 +123,17 @@
+ 
+ /// ♿️ The accessible text layer window body: document facts and the objects of the `current` page only, so a large document stays within the window node budget.
+ pub fn render_text_layer(snapshot: &PdfSnapshot, controller_id: &str, current: usize, hovered: Option<&str>, toggled: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    render_text_layer_reporting(snapshot, controller_id, current, hovered, toggled, locale, None)
++}
++
++/// 🗣️ [`render_text_layer`] announcing the character selection `report` above the rows.
++pub fn render_text_layer_reporting(snapshot: &PdfSnapshot, controller_id: &str, current: usize, hovered: Option<&str>, toggled: &str, locale: Locale, report: Option<String>) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let error = |code: &'static str| PluginAssemblyError::new(code, "pdf text layer admission failed");
+     let mut column = ui::column().try_id("pdf-text-layer").map_err(|_| error("pdf.text-layer.root-id"))?;
++    if let Some(report) = report {
++        let node = ui::text(ui::Label(UiText::clipped(&report))).live(ui::Liveness::Polite).try_id("pdf-text-layer-selection").map_err(|_| error("pdf.text-layer.line-id"))?.try_build().map_err(|_| error("pdf.text-layer.line"))?;
++        column = column.try_child(node).map_err(|_| error("pdf.text-layer.child"))?;
++    }
+     for TextRow { id, label: line, target, follow } in text_layer_rows(snapshot, locale, current, toggled) {
+         let label = ui::Label(UiText::clipped(&line));
+         let row_id = format!("pdf-text-layer-{id}");
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs	2026-12-23 22:09:59
+@@ -182,8 +182,9 @@
+             let strike = matches!(annotation.kind, PdfAnnotationKind::StrikeOut { .. });
+             let mut content = stroke;
+             for quad in quad_points.chunks_exact(8) {
+-                let y = if strike { (quad[1] + quad[5]) / 2.0 } else { quad[5] };
+-                content.extend([PdfOp::MoveTo { x: quad[4], y }, PdfOp::LineTo { x: quad[6], y }, PdfOp::Stroke]);
++                let lift = if strike { 0.5 } else { 0.0 };
++                let at = |low: usize, high: usize| quad[low] + (quad[high] - quad[low]) * lift;
++                content.extend([PdfOp::MoveTo { x: at(4, 0), y: at(5, 1) }, PdfOp::LineTo { x: at(6, 2), y: at(7, 3) }, PdfOp::Stroke]);
+             }
+             content
+         }
+@@ -197,9 +198,15 @@
+         PdfAnnotationKind::Squiggly { quad_points } => {
+             let mut content = stroke;
+             for quad in quad_points.chunks_exact(8) {
+-                let steps = (((quad[6] - quad[4]) / 2.0).ceil().max(1.0) as usize).min(10_000);
++                let (across, up) = (quad[6] - quad[4], quad[7] - quad[5]);
++                let length = across.hypot(up).max(f64::MIN_POSITIVE);
++                let (across, up) = (across / length, up / length);
++                let steps = ((length / 2.0).ceil().max(1.0) as usize).min(10_000);
+                 content.push(PdfOp::MoveTo { x: quad[4], y: quad[5] });
+-                content.extend((1..=steps).map(|index| PdfOp::LineTo { x: (quad[4] + index as f64 * 2.0).min(quad[6]), y: quad[5] + if index % 2 == 0 { 0.0 } else { 2.0 } }));
++                content.extend((1..=steps).map(|index| {
++                    let (along, lift) = ((index as f64 * 2.0).min(length), if index % 2 == 0 { 0.0 } else { 2.0 });
++                    PdfOp::LineTo { x: quad[4] + across * along - up * lift, y: quad[5] + up * along + across * lift }
++                }));
+                 content.push(PdfOp::Stroke);
+             }
+             content
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs	2026-12-23 22:09:59
+@@ -390,10 +390,14 @@
+             broadcast: true,
+         },
+     });
++    definition.interactions.push(text_interaction());
+     for window in definition.window_kinds.iter_mut() {
+         if window.id == WINDOW_KIND_ID || window.id == INSPECTOR_WINDOW_KIND_ID || window.id == TEXT_LAYER_WINDOW_KIND_ID || window.id == THUMBNAILS_WINDOW_KIND_ID || window.id == COMMENTS_WINDOW_KIND_ID {
+             window.interactions = vec![semio_plugin::InteractionRef::new(OBJECT_DOMAIN)];
+         }
++        if window.id == WINDOW_KIND_ID || window.id == TEXT_LAYER_WINDOW_KIND_ID {
++            window.interactions.push(semio_plugin::InteractionRef::new(TEXT_DOMAIN));
++        }
+     }
+     for action in semio_plugin::interaction_action_definitions(definition) {
+         if !definition.actions.iter().any(|declared| declared.id == action.id) {
+@@ -402,6 +406,32 @@
+     }
+ }
+ 
++/// 🔤️ The character selection domain. It is flat, so no range is ever pruned; select all reaches it only while [`TEXT_GRANULARITY`] is active.
++fn text_interaction() -> semio_plugin::InteractionDefinition {
++    let granularity = |id: &str, label: LocalizedLabel| semio_plugin::GranularityDefinition { id: id.into(), label, icon_id: "file-text".into() };
++    semio_plugin::InteractionDefinition {
++        id: TEXT_DOMAIN.into(),
++        label: LocalizedLabel::native("Text", "Text"),
++        granularities: vec![granularity(IDLE_GRANULARITY, LocalizedLabel::native("No text", "Kein Text")), granularity(TEXT_GRANULARITY, LocalizedLabel::native("Characters", "Zeichen"))],
++        hierarchy: semio_plugin::HierarchyProvider::Flat,
++        hover: semio_plugin::HoverSpec::default(),
++        selection: semio_plugin::SelectionSpec {
++            modes: vec![semio_plugin::SelectionMode::Multiple, semio_plugin::SelectionMode::Single],
++            methods: vec![semio_plugin::SelectionMethod::Pick],
++            merges: vec![semio_plugin::MergeMode::Replace],
++            transitive: false,
++            broadcast: false,
++        },
++    }
++}
++
++/// 👓️ A read-only host has no objects to move, so characters are what select all takes from the start.
++pub fn select_text_by_default(definition: &mut semio_plugin::AppDefinition) {
++    for interaction in definition.interactions.iter_mut().filter(|interaction| interaction.id == TEXT_DOMAIN) {
++        interaction.granularities.reverse();
++    }
++}
++
+ /// 🗺️ The selectable nodes of the object domain: every page's paper with its objects as children, in reading order, so `selectAll` and range picks have something to enumerate (a `Flat` domain has no topology) and a pick of a paper id is still a member.
+ pub fn object_topology(snapshot: &PdfSnapshot) -> semio_plugin::InteractionTopology {
+     let node = |id: String, parent: Option<String>| semio_plugin::TopologyNode { id, granularity: "object".into(), parent };
+@@ -415,7 +445,8 @@
+             ordered.push(node(object.id, Some(paper.clone())));
+         }
+     }
+-    semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(OBJECT_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered })]) }
++    let text = vec![semio_plugin::TopologyNode { id: SELECT_ALL_ID.into(), granularity: TEXT_GRANULARITY.into(), parent: None }];
++    semio_plugin::InteractionTopology { domains: std::collections::BTreeMap::from([(OBJECT_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered }), (TEXT_DOMAIN.to_string(), semio_plugin::DomainTopology { ordered: text })]) }
+ }
+ 
+ /// 👆️ The canvas pointer sample a host action carries: canvas position (`worldX`/`worldY`), screen position, zoom and modifiers.
+@@ -425,7 +456,7 @@
+         "x": opt_num(args, "worldX", x), "y": opt_num(args, "worldY", y), "screenX": x, "screenY": y,
+         "zoom": opt_num(args, "zoom", 1.0), "button": opt_num(args, "button", 0.0),
+         "shift": pointer_flag(args, "shift"), "toggle": pointer_flag(args, "ctrl") || pointer_flag(args, "meta"),
+-        "cancelled": pointer_flag(args, "cancelled"), "coarse": text_arg(args, "pointerType") == "touch", "trail": pointer_trail(args),
++        "cancelled": pointer_flag(args, "cancelled"), "coarse": text_arg(args, "pointerType") == "touch", "held": pointer_flag(args, "held"), "trail": pointer_trail(args),
+     }).to_string()
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📋️clipboard/🦀️.rs	2026-12-23 21:06:43
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📋️clipboard/🦀️.rs	2026-12-23 22:09:59
+@@ -11,6 +11,7 @@
+ use std::collections::BTreeMap;
+ 
+ const SCHEMA: &str = "stdio.pdf.clipboard.objects";
++const TEXT_SCHEMA: &str = "stdio.pdf.clipboard.text";
+ const MAX_OBJECTS: usize = 4096;
+ 
+ #[derive(serde::Serialize, serde::Deserialize)]
+@@ -333,6 +334,14 @@
+     Ok(())
+ }
+ 
++/// 📋️ The plain text of the character selection held by `ids` of the text domain; `None` while it covers nothing, so objects are copied.
++pub fn copy_text_selection(snapshot: &PdfSnapshot, ids: &[String], source: &str) -> Option<Result<ClipboardFragment, ClipboardError>> {
++    let selection = TextSelection::decode(snapshot, ids.first()?, "")?;
++    let text = selected_text(snapshot, &PageSheet::arranged(snapshot, PageLayout::COLUMN), &selection)?;
++    Some(if text.len() > semio_plugin::kernel::CLIPBOARD_TEXT_MAX_BYTES { Err(invalid("PDF selection exceeds clipboard capacity")) }
++        else { Ok(ClipboardFragment { schema: TEXT_SCHEMA.into(), media_type: media_type(), dsl_text: text, pack_bytes: None, source_app: source.into(), label: "PDF".into() }) })
++}
++
+ pub fn copy(snapshot: &PdfSnapshot, ids: &[String], source: &str) -> Result<ClipboardFragment, ClipboardError> {
+     let mut metrics = FontMeasurements::new(snapshot);
+     let selected = selection(snapshot, ids)?;
+@@ -506,10 +515,14 @@
+         }
+ 
+         fn copy_fragment(doc: &semio_plugin::ArtifactView<'_, Self::Snapshot>, _: &semio_plugin::ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+-            crate::editor::page::clipboard::copy(doc.snapshot, &interaction.selection(crate::editor::page::OBJECT_DOMAIN).ids, $controller)
++            crate::editor::page::clipboard::copy_text_selection(doc.snapshot, &interaction.selection(crate::editor::page::TEXT_DOMAIN).ids, $controller)
++                .unwrap_or_else(|| crate::editor::page::clipboard::copy(doc.snapshot, &interaction.selection(crate::editor::page::OBJECT_DOMAIN).ids, $controller))
+         }
+ 
+         fn cut_operations(doc: &semio_plugin::ArtifactView<'_, Self::Snapshot>, _: &semio_plugin::ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Vec<Self::Mutation> {
++            if crate::editor::page::clipboard::copy_text_selection(doc.snapshot, &interaction.selection(crate::editor::page::TEXT_DOMAIN).ids, $controller).is_some() {
++                return Vec::new();
++            }
+             crate::editor::page::clipboard::cut(doc.snapshot, &interaction.selection(crate::editor::page::OBJECT_DOMAIN).ids).unwrap_or_default()
+         }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🦀️.rs	2026-12-23 22:09:59
+@@ -0,0 +1,787 @@
++//! 🔤️ Character selection on the page canvas as pure logic over a snapshot: glyph positions, reading order across runs, lines and
++//! columns, pointer and keyboard selection, plain text and per-line quads. The selection is a range of the text, so a change of page
++//! layout keeps it; it is ephemeral local view state, and only the markup made from it edits the document. [Text extraction, ISO 32000-1 §9.10](https://opensource.adobe.com/dc-acrobat-sdk-docs/pdfstandards/PDF32000_2008.pdf)
++
++use super::*;
++use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::direction::logical_text;
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfFont, PdfFormXObject, PdfOptionalContent, PdfPage};
++use serde::{Deserialize, Serialize};
++use std::cell::RefCell;
++use std::ops::Range;
++use std::rc::Rc;
++
++//#region 🔤️TextSelection
++/// 🎯️ The interaction domain that carries the committed character selection to the clipboard and to select all.
++pub const TEXT_DOMAIN: &str = "textRange";
++/// 📏️ The granularity of a character selection; select all reaches the domain only while it is the active one.
++pub const TEXT_GRANULARITY: &str = "range";
++/// 🫙️ The granularity that is active while the text tool is not.
++pub const IDLE_GRANULARITY: &str = "none";
++/// 🌐️ The selection id that stands for the text of every page.
++pub const SELECT_ALL_ID: &str = "all";
++/// 🖍️ The markup kinds a character selection can become.
++pub const MARKUP_KINDS: [&str; 4] = ["highlight", "underline", "strikeOut", "squiggly"];
++const WORD_GAP: f64 = 0.15;
++const COLUMN_GAP: f64 = 1.0;
++const BASELINE_SHIFT: f64 = 0.5;
++const ASCENT: f64 = 0.8;
++const DESCENT: f64 = 0.2;
++const CLICK_WINDOW_MS: u64 = 500;
++const CLICK_SLOP: f64 = 8.0;
++/// ☝️ How far from an end of the selection, in screen pixels, a finger still takes hold of it; the host claims the same reach.
++const GRIP_REACH: f64 = 22.0;
++const MAX_FORM_DEPTH: usize = 8;
++const CACHED_PAGES: usize = 64;
++/// 📦️ The overlay lane travels inline, so pages beyond this size are highlighted only once they are the current one.
++const OVERLAY_BYTE_LIMIT: usize = 48 * 1024;
++const FILL: [f64; 4] = [0.1, 0.45, 0.95, 0.3];
++const CARET: [f64; 4] = [0.1, 0.45, 0.95, 1.0];
++
++/// 📍️ A boundary between two characters of one page, counted in reading order.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
++pub struct Caret {
++    pub page: usize,
++    pub offset: usize,
++}
++
++/// ↔️ A character range from where it was started to where it was extended, under the view's `layers` toggles.
++#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct TextSelection {
++    pub anchor: Caret,
++    pub focus: Caret,
++    #[serde(default)]
++    pub layers: String,
++}
++
++impl TextSelection {
++    pub fn caret(at: Caret, layers: &str) -> Self {
++        Self { anchor: at, focus: at, layers: layers.to_owned() }
++    }
++
++    /// 🌐️ Every character of every page.
++    pub fn all(snapshot: &PdfSnapshot, layers: &str) -> Self {
++        Self { anchor: Caret::default(), focus: Caret { page: snapshot.pages.len().saturating_sub(1), offset: usize::MAX }, layers: layers.to_owned() }
++    }
++
++    pub fn is_empty(&self) -> bool {
++        self.anchor == self.focus
++    }
++
++    pub fn ordered(&self) -> (Caret, Caret) {
++        (self.anchor.min(self.focus), self.anchor.max(self.focus))
++    }
++
++    pub fn encode(&self) -> String {
++        serde_json::to_string(self).unwrap_or_default()
++    }
++
++    /// 🔓️ The selection an id of the [`TEXT_DOMAIN`] stands for.
++    pub fn decode(snapshot: &PdfSnapshot, id: &str, layers: &str) -> Option<Self> {
++        if id == SELECT_ALL_ID { return Some(Self::all(snapshot, layers)); }
++        serde_json::from_str(id).ok()
++    }
++}
++
++/// ✋️ The selection as the view holds it: the range, whether a pointer still drags it, the layout the drag started on, the word a
++/// long press took and the last press and double click.
++#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields, rename_all = "camelCase")]
++pub struct TextGesture {
++    pub selection: TextSelection,
++    pub dragging: bool,
++    #[serde(default)]
++    pub arranged: [bool; 2],
++    #[serde(default)]
++    pub word: Option<(Caret, Caret)>,
++    pub screen: [f64; 2],
++    pub doubled_ms: u64,
++}
++
++impl TextGesture {
++    pub fn encode(&self) -> String {
++        serde_json::to_string(self).unwrap_or_default()
++    }
++
++    pub fn decode(text: &str) -> Option<Self> {
++        serde_json::from_str(text).ok()
++    }
++}
++
++/// 🔡️ One character in canvas units: its baseline from start to end and the vector that spans its font size upwards.
++#[derive(Clone, Debug, PartialEq)]
++pub struct TextChar {
++    pub symbol: char,
++    pub start: [f64; 2],
++    pub end: [f64; 2],
++    pub up: [f64; 2],
++}
++
++impl TextChar {
++    fn size(&self) -> f64 {
++        self.up[0].hypot(self.up[1])
++    }
++}
++
++/// ➖️ One visual line: its characters and the unit vector it is written along.
++#[derive(Clone, Debug, PartialEq)]
++pub struct TextLine {
++    pub chars: Range<usize>,
++    pub axis: [f64; 2],
++}
++
++/// 📄️ The characters of one page in reading order.
++#[derive(Clone, Debug, Default, PartialEq)]
++pub struct PageText {
++    pub chars: Vec<TextChar>,
++    pub lines: Vec<TextLine>,
++}
++
++fn dot(left: [f64; 2], right: [f64; 2]) -> f64 {
++    left[0] * right[0] + left[1] * right[1]
++}
++
++/// ⬇️ The unit vector from one line to the next for text written along `axis` on a canvas whose ordinate grows downwards.
++fn down(axis: [f64; 2]) -> [f64; 2] {
++    [-axis[1], axis[0]]
++}
++
++impl PageText {
++    fn extent(&self, line: &TextLine, chars: Range<usize>) -> [f64; 4] {
++        let held = &self.chars[chars];
++        let across = down(line.axis);
++        let size = held.iter().map(TextChar::size).fold(0.0, f64::max);
++        let baseline = dot(held[0].start, across);
++        let left = held.iter().map(|held| dot(held.start, line.axis)).fold(f64::INFINITY, f64::min);
++        let right = held.iter().map(|held| dot(held.end, line.axis)).fold(f64::NEG_INFINITY, f64::max);
++        [left, baseline - ASCENT * size, right, baseline + DESCENT * size]
++    }
++
++    fn point(line: &TextLine, along: f64, across: f64) -> [f64; 2] {
++        let below = down(line.axis);
++        [line.axis[0] * along + below[0] * across, line.axis[1] * along + below[1] * across]
++    }
++
++    /// 🔲️ The corners top left, top right, bottom right, bottom left of the characters `chars` of one line, read along the line.
++    fn corners(&self, line: &TextLine, chars: Range<usize>) -> [[f64; 2]; 4] {
++        let [left, top, right, bottom] = self.extent(line, chars);
++        [Self::point(line, left, top), Self::point(line, right, top), Self::point(line, right, bottom), Self::point(line, left, bottom)]
++    }
++
++    /// 🪚️ The part of every line that lies in `range`.
++    fn covered(&self, range: Range<usize>) -> impl Iterator<Item = (&TextLine, Range<usize>)> {
++        self.lines.iter().filter_map(move |line| {
++            let part = line.chars.start.max(range.start)..line.chars.end.min(range.end);
++            (part.start < part.end).then_some((line, part))
++        })
++    }
++
++    /// 📋️ The plain text of `range`: a space between parts of one baseline, a line break between lines.
++    pub fn text(&self, range: Range<usize>) -> String {
++        let mut text = String::new();
++        let mut last: Option<(&TextLine, [f64; 4])> = None;
++        for (line, part) in self.covered(range) {
++            let extent = self.extent(line, part.clone());
++            if let Some((previous, held)) = last {
++                let level = previous.axis == line.axis && (held[3] - extent[3]).abs() < BASELINE_SHIFT * (held[3] - held[1]) && extent[0] >= held[2];
++                text.truncate(text.trim_end().len());
++                text.push(if level { ' ' } else { '\n' });
++            }
++            let shown: String = self.chars[part].iter().map(|held| held.symbol).collect();
++            text.push_str(&logical_text(&shown));
++            last = Some((line, extent));
++        }
++        text.truncate(text.trim_end().len());
++        text
++    }
++
++    fn distance(&self, line: &TextLine, at: [f64; 2]) -> f64 {
++        let [left, top, right, bottom] = self.extent(line, line.chars.clone());
++        let (along, across) = (dot(at, line.axis), dot(at, down(line.axis)));
++        (left - along).max(along - right).max(0.0).hypot(4.0 * (top - across).max(across - bottom).max(0.0))
++    }
++
++    fn nearest(&self, at: [f64; 2]) -> Option<&TextLine> {
++        self.lines.iter().min_by(|left, right| self.distance(left, at).total_cmp(&self.distance(right, at)))
++    }
++
++    /// 🖱️ The boundary of `line` nearest to the position `along` it.
++    fn offset_on(&self, line: &TextLine, along: f64) -> usize {
++        line.chars.start + self.chars[line.chars.clone()].iter().filter(|held| (dot(held.start, line.axis) + dot(held.end, line.axis)) / 2.0 < along).count()
++    }
++
++    pub fn offset_at(&self, at: [f64; 2]) -> usize {
++        self.nearest(at).map_or(0, |line| self.offset_on(line, dot(at, line.axis)))
++    }
++
++    /// 🔤️ The word, run of blanks or run of punctuation under `at`.
++    pub fn word_at(&self, at: [f64; 2]) -> Range<usize> {
++        let Some(line) = self.nearest(at) else { return 0..0 };
++        let along = dot(at, line.axis);
++        let under = line.chars.clone().find(|&index| dot(self.chars[index].end, line.axis) > along).unwrap_or(line.chars.end - 1);
++        let class = |index: usize| {
++            let symbol = self.chars[index].symbol;
++            if symbol.is_whitespace() { 0 } else if symbol.is_alphanumeric() || matches!(symbol, '_' | '\'' | '’') { 1 } else { 2 }
++        };
++        let (mut start, mut end) = (under, under + 1);
++        while start > line.chars.start && class(start - 1) == class(under) { start -= 1; }
++        while end < line.chars.end && class(end) == class(under) { end += 1; }
++        start..end
++    }
++
++    pub fn line_at(&self, at: [f64; 2]) -> Range<usize> {
++        self.nearest(at).map_or(0..0, |line| line.chars.clone())
++    }
++
++    fn line_of(&self, offset: usize) -> Option<usize> {
++        self.lines.iter().position(|line| offset < line.chars.end).or_else(|| self.lines.len().checked_sub(1))
++    }
++}
++
++fn expanded(symbol: char) -> &'static str {
++    match symbol {
++        '\u{FB00}' => "ff",
++        '\u{FB01}' => "fi",
++        '\u{FB02}' => "fl",
++        '\u{FB03}' => "ffi",
++        '\u{FB04}' => "ffl",
++        '\u{FB05}' | '\u{FB06}' => "st",
++        _ => "",
++    }
++}
++
++/// 📐️ The characters one text showing operator paints, placed glyph by glyph.
++fn run_chars(content: &dyn PdfProgram, object: &PageObject, viewport: PageViewport, metrics: &mut FontMeasurements<'_>, out: &mut Vec<TextChar>) {
++    let Some(placement) = object.text_placement.as_deref() else { return };
++    let size = object.font_size;
++    let mut items: Vec<(f64, Option<String>, Vec<u32>, bool)> = Vec::new();
++    match content.get(object.end) {
++        Some(PdfOp::ShowText { text } | PdfOp::NextLineShowText { text } | PdfOp::NextLineShowTextSpaced { text, .. }) => {
++            let (text, codes) = match text {
++                PdfTextString::Text { text } => (Some(text.clone()), Vec::new()),
++                PdfTextString::Codes { codes } => (None, codes.clone()),
++            };
++            items.push((0.0, text, codes, true));
++        }
++        Some(PdfOp::ShowTextArray { items: parts }) => {
++            let mut moved = 0.0;
++            for part in parts {
++                match part {
++                    PdfTextArrayItem::Adjust { amount } => moved -= amount * size / 1000.0,
++                    PdfTextArrayItem::Text { text } => items.push((std::mem::take(&mut moved), Some(text.clone()), Vec::new(), false)),
++                    PdfTextArrayItem::Codes { codes } => items.push((std::mem::take(&mut moved), None, codes.clone(), false)),
++                }
++            }
++            if let Some(first) = items.first_mut() { first.0 = 0.0; }
++        }
++        _ => return,
++    }
++    let point = |along: f64, up: f64| {
++        let (x, y) = apply(object.text_transform, along, up);
++        let (x, y) = viewport.point(x, y);
++        [x, y]
++    };
++    let origin = point(0.0, 0.0);
++    let above = point(0.0, size);
++    let up = [above[0] - origin[0], above[1] - origin[1]];
++    let mut along = 0.0;
++    for (moved, text, codes, line) in items {
++        along += moved;
++        let codec = metrics.codec(&object.font);
++        let unit = codec.and_then(|codec| codec.type3_matrix).map_or(0.001, |matrix| matrix[0]);
++        let glyphs = codec.and_then(|codec| match &text {
++            Some(text) => (if line { codec.encode_line(text) } else { codec.encode(text) }).map(|bytes| codec.decode(&bytes)),
++            None => Some(codec.decode_codes(&codes)),
++        });
++        let glyphs: Vec<(String, f64, bool)> = match glyphs {
++            Some(glyphs) => glyphs.into_iter().map(|glyph| {
++                let symbols = glyph.text.unwrap_or_else(|| char::from_u32(glyph.code).unwrap_or(char::REPLACEMENT_CHARACTER).to_string());
++                (symbols, glyph.width * unit * size, glyph.is_space_char)
++            }).collect(),
++            None => text.map_or_else(|| codes.iter().map(|&code| char::from_u32(code).unwrap_or(char::REPLACEMENT_CHARACTER)).collect(), |text| text).chars().map(|symbol| (symbol.to_string(), 0.5 * size, symbol == ' ')).collect(),
++        };
++        for (symbols, width, space) in glyphs {
++            let symbols: Vec<char> = symbols.chars().flat_map(|symbol| match expanded(symbol) {
++                "" => vec![if symbol.is_control() { ' ' } else { symbol }],
++                letters => letters.chars().collect(),
++            }).filter(|symbol| *symbol != '\0').collect();
++            let share = width / symbols.len().max(1) as f64;
++            for (index, symbol) in symbols.into_iter().enumerate() {
++                let start = along + share * index as f64;
++                out.push(TextChar { symbol, start: point(start, 0.0), end: point(start + share, 0.0), up });
++            }
++            along += width + placement.char_spacing + if space { placement.word_spacing } else { 0.0 };
++        }
++    }
++}
++
++#[allow(clippy::too_many_arguments)]
++fn collect<'a>(snapshot: &'a PdfSnapshot, page: &PdfPage, viewport: PageViewport, content: &dyn PdfProgram, objects: Vec<PageObject>, layers: &Layers, metrics: &mut FontMeasurements<'a>, depth: usize, out: &mut Vec<TextChar>) {
++    let hidden = layers.hidden_operators(content);
++    for object in objects {
++        if layers.hides(snapshot, page, &object, &hidden) { continue; }
++        match object.kind {
++            ObjectKind::Text => run_chars(content, &object, viewport, metrics, out),
++            ObjectKind::Form if depth < MAX_FORM_DEPTH => if let Some(form) = snapshot.form(&object.text) {
++                let inner = form_objects(snapshot, form, &object, object.ctm, metrics);
++                collect(snapshot, page, viewport, &form.content, inner, layers, metrics, depth + 1, out);
++            },
++            _ => {}
++        }
++    }
++}
++
++struct Segment {
++    chars: Vec<TextChar>,
++    frame: [f64; 4],
++}
++
++/// ✂️ The empty bands between the segments projected on one axis (0 along the lines, 1 across them) as width and middle.
++fn gaps(segments: &[Segment], axis: usize) -> Vec<(f64, f64)> {
++    let mut spans: Vec<(f64, f64)> = segments.iter().map(|segment| (segment.frame[axis], segment.frame[axis + 2])).collect();
++    spans.sort_by(|left, right| left.0.total_cmp(&right.0));
++    let mut found = Vec::new();
++    let mut reach = f64::NEG_INFINITY;
++    for (from, to) in spans {
++        if from > reach && reach.is_finite() { found.push((from - reach, (from + reach) / 2.0)); }
++        reach = reach.max(to);
++    }
++    found
++}
++
++fn has_column(segments: &[&Segment], em: f64) -> bool {
++    let mut spans: Vec<(f64, f64)> = segments.iter().map(|segment| (segment.frame[0], segment.frame[2])).collect();
++    spans.sort_by(|left, right| left.0.total_cmp(&right.0));
++    let mut reach = f64::INFINITY;
++    spans.iter().any(|&(from, to)| {
++        let open = from - reach > COLUMN_GAP * em;
++        reach = if reach.is_finite() { reach.max(to) } else { to };
++        open
++    })
++}
++
++/// 📰️ Orders line segments by cutting the page: columns first, then the bands above and below that uncover columns, else top to bottom.
++fn reading_order(mut segments: Vec<Segment>, em: f64, out: &mut Vec<Segment>) {
++    loop {
++        let apart = segments.iter().map(|segment| segment.frame[0]).fold(f64::NEG_INFINITY, f64::max) - segments.iter().map(|segment| segment.frame[2]).fold(f64::INFINITY, f64::min) > COLUMN_GAP * em;
++        if segments.len() <= 1 || !apart { break; }
++        if let Some((_, middle)) = gaps(&segments, 0).into_iter().filter(|gap| gap.0 > COLUMN_GAP * em).max_by(|left, right| left.0.total_cmp(&right.0)) {
++            let (left, right) = segments.into_iter().partition::<Vec<_>, _>(|segment| segment.frame[0] < middle);
++            reading_order(left, em, out);
++            reading_order(right, em, out);
++            return;
++        }
++        let bands = gaps(&segments, 1);
++        let uncovering = bands.iter().copied().filter(|gap| {
++            let (above, below) = segments.iter().partition::<Vec<_>, _>(|segment| segment.frame[1] < gap.1);
++            has_column(&above, em) || has_column(&below, em)
++        }).max_by(|left, right| left.0.total_cmp(&right.0));
++        let Some((_, middle)) = uncovering.or_else(|| bands.first().copied()) else { break };
++        let (above, below) = segments.into_iter().partition::<Vec<_>, _>(|segment| segment.frame[1] < middle);
++        reading_order(above, em, out);
++        segments = below;
++    }
++    segments.sort_by(|left, right| left.frame[1].total_cmp(&right.frame[1]).then(left.frame[0].total_cmp(&right.frame[0])));
++    out.append(&mut segments);
++}
++
++/// 🧩️ Joins glyphs into lines of one writing direction and baseline, orders the lines and adds the spaces their gaps stand for.
++fn laid_out(chars: Vec<TextChar>) -> PageText {
++    let mut directions: Vec<([f64; 2], Vec<TextChar>)> = Vec::new();
++    for held in chars {
++        let span = [held.end[0] - held.start[0], held.end[1] - held.start[1]];
++        let length = span[0].hypot(span[1]);
++        let axis = if length > 0.0 { [span[0] / length, span[1] / length] } else {
++            let size = held.size().max(f64::MIN_POSITIVE);
++            [-held.up[1] / size, held.up[0] / size]
++        };
++        match directions.iter_mut().find(|(known, _)| dot(*known, axis) > 0.999) {
++            Some((_, group)) => group.push(held),
++            None => directions.push((axis, vec![held])),
++        }
++    }
++    let mut page = PageText::default();
++    for (axis, mut group) in directions {
++        let across = down(axis);
++        let mut sizes: Vec<f64> = group.iter().map(TextChar::size).collect();
++        sizes.sort_by(f64::total_cmp);
++        let em = sizes[sizes.len() / 2];
++        group.sort_by(|left, right| dot(left.start, across).total_cmp(&dot(right.start, across)));
++        let mut rows: Vec<Vec<TextChar>> = Vec::new();
++        for held in group {
++            match rows.last_mut().filter(|row| dot(held.start, across) - dot(row[0].start, across) < BASELINE_SHIFT * held.size().max(row[0].size())) {
++                Some(row) => row.push(held),
++                None => rows.push(vec![held]),
++            }
++        }
++        let mut segments: Vec<Segment> = Vec::new();
++        for mut row in rows {
++            row.sort_by(|left, right| dot(left.start, axis).total_cmp(&dot(right.start, axis)));
++            let mut reach = f64::NEG_INFINITY;
++            let mut open = true;
++            for held in row {
++                let (from, to, baseline, size) = (dot(held.start, axis), dot(held.end, axis), dot(held.start, across), held.size());
++                open |= from - reach > COLUMN_GAP * size;
++                let frame = [from, baseline - ASCENT * size, to, baseline + DESCENT * size];
++                match segments.last_mut().filter(|_| !open) {
++                    Some(segment) => {
++                        if segment.chars.last().is_some_and(|last| last.symbol == held.symbol && (from - dot(last.start, axis)).abs() < 0.1 * size) { continue; }
++                        segment.frame = [segment.frame[0].min(frame[0]), segment.frame[1].min(frame[1]), segment.frame[2].max(frame[2]), segment.frame[3].max(frame[3])];
++                        segment.chars.push(held);
++                    }
++                    None => segments.push(Segment { chars: vec![held], frame }),
++                }
++                reach = if open { to } else { reach.max(to) };
++                open = false;
++            }
++        }
++        let mut ordered = Vec::with_capacity(segments.len());
++        reading_order(segments, em, &mut ordered);
++        for segment in ordered {
++            let start = page.chars.len();
++            for held in segment.chars {
++                if let Some(last) = page.chars[start..].last().filter(|last| !last.symbol.is_whitespace() && !held.symbol.is_whitespace()) {
++                    if dot(held.start, axis) - dot(last.end, axis) > WORD_GAP * held.size() {
++                        let space = TextChar { symbol: ' ', start: last.end, end: held.start, up: last.up };
++                        page.chars.push(space);
++                    }
++                }
++                page.chars.push(held);
++            }
++            page.lines.push(TextLine { chars: start..page.chars.len(), axis });
++        }
++    }
++    page
++}
++
++/// 🧊️ What page text depends on besides the page itself.
++#[derive(Default)]
++struct TextCache {
++    fonts: Vec<PdfFont>,
++    forms: Vec<PdfFormXObject>,
++    optional_content: Option<PdfOptionalContent>,
++    pages: Vec<(usize, [f64; 4], String, PdfPage, Rc<PageText>)>,
++}
++
++thread_local! {
++    static TEXT_CACHE: RefCell<TextCache> = RefCell::new(TextCache::default());
++}
++
++/// 📄️ The text of page `index` where `sheet` places it, with the view's `toggled` layers: hidden content and glyphs outside the
++/// page box are left out.
++pub fn page_text(snapshot: &PdfSnapshot, sheet: &PageSheet, index: usize, toggled: &str) -> Rc<PageText> {
++    let (Some(page), Some(viewport)) = (snapshot.pages.get(index), sheet.viewport(index)) else { return Rc::default() };
++    let [left, top, width, height] = viewport.clip_rect();
++    TEXT_CACHE.with(|cache| {
++        let mut cache = cache.borrow_mut();
++        if cache.fonts != snapshot.fonts || cache.forms != snapshot.forms || cache.optional_content != snapshot.optional_content {
++            *cache = TextCache { fonts: snapshot.fonts.clone(), forms: snapshot.forms.clone(), optional_content: snapshot.optional_content.clone(), pages: Vec::new() };
++        }
++        if let Some(found) = cache.pages.iter().find(|held| held.0 == index && held.1 == viewport.clip_rect() && held.2 == toggled && held.3 == *page) { return found.4.clone(); }
++        let mut metrics = FontMeasurements::new(snapshot);
++        let objects = page_objects(snapshot, index, page, &mut metrics);
++        let mut chars = Vec::new();
++        collect(snapshot, page, viewport, &page.content, objects, &Layers::new(snapshot, toggled), &mut metrics, 0, &mut chars);
++        chars.retain(|held| {
++            let middle = [(held.start[0] + held.end[0]) / 2.0 + held.up[0] * 0.3, (held.start[1] + held.end[1]) / 2.0 + held.up[1] * 0.3];
++            held.size() > 0.0 && middle[0] >= left && middle[0] <= left + width && middle[1] >= top && middle[1] <= top + height
++        });
++        let text = Rc::new(laid_out(chars));
++        cache.pages.retain(|held| held.0 != index);
++        if cache.pages.len() >= CACHED_PAGES { cache.pages.remove(0); }
++        cache.pages.push((index, viewport.clip_rect(), toggled.to_owned(), page.clone(), text.clone()));
++        text
++    })
++}
++
++/// 📑️ The pages of a selection with the characters it covers on each.
++fn covered_pages<'a>(snapshot: &'a PdfSnapshot, sheet: &'a PageSheet, selection: &'a TextSelection) -> impl Iterator<Item = (usize, Rc<PageText>, Range<usize>)> + 'a {
++    let (from, to) = selection.ordered();
++    (from.page..=to.page.min(snapshot.pages.len().saturating_sub(1))).filter(move |&page| page < snapshot.pages.len()).map(move |page| {
++        let text = page_text(snapshot, sheet, page, &selection.layers);
++        let start = if page == from.page { from.offset.min(text.chars.len()) } else { 0 };
++        let end = if page == to.page { to.offset.min(text.chars.len()) } else { text.chars.len() };
++        (page, text, start..end.max(start))
++    })
++}
++
++/// 📋️ The selected plain text; `None` when the selection covers no character.
++pub fn selected_text(snapshot: &PdfSnapshot, sheet: &PageSheet, selection: &TextSelection) -> Option<String> {
++    let parts: Vec<String> = covered_pages(snapshot, sheet, selection).map(|(_, text, range)| text.text(range)).filter(|part| !part.is_empty()).collect();
++    (!parts.is_empty()).then(|| parts.join("\n"))
++}
++
++/// 🖍️ One page's part of a markup: the page, its quads (top left, top right, bottom left, bottom right per line) in default user space and their bounds.
++#[derive(Clone, Debug, PartialEq)]
++pub struct MarkupQuads {
++    pub page: usize,
++    pub quads: Vec<f64>,
++    pub bounds: [f64; 4],
++}
++
++pub fn markup_quads(snapshot: &PdfSnapshot, sheet: &PageSheet, selection: &TextSelection) -> Vec<MarkupQuads> {
++    covered_pages(snapshot, sheet, selection).filter_map(|(page, text, range)| {
++        let viewport = sheet.viewport(page)?;
++        let quads: Vec<f64> = text.covered(range).flat_map(|(line, part)| {
++            let [top_left, top_right, bottom_right, bottom_left] = text.corners(line, part);
++            [top_left, top_right, bottom_left, bottom_right].into_iter().flat_map(|[x, y]| {
++                let (x, y) = viewport.user_point(x, y);
++                [(x * 100.0).round() / 100.0, (y * 100.0).round() / 100.0]
++            })
++        }).collect();
++        let across = || quads.iter().step_by(2).copied();
++        let up = || quads.iter().skip(1).step_by(2).copied();
++        let (left, bottom) = (across().fold(f64::INFINITY, f64::min), up().fold(f64::INFINITY, f64::min));
++        let bounds = [left, bottom, across().fold(f64::NEG_INFINITY, f64::max) - left, up().fold(f64::NEG_INFINITY, f64::max) - bottom];
++        (!quads.is_empty() && bounds[2] > 0.0 && bounds[3] > 0.0).then_some(MarkupQuads { page, quads, bounds })
++    }).collect()
++}
++
++/// 📨️ The `create-annotation` arguments that mark the selection with `kind`, one annotation per page.
++pub fn markup_calls(snapshot: &PdfSnapshot, sheet: &PageSheet, selection: &TextSelection, kind: &str) -> Vec<semio_framework_value::DslValue> {
++    if !MARKUP_KINDS.contains(&kind) { return Vec::new(); }
++    markup_quads(snapshot, sheet, selection).into_iter().map(|MarkupQuads { page, quads, bounds: [x, y, width, height] }| {
++        let extra = quads.iter().map(f64::to_string).collect::<Vec<_>>().join(",");
++        semio_framework_value::DslValue::from(json!({ "page": page_number(page), "object": kind, "text": "", "extra": extra, "x": x, "y": y, "width": width, "height": height }))
++    }).collect()
++}
++
++fn segments_of([first, second, third, fourth]: [[f64; 2]; 4]) -> [Value; 5] {
++    [json!({ "kind": "move", "to": first }), json!({ "kind": "line", "to": second }), json!({ "kind": "line", "to": third }), json!({ "kind": "line", "to": fourth }), json!({ "kind": "close" })]
++}
++
++fn mark(id: &str, text: &PageText, offset: usize) -> Option<Value> {
++    let line = &text.lines[text.line_of(offset)?];
++    let held = &text.chars[offset.min(line.chars.end - 1).max(line.chars.start)];
++    let at = if offset >= line.chars.end { held.end } else { held.start };
++    let tip = [at[0] + held.up[0] * ASCENT, at[1] + held.up[1] * ASCENT];
++    let foot = [at[0] - held.up[0] * DESCENT, at[1] - held.up[1] * DESCENT];
++    Some(json!({ "id": id, "segments": [{ "kind": "move", "to": tip }, { "kind": "line", "to": foot }], "stroke": { "color": CARET, "width": 2.0, "screenSpace": true } }))
++}
++
++/// 📌️ The baseline point of the boundary `offset`, where an end of the selection is drawn and taken hold of.
++fn foot(text: &PageText, offset: usize) -> Option<[f64; 2]> {
++    let line = &text.lines[text.line_of(offset)?];
++    Some(if offset >= line.chars.end { text.chars[line.chars.end - 1].end } else { text.chars[offset.max(line.chars.start)].start })
++}
++
++/// 🫧️ The overlay layers of the selection on the `shown` pages: one highlight per page and a mark at both ends, or the caret. A range
++/// also tells the host, in a `touchHandles` record, where a finger takes hold of it instead of scrolling.
++pub fn selection_layers(snapshot: &PdfSnapshot, sheet: &PageSheet, selection: &TextSelection, current: usize, shown: &Range<usize>) -> Vec<Value> {
++    let (from, to) = selection.ordered();
++    let mut pages: Vec<usize> = (from.page.max(shown.start)..shown.end.min(to.page.saturating_add(1)).min(snapshot.pages.len())).collect();
++    pages.sort_by_key(|page| page.abs_diff(current));
++    let mut layers = Vec::new();
++    let mut spent = 0;
++    let mut grips = Vec::new();
++    for page in pages {
++        let text = page_text(snapshot, sheet, page, &selection.layers);
++        let start = if page == from.page { from.offset.min(text.chars.len()) } else { 0 };
++        let end = if page == to.page { to.offset.min(text.chars.len()) } else { text.chars.len() };
++        if selection.is_empty() {
++            layers.extend(mark("text-selection.caret", &text, start));
++            continue;
++        }
++        let segments: Vec<Value> = text.covered(start..end.max(start)).flat_map(|(line, part)| segments_of(text.corners(line, part))).collect();
++        if segments.is_empty() { continue; }
++        let layer = json!({ "id": format!("text-selection.p{page}"), "segments": segments, "fill": { "color": FILL } });
++        spent += layer.to_string().len();
++        if spent > OVERLAY_BYTE_LIMIT && !layers.is_empty() { break; }
++        layers.push(layer);
++        if page == from.page {
++            layers.extend(mark("text-selection.start", &text, start));
++            grips.extend(foot(&text, start));
++        }
++        if page == to.page {
++            layers.extend(mark("text-selection.end", &text, end));
++            grips.extend(foot(&text, end));
++        }
++    }
++    if !grips.is_empty() { layers.push(json!({ "id": "meta:touch-handles", "role": "meta", "touchHandles": grips })); }
++    layers
++}
++
++/// 📍️ The boundary under a canvas point, on the page it is on or nearest to.
++pub fn caret_at(snapshot: &PdfSnapshot, sheet: &PageSheet, toggled: &str, x: f64, y: f64) -> Option<(Caret, Rc<PageText>)> {
++    let away = |viewport: &PageViewport| {
++        let [left, top, width, height] = viewport.clip_rect();
++        (left - x).max(x - left - width).max(0.0).hypot((top - y).max(y - top - height).max(0.0))
++    };
++    let (page, _) = sheet.viewports().iter().enumerate().min_by(|left, right| away(left.1).total_cmp(&away(right.1)))?;
++    let text = page_text(snapshot, sheet, page, toggled);
++    Some((Caret { page, offset: text.offset_at([x, y]) }, text))
++}
++
++fn dispatched(action: &str, mut args: Value) -> semio_plugin::Effect {
++    args["windowId"] = json!(WINDOW_KIND_ID);
++    args["windowKindId"] = json!(WINDOW_KIND_ID);
++    semio_plugin::Effect::DispatchAction { req: semio_plugin::RequestId(120), action: action.into(), args: Some(semio_framework_value::DslValue::from(args)), delay_ms: 0 }
++}
++
++fn chosen(domain: &str, targets: Value) -> semio_plugin::Effect {
++    dispatched(semio_plugin::INTERACTION_SELECT_ACTION_ID, json!({ "domainId": domain, "targets": targets.to_string(), "merge": "replace", "method": "pick" }))
++}
++
++/// 📨️ Publishes the committed selection to the text domain, so copy reads it.
++pub fn selection_effect(selection: &TextSelection) -> semio_plugin::Effect {
++    chosen(TEXT_DOMAIN, json!([{ "granularity": TEXT_GRANULARITY, "id": selection.encode() }]))
++}
++
++/// 🔁️ What entering or leaving the text tool asks of the host: object and text selection never stay together.
++pub fn text_tool_effects(before: &ViewState, after: &ViewState) -> Vec<semio_plugin::Effect> {
++    let (was, is) = (before.placement == TEXT_TOOL, after.placement == TEXT_TOOL);
++    if was == is { return Vec::new(); }
++    let granularity = dispatched(semio_plugin::SET_INTERACTION_GRANULARITY_ACTION_ID, json!({ "domainId": TEXT_DOMAIN, "granularityId": if is { TEXT_GRANULARITY } else { IDLE_GRANULARITY } }));
++    vec![chosen(if is { OBJECT_DOMAIN } else { TEXT_DOMAIN }, json!([])), granularity]
++}
++
++/// 🌐️ The view with a select all the host made (`ids` of the text domain) taken over, unless a drag is under way.
++pub fn reconciled_view(snapshot: &PdfSnapshot, view: &ViewState, ids: &[String]) -> ViewState {
++    let mut next = view.clone();
++    let dragging = TextGesture::decode(&view.gesture).is_some_and(|held| held.dragging);
++    if !dragging && ids.first().is_some_and(|id| id == SELECT_ALL_ID) {
++        next.gesture = TextGesture { selection: TextSelection::all(snapshot, &view.layers), ..Default::default() }.encode();
++    }
++    next
++}
++
++/// 🗣️ What the accessible text layer says about the selection of `view`; `None` while there is none and the text tool is off.
++pub fn selection_report(snapshot: &PdfSnapshot, sheet: &PageSheet, view: &ViewState, locale: Locale) -> Option<String> {
++    let german = matches!(locale, Locale::De);
++    let text = TextGesture::decode(&view.gesture).and_then(|held| selected_text(snapshot, sheet, &held.selection));
++    match text {
++        Some(text) => Some(format!("{} ({} {}): {text}", if german { "Ausgewählter Text" } else { "Selected text" }, text.chars().count(), if german { "Zeichen" } else { "characters" })),
++        None => (view.placement == TEXT_TOOL).then(|| if german { "Kein Text ausgewählt" } else { "No text selected" }.to_owned()),
++    }
++}
++
++/// 🖱️ One pointer tool of the text tool over the view. A mouse or pen press starts a range that a drag extends. A finger reaches this
++/// only with what the host claimed for it: a tap clears, a long press (`held`) takes the word, a press on an end of the range drags
++/// that end. `now_ms` tells a triple click apart.
++pub fn text_pointer(snapshot: &PdfSnapshot, sheet: &PageSheet, view: &ViewState, tool: &str, pointer: &Pointer, now_ms: u64) -> PointerStep {
++    let held = TextGesture::decode(&view.gesture);
++    let screen = [pointer.screen_x, pointer.screen_y];
++    let travelled = |from: [f64; 2], slop: f64| (screen[0] - from[0]).hypot(screen[1] - from[1]) >= slop;
++    let arranged = sheet.layout().flags();
++    let Some((hit, text)) = caret_at(snapshot, sheet, &view.layers, pointer.x, pointer.y) else { return PointerStep::default() };
++    let on_page = |range: Range<usize>| TextSelection { anchor: Caret { page: hit.page, offset: range.start }, focus: Caret { page: hit.page, offset: range.end }, layers: view.layers.clone() };
++    let dragged = |held: &mut TextGesture| match held.word {
++        Some((start, end)) => (held.selection.anchor, held.selection.focus) = if hit < start { (end, hit) } else if hit > end { (start, hit) } else { (start, end) },
++        None => held.selection.focus = hit,
++    };
++    let mut effects = Vec::new();
++    let next = match (tool, held) {
++        ("canvasPointerDown", held) if pointer.button == 0.0 => {
++            let reach = GRIP_REACH / if pointer.zoom > 0.0 { pointer.zoom } else { 1.0 };
++            let grabbed = held.as_ref().filter(|held| pointer.coarse && !pointer.held && !held.selection.is_empty()).and_then(|held| {
++                let near = |end: Caret| {
++                    let text = page_text(snapshot, sheet, end.page, &held.selection.layers);
++                    let at = foot(&text, end.offset.min(text.chars.len()))?;
++                    let distance = (pointer.x - at[0]).hypot(pointer.y - at[1]);
++                    (distance <= reach).then_some(distance)
++                };
++                let (from, to) = held.selection.ordered();
++                match (near(from), near(to)) {
++                    (Some(start), Some(end)) => Some(if start < end { to } else { from }),
++                    (Some(_), None) => Some(to),
++                    (None, Some(_)) => Some(from),
++                    (None, None) => None,
++                }
++            });
++            effects.push(chosen(OBJECT_DOMAIN, json!([])));
++            if pointer.coarse && !pointer.held && grabbed.is_none() {
++                effects.push(chosen(TEXT_DOMAIN, json!([])));
++                let view = (!view.gesture.is_empty()).then(|| ViewState { gesture: String::new(), ..view.clone() });
++                return PointerStep { effects, view, ..Default::default() };
++            }
++            let tripled = held.as_ref().is_some_and(|held| held.doubled_ms > 0 && now_ms.saturating_sub(held.doubled_ms) <= CLICK_WINDOW_MS && !travelled(held.screen, CLICK_SLOP));
++            let selection = match &held {
++                _ if pointer.coarse && pointer.held => on_page(text.word_at([pointer.x, pointer.y])),
++                _ if tripled => on_page(text.line_at([pointer.x, pointer.y])),
++                _ if grabbed.is_some() => TextSelection { anchor: grabbed.unwrap_or(hit), focus: hit, layers: view.layers.clone() },
++                Some(held) if pointer.shift => TextSelection { anchor: held.selection.anchor, focus: hit, layers: view.layers.clone() },
++                _ => TextSelection::caret(hit, &view.layers),
++            };
++            let word = (pointer.coarse && pointer.held).then(|| selection.ordered());
++            effects.push(selection_effect(&selection));
++            Some(TextGesture { selection, dragging: true, arranged, word, screen, doubled_ms: 0 })
++        }
++        ("canvasPointerMove", Some(mut held)) if held.dragging => {
++            if held.arranged != arranged {
++                held.dragging = false;
++                Some(held)
++            } else {
++                travelled(held.screen, DRAG_THRESHOLD).then(|| {
++                    dragged(&mut held);
++                    held
++                })
++            }
++        }
++        ("canvasPointerUp", Some(mut held)) if held.dragging => {
++            held.dragging = false;
++            if !pointer.cancelled && held.arranged == arranged && travelled(held.screen, DRAG_THRESHOLD) {
++                dragged(&mut held);
++            }
++            effects.push(selection_effect(&held.selection));
++            Some(held)
++        }
++        ("canvasDoubleClick", _) => {
++            let selection = on_page(text.word_at([pointer.x, pointer.y]));
++            effects.push(selection_effect(&selection));
++            Some(TextGesture { selection, dragging: false, arranged, word: None, screen, doubled_ms: now_ms })
++        }
++        _ => None,
++    };
++    let view = next.map(|next| next.encode()).filter(|next| *next != view.gesture).map(|gesture| ViewState { gesture, ..view.clone() });
++    PointerStep { effects, view, ..Default::default() }
++}
++
++/// ⌨️ Moves the caret one character (`across`) or one line (`down`); a move of ten, the shift chord, extends the selection.
++pub fn keyboard_selection(snapshot: &PdfSnapshot, sheet: &PageSheet, view: &ViewState, across: i8, rows: i8) -> (ViewState, Vec<semio_plugin::Effect>) {
++    let held = TextGesture::decode(&view.gesture);
++    let mut selection = held.map_or_else(|| TextSelection::caret(Caret { page: view.page.min(snapshot.pages.len().saturating_sub(1)), offset: 0 }, &view.layers), |held| held.selection);
++    let extend = across.unsigned_abs() > 1 || rows.unsigned_abs() > 1;
++    let pages = snapshot.pages.len();
++    let text = |page: usize| page_text(snapshot, sheet, page, &selection.layers);
++    let here = text(selection.focus.page);
++    let at = Caret { page: selection.focus.page, offset: selection.focus.offset.min(here.chars.len()) };
++    let beside = |forward: bool| {
++        let others: Box<dyn Iterator<Item = usize>> = if forward { Box::new(at.page + 1..pages) } else { Box::new((0..at.page).rev()) };
++        others.map(|page| (page, text(page))).find(|(_, text)| !text.chars.is_empty())
++    };
++    let corner = |page: usize, axis: [f64; 2]| sheet.viewport(page).map_or(0.0, |viewport| { let [left, top, ..] = viewport.clip_rect(); dot([left, top], axis) });
++    let (from, to) = selection.ordered();
++    let next = match (across.signum(), rows.signum()) {
++        (-1, 0) if !extend && !selection.is_empty() => from,
++        (1, 0) if !extend && !selection.is_empty() => to,
++        (-1, 0) => match at.offset.checked_sub(1) {
++            Some(offset) => Caret { offset, ..at },
++            None => beside(false).map_or(at, |(page, text)| Caret { page, offset: text.chars.len() }),
++        },
++        (1, 0) if at.offset < here.chars.len() => Caret { offset: at.offset + 1, ..at },
++        (1, 0) => beside(true).map_or(at, |(page, _)| Caret { page, offset: 0 }),
++        (0, step) if step != 0 => here.line_of(at.offset).map_or(at, |index| {
++            let line = &here.lines[index];
++            let along = here.chars.get(at.offset).filter(|_| at.offset < line.chars.end).map_or_else(|| dot(here.chars[line.chars.end - 1].end, line.axis), |held| dot(held.start, line.axis)) + 0.01;
++            let target = if step < 0 { index.checked_sub(1) } else { Some(index + 1).filter(|next| *next < here.lines.len()) };
++            match target {
++                Some(target) => Caret { offset: here.offset_on(&here.lines[target], along), ..at },
++                None => beside(step > 0).map_or(Caret { offset: if step < 0 { 0 } else { here.chars.len() }, ..at }, |(page, text)| {
++                    let line = &text.lines[if step > 0 { 0 } else { text.lines.len() - 1 }];
++                    Caret { page, offset: text.offset_on(line, along - corner(at.page, line.axis) + corner(page, line.axis)) }
++                }),
++            }
++        }),
++        _ => at,
++    };
++    selection.focus = next;
++    if !extend { selection.anchor = next; }
++    let effect = selection_effect(&selection);
++    let gesture = TextGesture { selection, arranged: sheet.layout().flags(), ..Default::default() }.encode();
++    (ViewState { gesture, ..view.clone() }, vec![effect])
++}
++//#endregion 🔤️TextSelection
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/📜️text-selection-oracle.py	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/📜️text-selection-oracle.py	2026-12-23 22:09:59
+@@ -0,0 +1,170 @@
++"""🔮️ Writes the text selection fixture PDF and the expectations MuPDF derives from it.
++
++Usage: uv run --no-project --with pymupdf==1.26.7 python -I 📜️text-selection-oracle.py
++[PyMuPDF text extraction](https://pymupdf.readthedocs.io/en/latest/textpage.html)
++"""
++import json
++import pathlib
++import pymupdf
++
++HERE = pathlib.Path(__file__).resolve().parent
++SIZE = 12
++PAGE = (595, 842)
++GAP = 16
++LEFT = [("The quick brown",), ("Ker", -20, "ned", -300, "words"), ("of\x01ce \x01le",)]
++RIGHT = [("Second column",), ("keeps its own",), ("reading order.",)]
++ROTATED = [("Turned page line",), ("and its second",)]
++
++
++def literal(text):
++    return "(" + text.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)").replace("\x01", "\\001") + ")"
++
++
++def show(parts):
++    if len(parts) == 1:
++        return literal(parts[0]) + " Tj"
++    return "[" + " ".join(literal(part) if isinstance(part, str) else str(part) for part in parts) + "] TJ"
++
++
++def pdf():
++    first = []
++    for row, (left, right) in enumerate(zip(LEFT, RIGHT)):
++        y = 760 - 16 * row
++        first.append(f"BT /F1 {SIZE} Tf 1 0 0 1 50 {y} Tm {show(left)} ET")
++        first.append(f"BT /F1 {SIZE} Tf 1 0 0 1 320 {y} Tm {show(right)} ET")
++    first.append(f"/OC /hidden BDC BT /F1 {SIZE} Tf 1 0 0 1 50 700 Tm (Secret layer words) Tj ET EMC")
++    second = [f"BT /F1 {SIZE} Tf 0 1 -1 0 {100 + 16 * row} 60 Tm {show(line)} ET" for row, line in enumerate(ROTATED)]
++    streams = ["\n".join(first), "\n".join(second)]
++    resources = "/Resources << /Font << /F1 5 0 R >> /Properties << /hidden 8 0 R >> >>"
++    objects = [
++        "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [8 0 R] /D << /OFF [8 0 R] /Order [8 0 R] >> >> >>",
++        "<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>",
++        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PAGE[0]} {PAGE[1]}] {resources} /Contents 6 0 R >>",
++        f"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {PAGE[0]} {PAGE[1]}] /Rotate 90 {resources} /Contents 7 0 R >>",
++        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /fi] >> >>",
++        f"<< /Length {len(streams[0])} >>\nstream\n{streams[0]}\nendstream",
++        f"<< /Length {len(streams[1])} >>\nstream\n{streams[1]}\nendstream",
++        "<< /Type /OCG /Name (Hidden) >>",
++    ]
++    text = "%PDF-1.7\n"
++    offsets = []
++    for number, body in enumerate(objects, 1):
++        offsets.append(len(text))
++        text += f"{number} 0 obj\n{body}\nendobj\n"
++    xref = len(text)
++    text += f"xref\n0 {len(objects) + 1}\n0000000000 65535 f \n" + "".join(f"{offset:010} 00000 n \n" for offset in offsets)
++    return (text + f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n").encode("ascii")
++
++
++def mupdf_lines(document, index):
++    page = document[index]
++    top = index * (PAGE[1] + GAP)
++    flags = pymupdf.TEXT_PRESERVE_WHITESPACE
++    found = []
++    for block in page.get_text("rawdict", flags=flags)["blocks"]:
++        for line in block["lines"]:
++            chars = [char for span in line["spans"] for char in span["chars"]]
++            points = []
++            for char in chars:
++                box = pymupdf.Rect(char["bbox"])
++                origin = pymupdf.Point(char["origin"])
++                across = pymupdf.Point(line["dir"])
++                extent = box.width if abs(across.x) > 0.5 else box.height
++                start = origin * page.rotation_matrix
++                end = (origin + across * extent) * page.rotation_matrix
++                points.append({"c": char["c"], "start": [start.x, start.y + top], "end": [end.x, end.y + top]})
++            found.append({"page": index, "text": "".join(char["c"] for char in chars), "chars": points})
++    return found
++
++
++def merged(lines, expected):
++    ordered = []
++    for text in expected:
++        parts = []
++        rest = text
++        while rest:
++            match = next((line for line in lines if rest.startswith(line["text"].strip()) and line["text"].strip() and line not in parts and line not in ordered), None)
++            assert match is not None, f"MuPDF does not read {rest!r}: {[line['text'] for line in lines]}"
++            parts.append(match)
++            rest = rest[len(match["text"].strip()):].lstrip(" ")
++        chars = []
++        for part in parts:
++            if chars:
++                chars.append({"c": " ", "start": chars[-1]["end"], "end": part["chars"][0]["start"]})
++            chars.extend(part["chars"])
++        ordered.append({"page": parts[0]["page"], "text": text, "chars": chars})
++    return ordered
++
++
++def main():
++    data = pdf()
++    document = pymupdf.open(stream=data, filetype="pdf")
++    raw = mupdf_lines(document, 0) + mupdf_lines(document, 1)
++    words = [word[4] for index in range(2) for word in document[index].get_text("words", flags=pymupdf.TEXT_PRESERVE_WHITESPACE)]
++    assert "Secret" not in words, "MuPDF reads the hidden layer"
++    expected = [
++        "The quick brown", "Kerned words", "office file",
++        "Second column", "keeps its own", "reading order.",
++        "Turned page line", "and its second",
++    ]
++    lines = merged(raw, expected)
++    for index, column in ((0, (0, 0, 300, 842)), (0, (300, 0, 595, 842))):
++        clipped = document[index].get_text("text", clip=pymupdf.Rect(column), flags=pymupdf.TEXT_PRESERVE_WHITESPACE).split()
++        wanted = " ".join(expected[:3] if column[0] == 0 else expected[3:6]).split()
++        assert clipped == wanted, (clipped, wanted)
++
++    def at(line, offset):
++        chars = lines[line]["chars"]
++        if offset < len(chars):
++            char, lean = chars[offset], 0.2
++        else:
++            char, lean = chars[offset - 1], 0.8
++        point = [a + (b - a) * lean for a, b in zip(char["start"], char["end"])]
++        down = [0.0, 1.0]
++        along = [b - a for a, b in zip(char["start"], char["end"])]
++        length = (along[0] ** 2 + along[1] ** 2) ** 0.5
++        down = [-along[1] / length, along[0] / length]
++        return [round(point[0] - down[0] * 4, 3), round(point[1] - down[1] * 4, 3)]
++
++    def span(first, start, last, stop):
++        picked = []
++        for row in range(first, last + 1):
++            text = lines[row]["text"]
++            picked.append(text[start if row == first else 0: stop if row == last else len(text)])
++        return "\n".join(picked)
++
++    def case(name, gesture, first, start, last, stop, backwards=False):
++        a, b = at(first, start), at(last, stop)
++        return {"name": name, "gesture": gesture, "from": b if backwards else a, "to": a if backwards else b, "text": span(first, start, last, stop), "lines": [[row, start if row == first else 0, stop if row == last else len(lines[row]["text"])] for row in range(first, last + 1)]}
++
++    cases = [
++        case("part of one line", "drag", 0, 4, 0, 9),
++        case("kerned array text keeps its one space", "drag", 1, 0, 1, 12),
++        case("ligature copies as letters", "drag", 2, 0, 2, 11),
++        case("across the lines of one column", "drag", 0, 4, 2, 6),
++        case("across both columns", "drag", 1, 7, 4, 5),
++        case("backwards", "drag", 0, 4, 1, 6, True),
++        case("turned page", "drag", 6, 0, 7, 7),
++        case("across pages", "drag", 5, 8, 6, 6),
++        {**case("double click takes the word", "double", 0, 4, 0, 9), "to": at(0, 5), "from": at(0, 5)},
++        {**case("triple click takes the line", "triple", 4, 0, 4, 13), "to": at(4, 3), "from": at(4, 3)},
++    ]
++    everything = span(0, 0, len(lines) - 1, len(lines[-1]["text"]))
++    quads = []
++    for row, start, stop in cases[4]["lines"]:
++        chars = lines[row]["chars"][start:stop]
++        left, right, baseline = chars[0]["start"][0], chars[-1]["end"][0], PAGE[1] - chars[0]["start"][1]
++        quads.append([round(value, 2) for value in (left, baseline + 0.8 * SIZE, right, baseline + 0.8 * SIZE, left, baseline - 0.2 * SIZE, right, baseline - 0.2 * SIZE)])
++    fixture = {
++        "oracle": f"PyMuPDF {pymupdf.VersionBind}",
++        "size": SIZE,
++        "lines": [{"page": line["page"], "text": line["text"], "start": [round(v, 3) for v in line["chars"][0]["start"]], "end": [round(v, 3) for v in line["chars"][-1]["end"]]} for line in lines],
++        "cases": cases,
++        "selectAll": everything,
++        "markup": {"case": 4, "page": 0, "quads": quads},
++    }
++    (HERE / "🧫️text-selection.pdf").write_bytes(data)
++    (HERE / "🧫️text-selection.json").write_text(json.dumps(fixture, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
++
++
++main()
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🦀️.rs	2026-12-23 22:09:59
+@@ -0,0 +1,245 @@
++use super::*;
++use semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::import::decode_pdf;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("🧫️text-selection.json")).expect("text selection fixture")
++}
++
++fn document() -> PdfSnapshot {
++    decode_pdf(include_bytes!("🧫️text-selection.pdf")).expect("text selection document")
++}
++
++fn point(value: &Value) -> [f64; 2] {
++    [value[0].as_f64().expect("x"), value[1].as_f64().expect("y")]
++}
++
++fn close(found: [f64; 2], wanted: [f64; 2], tolerance: f64, context: &str) {
++    assert!((found[0] - wanted[0]).abs() <= tolerance && (found[1] - wanted[1]).abs() <= tolerance, "{context}: {found:?} is not {wanted:?}");
++}
++
++fn tool_view() -> ViewState {
++    ViewState { placement: TEXT_TOOL.into(), ..ViewState::default() }
++}
++
++fn column(snapshot: &PdfSnapshot) -> PageSheet {
++    PageSheet::arranged(snapshot, PageLayout::COLUMN)
++}
++
++/// 📖️ The view and sheet of the two-page layout, the first two pages facing each other.
++fn spread(snapshot: &PdfSnapshot) -> (ViewState, PageSheet) {
++    let settings = ToolSettings { spread: true, ..ToolSettings::default() };
++    let view = ViewState { tools: settings.encode(), ..tool_view() };
++    let sheet = PageSheet::of(snapshot, &view);
++    (view, sheet)
++}
++
++fn pointer(at: [f64; 2]) -> Pointer {
++    Pointer { x: at[0], y: at[1], screen_x: at[0], screen_y: at[1], zoom: 1.0, ..Pointer::default() }
++}
++
++fn step(snapshot: &PdfSnapshot, view: &mut ViewState, tool: &str, pointer: &Pointer, now: u64) -> PointerStep {
++    let step = text_pointer(snapshot, &PageSheet::of(snapshot, view), view, tool, pointer, now);
++    if let Some(next) = &step.view {
++        view.clone_from(next);
++    }
++    step
++}
++
++fn selection(view: &ViewState) -> TextSelection {
++    TextGesture::decode(&view.gesture).expect("a selection").selection
++}
++
++fn gestured(snapshot: &PdfSnapshot, case: &Value) -> ViewState {
++    let (from, to) = (pointer(point(&case["from"])), pointer(point(&case["to"])));
++    let mut view = tool_view();
++    match case["gesture"].as_str().expect("gesture") {
++        "double" => {
++            step(snapshot, &mut view, "canvasDoubleClick", &from, 1_000);
++        }
++        "triple" => {
++            step(snapshot, &mut view, "canvasDoubleClick", &from, 1_000);
++            step(snapshot, &mut view, "canvasPointerDown", &from, 1_100);
++            step(snapshot, &mut view, "canvasPointerUp", &from, 1_150);
++        }
++        _ => {
++            step(snapshot, &mut view, "canvasPointerDown", &from, 1_000);
++            step(snapshot, &mut view, "canvasPointerMove", &to, 1_100);
++            step(snapshot, &mut view, "canvasPointerUp", &to, 1_200);
++        }
++    }
++    view
++}
++
++#[test]
++fn text_selection_reads_the_lines_and_places_the_characters_like_mupdf() {
++    let (snapshot, fixture) = (document(), fixture());
++    let mut wanted = fixture["lines"].as_array().expect("lines").iter();
++    for page in 0..snapshot.pages.len() {
++        let text = page_text(&snapshot, &column(&snapshot), page, "");
++        for line in &text.lines {
++            let expected = wanted.next().expect("MuPDF read fewer lines");
++            assert_eq!(expected["page"].as_u64(), Some(page as u64));
++            let shown: String = text.chars[line.chars.clone()].iter().map(|held| held.symbol).collect();
++            assert_eq!(Some(shown.as_str()), expected["text"].as_str());
++            close(text.chars[line.chars.start].start, point(&expected["start"]), 0.75, &shown);
++            close(text.chars[line.chars.end - 1].end, point(&expected["end"]), 0.75, &shown);
++        }
++    }
++    assert!(wanted.next().is_none(), "MuPDF read more lines");
++}
++
++#[test]
++fn text_selection_follows_drag_double_and_triple_click_across_runs_lines_columns_and_pages() {
++    let (snapshot, fixture) = (document(), fixture());
++    for case in fixture["cases"].as_array().expect("cases") {
++        let view = gestured(&snapshot, case);
++        assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&view)).as_deref(), case["text"].as_str(), "{}", case["name"]);
++    }
++    let all = TextSelection::all(&snapshot, "");
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &all).as_deref(), fixture["selectAll"].as_str());
++}
++
++#[test]
++fn text_selection_extends_with_shift_and_follows_the_pointer_without_touching_the_document() {
++    let (snapshot, fixture) = (document(), fixture());
++    let case = &fixture["cases"][3];
++    let (from, to) = (point(&case["from"]), point(&case["to"]));
++    let mut view = tool_view();
++    let pressed = step(&snapshot, &mut view, "canvasPointerDown", &pointer(from), 1_000);
++    assert_eq!(pressed.effects.len(), 2);
++    let before = view.clone();
++    let moved = step(&snapshot, &mut view, "canvasPointerMove", &pointer(to), 1_010);
++    assert!(moved.effects.is_empty() && moved.changes.is_empty());
++    assert_eq!(ViewState { gesture: String::new(), ..view.clone() }, ViewState { gesture: String::new(), ..before });
++    assert!(interaction_overlay(&snapshot, &[], &view, Locale::En).expect("highlight").contains("text-selection.p0"));
++    let mut extended = tool_view();
++    step(&snapshot, &mut extended, "canvasPointerDown", &pointer(from), 2_000);
++    step(&snapshot, &mut extended, "canvasPointerUp", &pointer(from), 2_010);
++    let shifted = Pointer { shift: true, ..pointer(to) };
++    step(&snapshot, &mut extended, "canvasPointerDown", &shifted, 3_000);
++    step(&snapshot, &mut extended, "canvasPointerUp", &shifted, 3_010);
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&extended)).as_deref(), case["text"].as_str());
++}
++
++#[test]
++fn text_selection_by_touch_taps_to_clear_holds_for_a_word_and_drags_an_end() {
++    let (snapshot, fixture) = (document(), fixture());
++    let word = &fixture["cases"][8];
++    let touch = |at: [f64; 2]| Pointer { coarse: true, ..pointer(at) };
++    let held = |at: [f64; 2]| Pointer { held: true, ..touch(at) };
++    let mut view = tool_view();
++    step(&snapshot, &mut view, "canvasPointerDown", &held(point(&word["from"])), 1_000);
++    step(&snapshot, &mut view, "canvasPointerUp", &touch(point(&word["from"])), 1_100);
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&view)).as_deref(), Some("quick"));
++    let text = page_text(&snapshot, &column(&snapshot), 0, "");
++    let end = text.chars[selection(&view).ordered().1.offset - 1].end;
++    let further = point(&fixture["cases"][3]["to"]);
++    let layers = selection_layers(&snapshot, &column(&snapshot), &selection(&view), 0, &(0..2));
++    let grips = layers.iter().find(|layer| layer["id"] == "meta:touch-handles").expect("touch handles");
++    close(point(&grips["touchHandles"][1]), end, 0.001, "the end handle");
++    step(&snapshot, &mut view, "canvasPointerDown", &touch(end), 3_000);
++    step(&snapshot, &mut view, "canvasPointerMove", &touch(further), 3_100);
++    step(&snapshot, &mut view, "canvasPointerUp", &touch(further), 3_200);
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&view)).as_deref(), fixture["cases"][3]["text"].as_str());
++    let tapped = step(&snapshot, &mut view, "canvasPointerDown", &touch([500.0, 500.0]), 5_000);
++    assert_eq!((view.gesture.as_str(), tapped.effects.len()), ("", 2));
++}
++
++#[test]
++fn text_selection_runs_across_facing_pages_and_keeps_its_range_over_a_layout_switch() {
++    let (snapshot, fixture) = (document(), fixture());
++    let case = &fixture["cases"][7];
++    let (mut view, sheet) = spread(&snapshot);
++    assert_eq!(sheet.row(0), 0..2);
++    let shift = |page: usize, at: [f64; 2]| {
++        let (before, after) = (column(&snapshot).viewport(page).expect("page").clip_rect(), sheet.viewport(page).expect("page").clip_rect());
++        [at[0] - before[0] + after[0], at[1] - before[1] + after[1]]
++    };
++    let (from, to) = (shift(0, point(&case["from"])), shift(1, point(&case["to"])));
++    step(&snapshot, &mut view, "canvasPointerDown", &pointer(from), 1_000);
++    step(&snapshot, &mut view, "canvasPointerMove", &pointer(to), 1_100);
++    step(&snapshot, &mut view, "canvasPointerUp", &pointer(to), 1_200);
++    let range = selection(&view);
++    assert_eq!(selected_text(&snapshot, &sheet, &range).as_deref(), case["text"].as_str());
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &range).as_deref(), case["text"].as_str());
++    step(&snapshot, &mut view, "canvasPointerDown", &pointer(from), 3_000);
++    step(&snapshot, &mut view, "canvasPointerMove", &pointer(to), 3_100);
++    let dragged = selection(&view);
++    let kept = ViewState { tools: String::new(), ..view.clone() };
++    let mut single = kept.clone();
++    step(&snapshot, &mut single, "canvasPointerMove", &pointer([200.0, 200.0]), 3_200);
++    assert_eq!(selection(&single), dragged);
++    assert!(!TextGesture::decode(&single.gesture).expect("selection").dragging);
++    let toggled = reduce_view(&snapshot, &view, &ViewIntent::ToggleSpread, (1024.0, 768.0), &[]);
++    assert_eq!(selection(&toggled), dragged);
++    assert!(!TextGesture::decode(&toggled.gesture).expect("selection").dragging);
++}
++
++#[test]
++fn text_selection_moves_and_extends_by_keyboard() {
++    let snapshot = document();
++    let mut view = tool_view();
++    for _ in 0..3 {
++        view = keyboard_selection(&snapshot, &column(&snapshot), &view, 10, 0).0;
++    }
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&view)).as_deref(), Some("The"));
++    view = keyboard_selection(&snapshot, &column(&snapshot), &view, 0, 10).0;
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&view)).as_deref(), Some("The quick brown\nKer"));
++    view = keyboard_selection(&snapshot, &column(&snapshot), &view, 1, 0).0;
++    assert!(selection(&view).is_empty());
++    let (next, effects) = keyboard_selection(&snapshot, &column(&snapshot), &view, -10, 0);
++    assert_eq!(effects.len(), 1);
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&next)).as_deref(), Some("r"));
++}
++
++#[test]
++fn text_selection_marks_the_exact_range_with_one_quad_per_line() {
++    let (snapshot, fixture) = (document(), fixture());
++    let expected = &fixture["markup"];
++    let case = &fixture["cases"][expected["case"].as_u64().expect("case") as usize];
++    let range = selection(&gestured(&snapshot, case));
++    let found = markup_quads(&snapshot, &column(&snapshot), &range);
++    let wanted: Vec<f64> = expected["quads"].as_array().expect("quads").iter().flat_map(|quad| quad.as_array().expect("quad").iter().map(|value| value.as_f64().expect("number"))).collect();
++    assert_eq!(found.len(), 1);
++    assert_eq!(found[0].quads.len(), wanted.len(), "{:?}", found[0].quads);
++    for (found, wanted) in found[0].quads.iter().zip(&wanted) {
++        assert!((found - wanted).abs() <= 0.75, "{found} is not {wanted}");
++    }
++    for kind in MARKUP_KINDS {
++        let calls = markup_calls(&snapshot, &column(&snapshot), &range, kind);
++        assert_eq!(calls.len(), 1, "{kind}");
++        let call = Value::from(calls[0].clone());
++        assert_eq!((call["object"].as_str(), call["extra"].as_str().map(|extra| extra.split(',').count())), (Some(kind), Some(32)));
++    }
++    assert!(markup_calls(&snapshot, &column(&snapshot), &range, "note").is_empty());
++}
++
++#[test]
++fn text_selection_leaves_hidden_layers_out_until_the_view_shows_them() {
++    let snapshot = document();
++    let group = snapshot.optional_content.as_ref().expect("layers").groups[0].id.clone();
++    let shown = selected_text(&snapshot, &column(&snapshot), &TextSelection::all(&snapshot, &group)).expect("text");
++    let hidden = selected_text(&snapshot, &column(&snapshot), &TextSelection::all(&snapshot, "")).expect("text");
++    assert!(shown.contains("Secret layer words") && !hidden.contains("Secret"));
++}
++
++#[test]
++fn text_selection_is_copied_as_plain_text_and_reported_in_english_and_german() {
++    let (snapshot, fixture) = (document(), fixture());
++    let case = &fixture["cases"][3];
++    let view = gestured(&snapshot, case);
++    let ids = [selection(&view).encode()];
++    let fragment = clipboard::copy_text_selection(&snapshot, &ids, "test").expect("text selected").expect("fragment");
++    assert_eq!(Some(fragment.dsl_text.as_str()), case["text"].as_str());
++    let all = clipboard::copy_text_selection(&snapshot, &[SELECT_ALL_ID.into()], "test").expect("all").expect("fragment");
++    assert_eq!(Some(all.dsl_text.as_str()), fixture["selectAll"].as_str());
++    assert!(clipboard::copy_text_selection(&snapshot, &[TextSelection::caret(Caret::default(), "").encode()], "test").is_none());
++    assert!(selection_report(&snapshot, &column(&snapshot), &view, Locale::En).expect("report").starts_with("Selected text ("));
++    assert!(selection_report(&snapshot, &column(&snapshot), &view, Locale::De).expect("report").starts_with("Ausgewählter Text ("));
++    assert_eq!(selection_report(&snapshot, &column(&snapshot), &tool_view(), Locale::De).as_deref(), Some("Kein Text ausgewählt"));
++    assert_eq!(selection_report(&snapshot, &column(&snapshot), &ViewState::default(), Locale::En), None);
++    let taken = reconciled_view(&snapshot, &tool_view(), &[SELECT_ALL_ID.into()]);
++    assert_eq!(selected_text(&snapshot, &column(&snapshot), &selection(&taken)).as_deref(), fixture["selectAll"].as_str());
++    assert_eq!(text_tool_effects(&ViewState::default(), &tool_view()).len(), 2);
++    assert!(text_tool_effects(&tool_view(), &tool_view()).is_empty());
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🧫️text-selection.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🧫️text-selection.json	2026-12-23 22:09:59
+@@ -0,0 +1,391 @@
++{
++ "oracle": "PyMuPDF 1.26.7",
++ "size": 12,
++ "lines": [
++  {
++   "page": 0,
++   "text": "The quick brown",
++   "start": [
++    50.0,
++    82.0
++   ],
++   "end": [
++    138.032,
++    82.0
++   ]
++  },
++  {
++   "page": 0,
++   "text": "Kerned words",
++   "start": [
++    50.0,
++    98.0
++   ],
++   "end": [
++    124.532,
++    98.0
++   ]
++  },
++  {
++   "page": 0,
++   "text": "office file",
++   "start": [
++    50.0,
++    114.0
++   ],
++   "end": [
++    97.352,
++    114.0
++   ]
++  },
++  {
++   "page": 0,
++   "text": "Second column",
++   "start": [
++    320.0,
++    82.0
++   ],
++   "end": [
++    402.704,
++    82.0
++   ]
++  },
++  {
++   "page": 0,
++   "text": "keeps its own",
++   "start": [
++    320.0,
++    98.0
++   ],
++   "end": [
++    392.696,
++    98.0
++   ]
++  },
++  {
++   "page": 0,
++   "text": "reading order.",
++   "start": [
++    320.0,
++    114.0
++   ],
++   "end": [
++    394.7,
++    114.0
++   ]
++  },
++  {
++   "page": 1,
++   "text": "Turned page line",
++   "start": [
++    60.0,
++    958.0
++   ],
++   "end": [
++    150.048,
++    958.0
++   ]
++  },
++  {
++   "page": 1,
++   "text": "and its second",
++   "start": [
++    60.0,
++    974.0
++   ],
++   "end": [
++    137.376,
++    974.0
++   ]
++  }
++ ],
++ "cases": [
++  {
++   "name": "part of one line",
++   "gesture": "drag",
++   "from": [
++    75.346,
++    78.0
++   ],
++   "to": [
++    102.687,
++    78.0
++   ],
++   "text": "quick",
++   "lines": [
++    [
++     0,
++     4,
++     9
++    ]
++   ]
++  },
++  {
++   "name": "kerned array text keeps its one space",
++   "gesture": "drag",
++   "from": [
++    51.601,
++    94.0
++   ],
++   "to": [
++    123.332,
++    94.0
++   ],
++   "text": "Kerned words",
++   "lines": [
++    [
++     1,
++     0,
++     12
++    ]
++   ]
++  },
++  {
++   "name": "ligature copies as letters",
++   "gesture": "drag",
++   "from": [
++    51.334,
++    110.0
++   ],
++   "to": [
++    96.018,
++    110.0
++   ],
++   "text": "office file",
++   "lines": [
++    [
++     2,
++     0,
++     11
++    ]
++   ]
++  },
++  {
++   "name": "across the lines of one column",
++   "gesture": "drag",
++   "from": [
++    75.346,
++    78.0
++   ],
++   "to": [
++    79.347,
++    110.0
++   ],
++   "text": "quick brown\nKerned words\noffice",
++   "lines": [
++    [
++     0,
++     4,
++     15
++    ],
++    [
++     1,
++     0,
++     12
++    ],
++    [
++     2,
++     0,
++     6
++    ]
++   ]
++  },
++  {
++   "name": "across both columns",
++   "gesture": "drag",
++   "from": [
++    94.261,
++    94.0
++   ],
++   "to": [
++    352.683,
++    94.0
++   ],
++   "text": "words\noffice file\nSecond column\nkeeps",
++   "lines": [
++    [
++     1,
++     7,
++     12
++    ],
++    [
++     2,
++     0,
++     11
++    ],
++    [
++     3,
++     0,
++     13
++    ],
++    [
++     4,
++     0,
++     5
++    ]
++   ]
++  },
++  {
++   "name": "backwards",
++   "gesture": "drag",
++   "from": [
++    89.648,
++    94.0
++   ],
++   "to": [
++    75.346,
++    78.0
++   ],
++   "text": "quick brown\nKerned",
++   "lines": [
++    [
++     0,
++     4,
++     15
++    ],
++    [
++     1,
++     0,
++     6
++    ]
++   ]
++  },
++  {
++   "name": "turned page",
++   "gesture": "drag",
++   "from": [
++    61.466,
++    954.0
++   ],
++   "to": [
++    96.019,
++    970.0
++   ],
++   "text": "Turned page line\nand its",
++   "lines": [
++    [
++     6,
++     0,
++     16
++    ],
++    [
++     7,
++     0,
++     7
++    ]
++   ]
++  },
++  {
++   "name": "across pages",
++   "gesture": "drag",
++   "from": [
++    364.69,
++    110.0
++   ],
++   "to": [
++    98.683,
++    954.0
++   ],
++   "text": "order.\nTurned",
++   "lines": [
++    [
++     5,
++     8,
++     14
++    ],
++    [
++     6,
++     0,
++     6
++    ]
++   ]
++  },
++  {
++   "name": "double click takes the word",
++   "gesture": "double",
++   "from": [
++    82.018,
++    78.0
++   ],
++   "to": [
++    82.018,
++    78.0
++   ],
++   "text": "quick",
++   "lines": [
++    [
++     0,
++     4,
++     9
++    ]
++   ]
++  },
++  {
++   "name": "triple click takes the line",
++   "gesture": "triple",
++   "from": [
++    340.678,
++    94.0
++   ],
++   "to": [
++    340.678,
++    94.0
++   ],
++   "text": "keeps its own",
++   "lines": [
++    [
++     4,
++     0,
++     13
++    ]
++   ]
++  }
++ ],
++ "selectAll": "The quick brown\nKerned words\noffice file\nSecond column\nkeeps its own\nreading order.\nTurned page line\nand its second",
++ "markup": {
++  "case": 4,
++  "page": 0,
++  "quads": [
++   [
++    92.53,
++    753.6,
++    124.53,
++    753.6,
++    92.53,
++    741.6,
++    124.53,
++    741.6
++   ],
++   [
++    50.0,
++    737.6,
++    97.35,
++    737.6,
++    50.0,
++    725.6,
++    97.35,
++    725.6
++   ],
++   [
++    320.0,
++    769.6,
++    402.7,
++    769.6,
++    320.0,
++    757.6,
++    402.7,
++    757.6
++   ],
++   [
++    320.0,
++    753.6,
++    352.02,
++    753.6,
++    320.0,
++    741.6,
++    352.02,
++    741.6
++   ]
++  ]
++ }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🧫️text-selection.pdf	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔤️text-selection/🧪️tests/🧫️text-selection.pdf	2026-12-23 22:09:59
+@@ -0,0 +1,54 @@
++%PDF-1.7
++1 0 obj
++<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [8 0 R] /D << /OFF [8 0 R] /Order [8 0 R] >> >> >>
++endobj
++2 0 obj
++<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>
++endobj
++3 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> /Properties << /hidden 8 0 R >> >> /Contents 6 0 R >>
++endobj
++4 0 obj
++<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Rotate 90 /Resources << /Font << /F1 5 0 R >> /Properties << /hidden 8 0 R >> >> /Contents 7 0 R >>
++endobj
++5 0 obj
++<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /BaseEncoding /WinAnsiEncoding /Differences [1 /fi] >> >>
++endobj
++6 0 obj
++<< /Length 418 >>
++stream
++BT /F1 12 Tf 1 0 0 1 50 760 Tm (The quick brown) Tj ET
++BT /F1 12 Tf 1 0 0 1 320 760 Tm (Second column) Tj ET
++BT /F1 12 Tf 1 0 0 1 50 744 Tm [(Ker) -20 (ned) -300 (words)] TJ ET
++BT /F1 12 Tf 1 0 0 1 320 744 Tm (keeps its own) Tj ET
++BT /F1 12 Tf 1 0 0 1 50 728 Tm (of\001ce \001le) Tj ET
++BT /F1 12 Tf 1 0 0 1 320 728 Tm (reading order.) Tj ET
++/OC /hidden BDC BT /F1 12 Tf 1 0 0 1 50 700 Tm (Secret layer words) Tj ET EMC
++endstream
++endobj
++7 0 obj
++<< /Length 111 >>
++stream
++BT /F1 12 Tf 0 1 -1 0 100 60 Tm (Turned page line) Tj ET
++BT /F1 12 Tf 0 1 -1 0 116 60 Tm (and its second) Tj ET
++endstream
++endobj
++8 0 obj
++<< /Type /OCG /Name (Hidden) >>
++endobj
++xref
++0 9
++0000000000 65535 f 
++0000000009 00000 n 
++0000000129 00000 n 
++0000000192 00000 n 
++0000000350 00000 n 
++0000000519 00000 n 
++0000000673 00000 n 
++0000001142 00000 n 
++0000001304 00000 n 
++trailer
++<< /Size 9 /Root 1 0 R >>
++startxref
++1351
++%%EOF
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs	2026-12-23 22:09:59
+@@ -7,7 +7,7 @@
+ 
+ //#region 🎬️ViewActions
+ /// 🎬️ Every view action id, in the order the window lists them.
+-pub const VIEW_ACTION_IDS: [&str; 49] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation"];
++pub const VIEW_ACTION_IDS: [&str; 50] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection"];
+ 
+ /// ⌨️ The keyboard chords of the view tools; `mod+f` stays the shell's own find surface. [aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)
+ pub const VIEW_KEYBINDINGS: [(&str, &str); 29] = [("mod+=", "zoom-in"), ("mod+-", "zoom-out"), ("mod+0", "fit-page"), ("pageup", "previous-page"), ("pagedown", "next-page"), ("mod+g", "next-hit"), ("mod+shift+g", "previous-hit"), ("escape", "cancel-placement"), ("delete,backspace", "delete-selection"), ("enter", "edit-text"), ("arrowleft", "nudge-left"), ("arrowright", "nudge-right"), ("arrowup", "nudge-up"), ("arrowdown", "nudge-down"), ("shift+arrowleft", "nudge-left-far"), ("shift+arrowright", "nudge-right-far"), ("shift+arrowup", "nudge-up-far"), ("shift+arrowdown", "nudge-down-far"), ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"), ("mod+]", "bring-forward"), ("mod+[", "send-backward"), ("mod+d", "duplicate-selection"), ("shift+d", "draw-ink"), ("shift+c", "crop-tool"), ("f1", "toggle-shortcuts"), ("shift+t", "toggle-spread"), ("shift+o", "toggle-cover"), ("shift+p", "toggle-presentation")];
+@@ -39,6 +39,7 @@
+         "cancel-placement" => ViewIntent::CancelPlacement,
+         "delete-selection" => ViewIntent::DeleteSelection,
+         "toggle-layer" => ViewIntent::ToggleLayer(text.to_string()),
++        "text-selection" => ViewIntent::TextSelection(text.to_string()),
+         "go-to-target" => ViewIntent::Follow(payload["object"].as_str().unwrap_or_default().to_string()),
+         "bring-to-front" => ViewIntent::Arrange("front".into()),
+         "send-to-back" => ViewIntent::Arrange("back".into()),
+@@ -76,7 +77,7 @@
+ }
+ 
+ /// 🏷️ The en and de label of every view action, in the order of [`VIEW_ACTION_IDS`].
+-pub const VIEW_ACTION_LABELS: [(&str, &str); 49] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel"), ("Two Pages", "Doppelseiten"), ("Cover Page", "Deckblatt einzeln"), ("Presentation", "Präsentation")];
++pub const VIEW_ACTION_LABELS: [(&str, &str); 50] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel"), ("Two Pages", "Doppelseiten"), ("Cover Page", "Deckblatt einzeln"), ("Presentation", "Präsentation"), ("Select Or Mark Text", "Text auswählen oder markieren")];
+ 
+ /// 🪟 The view action definitions for the page window, with en and de labels.
+ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+@@ -86,6 +87,7 @@
+             "commit-text-edit" => vec![ActionArgDef::text("object", LocalizedLabel::native("Object", "Objekt")).min_length(1).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).min_length(0).required()],
+             "go-to-page" => vec![ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required()],
+             "set-query" => vec![ActionArgDef::text("text", LocalizedLabel::native("Query", "Suchbegriff")).min_length(0).required()],
++            "text-selection" => vec![ActionArgDef::text("text", LocalizedLabel::native("Operation", "Vorgang")).required()],
+             "toggle-layer" => vec![ActionArgDef::text("text", LocalizedLabel::native("Layer", "Ebene")).required()],
+             "go-to-target" => vec![ActionArgDef::text("object", LocalizedLabel::native("Link or bookmark", "Link oder Lesezeichen")).required()],
+             "set-placement" => vec![ActionArgDef::text("text", LocalizedLabel::native("Object kind", "Objektart")).min_length(0).required()],
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs	2026-12-23 22:09:59
+@@ -38,8 +38,10 @@
+ pub const ZOOM_MIN: f64 = 0.1;
+ pub const ZOOM_MAX: f64 = 8.0;
+ pub const ZOOM_STEPS: [f64; 11] = [0.1, 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 8.0];
++/// 🔤️ The armed tool that drags out character selections instead of picking objects.
++pub const TEXT_TOOL: &str = "select-text";
+ /// 📍️ The object kinds the next click on a page places.
+-pub const ARMED_PLACEMENTS: [&str; 15] = ["ink", "crop", "text", "rectangle", "ellipse", "line", "image", "note", "freeText", "stamp", "text-field", "checkbox-field", "radio-field", "list-field", "button-field"];
++pub const ARMED_PLACEMENTS: [&str; 16] = [TEXT_TOOL, "ink", "crop", "text", "rectangle", "ellipse", "line", "image", "note", "freeText", "stamp", "text-field", "checkbox-field", "radio-field", "list-field", "button-field"];
+ const FIT_MARGIN: f64 = 16.0;
+ const PAGE_GAP: f64 = 16.0;
+ 
+@@ -140,6 +142,7 @@
+     CloseTextEdit,
+     Nudge(i8, i8),
+     ToggleLayer(String),
++    TextSelection(String),
+     Follow(String),
+     ShowDestination { page: usize, anchor: Option<PageAnchor>, zoom: Option<f64> },
+     SetToolOption(String, String),
+@@ -195,7 +198,7 @@
+                     (next.placement, next.editing) = (String::new(), String::new());
+                 }
+             }
+-            (next.gesture, settings.crop) = (String::new(), None);
++            (next.gesture, settings.crop) = (undragged(&view.gesture), None);
+             next.tools = settings.encode();
+             next.anchor = None;
+             next.revision = refit;
+@@ -213,7 +216,7 @@
+         ViewIntent::ApplyCrop | ViewIntent::ResetCrop | ViewIntent::ApplyStamp(_) | ViewIntent::RemoveStamps => {}
+         ViewIntent::CloseTextEdit => next.editing = String::new(),
+         ViewIntent::SetReplacement(replacement) => next.replacement.clone_from(replacement),
+-        ViewIntent::Follow(_) | ViewIntent::DeleteSelection | ViewIntent::Arrange(_) | ViewIntent::ReplaceCurrentHit | ViewIntent::ReplaceEveryHit(..) | ViewIntent::EditText | ViewIntent::Nudge(..) => {}
++        ViewIntent::TextSelection(_) | ViewIntent::Follow(_) | ViewIntent::DeleteSelection | ViewIntent::Arrange(_) | ViewIntent::ReplaceCurrentHit | ViewIntent::ReplaceEveryHit(..) | ViewIntent::EditText | ViewIntent::Nudge(..) => {}
+         ViewIntent::ToggleLayer(group) => {
+             let mut toggled: Vec<&str> = view.layers.lines().filter(|held| held != group).collect();
+             if toggled.len() == view.layers.lines().count() { toggled.push(group); }
+@@ -262,9 +265,18 @@
+         }
+     }
+     if next.revision != view.revision { next.shown = None; }
++    if (view.placement == TEXT_TOOL) != (next.placement == TEXT_TOOL) { next.gesture = String::new(); }
+     next
+ }
+ 
++/// ✋️ What a change of the page layout leaves of the open gesture: a character selection is a range of the text and stays, without
++/// its drag; every other gesture is cancelled.
++fn undragged(gesture: &str) -> String {
++    let Some(mut held) = serde_json::from_str::<Value>(gesture).ok().filter(|held| held.get("selection").is_some()) else { return String::new() };
++    held["dragging"] = json!(false);
++    held.to_string()
++}
++
+ /// ✂️ The tool settings without a crop rectangle that waits to be applied.
+ pub fn without_pending_crop(tools: &str) -> String {
+     let mut settings = ToolSettings::decode(tools);
+@@ -317,7 +329,11 @@
+ pub fn scene_for_view(snapshot: &PdfSnapshot, mut layers: Vec<Value>, view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>) -> Canvas2dScene {
+     let sheet = PageSheet::of(snapshot, view);
+     let presenting = ToolSettings::decode(&view.tools).presenting;
+-    layers.insert(0, page_window_layer(snapshot, view));
++    let mut pages = page_window_layer(snapshot, view);
++    if view.placement == TEXT_TOOL {
++        pages["touchDragPans"] = json!(true);
++    }
++    layers.insert(0, pages);
+     layers.extend(overlay);
+     let [left, top, width, height] = sheet.row_bounds(view.page).unwrap_or([0.0; 4]);
+     let zoom = resolve_zoom(snapshot, view, viewport);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/📦️packages/🦀️rust/Cargo.toml	2026-12-23 10:17:43
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/📦️packages/🦀️rust/Cargo.toml	2026-12-23 22:09:59
+@@ -45,3 +45,6 @@
+ semio-ui-locale = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ serde = { workspace = true, features = ["derive"] }
+ serde_json = { workspace = true }
++
++[dev-dependencies]
++semio-s-artifact-stdio-pdf-io-export = { path = "../../../../../🚪️io/📤️export/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/📦️packages/🦀️rust/🦀️.rs	2026-12-23 11:02:46
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/📦️packages/🦀️rust/🦀️.rs	2026-12-23 22:09:59
+@@ -30,6 +30,10 @@
+ mod manipulation;
+ pub use self::manipulation::*;
+ 
++#[path = "../../../🔤️text-selection/🦀️.rs"]
++mod text_selection;
++pub use self::text_selection::*;
++
+ #[path = "../../../📋️clipboard/🦀️.rs"]
+ pub mod clipboard;
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs	2026-12-23 22:09:59
+@@ -34,6 +34,7 @@
+     pub toggle: bool,
+     pub cancelled: bool,
+     pub coarse: bool,
++    pub held: bool,
+     /// 🐾️ Every canvas position since the last move, oldest first, as a host that batches moves reports it.
+     pub trail: Vec<[f64; 2]>,
+ }
+@@ -562,6 +563,11 @@
+     }
+     let sheet = PageSheet::of(snapshot, view);
+     let gesture = Gesture::decode(&view.gesture).filter(|gesture| gesture.arranged == sheet.layout().flags());
++    if let Some(held) = TextGesture::decode(&view.gesture) {
++        let layers = selection_layers(snapshot, &sheet, &held.selection, view.page, &shown_pages(snapshot, view));
++        return (!layers.is_empty()).then(|| Value::Array(layers).to_string());
++    }
++    if view.placement == TEXT_TOOL { return None; }
+     let layers = match text_edit_layer(snapshot, &sheet, &view.editing, locale, &view.layers) {
+         Some(field) => vec![field],
+         None if view.fixed => Vec::new(),
+@@ -581,7 +587,7 @@
+ 
+ /// ⛓️ Where a primary press with the command modifier on a link leads; `None` for every other pointer input.
+ pub fn followed_link(snapshot: &PdfSnapshot, view: &ViewState, tool: &str, payload: &str) -> Result<Option<FollowTarget>, Fault> {
+-    if tool != "canvasPointerDown" || !view.placement.is_empty() { return Ok(None); }
++    if tool != "canvasPointerDown" || !view.placement.is_empty() && view.placement != TEXT_TOOL { return Ok(None); }
+     let pointer = Pointer::parse(payload)?;
+     if !pointer.toggle || pointer.button != 0.0 { return Ok(None); }
+     Ok(hit_test_layers(snapshot, &PageSheet::of(snapshot, view), pointer.x, pointer.y, &view.layers).filter(|id| link_annotation(snapshot, id).is_some()).and_then(|id| follow_target(snapshot, &id)))
+@@ -596,6 +602,10 @@
+     }
+     if let Some(step) = presentation_step(snapshot, view, tool, &pointer) {
+         return Ok(step);
++    }
++    if view.placement == TEXT_TOOL {
++        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as u64);
++        return Ok(text_pointer(snapshot, &sheet, view, tool, &pointer, now));
+     }
+     let next = |change: &dyn Fn(&mut ViewState)| {
+         let mut next = view.clone();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🔤️text-rows/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🔤️text-rows/🦀️.rs	2026-12-23 22:09:59
+@@ -0,0 +1,25 @@
++//! 🔤️ The text tool's row of the view controls: the toggle that arms it, select all, copy and the markup of the selection.
++
++use super::*;
++
++/// 🔤️ The toggle where objects can be inserted, and the selection commands while the text tool is armed; markup only where the document is edited.
++pub(super) fn text_rows(edits: bool, offers: bool, controller_id: &str, view: &ViewState, locale: Locale) -> UiAssemblyResult<Option<semio_ui_contract::BuiltNode>> {
++    let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
++    let mut children = Vec::new();
++    if edits && offers {
++        children.push(choice("pdf-view-select-text", label("Select text", "Text auswählen"), controller_id, TEXT_TOOL, &view.placement)?);
++    }
++    if view.placement == TEXT_TOOL {
++        children.push(text_button("pdf-view-select-all-text", label("Select all text", "Gesamten Text auswählen"), controller_id, "text-selection", "selectAll", false)?);
++        children.push(button("pdf-view-copy-text", label("Copy", "Kopieren"), controller_id, "copy", false)?);
++        if edits {
++            let names = [("pdf-view-highlight", label("Highlight", "Hervorheben")), ("pdf-view-underline", label("Underline", "Unterstreichen")), ("pdf-view-strike-out", label("Strike out", "Durchstreichen")), ("pdf-view-squiggly", label("Squiggly underline", "Gewellt unterstreichen"))];
++            for ((id, name), kind) in names.into_iter().zip(MARKUP_KINDS) {
++                children.push(text_button(id, name, controller_id, "text-selection", kind, false)?);
++            }
++        }
++        children.push(line("pdf-view-text-hint", label("Drag to select text. Double click takes a word, triple click a line, shift extends. Arrow keys move the caret.", "Zum Auswählen über den Text ziehen. Doppelklick wählt ein Wort, Dreifachklick eine Zeile, Umschalt erweitert. Pfeiltasten bewegen die Einfügemarke."), false)?);
++    }
++    if children.is_empty() { return Ok(None); }
++    group("pdf-view-text", label("Text", "Text"), children).map(Some)
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs	2026-12-23 22:09:59
+@@ -3,6 +3,10 @@
+ 
+ use super::*;
+ 
++#[path = "🔤️text-rows/🦀️.rs"]
++mod text_rows;
++use self::text_rows::text_rows;
++
+ //#region 🧭️ViewControls
+ #[path = "🧰️tool-rows/🦀️.rs"]
+ mod tool_rows;
+@@ -244,7 +248,7 @@
+         };
+         inserting.push(choice(id, name, controller_id, kind, &view.placement)?);
+     }
+-    let hint = if view.placement.is_empty() { "" } else { label("Click on a page to place it. Escape cancels. The actions form takes exact values.", "Zum Platzieren auf eine Seite klicken. Escape bricht ab. Das Aktionsformular nimmt genaue Werte an.") };
++    let hint = if view.placement.is_empty() || view.placement == TEXT_TOOL { "" } else { label("Click on a page to place it. Escape cancels. The actions form takes exact values.", "Zum Platzieren auf eine Seite klicken. Escape bricht ab. Das Aktionsformular nimmt genaue Werte an.") };
+     if !placements.is_empty() {
+         inserting.push(line("pdf-view-placement", hint, true)?);
+     }
+@@ -256,6 +260,7 @@
+     if replaces && !placements.is_empty() {
+         rows.extend(tool_rows(controller_id, view, stamped, locale)?);
+     }
++    rows.extend(text_rows(replaces, !placements.is_empty(), controller_id, view, locale)?);
+     for row in rows {
+         column = column.try_child(row).map_err(|_| controls_error("pdf.view.row"))?;
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs	2026-12-23 22:09:59
+@@ -19,6 +19,7 @@
+     "set-replacement",
+     "replace-current-hit",
+     "replace-every-hit", "replace-every-hit-hidden",
++    "text-selection",
+     "presence-pointer",
+     "presence-pointer-leave",
+     "presence-caret",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs	2026-12-23 22:09:59
+@@ -101,7 +101,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -414,7 +414,7 @@
+         }
+     },
+     host_tools: ["insert-image", "replace-image", "apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: image_import::native_work,
+     contract: semio_plugin::ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, NATIVE_STEP_UNITS, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500),
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs	2026-12-23 22:09:59
+@@ -81,7 +81,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -313,7 +313,7 @@
+         }
+     },
+     host_tools: ["apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: semio_s_artifact_stdio_pdf_view_lane::bounded_view_work,
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🔭️reader/🦀️.rs	2026-12-23 22:09:59
+@@ -16,7 +16,7 @@
+ pub const READER_MAXIMUM_RAW_BYTES: usize = 65_536;
+ 
+ /// 📇️ Every verb a read-only PDF host answers.
+-pub const READER_TOOL_IDS: &[&str] = &["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "show-page-range", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", "go-to-target", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "attachment"];
++pub const READER_TOOL_IDS: &[&str] = &["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "show-page-range", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", "go-to-target", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "attachment", "text-selection", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far"];
+ 
+ const PUBLICATION: &[semio_plugin::ArtifactToolPublicationContract] = &{
+     let mut contracts = [semio_plugin::ArtifactToolPublicationContract { tool_id: "", lanes: &[semio_plugin::ArtifactToolPublicationLane::Transient] }; READER_TOOL_IDS.len()];
+@@ -75,8 +75,14 @@
+             let effects = page::navigation_edit(snapshot, action, &command.payload).transpose()?.map(|emit| emit.effects).unwrap_or_default();
+             return Ok((None, effects));
+         }
+-        "canvasPointerDown" => return Ok(followed(page::followed_link(snapshot, current, action, &command.payload)?)),
+-        "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => return Ok((None, Vec::new())),
++        "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => {
++            if let Some(target) = page::followed_link(snapshot, current, action, &command.payload)? {
++                return Ok(followed(Some(target)));
++            }
++            let reading = ViewState { placement: page::TEXT_TOOL.into(), ..current.clone() };
++            let step = page::pointer_step(snapshot, &[], &reading, action, &command.payload)?;
++            return Ok((step.view.map(|next| ViewState { placement: current.placement.clone(), ..next }), step.effects));
++        }
+         "go-to-target" => return Ok(followed(value["object"].as_str().and_then(|key| page::follow_target(snapshot, key)))),
+         _ => {}
+     }
+@@ -86,6 +92,16 @@
+     if continuation && current.query != value["text"].as_str().unwrap_or("") {
+         return Ok((None, Vec::new()));
+     }
++    if let ViewIntent::Nudge(across, down) = intent {
++        let (next, effects) = page::keyboard_selection(snapshot, &page::PageSheet::of(snapshot, current), current, across, down);
++        return Ok((Some(next), effects));
++    }
++    if matches!(&intent, ViewIntent::TextSelection(operation) if operation == "selectAll") {
++        let selection = page::TextSelection::all(snapshot, &current.layers);
++        let effect = page::selection_effect(&selection);
++        let gesture = page::TextGesture { selection, ..Default::default() }.encode();
++        return Ok((Some(ViewState { gesture, ..current.clone() }), vec![effect]));
++    }
+     let hits = if matches!(intent, ViewIntent::NextHit | ViewIntent::PreviousHit) {
+         with_document_index(snapshot, &page::PageSheet::of(snapshot, current), revision, &current.layers, |index| {
+             index.advance(snapshot, &current.query, current.match_case, usize::MAX);
+@@ -227,17 +243,20 @@
+ }
+ 
+ /// 🖼️ The bodies of a read-only PDF host: the shared page painter, controls, thumbnails, text layer, outline, layers and attachments without any edit; `None` for any other body.
+-pub fn render_reader_body(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> semio_plugin::UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+-    let view = transient.map(view_state).unwrap_or_default();
++pub fn render_reader_body(body_key: &str, snapshot: &PdfSnapshot, revision: &dyn Fn() -> semio_plugin::UiAssemblyResult<semio_plugin::UiPublicationRevision>, controller: &str, transient: Option<&PdfViewTransient>, view_model: &semio_plugin::ViewModel, locale: Locale, interaction: Option<&semio_plugin::app::InteractionView<'_>>) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
++    let held = PdfViewTransient { placement: page::TEXT_TOOL.into(), ..transient.cloned().unwrap_or_default() };
++    let transient = Some(&held);
++    let text = interaction.map_or(&[][..], |interaction| interaction.selection(page::TEXT_DOMAIN).ids.as_slice());
++    let view = page::reconciled_view(snapshot, &view_state(&held), text);
+     let windows = semio_plugin::TreeWindows::for_body(view_model, body_key);
+     let built = match body_key {
+-        page::BODY_KEY => return crate::work::render_page_body_peers(body_key, snapshot, revision, controller, None, transient, view_model, locale, page::render_view_hosted, &|_| Vec::new()),
++        page::BODY_KEY => return crate::work::render_page_body_peers(body_key, snapshot, revision, controller, interaction, transient, view_model, locale, page::render_view_hosted, &|_| Vec::new()),
+         page::VIEW_CONTROLS_BODY_KEY => {
+             let search = (!view.query.is_empty()).then(|| with_document_index(snapshot, &page::PageSheet::of(snapshot, &view), revision().ok().map(|revision| revision.0), &view.layers, |index| index.results(snapshot, &view.query, view.match_case).0));
+             page::render_view_controls_of(false, controller, &view, snapshot.pages.len(), page::resolve_zoom(snapshot, &view, NOMINAL_VIEWPORT), search, &[], 0, locale)
+         }
+         page::THUMBNAILS_BODY_KEY => page::render_thumbnail_strip_reader(snapshot, &windows, controller, locale, &mut page::page_pictures(snapshot, &page::PageSheet::of(snapshot, &view), &view.layers)),
+-        page::TEXT_LAYER_BODY_KEY => page::render_text_layer(snapshot, controller, view.page, None, &view.layers, locale),
++        page::TEXT_LAYER_BODY_KEY => page::render_text_layer_reporting(snapshot, controller, view.page, None, &view.layers, locale, page::selection_report(snapshot, &page::PageSheet::of(snapshot, &view), &view, locale)),
+         page::OUTLINE_BODY_KEY => page::render_outline(snapshot, &windows, controller, view.page, false, locale),
+         page::LAYERS_BODY_KEY => page::render_layers(snapshot, &windows, controller, &view.layers, false, locale),
+         page::ATTACHMENTS_BODY_KEY => page::render_attachments(snapshot, &windows, controller, false, locale),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs	2026-12-23 22:09:58
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs	2026-12-23 22:09:59
+@@ -167,6 +167,27 @@
+             }
+             let forwarded = |effects| -> Result<ArtifactCommandWorkStep<EditorApp<E>>, Fault> { Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: semio_plugin::kernel::UiDirtyScope::None, effects, ..Default::default() })) };
+             let selected = input.interaction.selection.get(page::OBJECT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
++            if current.placement == page::TEXT_TOOL {
++                if let ViewIntent::Nudge(across, down) = intent {
++                    let (next, effects) = page::keyboard_selection(&page_model, &sheet, &current, across, down);
++                    return Ok(published(next, effects));
++                }
++                if matches!(intent, ViewIntent::DeleteSelection | ViewIntent::Arrange(_) | ViewIntent::EditText) {
++                    return forwarded(Vec::new());
++                }
++            }
++            if let ViewIntent::TextSelection(operation) = &intent {
++                let ids = input.interaction.selection.get(page::TEXT_DOMAIN).map_or(&[][..], |selection| selection.ids.as_slice());
++                if operation == "selectAll" {
++                    let selection = page::TextSelection::all(&page_model, &current.layers);
++                    let effect = page::selection_effect(&selection);
++                    let gesture = page::TextGesture { selection, ..Default::default() }.encode();
++                    return Ok(published(ViewState { gesture, ..current.clone() }, vec![effect]));
++                }
++                let held = page::TextGesture::decode(&page::reconciled_view(&page_model, &current, ids).gesture);
++                let calls = held.map(|held| page::markup_calls(&page_model, &sheet, &held.selection, operation)).unwrap_or_default();
++                return forwarded(calls.into_iter().map(|args| window_action(PAGE_EDIT_REQUEST, page::WINDOW_KIND_ID, "create-annotation", args)).collect());
++            }
+             if let Some((next, effects)) = tool_intent(&page_model, &current, &intent) {
+                 let emit = Emit { effects, ..Default::default() };
+                 return Ok(match next {
+@@ -242,6 +263,7 @@
+             if reported && next == current {
+                 return forwarded(Vec::new());
+             }
++            effects.extend(page::text_tool_effects(&current, &next));
+             let turned = next.page != current.page || next.mode != current.mode;
+             let pending = progress.is_some_and(|progress| !progress.complete());
+             let ui_scope = if reported || continuation && pending {
+@@ -323,6 +345,15 @@
+     })
+ }
+ 
++/// 🔤️ Publishes the view a text selection step leaves and repaints the canvas overlay and the text layer.
++fn published<E>(view: ViewState, effects: Vec<semio_plugin::Effect>) -> ArtifactCommandWorkStep<EditorApp<E>>
++where
++    E: ArtifactEditor<Transient = PdfViewTransient, TransientMutation = PdfViewTransientMutation>,
++{
++    let ui_scope = semio_plugin::kernel::UiDirtyScope::Partial { window_bodies: vec![page::BODY_KEY.into(), page::TEXT_LAYER_BODY_KEY.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false };
++    ArtifactCommandWorkStep::CompleteWithEphemeral { emit: Emit { ui_scope, effects, ..Default::default() }, ephemeral: EphemeralEmit { transient: vec![PdfViewTransientMutation::SetView(set_view(&view))], ..Default::default() } }
++}
++
+ /// 🧭️ The view and host effects following `target` leads to: a page is shown at its position, an address is opened by the host.
+ pub fn followed(snapshot: &PdfSnapshot, view: &ViewState, target: page::FollowTarget) -> (Option<ViewState>, Vec<semio_plugin::Effect>) {
+     match target {
+@@ -525,7 +556,9 @@
+     let peers = || interaction.map_or_else(PeerBoard::default, |interaction| PeerBoard::of_samples(samples(interaction)));
+     let built = match body_key {
+         page::BODY_KEY => {
+-            let view = transient.map(view_state).unwrap_or_default();
++            let text = interaction.map_or(&[][..], |interaction| interaction.selection(page::TEXT_DOMAIN).ids.as_slice());
++            let view = page::reconciled_view(snapshot, &transient.map(view_state).unwrap_or_default(), text);
++            let framed = if view.placement == page::TEXT_TOOL { &[][..] } else { selected };
+             let overlay = peers().overlay(0, view.page as u32);
+             let layers = with_document_index(snapshot, &page::PageSheet::of(snapshot, &view), revision().ok().map(|revision| revision.0), &view.layers, |index| {
+                 let hits = if view.query.is_empty() { Vec::new() } else { index.results(snapshot, &view.query, view.match_case).1.to_vec() };
+@@ -534,7 +567,7 @@
+                 layers.extend(page::peer_overlay_layers(index, snapshot, &overlay));
+                 layers
+             });
+-            main(snapshot, selected, &view, NOMINAL_VIEWPORT, layers, view_model, locale)
++            main(snapshot, framed, &view, NOMINAL_VIEWPORT, layers, view_model, locale)
+         }
+         page::VIEW_CONTROLS_BODY_KEY => return Some(render_view_body(snapshot, revision, controller, transient, true, &page::PLACEMENT_KINDS, locale)),
+         page::THUMBNAILS_BODY_KEY => {
+@@ -544,7 +577,9 @@
+         page::TEXT_LAYER_BODY_KEY => {
+             let hovered = interaction.and_then(|interaction| interaction.hover(page::OBJECT_DOMAIN, "pointer").ids.first().map(String::as_str));
+             let view = transient.map(view_state).unwrap_or_default();
+-            page::render_text_layer(snapshot, controller, view.page, hovered, &view.layers, locale)
++            let text = interaction.map_or(&[][..], |interaction| interaction.selection(page::TEXT_DOMAIN).ids.as_slice());
++            let view = page::reconciled_view(snapshot, &view, text);
++            page::render_text_layer_reporting(snapshot, controller, view.page, hovered, &view.layers, locale, page::selection_report(snapshot, &page::PageSheet::of(snapshot, &view), &view, locale))
+         }
+         page::COMMENTS_BODY_KEY => page::render_comments(snapshot, controller, transient.map_or(0, |transient| view_state(transient).page), locale),
+         page::OUTLINE_BODY_KEY => page::render_outline(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, transient.map_or(0, |transient| view_state(transient).page), true, locale),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🦀️.rs	2026-12-23 08:45:03
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/👁️viewer/🦀️.rs	2026-12-23 22:09:59
+@@ -85,6 +85,14 @@
+         semio_s_artifact_stdio_pdf_view_lane::build_reader_tool_job::<Self>(request, output, cx)
+     }
+ 
++    fn clipboard_media_type() -> Option<semio_plugin::MediaType> {
++        Some(page::clipboard::media_type())
++    }
++
++    fn copy_fragment(doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, interaction: &semio_plugin::app::InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
++        page::clipboard::copy_text_selection(doc.snapshot, &interaction.selection(page::TEXT_DOMAIN).ids, CONTROLLER).unwrap_or(Err(semio_plugin::kernel::ClipboardError::EmptySelection))
++    }
++
+     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+         page::pdf_fault_notices()
+     }
+@@ -110,7 +118,7 @@
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<ComponentTree> {
+-        body(body_key, doc, None, view_state)
++        body(body_key, doc, None, view_state, None)
+     }
+ 
+     fn render_with_request_context(
+@@ -120,15 +128,15 @@
+         _cfg: &ConfigView<'_, Self::Config>,
+         view_state: &semio_plugin::ViewModel,
+         transient: &semio_plugin::TransientView<'_, Self::Transient>,
+-        _interaction: &semio_plugin::app::InteractionView<'_>,
++        interaction: &semio_plugin::app::InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<ComponentTree> {
+-        body(body_key, doc, Some(transient.snapshot), view_state).map(Some).map_err(Into::into)
++        body(body_key, doc, Some(transient.snapshot), view_state, Some(interaction)).map(Some).map_err(Into::into)
+     }
+ }
+ 
+-fn body(body_key: &str, doc: &ArtifactView<'_, PdfSnapshot>, transient: Option<&PdfViewTransient>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<ComponentTree> {
+-    semio_s_artifact_stdio_pdf_view_lane::render_reader_body(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), CONTROLLER, transient, view_state, view_state.locale)
++fn body(body_key: &str, doc: &ArtifactView<'_, PdfSnapshot>, transient: Option<&PdfViewTransient>, view_state: &semio_plugin::ViewModel, interaction: Option<&semio_plugin::app::InteractionView<'_>>) -> semio_plugin::UiAssemblyResult<ComponentTree> {
++    semio_s_artifact_stdio_pdf_view_lane::render_reader_body(body_key, doc.snapshot, &|| semio_s_artifact_stdio_contract::window_kit_artifact_publication_revision(doc), CONTROLLER, transient, view_state, view_state.locale, interaction)
+         .unwrap_or_else(|| semio_plugin::built_text_to_component_tree(main::pdf_viewer_labels(view_state.locale).unknown_body.fill(&[("body", body_key)])))
+ }
+ //#endregion 🔖️Viewer
+@@ -151,6 +159,7 @@
+     let builder = builder.default_layout(view::layout()).named_layout(view::tablet_layout());
+     let mut definition = builder.build_definition();
+     page::install_object_interaction(&mut definition);
++    page::select_text_by_default(&mut definition);
+     definition
+ }
+ //#endregion 🔖️Manifest
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts	2026-12-23 21:39:29
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts	2026-12-23 22:09:59
+@@ -281,6 +281,9 @@
+   elementSuite("📐️Canvas2dHost", "🧲️local-drag", "ts"),
+   elementSuite("📐️Canvas2dHost", "🎯️local-select", "ts"),
+   elementSuite("📐️Canvas2dHost", "🖱️gesture-sample-lane"),
++  elementSuite("📐️Canvas2dHost", "👆️touch-claim"),
++  elementSuite("📐️Canvas2dHost", "☝️session-touch"),
++  elementSuite("🛠️ShellHelpers", "🖐️clipboard-gesture"),
+   elementSuite("📐️Canvas2dHost", "🖊️path"),
+   elementSuite("📐️Canvas2dHost", "🎨️paint"),
+   elementSuite("📐️Canvas2dHost", "🧪️path-paint"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛎️frame-actions/📦️packages/🦀️rust/Cargo.toml	2026-12-20 09:39:41
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🛎️frame-actions/📦️packages/🦀️rust/Cargo.toml	2026-12-23 22:09:59
+@@ -31,6 +31,7 @@
+ semio-renderer-wgpu-engine-text = { path = "../../../✍️engine-text/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-host-base = { path = "../../../🏛️host-base/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-host-plumbing = { path = "../../../🔧️host-plumbing/📦️packages/🦀️rust" }
++semio-renderer-wgpu-scene-render = { path = "../../../🪞️scene-render/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-scene-feeds = { path = "../../../📰️scene-feeds/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-scene-text-vfs = { path = "../../../📁️scene-text-vfs/📦️packages/🦀️rust" }
+ semio-renderer-wgpu-shell-input = { path = "../../../🕹️shell-input/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs	2026-12-23 21:48:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧊️renderer/🛎️frame-actions/🎮️interaction-state/🦀️.rs	2026-12-23 22:09:59
+@@ -60,6 +60,9 @@
+     /// ⏱️ The frame's clock for the touch lane: a finger held still past the long-press deadline becomes its additive press and asks the plugin for its long press without waiting for the next contact event. The gestures are queued on the settle lane (the frame cannot await), which drains them on the same frame.
+     pub fn poll_world_touch(&mut self) {
+         self.poll_text_touch();
++        if let Err(fault) = semio_renderer_wgpu_scene_render::canvas_touch_due_into(app_now_ms(), &mut self.input) {
++            self.input.record_action_fault(fault);
++        }
+         if semio_renderer_wgpu_ui_engine::scene_interaction::ink_take_due_deadline(app_now_ms()) {
+             self.shell.settle.owe_settle();
+         }
+@@ -83,7 +86,7 @@
+ 
+     /// ⏰️ The wake-up deadline of the shell on the monotonic clock: `chrome` (the chrome and tutorial deadline) or the moment a held finger turns into a long press, whichever is earlier, so an idle app wakes exactly when the menu is due and never polls.
+     pub fn wake_deadline(chrome: Option<f64>, monotonic_now_seconds: f64, wall_now_ms: f64) -> Option<f64> {
+-        let touch_ms = [world_touch::next_deadline_ms(), text_touch::next_deadline_ms(), semio_renderer_wgpu_ui_engine::scene_interaction::ink_next_deadline_ms()].into_iter().flatten().min_by(f64::total_cmp);
++        let touch_ms = [world_touch::next_deadline_ms(), text_touch::next_deadline_ms(), semio_renderer_wgpu_scene_render::canvas_touch_next_deadline_ms(), semio_renderer_wgpu_ui_engine::scene_interaction::ink_next_deadline_ms()].into_iter().flatten().min_by(f64::total_cmp);
+         world_touch::merge_wake(chrome, monotonic_now_seconds, wall_now_ms, touch_ms)
+     }
+ 
+@@ -377,6 +380,9 @@
+ 
+     pub async fn handle_pointer_button(&mut self, pointer: ui_render::PointerInfo, x: f32, y: f32, down: bool, button: i16, modifiers: PointerModifiers) {
+         use semio_ui_declaration::ui::SurfaceKind;
++        if down {
++            semio_renderer_wgpu_scene_render::note_canvas_touch_pointer(pointer.id, pointer.kind == ui_render::PointerKind::Touch, app_now_ms());
++        }
+         self.last_pointer_x = x;
+         self.last_pointer_y = y;
+         self.pointer_down = down;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/☝️canvas-touch/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/☝️canvas-touch/🦀️.rs	2026-12-23 22:09:59
+@@ -0,0 +1,103 @@
++//! ☝️ One-finger touches a canvas does not claim at once: the finger pans, a held finger becomes the guest's press and a tap reaches
++//! the guest on release, by the shared rule `touch_claim_step`.
++
++use super::*;
++use semio_renderer_wgpu_canvas2d_host::{touch_claim_rule, touch_claim_step, PointerClass, TouchClaimEvent, TouchClaimRule, TouchPress, TouchVerdict, TOUCH_HOLD_MS};
++
++//#region ☝️CanvasTouch
++#[derive(Clone)]
++struct CanvasTouch {
++    gesture: CanvasGesture,
++    press: TouchPress,
++    modifiers: SceneModifiers,
++}
++
++thread_local! {
++    static CONTACT: std::cell::Cell<Option<(ui_render::PointerId, f64)>> = const { std::cell::Cell::new(None) };
++    static TOUCHES: std::cell::RefCell<Vec<CanvasTouch>> = const { std::cell::RefCell::new(Vec::new()) };
++}
++
++/// 👆️ The shell names the kind of the pointer whose press it is about to route, and the time of the press.
++pub fn note_canvas_touch_pointer(pointer_id: ui_render::PointerId, touch: bool, now_ms: f64) {
++    CONTACT.with(|contact| contact.set(touch.then_some((pointer_id, now_ms))));
++}
++
++fn take(pointer_id: ui_render::PointerId) -> Option<CanvasTouch> {
++    TOUCHES.with(|touches| {
++        let mut touches = touches.borrow_mut();
++        touches.iter().position(|touch| touch.gesture.pointer_id == pointer_id).map(|at| touches.remove(at))
++    })
++}
++
++fn admit(gesture: CanvasGesture) {
++    CANVAS_GESTURE.with(|cell| {
++        let admitted = cell.borrow_mut().insert(gesture);
++        debug_assert!(admitted);
++    });
++}
++
++fn claim(touch: CanvasTouch, held: bool, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    let CanvasTouch { gesture, modifiers, .. } = touch;
++    let wire = CanvasPointerWire::new(gesture.rect, &gesture.viewport, gesture.last_x, gesture.last_y).button(0, modifiers).touched(held);
++    let bytes = canvas_pointer_action_address_bytes(&gesture.controller_id, &gesture.surface_id, "canvasPointerDown")?;
++    let mut batch = input.reserve_actions(1, bytes)?;
++    write_canvas_pointer_action_address(&mut batch, &gesture.controller_id, &gesture.surface_id, "canvasPointerDown", &wire)?;
++    batch.publish_with(|| admit(gesture))
++}
++
++/// ✋️ Holds back the press of a finger on a surface that declares `touchDragPans`; `true` while the finger is undecided.
++pub(super) fn hold_back(scene: &UiComponentSceneNode, gesture: CanvasGesture, modifiers: SceneModifiers) -> bool {
++    let Some((_, now_ms)) = CONTACT.with(std::cell::Cell::get).filter(|(pointer_id, _)| *pointer_id == gesture.pointer_id) else { return false };
++    let Some(canvas) = scene.canvas_2d.as_ref() else { return false };
++    let declared = touch_claim_rule(&canvas.folded_layers_json());
++    let (x, y) = (f64::from(gesture.last_x), f64::from(gesture.last_y));
++    let (world_x, world_y) = gesture.viewport.screen_to_world(gesture.last_x, gesture.last_y, gesture.rect);
++    let zoom = f64::from(gesture.viewport.zoom);
++    let handles = declared.handles.iter().map(|[left, top]| [x + (left - f64::from(world_x)) * zoom, y + (top - f64::from(world_y)) * zoom]).collect();
++    let rule = TouchClaimRule { handles, ..declared };
++    let (press, _) = touch_claim_step(&rule, None, TouchClaimEvent::Down { x, y, pointer_type: PointerClass::Touch, at: now_ms });
++    let Some(press) = press else { return false };
++    TOUCHES.with(|touches| touches.borrow_mut().push(CanvasTouch { gesture, press, modifiers }));
++    true
++}
++
++/// 🤚️ A move of an undecided finger: `Some(true)` while it rests, `None` once it pans (the pan gesture is then open) or is unknown.
++pub(super) fn moved(pointer_id: ui_render::PointerId, x: f32, y: f32) -> Option<bool> {
++    let touch = take(pointer_id)?;
++    let (press, verdict) = touch_claim_step(&TouchClaimRule::default(), Some(touch.press), TouchClaimEvent::Move { x: f64::from(x), y: f64::from(y) });
++    if verdict == TouchVerdict::Pan {
++        admit(CanvasGesture { kind: CanvasGestureKind::Pan, ..touch.gesture });
++        return None;
++    }
++    let press = press?;
++    TOUCHES.with(|touches| touches.borrow_mut().push(CanvasTouch { press, ..touch }));
++    Some(true)
++}
++
++/// 👆️ The release of an undecided finger is a tap: its press reaches the guest first, then the release takes the usual path.
++pub(super) fn tapped(pointer_id: ui_render::PointerId, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    match take(pointer_id) {
++        Some(touch) => claim(touch, false, input),
++        None => Ok(()),
++    }
++}
++
++/// 🧹️ Drops the undecided finger of `pointer_id`, or all of them.
++pub(super) fn drop_touches(pointer_id: Option<ui_render::PointerId>) {
++    TOUCHES.with(|touches| touches.borrow_mut().retain(|touch| pointer_id.is_some_and(|id| id != touch.gesture.pointer_id)));
++}
++
++/// ⏳️ When the earliest resting finger becomes a held press.
++pub fn canvas_touch_next_deadline_ms() -> Option<f64> {
++    TOUCHES.with(|touches| touches.borrow().iter().map(|touch| touch.press.at + TOUCH_HOLD_MS).min_by(f64::total_cmp))
++}
++
++/// ⏰️ Hands every finger that rested long enough to the guest as a held press.
++pub fn canvas_touch_due_into(now_ms: f64, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<(), semio_ui_action::BoundedActionFault> {
++    let due: Vec<ui_render::PointerId> = TOUCHES.with(|touches| touches.borrow().iter().filter(|touch| now_ms - touch.press.at >= TOUCH_HOLD_MS).map(|touch| touch.gesture.pointer_id).collect());
++    for touch in due.into_iter().filter_map(take) {
++        claim(touch, true, input)?;
++    }
++    Ok(())
++}
++//#endregion ☝️CanvasTouch
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs	2026-12-23 03:21:39
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/⌨️scene-input/🦀️.rs	2026-12-23 22:09:59
+@@ -2,6 +2,10 @@
+ 
+ use super::*;
+ 
++#[path = "☝️canvas-touch/🦀️.rs"]
++mod canvas_touch;
++pub use self::canvas_touch::{canvas_touch_due_into, canvas_touch_next_deadline_ms, note_canvas_touch_pointer};
++
+ /// 🖱️ ONE canvas-2d pointer sample in the shape `📐️Canvas2dHost`'s gesture lane publishes it
+ /// (`🧱️elements/📐️Canvas2dHost/🟦️.tsx:426-446`): `x`/`y` are SCREEN-LOGICAL pixels inside the surface
+ /// rect and `width`/`height` its logical size, because every plugin reader converts them itself —
+@@ -21,14 +25,21 @@
+     pub(crate) modifiers: SceneModifiers,
+     cancelled: Option<bool>,
+     sampled: bool,
++    touch: bool,
++    held: bool,
+ }
+ 
+ impl CanvasPointerWire {
+     pub(crate) fn new(inner: Rect, viewport: &Viewport, x: f32, y: f32) -> Self {
+         let (world_x, world_y) = viewport.screen_to_world(x, y, inner);
+-        Self { screen_x: x - inner.x, screen_y: y - inner.y, world_x, world_y, zoom: viewport.zoom, width: inner.w, height: inner.h, button: None, modifiers: SceneModifiers::default(), cancelled: None, sampled: false }
++        Self { screen_x: x - inner.x, screen_y: y - inner.y, world_x, world_y, zoom: viewport.zoom, width: inner.w, height: inner.h, button: None, modifiers: SceneModifiers::default(), cancelled: None, sampled: false, touch: false, held: false }
+     }
+ 
++    fn touched(mut self, held: bool) -> Self {
++        (self.touch, self.held) = (true, held);
++        self
++    }
++
+     pub(crate) fn button(mut self, button: i16, modifiers: SceneModifiers) -> Self {
+         self.button = Some(button);
+         self.modifiers = modifiers;
+@@ -48,7 +59,7 @@
+     }
+ }
+ 
+-const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "extend", "worldX", "worldY", "zoom", "button", "cancelled", "samples", "worldSamples"];
++const CANVAS_POINTER_WIRE_KEYS: &[&str] = &["pointerType", "touch", "held", "surfaceId", "x", "y", "width", "height", "shift", "ctrl", "meta", "alt", "extend", "worldX", "worldY", "zoom", "button", "cancelled", "samples", "worldSamples"];
+ 
+ fn canvas_pointer_action_bytes(scene: &UiComponentSceneNode, action: &str) -> Result<usize, semio_ui_action::BoundedActionFault> {
+     canvas_pointer_action_address_bytes(&scene.controller_id, &scene.surface_id, action)
+@@ -87,6 +98,12 @@
+         if let Some(cancelled) = wire.cancelled {
+             builder.boolean(Some("cancelled"), cancelled)?;
+         }
++        if wire.touch {
++            builder.string(Some("pointerType"), "touch")?;
++        }
++        if wire.held {
++            builder.boolean(Some("held"), true)?;
++        }
+         if wire.sampled {
+             builder.begin_array(Some("samples"))?;
+             builder.begin_array(None)?;
+@@ -159,6 +176,7 @@
+ }
+ 
+ fn cancel_canvas_pointer_gesture_into(pointer_id: Option<ui_render::PointerId>, input: &mut semio_ui_wgpu_input::InputState<ActionDescriptor>) -> Result<bool, semio_ui_action::BoundedActionFault> {
++    canvas_touch::drop_touches(pointer_id);
+     if semio_renderer_wgpu_canvas2d_host::cancel_into(pointer_id, "captureLost", input)? {
+         return Ok(true);
+     }
+@@ -339,6 +357,9 @@
+     if let Some(handled) = semio_renderer_wgpu_canvas2d_host::pointer_move_into(scene, inner, pointer_id, window_id, document_generation, x, y, canvas_camera(&scene.host_id), input)? {
+         return Ok(handled);
+     }
++    if canvas_touch::moved(pointer_id, x, y).is_some() {
++        return Ok(true);
++    }
+     let active = CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer_id).filter(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)).cloned());
+     let down = active.is_some();
+     if !inner.contains(x, y) {
+@@ -418,6 +439,15 @@
+     }
+     if down && !CANVAS_GESTURE.with(|cell| cell.borrow().has_capacity_for(pointer_id)) {
+         return Err(semio_ui_action::BoundedActionFault::ItemCredits);
++    }
++    if down && button == 0 {
++        let (viewport, _) = canvas_state_snapshot(&scene.host_id);
++        let gesture = CanvasGesture { pointer_id, kind: CanvasGestureKind::Document, window_id: window_id.to_string(), document_generation, host_id: scene.host_id.clone(), surface_id: scene.surface_id.clone(), controller_id: scene.controller_id.clone(), rect: inner, viewport, last_x: x, last_y: y, button, cancellation_requested: false };
++        if canvas_touch::hold_back(scene, gesture, modifiers.clone()) {
++            return Ok(true);
++        }
++    } else if !down {
++        canvas_touch::tapped(pointer_id, input)?;
+     }
+     let active = CANVAS_GESTURE.with(|cell| cell.borrow().get(pointer_id).filter(|active| canvas_gesture_matches(active, pointer_id, window_id, &scene.host_id, document_generation)).cloned());
+     if !down && active.is_none() {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-23 21:48:42
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🎞️Scenes/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-23 22:09:59
+@@ -17,7 +17,7 @@
+ // 🏛️ end generated facade (lifts)
+ 
+ // 🏛️ generated facade: names of the carved crate that code outside it names (scene-render)
+-pub use semio_renderer_wgpu_scene_render::{CANVAS_CATALOGUE_DRAG_MIME, SceneContextMenuTarget, cancel_canvas_catalogue_drag, cancel_canvas_interactions, cancel_canvas_pointer_gesture, cancel_canvas_pointer_gesture_for, cancel_scene_list_transfer, cancel_scene_list_transfer_for_pointer, cancel_scene_list_transfer_for_window, canvas_catalogue_drag_over_into, canvas_catalogue_drop_into, canvas_pointer_button_into, canvas_pointer_move_into, canvas_pointer_terminal_step, canvas_state_snapshot, canvas_wheel_into, context_menu_surface_kind_id, debug_log, passive_scene_pointer_button, passive_scene_pointer_move, passive_scene_wheel, render_component_scene_step, request_canvas_pointer_gesture_cancel_for_window, request_stale_canvas_authority_cancel, retire_canvas_window_step, scene_context_menu_target, scene_double_click_action, scene_has_bespoke_pointer_dispatch, scene_list_hit};
++pub use semio_renderer_wgpu_scene_render::{CANVAS_CATALOGUE_DRAG_MIME, SceneContextMenuTarget, cancel_canvas_catalogue_drag, cancel_canvas_interactions, cancel_canvas_pointer_gesture, cancel_canvas_pointer_gesture_for, cancel_scene_list_transfer, cancel_scene_list_transfer_for_pointer, cancel_scene_list_transfer_for_window, canvas_catalogue_drag_over_into, canvas_catalogue_drop_into, canvas_pointer_button_into, canvas_pointer_move_into, canvas_pointer_terminal_step, canvas_state_snapshot, canvas_touch_due_into, canvas_touch_next_deadline_ms, canvas_wheel_into, note_canvas_touch_pointer, context_menu_surface_kind_id, debug_log, passive_scene_pointer_button, passive_scene_pointer_move, passive_scene_wheel, render_component_scene_step, request_canvas_pointer_gesture_cancel_for_window, request_stale_canvas_authority_cancel, retire_canvas_window_step, scene_context_menu_target, scene_double_click_action, scene_has_bespoke_pointer_dispatch, scene_list_hit};
+ // 🏛️ end generated facade (scene-render)
+ 
+ // 🏛️ generated facade: names of the carved crate that code outside it names (scene-state)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts	2026-12-22 04:52:46
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🟦️.ts	2026-12-23 22:09:59
+@@ -82,7 +82,7 @@
+   historySilentRefusalOfOutputV1,
+   frameworkLayoutDeclaredInstances
+ } from "../../🛠️ShellHelpers/🛣️route-and-chrome/🟦️.tsx";
+-import { captureClipboardWindowMount, isWorkspaceClipboardAction } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
++import { captureClipboardWindowMount, isWorkspaceClipboardAction, reserveSystemClipboardWrite } from "../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
+ import { shellLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { uiIntentToActionDescriptor } from "../../🗣️Interpreter/🎬️intent-descriptor/🟦️.ts";
+ // #endregion 🔌️Adapters
+@@ -158,6 +158,7 @@
+         if (/action-owner-mismatch|owner retired|ambiguous document owner/u.test(text)) return { reason: "owner-mismatch", detail: text, diagnostic, draftDisposition };
+         return { reason: "dispatch-failed", detail: text, diagnostic, draftDisposition };
+       };
++      let releaseClipboardWrite: (() => void) | undefined;
+       try {
+         const clipboardVerb = requested.commandAddress?.commandId ?? requested.action;
+         const earlyTarget = session && (clipboardVerb === "copy" || clipboardVerb === "cut" || clipboardVerb === "paste") ? resolveDispatchTarget({ hostMode, panel, loadedPlugins, activeWindowIdRef, spawnedIdsRef, contributorInstancesRef: core.contributorInstancesRef, session, action: requested }).targetSession : undefined;
+@@ -166,12 +167,14 @@
+         const workspaceClipboard = isWorkspaceClipboardAction(addressed, owner);
+         const clipboardWindowIsCurrent = workspaceClipboard ? captureClipboardWindowMount(() => core.mountedWindowOwnersRef.current, entry.provenance.windowId) : undefined;
+         const actionOrigin: ShellDialogOriginV1 | undefined = submittedOrigin ?? (workspaceClipboard && session ? captureDialogOrigin(session) ?? undefined : undefined);
++        if (workspaceClipboard && addressed.action !== "paste" && entry.provenance.origin === "user") releaseClipboardWrite = reserveSystemClipboardWrite();
+         return await clipboardQueue.run(addressed, () => runShellInput({ clipboardFragmentRef, primaryPluginId, dispatch, reloadPlugin, uninstallPlugin, session, hubIdentityGateRef, showTransientNoticeRef, uiLocaleRef, hubIdentitySettleRef, spawnedIdsRef, panel, loadedPlugins, extraWindowInstancesRef, captureDialogOrigin, isCurrentDialogOrigin, captureEffectOwner, startTutorialRef, toggleTutorialRecordingRef, tutorialPlayingRef, tutorialDrivenRef, tutorialRecordingRef, tutorialRecorderRef, completeIntroductionInteraction, activeWindowIdRef, activeUtilityByWindowIdRef, writeUtilityRegister, activeToolIdRef, writeToolRegister, uiTerminologyRef, applyHistoryPatch, applyLeftoverInteractionView, isCurrentEffectOwner, applyHostEffects, dispatchCheckpointRef, browseSyncBackbonePath, syncCardKind, syncDraftPath, attachSyncTarget, detachSyncBackbone, hostMode, hostControllerId, spacePrograms, spawnProgram, hostApp, updateSpacePanel, mobile, inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, directBrowserActorForSession, dropForSealedInstance, uiLocale, uiTerminology, identityRef, treeWindowSchedulerRef, dispatchDirectBrowserActorCommand, sessionWorkRef, historyStore, exampleOptionsRef, defaults, refreshHistorySnapshot, observeLocalInteraction, awaitOperationSettle, dropForRetiredInstance, requested, refuse, applied, entry, submittedOrigin: actionOrigin, core, requiredOperationOwner, clipboardWindowIsCurrent, onAction, propagateFailure, refusalReasonForError, lifecycle }), owner);
+       } catch (unexpected) {
+         const outcome = refuse("dispatch-failed", `unexpected: ${String(unexpected instanceof Error ? unexpected.message : unexpected)}`, false, unexpected instanceof SemioFaultError ? inputDiagnosticV1(unexpected.fault) : undefined, unexpected instanceof SemioFaultError ? historyInputDraftDispositionV1(unexpected.fault) : undefined);
+         if (propagateFailure) throw unexpected;
+         return ledger.outcome(entry.provenance.inputSeq) ?? outcome;
+       } finally {
++        releaseClipboardWrite?.();
+         endUtilityInput?.();
+         endToolInput?.();
+         if (endUtilityInput || endToolInput) core.bumpRegisterRevision();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/👆️touch-claim/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/👆️touch-claim/🦀️.rs	2026-12-23 22:09:59
+@@ -0,0 +1,116 @@
++//! ☝️ The wgpu twin of `📐️Canvas2dHost/👆️touch-claim`: who gets a one-finger touch on a canvas whose meta layer declares
++//! `touchDragPans`. The finger scrolls unless it rests for the hold time or lands on a declared `touchHandles` point; a tap still
++//! reaches the guest. [Pointer events](https://www.w3.org/TR/pointerevents3/)
++
++use serde::Deserialize;
++
++//#region ☝️TouchClaim
++pub const TOUCH_HOLD_MS: f64 = 500.0;
++pub const TOUCH_SLOP_PX: f64 = 8.0;
++pub const TOUCH_HANDLE_REACH_PX: f64 = 22.0;
++
++/// 📜️ What the painted scene declares; `handles` are in the coordinates the events are given in.
++#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub struct TouchClaimRule {
++    #[serde(default)]
++    pub touch_drag_pans: bool,
++    #[serde(default)]
++    pub handles: Vec<[f64; 2]>,
++}
++
++/// ⏳️ A finger that has not yet said what it wants.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct TouchPress {
++    pub x: f64,
++    pub y: f64,
++    pub at: f64,
++}
++
++#[derive(Clone, Copy, Debug, Deserialize)]
++#[serde(tag = "type", rename_all = "camelCase")]
++pub enum TouchClaimEvent {
++    Down { x: f64, y: f64, #[serde(rename = "pointerType")] pointer_type: PointerClass, at: f64 },
++    Move { x: f64, y: f64 },
++    Clock { at: f64 },
++    Up,
++    Cancel,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub enum PointerClass {
++    Touch,
++    Pen,
++    Mouse,
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
++#[serde(rename_all = "camelCase")]
++pub enum TouchVerdict {
++    Claim,
++    Wait,
++    Pan,
++    Hold,
++    Tap,
++    None,
++}
++
++/// 🧩️ The rule a scene's folded `layersJson` declares, its `touchHandles` still in world coordinates.
++pub fn touch_claim_rule(layers_json: &str) -> TouchClaimRule {
++    #[derive(Deserialize)]
++    struct Layer {
++        role: Option<String>,
++        #[serde(rename = "touchDragPans")]
++        touch_drag_pans: Option<bool>,
++        #[serde(rename = "touchHandles")]
++        touch_handles: Option<Vec<[f64; 2]>>,
++    }
++    let layers: Vec<Layer> = serde_json::from_str(layers_json).unwrap_or_default();
++    let mut meta = layers.into_iter().filter(|layer| layer.role.as_deref() == Some("meta"));
++    let mut rule = TouchClaimRule::default();
++    for layer in &mut meta {
++        rule.touch_drag_pans |= layer.touch_drag_pans == Some(true);
++        rule.handles.extend(layer.touch_handles.into_iter().flatten());
++    }
++    rule
++}
++
++/// 🚦️ One event of the rule: the press that is still undecided afterwards and what the host does now.
++pub fn touch_claim_step(rule: &TouchClaimRule, press: Option<TouchPress>, event: TouchClaimEvent) -> (Option<TouchPress>, TouchVerdict) {
++    if let TouchClaimEvent::Down { x, y, pointer_type, at } = event {
++        let at_once = pointer_type != PointerClass::Touch || !rule.touch_drag_pans || rule.handles.iter().any(|[left, top]| (left - x).hypot(top - y) <= TOUCH_HANDLE_REACH_PX);
++        return if at_once { (None, TouchVerdict::Claim) } else { (Some(TouchPress { x, y, at }), TouchVerdict::Wait) };
++    }
++    let Some(press) = press else { return (None, TouchVerdict::None) };
++    match event {
++        TouchClaimEvent::Move { x, y } if (x - press.x).hypot(y - press.y) < TOUCH_SLOP_PX => (Some(press), TouchVerdict::Wait),
++        TouchClaimEvent::Move { .. } => (None, TouchVerdict::Pan),
++        TouchClaimEvent::Clock { at } if at - press.at < TOUCH_HOLD_MS => (Some(press), TouchVerdict::Wait),
++        TouchClaimEvent::Clock { .. } => (None, TouchVerdict::Hold),
++        TouchClaimEvent::Up => (None, TouchVerdict::Tap),
++        _ => (None, TouchVerdict::None),
++    }
++}
++//#endregion ☝️TouchClaim
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn touch_claim_follows_the_shared_fixture() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/👆️touch-claim/🔣️.json")).expect("touch claim fixture");
++        for case in fixture["cases"].as_array().expect("cases") {
++            let rule: TouchClaimRule = serde_json::from_value(case["rule"].clone()).expect("rule");
++            let mut press = None;
++            let verdicts: Vec<TouchVerdict> = case["events"].as_array().expect("events").iter().map(|event| {
++                let (next, verdict) = touch_claim_step(&rule, press, serde_json::from_value(event.clone()).expect("event"));
++                press = next;
++                verdict
++            }).collect();
++            let wanted: Vec<TouchVerdict> = serde_json::from_value(case["verdicts"].clone()).expect("verdicts");
++            assert_eq!(verdicts, wanted, "{}", case["name"]);
++        }
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-23 22:09:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️targets/🧊️wgpu/🦀️.rs	2026-12-23 22:09:59
+@@ -8,6 +8,10 @@
+ //! It also holds the twin of `📐️Canvas2dHost/✏️text-edit`: the in-place text field a `textEdit` meta layer opens
+ //! (`📐️Canvas2dHost/🧬️schema/🔣️text-edit`), painted through [`text_field`] and fed by [`text_edit_key`] and [`text_edit_press`].
+ 
++#[path = "👆️touch-claim/🦀️.rs"]
++mod touch_claim;
++pub use self::touch_claim::*;
++
+ use serde::Deserialize;
+ use serde_json::{json, Value};
+ use semio_ui_declaration::layout::ActionDescriptor;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts	2026-12-23 07:25:35
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️pointer-lane/🟦️.ts	2026-12-23 22:09:59
+@@ -39,6 +39,8 @@
+   readonly zoom?: number;
+   /** 👆️ The press's DOM `pointerType`, for guests that widen hit regions for touch. */
+   readonly pointerType?: string;
++  /** ☝️ A finger rested long enough on a surface that declares `touchDragPans`; the press is the guest's from here on. */
++  readonly held?: boolean;
+   /** 📦️ The press opened a drag the host previews itself (the meta layer's `localDrag`): `begin` sends nothing and the one `end` carries the whole `path`. */
+   readonly local?: boolean;
+   readonly path?: readonly (readonly [number, number])[];
+@@ -109,7 +111,7 @@
+         case "begin": {
+           const { sample, extra } = item;
+           if (extra.local) return undefined;
+-          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, zoom: extra.zoom, ...(extra.pointerType ? { pointerType: extra.pointerType } : {}) });
++          return dispatch("canvasPointerDown", { x: sample[0], y: sample[1], worldX: sample[3], worldY: sample[4], button: extra.button, shift: extra.shift, ctrl: extra.ctrl, meta: extra.meta, alt: extra.alt, width: extra.width, height: extra.height, zoom: extra.zoom, ...(extra.pointerType ? { pointerType: extra.pointerType } : {}), ...(extra.held ? { held: true } : {}) });
+         }
+         case "live": {
+           const last = item.samples[item.samples.length - 1];
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️touch-claim/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/👆️touch-claim/🟦️.ts	2026-12-23 22:09:59
+@@ -0,0 +1,27 @@
++/** ☝️ Who gets a one-finger touch on a canvas whose meta layer declares `touchDragPans`: the finger scrolls, unless it rests for the hold time (a press the guest claims) or lands on a declared `touchHandles` point. A tap still reaches the guest. Mouse and pen always belong to the guest. Fixture shared with the wgpu twin `touch_claim_step`: `🧪️tests/🧫️fixtures/👆️touch-claim/🔣️.json`. */
++export const TOUCH_HOLD_MS = 500;
++export const TOUCH_SLOP_PX = 8;
++export const TOUCH_HANDLE_REACH_PX = 22;
++
++/** 📜️ What the painted scene declares, its handles in screen pixels of the surface. */
++export type TouchClaimRule = { readonly touchDragPans: boolean; readonly handles: readonly (readonly [number, number])[] };
++/** ⏳️ A finger that has not yet said what it wants. */
++export type TouchPress = { readonly x: number; readonly y: number; readonly at: number };
++export type TouchClaimEvent =
++  | { readonly type: "down"; readonly x: number; readonly y: number; readonly pointerType: string; readonly at: number }
++  | { readonly type: "move"; readonly x: number; readonly y: number }
++  | { readonly type: "clock"; readonly at: number }
++  | { readonly type: "up" | "cancel" };
++export type TouchVerdict = "claim" | "wait" | "pan" | "hold" | "tap" | "none";
++
++/** 🚦️ One event of the rule: the press that is still undecided afterwards and what the host does now. */
++export function touchClaimStep(rule: TouchClaimRule, press: TouchPress | null, event: TouchClaimEvent): { readonly press: TouchPress | null; readonly verdict: TouchVerdict } {
++  if (event.type === "down") {
++    const atOnce = event.pointerType !== "touch" || !rule.touchDragPans || rule.handles.some(([x, y]) => Math.hypot(x - event.x, y - event.y) <= TOUCH_HANDLE_REACH_PX);
++    return atOnce ? { press: null, verdict: "claim" } : { press: { x: event.x, y: event.y, at: event.at }, verdict: "wait" };
++  }
++  if (press === null) return { press: null, verdict: "none" };
++  if (event.type === "move") return Math.hypot(event.x - press.x, event.y - press.y) < TOUCH_SLOP_PX ? { press, verdict: "wait" } : { press: null, verdict: "pan" };
++  if (event.type === "clock") return event.at - press.at < TOUCH_HOLD_MS ? { press, verdict: "wait" } : { press: null, verdict: "hold" };
++  return { press: null, verdict: event.type === "up" ? "tap" : "none" };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-23 22:09:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts	2026-12-23 22:09:59
+@@ -14,6 +14,10 @@
+   readonly role?: string;
+   readonly utility?: string;
+   readonly leftDragPans?: boolean;
++  /** ☝️ A one-finger touch scrolls this surface; see `👆️touch-claim`. */
++  readonly touchDragPans?: boolean;
++  /** 📌️ World points a finger takes hold of at once, though the surface otherwise scrolls under it. */
++  readonly touchHandles?: readonly (readonly [number, number])[];
+   readonly rightDragPans?: boolean;
+   /** 🤫️ The utility completes its work on the press: its release matters only after the pointer travelled past the click threshold, so a plain click sends the press alone. */
+   readonly releaseAfterMove?: boolean;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-23 22:09:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts	2026-12-23 22:09:59
+@@ -1,4 +1,5 @@
+ /** 🗂️ Canvas2dHost JSON layers session: the class that interprets a `layersJson` scene into the retained canvas, its hit testing, selection and drawing. */
++import { TOUCH_HOLD_MS, touchClaimStep, type TouchClaimRule, type TouchPress } from "../👆️touch-claim/🟦️.ts";
+ import { canvasImageSource, drawSceneNode, paintCompositedLayers, isDecodedImage } from "../🎨️paint/🟦️.ts";
+ import { type WasmCanvasSession, type CanvasInputModifiers, type CanvasWheelInput } from "@semio-tech/framework/canvas/react-renderer";
+ import { fitCanvasFrame, type Canvas2dFrameInsets, type Canvas2dFraming, type MergeMode, type PinchStep } from "@semio-tech/framework";
+@@ -59,6 +60,9 @@
+   private viewReport: CanvasViewReport | undefined;
+   private menuArgs: Readonly<Record<string, unknown>> | undefined;
+   private pendingLeft: { readonly x: number; readonly y: number; readonly modifiers?: CanvasInputModifiers } | null = null;
++  private touchDragPans = false;
++  private touchHandles: readonly (readonly [number, number])[] = [];
++  private pendingTouch: { readonly press: TouchPress; readonly modifiers?: CanvasInputModifiers; readonly timer: ReturnType<typeof setTimeout> } | null = null;
+   private rightDragged = false;
+   /** 🖱️ Per session (= per mounted host and per `dispatch` identity, since `sessionFactory` is memoised
+    * on it): the gesture lane every non-pan pointer event goes through. */
+@@ -208,6 +212,7 @@
+   }
+ 
+   detachGpu(): void {
++    this.dropTouch();
+     this.detached = true;
+     this.canvas?.removeEventListener?.("contextrestored", this.repaintAll);
+     globalThis.document?.fonts?.removeEventListener?.("loadingdone", this.repaintAll);
+@@ -454,6 +459,7 @@
+     if (meta?.utility) this.activeUtility = meta.utility;
+     if (meta) {
+       this.leftDragPans = meta.leftDragPans === true;
++      this.touchDragPans = meta.touchDragPans === true;
+       this.rightDragPans = meta.rightDragPans === true;
+       this.wheelPans = meta.wheelPans === true;
+       this.viewReport = meta.viewReport;
+@@ -462,6 +468,7 @@
+       this.localDrag = meta.localDrag ?? null;
+       this.localSelect = meta.localSelect === true;
+     }
++    this.touchHandles = records.flatMap((record) => record.role === "meta" ? record.touchHandles ?? [] : []);
+     const layers = records.filter((record) => record.role !== "meta");
+     this.syncOriginals(layers);
+     ctx.save();
+@@ -603,7 +610,28 @@
+     this.panCameraStart = { x: this.camera.x, y: this.camera.y };
+   }
+ 
+-  private beginLane(x: number, y: number, button: number, modifiers?: CanvasInputModifiers): void {
++  /** 📜️ The touch rule of the painted scene, its handles brought to surface pixels under the camera held now. */
++  private touchRule(): TouchClaimRule {
++    const zoom = this.camera.zoom || 1;
++    return { touchDragPans: this.touchDragPans, handles: this.touchHandles.map(([x, y]) => [(x - this.camera.x) * zoom + this.logicalWidth / 2, (y - this.camera.y) * zoom + this.logicalHeight / 2] as const) };
++  }
++
++  /** 🧹️ Forgets the finger that has not yet said what it wants; `false` when there is none. */
++  private dropTouch(): boolean {
++    if (this.pendingTouch === null) return false;
++    clearTimeout(this.pendingTouch.timer);
++    this.pendingTouch = null;
++    return true;
++  }
++
++  private holdTouch(): void {
++    const pending = this.pendingTouch;
++    if (pending === null) return;
++    this.pendingTouch = null;
++    this.beginLane(pending.press.x, pending.press.y, 0, pending.modifiers, true);
++  }
++
++  private beginLane(x: number, y: number, button: number, modifiers?: CanvasInputModifiers, held = false): void {
+     this.lastSample = this.sample(x,y,modifiers);
+     this.pressAt = { x, y };
+     this.travelled = false;
+@@ -615,6 +643,7 @@
+     this.lane?.begin(this.gestureCounter, this.lastSample, {
+       button,
+       ...(local ? { local } : {}),
++      ...(held ? { held } : {}),
+       zoom: this.camera.zoom || 1,
+       ...(this.pointerType ? { pointerType: this.pointerType } : {}),
+       shift: this.lastSample[2].shift ?? false,
+@@ -630,12 +659,21 @@
+     this.cancelledGestureAwaitingDown = false;
+     this.rightDragged = false;
+     this.pendingLeft = null;
++    this.dropTouch();
+     const rightPans = button === 2 && this.rightDragPans;
+     if (button === 1 || rightPans || this.activeUtility === "transformMove") {
+       this.beginPan(x, y, button);
+       return;
+     }
+     const held = modifiersForSelectionMode(modifiers, this.readSelectionMode?.());
++    if (button === 0) {
++      const { press } = touchClaimStep(this.touchRule(), null, { type: "down", x, y, pointerType: this.pointerType, at: 0 });
++      if (press !== null) {
++        this.rightDragged = true;
++        this.pendingTouch = { press, modifiers, timer: setTimeout(() => this.holdTouch(), TOUCH_HOLD_MS) };
++        return;
++      }
++    }
+     if (button === 0 && this.leftDragPans && !(held.shift || held.ctrl || held.meta)) {
+       this.pendingLeft = { x, y, modifiers };
+       return;
+@@ -644,6 +682,12 @@
+   }
+ 
+   pointerMove(x: number, y: number, modifiers?: CanvasInputModifiers): void {
++    if (this.pendingTouch) {
++      const { press } = this.pendingTouch;
++      if (touchClaimStep(this.touchRule(), press, { type: "move", x, y }).verdict !== "pan") return;
++      this.dropTouch();
++      this.beginPan(press.x, press.y, 0);
++    }
+     if (this.pendingLeft) {
+       if (Math.hypot(x - this.pendingLeft.x, y - this.pendingLeft.y) < CANVAS_PAN_DRAG_THRESHOLD_PX) return;
+       this.beginPan(this.pendingLeft.x, this.pendingLeft.y, 0);
+@@ -674,6 +718,11 @@
+   }
+ 
+   pointerUp(x: number, y: number, modifiers?: CanvasInputModifiers): void {
++    if (this.pendingTouch) {
++      const { press, modifiers: held } = this.pendingTouch;
++      this.dropTouch();
++      this.beginLane(press.x, press.y, 0, held);
++    }
+     if (this.pendingLeft) {
+       const press = this.pendingLeft;
+       this.pendingLeft = null;
+@@ -710,6 +759,7 @@
+    * the pre-lane `pointerleave → pointerUp` mapping forged a release here. */
+   pointerCancel(): void {
+     this.pendingLeft = null;
++    if (this.dropTouch()) return;
+     if (this.panning) {
+       this.panning = false;
+       return;
+@@ -727,7 +777,7 @@
+ 
+   /** ⛔️ Cancels the press this session still holds and ignores its remaining moves and release; `false` when none is held. */
+   cancelGesture(): boolean {
+-    const held = this.panning || this.pendingLeft !== null || this.localPath !== null || this.lane?.activeGesture() != null;
++    const held = this.panning || this.pendingTouch !== null || this.pendingLeft !== null || this.localPath !== null || this.lane?.activeGesture() != null;
+     if (!held) return false;
+     this.pointerCancel();
+     this.cancelledGestureAwaitingDown = true;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/☝️session-touch/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/☝️session-touch/🟦️.ts	2026-12-23 22:09:59
+@@ -0,0 +1,56 @@
++/** ☝️ The mounted session under the touch rule: what the guest receives and whether the camera moved. */
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { JsonLayersCanvasSession } from "../../🗂️layers-session/🟦️.ts";
++
++const sent: { action: string; args: Record<string, unknown> }[] = [];
++let camera = { x: 0, y: 0, zoom: 1 };
++
++function session(meta: Record<string, unknown>): JsonLayersCanvasSession {
++  const layers = JSON.stringify([{ id: "meta:pages", role: "meta", ...meta }]);
++  const mounted = new JsonLayersCanvasSession(() => layers, camera, (next) => { camera = next; }, async (action, args) => { sent.push({ action, args: args as Record<string, unknown> }); });
++  mounted.setSize(400, 300, 1);
++  const state = mounted as unknown as { touchDragPans: boolean };
++  state.touchDragPans = meta.touchDragPans === true;
++  mounted.notePointerType("touch");
++  return mounted;
++}
++
++describe("canvas2d session touch claim", () => {
++  beforeEach(() => { vi.useFakeTimers(); sent.length = 0; camera = { x: 0, y: 0, zoom: 1 }; });
++  afterEach(() => { vi.useRealTimers(); });
++
++  it("scrolls with one finger and sends the guest nothing", async () => {
++    const mounted = session({ touchDragPans: true });
++    mounted.pointerDown(100, 100, 0, false);
++    mounted.pointerMove(100, 60);
++    mounted.pointerUp(100, 60);
++    await vi.runAllTimersAsync();
++    expect(sent).toEqual([]);
++    expect(camera.y).toBe(40);
++  });
++  it("hands a resting finger to the guest as a held press whose drag it keeps", async () => {
++    const mounted = session({ touchDragPans: true });
++    mounted.pointerDown(100, 100, 0, false);
++    await vi.advanceTimersByTimeAsync(500);
++    mounted.pointerMove(150, 100);
++    mounted.pointerUp(150, 100);
++    await vi.runAllTimersAsync();
++    expect(sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
++    expect(sent[0]?.args).toMatchObject({ held: true, pointerType: "touch" });
++    expect(camera.y).toBe(0);
++  });
++  it("delivers a tap as press and release without the held flag", async () => {
++    const mounted = session({ touchDragPans: true });
++    mounted.pointerDown(100, 100, 0, false);
++    mounted.pointerUp(100, 100);
++    await vi.runAllTimersAsync();
++    expect(sent.map((entry) => entry.action)).toEqual(["canvasPointerDown", "canvasPointerUp"]);
++    expect(sent[0]?.args).not.toHaveProperty("held");
++  });
++  it("claims the finger at once on a surface that declares nothing", async () => {
++    const mounted = session({});
++    mounted.pointerDown(100, 100, 0, false);
++    await vi.runAllTimersAsync();
++    expect(sent.map((entry) => entry.action)).toEqual(["canvasPointerDown"]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👆️touch-claim/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👆️touch-claim/🟦️.ts	2026-12-23 22:09:59
+@@ -0,0 +1,22 @@
++import { readFileSync } from "node:fs";
++import Ajv from "ajv";
++import { describe, expect, it } from "vitest";
++import { touchClaimStep, type TouchClaimEvent, type TouchClaimRule, type TouchPress } from "../../👆️touch-claim/🟦️.ts";
++
++const read = (path: string): unknown => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
++const fixture = read("../🧫️fixtures/👆️touch-claim/🔣️.json") as { readonly cases: readonly { readonly name: string; readonly rule: TouchClaimRule; readonly events: readonly TouchClaimEvent[]; readonly verdicts: readonly string[] }[] };
++
++describe("canvas2d touch claim", () => {
++  it("has a fixture its schema accepts", () => {
++    const validate = new Ajv({ strict: false }).compile(read("../../🧬️schema/🔣️touch-claim/🔣️.json") as object);
++    expect(validate(fixture)).toBe(true);
++  });
++  it.each(fixture.cases)("$name", ({ rule, events, verdicts }) => {
++    let press: TouchPress | null = null;
++    expect(events.map((event) => {
++      const step = touchClaimStep(rule, press, event);
++      press = step.press;
++      return step.verdict;
++    })).toEqual(verdicts);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/👆️touch-claim/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🧫️fixtures/👆️touch-claim/🔣️.json	2026-12-23 22:09:59
+@@ -0,0 +1,22 @@
++{
++  "cases": [
++    { "name": "a finger that drags scrolls and the guest never hears of it", "rule": { "touchDragPans": true, "handles": [] },
++      "events": [{ "type": "down", "x": 100, "y": 100, "pointerType": "touch", "at": 0 }, { "type": "move", "x": 104, "y": 103 }, { "type": "move", "x": 100, "y": 120 }, { "type": "clock", "at": 900 }, { "type": "up" }],
++      "verdicts": ["wait", "wait", "pan", "none", "none"] },
++    { "name": "a resting finger becomes a held press after the hold time", "rule": { "touchDragPans": true, "handles": [] },
++      "events": [{ "type": "down", "x": 100, "y": 100, "pointerType": "touch", "at": 1000 }, { "type": "clock", "at": 1499 }, { "type": "clock", "at": 1500 }, { "type": "move", "x": 180, "y": 100 }],
++      "verdicts": ["wait", "wait", "hold", "none"] },
++    { "name": "a tap reaches the guest on release", "rule": { "touchDragPans": true, "handles": [] },
++      "events": [{ "type": "down", "x": 10, "y": 10, "pointerType": "touch", "at": 0 }, { "type": "up" }], "verdicts": ["wait", "tap"] },
++    { "name": "a second finger or a lost pointer drops the press", "rule": { "touchDragPans": true, "handles": [] },
++      "events": [{ "type": "down", "x": 10, "y": 10, "pointerType": "touch", "at": 0 }, { "type": "cancel" }, { "type": "clock", "at": 900 }], "verdicts": ["wait", "none", "none"] },
++    { "name": "a finger on a handle is the guest's at once", "rule": { "touchDragPans": true, "handles": [[50, 50], [300, 80]] },
++      "events": [{ "type": "down", "x": 290, "y": 96, "pointerType": "touch", "at": 0 }], "verdicts": ["claim"] },
++    { "name": "a finger beside a handle still waits", "rule": { "touchDragPans": true, "handles": [[50, 50]] },
++      "events": [{ "type": "down", "x": 73, "y": 50, "pointerType": "touch", "at": 0 }], "verdicts": ["wait"] },
++    { "name": "pen and mouse drag as before", "rule": { "touchDragPans": true, "handles": [] },
++      "events": [{ "type": "down", "x": 10, "y": 10, "pointerType": "pen", "at": 0 }, { "type": "down", "x": 10, "y": 10, "pointerType": "mouse", "at": 0 }], "verdicts": ["claim", "claim"] },
++    { "name": "a surface that declares nothing claims the finger, as ink and crop do", "rule": { "touchDragPans": false, "handles": [] },
++      "events": [{ "type": "down", "x": 10, "y": 10, "pointerType": "touch", "at": 0 }], "verdicts": ["claim"] }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧬️schema/🔣️touch-claim/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧬️schema/🔣️touch-claim/🔣️.json	2026-12-23 22:09:59
+@@ -0,0 +1,33 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/framework/canvas2d/touch-claim/schema.json",
++  "title": "Canvas2dTouchClaimCases",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["cases"],
++  "properties": {
++    "cases": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["name", "rule", "events", "verdicts"],
++        "properties": {
++          "name": { "type": "string" },
++          "rule": {
++            "type": "object", "additionalProperties": false, "required": ["touchDragPans", "handles"],
++            "properties": { "touchDragPans": { "type": "boolean" }, "handles": { "type": "array", "items": { "type": "array", "items": { "type": "number" }, "minItems": 2, "maxItems": 2 } } }
++          },
++          "events": {
++            "type": "array",
++            "items": {
++              "type": "object", "additionalProperties": false, "required": ["type"],
++              "properties": { "type": { "enum": ["down", "move", "clock", "up", "cancel"] }, "x": { "type": "number" }, "y": { "type": "number" }, "at": { "type": "number" }, "pointerType": { "enum": ["touch", "pen", "mouse"] } }
++            }
++          },
++          "verdicts": { "type": "array", "items": { "enum": ["claim", "wait", "pan", "hold", "tap", "none"] } }
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🖐️clipboard-gesture/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧪️tests/🖐️clipboard-gesture/🟦️.ts	2026-12-23 22:09:59
+@@ -0,0 +1,39 @@
++/** 📋️ The copy route's system write: opened inside the user gesture, filled when the guest's fragment arrives. */
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
++import { reserveSystemClipboardWrite, writeSystemClipboardText } from "../../🪟️window-panes/📋️clipboard-activation/🟦️.ts";
++
++let written: string[] = [];
++let opened = 0;
++
++class Item {
++  constructor(readonly parts: Record<string, Promise<Blob>>) {}
++}
++
++describe("system clipboard write inside the gesture", () => {
++  beforeEach(() => {
++    written = [];
++    opened = 0;
++    vi.stubGlobal("ClipboardItem", Item);
++    vi.stubGlobal("navigator", { clipboard: {
++      write: (items: Item[]) => { opened += 1; return Promise.resolve(items[0]!.parts["text/plain"]!).then(async (blob) => { written.push(await blob.text()); }); },
++      writeText: async (text: string) => { written.push(text); },
++    } });
++  });
++  afterEach(() => { vi.unstubAllGlobals(); });
++
++  it("opens the write before the fragment exists and fills it", async () => {
++    const release = reserveSystemClipboardWrite();
++    expect(opened).toBe(1);
++    await Promise.resolve();
++    expect(await writeSystemClipboardText({ dslText: "quick brown" })).toBe(true);
++    release();
++    expect(written).toEqual(["quick brown"]);
++  });
++  it("leaves the clipboard alone when nothing was copied", async () => {
++    reserveSystemClipboardWrite()();
++    await Promise.resolve();
++    expect(written).toEqual([]);
++    expect(await writeSystemClipboardText({ dslText: "later" })).toBe(true);
++    expect(written).toEqual(["later"]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts	2026-12-23 22:09:58
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts	2026-12-23 22:09:59
+@@ -163,6 +163,43 @@
+   }
+ }
+ 
++type ReservedWrite = (content: { readonly text: string; readonly html: string } | undefined) => Promise<ClipboardCopyV1["level"]>;
++const reservedWrites: ReservedWrite[] = [];
++
++/** 👆️ Opens the system clipboard write of a copy or cut while the user's gesture is still running, which browsers require: both
++ * flavours follow when the program's fragment arrives. The returned release abandons a write no fragment filled, leaving the
++ * clipboard as it was. [Clipboard API](https://www.w3.org/TR/clipboard-apis/#dom-clipboard-write) */
++export function reserveSystemClipboardWrite(): () => void {
++  if (typeof navigator === "undefined" || navigator.clipboard?.write === undefined || typeof ClipboardItem === "undefined") return () => {};
++  let fill: (content: Parameters<ReservedWrite>[0]) => void = () => {};
++  const content = new Promise<{ readonly text: string; readonly html: string }>((resolve, reject) => {
++    fill = (filled) => (filled === undefined ? reject(new Error("nothing was copied")) : resolve(filled));
++  });
++  const flavour = (type: "text/plain" | "text/html", of: "text" | "html") => {
++    const blob = content.then((filled) => new Blob([filled[of]], { type }));
++    blob.catch(() => {});
++    return blob;
++  };
++  let written: Promise<boolean>;
++  try {
++    written = navigator.clipboard.write([new ClipboardItem({ "text/plain": flavour("text/plain", "text"), "text/html": flavour("text/html", "html") })]).then(() => true, () => false);
++  } catch {
++    return () => {};
++  }
++  const reserved: ReservedWrite = (filled) => {
++    fill(filled);
++    if (filled === undefined) return Promise.resolve("none");
++    return written.then((succeeded) => (succeeded ? "marked" : publishSystemClipboard(filled.text, filled.html)));
++  };
++  reservedWrites.push(reserved);
++  return () => {
++    const at = reservedWrites.indexOf(reserved);
++    if (at < 0) return;
++    reservedWrites.splice(at, 1);
++    void reserved(undefined);
++  };
++}
++
+ /** 📤️ Publishes a copied fragment to the system clipboard, best effort (a refused write keeps the retained copy working): its text lane, else its label, and an HTML flavour carrying the copy id and `document`; a paste reads the clipboard only after this settled, so it never sees the previous copy. */
+ export function writeSystemClipboardText(fragment: unknown, document = ""): Promise<boolean> {
+   const lane = fragmentTextLane(fragment);
+@@ -172,7 +209,9 @@
+   if (text === "") return Promise.resolve(false);
+   const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
+   const generation = ++systemWriteGeneration;
+-  const write = pendingSystemWrites.then(() => publishSystemClipboard(text, clipboardHtmlV1(id, document, text)));
++  const html = clipboardHtmlV1(id, document, text);
++  const filled = reservedWrites.shift()?.({ text, html });
++  const write = pendingSystemWrites.then(() => filled ?? publishSystemClipboard(text, html));
+   publication = { fragment, copy: { id, level: "none", text } };
+   pendingSystemWrites = write.then(level => {
+     if (publication?.copy.id === id) publication = { fragment, copy: { id, level, text } };

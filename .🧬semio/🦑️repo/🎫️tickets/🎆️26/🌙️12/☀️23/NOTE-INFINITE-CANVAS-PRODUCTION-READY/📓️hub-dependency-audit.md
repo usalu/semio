@@ -1,0 +1,5 @@
+# Note hub dependency audit
+
+The hub Rust manifest directly declares DWG, DXF, PDF, PNG and SVG. A read of all Rust, JSON and TOML files in the composition finds those names only in the manifest; the Rust entry points wire the note artifact, editor and viewer, and the plugin macro receives those types rather than stdio artifacts. Surface and descriptor tests have no direct stdio references. This supports all five edges being source-unused, but macro expansion and build were not executed, so removal is not verified.
+
+`🌎️hub/Cargo.lock` lists all five for semio-hub-note. Its semio-s-artifact-note-note entry independently lists DXF, PDF, SVG, DWG geometry/read/write; the Note v1 manifest directly declares these and PDF font crates. Therefore removing hub DXF/PDF/SVG cannot remove those artifacts from the guest closure, and removing full DWG cannot remove the DWG component crates. Full DWG and PNG are only potential unique savings; their transitive reachability through other dependencies was not proven. Lock entries are resolution records, not evidence of actual target-specific compilation. No edits to code or builds were made.

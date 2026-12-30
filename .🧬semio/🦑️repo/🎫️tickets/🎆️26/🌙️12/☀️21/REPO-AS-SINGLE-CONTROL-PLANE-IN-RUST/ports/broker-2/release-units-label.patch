@@ -1,0 +1,14 @@
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json
+--- a/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json	2026-12-22 11:54:36
++++ b/🧰️framework/🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🧬️schema/📈️progress.json	2026-12-22 11:54:36
+@@ -465,8 +465,8 @@
+         "resourcePrefix": "cargo:release-compile:units:",
+         "countPattern": "^(?:0|[1-9][0-9]*)$",
+         "labels": {
+-          "en": "{command} · Release compiler units observed by {seconds} s: {restored} restored, {compiled} compiled, {failed} failed",
+-          "de": "{command} · Bis Sekunde {seconds} beobachtete Release-Compilereinheiten: {restored} wiederhergestellt, {compiled} kompiliert, {failed} fehlgeschlagen"
++          "en": "{command} · Release compilation: {restored} restored, {compiled} compiled, {failed} failed by {seconds} s",
++          "de": "{command} · Release-Kompilierung: {restored} wiederhergestellt, {compiled} kompiliert, {failed} fehlgeschlagen bis Sekunde {seconds}"
+         }
+       },
+       "countLabels": {

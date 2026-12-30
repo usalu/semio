@@ -1,0 +1,13 @@
+# Guest archive proof recovery
+
+The imported archive-proof module was absent. Replica restore dry-run reported no candidate; HEAD and the local lost-file scan had no authored copy. The replacement loads the held archive in a disposable guest, reads it back and compares it exactly before requesting covered replay frames. It checks document owner and archive identity across asynchronous steps, supports cancellation, validates coverage indices, and destroys the disposable instance. Without the optional replay-coverage port it reports unavailable and leaves edit custody unchanged. The current plugin handle declares that port but no producer was found.
+
+The archive application receipt now refuses proof-required delivery when the held archive changes during cleanup or covered IDs exceed or violate the receipt schema; an empty valid proof has no IDs. With no edits requiring proof, no transfer task or archive comparison is started. Focused tests cover these cases, cancellation, unavailable coverage and unequal readback. The focused repo test-file request was cancelled after waiting over three minutes for host capacity. The coordinator ran the same source tests through `repo tools exec --light bun -- test`: all 7 passed with 25 assertions. The coordinator also verified the renderer linker resolved 2,500 modules with no unresolved imports.
+
+A subsequent replica collision replaced the source and tests. The exact proof and receipt were recovered and reconciled with the peer’s language-neutral ownership fixture and SQLite oracle. The proof refuses a reused live instance without destroying it, binds plugin method context, and rechecks the unwritten owner. Both suites passed via the light Bun route: 15 tests, 103 assertions.
+
+## 13:19 UTC follow-up
+
+A later shared change added a dedicated archive inspection operation to the plugin handle and removed the worker's still-imported receipt helper. The source linker reported that exact missing export. The proof now preserves the dedicated inspection operation and passes its numeric receipt to both coverage queries. It cooperatively copies the held archive, pins the document, client, session, and archive throughout, validates ordered in-range coverage, disposes the isolated app before touching replay custody, and restores the bounded worker receipt. A stale, cancelled, or malformed inspection yields unavailable. Reusing the live instance never disposes it.
+
+The expanded neutral fixture reproduced ten failures before reconciliation. The mounted proof and crash recovery suites passed 24 cases with SQLite as the independent frame and crash reference. A real guest coverage producer and actual release browser verification remain pending.

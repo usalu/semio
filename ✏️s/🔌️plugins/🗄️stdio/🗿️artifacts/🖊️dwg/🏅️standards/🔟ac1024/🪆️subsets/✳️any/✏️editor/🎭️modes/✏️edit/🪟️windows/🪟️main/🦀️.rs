@@ -25,7 +25,7 @@ const FRAMED_PIXELS: f64 = 2048.0;
 /// 🧱️ Stitched into the editor manifest by the surface root's `create_*_editor`.
 pub fn definition() -> WindowKindDefinition {
     WindowKindDefinition {
-        initial_utility_id: Some("select".into()),
+        initial_utility_id: None,
         id: WINDOW_KIND_ID.into(),
         label: label("Drawing", "Zeichnung"),
         body_key: BODY_KEY.into(),
@@ -33,7 +33,7 @@ pub fn definition() -> WindowKindDefinition {
         icon_id: "square-dashed".into(),
         options: WindowOptions::default(),
         actions: commands::canvas_actions(),
-        utilities: interaction::TOOLS.iter().map(|id| (*id).into()).collect(),
+        utilities: commands::UTILITY_IDS.iter().map(|id| (*id).into()).collect(),
         interactions: vec![semio_plugin::InteractionRef::new(DOMAIN), semio_plugin::InteractionRef::new(commands::SPACE_DOMAIN)],
         params_schema: None,
         artifact_snapshot_schema: None,

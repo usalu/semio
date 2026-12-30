@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧪️tests/🦀️cargo/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏞️task-view/🧪️tests/🦀️cargo/🟦️.ts
+@@ -30,7 +30,7 @@
+ type Build=Readonly<{compiled:readonly string[];fresh:readonly string[];code:number;stderr:string}>;
+ async function build(root:string,target:string,extra:Record<string,string>={}):Promise<Build>{
+  const environment=Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("CARGO_")&&!name.startsWith("RUSTFLAGS")&&!name.startsWith("RUSTUP_")&&!name.startsWith("SEMIO_")).map(([k,v])=>[k,String(v)]));
+- const child=Bun.spawn(["nice","-n","5",cargo!,"build","--offline","--locked","-j","2","-v"],{cwd:root,env:{...environment,CARGO_INCREMENTAL:"0",RUSTUP_TOOLCHAIN:pinned,...taskViewCargoEnvironmentV1({root,targetDirectory:target}),...extra},stdout:"pipe",stderr:"pipe"});
++ const child=Bun.spawn(["nice","-n","5",cargo!,"build","--offline","--locked","-j","2","-v"],{cwd:root,env:{...environment,RUSTC:"rustc",RUSTC_WRAPPER:"",CARGO_INCREMENTAL:"0",RUSTUP_TOOLCHAIN:pinned,...taskViewCargoEnvironmentV1({root,targetDirectory:target}),...extra},stdout:"pipe",stderr:"pipe"});
+  const stderr=await new Response(child.stderr).text(),code=await child.exited,names=(word:string)=>[...new Set([...stderr.matchAll(new RegExp(word+" (t[a-z]) v","gu"))].map(match=>match[1]!))].sort();
+  return{compiled:names("Compiling"),fresh:names("Fresh"),code,stderr};
+ }

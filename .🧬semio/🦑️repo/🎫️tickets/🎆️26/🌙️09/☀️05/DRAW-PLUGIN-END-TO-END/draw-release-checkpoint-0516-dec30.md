@@ -1,0 +1,7 @@
+# Draw release checkpoint at 05:16 UTC
+
+The current startup and service worker source passed 196 tests in `20261230T051446474Z-54336-1gumq8`. The current browser-store contracts passed 151 tests in `20261230T051535151Z-18966-sqp505`. The current site publication and promotion suite passed 45 tests in `20261230T051535150Z-18965-wwou7n`. The controlled Vite fixture passed through package, promotion and byte verification in `20261230T051446465Z-54338-3n9yor`. Its WASM input is a fixture. The fresh production install remains conditional on the real compiled core and frontend.
+
+The native core and frontend producers remain in memory admission. The latest direct tail also showed the native Chromium IndexedDB run still waiting in `20261230T051549876Z-37947-dicqgb`. The managed release Vite directory still lacks its source witness. The two nominally free fleet machines remain ineligible. One readiness role is switched off by its operator and the other has a stale readiness record. The unmocked mounted Library test reached the new shared missing view-fit import after the placed cutter file landed. The new missing dependency is recorded as `g1-m10-1080`.
+
+The local Pages checkout remains at preview `7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20`. No new candidate was installed and the goal and ticket are active. The next publication dependency is a current canonical producer receipt plus a Vite source witness. Native browser acceptance and byte-verified promotion follow after that.

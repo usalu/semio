@@ -1,0 +1,13 @@
+{
+  "directory": "✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any",
+  "owners": [
+    {
+      "directory": "✏️editor",
+      "package": "semio-s-artifact-wfc-3d-wfc3d"
+    },
+    {
+      "directory": "✏️editor/📌️panels/🗿️artifact",
+      "package": "semio-s-artifact-wfc-3d-topology-presentation"
+    }
+  ]
+}

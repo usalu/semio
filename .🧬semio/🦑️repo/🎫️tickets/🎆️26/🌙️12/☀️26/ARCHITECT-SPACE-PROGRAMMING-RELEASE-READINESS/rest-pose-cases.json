@@ -1,0 +1,22 @@
+[
+  {
+    "rig": null,
+    "locale": "en",
+    "notice": null
+  },
+  {
+    "rig": "{}",
+    "locale": "en",
+    "notice": "The model is shown in its rest pose."
+  },
+  {
+    "rig": "{}",
+    "locale": "de-DE",
+    "notice": "Das Modell wird in seiner Ruhepose angezeigt."
+  },
+  {
+    "rig": "",
+    "locale": "fr",
+    "notice": "The model is shown in its rest pose. | Das Modell wird in seiner Ruhepose angezeigt."
+  }
+]

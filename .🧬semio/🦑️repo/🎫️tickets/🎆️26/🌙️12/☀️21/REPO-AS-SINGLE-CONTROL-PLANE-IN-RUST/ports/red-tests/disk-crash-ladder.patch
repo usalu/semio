@@ -1,0 +1,45 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/💽️disk/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🧪️tests/💽️disk/🟦️.ts
+@@ -92,7 +92,7 @@
+ const launcher=(directory:string,entryBody:string,restart:string,extraEnvironment:Record<string,string>={})=>{
+  const entry=join(directory,"entry.ts"),runner=join(directory,"runner.ts"),sidecar=join(import.meta.dir,"..","..","🛰️sidecar","🟦️.ts");
+  writeFileSync(entry,entryBody);
+- writeFileSync(runner,`import {runRemoteExecutionSidecarLauncherV1} from ${JSON.stringify(sidecar)};\nawait runRemoteExecutionSidecarLauncherV1("agent",${JSON.stringify(entry)},process.env,${restart});\n`);
++ writeFileSync(runner,`import {REMOTE_EXECUTION_SIDECAR_RESTART_V1,runRemoteExecutionSidecarLauncherV1} from ${JSON.stringify(sidecar)};\nawait runRemoteExecutionSidecarLauncherV1("agent",${JSON.stringify(entry)},process.env,{...REMOTE_EXECUTION_SIDECAR_RESTART_V1,...${restart}});\n`);
+  const child=Bun.spawn([bun,runner],{stdout:"pipe",stderr:"pipe",cwd:directory,env:{...process.env,...extraEnvironment}});children.push(child);
+  return {child,entry,log:join(directory,"starts.log"),stderr:async():Promise<string>=>new Response(child.stderr as ReadableStream).text()};
+ };
+@@ -100,8 +100,8 @@
+ 
+ test("a role that crashes is started again by the launcher after a short back-off, and comes back once what it needed is there again; the launcher itself ends only when told to",async()=>{
+  const directory=temporary("launcher"),log=join(directory,"starts.log"),late=join(directory,"late.ts");
+- const body=`import {appendFileSync} from "node:fs";appendFileSync(${JSON.stringify(log)},"start\\n");await import(${JSON.stringify(late)});appendFileSync(${JSON.stringify(log)},"serving\\n");${parkAndLeaveOnTerm}\n`;
+- const run=launcher(directory,body,"{initialMilliseconds:50,maximumMilliseconds:200,stableMilliseconds:60000}");
++ const body=`import {appendFileSync} from "node:fs";if(process.env.SEMIO_SIDECAR_CHILD==="1")appendFileSync(${JSON.stringify(log)},"start\\n");await import(${JSON.stringify(late)});appendFileSync(${JSON.stringify(log)},"serving\\n");${parkAndLeaveOnTerm}\n`;
++ const run=launcher(directory,body,"{ladderMilliseconds:[50,100,200],stableMilliseconds:60000}");
+  await eventuallyV1(()=>existsSync(log)&&readFileSync(log,"utf8").split("\n").filter(line=>line==="start").length>=4,20000,"the child is started again and again while its module is missing");
+  expect(readFileSync(log,"utf8")).not.toContain("serving");
+  writeFileSync(late,"export const ready=true;\n");
+@@ -114,18 +114,18 @@
+ 
+ test("the back-off doubles up to its maximum, a stop during a back-off ends the launcher at once, and a code change (status 75) restarts without a back-off",async()=>{
+  const directory=temporary("backoff"),log=join(directory,"starts.log");
+- const crash=`import {appendFileSync} from "node:fs";appendFileSync(${JSON.stringify(log)},Date.now()+"\\n");process.exit(1);\n`;
+- const first=launcher(directory,crash,"{initialMilliseconds:100,maximumMilliseconds:400,stableMilliseconds:60000}");
++ const crash=`import {appendFileSync} from "node:fs";if(process.env.SEMIO_SIDECAR_CHILD==="1")appendFileSync(${JSON.stringify(log)},Date.now()+"\\n");process.exit(1);\n`;
++ const first=launcher(directory,crash,"{ladderMilliseconds:[100,200,400],stableMilliseconds:60000}");
+  await eventuallyV1(()=>existsSync(log)&&readFileSync(log,"utf8").split("\n").filter(Boolean).length>=5,20000,"five starts");
+  const stamps=readFileSync(log,"utf8").split("\n").filter(Boolean).map(Number),gaps=stamps.slice(1).map((value,index)=>value-stamps[index]!);
+  expect(gaps[0]!,"first gap about the initial back-off").toBeLessThan(350);expect(Math.max(...gaps),"no gap beyond the maximum plus the start time").toBeLessThan(1500);expect(gaps[3]!,"the later gaps are the maximum").toBeGreaterThan(300);
+  first.child.kill("SIGTERM");expect(await first.child.exited).toBe(0);
+  rmSync(log,{force:true});
+- const slow=launcher(directory,crash,"{initialMilliseconds:30000,maximumMilliseconds:30000,stableMilliseconds:60000}");
++ const slow=launcher(directory,crash,"{ladderMilliseconds:[30000],stableMilliseconds:60000}");
+  await eventuallyV1(()=>existsSync(log),20000,"started once");await Bun.sleep(300);
+  const stopped=Date.now();slow.child.kill("SIGTERM");expect(await slow.child.exited).toBe(0);expect(Date.now()-stopped,"a stop is not held up by the back-off").toBeLessThan(3000);
+  rmSync(log,{force:true});
+- const changed=launcher(directory,`import {appendFileSync} from "node:fs";appendFileSync(${JSON.stringify(log)},Date.now()+"\\n");if(readFileSync(${JSON.stringify(log)},"utf8").split("\\n").filter(Boolean).length<3)process.exit(75);${parkAndLeaveOnTerm}\nimport {readFileSync} from "node:fs";\n`,"{initialMilliseconds:30000,maximumMilliseconds:30000,stableMilliseconds:60000}");
++ const changed=launcher(directory,`import {appendFileSync} from "node:fs";if(process.env.SEMIO_SIDECAR_CHILD==="1")appendFileSync(${JSON.stringify(log)},Date.now()+"\\n");if(readFileSync(${JSON.stringify(log)},"utf8").split("\\n").filter(Boolean).length<3)process.exit(75);${parkAndLeaveOnTerm}\nimport {readFileSync} from "node:fs";\n`,"{ladderMilliseconds:[30000],stableMilliseconds:60000}");
+  await eventuallyV1(()=>existsSync(log)&&readFileSync(log,"utf8").split("\n").filter(Boolean).length>=3,15000,"status 75 restarts quickly, whatever the back-off");
+  changed.child.kill("SIGTERM");expect(await changed.child.exited).toBe(0);
+ },90000);

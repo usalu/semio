@@ -61,7 +61,7 @@ export function useScrollFocus(ref: { readonly current: HTMLElement | null }, en
 }
 
 /** ⌨️ Keep a fixed viewport reachable as its rows expand, fold or get replaced. */
-export function useOverflowTabStop(ref: { readonly current: HTMLElement | null }, axis: "horizontal" | "vertical" | "both", tabIndex?: number, tag = "div") {
+export function useOverflowTabStop(ref: { readonly current: HTMLElement | null }, axis: "horizontal" | "vertical" | "both", tabIndex?: number, mountKey: string | boolean = "div") {
   reactHostPort.useLayoutEffect(() => {
     const view = ref.current;
     if (!view || tabIndex !== undefined) return;
@@ -86,5 +86,5 @@ export function useOverflowTabStop(ref: { readonly current: HTMLElement | null }
       mutations?.disconnect();
       resize?.disconnect();
     };
-  }, [ref, axis, tabIndex, tag]);
+  }, [ref, axis, tabIndex, mountKey]);
 }

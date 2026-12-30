@@ -1,0 +1,21 @@
+# Native Hub and Play acceptance preflight
+
+Read-only owner selection and descriptor preflight, receipt 20261229T184752469Z-80626-0vzcbp, selected stdio and stdio-bim. Both selection preflight and descriptor preflight refused the committed stdio descriptor: trusted generation execution protocol is unsupported. The owner diagnostic directs repo run @semio-tech/stdio-plugin:describe. No generation or build was initiated; the preflight does not prove component custody.
+
+Hub defaults omit stdio-bim, while the supported explicit stdio,stdio-bim selection identifies both real component packages. The existing cargo source seed is a GIS fixture, not an IFC seed. Generic publication tests use simulated compiler packets; they do not prove an actual IFC Hub publication. A real Hub acceptance still needs a genuine compiled Hub, authorized actor sessions, a source seed and durable history.
+
+Play acceptance routes native open and save through the actual file chooser and download actions. Its blank creation/export/reopen path does not itself cover blank Details insert followed by IFCWALL replacement. Existing native acceptance needs a genuine owner site receipt and cannot be established by the preflight.
+
+The supported app-channel protocol is 29; committed stdio JSON reports 28 and BIM component JSON reports 25 (receipt 20261229T185139647Z-96589-16344m). The owner preflight validates a canonical JSON/Pack pair; changing JSON alone would break that pair and associated component custody. The official describe dry-run 20261229T184918734Z-87139-372n5g was cancelled before target execution when its graph-slice admission joined the same constrained capacity queue as the priority ACK retry.
+
+## Managed descriptor producer
+
+The preflight-suggested @semio-tech/stdio-plugin:describe target is not admitted: run 20261229T193648680Z-27026-qbse8m failed before producer execution, reference d6c17cb1. The documented native route is repo components describe stdio --profile release. Owner run 20261229T194016216Z-32340-lzc8kx is in workspace graph planning, with no producer result yet.
+
+The observed graph inventory round named two changed framework projection paths (scoped Rust and scoped.csv) and seven dirty owners; it did not identify ticket or standalone TypeScript writes. workspace:components rootFiles declares root project/script/package/nx files and platform/tool/env globals, but transitive owner inputs are broader, so this is not proof every ticket or standalone path is excluded. The official snapshot-root option accepts only a managed checkout and does not by itself prove it matches current source; it also remains routed through workspace graph planning. No current validated retained snapshot matching all target contributions has been established.
+
+The one worker reporting spare capacity at 20:27 UTC had an active machine monitor and a 10,892-minute-old readiness record. The official mesh gate inspected the enrolled host and returned no-agent from restart-ready with no process ended in `20261229T202823971Z-99904-cffupl`. Blocker g1-m18-1315 records the provisioning issue. The local canonical descriptor lane remains the only attempted producer.
+
+The managed plan later reported new owner passes rounds 1 through 4, each with one changed path under the read, zero owners forgotten, and live heaps 914, 1406, 1618 and 1852 MB respectively. It did not name those changed paths; attribution to unrelated ticket or standalone files is unproved. The owner remains active through inventory attempt 6 with memo and checkpoint reuse. Native repo dev help documents retained digest and browser-describe snapshot-root routes, but no current owner-attested cut has been proved; the previously examined 8f93234 cut differs from later editor tests. No alternate heavy run was started.
+
+The owner service log later records round 4 stale observation anchored at the repo native-orchestration invocation schema JSON; it says one of its inputs changed, not necessarily the anchor itself. Prior stale-checkpoint samples included the IFC Details edit directory readdir and manifest action-arg-definition.rs. The slice exited 75 after 1,848,759 ms with a 6,232 MB tree peak and 5,341 MB grant; the graph owner restarted it as input churn. This establishes repeated delta as well as intermittent capacity waits, but does not attribute a writer.

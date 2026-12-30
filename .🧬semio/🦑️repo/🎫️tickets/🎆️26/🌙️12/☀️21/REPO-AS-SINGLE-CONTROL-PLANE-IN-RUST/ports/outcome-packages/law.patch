@@ -1,0 +1,1297 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🔣️.json
+@@ -25,14 +25,77 @@
+     "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules",
+     "skippedFolders": ["🧪️tests", "🧫️fixtures", "🤖️journey-driver", "target", "node_modules"],
+     "skippedFiles": ["build.rs", "⌨️cli/🚥️outcome/🦀️.rs", "📚️library/🏗️build/🏡️resident/🔭️watch/🦀️rust/🦀️.rs", "📚️library/🏗️build/🧱️job-limits/🪟️job-object/🦀️rust/🦀️.rs"],
+-    "remaining": "⌨️cli/🚥️outcome/🧪️tests/📋️remaining.json",
++    "exceptions": "⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json",
+     "exitCalls": ["process::exit(", "finish(", "CliError::Exit(", "ExitCode::from("],
+     "codeReturns": ["return Some(", "=> Some("],
+     "codeReturnMarker": "fn try_run",
+     "printMacros": ["println!(", "eprintln!(", "writeln!(", "CliError::Message(", "CliError::Usage(", "return Err("],
+     "sentenceWords": 3,
+     "bilingualMarks": ["\\n"],
+-    "codeTemplates": ["cargo:", "pub "],
++    "bothSeparator": " / ",
++  "germanWords": [
++   "ist",
++   "nicht",
++   "sind",
++   "wird",
++   "wurde",
++   "werden",
++   "wurden",
++   "der",
++   "die",
++   "das",
++   "den",
++   "dem",
++   "ein",
++   "eine",
++   "einen",
++   "einer",
++   "von",
++   "mit",
++   "zu",
++   "und",
++   "oder",
++   "fehlt",
++   "kein",
++   "keine",
++   "unbekannt",
++   "unbekannte",
++   "unbekannter",
++   "unbekanntes",
++   "fehlendes",
++   "fehlerhafte",
++   "bereit",
++   "entfernt",
++   "Pfade",
++   "Dateien",
++   "braucht",
++   "erforderlich",
++   "erwartet",
++   "Erwartet",
++   "erhalten",
++   "endete",
++   "ohne",
++   "Unbekannte",
++   "Unbekannter",
++   "Unbekanntes",
++   "kann",
++   "sein",
++   "muss"
++  ],
++  "plainCarriers": [
++   "Err(",
++   "ok_or(",
++   "ok_or_else(",
++   "map_err(",
++   "Error::other(",
++   "Error::new(",
++   "Failure::new(",
++   "Failure::Failed(",
++   "Stop::Failed(",
++   "problems.push(",
++   "reason: "
++  ],
++  "codeTemplates": ["cargo:", "pub "],
+     "codeMarks": ["{{"],
+     "exemptCalls": ["Fault::internal(", ".say(", "(both("]
+   }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py
+@@ -3,7 +3,7 @@
+ EN: exit numbers are checked against sysexits (`os.EX_*`), `argparse` and `signal`; the locale order against `gettext`; the source law with `re`.
+ DE: Exit-Nummern werden gegen sysexits (`os.EX_*`), `argparse` und `signal` geprüft, die Locale-Reihenfolge gegen `gettext`, das Quellgesetz mit `re`.
+ 
+-Run: python3 -I 🐍️.py [--law] [--shrink]
++Run: python3 -I 🐍️.py [--law] [--plain] [--crates]
+ 
+ @see https://docs.python.org/3/library/os.html#os.EX_TEMPFAIL
+ @see https://docs.python.org/3/library/gettext.html#gettext.find
+@@ -151,11 +151,44 @@
+ EXIT_CALL = re.compile(alternatives(LAW["exitCalls"]) + r"\s*\d+\s*\)")
+ CODE_RETURN = re.compile(alternatives(LAW["codeReturns"]) + r"\s*\d+\s*\)")
+ CONSTANT = re.compile(r"\bconst [A-Z_]*(?<![A-Z])EXIT(?![A-Z])[A-Z_]*\s*:\s*(?:i32|u8) =\s*\d")
++STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+ PRINT = re.compile(alternatives(LAW["printMacros"]) + r'(?P<lead>[^"]{0,64})"(?P<template>(?:[^"\\]|\\.)*)"')
+ 
+ 
++def sentence(template):
++    """💬️ Whether a literal reads as a sentence: enough plain words, no code."""
++    tokens = re.sub(r"\{[^{}]*\}", "", template).split()
++    words = [token for token in tokens if re.fullmatch(r"[^A-Za-z0-9]*[A-Za-z]{3,}[^A-Za-z0-9]*", token)]
++    return not template.startswith(tuple(LAW["codeTemplates"])) and not any(mark in template for mark in LAW["codeMarks"]) and len(words) >= LAW["sentenceWords"]
++
++
++def german(text):
++    """🇩🇪️ Whether a text holds a German letter or one of the listed German words."""
++    return any(letter in "äöüßÄÖÜ" for letter in text) or any(word in LAW["germanWords"] for word in re.findall(r"[^\W\d_]+", text))
++
++
++def bilingual(line):
++    """👯️ Whether one literal holds both languages, English first; a German text with a slash after its English pair with a slash does not."""
++    halves = [text.split(LAW["bothSeparator"], 1) for text in STRING.findall(line) if LAW["bothSeparator"] in text]
++    english = [at for at, (left, right) in enumerate(halves) if not german(left) and not german(right)]
++    return any(not german(left) and german(right) and not any(before < at for before in english) for at, (left, right) in enumerate(halves))
++
++
++def plain(line):
++    """📨️ Whether a line hands on a sentence of one language as plain text. Counted, not refused."""
++    line = line.strip()
++    if line.startswith("//") or any(call in line for call in LAW["exemptCalls"]) or ".fault(" in line or any(german(text) for text in STRING.findall(line)):
++        return False
++    for carrier in LAW["plainCarriers"]:
++        if carrier in line:
++            found = re.match(r'[^"]{0,64}"((?:[^"\\]|\\.)*)"', line.split(carrier, 1)[1])
++            if found and sentence(found[1]):
++                return True
++    return False
++
++
+ def finding(line, try_run):
+-    """⚖️ What one source line breaks: `exit`, `language` or nothing."""
++    """⚖️ What one source line breaks: `exit`, `language`, `bilingual` or nothing."""
+     line = line.strip()
+     if line.startswith("//"):
+         return None
+@@ -165,15 +198,13 @@
+         return None
+     for found in PRINT.finditer(line):
+         template = found["template"]
+-        tokens = re.sub(r"\{[^{}]*\}", "", template).split()
+-        sentences = [token for token in tokens if re.fullmatch(r"[^A-Za-z0-9]*[A-Za-z]{3,}[^A-Za-z0-9]*", token)]
+-        if not template.startswith(tuple(LAW["codeTemplates"])) and not any(mark in template for mark in LAW["codeMarks"]) and not any(mark in template for mark in LAW["bilingualMarks"]) and len(sentences) >= LAW["sentenceWords"]:
++        if not any(mark in template for mark in LAW["bilingualMarks"]) and sentence(template):
+             return "language"
+-    return None
+-
+-
+-def scan(root):
+-    """🔎️ Every finding of the command sources below `root`."""
++    return "bilingual" if bilingual(line) else None
++
++
++def scan(root, question=finding):
++    """🔎️ Every finding of the command sources below `root`; with `plain` the places of that count."""
+     found = []
+     for folder, folders, files in os.walk(root):
+         folders[:] = sorted(name for name in folders if name not in LAW["skippedFolders"])
+@@ -187,10 +218,21 @@
+             for at, line in enumerate(lines):
+                 if line.startswith("#[cfg(test)]") and at + 1 < len(lines) and lines[at + 1].startswith("mod "):
+                     break
+-                kind = finding(line, LAW["codeReturnMarker"] in source)
++                kind = finding(line, LAW["codeReturnMarker"] in source) if question is finding else question(line) and not finding(line, False) and "plain"
+                 if kind:
+                     found.append(f"{kind}: {shown}:{at + 1}")
+     return found
++
++
++def exceptions(table):
++    """🔒️ The closed list as place and count; a group without both reasons, a place without a count and a place named twice are refused."""
++    listed = {}
++    for group in table["exceptions"]:
++        assert all(group["reason"].get(language, "").strip() for language in ("en", "de")), f"without a reason / ohne Grund: {group}"
++        for place, count in group["places"].items():
++            assert count > 0 and place not in listed, place
++            listed[place] = count
++    return listed
+ 
+ 
+ def crates(root):
+@@ -225,30 +267,26 @@
+ 
+ 
+ def main():
+-    """🚀️ Answers the shared cases; `--law` also lists what the sources still break."""
++    """🚀️ Answers the shared cases; `--law` also lists what the sources still break, `--plain` the sentences of one language handed on as plain text."""
+     codes()
+     origins()
+     faults()
+     voices()
+     for row in CASES["law"]:
+         assert finding(row["line"], row["tryRun"]) == row["finding"], (row["line"], finding(row["line"], row["tryRun"]))
++        assert plain(row["line"]) == row["plain"], row["line"]
+     print("outcome contract: cases pass / Fälle bestanden")
+     sentences(HERE.parents[2])
+     if "--crates" in sys.argv[1:]:
+         crates(HERE.parents[2])
+     found = scan(HERE.parents[2])
+     counted = dict(sorted(collections.Counter(finding.rsplit(":", 1)[0] for finding in found).items()))
+-    remaining = HERE / "📋️remaining.json"
++    if "--plain" in sys.argv[1:]:
++        carried = scan(HERE.parents[2], plain)
++        print(*carried, f"one language as plain text, counted / eine Sprache als bloßer Text, gezählt: {len(carried)}", sep="\n")
+     if "--law" in sys.argv[1:]:
+         print("\n".join(found))
+-    if "--shrink" in sys.argv[1:]:
+-        listed = json.loads(remaining.read_text(encoding="utf8")) if remaining.exists() else counted
+-        grown = [key for key, count in counted.items() if count > listed.get(key, 0)]
+-        if grown:
+-            print("the list only shrinks / die Liste schrumpft nur:", *grown, sep="\n")
+-            return 1
+-        remaining.write_text(json.dumps(counted, ensure_ascii=False, indent=1) + "\n", encoding="utf8")
+-    listed = json.loads(remaining.read_text(encoding="utf8"))
++    listed = exceptions(json.loads((HERE / "📋️exceptions.json").read_text(encoding="utf8")))
+     differing = sorted(key for key in {*listed, *counted} if listed.get(key) != counted.get(key))
+     for key in differing:
+         print(f"{key}: list {listed.get(key, 0)} / tree {counted.get(key, 0)}")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️exceptions.json
+@@ -0,0 +1,65 @@
++{
++ "version": 1,
++ "exceptions": [
++  {
++   "reason": {
++    "en": "rustc builds this program alone, without any crate, so it cannot read the text tables; it prints both languages itself.",
++    "de": "rustc baut dieses Programm allein und ohne Crates, es kann die Texttabellen daher nicht lesen; es schreibt beide Sprachen selbst."
++   },
++   "places": {
++    "exit: 🚀️launcher/📥️install/🦀️.rs": 3,
++    "language: 🚀️launcher/📥️install/🦀️.rs": 1
++   }
++  },
++  {
++   "reason": {
++    "en": "No program builds these files yet; the turn that takes them into the doctor converts them.",
++    "de": "Noch baut kein Programm diese Dateien; der Schritt, der sie in den Doktor aufnimmt, stellt sie um."
++   },
++   "places": {
++    "bilingual: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📈️grow/🦀️.rs": 1,
++    "bilingual: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📜️journal/🦀️.rs": 1,
++    "bilingual: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🕸️retirement/🦀️.rs": 2,
++    "bilingual: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🧷️rebind/🦀️.rs": 1,
++    "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📜️journal/🦀️.rs": 2,
++    "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🗑️orphans/🦀️.rs": 1,
++    "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🧷️rebind/🦀️.rs": 1
++   }
++  },
++  {
++   "reason": {
++    "en": "The rebuild of the shared worktree changes these files; it converts their sentences with them.",
++    "de": "Der Umbau des gemeinsamen Arbeitsbaums ändert diese Dateien; er stellt ihre Sätze mit um."
++   },
++   "places": {
++    "bilingual: 🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs": 9,
++    "bilingual: 🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🪃️take-back/🦀️.rs": 3,
++    "bilingual: 🤝️shared-worktree/🔁️replica/🔓️index-lock/🦀️.rs": 2,
++    "bilingual: 🤝️shared-worktree/🔁️replica/🛑️apply-guard/🦀️.rs": 1,
++    "bilingual: 🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs": 1,
++    "bilingual: 🤝️shared-worktree/🚦️canary/🦀️.rs": 4,
++    "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs": 2,
++    "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs": 5,
++    "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs": 1,
++    "language: 🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs": 2,
++    "language: 🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs": 11,
++    "language: 🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs": 2,
++    "language: 🤝️shared-worktree/🔁️replica/🔭️engine-drift/🩹️repair/🦀️.rs": 1,
++    "language: 🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs": 1,
++    "language: 🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs": 1,
++    "language: 🤝️shared-worktree/🩺️attest/🌳️views/📊️counts/🦀️.rs": 1,
++    "language: 🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs": 1
++   }
++  },
++  {
++   "reason": {
++    "en": "The converted gate goes in together with the rebuilt Windows program.",
++    "de": "Die umgestellte Sperre kommt zusammen mit dem neu gebauten Windows-Programm."
++   },
++   "places": {
++    "exit: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 3,
++    "language: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 2
++   }
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️remaining.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️remaining.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/📋️remaining.json
++++ /dev/null
+@@ -1,261 +0,0 @@
+-{
+- "exit: ⌨️cli/🧭️repo-cli/📊️execution-status/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/📣️output/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/📸️snapshot/⏭️advance/🚪️worker/🦀️.rs": 1,
+- "exit: 📚️library/🏗️build/🔬️test-file/🏃️native/🦀️.rs": 6,
+- "exit: 📚️library/🏗️build/🔬️test-file/🏃️run/🐹️go/🚪️worker/🦀️.rs": 2,
+- "exit: 📚️library/🏗️build/🔬️test-file/🧾️fleet/🦀️.rs": 2,
+- "exit: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 3,
+- "exit: 📚️library/🏗️build/🪂️runs/⌨️command/receipt.rs": 3,
+- "exit: 🚀️launcher/📥️install/🦀️.rs": 3,
+- "language: ⌨️cli/📇️commands/🦀️.rs": 2,
+- "language: ⌨️cli/🔌️mcp-verb/🎫️ticket-page/🦀️.rs": 1,
+- "language: ⌨️cli/🔌️mcp-verb/📋️path-collection/🦀️.rs": 2,
+- "language: ⌨️cli/🔌️mcp-verb/🗂️path-page/🦀️.rs": 1,
+- "language: ⌨️cli/🔌️mcp-verb/🦀️.rs": 2,
+- "language: ⌨️cli/🧭️repo-cli/🏃️script-runtime/📥️adoption/🌐️download/🦀️.rs": 2,
+- "language: ⌨️cli/🧭️repo-cli/🚪️entrypoint/tool_spawns.rs": 2,
+- "language: ⌨️cli/🧭️repo-cli/🚪️entrypoint/🦀️.rs": 2,
+- "language: 🎛️dashboard/⚙️preferences/⌨️keymap/🦀️.rs": 1,
+- "language: 🎛️dashboard/⚙️preferences/🌐️language/🦀️.rs": 2,
+- "language: 🎛️dashboard/⚙️preferences/🦀️.rs": 1,
+- "language: 🎛️dashboard/🌀️daemon/✉️ipc/🦀️.rs": 18,
+- "language: 🎛️dashboard/🌀️daemon/💼️agent-jobs/🦀️.rs": 2,
+- "language: 🎛️dashboard/🌀️daemon/🔐️lease/🦀️.rs": 2,
+- "language: 🎛️dashboard/🌀️daemon/🚚️transport/🏷️endpoint/🦀️.rs": 5,
+- "language: 🎛️dashboard/🌀️daemon/🚚️transport/🦀️.rs": 3,
+- "language: 🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/⌨️terminal/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/🌐️web/🦀️.rs": 2,
+- "language: 🎛️dashboard/🎛️console/🛂️gateway/⌨️commands/🦀️.rs": 2,
+- "language: 🎛️dashboard/🎛️console/🛂️gateway/📁️files/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/🛂️gateway/📋️tasks/🦀️.rs": 2,
+- "language: 🎛️dashboard/🎛️console/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/🧠️kernel/📚️codebase/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs": 1,
+- "language: 🎛️dashboard/🎛️console/🪟️view/🦀️.rs": 4,
+- "language: 🎛️dashboard/🎮️registry/🚀️resolve-and-launch/🦀️.rs": 11,
+- "language: 🎛️dashboard/🏛️repo-domain/🦀️.rs": 5,
+- "language: 🎛️dashboard/📊️fleet/📐️model/🦀️.rs": 2,
+- "language: 🎛️dashboard/📚️inventory/🌱️catalog-refresh/🦀️.rs": 1,
+- "language: 🎛️dashboard/📚️inventory/🦀️.rs": 2,
+- "language: 🎛️dashboard/🔌️plugin-registry/🦀️.rs": 2,
+- "language: 🎛️dashboard/🖥️terminal/🚀️launcher/🦀️.rs": 1,
+- "language: 🎛️dashboard/🧭️cli/🌐️open/🦀️.rs": 2,
+- "language: 🎛️dashboard/🧱️invocation-catalog/🏠️workspace/🦀️.rs": 8,
+- "language: 🎛️dashboard/🧱️invocation-catalog/🦀️.rs": 2,
+- "language: 🎫️tickets/💾️documents/🦀️.rs": 9,
+- "language: 🎫️tickets/📄️codec/🦀️.rs": 2,
+- "language: 🎫️tickets/📐️file-scope/🦀️.rs": 1,
+- "language: 🎫️tickets/📝️drafts/🦀️.rs": 11,
+- "language: 🎫️tickets/🔓️lifecycle/🦀️.rs": 14,
+- "language: 🎫️tickets/🗄️store/🦀️.rs": 2,
+- "language: 🎫️tickets/🪪️ids/🦀️.rs": 6,
+- "language: 🎯️goals/🔄️goal-reopen-delete-and-sync/🦀️.rs": 3,
+- "language: 🏠️workspace/🦀️.rs": 4,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/📋️profiles/🦀️.rs": 11,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🏁️command/🦀️.rs": 1,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🚪️dispatch/🦀️.rs": 9,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs": 28,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs": 4,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🪟️path/🗃️registry/🦀️.rs": 4,
+- "language: 💻️client/🔌️mcp/📥️installation/🧬️generation/🪟️path/🦀️.rs": 2,
+- "language: 📚️library/⚖️laws/🧰️direct-tool-declarations/⌨️command/🦀️.rs": 4,
+- "language: 📚️library/⚖️laws/🧰️direct-tool-spawn/prune.rs": 1,
+- "language: 📚️library/⚖️laws/🧰️direct-tool-spawn/⌨️command/🦀️.rs": 7,
+- "language: 📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🍎️mounted/kernel.rs": 1,
+- "language: 📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📇️records/📥️inputs/🦀️.rs": 1,
+- "language: 📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🔐️digest/🦀️.rs": 5,
+- "language: 📚️library/⚡️caching/📦️artifacts/📝️derived-config/🦀️.rs": 2,
+- "language: 📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/🏃️worker/🦀️.rs": 2,
+- "language: 📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/🦀️.rs": 9,
+- "language: 📚️library/🎛️commands/✅️verify/🧹️root-hygiene/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/📚️examples/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/🔧️setup/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/🔧️setup/🪟️temporary/🦀️.rs": 5,
+- "language: 📚️library/🎛️commands/🗄️stdio/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🛠️cpp/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🧩️os/👁️watch/🦀️.rs": 10,
+- "language: 📚️library/🎛️commands/🧩️os/🚪️cargo-gate/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🧩️os/🧭️arguments/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🧬️schema/🏗️compile/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/🧬️schema/📕️oracle/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/🧬️schema/🕸️runtime-graph/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🦀️.rs": 2,
+- "language: 📚️library/🎛️commands/🧬️schema/🧬️twin-projection/🪢️json/🦀️.rs": 3,
+- "language: 📚️library/🎛️commands/🧬️schema/🪞️parser-projection/✍️leaf-writer/🦀️.rs": 4,
+- "language: 📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🎯️projection/🦀️.rs": 4,
+- "language: 📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🚪️guard-helpers/🦀️.rs": 4,
+- "language: 📚️library/🎛️commands/🧬️schema/🪞️parser-projection/🧱️unowned/🦀️.rs": 1,
+- "language: 📚️library/🎛️commands/🧹️code-style/🦀️.rs": 4,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/⏱️ledger/🦀️.rs": 1,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/🌱️seeded-lane/🦀️.rs": 4,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/🎰️jobserver/🦀️.rs": 2,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧾️digest/🦀️.rs": 1,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/🕸️graph/🦀️.rs": 23,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/📸️capture/🦀️.rs": 2,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs": 20,
+- "language: 📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs": 1,
+- "language: 📚️library/🏗️authoring/🎮️command/🦀️.rs": 8,
+- "language: 📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🔌️store/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🤝️release/🦀️.rs": 6,
+- "language: 📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs": 9,
+- "language: 📚️library/🏗️build/⌨️command/🦀️cargo/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🌐️remote-cache/📊️status/🦀️.rs": 5,
+- "language: 📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🪟️schannel/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs": 3,
+- "language: 📚️library/🏗️build/🌐️remote-execution/📊️status/🎚️policy/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🌐️remote-execution/📊️status/📡️capabilities/🦀️.rs": 4,
+- "language: 📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/📐️observation/🦀️.rs": 6,
+- "language: 📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/graph_plan.rs": 3,
+- "language: 📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/inherited.rs": 1,
+- "language: 📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/schedule.rs": 2,
+- "language: 📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs": 10,
+- "language: 📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/📤️output/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🎚️mode/🦀️profile/🦀️.rs": 11,
+- "language: 📚️library/🏗️build/🏛️sealed/🌳️drift/🔍️facts/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🏛️sealed/🌳️drift/🔒️active/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/📊️reporting/🦀️.rs": 4,
+- "language: 📚️library/🏗️build/📏️incremental/🏎️bench/⏲️latency/⌨️command/🦀️.rs": 8,
+- "language: 📚️library/🏗️build/📏️incremental/🏎️bench/📊️compare/⌨️command/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/📥️source/🔏️closure/🧱️materialization/🦀️.rs": 16,
+- "language: 📚️library/🏗️build/📸️snapshot/⏭️advance/🚪️worker/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/📸️snapshot/📜️manifest/physical.rs": 1,
+- "language: 📚️library/🏗️build/📸️snapshot/🔏️seal/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/📸️snapshot/🪟️copy/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🔬️test-file/🏃️run/🐹️go/🚪️worker/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🔬️test-file/🏃️run/🦀️cargo-phases/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🔬️typecheck/🏃️local/🦀️.rs": 4,
+- "language: 📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/🕸️wasm/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🔬️typecheck/🏭️generated-inputs/📊️observations/🦀️.rs": 3,
+- "language: 📚️library/🏗️build/🔬️typecheck/📋️plan/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🎯️input-precision/🦀️.rs": 16,
+- "language: 📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs": 7,
+- "language: 📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs": 3,
+- "language: 📚️library/🏗️build/🕸️graph/🏭️native-producer/targets.rs": 8,
+- "language: 📚️library/🏗️build/🕸️graph/📥️inference/🦀️source-set/🔖️references/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🕸️graph/📥️inference/🦀️source-set/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🕰️generations/🪧️door-board/🦀️.rs": 3,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/component_targets.rs": 2,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/generated_dependencies.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/print_documents.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/release_preparation.rs": 3,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/toolchain_targets.rs": 5,
+- "language: 📚️library/🏗️build/🕸️graph/🚚️input-inference/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🦀️rust/native_graph_output.rs": 1,
+- "language: 📚️library/🏗️build/🕸️graph/🦀️rust/🦀️.rs": 10,
+- "language: 📚️library/🏗️build/🕸️graph/🧱️native-stage/native.rs": 4,
+- "language: 📚️library/🏗️build/🗓️scheduler/🎟️ticket/transition.rs": 1,
+- "language: 📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/execution.rs": 1,
+- "language: 📚️library/🏗️build/🚉️land/🎭️stage-run/🔒️lock/publication.rs": 2,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/✍️fetch/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🦀️.rs": 4,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🌡️capacity/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🏛️sealed/📡️stream/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🏛️sealed/🦀️.rs": 3,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/💾️storage/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🔌️context/🧭️native/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🕰️generation/🦀️.rs": 3,
+- "language: 📚️library/🏗️build/🚢️fleet-status/📥️readers/🗄️cas/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🚢️fleet-status/🛡️memory/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🚦️rustc-gate/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🚧️limits/👁️watch/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🛰️serve/⌨️command/📜️logs/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🛰️serve/🥾️supervisor/📓️journal/🔐️directory/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🛰️serve/🥾️supervisor/📓️journal/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🛰️serve/🥾️supervisor/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🛰️serve/🧮️core/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🧩️units/⌨️command/🚏️plan/🏃️exec/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/worker.rs": 1,
+- "language: 📚️library/🏗️build/🧭️selection/🏃️run-many/🦀️.rs": 8,
+- "language: 📚️library/🏗️build/🧮️task-model/📥️declared-inputs/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🧮️task-model/🗓️dry-run/🎯️affected/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🧮️task-model/🗓️dry-run/🦀️.rs": 4,
+- "language: 📚️library/🏗️build/🧰️tool-setup/📋️report/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️doctor/🔌️ports/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/📜️journal/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🗑️orphans/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🧷️rebind/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/📦️dependencies/🦀️.rs": 8,
+- "language: 📚️library/🏗️build/🩺️doctor/🔎️probes/🦀️.rs": 2,
+- "language: 📚️library/🏗️build/🩺️doctor/🦀️.rs": 8,
+- "language: 📚️library/🏗️build/🩺️preflight/💽️physical/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/💽️physical/🧱️unix/🐧️linux/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/💽️physical/🪟️windows/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📤️outputs/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/🔁️graph-laws/🔂️cycles/🦀️.rs": 1,
+- "language: 📚️library/🏗️build/🩺️preflight/🔒️dependencies/🦀️.rs": 1,
+- "language: 📚️library/🔍️discovery/🎁️package-projection/🦀️.rs": 22,
+- "language: 📚️library/🔍️discovery/📖️source-access/🦀️.rs": 1,
+- "language: 📚️library/🔍️discovery/📦️package-projection-contracts/🦀️.rs": 3,
+- "language: 📚️library/🔍️discovery/🔡️js-regex/🦀️.rs": 3,
+- "language: 📚️library/🔍️discovery/🗺️surface/🦀️.rs": 1,
+- "language: 📚️library/🔍️discovery/🧩️semantic-census/🎫️ticket/🦀️.rs": 1,
+- "language: 📚️library/🔍️discovery/🧩️semantic-census/🧩️package-adapter/🦀️.rs": 4,
+- "language: 📚️library/🔍️discovery/🧾️schema-scope-catalog/🧰️schema-commands/🦀️.rs": 5,
+- "language: 📚️library/🤖️agent-clients/🦀️.rs": 1,
+- "language: 📚️library/🧼️workspace-cleanup/🔍️marker-only-folders/🦀️.rs": 1,
+- "language: 📡️events/🔐️server-client/🦀️.rs": 1,
+- "language: 📡️events/🗄️store/🔒️ownership/🦀️.rs": 1,
+- "language: 📡️events/🗄️store/🦀️.rs": 8,
+- "language: 🔌️mcp/⏳️tasks/🦀️.rs": 4,
+- "language: 🔌️mcp/🏗️build-surface/🚢️fleet/🦀️.rs": 3,
+- "language: 🔌️mcp/🏗️build-surface/🦀️.rs": 15,
+- "language: 🔌️mcp/📨️protocol/🦀️.rs": 1,
+- "language: 🔌️mcp/🔐️session/🦀️.rs": 6,
+- "language: 🔌️mcp/🔨️build-runner/🦀️.rs": 1,
+- "language: 🔌️mcp/🗄️repository/🎫️ticket-page/🦀️.rs": 1,
+- "language: 🔌️mcp/🗄️repository/🗂️path-page/🦀️.rs": 3,
+- "language: 🔌️mcp/🗄️repository/🦀️.rs": 4,
+- "language: 🔌️mcp/🚀️entrypoint/🦀️.rs": 1,
+- "language: 🔌️mcp/🚦️routing/request_value.rs": 1,
+- "language: 🔌️mcp/🚦️routing/🦀️.rs": 9,
+- "language: 🔌️mcp/🧷️invocation/🦀️.rs": 13,
+- "language: 🔎️search/🦀️.rs": 6,
+- "language: 🔗️graphql/⚡️execution/🦀️.rs": 3,
+- "language: 🔗️graphql/🗄️fs-context/🎯️goal-and-file-support/🦀️.rs": 1,
+- "language: 🔗️graphql/🗄️fs-context/🔄️management-sync/🦀️.rs": 16,
+- "language: 🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs": 15,
+- "language: 🔗️graphql/🩻️recording-context/🦀️.rs": 13,
+- "language: 🖥️server/🎛️coordinator/♻️store-recovery/🦀️.rs": 2,
+- "language: 🖥️server/🎛️coordinator/🔐️store-append/🦀️.rs": 6,
+- "language: 🖥️server/🎛️coordinator/🚀️clock-ids-and-main/🦀️.rs": 1,
+- "language: 🖥️server/🎛️coordinator/🧠️projection/🦀️.rs": 1,
+- "language: 🖥️server/🎛️coordinator/🧵️service-loop/🦀️.rs": 1,
+- "language: 🚀️launcher/📥️install/🦀️.rs": 5,
+- "language: 🚀️launcher/📦️workspaces/🔗️publication/🦀️.rs": 16,
+- "language: 🤝️shared-worktree/📒️journal/✍️append/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/📒️journal/🕰️hlc/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🔁️replica/🌊️backlog/⌛️lag/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/🔁️replica/🌊️backlog/📜️tail/🦀️.rs": 6,
+- "language: 🤝️shared-worktree/🔁️replica/🌊️backlog/🧊️observations/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🔄️update/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🔬️selfcheck/🦀️.rs": 5,
+- "language: 🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🔁️replica/👁️watcher/🍎️fsevents/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/🔁️replica/🔄️native/📤️publication/🦀️.rs": 11,
+- "language: 🤝️shared-worktree/🔁️replica/🔄️native/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🗑️ledger/🦀️.rs": 2,
+- "language: 🤝️shared-worktree/🔁️replica/🧳️engine-sets/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🧊️observations/🦀️.rs": 4,
+- "language: 🤝️shared-worktree/🩺️attest/🌳️views/📊️counts/🦀️.rs": 1,
+- "language: 🤝️shared-worktree/🩺️attest/📮️record/🦀️.rs": 1,
+- "language: 🧑️contributors/🦀️.rs": 3,
+- "language: 🧩️providers/🌿️version-control-and-sandbox/🦀️.rs": 11,
+- "language: 🧩️providers/🎖️registry-and-git-hooks/🦀️.rs": 1,
+- "language: 🧩️providers/🐙️github-management/🦀️.rs": 11,
+- "language: 🧪️test/⚖️law/🦀️.rs": 5,
+- "language: 🧪️test/⚖️law/🧬️vector/🦀️.rs": 4,
+- "language: 🧪️test/🏃️runner/🦀️.rs": 4,
+- "language: 🧪️test/📡️protocol/🦀️.rs": 3,
+- "language: 🧾️yaml/🦀️.rs": 4
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🔣️.json
+@@ -1,61 +1,511 @@
+ {
+-  "version": 1,
+-  "codes": [
+-    { "exit": 0, "outcome": "done" }, { "exit": 1, "outcome": "failed" }, { "exit": 2, "outcome": "usage" }, { "exit": 3, "outcome": "refused" },
+-    { "exit": 4, "outcome": "needs-consent" }, { "exit": 5, "outcome": "unproven" }, { "exit": 69, "outcome": "unavailable" },
+-    { "exit": 75, "outcome": "deferred" }, { "exit": 124, "outcome": "timed-out" }, { "exit": 130, "outcome": "cancelled" },
+-    { "exit": 6, "outcome": "failed" }, { "exit": 101, "outcome": "failed" }, { "exit": -1, "outcome": "failed" }
+-  ],
+-  "origins": [
+-    { "origin": "repo", "exit": 3, "outcome": "refused", "retry": false }, { "origin": "repo", "exit": 75, "outcome": "deferred", "retry": true },
+-    { "origin": "program", "exit": 0, "outcome": "done", "retry": false }, { "origin": "program", "exit": 3, "outcome": "failed", "retry": false },
+-    { "origin": "program", "exit": 75, "outcome": "failed", "retry": false }, { "origin": "program", "exit": 130, "outcome": "cancelled", "retry": false }
+-  ],
+-  "faults": [
+-    { "name": "named values are filled", "code": "sample.too-large", "values": { "path": "/w/a", "limit": "8" }, "table": { "outcome": "refused", "en": "{path} exceeds {limit} bytes", "de": "{path} überschreitet {limit} Bytes" }, "outcome": "refused", "en": "/w/a exceeds 8 bytes", "de": "/w/a überschreitet 8 Bytes" },
+-    { "name": "a value may contain braces", "code": "sample.text", "values": { "text": "{limit}", "limit": "8" }, "table": { "outcome": "failed", "en": "{text} of {limit}", "de": "{text} von {limit}" }, "outcome": "failed", "en": "{limit} of 8", "de": "{limit} von 8" },
+-    { "name": "a marker without a value stays", "code": "sample.open", "values": {}, "table": { "outcome": "usage", "en": "Missing {name} {", "de": "Es fehlt {name} {" }, "outcome": "usage", "en": "Missing {name} {", "de": "Es fehlt {name} {" }
+-  ],
+-  "voices": [
+-    { "name": "flag beats the environment", "args": ["run", "--language", "de"], "environment": { "SEMIO_LANGUAGE": "en" }, "os": ["en-US"], "voice": "de" },
+-    { "name": "flag with equals sign", "args": ["--language=en"], "environment": { "LANG": "de_DE.UTF-8" }, "os": [], "voice": "en" },
+-    { "name": "flag after the end of the arguments is not ours", "args": ["exec", "--", "--language", "de"], "environment": {}, "os": [], "voice": "both" },
+-    { "name": "explicit variable beats the locale", "args": [], "environment": { "SEMIO_LANGUAGE": "de", "LANG": "en_US.UTF-8" }, "os": [], "voice": "de" },
+-    { "name": "preference list takes the first offered", "args": [], "environment": { "LANGUAGE": "fr:de:en", "LANG": "en_US.UTF-8" }, "os": [], "voice": "de" },
+-    { "name": "first set locale variable decides", "args": [], "environment": { "LC_ALL": "", "LC_MESSAGES": "de_CH@euro", "LANG": "en_US" }, "os": [], "voice": "de" },
+-    { "name": "operating system list", "args": [], "environment": { "LANG": "C.UTF-8" }, "os": ["fr-FR", "de-CH"], "voice": "de" },
+-    { "name": "nothing chosen is both", "args": [], "environment": { "LANG": "POSIX" }, "os": [], "voice": "both" },
+-    { "name": "a language that is not offered is both", "args": [], "environment": { "LANG": "fr_FR.UTF-8" }, "os": [], "voice": "both" },
+-    { "name": "unknown flag value", "args": ["--language", "fr"], "environment": { "SEMIO_LANGUAGE": "de" }, "os": [], "refusal": "flag" },
+-    { "name": "flag without a value", "args": ["--language"], "environment": {}, "os": [], "refusal": "flag" },
+-    { "name": "unknown explicit variable", "args": [], "environment": { "SEMIO_LANGUAGE": "fr" }, "os": [], "refusal": "variable" }
+-  ],
+-  "texts": [
+-    { "voice": "en", "en": "Done.", "de": "Erledigt.", "expected": "Done." },
+-    { "voice": "de", "en": "Done.", "de": "Erledigt.", "expected": "Erledigt." },
+-    { "voice": "both", "en": "Done.", "de": "Erledigt.", "expected": "Done.\nErledigt." },
+-    { "voice": "both", "en": "Status", "de": "Status", "expected": "Status" },
+-    { "voice": "both", "en": "One.\nTwo.", "de": "Eins.\nZwei.", "expected": "One.\nTwo.\nEins.\nZwei." }
+-  ],
+-  "law": [
+-    { "line": "std::process::exit(2);", "tryRun": false, "finding": "exit" },
+-    { "line": "finish(75)", "tryRun": false, "finding": "exit" },
+-    { "line": "return Err(CliError::Exit( 1 ));", "tryRun": false, "finding": "exit" },
+-    { "line": "std::process::exit(Outcome::Usage.exit());", "tryRun": false, "finding": null },
+-    { "line": "return Some(130);", "tryRun": true, "finding": "exit" },
+-    { "line": "None => Some(3),", "tryRun": true, "finding": "exit" },
+-    { "line": "return Some(130);", "tryRun": false, "finding": null },
+-    { "line": "pub const EXIT: i32 = 4;", "tryRun": false, "finding": "exit" },
+-    { "line": "const EXIT_LIMIT: Duration = Duration::from_secs(8);", "tryRun": false, "finding": null },
+-    { "line": "// std::process::exit(2) is what it did before", "tryRun": false, "finding": null },
+-    { "line": "eprintln!(\"The store cannot be read\");", "tryRun": false, "finding": "language" },
+-    { "line": "writeln!(invocation.err, \"Ticket is already closed: {path}\")?;", "tryRun": false, "finding": "language" },
+-    { "line": "eprintln!(\"The store cannot be read / Der Speicher ist nicht lesbar\");", "tryRun": false, "finding": "language" },
+-    { "line": "eprintln!(\"The store cannot be read\\nDer Speicher ist nicht lesbar\");", "tryRun": false, "finding": null },
+-    { "line": "eprintln!(\"{message}: {error}\");", "tryRun": false, "finding": null },
+-    { "line": "eprintln!(\"units.native-go-exec.served\\telapsed-ms={:.1}\", elapsed);", "tryRun": false, "finding": null },
+-    { "line": "writeln!(source, \"Alias {{ command: {command:?}, operation: {operation:?} }},\").unwrap();", "tryRun": false, "finding": null },
+-    { "line": "eprintln!(\"read {count} files of {total} in the tree\");", "tryRun": false, "finding": "language" },
+-    { "line": "println!(\"cargo:rerun-if-changed={path}\");", "tryRun": false, "finding": null }
+-  ]
++ "version": 1,
++ "codes": [
++  {
++   "exit": 0,
++   "outcome": "done"
++  },
++  {
++   "exit": 1,
++   "outcome": "failed"
++  },
++  {
++   "exit": 2,
++   "outcome": "usage"
++  },
++  {
++   "exit": 3,
++   "outcome": "refused"
++  },
++  {
++   "exit": 4,
++   "outcome": "needs-consent"
++  },
++  {
++   "exit": 5,
++   "outcome": "unproven"
++  },
++  {
++   "exit": 69,
++   "outcome": "unavailable"
++  },
++  {
++   "exit": 75,
++   "outcome": "deferred"
++  },
++  {
++   "exit": 124,
++   "outcome": "timed-out"
++  },
++  {
++   "exit": 130,
++   "outcome": "cancelled"
++  },
++  {
++   "exit": 6,
++   "outcome": "failed"
++  },
++  {
++   "exit": 101,
++   "outcome": "failed"
++  },
++  {
++   "exit": -1,
++   "outcome": "failed"
++  }
++ ],
++ "origins": [
++  {
++   "origin": "repo",
++   "exit": 3,
++   "outcome": "refused",
++   "retry": false
++  },
++  {
++   "origin": "repo",
++   "exit": 75,
++   "outcome": "deferred",
++   "retry": true
++  },
++  {
++   "origin": "program",
++   "exit": 0,
++   "outcome": "done",
++   "retry": false
++  },
++  {
++   "origin": "program",
++   "exit": 3,
++   "outcome": "failed",
++   "retry": false
++  },
++  {
++   "origin": "program",
++   "exit": 75,
++   "outcome": "failed",
++   "retry": false
++  },
++  {
++   "origin": "program",
++   "exit": 130,
++   "outcome": "cancelled",
++   "retry": false
++  }
++ ],
++ "faults": [
++  {
++   "name": "named values are filled",
++   "code": "sample.too-large",
++   "values": {
++    "path": "/w/a",
++    "limit": "8"
++   },
++   "table": {
++    "outcome": "refused",
++    "en": "{path} exceeds {limit} bytes",
++    "de": "{path} überschreitet {limit} Bytes"
++   },
++   "outcome": "refused",
++   "en": "/w/a exceeds 8 bytes",
++   "de": "/w/a überschreitet 8 Bytes"
++  },
++  {
++   "name": "a value may contain braces",
++   "code": "sample.text",
++   "values": {
++    "text": "{limit}",
++    "limit": "8"
++   },
++   "table": {
++    "outcome": "failed",
++    "en": "{text} of {limit}",
++    "de": "{text} von {limit}"
++   },
++   "outcome": "failed",
++   "en": "{limit} of 8",
++   "de": "{limit} von 8"
++  },
++  {
++   "name": "a marker without a value stays",
++   "code": "sample.open",
++   "values": {},
++   "table": {
++    "outcome": "usage",
++    "en": "Missing {name} {",
++    "de": "Es fehlt {name} {"
++   },
++   "outcome": "usage",
++   "en": "Missing {name} {",
++   "de": "Es fehlt {name} {"
++  }
++ ],
++ "voices": [
++  {
++   "name": "flag beats the environment",
++   "args": [
++    "run",
++    "--language",
++    "de"
++   ],
++   "environment": {
++    "SEMIO_LANGUAGE": "en"
++   },
++   "os": [
++    "en-US"
++   ],
++   "voice": "de"
++  },
++  {
++   "name": "flag with equals sign",
++   "args": [
++    "--language=en"
++   ],
++   "environment": {
++    "LANG": "de_DE.UTF-8"
++   },
++   "os": [],
++   "voice": "en"
++  },
++  {
++   "name": "flag after the end of the arguments is not ours",
++   "args": [
++    "exec",
++    "--",
++    "--language",
++    "de"
++   ],
++   "environment": {},
++   "os": [],
++   "voice": "both"
++  },
++  {
++   "name": "explicit variable beats the locale",
++   "args": [],
++   "environment": {
++    "SEMIO_LANGUAGE": "de",
++    "LANG": "en_US.UTF-8"
++   },
++   "os": [],
++   "voice": "de"
++  },
++  {
++   "name": "preference list takes the first offered",
++   "args": [],
++   "environment": {
++    "LANGUAGE": "fr:de:en",
++    "LANG": "en_US.UTF-8"
++   },
++   "os": [],
++   "voice": "de"
++  },
++  {
++   "name": "first set locale variable decides",
++   "args": [],
++   "environment": {
++    "LC_ALL": "",
++    "LC_MESSAGES": "de_CH@euro",
++    "LANG": "en_US"
++   },
++   "os": [],
++   "voice": "de"
++  },
++  {
++   "name": "operating system list",
++   "args": [],
++   "environment": {
++    "LANG": "C.UTF-8"
++   },
++   "os": [
++    "fr-FR",
++    "de-CH"
++   ],
++   "voice": "de"
++  },
++  {
++   "name": "nothing chosen is both",
++   "args": [],
++   "environment": {
++    "LANG": "POSIX"
++   },
++   "os": [],
++   "voice": "both"
++  },
++  {
++   "name": "a language that is not offered is both",
++   "args": [],
++   "environment": {
++    "LANG": "fr_FR.UTF-8"
++   },
++   "os": [],
++   "voice": "both"
++  },
++  {
++   "name": "unknown flag value",
++   "args": [
++    "--language",
++    "fr"
++   ],
++   "environment": {
++    "SEMIO_LANGUAGE": "de"
++   },
++   "os": [],
++   "refusal": "flag"
++  },
++  {
++   "name": "flag without a value",
++   "args": [
++    "--language"
++   ],
++   "environment": {},
++   "os": [],
++   "refusal": "flag"
++  },
++  {
++   "name": "unknown explicit variable",
++   "args": [],
++   "environment": {
++    "SEMIO_LANGUAGE": "fr"
++   },
++   "os": [],
++   "refusal": "variable"
++  }
++ ],
++ "texts": [
++  {
++   "voice": "en",
++   "en": "Done.",
++   "de": "Erledigt.",
++   "expected": "Done."
++  },
++  {
++   "voice": "de",
++   "en": "Done.",
++   "de": "Erledigt.",
++   "expected": "Erledigt."
++  },
++  {
++   "voice": "both",
++   "en": "Done.",
++   "de": "Erledigt.",
++   "expected": "Done.\nErledigt."
++  },
++  {
++   "voice": "both",
++   "en": "Status",
++   "de": "Status",
++   "expected": "Status"
++  },
++  {
++   "voice": "both",
++   "en": "One.\nTwo.",
++   "de": "Eins.\nZwei.",
++   "expected": "One.\nTwo.\nEins.\nZwei."
++  }
++ ],
++ "law": [
++  {
++   "line": "std::process::exit(2);",
++   "tryRun": false,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "finish(75)",
++   "tryRun": false,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "return Err(CliError::Exit( 1 ));",
++   "tryRun": false,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "std::process::exit(Outcome::Usage.exit());",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "return Some(130);",
++   "tryRun": true,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "None => Some(3),",
++   "tryRun": true,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "return Some(130);",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "pub const EXIT: i32 = 4;",
++   "tryRun": false,
++   "finding": "exit",
++   "plain": false
++  },
++  {
++   "line": "const EXIT_LIMIT: Duration = Duration::from_secs(8);",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "// std::process::exit(2) is what it did before",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"The store cannot be read\");",
++   "tryRun": false,
++   "finding": "language",
++   "plain": false
++  },
++  {
++   "line": "writeln!(invocation.err, \"Ticket is already closed: {path}\")?;",
++   "tryRun": false,
++   "finding": "language",
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"The store cannot be read / Der Speicher ist nicht lesbar\");",
++   "tryRun": false,
++   "finding": "language",
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"The store cannot be read\\nDer Speicher ist nicht lesbar\");",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"{message}: {error}\");",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"units.native-go-exec.served\\telapsed-ms={:.1}\", elapsed);",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "writeln!(source, \"Alias {{ command: {command:?}, operation: {operation:?} }},\").unwrap();",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "eprintln!(\"read {count} files of {total} in the tree\");",
++   "tryRun": false,
++   "finding": "language",
++   "plain": false
++  },
++  {
++   "line": "println!(\"cargo:rerun-if-changed={path}\");",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "Self::Damaged => \"The receipt is damaged / Die Quittung ist beschädigt\",",
++   "tryRun": false,
++   "finding": "bilingual",
++   "plain": false
++  },
++  {
++   "line": "let head = format!(\"{count} files ({names}) / {count} Dateien ({names})\");",
++   "tryRun": false,
++   "finding": "bilingual",
++   "plain": false
++  },
++  {
++   "line": "let shown = \"source / target of the copy\";",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "// \"The receipt is damaged / Die Quittung ist beschädigt\"",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "let text = voice.say(\"The store is read / written\", \"Der Speicher wird gelesen / geschrieben\");",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": ".ok_or_else(|| \"claim journals are unreadable\".to_string())?;",
++   "tryRun": false,
++   "finding": null,
++   "plain": true
++  },
++  {
++   "line": "let events = read(path).map_err(|error| format!(\"the journal cannot be read: {error}\"))?;",
++   "tryRun": false,
++   "finding": null,
++   "plain": true
++  },
++  {
++   "line": "None => Err(\"the graph pointer is missing\".into()),",
++   "tryRun": false,
++   "finding": null,
++   "plain": true
++  },
++  {
++   "line": ".ok_or_else(|| FAULTS.fault(\"graph.pointer-missing\").with(\"path\", path))?;",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": ".map_err(|error| format!(\"{path}: {error}\"))?;",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "Err(Fault::internal(\"graph.pointer\", \"the pointer row is not closed\"))",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": ".ok_or(\"missing\")?;",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "_ => Err(Text::new(\"Build mode must be prototype or release\", \"Der Build-Modus muss prototype oder release sein\")),",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  },
++  {
++   "line": "_ => Err(\"Expected mcp [--repo <directory>] / Erwartet mcp [--repo <Verzeichnis>]\".into()),",
++   "tryRun": false,
++   "finding": "bilingual",
++   "plain": false
++  },
++  {
++   "line": "keymap_cancel: \"Cancel / back to Settings\", \"Abbrechen / zurück zu Einstellungen\";",
++   "tryRun": false,
++   "finding": null,
++   "plain": false
++  }
++ ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs
+@@ -133,6 +133,34 @@
+     bare.split_whitespace().map(|token| token.trim_matches(|letter: char| !letter.is_alphanumeric())).filter(|token| token.len() >= 3 && token.chars().all(|letter| letter.is_ascii_alphabetic())).count()
+ }
+ 
++fn sentence(law: &Value, template: &str) -> bool {
++    !strings(&law["codeTemplates"]).iter().any(|start| template.starts_with(start)) && !strings(&law["codeMarks"]).iter().any(|mark| template.contains(mark)) && words(template) >= law["sentenceWords"].as_u64().unwrap() as usize
++}
++
++fn literals(line: &str) -> Vec<&str> {
++    let (bytes, mut found, mut at) = (line.as_bytes(), Vec::new(), 0);
++    while let Some(open) = line[at..].find('"') {
++        let start = at + open + 1;
++        let mut end = start;
++        while end < bytes.len() && bytes[end] != b'"' { end += if bytes[end] == b'\\' { 2 } else { 1 }; }
++        let Some(text) = line.get(start..end).filter(|_| end < bytes.len()) else { break };
++        found.push(text);
++        at = end + 1;
++    }
++    found
++}
++
++fn german(law: &Value, text: &str) -> bool {
++    let words = strings(&law["germanWords"]);
++    text.contains(['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü']) || text.split(|letter: char| !letter.is_alphabetic()).any(|word| words.contains(&word))
++}
++
++fn plain(law: &Value, line: &str) -> bool {
++    let line = line.trim();
++    if line.starts_with("//") || line.contains(".fault(") || strings(&law["exemptCalls"]).iter().any(|call| line.contains(call)) || literals(line).iter().any(|text| german(law, text)) { return false; }
++    strings(&law["plainCarriers"]).iter().any(|name| line.split_once(name).and_then(|(_, rest)| literal(rest)).is_some_and(|template| sentence(law, template)))
++}
++
+ fn finding(law: &Value, line: &str, try_run: bool) -> Option<&'static str> {
+     let line = line.trim();
+     if line.starts_with("//") { return None; }
+@@ -144,9 +172,11 @@
+     if strings(&law["exemptCalls"]).iter().any(|call| line.contains(call)) { return None; }
+     let marks = strings(&law["bilingualMarks"]);
+     let lonely = strings(&law["printMacros"]).iter().any(|name| line.find(name).and_then(|at| literal(&line[at + name.len()..])).is_some_and(|template| {
+-        !strings(&law["codeTemplates"]).iter().any(|start| template.starts_with(start)) && !strings(&law["codeMarks"]).iter().any(|mark| template.contains(mark)) && !marks.iter().any(|mark| template.contains(mark)) && words(template) >= law["sentenceWords"].as_u64().unwrap() as usize
++        !marks.iter().any(|mark| template.contains(mark)) && sentence(law, template)
+     }));
+-    lonely.then_some("language")
++    if lonely { return Some("language"); }
++    let halves = literals(line).into_iter().filter_map(|text| text.split_once(self::text(&law["bothSeparator"]))).filter(|(left, _)| !german(law, left));
++    halves.map(|(_, right)| german(law, right)).next().filter(|both| *both).map(|_| "bilingual")
+ }
+ 
+ #[test]
+@@ -154,6 +184,7 @@
+     let table = table();
+     for row in cases()["law"].as_array().unwrap() {
+         assert_eq!(finding(&table["law"], text(&row["line"]), row["tryRun"].as_bool().unwrap()), row["finding"].as_str(), "{}", row["line"]);
++        assert_eq!(plain(&table["law"], text(&row["line"])), row["plain"].as_bool().unwrap(), "{}", row["line"]);
+     }
+ }
+ 
+@@ -216,7 +247,7 @@
+ }
+ 
+ #[test]
+-fn the_sources_still_break_the_law_exactly_where_the_list_says() {
++fn the_sources_break_the_law_only_where_an_exception_with_a_reason_stands() {
+     let table = table();
+     let law = &table["law"];
+     let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(8).unwrap().join(text(&law["root"]));
+@@ -224,9 +255,16 @@
+     scan(law, &root, &root, &mut found);
+     let mut counted = std::collections::BTreeMap::new();
+     for finding in &found { *counted.entry(finding.rsplit_once(':').unwrap().0.to_owned()).or_insert(0u64) += 1; }
+-    let listed: std::collections::BTreeMap<String, u64> = serde_json::from_str(&std::fs::read_to_string(root.join(text(&law["remaining"]))).unwrap()).unwrap();
++    let closed: Value = serde_json::from_str(&std::fs::read_to_string(root.join(text(&law["exceptions"]))).unwrap()).unwrap();
++    let mut listed = std::collections::BTreeMap::new();
++    for group in closed["exceptions"].as_array().unwrap() {
++        assert!(["en", "de"].iter().all(|language| !text(&group["reason"][*language]).trim().is_empty()), "without a reason / ohne Grund: {group}");
++        for (place, count) in group["places"].as_object().unwrap() {
++            assert!(count.as_u64().unwrap() > 0 && listed.insert(place.clone(), count.as_u64().unwrap()).is_none(), "{place}");
++        }
++    }
+     let differing: Vec<String> = counted.keys().chain(listed.keys()).collect::<std::collections::BTreeSet<_>>().into_iter()
+         .filter(|key| counted.get(*key) != listed.get(*key))
+         .map(|key| format!("{key}: list {} / tree {}", listed.get(key).copied().unwrap_or(0), counted.get(key).copied().unwrap_or(0))).collect();
+-    assert!(differing.is_empty(), "name an Outcome and write both languages; the list only shrinks\nein Outcome nennen und beide Sprachen schreiben; die Liste schrumpft nur\n{}", differing.join("\n"));
+-}
++    assert!(differing.is_empty(), "name an Outcome and write both languages, or list the exception with its reason\nein Outcome nennen und beide Sprachen schreiben oder die Ausnahme mit ihrem Grund eintragen\n{}", differing.join("\n"));
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/📋️exceptions.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/📋️exceptions.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/📋️exceptions.json
+@@ -0,0 +1,58 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "semio.repo.outcome.exceptions",
++  "description": "EN: The places that may break the outcome law, each group with its reason. DE: Die Stellen, die vom Ergebnisgesetz abweichen dürfen, jede Gruppe mit ihrem Grund.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "version",
++    "exceptions"
++  ],
++  "properties": {
++    "version": {
++      "const": 1
++    },
++    "exceptions": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "reason",
++          "places"
++        ],
++        "properties": {
++          "reason": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "en",
++              "de"
++            ],
++            "properties": {
++              "en": {
++                "type": "string",
++                "minLength": 1
++              },
++              "de": {
++                "type": "string",
++                "minLength": 1
++              }
++            }
++          },
++          "places": {
++            "type": "object",
++            "minProperties": 1,
++            "propertyNames": {
++              "pattern": "^(bilingual|exit|language): .+"
++            },
++            "additionalProperties": {
++              "type": "integer",
++              "minimum": 1
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/🔣️.json
+@@ -14,7 +14,7 @@
+     "programCodes": { "type": "object", "required": ["other"], "additionalProperties": { "type": "string" } },
+     "foreign": { "type": "array", "items": { "type": "object", "additionalProperties": false, "required": ["id", "codes", "reason"], "properties": { "id": { "type": "string" }, "codes": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 255 } }, "reason": { "type": "string" } } } },
+     "language": { "type": "object", "additionalProperties": false, "required": ["protocol", "offered", "withoutChoice", "separator"], "properties": { "protocol": { "type": "string" }, "offered": { "const": ["en", "de"] }, "withoutChoice": { "const": "everyOffered" }, "separator": { "type": "string" } } },
+-    "law": { "type": "object", "additionalProperties": false, "required": ["root", "skippedFolders", "skippedFiles", "remaining", "exitCalls", "codeReturns", "codeReturnMarker", "printMacros", "sentenceWords", "bilingualMarks", "codeTemplates", "codeMarks", "exemptCalls"], "properties": { "root": { "type": "string" }, "skippedFolders": { "$ref": "#/$defs/Strings" }, "skippedFiles": { "$ref": "#/$defs/Strings" }, "exitCalls": { "$ref": "#/$defs/Strings" }, "codeReturns": { "$ref": "#/$defs/Strings" }, "codeReturnMarker": { "type": "string" }, "remaining": { "type": "string" }, "printMacros": { "$ref": "#/$defs/Strings" }, "sentenceWords": { "type": "integer", "minimum": 2 }, "bilingualMarks": { "$ref": "#/$defs/Strings" }, "codeTemplates": { "$ref": "#/$defs/Strings" }, "exemptCalls": { "$ref": "#/$defs/Strings" }, "codeMarks": { "$ref": "#/$defs/Strings" } } }
++    "law": { "type": "object", "additionalProperties": false, "required": ["root", "skippedFolders", "skippedFiles", "exceptions", "exitCalls", "codeReturns", "codeReturnMarker", "printMacros", "sentenceWords", "bilingualMarks", "bothSeparator", "germanWords", "plainCarriers", "codeTemplates", "codeMarks", "exemptCalls"], "properties": { "root": { "type": "string" }, "skippedFolders": { "$ref": "#/$defs/Strings" }, "skippedFiles": { "$ref": "#/$defs/Strings" }, "exitCalls": { "$ref": "#/$defs/Strings" }, "codeReturns": { "$ref": "#/$defs/Strings" }, "codeReturnMarker": { "type": "string" }, "exceptions": { "type": "string" }, "printMacros": { "$ref": "#/$defs/Strings" }, "sentenceWords": { "type": "integer", "minimum": 2 }, "bilingualMarks": { "$ref": "#/$defs/Strings" }, "bothSeparator": { "type": "string", "minLength": 1 }, "germanWords": { "$ref": "#/$defs/Strings" }, "plainCarriers": { "$ref": "#/$defs/Strings" }, "codeTemplates": { "$ref": "#/$defs/Strings" }, "exemptCalls": { "$ref": "#/$defs/Strings" }, "codeMarks": { "$ref": "#/$defs/Strings" } } }
+   },
+   "$defs": {
+     "Strings": { "type": "array", "items": { "type": "string", "minLength": 1 } },

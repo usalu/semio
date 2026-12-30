@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-manufacturer-file/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-manufacturer-file/schema.json",
   "title": "ChangeManufacturerFile",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "newManufacturerFile": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/ManufacturerFile",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/ManufacturerFile",
       "x-semio-ui": {
         "role": "value",
         "label": {

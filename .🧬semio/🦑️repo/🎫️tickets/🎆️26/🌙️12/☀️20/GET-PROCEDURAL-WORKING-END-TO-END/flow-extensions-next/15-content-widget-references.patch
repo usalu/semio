@@ -1,0 +1,71 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/➕️add-widget/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/➕️add-widget/🦀️.rs
+@@ -22,6 +22,9 @@
+     fn label(&self) -> crate::LocalizedLabel {
+         crate::LocalizedLabel::native(&format!("Add widget {}", self.widget.id()), &format!("Widget {} hinzufügen", self.widget.id()))
+     }
++    fn references(&self) -> Vec<crate::os_spr::StoredReference> {
++        crate::widget_references(&self.widget)
++    }
+     fn target(&self) -> Vec<String> { vec!["widgets".into(), self.widget.id().clone()] }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🩹change-widget/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🩹change-widget/🦀️.rs
+@@ -22,6 +22,9 @@
+     fn label(&self) -> crate::LocalizedLabel {
+         crate::LocalizedLabel::native(&format!("Change widget {}", self.id), &format!("Widget {} ändern", self.id))
+     }
++    fn references(&self) -> Vec<crate::os_spr::StoredReference> {
++        crate::widget_references(&self.widget)
++    }
+     fn target(&self) -> Vec<String> { vec!["widgets".into(), self.id.clone()] }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs
+@@ -37,7 +37,7 @@
+ 
+ #[path = "🪪️collection-identity-and-widget-chrome/🦀️.rs"]
+ mod collection_identity_and_widget_chrome;
+-pub use collection_identity_and_widget_chrome::{content_file_params, widget_chrome};
++pub use collection_identity_and_widget_chrome::{content_file_params, widget_chrome, widget_references};
+ pub use semio_framework_replication_mutation::BlobReference;
+ 
+ #[path = "🏷️widget-labels-and-io-ports/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🪪️collection-identity-and-widget-chrome/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🪪️collection-identity-and-widget-chrome/🦀️.rs
+@@ -61,6 +61,33 @@
+     Dictionary::new().insert("root", NeuralValue::Atom(Atom::String(file.root.clone()))).insert("byteSize", NeuralValue::Atom(Atom::Decimal(file.byte_size as f64))).insert("mediaType", NeuralValue::Atom(Atom::String(file.media_type.clone())))
+ }
+ 
++/// 🗂️ The stored files a widget names, which every operation holding the widget reports so that they stay kept.
++pub fn widget_references(widget: &Widget) -> Vec<semio_framework_replication_mutation::StoredReference> {
++    match widget {
++        Widget::InputContent { file, .. } => file.stored().into_iter().collect(),
++        Widget::Cluster { tree, .. } => {
++            let mut found = Vec::new();
++            tree_references(tree, &mut found);
++            found
++        }
++        _ => Vec::new(),
++    }
++}
++
++/// 🌲️ The files the content neurons of a clustered tree name, however deeply it is nested.
++fn tree_references(tree: &Tree, found: &mut Vec<semio_framework_replication_mutation::StoredReference>) {
++    for neuron in &tree.neurons {
++        if neuron.kind == "primitive.content" {
++            let text = |key: &str| neuron.params.get(key).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or("").to_string();
++            let byte_size = neuron.params.get("byteSize").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).unwrap_or(0.0) as u64;
++            found.extend(crate::BlobReference { root: text("root"), byte_size, media_type: text("mediaType") }.stored());
++        }
++        if let Some(inner) = neuron.tree.as_deref() {
++            tree_references(inner, found);
++        }
++    }
++}
++
+ impl Default for FlowArtifact {
+     fn default() -> Self {
+         Self {

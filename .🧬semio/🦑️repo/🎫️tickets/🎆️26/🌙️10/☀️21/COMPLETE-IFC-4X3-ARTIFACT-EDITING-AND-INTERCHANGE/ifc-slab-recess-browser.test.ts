@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 /** 🕳️ Exercises top-recess authoring from the actual browser and exports its IFC. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -20,7 +21,7 @@ test("bilingual keyboard mode, requested depth, export and history",async()=>{
     await page.locator("#wall-create").click(); const before=await save();
     const reopenedName = "reopened-slab.ifc";
     await page.locator("#file").setInputFiles({ name: reopenedName, mimeType: "application/x-ifc", buffer: before });
-    await page.locator("#document-filename").getByText(reopenedName, { exact: true }).waitFor();
+    await awaitIfcBrowserOpen(page,reopenedName,true);
     await page.locator("#entity").selectOption(plan.host);
     expect(await page.locator("#undo").isEnabled()).toBe(false);
     expect(await save()).toEqual(before);

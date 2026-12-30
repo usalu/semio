@@ -1,0 +1,254 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:38:23
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🦀️.rs	2026-12-23 03:45:29
+@@ -809,5 +809,8 @@
+ #[path = "🧪️tests/⚖️blend-law/🦀️.rs"]
+ mod blend_law_tests;
+ #[cfg(test)]
++#[path = "🧪️tests/🕳️hole-contacts/🦀️.rs"]
++mod hole_contacts_tests;
++#[cfg(test)]
+ #[path = "🧪️tests/🕳️holes/🦀️.rs"]
+ mod holes_tests;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🟦️.test.ts	2026-12-23 03:40:55
+@@ -0,0 +1,35 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import law from "../🧫️fixtures/🕳️hole-contacts/🔣️.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold } = wasm;
++
++const drill = (segments: number, radius: number, length: number) => Manifold.cylinder(length, radius, radius, segments);
++
++function volume(row: (typeof law.cases)[number], segments: number) {
++  const radius = row.diameter / 2;
++  const points = row.points as number[][];
++  if (row.body.kind === "sphere") return Manifold.sphere(row.body.radius!, segments).subtract(drill(segments, radius, 3 * row.body.radius!).rotate(90, 0, 0).translate(0, 1.5 * row.body.radius!, 0)).volume();
++  if (row.body.kind === "cylinder") return Manifold.cylinder(row.body.height!, row.body.radius!, row.body.radius!, segments).subtract(drill(segments, radius, 4 * row.body.radius!).rotate(90, 0, 0).translate(0, 2 * row.body.radius!, points[0]![2]!)).volume();
++  const [width, depth, height] = row.body.size as [number, number, number];
++  let body = Manifold.cube([width, depth, height]);
++  if (row.body.fillet) {
++    const round = row.body.fillet.radius;
++    const spindle = drill(segments, round, depth).rotate(-90, 0, 0).translate(width - round, 0, height - round);
++    body = body.subtract(Manifold.cube([round, depth, round]).translate(width - round, 0, height - round).subtract(spindle));
++  }
++  for (const point of points) {
++    body = body.subtract(drill(segments, radius, height + 2).translate(point[0]!, point[1]!, -1));
++    if (row.head) body = body.subtract(drill(segments, row.head.diameter / 2, row.head.depth + 1).translate(point[0]!, point[1]!, height - row.head.depth));
++  }
++  return body.volume();
++}
++
++for (const row of law.cases) {
++  test(`manifold reproduces the reference volume of ${row.name}`, () => {
++    const extrapolated = (4 * volume(row, 1024) - volume(row, 512)) / 3;
++    expect(Math.abs(extrapolated - row.volume)).toBeLessThanOrEqual(law.tolerance / 10);
++  });
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🕳️hole-contacts/🦀️.rs	2026-12-23 03:40:55
+@@ -0,0 +1,182 @@
++//! 🕳️ Holes that touch, overlap or cross curved faces, each on the direct and the retained path: the result is a closed valid
++//! solid with the reference volume of `🧫️fixtures/🕳️hole-contacts`, which the Manifold oracle in `🟦️.test.ts` reproduces.
++
++use super::super::*;
++use serde_json::Value;
++
++const LAW: &str = include_str!("../🧫️fixtures/🕳️hole-contacts/🔣️.json");
++const STEP_LIMIT: usize = 10_000_000;
++
++#[derive(Clone, Copy, Debug)]
++enum Path {
++    Direct,
++    Retained,
++}
++
++fn number(value: &Value) -> f64 {
++    value.as_f64().unwrap()
++}
++
++fn triple(value: &Value) -> [f64; 3] {
++    [number(&value[0]), number(&value[1]), number(&value[2])]
++}
++
++fn near(first: [f64; 3], second: [f64; 3]) -> bool {
++    first.iter().zip(second).all(|(a, b)| (a - b).abs() < 1e-6)
++}
++
++/// 🧊️ The body of a case and the face its holes enter.
++fn stock(kernel: &mut Brep, body: &Value, point: [f64; 3]) -> (GeometryHandle, GeometryHandle) {
++    let shape = match body["kind"].as_str().unwrap() {
++        "sphere" => kernel.sphere_prim_sync(number(&body["radius"])).unwrap(),
++        "cylinder" => kernel.cylinder_prim_sync(number(&body["radius"]), number(&body["height"])).unwrap(),
++        _ => {
++            let size = triple(&body["size"]);
++            kernel.box_prim_sync(size[0], size[1], size[2]).unwrap()
++        }
++    };
++    let shape = match body.get("fillet") {
++        None => shape,
++        Some(fillet) => {
++            let (from, to) = (triple(&fillet["edge"][0]), triple(&fillet["edge"][1]));
++            let edge = kernel
++                .deconstruct_sync(&shape)
++                .unwrap()
++                .edges
++                .into_iter()
++                .find(|edge| {
++                    let row = kernel.edge_table_sync(edge).unwrap().remove(0);
++                    near(row.start, from) && near(row.end, to) || near(row.start, to) && near(row.end, from)
++                })
++                .expect("the box has the named edge");
++            kernel.fillet_edges_sync(&shape, &[edge], number(&fillet["radius"])).unwrap()
++        }
++    };
++    let faces = kernel.deconstruct_sync(&shape).unwrap().faces;
++    let kind = body["kind"].as_str().unwrap();
++    let face = faces
++        .into_iter()
++        .find(|face| {
++            let row = kernel.face_table_sync(face, 1e-4).unwrap().remove(0);
++            match kind {
++                "sphere" => true,
++                "cylinder" => (row.centroid[2] - point[2]).abs() < 1e-3,
++                _ => (row.centroid[2] - point[2]).abs() < 1e-3 && row.normal.is_some_and(|normal| normal[2] > 0.5),
++            }
++        })
++        .expect("the body has the face the holes enter");
++    (shape, face)
++}
++
++fn drill(kernel: &mut Brep, operation: BrepOperation, path: Path, name: &str) -> (GeometryHandle, Vec<String>) {
++    let (handles, notices) = match path {
++        Path::Direct => {
++            let done = kernel.run_operation_noticed_sync(operation).unwrap_or_else(|error| panic!("{name}: {error}"));
++            (done.value, done.notices)
++        }
++        Path::Retained => {
++            let mut job = kernel.staged_operation_sync(operation).unwrap_or_else(|error| panic!("{name}: {error}"));
++            let handles = (0..STEP_LIMIT)
++                .find_map(|_| match kernel.step_staged_operation_sync(&mut job, 1).unwrap_or_else(|error| panic!("{name}: {error}")) {
++                    BrepStagedStep::Working(_) => None,
++                    BrepStagedStep::Ready(handles) => Some(handles),
++                })
++                .unwrap_or_else(|| panic!("{name}: the retained operation does not finish"));
++            (handles, job.notices().to_vec())
++        }
++    };
++    assert_eq!(handles.len(), 1, "{name}");
++    (handles.into_iter().next().unwrap(), notices.iter().map(|notice| notice.code.to_string()).collect())
++}
++
++fn check(name: &str, path: Path) {
++    let law: Value = serde_json::from_str(LAW).unwrap();
++    let row = law["cases"].as_array().unwrap().iter().find(|row| row["name"] == name).unwrap_or_else(|| panic!("no case {name}"));
++    let points: Vec<[f64; 3]> = row["points"].as_array().unwrap().iter().map(triple).collect();
++    let mut kernel = Brep::new();
++    let (shape, face) = stock(&mut kernel, &row["body"], points[0]);
++    let head = match row["head"]["kind"].as_str() {
++        Some("counterbore") => HoleHead::Counterbore { diameter: number(&row["head"]["diameter"]), depth: number(&row["head"]["depth"]) },
++        _ => HoleHead::Plain,
++    };
++    let operation = BrepOperation::Holes { shape, face, points, direction: triple(&row["direction"]), diameter: number(&row["diameter"]), depth: number(&row["depth"]), tip_angle: number(&row["tipAngle"]), head };
++    let (solid, codes) = drill(&mut kernel, operation, path, name);
++    let label = format!("{name} ({path:?}, notices {codes:?})");
++    let volume = kernel.volume_sync(&solid).unwrap_or_else(|error| panic!("{label}: {error}"));
++    let expected = number(&row["volume"]);
++    assert!((volume - expected).abs() <= number(&law["tolerance"]), "{label}: volume {volume}, reference {expected}");
++    let watertight = kernel.watertightness_sync(&solid).unwrap();
++    assert!(watertight.closed && watertight.manifold && watertight.consistently_oriented, "{label}: {} boundary, {} non-manifold, {} misoriented edges", watertight.boundary_edges, watertight.non_manifold_edges, watertight.misoriented_edges);
++    let report: Value = serde_json::from_str(&kernel.validate_sync(&solid).unwrap()).unwrap();
++    assert_eq!(report["ok"].as_bool(), Some(true), "{label}: {report}");
++}
++
++#[test]
++fn two_overlapping_holes_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("two overlapping holes", Path::Direct);
++}
++
++#[test]
++fn two_overlapping_holes_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("two overlapping holes", Path::Retained);
++}
++
++#[test]
++fn two_holes_touching_along_a_line_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("two holes touching along a line", Path::Direct);
++}
++
++#[test]
++fn two_holes_touching_along_a_line_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("two holes touching along a line", Path::Retained);
++}
++
++#[test]
++fn a_hole_touching_a_side_face_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("hole touching a side face", Path::Direct);
++}
++
++#[test]
++fn a_hole_touching_a_side_face_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("hole touching a side face", Path::Retained);
++}
++
++#[test]
++fn a_radial_hole_through_a_cylinder_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("radial hole through a cylinder", Path::Direct);
++}
++
++#[test]
++fn a_radial_hole_through_a_cylinder_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("radial hole through a cylinder", Path::Retained);
++}
++
++#[test]
++fn a_hole_through_a_sphere_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("hole through a sphere", Path::Direct);
++}
++
++#[test]
++fn a_hole_through_a_sphere_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("hole through a sphere", Path::Retained);
++}
++
++#[test]
++fn a_hole_whose_rim_crosses_a_fillet_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("hole whose rim crosses a fillet", Path::Direct);
++}
++
++#[test]
++fn a_hole_whose_rim_crosses_a_fillet_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("hole whose rim crosses a fillet", Path::Retained);
++}
++
++#[test]
++fn a_counterbore_whose_floor_coincides_with_a_face_cuts_a_closed_valid_solid_on_the_direct_path() {
++    check("counterbore whose floor coincides with a face", Path::Direct);
++}
++
++#[test]
++fn a_counterbore_whose_floor_coincides_with_a_face_cuts_a_closed_valid_solid_on_the_retained_path() {
++    check("counterbore whose floor coincides with a face", Path::Retained);
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🕳️hole-contacts/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🕳️hole-contacts/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🕳️hole-contacts/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🧪️tests/🧫️fixtures/🕳️hole-contacts/🔣️.json	2026-12-23 03:40:55
+@@ -0,0 +1,13 @@
++{
++  "tolerance": 0.0005,
++  "reference": "volume: closed-form area or one-dimensional quadrature of the removed region; cross-checked by 🟦️.test.ts with manifold-3d 3D booleans at 512 and 1024 segments per circle, Richardson-extrapolated as (4 V(1024) - V(512)) / 3. tolerance: absolute difference in volume units, below 0.3 % of the smallest removed volume of any case.",
++  "cases": [
++    {"name": "two overlapping holes", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2], [1.3, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.326425641102954},
++    {"name": "two holes touching along a line", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2], [1.5, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.21460183660255},
++    {"name": "hole touching a side face", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[0.25, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": null, "volume": 23.607300918301277},
++    {"name": "radial hole through a cylinder", "body": {"kind": "cylinder", "radius": 1, "height": 3}, "points": [[0, 1, 1.5]], "direction": [0, 0, 0], "diameter": 0.8, "depth": 0, "tipAngle": 0, "head": null, "volume": 8.439998272738809},
++    {"name": "hole through a sphere", "body": {"kind": "sphere", "radius": 2}, "points": [[0, 2, 0]], "direction": [0, 0, 0], "diameter": 1.0, "depth": 0, "tipAngle": 0, "head": null, "volume": 30.418340069802085},
++    {"name": "hole whose rim crosses a fillet", "body": {"kind": "box", "size": [4, 3, 2], "fillet": {"radius": 0.5, "edge": [[4, 0, 2], [4, 3, 2]]}}, "points": [[3.4, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.8, "depth": 0, "tipAngle": 0, "head": null, "volume": 22.837696709019188},
++    {"name": "counterbore whose floor coincides with a face", "body": {"kind": "box", "size": [4, 3, 2]}, "points": [[1, 1.5, 2]], "direction": [0, 0, 0], "diameter": 0.5, "depth": 0, "tipAngle": 0, "head": {"kind": "counterbore", "diameter": 1.0, "depth": 2}, "volume": 22.4292036732051}
++  ]
++}

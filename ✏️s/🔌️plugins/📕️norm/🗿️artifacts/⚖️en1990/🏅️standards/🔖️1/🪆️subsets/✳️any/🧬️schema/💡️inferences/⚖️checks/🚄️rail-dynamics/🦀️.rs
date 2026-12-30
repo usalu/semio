@@ -6,6 +6,11 @@ use semio_s_plugin_norm_mechanics::{Analysis, Control, MassType, Material, Membe
 const ELEMENTS: usize = 16;
 const MODES: usize = 3;
 
+/// 🐢️ The lowest speed of the estimate as a share of the verification speed.
+pub const LOWEST_SPEED_SHARE: f64 = 0.3;
+/// ⏳️ The longest crossing (s) the time integration covers, a limit of this model and not of the standard: its number of steps grows with span over speed.
+pub const LONGEST_CROSSING: f64 = 300.0;
+
 /// 🚆️ One HSLM-A-like universal train: `coaches` coaches of length `coach_length` joined by bogies whose two axles are `axle_spacing` apart, each axle carrying `axle_load`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Train {
@@ -89,18 +94,17 @@ pub struct DeckModes {
 }
 
 impl DeckModes {
-    /// 🧮️ The kernel modes of a deck of span `span` (m), linear mass `mass` (kg/m) whose bending stiffness is calibrated so that the fundamental frequency is `f0` (Hz); `None` when an input is not positive or the kernel rejects the model.
+    /// 🧮️ The kernel bending modes (axial displacements are held, so that no axial mode enters the superposition) of a deck of span `span` (m), linear mass `mass` (kg/m) whose bending stiffness is calibrated so that the fundamental frequency is `f0` (Hz); `None` when an input is not positive or the kernel rejects the model.
     pub fn compute(span: f64, mass: f64, f0: f64) -> Option<Self> {
         if span <= 0.0 || mass <= 0.0 || f0 <= 0.0 {
             return None;
         }
         let ei = mass * (std::f64::consts::TAU * f0).powi(2) * span.powi(4) / std::f64::consts::PI.powi(4);
         let (area, e) = (1.0, 1.0e10);
-        let planar = [false, true, false, true, false, true];
+        let planar = [true, true, false, true, false, true];
         let supports: Vec<Support> = (0..=ELEMENTS)
             .map(|i| {
                 let mut fixed = planar;
-                fixed[0] = i == 0;
                 fixed[2] = i == 0 || i == ELEMENTS;
                 Support { node: format!("n{i}"), fixed, ..Default::default() }
             })
@@ -182,6 +186,12 @@ impl DeckModes {
         }
         peak
     }
+}
+
+/// ⏳️ Whether every train crosses a deck of span `span` (m) within [`LONGEST_CROSSING`] at the lowest speed of the estimate for the verification speed `verification` (m/s); at speed 0 nothing crosses.
+pub fn crossing_is_covered(span: f64, trains: &[Train], verification: f64) -> bool {
+    let longest = trains.iter().map(Train::length).fold(0.0, f64::max);
+    verification <= 0.0 || (span + longest) / (LOWEST_SPEED_SHARE * verification) <= LONGEST_CROSSING
 }
 
 /// 🏁️ The governing result of the HSLM-like spectrum: train, speed (m/s) and peak acceleration.

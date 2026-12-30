@@ -1,0 +1,13 @@
+# Native replica rollout observation, 2026-12-27
+
+The local status at 06:58 UTC reported native replica PID 1839 and supervisor PID 1828, with a fresh heartbeat. Its staged digest was `fb1d489bee6b1ff43b9af8d6533f8103549c396a83b92c89f23950efc9ef9ce7`, published 2026-12-21, before the incremental conflict-journal implementation. The local native publication inventory contained four entries: the installed promoted digest, an unpromoted and withdrawn 2026-12-22 g1-server entry, and two older unpromoted entries. No publication in that inventory postdates the fix. Marker existence alone is not verification of the marker's contents, and this inventory cannot rule out an unpublished artifact elsewhere.
+
+A live g1-server status query reported its active native entry dated 2026-12-21, likewise predating the fix; this does not establish what may exist unpublished. The native promotion schema describes the promotion digest as tamper evidence, explicitly not a cryptographic signature. No evidence in this audit establishes a remotely authorized signed artifact containing the fix.
+
+The existing boot implementation supports automatically handing over to a newer eligible native publication after its self-check, and also a directed restart order. The latter is a distinct operational action, not proof that a new artifact has arrived or an order has been issued. `repo replica run --handover` can transfer the lock but would not itself supply the missing fixed binary. The installed boot predates current source changes, so current source alone does not establish that the running boot has newer drain safeguards. No restart, signal, installation, or build was intentionally initiated in this audit.
+
+At 07:02 UTC the Warden summary reported enforcement enabled and calm, with 5,131 MB available, a 2,457 MB floor and negative 526 MB admission headroom, six running grants and two waiting. Calm describes the pressure assessment; negative admission headroom still restricts new work. These are point-in-time observations.
+
+One attempted read-only `repo tools exec ps` was rejected because `ps` is not a registered tool. Its launcher also automatically started a background repository implementation-promotion process; this was not an intended service action and was reported to the coordinating agent immediately. No further action was taken on that process.
+
+The bounded local status recheck after 16:09 UTC reported ready and a fresh heartbeat from the same native daemon and supervisor. Its staged digest remains `fb1d489bee6b1ff43b9af8d6533f8103549c396a83b92c89f23950efc9ef9ce7`. The current local service has not adopted the incremental Rust journal fix.

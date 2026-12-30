@@ -1,0 +1,42 @@
+[
+  {
+    "name": "custom-domain deep path",
+    "url": "https://ifc.semio-tech.com/projects/levels/missing",
+    "expected": "https://ifc.semio-tech.com/"
+  },
+  {
+    "name": "GitHub project deep path",
+    "url": "https://usalu.github.io/ifc.semio-tech.com/projects/levels/missing?next=//example.test/#wrong",
+    "expected": "https://usalu.github.io/ifc.semio-tech.com/"
+  },
+  {
+    "name": "GitHub project without trailing slash",
+    "url": "https://usalu.github.io/ifc.semio-tech.com",
+    "expected": "https://usalu.github.io/ifc.semio-tech.com/"
+  },
+  {
+    "name": "GitHub fork project",
+    "url": "https://demo-build.github.io/ifc.semio-tech.com/404.html",
+    "expected": "https://demo-build.github.io/ifc.semio-tech.com/"
+  },
+  {
+    "name": "GitHub similarly named project",
+    "url": "https://usalu.github.io/ifc.semio-tech.com-preview/deep",
+    "expected": "https://usalu.github.io/"
+  },
+  {
+    "name": "lookalike host",
+    "url": "https://usalu.github.io.example.test/ifc.semio-tech.com/deep",
+    "expected": "https://usalu.github.io.example.test/"
+  },
+  {
+    "name": "custom domain matching path",
+    "url": "https://ifc.semio-tech.com/ifc.semio-tech.com/deep",
+    "expected": "https://ifc.semio-tech.com/"
+  },
+  {
+    "name": "local root",
+    "url": "http://localhost:4132/deep",
+    "expected": "http://localhost:4132/"
+  }
+]

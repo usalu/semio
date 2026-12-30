@@ -90,3 +90,15 @@ fn committed_witness_pages_match_the_browser_receiver_contract_and_an_independen
     encode(&PublicationWire::WitnessTerminal(WitnessTerminalWire::new(42,17,1,4,1,"complete","complete",digest).unwrap()),&terminal);
     assert_eq!(serde_json::from_str::<serde_json::Value>(&terminal).unwrap()["sha256"],digest);
 }
+
+#[test]
+fn retained_range_descriptor_is_a_distinct_terminal_download_wire() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🧵️instance/🔌️plugin-app-impl/🧪️retained-byte-range.json")).unwrap();
+    let plan = serde_json::to_string(&fixture["plan"]).unwrap();
+    let name = "ImportedMesh.sbrep"; let mime = "application/octet-stream";
+    let expected = serde_json::to_string(&(name, mime, "retained-byte-range-v1", &plan)).unwrap();
+    encode(&PublicationWire::RetainedRange { filename: name, mime, plan: &plan }, &expected);
+    let decoded: serde_json::Value = serde_json::from_str(&expected).unwrap();
+    assert!(decoded[3].is_string());
+    assert_eq!(serde_json::from_str::<serde_json::Value>(decoded[3].as_str().unwrap()).unwrap(), fixture["plan"]);
+}

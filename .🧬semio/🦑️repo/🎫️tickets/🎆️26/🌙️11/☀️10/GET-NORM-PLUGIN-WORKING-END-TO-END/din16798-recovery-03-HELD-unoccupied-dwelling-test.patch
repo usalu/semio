@@ -1,0 +1,29 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+@@ -23,6 +23,26 @@
+ }
+ 
+ #[test]
++fn residential_shutdown_checks_documented_total_airflow() {
++    use semio_s_artifact_norm_din16798_model::UnoccupiedVentilationOperation;
++    use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus};
++    for row in include_str!("shutdown.tsv").lines().skip(1) {
++        let c: Vec<_> = row.split('\t').collect();
++        let mut document = Din16798Snapshot::residential_method3();
++        document.annex = if c[0] == "en" { AnnexChoice::En } else { AnnexChoice::De };
++        let evidence = document.zones[0].unoccupied_ventilation.as_mut().unwrap();
++        evidence.operation = UnoccupiedVentilationOperation::ResidentialShutdown;
++        evidence.assessed_area_m2 = c[1].parse().unwrap();
++        evidence.residential_design_rate_l_per_s_m2 = c[2].parse().unwrap();
++        evidence.outdoor_air_m3_h = c[3].parse().unwrap();
++        let status = evaluate(&document).checks.into_iter()
++            .find(|check| check.id == "din16798-1.vent.unoccupied.zone-flat").unwrap().status;
++        let expected = match c[4] { "pass" => CheckStatus::Pass, "fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
++        assert_eq!(status, expected, "{row}");
++    }
++}
++
++#[test]
+ fn compliant_office_evaluate_complies() {
+     let report = evaluate(&Din16798Snapshot::compliant_office());
+     assert!(report.complies());

@@ -1,0 +1,101 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "scene": 0,
+    "scenes": [
+      {
+        "name": "Main",
+        "nodes": [
+          0
+        ]
+      },
+      {
+        "name": "Alternate",
+        "nodes": [
+          1
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "name": "Main mesh",
+        "mesh": 0
+      },
+      {
+        "name": "Offset mesh",
+        "mesh": 0,
+        "translation": [
+          100,
+          0,
+          0
+        ]
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0
+            }
+          }
+        ]
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "type": "VEC3",
+        "count": 3,
+        "min": [
+          -1,
+          -1,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteLength": 36,
+        "target": 34962
+      }
+    ],
+    "buffers": [
+      {
+        "byteLength": 36,
+        "uri": "data:application/octet-stream;base64,AACAvwAAgL8AAAAAAACAPwAAgL8AAAAAAAAAAAAAgD8AAAAA"
+      }
+    ]
+  },
+  "localPreview": {
+    "documentId": "view",
+    "scene": "scene-1"
+  },
+  "commands": [
+    "gltfFrameSelection",
+    "gltfViewPreset"
+  ],
+  "cases": [
+    {
+      "preview": true,
+      "offSceneSelection": "node-0",
+      "scene": 1,
+      "centerX": 100.0
+    },
+    {
+      "preview": false,
+      "offSceneSelection": "node-1",
+      "scene": 0,
+      "centerX": 0.0
+    }
+  ]
+}

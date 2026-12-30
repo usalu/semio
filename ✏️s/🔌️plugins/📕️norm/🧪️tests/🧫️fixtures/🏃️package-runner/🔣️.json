@@ -1,15 +1,9 @@
 {
   "schemaVersion": 1,
-  "descriptors": [
-    "🌎️hub/🧩️compositions/📕️norm/🧩️component/🔣️.json",
-    "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component/🔣️.json",
-    "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component/🔣️.json",
-    "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component/🔣️.json",
-    "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component/🔣️.json"
-  ],
   "suites": [
     "🧪️tests/🏷️mutation-label-census/🟦️.ts",
     "🧪️tests/🧪️wire-twins/🟦️.ts",
+    "🧪️tests/🔢️number-classes/🟦️.ts",
     "🧪️tests/🔬️package-runner/🟦️.ts",
     "🧪️tests/🧬️schema-sync/🟦️.ts",
     "🧪️tests/🏷️field-meta-choices/🟦️.ts",

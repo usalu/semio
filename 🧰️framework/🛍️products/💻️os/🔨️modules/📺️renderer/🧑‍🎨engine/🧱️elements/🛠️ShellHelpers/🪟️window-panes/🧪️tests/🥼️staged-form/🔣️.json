@@ -1,0 +1,19 @@
+{
+  "widths": [
+    220,
+    300,
+    480
+  ],
+  "bodyHeight": 148,
+  "inputs": 8,
+  "labels": {
+    "en": {
+      "execute": "Execute",
+      "reset": "Reset"
+    },
+    "de": {
+      "execute": "Ausführen",
+      "reset": "Zurücksetzen"
+    }
+  }
+}

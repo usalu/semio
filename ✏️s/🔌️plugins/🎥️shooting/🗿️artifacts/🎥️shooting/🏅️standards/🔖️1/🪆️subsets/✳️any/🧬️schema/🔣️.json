@@ -288,6 +288,16 @@
         }
       }
     },
+    "ShootingShotSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assetId"],
+      "properties": {
+        "assetId": {"type": "string", "minLength": 1},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1},
+        "role": {"type": "string", "enum": ["subject", "cutter"]}
+      }
+    },
     "ShootingShot": {
       "title": "ShootingShot",
       "type": "object",
@@ -333,6 +343,11 @@
         },
         "drawing": {
           "$ref": "#/$defs/ShootingDrawing"
+        },
+        "sources": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {"$ref": "#/$defs/ShootingShotSource"}
         },
         "section": {
           "$ref": "#/$defs/ShootingSection"
@@ -1189,6 +1204,12 @@
               "de": "Linienbreite (px)"
             }
           }
+        },
+        "opacity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "x-semio-ui": {"label": {"en": "Face opacity", "de": "Flächendeckkraft"}}
         },
         "fillColor": {
           "type": "string",

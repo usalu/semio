@@ -1,0 +1,64 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
+@@ -505,7 +505,7 @@
+     let plot = PlotRect { left: MARGIN_LEFT, top: MARGIN_TOP, right: (options.width - right).max(MARGIN_LEFT + 40.0), bottom: (options.height - MARGIN_BOTTOM).max(MARGIN_TOP + 40.0) };
+     let mut layers = Json(String::new());
+     let mut targets = Vec::new();
+-    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
++    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0 - 8.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
+     if section_only || diagram.axes.len() < 2 {
+         let frame = Frame { plot, x: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.left, p1: plot.right }, y: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.bottom, p1: plot.top } };
+         for series in &diagram.series {
+@@ -529,7 +529,8 @@
+         let rgb = tone_rgb(marker.tone);
+         let w = boost(options, &marker.id);
+         layers.push(path_layer(&format!("marker:{}", marker.id), &marker_segs(marker.shape, at, MARKER_RADIUS * (1.0 + (w - 1.0) * 0.25)), &Paint { fill: Some((rgb, 0.85)), stroke: Some((ink.text, 1.5 * w, Dash::Solid, 1.0)) }));
+-        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + MARKER_RADIUS + 4.0, at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, "start", "bottom", ink.text));
++        let (side, anchor) = if at[0] > (plot.left + plot.right) / 2.0 { (-1.0, "end") } else { (1.0, "start") };
++        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + side * (MARKER_RADIUS + 4.0), at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, anchor, "bottom", ink.text));
+         targets.push(PickTarget { element: marker.id.clone(), kind: ElementKind::Marker, index: None, shape: PickShape::Point { at, radius: marker_hit_radius(options.min_target_px) }, data: Some([marker.at.x, marker.at.y]) });
+     }
+     for note in diagram.plotted_notes() {
+@@ -694,8 +695,14 @@
+         return;
+     }
+     let x = plot.right + 16.0;
+-    for (i, series) in diagram.series.iter().enumerate() {
+-        let y = plot.top + 6.0 + i as f64 * 22.0;
++    let mut named = Vec::new();
++    for series in &diagram.series {
++        let label = copy_text(series_label(series), options.locale);
++        if named.contains(&label) {
++            continue;
++        }
++        let y = plot.top + 6.0 + named.len() as f64 * 22.0;
++        named.push(label);
+         let (swatch, text_x) = ([x, y + 6.0], x + 34.0);
+         let id = series.id();
+         let (segs, paint) = match series {
+@@ -708,7 +715,6 @@
+             Series::Section { .. } | Series::Surface3 { .. } => (polyline_segs(&[[swatch[0], swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] + 6.0], [swatch[0], swatch[1] + 6.0]], true), Paint { fill: Some((tone_rgb(Tone::Neutral), 0.12)), stroke: Some((ink.axis, 1.5, Dash::Solid, 1.0)) }),
+         };
+         layers.push(path_layer(&format!("legend:swatch:{id}"), &segs, &paint));
+-        let label = copy_text(series_label(series), options.locale);
+         layers.push(text_layer(&format!("legend:text:{id}"), [text_x, y + 6.0], label, FONT, "start", "middle", ink.text));
+         targets.push(PickTarget { element: id.to_string(), kind: ElementKind::Legend, index: None, shape: PickShape::Rect { min: [x, y - 2.0], max: [x + LEGEND_WIDTH - 20.0, y + 16.0] }, data: None });
+     }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
+@@ -124,6 +124,15 @@
+ }
+ 
+ #[test]
++fn a_name_shared_by_several_series_has_one_legend_entry() {
++    let mut d = diagram();
++    d.series.push(Series::Polyline { id: "curve-2".into(), label: copy("Curve", "Kurve"), points: vec![v(0.0, 0.0), v(100.0, 100.0)], style: Stroke { width_px: 2.0, dash: Dash::Solid, tone: Tone::Neutral } });
++    let lowered = lower_diagram(&d, &options(Locale::En));
++    assert!(lowered.layers_json.contains("\"id\":\"series:curve-2\""));
++    assert!(lowered.layers_json.contains("\"id\":\"legend:text:curve\"") && !lowered.layers_json.contains("legend:text:curve-2"));
++}
++
++#[test]
+ fn neutral_paints_name_a_theme_ink_and_tones_keep_their_colour() {
+     let lowered = lower_diagram(&diagram(), &options(Locale::En));
+     let layers: Vec<Value> = serde_json::from_str(&lowered.layers_json).expect("canvas layers");

@@ -10,6 +10,7 @@
   },
   "icon": "emblem.svg",
   "budgetBytes": 300000000,
+  "engines": ["surface", "editor", "graph"],
   "editors": [
     {
       "variant": "energy",

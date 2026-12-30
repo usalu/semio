@@ -28,7 +28,7 @@ fn walk(dir: &Path, out: &mut Vec<PathBuf>) {
 /// 📦️ Every file of the artifact's `🖼️assets` taxonomy node.
 fn asset_files() -> Vec<PathBuf> {
     let mut files = Vec::new();
-    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🖼️assets"), &mut files);
+    walk(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🖼️assets"), &mut files);
     files
 }
 
@@ -143,6 +143,34 @@ fn every_bundled_asset_evaluates_projects_and_obeys_the_projection_laws() {
     }
 }
 
+/// 🏗️ The scaled document of the latency bench, checked for content in every build: it reaches the size of the bench, the live scene holds the same entities as the one projected from scratch, and a handle with a free range commits an edit.
+#[test]
+fn the_scaled_bench_document_projects_alike_live_and_in_full_and_commits_a_drag() {
+    use semio_s_plugin_norm_app_surface::direct_manipulation::writes_for;
+    use semio_s_plugin_norm_app_surface::{instance_request, latency_bench, live_set_fields, viewport3d::picking::granularity, NormLiveEditor};
+    let document = latency_bench::scaled::<crate::En1993PlayApp>(&En1993Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let report = report_of(&document);
+    let ids = |scene: &semio_s_plugin_norm_structural_scene::StructuralScene| scene.entities.iter().map(|entity| (granularity(entity.entity.kind), entity.entity.id.clone())).collect::<BTreeSet<_>>();
+    let live = crate::modes::edit::windows::viewport::scene_of(&document, &report);
+    assert_eq!(ids(&live), ids(&crate::modes::edit::windows::viewport::full_scene_of(&document, &report)));
+    let entities = <crate::En1993PlayApp as NormLiveEditor>::live_entities(&document, &instance_request());
+    assert!(entities.len() >= latency_bench::MIN_ENTITIES, "{} entities", entities.len());
+    let (entity, handle, lo, hi) = entities
+        .iter()
+        .find_map(|entity| {
+            <crate::En1993PlayApp as NormLiveEditor>::live_handles(&document, std::slice::from_ref(entity), &instance_request()).into_iter().find_map(|handle| {
+                let (lo, hi) = handle.limits.as_ref().map_or((0.0, 1.0), |limits| (limits.clamp(-1.0e9), limits.clamp(1.0e9)));
+                (writes_for(&handle, lo) != writes_for(&handle, hi)).then_some((entity, handle, lo, hi))
+            })
+        })
+        .expect("a handle with a free range");
+    let commits = |s: f64, origin: f64| {
+        let gesture = format!(r#"{{"entity":{{"kind":"{}","id":"{}"}},"handle":"{}","s":{s},"origin":{origin},"phase":"commit"}}"#, granularity(entity.kind), entity.id, handle.id);
+        !live_set_fields::<crate::En1993PlayApp>(&document, "[]", Some(&gesture), None, &instance_request()).expect("the drag commits").artifact_mutations.is_empty()
+    };
+    assert!(commits(hi, lo) || commits(lo, hi), "a drag of {} edits the document", handle.id);
+}
+
 /// 🧭️ Every bundled document emits checks the spec trace knows, and the trace table has no structural defect: the only open rows are those no bundled document or catalogue case reaches.
 #[test]
 fn every_bundled_asset_emits_traced_checks_and_the_trace_has_no_structural_defect() {
@@ -188,7 +216,7 @@ fn the_demo_session_asset_is_this_artifacts_command_script_with_both_titles() {
 /// 🧬️ Assets are regenerated from their DSL through the artifact's own codecs: with `SEMIO_UPDATE_GOLDEN=1` the canonical DSL and the pack beside it are rewritten, otherwise the committed bytes must be equal.
 #[test]
 fn regen_dsl_and_pack_assets_match_the_codecs_or_bless() {
-    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../🖼️assets");
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../🖼️assets");
     let checked = semio_s_plugin_norm_compliance::regen::bless_dsl_and_pack_assets(&assets, &|text| {
         let document = decode_en1993_dsl(text)?;
         Ok((encode_en1993_dsl(&document), encode_en1993_pack(&document)))

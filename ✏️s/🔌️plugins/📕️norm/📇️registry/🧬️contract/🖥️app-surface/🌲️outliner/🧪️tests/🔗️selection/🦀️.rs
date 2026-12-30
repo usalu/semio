@@ -34,3 +34,20 @@ fn rows_of_an_interaction_domain_are_scoped_pick_targets_the_selection_mirror_re
     assert_eq!(picked.outliner_state_in("norm.mock").interaction_domain, Some("norm.mock"));
 }
 
+#[test]
+fn every_outliner_row_offers_a_pick_of_its_own_address_that_selects_it() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let tree = DslValue::object([("sections".into(), DslValue::Array(vec![entity("sec-i120", None), entity("sec-chs168", None)])), ("materials".into(), DslValue::Array(vec![entity("mat-6082", None)]))]);
+    let entities = [OutlinedCollection { path: "sections", label_en: "Sections", label_de: "Querschnitte" }];
+    let state = OutlinerState { interaction_domain: Some("norm.mock"), ..Default::default() };
+    let windows = TreeWindows::unhosted();
+    let report = CheckReport::default();
+    let context = OutlinerContext { report: &report, locale: Locale::En, controller_id: "norm.mock", windows: &windows, state: &state };
+    let json = project(render_outliner_document(&tree, &entities, None, &context).expect("outliner"));
+    assert_eq!(json.matches("\"targets\"").count(), 3, "one Select pick per row, beside the tree's own binding: {json}");
+    for (collection, id) in [("sections", "sec-i120"), ("sections", "sec-chs168"), ("materials", "mat-6082")] {
+        let address = crate::protocol::wire::encode_scoped_identity(&[collection, id]).expect("address");
+        assert!(json.matches(&address).count() >= 2, "row {id} carries its address as key and as pick target: {json}");
+        assert_eq!(NormSelection::resolve(&report, None, &[address]).entities, [id]);
+    }
+}

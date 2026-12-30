@@ -1,0 +1,21 @@
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+import {strict as assert} from "node:assert";
+import Ajv from "ajv";
+import type {EnergyModelDiff as ReferenceDiff} from "../../../../../../../✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🧊️reference/🟦️.ts";
+const centralShape = {model:{air_system_designs:[]}} satisfies ReferenceDiff;
+const weatherShape = {portableWeather:{kind:"detached"}} satisfies ReferenceDiff;
+// @ts-expect-error An attached capture must carry its complete weather payload.
+const invalidShape: ReferenceDiff = {portableWeather:{kind:"attached"}};
+void [centralShape, weatherShape, invalidShape];
+const root="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema", frameworks="🧰️framework/🔨️modules/🧬️schema/🗿️artifact-reference";
+const json=(p:string)=>JSON.parse(readFileSync(p,"utf8"));const ajv=new Ajv({strict:false});
+for(const p of ["🔣️.json","📦️blob/🧬️schema/🔣️.json","🔗️link/🧬️schema/🔣️.json"])ajv.addSchema(json(join(frameworks,p)));
+for(const p of ["📸️snapshot/⚡️model/🔣️.json","📸️snapshot/🌧️portable-weather/🔣️.json"])ajv.addSchema(json(join(root,p)));
+const validate=ajv.compile(json(join(root,"🔺️diff/🧊️reference/🔣️.json")));
+const fixture="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations";
+const central=json(join(fixture,"🌬️air-system-design/🛠️configure/✅️installs/🔺️diff/🔣️.json")) as ReferenceDiff;
+const weather=json(join(fixture,"🔋️model/🌧️set-portable-weather/✅️captures/🔺️diff/🔣️.json")) as ReferenceDiff;
+for(const [name,value] of [["central-air",central],["portable-weather",weather]] as const)assert(validate(value),`${name}: ${JSON.stringify(validate.errors)}`);
+assert(validate({portableWeather:{kind:"detached"}}));assert(!validate({portableWeather:{kind:"attached"}}));assert(!validate({model:{air_system_designs:[{}]}}));
+console.log("Ajv validated authored central-air and portable-weather reference diffs and negative shapes");

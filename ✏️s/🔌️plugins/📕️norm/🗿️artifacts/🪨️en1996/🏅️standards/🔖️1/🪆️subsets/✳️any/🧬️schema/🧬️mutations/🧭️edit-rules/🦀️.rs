@@ -2,7 +2,7 @@
 
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 use semio_s_artifact_norm_en1996_mutations::En1996Mutation;
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldRule};
 
 /// 📚 Every path an EN 1996 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {
@@ -101,6 +101,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "walls[].openings[].positionM", kind: "change-opening-position", selectors: &[SelectorKey::Id("wallId"), SelectorKey::Id("id")], value: "newPositionM" },
         SetFieldRule { path: "walls[].loadCases[].concentrated[].positionM", kind: "change-concentrated-position", selectors: &[SelectorKey::Id("wallId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newPositionM" },
         SetFieldRule { path: "walls[].loadCases[].concentrated[].distanceA1M", kind: "change-concentrated-distance-a1", selectors: &[SelectorKey::Id("wallId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newDistanceA1M" },
+        SetFieldRule { path: "walls[].loadCases[].concentrated[].action", kind: "change-concentrated-action", selectors: &[SelectorKey::Id("wallId"), SelectorKey::Id("loadCaseId"), SelectorKey::Id("id")], value: "newAction" },
         SetFieldRule { path: "placements[].x", kind: "change-placement-x", selectors: &[SelectorKey::Id("id")], value: "newX" },
         SetFieldRule { path: "placements[].y", kind: "change-placement-y", selectors: &[SelectorKey::Id("id")], value: "newY" },
         SetFieldRule { path: "placements[].z", kind: "change-placement-z", selectors: &[SelectorKey::Id("id")], value: "newZ" },

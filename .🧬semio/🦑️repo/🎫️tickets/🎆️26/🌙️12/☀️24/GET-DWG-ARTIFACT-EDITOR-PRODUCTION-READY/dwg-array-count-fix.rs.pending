@@ -1,0 +1,15 @@
+// HELD DRAFT: insert this helper in editor/interaction/commands; not compiled.
+fn array_count(args: &DwgArgs<'_>, key: &str, fallback: u32) -> Result<u32, DwgEditorFault> {
+    if args.value(key).or_else(|| args.value("value")).is_none() { return Ok(fallback); }
+    let value = args.number(key).ok_or(DwgEditorFault::Input)?;
+    if value < 1.0 || value > f64::from(u32::MAX) || value.fract() != 0.0 {
+        return Err(DwgEditFault::OutOfRange.into());
+    }
+    Ok(value as u32)
+}
+
+// Replace the three casts in the existing command dispatcher with:
+// array_count(args, "rows", options.rows)?
+// array_count(args, "columns", options.columns)?
+// array_count(args, "count", options.count)?
+// Preserve all other arguments and operation-level copy/spacing limits.

@@ -14,6 +14,7 @@ path = "../../🦀️.rs"
 semio-os-kernel = { workspace = true }
 semio-framework-value = { workspace = true }
 semio-framework-value-persistent = { workspace = true }
+semio-framework-value-snapshot-projection = { workspace = true }
 semio-s-artifact-energy-model-diff = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-artifact-energy-model-native-mutations = { workspace = true }

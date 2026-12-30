@@ -1,0 +1,125 @@
+{
+  "schema": "semio.pdf.find-enter-cases/v1",
+  "cases": [
+    {
+      "name": "next",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": "next"
+    },
+    {
+      "name": "previous",
+      "enter": true,
+      "shift": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": "previous"
+    },
+    {
+      "name": "ime",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": true,
+      "bound": true,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "control",
+      "enter": true,
+      "shift": false,
+      "ctrl": true,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "meta",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": true,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "alt",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": true,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "unbound",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": false,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "disabled",
+      "enter": true,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": false,
+      "expected": null
+    },
+    {
+      "name": "different-key",
+      "enter": false,
+      "shift": false,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": true,
+      "expected": null
+    },
+    {
+      "name": "reverse-unbound",
+      "enter": true,
+      "shift": true,
+      "ctrl": false,
+      "meta": false,
+      "alt": false,
+      "composing": false,
+      "bound": true,
+      "enabled": false,
+      "expected": null
+    }
+  ]
+}

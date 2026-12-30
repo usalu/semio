@@ -1,0 +1,95 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🟦️.ts
+@@ -1,6 +1,8 @@
+ /** 🪦️ The expiry of delete rows: who holds forgetting back, what a `forget` says, when it folds, which rows go and how a late or returning state is judged. The rule alone; the replica does not call it yet. Twin of `🦀️.rs`.
+  * @see ./🧬️schema/🔣️.json
+  * @see ./🧪️tests/🔣️.json */
++import {staleHoldReleaseVerdictV1} from "../../🎣️tiers/🟦️.ts";
++
+ export type ExpiryPositionV1=Readonly<{segment:number;bytes:number}>;
+ export type ExpiryCursorsV1=Readonly<Record<string,ExpiryPositionV1>>;
+ export type ExpiryForgetV1=Readonly<{through:string;cursors:ExpiryCursorsV1}>;
+@@ -84,6 +86,11 @@
+  return !input.hasRow&&!input.readBefore&&input.forgotten!==""&&input.hlc<=input.forgotten?"late":"ordinary";
+ }
+ 
++/** ⏳️ Whether time or a rebaseline adopts a held put: never a `late` one, which would bring a deleted and forgotten file back and waits for a person; a `stale` one as `staleHoldReleaseVerdictV1` says. */
++export function heldReleaseVerdictV1(hold:"late"|"stale",ageSeconds:number,rebaselining:boolean,releaseSeconds:number):"release"|"keep"{
++ return hold==="late"?"keep":staleHoldReleaseVerdictV1(ageSeconds,rebaselining,releaseSeconds);
++}
++
+ /** 🧳️ A local file that neither the head nor a row knows: a joining machine keeps an old one to itself. */
+ export function localVerdictV1(input:ExpiryLocalV1):"publish"|"hold"{
+  return input.joining&&input.forgotten!==""&&input.mtimeMs<=Number(input.forgotten.slice(0,13))?"hold":"publish";
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧬️schema/🔣️.json
+@@ -15,6 +15,7 @@
+     "ForgetState": {"description": "EN: Kept in the state with the cursors: the highest `through` folded and the forgets read but not reached. DE: Mit den Lesepositionen gespeichert: das höchste gefaltete `through` und die gelesenen, noch nicht erreichten Vergessen-Ereignisse.", "type": "object", "additionalProperties": false, "required": ["forgotten", "pending"], "properties": {"forgotten": {"$ref": "#/definitions/Mark"}, "pending": {"type": "array", "items": {"$ref": "#/definitions/Forget"}}}},
+     "SnapshotForgotten": {"description": "EN: The member `forgotten` of a snapshot document, written before `cursors`. DE: Das Feld `forgotten` eines Momentaufnahme-Dokuments, vor `cursors` geschrieben.", "$ref": "#/definitions/Mark"},
+     "Pacing": {"const": {"intervalMilliseconds": 3600000, "minimumRows": 1000, "freshMilliseconds": 600000}},
++    "HeldReleases": {"description": "EN: whether time or a rebaseline adopts a held put: never a late one. DE: ob Zeit oder ein Neuaufsetzen einen angehaltenen Stand übernimmt: nie einen verspäteten.", "type": "array", "minItems": 1, "items": {"type": "object", "additionalProperties": false, "required": ["name", "hold", "ageSeconds", "rebaselining", "releaseSeconds", "verdict"], "properties": {"name": {"type": "string"}, "hold": {"enum": ["late", "stale"]}, "ageSeconds": {"$ref": "#/definitions/Count"}, "rebaselining": {"type": "boolean"}, "releaseSeconds": {"$ref": "#/definitions/Count"}, "verdict": {"enum": ["release", "keep"]}}}},
+     "Reason": {"enum": ["unattested", "silent", "old-code", "unread"]},
+     "Texts": {"const": {
+       "unattested": {"en": "has never attested; forgetting waits until it attests or is retired", "de": "hat nie bezeugt; das Vergessen wartet, bis er bezeugt oder stillgelegt ist"},
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🟦️.ts
+@@ -5,7 +5,8 @@
+ import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🔣️.json" with {type:"json"};
+-import {appendAdmitsV1,foldForgetsV1,forgettableV1,jumpVerdictV1,lateVerdictV1,localVerdictV1,mayIssueV1,rowGoesV1} from "../🟦️.ts";
++import releases from "./⏳️held-release.json" with {type:"json"};
++import {appendAdmitsV1,foldForgetsV1,forgettableV1,heldReleaseVerdictV1,jumpVerdictV1,lateVerdictV1,localVerdictV1,mayIssueV1,rowGoesV1} from "../🟦️.ts";
+ 
+ const ajv=new Ajv({strict:true,allowUnionTypes:true}),python=testPythonV1();
+ const validator=(name:string)=>ajv.compile({$schema:schema.$schema,definitions:schema.definitions,$ref:`#/definitions/${name}`});
+@@ -30,6 +31,12 @@
+  expect(fixture.vectors.filter(vector=>!Bun.deepEquals(rules[vector.rule]!(vector.input),vector.expected,true)).map(vector=>vector.name)).toEqual([]);
+ });
+ 
++test("a late hold is never released by time or by a rebaseline",()=>{
++ const validate=validator("HeldReleases");
++ expect(validate(releases),JSON.stringify(validate.errors?.[0])).toBe(true);
++ expect(releases.filter(row=>heldReleaseVerdictV1(row.hold as "late"|"stale",row.ageSeconds,row.rebaselining,row.releaseSeconds)!==row.verdict).map(row=>row.name)).toEqual([]);
++});
++
+ test("the states, events, pacing and texts satisfy their schema",()=>{
+  const state=validator("ForgetState"),event=validator("ForgetEvent");
+  for(const vector of fixture.vectors.filter(item=>item.rule==="fold")){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/🐍️.py
+@@ -132,10 +132,18 @@
+     return sorted(row["path"] for row in rows if row["operation"] != "delete")
+ 
+ 
++def held_release(hold, age, rebaselining, release):
++    """⏳️ Time or a rebaseline adopts a held put only when it is not late."""
++    return "release" if hold != "late" and (rebaselining or age >= release) else "keep"
++
++
+ def main():
+     fixture = json.loads((pathlib.Path(__file__).parent / "🔣️.json").read_text(encoding="utf-8"))
+     wrong = [vector["name"] for vector in fixture["vectors"] if judge(vector["rule"], vector["input"]) != vector["expected"]]
+     wrong += [f"case without vector: {case}" for case in fixture["cases"] if not any(v["case"] == case for v in fixture["vectors"])]
++    for row in json.loads((pathlib.Path(__file__).parent / "⏳️held-release.json").read_text(encoding="utf-8")):
++        if held_release(row["hold"], row["ageSeconds"], row["rebaselining"], row["releaseSeconds"]) != row["verdict"]:
++            wrong.append(row["name"])
+     for vector in fixture["vectors"]:
+         if vector["rule"] == "rows" and live(vector["input"]["rows"]) != live([r for r in vector["input"]["rows"] if r["path"] in vector["expected"]]):
+             wrong.append(f"live paths changed: {vector['name']}")
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/⏳️held-release.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/⏳️held-release.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🪦️expiry/🧪️tests/⏳️held-release.json
+@@ -0,0 +1,7 @@
++[
++ {"name": "a late hold of a minute is kept", "hold": "late", "ageSeconds": 60, "rebaselining": false, "releaseSeconds": 21600, "verdict": "keep"},
++ {"name": "a late hold past holdReleaseSeconds is still kept", "hold": "late", "ageSeconds": 21601, "rebaselining": false, "releaseSeconds": 21600, "verdict": "keep"},
++ {"name": "a late hold of a year is still kept", "hold": "late", "ageSeconds": 31536000, "rebaselining": false, "releaseSeconds": 21600, "verdict": "keep"},
++ {"name": "a late hold stays while the machine takes the head of the others", "hold": "late", "ageSeconds": 60, "rebaselining": true, "releaseSeconds": 21600, "verdict": "keep"},
++ {"name": "a stale put is adopted after holdReleaseSeconds", "hold": "stale", "ageSeconds": 21600, "rebaselining": false, "releaseSeconds": 21600, "verdict": "release"}
++]

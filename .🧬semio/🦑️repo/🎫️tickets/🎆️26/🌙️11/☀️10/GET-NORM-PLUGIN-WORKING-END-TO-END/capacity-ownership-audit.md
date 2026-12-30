@@ -1,0 +1,36 @@
+# Capacity Ownership Audit
+
+At 10:35 the Play release process 39654 and scope service process 81852 had separate ancestry: 81852 → 81788 → 81787 → 81767 → launchd; 39654 belonged to a separate Codex/repo chain. The scope graph builder 24498 was a child of 81852. Thus ancestry alone does not establish that the Play and service trees overlap.
+
+A subsequent repo capacity status sample reported process 24498 at 6602 MB with parent 81852, 81852 at 282 MB, and 39654 at 353 MB in the process tree. Its subject view reported 24498 at 6617 MB and 39654 at 452 MB; these subject values are not proof that the same 6.6 GB belongs to both grants. The graph builder had consumed 2715 seconds CPU over 1649 seconds elapsed, so it was active, not merely a stale reservation.
+
+The observed waiting diagnostic reported 6435 MB available, 270 MB light-lane reserve, 1228 MB compressed/swap charge, 3276 MB floor, 640 MB reserved but not resident, and 6111 MB unavailable under the managed budget, yielding −5090 MB spare. Two 3232 MB Cargo requests and one 2048 MB native request were ahead. This is a conservative budget calculation, but this snapshot does not isolate whether grant accounting duplicates process ownership.
+
+The host capacity hold-and-wait implementation uses observedTreeTotalsV1 over non-lent grants for hostPossibleMegabytesV1; heldOf distinguishes retained reservations and ramping grants. The applicable seam for a follow-up is the grant-to-process-tree attribution and observedTreeTotalsV1 with two independent roots and a child graph worker; assert the child is charged exactly once and that managed-budget arithmetic matches that ownership. No duplicate or safe configuration mitigation was proven in this audit. No grants, processes, or product files were changed.
+
+
+## Live paid graph worker ownership
+
+At the later live inspection, Play grant `C1UghgbCfAE5SflHpmfWHA` held attached PIDs 98708 and 24498 and observed 7324 MB, with no observedTree certificate; graph-service grant `bjxs-5YeeGcN4LE7ppqF-w` independently observed 6832 MB rooted at PID 81852 with the empty exclusion scope and no attachments. The former graph-plan grant `uCAyPa-X6T2BVLozfOdcBA` and its attachment file were absent. This reproduces the duplicate ownership reported in probe `20261220T103657429Z-2710-rvlmkb`.
+
+The graph slice pool attaches its worker to the graph reservation; a parent-backed reservation forwards that attachment into the payer grant. This is intentional: a borrowed slice must remain charged to its payer. Excluding the paid attached subtree from the graph-service observation is the appropriate direction, but the current stats do not certify which attached roots a payer observation included. A simple exclusion based on a non-null payer observation can race graph-plan retirement: the last payer sample may still have excluded that worker. A safe repair needs a schema-backed, coherent coverage certificate or an equivalent coordinated physical snapshot; no accounting or live metadata was changed during this audit.
+
+A further constraint is that a certificate of a live attached PID alone cannot justify excluding its current entire subtree: the subtree may grow or fork between the payer and service samples. A safe overlapping charge must use one coherent sample or cap any credit to a same-sample measured overlap, and bind that credit to the payer observation actually used by admission. Existing `GrantStats` is closed and the default sampler returns only a total; cross-platform sampler, schema, TS/Rust consumers and neutral parity tests need coordinated changes. No partial accounting fix was applied.
+
+Added a bounded single-process credit function with neutral JSON cases, an Ajv contract check and SQLite oracle (red `20261220T104250124Z-11909-r60xzp`, green `20261220T104447671Z-15290-432457`). Added an optional sampler callback that reports requested included PIDs from the same platform sample used for the total. The callback was tested across Darwin, Linux and Windows mock branches; the existing footprint suite passed 12 tests, 107 assertions (`20261220T104430116Z-14654-fk23wh`). Neither seam is connected to admission; existing grants remain double charged.
+
+The safe remaining integration keeps both observations intact and computes a bounded credit centrally only for matching live PID/start/boot identities and matching grant/sidecar revisions. Separate grant and sidecar writes can otherwise pair a newer payer total with an older per-PID amount even when numeric totals coincide. Any missing, stale or mismatched evidence must produce zero credit; native/Rust and TypeScript decision readers must agree.
+
+The optional sampling and credit seams described above were subsequently removed because they did not reach coherent cross-language admission integration. Their neutral cases remain in `CAPACITY-PROCESS-CREDIT-CASES.json` in this ticket. The restored existing footprint suite passed again (run `20261220T105036326Z-25918-y0nwbe`, 12 tests, 107 assertions). No live metadata was modified and the duplicate accounting remains unresolved.
+
+## 04:46 UTC queue census
+
+The normal capacity snapshot `20261221T044614721Z-714-6gza9e` showed DIN PID 31213 running, native-exec PIDs 58231 and 68985 waiting, external MCP catalog PID 695 waiting, current Play Assets PID 87529 waiting, and a repo-mcp build behind it. The Play PID descended through run `20261221T044238447Z-86852-9rzl85`; the lease census found its owner PID 86858 holding `source-0bd78481-2` for digest beginning `4f562a0d`. No other Play source-lane holder or superseded Play grant appeared. The two native waits have distinct owner ancestry; the observed queue does not prove a nested head-of-line deadlock.
+
+The 4,096 MB GC grant PID 80548 traces through run `20261221T043243901Z-49353-vsvvvb` and replica PID 9711, so it is not an owned Play duplicate. Its log contains a real `windowsFileTimeUnixMillisecondsV1` duplicate declaration while loading the ancestry module; that diagnostic does not establish an idle collector or authorize interrupting its owner. No confirmed safe process retirement or queue change was identified; no signals or edits were made.
+
+## 04:58 held Play graph service
+
+On the exact `4f` held Play run, the 256-to-2,048 MB tooling reservation had already grown after 124 seconds. The subsequent log reported a separate `repo-2` snapshot closure refusal naming `🌎️hub/🏗️bootstrap/🧾️provenance`, then entered another tooling reservation wait. The held graph service PID 12569 belongs to `/Users/ueli/.l/3f08/s/source-0bd78481-2`; `host-40ec49631d70.log` records its Assets graph plan answered after 109/109 input-closure expansions. This log is not an authenticated current zero-client/queue status, and stage 2 has not yet reached its graph, so future reuse is plausible and idleness is unproven.
+
+At 04:58:33 the service had a 1,536 MB nominal reservation and 277 MB observed; the native queue reported approximately 3,117 MB short. Even treating the full nominal reservation as hypothetically releasable would not by itself close that observed gap, and a later stage could incur a new graph build. Actual release depends on the central accounting and live state. No service retirement, build or source edit was performed.

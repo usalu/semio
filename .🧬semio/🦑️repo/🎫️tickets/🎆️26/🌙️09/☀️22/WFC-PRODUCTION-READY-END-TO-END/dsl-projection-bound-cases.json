@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "wordBits": 64,
+  "cases": [
+    {
+      "id": "ordered-empty",
+      "operation": "map-view",
+      "path": [],
+      "expected": 1
+    },
+    {
+      "id": "ordered-fourth",
+      "operation": "map-view",
+      "path": [
+        3
+      ],
+      "expected": 261
+    },
+    {
+      "id": "ordered-key-fourth",
+      "operation": "map-key",
+      "path": [],
+      "index": 3,
+      "expected": 260
+    },
+    {
+      "id": "list-fourth",
+      "operation": "list-view",
+      "path": [
+        3
+      ],
+      "expected": 2
+    },
+    {
+      "id": "optional-some",
+      "operation": "option-view",
+      "path": [
+        0,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "id": "optional-invalid",
+      "operation": "option-view",
+      "path": [
+        1
+      ],
+      "error": "path"
+    },
+    {
+      "id": "receiving-root",
+      "operation": "ordinal",
+      "index": 0,
+      "unit": 16,
+      "expected": 16
+    },
+    {
+      "id": "receiving-depth-two",
+      "operation": "ordinal",
+      "index": 2,
+      "unit": 16,
+      "expected": 48
+    }
+  ]
+}

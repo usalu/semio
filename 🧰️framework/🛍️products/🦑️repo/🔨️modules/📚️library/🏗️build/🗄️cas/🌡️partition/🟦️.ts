@@ -2,6 +2,7 @@ import {mkdirSync,readFileSync,renameSync,writeFileSync} from "node:fs";
 import {join} from "node:path";
 import {freeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/🟦️.ts";
 import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🆓️free-space/💽️disk-full/🟦️.ts";
+import {parseProcessIdentityV1,processHolderAliveV1,processIdentityForPidV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
 import {machineHostCapV1,machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
 import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
 import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
@@ -81,11 +82,24 @@ export function casPartitionPolicyForV1(policy:CasPolicyV1,partition:(Pick<CasPa
 /** 🧑‍🏭️ Where the role records of a store live: one small file per role, `<root>/v1/r/<role>.json`. */
 export const casRoleDirectoryV1=(root:string):string=>join(root,"v1","r");
 
-/** 🧑‍🏭️ Declares that this machine plays `role` for the store (the fleet cache server declares `cache-host` while it runs): writes a record that expires after `sizing.roleTtlMs` unless renewed. */
-export function declareCasRoleV1(root:string,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1,now:number=Date.now()):void{
+/** 🧑‍🏭️ Declares that this machine plays `role` for the store (the fleet cache server declares `cache-host` while it runs): writes a record with the process that plays it, which expires after `sizing.roleTtlMs` unless renewed. A process that hands over never takes the role back from a living one that started later. */
+export function declareCasRoleV1(root:string,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1,now:number=Date.now(),holder:CasRoleHolderV1=processIdentityForPidV1(process.pid)):void{
+ const held=casRoleHolderV1(root,role,now);
+ if(held!==undefined&&held.pid!==holder.pid&&held.startMs>holder.startMs)return;
  const directory=casRoleDirectoryV1(root);mkdirSync(directory,{recursive:true});
  const target=join(directory,role+".json"),temporary=join(directory,role+"."+process.pid+".tmp");
- writeFileSync(temporary,JSON.stringify({version:1,role,renewedAtMs:now,expiresAtMs:now+policy.sizing.roleTtlMs}));renameSync(temporary,target);
+ writeFileSync(temporary,JSON.stringify({version:1,role,holder:{pid:holder.pid,startMs:holder.startMs},renewedAtMs:now,expiresAtMs:now+policy.sizing.roleTtlMs}));renameSync(temporary,target);
+}
+
+/** 🪪️ The process that plays a role for a store: its id and its start, so a reused id is nobody. */
+export type CasRoleHolderV1=Readonly<{pid:number;startMs:number}>;
+
+/** 🪪️ The living process that declared `role` for the store at `root`; `undefined` when nobody declared it, the record expired or names no process, or the process is gone. */
+export function casRoleHolderV1(root:string,role:CasRoleV1,now:number=Date.now()):CasRoleHolderV1|undefined{
+ try{
+  const record=JSON.parse(readFileSync(join(casRoleDirectoryV1(root),role+".json"),"utf8")) as {expiresAtMs?:unknown;holder?:unknown},holder=parseProcessIdentityV1(record.holder);
+  return typeof record.expiresAtMs==="number"&&record.expiresAtMs>now&&holder!==undefined&&holder.startMs>0&&processHolderAliveV1(holder)?{pid:holder.pid,startMs:holder.startMs}:undefined;
+ }catch{return undefined;}
 }
 
 /** 🧑‍🏭️ The role of this machine for the store at `root`: the environment `SEMIO_CAS_ROLE` when it names a role, else the strongest role with a live record (cache-host before builder before worker, the order of the declared roles reversed), else `sizing.defaultRole`. */

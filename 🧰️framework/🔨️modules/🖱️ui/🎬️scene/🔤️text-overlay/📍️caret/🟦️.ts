@@ -65,9 +65,15 @@ function nearestArc(line: TextOverlayLine, point: TextOverlayPoint): [number, nu
 }
 
 /** 🧲️ The stop of line `index` whose arc length is nearest to `x`. */
-function stopAt(lines: readonly TextOverlayLine[], index: number, x: number): number {
+function stopAt(lines: readonly TextOverlayLine[], index: number, x: number, cluster = false): number {
   const line = lines[index]!;
   const [, end] = textOverlayLineBounds(lines, index);
+  if (cluster) {
+    for (let at = 0; at + 1 < line.stops.length; at += 1) {
+      const stop = line.stops[at]!, next = line.stops[at + 1]!;
+      if (stop.offset <= end && x >= Math.min(stop.x, next.x) && x < Math.max(stop.x, next.x)) return stop.offset;
+    }
+  }
   let offset = first(line), distance = Infinity;
   for (const stop of line.stops) {
     if (stop.offset <= end && Math.abs(stop.x - x) < distance) [offset, distance] = [stop.offset, Math.abs(stop.x - x)];
@@ -75,19 +81,19 @@ function stopAt(lines: readonly TextOverlayLine[], index: number, x: number): nu
   return offset;
 }
 
-/** 🎯️ The offset nearest to a point. */
-export function textOverlayOffsetAt(lines: readonly TextOverlayLine[], point: TextOverlayPoint): number {
+/** 🎯️ The nearest caret offset, or the containing cluster for a word press. */
+export function textOverlayOffsetAt(lines: readonly TextOverlayLine[], point: TextOverlayPoint, cluster = false): number {
   if (curved(lines)) {
     let best: [number, number, number] = [Infinity, 0, 0];
     lines.forEach((line, index) => {
       const [distance, arc] = nearestArc(line, point);
       if (distance < best[0]) best = [distance, arc, index];
     });
-    return stopAt(lines, best[2], best[1]);
+    return stopAt(lines, best[2], best[1], cluster);
   }
   let index = lines.findIndex((line) => point[1] < line.top + line.height);
   if (index < 0) index = lines.length - 1;
-  return lines[index] ? stopAt(lines, index, point[0]) : 0;
+  return lines[index] ? stopAt(lines, index, point[0], cluster) : 0;
 }
 
 /** ↕️ The offset one or more lines up or down, keeping the column `goal`; past the first or last line, the text's start or end. */

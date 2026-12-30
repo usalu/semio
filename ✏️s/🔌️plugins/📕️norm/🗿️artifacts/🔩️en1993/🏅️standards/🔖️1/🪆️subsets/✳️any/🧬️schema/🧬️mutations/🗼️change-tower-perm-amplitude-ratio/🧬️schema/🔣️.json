@@ -31,6 +31,7 @@
     },
     "newPermittedAmplitudeRatio": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Permitted y_max/b",

@@ -1,0 +1,7 @@
+# Local-site source proof restoration
+
+The managed preflight reported a missing plugin model local-site source proof module. The local lost records, retained checkout snapshots and queried fleet live copies did not provide that module. The existing frozen local-site implementation confirms live component provenance checks, and the current consumer holds component models and calls its recheck inside the held browser artifact group.
+
+The restored module binds the model receipt to its source rows and checks held model custody and live file provenance at entry, each requested recheck and exit. It expires rechecks after the callback and observes cancellation. A supplied SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT is refused: its authenticated transport and capability have no demonstrated producer in current source; there is no silent fallback to live source. This remains a limitation for callers that supply that variable.
+
+The language-neutral fixture is independently calculated with Node crypto from the JSON row representation. Focused Bun run 20261228T041240464Z-28089-18az5u passed (1 test, 6 assertions) for source drift, recheck lifetime, receipt mismatch, cancellation and explicit snapshot refusal. Consumer dynamic import run 20261228T041145890Z-24709-ih8hkn resolved withLocalSiteBrowserGroupV1 as a function. Neither verifies a full site build or defines snapshot transport. No heavy invocation was started.

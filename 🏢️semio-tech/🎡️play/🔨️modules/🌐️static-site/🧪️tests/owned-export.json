@@ -1,0 +1,7 @@
+{
+  "project": "@semio-tech/semio-tech-play",
+  "target": "build-export-energy",
+  "child": { "project": "@semio-tech/framework-os-dev", "target": "build-local-bundle-energy-react-release" },
+  "arguments": ["candidate folder", "--descriptor", "first component", "--descriptor", "second component", "--previous", "installed site"],
+  "preparedArgument": "--prepared"
+}

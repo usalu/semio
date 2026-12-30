@@ -1,0 +1,52 @@
+{
+ "build": "dbc52578f9e5c35c",
+ "site": "/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/GET-PROCEDURAL-WORKING-END-TO-END/🗑️generated/site-trial-release",
+ "checks": {
+  "2d.1.desk-dark-en": {
+   "result": "fail",
+   "note": "page.waitForSelector: Timeout 180000ms exceeded.",
+   "errors": [
+    "pageerror TypeError: t.setExampleLoadingProgram is not a function",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+   ],
+   "seconds": 181
+  },
+  "2d.2.desk-dark-en": {
+   "result": "fail",
+   "note": "page.waitForSelector: Timeout 180000ms exceeded.",
+   "errors": [
+    "pageerror TypeError: t.setExampleLoadingProgram is not a function",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+   ],
+   "seconds": 180
+  },
+  "2d.3.desk-dark-en": {
+   "result": "fail",
+   "note": "page.waitForSelector: Timeout 180000ms exceeded.",
+   "errors": [
+    "pageerror TypeError: t.setExampleLoadingProgram is not a function",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+   ],
+   "seconds": 180
+  },
+  "2d.4.desk-dark-en": {
+   "result": "fail",
+   "note": "page.waitForSelector: Target page, context or browser has been closed",
+   "errors": [
+    "pageerror TypeError: t.setExampleLoadingProgram is not a function",
+    "Failed to load resource: the server responded with a status of 404 (File not found)"
+   ],
+   "seconds": 14
+  },
+  "2d.8.desk-dark-en": {
+   "result": "fail",
+   "note": "page.waitForSelector: Target page, context or browser has been closed",
+   "errors": [
+    "pageerror TypeError: t.setExampleLoadingProgram is not a function",
+    "Failed to load resource: net::ERR_FAILED"
+   ],
+   "seconds": 51
+  }
+ },
+ "measures": {}
+}

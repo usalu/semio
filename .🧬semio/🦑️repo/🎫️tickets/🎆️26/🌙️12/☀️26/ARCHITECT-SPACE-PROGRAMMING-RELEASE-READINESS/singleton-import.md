@@ -1,0 +1,3 @@
+# Duplicate singleton table rows
+
+ZIP/native-record imports and XLSX typed sheets previously accepted repeated meta, project or governance rows, silently replacing earlier values. They now retain the first encountered row and emit DuplicateId for every subsequent row, preserving row locations for the existing localized browser notice. The language-neutral fixture covers one, two and three rows; Ajv and SQLite independently confirmed the first-row and duplicate-index expectations (one Bun test, seven assertions, run 20261226T223453539Z-5114-3v1rw9). A Rust test exercises both actual import paths but was not run because heavy native commands were excluded. No GIS files were edited.

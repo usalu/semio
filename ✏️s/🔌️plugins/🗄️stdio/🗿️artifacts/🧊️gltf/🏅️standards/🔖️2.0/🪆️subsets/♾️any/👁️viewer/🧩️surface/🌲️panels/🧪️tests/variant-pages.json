@@ -1,0 +1,11 @@
+{
+  "count": 65,
+  "shared": "Shared Finish",
+  "long": "Übergröße Oberfläche ",
+  "repeat": 24,
+  "pages": [
+    { "page": 1, "selected": null, "options": 31, "first": "variant-0", "last": "variant-29" },
+    { "page": 2, "selected": 0, "options": 32, "first": "variant-30", "last": "variant-0" },
+    { "page": 3, "selected": 64, "options": 6, "first": "variant-60", "last": "variant-64" }
+  ]
+}

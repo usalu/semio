@@ -1,0 +1,1 @@
+{"cases":[{"id":"empty","rounds":2,"mode":"empty","expect":"settled"},{"id":"success","rounds":2,"mode":"success","expect":"settled"},{"id":"failure","rounds":2,"mode":"failure","expect":"failure"},{"id":"continued-work","rounds":2,"mode":"continued-work","expect":"pending"}]}

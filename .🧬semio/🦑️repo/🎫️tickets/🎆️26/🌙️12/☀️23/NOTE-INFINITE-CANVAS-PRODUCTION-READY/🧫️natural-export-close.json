@@ -1,0 +1,594 @@
+{
+  "handle": {
+    "app": "app-a",
+    "document": "note-a",
+    "revision": 9,
+    "operation": "export-2",
+    "generation": 4
+  },
+  "cases": [
+    {
+      "name": "Admission transfers the producer and keeps cleanup pending",
+      "initialOwner": "producer",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        }
+      ],
+      "expected": {
+        "owner": "closing",
+        "sourceMoves": 1,
+        "retirements": 0,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Cancellation at a held output page discards the late page",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        },
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "retired",
+        "sourceMoves": 1,
+        "retirements": 1,
+        "sinkAborts": 1,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Denied close work keeps the output retained by the close lane",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": false
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "closing",
+        "sourceMoves": 1,
+        "retirements": 0,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Denied closure leaves the original owner while aborting the local sink",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": false
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Retry after closure saturation uses one source move and one sink abort",
+      "initialOwner": "producer",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": false
+        },
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "retired",
+        "sourceMoves": 1,
+        "retirements": 1,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Duplicate requests and paid receipts cannot retire twice",
+      "initialOwner": "producer",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        },
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        }
+      ],
+      "expected": {
+        "owner": "retired",
+        "sourceMoves": 1,
+        "retirements": 1,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "View close cannot end the independently owned cleanup",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "detachView"
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "retired",
+        "sourceMoves": 1,
+        "retirements": 1,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Receipt from another generation keeps cleanup pending",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 5
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "closing",
+        "sourceMoves": 1,
+        "retirements": 0,
+        "sinkAborts": 1,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "Payment only confirms the close lane",
+      "initialOwner": "producer",
+      "steps": [
+        {
+          "type": "retire",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "paid": true
+        }
+      ],
+      "expected": {
+        "owner": "producer",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 0
+      }
+    },
+    {
+      "name": "A page requires the current owned output",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-b",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Cancellation cannot address a different app",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-b",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Cancellation cannot address a different document",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-b",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Cancellation cannot address a different revision",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 10,
+            "operation": "export-2",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Cancellation cannot address a different operation",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-3",
+            "generation": 4
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    },
+    {
+      "name": "Cancellation cannot address a different generation",
+      "initialOwner": "output",
+      "steps": [
+        {
+          "type": "cancel",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 5
+          },
+          "capacity": true
+        },
+        {
+          "type": "page",
+          "handle": {
+            "app": "app-a",
+            "document": "note-a",
+            "revision": 9,
+            "operation": "export-2",
+            "generation": 4
+          }
+        }
+      ],
+      "expected": {
+        "owner": "output",
+        "sourceMoves": 0,
+        "retirements": 0,
+        "sinkAborts": 0,
+        "pagesWritten": 1
+      }
+    }
+  ]
+}

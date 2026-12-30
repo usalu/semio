@@ -9,24 +9,27 @@ pub fn exit_gradient_sheet_pile(delta_h: f64, d: f64, x: f64) -> f64 {
 
 fn hyd_02(c: &Case) -> R {
     let (dh, gp) = (c.positive("delta_h")?, c.positive("gamma_prime")?);
-    let (lv, lh) = (c.series("lv"), c.series("lh"));
+    let (lv, lh) = (c.series("lv")?, c.series("lh")?);
     let (l_vertical, l_horizontal) = (lv.iter().sum::<f64>(), lh.iter().sum::<f64>());
     let path = l_vertical + l_horizontal;
-    let (i_exit, source) = match (c.opt("i_exit"), c.opt("d_embed")) {
-        (Some(i), _) => (i, "flow net"),
-        (None, Some(_)) => (exit_gradient_sheet_pile(dh, c.positive("d_embed")?, 0.0), "sheet pile ΔH/(π·d)"),
+    if path == 0.0 && (c.opt("c_lane").is_some() || c.opt("c_bligh").is_some()) {
+        c.positive("lv1")?;
+    }
+    let (i_exit, source, basis): (f64, (&str, &str), &[&str]) = match (c.opt("i_exit"), c.opt("d_embed")) {
+        (Some(i), _) => (i, ("flow net", "Strömungsnetz"), &["i_exit"]),
+        (None, Some(_)) => (exit_gradient_sheet_pile(dh, c.positive("d_embed")?, 0.0), ("sheet pile ΔH/(π·d)", "Spundwand ΔH/(π·d)"), &["delta_h", "d_embed"]),
         _ => {
-            gate(path > 0.0, "creep segments lv1…, lh1… or i_exit or d_embed required")?;
-            (dh / path, "mean gradient along the creep path")
+            gate(path > 0.0, || Refusal::missing_any(&["lv1", "lh1", "i_exit", "d_embed"]))?;
+            (dh / path, ("mean gradient along the creep path", "mittleres Gefälle entlang des Sickerwegs"), &["delta_h", "lv1", "lh1"])
         }
     };
-    gate(i_exit > 0.0 && i_exit.is_finite(), "the exit gradient must be positive")?;
-    let (u, gw) = (c.upl(), c.gamma_w());
+    gate(i_exit > 0.0 && i_exit.is_finite(), || Refusal::new("input.out-of-range", basis, "The exit gradient must be greater than 0; check {label}", "Das Austrittsgefälle muss größer als 0 sein; zu prüfen: {label}"))?;
+    let (u, gw) = (c.upl()?, c.gamma_w()?);
     let l_bligh = path;
     let l_lane = l_vertical + l_horizontal / 3.0;
     let mut out = vec![
         Outcome::force("piping", "Seepage force γH·i·γw vs γH,stb·γ′ at the exit", "Strömungskraft γH·i·γw gegen γH,stb·γ′ am Austritt", u.gamma_hyd * i_exit * gw, u.gamma_hyd_stb * gp),
-        Outcome { steps: format!("i_exit = {} ({source})", f(i_exit)), ..Outcome::number("i_exit", "Exit gradient i", "Austrittsgefälle i", i_exit) },
+        Outcome { steps: loc(&format!("i_exit = {} ({})", f(i_exit), source.0), &format!("i_exit = {} ({})", semio_s_plugin_norm_compliance::german_number(f(i_exit)), source.1)), ..Outcome::number("i_exit", "Exit gradient i", "Austrittsgefälle i", i_exit) },
         Outcome::number("i_crit", "Critical gradient γ′/γw", "Kritisches Gefälle γ′/γw", gp / gw),
         Outcome::number("safety", "Safety i_crit/i", "Sicherheit i_crit/i", gp / gw / i_exit),
     ];

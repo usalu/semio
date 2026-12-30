@@ -2,6 +2,7 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "cloneBacking",
     "values",
     "fuel",
     "arrayWork",
@@ -12,6 +13,7 @@
     "prefix"
   ],
   "properties": {
+    "cloneBacking": { "const": {"payloadBytes": 2048, "maximumTurnBytes": 4096} },
     "values": {
       "const": [
         7,

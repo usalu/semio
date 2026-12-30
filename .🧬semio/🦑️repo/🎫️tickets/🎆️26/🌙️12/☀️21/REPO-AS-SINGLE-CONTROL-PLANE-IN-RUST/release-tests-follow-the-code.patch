@@ -1,0 +1,168 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
+@@ -4,7 +4,8 @@
+ import {loadProductFunctionsV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
+ import fixture from "./production-preflight.json" with {type:"json"};
+ import schema from "../🔣️.json" with {type:"json"};
+-import {catalogueRuntimeTextV1} from "../../../../../📚️library/🏗️build/⚙️operations/🗜️runtime/🟦️.ts";
++import {catalogueRuntimeFromTextV1} from "../../../../../📚️library/🏗️build/⚙️operations/🗜️runtime/🟦️.ts";
++import checkoutExtentSchema from "../../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/extent.json" with {type:"json"};
+ 
+ test("only cold release production checks its existing cut before artifact admission",async()=>{
+  using sql=new Database(":memory:");
+@@ -51,7 +52,7 @@
+    },
+    repositoryCargoNetworkV1:()=>({}),withCapturedCargoArtifactsTaskV1:(_value:unknown,body:(capture:object)=>Promise<void>)=>body({files:new Map(),control,observation:[],observationSha256:lock}),
+    observeFrozenRepoExecutablesV1:()=>[{name:"repo",sha256:lock},{name:"repo-dispatch",sha256:lock}],requireExecutableCaptureV1:async()=>{},decodeCargoProvenanceV1:()=>({}),
+-   repoReleaseInputsV1:async()=>[row.receipt==="same"?lock:"c".repeat(64),lock,lock],stageVerifiedArtifactsV1:async()=>{},
++   repoReleaseInputsV1:async()=>[row.receipt==="same"?lock:"c".repeat(64),lock,lock],provenanceInputSourcesV1:async()=>[],recordReleaseInputsV1:async()=>{},releaseGrantFormatV1:async()=>1,readFile:async()=>"",stageVerifiedArtifactsV1:async()=>{},
+    async stageFrozenRepoReleaseV1(value:{facts:unknown}){events.push("publish");published=value.facts;},
+    builtArtifactsIdentityV1:()=>lock,fleetFetchContextV1:()=>({}),runSealedPhaseV1:(build:()=>Promise<void>)=>build(),
+    async shareReleaseArtifactsV1(request:any,produce:()=>Promise<void>){
+@@ -79,13 +80,14 @@
+   const read:string[]=[],controller=new AbortController(),control={signal:controller.signal};
+   if(fault==="cancelled")controller.abort(Error("cancelled fixture"));
+   const actual=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["verifyFrozenOperationCatalogueV1"],{
+-   schema,join,catalogueRuntimeTextV1,TextDecoder,
++   schema,checkoutExtentSchema,join,catalogueRuntimeFromTextV1,TextDecoder,
+    checkResourceLeaseControl(phase:typeof control){phase.signal.throwIfAborted();},
+    realpath:async(path:string)=>fault==="alias"&&path===runtime?join(root,"different-file"):path,
+    async readPhysicalFileV1(path:string,limits:Readonly<{maxBytes:number;maxWork:number;chunkBytes:number;cancelled():boolean}>){
+     read.push(path);
+-    expect(limits.maxBytes).toBe(policy.maximumBytes);
+-    expect(limits.maxWork).toBe(Math.ceil(policy.maximumBytes/limits.chunkBytes)+5);
++    const maximum=checkoutExtentSchema.definitions.Policy.const.maximumFileBytes;
++    expect(limits.maxBytes).toBe(maximum);
++    expect(limits.maxWork).toBe(Math.ceil(maximum/limits.chunkBytes)+5);
+     expect(limits.cancelled()).toBe(false);
+     const text=path===authored?' { "name" : "fixture" } ':fault==="outdated"?'{"name":"older"}\n':'{"name":"fixture"}\n';
+     return{bytes:new TextEncoder().encode(text)};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/signed-release.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/signed-release.test.ts
+@@ -33,7 +33,7 @@
+    expect(signed.source).not.toBe(source);
+    const detail = Bun.spawnSync(["/usr/bin/codesign", "--display", "--verbose=2", signed.source]);
+    expect(detail.exitCode).toBe(0);
+-   expect(detail.stderr.toString()).toContain("Identifier=" + schema.definitions.Policy.const.identifier);
++   expect(detail.stderr.toString()).toContain("Identifier=" + schema.definitions.Policy.const.identifiers.repo);
+    const verify = Bun.spawnSync(["/usr/bin/codesign", "--verify", "--strict", signed.source]);
+    expect(verify.exitCode, verify.stderr.toString()).toBe(0);
+   } else expect(signed).toEqual({ source, facts });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/retained-plan-inspect.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/retained-plan-inspect.test.ts
+@@ -10,9 +10,8 @@
+   expect(row.outcome).toBe(expected.outcome);
+ 
+   const workspace = "/workspace", root = "/held", manifest = "cli/Cargo.toml";
+-  const invocation = {}, control = {}, operation = {}, store = {}, releaseSourceCut = {}, network = {};
+-  const facts = Object.freeze({ mode: "release", root });
+-  const execution = { manifest: join(root, manifest), buildDirectory: "/store/lane" };
++  const invocation = {}, control = {}, operation = {}, store = {}, releaseSourceCut = {};
++  const authored = Object.freeze({ sourceDigest: "source", authoredPlan: Object.freeze({ manifest: join(root, manifest) }) });
+   const events: string[] = [];
+   const { inspectFrozenRepoReleasePlanV1 } = await loadProductFunctionsV1(new URL("../🟦️.ts", import.meta.url), ["inspectFrozenRepoReleasePlanV1"], {
+     join,
+@@ -23,32 +22,29 @@
+       if (!row.retained) throw Error("store");
+       return body(store, operation);
+     },
++    requireRepositoryCompilerStoreV1: (actualStore: unknown, actualWorkspace: string, original: unknown) => {
++      expect([actualWorkspace, original]).toEqual([workspace, invocation]);
++      events.push("require");
++      if (actualStore !== store) throw Error("store");
++      return "release";
++    },
+     withFrozenReleaseSourceLaneV1: async (actualWorkspace: string, cut: {root: string}, original: unknown, actual: unknown, body: Function) => {
+-      expect([actualWorkspace, cut.root, original, actual]).toEqual([workspace, root, invocation, operation]);
++      expect([actualWorkspace, cut.root, original, actual]).toEqual([workspace, root, invocation, row.store === "absent" ? operation : control]);
+       events.push("cut");
+       return body(releaseSourceCut);
+     },
+-    repositoryCargoNetworkV1: () => network,
+-    withRepositoryCargoArtifactPlanV1: async (actualManifest: string, args: string[], actualWorkspace: string, options: Record<string, unknown>, purpose: string, body: Function) => {
+-      expect([actualManifest, args, actualWorkspace, purpose]).toEqual([execution.manifest, ["--locked"], workspace, "inspect"]);
+-      expect(options).toMatchObject({ producer: "artifact", sourceRoot: root, releaseSourceCut, invocation, control: operation, network });
++    inspectHeldRepositoryCargoReleaseV1: async (actualManifest: string, args: string[], actualWorkspace: string, options: Record<string, unknown>) => {
++      expect([actualManifest, args, actualWorkspace]).toEqual([join(root, manifest), ["--locked"], workspace]);
++      expect(options).toMatchObject({ invocation, store, releaseSourceCut });
+       events.push("inspect");
+-      return body({
+-        facts, identity: "plan", execution,
+-        recheck: async () => { events.push("recheck"); if (!row.current) throw Error("plan"); },
+-        produce: () => { throw Error("Inspection tried to produce"); },
+-      });
++      if (!row.current) throw Error("plan");
++      return authored;
+     },
+   });
+   const requested = row.store === "absent" ? {} : { store: row.store === "matching" ? store : {} };
+   const outcome = inspectFrozenRepoReleasePlanV1({ workspace, invocation, control, ...requested, replay: { root, digest: "source" } });
+-  if (row.outcome === "accepted") {
+-    const result = await outcome;
+-    expect(result).toEqual({ facts, identity: "plan", execution });
+-    expect(Object.isFrozen(result)).toBe(true);
+-    expect(Object.isFrozen(result.execution)).toBe(true);
+-  } else {
+-    await expect(outcome).rejects.toThrow(row.outcome);
+-  }
+-  expect(events).toEqual(row.outcome === "store" ? ["store"] : ["store", "cut", "inspect", "recheck"]);
++  if (row.outcome === "accepted") expect(await outcome).toBe(authored);
++  else await expect(outcome).rejects.toThrow(row.outcome);
++  const opened = row.store === "absent" ? ["store"] : [];
++  expect(events).toEqual(!row.retained ? ["store"] : row.outcome === "store" ? [...opened, "require"] : [...opened, "require", "cut", "inspect"]);
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/retained-plan-inspect.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/retained-plan-inspect.json
+@@ -28,7 +28,7 @@
+     "outcome": "store"
+   },
+   {
+-    "name": "release inspection refuses a changed plan after recheck",
++    "name": "release inspection refuses a plan the held inspection rejects",
+     "retained": true,
+     "store": "matching",
+     "current": false,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🟦️.ts
+@@ -373,7 +373,7 @@
+  });
+ });
+ 
+-test("the release settles exactly the compiler workspace lock and falls back when its owner is unproven",async()=>{
++test("the release settles exactly the compiler workspace lock and refuses when its owner is unproven",async()=>{
+  const stage=await mkdtemp(join(tmpdir(),"release-scope-")),row=fixture.lockScope,signal=new AbortController().signal;
+  try{
+   for(const [name,text] of Object.entries(row.files)){
+@@ -382,12 +382,12 @@
+   const located=spawnSync("cargo",["locate-project","--workspace","--message-format","plain","--manifest-path",row.manifest],{cwd:stage,encoding:"utf8"});
+   expect(located.status).toBe(0);
+   expect(relative(stage,located.stdout.trim()).split(sep).join("/")).toBe(row.owner);
+-  for(const [manifest,expected] of [[row.manifest,[row.owner]],["absent/Cargo.toml",row.unresolved]] as const){
+-   const seen:string[]=[];
+-   await settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(manifest),
+-    ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
+-   expect(seen.sort()).toEqual([...expected]);
+-  }
++  const seen:string[]=[],settle=(manifest:string)=>settleSnapshotCargoLocksV1({stage,files:Object.keys(row.files),signal,language:"en",scope:releaseSnapshotLockScopeV1(manifest),
++   ensure:async({manifest:path})=>{seen.push(relative(stage,path).split(sep).join("/"));return "current";}});
++  await settle(row.manifest);
++  expect(seen).toEqual([row.owner]);
++  await expect(settle("absent/Cargo.toml")).rejects.toThrow(row.refusal);
++  expect(seen).toEqual([row.owner]);
+  }finally{await rm(stage,{recursive:true,force:true});}
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🔣️.json
+@@ -10,10 +10,7 @@
+       "independent/Cargo.lock": ""
+     },
+     "owner": "Cargo.toml",
+-    "unresolved": [
+-      "Cargo.toml",
+-      "independent/Cargo.toml"
+-    ]
++    "refusal": "could not be proven (missing-manifest)"
+   },
+   "files": {
+     "main.rs": "fn main() { print!(\"{}\", include_str!(\"Cargo.lock\")); }\n",

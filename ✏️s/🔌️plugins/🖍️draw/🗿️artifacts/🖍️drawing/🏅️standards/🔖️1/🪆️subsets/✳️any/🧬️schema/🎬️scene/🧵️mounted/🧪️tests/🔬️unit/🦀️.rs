@@ -374,3 +374,228 @@ fn mounted_raster_publication_matches_neutral_lifecycle() {
         assert_eq!(observed, expected, "{}", case["id"].as_str().unwrap());
     }
 }
+
+
+#[test]
+fn quality_decisions_follow_the_neutral_fixture() {
+ let rows:serde_json::Value=serde_json::from_str(include_str!("../🔣️quality.json")).unwrap();
+ for row in rows.as_array().unwrap(){
+  let decision=super::quality_decision(row["visible"].as_u64().unwrap() as u32,row["want"].as_u64().unwrap() as u32,row["pending"].as_bool().unwrap(),row["running"].as_bool().unwrap(),row["blocked"].as_bool().unwrap());
+  assert_eq!(decision,row["decision"].as_str().unwrap(),"{row}");
+ }
+}
+
+
+fn detail_source_row(name:&str,key:&str)->Value{let mut row=rows().into_iter().find(|row|row["name"]==name).unwrap();row["document"]["assets"][key]=serde_json::from_str(include_str!("../🔣️quality-source.json")).unwrap();row}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_detail_reversal_keeps_semantic_visual_and_retries_after_cancellation(){
+ let row=detail_source_row("affine image selection","shared");let mut source=source(&row).await;let render=render(&source,710199,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);alive(render);
+ let old=with_visual(Some(render),|_,revision,_|revision);
+ let old_build=with_query(identity(render),|status,query|{assert_eq!(status,SceneAdmissionStatus::Ready);query.unwrap().build});
+ let query_read=source.snapshot_read().unwrap();let document=query_read.get();let mut pointer=semio_s_artifact_draw_drawing_editor_tool::TracePointerJob::new_query(document,[0.0,0.0],0.0,false);
+ with_query(identity(render),|_,query|{let query=query.unwrap();pointer.testkit_advance(document,query.scene,query.source,query.build);});
+ let read=source.snapshot_read().unwrap();assert!(prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));let(slot,job)=install(render,read);
+ let mut detail=factory(job,&input(slot,identity(render),job),None).unwrap();step_bounded(&mut detail);
+ assert_eq!(with_visual(Some(render),|_,revision,fresh|{assert!(fresh);revision}),old);alive(render);
+ let read=source.snapshot_read().unwrap();assert!(!prepare_quality(render,read.get(),BASE_RASTER_SIDE));drop(read);
+ let effects=reconcile(Some(render),||panic!("reversal requires no snapshot"));assert!(matches!(effects.as_slice(),[Effect::CancelJob{job:cancelled}] if *cancelled==job));
+ assert!(!drive(&mut detail));detail.finish();settle(render.app_instance_id,&mut source);alive(render);
+ let read=source.snapshot_read().unwrap();assert!(prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));let(next,next_job)=install(render,read);
+ let mut retry=factory(next_job,&input(next,identity(render),next_job),None).unwrap();assert!(drive(&mut retry));retry.finish();settle(render.app_instance_id,&mut source);
+ assert_eq!(with_visual(Some(render),|_,revision,fresh|{assert!(fresh);revision}),old);
+ assert_eq!(with_query(identity(render),|status,query|{assert_eq!(status,SceneAdmissionStatus::Ready);query.unwrap().build}),old_build);
+ with_query(identity(render),|_,query|{let query=query.unwrap();pointer.testkit_validate(query.scene,query.source,query.build).unwrap();});
+ let lane=MOUNTED.with(|registry|{let registry=registry.borrow();let detail=registry.instances[render.app_instance_id as usize%INSTANCES].unwrap().detail.expect("detail retained separately");let owner=registry.shells[detail].borrow();let state=owner.as_ref().unwrap();assert_eq!(state.side,DETAIL_RASTER_SIDE);assert!(state.visual.is_none()&&state.discard.is_none());state.publication.as_ref().unwrap().view().unwrap().lane as *const _ as usize});
+ assert_eq!(with_visual_raster(Some(render),|_,_,_,lane,_|lane.unwrap().lane as *const _ as usize),lane);
+ let read=source.snapshot_read().unwrap();assert!(!prepare_quality(render,read.get(),BASE_RASTER_SIDE));drop(read);
+ assert_eq!(with_visual(Some(render),|_,revision,_|revision),old);alive(render);
+ drop(query_read);finish(render.app_instance_id,&mut source);
+}
+
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_detail_budget_refusal_preserves_baseline_and_does_not_retry_until_demand_changes(){
+ let row=detail_source_row("affine image selection","shared");let mut source=source(&row).await;let render=render(&source,710198,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);let old=with_visual(Some(render),|_,revision,_|revision);
+ let read=source.snapshot_read().unwrap();assert!(prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));
+ MOUNTED.with(|registry|registry.borrow_mut().instances[render.app_instance_id as usize%INSTANCES].as_mut().unwrap().pending_budget.as_mut().unwrap().additional_bytes=0);
+ let(slot,job)=install(render,read);let mut detail=factory(job,&input(slot,identity(render),job),None).unwrap();assert!(!drive(&mut detail));detail.finish();settle(render.app_instance_id,&mut source);
+ alive(render);assert_eq!(with_visual(Some(render),|_,revision,_|revision),old);
+ let read=source.snapshot_read().unwrap();assert!(!prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));assert!(!prepare_quality(render,read.get(),BASE_RASTER_SIDE));assert!(prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));drop(read);
+ finish(render.app_instance_id,&mut source);
+}
+
+
+
+fn read_raster_lane(lane:LaneView<'_>)->std::collections::BTreeMap<String,String>{
+ let retained=lane.lane.retained_bytes();
+ let mut bytes=Vec::new();
+ while bytes.len()<lane.lane.len(){bytes.extend_from_slice(retained.contiguous_at(bytes.len()).unwrap());}
+ serde_json::from_slice::<Vec<(String,String)>>(&bytes).unwrap().into_iter().collect()
+}
+fn mounted_sources(render:AppRenderOperationContext)->std::collections::BTreeMap<String,String>{
+ with_visual_raster(Some(render),|_,_,fresh,raster,_|{assert!(fresh);read_raster_lane(raster.unwrap())})
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_detail_only_charges_new_rasters_against_the_baseline_allowance(){
+ let mut row=detail_source_row("affine image selection","shared");
+ let detail=row["document"]["assets"]["shared"].clone();
+ row["document"]["assets"]["other"]=detail.clone();
+ let mut other=row["document"]["layers"][0].clone();
+ other["id"]="other".into();other["imageKey"]="other".into();other["transform"]["x"]=100.into();
+ row["document"]["layers"].as_array_mut().unwrap().push(other);
+ let allowance=(detail["width"].as_u64().unwrap()*detail["height"].as_u64().unwrap()*4)as usize;
+ let mut source=source(&row).await;let render=render(&source,710196,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);
+ let old=with_visual(Some(render),|scene,revision,fresh|{assert!(fresh);assert_eq!(scene.unwrap().plan.assets.len(),2);revision});
+ let base=mounted_sources(render);assert_eq!(base.len(),2);
+ let baseline=with_visual_raster(Some(render),|scene,_,fresh,_,frame|{
+  assert!(fresh);let scene=scene.unwrap();
+  (std::ptr::from_ref(scene) as usize,scene.geometry.as_ptr() as usize,frame.unwrap())
+ });
+ let build=with_query(identity(render),|status,query|{assert_eq!(status,SceneAdmissionStatus::Ready);query.unwrap().build});
+ for (selected,unselected) in [("shared","other"),("other","shared")]{
+  let ordinal=with_visual(Some(render),|scene,_,_|scene.unwrap().plan.assets.iter().position(|asset|asset.id==selected).unwrap());
+  let mut request=RasterDetailSelection::empty();assert!(request.insert(ordinal));
+  let read=source.snapshot_read().unwrap();assert!(prepare_asset_quality(render,read.get(),request));
+  MOUNTED.with(|registry|registry.borrow_mut().instances[render.app_instance_id as usize%INSTANCES].as_mut().unwrap().pending_budget.as_mut().unwrap().additional_bytes=allowance);
+  let(slot,job)=install(render,read);
+  MOUNTED.with(|registry|{let registry=registry.borrow();let owner=registry.shells[slot].borrow();let state=owner.as_ref().unwrap();assert!(state.scan.is_none()&&state.keys.is_none());});
+  let mut detail=factory(job,&input(slot,identity(render),job),None).unwrap();
+  let mut done=false;
+  for _ in 0..1_000_000 {
+   MOUNTED.with(|registry|{let registry=registry.borrow();let owner=registry.shells[slot].borrow();let state=owner.as_ref().unwrap();assert!(state.scan.is_none()&&state.keys.is_none()&&state.cache.is_none()&&state.visual.is_none()&&state.staged.as_ref().is_none_or(|plan|plan.nodes.is_empty()),"raster refinement must not own candidate vector or paint geometry");assert!(state.producer.as_ref().is_some_and(|producer|producer.is_raster_only()));});
+   assert_eq!(with_visual_raster(Some(render),|scene,_,fresh,_,frame|{assert!(fresh);let scene=scene.unwrap();(std::ptr::from_ref(scene) as usize,scene.geometry.as_ptr() as usize,frame.unwrap())}),baseline);
+   assert_eq!(with_query(identity(render),|status,query|{assert_eq!(status,SceneAdmissionStatus::Ready);query.unwrap().build}),build);
+   match step_bounded(&mut detail) { JobStep::Running(_)=>{}, JobStep::Done(_)=>{done=true;break}, JobStep::Failed(error)=>panic!("raster refinement failed: {}",String::from_utf8_lossy(&error)) }
+  }
+  assert!(done,"raster-only refinement must settle");
+  detail.finish();settle(render.app_instance_id,&mut source);
+  assert_eq!(with_visual(Some(render),|_,revision,fresh|{assert!(fresh);revision}),old);
+  assert_eq!(with_visual_raster(Some(render),|scene,_,fresh,_,frame|{assert!(fresh);let scene=scene.unwrap();(std::ptr::from_ref(scene) as usize,scene.geometry.as_ptr() as usize,frame.unwrap())}),baseline);
+  assert_eq!(with_query(identity(render),|status,query|{assert_eq!(status,SceneAdmissionStatus::Ready);query.unwrap().build}),build);
+  let shown=mounted_sources(render);assert_eq!(shown.len(),2);
+  assert_ne!(shown[selected],base[selected]);assert_eq!(shown[unselected],base[unselected]);
+  MOUNTED.with(|registry|{
+   let registry=registry.borrow();
+   let instance=registry.instances[render.app_instance_id as usize%INSTANCES].unwrap();
+   let baseline=registry.shells[instance.visual.unwrap()].borrow();
+   let ordinary=baseline.as_ref().unwrap().publication.as_ref().unwrap();
+   assert_eq!(read_raster_lane(ordinary.view().unwrap()),base);
+   let detail=registry.shells[instance.detail.unwrap()].borrow();
+   let refined=detail.as_ref().unwrap().publication.as_ref().unwrap();
+   assert_eq!(ordinary.borrowed_raster_count(),0);
+   assert_eq!(refined.borrowed_raster_count(),1);
+  });
+  let read=source.snapshot_read().unwrap();assert!(!prepare_asset_quality(render,read.get(),request));
+ }
+ finish(render.app_instance_id,&mut source);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_detail_rejects_a_budget_from_a_different_baseline_build(){
+ let row=detail_source_row("affine image selection","shared");let mut source=source(&row).await;let render=render(&source,710195,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);
+ let old=with_visual(Some(render),|_,revision,_|revision);
+ let read=source.snapshot_read().unwrap();assert!(prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));
+ MOUNTED.with(|registry|registry.borrow_mut().instances[render.app_instance_id as usize%INSTANCES].as_mut().unwrap().pending_budget.as_mut().unwrap().baseline_job=0);
+ let(slot,job)=install(render,read);let mut detail=factory(job,&input(slot,identity(render),job),None).unwrap();
+ assert!(!drive(&mut detail));detail.finish();settle(render.app_instance_id,&mut source);
+ assert_eq!(with_visual(Some(render),|_,revision,fresh|{assert!(fresh);revision}),old);
+ assert!(MOUNTED.with(|registry|registry.borrow().instances[render.app_instance_id as usize%INSTANCES].unwrap().detail.is_none()));
+ finish(render.app_instance_id,&mut source);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn mounted_detail_refuses_an_already_full_trace_source(){
+ let row=detail_source_row("actual traced geometry is a Boolean operand","source");let mut source=source(&row).await;let render=render(&source,710197,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);
+ with_visual(Some(render),|scene,_,fresh|{assert!(fresh);let asset=scene.unwrap().plan.assets.iter().find(|asset|asset.id=="source").unwrap();assert_eq!([asset.image.width,asset.image.height],asset.extent());assert_eq!(asset.extent()[0],3072);});
+ let read=source.snapshot_read().unwrap();assert!(!prepare_quality(render,read.get(),DETAIL_RASTER_SIDE));drop(read);alive(render);
+ assert!(MOUNTED.with(|registry|registry.borrow().instances[render.app_instance_id as usize%INSTANCES].unwrap().pending.is_none()));
+ finish(render.app_instance_id,&mut source);
+}
+
+
+/// 🧱️ Masks empty shells to reproduce bounded admission pressure without fabricating retained owners.
+fn mask_free_raster_shells() -> ([bool; SHELLS], usize) {
+ MOUNTED.with(|registry| {
+  let mut registry = registry.borrow_mut();
+  let previous = registry.retiring;
+  let mut released = None;
+  for slot in 0..SHELLS {
+   if !previous[slot] && registry.shells[slot].borrow().is_none() {
+    released.get_or_insert(slot);
+    registry.retiring[slot] = true;
+   }
+  }
+  (previous, released.expect("fixture has a free shell to release"))
+ })
+}
+
+fn expect_raster_retry(instance:u32,name:&str) {
+ let rows:Vec<Value>=serde_json::from_str(include_str!("../🔣️raster-retry.json")).unwrap();
+ let row=rows.iter().find(|row|row["name"]==name).unwrap();
+ let expected=row["ready"].as_bool().unwrap();
+ assert_eq!(raster_preparation_retry_ready(instance),expected,"{name}");
+ assert_eq!(take_raster_preparation_retry(instance),expected,"{name}");
+}
+
+/// 🔄️ A deferred uncovered asset request wakes once after capacity returns, without another input.
+#[semio_framework_async_macros::async_test]
+async fn mounted_saturated_raster_retries_once_when_shell_is_released() {
+ let row=detail_source_row("affine image selection","shared");
+ let mut source=source(&row).await;
+ let render=render(&source,710194,11);
+ publish(&mut source,render);settle(render.app_instance_id,&mut source);
+ let ordinal=with_visual(Some(render),|scene,_,_|scene.unwrap().plan.assets.iter().position(|asset|asset.id=="shared").unwrap());
+ let mut selection=RasterDetailSelection::empty();assert!(selection.insert(ordinal));
+ let(previous,released)=mask_free_raster_shells();
+ let read=source.snapshot_read().unwrap();
+ assert!(!prepare_asset_quality(render,read.get(),selection));
+ assert!(!maintenance_pending(render.app_instance_id));
+ expect_raster_retry(render.app_instance_id,"still saturated");
+ MOUNTED.with(|registry|registry.borrow_mut().retiring[released]=previous[released]);
+ assert!(maintenance_pending(render.app_instance_id));
+ expect_raster_retry(render.app_instance_id,"capacity returned");
+ expect_raster_retry(render.app_instance_id,"already consumed");
+ assert!(!maintenance_pending(render.app_instance_id));
+ assert!(prepare_asset_quality(render,read.get(),selection));
+ let(slot,job)=install(render,read);
+ MOUNTED.with(|registry|registry.borrow_mut().retiring=previous);
+ let mut detail=factory(job,&input(slot,identity(render),job),None).unwrap();
+ assert!(drive(&mut detail));detail.finish();settle(render.app_instance_id,&mut source);
+ alive(render);finish(render.app_instance_id,&mut source);
+}
+
+/// 🛑️ A removed demand and a closed instance cannot revive a deferred raster request.
+#[semio_framework_async_macros::async_test]
+async fn mounted_saturated_raster_cleared_closed_or_stale_demand_does_not_retry() {
+ for case in 0..3 {
+  let row=detail_source_row("affine image selection","shared");
+  let mut source=source(&row).await;
+  let render=render(&source,710190+case,11);
+  publish(&mut source,render);settle(render.app_instance_id,&mut source);
+  let ordinal=with_visual(Some(render),|scene,_,_|scene.unwrap().plan.assets.iter().position(|asset|asset.id=="shared").unwrap());
+  let mut selection=RasterDetailSelection::empty();assert!(selection.insert(ordinal));
+  let(previous,released)=mask_free_raster_shells();
+  let read=source.snapshot_read().unwrap();
+  assert!(!prepare_asset_quality(render,read.get(),selection));
+  assert!(!take_raster_preparation_retry(render.app_instance_id));
+  match case {
+   0 => assert!(!prepare_asset_quality(render,read.get(),RasterDetailSelection::empty())),
+   1 => GeometryOwner::new(render.app_instance_id).begin_close().unwrap(),
+   _ => {
+    let replacement=AppRenderOperationContext { base_revision: semio_framework_job::RevisionId(12), ..render };
+    assert!(!prepare(replacement,read.get()));
+   }
+  }
+  MOUNTED.with(|registry|registry.borrow_mut().retiring[released]=previous[released]);
+  expect_raster_retry(render.app_instance_id,["selection cleared","instance closed","revision superseded"][case as usize]);
+  MOUNTED.with(|registry|registry.borrow_mut().retiring=previous);
+  drop(read);finish(render.app_instance_id,&mut source);
+ }
+}

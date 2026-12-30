@@ -1,0 +1,10 @@
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -13926,6 +13926,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework",
++ "semio-framework-async",
+  "semio-framework-dispatch-macros",
+  "semio-framework-hash",
+  "semio-framework-job",

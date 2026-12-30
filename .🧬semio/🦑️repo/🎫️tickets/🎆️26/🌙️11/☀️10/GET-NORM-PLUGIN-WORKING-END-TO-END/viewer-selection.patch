@@ -1,0 +1,1139 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs
+index e3443b3..86a91f6 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/👁️viewer-surface/🦀️.rs
+@@ -28,6 +28,11 @@ pub trait NormViewerSurface: semio_plugin::ArtifactViewer<Config = NoConfig, Con
+     fn view_diagrams(document: &Self::Snapshot, report: &NormViewReport, focus: Option<&str>) -> Vec<semio_s_plugin_norm_structural_scene::Diagram2d>;
+     fn view_lane(transient: &Self::Transient) -> ViewLane;
+     fn lane_event(command: &Self::Command) -> Option<LaneEvent>;
++
++    /// 🖐️ The signature window `body` for the report, the selection and the lane of `frame`; `None` for any other body and for a norm whose signature windows do not depend on the selection.
++    fn view_signature(_body: &str, _document: &Self::Snapshot, _frame: &NormViewerFrame, _view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++        None
++    }
+ }
+ 
+ /// 🕹️ The readonly scene exposes the same entity and check selection vocabulary as the editor, with no edit tools.
+@@ -46,17 +51,18 @@ where
+     crate::norm_interaction_topology(V::INTERACTION_DOMAIN, &semio_framework_value::ToValue::to_value(document), &scene, &report)
+ }
+ 
+-/// 🪟️ One readonly projection shared by the model, checks and diagrams of a viewer.
++/// 🪟️ One readonly projection shared by the model, checks, diagrams and signature windows of a viewer: `selection` is the resolved selection, `picked` the addresses as the app sends them.
+ pub struct NormViewerFrame {
+     pub report: NormViewReport,
+     pub selection: NormSelection,
++    pub picked: Vec<String>,
+     pub lane: ViewLane,
+ }
+ 
+ impl NormViewerFrame {
+     pub fn new(report: NormViewReport, lane: ViewLane, picked: &[String]) -> Self {
+         let selection = NormSelection::from_interaction(&report, lane.check, picked);
+-        Self { report, selection, lane }
++        Self { report, selection, picked: picked.to_vec(), lane }
+     }
+ 
+     /// 🎯️ The selected document owner, or the governing owner while nothing is selected.
+@@ -85,11 +91,20 @@ pub fn render_norm_viewer<V: NormViewerSurface>(body_key: &str, doc: &ArtifactVi
+         key if key == V::VIEWPORT_BODY => frame.render_viewport(body_key, &V::view_scene(doc.snapshot, &frame.report, &view_options_of(&frame.lane)), V::INTERACTION_DOMAIN, V::CONTROLLER, view),
+         key if key == V::CHECKS_BODY => frame.render_checks(&semio_plugin::TreeWindows::for_body(view, body_key), V::INTERACTION_DOMAIN, V::CONTROLLER, view.locale),
+         key if key == V::DIAGRAMS_BODY => frame.render_diagrams(body_key, &V::view_diagrams(doc.snapshot, &frame.report, frame.diagram_focus().as_deref()), &semio_plugin::TreeWindows::for_body(view, body_key), view.locale),
+-        _ => return V::render(body_key, doc, cfg, view).map(Some).map_err(Into::into),
++        _ => match V::view_signature(body_key, doc.snapshot, &frame, view) {
++            Some(rendered) => rendered,
++            None => return V::render(body_key, doc, cfg, view).map(Some).map_err(Into::into),
++        },
+     };
+     rendered.map(|node| Some(semio_plugin::built_to_component_tree(node))).map_err(Into::into)
+ }
+ 
++/// 🖐️ A signature window of a viewer that is rendered without an interaction context: nothing is selected; `None` for any other body.
++pub fn render_unselected_signature<V: NormViewerSurface>(body_key: &str, document: &V::Snapshot, view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
++    let frame = NormViewerFrame::new(V::view_report(document, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref())), ViewLane::default(), &[]);
++    V::view_signature(body_key, document, &frame, view).map(|rendered| rendered.map(semio_plugin::built_to_component_tree))
++}
++
+ /// 🫧️ The lane mutations of one view event: a stepping intent resolves against the report and the scene (projected only for a combination step), every other event folds directly; no mutation when the lane does not change.
+ pub fn view_lane_mutations<T: LaneTransient>(event: LaneEvent, lane: &T, report: impl FnOnce() -> NormViewReport, scene: impl Fn(&NormViewReport, &ViewLane) -> StructuralScene) -> Vec<T::Mutation> {
+     let current = lane.lane();
+@@ -311,7 +326,7 @@ macro_rules! norm_view_command_from_action {
+ /// 🧩️ Implements [`NormViewerSurface`] for a viewer from its report, scene and command enum (row `ViewportAct`).
+ #[macro_export]
+ macro_rules! norm_viewer_surface {
+-    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr) => {
++    ($viewer:ty, $command:ident, owner = $owner:literal, variant = $variant:literal, report = $report:expr, scene = $scene:expr, diagrams = $diagrams:expr $(, signature = $signature:path)?) => {
+         impl $crate::NormViewerSurface for $viewer {
+             const VARIANT: &'static str = $variant;
+             const CONTROLLER: &'static str = concat!("s.", $owner, ".", $variant, "@1/*#viewer");
+@@ -341,6 +356,10 @@ macro_rules! norm_viewer_surface {
+                     $command::ViewportAct(p) => $crate::view_event(&p.action, p.text.as_deref(), p.number),
+                 }
+             }
++
++            $(fn view_signature(body: &str, document: &<$viewer as semio_plugin::ArtifactViewer>::Snapshot, frame: &$crate::NormViewerFrame, view: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++                $signature(body, document, frame, view)
++            })?
+         }
+     };
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
+index 2f3cb02..e98c39a 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🦀️.rs
+@@ -47,6 +47,10 @@ pub mod viewport3d {
+ #[path = "🧪️tests/⏱️latency-bench/🦀️.rs"]
+ pub mod latency_bench;
+ 
++#[cfg(feature = "compliance-testing")]
++#[path = "🧪️tests/🖱️selection-law/🦀️.rs"]
++pub mod selection_law;
++
+ //#region 🧪️Tests
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
+new file mode 100644
+index 0000000..f39dc8a
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
+@@ -0,0 +1,104 @@
++//! 🖱️ Selection law of the signature windows, stamped into the unit tests of every norm whose windows depend on the selection, once for the editor and once for the viewer: a window shows the selected entity whether the app sends its encoded address (`scope:1:…`) or a test its plain id, and two selected entities give two different windows, so a window that ignores the selection fails.
++
++use crate::{interaction_domain_id, render_norm_viewer, NormViewerSurface};
++use semio_s_plugin_norm_compliance::LiveRequest;
++
++/// 🧾️ The document of the law and the windows it renders: the role, the collection of the entities and two ids whose windows differ.
++pub struct SelectionCases<D> {
++    pub document: D,
++    pub windows: Vec<(&'static str, &'static str, [String; 2])>,
++}
++
++/// 🪟️ The view every window of the law is rendered in; its window id owns the retained evaluation.
++pub fn law_view() -> semio_plugin::ViewModel {
++    let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
++    view.window_id = Some("selection-law".into());
++    view
++}
++
++/// 🧾️ The projected text of a rendered window; the caller holds the arena it was built in.
++pub fn projected(tree: semio_plugin::ComponentTree) -> String {
++    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("the window projects")
++}
++
++/// ⚖️ Checks the law on the windows of the editor or the viewer; `render` gives the text of a body for the picked addresses.
++pub fn assert_windows_follow<D>(variant: &str, viewer: bool, cases: &SelectionCases<D>, render: impl Fn(&str, &[String]) -> String) {
++    assert!(!cases.windows.is_empty(), "{variant}: the law needs a window");
++    for (role, collection, ids) in &cases.windows {
++        let body = crate::blocks::body_key(variant, viewer, role);
++        let shown = ids.each_ref().map(|id| render(&body, std::slice::from_ref(id)));
++        assert_ne!(shown[0], shown[1], "{body} shows the same for {} and {}", ids[0], ids[1]);
++        for (id, expected) in ids.iter().zip(&shown) {
++            let address = crate::protocol::wire::encode_scoped_identity(&[*collection, id.as_str()]).expect("address");
++            assert_eq!(&render(&body, std::slice::from_ref(&address)), expected, "{body} does not follow the encoded address {address}");
++        }
++    }
++}
++
++/// 👁️ The text of a viewer window through the shared [`render_norm_viewer`] with `picked` as the interaction selection of the norm.
++pub fn viewer_window<V: NormViewerSurface>(document: &V::Snapshot, body: &str, picked: &[String]) -> String
++where
++    V::Config: Default,
++    V::Transient: Default,
++{
++    use semio_plugin::app::{InteractionHoverState, InteractionView, PeerPresenceRoot};
++    let mut state = crate::protocol::InteractionState::default();
++    if !picked.is_empty() {
++        state.selection.insert(interaction_domain_id(V::VARIANT), crate::protocol::DomainSelection { anchor_id: picked.first().cloned(), granularity: String::new(), ids: picked.to_vec() });
++    }
++    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
++    let interaction = InteractionView::new(&state, &hover, &peers, &references);
++    let (history, config, lane) = (semio_plugin::HistoryView::empty(), V::Config::default(), V::Transient::default());
++    let _arena = crate::law_ui_arena();
++    let tree = render_norm_viewer::<V>(body, &semio_plugin::ArtifactView::new(document, &history), &semio_plugin::ConfigView { snapshot: &config, window: None }, &law_view(), &semio_plugin::TransientView { snapshot: &lane, window: None }, &interaction).expect("the viewer renders").expect("a window");
++    projected(tree)
++}
++
++/// ⏳️ Evaluates the document for the window of the law until every unit is done, so that no text differs by progress.
++pub fn settle_viewer<V: NormViewerSurface>(document: &V::Snapshot) {
++    let request = LiveRequest::painting(Some("selection-law"));
++    let settled = (0..600).any(|_| {
++        let pending = V::view_report(document, &request).pending().is_some();
++        if pending {
++            std::thread::sleep(std::time::Duration::from_millis(50));
++        }
++        !pending
++    });
++    assert!(settled, "the evaluation of the {} document settles", V::VARIANT);
++}
++
++/// 👁️ Stamps the law into the viewer crate of a norm; `cases` is `fn() -> SelectionCases<Snapshot>`.
++#[macro_export]
++macro_rules! norm_viewer_selection_law {
++    ($viewer:ty, cases = $cases:path) => {
++        #[cfg(test)]
++        #[test]
++        fn the_viewer_signature_windows_follow_an_encoded_selection() {
++            use $crate::selection_law;
++            let cases = $cases();
++            selection_law::settle_viewer::<$viewer>(&cases.document);
++            selection_law::assert_windows_follow(<$viewer as $crate::NormViewerSurface>::VARIANT, true, &cases, |body, picked| selection_law::viewer_window::<$viewer>(&cases.document, body, picked));
++        }
++    };
++}
++
++/// ✏️ Stamps the law into the editor crate of a norm, over the `render_body` function every norm editor renders its windows with.
++#[macro_export]
++macro_rules! norm_editor_selection_law {
++    ($app:ty, variant = $variant:expr, render = $render:path, cases = $cases:path) => {
++        #[cfg(test)]
++        #[test]
++        fn the_editor_signature_windows_follow_an_encoded_selection() {
++            use $crate::selection_law;
++            let cases = $cases();
++            let view = selection_law::law_view();
++            let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref());
++            let _ = <<$app as $crate::NormRetainedEditor>::Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&cases.document, &request);
++            let (history, config, frame) = (semio_plugin::HistoryView::empty(), <$app as semio_plugin::ArtifactEditor>::Config::default(), $crate::LaneFrame::default());
++            selection_law::assert_windows_follow($variant, false, &cases, |body, picked| {
++                let _arena = $crate::law_ui_arena();
++                selection_law::projected($render(body, &semio_plugin::ArtifactView::new(&cases.document, &history), &semio_plugin::ConfigView { snapshot: &config, window: None }, &view, picked, &frame).expect("the editor renders"))
++            });
++        }
++    };
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index f97f893..e92c6f5 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -335,6 +335,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(Din18599PlayApp, Din18599Comm
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din18599PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_din18599_model::subjects::cooled_office_building()]);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din18599PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din18599PlayApp, variant = "din18599", seed = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index d4f97a8..b7ab5c7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_din
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Din18599ViewBoundedCommandJobFactory, Din18599Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din18599Viewer, Din18599ViewCommand, owner = "norm-energy", variant = "din18599", report = |d: &Din18599Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner())), scene = |d: &Din18599Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din18599_scene::live_scene_of(d, r), diagrams = |d: &Din18599Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din18599", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din18599_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din18599Viewer, Din18599ViewCommand, owner = "norm-energy", variant = "din18599", report = |d: &Din18599Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner())), scene = |d: &Din18599Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din18599_scene::live_scene_of(d, r), diagrams = |d: &Din18599Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din18599", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din18599_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Din18599Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -140,39 +142,29 @@ impl ArtifactViewer for Din18599Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        match render_signature(body_key, doc.snapshot, &interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(handcrafted::VARIANT)).ids, view_state) {
+-            Some(rendered) => rendered.map(Some).map_err(Into::into),
+-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+-        }
++        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+         let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-        if let Some(rendered) = render_signature(body_key, doc.snapshot, &[], view_state) {
+-            return rendered;
+-        }
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("din18599").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
+-//#endregion 🔖️Viewer
+ 
+-//#region 🖐️SignatureWindows
+ /// 🖐️ A signature window of the viewer that marks the picked rows; `None` for any other body.
+-fn render_signature(body_key: &str, document: &Din18599Snapshot, picked: &[String], view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
++fn signature_window(body_key: &str, document: &Din18599Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
+     if !handcrafted::is_signature_body(false, body_key) {
+         return None;
+     }
+-    let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-    let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din18599_inferences::live::responsive(document, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din18599_inferences::live::progress(request.owner()));
+-    let ctx = handcrafted::Ctx { document, report: &report, locale: view_state.locale, editor: false, picked };
+-    handcrafted::render(false, body_key, &ctx, view_state).map(|built| built.map(semio_plugin::built_to_component_tree))
++    let ctx = handcrafted::Ctx { document, report: &frame.report, locale: view_state.locale, editor: false, picked: &frame.picked };
++    handcrafted::render(false, body_key, &ctx, view_state)
+ }
+-//#endregion 🖐️SignatureWindows
++//#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+ pub fn create_din18599_viewer() -> semio_plugin::AppDefinition {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+index 28a056c..bb5b867 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -51,14 +51,9 @@ fn shown(role: &str, locale: Locale) -> String {
+ #[test]
+ fn the_zone_tree_marks_the_zone_whose_encoded_address_the_app_sends() {
+     let document = Din18599Snapshot::default();
+-    let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+-    view.window_id = Some("picked-zone".into());
+-    semio_s_artifact_norm_din18599_inferences::live::report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref()));
+-    let shown = |picked: &[String]| {
+-        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+-        let built = render_signature(&semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, true, handcrafted::ZONE_TREE), &document, picked, &view).expect("signature body").expect("viewer assembly");
+-        semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(built).expect("json")
+-    };
++    let body = semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, true, handcrafted::ZONE_TREE);
++    semio_s_plugin_norm_app_surface::selection_law::settle_viewer::<Din18599Viewer>(&document);
++    let shown = |picked: &[String]| semio_s_plugin_norm_app_surface::selection_law::viewer_window::<Din18599Viewer>(&document, &body, picked);
+     let zone = document.zones[0].id.clone();
+     let address = |collection: &str, id: &str| format!("scope:1:{}:{collection}{}:{id}", collection.len(), id.len());
+     let picked = address("zones", &zone);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index e44d3be..efee953 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -171,3 +171,9 @@ pub mod windows {
+     pub mod zone_tree;
+ }
+ //#endregion 🪢️Mounts
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..e484844
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,13 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<Din18599Snapshot> {
++    let mut document = Din18599Snapshot::default();
++    let mut zone = document.zones[0].clone();
++    let ids = [zone.id.clone(), "second-zone".to_owned()];
++    zone.id = ids[1].clone();
++    document.zones.push(zone);
++    SelectionCases { document, windows: vec![(super::ZONE_TREE, "zones", ids)] }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index dc08969..f7f309c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -293,6 +293,8 @@ fn documented_ventilation() -> Din16798Snapshot {
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din16798PlayApp, entities = live_entities, layout = derived, picker_documents = [documented_ventilation()]);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din16798PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din16798PlayApp, variant = "din16798", seed = semio_s_artifact_norm_din16798_model::Din16798Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 55065c8..cc5205f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_din
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Din16798ViewBoundedCommandJobFactory, Din16798Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din16798Viewer, Din16798ViewCommand, owner = "norm", variant = "din16798", report = |d: &Din16798Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), scene = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din16798_scene::live_scene_of(d, r), diagrams = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din16798", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din16798_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din16798Viewer, Din16798ViewCommand, owner = "norm", variant = "din16798", report = |d: &Din16798Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), scene = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din16798_scene::live_scene_of(d, r), diagrams = |d: &Din16798Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din16798", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din16798_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Din16798Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -131,17 +133,6 @@ impl ArtifactViewer for Din16798Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        if handcrafted::is_signature_body(false, body_key) {
+-            let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-            let report = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_report(doc.snapshot, &request);
+-            let lane = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_lane(transient.snapshot);
+-            let picked = interaction.selection(<Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::INTERACTION_DOMAIN).ids.clone();
+-            let focus = semio_s_plugin_norm_app_surface::NormViewerFrame::new(report.clone(), lane, &picked).diagram_focus();
+-            let cx = handcrafted::Cx { document: doc.snapshot, report: &report, controller: None, meta_fn: None, locale: view_state.locale, focus: focus.as_deref() };
+-            if let Some(rendered) = handcrafted::render(false, body_key, &cx, view_state) {
+-                return rendered.map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into);
+-            }
+-        }
+         semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+@@ -151,10 +142,20 @@ impl ArtifactViewer for Din16798Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("din16798").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_din16798_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_din16798_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
++
++/// 🖐️ A signature window of the viewer for the focused room; `None` for any other body.
++fn signature_window(body_key: &str, document: &Din16798Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    if !handcrafted::is_signature_body(false, body_key) {
++        return None;
++    }
++    let focus = frame.diagram_focus();
++    let cx = handcrafted::Cx { document, report: &frame.report, controller: None, meta_fn: None, locale: view_state.locale, focus: focus.as_deref() };
++    handcrafted::render(false, body_key, &cx, view_state)
++}
+ //#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index b803c0d..f7a563c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -174,3 +174,9 @@ pub mod windows {
+     pub mod ventilation;
+ }
+ //#endregion 🪢️Mounts
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..8d33dde
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_din16798_model::Din16798Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<Din16798Snapshot> {
++    let mut document = Din16798Snapshot::default();
++    let mut room = document.zones[0].clone();
++    let ids = [room.id.clone(), "second-room".to_owned()];
++    (room.id, room.name) = (ids[1].clone(), "Second room".to_owned());
++    document.zones.push(room);
++    let windows = [super::COMFORT_CHART, super::VENTILATION].into_iter().map(|role| (role, "zones", ids.clone())).collect();
++    SelectionCases { document, windows }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index 73d3643..ad3a833 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -281,6 +281,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(Vdi3805PlayApp, Vdi3805Comman
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Vdi3805PlayApp, entities = live_entities, layout = derived, picker_documents = [semio_s_artifact_norm_vdi3805_model::conforming_heat_generator_dataset(), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(5), semio_s_artifact_norm_vdi3805_model::conforming_blatt_dataset(10)]);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Vdi3805PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Vdi3805PlayApp, variant = "vdi3805", seed = semio_s_artifact_norm_vdi3805_model::scaled_valve_dataset(220), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 5ceb9ae..171c505 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -34,7 +34,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_vdi
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Vdi3805ViewBoundedCommandJobFactory, Vdi3805Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(d, request)), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(Vdi3805Viewer, Vdi3805ViewCommand, owner = "norm", variant = "vdi3805", report = |d: &Vdi3805Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(d, request)), scene = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_vdi3805_scene::live_scene_of(d, r), diagrams = |d: &Vdi3805Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("vdi3805", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_vdi3805_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Vdi3805Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -132,15 +134,7 @@ impl ArtifactViewer for Vdi3805Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        match Surface::View.role_of(body_key) {
+-            Some(role) => {
+-                let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-                let report = semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request));
+-                let picked = interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(crate::handcrafted::VARIANT)).ids.clone();
+-                crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &report, picked: &picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }).map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into)
+-            }
+-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+-        }
++        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+@@ -148,11 +142,16 @@ impl ArtifactViewer for Vdi3805Viewer {
+         match body_key {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("vdi3805").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if Surface::View.role_of(key).is_some() => crate::handcrafted::render(Surface::View.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &semio_s_plugin_norm_app_surface::PaintedReport::settled(semio_s_artifact_norm_vdi3805_inferences::live::report(doc.snapshot, &request)), picked: &[], locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }).map(semio_plugin::built_to_component_tree),
+-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
++
++/// 🖐️ A signature window of the viewer for the picked product; `None` for any other body.
++fn signature_window(body_key: &str, document: &Vdi3805Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    let role = Surface::View.role_of(body_key)?;
++    Some(crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document, report: &frame.report, picked: &frame.picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }))
++}
+ //#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index cca33ae..88a5663 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -119,3 +119,9 @@ pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNo
+     }
+ }
+ //#endregion 🔖️Render
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..ce9860a
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_vdi3805_model::Vdi3805Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<Vdi3805Snapshot> {
++    let mut document = Vdi3805Snapshot::default();
++    let mut product = document.catalog.products[0].clone();
++    let ids = [product.id.clone(), "second-product".to_owned()];
++    product.id = ids[1].clone();
++    document.catalog.products.push(product);
++    let windows = [super::ATTRIBUTES, super::CURVE].into_iter().map(|role| (role, "catalog.products", ids.clone())).collect();
++    SelectionCases { document, windows }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index dc87da8..b11dcc8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -305,6 +305,8 @@ fn live_handles(document: &Iso16757Snapshot, selection: &[semio_s_plugin_norm_st
+ semio_s_plugin_norm_app_surface::norm_live_editor!(Iso16757PlayApp, Iso16757Command, handles = live_handles, entities = live_entities, palette = viewport::insert_specs, resolve = semio_s_artifact_norm_iso16757_mutations::resolve_edit, scene = |d, r, _| viewport::scene_of(d, r), diagrams = |d, r| diagrams::all(d, r));
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Iso16757PlayApp, entities = live_entities, layout = derived);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Iso16757PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🫧️LiveEditor
+ 
+ #[path = "📤️ifc-geometry-route/🦀️.rs"]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 0d55986..ae85a0a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -34,7 +34,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_iso
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Iso16757ViewBoundedCommandJobFactory, Iso16757Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Iso16757Viewer, Iso16757ViewCommand, owner = "norm", variant = "iso16757", report = |d: &Iso16757Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), scene = |d: &Iso16757Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_iso16757_scene::live_scene_of(d, r), diagrams = |d: &Iso16757Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("iso16757", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_iso16757_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(Iso16757Viewer, Iso16757ViewCommand, owner = "norm", variant = "iso16757", report = |d: &Iso16757Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), scene = |d: &Iso16757Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_iso16757_scene::live_scene_of(d, r), diagrams = |d: &Iso16757Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("iso16757", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_iso16757_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Iso16757Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -132,15 +134,7 @@ impl ArtifactViewer for Iso16757Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        match Surface::View.role_of(body_key) {
+-            Some(role) => {
+-                let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-                let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner()));
+-                let picked = interaction.selection(&semio_s_plugin_norm_app_surface::interaction_domain_id(crate::handcrafted::VARIANT)).ids.clone();
+-                crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &report, picked: &picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }).map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into)
+-            }
+-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+-        }
++        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+@@ -149,11 +143,16 @@ impl ArtifactViewer for Iso16757Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("iso16757").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            key if Surface::View.role_of(key).is_some() => crate::handcrafted::render(Surface::View.role_of(key).unwrap_or_default(), &HandcraftedContext { surface: Surface::View, document: doc.snapshot, report: &semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_iso16757_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_iso16757_inferences::live::progress(request.owner())), picked: &[], locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, key) }).map(semio_plugin::built_to_component_tree),
+-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
++
++/// 🖐️ A signature window of the viewer for the picked product; `None` for any other body.
++fn signature_window(body_key: &str, document: &Iso16757Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    let role = Surface::View.role_of(body_key)?;
++    Some(crate::handcrafted::render(role, &HandcraftedContext { surface: Surface::View, document, report: &frame.report, picked: &frame.picked, locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) }))
++}
+ //#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index c030cf7..f7e338b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -120,3 +120,9 @@ pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNo
+     }
+ }
+ //#endregion 🔖️Render
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..86e85ab
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<Iso16757Snapshot> {
++    let mut document = Iso16757Snapshot::default();
++    let mut product = document.catalogue.products[0].clone();
++    let ids = [product.id.clone(), "second-product".to_owned()];
++    product.id = ids[1].clone();
++    product.names.preferred.text = "Second product".to_owned();
++    document.catalogue.products.push(product);
++    SelectionCases { document, windows: vec![(super::CLASSES, "catalogue.products", ids)] }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index d8cc00e..3fed6e9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -264,6 +264,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(Din4108PlayApp, Din4108Comman
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(Din4108PlayApp, entities = live_entities, layout = derived);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(Din4108PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(Din4108PlayApp, variant = "din4108", seed = semio_s_artifact_norm_din4108_model::Din4108Snapshot::default(), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 97ff8cf..9d1d7a0 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_din
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(Din4108ViewBoundedCommandJobFactory, Din4108Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din4108Viewer, Din4108ViewCommand, owner = "norm", variant = "din4108", report = |d: &Din4108Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report::<Din4108ViewFamily>(d, request), scene = |d: &Din4108Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din4108_scene::live_scene_of(d, r), diagrams = |d: &Din4108Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din4108", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din4108_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(Din4108Viewer, Din4108ViewCommand, owner = "norm", variant = "din4108", report = |d: &Din4108Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report::<Din4108ViewFamily>(d, request), scene = |d: &Din4108Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_din4108_scene::live_scene_of(d, r), diagrams = |d: &Din4108Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("din4108", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_din4108_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(Din4108Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🧩️ViewFamily
+@@ -169,17 +171,6 @@ impl ArtifactViewer for Din4108Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        if handcrafted::is_signature_body(false, body_key) {
+-            let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
+-            let report = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_report(doc.snapshot, &request);
+-            let lane = <Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::view_lane(transient.snapshot);
+-            let picked = interaction.selection(<Self as semio_s_plugin_norm_app_surface::NormViewerSurface>::INTERACTION_DOMAIN).ids.clone();
+-            let focus = semio_s_plugin_norm_app_surface::NormViewerFrame::new(report.clone(), lane, &picked).diagram_focus();
+-            let cx = handcrafted::Cx { document: doc.snapshot, report: &report, controller: None, meta_fn: None, locale: view_state.locale, focus: focus.as_deref() };
+-            if let Some(rendered) = handcrafted::render(false, body_key, &cx, view_state) {
+-                return rendered.map(|built| Some(semio_plugin::built_to_component_tree(built))).map_err(Into::into);
+-            }
+-        }
+         semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+@@ -189,10 +180,20 @@ impl ArtifactViewer for Din4108Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("din4108").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report::<crate::Din4108ViewFamily>(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
++
++/// 🖐️ A signature window of the viewer for the focused element or zone; `None` for any other body.
++fn signature_window(body_key: &str, document: &Din4108Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    if !handcrafted::is_signature_body(false, body_key) {
++        return None;
++    }
++    let focus = frame.diagram_focus();
++    let cx = handcrafted::Cx { document, report: &frame.report, controller: None, meta_fn: None, locale: view_state.locale, focus: focus.as_deref() };
++    handcrafted::render(false, body_key, &cx, view_state)
++}
+ //#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index f85ddc4..f9ae96a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -170,3 +170,9 @@ pub mod windows {
+     pub mod thermal_bridges;
+ }
+ //#endregion 🪢️Mounts
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..6ee1196
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,15 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_din4108_model::Din4108Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<Din4108Snapshot> {
++    let mut document = Din4108Snapshot::default();
++    let (mut element, mut zone) = (document.elements[0].clone(), document.zones[0].clone());
++    let (elements, zones) = ([element.id.clone(), "second-element".to_owned()], [zone.id.clone(), "second-zone".to_owned()]);
++    (element.id, zone.id) = (elements[1].clone(), zones[1].clone());
++    document.elements.push(element);
++    document.zones.push(zone);
++    let windows = vec![(super::LAYER_STACK, "elements", elements.clone()), (super::MOISTURE, "elements", elements), (super::SOLAR_INPUT, "zones", zones)];
++    SelectionCases { document, windows }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index f602da9..b0135db 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -284,6 +284,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(En1996PlayApp, En1996Command,
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1996PlayApp, entities = live_entities);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(En1996PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1996PlayApp, variant = "en1996", seed = semio_s_artifact_norm_en1996_model::En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 3639156..c7fb8cb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1996ViewBoundedCommandJobFactory, En1996Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1996Viewer, En1996ViewCommand, owner = "norm-eurocode-materials", variant = "en1996", report = |d: &En1996Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), scene = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1996_scene::live_scene_of(d, r), diagrams = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1996", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1996_scene_diagrams::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1996Viewer, En1996ViewCommand, owner = "norm-eurocode-materials", variant = "en1996", report = |d: &En1996Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), scene = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1996_scene::live_scene_of(d, r), diagrams = |d: &En1996Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1996", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1996_scene_diagrams::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(En1996Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -140,20 +142,16 @@ impl ArtifactViewer for En1996Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("en1996").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => match handcrafted::role_of_body(true, body_key) {
+-                Some(role) => {
+-                    let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1996_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1996_inferences::live::progress(request.owner()));
+-                    let ctx = handcrafted::Ctx { document: doc.snapshot, report: &report, selected: &[], controller: None, meta_fn: Some(field_meta::en1996_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
+-                    match handcrafted::render(role, body_key, &ctx) {
+-                        Some(built) => built.map(semio_plugin::built_to_component_tree),
+-                        None => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+-                    }
+-                }
+-                None => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
+-            },
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
++
++/// 🖐️ A signature window of the viewer for the selected wall; `None` for any other body.
++fn signature_window(body_key: &str, document: &En1996Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    let ctx = handcrafted::Ctx { document, report: &frame.report, selected: &frame.selection.entities, controller: None, meta_fn: Some(field_meta::en1996_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
++    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx)
++}
+ //#endregion 🔖️Viewer
+ 
+ //#region 🔖️Manifest
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index a923a98..256cc42 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -270,3 +270,9 @@ pub fn render(role: &str, body: &str, ctx: &Ctx<'_>) -> Option<UiAssemblyResult<
+ pub fn role_of_body(viewer: bool, body: &str) -> Option<&'static str> {
+     [ROLE_ELEVATION, ROLE_REDUCTION, ROLE_ECCENTRICITY, ROLE_LATERAL].into_iter().find(|role| blocks::body_key(VARIANT, viewer, role) == body)
+ }
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..ead37ee
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_en1996_model::En1996Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<En1996Snapshot> {
++    let mut document = En1996Snapshot::full_showcase();
++    let mut wall = document.walls[0].clone();
++    let ids = [wall.id.clone(), "second-wall".to_owned()];
++    wall.id = ids[1].clone();
++    document.walls.push(wall);
++    let windows = [super::ROLE_ELEVATION, super::ROLE_ECCENTRICITY, super::ROLE_REDUCTION, super::ROLE_LATERAL].into_iter().map(|role| (role, "walls", ids.clone())).collect();
++    SelectionCases { document, windows }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index e784d84..8f29bf2 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -279,6 +279,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(En1995PlayApp, En1995Command,
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1995PlayApp, entities = live_entities);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(En1995PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1995PlayApp, variant = "en1995", seed = semio_s_artifact_norm_en1995_model::En1995Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index 50a7349..56a9268 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -38,7 +38,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1995ViewBoundedCommandJobFactory, En1995Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1995Viewer, En1995ViewCommand, owner = "norm-eurocode-materials", variant = "en1995", report = |d: &En1995Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| paint_report(d, request), scene = |d: &En1995Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1995_scene::live_scene_of(d, r), diagrams = |d: &En1995Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1995", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1995_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1995Viewer, En1995ViewCommand, owner = "norm-eurocode-materials", variant = "en1995", report = |d: &En1995Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| paint_report(d, request), scene = |d: &En1995Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1995_scene::live_scene_of(d, r), diagrams = |d: &En1995Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1995", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1995_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(En1995Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -136,10 +138,7 @@ impl ArtifactViewer for En1995Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        match render_selected_signature(body_key, doc.snapshot, transient.snapshot, interaction, view_state) {
+-            Some(rendered) => rendered.map(Some).map_err(Into::into),
+-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+-        }
++        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+@@ -148,24 +147,15 @@ impl ArtifactViewer for En1995Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("en1995").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&paint_report(doc.snapshot, &request), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => render_signature(body_key, doc.snapshot, &paint_report(doc.snapshot, &request), &[], view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
+ 
+-/// 🖐️ A signature window of the viewer for the selected entity ids; `None` for any other body.
+-fn render_signature(body_key: &str, document: &En1995Snapshot, report: &semio_s_plugin_norm_compliance::CheckReport, selected: &[String], view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+-    let ctx = handcrafted::Ctx { document, report, selected, controller: None, meta_fn: Some(field_meta::en1995_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
+-    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx).map(|built| built.map(semio_plugin::built_to_component_tree))
+-}
+-
+-/// 🖱️ A signature window that follows the interaction selection and the stepped check of the view lane, like the model, checks and diagrams; `None` for any other body.
+-fn render_selected_signature(body_key: &str, document: &En1995Snapshot, lane: &crate::lanes::NormLaneTransient, interaction: &InteractionView<'_>, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+-    use semio_s_plugin_norm_app_surface::{NormViewerFrame, NormViewerSurface};
+-    handcrafted::role_of_body(true, body_key)?;
+-    let report = En1995Viewer::view_report(document, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+-    let frame = NormViewerFrame::new(report, En1995Viewer::view_lane(lane), &interaction.selection(En1995Viewer::INTERACTION_DOMAIN).ids);
+-    render_signature(body_key, document, &frame.report, &frame.selection.entities, view_state)
++/// 🖐️ A signature window of the viewer for the selected member or connection; `None` for any other body.
++fn signature_window(body_key: &str, document: &En1995Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    let ctx = handcrafted::Ctx { document, report: &frame.report, selected: &frame.selection.entities, controller: None, meta_fn: Some(field_meta::en1995_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
++    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx)
+ }
+ //#endregion 🔖️Viewer
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+index c43ae98..27eba02 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -116,8 +116,7 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
+ /// 🖱️ The app sends its selection as encoded addresses (`scope:1:…`): the signature windows show the selected member or connection, the owner of a selected part, notch and check, and the first ones without a selection.
+ #[test]
+ fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+-    use semio_plugin::app::{InteractionHoverState, PeerPresenceRoot};
+-    use semio_s_plugin_norm_app_surface::{blocks, check_address, viewport3d::picking, NormViewerSurface};
++    use semio_s_plugin_norm_app_surface::{blocks, check_address, selection_law, viewport3d::picking, NormViewerSurface};
+     use semio_s_plugin_norm_structural_scene::EntityKind;
+     let mut document = En1995Snapshot::full_showcase();
+     let (first_member, first_connection) = (document.members[0].id.clone(), document.connections[0].id.clone());
+@@ -131,16 +130,8 @@ fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+     let notch = document.cutouts.last_mut().expect("a cutout");
+     notch.member_id = second_member.into();
+     let notch = notch.id.clone();
+-    let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+-    view.window_id = Some("selected-signature".into());
+-    let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref());
+-    let report = (0..600).find_map(|_| {
+-        let report = En1995Viewer::view_report(&document, &request);
+-        if report.pending().is_some() {
+-            std::thread::sleep(std::time::Duration::from_millis(50));
+-        }
+-        report.pending().is_none().then_some(report)
+-    }).expect("the evaluation settles");
++    selection_law::settle_viewer::<En1995Viewer>(&document);
++    let report = En1995Viewer::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(selection_law::law_view().window_id.as_deref()));
+     let check = |owner: &str| {
+         let found = report.checks.iter().find(|check| check.subject.entity_id == owner && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).unwrap_or_else(|| panic!("a check of {owner}"));
+         (picking::GRANULARITY_CHECK, check_address(&found.id).expect("address"))
+@@ -160,19 +151,11 @@ fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+         (Some(entity(EntityKind::Fastener, &format!("{second_connection}:fasteners"))), &connections[..], format!("Connection {second_connection}: ")),
+         (Some(check(second_connection)), &connections[..], format!("Connection {second_connection}: ")),
+     ];
+-    let lane = crate::lanes::NormLaneTransient::default();
+-    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
+     for (pick, roles, expected) in &picks {
+-        let mut state = protocol::InteractionState::default();
+-        if let Some((granularity, address)) = pick {
+-            assert!(address.starts_with("scope:"), "{address} is no encoded address");
+-            state.selection.insert(En1995Viewer::INTERACTION_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some(address.clone()), granularity: (*granularity).into(), ids: vec![address.clone()] });
+-        }
+-        let interaction = InteractionView::new(&state, &hover, &peers, &references);
++        let picked: Vec<String> = pick.iter().map(|(_, address)| address.clone()).collect();
++        assert!(picked.iter().all(|address| address.starts_with("scope:")), "{pick:?} is no encoded address");
+         for role in *roles {
+-            let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+-            let tree = render_selected_signature(&blocks::body_key(handcrafted::VARIANT, true, role), &document, &lane, &interaction, &view).expect("a signature window").expect("viewer assembly");
+-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("json");
++            let text = selection_law::viewer_window::<En1995Viewer>(&document, &blocks::body_key(handcrafted::VARIANT, true, role), &picked);
+             assert!(text.contains(expected.as_str()), "{role} with {pick:?} does not show {expected}: {text}");
+         }
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index bedd045..44cdc76 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -278,3 +278,9 @@ pub fn render(role: &str, body: &str, ctx: &Ctx<'_>) -> Option<UiAssemblyResult<
+ pub fn role_of_body(viewer: bool, body: &str) -> Option<&'static str> {
+     [ROLE_KMOD, ROLE_NOTCH, ROLE_FASTENERS, ROLE_CHARRING].into_iter().find(|role| blocks::body_key(VARIANT, viewer, role) == body)
+ }
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..a6c5b13
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,15 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_en1995_model::En1995Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<En1995Snapshot> {
++    let mut document = En1995Snapshot::full_showcase();
++    let (mut member, mut connection) = (document.members[0].clone(), document.connections[0].clone());
++    let (members, connections) = ([member.id.clone(), "second-member".to_owned()], [connection.id.clone(), "second-connection".to_owned()]);
++    (member.id, connection.id) = (members[1].clone(), connections[1].clone());
++    document.members.push(member);
++    document.connections.push(connection);
++    let windows = [super::ROLE_KMOD, super::ROLE_NOTCH, super::ROLE_CHARRING].into_iter().map(|role| (role, "members", members.clone())).chain([(super::ROLE_FASTENERS, "connections", connections.clone())]).collect();
++    SelectionCases { document, windows }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index 15e2a32..8104094 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -276,6 +276,8 @@ semio_s_plugin_norm_app_surface::norm_live_editor!(En1999PlayApp, En1999Command,
+ #[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_live_acceptance!(En1999PlayApp, entities = live_entities);
+ #[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_editor_selection_law!(En1999PlayApp, variant = crate::handcrafted::VARIANT, render = render_body, cases = crate::handcrafted::selection_cases::cases);
++#[cfg(test)]
+ semio_s_plugin_norm_app_surface::norm_latency_bench!(En1999PlayApp, variant = "en1999", seed = semio_s_artifact_norm_en1999_model::En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), scene = viewport::scene_of, full = viewport::full_scene_of, release_only);
+ //#endregion 🫧️LiveEditor
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+index f7daa10..4ec3a90 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -33,7 +33,9 @@ semio_s_plugin_norm_app_surface::norm_viewer_commands!(semio_s_artifact_norm_en1
+ 
+ semio_s_plugin_norm_app_surface::norm_owned_view_tool_job_factory!(En1999ViewBoundedCommandJobFactory, En1999Viewer);
+ 
+-semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1999Viewer, En1999ViewCommand, owner = "norm-eurocode-materials", variant = "en1999", report = |d: &En1999Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), scene = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1999_scene::live_scene_of(d, r), diagrams = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1999", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1999_scene::diagrams(d, r, focus)).to_vec());
++semio_s_plugin_norm_app_surface::norm_viewer_surface!(En1999Viewer, En1999ViewCommand, owner = "norm-eurocode-materials", variant = "en1999", report = |d: &En1999Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest| semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(d, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), scene = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, _| semio_s_artifact_norm_en1999_scene::live_scene_of(d, r), diagrams = |d: &En1999Snapshot, r: &semio_s_plugin_norm_app_surface::NormViewReport, focus: Option<&str>| semio_s_plugin_norm_structural_scene::projection::memo_diagrams("en1999", d, r, focus.unwrap_or("\u{0}"), || semio_s_artifact_norm_en1999_scene::diagrams(d, r, focus)).to_vec(), signature = signature_window);
++#[cfg(test)]
++semio_s_plugin_norm_app_surface::norm_viewer_selection_law!(En1999Viewer, cases = crate::handcrafted::selection_cases::cases);
+ //#endregion 🔖️Command
+ 
+ //#region 🔖️Viewer
+@@ -131,10 +133,7 @@ impl ArtifactViewer for En1999Viewer {
+         interaction: &InteractionView<'_>,
+         _cx: &mut semio_plugin::StepContext<'_>,
+     ) -> semio_plugin::OriginalRenderResult<semio_plugin::ComponentTree> {
+-        match render_selected_signature(body_key, doc.snapshot, transient.snapshot, interaction, view_state) {
+-            Some(rendered) => rendered.map(Some).map_err(Into::into),
+-            None => semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction),
+-        }
++        semio_s_plugin_norm_app_surface::render_norm_viewer::<Self>(body_key, doc, cfg, view_state, transient, interaction)
+     }
+ 
+     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, _cfg: &ConfigView<'_, Self::Config>, view_state: &semio_plugin::ViewModel) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
+@@ -143,27 +142,15 @@ impl ArtifactViewer for En1999Viewer {
+             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
+             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
+             key if StandardWindows::viewer("en1999").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+-            _ => {
+-                let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1999_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1999_inferences::live::progress(request.owner()));
+-                render_signature(body_key, doc.snapshot, &report, &[], view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))))
+-            }
++            _ => semio_s_plugin_norm_app_surface::render_unselected_signature::<Self>(body_key, doc.snapshot, view_state).unwrap_or_else(|| semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}")))),
+         }
+     }
+ }
+ 
+-/// 🖐️ A signature window of the viewer for the selected entity ids; `None` for any other body.
+-fn render_signature(body_key: &str, document: &En1999Snapshot, report: &semio_s_plugin_norm_compliance::CheckReport, selected: &[String], view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+-    let ctx = handcrafted::Ctx { document, report, selected, controller: None, meta_fn: Some(field_meta::en1999_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
+-    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx).map(|built| built.map(semio_plugin::built_to_component_tree))
+-}
+-
+-/// 🖱️ A signature window that follows the interaction selection and the stepped check of the view lane, like the model, checks and diagrams; `None` for any other body.
+-fn render_selected_signature(body_key: &str, document: &En1999Snapshot, lane: &crate::lanes::NormLaneTransient, interaction: &InteractionView<'_>, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree>> {
+-    use semio_s_plugin_norm_app_surface::{NormViewerFrame, NormViewerSurface};
+-    handcrafted::role_of_body(true, body_key)?;
+-    let report = En1999Viewer::view_report(document, &semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref()));
+-    let frame = NormViewerFrame::new(report, En1999Viewer::view_lane(lane), &interaction.selection(En1999Viewer::INTERACTION_DOMAIN).ids);
+-    render_signature(body_key, document, &frame.report, &frame.selection.entities, view_state)
++/// 🖐️ A signature window of the viewer for the selected member; `None` for any other body.
++fn signature_window(body_key: &str, document: &En1999Snapshot, frame: &semio_s_plugin_norm_app_surface::NormViewerFrame, view_state: &semio_plugin::ViewModel) -> Option<semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode>> {
++    let ctx = handcrafted::Ctx { document, report: &frame.report, selected: &frame.selection.entities, controller: None, meta_fn: Some(field_meta::en1999_field_meta), locale: view_state.locale, windows: &semio_plugin::TreeWindows::for_body(view_state, body_key) };
++    handcrafted::render(handcrafted::role_of_body(true, body_key)?, body_key, &ctx)
+ }
+ //#endregion 🔖️Viewer
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+index b77cfab..7acb00e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🖐️handcrafted/🦀️.rs
+@@ -116,39 +116,22 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
+ /// 🖱️ The app sends its selection as encoded addresses (`scope:1:…`): the signature windows show the selected member, the member of a selected part and the member of a selected check, and the first member without a selection.
+ #[test]
+ fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+-    use semio_plugin::app::{InteractionHoverState, PeerPresenceRoot};
+-    use semio_s_plugin_norm_app_surface::{blocks, check_address, viewport3d::picking, NormViewerSurface};
++    use semio_s_plugin_norm_app_surface::{blocks, check_address, selection_law, viewport3d::picking, NormViewerSurface};
+     use semio_s_plugin_norm_structural_scene::EntityKind;
+     let document = En1999Snapshot::full_showcase();
+     let (first, second) = (document.members[0].id.clone(), document.members.last().expect("a member").id.clone());
+     assert_ne!(first, second);
+-    let mut view = semio_plugin::ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
+-    view.window_id = Some("selected-signature".into());
+-    let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view.window_id.as_deref());
+-    let report = (0..600).find_map(|_| {
+-        let report = En1999Viewer::view_report(&document, &request);
+-        if report.pending().is_some() {
+-            std::thread::sleep(std::time::Duration::from_millis(50));
+-        }
+-        report.pending().is_none().then_some(report)
+-    }).expect("the evaluation settles");
++    selection_law::settle_viewer::<En1999Viewer>(&document);
++    let report = En1999Viewer::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(selection_law::law_view().window_id.as_deref()));
+     let check = report.checks.iter().find(|check| check.subject.entity_id == second && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).expect("a check of the last member");
+     let member = |id: &str| (picking::granularity(EntityKind::Member), picking::entity_address(EntityKind::Member, id).expect("address"));
+     let part = (picking::granularity(EntityKind::Support), picking::entity_address(EntityKind::Support, &format!("{second}:support-a")).expect("address"));
+     let picks = [(None, &first), (Some(member(&first)), &first), (Some(member(&second)), &second), (Some(part), &second), (Some((picking::GRANULARITY_CHECK, check_address(&check.id).expect("address"))), &second)];
+-    let lane = crate::lanes::NormLaneTransient::default();
+-    let (hover, peers, references) = (InteractionHoverState::default(), PeerPresenceRoot::EMPTY, std::collections::BTreeMap::new());
+     for (pick, expected) in &picks {
+-        let mut state = protocol::InteractionState::default();
+-        if let Some((granularity, address)) = pick {
+-            assert!(address.starts_with("scope:"), "{address} is no encoded address");
+-            state.selection.insert(En1999Viewer::INTERACTION_DOMAIN.into(), protocol::DomainSelection { anchor_id: Some(address.clone()), granularity: (*granularity).into(), ids: vec![address.clone()] });
+-        }
+-        let interaction = InteractionView::new(&state, &hover, &peers, &references);
++        let picked: Vec<String> = pick.iter().map(|(_, address)| address.clone()).collect();
++        assert!(picked.iter().all(|address| address.starts_with("scope:")), "{pick:?} is no encoded address");
+         for role in [handcrafted::ROLE_ALLOY, handcrafted::ROLE_HAZ, handcrafted::ROLE_BUCKLING] {
+-            let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+-            let tree = render_selected_signature(&blocks::body_key(handcrafted::VARIANT, true, role), &document, &lane, &interaction, &view).expect("a signature window").expect("viewer assembly");
+-            let text = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(tree).expect("json");
++            let text = selection_law::viewer_window::<En1999Viewer>(&document, &blocks::body_key(handcrafted::VARIANT, true, role), &picked);
+             assert!(text.contains(&format!("Member {expected}: ")), "{role} with {pick:?} does not show {expected}: {text}");
+         }
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+index 17b6ac7..4b18c9e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -215,3 +215,9 @@ pub fn render(role: &str, body: &str, ctx: &Ctx<'_>) -> Option<UiAssemblyResult<
+ pub fn role_of_body(viewer: bool, body: &str) -> Option<&'static str> {
+     [ROLE_ALLOY, ROLE_HAZ, ROLE_BUCKLING].into_iter().find(|role| blocks::body_key(VARIANT, viewer, role) == body)
+ }
++
++//#region 🧪️SelectionCases
++#[cfg(test)]
++#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
++pub mod selection_cases;
++//#endregion 🧪️SelectionCases
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+new file mode 100644
+index 0000000..684f94d
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧪️tests/🖱️selection-cases/🦀️.rs
+@@ -0,0 +1,11 @@
++//! 🖱️ The document and the signature windows of the shared selection law, read by the editor and the viewer.
++
++use semio_s_artifact_norm_en1999_model::En1999Snapshot;
++use semio_s_plugin_norm_app_surface::selection_law::SelectionCases;
++
++pub fn cases() -> SelectionCases<En1999Snapshot> {
++    let document = En1999Snapshot::full_showcase();
++    let members = || [document.members.first(), document.members.last()].map(|member| member.expect("a member").id.clone());
++    let windows = [super::ROLE_ALLOY, super::ROLE_HAZ, super::ROLE_BUCKLING].into_iter().map(|role| (role, "members", members())).collect();
++    SelectionCases { document, windows }
++}

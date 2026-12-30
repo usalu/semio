@@ -1,0 +1,12 @@
+text/xml	true
+application/xml; charset=UTF-8	true
+APPLICATION/VND.OPENXMLFORMATS-OFFICEDOCUMENT.SPREADSHEETML.WORKSHEET+XML	true
+application/vnd.openxmlformats-officedocument.vmlDrawing	true
+application/vnd.openxmlformats-officedocument.vmldrawing; profile=legacy	true
+application/octet-stream	false
+image/png	false
+application/xmlzip	false
+application/vnd.unrelated.vmldrawing	false
+application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings	false
+application/+xml	false
++xml	false

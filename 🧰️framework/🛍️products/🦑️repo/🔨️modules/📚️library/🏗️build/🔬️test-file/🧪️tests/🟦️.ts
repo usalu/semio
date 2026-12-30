@@ -18,7 +18,8 @@ import {discoverProcessTestFilesV1} from "../../../../../../../🔨️modules/�
 import {requireTestToolV1} from "../../../../../../../🔨️modules/🏃️process/🧪️testing/🧰️toolchain/🟦️.ts";
 import policy from "../🔣️.json" with {type:"json"};
 import schema from "../🧬️schema/🔣️.json" with {type:"json"};
-import texts from "../📖️texts/🔣️.json" with {type:"json"};
+import sharedTexts from "../📖️texts/🔣️.json" with {type:"json"};
+import ownTexts from "../📖️texts/🕳️no-test/🔣️.json" with {type:"json"};
 import corpus from "./🧫️fixtures/🔣️.json" with {type:"json"};
 import liveTablePolicy from "./native-table-policy.json" with {type:"json"};
 import nativePhasePlans from "./🧾️cad-native-phase-plan.json" with {type:"json"};
@@ -77,6 +78,7 @@ test("the policy satisfies its closed schema under the in-repo validator and und
 
 const affectedCode=readFileSync(join(import.meta.dir,"..","🎯️affected/🟦️.ts"),"utf8");
 
+const texts={messages:{...sharedTexts.messages,...ownTexts.messages}};
 test("every text exists in both languages with exactly its placeholders, differs between them unless language-neutral, is used by the code and every key the code names exists",()=>{
  const neutral=["run.start","run.pool-done","table.row"],keys=Object.keys(texts.messages),code=["🟦️.ts","⌨️command/🟦️.ts","🏃️run/🟦️.ts","🧪️vitest/🟦️.ts","🧪️vitest/📍️declarations/🟦️.ts","🧭️runner/🟦️.ts","🧱️prerequisites/🟦️.ts","🧵️pool/🟦️.ts","🧵️pool/🏃️run/🟦️.ts","🌐️remote/🟦️.ts","⌨️command/🦀️.rs","⌨️command/🌲️subtree/🦀️.rs"].map(file=>readFileSync(join(import.meta.dir,"..",file),"utf8")).join("\n");
  expect(TEST_FILE_TEXTS_V1.id).toBe("test-file");

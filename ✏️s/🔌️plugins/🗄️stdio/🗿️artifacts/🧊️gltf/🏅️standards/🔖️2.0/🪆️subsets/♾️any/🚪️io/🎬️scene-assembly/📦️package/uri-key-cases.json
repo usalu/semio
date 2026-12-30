@@ -1,0 +1,82 @@
+[
+  {
+    "base": "model",
+    "uri": "resources/A%20B.bin?rev=1#s",
+    "key": "model/resources/A B.bin"
+  },
+  {
+    "base": "folder/sub",
+    "uri": "../a.bin",
+    "key": "folder/a.bin"
+  },
+  {
+    "base": "",
+    "uri": "%2e%2e/x",
+    "unsafe": true
+  },
+  {
+    "base": "a",
+    "uri": "%2Fsecret",
+    "unsafe": true
+  },
+  {
+    "base": "a",
+    "uri": "%5csecret",
+    "unsafe": true
+  },
+  {
+    "base": "",
+    "uri": "https://x/y",
+    "unresolved": true
+  },
+  {
+    "base": "",
+    "uri": "?query",
+    "unresolved": true
+  },
+  {
+    "base": "a",
+    "uri": "odd%zz.bin",
+    "key": "a/odd%zz.bin"
+  },
+  {
+    "base": "a",
+    "uri": "%FF.bin",
+    "key": "a/%FF.bin"
+  },
+  {
+    "base": "a",
+    "uri": "%E2%82%AC.bin",
+    "key": "a/€.bin"
+  },
+  {
+    "base": "a/b",
+    "uri": "../../c.bin",
+    "key": "c.bin"
+  },
+  {
+    "base": "a",
+    "uri": "x%00.bin",
+    "unsafe": true
+  },
+  {
+    "base": "a",
+    "uri": "%2F%zz.bin",
+    "key": "a/%2F%zz.bin"
+  },
+  {
+    "base": "a",
+    "uri": "%2F%FF.bin",
+    "key": "a/%2F%FF.bin"
+  },
+  {
+    "base": "a",
+    "uri": "data:stuff",
+    "unresolved": true
+  },
+  {
+    "base": "a",
+    "uri": "x%3Ay",
+    "unsafe": true
+  }
+]

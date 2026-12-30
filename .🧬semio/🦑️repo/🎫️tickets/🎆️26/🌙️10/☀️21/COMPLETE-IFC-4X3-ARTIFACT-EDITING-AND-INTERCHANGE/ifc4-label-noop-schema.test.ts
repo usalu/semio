@@ -1,0 +1,1 @@
+import {test,expect} from "bun:test";import Ajv from "ajv";import schema from "./ifc4-label-noop.schema.json";import vectors from "./ifc4-label-noop-cases.json";test("neutral equality and independent schema agree",()=>{expect(new Ajv().validate(schema,vectors)).toBe(true);for(const v of vectors)expect(v.before===v.after).toBe(v.unchanged)});

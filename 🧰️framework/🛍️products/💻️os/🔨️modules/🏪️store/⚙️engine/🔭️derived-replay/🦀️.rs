@@ -48,6 +48,10 @@ mod report_replay;
 #[path = "📸️checkpoint-read/🦀️.rs"]
 mod checkpoint_read;
 pub use checkpoint_read::CheckpointSource;
+#[path = "🔏️replay-probe/🦀️.rs"]
+mod replay_probe;
+pub use replay_probe::{OwnedParentReplayProbe, ParentReplayBirth, ParentReplayProbeFactory, ParentReplayProbeOwner, ParentReplayProbeRefusal};
+pub use replay_probe::{TransitionCandidateResult, TransitionReplayCandidate};
 
 /// 🔭️ The components one derived read or replay step borrows from its Store; `Log` is the shared [`StoreLog`] for reads and the exclusive one when the history ledger is stepped or retired.
 pub struct StoreDerived<'a, P, Mutation, Log>

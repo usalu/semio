@@ -16,7 +16,7 @@ use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.vdi3805", layout = "lines")]
-#[artifact_schema(id = "s.norm.vdi3805")]
+#[artifact_schema(id = "s.norm-product-data.vdi3805")]
 pub struct Vdi3805Snapshot {
     #[state(artifact)]
     pub catalog: ManufacturerCatalog,
@@ -32,12 +32,21 @@ pub struct Vdi3805Snapshot {
     pub curves: RetainedOrderedMap<String, CharacteristicCurve>,
     #[state(artifact)]
     pub limits: SecurityLimits,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<Vec<StatedZero>>,
 }
 
 impl Vdi3805Snapshot {
     /// 🔍️ The searchable catalogue index, derived from `catalog.products` on every call and never stored or persisted.
     pub fn index(&self) -> CatalogIndex {
         CatalogIndex::from_catalog(&self.catalog)
+    }
+
+    /// 🚫️ Why this document cannot be imported: the first geometry or curve whose key no value path can write, or a list of stated zeros that is not in its one written form.
+    pub fn import_refusal(&self) -> Option<semio_s_plugin_norm_compliance::LocalizedCopy> {
+        self.geometry.keys().chain(self.curves.keys()).find_map(|id| map_id_refusal(id)).or_else(|| semio_s_plugin_norm_compliance::statements_refusal(self.stated_zeros.as_deref()))
     }
 }
 
@@ -46,6 +55,11 @@ impl Default for Vdi3805Snapshot {
         crate::reference_fixture()
     }
 }
+
+#[path = "0️⃣️stated-zeros/🦀️.rs"]
+mod stated_zeros;
+pub use semio_s_plugin_norm_compliance::StatedZero;
+pub use stated_zeros::ZERO_PATHS;
 
 #[path = "🔤️localized-text-and-units/🦀️.rs"]
 mod localized_text_and_units;
@@ -80,7 +94,7 @@ pub use sheet_attributes::{
 
 #[path = "📚️catalog-model/🦀️.rs"]
 mod catalog_model;
-pub use catalog_model::{record_700_projects_title, sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogIndex, CatalogIndexEntry, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
+pub use catalog_model::{addressable_id, map_id_refusal, record_700_projects_title, sync_identity_into_records, sync_titles_into_records, sync_typed_attributes_into_records, BoundingBox, CatalogIndex, CatalogIndexEntry, CatalogueProduct, CharacteristicCurve, Configuration, ConnectionPoint, CurvePoint, ManufacturerCatalog, ParametricGeometry};
 
 #[path = "🩺️diagnostics-and-edition-profile/🦀️.rs"]
 mod diagnostics_and_edition_profile;
@@ -95,10 +109,10 @@ pub use reference_dataset::{
 
 //#region 🍃️FacetLeaves
 /// 🍃️ The five handcrafted leaves of the `snapshot` schema facet.
-pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("🔤️localized-text-and-units/🦀️.rs"), include_str!("🏷️product-identity-and-links/🦀️.rs"), include_str!("🛡️limits-and-code-tables/🦀️.rs"), include_str!("🗂️sheet-registry/🦀️.rs"), include_str!("🧾️record-families/🦀️.rs"), include_str!("🧮️sheet-attributes/🦀️.rs"), include_str!("📚️catalog-model/🦀️.rs"), include_str!("🩺️diagnostics-and-edition-profile/🦀️.rs"), include_str!("🧪️reference-fixture/🦀️.rs")), typescript: semio_s_artifact_norm_vdi3805_model_typescript::LEAF, graphql: semio_s_artifact_norm_vdi3805_model_graphql::LEAF, json_schema: semio_s_artifact_norm_vdi3805_model_json_schema::LEAF, proto: semio_s_artifact_norm_vdi3805_model_proto::LEAF };
+pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: concat!(include_str!("🦀️.rs"), include_str!("0️⃣️stated-zeros/🦀️.rs"), include_str!("🔤️localized-text-and-units/🦀️.rs"), include_str!("🏷️product-identity-and-links/🦀️.rs"), include_str!("🛡️limits-and-code-tables/🦀️.rs"), include_str!("🗂️sheet-registry/🦀️.rs"), include_str!("🧾️record-families/🦀️.rs"), include_str!("🧮️sheet-attributes/🦀️.rs"), include_str!("📚️catalog-model/🦀️.rs"), include_str!("🩺️diagnostics-and-edition-profile/🦀️.rs"), include_str!("🧪️reference-fixture/🦀️.rs")), typescript: semio_s_artifact_norm_vdi3805_model_typescript::LEAF, graphql: semio_s_artifact_norm_vdi3805_model_graphql::LEAF, json_schema: semio_s_artifact_norm_vdi3805_model_json_schema::LEAF, proto: semio_s_artifact_norm_vdi3805_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 📥️ The file formats the vdi3805 inputs are imported from, each through a leaf of the norm exchange contract.
 pub const VDI3805_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
@@ -120,7 +134,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket
 /// 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1) — lives at the ARTIFACT level, not
 /// under the sibling `editor` module, so a viewer file can read it without ever importing through it.
-pub const VDI3805_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm.vdi3805", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
+pub const VDI3805_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-product-data.vdi3805", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const VDI3805_DOCUMENT_SCHEMA: &str = "semio.norm.vdi3805/v1";
 

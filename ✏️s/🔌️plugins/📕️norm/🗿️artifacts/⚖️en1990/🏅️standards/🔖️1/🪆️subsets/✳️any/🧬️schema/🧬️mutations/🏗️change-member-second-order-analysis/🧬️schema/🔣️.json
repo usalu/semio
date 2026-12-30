@@ -35,6 +35,7 @@
     },
     "newSecondOrderAnalysis": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Second-order analysis used (0 = first order, 1 = second order)",

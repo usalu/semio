@@ -1,0 +1,5 @@
+{
+  "mutation": "changePileGroupBlockFactor",
+  "id": "group-G1",
+  "blockBearingFactor": 7.5
+}

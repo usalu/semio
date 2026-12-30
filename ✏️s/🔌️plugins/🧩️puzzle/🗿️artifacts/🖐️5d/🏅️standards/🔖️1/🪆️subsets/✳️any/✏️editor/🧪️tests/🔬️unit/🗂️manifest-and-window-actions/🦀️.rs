@@ -548,3 +548,38 @@ async fn a_motionless_gumball_release_leaves_zero_trace() {
     close_app(&mut app);
 }
 //#endregion 🧰️ Window Actions & Utilities contract
+
+/// 🎯️ Window-owned utilities take precedence in the addressed editor.
+#[test]
+fn gesture_scope_resolver_uses_addressed_utility() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🧪️tests/gesture-scope.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.active_tool_id = row["tool"].as_str().map(str::to_string);
+        for id in ["left", "right"] { view.active_utility_by_window_id.insert(id.into(), row[id].as_str().map(str::to_string)); }
+        let window = row["window"].as_str().unwrap();
+        assert_eq!(crate::editor::puzzle5d::view::puzzle5d_scene_active_utility(Some(&view), Some(window)), row["expected"].as_str().unwrap_or(crate::editor::puzzle5d::entities::PUZZLE5D_DEFAULT_UTILITY));
+        retire_view(view);
+    }
+}
+
+/// 🪟️ Escape clears the addressed utility before the shared Fill tool.
+#[test]
+fn gesture_scope_escape_clears_utility_before_fill() {
+    let mut app = Box::new(app_with_registry());
+    let window = "puzzle5d-abort-owner";
+    let result = dispatch_scoped(&mut app, "engagementAbort", window, true, Some("fill"), Some("brush")).unwrap();
+    assert!(result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id, utility_id } if window_id == window && utility_id.is_empty())));
+    assert!(!result.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. }) || matches!(effect, Effect::DispatchAction { action, .. } if action == semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID)));
+    let scoped = dispatch_scoped(&mut app, "engagementAbort", window, false, Some("fill"), Some("brush")).unwrap();
+    assert!(scoped.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id, utility_id } if window_id == window && utility_id.is_empty())));
+    let next = dispatch_scoped(&mut app, "engagementAbort", window, true, Some("fill"), None).unwrap();
+    assert!(next.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { tool_id } if tool_id.is_empty())));
+    assert!(!next.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { .. })));
+    let collision = dispatch_scoped(&mut app, "engagementAbort", window, true, Some("fill"), Some("fill")).unwrap();
+    assert!(collision.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveUtility { window_id, utility_id } if window_id == window && utility_id.is_empty())));
+    assert!(!collision.requested_effects.iter().any(|effect| matches!(effect, Effect::SetActiveTool { .. })));
+    let repeat = dispatch_scoped(&mut app, "engagementRepeatLast", window, true, Some("fill"), Some("fill")).unwrap();
+    assert!(repeat.requested_effects.is_empty());
+    close_app(&mut app);
+}

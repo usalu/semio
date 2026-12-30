@@ -36,7 +36,7 @@ impl WindowState {
             tree_viewport_rows: None,
         };
         self.active_window_id = Some(app.window_kinds.first().id.clone());
-        docs.session = Some(ActiveSession { plugin_id: plugin_id.to_string(), instance_id, app, view_state });
+        let _ = docs.replace_session(Some(ActiveSession { plugin_id: plugin_id.to_string(), instance_id, app, view_state }));
     }
 }
 

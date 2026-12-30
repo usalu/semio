@@ -1,0 +1,7 @@
+# Draw image metadata oracle
+
+The draw retained-image test compares the admitted asset bytes against `semio_framework_pixels::remove_image_metadata`. Its command work in `✏️editor/🎮️commands/📥️import-image/🧵️admission/🦀️.rs` delegates to `semio_s_artifact_draw_drawing_io::image::DrawingImageAdmissionJob`, with 67,108,864-byte decoded limit, 65,536 chunk limit, plus declared source and pixel limits.
+
+That drawing IO image module and the admission job definition are currently absent locally. The IO root does not declare `image`; signed g1-server, m18 and m21 also report `🚪️io/🖼️image/🦀️.rs` missing (`20261227T043225113Z-95157-y64l2g`, `20261227T043225113Z-95159-uygqt5`, `20261227T043225113Z-95158-jbryfo`). Consequently its precise sanitization and chunk behavior cannot be established from the present tree. The separate pixels ImageDecodeJob decodes PNG/JPEG to pixels and is not established as an encoded-byte sanitizer.
+
+The shared fixture covers four grayscale PNG depths and one baseline grayscale JPEG (`20261227T043436175Z-598-t1r6fc`); it does not specify all metadata or malformed-format behavior. Drawing IO depends on the pixels umbrella, which depends on codecs and raster; a reverse raster-to-draw IO dependency would create a cycle (`20261227T043403161Z-99012-vi1o6o`). A neutral lower-level owner could avoid that cycle, but its compatibility with the missing retained job must be established. No files or builds were changed.

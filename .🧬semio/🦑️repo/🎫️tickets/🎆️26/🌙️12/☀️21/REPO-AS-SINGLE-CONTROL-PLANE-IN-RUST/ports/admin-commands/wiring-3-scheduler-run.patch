@@ -1,0 +1,50 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/🦀️.rs
+@@ -10,6 +10,8 @@
+ #[path = "../🔒️writer/🦀️.rs"]
+ mod writer;
+ 
++#[path = "▶️run/🦀️.rs"]
++mod run;
+ pub use writer::ticket::{run_ticket,run_merged_ticket};
+ pub use snapshot::say as ticket_message;
+ pub use store::directory as ticket_directory;
+@@ -144,6 +146,7 @@
+ 
+ /// 📋️ Runs a snapshot read or an admitted scheduler control command.
+ pub fn try_run(args: &[String]) -> Option<i32> {
++    if let Some(code) = run::try_run(args) { return Some(code); }
+     let command = arguments(args)?;
+     let env = |name: &str| std::env::var(name).ok();
+     let start = version::start_directory(&env).ok()?;
+@@ -235,7 +238,7 @@
+         pub use semio_framework_repo_scheduler_ticket::{Action,Completion,Exit,MergedWorkDone,Notice,PartExit,Position,Progress,Reply,TicketPorts,TicketRequest,WorkDone};
+     }
+     pub use super::{number, policy, store_protocol, text};
+-    pub mod store { pub use super::super::store::{apply,incompatible_writer,load}; }
++    pub mod store { pub use super::super::store::{apply,directory,incompatible_writer,load}; }
+     pub mod writer {
+         use std::{io, path::Path};
+         /// ✏️ Cancels one ticket through the same physical writer as the command.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗓️scheduler/⌨️command/📦️packages/🦀️rust/Cargo.toml
+@@ -13,6 +13,9 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-process-job-limit = { path = "../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🧱️job-limit/📦️packages/🦀️rust" }
++semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
+ semio-framework-agent-sessions = { path = "../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust" }
+ semio-framework-capacity-sampling = { path = "../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📡️sampling/📦️packages/🦀️rust" }
+ semio-framework-physical-lock = { path = "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/📦️packages/🦀️rust" }
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -62,6 +62,7 @@
+     "🧰️framework/🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🧰️tools/📖️registry/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust",
++    "🧰️framework/🔨️modules/🏃️process/🪓️termination/🧱️job-limit/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions/🧪️tests/🧿️companion/📦️packages/🦀️rust",
+     "🧰️framework/🔨️modules/📁️filesystem/🏷️file-claims/📦️packages/🦀️rust",

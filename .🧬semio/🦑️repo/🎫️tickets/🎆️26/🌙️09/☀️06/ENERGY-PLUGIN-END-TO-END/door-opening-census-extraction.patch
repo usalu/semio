@@ -1,0 +1,164 @@
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚪️opening-census/🦀️.rs	
+@@ -0,0 +1,104 @@
++//! 🔎️ A paid census checks each authored opening against the immutable host table.
++use semio_s_artifact_energy_model_snapshot::original::EnergyModelSnapshot;
++use semio_s_artifact_energy_model_native_mutations::{custody, retained, custody_impl};
++use semio_s_artifact_energy_model_native_mutations::custody::{Bound, Cursor};
++use semio_s_artifact_energy_model_native_mutations::retained::{Done, Flight, Reply};
++use semio_s_artifact_energy_model_native_mutations::scalar::{Quote, invalid, scalar, nested, child, add, receipt, bind};
++use semio_framework_value::{RetirementDemand, RetainedAllocationEffect, ValueError, retained_clone::{RetainedCloneRef, RetainedCloneStep}};
++use std::mem::size_of;
++
++/// 🧾️ Only host identity is established; polygon validity requires a separate proof.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum OpeningCensusResult { Complete, Orphan { door: bool, rank: usize }, Ambiguous { door: bool, rank: usize } }
++
++/// 🧭️ Owns one original binding and inspects at most one row per paid turn.
++pub struct OpeningHostCensus {
++    original: Bound,
++    row: usize,
++    scan: usize,
++    host: u32,
++    matches: u8,
++    door: bool,
++    phase: u8,
++    result: Option<OpeningCensusResult>,
++    closing: bool,
++    flight: Flight,
++}
++
++impl OpeningHostCensus {
++    /// 🌱️ Starts an unbound census with no published outcome.
++    pub fn new() -> Self { Self { original: Default::default(), row: 0, scan: 0, host: 0, matches: 0, door: false, phase: 0, result: None, closing: false, flight: Default::default() } }
++    fn checked(&self, source: RetainedCloneRef<'_, EnergyModelSnapshot>) -> Result<(), ValueError> {
++        let bound = source.check_binding(&self.original.0)?;
++        if self.phase != 0 && !bound { return Err(invalid()); }
++        Ok(())
++    }
++    fn scalar_bytes() -> usize { 2 * size_of::<usize>() + size_of::<u32>() + 3 * size_of::<u8>() + size_of::<Option<OpeningCensusResult>>() }
++    /// 📏️ Quotes the source binding and one ranked observation before the row is read.
++    pub fn quote(&self, source: RetainedCloneRef<'_, EnergyModelSnapshot>) -> Result<Quote, ValueError> {
++        if self.closing || self.result.is_some() || !self.flight.idle() { return Err(invalid()); }
++        self.checked(source)?;
++        if self.phase == 0 { return Ok((nested(scalar(source.binding_copy_bytes()), 1)?, source.binding_work_demand(&self.original.0)?.checked_add(1).ok_or_else(invalid)?)); }
++        let geometry = source.get().model.geometry.get();
++        let work = match self.phase {
++            1 if self.door && self.row < geometry.doors.len() => geometry.doors.rank_observation_work_demand(self.row)?,
++            1 if !self.door && self.row < geometry.fenestrations.len() => geometry.fenestrations.rank_observation_work_demand(self.row)?,
++            2 if self.scan < geometry.surfaces.len() => geometry.surfaces.rank_observation_work_demand(self.scan)?,
++            1 | 2 => 1,
++            _ => return Err(invalid()),
++        };
++        let check = RetainedCloneRef::<EnergyModelSnapshot>::check_binding_work(&self.original.0);
++        Ok((scalar(Self::scalar_bytes()), work.checked_add(check).and_then(|v| v.checked_add(6)).ok_or_else(invalid)?))
++    }
++    /// 🪡️ Advances only under the original effect and its quoted grant and work.
++    pub fn advance_reply<'r>(&mut self, source: RetainedCloneRef<'_, EnergyModelSnapshot>, max: u64, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> {
++        if recover { return Err(invalid()); }
++        let quote = Some(self.quote(source));
++        let grant = effect.grant();
++        custody::gated(effect, reply, quote, max, |effect, work| {
++            if self.phase == 0 {
++                let progress = bind(source, &mut self.original, &mut effect.nested(child(grant, 1)), work)?;
++                self.phase = 1;
++                return Ok(RetainedCloneStep::Progress(add(progress, 1)?));
++            }
++            let geometry = source.get().model.geometry.get();
++            if self.phase == 1 {
++                let len = if self.door { geometry.doors.len() } else { geometry.fenestrations.len() };
++                if self.row == len {
++                    if self.door { self.result = Some(OpeningCensusResult::Complete); }
++                    else { self.door = true; self.row = 0; }
++                } else {
++                    self.host = if self.door { geometry.doors.get(self.row).ok_or_else(invalid)?.surface_id.0 } else { geometry.fenestrations.get(self.row).ok_or_else(invalid)?.surface_id.0 };
++                    self.scan = 0; self.matches = 0; self.phase = 2;
++                }
++            } else if self.phase == 2 {
++                if self.scan == geometry.surfaces.len() {
++                    if self.matches == 0 { self.result = Some(OpeningCensusResult::Orphan { door: self.door, rank: self.row }); }
++                    else { self.row = self.row.checked_add(1).ok_or_else(invalid)?; self.phase = 1; }
++                } else {
++                    if geometry.surfaces.get(self.scan).ok_or_else(invalid)?.id.0 == self.host {
++                        self.matches = self.matches.checked_add(1).ok_or_else(invalid)?;
++                        if self.matches > 1 { self.result = Some(OpeningCensusResult::Ambiguous { door: self.door, rank: self.row }); }
++                    }
++                    self.scan = self.scan.checked_add(1).ok_or_else(invalid)?;
++                }
++            } else { return Err(invalid().into()); }
++            Ok(RetainedCloneStep::Progress(receipt(scalar(Self::scalar_bytes()))))
++        })
++    }
++    /// ✅️ Returns a result only after every opening has exactly one host or a refusal was found.
++    pub fn result(&self) -> Option<OpeningCensusResult> { self.result }
++    /// ♻️ Returns the retained original binding through the existing custody chain.
++    pub fn begin_close(&mut self) { self.closing = true; self.mark_close(); }
++    custody_impl!(original);
++}
++impl Cursor for OpeningHostCensus {
++    fn mark(&mut self) { self.begin_close(); }
++    fn finished(&self) -> bool { self.terminal_is_empty() }
++    fn demand(&self, body: usize) -> Result<RetirementDemand, ValueError> { self.close_demand(body) }
++    fn work(&self, body: usize) -> Result<u64, ValueError> { self.close_work_demand(body) }
++    fn birth(&self) -> bool { self.requires_original_birth() }
++    fn control(&self) -> bool { self.requires_original_control() }
++    fn birth_step(&mut self, original: &mut semio_framework_value::OriginalRetirementCloseLoan<'_>, grant: semio_framework_value::RetainedCloneGrant) -> semio_framework_value::OriginalRetirementPoll { self.close_original_birth_step(original, grant) }
++    fn close<'r>(&mut self, original: Option<&mut semio_framework_value::OriginalRetirementCloseLoan<'_>>, body: usize, effect: &mut RetainedAllocationEffect<'_>, reply: Reply<'r>, recover: bool) -> Result<Done<'r>, ValueError> { self.close_reply(original, body, effect, reply, recover) }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚪️opening-census/📦️packages/🦀️rust/Cargo.toml	
+@@ -0,0 +1,20 @@
++[package]
++workspace = "../../../../../../../.."
++name = "semio-s-artifact-energy-model-opening-census"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++
++[package.metadata.semio]
++role = "library"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-value = { workspace = true }
++semio-s-artifact-energy-model-snapshot = { workspace = true }
++semio-s-artifact-energy-model-native-mutations = { workspace = true }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.toml	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/Cargo.toml	
+@@ -3,6 +3,7 @@
+ [workspace]
+ resolver = "2"
+ members = [
++    "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚪️opening-census/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎚️config/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/📦️packages/🦀️rust",
+     "🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📈️results/📦️packages/🦀️rust",
+@@ -718,6 +719,9 @@
+ [workspace.dependencies.semio-s-artifact-energy-model-native-mutations]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/📦️packages/🦀️rust"
+ 
++[workspace.dependencies.semio-s-artifact-energy-model-opening-census]
++path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🚪️opening-census/📦️packages/🦀️rust"
++
+ [workspace.dependencies.semio-s-artifact-energy-model-native-mutations-lifecycle]
+ path = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/📦️packages/🦀️rust"
+ 
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
+@@ -16,6 +16,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-s-artifact-energy-model-opening-census = { workspace = true }
+ semio-framework-job = { workspace = true }
+ semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
+ semio-s-artifact-energy-model-native-mutations-lifecycle = { workspace = true }

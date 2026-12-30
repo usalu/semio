@@ -1,0 +1,26 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://semio.tech/schema/repo/cas/compressed-file.json",
+  "title": "A stored object the file system keeps compressed",
+  "description": "APFS holds the content of a file as compressed pieces and gives every reader the plain bytes and the plain size. The data fork is empty and the flag `UF_COMPRESSED` (0x20) is set. The attribute `com.apple.decmpfs` names the form: magic `0x636d7066`, `type` 12 (LZFSE pieces in the resource fork) as unsigned 32-bit and the plain size as unsigned 64-bit integer, all little-endian. The resource fork begins with one unsigned 32-bit position per piece and one for the end, then the pieces: each is `pieceBytes` of content (the last one the rest) as one LZFSE stream, or the byte `plainMark` and the content when compressing does not shrink it. A file is tried from `minimumBytes` up to `maximumBytes` (positions are 32-bit) and only when its first piece shrinks to `maximumPercent` or less. `batchPieces` pieces travel to a worker thread at once, `inFlightBatches` of one file are on their way at most. `enabled` is the switch of the cache server; every `tellMilliseconds` it says what it stored. Measured on 20 compiled libraries of 823 MB: 10 % of the size is left, 138 to 178 MB per CPU second.",
+  "definitions": {
+    "Policy": {
+      "type": "object",
+      "const": {"version": 1, "enabled": true, "tellMilliseconds": 600000, "pieceBytes": 65536, "minimumBytes": 65536, "maximumBytes": 4000000000, "maximumPercent": 80, "plainMark": 255, "type": 12, "magic": 1668116582, "flag": 32, "attribute": "com.apple.decmpfs", "algorithm": 2049, "batchPieces": 4, "inFlightBatches": 2, "workers": 1, "expectedAfterFiles": 20, "expectedPercent": 150}
+    }
+  },
+  "texts": {
+    "told": {
+      "en": "Stored since the start: {compressed} compressed and {plain} plain files, {content} MB of content on {held} MB of disk",
+      "de": "Seit dem Start abgelegt: {compressed} verdichtete und {plain} unverdichtete Dateien, {content} MB Inhalt auf {held} MB Platte"
+    },
+    "unsupported": {
+      "en": "This store keeps its files plain: the file system of {root} cannot hold compressed ones ({reason})",
+      "de": "Dieser Speicher legt seine Dateien unverdichtet ab: das Dateisystem von {root} kann keine verdichteten halten ({reason})"
+    },
+    "mismatch": {
+      "en": "A compressed file did not read back as it was written and was removed; from now on this process writes plain files",
+      "de": "Eine verdichtete Datei las sich nicht so zurück, wie sie geschrieben wurde, und wurde entfernt; dieser Prozess schreibt ab jetzt unverdichtet"
+    }
+  }
+}

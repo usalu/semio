@@ -1,8 +1,8 @@
 //! 📈️ Diagrams: earth pressure versus depth, CPT and SPT profiles with derived parameters, bearing capacity factors and load-settlement curves, each with its table twin.
 
 use super::checks::catalogue::foundations::{bearing_drained, BearingIn};
-use super::checks::catalogue::walls_and_anchors;
-use super::kit::{entity_ref, loc, tone_of};
+use super::checks::catalogue::{walls_and_anchors, water_unit_weight, En1997Cases};
+use super::kit::{entity_ref, loc, thinned, thinned_note, tone_of};
 use super::mechanics as mech;
 use super::scene::diagram_kit::curves;
 use super::scene::*;
@@ -35,7 +35,6 @@ fn marker(id: String, at: [f64; 2], shape: MarkerShape, tone: Tone, label: Local
 }
 
 const STEPS: usize = 10;
-const SPENCER_SLICES: usize = 60;
 
 fn earth_pressure(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let d = ctx.input.document;
@@ -43,12 +42,12 @@ fn earth_pressure(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
         .iter()
         .filter(|w| w.height > 1e-6 && focus.is_none_or(|f| f == w.id))
         .map(|w| {
-            let hw = mech::total_height(w);
+            let (hw, crest) = (w.height, mech::crest(w));
             let depths: Vec<f64> = (0..=STEPS).map(|i| hw * i as f64 / STEPS as f64).collect();
-            let active: Vec<[f64; 2]> = depths.iter().map(|z| [mech::driving_pressure(w, *z) / 1000.0, w.height - z]).collect();
+            let active: Vec<[f64; 2]> = depths.iter().map(|z| [mech::driving_pressure(w, *z) / 1000.0, crest - z]).collect();
             let toe: Vec<f64> = (0..=STEPS).map(|i| w.embedment * i as f64 / STEPS as f64).collect();
             let passive: Vec<[f64; 2]> = if w.embedment > 1e-6 { toe.iter().map(|z| [-mech::passive_pressure(w, *z) / 1000.0, -z]).collect() } else { Vec::new() };
-            let net: Vec<[f64; 2]> = passive.iter().zip(&toe).map(|(p, z)| [mech::driving_pressure(w, w.height + z) / 1000.0 + p[0], -z]).collect();
+            let net: Vec<[f64; 2]> = passive.iter().zip(&toe).map(|(p, z)| [mech::driving_pressure(w, crest + z) / 1000.0 + p[0], -z]).collect();
             let (ea, lever_a) = mech::driving_resultant(w);
             let (ep, lever_p) = mech::passive_resultant(w);
             let earth_check = ctx.binding(&w.id, &["en1997.9.earthPressure."]).map(|b| b.check_id);
@@ -58,22 +57,22 @@ fn earth_pressure(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                 series.push(polyline("net", "Net pressure", "Resultierender Druck", &net, Tone::Warning, Dash::Dotted));
             }
             series.push(Series::Limit { id: "dredge".into(), label: loc("Dredge level", "Aushubsohle"), axis: AxisRef::Y, value: 0.0, style: stroke(Tone::Neutral, Dash::Dotted) });
-            let mut markers = vec![marker(format!("{}:ea", w.id), [mech::driving_pressure(w, hw - lever_a) / 1000.0, -w.embedment + lever_a], MarkerShape::Triangle, Tone::Error, loc(&format!("Ea = {:.1} kN/m", ea / 1000.0), &format!("Ea = {:.1} kN/m", ea / 1000.0)), earth_check.clone())];
+            let mut markers = vec![marker(format!("{}:ea", w.id), [mech::driving_pressure(w, hw - lever_a) / 1000.0, -w.embedment + lever_a], MarkerShape::Triangle, Tone::Error, loc(&format!("Ea = {:.1} kN/m", ea / 1000.0), &format!("Ea = {} kN/m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", ea / 1000.0)))), earth_check.clone())];
             if ep > 1.0 {
-                markers.push(marker(format!("{}:ep", w.id), [-mech::passive_pressure(w, w.embedment - lever_p) / 1000.0, -w.embedment + lever_p], MarkerShape::Square, Tone::Info, loc(&format!("Ep = {:.1} kN/m", ep / 1000.0), &format!("Ep = {:.1} kN/m", ep / 1000.0)), earth_check.clone()));
+                markers.push(marker(format!("{}:ep", w.id), [-mech::passive_pressure(w, w.embedment - lever_p) / 1000.0, -w.embedment + lever_p], MarkerShape::Square, Tone::Info, loc(&format!("Ep = {:.1} kN/m", ep / 1000.0), &format!("Ep = {} kN/m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", ep / 1000.0)))), earth_check.clone()));
             }
             let elevation: Vec<f64> = active.iter().map(|p| p[1]).collect();
             let table = DataTable {
                 columns: vec![
                     column("Elevation", "Höhe", "m", elevation),
                     column("Driving pressure", "Treibender Druck", "kPa", active.iter().map(|p| p[0]).collect()),
-                    column("Passive resistance", "Erdwiderstand", "kPa", depths.iter().map(|z| -mech::passive_pressure(w, (z - w.height).max(0.0)) / 1000.0).collect()),
+                    column("Passive resistance", "Erdwiderstand", "kPa", depths.iter().map(|z| -mech::passive_pressure(w, (z - crest).max(0.0)) / 1000.0).collect()),
                 ],
             };
             Diagram2d {
                 id: format!("earth-pressure:{}", w.id),
                 title: loc(&format!("Earth pressure on {}", w.id), &format!("Erddruck auf {}", w.id)),
-                description: loc(&format!("Driving pressure K = {:.3} and passive resistance Kp = {:.2} against elevation.", mech::k_driving(w), mech::k_passive(w)), &format!("Treibender Druck K = {:.3} und Erdwiderstand Kp = {:.2} über der Höhe.", mech::k_driving(w), mech::k_passive(w))),
+                description: loc(&format!("Driving pressure K = {:.3} and passive resistance Kp = {:.2} against elevation.", mech::k_driving(w), mech::k_passive(w)), &format!("Treibender Druck K = {} und Erdwiderstand Kp = {} über der Höhe.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", mech::k_driving(w))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mech::k_passive(w))))),
                 axes: vec![axis("Pressure", "Druck", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Elevation", "Höhe", QuantityKind::Length, "m", AxisScale::Linear)],
                 series,
                 markers,
@@ -100,8 +99,8 @@ fn profile(ctx: &Ctx, id: &str, en: &str, de: &str, qen: &str, qde: &str, quanti
         .iter()
         .map(|l| {
             let mid = -(l.depth_top + l.depth_bottom) / 2.0;
-            let text = format!("{}: phi' {:.0} deg, E_oed {:.0} MPa", l.id, l.phi_prime_deg, l.oedometric_modulus / 1e6);
-            marker(format!("{}:derived", l.id), [value(l), mid], MarkerShape::Diamond, tone_of(&ctx.binding(&l.id, &[])), loc(&text, &text), ctx.binding(&l.id, &[]).map(|b| b.check_id))
+            let text = |degrees: &str| format!("{}: phi' {:.0} {degrees}, E_oed {:.0} MPa", l.id, l.phi_prime_deg, l.oedometric_modulus / 1e6);
+            marker(format!("{}:derived", l.id), [value(l), mid], MarkerShape::Diamond, tone_of(&ctx.binding(&l.id, &[])), loc(&text("deg"), &text("Grad")), ctx.binding(&l.id, &[]).map(|b| b.check_id))
         })
         .collect();
     let table = DataTable {
@@ -130,6 +129,9 @@ fn profile(ctx: &Ctx, id: &str, en: &str, de: &str, qen: &str, qde: &str, quanti
 /// 🧱️ One soil profile diagram of the investigation points over the elevation: a polyline per point, the layer interfaces, the investigation depth and the depth z_a required below the deepest footing; recomputed from the document, so it follows every edit of a reading, a layer or a basis.
 fn ground_profile(ctx: &Ctx, id: &str, en: &str, de: &str, unit: &str, quantity: QuantityKind, curves: Vec<(String, Vec<[f64; 2]>)>, characteristic: Vec<(String, Vec<[f64; 2]>, Dash)>) -> Diagram2d {
     let d = ctx.input.document;
+    let entered: usize = curves.iter().map(|(_, raw)| raw.len()).sum();
+    let curves: Vec<(String, Vec<[f64; 2]>)> = curves.into_iter().map(|(name, raw)| (name, thinned(&raw, |p| p[0]))).collect();
+    let note = thinned_note(curves.iter().map(|(_, raw)| raw.len()).sum(), entered);
     let mut series: Vec<Series> = curves.iter().enumerate().map(|(k, (name, raw))| polyline(name, name, name, raw, if k % 2 == 0 { Tone::Info } else { Tone::Neutral }, Dash::Solid)).collect();
     series.extend(characteristic.iter().map(|(name, raw, dash)| polyline(name, name, name, raw, Tone::Warning, *dash)));
     for l in &d.layers {
@@ -137,14 +139,14 @@ fn ground_profile(ctx: &Ctx, id: &str, en: &str, de: &str, unit: &str, quantity:
     }
     let reached = super::checks::ground_derivation::reached_depth(d);
     series.push(Series::Limit { id: "investigation".into(), label: loc("Investigation depth", "Erkundungstiefe"), axis: AxisRef::Y, value: -reached, style: stroke(Tone::Warning, Dash::Dotted) });
-    let required = d.footings.iter().map(|f| super::checks::part_2::min_investigation_depth_for_gk(f.width.max(f.length), d.geotechnical_category)).fold(0.0, f64::max);
+    let required = d.footings.iter().map(|f| super::checks::part_2::min_investigation_depth_for_gk(f.width.min(f.length), d.geotechnical_category)).fold(0.0, f64::max);
     if required > 0.0 {
         series.push(Series::Limit { id: "required".into(), label: loc("Required investigation depth z_a", "Erforderliche Aufschlusstiefe z_a"), axis: AxisRef::Y, value: -required, style: stroke(if reached >= required { Tone::Info } else { Tone::Error }, Dash::Dashed) });
     }
     let flat: Vec<[f64; 2]> = curves.iter().flat_map(|(_, raw)| raw.iter().copied()).collect();
     Diagram2d {
         id: id.into(),
-        title: loc(en, de),
+        title: loc(&format!("{en}{}", note.0), &format!("{de}{}", note.1)),
         description: loc(&format!("{en} of every investigation point against the elevation with the layer interfaces, the reached and the required investigation depth and the characteristic value of each layer (dashed)."), &format!("{de} jedes Erkundungspunktes über der Höhe mit den Schichtgrenzen, der erreichten und der erforderlichen Aufschlusstiefe und dem charakteristischen Wert je Schicht (gestrichelt).")),
         axes: vec![axis(en, de, quantity, unit, AxisScale::Linear), axis("Elevation", "Höhe", QuantityKind::Length, "m", AxisScale::Linear)],
         series,
@@ -167,7 +169,7 @@ fn ground_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let mut out = Vec::new();
     let qc: Vec<(String, Vec<[f64; 2]>)> = of_kind(super::model::InvestigationKind::Cpt).map(|i| (i.id.clone(), i.readings.iter().map(|r| [r.measurement / 1e6, -r.depth]).collect())).filter(|(_, raw): &(String, Vec<[f64; 2]>)| raw.len() >= 2).collect();
     if !qc.is_empty() {
-        out.push(ground_profile(ctx, "ground-profile:qc", "Cone resistance q_c profile", "Spitzendruck-q_c-Profil", "MPa", QuantityKind::Stress, qc, Vec::new()));
+        out.push(ground_profile(ctx, "ground-profile:qc", "Cone resistance q_c", "Spitzendruck q_c", "MPa", QuantityKind::Stress, qc, Vec::new()));
     }
     let mut n: Vec<(String, Vec<[f64; 2]>)> = Vec::new();
     for i in of_kind(super::model::InvestigationKind::Spt) {
@@ -176,7 +178,7 @@ fn ground_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     }
     n.retain(|(_, raw)| raw.len() >= 2);
     if !n.is_empty() {
-        out.push(ground_profile(ctx, "ground-profile:n", "SPT blow count N profile", "Rammsondierung-N-Profil", "1", QuantityKind::Dimensionless, n, Vec::new()));
+        out.push(ground_profile(ctx, "ground-profile:n", "SPT blow count N", "Schlagzahl N (SPT)", "1", QuantityKind::Dimensionless, n, Vec::new()));
     }
     let cu: Vec<(String, Vec<[f64; 2]>)> = of_kind(super::model::InvestigationKind::Cpt).map(|i| (i.id.clone(), gd::cu_profile(d, i).iter().map(|p| [p.1 / 1000.0, -p.0]).collect())).filter(|(_, raw): &(String, Vec<[f64; 2]>)| raw.len() >= 2).collect();
     if !cu.is_empty() {
@@ -187,7 +189,7 @@ fn ground_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             .filter(|l| wanted(l))
             .filter_map(|l| gd::derive_layer(d, l, super::model::CharacteristicParameter::UndrainedStrength).map(|x| (format!("{} c_u,k", l.id), vec![[x.characteristic / 1000.0, -l.depth_top], [x.characteristic / 1000.0, -l.depth_bottom]], if x.method == gd::Method::Statistical { Dash::Dashed } else { Dash::Dotted })))
             .collect();
-        out.push(ground_profile(ctx, "ground-profile:cu", "Undrained shear strength c_u profile", "Undränierte-Scherfestigkeit-c_u-Profil", "kPa", QuantityKind::Stress, cu, characteristic));
+        out.push(ground_profile(ctx, "ground-profile:cu", "Undrained shear strength c_u", "Undränierte Scherfestigkeit c_u", "kPa", QuantityKind::Stress, cu, characteristic));
     }
     out
 }
@@ -203,10 +205,10 @@ fn factors(ctx: &Ctx) -> Diagram2d {
     let [nq, nc, ng] = bearing_factor_curves();
     let mut markers = Vec::new();
     for f in &d.footings {
-        let phi = mech::layer_at(&d.layers, f.embedment).map_or(30.0, |l| l.phi_prime_deg).clamp(1.0, 45.0);
+        let phi = super::checks::layer_below(&d.layers, f.embedment).map_or(30.0, |l| l.phi_prime_deg).clamp(1.0, 45.0);
         let n = mech::bearing_factors(phi);
         for (tag, name, value) in [("nq", "Nq", n[0]), ("nc", "Nc", n[1]), ("ng", "Ngamma", n[2])] {
-            markers.push(marker(format!("{}:{tag}", f.id), [phi, value], MarkerShape::Circle, tone_of(&ctx.binding(&f.id, &["en1997.6.5.bearing"])), loc(&format!("{} {name} = {value:.1} at phi' {phi:.1} deg", f.id), &format!("{} {name} = {value:.1} bei phi' {phi:.1} Grad", f.id)), ctx.binding(&f.id, &["en1997.6.5.bearing"]).map(|b| b.check_id)));
+            markers.push(marker(format!("{}:{tag}", f.id), [phi, value], MarkerShape::Circle, tone_of(&ctx.binding(&f.id, &["en1997.6.5.bearing"])), loc(&format!("{} {name} = {value:.1} at phi' {phi:.1} deg", f.id), &format!("{} {name} = {} bei phi' {} Grad", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{value:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{phi:.1}")))), ctx.binding(&f.id, &["en1997.6.5.bearing"]).map(|b| b.check_id)));
         }
     }
     let table = DataTable { columns: vec![column("Friction angle", "Reibungswinkel", "°", nq.iter().map(|p| p[0]).collect()), column("Nq", "Nq", "1", nq.iter().map(|p| p[1]).collect()), column("Nc", "Nc", "1", nc.iter().map(|p| p[1]).collect()), column("Ngamma", "Ngamma", "1", ng.iter().map(|p| p[1]).collect())] };
@@ -224,31 +226,50 @@ fn factors(ctx: &Ctx) -> Diagram2d {
     }
 }
 
+/// 🧱️ The bearing resistance [Pa] of a footing under its governing load case, or why it has none, in words that name the input.
+pub fn bearing_limit(d: &En1997Snapshot, f: &super::model::SpreadFoundation, actions: &mech::Actions) -> Result<f64, LocalizedCopy> {
+    let layer = super::checks::layer_below(&d.layers, f.embedment).ok_or_else(|| loc("No soil layer is entered.", "Es ist keine Bodenschicht eingegeben."))?;
+    let gamma_below = if d.groundwater_level < f.embedment { layer.gamma_prime } else { layer.gamma };
+    let input = BearingIn { b: f.width, l: f.length, d: f.embedment, alpha_deg: f.base_inclination_deg, v: actions.v.max(1.0), hb: actions.h.abs(), hl: 0.0, e_b: mech::ecc(actions), e_l: 0.0, phi_deg: layer.phi_prime_deg, c: layer.cohesion_effective, gamma_below, q_over: super::checks::mean_unit_weight_above(&d.layers, d.groundwater_level, f.embedment) * f.embedment, include_depth: false };
+    let resistance = bearing_drained(&input).map_err(|refusal| {
+        let reason = refusal.copy::<En1997Cases>("GEO-F01");
+        loc(&reason.en, &reason.de)
+    })?.r_over_a;
+    if resistance.is_finite() && resistance > 0.0 {
+        Ok(resistance)
+    } else {
+        Err(loc(&format!("Its value is not above 0; check the loads of {} and the soil layer {}.", f.id, layer.id), &format!("Der Wert liegt nicht über 0; zu prüfen: die Lasten von {} und die Bodenschicht {}.", f.id, layer.id)))
+    }
+}
+
 fn load_settlement(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let d = ctx.input.document;
     d.footings
         .iter()
         .filter(|f| f.width > 1e-6 && f.length > 1e-6 && focus.is_none_or(|x| x == f.id))
         .map(|f| {
-            let actions = mech::governing_case(f).map(mech::actions).unwrap_or(mech::Actions { v: 0.0, h: 0.0, m: 0.0 });
-            let q_work = mech::base_pressure(f, &actions);
-            let layer = mech::layer_at(&d.layers, f.embedment);
-            let gamma_over = layer.map_or(0.0, |l| l.gamma);
-            let q_resist = layer
-                .and_then(|l| {
-                    let wet = d.groundwater_level < f.embedment;
-                    let input = BearingIn { b: f.width, l: f.length, d: f.embedment, alpha_deg: f.base_inclination_deg, v: actions.v.max(1.0), hb: actions.h.abs(), hl: 0.0, e_b: mech::ecc(&actions), e_l: 0.0, phi_deg: l.phi_prime_deg, c: l.cohesion_effective, gamma_below: if wet { l.gamma_prime } else { l.gamma }, q_over: gamma_over * f.embedment, include_depth: false };
-                    bearing_drained(&input).ok().map(|o| o.r_over_a)
-                })
-                .filter(|q| q.is_finite() && *q > 0.0);
-            let top = q_resist.map_or(2.0 * q_work, |q| q.min(4.0 * q_work.max(1.0)));
-            let net = |q: f64| (q - gamma_over * f.embedment).max(0.0);
-            let unit = if q_work > 1e-9 { mech::settlement_at(f, &d.layers, net(q_work), 0.0, 0.0) / net(q_work).max(1e-9) } else { 0.0 };
-            let curve: Vec<[f64; 2]> = curves::sample(|q| unit * net(q) * 1000.0, 0.0, top.max(1.0), 20).iter().map(|p| [p[0] / 1000.0, p[1]]).collect();
-            let s_work = unit * net(q_work) * 1000.0;
+            let actions = mech::governing_case(f, d.annex).map(|case| mech::actions(case, d.annex)).unwrap_or(mech::Actions { v: 0.0, h: 0.0, m: 0.0 });
+            let q_work = mech::service_pressure(f, d.annex);
+            let q_resist = bearing_limit(d, f, &actions);
+            let top = q_resist.as_ref().ok().map_or(2.0 * q_work, |q| q.min(4.0 * q_work.max(1.0)));
+            let added = super::checks::settlement_from_neighbours(d, f).0;
+            let settled = |q: f64| (super::checks::part_1::settlement_oedometric_with_gwl(&d.layers, f.width, f.length, f.embedment, q, d.groundwater_level).0 + added) * 1000.0;
+            let curve: Vec<[f64; 2]> = curves::sample(settled, 0.0, top.max(1.0), 20).iter().map(|p| [p[0] / 1000.0, p[1]]).collect();
+            let s_work = settled(q_work);
             let mut series = vec![polyline("curve", "Settlement under base pressure", "Setzung unter Sohldruck", &curve, Tone::Info, Dash::Solid)];
             series.push(Series::Limit { id: "limit".into(), label: loc("Settlement limit", "Setzungsgrenze"), axis: AxisRef::Y, value: f.settlement_limit * 1000.0, style: stroke(Tone::Error, Dash::Dashed) });
-            if let Some(q) = q_resist {
+            let mut description = loc("Oedometric settlement against base pressure with the working point and the settlement limit.", "Oedometrische Setzung über dem Sohldruck mit Arbeitspunkt und Setzungsgrenze.");
+            if added > 0.0 {
+                description.en += &format!(" The curve starts at the {:.1} mm that the neighbouring footings add.", added * 1000.0);
+                description.de += &format!(" Die Kurve beginnt bei den {} mm, die aus den Nachbarfundamenten hinzukommen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", added * 1000.0)));
+            }
+            if let Err(reason) = &q_resist {
+                description.en += &format!(" The bearing resistance is not drawn. {}", reason.en);
+                description.de += &format!(" Der Grundbruchwiderstand ist nicht eingezeichnet. {}", reason.de);
+            }
+            if let Ok(q) = q_resist {
+                description.en += " The dotted line is the bearing resistance.";
+                description.de += " Die gepunktete Linie ist der Grundbruchwiderstand.";
                 series.push(Series::Limit { id: "resistance".into(), label: loc("Bearing resistance", "Grundbruchwiderstand"), axis: AxisRef::X, value: q / 1000.0, style: stroke(Tone::Warning, Dash::Dotted) });
             }
             let status = ctx.binding(&f.id, &["en1997.6.6"]);
@@ -256,10 +277,10 @@ fn load_settlement(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             Diagram2d {
                 id: format!("load-settlement:{}", f.id),
                 title: loc(&format!("Load-settlement of {}", f.id), &format!("Last-Setzung von {}", f.id)),
-                description: loc("Oedometric settlement against base pressure with the working point, the settlement limit and the bearing resistance.", "Oedometrische Setzung über dem Sohldruck mit Arbeitspunkt, Setzungsgrenze und Grundbruchwiderstand."),
+                description,
                 axes: vec![axis("Base pressure", "Sohldruck", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Settlement", "Setzung", QuantityKind::Length, "mm", AxisScale::Linear)],
                 series,
-                markers: vec![marker(format!("{}:work", f.id), [q_work / 1000.0, s_work], MarkerShape::Circle, tone_of(&status), loc(&format!("Working point {:.0} kPa, {:.1} mm", q_work / 1000.0, s_work), &format!("Arbeitspunkt {:.0} kPa, {:.1} mm", q_work / 1000.0, s_work)), status.as_ref().map(|s| s.check_id.clone()))],
+                markers: vec![marker(format!("{}:work", f.id), [q_work / 1000.0, s_work], MarkerShape::Circle, tone_of(&status), loc(&format!("Working point {:.0} kPa, {:.1} mm", q_work / 1000.0, s_work), &format!("Arbeitspunkt {:.0} kPa, {} mm", q_work / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", s_work)))), status.as_ref().map(|s| s.check_id.clone()))],
                 annotations: Vec::new(),
                 focus: Some(entity_ref(EntityKind::Solid, &f.id, "footings")),
                 legend: true,
@@ -286,12 +307,12 @@ fn embedded_pressure(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             }
             series.push(Series::Limit { id: "dredge".into(), label: loc("Dredge level", "Aushubsohle"), axis: AxisRef::Y, value: 0.0, style: stroke(Tone::Neutral, Dash::Dotted) });
             let status = ctx.binding(&w.id, &[]);
-            let markers = vec![marker(format!("{}:toe", w.id), [0.0, -w.embedment], MarkerShape::Square, tone_of(&status), loc(&format!("Toe, t = {:.2} m", w.embedment), &format!("Fußpunkt, t = {:.2} m", w.embedment)), status.as_ref().map(|s| s.check_id.clone()))];
+            let markers = vec![marker(format!("{}:toe", w.id), [0.0, -w.embedment], MarkerShape::Square, tone_of(&status), loc(&format!("Toe, t = {:.2} m", w.embedment), &format!("Fußpunkt, t = {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.embedment)))), status.as_ref().map(|s| s.check_id.clone()))];
             let table = DataTable { columns: vec![column("Elevation", "Höhe", "m", active.iter().map(|p| p[1]).collect()), column("Active pressure", "Aktiver Druck", "kPa", active.iter().map(|p| p[0]).collect())] };
             Diagram2d {
                 id: format!("embedded-pressure:{}", w.id),
                 title: loc(&format!("Earth pressure on {}", w.id), &format!("Erddruck auf {}", w.id)),
-                description: loc(&format!("Characteristic active K_ah = {kah:.3} and passive K_ph = {kph:.2} pressure against elevation."), &format!("Charakteristischer aktiver (K_ah = {kah:.3}) und passiver (K_ph = {kph:.2}) Druck über der Höhe.")),
+                description: loc(&format!("Characteristic active K_ah = {kah:.3} and passive K_ph = {kph:.2} pressure of dry ground against elevation; the check of the wall adds the groundwater."), &format!("Charakteristischer aktiver (K_ah = {}) und passiver (K_ph = {}) Druck in trockenem Boden über der Höhe; der Nachweis der Wand rechnet das Grundwasser hinzu.", semio_s_plugin_norm_compliance::german_number(format_args!("{kah:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{kph:.2}")))),
                 axes: vec![axis("Pressure", "Druck", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Elevation", "Höhe", QuantityKind::Length, "m", AxisScale::Linear)],
                 series,
                 markers,
@@ -304,15 +325,15 @@ fn embedded_pressure(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
         .collect()
 }
 
-/// 💧 Exit gradient along the excavation surface behind the toe of an embedded wall, i(x) = ΔH/(π·√(x² + d²)), against the critical gradient γ′/γw.
+/// 💧 Exit gradient along the excavation surface behind the toe of an embedded wall, i(x) = ΔH/(π·√(x² + d²)), against the critical gradient γ′/γw of the lightest layer between the excavation and the toe.
 fn seepage_gradient(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let d = ctx.input.document;
     d.embedded_walls
         .iter()
         .filter(|w| w.embedment > 1e-6 && w.retained_height - d.groundwater_level > 1e-6 && focus.is_none_or(|f| f == w.id))
         .filter_map(|w| {
-            let layer = mech::layer_at(&d.layers, w.retained_height + 0.5 * w.embedment)?;
-            let (head, critical) = (w.retained_height - d.groundwater_level, layer.gamma_prime / mech::GAMMA_W);
+            let layer = super::checks::lightest_layer(&d.layers, w.retained_height, w.retained_height + w.embedment)?;
+            let (head, critical) = (w.retained_height - d.groundwater_level, layer.gamma_prime / water_unit_weight(d.annex));
             let reach = 3.0 * w.embedment;
             let xs: Vec<f64> = (0..=STEPS).map(|i| reach * i as f64 / STEPS as f64).collect();
             let gradient: Vec<f64> = xs.iter().map(|x| super::checks::catalogue::hydraulics::exit_gradient_sheet_pile(head, w.embedment, *x)).collect();
@@ -326,7 +347,7 @@ fn seepage_gradient(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             Some(Diagram2d {
                 id: format!("seepage-gradient:{}", w.id),
                 title: loc(&format!("Exit gradient at {}", w.id), &format!("Austrittsgefälle an {}", w.id)),
-                description: loc(&format!("Head difference {head:.2} m over embedment {:.2} m: i(0) = {:.3} against i_crit = {critical:.3}.", w.embedment, gradient[0]), &format!("Potentialdifferenz {head:.2} m bei Einbindetiefe {:.2} m: i(0) = {:.3} gegen i_krit = {critical:.3}.", w.embedment, gradient[0])),
+                description: loc(&format!("Head difference {head:.2} m over embedment {:.2} m: i(0) = {:.3} against i_crit = {critical:.3}.", w.embedment, gradient[0]), &format!("Potentialdifferenz {} m bei Einbindetiefe {} m: i(0) = {} gegen i_krit = {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{head:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.embedment)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", gradient[0])), semio_s_plugin_norm_compliance::german_number(format_args!("{critical:.3}")))),
                 axes: vec![axis("Distance", "Abstand", QuantityKind::Length, "m", AxisScale::Linear), axis("Gradient", "Gefälle", QuantityKind::Dimensionless, "1", AxisScale::Linear)],
                 series,
                 markers: Vec::new(),
@@ -348,17 +369,17 @@ fn pore_pressure_profile(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
         .map(|w| {
             let depth = ctx.layout.depth.max(w.piezometric_depth + 1.0);
             let zs: Vec<f64> = (0..=STEPS).map(|i| depth * i as f64 / STEPS as f64).collect();
-            let pressure: Vec<f64> = zs.iter().map(|z| mech::GAMMA_W * (z - w.piezometric_depth).max(0.0) / 1000.0).collect();
-            let raw: Vec<[f64; 2]> = zs.iter().zip(&pressure).map(|(z, u)| [*u, *z]).collect();
+            let pressure: Vec<f64> = zs.iter().map(|z| water_unit_weight(d.annex) * (z - w.piezometric_depth).max(0.0) / 1000.0).collect();
+            let raw: Vec<[f64; 2]> = zs.iter().zip(&pressure).map(|(z, u)| [*u, -*z]).collect();
             let status = ctx.binding(&w.id, &[]);
             let table = DataTable { columns: vec![column("Depth", "Tiefe", "m", zs), column("Pore pressure", "Porenwasserdruck", "kPa", pressure)] };
             Diagram2d {
                 id: format!("pore-pressure:{}", w.id),
                 title: loc(&format!("Pore pressure of {}", w.id), &format!("Porenwasserdruck von {}", w.id)),
-                description: loc(&format!("Hydrostatic pore pressure below the piezometric level at {:.2} m depth in layer {}.", w.piezometric_depth, w.layer_id), &format!("Hydrostatischer Porenwasserdruck unter dem Standrohrspiegel bei {:.2} m Tiefe in Schicht {}.", w.piezometric_depth, w.layer_id)),
-                axes: vec![axis("Pore pressure", "Porenwasserdruck", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Depth", "Tiefe", QuantityKind::Length, "m", AxisScale::Linear)],
+                description: loc(&format!("Hydrostatic pore pressure below the piezometric level at {:.2} m depth in layer {}.", w.piezometric_depth, w.layer_id), &format!("Hydrostatischer Porenwasserdruck unter dem Standrohrspiegel bei {} m Tiefe in Schicht {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.piezometric_depth)), w.layer_id)),
+                axes: vec![axis("Pore pressure", "Porenwasserdruck", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Elevation", "Höhe", QuantityKind::Length, "m", AxisScale::Linear)],
                 series: vec![polyline("pore-pressure", "Pore pressure u", "Porenwasserdruck u", &raw, tone_of(&status), Dash::Solid)],
-                markers: vec![marker(format!("{}:level", w.id), [0.0, w.piezometric_depth], MarkerShape::Triangle, tone_of(&status), loc(&format!("Piezometric level {:.2} m", w.piezometric_depth), &format!("Standrohrspiegel {:.2} m", w.piezometric_depth)), status.as_ref().map(|s| s.check_id.clone()))],
+                markers: vec![marker(format!("{}:level", w.id), [0.0, -w.piezometric_depth], MarkerShape::Triangle, tone_of(&status), loc(&format!("Piezometric level {:.2} m", w.piezometric_depth), &format!("Standrohrspiegel {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", w.piezometric_depth)))), status.as_ref().map(|s| s.check_id.clone()))],
                 annotations: Vec::new(),
                 focus: Some(entity_ref(EntityKind::Surface, &w.id, "layerWaters")),
                 legend: true,
@@ -381,21 +402,22 @@ fn settlement_trough(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let lo = footings.iter().map(|f| origin(f).x - reach(f)).fold(f64::MAX, f64::min);
     let hi = footings.iter().map(|f| origin(f).x + reach(f)).fold(f64::MIN, f64::max);
     let xs: Vec<f64> = (0..=4 * STEPS).map(|i| lo + (hi - lo) * i as f64 / (4 * STEPS) as f64).collect();
-    let depth = |x: f64| -> f64 { footings.iter().map(|f| super::settlement::settlement_of(ctx, f, x, y)).sum() };
+    let troughs: Vec<_> = footings.iter().map(|f| super::settlement::Trough::of(ctx, f)).collect();
+    let depth = |x: f64| -> f64 { troughs.iter().map(|trough| trough.at(x, y)).sum() };
     let raw: Vec<[f64; 2]> = xs.iter().map(|x| [*x, -depth(*x) * 1000.0]).collect();
     let markers = footings
         .iter()
         .map(|f| {
             let o = origin(f);
             let s = depth(o.x) * 1000.0;
-            marker(format!("{}:trough", f.id), [o.x, -s], MarkerShape::Triangle, tone_of(&ctx.binding(&f.id, &["en1997.6.6"])), loc(&format!("{}: s = {s:.1} mm", f.id), &format!("{}: s = {s:.1} mm", f.id)), ctx.binding(&f.id, &["en1997.6.6"]).map(|b| b.check_id))
+            marker(format!("{}:trough", f.id), [o.x, -s], MarkerShape::Triangle, tone_of(&ctx.binding(&f.id, &["en1997.6.6"])), loc(&format!("{}: s = {s:.1} mm", f.id), &format!("{}: s = {} mm", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{s:.1}")))), ctx.binding(&f.id, &["en1997.6.6"]).map(|b| b.check_id))
         })
         .collect();
     let table = DataTable { columns: vec![column("Position x", "Lage x", "m", xs), column("Settlement (downwards negative)", "Setzung (nach unten negativ)", "mm", raw.iter().map(|p| p[1]).collect())] };
     vec![Diagram2d {
         id: "settlement:trough".into(),
         title: loc("Settlement trough", "Setzungsmulde"),
-        description: loc(&format!("Superposed settlement along y = {y:.1} m for {} footings; the slope between two footing marks is their angular distortion.", footings.len()), &format!("Überlagerte Setzung entlang y = {y:.1} m für {} Fundamente; die Neigung zwischen zwei Fundamentmarken ist ihre Winkelverdrehung.", footings.len())),
+        description: loc(&format!("Superposed settlement along y = {y:.1} m for {} footings; the slope between two footing marks is their angular distortion.", footings.len()), &format!("Überlagerte Setzung entlang y = {} m für {} Fundamente; die Neigung zwischen zwei Fundamentmarken ist ihre Winkelverdrehung.", semio_s_plugin_norm_compliance::german_number(format_args!("{y:.1}")), footings.len())),
         axes: vec![axis("Position", "Lage", QuantityKind::Length, "m", AxisScale::Linear), axis("Settlement", "Setzung", QuantityKind::Length, "mm", AxisScale::Linear)],
         series: vec![polyline("trough", "Settlement", "Setzung", &raw, Tone::Info, Dash::Solid)],
         markers,
@@ -410,6 +432,7 @@ fn settlement_trough(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
 fn settlement_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
     let d = ctx.input.document;
     let footings: Vec<_> = d.footings.iter().filter(|f| f.width > 1e-6 && f.length > 1e-6).collect();
+    let troughs: Vec<_> = footings.iter().map(|f| super::settlement::Trough::of(ctx, f)).collect();
     footings
         .iter()
         .filter(|f| focus.is_none_or(|x| x == f.id))
@@ -420,7 +443,7 @@ fn settlement_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             let at = |t: f64| (pose.origin.x + t * cos, pose.origin.y + t * sin);
             let total = |t: f64, elastic: bool| -> f64 {
                 let (x, y) = at(t);
-                footings.iter().map(|g| if elastic { super::settlement::elastic_settlement_of(ctx, g, x, y) } else { super::settlement::settlement_of(ctx, g, x, y) }).sum::<f64>() * 1000.0
+                (if elastic { footings.iter().map(|g| super::settlement::elastic_settlement_of(ctx, g, x, y)).sum::<f64>() } else { troughs.iter().map(|trough| trough.at(x, y)).sum::<f64>() }) * 1000.0
             };
             let elastic: Vec<[f64; 2]> = along.iter().map(|t| [*t, -total(*t, true)]).collect();
             let oedometric: Vec<[f64; 2]> = along.iter().map(|t| [*t, -total(*t, false)]).collect();
@@ -430,7 +453,7 @@ fn settlement_profiles(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             let markers = vec![
                 marker(format!("{}:edge-left", f.id), [-f.width / 2.0, -total(-f.width / 2.0, true)], MarkerShape::Diamond, Tone::Neutral, loc("Footing edge", "Fundamentkante"), None),
                 marker(format!("{}:edge-right", f.id), [f.width / 2.0, -total(f.width / 2.0, true)], MarkerShape::Diamond, Tone::Neutral, loc("Footing edge", "Fundamentkante"), None),
-                marker(format!("{}:centre", f.id), [0.0, -centre], MarkerShape::Triangle, tone, loc(&format!("{}: s,el = {centre:.1} mm", f.id), &format!("{}: s,el = {centre:.1} mm", f.id)), status.as_ref().map(|s| s.check_id.clone())),
+                marker(format!("{}:centre", f.id), [0.0, -centre], MarkerShape::Triangle, tone, loc(&format!("{}: s,el = {centre:.1} mm", f.id), &format!("{}: s,el = {} mm", f.id, semio_s_plugin_norm_compliance::german_number(format_args!("{centre:.1}")))), status.as_ref().map(|s| s.check_id.clone())),
             ];
             let mut series = vec![polyline("elastic", "Elastic settlement", "Elastische Setzung", &elastic, Tone::Info, Dash::Solid), polyline("oedometric", "Oedometric settlement", "Ödometrische Setzung", &oedometric, Tone::Warning, Dash::Dashed)];
             if f.settlement_limit > 0.0 {
@@ -490,7 +513,7 @@ fn lab_envelopes(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
             Diagram2d {
                 id: format!("lab-envelope:{}", t.id),
                 title: loc(&format!("Strength envelope of {}", t.id), &format!("Festigkeitseinhüllende von {}", t.id)),
-                description: loc(&format!("Regression through {} points: phi' = {phi:.1} deg, c' = {a:.1} kPa; dashed: the parameters of layer {}.", xs.len(), t.layer_id), &format!("Regression durch {} Punkte: phi' = {phi:.1} Grad, c' = {a:.1} kPa; gestrichelt: Parameter der Schicht {}.", xs.len(), t.layer_id)),
+                description: loc(&format!("Regression through {} points: phi' = {phi:.1} deg, c' = {a:.1} kPa; dashed: the parameters of layer {}.", xs.len(), t.layer_id), &format!("Regression durch {} Punkte: phi' = {} Grad, c' = {} kPa; gestrichelt: Parameter der Schicht {}.", xs.len(), semio_s_plugin_norm_compliance::german_number(format_args!("{phi:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a:.1}")), t.layer_id)),
                 axes: vec![axis("Normal stress", "Normalspannung", QuantityKind::Pressure, "kPa", AxisScale::Linear), axis("Shear strength", "Scherfestigkeit", QuantityKind::Pressure, "kPa", AxisScale::Linear)],
                 series,
                 markers: Vec::new(),
@@ -528,10 +551,10 @@ fn pile_load_settlement(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                 settle(n).map(|s| [n / 1000.0, s])
             }).collect();
             (curve.len() >= 2).then(|| {
-                let working = (p.compression_permanent + p.compression_variable) / f64::from(p.count.max(1));
+                let working = (p.compression_permanent + super::checks::pile_variable(p, d.annex, |a| a.compression)) / f64::from(p.count.max(1));
                 let s_work = settle(working);
                 let status = ctx.binding(&p.id, &["en1997.pile-09"]);
-                let markers = s_work.map(|s| marker(format!("{}:work", p.id), [working / 1000.0, s], MarkerShape::Circle, tone_of(&status), loc(&format!("Working load {:.0} kN, {s:.1} mm", working / 1000.0), &format!("Arbeitslast {:.0} kN, {s:.1} mm", working / 1000.0)), status.as_ref().map(|s| s.check_id.clone()))).into_iter().collect();
+                let markers = s_work.map(|s| marker(format!("{}:work", p.id), [working / 1000.0, s], MarkerShape::Circle, tone_of(&status), loc(&format!("Working load {:.0} kN, {s:.1} mm", working / 1000.0), &format!("Arbeitslast {:.0} kN, {} mm", working / 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{s:.1}")))), status.as_ref().map(|s| s.check_id.clone()))).into_iter().collect();
                 Diagram2d {
                     id: format!("pile-load-settlement:{}", p.id),
                     title: loc(&format!("Load-settlement of pile {}", p.id), &format!("Last-Setzung von Pfahl {}", p.id)),
@@ -562,8 +585,8 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
         .flat_map(|s| {
             let Some((circle0, tan_phi, c)) = super::slopes::proto(d, s) else { return Vec::new() };
             let Some((circle, _)) = super::slopes::current_circle(s, &circle0, tan_phi, c) else { return Vec::new() };
-            let Some(analysis) = slope_checks::bishop_forces(&circle, tan_phi, c, mech::SLICES) else { return Vec::new() };
-            let status = ctx.binding(&s.id, &["en1997.11"]).or_else(|| ctx.binding(&s.id, &[]));
+            let Some(analysis) = slope_checks::bishop_forces(&circle, tan_phi, c, mech::CHECKED_SLICES) else { return Vec::new() };
+            let status = ctx.binding(&s.id, &[if s.circle_radius > 1e-6 { "en1997.11.bishop-entered." } else { "en1997.11.bishop." }]).or_else(|| ctx.binding(&s.id, &[]));
             let focus_ref = Some(entity_ref(EntityKind::Solid, &s.id, "slopes"));
             let kn = |v: f64| v / 1000.0;
             let xs: Vec<f64> = analysis.slices.iter().map(|k| k.slice.x).collect();
@@ -578,8 +601,8 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                 id: format!("slip-forces:{}", s.id),
                 title: loc(&format!("Slice forces of {}", s.id), &format!("Lamellenkräfte von {}", s.id)),
                 description: loc(
-                    &format!("Simplified Bishop at F = {:.2}: driving W sin(alpha), mobilised shear T and effective normal force N' per slice (characteristic values, kN per metre of section); the sums of driving and mobilised shear are equal.", analysis.factor),
-                    &format!("Vereinfachtes Bishop-Verfahren bei F = {:.2}: treibendes W sin(alpha), mobilisierte Schubkraft T und effektive Normalkraft N' je Lamelle (charakteristische Werte, kN je Meter Schnitt); die Summen von treibender und mobilisierter Schubkraft sind gleich.", analysis.factor),
+                    &format!("Simplified Bishop at F = {:.2}: driving W sin(alpha), mobilised shear T and effective normal force N' per slice (characteristic values, kN per metre of section, homogeneous ground of the governing layer); the sums of driving and mobilised shear are equal.", analysis.factor),
+                    &format!("Vereinfachtes Bishop-Verfahren bei F = {}: treibendes W sin(alpha), mobilisierte Schubkraft T und effektive Normalkraft N' je Lamelle (charakteristische Werte, kN je Meter Schnitt, homogener Boden der maßgebenden Schicht); die Summen von treibender und mobilisierter Schubkraft sind gleich.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", analysis.factor))),
                 ),
                 axes: vec![axis("Slice position x", "Lamellenlage x", QuantityKind::Length, "m", AxisScale::Linear), axis("Force per metre", "Kraft je Meter", QuantityKind::ForcePerLength, "kN/m", AxisScale::Linear)],
                 series: vec![
@@ -594,7 +617,7 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                 table_twin: DataTable { columns: vec![column("Slice position x", "Lamellenlage x", "m", xs.clone()), column("Driving W sin(alpha)", "Treibend W sin(alpha)", "kN/m", driving), column("Mobilised shear T", "Mobilisierte Schubkraft T", "kN/m", shear), column("Effective normal N'", "Effektive Normalkraft N'", "kN/m", normal)] },
             };
             let reach = 0.5 * s.height.max(1.0);
-            let (along_x, along_z) = slope_checks::centre_sweep(&circle, tan_phi, c, mech::SLICES, reach, 10);
+            let (along_x, along_z) = slope_checks::centre_sweep(&circle, tan_phi, c, mech::CHECKED_SLICES, reach, 10);
             let finite = |sweep: &[(f64, Option<f64>)]| sweep.iter().filter_map(|(shift, f)| f.filter(|f| f.is_finite() && *f > 0.0).map(|f| [*shift, f])).collect::<Vec<[f64; 2]>>();
             let (fx, fz) = (finite(&along_x), finite(&along_z));
             let paired: Vec<(f64, f64, f64)> = along_x.iter().zip(&along_z).filter_map(|((shift, a), (_, b))| Some((*shift, a.filter(|f| f.is_finite())?, b.filter(|f| f.is_finite())?))).collect();
@@ -603,7 +626,7 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                 title: loc(&format!("Factor of safety against the circle centre of {}", s.id), &format!("Sicherheitsfaktor über dem Kreismittelpunkt von {}", s.id)),
                 description: loc(
                     &format!("Bishop factor of safety when the centre ({:.1}, {:.1}) m moves along x or along z with the radius {:.1} m fixed; the marker is the current circle, F = 1 the limit state.", circle.xc, circle.yc, circle.r),
-                    &format!("Bishop-Sicherheitsfaktor, wenn der Mittelpunkt ({:.1}, {:.1}) m bei festem Radius {:.1} m längs x oder z wandert; die Marke ist der aktuelle Kreis, F = 1 der Grenzzustand.", circle.xc, circle.yc, circle.r),
+                    &format!("Bishop-Sicherheitsfaktor, wenn der Mittelpunkt ({}; {}) m bei festem Radius {} m längs x oder z wandert; die Marke ist der aktuelle Kreis, F = 1 der Grenzzustand.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.xc)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.yc)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", circle.r))),
                 ),
                 axes: vec![axis("Centre shift", "Mittelpunktverschiebung", QuantityKind::Length, "m", AxisScale::Linear), axis("Factor of safety F", "Sicherheitsfaktor F", QuantityKind::Dimensionless, "1", AxisScale::Linear)],
                 series: vec![
@@ -611,22 +634,22 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                     polyline("shift-z", "Centre shifted along z", "Mittelpunkt längs z", &fz, Tone::Neutral, Dash::Dashed),
                     Series::Limit { id: "limit".into(), label: loc("Limit state F = 1", "Grenzzustand F = 1"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, Dash::Dashed) },
                 ],
-                markers: vec![marker(format!("{}:circle", s.id), [0.0, analysis.factor], MarkerShape::Diamond, tone_of(&status), loc(&format!("Current circle F = {:.2}", analysis.factor), &format!("Aktueller Kreis F = {:.2}", analysis.factor)), status.as_ref().map(|s| s.check_id.clone()))],
+                markers: vec![marker(format!("{}:circle", s.id), [0.0, analysis.factor], MarkerShape::Diamond, tone_of(&status), loc(&format!("Current circle F = {:.2}", analysis.factor), &format!("Aktueller Kreis F = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", analysis.factor)))), status.as_ref().map(|s| s.check_id.clone()))],
                 annotations: Vec::new(),
                 focus: focus_ref.clone(),
                 legend: true,
                 table_twin: DataTable { columns: vec![column("Centre shift", "Mittelpunktverschiebung", "m", paired.iter().map(|p| p.0).collect()), column("F along x", "F längs x", "1", paired.iter().map(|p| p.1).collect()), column("F along z", "F längs z", "1", paired.iter().map(|p| p.2).collect())] },
             };
-            let spencer = slope_checks::slices(&circle, SPENCER_SLICES).and_then(|sl| {
-                let pairs: Vec<(f64, f64, f64)> = (-12..=18).filter_map(|i| { let (m, f) = slope_checks::spencer_pair(&sl, tan_phi, c, 0.05 * f64::from(i))?; Some(((0.05 * f64::from(i)).atan().to_degrees(), m, f)) }).collect();
-                let (factor, lambda) = slope_checks::spencer(&circle, tan_phi, c, SPENCER_SLICES)?;
+            let spencer = slope_checks::slices(&circle, mech::CHECKED_SLICES).and_then(|sl| {
+                let pairs: Vec<(f64, f64, f64)> = (-12..=18).filter_map(|i| { let (m, f) = slope_checks::spencer_pair(&circle, &sl, tan_phi, c, 0.05 * f64::from(i))?; Some(((0.05 * f64::from(i)).atan().to_degrees(), m, f)) }).collect();
+                let (factor, lambda) = slope_checks::spencer(&circle, tan_phi, c, mech::CHECKED_SLICES)?;
                 let theta = lambda.atan().to_degrees();
                 Some(Diagram2d {
                     id: format!("spencer-equilibrium:{}", s.id),
                     title: loc(&format!("Spencer equilibrium of {}", s.id), &format!("Spencer-Gleichgewicht von {}", s.id)),
                     description: loc(
                         &format!("Factor from moment equilibrium F_m and from horizontal force equilibrium F_f against the constant interslice force inclination θ; they cross at θ = {theta:.1} deg and F = {factor:.2}, where both equilibria hold (θ = 0 gives the simplified Bishop and a Janbu type factor)."),
-                        &format!("Sicherheitsfaktor aus Momentengleichgewicht F_m und aus horizontalem Kräftegleichgewicht F_f über der konstanten Neigung θ der Lamellenkräfte; sie schneiden sich bei θ = {theta:.1} Grad und F = {factor:.2}, dort gelten beide Gleichgewichte (θ = 0 liefert das vereinfachte Bishop-Verfahren und einen Janbu-artigen Faktor)."),
+                        &format!("Sicherheitsfaktor aus Momentengleichgewicht F_m und aus horizontalem Kräftegleichgewicht F_f über der konstanten Neigung θ der Lamellenkräfte; sie schneiden sich bei θ = {} Grad und F = {}, dort gelten beide Gleichgewichte (θ = 0 liefert das vereinfachte Bishop-Verfahren und einen Janbu-artigen Faktor).", semio_s_plugin_norm_compliance::german_number(format_args!("{theta:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}"))),
                     ),
                     axes: vec![axis("Interslice inclination θ", "Neigung θ der Lamellenkräfte", QuantityKind::Angle, "°", AxisScale::Linear), axis("Factor of safety F", "Sicherheitsfaktor F", QuantityKind::Dimensionless, "1", AxisScale::Linear)],
                     series: vec![
@@ -634,7 +657,7 @@ fn slip_circle(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
                         polyline("force", "Force equilibrium F_f", "Kräftegleichgewicht F_f", &pairs.iter().map(|p| [p.0, p.2]).collect::<Vec<_>>(), Tone::Warning, Dash::Dashed),
                         Series::Limit { id: "limit".into(), label: loc("Limit state F = 1", "Grenzzustand F = 1"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, Dash::Dashed) },
                     ],
-                    markers: vec![marker(format!("{}:spencer", s.id), [theta, factor], MarkerShape::Diamond, tone_of(&status), loc(&format!("Spencer F = {factor:.2} at {theta:.1} deg"), &format!("Spencer F = {factor:.2} bei {theta:.1} Grad")), status.as_ref().map(|s| s.check_id.clone()))],
+                    markers: vec![marker(format!("{}:spencer", s.id), [theta, factor], MarkerShape::Diamond, tone_of(&status), loc(&format!("Spencer F = {factor:.2} at {theta:.1} deg"), &format!("Spencer F = {} bei {} Grad", semio_s_plugin_norm_compliance::german_number(format_args!("{factor:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{theta:.1}")))), status.as_ref().map(|s| s.check_id.clone()))],
                     annotations: Vec::new(),
                     focus: focus_ref.clone(),
                     legend: true,
@@ -651,43 +674,56 @@ mod plans;
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (a layer shows the ground profiles and factors, a footing its factors and load-settlement curve).
 pub fn diagrams(document: &En1997Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1997, document.annex))
+    based(document, report, in_context(document, report, |ctx| diagrams_unbased(ctx, focus)))
 }
 
-fn diagrams_unbased(document: &En1997Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+/// 🧱️ The earth pressure diagram of every retaining wall alone, for a sheet that draws nothing else; the same drawings as in [`diagrams`].
+pub fn earth_pressure_diagrams(document: &En1997Snapshot, report: &CheckReport) -> Vec<Diagram2d> {
+    based(document, report, in_context(document, report, |ctx| earth_pressure(ctx, None)))
+}
+
+fn based(document: &En1997Snapshot, report: &CheckReport, drawn: Vec<Diagram2d>) -> Vec<Diagram2d> {
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(drawn, report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1997, document.annex))
+}
+
+fn in_context(document: &En1997Snapshot, report: &CheckReport, draw: impl FnOnce(&Ctx) -> Vec<Diagram2d>) -> Vec<Diagram2d> {
     let placements: Vec<super::layout::Placement> = document.placements.iter().map(|p| super::layout::Placement { entity_id: p.id.clone(), origin: Vec3::new(p.x, p.y, p.z), yaw: p.yaw }).collect();
     let layout = super::layout::Layout::of(document, &placements);
     let handles = Vec::new();
     let input = SceneInput { document, report, placements: &placements, revision: SceneRevision { document_seq: 0, report_seq: 0 } };
-    let ctx = Ctx { input: &input, layout: &layout, handles: &handles };
+    draw(&Ctx { input: &input, layout: &layout, handles: &handles })
+}
+
+fn diagrams_unbased(ctx: &Ctx, focus: Option<&str>) -> Vec<Diagram2d> {
+    let (document, report) = (ctx.input.document, ctx.input.report);
     let is = |mut ids: &mut dyn Iterator<Item = &String>| focus.is_none_or(|f| Iterator::any(&mut ids, |id| id == f));
     let ground = is(&mut document.layers.iter().map(|l| &l.id));
     let footing = is(&mut document.footings.iter().map(|f| &f.id));
-    let mut out = earth_pressure(&ctx, focus);
-    out.extend(embedded_pressure(&ctx, focus));
-    out.extend(lab_envelopes(&ctx, focus));
-    out.extend(seepage_gradient(&ctx, focus));
-    out.extend(settlement_trough(&ctx, focus));
-    out.extend(settlement_profiles(&ctx, focus));
-    out.extend(pore_pressure_profile(&ctx, focus));
-    out.extend(slip_circle(&ctx, focus));
-    out.extend(plans::uplift_stack(&ctx, focus));
-    out.extend(plans::anchor_layout(&ctx, focus));
-    out.extend(plans::pile_group_plan(&ctx, focus));
-    out.extend(plans::pile_group_raft(&ctx, focus));
-    out.extend(plans::consolidation_time(&ctx, focus));
-    out.extend(plans::head_profile(&ctx, focus));
-    out.extend(plans::family_outcomes(&ctx, focus));
-    out.extend(ground_profiles(&ctx, focus));
+    let mut out = earth_pressure(ctx, focus);
+    out.extend(embedded_pressure(ctx, focus));
+    out.extend(lab_envelopes(ctx, focus));
+    out.extend(seepage_gradient(ctx, focus));
+    out.extend(settlement_trough(ctx, focus));
+    out.extend(settlement_profiles(ctx, focus));
+    out.extend(pore_pressure_profile(ctx, focus));
+    out.extend(slip_circle(ctx, focus));
+    out.extend(plans::uplift_stack(ctx, focus));
+    out.extend(plans::anchor_layout(ctx, focus));
+    out.extend(plans::pile_group_plan(ctx, focus));
+    out.extend(plans::pile_group_raft(ctx, focus));
+    out.extend(plans::consolidation_time(ctx, focus));
+    out.extend(plans::head_profile(ctx, focus));
+    out.extend(plans::family_outcomes(ctx, focus));
+    out.extend(ground_profiles(ctx, focus));
     if ground && !document.layers.is_empty() {
-        out.push(profile(&ctx, "profile:cpt", "CPT profile", "Drucksondierprofil", "Cone resistance", "Spitzendruck", QuantityKind::Stress, "MPa", |l| l.cpt_qc / 1e6));
-        out.push(profile(&ctx, "profile:spt", "SPT profile", "Rammsondierprofil", "SPT blow count", "Schlagzahl SPT", QuantityKind::Dimensionless, "1", |l| l.spt_n));
+        out.push(profile(ctx, "profile:cpt", "CPT profile", "Drucksondierprofil", "Cone resistance", "Spitzendruck", QuantityKind::Stress, "MPa", |l| l.cpt_qc / 1e6));
+        out.push(profile(ctx, "profile:spt", "SPT profile", "Profil der Bohrlochrammsondierung (SPT)", "SPT blow count", "Schlagzahl SPT", QuantityKind::Dimensionless, "1", |l| l.spt_n));
     }
     if ground || footing {
-        out.push(factors(&ctx));
+        out.push(factors(ctx));
     }
-    out.extend(load_settlement(&ctx, focus));
-    out.extend(pile_load_settlement(&ctx, focus));
+    out.extend(load_settlement(ctx, focus));
+    out.extend(pile_load_settlement(ctx, focus));
     out.extend(case_diagrams(document, report, focus));
     out
 }

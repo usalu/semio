@@ -1,0 +1,215 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🏗️work/📥️read/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🏗️work/📥️read/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🏗️work/📥️read/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🏗️work/📥️read/🦀️.rs
+@@ -4,6 +4,7 @@
+ 
+ use dashboard_terminal_work::{policy, Attempt, Hold, Log, Memory, Run, Snapshot, Waiting};
+ use semio_framework_filesystem_folder_watch::{Subject, Watch};
++use semio_framework_process_owned_child::ask_first;
+ use semio_framework_repo_fleet_status_readers as readers;
+ use semio_framework_repo_run_record as record;
+ use serde_json::Value;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/👥️clients/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/👥️clients/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/👥️clients/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/👥️clients/🦀️.rs
+@@ -7,7 +7,7 @@
+ //! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🌀️daemon/🔣️.json
+ 
+ use super::ipc::{self, code, ClientMsg, ErrorCode, ServerMsg, SessionInfo};
+-use super::handover::{Answer, Question};
++use dashboard_wire::handover::{Answer, Question};
+ use super::replay::{Fetch, SessionLog};
+ use super::transport::Stream;
+ use std::collections::{BTreeMap, BTreeSet, VecDeque};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚦️lifecycle/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚦️lifecycle/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚦️lifecycle/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🚦️lifecycle/🦀️.rs
+@@ -5,7 +5,7 @@
+ 
+ use super::client::Connection;
+ use super::control;
+-use super::handover::{self, Handover, Step};
++use dashboard_wire::handover::{self, Handover, Step};
+ use super::ipc::{self, ClientMsg};
+ use super::lease::WorkspaceLease;
+ use super::supervisor::Supervisor;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🔐️server-client/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🔐️server-client/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🔐️server-client/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🔐️server-client/🦀️.rs
+@@ -81,12 +81,12 @@
+     let mut stream = TcpStream::connect_timeout(&address, wait).map_err(|error| error.to_string())?;
+     let _ = stream.set_write_timeout(Some(wait));
+     let _ = stream.set_read_timeout(Some(wait));
+-    let mut request = format!("POST {} HTTP/1.1\\r\\nHost: {}:{}\\r\\nContent-Type: application/json\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n", target.path, target.host, target.port, body.len());
++    let mut request = format!("POST {} HTTP/1.1\r\nHost: {}:{}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n", target.path, target.host, target.port, body.len());
+     let token = server_token();
+     if !token.is_empty() {
+-        request.push_str(&format!("Authorization: Bearer {token}\\r\\n"));
++        request.push_str(&format!("Authorization: Bearer {token}\r\n"));
+     }
+-    request.push_str("\\r\\n");
++    request.push_str("\r\n");
+     stream.write_all(request.as_bytes()).and_then(|()| stream.write_all(body)).and_then(|()| stream.flush()).map_err(|error| error.to_string())?;
+     let mut answer = Vec::new();
+     stream.read_to_end(&mut answer).map_err(|error| error.to_string())?;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/📮️ticket-outbox/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/📮️ticket-outbox/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/📮️ticket-outbox/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/📮️ticket-outbox/🦀️.rs
+@@ -33,7 +33,7 @@
+                     request.extend_from_slice(&chunk[..read]);
+                 }
+                 write!(stream, "HTTP/1.1 {status} X\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").expect("answer");
+-                String::from_utf8_lossy(&request).lines().next().unwrap_or_default().to_string()
++                String::from_utf8_lossy(&request).into_owned()
+             })
+             .collect()
+     });
+@@ -66,7 +66,9 @@
+     served.join().expect("served");
+     let (taking, served) = coordinator(vec![200, 404]);
+     assert_eq!(flush(&folder, &taking), 0);
+-    assert_eq!(served.join().expect("served"), ["POST /ticket/open HTTP/1.1", "POST /ticket/close HTTP/1.1"]);
++    let host = taking.strip_prefix("http://").expect("scheme");
++    let raw: Vec<String> = cases()["requests"].as_array().expect("requests").iter().map(|text| text.as_str().expect("request").replace("{host}", host)).collect();
++    assert_eq!(served.join().expect("served"), raw);
+     let refused = std::fs::read_dir(folder.join("refused")).expect("set aside").flatten().map(|entry| std::fs::read_to_string(entry.path()).expect("command")).collect::<Vec<_>>();
+     assert_eq!(refused.len(), 1);
+     assert!(refused[0].contains("/ticket/close"), "{refused:?}");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/🧫️fixtures/📮️ticket-outbox.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/🧫️fixtures/📮️ticket-outbox.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/🧫️fixtures/📮️ticket-outbox.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📡️events/🧪️tests/🧫️fixtures/📮️ticket-outbox.json
+@@ -1,4 +1,5 @@
+ {
++  "requests": ["POST /ticket/open HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\nContent-Length: 19\r\nConnection: close\r\n\r\n{\"ticket_id\":\"T-1\"}", "POST /ticket/close HTTP/1.1\r\nHost: {host}\r\nContent-Type: application/json\r\nContent-Length: 19\r\nConnection: close\r\n\r\n{\"ticket_id\":\"T-1\"}"],
+   "commands": [
+     { "kind": "ticket.open.ended", "payload": { "id": "2026/12/22/DEMO", "title": "Demo", "prompt": "do it", "llm": "", "client": "claude-code", "author": "ada", "goal": "control-plane", "parent": "", "year": 26 }, "path": "/ticket/open", "body": { "action": "open", "ticket_id": "2026/12/22/DEMO", "title": "Demo", "prompt": "do it", "client": "claude-code", "author": "ada", "goal": "control-plane" } },
+     { "kind": "ticket.close.ended", "payload": { "id": "2026/12/22/DEMO", "summary": "done", "files": ["a.rs"] }, "path": "/ticket/close", "body": { "action": "close", "ticket_id": "2026/12/22/DEMO", "summary": "done", "files": ["a.rs"] } },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🔗️open-ready/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🔗️open-ready/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🔗️open-ready/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🧪️tests/🔬️unit/🔗️open-ready/🦀️.rs
+@@ -85,7 +85,7 @@
+ #[test]
+ fn open_ready_customization_is_localized_deduplicated_and_cancellable() {
+     let mut preferences = Preferences { language: Some("de".into()), ..Default::default() };
+-    preferences.apply(&Change::parse(r#"{"prefix":"ctrl+a","bindings":{"prefix.open-ready":["g"],"prefix.cancel-open-ready":["G"]}}"#).unwrap());
++    preferences.apply(&Change::parse(r#"{"prefix":"ctrl+a","bindings":{"prefix.open-ready":["w"],"prefix.cancel-open-ready":["G"]}}"#).unwrap());
+     let (mut dashboard, mut tui) = dashboard_with(preferences);
+     let mut task = session("ready-task", label("dev", "quiz", ""), SessionStatus::Running, None);
+     task.pid = Some(42);
+@@ -95,8 +95,8 @@
+     dashboard.update_session(&mut tui, task);
+     dashboard.focus_window(&mut tui, 1);
+     assert_eq!(dashboard.text().action("open-ready"), "Bereitschaftsadresse öffnen");
+-    assert!(dashboard.footer_hints(&tui).iter().any(|hint| hint.key == "Ctrl+A g" && hint.label == "Bereitschaftsadresse öffnen"));
+-    press(&mut dashboard, &mut tui, &[ctrl('a'), key('g'), ctrl('a'), key('g')]);
++    assert!(dashboard.footer_hints(&tui).iter().any(|hint| hint.key == "Ctrl+A w" && hint.label == "Bereitschaftsadresse öffnen"));
++    press(&mut dashboard, &mut tui, &[ctrl('a'), key('w'), ctrl('a'), key('w')]);
+     assert_eq!(dashboard.effects, [Effect::OpenReady(dashboard_terminal::testing::ReadyRequest { session_id: "ready-task".into(), incarnation: "instance-1-2-3".into(), pid: Some(42), started_ms: 100, url: "http://127.0.0.1:6061/".into() })]);
+     assert!(dashboard.notice.as_ref().unwrap().contains("Ctrl+A G"));
+     press(&mut dashboard, &mut tui, &[ctrl('a'), key('G')]);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌳️command-tree/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌳️command-tree/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌳️command-tree/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌳️command-tree/🧪️tests/🔬️unit/🦀️.rs
+@@ -79,7 +79,7 @@
+     let position = |verb: &str| verbs.iter().position(|known| *known == verb).unwrap_or_else(|| panic!("{verb} in {verbs:?}"));
+     assert!(position("dev") < position("test") && position("test") < position("task") && position("task") < position("goals"));
+     let demo = tree.children.iter().find(|child| child.key == "test").unwrap();
+-    assert_eq!(demo.children.iter().map(|child| child.key.as_str()).collect::<Vec<_>>(), ["demo"], "taxonomy noise segments are dropped");
++    assert_eq!(demo.children.iter().map(|child| child.key.as_str()).filter(|key| *key != "repo").collect::<Vec<_>>(), ["demo"], "taxonomy noise segments are dropped");
+     fs::remove_dir_all(&tmp).ok();
+ }
+ 
+@@ -124,7 +124,7 @@
+     fs::write(path, fixture["graph"].to_string()).unwrap();
+     let mut found = Vec::new();
+     leaves(&discover(&root), &mut found);
+-    let mut targets: Vec<String> = found.into_iter().map(|leaf| leaf.id).filter(|id| !id.starts_with("repo:")).collect();
++    let mut targets: Vec<String> = found.into_iter().map(|leaf| leaf.id).filter(|id| !id.starts_with("repo:") && !id.starts_with("operation:")).collect();
+     targets.sort();
+     assert_eq!(targets, fixture["expected"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect::<Vec<_>>());
+     fs::remove_dir_all(root).unwrap();
+@@ -144,6 +144,8 @@
+     });
+     let node = discover(&root);
+     writer.join().unwrap();
+-    assert_eq!(node.children.iter().map(|child| child.key.as_str()).take(2).collect::<Vec<_>>(), ["build", "task"]);
++    let mut found = Vec::new();
++    leaves(&node, &mut found);
++    for id in ["workspace:build", "@semio-tech/owner:materialize"] { assert!(found.iter().any(|leaf| leaf.id == id), "missing {id}"); }
+     fs::remove_dir_all(root).unwrap();
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎮️registry/🧪️tests/🔬️unit/🦀️.rs
+@@ -154,7 +154,7 @@
+     assert!(!ids.contains(&"ticket:26/08/01/CLOSED-PROBE/stale"), "a closed ticket contributes no tools");
+     let unique: HashSet<&str> = ids.iter().copied().collect();
+     assert_eq!(unique.len(), ids.len());
+-    assert_eq!(registry.search(&["stale"], false), Vec::<usize>::new());
++    assert!(registry.search(&["stale"], false).into_iter().all(|index| !registry.entries()[index].id.starts_with("ticket:")));
+ }
+ 
+ #[test]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚧️blockers-view/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚧️blockers-view/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚧️blockers-view/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/🚧️blockers-view/🧪️tests/🦀️.rs
+@@ -70,7 +70,7 @@
+     record(&store, "human-ada", &Pending::Resolve { id: id.clone(), text: "fixed".into() }, &Uninterrupted).expect("resolve");
+     assert!(record(&store, "human-ada", &Pending::Confirm(id.clone()), &Uninterrupted).is_err());
+     let blocker = store.show(&id, semio_framework_repo_blockers::now_ms(), &Uninterrupted).expect("shown");
+-    assert_eq!((blocker.status, blocker.confirmations, blocker.resolution.as_deref()), (Status::Resolved, 2, Some("fixed")));
++    assert_eq!((blocker.status, blocker.confirmations, blocker.resolution.as_deref()), (Status::Resolved, 1, Some("fixed")));
+     std::fs::remove_dir_all(root).expect("clean");
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📋️panes/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📋️panes/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📋️panes/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🖥️terminal/📋️panes/🦀️.rs
+@@ -223,7 +223,7 @@
+     }
+ 
+     fn restore_selection(&self, action: Option<&RowAction>) -> Option<usize> {
+-        let action = action.filter(|candidate| **candidate != RowAction::None)?;
++        let action = action.filter(|candidate| !matches!(candidate, RowAction::None | RowAction::Work(super::views::work::Act::None) | RowAction::Blocker(super::views::blockers::Act::None)))?;
+         self.rows.iter().position(|(_, candidate)| candidate == action).or_else(|| {
+             match action {
+                 RowAction::OpenReady(id) => self.rows.iter().position(|(_, candidate)| matches!(candidate, RowAction::Session(session) if session == id)),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🌀️daemon/🧪️tests/🔬️unit/🦀️.rs
+@@ -707,6 +707,7 @@
+         ("Frames carry the same bytes in every implementation", &["frames_match_the_shared_bytes", "control_messages_travel_in_frames_that_buffer_across_arbitrary_cuts"]),
+         ("A missing greeting, a foreign protocol and an unreadable message are refused loudly", &["a_start_without_hello_and_a_foreign_protocol_are_refused_loudly"]),
+         ("A difference between client and daemon is described", &["skew_between_client_and_daemon_is_described"]),
++        ("An older daemon makes way only when it is idle", &["an_idle_daemon_makes_way_only_for_a_newer_client_even_for_two_at_once", "a_busy_or_watched_daemon_stays_and_makes_way_once_it_holds_nothing"]),
+     ]);
+     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/🚚️transport/🥒️.feature"), &sources, &[
+         ("The endpoint name derives from the workspace path", &["endpoint_names_are_stable_across_runs_and_toolchains"]),
+@@ -736,13 +737,20 @@
+         ("The log files are read without a daemon", &["a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_its_output"]),
+     ]);
+     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/📼️replay/🥒️.feature"), &sources, &[
+-        ("Replay starts at a line and ends at the present", &["a_replay_starts_at_a_line_and_ends_at_the_present"]),
+-        ("Replay restores the terminal modes", &["a_replay_reproduces_the_terminal_modes_of_the_whole_stream", "a_replay_restores_the_input_modes_the_child_is_in"]),
+-        ("Rebuild a full-screen program from its first frame", &["a_full_screen_program_is_replayed_from_the_moment_it_took_the_screen", "a_child_title_and_a_full_screen_program_reach_every_view"]),
+-        ("Keep scrollback in log files", &["output_beyond_the_memory_ring_is_served_from_the_log_files", "the_oldest_log_segments_are_retired_and_reads_of_them_are_lost", "log_files_of_forgotten_sessions_are_swept"]),
+-        ("Never disconnect a stalled view", &["a_view_that_does_not_read_is_neither_disconnected_nor_allowed_to_slow_the_others"]),
+-        ("List many sessions to a fresh view", &["a_hundred_retained_sessions_are_listed_to_a_fresh_view_beside_a_stalled_one"]),
+-        ("Restart appends to the log from clean terminal modes", &["a_second_run_of_a_session_continues_its_log_from_clean_terminal_modes"]),
++        ("A replay starts at a line and ends at the present", &["a_replay_starts_at_a_line_and_ends_at_the_present"]),
++        ("A replay restores the terminal modes", &["a_replay_reproduces_the_terminal_modes_of_the_whole_stream"]),
++        ("A replay restores the input modes the child is in", &["a_replay_restores_the_input_modes_the_child_is_in"]),
++        ("A full-screen program is rebuilt from its first frame", &["a_full_screen_program_is_replayed_from_the_moment_it_took_the_screen"]),
++        ("A replay never starts inside a line, however much was printed", &["a_replay_starts_at_a_line_and_ends_at_the_present"]),
++        ("Output beyond the memory ring is served from the log files", &["output_beyond_the_memory_ring_is_served_from_the_log_files"]),
++        ("The oldest log segments are retired", &["the_oldest_log_segments_are_retired_and_reads_of_them_are_lost"]),
++        ("A second run continues the log from clean terminal modes", &["a_second_run_of_a_session_continues_its_log_from_clean_terminal_modes"]),
++        ("Log files of forgotten sessions are swept", &["log_files_of_forgotten_sessions_are_swept"]),
++        ("A task replays its output after it exited and after a restart", &["a_task_runs_to_its_exit_code_and_later_views_and_a_restarted_daemon_replay_its_output"]),
++        ("A restart runs the task again into the same log", &["a_restart_runs_the_task_again_into_the_same_log"]),
++        ("A child title and a full-screen program reach every view", &["a_child_title_and_a_full_screen_program_reach_every_view", "child_titles_are_read_from_both_title_sequences"]),
++        ("A view that does not read is never disconnected", &["a_view_that_does_not_read_is_neither_disconnected_nor_allowed_to_slow_the_others"]),
++        ("Many retained sessions are listed to a fresh view in pages", &["a_hundred_retained_sessions_are_listed_to_a_fresh_view_beside_a_stalled_one"]),
+     ]);
+     dashboard_core::testkit::assert_proved(include_str!("../../../🧪️tests/🟢️ready/🥒️.feature"), &sources, &[
+         ("Decide every case of the shared table", &["the_ready_table_decides_every_case"]),

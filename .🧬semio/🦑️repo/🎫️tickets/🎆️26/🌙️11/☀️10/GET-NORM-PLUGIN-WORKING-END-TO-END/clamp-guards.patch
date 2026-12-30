@@ -1,0 +1,139 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\246\200\357\270\217.rs"
+index 4c45ad7..ba4d7d7 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\246\200\357\270\217.rs"
+@@ -165,8 +165,13 @@ impl Interval {
+         value >= self.min && value <= self.max
+     }
+ 
++    /// 🛟️ Limits `value` to the interval; an empty or undefined one (`min > max`, NaN) limits nothing, so a handle of a refused document never crashes a window.
+     pub fn clamp(&self, value: f64) -> f64 {
+-        value.clamp(self.min, self.max)
++        if self.min <= self.max {
++            value.clamp(self.min, self.max)
++        } else {
++            value
++        }
+     }
+ }
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index aac7473..a8283a4 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\216\254\357\270\217structural-scene/\360\237\247\254\357\270\217schema/\360\237\223\210\357\270\217diagram2d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -132,3 +132,12 @@ fn reference_markers_and_the_basis_note_are_read_from_their_ids() {
+     assert!(plotted.contains(&"note:a") && !plotted.contains(&BASIS_NOTE_ID));
+     assert_eq!(plotted.len() + 1, d.annotations.len());
+ }
++
++#[test]
++fn an_empty_or_undefined_interval_limits_nothing() {
++    assert_eq!(Interval::new(1.0, 2.0).clamp(3.0), 2.0);
++    for interval in [Interval::new(2.0, -2.0), Interval::new(f64::NAN, 1.0), Interval::new(0.0, f64::NAN)] {
++        assert_eq!(interval.clamp(3.0), 3.0, "{interval:?}");
++        assert!(!interval.contains(3.0), "{interval:?}");
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\217\257\357\270\217playback/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\217\257\357\270\217playback/\360\237\246\200\357\270\217.rs"
+index 01997bd..cb363eb 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\217\257\357\270\217playback/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\342\217\257\357\270\217playback/\360\237\246\200\357\270\217.rs"
+@@ -65,8 +65,9 @@ impl PlaybackState {
+     }
+ }
+ 
++/// 🔎️ The track `id` with a usable range; one with `min > max` or an undefined bound is treated as absent.
+ pub fn find<'a>(tracks: &'a [ParameterTrack], id: &str) -> Option<&'a ParameterTrack> {
+-    tracks.iter().find(|t| t.id == id)
++    tracks.iter().find(|t| t.id == id && t.min <= t.max)
+ }
+ 
+ fn snap(track: &ParameterTrack, value: f64) -> f64 {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 86b9fb5..49c6282 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\223\207\357\270\217registry/\360\237\247\254\357\270\217contract/\360\237\226\245\357\270\217app-surface/\360\237\252\237\357\270\217visual-windows/\360\237\247\212\357\270\217viewport3d/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -812,3 +812,15 @@ fn the_camera_ranks_an_unrated_entity_last_within_its_status() {
+     assert_eq!(worst_entity(&scene_of(vec![rated(), unrated("failed", 3.0, CheckStatus::Fail)])), Some("failed"));
+     assert_eq!(worst_entity(&scene_of(vec![unrated("bare", 3.0, CheckStatus::Warning)])), Some("bare"));
+ }
++
++#[test]
++fn a_track_with_an_empty_or_undefined_range_is_not_played() {
++    for max in [-1.0, f64::NAN] {
++        let tracks = [track("fire", TrackKind::Time, max, 60.0, Vec::new())];
++        let state = PlaybackState { track: Some("fire".into()), playing: true, ..PlaybackState::default() };
++        for command in [PlaybackCommand::Seek(30.0), PlaybackCommand::Step(1), PlaybackCommand::Tick(0.1)] {
++            assert_eq!(playback::reduce(&state, &tracks, 1.0, &command).value, state.value, "{max} {command:?}");
++        }
++        assert_eq!(playback::reduce(&state, &tracks, 1.0, &PlaybackCommand::Select(Some("fire".into()))).track, None, "{max}");
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\214\215\357\270\217geotechnics/\360\237\247\261\357\270\217earth-pressure/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\214\215\357\270\217geotechnics/\360\237\247\261\357\270\217earth-pressure/\360\237\246\200\357\270\217.rs"
+index 056e116..1129dec 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\214\215\357\270\217geotechnics/\360\237\247\261\357\270\217earth-pressure/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\214\215\357\270\217geotechnics/\360\237\247\261\357\270\217earth-pressure/\360\237\246\200\357\270\217.rs"
+@@ -111,8 +111,11 @@ fn coefficient(side: Side, i: &Interface, theta: f64) -> Option<f64> {
+     }
+ }
+ 
+-/// 🧱 Thrust of the backfill of unit weight `gamma` against a wall of height `h` for one vertical factor `1 ± k_v`: the dry part above the water with `K(θ)`, the submerged part with the effective weight `γ_sat − γ_w` and its own angle `θ_w` (`tan θ_w = γ_inertia/(γ_sat − γ_w) · k_h/(1 ± k_v)`), the hydrostatic water thrust and, for a permeable backfill, the Westergaard thrust. `None` without limit equilibrium or with a non-positive effective weight.
++/// 🧱 Thrust of the backfill of unit weight `gamma` against a wall of height `h` for one vertical factor `1 ± k_v`: the dry part above the water with `K(θ)`, the submerged part with the effective weight `γ_sat − γ_w` and its own angle `θ_w` (`tan θ_w = γ_inertia/(γ_sat − γ_w) · k_h/(1 ± k_v)`), the hydrostatic water thrust and, for a permeable backfill, the Westergaard thrust. `None` without limit equilibrium or with a non-positive effective weight. `None` also for a negative or undefined `h`.
+ pub fn thrust_for(side: Side, i: &Interface, gamma: f64, h: f64, water: Water, kh: f64, vertical: f64) -> Option<Thrust> {
++    if !(h >= 0.0) {
++        return None;
++    }
+     let wet = water.height_m.clamp(0.0, h);
+     let dry = h - wet;
+     let k_dry = coefficient(side, i, seismic_angle(kh, vertical))?;
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\224\262\357\270\217section/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\224\262\357\270\217section/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
+index e9af309..4c4d6cd 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\224\262\357\270\217section/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\224\262\357\270\217section/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
+@@ -36,9 +36,13 @@ pub fn parabola_rectangle(strength: f64, eps_peak: f64, n: f64, eps: f64) -> f64
+     }
+ }
+ 
+-/// 🔩 Elastic perfectly plastic stress σ(ε) = clamp(E ε, ±f_y) for ε in permille and E in MPa.
++/// 🔩 Elastic perfectly plastic stress σ(ε) = clamp(E ε, ±f_y) for ε in permille and E in MPa; a negative or undefined f_y has no law and yields NaN.
+ pub fn elastic_plastic(yield_stress: f64, modulus: f64, eps: f64) -> f64 {
+-    (modulus * eps / 1000.0).clamp(-yield_stress, yield_stress)
++    if yield_stress >= 0.0 {
++        (modulus * eps / 1000.0).clamp(-yield_stress, yield_stress)
++    } else {
++        f64::NAN
++    }
+ }
+ 
+ /// ⛓️ Lumped reinforcement: a fibre with its own law; `displaces` removes the concrete stress it replaces while it is compressed.
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\214\215\357\270\217geotechnics/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\214\215\357\270\217geotechnics/\360\237\246\200\357\270\217.rs"
+index 965a6dc..f428451 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\214\215\357\270\217geotechnics/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\214\215\357\270\217geotechnics/\360\237\246\200\357\270\217.rs"
+@@ -170,3 +170,10 @@ fn the_pseudo_static_slice_forces_reduce_the_factors_to_the_worse_vertical_sign(
+     assert!(slope::bishop_with(&circle(), tan_phi, c, 120, &horizontal_only).expect("horizontal") > slope::bishop_with(&circle(), tan_phi, c, 120, &seismic).expect("both"));
+     assert_eq!(seismic.forces(1000.0, -1.0), (80.0, -40.0));
+ }
++
++#[test]
++fn a_negative_or_undefined_wall_height_has_no_thrust() {
++    for height in [-2.0, f64::NAN] {
++        assert!(thrust_for(Side::Active, &Interface::vertical(30.0, 0.0), GAMMA, height, Water::NONE, 0.1, 1.0).is_none(), "{height}");
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
+index 5ca434b..f1af240 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\247\256\357\270\217mechanics/\360\237\247\252\357\270\217tests/\360\237\247\265\357\270\217fibre/\360\237\246\200\357\270\217.rs"
+@@ -167,3 +167,11 @@ fn characteristics_are_memoised_per_normal_force() {
+     let first = section.characteristics(n_ed, &LIMITS);
+     assert_eq!(first, section.characteristics(n_ed, &LIMITS));
+ }
++
++#[test]
++fn a_negative_or_undefined_yield_strength_has_no_stress() {
++    assert_eq!(elastic_plastic(235.0, 200000.0, 10.0), 235.0);
++    for yield_stress in [-235.0, f64::NAN] {
++        assert!(elastic_plastic(yield_stress, 200000.0, 1.0).is_nan(), "{yield_stress}");
++    }
++}

@@ -1,0 +1,5 @@
+# Triple press on an empty first paragraph
+
+A triple press on the first empty paragraph of text beginning with a newline selected `[0,1]`, including the separator, rather than the empty paragraph `[0,0]`. Typing over that selection would remove the newline. JavaScript clamps the negative `lastIndexOf` search position to zero, causing the initial newline to be treated as a preceding delimiter. The overlay now explicitly starts at zero when the hit is at zero; other paragraph selection is unchanged.
+
+The mounted `Canvas2dTextOverlay` regression uses the neutral `empty-first-line.json` fixture and verifies its expected boundary against SQLite `instr`. It failed before the fix with `[0,1]`; the complete overlay suite passed 28/28 after the fix and the updated SQLite-backed case passed independently. Run `repo tools exec --light vitest -- run --maxWorkers 1 --config '<ticket>/text-line-goal-vitest-dec30.mjs' --configLoader native`. This is a jsdom pointer simulation, not a live-browser or device run.

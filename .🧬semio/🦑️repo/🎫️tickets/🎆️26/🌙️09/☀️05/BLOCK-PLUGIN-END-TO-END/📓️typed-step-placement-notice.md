@@ -1,0 +1,5 @@
+# Typed STEP placement reference-direction notice
+
+The AP214 typed adapter cannot retain `AXIS2_PLACEMENT_3D.ref_direction`; its `deserialize_noticed` now emits `semio.step-brep.placement-reference-direction` with a count of distinct explicit reference-direction placements used by the analytic curves and surfaces of imported edges/faces. Unreferenced placements and omitted `$` are excluded. This is a notice that source information was dropped, not a claim that every reported direction changes the represented shape. The plain `deserialize` method has no notice channel, and the model remains lossy.
+
+Neutral `placement-notice.json` covers referenced explicit, referenced omitted and unused explicit cases; an actual adapter unit test is authored but unrun because no heavy Cargo was launched. An independent Three.js check shows an ellipse major-axis point changes under a 90-degree placement reference rotation (`20261230T075429832Z-80560-v7l7yi`). This geometric oracle does not execute the Rust adapter. In-plane orientation still needs a typed representation to preserve it.

@@ -1,0 +1,57 @@
+{
+  "target": "step-7",
+  "entries": [
+    {
+      "blockKind": "text",
+      "label": "Text",
+      "iconId": "text",
+      "group": "Content"
+    },
+    {
+      "blockKind": "photo",
+      "label": "Image",
+      "iconId": "image",
+      "group": "Content"
+    },
+    {
+      "blockKind": "empty",
+      "label": "Spacer",
+      "iconId": "move"
+    },
+    {
+      "blockKind": "caption",
+      "label": "Caption",
+      "iconId": "text",
+      "group": "Content"
+    }
+  ],
+  "groups": [
+    "Content",
+    "Content"
+  ],
+  "order": [
+    "Text",
+    "Image",
+    "Spacer",
+    "Caption"
+  ],
+  "adds": [
+    [
+      "step-7",
+      "photo"
+    ],
+    [
+      "step-7",
+      "empty"
+    ],
+    [
+      "step-7",
+      "caption"
+    ]
+  ],
+  "drag": {
+    "mime": "application/x-semio-block-list-block-kind",
+    "kind": "text",
+    "effect": "copy"
+  }
+}

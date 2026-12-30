@@ -1,0 +1,26 @@
+[
+  {
+    "case": "same",
+    "field": "name",
+    "text": "unsaved",
+    "dialog": false
+  },
+  {
+    "case": "keep",
+    "field": "name",
+    "text": "unsaved",
+    "dialog": false
+  },
+  {
+    "case": "stale",
+    "field": "name",
+    "text": "newer",
+    "dialog": false
+  },
+  {
+    "case": "discard",
+    "field": "description",
+    "text": "",
+    "dialog": false
+  }
+]

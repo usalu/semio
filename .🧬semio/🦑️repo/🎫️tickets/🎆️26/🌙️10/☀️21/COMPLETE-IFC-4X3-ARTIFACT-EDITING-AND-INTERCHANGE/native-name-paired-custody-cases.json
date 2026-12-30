@@ -1,0 +1,77 @@
+[
+  {
+    "id": "capacity-short",
+    "capacity": 7,
+    "terminal": "none",
+    "treeRemaining": 5,
+    "donorRemaining": 3,
+    "capacityRetained": 0,
+    "releaseSpent": 0,
+    "phase": "unadmitted"
+  },
+  {
+    "id": "admitted",
+    "capacity": 8,
+    "terminal": "none",
+    "treeRemaining": 5,
+    "donorRemaining": 3,
+    "capacityRetained": 8,
+    "releaseSpent": 0,
+    "phase": "owned"
+  },
+  {
+    "id": "cancel-zero",
+    "capacity": 8,
+    "terminal": "cancel",
+    "releaseGrant": 0,
+    "treeRemaining": 5,
+    "donorRemaining": 3,
+    "capacityRetained": 8,
+    "releaseSpent": 0,
+    "phase": "closing"
+  },
+  {
+    "id": "fault-partial",
+    "capacity": 8,
+    "terminal": "fault",
+    "releaseGrant": 2,
+    "treeRemaining": 3,
+    "donorRemaining": 3,
+    "capacityRetained": 8,
+    "releaseSpent": 2,
+    "phase": "closing"
+  },
+  {
+    "id": "cancel-complete",
+    "capacity": 8,
+    "terminal": "cancel",
+    "releaseGrant": 16,
+    "treeRemaining": 0,
+    "donorRemaining": 0,
+    "capacityRetained": 0,
+    "releaseSpent": 16,
+    "phase": "closed"
+  },
+  {
+    "id": "fault-complete",
+    "capacity": 8,
+    "terminal": "fault",
+    "releaseGrant": 16,
+    "treeRemaining": 0,
+    "donorRemaining": 0,
+    "capacityRetained": 0,
+    "releaseSpent": 16,
+    "phase": "closed"
+  },
+  {
+    "id": "empty-complete",
+    "capacity": 8,
+    "terminal": "empty",
+    "releaseGrant": 16,
+    "treeRemaining": 0,
+    "donorRemaining": 0,
+    "capacityRetained": 0,
+    "releaseSpent": 16,
+    "phase": "closed"
+  }
+]

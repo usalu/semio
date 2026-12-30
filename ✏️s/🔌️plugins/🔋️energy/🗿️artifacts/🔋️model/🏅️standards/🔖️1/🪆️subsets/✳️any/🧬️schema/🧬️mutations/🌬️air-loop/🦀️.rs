@@ -10,6 +10,9 @@ extern crate semio_s_artifact_energy_model_diff_patch as diff_patch;
 extern crate semio_s_plugin_energy_engine_model as model;
 extern crate semio_s_artifact_energy_model_snapshot as snapshot;
 
+#[path = "../🎛️air-system-design/🛠️configure/🦀️.rs"]
+pub mod configure_air_system;
+
 use crate::diff::ReferenceEnergyModelDiff as EnergyModelDiff;
 use crate::snapshot::reference::EnergyModelSnapshot;
 

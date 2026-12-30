@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "runId", "startedAt", "scope", "clock", "platform", "architecture", "hardwareConcurrency", "deviceMemoryGiB", "browser"],
+  "properties": {
+    "version": {"const": 1},
+    "runId": {"type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"},
+    "startedAt": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\\.[0-9]{3}Z$"},
+    "scope": {"enum": ["full", "focused"]},
+    "clock": {"const": "performance.now"},
+    "platform": {"enum": ["darwin", "linux", "win32", "other"]},
+    "architecture": {"enum": ["x64", "arm64", "other"]},
+    "hardwareConcurrency": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+    "deviceMemoryGiB": {"anyOf": [{"type": "number", "exclusiveMinimum": 0}, {"type": "null"}]},
+    "browser": {"type": "object", "additionalProperties": false, "required": ["engine", "version"], "properties": {"engine": {"enum": ["chromium", "firefox", "webkit"]}, "version": {"type": "string", "pattern": "^[0-9]+(\\.[0-9]+){0,3}$"}}}
+  }
+}

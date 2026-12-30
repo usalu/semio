@@ -1,0 +1,5 @@
+# Replace cursor fixture preparation
+
+The ticket contains neutral `replace-cursor.schema.json` and `replace-cursor-cases.json`: a bounded fragment, denied grant and empty input. These describe only a string-fragment frontier, not a PDF operator parser or native differential result. No native test was built or executed.
+
+Actual `🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs:141–159` exposes cancellation/yield, retained_grant, consume_retained, charge_retained_item and charge_work_unit. Lines 341–343 expose original effect scopes. Their presence does not establish that simply calling them funds an actual allocation: the production owner must quote and settle exact original effect and retirement. A cursor retaining a borrowed source and a scalar-aligned offset can avoid allocating a fragment, but retaining output candidates and graphics state requires independently funded custody; PDF font decoding, glyph code ranges and nested forms prevent treating an arbitrary UTF-8 string fragment as a complete production extraction boundary. The native fixture and contract-compatible implementation remain to be prepared; no production changes or admission bypass were made.

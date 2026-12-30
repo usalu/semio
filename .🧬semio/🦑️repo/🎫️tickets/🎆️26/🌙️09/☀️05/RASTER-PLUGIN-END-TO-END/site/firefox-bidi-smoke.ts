@@ -5,8 +5,9 @@ import { createServer } from "node:net";
 import { join, resolve } from "node:path";
 import { serveStaticSite } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts";
 
-const folder = process.argv[2];
-if (!folder) throw Error("Usage: firefox-bidi-smoke.ts <packed-site>");
+const [folder, ...options] = process.argv.slice(2);
+if (!folder || options.some(option => option !== "--quick") || options.length > 1) throw Error("Usage: firefox-bidi-smoke.ts <packed-site> [--quick]");
+const quick = options.length === 1;
 const generated = resolve(import.meta.dir, "../🗑️generated");
 await mkdir(generated, { recursive: true });
 const profile = await mkdtemp(join(generated, "firefox-bidi-"));
@@ -55,15 +56,17 @@ try {
   const { context } = await command("browsingContext.create", { type: "tab" });
   await command("browsingContext.navigate", { context, url: origin, wait: "complete" });
   const until = Date.now() + 180_000;
+  let booted = false;
   while (Date.now() < until) {
-    const result = await command("script.evaluate", { target: { context }, awaitPromise: false, expression: `JSON.stringify({error:document.querySelector('[data-semio-os-error]')?.textContent,ready:!!document.querySelector('[data-semio-os-ready]'),canvas:[...document.querySelectorAll('[data-surface-id$=":raster-composite"] canvas')].some(x=>x.getBoundingClientRect().width>0&&x.getBoundingClientRect().height>0)})` });
+    const result = await command("script.evaluate", { target: { context }, awaitPromise: false, expression: `JSON.stringify({error:document.querySelector('[data-semio-os-error]')?.getAttribute('data-semio-os-error')??null,ready:!!document.querySelector('[data-semio-os-ready]'),canvas:[...document.querySelectorAll('[data-surface-id$=":raster-composite"] canvas')].some(x=>x.getBoundingClientRect().width>0&&x.getBoundingClientRect().height>0)})` });
     if (result.type !== "success") throw Error(JSON.stringify(result));
     const state = JSON.parse(result.result.value);
-    if (state.error) throw Error(`Shell error: ${state.error}`);
-    if (state.ready && state.canvas) { console.log("Passed Firefox BiDi: shell ready and raster canvas rendered"); break; }
+    if (state.error !== null) throw Error(`Shell error: ${state.error}`);
+    if (state.ready && state.canvas) { booted = true; console.log("Passed Firefox BiDi: shell ready and raster canvas rendered"); break; }
     if (Date.now() + 1000 >= until) throw Error(`Editor did not render: ${JSON.stringify(state)}`);
     await new Promise(ok => setTimeout(ok, 1000));
   }
+  if (!booted) throw Error("Editor did not render before the deadline");
   const evaluate = async (expression: string) => {
     const reply = await command("script.evaluate", { target: { context }, awaitPromise: true, expression });
     if (reply.type !== "success") throw Error(JSON.stringify(reply));
@@ -76,6 +79,19 @@ try {
     const point = JSON.parse(await evaluate(`(()=>{const e=[...document.querySelectorAll(${JSON.stringify(selector)})].find(e=>e.textContent.includes(${JSON.stringify(label)})&&e.getClientRects().length);if(!e)throw Error("Missing control "+${JSON.stringify(label)});const r=e.getBoundingClientRect();return JSON.stringify({x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2)});})()`));
     await command("input.performActions", { context, actions: [{type:"pointer",id:"mouse",parameters:{pointerType:"mouse"},actions:[{type:"pointerMove",x:point.x,y:point.y},{type:"pointerDown",button:0},{type:"pointerUp",button:0}]}] });
   };
+  if (quick) {
+    const before = JSON.parse(await evaluate(`JSON.stringify(JSON.parse(document.querySelector('[data-surface-id$=":raster-composite"]')?.getAttribute("data-layers-json") || "[]").map(row => row.id))`));
+    await click('[role=menubar] button', 'Actions');
+    const found = await evaluate(`window.__h.until(()=>[...document.querySelectorAll('[role=menu] [role^=menuitem]')].some(e=>e.textContent.includes('Add Layer')&&e.getClientRects().length),15000)`);
+    if (!found) throw Error("Add Layer menu action missing");
+    await click('[role=menu] [role^=menuitem]', 'Add Layer');
+    const executable = await evaluate(`window.__h.until(()=>[...document.querySelectorAll('button')].some(e=>e.textContent.trim()==='Execute'&&e.getClientRects().length&&!e.disabled&&e.getAttribute('aria-disabled')!=='true'),15000)`);
+    if (!executable) throw Error("Add Layer execution control missing");
+    await click('button:not(:disabled):not([aria-disabled=true])', 'Execute');
+    const changed = await evaluate(`window.__h.until(()=>{const before=${JSON.stringify(before)};const rows=JSON.parse(document.querySelector('[data-surface-id$=":raster-composite"]')?.getAttribute("data-layers-json")||"[]");return rows.length===before.length+1&&rows.filter(row=>!before.includes(row.id)).length===1},180000)`);
+    if (!changed) throw Error("Add Layer did not publish a new Raster layer");
+    console.log("Passed Firefox BiDi: Raster Add Layer published one new layer");
+  } else {
   await click('[role=menubar] button', 'File');
   await evaluate(`window.__h.until(()=>[...document.querySelectorAll('[role=menu] [role^=menuitem]')].some(e=>e.textContent.includes('Import Image')),5000)`);
   await click('[role=menu] [role^=menuitem]', 'Import Image');
@@ -94,11 +110,12 @@ try {
     if (expected.some((value, i) => decoded.data[offset + i] !== value)) throw Error(`PNG pixel mismatch at ${x},${y}: ${[...decoded.data.subarray(offset, offset + 4)]} expected ${expected}`);
   }
   console.log(`Passed Firefox PNG import and exact Sharp-decoded export: ${decoded.info.width}x${decoded.info.height}`);
+  }
   await command("session.end");
 } finally {
   socket?.close();
   browser.kill("SIGTERM");
-  await Promise.race([new Promise<void>(ok => browser.once("exit", () => ok())), new Promise<void>(ok => setTimeout(() => { browser.kill("SIGKILL"); ok(); }, 3000))]);
+  if (browser.exitCode === null) await Promise.race([new Promise<void>(ok => browser.once("exit", () => ok())), new Promise<void>(ok => setTimeout(() => { browser.kill("SIGKILL"); ok(); }, 3000))]);
   server.closeAllConnections(); server.close();
   await rm(profile, { recursive: true, force: true });
 }

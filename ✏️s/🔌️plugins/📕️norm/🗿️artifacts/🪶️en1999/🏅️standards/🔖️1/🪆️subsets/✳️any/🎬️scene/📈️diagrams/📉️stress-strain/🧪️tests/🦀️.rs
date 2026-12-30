@@ -19,7 +19,7 @@ fn a_welded_alloy_adds_the_haz_reduced_curve_and_a_non_reducing_alloy_does_not()
     let ids: Vec<&str> = reduced.series.iter().map(|s| match s { Series::Polyline { id, .. } | Series::Limit { id, .. } => id.as_str(), _ => "" }).collect();
     assert_eq!(ids, ["parent", "f-u", "haz", "f-u-haz"]);
     assert_eq!((reduced.markers.len(), reduced.table_twin.columns.len()), (3, 4));
-    let alloy = part_1_1::resolve_alloy("aw6082-t6").unwrap();
+    let alloy = part_1_1::resolve_alloy("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile).unwrap();
     assert!((reduced.markers[2].at.y - alloy.f_o_pa * alloy.rho_o_haz / 1.0e6).abs() < 1e-9);
     let plain = stress_strain(&material("aw5083-o")).unwrap();
     assert_eq!((plain.series.len(), plain.markers.len(), plain.table_twin.columns.len()), (2, 2, 2));

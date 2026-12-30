@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 import { expect, test } from "bun:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { readFile, writeFile } from "node:fs/promises";
@@ -51,6 +52,7 @@ test("the browser serializes Apply and Export and retains the last valid wall", 
     await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-wall.ifc"), bytes);
 
     await page.locator("#file").setInputFiles({ name: "roundtrip.ifc", mimeType: "application/x-ifc", buffer: bytes });
+    await awaitIfcBrowserOpen(page,"roundtrip.ifc",true);
     await entity.selectOption("16");
     expect(await name.inputValue()).toBe("Proof wall name");
 
@@ -69,6 +71,7 @@ test("the browser serializes Apply and Export and retains the last valid wall", 
     expect(unicodeBytes.length).toBeGreaterThan(4096);
     await writeFile(join(process.env.IFC_CAPTURE_DIR ?? join(import.meta.dirname, "🗑️generated"), "prototype-unicode.ifc"), unicodeBytes);
     await page.locator("#file").setInputFiles({ name: "unicode.ifc", mimeType: "application/x-ifc", buffer: unicodeBytes });
+    await awaitIfcBrowserOpen(page,"unicode.ifc",true);
     await entity.selectOption("16");
     expect(await name.inputValue()).toBe(scalarName);
     expect(await downloadIfc(page)).toEqual(unicodeBytes);
@@ -168,6 +171,7 @@ test("declared IFC text fields support exact edits, unset and independent undo",
     await page.locator("#redo").click();
     expect(await downloadIfc(page)).toEqual(cleared);
     await page.locator("#file").setInputFiles({ name: "multi-field-edit.ifc", mimeType: "application/x-ifc", buffer: revised });
+    await awaitIfcBrowserOpen(page,"multi-field-edit.ifc",true);
     await page.locator("#entity").selectOption(textFields.entity);
     for (const [key, value] of Object.entries(textFields.fields)) {
       await field.selectOption(key);
@@ -274,6 +278,7 @@ test("undo and redo publish exact IFC revisions and reset on a new file", async 
     await edit("Alternate wall name");
     expect(await redo.isDisabled()).toBe(true);
     await page.locator("#file").setInputFiles({ name: "wall-reopen.ifc", mimeType: "application/x-ifc", buffer: after });
+    await awaitIfcBrowserOpen(page,"wall-reopen.ifc",true);
     await page.locator("#entity").selectOption("16");
     await waitName("New wall name");
     expect(await undo.isDisabled()).toBe(true);

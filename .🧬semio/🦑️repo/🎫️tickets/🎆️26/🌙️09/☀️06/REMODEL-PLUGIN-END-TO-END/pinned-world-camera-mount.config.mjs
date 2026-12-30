@@ -1,0 +1,2 @@
+import { defineConfig } from "vitest/config";
+export default defineConfig({ resolve: { alias: { "@react-three/fiber": "/Users/ueli/.rb/pg/.deps/2284918eb79014cc363f/node_modules/@react-three/fiber/dist/react-three-fiber.cjs.js" }, dedupe: ["react", "react-dom", "three"] }, test: { include: [".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/pinned-world-camera-mount.test.tsx"], environment: "jsdom", maxWorkers: 1 } });

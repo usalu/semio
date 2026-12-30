@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "pre-publication",
+      "sameRecord": true,
+      "oldScope": true,
+      "sameValue": true,
+      "sameRevision": true,
+      "adapterSends": true,
+      "laneAccepts": true
+    },
+    {
+      "id": "same-value-new-page",
+      "sameRecord": false,
+      "oldScope": false,
+      "sameValue": true,
+      "sameRevision": false,
+      "adapterSends": false,
+      "laneAccepts": false
+    },
+    {
+      "id": "same-page-new-node",
+      "sameRecord": false,
+      "oldScope": true,
+      "sameValue": true,
+      "sameRevision": true,
+      "adapterSends": false,
+      "laneAccepts": true
+    },
+    {
+      "id": "same-page-value-change",
+      "sameRecord": false,
+      "oldScope": true,
+      "sameValue": false,
+      "sameRevision": true,
+      "adapterSends": false,
+      "laneAccepts": false
+    },
+    {
+      "id": "same-page-revision-change",
+      "sameRecord": false,
+      "oldScope": true,
+      "sameValue": true,
+      "sameRevision": false,
+      "adapterSends": false,
+      "laneAccepts": false
+    }
+  ]
+}

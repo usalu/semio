@@ -1,0 +1,469 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-22 23:44:53
+@@ -19,7 +19,7 @@
+ 
+ #[path = "🚚️shape-exchange/🦀️.rs"]
+ mod shape_exchange;
+-pub use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire};
++pub use semio_framework_3d_brep_shape_value::{ImportedShape, ShapeComponent, ShapeRoot, ShapeTessellationJob, ShapeValue, ShapeWire, TessellationAdjustment, TessellationProgress, TessellationReport};
+ pub use semio_framework_3d_brep_kernel_contract::{BrepError, BrepKernel, BrepOperation, BrepTopology, ClosestPoint, GeometryHandle, GeometryKind, SolidFaceLoops, SolidMassProperties};
+ use semio_framework_3d_brep_kernel_contract::map_err;
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🪅️shape-value/🦀️.rs	2026-12-22 23:44:53
+@@ -3,7 +3,8 @@
+ use semio_framework_3d_brep_representation::contract::MeshTransfer;
+ extern crate semio_framework_value_derive as value_derive;
+ use semio_framework_3d_brep_representation::topology::Wire;
+-use semio_framework_3d_brep_tessellation::{TessellationJob, TessellationProgress, TessellationReport, TessellationStep};
++use semio_framework_3d_brep_tessellation::{TessellationJob, TessellationStep};
++pub use semio_framework_3d_brep_tessellation::{TessellationAdjustment, TessellationProgress, TessellationReport};
+ use semio_framework_3d_brep_representation::arena::{EdgeId, FaceId, ShellId, SolidId, VertexId};
+ use semio_framework_3d_brep_curve::Curve3;
+ use semio_framework_3d_brep_surface::Surface;
+@@ -182,10 +183,15 @@
+ 
+     /// 🔺️ One-shot tessellation of this value.
+     pub fn tessellate(&self, deflection: f64) -> Result<MeshTransfer, BrepError> {
++        self.tessellate_reported(deflection).map(|(mesh, _)| mesh)
++    }
++
++    /// 🧾️ [`Self::tessellate`] together with what it achieved and adjusted.
++    pub fn tessellate_reported(&self, deflection: f64) -> Result<(MeshTransfer, TessellationReport), BrepError> {
+         let mut job = self.tessellate_job(deflection)?;
+         loop {
+             match job.step(usize::MAX)? {
+-                TessellationStep::Done(_) => return job.into_mesh().map(|(mesh, _)| mesh).ok_or_else(|| BrepError::Operation("tessellation produced no mesh".into())),
++                TessellationStep::Done(_) => return job.into_mesh().ok_or_else(|| BrepError::Operation("tessellation produced no mesh".into())),
+                 TessellationStep::Cancelled(_) => return Err(BrepError::Operation("tessellation cancelled".into())),
+                 TessellationStep::Working(_) => {}
+             }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/⏱️tessellation-job/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/⏱️tessellation-job/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/⏱️tessellation-job/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/⏱️tessellation-job/🦀️.rs	2026-12-22 23:45:08
+@@ -432,7 +432,7 @@
+             TessellationPhase::Cancelled => return Ok(TessellationStep::Cancelled(self.progress())),
+             _ => {}
+         }
+-        require_deflection(self.deflection)?;
++        require_finite_deflection(self.deflection)?;
+         match input {
+             TessellationInput::Curve(curve) => return self.step_curve(curve, budget),
+             TessellationInput::Plane(frame) => {
+@@ -452,7 +452,11 @@
+             match self.phase {
+                 TessellationPhase::CollectingTopology=>{
+                     let complete=self.collect_topology(body,input)?;self.topology.done+=1;
+-                    if complete {self.phase=TessellationPhase::SamplingEdges;}
++                    if complete {
++                        let extent = if self.deflection > 0.0 { 0.0 } else { edges_extent(body, &self.edge_order) };
++                        self.resolve_deflection(extent);
++                        self.phase=TessellationPhase::SamplingEdges;
++                    }
+                 }
+                 TessellationPhase::SamplingEdges => {
+                     if self.edge_cursor >= self.edge_order.len() {
+@@ -460,7 +464,11 @@
+                         continue;
+                     }
+                     let edge = self.edge_order[self.edge_cursor];
+-                    if self.edge_cache.get(&edge).is_none_or(Vec::is_empty) {self.edge_cache.insert(edge,sample_edge_points(body,edge,self.deflection)?);}
++                    if self.edge_cache.get(&edge).is_none_or(Vec::is_empty) {
++                        let points = sample_edge_points(body,edge,self.deflection)?;
++                        self.certify_edge(body, edge, &points);
++                        self.edge_cache.insert(edge,points);
++                    }
+                     self.edge_cursor += 1;
+                 }
+                 TessellationPhase::MeshingFaces => {
+@@ -499,6 +507,27 @@
+         Ok(TessellationStep::Working(self.progress()))
+     }
+ 
++    /// 📏️ Replaces a deflection that is not positive by the default for geometry of size `extent`, and records both.
++    fn resolve_deflection(&mut self, extent: f64) {
++        self.report.requested_deflection = self.deflection;
++        if self.deflection <= 0.0 { self.deflection = default_deflection(extent); }
++        self.report.deflection = self.deflection;
++    }
++
++    /// 🧾️ Adds a sampled edge's chord error to the report, counting it when the error exceeds the deflection.
++    fn certify_edge(&mut self, body: &Body, id: EdgeId, points: &[(f64, Pnt3)]) {
++        let Some(edge) = body.edges.get(id) else { return };
++        let Some(curve) = body.curves3.get(edge.curve) else { return };
++        let achieved = chord_deviation(curve, points);
++        let gap = [(edge.v0, edge.range.0), (edge.v1, edge.range.1)].into_iter().filter_map(|(vertex, t)| body.vertices.get(vertex).map(|v| v.position.distance(curve.eval(t)))).fold(0.0, f64::max);
++        self.record_chord(achieved, gap);
++    }
++
++    fn record_chord(&mut self, achieved: f64, gap: f64) {
++        self.report.max_chordal = self.report.max_chordal.max(achieved);
++        if achieved > self.deflection * (1.0 + 1e-6) + gap { self.report.capped_edges += 1; }
++    }
++
+     fn analytic_segment_count(&self, curve: &Curve3) -> Result<usize, KernelError> {
+         require_deflection(self.deflection)?;
+         let count = match curve {
+@@ -509,8 +538,7 @@
+                 edge_sampling::segments_for_chord_deviation(major_radius.abs().max(minor_radius.abs()), std::f64::consts::TAU, self.deflection, DEFAULT_ANGULAR_TOL),
+             Curve3::Nurbs { .. } => return Err(KernelError::InvalidInput("standalone curve requires analytic sampling".into())),
+         };
+-        if count > MAX_CURVE_SEGMENTS { return Err(TessellationRefusal::SegmentLimit { limit: MAX_CURVE_SEGMENTS }.into()); }
+-        Ok(count)
++        Ok(count.min(MAX_CURVE_SEGMENTS))
+     }
+ 
+     /// 🎟️ Admits an analytic curve without allocating its polyline until the original caller funds it.
+@@ -735,6 +763,9 @@
+ 
+ 
+     fn admit_standalone_curve(&mut self,curve:&Curve3) -> Result<(),KernelError> {
++        require_finite_deflection(self.deflection)?;
++        let extent = if self.deflection > 0.0 { 0.0 } else { curve_extent(curve) };
++        self.resolve_deflection(extent);
+         require_deflection(self.deflection)?;
+         if matches!(curve,Curve3::Nurbs{..}) {
+             let (first,end)=curve.original_spline_span_range().ok_or_else(||KernelError::InvalidInput("invalid or unsupported standalone spline knot vector".into()))?;
+@@ -836,10 +867,13 @@
+                 else { extent * index as f64 / self.curve_segments as f64 };
+             let segment = [curve.eval(parameter(self.pack_cursor)), curve.eval(parameter(self.pack_cursor + 1))];
+             push_polyline_segments(&mut self.transfer.edges, &segment);
++            let span = [self.pack_cursor, self.pack_cursor + 1].map(|index| { let t = extent * index as f64 / self.curve_segments as f64; (t, curve.eval(t)) });
++            self.report.max_chordal = self.report.max_chordal.max(chord_deviation(curve, &span));
+             self.pack_cursor += 1;
+             budget -= 1;
+         }
+         if self.curve_segments != 0 && self.pack_cursor == self.curve_segments {
++            self.record_chord(self.report.max_chordal, 0.0);
+             self.phase = TessellationPhase::Complete;
+             Ok(TessellationStep::Done(self.progress()))
+         } else {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🚫️refusal/🦀️.rs	2026-12-22 23:44:53
+@@ -6,8 +6,6 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub enum TessellationRefusal {
+     InvalidDeflection(f64),
+-    DegenerateHole { points: usize },
+-    SegmentLimit { limit: usize },
+ }
+ 
+ impl TessellationRefusal {
+@@ -15,8 +13,6 @@
+     pub fn english(&self) -> String {
+         match self {
+             Self::InvalidDeflection(value) => format!("deflection must be finite and positive, got {value}"),
+-            Self::DegenerateHole { points } => format!("inner loop has only {points} distinct points and would fill its hole"),
+-            Self::SegmentLimit { limit } => format!("deflection needs more than {limit} segments on one curve"),
+         }
+     }
+ 
+@@ -24,8 +20,6 @@
+     pub fn german(&self) -> String {
+         match self {
+             Self::InvalidDeflection(value) => format!("die Abweichung muss endlich und positiv sein, erhalten: {value}"),
+-            Self::DegenerateHole { points } => format!("die innere Schleife hat nur {points} verschiedene Punkte und würde ihr Loch ausfüllen"),
+-            Self::SegmentLimit { limit } => format!("die Abweichung braucht mehr als {limit} Segmente auf einer Kurve"),
+         }
+     }
+ }
+@@ -39,5 +33,50 @@
+ impl From<TessellationRefusal> for KernelError {
+     fn from(refusal: TessellationRefusal) -> Self {
+         KernelError::InvalidInput(refusal.to_string())
++    }
++}
++
++/// 🔧️ What tessellation changed or could not reach, so that the caller still gets a mesh.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum TessellationAdjustment {
++    DefaultDeflection { used: f64 },
++    DeflectionNotReached { requested: f64, achieved: f64, faces: u32, edges: u32 },
++    HolesSkipped { count: u32 },
++}
++
++impl TessellationAdjustment {
++    /// 🔖️ Stable language-neutral identifier.
++    pub const fn code(self) -> &'static str {
++        match self {
++            Self::DefaultDeflection { .. } => "tessellation.default-deflection",
++            Self::DeflectionNotReached { .. } => "tessellation.deflection-not-reached",
++            Self::HolesSkipped { .. } => "tessellation.holes-skipped",
++        }
++    }
++
++    /// 🌍️ What was adjusted, in English and German.
++    pub fn text(self) -> (String, String) {
++        match self {
++            Self::DefaultDeflection { used } => (format!("The deflection was not positive: {used} was used"), format!("Die Abweichung war nicht positiv: {used} wurde verwendet")),
++            Self::DeflectionNotReached { requested, achieved, faces, edges } => (format!("The deflection {requested} was not reached on {faces} faces and {edges} edges: the mesh deviates by up to {achieved}"), format!("Die Abweichung {requested} wurde auf {faces} Flächen und {edges} Kanten nicht erreicht: Das Netz weicht um bis zu {achieved} ab")),
++            Self::HolesSkipped { count } => (format!("Holes without area were left out: {count}"), format!("Löcher ohne Fläche wurden ausgelassen: {count}")),
++        }
++    }
++}
++
++impl TessellationReport {
++    /// 🧾️ Every adjustment this tessellation made, in a stable order.
++    pub fn adjustments(&self) -> Vec<TessellationAdjustment> {
++        let mut found = Vec::new();
++        if self.requested_deflection <= 0.0 && self.deflection > 0.0 {
++            found.push(TessellationAdjustment::DefaultDeflection { used: self.deflection });
++        }
++        if self.unconverged_faces > 0 || self.capped_edges > 0 {
++            found.push(TessellationAdjustment::DeflectionNotReached { requested: self.deflection, achieved: self.max_chordal, faces: self.unconverged_faces, edges: self.capped_edges });
++        }
++        if self.skipped_holes > 0 {
++            found.push(TessellationAdjustment::HolesSkipped { count: self.skipped_holes });
++        }
++        found
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🦀️.rs	2026-12-22 23:44:53
+@@ -60,6 +60,7 @@
+ const MAX_CURVE_SUBDIV_DEPTH: u32 = 12;
+ const MAX_INTERIOR_POINTS: usize = 20_000;
+ const MAX_CURVE_SEGMENTS: usize = 200_000;
++const DEFAULT_RELATIVE_DEFLECTION: f64 = 1e-3;
+ 
+ // #endregion 🔖️Constants
+ 
+@@ -74,6 +75,14 @@
+     pub max_angular: f64,
+     /// 🚧 Faces whose interior could not be refined to the tolerances within the point budget.
+     pub unconverged_faces: u32,
++    /// 📥️ The deflection the caller asked for.
++    pub requested_deflection: f64,
++    /// 📏️ The deflection the mesh was built with: the requested one, or the default for one that is not positive.
++    pub deflection: f64,
++    /// ➰️ Edges and curves whose segment or subdivision budget ran out before the deflection was met.
++    pub capped_edges: u32,
++    /// 🕳️ Inner loops with fewer than three distinct points, which bound no area and were left out.
++    pub skipped_holes: u32,
+ }
+ 
+ // #endregion 🔖️Report
+@@ -120,7 +129,8 @@
+ /// 🧩 Samples `edge` to a deflection-bounded polyline and returns packed xyz `f32` positions.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn sample_edge_polyline(body: &Body, edge: EdgeId, deflection: f64) -> Result<Vec<f32>, KernelError> {
+-    require_deflection(deflection)?;
++    require_finite_deflection(deflection)?;
++    let deflection = if deflection > 0.0 { deflection } else { default_deflection(edges_extent(body, &[edge])) };
+     Ok(sample_edge_points(body, edge, deflection)?.iter().flat_map(|&(_, p)| [p.x as f32, p.y as f32, p.z as f32]).collect())
+ }
+ 
+@@ -129,11 +139,21 @@
+     if deflection.is_finite() && deflection > 0.0 { Ok(()) } else { Err(TessellationRefusal::InvalidDeflection(deflection)) }
+ }
+ 
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++fn require_finite_deflection(deflection: f64) -> Result<(), TessellationRefusal> {
++    if deflection.is_finite() { Ok(()) } else { Err(TessellationRefusal::InvalidDeflection(deflection)) }
++}
++
++/// 📏️ The deflection used when the caller's is not positive: a thousandth of the geometry's largest extent.
++fn default_deflection(extent: f64) -> f64 {
++    DEFAULT_RELATIVE_DEFLECTION * if extent.is_finite() && extent > 0.0 { extent } else { 1.0 }
++}
++
+ // #endregion 🔖️Api
+ 
+ #[path = "🚫️refusal/🦀️.rs"]
+ mod refusal;
+-pub use refusal::TessellationRefusal;
++pub use refusal::{TessellationAdjustment, TessellationRefusal};
+ #[path = "⏱️tessellation-job/🦀️.rs"]
+ mod tessellation_job;
+ #[path="📐️planar-preview/🦀️.rs"]
+@@ -152,7 +172,7 @@
+ 
+ #[path = "🧵️edge-sampling/🦀️.rs"]
+ mod edge_sampling;
+-use edge_sampling::{curve_kind_of, polyline_length, push_polyline_segments, sample_edge_points, surface_kind_of};
++use edge_sampling::{chord_deviation, curve_extent, curve_kind_of, edges_extent, polyline_length, push_polyline_segments, sample_edge_points, surface_kind_of};
+ 
+ #[path = "🧊️face-meshing/🦀️.rs"]
+ mod face_meshing;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧊️face-meshing/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧊️face-meshing/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧊️face-meshing/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧊️face-meshing/🦀️.rs	2026-12-22 23:44:53
+@@ -27,7 +27,8 @@
+         remove_closing_duplicate_uv(&mut hole_pos, &mut hole_uv, &mut hole_pole);
+         split_pole_branches(&mut hole_pos, &mut hole_uv, &mut hole_pole);
+         if hole_pos.len() < 3 {
+-            return Err(TessellationRefusal::DegenerateHole { points: hole_pos.len() }.into());
++            report.skipped_holes += 1;
++            continue;
+         }
+         let start = positions.len();
+         positions.extend(hole_pos);
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔒️internal/🦀️.rs	2026-12-22 23:45:19
+@@ -219,3 +219,23 @@
+     assert!(positions.len() <= 20_000);
+     assert_eq!(tris.len(), 2 + 2 * (positions.len() - 4));
+ }
++
++/// 🩹️ A deflection outside what can be built gives the closest mesh and says so.
++#[test]
++fn unusual_deflections_are_adjusted_and_reported() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🩹️adjustments/🔣️.json")).unwrap();
++    let body = Body::new();
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let number = |key: &str| case[key].as_f64().unwrap();
++        let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::Z).unwrap(), radius: number("radius") };
++        let (mesh, report) = TessellationJob::new(number("deflection")).run_to_completion(&body, TessellationInput::Curve(&circle)).unwrap();
++        assert_eq!(mesh.edges.len() / 6, case["segments"].as_u64().unwrap() as usize, "{name}");
++        assert!((report.deflection - number("used")).abs() <= number("used") * 1e-9, "{name}: {}", report.deflection);
++        assert!((report.max_chordal - number("achieved")).abs() <= number("achieved") * 1e-3, "{name}: {}", report.max_chordal);
++        let codes: Vec<&str> = report.adjustments().into_iter().map(TessellationAdjustment::code).collect();
++        assert_eq!(serde_json::json!(codes), case["codes"], "{name}");
++    }
++    let circle = Curve3::Circle { frame: Frame3::from_normal(Pnt3::new(0.0, 0.0, 0.0), Vec3::Z).unwrap(), radius: 1.0 };
++    assert!(TessellationJob::new(f64::NAN).run_to_completion(&body, TessellationInput::Curve(&circle)).is_err());
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🔬️unit/🟦️.ts	2026-12-22 23:44:53
+@@ -157,3 +157,14 @@
+     solid.delete();
+   }
+ });
++
++test("Three.js circle polylines confirm the adjusted deflection segments and sagitta", () => {
++  const fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🩹️adjustments/🔣️.json", import.meta.url), "utf8"));
++  for (const row of fixture.cases) {
++    const step = Math.min(2 * Math.acos(1 - row.used / row.radius), 1.4);
++    expect(Math.min(Math.ceil((2 * Math.PI) / step), 200000), row.name).toBe(row.segments);
++    const curve = new EllipseCurve(0, 0, row.radius, row.radius, 0, 2 * Math.PI);
++    const chord = curve.getPoint(0).add(curve.getPoint(1 / row.segments)).multiplyScalar(0.5);
++    expect(Math.abs(curve.getPoint(0.5 / row.segments).distanceTo(chord) / row.achieved - 1), row.name).toBeLessThan(1e-3);
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🧫️fixtures/🩹️adjustments/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🧫️fixtures/🩹️adjustments/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🧫️fixtures/🩹️adjustments/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧪️tests/🧫️fixtures/🩹️adjustments/🔣️.json	2026-12-22 23:44:53
+@@ -0,0 +1,47 @@
++{
++  "description": "Full circles: deflection used, segment count and sagitta r(1-cos(pi/n)) with n = ceil(2pi/min(2acos(1-used/r),1.4)), capped at 200000. A deflection that is not positive becomes a thousandth of the largest extent (2r).",
++  "cases": [
++    {
++      "name": "zero deflection takes the default",
++      "radius": 10,
++      "deflection": 0,
++      "used": 0.02,
++      "segments": 50,
++      "achieved": 0.01973271571728438,
++      "codes": [
++        "tessellation.default-deflection"
++      ]
++    },
++    {
++      "name": "negative deflection takes the default",
++      "radius": 10,
++      "deflection": -1,
++      "used": 0.02,
++      "segments": 50,
++      "achieved": 0.01973271571728438,
++      "codes": [
++        "tessellation.default-deflection"
++      ]
++    },
++    {
++      "name": "an ordinary deflection is met",
++      "radius": 10,
++      "deflection": 0.5,
++      "used": 0.5,
++      "segments": 10,
++      "achieved": 0.48943483704846424,
++      "codes": []
++    },
++    {
++      "name": "a deflection beyond the segment budget keeps the budget",
++      "radius": 1,
++      "deflection": 1e-12,
++      "used": 1e-12,
++      "segments": 200000,
++      "achieved": 1.2337005501108024e-10,
++      "codes": [
++        "tessellation.deflection-not-reached"
++      ]
++    }
++  ]
++}
+\ No newline at end of file
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs	2026-12-22 23:44:12
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🧩tessellation/🧵️edge-sampling/🦀️.rs	2026-12-22 23:44:53
+@@ -13,15 +13,15 @@
+     let mut points = match curve {
+         Curve3::Line { .. } => vec![(t0, v0), (t1, v1)],
+         Curve3::Circle { radius, .. } => {
+-            let n = bounded(segments_for_chord_deviation(*radius, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL))?;
++            let n = segments_for_chord_deviation(*radius, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL).min(MAX_CURVE_SEGMENTS);
+             sample_uniform(curve, t0, t1, n + 1)
+         }
+         Curve3::Ellipse { major_radius, minor_radius, .. } => {
+             let curv_r = (*major_radius * *major_radius) / minor_radius.max(1e-12);
+-            let n = bounded(segments_for_chord_deviation(curv_r, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL))?;
++            let n = segments_for_chord_deviation(curv_r, (t1 - t0).abs(), deflection, DEFAULT_ANGULAR_TOL).min(MAX_CURVE_SEGMENTS);
+             sample_uniform(curve, t0, t1, n + 1)
+         }
+-        Curve3::Nurbs { .. } => sample_curve_adaptive(curve, t0, t1, deflection, DEFAULT_ANGULAR_TOL)?,
++        Curve3::Nurbs { .. } => sample_curve_adaptive(curve, t0, t1, deflection, DEFAULT_ANGULAR_TOL),
+     };
+     if let Some(first) = points.first_mut() {
+         first.1 = v0;
+@@ -48,18 +48,39 @@
+ /// than `angular_tol`, up to [`MAX_CURVE_SUBDIV_DEPTH`] — the "exact" adaptive criterion replacing
+ /// the old coarse-grid-then-rescale heuristic.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn sample_curve_adaptive(curve: &Curve3, t0: f64, t1: f64, deflection: f64, angular_tol: f64) -> Result<Vec<(f64, Pnt3)>, KernelError> {
++fn sample_curve_adaptive(curve: &Curve3, t0: f64, t1: f64, deflection: f64, angular_tol: f64) -> Vec<(f64, Pnt3)> {
+     let mut out = vec![(t0, curve.eval(t0)), (t1, curve.eval(t1))];
+     subdivide_curve_segment(curve, t0, t1, deflection, angular_tol, 0, &mut out);
+-    bounded(out.len() - 1)?;
+     out.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
+     out.dedup_by(|a, b| (a.0 - b.0).abs() < 1e-13);
+-    Ok(out)
++    out
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn bounded(segments: usize) -> Result<usize, TessellationRefusal> {
+-    if segments > MAX_CURVE_SEGMENTS { Err(TessellationRefusal::SegmentLimit { limit: MAX_CURVE_SEGMENTS }) } else { Ok(segments) }
++/// 📐️ The worst distance from a sampled chord's midpoint to the curve at the middle parameter of its span.
++pub(super) fn chord_deviation(curve: &Curve3, points: &[(f64, Pnt3)]) -> f64 {
++    points.windows(2).map(|w| curve.eval(0.5 * (w[0].0 + w[1].0)).distance(w[0].1.lerp(w[1].1, 0.5))).fold(0.0, f64::max)
++}
++
++/// 📦️ The largest axis extent of sampled curve points.
++fn extent(points: impl Iterator<Item = Pnt3>) -> f64 {
++    let (low, high) = points.map(|p| [p.x, p.y, p.z]).fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), |(low, high), p| (std::array::from_fn(|i| low[i].min(p[i])), std::array::from_fn(|i| high[i].max(p[i]))));
++    (0..3).map(|i| high[i] - low[i]).fold(0.0, f64::max)
++}
++
++/// 📦️ The largest axis extent of `curve` over `t0..t1`.
++fn samples(curve: &Curve3, t0: f64, t1: f64) -> impl Iterator<Item = Pnt3> + '_ {
++    (0..=16).map(move |i| curve.eval(t0 + (t1 - t0) * f64::from(i) / 16.0))
++}
++
++/// 📦️ The size of a standalone curve: a periodic one over its full period.
++pub(super) fn curve_extent(curve: &Curve3) -> f64 {
++    let end = if curve.is_periodic() { std::f64::consts::TAU } else { 1.0 };
++    extent(samples(curve, 0.0, end))
++}
++
++/// 📦️ The size of the geometry spanned by `edges`, from which the default deflection follows.
++pub(super) fn edges_extent(body: &Body, edges: &[EdgeId]) -> f64 {
++    extent(edges.iter().filter_map(|&id| body.edges.get(id)).filter_map(|edge| body.curves3.get(edge.curve).map(|curve| (curve, edge.range))).flat_map(|(curve, (t0, t1))| samples(curve, t0, t1)))
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9

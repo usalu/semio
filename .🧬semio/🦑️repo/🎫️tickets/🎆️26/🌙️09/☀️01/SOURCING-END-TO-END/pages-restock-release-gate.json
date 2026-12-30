@@ -1,0 +1,60 @@
+{
+  "profiles": [
+    {
+      "locale": "en-US",
+      "none": "No example",
+      "example": "Demo"
+    },
+    {
+      "locale": "de-DE",
+      "none": "Kein Beispiel",
+      "example": "Demo"
+    }
+  ],
+  "evidence": {
+    "initialRows": 32,
+    "rowsAfterRestockSignal": 32,
+    "emptyRows": 0,
+    "viewerPressed": true,
+    "editorPressed": true,
+    "restoredExample": "Demo",
+    "restoredRows": 32,
+    "emptyCommit": 3,
+    "restoredCommit": 4,
+    "operationKey": "framework.operation.0000000000000002"
+  },
+  "refusals": [
+    {
+      "field": "emptyRows",
+      "value": 1
+    },
+    {
+      "field": "operationKey",
+      "value": "foreign.progress"
+    },
+    {
+      "field": "viewerPressed",
+      "value": false
+    },
+    {
+      "field": "editorPressed",
+      "value": false
+    },
+    {
+      "field": "restoredExample",
+      "value": "Kein Beispiel"
+    },
+    {
+      "field": "restoredRows",
+      "value": 0
+    },
+    {
+      "field": "emptyCommit",
+      "value": 0
+    },
+    {
+      "field": "restoredCommit",
+      "value": 3
+    }
+  ]
+}

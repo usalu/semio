@@ -225,7 +225,8 @@ pub struct Edge {
     pub v_rk_c: f64,
 }
 
-/// 🧱 Concrete edge breakout in shear with `l_f = min(h_ef, 8 d_nom)`.
+/// 🧱 Concrete edge breakout in shear with `l_f = min(h_ef, 8 d_nom)` and `ψ_α,V = sqrt(1 / (cos²α_V + (0.5 sin α_V)²))`, 2 for a load parallel to the edge
+/// (EN 1992-4 7.2.2.5 as remembered, not yet read in print; the older ETAG 001 Annex C divides sin α_V by 2.5 and gives 2.5).
 pub fn edge_breakout(input: &EdgeInput) -> Edge {
     let (c1, dn) = (input.c1, input.d_nom);
     let lf = input.h_ef.min(8.0 * dn);
@@ -237,7 +238,7 @@ pub fn edge_breakout(input: &EdgeInput) -> Edge {
     let psi_s = (0.7 + 0.3 * input.c2_left.min(input.c2_right) / (1.5 * c1)).min(1.0);
     let psi_h = (1.5 * c1 / input.h).sqrt().max(1.0);
     let av = input.alpha_v_deg.to_radians();
-    let psi_a = (1.0 / (av.cos().powi(2) + (av.sin() / 2.5).powi(2))).sqrt().max(1.0);
+    let psi_a = (1.0 / (av.cos().powi(2) + (0.5 * av.sin()).powi(2))).sqrt();
     let psi_ec = (1.0 / (1.0 + 2.0 * input.e_v / (3.0 * c1))).min(1.0);
     Edge { v0_rk_c, ratio, psi_s, psi_h, psi_a, psi_ec, psi_re: input.psi_re, v_rk_c: v0_rk_c * ratio * psi_s * psi_h * psi_a * psi_ec * input.psi_re }
 }

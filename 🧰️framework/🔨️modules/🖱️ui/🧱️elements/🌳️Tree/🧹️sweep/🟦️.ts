@@ -27,14 +27,17 @@ export function startTreeRowActionSweepV1(start: HTMLElement, pointerId: number,
   const document = start.ownerDocument;
   const root = start.closest('[role="tree"]') ?? document.body;
   const buttons = (): HTMLElement[] => [...root.querySelectorAll<HTMLElement>(`[${SWEEP}]`)].filter((button) => button.getAttribute(SWEEP) === sweep.key && treeOwns(root, button));
+  const available = (button: HTMLElement) => !button.closest(':disabled, [aria-disabled="true"], [inert], [hidden]');
+  if (!available(start)) return;
   let range: readonly string[] = [sweep.member];
   const paint = (): void => { for (const button of buttons()) button.toggleAttribute(SWEPT, range.length > 1 && range.includes(button.getAttribute(MEMBER) ?? "")); };
   const move = (event: PointerEvent): void => {
     if (event.pointerId !== pointerId) return;
     const row = document.elementFromPoint(event.clientX, event.clientY)?.closest('[role="treeitem"]');
-    const button = row && buttons().find((candidate) => candidate.closest('[role="treeitem"]') === row);
+    const enabled = buttons().filter(available);
+    const button = row && enabled.find((candidate) => candidate.closest('[role="treeitem"]') === row);
     if (!button) return;
-    range = sweptRangeV1(buttons().map((candidate) => candidate.getAttribute(MEMBER) ?? ""), sweep.member, button.getAttribute(MEMBER) ?? "");
+    range = sweptRangeV1(enabled.map((candidate) => candidate.getAttribute(MEMBER) ?? ""), sweep.member, button.getAttribute(MEMBER) ?? "");
     paint();
   };
   const swallow = (event: Event): void => { event.preventDefault(); event.stopPropagation(); };
@@ -43,13 +46,14 @@ export function startTreeRowActionSweepV1(start: HTMLElement, pointerId: number,
     document.removeEventListener("pointerup", up, true);
     document.removeEventListener("pointercancel", cancel, true);
     document.removeEventListener("keydown", escape, true);
-    const swept = range;
+    const members = new Set(buttons().filter(available).map(button => button.getAttribute(MEMBER)));
+    const swept = range.filter(member => members.has(member));
     range = [];
     paint();
     if (swept.length < 2) return;
     start.addEventListener("click", swallow, { capture: true, once: true });
     setTimeout(() => start.removeEventListener("click", swallow, true), 0);
-    if (commit) sweep.commit(swept);
+    if (commit && swept[0] === sweep.member) sweep.commit(swept);
   };
   const up = (event: PointerEvent): void => { if (event.pointerId === pointerId) end(true); };
   const cancel = (event: PointerEvent): void => { if (event.pointerId === pointerId) end(false); };

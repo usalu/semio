@@ -31,6 +31,7 @@
     },
     "newBoundaryFactorHoop": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Boundary factor C_θ (0 = none)",

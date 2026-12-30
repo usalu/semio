@@ -1,0 +1,474 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Central air system design",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "air_loop_id",
+    "availability_schedule_id",
+    "setpoint_manager_id",
+    "minimum_supply_temperature_c",
+    "maximum_supply_temperature_c",
+    "fan_pressure_pa",
+    "fan_efficiency",
+    "heating",
+    "cooling",
+    "economizer",
+    "heat_recovery_effectiveness",
+    "terminals"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "label": {
+          "en": "Design ID",
+          "de": "Auslegungs-ID"
+        },
+        "widget": "stepper"
+      }
+    },
+    "air_loop_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "label": {
+          "en": "Air loop",
+          "de": "Luftkreislauf"
+        },
+        "widget": "reference",
+        "ref": {
+          "kind": "airLoop"
+        }
+      }
+    },
+    "availability_schedule_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "label": {
+          "en": "Availability schedule",
+          "de": "Betriebszeitplan"
+        },
+        "widget": "reference",
+        "ref": {
+          "kind": "schedule"
+        }
+      }
+    },
+    "setpoint_manager_id": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 4294967295,
+      "x-semio-ui": {
+        "label": {
+          "en": "Setpoint manager",
+          "de": "Sollwertmanager"
+        },
+        "widget": "reference",
+        "ref": {
+          "kind": "setpointManager"
+        }
+      }
+    },
+    "minimum_supply_temperature_c": {
+      "type": "number",
+      "x-semio-ui": {
+        "label": {
+          "en": "Minimum supply temperature",
+          "de": "Minimale Zulufttemperatur"
+        },
+        "widget": "stepper",
+        "unit": "°C"
+      }
+    },
+    "maximum_supply_temperature_c": {
+      "type": "number",
+      "x-semio-ui": {
+        "label": {
+          "en": "Maximum supply temperature",
+          "de": "Maximale Zulufttemperatur"
+        },
+        "widget": "stepper",
+        "unit": "°C"
+      }
+    },
+    "fan_pressure_pa": {
+      "type": "number",
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Fan pressure",
+          "de": "Ventilatordruck"
+        },
+        "widget": "stepper",
+        "unit": "Pa"
+      }
+    },
+    "fan_efficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1,
+      "x-semio-ui": {
+        "label": {
+          "en": "Fan efficiency",
+          "de": "Ventilatorwirkungsgrad"
+        },
+        "widget": "stepper"
+      }
+    },
+    "heating": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/heating"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Heating coil",
+          "de": "Heizregister"
+        }
+      }
+    },
+    "cooling": {
+      "anyOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "capacity_w",
+            "cop",
+            "sensible_heat_ratio"
+          ],
+          "properties": {
+            "capacity_w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Cooling capacity",
+                  "de": "Kühlleistung"
+                },
+                "widget": "stepper",
+                "unit": "W"
+              }
+            },
+            "cop": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Cooling COP",
+                  "de": "Kühlleistungszahl"
+                },
+                "widget": "stepper"
+              }
+            },
+            "sensible_heat_ratio": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Sensible heat ratio",
+                  "de": "Sensibler Wärmeanteil"
+                },
+                "widget": "stepper"
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Cooling coil",
+          "de": "Kühlregister"
+        }
+      }
+    },
+    "economizer": {
+      "anyOf": [
+        {
+          "enum": [
+            "DifferentialDryBulb",
+            "DifferentialEnthalpy"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "FixedDryBulb"
+          ],
+          "properties": {
+            "FixedDryBulb": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lockout_c"
+              ],
+              "properties": {
+                "lockout_c": {
+                  "type": "number",
+                  "x-semio-ui": {
+                    "label": {
+                      "en": "Outdoor temperature limit",
+                      "de": "Außentemperaturgrenze"
+                    },
+                    "widget": "stepper",
+                    "unit": "°C"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Economizer",
+          "de": "Freie Kühlung"
+        }
+      }
+    },
+    "heat_recovery_effectiveness": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.95
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "x-semio-ui": {
+        "label": {
+          "en": "Heat recovery effectiveness",
+          "de": "Wärmerückgewinnungsgrad"
+        },
+        "widget": "stepper"
+      }
+    },
+    "terminals": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/terminal"
+      },
+      "x-semio-ui": {
+        "label": {
+          "en": "Terminals",
+          "de": "Luftauslässe"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "heating": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "efficiency",
+            "capacity_w"
+          ],
+          "properties": {
+            "source": {
+              "const": "Electricity",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heat source",
+                  "de": "Wärmequelle"
+                }
+              }
+            },
+            "efficiency": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Efficiency or COP",
+                  "de": "Wirkungsgrad oder COP"
+                },
+                "widget": "stepper"
+              }
+            },
+            "capacity_w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heating capacity",
+                  "de": "Heizleistung"
+                },
+                "widget": "stepper",
+                "unit": "W"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "efficiency",
+            "capacity_w"
+          ],
+          "properties": {
+            "source": {
+              "const": "NaturalGas",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heat source",
+                  "de": "Wärmequelle"
+                }
+              }
+            },
+            "efficiency": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Efficiency or COP",
+                  "de": "Wirkungsgrad oder COP"
+                },
+                "widget": "stepper"
+              }
+            },
+            "capacity_w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heating capacity",
+                  "de": "Heizleistung"
+                },
+                "widget": "stepper",
+                "unit": "W"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "source",
+            "efficiency",
+            "capacity_w"
+          ],
+          "properties": {
+            "source": {
+              "const": "HeatPump",
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heat source",
+                  "de": "Wärmequelle"
+                }
+              }
+            },
+            "efficiency": {
+              "type": "number",
+              "minimum": 1,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Efficiency or COP",
+                  "de": "Wirkungsgrad oder COP"
+                },
+                "widget": "stepper"
+              }
+            },
+            "capacity_w": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "x-semio-ui": {
+                "label": {
+                  "en": "Heating capacity",
+                  "de": "Heizleistung"
+                },
+                "widget": "stepper",
+                "unit": "W"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "terminal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "zone_id",
+        "supply_flow_m3_s",
+        "reheat"
+      ],
+      "properties": {
+        "zone_id": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295,
+          "x-semio-ui": {
+            "label": {
+              "en": "Zone",
+              "de": "Zone"
+            },
+            "widget": "reference",
+            "ref": {
+              "kind": "zone"
+            }
+          }
+        },
+        "supply_flow_m3_s": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "x-semio-ui": {
+            "label": {
+              "en": "Supply air flow",
+              "de": "Zuluftvolumenstrom"
+            },
+            "widget": "stepper",
+            "unit": "m³/s",
+            "displayUnit": "m³/h",
+            "displayFactor": 3600
+          }
+        },
+        "reheat": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/heating"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "x-semio-ui": {
+            "label": {
+              "en": "Reheat coil",
+              "de": "Nachheizregister"
+            }
+          }
+        }
+      }
+    }
+  }
+}

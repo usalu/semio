@@ -1,0 +1,7 @@
+# Document library locator, 19:29
+
+The ticket-local `bim-documents.ts` now recognizes the current `data-semio-document-library` section. Its named document lookup requires the exact English or German accessible open label and reads the document identifier, changed text and parseable machine timestamp from the same `li`. It rejects missing, ambiguous or unwitnessed entries; the recent step also checks current status and newest-first order. The existing legacy dialog branch remains for the existing scenario. The reload and switching assertions still check document wall counts; a changed time by itself does not prove saved bytes.
+
+The fixture reads the authored DocumentLibrary TSX and localized schema, and uses jsdom as an independent DOM implementation. It covers English and German names, absent/duplicate rows and missing/invalid timestamps. A focused driver fixture executes the current library recent/open path. The shared fake page was corrected to accept Playwright string `hasText` as well as a regular expression.
+
+Red receipt: `20261229T192732527Z-15692-8q9oq8` (missing implementation). Green focused receipt: `20261229T192930293Z-30224-gmggjb` (5 tests, 22 assertions). Existing acceptance runner receipt: `20261229T192849235Z-24919-6to12t` (33 tests). No mounted browser, candidate release, build or Pages write was performed. Fixture success does not establish real-candidate runtime or retirement behavior.

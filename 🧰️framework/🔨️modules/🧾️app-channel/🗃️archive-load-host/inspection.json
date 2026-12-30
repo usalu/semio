@@ -1,0 +1,15 @@
+{
+  "tag": 53,
+  "normalTag": 32,
+  "seq": 0,
+  "parentPack": [],
+  "parentSpr": [],
+  "members": [],
+  "inspectHex": "3500000000",
+  "loadHex": "2000000000",
+  "inspectionSteps": [
+    "inspect",
+    "poll",
+    "acknowledge"
+  ]
+}

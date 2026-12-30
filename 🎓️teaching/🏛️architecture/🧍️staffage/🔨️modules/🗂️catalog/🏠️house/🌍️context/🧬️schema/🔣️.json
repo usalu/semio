@@ -1,0 +1,256 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Staffage house sites",
+  "type": "object",
+  "minProperties": 1,
+  "additionalProperties": false,
+  "patternProperties": {
+    "^[a-z]+(?:-[a-z]+)*-house$": {
+      "$ref": "#/$defs/site"
+    }
+  },
+  "$defs": {
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "en",
+        "de"
+      ],
+      "properties": {
+        "en": {
+          "type": "string",
+          "minLength": 1
+        },
+        "de": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "plant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scientificName",
+        "name",
+        "habit",
+        "matureHeight",
+        "matureSpread",
+        "summerColor",
+        "autumnColor",
+        "winterColor",
+        "flowerColor",
+        "bloomMonths"
+      ],
+      "properties": {
+        "scientificName": {
+          "type": "string",
+          "pattern": "^[A-Z][a-z]+ [a-z]+(?: subsp\\. [a-z]+)?$"
+        },
+        "name": {
+          "$ref": "#/$defs/text"
+        },
+        "habit": {
+          "enum": [
+            "deciduous",
+            "evergreen",
+            "grass",
+            "forb"
+          ]
+        },
+        "matureHeight": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "matureSpread": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "summerColor": {
+          "$ref": "#/$defs/color"
+        },
+        "autumnColor": {
+          "$ref": "#/$defs/color"
+        },
+        "winterColor": {
+          "$ref": "#/$defs/color"
+        },
+        "flowerColor": {
+          "$ref": "#/$defs/color"
+        },
+        "foliageCycle": {
+          "description": "A documented spring bulb retains foliage for several weeks after flowering before summer rest.",
+          "const": "spring-bulb"
+        },
+        "bloomMonths": {
+          "description": "Conceptual site reference months; day-to-day edges and weather response are visual estimates, not measured observations.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          }
+        }
+      }
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}$"
+    },
+    "site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "region",
+        "country",
+        "latitude",
+        "longitude",
+        "elevationM",
+        "timeZone",
+        "northAzimuth",
+        "viewAzimuth",
+      "outlook",
+        "view",
+        "siting",
+        "garden",
+        "references"
+      ],
+      "properties": {
+        "region": {
+          "$ref": "#/$defs/text"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "timeZone": {
+          "type": "string",
+          "pattern": "^Europe/[A-Za-z_]+$"
+        },
+        "northAzimuth": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360,
+          "description": "True clockwise azimuth of the model's negative Z axis. +Y is the model's up axis."
+        },
+        "viewAzimuth": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360,
+          "description": "True clockwise azimuth of the principal view from the house."
+        },
+        "outlook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["eye", "depressionDeg", "label", "support"],
+        "properties": {
+          "eye": {
+            "description": "Eye position in the posed house model, in metres in X, Y, Z order.",
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          },
+          "depressionDeg": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30
+          },
+          "verticalFovDeg": {
+            "description": "Perspective field of view measured vertically in degrees.",
+            "type": "number",
+            "minimum": 20,
+            "maximum": 90
+          },
+          "label": {
+            "$ref": "#/$defs/text"
+          },
+          "support": {
+            "description": "Authored surface beneath the eye.",
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          }
+        }
+      },
+      "view": {
+          "$ref": "#/$defs/text"
+        },
+        "siting": {
+          "$ref": "#/$defs/text"
+        },
+        "garden": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scheme",
+            "plants"
+          ],
+          "properties": {
+            "scheme": {
+              "$ref": "#/$defs/text"
+            },
+            "plants": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "tree",
+                "shrub",
+                "grass",
+                "flower",
+                "groundcover",
+                "accent"
+              ],
+              "properties": {
+                "tree": {
+                  "$ref": "#/$defs/plant"
+                },
+                "shrub": {
+                  "$ref": "#/$defs/plant"
+                },
+                "grass": {
+                  "$ref": "#/$defs/plant"
+                },
+                "flower": {
+                  "$ref": "#/$defs/plant"
+                },
+                "groundcover": {
+                  "$ref": "#/$defs/plant"
+                },
+                "accent": {
+                  "$ref": "#/$defs/plant"
+                }
+              }
+            }
+          }
+        },
+        "references": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^https://"
+          }
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": 34,
+          "maximum": 72
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -26,
+          "maximum": 45
+        },
+        "elevationM": {
+          "type": "integer",
+          "minimum": -30,
+          "maximum": 4000,
+          "description": "Representative design site elevation in metres above mean sea level."
+        }
+      }
+    }
+  }
+}

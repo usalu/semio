@@ -8,13 +8,15 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
   "dhw": {
     "dwellingCount": 2,
-    "specificDemandKwhPersonA": 550,
+    "specificDemandKwhPersonA": 550.0,
     "storageLossKwhA": null,
     "distributionLossKwhA": null,
     "energyCarrier": null
@@ -23,6 +25,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

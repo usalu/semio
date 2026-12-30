@@ -3,7 +3,7 @@
 @comparison-numerical-v1
 Feature: EN 1995 check outcome of committed documents
   A committed before-snapshot of the mutation fixtures is evaluated by the production report and by the independent timber utilisations of `../../🔮️oracles/🚦️check-outcome/🐍️.py` (wrapping the compliance oracle with the design-case families T-14, T-18, T-30 to T-33, T-45, T-46; self-check against sectionproperties, scipy and PyNite).
-  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous. A check that reads k_mod (Table 3.1) or k_def (Table 3.2) is `unverifiedBasis` instead of `pass` while the registry rows `ndp.en1995.kmod.*` and `ndp.en1995.kdef.*` are unverified (no independent source); the oracle counts those reads.
+  Each row names one check id, its status (pass at a utilisation of at most 1, fail above 1) and its utilisation; rows were picked away from the near-limit band so the status is unambiguous. A check that reads a registry row without an independent source (k_mod, k_def, γ_M, the action and combination factors, the deflection and vibration limits, the fire factors) is `unverifiedBasis` instead of `pass`; the oracle counts those reads. The `effects-*` documents hold characteristic actions whose governing combination an evaluation easily misses: the longer load duration, the relieving permanent action, the accidental action, the interior support, the own actions of a footbridge, the deflection of a point load, the load duration of a panel, the storage load of a connection, the own weight no action carries, the variable load on one of two spans, the leading variable action next to an accidental one and the normal force that lifts a column.
 
   @id-check-outcome
   @level-quick
@@ -15,14 +15,14 @@ Feature: EN 1995 check outcome of committed documents
     Examples:
       | id | fixture | check | status | utilisation | tolerance |
       | pass-01 | shared://🧬️mutations/↔️change-connection-diameter/✅apply/🔣️.after.json | en1995.6.1.6.bending.beam-B1 | unverifiedBasis | 0.257150909 | 1e-6 |
-      | pass-02 | shared://🧬️mutations/↔️change-connection-diameter/✅apply/🔣️.before.json | en1995.7.2.winst.beam-B1 | pass | 0.10899135 | 1e-6 |
-      | pass-03 | shared://🧬️mutations/↔️change-connection-edge-distance/✅apply/🔣️.after.json | en1995.7.3.f1.beam-B1 | pass | 0.285339812 | 1e-6 |
+      | pass-02 | shared://🧬️mutations/↔️change-connection-diameter/✅apply/🔣️.before.json | en1995.7.2.winst.beam-B1 | unverifiedBasis | 0.10899135 | 1e-6 |
+      | pass-03 | shared://🧬️mutations/↔️change-connection-edge-distance/✅apply/🔣️.after.json | en1995.7.3.f1.beam-B1 | unverifiedBasis | 0.285339812 | 1e-6 |
       | pass-04 | shared://🧬️mutations/↔️change-connection-end-distance/✅apply/🔣️.after.json | en1995.8.2.2.johansen.conn-C1 | unverifiedBasis | 0.799166323 | 1e-6 |
       | fail-05 | shared://🧬️mutations/↔️change-connection-diameter/✅apply/🔣️.after.json | en1995.8.spacing.a3t.conn-C1 | fail | 1.16666667 | 1e-6 |
       | fail-06 | shared://🧬️mutations/➕️insert-connection-action/✅apply/🔣️.after.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.13370106 | 1e-6 |
       | fail-07 | shared://🧬️mutations/📍️change-member-support/✅apply/🔣️.after.json | en1995.6.1.6.bending.beam-B1 | fail | 1.02860364 | 1e-6 |
       | pass-08 | shared://🧬️mutations/🏠️change-floor-damping/✅apply/🔣️.before.json | en1995.7.2.floor-creep.floor-1 | unverifiedBasis | 0.66 | 1e-6 |
-      | pass-09 | shared://🧬️mutations/🏠️change-floor-damping/✅apply/🔣️.before.json | en1995.t-63.f1.floors:floor-1:T-63 | pass | 0.748508929 | 1e-6 |
+      | pass-09 | shared://🧬️mutations/🏠️change-floor-damping/✅apply/🔣️.before.json | en1995.t-63.f1.floors:floor-1:T-63 | unverifiedBasis | 0.748508929 | 1e-6 |
       | pass-32 | shared://🧬️mutations/➖️remove-panel-layer/✅apply/🔣️.before.json | en1995.t-97.rolling_shear.panels:panel-1:T-97 | unverifiedBasis | 0.233129 | 1e-4 |
       | pass-33 | shared://🧬️mutations/➖️remove-panel-layer/✅apply/🔣️.before.json | en1995.t-97.bending.panels:panel-1:T-97 | unverifiedBasis | 0.465876 | 1e-4 |
       | pass-34 | shared://🚦️check-outcome/deck-pass/🔣️.json | en1995.t-122.prestress_min.decks:deck-1:T-122 | unverifiedBasis | 0.610022 | 1e-4 |
@@ -38,7 +38,7 @@ Feature: EN 1995 check outcome of committed documents
       | pass-18 | shared://🚦️check-outcome/design-cases-pass/🔣️.json | en1995.t-14.bending_6_11.bend | unverifiedBasis | 0.409841 | 1e-3 |
       | pass-19 | shared://🚦️check-outcome/column-pass/🔣️.json | en1995.6.3.2.compression.beam-B1 | unverifiedBasis | 0.134512 | 1e-3 |
       | pass-20 | shared://🚦️check-outcome/column-pass/🔣️.json | en1995.6.3.2.c.combined.beam-B1 | unverifiedBasis | 0.356638 | 1e-3 |
-      | pass-21 | shared://🚦️check-outcome/column-pass/🔣️.json | en1995.1-2.4.fire.beam-B1 | pass | 0.332519 | 1e-3 |
+      | pass-21 | shared://🚦️check-outcome/column-pass/🔣️.json | en1995.1-2.4.fire.beam-B1 | unverifiedBasis | 0.332519 | 1e-3 |
       | fail-22 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-30.tapered_edge.taper | fail | 1.685723 | 1e-3 |
       | fail-23 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-31.apex_bending.apexb | fail | 3.18749 | 1e-3 |
       | fail-24 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-32.apex_tension90.apext | fail | 6.02905 | 1e-3 |
@@ -53,40 +53,41 @@ Feature: EN 1995 check outcome of committed documents
       | fail-33 | shared://🚦️check-outcome/deck-fail/🔣️.json | en1995.t-122.friction.decks:deck-1:T-122 | fail | 1.089325 | 1e-4 |
       | fail-34 | shared://🚦️check-outcome/deck-fail/🔣️.json | en1995.t-122.bar_force.decks:deck-1:T-122 | fail | 1.243398 | 1e-4 |
       | fail-35 | shared://🚦️check-outcome/deck-fail/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | fail | 8.658009 | 1e-4 |
-      | pass-36 | shared://🚦️check-outcome/snow-pass/🔣️.json | en1995.7.2.wfreq.beam-B1 | pass | 0.145322 | 1e-4 |
-      | pass-37 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.7.2.wfreq.beam-B1 | pass | 0.156221 | 1e-4 |
-      | pass-38 | shared://🚦️check-outcome/snow-pass/🔣️.json | en1995.7.2.wfin.beam-B1 | unverifiedBasis | 0.255070 | 1e-4 |
-      | pass-39 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.7.2.wfin.beam-B1 | unverifiedBasis | 0.265788 | 1e-4 |
+      | pass-36 | shared://🚦️check-outcome/snow-pass/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-4 |
+      | pass-37 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-4 |
+      | pass-38 | shared://🚦️check-outcome/snow-pass/🔣️.json | en1995.7.2.wfin.beam-B1 | unverifiedBasis | 0.250983 | 1e-4 |
+      | pass-39 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.7.2.wfin.beam-B1 | unverifiedBasis | 0.265515 | 1e-4 |
       | pass-40 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.6.1.5.c90.beam-B1 | unverifiedBasis | 0.208333333 | 1e-6 |
       | pass-41 | shared://🚦️check-outcome/snow-high-pass/🔣️.json | en1995.6.1.7.shear.beam-B1 | unverifiedBasis | 0.262360075 | 1e-6 |
-      | pass-42 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | pass | 0.0620959048 | 1e-6 |
-      | pass-43 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | pass | 0.00483210947 | 1e-6 |
-      | pass-44 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a1.conn-C1 | pass | 0.666666667 | 1e-6 |
-      | pass-45 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a3t.conn-C1 | pass | 0.875 | 1e-6 |
-      | pass-46 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a4t.conn-C1 | pass | 0.75 | 1e-6 |
+      | pass-42 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | unverifiedBasis | 0.0620959048 | 1e-6 |
+      | pass-43 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | unverifiedBasis | 0.00483210947 | 1e-6 |
+      | pass-44 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a1.conn-C1 | unverifiedBasis | 0.666666667 | 1e-6 |
+      | pass-45 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a3t.conn-C1 | unverifiedBasis | 0.875 | 1e-6 |
+      | pass-46 | shared://🚦️check-outcome/column-fail/🔣️.json | en1995.8.spacing.a4t.conn-C1 | unverifiedBasis | 0.75 | 1e-6 |
       | pass-47 | shared://🚦️check-outcome/deck-pass/🔣️.json | en1995.t-122.bar_force.decks:deck-1:T-122 | pass | 0.355256569 | 1e-6 |
-      | pass-48 | shared://🚦️check-outcome/deck-fail/🔣️.json | en1995.t-122.wheel_spread.decks:deck-1:T-122 | pass | 0.18037518 | 1e-6 |
+      | pass-48 | shared://🚦️check-outcome/deck-fail/🔣️.json | en1995.t-122.wheel_spread.decks:deck-1:T-122 | unverifiedBasis | 0.18037518 | 1e-6 |
       | pass-49 | shared://🚦️check-outcome/design-cases-pass/🔣️.json | en1995.t-14.bending_6_12.bend | unverifiedBasis | 0.317208133 | 1e-6 |
       | fail-50 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-14.bending_6_12.bend | fail | 3.17208133 | 1e-6 |
       | pass-51 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-18.hole_limit.net | unverifiedBasis | 0.3 | 1e-6 |
       | pass-52 | shared://🚦️check-outcome/design-cases-pass/🔣️.json | en1995.t-30.parallel_edge.taper | unverifiedBasis | 0.117603623 | 1e-6 |
       | fail-53 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-30.parallel_edge.taper | fail | 1.17603623 | 1e-6 |
-      | pass-54 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-30.taper_angle.taper | unverifiedBasis | 0.5 | 1e-6 |
+      | pass-54 | shared://🚦️check-outcome/design-cases-fail/🔣️.json | en1995.t-30.taper_angle.taper | info | 0 | 1e-6 |
       | fail-55 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | fail | 2.734375 | 1e-6 |
       | fail-56 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.6.1.7.shear.beam-B1 | fail | 8.60868995 | 1e-6 |
       | fail-57 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.winst.beam-B1 | fail | 46.7300415 | 1e-6 |
       | fail-58 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.wfin.beam-B1 | fail | 97.8734758 | 1e-6 |
-      | fail-59 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.wfreq.beam-B1 | fail | 62.306722 | 1e-6 |
+      | info-59 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-6 |
       | fail-60 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.f1.beam-B1 | fail | 8.5089617 | 1e-6 |
-      | fail-61 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | fail | 1.13074991 | 1e-6 |
+      | open-61 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.7.3.stiffness.beam-B1 | unverifiedBasis | 1.13074991 | 1e-6 |
       | fail-62 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.8.spacing.a1.conn-C1 | fail | 2 | 1e-6 |
       | fail-63 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.8.spacing.a4t.conn-C1 | fail | 3 | 1e-6 |
       | fail-64 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-18.hole_limit.net | fail | 1.5 | 1e-6 |
       | fail-65 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-18.net_section.net | fail | 13.0290368 | 1e-6 |
-      | fail-66 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-30.taper_angle.taper | fail | 1.5 | 1e-6 |
+      | open-66 | shared://🚦️check-outcome/overload-fail/🔣️.json | en1995.t-30.taper_angle.taper | unverifiedBasis | 1.5 | 1e-6 |
       | fail-67 | shared://🚦️check-outcome/column-overload-fail/🔣️.json | en1995.6.3.2.compression.beam-B1 | fail | 5.47705798 | 1e-6 |
-      | fail-68 | shared://🚦️check-outcome/vibration-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | fail | 2.63756818 | 1e-6 |
-      | fail-69 | shared://🚦️check-outcome/deck-wheel-fail/🔣️.json | en1995.t-122.wheel_spread.decks:deck-1:T-122 | fail | 7.21500722 | 1e-6 |
+      | open-68 | shared://🚦️check-outcome/vibration-fail/🔣️.json | en1995.7.3.velocity.beam-B1 | unverifiedBasis | 2.63756818 | 1e-6 |
+      | open-69 | shared://🚦️check-outcome/deck-wheel-fail/🔣️.json | en1995.t-122.wheel_spread.decks:deck-1:T-122 | unverifiedBasis | 7.21500722 | 1e-6 |
+      | fail-167 | shared://🚦️check-outcome/deck-wheel-fail/🔣️.json | en1995.t-122.friction.decks:deck-1:T-122 | fail | 1.45243282 | 1e-6 |
       | pass-70 | shared://🚦️check-outcome/deck-roomy-pass/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | unverifiedBasis | 0.346320346 | 1e-6 |
       | fail-71 | shared://🚦️check-outcome/panel-overload-fail/🔣️.json | en1995.t-97.bending.panels:panel-1:T-97 | fail | 14.1909879 | 1e-6 |
       | fail-72 | shared://🚦️check-outcome/panel-overload-fail/🔣️.json | en1995.t-97.rolling_shear.panels:panel-1:T-97 | fail | 6.00843503 | 1e-6 |
@@ -94,25 +95,176 @@ Feature: EN 1995 check outcome of committed documents
       | fail-74 | shared://🚦️check-outcome/floor-overload-fail/🔣️.json | en1995.7.2.floor-creep.floor-1 | fail | 101.833333 | 1e-6 |
       | fail-75 | shared://🚦️check-outcome/floor-overload-fail/🔣️.json | en1995.t-63.f1.floors:floor-1:T-63 | fail | 12.964555 | 1e-6 |
       | pass-76 | shared://🧬️mutations/➖️remove-panel-layer/✅apply/🔣️.before.json | en1995.t-97.gross_shear.panels:panel-1:T-97 | unverifiedBasis | 0.05078125 | 1e-6 |
+      | fail-77 | shared://🚦️check-outcome/effects-duration-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.1151158 | 1e-6 |
+      | fail-78 | shared://🚦️check-outcome/effects-duration-fail/🔣️.json | en1995.t-45.notch_shear.cutouts:cutout-1:T-45 | fail | 1.45336188 | 1e-6 |
+      | fail-79 | shared://🚦️check-outcome/effects-uplift-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.10134894 | 1e-6 |
+      | fail-80 | shared://🚦️check-outcome/effects-uplift-fail/🔣️.json | en1995.6.1.6.bending.beam-B1 | fail | 1.07451472 | 1e-6 |
+      | fail-81 | shared://🚦️check-outcome/effects-uplift-fail/🔣️.json | en1995.6.1.7.shear.beam-B1 | fail | 1.06887438 | 1e-6 |
+      | fail-82 | shared://🚦️check-outcome/effects-uplift-fail/🔣️.json | en1995.7.2.winst.beam-B1 | fail | 1.19890485 | 1e-6 |
+      | fail-83 | shared://🚦️check-outcome/effects-accidental-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.1263796 | 1e-6 |
+      | fail-84 | shared://🚦️check-outcome/effects-accidental-fail/🔣️.json | en1995.6.1.6.bending.beam-B1 | fail | 1.18742123 | 1e-6 |
+      | fail-85 | shared://🚦️check-outcome/effects-accidental-fail/🔣️.json | en1995.6.1.7.shear.beam-B1 | fail | 1.18118821 | 1e-6 |
+      | pass-86 | shared://🚦️check-outcome/effects-accidental-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | unverifiedBasis | 0.937950938 | 1e-6 |
+      | fail-87 | shared://🚦️check-outcome/effects-accidental-fail/🔣️.json | en1995.t-45.notch_shear.cutouts:cutout-1:T-45 | fail | 1.526764 | 1e-6 |
+      | fail-88 | shared://🚦️check-outcome/effects-two-span-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | fail | 1.59970238 | 1e-6 |
+      | fail-89 | shared://🚦️check-outcome/effects-footbridge-fail/🔣️.json | en1995.2.uls.bending.beam-B1 | fail | 1.39508929 | 1e-6 |
+      | fail-90 | shared://🚦️check-outcome/effects-deflection-fail/🔣️.json | en1995.7.2.winst.beam-B1 | fail | 1.05903262 | 1e-6 |
+      | fail-91 | shared://🚦️check-outcome/effects-deflection-fail/🔣️.json | en1995.7.2.wfin.beam-B1 | fail | 1.09922379 | 1e-6 |
+      | pass-92 | shared://🚦️check-outcome/effects-deflection-fail/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-6 |
+      | pass-93 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-30.tapered_edge.tapers:taper-2:T-30 | unverifiedBasis | 0.138828868 | 1e-3 |
+      | pass-94 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-31.apex_bending.tapers:taper-1:T-31 | unverifiedBasis | 0.0756368744 | 1e-6 |
+      | pass-95 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-32.apex_shear_tension.tapers:taper-1:T-32 | unverifiedBasis | 0.197809652 | 1e-6 |
+      | pass-96 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-45.notch_shear.cutouts:cutout-1:T-45 | unverifiedBasis | 0.317922912 | 1e-6 |
+      | fail-97 | shared://🚦️check-outcome/effects-panel-duration-fail/🔣️.json | en1995.t-97.bending.panels:panel-1:T-97 | fail | 1.13474612 | 1e-3 |
+      | pass-98 | shared://🚦️check-outcome/effects-panel-duration-fail/🔣️.json | en1995.t-97.rolling_shear.panels:panel-1:T-97 | unverifiedBasis | 0.55827491 | 1e-3 |
+      | fail-99 | shared://🚦️check-outcome/effects-storage-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.04542106 | 1e-6 |
+      | fail-100 | shared://🚦️check-outcome/effects-self-weight-fail/🔣️.json | en1995.2.uls.bending.beam-B1 | fail | 1.28304618 | 1e-6 |
+      | pass-101 | shared://🚦️check-outcome/effects-self-weight-fail/🔣️.json | en1995.6.1.7.shear.beam-B1 | unverifiedBasis | 0.919197261 | 1e-6 |
+      | fail-102 | shared://🚦️check-outcome/effects-self-weight-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | fail | 1.31383929 | 1e-6 |
+      | fail-103 | shared://🚦️check-outcome/effects-free-span-fail/🔣️.json | en1995.7.2.winst.beam-B1 | fail | 1.12339416 | 1e-3 |
+      | fail-104 | shared://🚦️check-outcome/effects-free-span-fail/🔣️.json | en1995.7.2.wfin.beam-B1 | fail | 1.34598367 | 1e-3 |
+      | pass-105 | shared://🚦️check-outcome/effects-free-span-fail/🔣️.json | en1995.7.2.wfreq.beam-B1 | info | 0 | 1e-3 |
+      | fail-106 | shared://🚦️check-outcome/effects-accidental-leading-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.01374164 | 1e-6 |
+      | fail-107 | shared://🚦️check-outcome/effects-column-lifting-fail/🔣️.json | en1995.6.2.3.tension.beam-B1 | fail | 1.01916021 | 1e-6 |
+      | pass-108 | shared://🚦️check-outcome/effects-column-lifting-fail/🔣️.json | en1995.6.3.2.compression.beam-B1 | unverifiedBasis | 0.0811885403 | 1e-6 |
+      | fail-109 | shared://🚦️check-outcome/effects-column-lifting-fail/🔣️.json | en1995.1-2.4.fire-axial.beam-B1 | fail | 1.13354523 | 1e-6 |
+      | fail-110 | shared://🚦️check-outcome/effects-footbridge-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | fail | 1.42857143 | 1e-6 |
+      | fail-111 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.2.uls.bending.beam-B1 | fail | 1.00405093 | 1e-6 |
+      | fail-112 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.6.1.5.c90.beam-B1 | fail | 1.02814815 | 1e-6 |
+      | pass-113 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.6.1.7.shear.beam-B1 | unverifiedBasis | 0.719320066 | 1e-6 |
+      | fail-114 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.bearingLengthM.beam-bearing | fail | 1 | 1e-6 |
+      | fail-115 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.bucklingLengthYM.column-buckling | fail | 1 | 1e-6 |
+      | fail-116 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.spanM.beam-span | fail | 1 | 1e-6 |
+      | fail-117 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.serviceClass.beam-service | fail | 1 | 1e-6 |
+      | fail-118 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.bridgeCrowdPerM2.girder-crowd | fail | 1 | 1e-6 |
+      | fail-119 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.members.bridgeNObs.girder-cycles | fail | 1 | 1e-6 |
+      | fail-120 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.connections.actions.conn-actions | fail | 1 | 1e-6 |
+      | fail-121 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.connections.number.conn-fasteners | fail | 1 | 1e-6 |
+      | fail-122 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.connections.rows.conn-fasteners | fail | 1 | 1e-6 |
+      | fail-123 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.connections.shearPlanes.conn-fasteners | fail | 1 | 1e-6 |
+      | fail-124 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.input.connections.serviceClass.conn-service | fail | 1 | 1e-6 |
+      | pass-125 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.8.spacing.a1.conn-actions | unverifiedBasis | 0.666666667 | 1e-6 |
+      | pass-126 | shared://🚦️check-outcome/effects-footbridge-fail/🔣️.json | en1995.2.a.fatigue.beam-B1 | unverifiedBasis | 9.87654321e-16 | 1e-6 |
+      | pass-153 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.2.sls.deflection.beam-B1 | unverifiedBasis | 0.0918577307 | 1e-6 |
+      | pass-154 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.2.b.avert.beam-B1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-155 | shared://🚦️check-outcome/effects-footbridge-wind-fail/🔣️.json | en1995.2.b.ahor.beam-B1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-127 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.scope.deflection.beam-forces | unverifiedBasis | 0 | 1e-6 |
+      | pass-128 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.scope.bearing.beam-forces | unverifiedBasis | 0 | 1e-6 |
+      | pass-129 | shared://🚦️check-outcome/input-gaps-fail/🔣️.json | en1995.scope.fire.beam-bearing | notApplicable | 0 | 1e-6 |
+      | fail-130 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.floors.permanentLoadPa.floor-1 | fail | 1 | 1e-6 |
+      | fail-131 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.panels.spanM.panel-1 | fail | 1 | 1e-6 |
+      | fail-132 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.tapers.apexDepthM.taper-1 | fail | 1 | 1e-6 |
+      | fail-133 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.cutouts.depthM.cutout-1 | fail | 1 | 1e-6 |
+      | fail-134 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.cutouts.lengthM.cutout-2 | fail | 1 | 1e-6 |
+      | fail-135 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.diaphragms.shearEdN.diaphragm-1 | fail | 1 | 1e-6 |
+      | fail-136 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.diaphragms.diaphragmForceN.diaphragm-2 | fail | 1 | 1e-6 |
+      | fail-137 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.trusses.chordForceN.truss-1 | fail | 1 | 1e-6 |
+      | fail-138 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.bracings.compressionForceN.bracing-1 | fail | 1 | 1e-6 |
+      | fail-139 | shared://🚦️check-outcome/input-gaps-entities-fail/🔣️.json | en1995.input.decks.shearStressPa.deck-1 | fail | 1 | 1e-6 |
+      | fail-140 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.8.2.2.johansen.conn-C1 | fail | 1.03533772 | 1e-6 |
+      | pass-141 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-14.input.bending-no-duration | unverifiedBasis | 0 | 1e-6 |
+      | pass-142 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-45.input.notch-no-shear | unverifiedBasis | 0 | 1e-6 |
+      | pass-143 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-101.input.fire-no-force | unverifiedBasis | 0 | 1e-6 |
+      | pass-144 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-61.input.deflection-no-category | unverifiedBasis | 0 | 1e-6 |
+      | open-170 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-11.input.tension-no-volume | unverifiedBasis | 0 | 1e-6 |
+      | open-171 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-13.input.bearing-no-overhang | unverifiedBasis | 0 | 1e-6 |
+      | open-172 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-22.input.ltb-no-load-position | unverifiedBasis | 0 | 1e-6 |
+      | open-173 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-60.input.deflection-no-limit | unverifiedBasis | 0 | 1e-6 |
+      | open-174 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-76.input.nail-no-head | unverifiedBasis | 0 | 1e-6 |
+      | open-175 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-105.input.separation-no-lining | unverifiedBasis | 0 | 1e-6 |
+      | pass-145 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-61.w_net_fin.deflection-office | unverifiedBasis | 0.934434693 | 1e-6 |
+      | fail-146 | shared://🚦️check-outcome/omitted-inputs-fail/🔣️.json | en1995.t-61.w_net_fin.deflection-storage | fail | 1.07601571 | 1e-6 |
+      | fail-147 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.members.notchDepthM.beam-B1 | fail | 1 | 1e-6 |
+      | fail-148 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.connections.steelPlateThicknessM.conn-C1 | fail | 1 | 1e-6 |
+      | fail-149 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.cutouts.slope.cutout-1 | fail | 1 | 1e-6 |
+      | fail-150 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.floors.imposedLoadPa.floor-1 | fail | 1 | 1e-6 |
+      | fail-151 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.floors.psi2.floor-1 | fail | 1 | 1e-6 |
+      | fail-152 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.diaphragms.holdDownN.diaphragm-1 | fail | 1 | 1e-6 |
+      | fail-153 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.trusses.webWidthM.truss-1 | fail | 1 | 1e-6 |
+      | fail-154 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.bracings.stiffnessNPerM.bracing-1 | fail | 1 | 1e-6 |
+      | fail-155 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.input.decks.lossRelaxation.deck-1 | fail | 1 | 1e-6 |
+      | fail-156 | shared://🚦️check-outcome/input-bounds-fail/🔣️.json | en1995.t-14.input.m_y.bending-negative | fail | 1 | 1e-6 |
       | pass-v30-1 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.fibre_1.tcc | pass | 0.411925409 | 1e-2 |
       | pass-v30-2 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.fibre_2.tcc | pass | 0.582419302 | 1e-2 |
       | pass-v30-3 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.fastener_1.tcc | pass | 0.606400884 | 1e-2 |
       | pass-v30-4 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.web_shear.tcc | pass | 0.308370032 | 1e-2 |
-      | pass-v30-5 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.deflection.tcc | pass | 0.370617997 | 1e-2 |
+      | pass-v30-5 | shared://🚦️check-outcome/tcc-beam-pass/🔣️.json | en1995.t-90.deflection.tcc | unverifiedBasis | 0.370617997 | 1e-2 |
       | fail-v30-6 | shared://🚦️check-outcome/tcc-beam-fail/🔣️.json | en1995.t-90.fibre_1.tcc | fail | 1.23577623 | 1e-2 |
       | fail-v30-7 | shared://🚦️check-outcome/tcc-beam-fail/🔣️.json | en1995.t-90.fibre_2.tcc | fail | 1.74725791 | 1e-2 |
       | fail-v30-8 | shared://🚦️check-outcome/tcc-beam-fail/🔣️.json | en1995.t-90.fastener_1.tcc | fail | 2.42560354 | 1e-2 |
       | fail-v30-9 | shared://🚦️check-outcome/tcc-beam-fail/🔣️.json | en1995.t-90.web_shear.tcc | fail | 1.23348013 | 1e-2 |
       | fail-v30-10 | shared://🚦️check-outcome/tcc-beam-fail/🔣️.json | en1995.t-90.deflection.tcc | fail | 1.35893266 | 1e-2 |
-      | pass-v30-11 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-94.racking.diaphragms:diaphragm-1:T-94 | pass | 0.03125 | 1e-2 |
+      | pass-v30-11 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-94.racking.diaphragms:diaphragm-1:T-94 | unverifiedBasis | 0.03125 | 1e-2 |
       | pass-v30-12 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-94.hold_down.diaphragms:diaphragm-1:T-94 | pass | 0.3 | 1e-2 |
       | pass-v30-13 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-94.diaphragm_shear.diaphragms:diaphragm-2:T-94 | pass | 0.416666667 | 1e-2 |
       | pass-v30-14 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-95.bracing_capacity.trusses:truss-1:T-95 | unverifiedBasis | 0.0740740741 | 1e-2 |
       | pass-v30-15 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-96.bracing_force.bracings:bracing-1:T-96 | unverifiedBasis | 0.333333333 | 1e-2 |
       | pass-v30-16 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-96.bracing_deflection.bracings:bracing-1:T-96 | unverifiedBasis | 0.444444444 | 1e-2 |
-      | pass-v30-17 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-94.racking.diaphragms:diaphragm-1:T-94 | pass | 0.625 | 1e-2 |
+      | pass-v30-17 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-94.racking.diaphragms:diaphragm-1:T-94 | unverifiedBasis | 0.625 | 1e-2 |
       | fail-v30-18 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-94.hold_down.diaphragms:diaphragm-1:T-94 | fail | 8 | 1e-2 |
       | fail-v30-19 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-94.diaphragm_shear.diaphragms:diaphragm-2:T-94 | fail | 1.66666667 | 1e-2 |
       | fail-v30-20 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-95.bracing_capacity.trusses:truss-1:T-95 | fail | 1.85185185 | 1e-2 |
       | fail-v30-21 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-96.bracing_force.bracings:bracing-1:T-96 | fail | 1.33333333 | 1e-2 |
       | fail-v30-22 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-96.bracing_deflection.bracings:bracing-1:T-96 | fail | 2.22222222 | 1e-2 |
+      | fail-157 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-14.bending_6_11.kmod-entered | fail | 1.28606853 | 1e-6 |
+      | fail-158 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-14.bending_6_11.gamma-entered | fail | 1.12530996 | 1e-6 |
+      | fail-159 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-14.bending_6_11.section-entered | fail | 1.12530996 | 1e-6 |
+      | fail-160 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-61.w_net_fin.kdef-entered | fail | 1.28579079 | 1e-6 |
+      | fail-161 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-14.bending_6_11.kmod-safer | fail | 1.07172377 | 1e-6 |
+      | fail-162 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.6.1.6.bending.beam-B2 | fail | 1.06077358 | 1e-6 |
+      | fail-163 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_force.bracings:bracing-1:T-96 | fail | 1.4134527321 | 1e-6 |
+      | fail-164 | shared://🚦️check-outcome/entered-values-fail/🔣️.json | en1995.t-96.bracing_deflection.bracings:bracing-1:T-96 | fail | 1.13076218568 | 1e-6 |
+      | fail-165 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | fail | 5.92592593 | 1e-6 |
+      | fail-166 | shared://🚦️check-outcome/entities-fail/🔣️.json | en1995.t-18.hole_limit.cutouts:cutout-2:T-18 | fail | 2.5 | 1e-6 |
+      | pass-146 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-122.plate_bearing.decks:deck-1:T-122 | unverifiedBasis | 0.706776217 | 1e-6 |
+      | pass-147 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-18.hole_limit.cutouts:cutout-2:T-18 | unverifiedBasis | 0.833333333 | 1e-6 |
+      | pass-148 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-97.bending.panels:panel-1:T-97 | unverifiedBasis | 0.27135577 | 1e-6 |
+      | pass-149 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-107.fire_resistance.panels:panel-1:T-107 | unverifiedBasis | 0.205447931 | 1e-6 |
+      | pass-150 | shared://🚦️check-outcome/entities-pass/🔣️.json | en1995.t-74.a2.fasteners:fastener-1:T-74 | unverifiedBasis | 0.8 | 1e-6 |
+      | pass-151 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.actions.beam-B1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-152 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.internal-forces.beam-moment | unverifiedBasis | 0 | 1e-6 |
+      | pass-153 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.internal-forces.beam-shear | unverifiedBasis | 0 | 1e-6 |
+      | pass-154 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.mass.beam-mass | unverifiedBasis | 0 | 1e-6 |
+      | pass-155 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.actions.conn-C1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-156 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.psi2.floors.floor-1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-157 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.angle.tapers.taper-1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-158 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.angle.tapers.taper-2 | unverifiedBasis | 0 | 1e-6 |
+      | pass-159 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.losses.decks.deck-1 | unverifiedBasis | 0 | 1e-6 |
+      | pass-160 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.scope.wheel.decks.deck-1 | unverifiedBasis | 0 | 1e-6 |
+      | fail-161 | shared://🚦️check-outcome/forgotten-entries-fail/🔣️.json | en1995.t-122.prestress_min.decks:deck-2:T-122 | fail | 2.28758170 | 1e-6 |
+      | open-176 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.6.1.6.bending.beam-free | unverifiedBasis | 0.349786323 | 1e-6 |
+      | open-177 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.6.1.7.shear.beam-notch | unverifiedBasis | 0.10720740605 | 1e-6 |
+      | open-178 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.7.3.velocity.floor-still | unverifiedBasis | 0.08826537306 | 1e-6 |
+      | open-179 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.2.uls.bending.girder | unverifiedBasis | 0.15396554129 | 1e-6 |
+      | open-180 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.8.2.3.johansen.conn-steel | unverifiedBasis | 0.28254796308 | 1e-6 |
+      | open-181 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.altitude.beam-free.q | unverifiedBasis | 0 | 1e-6 |
+      | open-182 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.damping.floors.floor-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-183 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.distance.cutouts.cutout-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-184 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.bending.cutouts.cutout-2 | unverifiedBasis | 0 | 1e-6 |
+      | open-185 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.method-b.diaphragms.diaphragm-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-186 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.count.trusses.truss-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-210 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.bars.trusses.truss-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-211 | shared://🚦️check-outcome/document-stand-ins-pass/🔣️.json | en1995.scope.posts.diaphragms.diaphragm-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-187 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.8.2.2.johansen.conn-along | unverifiedBasis | 0.799166322812 | 1e-6 |
+      | open-188 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.8.2.2.johansen.conn-angle | unverifiedBasis | 0.775519430249 | 1e-6 |
+      | open-189 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.8.2.2.johansen.conn-no-angle | unverifiedBasis | 0.799166322812 | 1e-6 |
+      | open-190 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.8.spacing.a1.conn-angle | unverifiedBasis | 0.627614237492 | 1e-6 |
+      | open-191 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.8.spacing.a4t.conn-angle | unverifiedBasis | 0.853553390593 | 1e-6 |
+      | open-192 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.scope.splitting.conn-angle | unverifiedBasis | 0 | 1e-6 |
+      | open-193 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.scope.angle.fasteners.fastener-1 | unverifiedBasis | 0 | 1e-6 |
+      | open-194 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.2.uls.bending.girder | unverifiedBasis | 0.272421700614 | 1e-6 |
+      | open-195 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.2.sls.deflection.girder | unverifiedBasis | 0.229644326867 | 1e-6 |
+      | open-196 | shared://🚦️check-outcome/entered-inputs-pass/🔣️.json | en1995.2.a.fatigue.girder | unverifiedBasis | 7.2337962963e-09 | 1e-6 |
+      | open-197 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.6.1.6.bending.beam-empty | unverifiedBasis | 0.069192697228 | 1e-6 |
+      | open-198 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.7.2.winst.beam-empty | unverifiedBasis | 0 | 1e-6 |
+      | open-199 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.7.2.wfin.beam-empty | unverifiedBasis | 0.04561941964 | 1e-6 |
+      | open-200 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.1-2.4.fire.beam-empty | unverifiedBasis | 0.054306278821 | 1e-6 |
+      | open-201 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.scope.actions.beam-empty | unverifiedBasis | 0 | 1e-6 |
+      | open-202 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.scope.actions.floor-zero | unverifiedBasis | 0 | 1e-6 |
+      | open-203 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.scope.actions.tapers.taper-2 | unverifiedBasis | 0 | 1e-6 |
+      | open-204 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.scope.actions.cutouts.cutout-1 | unverifiedBasis | 0 | 1e-6 |
+      | fail-205 | shared://🚦️check-outcome/fractional-inputs-fail/🔣️.json | case.t-14.input.class-fraction.sc | fail | 1 | 1e-6 |
+      | open-206 | shared://🚦️check-outcome/unloaded-member-pass/🔣️.json | en1995.t-14.bending_6_11.class-whole | unverifiedBasis | 0.524596517928 | 1e-6 |
+      | fail-207 | shared://🚦️check-outcome/fractional-inputs-fail/🔣️.json | case.t-105.input.layers-fraction.n_layers | fail | 1 | 1e-6 |
+      | fail-208 | shared://🚦️check-outcome/fractional-inputs-fail/🔣️.json | case.t-101.input.face-half.face_left | fail | 1 | 1e-6 |
+      | open-209 | shared://🚦️check-outcome/fractional-inputs-fail/🔣️.json | en1995.t-14.bending_6_11.class-whole | unverifiedBasis | 0.524596517928 | 1e-6 |

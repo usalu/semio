@@ -11,6 +11,9 @@ GM0, GM2, GC = 1.0, 1.25, 1.5
 FUB, AS20 = 800.0, 245.0
 
 
+V_ED = 1.35 * 30e3 + 1.5 * 23333.0
+
+
 def group(points, fx, fy, mz):
     ip = sum(x * x + y * y for x, y in points)
     k = mz / ip if ip else 0.0
@@ -23,7 +26,7 @@ def rows(n1, n2, p1, p2):
 
 
 def fin_plate():
-    V, z, t, fu, fy, d, d0, e1, e2, p1 = 30e3, 60.0, 10.0, 470.0, 355.0, 20.0, 22.0, 40.0, 40.0, 70.0
+    V, z, t, fu, fy, d, d0, e1, e2, p1 = V_ED, 60.0, 10.0, 470.0, 355.0, 20.0, 22.0, 40.0, 40.0, 70.0
     f_ed = group(rows(3, 1, p1, 0.0), 0.0, V, V * z)
     fv = Table3Dot4ShearResistanceBolt(f_ub=FUB, a=AS20, bolt_class=FastenerClass.CLASS_8_8, shear_plane=ShearPlane.THREADED, gamma_m2=GM2)
     alpha_end = min(e1 / (3 * d0), FUB / fu, 1.0)
@@ -65,7 +68,7 @@ def tstub(tp, fyp, ft):
     mp1 = mp2 = 0.25 * l1 * tp**2 * fyp / GM0
     sum_ft = n * ft
     n_p = min(e, 1.25 * m)
-    prying = lb <= 8.8 * m**3 * as_ * n / (l1 * tp**3)
+    prying = lb <= 8.8 * m**3 * as_ / (l1 * tp**3)
     f1, f2 = (4 * mp1 / m, (2 * mp2 + n_p * sum_ft) / (m + n_p)) if prying else (2 * mp1 / m, math.inf)
     ft_rd = min(f1, f2, sum_ft)
     return ft_rd, prying, 1 if ft_rd == f1 else 2 if ft_rd == f2 else 3
@@ -106,7 +109,7 @@ def all_compression():
 
 
 def foundation():
-    N, M, zl, zr, V = -300e3, 60e3, 0.15, 0.15, 30e3
+    N, M, zl, zr, V = -300e3, 60e3, 0.15, 0.15, V_ED
     T = (M + N * zr) / (zl + zr)
     C = T - N
     lp, bp, tp, fyp, tfc, bfc = 350.0, 300.0, 30.0, 355.0, 17.0, 240.0
@@ -133,7 +136,7 @@ def foundation():
     n_rk_c = n0 * (min(c1, ccr) + ccr) / (2 * ccr) * min(0.7 + 0.3 * min(c1, ccr) / ccr, 1.0) * min(0.5 + hef / 200, 1.0)
     cone_rd = n_rk_c / (GC * 1.0)
     extra = {"base_c_strip": c_final, "cbend_util": cbend, "tbend_ft_rd": ft_rd, "tbend_prying": prying, "tbend_mode": mode, "thin_ft_rd": ft_thin, "thin_prying": prying_thin, "thin_mode": mode_thin, "thin_util": T / ft_thin, "tbend_util": T / ft_rd, "mjrd_m_rd": m_rd / 1e3, "mjrd_util": M / (m_rd / 1e3), "cone_n_rk_c": n_rk_c, "cone_util": T / 2 / cone_rd}
-    return {**extra, "anchor_t": T, "base_c": C, "base_fjd": fjd, "base_b_eff": b1, "base_l_eff": l1, "base_fc_rd": fc, "base_util": C / fc, "anchor_t_util": T / 2 / ft, "anchor_v_util": V / fv, "grout_util": max(30.0 / (0.2 * 300.0), 0.2 * 30.0 / 40.0)}
+    return {**extra, "anchor_t": T, "base_c": C, "base_fjd": fjd, "base_b_eff": b1, "base_l_eff": l1, "base_fc_rd": fc, "base_util": C / fc, "anchor_t_util": T / 2 / ft, "anchor_v_util": V / fv + T / 2 / ft / 1.4, "grout_util": max(30.0 / (0.2 * 300.0), 0.2 * 30.0 / 40.0)}
 
 
 print(json.dumps({**fin_plate(), **flange_cover(), **foundation(), **wide_plate(), **all_compression()}, indent=1))

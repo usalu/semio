@@ -52,7 +52,7 @@ fn blend_labels(labels: &LowpolyLabels) -> [semio_ui_locale::LabelText; 7] {
 /// 🗂️ One paint-layer row: a thumbnail of its own pixels, draggable onto another row (the tree's drop sends `paintLayer`), renamed
 /// inline by double click or F2, and selected by a click (`setActivePaintLayer`). The layers panel binds no interaction
 /// domain — a paint layer is not a mesh pick target — so the row selects through its own target.
-fn layer_row(index: usize, layer: &LowpolyPaintLayer, side: usize, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+fn layer_row(index: usize, layer: &LowpolyPaintLayer, active: usize, side: usize, labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
     let full = || PluginAssemblyError::new("ui.fixed-capacity", "lowpoly layer row admission failed");
     let text = |value: String| UiText::try_from_string(value).map_err(|_| full());
     let target = row_target(lowpoly_controller_id(), Some(ui_value_map([("layerIndex", ui_value_number(index as f64))])?), Some("setActivePaintLayer"))?;
@@ -65,6 +65,7 @@ fn layer_row(index: usize, layer: &LowpolyPaintLayer, side: usize, labels: &Lowp
         .map_err(|_| full())?
         .description(text(format!("{:.0} % · {}", layer.opacity * 100.0, blend_label(&layer.blend_mode, labels).as_str()))?)
         .icon(text(icon)?)
+        .selected(index == active)
         .draggable(true)
         .drag_data(drag_data)
         .target(target)
@@ -124,12 +125,17 @@ fn blend_row(layer: &LowpolyPaintLayer, index: usize, labels: &LowpolyLabels) ->
 }
 
 /// 🎚️ Every edit of the active layer.
+/// ➕️ Adds a paint layer to the active object, including an empty stack.
+fn add_layer_row(labels: &LowpolyLabels) -> UiAssemblyResult<BuiltNode> {
+    tree_item_with_action("lowpoly-layer-op:add", ui_label(labels.layer_add.as_str())?, None, lowpoly_action("addPaintLayer", None)?)
+}
+
 fn active_rows(layer: &LowpolyPaintLayer, index: usize, count: usize, labels: &LowpolyLabels) -> UiAssemblyResult<Vec<BuiltNode>> {
     let mut rows = vec![
         field_row("rename", labels.layer_name.as_str(), index, layer.name.clone())?,
         opacity_row(labels.layer_opacity.as_str(), index, layer.opacity)?,
         op_row("visible", "visible", if layer.visible { labels.layer_hide.as_str() } else { labels.layer_show.as_str() }, index, None)?,
-        tree_item_with_action("lowpoly-layer-op:add", ui_label(labels.layer_add.as_str())?, None, lowpoly_action("addPaintLayer", None)?)?,
+        add_layer_row(labels)?,
         op_row("duplicate", "duplicate", labels.layer_duplicate.as_str(), index, None)?,
         op_row("delete", "delete", labels.layer_delete.as_str(), index, None)?,
         op_row("mergeDown", "merge", labels.layer_merge.as_str(), index, None)?,
@@ -249,12 +255,12 @@ pub fn render(view: LowpolyView<'_>, labels: &LowpolyLabels, windows: &TreeWindo
             None => Vec::new(),
         }.into_iter().map(Ok))?)?
         .section("lowpoly-play-layers.color", Some(ui_label(labels.paint_color.as_str())?), true, ui_node_list(color_rows(view, labels)?.into_iter().map(Ok))?)?
-        .window_section(windows, "lowpoly-play-layers.paint", Some(ui_label(labels.paint_layers.as_str())?), true, &entries, |(index, layer)| layer_row(*index, layer, side, labels))?
+        .window_section(windows, "lowpoly-play-layers.paint", Some(ui_label(labels.paint_layers.as_str())?), true, &entries, |(index, layer)| layer_row(*index, layer, active_layer as usize, side, labels))?
         .section("lowpoly-play-layers.active", Some(ui_label(labels.layer_active.as_str())?), true, ui_node_list(match layers.get(active_layer as usize) {
             Some(layer) => active_rows(layer, active_layer as usize, layers.len(), labels)?,
+            None if object.is_some() => vec![add_layer_row(labels)?],
             None => Vec::new(),
         }.into_iter().map(Ok))?)?
-        .selected([format!("lowpoly-layer:{active_layer}")])?
         .drop_action(lowpoly_action("paintLayer", None)?.0)
         .build()
 }

@@ -1,0 +1,14 @@
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { InkCanvasHost } from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🟦️.tsx';
+import { uiI18nInstance } from '@semio-tech/ui-react/i18n';
+await uiI18nInstance.changeLanguage('en');
+const mode=new URLSearchParams(location.search).get('mode'), locked=mode==='locked', fitting=mode==='fitting'||mode==='nested';
+const text={id:'long-text',name:'Long text',kind:'text',x:20,y:20,width:320,height:140,rotation:0,visible:true,locked,fontSize:14,fontWeight:'normal',align:'left',paragraphs:[...Array.from({length:fitting?0:24},(_,i)=>({runs:[{text:'Paragraph '+(i+1)+' with readable content.'}]})),{runs:[{text:'Final link',link:'https://example.test/'}]}]};
+const widget={id:'rich-widget',name:'Rich widget',kind:'widget',widget:'fixture',state:'{}',x:20,y:20,width:320,height:140,visible:true,locked:false,preview:{type:'box',key:'stack',direction:'stack',children:[{type:'text',key:'text',size:14,paragraphs:[{runs:[{text:'Widget link',link:'https://example.test/'}]}]}]}};
+const farText = { ...text, id: "far-text", name: "Far text", x: 14000, paragraphs: [{ runs: [{ text: "Far end" }] }] };
+const blocks = mode === "nested" ? [text, farText] : [mode === "widget" ? widget : text];
+const doc={schema:'ink.document',id:'text-scroll-fixture',camera:{x:mode==='nested'?14:0,y:0,zoom:1},blocks};
+const node={type:'componentScene',surfaceId:'surface',controllerId:'controller',componentKind:'ink-canvas',inkCanvas:{documentJson:JSON.stringify(doc),selectionJson:'[]',activeUtility:'selectDirect',viewMode:'composite',interactive:locked,interactionDomain:{id:'domain',granularityId:'item'}}};
+(globalThis as any).fixtureActions=[];
+createRoot(document.getElementById('root')!).render(React.createElement(InkCanvasHost,{node,onAction:(a:unknown)=>(globalThis as any).fixtureActions.push(a)} as any));

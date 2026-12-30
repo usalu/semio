@@ -1,0 +1,16 @@
+{
+  "$schema":"http://json-schema.org/draft-07/schema#",
+  "type":"object", "additionalProperties":false,
+  "required":["version","snapshotSha256","cursors","rows"],
+  "properties":{
+    "version":{"const":1},
+    "snapshotSha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+    "cursors":{"type":"object","minProperties":1,"maxProperties":128,"propertyNames":{"pattern":"^[a-z0-9][a-z0-9-]{0,39}$"},"additionalProperties":{"type":"object","additionalProperties":false,"required":["segment","bytes"],"properties":{"segment":{"type":"integer","minimum":0,"maximum":9007199254740991},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991}}}},
+    "rows":{"type":"object","minProperties":1,"maxProperties":1024,"additionalProperties":{"oneOf":[
+      {"type":"null"},
+      {"type":"object","additionalProperties":false,"required":["hlc","operation","sha256","bytes","executable"],"properties":{"hlc":{"type":"string","pattern":"^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},"operation":{"const":"put"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"bytes":{"type":"integer","minimum":0,"maximum":9007199254740991},"executable":{"type":"boolean"}}},
+      {"type":"object","additionalProperties":false,"required":["hlc","operation"],"properties":{"hlc":{"type":"string","pattern":"^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},"operation":{"const":"delete"}}},
+      {"type":"object","additionalProperties":false,"required":["hlc","operation","target"],"properties":{"hlc":{"type":"string","pattern":"^[0-9]{13}-[0-9]{6}-[a-z0-9][a-z0-9-]{0,39}$"},"operation":{"const":"link"},"target":{"type":"string"}}}
+    ]}}
+  }
+}

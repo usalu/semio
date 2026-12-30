@@ -1,0 +1,5 @@
+psd|8|empty|-|0|-|30|34|46|66
+psd|8|one|abc:3|3|ABCD:3|30|52|168|188
+psb|16|group|-|2|Lr16:1,Layr:2,lnk2:3|30|34|488|526
+psd|16|one|repeat260:5|1|Layr:3,ABCD:1|30|306|436|474
+psb|8|empty|abc:3,utf8:1|0|-|30|68|88|108

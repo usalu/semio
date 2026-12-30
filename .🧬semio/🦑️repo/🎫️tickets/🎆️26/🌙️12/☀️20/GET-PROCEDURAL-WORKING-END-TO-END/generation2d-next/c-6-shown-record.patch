@@ -1,0 +1,64 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:55:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 07:55:53
+@@ -109,13 +109,16 @@
+     assert!(matches!(definition.surface_kind, SurfaceKind::NodeGraph));
+ }
+ 
+-/// 🗃️ Law on work: the graph payload is built once per committed content revision.
++/// 🗃️ Law on work: the graph payload is built once per committed content revision and again when a host presents new words.
+ #[test]
+ fn one_revision_builds_one_graph_payload() {
+     let document = Generation2dSnapshot::default();
+     let config = config::Generation2dMainWindowConfig::default();
+     let session = FlowEvalSession::new();
+-    for (revision, builds) in [(1_u8, 1), (1, 0), (2, 1), (2, 0)] {
++    for (revision, builds, words) in [(1_u8, 1, false), (1, 0, false), (2, 1, false), (2, 0, false), (2, 1, true), (2, 0, false)] {
++        if words {
++            semio_os_flow::catalogue::present_flow_translations(std::iter::once(("law:presented".into(), Default::default())).collect());
++        }
+         let before = graph_build_counts().0;
+         let node = render_revisioned(&document, &config, &session, &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
+         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("tree json");
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs	2026-12-23 07:55:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛰️owner-and-io/🦀️.rs	2026-12-23 07:55:53
+@@ -41,13 +41,13 @@
+     pub run_link: PreviewEvalRunLink,
+     pub export_proof: export_input::ExportEvaluationProof,
+     pub closing: bool,
+-    pub rendered_evaluations: [Option<u64>; 2],
++    pub shown: semio_plugin::UiShown,
+ }
+ 
+ impl Generation2dInstanceOperationOwner {
+     pub fn new() -> Self {
+         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false, rendered_evaluations: [None; 2] }
++        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(Box::new(FlowEvalSession::new())), generation_session: Some(Box::new(FlowEvalSession::new())), run_link: PreviewEvalRunLink::default(), export_proof: Default::default(), closing: false, shown: Default::default() }
+     }
+ 
+     pub fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+@@ -59,8 +59,7 @@
+ 
+     /// 🖼️ Records what `target`'s bodies were last asked to render; `true` when the evaluation moved since.
+     pub fn note_rendered_evaluation(&mut self, target: PreviewEvalTarget, digest: u64) -> bool {
+-        let slot = &mut self.rendered_evaluations[match target { PreviewEvalTarget::Document => 0, PreviewEvalTarget::Generation => 1 }];
+-        slot.replace(digest) != Some(digest)
++        self.shown.note(match target { PreviewEvalTarget::Document => "document", PreviewEvalTarget::Generation => "generation" }, digest)
+     }
+ 
+     /// 🧳️ Both sessions and the run link, while the instance is live.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-23 07:55:29
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs	2026-12-23 07:55:53
+@@ -522,11 +522,7 @@
+ 
+ /// 🔢️ What the preview bodies and the graph's evaluation lanes render of one session.
+ fn generation2d_evaluation_digest(session: &FlowEvalSession) -> u64 {
+-    use std::hash::{Hash, Hasher};
+-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+-    session.eval_json().hash(&mut hasher);
+-    session.status_json().hash(&mut hasher);
+-    hasher.finish()
++    semio_plugin::UiShown::digest(&(session.eval_json(), session.status_json()))
+ }
+ 
+ /// 🧬️ The generation commands against the instance's retained owner: the one-shot reduce, and every

@@ -9,7 +9,7 @@ use super::Ctx;
 pub const COLLECTION: &str = "cases";
 
 /// 🎬️ Every case of the document as scene entities with their label.
-pub fn project(ctx: &Ctx, out: &mut Out) {
+pub fn project(ctx: &Ctx<'_>, out: &mut Out) {
     for row in &ctx.input.document.cases {
         let Some(pose) = ctx.layout.case(&row.id) else { continue };
         if !out.own(&row.id) {

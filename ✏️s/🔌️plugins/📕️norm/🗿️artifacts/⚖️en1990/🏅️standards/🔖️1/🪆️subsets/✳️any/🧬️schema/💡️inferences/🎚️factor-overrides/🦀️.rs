@@ -23,6 +23,11 @@ fn allowance_id(kind: FactorKind) -> &'static str {
     }
 }
 
+/// 🚦️ Whether a project may replace `factor` under `annex`; a row for a refused factor fails and is ignored.
+pub fn allowed(annex: AnnexChoice, factor: FactorKind) -> bool {
+    ndp(annex, allowance_id(factor)) >= 0.5
+}
+
 /// 🎯️ The action ids a gamma or psi row reaches: an empty target means every action, otherwise an action id, exclusive group or psi category.
 pub fn targets(document: &En1990Snapshot, row: &FactorOverride) -> Vec<String> {
     let target = row.target.trim();
@@ -54,7 +59,7 @@ fn value_ok(row: &FactorOverride) -> bool {
 pub fn verdicts(document: &En1990Snapshot) -> Vec<Verdict> {
     let mut out: Vec<Verdict> = Vec::with_capacity(document.factor_overrides.len());
     for (index, row) in document.factor_overrides.iter().enumerate() {
-        let verdict = if ndp(document.annex, allowance_id(row.factor)) < 0.5 {
+        let verdict = if !allowed(document.annex, row.factor) {
             Verdict::NotAllowed
         } else if !value_ok(row) {
             Verdict::InvalidValue
@@ -101,6 +106,18 @@ pub fn global_override(document: &En1990Snapshot, factor: FactorKind) -> Option<
     document.factor_overrides.iter().zip(verdicts).filter(|(row, verdict)| row.factor == factor && *verdict == Verdict::Applied).map(|(row, _)| row.value).last().filter(|v| !same_as_annex(*v, annex))
 }
 
+/// 0️⃣ The applied row that sets a ψ of the action to 0 although the annex has another value: the 0 can be meant or forgotten.
+pub(super) fn zero_psi_row<'a>(document: &'a En1990Snapshot, action_id: &str) -> Option<&'a FactorOverride> {
+    if document.factor_overrides.iter().all(|row| row.value != 0.0) {
+        return None;
+    }
+    rows_for(document, action_id)
+        .into_iter()
+        .filter(|(_, verdict)| *verdict == Verdict::Applied)
+        .map(|(index, _)| &document.factor_overrides[index])
+        .find(|row| row.value == 0.0 && !same_as_annex(0.0, annex_for_action(document, row.factor, action_id)))
+}
+
 const SAME: f64 = 1.0e-9;
 
 fn same_as_annex(value: f64, annex: Option<f64>) -> bool {
@@ -110,7 +127,7 @@ fn same_as_annex(value: f64, annex: Option<f64>) -> bool {
 fn annex_global(document: &En1990Snapshot, factor: FactorKind) -> Option<f64> {
     match factor {
         FactorKind::Xi => Some(xi(document.annex, document.structure_kind.domain())),
-        FactorKind::KFi => k_fi_for_rc(document.reliability_class.number()),
+        FactorKind::KFi => k_fi_for_rc(document.annex, document.reliability_class.number()),
         _ => None,
     }
 }
@@ -183,22 +200,25 @@ pub(super) fn push_factor_overrides(report: &mut CheckReport, document: &En1990S
     let clause = ClauseId::new("EN 1990", "§A1.1", "A1.1");
     let title = copy("Project factor override", "Projektbezogene Faktorüberschreibung");
     let annex_text = annex_value(document, row).map_or_else(|| "-".to_string(), |v| format!("{v:.4}"));
+    let annex_de = semio_s_plugin_norm_compliance::german_number(&annex_text);
     let mut builder = CheckResult::assess(id, "EN 1990 Annex A1", clause, row_subject(document, row, "value"), title).annex(document.annex);
     let value_subject = row_subject(document, row, "value");
     match verdict {
         Verdict::Applied if !deviations(document)[index] => {
             builder = builder.informative(q(row.value)).explanation(copy(
                 format!("{} on {} equals the National Annex value {annex_text}; the row has no effect.", row.factor, if row.target.trim().is_empty() { "all actions" } else { row.target.trim() }),
-                format!("{} auf {} entspricht dem Wert des Nationalen Anhangs {annex_text}; die Zeile ist wirkungslos.", row.factor, if row.target.trim().is_empty() { "alle Einwirkungen" } else { row.target.trim() }),
+                format!("{} auf {} entspricht dem Wert des Nationalen Anhangs {annex_de}; die Zeile ist wirkungslos.", row.factor, if row.target.trim().is_empty() { "alle Einwirkungen" } else { row.target.trim() }),
             ));
         }
         Verdict::Applied => {
-            builder = builder.informative(q(row.value)).status(CheckStatus::Warning).explanation(copy(
+            let text = copy(
                 format!("Deviates from the National Annex: {} on {} is {:.4} instead of {annex_text}. Justification: {}", row.factor, if row.target.trim().is_empty() { "all actions" } else { row.target.trim() }, row.value, row.justification.trim()),
-                format!("Weicht vom Nationalen Anhang ab: {} auf {} ist {:.4} statt {annex_text}. Begründung: {}", row.factor, if row.target.trim().is_empty() { "alle Einwirkungen" } else { row.target.trim() }, row.value, row.justification.trim()),
-            ));
+                format!("Weicht vom Nationalen Anhang ab: {} auf {} ist {} statt {annex_de}. Begründung: {}", row.factor, if row.target.trim().is_empty() { "alle Einwirkungen" } else { row.target.trim() }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", row.value)), row.justification.trim()),
+            );
+            let forgotten = row.value == 0.0;
+            builder = builder.informative(q(row.value)).status(if forgotten { CheckStatus::UnverifiedBasis } else { CheckStatus::Warning }).explanation(if forgotten { name_open_entries(&["value"], text) } else { text });
             if let Some(annex) = annex_value(document, row) {
-                builder = builder.remedy(Remedy::exactly(value_subject, q(row.value), q(annex), copy(format!("Reset to the National Annex value {annex:.4} (or keep the override and its justification)."), format!("Auf den Wert des Nationalen Anhangs {annex:.4} zurücksetzen (oder die Überschreibung samt Begründung beibehalten)."))));
+                builder = builder.remedy(Remedy::exactly(value_subject, q(row.value), q(annex), copy(format!("Reset to the National Annex value {annex:.4} (or keep the override and its justification)."), format!("Auf den Wert des Nationalen Anhangs {} zurücksetzen (oder die Überschreibung samt Begründung beibehalten).", semio_s_plugin_norm_compliance::german_number(format_args!("{annex:.4}"))))));
             }
         }
         Verdict::Superseded => {
@@ -209,7 +229,7 @@ pub(super) fn push_factor_overrides(report: &mut CheckReport, document: &En1990S
             builder = builder.informative(q(row.value)).status(CheckStatus::Fail).explanation(copy(
                 format!("The annex does not allow a project override of {}; the row is ignored.", row.factor),
                 format!("Der Anhang erlaubt keine projektbezogene Überschreibung von {}; die Zeile wird ignoriert.", row.factor),
-            )).remedy(Remedy::exactly(value_subject, q(row.value), q(value), copy(format!("Remove the row (annex value {value:.4})."), format!("Die Zeile entfernen (Anhangswert {value:.4})."))));
+            )).remedy(Remedy::exactly(value_subject, q(row.value), q(value), copy(format!("Remove the row (annex value {value:.4})."), format!("Die Zeile entfernen (Anhangswert {}).", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.4}"))))));
         }
         Verdict::InvalidValue => {
             let (lo, hi) = match row.factor {
@@ -218,7 +238,7 @@ pub(super) fn push_factor_overrides(report: &mut CheckReport, document: &En1990S
                 _ => (f64::MIN_POSITIVE, f64::MAX),
             };
             let required = if row.value.is_finite() { row.value.clamp(lo, hi) } else { lo.max(0.0) };
-            builder = builder.informative(q(row.value)).status(CheckStatus::Fail).explanation(copy(format!("{:.4} is not a valid {}.", row.value, row.factor), format!("{:.4} ist kein gültiger Wert für {}.", row.value, row.factor))).remedy(Remedy::exactly(value_subject, q(row.value), q(required), copy(format!("Set the value to {required:.4} or choose another.", ), format!("Den Wert auf {required:.4} setzen oder einen anderen wählen."))));
+            builder = builder.informative(q(row.value)).status(CheckStatus::Fail).explanation(copy(format!("{:.4} is not a valid {}.", row.value, row.factor), format!("{} ist kein gültiger Wert für {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", row.value)), row.factor))).remedy(Remedy::exactly(value_subject, q(row.value), q(required), copy(format!("Set the value to {required:.4} or choose another.", ), format!("Den Wert auf {} setzen oder einen anderen wählen.", semio_s_plugin_norm_compliance::german_number(format_args!("{required:.4}"))))));
         }
         Verdict::MissingJustification => {
             builder = builder.informative(q(row.value)).status(CheckStatus::Fail).explanation(copy("A deviation from the National Annex needs a justification; the row is ignored.", "Eine Abweichung vom Nationalen Anhang braucht eine Begründung; die Zeile wird ignoriert.")).remedy(Remedy::one_of(row_subject(document, row, "justification"), vec!["justification".into()], copy("Enter the justification of the deviation.", "Die Begründung der Abweichung eintragen.")));

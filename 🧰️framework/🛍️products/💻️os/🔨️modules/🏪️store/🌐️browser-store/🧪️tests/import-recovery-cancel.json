@@ -1,0 +1,17 @@
+[
+  {
+    "phase": "before",
+    "reserves": 0,
+    "published": false
+  },
+  {
+    "phase": "recovery",
+    "reserves": 0,
+    "published": false
+  },
+  {
+    "phase": "normal",
+    "reserves": 1,
+    "published": true
+  }
+]

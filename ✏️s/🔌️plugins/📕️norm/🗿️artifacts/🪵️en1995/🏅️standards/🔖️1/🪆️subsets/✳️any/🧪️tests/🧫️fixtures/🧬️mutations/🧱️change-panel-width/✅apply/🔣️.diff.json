@@ -45,6 +45,8 @@
         "id": "panel-1",
         "patch": {
           "strengthClass": null,
+          "serviceClass": null,
+          "loadDuration": null,
           "spanM": null,
           "widthM": 2.5,
           "loadPa": null,

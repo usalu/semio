@@ -400,6 +400,7 @@ impl<A: Puzzle5dEditor> semio_plugin::retained_command::ArtifactCommandWork<Edit
                         Ok(semio_s_plugin_puzzle_retained::puzzle_progress_step!("puzzle5d-board-brush-transfer", "Publishing brush mutation", "Pinselmutation wird veröffentlicht"))
                     }
                     semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteDownload { .. } | semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteWithEphemeral { .. } => Err(Fault::from("puzzle5d-board-brush-download-unsupported").into()),
+                    semio_plugin::retained_command::ArtifactCommandWorkStep::CompleteGenesis => Err(Fault::from("puzzle5d-board-brush-genesis-unsupported").into()),
                 }
             }
             Puzzle5dBoardEventsStage::DrainBrush => {

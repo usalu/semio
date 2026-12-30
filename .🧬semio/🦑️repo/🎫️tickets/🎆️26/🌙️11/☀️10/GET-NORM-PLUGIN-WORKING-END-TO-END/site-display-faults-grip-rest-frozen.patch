@@ -1,0 +1,16 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+@@ -71,11 +71,11 @@
+   return binding.quantise.data.tokens[quantiseApplyV1(binding.quantise, binding.map.base + binding.map.k * s)]?.token;
+ }
+ 
+-/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero. */
++/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero kept inside the limits. */
+ function drawnParameterV1(handle: Handle): number {
+   const { anchor, kind } = handle;
+   if (kind.kind === "scalarAlong") return anchor.x * kind.data.axis.x + anchor.y * kind.data.axis.y + anchor.z * kind.data.axis.z;
+-  if (kind.kind !== "angular") return 0;
++  if (kind.kind !== "angular") return Math.min(Math.max(0, handle.limits?.min ?? 0), handle.limits?.max ?? 0);
+   const { axis, centre } = kind.data;
+   const length = Math.hypot(axis.x, axis.y, axis.z);
+   if (length === 0) return 0;

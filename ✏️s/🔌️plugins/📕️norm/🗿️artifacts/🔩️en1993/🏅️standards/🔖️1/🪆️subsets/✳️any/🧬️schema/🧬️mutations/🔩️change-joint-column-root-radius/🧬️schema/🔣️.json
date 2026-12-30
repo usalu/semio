@@ -31,6 +31,7 @@
     },
     "newColumnRootRadius": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column root radius r_c",

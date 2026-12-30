@@ -130,6 +130,21 @@ async fn the_room_table_localizes_the_default_name_in_both_languages() {
     context::close(&mut app);
 }
 
+/// 👁️ The words a rendered window shows: its projection without the reconciliation keys and the command bindings, which carry document paths.
+fn visible(projection: &str) -> String {
+    fn collect(node: &Value, out: &mut String) {
+        match node {
+            Value::String(text) => out.extend([text.as_str(), "\n"]),
+            Value::Object(entries) => entries.iter().filter(|(name, _)| *name != "key" && *name != "bindings").for_each(|(_, child)| collect(child, out)),
+            Value::Array(items) => items.iter().for_each(|child| collect(child, out)),
+            _ => {}
+        }
+    }
+    let mut out = String::new();
+    collect(&serde_json::from_str(projection).expect("projection json"), &mut out);
+    out
+}
+
 #[semio_framework_async_macros::async_test]
 async fn every_signature_window_speaks_the_vocabulary_of_the_standard_in_english_and_german() {
     let fixture = fixture();
@@ -137,7 +152,7 @@ async fn every_signature_window_speaks_the_vocabulary_of_the_standard_in_english
     for window in fixture["signatureWindows"].as_array().expect("windows") {
         let role = window["role"].as_str().expect("role");
         for (locale, key, other) in [(Locale::En, "en", "de"), (Locale::De, "de", "en")] {
-            let shown = render_in(&mut app, role, locale).await;
+            let shown = visible(&render_in(&mut app, role, locale).await);
             assert!(!shown.contains("Unknown body"), "{role} renders");
             for word in strings(&window["vocabulary"][key]) {
                 assert!(shown.contains(&word), "{role} in {key} names {word}");
@@ -153,9 +168,20 @@ async fn every_signature_window_speaks_the_vocabulary_of_the_standard_in_english
 #[semio_framework_async_macros::async_test]
 async fn every_signature_window_offers_a_text_alternative_a_table_twin_and_status_that_does_not_rely_on_colour() {
     let mut app = context::app_with_registry().await;
-    let table = render_in(&mut app, handcrafted::ROOM_TABLE, Locale::En).await;
+    let mut table = render_in(&mut app, handcrafted::ROOM_TABLE, Locale::En).await;
     assert!(table.contains(".twin."), "the room table lists its rooms as a table");
-    assert!(table.contains("✔") || table.contains("▲") || table.contains("✖"), "a verification is a glyph and a word");
+    let document = app.snapshot().expect("projection");
+    let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
+    let cx = handcrafted::Cx { document: &document, report: &report, controller: None, meta_fn: None, locale: Locale::En, focus: None };
+    let governing = semio_s_plugin_norm_app_surface::handcrafted_panels::status_word(cx.checks_of(&document.zones[0])[0].status, Locale::En);
+    for _ in 0..600 {
+        if table.contains(&format!("{governing} · ")) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        table = render_in(&mut app, handcrafted::ROOM_TABLE, Locale::En).await;
+    }
+    assert!(governing.contains(' ') && table.contains(&format!("{governing} · ")), "a verification is a glyph and a word: {governing}");
     assert!(render_in(&mut app, handcrafted::COMFORT_CHART, Locale::De).await.contains("θ_rm"), "the chart states the running-mean temperature in words");
     let calculator = render_in(&mut app, handcrafted::VENTILATION, Locale::En).await;
     assert!(calculator.contains("n·q_p") && calculator.contains("A·q_a"), "the calculator splits persons and building flow");
@@ -179,17 +205,104 @@ async fn the_editor_windows_raise_the_commands_the_fixture_lists() {
 
 #[test]
 fn every_signature_window_stays_inside_the_node_budget_for_a_large_model() {
-    let mut document = Din16798Snapshot::default();
-    let template = document.zones[0].clone();
-    document.zones = (0..40).map(|index| ZoneDocument { id: format!("room-{index}"), name: format!("Room {index}"), comfort_category: ["I", "II", "III", "IV"][index % 4].into(), ..template.clone() }).collect();
+    let document = rooms(40);
     let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
     for editor in [true, false] {
         for (role, ..) in handcrafted::SIGNATURE {
-            let cx = handcrafted::Cx { document: &document, report: &report, controller: editor.then_some(CONTROLLER_ID), meta_fn: editor.then_some(field_meta::din16798_field_meta), locale: Locale::En, focus: Some("room-3") };
+            let cx = handcrafted::Cx { document: &document, report: &report, controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::din16798_field_meta), locale: Locale::En, focus: Some("room-3") };
             let view = ViewModel::new(Locale::En, Terminology::Native);
+            let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
             let rendered = handcrafted::render(editor, &semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, !editor, role), &cx, &view).expect("signature window").expect("assembles");
-            assert!(serde_json::to_string(&rendered).expect("json").len() > 100, "{role} renders a body");
+            let projected = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(rendered)).expect("project the signature window");
+            assert!(projected.len() > 100, "{role} renders a body");
         }
+    }
+}
+
+fn rooms(count: usize) -> Din16798Snapshot {
+    let mut document = Din16798Snapshot::default();
+    let template = document.zones[0].clone();
+    document.zones = (0..count).map(|index| ZoneDocument { id: format!("room-{index}"), name: format!("Room {index}"), comfort_category: ["I", "II", "III", "IV"][index % 4].into(), ..template.clone() }).collect();
+    document
+}
+
+fn notes_below(node: &Value, notes: &mut Vec<String>) {
+    if node["key"].as_str().is_some_and(|key| key.ends_with(".shortened")) {
+        notes.push(node.to_string());
+    }
+    node["children"].as_array().into_iter().flatten().for_each(|child| notes_below(child, notes));
+}
+
+fn shortened_notes(document: &Din16798Snapshot, report: &semio_s_plugin_norm_compliance::CheckReport, role: &str, editor: bool, locale: Locale) -> Vec<String> {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let cx = handcrafted::Cx { document, report, controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::din16798_field_meta), locale, focus: None };
+    let node = handcrafted::render(editor, &semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, !editor, role), &cx, &ViewModel::new(locale, Terminology::Native)).expect("signature window").expect("assembles");
+    let projected = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the signature window");
+    let mut notes = Vec::new();
+    notes_below(&serde_json::from_str(&projected).expect("projection json"), &mut notes);
+    notes
+}
+
+fn assert_shortened(notes: &[String], role: &str, key: &str, expected: &[(usize, usize)]) {
+    let fixture = fixture();
+    let template = fixture["shortenedLists"][role][key].as_str().expect("shortened note");
+    assert_eq!(notes.len(), expected.len(), "{role} in {key}: {notes:?}");
+    for (note, (shown, total)) in notes.iter().zip(expected) {
+        let text = template.replace("{shown}", &shown.to_string()).replace("{total}", &total.to_string());
+        assert!(note.contains(&text), "{role} in {key} says {text}: {note}");
+    }
+}
+
+#[test]
+fn a_shortened_list_of_verifications_says_how_many_the_room_has() {
+    let document = Din16798Snapshot::default();
+    let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
+    let total = report.checks.iter().filter(|check| check.subject.entity_id == document.zones[0].id).count();
+    let cap = handcrafted::windows::comfort_chart::CHECK_ROWS;
+    assert!(total > cap, "the example room has more verifications than the window lists: {total}");
+    let mut complete = report.clone();
+    complete.checks.retain(|check| check.subject.entity_id == document.zones[0].id);
+    complete.checks.truncate(cap);
+    for editor in [true, false] {
+        for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+            assert_shortened(&shortened_notes(&document, &report, handcrafted::COMFORT_CHART, editor, locale), handcrafted::COMFORT_CHART, key, &[(cap, total)]);
+            assert_shortened(&shortened_notes(&document, &complete, handcrafted::COMFORT_CHART, editor, locale), handcrafted::COMFORT_CHART, key, &[]);
+        }
+    }
+}
+
+#[test]
+fn every_room_of_every_category_is_reached_inside_the_node_budget() {
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let fixture = fixture();
+    let windows = SignatureWindows::<Din16798Snapshot, (semio_s_plugin_norm_compliance::CheckReport, Din16798Snapshot)> {
+        body: &|role, editor| semio_s_plugin_norm_app_surface::blocks::body_key(handcrafted::VARIANT, !editor, role),
+        prepare: &|document: Din16798Snapshot| (semio_s_artifact_norm_din16798_inferences::evaluate(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let cx = handcrafted::Cx { document, report, controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::din16798_field_meta), locale, focus: None };
+            handcrafted::render(editor, body, &cx, view).expect("signature window")
+        },
+    };
+    for row in fixture["longLists"]["lists"].as_array().expect("lists") {
+        let text = |key: &str| row[key].as_str().expect("text");
+        let mut document = Din16798Snapshot::default();
+        document.zones.truncate(1);
+        document.zones[0].comfort_category = text("category").into();
+        let list = SignatureList { role: text("role"), path: text("path"), list: text("list"), entry: text("entry") };
+        assert_eq!(signature_window_findings(&document, &windows, &[list]), Vec::<String>::new());
+    }
+}
+
+#[test]
+fn the_text_alternative_of_the_room_table_counts_the_rooms_it_does_not_name() {
+    let fixture = fixture();
+    let law = &fixture["longLists"]["alternative"];
+    let document = rooms(law["rooms"].as_u64().expect("rooms") as usize);
+    let report = semio_s_plugin_norm_compliance::CheckReport::default();
+    for (locale, key) in [(Locale::En, "en"), (Locale::De, "de")] {
+        let cx = handcrafted::Cx { document: &document, report: &report, controller: None, meta_fn: None, locale, focus: None };
+        let text = handcrafted::windows::room_table::alternative(&cx);
+        assert_eq!(text.matches(law[key].as_str().expect("rest")).count(), 4, "{key}: {text}");
     }
 }
 //#endregion 🔖️Rendering
@@ -237,8 +350,10 @@ async fn a_failing_ventilation_check_offers_its_remedy_in_the_calculator_and_app
     let check = report.checks.iter().find(|check| check.id == format!("din16798-1.vent.{zone}")).expect("ventilation check");
     assert!(!check.remedies.is_empty(), "starved ventilation fails with a remedy");
     assert!(shown.contains("applyRemedy"), "the failing verification raises its remedy in the window");
-    let result = context::dispatch(&mut app, Din16798Command::ApplyRemedy(apply_remedy::ApplyRemedy { check_id: check.id.clone(), remedy_index: 0 })).await;
-    assert!(!result.mutations.is_empty(), "the remedy chip applies a document edit");
+    context::dispatch(&mut app, Din16798Command::ApplyRemedy(apply_remedy::ApplyRemedy { check_id: check.id.clone(), remedy_index: 0 })).await;
+    assert_ne!(app.snapshot().expect("projection"), snapshot, "the remedy chip applies a document edit");
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", semio_plugin::artifact_app_laws::meta("local").instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    assert_eq!(app.snapshot().expect("projection"), snapshot, "one undo takes the whole remedy back");
     context::close(&mut app);
 }
 //#endregion 🔖️Commands
@@ -247,4 +362,18 @@ async fn a_failing_ventilation_check_offers_its_remedy_in_the_calculator_and_app
 fn the_editor_app_is_built_from_its_workspace() {
     let app = create_din16798_app();
     assert_eq!(handcrafted::workspace(true).app_disagreement(false, &app.default_mode_id, app.modes.iter(), &app.named_layouts), None);
+}
+
+/// 📶️ A verification just above its limit never reads as 100 %, in the notation of the locale.
+#[test]
+fn a_verification_just_above_its_limit_never_reads_as_100_percent() {
+    let mut document = Din16798Snapshot::compliant_office();
+    let zone = &mut document.zones[0];
+    zone.outdoor_air_supplied_m3_h = 1004.0;
+    let report = semio_s_artifact_norm_din16798_inferences::evaluate(&document);
+    for (locale, shown) in [(Locale::En, "· 100.4 %"), (Locale::De, "· 100,4 %")] {
+        let cx = handcrafted::Cx { document: &document, report: &report, controller: None, meta_fn: None, locale, focus: None };
+        let line = cx.check_line(cx.check("din16798-1.vent.zone-office").expect("the ventilation check"));
+        assert!(line.ends_with(shown), "{line}");
+    }
 }

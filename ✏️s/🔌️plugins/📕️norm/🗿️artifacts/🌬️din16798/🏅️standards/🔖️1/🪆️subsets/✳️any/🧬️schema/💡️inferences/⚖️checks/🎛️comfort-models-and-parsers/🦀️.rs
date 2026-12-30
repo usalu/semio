@@ -90,10 +90,21 @@ pub(super) fn loc(en: impl Into<String>, de: impl Into<String>) -> LocalizedCopy
     LocalizedCopy::new(en, de)
 }
 
+/// 💨 A volume flow in m³/h or a mass flow in kg/h as a row compares it. The shared quantities know no flow, so the title of the row names the unit; `VentilationRate` is an air change rate in 1/h.
+pub(super) fn hourly(flow: f64) -> Quantity {
+    Quantity::new(QuantityKind::Dimensionless, flow)
+}
+
+/// 🧭️ `path` as far as the document holds it: a field inside a record that is not recorded leads to the place of the record, so "show the field" always leads somewhere.
+fn within_records(path: String, records: &[(&str, bool)]) -> String {
+    let absent = records.iter().filter(|(_, recorded)| !recorded).find_map(|(record, _)| path.find(&format!(".{record}.")).map(|at| at + 1 + record.len()));
+    absent.map_or_else(|| path.clone(), |end| path[..end].to_owned())
+}
+
 pub(super) fn zone_subject(zone: &ZoneDocument, path: String) -> SubjectRef {
     SubjectRef::new(
         &zone.id,
-        path,
+        within_records(path, &[("localThermalComfort", zone.local_thermal_comfort.is_some()), ("hourlyComfort", zone.hourly_comfort.is_some()), ("unoccupiedVentilation", zone.unoccupied_ventilation.is_some())]),
         loc(
             format!("Zone: {}", zone.name),
             format!("Raumzone: {}", zone.name),
@@ -104,7 +115,7 @@ pub(super) fn zone_subject(zone: &ZoneDocument, path: String) -> SubjectRef {
 pub(super) fn vent_subject(vent: &VentSystemDocument, path: String) -> SubjectRef {
     SubjectRef::new(
         &vent.id,
-        path,
+        within_records(path, &[("inspectionEvidence", vent.inspection_evidence.is_some()), ("monthlyFanEvidence", vent.monthly_fan_evidence.is_some())]),
         loc(
             format!("Ventilation system «{}»", vent.name),
             format!("Lüftungsanlage «{}»", vent.name),
@@ -127,6 +138,13 @@ pub fn parse_usage(s: &str) -> OccupancyType {
 /// 🏷️ EN 16798-1 IEQ category I–IV.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComfortCategory { I, II, III, IV }
+
+impl ComfortCategory {
+    /// 🔑️ Key of the category in the ids of the registry tables.
+    pub(crate) fn key(self) -> &'static str {
+        match self { Self::I => "category-i", Self::II => "category-ii", Self::III => "category-iii", Self::IV => "category-iv" }
+    }
+}
 
 pub fn parse_category(s: &str) -> ComfortCategory {
     match s.trim().to_ascii_uppercase().as_str() {

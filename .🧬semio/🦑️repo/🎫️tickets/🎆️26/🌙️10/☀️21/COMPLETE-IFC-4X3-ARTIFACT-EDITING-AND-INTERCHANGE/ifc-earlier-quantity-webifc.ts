@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import c from "./ifc-earlier-quantity-cases.json";
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof"),web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js")),api=new web.IfcAPI();assert.equal((await Bun.file(resolve(pkg,"package.json")).json()).version,"0.0.81");await api.Init();
+const path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📐️geometry/official-architecture.ifc"),bytes=new Uint8Array(await Bun.file(path).arrayBuffer());assert.equal(createHash("sha256").update(bytes).digest("hex"),c.sha256);const model=api.OpenModel(bytes);try{const relation=api.GetLine(model,c.relation),set=api.GetLine(model,c.set);assert.deepEqual(relation.RelatedObjects.map((x:any)=>x.value),[c.occurrence]);assert.equal(relation.RelatingPropertyDefinition.value,c.set);assert.deepEqual(set.Quantities.map((x:any)=>x.value),c.values.map(x=>x.id));for(const row of c.values){const entity=api.GetLine(model,row.id);assert.equal(entity.type,web[row.class]);assert.equal(entity.Unit,null);assert.equal(entity[row.field].value,Number(row.decimal));console.log(JSON.stringify({id:row.id,decimal:row.decimal,webifc:entity[row.field].value}))}}finally{api.CloseModel(model);api.Dispose()}

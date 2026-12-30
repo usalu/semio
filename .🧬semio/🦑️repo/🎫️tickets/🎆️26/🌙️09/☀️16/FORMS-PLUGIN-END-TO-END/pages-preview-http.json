@@ -1,0 +1,8 @@
+[
+  { "name": "plain response", "path": "/", "method": "GET", "accept": "identity", "status": 200, "compressed": false, "body": "Hello from the preview" },
+  { "name": "gzip response", "path": "/", "method": "GET", "accept": "gzip", "status": 200, "compressed": true, "body": "Hello from the preview" },
+  { "name": "disabled gzip overrides wildcard", "path": "/", "method": "GET", "accept": "gzip;q=0, *;q=1", "status": 200, "compressed": false, "body": "Hello from the preview" },
+  { "name": "wildcard admits gzip", "path": "/", "method": "GET", "accept": "*;q=0.5", "status": 200, "compressed": true, "body": "Hello from the preview" },
+  { "name": "HEAD describes gzip without sending a body", "path": "/", "method": "HEAD", "accept": "gzip", "status": 200, "compressed": true, "body": "" },
+  { "name": "missing path serves the published fallback", "path": "/missing", "method": "GET", "accept": "gzip", "status": 404, "compressed": true, "body": "This page could not be found" }
+]

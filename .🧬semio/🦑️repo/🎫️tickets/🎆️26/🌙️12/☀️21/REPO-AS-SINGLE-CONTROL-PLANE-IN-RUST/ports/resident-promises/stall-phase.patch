@@ -1,0 +1,65 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.mjs
+@@ -66,6 +66,10 @@
+   return found===undefined?undefined:found[2]===undefined?{kind:"phase",phase:found[1]+(found[3]===undefined?"":" ("+found[3]+" files)")}:{kind:"done",phase:found[1]};
+  }catch{return undefined;}finally{if(file!==undefined)try{closeSync(file);}catch{}}
+ }
++
++/** 🏷️ The words a stall names the start of a service by: the phase of a boot state or the report it stands in, `null` while the service has said none.
++ * @see ../../🧪️tests/🏷️stall-phase/🟦️.ts */
++export function bootPhaseLabelV1(state){return state===undefined?null:state.kind==="activity"?state.activity:state.phase;}
+ 
+ /** 📈️ Whether the service log moved on since the last call: a line that is no heartbeat (`still working`, `still running`, an unchanged script stage) or a phase mark that differs from the last one seen. Only the bytes appended since the previous call are read, so heartbeats of an idle phase never count as progress and never push a real line out of a window.
+  * @see ./🧬️schema/🔣️.json ../../🧬️schema/🔣️.json `HostPolicy.startStallMilliseconds` */
+@@ -266,7 +270,7 @@
+    const stallLimit=stallLimitMillisecondsV1(policy.startStallMilliseconds,loadPerCore(),stallLoad),stalled=alive===true&&performance.now()-Math.max(movedAt,progressAt)>stallLimit;
+    if(stalled||(alive===true?performance.now()-movedAt>policy.startCeilingMilliseconds:performance.now()-lastProgress>policy.startTimeoutMilliseconds)){
+     const keepFrom=Math.max(1,candidates.length-startupDiagnosticV1.maximumCandidates+1),observations=[candidates[0],...candidates.slice(keepFrom)].map(candidate=>Object.freeze({tag:candidate.runtime.tag,log:startOutputV1(candidate.runtime.log,candidate.logOffset,logSince)}));
+-    const startup=Object.freeze({mode:stalled?"phase-stall":alive===true?"live-ceiling":"log-silence",elapsedMilliseconds:elapsed,limitMilliseconds:stalled?stallLimit:alive===true?policy.startCeilingMilliseconds:policy.startTimeoutMilliseconds,phase:bootPhaseV1(runtime.log,initialLogOffset)?.phase??null,pid:Number.isSafeInteger(handle?.pid)&&handle.pid>0?handle.pid:null,seen:candidates.length,candidates:Object.freeze(observations)});
++    const startup=Object.freeze({mode:stalled?"phase-stall":alive===true?"live-ceiling":"log-silence",elapsedMilliseconds:elapsed,limitMilliseconds:stalled?stallLimit:alive===true?policy.startCeilingMilliseconds:policy.startTimeoutMilliseconds,phase:bootPhaseLabelV1(bootPhaseV1(runtime.log,initialLogOffset)),pid:Number.isSafeInteger(handle?.pid)&&handle.pid>0?handle.pid:null,seen:candidates.length,candidates:Object.freeze(observations)});
+     throw new HostUnavailableErrorV1("timeout",undefined,startup);
+    }
+    if(!owner){const existing=await start();if(existing)return existing;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🚪️client/🛰️plan/🟨️.d.mts
+@@ -8,6 +8,8 @@
+ export const PLAN_KEY_WAIT_V1:Readonly<{maximum:number;milliseconds:number}>;
+ export const HOST_LOST_START_RESTARTS_V1:Readonly<{maximum:number;milliseconds:number}>;
+ export const HOST_STALL_START_RESTARTS_V1:Readonly<{maximum:number;milliseconds:number}>;
++/** 🏷️ The words a stall names the start of a service by: the phase of a boot state or the report it stands in, `null` without a state. */
++export function bootPhaseLabelV1(state:Readonly<{kind:"phase"|"done";phase:string}|{kind:"activity";activity:string}>|undefined):string|null;
+ export function planKeyRetryV1(error:unknown,waited:number):boolean;
+ export class PlanRefusedErrorV1 extends Error{constructor(frame:Readonly<{t?:string;code:string;fields?:Readonly<Record<string,string>>;retry:string;message:Readonly<Record<string,string>>}>);readonly code:string;readonly fields?:Readonly<Record<string,string>>;readonly retry:string;readonly message_:Readonly<Record<string,string>>}
+ export function connectHostV1(options:{stallLoad?:import("./⚖️stall-load/🟨️.mjs").StallLoadPolicyV1;implementation:string;loadPerCore?:()=>number;treeCpu?:(pid:number,options:{platform:string})=>Promise<number|null>|number|null;identify?:()=>string|Promise<string>;environment?:Environment;platform?:string;spawnService?:(request:{runtime:HostEndpointsV1;implementation:string;environment:Environment})=>unknown;signal?:AbortSignal;onProgress?:(frame:HostProgressV1)=>void;languages?:readonly string[];policy?:Readonly<Partial<typeof HOST_POLICY_V1>>;ignorePids?:readonly number[];fallback?:boolean;equivalent?:(implementation:string)=>boolean|Promise<boolean>;probe?:typeof probeServiceV1;live?:typeof liveServicesV1;root?:string;confirm?:(candidate:{implementation:string;runtime:HostEndpointsV1;started:boolean})=>void|Promise<void>}):Promise<{socket:import("node:net").Socket;runtime:HostEndpointsV1;started:boolean;implementation?:string;fallback?:boolean;equivalent?:boolean}>;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🔣️.json
+@@ -0,0 +1,9 @@
++{
++ "description": "The words a stalled service start is named by, for every state the boot log can leave behind.",
++ "labels": [
++  {"name": "no state", "state": null, "label": null},
++  {"name": "running phase", "state": {"kind": "phase", "phase": "source.served"}, "label": "source.served"},
++  {"name": "finished phase", "state": {"kind": "done", "phase": "source.capture"}, "label": "source.capture"},
++  {"name": "script report", "state": {"kind": "activity", "activity": "build:projects · Inferring"}, "label": "build:projects · Inferring"}
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🏷️stall-phase/🟦️.ts
+@@ -5,6 +5,7 @@
+ import {join} from "node:path";
+ import {bootPhaseLabelV1,requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
+ import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++import cases from "./🔣️.json" with {type:"json"};
+ 
+ const base=mkdtempSync(join(process.platform==="win32"?process.env.TEMP??"C:\\Temp":"/tmp","ss-"));
+ afterAll(()=>rmSync(base,{recursive:true,force:true}));
+@@ -19,8 +20,5 @@
+ },30000);
+ 
+ test("the label of a boot state is the phase, the activity, or none",()=>{
+- expect(bootPhaseLabelV1(undefined)).toBeNull();
+- expect(bootPhaseLabelV1({kind:"phase",phase:"source.served"})).toBe("source.served");
+- expect(bootPhaseLabelV1({kind:"done",phase:"source.capture"})).toBe("source.capture");
+- expect(bootPhaseLabelV1({kind:"activity",activity:"build:projects · Inferring"})).toBe("build:projects · Inferring");
++ for(const row of cases.labels)expect(bootPhaseLabelV1(row.state??undefined as never),row.name).toBe(row.label as never);
+ });

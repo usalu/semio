@@ -1,0 +1,322 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs
+@@ -1,9 +1,126 @@
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
++import { lstatSync, realpathSync } from "node:fs";
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🧬️schema/🔣️.json */
++var __️_default = {
++  $schema: "http://json-schema.org/draft-07/schema#",
++  $id: "semio:framework:process:holder-census",
++  title: 'Holder census: the one question "which processes hold this?", answered held, free or unknown, for every caller that would remove, detach or reclaim.',
++  definitions: {
++    Policy: {
++      const: {
++        program: "lsof",
++        darwinProgram: "/usr/sbin/lsof",
++        arguments: {
++          paths: ["-n", "-P", "-F", "pc", "--"],
++          mount: ["-n", "-P", "-F", "pc", "+f", "--"],
++          tree: ["-n", "-P", "-F", "pc", "+D"]
++        },
++        milliseconds: { paths: 1e4, mount: 1e4, tree: 60000 },
++        maximumBytes: 8388608,
++        answeredStatuses: [0, 1],
++        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
++        foreignMountWarningMount: " file system "
++      }
++    },
++    Texts: {
++      const: {
++        "no-census": { en: "Nothing on this system can say which processes hold <path>.", de: "Auf diesem System kann nichts angeben, welche Prozesse <path> halten." },
++        "no-program": { en: "The program that lists open files is missing, so the holders of <path> are unknown.", de: "Das Programm, das offene Dateien auflistet, fehlt; die Halter von <path> sind unbekannt." },
++        timeout: { en: "The holders of <path> were not answered within <seconds> s.", de: "Die Halter von <path> wurden nicht innerhalb von <seconds> s beantwortet." },
++        failed: { en: "Listing the holders of <path> failed: <detail>", de: "Die Halter von <path> aufzulisten ist fehlgeschlagen: <detail>" },
++        unreadable: { en: "<path> could not be read completely, so its holders are unknown: <detail>", de: "<path> war nicht vollständig lesbar; seine Halter sind unbekannt: <detail>" }
++      }
++    },
++    Question: {
++      oneOf: [
++        { type: "object", required: ["of", "paths"], properties: { of: { const: "paths" }, paths: { type: "array", minItems: 1, items: { type: "string" } } }, additionalProperties: false },
++        { type: "object", required: ["of", "paths"], properties: { of: { enum: ["mount", "tree"] }, paths: { type: "array", minItems: 1, maxItems: 1, items: { type: "string" } } }, additionalProperties: false }
++      ]
++    },
++    Answer: {
++      oneOf: [
++        { type: "object", required: ["kind", "holders"], properties: { kind: { const: "held" }, holders: { type: "array", minItems: 1 } }, additionalProperties: false },
++        { type: "object", required: ["kind"], properties: { kind: { const: "free" } }, additionalProperties: false },
++        { type: "object", required: ["kind", "reason", "detail"], properties: { kind: { const: "unknown" }, reason: { enum: ["no-census", "no-program", "timeout", "failed", "unreadable"] }, detail: { type: "string" } }, additionalProperties: false }
++      ]
++    }
++  }
++};
++
++/* 🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts */
++var policy = __️_default.definitions.Policy.const;
++var texts = __️_default.definitions.Texts.const;
++function holderCensusCommandV1(question, platform = process.platform) {
++  if (platform === "win32")
++    return;
++  return { program: platform === "darwin" ? policy.darwinProgram : policy.program, args: [...policy.arguments[question.of], ...question.paths], milliseconds: policy.milliseconds[question.of], maximumBytes: policy.maximumBytes };
++}
++var resolvedOrUnknown = (path) => {
++  try {
++    return realpathSync(path);
++  } catch {
++    return;
++  }
++};
++function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
++  const lines = stderr.split(`
++`).filter((line) => line !== "");
++  if (lines.length === 0)
++    return "";
++  const resolved = paths.map(real);
++  if (resolved.includes(undefined))
++    return lines.join(`
++`);
++  const asked = [...paths, ...resolved];
++  let foreign = false;
++  return lines.filter((line) => {
++    const at = line.startsWith(policy.foreignMountWarningHead) ? line.indexOf(policy.foreignMountWarningMount, policy.foreignMountWarningHead.length) : -1;
++    if (at >= 0) {
++      const mount = line.slice(at + policy.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
++      foreign = !asked.some((path) => path === mount || path.startsWith(below));
++    } else if (!/^\s/u.test(line))
++      foreign = false;
++    return !foreign;
++  }).join(`
++`);
++}
++function holderRowsV1(stdout) {
++  const rows = new Map;
++  let pid;
++  for (const line of stdout.split(`
++`)) {
++    if (/^p[0-9]+$/u.test(line)) {
++      pid = Number(line.slice(1));
++      if (!rows.has(pid))
++        rows.set(pid, "");
++    } else if (line.startsWith("c") && pid !== undefined)
++      rows.set(pid, line.slice(1));
++  }
++  return [...rows].sort(([left], [right]) => left - right).map(([pid, command]) => ({ pid, command }));
++}
++function judgeHolderCensusV1(run, question, ignore = () => false, real = resolvedOrUnknown) {
++  const unknown = (reason, detail = "") => ({ kind: "unknown", reason, detail });
++  if (run.missing)
++    return unknown("no-program");
++  if (run.timedOut)
++    return unknown("timeout");
++  if (run.status === null || !policy.answeredStatuses.includes(run.status))
++    return unknown("failed", run.stderr.trim());
++  const holders = holderRowsV1(run.stdout).filter((holder) => !ignore(holder));
++  if (holders.length > 0)
++    return { kind: "held", holders };
++  const warned = holderCensusStderrV1(run.stderr, question.paths, real);
++  if (warned !== "")
++    return unknown("unreadable", warned);
++  return question.paths.some((path) => real(path) === undefined) ? unknown("unreadable", question.paths.join(" ")) : { kind: "free" };
++}
++
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+ import { execFile, spawnSync } from "node:child_process";
+-import { realpathSync } from "node:fs";
++import { realpathSync as realpathSync2 } from "node:fs";
+ import { resolve } from "node:path";
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json */
+-var __️_default = {
++var __️_default2 = {
+   $schema: "http://json-schema.org/draft-07/schema#",
+   $id: "semio:framework:process:image-detach",
+   title: "Disk image detach port: the one place that detaches a disk image, the commands it runs, the protected images and the refusals.",
+@@ -12,9 +129,6 @@
+       const: {
+         version: 1,
+         program: "/usr/bin/hdiutil",
+-        holderProgram: "/usr/sbin/lsof",
+-        foreignMountWarningHead: "lsof: WARNING: can't stat() ",
+-        foreignMountWarningMount: " file system ",
+         listArguments: [
+           "info",
+           "-plist"
+@@ -28,13 +142,6 @@
+           "-force",
+           "<target>"
+         ],
+-        holderArguments: [
+-          "-F",
+-          "pc",
+-          "+f",
+-          "--",
+-          "<mount>"
+-        ],
+         wholeDevicePattern: "^(/dev/disk[0-9]+)(s[0-9]+)*$",
+         commandMilliseconds: 120000,
+         busyPattern: "[Rr]esource busy",
+@@ -204,13 +311,13 @@
+ };
+ 
+ /* 🧰️framework/🔨️modules/🏃️process/💿️image-detach/🟦️.ts */
+-var protocol = __️_default.definitions.Protocol.const;
+-var guarded = __️_default.definitions.Protected.const;
+-var refusals = __️_default.definitions.Refusals.const;
+-var texts = __️_default.definitions.Texts.const;
++var protocol = __️_default2.definitions.Protocol.const;
++var guarded = __️_default2.definitions.Protected.const;
++var refusals = __️_default2.definitions.Refusals.const;
++var texts2 = __️_default2.definitions.Texts.const;
+ var fill = (template, values) => template.replace(/<([A-Za-z]+)>/gu, (whole, name) => values[name] ?? whole);
+ var wholeDevice = new RegExp(protocol.wholeDevicePattern, "u");
+-var IMAGE_DETACH_PROTOCOL_V1 = Object.freeze({ protocol, protected: guarded, refusals, texts });
++var IMAGE_DETACH_PROTOCOL_V1 = Object.freeze({ protocol, protected: guarded, refusals, texts: texts2 });
+ var issued = new WeakSet;
+ function issueProtectedImageOwnerV1(id) {
+   if (!guarded.some((row) => row.owner === id))
+@@ -364,7 +471,7 @@
+ }
+ function realPathV1(path) {
+   try {
+-    return realpathSync(path);
++    return realpathSync2(path);
+   } catch {
+     return resolve(path);
+   }
+@@ -390,49 +497,13 @@
+   };
+ }
+ var fillArguments = (template, values) => template.map((part) => fill(part, values));
+-var resolvedOrUnknown = (path) => {
+-  try {
+-    return realpathSync(path);
+-  } catch {
+-    return;
+-  }
+-};
+-function holderCensusStderrV1(stderr, paths, real = resolvedOrUnknown) {
+-  const lines = stderr.split(`
+-`).filter((line) => line !== "");
+-  if (lines.length === 0)
+-    return "";
+-  const resolved = paths.map(real);
+-  if (resolved.includes(undefined))
+-    return lines.join(`
+-`);
+-  const asked = [...paths, ...resolved];
+-  let foreign = false;
+-  return lines.filter((line) => {
+-    const at = line.startsWith(protocol.foreignMountWarningHead) ? line.indexOf(protocol.foreignMountWarningMount, protocol.foreignMountWarningHead.length) : -1;
+-    if (at >= 0) {
+-      const mount = line.slice(at + protocol.foreignMountWarningMount.length), below = mount.endsWith("/") ? mount : mount + "/";
+-      foreign = !asked.some((path) => path === mount || path.startsWith(below));
+-    } else if (!/^\s/u.test(line))
+-      foreign = false;
+-    return !foreign;
+-  }).join(`
+-`);
+-}
+-var holderCount = (ran, mount) => {
+-  if (ran.status !== 0 && ran.status !== 1)
+-    return -1;
+-  const count = ran.status === 0 ? new Set((ran.stdout ?? "").split(`
+-`).filter((line) => /^p[0-9]+$/u.test(line))).size : 0;
+-  return count === 0 && holderCensusStderrV1(ran.stderr ?? "", [mount]) !== "" ? -1 : count;
+-};
+ function* detachSteps(request, real) {
+   const owner = request.owner !== undefined && issued.has(request.owner) ? request.owner.id : undefined, force = request.force ?? "never";
+   const verdictOf = function* () {
+     const rows = yield { op: "list" };
+     return rows === undefined ? { action: "refuse", reason: "listing-failed" } : planImageDetachV1(rows, request, owner, real);
+   };
+-  const say = (key, target) => request.say?.(["en", "de"].map((language) => fill(texts[key][language], { image: request.image, target })).join(" / "));
++  const say = (key, target) => request.say?.(["en", "de"].map((language) => fill(texts2[key][language], { image: request.image, target })).join(" / "));
+   let verdict = yield* verdictOf();
+   if (verdict.action === "refuse")
+     return { detached: false, forced: false, reason: verdict.reason };
+@@ -447,8 +518,14 @@
+       return { detached: false, forced: false, reason: "busy", ...failure };
+     if (force === "unheld") {
+       const holders = yield { op: "holders", mounts: verdict.mounts };
+-      if (holders !== 0)
+-        return { detached: false, forced: false, reason: holders < 0 ? "holders-unknown" : "holders", ...failure };
++      switch (holders) {
++        case "free":
++          break;
++        case "held":
++          return { detached: false, forced: false, reason: "holders", ...failure };
++        case "unknown":
++          return { detached: false, forced: false, reason: "holders-unknown", ...failure };
++      }
+     }
+     verdict = yield* verdictOf();
+     if (verdict.action === "refuse")
+@@ -458,10 +535,10 @@
+   const ran = yield { op: "run", program: protocol.program, args: fillArguments(protocol.forceArguments, { target: verdict.target }) };
+   return ran.status === 0 ? { detached: true, forced: true } : { detached: false, forced: true, reason: "failed", status: ran.status, message: ran.message };
+ }
+-var holdersOf = (mounts, one) => mounts.reduce((sum, mount) => {
+-  const count = holderCount(one(mount), mount);
+-  return sum < 0 || count < 0 ? -1 : sum + count;
+-}, 0);
++var censusOf = (mount) => ({ of: "mount", paths: [mount] });
++var censusCommandOf = (mount) => holderCensusCommandV1(censusOf(mount), "darwin");
++var censusAnswerOf = (ran, mount, resolve) => judgeHolderCensusV1({ status: ran.status, stdout: ran.stdout ?? "", stderr: ran.stderr ?? "" }, censusOf(mount), undefined, resolve);
++var combined = (kinds) => kinds.includes("held") ? "held" : kinds.includes("unknown") ? "unknown" : "free";
+ function parseMountTableV1(text, real = (path) => path) {
+   const pattern = new RegExp(protocol.mountTablePattern, "u");
+   return text.split(`
+@@ -561,7 +638,10 @@
+     } else if (step.op === "run")
+       answer = ports.run(step.program, step.args);
+     else
+-      answer = holdersOf(step.mounts, (mount) => ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })));
++      answer = combined(step.mounts.map((mount) => {
++        const command = censusCommandOf(mount);
++        return censusAnswerOf(ports.run(command.program, command.args), mount, ports.resolve).kind;
++      }));
+   }
+ }
+ async function detachDiskImageAsyncV1(request, ports = { run: systemImageRunAsyncV1 }, real = realPathV1) {
+@@ -583,12 +663,12 @@
+     } else if (step.op === "run")
+       answer = await ports.run(step.program, step.args);
+     else {
+-      let sum = 0;
++      const kinds = [];
+       for (const mount of step.mounts) {
+-        const count = holderCount(await ports.run(protocol.holderProgram, fillArguments(protocol.holderArguments, { mount })), mount);
+-        sum = sum < 0 || count < 0 ? -1 : sum + count;
++        const command = censusCommandOf(mount);
++        kinds.push(censusAnswerOf(await ports.run(command.program, command.args), mount, ports.resolve).kind);
+       }
+-      answer = sum;
++      answer = combined(kinds);
+     }
+   }
+ }
+@@ -670,7 +750,6 @@
+   diskImageRowsOfInfoV1,
+   diskImageRowsOfOutputV1,
+   guardedImageDetachArgumentsV1,
+-  holderCensusStderrV1,
+   imageDetachRefusalTextV1,
+   imageRunOfThrowingV1,
+   isBusyDetachFailureV1,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧹️build-outputs/🧪️tests/🟦️.ts
+@@ -5,6 +5,7 @@
+ import{existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync}from"node:fs";
+ import{tmpdir}from"node:os";
+ import{dirname,join,sep}from"node:path";
++import{detachDiskImageV1}from"../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
+ import{buildOutputsCollectV1,buildOutputsDiscoverV1,buildOutputsGitIgnoredV1,buildOutputsGitTrackedV1,buildOutputsHoldersV1,buildOutputsListV1,buildOutputsPortsV1,buildOutputsTryRemoveV1}from"../🟨️.mjs";
+ import{meshCollectV1,meshDiskCensusV1,meshOutputImagePortsV1,meshPolicyV1,meshSchemaV1}from"../../🟨️.mjs";
+ import{compileJsonSchemaSubset}from"../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+@@ -108,7 +109,7 @@
+   expect(ports.attachment(image)).toBe("detached");
+   const found={rel:"case.sparseimage",kind:"image" as const,path:image,local:true},done=buildOutputsCollectV1(root,policy,Date.now(),{...buildOutputsPortsV1(root),...ports},{eligible:[found],pressure:true});
+   expect(done.rows[0]!.state).toBe("kept");expect(done.rows[0]!.reason).toBe("young");
+- }finally{spawnSync("hdiutil",["detach","-force",join(mounts,"semio-outputs-test")],{encoding:"utf8"});}
++ }finally{detachDiskImageV1({image,mount:join(mounts,"semio-outputs-test"),force:"always"});}
+ });
+ 
+ test("git, as the third-party check, answers the same ignore and tracked sets as the replica boundary on the vector tree",()=>{

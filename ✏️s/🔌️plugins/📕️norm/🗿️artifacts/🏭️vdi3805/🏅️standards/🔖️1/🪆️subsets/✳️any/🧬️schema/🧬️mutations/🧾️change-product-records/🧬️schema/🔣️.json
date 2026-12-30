@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-product-records/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-product-records/schema.json",
   "title": "ChangeProductRecords",
   "type": "object",
   "additionalProperties": false,
@@ -11,16 +11,62 @@
   ],
   "properties": {
     "id": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "ref": {
+          "kind": "product"
+        },
+        "role": "target",
+        "label": {
+          "en": "Product",
+          "de": "Produkt"
+        },
+        "description": {
+          "en": "Article number of the product that holds the native record.",
+          "de": "Artikelnummer des Produkts, das den Nativsatz enthält."
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "recordIndex": {
       "type": "integer",
-      "minimum": 0
+      "minimum": 0,
+      "x-semio-ui": {
+        "widget": "stepper",
+        "step": 1,
+        "precision": 0,
+        "role": "value",
+        "label": {
+          "en": "Record position",
+          "de": "Satzposition"
+        },
+        "description": {
+          "en": "Zero-based position of the native record in the product.",
+          "de": "Nullbasierte Position des Nativsatzes im Produkt."
+        },
+        "group": "target",
+        "order": 20
+      }
     },
     "newFields": {
       "type": "array",
       "items": {
         "type": "string"
+      },
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Record fields",
+          "de": "Satzfelder"
+        },
+        "description": {
+          "en": "Fields of the native record in order; the first one is the record family.",
+          "de": "Felder des Nativsatzes in Reihenfolge; das erste ist die Satzart."
+        },
+        "group": "record",
+        "order": 30
       }
     }
   }

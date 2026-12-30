@@ -27,7 +27,7 @@ The real promotion path is serialized by an exclusive `<checkout>.publishing.loc
 Save an exact pre-install copy of the destination receipt as the independent verifier's baseline. Use the same explicit deployed release as the promotion command:
 
 ```sh
-repo tools exec --light python3 -- -I "$ticket/production/verify-cad-native-site.py" "$qualified" --installed /Users/ueli/Documents/cad.semio-tech.com --baseline "$baseline_receipt" --deployed-release 9069a1f237f0
+repo tools exec --light python -- -I "$ticket/production/verify-cad-native-site.py" "$qualified" --require-extensions --installed /Users/ueli/Documents/cad.semio-tech.com --baseline "$baseline_receipt" --deployed-release 9069a1f237f0
 ```
 
 The verifier checks the qualified release, retained previous and explicitly deployed closures, stable assets and every installed byte as one set. A three-release disposable publication accepted the fresh deployed pin and rejected the obsolete one. The installed real checkout and the shallow private staging root have enough path headroom. The full ticket path would extend an existing renderer publication path to 303 UTF-16 units, beyond the publisher's 256-unit limit. Keep native materialization custody and receipts in the ticket and use the short private publication root for the transaction. [Retention witness](/Users/ueli/Documents/semio/.cache/f/runs/20261228T043600578Z-44214-k1dztl/output.log) · [Path measurement](/Users/ueli/Documents/semio/.cache/f/runs/20261228T043534967Z-42878-jc57p5/output.log)

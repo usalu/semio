@@ -1,0 +1,21 @@
+# Live control plane and native admission
+
+The g1-m12 worker-status socket answered its read-only identity operation as PID 11030, origin g1-m12, implementation `62f28557c8eae737`, with draining false. The signed local mesh service view reported a running worker-status launcher (PID 11029), a running replica launcher (PID 7787), and the stable-signed fleet host. The fleet host inventory reported a recent heartbeat from g1-m12 with no execution registration. Its idle-host classification reflects available capacity telemetry. At the scheduler query, the endpoint answered with 15 workers and nobody under g1-m12. This confirms usable control-plane visibility on the held worker independently from scheduler admission.
+
+The replica itself still answered with PID 8288 and implementation digest `b26c691e4a7d6837a0bfe7c6affabea344ddcac3fc9722e4837090c71f82d60e`. The current integrity sample showed its index matching private custody, sync deliberately disabled and source trust verification absent. The store identity file for g1-m12 was 42 seconds old by its recorded filesystem modification time. The shared readiness file was more than five days old, named another PID and recorded readiness false and waiting after a native failure. This stale record cannot identify a currently running recovery build. Runs `20261227T105901244Z-20903-dj1y3f`, `20261227T110128743Z-32551-0uu9up`, `20261227T110128778Z-32552-ch626h` and `20261227T110141675Z-33525-4n3vo4`.
+
+## Disk and executable qualification
+
+The fresh capacity sample reported a hard disk condition with approximately 11.75 GB available. The read-only audit computes the current authored hard threshold for this volume at 14,495,514,624 bytes, leaving a gap of about 2.75 GB before any hysteresis or stage footprint. The live sample does not expose a separately verified configured numeric threshold. This open ticket's generated files sum to an allocation upper bound of 162,562,048 bytes across 3,634 regular inodes. That upper bound includes possible shared allocation and is far below the threshold gap. The open generated scope remains protected by the repository clean policy. No cleanup or cache deletion was invoked. Run `20261227T110206811Z-35782-7nnnc2`.
+
+The [warm-stage recheck](native-warm-stage-recheck-1053.md) and [direct manifest audit](native-manifest-fixture-1100.md) found no matching existing overlay and no supported smaller exact fixture on the current ingress. A patch-style stage also calls a cold checkout mirror before entering Cargo, as verified in `20261227T105936781Z-23485-qu23o8`. Neither downstream Cargo admission nor a general memory/CPU grant reserves all overlay bytes before that work. No compiler, remote job, reinstall or sync change was triggered.
+
+
+## Installed threshold and tool verification
+
+The full, read-only capacity report independently exposed the running governor’s effective default thresholds. The hard mark was 14,495,514,624 bytes and the latest sampled available space was 11,494,002,688 bytes, a gap of 3,001,511,936 bytes before stage footprint or clearance. The latest governed pass reported zero bytes recovered and a futile result. This confirms the configured threshold rather than relying solely on source arithmetic. The open ticket’s allocation upper bound cannot materially close the measured gap.
+
+I requested the documented read-only compiler and Bun pin checks. Two resulting `verify` processes, PIDs 43041 and 43042, waited before admission with a 1,024 MiB minimum. I cancelled the bounded request group and independently checked that those exact PIDs held neither a wait slot nor a capacity grant. The tool calls did not return verification results, so no pin verification is claimed from those calls.
+
+
+A separate registered light query executed Bun `1.4.2` on Darwin arm64 (run `20261227T110938633Z-73333-vdampx`). That proves the observed lightweight runtime, distinct from a managed archive receipt. Read-only local registry evidence matches the authored Rust nightly channel, but the receipt is old and does not establish current compiler capability, components or target installation. The compiler-dependent readiness stage remains unqualified. The [embedded fields audit](native-policy-field-gap-1111.md) separately established the substantive omissions in the exact native binaries.

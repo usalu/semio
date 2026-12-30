@@ -1,0 +1,215 @@
+{
+  "title": "Staffage export coverage audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Audit advertised 2D and 3D download verification and independent parser gaps",
+  "summary": "Reviewed 3D framing and confirmed absence of a 3D raster capture control on candidate.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:06:50",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit advertised 2D and 3D download verification and independent parser gaps"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:08:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Compared browser and parser export coverage; identified composed planar animation end-to-end decoding gap.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:08:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Verify composed scene animation in browser with independent decoders"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:14:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Verified two-placement animation exports and reproduced short MediaRecorder MP4 duration; documented decoder and timestamp limits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/scene-video-probe.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:15:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Verify recorder fix on final static candidate"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:18:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Verified final recorder candidate with two-placement PNG, MP4 and WebM exports at 2 fps/1 s and 4 fps/2 s.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/scene-video-probe.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:49:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Compare current detail and playground format options for user-facing omissions"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:50:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Compared current export controls and identified hidden stale representation in neutral JSON filenames.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:53:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit fine geometry reuse for composed 3D playground exports"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:54:52",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented reuse path and independent decoder fixture for composed fine-quality 3D geometry.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:33:37",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Independently decode staged multi-placement playground DWG"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:35:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Independently reopened staged two-placement browser DWG with ezdwg and checked units, layers, extents and separated geometry.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/scene-dwg-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/read-scene-dwg.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:33:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit staged scene video timestamps and frame content using independent decoder"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:37:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Independently decoded staged MP4 and WebM timestamps and compared sampled scene frames to PNG sequence.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/video-decode.py"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:42:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit 3D screenshot export camera framing against interactive view"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:46:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Reviewed 3D framing and confirmed absence of a 3D raster capture control on candidate.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/camera-controls.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-EXPORT-COVERAGE-AUDIT/camera-export.cjs"
+        }
+      ]
+    }
+  ]
+}

@@ -25,7 +25,7 @@ fn project_authored_camera_pose_and_zoom() {
         });
         let validated = validate_request(&request.to_string()).expect("projection fixture request");
         let camera = icon_render_camera_pose(&validated.request, Some(([-1.0; 3], [1.0; 3])));
-        let matrix = camera_view_projection(&camera, dimensions);
+        let matrix = camera_view_projection(&camera, dimensions, false);
         for (world, expected) in case["points"].as_array().unwrap().iter().zip(case["screen"].as_array().unwrap()) {
             let actual = project_precise(transform_clip_precise(matrix, vec3(point(world))), dimensions);
             for axis in 0..2 {
@@ -107,7 +107,7 @@ fn distant_perspective_faces_occlude_separated_segments() {
     let request = serde_json::json!({"assetUrl":"fixture.glb", "format":"svg", "width":120, "height":80, "camera":{"projection":"perspective", "position":[0,0,0], "target":[0,0,-1], "up":[0,1,0], "zoom":1, "fov":90}});
     let validated = validate_request(&request.to_string()).unwrap();
     let camera = icon_render_camera_pose(&validated.request, None);
-    let matrix = camera_view_projection(&camera, (120, 80));
+    let matrix = camera_view_projection(&camera, (120, 80), false);
     let projected = |value: &serde_json::Value| project_precise(transform_clip_precise(matrix, vec3(point(value))), (120, 80));
     let mut occluders = Occluders::new((120, 80));
     occluders.insert_precise(std::array::from_fn(|i| projected(&geometry["triangle"][i])));
@@ -253,4 +253,30 @@ fn svg_export_draws_the_outline_layer_over_visible_and_hidden_lines() {
         let style = &outlined.paths.iter().find(|path| path.group == "outline-lines").unwrap().style;
         assert!(style.contains("stroke:rgb(0,0,0)") && style.contains("stroke-width:2;") && !style.contains("dasharray"), "{style}");
     }
+}
+
+#[test]
+fn fitted_camera_contains_shared_frustum_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖼️icon-render-camera/🔭️frustum.json")).unwrap();
+    for case in fixture["cases"].as_array().unwrap() {
+        let minimum = point(&case["minimum"]);
+        let maximum = point(&case["maximum"]);
+        let request = serde_json::json!({"assetUrl":"fixture.glb", "format":"svg", "width":256, "height":256, "fit":{"enabled":true,"padding":1.25}, "camera":{"projection":case["projection"], "position":case["position"], "target":case["target"], "zoom":1, "fov":50}});
+        let validated = validate_request(&request.to_string()).unwrap();
+        let camera = icon_render_camera_pose(&validated.request, Some((minimum, maximum)));
+        let matrix = camera_view_projection(&camera, (256, 256), true);
+        for x in [minimum[0], maximum[0]] { for y in [minimum[1], maximum[1]] { for z in [minimum[2], maximum[2]] {
+            let clip = transform_clip_precise(matrix, vec3([x, y, z]));
+            assert!(clip[3] > 0.0 && (0..3).all(|axis| clip[axis].abs() <= clip[3]), "{}: {clip:?}", case["id"]);
+        } } }
+    }
+}
+
+#[test]
+fn manual_camera_keeps_existing_far_plane() {
+    let request = serde_json::json!({"assetUrl":"fixture.glb", "format":"svg", "width":256, "height":256, "fit":{"enabled":false}, "camera":{"projection":"orthographic", "position":[0,-30000,0], "target":[0,0,0], "zoom":1, "fov":50}});
+    let validated = validate_request(&request.to_string()).unwrap();
+    let camera = icon_render_camera_pose(&validated.request, None);
+    let clip = transform_clip_precise(camera_view_projection(&camera, (256, 256), false), vec3([0.0, 0.0, 0.0]));
+    assert!(clip[2] > clip[3]);
 }

@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "first",
+    "second",
+    "firstPosition",
+    "secondPosition",
+    "travel",
+    "firstInterrupted",
+    "secondReleased"
+  ],
+  "properties": {
+    "first": {
+      "type": "integer"
+    },
+    "second": {
+      "type": "integer"
+    },
+    "firstPosition": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "secondPosition": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "travel": {
+      "type": "number",
+      "minimum": 8
+    },
+    "firstInterrupted": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "secondReleased": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

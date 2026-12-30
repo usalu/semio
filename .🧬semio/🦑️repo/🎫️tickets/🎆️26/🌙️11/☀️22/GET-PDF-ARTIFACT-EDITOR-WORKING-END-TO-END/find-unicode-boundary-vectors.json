@@ -1,0 +1,223 @@
+{
+  "cases": [
+    {
+      "name": "partial first scalar",
+      "text": "İ",
+      "query": "i",
+      "matchCase": false,
+      "hits": [
+        0
+      ],
+      "whole": [],
+      "replacement": "X",
+      "current": "X",
+      "safe": null,
+      "wholeRanges": [],
+      "currentOnly": [
+        "X"
+      ]
+    },
+    {
+      "name": "partial trailing scalar",
+      "text": "İ",
+      "query": "̇",
+      "matchCase": false,
+      "hits": [
+        1
+      ],
+      "whole": [],
+      "replacement": "X",
+      "current": "X",
+      "safe": null,
+      "wholeRanges": [],
+      "currentOnly": [
+        "X"
+      ]
+    },
+    {
+      "name": "full expansion",
+      "text": "İ",
+      "query": "i̇",
+      "matchCase": false,
+      "hits": [
+        0
+      ],
+      "whole": [
+        0
+      ],
+      "replacement": "X",
+      "current": "X",
+      "safe": "X",
+      "wholeRanges": [
+        [
+          0,
+          1
+        ]
+      ],
+      "currentOnly": [
+        "X"
+      ]
+    },
+    {
+      "name": "partial plus full",
+      "text": "İi",
+      "query": "i",
+      "matchCase": false,
+      "hits": [
+        0,
+        2
+      ],
+      "whole": [
+        2
+      ],
+      "replacement": "X",
+      "current": "XX",
+      "safe": "İX",
+      "wholeRanges": [
+        [
+          1,
+          2
+        ]
+      ],
+      "currentOnly": [
+        "Xi",
+        "İX"
+      ]
+    },
+    {
+      "name": "partial across scalars",
+      "text": "İi",
+      "query": "̇i",
+      "matchCase": false,
+      "hits": [
+        1
+      ],
+      "whole": [],
+      "replacement": "X",
+      "current": "X",
+      "safe": null,
+      "wholeRanges": [],
+      "currentOnly": [
+        "X"
+      ]
+    },
+    {
+      "name": "full mixed word",
+      "text": "AİB",
+      "query": "i̇b",
+      "matchCase": false,
+      "hits": [
+        1
+      ],
+      "whole": [
+        1
+      ],
+      "replacement": "X",
+      "current": "AX",
+      "safe": "AX",
+      "wholeRanges": [
+        [
+          1,
+          3
+        ]
+      ],
+      "currentOnly": [
+        "AX"
+      ]
+    },
+    {
+      "name": "sensitive ascii",
+      "text": "İi",
+      "query": "i",
+      "matchCase": true,
+      "hits": [
+        1
+      ],
+      "whole": [
+        1
+      ],
+      "replacement": "X",
+      "current": "İX",
+      "safe": "İX",
+      "wholeRanges": [
+        [
+          1,
+          2
+        ]
+      ],
+      "currentOnly": [
+        "İX"
+      ]
+    },
+    {
+      "name": "astral offsets",
+      "text": "😀İi",
+      "query": "i",
+      "matchCase": false,
+      "hits": [
+        1,
+        3
+      ],
+      "whole": [
+        3
+      ],
+      "replacement": "X",
+      "current": "😀XX",
+      "safe": "😀İX",
+      "wholeRanges": [
+        [
+          2,
+          3
+        ]
+      ],
+      "currentOnly": [
+        "😀Xi",
+        "😀İX"
+      ]
+    },
+    {
+      "name": "overlap",
+      "text": "aaa",
+      "query": "aa",
+      "matchCase": false,
+      "hits": [
+        0,
+        1
+      ],
+      "whole": [
+        0,
+        1
+      ],
+      "replacement": "X",
+      "current": "Xa",
+      "safe": "Xa",
+      "wholeRanges": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "currentOnly": [
+        "Xa",
+        "aX"
+      ]
+    },
+    {
+      "name": "sharp s not full casefold",
+      "text": "Straße",
+      "query": "ss",
+      "matchCase": false,
+      "hits": [],
+      "whole": [],
+      "replacement": "X",
+      "current": null,
+      "safe": null,
+      "wholeRanges": [],
+      "currentOnly": []
+    }
+  ]
+}

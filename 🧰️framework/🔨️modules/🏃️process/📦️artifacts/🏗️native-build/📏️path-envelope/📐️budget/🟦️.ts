@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {spawnSync} from "node:child_process";
 import {existsSync,readFileSync,readdirSync} from "node:fs";
 import {dirname,join,posix,win32} from "node:path";
@@ -31,7 +32,7 @@ export function worstCaseRootV1(root:CanonicalRootV1):CanonicalRootV1{if(root.sh
 /** 🛤️ The compiler lane directory with the longest lane identifier below one root. */
 export function laneDirectoryV1(root:CanonicalRootV1):string{return(root.flavor==="win32"?win32:posix).join(root.laneRoot,...root.cacheDirectory.split("/"),budget.laneDirectory,"q"+"0".repeat(budget.laneCharacters-1));}
 /** 🗂️ The files that exist below one worktree and that version control tracks or would track (ignored files excluded). */
-export function trackedFilesV1(workspace:string):readonly string[]{const list=(...flags:string[])=>{const run=spawnSync("git",["ls-files","-z",...flags],{windowsHide:true,cwd:workspace,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return run.stdout.toString("utf8").split("\0").filter(Boolean);},removed=new Set(list("--deleted"));return[...new Set(list("--cached","--others","--exclude-standard"))].filter(file=>!removed.has(file));}
+export function trackedFilesV1(workspace:string):readonly string[]{const list=(...flags:string[])=>{const run=spawnSync("git",["ls-files","-z",...flags],{windowsHide:true,cwd:workspace,env:gitQuietEnvironmentV1(process.env),timeout:120_000,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return run.stdout.toString("utf8").split("\0").filter(Boolean);},removed=new Set(list("--deleted"));return[...new Set(list("--cached","--others","--exclude-standard"))].filter(file=>!removed.has(file));}
 const manifest=(text:string):Record<string,any>|undefined=>{try{return runtimeParseTomlV1(text);}catch{return undefined;}};
 const sources=(directory:string,folder:string)=>{const full=join(directory,folder);return existsSync(full)?readdirSync(full,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith(".rs")).map(entry=>entry.name.slice(0,-3)):[];};
 /** 🕸️ Reads every tracked local package and every locked registry package into unit names and target zones (the closure of normal and build dependencies below the zone roots). */

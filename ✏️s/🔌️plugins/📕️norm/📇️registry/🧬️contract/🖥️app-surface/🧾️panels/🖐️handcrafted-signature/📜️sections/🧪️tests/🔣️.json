@@ -1,0 +1,23 @@
+{
+  "maximumNodes": 128,
+  "counts": [0, 1, 33, 200],
+  "drawings": [0, 1, 2, 9],
+  "markers": [0, 8, 9, 40],
+  "page": 16,
+  "shortened": {
+    "en": "Rows shown: 31 of 33, all of them in the outliner",
+    "de": "Gezeigte Zeilen: 31 von 33, alle in der Gliederung"
+  },
+  "unplaced": {
+    "en": "Rows shown: 31 of 33, the window has no room for more",
+    "de": "Gezeigte Zeilen: 31 von 33, mehr fasst das Fenster nicht"
+  },
+  "partial": {
+    "en": "Rows shown: ",
+    "de": "Gezeigte Zeilen: "
+  },
+  "named": {
+    "en": "0, 1, 2, 3, 4, 5, 6, 7, and 25 more in the list below",
+    "de": "0, 1, 2, 3, 4, 5, 6, 7, und 25 weitere in der Liste unten"
+  }
+}

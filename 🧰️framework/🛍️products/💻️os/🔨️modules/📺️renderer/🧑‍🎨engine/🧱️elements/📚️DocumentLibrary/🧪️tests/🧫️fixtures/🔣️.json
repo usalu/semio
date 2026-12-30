@@ -1,4 +1,6 @@
 {
+  "listChangeBurst": 10,
+  "storedBackupReads": { "references": 11, "concurrency": 4 },
   "documents": 50,
   "thumbnailUpdate": {
     "document": "id-7",

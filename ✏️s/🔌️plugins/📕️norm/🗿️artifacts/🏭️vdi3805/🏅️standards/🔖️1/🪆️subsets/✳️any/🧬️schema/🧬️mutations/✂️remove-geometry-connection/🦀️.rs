@@ -19,7 +19,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for RemoveGeometryConnectio
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "remove", entity: "geometry-connection", kind: "remove-geometry-connection", record: "RemovedGeometryConnection" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Remove connection \"{}\" from geometry \"{}\"", self.connection_id, self.id), &format!("Verbindung \"{}\" aus Geometrie \"{}\" entfernen", self.connection_id, self.id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Remove connection \"{}\" from geometry \"{}\"", self.connection_id, self.id), &format!("Anschluss \"{}\" aus Geometrie \"{}\" entfernen", self.connection_id, self.id))
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone(), self.connection_id.clone()]

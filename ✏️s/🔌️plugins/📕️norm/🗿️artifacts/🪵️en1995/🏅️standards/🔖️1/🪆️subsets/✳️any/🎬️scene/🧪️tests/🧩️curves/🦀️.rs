@@ -1,10 +1,7 @@
+use super::unit::report_of;
 use super::*;
 use scene::projection_kit::test_support::{assert_handle_laws, revision};
 use std::collections::BTreeSet;
-
-fn report_of(document: &En1995Snapshot) -> CheckReport {
-    schema::checks::timber::evaluate_structure(document)
-}
 
 fn scene_of(document: &En1995Snapshot) -> (StructuralScene, CheckReport) {
     let report = report_of(document);
@@ -172,7 +169,7 @@ fn the_entity_curves_follow_the_checks_and_their_markers_drag_the_entity_fields(
     let net = polyline(hole, "net-section");
     assert!(net.windows(2).all(|w| w[1].y >= w[0].y - 1e-12), "a bigger hole loads the net section more");
     let h_mm = document.members[0].h_m * 1e3;
-    assert!(polyline(hole, "hole-limit").iter().all(|p| (p.x - schema::checks::timber::HOLE_LIMIT_RATIO * h_mm).abs() < 1e-9), "the NCI hole limit stands at 0.15 h");
+    assert!(polyline(hole, "hole-limit").iter().all(|p| (p.x - schema::checks::timber::hole_limit_ratio() * h_mm).abs() < 1e-9), "the NCI hole limit stands at 0.15 h");
     assert!((hole.markers[0].at.y - utilisation(&report, "cutout-2", "en1995.t-18.net_section").min(3.0)).abs() < 1e-9);
 
     let apex = by("case-apex:taper-1");
@@ -197,7 +194,7 @@ fn a_bridge_member_draws_the_miner_sum_over_the_design_life() {
         let marker = &fatigue.markers[0];
         assert!((marker.at.x - member.bridge_t_l_years).abs() < 1e-12 && marker.binding.as_ref().is_some_and(|b| b.path == format!("members[id={}].bridgeTLYears", member.id)));
         let results = all.iter().find(|d| d.id == format!("member-results:{}", member.id)).expect("the member utilisations");
-        let checks = report.checks.iter().filter(|c| c.subject.entity_id == member.id && c.utilization.is_finite() && c.utilization > 0.0).count();
+        let checks = report.checks.iter().filter(|c| c.subject.entity_id == member.id && c.rated_utilisation().is_some()).count();
         assert_eq!(results.markers.len(), checks);
         assert!(results.markers.iter().all(|m| m.bound_check.is_some()));
     }
@@ -240,4 +237,41 @@ fn every_check_of_the_spec_trace_is_bound_to_an_entity_collection_and_a_diagram(
         }
     }
     assert!(exercised >= 18, "only {exercised} of {} checks were exercised", CHECK_BINDINGS.len());
+}
+
+/// 🎨️ A marker of a check never looks like a pass unless the check is one, and the marker with the governing ratio of a failed check is an error.
+#[test]
+fn a_marker_never_looks_better_than_its_check() {
+    let (mut unproven, mut failed) = (0, 0);
+    for document in [reinforced(), En1995Snapshot::compliant_building_beam(), En1995Snapshot::noncompliant_building(), En1995Snapshot::noncompliant_bridge()] {
+        let report = report_of(&document);
+        let subjects: BTreeSet<&str> = report.checks.iter().map(|c| c.subject.entity_id.as_str()).collect();
+        for diagram in subjects.into_iter().flat_map(|subject| diagrams(&document, &report, Some(subject))) {
+            for marker in &diagram.markers {
+                let Some(check) = marker.bound_check.as_ref().and_then(|id| report.checks.iter().find(|c| c.id == *id)) else { continue };
+                if check.status.severity() > norm::CheckStatus::Pass.severity() {
+                    assert_ne!(marker.tone, scene::Tone::Info, "{}/{}: {} is {:?}", diagram.id, marker.id, check.id, check.status);
+                    unproven += 1;
+                }
+                if check.status == norm::CheckStatus::Fail && marker.utilisation == Some(check.utilization) {
+                    assert_eq!(marker.tone, scene::Tone::Error, "{}/{}: {} fails", diagram.id, marker.id, check.id);
+                    failed += 1;
+                }
+            }
+        }
+    }
+    assert!(unproven > failed && failed > 0, "{unproven} markers of checks that are no pass, {failed} of failed checks");
+}
+
+/// 📏️ A cut-out of a member without a depth has no curve; a negative depth used to end the diagrams with an empty range.
+#[test]
+fn a_member_without_a_depth_has_no_notch_curves() {
+    for h in [0.0, -0.4] {
+        let mut document = reinforced();
+        for member in &mut document.members {
+            member.h_m = h;
+        }
+        let ids: Vec<String> = diagrams(&document, &report_of(&document), None).into_iter().map(|d| d.id).collect();
+        assert!(ids.iter().all(|id| !id.starts_with("case-notch")), "{h}: {ids:?}");
+    }
 }

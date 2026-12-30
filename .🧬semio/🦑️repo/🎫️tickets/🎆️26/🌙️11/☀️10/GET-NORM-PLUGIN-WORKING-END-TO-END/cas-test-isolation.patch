@@ -1,0 +1,313 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\247\252\357\270\217testing/\360\237\237\250\357\270\217bun/\360\237\247\271\357\270\217scratch/\360\237\223\234\357\270\217script.ts" "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\247\252\357\270\217testing/\360\237\237\250\357\270\217bun/\360\237\247\271\357\270\217scratch/\360\237\223\234\357\270\217script.ts"
+index f26b52b..cf21fa3 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\247\252\357\270\217testing/\360\237\237\250\357\270\217bun/\360\237\247\271\357\270\217scratch/\360\237\223\234\357\270\217script.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\224\250\357\270\217modules/\360\237\217\203\357\270\217process/\360\237\247\252\357\270\217testing/\360\237\237\250\357\270\217bun/\360\237\247\271\357\270\217scratch/\360\237\223\234\357\270\217script.ts"
+@@ -12,6 +12,10 @@ process.env.SEMIO_TEST_ARTIFACT_DIR??=scratch??process.env.TMPDIR??tmpdir();
+  * @see ../../../../🏗️build/🌡️host-capacity/🧪️tests/🏠️hermetic-ledger/🟦️.test.ts */
+ process.env.SEMIO_HOST_CAPACITY_DIRECTORY??=join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"host-capacity");
+ 
++/** 🗄️ The content store of a test process: a private root in its scratch, so no test and no code it runs registers a role, a holder or an object in the store of the user. A test that names its own root is unaffected.
++ * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/📍️root/🟦️.ts */
++process.env.SEMIO_CAS_ROOT??=join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"cas");
++
+ /** ⏳️ The per-test timeout of every test process: tests that spawn `python3`, `git` or other children take many seconds on a loaded host, so the 5 s default of bun never decides their verdict; a test file that needs more sets its own. */
+ export const testTimeoutMillisecondsV1=120_000;
+ setDefaultTimeout(testTimeoutMillisecondsV1);
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\220\357\270\217remote-cache/\360\237\247\252\357\270\217tests/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\220\357\270\217remote-cache/\360\237\247\252\357\270\217tests/\360\237\237\246\357\270\217.ts"
+index 657d9aa..90f3ce5 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\220\357\270\217remote-cache/\360\237\247\252\357\270\217tests/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\214\220\357\270\217remote-cache/\360\237\247\252\357\270\217tests/\360\237\237\246\357\270\217.ts"
+@@ -267,6 +267,7 @@ test("every message exists in English and German with the same placeholders",()=
+ });
+ 
+ const toolsFor=async()=>[nxRemoteCacheToolV1(),bazelRemoteCacheToolV1()];
++const isolated={SEMIO_CAS_ROOT:directory("cas")};
+ 
+ test("remote-cache status counts stored entries at shard depth across namespaces",async()=>{
+  const folder=directory("usage"),root=join(folder,"v1");
+@@ -276,14 +277,14 @@ test("remote-cache status counts stored entries at shard depth across namespaces
+   writeFileSync(path,new Uint8Array(size));
+  }
+  const result=await remoteCacheStatusV1(["--directory",folder],{
+-  root:folder,environment:{},signal:new AbortController().signal,tools:toolsFor,progress:async()=>{},write:()=>{}
++  root:folder,environment:isolated,signal:new AbortController().signal,tools:toolsFor,progress:async()=>{},write:()=>{}
+  });
+  expect(result).toMatchObject({configured:false,store:{directory:folder,...usageFixture.expected}});
+ });
+ 
+ test("remote-cache status reports the contract, both renderings, a probe per protocol, the server and the store, redacts the token, and obeys the contract's token and cancellation",async()=>{
+  const folder=directory("status-store"),server=await serve({directory:folder,tokens:{read:"read-only-token-9",write:"write-token-7"}}),written:string[]=[];
+- const context=(environment:Record<string,string>,signal:AbortSignal=new AbortController().signal):RemoteCacheCommandContextV1=>({root:directory("root"),environment,signal,progress:async()=>{},write:line=>written.push(line),tools:toolsFor});
++ const context=(environment:Record<string,string>,signal:AbortSignal=new AbortController().signal):RemoteCacheCommandContextV1=>({root:directory("root"),environment:{...isolated,...environment},signal,progress:async()=>{},write:line=>written.push(line),tools:toolsFor});
+  try{
+   expect((await fetch(server.url+"/v1/cache/777",{method:"PUT",body:"payload",headers:{authorization:"Bearer write-token-7"}})).status).toBe(200);
+   const on={SEMIO_REMOTE_CACHE_ENDPOINT:server.url,SEMIO_REMOTE_CACHE_ACCESS:"read-write",SEMIO_REMOTE_CACHE_TOKEN:"write-token-7"};
+@@ -382,7 +383,7 @@ async function listening(lines:string[]):Promise<string>{
+ 
+ test("remote-cache serve opens the store, announces its address in the chosen language, publishes progress and stops when cancelled",async()=>{
+  const stages:string[]=[],lines:string[]=[],controller=new AbortController(),folder=directory("serve");
+- const context:RemoteCacheCommandContextV1={root:folder,environment:{SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN:"write-token-7"},signal:controller.signal,progress:async stage=>{stages.push(stage);},write:line=>lines.push(line),tools:toolsFor};
++ const context:RemoteCacheCommandContextV1={root:folder,environment:{...isolated,SEMIO_REMOTE_CACHE_SERVER_WRITE_TOKEN:"write-token-7"},signal:controller.signal,progress:async stage=>{stages.push(stage);},write:line=>lines.push(line),tools:toolsFor};
+  const running=serveRemoteCacheV1(["--port","0","--directory","store","--max-bytes","1048576","--language","en"],context);
+  const address=await listening(lines);
+  expect(address).toMatch(/^http:\/\/127\.0\.0\.1:[0-9]+$/u);
+@@ -394,16 +395,16 @@ test("remote-cache serve opens the store, announces its address in the chosen la
+  expect(lines.some(line=>line.includes("Clients set SEMIO_REMOTE_CACHE_ENDPOINT="+address))).toBe(true);expect(lines.some(line=>line.includes("No token is set"))).toBe(false);
+  expect(lines.slice(-2)).toEqual(["[remote-cache] stopped","The remote cache stopped."]);
+  await expect(fetch(address+"/healthz")).rejects.toThrow();
+- const german:string[]=[],second=new AbortController(),again=serveRemoteCacheV1(["--port","0","--directory","store","--language","de","--read-only"],{...context,environment:{},signal:second.signal,write:line=>german.push(line)});
++ const german:string[]=[],second=new AbortController(),again=serveRemoteCacheV1(["--port","0","--directory","store","--language","de","--read-only"],{...context,environment:isolated,signal:second.signal,write:line=>german.push(line)});
+  await listening(german);second.abort();await again;
+  expect(german.some(line=>line.startsWith("Der Remote-Cache läuft auf ")&&line.includes("nur lesend")&&line.includes("einfaches HTTP"))).toBe(true);expect(german.some(line=>line.includes("Kein Token gesetzt"))).toBe(true);expect(german.at(-1)).toBe("Der Remote-Cache wurde beendet.");
+- const both:string[]=[],third=new AbortController(),neutral=serveRemoteCacheV1(["--port","0","--directory","store"],{...context,environment:{LANG:"C"},signal:third.signal,write:line=>both.push(line)});
++ const both:string[]=[],third=new AbortController(),neutral=serveRemoteCacheV1(["--port","0","--directory","store"],{...context,environment:{...isolated,LANG:"C"},signal:third.signal,write:line=>both.push(line)});
+  await listening(both);third.abort();await neutral;
+  expect(both.filter(line=>line==="The remote cache stopped."||line==="Der Remote-Cache wurde beendet.").length,"without a language both are printed").toBe(2);
+  expect(both.some(line=>line.includes("result validation complete"))&&both.some(line=>line.includes("Ergebnisprüfung vollständig")),"every part of a line follows its language").toBe(true);
+  const quiet=new AbortController();
+  await expect(serveRemoteCacheV1(["--port","70000"],context)).rejects.toThrow("--port must be a whole number from 0 to 65535");
+- await expect(serveRemoteCacheV1(["--host","0.0.0.0","--port","0"],{...context,environment:{},signal:quiet.signal})).rejects.toThrow("A token is required to listen beyond loopback.");
++ await expect(serveRemoteCacheV1(["--host","0.0.0.0","--port","0"],{...context,environment:isolated,signal:quiet.signal})).rejects.toThrow("A token is required to listen beyond loopback.");
+  await expect(serveRemoteCacheV1(["--tls-certificate","only.pem"],context)).rejects.toThrow("TLS needs both a certificate and a key.");
+  await expect(serveRemoteCacheV1(["--tls-certificate","missing.pem","--tls-key","missing.key"],context)).rejects.toThrow("tls-file-required");
+  const holder=new AbortController(),held:string[]=[],first=serveRemoteCacheV1(["--port","0","--directory","busy"],{...context,signal:holder.signal,write:line=>held.push(line)});
+@@ -415,7 +416,7 @@ test("remote-cache gc plans first, then removes exactly the planned entries, in
+  const folder=directory("gc"),store=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**22,maximumEntryBytes:2**20,maximumAgeMilliseconds:0}),lines:string[]=[];
+  for(let index=0;index<12;index++){await store.put("main","nx",`key${index}`,(async function*(){yield new Uint8Array(100_000).fill(index);})(),{mode:"keep",declaredLength:100_000});}
+  await store.close();
+- const context=(write:(line:string)=>void,environment:Record<string,string>={}):RemoteCacheCommandContextV1=>({root:directory("root"),environment,signal:new AbortController().signal,progress:async()=>{},write,tools:toolsFor});
++ const context=(write:(line:string)=>void,environment:Record<string,string>={}):RemoteCacheCommandContextV1=>({root:directory("root"),environment:{...isolated,...environment},signal:new AbortController().signal,progress:async()=>{},write,tools:toolsFor});
+  expect(await collectRemoteCacheV1(["--directory",join(folder,"missing")],context(line=>lines.push(line),{SEMIO_LANGUAGE:"en"}))).toEqual({exitCode:0});expect(lines.at(-1)).toContain("does not exist; nothing to collect.");
+  const plan=await collectRemoteCacheV1(["--directory",folder,"--max-bytes","1048576","--dry-run","--json"],context(()=>{})) as {exitCode:number;result:{dryRun:boolean;scanned:{entries:number};removed:{entries:number;budget:number;bytes:number};remaining:{entries:number}}};
+  expect(plan.result).toMatchObject({dryRun:true,scanned:{entries:12},removed:{budget:plan.result.removed.entries},remaining:{entries:12-plan.result.removed.entries}});expect(plan.result.removed.entries).toBeGreaterThan(0);
+@@ -453,7 +454,7 @@ test("the public JSON of the remote cache is schema-first: status, gc results an
+   for(const bad of [{...texts,languages:["de","en"]},{...texts,messages:{...texts.messages,"x.y":{en:"only"}}},{...texts,messages:{...texts.messages,"Bad Key":{en:"a",de:"b"}}},{...texts,extra:true}])expect(validator("TextCatalogue")(bad)).toBe(false);
+   const folder=directory("json"),store=await RemoteCacheStoreV1.open({directory:folder,maximumBytes:2**22,maximumEntryBytes:2**20,maximumAgeMilliseconds:0});
+   for(let index=0;index<6;index++)await store.put("main","nx",`k${index}`,(async function*(){yield new Uint8Array(1000);})(),{mode:"keep",declaredLength:1000});await store.close();
+-  const context:RemoteCacheCommandContextV1={root:directory("root"),environment:{},signal:new AbortController().signal,progress:async()=>{},write:()=>{},tools:toolsFor};
++  const context:RemoteCacheCommandContextV1={root:directory("root"),environment:isolated,signal:new AbortController().signal,progress:async()=>{},write:()=>{},tools:toolsFor};
+   const results:unknown[]=[];
+   for(const args of [["--directory",join(folder,"none"),"--json"],["--directory",folder,"--json","--dry-run"],["--directory",folder,"--json","--max-bytes","1048576"]]){const outcome=await collectRemoteCacheV1(args,context) as {result:unknown};results.push(outcome.result);expect(validator("GcResult")(outcome.result),JSON.stringify(validator("GcResult").errors)).toBe(true);}
+   expect(results[0]).toMatchObject({present:false});expect(results[1]).toMatchObject({dryRun:true,scanned:{entries:6}});
+@@ -592,7 +593,7 @@ test("remote-cache evidence lists what the server keeps of refused writes and sh
+  await keeper.evidence.keep({outcome:"refused",sort:"unit",namespace:"main",key:"a".repeat(64),keptOrigin:"g1-m01",refusedOrigin:"g1-m02",differing:["out/libx.rlib","out/gone"],kept:new Uint8Array([1]),refused:new Uint8Array([2]),keptRows:[{path:"out/libx.rlib",hash:"1".repeat(64)},{path:"out/gone",hash:"3".repeat(64)}],refusedRows:[{path:"out/libx.rlib",hash:"2".repeat(64)}],blob:async hash=>hash==="1".repeat(64)?kept:hash==="2".repeat(64)?refused:undefined});
+  await keeper.flush();
+  const server=await serve({directory:folder,tokens:{read:"read-only-token-9",write:"write-token-7"}}),written:string[]=[];
+- const context=(environment:Record<string,string>):RemoteCacheCommandContextV1=>({root:directory("root"),environment,signal:new AbortController().signal,progress:async()=>{},write:line=>written.push(line),tools:toolsFor});
++ const context=(environment:Record<string,string>):RemoteCacheCommandContextV1=>({root:directory("root"),environment:{...isolated,...environment},signal:new AbortController().signal,progress:async()=>{},write:line=>written.push(line),tools:toolsFor});
+  try{
+   const on={SEMIO_REMOTE_CACHE_ENDPOINT:server.url,SEMIO_REMOTE_CACHE_ACCESS:"read-only",SEMIO_REMOTE_CACHE_TOKEN:"read-only-token-9"};
+   const list=await runRemoteCacheCommandV1(["evidence","list"],context(on)) as {exitCode:number;result:{evidence:{id:string;sort:string;differing:string[]}[]}};
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
+index 4c57a65..eef3bc5 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\223\226\357\270\217texts/\360\237\224\243\357\270\217.json"
+@@ -3154,6 +3154,10 @@
+       "en": "Managed Python query requires one absolute interpreter path",
+       "de": "Abfrage des verwalteten Python erfordert genau einen absoluten Interpreterpfad"
+     },
++    "cas.a-test-process-never-writes-the-store-of-the-user": {
++      "en": "a test process never writes the store of the user at {root}; set SEMIO_CAS_ROOT",
++      "de": "Ein Testprozess schreibt nie in den Speicher des Benutzers unter {root}; SEMIO_CAS_ROOT setzen"
++    },
+     "cas.unreferenced-belongs-to-gc": {
+       "en": "--unreferenced belongs to gc",
+       "de": "--unreferenced gehört zu gc"
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\214\241\357\270\217partition/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\214\241\357\270\217partition/\360\237\237\246\357\270\217.ts"
+index 47d1df5..c151b79 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\214\241\357\270\217partition/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\214\241\357\270\217partition/\360\237\237\246\357\270\217.ts"
+@@ -5,6 +5,7 @@ import {volumeMountOfV1} from "../../../../../../../🔨️modules/🏃️proces
+ import {machineHostCapV1,machineHostFloorV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import machinePolicy from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🔣️policy.json" with {type:"json"};
+ import {CAS_BUDGET_V1,CAS_POLICY_V1,CAS_RESERVE_FACTOR_V1,type CasBudgetV1,type CasPolicyV1,type CasRoleSizingV1,type CasRoleV1} from "../🧬️schema/🟦️.ts";
++import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+ /** 🌡️ The partition that holds a path: its mount point, size, the bytes a writer may still use, the role of the machine for the store and, for a store root on its own volume, the size of the host partition that holds the volume image (read where the partition is measured, so every cap computed from it agrees). */
+ export type CasPartitionV1=Readonly<{partition:string;totalBytes:number;freeBytes:number;role?:CasRoleV1;hostTotalBytes?:number;hostBound?:boolean}>;
+@@ -83,6 +84,7 @@ export const casRoleDirectoryV1=(root:string):string=>join(root,"v1","r");
+ 
+ /** 🧑‍🏭️ Declares that this machine plays `role` for the store (the fleet cache server declares `cache-host` while it runs): writes a record that expires after `sizing.roleTtlMs` unless renewed. */
+ export function declareCasRoleV1(root:string,role:CasRoleV1,policy:Pick<CasPolicyV1,"sizing">=CAS_POLICY_V1,now:number=Date.now()):void{
++ requireCasWritableV1(root);
+  const directory=casRoleDirectoryV1(root);mkdirSync(directory,{recursive:true});
+  const target=join(directory,role+".json"),temporary=join(directory,role+"."+process.pid+".tmp");
+  writeFileSync(temporary,JSON.stringify({version:1,role,renewedAtMs:now,expiresAtMs:now+policy.sizing.roleTtlMs}));renameSync(temporary,target);
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\223\215\357\270\217root/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\223\215\357\270\217root/\360\237\237\246\357\270\217.ts"
+index 5197a09..080303a 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\223\215\357\270\217root/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\223\215\357\270\217root/\360\237\237\246\357\270\217.ts"
+@@ -1,5 +1,6 @@
+-import {homedir} from "node:os";
+-import {join} from "node:path";
++import {homedir,userInfo} from "node:os";
++import {join,resolve} from "node:path";
++import {refuseBuildV1} from "../../📖️texts/🟦️.ts";
+ 
+ /** 🏠️ The host store root: `SEMIO_CAS_ROOT`, else `%LOCALAPPDATA%\semio\cas` on Windows and `~/.cache/semio/cas` elsewhere; one root serves every workspace of the user. */
+ export function casRootV1(environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform,home:string=homedir()):string{
+@@ -7,3 +8,9 @@ export function casRootV1(environment:Readonly<Record<string,string|undefined>>=
+  if(platform==="win32")return join(environment.LOCALAPPDATA??join(home,"AppData","Local"),"semio","cas");
+  return join(home,".cache","semio","cas");
+ }
++
++/** 🚧️ Refuses a write of a test process (`NODE_ENV=test`, inherited by what it spawns) into the store of the user: a test names its own `SEMIO_CAS_ROOT`, so it never registers a role, a holder or an object on the machine.
++ * @see ../🧪️tests/🚧️real-store/🟦️.ts */
++export function requireCasWritableV1(root:string,environment:Readonly<Record<string,string|undefined>>=process.env,platform:NodeJS.Platform=process.platform,home:string=userInfo().homedir):void{
++ if(environment.NODE_ENV==="test"&&resolve(root)===resolve(casRootV1({LOCALAPPDATA:environment.LOCALAPPDATA},platform,home)))throw refuseBuildV1("invalid","cas.a-test-process-never-writes-the-store-of-the-user",{root});
++}
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\224\201\357\270\217sync/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\224\201\357\270\217sync/\360\237\237\246\357\270\217.ts"
+index 1cbdc6d..1f948d2 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\224\201\357\270\217sync/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\224\201\357\270\217sync/\360\237\237\246\357\270\217.ts"
+@@ -5,6 +5,7 @@ import {appendCasAccessSyncV1} from "../../📒️ledger/🟦️.ts";
+ import {createCasGuardV1,type CasGuardV1} from "../../🚦️guard/🟦️.ts";
+ import {CAS_POLICY_V1} from "../../🧬️schema/🟦️.ts";
+ import {casObjectPathV1} from "../🟦️.ts";
++import {requireCasWritableV1} from "../../📍️root/🟦️.ts";
+ 
+ const touched=new Map<string,number>(),writer=`${process.pid}-${randomUUID().slice(0,8)}`;
+ const fan=CAS_POLICY_V1.fanOutHexLength;
+@@ -20,6 +21,7 @@ export function touchCasObjectSyncV1(root:string,hash:string,nowMs:number=Date.n
+ 
+ /** 📥️ Stores bytes under their sha256 in the host store (atomic rename, read-only, one copy per host) and returns the digest; an existing object is only touched. For callers that cannot await. A new object is admitted first: a partition at its critical share refuses the write with the typed low-space refusal, a store or partition above its high watermark starts the collection in the background, and a write that fails on a full disk starts it too. */
+ export function putCasObjectSyncV1(root:string,bytes:Uint8Array|string,guard:CasGuardV1=createCasGuardV1({root})):string{
++ requireCasWritableV1(root);
+  const hash=createHash("sha256").update(bytes).digest("hex"),target=casObjectPathV1(root,hash,fan);
+  if(existsSync(target)){touchCasObjectSyncV1(root,hash);return hash;}
+  const size=typeof bytes==="string"?Buffer.byteLength(bytes):bytes.byteLength;
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\237\246\357\270\217.ts"
+index 590ca55..1c0b7f9 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\227\203\357\270\217store/\360\237\237\246\357\270\217.ts"
+@@ -10,8 +10,8 @@ import {createCasGuardV1,type CasGuardPortsV1,type CasGuardV1} from "../🚦️g
+ import type {CasSlicerV1} from "../⏳️slices/🟦️.ts";
+ import {casPackedPathV1,casPackedSizeV1,casStoredV1,inflateCasFileV1,packCasFileV1,readCasPackedV1} from "../🗜️packed/🟦️.ts";
+ import {leaseCasTransientV1,pinCasV1,releaseCasPinsV1,releaseCasTransientV1} from "../📌️pins/🟦️.ts";
+ import {CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+-import {casRootV1} from "../📍️root/🟦️.ts";
++import {casRootV1,requireCasWritableV1} from "../📍️root/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ 
+ /** 🧾️ A content address: lowercase sha256 hex and the byte length. */
+@@ -63,6 +63,7 @@ const allocated=(info:{size:number;blocks?:number}):number=>info.size;
+ /** 🗄️ Opens a store; no state is held beyond the throttle of access events, so any number of processes and workspaces share one root. */
+ export function createCasStoreV1(options:CasStoreOptionsV1={}):CasStoreV1{
+  const root=options.root??casRootV1();
++ requireCasWritableV1(root);
+  if(observeCasVolumeV1(root).root==="other")throw Error(casVolumeTextV1("unsafe-root",{root}));
+  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,writer=options.writer??`${pid}-${randomUUID().slice(0,8)}`;
+  const guard=options.guard??createCasGuardV1({root,policy,now,...options.refuseOverCap?{refuseOverCap:true}:{},...options.evicting?{evicting:options.evicting}:{},...options.offload?{offload:options.offload}:{}});
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\212\357\270\217volume/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\212\357\270\217volume/\360\237\237\246\357\270\217.ts"
+index 691711e..72f37dd 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\212\357\270\217volume/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\212\357\270\217volume/\360\237\237\246\357\270\217.ts"
+@@ -2,6 +2,7 @@ import {lstatSync} from "node:fs";
+ import {mkdir} from "node:fs/promises";
+ import {createNativeDirectoryMeterV1,type NativeDirectoryMeterV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+ /** 🧊️ The declared host store directory and its meter budget. */
+ export const CAS_VOLUME_PROTOCOL_V1=Object.freeze({
+@@ -53,6 +54,7 @@ export function createCasVolumeMeterV1(root:string,capacityBytes=CAS_VOLUME_PROT
+ 
+ /** 📁️ Ensures the plain host store directory exists and leaves foreign roots untouched. */
+ export async function ensureCasVolumeV1(root:string,ports:CasVolumePortsV1):Promise<CasVolumePlanV1>{
++ requireCasWritableV1(root);
+  ports.signal.throwIfAborted();
+  const observed=casVolumePlanV1(observeCasVolumeV1(root));
+  if(observed.outcome==="change"){
+diff --git "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\252\357\270\217tests/\360\237\232\247\357\270\217real-store/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\252\357\270\217tests/\360\237\232\247\357\270\217real-store/\360\237\237\246\357\270\217.ts"
+new file mode 100644
+index 0000000..2bbff31
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\252\357\270\217tests/\360\237\232\247\357\270\217real-store/\360\237\237\246\357\270\217.ts"
+@@ -0,0 +1,27 @@
++import {afterAll,expect,test} from "bun:test";
++import {existsSync,mkdtempSync,readdirSync,rmSync} from "node:fs";
++import {tmpdir,userInfo} from "node:os";
++import {join} from "node:path";
++import {casRootV1,requireCasWritableV1} from "../../📍️root/🟦️.ts";
++import {declareCasRoleV1} from "../../🌡️partition/🟦️.ts";
++import {createCasStoreV1} from "../../🗃️store/🟦️.ts";
++
++const scratch=mkdtempSync(join(tmpdir(),"cas-real-store-"));
++afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
++const real=casRootV1({},process.platform,userInfo().homedir);
++const roles=():string[]=>existsSync(join(real,"v1","r"))?readdirSync(join(real,"v1","r")):[];
++
++test("a test process gets its own store and is refused every write into the store of the user",()=>{
++ expect(casRootV1()).not.toBe(real);
++ const before=roles();
++ expect(()=>declareCasRoleV1(real,"cache-host")).toThrow(/a-test-process-never-writes/);
++ expect(()=>createCasStoreV1({root:real})).toThrow(/a-test-process-never-writes/);
++ expect(roles()).toEqual(before);
++});
++
++test("the guard compares the resolved root with the home of the account and lets everything else and every other process pass",()=>{
++ expect(()=>requireCasWritableV1("/h/.cache/semio/cas/",{NODE_ENV:"test"},"linux","/h")).toThrow();
++ expect(()=>requireCasWritableV1("/h/.cache/semio/cas",{},"linux","/h")).not.toThrow();
++ expect(()=>requireCasWritableV1(scratch,{NODE_ENV:"test"},"linux","/h")).not.toThrow();
++ expect(()=>declareCasRoleV1(scratch,"worker")).not.toThrow();
++});
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\262\357\270\217adopt/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\262\357\270\217adopt/\360\237\237\246\357\270\217.ts"
+index 2ae5060..c7e78b0 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\262\357\270\217adopt/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\262\357\270\217adopt/\360\237\237\246\357\270\217.ts"
+@@ -7,6 +7,7 @@ import {touchCasObjectSyncV1} from "../🗃️store/🔁️sync/🟦️.ts";
+ import {casObjectPathV1} from "../🗃️store/🟦️.ts";
+ import {lstatEachV1} from "../../⚡️concurrent-stat/🟦️.ts";
+ import {CAS_ADOPTION_V1,CAS_POLICY_V1,type CasAdoptionPolicyV1,type CasPlaceV1} from "../🧬️schema/🟦️.ts";
++import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+ /** 🧲️ A place to adopt: a directory with the id its report carries and the subtrees below it that adoption never enters. */
+ export type CasAdoptPlaceV1=Readonly<{id:string;directory:string;mode:"hardlink"|"reflink";exclude:readonly string[]}>;
+@@ -83,6 +84,7 @@ const writeCloneLedger=async(path:string,rows:ReadonlySet<string>):Promise<void>
+ export const casCloneLedgerPathV1=(root:string,directory:string):string=>join(root,"v1","r",createHash("sha256").update(directory).digest("hex").slice(0,32)+".json");
+ /** 🧲️ Makes the finished files of the declared places share one host object per content: the first file with a content joins the store as a hard link (its write bits cleared), every later file with equal bytes, mode and size is replaced by a hard link of that object, atomically (a temporary link renamed over the file after the file was seen unchanged). A file on another volume than the store, still being written, small, volatile, executable differently from its object or already shared stays as it is. Hashing never touches access times, the run is cancellable and reports progress, and the store collector treats an object that workspaces still link as in use. */
+ export async function adoptCasV1(options:CasAdoptOptionsV1):Promise<CasAdoptionV1>{
++ requireCasWritableV1(options.root);
+  const policy=options.policy??CAS_ADOPTION_V1,now=options.now??Date.now,skip=new RegExp(policy.skipPattern,"u"),fan=CAS_POLICY_V1.fanOutHexLength,signal=options.signal;
+  const skipped={young:0,small:0,volatile:0,linked:0,device:0,mode:0,changed:0,clone:0};const planned=new Set<string>();let scanned=0,linked=0,objects=0,saved=0,failed=0,partial=false,last=-Infinity,counter=0;
+  await mkdir(join(options.root,"v1","o"),{recursive:true});const storeDevice=(await lstat(join(options.root,"v1","o"))).dev;
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\271\357\270\217collector/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\271\357\270\217collector/\360\237\237\246\357\270\217.ts"
+index 9fb59a1..ac01b87 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\271\357\270\217collector/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\247\271\357\270\217collector/\360\237\237\246\357\270\217.ts"
+@@ -18,6 +18,7 @@ import {spooledUnitKeysV1} from "../../../⚡️caching/🦀️cargo/🗃️unit
+ import {reclaimCasObjectsV1} from "../🪦️reclaim/🟦️.ts";
+ import {processIdentityForPidV1,parseProcessIdentityV1,processHolderAliveV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
++import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+ export {casCutV1,createCasPlannerV1} from "./🧮️plan.ts";
+ export type {CasCutV1,CasPlanTotalsV1,CasReasonV1} from "./🧮️plan.ts";
+@@ -203,6 +204,7 @@ async function acquireWithin(root:string,policy:CasPolicyV1,now:()=>number,pid:n
+ 
+ /** 🧹️ Collects the host store and its declared areas: scans once (bounded memory, shard by shard), decides with the streaming least-recently-accessed planner (down to the low watermark of the cap and, when the caller measured the partition, down to the low used share of the partition), then evicts in a second pass that re-checks pins and fresh access right before every removal. Single-flight per root through a lock file with stale-owner takeover. Idempotent and stateless, so a crash or cancellation leaves a consistent store and the next run simply continues; objects are written by atomic rename, so no partial object is ever visible. It frees space before it needs any: stale temporary files go first, and when the disk is too full to create the lock the collection runs without it (every removal is idempotent and re-checked, so two collectors cannot do harm) and skips the ledger compaction and the usage hint, so a full disk never keeps it from deleting. A sweep without a step bound (the pressure relief, no areas, not a dry run) frees shard by shard while it scans, because its plan takes every candidate anyway: a sweep that its caller cancels or its deadline stops keeps what it freed, where a sweep that planned first freed nothing for as long as the scan outlasted the deadline and left the store full. */
+ export async function collectCasV1(options:CasCollectOptionsV1):Promise<CasCollectionV1>{
++ requireCasWritableV1(options.root);
+  const policy=requireCasPolicyV1(options.policy??CAS_POLICY_V1),now=options.now??Date.now,pid=options.pid??process.pid,signal=options.signal;
+  if(!options.dryRun&&options.shards===undefined)await sweepTemporary(options.root,policy,now());
+  const lock=await acquireWithin(options.root,policy,now,pid,options.openLock??(path=>open(path,"wx")),options.waitMs??0,signal,options.role)??(options.unreferencedOnly===true&&!options.requireLock?{release:withoutLock,beat:noBeat,lockless:true}:undefined),release=lock?.release;
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\253\202\357\270\217holders/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\253\202\357\270\217holders/\360\237\237\246\357\270\217.ts"
+index 0f5ecb9..b8ff487 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\253\202\357\270\217holders/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\360\237\217\227\357\270\217build/\360\237\227\204\357\270\217cas/\360\237\253\202\357\270\217holders/\360\237\237\246\357\270\217.ts"
+@@ -11,6 +11,7 @@ import {readCasPinsV1,readCasTransientsV1} from "../📌️pins/🟦️.ts";
+ import {CAS_SLICE_PORTS_V1,runCasSlicedV1} from "./⏱️slice/🟦️.ts";
+ import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
++import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+ export {planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
+ export type {CasHolderPlanBlobV1,CasHolderPlanEntryV1,CasHolderPlanV1} from "./🧮️plan.ts";
+@@ -40,6 +41,7 @@ const renewed=new Map<string,number>();
+ 
+ /** 🫂️ Registers or renews the holder of a cache root; synchronous for callers that cannot await, and a renewal inside `holderRenewMs` of this process's last write is skipped. Returns the holder id. */
+ export function registerCasHolderSyncV1(root:string,policy:Pick<CasPolicyV1,"holderTtlMs"|"holderRenewMs">,holder:CasHolderDeclarationV1,nowMs:number=Date.now()):string{
++ requireCasWritableV1(root);
+  const id=casHolderIdV1(holder.kind,holder.root),key=root+"\0"+id,last=renewed.get(key);
+  if(last!==undefined&&nowMs-last<policy.holderRenewMs)return id;
+  if(!HOLDER.test(id)||!KIND.test(holder.kind))throw refuseBuildV1("invalid","cas.valid-holder-required");

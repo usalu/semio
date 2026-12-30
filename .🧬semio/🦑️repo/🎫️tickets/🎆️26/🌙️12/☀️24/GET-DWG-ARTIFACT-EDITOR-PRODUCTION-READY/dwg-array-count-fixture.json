@@ -1,0 +1,88 @@
+{
+  "cases": [
+    {
+      "input": 1,
+      "expected": 1
+    },
+    {
+      "input": 2,
+      "expected": 2
+    },
+    {
+      "input": " 2 ",
+      "expected": 2
+    },
+    {
+      "input": 4294967295,
+      "expected": 4294967295
+    },
+    {
+      "input": 2.9,
+      "error": "range"
+    },
+    {
+      "input": "2.9",
+      "error": "range"
+    },
+    {
+      "input": 0,
+      "error": "range"
+    },
+    {
+      "input": -1,
+      "error": "range"
+    },
+    {
+      "input": 4294967296,
+      "error": "range"
+    },
+    {
+      "input": "NaN",
+      "error": "input"
+    },
+    {
+      "input": "Infinity",
+      "error": "input"
+    },
+    {
+      "input": "-Infinity",
+      "error": "input"
+    },
+    {
+      "input": "",
+      "error": "input"
+    },
+    {
+      "input": "no",
+      "error": "input"
+    },
+    {
+      "input": null,
+      "error": "input"
+    }
+  ],
+  "rectangular": {
+    "rows": 2,
+    "columns": 2,
+    "rowSpacing": 10,
+    "columnSpacing": 20,
+    "expected": [
+      [
+        0,
+        0
+      ],
+      [
+        20,
+        0
+      ],
+      [
+        0,
+        10
+      ],
+      [
+        20,
+        10
+      ]
+    ]
+  }
+}

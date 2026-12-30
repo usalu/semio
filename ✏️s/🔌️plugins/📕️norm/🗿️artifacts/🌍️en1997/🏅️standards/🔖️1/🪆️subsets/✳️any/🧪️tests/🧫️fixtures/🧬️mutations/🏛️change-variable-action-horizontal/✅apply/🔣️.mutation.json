@@ -1,0 +1,7 @@
+{
+  "mutation": "changeVariableActionHorizontal",
+  "footingId": "footing-F1",
+  "loadCaseId": "lc-bsP",
+  "id": "live-load",
+  "newHorizontal": 60000.0
+}

@@ -1,0 +1,26 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
+@@ -2,6 +2,12 @@
+   "version": 1,
+   "closures": [
+     {
++      "id": "assistants-install",
++      "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/👷️worker-status/🤖️assistants/🟨️.mjs",
++      "mode": "full",
++      "reason": "repo tools setup installs the assistant command line tools on a fresh machine before any package is installed"
++    },
++    {
+       "id": "repo-cli",
+       "entry": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts",
+       "mode": "full",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🧬️schema/🔣️.json
+@@ -461,6 +461,8 @@
+     "ComputedImportSites": {
+       "description": "Every computed import, require, resolve or createRequire-base site of the files in the repository command closures (owner, site count) and the roots those sites, or a worker spawn with count 0, may load. The closure law derives the counts from the TypeScript parser; a site outside this table, a changed count or a row without site or root fails it. A root listed in `ports` is loaded only through a token that its port module declares: it enters a capture only when the capture also holds that module, so a closure that cannot name a provider does not pay for it.",
+       "const": [
++        {"owner": "🧰️framework/🔨️modules/🏃️process/🛫️sealed-start/🟦️.ts", "count": 1, "roots": []},
++        {"owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/👷️worker/🟦️.ts", "count": 1, "roots": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🕳️fields/🟦️.ts"]},
+         {
+           "owner": "🧰️framework/🔨️modules/⚙️runtime/🟢️node/📦️esbuild/🟦️.ts",
+           "count": 2,

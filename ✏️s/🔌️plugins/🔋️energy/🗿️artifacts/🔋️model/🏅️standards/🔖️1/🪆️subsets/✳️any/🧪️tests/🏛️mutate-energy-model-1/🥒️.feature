@@ -421,6 +421,8 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | add-air-loop-terminal-zone-refuses-an-absent-zone | 🌬️air-loop/🪺️add-terminal-zone | ⛔️refuses |
       | remove-air-loop-terminal-zone-stops-serving-one | 🌬️air-loop/🪹️remove-terminal-zone | ✅️stops |
       | remove-air-loop-terminal-zone-refuses-an-unserved | 🌬️air-loop/🪹️remove-terminal-zone | ⛔️refuses |
+      | configure-air-system-installs-design | 🎛️air-system-design/🛠️configure | ✅️installs |
+      | configure-air-system-refuses-absent-loop | 🎛️air-system-design/🛠️configure | ⛔️refuses |
       | create-plant-loop-adds-a-hot-loop | 🏭️plant-loop/⚗️create | ✅️adds-a-hot-loop |
       | create-plant-loop-refuses-a-jumbled-list | 🏭️plant-loop/⚗️create | ⛔️refuses |
       | delete-plant-loop-drops-the-loop | 🏭️plant-loop/💣️delete | ✅️drops-the-loop |
@@ -663,6 +665,10 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | create-gas-material-refuses | 🥂️window-layer/🫧️create-gas | ⛔️refuses |
       | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
       | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
+      | set-portable-weather-captures | 🔋️model/🌧️set-portable-weather | ✅️captures |
+      | set-portable-weather-refuses | 🔋️model/🌧️set-portable-weather | ⛔️refuses |
+      | replace-surface-with-apertures-moves-host-and-windows | 🧱️surface/🪟️compound-vertices | ✅️moves |
+      | replace-surface-with-apertures-refuses-missing-host | 🧱️surface/🪟️compound-vertices | ⛔️missing |
       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
 
@@ -1054,6 +1060,8 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | add-air-loop-terminal-zone-refuses-an-absent-zone | 🌬️air-loop/🪺️add-terminal-zone | ⛔️refuses |
       | remove-air-loop-terminal-zone-stops-serving-one | 🌬️air-loop/🪹️remove-terminal-zone | ✅️stops |
       | remove-air-loop-terminal-zone-refuses-an-unserved | 🌬️air-loop/🪹️remove-terminal-zone | ⛔️refuses |
+      | configure-air-system-installs-design | 🎛️air-system-design/🛠️configure | ✅️installs |
+      | configure-air-system-refuses-absent-loop | 🎛️air-system-design/🛠️configure | ⛔️refuses |
       | create-plant-loop-adds-a-hot-loop | 🏭️plant-loop/⚗️create | ✅️adds-a-hot-loop |
       | create-plant-loop-refuses-a-jumbled-list | 🏭️plant-loop/⚗️create | ⛔️refuses |
       | delete-plant-loop-drops-the-loop | 🏭️plant-loop/💣️delete | ✅️drops-the-loop |
@@ -1296,6 +1304,10 @@ Feature: Apply every typed s.energy.model mutation against an independent Python
       | create-gas-material-refuses | 🥂️window-layer/🫧️create-gas | ⛔️refuses |
       | delete-gas-material-applies | 🥂️window-layer/💨️delete-gas | ✅️applies |
       | delete-gas-material-refuses | 🥂️window-layer/💨️delete-gas | ⛔️refuses |
+      | set-portable-weather-captures | 🔋️model/🌧️set-portable-weather | ✅️captures |
+      | set-portable-weather-refuses | 🔋️model/🌧️set-portable-weather | ⛔️refuses |
+      | replace-surface-with-apertures-moves-host-and-windows | 🧱️surface/🪟️compound-vertices | ✅️moves |
+      | replace-surface-with-apertures-refuses-missing-host | 🧱️surface/🪟️compound-vertices | ⛔️missing |
       | change-material-roughness-applies | 🎨️finish/🗻️change-roughness | ✅️applies |
       | change-material-roughness-refuses | 🎨️finish/🗻️change-roughness | ⛔️refuses |
 

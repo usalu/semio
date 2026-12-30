@@ -1,0 +1,180 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🦀️.rs
+@@ -22,6 +22,43 @@
+ 
+ fn valid(pid: i64) -> bool { pid >= MINIMUM_PID }
+ 
++/// 🛑️ The code that forbids `signal` to `target` whoever chose it: a reserved number, and, except to continue it, the sender itself or its parent.
++pub fn refused_target(target: i64, signal: &str, me: i64, parent: i64) -> Option<&'static str> {
++    if target.unsigned_abs() < MINIMUM_PID as u64 || i32::try_from(target).is_err() { return Some(if target < 0 { "group-reserved" } else { "pid-reserved" }) }
++    if signal != "SIGCONT" && target == me { return Some("self") }
++    if signal != "SIGCONT" && target == parent { return Some("ancestor") }
++    None
++}
++
++/// 🌳️ What a tree kill of the child `pid` signals: its group (`-pid`) when `pid` leads it or is gone, else `pid` alone; never the sender, an ancestor or a group of its ancestry.
++pub fn tree_target(pid: i64, me: &Sender, group_of: &dyn Fn(i64) -> Option<i64>) -> Result<i64, &'static str> {
++    if pid < 0 { return Err("pid-reserved") }
++    if let Some(code) = refused_target(pid, "SIGKILL", me.pid, me.ancestors.first().copied().unwrap_or(0)) { return Err(code) }
++    if me.ancestors.contains(&pid) { return Err("ancestor") }
++    if std::iter::once(me.pid).chain(me.ancestors.iter().copied()).any(|member| group_of(member) == Some(pid)) { return Err("group-own") }
++    Ok(if group_of(pid).is_some_and(|group| group != pid) { pid } else { -pid })
++}
++
++/// 🪢️ The process group of `pid`, `None` when the system does not tell it.
++#[cfg(unix)]
++fn group_of(pid: i64) -> Option<i64> {
++    unsafe extern "C" { fn getpgid(pid: i32) -> i32; }
++    let group = unsafe { getpgid(i32::try_from(pid).ok()?) };
++    (group > 0).then_some(i64::from(group))
++}
++
++/// 🌳️ Ends the tree a sender owns below its child `pid` with `signal`; a refusal is reported in English and German.
++#[cfg(unix)]
++pub fn deliver_tree(pid: i64, signal: &str, reason: &str) -> Result<(), &'static str> {
++    let me = Sender { pid: i64::from(std::process::id()), uid: 0, ancestors: &[i64::from(std::os::unix::process::parent_id())] };
++    let outcome = tree_target(pid, &me, &group_of).and_then(|target| deliver(target, signal, reason).or_else(|code| if target < 0 && code == "send-failed" { deliver(pid, signal, reason) } else { Err(code) }));
++    if let Err(code) = outcome {
++        eprintln!("Signal {signal} to {pid} refused ({code}): {reason}");
++        eprintln!("Signal {signal} an {pid} abgelehnt ({code}): {reason}");
++    }
++    outcome
++}
++
+ fn refuse(target: i64, code: &'static str) -> Plan { Plan { sent: Vec::new(), refused: vec![(target, code)] } }
+ 
+ /// 🧮️ Decides a request against a process table without touching a process.
+@@ -82,12 +119,15 @@
+     }
+ }
+ 
+-/// 🧨️ Delivers one signal to a pid, or to the process group `-pgid`, that a caller already chose: refuses the reserved ids, journals every signal except SIGCONT in the kill journal first and answers the refusal code.
++/// 🧨️ Delivers one signal to a pid, or to the process group `-pgid`, that a caller already chose: refuses the reserved ids, the sender and its parent, a group the sender belongs to or whose id is a process that does not lead it, journals every signal except SIGCONT in the kill journal first and answers the refusal code.
+ #[cfg(unix)]
+ pub fn deliver(target: i64, signal: &str, reason: &str) -> Result<(), &'static str> {
+     unsafe extern "C" { fn kill(process: i32, number: i32) -> i32; }
+     let Some(number) = number(signal) else { return Err("signal-unknown") };
+-    if target.unsigned_abs() < MINIMUM_PID as u64 || i32::try_from(target).is_err() { return Err(if target < 0 { "group-reserved" } else { "pid-reserved" }) }
++    let me = i64::from(std::process::id());
++    if let Some(code) = refused_target(target, signal, me, i64::from(std::os::unix::process::parent_id())) { return Err(code) }
++    if target < 0 && group_of(me) == Some(-target) { return Err("group-own") }
++    if target < 0 && group_of(-target).is_some_and(|group| group != -target) { return Err("group-not-leader") }
+     if signal != "SIGCONT" { super::kill_record::record_kill(target as i32, signal, reason); }
+     if unsafe { kill(target as i32, number) } == 0 || std::io::Error::last_os_error().raw_os_error() == Some(3) { Ok(()) } else { Err("send-failed") }
+ }
+@@ -114,6 +154,24 @@
+     }
+ 
+     #[test]
++    fn a_tree_kill_signals_exactly_what_each_shared_case_allows() {
++        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🧪️tests/🔪️kill-tree/🔣️.json")).expect("fixture");
++        let id = |name: &str| fixture["table"][name].as_i64().expect("id");
++        let ancestors = [id("parent"), id("grandparent")];
++        let me = Sender { pid: id("self"), uid: 1, ancestors: &ancestors };
++        let group_of = |pid: i64| if pid == id("member") || pid == id("leader") { Some(id("leader")) } else if pid == me.pid || ancestors.contains(&pid) || pid == id("ownGroup") { Some(id("ownGroup")) } else { None };
++        for case in fixture["rows"].as_array().expect("rows") {
++            let name = case["name"].as_str().expect("name");
++            let Some(pid) = case["pid"].as_i64().or_else(|| case["pid"].as_str().map(id)) else { continue };
++            let expected = match case["code"].as_str() {
++                Some(code) => Err(code),
++                None => Ok(case["tree"][0].as_str().map(|text| text.strip_prefix('-').map_or_else(|| id(text), |rest| -id(rest))).expect("target")),
++            };
++            assert_eq!(tree_target(pid, &me, &group_of), expected, "{name}");
++        }
++    }
++
++    #[test]
+     fn decides_the_fixture_cases() {
+         check("owned tree stop", "SIGSTOP", (1000, 3000), &[one(1001, Some(3001)), one(1002, Some(3002))], &[1001, 1002], &[]);
+         check("root pid 1 would stop every process", "SIGSTOP", (1, 1000), &[one(120, Some(1100)), one(800, Some(2000))], &[], &[(1, "root-reserved")]);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+@@ -15,6 +15,9 @@
+ #[path = "🧾️kill-record/🦀️.rs"]
+ pub mod kill_record;
+ 
++#[path = "🚦️guard/🦀️.rs"]
++pub mod guard;
++
+ #[path = "🧹️session/🦀️.rs"]
+ pub mod session;
+ 
+@@ -113,7 +116,7 @@
+     extern "C" fn interrupt(number: i32) {
+         let _ = INTERRUPT.compare_exchange(0, number, Relaxed, Relaxed);
+         let group = GROUP.load(Relaxed);
+-        if group > 0 { unsafe { kill(-group, TERM); } }
++        if group > 1 { unsafe { kill(-group, TERM); } }
+     }
+     let record = |target: i32, signal: &str, reason: &str| kill_record::record_kill(target, signal, reason);
+     struct Signals([usize; 2]);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🐧️unix/🦀️.rs
+@@ -52,7 +52,7 @@
+     let mut child = command.spawn()?;
+     started(&mut child);
+     let pid = child.id();
+-    let group = i32::try_from(pid).expect("POSIX process identifier");
++    let group = i32::try_from(pid).ok().filter(|group| *group > 1).expect("POSIX child identifier above the init process");
+     let _sentinel = super::super::session::Sentinel::arm(group);
+     let (poll, grace) = super::termination_waits();
+     let exit = Mutex::new(None);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️session/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧹️session/🦀️.rs
+@@ -68,7 +68,7 @@
+     /// 💓️ Whether a process of this pid exists (one that cannot be signalled for lack of permission exists too).
+     pub fn alive(pid: i32) -> bool { unsafe { kill(pid, 0) == 0 || std::io::Error::last_os_error().raw_os_error() == Some(1) } }
+ 
+-    const SENTINEL: &str = r#"read line; [ "$line" = done ] && exit 0; kill -s TERM -- "-$1" 2>/dev/null; sleep "$2"; kill -s KILL -- "-$1" 2>/dev/null"#;
++    const SENTINEL: &str = r#"read line; [ "$line" = done ] && exit 0; [ "$1" -gt 1 ] || exit 64; kill -s TERM -- "-$1" 2>/dev/null; sleep "$2"; kill -s KILL -- "-$1" 2>/dev/null"#;
+ 
+     fn birth(pid: i32) -> Option<u64> { semio_framework_process_identity::process_start(u64::try_from(pid).ok()?) }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
+@@ -50,17 +50,21 @@
+ 
+ #[cfg(unix)]
+ mod send {
+-    unsafe extern "C" { fn kill(pid: i32, signal: i32) -> i32; }
+-    /// 🪓️ Signals the whole process group of the child (it was launched as its own group leader), so an install or compiler it started dies with it; falls back to the single process.
++    /// 🪓️ Signals the whole process group of the child (it was launched as its own group leader) through the signal guard, so an install or compiler it started dies with it; a child that leads no group is signalled alone.
+     pub fn signal(pid: u64, hard: bool) {
+-        let number = if hard { 9 } else { 15 };
+-        unsafe { if kill(-(pid as i32), number) != 0 { kill(pid as i32, number); } }
++        let _ = semio_framework_process_owned_child::guard::deliver_tree(i64::try_from(pid).unwrap_or(0), if hard { "SIGKILL" } else { "SIGTERM" }, "replica sidecar tree");
+     }
+ }
+ 
+ #[cfg(windows)]
+ mod send {
+     pub fn signal(pid: u64, hard: bool) {
++        let target = i64::try_from(pid).unwrap_or(0);
++        if let Some(code) = semio_framework_process_owned_child::guard::refused_target(target, "SIGKILL", i64::from(std::process::id()), 0) {
++            eprintln!("Signal to {pid} refused ({code}): replica sidecar tree");
++            eprintln!("Signal an {pid} abgelehnt ({code}): replica sidecar tree");
++            return;
++        }
+         let mut command = std::process::Command::new("taskkill");
+         command.args(["/PID", &pid.to_string(), "/T"]);
+         if hard { command.arg("/F"); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ 
+ [dependencies]
+ semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
++semio-framework-process-owned-child = { path = "../../../../../../../../🔨️modules/🏃️process/🪓️termination/📦️packages/🦀️rust" }
+ semio-framework-replica-lock = { path = "../../../🔒️lock/📦️packages/🦀️rust" }
+ semio-framework-process-machine-state = { path = "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7888,6 +7888,7 @@
+  "semio-framework-io-base64",
+  "semio-framework-process-identity",
+  "semio-framework-process-machine-state",
++ "semio-framework-process-owned-child",
+  "semio-framework-replica-lock",
+  "semio-framework-schema-validator",
+  "serde_json",

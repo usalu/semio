@@ -1,0 +1,20 @@
+{
+  "document": "drawing",
+  "beforeLock": {
+    "first": "viewer",
+    "second": "editor",
+    "storeClaims": 1
+  },
+  "duringEpoch": {
+    "first": "viewer",
+    "contender": "viewer",
+    "second": "editor",
+    "storeClaims": 2
+  },
+  "silentTakeover": {
+    "first": "editor",
+    "takeover": "busy",
+    "steals": 0,
+    "storeClaims": 1
+  }
+}

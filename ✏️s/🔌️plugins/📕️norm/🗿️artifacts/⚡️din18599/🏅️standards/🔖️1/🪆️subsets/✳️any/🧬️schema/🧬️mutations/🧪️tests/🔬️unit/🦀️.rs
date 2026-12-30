@@ -54,7 +54,7 @@ fn pv_evidence_editor_adds_replaces_and_clears_the_record() {
     use semio_s_artifact_norm_din18599_model::PvMonthlyEvidence;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
-    let record = PvMonthlyEvidence { mean_peak_power_kw: 5.0, performance_factor: 0.8, plane_irradiation_kwh_m2: [100.0; 12] };
+    let record = PvMonthlyEvidence { mean_peak_power_kw: 5.0, performance_factor: 0.8, plane_irradiation_kwh_m2: [100.0; 12], operating_mode: semio_s_artifact_norm_din18599_model::PvOperatingMode::SiteUse };
     let set = |value| NormEdit::SetField { path: "renewables.pvMonthly".into(), value };
     let added = applied(&base, &set(record.to_value()));
     assert_eq!(added.renewables.pv_monthly, Some(record.clone()));
@@ -120,10 +120,10 @@ fn thermal_bridge_evidence_set_clear_and_undo() {
 #[test]
 fn air_treatment_evidence_set_clear_and_undo() {
     use semio_framework_value::{DslValue, ToValue};
-    use semio_s_artifact_norm_din18599_model::AirTreatmentEvidence;
+    use semio_s_artifact_norm_din18599_model::{AirTreatmentEvidence, AirTreatmentPeriod, AirTreatmentProcess, AirTreatmentScope};
     use semio_s_plugin_norm_app_surface::NormEdit;
     let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
-    let evidence = AirTreatmentEvidence { period: "07".into(), process: "cooling".into(), indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "corrected indicator".into(), airflow_reference: "design airflow".into(), scope: "nonResidentialMechanicalOutsideAir".into() };
+    let evidence = AirTreatmentEvidence { period: AirTreatmentPeriod::July, process: AirTreatmentProcess::Cooling, indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "corrected indicator".into(), airflow_reference: "design airflow".into(), scope: AirTreatmentScope::NonResidentialMechanicalOutsideAir };
     let edit = |value| NormEdit::SetField { path: "airTreatmentEvidence".into(), value };
     let mutation = resolve_edit(&base, &edit(evidence.clone().to_value())).unwrap().remove(0);
     let (set, _) = apply_din18599_mutation(&base, &mutation).unwrap();
@@ -131,4 +131,142 @@ fn air_treatment_evidence_set_clear_and_undo() {
     let undo = inverse_din18599_mutation(&mutation, &base).unwrap();
     assert_eq!(apply_din18599_mutation(&set, &undo[0]).unwrap().0, base);
     assert_eq!(applied(&set, &edit(DslValue::Null)).air_treatment_evidence, None);
+}
+
+
+#[test]
+fn whole_record_mutations_refuse_values_outside_the_schema_limits() {
+    use semio_s_artifact_norm_din18599_model::{AirTreatmentEvidence, AirTreatmentPeriod, AirTreatmentProcess, AirTreatmentScope};
+    let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    let evidence = AirTreatmentEvidence { period: AirTreatmentPeriod::July, process: AirTreatmentProcess::Cooling, indicator_kwh_per_m3_h: 0.15, airflow_m3_h: 500.0, indicator_reference: "corrected indicator".into(), airflow_reference: "design airflow".into(), scope: AirTreatmentScope::NonResidentialMechanicalOutsideAir };
+    let air = |change: fn(&mut AirTreatmentEvidence)| { let mut next = evidence.clone(); change(&mut next); Din18599Mutation::ChangeAirTreatmentEvidence(change_air_treatment_evidence::ChangeAirTreatmentEvidence { new_air_treatment_evidence: Some(next) }) };
+    let mut element = base.elements[0].clone();
+    element.id = "glazed".into();
+    element.transparent_area_ratio = Some(1.5);
+    let mut lossless = base.elements[0].clone();
+    lossless.id = "lossless".into();
+    lossless.u_value_w_m2k = -0.1;
+    let mut zone = base.zones[0].clone();
+    zone.id = "flat".into();
+    zone.volume_m3 = 0.0;
+    for mutation in [
+        air(|next| next.indicator_reference = " \t".into()),
+        air(|next| next.airflow_reference.clear()),
+        air(|next| next.airflow_m3_h = -1.0),
+        Din18599Mutation::InsertElement(insert_element::InsertElement { index: 0, element }),
+        Din18599Mutation::InsertElement(insert_element::InsertElement { index: 0, element: lossless }),
+        Din18599Mutation::InsertZone(insert_zone::InsertZone { index: 0, zone }),
+    ] {
+        let (after, messages) = apply_din18599_mutation(&base, &mutation).unwrap();
+        assert_eq!(after, base, "{mutation:?}");
+        assert!(messages.iter().any(|message| message.ends_with("mutation.invariant")), "{messages:?}");
+    }
+}
+
+#[test]
+fn cogeneration_editor_adds_replaces_clears_and_undoes() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_norm_din18599_model::HeatLedCogenerationEvidence;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    let evidence = HeatLedCogenerationEvidence { heat_led: true, annual_delivered_heat_kwh: 12000.0, network_efficiency: 0.9, cogeneration_heat_share: 0.6, electricity_to_heat_ratio: 0.45, cogeneration_total_efficiency: 0.85, peak_heat_efficiency: 0.9, reference: "CHP A-1".into() };
+    let edit = |value| NormEdit::SetField { path: "renewables.heatLedCogeneration".into(), value };
+    let added = applied(&base, &edit(evidence.to_value()));
+    assert_eq!(added.renewables.heat_led_cogeneration, Some(evidence.clone()));
+    let mut next = evidence; next.network_efficiency = 0.0;
+    let replaced = applied(&added, &edit(next.to_value()));
+    assert_eq!(replaced.renewables.heat_led_cogeneration, Some(next));
+    let mutation = resolve_edit(&replaced, &edit(DslValue::Null)).unwrap().remove(0);
+    let (cleared, _) = apply_din18599_mutation(&replaced, &mutation).unwrap();
+    assert!(cleared.renewables.heat_led_cogeneration.is_none());
+    assert_eq!(cleared.renewables.pv_monthly, base.renewables.pv_monthly);
+    let undo = inverse_din18599_mutation(&mutation, &replaced).unwrap();
+    assert_eq!(apply_din18599_mutation(&cleared, &undo[0]).unwrap().0, replaced);
+}
+
+
+#[test]
+fn facade_daylight_editor_adds_replaces_clears_and_undoes() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_norm_din18599_model::FacadeDaylightEvidence;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    let evidence = FacadeDaylightEvidence { room_depth_m: 8.0, room_width_m: 5.0, opening_width_m: 2.0, lintel_height_m: 2.5, work_plane_height_m: 0.8, allow_extended_depth: false, reference: "Drawing A".into() };
+    let path = format!("zones[id={}].facadeDaylight", base.zones[0].id);
+    let edit = |value| NormEdit::SetField { path: path.clone(), value };
+    let add = resolve_edit(&base, &edit(evidence.clone().to_value())).unwrap().remove(0);
+    let restored = crate::text::din18599_mutation_from_dsl(crate::text::din18599_mutation_to_dsl(&add));
+    assert_eq!(restored, add);
+    let (added, _) = apply_din18599_mutation(&base, &restored).unwrap();
+    assert_eq!(added.zones[0].facade_daylight, Some(evidence.clone()));
+    let mut next = evidence; next.room_depth_m = 9.0;
+    let replaced = applied(&added, &edit(next.to_value()));
+    assert_eq!(replaced.zones[0].facade_daylight, Some(next));
+    let mutation = resolve_edit(&replaced, &edit(DslValue::Null)).unwrap().remove(0);
+    assert_eq!(crate::text::din18599_mutation_from_dsl(crate::text::din18599_mutation_to_dsl(&mutation)), mutation);
+    let (cleared, _) = apply_din18599_mutation(&replaced, &mutation).unwrap();
+    assert!(cleared.zones[0].facade_daylight.is_none());
+    let undo = inverse_din18599_mutation(&mutation, &replaced).unwrap();
+    assert_eq!(apply_din18599_mutation(&cleared, &undo[0]).unwrap().0, replaced);
+}
+
+
+#[test]
+fn lighting_room_index_editor_adds_clears_and_undoes() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_norm_din18599_model::LightingRoomIndexEvidence;
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    let evidence = LightingRoomIndexEvidence { room_length_m: 10.0, room_width_m: 6.0, luminaire_height_m: 3.0, work_plane_height_m: 0.8, reference: "Lighting plan A".into() };
+    let path = format!("zones[id={}].lightingRoomIndex", base.zones[0].id);
+    let edit = |value| NormEdit::SetField { path: path.clone(), value };
+    let add = resolve_edit(&base, &edit(evidence.clone().to_value())).unwrap().remove(0);
+    let restored = crate::text::din18599_mutation_from_dsl(crate::text::din18599_mutation_to_dsl(&add));
+    assert_eq!(restored, add);
+    let (added, _) = apply_din18599_mutation(&base, &restored).unwrap();
+    assert_eq!(added.zones[0].lighting_room_index, Some(evidence));
+    let mutation = resolve_edit(&added, &edit(DslValue::Null)).unwrap().remove(0);
+    assert_eq!(crate::text::din18599_mutation_from_dsl(crate::text::din18599_mutation_to_dsl(&mutation)), mutation);
+    let (cleared, _) = apply_din18599_mutation(&added, &mutation).unwrap();
+    assert!(cleared.zones[0].lighting_room_index.is_none());
+    let undo = inverse_din18599_mutation(&mutation, &added).unwrap();
+    assert_eq!(apply_din18599_mutation(&cleared, &undo[0]).unwrap().0, added);
+}
+
+
+#[test]
+fn blank_zone_discards_project_specific_lighting_evidence() {
+    use semio_framework_value::ToValue;
+    use semio_s_artifact_norm_din18599_model::{FacadeDaylightEvidence, LightingRoomIndexEvidence};
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let mut base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    base.zones[0].facade_daylight = Some(FacadeDaylightEvidence { room_depth_m: 8.0, room_width_m: 5.0, opening_width_m: 2.0, lintel_height_m: 2.5, work_plane_height_m: 0.8, allow_extended_depth: false, reference: "Drawing A".into() });
+    base.zones[0].lighting_room_index = Some(LightingRoomIndexEvidence { room_length_m: 10.0, room_width_m: 6.0, luminaire_height_m: 3.0, work_plane_height_m: 0.8, reference: "Lighting plan A".into() });
+    let blank = applied(&base, &NormEdit::InsertItem { path: "zones".into(), index: usize::MAX, value: None });
+    assert!(blank.zones.last().unwrap().facade_daylight.is_none());
+    assert!(blank.zones.last().unwrap().lighting_room_index.is_none());
+    let explicit = applied(&base, &NormEdit::InsertItem { path: "zones".into(), index: usize::MAX, value: Some(base.zones[0].clone().to_value()) });
+    assert_eq!(explicit.zones.last().unwrap().facade_daylight, base.zones[0].facade_daylight);
+    assert_eq!(explicit.zones.last().unwrap().lighting_room_index, base.zones[0].lighting_room_index);
+}
+
+#[test]
+fn wind_editor_adds_replaces_clears_and_undoes() {
+    use semio_framework_value::{DslValue, ToValue};
+    use semio_s_artifact_norm_din18599_model::{WindProductionEvidence, WindPowerClass};
+    use semio_s_plugin_norm_app_surface::NormEdit;
+    let base = semio_s_artifact_norm_din18599_model::Din18599Snapshot::default();
+    let evidence = WindProductionEvidence { near_building: true, hub_height_m: 20.0, height_exponent: 0.2, rated_power_kw: 5.0, wind_speed_at_10m_mps: [4.0; 12], wind_source: "project wind".into(), power_source: "manufacturer".into(), power_classes: vec![WindPowerClass { upper_mps: None, net_power_kw: 0.0 }] };
+    let edit = |value| NormEdit::SetField { path: "renewables.windProduction".into(), value };
+    let added = applied(&base, &edit(evidence.clone().to_value()));
+    assert_eq!(added.renewables.wind_production, Some(evidence.clone()));
+    let mut next = evidence; next.rated_power_kw = -1.0;
+    let replaced = applied(&added, &edit(next.to_value()));
+    assert_eq!(replaced.renewables.wind_production, Some(next));
+    let mutation = resolve_edit(&replaced, &edit(DslValue::Null)).unwrap().remove(0);
+    let (cleared, _) = apply_din18599_mutation(&replaced, &mutation).unwrap();
+    assert!(cleared.renewables.wind_production.is_none());
+    assert_eq!(cleared.renewables.pv_monthly, base.renewables.pv_monthly);
+    let undo = inverse_din18599_mutation(&mutation, &replaced).unwrap();
+    assert_eq!(apply_din18599_mutation(&cleared, &undo[0]).unwrap().0, replaced);
 }

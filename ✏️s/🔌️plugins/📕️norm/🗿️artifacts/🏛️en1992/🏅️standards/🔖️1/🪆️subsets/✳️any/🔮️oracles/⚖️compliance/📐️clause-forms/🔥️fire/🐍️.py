@@ -33,7 +33,7 @@ def columns_of(kind, sub, key):
 
 def r01(case):
     n, text, annex = case["num"], case["text"], case["annex"]
-    columns = columns_of(text["kind"], text.get("sub", "one_way"), n.get("mu_fi", n.get("width", 0.0)))
+    columns = columns_of(text["kind"], text.get("sub", "one_way"), n.get("mu_fi", 0.7))
     r, dim, axis = n["r_class"], n["dim"], n["a"]
     at = [(float(np.interp(r, R_CLASSES, sizes)), float(np.interp(r, R_CLASSES, axes))) for sizes, axes in columns]
     feasible = [(d, a) for d, a in at if dim >= d]

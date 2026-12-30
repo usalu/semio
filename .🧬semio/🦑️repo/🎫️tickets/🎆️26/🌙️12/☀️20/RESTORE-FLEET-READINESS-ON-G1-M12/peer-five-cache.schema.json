@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["step","state","valid","ok","count","selected"],"properties":{"step":{"type":"string"},"state":{"enum":["trusted","same","reissued","revoked"]},"valid":{"type":"boolean"},"ok":{"type":"boolean"},"count":{"type":"integer","minimum":0},"selected":{"type":"boolean"}}}}

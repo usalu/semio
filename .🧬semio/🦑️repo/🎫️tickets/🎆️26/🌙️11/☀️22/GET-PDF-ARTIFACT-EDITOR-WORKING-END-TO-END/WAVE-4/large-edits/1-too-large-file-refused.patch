@@ -1,0 +1,90 @@
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+index 883d811..759658e 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -146,6 +146,7 @@ export const FRAMEWORK_FAULT_NOTICE_LABELS = [
+   { code: "interaction.granularity-undeclared", en: "The selection domain does not offer the granularity \"{granularity}\".", de: "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an." },
+   { code: "interaction.mode-undeclared", en: "The selection domain does not offer the selection mode \"{mode}\".", de: "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an." },
+   { code: "interaction.window-without-selection", en: "This window has no selection.", de: "Dieses Fenster hat keine Auswahl." },
++  { code: "file-import.too-large", en: "This file is too large to add to a document here: at most 6 MB. Pick a smaller file.", de: "Diese Datei ist zu groß, um sie hier in ein Dokument zu übernehmen: höchstens 6 MB. Wähle eine kleinere Datei." },
+   { code: "file-import.envelope", en: "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.", de: "Diese Datei ist größer als die 18 MB, die hier in ein Dokument übernommen werden können, oder sie ist beschädigt angekommen. Wähle eine kleinere Datei." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+index 3d48838..c1214fa 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -544,6 +544,7 @@ pub const FRAMEWORK_FAULT_NOTICE_LABELS: [(&str, &str, &str); 118] = [
+     ("interaction.granularity-undeclared", "The selection domain does not offer the granularity \"{granularity}\".", "Die Auswahldomäne bietet die Granularität \"{granularity}\" nicht an."),
+     ("interaction.mode-undeclared", "The selection domain does not offer the selection mode \"{mode}\".", "Die Auswahldomäne bietet den Auswahlmodus \"{mode}\" nicht an."),
+     ("interaction.window-without-selection", "This window has no selection.", "Dieses Fenster hat keine Auswahl."),
++    ("file-import.too-large", "This file is too large to add to a document here: at most 6 MB. Pick a smaller file.", "Diese Datei ist zu groß, um sie hier in ein Dokument zu übernehmen: höchstens 6 MB. Wähle eine kleinere Datei."),
+     ("file-import.envelope", "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.", "Diese Datei ist größer als die 18 MB, die hier in ein Dokument übernommen werden können, oder sie ist beschädigt angekommen. Wähle eine kleinere Datei."),
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+index 61adc90..c52cbff 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -551,6 +551,11 @@
+       "en": "This window has no selection.",
+       "de": "Dieses Fenster hat keine Auswahl."
+     },
++    {
++      "code": "file-import.too-large",
++      "en": "This file is too large to add to a document here: at most 6 MB. Pick a smaller file.",
++      "de": "Diese Datei ist zu groß, um sie hier in ein Dokument zu übernehmen: höchstens 6 MB. Wähle eine kleinere Datei."
++    },
+     {
+       "code": "file-import.envelope",
+       "en": "This file is larger than the 18 MB that can be added to a document here, or it arrived damaged. Pick a smaller file.",
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+index 410bf5d..62e1a03 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+@@ -372,7 +372,7 @@ impl OriginalDecodedPluginCommand{
+  /// 🚪️ [`Self::advance_manifest_dispatch`], settling a refused action address ([`ACTION_ADDRESS_REFUSED_CODE`]), a refused file import (`file-import.*`), or a `document.loading` refusal that a dispatch still under way meets, as this input's typed outcome. Only a [`OriginalTurnFailure::plain_refusal`], which spent and retained nothing and so owes no retirement, is answered this way: a whole-document load or file import that began after its first pass must refuse the input, not fail the turn and with it the load.
+  pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,commit_witness:bool,window_selection:bool,picker_custody:bool,mounted_origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
+   match self.advance_manifest_dispatch(runtime,instance_id,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await{
+-   Err(failure)=>{let refused=failure.plain_refusal().filter(|fault|matches!(fault.code.0.as_str(),"document.loading"|"file-import.envelope"|"file-import.chunk"|"file-import.gap"|ACTION_ADDRESS_REFUSED_CODE)).cloned();match(refused,self.receiving.as_mut()){(Some(fault),Some(receiving))if (receiving.begun||fault.code.0==ACTION_ADDRESS_REFUSED_CODE)&&!receiving.finished()=>{receiving.finish_refusal(fault);Ok(None)},_=>Err(failure)}}
++   Err(failure)=>{let refused=failure.plain_refusal().filter(|fault|matches!(fault.code.0.as_str(),"document.loading"|"file-import.envelope"|"file-import.too-large"|"file-import.chunk"|"file-import.gap"|ACTION_ADDRESS_REFUSED_CODE)).cloned();match(refused,self.receiving.as_mut()){(Some(fault),Some(receiving))if (receiving.begun||fault.code.0==ACTION_ADDRESS_REFUSED_CODE)&&!receiving.finished()=>{receiving.finish_refusal(fault);Ok(None)},_=>Err(failure)}}
+    settled=>settled,
+   }
+  }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+index 52c09d2..1cf9be0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -54,6 +54,14 @@ use crate::commands_instance_root::framework_reserved_action_kind;
+ use semio_plugin_instance_docs::docs_instance_root::artifact_handle_of;
+ use semio_plugin_instance_docs::docs_instance_root::viewer_read_only_fault;
+ 
++/// 📏️ Refuses a reassembled import that no command can carry, before anything is built from it.
++fn admitted_import(whole: DslValue) -> Result<DslValue, Fault> {
++    let bytes = whole.get(semio_framework::kernel::IMPORT_ARGUMENT_PAYLOAD).and_then(DslValue::as_str).map_or(0, str::len);
++    let maximum = semio_framework::kernel::COMMAND_MAXIMUM_BYTES - 4_096;
++    if bytes <= maximum { return Ok(whole); }
++    Err(Fault::new(FaultOrigin::Framework, FaultCode::new("file-import.too-large"), format!("the picked file needs {bytes} bytes of command where at most {maximum} are admitted")))
++}
++
+ /// 📚️ Opens the catalogue for an undeclared route or an explicit Viewer view command without an authored tool.
+ fn catalogue_example_fallback(action: &str, role: AppRole, has_action: bool, command: Option<ActionKind>, has_tool: bool) -> bool {
+     action == CATALOGUE_EXAMPLE_ACTION_ID && !has_action && !has_tool
+@@ -283,7 +291,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         if A::original_host_configuration(action).is_some(){return self.drive_original_host_configuration(action,kind,source,source_meta,identity,cx).await}
+         if source.assembled.is_none(){match self.ingest.import_staging.admit_args(args).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
+             semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(action, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+-            semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
++            semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(admitted_import(whole)?),
+             semio_framework::kernel::ImportArguments::NotAnImport => (),
+         }}
+         let Some(settled)=self.prepare_action_tool_dispatch(action,source,source_meta,identity,cx).await?else{cx.note_silent_gate("action-received#tool-dispatch-pending",None);return Ok(None)};
+@@ -390,7 +398,7 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + 'static, X:
+         if source.assembled.is_none() {
+             match self.ingest.import_staging.admit_args(source.args.as_ref()).map_err(|refusal| Fault::new(FaultOrigin::Framework, FaultCode::new(refusal.code()), refusal.message()))? {
+                 semio_framework::kernel::ImportArguments::Staged { .. } => return Ok(Some(ToolOperations::<A>::empty_result(command_id, meta, Vec::new(), Vec::new(), UiDirtyScope::None).await)),
+-                semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(whole),
++                semio_framework::kernel::ImportArguments::Whole(whole) => source.assembled=Some(admitted_import(whole)?),
+                 semio_framework::kernel::ImportArguments::NotAnImport => (),
+             }
+         }

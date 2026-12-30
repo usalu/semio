@@ -1,0 +1,9 @@
+# Live linear interaction
+
+The 2D command reducer and canvas consume the same streamed linear frame. Hit testing considers only placements in that frame. Pin uses the published distance, and Unpin clears authored pins without a solve. A group drag captures the distances of the visible selected elements at pointer-down. Releases use these captured distances and the existing compare-and-swap plan guard. The editor reprojects the held elements using the linear engine's prepared curve, including when a target vertex moves. With no streamed frame, the editor derives its first preview only for plans with at most 128 elements and 128 curve points.
+
+The run preserves progress across unrelated edits, sends progress between less frequent full frames and retains the finalized frame for its matching source revision until dismissal. The viewer and report export still have synchronous standalone inference. Accepting a partial run and persisting a derived result beyond dismissal need further work. Full-frame serialization remains work done in a single publication turn.
+
+The actual engine and extracted editor geometry passed the neutral vectors for invisible elements, target dragging and invalid collapse, pinned placement and drag reprojection after a newer frame. SQLite independently reproduced the frozen-distance and unpublished-hit cases. AJV checked the transient schema transfer for a captured distance and rejected missing or mistyped distances. The actual engine passed prepared-polyline pose comparisons, and the 20,000-element solve passed progress, cancellation and retargeting. The edited Rust sources parsed. Full crate type-checking, retained-job execution and browser verification remain pending.
+
+The full native check is still queued. No current-source Pages release has been verified or staged. The Pages checkout holds the existing release.

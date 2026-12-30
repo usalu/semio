@@ -1,0 +1,86 @@
+{
+  "samples": 4096,
+  "rows": [
+    {
+      "name": "initial effect",
+      "path": "original",
+      "pan": 0,
+      "offset": 0,
+      "sweeps": 1
+    },
+    {
+      "name": "visible pan with cloned layer",
+      "path": "original",
+      "pan": 31,
+      "offset": 0,
+      "sweeps": 1
+    },
+    {
+      "name": "offscreen effect",
+      "path": "original",
+      "pan": -4000,
+      "offset": 0,
+      "sweeps": 1
+    },
+    {
+      "name": "second offscreen pan",
+      "path": "original",
+      "pan": -4010,
+      "offset": 0,
+      "sweeps": 1
+    },
+    {
+      "name": "changed placement",
+      "path": "original",
+      "pan": 0,
+      "offset": 25,
+      "sweeps": 2
+    },
+    {
+      "name": "replaced path at the same placement",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "sweeps": 3
+    },
+    {
+      "name": "unchanged replacement",
+      "path": "replacement",
+      "pan": 5,
+      "offset": 25,
+      "sweeps": 3
+    },
+    {
+      "name": "changed stroke extent",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "stroke": 2,
+      "sweeps": 4
+    },
+    {
+      "name": "image extent on the shared path record",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "stroke": 2,
+      "image": [
+        90,
+        45
+      ],
+      "sweeps": 5
+    },
+    {
+      "name": "changed image extent",
+      "path": "replacement",
+      "pan": 0,
+      "offset": 25,
+      "stroke": 2,
+      "image": [
+        85,
+        50
+      ],
+      "sweeps": 6
+    }
+  ]
+}

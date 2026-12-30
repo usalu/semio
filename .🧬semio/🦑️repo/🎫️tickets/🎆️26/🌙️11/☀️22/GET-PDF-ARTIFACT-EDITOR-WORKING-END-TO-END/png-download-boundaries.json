@@ -1,0 +1,12 @@
+{
+  "chunkBytes": 4096,
+  "maximumTotalBytes": 134217728,
+  "marker": "semio-segmented-handle-v1:identity",
+  "pageCases": [
+    {"size": 0, "accepted": false},
+    {"size": 1, "accepted": true},
+    {"size": 4095, "accepted": true},
+    {"size": 4096, "accepted": true},
+    {"size": 4097, "accepted": false}
+  ]
+}

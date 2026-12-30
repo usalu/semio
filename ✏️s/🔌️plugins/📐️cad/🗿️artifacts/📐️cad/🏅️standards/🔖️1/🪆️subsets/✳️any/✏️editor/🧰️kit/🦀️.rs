@@ -343,6 +343,15 @@ pub fn cad_pane_camera_runtime_mut(runtime: &mut CadPlayRuntime, pane: CadPaneId
         CadPaneId::StructureClassic => &mut runtime.camera_structure_classic,
     }
 }
+thread_local! {
+    static CAD_AUTHORED_SHAPES_BUILT: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+/// 🧮️ Counts inspector reads of authored shape parameters on this render thread.
+pub fn cad_authored_shapes_built() -> usize {
+    CAD_AUTHORED_SHAPES_BUILT.get()
+}
+
 /// 🎛️ Ephemeral read/render view assembled per call from the store's `CadSnapshot` projection, the panes its composed
 /// model children hold now ([`CadComposedPanes`], design §20.15) and the app's `CadPlayRuntime` view-state. Its history
 /// lives in the wrapping `VcsArtifactApp`'s stores, its runtime view-state in config and the window transient.
@@ -350,8 +359,8 @@ pub struct CadPlayView {
     pub document: CadSnapshot,
     pub panes: CadComposedPanes,
     pub runtime: CadPlayRuntime,
-    /// 🎛️ The recorded tool parameters of the parametric bodies, by element id.
-    pub shapes: std::collections::HashMap<String, String>,
+    /// 🧩️ The child snapshot read by the pane and its inspection.
+    pub children: ChildContentView,
     /// 🕹️ The live `"cad"` domain at this render — empty on the interaction-less `render` path
     /// (exports, tests) and on every `handle`-side view.
     pub interaction: CadInteractionSnapshot,
@@ -366,8 +375,16 @@ impl CadPlayView {
         if let Some(session) = runtime.engagement_session.as_mut() {
             cad_attach_scene_on(session, document, children, plane);
         }
-        let shapes = semio_s_artifact_cad_cad_transform::cad_pane_models(document, children).0.iter().flat_map(|(_, _, model)| model.elements.iter().filter_map(|element| Some((element.id.clone(), element_shape(element)?)))).collect();
-        Self { document: document.clone(), panes: CadComposedPanes::compose(document, children), runtime, shapes, interaction, axes: None }
+        Self { document: document.clone(), panes: CadComposedPanes::compose(document, children), runtime, children: children.clone(), interaction, axes: None }
+    }
+
+    /// 🎛️ Reads the recorded tool parameters when the inspector needs them.
+    pub fn authored_shapes(&self) -> std::collections::HashMap<String, String> {
+        CAD_AUTHORED_SHAPES_BUILT.set(CAD_AUTHORED_SHAPES_BUILT.get().saturating_add(1));
+        semio_s_artifact_cad_cad_transform::cad_pane_models(&self.document, &self.children).0
+            .iter()
+            .flat_map(|(_, _, model)| model.elements.iter().filter_map(|element| element_shape(element).map(|shape| (element.id.clone(), shape))))
+            .collect()
     }
     /// 🗣️ This view read by a viewer in `terminology` and `locale`.
     pub fn with_axes(self, terminology: Terminology, locale: Locale) -> Self {

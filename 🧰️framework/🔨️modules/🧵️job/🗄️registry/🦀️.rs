@@ -86,6 +86,11 @@ impl<T: FixedOperationOwner, const CAPACITY: usize> FixedOperationRegistry<T, CA
         Ok(())
     }
 
+    /// 🚪️ Reports whether this exact operation generation is being retired.
+    pub fn is_closing(&self, key: FixedOperationKey) -> bool {
+        self.slots.get(self.index(key)).and_then(Option::as_ref).is_some_and(|entry| entry.key == key && entry.closing)
+    }
+
     pub fn get(&self, key: FixedOperationKey) -> Option<&T> {
         self.slots.get(self.index(key))?.as_ref().filter(|entry| entry.key == key && !entry.closing).map(|entry| &entry.owner)
     }

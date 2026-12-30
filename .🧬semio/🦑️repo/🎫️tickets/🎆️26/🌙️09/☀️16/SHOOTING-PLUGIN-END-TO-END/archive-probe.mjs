@@ -1,4 +1,5 @@
 /** 🔄️ Imports a model, exports the document and opens that file in a fresh browser through every entry of the File menu that takes one. Usage: bun archive-probe.mjs <origin> <model file> <output folder> */
+import { strict as assert } from "node:assert";
 import { join } from "node:path";
 import { stat } from "node:fs/promises";
 import { loadPlaywrightV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
@@ -14,32 +15,47 @@ const fresh = async file => {
   page.on("filechooser", chooser => chooser.setFiles(file));
   await page.goto(origin);
   await page.locator(".semio-icon-render-host img").first().waitFor({ timeout: 60_000 });
-  await page.waitForTimeout(3_000);
+  const skip = page.getByRole("button", { name: "Skip", exact: true });
+  if (await skip.isVisible()) await skip.click();
   return page;
 };
 const menu = async (page, entry) => { await page.getByText("File", { exact: true }).first().click(); await page.getByText(entry, { exact: true }).first().click(); };
 const picture = page => page.locator(".semio-icon-render-host img").first().getAttribute("src");
-const first = await fresh(model);
-await first.keyboard.press(`${mod}+i`);
-await first.waitForTimeout(6_000);
-const pending = first.waitForEvent("download", { timeout: 20_000 });
-await menu(first, "Export Document");
-const item = await pending, archive = join(out, item.suggestedFilename()), wanted = await picture(first);
-await item.saveAs(archive);
-console.log("exported", item.suggestedFilename(), (await stat(archive)).size, "bytes");
-await first.keyboard.press("Escape");
-await menu(first, "Documents in this browser…");
-const saving = first.waitForEvent("download", { timeout: 20_000 });
-await first.locator("[data-semio-document-library]").getByText("Save as file", { exact: true }).first().click();
-const saved = await saving, whole = join(out, saved.suggestedFilename());
-await saved.saveAs(whole);
-console.log("saved", saved.suggestedFilename(), (await stat(whole)).size, "bytes");
-for (const [entry, file] of [["Import Document…", archive], ["Open file…", whole], ["Open file…", archive]]) {
-  const page = await fresh(file);
-  await menu(page, entry);
-  await page.waitForTimeout(8_000);
-  const now = await picture(page).catch(() => null);
-  console.log(`${entry} ${file.split(".").pop()}:`, now === wanted ? "same drawing" : "other or none", "| library open:", await page.locator("[data-semio-document-library]").count(), "| notice:", (await page.getByRole("alert").allInnerTexts()).join(" ").replace(/\n+/g, " ").slice(0, 200));
-  await page.context().close();
+try {
+  const first = await fresh(model);
+  const initial = await picture(first);
+  await first.keyboard.press(`${mod}+i`);
+  const rendered = await first.waitForFunction(before => {
+    const img = document.querySelector(".semio-icon-render-host img");
+    return img?.complete && img.naturalWidth > 0 && img.src !== before ? img.src : null;
+  }, initial, { timeout: 60_000 });
+  const wanted = await rendered.jsonValue();
+  const pending = first.waitForEvent("download", { timeout: 20_000 });
+  await menu(first, "Export Document");
+  const item = await pending, archive = join(out, item.suggestedFilename());
+  await item.saveAs(archive);
+  const archiveBytes = (await stat(archive)).size;
+  assert(archiveBytes > 0, "Empty document archive");
+  console.log("exported", item.suggestedFilename(), archiveBytes, "bytes");
+  await first.keyboard.press("Escape");
+  await menu(first, "Documents in this browser…");
+  const saving = first.waitForEvent("download", { timeout: 20_000 });
+  await first.locator("[data-semio-document-library]").getByText("Save as file", { exact: true }).first().click();
+  const saved = await saving, whole = join(out, saved.suggestedFilename());
+  await saved.saveAs(whole);
+  const documentBytes = (await stat(whole)).size;
+  assert(documentBytes > 0, "Empty saved document");
+  console.log("saved", saved.suggestedFilename(), documentBytes, "bytes");
+  for (const [entry, file] of [["Import Document…", archive], ["Open file…", whole], ["Open file…", archive]]) {
+    const page = await fresh(file);
+    await menu(page, entry);
+    await page.waitForFunction(expected => {
+      const img = document.querySelector(".semio-icon-render-host img");
+      return img?.complete && img.naturalWidth > 0 && img.src === expected;
+    }, wanted, { timeout: 60_000 });
+    console.log(`${entry} ${file.split(".").pop()}: same decoded drawing`);
+    await page.context().close();
+  }
+} finally {
+  await browser.close();
 }
-await browser.close();

@@ -1,0 +1,392 @@
+{
+  "title": "Staffage interaction accessibility audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Audit keyboard touch focus and visible selection across catalog collections and playground",
+  "summary": "Reproduced linked-scene replacement losing prior local scene after reload and recorded multi-phase share precision.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2876"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 02:55:20",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit keyboard touch focus and visible selection across catalog collections and playground"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:56:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Checked catalog menu keyboard focus and touch, collection touch navigation, and playground tab selection smoke; documented coverage and limitations.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/actions.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:00:57",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit focus restoration after detail navigation and hover and selection feedback"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:02:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Reproduced catalog back-navigation focus loss on desktop and mobile viewport and identified route focus handler.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/focus.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:10:45",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Restore keyboard focus after returning from asset details, with browser and language-agnostic verification."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:29:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Restored focus to the active asset link after Back or Up with main fallback, checked desktop and mobile in Chromium; repo test and typecheck blocked by capacity ledger mismatch.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧭️route-focus/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/return-focus.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/return-focus.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 04:46:59",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit responsive playground sidebars timeline selection and keyboard focus"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:48:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented overlapping mobile and tablet playground hit targets and confirmed timeline selection alternative.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/responsive.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 05:09:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Design touch disambiguation of overlapping stage targets"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:10:33",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented overlap disambiguation design, existing pointer semantics and browser/device test matrix.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:08:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit 320px detail floor-plan settings and desktop keyboard on packaged baseline"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:12:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Recorded 320 px settings overflow and desktop keyboard spot check against packaged baseline.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/narrow.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/focus-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/overflow-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/keyboard-probe.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:15:29",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Review packaged Pages 404 and startup failure recovery contract"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:16:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Reviewed packaged Pages 404 references, CSP and recovery limits against existing test fixtures.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 06:47:51",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit remaining primary catalog and playground context or selection feedback"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:49:36",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented missing catalog add-to-playground context action with desktop and simulated phone reproduction.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/context-gap.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:10:24",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Compare 3D route waypoint editing against planar playground"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:13:08",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented missing 3D waypoint interaction against staged plan and available numeric fallback.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/model-waypoint.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:16:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit small viewport multi-phase playground workflow for additional production blockers"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:19:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented silent duplicate phase boundary rejection and nearby phone constraints.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/mobile-phase.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/phase-duplicate.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:31:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Review draft 3D waypoint accessibility contract against Plan conventions"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:33:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Reviewed 3D waypoint contract against planar keyboard, focus, touch and pointer conventions.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 07:50:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit cyclist authored route speed looping and mixed-phase workflow"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:00:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented cyclist mixed-phase insertion identification and verified authored default speed.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/cyclist-route.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:23:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit staged archive context actions and keyboard touch workflows"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:26:02",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Documented exact staged detail timeline overlapping touch markers and limits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/detail-markers.cjs"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:37:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Audit multi-phase route save reload and share restoration"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:41:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Reproduced linked-scene replacement losing prior local scene after reload and recorded multi-phase share precision.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/audit.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/scene-switch.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-INTERACTION-ACCESSIBILITY-AUDIT/route-restore.cjs"
+        }
+      ]
+    }
+  ]
+}

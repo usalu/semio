@@ -11,6 +11,8 @@ import { type ChangeCorrectionAsOf, parseChangeCorrectionAsOf } from "./📅️c
 import { type AddCurve, parseAddCurve } from "./📈️add-curve/🧬️schema/🟦️.ts";
 import { parseRemoveCurve, type RemoveCurve } from "./📉️remove-curve/🧬️schema/🟦️.ts";
 import { type ChangeCurvePoints, parseChangeCurvePoints } from "./📍️change-curve-points/🧬️schema/🟦️.ts";
+import { type ChangeCatalogExtensions, parseChangeCatalogExtensions } from "./🧩️change-catalog-extensions/🧬️schema/🟦️.ts";
+import { type ChangeRecordExtensions, parseChangeRecordExtensions } from "./🪪️change-record-extensions/🧬️schema/🟦️.ts";
 import { parseResizeGeometry, type ResizeGeometry } from "./📐️resize-geometry/🧬️schema/🟦️.ts";
 import { type AddProduct, parseAddProduct } from "./📦️add-product/🧬️schema/🟦️.ts";
 import { type AddGeometryConnection, parseAddGeometryConnection } from "./🔌️add-geometry-connection/🧬️schema/🟦️.ts";
@@ -22,6 +24,8 @@ import { type ChangeGeometryParameters, parseChangeGeometryParameters } from "./
 import { parseRemoveEditionProfile, type RemoveEditionProfile } from "./🧹️remove-edition-profile/🧬️schema/🟦️.ts";
 import { type ChangeLimits, parseChangeLimits } from "./🚧️change-limits/🧬️schema/🟦️.ts";
 import { parseRemoveGeometry, type RemoveGeometry } from "./🚮️remove-geometry/🧬️schema/🟦️.ts";
+import { type ChangeStatedZero, parseChangeStatedZero } from "./0️⃣️change-stated-zero/🧬️schema/🟦️.ts";
+import { parseRemoveStatedZero, type RemoveStatedZero } from "./🕳️remove-stated-zero/🧬️schema/🟦️.ts";
 
 export type Vdi3805Mutation =
   | { ChangeManufacturerFile: ChangeManufacturerFile }
@@ -43,7 +47,11 @@ export type Vdi3805Mutation =
   | { ChangeGeometryParameters: ChangeGeometryParameters }
   | { AddCurve: AddCurve }
   | { RemoveCurve: RemoveCurve }
-  | { ChangeCurvePoints: ChangeCurvePoints };
+  | { ChangeCurvePoints: ChangeCurvePoints }
+  | { ChangeCatalogExtensions: ChangeCatalogExtensions }
+  | { ChangeRecordExtensions: ChangeRecordExtensions }
+  | { ChangeStatedZero: ChangeStatedZero }
+  | { RemoveStatedZero: RemoveStatedZero };
 
 export const parseVdi3805Mutation: NormWireReader<Vdi3805Mutation> = normWireExternal<Vdi3805Mutation>({
   ChangeManufacturerFile: parseChangeManufacturerFile,
@@ -66,4 +74,8 @@ export const parseVdi3805Mutation: NormWireReader<Vdi3805Mutation> = normWireExt
   AddCurve: parseAddCurve,
   RemoveCurve: parseRemoveCurve,
   ChangeCurvePoints: parseChangeCurvePoints,
+  ChangeCatalogExtensions: parseChangeCatalogExtensions,
+  ChangeRecordExtensions: parseChangeRecordExtensions,
+  ChangeStatedZero: parseChangeStatedZero,
+  RemoveStatedZero: parseRemoveStatedZero,
 });

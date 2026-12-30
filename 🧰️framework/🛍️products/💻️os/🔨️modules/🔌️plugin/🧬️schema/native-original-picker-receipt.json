@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Native original picker effect custody receipt",
+  "description": "Proposed bounded projection of reactor-validated mounted effect custody. This value alone is not authority: the host must receive it over an authenticated actor-owned channel, bind it to the exact effect request and live mounted operation/window, and consume it once. Guest-supplied copies are refused. No live WIT variant is defined here.",
+  "type": "object",
+  "properties": {
+    "request": {
+      "$ref": "#/$defs/u64"
+    },
+    "instance": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 4294967295
+    },
+    "operation": {
+      "$ref": "#/$defs/u64"
+    },
+    "generation": {
+      "$ref": "#/$defs/u64"
+    },
+    "activation": {
+      "$ref": "#/$defs/u64"
+    },
+    "actionSequence": {
+      "$ref": "#/$defs/u64"
+    }
+  },
+  "required": [
+    "request",
+    "instance",
+    "operation",
+    "generation",
+    "activation",
+    "actionSequence"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "u64": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$"
+    }
+  }
+}

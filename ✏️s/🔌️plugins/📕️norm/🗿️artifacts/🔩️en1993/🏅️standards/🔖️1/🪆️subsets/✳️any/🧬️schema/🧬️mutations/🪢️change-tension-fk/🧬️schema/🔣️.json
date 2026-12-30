@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-structural/en1993/mutation/change-tension-fk/schema.json",
-  "title": "ChangeTensionFK",
+  "title": "ChangeTensionFk",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -31,6 +31,7 @@
     },
     "newFK": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Characteristic 0.2 % proof force F_k",

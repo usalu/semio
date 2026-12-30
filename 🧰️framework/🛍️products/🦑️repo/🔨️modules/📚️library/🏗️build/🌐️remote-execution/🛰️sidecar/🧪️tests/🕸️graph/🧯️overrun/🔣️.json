@@ -361,31 +361,31 @@
     100,
     1,
     50,
-    "read"
+    "bun /x/implementation/a.loader.js 0f show projects"
    ],
    [
     101,
     100,
     3151,
-    "reader"
+    "bun /x/implementation/a.loader.js 0f show projects"
    ],
    [
     102,
     101,
     1400,
-    "child"
+    "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
    ],
    [
     103,
     101,
     1300,
-    "child"
+    "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
    ],
    [
     104,
     1,
     40,
-    "other"
+    "bun other"
    ]
   ],
   "grants": [
@@ -402,5 +402,206 @@
     "reservedMegabytes": 5000
    }
   ]
- }
+ },
+ "moments": [
+  {
+   "name": "a command replaces itself: small supervisor, fresh replacement below it",
+   "table": [
+    [
+     100,
+     1,
+     3,
+     "/x/repo show projects"
+    ],
+    [
+     101,
+     100,
+     146,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     102,
+     101,
+     90,
+     "bun /x/implementation/b.loader.js 1f --semio-role=door repo show projects"
+    ],
+    [
+     103,
+     102,
+     119,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     104,
+     103,
+     11,
+     "bun /x/reaper/script.ts 103"
+    ]
+   ],
+   "ended": []
+  },
+  {
+   "name": "a large reader with more helpers than the machine carries",
+   "table": [
+    [
+     100,
+     1,
+     5,
+     "/x/repo show projects"
+    ],
+    [
+     101,
+     100,
+     40,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     102,
+     101,
+     3151,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     103,
+     102,
+     900,
+     "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
+    ],
+    [
+     104,
+     102,
+     1400,
+     "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
+    ],
+    [
+     105,
+     102,
+     1300,
+     "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
+    ],
+    [
+     106,
+     102,
+     12,
+     "bun /x/reaper/script.ts 102"
+    ]
+   ],
+   "ended": [
+    104,
+    105
+   ]
+  },
+  {
+   "name": "helpers started from their program file, as the process table of a machine without UTF-8 prints it",
+   "table": [
+    [
+     100,
+     1,
+     5,
+     "/x/repo show projects"
+    ],
+    [
+     101,
+     100,
+     40,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     102,
+     101,
+     3151,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     103,
+     102,
+     900,
+     "bun M-oM-8M^Oproject-nodes/M-pM^_M^OM^JM-oM-8M^Oproject-farm/M-pM^_M^QM-7M-oM-8M^Oworker/M-pM^_M^_M-(M-oM-8M^O.mjs"
+    ],
+    [
+     104,
+     102,
+     1400,
+     "bun M-oM-8M^Owalk-farm/M-pM^_M^QM-7M-oM-8M^Ochild/M-pM^_M^_M-(M-oM-8M^O.mjs /x"
+    ]
+   ],
+   "ended": [
+    104
+   ]
+  },
+  {
+   "name": "a child whose command cannot be read",
+   "table": [
+    [
+     100,
+     1,
+     5,
+     "/x/repo show projects"
+    ],
+    [
+     101,
+     100,
+     40,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     102,
+     101,
+     3151,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     103,
+     102,
+     1400,
+     "(bun)"
+    ],
+    [
+     104,
+     102,
+     1300,
+     "-"
+    ]
+   ],
+   "ended": []
+  },
+  {
+   "name": "a helper that is larger than the reader",
+   "table": [
+    [
+     100,
+     1,
+     5,
+     "/x/repo show projects"
+    ],
+    [
+     101,
+     100,
+     40,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     102,
+     101,
+     3151,
+     "bun /x/implementation/a.loader.js 0f show projects"
+    ],
+    [
+     103,
+     102,
+     5000,
+     "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
+    ],
+    [
+     104,
+     102,
+     700,
+     "bun /x/implementation/a.loader.js 0f --semio-role=graph-farm-worker"
+    ]
+   ],
+   "ended": [
+    103
+   ]
+  }
+ ]
 }

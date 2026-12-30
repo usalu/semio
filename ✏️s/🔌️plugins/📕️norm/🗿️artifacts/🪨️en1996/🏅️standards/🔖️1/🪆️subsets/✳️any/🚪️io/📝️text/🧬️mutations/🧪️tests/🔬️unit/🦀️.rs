@@ -68,3 +68,17 @@ fn every_demo_case_resolves_its_ids_and_is_accepted() {
     assert_eq!(after.cases.len(), base.cases.len() + 1);
     assert_eq!(after.cases[payload.index], payload.case);
 }
+
+/// 🕳️ A case input edit without its `value` is refused; an explicit `null` is read as the removal.
+#[test]
+fn a_case_input_without_its_value_is_refused_and_null_removes_it() {
+    let removals = [
+        ("ChangeCaseNumber", En1996Mutation::ChangeCaseNumber(change_case_number::ChangeCaseNumber { case_id: "case".into(), key: "input".into(), value: None })),
+        ("ChangeCaseText", En1996Mutation::ChangeCaseText(change_case_text::ChangeCaseText { case_id: "case".into(), key: "input".into(), value: None })),
+    ];
+    for (kind, removal) in removals {
+        let error = decode_en1996_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"case","key":"input"}}}}"#)).expect_err("the schema requires the value");
+        assert!(error.contains("value"), "{kind}: {error}");
+        assert_eq!(decode_en1996_mutation_json(&format!(r#"{{"{kind}":{{"caseId":"case","key":"input","value":null}}}}"#)).expect("null is a value"), removal);
+    }
+}

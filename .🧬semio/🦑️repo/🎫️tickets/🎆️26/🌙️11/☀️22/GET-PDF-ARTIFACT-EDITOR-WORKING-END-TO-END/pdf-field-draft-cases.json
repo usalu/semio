@@ -1,0 +1,387 @@
+{
+  "version": 1,
+  "base": {
+    "owner": "doc1/instance1",
+    "target": "outline:0",
+    "revision": "r1",
+    "value": "old"
+  },
+  "cases": [
+    {
+      "name": "stale source preserves draft",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "publish",
+          "r2",
+          "other"
+        ],
+        [
+          "submit"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "conflict"
+      }
+    },
+    {
+      "name": "same value new revision conflicts",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "publish",
+          "r2",
+          "old"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "conflict"
+      }
+    },
+    {
+      "name": "successful apply requires receipt and publication",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "receipt",
+          "op1",
+          "applied",
+          "r2"
+        ],
+        [
+          "publish",
+          "r2",
+          "new"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "clean"
+      }
+    },
+    {
+      "name": "wrong operation receipt retains pending",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "receipt",
+          "other",
+          "applied",
+          "r2"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "failed apply retains draft",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "receipt",
+          "op1",
+          "failed",
+          "r1"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "dirty"
+      }
+    },
+    {
+      "name": "discard reverts local only",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "discard"
+        ]
+      ],
+      "expected": {
+        "draft": "old",
+        "phase": "clean"
+      }
+    },
+    {
+      "name": "discard cannot erase in-flight owner",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "discard"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "cross address receipt refused",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "receipt",
+          "op1",
+          "applied",
+          "r2",
+          "other"
+        ],
+        [
+          "publish",
+          "r2",
+          "new"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "discard conflict adopts current publication",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "publish",
+          "r2",
+          "other"
+        ],
+        [
+          "discard"
+        ]
+      ],
+      "expected": {
+        "draft": "other",
+        "phase": "clean"
+      }
+    },
+    {
+      "name": "other target publication is isolated",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "publish",
+          "r2",
+          "other",
+          "doc1/instance1",
+          "outline:1"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "dirty"
+      }
+    },
+    {
+      "name": "publication before exact receipt settles",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "publish",
+          "r2",
+          "new"
+        ],
+        [
+          "receipt",
+          "op1",
+          "applied",
+          "r2"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "clean"
+      }
+    },
+    {
+      "name": "newer edit survives own acknowledgement",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "change",
+          "newer"
+        ],
+        [
+          "receipt",
+          "op1",
+          "applied",
+          "r2"
+        ],
+        [
+          "publish",
+          "r2",
+          "new"
+        ]
+      ],
+      "expected": {
+        "draft": "newer",
+        "phase": "dirty"
+      }
+    },
+    {
+      "name": "cancel accepted does not retire",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "cancel",
+          "op1"
+        ],
+        [
+          "discard"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "cancel requires terminal before retry",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "cancel",
+          "op1"
+        ],
+        [
+          "terminal",
+          "op1"
+        ],
+        [
+          "submit"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "foreign publication cannot retire pending",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "publish",
+          "r2",
+          "foreign"
+        ],
+        [
+          "discard"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "pending"
+      }
+    },
+    {
+      "name": "foreign publication then failure remains conflict",
+      "events": [
+        [
+          "change",
+          "new"
+        ],
+        [
+          "submit"
+        ],
+        [
+          "publish",
+          "r2",
+          "foreign"
+        ],
+        [
+          "receipt",
+          "op1",
+          "failed",
+          "r1"
+        ],
+        [
+          "submit"
+        ]
+      ],
+      "expected": {
+        "draft": "new",
+        "phase": "conflict"
+      }
+    }
+  ]
+}

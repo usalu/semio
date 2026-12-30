@@ -1,0 +1,711 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧵️turn-dispatch/🟦️.ts
+@@ -12,12 +12,13 @@
+ import { type OwnedUiInstanceRetirement } from "@semio-tech/ui-contract/retained/instance";
+ import { TurnScheduler, type Lane } from "@semio-tech/framework/actor";
+ import { hostContinuations } from "@semio-tech/framework/async/continuation";
++import { CLEAR_SELECTION_ACTION_ID, INTERACTION_HOVER_ACTION_ID, INTERACTION_SELECT_ACTION_ID, resolveManifestApp, SELECT_ALL_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, type ActionDefinition, type PluginManifest } from "@semio-tech/framework";
+ import { createCommandStallWatchV1, type CommandStallWatchV1 } from "../⏱️command-stall/🟦️.ts";
+ import { TYPED_OPERATION_ACK_MAGIC } from "@semio-tech/framework/actor/wire-turn";
+ import { deliverWorkspaceClipboardTurn } from "./workspace-clipboard.ts";
+ import { deliverActorTimerTurn } from "./actor-timers.ts";
+ import { deliverActorJobTurn } from "./actor-jobs.ts";
+-import { coerceTurnResult, type WireTurnResult } from "../🪝️wire-codec/🟦️.ts";
++import { coerceTurnResult, type WireTurnResult, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+ import { typedOperationRoutersByActor } from "../📬️typed-result/🟦️.ts";
+ import { DEFAULT_SHARD_BUDGET, getShardClient } from "../🛰️runtime-singletons/🟦️.ts";
+ 
+@@ -58,7 +59,13 @@
+   readonly run: () => Promise<unknown>;
+   readonly resolve: (value: unknown) => void;
+   readonly reject: (error: unknown) => void;
+-}
++  readonly ingress?: IngressAdmissionV1;
++}
++
++/** 🪪️ The instance a command-lane call acts on; `passive` marks a call that cannot edit that instance's document. */
++export type IngressCallerV1 = Readonly<{ instanceId: number; passive: boolean }>;
++
++type IngressAdmissionV1 = Readonly<{ run: () => Promise<unknown>; lane: Lane; order?: number; caller?: IngressCallerV1 }>;
+ 
+ /** 🧮️ A generous but FINITE cap — large enough that no known real `serializePerActor` caller (this
+  * file's own `submitTurn` no longer uses it; the react-target package re-export is its only consumer)
+@@ -116,8 +123,8 @@
+  * caller — refresh-ui, typed-operation drains, job completion, extension completion, document-port
+  * settle — passes none, so those may legitimately wait behind an input's follow-up but keep their
+  * relative order. Absent everywhere ⇒ plain FIFO, byte-for-byte the pre-`order` behaviour. */
+-export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number): Promise<T> {
+-  return serializePerActor(`command-ingress:${actorId}`, async () => {
++export function serializeCommandIngressForActor<T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "UserVisible" | "Background" | "Maintenance" = "Interactive", order?: number, caller?: IngressCallerV1): Promise<T> {
++  const held = async (): Promise<T> => {
+     ingressHolds.set(actorId, (ingressHolds.get(actorId) ?? 0) + 1);
+     try {
+       return await run();
+@@ -130,11 +137,95 @@
+         else ingressHolds.set(actorId, holders - 1);
+       }
+     }
+-  }, lane, order);
+-}
+-
+-export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promise<T>): Promise<T> {
+-  return serializeCommandIngressForActor(actorId, run, "UserVisible");
++  };
++  return new Promise<T>((resolve, reject) => admitIngressCallV1(actorId, { run: held, resolve: resolve as (value: unknown) => void, reject, ingress: { run, lane, order, caller } }));
++}
++
++export function serializeUiRefreshForActor<T>(actorId: string, run: () => Promise<T>, instanceId?: number): Promise<T> {
++  return serializeCommandIngressForActor(actorId, run, "UserVisible", undefined, instanceId === undefined ? undefined : { instanceId, passive: true });
++}
++
++/** 🕳️ The calls that may run between the steps of one long holder of an actor's command lane, on behalf of `instanceId`. `barrier` is the smallest causal `order` that instance has waiting, so no later input of it runs first. */
++type IngressGapV1 = { readonly instanceId: number; readonly queue: ThunkTurnPayload[]; barrier: number; running: boolean };
++const ingressGaps = new Map<string, IngressGapV1>();
++
++function admitIngressCallV1(actorId: string, call: ThunkTurnPayload): void {
++  const { lane, order, caller } = call.ingress!;
++  const full = (): Error => new Error(`serializePerActor: actor ${actorId}'s queue is full (>${SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY} pending turns) — rejected rather than growing unbounded`);
++  const gap = ingressGaps.get(actorId);
++  if (gap && caller) {
++    const own = caller.instanceId === gap.instanceId;
++    if (!own || (caller.passive && !(order !== undefined && order > gap.barrier))) {
++      if (gap.queue.length >= SERIALIZE_PER_ACTOR_MAILBOX_CAPACITY) return call.reject(full());
++      const later = order === undefined ? -1 : gap.queue.findIndex((queued) => (queued.ingress!.order ?? -Infinity) > order);
++      gap.queue.splice(later < 0 ? gap.queue.length : later, 0, call);
++      return;
++    }
++    if (order !== undefined) gap.barrier = Math.min(gap.barrier, order);
++  }
++  if (getThunkScheduler().enqueue(`command-ingress:${actorId}`, { lane, order, payload: call }).kind === "rejected") call.reject(full());
++}
++
++/** 🔓️ Opened by the holder of the lane once it holds it: calls already waiting are sorted again, and the returned release hands every unserved one back to the lane. */
++export function openIngressGapV1(actorId: string, instanceId: number): () => void {
++  const gap: IngressGapV1 = { instanceId, queue: [], barrier: Infinity, running: false };
++  ingressGaps.set(actorId, gap);
++  const waiting: ThunkTurnPayload[] = [];
++  getThunkScheduler().cancelQueued(`command-ingress:${actorId}`, (call) => waiting.push(call));
++  for (const call of waiting) admitIngressCallV1(actorId, call);
++  return () => {
++    if (ingressGaps.get(actorId) !== gap) return;
++    ingressGaps.delete(actorId);
++    for (const call of gap.queue.splice(0)) admitIngressCallV1(actorId, call);
++  };
++}
++
++/** 🔔️ Whether a step boundary of this actor's gap owner has anything to run. */
++export function ingressGapPendingV1(actorId: string): boolean {
++  return (ingressGaps.get(actorId)?.queue.length ?? 0) > 0 || (ingressBoundaryRuns.get(actorId)?.length ?? 0) > 0;
++}
++
++/** 🚶️ One step boundary of the gap's owner: the calls admitted beside the holder, then at most ONE waiting call, whose result and fault reach only its own caller. */
++export async function runIngressGapV1(actorId: string): Promise<void> {
++  await drainIngressBoundaryRunsV1(actorId);
++  const gap = ingressGaps.get(actorId);
++  const call = gap?.queue.shift();
++  if (!gap || !call) return;
++  gap.running = true;
++  try { call.resolve(await call.ingress!.run()); }
++  catch (error) { call.reject(error); }
++  finally { gap.running = false; }
++}
++
++/** 👁️ Whether `verb` may act on an instance while its document is still being imported: the operation cancel, a framework interaction verb, or a verb every declaration of which says `semantics.execution.viewOnly`. An undeclared verb and a missing flag both answer no. */
++export function ingressGapVerbV1(manifest: PluginManifest, appId: string | undefined, verb: string | null): boolean {
++  if (verb === null) return false;
++  if (GAP_FRAMEWORK_VERBS.has(verb)) return true;
++  const app = manifest.apps.find((candidate) => candidate.id === appId);
++  if (!app) return false;
++  const declared = [...resolveManifestApp(manifest, app).actions, ...app.windowKinds.flatMap((kind) => kind.actions), ...app.commands, ...manifest.commands]
++    .filter((definition) => definition.id === verb) as readonly Pick<ActionDefinition, "semantics">[];
++  return declared.length > 0 && declared.every((definition) => (definition.semantics?.execution as { readonly viewOnly?: boolean } | undefined)?.viewOnly === true);
++}
++
++const GAP_FRAMEWORK_VERBS: ReadonlySet<string> = new Set(["cancelTypedOperation", INTERACTION_SELECT_ACTION_ID, INTERACTION_HOVER_ACTION_ID, CLEAR_SELECTION_ACTION_ID, SELECT_ALL_ACTION_ID, SET_SELECTION_MODE_ACTION_ID, SET_INTERACTION_GRANULARITY_ACTION_ID]);
++
++const ingressReceiptClaims = new Map<string, Set<(status: WireVariant) => boolean>>();
++
++/** 🎟️ Registers a holder's claim on an ingress receipt the guest emits once, on whichever turn of the actor comes first. A claimed receipt reaches only its owner; the turn that carried it reads as its command still pending. */
++export function claimIngressReceiptsV1(actorId: string, claim: (status: WireVariant) => boolean): () => void {
++  const claims = ingressReceiptClaims.get(actorId) ?? new Set();
++  ingressReceiptClaims.set(actorId, claims.add(claim));
++  return () => {
++    claims.delete(claim);
++    if (claims.size === 0 && ingressReceiptClaims.get(actorId) === claims) ingressReceiptClaims.delete(actorId);
++  };
++}
++
++function deliverClaimedReceipt(actorId: string, result: WireTurnResult): WireTurnResult {
++  const status = result.commandIngress;
++  if (status === undefined || ![...ingressReceiptClaims.get(actorId) ?? []].some((claim) => claim(status))) return result;
++  return { ...result, commandIngress: { tag: "command-pending" } };
+ }
+ 
+ /** 🛑️ Calls that hold an actor's command-ingress lane right now. */
+@@ -185,7 +276,8 @@
+ 
+ /** 🚏️ How many calls wait behind the one running on an actor's command-ingress lane. A long draining settle reads it to hand the lane back. */
+ export function commandIngressQueuedV1(actorId: string): number {
+-  return getThunkScheduler().pendingCount(`command-ingress:${actorId}`);
++  const gap = ingressGaps.get(actorId);
++  return getThunkScheduler().pendingCount(`command-ingress:${actorId}`) + (gap ? gap.queue.length + Number(gap.running) : 0);
+ }
+ 
+ /** ⏱️ The one stall watch over every program's command lane (`⏱️command-stall`): a command turn that holds its lane past the
+@@ -326,7 +418,7 @@
+         payload.activation?.assertActive();
+         const raw = await (payload.activation ? payload.activation.turn(payload.events, budget, payload.commandPage) : getShardClient().turn(actorId, payload.events, budget, payload.commandPage));
+         payload.activation?.assertActive();
+-        const result = deliverActorJobTurn(actorId, deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw))));
++        const result = deliverClaimedReceipt(actorId, deliverActorJobTurn(actorId, deliverActorTimerTurn(actorId, deliverWorkspaceClipboardTurn(actorId, coerceTurnResult(raw)))));
+         noteCrossingCensusV1(payload.commandPage ? [...payload.events, { kind: "command-page", payload: null }] : payload.events, result);
+         for (const waiter of payload.waiters) waiter.resolve(result);
+       } catch (error) {
+@@ -430,6 +522,8 @@
+     for (const waiter of payload.waiters) waiter.reject(fault);
+   });
+   getThunkScheduler().teardownActor(`command-ingress:${actorId}`, (payload) => payload.reject(fault));
++  for (const call of ingressGaps.get(actorId)?.queue.splice(0) ?? []) call.reject(fault);
++  ingressGaps.delete(actorId);
+   typedOperationRoutersByActor.get(actorId)?.closeAll();
+   typedOperationRoutersByActor.delete(actorId);
+   hostContinuations.schedule(() => tearingDownPluginActors.delete(actorId), 0);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -175,7 +175,8 @@
+   diagnosticOwnedBytes = 0;
+   readonly handledFaults = new Set<string>();
+   readonly router: TypedOperationRouter;readonly label: string;readonly adopts: boolean;
+-  constructor(router: TypedOperationRouter, label: string, adopts: boolean = true) {this.router=router;this.label=label;this.adopts=adopts;}
++  readonly receiver: number | undefined;
++  constructor(router: TypedOperationRouter, label: string, adopts: boolean = true, receiver?: number) {this.router=router;this.label=label;this.adopts=adopts;this.receiver=receiver;}
+   observe(token: TypedOperationToken): boolean { return this.router.observe(this, token); }
+   fault(token: TypedOperationToken, message: string): boolean { return this.router.fault(this, token, message); }
+   accept(effects: readonly WireVariant[]): Promise<void> { return this.router.accept(this, effects); }
+@@ -221,15 +222,15 @@
+   private readonly settledOperations = new Set<string>();
+   private readonly report: (code: string, message: string) => void;private readonly publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void;private readonly publishFault: (receiver: number, error: SemioFaultError) => boolean;private readonly settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean;
+   constructor(report: (code: string, message: string) => void = reportTypedOperationFault, publishDiagnostic: (token: TypedOperationToken, diagnostic: OwnedOperationDiagnostic) => void = publishOperationDiagnostic, publishFault: (receiver: number, error: SemioFaultError) => boolean = publishOperationFault, settleFault: (receiver: number, operation: bigint, error: SemioFaultError) => boolean = settleOperationFault) {this.report=report;this.publishDiagnostic=publishDiagnostic;this.publishFault=publishFault;this.settleFault=settleFault;}
+-  open(label: string, adopts = true): TypedOperationCall {
+-    const call = new TypedOperationCall(this, label, adopts);
++  open(label: string, adopts = true, receiver?: number): TypedOperationCall {
++    const call = new TypedOperationCall(this, label, adopts, receiver);
+     this.live.add(call);
+     return call;
+   }
+   observe(call: TypedOperationCall, token: TypedOperationToken): boolean {
+     const key = typedOperationOwnerKey(token), owner = this.owners.get(key);
+     if (owner) return owner === call;
+-    if (token.sequence !== 0 || !call.adopts || !this.live.has(call)) return false;
++    if (token.sequence !== 0 || !call.adopts || (call.receiver !== undefined && call.receiver !== token.receiver) || !this.live.has(call)) return false;
+     this.owners.set(key, call);
+     return true;
+   }
+@@ -386,10 +387,11 @@
+  * fault page parked for this exact call and never with a foreign operation's. `adopts: false` marks a call that dispatches no
+  * operation (a window refresh): it never becomes the owner of an operation whose first page it happens to observe, so a refusal
+  * of an action that settles while a refresh drains reaches the shell's localized notice instead of failing that refresh
+- * (round 4 of ticket 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END: `tree window refresh failed SemioFaultError: pdf page 99 does not exist`). */
+-export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true): Promise<T> {
++ * (round 4 of ticket 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END: `tree window refresh failed SemioFaultError: pdf page 99 does not exist`).
++ * A `receiver` call adopts only that instance's operations, since calls of other instances share its turns. */
++export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true, receiver?: number): Promise<T> {
+   const router = typedOperationRouterForActor(actorId);
+-  const call = router.open(`${actorId}:${label}`, adopts);
++  const call = router.open(`${actorId}:${label}`, adopts, receiver);
+   try {
+     const value = await body(call);
+     if (!router.isLive(call)) throw Error(`typed-operation owner cancelled: ${call.label}`);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -6,7 +6,7 @@
+ import { decodeAppFrame, encodeAppFrame, faultDisplayMessage } from "@semio-tech/framework/app-channel";
+ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { FRAMEWORK_RESERVED_JOB_KIND, SemioFaultError } from "@semio-tech/framework";
+-import { type PluginDispatchHintV1 } from "@semio-tech/framework";
++import { type PluginDispatchHintV1, type PluginManifest } from "@semio-tech/framework";
+ import { createShardCommandIngressPages, type ShardEventEnvelope, type ShardJobStep, type ShardNaturalSourceDeclaration } from "@semio-tech/framework/actor/shard-client/wire";
+ import { hostContinuations } from "@semio-tech/framework/async/continuation";
+ import { drainTypedOperationBatches, typedOperationResult, TYPED_OPERATION_LANE_HOST_CANCEL, wireHostEffect, wireTurnStatusTag } from "@semio-tech/framework/actor/wire-turn";
+@@ -24,7 +24,7 @@
+ import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
+ import { originalMediaRequest } from "./original-media-wire.ts";
+ import { streamNaturalSourceV1, type NaturalSourcePort } from "./natural-source-exchange.ts";
+-import { consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
++import { consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, typedOperationResult as typedOperationPage, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+ import {
+   beginIsolatedJobDrive,
+   DEFAULT_SHARD_BUDGET,
+@@ -35,7 +35,7 @@
+   isolatedJobYieldsLane,
+   requestIsolatedJobUiPoll
+ } from "../🛰️runtime-singletons/🟦️.ts";
+-import { commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, runBesideCommandIngressV1, serializeCommandIngressForActor, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
++import { claimIngressReceiptsV1, commandIngressQueuedV1, commandStallWatch, drainIngressBoundaryRunsV1, ingressGapPendingV1, ingressGapVerbV1, openIngressGapV1, runBesideCommandIngressV1, runIngressGapV1, serializeCommandIngressForActor, type IngressCallerV1, waitForCommandIngressContinuationV1, wakeCommandIngressContinuationV1 } from "../🧵️turn-dispatch/🟦️.ts";
+ import { registerActorJobReceiver } from "../🧵️turn-dispatch/actor-jobs.ts";
+ import { commandStalledMessageV1, type CommandStallProgressV1, isCommandStalledFaultV1 } from "../⏱️command-stall/🟦️.ts";
+ import { compactAcknowledgedTurns } from "../🔁️turn-settle/📥️acknowledged/🟦️.ts";
+@@ -175,7 +175,7 @@
+         publishBackgroundTurn(instanceId, settled.effects, port ?? undefined, "timer", false, activation);
+         if (wireTurnStatusTag(settled.status) === "more-work") void turns.drainTypedOperations(instanceId);
+       } finally { port?.release(); }
+-    });
++    }, "Interactive", undefined, { instanceId, passive: false });
+     await flushReservedJobDrives();
+   };
+   /** 🛑️ Cancels a job only while the guest owns it, as `ShardLoop::pump` does with its `running_jobs`: a terminal reached ahead
+@@ -238,7 +238,7 @@
+       const turn = documentBindings.get(instanceId)?.port.acquireTurn();
+       try { await deliverJobCompletionTurn(instanceId, actorId, activation, job, outcome, turn ?? undefined, false); }
+       finally { turn?.release(); }
+-    });
++    }, "Interactive", undefined, { instanceId, passive: false });
+     await flushReservedJobDrives();
+   };
+ 
+@@ -436,6 +436,9 @@
+ /** 🛑️ The framework command that stops one running operation by its exact identity. */
+ const OPERATION_CANCELLATION_ACTION_ID = "cancelTypedOperation";
+ 
++/** 🔂️ How many acknowledgement turns the natural import spends before it lets another call in at its step boundary; the call also claims its own operations there first. */
++const GAP_ACKNOWLEDGEMENT_ROUNDS = 4;
++
+ /** 🚚️ Phase 7 of {@link loadPluginModule}: the queued command turn and the typed-operation continuation drain. */
+ export function createTurnPump(scope: PluginHandleScope, instances: ReturnType<typeof createInstanceTable>, ui: ReturnType<typeof createRetainedUiIntake>, jobs: ReturnType<typeof createSpawnedJobDriver>) {
+   const { pluginId, shardClient, state, closingInstances, actorIdByInstance, documentBindings, turnOutcomes } = scope;
+@@ -462,10 +465,10 @@
+         if(!next.length){if(wireTurnStatusTag(delivered.status)==="more-work")void drainTypedOperations(instanceId);return matched;}
+       }
+       throw Error("host-receipt.acknowledgement-limit");
+-    },false));
++    },false),"Interactive",undefined,{instanceId,passive:false});
+   };
+   const cancelsRunningOperation = (actionId: string | null): boolean => actionId === OPERATION_CANCELLATION_ACTION_ID;
+-  const runCommandIngress = <T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "Background", order: number | undefined, beside: boolean): Promise<T> => (beside ? runBesideCommandIngressV1(actorId, run, () => wakeCommandIngressContinuationV1(actorId)) : null) ?? serializeCommandIngressForActor(actorId, run, lane, order);
++  const runCommandIngress = <T>(actorId: string, run: () => Promise<T>, lane: "Interactive" | "Background", order: number | undefined, beside: boolean, caller: IngressCallerV1): Promise<T> => (beside ? runBesideCommandIngressV1(actorId, run, () => wakeCommandIngressContinuationV1(actorId)) : null) ?? serializeCommandIngressForActor(actorId, run, lane, order, caller);
+   /** 🔀️ The real turn-submission body `enqueue` used to run synchronously inline and return — now
+    * run fire-and-forget from `enqueue`, pushing its settlement onto {@link turnOutcomes} instead of
+    * resolving a caller's promise directly (a caller's own promise now lives one layer up, in
+@@ -614,7 +617,7 @@
+         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
+         if (exportTiming) exportTiming.settled = performance.now();
+         return settled;
+-      }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId)), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation);
++      }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId), { instanceId, passive: ingressGapVerbV1(scope.manifest as unknown as PluginManifest, scope.appIdByInstance.get(instanceId), inspected.actionId) }), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation, instanceId);
+       requireActorId(instanceId);
+       activation.assertActive();
+       const outFrames: Uint8Array[] = [];
+@@ -683,7 +686,7 @@
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+               return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);
+-            }, "UserVisible"), false,
++            }, "UserVisible", undefined, { instanceId, passive: false }), false,
+           );
+           const frames: Uint8Array[] = [];
+           const leftover = pendingCompletionEffects.get(instanceId) ?? [];
+@@ -732,6 +735,41 @@
+     const results: WireTurnResult[] = [];
+     let acknowledgements: readonly ShardEventEnvelope[] = [];
+     let moreWork = false;
++    const gapped = ackTag === "natural-source-ack";
++    const receipts: WireVariant[] = [];
++    const releaseReceipts = gapped ? claimIngressReceiptsV1(actorId, (status) => {
++      const receipt = status.val as { readonly owner?: unknown; readonly seq?: unknown } | undefined;
++      if (status.tag !== ackTag || receipt?.owner !== BigInt(instanceId) || receipt.seq !== seq) return false;
++      receipts.push(status);
++      return true;
++    }) : () => {};
++    const advance = async (crossing?: Parameters<NaturalSourcePort["turn"]>[0]) => {
++      const turn = await submitTurn(actorId, [...acknowledgements, ...(crossing?.events ?? [])], { commandPage: crossing?.page, activation });
++      const accepted = await acceptUiPatches(instanceId, turn);
++      const observations = [turn, ...accepted.turns];
++      const failure = observations.find((value) => value.commandIngress?.tag === "fault" &&
++        (!gapped || ((value.commandIngress.val as { readonly cursor?: { readonly seq?: unknown } } | undefined)?.cursor?.seq ?? seq) === seq));
++      const ingress = observations.findLast((value) => value.commandIngress?.tag === ackTag || value.commandIngress?.tag === "backpressure")?.commandIngress;
++      const collected = results.length;
++      results.push(...observations);
++      compactAcknowledgedTurns(results, collected);
++      acknowledgements = [...accepted.acknowledgements, ...observations.flatMap(typedOperationAcknowledgements)];
++      if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
++      return { ingress, deferredEvents: turn.deferredEvents };
++    };
++    const stepAside = async (): Promise<void> => {
++      await yieldPluginUiContinuation();
++      if (!ingressGapPendingV1(actorId)) return;
++      for (let round = 0; acknowledgements.length > 0 && round < GAP_ACKNOWLEDGEMENT_ROUNDS; round += 1) {
++        const { ingress } = await advance();
++        if (ingress?.tag === ackTag) receipts.push(ingress);
++      }
++      for (const effect of results.flatMap((turn) => turn.effects)) {
++        const page = typedOperationPage(effect);
++        if (page) call?.observe(page.token);
++      }
++      await runIngressGapV1(actorId);
++    };
+     const settle = async () => {
+       if (results.length === 0) return;
+       const turns = results.splice(0);
+@@ -761,30 +799,23 @@
+         serializeCommandIngressForActor(actorId, () => withOriginalMediaDocumentTurnV1(binding?.port, async (turn) => {
+           call = owned;
+           documentTurn = turn;
++          receipts.length = 0;
++          const closeGap = gapped ? openIngressGapV1(actorId, instanceId) : undefined;
+           try { return await run(); }
+           finally {
+             try { if (!retired()) await settle(); }
+-            finally { documentTurn = null; call = undefined; }
++            finally { closeGap?.(); documentTurn = null; call = undefined; }
+           }
+         }))).then(async (answer) => { await flushReservedJobDrives(); return answer; }),
+       turn: async (crossing) => {
+-        const turn = await submitTurn(actorId, [...acknowledgements, ...(crossing?.events ?? [])], { commandPage: crossing?.page, activation });
+-        const accepted = await acceptUiPatches(instanceId, turn);
+-        const observations = [turn, ...accepted.turns];
+-        const failure = observations.find((value) => value.commandIngress?.tag === "fault");
+-        const ingress = observations.findLast((value) => value.commandIngress?.tag === ackTag || value.commandIngress?.tag === "backpressure")?.commandIngress;
+-        const collected = results.length;
+-        results.push(...observations);
+-        compactAcknowledgedTurns(results, collected);
+-        acknowledgements = [...accepted.acknowledgements, ...observations.flatMap(typedOperationAcknowledgements)];
+-        if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
+-        return { ingress, deferredEvents: turn.deferredEvents };
++        const answer = await advance(crossing);
++        return { ...answer, ingress: receipts.shift() ?? answer.ingress };
+       },
+       settle,
+-      yieldTurn: yieldPluginUiContinuation,
++      yieldTurn: gapped ? stepAside : yieldPluginUiContinuation,
+       now: () => performance.now(),
+     };
+-    return { seq, binding, driver, leftWork: () => moreWork };
++    return { seq, binding, driver, leftWork: () => moreWork, releaseReceipts };
+   };
+ 
+   const openOriginalMediaIngress = (instanceId: number, issued: unknown) => {
+@@ -808,8 +839,10 @@
+         } catch (error) {
+           const fault = signal.aborted ? null : call.takeFault();
+           throw fault === null ? error : typedOperationFaultError(fault);
++        } finally {
++          lane.releaseReceipts();
+         }
+-      });
++      }, true, instanceId);
+     } finally {
+       if (leftWork()) void drainTypedOperations(instanceId);
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/natural-source-exchange.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/natural-source-exchange.ts
+@@ -87,7 +87,7 @@
+       page: createActorBytePage(bytes),
+     };
+     const crossing: NaturalSourceCrossing = { events: event ? [event] : [], page };
+-    const deadline = port.now() + (phase === "complete" ? PUBLICATION_STALL_MS : PAGE_STALL_MS);
++    let deadline = port.now() + (phase === "complete" ? PUBLICATION_STALL_MS : PAGE_STALL_MS);
+     let offer = true;
+     for (;;) {
+       port.assertActive();
+@@ -104,7 +104,9 @@
+       const held = page !== undefined && record(answer.ingress)?.tag === "backpressure" &&
+         Object.entries(page.cursor).every(([key, value]) => record(record(answer.ingress)!.val)?.[key] === value);
+       offer = ack === "retry" || held || (offer && ack === undefined && (page ? deferred : !deferred));
++      const yielded = port.now();
+       await port.yieldTurn();
++      deadline += port.now() - yielded;
+     }
+   });
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -316,7 +316,7 @@
+               if (stop === "sliced" && owed && pending.size > 0 && (missingAtSubmission().size > 0 || !effectsRequestOperationProgressV1(settled.effects))) return true;
+               closeTurn({ stop, continuations, patches, handoffs, owedAtStop: owed });
+               return false;
+-            });
++            }, instanceId);
+             if (!resume) return { effects, unfinished };
+             if (++handoffs + continuations >= PLUGIN_UI_CONTINUATION_LIMIT) throw new Error(`PluginRuntime: actor ${actorId} exhausted surface refresh handoffs (pending=${JSON.stringify([...pending])})`);
+             ingress = [];
+@@ -394,7 +394,7 @@
+         turnOutcomes.push({ instanceId, frames });
+         if (wireTurnStatusTag(settled.status) === "more-work") void drainTypedOperations(instanceId);
+         return invocationFromFrames(frames.map(decodeAppFrame), effects, "extension completion");
+-      }));
++      }, "Interactive", undefined, { instanceId, passive: false }));
+     };
+     return Object.freeze({ instanceId, req, assertActive, complete });
+   };
+@@ -513,7 +513,7 @@
+     const settle = (events: readonly ShardEventEnvelope[]) => withTypedOperationCall(actorId, `document-port#${instanceId}`, (call) => serializeCommandIngressForActor(actorId, async () => {
+       activation.assertActive();
+       return settlePluginTurn(actorId, await submitTurn(actorId, events, { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call);
+-    }), false);
++    }, "Interactive", undefined, { instanceId, passive: false }), false);
+     const controlOutbound: Uint8Array[] = [];
+     const binding = new ActorDocumentBindingV1({ ...identity, actorId, activationGeneration: activation.activationGeneration, instanceId }, bindingGeneration, {
+       current,
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/natural-source-gap-cases.json
+@@ -0,0 +1,44 @@
++{
++  "holder": 4,
++  "manifest": {
++    "actionSets": [],
++    "commands": [],
++    "apps": [
++      {
++        "id": "editor",
++        "actions": [
++          { "id": "zoomPage", "kind": "view", "semantics": { "execution": { "interactiveJob": "migrated", "viewOnly": true } } },
++          { "id": "rotatePage", "kind": "view", "semantics": { "execution": { "interactiveJob": "migrated" } } },
++          { "id": "scrollPage", "kind": "view", "semantics": { "execution": { "interactiveJob": "migrated", "viewOnly": false } } },
++          { "id": "edit", "kind": "mutation", "semantics": { "execution": { "interactiveJob": "migrated" } } }
++        ],
++        "windowKinds": [],
++        "commands": []
++      }
++    ]
++  },
++  "cases": [
++    { "name": "a viewOnly verb of the importing instance runs between import steps", "calls": [{ "id": "zoom", "at": 1, "instance": 4, "verb": "zoomPage" }], "during": ["zoom"] },
++    { "name": "a UI refresh of the importing instance runs between import steps", "calls": [{ "id": "paint", "at": 1, "instance": 4, "kind": "refresh" }], "during": ["paint"] },
++    { "name": "framework interaction verbs run between import steps", "calls": [{ "id": "pick", "at": 1, "instance": 4, "verb": "interactionSelect" }, { "id": "all", "at": 1, "instance": 4, "verb": "selectAll" }], "during": ["pick", "all"] },
++    { "name": "operation cancel runs between import steps", "calls": [{ "id": "stop", "at": 2, "instance": 4, "verb": "cancelTypedOperation" }], "during": ["stop"] },
++    { "name": "an edit of the importing instance waits", "calls": [{ "id": "write", "at": 1, "instance": 4, "verb": "edit" }], "during": [], "after": ["write"] },
++    { "name": "a verb of kind View without the flag waits", "calls": [{ "id": "turn", "at": 1, "instance": 4, "verb": "rotatePage" }, { "id": "roll", "at": 1, "instance": 4, "verb": "scrollPage" }], "during": [], "after": ["turn", "roll"] },
++    { "name": "an unknown verb waits", "calls": [{ "id": "guess", "at": 1, "instance": 4, "verb": "somethingElse" }], "during": [], "after": ["guess"] },
++    { "name": "another instance uses the gap, edits included, in arrival order", "calls": [{ "id": "a", "at": 1, "instance": 5, "verb": "edit" }, { "id": "b", "at": 1, "instance": 6, "kind": "refresh" }, { "id": "c", "at": 1, "instance": 5, "verb": "somethingElse" }], "during": ["a", "b", "c"] },
++    { "name": "a waiting edit does not hold back an unordered view call", "calls": [{ "id": "write", "at": 1, "instance": 4, "verb": "edit" }, { "id": "zoom", "at": 2, "instance": 4, "verb": "zoomPage" }], "during": ["zoom"], "after": ["write"] },
++    { "name": "a later input never overtakes a waiting earlier input of its instance", "calls": [{ "id": "write", "at": 1, "instance": 4, "verb": "edit", "order": 1 }, { "id": "zoom", "at": 2, "instance": 4, "verb": "zoomPage", "order": 2 }, { "id": "other", "at": 3, "instance": 5, "verb": "edit", "order": 3 }], "during": ["other"], "after": ["write", "zoom"] },
++    { "name": "a follow-up lands before the already waiting next input", "calls": [{ "id": "next", "at": 1, "instance": 5, "verb": "edit", "order": 2 }, { "id": "follow", "at": 1, "instance": 6, "verb": "edit", "order": 1 }], "during": ["follow", "next"] },
++    { "name": "a call queued behind the import before it held the lane still gets a gap", "queuedBehindImport": true, "calls": [{ "id": "early", "at": 0, "instance": 5, "verb": "edit" }], "during": ["early"] },
++    { "name": "a failing gap command does not fail the import or its neighbour", "calls": [{ "id": "bad", "at": 1, "instance": 4, "verb": "zoomPage", "fails": true }, { "id": "good", "at": 1, "instance": 5, "verb": "edit" }], "during": ["bad", "good"], "failed": ["bad"] },
++    { "name": "a failing gap refresh does not fail the import", "calls": [{ "id": "bad", "at": 2, "instance": 5, "kind": "refresh", "fails": true }], "during": ["bad"], "failed": ["bad"] },
++    { "name": "a failing import does not fail the gap call that saw its fault page", "importFault": "pdf: broken cross-reference table", "calls": [{ "id": "a", "at": 3, "instance": 5, "verb": "edit" }], "during": ["a"] },
++    { "name": "a fault page of a gap call's operation does not fail the import", "lateFault": "a", "calls": [{ "id": "a", "at": 2, "instance": 5, "verb": "edit" }], "during": ["a"] },
++    { "name": "the import's one-time receipt survives landing on another call's turn", "publishOnForeign": true, "calls": [{ "id": "a", "at": 4, "instance": 5, "verb": "edit" }], "during": ["a"] },
++    { "name": "cancelling the import does not cancel a gap call", "cancelImportAt": 2, "calls": [{ "id": "a", "at": 2, "instance": 5, "verb": "edit" }, { "id": "b", "at": 2, "instance": 4, "verb": "zoomPage" }], "during": ["a", "b"] },
++    { "name": "cancelling a gap call does not cancel the import or its neighbour", "calls": [{ "id": "gone", "at": 1, "instance": 4, "kind": "refresh", "cancelled": true }, { "id": "kept", "at": 1, "instance": 5, "kind": "refresh" }], "during": ["kept"], "failed": ["gone"] },
++    { "name": "a gap call that drains typed operations does not deadlock", "drainer": 5, "calls": [{ "id": "a", "at": 2, "instance": 6, "verb": "edit" }], "during": ["a"] },
++    { "name": "a guest that owes an acknowledgement after every turn still lets a call in", "chatty": true, "steps": 12, "calls": [{ "id": "a", "at": 1, "instance": 5, "verb": "edit" }], "during": ["a"] },
++    { "name": "many waiting calls each cost the import at most one gap", "steps": 4, "calls": [{ "id": "a", "at": 1, "instance": 5, "kind": "refresh" }, { "id": "b", "at": 1, "instance": 5, "kind": "refresh" }, { "id": "c", "at": 1, "instance": 5, "kind": "refresh" }, { "id": "d", "at": 1, "instance": 5, "kind": "refresh" }, { "id": "e", "at": 1, "instance": 5, "kind": "refresh" }, { "id": "f", "at": 1, "instance": 5, "kind": "refresh" }], "during": ["a", "b"], "after": ["c", "d", "e", "f"] }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/natural-source-gap.test.ts
+@@ -0,0 +1,213 @@
++import { expect, test } from "bun:test";
++import { decodeAppCommand, decodeAppFrame, encodeAppCommand } from "@semio-tech/framework/app-channel";
++import { decodePackValue, encodePackValue } from "@semio-tech/framework/packs";
++import { TYPED_OPERATION_ACK_MAGIC } from "@semio-tech/framework/actor/wire-turn";
++import schedule from "./natural-source-gap-cases.json";
++import transfer from "./natural-source-exchange-cases.json";
++import { createTurnPump } from "./🟦️.ts";
++import { streamNaturalSourceV1, type NaturalSourcePort } from "./natural-source-exchange.ts";
++import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginTurn } from "../🧵️turn-dispatch/🟦️.ts";
++import { operationFaultFanouts } from "../📬️typed-result/🟦️.ts";
++import { OperationDiagnosticObservers } from "@semio-tech/framework/actor/wire-turn/diagnostic/delivery";
++
++type Call = Readonly<{ id: string; at: number; instance: number; kind?: string; verb?: string; order?: number; fails?: boolean; cancelled?: boolean }>;
++type Case = Readonly<{ name: string; calls: readonly Call[]; during: readonly string[]; after?: readonly string[]; failed?: readonly string[]; steps?: number; importFault?: string; lateFault?: string; publishOnForeign?: boolean; cancelImportAt?: number; queuedBehindImport?: boolean; drainer?: number; chatty?: boolean }>;
++
++const declaration = { formatKind: "s.stdio.pdf@1.7", extension: ".pdf", mediaType: "application/pdf", binary: true };
++const holder = schedule.holder;
++
++function operationPage(instance: number, operation: bigint, sequence: number, fault?: string) {
++  const magic = new TextEncoder().encode("semio.typed-operation-page.v1\0");
++  const body = fault === undefined ? new Uint8Array() : new TextEncoder().encode(JSON.stringify({ origin: "app", code: "media.payload", severity: "error", message: fault, scope: {}, retryable: false }));
++  const bytes = new Uint8Array(magic.length + 30 + body.length);
++  bytes.set(magic);
++  const header = new DataView(bytes.buffer, magic.length, 30);
++  header.setUint32(0, instance, true);
++  header.setBigUint64(4, operation, true);
++  header.setBigUint64(12, 1n, true);
++  header.setUint32(20, sequence, true);
++  header.setUint8(25, fault === undefined ? 0 : 11);
++  header.setUint32(26, body.length, true);
++  bytes.set(body, magic.length + 30);
++  return { tag: "send-message", val: { target: { tag: "shell", val: instance }, payload: bytes } };
++}
++
++async function play(row: Case) {
++  const actorId = `gap:${row.name}#${holder}`;
++  const steps = row.steps ?? 6;
++  const loan = { operationId: "0".repeat(15) + "1", generation: "0".repeat(15) + "7", instanceId: holder, declaration, extent: 0 };
++  const log: string[] = [];
++  const started: { id: string; step: number; at: number; unacknowledged: number; live: boolean }[] = [];
++  const outcomes = new Map<string, string>();
++  const unacknowledged = new Set<number>();
++  const abort = new AbortController();
++  const pending: Promise<unknown>[] = [];
++  const bySeq = new Map<number, Call>();
++  let owned: { call: Call; cursor: unknown } | undefined;
++  let queued: { phase: string; pageIndex?: number } | undefined;
++  let seq = 0n, extent = 0, step = 0, completing = false, decided = false, terminal = false, lateFaultOwed = false, captures = 0, nextSeq = 100;
++
++  const ack = (phase: string, pageIndex: number | undefined, result: string) => ({ tag: "natural-source-ack", val: { loan, owner: BigInt(holder), seq, kind: transfer.kind, extent, phase, pageIndex, result } });
++  const start = (id: string) => {
++    log.push(`call:${id}`);
++    const call = row.calls.find((candidate) => candidate.id === id)!;
++    started.push({ id, step, at: call.at, unacknowledged: unacknowledged.size, live: !terminal });
++    if (row.lateFault === id) lateFaultOwed = true;
++  };
++
++  const turn = (capture: number) => async (events: readonly { kind: string; payload: any }[], _budget: unknown, page?: { cursor: any; bytes: Uint8Array }) => {
++    const imports = capture === 1;
++    const effects: unknown[] = [];
++    let commandIngress: unknown = { tag: "idle" };
++    for (const event of events) {
++      const bytes = event.kind === "message" ? Uint8Array.from(event.payload.payload) : undefined;
++      if (bytes && TYPED_OPERATION_ACK_MAGIC.every((byte, index) => bytes[index] === byte)) unacknowledged.delete(new DataView(bytes.buffer, TYPED_OPERATION_ACK_MAGIC.length).getUint32(20, true));
++    }
++    const control = events.find((event) => event.kind.startsWith("natural-source"));
++    const surface = events.find((event) => event.kind === "surface-visible");
++    if (page && page.cursor.kind === transfer.kind) {
++      seq = page.cursor.seq;
++      queued = { phase: "page", pageIndex: page.cursor.pageIndex };
++      commandIngress = ack("page", page.cursor.pageIndex, "pending");
++    } else if (page) {
++      const command = decodeAppCommand(page.bytes) as { Command: { seq: number } };
++      const call = bySeq.get(command.Command.seq)!;
++      start(call.id);
++      owned = { call, cursor: page.cursor };
++      commandIngress = { tag: "page-accepted", val: page.cursor };
++    } else if (control) {
++      seq = control.payload.seq;
++      extent = control.payload.extent;
++      loan.extent = extent;
++      const phase = control.payload.control ?? "prepare";
++      if (phase === "complete") {
++        completing = true;
++        unacknowledged.add(0);
++        effects.push(operationPage(holder, 1n, 0));
++        commandIngress = ack(phase, undefined, "pending");
++      } else commandIngress = ack(phase, undefined, phase === "cancel" ? "stale" : "accepted");
++    } else if (surface) {
++      start(surface.payload.call);
++    } else if (queued) {
++      commandIngress = ack(queued.phase, queued.pageIndex, "accepted");
++      queued = undefined;
++    } else {
++      if (completing && imports && !terminal) {
++        step += 1;
++        log.push("step");
++        if (step < steps && (row.chatty || events.length === 0)) { unacknowledged.add(step); effects.push(operationPage(holder, 1n, step)); }
++        if (lateFaultOwed) { lateFaultOwed = false; effects.push(operationPage(5, 9n, 0, "gap operation refused")); }
++        if (step === row.cancelImportAt) abort.abort();
++        for (const call of row.calls) if (call.at === step) issue(call);
++      }
++      const published_ = completing && step >= steps && !terminal && !(row.publishOnForeign && imports);
++      if (published_ && row.importFault !== undefined && !decided) {
++        decided = true;
++        effects.push(operationPage(holder, 1n, steps, row.importFault));
++      } else if (published_) {
++        terminal = true;
++        commandIngress = ack("complete", undefined, row.importFault === undefined ? "accepted" : "refused");
++      } else if (owned) {
++        const { call, cursor } = owned;
++        owned = undefined;
++        commandIngress = call.fails
++          ? { tag: "fault", val: { cursor, fault: { tag: "fault", val: encodePackValue({ code: "call.refused", message: `refused ${call.id}` }) } } }
++          : { tag: "command-complete", val: cursor };
++      } else if (!imports && !row.calls.some((call) => log.at(-1) === `call:${call.id}`)) log.push("drain");
++    }
++    const busy = completing && !terminal && !abort.signal.aborted;
++    return { uiPatches: [], effects, nextWake: null, status: { tag: busy ? "more-work" : "idle" }, commandIngress };
++  };
++
++  const shardClient = { captureActorActivation: () => { const capture = ++captures; return { actorId, activationGeneration: 1, assertActive: () => {}, turn: turn(capture) }; }, takeTerminalActorFailure: () => false };
++  const pump = createTurnPump(
++    { pluginId: "gap", manifest: schedule.manifest, appIdByInstance: new Map([4, 5, 6].map((instance) => [instance, "editor"])), shardClient, state: { eventSeq: 8 }, closingInstances: new Set(), actorIdByInstance: new Map([4, 5, 6].map((instance) => [instance, actorId])), documentBindings: new Map(),
++      turnOutcomes: { push: (outcome: { instanceId: number; frames?: Uint8Array[]; error?: Error }) => {
++        if (outcome.error) { const call = row.calls.find((candidate) => outcome.error!.message.includes(`refused ${candidate.id}`)); outcomes.set(call?.id ?? `instance:${outcome.instanceId}`, outcome.error.message); return; }
++        for (const frame of outcome.frames ?? []) { const done = (decodeAppFrame(frame) as { Done?: { in_reply_to: number } }).Done; if (done) outcomes.set(bySeq.get(done.in_reply_to)!.id, "done"); }
++      } }, unsolicitedHostEffects: { publish: () => {} } } as never,
++    { requireActorId: () => actorId, submitTurn: (actor: string, events: never[], options?: { lane?: "Interactive"; commandPage?: never; activation?: never }) => submitPluginTurn(actor, events, options?.lane ?? "Interactive", undefined, options?.commandPage, options?.activation) } as never,
++    { acceptUiPatches: async () => ({ acknowledgements: [], turns: [] }) } as never,
++    { commitReservedToolSpawnsWhileSerialized: async () => {}, routeHostEffects: () => [], flushReservedJobDrives: async () => {} } as never,
++  );
++
++  const issue = (call: Call): void => {
++    if (call.kind === "refresh") {
++      const activation = shardClient.captureActorActivation();
++      const signal = new AbortController();
++      const run = (serializeUiRefreshForActor as (actor: string, run: () => Promise<void>, instanceId: number) => Promise<void>)(actorId, async () => {
++        signal.signal.throwIfAborted();
++        await submitPluginTurn(actorId, [{ kind: "surface-visible", payload: { call: call.id } }] as never, "UserVisible", undefined, undefined, activation as never);
++        if (call.fails) throw new Error(`refused ${call.id}`);
++      }, call.instance);
++      if (call.cancelled) signal.abort();
++      pending.push(run.then(() => outcomes.set(call.id, "done"), (error: Error) => outcomes.set(call.id, error.message)));
++      return;
++    }
++    const sequence = nextSeq++;
++    bySeq.set(sequence, call);
++    const command = encodeAppCommand({ Command: { seq: sequence, command: Array.from(encodePackValue({ address: { actionId: call.verb, instanceId: call.instance } })), view_state: [] } });
++    pending.push(pump.runQueuedTurn(call.instance, [command], call.order === undefined ? undefined : { order: call.order } as never));
++  };
++
++  const faults: string[] = [];
++  const observers = new OperationDiagnosticObservers<any>(4);
++  observers.subscribe((error: Error) => faults.push(error.message));
++  operationFaultFanouts.set(5, observers);
++  let pages = 0;
++  const source = new Blob([new Uint8Array(100)]);
++  if (row.drainer !== undefined) pending.push(Promise.resolve().then(async () => { while (step < 1) await new Promise((resolve) => setTimeout(resolve, 0)); await pump.drainTypedOperations(row.drainer!); }));
++  const imported = pump.openNaturalSource(holder, declaration, source, abort.signal, (completed) => {
++    if (!row.queuedBehindImport || completed !== 0 || pages++ > 0) return;
++    pending.push(serializeCommandIngressForActor(actorId, async () => { await new Promise((resolve) => setTimeout(resolve, 5)); for (const call of row.calls) if (call.at === 0) issue(call); }));
++  }).then(() => "done", (error: Error) => error.name === "AbortError" ? "cancelled" : error.message);
++  const result = await imported;
++  const reached = step;
++  for (const call of row.calls) if (call.at > reached) issue(call);
++  while (pending.length > 0) await pending.shift();
++  operationFaultFanouts.delete(5);
++  return { result, during: started.filter((call) => call.live).map((call) => call.id), after: started.filter((call) => !call.live).map((call) => call.id), started, outcomes, log, faults, steps };
++}
++
++for (const row of schedule.cases as readonly Case[]) test(row.name, async () => {
++  const run = await play(row);
++  expect(run.during).toEqual([...row.during]);
++  expect(run.after).toEqual([...row.after ?? []]);
++  if (row.importFault !== undefined) expect(run.result).toContain(row.importFault);
++  else expect(run.result).toBe(row.cancelImportAt === undefined ? "done" : "cancelled");
++  for (const call of row.calls) {
++    const outcome = run.outcomes.get(call.id);
++    if (row.failed?.includes(call.id)) expect(outcome).toContain(call.cancelled ? "abort" : `refused ${call.id}`);
++    else expect({ id: call.id, outcome }).toEqual({ id: call.id, outcome: "done" });
++  }
++  expect([...run.outcomes.keys()].filter((key) => key.startsWith("instance:"))).toEqual([]);
++  if (row.lateFault !== undefined) expect(run.faults).toEqual(["gap operation refused"]);
++  const inGap = run.started.filter((call) => call.live);
++  if (!row.chatty) expect(inGap.filter((call) => call.unacknowledged > 0)).toEqual([]);
++  inGap.forEach((call, index) => {
++    if (index > 0 && row.cancelImportAt === undefined) expect(run.log.slice(run.log.indexOf(`call:${inGap[index - 1]!.id}`), run.log.indexOf(`call:${call.id}`))).toContain("step");
++    expect(call.step - call.at).toBeLessThanOrEqual((index + 1) * (row.chatty ? 5 : 2));
++  });
++  if (row.drainer !== undefined) expect(run.log).toContain("drain");
++}, 10_000);
++
++test("gap work does not count against the import's stall deadline", async () => {
++  let clock = 0, gaps = 0, turns = 0;
++  const loan = { operationId: "0".repeat(15) + "1", generation: "0".repeat(15) + "7", instanceId: 4, declaration, extent: 1 };
++  const reply = (phase: string, result: string, pageIndex?: number) => ({ ingress: { tag: "natural-source-ack", val: { loan, owner: 4n, seq: 9n, kind: transfer.kind, extent: 1, phase, pageIndex, result } } });
++  let phase = "prepare", pageIndex: number | undefined;
++  const port: NaturalSourcePort = {
++    assertActive: () => {},
++    serialize: (run) => run(),
++    settle: async () => {},
++    now: () => clock,
++    yieldTurn: async () => { gaps += 1; clock += 2_000_000; },
++    turn: async (crossing) => {
++      if (crossing?.page) { phase = "page"; pageIndex = 0; return reply(phase, "pending", 0); }
++      if (crossing) { phase = (crossing.events[0]!.payload as { control?: string }).control ?? "prepare"; pageIndex = undefined; turns = 0; }
++      return reply(phase, ++turns < 3 && phase === "complete" ? "pending" : "accepted", pageIndex);
++    },
++  };
++  await streamNaturalSourceV1({ instanceId: 4, seq: 9n, declaration, source: new Blob([new Uint8Array(1)]), signal: new AbortController().signal, progress: () => {} }, port);
++  expect(gaps).toBeGreaterThan(0);
++});

@@ -37,7 +37,7 @@ fn published_keys(shell: &ShellState, tab_id: &str, node: &UiNode) -> Vec<String
 fn both_display_leaves_are_shell_owned_and_publish_a_body() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = display_shell();
-    let leaves = shell.docs.shell_owned_panel_leaves(&shell.chrome, &shell.plugins, &shell.prefs);
+    let leaves = shell.docs.shell_owned_panel_leaves(shell.windows.active_window_id.as_deref(), &shell.chrome, &shell.plugins, &shell.prefs);
     for tab_id in [FRAMEWORK_DISPLAY_WINDOWS_TAB_ID, FRAMEWORK_DISPLAY_LAYOUT_TAB_ID] {
         assert!(leaves.contains(&tab_id.to_string()), "🖥️ '{tab_id}' must be a shell-owned leaf");
         let published = SessionCtx::of(&mut shell).publish_shell_panel_document(tab_id).expect("the Display leaf publishes");
@@ -330,7 +330,8 @@ fn a_tool_leaf_publishes_its_own_measures_under_their_own_ids() {
     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
     let mut shell = display_shell();
     let tab_id = format!("{FRAMEWORK_TOOL_PANEL_TAB_PREFIX}fill");
-    let keys = published_keys(&shell, &tab_id, &shell.windows.build_tool_panel_ui("fill", &shell.prefs, &shell.docs));
+    let session = shell.docs.session.as_ref().expect("display fixture session").clone();
+    let keys = published_keys(&shell, &tab_id, &shell.windows.build_tool_panel_ui("fill", &shell.prefs, Some(&session)));
     assert!(keys.iter().any(|key| key.ends_with("tool.fill.options")), "🛠️ the headerless options section is React's own `tool.<id>.options`");
     assert_eq!(keys.iter().filter(|key| key.contains("/tool.fill.")).count(), 2, "🛠️ the stable panel root and empty options section are the only tool-owned records without measures");
 
@@ -344,7 +345,17 @@ fn a_tool_leaf_publishes_its_own_measures_under_their_own_ids() {
             on_change: ActionDescriptor { controller_id: "test".into(), action: "setFillMaterial".into(), args: None },
         }],
     );
-    let node = shell.windows.build_tool_panel_ui("fill", &shell.prefs, &shell.docs);
+    shell.windows.tool_measures_owner = Some((session.plugin_id.clone(), session.instance_id));
+    shell.windows.tool_measures_window_id = shell.windows.active_window_id.clone();
+    let node = shell.windows.build_tool_panel_ui("fill", &shell.prefs, Some(&session));
+    shell.windows.active_window_id = Some("sibling".into());
+    let sibling_node = shell.windows.build_tool_panel_ui("fill", &shell.prefs, Some(&session));
+    assert!(!published_keys(&shell, &tab_id, &sibling_node).iter().any(|key| key.ends_with("fill.material")));
+    shell.windows.active_window_id = shell.windows.tool_measures_window_id.clone();
+    let mut other = session;
+    other.instance_id += 1;
+    let other_node = shell.windows.build_tool_panel_ui("fill", &shell.prefs, Some(&other));
+    assert!(!published_keys(&shell, &tab_id, &other_node).iter().any(|key| key.ends_with("fill.material")));
     let keys = published_keys(&shell, &tab_id, &node);
     assert_eq!(keys.iter().filter(|key| key.ends_with("fill.material")).count(), 2, "🛠️ the measure publishes its row AND its control, both under the measure's own id, got {keys:?}");
     let records = panel_ui_records(&tab_id, &node).expect("the tool body projects");

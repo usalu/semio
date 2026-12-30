@@ -1,0 +1,270 @@
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
+import { mcpServerEntries } from "@semio-tech/framework-os-mcp";
+import { mcpJsonArrayV1, mcpJsonPathV1 } from "@semio-tech/framework-os-mcp/stdio/session/data";
+import { withDelegatedMcpClientSessionV1, withMcpDelegationCleanupV1 } from "@semio-tech/framework-os-mcp/stdio/session/published";
+import { createIssuedResourceControlV1, receiveScriptProcessInvocation, withRequestedIssuedResourceControlV1, type ScriptInvocation } from "@semio-tech/process/routing";
+import { createSpaceCommandV1 } from "@semio-tech/framework/directory/spaces";
+import { directoryCommandRequestJson, sealDirectoryCommandRequestV1 } from "@semio-tech/framework/directory/io/text";
+import { sealSpaceArtifactCreateV1 } from "@semio-tech/framework-os/modules/directory/schema/space-artifact-creation-v1";
+import { decodeServerFrame, encodeClientFrame } from "@semio-tech/framework-replication";
+
+const {
+  withPublishedLocalHubHostV1, startLocalHub, freeLoopbackPort, waitForReadiness, finishLocalHub,
+} = await import("../../../../../../../🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts");
+const { issueLocalCredential } = await import("../../../../../../../🌎️hub/🚀️local-bootstrap/🔐️credential-issuance/🟦️.ts");
+const { trustedBootstrapSelectPackages } = await import("../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🧭️bootstrap-selection/🟦️.ts");
+const { withMaterializedTrustedCatalogBundleV1 } = await import("../../../../../../../🌎️hub/🏗️bootstrap/🧾️provenance/🚚️bootstrap-publication/🧱️materialized-bundle/🟦️.ts");
+
+const kindId = "s.acoustic.room";
+const surfaceId = "s.acoustic.room@1/*#editor";
+const documentSchema = "acoustic.room";
+const editorActions = [
+  { id: "setTemperature", query: "temperature", input: { temperature: 30 } },
+  { id: "setAirAbsorption", query: "air absorption", input: { relativeHumidity: 80, airAbsorption: true } },
+  { id: "setDimensions", query: "dimensions", input: { width: 9, depth: 7, height: 3 } },
+  { id: "setAbsorption", query: "absorption", input: { boundary: "left", hz125: 0.15, hz250: 0.25, hz500: 0.35, hz1000: 0.45, hz2000: 0.55, hz4000: 0.65 } },
+  { id: "moveSource", query: "move source", input: { id: "source-1", x: 3, y: 4, z: 1.5 } },
+  { id: "moveReceiver", query: "move listener", input: { id: "receiver-1", x: 7, y: 5, z: 1.5 } },
+  { id: "setSourcePower", query: "source power", input: { id: "source-1", power: 2 } },
+  { id: "setSourceDirectivity", query: "source directivity", input: { id: "source-1", heading: 90, directivity: "cardioid" } },
+  { id: "setReceiverHeading", query: "listener heading", input: { id: "receiver-1", heading: 90 } },
+  { id: "addSource", query: "add source", input: { id: "probe-source", x: 2, y: 3, z: 1.5, power: 1.5 } },
+  { id: "addReceiver", query: "add listener", input: { id: "probe-listener", x: 5, y: 3, z: 1.2, heading: -45 } },
+  { id: "removeSource", query: "remove source", input: { id: "probe-source" } },
+  { id: "removeReceiver", query: "remove listener", input: { id: "probe-listener" } },
+] as const;
+
+const authorProfile = {
+  profileId: "developer",
+  subject: "local-acoustic-room-creation",
+  displayName: "Acoustic acceptance author",
+  allowedClientClasses: ["react-relay"] as const,
+};
+
+const peerProfile = {
+  profileId: "user-2",
+  subject: "local-acoustic-room-peer",
+  displayName: "Acoustic acceptance collaborator",
+  allowedClientClasses: ["react-relay"] as const,
+};
+
+function mcpScopes() {
+  const entry = mcpServerEntries(fileURLToPath(new URL("../../../../../../../", import.meta.url))).semio;
+  const args = entry?.args ?? [];
+  const index = args.indexOf("--scopes");
+  return index < 0 ? "workspace.read,artifact.write" : String(args[index + 1]);
+}
+
+function waitFor<T>(socket: WebSocket, event: string, callback: (event: Event) => T | undefined, signal: AbortSignal): Promise<T> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      socket.removeEventListener(event, receive);
+      socket.removeEventListener("close", closed);
+      socket.removeEventListener("error", closed);
+      signal.removeEventListener("abort", aborted);
+    };
+    const closed = () => {
+      cleanup();
+      reject(new Error("Acoustic document socket closed before " + event));
+    };
+    const aborted = () => {
+      cleanup();
+      reject(signal.reason);
+    };
+    const receive = (message: Event) => {
+      try {
+        const value = callback(message);
+        if (value === undefined) return;
+        cleanup();
+        resolve(value);
+      } catch (error) {
+        cleanup();
+        reject(error);
+      }
+    };
+    socket.addEventListener(event, receive);
+    socket.addEventListener("close", closed);
+    socket.addEventListener("error", closed);
+    signal.addEventListener("abort", aborted, { once: true });
+  });
+}
+
+/** 🔊️ Checks trusted publication, native default-room genesis and open grants for two authors in an owned local Hub. */
+export async function verifyAcousticHubCreation(original: ScriptInvocation) {
+  const request = createIssuedResourceControlV1(original, "acoustic:hub-creation", 240_000);
+  return withPublishedLocalHubHostV1(original, request, (host, context) =>
+    withMaterializedTrustedCatalogBundleV1(host, context.control, trustedBootstrapSelectPackages("acoustic"), async (_receipt, phaseControl) => {
+      const port = await freeLoopbackPort();
+      const origin = "http://127.0.0.1:" + port;
+      const start = () => startLocalHub(host, [authorProfile, peerProfile], { port, capture: true });
+      let run: Awaited<ReturnType<typeof start>> | undefined = await start();
+      const sockets: WebSocket[] = [];
+      try {
+        await waitForReadiness(run, false, 30_000);
+        const authorToken = (await issueLocalCredential(run, authorProfile.profileId, "react-relay", 2)).capability;
+        const peerToken = (await issueLocalCredential(run, peerProfile.profileId, "react-relay", 3)).capability;
+        assert.ok(authorToken);
+        assert.ok(peerToken);
+        const hubFor = (token: string) => (method: string, path: string, body?: unknown, encode = JSON.stringify) =>
+          withRequestedIssuedResourceControlV1(phaseControl, 30_000, async ({ signal }) => {
+            const response = await fetch(origin + path, {
+              method,
+              headers: { authorization: "Bearer " + token, origin, ...(body === undefined ? {} : { "content-type": "application/json" }) },
+              ...(body === undefined ? {} : { body: encode(body) }),
+              signal,
+            });
+            assert.ok(response.ok, method + " " + path + " returned " + response.status);
+            const text = await response.text();
+            return text ? JSON.parse(text) : null;
+          });
+
+        const hub = hubFor(authorToken);
+        const peerHub = hubFor(peerToken);
+        const [author, peer] = await Promise.all([hub("GET", "/auth/sessions/me"), peerHub("GET", "/auth/sessions/me")]);
+        assert.ok(author.userId && peer.userId && peer.email);
+        assert.notEqual(author.userId, peer.userId, "The probe uses two distinct users.");
+
+        const name = "Acoustic acceptance " + crypto.randomUUID();
+        const spaceCommand = sealDirectoryCommandRequestV1(crypto.randomUUID().replaceAll("-", ""), createSpaceCommandV1(name, "atelier", "private"));
+        await hub("POST", "/directory/commands", spaceCommand, (body) => directoryCommandRequestJson(body as typeof spaceCommand));
+        const spaces = await hub("GET", "/directory/spaces");
+        const spaceId = spaces.find((entry: { space?: { name?: string } }) => entry.space?.name === name)?.space?.id;
+        assert.ok(spaceId, "The local author’s space was created.");
+
+        const addPeer = sealDirectoryCommandRequestV1(crypto.randomUUID().replaceAll("-", ""), { kind: "upsert-member", spaceId, email: peer.email, role: "author" });
+        await hub("POST", "/directory/commands", addPeer, (body) => directoryCommandRequestJson(body as typeof addPeer));
+        const peerSpaces = await peerHub("GET", "/directory/spaces");
+        assert.ok(peerSpaces.some((entry: { space?: { id?: string }; access?: string }) => entry.space?.id === spaceId && entry.access === "author"), "The collaborator has author access to the private room space.");
+
+        const path = "/spaces/" + encodeURIComponent(spaceId) + "/artifact-creations";
+        const catalog = await hub("GET", path);
+        assert.ok(catalog.kinds.find((row: { kindId: string }) => row.kindId === kindId), "The trusted catalog admits the Acoustic editor.");
+        const requestId = crypto.randomUUID().replaceAll("-", "");
+        let creation = await hub("POST", path, sealSpaceArtifactCreateV1({ requestId, expectedCatalogGenerationId: catalog.catalogGenerationId, kindId, name }));
+        const deadline = Date.now() + 30_000;
+        while (["accepted", "preparing"].includes(creation.phase) && Date.now() < deadline) {
+          await delay(200, undefined, { signal: phaseControl.signal });
+          creation = await hub("GET", path + "/" + requestId);
+        }
+        assert.equal(creation.phase, "ready", "The Hub created and persisted the default Acoustic room.");
+        const documentId = creation.ready?.artifactId;
+        assert.ok(documentId);
+
+        async function openSurface(token: string) {
+          const hub = hubFor(token);
+          const documentPath = "/spaces/" + encodeURIComponent(spaceId) + "/documents/" + encodeURIComponent(documentId);
+          const plan = await hub("POST", documentPath + "/open-plan", {
+            schema: "semio.hub.document-open-intent/v1", version: 1, scope: { spaceId, documentId }, requestedSurfaceId: surfaceId, clientInstanceId: crypto.randomUUID(),
+          });
+          assert.equal(plan.surface?.surfaceId, surfaceId);
+          assert.equal(plan.artifact?.schema, documentSchema);
+          assert.match(plan.artifact?.packSchemaHash, /^[a-f0-9]{64}$/i);
+          await hub("POST", documentPath + "/socket-grants", {
+            schema: "semio.hub.document-plan-socket-grant-intent/v1", version: 1, planReceipt: plan.receipt,
+          });
+          const scope = encodeURIComponent(spaceId + "/" + documentId);
+          const socket = new WebSocket(origin.replace(/^http/, "ws") + "/scopes/" + scope + "/document/ws?surface=" + encodeURIComponent(surfaceId), ["semio.session.v1", token]);
+          sockets.push(socket);
+          socket.binaryType = "arraybuffer";
+          const signal = AbortSignal.any([phaseControl.signal, AbortSignal.timeout(15_000)]);
+          if (socket.readyState === WebSocket.CONNECTING) await waitFor(socket, "open", () => true, signal);
+          assert.equal(socket.readyState, WebSocket.OPEN);
+          const frames: ReturnType<typeof decodeServerFrame>["frame"][] = [];
+          const session = waitFor(socket, "message", (event) => {
+            if (!(event instanceof MessageEvent) || !(event.data instanceof ArrayBuffer)) return undefined;
+            const frame = decodeServerFrame(new Uint8Array(event.data)).frame;
+            frames.push(frame);
+            return "Session" in frame ? frame.Session : undefined;
+          }, signal);
+          const hash = plan.artifact.packSchemaHash.match(/../g).map((part: string) => Number.parseInt(part, 16));
+          socket.send(encodeClientFrame({
+            SocketHelloV1: { wire_version: 1, protocol_version: 1, schema: documentSchema, pack_schema_hash: hash, resume_token: null, frontier: null },
+          }, "command"));
+          assert.ok(await session, "The Hub accepted the editor socket and codec fingerprint.");
+          const catchUp = new Set(frames.filter((frame) => "Commands" in frame).flatMap((frame) => frame.Commands.envelopes.map((entry) => entry.mutation_id)));
+          return { socket, catchUp };
+        }
+
+        const documentPath = "/spaces/" + encodeURIComponent(spaceId) + "/documents/" + encodeURIComponent(documentId);
+        const authorSocket = await openSurface(authorToken);
+        const peerSocket = await openSurface(peerToken);
+        const head = await hub("GET", documentPath);
+        assert.ok(Number.isSafeInteger(head?.head_seq), "The document has a replication head.");
+        const committed = new Set<string>();
+        let nextHead = head.head_seq;
+        for (const [actionIndex, { id, query, input }] of editorActions.entries()) {
+          const writer = actionIndex % 2 === 1 ? hub : peerHub;
+          const delegated = await writer("POST", "/auth/agent-delegations", {
+            schema: "semio.hub.auth.agent-delegation-create/v1",
+            spaceId,
+            agentLabel: "Acoustic acceptance " + query,
+            audience: "edit",
+            ttlSecs: 900,
+          });
+          assert.ok(delegated.token && delegated.delegationId);
+          const expected = nextHead;
+          const signal = AbortSignal.any([phaseControl.signal, AbortSignal.timeout(90_000)]);
+          const relayed = (socket: WebSocket) => waitFor(socket, "message", (event) => {
+            if (!(event instanceof MessageEvent) || !(event.data instanceof ArrayBuffer)) return undefined;
+            const frame = decodeServerFrame(new Uint8Array(event.data)).frame;
+            return "Commands" in frame && frame.Commands.envelopes.length ? frame.Commands.envelopes.map((entry) => entry.mutation_id) : undefined;
+          }, signal);
+          const invoke = () =>
+            withMcpDelegationCleanupV1(
+              () => withDelegatedMcpClientSessionV1(original, phaseControl, { hubOrigin: origin, spaceId, token: delegated.token, scopes: mcpScopes() }, async (client) => {
+                await client.request("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "semio-acoustic-hub-creation", version: "1" } });
+                await client.notify("notifications/initialized", {});
+                const opened = await client.call("artifact_open", { artifactId: documentId });
+                assert.notEqual(opened.isError, true, "The author opened the document through MCP.");
+                const capabilities = await client.call("capabilities_search", { query, kind: ["mutation"] });
+                const capabilityId = mcpJsonArrayV1(mcpJsonPathV1(capabilities.structuredContent, ["results"]))
+                  .map((entry) => String(mcpJsonPathV1(entry, ["capabilityId"]) ?? mcpJsonPathV1(entry, ["id"]) ?? ""))
+                  .find((candidate) => candidate.endsWith(id));
+                assert.ok(capabilityId, "The trusted editor exposes " + id);
+                const prepared = await client.call("action_prepare", { capabilityId, input });
+                const handle = mcpJsonPathV1(prepared.structuredContent, ["preparedHandle"]);
+                assert.equal(typeof handle, "string", "The author prepared " + id);
+                assert.equal(mcpJsonPathV1(prepared.structuredContent, ["expectedRevision", "cursor"]), expected);
+                const result = await client.call("action_invoke", { preparedActionHandle: handle });
+                assert.equal(mcpJsonPathV1(result.structuredContent, ["status"]), "SUCCEEDED", id);
+              }),
+              async () => { await writer("POST", "/auth/agent-delegations/" + encodeURIComponent(delegated.delegationId) + "/revoke"); },
+            );
+          const [authorIds, peerIds] = await Promise.all([relayed(authorSocket.socket), relayed(peerSocket.socket), invoke()]);
+          assert.equal(authorIds.length, 1, id + " produces one room edit.");
+          assert.deepEqual(authorIds, peerIds, "Both authors received " + id);
+          const [mutationId] = authorIds;
+          assert.ok(mutationId && !committed.has(mutationId), "Each action produces a distinct edit.");
+          committed.add(mutationId);
+          nextHead = (await hub("GET", documentPath)).head_seq;
+          while (nextHead < expected + 1 && !signal.aborted) {
+            await delay(200, undefined, { signal });
+            nextHead = (await hub("GET", documentPath)).head_seq;
+          }
+          assert.equal(nextHead, expected + 1);
+        }
+        const rejoined = await openSurface(peerToken);
+        assert.ok([...committed].every((id) => rejoined.catchUp.has(id)), "A reconnect recovered the accepted edits.");
+        for (const socket of sockets.splice(0)) socket.close();
+        await finishLocalHub(run);
+        run = undefined;
+        run = await start();
+        await waitForReadiness(run, false, 30_000);
+        const resumedToken = (await issueLocalCredential(run, peerProfile.profileId, "react-relay", 2)).capability;
+        assert.ok(resumedToken);
+        assert.equal((await hubFor(resumedToken)("GET", documentPath)).head_seq, nextHead);
+        const resumed = await openSurface(resumedToken);
+        assert.ok([...committed].every((id) => resumed.catchUp.has(id)), "An author recovered the accepted edits after Hub restart.");
+        console.log("Verified Acoustic room genesis, two editor sessions, room edits, relay, and catch-up after restart.");
+      } finally {
+        for (const socket of sockets) socket.close();
+        if (run) await finishLocalHub(run);
+      }
+    }),
+  );
+}
+
+if (import.meta.main) await receiveScriptProcessInvocation(process.env, verifyAcousticHubCreation);

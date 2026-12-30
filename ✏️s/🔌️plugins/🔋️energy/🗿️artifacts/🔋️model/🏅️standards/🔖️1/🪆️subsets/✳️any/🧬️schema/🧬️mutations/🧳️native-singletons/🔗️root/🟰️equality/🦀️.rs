@@ -3,7 +3,7 @@ use super::*;
 use semio_framework_value::RetainedAllocationEffect;
 use crate::retained::native_child;
 use protocol::retained_mutation_demand_fits;
-pub(super) struct RootLinkEquality{field:u8,text:RetainedSliceEquality,result:Option<bool>}
+pub(crate) struct RootLinkEquality{field:u8,text:RetainedSliceEquality,result:Option<bool>}
 impl RootLinkEquality{
  pub fn new()->Self{Self{field:0,text:RetainedSliceEquality::new(),result:None}}
  pub fn result(&self)->Option<bool>{self.result}

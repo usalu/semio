@@ -10,5 +10,7 @@
     {"name": "mouse-without-pressure-thins-with-speed", "pressure": null, "thinning": 0.5, "width": 6},
     {"name": "mouse-with-speed-thinning-off-draws-the-full-size", "pressure": null, "thinning": 0, "width": 12}
   ],
+  "stationary": {"pressures": [0.2, 0.8, 0.1], "width": 9.96},
+  "short": {"points": [[0, 0], [0.1, 0]], "pressures": [0.2, 1], "endWidth": 12},
   "eraser": {"size": 20, "pressures": [null, 0.1, 1]}
 }

@@ -397,6 +397,15 @@ impl PrecomputeBuilder {
             self.cursor += 1;
             return;
         };
+        if fenestration.overhang_depth_m == 0.0 && fenestration.fin_depth_m == 0.0 {
+            if self.projection_cursor >= 2 {
+                self.projection_cursor = 0;
+                self.cursor += 1;
+            } else {
+                self.projection_cursor += 1;
+            }
+            return;
+        }
         let (p0, p1, p3) = (window.polygon[0], window.polygon[1], window.polygon[3]);
         let normal = window.normal;
         let along = |point: [f64; 3], direction: [f64; 3], distance: f64| [point[0] + direction[0] * distance, point[1] + direction[1] * distance, point[2] + direction[2] * distance];

@@ -5,6 +5,7 @@
   "minimumBytes": 5368709120,
   "maximumBytes": 161061273600,
   "cooldownMilliseconds": 3600000,
+  "squeezedUnusedMilliseconds": 43200000,
   "stampFile": "reclaim.stamp",
   "errorTailCharacters": 4096,
   "texts": {

@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "description": "EN: Folders of the state of a machine that may hold the only copy of somebody's work. No collector, whatever starts it and however short the disk is, removes or empties one, anything in one or a folder that holds one; they have no age and no budget. DE: Ordner im Zustand einer Maschine, die die einzige Kopie einer Arbeit enthalten können. Kein Sammler, gleich wer ihn startet und wie knapp der Platz ist, entfernt oder leert einen davon, etwas darin oder einen Ordner, der einen enthält; sie haben weder Alter noch Budget.",
+ "root": ".cache",
+ "places": ["f/lost", "f/recovery", "f/conflicts", "f/held-release", "f/quarantine"],
+ "writers": ["replica-lost"],
+ "texts": {
+  "removal": {
+   "en": "{path} may be the only copy of somebody's work: no collector removes it, a person decides",
+   "de": "{path} kann die einzige Kopie einer Arbeit sein: kein Sammler entfernt es, ein Mensch entscheidet"
+  },
+  "area": {
+   "en": "{id} names lost, recovered, conflicting, held or quarantined work: it is never collected and is no area; a person decides about it",
+   "de": "{id} bezeichnet verlorene, wiederhergestellte, widersprüchliche, zurückgehaltene oder unter Quarantäne gestellte Arbeit: sie wird nie gesammelt und ist kein Bereich; darüber entscheidet ein Mensch"
+  }
+ }
+}

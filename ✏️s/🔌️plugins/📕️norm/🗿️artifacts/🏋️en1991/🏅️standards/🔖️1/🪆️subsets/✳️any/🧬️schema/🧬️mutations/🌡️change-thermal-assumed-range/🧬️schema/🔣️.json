@@ -31,6 +31,7 @@
     },
     "newAssumedRange": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Assumed movement range of the bearings and joints",

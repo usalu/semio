@@ -1,13 +1,26 @@
 //! 🧮️ ISO 16757 projections of the handcrafted windows: pure functions of the catalogue snapshot that fix what each window lists; the windows only draw them and the language-agnostic fixture states the numbers.
 
+use semio_framework_value::{DslValue, ToValue};
+use semio_plugin::{InteractionTopology, TopologyNode};
 use semio_s_artifact_norm_iso16757_model::part_1::{Product, ProductVariant, PropertyKind};
+use semio_s_artifact_norm_iso16757_scene::words;
+use semio_s_plugin_norm_structural_scene::projection_kit::base_id;
 use semio_s_artifact_norm_iso16757_model::{CatalogueValue, Iso16757Snapshot, Names};
 use semio_ui_locale::Locale;
 
 /// 🌐️ The name of `names` in `locale`: the alternative of that language, else the preferred text.
 pub fn name_of(names: &Names, locale: Locale) -> String {
+    shown_name(names, locale).0.to_owned()
+}
+
+/// ✏️ The name [`name_of`] shows with its path below `names`, so a rename changes the text the reader sees.
+pub fn shown_name(names: &Names, locale: Locale) -> (&str, String) {
     let wanted = if locale == Locale::De { "de" } else { "en" };
-    std::iter::once(&names.preferred).chain(names.alternatives.iter()).find(|text| text.locale == wanted).map_or_else(|| names.preferred.text.clone(), |text| text.text.clone())
+    let preferred = (names.preferred.text.as_str(), "preferred.text".to_owned());
+    if names.preferred.locale == wanted {
+        return preferred;
+    }
+    names.alternatives.iter().position(|text| text.locale == wanted).map_or(preferred, |index| (names.alternatives[index].text.as_str(), format!("alternatives[{index}].text")))
 }
 
 /// 🔢️ A catalogue value as the sheet shows it: decimals in the notation of `locale`, quantities with their unit symbol.
@@ -76,8 +89,14 @@ pub struct Entry {
 
 const MAX_DEPTH: usize = 16;
 
-fn count(locale: Locale, number: usize, en: &str, de: &str) -> String {
-    format!("{number} {}", if locale == Locale::De { de } else { en })
+/// 🔢️ `number` with its noun in `locale`, `one` for exactly 1.
+pub fn counted(number: usize, one: words::Word, many: words::Word, locale: Locale) -> String {
+    in_language(words::counted(number, one, many), locale)
+}
+
+/// 🌐️ The text of `locale` out of an English and German pair.
+pub fn in_language((en, de): (String, String), locale: Locale) -> String {
+    if locale == Locale::De { de } else { en }
 }
 
 fn class_entries(document: &Iso16757Snapshot, class_id: &str, depth: usize, locale: Locale, seen: &mut Vec<String>, out: &mut Vec<Entry>) {
@@ -88,16 +107,16 @@ fn class_entries(document: &Iso16757Snapshot, class_id: &str, depth: usize, loca
     }
     seen.push(class.id.clone());
     let series: Vec<_> = catalogue.product_series.iter().filter(|series| series.class_id == class.id).collect();
-    let required = count(locale, class.required_property_ids.len(), "required properties", "Pflichtmerkmale");
-    out.push(Entry { kind: Kind::Class, id: class.id.clone(), depth, name: name_of(&class.names, locale), detail: format!("{required}, {}", count(locale, series.len(), "series", "Serien")) });
+    let required = counted(class.required_property_ids.len(), ("required property", "Pflichtmerkmal"), ("required properties", "Pflichtmerkmale"), locale);
+    out.push(Entry { kind: Kind::Class, id: class.id.clone(), depth, name: name_of(&class.names, locale), detail: format!("{required}, {}", counted(series.len(), ("series", "Serie"), ("series", "Serien"), locale)) });
     for child in catalogue.product_classes.iter().filter(|child| child.parent_id.as_deref() == Some(class.id.as_str())) {
         class_entries(document, &child.id, depth + 1, locale, seen, out);
     }
     for series in series {
         let products: Vec<_> = catalogue.products.iter().filter(|product| product.series_id == series.id).collect();
-        out.push(Entry { kind: Kind::Series, id: series.id.clone(), depth: depth + 1, name: name_of(&series.names, locale), detail: count(locale, products.len(), "products", "Produkte") });
+        out.push(Entry { kind: Kind::Series, id: series.id.clone(), depth: depth + 1, name: name_of(&series.names, locale), detail: counted(products.len(), ("product", "Produkt"), ("products", "Produkte"), locale) });
         for product in products {
-            out.push(Entry { kind: Kind::Product, id: product.id.clone(), depth: depth + 2, name: name_of(&product.names, locale), detail: count(locale, product.variants.len(), "variants", "Varianten") });
+            out.push(Entry { kind: Kind::Product, id: product.id.clone(), depth: depth + 2, name: name_of(&product.names, locale), detail: counted(product.variants.len(), ("variant", "Variante"), ("variants", "Varianten"), locale) });
         }
     }
 }
@@ -109,7 +128,7 @@ pub fn hierarchy(document: &Iso16757Snapshot, locale: Locale) -> Vec<Entry> {
     let mut seen = Vec::new();
     for group in &catalogue.product_groups {
         let roots: Vec<_> = catalogue.product_classes.iter().filter(|class| class.group_id == group.id && class.parent_id.is_none()).collect();
-        out.push(Entry { kind: Kind::Group, id: group.id.clone(), depth: 0, name: name_of(&group.names, locale), detail: count(locale, roots.len(), "root classes", "Wurzelklassen") });
+        out.push(Entry { kind: Kind::Group, id: group.id.clone(), depth: 0, name: name_of(&group.names, locale), detail: counted(roots.len(), ("root class", "Wurzelklasse"), ("root classes", "Wurzelklassen"), locale) });
         for class in roots {
             class_entries(document, &class.id, 1, locale, &mut seen, &mut out);
         }
@@ -120,18 +139,26 @@ pub fn hierarchy(document: &Iso16757Snapshot, locale: Locale) -> Vec<Entry> {
     out
 }
 
-/// 🎯️ What the selection points at: the product the sheet, preview and ports show, and the class the hierarchy marks.
+/// 🎯️ What the selection points at: the product the sheet shows, the class the hierarchy marks and the geometry object the preview, the ports and the downloads show.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Focus {
     pub product: Option<String>,
     pub class: Option<String>,
+    pub geometry: Option<String>,
+}
+
+/// 📦️ The first product drawn with the geometry object `id`: through one of its variants, else through its series.
+fn first_product_of_geometry(document: &Iso16757Snapshot, id: &str) -> Option<String> {
+    let catalogue = &document.catalogue;
+    catalogue.products.iter().find(|product| product.variants.iter().any(|variant| variant.geometry_id.as_deref() == Some(id))).map(|product| product.id.clone())
+        .or_else(|| catalogue.product_series.iter().filter(|series| series.geometry_id.as_deref() == Some(id)).find_map(|series| first_product_of_series(document, &series.id)))
 }
 
 fn first_product_of_series(document: &Iso16757Snapshot, series_id: &str) -> Option<String> {
     document.catalogue.products.iter().find(|product| product.series_id == series_id).map(|product| product.id.clone())
 }
 
-/// 🎯️ The focus of the selected entity ids: the first product, series, class or geometry object they name; with no usable selection the first product of the catalogue.
+/// 🎯️ The focus of the selected entity ids: the first product, series, class or geometry object they name, a part of a geometry object standing for the object; with no usable selection the first product of the catalogue.
 pub fn focus(document: &Iso16757Snapshot, selected: &[String]) -> Focus {
     let catalogue = &document.catalogue;
     let mut found = Focus::default();
@@ -140,10 +167,13 @@ pub fn focus(document: &Iso16757Snapshot, selected: &[String]) -> Focus {
             found.product = catalogue.products.iter().find(|product| product.id == *id).map(|product| product.id.clone())
                 .or_else(|| first_product_of_series(document, id))
                 .or_else(|| catalogue.product_classes.iter().find(|class| class.id == *id).and_then(|class| catalogue.product_series.iter().filter(|series| series.class_id == class.id).find_map(|series| first_product_of_series(document, &series.id))))
-                .or_else(|| catalogue.product_series.iter().find(|series| series.geometry_id.as_deref() == Some(id.as_str())).and_then(|series| first_product_of_series(document, &series.id)));
+                .or_else(|| first_product_of_geometry(document, base_id(id)));
         }
         if found.class.is_none() {
             found.class = catalogue.product_classes.iter().find(|class| class.id == *id).map(|class| class.id.clone());
+        }
+        if found.geometry.is_none() {
+            found.geometry = Some(base_id(id)).filter(|id| document.geometry.objects.contains_key(*id)).map(str::to_owned);
         }
     }
     if found.product.is_none() {
@@ -151,6 +181,9 @@ pub fn focus(document: &Iso16757Snapshot, selected: &[String]) -> Focus {
     }
     if found.class.is_none() {
         found.class = found.product.as_deref().and_then(|id| class_of(document, id));
+    }
+    if found.geometry.is_none() {
+        found.geometry = found.product.as_deref().and_then(|id| geometry_of(document, id));
     }
     found
 }
@@ -161,6 +194,7 @@ pub fn class_of(document: &Iso16757Snapshot, product_id: &str) -> Option<String>
     document.catalogue.product_series.iter().find(|series| series.id == product.series_id).map(|series| series.class_id.clone())
 }
 
+const TYPE5_VARIANTS: &str = "type5-variants";
 const TYPE5_VARIANT_COLLECTION: &str = "type5-variants.";
 
 /// 🗂️ The interaction collection for one product's Type 5 variant targets.
@@ -183,14 +217,65 @@ pub fn picked_type5_variant<'a>(document: &'a Iso16757Snapshot, picked: &[String
     })
 }
 
-/// 🎛️ Keeps the selected variant's product in focus in the sheet, geometry and ports views.
+/// 🎛️ Keeps the selected variant's product in focus in the sheet and its geometry object in the geometry and ports views.
 pub fn focus_from_picks(document: &Iso16757Snapshot, picked: &[String]) -> Focus {
-    if let Some((product, _)) = picked_type5_variant(document, picked) {
-        return Focus { class: class_of(document, &product.id), product: Some(product.id.clone()) };
+    if let Some((product, variant)) = picked_type5_variant(document, picked) {
+        let geometry = variant.geometry_id.clone().filter(|id| document.geometry.objects.contains_key(id.as_str())).or_else(|| geometry_of(document, &product.id));
+        return Focus { class: class_of(document, &product.id), product: Some(product.id.clone()), geometry };
     }
     focus(document, &semio_s_plugin_norm_app_surface::handcrafted_panels::picked_ids(picked))
 }
 //#endregion 🔖️Hierarchy
+
+//#region 🔖️Rows
+/// 🌳️ The outline tree of a catalogue: the catalogue lists lifted to the top level beside the geometry objects (the object map flattened to rows) and the dictionary lists, so every registry collection is a top-level list of rows with an `id`.
+pub fn tree_of(document: &Iso16757Snapshot) -> DslValue {
+    let tree = document.to_value();
+    let lifted = |path: &[&str]| path.iter().try_fold(&tree, |value, key| value.get(key)).cloned().unwrap_or(DslValue::Array(Vec::new()));
+    let objects = match lifted(&["geometry", "objects"]) {
+        DslValue::Object(entries) => DslValue::Array(entries.into_iter().map(|(_, row)| row).collect()),
+        other => other,
+    };
+    DslValue::object([
+        ("productGroups".to_string(), lifted(&["catalogue", "productGroups"])),
+        ("productClasses".to_string(), lifted(&["catalogue", "productClasses"])),
+        ("productSeries".to_string(), lifted(&["catalogue", "productSeries"])),
+        ("products".to_string(), lifted(&["catalogue", "products"])),
+        ("productIndexes".to_string(), lifted(&["catalogue", "productIndexes"])),
+        ("propertyDefinitions".to_string(), lifted(&["catalogue", "propertyDefinitions"])),
+        ("geometryObjects".to_string(), objects),
+        ("subjects".to_string(), lifted(&["dictionary", "subjects"])),
+    ])
+}
+
+/// 🗺️ The interaction topology of `domain` with every row the windows and the outline select: the rows of [`tree_of`] that the outline filter admits, each followed by the rows nested in it and, for a product, by its Type 5 targets. The shared topology reads the lists at the top level of the document, where the catalogue has none, and the framework drops the selection of an address that is not in it.
+pub fn with_rows(mut topology: InteractionTopology, domain: &str, document: &Iso16757Snapshot) -> InteractionTopology {
+    use semio_s_plugin_norm_app_surface::{collection_rows, nested_rows, row_address, visible_rows};
+    let visible: Option<std::collections::HashSet<String>> = visible_rows(domain).map(|ids| ids.into_iter().collect());
+    let tree = tree_of(document);
+    let DslValue::Object(lists) = &tree else { return topology };
+    let ordered = &mut topology.domains.entry(domain.to_owned()).or_default().ordered;
+    let mut known: std::collections::HashSet<String> = ordered.iter().map(|node| node.id.clone()).collect();
+    let mut add = |id: Option<String>, granularity: &str| {
+        if let Some(id) = id.filter(|id| known.insert(id.clone())) {
+            ordered.push(TopologyNode { id, granularity: granularity.to_owned(), parent: None });
+        }
+    };
+    for (collection, items) in lists.iter().filter_map(|(collection, list)| Some((collection, list.as_array()?))) {
+        for row in collection_rows(collection, items, "").iter().filter(|row| visible.as_ref().is_none_or(|ids| ids.contains(&row.id))) {
+            add(row_address(row), collection);
+            nested_rows(row).iter().for_each(|(nested, row)| add(row_address(row), nested));
+            if collection == Kind::Product.collection() {
+                let targets = type5_variant_collection(&row.id);
+                for variant in document.catalogue.products[row.index].variants.iter().filter(|variant| !variant.id.is_empty()) {
+                    add(semio_os_kernel::wire::encode_scoped_identity(&[&targets, &variant.id]).ok(), TYPE5_VARIANTS);
+                }
+            }
+        }
+    }
+    topology
+}
+//#endregion 🔖️Rows
 
 //#region 🔖️Sheet
 /// 🧾️ One property of the property sheet: its definition, whether the class requires it and its value per variant.
@@ -278,22 +363,27 @@ pub fn port_rows(document: &Iso16757Snapshot, geometry_id: &str) -> Vec<PortRow>
 
 /// 🗣️ The English and German word of a model token from `table`, the token itself when it is not listed.
 fn token_word(table: &[(&str, &str, &str)], token: &str, locale: Locale) -> String {
-    table.iter().find(|(wire, _, _)| *wire == token).map_or_else(|| token.to_owned(), |(_, en, de)| semio_s_plugin_norm_app_surface::chrome(en, de, locale))
+    word_or_token(table.iter().find(|(wire, _, _)| *wire == token).map(|(_, en, de)| (*en, *de)), token, locale)
 }
 
-/// 💧️ The word of a port medium of ISO 16757-2 §6.1.
+/// 🗣️ `word` in `locale`, the model token itself when there is no word for it.
+fn word_or_token(word: Option<(&str, &str)>, token: &str, locale: Locale) -> String {
+    word.map_or_else(|| token.to_owned(), |(en, de)| semio_s_plugin_norm_app_surface::chrome(en, de, locale))
+}
+
+/// 💧️ The word of a port medium of ISO 16757-2 §5.5.
 pub fn medium_word(medium: &str, locale: Locale) -> String {
-    token_word(&[("water", "water", "Wasser"), ("air", "air", "Luft"), ("oil", "oil", "Öl"), ("steam", "steam", "Dampf"), ("glycol", "glycol", "Glykol"), ("refrigerant", "refrigerant", "Kältemittel"), ("other", "other", "sonstiges")], medium, locale)
+    word_or_token(words::medium(medium), medium, locale)
 }
 
-/// 🔌️ The word of a port type of ISO 16757-2 §6.1.
+/// 🔌️ The word of a port type of ISO 16757-2 §5.5.
 pub fn port_type_word(port_type: &str, locale: Locale) -> String {
-    token_word(&[("inlet", "inlet", "Eintritt"), ("outlet", "outlet", "Austritt"), ("inOutlet", "inlet and outlet", "Ein- und Austritt"), ("sensor", "sensor", "Sensor"), ("other", "other", "sonstige")], port_type, locale)
+    word_or_token(words::port_type(port_type), port_type, locale)
 }
 
 /// 🧱️ The word of a body primitive kind of ISO 16757-2.
 pub fn shape_word(kind: &str, locale: Locale) -> String {
-    token_word(&[("box", "box", "Quader"), ("cylinder", "cylinder", "Zylinder"), ("sphere", "sphere", "Kugel")], kind, locale)
+    word_or_token(words::shape(kind), kind, locale)
 }
 
 /// 📏️ The word of a body primitive dimension.
@@ -307,3 +397,7 @@ pub fn facing(direction: [f64; 3]) -> String {
     if value == 0.0 { "–".to_owned() } else { format!("{}{}", if value > 0.0 { '+' } else { '-' }, ["x", "y", "z"][axis]) }
 }
 //#endregion 🔖️Ports
+
+#[cfg(test)]
+#[path = "../🧪️tests/🗣️names-and-counts/🦀️.rs"]
+mod names_and_counts;

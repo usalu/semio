@@ -16,3 +16,9 @@ use semio_framework_value_testing_allocator as _;
 pub mod load_status;
 #[path = "../🪓️chunked-read/🦀️.rs"]
 pub mod chunked_read;
+
+#[path = "📦️portable/🦀️.rs"]
+pub mod portable;
+
+#[path = "📜️replay-coverage-wire/🦀️.rs"]
+pub mod replay_coverage_wire;

@@ -14,3 +14,4 @@ for case in fixture["retryCases"]:
 assert len({row["fragment"] for row in fixture["retryCases"]}) == 2
 assert {row["rule"] for row in fixture["globalCases"]} == {"unique-entity-ids", "layer-exists", "owner-subject-exists"}
 assert {row["rule"] for row in fixture["finishCases"]} == {"matches-content", "at-least-2-points"}
+assert {row["rule"] for row in fixture["contentCases"]} <= {row["rule"] for row in fixture["finishCases"]}

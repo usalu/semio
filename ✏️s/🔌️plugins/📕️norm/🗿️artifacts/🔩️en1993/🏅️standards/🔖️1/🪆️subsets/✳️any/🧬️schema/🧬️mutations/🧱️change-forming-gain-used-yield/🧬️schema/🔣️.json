@@ -31,6 +31,7 @@
     },
     "newUsedYield": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Yield strength used f_y,used",

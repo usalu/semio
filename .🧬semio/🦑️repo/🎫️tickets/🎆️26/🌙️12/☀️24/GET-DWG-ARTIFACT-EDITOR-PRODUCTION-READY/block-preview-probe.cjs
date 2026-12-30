@@ -1,0 +1,22 @@
+const fs = require('node:fs');
+const {performance} = require('node:perf_hooks');
+const fixture = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const results = fixture.cases.map(c => {
+  const block = fixture.blocks.find(b => b.handle === c.block);
+  const owned = new Set(block.entities);
+  const members = [...block.entities, ...fixture.entities.filter(e => e.owner === c.block && !owned.has(e.handle)).map(e => e.handle)];
+  const keys = new Map(fixture.sortTables.filter(t => t.block === c.block).flatMap(t => t.entries));
+  members.sort((a,b) => (keys.get(a) ?? a) - (keys.get(b) ?? b));
+  const lengths = members.map(h => { const e = fixture.entities.find(e => e.handle === h); return Math.hypot(e.to[0]-e.from[0], e.to[1]-e.from[1]); });
+  const bounds = members.map(h => { const e = fixture.entities.find(e => e.handle === h); return [Math.min(e.from[0], e.to[0]), Math.min(e.from[1], e.to[1]), Math.max(e.from[0], e.to[0]), Math.max(e.from[1], e.to[1])]; });
+  if (JSON.stringify(members) !== JSON.stringify(c.order) || JSON.stringify(bounds) !== JSON.stringify(c.bounds)) throw new Error(`fixture mismatch for block ${c.block}`);
+  return {block: c.block, order: members, lengths, bounds};
+});
+const objects = Array.from({length: 100000}, (_, i) => ({handle: i + 1}));
+const start = performance.now();
+for (let i=0; i<5; i++) new Map(objects.map((o, row) => [o.handle,row]));
+const baseline = performance.now() - start;
+const once = performance.now();
+new Map(objects.map((o, row) => [o.handle,row]));
+const shared = performance.now() - once;
+console.log(JSON.stringify({results, synthetic: {objects: objects.length, previews: 5, baselineMs: baseline, sharedMs: shared}}, null, 2));

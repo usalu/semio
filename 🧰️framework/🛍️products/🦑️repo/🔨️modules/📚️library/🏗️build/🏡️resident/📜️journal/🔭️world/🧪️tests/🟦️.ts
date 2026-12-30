@@ -1,8 +1,9 @@
 import {verifyWorldWitnessV1 as verify} from "../../../../🔭️witness/🟨️.mjs";
 import {nativeWatcherUsableV1,residentWatcherV1} from "../../../🧪️tests/🟦️.ts";
+import {inventedWatcherV1} from "../../../🧪️tests/🎭️invented-watcher/🟦️.ts";
 import {createWatchSupervisorV1} from "../../../🔭️watch/🟨️.mjs";
 import {POLICY_V1} from "../../../📨️protocol/🎚️policy/🟨️.mjs";
-import {afterAll,beforeAll,expect,test} from "bun:test";
+import {afterAll,beforeAll,describe,expect,test} from "bun:test";
 import {chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,realpathSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
@@ -11,20 +12,22 @@ import {checkWorldViaJournalV1,symlinkedDirectoriesV1,type WorldRowV1,type World
 import {runChangeJournalServiceV1} from "../../🟦️.ts";
 
 const binary=await residentWatcherV1();const native=await nativeWatcherUsableV1(binary);
+/** 🎭️ The laws hold over the events the journal gets: always judged with the invented watcher, and with the real one where this host delivers its events. */
+if(!native)test.skip("NOT JUDGED with the native watcher: this host loses file system events",()=>undefined);
+for(const events of native?["invented","native"]:["invented"])describe(events+" events",()=>{
 let sandbox="",service:Awaited<ReturnType<typeof runChangeJournalServiceV1>>|undefined;
 
 beforeAll(async()=>{
- if(!native)return;
  sandbox=realpathSync(mkdtempSync(join(tmpdir(),"journal-world-")));
- service=await runChangeJournalServiceV1({root:sandbox,directory:join(sandbox,".journal"),fence:".fence",exclude:{rooted:[".journal","skipped"],names:["node_modules"]},binary,watcherPolicy:POLICY_V1,createSupervisor:createWatchSupervisorV1,residentBytes:()=>0});
+ service=await runChangeJournalServiceV1({root:sandbox,directory:join(sandbox,".journal"),fence:".fence",exclude:{rooted:[".journal","skipped"],names:["node_modules"]},binary:events==="native"?binary:events,watcherPolicy:POLICY_V1,createSupervisor:events==="native"?createWatchSupervisorV1:options=>createWatchSupervisorV1({...options,spawnProcess:inventedWatcherV1} as never) as never,residentBytes:()=>0});
 });
 afterAll(async()=>{await service?.stop("test");if(sandbox)rmSync(sandbox,{recursive:true,force:true});});
 
 const identity=(file:string):string=>{try{const f=lstatSync(file);return[f.dev,f.ino,f.mode,f.size,f.mtimeMs,f.ctimeMs].join(":");}catch(error){return"!"+(error as NodeJS.ErrnoException).code;}};
 const world=(files:string[]):WorldRowV1[]=>files.map(file=>["l",file,identity(file)] as WorldRowV1);
 
-test.skipIf(!native)("a world checked through the journal gets the verdict the stat check gives, for edits, touches, renames, removals, appearing paths, mode changes, links and unreported regions, with stat questions only for what the journal reports",async()=>{
- const client=createChangeJournalClientV1({directory:join(sandbox,".journal"),root:sandbox});
+test("a world checked through the journal gets the verdict the stat check gives, for edits, touches, renames, removals, appearing paths, mode changes, links and unreported regions, with stat questions only for what the journal reports",async()=>{
+ const client=createChangeJournalClientV1({directory:join(sandbox,".journal"),root:sandbox,environment:{SEMIO_REPO_CHANGES:"on"}});
  const files:string[]=[];
  for(let directory=0;directory<20;directory++){mkdirSync(join(sandbox,"src","d"+directory),{recursive:true});for(let file=0;file<25;file++){const path=join(sandbox,"src","d"+directory,"f"+file+".ts");writeFileSync(path,"v0 "+path);files.push(path);}}
  mkdirSync(join(sandbox,"skipped"),{recursive:true});writeFileSync(join(sandbox,"skipped/s.ts"),"s");files.push(join(sandbox,"skipped/s.ts"));
@@ -58,4 +61,5 @@ test.skipIf(!native)("a world checked through the journal gets the verdict the s
   if(name!=="through the link"&&name!=="unreported region")expect(through.statted).toBeLessThan(20);
  }
  expect(await checkWorldViaJournalV1({client,cursor:undefined,workspace:sandbox,rows,stat})).toMatchObject({via:"stat",refusal:"cursor",statted:rows.length});
+});
 });

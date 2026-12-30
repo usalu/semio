@@ -10,5 +10,31 @@
     "Held Crop Enter and history",
     "Wand contiguous and global selection",
     "Large editable project archive and JSON-size guidance"
+  ],
+  "releaseRequired": [
+    "Blend mode live preview and history",
+    "Scaled PNG and JPEG exports",
+    "Two-tab retained follower handoff",
+    "Two-tab original writer archive proof"
+  ],
+  "diagnostics": [
+    {
+      "flag": "RASTER_SPARSE_THUMBNAIL",
+      "scenario": "Sparse layer thumbnails"
+    }
+  ],
+  "releaseSelectable": [
+    {
+      "flag": "RASTER_SVG_GATE",
+      "scenario": "SVG chooser and native drop"
+    },
+    {
+      "flag": "RASTER_KEYBOARD_RENAME",
+      "scenario": "Keyboard layer rename"
+    },
+    {
+      "flag": "RASTER_REDUCED_MOTION",
+      "scenario": "Reduced motion during image import"
+    }
   ]
 }

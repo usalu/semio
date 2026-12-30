@@ -51,6 +51,9 @@ test("a unique extrusion depth edit updates the actual viewport and native IFC b
     const tail = originalText.lastIndexOf("ENDSEC;");
     const shared = originalText.slice(0, tail) + "#17=IFCWALL('0CCCCCCCCCCCCCCCCCCCCC',$,'Shared occurrence',$,$,#9,#15,$,.NOTDEFINED.);\n" + originalText.slice(tail);
     await page.locator("#file").setInputFiles({ name: "shared.ifc", mimeType: "application/x-ifc", buffer: Buffer.from(shared) });
+    await page.locator("#replace-model[open]").waitFor();
+    await page.locator("#replace-model-confirm").click();
+    await page.locator('#entity option[value="17"]').waitFor({ state: "attached" });
     await page.locator("#entity").selectOption(vector.product);
     await inspect.click();
     await page.waitForFunction(() => document.querySelector("#geometry-result")?.textContent?.includes("No independently editable extrusion"));

@@ -1,12 +1,12 @@
 {
  "$schema": "http://json-schema.org/draft-07/schema#",
  "title": "Retention of the closure content records",
- "description": "EN: The bounds of .cache/f/closure-content, one JSON record per closure digest; a removed record only makes its row be computed again. DE: Die Grenzen von .cache/f/closure-content, ein JSON-Datensatz je Hüllen-Digest; ein entfernter Datensatz lässt seine Zeile nur neu berechnen.",
+ "description": "EN: The bounds of .cache/f/closure-content, one JSON record per closure digest, packed with Brotli (about 2 MB of text, a seventh of it on the disk); a removed record only makes its row be computed again. DE: Die Grenzen von .cache/f/closure-content, ein JSON-Datensatz je Hüllen-Digest, mit Brotli gepackt (rund 2 MB Text, auf der Platte ein Siebtel davon); ein entfernter Datensatz lässt seine Zeile nur neu berechnen.",
  "definitions": {
   "Content": {
    "const": {
     "maximumAgeMilliseconds": 604800000,
-    "maximumBytes": 2147483648,
+    "maximumBytes": 536870912,
     "maximumRecords": 4000,
     "intervalMilliseconds": 600000,
     "batch": 1000,

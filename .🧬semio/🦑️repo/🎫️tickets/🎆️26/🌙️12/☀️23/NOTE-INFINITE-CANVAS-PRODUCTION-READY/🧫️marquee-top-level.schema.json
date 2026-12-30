@@ -1,0 +1,48 @@
+{
+  "type": "object",
+  "required": [
+    "rect",
+    "blocks",
+    "cases",
+    "membership",
+    "count"
+  ],
+  "properties": {
+    "rect": {
+      "type": "object"
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "contained",
+          "expected"
+        ]
+      }
+    },
+    "membership": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "blocks",
+          "hits",
+          "expected"
+        ]
+      }
+    },
+    "count": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "additionalProperties": false
+}

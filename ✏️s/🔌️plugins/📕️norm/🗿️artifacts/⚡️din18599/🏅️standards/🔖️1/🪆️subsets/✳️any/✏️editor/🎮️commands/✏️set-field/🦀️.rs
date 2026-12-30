@@ -223,3 +223,18 @@ mod tests {
     }
 }
 //#endregion 🔖️Handler
+
+#[cfg(test)]
+mod whole_number_law {
+    use super::*;
+
+    #[test]
+    fn every_whole_number_field_takes_a_typed_whole_number() {
+        let history = semio_plugin::HistoryView::empty();
+        let config = NoConfig {};
+        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Din18599Snapshot::default(), |document, path, value_json| {
+            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
+        });
+        assert!(refused.is_empty(), "{refused:#?}");
+    }
+}

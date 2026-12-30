@@ -1,8 +1,8 @@
 {
   "schema": "semio.en1997.sqlite.independent-complete-domain.v1",
   "normalization": {
-    "surrogates": "document/layer0/footing0/footing0/load0/pile0/pile0/test0/wall0/slope0/uplift0",
-    "parentLinks": "real document/footing/pile foreign keys validated, then normalized; ordinal0 selects each finite fixture member",
+    "surrogates": "document/layer0/footing0/footing0/load0/footing0/load0/action0/footing0/load0/action1/pile0/pile0/test0/wall0/slope0/uplift0/pile0/action0/pile0/action1/uplift0/action0/uplift0/action1",
+    "parentLinks": "real document/footing/load case/pile/uplift case foreign keys validated, then normalized; ordinals select each finite fixture member",
     "exactBits": "signed64 decimal string, ordinary integer columns JSON number"
   },
   "variants": [
@@ -200,26 +200,23 @@
             "logical_id",
             "design_situation",
             "vertical_permanent",
-            "vertical_variable",
             "horizontal_permanent",
-            "horizontal_variable",
             "moment_permanent",
-            "moment_variable",
             "precaution_reference",
             "precaution_assessment",
             "precaution_conclusion",
+            "horizontal_permanent_lengthwise",
+            "moment_permanent_lengthwise",
             "vertical_permanent_ieee754_bits",
             "vertical_permanent_ieee754_class",
-            "vertical_variable_ieee754_bits",
-            "vertical_variable_ieee754_class",
             "horizontal_permanent_ieee754_bits",
             "horizontal_permanent_ieee754_class",
-            "horizontal_variable_ieee754_bits",
-            "horizontal_variable_ieee754_class",
             "moment_permanent_ieee754_bits",
             "moment_permanent_ieee754_class",
-            "moment_variable_ieee754_bits",
-            "moment_variable_ieee754_class"
+            "horizontal_permanent_lengthwise_ieee754_bits",
+            "horizontal_permanent_lengthwise_ieee754_class",
+            "moment_permanent_lengthwise_ieee754_bits",
+            "moment_permanent_lengthwise_ieee754_class"
           ],
           "rows": [
             [
@@ -229,29 +226,98 @@
               "load",
               "persistent",
               17.8,
-              18.9,
               19.1,
-              20.2,
               21.3,
-              22.4,
+              null,
+              null,
               null,
               null,
               null,
               "4625703472267578573",
               "finite",
-              "4626013094741960294",
-              "finite",
               "4626069389737302426",
-              "finite",
-              "4626379012211684147",
               "finite",
               "4626688634686065869",
               "finite",
-              "4626998257160447590",
-              "finite"
+              null,
+              null,
+              null,
+              null
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_variable_action",
+          "columns": [
+            "id",
+            "load_case_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "vertical",
+            "horizontal",
+            "moment",
+            "horizontal_lengthwise",
+            "moment_lengthwise",
+            "vertical_ieee754_bits",
+            "vertical_ieee754_class",
+            "horizontal_ieee754_bits",
+            "horizontal_ieee754_class",
+            "moment_ieee754_bits",
+            "moment_ieee754_class",
+            "horizontal_lengthwise_ieee754_bits",
+            "horizontal_lengthwise_ieee754_class",
+            "moment_lengthwise_ieee754_bits",
+            "moment_lengthwise_ieee754_class"
+          ],
+          "rows": [
+            [
+              "footing0/load0/action0",
+              "footing0/load0",
+              0,
+              "live-load",
+              "office",
+              18.9,
+              20.2,
+              22.4,
+              null,
+              null,
+              "4626013094741960294",
+              "finite",
+              "4626379012211684147",
+              "finite",
+              "4626998257160447590",
+              "finite",
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              "footing0/load0/action1",
+              "footing0/load0",
+              1,
+              "wind",
+              "wind",
+              61.1,
+              62.2,
+              63.3,
+              null,
+              null,
+              "4633795877848009933",
+              "finite",
+              "4633950689085200794",
+              "finite",
+              "4634105500322391654",
+              "finite",
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_pile",
@@ -268,9 +334,7 @@
             "unit_shaft_resistance",
             "unit_base_resistance",
             "compression_permanent",
-            "compression_variable",
             "tension_permanent",
-            "tension_variable",
             "bending_stiffness_ei",
             "horizontal_subgrade_modulus",
             "lateral_head_load",
@@ -286,6 +350,7 @@
             "elastic_compression",
             "hammer_efficiency",
             "concrete_class",
+            "shaft_mobilisation_settlement",
             "diameter_ieee754_bits",
             "diameter_ieee754_class",
             "length_ieee754_bits",
@@ -298,12 +363,8 @@
             "unit_base_resistance_ieee754_class",
             "compression_permanent_ieee754_bits",
             "compression_permanent_ieee754_class",
-            "compression_variable_ieee754_bits",
-            "compression_variable_ieee754_class",
             "tension_permanent_ieee754_bits",
             "tension_permanent_ieee754_class",
-            "tension_variable_ieee754_bits",
-            "tension_variable_ieee754_class",
             "bending_stiffness_ei_ieee754_bits",
             "bending_stiffness_ei_ieee754_class",
             "horizontal_subgrade_modulus_ieee754_bits",
@@ -331,7 +392,9 @@
             "elastic_compression_ieee754_bits",
             "elastic_compression_ieee754_class",
             "hammer_efficiency_ieee754_bits",
-            "hammer_efficiency_ieee754_class"
+            "hammer_efficiency_ieee754_class",
+            "shaft_mobilisation_settlement_ieee754_bits",
+            "shaft_mobilisation_settlement_ieee754_class"
           ],
           "rows": [
             [
@@ -347,9 +410,7 @@
               26.8,
               27.9,
               28.1,
-              29.2,
               30.3,
-              31.4,
               0,
               0,
               0,
@@ -365,6 +426,7 @@
               0,
               0,
               "c4050",
+              null,
               "4627307879634829312",
               "finite",
               "4627617502109211034",
@@ -377,11 +439,7 @@
               "finite",
               "4628602664527698330",
               "finite",
-              "4628912287002080051",
-              "finite",
               "4629221909476461773",
-              "finite",
-              "4629531531950843494",
               "finite",
               "0",
               "finite",
@@ -410,10 +468,57 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_pile_variable_action",
+          "columns": [
+            "id",
+            "pile_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "compression",
+            "tension",
+            "compression_ieee754_bits",
+            "compression_ieee754_class",
+            "tension_ieee754_bits",
+            "tension_ieee754_class"
+          ],
+          "rows": [
+            [
+              "pile0/action0",
+              "pile0",
+              0,
+              "live-load",
+              "office",
+              29.2,
+              31.4,
+              "4628912287002080051",
+              "finite",
+              "4629531531950843494",
+              "finite"
+            ],
+            [
+              "pile0/action1",
+              "pile0",
+              1,
+              "wind",
+              "wind",
+              71.1,
+              72.2,
+              "4634703634647901798",
+              "finite",
+              "4634781040266497229",
+              "finite"
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_pile_test_profile",
@@ -471,6 +576,11 @@
             "reinforcement_spacing",
             "reinforcement_width",
             "reinforcement_friction",
+            "backfill_slope_deg",
+            "back_batter_deg",
+            "base_friction_deg",
+            "backfill_saturated_gamma",
+            "weight_arm",
             "height_ieee754_bits",
             "height_ieee754_class",
             "embedment_ieee754_bits",
@@ -504,7 +614,17 @@
             "reinforcement_width_ieee754_bits",
             "reinforcement_width_ieee754_class",
             "reinforcement_friction_ieee754_bits",
-            "reinforcement_friction_ieee754_class"
+            "reinforcement_friction_ieee754_class",
+            "backfill_slope_deg_ieee754_bits",
+            "backfill_slope_deg_ieee754_class",
+            "back_batter_deg_ieee754_bits",
+            "back_batter_deg_ieee754_class",
+            "base_friction_deg_ieee754_bits",
+            "base_friction_deg_ieee754_class",
+            "backfill_saturated_gamma_ieee754_bits",
+            "backfill_saturated_gamma_ieee754_class",
+            "weight_arm_ieee754_bits",
+            "weight_arm_ieee754_class"
           ],
           "rows": [
             [
@@ -531,6 +651,11 @@
               0,
               0,
               0,
+              null,
+              null,
+              null,
+              null,
+              null,
               "4630080408155429274",
               "finite",
               "4630235219392620134",
@@ -564,7 +689,17 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
             ]
           ],
           "count": 1
@@ -584,6 +719,7 @@
             "circle_centre_z",
             "circle_radius",
             "width",
+            "crest_load",
             "angle_deg_ieee754_bits",
             "angle_deg_ieee754_class",
             "height_ieee754_bits",
@@ -597,7 +733,9 @@
             "circle_radius_ieee754_bits",
             "circle_radius_ieee754_class",
             "width_ieee754_bits",
-            "width_ieee754_class"
+            "width_ieee754_class",
+            "crest_load_ieee754_bits",
+            "crest_load_ieee754_class"
           ],
           "rows": [
             [
@@ -613,6 +751,7 @@
               0,
               0,
               0,
+              null,
               "4631684815522680013",
               "finite",
               "4631839626759870874",
@@ -626,7 +765,9 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -640,15 +781,12 @@
             "logical_id",
             "permanent_stabilizing",
             "permanent_destabilizing",
-            "variable_destabilizing",
             "pore_pressure",
             "total_stress",
             "permanent_stabilizing_ieee754_bits",
             "permanent_stabilizing_ieee754_class",
             "permanent_destabilizing_ieee754_bits",
             "permanent_destabilizing_ieee754_class",
-            "variable_destabilizing_ieee754_bits",
-            "variable_destabilizing_ieee754_class",
             "pore_pressure_ieee754_bits",
             "pore_pressure_ieee754_class",
             "total_stress_ieee754_bits",
@@ -662,14 +800,11 @@
               "uplift",
               49.4,
               50.5,
-              51.6,
               52.7,
               53.8,
               "4632149249234252595",
               "finite",
               "4632304060471443456",
-              "finite",
-              "4632458871708634317",
               "finite",
               "4632613682945825178",
               "finite",
@@ -678,6 +813,42 @@
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_uplift_variable_action",
+          "columns": [
+            "id",
+            "uplift_case_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "destabilizing",
+            "destabilizing_ieee754_bits",
+            "destabilizing_ieee754_class"
+          ],
+          "rows": [
+            [
+              "uplift0/action0",
+              "uplift0",
+              0,
+              "live-load",
+              "office",
+              51.6,
+              "4632458871708634317",
+              "finite"
+            ],
+            [
+              "uplift0/action1",
+              "uplift0",
+              1,
+              "wind",
+              "wind",
+              73.3,
+              "4634858445885092659",
+              "finite"
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_anchor",
@@ -698,6 +869,7 @@
             "tendon_yield_force",
             "min_free_length",
             "test_factor",
+            "spacing",
             "head_depth_ieee754_bits",
             "head_depth_ieee754_class",
             "inclination_deg_ieee754_bits",
@@ -717,7 +889,9 @@
             "min_free_length_ieee754_bits",
             "min_free_length_ieee754_class",
             "test_factor_ieee754_bits",
-            "test_factor_ieee754_class"
+            "test_factor_ieee754_class",
+            "spacing_ieee754_bits",
+            "spacing_ieee754_class"
           ],
           "rows": [
             [
@@ -737,6 +911,7 @@
               700000,
               4.5,
               1.1,
+              null,
               "4607182418800017408",
               "finite",
               "4624633867356078080",
@@ -756,7 +931,9 @@
               "4616752568008179712",
               "finite",
               "4607632778762754458",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -821,6 +998,7 @@
             "delta_passive_deg",
             "surcharge",
             "undrained_strength",
+            "passive_mobilisation",
             "retained_height_ieee754_bits",
             "retained_height_ieee754_class",
             "embedment_ieee754_bits",
@@ -840,7 +1018,9 @@
             "surcharge_ieee754_bits",
             "surcharge_ieee754_class",
             "undrained_strength_ieee754_bits",
-            "undrained_strength_ieee754_class"
+            "undrained_strength_ieee754_class",
+            "passive_mobilisation_ieee754_bits",
+            "passive_mobilisation_ieee754_class"
           ],
           "rows": [
             [
@@ -859,6 +1039,7 @@
               10,
               10000,
               0,
+              null,
               "4616189618054758400",
               "finite",
               "4618441417868443648",
@@ -878,7 +1059,9 @@
               "4666723172467343360",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -900,6 +1083,7 @@
             "single_resistance",
             "shaft_cohesion_sum",
             "base_cohesion",
+            "block_bearing_factor",
             "spacing_ieee754_bits",
             "spacing_ieee754_class",
             "cap_vertical_ieee754_bits",
@@ -913,7 +1097,9 @@
             "shaft_cohesion_sum_ieee754_bits",
             "shaft_cohesion_sum_ieee754_class",
             "base_cohesion_ieee754_bits",
-            "base_cohesion_ieee754_class"
+            "base_cohesion_ieee754_class",
+            "block_bearing_factor_ieee754_bits",
+            "block_bearing_factor_ieee754_class"
           ],
           "rows": [
             [
@@ -931,6 +1117,7 @@
               1400000,
               400000,
               120000,
+              null,
               "4610785298501913805",
               "finite",
               "4700481752852856832",
@@ -944,7 +1131,9 @@
               "4690615560138915840",
               "finite",
               "4682982750418894848",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -1461,26 +1650,23 @@
             "logical_id",
             "design_situation",
             "vertical_permanent",
-            "vertical_variable",
             "horizontal_permanent",
-            "horizontal_variable",
             "moment_permanent",
-            "moment_variable",
             "precaution_reference",
             "precaution_assessment",
             "precaution_conclusion",
+            "horizontal_permanent_lengthwise",
+            "moment_permanent_lengthwise",
             "vertical_permanent_ieee754_bits",
             "vertical_permanent_ieee754_class",
-            "vertical_variable_ieee754_bits",
-            "vertical_variable_ieee754_class",
             "horizontal_permanent_ieee754_bits",
             "horizontal_permanent_ieee754_class",
-            "horizontal_variable_ieee754_bits",
-            "horizontal_variable_ieee754_class",
             "moment_permanent_ieee754_bits",
             "moment_permanent_ieee754_class",
-            "moment_variable_ieee754_bits",
-            "moment_variable_ieee754_class"
+            "horizontal_permanent_lengthwise_ieee754_bits",
+            "horizontal_permanent_lengthwise_ieee754_class",
+            "moment_permanent_lengthwise_ieee754_bits",
+            "moment_permanent_lengthwise_ieee754_class"
           ],
           "rows": [
             [
@@ -1490,29 +1676,98 @@
               "load",
               "persistent",
               17.8,
-              18.9,
               19.1,
-              20.2,
               21.3,
-              22.4,
+              null,
+              null,
               null,
               null,
               null,
               "4625703472267578573",
               "finite",
-              "4626013094741960294",
-              "finite",
               "4626069389737302426",
-              "finite",
-              "4626379012211684147",
               "finite",
               "4626688634686065869",
               "finite",
-              "4626998257160447590",
-              "finite"
+              null,
+              null,
+              null,
+              null
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_variable_action",
+          "columns": [
+            "id",
+            "load_case_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "vertical",
+            "horizontal",
+            "moment",
+            "horizontal_lengthwise",
+            "moment_lengthwise",
+            "vertical_ieee754_bits",
+            "vertical_ieee754_class",
+            "horizontal_ieee754_bits",
+            "horizontal_ieee754_class",
+            "moment_ieee754_bits",
+            "moment_ieee754_class",
+            "horizontal_lengthwise_ieee754_bits",
+            "horizontal_lengthwise_ieee754_class",
+            "moment_lengthwise_ieee754_bits",
+            "moment_lengthwise_ieee754_class"
+          ],
+          "rows": [
+            [
+              "footing0/load0/action0",
+              "footing0/load0",
+              0,
+              "live-load",
+              "office",
+              18.9,
+              20.2,
+              22.4,
+              null,
+              null,
+              "4626013094741960294",
+              "finite",
+              "4626379012211684147",
+              "finite",
+              "4626998257160447590",
+              "finite",
+              null,
+              null,
+              null,
+              null
+            ],
+            [
+              "footing0/load0/action1",
+              "footing0/load0",
+              1,
+              "wind",
+              "wind",
+              61.1,
+              62.2,
+              63.3,
+              null,
+              null,
+              "4633795877848009933",
+              "finite",
+              "4633950689085200794",
+              "finite",
+              "4634105500322391654",
+              "finite",
+              null,
+              null,
+              null,
+              null
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_pile",
@@ -1529,9 +1784,7 @@
             "unit_shaft_resistance",
             "unit_base_resistance",
             "compression_permanent",
-            "compression_variable",
             "tension_permanent",
-            "tension_variable",
             "bending_stiffness_ei",
             "horizontal_subgrade_modulus",
             "lateral_head_load",
@@ -1547,6 +1800,7 @@
             "elastic_compression",
             "hammer_efficiency",
             "concrete_class",
+            "shaft_mobilisation_settlement",
             "diameter_ieee754_bits",
             "diameter_ieee754_class",
             "length_ieee754_bits",
@@ -1559,12 +1813,8 @@
             "unit_base_resistance_ieee754_class",
             "compression_permanent_ieee754_bits",
             "compression_permanent_ieee754_class",
-            "compression_variable_ieee754_bits",
-            "compression_variable_ieee754_class",
             "tension_permanent_ieee754_bits",
             "tension_permanent_ieee754_class",
-            "tension_variable_ieee754_bits",
-            "tension_variable_ieee754_class",
             "bending_stiffness_ei_ieee754_bits",
             "bending_stiffness_ei_ieee754_class",
             "horizontal_subgrade_modulus_ieee754_bits",
@@ -1592,7 +1842,9 @@
             "elastic_compression_ieee754_bits",
             "elastic_compression_ieee754_class",
             "hammer_efficiency_ieee754_bits",
-            "hammer_efficiency_ieee754_class"
+            "hammer_efficiency_ieee754_class",
+            "shaft_mobilisation_settlement_ieee754_bits",
+            "shaft_mobilisation_settlement_ieee754_class"
           ],
           "rows": [
             [
@@ -1608,9 +1860,7 @@
               26.8,
               27.9,
               28.1,
-              29.2,
               30.3,
-              31.4,
               0,
               0,
               0,
@@ -1626,6 +1876,7 @@
               0,
               0,
               "c4050",
+              null,
               "4627307879634829312",
               "finite",
               "4627617502109211034",
@@ -1638,11 +1889,7 @@
               "finite",
               "4628602664527698330",
               "finite",
-              "4628912287002080051",
-              "finite",
               "4629221909476461773",
-              "finite",
-              "4629531531950843494",
               "finite",
               "0",
               "finite",
@@ -1671,10 +1918,57 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_pile_variable_action",
+          "columns": [
+            "id",
+            "pile_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "compression",
+            "tension",
+            "compression_ieee754_bits",
+            "compression_ieee754_class",
+            "tension_ieee754_bits",
+            "tension_ieee754_class"
+          ],
+          "rows": [
+            [
+              "pile0/action0",
+              "pile0",
+              0,
+              "live-load",
+              "office",
+              29.2,
+              31.4,
+              "4628912287002080051",
+              "finite",
+              "4629531531950843494",
+              "finite"
+            ],
+            [
+              "pile0/action1",
+              "pile0",
+              1,
+              "wind",
+              "wind",
+              71.1,
+              72.2,
+              "4634703634647901798",
+              "finite",
+              "4634781040266497229",
+              "finite"
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_pile_test_profile",
@@ -1732,6 +2026,11 @@
             "reinforcement_spacing",
             "reinforcement_width",
             "reinforcement_friction",
+            "backfill_slope_deg",
+            "back_batter_deg",
+            "base_friction_deg",
+            "backfill_saturated_gamma",
+            "weight_arm",
             "height_ieee754_bits",
             "height_ieee754_class",
             "embedment_ieee754_bits",
@@ -1765,7 +2064,17 @@
             "reinforcement_width_ieee754_bits",
             "reinforcement_width_ieee754_class",
             "reinforcement_friction_ieee754_bits",
-            "reinforcement_friction_ieee754_class"
+            "reinforcement_friction_ieee754_class",
+            "backfill_slope_deg_ieee754_bits",
+            "backfill_slope_deg_ieee754_class",
+            "back_batter_deg_ieee754_bits",
+            "back_batter_deg_ieee754_class",
+            "base_friction_deg_ieee754_bits",
+            "base_friction_deg_ieee754_class",
+            "backfill_saturated_gamma_ieee754_bits",
+            "backfill_saturated_gamma_ieee754_class",
+            "weight_arm_ieee754_bits",
+            "weight_arm_ieee754_class"
           ],
           "rows": [
             [
@@ -1792,6 +2101,11 @@
               0,
               0,
               0,
+              null,
+              null,
+              null,
+              null,
+              null,
               "4630080408155429274",
               "finite",
               "4630235219392620134",
@@ -1825,7 +2139,17 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
             ]
           ],
           "count": 1
@@ -1845,6 +2169,7 @@
             "circle_centre_z",
             "circle_radius",
             "width",
+            "crest_load",
             "angle_deg_ieee754_bits",
             "angle_deg_ieee754_class",
             "height_ieee754_bits",
@@ -1858,7 +2183,9 @@
             "circle_radius_ieee754_bits",
             "circle_radius_ieee754_class",
             "width_ieee754_bits",
-            "width_ieee754_class"
+            "width_ieee754_class",
+            "crest_load_ieee754_bits",
+            "crest_load_ieee754_class"
           ],
           "rows": [
             [
@@ -1874,6 +2201,7 @@
               0,
               0,
               0,
+              null,
               "4631684815522680013",
               "finite",
               "4631839626759870874",
@@ -1887,7 +2215,9 @@
               "0",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -1901,15 +2231,12 @@
             "logical_id",
             "permanent_stabilizing",
             "permanent_destabilizing",
-            "variable_destabilizing",
             "pore_pressure",
             "total_stress",
             "permanent_stabilizing_ieee754_bits",
             "permanent_stabilizing_ieee754_class",
             "permanent_destabilizing_ieee754_bits",
             "permanent_destabilizing_ieee754_class",
-            "variable_destabilizing_ieee754_bits",
-            "variable_destabilizing_ieee754_class",
             "pore_pressure_ieee754_bits",
             "pore_pressure_ieee754_class",
             "total_stress_ieee754_bits",
@@ -1923,14 +2250,11 @@
               "uplift",
               49.4,
               50.5,
-              51.6,
               52.7,
               53.8,
               "4632149249234252595",
               "finite",
               "4632304060471443456",
-              "finite",
-              "4632458871708634317",
               "finite",
               "4632613682945825178",
               "finite",
@@ -1939,6 +2263,42 @@
             ]
           ],
           "count": 1
+        },
+        {
+          "name": "en1997_uplift_variable_action",
+          "columns": [
+            "id",
+            "uplift_case_id",
+            "ordinal",
+            "logical_id",
+            "category",
+            "destabilizing",
+            "destabilizing_ieee754_bits",
+            "destabilizing_ieee754_class"
+          ],
+          "rows": [
+            [
+              "uplift0/action0",
+              "uplift0",
+              0,
+              "live-load",
+              "office",
+              51.6,
+              "4632458871708634317",
+              "finite"
+            ],
+            [
+              "uplift0/action1",
+              "uplift0",
+              1,
+              "wind",
+              "wind",
+              73.3,
+              "4634858445885092659",
+              "finite"
+            ]
+          ],
+          "count": 2
         },
         {
           "name": "en1997_anchor",
@@ -1959,6 +2319,7 @@
             "tendon_yield_force",
             "min_free_length",
             "test_factor",
+            "spacing",
             "head_depth_ieee754_bits",
             "head_depth_ieee754_class",
             "inclination_deg_ieee754_bits",
@@ -1978,7 +2339,9 @@
             "min_free_length_ieee754_bits",
             "min_free_length_ieee754_class",
             "test_factor_ieee754_bits",
-            "test_factor_ieee754_class"
+            "test_factor_ieee754_class",
+            "spacing_ieee754_bits",
+            "spacing_ieee754_class"
           ],
           "rows": [
             [
@@ -1998,6 +2361,7 @@
               700000,
               4.5,
               1.1,
+              null,
               "4607182418800017408",
               "finite",
               "4624633867356078080",
@@ -2017,7 +2381,9 @@
               "4616752568008179712",
               "finite",
               "4607632778762754458",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -2082,6 +2448,7 @@
             "delta_passive_deg",
             "surcharge",
             "undrained_strength",
+            "passive_mobilisation",
             "retained_height_ieee754_bits",
             "retained_height_ieee754_class",
             "embedment_ieee754_bits",
@@ -2101,7 +2468,9 @@
             "surcharge_ieee754_bits",
             "surcharge_ieee754_class",
             "undrained_strength_ieee754_bits",
-            "undrained_strength_ieee754_class"
+            "undrained_strength_ieee754_class",
+            "passive_mobilisation_ieee754_bits",
+            "passive_mobilisation_ieee754_class"
           ],
           "rows": [
             [
@@ -2120,6 +2489,7 @@
               10,
               10000,
               0,
+              null,
               "4616189618054758400",
               "finite",
               "4618441417868443648",
@@ -2139,7 +2509,9 @@
               "4666723172467343360",
               "finite",
               "0",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -2161,6 +2533,7 @@
             "single_resistance",
             "shaft_cohesion_sum",
             "base_cohesion",
+            "block_bearing_factor",
             "spacing_ieee754_bits",
             "spacing_ieee754_class",
             "cap_vertical_ieee754_bits",
@@ -2174,7 +2547,9 @@
             "shaft_cohesion_sum_ieee754_bits",
             "shaft_cohesion_sum_ieee754_class",
             "base_cohesion_ieee754_bits",
-            "base_cohesion_ieee754_class"
+            "base_cohesion_ieee754_class",
+            "block_bearing_factor_ieee754_bits",
+            "block_bearing_factor_ieee754_class"
           ],
           "rows": [
             [
@@ -2192,6 +2567,7 @@
               1400000,
               400000,
               120000,
+              null,
               "4610785298501913805",
               "finite",
               "4700481752852856832",
@@ -2205,7 +2581,9 @@
               "4690615560138915840",
               "finite",
               "4682982750418894848",
-              "finite"
+              "finite",
+              null,
+              null
             ]
           ],
           "count": 1
@@ -2583,7 +2961,7 @@
       "Binary": [
         [
           1,
-          "s.norm-eurocode.en1997",
+          "s.norm-eurocode-ground.en1997",
           "1",
           "*",
           1,
@@ -2593,7 +2971,7 @@
       "Text": [
         [
           1,
-          "s.norm-eurocode.en1997",
+          "s.norm-eurocode-ground.en1997",
           "1",
           "*",
           1,
@@ -2602,6 +2980,6 @@
       ]
     }
   },
-  "totalRows": 20,
-  "totalCells": 502
+  "totalRows": 26,
+  "totalCells": 598
 }

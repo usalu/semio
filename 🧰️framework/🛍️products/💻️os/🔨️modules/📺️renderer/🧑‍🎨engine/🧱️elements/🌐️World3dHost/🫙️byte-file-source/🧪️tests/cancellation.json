@@ -1,0 +1,7 @@
+{
+  "cases": [
+    { "name": "one reader cancels, one remains", "readers": 2, "cancel": 1, "sharedAbort": false },
+    { "name": "the final reader cancels", "readers": 2, "cancel": 2, "sharedAbort": true },
+    { "name": "one reader cancels", "readers": 1, "cancel": 1, "sharedAbort": true }
+  ]
+}

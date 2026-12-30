@@ -296,13 +296,12 @@ def fire_beam() -> list[dict]:
     def ca(th):
         return 425 + 0.773 * th - 1.69e-3 * th ** 2 + 2.22e-6 * th ** 3 if th < 600 else 666 + 13002 / (738 - th) if th < 735 else 545 + 17820 / (th - 731) if th < 900 else 650.0
 
-    phi = c_p * rho_p / (ca(20) * 7850) * d_p * am_v
-
     def rate(t, y):
+        phi = c_p * rho_p / (ca(y[0]) * 7850) * d_p * am_v
         gas = 20 + 345 * math.log10(8 * t / 60 + 1)
         d_gas = 345 * 8 / 60 / (math.log(10) * (8 * t / 60 + 1))
         r = lam_p / d_p * am_v / (ca(y[0]) * 7850) * (gas - y[0]) / (1 + phi / 3) - (math.exp(phi / 10) - 1) * d_gas
-        return [max(r, 0.0) if gas - y[0] > 0 else r]
+        return [max(r, 0.0) if d_gas > 0 else r]
 
     for seconds, key in ((3600.0, "beam_fire_steel_60"), (5400.0, "fire_protected_90")):
         solution = integrate.solve_ivp(rate, (0.0, seconds), [20.0], method="LSODA", rtol=1e-9, atol=1e-9, max_step=5.0)

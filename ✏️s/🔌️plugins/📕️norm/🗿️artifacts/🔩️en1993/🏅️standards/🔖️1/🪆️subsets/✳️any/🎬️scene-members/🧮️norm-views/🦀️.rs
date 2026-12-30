@@ -27,8 +27,13 @@ struct Bars<'a> {
     binding: Option<UtilisationBinding>,
 }
 
+/// 🔢️ Figures without words: the same in both languages apart from the decimal sign.
+fn figures(text: String) -> LocalizedCopy {
+    loc(&text, &semio_s_plugin_norm_compliance::german_number(&text))
+}
+
 impl Bars<'_> {
-    fn bar(&self, out: &mut Out, tag: &str, slot: f64, height: f64, name: (&str, &str), text: &str, utilised: bool) {
+    fn bar(&self, out: &mut Out, tag: &str, slot: f64, height: f64, name: (&str, &str), text: LocalizedCopy, utilised: bool) {
         let h = height.max(0.004);
         let origin = along(&along(&self.base, &self.frame.y, slot * (BAR_WIDTH * 1.5)), &self.frame.z, h / 2.0);
         out.push(
@@ -40,7 +45,7 @@ impl Bars<'_> {
                 role: MaterialRole::Steel,
                 binding: if utilised { self.binding.clone() } else { None },
                 name: loc(name.0, name.1),
-                detail: loc(text, text),
+                detail: text,
                 layer: LAYER_FATIGUE,
                 handles: Vec::new(),
                 deformation: None,
@@ -49,9 +54,9 @@ impl Bars<'_> {
         );
     }
 
-    fn label(&self, out: &mut Out, tag: &str, slot: f64, height: f64, text: &str) {
+    fn label(&self, out: &mut Out, tag: &str, slot: f64, height: f64, text: String) {
         let at = along(&along(&self.base, &self.frame.y, slot * (BAR_WIDTH * 1.5)), &self.frame.z, height + 0.08);
-        out.annotate(Annotation::Label { id: format!("{}:{tag}-label", self.owner), anchor: at.clone(), text: loc(text, text), tone: tone_of(&self.binding) }, &at);
+        out.annotate(Annotation::Label { id: format!("{}:{tag}-label", self.owner), anchor: at.clone(), text: figures(text), tone: tone_of(&self.binding) }, &at);
     }
 }
 
@@ -69,7 +74,7 @@ fn bolt_forces(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let binding = binding(input.report, &[p.id.as_str()]);
         let forces = view.plastic.as_ref().unwrap_or(&view.elastic);
         let peak = forces.iter().map(|v| v.0.hypot(v.1)).fold(0.0, f64::max);
-        for (i, (at, v)) in bolt_positions(&pose, p).into_iter().zip(forces).enumerate() {
+        for (i, (at, v)) in bolt_positions(&pose, p).into_iter().zip(forces).take(BOLTS_DRAWN).enumerate() {
             let magnitude = v.0.hypot(v.1);
             if magnitude < 1.0 || peak <= 0.0 {
                 continue;
@@ -85,7 +90,7 @@ fn bolt_forces(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     role: MaterialRole::Load { kind: LoadKind::Variable },
                     binding: binding.clone(),
                     name: loc(&format!("Force on bolt {} of {}", i + 1, p.id), &format!("Kraft auf Schraube {} von {}", i + 1, p.id)),
-                    detail: loc(&format!("{:.1} kN ({})", magnitude / 1e3, if view.plastic.is_some() { "instantaneous centre" } else { "elastic" }), &format!("{:.1} kN ({})", magnitude / 1e3, if view.plastic.is_some() { "Momentanpol" } else { "elastisch" })),
+                    detail: loc(&format!("{:.1} kN ({})", magnitude / 1e3, if view.plastic.is_some() { "instantaneous centre" } else { "elastic" }), &format!("{} kN ({})", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", magnitude / 1e3)), if view.plastic.is_some() { "Momentanpol" } else { "elastisch" })),
                     layer: LAYER_LOADS,
                     handles: Vec::new(),
                     deformation: None,
@@ -105,7 +110,7 @@ fn bolt_forces(input: &SceneInput, layout: &Layout, out: &mut Out) {
                     role: MaterialRole::Neutral,
                     binding: binding.clone(),
                     name: loc(&format!("Instantaneous centre of {}", p.id), &format!("Momentanpol von {}", p.id)),
-                    detail: loc(&format!("({cx:.1}, {cy:.1}) mm from the bolt group centroid"), &format!("({cx:.1}, {cy:.1}) mm vom Schwerpunkt der Schraubengruppe")),
+                    detail: loc(&format!("({cx:.1}, {cy:.1}) mm from the bolt group centroid"), &format!("({}; {}) mm vom Schwerpunkt der Schraubengruppe", semio_s_plugin_norm_compliance::german_number(format_args!("{cx:.1}")), semio_s_plugin_norm_compliance::german_number(format_args!("{cy:.1}")))),
                     layer: LAYER_JOINTS,
                     handles: Vec::new(),
                     deformation: None,
@@ -131,13 +136,13 @@ fn fatigue_ranges(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let bars = Bars { collection: "fatigueStresses", owner: &s.id, base: along(&along(&f.origin, &f.x, pose.length * 0.25), &f.z, section.h / 2.0 + 0.6), frame: f.clone(), binding: binding(input.report, &[s.id.as_str()]) };
         let reference = (r.strength / r.gamma_mf).max(1.0);
         let (raw, design) = (BAR_HEIGHT * r.raw / reference, BAR_HEIGHT * r.design / reference);
-        bars.bar(out, "raw", 0.0, raw, ("Stress range of the load model", "Spannungsschwingbreite des Lastmodells"), &format!("Δσ = {:.1} MPa (σ_max {:.1}, σ_min {:.1})", r.raw / 1e6, r.sigma_max / 1e6, r.sigma_min / 1e6), false);
-        bars.label(out, "raw", 0.0, raw, &format!("Δσ = {:.1} MPa", r.raw / 1e6));
-        bars.bar(out, "design", 1.0, design, ("Design stress range", "Bemessungsschwingbreite"), &format!("γ_Ff k_f Δσ = {:.1} MPa", r.design / 1e6), true);
-        bars.label(out, "design", 1.0, design, &format!("{:.1} MPa", r.design / 1e6));
-        bars.bar(out, "strength", 2.0, BAR_HEIGHT, ("Detail strength", "Kerbfallfestigkeit"), &format!("k_s Δσ_C/γ_Mf = {:.1} MPa", r.strength / r.gamma_mf / 1e6), false);
-        bars.label(out, "strength", 2.0, BAR_HEIGHT, &format!("D = {:.3}", r.damage));
-        group(out, "fatigueStresses", &s.id, entity_ref(EntityKind::Group, &detail.id, "fatigueDetails"), loc(&format!("Stress range {}", s.id), &format!("Spannungsschwingbreite {}", s.id)), loc(&format!("{:.2e} cycles on detail {}", s.cycles, detail.id), &format!("{:.2e} Lastspiele am Detail {}", s.cycles, detail.id)), &bars.binding, &bars.base);
+        bars.bar(out, "raw", 0.0, raw, ("Stress range of the load model", "Spannungsschwingbreite des Lastmodells"), figures(format!("Δσ = {:.1} MPa (σ_max {:.1}, σ_min {:.1})", r.raw / 1e6, r.sigma_max / 1e6, r.sigma_min / 1e6)), false);
+        bars.label(out, "raw", 0.0, raw, format!("Δσ = {:.1} MPa", r.raw / 1e6));
+        bars.bar(out, "design", 1.0, design, ("Design stress range", "Bemessungsschwingbreite"), figures(format!("γ_Ff k_f Δσ = {:.1} MPa", r.design / 1e6)), true);
+        bars.label(out, "design", 1.0, design, format!("{:.1} MPa", r.design / 1e6));
+        bars.bar(out, "strength", 2.0, BAR_HEIGHT, ("Detail strength", "Kerbfallfestigkeit"), figures(format!("k_s Δσ_C/γ_Mf = {:.1} MPa", r.strength / r.gamma_mf / 1e6)), false);
+        bars.label(out, "strength", 2.0, BAR_HEIGHT, format!("D = {:.3}", r.damage));
+        group(out, "fatigueStresses", &s.id, entity_ref(EntityKind::Group, &detail.id, "fatigueDetails"), loc(&format!("Stress range {}", s.id), &format!("Spannungsschwingbreite {}", s.id)), loc(&format!("{:.2e} cycles on detail {}", s.cycles, detail.id), &format!("{} Lastspiele am Detail {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2e}", s.cycles)), detail.id)), &bars.binding, &bars.base);
     }
 }
 
@@ -151,11 +156,11 @@ fn buckling_lengths(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let f = &pose.frame;
         let binding = binding(input.report, &[b.id.as_str()]);
         let (end, buckling) = (along(&f.origin, &f.x, pose.length), along(&f.origin, &f.x, k * pose.length));
-        group(out, "bucklingLengths", &b.id, entity_ref(EntityKind::Member, &b.member_id, "members"), loc(&format!("Buckling length {}", b.id), &format!("Knicklänge {}", b.id)), loc(&format!("K = {k:.3}, G_A = {:.2}, G_B = {:.2}", ga.min(1.0e3), gb.min(1.0e3)), &format!("K = {k:.3}, G_A = {:.2}, G_B = {:.2}", ga.min(1.0e3), gb.min(1.0e3))), &binding, &end);
+        group(out, "bucklingLengths", &b.id, entity_ref(EntityKind::Member, &b.member_id, "members"), loc(&format!("Buckling length {}", b.id), &format!("Knicklänge {}", b.id)), loc(&format!("K = {k:.3}, G_A = {:.2}, G_B = {:.2}", ga.min(1.0e3), gb.min(1.0e3)), &format!("K = {}, G_A = {}, G_B = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{k:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", ga.min(1.0e3))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", gb.min(1.0e3))))), &binding, &end);
         out.annotate(Annotation::Dimension { id: format!("{}:length", b.id), from: f.origin.clone(), to: end, offset: mul(&f.y, 0.4), value: Quantity::new(QuantityKind::Length, pose.length), binding: None }, &f.origin);
         out.annotate(Annotation::Dimension { id: format!("{}:buckling", b.id), from: f.origin.clone(), to: buckling.clone(), offset: mul(&f.y, 0.8), value: Quantity::new(QuantityKind::Length, k * pose.length), binding: None }, &buckling);
         let at = along(&buckling, &f.y, 0.8);
-        out.annotate(Annotation::Label { id: format!("{}:k-label", b.id), anchor: at.clone(), text: loc(&format!("L_cr = {k:.3} L"), &format!("L_cr = {k:.3} L")), tone: tone_of(&binding) }, &at);
+        out.annotate(Annotation::Label { id: format!("{}:k-label", b.id), anchor: at.clone(), text: loc(&format!("L_cr = {k:.3} L"), &format!("L_cr = {} L", semio_s_plugin_norm_compliance::german_number(format_args!("{k:.3}")))), tone: tone_of(&binding) }, &at);
     }
 }
 
@@ -176,16 +181,16 @@ fn forming_gains(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let cap = (g.ultimate_strength + m.fy) / 2.0;
         for (slot, tag, value, en, de, utilised) in [(0.0, "fyb", m.fy, "Basic yield strength f_yb", "Grundstreckgrenze f_yb", false), (1.0, "fya", fya, "Average yield strength f_ya", "Mittlere Streckgrenze f_ya", false), (2.0, "used", used, "Yield strength used", "Angesetzte Streckgrenze", true), (3.0, "cap", cap, "Limit (f_u + f_yb)/2", "Grenze (f_u + f_yb)/2", false)] {
             let height = BAR_HEIGHT * value / cap;
-            bars.bar(out, tag, slot, height, (en, de), &format!("{:.1} MPa", value / 1e6), utilised);
-            bars.label(out, tag, slot, height, &format!("{:.0} MPa", value / 1e6));
+            bars.bar(out, tag, slot, height, (en, de), figures(format!("{:.1} MPa", value / 1e6)), utilised);
+            bars.label(out, tag, slot, height, format!("{:.0} MPa", value / 1e6));
         }
-        group(out, "formingGains", &g.id, entity_ref(EntityKind::Member, &g.member_id, "coldFormedMembers"), loc(&format!("Forming gain {}", g.id), &format!("Kaltverfestigung {}", g.id)), loc(&format!("f_ya = {:.1} MPa from {} bends", fya / 1e6, g.bends), &format!("f_ya = {:.1} MPa aus {} Biegungen", fya / 1e6, g.bends)), &bars.binding, &origin);
+        group(out, "formingGains", &g.id, entity_ref(EntityKind::Member, &g.member_id, "coldFormedMembers"), loc(&format!("Forming gain {}", g.id), &format!("Kaltverfestigung {}", g.id)), loc(&format!("f_ya = {:.1} MPa from {} bends", fya / 1e6, g.bends), &format!("f_ya = {} MPa aus {} Biegungen", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", fya / 1e6)), g.bends)), &bars.binding, &origin);
     }
 }
 
 fn fastened_joints(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
-    for f in &d.fastened_joints {
+    for f in d.fastened_joints.iter().filter(|f| checks::model_range::fastened_holds(f)) {
         if !out.own("fastenedJoints", &f.id) {
             continue;
         }
@@ -197,21 +202,21 @@ fn fastened_joints(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let length = 2.0 * f.end_distance + f.pitch * f64::from(rows - 1);
         let sheet = |id: String, z: f64, t: f64, name: (&str, &str)| {
             let centre = along(&origin, &Vec3::Z, z + t / 2.0);
-            (Spec { kind: EntityKind::Plate, id, collection: "fastenedJoints", geometry: Geometry::Plate(PlateGeometry { frame: Frame { origin: centre.clone(), x: Vec3::X, y: Vec3::Y, z: Vec3::Z }, outline: rect(length, f.sheet_width.max(2.0 * f.edge_distance)), thickness: t, offset: 0.0, stiffeners: Vec::new() }), role: MaterialRole::Steel, binding: binding.clone(), name: loc(name.0, name.1), detail: loc(&format!("t = {:.2} mm", t * 1e3), &format!("t = {:.2} mm", t * 1e3)), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None }, centre)
+            (Spec { kind: EntityKind::Plate, id, collection: "fastenedJoints", geometry: Geometry::Plate(PlateGeometry { frame: Frame { origin: centre.clone(), x: Vec3::X, y: Vec3::Y, z: Vec3::Z }, outline: rect(length, f.sheet_width.max(2.0 * f.edge_distance)), thickness: t, offset: 0.0, stiffeners: Vec::new() }), role: MaterialRole::Steel, binding: binding.clone(), name: loc(name.0, name.1), detail: loc(&format!("t = {:.2} mm", t * 1e3), &format!("t = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", t * 1e3)))), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None }, centre)
         };
         let (base, head) = (sheet(format!("{}:base", f.id), 0.0, f.base_thickness, ("Base sheet", "Untere Lage")), sheet(format!("{}:head", f.id), f.base_thickness, f.head_thickness, ("Head sheet", "Obere Lage")));
         let top = f.base_thickness + f.head_thickness;
         out.push(base.0, &[base.1]);
         out.push(head.0, &[head.1]);
         let mut members = vec![entity_ref(EntityKind::Plate, &format!("{}:base", f.id), "fastenedJoints"), entity_ref(EntityKind::Plate, &format!("{}:head", f.id), "fastenedJoints")];
-        for i in 0..f.count {
+        for i in 0..f.count.min(BOLTS_DRAWN as u32) {
             let (row, col) = (i / per_row, i % per_row);
             let at = along(&along(&origin, &Vec3::X, -length / 2.0 + f.end_distance + f64::from(row) * f.pitch), &Vec3::Y, (f64::from(col) - (f64::from(per_row) - 1.0) / 2.0) * f.gauge);
             let (from, to) = (along(&at, &Vec3::Z, top + 0.004), along(&at, &Vec3::Z, -0.004));
             let id = format!("{}:fastener-{}", f.id, i + 1);
             let kind = if f.kind == super::model::FastenerKind::SelfTappingScrew { FastenerKind::Screw } else { FastenerKind::Dowel };
             out.push(
-                Spec { kind: EntityKind::Fastener, id: id.clone(), collection: "fastenedJoints", geometry: Geometry::Fastener(FastenerGeometry { kind, axis: Segment3 { from: from.clone(), to: to.clone() }, diameter: f.diameter.max(1e-3), head: HeadShape::Round, pattern: None, hole_clearance: None }), role: MaterialRole::Bolt, binding: binding.clone(), name: loc(&format!("Fastener {} of {}", i + 1, f.id), &format!("Verbindungsmittel {} von {}", i + 1, f.id)), detail: loc(&format!("⌀ {:.1} mm", f.diameter * 1e3), &format!("⌀ {:.1} mm", f.diameter * 1e3)), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None },
+                Spec { kind: EntityKind::Fastener, id: id.clone(), collection: "fastenedJoints", geometry: Geometry::Fastener(FastenerGeometry { kind, axis: Segment3 { from: from.clone(), to: to.clone() }, diameter: f.diameter.max(1e-3), head: HeadShape::Round, pattern: None, hole_clearance: None }), role: MaterialRole::Bolt, binding: binding.clone(), name: loc(&format!("Fastener {} of {}", i + 1, f.id), &format!("Verbindungsmittel {} von {}", i + 1, f.id)), detail: loc(&format!("⌀ {:.1} mm", f.diameter * 1e3), &format!("⌀ {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", f.diameter * 1e3)))), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None },
                 &[from, to],
             );
             members.push(entity_ref(EntityKind::Fastener, &id, "fastenedJoints"));
@@ -219,19 +224,20 @@ fn fastened_joints(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let shear_at = along(&origin, &Vec3::Z, top);
         if f.shear_force != 0.0 {
             out.push(
-                Spec { kind: EntityKind::Load, id: format!("{}:shear", f.id), collection: "fastenedJoints", geometry: Geometry::Load(LoadGlyph::Point { at: shear_at.clone(), direction: if f.shear_force > 0.0 { Vec3::X } else { mul(&Vec3::X, -1.0) }, magnitude: Quantity::new(QuantityKind::Force, f.shear_force.abs()), case: case_ref() }), role: MaterialRole::Load { kind: LoadKind::Variable }, binding: binding.clone(), name: loc("Shear force", "Querkraft"), detail: loc(&format!("{:.2} kN, F_b,Rd = {:.2} kN per fastener", f.shear_force.abs() / 1e3, r.bearing / 1e3), &format!("{:.2} kN, F_b,Rd = {:.2} kN je Verbindungsmittel", f.shear_force.abs() / 1e3, r.bearing / 1e3)), layer: LAYER_LOADS, handles: Vec::new(), deformation: None },
+                Spec { kind: EntityKind::Load, id: format!("{}:shear", f.id), collection: "fastenedJoints", geometry: Geometry::Load(LoadGlyph::Point { at: shear_at.clone(), direction: if f.shear_force > 0.0 { Vec3::X } else { mul(&Vec3::X, -1.0) }, magnitude: Quantity::new(QuantityKind::Force, f.shear_force.abs()), case: case_ref() }), role: MaterialRole::Load { kind: LoadKind::Variable }, binding: binding.clone(), name: loc("Shear force", "Querkraft"), detail: loc(&format!("{:.2} kN, F_b,Rd = {:.2} kN per fastener", f.shear_force.abs() / 1e3, r.bearing / 1e3), &format!("{} kN, F_b,Rd = {} kN je Verbindungsmittel", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.shear_force.abs() / 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.bearing / 1e3)))), layer: LAYER_LOADS, handles: Vec::new(), deformation: None },
                 &[shear_at.clone()],
             );
         }
         if f.tension_force != 0.0 {
             out.push(
-                Spec { kind: EntityKind::Load, id: format!("{}:tension", f.id), collection: "fastenedJoints", geometry: Geometry::Load(LoadGlyph::Point { at: shear_at.clone(), direction: if f.tension_force > 0.0 { Vec3::Z } else { mul(&Vec3::Z, -1.0) }, magnitude: Quantity::new(QuantityKind::Force, f.tension_force.abs()), case: case_ref() }), role: MaterialRole::Load { kind: LoadKind::Variable }, binding: binding.clone(), name: loc("Tension force", "Zugkraft"), detail: loc(&format!("{:.2} kN", f.tension_force.abs() / 1e3), &format!("{:.2} kN", f.tension_force.abs() / 1e3)), layer: LAYER_LOADS, handles: Vec::new(), deformation: None },
+                Spec { kind: EntityKind::Load, id: format!("{}:tension", f.id), collection: "fastenedJoints", geometry: Geometry::Load(LoadGlyph::Point { at: shear_at.clone(), direction: if f.tension_force > 0.0 { Vec3::Z } else { mul(&Vec3::Z, -1.0) }, magnitude: Quantity::new(QuantityKind::Force, f.tension_force.abs()), case: case_ref() }), role: MaterialRole::Load { kind: LoadKind::Variable }, binding: binding.clone(), name: loc("Tension force", "Zugkraft"), detail: loc(&format!("{:.2} kN", f.tension_force.abs() / 1e3), &format!("{} kN", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.tension_force.abs() / 1e3)))), layer: LAYER_LOADS, handles: Vec::new(), deformation: None },
                 &[shear_at.clone()],
             );
         }
         let text = format!("{} × ⌀ {:.1} mm", f.count, f.diameter * 1e3);
-        out.push(Spec { kind: EntityKind::Group, id: f.id.clone(), collection: "fastenedJoints", geometry: Geometry::Group { members }, role: MaterialRole::Steel, binding: binding.clone(), name: loc(&format!("Fastened joint {}", f.id), &format!("Befestigungsverbindung {}", f.id)), detail: loc(&text, &text), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None }, &[origin.clone()]);
-        out.annotate(Annotation::Label { id: format!("{}:label", f.id), anchor: shear_at.clone(), text: loc(&text, &text), tone: tone_of(&binding) }, &shear_at);
+        let rest = left_out(f.count as usize, BOLTS_DRAWN, ("fasteners", "Verbindungsmitteln"));
+        out.push(Spec { kind: EntityKind::Group, id: f.id.clone(), collection: "fastenedJoints", geometry: Geometry::Group { members }, role: MaterialRole::Steel, binding: binding.clone(), name: loc(&format!("Fastened joint {}", f.id), &format!("Befestigungsverbindung {}", f.id)), detail: loc(&format!("{text}{}", rest.0), &format!("{}{}", semio_s_plugin_norm_compliance::german_number(&text), rest.1)), layer: LAYER_JOINTS, handles: Vec::new(), deformation: None }, &[origin.clone()]);
+        out.annotate(Annotation::Label { id: format!("{}:label", f.id), anchor: shear_at.clone(), text: loc(&text, &semio_s_plugin_norm_compliance::german_number(&text)), tone: tone_of(&binding) }, &shear_at);
     }
 }
 
@@ -259,9 +265,9 @@ fn ductility(input: &SceneInput, layout: &Layout, out: &mut Out) {
             }
             let slot = 2.0 * k as f64;
             let (height, limit) = (BAR_HEIGHT * (value / required).min(2.0) / 2.0, BAR_HEIGHT / 2.0);
-            bars.bar(out, tag, slot, height, (*en, *de), &format!("{value:.4} against {required:.4}"), true);
-            bars.bar(out, &format!("{tag}-required"), slot + 1.0, limit, (&format!("{en} required"), &format!("{de} gefordert")), &format!("{required:.4}"), false);
-            bars.label(out, tag, slot, height, &format!("{value:.3} / {required:.3}"));
+            bars.bar(out, tag, slot, height, (*en, *de), loc(&format!("{value:.4} against {required:.4}"), &format!("{} gegen {}", semio_s_plugin_norm_compliance::german_number(format_args!("{value:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{required:.4}")))), true);
+            bars.bar(out, &format!("{tag}-required"), slot + 1.0, limit, (&format!("{en} required"), &format!("{de} gefordert")), figures(format!("{required:.4}")), false);
+            bars.label(out, tag, slot, height, format!("{value:.3} / {required:.3}"));
         }
         group(out, "materialDuctility", &c.id, entity_ref(EntityKind::Plate, &c.material_id, "materials"), loc(&format!("Ductility {}", c.id), &format!("Duktilität {}", c.id)), loc(&format!("Material {}", c.material_id), &format!("Werkstoff {}", c.material_id)), &bars.binding, &origin);
     }

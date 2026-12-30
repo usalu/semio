@@ -124,6 +124,30 @@ fn lowering_emits_axes_series_marker_legend_in_both_languages() {
 }
 
 #[test]
+fn a_name_shared_by_several_series_has_one_legend_entry() {
+    let mut d = diagram();
+    d.series.push(Series::Polyline { id: "curve-2".into(), label: copy("Curve", "Kurve"), points: vec![v(0.0, 0.0), v(100.0, 100.0)], style: Stroke { width_px: 2.0, dash: Dash::Solid, tone: Tone::Neutral } });
+    let lowered = lower_diagram(&d, &options(Locale::En));
+    assert!(lowered.layers_json.contains("\"id\":\"series:curve-2\""));
+    assert!(lowered.layers_json.contains("\"id\":\"legend:text:curve\"") && !lowered.layers_json.contains("legend:text:curve-2"));
+    assert_eq!(accessible_description(&d, Locale::En).matches("Curve").count(), 1);
+}
+
+#[test]
+fn neutral_paints_name_a_theme_ink_and_tones_keep_their_colour() {
+    let lowered = lower_diagram(&diagram(), &options(Locale::En));
+    let layers: Vec<Value> = serde_json::from_str(&lowered.layers_json).expect("canvas layers");
+    for layer in &layers {
+        for paint in ["fill", "stroke"] {
+            let Some(colour) = layer[paint]["color"].as_array() else { continue };
+            let neutral = colour[0] == colour[1] && colour[1] == colour[2];
+            assert_eq!(layer[paint]["ink"]["role"].is_string(), neutral, "{layer}");
+        }
+    }
+    assert!(layers.iter().filter(|layer| layer["kind"] == "text").all(|layer| layer["fill"]["ink"]["role"] == "foreground"));
+}
+
+#[test]
 fn diagram_scene_matches_the_canvas_path_and_text_contract() {
     let options = options(Locale::En);
     let (scene, _) = diagram_scene(&diagram(), &options);
@@ -293,6 +317,16 @@ fn tones_are_distinct_colour_vision_safe_and_paired_with_patterns() {
 }
 
 #[test]
+fn hatch_lines_end_for_huge_and_far_away_rings() {
+    for (at, size) in [(0.0, 1e18), (1e18, 1e3), (-1e300, 1e300), (0.0, f64::MAX), (0.0, f64::INFINITY)] {
+        let ring = [[at, at], [at + size, at], [at + size, at + size], [at, at + size]];
+        for hatch in [Hatch::Diagonal, Hatch::CrossDiagonal, Hatch::Horizontal, Hatch::Vertical, Hatch::Dots] {
+            assert!(hatch_lines(&ring, hatch, 7.0).len() <= 1025 * 1025, "{at} {size} {hatch:?}");
+        }
+    }
+}
+
+#[test]
 fn hatch_lines_stay_inside_the_ring() {
     let ring = [[0.0, 0.0], [20.0, 0.0], [20.0, 20.0], [0.0, 20.0]];
     for h in [Hatch::Diagonal, Hatch::CrossDiagonal, Hatch::Horizontal, Hatch::Dots, Hatch::Vertical] {
@@ -322,4 +356,30 @@ fn golden_layers_match_the_committed_fixture() {
     assert_eq!(layers, std::fs::read_to_string(&fixture).expect("golden"));
     let parsed: Value = serde_json::from_str(&layers).expect("valid json");
     assert!(parsed.as_array().expect("array").iter().all(|l| l["id"].is_string()));
+}
+
+#[test]
+fn a_tick_step_too_small_for_the_range_gives_automatic_ticks_and_says_so() {
+    assert_eq!(ticks_with_step(0.0, 10.0, 5.0), vec![0.0, 5.0, 10.0]);
+    for step in [1.0e-12, 0.0, -1.0, f64::NAN] {
+        assert!(ticks_with_step(0.0, 10.0, step).is_empty(), "{step}");
+        let mut d = diagram();
+        d.axes[0].ticks = TickRule::Step { step };
+        assert!(accessible_description(&d, Locale::En).contains("automatic ticks are shown"), "{step}");
+        assert!(accessible_description(&d, Locale::De).contains("automatische Teilstriche"), "{step}");
+    }
+    assert!(!accessible_description(&diagram(), Locale::En).contains("automatic ticks"));
+}
+
+#[test]
+fn a_window_draws_diagrams_within_its_node_budget_and_the_failing_ones_first() {
+    let spec = DiagramsWindowSpec::default();
+    let mut diagrams = vec![diagram(); 60];
+    for diagram in &mut diagrams {
+        diagram.markers.iter_mut().for_each(|marker| marker.utilisation = Some(0.5));
+    }
+    diagrams[59].markers[0].utilisation = Some(1.2);
+    let drawn = drawn_diagrams("diagrams", &diagrams, &spec, Locale::En, DRAWINGS_NODES_MAX).expect("priced");
+    assert!(drawn[59].is_some() && drawn[0].is_some() && drawn[58].is_none());
+    assert!(drawn.iter().flatten().sum::<usize>() <= DRAWINGS_NODES_MAX);
 }

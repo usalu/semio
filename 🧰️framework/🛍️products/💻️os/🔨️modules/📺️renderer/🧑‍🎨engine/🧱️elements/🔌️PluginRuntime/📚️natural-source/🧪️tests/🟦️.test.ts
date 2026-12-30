@@ -163,6 +163,41 @@ describe("natural source transfer", () => {
     expect(guest.received().pages).toBe(112);
   });
 
+
+  it.each(cases.cancelCompletion)("settles a cancel with $name", async ({ field, value, completed }) => {
+    const guest = fakeGuest();
+    const abort = new AbortController();
+    const reason = new DOMException("Selection cancelled", "AbortError");
+    const packed = Uint8Array.of(3, 5, 7);
+    const notice = vi.fn();
+    const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cross = async (crossing: NaturalSourceCrossingV1): Promise<NaturalSourceIngressV1> => {
+      const answer = await guest.cross(crossing);
+      const ack = answer?.val as { phase: string; loan: Readonly<Record<string, unknown>> } | undefined;
+      if (ack?.phase === "complete") abort.abort(reason);
+      if (ack?.phase !== "cancel") return answer;
+      const reply = { ...ack, phase: "complete", notice: packed };
+      if (field.startsWith("loan.")) return { ...answer, val: { ...reply, loan: { ...ack.loan, [field.slice(5)]: value } } };
+      return { ...answer, val: field === "" ? reply : { ...reply, [field]: field === "owner" || field === "seq" ? BigInt(value) : value } };
+    };
+    try {
+      const transfer = streamNaturalSourceV1({
+        instanceId: 7, seq: 3n, declaration, action: { id: "importFile", args: new Uint8Array() },
+        file: new Blob(["x"]), signal: abort.signal, progress: () => {}, notice,
+      }, { cross, yieldTurn: async () => {}, now: () => 0 });
+      if (completed) {
+        expect(await transfer).toBe("completed");
+        expect(notice).toHaveBeenCalledExactlyOnceWith(packed);
+        expect(warning).not.toHaveBeenCalled();
+      } else {
+        await expect(transfer).rejects.toBe(reason);
+        expect(notice).not.toHaveBeenCalled();
+        expect(warning).toHaveBeenCalledWith("[natural-source] cancel was not acknowledged", expect.objectContaining({ reason: "foreign-ack" }));
+      }
+      expect(guest.log).toEqual(["prepare", "begin", "complete", "cancel"]);
+    } finally { warning.mockRestore(); }
+  });
+
   it("aborts cleanly when the file can no longer be read", async () => {
     const guest = fakeGuest();
     const file = { size: 8192, slice: () => ({ arrayBuffer: async () => Promise.reject(new DOMException("gone", "NotReadableError")) }) as Blob };

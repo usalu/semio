@@ -1,3 +1,4 @@
+use super::unit::report_of;
 use super::*;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
@@ -17,7 +18,7 @@ impl Rng {
 
 fn full(document: &En1996Snapshot, report: &CheckReport) -> StructuralScene {
     let placements = placements_of(document);
-    let mut scene = project(&SceneInput { document, report, placements: &placements, revision: SceneRevision { document_seq: 0, report_seq: 0 } });
+    let mut scene = project(&SceneInput { document, report, placements: &placements, revision: SceneRevision { document_seq: 0, report_seq: 0 }, load_case: None });
     scene.revision = SceneRevision { document_seq: 0, report_seq: 0 };
     scene
 }
@@ -44,10 +45,6 @@ mod norm_index {
             Evaluation { report_seq: self.1, reports: self.0.clone(), ..Evaluation::default() }
         }
     }
-}
-
-fn report_of(document: &En1996Snapshot) -> CheckReport {
-    masonry::evaluate_building(document.annex, document.masonry_class, document.design_situation, document.reliability_class, document.storeys, &document.walls)
 }
 
 fn start() -> En1996Snapshot {
@@ -182,7 +179,7 @@ fn dragging_the_eccentricity_the_load_position_and_the_panel_height_keeps_increm
     let mut document = start();
     document.walls[0].load_cases[0].q_p_wind_pa = 900.0;
     document.walls[0].load_cases[0].c_pe = 0.8;
-    document.walls[0].load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 1.5 }];
+    document.walls[0].load_cases[0].concentrated = vec![model::ConcentratedLoad { id: "beam-B".into(), force_n: 35_000.0, bearing_area_m2: 0.04, bearing_length_m: 0.20, distance_a1_m: 0.5, position_m: 1.5, action: model::ConcentratedAction::Permanent }];
     let (mut projector, mut held) = (SceneProjector::new(Kit::<En1996Kit>::default()), norm_index::Held::default());
     for step in 0..20 {
         let wall = &mut document.walls[0];

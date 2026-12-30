@@ -1,0 +1,7 @@
+[
+  {"name":"horizontal", "origin":[0,0,1], "normal":[0,0,1], "count":3, "accepted":true},
+  {"name":"oblique", "origin":[0.5,0.5,0.5], "normal":[1,1,1], "count":3, "accepted":true},
+  {"name":"four edges", "origin":[0.3,0,0], "normal":[1,0,0], "count":4, "accepted":true},
+  {"name":"tangent face", "origin":[0,0,0], "normal":[0,0,1], "count":0, "accepted":false},
+  {"name":"outside", "origin":[0,0,3], "normal":[0,0,1], "count":0, "accepted":false}
+]

@@ -31,6 +31,7 @@
     },
     "newLambda": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Damage equivalence factor λ",

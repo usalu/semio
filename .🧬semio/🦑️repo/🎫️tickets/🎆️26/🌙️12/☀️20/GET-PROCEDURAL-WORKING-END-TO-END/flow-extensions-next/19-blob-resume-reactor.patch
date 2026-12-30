@@ -1,0 +1,169 @@
+--- a/🧰️framework/🔨️modules/🫙️blob-port/🦀️.rs
++++ b/🧰️framework/🔨️modules/🫙️blob-port/🦀️.rs
+@@ -53,6 +53,8 @@
+ pub enum BlobWaiter {
+     Surface(String),
+     Task(Waker),
++    /// ⏭️ An action to dispatch again, with its arguments as JSON: a command that returned while a blob was on its way.
++    Resume { action: String, args_json: String },
+ }
+ 
+ #[derive(Default)]
+@@ -68,6 +70,8 @@
+     surfaces: BTreeMap<BlobHash, BTreeSet<String>>,
+     tasks: BTreeMap<BlobHash, Vec<Waker>>,
+     redraw: BTreeSet<String>,
++    resumes: BTreeMap<BlobHash, BTreeSet<(String, String)>>,
++    due: BTreeSet<(String, String)>,
+ }
+ 
+ impl State {
+@@ -96,12 +100,16 @@
+                     wakers.push(waker.clone());
+                 }
+             }
++            Some(BlobWaiter::Resume { action, args_json }) => {
++                self.resumes.entry(hash).or_default().insert((action.clone(), args_json.clone()));
++            }
+             None => {}
+         }
+     }
+ 
+     fn wake(&mut self, hash: BlobHash) -> Vec<Waker> {
+         self.redraw.extend(self.surfaces.remove(&hash).unwrap_or_default());
++        self.due.extend(self.resumes.remove(&hash).unwrap_or_default());
+         self.tasks.remove(&hash).unwrap_or_default()
+     }
+ }
+@@ -196,6 +204,11 @@
+             state.wake(hash)
+         };
+         wakers.into_iter().for_each(Waker::wake);
++    }
++
++    /// ⏭️ The actions, with their arguments, whose asked blobs were answered since the last call.
++    pub fn take_resumes(&self) -> Vec<(String, String)> {
++        std::mem::take(&mut self.state().due).into_iter().collect()
+     }
+ 
+     /// 🎨️ The surfaces whose asked blobs were answered since the last call.
+--- a/🧰️framework/🔨️modules/🫙️blob-port/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🫙️blob-port/🧪️tests/🦀️.rs
+@@ -273,4 +273,16 @@
+     BlobMailbox::release_instance(902);
+     assert_eq!(BlobMailbox::of_instance(901).backlog(), 0);
+     BlobMailbox::release_instance(901);
++}
++
++#[test]
++fn an_answered_blob_resumes_the_action_that_waited_for_it_once() {
++    let mailbox = BlobMailbox::default();
++    let waiter = BlobWaiter::Resume { action: "flowEvalTick".into(), args_json: "{}".into() };
++    assert_eq!(mailbox.read([3; 32], Some(&waiter)), BlobState::Pending);
++    assert_eq!(mailbox.read([3; 32], Some(&waiter)), BlobState::Pending);
++    assert!(mailbox.take_resumes().is_empty());
++    mailbox.loaded([3; 32], None);
++    assert_eq!(mailbox.take_resumes(), vec![("flowEvalTick".to_string(), "{}".to_string())]);
++    assert!(mailbox.take_resumes().is_empty());
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,7 @@
+ artifact-app-testing = []
+ 
+ [dependencies]
++semio-framework-blob-port = { path = "../../../../../../../../🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
+ semio-plugin-actor-host = { path = "../../../../🌐host/📦️packages/🦀️rust" }
+ semio-plugin-decl-emission = { path = "../../../../📜️declaration/📨️emission/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../../📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🦀️.rs
+@@ -13,6 +13,8 @@
+ pub mod tasks_extension_continuation;
+ #[path = "🧷️render-bindings/🦀️.rs"]
+ pub mod tasks_render_bindings;
++#[path = "🫙️blobs/🦀️.rs"]
++pub mod tasks_blobs;
+ 
+ #[doc(hidden)]
+ #[cfg(test)]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🧵️task-lane/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🧵️task-lane/🦀️.rs
+@@ -317,6 +317,7 @@
+ // R9) consumed by `poll`'s sync `world actor` boundary — zero suspension.
+ #[doc(hidden)]
+ pub fn cancel_instance_tasks_step(instance: u32, cursor: &mut usize) -> bool {
++    crate::tasks_blobs::close_blob_port(instance);
+     if *cursor < REACTOR_TASK_SLOTS {
+         if TASK_RECORDS.with(|records| records.borrow().count_instance(instance)) == 0 {
+             *cursor = REACTOR_TASK_SLOTS;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/⏲️tasks/🫙️blobs/🦀️.rs
+@@ -0,0 +1,55 @@
++//! 🫙️ Carries out what the instances' blob mailboxes ask of the host and turns answered waits into dispatched actions.
++
++use super::REGISTRY;
++use semio_framework::kernel::{Effect, RequestId};
++use semio_framework::{MediaClass, MediaForm, MediaType};
++use semio_framework_blob_port::{BlobDriver, BlobMailbox, BlobRequest};
++use semio_plugin_actor_host::requests;
++use std::cell::RefCell;
++use std::collections::BTreeMap;
++use std::task::{Context, Waker};
++
++/// 🚦️ Most blob host calls one instance has under way.
++pub const BLOB_CALLS_PER_INSTANCE: usize = 32;
++/// 🪪️ The request id of a resume dispatch, which nobody answers.
++const BLOB_RESUME_REQUEST: u64 = 109;
++
++semio_plugin_abi::component_persistent_local! {
++    /// 🚚️ The calls under way for each instance that has a mailbox.
++    static BLOB_DRIVERS: RefCell<BTreeMap<u32, BlobDriver<requests::RequestFuture>>> = RefCell::new(BTreeMap::new());
++}
++
++/// 🚚️ Takes the answers that are in and sends what may run, which the registry's drain carries out; returns the actions
++/// to dispatch, each with its instance. Every completed host call starts a turn, so no waker is needed.
++pub fn drive_blob_ports() -> Vec<(u32, Effect)> {
++    let mut context = Context::from_waker(Waker::noop());
++    let mut resumes = Vec::new();
++    BLOB_DRIVERS.with(|drivers| {
++        let mut drivers = drivers.borrow_mut();
++        for (instance, mailbox) in BlobMailbox::instances() {
++            let registry = REGISTRY.with(|registry| registry.for_instance(instance));
++            drivers.entry(instance).or_default().turn(&mailbox, BLOB_CALLS_PER_INSTANCE, &mut context, |request| match request {
++                BlobRequest::Write { bytes, .. } => {
++                    let bytes = bytes.to_vec();
++                    registry.request(move |req| Effect::BlobWrite { req, media_type: MediaType { class: MediaClass::Data, form: MediaForm::Any }, bytes })
++                }
++                BlobRequest::Load { hash } => {
++                    let hash = semio_framework_blob_port::address(hash);
++                    registry.request(move |req| Effect::BlobLoad { req, hash })
++                }
++            });
++            resumes.extend(mailbox.take_resumes().into_iter().map(|(action, args_json)| {
++                let args = semio_framework_pack_json::from_json_str(&args_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok();
++                (instance, Effect::DispatchAction { req: RequestId(BLOB_RESUME_REQUEST), action, args, delay_ms: 0 })
++            }));
++        }
++    });
++    resumes
++}
++
++/// 🚪️ Drops a closed instance's mailbox and its calls.
++pub fn close_blob_port(instance: u32) {
++    BlobMailbox::release_instance(instance);
++    let driver = BLOB_DRIVERS.with(|drivers| drivers.borrow_mut().remove(&instance));
++    drop(driver);
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
+@@ -152,6 +152,9 @@
+     let task_executor_work = TASK_EXECUTOR.with(|executor| executor.run_until_deadline(64, std::time::Instant::now() + std::time::Duration::from_millis(REACTOR_TURN_EXECUTOR_HOLD_MS)));
+     let pool_due = POOL_PUMP_SKIPPED_TURNS.with(|skipped| pool_pump_due(executor_deadline_work, &mut skipped.borrow_mut()));
+     let process_pool_work = pool_due && pump_process_worker_pool();
++    for (instance, resume) in semio_plugin_reactor_tasks::tasks_blobs::drive_blob_ports() {
++        push_admitted_effect(&mut *effects, instance, resume);
++    }
+     for effect in REGISTRY.with(|registry| registry.drain()) {
+         push_admitted_effect(&mut *effects, 0, effect);
+     }

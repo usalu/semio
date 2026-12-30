@@ -1,0 +1,9 @@
+# Same-owner property creation retains inspector drafts
+
+On the R267-post virtual package, enter a Name draft on wall #16 and create a private integer property. The successful property-only publication rebuilds the same owner through `readEntity(true)` and silently resets the Name to `Demo Wall`; Chromium red `20261229T230232331Z-55142-8qptmn`. The same full entity refresh would also reset geometry and a prior selected property draft.
+
+Ticket-only `ifc-property-create-drafts-overlay.ts` exports `source`; SHA-256 `0042360a3ea35c700636fd7ea1eb3a50808540e93131768723c368287ae61948`. Current R268 app preimage `6d1da427c00fea9dbb88c2fd3cd017541e358d38c17b6662e8af6c88b2868ca5` maps to `862610c21a44fc49a4ce22520be0c09383962f17fcfed342266610f15e5a76ab`. The source was not installed or edited here.
+
+Only a property-only diff with a newly authored focus property and the same committed owner takes the narrow publication path. It rebuilds the property options without refreshing unrelated field and geometry controls. If the previously selected property contains a draft, it remains selected and its input, type and locale are retained; otherwise the new property remains selected. Other structural updates and owner switches keep their existing behavior.
+
+The exact virtual package `🗑️generated/property-create-drafts-b` inventory is `46abffdd241aa79bd9c5be7f342b5f149f58892ddbd89da2f1382bde43157df9`. Strict passed `20261229T230552613Z-64204-aa84z4`; Chromium `20261229T230608343Z-64779-l2z2gm` passed 4 tests / 42 assertions, including three successive property creations while retaining Name, extrusion depth, a valid selected-property draft and invalid `-` text; the navigation guard Keep path; authored-property native download with pending Name absent; and existing create-focus/cancel and Undo checks. Main case `ifc-create-property-name-draft-browser.test.ts`.

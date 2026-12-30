@@ -1,0 +1,807 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 9aed29f..c0d97ae 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -849,6 +849,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🍂️staleness/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/📊️status/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🧾️evidence/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🔐️sealed/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust",
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/📦️packages/🦀️rust/Cargo.toml
+new file mode 100644
+index 0000000..231b6a9
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,17 @@
++[package]
++workspace = "../../../../../../../../../../.."
++name = "semio-framework-repo-fleet-facts"
++version = "0.1.0"
++edition = "2021"
++publish = false
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-pack-json = { path = "../../../../../../../../../../🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-schema-validator = { workspace = true }
++semio-framework-repo-fleet-http = { path = "../../../📡️http/📦️packages/🦀️rust" }
++semio-framework-repo-fleet-identity = { path = "../../../🪪️identity/📦️packages/🦀️rust" }
++semio-framework-store-gate = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/📦️packages/🦀️rust" }
++machine_state = { package = "semio-framework-process-machine-state", path = "../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/📦️packages/🦀️rust" }
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs
+new file mode 100644
+index 0000000..4306035
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🦀️.rs
+@@ -0,0 +1,251 @@
++//! 🔄️ The fleet facts of this machine, local first: the local copy is read at once and says its age; a refresh reads the group store and probes the published endpoints on its own thread, so a caller waits for it only as long as it chooses and may cancel it. It creates no identity: it only publishes the registration this machine already has.
++//!
++//! @see ../🟦️.ts `refreshFleetCacheFactsV1`
++use semio_framework_pack_json::{self as json, JsonMemberPolicy, Value};
++use semio_framework_repo_fleet_http::{self as http, tls};
++use semio_framework_repo_fleet_identity::registration;
++use semio_framework_schema_validator::{OwnedJsonSchemaValidator, ValidationControl};
++use std::collections::BTreeMap;
++use std::io::Write;
++use std::net::{TcpStream, ToSocketAddrs};
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::{mpsc, Arc, LazyLock};
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
++
++#[path = "🧭️addresses/🦀️.rs"]
++mod addresses;
++
++const SCHEMA: &str = include_str!("../🧬️schema/🔣️.json");
++/// ⏲️ How long a checked copy counts as current.
++pub const TIME_TO_LIVE_MILLISECONDS: u64 = 30_000;
++const KEPT_MILLISECONDS: u64 = 7 * 86_400_000;
++const STORE: Duration = Duration::from_millis(1500);
++const PROBE: Duration = Duration::from_millis(700);
++const MOUNTS: [&str; 4] = ["/Volumes/semio-store", "/mnt/semio-store", "S:\\", "S:/"];
++
++fn parse(bytes: &[u8]) -> Option<Value> { json::parse_bytes(bytes, JsonMemberPolicy::Reject).ok() }
++
++fn definition(name: &str) -> OwnedJsonSchemaValidator {
++    let schema = parse(SCHEMA.as_bytes()).expect("fleet schema");
++    let mut root = json::Object::new();
++    root.insert("definitions".to_owned(), schema["definitions"].clone());
++    root.insert("$ref".to_owned(), format!("#/definitions/{name}").into());
++    OwnedJsonSchemaValidator::compile_value(&Value::Object(root)).expect("authored fleet schema")
++}
++
++static FACTS: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| definition("Facts"));
++static COPY: LazyLock<OwnedJsonSchemaValidator> = LazyLock::new(|| definition("LocalCopy"));
++
++fn valid(schema: &OwnedJsonSchemaValidator, value: &Value) -> bool { schema.validate_value_observing(value, &ValidationControl::default(), &|| false).is_ok() }
++
++/// 🕰️ The wall clock in milliseconds since 1970.
++pub fn now_milliseconds() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64) }
++
++/// 🗃️ One validated local copy of the facts (`LocalCopy` of the fleet schema).
++#[derive(Clone, Debug, PartialEq)]
++pub struct LocalCopy(Value);
++
++impl LocalCopy {
++    /// 🔣️ The whole document.
++    pub fn value(&self) -> &Value { &self.0 }
++    /// 📇️ The facts the group published.
++    pub fn facts(&self) -> &Value { &self.0["facts"] }
++    /// 🔢️ The generation of the facts.
++    pub fn generation(&self) -> u64 { self.0["facts"]["generation"].as_u64().unwrap_or(0) }
++    /// ⏳️ How long ago the store was last asked.
++    pub fn age_milliseconds(&self, now: u64) -> u64 { now.saturating_sub(self.0["checkedAtMs"].as_u64().unwrap_or(0)) }
++    /// 🚪️ The cache endpoint that answered at the last check.
++    pub fn selected_endpoint(&self) -> Option<&str> { self.0["selectedEndpoint"].as_str() }
++}
++
++/// 📍️ A file of this machine's `.cache/f`.
++fn machine(root: &Path, environment: &BTreeMap<String, String>, name: &str) -> PathBuf {
++    machine_state::path(root, [".cache", "f", name], &|key: &str| environment.get(key).cloned())
++}
++
++/// 🗃️ Reads the local copy and nothing else; `None` when it is absent, invalid or older than seven days.
++pub fn local(root: &Path, environment: &BTreeMap<String, String>, now: u64) -> Option<LocalCopy> {
++    let value = parse(&std::fs::read(machine(root, environment, "cache-facts.json")).ok()?)?;
++    (valid(&COPY, &value) && now.saturating_sub(value["fetchedAtMs"].as_u64().unwrap_or(0)) <= KEPT_MILLISECONDS).then_some(LocalCopy(value))
++}
++
++/// 🚦️ How a refresh ended: the copy is current without asking, asked and unchanged, replaced, kept because the store or the fleet gave nothing better, or there is none.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum State { Fresh, Checked, Updated, Stale, Absent }
++
++impl State {
++    /// 🔤️ The word the reports use.
++    pub fn name(self) -> &'static str { match self { Self::Fresh => "fresh", Self::Checked => "checked", Self::Updated => "updated", Self::Stale => "stale", Self::Absent => "absent" } }
++}
++
++/// 🚨️ Why a refresh kept what it had.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Fault { NoStoreRoot, StoreUnreachable, StoreSilent, InvalidFacts, NoEndpoint, Unwritable, Cancelled, StillRunning }
++
++/// 🧾️ The outcome of one refresh and the copy to work with.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Refresh { pub state: State, pub copy: Option<LocalCopy>, pub fault: Option<Fault> }
++
++impl Refresh {
++    fn kept(copy: Option<LocalCopy>, fault: Fault) -> Self { Self { state: if copy.is_some() { State::Stale } else { State::Absent }, copy, fault: Some(fault) } }
++}
++
++/// 📨️ What a refresh is asked: the checkout, the environment of the caller and whether the time to live is ignored.
++#[derive(Clone, Debug)]
++pub struct Request { pub root: PathBuf, pub environment: Arc<BTreeMap<String, String>>, pub force: bool }
++
++fn within<T: Send + 'static>(limit: Duration, work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
++    let (sender, receiver) = mpsc::channel();
++    std::thread::spawn(move || { let _ = sender.send(work()); });
++    receiver.recv_timeout(limit).ok()
++}
++
++/// 💾️ Replaces a file by renaming a staged one over it, so a reader never sees half a file; Windows refuses the rename while a reader holds the target, so it is tried again.
++fn replace(path: &Path, bytes: &[u8], mode: u32) -> std::io::Result<()> {
++    std::fs::create_dir_all(path.parent().unwrap_or(path))?;
++    let staged = path.with_extension(format!("{}-{}.tmp", std::process::id(), now_milliseconds()));
++    let mut options = std::fs::OpenOptions::new();
++    options.write(true).create_new(true);
++    #[cfg(unix)]
++    std::os::unix::fs::OpenOptionsExt::mode(&mut options, mode);
++    #[cfg(not(unix))]
++    let _ = mode;
++    let result = options.open(&staged).and_then(|mut file| file.write_all(bytes)).and_then(|()| {
++        let mut attempt = 0;
++        loop {
++            match std::fs::rename(&staged, path) {
++                Err(_) if cfg!(windows) && attempt < 5 => { attempt += 1; std::thread::sleep(Duration::from_millis(20 * attempt)); }
++                result => return result,
++            }
++        }
++    });
++    if result.is_err() { let _ = std::fs::remove_file(&staged); }
++    result
++}
++
++fn answers(endpoint: &str, limit: Duration, cancelled: &dyn Fn() -> bool) -> bool {
++    let url = format!("{endpoint}/healthz");
++    http::get_via(&http::Request { url: &url, headers: &[], deadline: Instant::now() + limit, cancelled, maximum_bytes: 64 * 1024 }, tls::system(), &tls::Trust::default()).is_ok_and(|response| response.status == 200)
++}
++
++fn connects(endpoint: &str, limit: Duration) -> bool {
++    let authority = endpoint.split_once("://").map_or(endpoint, |(_, rest)| rest).split('/').next().unwrap_or("");
++    authority.to_socket_addrs().ok().and_then(|mut found| found.next()).is_some_and(|address| TcpStream::connect_timeout(&address, limit).is_ok())
++}
++
++/// 🆔️ What `.cache/f/machine.json` says about this machine.
++struct Machine { store: Option<PathBuf>, group: Option<String>, origin: Option<String> }
++
++fn declared(request: &Request) -> Machine {
++    let value = std::fs::read(machine(&request.root, &request.environment, "machine.json")).ok().and_then(|bytes| parse(&bytes)).unwrap_or(Value::Null);
++    let word = |key: &str| value[key].as_str().filter(|text| !text.is_empty()).map(str::to_owned);
++    let name = |key: &str| word(key).filter(|text| addresses::is_origin(text));
++    Machine { store: word("storeRoot").map(PathBuf::from), group: name("groupId"), origin: name("originId") }
++}
++
++fn publish_registration(request: &Request, store: &Path, origin: &str) {
++    let own = machine(&request.root, &request.environment, "identity").join("registration.json");
++    let Ok(wanted) = std::fs::read(own) else { return };
++    if parse(&wanted).is_none_or(|value| value["originId"].as_str() != Some(origin)) { return; }
++    let target = registration::path(store, origin);
++    within(STORE, move || {
++        let current = match std::fs::read(&target) { Ok(bytes) => bytes, Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(), Err(_) => return };
++        if current != wanted { let _ = replace(&target, &wanted, 0o644); }
++    });
++}
++
++/// 🔄️ One refresh on the calling thread; `start` keeps the caller free.
++pub fn refresh(request: &Request, cancelled: &dyn Fn() -> bool) -> Refresh {
++    let now = now_milliseconds();
++    let known = local(&request.root, &request.environment, now);
++    if !request.force && known.as_ref().is_some_and(|copy| copy.age_milliseconds(now) < TIME_TO_LIVE_MILLISECONDS) { return Refresh { state: State::Fresh, copy: known, fault: None }; }
++    match ask(request, known.as_ref(), now, cancelled) {
++        Ok((state, copy)) => Refresh { state, copy: Some(copy), fault: None },
++        Err(fault) => Refresh::kept(known, if cancelled() { Fault::Cancelled } else { fault }),
++    }
++}
++
++fn ask(request: &Request, known: Option<&LocalCopy>, now: u64, cancelled: &dyn Fn() -> bool) -> Result<(State, LocalCopy), Fault> {
++    let go = || if cancelled() { Err(Fault::Cancelled) } else { Ok(()) };
++    let declared = declared(request);
++    let store = declared.store.ok_or(Fault::NoStoreRoot)?;
++    let resolver = |store: Option<&Path>, origin: &str, service: &str, port: u16, probe: &dyn Fn(&str, Duration) -> bool| {
++        addresses::resolve(&addresses::Search { root: &request.root, environment: &request.environment, store, origin, service, port, limit: PROBE, cancelled }, probe)
++    };
++    if MOUNTS.iter().any(|mount| store == Path::new(mount)) {
++        if let Some(server) = declared.group.as_ref().map(|group| format!("{group}-server")).filter(|server| addresses::mirrored(&request.root, server).is_some()) {
++            resolver(None, &server, "store", 2049, &connects).ok_or(Fault::StoreUnreachable)?;
++        }
++    }
++    go()?;
++    if semio_framework_store_gate::probe_observed(&store, Some(cancelled)) != "ok" { return Err(Fault::StoreUnreachable); }
++    if let Some(origin) = declared.origin.as_deref() { publish_registration(request, &store, origin); }
++    go()?;
++    let path = store.join("v1").join("fleet").join("cache.json");
++    let bytes = within(STORE, move || std::fs::read(path)).ok_or(Fault::StoreSilent)?.map_err(|_| Fault::StoreUnreachable)?;
++    let facts = parse(&bytes).filter(|value| valid(&FACTS, value)).ok_or(Fault::InvalidFacts)?;
++    let origin = facts["publisher"]["origin"].as_str().ok_or(Fault::InvalidFacts)?.to_owned();
++    let port = facts["publisher"]["port"].as_u64().and_then(|port| u16::try_from(port).ok()).ok_or(Fault::InvalidFacts)?;
++    let unchanged = known.is_some_and(|copy| *copy.facts() == facts);
++    let selected = resolver(Some(&store), &origin, "cache", port, &|endpoint: &str, limit: Duration| answers(endpoint, limit, cancelled));
++    go()?;
++    if selected.is_none() && !unchanged && known.is_some_and(|copy| copy.selected_endpoint().is_some()) { return Err(Fault::NoEndpoint); }
++    let execution = (!facts["execution"].is_null()).then(|| (facts["execution"]["origin"].as_str().unwrap_or("").to_owned(), facts["execution"]["port"].as_u64().and_then(|port| u16::try_from(port).ok()).unwrap_or(0)));
++    let found_execution = execution.as_ref().and_then(|(origin, port)| resolver(Some(&store), origin, "execution", *port, &connects));
++    let kept_execution = known.filter(|copy| found_execution.is_none() && execution.as_ref().is_some_and(|(origin, port)| {
++        copy.facts()["execution"]["origin"].as_str() == Some(origin) && copy.facts()["execution"]["port"].as_u64() == Some(u64::from(*port))
++    })).and_then(|copy| copy.value()["selectedExecution"].as_str().map(str::to_owned));
++    let remembered = selected.clone().or_else(|| addresses::last_good(&request.root, &format!("{origin}/cache")));
++    let mut candidates: Vec<Value> = Vec::new();
++    for endpoint in remembered.into_iter().chain(addresses::published(&store, &origin).map(|set| set.endpoints(port, false)).unwrap_or_default()) {
++        if !candidates.iter().any(|row| row.as_str() == Some(&endpoint)) { candidates.push(endpoint.into()); }
++    }
++    let fetched = known.filter(|_| unchanged).and_then(|copy| copy.value()["fetchedAtMs"].as_u64()).unwrap_or(now);
++    let mut document = json::Object::new();
++    for (key, value) in [
++        ("version", 1u64.into()), ("fetchedAtMs", fetched.into()), ("checkedAtMs", now.into()), ("selectedEndpoint", selected.into()),
++        ("candidates", Value::Array(candidates)), ("selectedExecution", found_execution.or(kept_execution).into()), ("facts", facts),
++    ] { document.insert(key.to_owned(), value); }
++    let document = Value::Object(document);
++    replace(&machine(&request.root, &request.environment, "cache-facts.json"), format!("{}\n", json::to_string(&document)).as_bytes(), 0o600).map_err(|_| Fault::Unwritable)?;
++    Ok((if unchanged { State::Checked } else { State::Updated }, LocalCopy(document)))
++}
++
++/// 🧵️ A refresh that runs beside its caller.
++pub struct Pending { receiver: mpsc::Receiver<Refresh>, stop: Arc<AtomicBool> }
++
++impl Pending {
++    /// ⏳️ Waits at most `bound`; `None` while it still runs or once the caller cancelled, which also stops it.
++    pub fn wait(&self, bound: Duration, cancelled: &dyn Fn() -> bool) -> Option<Refresh> {
++        let deadline = Instant::now() + bound;
++        loop {
++            if cancelled() { self.stop.store(true, Ordering::Release); return None; }
++            match self.receiver.recv_timeout(deadline.saturating_duration_since(Instant::now()).min(Duration::from_millis(50))) {
++                Ok(refresh) => return Some(refresh),
++                Err(mpsc::RecvTimeoutError::Disconnected) => return None,
++                Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= deadline => return None,
++                Err(mpsc::RecvTimeoutError::Timeout) => {}
++            }
++        }
++    }
++}
++
++/// 🚀️ Starts a refresh in the background.
++pub fn start(request: Request) -> Pending {
++    let (sender, receiver) = mpsc::channel();
++    let stop = Arc::new(AtomicBool::new(false));
++    let stopped = stop.clone();
++    std::thread::spawn(move || { let _ = sender.send(refresh(&request, &|| stopped.load(Ordering::Acquire))); });
++    Pending { receiver, stop }
++}
++
++/// 📥️ The refresh if it ends within `bound`, else the local copy with the reason `StillRunning` or `Cancelled`.
++pub fn refresh_within(request: Request, bound: Duration, cancelled: &dyn Fn() -> bool) -> Refresh {
++    let (root, environment) = (request.root.clone(), request.environment.clone());
++    start(request).wait(bound, cancelled).unwrap_or_else(|| Refresh::kept(local(&root, &environment, now_milliseconds()), if cancelled() { Fault::Cancelled } else { Fault::StillRunning }))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🔣️cases.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🔣️cases.json
+new file mode 100644
+index 0000000..3acef0b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🔣️cases.json
+@@ -0,0 +1,195 @@
++{
++ "facts": {
++  "version": 1,
++  "group": "lab",
++  "generation": 1,
++  "publishedAtMs": 1,
++  "publisher": {
++   "origin": "lab-server",
++   "directory": "/data",
++   "port": 1
++  },
++  "cache": {
++   "instance": "main",
++   "access": "read-write",
++   "protocols": [
++    "bazel-http",
++    "nx-self-hosted"
++   ],
++   "protocolVersion": 1
++  },
++  "auth": {
++   "scheme": "semio-fleet-v1",
++   "roles": [
++    "cache-read",
++    "cache-write",
++    "submit",
++    "worker",
++    "admin"
++   ]
++  }
++ },
++ "cases": [
++  {
++   "name": "without a copy a reachable fleet is stored",
++   "local": null,
++   "store": 1,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "updated",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "now"
++   }
++  },
++  {
++   "name": "a copy checked within the time to live is not asked about",
++   "local": {
++    "checkedAgoMs": 1000,
++    "generation": 1
++   },
++   "store": 2,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "fresh",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "a forced refresh ignores the time to live",
++   "local": {
++    "checkedAgoMs": 1000,
++    "generation": 1
++   },
++   "store": 1,
++   "server": "up",
++   "force": true,
++   "expect": {
++    "state": "checked",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "unchanged facts keep their fetch time",
++   "local": {
++    "checkedAgoMs": 60000,
++    "generation": 1
++   },
++   "store": 1,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "checked",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "changed facts replace the copy",
++   "local": {
++    "checkedAgoMs": 60000,
++    "generation": 1
++   },
++   "store": 2,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "updated",
++    "generation": 2,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "now"
++   }
++  },
++  {
++   "name": "a store without facts keeps the copy",
++   "local": {
++    "checkedAgoMs": 60000,
++    "generation": 1
++   },
++   "store": null,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "stale",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "without a copy a store without facts leaves nothing",
++   "local": null,
++   "store": null,
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "absent",
++    "generation": null,
++    "selected": false,
++    "candidates": 0,
++    "fetched": null
++   }
++  },
++  {
++   "name": "facts of another shape keep the copy",
++   "local": {
++    "checkedAgoMs": 60000,
++    "generation": 1
++   },
++   "store": "invalid",
++   "server": "up",
++   "force": false,
++   "expect": {
++    "state": "stale",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "changed facts that no endpoint answers keep the good copy",
++   "local": {
++    "checkedAgoMs": 60000,
++    "generation": 1
++   },
++   "store": 2,
++   "server": "down",
++   "force": false,
++   "expect": {
++    "state": "stale",
++    "generation": 1,
++    "selected": true,
++    "candidates": 1,
++    "fetched": "kept"
++   }
++  },
++  {
++   "name": "without a copy facts that no endpoint answers are stored without an endpoint",
++   "local": null,
++   "store": 1,
++   "server": "down",
++   "force": false,
++   "expect": {
++    "state": "updated",
++    "generation": 1,
++    "selected": false,
++    "candidates": 1,
++    "fetched": "now"
++   }
++  }
++ ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🟦️.ts
+new file mode 100644
+index 0000000..1f4a478
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🟦️.ts
+@@ -0,0 +1,26 @@
++import{expect,test}from"bun:test";
++import{mkdirSync,mkdtempSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{refreshFleetCacheFactsV1}from"../../🟦️.ts";
++import fixture from"./🔣️cases.json"with{type:"json"};
++
++test("a refresh ends as the shared cases say",async()=>{
++ process.env.SEMIO_FLEET_DISCOVERY="off";
++ const server=Bun.serve({port:0,hostname:"127.0.0.1",fetch:()=>new Response(null,{status:200})}),closed=Bun.serve({port:0,hostname:"127.0.0.1",fetch:()=>new Response(null)}),down=closed.port!;closed.stop(true);
++ try{
++  for(const row of fixture.cases){
++   const root=mkdtempSync(join(tmpdir(),"facts-")),store=join(root,"store"),state=join(root,".cache","f"),port=row.server==="up"?server.port!:down,endpoint="http://127.0.0.1:"+port,now=Date.now();
++   try{
++    const facts=(generation:number)=>({...fixture.facts,generation,publisher:{...fixture.facts.publisher,port}});
++    mkdirSync(state,{recursive:true});mkdirSync(join(store,"v1","fleet"),{recursive:true});
++    writeFileSync(join(state,"machine.json"),JSON.stringify({storeRoot:store}));
++    writeFileSync(join(state,"last-good.json"),JSON.stringify({"lab-server/cache":endpoint}));
++    if(row.local)writeFileSync(join(state,"cache-facts.json"),JSON.stringify({version:1,fetchedAtMs:now-row.local.checkedAgoMs,checkedAtMs:now-row.local.checkedAgoMs,selectedEndpoint:endpoint,candidates:[endpoint],selectedExecution:null,facts:facts(row.local.generation)}));
++    if(row.store!==null)writeFileSync(join(store,"v1","fleet","cache.json"),row.store==="invalid"?"{\"version\":2}":JSON.stringify(facts(row.store as number)));
++    const result=await refreshFleetCacheFactsV1({root,force:row.force,now}),copy=result.copy;
++    expect({state:result.state,generation:copy?.facts.generation??null,selected:copy?.selectedEndpoint===endpoint,candidates:copy?.candidates.length??0,fetched:copy===undefined?null:copy.fetchedAtMs===now?"now":"kept"},row.name).toEqual(row.expect as never);
++   }finally{rmSync(root,{recursive:true,force:true});}
++  }
++ }finally{server.stop(true);}
++},30000);
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🦀️.rs
+new file mode 100644
+index 0000000..669fb3a
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧪️tests/🦀️.rs
+@@ -0,0 +1,80 @@
++//! ⚖️ The shared refresh cases against the native refresh, on a scratch checkout, a scratch store and a server on this machine.
++use super::*;
++use std::io::Read;
++use std::net::TcpListener;
++
++fn serve() -> u16 {
++    let listener = TcpListener::bind("127.0.0.1:0").expect("listener");
++    let port = listener.local_addr().expect("address").port();
++    std::thread::spawn(move || {
++        for stream in listener.incoming().flatten() {
++            let mut stream = stream;
++            let _ = stream.read(&mut [0u8; 2048]);
++            let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
++        }
++    });
++    port
++}
++
++fn object<const N: usize>(fields: [(&str, Value); N]) -> Value { Value::Object(fields.into_iter().map(|(key, value)| (key.to_owned(), value)).collect()) }
++
++fn changed(value: &Value, key: &str, next: Value) -> Value {
++    let mut fields = value.as_object().expect("object").clone();
++    fields.insert(key.to_owned(), next);
++    Value::Object(fields)
++}
++
++fn write(path: &Path, text: &str) {
++    std::fs::create_dir_all(path.parent().expect("parent")).expect("directory");
++    std::fs::write(path, text).expect("file");
++}
++
++#[test]
++fn a_refresh_ends_as_the_shared_cases_say() {
++    let fixture = parse(include_bytes!("🔣️cases.json")).expect("cases");
++    let up = serve();
++    let down = TcpListener::bind("127.0.0.1:0").expect("listener").local_addr().expect("address").port();
++    for (index, case) in fixture["cases"].as_array().expect("cases").iter().enumerate() {
++        let name = case["name"].as_str().expect("name");
++        let root = std::env::temp_dir().join(format!("fleet-facts-{}-{index}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&root);
++        let port = if case["server"].as_str() == Some("up") { up } else { down };
++        let endpoint = format!("http://127.0.0.1:{port}");
++        let now = now_milliseconds();
++        let facts = |generation: u64| {
++            let publisher = changed(&fixture["facts"]["publisher"], "port", u64::from(port).into());
++            changed(&changed(&fixture["facts"], "publisher", publisher), "generation", generation.into())
++        };
++        let store = root.join("store");
++        write(&root.join(".cache/f/machine.json"), &json::to_string(&object([("storeRoot", store.to_string_lossy().into_owned().into())])));
++        write(&root.join(".cache/f/last-good.json"), &json::to_string(&object([("lab-server/cache", endpoint.clone().into())])));
++        std::fs::create_dir_all(store.join("v1/fleet")).expect("store");
++        if let Some(ago) = case["local"]["checkedAgoMs"].as_u64() {
++            write(&root.join(".cache/f/cache-facts.json"), &json::to_string(&object([
++                ("version", 1u64.into()), ("fetchedAtMs", (now - ago).into()), ("checkedAtMs", (now - ago).into()), ("selectedEndpoint", endpoint.clone().into()),
++                ("candidates", Value::Array(vec![endpoint.clone().into()])), ("selectedExecution", Value::Null), ("facts", facts(case["local"]["generation"].as_u64().expect("generation"))),
++            ])));
++        }
++        if case["store"].as_str() == Some("invalid") { write(&store.join("v1/fleet/cache.json"), "{\"version\":2}"); }
++        if let Some(generation) = case["store"].as_u64() { write(&store.join("v1/fleet/cache.json"), &json::to_string(&facts(generation))); }
++        let request = Request { root: root.clone(), environment: Arc::new(BTreeMap::from([("SEMIO_FLEET_DISCOVERY".to_owned(), "off".to_owned())])), force: case["force"].as_bool() == Some(true) };
++        let outcome = refresh(&request, &|| false);
++        let copy = outcome.copy.as_ref();
++        let expected = &case["expect"];
++        assert_eq!(Some(outcome.state.name()), expected["state"].as_str(), "{name}: {:?}", outcome.fault);
++        assert_eq!(copy.map(LocalCopy::generation), expected["generation"].as_u64(), "{name}");
++        assert_eq!(copy.and_then(LocalCopy::selected_endpoint) == Some(endpoint.as_str()), expected["selected"].as_bool() == Some(true), "{name}");
++        assert_eq!(copy.map_or(0, |copy| copy.value()["candidates"].as_array().map_or(0, Vec::len)) as u64, expected["candidates"].as_u64().unwrap_or(0), "{name}");
++        let fetched = copy.map(|copy| if copy.value()["fetchedAtMs"].as_u64().is_some_and(|at| at >= now) { "now" } else { "kept" });
++        assert_eq!(fetched, expected["fetched"].as_str(), "{name}");
++        let _ = std::fs::remove_dir_all(&root);
++    }
++}
++
++#[test]
++fn a_waiting_caller_is_answered_within_its_bound_or_when_it_cancels() {
++    let root = std::env::temp_dir().join(format!("fleet-facts-bound-{}", std::process::id()));
++    let request = Request { root, environment: Arc::default(), force: true };
++    assert_eq!(refresh_within(request.clone(), Duration::from_secs(5), &|| false).fault, Some(Fault::NoStoreRoot));
++    assert_eq!(refresh_within(request, Duration::from_secs(5), &|| true).fault, Some(Fault::Cancelled));
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧭️addresses/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧭️addresses/🦀️.rs
+new file mode 100644
+index 0000000..4eab434
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/🔄️facts/🧭️addresses/🦀️.rs
+@@ -0,0 +1,190 @@
++//! 🧭️ Finds one service of one machine by its origin id: the endpoint that answered last, the addresses the machine published in the store (mirrored on this machine for when the store is away), then DNS-SD.
++//!
++//! @see ../../../../../🤝️shared-worktree/🗺️topology/🧭️addresses/🟦️.ts `resolveFleetEndpointV1`
++use super::{parse, replace, within, STORE};
++use semio_framework_pack_json::{self as json, Value};
++use std::collections::BTreeMap;
++use std::io::Read;
++use std::net::{IpAddr, UdpSocket};
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++use std::sync::mpsc;
++use std::time::{Duration, Instant};
++
++const SERVICE_TYPE: &str = "_semio-fleet._tcp";
++const DISCOVERY: Duration = Duration::from_millis(1500);
++
++/// 🆔️ Whether a word is a declared origin or group id.
++pub fn is_origin(text: &str) -> bool {
++    text.len() <= 64 && text.starts_with(|first: char| first.is_ascii_lowercase()) && text.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
++}
++
++fn usable(address: IpAddr) -> bool {
++    !address.is_loopback() && !address.is_unspecified() && match address { IpAddr::V4(address) => !address.is_link_local(), IpAddr::V6(address) => address.segments()[0] & 0xffc0 != 0xfe80 }
++}
++
++struct Row { address: IpAddr, prefix: u32, scope: u8 }
++
++/// 📇️ The published addresses of one machine.
++pub struct Set { rows: Vec<Row>, observed: u64, ttl: u64 }
++
++impl Set {
++    fn parse(bytes: &[u8], origin: &str) -> Option<Set> {
++        let value = parse(bytes)?;
++        if value["version"].as_u64() != Some(1) || value["origin"].as_str() != Some(origin) || value["name"].as_str() != Some(&format!("semio-{origin}")) { return None; }
++        let rows = value["addresses"].as_array()?.iter().map(|row| {
++            let address: IpAddr = row["address"].as_str()?.parse().ok().filter(|address| usable(*address))?;
++            let prefix = row["prefix"].as_u64().filter(|prefix| *prefix <= 128)? as u32;
++            let scope = match row["scope"].as_str()? { "private" => 0, "unique-local" => 1, "global" => 2, _ => return None };
++            Some(Row { address, prefix, scope })
++        }).collect::<Option<Vec<_>>>()?;
++        Some(Set { rows, observed: value["observedAtMs"].as_u64()?, ttl: value["ttlMs"].as_u64()? })
++    }
++
++    fn fresh(&self) -> bool { super::now_milliseconds() < self.observed.saturating_add(self.ttl) }
++
++    /// 🧮️ The endpoints in the order a client tries them: a shared network first (when `near` is asked), then by scope, IPv4 before IPv6, ties in the published order.
++    pub fn endpoints(&self, port: u16, near: bool) -> Vec<String> {
++        let mut rows: Vec<(bool, u8, bool, String)> = self.rows.iter().map(|row| {
++            let host = match row.address { IpAddr::V4(address) => address.to_string(), IpAddr::V6(address) => format!("[{address}]") };
++            (!(near && shares_network(row, port)), row.scope, row.address.is_ipv6(), format!("http://{host}:{port}"))
++        }).collect();
++        rows.sort_by_key(|row| (row.0, row.1, row.2));
++        let mut endpoints: Vec<String> = Vec::new();
++        for row in rows { if !endpoints.contains(&row.3) { endpoints.push(row.3); } }
++        endpoints
++    }
++}
++
++/// 📶️ Whether the address lies in the network of the interface this machine would reach it by, read from the source address of an unsent datagram.
++fn shares_network(row: &Row, port: u16) -> bool {
++    let bind = if row.address.is_ipv4() { "0.0.0.0:0" } else { "[::]:0" };
++    let Ok(source) = UdpSocket::bind(bind).and_then(|socket| { socket.connect((row.address, port))?; socket.local_addr() }) else { return false };
++    let bits = |address: IpAddr| match address { IpAddr::V4(address) => (u128::from(u32::from(address)) << 96, 32), IpAddr::V6(address) => (u128::from(address), 128) };
++    let ((own, width), (peer, _)) = (bits(source.ip()), bits(row.address));
++    row.prefix <= width && (row.prefix == 0 || own >> (128 - row.prefix) == peer >> (128 - row.prefix))
++}
++
++fn set_path(store: &Path, origin: &str) -> PathBuf { store.join("v1").join("origins").join(origin).join("addresses.json") }
++
++fn mirror_path(root: &Path, origin: &str) -> PathBuf { root.join(".cache").join("f").join("addresses").join(format!("{origin}.json")) }
++
++fn stored(store: &Path, origin: &str) -> Option<(Vec<u8>, Set)> {
++    let path = set_path(store, origin);
++    let bytes = within(STORE, move || std::fs::read(path))?.ok()?;
++    let set = Set::parse(&bytes, origin)?;
++    Some((bytes, set))
++}
++
++/// 📖️ The set the store holds.
++pub fn published(store: &Path, origin: &str) -> Option<Set> { stored(store, origin).map(|(_, set)| set) }
++
++/// 🪞️ The set this machine last read from the store.
++pub fn mirrored(root: &Path, origin: &str) -> Option<Set> { Set::parse(&std::fs::read(mirror_path(root, origin)).ok()?, origin) }
++
++fn mirror(root: &Path, store: &Path, origin: &str) -> Option<Set> {
++    let (bytes, set) = stored(store, origin)?;
++    let copy = mirror_path(root, origin);
++    if std::fs::read(&copy).ok().as_ref() != Some(&bytes) { let _ = replace(&copy, &bytes, 0o644); }
++    Some(set)
++}
++
++fn last_good_path(root: &Path) -> PathBuf { root.join(".cache").join("f").join("last-good.json") }
++
++fn remembered(root: &Path) -> Value { std::fs::read(last_good_path(root)).ok().and_then(|bytes| parse(&bytes)).unwrap_or(Value::Null) }
++
++/// 📌️ The endpoint that answered last for a service key.
++pub fn last_good(root: &Path, key: &str) -> Option<String> { remembered(root)[key].as_str().map(str::to_owned) }
++
++fn remember(root: &Path, key: &str, endpoint: &str) {
++    let current = remembered(root);
++    if current[key].as_str() == Some(endpoint) { return; }
++    let mut next = current.as_object().cloned().unwrap_or_else(json::Object::new);
++    next.insert(key.to_owned(), endpoint.into());
++    let _ = replace(&last_good_path(root), format!("{}\n", json::to_string_pretty(&Value::Object(next))).as_bytes(), 0o644);
++}
++
++fn port_of(endpoint: &str) -> u16 {
++    let authority = endpoint.split_once("://").map_or(endpoint, |(_, rest)| rest).split('/').next().unwrap_or("");
++    authority.rsplit_once(':').and_then(|(_, port)| port.parse().ok()).unwrap_or(80)
++}
++
++/// 🧰️ The output of a platform tool until it ends or the limit passes, when it is stopped.
++fn output(program: &str, arguments: &[&str], limit: Duration) -> String {
++    let Ok(mut child) = Command::new(program).args(arguments).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else { return String::new() };
++    let Some(mut stdout) = child.stdout.take() else { return String::new() };
++    let (sender, receiver) = mpsc::channel();
++    std::thread::spawn(move || {
++        let mut chunk = [0u8; 4096];
++        while let Ok(read) = stdout.read(&mut chunk) { if read == 0 || sender.send(chunk[..read].to_vec()).is_err() { break; } }
++    });
++    let deadline = Instant::now() + limit;
++    let mut bytes = Vec::new();
++    while let Ok(chunk) = receiver.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
++        bytes.extend(chunk);
++        if bytes.len() > 256 * 1024 { break; }
++    }
++    let _ = child.kill();
++    let _ = child.wait();
++    String::from_utf8_lossy(&bytes).into_owned()
++}
++
++fn parsed(word: &str) -> Option<IpAddr> { word.split('%').next()?.parse().ok().filter(|address| usable(*address)) }
++
++fn discover(instance: &str, environment: &BTreeMap<String, String>) -> Vec<IpAddr> {
++    if environment.get("SEMIO_FLEET_DISCOVERY").is_some_and(|value| value == "off") || environment.get("NODE_ENV").is_some_and(|value| value == "test") { return Vec::new(); }
++    let mut found: Vec<IpAddr> = Vec::new();
++    let mut add = |address: Option<IpAddr>| if let Some(address) = address { if !found.contains(&address) { found.push(address); } };
++    if cfg!(target_os = "linux") {
++        for line in output("avahi-browse", &["-rtp", SERVICE_TYPE], DISCOVERY).lines() {
++            let fields: Vec<&str> = line.split(';').collect();
++            if fields.first() == Some(&"=") && fields.get(3) == Some(&instance) { add(fields.get(7).and_then(|word| parsed(word))); }
++        }
++        return found;
++    }
++    let tool = if cfg!(windows) { "dns-sd.exe" } else { "dns-sd" };
++    let lookup = output(tool, &["-L", instance, SERVICE_TYPE, "local"], DISCOVERY);
++    let Some(host) = lookup.lines().find_map(|line| line.split_once("can be reached at ")?.1.split_whitespace().next()?.rsplit_once(':').map(|(host, _)| host.trim_end_matches('.').to_owned())) else { return found };
++    for line in output(tool, &["-G", "v4v6", &host], DISCOVERY).lines() {
++        let words: Vec<&str> = line.split_whitespace().collect();
++        if words.contains(&"Add") { add(words.iter().find_map(|word| parsed(word))); }
++    }
++    found
++}
++
++/// 🔎️ What is searched for and the bounds of the search.
++pub struct Search<'a> {
++    pub root: &'a Path, pub environment: &'a BTreeMap<String, String>, pub store: Option<&'a Path>, pub origin: &'a str,
++    pub service: &'a str, pub port: u16, pub limit: Duration, pub cancelled: &'a dyn Fn() -> bool,
++}
++
++/// 🧭️ The first endpoint `probe` accepts, which is remembered for the next search.
++pub fn resolve(search: &Search<'_>, probe: &dyn Fn(&str, Duration) -> bool) -> Option<String> {
++    let key = format!("{}/{}", search.origin, search.service);
++    let set = search.store.and_then(|store| mirror(search.root, store, search.origin)).or_else(|| mirrored(search.root, search.origin));
++    let fresh = set.as_ref().is_some_and(Set::fresh);
++    let last = last_good(search.root, &key).filter(|endpoint| port_of(endpoint) == search.port);
++    let known = set.as_ref().map(|set| set.endpoints(search.port, true)).unwrap_or_default();
++    let mut tried: Vec<String> = Vec::new();
++    let mut stage = |candidates: &[String]| candidates.iter().find(|endpoint| {
++        if (search.cancelled)() || tried.contains(*endpoint) { return false; }
++        tried.push((*endpoint).clone());
++        probe(endpoint, search.limit)
++    }).cloned();
++    let mut found = match &last {
++        Some(endpoint) if set.is_none() || !fresh || known.contains(endpoint) => stage(std::slice::from_ref(endpoint)),
++        _ => None,
++    };
++    if found.is_none() && fresh { found = stage(&known); }
++    if found.is_none() && !(search.cancelled)() {
++        let scheme = if last.as_ref().is_some_and(|endpoint| endpoint.starts_with("https")) { "https" } else { "http" };
++        let discovered: Vec<String> = discover(search.origin, search.environment).into_iter().map(|address| match address {
++            IpAddr::V4(address) => format!("{scheme}://{address}:{}", search.port),
++            IpAddr::V6(address) => format!("{scheme}://[{address}]:{}", search.port),
++        }).collect();
++        found = stage(&discovered);
++    }
++    if found.is_none() && !fresh { found = stage(&known); }
++    if let Some(endpoint) = &found { remember(search.root, &key, endpoint); }
++    found
++}

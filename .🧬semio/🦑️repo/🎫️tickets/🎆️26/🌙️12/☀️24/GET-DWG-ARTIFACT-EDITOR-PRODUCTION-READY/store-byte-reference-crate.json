@@ -1,0 +1,19 @@
+{
+  "package": "semio-framework-replication",
+  "lib": "protocol",
+  "symbol": "ByteReference",
+  "owners": [
+    {
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/📦️packages/🦀️rust/Cargo.toml",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🚪️io/🦀️.rs"
+    },
+    {
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust/Cargo.toml",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/👥️space-member-trait/🦀️.rs"
+    },
+    {
+      "manifest": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📦️packages/🦀️rust/Cargo.toml",
+      "source": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧩️composition/👥️space-member/📥️lifted/🏪️store/🏪️space-member-for-artifact-store/🦀️.rs"
+    }
+  ]
+}

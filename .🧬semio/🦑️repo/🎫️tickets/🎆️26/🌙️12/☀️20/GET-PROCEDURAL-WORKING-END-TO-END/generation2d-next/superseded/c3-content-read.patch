@@ -1,0 +1,990 @@
+DO NOT APPLY BEFORE APPROVAL (NICHT VOR DER FREIGABE ANWENDEN). Written only against a scratch copy; not part of apply-all.sh. See c-notes.md.
+Step 3: the read door through which a component reads a file in pages. Apply after c1.
+
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🟦️.ts
+@@ -0,0 +1,106 @@
++/** 📖️ Reading a file from a component: the component keeps a bounded page cache and says what it needs, the host loads verified
++ * leaves and writes them in, one per turn, with a state to show and a signal that cancels. */
++import { CONTENT_BLOB_BYTES, ContentFault, contentPause, contentRetryDelayMs, parseContentReference, type ContentReference } from "../🧬️schema/🟦️.ts";
++import { contentLeafCount, contentReader, type ContentSource } from "../🌳️tree/🟦️.ts";
++import type { ContentNeed, ContentReadKind, ContentReadState, ContentReceipt, ContentWrite } from "./🧬️schema/🟦️.ts";
++
++export * from "./🧬️schema/🟦️.ts";
++
++export type ContentAnswer<Result> = Readonly<{ need: ContentNeed }> | Readonly<{ done: Result }>;
++export type ContentComponent<Result> = Readonly<{ evaluate(): Promise<ContentAnswer<Result>>; writeContent(page: ContentWrite): Promise<ContentReceipt>; evaluateCancel(): Promise<void> }>;
++export type ContentFeedOptions = Readonly<{ signal?: AbortSignal; onState?: (state: ContentReadState) => void; pause?: (milliseconds: number, signal?: AbortSignal) => Promise<void> }>;
++export type ContentFeed<Result> = Readonly<{ state: ContentReadState; result?: Result }>;
++
++/** 🗃️ The pages a component holds of one file, least recently read first out. A decoder that cannot resume declares
++ * `wholeBufferMaximum`: a larger file is refused before its first page and a smaller one is held whole. */
++export function contentPageCache(reference: ContentReference, limits: Readonly<{ maximumPages: number; wholeBufferMaximum?: number }>) {
++  const { hash, size } = parseContentReference(reference);
++  if (limits.wholeBufferMaximum !== undefined && size > limits.wholeBufferMaximum) throw new ContentFault("content.too-large");
++  const capacity = limits.wholeBufferMaximum === undefined ? limits.maximumPages : contentLeafCount(size);
++  const pages = new Map<number, Uint8Array>();
++  const heldBytes = () => [...pages.values()].reduce((sum, page) => sum + page.byteLength, 0);
++  return {
++    read(offset: number, length: number): Readonly<{ bytes: Uint8Array }> | Readonly<{ need: ContentNeed }> {
++      if (!Number.isSafeInteger(offset) || !Number.isSafeInteger(length) || offset < 0 || length < 0 || offset + length > size) throw new ContentFault("content.reference-invalid");
++      const first = Math.floor(offset / CONTENT_BLOB_BYTES), end = length === 0 ? first : Math.floor((offset + length - 1) / CONTENT_BLOB_BYTES) + 1;
++      if (end - first > capacity) throw new ContentFault("content.too-large");
++      let missing: number | undefined;
++      for (let leaf = first; leaf < end; leaf++) {
++        const page = pages.get(leaf);
++        if (!page) missing ??= leaf;
++        else {
++          pages.delete(leaf);
++          pages.set(leaf, page);
++        }
++      }
++      if (missing !== undefined) return { need: { hash, size, offset: missing * CONTENT_BLOB_BYTES } };
++      const bytes = new Uint8Array(length);
++      for (let leaf = first; leaf < end; leaf++) {
++        const start = leaf * CONTENT_BLOB_BYTES, from = Math.max(offset, start);
++        bytes.set(pages.get(leaf)!.subarray(from - start, Math.min(offset + length, start + CONTENT_BLOB_BYTES) - start), from - offset);
++      }
++      return { bytes };
++    },
++    write(page: ContentWrite): ContentReceipt {
++      if (page.hash !== hash || page.size !== size || page.offset % CONTENT_BLOB_BYTES !== 0 || page.offset < 0 || page.offset >= size || page.bytes.byteLength !== Math.min(CONTENT_BLOB_BYTES, size - page.offset)) throw new ContentFault("content.damaged");
++      pages.delete(page.offset / CONTENT_BLOB_BYTES);
++      pages.set(page.offset / CONTENT_BLOB_BYTES, page.bytes.slice());
++      while (pages.size > capacity) pages.delete(pages.keys().next().value!);
++      return { hash, offset: page.offset, length: page.bytes.byteLength, heldBytes: heldBytes(), size };
++    },
++    release(): number {
++      const released = heldBytes();
++      pages.clear();
++      return released;
++    },
++  };
++}
++
++const faultKind = (fault: ContentFault): ContentReadKind => (fault.code === "content.unsupported" ? "unsupported" : fault.code === "content.too-large" ? "too-large" : "damaged");
++
++/** 🪪️ A file is its root address and its size: the bytes of a short file can equal an index blob of a longer one. */
++const fileKey = (file: Readonly<{ hash: string; size: number }>) => `${file.hash}:${file.size}`;
++
++/** 🚰️ Feeds a component until it is done, cancelled or refused. Progress counts the distinct bytes delivered of the file asked
++ * for; a page the store lacks shows `unsynced` and is asked for again with growing pauses. */
++export async function feedContent<Result>(source: ContentSource, references: readonly ContentReference[], component: ContentComponent<Result>, options: ContentFeedOptions = {}): Promise<ContentFeed<Result>> {
++  const files = new Map(references.map(reference => [fileKey(reference), { reference, reader: contentReader(source, reference), delivered: new Set<number>(), bytes: 0 }]));
++  let file = files.values().next().value!, previous = "";
++  const state = (kind: ContentReadKind): ContentReadState => ({ kind, name: file.reference.name, completedBytes: file.bytes, totalBytes: file.reference.size });
++  const show = (kind: ContentReadKind) => {
++    const next = state(kind);
++    options.onState?.(next);
++    return next;
++  };
++  try {
++    for (;;) {
++      options.signal?.throwIfAborted();
++      const answer = await component.evaluate();
++      if ("done" in answer) return { state: show("ready"), result: answer.done };
++      const { hash, size, offset } = answer.need, found = files.get(fileKey(answer.need)), key = `${fileKey(answer.need)}:${offset}`;
++      if (!found) throw new ContentFault("content.reference-invalid");
++      if (key === previous) throw new ContentFault("content.damaged");
++      file = found;
++      show("loading");
++      let page = await file.reader.page(offset, options.signal);
++      for (let attempt = 0; !page; attempt++) {
++        show("unsynced");
++        await (options.pause ?? contentPause)(contentRetryDelayMs(attempt), options.signal);
++        options.signal?.throwIfAborted();
++        page = await file.reader.page(offset, options.signal);
++      }
++      options.signal?.throwIfAborted();
++      const receipt = await component.writeContent({ hash, size, offset: page.offset, bytes: page.bytes });
++      if (receipt.hash !== hash || receipt.size !== size || receipt.offset !== page.offset || receipt.length !== page.bytes.byteLength) throw new ContentFault("content.damaged");
++      if (!file.delivered.has(page.offset)) file.bytes += page.bytes.byteLength;
++      file.delivered.add(page.offset);
++      previous = key;
++      show("loading");
++    }
++  } catch (error) {
++    await component.evaluateCancel();
++    if (options.signal?.aborted) return { state: show("cancelled") };
++    if (error instanceof ContentFault) return { state: show(faultKind(error)) };
++    throw error;
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🦀️.rs
+@@ -0,0 +1,220 @@
++//! 📖️ Reading a file from a component, the native twin of `🟦️.ts`: the component keeps a bounded page cache and says what it
++//! needs, the host loads verified leaves and writes them in, one per step, with a state to show.
++
++use super::{ContentFault, ContentHash, ContentReader, ContentReference, ContentSource, CONTENT_BLOB_BYTES, CONTENT_RETRY_MS};
++use std::collections::{BTreeMap, BTreeSet, VecDeque};
++
++#[path = "🧬️schema/🦀️.rs"]
++mod schema;
++pub use schema::*;
++
++const PAGE: u64 = CONTENT_BLOB_BYTES as u64;
++
++/// ⏳️ Pause before asking again for content nobody has yet.
++pub fn content_retry_delay_ms(attempt: u32) -> u64 {
++    CONTENT_RETRY_MS.1.min(CONTENT_RETRY_MS.0 << attempt.min(16))
++}
++
++/// 📚️ What a component reads out of its cache, or what it needs first.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum ContentRead {
++    Bytes(Vec<u8>),
++    Need(ContentNeed),
++}
++
++/// 🗃️ The pages a component holds of one file, least recently read first out. A decoder that cannot resume declares a
++/// whole-buffer maximum: a larger file is refused before its first page and a smaller one is held whole.
++pub struct ContentPageCache {
++    hash: ContentHash,
++    size: u64,
++    capacity: usize,
++    pages: BTreeMap<u64, Vec<u8>>,
++    order: VecDeque<u64>,
++}
++
++impl ContentPageCache {
++    /// 🆕️ A cache for one file.
++    pub fn new(reference: &ContentReference, maximum_pages: usize, whole_buffer_maximum: Option<u64>) -> Result<Self, ContentFault> {
++        let capacity = match whole_buffer_maximum {
++            Some(maximum) if reference.size > maximum => return Err(ContentFault::TooLarge),
++            Some(_) => reference.leaf_count() as usize,
++            None => maximum_pages,
++        };
++        Ok(Self { hash: reference.hash, size: reference.size, capacity, pages: BTreeMap::new(), order: VecDeque::new() })
++    }
++
++    fn touch(&mut self, leaf: u64) {
++        self.order.retain(|held| *held != leaf);
++        self.order.push_back(leaf);
++    }
++
++    /// 🔢️ Bytes held.
++    pub fn held_bytes(&self) -> u64 {
++        self.pages.values().map(|page| page.len() as u64).sum()
++    }
++
++    /// 👓️ Any range within the capacity.
++    pub fn read(&mut self, offset: u64, length: u64) -> Result<ContentRead, ContentFault> {
++        let limit = offset.checked_add(length).filter(|limit| *limit <= self.size).ok_or(ContentFault::ReferenceInvalid)?;
++        let first = offset / PAGE;
++        let end = if length == 0 { first } else { (limit - 1) / PAGE + 1 };
++        if end.saturating_sub(first) > self.capacity as u64 {
++            return Err(ContentFault::TooLarge);
++        }
++        let mut missing = None;
++        for leaf in first..end {
++            if self.pages.contains_key(&leaf) {
++                self.touch(leaf);
++            } else {
++                missing = missing.or(Some(leaf));
++            }
++        }
++        if let Some(leaf) = missing {
++            return Ok(ContentRead::Need(ContentNeed { hash: self.hash, size: self.size, offset: leaf * PAGE }));
++        }
++        let mut bytes = Vec::with_capacity(length as usize);
++        for leaf in first..end {
++            let start = leaf * PAGE;
++            bytes.extend_from_slice(&self.pages[&leaf][(offset.max(start) - start) as usize..(limit.min(start + PAGE) - start) as usize]);
++        }
++        Ok(ContentRead::Bytes(bytes))
++    }
++
++    /// ✍️ Takes one whole leaf.
++    pub fn write(&mut self, hash: ContentHash, size: u64, offset: u64, bytes: &[u8]) -> Result<ContentReceipt, ContentFault> {
++        if hash != self.hash || size != self.size || !offset.is_multiple_of(PAGE) || offset >= self.size || bytes.len() as u64 != PAGE.min(self.size - offset) {
++            return Err(ContentFault::Damaged);
++        }
++        self.pages.insert(offset / PAGE, bytes.to_vec());
++        self.touch(offset / PAGE);
++        while self.pages.len() > self.capacity {
++            let Some(oldest) = self.order.pop_front() else { break };
++            self.pages.remove(&oldest);
++        }
++        Ok(ContentReceipt { hash, offset, length: bytes.len() as u64, held_bytes: self.held_bytes(), size: self.size })
++    }
++
++    /// 🕊️ Drops every page and answers how many bytes that freed.
++    pub fn release(&mut self) -> u64 {
++        let released = self.held_bytes();
++        self.pages.clear();
++        self.order.clear();
++        released
++    }
++}
++
++/// 💬️ What an evaluation answers.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentAnswer {
++    Need(ContentNeed),
++    Done,
++}
++
++/// 🧩️ A component as its host sees it.
++pub trait ContentComponent {
++    /// ▶️ Runs until it is done or needs a page.
++    fn evaluate(&mut self) -> Result<ContentAnswer, ContentFault>;
++    /// ✍️ Takes one page.
++    fn write_content(&mut self, hash: ContentHash, size: u64, offset: u64, bytes: &[u8]) -> Result<ContentReceipt, ContentFault>;
++    /// ⏹️ Gives up the evaluation and releases its pages.
++    fn evaluate_cancel(&mut self);
++}
++
++struct FeedFile {
++    name: String,
++    size: u64,
++    reader: ContentReader,
++    delivered: BTreeSet<u64>,
++    bytes: u64,
++}
++
++/// 🪪️ A file is its root address and its size: the bytes of a short file can equal an index blob of a longer one.
++type FileKey = (ContentHash, u64);
++
++/// 🚰️ Feeds a component, one page per step. After `Unsynced` the caller pauses and steps again.
++pub struct ContentFeed {
++    files: BTreeMap<FileKey, FeedFile>,
++    current: FileKey,
++    pending: Option<ContentNeed>,
++    previous: Option<ContentNeed>,
++    ended: Option<ContentReadKind>,
++}
++
++impl ContentFeed {
++    /// 🆕️ A feed of the files a component may ask for.
++    pub fn new(references: &[ContentReference]) -> Result<Self, ContentFault> {
++        let current = references.first().map(|reference| (reference.hash, reference.size)).ok_or(ContentFault::ReferenceInvalid)?;
++        let files = references.iter().map(|reference| ((reference.hash, reference.size), FeedFile { name: reference.name.clone(), size: reference.size, reader: ContentReader::new(reference.clone()), delivered: BTreeSet::new(), bytes: 0 })).collect();
++        Ok(Self { files, current, pending: None, previous: None, ended: None })
++    }
++
++    fn state(&self, kind: ContentReadKind) -> ContentReadState {
++        let file = &self.files[&self.current];
++        ContentReadState { kind, name: file.name.clone(), completed_bytes: file.bytes, total_bytes: file.size }
++    }
++
++    fn advance<S: ContentSource + ?Sized>(&mut self, source: &S, component: &mut dyn ContentComponent) -> Result<ContentReadKind, ContentFault> {
++        let need = match self.pending {
++            Some(need) => need,
++            None => match component.evaluate()? {
++                ContentAnswer::Done => return Ok(ContentReadKind::Ready),
++                ContentAnswer::Need(need) => need,
++            },
++        };
++        if self.previous == Some(need) {
++            return Err(ContentFault::Damaged);
++        }
++        let key = (need.hash, need.size);
++        let file = self.files.get_mut(&key).ok_or(ContentFault::ReferenceInvalid)?;
++        self.current = key;
++        let Some((start, bytes)) = file.reader.page(source, need.offset)? else {
++            self.pending = Some(need);
++            return Ok(ContentReadKind::Unsynced);
++        };
++        let receipt = component.write_content(need.hash, need.size, start, &bytes)?;
++        if receipt.hash != need.hash || receipt.size != need.size || receipt.offset != start || receipt.length != bytes.len() as u64 {
++            return Err(ContentFault::Damaged);
++        }
++        if file.delivered.insert(start) {
++            file.bytes += bytes.len() as u64;
++        }
++        self.pending = None;
++        self.previous = Some(need);
++        Ok(ContentReadKind::Loading)
++    }
++
++    /// 👣️ At most one evaluation and one page.
++    pub fn step<S: ContentSource + ?Sized>(&mut self, source: &S, component: &mut dyn ContentComponent) -> ContentReadState {
++        if let Some(kind) = self.ended {
++            return self.state(kind);
++        }
++        let kind = match self.advance(source, component) {
++            Ok(kind) => kind,
++            Err(fault) => {
++                component.evaluate_cancel();
++                match fault {
++                    ContentFault::Unsupported => ContentReadKind::Unsupported,
++                    ContentFault::TooLarge => ContentReadKind::TooLarge,
++                    ContentFault::ReferenceInvalid | ContentFault::Damaged => ContentReadKind::Damaged,
++                }
++            }
++        };
++        if !matches!(kind, ContentReadKind::Loading | ContentReadKind::Unsynced) {
++            self.ended = Some(kind);
++        }
++        self.state(kind)
++    }
++
++    /// ⏹️ Stops feeding and releases the pages of the component.
++    pub fn cancel(&mut self, component: &mut dyn ContentComponent) -> ContentReadState {
++        if self.ended.is_none() {
++            component.evaluate_cancel();
++            self.ended = Some(ContentReadKind::Cancelled);
++        }
++        self.state(self.ended.unwrap_or(ContentReadKind::Cancelled))
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧪️tests/🟦️.ts
+@@ -0,0 +1,120 @@
++/** 🧪️ The read door against Ajv, `@noble/hashes` and the plain file bytes. */
++import { expect, test } from "bun:test";
++import { blake3 } from "@noble/hashes/blake3.js";
++import Ajv from "ajv";
++
++import { contentPageCache, contentReadStateText, feedContent, ingestContent, memoryContentStore, type ContentComponent, type ContentReadState, type ContentReceipt, type ContentReference, type ContentSource } from "../../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++import fixture from "./🧫️fixtures/🔣️.json" with { type: "json" };
++
++const noise = (seed: number, length: number) => {
++  let state = seed >>> 0;
++  return Uint8Array.from({ length }, () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) >>> 24);
++};
++const oracle = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
++const ajv = new Ajv({ strict: false }).addSchema(schema);
++const shaped = (definition: string) => ajv.getSchema(`${schema.$id}#/definitions/${definition}`)!;
++const bytes = noise(fixture.file.seed, fixture.file.size);
++const wanted = Buffer.concat(fixture.random.reads.map(([offset, length]) => bytes.subarray(offset!, offset! + length!)));
++
++const setup = async () => {
++  const store = memoryContentStore();
++  return { store, reference: await ingestContent(store, bytes, fixture.file) };
++};
++const reader = (reference: ContentReference, limits: { maximumPages: number; wholeBufferMaximum?: number } = fixture.random) => {
++  const needs: number[] = [], receipts: ContentReceipt[] = [], found: Uint8Array[] = [];
++  let cache: ReturnType<typeof contentPageCache> | undefined, cancelled = 0;
++  const component: ContentComponent<Buffer> = {
++    async evaluate() {
++      cache ??= contentPageCache(reference, limits);
++      while (found.length < fixture.random.reads.length) {
++        const [offset, length] = fixture.random.reads[found.length]!, answer = cache.read(offset!, length!);
++        if ("need" in answer) {
++          needs.push(answer.need.offset);
++          return answer;
++        }
++        found.push(answer.bytes);
++      }
++      return { done: Buffer.concat(found) };
++    },
++    async writeContent(page) {
++      const receipt = cache!.write(page);
++      receipts.push(receipt);
++      return receipt;
++    },
++    async evaluateCancel() {
++      cancelled += 1;
++      cache?.release();
++    },
++  };
++  return { component, needs, receipts, cancelled: () => cancelled, held: () => cache?.release() ?? 0 };
++};
++
++test("needs, states and their notices follow the schema in every language", () => {
++  for (const row of fixture.needs) expect(shaped("need")(row.value), JSON.stringify(row.value)).toBe(row.valid);
++  for (const row of fixture.states) {
++    expect(shaped("state")(row.state)).toBe(true);
++    expect(contentReadStateText(row.state as ContentReadState, "en")).toBe(row.en);
++    expect(contentReadStateText(row.state as ContentReadState, "de")).toBe(row.de);
++  }
++});
++
++test("a component reads any offset through a bounded page cache with receipts and progress", async () => {
++  const { store, reference } = await setup(), run = reader(reference), states: ContentReadState[] = [];
++  const feed = await feedContent(store, [reference], run.component, { onState: state => states.push(state) });
++  expect(feed.state.kind).toBe("ready");
++  expect(oracle(feed.result!)).toBe(oracle(wanted));
++  expect(run.needs).toEqual(fixture.random.needs);
++  expect(run.receipts.map(receipt => receipt.heldBytes)).toEqual(fixture.random.heldBytes);
++  for (const receipt of run.receipts) expect(shaped("receipt")(receipt)).toBe(true);
++  expect(states.filter(state => state.kind === "loading").filter((_, index) => index % 2 === 1).map(state => Math.floor((state.completedBytes * 100) / state.totalBytes))).toEqual(fixture.random.percents);
++});
++
++test("a missing page is waited for, never an empty result", async () => {
++  const { store, reference } = await setup(), pauses: number[] = [], kinds: string[] = [];
++  const late: ContentSource = { getBlob: async hash => (pauses.length < fixture.unsynced.missingAnswers ? undefined : store.getBlob(hash)) };
++  const feed = await feedContent(late, [reference], reader(reference).component, { onState: state => kinds.push(state.kind), pause: async milliseconds => void pauses.push(milliseconds) });
++  expect(pauses).toEqual(fixture.unsynced.pauses);
++  expect(kinds.slice(0, 3)).toEqual(["loading", "unsynced", "unsynced"]);
++  expect(feed.state.kind).toBe("ready");
++});
++
++test("cancelling stops feeding and releases the pages, also while waiting", async () => {
++  const { store, reference } = await setup(), abort = new AbortController(), run = reader(reference);
++  const feed = await feedContent(store, [reference], run.component, { signal: abort.signal, onState: () => run.receipts.length === 1 && abort.abort() });
++  expect([feed.state.kind, feed.result, run.receipts.length, run.cancelled(), run.held()]).toEqual(["cancelled", undefined, 1, 1, 0]);
++  const waiting = new AbortController(), idle = feedContent({ getBlob: async () => undefined }, [reference], reader(reference).component, { signal: waiting.signal });
++  setTimeout(() => waiting.abort(), 10);
++  expect((await idle).state.kind).toBe("cancelled");
++});
++
++test("damaged pages and files over a whole-buffer limit are refused before they are used", async () => {
++  const { store, reference } = await setup(), damaged = reader(reference);
++  const lying: ContentSource = { getBlob: async hash => (await store.getBlob(hash))?.map(byte => byte ^ 1) };
++  expect((await feedContent(lying, [reference], damaged.component)).state.kind).toBe("damaged");
++  expect([damaged.receipts.length, damaged.cancelled()]).toEqual([0, 1]);
++  const whole = reader(reference, { maximumPages: 1, wholeBufferMaximum: fixture.wholeBufferMaximum });
++  expect((await feedContent(store, [reference], whole.component)).state.kind).toBe("too-large");
++  expect(whole.receipts.length).toBe(0);
++});
++
++test("a file whose bytes are the index of another stays its own file", async () => {
++  const { store, reference } = await setup(), index = (await store.getBlob(reference.hash))!;
++  const short = { ...reference, size: index.byteLength, name: "index.bin" }, found: Uint8Array[] = [];
++  const caches = [reference, short].map(file => contentPageCache(file, { maximumPages: 1 }));
++  const component: ContentComponent<Uint8Array[]> = {
++    async evaluate() {
++      while (found.length < caches.length) {
++        const answer = caches[found.length]!.read(0, 16);
++        if ("need" in answer) return answer;
++        found.push(answer.bytes);
++      }
++      return { done: found };
++    },
++    writeContent: async page => caches[found.length]!.write(page),
++    evaluateCancel: async () => {},
++  };
++  expect((await feedContent(store, [reference, short], component)).state.kind).toBe("ready");
++  const leaves = Array.from({ length: 4 }, (_, leaf) => oracle(bytes.subarray(leaf * 65_536, (leaf + 1) * 65_536))).join("");
++  expect(found.map(read => Buffer.from(read).toString("hex"))).toEqual([Buffer.from(bytes.subarray(0, 16)).toString("hex"), leaves.slice(0, 32)]);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧪️tests/🦀️.rs
+@@ -0,0 +1,175 @@
++//! 🧪️ The read door against the shared fixtures and the plain file bytes.
++
++use super::*;
++use crate::{ContentBuilder, ContentSink, MemoryContentStore};
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn numbers(value: &serde_json::Value) -> Vec<u64> {
++    value.as_array().unwrap().iter().map(|number| number.as_u64().unwrap()).collect()
++}
++
++fn setup() -> (MemoryContentStore, ContentReference, Vec<u8>) {
++    let fixture = fixture();
++    let mut state = fixture["file"]["seed"].as_u64().unwrap() as u32;
++    let bytes: Vec<u8> = (0..fixture["file"]["size"].as_u64().unwrap()).map(|_| {
++        state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++        (state >> 24) as u8
++    }).collect();
++    let mut store = MemoryContentStore::default();
++    let mut builder = ContentBuilder::default();
++    for leaf in bytes.chunks(CONTENT_BLOB_BYTES) {
++        builder.push(&mut store, leaf, 0).unwrap();
++    }
++    let reference = builder.finish(&mut store, fixture["file"]["mediaType"].as_str().unwrap(), fixture["file"]["name"].as_str().unwrap(), 0).unwrap();
++    (store, reference, bytes)
++}
++
++struct Reader {
++    reference: ContentReference,
++    whole: Option<u64>,
++    cache: Option<ContentPageCache>,
++    reads: Vec<Vec<u64>>,
++    found: Vec<Vec<u8>>,
++    needs: Vec<u64>,
++    receipts: Vec<ContentReceipt>,
++    cancelled: u32,
++}
++
++impl Reader {
++    fn new(reference: &ContentReference, whole: Option<u64>) -> Self {
++        let reads = fixture()["random"]["reads"].as_array().unwrap().iter().map(numbers).collect();
++        Self { reference: reference.clone(), whole, cache: None, reads, found: Vec::new(), needs: Vec::new(), receipts: Vec::new(), cancelled: 0 }
++    }
++}
++
++impl ContentComponent for Reader {
++    fn evaluate(&mut self) -> Result<ContentAnswer, ContentFault> {
++        if self.cache.is_none() {
++            let pages = fixture()["random"]["maximumPages"].as_u64().unwrap() as usize;
++            self.cache = Some(ContentPageCache::new(&self.reference, pages, self.whole)?);
++        }
++        let cache = self.cache.as_mut().ok_or(ContentFault::ReferenceInvalid)?;
++        while let Some(read) = self.reads.get(self.found.len()) {
++            match cache.read(read[0], read[1])? {
++                ContentRead::Need(need) => {
++                    self.needs.push(need.offset);
++                    return Ok(ContentAnswer::Need(need));
++                }
++                ContentRead::Bytes(bytes) => self.found.push(bytes),
++            }
++        }
++        Ok(ContentAnswer::Done)
++    }
++
++    fn write_content(&mut self, hash: ContentHash, size: u64, offset: u64, bytes: &[u8]) -> Result<ContentReceipt, ContentFault> {
++        let receipt = self.cache.as_mut().ok_or(ContentFault::ReferenceInvalid)?.write(hash, size, offset, bytes)?;
++        self.receipts.push(receipt);
++        Ok(receipt)
++    }
++
++    fn evaluate_cancel(&mut self) {
++        self.cancelled += 1;
++        if let Some(cache) = self.cache.as_mut() {
++            cache.release();
++        }
++    }
++}
++
++#[test]
++fn notices_follow_the_fixtures_in_every_language() {
++    let kinds = [ContentReadKind::Loading, ContentReadKind::Unsynced, ContentReadKind::Cancelled, ContentReadKind::Damaged, ContentReadKind::Unsupported, ContentReadKind::TooLarge, ContentReadKind::Ready];
++    for row in fixture()["states"].as_array().unwrap() {
++        let state = &row["state"];
++        let kind = kinds.into_iter().find(|kind| Some(kind.name()) == state["kind"].as_str()).unwrap();
++        let state = ContentReadState { kind, name: state["name"].as_str().unwrap().to_owned(), completed_bytes: state["completedBytes"].as_u64().unwrap(), total_bytes: state["totalBytes"].as_u64().unwrap() };
++        assert_eq!(state.text(ContentLanguage::En), row["en"].as_str().unwrap());
++        assert_eq!(state.text(ContentLanguage::De), row["de"].as_str().unwrap());
++    }
++}
++
++#[test]
++fn a_component_reads_any_offset_through_a_bounded_cache() {
++    let (store, reference, bytes) = setup();
++    let mut reader = Reader::new(&reference, None);
++    let mut feed = ContentFeed::new(std::slice::from_ref(&reference)).unwrap();
++    let mut percents = Vec::new();
++    let end = loop {
++        let state = feed.step(&store, &mut reader);
++        if state.kind != ContentReadKind::Loading {
++            break state;
++        }
++        percents.push(state.completed_bytes * 100 / state.total_bytes);
++    };
++    assert_eq!(end.kind, ContentReadKind::Ready);
++    assert_eq!(reader.needs, numbers(&fixture()["random"]["needs"]));
++    assert_eq!(percents, numbers(&fixture()["random"]["percents"]));
++    assert_eq!(reader.receipts.iter().map(|receipt| receipt.held_bytes).collect::<Vec<_>>(), numbers(&fixture()["random"]["heldBytes"]));
++    for (read, found) in reader.reads.iter().zip(&reader.found) {
++        assert_eq!(found, &bytes[read[0] as usize..(read[0] + read[1]) as usize]);
++    }
++}
++
++#[test]
++fn a_missing_page_is_waited_for_and_cancel_releases_the_pages() {
++    let (store, reference, _) = setup();
++    let mut reader = Reader::new(&reference, None);
++    let mut feed = ContentFeed::new(std::slice::from_ref(&reference)).unwrap();
++    assert_eq!(feed.step(&MemoryContentStore::default(), &mut reader).kind, ContentReadKind::Unsynced);
++    assert_eq!(feed.step(&store, &mut reader).kind, ContentReadKind::Loading);
++    assert_eq!(reader.needs.len(), 1);
++    assert_eq!(feed.cancel(&mut reader).kind, ContentReadKind::Cancelled);
++    assert_eq!(feed.step(&store, &mut reader).kind, ContentReadKind::Cancelled);
++    assert_eq!((reader.cancelled, reader.cache.as_mut().map(ContentPageCache::release)), (1, Some(0)));
++    assert_eq!((content_retry_delay_ms(0), content_retry_delay_ms(1), content_retry_delay_ms(40)), (500, 1000, 30_000));
++}
++
++#[test]
++fn damaged_pages_and_files_over_a_whole_buffer_limit_are_refused() {
++    struct Lying<'a>(&'a MemoryContentStore);
++    impl ContentSource for Lying<'_> {
++        fn blob(&self, address: &ContentHash) -> Option<Vec<u8>> {
++            self.0.blob(address).map(|bytes| bytes.into_iter().map(|byte| byte ^ 1).collect())
++        }
++    }
++    let (store, reference, _) = setup();
++    assert!(store.has_blob(&reference.hash));
++    let mut reader = Reader::new(&reference, None);
++    let mut feed = ContentFeed::new(std::slice::from_ref(&reference)).unwrap();
++    assert_eq!(feed.step(&Lying(&store), &mut reader).kind, ContentReadKind::Damaged);
++    assert_eq!((reader.receipts.len(), reader.cancelled), (0, 1));
++    let mut whole = Reader::new(&reference, fixture()["wholeBufferMaximum"].as_u64());
++    let mut feed = ContentFeed::new(std::slice::from_ref(&reference)).unwrap();
++    assert_eq!(feed.step(&store, &mut whole).kind, ContentReadKind::TooLarge);
++    assert!(whole.receipts.is_empty());
++}
++
++#[test]
++fn a_file_whose_bytes_are_the_index_of_another_stays_its_own_file() {
++    let (mut store, long, bytes) = setup();
++    let index = store.blob(&long.hash).unwrap();
++    let short = ContentReference { size: index.len() as u64, name: "index.bin".to_owned(), ..long.clone() };
++    struct Both(Vec<ContentPageCache>, Vec<Vec<u8>>);
++    impl ContentComponent for Both {
++        fn evaluate(&mut self) -> Result<ContentAnswer, ContentFault> {
++            while let Some(cache) = self.0.get_mut(self.1.len()) {
++                match cache.read(0, 16)? {
++                    ContentRead::Need(need) => return Ok(ContentAnswer::Need(need)),
++                    ContentRead::Bytes(found) => self.1.push(found),
++                }
++            }
++            Ok(ContentAnswer::Done)
++        }
++        fn write_content(&mut self, hash: ContentHash, size: u64, offset: u64, bytes: &[u8]) -> Result<ContentReceipt, ContentFault> {
++            self.0[self.1.len()].write(hash, size, offset, bytes)
++        }
++        fn evaluate_cancel(&mut self) {}
++    }
++    let mut both = Both(vec![ContentPageCache::new(&long, 1, None).unwrap(), ContentPageCache::new(&short, 1, None).unwrap()], Vec::new());
++    let mut feed = ContentFeed::new(&[long, short]).unwrap();
++    while feed.step(&store, &mut both).kind == ContentReadKind::Loading {}
++    assert_eq!(both.1, [bytes[..16].to_vec(), index[..16].to_vec()]);
++    assert!(store.take_arrived().len() == 5);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,162 @@
++{
++  "file": {
++    "seed": 4,
++    "size": 200001,
++    "mediaType": "model/step",
++    "name": "Bracket.step"
++  },
++  "random": {
++    "maximumPages": 2,
++    "reads": [
++      [
++        0,
++        16
++      ],
++      [
++        131070,
++        10
++      ],
++      [
++        200000,
++        1
++      ],
++      [
++        0,
++        8
++      ]
++    ],
++    "needs": [
++      0,
++      65536,
++      131072,
++      196608,
++      0
++    ],
++    "heldBytes": [
++      65536,
++      131072,
++      131072,
++      68929,
++      68929
++    ],
++    "percents": [
++      32,
++      65,
++      98,
++      100,
++      100
++    ]
++  },
++  "unsynced": {
++    "missingAnswers": 2,
++    "pauses": [
++      500,
++      1000
++    ]
++  },
++  "wholeBufferMaximum": 100000,
++  "needs": [
++    {
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 536870912,
++        "offset": 0
++      },
++      "valid": true
++    },
++    {
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 536870912,
++        "offset": 536870912
++      },
++      "valid": false
++    },
++    {
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "size": 1
++      },
++      "valid": false
++    },
++    {
++      "value": {
++        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++        "offset": 0
++      },
++      "valid": false
++    }
++  ],
++  "states": [
++    {
++      "state": {
++        "kind": "loading",
++        "name": "Bracket.step",
++        "completedBytes": 65536,
++        "totalBytes": 200001
++      },
++      "en": "Loading Bracket.step: 32 %",
++      "de": "Bracket.step wird geladen: 32 %"
++    },
++    {
++      "state": {
++        "kind": "unsynced",
++        "name": "Bracket.step",
++        "completedBytes": 0,
++        "totalBytes": 200001
++      },
++      "en": "Waiting for Bracket.step to sync",
++      "de": "Warten auf die Synchronisierung von Bracket.step"
++    },
++    {
++      "state": {
++        "kind": "cancelled",
++        "name": "Bracket.step",
++        "completedBytes": 0,
++        "totalBytes": 200001
++      },
++      "en": "Loading Bracket.step was cancelled",
++      "de": "Das Laden von Bracket.step wurde abgebrochen"
++    },
++    {
++      "state": {
++        "kind": "damaged",
++        "name": "Bracket.step",
++        "completedBytes": 0,
++        "totalBytes": 200001
++      },
++      "en": "Bracket.step is damaged and cannot be loaded",
++      "de": "Bracket.step ist beschädigt und kann nicht geladen werden"
++    },
++    {
++      "state": {
++        "kind": "unsupported",
++        "name": "Bracket.step",
++        "completedBytes": 0,
++        "totalBytes": 200001
++      },
++      "en": "Bracket.step has a file type that is not supported",
++      "de": "Bracket.step hat einen nicht unterstützten Dateityp"
++    },
++    {
++      "state": {
++        "kind": "too-large",
++        "name": "Bracket.step",
++        "completedBytes": 0,
++        "totalBytes": 200001
++      },
++      "en": "Bracket.step is too large",
++      "de": "Bracket.step ist zu groß"
++    },
++    {
++      "state": {
++        "kind": "ready",
++        "name": "Bracket.step",
++        "completedBytes": 200001,
++        "totalBytes": 200001
++      },
++      "en": "Bracket.step is loaded",
++      "de": "Bracket.step wurde geladen"
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧬️schema/🔣️.json
+@@ -0,0 +1,38 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/content/read/component.json",
++  "title": "ContentRead",
++  "description": "The door through which a component without effects reads a file: it answers an evaluation with the file (hash and size) and offset it needs, its host loads the leaf of the blob tree holding it and writes it in, and the receipt says what the component holds. The bytes of a page travel raw beside its header.",
++  "definitions": {
++    "hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
++    "need": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["hash", "size", "offset"],
++      "properties": { "hash": { "$ref": "#/definitions/hash" }, "size": { "type": "integer", "minimum": 1, "maximum": 536870912 }, "offset": { "type": "integer", "minimum": 0, "maximum": 536870911 } }
++    },
++    "receipt": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["hash", "offset", "length", "heldBytes", "size"],
++      "properties": {
++        "hash": { "$ref": "#/definitions/hash" },
++        "offset": { "type": "integer", "minimum": 0, "maximum": 536870911, "multipleOf": 65536 },
++        "length": { "type": "integer", "minimum": 1, "maximum": 65536 },
++        "heldBytes": { "type": "integer", "minimum": 1, "maximum": 536870912 },
++        "size": { "type": "integer", "minimum": 1, "maximum": 536870912 }
++      }
++    },
++    "state": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["kind", "name", "completedBytes", "totalBytes"],
++      "properties": {
++        "kind": { "enum": ["loading", "unsynced", "cancelled", "damaged", "unsupported", "too-large", "ready"] },
++        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
++        "completedBytes": { "type": "integer", "minimum": 0, "maximum": 536870912 },
++        "totalBytes": { "type": "integer", "minimum": 1, "maximum": 536870912 }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧬️schema/🟦️.ts
+@@ -0,0 +1,22 @@
++/** 🚪️ The messages of the read door, the states a reader shows and their notices (`🔣️.json`). */
++export type ContentNeed = Readonly<{ hash: string; size: number; offset: number }>;
++export type ContentWrite = Readonly<{ hash: string; size: number; offset: number; bytes: Uint8Array }>;
++export type ContentReceipt = Readonly<{ hash: string; offset: number; length: number; heldBytes: number; size: number }>;
++
++/** 🔤️ Every notice in every supported language; there is no default language. */
++export const CONTENT_READ_TEXTS = {
++  loading: { en: "Loading {name}: {percent} %", de: "{name} wird geladen: {percent} %" },
++  unsynced: { en: "Waiting for {name} to sync", de: "Warten auf die Synchronisierung von {name}" },
++  cancelled: { en: "Loading {name} was cancelled", de: "Das Laden von {name} wurde abgebrochen" },
++  damaged: { en: "{name} is damaged and cannot be loaded", de: "{name} ist beschädigt und kann nicht geladen werden" },
++  unsupported: { en: "{name} has a file type that is not supported", de: "{name} hat einen nicht unterstützten Dateityp" },
++  "too-large": { en: "{name} is too large", de: "{name} ist zu groß" },
++  ready: { en: "{name} is loaded", de: "{name} wurde geladen" },
++} as const;
++export type ContentReadKind = keyof typeof CONTENT_READ_TEXTS;
++export type ContentReadState = Readonly<{ kind: ContentReadKind; name: string; completedBytes: number; totalBytes: number }>;
++export type ContentLanguage = "en" | "de";
++
++/** 🗣️ The notice of a state; a node without its content is pending, never failed or empty. */
++export const contentReadStateText = (state: ContentReadState, language: ContentLanguage): string =>
++  CONTENT_READ_TEXTS[state.kind][language].replace("{percent}", String(Math.floor((state.completedBytes * 100) / state.totalBytes))).replace("{name}", () => state.name);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📦️content/📖️read/🧬️schema/🦀️.rs
+@@ -0,0 +1,86 @@
++//! 🚪️ The messages of the read door, the states a reader shows and their notices (`🔣️.json`).
++
++/// 📨️ The offset a component needs of the file with this root address and size.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ContentNeed {
++    pub hash: [u8; 32],
++    pub size: u64,
++    pub offset: u64,
++}
++
++/// 🧾️ What a component holds after one page was written in.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ContentReceipt {
++    pub hash: [u8; 32],
++    pub offset: u64,
++    pub length: u64,
++    pub held_bytes: u64,
++    pub size: u64,
++}
++
++/// 🚦️ Where reading a file stands.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentReadKind {
++    Loading,
++    Unsynced,
++    Cancelled,
++    Damaged,
++    Unsupported,
++    TooLarge,
++    Ready,
++}
++
++impl ContentReadKind {
++    /// 🔤️ The wire spelling.
++    pub const fn name(self) -> &'static str {
++        match self {
++            Self::Loading => "loading",
++            Self::Unsynced => "unsynced",
++            Self::Cancelled => "cancelled",
++            Self::Damaged => "damaged",
++            Self::Unsupported => "unsupported",
++            Self::TooLarge => "too-large",
++            Self::Ready => "ready",
++        }
++    }
++}
++
++/// 🌐️ The supported languages; there is no default.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentLanguage {
++    En,
++    De,
++}
++
++/// 📊️ A state to show; a node without its content is pending, never failed or empty.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ContentReadState {
++    pub kind: ContentReadKind,
++    pub name: String,
++    pub completed_bytes: u64,
++    pub total_bytes: u64,
++}
++
++impl ContentReadState {
++    /// 🗣️ The notice of the state.
++    pub fn text(&self, language: ContentLanguage) -> String {
++        let name = &self.name;
++        let percent = self.completed_bytes * 100 / self.total_bytes.max(1);
++        match (self.kind, language) {
++            (ContentReadKind::Loading, ContentLanguage::En) => format!("Loading {name}: {percent} %"),
++            (ContentReadKind::Loading, ContentLanguage::De) => format!("{name} wird geladen: {percent} %"),
++            (ContentReadKind::Unsynced, ContentLanguage::En) => format!("Waiting for {name} to sync"),
++            (ContentReadKind::Unsynced, ContentLanguage::De) => format!("Warten auf die Synchronisierung von {name}"),
++            (ContentReadKind::Cancelled, ContentLanguage::En) => format!("Loading {name} was cancelled"),
++            (ContentReadKind::Cancelled, ContentLanguage::De) => format!("Das Laden von {name} wurde abgebrochen"),
++            (ContentReadKind::Damaged, ContentLanguage::En) => format!("{name} is damaged and cannot be loaded"),
++            (ContentReadKind::Damaged, ContentLanguage::De) => format!("{name} ist beschädigt und kann nicht geladen werden"),
++            (ContentReadKind::Unsupported, ContentLanguage::En) => format!("{name} has a file type that is not supported"),
++            (ContentReadKind::Unsupported, ContentLanguage::De) => format!("{name} hat einen nicht unterstützten Dateityp"),
++            (ContentReadKind::TooLarge, ContentLanguage::En) => format!("{name} is too large"),
++            (ContentReadKind::TooLarge, ContentLanguage::De) => format!("{name} ist zu groß"),
++            (ContentReadKind::Ready, ContentLanguage::En) => format!("{name} is loaded"),
++            (ContentReadKind::Ready, ContentLanguage::De) => format!("{name} wurde geladen"),
++        }
++    }
++}
+--- a/🧰️framework/🔨️modules/📦️content/🟦️.ts
++++ b/🧰️framework/🔨️modules/📦️content/🟦️.ts
+@@ -6,6 +6,7 @@
+ 
+ export * from "./🧬️schema/🟦️.ts";
+ export * from "./🌳️tree/🟦️.ts";
++export * from "./📖️read/🟦️.ts";
+ 
+ export type ContentStore = ContentSink &
+   Readonly<{
+--- a/🧰️framework/🔨️modules/📦️content/🦀️.rs
++++ b/🧰️framework/🔨️modules/📦️content/🦀️.rs
+@@ -16,6 +16,10 @@
+ #[path = "📏️probe/🦀️.rs"]
+ pub mod probe;
+ 
++#[path = "📖️read/🦀️.rs"]
++mod read;
++pub use read::*;
++
+ struct Entry {
+     bytes: Vec<u8>,
+     unreferenced_since_ms: u64,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/📦️content.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/📦️content.json
+@@ -2,6 +2,7 @@
+   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+   "root": "🧰️framework/🔨️modules/📦️content",
+   "documents": {
+-    "https://json.schemas.assets.semio-tech.com/content/component.json": "🧰️framework/🔨️modules/📦️content/🧬️schema/🔣️.json"
++    "https://json.schemas.assets.semio-tech.com/content/component.json": "🧰️framework/🔨️modules/📦️content/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/content/read/component.json": "🧰️framework/🔨️modules/📦️content/📖️read/🧬️schema/🔣️.json"
+   }
+ }

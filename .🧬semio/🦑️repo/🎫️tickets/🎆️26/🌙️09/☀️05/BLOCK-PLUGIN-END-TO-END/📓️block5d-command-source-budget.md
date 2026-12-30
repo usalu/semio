@@ -1,0 +1,5 @@
+# Block5D command source grouping
+
+Nineteen small command leaves were grouped into four selection, grip, entity and utility source files at 19:57:57. Their existing bodies were carried unchanged inside same-named public modules and reexported through the original `commands::<name>` paths. BRep, mesh, snapshot and catalog leaves were left separate. The editor root edit was confined to its `commands` mount block.
+
+The repository's actual `readRustSourceClosureV1` with default wasm32/wasi cfg measured 44 files before (`20261229T195740332Z-19098-kzrrdd`) and 29 after (`20261229T195805703Z-23146-4x6c1i`), a reduction of 15. Rust parsing passed for the editor root and all four families; a separate check found all 19 unique public reexports (`20261229T195821641Z-26078-t2ezak`). The after measurement still showed 305,032 source bytes and 4,793 active lines; the concurrent editor extraction owns those other limits. No coherent full type check or managed build was run here, and concurrent source changes can change the measured closure.

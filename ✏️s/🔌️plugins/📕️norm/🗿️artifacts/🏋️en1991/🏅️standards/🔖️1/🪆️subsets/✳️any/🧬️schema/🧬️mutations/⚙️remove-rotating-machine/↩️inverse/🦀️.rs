@@ -4,7 +4,7 @@ use crate::remove_rotating_machine::RemoveRotatingMachine;
 use crate::insert_rotating_machine::InsertRotatingMachine;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveRotatingMachine, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_rotating_machine::InsertRotatingMachine> {
+pub fn inverse<Op>(payload: &RemoveRotatingMachine, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertRotatingMachine> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

@@ -1,0 +1,23 @@
+[
+  {
+    "name": "valid full byte writer result",
+    "cap": 0,
+    "width": 16,
+    "height": 16,
+    "expect": true
+  },
+  {
+    "name": "header reservation refused",
+    "cap": 57,
+    "width": 16,
+    "height": 16,
+    "expect": false
+  },
+  {
+    "name": "compressed growth allocation refused",
+    "cap": -512,
+    "width": 64,
+    "height": 64,
+    "expect": false
+  }
+]

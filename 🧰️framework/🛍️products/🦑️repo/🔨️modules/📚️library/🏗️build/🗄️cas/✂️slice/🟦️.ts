@@ -4,8 +4,8 @@ import {casPartitionNeedBytesV1,casReserveBytesV1,type CasPartitionV1} from "../
 import {casTextV1,CAS_POLICY_V1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
 import {adjustCasMeasurementV1,collectCasV1,readCasCensusV1,readCasUsageHintV1,type CasCensusV1,type CasCollectionV1,type CasReasonV1} from "../🧹️collector/🟦️.ts";
 
-/** ✂️ Where the slices of the host store remember their place: the next shard, what the running pass freed and planned, when the last pass ended and what it freed, and the bytes the store is believed to hold. */
-export type CasSliceStateV1=Readonly<{version:1;cursor:number;passNeedBytes:number;passFreedBytes:number;lastPassAtMs:number;lastPassFreedBytes:number;estimateBytes:number|null;estimateAtMs:number;blocked?:CasSliceBlockedV1}>;
+/** ✂️ Where the slices of the host store remember their place: the next shard, what the running pass freed and planned, when the last pass ended and what it freed, and the bytes the store is believed to take; a record of version 1 was counted in content bytes and starts a new pass. */
+export type CasSliceStateV1=Readonly<{version:2;cursor:number;passNeedBytes:number;passFreedBytes:number;lastPassAtMs:number;lastPassFreedBytes:number;estimateBytes:number|null;estimateAtMs:number;blocked?:CasSliceBlockedV1}>;
 /** 🧱️ What holds the bytes of the store that no slice can free, from a census: the pins of the cache servers, the other pins, the unit caches, leases, links and young objects. */
 export type CasSliceHoldersV1=Readonly<{server:number;pins:number;held:number;leased:number;linked:number;young:number}>;
 /** 🚧️ The record of passes that ended above their aim: how many in a row, when the last one ended, what the store held then, the aim, and what holds the rest (`null` without a believable census). */
@@ -16,12 +16,12 @@ export const casSliceStatePathV1=(root:string):string=>join(root,"v1","slice.jso
 
 /** 🏷️ The holder prefix of the pins of a cache server, as its pin budget declares it. */
 export const CAS_SERVER_HOLDER_PREFIX_V1="remote-cache-";
-const fresh:CasSliceStateV1=Object.freeze({version:1,cursor:0,passNeedBytes:0,passFreedBytes:0,lastPassAtMs:0,lastPassFreedBytes:-1,estimateBytes:null,estimateAtMs:0});
+const fresh:CasSliceStateV1=Object.freeze({version:2,cursor:0,passNeedBytes:0,passFreedBytes:0,lastPassAtMs:0,lastPassFreedBytes:-1,estimateBytes:null,estimateAtMs:0});
 const zero={totalBytes:0,protectedBytes:0,candidateBytes:0,plannedBytes:0,keptBytes:0,shortfallBytes:0,capShortfallBytes:0,partitionShortfallBytes:0,needBytes:0};
 
 /** ✂️ Reads the slice state; a missing or unreadable file starts a new pass. */
 export async function readCasSliceStateV1(root:string):Promise<CasSliceStateV1>{
- try{const row=JSON.parse(await readFile(casSliceStatePathV1(root),"utf8")) as Partial<Record<keyof CasSliceStateV1,unknown>>;return row.version===1&&Number.isSafeInteger(row.cursor)&&(row.cursor as number)>=0&&typeof row.passNeedBytes==="number"&&typeof row.passFreedBytes==="number"&&typeof row.lastPassAtMs==="number"&&typeof row.lastPassFreedBytes==="number"&&typeof row.estimateAtMs==="number"&&(row.estimateBytes===null||typeof row.estimateBytes==="number")?row as CasSliceStateV1:fresh;}catch{return fresh;}
+ try{const row=JSON.parse(await readFile(casSliceStatePathV1(root),"utf8")) as Partial<Record<keyof CasSliceStateV1,unknown>>;return row.version===2&&Number.isSafeInteger(row.cursor)&&(row.cursor as number)>=0&&typeof row.passNeedBytes==="number"&&typeof row.passFreedBytes==="number"&&typeof row.lastPassAtMs==="number"&&typeof row.lastPassFreedBytes==="number"&&typeof row.estimateAtMs==="number"&&(row.estimateBytes===null||typeof row.estimateBytes==="number")?row as CasSliceStateV1:fresh;}catch{return fresh;}
 }
 
 async function writeState(root:string,state:CasSliceStateV1):Promise<void>{
@@ -88,9 +88,9 @@ export async function collectCasSlicesV1(options:Readonly<{usedBytes?:number;inc
  if(shards.length===0)return result("idle",false,0,0,0,0,0,byReason);
  let state=await readCasSliceStateV1(options.root);
  if(state.blocked===undefined&&state.lastPassFreedBytes===0&&began-state.lastPassAtMs<policy.sliceCooldownMs&&began>=state.lastPassAtMs)return result("idle",false,0,0,0,0,0,byReason);
- const hint=await readCasUsageHintV1(options.root);let used:number|undefined=state.estimateBytes!==null&&(hint===undefined||hint.freedBytes===undefined&&state.estimateAtMs>=hint.atMs)?state.estimateBytes:hint?.bytes;if(options.usedBytes!==undefined&&Number.isFinite(options.usedBytes)&&(used===undefined||options.usedBytes>used))used=options.usedBytes;
+ const saved=await readCasUsageHintV1(options.root),unmeasured=saved!==undefined&&saved.contentBytes===undefined,hint=unmeasured?undefined:saved;let used:number|undefined=state.estimateBytes!==null&&(hint===undefined||hint.freedBytes===undefined&&state.estimateAtMs>=hint.atMs)?state.estimateBytes:hint?.bytes;if(!unmeasured&&options.usedBytes!==undefined&&Number.isFinite(options.usedBytes)&&(used===undefined||options.usedBytes>used))used=options.usedBytes;
  const arriving=options.incomingBytes??0,partitionNeed=options.partition===undefined?0:casPartitionNeedBytesV1(options.partition,policy,arriving);
- const aim=Math.ceil(policy.capBytes*policy.lowWatermark),census=await readCasCensusV1(options.root),believed=census!==undefined&&began-census.atMs<=policy.sliceCensusMaximumMs?census:undefined;
+ const aim=Math.ceil(policy.capBytes*policy.lowWatermark),census=await readCasCensusV1(options.root),believed=census?.contentBytes!==undefined&&began-census.atMs<=policy.sliceCensusMaximumMs?census:undefined;
  const holders=believed===undefined?null:casSliceHoldersV1(believed,options.serverPrefix??CAS_SERVER_HOLDER_PREFIX_V1),floor=holders===null?0:casSliceFloorBytesV1(holders,await readServerBound(options.root,began,policy.sliceCensusMaximumMs));
  const block=(at:number,bytes:number):CasSliceBlockedV1=>Object.freeze({passes:(state.blocked?.passes??0)+1,atMs:at,usedBytes:bytes,aimBytes:aim,censusAtMs:believed?.atMs??null,holders});
  const tell=(blocked:CasSliceBlockedV1):void=>{if(blocked.passes===1)(options.say??console.error)(casSliceHeldTextV1(blocked,"en",policy)+" / "+casSliceHeldTextV1(blocked,"de",policy));};

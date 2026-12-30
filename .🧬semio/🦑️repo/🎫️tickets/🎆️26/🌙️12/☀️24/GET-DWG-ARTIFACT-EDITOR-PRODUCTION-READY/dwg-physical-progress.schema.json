@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Draft physical DWG decode observation fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/definitions/Case"
+      }
+    }
+  },
+  "definitions": {
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "operationId",
+        "generation",
+        "instanceId",
+        "seq"
+      ],
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "instanceId": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "seq": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,19})$"
+        }
+      }
+    },
+    "Case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "held",
+        "event",
+        "accepted"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "held": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "generation",
+            "instanceId",
+            "seq",
+            "active",
+            "parentLive"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "instanceId": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "active": {
+              "type": "boolean"
+            },
+            "parentLive": {
+              "type": "boolean"
+            }
+          }
+        },
+        "event": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "operationId",
+            "generation",
+            "instanceId",
+            "seq",
+            "stage",
+            "kind",
+            "step",
+            "funded",
+            "returned",
+            "nonterminal"
+          ],
+          "properties": {
+            "operationId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            },
+            "instanceId": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "seq": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "stage": {
+              "enum": [
+                "staging",
+                "decode",
+                "publish"
+              ]
+            },
+            "kind": {
+              "enum": [
+                "staged-bytes",
+                "generic-progress",
+                "physical-decode"
+              ]
+            },
+            "step": {
+              "enum": [
+                "none",
+                "Directory",
+                "Padding",
+                "PageData",
+                "Page",
+                "RecordData",
+                "Record",
+                "Geometry"
+              ]
+            },
+            "funded": {
+              "type": "boolean"
+            },
+            "returned": {
+              "type": "boolean"
+            },
+            "nonterminal": {
+              "type": "boolean"
+            }
+          }
+        },
+        "accepted": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

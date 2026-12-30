@@ -1,0 +1,12 @@
+[
+  {"keyword": "pattern", "unit": "snapshot", "type": "RecognitionAssessment", "value": {"result": "recognized", "assessedClassId": "class-valve", "assessedGeometryFingerprint": "sha256:v1:abc", "assessor": "reviewer", "assessedAt": "2026-12-22T12:00:00Z"}, "member": "assessedAt", "refused": "2026-12-22"},
+  {"keyword": "minLength", "unit": "remove-selection-constraint", "type": "RemoveSelectionConstraint", "value": {"index": 0, "expectedId": "a"}, "member": "expectedId", "refused": ""},
+  {"keyword": "minLength", "unit": "diff", "type": "Iso16757SelectionConstraintsRemoved", "value": {"index": 0, "expectedId": "a"}, "member": "expectedId", "refused": ""},
+  {"keyword": "minimum", "unit": "snapshot", "type": "ScriptLimits", "value": {"maxSteps": 1000, "maxRecursion": 10, "timeoutMs": 500}, "member": "timeoutMs", "refused": -1},
+  {"keyword": "maximum", "unit": "snapshot", "type": "ScriptLimits", "value": {"maxSteps": 4294967295, "maxRecursion": 10, "timeoutMs": 500}, "member": "maxSteps", "refused": 4294967296},
+  {"keyword": "maximum", "unit": "snapshot", "type": "DimensionSignature", "value": {"length": 1, "mass": -128, "time": 127, "temperature": 0}, "member": "length", "refused": 128},
+  {"keyword": "minimum", "unit": "snapshot", "type": "DimensionSignature", "value": {"length": 1, "mass": -128, "time": 127, "temperature": 0}, "member": "length", "refused": -129},
+  {"keyword": "type", "unit": "snapshot", "type": "ScriptLimits", "value": {"maxSteps": 1000, "maxRecursion": 10, "timeoutMs": 500}, "member": "maxSteps", "refused": 1.5},
+  {"keyword": "minItems", "unit": "snapshot", "type": "BoundingBox", "value": {"min": [0, 0, 0], "max": [1, 1, 1]}, "member": "min", "refused": [0, 0]},
+  {"keyword": "maxItems", "unit": "snapshot", "type": "BoundingBox", "value": {"min": [0, 0, 0], "max": [1, 1, 1]}, "member": "min", "refused": [0, 0, 0, 0]}
+]

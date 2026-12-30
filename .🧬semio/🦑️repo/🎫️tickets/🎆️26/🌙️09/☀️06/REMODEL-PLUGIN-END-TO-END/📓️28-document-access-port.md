@@ -1,0 +1,5 @@
+# Restored document access port
+
+The governed source snapshot d0e5cbf41f4f refused because the host-ports entry imports a missing extracted `📄️document-access/🟦️.ts`. The extraction was already declared in the package exports and used by the existing renderer opening tests. Its new path had no tracked Git history. The previous inline implementation in `HEAD` parsed the canonical directory policy and evaluated `document.write` through `directoryAccessPermits`; the restored module is that same implementation exported at the declared path. It does not create a permissive fallback or change the policy.
+
+A ticket-local Bun test first failed on the missing source, then passed all eight declared roles against an independent SQLite evaluation of the canonical policy; Ajv validated the policy fixture against its schema. The existing renderer opening and access suite passed 7/7 using a ticket-local Vitest alias to the restored source, because the standalone root test environment did not link the framework-os-dev subpath. No build or browser run was performed.

@@ -1,0 +1,9 @@
+# Cold watcher tooling lock order
+
+The alternate graph host log recorded `nx-tooling-provision` rank 2 requested while shared `native-storage-mapping:9f120166e410c70e956725f3d0bf3b0924d71994f450b23607fe12cff55c86bf` rank 7 was held. The mapping resource is SHA-256 of `/Users/ueli/.l/3f08/x/p/m`, the Darwin compiler parent. The log shows Rust toolchain sealing immediately before the warning and watcher compilation immediately after.
+
+The cold watcher path acquired compiler custody before `withManagedToolingProvisionV1`, which acquires the tooling provision registry. The parallel Nx tooling path had the same order. Both now enter the managed tooling provision scope before the compiler store; they retain the original publisher, before/after compiler-configuration rechecks and the degraded direct fallback. Reordering both avoids a mixed ordering between these two cold paths. Running services retain their previously sealed implementation and were not restarted.
+
+The neutral fixture in `🛠️tools/🧪️tests/🔐️compiler-order/🔣️.json` covers installed, cold and degraded paths. The test extracts the product functions, checks the event order independently with SQLite, and checks that compiler provisioning retains the actual publisher and rechecks configuration. It was red before the change and passed 7 tests / 23 assertions in `20261229T154011870Z-79304-s6nwsm`. The updated existing headroom/provisioning contract test passed 30 assertions in `20261229T153933632Z-78212-uzgbca`. These are focused tests, not a live cold service restart.
+
+At 15:40:19 UTC the alternate state request was still at graph.host.plan and its `b/g` and `b/r` partitions did not exist. Its tools and lease images had valid-looking receipts and separate mount devices; graph size and shared Cargo reuse cannot be established until their actual receipts exist. `SEMIO_MACHINE_STATE_DIRECTORY` routes the whole checkout `.cache` to its root, not just graph.

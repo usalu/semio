@@ -1,0 +1,26 @@
+{
+  "definition": {
+    "steps": [
+      {
+        "id": "page",
+        "title": "Current",
+        "blocks": [
+          {
+            "id": "current",
+            "label": "Current question",
+            "kind": "text"
+          }
+        ]
+      }
+    ]
+  },
+  "answer": {
+    "questionId": "removed",
+    "label": "Removed question",
+    "kind": "text",
+    "value": "Historical answer"
+  },
+  "smallCount": 1,
+  "largeCount": 10001,
+  "reportStep": 250
+}

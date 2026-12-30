@@ -1,0 +1,14 @@
+empty-psd|1|-|32|-|0|-|complete
+empty-psb|2|-|32|-|0|-|complete
+layer|1|0|32|-|0|L0|complete
+nested-psd|1|3,3,0,2,1|32|-|0|B0,B1,L2,E1c,E0o|complete
+nested-psb|2|3,0,1|32|-|0|B0,L1,E0o|complete
+orphan|1|1|32|-|0|-|error
+unfinished|2|3|32|-|0|B0|error
+unknown|1|9|32|-|0|-|error
+conflicting|1|0+1|32|-|0|-|error
+depth|2|3,3,0,1,1|1|-|0|B0|error
+cancel|1|3,0,1|32|1|0|B0|cancelled
+cancel-complete|2|0|32|1|0|L0|cancelled
+composite-psd|1|0|32|-|1|-|unavailable
+composite-psb|2|0|32|-|1|-|unavailable

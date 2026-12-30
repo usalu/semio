@@ -1,0 +1,11 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
+import { OperationDocumentLoadBand } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/📥️handoff/🟦️.tsx";
+import { createOperationDocumentLoadsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts";
+const shell = document.querySelector<HTMLElement>("#shell")!;
+const scope = createShellScope({ shellId: "one", storage: localStorage as never, initialLocale: "en" });
+scope.rootRef.current = shell;
+const loads = createOperationDocumentLoadsV1();
+createRoot(document.querySelector("#mount")!).render(<ShellScopeProvider scope={scope}><OperationDocumentLoadBand loads={loads} locale="en" /></ShellScopeProvider>);
+Object.assign(window, { loads, start: () => { (window as any).owner = loads.begin("fixture", { instanceId: 1, operation: 9n, generation: 3n }, () => true); }, finish: () => (window as any).owner.finish(false) });

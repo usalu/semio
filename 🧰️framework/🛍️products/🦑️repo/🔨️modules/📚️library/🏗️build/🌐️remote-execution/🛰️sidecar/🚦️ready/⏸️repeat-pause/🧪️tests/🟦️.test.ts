@@ -16,7 +16,7 @@ const here=(name:string)=>fileURLToPath(new URL(name,import.meta.url));
 const model=()=>{
  const run=spawnSync(process.env.SEMIO_PYTHON??"python3",["-I",here("../🐍️.py"),here("../🧬️schema/🔣️.json"),here("../🧪️vectors.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
- return JSON.parse(run.stdout) as {pause:number[];failure:{count:number|null;nextAttemptMs:number}[];wake:(string|null)[]};
+ return JSON.parse(run.stdout) as {pause:number[];failure:{count:number|null;nextAttemptMs:number;waiting:boolean}[];wake:(string|null)[]};
 };
 
 test("count, wait and wake equal the vectors and the Python model",()=>{
@@ -25,8 +25,9 @@ test("count, wait and wake equal the vectors and the Python model",()=>{
  vectors.pause.forEach((row,index)=>{expect(readyRepeatPauseV1(row.count),String(row.count)).toBe(row.milliseconds);expect(expected.pause[index]).toBe(row.milliseconds);});
  vectors.failure.forEach((row,index)=>{
   const got=readyRepeatedV1(row as unknown as Parameters<typeof readyRepeatedV1>[0]);
-  expect({count:got.repeat?.count??null,nextAttemptMs:got.nextAttemptMs},row.name).toEqual({count:row.count,nextAttemptMs:row.nextAttemptMs});
-  expect(expected.failure[index],row.name).toEqual({count:row.count,nextAttemptMs:row.nextAttemptMs});
+  const shown={count:row.count,nextAttemptMs:row.nextAttemptMs,waiting:row.waiting};
+  expect({count:got.repeat?.count??null,nextAttemptMs:got.nextAttemptMs,waiting:got.repeat?.dueMs!==undefined},row.name).toEqual(shown);
+  expect(expected.failure[index],row.name).toEqual(shown);
   if(got.repeat!==undefined)expect(validateJsonSchemaSubset(schema.definitions.Repeat,got.repeat,schema),row.name).toEqual([]);
  });
  vectors.wake.forEach((row,index)=>{
@@ -38,8 +39,9 @@ test("count, wait and wake equal the vectors and the Python model",()=>{
 
 test("a released failure is due at its plain back-off, never in the past, and keeps its count",()=>{
  const paused={nextAttemptMs:9000,repeat:{count:4,summary:"cause",watched:[],dueMs:3000}};
- expect<unknown>(readyRepeatReleasedV1(paused,1000)).toEqual({nextAttemptMs:3000,repeat:{count:4,summary:"cause",watched:[]}});
- expect(readyRepeatReleasedV1(paused,5000).nextAttemptMs).toBe(5000);
+ expect<unknown>(readyRepeatReleasedV1(paused,1000,"file")).toEqual({nextAttemptMs:3000,repeat:{count:4,summary:"cause",watched:[]}});
+ expect(readyRepeatReleasedV1(paused,5000,"implementation").nextAttemptMs).toBe(5000);
+ expect(readyRepeatReleasedV1(paused,1000,"arrived").nextAttemptMs).toBe(1000);
 });
 
 test("the watched files are those the evidence names, at most sixteen, stamped from the checkout",()=>{

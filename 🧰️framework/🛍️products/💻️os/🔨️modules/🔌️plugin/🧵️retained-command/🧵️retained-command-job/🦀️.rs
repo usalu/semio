@@ -664,7 +664,7 @@ impl<A:ArtifactApp> ArtifactRetainedCommandJob<A>{
                 let step = match result {
                     Ok(step) => step,
                     Err(failure) => {
-                        let Some(fault) = failure.plain_refusal().cloned() else { return Err(failure) };
+                        let fault = match failure.into_plain_refusal() { Ok(fault) => fault, Err(failure) => return Err(failure) };
                         self.reducer_fault(fault);
                         return Ok(None);
                     }

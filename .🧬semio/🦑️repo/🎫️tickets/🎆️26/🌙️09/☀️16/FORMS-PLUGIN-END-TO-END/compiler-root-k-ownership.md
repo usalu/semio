@@ -1,0 +1,3 @@
+# Compiler child root k ownership
+
+The current unit-cache schema declares locks as k, but current GC and rebirth holder logic place that directory under m/u/k, not child root m/k (20261228T101715827Z-72812-n02fxx, 20261228T101729284Z-73266-9z9sa5). They are distinct inodes: m/k was born 2026-12-21 and empty, while m/u/k is active with 49 entries (20261228T101721692Z-73054-p17nya). Current source search did not establish the creator or authoritative content classification for m/k. Its name and emptiness are insufficient to classify it as rebuildable; the rebirth owner should retain its unknown-content refusal. No policy, directory or process was changed.

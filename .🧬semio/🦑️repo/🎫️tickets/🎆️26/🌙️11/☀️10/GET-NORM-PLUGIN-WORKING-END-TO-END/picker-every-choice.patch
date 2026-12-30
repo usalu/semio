@@ -1,0 +1,833 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️live-acceptance/🦀️.rs
+@@ -244,7 +244,8 @@
+             }
+ 
+             #[test]
+-            fn every_offered_choice_of_every_picker_is_stored_typed_and_shown_with_its_label() {
++            fn every_offered_choice_of_every_picker_is_reachable_stored_typed_and_shown_with_its_label() {
++                let _arena = $crate::law_ui_arena();
+                 use semio_framework_value::FromValue;
+                 let seed = Doc::default();
+                 let tree = seed.to_value();
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🖱️reach/🦀️.rs
+@@ -0,0 +1,42 @@
++//! 🖱️ What a person reaches in the control of one picker: the entries of its select, or every row of its windowed list, opened page by page the way the host streams it.
++
++use super::*;
++use std::collections::BTreeSet;
++
++const BODY: &str = "norm.picker-reach";
++const PAGE: u32 = 16;
++
++fn gather(node: &serde_json::Value, rows: &str, into: &mut BTreeSet<String>) {
++    if node["component"]["type"] == "select" {
++        into.extend(node["component"]["items"].as_array().into_iter().flatten().filter_map(|item| item["value"].as_str()).map(str::to_owned));
++    }
++    if node["key"].as_str().is_some_and(|key| key.starts_with(rows)) {
++        into.extend(node["component"]["target"]["args"]["value"].as_str().map(str::to_owned));
++    }
++    node["children"].as_array().into_iter().flatten().for_each(|child| gather(child, rows, into));
++}
++
++fn inside<T>(windows: &semio_plugin::TreeWindows<'_>, lists: &[String], build: &mut dyn FnMut() -> UiAssemblyResult<T>) -> UiAssemblyResult<T> {
++    match lists.split_first() {
++        None => build(),
++        Some((list, rest)) => windows.within(list, || inside(windows, rest, build)),
++    }
++}
++
++/// 📜️ The option values a click can commit from the control of `field` for its stored `value`, in a row that stands inside the open lists `enclosing`, outermost first.
++pub fn reachable(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, enclosing: &[String]) -> UiAssemblyResult<BTreeSet<String>> {
++    let (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }) = &field.control else { return Ok(BTreeSet::new()) };
++    let list = choice_list_key(row_id);
++    let node_key = enclosing.iter().chain([&list]).cloned().collect::<Vec<_>>().join(semio_plugin::TREE_WINDOW_PATH_SEPARATOR);
++    let mut reached = BTreeSet::new();
++    for offset in (0..options.len() as u32).step_by(PAGE as usize) {
++        let request = semio_plugin::TreeWindowRequest { body_key: BODY.into(), node_key: node_key.clone(), open: Some(true), offset, rows: PAGE };
++        let host = semio_plugin::ViewModel { tree_windows: vec![request], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
++        let windows = semio_plugin::TreeWindows::for_body(&host, BODY);
++        for node in inside(&windows, enclosing, &mut || field_controls(field, value, row_id, "norm.picker-reach", semio_ui_locale::Locale::En, &windows))? {
++            let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(node)).map_err(|_| ui_error("ui.picker-reach.projection"))?;
++            gather(&serde_json::from_str(&json).map_err(|_| ui_error("ui.picker-reach.json"))?, &format!("{list}.option."), &mut reached);
++        }
++    }
++    Ok(reached)
++}
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️picker-choices/🦀️.rs
+@@ -1,9 +1,12 @@
+-//! 🎚️ The picker law of the norm editors: every choice a picker offers goes through the real `setField` command, and the document and the properties window are read back.
++//! 🎚️ The picker law of the norm editors: every choice a picker offers can be reached in the properties window, goes through the real `setField` command, and the document and the window are read back.
+ 
+ use super::*;
+ use semio_framework_value::{DslValue, ToValue};
+ use std::collections::BTreeSet;
+ 
++#[path = "🖱️reach/🦀️.rs"]
++mod reach;
++
+ /// 🍃️ The scalar leaves of a document tree as inspector paths; rows without an id are alike, so the first one stands for all of them.
+ fn leaves(value: &DslValue, path: &str, into: &mut Vec<String>) {
+     match value {
+@@ -31,6 +34,29 @@
+     resolve_field_meta(path, Some(A::inspector_field_meta())).filter(|spec| !spec.read_only)?.choices()
+ }
+ 
++/// 🪟️ The lists of the properties window that are open around the row at `path`, outermost first: the document, then every object, collection and row on the way.
++fn enclosing(path: &str) -> Vec<String> {
++    let mut selector = false;
++    let ends = path.char_indices().filter_map(|(at, character)| {
++        let ends = !selector && matches!(character, '.' | '[');
++        selector = character == '[' || (selector && character != ']');
++        ends.then_some(at)
++    });
++    std::iter::once(0).chain(ends).map(|end| inputs_section_id(&path[..end])).collect()
++}
++
++/// 🚪️ The choices of the picker at `path` that nobody can reach in the properties window of the document tree `root`.
++fn out_of_reach<A: NormRetainedEditor>(path: &str, choices: &[NormFieldChoice], stored: &DslValue, root: &DslValue) -> Vec<String> {
++    let view = field_view(path, stored, root, Locale::En, Some(A::inspector_field_meta()), UnitSystem::Si);
++    match reach::reachable(&view, stored, &format!("norm-inputs.{path}"), &enclosing(path)) {
++        Err(error) => vec![format!("{path} does not render: {error:?}")],
++        Ok(reached) => {
++            let missing: Vec<&str> = choices.iter().map(|choice| choice.value).filter(|value| !reached.contains(*value)).collect();
++            if missing.is_empty() { Vec::new() } else { vec![format!("{path} offers {} choices, the window does not reach {missing:?}", choices.len())] }
++        }
++    }
++}
++
+ /// 🖱️ The document tree after a click on the option `choice` of the picker at `path`.
+ fn pick<A: NormRetainedEditor>(document: &A::Snapshot, path: &str, choice: &str, apply: &impl Fn(&A::Snapshot, &A::Mutation) -> Result<A::Snapshot, String>) -> Result<DslValue, String> {
+     let mut args = Some(DslValue::object([("path".to_owned(), DslValue::String(path.to_owned())), ("value".to_owned(), DslValue::String(choice.to_owned()))]));
+@@ -44,15 +70,17 @@
+     Ok(held.as_ref().unwrap_or(document).to_value())
+ }
+ 
+-/// 🔎️ What is wrong with the pickers of `document` not yet in `seen`: a refused choice, a stored value that is not the picked one, or a window that does not show the label of the stored value. One choice of an optional field may clear it.
++/// 🔎️ What is wrong with the pickers of `document` not yet in `seen`: a choice the window does not reach, a refused choice, a stored value that is not the picked one, or a window that does not show the label of the stored value. One choice of an optional field may clear it.
+ pub fn document_findings<A: NormRetainedEditor>(document: &A::Snapshot, seen: &mut BTreeSet<(String, Vec<&'static str>)>, apply: impl Fn(&A::Snapshot, &A::Mutation) -> Result<A::Snapshot, String>) -> Vec<String> {
+     let (mut paths, mut findings) = (Vec::new(), Vec::new());
+-    leaves(&document.to_value(), "", &mut paths);
++    let tree = document.to_value();
++    leaves(&tree, "", &mut paths);
+     for path in paths {
+         let Some(choices) = offered::<A>(&path) else { continue };
+         if !seen.insert((template(&path), choices.iter().map(|choice| choice.value).collect())) {
+             continue;
+         }
++        findings.extend(out_of_reach::<A>(&path, choices, get_value_at_path(&tree, &path).unwrap_or(&DslValue::Null), &tree));
+         let mut clearing = Vec::new();
+         for choice in choices {
+             let after = match pick::<A>(document, &path, choice.value, &apply) {
+@@ -82,13 +110,14 @@
+     findings
+ }
+ 
+-/// 🧬️ What is wrong with the pickers of typed fields no document in `seen` holds, judged by the declared mutation input: every choice must be a clean value of it, except one that clears an optional field.
++/// 🧬️ What is wrong with the pickers of typed fields no document in `seen` holds, judged by the window and the declared mutation input: every choice must be reachable and a clean value of the input, except one that clears an optional field.
+ pub fn schema_findings<A: NormRetainedEditor>(seen: &BTreeSet<(String, Vec<&'static str>)>) -> Vec<String> {
+     let rules = A::inspector_rules();
+     let mut findings = Vec::new();
+     for rule in rules.set_field.iter().filter(|rule| !rule.value.is_empty() && !seen.iter().any(|(path, _)| path == rule.path)) {
+         let path = rule.path.replace("[]", "[0]");
+         let Some(choices) = offered::<A>(&path) else { continue };
++        findings.extend(out_of_reach::<A>(&path, choices, &DslValue::Null, &DslValue::object([])));
+         let optional = rules.declared_leaf::<A::Snapshot, A::Mutation>(&path).is_some_and(|(_, nullable)| nullable) || rules.set_field.iter().any(|other| other.path == rule.path && other.value.is_empty());
+         let refused: Vec<String> = choices.iter().filter_map(|choice| rules.picked_value::<A::Snapshot, A::Mutation>(&path, choice.value).err()).collect();
+         if refused.len() > usize::from(optional) {
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧾️panels/🖐️handcrafted-signature/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_s_plugin_norm_structural_scene::Diagram2d;
+ 
+ //#region 🔖️Context
+-/// 🧭️ What the signature rows of one window read: the document tree, the controller whose commands the rows raise (`None` keeps every row read-only), the field meta of the norm, the locale and the unit system.
++/// 🧭️ What the signature rows of one window read: the document tree, the controller whose commands the rows raise (`None` keeps every row read-only), the field meta of the norm, the locale, the unit system and the tree windows of its body.
+ #[derive(Clone, Copy)]
+ pub struct SignatureContext<'a> {
+     pub tree: &'a DslValue,
+@@ -13,6 +13,7 @@
+     pub meta_fn: Option<NormFieldMetaFn>,
+     pub locale: Locale,
+     pub system: UnitSystem,
++    pub windows: &'a TreeWindows<'a>,
+ }
+ 
+ /// 🧱️ One titled group of rows of a signature window, ordered as the standard orders its clauses.
+@@ -32,7 +33,12 @@
+         let mut view = field_view(path, value, context.tree, context.locale, context.meta_fn, context.system);
+         view.read_only |= context.controller.is_none();
+         let row_id = format!("{base}.field.{path}");
+-        let controls = field_controls(&view, value, &row_id, context.controller.unwrap_or(""), context.locale)?;
++        let controls = field_controls(&view, value, &row_id, context.controller.unwrap_or(""), context.locale, context.windows)?;
++        if opens_choice_list(&view, value, &row_id, context.windows) {
++            let row = ui::tree_item(norm_ui_label(view.labelled())?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?;
++            rows.push(row.try_children(controls).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?);
++            continue;
++        }
+         let column = ui::column().try_children(controls).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
+         rows.push(control_row(&row_id, &view.labelled(), column)?);
+     }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
+@@ -194,12 +194,23 @@
+ 
+     /// 🎛️ The fixed arguments of [`Self::verb`]; the control adds the new `value`. A bulk edit names the collection, the row ids (one per line) and the field, which the command bridge expands to one write per row.
+     pub fn args(&self) -> UiAssemblyResult<UiValue> {
+-        match &self.bulk {
+-            None => set_args(&self.path),
+-            Some(target) => action_args_map(vec![("collection", ui_value_text(&target.collection)?), ("ids", ui_value_text(target.ids.join("\n"))?), ("field", ui_value_text(&target.field)?)]),
+-        }
++        action_args_map(self.fixed_args()?)
+     }
+ 
++    /// 🎯️ [`Self::args`] with the picked `value`, for a row that commits on a click instead of a control that adds its own value.
++    pub fn args_with(&self, value: &str) -> UiAssemblyResult<UiValue> {
++        let mut args = self.fixed_args()?;
++        args.push(("value", ui_value_text(value)?));
++        action_args_map(args)
++    }
++
++    fn fixed_args(&self) -> UiAssemblyResult<Vec<(&'static str, UiValue)>> {
++        Ok(match &self.bulk {
++            None => vec![("path", ui_value_text(&self.path)?)],
++            Some(target) => vec![("collection", ui_value_text(&target.collection)?), ("ids", ui_value_text(target.ids.join("\n"))?), ("field", ui_value_text(&target.field)?)],
++        })
++    }
++
+     /// 🚧️ Localized refusal naming the hard range in display units.
+     pub fn refusal(&self, locale: Locale) -> Option<String> {
+         let (low, high) = self.range?;
+@@ -246,10 +257,6 @@
+     Ok(built(builder))
+ }
+ 
+-fn set_args(path: &str) -> UiAssemblyResult<UiValue> {
+-    action_args_map(vec![("path", ui_value_text(path)?)])
+-}
+-
+ fn number_input(field: &FieldView, si: Option<f64>, unit: &UnitDisplay, row_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let mut input = ui::input(InputKind::Number).try_id(format!("{row_id}.input")).map_err(|_| ui_error("ui.node.id"))?.display_factor(unit.factor).precision(field.precision).placeholder(norm_ui_label(chrome("empty", "leer", locale))?);
+     if let Some(step) = field.step {
+@@ -292,18 +299,54 @@
+     finish(bind_change(slider, controller_id, field.verb(), field.args()?)?, &field.labelled()).map(Some)
+ }
+ 
+-fn select_of(value: &str, options: &[FieldOption], row_id: &str, name: &str, field: &FieldView, controller_id: &'static str) -> UiAssemblyResult<BuiltNode> {
+-    let mut select = ui::select(ui_text(value)?).try_id(format!("{row_id}.select")).map_err(|_| ui_error("ui.node.id"))?;
+-    let mut seen = false;
+-    for option in options.iter().take(31) {
+-        seen |= option.value == value;
+-        select = select.try_item(ui_text(&option.value)?, norm_ui_label(&option.label)?).map_err(|_| ui_error("ui.select.item"))?;
++/// 🔽️ The entries a select shows for `options` and the options it has no room for: a select is a fixed list of [`REFERENCE_SELECT_ITEMS_MAX`](semio_plugin::REFERENCE_SELECT_ITEMS_MAX) entries on the wire, and the stored value keeps one of them even when no option names it.
++pub fn select_entries<'a>(options: &'a [FieldOption], current: &'a str) -> (Vec<(&'a str, &'a str)>, usize) {
++    let entry = |option: &'a FieldOption| (option.value.as_str(), option.label.as_str());
++    let mut entries: Vec<(&str, &str)> = options.iter().take(semio_plugin::REFERENCE_SELECT_ITEMS_MAX).map(entry).collect();
++    if !current.is_empty() && entries.iter().all(|(value, _)| *value != current) {
++        entries.truncate(semio_plugin::REFERENCE_SELECT_ITEMS_MAX - 1);
++        entries.push(options.iter().find(|option| option.value == current).map_or((current, current), entry));
+     }
+-    if !seen && !value.is_empty() {
+-        let label = options.iter().find(|option| option.value == value).map_or(value, |option| option.label.as_str());
++    let missing = options.iter().filter(|option| entries.iter().all(|(value, _)| *value != option.value)).count();
++    (entries, missing)
++}
++
++/// 🔑️ The key of the list a picker opens when a select has no room for its options.
++pub fn choice_list_key(row_id: &str) -> String {
++    format!("{row_id}.choices")
++}
++
++/// 🪟️ Whether the host can open the list of the row `row_id` from where the render stands: it addresses a list by its window path, which a view context carries up to [`VIEW_CONTEXT_IDENTIFIER_CHARS`](semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS) characters.
++fn list_opens(row_id: &str, windows: &TreeWindows<'_>) -> bool {
++    windows.path_of(&choice_list_key(row_id)).chars().count() <= semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS
++}
++
++/// 📜️ Whether the picker of `field` is a windowed list of tree rows instead of a select, so its row carries it as a child row.
++pub fn opens_choice_list(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, windows: &TreeWindows<'_>) -> bool {
++    let (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }) = &field.control else { return false };
++    !field.read_only && select_entries(options, &scalar_text(value)).1 > 0 && list_opens(row_id, windows)
++}
++
++/// 🎚️ The control of a picker: a select while every option fits it, otherwise the framework's windowed list over all of them. A list the host cannot address stays a select, followed by a row that says how many options are missing.
++fn picker(current: &str, options: &[FieldOption], row_id: &str, field: &FieldView, controller_id: &'static str, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
++    let name = field.labelled();
++    let (entries, missing) = select_entries(options, current);
++    if missing > 0 && list_opens(row_id, windows) {
++        let label = norm_ui_label(format!("{name} · {} {}", options.len(), chrome("choices", "Auswahlmöglichkeiten", locale)))?;
++        let rows: Vec<(String, String)> = options.iter().map(|option| (option.value.clone(), option.label.clone())).collect();
++        return Ok(vec![semio_plugin::reference_picker_item(windows, &choice_list_key(row_id), label, current, &rows, |value| norm_action(controller_id, field.verb(), Some(field.args_with(value)?)))?]);
++    }
++    let mut select = ui::select(ui_text(current)?).try_id(format!("{row_id}.select")).map_err(|_| ui_error("ui.node.id"))?;
++    for (value, label) in entries {
+         select = select.try_item(ui_text(value)?, norm_ui_label(label)?).map_err(|_| ui_error("ui.select.item"))?;
+     }
+-    finish(bind_change(select, controller_id, field.verb(), field.args()?)?, name)
++    let mut nodes = vec![finish(bind_change(select, controller_id, field.verb(), field.args()?)?, &name)?];
++    if missing > 0 {
++        let label = format!("{}: {missing}", chrome("Choices not shown", "Nicht gezeigte Auswahlmöglichkeiten", locale));
++        let reason = chrome("The ids of the enclosing rows are too long to open the full list. Shorten them to reach every choice.", "Die Kennungen der umgebenden Zeilen sind zu lang, um die ganze Liste zu öffnen. Kürzere Kennungen machen jede Auswahl erreichbar.", locale);
++        nodes.push(tree_item_desc(format!("{row_id}.missing"), norm_ui_label(label)?, Some(reason))?);
++    }
++    Ok(nodes)
+ }
+ 
+ /// 🔤️ The label a picker shows for the current `value`, whether the leaf stores text, a number or a yes/no value; `None` for an unset leaf, a value no option names and every other control.
+@@ -330,8 +373,8 @@
+     }
+ }
+ 
+-/// 🎛️ The controls of one field row for its current document value (several for a slider-backed quantity).
+-pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, controller_id: &'static str, locale: Locale) -> UiAssemblyResult<Vec<BuiltNode>> {
++/// 🎛️ The controls of one field row for its current document value (several for a slider-backed quantity); `windows` are the tree windows of the body the row stands in, which a long picker opens its list through.
++pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue, row_id: &str, controller_id: &'static str, locale: Locale, windows: &TreeWindows<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
+     use semio_framework_value::DslValue;
+     if field.read_only {
+         return Ok(vec![tree_item_desc(format!("{row_id}.readonly"), norm_ui_label(chrome("Read only", "Schreibgeschützt", locale))?, Some(readonly_value(field, value, locale)))?]);
+@@ -366,7 +409,7 @@
+             nodes.push(finish(bind_change(toggle, controller_id, field.verb(), field.args()?)?, &name)?);
+         }
+         (FieldControl::Choice(options), value) | (FieldControl::EntityRef { options, .. }, value) => {
+-            nodes.push(select_of(&scalar_text(value), options, row_id, &name, field, controller_id)?);
++            nodes.extend(picker(&scalar_text(value), options, row_id, field, controller_id, locale, windows)?);
+         }
+         (FieldControl::Text, value) => {
+             let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🗃️bulk-inspector/🦀️.rs
+@@ -11,8 +11,8 @@
+     }
+ }
+ 
+-/// 🗃️ The inspector of the rows `ids` of `collection`: a header with the count, then one line per scalar field the selected rows have. `tree` is the document value tree; `system` the unit system of the unit picker.
+-pub fn render_bulk_inspector(tree: &DslValue, collection: &str, ids: &[String], locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem) -> UiAssemblyResult<BuiltNode> {
++/// 🗃️ The inspector of the rows `ids` of `collection`: a header with the count, then one line per scalar field the selected rows have. `tree` is the document value tree; `system` the unit system of the unit picker; `windows` the tree windows of the body.
++pub fn render_bulk_inspector(tree: &DslValue, collection: &str, ids: &[String], locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+     let german = matches!(locale, Locale::De);
+     let Some(rows) = get_value_at_path(tree, collection).ok().and_then(DslValue::as_array) else { return Err(ui_error("ui.bulk.collection")) };
+     let first = rows.iter().find(|row| object_id_field(row).is_some_and(|id| ids.iter().any(|wanted| wanted == id)));
+@@ -29,7 +29,7 @@
+         view.bulk = Some(BulkTarget { collection: collection.to_string(), ids: ids.to_vec(), field: line.field.clone() });
+         let mut item = ui::tree_item(norm_ui_label(view.labelled())?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?;
+         item = item.description(ui_text(if line.mixed { mixed_label(german).to_string() } else { picked_label(&view, sample).unwrap_or_else(|| line.text.clone()) })?);
+-        for control in field_controls(&view, &current, &row_id, controller_id, locale)? {
++        for control in field_controls(&view, &current, &row_id, controller_id, locale, windows)? {
+             item = item.try_child(control).map_err(|_| ui_error("ui.node.child"))?;
+         }
+         lines.try_push(item.try_build().map_err(|_| ui_error("ui.node.build"))?).map_err(|_| ui_error("ui.fixed-capacity"))?;
+@@ -38,9 +38,9 @@
+ }
+ 
+ /// 🗃️ The inspector for the selection the host published: the bulk inspector when more than one row of one collection is selected, `None` otherwise (the single-row inspector stays).
+-pub fn render_selection_inspector(tree: &DslValue, selected: &[String], locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem) -> UiAssemblyResult<Option<BuiltNode>> {
++pub fn render_selection_inspector(tree: &DslValue, selected: &[String], locale: Locale, controller_id: &'static str, meta_fn: Option<NormFieldMetaFn>, system: UnitSystem, windows: &TreeWindows<'_>) -> UiAssemblyResult<Option<BuiltNode>> {
+     match selected_rows(tree, selected) {
+-        Some((collection, ids)) if ids.len() > 1 => render_bulk_inspector(tree, &collection, &ids, locale, controller_id, meta_fn, system).map(Some),
++        Some((collection, ids)) if ids.len() > 1 => render_bulk_inspector(tree, &collection, &ids, locale, controller_id, meta_fn, system, windows).map(Some),
+         Some(_) | None => Ok(None),
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -154,7 +154,7 @@
+     if let Some(description) = field.help.clone().or_else(|| si_hint(field, value, locale)) {
+         item = item.description(ui_text(description)?);
+     }
+-    for control in field_controls(field, value, &row_id, controller_id, locale)? {
++    for control in field_controls(field, value, &row_id, controller_id, locale, context.outliner.windows)? {
+         item = item.try_child(control).map_err(|_| ui_error("ui.node.child"))?;
+     }
+     let optional_measurement = (field.path.starts_with("zones[") && field.path.contains(".localThermalComfort."))
+@@ -470,7 +470,7 @@
+     }
+     let context = InspectorContext { outliner: OutlinerContext { report, locale, controller_id, windows, state: &options.outliner }, meta_fn, preset: options.preset, tier: options.tier, clause_links: options.clause_links, root: tree };
+     let mut root = render_node(&context, "", tree, 0)?;
+-    if let Some(bulk) = render_selection_inspector(tree, &options.outliner.selected, locale, controller_id, meta_fn, options.preset)? {
++    if let Some(bulk) = render_selection_inspector(tree, &options.outliner.selected, locale, controller_id, meta_fn, options.preset, windows)? {
+         root = ui::column().try_children([bulk, root]).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))?;
+     }
+     let checked = options.check.map(|index| check_parameters_section(report, index, tree, locale, controller_id)).transpose()?.flatten();
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️admission/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️admission/🦀️.rs
+@@ -78,7 +78,7 @@
+     for locale in [Locale::En, Locale::De] {
+         let field = field_view("editable", &scalar, &scalar, locale, Some(metadata), UnitSystem::Engineering);
+         assert!(!field.read_only);
+-        let controls = field_controls(&field, &scalar, "norm-inputs.editable", "norm.mock", locale).expect("admitted controls");
++        let controls = field_controls(&field, &scalar, "norm-inputs.editable", "norm.mock", locale, &semio_plugin::TreeWindows::unhosted()).expect("admitted controls");
+         assert!(controls.into_iter().any(|control| projection(control).contains("setField")));
+     }
+ }
+@@ -89,10 +89,10 @@
+     let row = |id: &str, amount: f64| DslValue::object([("id".into(), DslValue::String(id.into())), ("editable".into(), DslValue::float(amount))]);
+     let tree = DslValue::object([("items".into(), DslValue::Array(vec![row("b1", 0.0015), row("b2", 0.0025), row("b3", 0.0015)]))]);
+     for locale in [Locale::En, Locale::De] {
+-        let blocked = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b2".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering).expect("read-only bulk"));
++        let blocked = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b2".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering, &semio_plugin::TreeWindows::unhosted()).expect("read-only bulk"));
+         assert!(!blocked.contains("setFields"), "{blocked}");
+         assert!(blocked.contains(if locale == Locale::En { "Read only" } else { "Schreibgeschützt" }), "{blocked}");
+-        let admitted = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b3".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering).expect("admitted bulk"));
++        let admitted = projection(render_bulk_inspector(&tree, "items", &["b1".into(), "b3".into()], locale, "norm.mock", Some(metadata), UnitSystem::Engineering, &semio_plugin::TreeWindows::unhosted()).expect("admitted bulk"));
+         assert!(admitted.contains("setFields"), "{admitted}");
+     }
+ }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -4,6 +4,10 @@
+ use super::{entries_section, render_node, shown_in, InspectorContext};
+ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+ 
++#[path = "../../../../🧪️tests/🔬️picker-choices/🖱️reach/🦀️.rs"]
++mod reach;
++
++const PICKER_ENTRIES: &str = include_str!("../🧫️fixtures/🎚️picker-entries/🔣️.json");
+ const GOLDEN: &str = include_str!("../🔮️oracles/🔣️.json");
+ 
+ fn project(node: BuiltNode) -> String {
+@@ -258,7 +262,7 @@
+     for read_only in [false, true] {
+         let mut view = FieldView::new("windZone", "Wind zone", FieldControl::Choice(options.clone()));
+         view.read_only = read_only;
+-        let shown = |value: DslValue| field_controls(&view, &value, "row", "norm", Locale::En).expect("controls").into_iter().map(project).collect::<String>();
++        let shown = |value: DslValue| field_controls(&view, &value, "row", "norm", Locale::En, &TreeWindows::unhosted()).expect("controls").into_iter().map(project).collect::<String>();
+         for (stored, token) in [(DslValue::uint(2), "2"), (DslValue::uint(40), "40"), (DslValue::Bool(true), "true"), (DslValue::Bool(false), "false")] {
+             assert_eq!(picked_label(&view, &stored), Some(format!("Option {token}")));
+             assert_eq!(shown(stored.clone()), shown(text(token)), "{token}, read-only {read_only}");
+@@ -269,7 +273,79 @@
+     }
+ }
+ 
++fn numbered(count: usize) -> Vec<FieldOption> {
++    (1..=count).map(|at| FieldOption { value: at.to_string(), label: format!("Option {at}") }).collect()
++}
++
++/// 🚪️ LAW: whatever the number of options and the stored value, every option can be picked; only a list the host cannot address keeps a select, and that one says how many options it misses.
+ #[test]
++fn every_option_of_a_picker_is_reachable_or_counted_as_missing() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let fixture: serde_json::Value = serde_json::from_str(PICKER_ENTRIES).expect("picker entries fixture");
++    let count = |value: &serde_json::Value| value.as_u64().expect("count") as usize;
++    assert_eq!(count(&fixture["selectEntries"]), semio_plugin::REFERENCE_SELECT_ITEMS_MAX);
++    assert_eq!(count(&fixture["windowPathCharacters"]), semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS);
++    let too_deep = ["x".repeat(semio_plugin::VIEW_CONTEXT_IDENTIFIER_CHARS)];
++    for case in fixture["cases"].as_array().expect("cases") {
++        let (total, missing) = (count(&case["options"]), count(&case["missing"]));
++        let current = case["current"].as_str().expect("current");
++        let stored = if current.is_empty() { DslValue::Null } else { text(current) };
++        let options = numbered(total);
++        let view = FieldView::new("zones[id=z1].use", "Use", FieldControl::Choice(options.clone()));
++        let (entries, left) = select_entries(&options, current);
++        assert_eq!((entries.len(), left), (count(&case["entries"]), missing), "{case}");
++        assert_eq!(opens_choice_list(&view, &stored, "row", &TreeWindows::unhosted()), missing > 0, "{case}");
++        let every: std::collections::BTreeSet<String> = options.iter().map(|option| option.value.clone()).collect();
++        assert!(reach::reachable(&view, &stored, "row", &[]).expect("picker").is_superset(&every), "{case}");
++        let cut = reach::reachable(&view, &stored, "row", &too_deep).expect("deep picker");
++        assert_eq!(every.difference(&cut).count(), missing, "{case}");
++        for (locale, note) in [(Locale::En, "Choices not shown"), (Locale::De, "Nicht gezeigte Auswahlmöglichkeiten")] {
++            let windows = TreeWindows::unhosted();
++            let shown: String = windows.within(&too_deep[0], || field_controls(&view, &stored, "row", "norm", locale, &windows)).expect("deep picker").into_iter().map(project).collect();
++            assert_eq!(shown.contains(&format!("{note}: {missing}")), missing > 0, "{case}: {shown}");
++        }
++    }
++}
++
++/// 🗃️ A long picker of a bulk edit writes every selected row, and a read-only one stays one text row.
++#[test]
++fn a_long_picker_keeps_the_bulk_write_and_the_read_only_row() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let mut view = FieldView::new("zones[id=z1].use", "Use", FieldControl::Choice(numbered(44)));
++    let open = TreeWindowRequest { body_key: BODY.into(), node_key: choice_list_key("row"), open: Some(true), offset: 40, rows: 4 };
++    let host = ViewModel { tree_windows: vec![open], ..ViewModel::new(Locale::De, semio_ui_locale::Terminology::Native) };
++    let shown = |view: &FieldView| field_controls(view, &text("41"), "row", "norm", Locale::De, &TreeWindows::for_body(&host, BODY)).expect("controls").into_iter().map(project).collect::<String>();
++    let single = shown(&view);
++    assert!(single.contains("44 Auswahlmöglichkeiten") && single.contains("setField") && !single.contains("setFields") && single.contains("Option 41") && single.contains("✓"), "{single}");
++    view.bulk = Some(BulkTarget { collection: "zones".into(), ids: vec!["z1".into(), "z2".into()], field: "use".into() });
++    let bulk = shown(&view);
++    assert!(bulk.contains("setFields") && bulk.contains("z1\\nz2"), "{bulk}");
++    view.read_only = true;
++    let read_only = shown(&view);
++    assert!(read_only.contains("Option 41") && !read_only.contains("setField") && !read_only.contains("Option 42"), "{read_only}");
++}
++
++/// 🪆️ In the whole properties window a reference to one of 40 entities opens its list below the lists around it, down to the last entity.
++#[test]
++fn the_inspector_opens_a_long_reference_list_inside_its_row() {
++    use semio_plugin::TREE_WINDOW_PATH_SEPARATOR as SEP;
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let sections = (1..=40).map(|at| DslValue::object([("id".into(), text(&format!("s{at}")))])).collect();
++    let member = DslValue::object([("id".into(), text("b1")), ("sectionId".into(), text("s2"))]);
++    let tree = DslValue::object([("sections".into(), DslValue::Array(sections)), ("members".into(), DslValue::Array(vec![member]))]);
++    let row_id = "norm-inputs.members[id=b1].sectionId";
++    let mut keys: Vec<String> = ["", "members", "members[id=b1]"].map(inputs_section_id).into();
++    keys.push(choice_list_key(row_id));
++    let request = |depth: usize| TreeWindowRequest { body_key: BODY.into(), node_key: keys[..=depth].join(SEP), open: Some(true), offset: if depth == 3 { 32 } else { 0 }, rows: 8 };
++    let view = ViewModel { tree_windows: (0..keys.len()).map(request).collect(), ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
++    let json = project(render_inspector_value(&tree, &CheckReport::default(), Locale::En, "norm.mock", Some(member_meta), &TreeWindows::for_body(&view, BODY), &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert)).expect("inspector"));
++    for at in 33..=40 {
++        assert!(json.contains(&format!("{row_id}.choices.option.s{at}")), "s{at}: {json}");
++    }
++    assert!(!json.contains(&format!("{row_id}.select")), "no cut select: {json}");
++}
++
++#[test]
+ fn the_inspector_commits_every_control_through_set_field_with_unit_scaling_and_labels() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+     let json = render(Locale::En, &CheckReport::default(), &InspectorOptions::new(UnitSystem::Engineering, Tier::Expert));
+@@ -382,20 +458,20 @@
+     let row = |id: &str, x: f64, kind: &str| DslValue::object(vec![("id".to_string(), DslValue::String(id.into())), ("xM".to_string(), DslValue::float(x)), ("kind".to_string(), DslValue::String(kind.into()))]);
+     let tree = DslValue::object(vec![("beams".to_string(), DslValue::Array(vec![row("b1", 1.0, "steel"), row("b2", 2.0, "steel"), row("b3", 3.0, "timber")]))]);
+     let both = ["b1".to_string(), "b2".to_string()];
+-    let json = |locale| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &both, locale, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).expect("bulk inspector"))).expect("projection");
++    let json = |locale| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &both, locale, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).expect("bulk inspector"))).expect("projection");
+     let english = json(Locale::En);
+     assert!(english.contains("2 selected") && english.contains("Mixed"), "xM differs between b1 and b2: {english}");
+     assert!(english.contains("setFields") && english.contains("b1\\nb2") && english.contains("xM"), "a control writes every selected row: {english}");
+     assert!(!english.contains("\"setField\""), "no single-row write remains: {english}");
+     assert!(json(Locale::De).contains("2 ausgewählt") && json(Locale::De).contains("Gemischt"));
+-    let same = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &["b1".to_string(), "b2".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).expect("bulk"))).expect("projection");
++    let same = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_bulk_inspector(&tree, "beams", &["b1".to_string(), "b2".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).expect("bulk"))).expect("projection");
+     assert!(same.contains("steel"), "kind is the same in both rows: {same}");
+     let mixed_kind = ["b2".to_string(), "b3".to_string()];
+     assert_eq!(bulk_rows(&tree, "beams", &mixed_kind, false).iter().filter(|line| line.mixed).count(), 2);
+-    assert!(render_selection_inspector(&tree, &["b1".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).unwrap().is_none(), "one row keeps the single-row inspector");
+-    let shown = render_selection_inspector(&tree, &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).unwrap().expect("two rows open the bulk inspector");
++    assert!(render_selection_inspector(&tree, &["b1".to_string()], Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).unwrap().is_none(), "one row keeps the single-row inspector");
++    let shown = render_selection_inspector(&tree, &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).unwrap().expect("two rows open the bulk inspector");
+     assert!(semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(shown)).is_ok());
+-    assert!(render_bulk_inspector(&tree, "nope", &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering).is_err());
++    assert!(render_bulk_inspector(&tree, "nope", &both, Locale::En, "norm.mock", Some(admitted_metadata), UnitSystem::Engineering, &TreeWindows::unhosted()).is_err());
+ }
+ 
+ #[test]
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🧫️fixtures/🎚️picker-entries/🔣️.json
+@@ -0,0 +1,69 @@
++{
++  "selectEntries": 32,
++  "windowPathCharacters": 256,
++  "cases": [
++    {
++      "name": "one entry below the capacity",
++      "options": 31,
++      "current": "1",
++      "entries": 31,
++      "missing": 0
++    },
++    {
++      "name": "exactly the capacity",
++      "options": 32,
++      "current": "1",
++      "entries": 32,
++      "missing": 0
++    },
++    {
++      "name": "one entry over the capacity",
++      "options": 33,
++      "current": "1",
++      "entries": 32,
++      "missing": 1
++    },
++    {
++      "name": "exactly the capacity, nothing stored",
++      "options": 32,
++      "current": "",
++      "entries": 32,
++      "missing": 0
++    },
++    {
++      "name": "exactly the capacity and a stored value no option names",
++      "options": 32,
++      "current": "unnamed",
++      "entries": 32,
++      "missing": 1
++    },
++    {
++      "name": "one below the capacity and a stored value no option names",
++      "options": 31,
++      "current": "unnamed",
++      "entries": 32,
++      "missing": 0
++    },
++    {
++      "name": "the longest list of the norms",
++      "options": 44,
++      "current": "1",
++      "entries": 32,
++      "missing": 12
++    },
++    {
++      "name": "a stored value past the capacity keeps an entry",
++      "options": 44,
++      "current": "40",
++      "entries": 32,
++      "missing": 12
++    },
++    {
++      "name": "a long list and a stored value no option names",
++      "options": 44,
++      "current": "unnamed",
++      "entries": 32,
++      "missing": 13
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🎯️design-approach/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🎯️design-approach/🦀️.rs
+@@ -45,7 +45,7 @@
+ 
+ /// 🪟️ The design approach window: approach rows (the current one marked with ● and the word "selected"), its factor set combinations, the design situation rows and the status summary.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let current = cx.document.design_approach;
+     let options: Vec<ChoiceOption> = APPROACHES.iter().map(|approach| {
+         let (en, de) = approach_name(*approach);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -100,9 +100,9 @@
+         semio_s_plugin_norm_app_surface::chrome(en, de, self.locale)
+     }
+ 
+-    /// 🧭️ The signature context over the document tree.
+-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
+-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
++    /// 🧭️ The signature context over the document tree and the tree windows of the body.
++    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
++        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦶️footing/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦶️footing/🦀️.rs
+@@ -155,7 +155,7 @@
+ 
+ /// 🪟️ The footing window: the sections with the contact pressure, their text alternative and table twin, and one group per footing with the status of its checks and its editable rows.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut footings = Vec::new();
+     for footing in cx.document.footings.iter().take(FOOTING_ROWS) {
+         footings.push(footing_group(cx, &sig, body_key, footing)?);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧱️retaining-wall/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧱️retaining-wall/🦀️.rs
+@@ -49,7 +49,7 @@
+ 
+ /// 🪟️ The retaining wall window: the earth pressure drawings of the scene, their table twin and one group per wall with its status, choice rows and editable rows.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut walls = Vec::new();
+     for wall in cx.document.retaining_walls.iter().take(WALL_ROWS) {
+         walls.push(wall_group(cx, &sig, body_key, wall)?);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪨️soil-profile/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪨️soil-profile/🦀️.rs
+@@ -119,7 +119,7 @@
+ 
+ /// 🪟️ The soil profile window: the drawing, its text alternative and table twin, the ground model rows (category, groundwater, investigation depth) and the layer groups.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let model_paths: Vec<String> = ["geotechnicalCategory", "groundwaterLevel", "investigationDepth"].iter().map(|path| (*path).to_owned()).collect();
+     let mut layer_rows = Vec::new();
+     for (index, layer) in cx.document.layers.iter().enumerate().take(LAYER_ROWS) {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -73,9 +73,9 @@
+         semio_s_plugin_norm_app_surface::format_number(value, precision, self.locale)
+     }
+ 
+-    /// 🧭️ The signature context over the document tree.
+-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
+-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
++    /// 🧭️ The signature context over the document tree and the tree windows of the body.
++    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
++        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
+     }
+ 
+     /// 🎯️ The room the windows follow: the focused one, else the first.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌡️comfort-chart/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌡️comfort-chart/🦀️.rs
+@@ -40,7 +40,7 @@
+ 
+ /// 🪟️ The comfort chart window: inputs, verdicts and the two drawings of the followed room.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = vec![SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Outdoor climate (Annex B.2)", "Außenklima (Anhang B.2)"), rows: signature_field_rows(body_key, &sig, &["thetaRmC".to_owned()])? }];
+     let mut drawn = Vec::new();
+     if let Some(zone) = cx.zone() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌬️ventilation/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌬️ventilation/🦀️.rs
+@@ -23,7 +23,7 @@
+ 
+ /// 🪟️ The ventilation window: calculator table, inputs, verdict and the ventilation-rate drawing of the followed room.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = Vec::new();
+     let mut drawn = Vec::new();
+     if let Some(zone) = cx.zone() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🏠️room-table/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🏠️room-table/🦀️.rs
+@@ -42,7 +42,7 @@
+ 
+ /// 🪟️ The room table window: one section per comfort category with its rooms and the row that adds a room.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = Vec::new();
+     let mut shown = 0;
+     for category in 1..=4u8 {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🖐️handcrafted-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🖐️handcrafted-rows/🦀️.rs
+@@ -30,7 +30,7 @@
+     let mut view = FieldView::new(path, label, FieldControl::Quantity { unit: unit.clone() });
+     view.precision = precision;
+     view.range = range;
+-    let control = field_controls(&view, &DslValue::float(value), id, controller, cx.locale)?.into_iter().last().ok_or_else(|| ui_error("ui.node.child"))?;
++    let control = field_controls(&view, &DslValue::float(value), id, controller, cx.locale, &semio_plugin::TreeWindows::unhosted())?.into_iter().last().ok_or_else(|| ui_error("ui.node.child"))?;
+     control_row(id, &view.labelled(), control)
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -77,9 +77,9 @@
+         semio_s_plugin_norm_app_surface::format_number(value, precision, self.locale)
+     }
+ 
+-    /// 🧭️ The signature context over the document tree.
+-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
+-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
++    /// 🧭️ The signature context over the document tree and the tree windows of the body.
++    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
++        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
+     }
+ 
+     /// 🎯️ The envelope element the windows follow: the focused one, else the first element with layers, else the first element.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/☀️solar-input/🦀️.rs
+@@ -64,7 +64,7 @@
+ 
+ /// 🪟️ The solar input window: the S overview of all zones and the inputs of the followed zone.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let overview = cx.document.zones.iter().map(|zone| signature_table_row(format!("{body_key}.zone.{}", zone.id), &format!("{} · {} m²", zone.id, cx.num(zone.floor_area_m2, 0)), &[s_line(cx, zone)])).collect::<UiAssemblyResult<Vec<_>>>()?;
+     let climate: Vec<String> = vec!["climateZone".to_owned()];
+     let mut groups = vec![
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🌉️thermal-bridges/🦀️.rs
+@@ -51,7 +51,7 @@
+ 
+ /// 🪟️ The thermal bridge window: the table twin, the surcharge switches and the bridge groups.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let twin = cx
+         .document
+         .thermal_bridges
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/💧️moisture/🦀️.rs
+@@ -33,7 +33,7 @@
+ 
+ /// 🪟️ The moisture window: verdicts, inputs and the two drawings of the followed element.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let climate: Vec<String> = ["tIntC", "rhInt", "hasMechanicalVentilation"].iter().map(|path| (*path).to_owned()).collect();
+     let mut groups = vec![SignatureGroup { key: format!("{body_key}.climate"), title: cx.say("Indoor climate (DIN 4108-3)", "Raumklima (DIN 4108-3)"), rows: signature_field_rows(body_key, &sig, &climate)? }];
+     let mut drawn = Vec::new();
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🧱️layer-stack/🦀️.rs
+@@ -72,7 +72,7 @@
+ 
+ /// 🪟️ The layer stack window: the drawing, its text alternative and table twin, the overview of the elements and the layer groups of the followed element.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = vec![SignatureGroup { key: format!("{body_key}.elements"), title: cx.say(&format!("Envelope elements ({})", cx.document.elements.len()), &format!("Bauteile ({})", cx.document.elements.len())), rows: overview(cx, body_key)? }];
+     let mut drawings = Vec::new();
+     if let Some(element) = cx.element() {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -107,7 +107,7 @@
+ }
+ 
+ fn signature_context<'a>(ctx: &Ctx<'a>, tree: &'a semio_framework_value::DslValue) -> SignatureContext<'a> {
+-    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering }
++    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering, windows: ctx.windows }
+ }
+ 
+ fn empty(ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -116,7 +116,7 @@
+ }
+ 
+ fn signature_context<'a>(ctx: &Ctx<'a>, tree: &'a semio_framework_value::DslValue) -> SignatureContext<'a> {
+-    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering }
++    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering, windows: ctx.windows }
+ }
+ 
+ fn empty(ctx: &Ctx<'_>, en: &str, de: &str) -> UiAssemblyResult<BuiltNode> {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -100,7 +100,7 @@
+ }
+ 
+ fn signature_context<'a>(ctx: &Ctx<'a>, tree: &'a semio_framework_value::DslValue) -> SignatureContext<'a> {
+-    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering }
++    SignatureContext { tree, controller: ctx.controller, meta_fn: ctx.meta_fn, locale: ctx.locale, system: UnitSystem::Engineering, windows: ctx.windows }
+ }
+ 
+ fn empty(ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌊️design-spectrum/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🌊️design-spectrum/🦀️.rs
+@@ -84,7 +84,7 @@
+ 
+ /// 🪟️ The design spectrum window: the spectrum drawings of the scene with their table twin, the site choice rows of the annex in force, the corner parameters and one block per building with T₁, q and the base shear.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let is_en = cx.document.annex == AnnexChoice::En;
+     let mut site_rows = Vec::new();
+     if is_en {
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️storey-stack/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏢️storey-stack/🦀️.rs
+@@ -64,7 +64,7 @@
+ 
+ /// 🪟️ The storey stack window: one group per building with its storeys from the top down, each with mass, shear, drift and status rows and its editable rows, and the shear and drift drawings of the scene.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = Vec::new();
+     for building in cx.document.buildings.iter().take(BUILDING_ROWS) {
+         groups.push(SignatureGroup { key: format!("{body_key}.stack.{}", building.id), title: format!("{} {} ({})", cx.say("Storey stack", "Geschossstapel"), building.id, building.storeys.len()), rows: storey_block(cx, &sig, body_key, building)? });
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+@@ -95,9 +95,9 @@
+         semio_s_plugin_norm_app_surface::chrome(en, de, self.locale)
+     }
+ 
+-    /// 🧭️ The signature context over the document tree.
+-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
+-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
++    /// 🧭️ The signature context over the document tree and the tree windows of the body.
++    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
++        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧩️elements/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🧩️elements/🦀️.rs
+@@ -46,7 +46,7 @@
+ 
+ /// 🪟️ The elements window: one group per building listing its members with status and editable rows, and the row that adds a member.
+ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+-    let sig = cx.signature(tree);
++    let sig = cx.signature(tree, windows);
+     let mut groups = Vec::new();
+     for building in cx.document.buildings.iter().take(BUILDING_ROWS) {
+         let mut rows = Vec::new();

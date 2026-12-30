@@ -1,0 +1,4 @@
+{
+ "classes": ["worktree-cache", "build-outputs", "cache-images"],
+ "buildOutputsAgeMilliseconds": 259200000
+}

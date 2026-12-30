@@ -1,0 +1,628 @@
+{
+  "version": 1,
+  "coordinate": "Unicode scalar index within paragraph; paragraph separators are implicit",
+  "rules": [
+    "Insertion inherits attributes from the scalar immediately left, or the scalar to the right at paragraph start; empty paragraph inherits none.",
+    "Split keeps paragraph metadata on both halves except a new check paragraph is unchecked.",
+    "Merge keeps the first surviving paragraph metadata; expected runs coalesce adjacent equal attributes.",
+    "Commit creates exactly one undo entry for all accepted draft edits; cancel and credit rejection create none; undo restores the exact original block.",
+    "The limit is UTF-8 bytes in the resulting plain projection, including one newline between paragraphs; rejection is atomic."
+  ],
+  "cases": [
+    {
+      "id": "boundary-inherits-left-link",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            6
+          ],
+          "to": [
+            0,
+            6
+          ],
+          "insert": "?"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link?",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "start-inherits-right",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            0
+          ],
+          "to": [
+            0,
+            0
+          ],
+          "insert": "X"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "XHi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "replace-across-runs",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            1
+          ],
+          "to": [
+            0,
+            7
+          ],
+          "insert": "Z"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "HZ",
+              "bold": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "split-checked-and-multiline",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            2
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "\nX"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "do",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        },
+        {
+          "runs": [
+            {
+              "text": "Xne",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": false
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "merge-keeping-first-metadata",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            7
+          ],
+          "to": [
+            1,
+            0
+          ],
+          "insert": ""
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            },
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "heading1"
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "cancel-many-edits",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            2
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "a"
+        },
+        {
+          "from": [
+            1,
+            0
+          ],
+          "to": [
+            1,
+            0
+          ],
+          "insert": "b"
+        }
+      ],
+      "limit": 100,
+      "finish": "cancel",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "undo": 0
+    },
+    {
+      "id": "rejected-credit-keeps-draft-then-accepts",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "Hi",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            2
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "🙂🙂🙂",
+          "rejected": true
+        },
+        {
+          "from": [
+            0,
+            2
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "x"
+        }
+      ],
+      "limit": 13,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "Hix",
+              "bold": true
+            },
+            {
+              "text": "link",
+              "link": "https://example.com"
+            },
+            {
+              "text": "!",
+              "italic": true
+            }
+          ],
+          "kind": "heading1"
+        },
+        {
+          "runs": [
+            {
+              "text": "done",
+              "underline": true
+            }
+          ],
+          "kind": "check",
+          "checked": true
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "numbered-split-unicode",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "A🙂B",
+              "code": true
+            }
+          ],
+          "kind": "numbered"
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            2
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "\n"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "A🙂",
+              "code": true
+            }
+          ],
+          "kind": "numbered"
+        },
+        {
+          "runs": [
+            {
+              "text": "B",
+              "code": true
+            }
+          ],
+          "kind": "numbered"
+        }
+      ],
+      "undo": 1
+    },
+    {
+      "id": "bullet-preserved",
+      "original": [
+        {
+          "runs": [
+            {
+              "text": "one",
+              "bold": true
+            }
+          ],
+          "kind": "bullet"
+        }
+      ],
+      "steps": [
+        {
+          "from": [
+            0,
+            1
+          ],
+          "to": [
+            0,
+            2
+          ],
+          "insert": "X"
+        }
+      ],
+      "limit": 100,
+      "finish": "commit",
+      "expected": [
+        {
+          "runs": [
+            {
+              "text": "oXe",
+              "bold": true
+            }
+          ],
+          "kind": "bullet"
+        }
+      ],
+      "undo": 1
+    }
+  ]
+}

@@ -186,7 +186,7 @@ const writeAtomic=(file,text,mode)=>{
  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
 };
 /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
-export const meshGateVersionV1=39;
+export const meshGateVersionV1=41;
 
 /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
 export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
@@ -1334,6 +1334,8 @@ export function meshReleaseImageV1(mount,image,ports){
  return ports.detach(mount,image)?null:"the mounted volume (detach refused)";
 }
 
+const meshRepositoryOwnedImageV1=(policy,name)=>Array.isArray(policy.repositoryOwnedImages)&&policy.repositoryOwnedImages.includes(name.split("-")[0]);
+
 /** 🖼️ Retires the build images (`.cache/b/<partition>/fixed.dmg`, caches that are rebuilt or fetched again) of this worktree while the free space is below the reclaim trigger (`meshReclaimV1`: the floor plus `reclaimTriggerMarginBytes`) and until it is back at the reclaim target (the floor plus `reclaimTargetMarginBytes`): least recently written first; an image written within `imageQuietMilliseconds`, one a process has open files on, or one that refuses a plain (never forced) detach is kept; volumes mounted inside an image (`ports.nested`, deepest first) are detached the same way first, because a parent image never detaches while a child volume is mounted on it. Each image takes the image, its record and its empty mount directory; every step is appended in both languages to `<mesh>/collect.jsonl`, the loop ends between images when `ports.cancelled()` (default: `<mesh>/collect.cancel` newer than the run) or `ports.spent()` says so, and the rows (`images` of `CollectResult`) carry the size and the bytes each freed. */
 export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,ports,policy=meshPolicyV1.disk){
  const rows=[],log=join(directory,"collect.jsonl"),started=Date.now();
@@ -1349,7 +1351,7 @@ export function meshRetireImagesV1(directory,category,floorBytes,nowMs,deadline,
   const size=gib(row.bytes),age=nowMs-row.time;
   if(cancelled()){say(row,"cancelled","mesh.image-cancelled",{name:row.name});break;}
   if(spent()){say(row,"timed-out","mesh.image-timed-out",{name:row.name});break;}
-  if(policy.repositoryOwnedImages.includes(category.name==="placed-images"?row.name.split("-")[0]:row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
+  if(meshRepositoryOwnedImageV1(policy,row.name)){say(row,"held","mesh.image-repo-managed",{name:row.name,size});continue;}
   if(age<policy.imageQuietMilliseconds){say(row,"quiet","mesh.image-quiet",{name:row.name,size,age:Math.floor(age/60_000)});continue;}
   const base=dirname(row.image),mount=join(base,"m");
   const holder=[mount,...ports.mountsOf?.(row.image)??[]].filter((path,index,all)=>all.indexOf(path)===index).map(path=>meshReleaseImageV1(path,row.image,ports)).find(why=>why!==null)??null;
@@ -1501,10 +1503,10 @@ const meshRemoveV1=(path,deadline)=>{const size=meshTreeSizeV1(path,deadline);tr
 export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=meshPolicyV1.disk){
  const removed=[];
  try{
-  if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageRemnantNames))return removed;
+  if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageRemnantNames)||!Array.isArray(policy.repositoryOwnedImages))return removed;
   const base=join(worktree,...policy.imagesDirectory);
   for(const item of readdirSync(base,{withFileTypes:true})){
-   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||policy.repositoryOwnedImages.includes(item.name))continue;
+   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||meshRepositoryOwnedImageV1(policy,item.name))continue;
    try{
     const directory=join(base,item.name),names=readdirSync(directory);
     if(names.some(name=>!policy.imageRemnantNames.includes(name)))continue;
@@ -1522,10 +1524,10 @@ export function meshRemoveImageRemnantsV1(worktree,mounted=()=>false,policy=mesh
 export function meshRemoveUnrecoverableImagesV1(worktree,mounted=()=>false,nowMs=Date.now(),policy=meshPolicyV1.disk,release=undefined){
  const removed=[];
  try{
-  if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageBackingNames)||typeof policy.imageQuietMilliseconds!=="number")return removed;
+  if(typeof worktree!=="string"||!Array.isArray(policy.imagesDirectory)||!Array.isArray(policy.imageBackingNames)||!Array.isArray(policy.repositoryOwnedImages)||typeof policy.imageQuietMilliseconds!=="number")return removed;
   const base=join(worktree,...policy.imagesDirectory);
   for(const item of readdirSync(base,{withFileTypes:true})){
-   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||policy.repositoryOwnedImages.includes(item.name))continue;
+   if(!item.isDirectory()||new RegExp(policy.retainedNamePattern,"u").test(item.name)||meshRepositoryOwnedImageV1(policy,item.name))continue;
    try{
     const directory=join(base,item.name),names=readdirSync(directory),receipt=join(directory,"image.json");
     let broken=false;

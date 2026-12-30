@@ -266,3 +266,6 @@ impl<'a> PackageGlbLayout<'a> {
 
     pub fn is_closed(&self) -> bool { self.phase == Phase::Closed }
 }
+
+#[path = "root-layout.rs"]
+pub(super) mod root_layout;

@@ -85,13 +85,35 @@ fn focus_after_closing_focused_window_reassigns() {
 }
 
 #[test]
-fn mode_tool_mutual_exclusion_tool_clears_utility() {
-    let mut state = ShellState { active_window_id: Some("w1".to_string()), ..ShellState::default() };
-    state.active_utility_by_window.insert("w1".to_string(), Some("inspect".to_string()));
-    let (next, events) = reduce(&state, &ShellCommand::SetActiveTool { tool_id: Some("draw".to_string()) }, 1000).expect("accepted");
-    assert_eq!(next.active_tool_id, Some("draw".to_string()));
-    assert_eq!(next.active_utility_by_window.get("w1").cloned().flatten(), None);
-    assert!(events.iter().any(|e| matches!(e, ShellEvent::ActiveUtilityChanged { .. })));
+fn command_and_action_drafts_have_independent_owners() {
+    let path = fixture_path!("..").join("..").join("🧪️tests").join("🧪️semio-tech-framework-os-shell-reduce").join("drafts.json");
+    let sequence: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut state = ShellState::default();
+    for step in sequence {
+        let command = serde_json::from_value(step["command"].clone()).unwrap();
+        (state, _) = reduce(&state, &command, 1000).unwrap();
+        assert_eq!(serde_json::to_value(&state.staged_action_args).unwrap(), step["windows"]);
+        assert_eq!(serde_json::to_value(&state.staged_command_args).unwrap(), step["commands"]);
+    }
+}
+
+#[test]
+fn app_tool_and_window_utility_registers_are_independent() {
+    let path = fixture_path!("..").join("..").join("🧪️tests").join("🧪️semio-tech-framework-os-shell-reduce").join("registers.json");
+    let sequence: Vec<serde_json::Value> = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+    let mut state = ShellState { active_window_id: Some("left".into()), ..ShellState::default() };
+    for step in sequence {
+        let command = serde_json::from_value(step["command"].clone()).unwrap();
+        let (next, events) = reduce(&state, &command, 1000).unwrap();
+        assert_eq!(serde_json::to_value(&next.active_tool_id).unwrap(), step["tool"]);
+        assert_eq!(serde_json::to_value(&next.active_utility_by_window).unwrap(), step["windows"]);
+        assert_eq!(events.len(), if step["event"].is_null() { 1 } else { 2 });
+        if !step["event"].is_null() {
+            assert_eq!(serde_json::to_value(&events[0]).unwrap()["type"], step["event"]);
+        }
+        assert!(matches!(events.last(), Some(ShellEvent::Applied { .. })));
+        state = next;
+    }
 }
 
 #[test]
@@ -280,7 +302,21 @@ fn constructed_cases_match_committed_fixtures() {
     assert_ok("set-active-example", base.clone(), ShellCommand::SetActiveExample { example_id: "gallery.chair".to_string() });
     assert_ok("set-mobile-panel-path", base.clone(), ShellCommand::SetMobilePanelPath { path: vec!["home".to_string()] });
     assert_ok("set-mobile-panel-visible", base.clone(), ShellCommand::SetMobilePanelVisible { visible: true });
-    assert_ok("set-extra-windows", base.clone(), ShellCommand::SetExtraWindows { windows: vec![window("w1")] });
+    {
+        let mut s = base.clone();
+        s.extra_windows.push(window("w2"));
+        s.active_tool_id = Some("draw".into());
+        s.staged_command_args.insert("move".into(), HashMap::from([("x".into(), serde_json::json!(2))]));
+        s.window_titles_by_id.insert("w2".into(), "Plan".into());
+        s.window_icons_by_id.insert("w2".into(), IconName("grid".into()));
+        for (id, utility, folded, x) in [("main", "zoom", false, 3), ("w2", "pan", true, 1)] {
+            s.action_pane_folded_by_window.insert(id.into(), folded);
+            s.action_pane_expanded_by_window.insert(id.into(), Some("move".into()));
+            s.active_utility_by_window.insert(id.into(), Some(utility.into()));
+            s.staged_action_args.entry(id.into()).or_default().entry("move".into()).or_default().insert("x".into(), serde_json::json!(x));
+        }
+        assert_ok("set-extra-windows", s, ShellCommand::SetExtraWindows { windows: vec![window("w1")] });
+    }
     assert_ok("set-window-title", base.clone(), ShellCommand::SetWindowTitle { window_id: "w1".to_string(), title: "Untitled Model".to_string() });
     assert_ok("set-window-icon", base.clone(), ShellCommand::SetWindowIcon { window_id: "w1".to_string(), icon: IconName("cube".to_string()) });
     assert_ok("set-search-open", base.clone(), ShellCommand::SetSearchOpen { open: true });
@@ -363,13 +399,13 @@ fn constructed_cases_match_committed_fixtures() {
         let mut s = base.clone();
         s.active_window_id = Some("w1".to_string());
         s.active_utility_by_window.insert("w1".to_string(), Some("inspect".to_string()));
-        assert_ok("mode-tool-exclusion-tool-clears-utility", s, ShellCommand::SetActiveTool { tool_id: Some("draw".to_string()) });
+        assert_ok("tool-keeps-window-utility", s, ShellCommand::SetActiveTool { tool_id: Some("draw".to_string()) });
     }
     {
         let mut s = base.clone();
         s.active_window_id = Some("w1".to_string());
         s.active_tool_id = Some("draw".to_string());
-        assert_ok("mode-tool-exclusion-utility-clears-tool", s, ShellCommand::SetActiveUtility { window_id: "w1".to_string(), utility_id: Some("inspect".to_string()) });
+        assert_ok("utility-keeps-app-tool", s, ShellCommand::SetActiveUtility { window_id: "w1".to_string(), utility_id: Some("inspect".to_string()) });
     }
 
     assert_ok("set-ui-layout", base.clone(), ShellCommand::SetUiLayout { layout: UiChromeLayout::Tablet });

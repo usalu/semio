@@ -1,0 +1,4 @@
+[
+  {"detail":"2","targets":["node-a","é-node"],"message":"2 affected"},
+  {"detail":"0","targets":[],"message":"0 affected"}
+]

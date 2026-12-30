@@ -47,16 +47,19 @@ pub(crate) struct EnergyModelPackRecord {
     pub(crate) zones: EnergyZonesChild,
     pub(crate) referenced_model: Option<store::ArtifactLink>,
     pub(crate) weather_link: Option<store::ArtifactLink>,
+    pub(crate) portable_weather: DslValue,
 }
 
 impl EnergyModelPackRecord {
     pub(crate) fn from_snapshot(snapshot: &EnergyModelSnapshot) -> Self {
-        Self { schema: snapshot.schema.clone(), model: snapshot.model.to_value(), structure: snapshot.structure.clone(), zones: snapshot.zones.clone(), referenced_model: snapshot.referenced_model.clone(), weather_link: snapshot.weather_link.clone() }
+        Self { schema: snapshot.schema.clone(), model: snapshot.model.to_value(), structure: snapshot.structure.clone(), zones: snapshot.zones.clone(), referenced_model: snapshot.referenced_model.clone(), weather_link: snapshot.weather_link.clone(), portable_weather: snapshot.portable_weather.to_value() }
     }
 
     pub(crate) fn into_snapshot(self) -> Result<EnergyModelSnapshot, String> {
         let model = crate::model::Model::from_value(self.model).map_err(|error| error.to_string())?;
-        Ok(EnergyModelSnapshot { schema: self.schema, model, structure: self.structure, zones: self.zones, referenced_model: self.referenced_model, weather_link: self.weather_link })
+        let portable_weather = Option::<crate::portable_weather::PortableWeather>::from_value(self.portable_weather).map_err(|error| error.to_string())?;
+        if portable_weather.as_ref().is_some_and(|capture| !capture.is_capture_eligible()) { return Err("portable weather requires a complete pinned EPW identity".into()); }
+        Ok(EnergyModelSnapshot { schema: self.schema, model, structure: self.structure, zones: self.zones, referenced_model: self.referenced_model, weather_link: self.weather_link, portable_weather })
     }
 }
 

@@ -6,6 +6,14 @@ import contract from "./🔣️.json" with { type: "json" };
 
 export const DOCUMENT_SWITCH_CONTRACT_V1 = contract;
 
+/** 🛑️ A person kept the current drawing when asked before discarding it. */
+export class DocumentSwitchDiscardCancelledV1 extends Error {}
+
+/** 🧭️ Turns only the explicit discard refusal into the caller’s cancelled outcome. */
+export async function withDocumentSwitchCancellationV1<T>(work: () => Promise<T>, cancelled: () => T): Promise<T> {
+  try { return await work(); } catch (error) { if (error instanceof DocumentSwitchDiscardCancelledV1) return cancelled(); throw error; }
+}
+
 /** 🧾️ `track` counts one load that brings the document in and answers how to report it done; `settled` waits for every counted load and says whether all of them brought their document in. */
 export type DocumentSwitchV1 = Readonly<{ name: string; signal: AbortSignal; track(): (loaded: boolean) => void; settled(): Promise<boolean>; cancel(): void; end(): void }>;
 /** 🗂️ `occupy` counts a report the program is still answering, until the returned release: a document chosen meanwhile waits for it, because a load that meets an unfinished answer never advances. */
@@ -265,7 +273,7 @@ export function createOpeningInputGateV1(): (input: Readonly<{ action: string; o
 /** 📷️ A state report: what a view says about itself only when it changes, so it must never be dropped. */
 export const documentStateReportV1 = (action: string): boolean => contract.stateReports.includes(action);
 
-/** 🗂️ A report a view makes only once, about a part of its content: it waits until nothing opens any more, and confirms no view. */
+/** 🗂️ A view observation delivered after document opening without confirming the opening camera. */
 export const documentWaitingReportV1 = (action: string): boolean => contract.waitingReports.includes(action);
 
 /** 📷️ Holds the latest state report of each view while the shown document opens: `after` answers `true` when a report is still

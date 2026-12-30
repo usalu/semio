@@ -1,0 +1,96 @@
+{
+  "valid": {
+    "chunks": [
+      [
+        105,
+        100,
+        44,
+        110,
+        97,
+        109,
+        101,
+        10,
+        49,
+        44,
+        226
+      ],
+      [
+        130
+      ],
+      [
+        172,
+        10
+      ]
+    ],
+    "rows": [
+      [
+        "id",
+        "name"
+      ],
+      [
+        "1",
+        "\u20ac"
+      ]
+    ]
+  },
+  "invalid": [
+    [
+      105,
+      100,
+      10,
+      226
+    ],
+    [
+      40
+    ]
+  ],
+  "truncated": [
+    [
+      105,
+      100,
+      10,
+      226,
+      130
+    ]
+  ],
+  "cutAfterFragments": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "admission": [
+    {
+      "name": "denied",
+      "bytes": 12,
+      "maximum": 200000,
+      "current": true,
+      "funded": false,
+      "expected": "wait"
+    },
+    {
+      "name": "stale",
+      "bytes": 12,
+      "maximum": 200000,
+      "current": false,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "oversize",
+      "bytes": 200001,
+      "maximum": 200000,
+      "current": true,
+      "funded": true,
+      "expected": "refuse"
+    },
+    {
+      "name": "accepted",
+      "bytes": 12,
+      "maximum": 200000,
+      "current": true,
+      "funded": true,
+      "expected": "admit"
+    }
+  ]
+}

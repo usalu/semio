@@ -1,0 +1,7 @@
+# Lowpoly mutation owner recovery
+
+The Lowpoly workspace and the live `paint` and `objects` mutation crates declared two absent crates, `semio-s-artifact-lowpoly-lowpoly-mut-paint-content` and `semio-s-artifact-lowpoly-lowpoly-mut-groups`. These were genuine in-progress extractions: the former parent owners in cut `298e3db96fb2` contained all seven module wrappers, while the actual leaf, diff and inverse implementations remain present in live source. The live parent crates now re-export those modules from the missing split owners.
+
+Both split owners and their manifests now exist. Their individual module wrappers are byte-for-byte identical to the authored cut (run `20261227T090523600Z-80877-jby8mm`); all live component/diff/inverse paths exist and their `crate::` references stay within the relevant split. The existing WASI source walker resolves paint-content as 10 files, 25,850 bytes and 438 active lines, and groups as 13 files, 16,615 bytes and 352 active lines (run `20261227T090502498Z-80174-n6b4vm`). The manifests use the original parent crate's dependencies and workspace settings; no leaf code was fabricated or edited. The Lowpoly lockfiles are owned by the coordinating worker.
+
+No Cargo compile or mutation integration test was run here. The walker establishes physical source closure and cfg selection, not Rust type correctness or behavior. Existing parent mutation tests continue to exercise the re-exported leaf modules once the workspace is built.

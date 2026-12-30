@@ -150,10 +150,10 @@ pub fn create_block3d_app() -> semio_plugin::AppDefinition {
         .action_audience("worldSurfacePlace", semio_plugin::CapabilityAudience::Input)
         .action_audience("setCamera", semio_plugin::CapabilityAudience::Chrome)
         .app_command("exportSnapshot", LocalizedLabel::native("Export Mesh or Block File…", "Netz oder Blockdatei exportieren…"), "transfer", semio_plugin::ActionKind::Shell)
-        .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::brep_format_arg()])
+        .command_args("exportSnapshot", vec![semio_s_plugin_block_exchange::brep_format_arg(), semio_plugin::ActionArgDef::text("retainedZipTransport", LocalizedLabel::native("Retained ZIP transport", "Retained-ZIP-Transport")).hidden()])
         .app_command("openImportMesh", LocalizedLabel::native("Import Mesh…", "Netz importieren…"), "transfer", semio_plugin::ActionKind::Shell)
         .action_interactive_job("openImportMesh", InteractiveJobClassification::Migrated)
-        .action_describe("openImportMesh", LocalizedLabel::native("Opens the file picker: a GLB, glTF, OBJ, STL or PLY file of up to 64 MiB adds one representation.", "Öffnet die Dateiauswahl: eine GLB-, glTF-, OBJ-, STL- oder PLY-Datei bis 64 MiB fügt eine Darstellung hinzu."))
+        .action_describe("openImportMesh", LocalizedLabel::native("Import a GLB, glTF, OBJ, STL or PLY file up to 64 MiB. In the browser, select the glTF with its BIN and images together (8 MiB total).", "Importiert GLB, glTF, OBJ, STL oder PLY bis 64 MiB. Wähle im Browser die glTF-Datei zusammen mit BIN-Datei und Bildern aus (insgesamt 8 MiB)."))
         .app_command("importMesh", LocalizedLabel::native("Add Mesh File", "Netzdatei hinzufügen"), "transfer", semio_plugin::ActionKind::Mutation)
         .command_args("importMesh", block3d_mesh_args())
         .action_interactive_job("importMesh", InteractiveJobClassification::Migrated)
@@ -170,6 +170,7 @@ pub fn create_block3d_app() -> semio_plugin::AppDefinition {
         .action_interactive_job("exportSnapshot", InteractiveJobClassification::Migrated)
         .app_command("exportBrepSource", LocalizedLabel::native("Export Semio BRep", "Semio-BRep exportieren"), "transfer", semio_plugin::ActionKind::Shell)
         .action_interactive_job("exportBrepSource", InteractiveJobClassification::Migrated)
+        .command_args("exportBrepSource", vec![semio_plugin::ActionArgDef::text("retainedByteRangeTransport", LocalizedLabel::native("Retained byte range transport", "Transport gespeicherter Bytebereiche")).hidden()])
         .app_command("exportPuzzleCatalog", LocalizedLabel::native("Export Puzzle Catalog", "Puzzle-Katalog exportieren"), "transfer", semio_plugin::ActionKind::Shell)
         .action_interactive_job("exportPuzzleCatalog", InteractiveJobClassification::Migrated)
         .command_args("exportPuzzleCatalog", vec![semio_plugin::ActionArgDef::text("retainedZipTransport", LocalizedLabel::native("Retained ZIP transport", "Retained-ZIP-Transport")).hidden()])
@@ -183,6 +184,9 @@ pub fn create_block3d_app() -> semio_plugin::AppDefinition {
         .action_destructive("edit")
         .build_definition();
     hide_from_palette(&mut definition);
+    if let Some(command) = definition.commands.iter_mut().find(|command| command.id == "openImportBrep") {
+        command.required_host_ingress = Some(semio_framework::manifest::HostIngress::OriginalMedia);
+    }
     definition
 }
 
@@ -191,7 +195,7 @@ pub const BLOCK3D_UNLISTED_ACTIONS: &[&str] = &[
     "patchObjectKind", "removeRepresentation", "removeVortexKind", "removeVortex", "setActiveExample", "edit",
     "setActiveRepresentation", "setWindowRepresentations", "toggleWindowRepresentation", "setWindowArrangement", "setWindowSpacing",
     "setBrushVortexKind", "setBrushRadius", "setBrushFlip", "worldSurfaceHover", "worldSurfaceLeave", "worldSurfacePlace",
-    "setCamera", "patchRepresentation", "importSnapshot", "importMesh", "openImportBrep", "translateSelection", "patchVortex", "rotateSelection", "dropVortex", "patchMetadata",
+    "setCamera", "patchRepresentation", "importSnapshot", "importMesh", "translateSelection", "patchVortex", "rotateSelection", "dropVortex", "patchMetadata",
 ];
 
 /// 🧊️ The mesh drop types, and the hidden declarations that have the browser host convert a picked mesh to GLB and keep a large
@@ -201,7 +205,8 @@ fn block3d_mesh_args() -> Vec<semio_plugin::ActionArgDef> {
     let above = semio_plugin::ActionArgDef::with_schema("fileReferenceAbove", LocalizedLabel::native("Mesh kept beside the document above", "Netz ab dieser Größe neben dem Dokument"), semio_framework::ArgSchema::number(None, Some(inline), None, true)).hidden();
     let glb = semio_plugin::ActionArgDef::toggle("fileModelAsGlb", LocalizedLabel::native("Model files as GLB", "Modelldateien als GLB")).hidden();
     let mut args = semio_plugin::ActionArgDef::file_drop(&semio_s_plugin_block_exchange::MESH_EXTENSIONS, semio_s_plugin_block_exchange::MESH_FILE_BYTES as u32);
-    args.extend([above, glb]);
+    let set = semio_plugin::ActionArgDef::toggle("fileModelSetAsGlb", LocalizedLabel::native("Selected glTF resources as GLB", "Ausgewählte glTF-Ressourcen als GLB")).hidden();
+    args.extend([above, glb, set]);
     args
 }
 

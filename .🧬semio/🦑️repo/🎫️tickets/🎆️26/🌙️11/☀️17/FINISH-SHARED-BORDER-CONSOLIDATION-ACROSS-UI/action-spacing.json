@@ -1,0 +1,42 @@
+[
+  {
+    "file": "🎓️teaching/🏐️volleyball/🌐️site/🎯️targets/⚛️react/🔨️modules/🏠️home/🟦️.tsx",
+    "required": "<SharedBorderRow wrap"
+  },
+  {
+    "file": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🌬️air/🟦️.tsx",
+    "required": "data-slot=\"air-value\""
+  },
+  {
+    "file": "🏢️semio-tech/📕️norms/🔨️modules/⏳️core-download/⚛️.tsx",
+    "required": "<SharedBorderPrompt"
+  },
+  {
+    "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🎥️tutorial-ui/🟦️.tsx",
+    "required": "data-slot=\"tutorial-controls\""
+  },
+  {
+    "file": "🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🖥️fullscreen/🟦️.tsx",
+    "required": "data-slot=\"desktop-window-controls\""
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🟦️.tsx",
+    "required": "data-slot=\"spotlight-query\""
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🧭️SiteNavigation/🟦️.tsx",
+    "required": "data-slot=\"site-navigation\""
+  },
+  {
+    "file": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.tsx",
+    "required": "data-slot=\"storage-limit-actions\""
+  },
+  {
+    "file": "♻️mit-bestand/🧺️demonstrator/⚛️footer.tsx",
+    "required": "data-slot=\"partner-credits\""
+  },
+  {
+    "file": "🏢️semio-tech/📕️norms/🔨️modules/📰️notice/⚛️.tsx",
+    "required": "data-slot=\"legal-links\""
+  }
+]

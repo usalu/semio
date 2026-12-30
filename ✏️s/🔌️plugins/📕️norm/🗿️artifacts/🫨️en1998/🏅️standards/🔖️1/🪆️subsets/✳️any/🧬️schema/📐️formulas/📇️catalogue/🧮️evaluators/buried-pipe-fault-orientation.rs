@@ -25,7 +25,7 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
         ("crossing", false, "compression", _, "within") => ("compression", CheckStatus::Warning,
             "The project reports compression strain within its local instability limit. Review whether a tension-promoting alignment is practical.",
             "Die Projektdokumentation bestätigt Druckdehnungen innerhalb der örtlichen Stabilitätsgrenze. Prüfen, ob eine zugbegünstigende Trasse praktisch möglich ist."),
-        ("crossing", false, "compression", _, "above") => ("local-instability", CheckStatus::Warning,
+        ("crossing", false, "compression", _, "above") => ("local-instability", CheckStatus::Fail,
             "The project reports compression strain above its wrinkling or local buckling limit. Review the alignment and local instability verification.",
             "Die Projektdokumentation gibt Druckdehnungen oberhalb der Grenze für Faltenbildung oder lokales Beulen an. Trasse und örtlichen Stabilitätsnachweis prüfen."),
         _ => ("unconfirmed", CheckStatus::UnverifiedBasis,

@@ -1,0 +1,13 @@
+{
+  "base": {"platform": "darwin", "architecture": "arm64", "hardwareConcurrency": 8, "deviceMemoryGiB": 8, "engine": "chromium", "browserVersion": "141.0.7390.37", "scope": "full"},
+  "cases": [
+    {"name": "full profile", "changes": {}, "valid": true},
+    {"name": "unknown hardware", "changes": {"hardwareConcurrency": null, "deviceMemoryGiB": null, "scope": "focused"}, "valid": true},
+    {"name": "unknown system", "changes": {"platform": "freebsd", "architecture": "riscv64"}, "valid": true},
+    {"name": "zero cores", "changes": {"hardwareConcurrency": 0}, "valid": false},
+    {"name": "fractional cores", "changes": {"hardwareConcurrency": 1.5}, "valid": false},
+    {"name": "negative memory", "changes": {"deviceMemoryGiB": -1}, "valid": false},
+    {"name": "unbounded browser version", "changes": {"browserVersion": "141 (private profile)"}, "valid": false},
+    {"name": "unknown engine", "changes": {"engine": "custom"}, "valid": false}
+  ]
+}

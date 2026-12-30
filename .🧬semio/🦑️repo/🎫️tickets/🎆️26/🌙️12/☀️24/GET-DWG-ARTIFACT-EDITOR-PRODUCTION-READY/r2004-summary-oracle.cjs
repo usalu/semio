@@ -1,0 +1,13 @@
+const fs = require('node:fs');
+const f = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const bytes = Uint8Array.from(f.bytes), view = new DataView(bytes.buffer); let p = 0;
+const u16 = () => { const n=view.getUint16(p,true); p+=2; return n; };
+const u32 = () => { const n=view.getUint32(p,true); p+=4; return n; };
+const decoder = new TextDecoder('windows-1252',{fatal:true});
+const str = () => { const n=u16(), end=p+n; if(bytes[end-1]!==0)throw Error('terminator'); const result=decoder.decode(bytes.slice(p,end-1)); p=end; return result; };
+for(const key of ['title','subject','author','keywords','comments','lastSavedBy','revisionNumber','hyperlinkBase']) if(str()!==f.summary[key])throw Error(key);
+if(u32()!==f.summary.totalEditingTime || u32()!==0)throw Error('duration');
+for(const key of ['createdAt','modifiedAt']) if(u32()!==f.summary[key].days || u32()!==f.summary[key].milliseconds)throw Error(key);
+if(u16()!==f.summary.customProperties.length)throw Error('count');
+for(const entry of f.summary.customProperties) if(str()!==entry.key || str()!==entry.value)throw Error('property');
+if(u32()!==0 || u32()!==0 || p!==bytes.length)throw Error('trailer'); console.log('verified');

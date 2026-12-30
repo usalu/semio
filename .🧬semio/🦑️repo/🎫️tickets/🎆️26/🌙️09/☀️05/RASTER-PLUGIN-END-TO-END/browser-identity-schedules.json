@@ -1,0 +1,327 @@
+{
+  "cases": [
+    {
+      "name": "same-id-contenders",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "conflict"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "abort",
+          "owner": "b",
+          "expect": "stale"
+        }
+      ],
+      "active": "a",
+      "holders": [
+        "a"
+      ],
+      "pending": []
+    },
+    {
+      "name": "old-purge-does-not-release-new-generation",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "purge",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "finish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "fenced"
+        }
+      ],
+      "active": "b",
+      "holders": [
+        "b"
+      ],
+      "pending": []
+    },
+    {
+      "name": "loser-cannot-release-winner",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "abort",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "finish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "abort",
+          "owner": "a",
+          "expect": "stale"
+        }
+      ],
+      "active": "b",
+      "holders": [
+        "b"
+      ],
+      "pending": []
+    },
+    {
+      "name": "crash-recovery-needs-death-proof",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "recover",
+          "owner": "a",
+          "expect": "live",
+          "live": true
+        },
+        {
+          "op": "recover",
+          "owner": "a",
+          "expect": "ok",
+          "live": false
+        },
+        {
+          "op": "finish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "recover",
+          "owner": "a",
+          "expect": "stale",
+          "live": false
+        }
+      ],
+      "active": "b",
+      "holders": [
+        "b"
+      ],
+      "pending": []
+    },
+    {
+      "name": "purge-pending-remains-fenced",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "purge",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "a",
+          "expect": "fenced"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "fenced"
+        }
+      ],
+      "active": null,
+      "holders": [
+        "a"
+      ],
+      "pending": [
+        "a"
+      ]
+    },
+    {
+      "name": "reverse-contender-wins",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "conflict"
+        },
+        {
+          "op": "hold",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "abort",
+          "owner": "a",
+          "expect": "stale"
+        }
+      ],
+      "active": "b",
+      "holders": [
+        "b"
+      ],
+      "pending": []
+    },
+    {
+      "name": "recreated-while-old-purge-is-pending",
+      "steps": [
+        {
+          "op": "reserve",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "purge",
+          "owner": "a",
+          "expect": "ok"
+        },
+        {
+          "op": "reserve",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "hold",
+          "owner": "b",
+          "expect": "ok"
+        },
+        {
+          "op": "publish",
+          "owner": "b",
+          "expect": "ok"
+        }
+      ],
+      "active": "b",
+      "holders": [
+        "a",
+        "b"
+      ],
+      "pending": [
+        "a"
+      ]
+    }
+  ]
+}

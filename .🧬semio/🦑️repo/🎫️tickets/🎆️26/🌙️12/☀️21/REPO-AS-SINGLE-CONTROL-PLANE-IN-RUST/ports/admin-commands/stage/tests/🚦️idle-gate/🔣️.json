@@ -1,0 +1,74 @@
+{
+ "states": [
+  null,
+  {
+   "hold": false,
+   "level": "calm"
+  },
+  {
+   "hold": true,
+   "level": "danger"
+  },
+  {
+   "hold": true,
+   "level": "guard",
+   "guardMegabytes": 4000,
+   "host": {
+    "availableMegabytes": 4512
+   },
+   "suspended": []
+  },
+  {
+   "hold": true,
+   "level": "guard",
+   "guardMegabytes": 4000,
+   "host": {
+    "availableMegabytes": 4511
+   },
+   "suspended": []
+  },
+  {
+   "hold": true,
+   "level": "guard",
+   "guardMegabytes": 4000,
+   "host": {
+    "availableMegabytes": 9000
+   },
+   "suspended": [
+    {
+     "pid": 1
+    }
+   ]
+  },
+  {
+   "hold": true,
+   "level": "guard",
+   "guardMegabytes": 4000,
+   "host": {
+    "availableMegabytes": 100
+   },
+   "suspended": []
+  }
+ ],
+ "scheduler": {
+  "jobs": {
+   "j1": {
+    "status": "running",
+    "priority": "normal",
+    "tickets": {
+     "t1": {
+      "agent": "a"
+     },
+     "t2": {
+      "agent": "compile-health"
+     }
+    }
+   },
+   "j2": {
+    "status": "queued",
+    "priority": "background",
+    "tickets": {}
+   }
+  }
+ }
+}

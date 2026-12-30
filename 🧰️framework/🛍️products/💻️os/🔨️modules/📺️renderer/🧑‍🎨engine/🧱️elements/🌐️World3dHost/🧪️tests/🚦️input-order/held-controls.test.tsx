@@ -1,5 +1,8 @@
 /** ⌨️ Keys and button clicks behind an unsettled command are delivered after it, in the order they came, together with viewport presses. */
 // @vitest-environment jsdom
+import touchOwners from "./touch-owner.json";
+import { attachTouchContextMenuV1 } from "../../../👆️long-press/🟦️.ts";
+import documents from "./document.json";
 import controlOwners from "./control-owners.json";
 import heldCases from "./held-controls.json";
 import { act, cleanup, render } from "@testing-library/react";
@@ -51,6 +54,61 @@ describe("keys and buttons behind a command", () => {
     const press = () => view.container.querySelector(".semio-world-3d-host")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
     return { barrier, seen, raise, view, undo: undo!, cancel: cancel!, root, key, press };
   };
+
+  it.each(touchOwners)("routes a held touch when $move moves", ({ move, opened }) => {
+    vi.useFakeTimers();
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const surface = frame.contentDocument!.createElement("div");
+    const target = document.createElement("span");
+    frame.contentDocument!.body.append(surface);
+    surface.append(target);
+    const menu = vi.fn();
+    surface.addEventListener("contextmenu", menu);
+    const dispose = attachTouchContextMenuV1(surface, { holdMs: 200, slopPx: 5 });
+    const touch = (type: string, pointerId: number, clientX: number) => target.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerType: "touch", pointerId }));
+    try {
+      touch("pointerdown", 7, 0);
+      if (move === "surface") document.body.append(surface);
+      if (move === "other" || move === "owner") touch("pointermove", move === "owner" ? 7 : 9, 20);
+      vi.advanceTimersByTime(201);
+      expect(menu).toHaveBeenCalledTimes(opened);
+    } finally {
+      dispose();
+      surface.remove();
+      frame.remove();
+    }
+  });
+
+  it.each(documents)("holds $document controls until the owning command settles", async row => {
+    const frame = document.createElement("iframe");
+    document.body.append(frame);
+    const container = frame.contentDocument!.createElement("section");
+    frame.contentDocument!.body.append(container);
+    const barrier = createInputBarrierV1();
+    const seen: string[] = [];
+    const view = render(<Shell barrier={barrier} seen={seen} raise={vi.fn()} />, { container });
+    try {
+      const root = container.firstElementChild!;
+      const button = root.querySelector("button")!;
+      const host = root.querySelector(".semio-world-3d-host")!;
+      const source = row.document === "adopted" ? document : frame.contentDocument!;
+      const target = source.createElement("span");
+      host.append(target);
+      const command = deferred();
+      barrier.track("startTool", "user", command.promise);
+      root.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true }));
+      button.click();
+      target.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true }));
+      expect(seen).toEqual([]);
+      await act(async () => { command.resolve({ kind: "applied" }); await command.promise; });
+      await act(async () => void (await new Promise(done => setTimeout(done, 10))));
+      expect(seen).toEqual(row.expected);
+    } finally {
+      view.unmount();
+      frame.remove();
+    }
+  });
 
   it.each(controlOwners)("drops a held $input after a control changes its $change", async ({ change, input }) => {
     const { barrier, root, undo, seen, key } = mounted();

@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 31259,
+  "schemaBytes": 49726,
   "tableWidths": {
     "en1991_accidental_case": 4,
     "en1991_bridge_lane": 11,
@@ -11,7 +11,7 @@
     "en1991_construction_stage": 14,
     "en1991_crane_hoist": 11,
     "en1991_derailment_case": 22,
-    "en1991_document": 192,
+    "en1991_document": 195,
     "en1991_dust_explosion": 22,
     "en1991_dynamic_element": 25,
     "en1991_execution_imperfection": 22,
@@ -46,12 +46,12 @@
     {
       "id": "full",
       "rows": 17,
-      "valueBytes": 3226
+      "valueBytes": 3248
     },
     {
       "id": "emptyCollections",
       "rows": 1,
-      "valueBytes": 1436
+      "valueBytes": 1458
     }
   ]
 }

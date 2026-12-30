@@ -1,0 +1,3 @@
+# Replication owned-page source
+
+Forms retry 20261227T074625179Z-19765-m5jiuo reported the ingress owned-page module missing. It arrived locally before recovery: current importer SHA-256 4388c2eb93716722ee2ed6e4e07e9916a7831e6720192de4ab34862f85ab1840 and child 92b2abbd8427e5a4aaaec29d9c76c30f6c6b92b7c6e59de063ea4cf41d637404 exactly match signed g1-server and g1-m17 (20261227T081055928Z-88255-y2j7g1, 20261227T081102958Z-88986-8irzr6, local 20261227T081115721Z-90076-cehg9f). Tree-sitter parsed importer and child; the explicit importer path exists and the child declares no explicit path modules (20261227T081130760Z-91479-71phvg). No source write, native compile, or behavioral execution was performed.

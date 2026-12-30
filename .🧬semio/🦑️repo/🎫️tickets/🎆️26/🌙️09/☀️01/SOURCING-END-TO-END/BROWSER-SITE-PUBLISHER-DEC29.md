@@ -1,0 +1,7 @@
+# Managed browser-site command and publication messages — December 29
+
+The publication request suite found that the browser-site registry row no longer declared its physical package owner. The root command now loads the existing BrowserSiteScript through that declaration and passes the original implementation root, repository and scoped invocation to it. The exact requested destination still governs publication. The owner tests passed for the correct route and for refusing an unrelated destination before starting a build.
+
+The live dev text catalogue also lacked every browser-site message used by the current publisher. Without those rows, the publisher threw a text-catalogue error on an oversized artifact and could fail while reporting publication progress or a completed result. Restored the existing English and German wording where it matched the current values, and supplied the current metadata and progress text. There is no change to file size, ownership, digest, or directory protection.
+
+Updated the native browser admission oracle to accept the current structured selection and validate the immutable component source option rather than its earlier variant-only representation. The five publication and admission files passed 51 tests, including exact command ownership, package durability and refusal, metadata, service-worker caching, and byte-range rich media. A fresh managed browser bundle is still pending on native component output.

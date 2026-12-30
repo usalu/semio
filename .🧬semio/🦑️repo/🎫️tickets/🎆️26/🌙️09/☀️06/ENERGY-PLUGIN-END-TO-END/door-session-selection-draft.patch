@@ -1,0 +1,207 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🫧️transient/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🫧️transient/🦀️.rs	
+@@ -13,8 +13,9 @@
+     pub cursor: Vec<f64>,
+     pub held: bool,
+     pub grab: String,
+     pub target: u32,
++    pub target_kind: String,
+     pub corner: u32,
+     pub height: f64,
+     pub base: f64,
+     pub problem: String,
+@@ -22,9 +23,9 @@
+     /// 🗓️ The month of the results the window shows, `0` the whole run.
+     pub period: u32,
+ }
+ 
+-semio_framework_value::artifact_retire_struct!(EnergyModelWindowTransient { tool, points, cursor, held, grab, target, corner, height, base, problem, stamp, period });
++semio_framework_value::artifact_retire_struct!(EnergyModelWindowTransient { tool, points, cursor, held, grab, target, target_kind, corner, height, base, problem, stamp, period });
+ 
+ semio_plugin::transient_root! {
+     state: EnergyModelWindowTransient,
+     mutation: EnergyModelWindowTransientMutation,
+@@ -34,9 +35,9 @@
+     display_name: "Set Energy Model Window Transient",
+     payload_schema: "energy.model.3d.window.transient",
+     envelope: "s.energy.model.3d.window.transient",
+     extension: "energymodel3dtransient",
+-    fields: { tool: String, points: Vec<f64>, cursor: Vec<f64>, held: bool, grab: String, target: u32, corner: u32, height: f64, base: f64, problem: String, stamp: u32, period: u32 },
++    fields: { tool: String, points: Vec<f64>, cursor: Vec<f64>, held: bool, grab: String, target: u32, target_kind: String, corner: u32, height: f64, base: f64, problem: String, stamp: u32, period: u32 },
+ }
+ 
+ semio_plugin::window_transient_owners! {
+     state: EnergyModelWindowTransient,
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs	
+@@ -4,9 +4,9 @@
+ 
+ use super::building::{upright, Building, Refusal};
+ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use super::plan::{self, Targets};
+-use super::doors;
++use super::doors::{self, OpeningKey, SelectionKey};
+ use crate::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+ 
+ /// 🧰️ The utility that moves what is selected; the default.
+@@ -81,11 +81,12 @@
+ 
+ /// 🔏️ Names the geometry a gesture started on, never zero. 🔗️ http://www.isthe.com/chongo/tech/comp/fnv/
+ fn stamp(building: &Building) -> u32 {
+     let zones = building.zones.iter().map(|zone| u64::from(zone.id));
+-    let faces = building.faces.iter().map(|face| (face.id, &face.ring)).chain(building.apertures.iter().map(|window| (window.id, &window.ring)));
+-    let words = zones.chain(faces.flat_map(|(id, ring)| std::iter::once(u64::from(id)).chain(ring.iter().flatten().map(|value| value.to_bits()))));
+-    let hash = words.fold(0xcbf2_9ce4_8422_2325_u64, |hash, word| (hash ^ word).wrapping_mul(0x0100_0000_01b3));
++    let faces = building.faces.iter().map(|face| (face.id, 0_u64, &face.ring)).chain(building.apertures.iter().map(|opening| (opening.id, match opening.kind { doors::ApertureKind::Window => 1, doors::ApertureKind::Door => 2 }, &opening.ring)));
++    let words = zones.chain(faces.flat_map(|(id, kind, ring)| [u64::from(id), kind].into_iter().chain(ring.iter().flatten().map(|value| value.to_bits()))));
++    let metadata = building.apertures.iter().flat_map(|row| [u64::from(row.surface), row.area.to_bits(), row.height.to_bits(), row.sill.to_bits(), u64::from(row.authored)]);
++    let hash = words.chain(metadata).fold(0xcbf2_9ce4_8422_2325_u64, |hash, word| (hash ^ word).wrapping_mul(0x0100_0000_01b3));
+     ((hash >> 32) as u32 ^ hash as u32).max(1)
+ }
+ 
+ /// ✊️ The gesture of `state` while its tool is armed and its building stands unchanged: a pointer event answered beside the edit that finished it must not bring it back.
+@@ -159,19 +160,35 @@
+         .min_by(|a, b| geometry::length(*a).total_cmp(&geometry::length(*b)));
+     match best { Some(correction) => geometry::add(delta, correction), None => [round(delta[0], GRID_M), round(delta[1], GRID_M), round(delta[2], GRID_M)] }
+ }
+ 
+-fn upright_selection(building: &Building, selection: &[u32]) -> Option<u32> {
+-    selection.iter().copied().find(|id| building.face(*id).is_some_and(|face| upright(&face.ring)))
++fn upright_selection(building: &Building, selection: &[SelectionKey]) -> Option<u32> {
++    selection.iter().find_map(|selected| match selected { SelectionKey::Entity(id) if building.face(*id).is_some_and(|face| upright(&face.ring)) => Some(*id), _ => None })
+ }
+ 
++/// 👁️ Selects only visible zones, faces and family-specific openings.
++pub fn visible_selection(building: &Building, selection: &[SelectionKey]) -> Vec<SelectionKey> {
++    selection.iter().copied().filter(|selected| match selected {
++        SelectionKey::Entity(id) => building.zones.iter().any(|zone| zone.id == *id && !building.concealed.contains(id)) || building.face(*id).is_some_and(|face| !building.concealed.contains(&face.zone)),
++        SelectionKey::Opening(key) => building.aperture_key(*key).and_then(|row| building.face(row.surface)).is_some_and(|face| !building.concealed.contains(&face.zone)),
++    }).collect()
++}
++
++fn held_target(state: &State) -> Option<SelectionKey> {
++    match state.target_kind.as_str() { "entity" => Some(SelectionKey::Entity(state.target)), "window" => Some(SelectionKey::Opening(OpeningKey::Window(state.target))), "door" => Some(SelectionKey::Opening(OpeningKey::Door(state.target))), _ => None }
++}
++fn set_held_target(state: &mut State, target: SelectionKey) {
++    let (kind,id) = match target { SelectionKey::Entity(id) => ("entity",id), SelectionKey::Opening(OpeningKey::Window(id)) => ("window",id), SelectionKey::Opening(OpeningKey::Door(id)) => ("door",id) };
++    state.target_kind = kind.to_string(); state.target = id;
++}
++
+ fn references(building: &Building, targets: &Targets) -> Vec<P3> {
+     let faces = building.faces.iter().filter(|face| targets.faces.contains(&face.id) || targets.zones.contains(&face.zone));
+     faces.flat_map(|face| face.ring.iter().copied()).collect()
+ }
+ 
+ /// ✋️ What the open move or corner drag of `state` would make of the building at `to`.
+-fn dragged(state: &State, building: &Building, selection: &[u32], to: P3, reach: f64, free: bool, locale: Locale) -> Option<Result<Building, Refusal>> {
++fn dragged(state: &State, building: &Building, selection: &[SelectionKey], to: P3, reach: f64, free: bool, locale: Locale) -> Option<Result<Building, Refusal>> {
+     let from = *points(state).first()?;
+     let targets = Targets::of(building, selection.iter().copied());
+     match state.grab.as_str() {
+         "move" => {
+@@ -179,21 +196,22 @@
+             let delta = if free { raw } else { snap_delta(building, &targets, &references(building, &targets), raw, reach) };
+             Some(plan::move_by(building, &targets, delta))
+         }
+         "corner" => {
+-            let held = plan::corners(building, &targets).into_iter().find(|(element, corner, _)| *element == state.target && *corner == state.corner as usize)?.2;
++            let target = held_target(state)?;
++            let held = plan::corners(building, &targets).into_iter().find(|(element, corner, _)| *element == target && *corner == state.corner as usize)?.2;
+             let raw = geometry::sub(to, from);
+             let delta = if free {
+                 raw
+-            } else if building.aperture(state.target).is_some() {
+-                let host = building.aperture(state.target)?.surface;
++            } else if let SelectionKey::Opening(key) = target {
++                let host = building.aperture_key(key)?.surface;
+                 geometry::sub(snap_window(building, host, geometry::add(held, raw), reach), held)
+             } else {
+                 let landed = geometry::add(held, raw);
+                 let snapped = snap_footprint(building, [landed[0], landed[1]], held[2], None, reach);
+                 [snapped[0] - held[0], snapped[1] - held[1], 0.0]
+             };
+-            Some(plan::move_corner(building, state.target, state.corner as usize, delta))
++            Some(plan::move_corner(building, target, state.corner as usize, delta))
+         }
+         "window" => Some(plan::window_between(building, state.target, from, to, locale)),
+         "door" => Some(doors::door_between(building, state.target, from, to, locale)),
+         _ => None,
+@@ -204,13 +222,13 @@
+ 
+ fn rectangle_corners(a: P3, b: P3) -> Vec<P2> { Rect::spanning([a[0], a[1]], [b[0], b[1]]).ring() }
+ 
+ /// ⏩️ Advances the gesture by one pointer event.
+-pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
++pub fn advance(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
+     stamped(advanced(state, building, tool, selection, phase, pointer, locale), building)
+ }
+ 
+-fn advanced(state: &State, building: &Building, tool: Tool, selection: &[u32], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
++fn advanced(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], phase: Phase, pointer: Pointer, locale: Locale) -> Step {
+     let mut next = held_state(state, building, tool);
+     let reach = pointer.reach();
+     let stay = |state: State| Step { state, commit: None };
+     if !geometry::finite(&[pointer.at]) { return stay(next); }
+@@ -292,9 +310,9 @@
+                     next.points = pointer.at.to_vec();
+                     next.cursor = pointer.at.to_vec();
+                     let near = plan::corners(building, &targets).into_iter().map(|(element, corner, at)| (geometry::distance(at, pointer.at), element, corner)).filter(|(distance, _, _)| *distance <= reach).min_by(|a, b| a.0.total_cmp(&b.0));
+                     match near {
+-                        Some((_, element, corner)) => (next.grab, next.target, next.corner) = ("corner".to_string(), element, corner as u32),
++                        Some((_, element, corner)) => { next.grab = "corner".to_string(); set_held_target(&mut next, element); next.corner = corner as u32; },
+                         None => next.grab = "move".to_string(),
+                     }
+                     stay(next)
+                 }
+@@ -340,9 +358,9 @@
+ 
+ fn level(elevation: f64) -> (P3, P3, P3) { ([0.0, 0.0, elevation], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]) }
+ 
+ /// 🕹️ How the window arms the host's engagement pointer for the armed tool and the selection.
+-pub fn engagement(state: &State, building: &Building, tool: Tool, selection: &[u32]) -> Engagement {
++pub fn engagement(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey]) -> Engagement {
+     match tool {
+         Tool::DrawZone => { let (origin, x_axis, y_axis) = level(if state.tool == DRAW_ZONE_UTILITY { state.base } else { 0.0 }); Engagement::Everywhere { origin, x_axis, y_axis } }
+         Tool::DrawWindow | Tool::DrawDoor => match upright_selection(building, selection).and_then(|wall| plan::wall_frame(building, wall).ok()) {
+             Some((frame, _, _)) => Engagement::OnSelection { origin: frame.origin, x_axis: frame.u, y_axis: frame.v },
+@@ -351,9 +369,9 @@
+         Tool::Select => {
+             let targets = Targets::of(building, selection.iter().copied());
+             if targets.is_empty() { return Engagement::None; }
+             if targets.zones.is_empty() && targets.faces.is_empty() {
+-                let host = targets.windows.first().and_then(|id| building.aperture(*id)).and_then(|window| building.face(window.surface)).and_then(|face| Frame::of(&face.ring));
++                let host = targets.windows.first().and_then(|id| building.aperture_key(*id)).and_then(|window| building.face(window.surface)).and_then(|face| Frame::of(&face.ring));
+                 if let Some(frame) = host { return Engagement::OnSelection { origin: frame.origin, x_axis: frame.u, y_axis: frame.v }; }
+             }
+             let low = references(building, &targets).iter().fold(f64::INFINITY, |low, point| low.min(point[2]));
+             let (origin, x_axis, y_axis) = level(if low.is_finite() { low } else { 0.0 });
+@@ -390,13 +408,13 @@
+ }
+ 
+ fn changes(marks: &mut Vec<Mark>, before: &Building, after: &Building) {
+     for face in after.faces.iter().filter(|face| before.face(face.id).is_none_or(|old| old.ring != face.ring)) { outline(marks, &face.ring, true, false); }
+-    for window in after.apertures.iter().filter(|window| before.aperture(window.id).is_none_or(|old| old.ring != window.ring)) { outline(marks, &window.ring, true, false); }
++    for window in after.apertures.iter().filter(|window| before.aperture_key(OpeningKey::of(window)).is_none_or(|old| old.ring != window.ring)) { outline(marks, &window.ring, true, false); }
+ }
+ 
+ /// 🎞️ What the window draws over the model for the armed tool, computed on every render from the transient state.
+-pub fn preview(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> Preview {
++pub fn preview(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], locale: Locale) -> Preview {
+     let state = held_state(state, building, tool);
+     let mut preview = Preview::default();
+     let placed = points(&state);
+     let reach = 0.1;
+@@ -446,9 +464,9 @@
+     preview
+ }
+ 
+ /// 💬️ The status line of the window: what the next press does, and the problem of the last or the open gesture.
+-pub fn status(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> (&'static str, Option<&'static str>) {
++pub fn status(state: &State, building: &Building, tool: Tool, selection: &[SelectionKey], locale: Locale) -> (&'static str, Option<&'static str>) {
+     let (en, de) = match tool {
+         Tool::DrawZone => ("Click the corners and click the first one again (or press Enter), or drag a rectangle. Escape cancels.", "Ecken anklicken und die erste erneut anklicken (oder Eingabetaste), oder ein Rechteck aufziehen. Escape bricht ab."),
+         Tool::DrawDoor if upright_selection(building, selection).is_some() => ("Click the selected wall for a door, or drag its outline. Escape cancels.", "Für eine Tür auf die ausgewählte Wand klicken oder ihren Umriss aufziehen. Escape bricht ab."),
+         Tool::DrawDoor => ("Select a wall, then click or drag a door on it.", "Eine Wand auswählen und dann eine Tür darauf klicken oder aufziehen."),

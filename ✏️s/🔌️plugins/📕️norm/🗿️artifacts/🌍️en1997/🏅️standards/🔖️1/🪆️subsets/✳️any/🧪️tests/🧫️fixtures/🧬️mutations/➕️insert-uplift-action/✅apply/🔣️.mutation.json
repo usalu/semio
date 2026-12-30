@@ -1,0 +1,10 @@
+{
+  "mutation": "insertUpliftAction",
+  "upliftCaseId": "upl-U1",
+  "index": 1,
+  "upliftAction": {
+    "id": "traffic-suction",
+    "category": "roadTraffic",
+    "destabilizing": 20000.0
+  }
+}

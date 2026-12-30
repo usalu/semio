@@ -15,5 +15,6 @@ fn a_dropped_image_becomes_a_layer_through_the_import_command() {
         }
     }
     let command = app.commands.iter().chain(app.modes.iter().flat_map(|mode| &mode.commands)).find(|command| command.id == "importPngFile").expect("command");
-    assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["clipboardMedia", "clipboardMediaBytes", "fileDrop", "fileDropBytes"]);
+    assert_eq!(command.args.iter().map(|arg| arg.id.as_str()).collect::<Vec<_>>(), ["clipboardMedia", "clipboardMediaBytes", "fileDrop", "fileDropBytes", "pictureMaximumPixels", "picturePeakBytesPerPixel", "vectorPicture"]);
+    assert!(matches!(&command.args.iter().find(|arg| arg.id == "vectorPicture").unwrap().schema, semio_plugin::ArgSchema::Boolean));
 }

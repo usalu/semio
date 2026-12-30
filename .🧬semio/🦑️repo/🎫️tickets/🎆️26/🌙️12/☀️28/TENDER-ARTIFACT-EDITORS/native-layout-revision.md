@@ -1,0 +1,7 @@
+# Admission of edited Layout documents in Tender
+
+The native Layout model rejects duplicate JSON members. Tender's Apply Layout edits previously decoded into a generic JSON object that accepted the last occurrence, and independently parsed the same file to compare its origin and apply its visible edits. Tender now rejects duplicate decoded member names at any depth and compares the embedded Tender against the current snapshot before processing the edits. The editor uses one parse for both steps. A stale copy still receives its localized revision mismatch.
+
+All 23 Tendering Rust tests passed. The [shared member cases](../../../../../../../✏️s/🔌️plugins/📑️tender/🧪️tests/native-layout-members.json) cover duplicate root, frame and data-field members, including an escaped spelling, plus a unique extension member. [An independent JSON syntax-tree check](verify-layout-members.mjs) passed on the same fixtures using jsonc-parser. The mounted editor test also asserts that a duplicate member yields an error and no completion notice. Rustfmt parsed the edited sources. The integrated build is still required to run the mounted test.
+
+The [current native PDF audit](native-pdf-route-current.md) confirms the retained Layout PDF renderer is reusable once Tender can hand an independent artifact to the Layout editor. Its optional attachment currently carries the editable Layout and its canonical Tender, while exact original exchange bytes are still pending. Native PDF application in Tender also still needs a controlled attachment decoder and an integrated host test.

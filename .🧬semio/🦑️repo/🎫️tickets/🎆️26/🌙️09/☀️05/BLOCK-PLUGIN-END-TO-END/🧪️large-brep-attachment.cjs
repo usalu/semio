@@ -1,0 +1,23 @@
+const fs=require("node:fs");
+const assert=require("node:assert/strict");
+const validator=require("gltf-validator");
+const crypto=require("node:crypto");
+(async()=>{
+ const carrier=fs.readFileSync(process.argv[2]);
+ const law=JSON.parse(fs.readFileSync("✏️s/🔌️plugins/🧱️block/🌉️hubs/🧊️brep/🧪️tests/🔣️large-carrier.json","utf8"));
+ assert.equal(carrier.length,law.carrierBytes);
+ assert.equal(crypto.createHash("sha256").update(carrier).digest("hex"),law.carrierSha256);
+ const offset=law.attachmentOffset;
+ const binary=Buffer.alloc(Math.ceil((offset+carrier.length)/4)*4);
+ [0,0,0,1,0,0,0,1,0].forEach((value,i)=>binary.writeFloatLE(value,i*4));
+ [0,1,2].forEach((value,i)=>binary.writeUInt16LE(value,36+i*2));
+ carrier.copy(binary,offset);
+ const metadata=Buffer.from(JSON.stringify({asset:{version:"2.0"},extensionsUsed:["SEMIO_brep"],extensions:{SEMIO_brep:{bufferView:2}},buffers:[{byteLength:offset+carrier.length}],bufferViews:[{buffer:0,byteLength:36,target:34962},{buffer:0,byteOffset:36,byteLength:6,target:34963},{buffer:0,byteOffset:offset,byteLength:carrier.length}],accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[1,1,0]},{bufferView:1,componentType:5123,count:3,type:"SCALAR",min:[0],max:[2]}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],nodes:[{mesh:0}],scenes:[{nodes:[0]}],scene:0}));
+ const json=Buffer.alloc(Math.ceil(metadata.length/4)*4,32);metadata.copy(json);
+ const glb=Buffer.alloc(28+json.length+binary.length);glb.write("glTF");glb.writeUInt32LE(2,4);glb.writeUInt32LE(glb.length,8);glb.writeUInt32LE(json.length,12);glb.write("JSON",16);json.copy(glb,20);glb.writeUInt32LE(binary.length,20+json.length);glb.write("BIN",24+json.length);binary.copy(glb,28+json.length);
+ assert.deepEqual(glb.subarray(28+json.length+offset,28+json.length+offset+carrier.length),carrier);
+ const report=await validator.validateBytes(glb,{uri:"large-source.glb"});
+ assert.equal(report.issues.numErrors,0,JSON.stringify(report.issues.messages));
+ fs.writeFileSync(process.argv[3],glb);
+ console.log("gltf-validator accepts drawable GLB, and SEMIO_brep view preserves exact source");
+})().catch(error=>{console.error(error);process.exit(1)});

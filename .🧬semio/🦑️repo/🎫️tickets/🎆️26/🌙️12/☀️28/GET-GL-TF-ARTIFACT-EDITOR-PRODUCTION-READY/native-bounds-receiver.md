@@ -1,0 +1,7 @@
+# Native bounds and receiver follow-up
+
+The fleet failure for `an_opened_file_carries_the_bounds_its_view_frames` expected glTF Y-up bounds although the scene assembly explicitly applies Rx(+90°) to the Z-up scene frame. The observed bounds [40, 0, 0] to [41, 0, 1] are correct; the stale assertion now expects them. Three.js independently applied the rotation and translation to the input Box3 and produced the same bounds.
+
+Both native receiver fixture failures occurred while retiring a retained native receiving failure or owner, after successful decode assertions where applicable. `OriginalWorkFixture::retire_owned` routed non-Birth, non-original-control steps through `close_original_effect_step`, which does not attach a Source turn. `NativeRecordMatcher::close_dispatch` requires that turn even when the selected nested close does not require the separate original-control loan. The fixture now uses the existing `close_original_source_effect_step` for that branch; Birth and original-control routing is unchanged. The two existing scalar and tagged-camera receiver tests exercise this path and use serde_json fixture inputs and typed expected values.
+
+The failed native run was on source cut sha256:38478616f989, before these fixes. A fresh native run was not started because the fleet declined the immediate recheck and local build capacity remains queued; these two changes have not yet been compiled or run.

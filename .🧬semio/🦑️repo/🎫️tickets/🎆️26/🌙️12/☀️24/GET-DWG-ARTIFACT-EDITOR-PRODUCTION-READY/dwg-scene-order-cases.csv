@@ -1,0 +1,13 @@
+name,before,after,reuse
+unchanged,1|2|3,1|2|3,true
+move existing,1|2|3,2|1|3,false
+delete middle,1|2|3,1|3,true
+append sorted,1|2,1|2|5|8,true
+insert middle,1|2,1|5|2,false
+append unsorted,1|2,1|2|8|5,false
+replace at end,1|2|3,1|2|7,true
+replace middle,1|2|3,1|7|3,false
+empty to empty,,,true
+empty to sorted,,1|3,true
+empty to unsorted,,3|1,false
+remove all,1|3,,true

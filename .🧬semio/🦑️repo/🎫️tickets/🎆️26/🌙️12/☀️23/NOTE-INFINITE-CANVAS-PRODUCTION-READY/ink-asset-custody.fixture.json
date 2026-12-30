@@ -1,0 +1,1748 @@
+{
+  "version": 1,
+  "maxPageBytes": 4,
+  "owners": {
+    "original": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "remounted": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740992",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "foreign": {
+      "controller": "note",
+      "instance": 8,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "revised": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "5",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "empty": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-empty",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "unknown": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-missing",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "local": {
+      "controller": "note",
+      "instance": 0,
+      "document": null,
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "foreignPlugin": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "other-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "foreignWindow": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "other-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "surfaceRemount": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "19",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    },
+    "componentRemount": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-1",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-2",
+      "componentGeneration": "5"
+    },
+    "mimeEmpty": {
+      "controller": "note",
+      "instance": 7,
+      "document": "doc-a",
+      "revision": "4",
+      "generation": "9007199254740993",
+      "assetKey": "asset-no-mime",
+      "plugin": "note-plugin",
+      "window": "note-window",
+      "surfaceGeneration": "18",
+      "sceneKey": "note-canvas",
+      "sceneHost": "host-1",
+      "componentGeneration": "4"
+    }
+  },
+  "assets": {
+    "asset-1": {
+      "mime": "application/octet-stream",
+      "hex": "00017f80ff410a00"
+    },
+    "asset-empty": {
+      "mime": "application/octet-stream",
+      "hex": ""
+    },
+    "asset-no-mime": {
+      "mime": "",
+      "hex": "00"
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-nonempty-terminal",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 3,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "offset": "3",
+          "max": 3,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "3",
+          "hex": "80ff41",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "offset": "6",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "6",
+          "hex": "0a00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "delivered",
+        "committedHex": "00017f80ff410a00",
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 3,
+        "destinationHex": "00017f80ff410a00"
+      }
+    },
+    {
+      "id": "empty-terminal",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "0"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "empty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "delivered",
+        "committedHex": "",
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": ""
+      }
+    },
+    {
+      "id": "u64-remount-not-rounded",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "remounted",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "foreign-instance-page",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "foreign",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "0001",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "foreign-receipt-page",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "2222222222222222222222222222222222222222222222222222222222222222",
+          "offset": "0",
+          "hex": "0001",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "cancel-and-late-page",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "replace-after-prepare",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "offset": "4",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "REPLACE",
+          "owner": "revised"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "wrong-offset",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "1",
+          "hex": "00",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "over-page-bound",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80ff",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "terminal-before-extent",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "0001",
+          "terminal": true
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "cleanup-failure-surfaced",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "0001",
+          "terminal": false
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": false,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "cleanup-failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": true,
+        "peakBytes": 2,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "unknown-key-refused",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "unknown",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "revision-refused",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "revised",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "wrong-extent-refused",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "7"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "cancel-during-open",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "wrong-operation-page",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "12",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "0001",
+          "terminal": false
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "second-inflight-read",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "READ",
+          "offset": "0",
+          "max": 4,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "cleanupOk": true,
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "stale-cancel-cannot-stop-current",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "12",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "delivered",
+        "committedHex": "00017f80ff410a00",
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "00017f80ff410a00"
+      }
+    },
+    {
+      "id": "cancel-between-pages",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "12",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "cancel-after-terminal",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "12",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "cancel-after-prepare",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CANCEL",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "12",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "local-unattached-owner",
+      "authority": "local",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "READ",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00017f80",
+          "terminal": false
+        },
+        {
+          "type": "READ",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "4",
+          "hex": "ff410a00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "local",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "delivered",
+        "committedHex": "00017f80ff410a00",
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 4,
+        "destinationHex": "00017f80ff410a00"
+      }
+    },
+    {
+      "id": "overflow-operation-refused",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "18446744073709551616",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "reject-foreignPlugin",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "foreignPlugin",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "reject-foreignWindow",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "foreignWindow",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "reject-surfaceRemount",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "surfaceRemount",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "reject-componentRemount",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "componentRemount",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        }
+      ],
+      "expect": {
+        "outcome": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "extent-exceeds-admitted-total",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "7"
+        },
+        {
+          "type": "OPENED",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "8"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "original",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 0,
+        "destinationHex": "cafebabe"
+      }
+    },
+    {
+      "id": "save-asset-with-empty-mime",
+      "events": [
+        {
+          "type": "BEGIN",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "maximumBytes": "8"
+        },
+        {
+          "type": "OPENED",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "extent": "1"
+        },
+        {
+          "type": "READ",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "max": 4
+        },
+        {
+          "type": "PAGE",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "offset": "0",
+          "hex": "00",
+          "terminal": true
+        },
+        {
+          "type": "PREPARE",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "COMMIT",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111"
+        },
+        {
+          "type": "CLOSE_ACK",
+          "owner": "mimeEmpty",
+          "operation": "11",
+          "receipt": "1111111111111111111111111111111111111111111111111111111111111111",
+          "cleanupOk": true
+        }
+      ],
+      "expect": {
+        "outcome": "delivered",
+        "committedHex": "00",
+        "sourceClosed": true,
+        "tempRemaining": false,
+        "peakBytes": 1,
+        "destinationHex": "00"
+      }
+    }
+  ],
+  "destinationBeforeHex": "cafebabe",
+  "dataUris": [
+    {
+      "id": "binary",
+      "uri": "data:application/octet-stream;base64,AAF/gP9BCgA=",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "00017f80ff410a00"
+    },
+    {
+      "id": "empty",
+      "uri": "data:application/octet-stream;base64,",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": ""
+    },
+    {
+      "id": "invalid-alphabet",
+      "uri": "data:application/octet-stream;base64,AAF/gP9BCg$=",
+      "mime": "application/octet-stream",
+      "accepted": false,
+      "hex": null
+    },
+    {
+      "id": "noncanonical-trailing-bits",
+      "uri": "data:application/octet-stream;base64,AB==",
+      "mime": "application/octet-stream",
+      "accepted": false,
+      "hex": null
+    },
+    {
+      "id": "wrong-padding",
+      "uri": "data:application/octet-stream;base64,AA=",
+      "mime": "application/octet-stream",
+      "accepted": false,
+      "hex": null
+    },
+    {
+      "id": "declared-mime-differs",
+      "uri": "data:text/plain;base64,AA==",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "00"
+    },
+    {
+      "id": "literal-non-base64",
+      "uri": "data:application/octet-stream,AA==",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "41413d3d"
+    },
+    {
+      "id": "percent-encoded-binary",
+      "uri": "data:application/octet-stream,A%00%FF%41",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "4100ff41"
+    },
+    {
+      "id": "invalid-percent-is-literal",
+      "uri": "data:application/octet-stream,X%GZ",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "5825475a"
+    },
+    {
+      "id": "mixed-case-base64-parameter",
+      "uri": "data:application/octet-stream;charset=utf-8;BASE64,AA==",
+      "mime": "application/octet-stream",
+      "accepted": true,
+      "hex": "00"
+    },
+    {
+      "id": "empty-mime",
+      "uri": "data:;base64,AA==",
+      "mime": "",
+      "accepted": true,
+      "hex": "00"
+    },
+    {
+      "id": "escaped-padding-in-base64",
+      "uri": "data:application/octet-stream;base64,AA%3D%3D",
+      "mime": "application/octet-stream",
+      "accepted": false,
+      "hex": null
+    }
+  ]
+}

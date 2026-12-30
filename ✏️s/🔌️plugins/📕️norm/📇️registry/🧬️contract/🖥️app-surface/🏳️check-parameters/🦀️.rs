@@ -60,7 +60,7 @@ fn value_text(value: NdpValue, unit: &str, locale: Locale) -> String {
 /// 🏳️ Every parameter the check cites in citation order, with the value of the check's own annex.
 pub fn check_parameters(check: &CheckResult, root: &DslValue, locale: Locale) -> Vec<CheckParameter> {
     check
-        .ndps
+        .ndps()
         .iter()
         .map(|id| match ndp(id) {
             Some(entry) => CheckParameter { id: id.clone(), symbol: entry.symbol.to_owned(), clause: entry.clause.to_owned(), value: value_text(entry.value(check.annex), entry.unit, locale), annex: check.annex, verified: entry.status == NdpStatus::Verified, override_row: override_row_for(id, entry.symbol, root) },
@@ -76,27 +76,26 @@ pub fn check_parameter_label(parameter: &CheckParameter, locale: Locale) -> Stri
     format!("{}{clause} [{badge}]", parameter.symbol)
 }
 
-/// 🏳️ The inspector section "Check parameters" of the selected check; `None` when it cites no parameter. A parameter row shows its id, value and annex; with a factor override in the document the row activates `setSelectedCheckId` for the governing check of that override row, which selects the override in the outliner, the properties and the viewport.
-pub fn check_parameters_section(report: &CheckReport, index: usize, root: &DslValue, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Option<BuiltNode>> {
+/// 🏳️ The inspector section "Check parameters" of the selected check, closed and windowed (a governing check cites about a hundred); `None` when it cites no parameter. A parameter row shows its id, value and annex; with a factor override in the document the row activates `setSelectedCheckId` for the governing check of that override row, which selects the override in the outliner, the properties and the viewport.
+pub fn check_parameters_section(report: &CheckReport, index: usize, root: &DslValue, windows: &TreeWindows<'_>, locale: Locale, controller_id: &'static str) -> UiAssemblyResult<Option<BuiltNode>> {
     let Some(check) = report.checks.get(index) else { return Ok(None) };
     let parameters = check_parameters(check, root, locale);
     if parameters.is_empty() {
         return Ok(None);
     }
-    let mut rows = UiFixedList::default();
-    for parameter in &parameters {
+    let label = norm_ui_label(format!("{} ({})", chrome("Check parameters", "Nachweisparameter", locale), parameters.len()))?;
+    let row = |parameter: &CheckParameter| {
         let id = format!("norm-inputs.check-parameters.{}", parameter.id);
         let description = format!("{} · {} {}: {}", parameter.id, chrome("Annex", "Anhang", locale), parameter.annex.label(), parameter.value);
         let target = parameter.override_row.as_deref().and_then(|row| crate::selection_mirror::governing(report, row));
         let label = norm_ui_label(check_parameter_label(parameter, locale))?;
-        let row = match target {
+        match target {
             Some(target) => {
                 let args = action_args_map(vec![("id", ui_value_text(&report.checks[target].id)?)])?;
-                tree_item_with_action(id, label, Some(format!("{description} → {}", parameter.override_row.as_deref().unwrap_or_default())), norm_action(controller_id, "setSelectedCheckId", Some(args))?)?
+                tree_item_with_action(id, label, Some(format!("{description} → {}", parameter.override_row.as_deref().unwrap_or_default())), norm_action(controller_id, "setSelectedCheckId", Some(args))?)
             }
-            None => tree_item_desc(id, label, Some(description))?,
-        };
-        rows.try_push(row).map_err(|_| ui_error("ui.fixed-capacity"))?;
-    }
-    tree_group("norm-inputs.check-parameters".to_owned(), norm_ui_label(format!("{} ({})", chrome("Check parameters", "Nachweisparameter", locale), parameters.len()))?, true, rows).map(Some)
+            None => tree_item_desc(id, label, Some(description)),
+        }
+    };
+    tree_window_section_or_placeholder(windows, "norm-inputs.check-parameters", label, false, &parameters, row, norm_ui_label(chrome("No check parameters", "Keine Nachweisparameter", locale))?).map(Some)
 }

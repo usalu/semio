@@ -1,0 +1,50 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/mutation/change-zone-mechanical-cooling/schema.json",
+  "title": "ChangeZoneMechanicalCooling",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zoneId",
+    "newMechanicalCooling"
+  ],
+  "properties": {
+    "zoneId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Zone",
+          "de": "Zone"
+        },
+        "description": {
+          "en": "The ventilation zone this mutation addresses.",
+          "de": "Die Lüftungszone, die diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newMechanicalCooling": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/snapshot.json#/$defs/MechanicalCooling",
+      "x-semio-ui": {
+        "widget": "select",
+        "role": "value",
+        "label": {
+          "en": "Mechanical cooling of the room",
+          "de": "Maschinelle Kühlung des Raums"
+        },
+        "description": {
+          "en": "Whether the room has mechanical cooling. With the adaptive model it decides which limits apply; while it is not recorded, those verdicts stay open.",
+          "de": "Ob der Raum maschinell gekühlt wird. Beim adaptiven Modell entscheidet die Angabe, welche Grenzwerte gelten; solange sie fehlt, bleiben diese Nachweise offen."
+        },
+        "group": "comfort",
+        "order": 21
+      }
+    }
+  }
+}

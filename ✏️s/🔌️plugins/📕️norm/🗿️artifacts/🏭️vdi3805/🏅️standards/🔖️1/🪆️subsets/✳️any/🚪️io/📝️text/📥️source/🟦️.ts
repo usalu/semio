@@ -1,6 +1,6 @@
 /** 📥️ Bounded physical-line index over an owned copy of a VDI source. */
 export type VdiSourceSpan = Readonly<{ start: number; end: number }>;
-export type VdiSourceRecord = VdiSourceSpan & Readonly<{ contentEnd: number; fieldCount: number }>;
+export type VdiSourceRecord = Readonly<{ start: number; contentEnd: number; end: number; fieldCount: number }>;
 export type VdiSourceIndex = Readonly<{ sourceLength: number; records: readonly VdiSourceRecord[]; header: Readonly<{ sheet: VdiSourceSpan; edition: VdiSourceSpan; supplier: VdiSourceSpan }> }>;
 export type VdiSourceLimits = Readonly<{ maxFileBytes: number; maxRecords: number; maxFieldBytes: number }>;
 export type VdiSourceEnvelope = Readonly<{ index: VdiSourceIndex; read(span: VdiSourceSpan): Uint8Array }>;

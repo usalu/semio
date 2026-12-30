@@ -190,7 +190,7 @@ semio-s-artifact-norm-en1993-mut-joint-row = { workspace = true }
 semio-s-artifact-norm-en1993-mut-joint-row-alpha = { workspace = true }
 semio-s-artifact-norm-en1993-mut-frame-rows = { workspace = true }
 semio-s-artifact-norm-en1993-mut-joint-rows = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 semio-framework-diagnostic = { workspace = true }
 
 [features]

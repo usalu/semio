@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Compare publication admission test",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "live",
+      "offered",
+      "accept"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "minLength": 1
+      },
+      "live": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/source"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "offered": {
+        "type": "object",
+        "required": [
+          "source",
+          "report"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "$ref": "#/$defs/source"
+          },
+          "report": {
+            "type": "object"
+          }
+        }
+      },
+      "accept": {
+        "type": "boolean"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "instance",
+        "document",
+        "revision"
+      ],
+      "properties": {
+        "instance": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "array",
+          "minItems": 32,
+          "maxItems": 32,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          }
+        }
+      }
+    }
+  }
+}

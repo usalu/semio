@@ -4,6 +4,9 @@ import { createToolRegistersV1 } from "../../../🎯️input-ledger/🟦️.ts";
 import { focusedProgramKeyV1 } from "../../../🪟️spawned-program/🟦️.ts";
 import { applySetActiveToolEffect, applySetActiveUtilityEffect, applySpawnedPanelV1, effectProgramV1 } from "../🟦️.ts";
 
+import { noteAppToolChoiceV1 } from "../../../🧰️tool-choice/🟦️.ts";
+import toolAnswerOrder from "./tool-answer-order.json";
+
 const app = { id: "draw", controllerId: "c", tools: [{ id: "shape" }], utilities: [{ id: "pen" }], windowKinds: [{ id: "page", bodyKey: "page", utilities: ["pen"] }] };
 const emitter = { pluginId: "p", instanceId: 7, app, viewState: {} };
 const entry = { id: "space-1", pluginId: "p", appId: "draw", instanceId: 7 };
@@ -28,7 +31,7 @@ describe("view changes of a spawned program", () => {
     expect(writeUtilityRegister.mock.calls).toEqual([["space-1::page", "pen", null]]);
     expect(view.activeUtilityByWindowId).toEqual({ page: "pen" });
     expect(view.activeUtilityId).toBeUndefined();
-    expect(applySetActiveToolEffect({ program, writeToolRegister: writeToolRegister as never, effect: { setActiveTool: { toolId: "shape" } }, nextViewState: view }).activeToolId).toBe("shape");
+    expect(applySetActiveToolEffect({ program, writeToolRegister: writeToolRegister as never, effect: { setActiveTool: { toolId: "shape" } }, nextViewState: view, answeredSeq: null }).viewState.activeToolId).toBe("shape");
     expect(writeToolRegister.mock.calls[0]).toEqual(["shape", null, core.toolRegisters.forApp(focusedProgramKeyV1({ pluginId: "p", appId: "draw", instanceId: 7, spawnedId: "space-1" }))]);
   });
 
@@ -36,7 +39,7 @@ describe("view changes of a spawned program", () => {
     const program = effectProgramV1(host([entry]), emitter as never)!, write = vi.fn();
     const view = {} as never;
     expect(applySetActiveUtilityEffect({ program, writeUtilityRegister: write, activeWindowIdRef: { current: "home" }, effect: { setActiveUtility: { windowId: "page", utilityId: "brush" } }, nextViewState: view, answeredSeq: null })).toBe(view);
-    expect(applySetActiveToolEffect({ program, writeToolRegister: write, effect: { setActiveTool: { toolId: "brush" } }, nextViewState: view })).toBe(view);
+    expect(applySetActiveToolEffect({ program, writeToolRegister: write, effect: { setActiveTool: { toolId: "brush" } }, nextViewState: view, answeredSeq: null })).toEqual({ viewState: view, changed: false });
     expect(write).not.toHaveBeenCalled();
     expect(effectProgramV1(host([]), emitter as never)).toBeUndefined();
   });
@@ -47,3 +50,16 @@ describe("view changes of a spawned program", () => {
     expect(applySpawnedPanelV1(primary, { panelJson: "a" } as never, { panelJson: "b", activeToolId: "shape" } as never)).toEqual({ panelJson: "b", activeToolId: "select" });
   });
 });
+
+for (const row of toolAnswerOrder) {
+  it(row.name, () => {
+    const core = host([entry]);
+    const program = effectProgramV1(core, emitter as never)!;
+    const owner = row.scope === "same" ? program.toolCell : core.toolRegisters.forApp("second-instance");
+    noteAppToolChoiceV1(owner, row.choice);
+    const write = vi.fn(() => ({ kind: "applied" }));
+    const effect = { setActiveTool: { toolId: "shape" } };
+    expect(applySetActiveToolEffect({ program, effect, nextViewState: {} as never, writeToolRegister: write as never, answeredSeq: row.answer }).changed).toBe(row.changed);
+    expect(write).toHaveBeenCalledTimes(Number(row.changed));
+  });
+}

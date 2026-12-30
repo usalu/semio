@@ -1,0 +1,6 @@
+{
+  "sourceId": "A",
+  "sourcePackBytes": 300000,
+  "topology": "independent topology attachment",
+  "topologyByteLimit": 262144
+}

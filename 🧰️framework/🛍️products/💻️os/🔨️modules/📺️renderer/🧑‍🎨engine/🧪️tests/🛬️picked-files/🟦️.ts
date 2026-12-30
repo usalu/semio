@@ -188,3 +188,13 @@ describe("the page's way out to a link", () => {
     }
   });
 });
+
+it("does not return a retained file or start the next when cancellation wins its pending handoff", async () => {
+  const abort = new AbortController(), files = [file("one.bin", "one"), file("two.bin", "two")];
+  const seen: string[] = []; let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const read = readSelectedFilesBoundedV1(files, "dataUrl", 8, { signal: abort.signal, progress: () => {}, reference: { above: 0, keep: async selected => { seen.push(selected.name); await held; return "retained:fixture"; } } });
+  expect(seen).toEqual(["one.bin"]); abort.abort(); release();
+  await expect(read).rejects.toMatchObject({ name: "AbortError" });
+  expect(seen).toEqual(["one.bin"]);
+});

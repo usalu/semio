@@ -1,0 +1,16 @@
+import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+const f=JSON.parse(await readFile(new URL("./outbox-revert-fence.fixture.json",import.meta.url),"utf8"));
+const db=new DatabaseSync(":memory:");
+db.exec("CREATE TABLE epochs(user TEXT, document TEXT, generation INTEGER, PRIMARY KEY(user,document)); CREATE TABLE entries(user TEXT,document TEXT,id TEXT)");
+const add=db.prepare("INSERT INTO epochs VALUES(?,?,0)");
+for(const s of [f.scope,f.other])add.run(s.user,s.document);
+const commit=db.prepare("INSERT INTO entries SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM epochs WHERE user=? AND document=? AND generation=?)");
+const apply=(s,id,generation)=>commit.run(s.user,s.document,id,s.user,s.document,generation).changes;
+assert.equal(apply(f.other,f.otherId,0),1);
+db.exec("BEGIN");db.prepare("DELETE FROM entries WHERE user=? AND document=?").run(f.scope.user,f.scope.document);db.prepare("UPDATE epochs SET generation=generation+1 WHERE user=? AND document=?").run(f.scope.user,f.scope.document);db.exec("COMMIT");
+assert.equal(apply(f.scope,f.id,0),0);
+assert.equal(apply(f.scope,f.newId,1),1);
+assert.equal(JSON.stringify(db.prepare("SELECT id FROM entries ORDER BY rowid").all().map(row=>row.id)),JSON.stringify([f.otherId,f.newId]));
+db.close();console.log("SQLite verified atomic epoch cut, stale refusal and other-scope preservation.");

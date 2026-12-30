@@ -1,0 +1,3877 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -269,7 +269,9 @@
+             if self.phase==5&&self.retirement.is_none(){
+                 let export=self.candidate.take().ok_or_else(||Fault::from("generation3d-document-output-missing"))?;
+                 *consumed=true;
+-                return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(Effect::DownloadMediaExport{filename:export.filename,mime_type:export.mime_type,data:export.data,encoding:export.encoding})));
++                let mut emit=Emit::effect(Effect::DownloadMediaExport{filename:export.filename,mime_type:export.mime_type,data:export.data,encoding:export.encoding});
++                generation3d_declare_ui_touch(&mut emit,"exportDocument",false)?;
++                return Ok(ArtifactCommandWorkStep::Complete(emit));
+             }
+         }
+         Ok(ArtifactCommandWorkStep::Progress{stage,preview:b"{}"})
+@@ -408,7 +410,7 @@
+         self.consumed = true;
+         let doc = ArtifactView::with_operation(input.snapshot, input.history, input.operation.clone());
+         let cfg = ConfigView { snapshot: input.config, window: None };
+-        let emit = match input.command {
++        let mut emit = match input.command {
+             Generation3dCommand::ImportDocumentRequest(payload) => import_document_request::emit(payload, &doc.snapshot.host_snapshot)?,
+             Generation3dCommand::ExportShapesResolve(payload) => export_document::download_shapes(payload)?,
+             Generation3dCommand::CancelExport(_) => export_document::cancel_shapes(),
+@@ -423,6 +425,7 @@
+             }
+             _ => return Err(Fault::from("generation3d-document-io-route-rejected")),
+         };
++        generation3d_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+     
+         })();
+@@ -623,7 +626,8 @@
+         cx.consume_fuel(self.import.spent);
+         match step {
+             ImportStep::Reading { done, total } => Ok(ArtifactCommandWorkStep::Progress { stage: "fileImport", preview: import_progress(done, total) }),
+-            ImportStep::Landed(Noticed { value, .. }) => {
++            ImportStep::Landed(Noticed { mut value, .. }) => {
++                generation3d_declare_ui_touch(&mut value, "importDocument", false)?;
+                 self.consumed = true;
+                 self.import.release();
+                 Ok(ArtifactCommandWorkStep::Complete(value))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
+@@ -11,7 +11,7 @@
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_framework::kernel::UiDirtyScope;
+ use semio_os_flow::{FlowEvalPublication, FlowEvalSession};
+-use semio_plugin::{ArtifactView, ConfigView, Emit, Fault, FRAMEWORK_TOOL_RUN_BODY_KEY};
++use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ pub use semio_s_artifact_procedural_3d_preview_eval::FlowEvalTick;
+ 
+ 
+@@ -26,17 +26,16 @@
+     }
+ }
+ 
+-/// 🐢️ The editor's binding of [`preview_eval::chain_ui_scope`]: the addressed preview body, the
+-/// graph body only while this hop moved the computing chrome, and the two panels that read the
+-/// chain's own progress back (the artifact panel's evaluation status and the framework tool-run
+-/// panel's pill). The catalogue, the inspection panel, the utilities, tools, engagements, measures
+-/// and labels are identical before and after every hop of an evaluation.
+-pub(crate) fn chain_ui_scope(window_kind_id: &str, census_moved: bool) -> UiDirtyScope {
++/// 🐢️ The editor's binding of [`preview_eval::chain_ui_scope`]: the addressed preview, the graph, the artifact outline and the inspector.
++pub fn chain_ui_scope(window_kind_id: &str, moves: preview_eval::PreviewChainMoves) -> UiDirtyScope {
+     preview_eval::chain_ui_scope(
+-        preview_body_key(window_kind_id),
+-        Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN),
+-        &[semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT, FRAMEWORK_TOOL_RUN_BODY_KEY],
+-        census_moved,
++        preview_eval::PreviewChainBodies {
++            preview: preview_body_key(window_kind_id),
++            graph: Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN),
++            outline: Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),
++            inspection: Some(semio_s_artifact_procedural_3d_editor_panels::inspection::GENERATION_3D_PLAY_BODY_INSPECTION),
++        },
++        moves,
+     )
+ }
+ 
+@@ -80,7 +79,8 @@
+         if generation.is_none() {
+             session.begin_window_tick(window_id, effect.grant())?;
+             session.note_window_tick_outcome(window_id, false, effect.grant())?;
+-            return Ok((Some((Emit { ui_scope: chain_ui_scope(window_kind_id, false), ..Default::default() }, FlowEvalPublication::Changed(None))), Default::default()));
++            let publication = if retained_eval.is_none() { FlowEvalPublication::Retained } else { FlowEvalPublication::Changed(None) };
++            return Ok((Some((Emit { ui_scope: UiDirtyScope::None, ..Default::default() }, publication)), Default::default()));
+         }
+         generation
+     } else {
+@@ -104,7 +104,7 @@
+     }
+     let (outcome, progress) = outcome?;
+     Ok((outcome.map(|outcome| (
+-        Emit { extension_invocations: outcome.extension_invocations, ui_scope: chain_ui_scope(window_kind_id, outcome.census_moved), ..Default::default() },
++        Emit { extension_invocations: outcome.extension_invocations, ui_scope: UiDirtyScope::None, ..Default::default() },
+         outcome.publication,
+     )), progress))
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -14,7 +14,6 @@
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ use semio_os_flow::FlowEvalSession;
+-use semio_framework::kernel::UiDirtyScope;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ use semio_framework_value_derive::{FromValue, ToValue};
+ 
+@@ -194,10 +193,8 @@
+         NodeGraphEditRow::Move(record) => Some(record.clone()),
+         _ => None,
+     }).collect();
+-    let sliders_only = !rows.is_empty() && rows.iter().all(|row| matches!(row, NodeGraphEditRow::SetSlider { .. }));
+-    let ui_scope = if sliders_only { slider_gesture_ui_scope() } else { UiDirtyScope::default() };
+     if records.is_empty() {
+-        return Ok(Emit { artifact_mutations: leaves, ui_scope, ..Default::default() });
++        return Ok(Emit { artifact_mutations: leaves, ..Default::default() });
+     }
+     leaves.extend(generation3d_node_drag_leaves(host_snapshot, &records));
+     let gesture = records.first().map_or("nodeGraphEdit", |record| record.gesture_id.as_str());
+@@ -227,28 +224,6 @@
+         .collect()
+ }
+ 
+-/// 🐢️ What ONE slider tick actually invalidates: the graph that draws the knob, the preview that
+-/// re-evaluates, and the two panels that read the moved value back. Everything else — the catalogue,
+-/// the utilities, tools, engagements, measures and labels — is identical before and after, and
+-/// re-rendering it was a whole-shell refresh charged to every frame of a drag.
+-pub fn slider_gesture_ui_scope() -> UiDirtyScope {
+-    UiDirtyScope::Partial {
+-        window_bodies: vec![
+-            semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN.to_string(),
+-            semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_BODY_PREVIEW.to_string(),
+-        ],
+-        panel_bodies: vec![
+-            semio_s_artifact_procedural_3d_editor_panels::inspection::GENERATION_3D_PLAY_BODY_INSPECTION.to_string(),
+-            semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT.to_string(),
+-        ],
+-        utilities: false,
+-        tools: false,
+-        engagements: false,
+-        measures: false,
+-        labels: false,
+-    }
+-}
+-
+ /// 🕹️ The one entry every route takes — `app_commands!`'s generated dispatch and the retained reducer alike: the decoded
+ /// rows name every entity they edit, so no route reads an ambient selection.
+ pub fn handle(payload: &NodeGraphEdit, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+@@ -12,7 +12,6 @@
+ use semio_framework::kernel::HistoryEntry;
+ use semio_plugin::artifact_app_laws::{meta, settle_registered_typed_operation};
+ use semio_plugin::PluginApp;
+-#[cfg(test)] use semio_framework::kernel::UiDirtyScope;
+ #[cfg(test)] use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ #[cfg(test)] use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ #[cfg(test)]
+@@ -26,7 +25,6 @@
+     schema: String,
+     slider: String,
+     presses: Vec<SliderPressRow>,
+-    ui_scope: SliderGestureUiScope,
+ }
+ 
+ #[derive(serde::Deserialize)]
+@@ -39,18 +37,6 @@
+     transactions: usize,
+ }
+ 
+-#[derive(serde::Deserialize)]
+-#[serde(rename_all = "camelCase")]
+-struct SliderGestureUiScope {
+-    window_bodies: Vec<String>,
+-    panel_bodies: Vec<String>,
+-    utilities: bool,
+-    tools: bool,
+-    engagements: bool,
+-    measures: bool,
+-    labels: bool,
+-}
+-
+ fn slider_gesture_table() -> SliderGestureFixture {
+     let table: SliderGestureFixture = serde_json::from_str(SLIDER_GESTURE_FIXTURE_JSON).expect("slider gesture fixture");
+     assert_eq!(table.schema, "s.procedural.generation3d.slider-gesture/v2");
+@@ -140,19 +126,6 @@
+     assert_eq!(german(row), "Schieberegler \"height\" auf 7,25 setzen");
+ }
+ 
+-/// ⚖️ LAW: a live slider tick declares the NARROW refresh scope the table states.
+-#[test]
+-fn a_slider_tick_declares_the_narrow_scope_the_table_states() {
+-    let table = slider_gesture_table();
+-    match slider_gesture_ui_scope() {
+-        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
+-            assert_eq!(window_bodies, table.ui_scope.window_bodies, "a slider tick repaints exactly the stated window bodies");
+-            assert_eq!(panel_bodies, table.ui_scope.panel_bodies, "a slider tick repaints exactly the stated panel bodies");
+-            assert_eq!((utilities, tools, engagements, measures, labels), (table.ui_scope.utilities, table.ui_scope.tools, table.ui_scope.engagements, table.ui_scope.measures, table.ui_scope.labels), "a slider tick touches no rail");
+-        }
+-        other => panic!("a slider tick must declare a partial scope, got {other:?}"),
+-    }
+-}
+ //#endregion 🎚️SliderPress
+ 
+ //#region ✋️NodeDrag
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🦀️.rs
+@@ -35,7 +35,7 @@
+ }
+ 
+ pub fn handle(payload: &PatchFlowWidgets, doc: &ArtifactView<'_, Generation3dSnapshot>, _cfg: &ConfigView<'_, Generation3dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation3dMutation, Generation3dConfigMutation>, Fault> {
+-    Ok(Emit { artifact_mutations: patch_leaves(&doc.snapshot.host_snapshot, payload), ui_scope: semio_s_artifact_procedural_3d_node_graph_edit::slider_gesture_ui_scope(), ..Default::default() })
++    Ok(Emit { artifact_mutations: patch_leaves(&doc.snapshot.host_snapshot, payload), ..Default::default() })
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🩹️patch-flow-widgets/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,9 +16,3 @@
+     assert_eq!(patch_leaves(&host, &patch(&["height"], "value", f64::NAN)), Vec::new(), "a non-finite value is no edit");
+     host.retire_cold();
+ }
+-
+-/// 🐢️ A value patch repaints only what one slider value invalidates, whether it is a scrub tick or a one-shot.
+-#[test]
+-fn a_value_patch_declares_the_narrow_scope() {
+-    assert_ne!(semio_s_artifact_procedural_3d_node_graph_edit::slider_gesture_ui_scope(), semio_framework::kernel::UiDirtyScope::Full, "a slider value must not repaint the whole shell");
+-}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -0,0 +1,127 @@
++//! 🎯️ What every generation3d editor command touches and which bodies show it — the app half of the refresh mechanism
++//! (`semio_plugin::UiTouch`). A command without a row is refused, never refreshed in full. The preview chain's ticks
++//! and answers are narrower still: they name the moved bodies themselves (`preview_eval::PreviewRenderedChain`). See [`super`].
++
++use super::*;
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES};
++
++const EVALUATED: UiTouch = UiTouch::GRAPH.and(UiTouch::PREVIEW);
++const GENERATION: UiTouch = UiTouch::PARAMETERS.and(UiTouch::PREVIEW);
++const DETAIL: UiTouch = UiTouch::VIEW.and(UiTouch::CAMERA);
++
++/// 🧾️ The statements of generation3d's own commands. They are read before the shared flow editing ones, so a row here
++/// replaces a shared statement that is wider or narrower than what generation3d renders: a slider moves no generation
++/// parameter, and no body renders the graph camera or the open cluster the config holds.
++pub const GENERATION3D_UI_TOUCHES: &[UiTouchRow] = &[
++    UiTouchRow::new("setActiveExample", UiTouch::APP),
++    UiTouchRow::new("nodeGraphEdit", EVALUATED),
++    UiTouchRow::new("deleteSelection", EVALUATED.and(UiTouch::SELECTION)),
++    UiTouchRow::new("removeWidget", EVALUATED),
++    UiTouchRow::new("addWidget", EVALUATED),
++    UiTouchRow::new("patchFlowWidgets", EVALUATED),
++    UiTouchRow::new("setWidgetInput", EVALUATED),
++    UiTouchRow::new("translateSelection", EVALUATED),
++    UiTouchRow::new("rotateSelection", EVALUATED),
++    UiTouchRow::new("scaleSelection", EVALUATED),
++    UiTouchRow::new("addGeneration", GENERATION),
++    UiTouchRow::new("removeGeneration", GENERATION),
++    UiTouchRow::new("renameGeneration", UiTouch::PARAMETERS),
++    UiTouchRow::new("updateGenerationValues", GENERATION),
++    UiTouchRow::new("selectGeneration", GENERATION),
++    UiTouchRow::new("nodeGraphViewport", UiTouch::NOTHING),
++    UiTouchRow::new("setClusterView", UiTouch::NOTHING),
++    UiTouchRow::new("setLodMode", DETAIL),
++    UiTouchRow::new("cycleLodMode", DETAIL),
++    UiTouchRow::new("setShowMode", UiTouch::VIEW),
++    UiTouchRow::new("cycleShowMode", UiTouch::VIEW),
++    UiTouchRow::new("toggleSun", UiTouch::VIEW),
++    UiTouchRow::new("setSunAzimuth", UiTouch::VIEW),
++    UiTouchRow::new("setSunElevation", UiTouch::VIEW),
++    UiTouchRow::new("setSunIntensity", UiTouch::VIEW),
++    UiTouchRow::new("setCamera", UiTouch::VIEWPORT),
++    UiTouchRow::new("flowTessellateResolve", UiTouch::PREVIEW),
++    UiTouchRow::new("flowEvalRelease", UiTouch::NOTHING),
++    UiTouchRow::new("flowTessellateCancelResolve", UiTouch::NOTHING),
++    UiTouchRow::new("importDocumentRequest", UiTouch::NOTHING),
++    UiTouchRow::new("importDocument", EVALUATED.and(UiTouch::PARAMETERS).and(UiTouch::SELECTION)),
++    UiTouchRow::new("exportDocument", UiTouch::NOTHING),
++    UiTouchRow::new("exportShapesResolve", UiTouch::NOTHING),
++    UiTouchRow::new("cancelExport", UiTouch::NOTHING),
++    UiTouchRow::new("selectNextNode", UiTouch::SELECTION),
++    UiTouchRow::new("selectPreviousNode", UiTouch::SELECTION),
++    UiTouchRow::new("selectUpstreamNode", UiTouch::SELECTION),
++    UiTouchRow::new("selectDownstreamNode", UiTouch::SELECTION),
++    UiTouchRow::new("activateSelection", UiTouch::SELECTION),
++    UiTouchRow::new("editMeshSelection", EVALUATED.and(UiTouch::SELECTION)),
++    UiTouchRow::new("knifeMeshSelection", EVALUATED.and(UiTouch::SELECTION)),
++];
++
++const PREVIEW_BODY: UiTouch = UiTouch::SELECTION.and(UiTouch::VIEW).and(UiTouch::VIEWPORT).and(UiTouch::PREVIEW);
++const GRAPH_BODY: UiTouch = UiTouch::SELECTION.and(UiTouch::GRAPH).and(UiTouch::CAMERA);
++
++/// 🗺️ Which parts each generation3d editor body shows. `CAMERA` is the graph's own view state (its detail level).
++pub const GENERATION3D_UI_SURFACES: UiSurfaces = UiSurfaces {
++    window_bodies: &[
++        (flow_window::GENERATION_3D_PLAY_BODY_MAIN, GRAPH_BODY),
++        (edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, PREVIEW_BODY),
++        (generations::GENERATION_3D_PLAY_BODY_GENERATIONS, UiTouch::PARAMETERS),
++        (form::GENERATION_3D_PLAY_BODY_GENERATE_FORM, UiTouch::GRAPH.and(UiTouch::PARAMETERS)),
++        (generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW, PREVIEW_BODY.and(UiTouch::PARAMETERS)),
++    ],
++    panel_bodies: &[
++        (artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT, UiTouch::SELECTION.and(UiTouch::GRAPH)),
++        (inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION, GRAPH_BODY),
++        (catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE, UiTouch::NOTHING),
++    ],
++    utilities: UiTouch::NOTHING,
++    tools: UiTouch::NOTHING,
++    engagements: UiTouch::NOTHING,
++    measures: UiTouch::VIEW,
++    labels: UiTouch::NOTHING,
++};
++
++/// 🚪️ The one exit of every generation3d editor command route: its scope is its statement, refused when it has none.
++/// Two emissions say more than their command: a batch that only moves nodes changes places and nothing evaluated, and a
++/// gumball tick that writes nothing changes only what the 3d viewports preview.
++pub fn generation3d_declare_ui_touch<ConfigMutation, DraftMutation>(emit: &mut Emit<Generation3dMutation, ConfigMutation, DraftMutation>, command: &str, changed_outside: bool) -> Result<(), Fault> {
++    let mut touches = semio_plugin::ui_touch_of(&[GENERATION3D_UI_TOUCHES, FLOW_EDITING_UI_TOUCHES], command).ok_or_else(|| Fault::from(format!("generation3d command `{command}` declares no refresh touch")))?;
++    if !emit.artifact_mutations.is_empty() && emit.artifact_mutations.iter().all(|mutation| matches!(mutation, Generation3dMutation::MoveNodes(_))) {
++        touches = UiTouch::GRAPH;
++    }
++    if !emit.writes_state() && matches!(command, "translateSelection" | "rotateSelection" | "scaleSelection") {
++        touches = UiTouch::VIEWPORT;
++    }
++    emit.declare_ui_touch(&GENERATION3D_UI_SURFACES, touches, changed_outside);
++    Ok(())
++}
++
++/// 🕹️ What one interaction verb repaints. The graph domain is painted by the graph and both previews, a geometry
++/// component by the edit preview and its engagement; the graph shows the node owning a hovered component. Hover reaches
++/// no panel, and the selection mode is rendered by no body. A verb on neither domain stays with the framework.
++pub fn generation3d_interaction_scope(verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
++    let graph = domains.contains(&edit_preview::GENERATION_3D_INTERACTION_DOMAIN);
++    let geometry = domains.contains(&semio_s_artifact_procedural_3d_editor_selection::DOMAIN);
++    if !graph && !geometry {
++        return None;
++    }
++    if verb == InteractionVerb::SetSelectionMode {
++        return Some(UiDirtyScope::None);
++    }
++    let (main, preview, generate) = (flow_window::GENERATION_3D_PLAY_BODY_MAIN, edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW);
++    let hover = verb == InteractionVerb::Hover;
++    let windows: &[&str] = if graph {
++        &[main, preview, generate]
++    } else if hover || verb == InteractionVerb::SetGranularity {
++        &[main, preview]
++    } else {
++        &[preview]
++    };
++    let panels: &[&str] = if graph && !hover { &[artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT, inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION] } else { &[] };
++    let owned = |bodies: &[&str]| bodies.iter().map(|body| (*body).to_string()).collect();
++    Some(UiDirtyScope::Partial { window_bodies: owned(windows), panel_bodies: owned(panels), utilities: false, tools: false, engagements: geometry && !hover, measures: false, labels: false })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️laws/🦀️.rs"]
++mod laws;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -0,0 +1,112 @@
++//! ⚖️ Refresh laws of the generation3d editor command catalogue (fixture `🧪️tests/🧫️fixtures/🎯️refresh-scope`):
++//! how many bodies (`ui.render`) and previews (`preview.build`) each command rebuilds.
++
++use super::*;
++use semio_framework_pack_json::Value;
++use semio_plugin::{ui_touch_of, UiRefreshCount};
++use semio_s_artifact_procedural_3d_preview_eval::{PreviewChainMoves, PreviewRenderedChain};
++use std::collections::BTreeSet;
++
++fn fixture() -> Value {
++    semio_framework_pack_json::parse(include_str!("../../../../🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("refresh scope fixture")
++}
++
++fn strings(value: &Value) -> BTreeSet<String> {
++    value.as_array().into_iter().flatten().map(|item| item.as_str().expect("a string").to_string()).collect()
++}
++
++fn assert_scope(scope: &UiDirtyScope, case: &Value) {
++    let expected = &case["scope"];
++    let name = semio_framework_pack_json::to_string(case);
++    match scope {
++        UiDirtyScope::None => assert_eq!(expected["kind"].as_str(), Some("none"), "{name}"),
++        UiDirtyScope::Full => assert_eq!(expected["kind"].as_str(), Some("full"), "{name}"),
++        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
++            assert_eq!(expected["kind"].as_str(), Some("partial"), "{name}");
++            assert_eq!(window_bodies.iter().cloned().collect::<BTreeSet<_>>(), strings(&expected["windows"]), "{name}");
++            assert_eq!(panel_bodies.iter().cloned().collect::<BTreeSet<_>>(), strings(&expected["panels"]), "{name}");
++            let sections: BTreeSet<String> = [("utilities", utilities), ("tools", tools), ("engagements", engagements), ("measures", measures), ("labels", labels)].into_iter().filter(|(_, dirty)| **dirty).map(|(name, _)| name.to_string()).collect();
++            assert_eq!(sections, strings(&expected["sections"]), "{name}");
++        }
++    }
++    let mut count = UiRefreshCount::default();
++    count.record(scope);
++    assert_eq!((count.window_bodies + count.panel_bodies) as u64, case["renders"].as_u64().expect("renders"), "ui.render: {name}");
++    let builds = match scope {
++        UiDirtyScope::Partial { window_bodies, .. } => window_bodies.iter().filter(|body| body.ends_with("preview")).count() as u64,
++        _ => 0,
++    };
++    assert_eq!(builds, case["previewBuilds"].as_u64().expect("previewBuilds"), "preview.build: {name}");
++}
++
++fn moves(case: &Value) -> PreviewChainMoves {
++    let named = strings(&case["moves"]);
++    let moved = |name: &str| named.contains(name);
++    PreviewChainMoves { preview: moved("preview"), chrome: moved("chrome"), status: moved("status"), graph_values: moved("graphValues"), inspection_values: moved("inspectionValues") }
++}
++
++fn emission(kind: &str) -> Emit<Generation3dMutation, Generation3dConfigMutation> {
++    let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation> = Emit::default();
++    match kind {
++        "write" => emit.config_mutations.push(Generation3dConfigMutation::SetShowMode(semio_s_artifact_procedural_3d_editor_config::SetShowMode { value: "wireframe".into() })),
++        "move" => emit.artifact_mutations.push(semio_s_artifact_procedural_3d_mut_widgets::move_nodes::move_nodes(vec!["node".into()], 1.0, 1.0)),
++        _ => {}
++    }
++    emit
++}
++
++/// ⚖️ LAW: every catalogue command states its touch, and an unknown command is refused.
++#[test]
++fn every_command_states_what_it_touches() {
++    let own: Vec<&str> = GENERATION3D_UI_TOUCHES.iter().map(|row| row.command).collect();
++    assert_eq!(own.len(), own.iter().collect::<BTreeSet<_>>().len(), "one own row per command");
++    assert!(own.iter().all(|command| Generation3dCommand::TOOL_JOB_IDS.contains(command)), "no row without a command");
++    let fixture = fixture();
++    for command in Generation3dCommand::TOOL_JOB_IDS {
++        let touches = ui_touch_of(&[GENERATION3D_UI_TOUCHES, FLOW_EDITING_UI_TOUCHES], command).unwrap_or_else(|| panic!("{command} has no row"));
++        assert_eq!(touches.names().into_iter().map(str::to_string).collect::<BTreeSet<_>>(), strings(&fixture["editor"]["commands"][*command]), "{command}");
++    }
++    assert!(generation3d_declare_ui_touch(&mut emission("write"), "undeclared", true).is_err());
++}
++
++/// ⚖️ LAW: the declared scopes and their render and preview build counts are the fixture's.
++#[test]
++fn each_command_rebuilds_exactly_the_stated_bodies() {
++    for case in fixture()["editor"]["cases"].as_array().expect("cases") {
++        let mut emit = emission(case["emission"].as_str().expect("emission"));
++        generation3d_declare_ui_touch(&mut emit, case["command"].as_str().expect("command"), case["changedOutside"].as_bool().expect("changedOutside")).expect("a declared command");
++        assert_scope(&emit.ui_scope, case);
++    }
++}
++
++/// ⚖️ LAW: a tick or answer rebuilds only the bodies it moved.
++#[test]
++fn each_chain_move_rebuilds_exactly_the_stated_bodies() {
++    for case in fixture()["editor"]["chain"].as_array().expect("chain") {
++        let kind = if case["preview"].as_str() == Some(generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW) { generate_preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW } else { edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW };
++        assert_scope(&flow_eval_tick::chain_ui_scope(kind, moves(case)), case);
++    }
++}
++
++/// ⚖️ LAW: a second hop over an unchanged session moves nothing; a published evaluation moves the preview alone.
++#[test]
++fn an_unchanged_session_rebuilds_nothing() {
++    let session = FlowEvalSession::new();
++    let mut rendered = PreviewRenderedChain::default();
++    let first = rendered.hop("window", &session, false);
++    assert!(first.preview && first.chrome && first.status, "nothing was rendered yet: {first:?}");
++    assert_eq!(rendered.hop("window", &session, false), PreviewChainMoves::default());
++    assert!(!rendered.preview_moved("window", &session));
++    assert_eq!(rendered.hop("window", &session, true), PreviewChainMoves { preview: true, ..Default::default() });
++}
++
++/// ⚖️ LAW: hover reaches the graph and the previews only, and no verb rebuilds anything for the selection mode.
++#[test]
++fn hover_rebuilds_no_panel() {
++    let domains = [edit_preview::GENERATION_3D_INTERACTION_DOMAIN];
++    let mut count = UiRefreshCount::default();
++    count.record(&generation3d_interaction_scope(InteractionVerb::Hover, &domains).expect("a declared domain"));
++    assert_eq!((count.window_bodies, count.panel_bodies, count.full), (3, 0, 0));
++    assert_eq!(generation3d_interaction_scope(InteractionVerb::SetSelectionMode, &domains), Some(UiDirtyScope::None));
++    assert_eq!(generation3d_interaction_scope(InteractionVerb::Hover, &["mesh"]), None);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -0,0 +1,49 @@
++/** 🔮️ `ajv` holds the generation3d refresh-scope fixture to its schema; its cases are re-derived here from the statements and surfaces, and its commands are the editor's and viewer's rows. */
++import { describe, expect, test } from "bun:test";
++import { readFileSync } from "node:fs";
++import Ajv2020 from "ajv/dist/2020.js";
++import fixture from "../../../../🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json";
++import schema from "../../../../🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.schema.json";
++
++const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
++const rows = (source: string) => [...source.matchAll(/^\s+"(\w+)" as "[\w-]+" => /gm)].map((match) => match[1]!).sort();
++const previews = ["procedural.play.preview", "procedural.play.generate-preview", "procedural.view.preview"];
++const gumball = ["translateSelection", "rotateSelection", "scaleSelection"];
++type Surfaces = { windows: Record<string, string[]>; panels: Record<string, string[]>; sections: Record<string, string[]> };
++type Scope = { kind: string; windows?: string[]; panels?: string[] };
++
++const scopeOf = (surfaces: Surfaces, touched: string[]) => {
++  if (touched.includes("app")) return { kind: "full" };
++  const hit = (shows: Record<string, string[]>) => Object.keys(shows).filter((body) => shows[body]!.some((part) => touched.includes(part)));
++  const [windows, panels, sections] = [hit(surfaces.windows), hit(surfaces.panels), hit(surfaces.sections)];
++  return windows.length + panels.length + sections.length === 0 ? { kind: "none" } : { kind: "partial", windows, panels, sections };
++};
++
++const counts = (scope: Scope) => ({ renders: (scope.windows?.length ?? 0) + (scope.panels?.length ?? 0), previewBuilds: (scope.windows ?? []).filter((body) => previews.includes(body)).length });
++
++describe("generation3d refresh scope", () => {
++  test("the fixture matches its schema", () => {
++    const validate = new Ajv2020().compile(schema);
++    expect(validate(fixture)).toBe(true);
++  });
++
++  test("every command row states a touch", () => {
++    expect(rows(read("../../../🎮️dispatch/🦀️.rs"))).toEqual(Object.keys(fixture.editor.commands).sort());
++    expect(rows(read("../../../../👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs"))).toEqual(Object.keys(fixture.viewer.commands).sort());
++  });
++
++  test("the cases and their render counts follow from the statements and surfaces", () => {
++    for (const role of [fixture.editor, fixture.viewer]) {
++      const commands = role.commands as Record<string, string[]>;
++      for (const { command, emission, changedOutside, scope, renders, previewBuilds } of role.cases) {
++        const stated = emission === "move" ? ["graph"] : emission === "none" && gumball.includes(command) ? ["viewport"] : commands[command]!;
++        expect(scope as Scope).toEqual(scopeOf(role.surfaces as Surfaces, emission === "none" && !changedOutside ? [] : stated));
++        expect({ renders, previewBuilds }).toEqual(counts(scope as Scope));
++      }
++      for (const { moves, scope, renders, previewBuilds } of role.chain) {
++        expect({ renders, previewBuilds }).toEqual(counts(scope as Scope));
++        expect((scope as Scope).kind === "none").toBe(moves.length === 0 || (role === fixture.viewer && !moves.includes("preview")));
++      }
++    }
++  });
++});
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔺️retained-reduce-gumball-and-bounded-job-factory/🦀️.rs
+@@ -185,6 +185,7 @@
+                         let doc=ArtifactView::with_operation(input.snapshot,input.history,input.operation.clone());
+                         let mut emit=add_widget::create_connected(payload,&doc,&source)?;
+                         owner.owe_attached_previews_for_mutations(&windows,&unserved,&mut emit,input.operation.retained)?;
++                        generation3d_declare_ui_touch(&mut emit,"addWidget",false)?;
+                         Ok(ArtifactCommandWorkStep::Complete(emit))
+                     },
+                 }
+@@ -212,6 +213,7 @@
+             } else {
+                 owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
+             }
++            generation3d_declare_ui_touch(&mut emit, input.command.command_id(), owner.gumball.revision() != gestures)?;
+             Ok(emit)
+         })?;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+@@ -289,6 +291,7 @@
+                 owner.owe_attached_previews_for_mutations(&windows, &unserved, &mut emit, input.operation.retained)?;
+                 Ok(())
+             })?;
++            generation3d_declare_ui_touch(&mut emit, "nodeGraphEdit", false)?;
+             Ok(ArtifactCommandWorkStep::Complete(emit))
+         })();
+         self.paste = None;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
+@@ -45,12 +45,14 @@
+                 if !emit.artifact_mutations.is_empty() {
+                     self.owe_attached_previews(input.context.and_then(|context| context.view_state.as_deref()), &unserved, &mut emit, input.operation.retained)?;
+                 }
++                generation3d_declare_ui_touch(&mut emit, "setActiveExample", false)?;
+                 self.emit = Some(emit);
+                 return self.complete();
+             }
+             let result = generation_command_result_for(input.command, input.snapshot, input.config).ok_or_else(|| Fault::from("generation3d-preview-command-unowned"))?;
+             let mut emit = result.emit;
+             self.owe_attached_previews(input.context.and_then(|context| context.view_state.as_deref()), &unserved, &mut emit, input.operation.retained)?;
++            generation3d_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+             self.emit = Some(emit);
+             return self.complete();
+         }
+@@ -149,6 +151,7 @@
+     pub(super) evaluation:preview_eval::PreviewEvalReceive,
+     tick: preview_eval::MountedPreviewTick,
+     continuing: bool,
++    quiet: bool,
+     proof_captured: bool,
+     proof_token: Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>,
+     pub(super) complete: bool,
+@@ -156,7 +159,7 @@
+ }
+ 
+ impl Generation3dFlowEvalWindowWork {
+-    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, proof_captured: false, proof_token: None, complete: false, closing: false } }
++    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, quiet: false, proof_captured: false, proof_token: None, complete: false, closing: false } }
+ 
+     fn close_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+         if self.proof_token.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>>(), depth: 1, ..Default::default() }); }
+@@ -211,7 +214,7 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation3dCommand,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        if let Generation3dCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN)],[Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY)]);return self.evaluation.receive(payload,cx)}Ok(true)
++        if let Generation3dCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.evaluation.receive(payload,cx)}Ok(true)
+     }
+ 
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+@@ -234,18 +237,19 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if let (false,Generation3dCommand::FlowTessellateResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.tessellate.is_folded(){if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)}))??;}
++            if self.tessellate.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving preview geometry","de":"Vorschaugeometrie wird empfangen"}"#})
+         }
+         if let (false,Generation3dCommand::FlowEvalResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.evaluation.is_folded(){if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)}))??;}
++            if self.evaluation.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+         if self.continuing && self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner, _>(|owner| owner.eval_session.as_ref().is_some_and(|session| session.preview_cancelled() || session.evaluation_halted()))?.unwrap_or(false) {
+             self.complete = true;
+-            let (_, window_kind_id) = generation3d_flow_eval_window_address(input.command).ok_or_else(|| Fault::from("generation3d-flow-eval-window-command-mismatch"))?;
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: flow_eval_tick::chain_ui_scope(window_kind_id, false), ..Default::default() }));
++            let (window_id, window_kind_id) = generation3d_flow_eval_window_address(input.command).ok_or_else(|| Fault::from("generation3d-flow-eval-window-command-mismatch"))?;
++            let moves = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window_id, false))?;
++            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: flow_eval_tick::chain_ui_scope(window_kind_id, moves), ..Default::default() }));
+         }
+         if !self.proof_captured && generation3d_flow_eval_window_address(input.command).is_some_and(|(_, kind)| kind == edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW) {
+             use preview_eval::PreviewEvalRunOwner as _;
+@@ -305,7 +309,7 @@
+             }
+             self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+                 let overlay = generation3d_provisional_snapshot(input.snapshot, context.provisional(), &owner.gumball);
+-                let evaluated = {
++                let mut evaluated = {
+                     let doc = ArtifactView::with_operation(overlay.as_ref().unwrap_or(input.snapshot), input.history, input.operation.clone());
+                     owner.with_session_waking_when(|session| flow_eval_tick::evaluate(window.window_id(), window.window_kind_id(), &doc, &cfg, session, retained_eval, turn_started_us, effect, Some(&mut self.tick)), |step| !matches!(step, Ok((None, _))))
+                 };
+@@ -316,6 +320,10 @@
+                 if let (Ok(Ok((Some((emit, _)), _))), Some((_, link))) = (&evaluated, owner.preview_eval_parts()) {
+                     link.note_evaluation_invocations(&emit.extension_invocations);
+                 }
++                if let Ok(Ok((Some((emit, publication)), _))) = &mut evaluated {
++                    let moves = owner.preview_hop_moves(window.window_id(), matches!(publication, semio_os_flow::FlowEvalPublication::Changed(_)))?;
++                    emit.ui_scope = flow_eval_tick::chain_ui_scope(window.window_kind_id(), moves);
++                }
+                 evaluated
+             })
+         })?;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🤝️bounded-proofs-and-contributions-route/🦀️.rs
+@@ -149,11 +149,13 @@
+         register_contributions_once(&mut self.registered, payload)?;
+         let mut emit = Emit::default();
+         let grant = cx.retained_grant();
++        let mut moved = false;
+         let invalidated = self.instance_owner.with_original_mut::<Generation3dInstanceOperationOwner, _>(|owner| {
+             let Some((result, performed)) = owner.with_session(|session| cx.with_original_effect(grant, |_, effect| set_contributions::invalidate(session, effect)))?? else { return Ok(false) };
+             cx.consume_work(performed);
+             let Some((changed, progress)) = result? else { return Ok(false) };
+             cx.consume_retained(progress)?;
++            moved = changed;
+             if changed {
+                 let unserved = flow_eval_tick::unserved_kinds(&input.snapshot.host_snapshot);
+                 owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained)?;
+@@ -161,6 +163,7 @@
+             Ok(true)
+         })?;
+         if invalidated != Some(true) { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }); }
++        generation3d_declare_ui_touch(&mut emit, "setContributions", moved)?;
+         self.consumed = true;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -166,6 +166,10 @@
+ mod bounded_proofs_and_contributions_route;
+ pub use bounded_proofs_and_contributions_route::*;
+ 
++#[path = "🎯️refresh-scope/🦀️.rs"]
++mod refresh_scope;
++pub use refresh_scope::*;
++
+ #[path = "🪟️artifact-editor-impl/🦀️.rs"]
+ mod artifact_editor_impl;
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🟦️.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🟦️.ts
+@@ -10,7 +10,7 @@
+   type UiDirtyScope
+ } from "@semio-tech/framework/kernel";
+ 
+-type InteractionScopeRow = { readonly verb: string; readonly windowBodies: readonly string[]; readonly panelBodies: readonly string[]; readonly measures: boolean };
++type InteractionScopeRow = { readonly verb: string; readonly windowBodies: readonly string[]; readonly panelBodies: readonly string[]; readonly engagements: boolean };
+ type InteractionScopeRole = {
+   readonly id: string;
+   readonly declaredWindowBodies: readonly string[];
+@@ -19,27 +19,20 @@
+   readonly publishesSelection: readonly string[];
+   readonly quiet: readonly string[];
+   readonly verbs: readonly InteractionScopeRow[];
++  readonly components: readonly InteractionScopeRow[];
+ };
+-type InteractionScopeFixture = { readonly format: string; readonly version: number; readonly domain: string; readonly undeclaredDomain: string; readonly roles: readonly InteractionScopeRole[] };
++type InteractionScopeFixture = { readonly format: string; readonly version: number; readonly domain: string; readonly undeclaredDomain: string; readonly componentDomain: string; readonly roles: readonly InteractionScopeRole[] };
+ 
+ const SELECTION_VERBS = ["interactionSelect", "clearSelection", "selectAll"];
+ const RESERVED_VERBS = ["interactionSelect", "interactionHover", "clearSelection", "selectAll", "setSelectionMode", "setInteractionGranularity"];
+ 
+-/** 🕹️ Independent re-derivation of the Rust `interaction_declared_refresh_scope`, written from the
+- * fixture's own vocabulary rather than from the implementation under test: the windows that declare
+- * the touched domain, every declared panel body for the verbs that MOVE a selection, and the Select
+- * chrome for every verb but the pointer-transient hover. */
+-function deriveScope(role: InteractionScopeRole, verb: string, graphWindowBodies: readonly string[]): UiDirtyScope {
+-  return {
+-    kind: "partial",
+-    windowBodies: [...graphWindowBodies],
+-    panelBodies: SELECTION_VERBS.includes(verb) ? [...role.declaredPanelBodies] : [],
+-    utilities: false,
+-    tools: false,
+-    engagements: false,
+-    measures: verb !== "interactionHover",
+-    labels: false,
+-  };
++/** 🕹️ Independent re-derivation of the declared graph-domain scope from the fixture's publication lists: the windows that
++ * paint a hover for hover, every body that paints a selection for the other verbs, nothing for the selection mode. */
++function deriveScope(role: InteractionScopeRole, verb: string): UiDirtyScope {
++  if (verb === "setSelectionMode") return { kind: "none" };
++  const owed = verb === "interactionHover" ? role.publishesHover : role.publishesSelection;
++  const windowBodies = role.declaredWindowBodies.filter((body) => owed.includes(body));
++  return { kind: "partial", windowBodies, panelBodies: role.declaredPanelBodies.filter((body) => owed.includes(body)), utilities: false, tools: false, engagements: false, measures: false, labels: false };
+ }
+ 
+ /** 🐢️ What ONE batched `refresh-ui` pass would fetch for this scope — the same four predicates
+@@ -64,7 +57,7 @@
+   const here = fileURLToPath(new URL(".", import.meta.url));
+   const fixture = JSON.parse(readFileSync(`${here}/../../../🧪️tests/🧫️fixtures/🕹️interaction-scope.json`, "utf8")) as InteractionScopeFixture;
+   assert.equal(fixture.format, "semio.generation3d.interaction-scope");
+-  assert.equal(fixture.version, 1);
++  assert.equal(fixture.version, 2);
+   assert.deepEqual(
+     fixture.roles.map((role) => role.id),
+     ["editor", "viewer"],
+@@ -72,25 +65,21 @@
+ 
+   for (const role of fixture.roles) {
+     assert.deepEqual([...role.verbs.map((row) => row.verb)].sort(), [...RESERVED_VERBS].sort(), `role ${role.id} must score every reserved verb`);
+-    const graphWindowBodies = role.verbs.find((row) => row.verb === "interactionHover")!.windowBodies;
+-    assert.ok(
+-      graphWindowBodies.every((body) => role.declaredWindowBodies.includes(body)),
+-      `role ${role.id} hover names a window this app does not declare`,
+-    );
+-
+     for (const row of role.verbs) {
+-      assert.deepEqual(deriveScope(role, row.verb, graphWindowBodies), { kind: "partial", windowBodies: row.windowBodies, panelBodies: row.panelBodies, utilities: false, tools: false, engagements: false, measures: row.measures, labels: false }, `role ${role.id} verb ${row.verb} derivation`);
++      const derived = deriveScope(role, row.verb);
++      const expected: UiDirtyScope = row.verb === "setSelectionMode" ? { kind: "none" } : { kind: "partial", windowBodies: row.windowBodies, panelBodies: row.panelBodies, utilities: false, tools: false, engagements: row.engagements, measures: false, labels: false };
++      assert.deepEqual(derived, expected, `role ${role.id} verb ${row.verb} derivation`);
+ 
+-      const pass = refreshPass({ kind: "partial", windowBodies: row.windowBodies, panelBodies: row.panelBodies, measures: row.measures }, role);
++      const pass = refreshPass(expected, role);
+       assert.deepEqual(pass.windows, row.windowBodies, `role ${role.id} verb ${row.verb} fetched windows`);
+       assert.deepEqual(pass.panels, row.panelBodies, `role ${role.id} verb ${row.verb} fetched panels`);
+-      assert.deepEqual(pass.sections, row.measures ? ["measures"] : [], `role ${role.id} verb ${row.verb} fetched sections`);
++      assert.deepEqual(pass.sections, [], `role ${role.id} verb ${row.verb} fetched sections`);
+       assert.equal(pass.catalogue, false, `role ${role.id} verb ${row.verb} must never re-fetch the app-static catalogue`);
+-
+-      const owed = row.verb === "interactionHover" || !SELECTION_VERBS.includes(row.verb) ? role.publishesHover : role.publishesSelection;
+-      for (const body of owed) assert.ok(pass.windows.includes(body) || pass.panels.includes(body), `role ${role.id} verb ${row.verb} dropped ${body}, which publishes its lane`);
+       if (row.verb === "interactionHover") for (const body of role.quiet) assert.ok(!pass.windows.includes(body) && !pass.panels.includes(body), `role ${role.id} hover must not reach ${body}`);
+     }
++    for (const row of role.components) {
++      assert.ok(row.panelBodies.length === 0 && row.windowBodies.every((body) => role.declaredWindowBodies.includes(body)), `role ${role.id} component verb ${row.verb} names windows this app declares and no panel`);
++    }
+ 
+     /** 🌀️ The counter-model: the answer this replaces asked for every body of every section, plus the
+      * app-static catalogue, on every pointer move. */
+@@ -100,7 +89,7 @@
+     assert.deepEqual(full.sections, ["utilities", "tools", "engagements", "measures", "labels"]);
+     assert.equal(full.catalogue, true);
+ 
+-    const hover = refreshPass({ kind: "partial", windowBodies: graphWindowBodies, panelBodies: [], measures: false }, role);
++    const hover = refreshPass(deriveScope(role, "interactionHover"), role);
+     assert.ok(hover.windows.length + hover.panels.length + hover.sections.length < full.windows.length + full.panels.length + full.sections.length, `role ${role.id} hover must cost strictly less than the full pass it replaces`);
+     console.log(`[SCOPE] ${role.id} hover ${hover.windows.length + hover.panels.length + hover.sections.length} sections vs full ${full.windows.length + full.panels.length + full.sections.length} + catalogue`);
+   }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️instance/🧿️commands-and-instance-operation-owner/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️instance/🧿️commands-and-instance-operation-owner/🦀️.rs
+@@ -34,6 +34,8 @@
+     pub operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner,
+     pub eval_session: Option<FlowEvalSession>,
+     pub preview_hover: semio_s_artifact_procedural_3d_preview_eval::PreviewHoverPublications,
++    /// 🧾️ What the bodies were last asked to render of the session, so a chain route refreshes only what moved.
++    pub rendered: semio_s_artifact_procedural_3d_preview_eval::PreviewRenderedChain,
+     /// ⏯️ The `previewEval` run's surface-owned half: attached preview roster and the live job's port.
+     run_link: semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink,
+     /// 🛠️ Every window's open gumball gesture — ephemeral local tool state, never history; the previews fold it in.
+@@ -48,7 +50,7 @@
+ impl Generation3dInstanceOperationOwner {
+     pub fn new() -> Self {
+         let(registry,generation)=semio_os_flow::registry::bootstrap_flow_operator_registry_source();
+-        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), run_link: semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink::default(), gumball: semio_s_artifact_procedural_3d_transforms::GumballGestures::default(), geometry: Default::default(), export_proof: Default::default(), closing: false }
++        Self { operator_catalogue:semio_os_flow::registry::FlowOperatorCatalogueOwner::new(registry,generation),eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), rendered: Default::default(), run_link: semio_s_artifact_procedural_3d_preview_eval::PreviewEvalRunLink::default(), gumball: semio_s_artifact_procedural_3d_transforms::GumballGestures::default(), geometry: Default::default(), export_proof: Default::default(), closing: false }
+     }
+ 
+     /// 📐️ The geometry host a run of the contextual `s.procedural.generation3d.inference` geometry service executes against.
+@@ -84,6 +86,20 @@
+         result
+     }
+ 
++    /// 🖼️ Whether a folded answer moved the status pill of `window`.
++    pub fn preview_answer_moved(&mut self, window: &str) -> Result<bool, Fault> {
++        let Self { eval_session, rendered, closing, .. } = self;
++        let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-eval-session-closing"))?;
++        Ok(rendered.preview_moved(window, session))
++    }
++
++    /// 🪜️ What one hop of `window` moved on the bodies.
++    pub fn preview_hop_moves(&mut self, window: &str, published: bool) -> Result<semio_s_artifact_procedural_3d_preview_eval::PreviewChainMoves, Fault> {
++        let Self { eval_session, rendered, closing, .. } = self;
++        let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-eval-session-closing"))?;
++        Ok(rendered.hop(window, session, published))
++    }
++
+     /// 🩹️ Owes the attached previews exactly what this gesture's own emit says it owes them — a
+     /// landed artifact mutation moved the document the evaluation reads, nothing else did — and puts
+     /// the run start the debt needs on that same emit when no run is live to be woken instead.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+@@ -339,7 +339,7 @@
+             if let Some(ids) = generation3d_component_targets(command, view_state, interaction.active_granularity(semio_s_artifact_procedural_3d_editor_selection::DOMAIN), component_ids).filter(|ids| !ids.is_empty()) {
+                 semio_s_artifact_procedural_3d_editor_selection::validate_cached_components(&doc.snapshot.host_snapshot, session, ids, doc.operation().ok().map(|operation| &operation.canonical_base_revision), doc.retained_grant()?).map_err(Fault::from)?;
+             }
+-            match command {
++            let mut emit = match command {
+             Generation3dCommand::EditMeshSelection(payload) => semio_s_artifact_procedural_3d_editor_commands::edit_mesh_selection::apply_selected("editMeshSelection", payload, doc, &interaction.selection(semio_s_artifact_procedural_3d_editor_selection::DOMAIN).ids),
+             Generation3dCommand::KnifeMeshSelection(payload) => semio_s_artifact_procedural_3d_editor_commands::knife_mesh_selection::apply_selected(payload, doc, &interaction.selection(semio_s_artifact_procedural_3d_editor_selection::DOMAIN).ids),
+             Generation3dCommand::DeleteSelection(_) if semio_s_artifact_procedural_3d_mode_edit::windows::preview::edits_components(view_state, interaction.active_granularity(semio_s_artifact_procedural_3d_editor_selection::DOMAIN)) => semio_s_artifact_procedural_3d_editor_commands::edit_mesh_selection::delete_selected(doc, &interaction.selection(semio_s_artifact_procedural_3d_editor_selection::DOMAIN).ids),
+@@ -356,10 +356,16 @@
+             Generation3dCommand::SelectDownstreamNode(_payload) => Ok(select_downstream_node::apply_selected(doc, &interaction.selection("graph").granularity, &interaction.selection("graph").ids)),
+             Generation3dCommand::ActivateSelection(_payload) => Ok(activate_selection::apply_ports(doc, &generation3d_port_ids_by_node(&doc.snapshot.host_snapshot), &interaction.selection("graph").granularity, &interaction.selection("graph").ids)),
+             _ => command.dispatch(doc, cfg, session),
+-            }
++            }?;
++            generation3d_declare_ui_touch(&mut emit, command.command_id(), matches!(command, Generation3dCommand::SetContributions(_)))?;
++            Ok(emit)
+         })
+     }
+ 
++    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
++        generation3d_interaction_scope(verb, domains)
++    }
++
+     fn clipboard_media_type() -> Option<MediaType> {
+         Some(MediaType { class: MediaClass::ThreeD, form: MediaForm::Flow })
+     }
+@@ -394,9 +400,10 @@
+             Pasted::Now(authored) => {
+                 let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation> = Emit { artifact_mutations: authored.leaves, ..Default::default() };
+                 emit.effects.extend(semio_s_procedural_core_graph_authoring::notice_message(&authored.notices).map(|message| Effect::Notify { message }));
++                generation3d_declare_ui_touch(&mut emit, "nodeGraphEdit", false).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+                 Ok(emit)
+             }
+-            Pasted::Stepped { pages, path, at } => Ok(Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() }),
++            Pasted::Stepped { pages, path, at } => Ok(Emit { ui_scope: semio_framework::kernel::UiDirtyScope::None, effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() }),
+         }
+     }
+ 
+@@ -483,6 +490,18 @@
+                 if let (Ok(Ok(_)), Some(groups)) = (&rendered, hover_groups) {
+                     owner.preview_hover.publish(window_id, groups);
+                 }
++                let Generation3dInstanceOperationOwner { eval_session, rendered: record, .. } = &mut *owner;
++                if let (Some(session), Ok(Ok(_))) = (eval_session.as_ref(), &rendered) {
++                    match body_key {
++                        edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW | generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW => {
++                            record.preview_moved(window_id, session);
++                        }
++                        flow_window::GENERATION_3D_PLAY_BODY_MAIN => record.rendered_graph(session),
++                        artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT => record.rendered_outline(session),
++                        inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION => record.rendered_inspection(session),
++                        _ => {}
++                    }
++                }
+                 if let Some((document, _)) = gesture {
+                     document.retire_cold();
+                 }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
+@@ -18,13 +18,14 @@
+     evaluation:preview_eval::PreviewEvalReceive,
+     tick: preview_eval::MountedPreviewTick,
+     continuing: bool,
++    quiet: bool,
+     pub(super) complete: bool,
+     pub(super) closing: bool,
+ }
+ 
+ impl Generation3dViewFlowEvalWindowWork {
+     pub(super) fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, complete: false, closing: false }
++        Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, quiet: false, complete: false, closing: false }
+     }
+ 
+     fn close_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+@@ -38,11 +39,9 @@
+     }
+ }
+ 
+-/// 🐢️ The viewer's binding of [`preview_eval::chain_ui_scope`] — one preview body, no graph body
+-/// (a read-only surface paints no node-graph computing chrome) and the framework tool-run panel that
+-/// carries the abort affordance.
+-fn generation3d_view_chain_ui_scope(census_moved: bool) -> semio_framework::kernel::UiDirtyScope {
+-    preview_eval::chain_ui_scope(preview::BODY_KEY, None, &[semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY], census_moved)
++/// 🐢️ The viewer's binding of [`preview_eval::chain_ui_scope`] — one preview body and the run panel.
++pub(super) fn generation3d_view_chain_ui_scope(moves: preview_eval::PreviewChainMoves) -> semio_framework::kernel::UiDirtyScope {
++    preview_eval::chain_ui_scope(preview_eval::PreviewChainBodies { preview: preview::BODY_KEY, graph: None, outline: None, inspection: None }, moves)
+ }
+ 
+ /// 🪟️ The preview window one chain route addresses, or `None` for a route that addresses none.
+@@ -98,12 +97,12 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, ViewerApp<Generation3dViewer>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ViewerApp<Generation3dViewer>>, semio_framework_job::OriginalTurnFailure> {
+         if let (false,Generation3dViewCommand::FlowTessellateResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.tessellate.is_folded(){if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)}))??;}
++            if self.tessellate.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving preview geometry","de":"Vorschaugeometrie wird empfangen"}"#})
+         }
+         if let (false,Generation3dViewCommand::FlowEvalResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.evaluation.is_folded(){if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)}))??;}
++            if self.evaluation.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+         let pending = || ArtifactCommandWorkStep::Pending{stage:"previewEvaluate",preview:br#"{"en":"Evaluating preview","de":"Vorschau wird ausgewertet"}"#};
+@@ -120,7 +119,8 @@
+         }
+         if self.continuing && self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.eval_session.as_ref().is_some_and(|session| session.preview_cancelled() || session.evaluation_halted()))?.unwrap_or(false) {
+             self.complete = true;
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: generation3d_view_chain_ui_scope(false), ..Default::default() }));
++            let moves = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window.window_id(), false))?;
++            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: generation3d_view_chain_ui_scope(moves), ..Default::default() }));
+         }
+         let retained_eval = window.get::<preview::transient::Generation3dViewPreviewWindowTransientOwner>().map(|state| state.preview_eval_text.as_deref()).ok_or_else(|| Fault::from("generation3d-view-flow-eval-window-owner-required"))?;
+         let tolerance = input.config.tolerance();
+@@ -151,8 +151,10 @@
+             semio_os_flow::FlowEvalPublication::Retained => Vec::new(),
+             semio_os_flow::FlowEvalPublication::Changed(eval_text) => vec![preview::transient::addressed(window, eval_text)?],
+         };
++        let published = !window_transient.is_empty();
++        let moves = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window.window_id(), published))?;
+         Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+-            emit: Emit { extension_invocations: outcome.extension_invocations, ui_scope: generation3d_view_chain_ui_scope(outcome.census_moved), ..Default::default() },
++            emit: Emit { extension_invocations: outcome.extension_invocations, ui_scope: generation3d_view_chain_ui_scope(moves), ..Default::default() },
+             ephemeral: EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient },
+         })
+     }
+@@ -216,7 +218,9 @@
+                 _ => Err(Fault::from("generation3d-view-flow-resolve-route-rejected")),
+             })?
+         })?;
+-        Ok(ArtifactCommandWorkStep::Complete(Emit { extension_invocations, ..Default::default() }))
++        let mut emit = Emit { extension_invocations, ..Default::default() };
++        generation3d_view_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
++        Ok(ArtifactCommandWorkStep::Complete(emit))
+     
+         })();
+         original.map_err(semio_framework_job::OriginalTurnFailure::from)
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎨️contributions-and-example-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎨️contributions-and-example-routes/🦀️.rs
+@@ -72,11 +72,13 @@
+         register_contributions_once(&mut self.registered, payload)?;
+         let mut emit = Emit::default();
+         let grant = cx.retained_grant();
++        let mut moved = false;
+         let invalidated = self.instance_owner.with_original_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| {
+             let Some((result, performed)) = owner.with_session(|session| cx.with_original_effect(grant, |_, effect| set_contributions::invalidate(session, effect)))?? else { return Ok(false) };
+             cx.consume_work(performed);
+             let Some((changed, progress)) = result? else { return Ok(false) };
+             cx.consume_retained(progress)?;
++            moved = changed;
+             if changed {
+                 let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
+                 let unserved = preview_eval::unserved_kinds(&viewed.snapshot().host_snapshot);
+@@ -86,6 +88,7 @@
+             Ok(true)
+         })?;
+         if invalidated != Some(true) { return Ok(ArtifactCommandWorkStep::Pending { stage: "contributions-invalidation", preview: b"" }); }
++        generation3d_view_declare_ui_touch(&mut emit, "setContributions", moved)?;
+         self.consumed = true;
+         Ok(ArtifactCommandWorkStep::Complete(emit))
+     }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🦀️.rs
+@@ -0,0 +1,67 @@
++//! 🎯️ What every generation3d viewer command touches and which bodies show it — the viewer half of the refresh
++//! mechanism (`semio_plugin::UiTouch`). The preview chain's ticks and answers name the moved preview themselves. See [`super`].
++
++use super::*;
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES};
++
++/// 🧾️ The statements of the viewer's commands, read before the shared flow editing ones.
++pub const GENERATION3D_VIEW_UI_TOUCHES: &[UiTouchRow] = &[
++    UiTouchRow::new("setShowMode", UiTouch::VIEW),
++    UiTouchRow::new("setLodMode", UiTouch::VIEW),
++    UiTouchRow::new("setCamera", UiTouch::VIEWPORT),
++    UiTouchRow::new("toggleSun", UiTouch::VIEW),
++    UiTouchRow::new("setSunAzimuth", UiTouch::VIEW),
++    UiTouchRow::new("setSunElevation", UiTouch::VIEW),
++    UiTouchRow::new("setSunIntensity", UiTouch::VIEW),
++    UiTouchRow::new("flowTessellateResolve", UiTouch::PREVIEW),
++    UiTouchRow::new("flowEvalRelease", UiTouch::NOTHING),
++    UiTouchRow::new("flowTessellateCancelResolve", UiTouch::NOTHING),
++    UiTouchRow::new("setActiveExample", UiTouch::APP),
++    UiTouchRow::new("exportDocument", UiTouch::NOTHING),
++    UiTouchRow::new("exportShapesResolve", UiTouch::NOTHING),
++    UiTouchRow::new("cancelExport", UiTouch::NOTHING),
++];
++
++/// 🗺️ The viewer's one body and its window measures.
++pub const GENERATION3D_VIEW_UI_SURFACES: UiSurfaces = UiSurfaces {
++    window_bodies: &[(preview::BODY_KEY, UiTouch::SELECTION.and(UiTouch::VIEW).and(UiTouch::VIEWPORT).and(UiTouch::PREVIEW))],
++    panel_bodies: &[],
++    utilities: UiTouch::NOTHING,
++    tools: UiTouch::NOTHING,
++    engagements: UiTouch::NOTHING,
++    measures: UiTouch::VIEW,
++    labels: UiTouch::NOTHING,
++};
++
++fn view_touches(command: &str) -> Result<UiTouch, Fault> {
++    semio_plugin::ui_touch_of(&[GENERATION3D_VIEW_UI_TOUCHES, FLOW_EDITING_UI_TOUCHES], command).ok_or_else(|| Fault::from(format!("generation3d viewer command `{command}` declares no refresh touch")))
++}
++
++/// 🚪️ The exit of every retained viewer command route.
++pub fn generation3d_view_declare_ui_touch<Mutation, ConfigMutation, DraftMutation>(emit: &mut Emit<Mutation, ConfigMutation, DraftMutation>, command: &str, changed_outside: bool) -> Result<(), Fault> {
++    let touches = view_touches(command)?;
++    emit.declare_ui_touch(&GENERATION3D_VIEW_UI_SURFACES, touches, changed_outside);
++    Ok(())
++}
++
++/// 🚪️ The same statement for the `ViewEmit` of the unretained route, which names what changed itself.
++pub fn generation3d_view_command_scope(command: &str, changed: bool) -> Result<UiDirtyScope, Fault> {
++    let touches = view_touches(command)?;
++    Ok(GENERATION3D_VIEW_UI_SURFACES.scope(if changed { touches } else { UiTouch::NOTHING }))
++}
++
++/// 🕹️ Selection, hover and granularity repaint the preview; no body renders the selection mode.
++pub fn generation3d_view_interaction_scope(verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
++    if !domains.contains(&preview::GENERATION3D_VIEW_INTERACTION_DOMAIN) {
++        return None;
++    }
++    if verb == InteractionVerb::SetSelectionMode {
++        return Some(UiDirtyScope::None);
++    }
++    Some(UiDirtyScope::Partial { window_bodies: vec![preview::BODY_KEY.to_string()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️laws/🦀️.rs"]
++mod laws;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -0,0 +1,70 @@
++//! ⚖️ Refresh laws of the generation3d viewer command catalogue (the editor's fixture, viewer role).
++
++use super::*;
++use serde_json::Value;
++use semio_plugin::{ui_touch_of, UiRefreshCount};
++use semio_s_artifact_procedural_3d_preview_eval::PreviewChainMoves;
++use std::collections::BTreeSet;
++
++fn fixture() -> Value {
++    serde_json::from_str(include_str!("../../../../🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json"))
++        .expect("refresh scope fixture")
++}
++
++fn strings(value: &Value) -> BTreeSet<String> {
++    value.as_array().into_iter().flatten().map(|item| item.as_str().expect("a string").to_string()).collect()
++}
++
++fn assert_scope(scope: &UiDirtyScope, case: &Value) {
++    let expected = &case["scope"];
++    let name = case.to_string();
++    match scope {
++        UiDirtyScope::None => assert_eq!(expected["kind"].as_str(), Some("none"), "{name}"),
++        UiDirtyScope::Full => assert_eq!(expected["kind"].as_str(), Some("full"), "{name}"),
++        UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
++            assert_eq!(expected["kind"].as_str(), Some("partial"), "{name}");
++            assert_eq!(window_bodies.iter().cloned().collect::<BTreeSet<_>>(), strings(&expected["windows"]), "{name}");
++            assert_eq!(panel_bodies.iter().cloned().collect::<BTreeSet<_>>(), strings(&expected["panels"]), "{name}");
++            let sections: BTreeSet<String> = [("utilities", utilities), ("tools", tools), ("engagements", engagements), ("measures", measures), ("labels", labels)].into_iter().filter(|(_, dirty)| **dirty).map(|(name, _)| name.to_string()).collect();
++            assert_eq!(sections, strings(&expected["sections"]), "{name}");
++        }
++    }
++    let mut count = UiRefreshCount::default();
++    count.record(scope);
++    assert_eq!((count.window_bodies + count.panel_bodies) as u64, case["renders"].as_u64().expect("renders"), "ui.render: {name}");
++    let builds = match scope {
++        UiDirtyScope::Partial { window_bodies, .. } => window_bodies.iter().filter(|body| body.ends_with("preview")).count() as u64,
++        _ => 0,
++    };
++    assert_eq!(builds, case["previewBuilds"].as_u64().expect("previewBuilds"), "preview.build: {name}");
++}
++
++fn moves(case: &Value) -> PreviewChainMoves {
++    let named = strings(&case["moves"]);
++    let moved = |name: &str| named.contains(name);
++    PreviewChainMoves { preview: moved("preview"), chrome: moved("chrome"), status: moved("status"), graph_values: moved("graphValues"), inspection_values: moved("inspectionValues") }
++}
++
++/// ⚖️ LAW: every viewer command states its touch.
++#[test]
++fn every_viewer_command_states_what_it_touches() {
++    let fixture = fixture();
++    for command in Generation3dViewCommand::TOOL_JOB_IDS {
++        let touches = ui_touch_of(&[GENERATION3D_VIEW_UI_TOUCHES, FLOW_EDITING_UI_TOUCHES], command).unwrap_or_else(|| panic!("{command} has no row"));
++        assert_eq!(touches.names().into_iter().map(str::to_string).collect::<BTreeSet<_>>(), strings(&fixture["viewer"]["commands"][*command]), "{command}");
++    }
++}
++
++/// ⚖️ LAW: the declared scopes and their render and preview build counts are the fixture's.
++#[test]
++fn each_viewer_command_and_chain_move_rebuilds_exactly_the_stated_bodies() {
++    let fixture = fixture();
++    for case in fixture["viewer"]["cases"].as_array().expect("cases") {
++        let writes = case["emission"].as_str() == Some("write");
++        let changed = case["changedOutside"].as_bool().expect("changedOutside");
++        assert_scope(&generation3d_view_command_scope(case["command"].as_str().expect("command"), writes || changed).expect("a declared command"), case);
++    }
++    for case in fixture["viewer"]["chain"].as_array().expect("chain") {
++        assert_scope(&generation3d_view_chain_ui_scope(moves(case)), case);
++    }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+@@ -160,11 +160,13 @@
+             let (effects, continuation) = export_document::download_shapes(payload)?;
+             let mut emit = Emit { effects, ..Default::default() };
+             emit.extension_invocations.extend(continuation);
++            generation3d_view_declare_ui_touch(&mut emit, "exportShapesResolve", false)?;
+             return Ok(ArtifactCommandWorkStep::Complete(emit));
+         }
+         if matches!(input.command, Generation3dViewCommand::CancelExport(_)) {
+             let mut emit = Emit::default();
+             emit.extension_invocations.push(semio_s_artifact_procedural_3d_preview_eval::export_shapes_cancellation());
++            generation3d_view_declare_ui_touch(&mut emit, "cancelExport", false)?;
+             return Ok(ArtifactCommandWorkStep::Complete(emit));
+         }
+         let Generation3dViewCommand::ExportDocument(payload) = input.command else {
+@@ -186,6 +188,7 @@
+             viewed.retire();
+             let mut emit = Emit { effects: vec![semio_plugin::Effect::Notify { message: "en: Writing the file, the download follows | de: Datei wird geschrieben, der Download folgt".into() }], ..Default::default() };
+             emit.extension_invocations.push(invocation?);
++            generation3d_view_declare_ui_touch(&mut emit, "exportDocument", false)?;
+             return Ok(ArtifactCommandWorkStep::Complete(emit));
+         }
+         let emitted = {
+@@ -196,7 +199,9 @@
+         };
+         viewed.retire();
+         let view_emit = emitted?;
+-        Ok(ArtifactCommandWorkStep::Complete(Emit { effects: view_emit.effects, ui_scope: view_emit.ui_dirty, ..Default::default() }))
++        let mut emit = Emit { effects: view_emit.effects, ..Default::default() };
++        generation3d_view_declare_ui_touch(&mut emit, "exportDocument", false)?;
++        Ok(ArtifactCommandWorkStep::Complete(emit))
+     
+         })();
+         original.map_err(semio_framework_job::OriginalTurnFailure::from)
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔭️viewer-and-interaction-topology/🦀️.rs
+@@ -319,9 +319,16 @@
+         _view_state: Option<&semio_plugin::ViewModel>,
+         _engines: &EngineHandles,
+     ) -> Result<ViewEmit<Self::ConfigMutation>, Fault> {
+-        command.dispatch(doc, cfg)
++        let mut emit = command.dispatch(doc, cfg)?;
++        let changed = !emit.config_mutations.is_empty() || matches!(command, Generation3dViewCommand::SetContributions(_));
++        emit.ui_dirty = generation3d_view_command_scope(command.command_id(), changed)?;
++        Ok(emit)
+     }
+ 
++    fn interaction_scope(verb: semio_plugin::InteractionVerb, domains: &[&str]) -> Option<semio_framework::kernel::UiDirtyScope> {
++        generation3d_view_interaction_scope(verb, domains)
++    }
++
+     /// 🕸️ Publishes the viewed generation's namespaced graph topology.
+     fn interaction_topology(doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>) -> Result<InteractionTopology, semio_framework_value::ValueError> {
+         let viewed = Generation3dViewedDocument::resolve(doc.snapshot, cfg.snapshot);
+@@ -374,6 +381,10 @@
+             if let (Ok(Ok(_)), Some(groups)) = (&tree, hover_groups) {
+                 owner.preview_hover.publish(window_id, groups);
+             }
++            let Generation3dViewInstanceOperationOwner { eval_session, rendered, .. } = &mut *owner;
++            if let (Some(session), Ok(Ok(_)), preview::BODY_KEY) = (eval_session.as_ref(), &tree, body_key) {
++                rendered.preview_moved(window_id, session);
++            }
+             tree
+         });
+         viewed.retire();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs
+@@ -95,6 +95,10 @@
+ mod view_constants_and_instance_operation_owner;
+ pub use view_constants_and_instance_operation_owner::*;
+ 
++#[path = "🎯️refresh-scope/🦀️.rs"]
++mod refresh_scope;
++pub use refresh_scope::*;
++
+ #[path = "🧲️retained-view-commands/🦀️.rs"]
+ mod retained_view_commands;
+ pub use retained_view_commands::*;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧲️retained-view-commands/🦀️.rs
+@@ -198,6 +198,7 @@
+             viewed.retire();
+             self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.owe_attached_previews_carrying(&windows, &unserved, &mut emit, input.operation.retained))?;
+         }
++        generation3d_view_declare_ui_touch(&mut emit, input.command.command_id(), false)?;
+         let presence = std::mem::take(&mut self.presence);
+         self.emit = Some(emit);
+         let emit = self.emit.take().ok_or_else(|| Fault::from("generation3d-view-emit-owner-absent"))?;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
+@@ -91,6 +91,8 @@
+ pub(super) struct Generation3dViewInstanceOperationOwner {
+     pub(super) eval_session: Option<FlowEvalSession>,
+     pub(super) preview_hover: preview_eval::PreviewHoverPublications,
++    /// 🧾️ What the preview was last asked to render of the session, so a chain route refreshes only what moved.
++    pub(super) rendered: preview_eval::PreviewRenderedChain,
+     /// ⏯️ The `previewEval` run's surface-owned half: attached preview roster and the live job's port.
+     run_link: preview_eval::PreviewEvalRunLink,
+     pub(super) closing: bool,
+@@ -98,9 +100,23 @@
+ 
+ impl Generation3dViewInstanceOperationOwner {
+     pub(super) fn new() -> Self {
+-        Self { eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), run_link: preview_eval::PreviewEvalRunLink::default(), closing: false }
++        Self { eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), rendered: Default::default(), run_link: preview_eval::PreviewEvalRunLink::default(), closing: false }
++    }
++
++    /// 🖼️ Whether a folded answer moved the status pill of `window`.
++    pub(super) fn preview_answer_moved(&mut self, window: &str) -> Result<bool, Fault> {
++        let Self { eval_session, rendered, closing, .. } = self;
++        let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-view-eval-session-closing"))?;
++        Ok(rendered.preview_moved(window, session))
+     }
+ 
++    /// 🪜️ What one hop of `window` moved on the preview.
++    pub(super) fn preview_hop_moves(&mut self, window: &str, published: bool) -> Result<preview_eval::PreviewChainMoves, Fault> {
++        let Self { eval_session, rendered, closing, .. } = self;
++        let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-view-eval-session-closing"))?;
++        Ok(rendered.hop(window, session, published))
++    }
++
+     pub(super) fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+         if self.closing {
+             return Err(Fault::from("generation3d-view-eval-session-closing"));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎚️slider-gesture.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎚️slider-gesture.json
+@@ -56,16 +56,6 @@
+       "transactions": 0
+     }
+   ],
+-  "uiScope": {
+-    "$comment": "🐢️ What ONE slider tick invalidates. Everything absent here was re-rendered on every frame of a drag before this rule.",
+-    "windowBodies": ["procedural.play.main", "procedural.play.preview"],
+-    "panelBodies": ["procedural.play.inspection", "procedural.play.artifact"],
+-    "utilities": false,
+-    "tools": false,
+-    "engagements": false,
+-    "measures": false,
+-    "labels": false
+-  },
+   "liveEvaluations": {
+     "$comment": "🎚️ The host lane's ceiling, asserted by the TypeScript twin over the same numbers: one round trip in flight and one owed value, however fast the user drags.",
+     "offeredValues": 60,
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json
+@@ -0,0 +1,1647 @@
++{
++  "editor": {
++    "commands": {
++      "setActiveExample": [
++        "app"
++      ],
++      "nodeGraphEdit": [
++        "graph",
++        "preview"
++      ],
++      "deleteSelection": [
++        "selection",
++        "graph",
++        "preview"
++      ],
++      "removeWidget": [
++        "graph",
++        "preview"
++      ],
++      "addWidget": [
++        "graph",
++        "preview"
++      ],
++      "patchFlowWidgets": [
++        "graph",
++        "preview"
++      ],
++      "setWidgetInput": [
++        "graph",
++        "preview"
++      ],
++      "reorganize": [
++        "graph"
++      ],
++      "translateSelection": [
++        "graph",
++        "preview"
++      ],
++      "rotateSelection": [
++        "graph",
++        "preview"
++      ],
++      "scaleSelection": [
++        "graph",
++        "preview"
++      ],
++      "addGeneration": [
++        "parameters",
++        "preview"
++      ],
++      "removeGeneration": [
++        "parameters",
++        "preview"
++      ],
++      "renameGeneration": [
++        "parameters"
++      ],
++      "updateGenerationValues": [
++        "parameters",
++        "preview"
++      ],
++      "selectGeneration": [
++        "parameters",
++        "preview"
++      ],
++      "nodeGraphViewport": [],
++      "setClusterView": [],
++      "setLodMode": [
++        "view",
++        "camera"
++      ],
++      "cycleLodMode": [
++        "view",
++        "camera"
++      ],
++      "setShowMode": [
++        "view"
++      ],
++      "cycleShowMode": [
++        "view"
++      ],
++      "toggleSun": [
++        "view"
++      ],
++      "setSunAzimuth": [
++        "view"
++      ],
++      "setSunElevation": [
++        "view"
++      ],
++      "setSunIntensity": [
++        "view"
++      ],
++      "setCamera": [
++        "viewport"
++      ],
++      "flowEvalTick": [
++        "preview"
++      ],
++      "flowEvalResolve": [
++        "preview"
++      ],
++      "flowTessellateResolve": [
++        "preview"
++      ],
++      "flowEvalRelease": [],
++      "flowTessellateCancelResolve": [],
++      "setContributions": [
++        "app"
++      ],
++      "importDocumentRequest": [],
++      "importDocument": [
++        "selection",
++        "graph",
++        "parameters",
++        "preview"
++      ],
++      "exportDocument": [],
++      "exportShapesResolve": [],
++      "cancelExport": [],
++      "selectNextNode": [
++        "selection"
++      ],
++      "selectPreviousNode": [
++        "selection"
++      ],
++      "selectUpstreamNode": [
++        "selection"
++      ],
++      "selectDownstreamNode": [
++        "selection"
++      ],
++      "activateSelection": [
++        "selection"
++      ],
++      "editMeshSelection": [
++        "selection",
++        "graph",
++        "preview"
++      ],
++      "knifeMeshSelection": [
++        "selection",
++        "graph",
++        "preview"
++      ]
++    },
++    "surfaces": {
++      "windows": {
++        "procedural.play.main": [
++          "selection",
++          "graph",
++          "camera"
++        ],
++        "procedural.play.preview": [
++          "selection",
++          "view",
++          "viewport",
++          "preview"
++        ],
++        "procedural.play.generations": [
++          "parameters"
++        ],
++        "procedural.play.generate-form": [
++          "graph",
++          "parameters"
++        ],
++        "procedural.play.generate-preview": [
++          "selection",
++          "view",
++          "viewport",
++          "preview",
++          "parameters"
++        ]
++      },
++      "panels": {
++        "procedural.play.artifact": [
++          "selection",
++          "graph"
++        ],
++        "procedural.play.inspection": [
++          "selection",
++          "graph",
++          "camera"
++        ],
++        "procedural.play.catalogue": []
++      },
++      "sections": {
++        "utilities": [],
++        "tools": [],
++        "engagements": [],
++        "measures": [
++          "view"
++        ],
++        "labels": []
++      }
++    },
++    "cases": [
++      {
++        "command": "setActiveExample",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "nodeGraphEdit",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "deleteSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "removeWidget",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "addWidget",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "patchFlowWidgets",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setWidgetInput",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "reorganize",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.generate-form"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 0
++      },
++      {
++        "command": "translateSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "rotateSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "scaleSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "addGeneration",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "removeGeneration",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "renameGeneration",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 3,
++        "previewBuilds": 1
++      },
++      {
++        "command": "updateGenerationValues",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "selectGeneration",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "nodeGraphViewport",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setClusterView",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setLodMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.inspection"
++          ],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "cycleLodMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.inspection"
++          ],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 4,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setShowMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "cycleShowMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "toggleSun",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setSunAzimuth",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setSunElevation",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setSunIntensity",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "setCamera",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "flowEvalTick",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "flowEvalResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "flowTessellateResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "flowEvalRelease",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "flowTessellateCancelResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setContributions",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "importDocumentRequest",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "importDocument",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generations",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 7,
++        "previewBuilds": 2
++      },
++      {
++        "command": "exportDocument",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "exportShapesResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "cancelExport",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "selectNextNode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 5,
++        "previewBuilds": 2
++      },
++      {
++        "command": "selectPreviousNode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 5,
++        "previewBuilds": 2
++      },
++      {
++        "command": "selectUpstreamNode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 5,
++        "previewBuilds": 2
++      },
++      {
++        "command": "selectDownstreamNode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 5,
++        "previewBuilds": 2
++      },
++      {
++        "command": "activateSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 5,
++        "previewBuilds": 2
++      },
++      {
++        "command": "editMeshSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "knifeMeshSelection",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-form",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 6,
++        "previewBuilds": 2
++      },
++      {
++        "command": "translateSelection",
++        "emission": "none",
++        "changedOutside": true,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 2
++      },
++      {
++        "command": "translateSelection",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "nodeGraphEdit",
++        "emission": "move",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.main",
++            "procedural.play.generate-form"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 0
++      },
++      {
++        "command": "nodeGraphEdit",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setShowMode",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setContributions",
++        "emission": "none",
++        "changedOutside": true,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setContributions",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "selectNextNode",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      }
++    ],
++    "chain": [
++      {
++        "moves": [],
++        "preview": "procedural.play.preview",
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "moves": [
++          "preview"
++        ],
++        "preview": "procedural.play.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview"
++          ],
++          "panels": [
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "preview",
++          "chrome",
++          "status"
++        ],
++        "preview": "procedural.play.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.main"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "preview",
++          "graphValues",
++          "inspectionValues"
++        ],
++        "preview": "procedural.play.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.preview",
++            "procedural.play.main"
++          ],
++          "panels": [
++            "framework.body.toolRun",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "status"
++        ],
++        "preview": "procedural.play.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [],
++          "panels": [
++            "procedural.play.artifact"
++          ],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 0
++      },
++      {
++        "moves": [],
++        "preview": "procedural.play.generate-preview",
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "moves": [
++          "preview"
++        ],
++        "preview": "procedural.play.generate-preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.generate-preview"
++          ],
++          "panels": [
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "preview",
++          "chrome",
++          "status"
++        ],
++        "preview": "procedural.play.generate-preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.generate-preview",
++            "procedural.play.main"
++          ],
++          "panels": [
++            "procedural.play.artifact",
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "preview",
++          "graphValues",
++          "inspectionValues"
++        ],
++        "preview": "procedural.play.generate-preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.play.generate-preview",
++            "procedural.play.main"
++          ],
++          "panels": [
++            "framework.body.toolRun",
++            "procedural.play.inspection"
++          ],
++          "sections": []
++        },
++        "renders": 4,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "status"
++        ],
++        "preview": "procedural.play.generate-preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [],
++          "panels": [
++            "procedural.play.artifact"
++          ],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 0
++      }
++    ]
++  },
++  "viewer": {
++    "commands": {
++      "setShowMode": [
++        "view"
++      ],
++      "setLodMode": [
++        "view"
++      ],
++      "setCamera": [
++        "viewport"
++      ],
++      "toggleSun": [
++        "view"
++      ],
++      "setSunAzimuth": [
++        "view"
++      ],
++      "setSunElevation": [
++        "view"
++      ],
++      "setSunIntensity": [
++        "view"
++      ],
++      "setContributions": [
++        "app"
++      ],
++      "flowEvalTick": [
++        "preview"
++      ],
++      "flowEvalResolve": [
++        "preview"
++      ],
++      "flowTessellateResolve": [
++        "preview"
++      ],
++      "flowEvalRelease": [],
++      "flowTessellateCancelResolve": [],
++      "setActiveExample": [
++        "app"
++      ],
++      "exportDocument": [],
++      "exportShapesResolve": [],
++      "cancelExport": []
++    },
++    "surfaces": {
++      "windows": {
++        "procedural.view.preview": [
++          "selection",
++          "view",
++          "viewport",
++          "preview"
++        ]
++      },
++      "panels": {},
++      "sections": {
++        "utilities": [],
++        "tools": [],
++        "engagements": [],
++        "measures": [
++          "view"
++        ],
++        "labels": []
++      }
++    },
++    "cases": [
++      {
++        "command": "setShowMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setLodMode",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setCamera",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "toggleSun",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setSunAzimuth",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setSunElevation",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setSunIntensity",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": [
++            "measures"
++          ]
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "setContributions",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "flowEvalTick",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "flowEvalResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "flowTessellateResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [],
++          "sections": []
++        },
++        "renders": 1,
++        "previewBuilds": 1
++      },
++      {
++        "command": "flowEvalRelease",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "flowTessellateCancelResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setActiveExample",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "exportDocument",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "exportShapesResolve",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "cancelExport",
++        "emission": "write",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setShowMode",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setCamera",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setContributions",
++        "emission": "none",
++        "changedOutside": true,
++        "scope": {
++          "kind": "full"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "command": "setContributions",
++        "emission": "none",
++        "changedOutside": false,
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      }
++    ],
++    "chain": [
++      {
++        "moves": [],
++        "preview": "procedural.view.preview",
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      },
++      {
++        "moves": [
++          "preview"
++        ],
++        "preview": "procedural.view.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "preview",
++          "chrome",
++          "status",
++          "graphValues",
++          "inspectionValues"
++        ],
++        "preview": "procedural.view.preview",
++        "scope": {
++          "kind": "partial",
++          "windows": [
++            "procedural.view.preview"
++          ],
++          "panels": [
++            "framework.body.toolRun"
++          ],
++          "sections": []
++        },
++        "renders": 2,
++        "previewBuilds": 1
++      },
++      {
++        "moves": [
++          "status"
++        ],
++        "preview": "procedural.view.preview",
++        "scope": {
++          "kind": "none"
++        },
++        "renders": 0,
++        "previewBuilds": 0
++      }
++    ]
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.schema.json
+@@ -0,0 +1,278 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "editor",
++    "viewer"
++  ],
++  "properties": {
++    "editor": {
++      "$ref": "#/$defs/role"
++    },
++    "viewer": {
++      "$ref": "#/$defs/role"
++    }
++  },
++  "$defs": {
++    "part": {
++      "enum": [
++        "selection",
++        "view",
++        "camera",
++        "graph",
++        "parameters",
++        "preview",
++        "app",
++        "viewport"
++      ]
++    },
++    "role": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "commands",
++        "surfaces",
++        "cases",
++        "chain"
++      ],
++      "properties": {
++        "commands": {
++          "type": "object",
++          "additionalProperties": {
++            "type": "array",
++            "uniqueItems": true,
++            "items": {
++              "$ref": "#/$defs/part"
++            }
++          }
++        },
++        "surfaces": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "windows",
++            "panels",
++            "sections"
++          ],
++          "properties": {
++            "windows": {
++              "type": "object",
++              "additionalProperties": {
++                "type": "array",
++                "uniqueItems": true,
++                "items": {
++                  "$ref": "#/$defs/part"
++                }
++              }
++            },
++            "panels": {
++              "type": "object",
++              "additionalProperties": {
++                "type": "array",
++                "uniqueItems": true,
++                "items": {
++                  "$ref": "#/$defs/part"
++                }
++              }
++            },
++            "sections": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "utilities",
++                "tools",
++                "engagements",
++                "measures",
++                "labels"
++              ],
++              "properties": {
++                "utilities": {
++                  "type": "array",
++                  "uniqueItems": true,
++                  "items": {
++                    "$ref": "#/$defs/part"
++                  }
++                },
++                "tools": {
++                  "type": "array",
++                  "uniqueItems": true,
++                  "items": {
++                    "$ref": "#/$defs/part"
++                  }
++                },
++                "engagements": {
++                  "type": "array",
++                  "uniqueItems": true,
++                  "items": {
++                    "$ref": "#/$defs/part"
++                  }
++                },
++                "measures": {
++                  "type": "array",
++                  "uniqueItems": true,
++                  "items": {
++                    "$ref": "#/$defs/part"
++                  }
++                },
++                "labels": {
++                  "type": "array",
++                  "uniqueItems": true,
++                  "items": {
++                    "$ref": "#/$defs/part"
++                  }
++                }
++              }
++            }
++          }
++        },
++        "cases": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "command",
++              "emission",
++              "changedOutside",
++              "scope",
++              "renders",
++              "previewBuilds"
++            ],
++            "properties": {
++              "command": {
++                "type": "string"
++              },
++              "emission": {
++                "enum": [
++                  "none",
++                  "write",
++                  "move"
++                ]
++              },
++              "changedOutside": {
++                "type": "boolean"
++              },
++              "scope": {
++                "type": "object",
++                "additionalProperties": false,
++                "required": [
++                  "kind"
++                ],
++                "properties": {
++                  "kind": {
++                    "enum": [
++                      "none",
++                      "full",
++                      "partial"
++                    ]
++                  },
++                  "windows": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  },
++                  "panels": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  },
++                  "sections": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  }
++                }
++              },
++              "renders": {
++                "type": "integer",
++                "minimum": 0
++              },
++              "previewBuilds": {
++                "type": "integer",
++                "minimum": 0
++              }
++            }
++          }
++        },
++        "chain": {
++          "type": "array",
++          "items": {
++            "type": "object",
++            "additionalProperties": false,
++            "required": [
++              "moves",
++              "preview",
++              "scope",
++              "renders",
++              "previewBuilds"
++            ],
++            "properties": {
++              "moves": {
++                "type": "array",
++                "uniqueItems": true,
++                "items": {
++                  "enum": [
++                    "preview",
++                    "chrome",
++                    "status",
++                    "graphValues",
++                    "inspectionValues"
++                  ]
++                }
++              },
++              "preview": {
++                "type": "string"
++              },
++              "scope": {
++                "type": "object",
++                "additionalProperties": false,
++                "required": [
++                  "kind"
++                ],
++                "properties": {
++                  "kind": {
++                    "enum": [
++                      "none",
++                      "full",
++                      "partial"
++                    ]
++                  },
++                  "windows": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  },
++                  "panels": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  },
++                  "sections": {
++                    "type": "array",
++                    "items": {
++                      "type": "string"
++                    }
++                  }
++                }
++              },
++              "renders": {
++                "type": "integer",
++                "minimum": 0
++              },
++              "previewBuilds": {
++                "type": "integer",
++                "minimum": 0
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🕹️interaction-scope.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🕹️interaction-scope.json
+@@ -1,101 +1,231 @@
+ {
+   "format": "semio.generation3d.interaction-scope",
+-  "version": 1,
+-  "note": "What each of the six framework-reserved interaction verbs repaints in the procedural 3d editor and viewer. Nothing here is hand-written per window: the framework DERIVES the scope from the app's own declarations (`interaction_declared_refresh_scope` over `WindowKindDefinition.interactions`), and this table is what that derivation must answer. `windowBodies` is the body of every window kind that declares the `graph` domain, in declaration order; `panelBodies` is every declared panel leaf body (framework tabs included) and is empty for every verb that moves no selection, because a panel row that chased the pointer would flicker rather than inform. `publishes` names the bodies whose render consumes the interaction marks — a verb may never narrow below the ones that publish ITS lane, which is the assertion that keeps the derivation honest as windows are added.",
++  "version": 2,
++  "note": "What each of the six framework-reserved interaction verbs repaints in the procedural 3d editor and viewer, as each surface declares it (`interaction_scope`) per touched domain: `graph` for both roles, `geometry` for the editor's mesh components. Hover reaches no panel; the selection mode is rendered by no body; only a geometry selection or granularity moves the edit preview's engagement. A verb on an undeclared domain stays with the framework. `publishes` names the bodies whose render consumes the interaction marks — a graph verb may never narrow below the ones that publish ITS lane.",
+   "domain": "graph",
+   "undeclaredDomain": "mesh",
+   "roles": [
+     {
+       "id": "editor",
+-      "declaredWindowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generations", "procedural.play.generate-form", "procedural.play.generate-preview"],
+-      "declaredPanelBodies": ["procedural.play.artifact", "procedural.play.catalogue", "procedural.play.inspection", "framework.body.history", "framework.body.toolRun"],
+-      "publishesHover": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
+-      "publishesSelection": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview", "procedural.play.inspection"],
+-      "quiet": ["procedural.play.generations", "procedural.play.generate-form", "procedural.play.artifact", "procedural.play.catalogue"],
++      "declaredWindowBodies": [
++        "procedural.play.main",
++        "procedural.play.preview",
++        "procedural.play.generations",
++        "procedural.play.generate-form",
++        "procedural.play.generate-preview"
++      ],
++      "declaredPanelBodies": [
++        "procedural.play.artifact",
++        "procedural.play.catalogue",
++        "procedural.play.inspection",
++        "framework.body.history",
++        "framework.body.toolRun"
++      ],
++      "publishesHover": [
++        "procedural.play.main",
++        "procedural.play.preview",
++        "procedural.play.generate-preview"
++      ],
++      "publishesSelection": [
++        "procedural.play.main",
++        "procedural.play.preview",
++        "procedural.play.generate-preview",
++        "procedural.play.artifact",
++        "procedural.play.inspection"
++      ],
++      "quiet": [
++        "procedural.play.generations",
++        "procedural.play.generate-form",
++        "procedural.play.artifact",
++        "procedural.play.catalogue"
++      ],
+       "verbs": [
+         {
+           "verb": "interactionHover",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
+           "panelBodies": [],
+-          "measures": false
++          "engagements": false
+         },
+         {
+           "verb": "interactionSelect",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
+-          "panelBodies": ["procedural.play.artifact", "procedural.play.catalogue", "procedural.play.inspection", "framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panelBodies": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "engagements": false
+         },
+         {
+           "verb": "clearSelection",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
+-          "panelBodies": ["procedural.play.artifact", "procedural.play.catalogue", "procedural.play.inspection", "framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panelBodies": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "engagements": false
+         },
+         {
+           "verb": "selectAll",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
+-          "panelBodies": ["procedural.play.artifact", "procedural.play.catalogue", "procedural.play.inspection", "framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panelBodies": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "engagements": false
+         },
+         {
+           "verb": "setSelectionMode",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
++          "windowBodies": [],
+           "panelBodies": [],
+-          "measures": true
++          "engagements": false
+         },
+         {
+           "verb": "setInteractionGranularity",
+-          "windowBodies": ["procedural.play.main", "procedural.play.preview", "procedural.play.generate-preview"],
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview",
++            "procedural.play.generate-preview"
++          ],
++          "panelBodies": [
++            "procedural.play.artifact",
++            "procedural.play.inspection"
++          ],
++          "engagements": false
++        }
++      ],
++      "components": [
++        {
++          "verb": "interactionHover",
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview"
++          ],
+           "panelBodies": [],
+-          "measures": true
++          "engagements": false
++        },
++        {
++          "verb": "interactionSelect",
++          "windowBodies": [
++            "procedural.play.preview"
++          ],
++          "panelBodies": [],
++          "engagements": true
++        },
++        {
++          "verb": "clearSelection",
++          "windowBodies": [
++            "procedural.play.preview"
++          ],
++          "panelBodies": [],
++          "engagements": true
++        },
++        {
++          "verb": "selectAll",
++          "windowBodies": [
++            "procedural.play.preview"
++          ],
++          "panelBodies": [],
++          "engagements": true
++        },
++        {
++          "verb": "setSelectionMode",
++          "windowBodies": [],
++          "panelBodies": [],
++          "engagements": false
++        },
++        {
++          "verb": "setInteractionGranularity",
++          "windowBodies": [
++            "procedural.play.main",
++            "procedural.play.preview"
++          ],
++          "panelBodies": [],
++          "engagements": true
+         }
+       ]
+     },
+     {
+       "id": "viewer",
+-      "declaredWindowBodies": ["procedural.view.preview"],
+-      "declaredPanelBodies": ["framework.body.history", "framework.body.toolRun"],
+-      "publishesHover": ["procedural.view.preview"],
+-      "publishesSelection": ["procedural.view.preview"],
++      "declaredWindowBodies": [
++        "procedural.view.preview"
++      ],
++      "declaredPanelBodies": [
++        "framework.body.history",
++        "framework.body.toolRun"
++      ],
++      "publishesHover": [
++        "procedural.view.preview"
++      ],
++      "publishesSelection": [
++        "procedural.view.preview"
++      ],
+       "quiet": [],
+       "verbs": [
+         {
+           "verb": "interactionHover",
+-          "windowBodies": ["procedural.view.preview"],
++          "windowBodies": [
++            "procedural.view.preview"
++          ],
+           "panelBodies": [],
+-          "measures": false
++          "engagements": false
+         },
+         {
+           "verb": "interactionSelect",
+-          "windowBodies": ["procedural.view.preview"],
+-          "panelBodies": ["framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.view.preview"
++          ],
++          "panelBodies": [],
++          "engagements": false
+         },
+         {
+           "verb": "clearSelection",
+-          "windowBodies": ["procedural.view.preview"],
+-          "panelBodies": ["framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.view.preview"
++          ],
++          "panelBodies": [],
++          "engagements": false
+         },
+         {
+           "verb": "selectAll",
+-          "windowBodies": ["procedural.view.preview"],
+-          "panelBodies": ["framework.body.history", "framework.body.toolRun"],
+-          "measures": true
++          "windowBodies": [
++            "procedural.view.preview"
++          ],
++          "panelBodies": [],
++          "engagements": false
+         },
+         {
+           "verb": "setSelectionMode",
+-          "windowBodies": ["procedural.view.preview"],
++          "windowBodies": [],
+           "panelBodies": [],
+-          "measures": true
++          "engagements": false
+         },
+         {
+           "verb": "setInteractionGranularity",
+-          "windowBodies": ["procedural.view.preview"],
++          "windowBodies": [
++            "procedural.view.preview"
++          ],
+           "panelBodies": [],
+-          "measures": true
++          "engagements": false
+         }
+-      ]
++      ],
++      "components": []
+     }
+-  ]
++  ],
++  "componentDomain": "geometry"
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏱️tick-and-resolve/🦀️.rs
+@@ -7,15 +7,10 @@
+ //#region ⏱️Tick
+ /// ⏱️ What one evaluation tick owes its caller: the extension work it declared and whether the
+ /// addressed window's retained publication actually changed. It owes no continuation: the run job
+-/// schedules the next hop off the window's latch.
++/// schedules the next hop off the window's latch, and what a hop moved on screen is read by [`PreviewRenderedChain::hop`].
+ pub struct FlowEvalTickOutcome {
+     pub extension_invocations: Vec<ExtensionInvocation>,
+     pub publication: FlowEvalPublication,
+-    /// 🕸️ Whether this tick moved the per-node evaluation census the GRAPH body paints. The preview
+-    /// is republished on every hop because that is what delivers geometry; the graph is the most
+-    /// expensive body in the app and only its computing chrome depends on the chain, so it is
+-    /// republished exactly when that chrome moved (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+-    pub census_moved: bool,
+ }
+ 
+ /// 🎛️ Owns the original Host between funded preview publication turns.
+@@ -23,13 +18,12 @@
+ pub struct MountedPreviewTick {
+     host: Option<Box<FlowHost>>,
+     close: FlowHostCloseSlot,
+-    census_before: u64,
+ }
+ 
+ impl MountedPreviewTick {
+     fn birth_demands() -> RetirementDemand {
+         RetirementDemand {
+-            copy_bytes: std::mem::size_of::<Option<Box<FlowHost>>>() + std::mem::size_of::<u64>(),
++            copy_bytes: std::mem::size_of::<Option<Box<FlowHost>>>(),
+             capacity_bytes: std::mem::size_of::<FlowHost>(),
+             depth: 1,
+             ..Default::default()
+@@ -84,7 +78,7 @@
+             let (more, progress) = session.finish_preview_tick(host, matches!(source, PreviewEvaluationSource::WithFallback), effect)?;
+             let Some(more) = more else { return Ok((None, progress)); };
+             session.begin_window_tick(window_id, grant).map_err(|error| error.with_retained_progress(progress))?;
+-            let outcome = finish_tick(window_id, window_kind_id, host_snapshot, tolerance, session, retained_eval, source, effect, self.census_before, more, host.take_pending_extension_evals())
++            let outcome = finish_tick(window_id, window_kind_id, host_snapshot, tolerance, session, retained_eval, source, effect, more, host.take_pending_extension_evals())
+                 .map_err(|error| error.with_retained_progress(progress))?;
+             return Ok((Some(outcome), progress));
+         }
+@@ -99,7 +93,6 @@
+             }
+         };
+         let prepared = session.prepare_preview_tick(&mut host, turn_started_us, project);
+-        self.census_before = node_census_digest(session.status_json());
+         self.host = Some(Box::new(host));
+         let progress = RetainedCloneProgress {
+             copied_items: 1, copied_bytes: demand.copy_bytes, retained_capacity_bytes: demand.capacity_bytes, ..Default::default()
+@@ -136,28 +129,6 @@
+     pub fn terminal_is_empty(&self) -> bool { self.host.is_none() && self.close.terminal_is_empty() }
+ }
+ 
+-/// 🐢️ What ONE evaluation hop of the chain actually invalidates: the preview window it is addressed
+-/// to, the panels that read the chain's own status back, and — only when this hop moved the per-node
+-/// census — the graph body that paints the computing chrome.
+-///
+-/// 🐛️ Every hop used to declare the default [`UiDirtyScope::Full`], so one slider step paid THREE
+-/// whole-shell refreshes of 452, 574 and 558 ms, each re-rendering `procedural.play.main` at a
+-/// 183–266 ms patch install, for a walk whose own guest work measured 2.3 ms. Worse, the geometry a
+-/// hop published could not reach the screen until that refresh finished: the first mesh landed 474 ms
+-/// after the tick that produced it had already settled
+-/// (`📓️slider-latency-incremental-eval-2026-09-15.md` §1).
+-///
+-/// 🚦️ Never [`UiDirtyScope::None`]: the host polls `pending_effects` once per `refreshUi`, so a hop
+-/// that asked for no refresh at all would be the last hop a settled chain could ever take — the same
+-/// reason [`owe_attached_previews_carrying`] carries a run start rather than trusting a poll.
+-pub fn chain_ui_scope(preview_body: &str, graph_body: Option<&str>, panel_bodies: &[&str], census_moved: bool) -> semio_framework::kernel::UiDirtyScope {
+-    let mut window_bodies = vec![preview_body.to_string()];
+-    if census_moved {
+-        window_bodies.extend(graph_body.map(str::to_string));
+-    }
+-    semio_framework::kernel::UiDirtyScope::Partial { window_bodies, panel_bodies: panel_bodies.iter().map(|body| (*body).to_string()).collect(), utilities: false, tools: false, engagements: false, measures: false, labels: false }
+-}
+-
+ /// 🏁️ Whether the tick that just ran leaves its window UNFINISHED — the one rule the run job's
+ /// settle decision turns on, named so a law can state it without a contributed registry.
+ ///
+@@ -219,7 +190,6 @@
+     let started_us = semio_framework_job::runtime_diagnostics_enabled().then(semio_framework_job::default_now_us).flatten();
+     let retained_grant = effect.grant();
+     session.begin_window_tick(window_id, retained_grant)?;
+-    let census_before = node_census_digest(session.status_json());
+     let mut host = match host_with_session(host_snapshot, session, retained_grant) {
+         Ok(host) => host,
+         Err((error, host)) => {
+@@ -233,7 +203,7 @@
+     };
+     let pending_extension_evals = previewed_first(host.take_pending_extension_evals(), host_snapshot, session);
+     semio_s_artifact_procedural_3d_model::close_host(host)?;
+-    let outcome = finish_tick(window_id, window_kind_id, host_snapshot, tolerance, session, retained_eval, source, effect, census_before, more, pending_extension_evals)?;
++    let outcome = finish_tick(window_id, window_kind_id, host_snapshot, tolerance, session, retained_eval, source, effect, more, pending_extension_evals)?;
+     if let (Some(started_us), Some(finished_us)) = (started_us, started_us.and_then(|_| semio_framework_job::default_now_us())) {
+         semio_os_flow::record_flow_eval_step(finished_us.saturating_sub(started_us));
+     }
+@@ -270,7 +240,6 @@
+     retained_eval: Option<&str>,
+     source: PreviewEvaluationSource,
+     effect: &mut RetainedAllocationEffect<'_>,
+-    census_before: u64,
+     more: bool,
+     pending_extension_evals: Vec<semio_framework_artifact_flow_flow::neural::PendingExtensionEval>,
+ ) -> Result<FlowEvalTickOutcome, ValueError> {
+@@ -293,7 +262,7 @@
+     }
+     extension_invocations.extend(superseded);
+     let publication = preview_eval_publication_for(session, host_snapshot, retained_eval, source);
+-    Ok(FlowEvalTickOutcome { extension_invocations, publication, census_moved: node_census_digest(session.status_json()) != census_before })
++    Ok(FlowEvalTickOutcome { extension_invocations, publication })
+ }
+ 
+ /// 📨️ The original evaluation request carries business identity and address; its caller lends execution authority through the actual context.
+@@ -322,7 +291,7 @@
+ /// APPEARS and when it CLEARS, a fault moves it whenever it lands, and the per-hop advance the user
+ /// actually watches is the preview's own status pill, which is republished every hop
+ /// (`📓️slider-latency-incremental-eval-2026-09-15.md` §3.1).
+-fn node_census_digest(status_json: &str) -> u64 {
++pub(crate) fn node_census_digest(status_json: &str) -> u64 {
+     const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
+     const PRIME: u64 = 0x0000_0100_0000_01b3;
+     let mut digest = OFFSET;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🎯️chain-scope/🦀️.rs
+@@ -0,0 +1,95 @@
++//! 🎯️ Which bodies one hop or answer of the preview chain moved, read off what those bodies last rendered. See [`super`].
++
++use super::tick_and_resolve::node_census_digest;
++use super::*;
++use semio_framework::kernel::UiDirtyScope;
++use semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY;
++
++/// 🚚️ What moved: the addressed preview, the graph's computing chrome, the outline's node status, and the settled values the graph and the inspector print.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct PreviewChainMoves {
++    pub preview: bool,
++    pub chrome: bool,
++    pub status: bool,
++    pub graph_values: bool,
++    pub inspection_values: bool,
++}
++
++/// 🗺️ The bodies one surface has for the chain; a surface without a graph, outline or inspector names none.
++#[derive(Clone, Copy, Debug)]
++pub struct PreviewChainBodies<'a> {
++    pub preview: &'a str,
++    pub graph: Option<&'a str>,
++    pub outline: Option<&'a str>,
++    pub inspection: Option<&'a str>,
++}
++
++/// ⚖️ The scope that rebuilds exactly the moved bodies, the run panel beside a moved preview, and nothing when nothing moved.
++pub fn chain_ui_scope(bodies: PreviewChainBodies<'_>, moves: PreviewChainMoves) -> UiDirtyScope {
++    let named = |rows: &[(bool, Option<&str>)]| rows.iter().filter(|(moved, _)| *moved).filter_map(|(_, body)| body.map(str::to_string)).collect::<Vec<_>>();
++    let window_bodies = named(&[(moves.preview, Some(bodies.preview)), (moves.chrome || moves.graph_values, bodies.graph)]);
++    let panel_bodies = named(&[(moves.status, bodies.outline), (moves.preview, Some(FRAMEWORK_TOOL_RUN_BODY_KEY)), (moves.inspection_values, bodies.inspection)]);
++    if window_bodies.is_empty() && panel_bodies.is_empty() {
++        return UiDirtyScope::None;
++    }
++    UiDirtyScope::Partial { window_bodies, panel_bodies, utilities: false, tools: false, engagements: false, measures: false, labels: false }
++}
++
++/// 🧾️ One instance's record of what its bodies were last asked to render of the retained session, written by the render and by every chain route.
++#[derive(Debug, Default)]
++pub struct PreviewRenderedChain {
++    pills: BTreeMap<String, u64>,
++    chrome: Option<u64>,
++    status: Option<u64>,
++    graph_values: Option<u64>,
++    inspection_values: Option<u64>,
++}
++
++impl PreviewRenderedChain {
++    /// 🖼️ Records `window`'s status pill and answers whether it moved.
++    pub fn preview_moved(&mut self, window: &str, session: &FlowEvalSession) -> bool {
++        let pill = chain_digest(preview_scene_status_json(Some(session), None, None).as_deref().unwrap_or_default());
++        self.pills.insert(window.to_string(), pill) != Some(pill)
++    }
++
++    /// 🕸️ Records what the graph body just rendered.
++    pub fn rendered_graph(&mut self, session: &FlowEvalSession) {
++        self.chrome = Some(node_census_digest(session.status_json()));
++        self.graph_values = Some(chain_digest(session.eval_json()));
++    }
++
++    /// 🌳️ Records what the outline just rendered.
++    pub fn rendered_outline(&mut self, session: &FlowEvalSession) {
++        self.status = Some(chain_digest(session.status_json()));
++    }
++
++    /// 🔍️ Records what the inspector just rendered.
++    pub fn rendered_inspection(&mut self, session: &FlowEvalSession) {
++        self.inspection_values = Some(chain_digest(session.eval_json()));
++    }
++
++    /// 🪜️ What one hop of `window` moved; `published` is whether the hop replaced the window's evaluation. Printed values count only once the window owes and awaits nothing.
++    pub fn hop(&mut self, window: &str, session: &FlowEvalSession, published: bool) -> PreviewChainMoves {
++        let preview = self.preview_moved(window, session) || published;
++        let (chrome, status, values) = (node_census_digest(session.status_json()), chain_digest(session.status_json()), chain_digest(session.eval_json()));
++        let settled = !session.window_tick_owed(window) && session.window_extensions_in_flight(window) == 0;
++        let chrome = self.chrome.replace(chrome) != Some(chrome);
++        let status = self.status.replace(status) != Some(status);
++        let graph_values = settled && self.graph_values != Some(values);
++        let inspection_values = settled && self.inspection_values != Some(values);
++        if chrome || graph_values {
++            self.graph_values = Some(values);
++        }
++        if inspection_values {
++            self.inspection_values = Some(values);
++        }
++        PreviewChainMoves { preview, chrome, status, graph_values, inspection_values }
++    }
++}
++
++fn chain_digest(text: &str) -> u64 {
++    use std::hash::{Hash, Hasher};
++    let mut hasher = std::collections::hash_map::DefaultHasher::new();
++    text.hash(&mut hasher);
++    hasher.finish()
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -74,6 +74,10 @@
+ #[path = "📈️status-json/🦀️.rs"]
+ mod status_json;
+ pub use status_json::*;
++
++#[path = "🎯️chain-scope/🦀️.rs"]
++mod chain_scope;
++pub use chain_scope::*;
+ 
+ //#region ⏱️Tick
+ 
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🦀️.rs
+@@ -1,18 +1,10 @@
+ //! 🕹️ What one framework-reserved interaction verb repaints in this artifact — for BOTH roles.
+ //!
+-//! 🧾️ Before this lane the procedural 3d surfaces declared no `ArtifactApp::interaction_scope`, so
+-//! `dispatch_interaction_action` kept the framework's widest `UiDirtyScope::Full` and a single pointer
+-//! move re-rendered every window body, every panel body, the utilities/tools/engagements rails, the
+-//! labels, the measures and the app-static catalogue — on BOTH renderers
+-//! (`📓️wgpu-selection-roundtrip-2026-09-15.md` §7). The narrow answer is not hand-written per window
+-//! here: the framework derives it from the app's own `window_kind_interactions` declarations
+-//! (`semio_framework::interaction_declared_refresh_scope`), and
+-//! `🧫️fixtures/🕹️interaction-scope.json` is the table that derivation must answer.
++//! 🧾️ Each surface declares `interaction_scope` itself (refresh by declaration), and
++//! `🧫️fixtures/🕹️interaction-scope.json` is the table that declaration must answer.
+ //!
+ //! 🛡️ The law that keeps the narrowing honest is `publishes`: every body whose render consumes the
+-//! interaction marks must be in the scope of the verb that moves its lane. A window added to this
+-//! artifact that paints a hover and forgets `.window_kind_interactions(...)` fails here before it can
+-//! go stale in a browser.
++//! interaction marks must be in the scope of the verb that moves its lane.
+ 
+ use super::*;
+ use crate::editor_domain::editor_laws::serial_execution;
+@@ -30,6 +22,7 @@
+     version: u8,
+     domain: String,
+     undeclared_domain: String,
++    component_domain: String,
+     roles: Vec<InteractionScopeRole>,
+ }
+ 
+@@ -43,6 +36,7 @@
+     publishes_selection: Vec<String>,
+     quiet: Vec<String>,
+     verbs: Vec<InteractionScopeRow>,
++    components: Vec<InteractionScopeRow>,
+ }
+ 
+ #[derive(serde::Deserialize)]
+@@ -51,13 +45,13 @@
+     verb: String,
+     window_bodies: Vec<String>,
+     panel_bodies: Vec<String>,
+-    measures: bool,
++    engagements: bool,
+ }
+ 
+ fn interaction_scope_fixture() -> InteractionScopeFixture {
+     let fixture: InteractionScopeFixture = serde_json::from_str(interaction_scope_fixture_json()).expect("interaction scope fixture");
+     assert_eq!(fixture.format, "semio.generation3d.interaction-scope");
+-    assert_eq!(fixture.version, 1);
++    assert_eq!(fixture.version, 2);
+     fixture
+ }
+ 
+@@ -69,41 +63,40 @@
+     }
+ }
+ 
+-fn declared_scope(definition: &semio_plugin::AppDefinition, verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
+-    let windows = semio_plugin::interaction_window_bodies_by_domain(definition);
+-    let panels = semio_plugin::panel_leaf_body_keys(definition);
+-    semio_plugin::interaction_declared_refresh_scope(verb, domains, &windows, &panels)
++fn declared_scope(role: &str, verb: InteractionVerb, domains: &[&str]) -> Option<UiDirtyScope> {
++    match role {
++        "editor" => <semio_plugin::EditorApp<semio_s_artifact_procedural_3d_editor::Generation3dPlayApp> as semio_plugin::ArtifactApp>::interaction_scope(verb, domains),
++        "viewer" => <semio_plugin::ViewerApp<semio_s_artifact_procedural_3d_viewer::Generation3dViewer> as semio_plugin::ArtifactApp>::interaction_scope(verb, domains),
++        other => panic!("fixture names an unknown role {other}"),
++    }
+ }
+ 
+ fn scope_parts(scope: &UiDirtyScope) -> (Vec<String>, Vec<String>, bool) {
+     match scope {
+         UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } => {
+-            assert!(!utilities && !tools && !engagements && !labels, "an interaction verb moves no utility/tool/engagement/label lane");
+-            (window_bodies.clone(), panel_bodies.clone(), *measures)
++            assert!(!utilities && !tools && !measures && !labels, "an interaction verb moves no utility/tool/measure/label lane");
++            (window_bodies.clone(), panel_bodies.clone(), *engagements)
+         }
+-        other => panic!("a declared interaction scope must be partial, got {other:?}"),
++        UiDirtyScope::None => (Vec::new(), Vec::new(), false),
++        UiDirtyScope::Full => panic!("a declared interaction scope is never full"),
+     }
+ }
+ //#endregion 🕹️Fixture
+ 
+ //#region 🕹️Laws
+-/// 🐢️ Every reserved verb, both roles: the derived scope IS the fixture's row, body for body.
++/// 🐢️ Every reserved verb, both roles, both domains: the declared scope IS the fixture's row, body for body.
+ #[test]
+ fn every_reserved_verb_repaints_exactly_the_declared_surfaces() {
+     let _serial = serial_execution::lock();
+     let fixture = interaction_scope_fixture();
+-    let domain = fixture.domain.as_str();
+     for role in &fixture.roles {
+-        let definition = role_definition(&role.id);
+         assert_eq!(role.verbs.len(), InteractionVerb::ALL.len(), "role {} must score every reserved verb", role.id);
+-        for row in &role.verbs {
+-            let verb = InteractionVerb::of_action(&row.verb).unwrap_or_else(|| panic!("{} is not a reserved interaction verb", row.verb));
+-            let scope = declared_scope(&definition, verb, &[domain]).unwrap_or_else(|| panic!("role {} verb {} derived no scope", role.id, row.verb));
+-            let (windows, panels, measures) = scope_parts(&scope);
+-            assert_eq!(windows, row.window_bodies, "role {} verb {} window bodies", role.id, row.verb);
+-            assert_eq!(panels, row.panel_bodies, "role {} verb {} panel bodies", role.id, row.verb);
+-            assert_eq!(measures, row.measures, "role {} verb {} measures", role.id, row.verb);
+-            eprintln!("[SCOPE] {} {} windows={windows:?} panels={panels:?} measures={measures}", role.id, row.verb);
++        for (domain, rows) in [(fixture.domain.as_str(), &role.verbs), (fixture.component_domain.as_str(), &role.components)] {
++            for row in rows {
++                let verb = InteractionVerb::of_action(&row.verb).unwrap_or_else(|| panic!("{} is not a reserved interaction verb", row.verb));
++                let scope = declared_scope(&role.id, verb, &[domain]).unwrap_or_else(|| panic!("role {} verb {} declares no scope", role.id, row.verb));
++                assert_eq!(scope_parts(&scope), (row.window_bodies.clone(), row.panel_bodies.clone(), row.engagements), "role {} verb {} domain {domain}", role.id, row.verb);
++            }
+         }
+     }
+ }
+@@ -130,9 +123,11 @@
+     let fixture = interaction_scope_fixture();
+     let domain = fixture.domain.as_str();
+     for role in &fixture.roles {
+-        let definition = role_definition(&role.id);
+         for verb in InteractionVerb::ALL {
+-            let scope = declared_scope(&definition, verb, &[domain]).unwrap_or_else(|| panic!("role {} verb {verb:?} derived no scope", role.id));
++            let scope = declared_scope(&role.id, verb, &[domain]).unwrap_or_else(|| panic!("role {} verb {verb:?} declares no scope", role.id));
++            if verb == InteractionVerb::SetSelectionMode {
++                continue;
++            }
+             let owed: &[String] = match verb {
+                 InteractionVerb::Hover => &role.publishes_hover,
+                 InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll => &role.publishes_selection,
+@@ -157,10 +152,9 @@
+     let _serial = serial_execution::lock();
+     let fixture = interaction_scope_fixture();
+     for role in &fixture.roles {
+-        let definition = role_definition(&role.id);
+         for verb in InteractionVerb::ALL {
+-            assert!(declared_scope(&definition, verb, &[fixture.undeclared_domain.as_str()]).is_none(), "role {} verb {verb:?} narrowed an undeclared domain", role.id);
+-            assert!(declared_scope(&definition, verb, &[]).is_none(), "role {} verb {verb:?} narrowed a verb that touched no domain", role.id);
++            assert!(declared_scope(&role.id, verb, &[fixture.undeclared_domain.as_str()]).is_none(), "role {} verb {verb:?} narrowed an undeclared domain", role.id);
++            assert!(declared_scope(&role.id, verb, &[]).is_none(), "role {} verb {verb:?} narrowed a verb that touched no domain", role.id);
+         }
+     }
+ }
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+@@ -367,7 +367,7 @@
+       "target": "generation3d-app-laws-editor-structure",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🕹️interaction-scope/🦀️.rs",
+-      "sha256": "5b8bf56ee61fb5f9fde3b12a67cd0228847c6d4ab684f533243135c72e384e6a",
++      "sha256": "3d896d37a403effc3cc88ff992735301753aa38fb5dcf8f8e14f2916e658ed75",
+       "laws": [
+         "editor_generation3d_interaction_scope_laws::laws::every_reserved_verb_repaints_exactly_the_declared_surfaces",
+         "editor_generation3d_interaction_scope_laws::laws::the_fixture_rosters_are_the_declared_surfaces",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🎯️ui-touch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🎯️ui-touch/🦀️.rs
+@@ -25,8 +25,10 @@
+     pub const PREVIEW: Self = Self(32);
+     /// 🛍️ The app's own session, its contributed catalogue or the whole document: a full refresh.
+     pub const APP: Self = Self(64);
++    /// 🎦️ What one 3D viewport shows of its own: its camera and the gesture previewed in it.
++    pub const VIEWPORT: Self = Self(128);
+     /// 🏷️ Every part under its schema name.
+-    pub const PARTS: [(&'static str, Self); 7] = [("selection", Self::SELECTION), ("view", Self::VIEW), ("camera", Self::CAMERA), ("graph", Self::GRAPH), ("parameters", Self::PARAMETERS), ("preview", Self::PREVIEW), ("app", Self::APP)];
++    pub const PARTS: [(&'static str, Self); 8] = [("selection", Self::SELECTION), ("view", Self::VIEW), ("camera", Self::CAMERA), ("graph", Self::GRAPH), ("parameters", Self::PARAMETERS), ("preview", Self::PREVIEW), ("app", Self::APP), ("viewport", Self::VIEWPORT)];
+ 
+     /// ➕️ The union.
+     pub const fn and(self, other: Self) -> Self {

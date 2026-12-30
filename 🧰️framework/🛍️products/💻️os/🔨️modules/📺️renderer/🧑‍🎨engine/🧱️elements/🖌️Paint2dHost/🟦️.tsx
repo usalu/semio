@@ -48,7 +48,8 @@ import { keyboardCameraStep } from "./✍️editing/⌨️keyboard/🟦️.ts";
 import { useViewSnap, ViewAidsOverlay } from "./📏️view-aids/🟦️.tsx";
 // 🐢️ Direct element-to-element imports — `Canvas2dHost`/`🟦️Interpreter` already landed in a prior batch.
 import { type CanvasCamera, canvasPinchCamera, screenToWorldLogical, worldToScreenLogical, wheelCameraAtScreen, observedCameraRefV1 } from "../📐️Canvas2dHost/📷️camera-math/🟦️.ts";
-import { resizeCanvasBackingStore, watchCanvasPixelRatio } from "../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
+import { resizeCanvasBackingStore } from "../📐️Canvas2dHost/📏️backing-store/🟦️.ts";
+import { watchCanvasPixelRatio } from "../../../../../../../🔨️modules/🖼️canvas/📏️pixel-ratio/🟦️.ts";
 import { canvasSpaceHeldV1, trackCanvasSpaceV1 } from "../📐️Canvas2dHost/🧭️navigation/🟦️.ts";
 import { world3dHoverActionArgs, world3dSelectionActionArgs } from "../🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
 import { useMapContextMenuSpecs, useShellContextMenuFallback, useWindowSurfaceMenuV1, type SurfaceContextMenuResult } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
@@ -232,20 +233,20 @@ function Paint2dCanvasSurface({
   const [followed, setFollowed] = useState<Readonly<{ against: string; tool: string; current: () => boolean }> | null>(null);
   const chosenToolOf = () => {
     const utility = readUtility?.();
-    return utility?.value ?? readTool?.().value ?? "selectLayers";
+    return utility?.value || readTool?.().value || "selectLayers";
   };
   const following = followed !== null && followed.current() && followed.against === published.activeUtility && followed.tool === chosenToolOf();
   if (followed !== null && !following) setFollowed(null);
   const scene = useMemo(() => following ? { ...published, activeUtility: followed.tool } : published, [published, following, followed]);
   const gestureGeneration = useRef<string | null>(null);
   const isViewer = scene.viewMode === "viewer";
-  const utilityVersion = () => { const current = readUtility?.(), tool = current?.value == null ? readTool?.() : undefined; return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
+  const utilityVersion = () => { const current = readUtility?.(), tool = current?.value ? undefined : readTool?.(); return current || tool ? `${current?.generation ?? ""}:${current?.revision ?? 0}:${tool?.generation ?? ""}:${tool?.revision ?? 0}` : null; };
   const isNavigator = scene.viewMode === "navigator";
   const readInput = () => {
     const utility = readUtility?.();
-    const tool = utility?.value == null ? readTool?.() : undefined;
+    const tool = utility?.value ? undefined : readTool?.();
     const utilityMismatch = !!utility && (utility.value === "panCanvas") !== (scene.activeUtility === "panCanvas");
-    const toolMismatch = !!tool && (tool.value !== null || tool.generation > 0) && (tool.value ?? "selectLayers") !== scene.activeUtility;
+    const toolMismatch = !!tool && (tool.value !== null || tool.generation > 0) && (tool.value || "selectLayers") !== scene.activeUtility;
     const blocked = !!utility?.pending || !!tool?.pending || utilityMismatch || toolMismatch;
     return { utility, tool, blocked };
   };

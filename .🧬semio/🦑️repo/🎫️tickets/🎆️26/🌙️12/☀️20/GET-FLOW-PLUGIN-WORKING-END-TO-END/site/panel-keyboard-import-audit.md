@@ -1,0 +1,5 @@
+# Panel keyboard import audit
+
+The live UI React target panel-chrome-tab-bar/🟦️.tsx imports notePanelKeyboardOpenV1 from 🧱️elements/🖼️Panel/⌨️keyboard-open/🟦️.ts at line 11; that target is absent. Its click capture calls the function at line 88. A bounded search of the UI tree found no other definition or moved same-owner implementation. The importer mtime was December 28 03:03:22 UTC.
+
+The @semio-tech/ui-react package root exports its package 🟦️.tsx, which reexports the React target barrel; that barrel exports PanelChromeTabBar at line 340. Actual renderer ShellHost panel-hosting brand and canvas footer import and render this component from that package. Flow entry boots @semio-tech/framework-os-dev. Thus the reported renderer failure is a real production renderer/package edge, although this audit did not independently prove every intermediate edge from Flow boot. The earlier 03:10 generated-owner-aware source walk passed despite this source already existing; it does not demonstrate the transitive runtime sources of this package were checked. No source was changed or fallback authored.

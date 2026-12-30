@@ -1,0 +1,12 @@
+[
+  {
+    "message": "Preview is unavailable",
+    "action": "Retry preview",
+    "alert": true
+  },
+  {
+    "message": "Vorschau wird geladen",
+    "action": "Abbrechen",
+    "alert": false
+  }
+]

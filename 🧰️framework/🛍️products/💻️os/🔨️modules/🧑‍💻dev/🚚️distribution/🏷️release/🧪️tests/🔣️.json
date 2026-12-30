@@ -1,5 +1,6 @@
 {
   "moduleHex": "0061736d010000000105016000017f030201000707010361736b00000a06010400412a0b",
+  "prepackedCore": { "name": "preserved.core.wasm.gz.bin", "extraSectionHex": "000100" },
   "exportName": "ask",
   "result": 42,
   "binding": "export async function instantiate(getCoreModule) { return getCoreModule('demo.core.wasm'); }",

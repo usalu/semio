@@ -1,0 +1,7 @@
+{
+  "root": "semio-origin-worker.js",
+  "dependencyPrefix": "assets/",
+  "nonRootRejected": true,
+  "publicCollisionRejected": true,
+  "devNoScopeHeader": true
+}

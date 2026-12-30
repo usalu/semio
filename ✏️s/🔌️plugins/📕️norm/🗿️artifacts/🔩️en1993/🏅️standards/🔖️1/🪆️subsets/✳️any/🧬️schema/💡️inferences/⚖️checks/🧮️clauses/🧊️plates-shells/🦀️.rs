@@ -17,10 +17,10 @@ pub fn cylinder_sigma_x_rcr(e: f64, t: f64, r: f64) -> f64 {
     0.605 * e * t / r
 }
 
-/// 🛢️ Meridional imperfection factor α_x for fabrication quality parameter Q (Annex D).
+/// 🛢️ Meridional imperfection factor α_x = 0.62/(1 + 1.91 (Δw_k/t)^1.44) with Δw_k = √(r/t) t/Q for the fabrication quality parameter Q (EN 1993-1-6 D.1.2.2).
 pub fn cylinder_alpha_x(r: f64, t: f64, q: f64) -> f64 {
     let dwk = (r / t).sqrt() * t / q;
-    0.62 / (1.0 + 1.91 * (dwk / t).powf(1.44)).powf(0.6)
+    0.62 / (1.0 + 1.91 * (dwk / t).powf(1.44))
 }
 
 /// 🛢️ Meridional buckling reduction χ_x with λ0 = 0.2, β = 0.6, η = 1 (Annex D.1.2.2).

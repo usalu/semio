@@ -1,0 +1,17 @@
+[
+  {
+    "receiptRoot": "/tmp/cut-a",
+    "childRoot": "/tmp/cut-a",
+    "valid": true
+  },
+  {
+    "receiptRoot": "/tmp/cut-a",
+    "childRoot": "/tmp/cut-b",
+    "valid": false
+  },
+  {
+    "receiptRoot": "/tmp/cut-a",
+    "childRoot": null,
+    "valid": false
+  }
+]

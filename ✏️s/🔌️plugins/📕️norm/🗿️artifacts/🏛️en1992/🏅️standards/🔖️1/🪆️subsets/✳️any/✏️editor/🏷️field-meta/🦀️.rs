@@ -52,9 +52,9 @@ const MEMBER_KIND: &[NormFieldChoice] = &[
 
 const SUPPORT: &[NormFieldChoice] = &[
     choice("SimplySupported", "Simply supported", "Einfeldträger"),
-    choice("Continuous", "Continuous", "Durchlaufträger"),
+    choice("Continuous", "End span of a continuous member", "Endfeld eines Durchlaufträgers"),
     choice("Cantilever", "Cantilever", "Kragarm"),
-    choice("Fixed", "Fixed at both ends", "Beidseitig eingespannt"),
+    choice("Fixed", "Inner span or fixed at both ends", "Innenfeld oder beidseitig eingespannt"),
 ];
 
 const FIRE: &[NormFieldChoice] = &[
@@ -65,6 +65,7 @@ const FIRE: &[NormFieldChoice] = &[
 ];
 
 const TIGHTNESS: &[NormFieldChoice] = &[
+    choice("none", "No tightness class", "Keine Dichtheitsklasse"),
     choice("Tc0", "Tightness class 0", "Dichtheitsklasse 0"),
     choice("Tc1", "Tightness class 1", "Dichtheitsklasse 1"),
     choice("Tc2", "Tightness class 2", "Dichtheitsklasse 2"),
@@ -210,13 +211,13 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("members[].punching.columnWidth", m("Column width c_1", "Stützenbreite c_1", Some(UnitId::Metre), None)),
     ("members[].punching.columnDepth", m("Column depth c_2", "Stützentiefe c_2", Some(UnitId::Metre), None)),
     ("members[].punching.columnPosition", m("Column position", "Stützenlage", None, Some(COLUMN_POS))),
-    ("members[].punching.asw", m("Punching reinforcement A_sw per perimeter", "Durchstanzbewehrung A_sw je Dübelkreis", Some(UnitId::SquareMetre), None)),
+    ("members[].punching.asw", m("Punching reinforcement A_sw per perimeter", "Durchstanzbewehrung A_sw je Dübelkreis", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
     ("members[].punching.betaMethod", m("Load increase factor β", "Lasterhöhungsfaktor β", None, Some(BETA_METHOD))),
     ("members[].punching.momentC1", m("Unbalanced column moment M_Ed,1 (along c_1)", "Stützenmoment M_Ed,1 (entlang c_1)", Some(UnitId::NewtonMetre), None)),
     ("members[].punching.momentC2", m("Unbalanced column moment M_Ed,2 (along c_2)", "Stützenmoment M_Ed,2 (entlang c_2)", Some(UnitId::NewtonMetre), None)),
     ("members[].prestress", m("Prestress", "Vorspannung", None, None)),
     ("members[].prestress.force", m("Prestress force P_m0", "Vorspannkraft P_m0", Some(UnitId::Newton), None)),
-    ("members[].prestress.area", m("Tendon area A_p", "Spannstahlfläche A_p", Some(UnitId::SquareMetre), None)),
+    ("members[].prestress.area", m("Tendon area A_p", "Spannstahlfläche A_p", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
     ("members[].prestress.eccentricity", m("Eccentricity e", "Exzentrizität e", Some(UnitId::Metre), None)),
     ("members[].prestress.lossRatio", m("Long-term loss ratio", "Langzeitverlustanteil", None, None)),
     ("members[].fire", m("Fire exposure", "Brandbeanspruchung", None, None)),
@@ -285,7 +286,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
     ("anchors[].cracked", m("Cracked concrete", "Gerissener Beton", None, Some(BOOL))),
     ("anchors[].fUk", m("Ultimate steel strength f_uk", "Zugfestigkeit Stahl f_uk", Some(UnitId::Pascal), None)),
     ("anchors[].fYk", m("Yield strength f_yk", "Streckgrenze f_yk", Some(UnitId::Pascal), None)),
-    ("anchors[].aS", m("Steel area A_s", "Stahlquerschnitt A_s", Some(UnitId::SquareMetre), None)),
+    ("anchors[].aS", m("Steel area A_s", "Stahlquerschnitt A_s", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
     ("anchors[].d", m("Anchor diameter d", "Dübeldurchmesser d", Some(UnitId::Metre), None)),
     ("anchors[].c1", m("Edge distance c_1", "Randabstand c_1", Some(UnitId::Metre), None)),
     ("anchors[].fCk", m("Concrete f_ck", "Beton f_ck", Some(UnitId::Pascal), None)),

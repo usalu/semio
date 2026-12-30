@@ -7,4 +7,4 @@ export interface ChangeEnSk {
   newEnSk: number;
 }
 
-export const parseChangeEnSk: NormWireReader<ChangeEnSk> = normWireObject<ChangeEnSk>({ newEnSk: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeEnSk: NormWireReader<ChangeEnSk> = normWireObject<ChangeEnSk>({ newEnSk: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

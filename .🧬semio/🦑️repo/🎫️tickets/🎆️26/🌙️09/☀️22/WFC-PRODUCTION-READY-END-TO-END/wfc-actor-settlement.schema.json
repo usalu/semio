@@ -1,0 +1,230 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "total",
+      "events",
+      "published",
+      "identity"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "total": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "offer",
+                "settle",
+                "revoke",
+                "publish"
+              ]
+            },
+            "first": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "source": {
+              "enum": [
+                "owned",
+                "foreign"
+              ]
+            },
+            "outcome": {
+              "enum": [
+                "complete",
+                "partial",
+                "empty",
+                "generic",
+                "cancelled"
+              ]
+            },
+            "reason": {
+              "enum": [
+                "abort",
+                "superseded",
+                "revision",
+                "generation"
+              ]
+            },
+            "result": {
+              "enum": [
+                "accept",
+                "refuse"
+              ]
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "offer"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "first",
+                  "count",
+                  "source"
+                ]
+              },
+              "else": {
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "first"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "count"
+                      ]
+                    },
+                    {
+                      "required": [
+                        "source"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "settle"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "outcome"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "outcome"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "revoke"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "reason"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "reason"
+                  ]
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "publish"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "result"
+                ]
+              },
+              "else": {
+                "not": {
+                  "required": [
+                    "result"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "published": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "identity": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "instance",
+          "run",
+          "generation",
+          "revision"
+        ],
+        "properties": {
+          "instance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "run": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]*)$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "revision": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    }
+  }
+}

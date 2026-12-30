@@ -1,0 +1,227 @@
+Report a put that sets a path back to an older content (proposal, after the pause).
+
+A deliberate return is any put whose writer means to go back to content the path had before: an undo,
+a revert, removing one's own additions (EN 1993 on 21 December), regenerating an index without files that are
+gone. Its bytes look exactly like those of a tree that was rolled back by accident, so the replica cannot tell
+the two apart and must not decide: the put is always applied. What changes is that it is no longer silent:
+when another writer than the author of the applied content brings back content older than the direct
+predecessor, the replaced bytes are kept in .cache/f/lost and the conflict ledger records the loss, so the
+author can compare and take them back. An undo to the direct predecessor, an author taking back its own
+change and a put marked reassert are not reported.
+
+Limits: the history holds 6 contents per path; the Rust engine gets the verdict and its vectors only, its two
+apply paths are not wired yet. Not run: TypeScript test file, daemon, type check, Rust compile.
+
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts
+@@ -21,7 +21,7 @@
+ import {appendFile,chmod,copyFile,lstat,mkdir,open,readFile,readdir,readlink,rename,rm,rmdir,symlink,unlink,writeFile} from "node:fs/promises";
+ import {dirname,join,sep} from "node:path";
+ import {caseRenamePlanV1,renameCaseV1} from "../🔠️case-guard/🟦️.ts";
+-import {baseIsHeldV1,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories} from "../🟦️.ts";
++import {baseIsHeldV1,histories,replacedByHeadV1,absolute,ancestryOf,capable,code,echoHeld,echoRecords,echoRestores,gone,noteOnce,plain,racy,renameEpermTarget,resolved,respell,setFile,sharingCode,shortSha,sleep,stales,storeReachableV1,throttled,token,type ReplicaV1,type StateEntry,unicode,unsafePath,variantOf,verifiedDirectories,setBackV1} from "../🟦️.ts";
+ 
+ const durabilities=new WeakMap<ReplicaV1,DurabilityV1>(),tornLedgers=new WeakMap<ReplicaV1,TornLedgerV1>();
+ 
+@@ -637,7 +637,7 @@
+   }
+   const image=original!==undefined&&cached===undefined?await stagedPutStampV1(temporary,put.bytes):undefined;
+   stamp=(await lstat(temporary)).mtimeMs;
+-  if(older)await keepLost(replica,path,target,here!,entry.hlc,entry);
++  if(older||here?.isFile()===true&&!same&&setBackV1(replica,path,entry,known))await keepLost(replica,path,target,here!,entry.hlc,entry);
+   if(lose){
+    merged=await mergeLocal(replica,target,here!,known,temporary);
+    if(merged===undefined)return await holdBack(replica,path,entry,here!,known);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts
+@@ -4,9 +4,9 @@
+ import {hashFileV1} from "../../../🚧️boundary/🟦️.ts";
+ import {baseGuardVerdictV1,lineageRelationV1,setGateVerdictV1,type EchoRecordV1} from "../../../🎣️tiers/🟦️.ts";
+ import {ChangeSetsV1,commitSetV1,type SetFileV1,type SetMemberStateV1,type SetMemberV1} from "../🟦️.ts";
+-import {absolute,applyGuardOfV1,dequeueIdV1,echoRecords,histories,noteOnce,plain,replacedByHeadV1,setFile,shortSha,type ReplicaV1} from "../../🟦️.ts";
++import {absolute,applyGuardOfV1,dequeueIdV1,echoRecords,histories,noteOnce,plain,replacedByHeadV1,setBackV1,setFile,shortSha,type ReplicaV1} from "../../🟦️.ts";
+ import {appendConflictEventV1} from "../../📣️conflicts/🔒️holds/🟦️.ts";
+-import {wantBlob} from "../../🛬️materialise/🟦️.ts";
++import {keepLost,wantBlob} from "../../🛬️materialise/🟦️.ts";
+ import {lstat} from "node:fs/promises";
+ import {racyMilliseconds} from "../../📇️book/🟦️.ts";
+ 
+@@ -122,6 +122,10 @@
+   const room=await applyGuardOfV1(replica).check(files.reduce((sum,file)=>sum+(file.bytes?.length??0),0));
+   if(room.short){noteOnce(replica,`blocked:disk-short:${set}`,{event:"blocked",reason:"disk-short",message:room.message,count:members.length});condition(replica,set,"held");for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}continue;}
+   if(signal?.aborted)throw new Error("aborted");
++  for(const member of members){
++   const target=absolute(replica.settings.worktree,member.path),here=await lstat(target).catch(()=>undefined);
++   if(here?.isFile()===true&&setBackV1(replica,member.path,member,replica.files.get(member.path))&&(await hashFileV1(target)).sha256!==member.sha256)await keepLost(replica,member.path,target,here,member.hlc,replica.manifest.entryAt(replica.book.find(member.path)!));
++  }
+   if(!commitSetV1(replica.settings.worktree,set,files,()=>signal?.aborted===true)){condition(replica,set,"held");for(const member of members){const id=replica.book.find(member.path);if(id!==undefined)held.add(id);}continue;}
+   for(const member of members){
+    if(member.sha256===null){const id=replica.book.find(member.path)!;setFile(replica,member.path,{hlc:member.hlc,operation:"delete",mtimeMs:0,unverified:true as const});dequeueIdV1(replica,id);held.add(id);continue;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🟦️.ts
+@@ -693,6 +693,12 @@
+  * @see ./🧬️schema/🔣️.json `StaleWriterCase` */
+ export function staleWriterVerdictV1(ring:readonly string[],head:string,sha256:string,base:string|null,headAgeSeconds:number,graceSeconds:number):"apply"|"hold"{
+  return sha256!==head&&base!==null&&base!==head&&olderThanHeadV1(ring,head)(base)&&headAgeSeconds>=graceSeconds?"hold":"apply";
++}
++
++/** ⏪️ Whether one put sets its path back (schema `SupersededPutCase`): `report` when its content is one the path had before the direct predecessor of the applied content, the writer is not the author of the applied content and that content is at least `graceSeconds` older than the put. A report never refuses the put: the apply keeps the replaced bytes and records the loss.
++ * @see ./🧬️schema/🔣️.json `SupersededPutCase` */
++export function supersededPutVerdictV1(before:readonly string[],head:string,sha256:string,writer:string,author:string,headAgeSeconds:number,graceSeconds:number):"apply"|"report"{
++ return sha256!==head&&writer!==author&&before.slice(0,-1).includes(sha256)&&headAgeSeconds>=graceSeconds?"report":"apply";
+ }
+ 
+ /** 🕳️ When a publish round asks the journal about the puts it writes without a register row.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🦀️.rs
+@@ -574,6 +574,13 @@
+     sha256 != head && base.is_some_and(|base| base != head && older(base)) && head_age_seconds >= grace_seconds as i64
+ }
+ 
++/// ⏪️ Whether one put sets its path back (schema `SupersededPutCase`, twin of `supersededPutVerdictV1`): true to report, never to refuse.
++///
++/// See `🧬️schema/🔣️.json` `SupersededPutCase`.
++pub fn superseded_put_reports(before: &[String], head: &str, sha256: &str, writer: &str, author: &str, head_age_seconds: i64, grace_seconds: u64) -> bool {
++    sha256 != head && writer != author && before[..before.len().saturating_sub(1)].iter().any(|item| item == sha256) && head_age_seconds >= grace_seconds as i64
++}
++
+ /// 🧱️ The verdict on one put by the base it is written on, against the head of its path at publish time (schema `PublishBaseCase`, twin of `publishBaseVerdictV1`): `old-file` when the bytes are an earlier version of the path and the head is not applied yet, the base is not the head or the file predates the head; `publish` for a path without a live head, the content of the head, and an edit or a deliberate revert on the applied head; otherwise the base is unknown or older than the head: `merge` when the line merge is clean, else `hold`.
+ ///
+ /// See `🧬️schema/🔣️.json` `PublishBaseCase`.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧬️schema/🔣️.json
+@@ -444,6 +444,7 @@
+         "contentFirstSeen",
+         "publishBases",
+         "staleWriters",
++        "supersededPuts",
+         "staleBases",
+         "staleContents",
+         "tierClocks",
+@@ -598,6 +599,12 @@
+           "type": "array",
+           "items": {
+             "$ref": "#/definitions/BlindPutCase"
++          }
++        },
++        "supersededPuts": {
++          "type": "array",
++          "items": {
++            "$ref": "#/definitions/SupersededPutCase"
+           }
+         },
+         "staleWriters": {
+@@ -2146,6 +2153,7 @@
+       "required": ["base", "executable", "journal", "name", "sha256", "verdict"],
+       "properties": {"name": {"type": "string"}, "journal": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["hlc", "sha256"], "properties": {"hlc": {"type": "string"}, "sha256": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "executable": {"type": "boolean"}}}}, "sha256": {"type": "string"}, "base": {"anyOf": [{"type": "null"}, {"type": "string"}]}, "executable": {"anyOf": [{"type": "null"}, {"type": "boolean"}]}, "verdict": {"enum": ["adopt", "publish", "stale"]}}
+     },
++    "SupersededPutCase": {"description": "EN: whether one put sets its path back (`supersededPutVerdictV1`): `before` the contents the path had before the applied content `head`, oldest first. report: the content is among them before the direct predecessor, the writer is not the author of the head and the head is at least `graceSeconds` older than the put, whatever base the put names; apply: anything else. A report never refuses a put. DE: Ob ein Put seinen Pfad zurücksetzt: report: der Inhalt steht vor dem direkten Vorgänger, der Schreiber ist nicht der Urheber des Stands und der Stand ist mindestens `graceSeconds` älter; sonst apply. Eine Meldung weist nie ab.", "type": "object", "additionalProperties": false, "required": ["author", "before", "graceSeconds", "head", "headAgeSeconds", "name", "sha256", "verdict", "writer"], "properties": {"name": {"type": "string"}, "before": {"type": "array", "items": {"type": "string"}}, "head": {"type": "string"}, "sha256": {"type": "string"}, "writer": {"type": "string"}, "author": {"type": "string"}, "headAgeSeconds": {"type": "number"}, "graceSeconds": {"type": "number"}, "verdict": {"enum": ["apply", "report"]}}},
+     "StaleWriterCase": {
+       "description": "EN: the verdict on one put by its writer's base (`staleWriterVerdictV1`): `ring` the replaced contents oldest first, `head` the content the replica holds, `sha256` the content of the put, `base` the content it was written on (null without), `headAgeSeconds` the hlc time of the put minus the hlc time of the head. hold: the base is an older content of the ring, differs from the head, the content differs from the head and the head is at least `graceSeconds` older than the put; apply: anything else (no base, the head as base, a base outside the ring, a concurrent edit within the grace, the content of the head). DE: Das Urteil über einen Put nach der Basis seines Schreibers: hold: die Basis ist ein älterer Inhalt des Rings, weicht vom Stand ab, der Inhalt weicht vom Stand ab und der Stand ist mindestens `graceSeconds` älter als der Put; apply: alles andere (keine Basis, der Stand als Basis, eine Basis außerhalb des Rings, eine nebenläufige Änderung innerhalb der Frist, der Inhalt des Stands).",
+       "type": "object",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🟦️.ts
+@@ -7,7 +7,7 @@
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import fixture from "./🧫️fixtures/🔣️.json" with {type:"json"};
+ import {ReplicaBookV1} from "../../🔁️replica/🟦️.ts";
+-import {STALE_WRITER_POLICY_V1,blindPutVerdictV1,publishBaseVerdictV1,fileBeforeApplyV1,keptEditVerdictV1,replayVerdictV1,keptClashVerdictV1,KEPT_CLASH_POLICY_V1,contentFirstSeenV1,staleWriterVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,keptConflictVerdictV1,headEditVerdictV1,contentBulkVerdictV1,declaredContentV1,CONTENT_BULK_POLICY_V1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
++import {STALE_WRITER_POLICY_V1,blindPutVerdictV1,publishBaseVerdictV1,fileBeforeApplyV1,keptEditVerdictV1,replayVerdictV1,keptClashVerdictV1,KEPT_CLASH_POLICY_V1,contentFirstSeenV1,staleWriterVerdictV1,supersededPutVerdictV1,ANCESTRY_POLICY_V1,ancestorPutVerdictV1,gitBlobIdOfFileV1,gitBlobIdV1,baseGuardVerdictV1,keptConflictVerdictV1,headEditVerdictV1,contentBulkVerdictV1,declaredContentV1,CONTENT_BULK_POLICY_V1,lineageRelationV1,setGateVerdictV1,setVerdictV1,setPlanV1,SET_POLICY_V1,heldPutVerdictV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,incomingFateV1,breachAuthorityVerdictV1,retirementWatchVerdictV1,LIFT_REASON_TEXTS_V1,RETIREMENT_POLICY_V1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,ringPushV1,ringVerdictV1,jumpPublishVerdictV1,rebaselineVerdictV1,rebaselineEditVerdictV1,liftResyncVerdictV1,registerLagVerdictV1,driftAuditVerdictV1,driftAuditDueV1,driftAuditStarvedV1,heldBatchReleasedV1,staleHoldReleaseVerdictV1,DRIFT_AUDIT_POLICY_V1,publishGroundVerdictV1,staleContentVerdictV1,PUBLISH_FLOOR_POLICY_V1,publishGateVerdictV1,type PublishObservationV1,type EventDaemonGenerationV1,type ScanCursorV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,eventSourceStartV1,eventSourceStepV1,recencyOrderV1,publishSplitV1,recentDirectoriesV1,scanCursorAtV1,scanResumeV1,ensureHintsV1,hintBytesLimitV1,hookBytesLimitV1,hookCommandV1,HotSetV1,hintsPathV1,LatencyV1,nextDelayV1,silentLatencyV1,TierClocksV1,normaliseHintPathV1,parseHintTextV1,parseHookInputV1,percentileV1,readHintsV1,writeHintV1} from "../🟦️.ts";
+ 
+ const readAndAcknowledge=async(root:string,limit?:number):Promise<string[]>=>{
+  const receipts=await readHintsV1(root,limit);
+@@ -441,6 +441,11 @@
+  expect(blindPutVerdictV1(row.journal,row.sha256,row.base,row.executable)).toBe((row.verdict) as never);
+ });
+ 
++for(const row of fixture.supersededPuts)test(`superseded put vector: ${row.name}`,()=>{
++ expect(row.graceSeconds).toBe(STALE_WRITER_POLICY_V1.graceSeconds);
++ expect(supersededPutVerdictV1(row.before,row.head,row.sha256,row.writer,row.author,row.headAgeSeconds,row.graceSeconds)).toBe((row.verdict) as never);
++});
++
+ for(const row of fixture.staleWriters)test(`stale writer vector: ${row.name}`,()=>{
+  expect(row.graceSeconds).toBe(STALE_WRITER_POLICY_V1.graceSeconds);
+  expect(staleWriterVerdictV1(row.ring,row.head,row.sha256,row.base,row.headAgeSeconds,row.graceSeconds)).toBe((row.verdict) as never);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🦀️.rs
+@@ -308,6 +308,11 @@
+         let journal: Vec<(String, Option<String>, Option<bool>)> = row["journal"].as_array().unwrap().iter().map(|event| (event["hlc"].as_str().unwrap().to_owned(), event["sha256"].as_str().map(str::to_owned), event["executable"].as_bool())).collect();
+         assert_eq!(blind_put_verdict(&journal, row["sha256"].as_str().unwrap(), row["base"].as_str(), row["executable"].as_bool()), row["verdict"].as_str().unwrap(), "{}", row["name"]);
+     }
++    for row in fixture()["supersededPuts"].as_array().unwrap() {
++        let ring: Vec<String> = row["before"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
++        let held = crate::superseded_put_reports(&ring, row["head"].as_str().unwrap(), row["sha256"].as_str().unwrap(), row["writer"].as_str().unwrap(), row["author"].as_str().unwrap(), row["headAgeSeconds"].as_i64().unwrap(), row["graceSeconds"].as_u64().unwrap());
++        assert_eq!(if held { "report" } else { "apply" }, row["verdict"].as_str().unwrap(), "{}", row["name"]);
++    }
+     assert_eq!(stale_writer_grace_seconds(), 900);
+     for row in fixture()["staleWriters"].as_array().unwrap() {
+         let ring: Vec<String> = row["ring"].as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect();
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🐍️.py
+@@ -258,6 +258,10 @@
+     elif newest["sha256"]==case["sha256"]: verdict="adopt" if case["executable"] is None or "executable" not in newest or newest["executable"]==case["executable"] else "publish"
+     else: verdict="stale" if case["base"] is None and any(event["hlc"]<newest["hlc"] and event["sha256"]==case["sha256"] for event in case["journal"]) else "publish"
+     check(verdict==case["verdict"],"blind put: "+case["name"])
++
++for case in FIXTURE["supersededPuts"]:
++    back=case["writer"]!=case["author"] and case["sha256"]!=case["head"] and case["sha256"] in case["before"][:-1] and case["headAgeSeconds"]>=case["graceSeconds"]
++    check(("report" if back else "apply")==case["verdict"],"superseded put: "+case["name"])
+ 
+ for case in FIXTURE["staleWriters"]:
+     ring,head,base=case["ring"],case["head"],case["base"]
+@@ -503,6 +507,6 @@
+         check(((known[0] if known else None),restarted)==(step["pid"],step["restarted"]),"event daemon %s step %d"%(case["name"],index))
+ 
+ for message in failures: print("MISMATCH",message)
+-total=len(FIXTURE["contentBulks"])+len(FIXTURE["declaredContents"])+len(FIXTURE["headEdits"])+len(FIXTURE["keptConflicts"])+len(FIXTURE["keptClashes"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
++total=len(FIXTURE["contentBulks"])+len(FIXTURE["declaredContents"])+len(FIXTURE["headEdits"])+len(FIXTURE["keptConflicts"])+len(FIXTURE["keptClashes"])+len(FIXTURE["replays"])+len(FIXTURE["keptEdits"])+len(FIXTURE["fileBeforeApplies"])+len(FIXTURE["contentFirstSeen"])+len(FIXTURE["publishBases"])+len(FIXTURE["blindPuts"])+len(FIXTURE["staleWriters"])+len(FIXTURE["supersededPuts"])+len(FIXTURE["paths"])+len(FIXTURE["hints"])+len(FIXTURE["hooks"])+len(FIXTURE["percentiles"])+len(FIXTURE["delays"])+len(FIXTURE["latencies"])+len(FIXTURE["hotSets"])+len(FIXTURE["heldPuts"])+len(FIXTURE["publishGates"])+len(FIXTURE["tierClocks"])+len(FIXTURE["scanOrders"])+len(FIXTURE["cursorTexts"])+len(FIXTURE["recentDirectories"])+len(FIXTURE["eventSources"])+len(FIXTURE["eventDaemons"])+len(FIXTURE["echoReverts"])+len(FIXTURE["gitBlobs"])+len(FIXTURE["ancestorPuts"])+len(FIXTURE["baseGuards"])+len(FIXTURE["setVerdicts"])+len(FIXTURE["setPlans"])+len(FIXTURE["lineageRelations"])+len(FIXTURE["incomingFates"])+len(FIXTURE["unprovenReverts"])+len(FIXTURE["unpublishedEdits"])+len(FIXTURE["setGateRecords"])
+ print("%d vectors, %d mismatches"%(total,len(failures)))
+ sys.exit(1 if failures else 0)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🎣️tiers/🧪️tests/🧫️fixtures/🔣️.json
+@@ -24736,7 +24736,15 @@
+    "verdict": "publish"
+   }
+  ],
+- "staleWriters": [
++ "supersededPuts": [
++    {"name": "a tree set back by six days names the head as base and puts the old content", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "00000017", "writer": "g1-m14", "author": "g1-m02", "headAgeSeconds": 300000, "graceSeconds": 900, "verdict": "report"},
++    {"name": "an immediate undo of the head by another worker is an edit", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "00000019", "writer": "g1-m14", "author": "g1-m02", "headAgeSeconds": 300000, "graceSeconds": 900, "verdict": "apply"},
++    {"name": "the author of the head takes its own change back", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "00000017", "writer": "g1-m02", "author": "g1-m02", "headAgeSeconds": 300000, "graceSeconds": 900, "verdict": "apply"},
++    {"name": "a head younger than the grace may still be concurrent", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "00000017", "writer": "g1-m14", "author": "g1-m02", "headAgeSeconds": 899, "graceSeconds": 900, "verdict": "apply"},
++    {"name": "a third worker returns on purpose to the content before its own additions", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "00000017", "writer": "g1-m03", "author": "g1-m02", "headAgeSeconds": 300000, "graceSeconds": 900, "verdict": "report"},
++    {"name": "content the path never held is an edit", "before": ["00000017", "00000018", "00000019"], "head": "0000001a", "sha256": "0000001b", "writer": "g1-m14", "author": "g1-m02", "headAgeSeconds": 300000, "graceSeconds": 900, "verdict": "apply"}
++  ],
++  "staleWriters": [
+   {
+    "name": "replay lanes 2026-12-17: g1-m03 puts new content on the base the head replaced, ten hours after the head",
+    "ring": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -32,7 +32,7 @@
+ import {committedBlobsV1,committedPathsV1} from "../🌿️git/🟦️.ts";
+ import {mergeBytesLimitV1,mergeTextV1} from "./🔀️merge/🟦️.ts";
+ import {openConflictsV1} from "./📣️conflicts/🔒️holds/🟦️.ts";
+-import {CONTENT_BULK_POLICY_V1,contentBulkVerdictV1,declaredContentV1,headEditVerdictV1,keptConflictVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
++import {CONTENT_BULK_POLICY_V1,contentBulkVerdictV1,declaredContentV1,headEditVerdictV1,keptConflictVerdictV1,unprovenRevertIsStaleV1,unpublishedEditVerdictV1,UNPUBLISHED_EDIT_POLICY_V1,breachAuthorityVerdictV1,REBASELINE_POLICY_V1,REGISTER_LAG_POLICY_V1,registerLagVerdictV1,publishGroundVerdictV1,PUBLISH_GROUND_POLICY_V1,type PublishGroundReasonV1,rebaselineVerdictV1,liftResyncVerdictV1,type PathAncestryV1,heldFastForwardV1,retiredPutVerdictV1,newPathPutVerdictV1,probationPutVerdictV1,type ProbationObservationV1,fallbackCodeV1,ECHO_REVERT_POLICY_V1,echoRevertVerdictV1,STALE_BASE_POLICY_V1,staleBaseVerdictV1,RECENT_HASH_RING_POLICY_V1,JUMP_POLICY_V1,ringPushV1,ringVerdictV1,staleWriterVerdictV1,supersededPutVerdictV1,STALE_WRITER_POLICY_V1,deletedPutVerdictV1,heldReleaseVerdictV1,absentHeadVerdictV1,REJUDGE_POLICY_V1,rejudgeVerdictV1,jumpPublishVerdictV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,publishGateVerdictV1,type PublishGateVerdictV1,type PublishObservationV1,type EchoRecordV1,type EventDaemonGenerationV1,type EventSourcePolicyV1,decodeScanCursorV1,EVENT_DAEMON_POLICY_V1,eventDaemonGenerationV1,eventDaemonStepV1,DirectoryTableV1,encodeScanCursorV1,EVENT_SOURCE_POLICY_V1,eventSourceStartV1,eventSourceStepV1,HotSetV1,LatencyV1,nextDelayV1,readHintsV1,recencyOrderV1,recentDirectoriesV1,scanResumeV1,ensureHintsV1,type EventSourceV1,type HintReadCursorV1,type HintReceiptV1,type LatencyReportV1} from "../🎣️tiers/🟦️.ts";
+ import {StateCorruptV1,appendWalV1,bytesOfV1,checkpointPartsV1,decodeRecordsV1,partWidthV1,payloadsV1,readCheckpointV1,readWalV1,syncDirectoryV1,writeCheckpointV1,type CheckpointV1,type WalRecordV1} from "./💾️state/🟦️.ts";
+ import {clashKeyV1,clashV1,outranksV1,staleRepublishV1,type ContentEventV1} from "./⚖️clash/🟦️.ts";
+ 
+@@ -3457,6 +3457,17 @@
+  return replacedContents(replica,id,ringOf(replica,path,replica.manifest.shaAt(id)).ring).includes(shortSha(sha256)!);
+ }
+ 
++/** ⏪️ Whether applying the put `event` over the applied row sets `path` back to an older content of another writer (`supersededPutVerdictV1`); a put its writer marked `reassert` is meant and never reported. */
++export function setBackV1(replica:ReplicaV1,path:string,event:Readonly<{hlc:string;sha256?:string|null}>,applied:StateEntry|undefined):boolean{
++ const id=replica.book.find(path);
++ if(id===undefined||!event.sha256||applied?.operation!=="put"||applied.sha256===undefined||sealed(path)||path.startsWith(".git/"))return false;
++ const past=histories.get(replica)?.get(id)??[];
++ if(past.some(item=>item.hlc===event.hlc&&item.reassert===true))return false;
++ const chain=past.filter(item=>item.hlc<event.hlc&&item.sha256!==null&&!item.sha256.startsWith("link ")).map(item=>item.sha256!),head=shortSha(applied.sha256)!,at=chain.lastIndexOf(head);
++ const age=(parseHlcV1(event.hlc).ms-parseHlcV1(applied.hlc).ms)/1000;
++ return supersededPutVerdictV1(chain.slice(0,Math.max(at,0)),head,shortSha(event.sha256)!,parseHlcV1(event.hlc).originId,parseHlcV1(applied.hlc).originId,age,STALE_WRITER_POLICY_V1.graceSeconds)==="report";
++}
++
+ /** 🪦️ Whether this put restores a content its path held before this replica applied the delete of it: the explicit `reassert` marker tells every receiver that the publisher saw the delete, so `deletedPutVerdictV1` does not hold the restore. */
+ function restoresDeletedV1(replica:ReplicaV1,path:string,current:StateEntry|undefined,sha256:string,kinds:boolean):boolean{
+  if(!kinds||current?.operation!=="delete")return false;

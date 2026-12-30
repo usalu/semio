@@ -1,0 +1,21 @@
+[
+  {"name": "bytes at limit", "field": "bytes", "maximum": 286, "accepted": true},
+  {"name": "bytes over limit", "field": "bytes", "maximum": 285, "accepted": false},
+  {"name": "envelopes at limit", "field": "envelopes", "maximum": 2, "accepted": true},
+  {"name": "envelopes over limit", "field": "envelopes", "maximum": 1, "accepted": false},
+  {"name": "dependencies per envelope at limit", "field": "dependencies_per_envelope", "maximum": 2, "accepted": true},
+  {"name": "dependencies per envelope over limit", "field": "dependencies_per_envelope", "maximum": 1, "accepted": false},
+  {"name": "total dependencies at limit", "field": "total_dependencies", "maximum": 2, "accepted": true},
+  {"name": "total dependencies over limit", "field": "total_dependencies", "maximum": 1, "accepted": false},
+  {"name": "target segments per envelope at limit", "field": "target_segments_per_envelope", "maximum": 2, "accepted": true},
+  {"name": "target segments per envelope over limit", "field": "target_segments_per_envelope", "maximum": 1, "accepted": false},
+  {"name": "total target segments at limit", "field": "total_target_segments", "maximum": 2, "accepted": true},
+  {"name": "total target segments over limit", "field": "total_target_segments", "maximum": 1, "accepted": false},
+  {"name": "identifier bytes at limit", "field": "identifier_bytes", "maximum": 20, "accepted": true},
+  {"name": "identifier bytes over limit", "field": "identifier_bytes", "maximum": 19, "accepted": false},
+  {"name": "schema bytes at limit", "field": "schema_bytes", "maximum": 14, "accepted": true},
+  {"name": "schema bytes over limit", "field": "schema_bytes", "maximum": 13, "accepted": false},
+  {"name": "payload bytes at limit", "field": "payload_bytes", "maximum": 17, "accepted": true},
+  {"name": "payload bytes over limit", "field": "payload_bytes", "maximum": 16, "accepted": false},
+  {"name": "trailing byte", "field": "trailing", "maximum": 0, "accepted": false}
+]

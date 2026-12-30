@@ -1,0 +1,151 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -266,6 +266,7 @@
+     problems: { label: { normal: "Probleme", beginner: "Probleme" } },
+     input: { label: { normal: "Eingang", beginner: "Eingang" } },
+     output: { label: { normal: "Ausgang", beginner: "Ausgang" } },
++    waitingFor: { label: { normal: "wartet auf", beginner: "wartet noch auf" } },
+     unconnected: { label: { normal: "nicht verbunden", beginner: "nicht verbunden" } },
+     previousEntries: { label: { normal: "Vorherige Einträge", beginner: "Vorherige Einträge" } },
+     nextEntries: { label: { normal: "Nächste Einträge", beginner: "Nächste Einträge" } },
+@@ -623,6 +624,7 @@
+     problems: { label: { normal: "Problems", beginner: "Problems" } },
+     input: { label: { normal: "input", beginner: "input" } },
+     output: { label: { normal: "output", beginner: "output" } },
++    waitingFor: { label: { normal: "waiting for", beginner: "still waiting for" } },
+     unconnected: { label: { normal: "not connected", beginner: "not connected" } },
+     previousEntries: { label: { normal: "Previous entries", beginner: "Previous entries" } },
+     nextEntries: { label: { normal: "Next entries", beginner: "Next entries" } },
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/📚️I18n/🟦️.tsx
+@@ -694,6 +694,7 @@
+       readonly cut: UiLabelValue;
+       readonly paste: UiLabelValue;
+       readonly tidySelection: UiLabelValue;
++      readonly waitingFor: UiLabelValue;
+       readonly editInput: UiLabelValue;
+       readonly resetInput: UiLabelValue;
+       readonly applyInput: UiLabelValue;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+@@ -1,4 +1,4 @@
+-/** ♿️ The hidden, screen-reader side of a node-graph canvas: every node with kind, value, state and connections, every wire, and the visible list of problems that leads to the failing node. It is derived from the scene alone, so it stays in step with what the canvas draws.
++/** ♿️ The hidden, screen-reader side of a node-graph canvas: every node with kind, value, state and connections, every wire, and the visible list of problems (failed nodes, then nodes waiting for an input) that leads to each. It is derived from the scene alone, so it stays in step with what the canvas draws.
+  *
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
+  */
+@@ -136,7 +136,7 @@
+       value: widgetValue(widget),
+       results: outputs.map(([key, value]) => outlineResult(outputNames.get(`${node.id}@${key}`) ?? key, value)),
+       state,
+-      message: state === "error" ? (status?.message ?? null) : state === "blocked" ? (status?.ports ?? []).join(", ") : null,
++      message: state === "error" ? (status?.message ?? null) : state === "blocked" ? (status?.ports ?? []).map((port) => portNames.get(`${node.id}@${port}`) ?? port).join(", ") : null,
+       selected: selected.has(node.id),
+       ...(marks.get(node.id)?.label ? { mark: marks.get(node.id)!.label } : {}),
+       ports: [
+@@ -163,9 +163,22 @@
+   readonly next: string;
+   readonly of: string;
+   readonly all: string;
++  readonly waiting: string;
+   readonly kinds: Readonly<Record<string, string>>;
+   readonly states: Readonly<Record<GraphNodeState, string>>;
+ };
++
++/** ⚠️ What is wrong with a node in words: the fault of a failed one, the inputs a blocked one waits for, nothing otherwise. */
++export function problemDetail(node: Pick<GraphOutlineNode, "state" | "message">, labels: Pick<GraphOutlineLabels, "waiting">): string | null {
++  return node.state === "blocked" && node.message ? `${labels.waiting} ${node.message}` : node.message;
++}
++
++/** 📣️ The problem of one node as it is said when the keyboard reaches it, or `null` when it has none. */
++export function graphFocusProblem(scene: NodeGraphScene, texts: GraphOutlineTexts | undefined, nodeId: string, labels: GraphOutlineLabels): string | null {
++  const node = graphOutline(scene, texts).nodes.find((entry) => entry.id === nodeId);
++  if (!node || (node.state !== "error" && node.state !== "blocked")) return null;
++  return [labels.states[node.state], problemDetail(node, labels)].filter(Boolean).join(": ");
++}
+ 
+ /** ✍️ The editing actions the outline offers beside each node; `onEdit` carries `nodeGraphEdit` rows. */
+ export type GraphOutlineActions = {
+@@ -199,7 +212,7 @@
+ const ANNOUNCE_AFTER_MS = 800;
+ 
+ function settledText(node: GraphOutlineNode, labels: GraphOutlineLabels): string {
+-  return [node.name, node.state === "ok" ? node.results.map((result) => resultText(result, labels)).join(", ") : labels.states[node.state], node.message].filter(Boolean).join(", ");
++  return [node.name, node.state === "ok" ? node.results.map((result) => resultText(result, labels)).join(", ") : labels.states[node.state], problemDetail(node, labels)].filter(Boolean).join(", ");
+ }
+ 
+ /** 📣️ What to say once an evaluation settled: the nodes whose result or state differs from what was last said, at most three by name. */
+@@ -288,7 +301,7 @@
+   return (
+     <li data-graph-outline-node={node.id} aria-posinset={position} aria-setsize={size}>
+       <button type="button" tabIndex={-1} aria-pressed={node.selected} onClick={() => latest.current.onFocusNode(node.id)}>
+-        {[node.name, (node.operator && !node.name.startsWith(node.operator) ? node.operator : null) ?? labels.kinds[node.kind] ?? labels.kinds.node, node.value === null ? null : `${labels.value} ${node.value}`, ...node.results.map((result) => `${labels.result} ${resultText(result, labels)}`), labels.states[node.state], node.message, node.mark].filter(Boolean).join(", ")}
++        {[node.name, (node.operator && !node.name.startsWith(node.operator) ? node.operator : null) ?? labels.kinds[node.kind] ?? labels.kinds.node, node.value === null ? null : `${labels.value} ${node.value}`, ...node.results.map((result) => `${labels.result} ${resultText(result, labels)}`), labels.states[node.state], problemDetail(node, labels), node.mark].filter(Boolean).join(", ")}
+       </button>
+       {actions
+         ? nodeButtons(node, actions).map((button, at) => (
+@@ -315,7 +328,7 @@
+ 
+ export const GraphAccessibleOutline = React.memo(function GraphAccessibleOutline({ scene, texts, labels, actions, onFocusNode }: { readonly scene: NodeGraphScene; readonly texts?: GraphOutlineTexts; readonly labels: GraphOutlineLabels; readonly actions?: GraphOutlineActions; readonly onFocusNode: (nodeId: string) => void }) {
+   const outline = React.useMemo(() => graphOutline(scene, texts), [scene, texts]);
+-  const problems = React.useMemo(() => outline.nodes.filter((node) => node.state === "error"), [outline]);
++  const problems = React.useMemo(() => [...outline.nodes.filter((node) => node.state === "error"), ...outline.nodes.filter((node) => node.state === "blocked")], [outline]);
+   const places = React.useMemo(() => new Map(outline.nodes.map((node, index) => [node.id, index])), [outline]);
+   const nodePage = useOutlinePage(outline.nodes.length, places.get(scene.selection?.[0] ?? "") ?? -1);
+   const wirePage = useOutlinePage(outline.wires.length, -1);
+@@ -353,8 +366,9 @@
+           <ul aria-label={labels.problems}>
+             {problems.slice(problemPage.first, problemPage.first + OUTLINE_PAGE).map((node, index) => (
+               <li key={node.id} aria-posinset={problemPage.first + index + 1} aria-setsize={problems.length}>
+-                <button type="button" className="block w-full px-2 py-1 text-left text-destructive hover:bg-active-base" onClick={() => onFocusNode(node.id)}>
+-                  {node.name}: {node.message ?? labels.states.error}
++                <button type="button" data-graph-problem={node.state} className={`block w-full px-2 py-1 text-left hover:bg-active-base ${node.state === "error" ? "text-destructive" : "text-foreground"}`} onClick={() => onFocusNode(node.id)}>
++                  <span aria-hidden="true">{node.state === "error" ? "✕" : "⚠"} </span>
++                  {`${node.name}: ${[labels.states[node.state], problemDetail(node, labels)].filter(Boolean).join(", ")}`}
+                 </button>
+               </li>
+             ))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -58,7 +58,7 @@
+ import { declaredWireRow, editRowOptIn } from "./✍️edit-rows/🟦️.ts";
+ import { DiagramGraphFallback } from "./🔷️diagram-node/🟦️.tsx";
+ import { WasmGraphSurface } from "./🧭️wasm-graph-surface/🟦️.tsx";
+-import { GraphAccessibleOutline, type GraphOutlineActions, type GraphOutlineLabels } from "./♿️outline/🟦️.tsx";
++import { GraphAccessibleOutline, graphFocusProblem, type GraphOutlineActions, type GraphOutlineLabels } from "./♿️outline/🟦️.tsx";
+ import { graphEvaluation, GraphEvaluationBar, type GraphEvaluationLabels } from "./⏳️evaluation/🟦️.tsx";
+ import { failedStatusJson, graphFailures, retryGraphFailures, subscribeGraphFailures } from "./🧯️failure/🟦️.ts";
+ import { GraphFailureNotice, graphFailureText, type GraphFailureLabels } from "./🧯️failure/🟦️.tsx";
+@@ -280,7 +280,7 @@
+   const language = useUiTranslation().i18n.language;
+   const extensionTexts = useMemo(() => ({ translations: catalogueTranslations(appCatalogue), language }), [appCatalogue, language]);
+   const outlineLabels: GraphOutlineLabels = {
+-    nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"),
++    nodes: useLabel("ui.nodeGraph.nodes"), wires: useLabel("ui.nodeGraph.wires"), problems: useLabel("ui.nodeGraph.problems"), input: useLabel("ui.nodeGraph.input"), output: useLabel("ui.nodeGraph.output"), open: useLabel("ui.nodeGraph.unconnected"), value: useLabel("ui.nodeGraph.value"), result: useLabel("ui.nodeGraph.result"), items: useLabel("ui.nodeGraph.items"), more: useLabel("ui.nodeGraph.more"), previous: useLabel("ui.nodeGraph.previousEntries"), next: useLabel("ui.nodeGraph.nextEntries"), of: useLabel("ui.nodeGraph.entriesOf"), all: useLabel("ui.nodeGraph.allConnections"), waiting: useLabel("ui.nodeGraph.waitingFor"),
+     kinds: { node: useLabel("ui.nodeGraph.kind.node"), neuron: useLabel("ui.nodeGraph.kind.neuron"), inputSlider: useLabel("ui.nodeGraph.kind.inputSlider"), inputNote: useLabel("ui.nodeGraph.kind.inputNote"), inputImage: useLabel("ui.nodeGraph.kind.inputImage"), variable: useLabel("ui.nodeGraph.kind.variable"), outputPreview: useLabel("ui.nodeGraph.kind.outputPreview"), outputAction: useLabel("ui.nodeGraph.kind.outputAction"), outputExport: useLabel("ui.nodeGraph.kind.outputExport"), cluster: useLabel("ui.nodeGraph.kind.cluster") },
+     states: { ok: useLabel("ui.nodeGraph.state.ok"), queued: useLabel("ui.nodeGraph.state.queued"), computing: useLabel("ui.nodeGraph.state.computing"), error: useLabel("ui.nodeGraph.state.error"), blocked: useLabel("ui.nodeGraph.state.blocked"), skipped: useLabel("ui.nodeGraph.state.skipped") },
+   };
+@@ -326,9 +326,14 @@
+     return () => findContext.setOnFindItem?.(undefined);
+   }, [findContext?.setOnFindItem, findItems.length]);
+ 
++  const problemAt = useRef<(nodeId: string | null) => string | null>(() => null);
++  problemAt.current = (nodeId) => (nodeId === null || !scene ? null : graphFocusProblem(scene, extensionTexts, nodeId, outlineLabels));
++
+   const focusNode = useCallback((nodeId: string) => {
+     setKeyboardFocusedNodeId(nodeId);
+     keyboardPortRef.current?.focus(nodeId);
++    const problem = problemAt.current(nodeId);
++    if (problem) setKeyboardAnnouncement(problem);
+   }, []);
+ 
+   const outlineActions: GraphOutlineActions = {
+@@ -379,7 +384,7 @@
+         }
+         handleGraphKeyboard(event, editable, scene, liveKeyboardFocusedNodeId, keyboardPortRef.current, dispatch, (focusedId, announcement) => {
+           setKeyboardFocusedNodeId(focusedId);
+-          setKeyboardAnnouncement(announcement);
++          setKeyboardAnnouncement([announcement, problemAt.current(focusedId)].filter(Boolean).join(". "));
+         }, diagramTranslate);
+       }}
+     >

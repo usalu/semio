@@ -2,7 +2,7 @@
 //! @see https://www.bafa.de/SharedDocs/Downloads/DE/Energie/qpeb_formelsammlung.pdf?__blob=publicationFile&v=3#page=6
 
 use semio_s_plugin_norm_compliance::design_case::{CaseEntry, DesignCase, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId, ndp_common};
 
 pub(crate) const ENTRY: &str = "DINM-04";
 const KEYS: &[&str] = &["mould_steady_source", "mould_steady_indoor_c", "mould_steady_surface_c", "mould_steady_indoor_rh"];
@@ -22,7 +22,7 @@ fn assess(source: &str, indoor: f64, surface: f64, humidity: f64) -> Option<(f64
     if source.trim().is_empty() || !indoor.is_finite() || indoor < 0.0 || !surface.is_finite() || surface < 0.0 || !(0.0..=100.0).contains(&humidity) {
         return None;
     }
-    let limit = 80.0 * ((109.8 + surface) / (109.8 + indoor)).powf(8.02);
+    let limit = ndp_common("ndp.din4108-8.steady-humidity.surface-humidity") * ((109.8 + surface) / (109.8 + indoor)).powf(8.02);
     limit.is_finite().then_some((limit.min(100.0), humidity > limit))
 }
 
@@ -34,7 +34,7 @@ pub(super) fn evaluate(annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult
     let check = CheckResult::assess(format!("din4108-8.steady-humidity.{}", case.id), super::STANDARD, ClauseId::new("DIN/TS 4108", "8", "5.2–5.3"), subject, title).annex(annex);
     let check = match assess(source, num(1), num(2), num(3)) {
         Some((limit, exceeds)) => {
-            let de_limit = format!("{limit:.1}").replace('.', ",");
+            let de_limit = semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.1}"));
             let explanation = if exceeds {
                 LocalizedCopy::new(format!("The indoor humidity exceeds the {limit:.1}% limit for this surface and temperature. Review the recorded conditions and five-day exposure."), format!("Die Raumluftfeuchte liegt über der Grenze von {de_limit} % für diese Oberfläche und Temperatur. Erfasste Bedingungen und fünftägige Belastung prüfen."))
             } else {

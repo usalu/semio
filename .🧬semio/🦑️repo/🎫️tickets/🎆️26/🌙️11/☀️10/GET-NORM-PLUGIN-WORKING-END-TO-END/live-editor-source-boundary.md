@@ -1,0 +1,7 @@
+# Live Editor Source Boundary
+
+The exact DIN test selected the live-editor package with the compliance-testing feature and refused its Source closure. The independent physical reader measured the full current feature closure at 270,066 bytes and 3,888 active lines, with the separate embedded fixture accounted outside authored bytes (20261220T193038355Z-34728-5r49u6). The normal feature-free reader measured 158,759 bytes (20261220T193012102Z-33769-ty4zws).
+
+The 22,791-byte latency bench belongs to the public app-surface facade, which already exposes its callers' macro and all runtime symbols. The existing source file and its cfg gate now mount there. The live-editor package retains its other compliance-testing owners. No package manifests, lockfiles, limits or bench implementation changed. The actual Rust compiler and native law verdict are pending.
+
+The feature-aware reader now measures 247,143 bytes, 3,480 lines and 13 Source files for live-editor, and 37,545 bytes, 703 lines and four files for the facade (20261220T193158553Z-37238-m727xg). A schema-like neutral ownership vector and independent SQLite/Python check failed before the move and passed afterward (20261220T193135009Z-36498-p37umt and 20261220T193158566Z-37237-rjmtva). The bench's external crate references all exist in the facade's existing ordinary dependencies (20261220T193218276Z-37896-5qygaq). A scoped Rust search found the listed editor macro call sites using the facade (20261220T193204026Z-37419-wcg817).

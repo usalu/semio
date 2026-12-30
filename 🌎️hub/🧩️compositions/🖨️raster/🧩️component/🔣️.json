@@ -3318,6 +3318,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -4481,6 +4571,19 @@
                       }
                     },
                     {
+                      "value": "image/svg+xml",
+                      "label": {
+                        "native": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        },
+                        "reuse": {
+                          "en": "image/svg+xml",
+                          "de": "image/svg+xml"
+                        }
+                      }
+                    },
+                    {
                       "value": ".png",
                       "label": {
                         "native": {
@@ -4585,6 +4688,19 @@
                       }
                     },
                     {
+                      "value": ".svg",
+                      "label": {
+                        "native": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        },
+                        "reuse": {
+                          "en": ".svg",
+                          "de": ".svg"
+                        }
+                      }
+                    },
+                    {
                       "value": "application/json",
                       "label": {
                         "native": {
@@ -4653,7 +4769,7 @@
                 },
                 "schema": {
                   "kind": "number",
-                  "max": 12905550.0,
+                  "max": 4194304.0,
                   "integer": true
                 },
                 "presentation": {
@@ -4677,6 +4793,26 @@
                   "kind": "number",
                   "max": 128.0,
                   "integer": true
+                },
+                "presentation": {
+                  "kind": "hidden"
+                },
+                "required": false
+              },
+              {
+                "id": "vectorPicture",
+                "label": {
+                  "native": {
+                    "en": "SVG picture",
+                    "de": "SVG-Bild"
+                  },
+                  "reuse": {
+                    "en": "SVG picture",
+                    "de": "SVG-Bild"
+                  }
+                },
+                "schema": {
+                  "kind": "boolean"
                 },
                 "presentation": {
                   "kind": "hidden"
@@ -8525,7 +8661,7 @@
                     }
                   ]
                 },
-                "required": false
+                "required": true
               }
             ],
             "keybindings": [],
@@ -12478,6 +12614,110 @@
             }
           },
           {
+            "code": "raster.store.preflight-layer-vector-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "One stack holds too many layers. Put some of them into a group, then try again.",
+                "de": "Ein Stapel enthält zu viele Ebenen. Einige in eine Gruppe legen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "One stack holds too many layers. Put some of them into a group, then try again.",
+                "de": "Ein Stapel enthält zu viele Ebenen. Einige in eine Gruppe legen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-byte-capacity",
+            "label": {
+              "native": {
+                "en": "The document is as large as it can get and still be opened again. Delete or flatten layers, then try again.",
+                "de": "Das Dokument ist so groß, wie es sein kann, um sich noch öffnen zu lassen. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document is as large as it can get and still be opened again. Delete or flatten layers, then try again.",
+                "de": "Das Dokument ist so groß, wie es sein kann, um sich noch öffnen zu lassen. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-item-capacity",
+            "label": {
+              "native": {
+                "en": "The document holds too many records. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält zu viele Einträge. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document holds too many records. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält zu viele Einträge. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-map-item-capacity",
+            "label": {
+              "native": {
+                "en": "The document holds as many images as it can. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document holds as many images as it can. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.stroke-original-capacity",
+            "label": {
+              "native": {
+                "en": "The stroke was not applied: the document holds as many images as it can. Delete or flatten layers, then paint again.",
+                "de": "Der Strich wurde nicht übernommen: Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut malen."
+              },
+              "reuse": {
+                "en": "The stroke was not applied: the document holds as many images as it can. Delete or flatten layers, then paint again.",
+                "de": "Der Strich wurde nicht übernommen: Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut malen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-string-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "A text in this document is too long to save. Shorten it, then try again.",
+                "de": "Ein Text in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "A text in this document is too long to save. Shorten it, then try again.",
+                "de": "Ein Text in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-vector-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "A list in this document is too long to save. Shorten it, then try again.",
+                "de": "Eine Liste in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "A list in this document is too long to save. Shorten it, then try again.",
+                "de": "Eine Liste in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.candidate-observed-capacity",
+            "label": {
+              "native": {
+                "en": "The change is too large to apply at once. Change less at a time.",
+                "de": "Die Änderung ist zu groß, um sie auf einmal anzuwenden. Weniger auf einmal ändern."
+              },
+              "reuse": {
+                "en": "The change is too large to apply at once. Change less at a time.",
+                "de": "Die Änderung ist zu groß, um sie auf einmal anzuwenden. Weniger auf einmal ändern."
+              }
+            }
+          },
+          {
             "code": "raster.import.json",
             "label": {
               "native": {
@@ -12494,12 +12734,12 @@
             "code": "raster.import.image-too-large",
             "label": {
               "native": {
-                "en": "An image in this document is too large to import. Make the image smaller and try again.",
-                "de": "Ein Bild in diesem Dokument ist für den Import zu groß. Das Bild verkleinern und erneut versuchen."
+                "en": "The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.",
+                "de": "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren."
               },
               "reuse": {
-                "en": "An image in this document is too large to import. Make the image smaller and try again.",
-                "de": "Ein Bild in diesem Dokument ist für den Import zu groß. Das Bild verkleinern und erneut versuchen."
+                "en": "The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.",
+                "de": "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren."
               }
             }
           },
@@ -12507,12 +12747,12 @@
             "code": "raster.import.json-too-many-layers",
             "label": {
               "native": {
-                "en": "This document needs more than 512 changes to import at once. Split it into smaller documents and try again.",
-                "de": "Dieses Dokument benötigt mehr als 512 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
+                "en": "This document needs more than 4,096 changes to import at once. Split it into smaller documents and try again.",
+                "de": "Dieses Dokument benötigt mehr als 4.096 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
               },
               "reuse": {
-                "en": "This document needs more than 512 changes to import at once. Split it into smaller documents and try again.",
-                "de": "Dieses Dokument benötigt mehr als 512 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
+                "en": "This document needs more than 4,096 changes to import at once. Split it into smaller documents and try again.",
+                "de": "Dieses Dokument benötigt mehr als 4.096 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
               }
             }
           },
@@ -13150,6 +13390,19 @@
               "reuse": {
                 "en": "Drawing the text or shape was cancelled.",
                 "de": "Das Zeichnen von Text oder Form wurde abgebrochen."
+              }
+            }
+          },
+          {
+            "code": "raster.export.json-too-large",
+            "label": {
+              "native": {
+                "en": "This JSON document is too large to import again. Use File → Export Document to save the editable project.",
+                "de": "Dieses JSON-Dokument ist zu groß für den erneuten Import. Unter Datei → Dokument exportieren das bearbeitbare Projekt speichern."
+              },
+              "reuse": {
+                "en": "This JSON document is too large to import again. Use File → Export Document to save the editable project.",
+                "de": "Dieses JSON-Dokument ist zu groß für den erneuten Import. Unter Datei → Dokument exportieren das bearbeitbare Projekt speichern."
               }
             }
           },
@@ -14194,6 +14447,19 @@
             }
           },
           {
+            "code": "raster.selection.layer-changed",
+            "label": {
+              "native": {
+                "en": "The selected layer changed. Select it again and retry the move.",
+                "de": "Die ausgewählte Ebene hat sich geändert. Ebene erneut auswählen und Verschieben wiederholen."
+              },
+              "reuse": {
+                "en": "The selected layer changed. Select it again and retry the move.",
+                "de": "Die ausgewählte Ebene hat sich geändert. Ebene erneut auswählen und Verschieben wiederholen."
+              }
+            }
+          },
+          {
             "code": "raster.selection.one-layer-required",
             "label": {
               "native": {
@@ -14333,6 +14599,19 @@
               "reuse": {
                 "en": "The selection outline could not be read. Draw the selection again.",
                 "de": "Der Auswahlumriss konnte nicht gelesen werden. Die Auswahl erneut zeichnen."
+              }
+            }
+          },
+          {
+            "code": "raster.selection.too-many-points",
+            "label": {
+              "native": {
+                "en": "The lasso outline has more than 32768 points. Select the area in several passes.",
+                "de": "Der Lassoumriss hat mehr als 32768 Punkte. Den Bereich in mehreren Schritten auswählen."
+              },
+              "reuse": {
+                "en": "The lasso outline has more than 32768 points. Select the area in several passes.",
+                "de": "Der Lassoumriss hat mehr als 32768 Punkte. Den Bereich in mehreren Schritten auswählen."
               }
             }
           },
@@ -16609,6 +16888,96 @@
                 }
               }
             }
+          },
+          {
+            "id": "beginFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              },
+              "reuse": {
+                "en": "Begin File Import Staging",
+                "de": "Dateiimport beginnen"
+              }
+            },
+            "kind": "view",
+            "iconId": "file",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "cancelFileImportStaging",
+            "label": {
+              "native": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              },
+              "reuse": {
+                "en": "Cancel File Import Staging",
+                "de": "Dateiimport abbrechen"
+              }
+            },
+            "kind": "view",
+            "iconId": "square",
+            "args": [],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
           }
         ],
         "panelTabs": [
@@ -16931,6 +17300,110 @@
             }
           },
           {
+            "code": "raster.store.preflight-layer-vector-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "One stack holds too many layers. Put some of them into a group, then try again.",
+                "de": "Ein Stapel enthält zu viele Ebenen. Einige in eine Gruppe legen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "One stack holds too many layers. Put some of them into a group, then try again.",
+                "de": "Ein Stapel enthält zu viele Ebenen. Einige in eine Gruppe legen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-byte-capacity",
+            "label": {
+              "native": {
+                "en": "The document is as large as it can get and still be opened again. Delete or flatten layers, then try again.",
+                "de": "Das Dokument ist so groß, wie es sein kann, um sich noch öffnen zu lassen. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document is as large as it can get and still be opened again. Delete or flatten layers, then try again.",
+                "de": "Das Dokument ist so groß, wie es sein kann, um sich noch öffnen zu lassen. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-item-capacity",
+            "label": {
+              "native": {
+                "en": "The document holds too many records. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält zu viele Einträge. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document holds too many records. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält zu viele Einträge. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-map-item-capacity",
+            "label": {
+              "native": {
+                "en": "The document holds as many images as it can. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut versuchen."
+              },
+              "reuse": {
+                "en": "The document holds as many images as it can. Delete or flatten layers, then try again.",
+                "de": "Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.stroke-original-capacity",
+            "label": {
+              "native": {
+                "en": "The stroke was not applied: the document holds as many images as it can. Delete or flatten layers, then paint again.",
+                "de": "Der Strich wurde nicht übernommen: Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut malen."
+              },
+              "reuse": {
+                "en": "The stroke was not applied: the document holds as many images as it can. Delete or flatten layers, then paint again.",
+                "de": "Der Strich wurde nicht übernommen: Das Dokument enthält so viele Bilder, wie es fassen kann. Ebenen löschen oder reduzieren und erneut malen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-string-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "A text in this document is too long to save. Shorten it, then try again.",
+                "de": "Ein Text in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "A text in this document is too long to save. Shorten it, then try again.",
+                "de": "Ein Text in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.preflight-vector-allocation-capacity",
+            "label": {
+              "native": {
+                "en": "A list in this document is too long to save. Shorten it, then try again.",
+                "de": "Eine Liste in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              },
+              "reuse": {
+                "en": "A list in this document is too long to save. Shorten it, then try again.",
+                "de": "Eine Liste in diesem Dokument ist zum Speichern zu lang. Kürzen und erneut versuchen."
+              }
+            }
+          },
+          {
+            "code": "raster.store.candidate-observed-capacity",
+            "label": {
+              "native": {
+                "en": "The change is too large to apply at once. Change less at a time.",
+                "de": "Die Änderung ist zu groß, um sie auf einmal anzuwenden. Weniger auf einmal ändern."
+              },
+              "reuse": {
+                "en": "The change is too large to apply at once. Change less at a time.",
+                "de": "Die Änderung ist zu groß, um sie auf einmal anzuwenden. Weniger auf einmal ändern."
+              }
+            }
+          },
+          {
             "code": "raster.import.json",
             "label": {
               "native": {
@@ -16947,12 +17420,12 @@
             "code": "raster.import.image-too-large",
             "label": {
               "native": {
-                "en": "An image in this document is too large to import. Make the image smaller and try again.",
-                "de": "Ein Bild in diesem Dokument ist für den Import zu groß. Das Bild verkleinern und erneut versuchen."
+                "en": "The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.",
+                "de": "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren."
               },
               "reuse": {
-                "en": "An image in this document is too large to import. Make the image smaller and try again.",
-                "de": "Ein Bild in diesem Dokument ist für den Import zu groß. Das Bild verkleinern und erneut versuchen."
+                "en": "The images of this JSON document do not fit: together with the images already in the document they may take 50,331,648 bytes (48 MiB). Delete or shrink layers here or in the source document, then import again.",
+                "de": "Die Bilder dieses JSON-Dokuments passen nicht: Zusammen mit den Bildern im Dokument dürfen sie 50.331.648 Bytes (48 MiB) belegen. Hier oder im Quelldokument Ebenen löschen oder verkleinern und erneut importieren."
               }
             }
           },
@@ -16960,12 +17433,12 @@
             "code": "raster.import.json-too-many-layers",
             "label": {
               "native": {
-                "en": "This document needs more than 512 changes to import at once. Split it into smaller documents and try again.",
-                "de": "Dieses Dokument benötigt mehr als 512 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
+                "en": "This document needs more than 4,096 changes to import at once. Split it into smaller documents and try again.",
+                "de": "Dieses Dokument benötigt mehr als 4.096 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
               },
               "reuse": {
-                "en": "This document needs more than 512 changes to import at once. Split it into smaller documents and try again.",
-                "de": "Dieses Dokument benötigt mehr als 512 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
+                "en": "This document needs more than 4,096 changes to import at once. Split it into smaller documents and try again.",
+                "de": "Dieses Dokument benötigt mehr als 4.096 Änderungen für einen Import. In kleinere Dokumente aufteilen und erneut versuchen."
               }
             }
           },
@@ -17603,6 +18076,19 @@
               "reuse": {
                 "en": "Drawing the text or shape was cancelled.",
                 "de": "Das Zeichnen von Text oder Form wurde abgebrochen."
+              }
+            }
+          },
+          {
+            "code": "raster.export.json-too-large",
+            "label": {
+              "native": {
+                "en": "This JSON document is too large to import again. Use File → Export Document to save the editable project.",
+                "de": "Dieses JSON-Dokument ist zu groß für den erneuten Import. Unter Datei → Dokument exportieren das bearbeitbare Projekt speichern."
+              },
+              "reuse": {
+                "en": "This JSON document is too large to import again. Use File → Export Document to save the editable project.",
+                "de": "Dieses JSON-Dokument ist zu groß für den erneuten Import. Unter Datei → Dokument exportieren das bearbeitbare Projekt speichern."
               }
             }
           },
@@ -18647,6 +19133,19 @@
             }
           },
           {
+            "code": "raster.selection.layer-changed",
+            "label": {
+              "native": {
+                "en": "The selected layer changed. Select it again and retry the move.",
+                "de": "Die ausgewählte Ebene hat sich geändert. Ebene erneut auswählen und Verschieben wiederholen."
+              },
+              "reuse": {
+                "en": "The selected layer changed. Select it again and retry the move.",
+                "de": "Die ausgewählte Ebene hat sich geändert. Ebene erneut auswählen und Verschieben wiederholen."
+              }
+            }
+          },
+          {
             "code": "raster.selection.one-layer-required",
             "label": {
               "native": {
@@ -18786,6 +19285,19 @@
               "reuse": {
                 "en": "The selection outline could not be read. Draw the selection again.",
                 "de": "Der Auswahlumriss konnte nicht gelesen werden. Die Auswahl erneut zeichnen."
+              }
+            }
+          },
+          {
+            "code": "raster.selection.too-many-points",
+            "label": {
+              "native": {
+                "en": "The lasso outline has more than 32768 points. Select the area in several passes.",
+                "de": "Der Lassoumriss hat mehr als 32768 Punkte. Den Bereich in mehreren Schritten auswählen."
+              },
+              "reuse": {
+                "en": "The lasso outline has more than 32768 points. Select the area in several passes.",
+                "de": "Der Lassoumriss hat mehr als 32768 Punkte. Den Bereich in mehreren Schritten auswählen."
               }
             }
           },
@@ -20291,7 +20803,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 28
+    "appChannelVersion": 29
   },
   "quotas": {
     "memoryBytes": 1073741824

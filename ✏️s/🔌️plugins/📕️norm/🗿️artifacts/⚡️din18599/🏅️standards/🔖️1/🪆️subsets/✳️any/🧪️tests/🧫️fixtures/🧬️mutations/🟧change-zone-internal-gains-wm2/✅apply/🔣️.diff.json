@@ -8,7 +8,9 @@
   "gegQpFactor": null,
   "deltaUWbWM2k": null,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": {
     "removed": [],
     "inserted": [],
@@ -20,19 +22,19 @@
           "labelEn": null,
           "labelDe": null,
           "usageProfile": null,
+          "fanSchedule": null,
+          "occupancyProfile": null,
+          "facadeDaylight": null,
+          "lightingRoomIndex": null,
           "areaM2": null,
           "volumeM3": null,
           "thetaIHeatC": null,
           "thetaICoolC": null,
           "occupants": null,
-          "internalGainsWM2": 4,
+          "internalGainsWM2": 4.0,
           "lightingPowerWM2": null,
           "thermalMassClass": null,
-          "cWirkWhM2k": null,
-          "facadeDaylight": null,
-          "lightingRoomIndex": null,
-          "fanSchedule": null,
-          "occupancyProfile": null
+          "cWirkWhM2k": null
         }
       }
     ]
@@ -44,6 +46,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

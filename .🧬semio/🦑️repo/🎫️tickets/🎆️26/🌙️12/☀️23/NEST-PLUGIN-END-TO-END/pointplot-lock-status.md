@@ -1,0 +1,5 @@
+# PointPlot lock status
+
+The earlier preflight warning named `🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust/Cargo.toml` (`semio-ui-point-plot` 0.1.0). Its declared workspace is `🧰️framework`, whose lock contains its current development dependencies `semio-framework-pixels-adjust` and `serde_json`. Root and hub locks now both contain the package at 0.1.0 without those dev dependencies, consistent with using it as an external path dependency.
+
+The read-only `repo limits Cargo.toml 🌎️hub/Cargo.toml --json` returned no rows and zero over-limit findings; `repo limits` on the PointPlot manifest also returned none. No lock write is needed for this warning. If a later precise preflight shows this package stale again, the narrow Cargo update ingress for the affected lock is `repo cargo --store=shared --configuration=prototype -- update -p semio-ui-point-plot --manifest-path ./Cargo.toml` for root, or the same command with `--manifest-path ./🌎️hub/Cargo.toml` for hub. Recheck output and lock diff, as Cargo may report unrelated current workspace inconsistencies.

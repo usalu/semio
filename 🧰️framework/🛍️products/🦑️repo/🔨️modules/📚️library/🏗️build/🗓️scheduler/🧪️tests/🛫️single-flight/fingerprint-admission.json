@@ -1,6 +1,8 @@
 [
-  {"name":"top-level","nested":false,"cancel":null,"reads":1,"runs":1,"exit":0},
-  {"name":"nested","nested":true,"cancel":null,"reads":0,"runs":1,"exit":0},
-  {"name":"cancelled before admission","nested":false,"cancel":"before","reads":0,"runs":0,"exit":130},
-  {"name":"cancelled during inspection","nested":false,"cancel":"during","reads":1,"runs":0,"exit":130}
+  {"name":"top-level","nested":false,"cancel":null,"admission":"grant","requests":1,"reads":1,"runs":1,"exit":0},
+  {"name":"nested","nested":true,"cancel":null,"admission":"grant","requests":0,"reads":0,"runs":1,"exit":0},
+  {"name":"cancelled before admission","nested":false,"cancel":"before","admission":"grant","requests":0,"reads":0,"runs":0,"exit":130},
+  {"name":"cancelled during inspection","nested":false,"cancel":"during","admission":"grant","requests":1,"reads":1,"runs":0,"exit":130},
+  {"name":"admission refused","nested":false,"cancel":null,"admission":"refuse","requests":1,"reads":0,"runs":0,"exit":null},
+  {"name":"input grant cannot be borrowed","nested":false,"cancel":null,"admission":"unfunded","requests":1,"reads":0,"runs":1,"exit":0}
 ]

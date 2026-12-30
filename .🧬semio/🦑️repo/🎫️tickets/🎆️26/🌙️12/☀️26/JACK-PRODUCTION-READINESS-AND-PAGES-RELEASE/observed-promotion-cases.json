@@ -1,0 +1,42 @@
+[
+  {
+    "case": "exact",
+    "valid": true
+  },
+  {
+    "case": "changed-observer",
+    "valid": false
+  },
+  {
+    "case": "changed-manifest",
+    "valid": false
+  },
+  {
+    "case": "foreign-site",
+    "valid": false
+  },
+  {
+    "case": "wrong-source",
+    "valid": false
+  },
+  {
+    "case": "wrong-pins",
+    "valid": false
+  },
+  {
+    "case": "wrong-opening",
+    "valid": false
+  },
+  {
+    "case": "foreign-opening-core",
+    "valid": false
+  },
+  {
+    "case": "reused-descriptor",
+    "valid": false
+  },
+  {
+    "case": "unbound-parent-log",
+    "valid": false
+  }
+]

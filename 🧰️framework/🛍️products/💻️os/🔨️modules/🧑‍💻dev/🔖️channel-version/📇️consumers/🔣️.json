@@ -40,7 +40,7 @@
       "occurrences": 3,
       "hostileValues": [
         23,
-        29
+        2147483647
       ],
       "hostileOccurrences": 2
     },
@@ -161,11 +161,6 @@
       "occurrences": 1
     },
     {
-      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/operation-start.test.ts",
-      "occurrences": 2,
-      "arbitrary": true
-    },
-    {
       "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/witness-route.test.ts",
       "occurrences": 4
     },
@@ -206,15 +201,27 @@
       "occurrences": 1
     },
     {
-      "path": "🔨️modules/🔌️plugin/🌐️browser-bundle/🎯️action-handoff/🧪️tests/operation-completion.test.ts",
-      "occurrences": 2
-    },
-    {
       "path": "🔨️modules/🔌️plugin/🛂️describe/🧪️tests/🧫️fixtures/🧫️descriptor-freshness/🔣️.json",
       "occurrences": 1
     },
     {
       "path": "🔨️modules/🔌️plugin/🧠️interpreter/🏃️runtime/🏗️startup/🧪️tests/🧫️fixtures/prepared.json",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🧪️tests/publication-receipt.json",
+      "occurrences": 1
+    },
+    {
+      "path": "🔨️modules/🏪️store/👷️worker/🪪️execution-lease/🧪️tests/commit-witness-capability.json",
+      "occurrences": 4,
+      "hostileValues": [
+        26
+      ],
+      "hostileOccurrences": 1
+    },
+    {
+      "path": "🔨️modules/🔌️plugin/🏪️store/📥️installation/🧪️tests/🧫️fixtures/📦️archive.json",
       "occurrences": 1
     }
   ]

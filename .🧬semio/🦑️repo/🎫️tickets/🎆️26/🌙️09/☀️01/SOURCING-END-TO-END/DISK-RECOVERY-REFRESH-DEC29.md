@@ -1,0 +1,5 @@
+# Disk recovery refresh
+
+At approximately 15:52 UTC the local capacity ledger reported 18,868,137,984 bytes free on the host volume, a soft disk level in observe mode, and no active disk collector. The active retry’s PID 63333 remained a 512 MB command waiter with reason `memory`; the sample reported a 1,754 MB shortage under the current capacity accounting. Freeing disk does not itself satisfy that memory grant.
+
+The bounded managed command `repo cache gc --dry-run --area=source-snapshots` (run `20261229T155247633Z-12598-trcz0u`) completed and reported zero entries and zero bytes removable, and no retired source-cut products. The cache ledger is partial or unknown for several owners; its aggregate eviction estimates do not identify a completed, unheld object belonging to this ticket. No exact optional cleanup target is established. No destructive operation, user-data scan, process stop or restart was performed. These observations are a time-specific sample, not a guarantee of later disk admission.

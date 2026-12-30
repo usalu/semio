@@ -1,0 +1,210 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧭️modelling/🍰️slicing/🦀️.rs
+@@ -6,7 +6,7 @@
+ use crate::staged::{deferred, each, listed, number, object, triple, Ledger, Stages};
+ use flow::authoring::{read_boolean, read_items, read_number};
+ use neural_engine::{Dictionary, EvalError};
+-use semio_framework_3d_brep_engine::{Brep, BrepKernel, GeometryHandle, ShapeRoot};
++use semio_framework_3d_brep_engine::{BooleanOperation, Brep, BrepBooleanAdmission, BrepBooleanJob, BrepError, BrepKernel, GeometryHandle, GeometryKind, ShapeRoot};
+ use semio_framework_3d_brep_surface::Surface;
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ use semio_framework_value::DslValue;
+@@ -193,31 +193,68 @@
+     }))
+ }
+ 
+-/// 🤝️ The union of all solids of a list, one fusion per step.
++/// 🤝️ The fusions of a list from left to right, each on the engine's own boolean job.
++struct Union {
++    solids: Vec<GeometryHandle>,
++    next: usize,
++    united: Option<GeometryHandle>,
++    job: Option<BrepBooleanJob>,
++}
++
++impl Union {
++    fn joined(&mut self, ledger: &mut Ledger, union: GeometryHandle) {
++        self.united = Some(ledger.scratch(union));
++        self.next += 1;
++    }
++}
++
++impl Stages for Union {
++    fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        let refused = |error: BrepError| map_kernel_error(&error);
++        if let Some(job) = self.job.as_mut() {
++            if let Some(union) = kernel.step_boolean_job_units_sync(job, 1).map_err(refused)? {
++                self.job = None;
++                self.joined(ledger, union);
++            }
++            return Ok(None);
++        }
++        if let Some(right) = self.solids.get(self.next).cloned() {
++            let left = self.united.clone().unwrap_or_else(|| self.solids[0].clone());
++            let sheet = |shape: &GeometryHandle| kernel.kind(shape).is_ok_and(|kind| matches!(kind, GeometryKind::Face | GeometryKind::Shell));
++            if sheet(&left) || sheet(&right) {
++                let union = kernel.fuse(&left, &right).map_err(refused)?;
++                self.joined(ledger, union);
++                return Ok(None);
++            }
++            match kernel.boolean_job_sync(&left, &right, BooleanOperation::Unite).map_err(refused)? {
++                BrepBooleanAdmission::Answered(union) => self.joined(ledger, union),
++                BrepBooleanAdmission::Job(job) => self.job = Some(job),
++            }
++            return Ok(None);
++        }
++        let union = match self.united.clone() {
++            Some(union) => union,
++            None => kernel.copy_shape(&self.solids[0]).map_err(refused)?,
++        };
++        Ok(Some(object([("solid", ledger.publish(kernel, union)?)])))
++    }
++
++    fn remaining(&self) -> usize {
++        self.solids.len().saturating_sub(self.next) + self.job.as_ref().map_or(0, BrepBooleanJob::units_ahead) + 1
++    }
++
++    fn is_whole_call(&self) -> bool {
++        self.solids.len() == 1
++    }
++}
++
++/// 🫂️ The union of all solids of a list, one boolean unit per step.
+ pub fn union_all(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+     let solids = read_geometry_list(input, "solids")?;
+     if solids.is_empty() {
+         return Err(invalid("at least one solid is needed"));
+     }
+-    let count = solids.len() - 1;
+-    let first = solids[0].clone();
+-    Ok(each(
+-        count,
+-        None,
+-        move |union: &mut Option<GeometryHandle>, index, kernel, ledger| {
+-            let left = union.clone().unwrap_or_else(|| solids[0].clone());
+-            let fused = kernel.fuse(&left, &solids[index + 1]).map_err(|error| map_kernel_error(&error))?;
+-            *union = Some(ledger.scratch(fused));
+-            Ok(())
+-        },
+-        move |union, kernel, ledger| {
+-            let union = match union {
+-                Some(union) => union,
+-                None => kernel.copy_shape(&first).map_err(|error| map_kernel_error(&error))?,
+-            };
+-            Ok(object([("solid", ledger.publish(kernel, union)?)]))
+-        },
+-    ))
++    Ok(Box::new(Union { solids, next: 1, united: None, job: None }))
+ }
+ 
+ /// 🚃️ Copies of a geometry placed at equal distances along a curve, turned with the curve when `align` is set.
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-union.test.ts
+@@ -0,0 +1,15 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-union.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the volume of every union", () => {
++  const side = fixture.side;
++  for (const row of fixture.cases) {
++    const boxes = row.boxes.map((offset) => Manifold.cube([side, side, side]).translate(offset as [number, number, number]));
++    expect(Manifold.union(boxes).volume()).toBeCloseTo(row.expected, 6);
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-union.json
+@@ -0,0 +1,8 @@
++{"side":2,"cancelAfter":3,"stock":[
++ {"name":"first","operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}},
++ {"name":"second","operator":"brep.xform.translate","inputs":{"geometry":{"output":{"operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}}},"offset":[1,0.5,0.25]}},
++ {"name":"third","operator":"brep.xform.translate","inputs":{"geometry":{"output":{"operator":"brep.prim3d.box","inputs":{"width":2,"depth":2,"height":2}}},"offset":[1.8,1,0.5]}}
++],"cases":[
++ {"name":"three overlapping cubes","operator":"brep.bool.unionAll","inputs":{"solids":{"list":[{"shape":"first"},{"shape":"second"},{"shape":"third"}]}},"measure":"volume","expected":18.225,"minimumTurns":8,"boxes":[[0,0,0],[1,0.5,0.25],[1.8,1,0.5]]},
++ {"name":"two overlapping cubes","operator":"brep.bool.unionAll","inputs":{"solids":{"list":[{"shape":"first"},{"shape":"second"}]}},"measure":"volume","expected":13.375,"minimumTurns":4,"boxes":[[0,0,0],[1,0.5,0.25]]}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -538,4 +538,46 @@
+ #[test]
+ fn modelling_operations_run_in_stages() {
+     stepped(include_str!("🔣️stepped-modelling.json"), 97221);
++}
++
++/// 🧱️ Each case of a table is an operator that only exists as stages: the retained answer is the direct one and has its
++/// third-party measure, it takes its turns, and a cancel publishes nothing and leaves the live handles as they were.
++fn staged(table: &str, operation: u64) {
++    let table: serde_json::Value = serde_json::from_str(table).unwrap();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut world = World { session: &session, registry: &registry, shapes: Default::default() };
++    for row in table["stock"].as_array().unwrap() {
++        let output = registry.dispatch_cold(row["operator"].as_str().unwrap(), world.input(&row["inputs"])).unwrap_or_else(|error| panic!("{}: {error}", row["name"]));
++        world.shapes.insert(row["name"].as_str().unwrap().to_string(), first_value(&output));
++    }
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let live = || session.with_kernel(|kernel| Ok(kernel.live_handles())).unwrap();
++    let cancel_after = table["cancelAfter"].as_u64().unwrap() as usize;
++    for row in table["cases"].as_array().unwrap() {
++        let (name, operator) = (row["name"].as_str().unwrap(), row["operator"].as_str().unwrap());
++        let direct = registry.dispatch_cold(operator, world.input(&row["inputs"])).unwrap_or_else(|error| panic!("{name}: {error}"));
++        let direct = neural_engine::ColdOwner::new(direct);
++        let input = world.input(&row["inputs"]);
++        let before = live();
++        let (_, cancelled) = turns(&registry, operator, input, &mut caller, cancel_after);
++        assert!(cancelled.is_none(), "{name}: finished before the cancel");
++        assert_eq!(live(), before, "{name}: a cancelled run left handles behind");
++        let (working, output) = turns(&registry, operator, world.input(&row["inputs"]), &mut caller, usize::MAX);
++        let minimum = row["minimumTurns"].as_u64().unwrap() as usize;
++        assert!(working >= minimum, "{name} ran in {working} turns");
++        let output = output.unwrap_or_else(|| panic!("{name}: no output"));
++        assert_eq!(world.canonical(&Value::Dictionary((*output).clone())), world.canonical(&Value::Dictionary((*direct).clone())), "{name}");
++        let Some(measure) = row["measure"].as_str() else { continue };
++        let measured = registry.dispatch_cold(&format!("brep.measure.{measure}"), Dictionary::new().insert("geometry", first_value(&output))).unwrap();
++        let measured = semio_s_spatial_kernel_semio_session::read_channel_number(&measured, measure).unwrap();
++        let expected = row["expected"].as_f64().unwrap();
++        assert!((measured - expected).abs() < 1e-6 * expected.abs().max(1.0), "{name}: {measured} != {expected}");
++    }
++    caller.retire(stock());
+ }
++
++#[test]
++fn a_union_of_a_list_runs_one_boolean_unit_per_turn() {
++    staged(include_str!("🔣️stepped-union.json"), 97222);
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🔀️boolean-transform-and-copy/🦀️.rs
+@@ -5,6 +5,14 @@
+ use semio_framework_3d_brep_construction::transform::require_representable_curve;
+ 
+ // #region 🔖️SyncApi
++impl BrepBooleanJob {
++    /// 📈️ Units known to be ahead of this job.
++    pub fn units_ahead(&self) -> usize {
++        let progress = self.job.progress();
++        progress.units_total.saturating_sub(progress.units_done)
++    }
++}
++
+ impl Brep {
+     pub fn fuse_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boolean_sync(a, b, BooleanOp::Unite)
+@@ -81,6 +89,14 @@
+             BooleanStep::Done(solid)=>BrepBooleanStep::Ready(self.native.register_solid(solid)),
+         })
+     }
++    /// 👣️ [`Brep::step_boolean_job_sync`] for a host that counts units itself: the result once, in the unit that publishes it.
++    pub fn step_boolean_job_units_sync(&mut self, job: &mut BrepBooleanJob, budget: usize) -> Result<Option<GeometryHandle>, BrepError> {
++        match job.job.step_budgeted(&mut self.native.body, &mut job.rec, budget).map_err(|error| map_err(&error))? {
++            BooleanStep::Working(_) => Ok(None),
++            BooleanStep::Done(solid) => Ok(Some(self.native.register_solid(solid))),
++            BooleanStep::Cancelled(_) => Err(BrepError::Operation("operation cancelled".to_string())),
++        }
++    }
+     pub fn intersect_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle) -> Result<GeometryHandle, BrepError> {
+         self.boolean_sync(a, b, BooleanOp::Intersect)
+     }

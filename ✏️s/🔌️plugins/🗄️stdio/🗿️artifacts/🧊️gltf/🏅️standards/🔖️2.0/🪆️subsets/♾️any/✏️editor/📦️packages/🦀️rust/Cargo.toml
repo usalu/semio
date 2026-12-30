@@ -43,6 +43,7 @@ semio-s-artifact-stdio-gltf-viewer = { workspace = true }
 semio-framework-test-fixtures = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧪️test/🧲️fixture-reader/📦️packages/🦀️rust" }
 
 [dev-dependencies]
+semio-s-artifact-stdio-gltf-mutations = { workspace = true, features = ["testing"] }
 semio-s-artifact-stdio-gltf-model = { workspace = true, features = ["testing"] }
 semio-framework-value-control-contract = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📦️packages/🦀️rust" }
 semio-framework-job-native-decode = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🧵️job/⏱️context/🛬️decode/📦️packages/🦀️rust" }

@@ -23,8 +23,8 @@ function filled(objects:number,bytes:number):string{
  resetCasGuardsV1();
  const root=mkdtempSync(join(tmpdir(),"guard-arriving-"));scratch.push(root);mkdirSync(join(root,"v1"),{recursive:true});
  const old=Date.now()/1000-86400;
- for(let index=0;index<objects;index++){const digest=createHash("sha256").update(`object ${index}`).digest("hex"),path=join(root,"v1","o",digest.slice(0,2),digest.slice(2));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,new Uint8Array(bytes));utimesSync(path,old+index,old+index);}
- writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:objects*bytes,atMs:Date.now()-2000,measuredBytes:objects*bytes,measuredAtMs:Date.now()-1000}));
+ for(let index=0;index<objects;index++){const digest=createHash("sha256").update(`object ${index}`).digest("hex"),path=join(root,"v1","o",digest.slice(0,2),digest.slice(2));mkdirSync(dirname(path),{recursive:true});writeFileSync(path,new Uint8Array(bytes).fill(1));utimesSync(path,old+index,old+index);}
+ writeFileSync(join(root,"v1","usage.json"),JSON.stringify({version:1,bytes:objects*bytes,contentBytes:objects*bytes,atMs:Date.now()-2000,measuredBytes:objects*bytes,measuredContentBytes:objects*bytes,measuredAtMs:Date.now()-1000}));
  return root;
 }
 const heldOnDisk=(root:string):number=>readdirSync(join(root,"v1","o")).flatMap(shard=>readdirSync(join(root,"v1","o",shard)).map(name=>statSync(join(root,"v1","o",shard,name)).size)).reduce((sum,size)=>sum+size,0);

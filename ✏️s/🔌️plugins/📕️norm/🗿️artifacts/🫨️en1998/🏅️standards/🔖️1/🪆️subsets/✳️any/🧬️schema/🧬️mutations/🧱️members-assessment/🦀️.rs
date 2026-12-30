@@ -23,6 +23,8 @@ pub mod change_assessment_limit_state;
 pub mod change_assessment_analysis_method;
 #[path = "../✏️change-assessment-supported-building-id/🦀️.rs"]
 pub mod change_assessment_supported_building_id;
+#[path = "../✏️change-assessment-retrofit-source/🦀️.rs"]
+pub mod change_assessment_retrofit_source;
 #[path = "../✏️change-assessment-gamma-el/🦀️.rs"]
 pub mod change_assessment_gamma_el;
 //#endregion 🪢️Mounts
@@ -36,7 +38,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum MembersAssessmentMutation {
     InsertAssessment(insert_assessment::InsertAssessment),
@@ -46,5 +48,6 @@ pub enum MembersAssessmentMutation {
     ChangeAssessmentLimitState(change_assessment_limit_state::ChangeAssessmentLimitState),
     ChangeAssessmentAnalysisMethod(change_assessment_analysis_method::ChangeAssessmentAnalysisMethod),
     ChangeAssessmentSupportedBuildingId(change_assessment_supported_building_id::ChangeAssessmentSupportedBuildingId),
+    ChangeAssessmentRetrofitSource(change_assessment_retrofit_source::ChangeAssessmentRetrofitSource),
     ChangeAssessmentGammaEl(change_assessment_gamma_el::ChangeAssessmentGammaEl),
 }

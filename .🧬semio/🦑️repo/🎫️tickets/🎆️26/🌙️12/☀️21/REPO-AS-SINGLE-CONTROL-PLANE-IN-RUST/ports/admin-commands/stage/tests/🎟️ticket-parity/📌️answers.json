@@ -1,0 +1,230 @@
+{
+ "keys": [
+  {
+   "crate": "a",
+   "family": "tests",
+   "workspace": "Cargo.toml",
+   "title": "Repair A Test Build",
+   "slug": "REPAIR-A-TEST-BUILD"
+  },
+  {
+   "crate": "two-words",
+   "family": "wasm",
+   "workspace": "Cargo.toml",
+   "title": "Repair Two Words Wasm Build",
+   "slug": "REPAIR-TWO-WORDS-WASM-BUILD"
+  },
+  {
+   "crate": "snake_case_ß",
+   "family": "lint",
+   "workspace": "Cargo.toml",
+   "title": "Repair Snake Case SS Lint Build",
+   "slug": "REPAIR-SNAKE-CASE-SS-LINT-BUILD"
+  }
+ ],
+ "details": [
+  [
+   "a",
+   [
+    {
+     "error": {
+      "code": "E0308",
+      "target": "lib:a",
+      "message": "mismatched types",
+      "file": "a/src/lib.rs",
+      "line": 3
+     },
+     "rendered": "error[E0308]: mismatched types\n --> a/src/lib.rs:3:5\n```x```"
+    }
+   ]
+  ],
+  [
+   "two-words",
+   [
+    {
+     "error": {
+      "message": "no rendering\nsecond line"
+     },
+     "rendered": "no rendering\nsecond line"
+    }
+   ]
+  ]
+ ],
+ "actions": [
+  [
+   "open",
+   "REPAIR-A-TEST-BUILD"
+  ],
+  [
+   "reopen",
+   "REPAIR-TWO-WORDS-TEST-BUILD"
+  ],
+  [
+   "close",
+   "REPAIR-FINE-TEST-BUILD"
+  ]
+ ],
+ "digest": "77836621b152ddc8",
+ "results": [
+  [
+   "open",
+   "REPAIR-A-TEST-BUILD",
+   "26/12/22/REPAIR-A-TEST-BUILD",
+   null
+  ],
+  [
+   "reopen",
+   "REPAIR-TWO-WORDS-TEST-BUILD",
+   null,
+   "two three"
+  ],
+  [
+   "close",
+   "REPAIR-FINE-TEST-BUILD",
+   "26/12/22/REPAIR-FINE-TEST-BUILD",
+   null
+  ]
+ ],
+ "calls": [
+  [
+   "ticket",
+   "open",
+   "--emoji=🩹",
+   "--goal=🎯runningframework",
+   "--title=Repair A Test Build",
+   "--prompt=`a` (Cargo.toml) no longer compiles its tests check at revision tree-1: E0308 mismatched types (a/src/lib.rs:3). Command: `repo repo cargo check -p a`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+   "--client=claude-code",
+   "--no-issue"
+  ],
+  [
+   "ticket",
+   "reopen",
+   "26/12/22/REPAIR-TWO-WORDS-TEST-BUILD",
+   "--prompt=`two-words` broke its tests check again at revision tree-1: no rendering (-). The first errors are in first-errors.md.",
+   "--client=claude-code"
+  ],
+  [
+   "ticket",
+   "close",
+   "26/12/22/REPAIR-FINE-TEST-BUILD",
+   "--summary=`fine` compiles its tests check again at revision tree-1 (fleet compile health).",
+   "--files=.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️22/REPAIR-FINE-TEST-BUILD/compile-health.json"
+  ]
+ ],
+ "report": "# 🩹 First Errors of `a` (tests)\n\nWorkspace `Cargo.toml`, revision `tree-1`, checked on m1 at 1970-01-02T01:01:01Z.\n\nReproduce: `repo repo cargo check -p a`\n\n## Landings That Probably Broke It\n\n- l1: change a (`x1`, 1970-01-01T00:00:01Z)\n\n## Error 1 (a/src/lib.rs:3)\n\n```text\nerror[E0308]: mismatched types\n --> a/src/lib.rs:3:5\n'''x'''\n```\n",
+ "markers": [
+  {
+   "version": 1,
+   "crate": "a",
+   "family": "tests",
+   "workspace": "Cargo.toml",
+   "status": "broken",
+   "revision": "tree-1",
+   "origin": "m1",
+   "atMs": 90061000,
+   "digest": "77836621b152ddc8",
+   "firstError": {
+    "code": "E0308",
+    "target": "lib:a",
+    "message": "mismatched types",
+    "file": "a/src/lib.rs",
+    "line": 3
+   }
+  },
+  {
+   "version": 1,
+   "crate": "fine",
+   "family": "tests",
+   "workspace": "Cargo.toml",
+   "status": "ok",
+   "revision": "tree-1",
+   "origin": "m1",
+   "atMs": 90061000,
+   "digest": ""
+  }
+ ],
+ "section": {
+  "atMs": 7200000,
+  "revision": {
+   "id": "r2",
+   "atMs": 4000
+  },
+  "origins": [
+   {
+    "origin": "m1",
+    "ageSeconds": 7191,
+    "revision": "r2",
+    "jobs": 0
+   },
+   {
+    "origin": "m2",
+    "ageSeconds": 7195,
+    "revision": "r2",
+    "jobs": 1
+   },
+   {
+    "origin": "m3",
+    "ageSeconds": 7200,
+    "revision": "r1",
+    "jobs": 0
+   }
+  ],
+  "jobs": {
+   "planned": 3,
+   "done": 1,
+   "yielded": 1,
+   "failed": 1
+  },
+  "counts": {
+   "ok": 3,
+   "broken": 2,
+   "blocked": 1
+  },
+  "complete": false,
+  "rows": [
+   {
+    "crate": "a",
+    "family": "tests",
+    "status": "broken",
+    "sinceRevision": "r2",
+    "blame": {
+     "candidates": []
+    }
+   },
+   {
+    "crate": "b",
+    "family": "tests",
+    "status": "blocked",
+    "sinceRevision": "r1"
+   }
+  ]
+ },
+ "lines": {
+  "en": [
+   "Compile health at revision r2 (2 h old): 2 broken, 1 blocked, 3 ok over 6 crate checks; 1 of 3 jobs done on 3 machines (round still running)",
+   "  1 of 3 jobs failed without a compiler message and 1 are done (see the (cargo) rows for the cause)",
+   "  m3: record of revision r1, 2 h old (behind)",
+   "  a [tests]: ? (-) broken since revision r2",
+   "    no landing in the window touches the crate or its dependencies (edited outside a landing?)",
+   "  b [tests]: blocked by a broken dependency since revision r1"
+  ],
+  "de": [
+   "Kompilier-Gesundheit bei Revision r2 (2 h alt): 2 kaputt, 1 blockiert, 3 in Ordnung bei 6 Crate-Prüfungen; 1 von 3 Aufträgen auf 3 Rechnern erledigt (Durchlauf läuft noch)",
+   "  1 von 3 Aufträgen scheiterten ohne Compiler-Meldung, 1 sind erledigt (die Ursache steht in den (cargo)-Zeilen)",
+   "  m3: Eintrag der Revision r1, 2 h alt (zurück)",
+   "  a [tests]: ? (-) kaputt seit Revision r2",
+   "    keine Landung im Zeitfenster berührt das Crate oder seine Abhängigkeiten (außerhalb einer Landung bearbeitet?)",
+   "  b [tests]: durch eine kaputte Abhängigkeit blockiert seit Revision r1"
+  ],
+  "short": [
+   "Compile health at revision r2 (2 h old): 2 broken, 1 blocked, 3 ok over 6 crate checks; 1 of 3 jobs done on 3 machines (round still running)",
+   "  1 of 3 jobs failed without a compiler message and 1 are done (see the (cargo) rows for the cause)",
+   "  m3: record of revision r1, 2 h old (behind)",
+   "  a [tests]: ? (-) broken since revision r2",
+   "    no landing in the window touches the crate or its dependencies (edited outside a landing?)"
+  ],
+  "none": [
+   "Kompilier-Gesundheit: noch kein Rechner hat einen Eintrag veröffentlicht (starten: repo fleet schedule --watch)"
+  ]
+ }
+}

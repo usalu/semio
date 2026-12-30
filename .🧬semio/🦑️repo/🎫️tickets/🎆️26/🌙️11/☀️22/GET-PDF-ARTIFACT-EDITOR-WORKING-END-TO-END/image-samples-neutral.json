@@ -1,0 +1,61 @@
+{
+  "description": "PDF packed rows: MSB first, independently padded at each row",
+  "cases": [
+    {
+      "width": 3,
+      "height": 2,
+      "components": 1,
+      "bits": 1,
+      "packedHex": "a040",
+      "samples": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    {
+      "width": 3,
+      "height": 2,
+      "components": 1,
+      "bits": 4,
+      "packedHex": "12304560",
+      "samples": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "components": 3,
+      "bits": 8,
+      "packedHex": "ff0004008005",
+      "samples": [
+        255,
+        0,
+        4,
+        0,
+        128,
+        5
+      ]
+    },
+    {
+      "width": 2,
+      "height": 1,
+      "components": 1,
+      "bits": 16,
+      "packedHex": "1234abcd",
+      "samples": [
+        4660,
+        43981
+      ]
+    }
+  ]
+}

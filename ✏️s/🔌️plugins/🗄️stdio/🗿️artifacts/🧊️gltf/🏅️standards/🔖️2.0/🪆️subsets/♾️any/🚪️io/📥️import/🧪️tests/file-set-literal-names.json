@@ -1,0 +1,18 @@
+{
+  "documentFile": "model 100%.gltf",
+  "references": [
+    {
+      "uri": "mesh%20%2520%23.bin",
+      "file": "mesh %20#.bin"
+    },
+    {
+      "uri": "texture%20%25%23%3F.png",
+      "file": "texture %#?.png"
+    }
+  ],
+  "refused": [
+    "mesh%20%2520%23.bin?version=1",
+    "mesh%20%2520%23.bin#fragment",
+    "%2e%2e/mesh%20%2520%23.bin"
+  ]
+}

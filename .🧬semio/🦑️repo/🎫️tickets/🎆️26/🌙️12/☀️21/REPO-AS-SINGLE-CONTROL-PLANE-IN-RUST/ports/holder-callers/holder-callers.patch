@@ -1,0 +1,1024 @@
+--- a/🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
++++ b/🌎️hub/🚀️local-bootstrap/🏃️execution/🟦️.ts
+@@ -29,6 +29,7 @@
+ import { authenticatedFrame, LOCAL_BOOTSTRAP_SCHEMA, type LocalProfile, verifyAuthenticatedFrame } from "../🛂authentication/🟦️.ts";
+ import { LOCAL_BOOTSTRAP_DEADLINE_MS, LocalFrameReader, writeLocalFrame } from "../📡️framing/🟦️.ts";
+ import { runToolSyncV1, startToolV1 } from "../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
++import { listHoldersSyncV1 } from "../../../🧰️framework/🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import { runtimeCommandNameV1 } from "../../../🧰️framework/🔨️modules/⚙️runtime/🏷️identity/🟦️.ts";
+ 
+ /** ⏳ The span of NO OBSERVABLE PROGRESS that ends a readiness wait. It is not a total budget and
+@@ -146,9 +147,9 @@
+     if (!Number.isInteger(pid) || pid <= 0) throw new Error(`no process listens on port ${port}`);
+     return pid;
+   }
+-  const answer = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"], { encoding: "utf8" });
+-  const pid = Number(answer.stdout.trim().split("\n")[0]);
+-  if (!Number.isInteger(pid) || pid <= 0) throw new Error(`no process listens on port ${port} (lsof status ${answer.status})`);
++  const listing = listHoldersSyncV1("listeners", { port: String(port) });
++  const pid = Number(listing.kind === "listed" ? listing.stdout.trim().split("\n")[1]?.trim().split(/\s+/u)[1] : undefined);
++  if (!Number.isInteger(pid) || pid <= 0) throw new Error(listing.kind === "listed" ? `no process listens on port ${port}` : `the listeners of port ${port} are unknown (${listing.reason})`);
+   return pid;
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🩹️repair/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🧪️tests/🩹️repair/🟦️.ts
+@@ -6,7 +6,7 @@
+ import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {decideDirectoryMoveV1,DirectoryHeldErrorV1,moveStrayContentV1} from "../../🩹️repair/🟦️.ts";
++import {directoryOpenersV1,decideDirectoryMoveV1,DirectoryHeldErrorV1,moveStrayContentV1} from "../../🩹️repair/🟦️.ts";
+ import cases from "./🔣️.json";
+ 
+ const world=()=>{const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir(),"semio-repair-")),source=join(root,"b","r","m");mkdirSync(source,{recursive:true});return {root,source,quarantine:join(root,"b","r-stranded-1"),drop:()=>rmSync(root,{recursive:true,force:true})};};
+@@ -47,3 +47,10 @@
+ },120_000);
+ 
+ test("the Python implementation agrees on every shared case",()=>{const run=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py")],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);expect(run.stdout.trim()).toBe("ok "+cases.decisions.length);});
++
++test("on Linux an unreadable process of this user leaves the openers unknown, one of another user is left out",()=>{
++ const gone=()=>{throw Object.assign(new Error("denied"),{code:"EACCES"});};
++ const table=(owner:number)=>({uid:1,names:()=>["7","8"],owner:(pid:string)=>pid==="8"?owner:1,cwd:(pid:string)=>pid==="8"?gone():"/held/in",descriptors:()=>[],maps:()=>""});
++ expect(directoryOpenersV1("/held","linux",table(1))).toBeNull();
++ expect(directoryOpenersV1("/held","linux",table(2))).toEqual([7]);
++});
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🟦️.ts
+@@ -1,6 +1,6 @@
+-import {spawnSync} from "node:child_process";
+-import {lstatSync,mkdirSync,readdirSync,readFileSync,readlinkSync,realpathSync,renameSync} from "node:fs";
++import {lstatSync,mkdirSync,readdirSync,readFileSync,realpathSync,renameSync} from "node:fs";
+ import {basename,dirname,join,sep} from "node:path";
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1,readProcPathsV1,type ProcTableV1} from "../../../🔎️holder-census/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+ const R=schema.definitions.Records.const,L=schema.definitions.Lock.const,Q=schema.definitions.Probe.const,T=schema.definitions.Texts.const;
+@@ -34,22 +34,20 @@
+ 
+ const aliveV1=(pid:number):boolean=>{try{process.kill(pid,0);return true;}catch(error){return (error as NodeJS.ErrnoException).code==="EPERM";}};
+ 
+-/** 📂️ The processes with a file or their working directory below `directory`, `null` when they cannot be listed. Windows refuses the rename of an open file itself, so it lists none.
+- * @see https://lsof.readthedocs.io/en/latest/manpage/ */
+-export function directoryOpenersV1(directory:string,platform:string=process.platform):readonly number[]|null{
++/** 📂️ The processes with a file or their working directory below `directory`, `null` when they cannot be listed. Windows refuses the rename of an open file itself, so it lists none. On Linux a process of this user that cannot be read makes the answer `null`; processes of other users that cannot be read are left out, so no holder means free only as far as this user can see.
++ * @see ../../../🔎️holder-census/🟦️.ts */
++export function directoryOpenersV1(directory:string,platform:string=process.platform,table?:ProcTableV1):readonly number[]|null{
+  if(platform==="win32")return [];
+  const below=(path:string)=>path===directory||path.startsWith(directory+sep),found=new Set<number>();
+  if(platform==="linux"){
+-  let processes:string[];try{processes=readdirSync("/proc").filter(name=>/^\d+$/u.test(name));}catch{return null;}
+-  for(const pid of processes){
+-   const links=[join("/proc",pid,"cwd")];try{for(const name of readdirSync(join("/proc",pid,"fd")))links.push(join("/proc",pid,"fd",name));}catch{}
+-   for(const link of links){try{if(below(readlinkSync(link)))found.add(Number(pid));}catch{}}
+-  }
++  const listed=readProcPathsV1(table);
++  if(listed.kind!=="listed")return null;
++  for(const entry of listed.paths)if(below(entry.path))found.add(entry.pid);
+   return [...found];
+  }
+- const listed=spawnSync(Q.program,Q.arguments,{encoding:"utf8",timeout:Q.timeoutMilliseconds,maxBuffer:Q.maximumOutputBytes});
+- if(listed.error||!listed.stdout)return null;
+- let pid=0;for(const line of listed.stdout.split("\n")){if(line[0]==="p")pid=Number(line.slice(1));else if(line[0]==="n"&&below(line.slice(1)))found.add(pid);}
++ const listed=listHoldersSyncV1("open",{},{...holderListingCommandV1("open")!,milliseconds:Q.timeoutMilliseconds});
++ if(listed.kind!=="listed"||listed.stdout===""||!listed.covers([directory]))return null;
++ let pid=0;for(const line of listed.stdout.split("\n")){if(line[0]==="p")pid=Number(line.slice(1));else if(line[0]==="n"&&below(holderNameV1(line.slice(1))))found.add(pid);}
+  return [...found];
+ }
+ 
+@@ -75,7 +73,7 @@
+  }finally{database.close();}
+ }
+ 
+-export type DirectoryRepairPortsV1=Readonly<{openers(directory:string):readonly number[]|null;alive(pid:number):boolean}>;
++export type DirectoryRepairPortsV1=Readonly<{openers(directory:string):readonly number[]|null;alive(pid:number):boolean;platform?:string;notice?(text:string):void}>;
+ 
+ /** 🩹️ The one explicit repair that moves content: every entry of `source` moves into the new directory `quarantine`, under the exclusive lock beside the partition and only while nothing live holds it; nothing is deleted. Returns the quarantine, or `undefined` for an empty `source`, and refuses with `DirectoryHeldErrorV1` otherwise. A path lookup never calls it.
+  * @see ../🧪️tests/🩹️repair/🟦️.ts */
+@@ -87,6 +85,7 @@
+   if(verdict.verdict==="held")throw new DirectoryHeldErrorV1(source,verdict.reason,verdict.pid);
+   if(verdict.verdict==="empty")return undefined;
+   mkdirSync(quarantine);for(const name of names)renameSync(join(source,name),join(quarantine,name));
++  if((ports.platform??process.platform)==="linux")(ports.notice??(text=>{console.warn(text);}))(T.en["own-user-only"]+" | "+T.de["own-user-only"]);
+   return quarantine;
+  });
+  if(moved===undefined)throw new DirectoryHeldErrorV1(source,"repair-running");
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🩹️repair/🧬️schema/🔣️.json
+@@ -15,17 +15,9 @@
+    }
+   },
+   "Probe": {
+-   "const": {
+-    "program": "/usr/sbin/lsof",
+-    "arguments": [
+-     "-n",
+-     "-P",
+-     "-F",
+-     "pn"
+-    ],
+-    "timeoutMilliseconds": 60000,
+-    "maximumOutputBytes": 268435456
+-   }
++    "const": {
++      "timeoutMilliseconds": 60000
++    }
+   },
+   "Texts": {
+    "const": {
+@@ -35,7 +27,8 @@
+      "open-file": "a process has a file open or works in it (process {pid}).",
+      "live-lease": "a live process waits in a lease queue in it (process {pid}).",
+      "live-grant": "a record in it names a live process (process {pid}).",
+-     "cannot-tell": "this machine cannot tell which files are open."
++     "cannot-tell": "this machine cannot tell which files are open.",
++      "own-user-only": "Nothing was found open as far as this user can see: on Linux, processes of other users cannot be read and are not counted."
+     },
+     "de": {
+      "held": "{directory} bleibt, wo es ist, nichts wurde verschoben: {reason} Die Arbeit läuft im vorhandenen Verzeichnis weiter; beenden Sie, was es benutzt, und führen Sie den Befehl erneut aus, um es zu reparieren.",
+@@ -43,7 +36,8 @@
+      "open-file": "ein Prozess hat darin eine Datei offen oder arbeitet darin (Prozess {pid}).",
+      "live-lease": "ein laufender Prozess wartet darin in einer Lease-Warteschlange (Prozess {pid}).",
+      "live-grant": "ein Eintrag darin nennt einen laufenden Prozess (Prozess {pid}).",
+-     "cannot-tell": "diese Maschine kann nicht feststellen, welche Dateien offen sind."
++     "cannot-tell": "diese Maschine kann nicht feststellen, welche Dateien offen sind.",
++      "own-user-only": "Soweit dieser Benutzer sehen kann, war nichts offen: Unter Linux sind Prozesse anderer Benutzer nicht lesbar und werden nicht mitgezählt."
+     }
+    }
+   }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/♻️retirement/📋️contract/🟦️.ts
+@@ -1,3 +1,4 @@
++import {holderListingCommandV1} from "../../../../../../🔎️holder-census/🟦️.ts";
+ import type {NativeImageRetainedCleanupV1,NativeImageCleanupFactsV1,NativeImageCleanupReadV1,NativeDisposableImageV1} from "../../../📋️contract/🟦️.ts";
+ export type {NativeImageRetainedCleanupV1,NativeImageCleanupFactsV1,NativeImageCleanupReadV1,NativeDisposableImageV1} from "../../../📋️contract/🟦️.ts";
+ import{nativeStorageBackendOfDirectoryV1,nativeStorageMountedAtV1}from"../../../🔌️backends/📋️contract/🟦️.ts";
+@@ -154,12 +155,12 @@
+ const sameNativeTerminalDescriptorV1=(a:BigIntStats,b:BigIntStats)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode&&a.size===b.size&&a.nlink===b.nlink&&a.mtimeNs===b.mtimeNs&&a.ctimeNs===b.ctimeNs;
+ async function withNativeTerminalDescriptorV1<T>(path:string,type:"DIR"|"REG",control:ResourceLeaseControl,body:(held:NativeTerminalDescriptorV1)=>Promise<T>):Promise<T>{checkResourceLeaseControl(control);const stamp=await lstat(path,{bigint:true});checkResourceLeaseControl(control);if(stamp.isSymbolicLink()||!(type==="DIR"?stamp.isDirectory():stamp.isFile()))throw Error("Exact selected Native descriptor type required");return withArtifactDescriptorV1(()=>open(path,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_NONBLOCK??0)),async handle=>{const recheck=async()=>{checkResourceLeaseControl(control);const actual=await handle.stat({bigint:true});checkResourceLeaseControl(control);const named=await lstat(path,{bigint:true});checkResourceLeaseControl(control);if(!sameNativeTerminalDescriptorV1(stamp,actual)||!sameNativeTerminalDescriptorV1(stamp,named))throw Error("Actual selected Native descriptor identity changed");};await recheck();const held=Object.freeze({stamp,guard:Object.freeze({fd:handle.fd,path,type}),recheck}),value=await body(held);await recheck();return value;});}
+ /** 🔎️ Requires complete mounted readers before detach and exact backing readers after kernel inactivity. */
+-export async function requireNativeSuccessfulChildReadersV1(directory:string,image:Readonly<{root:string;image:string}>,control:ResourceLeaseControl,phase:"mounted"|"inactive"):Promise<void>{checkResourceLeaseControl(control);if(phase!=="mounted"&&phase!=="inactive")throw Error("Closed terminal Native descriptor phase required");if(process.platform==="win32"){if(directory!==resolve(directory)||image.root!==join(directory,"m"))throw Error("Exact terminal Native image layout required");requireNativeDirectoryUnusedV1([directory,phase==="mounted"?image.root:join(directory,"v")]);checkResourceLeaseControl(control);return;}if(process.platform!=="darwin"&&process.platform!=="linux")throw Error("Complete terminal Native descriptor census unavailable");const mounted=nativeStorageMountedAtV1(directory);if(directory!==resolve(directory)||image.root!==join(directory,"m")||image.image!==join(directory,nativeStorageBackendOfDirectoryV1(directory).backingFilename))throw Error("Exact terminal Native image layout required");const bounds=nativeSelectedDescriptorProtocolV1(),output={maximumBytes:bounds.maximumBytes,maximumLines:bounds.maximumLines},cwd=dirname(directory),observe=async(held:readonly NativeTerminalDescriptorV1[],selection:"filesystem"|"exact-files",args:string[],files:readonly NativeSelectedDescriptorGuardV1[])=>{for(const guard of held)await guard.recheck();await observeNativeSelectedCensusV1(async()=>{const result=await captureOwnedCommandResultV1("lsof",["-nP","-F0pcfatn",...args],cwd,{control,output});checkResourceLeaseControl(control);assertNativeSelectedDescriptorCustodyV1({...result,reason:"exit"},{selection,pid:process.pid,files});},protocol.censusAttempts,protocol.censusBackoffMilliseconds,control.signal);for(const guard of held)await guard.recheck();};await withNativeTerminalDescriptorV1(directory,"DIR",control,async heldDirectory=>{if(phase==="mounted")return withNativeTerminalDescriptorV1(image.root,"DIR",control,async heldRoot=>{if(mounted&&heldRoot.stamp.dev===heldDirectory.stamp.dev)throw Error("Actual dedicated selected Native filesystem required");const held=[heldDirectory,heldRoot];await observe(held,"filesystem",mounted?["+f","--",image.root]:["-Q","+D",image.root],[heldRoot.guard]);await observe(held,"exact-files",["-f","--",directory],[heldDirectory.guard]);});return withNativeTerminalDescriptorV1(image.image,"REG",control,heldBacking=>withNativeTerminalDescriptorV1(image.root,"DIR",control,async heldRoot=>{if(heldDirectory.stamp.dev!==heldBacking.stamp.dev||heldRoot.stamp.dev!==heldBacking.stamp.dev)throw Error("Actual inactive Native backing and underlying root required");await observe([heldDirectory,heldBacking,heldRoot],"exact-files",["-f","--",image.image,directory,image.root],[heldBacking.guard,heldDirectory.guard,heldRoot.guard]);}));});}
++export async function requireNativeSuccessfulChildReadersV1(directory:string,image:Readonly<{root:string;image:string}>,control:ResourceLeaseControl,phase:"mounted"|"inactive"):Promise<void>{checkResourceLeaseControl(control);if(phase!=="mounted"&&phase!=="inactive")throw Error("Closed terminal Native descriptor phase required");if(process.platform==="win32"){if(directory!==resolve(directory)||image.root!==join(directory,"m"))throw Error("Exact terminal Native image layout required");requireNativeDirectoryUnusedV1([directory,phase==="mounted"?image.root:join(directory,"v")]);checkResourceLeaseControl(control);return;}if(process.platform!=="darwin"&&process.platform!=="linux")throw Error("Complete terminal Native descriptor census unavailable");const mounted=nativeStorageMountedAtV1(directory);if(directory!==resolve(directory)||image.root!==join(directory,"m")||image.image!==join(directory,nativeStorageBackendOfDirectoryV1(directory).backingFilename))throw Error("Exact terminal Native image layout required");const bounds=nativeSelectedDescriptorProtocolV1(),output={maximumBytes:bounds.maximumBytes,maximumLines:bounds.maximumLines},cwd=dirname(directory),observe=async(held:readonly NativeTerminalDescriptorV1[],selection:"filesystem"|"exact-files",args:string[],files:readonly NativeSelectedDescriptorGuardV1[])=>{for(const guard of held)await guard.recheck();await observeNativeSelectedCensusV1(async()=>{const census=holderListingCommandV1("descriptors")!,result=await captureOwnedCommandResultV1(census.program,[...census.args,...args],cwd,{control,output});checkResourceLeaseControl(control);assertNativeSelectedDescriptorCustodyV1({...result,reason:"exit"},{selection,pid:process.pid,files});},protocol.censusAttempts,protocol.censusBackoffMilliseconds,control.signal);for(const guard of held)await guard.recheck();};await withNativeTerminalDescriptorV1(directory,"DIR",control,async heldDirectory=>{if(phase==="mounted")return withNativeTerminalDescriptorV1(image.root,"DIR",control,async heldRoot=>{if(mounted&&heldRoot.stamp.dev===heldDirectory.stamp.dev)throw Error("Actual dedicated selected Native filesystem required");const held=[heldDirectory,heldRoot];await observe(held,"filesystem",mounted?["+f","--",image.root]:["-Q","+D",image.root],[heldRoot.guard]);await observe(held,"exact-files",["-f","--",directory],[heldDirectory.guard]);});return withNativeTerminalDescriptorV1(image.image,"REG",control,heldBacking=>withNativeTerminalDescriptorV1(image.root,"DIR",control,async heldRoot=>{if(heldDirectory.stamp.dev!==heldBacking.stamp.dev||heldRoot.stamp.dev!==heldBacking.stamp.dev)throw Error("Actual inactive Native backing and underlying root required");await observe([heldDirectory,heldBacking,heldRoot],"exact-files",["-f","--",image.image,directory,image.root],[heldBacking.guard,heldDirectory.guard,heldRoot.guard]);}));});}
+ /** 🧲️ Discardable bounded allocations remain physically covered until the enclosing image is actually removed. */
+ export function nativeSuccessfulChildJournalV1(bytes:Uint8Array,capacity:number):void{if(bytes.byteLength>storageSchema.definitions.ImageProtocol.const.journalMaximumBytes||!Number.isSafeInteger(capacity)||capacity<1)throw Error("Finite successful child journal required");const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);if(text&&!text.endsWith("\n"))throw Error("Complete successful child journal required");let state=nativeStorageStateV1();for(const line of text?text.slice(0,-1).split("\n"):[])state=nativeStorageEventV1(state,JSON.parse(line),capacity);if(state.allocations.some(row=>row.child))throw Error("Nested Native child custody remains held");}
+ 
+ /** 🧿️ Proves exact inactive capsule readers without accepting any publication or reset receipt. */
+ export async function requireNativeInactiveCapsuleReadersV1(directory:string,entries:readonly Readonly<{name:string;type:"DIR"|"REG"}>[],control:ResourceLeaseControl):Promise<void>{
+  checkResourceLeaseControl(control);if(process.platform!=="darwin"||directory!==resolve(directory)||directory.length>256||!Array.isArray(entries)||entries.length>protocol.maximumInactiveCapsuleEntries||new Set(entries.map(row=>row.name)).size!==entries.length||entries.some(row=>!row||typeof row.name!=="string"||!row.name||row.name==="."||row.name===".."||/[\\/\u0000-\u001f\u007f]/u.test(row.name)||join(directory,row.name).length>256||row.type!=="DIR"&&row.type!=="REG"))throw Error("Qualified bounded inactive capsule descriptor observation required");
+- const selected=Object.freeze(entries.map(row=>Object.freeze({name:row.name,type:row.type}))),bounds=nativeSelectedDescriptorProtocolV1();await withNativeTerminalDescriptorV1(directory,"DIR",control,async heldDirectory=>{const visit=async(index:number,held:readonly NativeTerminalDescriptorV1[]):Promise<void>=>{if(index<selected.length){const row=selected[index]!;return withNativeTerminalDescriptorV1(join(directory,row.name),row.type,control,child=>visit(index+1,[...held,child]));}if(held.some(row=>row.stamp.dev!==heldDirectory.stamp.dev))throw Error("Actual inactive same-volume Native capsule required");for(const row of held)await row.recheck();const result=await captureOwnedCommandResultV1("lsof",["-nP","+w","-F0pcfatn","-f","--",directory,...selected.map(row=>join(directory,row.name))],dirname(directory),{control,output:{maximumBytes:bounds.maximumBytes,maximumLines:bounds.maximumLines}});checkResourceLeaseControl(control);try{assertNativeSelectedDescriptorCustodyV1({...result,reason:"exit"},{selection:"exact-files",pid:process.pid,files:held.map(row=>row.guard)});}catch(error){throw error;}for(const row of held)await row.recheck();};await visit(0,[heldDirectory]);});
++ const selected=Object.freeze(entries.map(row=>Object.freeze({name:row.name,type:row.type}))),bounds=nativeSelectedDescriptorProtocolV1();await withNativeTerminalDescriptorV1(directory,"DIR",control,async heldDirectory=>{const visit=async(index:number,held:readonly NativeTerminalDescriptorV1[]):Promise<void>=>{if(index<selected.length){const row=selected[index]!;return withNativeTerminalDescriptorV1(join(directory,row.name),row.type,control,child=>visit(index+1,[...held,child]));}if(held.some(row=>row.stamp.dev!==heldDirectory.stamp.dev))throw Error("Actual inactive same-volume Native capsule required");for(const row of held)await row.recheck();const result=await captureOwnedCommandResultV1(holderListingCommandV1("descriptors")!.program,[...holderListingCommandV1("descriptors")!.args,"+w","-f","--",directory,...selected.map(row=>join(directory,row.name))],dirname(directory),{control,output:{maximumBytes:bounds.maximumBytes,maximumLines:bounds.maximumLines}});checkResourceLeaseControl(control);try{assertNativeSelectedDescriptorCustodyV1({...result,reason:"exit"},{selection:"exact-files",pid:process.pid,files:held.map(row=>row.guard)});}catch(error){throw error;}for(const row of held)await row.recheck();};await visit(0,[heldDirectory]);});
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/accepted-census.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/accepted-census.test.ts
+@@ -13,7 +13,7 @@
+  const fingerprint={dev:1n,ino:2n,mode:3n,size:4n,nlink:1n,mtimeNs:5n,ctimeNs:6n},identity={dev:1,ino:2,size:4,mode:3};
+  const entry=Object.freeze({path:"/child/stage.json",type:"REG",identity,fingerprint}),roster=Object.freeze([entry]),scope={staged:{},selectedRoster:roster,mapping:"inactive",pending:new Set(),outstanding:undefined,options:{cleanup:{},creatorControl:Object.freeze({closed:true})},directory:"/child",commands:0,deactivations:0,failures:[]},commands=new WeakMap(),events:string[]=[];
+  let statCalls=0;const stat=()=>({...fingerprint,mtimeNs:row.fault==="changed"||row.fault==="changed-after"&&++statCalls>=4?99n:5n,isSymbolicLink:()=>false,isFile:()=>true,isDirectory:()=>false});
+- const ports={check:(_scope:unknown,cleanup:boolean)=>{expect(cleanup).toBe(true);events.push("cleanup-check");},nativeSelectedDescriptorProtocolV1:()=>({maximumExactFileGuards:5,maximumBytes:1024,maximumLines:20}),limits:{maximumSelectedCensus:1,maximumOutputBytes:1024,maximumOutputLines:20,selectedDescriptorProgram:"lsof"},requireNativeFundedStageReceiptUnchangedV1:()=>{},exact:()=>{},withArtifactDescriptorV1:async(open:Function,body:Function)=>body(await open()),openDescriptor:async()=>({fd:7,stat:async()=>stat(),close:async()=>{}}),lstatSync:()=>stat(),constants:{O_RDONLY:0,O_NOFOLLOW:0,O_NONBLOCK:0},commands,requireArtifactDescriptorClosureV1:()=>{},readAcceptedPhysicalCleanupV1:()=>({cleanupSignal:new AbortController().signal}),checkAcceptedPhysicalCleanupV1:()=>1000,terminateOwnedChildTree:()=>{},nativeImageHdiutilProgramV1:"hdiutil",IMAGE_DETACH_PROTOCOL_V1:{protocol:{busyAttempts:0,busyPauseMilliseconds:0}},assertNativeSelectedDescriptorCustodyV1:(result:Record<string,unknown>,guard:Record<string,unknown>)=>{expect(result.status).toBe(0);expect(guard.files).toEqual([{fd:7,path:"/child/stage.json",type:"REG"}]);events.push("parsed");if(row.fault==="foreign")throw Error("foreign descriptor");},spawn:(program:string,args:string[])=>{expect(program).toBe("lsof");expect(args).toEqual(["-nP","+w","-F0pcfatn","-f","--","/child/stage.json"]);events.push("spawn");const child=new EventEmitter() as EventEmitter&{stdout:PassThrough;stderr:PassThrough};child.stdout=new PassThrough();child.stderr=new PassThrough();queueMicrotask(()=>{child.stdout.end("wire");child.stderr.end();child.emit("close",0,null);});return child;}};
++ const ports={check:(_scope:unknown,cleanup:boolean)=>{expect(cleanup).toBe(true);events.push("cleanup-check");},nativeSelectedDescriptorProtocolV1:()=>({maximumExactFileGuards:5,maximumBytes:1024,maximumLines:20}),limits:{maximumSelectedCensus:1,maximumOutputBytes:1024,maximumOutputLines:20},holderListingCommandV1:()=>({program:"census"}),requireNativeFundedStageReceiptUnchangedV1:()=>{},exact:()=>{},withArtifactDescriptorV1:async(open:Function,body:Function)=>body(await open()),openDescriptor:async()=>({fd:7,stat:async()=>stat(),close:async()=>{}}),lstatSync:()=>stat(),constants:{O_RDONLY:0,O_NOFOLLOW:0,O_NONBLOCK:0},commands,requireArtifactDescriptorClosureV1:()=>{},readAcceptedPhysicalCleanupV1:()=>({cleanupSignal:new AbortController().signal}),checkAcceptedPhysicalCleanupV1:()=>1000,terminateOwnedChildTree:()=>{},nativeImageHdiutilProgramV1:"hdiutil",IMAGE_DETACH_PROTOCOL_V1:{protocol:{busyAttempts:0,busyPauseMilliseconds:0}},assertNativeSelectedDescriptorCustodyV1:(result:Record<string,unknown>,guard:Record<string,unknown>)=>{expect(result.status).toBe(0);expect(guard.files).toEqual([{fd:7,path:"/child/stage.json",type:"REG"}]);events.push("parsed");if(row.fault==="foreign")throw Error("foreign descriptor");},spawn:(program:string,args:string[])=>{expect(program).toBe("census");expect(args).toEqual(["-nP","+w","-F0pcfatn","-f","--","/child/stage.json"]);events.push("spawn");const child=new EventEmitter() as EventEmitter&{stdout:PassThrough;stderr:PassThrough};child.stdout=new PassThrough();child.stderr=new PassThrough();queueMicrotask(()=>{child.stdout.end("wire");child.stderr.end();child.emit("close",0,null);});return child;}};
+  const run=new Function(...Object.keys(ports),js)(...Object.values(ports));using db=new Database(":memory:");
+  const expected=db.query("select case when ?1='none' then 'accepted' else 'retained' end outcome").get(row.fault) as {outcome:string};expect(expected.outcome).toBe(row.outcome);
+  if(row.outcome==="accepted")await run(scope);else await expect(run(scope)).rejects.toThrow();
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -1,3 +1,4 @@
++import{holderListingCommandV1}from"../../../../../🔎️holder-census/🟦️.ts";
+ import {nativeFreeSpaceSyncV1} from "../../🌐️platform/📋️contract/📐️statfs/🟦️.ts";
+ import{nativeImageBackingMatchesReceiptV1}from"../../🪪️backing/🟦️.ts";
+ import{NativeUnpublishedRecoveryBusyV1,nativeUnpublishedReleaseV1}from"./📦️unpublished/🟦️.ts";
+@@ -137,7 +138,7 @@
+ export function nextNativeImageCleanupCommandV1(owner:NativeImageCleanupOwnerV1):AcceptedNativeImageCleanupCommandV1|null{const scope=scopeOf(owner);check(scope,true);if(scope.bodyOpen||scope.pending.size||scope.outstanding)throw Error("Native body and earlier cleanup command must settle first");const next=action(scope);if(next==="settled-no-effects"||next==="remove-created"||next==="persistent-transfer")return null;if(!["observe","verify-inactive","deactivate"].includes(next)||scope.commands>=limits.maximumCommands)throw Error("Native creator remains unresolved without admitted cleanup action");const kind=next==="deactivate"?"deactivate":"information";if(kind==="deactivate"&&(!scope.device||scope.deactivations>=limits.maximumDeactivations))throw Error("One authenticated exact Native deactivation required");const token=Object.freeze({})as AcceptedNativeImageCleanupCommandV1;commands.set(token,{scope,action:kind,used:false});scope.outstanding=token;return token;}
+ function observe(scope:Scope,xml:string):void{const information=nativeImageInformationV1(xml),images=information.images;if(!Array.isArray(images)||images.length>limits.maximumObservedImages)throw Error("Complete bounded Native kernel image inventory required");const matching:Record<string,unknown>[]=[];for(const image of images){if(!image||typeof image!=="object"||Array.isArray(image))throw Error("Closed Native kernel image entry required");const row=image as Record<string,unknown>;if(row["image-path"]===scope.image)matching.push(row);}scope.observations++;scope.device=undefined;if(!matching.length){const original=scope.created.get(scope.root);if(!original||!scope.mountDirectory)throw Error("Exact Native underlying mount creator required");exact(scope.root,original,true);requireNativeImageMountDirectoryV1(scope.root,scope.mountDirectory);scope.mapping="inactive";return;}if(matching.length!==1){scope.mapping="ambiguous";throw Error("Ambiguous Native backing kernel association");}const entities=matching[0]!["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities)throw Error("Complete bounded Native kernel entity inventory required");const mounts=entities.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["mount-point"]===scope.root)as Record<string,unknown>[];if(mounts.length!==1||!scope.backing){scope.mapping="ambiguous";throw Error("Exact created Native mounted association required");}const device=mounts[0]!["dev-entry"];if(typeof device!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(device)||statSync(scope.root).dev===scope.backing.dev)throw Error("Exact Native kernel mounted device required");scope.mapping="exact-active";scope.device=device;scope.mountedDevice=statSync(scope.root).dev;}
+ /** 🧯️ Executes only its privately bound fixed command, retaining real child close before settlement. */
+-export function captureAcceptedNativeImageCleanupCommandV1(token:AcceptedNativeImageCleanupCommandV1):Promise<void>{const row=commands.get(token);if(!row||row.used||row.scope.outstanding!==token)throw Error("One live privately admitted Native cleanup command required");const scope=row.scope;check(scope,true);requireArtifactDescriptorClosureV1();if(scope.pending.size)throw Error("Earlier accepted Native command must settle");row.used=true;if(row.action==="selected-descriptors"){if(scope.selectedCensus||!row.guards||row.guards.length!==scope.selectedRoster?.length)throw Error("One exact selected cleanup census required");scope.selectedCensus=true;}else scope.commands++;if(row.action==="deactivate")scope.deactivations++;if(row.action==="deactivate"&&(scope.mapping!=="exact-active"||!scope.device||lstatSync(scope.root).isSymbolicLink()||statSync(scope.root).dev!==scope.mountedDevice))throw Error("Exact observed Native device changed before deactivation");const once=async(force:boolean)=>{check(scope,true);if(row.action==="deactivate"&&(scope.mapping!=="exact-active"||!scope.device||lstatSync(scope.root).isSymbolicLink()||statSync(scope.root).dev!==scope.mountedDevice))throw Error("Exact Native device changed before accepted child birth");const selected=row.action==="selected-descriptors",args=selected?["-nP","+w","-F0pcfatn","-f","--",...row.guards!.map(guard=>guard.path)]:row.action==="information"?["info","-plist"]:[...await guardedImageDetachArgumentsV1({image:join(scope.directory,"fixed.dmg"),device:scope.device!,force},{run:systemImageRunAsyncV1})],bounds=nativeSelectedDescriptorProtocolV1(),maximumBytes=selected?Math.min(limits.maximumOutputBytes,bounds.maximumBytes):limits.maximumOutputBytes,maximumLines=selected?Math.min(limits.maximumOutputLines,bounds.maximumLines):limits.maximumOutputLines;const signal=readAcceptedPhysicalCleanupV1(scope.options.cleanup).cleanupSignal,child=spawn(selected?limits.selectedDescriptorProgram:nativeImageHdiutilProgramV1,args,{cwd:scope.directory,env:{PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"},shell:false,detached:true,stdio:["ignore","pipe","pipe"],windowsHide:true}),decoder={stdout:new TextDecoder("utf-8",{fatal:true}),stderr:new TextDecoder("utf-8",{fatal:true})},text={stdout:"",stderr:""},open={stdout:false,stderr:false};let bytes=0,lines=0,failed=false,failure:unknown,closed=false,timer:ReturnType<typeof setTimeout>|undefined;const stop=(cause:unknown)=>{if(!failed){failed=true;failure=cause;}if(!closed)terminateOwnedChildTree(child);},abort=()=>stop(signal.reason??Error("Accepted Native cleanup cancelled"));signal.addEventListener("abort",abort,{once:true});if(signal.aborted)abort();const tick=()=>{try{check(scope,true);timer=setTimeout(tick,Math.min(250,checkAcceptedPhysicalCleanupV1(scope.options.cleanup)));}catch(error){stop(error);}};tick();for(const stream of["stdout","stderr"]as const){child[stream]!.on("data",(chunk:Buffer)=>{if(failed)return;try{check(scope,true);if(chunk.length>maximumBytes-bytes)throw Error("Native cleanup output byte bound exceeded");bytes+=chunk.length;for(const byte of chunk){if(!open[stream])lines++;open[stream]=byte!==10;if(lines>maximumLines)throw Error("Native cleanup output line bound exceeded");}text[stream]+=decoder[stream].decode(chunk,{stream:true});}catch(error){stop(error);}});child[stream]!.once("end",()=>{if(failed)return;try{text[stream]+=decoder[stream].decode();}catch(error){stop(error);}});}const status=await new Promise<{code:number|null;signal:string|null}>(accept=>{child.once("error",stop);child.once("close",(code,signal)=>{closed=true;accept({code,signal});});});if(args[0]==="detach")invalidateNativeImageRosterV1();clearTimeout(timer);signal.removeEventListener("abort",abort);if(failed)throw failure;check(scope,true);if(selected)assertNativeSelectedDescriptorCustodyV1({status:status.code,signal:status.signal,reason:"exit",stdout:text.stdout,stderr:text.stderr},{selection:"exact-files",pid:process.pid,files:row.guards!});else if(status.code!==0||status.signal!==null)throw Error("Accepted Native cleanup command failed: "+JSON.stringify(status)+" "+text.stderr.slice(-65536));if(row.action==="information")observe(scope,text.stdout);};const busy=IMAGE_DETACH_PROTOCOL_V1.protocol,work=Promise.resolve().then(async()=>{for(let attempt=0;;attempt++){try{await once(attempt>=busy.busyAttempts);return;}catch(error){if(row.action!=="deactivate"||attempt>=busy.busyAttempts||!isBusyDetachFailureV1(error instanceof Error?error.message:String(error)))throw error;await new Promise<void>(done=>setTimeout(done,busy.busyPauseMilliseconds));check(scope,true);}}});scope.pending.add(work);work.then(()=>{scope.pending.delete(work);scope.outstanding=undefined;},error=>{scope.pending.delete(work);scope.outstanding=undefined;scope.failures.push(error);});return work;}
++export function captureAcceptedNativeImageCleanupCommandV1(token:AcceptedNativeImageCleanupCommandV1):Promise<void>{const row=commands.get(token);if(!row||row.used||row.scope.outstanding!==token)throw Error("One live privately admitted Native cleanup command required");const scope=row.scope;check(scope,true);requireArtifactDescriptorClosureV1();if(scope.pending.size)throw Error("Earlier accepted Native command must settle");row.used=true;if(row.action==="selected-descriptors"){if(scope.selectedCensus||!row.guards||row.guards.length!==scope.selectedRoster?.length)throw Error("One exact selected cleanup census required");scope.selectedCensus=true;}else scope.commands++;if(row.action==="deactivate")scope.deactivations++;if(row.action==="deactivate"&&(scope.mapping!=="exact-active"||!scope.device||lstatSync(scope.root).isSymbolicLink()||statSync(scope.root).dev!==scope.mountedDevice))throw Error("Exact observed Native device changed before deactivation");const once=async(force:boolean)=>{check(scope,true);if(row.action==="deactivate"&&(scope.mapping!=="exact-active"||!scope.device||lstatSync(scope.root).isSymbolicLink()||statSync(scope.root).dev!==scope.mountedDevice))throw Error("Exact Native device changed before accepted child birth");const selected=row.action==="selected-descriptors",args=selected?["-nP","+w","-F0pcfatn","-f","--",...row.guards!.map(guard=>guard.path)]:row.action==="information"?["info","-plist"]:[...await guardedImageDetachArgumentsV1({image:join(scope.directory,"fixed.dmg"),device:scope.device!,force},{run:systemImageRunAsyncV1})],bounds=nativeSelectedDescriptorProtocolV1(),maximumBytes=selected?Math.min(limits.maximumOutputBytes,bounds.maximumBytes):limits.maximumOutputBytes,maximumLines=selected?Math.min(limits.maximumOutputLines,bounds.maximumLines):limits.maximumOutputLines;const signal=readAcceptedPhysicalCleanupV1(scope.options.cleanup).cleanupSignal,child=spawn(selected?holderListingCommandV1("descriptors")!.program:nativeImageHdiutilProgramV1,args,{cwd:scope.directory,env:{PATH:"/usr/bin:/bin:/usr/sbin:/sbin",LANG:"C",LC_ALL:"C"},shell:false,detached:true,stdio:["ignore","pipe","pipe"],windowsHide:true}),decoder={stdout:new TextDecoder("utf-8",{fatal:true}),stderr:new TextDecoder("utf-8",{fatal:true})},text={stdout:"",stderr:""},open={stdout:false,stderr:false};let bytes=0,lines=0,failed=false,failure:unknown,closed=false,timer:ReturnType<typeof setTimeout>|undefined;const stop=(cause:unknown)=>{if(!failed){failed=true;failure=cause;}if(!closed)terminateOwnedChildTree(child);},abort=()=>stop(signal.reason??Error("Accepted Native cleanup cancelled"));signal.addEventListener("abort",abort,{once:true});if(signal.aborted)abort();const tick=()=>{try{check(scope,true);timer=setTimeout(tick,Math.min(250,checkAcceptedPhysicalCleanupV1(scope.options.cleanup)));}catch(error){stop(error);}};tick();for(const stream of["stdout","stderr"]as const){child[stream]!.on("data",(chunk:Buffer)=>{if(failed)return;try{check(scope,true);if(chunk.length>maximumBytes-bytes)throw Error("Native cleanup output byte bound exceeded");bytes+=chunk.length;for(const byte of chunk){if(!open[stream])lines++;open[stream]=byte!==10;if(lines>maximumLines)throw Error("Native cleanup output line bound exceeded");}text[stream]+=decoder[stream].decode(chunk,{stream:true});}catch(error){stop(error);}});child[stream]!.once("end",()=>{if(failed)return;try{text[stream]+=decoder[stream].decode();}catch(error){stop(error);}});}const status=await new Promise<{code:number|null;signal:string|null}>(accept=>{child.once("error",stop);child.once("close",(code,signal)=>{closed=true;accept({code,signal});});});if(args[0]==="detach")invalidateNativeImageRosterV1();clearTimeout(timer);signal.removeEventListener("abort",abort);if(failed)throw failure;check(scope,true);if(selected)assertNativeSelectedDescriptorCustodyV1({status:status.code,signal:status.signal,reason:"exit",stdout:text.stdout,stderr:text.stderr},{selection:"exact-files",pid:process.pid,files:row.guards!});else if(status.code!==0||status.signal!==null)throw Error("Accepted Native cleanup command failed: "+JSON.stringify(status)+" "+text.stderr.slice(-65536));if(row.action==="information")observe(scope,text.stdout);};const busy=IMAGE_DETACH_PROTOCOL_V1.protocol,work=Promise.resolve().then(async()=>{for(let attempt=0;;attempt++){try{await once(attempt>=busy.busyAttempts);return;}catch(error){if(row.action!=="deactivate"||attempt>=busy.busyAttempts||!isBusyDetachFailureV1(error instanceof Error?error.message:String(error)))throw error;await new Promise<void>(done=>setTimeout(done,busy.busyPauseMilliseconds));check(scope,true);}}});scope.pending.add(work);work.then(()=>{scope.pending.delete(work);scope.outstanding=undefined;},error=>{scope.pending.delete(work);scope.outstanding=undefined;scope.failures.push(error);});return work;}
+ function names(path:string,maximum:number):string[]{const directory=opendirSync(path),result:string[]=[];let failed=false,failure:unknown;try{for(;;){const row=directory.readSync();if(!row)break;if(result.length>=maximum)throw Error("Unknown entry exceeds exact Native creator inventory");result.push(row.name);}}catch(error){failed=true;failure=error;}try{directory.closeSync();}catch(error){if(failed)throw new AggregateError([failure,error],"Native creator inventory and descriptor close failed");throw error;}if(failed)throw failure;return result;}
+ /** 🧹 Names the first host entry in a directory, or nothing when that directory is empty. */
+ function firstEntry(path:string):string|undefined{const directory=opendirSync(path);let failed=false,failure:unknown,name:string|undefined;try{const row=directory.readSync();name=row?.name;}catch(error){failed=true;failure=error;}try{directory.closeSync();}catch(error){if(failed)throw new AggregateError([failure,error],"Native creator inventory and descriptor close failed");throw error;}if(failed)throw failure;return name;}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧬️schema/🔣️.json
+@@ -18,8 +18,7 @@
+         "maximumObservedEntities": 16384,
+         "maximumInventoryMilliseconds": 30000,
+         "maximumBodyCommands": 3,
+-        "maximumSelectedCensus": 1,
+-        "selectedDescriptorProgram": "lsof"
++        "maximumSelectedCensus": 1
+       }
+     },
+     "FundedStageBackingObservation": {
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/💾️volume/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/💾️volume/🟦️.ts
+@@ -1,4 +1,5 @@
+ import{withNativeArtifactCacheProducerV1,withNativeArtifactCacheVictimV1,type NativeArtifactCacheProducerV1}from"../🏗️producer/🟦️.ts";
++import {holderListingCommandV1} from "../../../🔎️holder-census/🟦️.ts";
+ import producerSchema from"../🏗️producer/🧬️schema/🔣️.json" with { type: "json" };
+ import nativeSchema from"../../🏗️native-build/💾️storage/🧬️schema/🔣️.json" with { type: "json" };
+ import{NativeArtifactCacheReceiverLedgerV1}from"../📋️model/📨️receiver/🟦️.ts";
+@@ -45,7 +46,7 @@
+ async function workspace(image:NativeImageStorageV1,request:NativeStoragePolicyV1,control:ResourceLeaseControl,bytes:number):Promise<NativeStorageReservationV1>{const path=requireNativeStoragePathV1(image.root,join(image.root,policy.workspaceFile)),prior=existsSync(path)?record(path,"Workspace")as{allocation:string;owner:string;bytes:number}:undefined,state=await observeNativeStorageStateV1({policy:request,control,port:image.port}),candidates=state.allocations.filter(row=>row.owner===policy.workspaceOwner);if(candidates.length>1||prior&&(prior.owner!==policy.workspaceOwner||prior.bytes!==bytes||candidates[0]?.id!==prior.allocation)||!prior&&candidates.length)throw Error("Unbound cache metadata/workspace charge retained");const storage=prior?await recoverNativeStorageReservationV1({policy:request,control,port:image.port,id:prior.allocation}):await acquireNativeStorageV1({policy:request,control,port:image.port,owner:policy.workspaceOwner,kind:"compiler-workspace",bytes});if(storage.allocation.owner!==policy.workspaceOwner||storage.allocation.kind!=="compiler-workspace"||storage.allocation.bytes!==bytes||storage.allocation.phase==="retiring")throw Error("Exact cache metadata/workspace allocation required");await storage.recheck();if(!prior)write(path,{version:1,allocation:storage.allocation.id,owner:policy.workspaceOwner,bytes},4096);if(storage.allocation.phase==="reserved")await storage.commit();return storage;}
+ async function binding(image:NativeImageStorageV1,charge:NativeStorageReservationV1,directory:string,path:string,owner:string,bytes:number,maximumBackingBytes:number,fresh:boolean,control:ResourceLeaseControl):Promise<Binding>{const prior=existsSync(path)?record(path,"Binding")as Binding:undefined;if(!prior&&!fresh)throw Error("Original fresh-capacity binding is incomplete and remains charged");const receipt=readNativeImageRetirementFileV1(join(directory,"image.json"),4096),file=lstatSync(image.image),child=charge.allocation.child;if(!file.isFile()||file.isSymbolicLink()||file.nlink!==1||file.size>maximumBackingBytes||file.blocks*512>maximumBackingBytes||charge.allocation.owner!==owner||charge.allocation.bytes!==bytes||charge.allocation.kind!=="compiler-state"||charge.allocation.phase==="retiring"||!child||child.directory!==directory||child.parentIdentity!==charge.backing.identity||child.maximumPhysicalBytes!==maximumBackingBytes||child.filesystemBytes!==image.filesystemBytes||child.policySha256!==policyDigest)throw Error("Exact original child allocation/backing binding required");let availableBytes=prior?.availableBytes;if(availableBytes===undefined){const fs=await nativeStatfsV1(image.root,{bigint:true});checkResourceLeaseControl(control);availableBytes=Math.min(Number(fs.bavail*fs.bsize),image.filesystemBytes);}if(!Number.isSafeInteger(availableBytes)||availableBytes<1||availableBytes>image.filesystemBytes)throw Error("Finite original fresh filesystem ceiling required");const value:Binding={version:1,allocation:charge.allocation.id,owner,bytes,directory,policy:policyDigest,receipt:hash(receipt.bytes),dev:file.dev,ino:file.ino,size:file.size,availableBytes};if(prior&&JSON.stringify(prior)!==JSON.stringify(value))throw Error("Original immutable child binding changed");await charge.recheck();if(!prior)write(path,value,4096);if(charge.allocation.phase==="reserved")await charge.commit();return Object.freeze(value);}
+ async function withBoundCompilerStateVolumeV1<R>(control:ResourceLeaseControl,run:(opened:Opened,actual:ResourceLeaseControl)=>Promise<R>):Promise<R>{const resource=protocol.creationResource+":"+layout.directory,lease=await acquireQueuedResourceLease({directory:parentPolicy.leaseDirectory,resource,mode:"exclusive",owner:randomBytes(16).toString("base64url"),control,signal:control.signal});let live=true;const release=()=>{if(live){lease.release();live=false;}};return withNativeImageTerminalCloseV1(async()=>{const proof=captureResourceLeaseWriterProofV1(lease,parentPolicy.leaseDirectory,resource,control),check=()=>{checkResourceLeaseControl(control);requireResourceLeaseWriterProofV1(proof,{directory:parentPolicy.leaseDirectory,resource,path:resourceLeasePathV1(parentPolicy.leaseDirectory,resource)},control);};check();await parent.recheck();const state=await observeNativeStorageStateV1({policy:parentPolicy,control,port:parent.port}),candidates=state.allocations.filter(row=>row.owner===policy.owner),prior=existsSync(layout.charge)?record(layout.charge,"Binding")as Binding:undefined,intent=existsSync(layout.intent)?record(layout.intent,"Intent")as{allocation:string;directory:string;policy:string}:undefined;if(candidates.length>1||prior&&(prior.directory!==layout.directory||prior.policy!==policyDigest||prior.owner!==policy.owner||prior.bytes!==policy.chargeBytes)||intent&&(intent.directory!==layout.directory||intent.policy!==policyDigest)||prior&&intent&&prior.allocation!==intent.allocation||!model.artifactCacheChargeBoundV1({version:1,candidates:candidates.map(row=>row.id),binding:prior?.allocation??null,intent:intent?.allocation??null,directoryPresent:existsSync(layout.directory)}))throw Error("Unbound/stale compiler state charge retained");const candidate=candidates[0],fresh=!candidate;if(candidate&&!prior)throw Error("Original compiler state fresh-capacity binding is incomplete");if(fresh){const fs=await nativeStatfsV1(parent.root,{bigint:true});check();if(!model.artifactCacheCreationAdmittedV1({version:1,availableBytes:Number(fs.bavail*fs.bsize)}))throw Error("Compiler state creation requires original charge and unchanged parent floor");}const consume=async(image:NativeImageStorageV1,charge:NativeStorageReservationV1,actual:ResourceLeaseControl):Promise<R>=>{check();if(image.root!==layout.root||image.filesystemBytes!==policy.filesystemBytes||image.maximumPhysicalBytes!==policy.maximumBackingBytes)throw Error("Exact outer compiler state image required");if(fresh)write(layout.intent,{version:1,allocation:charge.allocation.id,directory:layout.directory,policy:policyDigest},4096);const bound=await binding(image,charge,layout.directory,layout.charge,policy.owner,policy.chargeBytes,policy.maximumBackingBytes,fresh,actual);if(existsSync(layout.intent)){rmSync(layout.intent);await parent.port.syncMetadata(charge.backing,parent.root,actual);}release();return run({image,charge,binding:bound},actual);};const imageOptions=Object.freeze({directory:layout.directory,leaseDirectory:parentPolicy.leaseDirectory,control,filesystemBytes:policy.filesystemBytes,maximumPhysicalBytes:policy.maximumBackingBytes});if(fresh)return withNativePlatformFundedChildStorageV1(parent,imageOptions,{policy:parentPolicy,invocation,owner:policy.owner,metadataBytes:policy.parentMetadataBytes,policySha256:policyDigest},consume);const charge=await recoverNativeStorageReservationV1({policy:parentPolicy,control,port:parent.port,id:candidate!.id});return withNativePlatformChildStorageV1(parent,imageOptions,(image,actual)=>consume(image,charge,actual));},async()=>release());}
+-async function descriptors(image:NativeImageStorageV1,control:ResourceLeaseControl):Promise<void>{if(process.platform!=="darwin"&&process.platform!=="linux")throw Error("Complete compiler producer descriptor census unavailable");const capture=await captureOwnedCommandResultV1("lsof",["-nP","-F0pcfatn"],join(image.root,".."),{control,output:{maximumBytes:policy.maximumOutputBytes,maximumLines:policy.maximumOutputLines}});assertNativeCacheDescriptorCustodyV1({...capture,reason:"exit"},image.root,{pid:process.pid,paths:[]},"nul-pcfatn");}
++async function descriptors(image:NativeImageStorageV1,control:ResourceLeaseControl):Promise<void>{if(process.platform!=="darwin"&&process.platform!=="linux")throw Error("Complete compiler producer descriptor census unavailable");const census=holderListingCommandV1("descriptors")!,capture=await captureOwnedCommandResultV1(census.program,[...census.args],join(image.root,".."),{control,output:{maximumBytes:policy.maximumOutputBytes,maximumLines:policy.maximumOutputLines}});assertNativeCacheDescriptorCustodyV1({...capture,reason:"exit"},image.root,{pid:process.pid,paths:[]},"nul-pcfatn");}
+ async function withBoundCompilerStateProducerV1(opened:Opened,transaction:ReturnType<typeof model.beginNativeArtifactCacheV1>,priorDigest:string|null,control:ResourceLeaseControl,producer:NativeArtifactCacheProducerV1,accept:<R>(run:()=>Promise<R>)=>Promise<R>):Promise<Readonly<{value:T;digest:string}>>{const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,context),request=imagePolicy(opened.image),state=await observeNativeStorageStateV1({policy:request,control,port:opened.image.port}),candidates=state.allocations.filter(row=>row.owner===producerOwner(context));if(candidates.length>1)throw Error("Ambiguous actual producer charge");const candidate=candidates[0],fresh=!candidate;if(fresh!==(transaction.kind==="create"))throw Error("Original catalogue producer origin changed");if(candidate&&candidate.phase!=="committed")throw Error("Incomplete producer charge retained");const imageOptions=Object.freeze({directory:paths.directory,leaseDirectory:parentPolicy.leaseDirectory,control,filesystemBytes:policy.producerFilesystemBytes,maximumPhysicalBytes:producerBacking});const consume=async(image:NativeImageStorageV1,charge:NativeStorageReservationV1,actual:ResourceLeaseControl):Promise<Readonly<{value:T;digest:string}>>=>{producer.check();if(image.root!==paths.root||image.filesystemBytes!==policy.producerFilesystemBytes||image.maximumPhysicalBytes!==producerBacking)throw Error("Exact hash-bound producer image required");await binding(image,charge,paths.directory,paths.charge,producerOwner(context),producerCharge,producerBacking,fresh,actual);const result=await image.withExclusiveMaintenance({version:1,wait:true},async(port,custody)=>{if(custody.kind!=="kernel-ex")throw Error("Actual producer kernel EX required");const held=custody.control,resource="native-fixed-image:"+paths.directory;requireResourceLeaseWriterProofV1(custody.proof,{directory:parentPolicy.leaseDirectory,resource,path:resourceLeasePathV1(parentPolicy.leaseDirectory,resource)},held);await descriptors(image,held);const initial=await measureNativeArtifactCacheV1(image.root,held,policy);producer.check();if(existsSync(paths.cwd)||existsSync(join(paths.root,policy.outputDirectory.split("/")[0]!)))throw Error("Unknown hash-bound producer scratch retained");if(priorDigest!==null){const prior=await measureNativeArtifactCacheV1(paths.incremental,held,policy);if(prior.digest!==priorDigest)throw Error("Clean producer incremental digest changed");}const after=await measureNativeArtifactCacheV1(image.root,held,policy);if(initial.fingerprint!==after.fingerprint)throw Error("Producer changed before genuine writer effects");const innerPolicy=imagePolicy(image),storage=await workspace(image,innerPolicy,held,policy.producerFilesystemBytes);for(const path of[paths.cwd,paths.output,paths.incremental]){requireNativeStoragePathV1(image.root,path);mkdirSync(path,{recursive:true});}const identity=(path:string)=>{const row=lstatSync(path,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink())throw Error("Original compiler producer directory required");return[row.dev,row.ino,row.mode].join(":");},cwdIdentity=identity(paths.cwd),outputTop=join(paths.root,policy.outputDirectory.split("/")[0]!),outputIdentity=identity(outputTop),directory=join(paths.output,"units",randomBytes(10).toString("hex")),facts=Object.freeze({root:image.root,cwd:paths.cwd,incrementalDirectory:paths.incremental,storage,policy:innerPolicy,workspace:Object.freeze({directory,temporary:directory+".tmp",leaseDirectory:parentPolicy.leaseDirectory})}),volume=Object.freeze({})as NativeArtifactCacheVolumeV1,scope:VolumeScope={control:held,facts,live:true,accepting:true,claimed:false,accept,pending:new Set(),failures:[]};volumes.set(volume,scope);let value:T|undefined,failed=false,failure:unknown;try{try{value=await body(volume,held);}catch(error){failed=true;failure=error;}scope.accepting=false;while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(failed)throw failure;if(scope.failures.length)throw scope.failures[0];}finally{scope.accepting=false;scope.live=false;}await descriptors(image,held);producer.check();if(identity(paths.cwd)!==cwdIdentity||identity(outputTop)!==outputIdentity)throw Error("Original compiler scratch identity changed");rmSync(paths.cwd,{recursive:true});rmSync(outputTop,{recursive:true});const measured=await measureNativeArtifactCacheV1(paths.incremental,held,policy);await storage.recheck();await port.syncMetadata(storage.backing,image.root,held);await descriptors(image,held);return{value:value as T,digest:measured.digest};});if(!result.acquired)throw Error("Genuine producer writer was not acquired");return result.value;};if(fresh)return withNativePlatformFundedChildStorageV1(opened.image,imageOptions,{policy:request,invocation,owner:producerOwner(context),metadataBytes:policy.producerMetadataBytes,policySha256:policyDigest},consume);const charge=await recoverNativeStorageReservationV1({policy:request,control,port:opened.image.port,id:candidate.id});return withNativePlatformChildStorageV1(opened.image,imageOptions,(image,actual)=>consume(image,charge,actual));}
+ return withNativePlatformImageOperationV1(parent,requested,async control=>{await allocation.recheck();return withNativeArtifactCacheProducerV1({directory:layout.directory,leaseDirectory:parentPolicy.leaseDirectory,context,control},producer=>{const ledger=new NativeArtifactCacheReceiverLedgerV1(policy),accept=<R>(run:()=>Promise<R>)=>producer.accept(()=>ledger.run("read",()=>withIssuedResourceOperationV1(control,run)));return withNativeImageTerminalCloseV1(()=>withBoundCompilerStateVolumeV1(control,async(opened,actual)=>{const request=imagePolicy(opened.image),metadata=await queue(protocol.catalogueResource+":"+layout.root,actual,()=>workspace(opened.image,request,actual,policy.catalogueMetadataBytes)),catalogue=<R>(run:(state:NativeArtifactCacheCatalogV1,check:()=>void)=>Promise<R>)=>accept(()=>queue(protocol.catalogueResource+":"+layout.root,actual,async check=>{await metadata.recheck();const state=existsSync(layout.catalog)?model.readNativeArtifactCacheCatalogV1(record(layout.catalog,"State")):{version:1 as const,sequence:0,slots:[]};return run(state,check);}));let transaction:ReturnType<typeof model.beginNativeArtifactCacheV1>|undefined,priorDigest:string|null=null;
+ for(let turn=0;turn<=policy.maximumSlots;turn++){const admission=await catalogue(async(state,check)=>{const prior=state.slots.find(row=>row.context===context),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port}),fs=await nativeStatfsV1(opened.image.root,{bigint:true});check();const owned=observed.allocations.filter(row=>row.owner===producerOwner(context));if(owned.length>1||!prior&&owned.length||prior?.state==="clean"&&(owned.length!==1||owned[0]!.phase!=="committed"))throw Error("Unbound original producer cannot be adopted");if(!prior){const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,context);if(existsSync(paths.directory)||existsSync(paths.charge)||existsSync(paths.intent))throw Error("Unknown producer namespace remains charged");}const selected=model.selectNativeArtifactCacheSlotV1({version:1,state,context,content,active:false}),admitted=prior?.state!=="dirty"&&prior?.state!=="retiring"&&selected&&selected.kind!=="reset"&&model.artifactCacheProducerPeakAdmittedV1({version:1,availableBytes:Number(fs.bavail*fs.bsize),fundedFilesystemBytes:opened.binding.availableBytes,creating:!prior,allocations:observed.allocations.map(row=>({owner:row.owner,bytes:row.bytes})),promises:state.slots.map(row=>producerOwner(row.context))});if(admitted){const begun=model.beginNativeArtifactCacheV1(state,context,content);write(layout.catalog,begun.state);return{transaction:begun,priorDigest:prior?.digest??null,candidates:[]as NativeArtifactCacheSlotV1[]};}const candidates=state.slots.slice().sort((a,b)=>(a.context===context&&a.state!=="clean"?-1:b.context===context&&b.state!=="clean"?1:0)||a.sequence-b.sequence||a.slot-b.slot);return{transaction:undefined,priorDigest:null,candidates};});if(admission.transaction){transaction=admission.transaction;priorDigest=admission.priorDigest;break;}let retired=false;for(const candidate of admission.candidates){const result=await withNativeArtifactCacheVictimV1(producer,candidate.context,async victim=>{victim.check();const held=await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===candidate.slot);if(!sameEntry(entry,candidate))return undefined;const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,candidate.context),missing=(():{bound:Binding}|{absent:unknown}=>{try{return{bound:record(paths.charge,"Binding")as Binding};}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;return{absent:error};}})(),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port}),owned=observed.allocations.filter(row=>row.owner===producerOwner(candidate.context));if(model.artifactCacheRetirementCompletedV1({state:entry!.state,charges:owned.length,directoryPresent:existsSync(paths.directory)})){check();if(!("absent" in missing)){rmSync(paths.charge);await opened.image.port.syncMetadata(metadata.backing,opened.image.root,actual);}write(layout.catalog,model.finishNativeArtifactCacheRetirementV1(state,entry!.slot));return{completed:true as const};}if("absent" in missing){const stray=owned[0],orphan=entry!.state==="dirty"&&entry!.retirement===null&&!existsSync(paths.intent)&&owned.length<=1&&(!stray||stray.kind==="compiler-state"&&(!stray.child||stray.child.directory===paths.directory&&stray.child.policySha256===policyDigest&&stray.child.parentIdentity===metadata.backing.identity));if(!orphan)throw new Error("Producer charge record missing for a "+entry!.state+" slot: "+paths.charge+" (retirement "+JSON.stringify(entry!.retirement)+", intent "+existsSync(paths.intent)+", allocations "+owned.length+(stray?", kind "+stray.kind+", phase "+stray.phase+", child "+JSON.stringify(stray.child&&{directory:stray.child.directory===paths.directory,policy:stray.child.policySha256===policyDigest,parent:stray.child.parentIdentity===metadata.backing.identity}):"")+")",{cause:missing.absent});const uncommitted=!!stray&&stray.phase==="reserved";return{orphan:true as const,entry:structuredClone(entry!),reservation:stray&&!uncommitted?await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:stray.id}):undefined,uncommitted:uncommitted?stray!.id:undefined,paths};}const bound=missing.bound,allocation=observed.allocations.find(row=>row.id===bound.allocation);if(bound.owner!==producerOwner(candidate.context)||bound.directory!==paths.directory||bound.policy!==policyDigest||bound.bytes!==producerCharge||!allocation||allocation.owner!==bound.owner||allocation.bytes!==bound.bytes||allocation.kind!=="compiler-state"||allocation.phase!=="committed"||!allocation.child||allocation.child.directory!==paths.directory||allocation.child.policySha256!==policyDigest||allocation.child.parentIdentity!==metadata.backing.identity||allocation.child.filesystemBytes!==policy.producerFilesystemBytes||allocation.child.maximumPhysicalBytes!==producerBacking)throw Error("Unknown/incomplete original producer remains charged");const reservation=await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:allocation.id});if(entry!.state==="retiring"&&(entry!.retirement?.dev!==bound.dev||entry!.retirement?.ino!==bound.ino))throw Error("Original producer retirement binding changed");entry!.state="retiring";entry!.retirement={dev:bound.dev,ino:bound.ino};check();write(layout.catalog,model.readNativeArtifactCacheCatalogV1(state));return{orphan:false as const,entry:structuredClone(entry!),reservation,bound,paths};});if(!held)return false;if("completed" in held)return true;if(held.orphan){if(held.reservation){await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();}else if(held.uncommitted){await retireNativeStorageUncommittedReservationV1({policy:request,control:actual,port:opened.image.port,id:held.uncommitted});victim.check();}await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry))throw Error("Exact orphaned producer retirement metadata CAS required");dropOrphan(state,held.entry.slot,held.paths,check);});return true;}await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry)||JSON.stringify(record(held.paths.charge,"Binding"))!==JSON.stringify(held.bound))throw Error("Exact completed producer retirement metadata CAS required");check();rmSync(held.paths.charge);await opened.image.port.syncMetadata(metadata.backing,opened.image.root,actual);write(layout.catalog,model.finishNativeArtifactCacheRetirementV1(state,held.entry.slot));});return true;});if(result.acquired&&result.value){retired=true;break;}}if(!retired)throw Error("No inactive genuine producer can fund admission");}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📂️descriptors/🟦️.ts
+@@ -1,3 +1,4 @@
++import {holderListingCommandV1} from "../../../🔎️holder-census/🟦️.ts";
+ import {constants} from "node:fs";
+ import {open,lstat} from "node:fs/promises";
+ import{resolve,sep,posix}from"node:path";
+@@ -83,7 +84,7 @@
+ 
+ /** 🔭️ Selects the complete physical compiler scopes without unrelated machine-wide descriptors. */
+ export function planNativeCompilerDescriptorObservationV1(platform:string,directories:readonly string[],filesystemRoot:string|null=null):Readonly<{command:string;args:readonly string[];directories:readonly string[];format:"newline-pn"}>{
+- const protocol=schema.definitions.ScopedDescriptorPolicy.const;if(platform!=="darwin"&&platform!=="linux")throw Error("Complete scoped compiler descriptor observation is unavailable on this host");const roots=compilerDescriptorRootsV1(directories);if(platform==="darwin"&&(filesystemRoot===null||filesystemRoot==="/"||filesystemRoot!==posix.resolve(filesystemRoot)||filesystemRoot.length>protocol.maximumPathCharacters||/[\\\x00-\x1f\x7f]/u.test(filesystemRoot)||roots.some(root=>!root.startsWith(filesystemRoot+"/"))))throw Error("Authenticated dedicated compiler filesystem required");const selection=platform==="darwin"?[...protocol.filesystem,filesystemRoot!]:[...protocol.recursive,...roots.flatMap(root=>[protocol.selector,root])];return Object.freeze({command:protocol.command,args:Object.freeze([...protocol.prefix,...selection]),directories:Object.freeze(roots),format:"newline-pn"});
++ const protocol=schema.definitions.ScopedDescriptorPolicy.const;if(platform!=="darwin"&&platform!=="linux")throw Error("Complete scoped compiler descriptor observation is unavailable on this host");const roots=compilerDescriptorRootsV1(directories);if(platform==="darwin"&&(filesystemRoot===null||filesystemRoot==="/"||filesystemRoot!==posix.resolve(filesystemRoot)||filesystemRoot.length>protocol.maximumPathCharacters||/[\\\x00-\x1f\x7f]/u.test(filesystemRoot)||roots.some(root=>!root.startsWith(filesystemRoot+"/"))))throw Error("Authenticated dedicated compiler filesystem required");const selection=platform==="darwin"?[...protocol.filesystem,filesystemRoot!]:[...protocol.recursive,...roots.flatMap(root=>[protocol.selector,root])];return Object.freeze({command:holderListingCommandV1("descriptors",{},platform)!.program,args:Object.freeze([...protocol.prefix,...selection]),directories:Object.freeze(roots),format:"newline-pn"});
+ }
+ 
+ /** 🪟️ Keeps exact readonly root identities visible throughout the complete selected observation. */
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧪️tests/🟦️.ts
+@@ -1,5 +1,6 @@
+ import{test,expect}from"bun:test";
+ import{AsyncLocalStorage}from"node:async_hooks";
++import {holderListingCommandV1} from "../../../🔎️holder-census/🟦️.ts";
+ import {testPythonV1} from "../../../🧪️testing/🧰️toolchain/🟦️.ts";
+ /** 🐧️ Validates the fixed Linux UAPI decoder against portable vectors and independent Python struct arithmetic. */
+ test("neutral Core directory-relative file publication Linux statx decoder matches Python struct",async()=>withBuildTestInvocationV1(async original=>{const owner=new URL("../../../../📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts",import.meta.url),text=descriptorSourceV1(owner),tree=ts.createSourceFile("publication-statx.ts",text,ts.ScriptTarget.Latest,true),contract=JSON.parse(readFileSync(new URL("./🧬️schema/🔣️.json",owner),"utf8")),nodes=["readArtifactRelativeLinuxStatxV1","readArtifactRelativePublicationLinuxStatxV1"].map(name=>tree.statements.find((row):row is ts.FunctionDeclaration=>ts.isFunctionDeclaration(row)&&row.name?.text===name));expect(nodes.every(row=>row!==undefined)).toBe(true);const read=new Function("exportedSchema","Buffer","artifactDescriptorTypesV1",ts.transpileModule(nodes.map(row=>row!.getText(tree)).join("\n")+"\nreturn readArtifactRelativePublicationLinuxStatxV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText)(contract,Buffer,artifactRelativeTypesV1),validate=new Ajv({strict:true}).compile(contract.definitions.RelativeFilePublicationLinuxStatxCase),results:unknown[]=[];for(const row of contract.definitions.RelativeFilePublicationLinuxStatxCases.const){expect(validate(row),row.id).toBe(true);const bytes=Buffer.alloc(row.byteLength);if(bytes.length>=144){bytes.writeUInt32LE(row.mask,0);bytes.writeUInt32LE(row.links,16);bytes.writeUInt16LE(row.mode,28);bytes.writeBigUInt64LE(BigInt(row.inode),32);bytes.writeBigUInt64LE(BigInt(row.size),40);bytes.writeBigInt64LE(BigInt(row.ctimeSeconds),96);bytes.writeUInt32LE(row.ctimeNanoseconds,104);bytes.writeBigInt64LE(BigInt(row.mtimeSeconds),112);bytes.writeUInt32LE(row.mtimeNanoseconds,120);bytes.writeUInt32LE(row.deviceMajor,136);bytes.writeUInt32LE(row.deviceMinor,140);}let result:unknown=null;try{result=Object.fromEntries(Object.entries(read(bytes)).map(([key,value])=>[key,String(value)]));}catch{}expect(result!==null,row.id).toBe(row.accepted);results.push(result);}const program=String.raw`import json,struct,sys
+@@ -144,7 +145,7 @@
+ `;const oracle:unknown=JSON.parse(await captureOwnedCommandV1("python3",["-c",program,JSON.stringify(input),root],process.cwd(),{control}));expect(oracle).toEqual(corpus.descriptors.map(row=>row.accepted));await verifySelectedDescriptorPythonV1(original);await verifySelectedDescriptorLsofV1(original);await verifySelectedDescriptorNativeSourceV1(original);});},TEST_LEVEL_BUDGET_MS.quick);
+ 
+ test("neutral Core cache descriptor admission has finite fields and invocation-bound formats",()=>{const root=join(process.cwd(),"descriptor-root"),observe=(stdout:string)=>({status:0,signal:null,reason:"exit"as const,stdout,stderr:""}),guard={pid:71,paths:[]},maximum=schema.definitions.DescriptorPolicy.const.maximumFieldBytes;expect(decodeLsofPathV1("\\b\\f\\n\\r\\t^A^?\\x41")).toBe("\b\f\n\r\t\x01\x7fA");expect(decodeLsofPathV1("literal^x")).toBe("literal^x");expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\n"+"a".repeat(schema.definitions.DescriptorPolicy.const.maximumBytes)),root,guard,"newline-pn")).toThrow("Complete compiler descriptor inventory required");expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\0\nf1\0n/"+"a".repeat(maximum-2)+"\0\n"),root,guard,"nul-pcfatn")).not.toThrow();expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\0\nf1\0n/"+"a".repeat(maximum-1)+"\0\n"),root,guard,"nul-pcfatn")).toThrow();expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\0\n"+"f1\0ar\0tREG\0n/outside\0\n".repeat(131072)),root,guard,"nul-pcfatn")).toThrow();expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\nn/outside\n"),root,{pid:71,paths:["/foreign"]},"newline-pn")).toThrow();expect(()=>assertNativeCacheDescriptorCustodyV1(observe("p71\nn/outside\n"),root+"\\x41",guard,"newline-pn")).toThrow();for(const status of[1,null])expect(()=>assertNativeCacheDescriptorCustodyV1({...observe("p71\n"),status},root,guard,"newline-pn")).toThrow();for(const reason of["timeout","cancelled","output-limit","spawn-error"]as const)expect(()=>assertNativeCacheDescriptorCustodyV1({...observe("p71\n"),reason},root,guard,"newline-pn")).toThrow();expect(()=>assertNativeCacheDescriptorCustodyV1({...observe("p71\n"),stderr:"partial"},root,guard,"newline-pn")).toThrow();expect(()=>Reflect.apply(assertNativeCacheDescriptorCustodyV1,undefined,[observe("p71\n"),root,guard,"auto"])).toThrow();});
+-test("neutral Core cache all actual descriptor callers bind their selected wire protocol",()=>{const processRoot=new URL("../../../",import.meta.url),workspace=new URL("../../",processRoot),paths=[new URL("📦️artifacts/💾️cache/💾️volume/🟦️.ts",processRoot),new URL("🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧹️pruning/🏪️budget/⚙️execution/🟦️.ts",workspace)],expected=["nul-pcfatn","newline-pn"],flags=["-F0pcfatn","-Fpn"],db=new Database(":memory:");try{db.exec("create table protocols(owner integer,flag text,format text)");for(let i=0;i<paths.length;i++){const path=paths[i];if(!path)throw Error("Exact descriptor Source required");const source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path.pathname,source,ts.ScriptTarget.Latest,true);let count=0;const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="assertNativeCacheDescriptorCustodyV1"){const format=node.arguments[3];expect(format&&ts.isStringLiteral(format)?format.text:null).toBe(expected[i]??null);count++;}ts.forEachChild(node,visit);};visit(tree);expect(count).toBe(1);{const scoped=cacheSchema.definitions.ScopedDescriptorPolicy.const;expect(source.includes(JSON.stringify(flags[i]))||(scoped.prefix.includes(flags[i]!)&&scoped.format===expected[i])).toBe(true);}db.query("insert into protocols values(?,?,?)").run(i,flags[i]??"",expected[i]??"");}expect((db.query("select count(*) as n from protocols where (flag='-F0pcfatn' and format='nul-pcfatn') or (flag='-Fpn' and format='newline-pn')").get()as{n:number}).n).toBe(2);}finally{db.close();}});
++test("neutral Core cache all actual descriptor callers bind their selected wire protocol",()=>{const processRoot=new URL("../../../",import.meta.url),workspace=new URL("../../",processRoot),paths=[new URL("📦️artifacts/💾️cache/💾️volume/🟦️.ts",processRoot),new URL("🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧹️pruning/🏪️budget/⚙️execution/🟦️.ts",workspace)],expected=["nul-pcfatn","newline-pn"],flags=["-F0pcfatn","-Fpn"],db=new Database(":memory:");try{db.exec("create table protocols(owner integer,flag text,format text)");for(let i=0;i<paths.length;i++){const path=paths[i];if(!path)throw Error("Exact descriptor Source required");const source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path.pathname,source,ts.ScriptTarget.Latest,true);let count=0;const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)&&ts.isIdentifier(node.expression)&&node.expression.text==="assertNativeCacheDescriptorCustodyV1"){const format=node.arguments[3];expect(format&&ts.isStringLiteral(format)?format.text:null).toBe(expected[i]??null);count++;}ts.forEachChild(node,visit);};visit(tree);expect(count).toBe(1);{const scoped=cacheSchema.definitions.ScopedDescriptorPolicy.const;expect(source.includes(JSON.stringify(flags[i]))||(source.includes('holderListingCommandV1("descriptors")')&&holderListingCommandV1("descriptors")!.args.includes(flags[i]!))||(scoped.prefix.includes(flags[i]!)&&scoped.format===expected[i])).toBe(true);}db.query("insert into protocols values(?,?,?)").run(i,flags[i]??"",expected[i]??"");}expect((db.query("select count(*) as n from protocols where (flag='-F0pcfatn' and format='nul-pcfatn') or (flag='-Fpn' and format='newline-pn')").get()as{n:number}).n).toBe(2);}finally{db.close();}});
+ 
+ /** 📖️ Independent contexts may advance the catalogue while the original exact entry revision remains unchanged. */
+ test("neutral Core cache exact entry commit survives an unrelated catalogue revision",()=>{const validate=new Ajv({strict:true}).compile(schema.definitions.CommitCase),model=nativeArtifactCacheModelV1(readNativeArtifactCachePolicyV1(corpus.smallPolicy)),db=new Database(":memory:");try{for(const row of corpus.commits){expect(validate(row)).toBe(true);const state={version:1 as const,sequence:row.globalSequence,slots:[{slot:0,context:"a".repeat(64),content:"b".repeat(64),state:"dirty" as const,sequence:row.entrySequence,digest:null,retirement:null}]},oracle=(db.query("select ?1=?2 and ?1<=?3 allowed").get(row.entrySequence,row.expectedSequence,row.globalSequence)as{allowed:number}).allowed===1;expect(oracle).toBe(row.accepted);let accepted=true;try{model.commitNativeArtifactCacheV1(state,0,"a".repeat(64),"b".repeat(64),"c".repeat(64),row.expectedSequence);}catch{accepted=false;}expect(accepted,row.name).toBe(oracle);}}finally{db.close();}});
+@@ -210,7 +211,7 @@
+ import{dirname}from"node:path";
+ import{checkResourceLeaseControl}from"../../../🔒️leases/🟦️.ts";
+ import{artifactDescriptorCustodyV1}from"@semio-tech/framework-filesystem/observation/descriptor";
+-async function verifySelectedDescriptorNativeSourceV1(original:import("../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation):Promise<void>{if(process.platform!=="darwin"&&process.platform!=="linux")return;const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Own Generated Source fixture required");const directory=await mkdtemp(join(artifacts,"sg-")),routing=await import("../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),owner=resolve(import.meta.dir,"../../🏗️native-build/💾️storage"),path=join(owner,"🧹️cleanup/♻️retirement/📋️contract/🟦️.ts"),source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),names=["sameNativeTerminalDescriptorV1","withNativeTerminalDescriptorV1","requireNativeSuccessfulChildReadersV1"],selected=tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??"")||ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>names.includes(d.name.getText(tree))));expect(selected.length).toBe(3);const emitted=ts.transpileModule(selected.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,validate=new Ajv({strict:true}).compile(schema.definitions.SelectedCensusCase),db=new Database(":memory:");try{db.exec("create table observations(action text,queries integer,opened integer,closed integer,accepted integer)");const root=join(directory,"v"),mount=join(root,"m"),backing=join(root,process.platform==="darwin"?"fixed.dir":"fixed.dir");await mkdir(mount,{recursive:true});await writeFile(backing,"actual Generated fixture, not a Native image");for(const row of corpus.selectedCensus){expect(validate(row)).toBe(true);if(row.action==="foreign")expect(row.queries,row.action).toBe(retirementContract.definitions.Protocol.const.censusAttempts);let queries=0,changed=false,opened=0,closed=0;const markers=Object.freeze(Error("selected descriptor Source primary")),stop=new AbortController(),handles=new Map<number,{path:string;type:"DIR"|"REG"}>(),traces:string[][]=[],overlay=(path:string,stamp:import("node:fs").BigIntStats)=>Object.assign(Object.create(Object.getPrototypeOf(stamp)),stamp,{dev:stamp.dev+(path===mount&&row.phase==="mounted"?1n:0n),mtimeNs:stamp.mtimeNs+(changed&&path===(row.phase==="mounted"?mount:backing)?1n:0n)}),openPort=async(path:string,flags:number)=>{if(row.action==="open-error"&&path===(row.phase==="mounted"?mount:backing))throw markers;const file=await open(path,flags),fd=file.fd;opened++;handles.set(fd,{path,type:path===backing?"REG":"DIR"});return{fd,stat:async()=>overlay(path,await file.stat({bigint:true})),close:async()=>{await file.close();closed++;handles.delete(fd);}};},capture=async(command:string,args:string[],cwd:string,options:{output:{maximumBytes:number;maximumLines:number}})=>{expect(command).toBe("lsof");expect(cwd).toBe(dirname(root));expect(options.output).toEqual({maximumBytes:1048576,maximumLines:16384});traces.push(args);queries++;if(row.action==="capture-undefined")throw undefined;const selected=args.slice(args.indexOf("--")+1),files=[...handles].filter(([,file])=>selected.includes(file.path));let stdout="p"+process.pid+"\0cfixture\0\n"+files.map(([fd,file])=>"f"+fd+"\0ar\0t"+file.type+"\0n"+file.path+"\0\n").join("");if(row.action==="foreign")stdout+="p9999999\0cforeign\0\nf99\0ar\0tREG\0n/outside/alias\0\n";if(row.action==="stamp-change")changed=true;if(row.action==="cancel-after-capture")stop.abort(markers);if(row.action==="path-swap"){await rename(backing,backing+".old");await writeFile(backing,"changed actual Generated inode");}return{status:0,signal:null,stdout,stderr:""};},operation=new Function("process","constants","open","lstat","withArtifactDescriptorV1","checkResourceLeaseControl","dirname","join","resolve","nativeSelectedDescriptorProtocolV1","captureOwnedCommandResultV1","assertNativeSelectedDescriptorCustodyV1","nativeStorageBackendOfDirectoryV1","nativeStorageMountedAtV1","observeNativeSelectedCensusV1","requireNativeDirectoryUnusedV1","protocol",emitted+"\nreturn requireNativeSuccessfulChildReadersV1;")(process,constants,openPort,async(path:string)=>overlay(path,await lstat(path,{bigint:true})),withArtifactDescriptorV1,checkResourceLeaseControl,dirname,join,resolve,descriptorSource.nativeSelectedDescriptorProtocolV1,capture,descriptorSource.assertNativeSelectedDescriptorCustodyV1,nativeStorageBackendOfDirectoryV1,()=>row.phase==="mounted",descriptorSource.observeNativeSelectedCensusV1,requireNativeDirectoryUnusedV1,retirementContract.definitions.Protocol.const);let accepted=true,failure:unknown;const effects:string[]=[];if(row.action==="pre-cancel")stop.abort(markers);try{const control=scriptCompilerAdmissionControlV1(original,"selected-descriptor:Source-"+row.action,30000);const actual=routing.createRequestedIssuedResourceControlV1(control,0,stop.signal);await operation(root,{root:mount,image:row.action==="layout"?backing+"-foreign":backing},actual,row.action==="phase"?"unknown":row.phase);if(row.phase==="inactive")effects.push("unlink","row-retired");}catch(error){accepted=false;failure=error;}expect(accepted,row.action+(failure===undefined?"":": "+describeFailure(failure))).toBe(row.accepted);expect(effects).toEqual(row.phase==="inactive"&&row.accepted?["unlink","row-retired"]:[]);expect(queries,row.action).toBe(row.queries);expect(closed,row.action).toBe(opened);expect(handles.size).toBe(0);expect(artifactDescriptorCustodyV1()).toEqual({active:0,unresolved:0});if(row.action==="open-error"||row.action==="pre-cancel"||row.action==="cancel-after-capture")expect(Object.is(failure,markers)).toBe(true);if(row.action==="capture-undefined")expect(failure).toBeUndefined();if(traces.length)expect(traces[0]).toEqual(row.phase==="mounted"?["-nP","-F0pcfatn","+f","--",mount]:["-nP","-F0pcfatn","-f","--",backing,root,mount]);if(traces.length===2)expect(traces[1]).toEqual(["-nP","-F0pcfatn","-f","--",root]);db.query("insert into observations values(?,?,?,?,?)").run(row.action,queries,opened,closed,Number(accepted));}expect((db.query("select count(*) n from observations where opened<>closed or accepted<>(action='success')").get()as{n:number}).n).toBe(0);for(const relative of["🧱️fixed/🟦️.ts"]){const text=readFileSync(join(owner,relative),"utf8"),module=ts.createSourceFile(relative,text,ts.ScriptTarget.Latest,true);const calls:ts.CallExpression[]=[],all:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)){all.push(node);if(node.expression.getText(module)==="requireNativeSuccessfulChildReadersV1")calls.push(node);}ts.forEachChild(node,visit);};visit(module);expect(calls.length).toBe(2);expect(calls.map(call=>call.arguments.map(arg=>arg.getText(module)))).toEqual([["directory","image","custody.control",'"mounted"'],["directory","image","custody.control",'"inactive"']]);const pre=calls[0]!,post=calls[1]!,detach=all.find(call=>call.pos>pre.pos&&call.pos<post.pos&&(call.expression.getText(module).endsWith(".detach")||call.expression.getText(module)==="captureOwnedCommandV1"&&call.arguments[1]?.getText(module).startsWith('["detach"'))),underlying=all.find(call=>call.pos>pre.pos&&call.pos<post.pos&&["requireEmptyNativeImageMountDirectoryV1","requireNativeImageMountDirectoryV1"].includes(call.expression.getText(module)));expect(detach).toBeDefined();expect(underlying).toBeDefined();expect(underlying!.pos).toBeGreaterThan(detach!.pos);const firstUnlink=all.find(call=>call.pos>pre.pos&&call.expression.getText(module)==="unlinkSync");expect(firstUnlink).toBeDefined();expect(firstUnlink!.pos).toBeGreaterThan(post.pos);}}finally{db.close();await rm(directory,{recursive:true});}}
++async function verifySelectedDescriptorNativeSourceV1(original:import("../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts").ScriptInvocation):Promise<void>{if(process.platform!=="darwin"&&process.platform!=="linux")return;const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR;if(!artifacts)throw Error("Own Generated Source fixture required");const directory=await mkdtemp(join(artifacts,"sg-")),routing=await import("../../../📦️packages/🟦️typescript/🧭️routing/🟦️.ts"),owner=resolve(import.meta.dir,"../../🏗️native-build/💾️storage"),path=join(owner,"🧹️cleanup/♻️retirement/📋️contract/🟦️.ts"),source=readFileSync(path,"utf8"),tree=ts.createSourceFile(path,source,ts.ScriptTarget.Latest,true),names=["sameNativeTerminalDescriptorV1","withNativeTerminalDescriptorV1","requireNativeSuccessfulChildReadersV1"],selected=tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&names.includes(node.name?.text??"")||ts.isVariableStatement(node)&&node.declarationList.declarations.some(d=>names.includes(d.name.getText(tree))));expect(selected.length).toBe(3);const emitted=ts.transpileModule(selected.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,validate=new Ajv({strict:true}).compile(schema.definitions.SelectedCensusCase),db=new Database(":memory:");try{db.exec("create table observations(action text,queries integer,opened integer,closed integer,accepted integer)");const root=join(directory,"v"),mount=join(root,"m"),backing=join(root,process.platform==="darwin"?"fixed.dir":"fixed.dir");await mkdir(mount,{recursive:true});await writeFile(backing,"actual Generated fixture, not a Native image");for(const row of corpus.selectedCensus){expect(validate(row)).toBe(true);if(row.action==="foreign")expect(row.queries,row.action).toBe(retirementContract.definitions.Protocol.const.censusAttempts);let queries=0,changed=false,opened=0,closed=0;const markers=Object.freeze(Error("selected descriptor Source primary")),stop=new AbortController(),handles=new Map<number,{path:string;type:"DIR"|"REG"}>(),traces:string[][]=[],overlay=(path:string,stamp:import("node:fs").BigIntStats)=>Object.assign(Object.create(Object.getPrototypeOf(stamp)),stamp,{dev:stamp.dev+(path===mount&&row.phase==="mounted"?1n:0n),mtimeNs:stamp.mtimeNs+(changed&&path===(row.phase==="mounted"?mount:backing)?1n:0n)}),openPort=async(path:string,flags:number)=>{if(row.action==="open-error"&&path===(row.phase==="mounted"?mount:backing))throw markers;const file=await open(path,flags),fd=file.fd;opened++;handles.set(fd,{path,type:path===backing?"REG":"DIR"});return{fd,stat:async()=>overlay(path,await file.stat({bigint:true})),close:async()=>{await file.close();closed++;handles.delete(fd);}};},capture=async(command:string,args:string[],cwd:string,options:{output:{maximumBytes:number;maximumLines:number}})=>{expect(command).toBe(holderListingCommandV1("descriptors")!.program);expect(cwd).toBe(dirname(root));expect(options.output).toEqual({maximumBytes:1048576,maximumLines:16384});traces.push(args);queries++;if(row.action==="capture-undefined")throw undefined;const selected=args.slice(args.indexOf("--")+1),files=[...handles].filter(([,file])=>selected.includes(file.path));let stdout="p"+process.pid+"\0cfixture\0\n"+files.map(([fd,file])=>"f"+fd+"\0ar\0t"+file.type+"\0n"+file.path+"\0\n").join("");if(row.action==="foreign")stdout+="p9999999\0cforeign\0\nf99\0ar\0tREG\0n/outside/alias\0\n";if(row.action==="stamp-change")changed=true;if(row.action==="cancel-after-capture")stop.abort(markers);if(row.action==="path-swap"){await rename(backing,backing+".old");await writeFile(backing,"changed actual Generated inode");}return{status:0,signal:null,stdout,stderr:""};},operation=new Function("process","constants","open","lstat","withArtifactDescriptorV1","checkResourceLeaseControl","dirname","join","resolve","nativeSelectedDescriptorProtocolV1","captureOwnedCommandResultV1","assertNativeSelectedDescriptorCustodyV1","nativeStorageBackendOfDirectoryV1","nativeStorageMountedAtV1","observeNativeSelectedCensusV1","requireNativeDirectoryUnusedV1","protocol","holderListingCommandV1",emitted+"\nreturn requireNativeSuccessfulChildReadersV1;")(process,constants,openPort,async(path:string)=>overlay(path,await lstat(path,{bigint:true})),withArtifactDescriptorV1,checkResourceLeaseControl,dirname,join,resolve,descriptorSource.nativeSelectedDescriptorProtocolV1,capture,descriptorSource.assertNativeSelectedDescriptorCustodyV1,nativeStorageBackendOfDirectoryV1,()=>row.phase==="mounted",descriptorSource.observeNativeSelectedCensusV1,requireNativeDirectoryUnusedV1,retirementContract.definitions.Protocol.const,holderListingCommandV1);let accepted=true,failure:unknown;const effects:string[]=[];if(row.action==="pre-cancel")stop.abort(markers);try{const control=scriptCompilerAdmissionControlV1(original,"selected-descriptor:Source-"+row.action,30000);const actual=routing.createRequestedIssuedResourceControlV1(control,0,stop.signal);await operation(root,{root:mount,image:row.action==="layout"?backing+"-foreign":backing},actual,row.action==="phase"?"unknown":row.phase);if(row.phase==="inactive")effects.push("unlink","row-retired");}catch(error){accepted=false;failure=error;}expect(accepted,row.action+(failure===undefined?"":": "+describeFailure(failure))).toBe(row.accepted);expect(effects).toEqual(row.phase==="inactive"&&row.accepted?["unlink","row-retired"]:[]);expect(queries,row.action).toBe(row.queries);expect(closed,row.action).toBe(opened);expect(handles.size).toBe(0);expect(artifactDescriptorCustodyV1()).toEqual({active:0,unresolved:0});if(row.action==="open-error"||row.action==="pre-cancel"||row.action==="cancel-after-capture")expect(Object.is(failure,markers)).toBe(true);if(row.action==="capture-undefined")expect(failure).toBeUndefined();if(traces.length)expect(traces[0]).toEqual(row.phase==="mounted"?[...holderListingCommandV1("descriptors")!.args,"+f","--",mount]:[...holderListingCommandV1("descriptors")!.args,"-f","--",backing,root,mount]);if(traces.length===2)expect(traces[1]).toEqual([...holderListingCommandV1("descriptors")!.args,"-f","--",root]);db.query("insert into observations values(?,?,?,?,?)").run(row.action,queries,opened,closed,Number(accepted));}expect((db.query("select count(*) n from observations where opened<>closed or accepted<>(action='success')").get()as{n:number}).n).toBe(0);for(const relative of["🧱️fixed/🟦️.ts"]){const text=readFileSync(join(owner,relative),"utf8"),module=ts.createSourceFile(relative,text,ts.ScriptTarget.Latest,true);const calls:ts.CallExpression[]=[],all:ts.CallExpression[]=[];const visit=(node:ts.Node):void=>{if(ts.isCallExpression(node)){all.push(node);if(node.expression.getText(module)==="requireNativeSuccessfulChildReadersV1")calls.push(node);}ts.forEachChild(node,visit);};visit(module);expect(calls.length).toBe(2);expect(calls.map(call=>call.arguments.map(arg=>arg.getText(module)))).toEqual([["directory","image","custody.control",'"mounted"'],["directory","image","custody.control",'"inactive"']]);const pre=calls[0]!,post=calls[1]!,detach=all.find(call=>call.pos>pre.pos&&call.pos<post.pos&&(call.expression.getText(module).endsWith(".detach")||call.expression.getText(module)==="captureOwnedCommandV1"&&call.arguments[1]?.getText(module).startsWith('["detach"'))),underlying=all.find(call=>call.pos>pre.pos&&call.pos<post.pos&&["requireEmptyNativeImageMountDirectoryV1","requireNativeImageMountDirectoryV1"].includes(call.expression.getText(module)));expect(detach).toBeDefined();expect(underlying).toBeDefined();expect(underlying!.pos).toBeGreaterThan(detach!.pos);const firstUnlink=all.find(call=>call.pos>pre.pos&&call.expression.getText(module)==="unlinkSync");expect(firstUnlink).toBeDefined();expect(firstUnlink!.pos).toBeGreaterThan(post.pos);}}finally{db.close();await rm(directory,{recursive:true});}}
+ 
+ import{parse}from"node:path";
+ import{resourceQueueTicketV1,resourceLeasePathV1}from"../../../🔒️leases/🟦️.ts";
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧬️schema/🔣️.json
+@@ -1526,7 +1526,6 @@
+         "version": 1,
+         "maximumRoots": 2,
+         "maximumPathCharacters": 256,
+-        "command": "lsof",
+         "prefix": [
+           "-nP",
+           "+w",
+--- a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🔎️holders/🟦️.ts
+@@ -1,3 +1,4 @@
++import {askHoldersSyncV1,holderCensusCommandV1} from "../../🔎️holder-census/🟦️.ts";
+ import{spawnSync}from"node:child_process";
+ import{readFileSync,readdirSync}from"node:fs";
+ import{join}from"node:path";
+@@ -38,10 +39,10 @@
+  ticketMode:(queue,name)=>{try{const mode=(JSON.parse(readFileSync(join(queue,name),"utf8")) as{mode?:unknown}).mode;return mode==="shared"||mode==="exclusive"?mode:undefined;}catch{return undefined;}},
+  alive:processPidExistsV1,
+  openers:database=>{
+-  if(process.platform==="win32")return undefined;
+-  const result=spawnSync("lsof",["-F","p","--",database],{encoding:"utf8",timeout:policy.openFileTimeoutMilliseconds});
+-  if(result.error||result.signal||result.status!==0&&result.status!==1)return undefined;
+-  return result.stdout.split("\n").flatMap(line=>/^p(\d+)$/u.test(line)?[Number(line.slice(1))]:[]);
++  const question={of:"paths",paths:[database]}as const,command=holderCensusCommandV1(question);
++  if(command===undefined)return undefined;
++  const answer=askHoldersSyncV1(question,undefined,{...command,milliseconds:policy.openFileTimeoutMilliseconds});
++  return answer.kind==="unknown"?undefined:answer.kind==="held"?answer.holders.map(holder=>holder.pid):[];
+  },
+  command:pid=>{
+   if(process.platform==="win32")return undefined;
+@@ -53,7 +54,7 @@
+  ownPid:process.pid
+ });
+ 
+-/** 🔭️ Names the holder of a lease database that the lease registry does not know: first the process of an earlier conflicting queue ticket (the `.queue` directory beside the database names its pid whoever wrote it, older code and native tools included), then a process that has the database file open. Best effort: nothing found, no `lsof` or a failing probe names nobody, and it never throws.
++/** 🔭️ Names the holder of a lease database that the lease registry does not know: first the process of an earlier conflicting queue ticket (the `.queue` directory beside the database names its pid whoever wrote it, older code and native tools included), then a process that has the database file open. Best effort: nothing found, no holder census or a failing probe names nobody, and it never throws.
+  * @see ./🧬️schema/🔣️.json */
+ export function leaseUnpublishedHolderV1(database:string,requested:"shared"|"exclusive",probes:LeaseHolderProbesV1=realProbes):LeaseUnpublishedHolderV1|undefined{
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🚷️raw-process-spawn/📒️allowlist/🔣️.json
+@@ -442,16 +442,6 @@
+    "reason": {
+     "en": "Process-tree termination on Windows: taskkill is the operating system's only tool to end a tree.",
+     "de": "Prozessbaum-Beendigung unter Windows: taskkill ist das einzige Betriebssystemwerkzeug, das einen Baum beendet."
+-   }
+-  },
+-  {
+-   "path": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🌐️network/🔌️ports/🟦️.ts",
+-   "program": "lsof",
+-   "count": 1,
+-   "class": "os-primitive",
+-   "reason": {
+-    "en": "Names the process that listens on a development port for the busy-port message; diagnostic only.",
+-    "de": "Nennt den Prozess, der einen Entwicklungsport belegt, für die Port-belegt-Meldung; nur Diagnose."
+    }
+   },
+   {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts
+@@ -1,19 +1,21 @@
+-import {spawnSync} from "node:child_process";
+-import {existsSync,readFileSync,readdirSync,readlinkSync} from "node:fs";
+-import {join,sep} from "node:path";
++import {existsSync,readdirSync,realpathSync,renameSync} from "node:fs";
++import {dirname,join,sep} from "node:path";
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1,readProcPathsV1} from "../../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import {tryLockSessionV1,type IncrementalLockPortV1} from "../../🧹️gc/🌱️incremental/🟦️.ts";
+ 
+-const lockNames=Object.freeze([".cargo-build-lock",".cargo-lock"]),depth=4,census=Object.freeze({timeoutMilliseconds:30000,maximumBuffer:1<<28});
++const lockNames=Object.freeze([".cargo-build-lock",".cargo-lock"]),depth=4,censusMilliseconds=30000;
+ 
+-/** 🛡️ What proves a running build holds a lane: a compiler holds Cargo's own build-directory lock below it, a live process has its working directory in it, or a live process has a file of it open. */
+-export type LaneBusyEvidenceV1=Readonly<{compilerLock:boolean;cwdInside:boolean;openInside:boolean}>;
++/** 🛡️ What proves a running build holds a lane: a compiler holds Cargo's own build-directory lock below it, a live process has its working directory in it, a live process has a file of it open, or the census of those files cannot answer. */
++export type LaneBusyEvidenceV1=Readonly<{compilerLock:boolean;cwdInside:boolean;openInside:boolean;censusUnknown?:boolean}>;
++/** 👁️ What live processes hold of a lane, `unknown` when nothing can tell. */
++export type LaneFilesV1=Readonly<{cwd:boolean;open:boolean}>|"unknown";
+ /** 🔌️ What the probe reads, replaceable by tests: the compiler lock probe and the census of the files live processes hold. */
+-export type LaneBusyPortsV1=Readonly<{lock?:IncrementalLockPortV1;census?:(base:string)=>Readonly<{cwd:boolean;open:boolean}>}>;
++export type LaneBusyPortsV1=Readonly<{lock?:IncrementalLockPortV1;census?:(base:string)=>LaneFilesV1}>;
+ 
+ /** 🛡️ Why a lane may not be removed, `undefined` when nothing holds it: any one proof suffices, because the lane marker of a launcher says nothing about a build another process tree runs (a detached `repo cargo`, a test runner, a native `cargo`) and a planned unit stays untouched for as long as its job waits. Pure and language-agnostic.
+  * @see ./🧪️tests/🔣️.json */
+-export function laneBusyReasonV1(evidence:LaneBusyEvidenceV1):"compiler"|"cwd"|"open"|undefined{
+- return evidence.compilerLock?"compiler":evidence.cwdInside?"cwd":evidence.openInside?"open":undefined;
++export function laneBusyReasonV1(evidence:LaneBusyEvidenceV1):"compiler"|"cwd"|"open"|"unknown"|undefined{
++ return evidence.compilerLock?"compiler":evidence.cwdInside?"cwd":evidence.openInside?"open":evidence.censusUnknown?"unknown":undefined;
+ }
+ 
+ /** 🔭️ The compiler lock files below a lane base, a bounded walk of `depth` levels that never follows links. */
+@@ -31,34 +33,53 @@
+ 
+ const inside=(base:string,path:string):boolean=>path===base||path.startsWith(base+sep);
+ 
+-/** 👁️ The census of the live processes of this host that hold a path of `base` as working directory or open file (never this process): `/proc` on Linux, one `lsof` listing on macOS. Fails closed where it is unreadable (a lane is then kept), and counts nothing where the platform offers no census (Windows). */
+-export function laneProcessFilesV1(base:string):Readonly<{cwd:boolean;open:boolean}>{
++/** 🩹️ Puts back what a rename question left aside when its process stopped between the two renames: every `<name>.probe-<pid>` of a process that is gone, or of this one, gets its name back unless the name is taken again. Called before every question in the folder and before the folder is listed. */
++export function recoverAskedRenamesV1(directory:string,alive:(pid:number)=>boolean=pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.ErrnoException).code==="EPERM";}}):void{
++ let names:string[];try{names=readdirSync(directory);}catch{return;}
++ for(const name of names){
++  const match=/\.probe-([0-9]+)$/u.exec(name);
++  if(match===null||Number(match[1])!==process.pid&&alive(Number(match[1])))continue;
++  const home=join(directory,name.slice(0,match.index));
++  if(!existsSync(home))try{renameSync(join(directory,name),home);}catch{}
++ }
++}
++
++/** 🪟️ Windows lists no holders, but refuses to rename what a process stands in or holds open, or a folder holding such: the rename and its return are the question. */
++export function renameAskedV1(path:string):LaneFilesV1{
++ recoverAskedRenamesV1(dirname(path));
++ if(!existsSync(path))return{cwd:false,open:false};
++ const aside=path+".probe-"+process.pid;
++ try{renameSync(path,aside);}catch{return{cwd:false,open:true};}
++ try{renameSync(aside,path);}catch{return"unknown";}
++ return{cwd:false,open:false};
++}
++
++/** 👁️ The census of the live processes of this host that hold a path of `base` as working directory or open file (never this process): `/proc` on Linux, one listing of the holder census on macOS, the rename question on Windows; `unknown` when it cannot be read, which keeps the lane. */
++export function laneProcessFilesV1(base:string):LaneFilesV1{
++ if(process.platform==="win32")return renameAskedV1(base);
++ const bases=[base];try{bases.push(realpathSync(base));}catch{}
+  let cwd=false,open=false;
++ const found=(pid:number,descriptor:string,path:string):void=>{if(pid!==process.pid&&bases.some(at=>inside(at,path))){if(descriptor==="cwd")cwd=true;else open=true;}};
+  if(process.platform==="linux"){
+-  let pids:string[];try{pids=readdirSync("/proc").filter(name=>/^[0-9]+$/u.test(name)&&Number(name)!==process.pid);}catch{return{cwd:false,open:true};}
+-  for(const pid of pids){
+-   try{if(inside(base,readlinkSync(join("/proc",pid,"cwd"))))cwd=true;}catch{}
+-   try{for(const fd of readdirSync(join("/proc",pid,"fd")))try{if(inside(base,readlinkSync(join("/proc",pid,"fd",fd))))open=true;}catch{}}catch{}
+-   try{for(const line of readFileSync(join("/proc",pid,"maps"),"utf8").split("\n")){const at=line.indexOf("/");if(at>=0&&inside(base,line.slice(at))){open=true;break;}}}catch{}
+-  }
++  const table=readProcPathsV1();
++  if(table.kind!=="listed")return"unknown";
++  for(const entry of table.paths)found(entry.pid,entry.descriptor,entry.path);
+   return{cwd,open};
+  }
+- if(process.platform!=="darwin")return{cwd:false,open:false};
+- const run=spawnSync("lsof",["-nP","-w","-F","pfn"],{encoding:"utf8",timeout:census.timeoutMilliseconds,maxBuffer:census.maximumBuffer});
+- if(run.error!==undefined||run.stdout===undefined||run.stdout==="")return{cwd:false,open:true};
++ const listing=listHoldersSyncV1("open",{},{...holderListingCommandV1("open")!,milliseconds:censusMilliseconds});
++ if(listing.kind!=="listed"||listing.stdout===""||!listing.covers([base]))return"unknown";
+  let pid=0,descriptor="";
+- for(const line of run.stdout.split("\n")){
++ for(const line of listing.stdout.split("\n")){
+   const tag=line[0],value=line.slice(1);
+-  if(tag==="p")pid=Number(value);else if(tag==="f")descriptor=value;
+-  else if(tag==="n"&&pid!==process.pid&&inside(base,value))(descriptor==="cwd"?(cwd=true):(open=true));
++  if(tag==="p")pid=Number(value);else if(tag==="f")descriptor=value;else if(tag==="n")found(pid,descriptor,holderNameV1(value));
+  }
+  return{cwd,open};
+ }
+ 
+ /** 🛡️ Whether a running build holds the lane at `base` and why: every compiler lock below it is probed without waiting (and released at once), then the census of the files live processes hold. Probed anew on every call, never cached; the one question every lane removal asks under its collection claim, so no orphan reaper, pool trim, space eviction, collector or reset can take a lane from a build, whichever collector planned the removal. */
+-export function laneHeldByBuildV1(base:string,ports:LaneBusyPortsV1={}):"compiler"|"cwd"|"open"|undefined{
++export function laneHeldByBuildV1(base:string,ports:LaneBusyPortsV1={}):"compiler"|"cwd"|"open"|"unknown"|undefined{
+  const lock=ports.lock??tryLockSessionV1;let compilerLock=false;
+  for(const path of laneCompilerLocksV1(base)){const probe=lock(path);if(probe==="held"||probe==="unsupported"){compilerLock=true;break;}if(typeof probe==="object")probe.release();}
+  const files=compilerLock?{cwd:false,open:false}:(ports.census??laneProcessFilesV1)(base);
+- return laneBusyReasonV1({compilerLock,cwdInside:files.cwd,openInside:files.open});
++ return laneBusyReasonV1(files==="unknown"?{compilerLock,cwdInside:false,openInside:false,censusUnknown:true}:{compilerLock,cwdInside:files.cwd,openInside:files.open});
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🧪️tests/🔣️.json
+@@ -5,12 +5,14 @@
+     {"name": "a compiler holds the build-directory lock", "evidence": {"compilerLock": true, "cwdInside": false, "openInside": false}, "expect": "compiler"},
+     {"name": "a process works inside the lane", "evidence": {"compilerLock": false, "cwdInside": true, "openInside": false}, "expect": "cwd"},
+     {"name": "a process has a file of the lane open", "evidence": {"compilerLock": false, "cwdInside": false, "openInside": true}, "expect": "open"},
+-    {"name": "the lock outranks the census", "evidence": {"compilerLock": true, "cwdInside": true, "openInside": true}, "expect": "compiler"}
++    {"name": "the lock outranks the census", "evidence": {"compilerLock": true, "cwdInside": true, "openInside": true}, "expect": "compiler"},
++    {"name": "a census that cannot answer keeps the lane", "evidence": {"compilerLock": false, "cwdInside": false, "openInside": false, "censusUnknown": true}, "expect": "unknown"}
+   ],
+   "probes": [
+     {"name": "a held lock below the profile keeps the lane", "locks": {"debug/.cargo-build-lock": "held"}, "census": {"cwd": false, "open": false}, "expect": "compiler"},
+     {"name": "an unverifiable lock keeps the lane", "locks": {"debug/.cargo-build-lock": "unsupported"}, "census": {"cwd": false, "open": false}, "expect": "compiler"},
+     {"name": "a free lock and a quiet census release the lane", "locks": {"debug/.cargo-build-lock": "free"}, "census": {"cwd": false, "open": false}, "expect": null},
++    {"name": "no lock file and an unanswered census keep the lane", "locks": {}, "census": "unknown", "expect": "unknown"},
+     {"name": "no lock file and an open file keep the lane", "locks": {}, "census": {"cwd": false, "open": true}, "expect": "open"},
+     {"name": "the old layout lock below a nested profile keeps the lane", "locks": {"b/debug/.cargo-lock": "held"}, "census": {"cwd": false, "open": false}, "expect": "compiler"}
+   ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🧪️tests/🟦️.test.ts
+@@ -3,12 +3,12 @@
+  * @see ../🟦️.ts */
+ import {afterEach,expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+-import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+-import {spawn} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {spawn,spawnSync} from "node:child_process";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {claimLaneCollectionV1,removeLaneV1} from "../../🟦️.ts";
+-import {laneBusyReasonV1,laneHeldByBuildV1,laneProcessFilesV1} from "../🟦️.ts";
++import {laneBusyReasonV1,laneHeldByBuildV1,laneProcessFilesV1,recoverAskedRenamesV1,renameAskedV1} from "../🟦️.ts";
+ import {UNIT_CACHE_POLICY_V1} from "../../../🔏️key/🟦️.ts";
+ import fixture from "./🔣️.json";
+ 
+@@ -17,15 +17,15 @@
+ const lane=(locks:readonly string[]):string=>{const base=mkdtempSync(join(tmpdir(),"lane-busy-"));roots.push(base);for(const path of locks){mkdirSync(join(base,path,".."),{recursive:true});writeFileSync(join(base,path),"");}return base;};
+ 
+ test("the reason of a lane that is held follows the authored fixture",()=>{
+- using db=new Database(":memory:");const oracle=db.query("select case when ?1 then 'compiler' when ?2 then 'cwd' when ?3 then 'open' else null end as reason");
+- for(const row of fixture.reasons){expect(laneBusyReasonV1(row.evidence)??null,row.name).toBe(row.expect);expect((oracle.get(Number(row.evidence.compilerLock),Number(row.evidence.cwdInside),Number(row.evidence.openInside)) as {reason:string|null}).reason,row.name).toBe(row.expect);}
++ using db=new Database(":memory:");const oracle=db.query("select case when ?1 then 'compiler' when ?2 then 'cwd' when ?3 then 'open' when ?4 then 'unknown' else null end as reason");
++ for(const row of fixture.reasons){expect(laneBusyReasonV1(row.evidence)??null,row.name).toBe(row.expect);expect((oracle.get(Number(row.evidence.compilerLock),Number(row.evidence.cwdInside),Number(row.evidence.openInside),Number(row.evidence.censusUnknown===true)) as {reason:string|null}).reason,row.name).toBe(row.expect);}
+ });
+ 
+ test("the probe of a lane answers the authored fixture with the lock and the census of its ports",()=>{
+  for(const row of fixture.probes){
+   const base=lane(Object.keys(row.locks));
+   const lock=(path:string)=>{const state=(row.locks as Record<string,string>)[path.slice(base.length+1)];return state==="held"||state==="unsupported"?state:{release(){}};};
+-  expect(laneHeldByBuildV1(base,{lock,census:()=>row.census})??null,row.name).toBe(row.expect);
++  expect(laneHeldByBuildV1(base,{lock,census:()=>row.census as never})??null,row.name).toBe(row.expect);
+  }
+ });
+ 
+@@ -78,3 +78,15 @@
+  const root=born("p7",true);expect(()=>claimLaneCollectionV1(root,"p7",Date.now(),{lock:()=>{throw Error("probe failed");}})).toThrow("probe failed");
+  const claim=claimLaneCollectionV1(root,"p7",Date.now(),{...quiet,lock:()=>({release(){}})});expect(claim).toBeDefined();claim?.release();
+ });
++
++test("a rename question that stopped between its two renames is put back, one of a live process is not",()=>{
++ const folder=mkdtempSync(join(tmpdir(),"asked-rename-"));
++ try{
++  for(const name of ["stopped.probe-1001","mine.probe-"+process.pid,"busy.probe-1002","taken.probe-1001","taken"])mkdirSync(join(folder,name));
++  recoverAskedRenamesV1(folder,pid=>pid===1002);
++  expect(readdirSync(folder).sort()).toEqual(["busy.probe-1002","mine","stopped","taken","taken.probe-1001"]);
++  mkdirSync(join(folder,"left.probe-"+spawnSync(process.execPath,["-e",""]).pid));
++  expect(renameAskedV1(join(folder,"left"))).toEqual({cwd:false,open:false});
++  expect(readdirSync(folder)).toContain("left");
++ }finally{rmSync(folder,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧹️pruning/🏪️budget/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🧹️pruning/🏪️budget/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ import{cargoMaintenanceObservationPlanV1}from"../👁️observation/🟦️.ts";
++import {holderListingCommandV1} from "../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import {evaluateExtractedFunctionV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧩️extracted-function/🟦️.ts";
+ import {test,expect} from "bun:test";
+ import {Database} from "bun:sqlite";
+@@ -93,7 +94,7 @@
+ 
+ /** 🧭️ Independent JSON-tree selection checks the closed recursive union without any PID restriction. */
+ test("scoped compiler descriptor plans match neutral argv and SQLite root admission",()=>{
+- const database=new Database(":memory:"),validate=new Ajv({strict:true}).compile(descriptorSchema.definitions.ScopedDescriptorCase);try{for(const row of scopedCases){expect(validate(row)).toBe(true);const roots=JSON.stringify(row.roots),oracle=database.query("SELECT (?1 IN ('darwin','linux') AND json_array_length(?2) BETWEEN 1 AND 2 AND NOT EXISTS(SELECT 1 FROM json_each(?2) a WHERE a.value='/' OR substr(a.value,1,1)<>'/' OR instr(a.value,char(10))>0 OR instr(a.value,'/../')>0 OR EXISTS(SELECT 1 FROM json_each(?2) b WHERE a.key<>b.key AND (a.value=b.value OR substr(a.value,1,length(b.value)+1)=b.value||'/')))) AS accepted").get(row.platform,roots) as {accepted:number};expect(Boolean(oracle.accepted)&& (row.platform!=="darwin"||row.filesystemRoot!==null&&row.roots.every(root=>root.startsWith(row.filesystemRoot!+"/")))).toBe(row.accepted);if(!row.accepted){expect(()=>planNativeCompilerDescriptorObservationV1(row.platform,row.roots,row.filesystemRoot)).toThrow();continue;}const plan=planNativeCompilerDescriptorObservationV1(row.platform,row.roots,row.filesystemRoot);expect(plan.args).toEqual(row.args!);expect(plan.command).toBe("lsof");expect(plan.format).toBe("newline-pn");expect(plan.directories).toEqual(row.roots);expect(Object.isFrozen(plan.args)).toBe(true);expect(plan.args).not.toContain("-a");expect(plan.args).not.toContain("-p");expect(plan.args).not.toContain("-w");expect(plan.args.includes("-Q")).toBe(row.platform==="linux");}}finally{database.close();}
++ const database=new Database(":memory:"),validate=new Ajv({strict:true}).compile(descriptorSchema.definitions.ScopedDescriptorCase);try{for(const row of scopedCases){expect(validate(row)).toBe(true);const roots=JSON.stringify(row.roots),oracle=database.query("SELECT (?1 IN ('darwin','linux') AND json_array_length(?2) BETWEEN 1 AND 2 AND NOT EXISTS(SELECT 1 FROM json_each(?2) a WHERE a.value='/' OR substr(a.value,1,1)<>'/' OR instr(a.value,char(10))>0 OR instr(a.value,'/../')>0 OR EXISTS(SELECT 1 FROM json_each(?2) b WHERE a.key<>b.key AND (a.value=b.value OR substr(a.value,1,length(b.value)+1)=b.value||'/')))) AS accepted").get(row.platform,roots) as {accepted:number};expect(Boolean(oracle.accepted)&& (row.platform!=="darwin"||row.filesystemRoot!==null&&row.roots.every(root=>root.startsWith(row.filesystemRoot!+"/")))).toBe(row.accepted);if(!row.accepted){expect(()=>planNativeCompilerDescriptorObservationV1(row.platform,row.roots,row.filesystemRoot)).toThrow();continue;}const plan=planNativeCompilerDescriptorObservationV1(row.platform,row.roots,row.filesystemRoot);expect(plan.args).toEqual(row.args!);expect(plan.command).toBe(row.platform==="darwin"?"/usr/sbin/lsof":"lsof");expect(plan.format).toBe("newline-pn");expect(plan.directories).toEqual(row.roots);expect(Object.isFrozen(plan.args)).toBe(true);expect(plan.args).not.toContain("-a");expect(plan.args).not.toContain("-p");expect(plan.args).not.toContain("-w");expect(plan.args.includes("-Q")).toBe(row.platform==="linux");}}finally{database.close();}
+  const actual=readFileSync(new URL("../⚙️execution/🟦️.ts",import.meta.url),"utf8");expect(actual).toContain("planNativeCompilerDescriptorObservationV1(process.platform,[root,");expect(actual).toContain("capture(descriptorPlan.command,[...descriptorPlan.args],\"descriptors\")");expect(actual).not.toContain('capture("lsof",["-nP","-Fpn"]');
+ });
+ 
+@@ -129,4 +130,4 @@
+ test("selected descriptor names cannot hide relative or unknown locations",()=>{const database=new Database(":memory:");try{for(const row of selectedNameCases){expect(new Ajv({strict:true}).validate(descriptorSchema.definitions.CompilerSelectedNameCase,row)).toBe(true);const oracle=database.query("SELECT length(?1)>0 AND substr(?1,1,1)='/' AND instr(?1,'/../')=0 AS accepted").get(row.path) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accepted);const wire="p71\nf5\nn"+row.path+"\n";if(row.accepted)expect(()=>assertNativeCompilerSelectedDescriptorNamesV1(wire)).not.toThrow();else expect(()=>assertNativeCompilerSelectedDescriptorNamesV1(wire)).toThrow();}}finally{database.close();}});
+ 
+ /** 🧰️ Existing privileged host setup provisions the selected kernel observer on every Linux manager. */
+-test("native Linux host setup provisions its declared descriptor observer",()=>{const shell=readFileSync(new URL("../../../../../🔩️native/🥾️bootstrap/🐚️.sh",import.meta.url),"utf8"),db=new Database(":memory:");try{for(const manager of ["apt-get","dnf","pacman","zypper"]){const line=shell.split("\n").find(row=>row.trimStart().startsWith(manager+") printf "));expect(line).toBeDefined();const packages=line!.slice(line!.indexOf("build-essential")>=0?line!.indexOf("build-essential"):line!.indexOf(" gcc ")>=0?line!.indexOf(" gcc ")+1:line!.indexOf(" base-devel ")+1).replace(/ ;;$/u,"").trim().split(/\s+/u);const oracle=db.query("SELECT count(*) AS count FROM json_each(?1) WHERE value=?2").get(JSON.stringify(packages),descriptorSchema.definitions.ScopedDescriptorPolicy.const.command) as {count:number};expect(oracle.count).toBe(1);}}finally{db.close();}});
++test("native Linux host setup provisions its declared descriptor observer",()=>{const shell=readFileSync(new URL("../../../../../🔩️native/🥾️bootstrap/🐚️.sh",import.meta.url),"utf8"),db=new Database(":memory:");try{for(const manager of ["apt-get","dnf","pacman","zypper"]){const line=shell.split("\n").find(row=>row.trimStart().startsWith(manager+") printf "));expect(line).toBeDefined();const packages=line!.slice(line!.indexOf("build-essential")>=0?line!.indexOf("build-essential"):line!.indexOf(" gcc ")>=0?line!.indexOf(" gcc ")+1:line!.indexOf(" base-devel ")+1).replace(/ ;;$/u,"").trim().split(/\s+/u);const oracle=db.query("SELECT count(*) AS count FROM json_each(?1) WHERE value=?2").get(JSON.stringify(packages),holderListingCommandV1("descriptors",{},"linux")!.program) as {count:number};expect(oracle.count).toBe(1);}}finally{db.close();}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🌐️network/🔌️ports/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🌐️network/🔌️ports/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { spawnSync } from "node:child_process";
++import {listHoldersSyncV1} from "../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import { runToolSyncV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧰️tools/🟦️.ts";
+ import { runtimeCommandNameV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏷️identity/🟦️.ts";
+ /** 🔌️ True when host:port already accepts TCP (existing dev server). */
+@@ -38,9 +38,9 @@
+ /** 🔎️ Best-effort description of the process listening on `port` (Unix/macOS/Linux). */
+ export function describeDevPortOccupant(port: number): string | undefined {
+   if (process.platform === "win32") return undefined;
+-  const result = spawnSync("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" });
+-  const line = result.stdout
+-    ?.trim()
++  const listing = listHoldersSyncV1("listeners", { port: String(port) });
++  const line = (listing.kind === "listed" ? listing.stdout : "")
++    .trim()
+     .split("\n")
+     .find((row, index) => index > 0 && row.trim().length > 0);
+   if (!line) return undefined;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🏃️held.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🏃️held.ts
+@@ -1,33 +1,36 @@
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1,readProcPathsV1} from "../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import {spawnSync} from "node:child_process";
+-import {readFileSync,readdirSync,readlinkSync,realpathSync} from "node:fs";
++import {readFileSync,readdirSync,realpathSync} from "node:fs";
+ import {resolve,sep} from "node:path";
+ 
+ /** 📋️ What the running processes the caller may see stand in and were started with. */
+-export type SnapshotProcessListingV1=Readonly<{directories:readonly string[];commands:readonly string[]}>;
++export type SnapshotProcessListingV1=Readonly<{directories:readonly string[];commands:readonly string[];covers?(folder:string):boolean}>;
+ 
+-/** 🏃️ The working directory and command line of every running process the caller may see: `/proc` on Linux, `lsof -d cwd` and `ps` on macOS; `null` when it cannot be told (a command failed, was cut off or answered nothing, although the caller itself runs). Windows lists nothing, so the per-lane lease, the reader registration and the refusal to rename a folder in use stay the guards there.
++/** 🏃️ The working directory and command line of every running process the caller may see: `/proc` on Linux, the holder census and `ps` on macOS; `null` when it cannot be told (a command failed, was cut off or answered nothing, although the caller itself runs). Windows lists nothing, so the per-lane lease, the reader registration and the refusal to rename a folder in use stay the guards there.
+  * @see snapshotFolderHeldV1 */
+ export function snapshotProcessListingV1():SnapshotProcessListingV1|null{
+  if(process.platform==="win32")return {directories:[],commands:[]};
+  const listed=(directories:readonly string[],commands:readonly string[]):SnapshotProcessListingV1|null=>directories.length&&commands.length?{directories,commands}:null;
+  if(process.platform==="linux"){
+   try{
++   const table=readProcPathsV1();if(table.kind!=="listed")return null;
+    const pids=readdirSync("/proc").filter(name=>/^\d+$/u.test(name));
+    const read=(value:()=>string):string[]=>{try{const text=value();return text?[text]:[];}catch{return [];}};
+-   return listed(pids.flatMap(pid=>read(()=>readlinkSync(`/proc/${pid}/cwd`))),pids.flatMap(pid=>read(()=>readFileSync(`/proc/${pid}/cmdline`,"utf8").replaceAll("\0"," "))));
++   return listed(table.paths.filter(entry=>entry.descriptor==="cwd").map(entry=>entry.path),pids.flatMap(pid=>read(()=>readFileSync(`/proc/${pid}/cmdline`,"utf8").replaceAll("\0"," "))));
+   }catch{return null;}
+  }
+  const options={encoding:"utf8",timeout:20000,maxBuffer:64*1024*1024,windowsHide:true} as const;
+- const open=spawnSync("lsof",["-n","-P","-d","cwd","-F","n"],options),running=spawnSync("ps",["-axww","-o","command="],{...options,env:{...process.env,LC_ALL:"en_US.UTF-8"}});
+- if(open.error||open.status===null||running.status!==0)return null;
+- return listed(open.stdout.split("\n").filter(line=>line.startsWith("n/")).map(line=>line.slice(1)),running.stdout.split("\n").filter(Boolean));
++ const open=listHoldersSyncV1("working-directories",{},{...holderListingCommandV1("working-directories")!,milliseconds:options.timeout}),running=spawnSync("ps",["-axww","-o","command="],{...options,env:{...process.env,LC_ALL:"en_US.UTF-8"}});
++ if(open.kind!=="listed"||running.status!==0)return null;
++ const found=listed(open.stdout.split("\n").filter(line=>line.startsWith("n/")).map(line=>holderNameV1(line.slice(1))),running.stdout.split("\n").filter(Boolean));
++ return found===null?null:{...found,covers:folder=>open.covers([folder])};
+ }
+ 
+ /** 🔒️ A predicate that tells whether any running process uses a folder: its working directory is the folder or below it, or its command line names something below it, in either spelling. Without a listing every folder counts as used. Measured once for the whole pruning pass: a lane some command merely stands in or runs from holds no lease, yet removing it breaks that command.
+  * @see ../🧹️lanes/🟦️.ts the pruning that skips such a lane */
+ export function snapshotFolderHeldV1(listing:SnapshotProcessListingV1|null=snapshotProcessListingV1()):(folder:string)=>boolean{
+  return folder=>{
+-  if(listing===null)return true;
++  if(listing===null||listing.covers?.(folder)===false)return true;
+   const absolute=resolve(folder);let physical=absolute;
+   try{physical=realpathSync(absolute);}catch{}
+   return [absolute,physical].some(root=>listing.directories.some(directory=>directory===root||directory.startsWith(root+sep))||listing.commands.some(command=>command.includes(root+sep)));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/activity.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/activity.test.ts
+@@ -3,7 +3,7 @@
+ import {mkdtempSync,mkdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {activityFromProcessesV1,sessionActivityV1,sessionActivitiesV1,sessionEditsV1} from "./activity.ts";
++import {answeredEveryV1,activityFromProcessesV1,sessionActivityV1,sessionActivitiesV1,sessionEditsV1} from "./activity.ts";
+ 
+ test("activity publishes only allowlisted metadata and distinguishes headless prompts",()=>{
+  const report=activityFromProcessesV1("g1-m01",1000,[
+@@ -73,3 +73,7 @@
+  assert(!JSON.stringify(result).includes("a.rs"));
+  assert.deepEqual(sessionEditsV1(lines.slice(0,2).map(row=>JSON.stringify(row)).join("\n"),[{id:"inner",root:"src/inner"}],now),[]);
+ });
++
++test("a listing that answers for only some of the asked processes is partial",()=>{
++ expect([answeredEveryV1([7,8],"p7\nfcwd\nn/a\np8\nfcwd\nn/b\n"),answeredEveryV1([7,8],"p7\nfcwd\nn/a\n"),answeredEveryV1([7],""),answeredEveryV1([],"")]).toEqual([true,false,false,true]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/activity.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🖥️hosts/🛰️sidecar/activity.ts
+@@ -1,3 +1,4 @@
++import {holderNameV1,listHoldersV1} from "../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import {execFile} from "node:child_process";
+ import {basename} from "node:path";
+ import {closeSync,openSync,readSync,readdirSync,statSync,realpathSync} from "node:fs";
+@@ -35,6 +36,12 @@
+  return {version:1,origin,atMs,activity};
+ }
+ 
++/** 🙋️ Whether a working-directory listing answered for every process it was asked about. */
++export function answeredEveryV1(pids:readonly number[],stdout:string):boolean{
++ const answered=new Set(stdout.split("\n").filter(line=>line.startsWith("p")).map(line=>Number(line.slice(1))));
++ return pids.every(pid=>answered.has(pid));
++}
++
+ /** 📋 Samples process metadata with a bounded read and without logging process arguments. */
+ export async function collectActivityV1(origin:string,worktree:string,signal:AbortSignal,projects:readonly Project[]=[]):Promise<ReturnType<typeof activityFromProcessesV1>&{partial:boolean}>{
+  const windows=process.platform==="win32";
+@@ -69,9 +76,12 @@
+   for(const row of candidates)try{if(row.pid&&within(realpathSync(`/proc/${row.pid}/cwd`)))scoped.add(row.pid);}catch{}
+  }else if(process.platform==="darwin"&&candidates.length){
+   const pids=candidates.flatMap(row=>row.pid?[row.pid]:[]).join(",");
+-  const cwd=await new Promise<string>(resolve=>{try{execFile("lsof",["-a","-d","cwd","-p",pids,"-Fn"],{encoding:"utf8",timeout:2000,maxBuffer:1024*1024,signal},(error,stdout)=>{if(error&&!stdout)partial=true;resolve(stdout||"");});}catch{partial=true;resolve("");}});
++  const listing=await listHoldersV1("working-directories-of",{values:{pids},milliseconds:2000,signal});
++  if(listing.kind!=="listed")partial=true;
++  const cwd=listing.kind==="listed"?listing.stdout:"";
++  if(!answeredEveryV1(candidates.flatMap(row=>row.pid?[row.pid]:[]),cwd))partial=true;
+   let pid=0;
+-  for(const line of cwd.split("\n"))if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n"))try{if(within(realpathSync(line.slice(1))))scoped.add(pid);}catch{}
++  for(const line of cwd.split("\n"))if(line.startsWith("p"))pid=Number(line.slice(1));else if(line.startsWith("n"))try{if(within(realpathSync(holderNameV1(line.slice(1)))))scoped.add(pid);}catch{}
+  }else if(windows){
+   partial=true;
+   for(const row of rows.filter(row=>candidates.some(candidate=>candidate.pid===row.pid&&candidate.kind==="building"))){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -23,7 +23,8 @@
+ import {nativeFreeSpaceSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ 
+-import {CACHE_CAPTURE_NAME_V1,cacheCaptureHolderV1,cacheOpenFilesV1,type CacheCapturePortsV1} from "../📸️captures/🟦️.ts";
++import {recoverAskedRenamesV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts";
++import {CACHE_CAPTURE_NAME_V1,cacheCaptureHolderV1,cacheOpenCoveredV1,cacheOpenFilesV1,type CacheCapturePortsV1,type CacheOpenFilesV1} from "../📸️captures/🟦️.ts";
+ 
+ const runtime=CACHE_RUNTIME_V1,protocol=ticket.definitions.Protocol.const,mount="m",tickets=new RegExp(protocol.ticketPattern,"u");
+ 
+@@ -38,7 +39,7 @@
+  atimeReliable?(directory:string):Promise<boolean>;
+  strays?(workspace:string,ledger:CacheLedgerV1):Promise<readonly string[]>;
+  mountPoints?():Promise<readonly string[]>;
+- openFiles?():readonly string[]|null;
++ openFiles?():CacheOpenFilesV1|null;
+  platform?:NodeJS.Platform;
+  images?:CacheImagesV1;
+  delegate?(owner:string,areaId:string,dryRun:boolean,language:CacheLanguageV1,context?:Readonly<{machine:MachinePlanV1|null;selected:boolean;exactSelection?:boolean;reclaimBytes?:number;signal?:AbortSignal}>):Promise<string|undefined>;
+@@ -148,11 +149,11 @@
+  }catch{return[];}
+ }
+ 
+-/** 📂️ The open files of the running processes, listed at most every `openFilesMilliseconds`; `null` when they cannot be told. Windows lists nothing, as it refuses to remove an open file itself. */
+-function recentOpenFilesV1():()=>readonly string[]|null{
+- let at=-Infinity,found:readonly string[]|null=null;
++/** 📂️ The open files of the running processes, listed at most every `openFilesMilliseconds`; `null` when they cannot be told. */
++function recentOpenFilesV1():()=>CacheOpenFilesV1|null{
++ let at=-Infinity,found:CacheOpenFilesV1|null=null;
+  return()=>{
+-  if(Date.now()-at>=openFilesMilliseconds){found=process.platform==="win32"?[]:cacheOpenFilesV1();at=Date.now();}
++  if(Date.now()-at>=openFilesMilliseconds){found=cacheOpenFilesV1();at=Date.now();}
+   return found;
+  };
+ }
+@@ -499,7 +500,7 @@
+  if(point!==undefined)return "mount:"+point;
+  if(ports.openFiles===undefined)return undefined;
+  const open=ports.openFiles();
+- if(open===null)return "open:unavailable";
++ if(!cacheOpenCoveredV1(open,[unit]))return "open:unavailable";
+  const file=open.find(inside);
+  return file===undefined?undefined:"open:"+file;
+ }
+@@ -624,6 +625,7 @@
+    }
+    for(const{id,base}of bases){
+     let names:string[]=[],unread=false;
++    recoverAskedRenamesV1(base);
+     try{names=(await readdir(base,{withFileTypes:true})).filter(entry=>entry.isDirectory()&&CACHE_CAPTURE_NAME_V1.test(entry.name)).map(entry=>entry.name).sort();}catch(error){unread=(error as NodeJS.ErrnoException).code!=="ENOENT";}
+     if(unread)notes.push(text("gc.held",{path:id,holder:"unreadable"}));
+     if(!names.length)continue;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📸️captures/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📸️captures/🟦️.ts
+@@ -1,10 +1,11 @@
+ /** 📸️ What the collector may know about the source captures of a checkout: where they are, which one the installed generation was built from, which files are open and what holds one. Everything here only reads. */
+ import {createHash} from "node:crypto";
+-import {spawnSync} from "node:child_process";
+-import {readFileSync,readdirSync,readlinkSync,realpathSync} from "node:fs";
++import {readFileSync,readdirSync,realpathSync} from "node:fs";
+ import {homedir} from "node:os";
+ import {join,sep} from "node:path";
+ import {checkoutSnapshotBaseV1,checkoutSnapshotIdV1,checkoutSnapshotProtocolV1,retireCheckoutSnapshotV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
++import {holderListingCommandV1,holderNameV1,listHoldersSyncV1,readProcPathsV1} from "../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
++import {renameAskedV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🛡️busy/🟦️.ts";
+ import {nativeRepoLayoutV1} from "../../../../💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs";
+ 
+ /** 🏷️ The declared spelling of a capture directory. */
+@@ -14,7 +15,7 @@
+ export type CacheCapturePortsV1=Readonly<{
+  base:string;
+  installed():ReadonlySet<string>|null;
+- openFiles():readonly string[]|null;
++ openFiles():CacheOpenFilesV1|null;
+  retire(id:string):Promise<boolean>;
+ }>;
+ 
+@@ -41,24 +42,23 @@
+  return captures;
+ }
+ 
+-/** 📂️ Every path a process of this user has open, mapped or stands in; `null` where the platform cannot tell without writing. */
+-export function cacheOpenFilesV1(platform:NodeJS.Platform=process.platform):readonly string[]|null{
+- if(platform==="darwin"){
+-  const run=spawnSync("/usr/sbin/lsof",["-n","-P","-w","-Fn"],{encoding:"utf8",maxBuffer:1<<28,timeout:120000});
+-  if(run.error||!run.stdout)return null;
+-  return run.stdout.split("\n").filter(line=>line.startsWith("n/")).map(line=>line.slice(1));
+- }
+- if(platform!=="linux")return null;
+- const found:string[]=[],link=(path:string)=>{try{found.push(readlinkSync(path));}catch{}};
+- let processes:string[];try{processes=readdirSync("/proc").filter(name=>/^[0-9]+$/u.test(name));}catch{return null;}
+- for(const pid of processes){
+-  link("/proc/"+pid+"/cwd");
+-  try{for(const descriptor of readdirSync("/proc/"+pid+"/fd"))link("/proc/"+pid+"/fd/"+descriptor);}catch{}
+-  try{for(const line of readFileSync("/proc/"+pid+"/maps","utf8").split("\n")){const at=line.indexOf("/");if(at>0)found.push(line.slice(at));}}catch{}
+- }
+- return found;
++/** 📂️ The paths processes hold open, with `covers` saying whether they answer for given paths; a plain list answers for every path. */
++export type CacheOpenFilesV1=readonly string[]&Readonly<{covers?(paths:readonly string[]):boolean}>;
++
++/** 🔍️ Whether the open files answer for `paths`: never without a listing. */
++export function cacheOpenCoveredV1(open:CacheOpenFilesV1|null,paths:readonly string[]):open is CacheOpenFilesV1{
++ return open!==null&&(open.covers?.(paths)??true);
+ }
+ 
++/** 📂️ Every path a process has open, mapped or stands in, from the holder census; `null` when the machine cannot tell. Windows lists nothing and answers per asked path instead, by the rename question. */
++export function cacheOpenFilesV1(platform:NodeJS.Platform=process.platform):CacheOpenFilesV1|null{
++ if(platform==="win32")return Object.assign([] as string[],{covers:(paths:readonly string[])=>paths.every(path=>{const asked=renameAskedV1(path);return asked!=="unknown"&&!asked.open;})});
++ if(platform==="linux"){const table=readProcPathsV1();return table.kind==="listed"?table.paths.map(entry=>entry.path):null;}
++ const listing=listHoldersSyncV1("open",{},holderListingCommandV1("open",{},platform));
++ if(listing.kind!=="listed"||listing.stdout==="")return null;
++ return Object.assign(listing.stdout.split("\n").filter(line=>line.startsWith("n/")).map(line=>holderNameV1(line.slice(1))),{covers:listing.covers});
++}
++
+ /** 🏭️ The captures of one checkout with the facts read from this machine. */
+ export function cacheCapturePortsV1(workspace:string,environment:Readonly<Record<string,string|undefined>>=process.env):CacheCapturePortsV1{
+  return Object.freeze({
+@@ -70,7 +70,7 @@
+ }
+ 
+ /** 🛡️ Names what holds one capture: unknown or installed generation, the newest capture, a live holder, a lease, an open file. */
+-export async function cacheCaptureHolderV1(base:string,id:string,facts:Readonly<{installed:ReadonlySet<string>|null;newest:string|undefined;open:readonly string[]|null}>,ports:Readonly<{alive(pid:number):boolean;sqliteFree(file:string):Promise<boolean>}>):Promise<string|undefined>{
++export async function cacheCaptureHolderV1(base:string,id:string,facts:Readonly<{installed:ReadonlySet<string>|null;newest:string|undefined;open:CacheOpenFilesV1|null}>,ports:Readonly<{alive(pid:number):boolean;sqliteFree(file:string):Promise<boolean>}>):Promise<string|undefined>{
+  if(facts.installed===null)return "installed:unknown";
+  if(facts.installed.has(id))return "installed";
+  if(facts.newest===id)return "newest";
+@@ -80,7 +80,7 @@
+  const lock=join(base,".locks",createHash("sha256").update("checkout-snapshot:"+id).digest("hex"));
+  let locks:string[];try{locks=readdirSync(join(base,".locks"));}catch(error){if(!missing(error))return "unreadable";locks=[];}
+  if(locks.includes(lock.slice(-64)+".sqlite")&&!await ports.sqliteFree(lock+".sqlite"))return "lease";
+- if(facts.open===null)return "open-file:unknown";
++ if(!cacheOpenCoveredV1(facts.open,[join(base,id)]))return "open-file:unknown";
+  let physical=join(base,id);try{physical=realpathSync(physical);}catch{}
+  return facts.open.some(path=>[join(base,id),physical].some(root=>path===root||path.startsWith(root+sep)))?"open-file":undefined;
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/👁️open-covers/🔣️.json
+@@ -0,0 +1,24 @@
++{
++ "cases": [
++  {
++   "name": "no warning",
++   "warnings": "",
++   "covered": true
++  },
++  {
++   "name": "a mount that holds none of the asked paths",
++   "warnings": "lsof: WARNING: can't stat() smbfs file system /Volumes/gone\n      Output information may be incomplete.\n",
++   "covered": true
++  },
++  {
++   "name": "a mount above the capture",
++   "warnings": "lsof: WARNING: can't stat() apfs file system <base>\n      Output information may be incomplete.\n",
++   "covered": false
++  },
++  {
++   "name": "a warning about something else",
++   "warnings": "lsof: WARNING: cannot read the process table\n",
++   "covered": false
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/👁️open-covers/🟦️.test.ts
+@@ -0,0 +1,24 @@
++/** 👁️ Whether the open files answer for one capture, by the warnings of the listing that read them; the cases are those of the Rust reader.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import { mkdirSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { judgeHolderListingV1 } from "../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
++import { cacheOpenCoveredV1 } from "../../📸️captures/🟦️.ts";
++import fixture from "./🔣️.json" with { type: "json" };
++
++test("a warning about a capture leaves its open files unknown", () => {
++  const base = realpathSync(mkdtempSync(join(tmpdir(), "cache-gc-covers-")));
++  try {
++    mkdirSync(join(base, "capture"));
++    for (const row of fixture.cases) {
++      const listing = judgeHolderListingV1("open", { status: 0, stdout: "p1\n", stderr: row.warnings.replaceAll("<base>", base) });
++      expect(listing.kind).toBe("listed");
++      if (listing.kind !== "listed") continue;
++      expect([row.name, cacheOpenCoveredV1(Object.assign([] as string[], { covers: listing.covers }), [join(base, "capture")])]).toEqual([row.name, row.covered]);
++    }
++  } finally {
++    rmSync(base, { recursive: true, force: true });
++  }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🔌️real/🟦️.ts
+@@ -23,6 +23,7 @@
+ import{outlivingLaunchersV1}from"../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts";
+ import{readTopologyV1}from"../../../../🤝️shared-worktree/🗺️topology/📖️reader/🟦️.ts";
+ import{isolatedFleetCollectorV1}from"../🧒️isolated/🟦️.ts";
++import{holderListingCommandV1,listHoldersSyncV1,askHoldersV1}from"../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import{cacheImageAttachedV1,cacheImageHeldV1,cacheImageReserveBytesV1,collectCacheImagesV1,type CacheImagePortsV1}from"../🖼️cache-images/🟦️.ts";
+ import{HOST_WARDEN_TABLE_V1,parseWardenProcessTableV1,type HostWardenRowV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts";
+ import{hostWardenDirectoryV1,wardenLocaleV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/📖️process/🟦️.ts";
+@@ -69,18 +70,7 @@
+  return found;
+ }
+ 
+-/** 💿️ The processes of an `lsof -Fpc` answer that hold a file open, not counting `selfPid` and the disk-image helper (`diskimages-helper`), which an attached image has open only because nobody detached it. Pure.
+- * @see ./🧪️tests/🟦️.ts */
+-export function imageHoldersFromLsofV1(text:string,selfPid:number):number{
+- let count=0,pid=-1;
+- for(const line of text.split("\n")){
+-  if(line.startsWith("p"))pid=Number(line.slice(1));
+-  else if(line.startsWith("c")&&pid>0&&pid!==selfPid&&!line.slice(1).startsWith("diskimages"))count++;
+- }
+- return count;
+-}
+-
+-/** 💿️ The machine as the leaked-image scan asks it: the attach table with the devices of each image (`hdiutil info` on macOS, `losetup` on Linux, unknown on Windows), the detaching of one (`hdiutil detach`, `losetup -d`, never forced), the holders of one file other than the disk-image helper (`lsof`, the `/proc` table on Linux, unknown otherwise), the liveness of a process and the declared scratch roots. */
++/** 💿️ The machine as the leaked-image scan asks it: the attach table with the devices of each image (`hdiutil info` on macOS, `losetup` on Linux, unknown on Windows), the detaching of one (`hdiutil detach`, `losetup -d`, never forced), the holders of one file other than the disk-image helper (the holder census, the `/proc` table on a Linux without its program, unknown otherwise), the liveness of a process and the declared scratch roots. */
+ export function realLeakedImagePortsV1():LeakedImagePortsV1{
+  return Object.freeze({
+   now:Date.now,
+@@ -100,9 +90,9 @@
+    if(process.platform==="win32")return null;
+    const{openersV1,procOpenersV1}=await import("../../../🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts");
+    if(directory)return(await openersV1(path,{...signal===undefined?{}:{signal}}))?.length??null;
+-   const out=await run("lsof",["-nP","-Fpc","--",path],signal);
+-   if(out.code===0||out.code===1)return imageHoldersFromLsofV1(out.stdout,process.pid);
+-   return out.code==="ENOENT"&&process.platform==="linux"?procOpenersV1(path)?.length??null:null;
++   const answer=await askHoldersV1({of:"paths",paths:[path]},{ignore:holder=>holder.pid===process.pid||holder.command.startsWith("diskimages"),...signal===undefined?{}:{signal}});
++   if(answer.kind!=="unknown")return answer.kind==="held"?answer.holders.length:0;
++   return answer.reason==="no-program"&&process.platform==="linux"?procOpenersV1(path)?.length??null:null;
+   },
+   alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return(error as NodeJS.ErrnoException).code==="EPERM";}},
+   scratchRoots:()=>P.leakedImages.scratchRoots.map(root=>root.replace("{tmp}",tmpdir())),
+@@ -197,8 +187,13 @@
+   holders:partitions=>{
+    const directories:Record<string,string>={};
+    for(const partition of partitions){const directory=(policy.partitions as Record<string,{directory:string}>)[partition]?.directory;if(directory!==undefined)directories[partition]=machinePathV1(context.root,directory);}
+-   const text=(program:string,args:readonly string[])=>{try{return spawnSync(program,args,{encoding:"utf8",timeout:20000,maxBuffer:33554432}).stdout??"";}catch{return"";}};
+-   return process.platform==="win32"?[]:[...cacheImageAttachedV1(text("hdiutil",["info"]),directories),...cacheImageHeldV1(text("lsof",["-nP","+L1"]),directories,P.cacheImages.imageName)];
++   if(process.platform==="win32")return[];
++   const unread=(why:string)=>Object.keys(directories).map(partition=>({partition,kind:"unknown"as const,detail:why}));
++   const images=process.platform==="darwin"?spawnSync("hdiutil",["info"],{encoding:"utf8",timeout:20000,maxBuffer:33554432}):undefined;
++   const unlinked=listHoldersSyncV1("unlinked",{},{...holderListingCommandV1("unlinked")!,milliseconds:20000});
++   const attached=images===undefined?[]:images.status===0?cacheImageAttachedV1(images.stdout,directories):unread("hdiutil info");
++   const held=unlinked.kind==="listed"&&unlinked.covers(Object.values(directories))?cacheImageHeldV1(unlinked.stdout,directories,P.cacheImages.imageName):unread(unlinked.kind==="unknown"?unlinked.reason:"unreadable");
++   return[...attached,...held];
+   },
+   exists:path=>existsSync(path),
+   repo:()=>repo,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🖼️cache-images/🟦️.ts
+@@ -1,3 +1,4 @@
++import{holderNameV1}from"../../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import{fleetCollectBothV1,FLEET_COLLECT_POLICY_V1,type FleetCollectClassOutcomeV1,type FleetCollectItemV1,type FleetCollectKeptV1}from"../🟦️.ts";
+ import{formatDiskBytesV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/💽️disk/🟦️.ts";
+ import{nativeImageHostFloorBytesV1}from"../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🧩️shard/🟦️.ts";
+@@ -11,7 +12,7 @@
+ export type CacheImageOversizeV1=Readonly<{partition:string;bytes:number}>;
+ /** 🖼️ What the class asks of the machine: the host volume (`null` = unreadable), the oversize images, the worker's `repo` and the start of one child that ends with its exit code and the tail of its output. */
+ /** 🔬️ One retired image that still holds host blocks: attached (its device and image path) or deleted while a process holds it open (the command and its process id). */
+-export type CacheImageHolderV1=Readonly<{partition:string;kind:"attached"|"held";detail:string}>;
++export type CacheImageHolderV1=Readonly<{partition:string;kind:"attached"|"held"|"unknown";detail:string}>;
+ /** 🔬️ The attached images whose image path lies under one of the directories (`hdiutil info` text: an `image-path` line opens a block that lists its `/dev/disk` devices until the next separator). Pure.
+  * @see ../🧪️tests/🖼️cache-images/🟦️.ts */
+ export function cacheImageAttachedV1(text:string,directories:Readonly<Record<string,string>>):readonly CacheImageHolderV1[]{
+@@ -29,7 +30,7 @@
+  const rows:CacheImageHolderV1[]=[];
+  for(const line of text.split("\n")){
+   const cells=line.trim().split(/\s+/);if(cells.length<10||!/^\d+$/.test(cells[1]!))continue;
+-  const name=cells.slice(9).join(" "),hit=Object.entries(directories).find(([,directory])=>name.startsWith(directory.endsWith("/")?directory:directory+"/")&&name.includes("/"+imageName));
++  const name=holderNameV1(cells.slice(9).join(" ")),hit=Object.entries(directories).find(([,directory])=>name.startsWith(directory.endsWith("/")?directory:directory+"/")&&name.includes("/"+imageName));
+   if(hit)rows.push({partition:hit[0],kind:"held",detail:`${cells[0]} ${cells[1]} ${name}`});
+  }
+  return rows;
+@@ -75,7 +76,7 @@
+  const holders=oversize.length>0?ports.holders?.(oversize.map(row=>row.partition))??[]:[];
+  const remaining=new Map(ports.oversize().map(row=>[row.partition,row.bytes] as const)),retired=oversize.filter(row=>(remaining.get(row.partition)??0)<row.bytes);
+  input.report(fleetCollectBothV1("item.cache-images-evidence",{before:formatDiskBytesV1(before.freeBytes),after:after===null?"?":formatDiskBytesV1(after.freeBytes),retired:retired.map(row=>`${row.partition} ${formatDiskBytesV1(row.bytes)}`).join(", ")||"-",held:String(holders.length)}));
+- const heldItems:FleetCollectItemV1[]=holders.filter(row=>row.kind!=="attached"||ports.exists===undefined||!ports.exists(row.detail.split(" (")[0]!)).map(row=>({path:`${row.partition}: ${row.detail}`,bytes:oversize.find(item=>item.partition===row.partition)?.bytes??0,reason:row.kind==="attached"?"retired-image-attached":"retired-image-held"}));
++ const heldItems:FleetCollectItemV1[]=holders.filter(row=>row.kind!=="attached"||ports.exists===undefined||!ports.exists(row.detail.split(" (")[0]!)).map(row=>({path:`${row.partition}: ${row.detail}`,bytes:oversize.find(item=>item.partition===row.partition)?.bytes??0,reason:row.kind==="attached"?"retired-image-attached":row.kind==="held"?"retired-image-held":"retired-image-unknown"}));
+  const stillItems:FleetCollectItemV1[]=oversize.filter(row=>(remaining.get(row.partition)??0)>=row.bytes).map(row=>({path:row.partition,bytes:remaining.get(row.partition)??row.bytes,reason:"oversize-image-remains"}));
+  const factItem:FleetCollectItemV1={path:`host free ${before.freeBytes} -> ${after===null?"unreadable":after.freeBytes} bytes; retired ${retired.map(row=>row.partition).join(",")||"-"}; collection exit ${done.code}, ${Date.now()-startedAt} ms, ${done.tail.length} output characters`,bytes:gained,reason:"host-free-measured"};
+  const whys:FleetCollectItemV1[]=done.tail.split("\n").map(line=>line.split(" / ")[0]!.trim()).filter(line=>/^(Oversize image \S+ kept|Image \S+ not refreshed)/.test(line)).slice(0,8).map(line=>({path:line,bytes:0,reason:"retirement-deferred"}));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧺️fleet-collect/🧬️schema/🔣️.json
+@@ -768,6 +768,7 @@
+       "en": "the retired image file is deleted but a process still holds it open, so its host blocks stay allocated",
+       "de": "die entfernte Image-Datei ist gelöscht, doch ein Prozess hält sie offen, ihre Host-Blöcke bleiben belegt"
+      },
++     "reason.retired-image-unknown": {"en": "nothing can tell whether a retired cache image is still attached or held", "de": "ob ein ausgemustertes Cache-Image noch eingehängt ist oder gehalten wird, lässt sich nicht feststellen"},
+      "item.detach": {
+       "en": "Detached {path} ({devices}).",
+       "de": "{path} abgehängt ({devices})."
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🔬️slice-lab/🟦️.ts
+@@ -1,3 +1,4 @@
++import{holderListingCommandV1,holderNameV1}from"../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
+ import{freeSpaceSyncV1}from"../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+ import{MACHINE_STATE_PROTOCOL_V1,machinePathV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import {spawn,spawnSync} from "node:child_process";
+@@ -264,14 +265,17 @@
+ export function sliceLabLiveFilesV1(lsof:string,root:string):readonly string[]{
+  const prefixes=[machinePathV1(root,".cache")+sep,machinePathV1(root,".nx")+sep],found=new Set<string>();
+  let access="";
+- for(const line of lsof.split("\n")){
++ for(const line of lsof.split(/[\0\n]/u)){
+   if(line.startsWith("f"))access="";
+   else if(line.startsWith("a"))access=line.slice(1);
+-  else if(line.startsWith("n")&&(access==="w"||access==="u")&&prefixes.some(prefix=>line.slice(1).startsWith(prefix)))found.add(line.slice(1));
++  else if(line.startsWith("n")&&(access==="w"||access==="u")&&prefixes.some(prefix=>holderNameV1(line.slice(1)).startsWith(prefix)))found.add(holderNameV1(line.slice(1)));
+  }
+  return[...found].sort();
+ }
+-const openFiles=(pids:readonly number[],root:string):readonly string[]=>pids.length===0?[]:sliceLabLiveFilesV1(spawnSync("lsof",["-n","-P","-Fan","-p",pids.join(",")],{encoding:"utf8",maxBuffer:64*MEGABYTE}).stdout??"",root);
++const openFiles=(pids:readonly number[],root:string):readonly string[]=>{
++ const census=holderListingCommandV1("descriptors");
++ return pids.length===0||census===undefined?[]:sliceLabLiveFilesV1(spawnSync(census.program,[...census.args,"-p",pids.join(",")],{encoding:"utf8",maxBuffer:64*MEGABYTE}).stdout??"",root);
++};
+ 
+ const hostActivity=(directory:string):string=>{
+  try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🏠️local-outputs/🟦️.ts
+@@ -1,5 +1,6 @@
+ import{execFile}from"node:child_process";
+-import{appendFileSync,mkdirSync,readdirSync,readlinkSync,renameSync,statSync}from"node:fs";
++import{askHoldersV1,holderCensusCommandV1,readProcPathsV1}from"../../../../../../🔨️modules/🏃️process/🔎️holder-census/🟦️.ts";
++import{existsSync,appendFileSync,mkdirSync,readdirSync,renameSync,statSync}from"node:fs";
+ import{join,relative}from"node:path";
+ import{bindCatalogV1,handleTextV1}from"../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import{LOCAL_ONLY_POLICY_V1,localOnlyPathV1}from"../../../🤝️shared-worktree/🚧️boundary/🟦️.ts";
+@@ -100,31 +101,18 @@
+  return named===null||opened===null?null:[...new Set([...named,...opened])].sort((a,b)=>a-b);
+ }
+ 
+-/** 📂️ The live processes that hold a file open below a folder or have it as working directory: `lsof` where it exists, the `/proc` table on Linux, `null` when neither can answer within the time limit. Never blocks the event loop. */
+-export function openersV1(folder:string,options:Readonly<{timeoutMs?:number;signal?:AbortSignal}>={}):Promise<number[]|null>{
+- const timeout=options.timeoutMs??LOCAL_OUTPUT_POLICY_V1.holderTimeoutMilliseconds;
+- if(process.platform==="win32")return Promise.resolve(null);
+- return new Promise(done=>{
+-  execFile("lsof",["-nP","-Fp","+D",folder],{timeout,signal:options.signal,maxBuffer:16*2**20},(error,stdout)=>{
+-   const code=(error as{code?:unknown}|null)?.code;
+-   if(error===null||code===1)return done(withoutSelf([...String(stdout).matchAll(/^p(\d+)$/gmu)].map(row=>Number(row[1]))));
+-   if(code==="ENOENT"&&process.platform==="linux")return done(procOpenersV1(folder));
+-   done(null);
+-  });
+- });
++/** 📂️ The live processes that hold a file open below a folder or have it as working directory: the holder census, the `/proc` table on a Linux without its program, `null` when nothing can answer within the time limit, so a caller keeps the folder. Never blocks the event loop. */
++export async function openersV1(folder:string,options:Readonly<{timeoutMs?:number;signal?:AbortSignal}>={}):Promise<number[]|null>{
++ if(process.platform==="win32")return null;
++ if(!existsSync(folder))return[];
++ const question={of:"tree",paths:[folder]}as const,command=holderCensusCommandV1(question)!;
++ const answer=await askHoldersV1(question,{command:{...command,milliseconds:options.timeoutMs??LOCAL_OUTPUT_POLICY_V1.holderTimeoutMilliseconds},...options.signal===undefined?{}:{signal:options.signal}});
++ if(answer.kind!=="unknown")return answer.kind==="held"?withoutSelf(answer.holders.map(holder=>holder.pid)):[];
++ return answer.reason==="no-program"&&process.platform==="linux"?procOpenersV1(folder):null;
+ }
+ 
+-/** 🐧️ The Linux fallback of `openersV1`: working directories and open descriptors that lead below the folder. */
++/** 🐧️ The Linux fallback of `openersV1`: working directories, open descriptors and mapped files that lead below the folder; `null` when a process of this user cannot be read. */
+ export function procOpenersV1(folder:string):number[]|null{
+- try{
+-  const found:number[]=[],inside=(target:string):boolean=>target===folder||target.startsWith(folder+"/");
+-  for(const name of readdirSync("/proc")){
+-   if(!/^\d+$/u.test(name))continue;
+-   try{
+-    if(inside(readlinkSync(`/proc/${name}/cwd`))){found.push(Number(name));continue;}
+-    if(readdirSync(`/proc/${name}/fd`).some(fd=>{try{return inside(readlinkSync(`/proc/${name}/fd/${fd}`));}catch{return false;}}))found.push(Number(name));
+-   }catch{}
+-  }
+-  return withoutSelf(found);
+- }catch{return null;}
++ const table=readProcPathsV1();
++ return table.kind!=="listed"?null:withoutSelf([...new Set(table.paths.filter(entry=>entry.path===folder||entry.path.startsWith(folder+"/")).map(entry=>entry.pid))]);
+ }

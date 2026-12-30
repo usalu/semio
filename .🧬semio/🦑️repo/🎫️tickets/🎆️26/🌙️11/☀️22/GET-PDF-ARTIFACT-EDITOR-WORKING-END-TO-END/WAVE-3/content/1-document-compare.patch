@@ -1,0 +1,1202 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+index 51bdc7f..e44ec1e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+@@ -34,6 +34,8 @@ pub fn native_work(tool: &'static str) -> Box<dyn ArtifactCommandWork<App>> {
+                 Ok((target(*page, *operator, [*x, *y, *width, *height]), guard.as_str())),
+             _ => Err(Fault::from("PDF image picker command mismatch")),
+         }))
++    } else if tool == "compare-document" {
++        Box::new(crate::editor::page::CompareWork::<App>::new(|command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }, <Pdf17Editor as semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor>::NATIVE_MAXIMUM_WORK_ITEMS))
+     } else if tool == "export-document" {
+         Box::new(crate::editor::page::ExportWork::<App>::new(tool, |command| match command { Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()), _ => None }, <Pdf17Editor as semio_s_artifact_stdio_contract::editing::BoundedNativeEditingEditor>::NATIVE_MAXIMUM_WORK_ITEMS))
+     } else if let Some(removal) = crate::editor::page::REMOVAL_TOOLS.iter().find(|candidate| **candidate == tool) {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+index a18c2bb..b072b75 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -1447,35 +1447,81 @@ impl ImportPlan {
+     }
+ }
+ 
+-/// 📥 A resumable merge or replace from a picked PDF: read the base64, decode through the paged natural decoder, then plan resource by resource.
+-pub struct ImportJob {
++/// 📨️ A resumable read of a picked PDF: the base64, then the paged natural decoder, one governed turn at a time.
++pub struct SourceJob {
+     payload: String,
+-    selection: String,
+-    page: usize,
+-    replace: bool,
+     bytes: Option<Vec<u8>>,
+     decoder: Option<Box<dyn semio_plugin::NaturalFileDecodeCursor<PdfSnapshot>>>,
+-    plan: Option<ImportPlan>,
+ }
+ 
+ fn natural_contract() -> semio_plugin::ToolExecutionContract {
+     semio_plugin::ToolExecutionContract::bounded_first_step(MAX_SOURCE_BYTES as usize, 4_096, 1, MAX_SOURCE_BYTES as usize, 7_500)
+ }
+ 
+-impl ImportJob {
+-    pub fn new(page: usize, payload: &str, selection: &str, replace: bool) -> Self {
+-        Self { payload: payload.to_string(), selection: selection.to_string(), page, replace, bytes: None, decoder: None, plan: None }
++impl SourceJob {
++    pub fn new(payload: &str) -> Self {
++        Self { payload: payload.to_string(), bytes: None, decoder: None }
+     }
+ 
+     pub fn stage(&self) -> &'static str {
+-        match (&self.plan, &self.decoder, &self.bytes) {
+-            (Some(_), _, _) => "resources",
+-            (None, Some(_), _) => "decode",
+-            (None, None, Some(_)) => "open",
++        match (&self.decoder, &self.bytes) {
++            (Some(_), _) => "decode",
++            (None, Some(_)) => "open",
+             _ => "read",
+         }
+     }
+ 
++    /// ▶️ One bounded unit of work; `Some` carries the decoded document.
++    pub fn advance(&mut self, context: Option<&mut semio_plugin::__job::StepContext<'_>>) -> Result<Option<PdfSnapshot>, Fault> {
++        let invalid = |error: String| fault(format!("the picked pdf is not a valid pdf: {error}"));
++        if let Some(decoder) = self.decoder.as_mut() {
++            let context = context.ok_or_else(|| fault("the paged decoder needs a step context"))?;
++            return Ok(match decoder.advance(context).map_err(|error| invalid(format!("{error:?}")))? {
++                semio_plugin::NaturalFileDecodeStep::Complete { snapshot, .. } => {
++                    self.decoder = None;
++                    Some(snapshot)
++                }
++                semio_plugin::NaturalFileDecodeStep::Yield | semio_plugin::NaturalFileDecodeStep::Progress(_) => None,
++            });
++        }
++        if let Some(bytes) = self.bytes.take() {
++            if context.is_none() {
++                return decode_natural_pdf(&bytes).map(Some).map_err(|error| invalid(format!("{error:?}")));
++            }
++            return match semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::import::build_pdf_natural_decode(bytes, natural_contract()).map_err(|error| fault(format!("the picked pdf could not be opened: {error:?}")))? {
++                semio_plugin::NaturalFileDecodeOwner::Controlled(cursor) => {
++                    self.decoder = Some(cursor);
++                    Ok(None)
++                }
++                semio_plugin::NaturalFileDecodeOwner::Synchronous(bytes) => decode_natural_pdf(&bytes).map(Some).map_err(|error| invalid(format!("{error:?}"))),
++            };
++        }
++        let encoded = self.payload.split_once("base64,").map_or(self.payload.as_str(), |(_, rest)| rest).trim().to_string();
++        let mut progress = never_cancelled;
++        self.bytes = Some(base64_standard_decode_controlled(encoded.as_bytes(), &mut Base64Control { maximum_output_bytes: MAX_SOURCE_BYTES as usize, progress: &mut progress }).map_err(|error| fault(format!("the picked pdf is not readable: {error}")))?);
++        self.payload = String::new();
++        Ok(None)
++    }
++}
++
++/// 📥 A resumable merge or replace from a picked PDF: [`SourceJob`], then plan resource by resource.
++pub struct ImportJob {
++    source: SourceJob,
++    selection: String,
++    page: usize,
++    replace: bool,
++    plan: Option<ImportPlan>,
++}
++
++impl ImportJob {
++    pub fn new(page: usize, payload: &str, selection: &str, replace: bool) -> Self {
++        Self { source: SourceJob::new(payload), selection: selection.to_string(), page, replace, plan: None }
++    }
++
++    pub fn stage(&self) -> &'static str {
++        if self.plan.is_some() { "resources" } else { self.source.stage() }
++    }
++
+     fn plan_from(&mut self, snapshot: &PdfSnapshot, source: PdfSnapshot) -> Result<(), Fault> {
+         let picks = if self.selection.is_empty() { if self.replace { vec![0] } else { (0..source.pages.len()).collect() } } else { parse_page_selection(&self.selection, source.pages.len())? };
+         let target = if self.replace { ImportTarget::Replace(self.page) } else { ImportTarget::Insert(self.page) };
+@@ -1483,42 +1529,14 @@ impl ImportJob {
+         Ok(())
+     }
+ 
+-    /// ▶️ One bounded unit of work; `Some` carries the finished mutations. With a step context the source is decoded by the paged natural decoder, one governed turn at a time.
++    /// ▶️ One bounded unit of work; `Some` carries the finished mutations.
+     pub fn advance(&mut self, snapshot: &PdfSnapshot, units: usize, context: Option<&mut semio_plugin::__job::StepContext<'_>>) -> Result<Option<Vec<PdfMutation>>, Fault> {
+-        if self.plan.is_none() {
+-            if let Some(decoder) = self.decoder.as_mut() {
+-                let context = context.ok_or_else(|| fault("the paged decoder needs a step context"))?;
+-                match decoder.advance(context).map_err(|error| fault(format!("the picked pdf is not a valid pdf: {error:?}")))? {
+-                    semio_plugin::NaturalFileDecodeStep::Complete { snapshot: source, .. } => {
+-                        self.decoder = None;
+-                        self.plan_from(snapshot, source)?;
+-                    }
+-                    semio_plugin::NaturalFileDecodeStep::Yield | semio_plugin::NaturalFileDecodeStep::Progress(_) => {}
+-                }
+-                return Ok(None);
+-            }
+-            if let Some(bytes) = self.bytes.take() {
+-                if context.is_none() {
+-                    let source = decode_natural_pdf(&bytes).map_err(|error| fault(format!("the picked pdf is not a valid pdf: {error:?}")))?;
+-                    self.plan_from(snapshot, source)?;
+-                    return Ok(None);
+-                }
+-                match semio_s_artifact_stdio_pdf_io_export::standards::v1_7::subsets::base::io::import::build_pdf_natural_decode(bytes, natural_contract()).map_err(|error| fault(format!("the picked pdf could not be opened: {error:?}")))? {
+-                    semio_plugin::NaturalFileDecodeOwner::Controlled(cursor) => self.decoder = Some(cursor),
+-                    semio_plugin::NaturalFileDecodeOwner::Synchronous(bytes) => {
+-                        let source = decode_natural_pdf(&bytes).map_err(|error| fault(format!("the picked pdf is not a valid pdf: {error:?}")))?;
+-                        self.plan_from(snapshot, source)?;
+-                    }
+-                }
+-                return Ok(None);
++        let Some(plan) = self.plan.as_mut() else {
++            if let Some(source) = self.source.advance(context)? {
++                self.plan_from(snapshot, source)?;
+             }
+-            let encoded = self.payload.split_once("base64,").map_or(self.payload.as_str(), |(_, rest)| rest).trim().to_string();
+-            let mut progress = never_cancelled;
+-            self.bytes = Some(base64_standard_decode_controlled(encoded.as_bytes(), &mut Base64Control { maximum_output_bytes: MAX_SOURCE_BYTES as usize, progress: &mut progress }).map_err(|error| fault(format!("the picked pdf is not readable: {error}")))?);
+-            self.payload = String::new();
+             return Ok(None);
+-        }
+-        let Some(plan) = self.plan.as_mut() else { return Ok(None) };
++        };
+         if !plan.resources_done() {
+             plan.advance(units);
+             return Ok(None);
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
+new file mode 100644
+index 0000000..aa554a6
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
+@@ -0,0 +1,125 @@
++//! 🆚️ Comparing the document with a picked PDF: decode it, read the words of both page by page, then step the comparison, with progress and cancellation between units.
++
++use super::*;
++use semio_plugin::__job::{OriginalTurnFailure, StepContext};
++use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use semio_plugin::ArtifactApp;
++
++//#region 🆚️Compare
++pub const COMPARE_TOOLS: [&str; 1] = ["compare-document"];
++
++/// 🔤️ The words one page shows, each with the text object holding it.
++pub fn page_words(snapshot: &PdfSnapshot, page: usize, metrics: &mut FontMeasurements<'_>) -> Vec<Word> {
++    let Some(shown) = snapshot.pages.get(page) else { return Vec::new() };
++    page_objects(snapshot, page, shown, metrics).into_iter().filter(|object| object.kind == ObjectKind::Text)
++        .flat_map(|object| object.text.split_whitespace().map(|text| Word { text: text.to_string(), object: object.id.clone() }).collect::<Vec<_>>())
++        .collect()
++}
++
++enum Phase {
++    Decode(SourceJob),
++    Words { earlier: PdfSnapshot, read: [Vec<Vec<Word>>; 2] },
++    Compare(Comparison),
++}
++
++/// 🧵️ A resumable comparison of the document with the PDF in a payload; dropping it cancels.
++pub struct CompareJob {
++    phase: Phase,
++}
++
++impl CompareJob {
++    pub fn new(payload: &str) -> Self {
++        Self { phase: Phase::Decode(SourceJob::new(payload)) }
++    }
++
++    pub fn stage(&self) -> &'static str {
++        match &self.phase {
++            Phase::Decode(source) => source.stage(),
++            Phase::Words { .. } => "read-words",
++            Phase::Compare(comparison) => comparison.stage(),
++        }
++    }
++
++    /// ▶️ One bounded unit: one decoder turn, the words of one page, one page alignment or one page pair.
++    pub fn advance(&mut self, snapshot: &PdfSnapshot, context: Option<&mut StepContext<'_>>) -> Result<Option<CompareReport>, Fault> {
++        match &mut self.phase {
++            Phase::Decode(source) => {
++                if let Some(earlier) = source.advance(context)? {
++                    self.phase = Phase::Words { earlier, read: Default::default() };
++                }
++            }
++            Phase::Words { earlier, read } => {
++                let [before, after] = read;
++                if before.len() < earlier.pages.len() {
++                    before.push(page_words(earlier, before.len(), &mut FontMeasurements::new(earlier)));
++                } else if after.len() < snapshot.pages.len() {
++                    after.push(page_words(snapshot, after.len(), &mut FontMeasurements::new(snapshot)));
++                } else {
++                    self.phase = Phase::Compare(Comparison::new(std::mem::take(before), std::mem::take(after)));
++                }
++            }
++            Phase::Compare(comparison) => return Ok(comparison.step().map(CompareReport::new)),
++        }
++        Ok(None)
++    }
++}
++
++/// 📨️ Publishes `report` on the view lane of the page window.
++pub fn show_comparison_effect(report: &CompareReport) -> semio_plugin::Effect {
++    let args = json!({ "text": report.encode(), "windowId": WINDOW_KIND_ID, "windowKindId": WINDOW_KIND_ID });
++    semio_plugin::Effect::DispatchAction { req: semio_plugin::RequestId(121), action: "show-comparison".into(), args: Some(semio_framework_value::DslValue::from(args)), delay_ms: 0 }
++}
++
++/// 🆚️ The comparison in one turn, for editors without a retained worker.
++pub fn compare_document(snapshot: &PdfSnapshot, payload: &str) -> Result<CompareReport, Fault> {
++    let mut job = CompareJob::new(payload);
++    loop {
++        if let Some(report) = job.advance(snapshot, None)? {
++            return Ok(report);
++        }
++    }
++}
++
++/// 🧵️ Retained work of `compare-document`: one bounded unit per scheduler step.
++pub struct CompareWork<A: ArtifactApp> {
++    payload: fn(&A::Command) -> Option<&str>,
++    maximum_items: usize,
++    job: Option<CompareJob>,
++}
++
++impl<A: ArtifactApp> CompareWork<A> {
++    pub fn new(payload: fn(&A::Command) -> Option<&str>, maximum_items: usize) -> Self {
++        Self { payload, maximum_items, job: None }
++    }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactCommandWork<A> for CompareWork<A> {
++    fn tool_id(&self) -> &'static str {
++        COMPARE_TOOLS[0]
++    }
++
++    fn extent(&self, command: &A::Command, _snapshot: &PdfSnapshot, _interaction: &semio_plugin::InteractionState, _context: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        (self.payload)(command).map(|_| self.maximum_items)
++    }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> {
++        Some(size_of::<Self>())
++    }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        if cx.is_cancelled() {
++            return Err(Fault::from("pdf-compare-cancelled").into());
++        }
++        let Some(payload) = (self.payload)(input.command) else { return Err(Fault::from("pdf-compare-command-mismatch").into()) };
++        if self.job.is_none() {
++            let value: Value = serde_json::from_str(payload).map_err(|error| Fault::from(error.to_string().as_str()))?;
++            self.job = Some(CompareJob::new(value["text"].as_str().unwrap_or_default()));
++        }
++        let job = self.job.as_mut().expect("compare job");
++        match job.advance(input.snapshot, Some(&mut *cx))? {
++            Some(report) => Ok(ArtifactCommandWorkStep::Complete(semio_plugin::Emit { effects: vec![show_comparison_effect(&report)], ..Default::default() })),
++            None => Ok(ArtifactCommandWorkStep::Progress { stage: job.stage(), preview: b"" }),
++        }
++    }
++}
++//#endregion 🆚️Compare
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+index 96142fc..91f6255 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -103,8 +103,8 @@ pub fn edit_from_action(action: &str, args: Option<&semio_framework_value::DslVa
+         "protect-document" | "remove-protection" => (None, String::new(), String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "export-document" => (opt_page(args, "page"), text_arg(args, "object"), String::new(), text_arg(args, "extra"), opt_num(args, "x", 0.0), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "print-document" => (opt_page(args, "page"), String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+-        "replace-page" | "merge-document" => (page_number()?, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
+-        "replace-page-pick" | "merge-pick" => (page_number()?, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "replace-page" | "merge-document" | "compare-document" => (page_number()?, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
++        "replace-page-pick" | "merge-pick" | "compare-pick" => (page_number()?, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "font-pick" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "embed-font" => (None, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "extract-pages" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+@@ -281,7 +281,7 @@ pub fn apply_payload(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Res
+         "crop-pages" => crop_pages(snapshot, page, &extra, parse_margins(&text)?),
+         "stamp-pages" => stamp_pages(snapshot, &object, &text, &extra, x.max(0.0).round() as u32, y),
+         "remove-stamps" => remove_stamps(snapshot, &object),
+-        "replace-page-pick" | "merge-pick" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
++        "replace-page-pick" | "merge-pick" | "compare-pick" | "compare-document" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
+         _ => edit_object(snapshot, action, &object, x, y, width, height, red, green, blue, &text),
+     }
+ }
+@@ -338,6 +338,12 @@ pub fn emit_page_edit(snapshot: &PdfSnapshot, action: &str, payload: &str) -> Re
+             let selection = value.get("extra").and_then(Value::as_str).unwrap_or("");
+             Ok(semio_plugin::Emit { effects: vec![pick_source_effect(if action == "merge-pick" { "merge-document" } else { "replace-page" }, number, selection)], ..Default::default() })
+         }
++        "compare-pick" => Ok(semio_plugin::Emit { effects: vec![pick_source_effect("compare-document", 1, "")], ..Default::default() }),
++        "compare-document" => {
++            let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
++            let report = compare_document(snapshot, value.get("text").and_then(Value::as_str).unwrap_or(""))?;
++            Ok(semio_plugin::Emit { effects: vec![show_comparison_effect(&report)], ..Default::default() })
++        }
+         "protect-document" => Ok(semio_plugin::Emit::effect(semio_plugin::Effect::OpenDialog { req: semio_plugin::RequestId(2), dialog_id: PROTECTION_DIALOG.to_string(), args: None })),
+         "export-document" | "print-document" => {
+             let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🦀️.rs
+new file mode 100644
+index 0000000..4b15b7e
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🦀️.rs
+@@ -0,0 +1,83 @@
++//! 🆚️ The comparison report a view holds: the differences to a chosen PDF, the one the user stepped to, and its encoding in the transient lane.
++
++use super::*;
++
++#[path = "🧮️diff/🦀️.rs"]
++mod diff;
++pub use self::diff::*;
++
++//#region 🆚️Report
++/// 🛑️ The most differences a report lists.
++pub const MAXIMUM_CHANGES: usize = 100;
++const MAXIMUM_EXCERPT: usize = 120;
++const KINDS: [(DifferenceKind, &str); 5] = [(DifferenceKind::Inserted, "inserted"), (DifferenceKind::Deleted, "deleted"), (DifferenceKind::Changed, "changed"), (DifferenceKind::PageAdded, "pageAdded"), (DifferenceKind::PageRemoved, "pageRemoved")];
++
++/// 📋️ The listed differences, how many more there are, and the one stepped to.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct CompareReport {
++    pub changes: Vec<Difference>,
++    pub omitted: usize,
++    pub active: Option<usize>,
++}
++
++fn clipped(text: &str) -> String {
++    match text.char_indices().nth(MAXIMUM_EXCERPT) {
++        Some((end, _)) => format!("{}…", &text[..end]),
++        None => text.to_string(),
++    }
++}
++
++/// 🏷️ The stable name of a change kind.
++pub fn difference_kind_id(kind: DifferenceKind) -> &'static str {
++    KINDS.iter().find(|(known, _)| *known == kind).map_or("changed", |(_, name)| name)
++}
++
++impl CompareReport {
++    pub fn new(mut changes: Vec<Difference>) -> Self {
++        let omitted = changes.len().saturating_sub(MAXIMUM_CHANGES);
++        changes.truncate(MAXIMUM_CHANGES);
++        for change in &mut changes {
++            change.before = clipped(&change.before);
++            change.after = clipped(&change.after);
++            change.objects.truncate(16);
++        }
++        Self { changes, omitted, active: None }
++    }
++
++    pub fn encode(&self) -> String {
++        let changes: Vec<Value> = self.changes.iter().map(|change| json!({ "kind": difference_kind_id(change.kind), "earlierPage": change.earlier_page, "page": change.page, "before": change.before, "after": change.after, "objects": change.objects })).collect();
++        json!({ "changes": changes, "omitted": self.omitted, "active": self.active }).to_string()
++    }
++
++    /// 📖️ `None` when the text holds no report.
++    pub fn decode(text: &str) -> Option<Self> {
++        let value: Value = serde_json::from_str(text).ok()?;
++        let number = |value: &Value| value.as_u64().map(|number| number as usize);
++        let string = |value: &Value| value.as_str().map(str::to_string);
++        let changes = value["changes"].as_array()?.iter().map(|change| {
++            Some(Difference {
++                kind: KINDS.iter().find(|(_, name)| change["kind"] == *name)?.0,
++                earlier_page: number(&change["earlierPage"]),
++                page: number(&change["page"]),
++                before: string(&change["before"])?,
++                after: string(&change["after"])?,
++                objects: change["objects"].as_array()?.iter().filter_map(string).collect(),
++            })
++        }).collect::<Option<Vec<_>>>()?;
++        Some(Self { changes, omitted: number(&value["omitted"])?, active: number(&value["active"]) })
++    }
++
++    /// 📍️ The current page a change shows on; a removed page shows where the pages before it end.
++    pub fn shown_page(&self, index: usize) -> Option<usize> {
++        let change = self.changes.get(index)?;
++        change.page.or_else(|| self.changes[..index].iter().rev().find_map(|before| before.page)).or(change.earlier_page)
++    }
++
++    /// 🖍️ The hits that highlight the change stepped to.
++    pub fn active_hits(&self) -> Vec<SearchHit> {
++        let Some(change) = self.active.and_then(|active| self.changes.get(active)) else { return Vec::new() };
++        let Some(page) = change.page else { return Vec::new() };
++        change.objects.iter().map(|object| SearchHit { page, object: object.clone(), offset: usize::MAX }).collect()
++    }
++}
++//#endregion 🆚️Report
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🧮️diff/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🧮️diff/🦀️.rs
+new file mode 100644
+index 0000000..f3e34a6
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🆚️compare/🧮️diff/🦀️.rs
+@@ -0,0 +1,196 @@
++//! 🧮️ Stepped comparison of two documents given as words per page: pages are aligned by shared words, then every aligned pair is compared word by word.
++//! [Longest common subsequence](https://en.wikipedia.org/wiki/Longest_common_subsequence)
++
++use std::collections::HashMap;
++
++/// 🔤️ One word of a page and the page object holding it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Word {
++    pub text: String,
++    pub object: String,
++}
++
++/// 🏷️ What happened between the earlier and the current document.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DifferenceKind {
++    Inserted,
++    Deleted,
++    Changed,
++    PageAdded,
++    PageRemoved,
++}
++
++/// 📝️ One difference: the zero-based pages it sits on, the words on both sides and the objects of the current document it marks.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Difference {
++    pub kind: DifferenceKind,
++    pub earlier_page: Option<usize>,
++    pub page: Option<usize>,
++    pub before: String,
++    pub after: String,
++    pub objects: Vec<String>,
++}
++
++/// 🛑️ The most table cells one page pair may compare word by word; a larger pair is reported as one change.
++const MAXIMUM_CELLS: usize = 4_000_000;
++/// 🧲️ The share of words two pages must have in common to count as versions of one page.
++const MINIMUM_SIMILARITY: f64 = 0.3;
++
++/// 🧵️ A resumable comparison: every [`Comparison::step`] aligns one earlier page or compares one page pair, and dropping it cancels.
++pub struct Comparison {
++    earlier: Vec<Vec<Word>>,
++    current: Vec<Vec<Word>>,
++    counts: Vec<HashMap<String, usize>>,
++    scores: Vec<Vec<f64>>,
++    best: Vec<Vec<f64>>,
++    pairs: Option<Vec<(Option<usize>, Option<usize>)>>,
++    done: usize,
++    changes: Vec<Difference>,
++}
++
++fn count(words: &[Word]) -> HashMap<String, usize> {
++    let mut counts = HashMap::new();
++    for word in words { *counts.entry(word.text.clone()).or_insert(0) += 1; }
++    counts
++}
++
++fn similarity(earlier: &[Word], current: &[Word], counts: &HashMap<String, usize>) -> f64 {
++    if earlier.is_empty() && current.is_empty() { return 1.0; }
++    let shared: usize = count(earlier).into_iter().map(|(word, times)| times.min(counts.get(&word).copied().unwrap_or(0))).sum();
++    2.0 * shared as f64 / (earlier.len() + current.len()) as f64
++}
++
++fn joined(words: &[Word]) -> String {
++    words.iter().map(|word| word.text.as_str()).collect::<Vec<_>>().join(" ")
++}
++
++fn marked(words: &[Word]) -> Vec<String> {
++    let mut objects: Vec<String> = Vec::new();
++    for word in words {
++        if objects.last() != Some(&word.object) { objects.push(word.object.clone()); }
++    }
++    objects
++}
++
++impl Comparison {
++    pub fn new(earlier: Vec<Vec<Word>>, current: Vec<Vec<Word>>) -> Self {
++        let counts = current.iter().map(|page| count(page)).collect();
++        let best = vec![vec![0.0; current.len() + 1]; earlier.len() + 1];
++        Self { earlier, current, counts, scores: Vec::new(), best, pairs: None, done: 0, changes: Vec::new() }
++    }
++
++    /// 📶️ Finished and total steps; the total settles once the pages are aligned.
++    pub fn progress(&self) -> (usize, usize) {
++        let pairs = self.pairs.as_ref().map_or(self.current.len().max(self.earlier.len()), Vec::len);
++        (self.done, self.earlier.len() + pairs)
++    }
++
++    pub fn stage(&self) -> &'static str {
++        if self.pairs.is_some() { "compare-words" } else { "align-pages" }
++    }
++
++    /// ▶️ One bounded unit of work; `Some` carries every change once the last pair is compared.
++    pub fn step(&mut self) -> Option<Vec<Difference>> {
++        let row = self.scores.len();
++        if self.pairs.is_none() {
++            if row < self.earlier.len() {
++                let earlier = &self.earlier[row];
++                let scores: Vec<f64> = self.current.iter().zip(&self.counts).map(|(current, counts)| similarity(earlier, current, counts)).collect();
++                for (column, score) in scores.iter().enumerate() {
++                    let paired = if *score >= MINIMUM_SIMILARITY { self.best[row][column] + score } else { 0.0 };
++                    self.best[row + 1][column + 1] = paired.max(self.best[row][column + 1]).max(self.best[row + 1][column]);
++                }
++                self.scores.push(scores);
++                self.done += 1;
++                return None;
++            }
++            self.pairs = Some(self.aligned());
++            return None;
++        }
++        let index = self.done - self.earlier.len();
++        let pairs = self.pairs.as_ref().expect("aligned pages");
++        if index < pairs.len() {
++            let pair = pairs[index];
++            self.compare(pair);
++            self.done += 1;
++            return None;
++        }
++        Some(std::mem::take(&mut self.changes))
++    }
++
++    fn aligned(&self) -> Vec<(Option<usize>, Option<usize>)> {
++        let (mut row, mut column) = (self.earlier.len(), self.current.len());
++        let mut pairs = Vec::new();
++        while row > 0 || column > 0 {
++            if row > 0 && column > 0 && self.scores[row - 1][column - 1] >= MINIMUM_SIMILARITY && self.best[row][column] == self.best[row - 1][column - 1] + self.scores[row - 1][column - 1] {
++                pairs.push((Some(row - 1), Some(column - 1)));
++                (row, column) = (row - 1, column - 1);
++            } else if column > 0 && (row == 0 || self.best[row][column] == self.best[row][column - 1]) {
++                pairs.push((None, Some(column - 1)));
++                column -= 1;
++            } else {
++                pairs.push((Some(row - 1), None));
++                row -= 1;
++            }
++        }
++        pairs.reverse();
++        pairs
++    }
++
++    fn compare(&mut self, pair: (Option<usize>, Option<usize>)) {
++        match pair {
++            (Some(earlier), None) => {
++                let before = joined(&self.earlier[earlier]);
++                self.changes.push(Difference { kind: DifferenceKind::PageRemoved, earlier_page: Some(earlier), page: None, before, after: String::new(), objects: Vec::new() });
++            }
++            (None, Some(page)) => {
++                let words = &self.current[page];
++                self.changes.push(Difference { kind: DifferenceKind::PageAdded, earlier_page: None, page: Some(page), before: String::new(), after: joined(words), objects: marked(words) });
++            }
++            (Some(earlier), Some(page)) => compare_words(&self.earlier[earlier], &self.current[page], earlier, page, &mut self.changes),
++            (None, None) => {}
++        }
++    }
++}
++
++fn compare_words(earlier: &[Word], current: &[Word], earlier_page: usize, page: usize, changes: &mut Vec<Difference>) {
++    let prefix = earlier.iter().zip(current).take_while(|(left, right)| left.text == right.text).count();
++    let suffix = earlier[prefix..].iter().rev().zip(current[prefix..].iter().rev()).take_while(|(left, right)| left.text == right.text).count();
++    let old = &earlier[prefix..earlier.len() - suffix];
++    let new = &current[prefix..current.len() - suffix];
++    let mut runs: Vec<(usize, usize, usize, usize)> = Vec::new();
++    if old.len().saturating_mul(new.len()) > MAXIMUM_CELLS {
++        runs.push((0, old.len(), 0, new.len()));
++    } else if !old.is_empty() || !new.is_empty() {
++        let width = new.len() + 1;
++        let mut lengths = vec![0u32; (old.len() + 1) * width];
++        for row in (0..old.len()).rev() {
++            for column in (0..new.len()).rev() {
++                lengths[row * width + column] = if old[row].text == new[column].text { lengths[(row + 1) * width + column + 1] + 1 } else { lengths[(row + 1) * width + column].max(lengths[row * width + column + 1]) };
++            }
++        }
++        let (mut row, mut column, mut open) = (0, 0, None);
++        while row < old.len() || column < new.len() {
++            if row < old.len() && column < new.len() && old[row].text == new[column].text {
++                if let Some((from, to)) = open.take() { runs.push((from, row, to, column)); }
++                (row, column) = (row + 1, column + 1);
++                continue;
++            }
++            open.get_or_insert((row, column));
++            if column == new.len() || row < old.len() && lengths[(row + 1) * width + column] >= lengths[row * width + column + 1] { row += 1; } else { column += 1; }
++        }
++        if let Some((from, to)) = open { runs.push((from, row, to, column)); }
++    }
++    for (from, until, to, end) in runs {
++        let kind = match (from == until, to == end) {
++            (true, _) => DifferenceKind::Inserted,
++            (_, true) => DifferenceKind::Deleted,
++            _ => DifferenceKind::Changed,
++        };
++        let mut objects = marked(&new[to..end]);
++        if objects.is_empty() {
++            objects.extend(current.get((prefix + to).saturating_sub(1)).map(|word| word.object.clone()));
++        }
++        changes.push(Difference { kind, earlier_page: Some(earlier_page), page: Some(page), before: joined(&old[from..until]), after: joined(&new[to..end]), objects });
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+index 347383d..b9661d9 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+@@ -7,13 +7,13 @@ use semio_ui_locale::LocalizedLabel;
+ 
+ //#region 🎬️ViewActions
+ /// 🎬️ Every view action id, in the order the window lists them.
+-pub const VIEW_ACTION_IDS: [&str; 50] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection"];
++pub const VIEW_ACTION_IDS: [&str; 52] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", SHOW_PAGE_RANGE, "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change"];
+ 
+ /// ⌨️ The keyboard chords of the view tools; `mod+f` stays the shell's own find surface. [aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)
+ pub const VIEW_KEYBINDINGS: [(&str, &str); 29] = [("mod+=", "zoom-in"), ("mod+-", "zoom-out"), ("mod+0", "fit-page"), ("pageup", "previous-page"), ("pagedown", "next-page"), ("mod+g", "next-hit"), ("mod+shift+g", "previous-hit"), ("escape", "cancel-placement"), ("delete,backspace", "delete-selection"), ("enter", "edit-text"), ("arrowleft", "nudge-left"), ("arrowright", "nudge-right"), ("arrowup", "nudge-up"), ("arrowdown", "nudge-down"), ("shift+arrowleft", "nudge-left-far"), ("shift+arrowright", "nudge-right-far"), ("shift+arrowup", "nudge-up-far"), ("shift+arrowdown", "nudge-down-far"), ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"), ("mod+]", "bring-forward"), ("mod+[", "send-backward"), ("mod+d", "duplicate-selection"), ("shift+d", "draw-ink"), ("shift+c", "crop-tool"), ("f1", "toggle-shortcuts"), ("shift+t", "toggle-spread"), ("shift+o", "toggle-cover"), ("shift+p", "toggle-presentation")];
+ 
+ /// 👓️ The view actions that only change what is shown; a file import does not hold them back. Every other one edits, prepares an edit or, like following a target, may open an address.
+-const VIEW_ONLY_ACTION_IDS: [&str; 21] = ["toggle-spread", "toggle-cover", "toggle-presentation", "set-tool-option", "draw-ink", "crop-tool", "toggle-shortcuts", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", SHOW_PAGE_RANGE];
++const VIEW_ONLY_ACTION_IDS: [&str; 23] = ["show-comparison", "go-to-change", "toggle-spread", "toggle-cover", "toggle-presentation", "set-tool-option", "draw-ink", "crop-tool", "toggle-shortcuts", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", SHOW_PAGE_RANGE];
+ 
+ pub fn is_view_action(action: &str) -> bool {
+     VIEW_ACTION_IDS.contains(&action)
+@@ -61,6 +61,8 @@ pub fn view_intent(action: &str, page: usize, payload: &Value) -> Option<ViewInt
+         "toggle-spread" => ViewIntent::ToggleSpread,
+         "toggle-cover" => ViewIntent::ToggleCover,
+         "toggle-presentation" => ViewIntent::TogglePresentation,
++        "show-comparison" => ViewIntent::ShowComparison(text.to_string()),
++        "go-to-change" => ViewIntent::GoToChange(text.parse().ok()?),
+         "edit-text" => ViewIntent::EditText,
+         "commit-text-edit" | "cancel-text-edit" => ViewIntent::CloseTextEdit,
+         "nudge-left" => ViewIntent::Nudge(-1, 0),
+@@ -82,7 +84,7 @@ pub fn view_action_definitions_of(ids: &[&str]) -> Vec<ActionDefinition> {
+ }
+ 
+ /// 🏷️ The en and de label of every view action, in the order of [`VIEW_ACTION_IDS`].
+-pub const VIEW_ACTION_LABELS: [(&str, &str); 50] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel"), ("Two Pages", "Doppelseiten"), ("Cover Page", "Deckblatt einzeln"), ("Presentation", "Präsentation"), ("Select Or Mark Text", "Text auswählen oder markieren")];
++pub const VIEW_ACTION_LABELS: [(&str, &str); 52] = [("Zoom In", "Vergrößern"), ("Zoom Out", "Verkleinern"), ("Fit Page", "Seite einpassen"), ("Fit Width", "Breite einpassen"), ("Actual Size", "Originalgröße"), ("Go To Page", "Gehe zu Seite"), ("Previous Page", "Vorherige Seite"), ("Next Page", "Nächste Seite"), ("Search Text", "Text suchen"), ("Match Case", "Groß-/Kleinschreibung"), ("Next Match", "Nächster Treffer"), ("Previous Match", "Vorheriger Treffer"), ("Place On Page", "Auf Seite platzieren"), ("Cancel Placement", "Platzieren abbrechen"), ("Delete Selection", "Auswahl löschen"), ("Show Page Range", "Seitenbereich anzeigen"), ("Show Or Hide Layer", "Ebene ein- oder ausblenden"), ("Follow Link Or Bookmark", "Link oder Lesezeichen folgen"), ("Edit Text", "Text bearbeiten"), ("Apply Text", "Text übernehmen"), ("Discard Text", "Text verwerfen"), ("Nudge Left", "Nach links schieben"), ("Nudge Right", "Nach rechts schieben"), ("Nudge Up", "Nach oben schieben"), ("Nudge Down", "Nach unten schieben"), ("Nudge Left Far", "Weit nach links schieben"), ("Nudge Right Far", "Weit nach rechts schieben"), ("Nudge Up Far", "Weit nach oben schieben"), ("Nudge Down Far", "Weit nach unten schieben"), ("Bring To Front", "In den Vordergrund"), ("Send To Back", "In den Hintergrund"), ("Bring Forward", "Eine Ebene nach vorne"), ("Send Backward", "Eine Ebene nach hinten"), ("Duplicate", "Duplizieren"), ("Replace With", "Ersetzen durch"), ("Replace Match", "Treffer ersetzen"), ("Replace All Matches", "Alle Treffer ersetzen"), ("Replace All Including Hidden Layers", "Alle ersetzen, auch auf ausgeblendeten Ebenen"), ("Set Tool Option", "Werkzeugoption setzen"), ("Draw Freehand", "Freihand zeichnen"), ("Crop Pages", "Seiten zuschneiden"), ("Apply Crop", "Zuschnitt anwenden"), ("Reset Crop", "Zuschnitt zurücksetzen"), ("Add Stamp", "Stempel hinzufügen"), ("Remove Headers, Footers And Watermarks", "Kopf-, Fußzeilen und Wasserzeichen entfernen"), ("Keyboard Shortcuts", "Tastenkürzel"), ("Two Pages", "Doppelseiten"), ("Cover Page", "Deckblatt einzeln"), ("Presentation", "Präsentation"), ("Select Or Mark Text", "Text auswählen oder markieren"), ("Show Comparison", "Vergleich anzeigen"), ("Go To Difference", "Zum Unterschied springen")];
+ 
+ /// 🪟 The view action definitions for the page window, with en and de labels.
+ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+@@ -93,6 +95,8 @@ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+             "go-to-page" => vec![ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required()],
+             "set-query" => vec![ActionArgDef::text("text", LocalizedLabel::native("Query", "Suchbegriff")).min_length(0).required()],
+             "text-selection" => vec![ActionArgDef::text("text", LocalizedLabel::native("Operation", "Vorgang")).required()],
++            "show-comparison" => vec![ActionArgDef::text("text", LocalizedLabel::native("Report", "Bericht")).min_length(0).required()],
++            "go-to-change" => vec![ActionArgDef::text("text", LocalizedLabel::native("Difference", "Unterschied")).min_length(1).required()],
+             "toggle-layer" => vec![ActionArgDef::text("text", LocalizedLabel::native("Layer", "Ebene")).required()],
+             "go-to-target" => vec![ActionArgDef::text("object", LocalizedLabel::native("Link or bookmark", "Link oder Lesezeichen")).required()],
+             "set-placement" => vec![ActionArgDef::text("text", LocalizedLabel::native("Object kind", "Objektart")).min_length(0).required()],
+@@ -111,7 +115,7 @@ pub fn view_action_definitions() -> Vec<ActionDefinition> {
+         let mut definition = ActionDefinition::bounded_catalog(*id, LocalizedLabel::native(en, de), ActionKind::View).with_args(args);
+         definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
+         definition.semantics.execution.view_only = VIEW_ONLY_ACTION_IDS.contains(id);
+-        definition.in_palette = ![SHOW_PAGE_RANGE, "commit-text-edit", "cancel-text-edit"].contains(id);
++        definition.in_palette = ![SHOW_PAGE_RANGE, "commit-text-edit", "cancel-text-edit", "show-comparison", "go-to-change"].contains(id);
+         definition.keys = VIEW_KEYBINDINGS.iter().find(|(_, action)| action == id).map(|(keys, _)| (*keys).to_string());
+         definition
+     }).collect()
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+index 37ff155..39187a5 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs
+@@ -30,6 +30,10 @@ pub use self::thumbnails::*;
+ mod tools;
+ pub use self::tools::*;
+ 
++#[path = "🆚️compare/🦀️.rs"]
++mod compare;
++pub use self::compare::*;
++
+ #[path = "📖️spread/🦀️.rs"]
+ mod spread;
+ pub use self::spread::*;
+@@ -76,6 +80,8 @@ pub struct ViewState {
+     pub layers: String,
+     /// 🧰️ The encoded [`ToolSettings`] of the pen, crop, stamp and shortcut tools.
+     pub tools: String,
++    /// 🆚️ The encoded [`CompareReport`] of the last comparison; empty when there is none.
++    pub comparison: String,
+     /// 📍️ Where a followed destination frames the current page, until the next navigation or zoom step.
+     pub anchor: Option<PageAnchor>,
+ }
+@@ -111,7 +117,7 @@ impl PageAnchor {
+ 
+ impl Default for ViewState {
+     fn default() -> Self {
+-        Self { mode: ZoomMode::ActualSize, page: 0, shown: None, revision: 0, query: String::new(), match_case: false, replacement: String::new(), active: None, placement: String::new(), gesture: String::new(), editing: String::new(), fixed: false, layers: String::new(), tools: String::new(), anchor: None }
++        Self { mode: ZoomMode::ActualSize, page: 0, shown: None, revision: 0, query: String::new(), match_case: false, replacement: String::new(), active: None, placement: String::new(), gesture: String::new(), editing: String::new(), fixed: false, layers: String::new(), tools: String::new(), comparison: String::new(), anchor: None }
+     }
+ }
+ 
+@@ -155,6 +161,8 @@ pub enum ViewIntent {
+     ToggleSpread,
+     ToggleCover,
+     TogglePresentation,
++    ShowComparison(String),
++    GoToChange(usize),
+ }
+ 
+ /// 🎬️ The next view state; `hits` are the hits of the state's own query, so stepping lands the camera on the hit's page.
+@@ -240,6 +248,18 @@ pub fn reduce_view(snapshot: &PdfSnapshot, view: &ViewState, intent: &ViewIntent
+             if let Some(zoom) = zoom { next.mode = ZoomMode::Factor(clamp_zoom(*zoom)); }
+         }
+         ViewIntent::GoToPage(page) => { next.page = (*page).min(last); next.anchor = None; next.revision = refit; }
++        ViewIntent::ShowComparison(text) => next.comparison = CompareReport::decode(text).map(|report| report.encode()).unwrap_or_default(),
++        ViewIntent::GoToChange(index) => {
++            if let Some(mut report) = CompareReport::decode(&view.comparison) {
++                if let Some(page) = report.shown_page(*index) {
++                    report.active = Some(*index);
++                    next.comparison = report.encode();
++                    next.page = page.min(last);
++                    next.anchor = None;
++                    next.revision = refit;
++                }
++            }
++        }
+         ViewIntent::PreviousPage => {
+             let row = row_of(view.page, snapshot.pages.len(), layout);
+             next.page = row.start.checked_sub(1).map_or(0, |before| row_of(before, snapshot.pages.len(), layout).start);
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+index 91e54dc..659a419 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -12,6 +12,8 @@ pub const LAYERS_BODY_KEY: &str = "pdf.layers";
+ pub const ATTACHMENTS_WINDOW_KIND_ID: &str = "pdf.attachments";
+ pub const ATTACHMENTS_BODY_KEY: &str = "pdf.attachments";
+ const OUTLINE_MAXIMUM_ENTRIES: usize = 4096;
++pub const COMPARE_WINDOW_KIND_ID: &str = "pdf.compare";
++pub const COMPARE_BODY_KEY: &str = "pdf.compare";
+ 
+ #[path = "../🔏️signatures/🦀️.rs"]
+ mod signatures;
+@@ -50,6 +52,11 @@ pub fn layers_window_definition() -> WindowKindDefinition {
+ /// 📎️ The embedded files window.
+ pub fn attachments_window_definition() -> WindowKindDefinition { panel_definition(ATTACHMENTS_WINDOW_KIND_ID, LocalizedLabel::native("Attachments", "Anhänge"), "paperclip") }
+ 
++/// 🆚️ The comparison window.
++pub fn compare_window_definition() -> WindowKindDefinition {
++    WindowKindDefinition { actions: view_action_definitions_of(&["show-comparison", "go-to-change"]), ..panel_definition(COMPARE_WINDOW_KIND_ID, LocalizedLabel::native("Compare", "Vergleich"), "file-text") }
++}
++
+ fn error(code: &'static str) -> PluginAssemblyError {
+     PluginAssemblyError::new(code, "pdf panel admission failed")
+ }
+@@ -217,3 +224,43 @@ pub fn render_attachments(snapshot: &PdfSnapshot, windows: &TreeWindows<'_>, con
+     });
+     tree("pdf-attachments", sections)
+ }
++
++/// 🆚️ The compare window: choose a PDF, then activate a difference to jump to it and highlight it on the page.
++pub fn render_compare(comparison: &str, windows: &TreeWindows<'_>, controller_id: &str, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
++    let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
++    let report = CompareReport::decode(comparison);
++    let mut actions = vec![item("pdf-compare-pick", label("Compare with PDF…", "Mit PDF vergleichen…"), controller_id, "compare-pick", arguments(&[], &[("page", 1.0)])?)?];
++    if report.is_some() {
++        actions.push(item("pdf-compare-clear", label("Clear comparison", "Vergleich verwerfen"), controller_id, "show-comparison", arguments(&[("text", "")], &[])?)?);
++    }
++    let mut sections = vec![section("pdf-compare-actions", label("Actions", "Aktionen"), actions)?];
++    let title = label("Differences to the chosen PDF", "Unterschiede zur gewählten PDF");
++    match &report {
++        None => sections.push(section("pdf-compare-entries", title, vec![plain("pdf-compare-empty", label("No comparison yet", "Noch kein Vergleich"))?])?),
++        Some(report) if report.changes.is_empty() => sections.push(section("pdf-compare-entries", title, vec![plain("pdf-compare-same", label("The text of both documents is the same.", "Der Text beider Dokumente ist gleich."))?])?),
++        Some(report) => sections.push(tree_window_indexed_section(windows, "pdf-compare-entries", ui::Label(UiText::clipped(title)), true, report.changes.len() + usize::from(report.omitted > 0), |index| {
++            let Some(change) = report.changes.get(index) else {
++                return plain("pdf-compare-omitted", &format!("{}: {}", label("Further differences not listed", "Weitere, nicht aufgeführte Unterschiede"), report.omitted));
++            };
++            let kind = match change.kind {
++                DifferenceKind::Inserted => label("Text added", "Text eingefügt"),
++                DifferenceKind::Deleted => label("Text removed", "Text gelöscht"),
++                DifferenceKind::Changed => label("Text changed", "Text geändert"),
++                DifferenceKind::PageAdded => label("Page added", "Seite hinzugefügt"),
++                DifferenceKind::PageRemoved => label("Page removed", "Seite entfernt"),
++            };
++            let page = match (change.page, change.earlier_page) {
++                (Some(page), _) => format!("{} {}", label("page", "Seite"), page + 1),
++                (None, earlier) => format!("{} {}", label("earlier page", "frühere Seite"), earlier.unwrap_or(0) + 1),
++            };
++            let excerpt = match (change.before.is_empty(), change.after.is_empty()) {
++                (false, false) => format!("{} → {}", change.before, change.after),
++                (false, true) => change.before.clone(),
++                _ => change.after.clone(),
++            };
++            let marker = if report.active == Some(index) { "● " } else { "" };
++            item(&format!("pdf-compare-change-{index}"), &format!("{marker}{kind}, {page}: {excerpt}"), controller_id, "go-to-change", arguments(&[("text", &index.to_string())], &[])?)
++        })?),
++    }
++    tree("pdf-compare", sections)
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
+index f30964d..6261c49 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
+@@ -28,6 +28,10 @@ pub use semio_s_artifact_stdio_pdf_editor_document::{jpeg_image, place_jpeg, Ima
+ mod actions;
+ pub use self::actions::*;
+ 
++#[path = "🆚️compare/🦀️.rs"]
++mod compare;
++pub use self::compare::*;
++
+ #[path = "📤️export/🦀️.rs"]
+ mod export;
+ pub use self::export::*;
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🆚️compare.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🆚️compare.rs
+new file mode 100644
+index 0000000..518a6b4
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🆚️compare.rs
+@@ -0,0 +1,31 @@
++//! 🆚️ Comparison against the language-agnostic fixture, which `📜️oracle.mjs` validates with jsdiff.
++
++use crate::editor::page::*;
++use serde_json::Value;
++
++const FIXTURE: &str = include_str!("../../../../🧪️tests/🧫️fixtures/🆚️compare/🔣️.json");
++
++fn words(pages: &Value) -> Vec<Vec<Word>> {
++    pages.as_array().unwrap().iter().enumerate().map(|(page, objects)| objects.as_array().unwrap().iter().enumerate()
++        .flat_map(|(index, text)| text.as_str().unwrap().split_whitespace().map(move |word| Word { text: word.into(), object: format!("p{page}:t{index}") }).collect::<Vec<_>>())
++        .collect()).collect()
++}
++
++#[test]
++fn every_case_lists_the_expected_differences_step_by_step() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let mut comparison = Comparison::new(words(&case["earlier"]), words(&case["current"]));
++        let changes = loop {
++            if let Some(changes) = comparison.step() { break changes; }
++            let (done, total) = comparison.progress();
++            assert!(done <= total, "{name}");
++        };
++        let listed: Vec<_> = changes.iter().map(|change| (difference_kind_id(change.kind), change.earlier_page.map(|page| page as u64), change.page.map(|page| page as u64), change.before.as_str(), change.after.as_str())).collect();
++        let expected: Vec<_> = case["changes"].as_array().unwrap().iter().map(|change| (change["kind"].as_str().unwrap(), change["earlierPage"].as_u64(), change["page"].as_u64(), change["before"].as_str().unwrap(), change["after"].as_str().unwrap())).collect();
++        assert_eq!(listed, expected, "{name}");
++        let report = CompareReport::new(changes);
++        assert_eq!(CompareReport::decode(&report.encode()), Some(report), "{name}");
++    }
++}
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+index 169bcb2..b7b547f 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2682,3 +2682,6 @@ fn an_opened_file_says_that_save_keeps_removed_content() {
+ 
+ #[path = "🔤️font-file/🦀️.rs"]
+ mod font_file;
++
++#[path = "🆚️compare.rs"]
++mod compare;
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+index 9b3808c..4aeb8ae 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+@@ -59,6 +59,10 @@ const PAGE_ACTIONS: &[&str] = &[
+     "toggle-layer",
+     "go-to-target",
+     "merge-pick",
++    "show-comparison",
++    "go-to-change",
++    "compare-pick",
++    "compare-document",
+     "font-pick",
+     "embed-font",
+     "extract-pages",
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+index fd54300..11eddb7 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -245,6 +245,8 @@ fn edit_command_declarations() -> Vec<CommandDefinition> {
+         action("merge-document", "Merge PDF Pages", "PDF-Seiten zusammenführen", vec![page(), ActionArgDef::text("payload", LocalizedLabel::native("PDF Data", "PDF-Daten")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Source Pages", "Quellseiten")).min_length(0)]),
+         action("font-pick", "Use a Font File", "Schriftdatei verwenden", vec![ActionArgDef::text("extra", LocalizedLabel::native("Text Object", "Textobjekt")).min_length(0)]),
+         action("embed-font", "Embed Font File", "Schriftdatei einbetten", vec![ActionArgDef::text("payload", LocalizedLabel::native("Font Data", "Schriftdaten")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Text Object", "Textobjekt")).min_length(0)]),
++        action("compare-pick", "Compare with PDF", "Mit PDF vergleichen", vec![page()]),
++        action("compare-document", "Compare PDF Data", "PDF-Daten vergleichen", vec![page(), ActionArgDef::text("payload", LocalizedLabel::native("PDF Data", "PDF-Daten")).min_length(1).required(), ActionArgDef::text("extra", LocalizedLabel::native("Source Pages", "Quellseiten")).min_length(0)]),
+         action("merge-pick", "Insert Pages from PDF", "Seiten aus PDF einfügen", vec![page(), ActionArgDef::text("extra", LocalizedLabel::native("Source Pages", "Quellseiten")).min_length(0)]),
+         action("extract-pages", "Extract Pages to PDF", "Seiten als PDF extrahieren", vec![ActionArgDef::text("extra", LocalizedLabel::native("Pages (1-3,5; next file after ;)", "Seiten (1-3,5; weitere Datei nach ;)")).min_length(1).required()]),
+         action("remove-signatures", "Remove Signatures", "Signaturen entfernen", Vec::new()),
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+index e1819a5..29e3230 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -101,7 +101,7 @@ impl protocol::OpBinary for Pdf17EditorCommand {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -404,7 +404,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for Pdf17Ed
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: Pdf17Editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -414,7 +414,7 @@ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+         }
+     },
+     host_tools: ["insert-image", "replace-image", "apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: image_import::native_work,
+     contract: semio_plugin::ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, NATIVE_STEP_UNITS, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500),
+ }
+@@ -438,6 +438,7 @@ pub fn create_pdf17_editor() -> semio_plugin::AppDefinition {
+     let builder = builder.window_kind_def(crate::editor::page::text_layer_window_definition());
+     let builder = builder.window_kind_def(crate::editor::page::thumbnails_window_definition());
+     let builder = builder.window_kind_def(crate::editor::page::comments_window_definition());
++    let builder = builder.window_kind_def(crate::editor::page::compare_window_definition());
+     let builder = builder.window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_details_window_definition()).window_kind_def(semio_s_artifact_stdio_contract::editing::snapshot_source_window_definition());
+     let builder = crate::editor::page::navigation_windows_with(builder);
+     let builder = builder.default_layout(crate::editor::page::document_layout(main::WINDOW_KIND_ID)).named_layout(crate::editor::page::tablet_layout(main::WINDOW_KIND_ID));
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+index 71b0293..4597f0d 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -81,7 +81,7 @@ impl protocol::OpBinary for $command {
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -298,7 +298,7 @@ impl semio_s_artifact_stdio_contract::editing::SnapshotEditingEditor for $editor
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: $editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -313,7 +313,7 @@ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+         }
+     },
+     host_tools: ["apply-redactions", "remove-hidden-information"],
+-    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
++    transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: semio_s_artifact_stdio_pdf_view_lane::bounded_view_work,
+ }
+ 
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs
+index 921614d..6875a6e 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🦀️.rs
+@@ -23,6 +23,7 @@ pub struct PdfViewTransient {
+     pub layers: String,
+     pub anchor: String,
+     pub tools: String,
++    pub comparison: String,
+ }
+ 
+ impl pack::snapshot::ArtifactDsl for PdfViewTransient {
+@@ -98,15 +99,16 @@ pub struct PdfViewTransientDiff {
+     pub layers: Option<String>,
+     pub anchor: Option<String>,
+     pub tools: Option<String>,
++    pub comparison: Option<String>,
+ }
+ 
+-protocol::retained_row_patch!(pub retained_fields for PdfViewTransientDiff => PdfViewTransient { zoom_mode: String, zoom_permille: u32, page: u32, revision: u32, query: String, match_case: bool, active: Option<u32>, placement: String, gesture: String, editing: String, replacement: String, first_shown: u32, end_shown: u32, layers: String, anchor: String, tools: String });
+-protocol::retained_empty_option_patch!(PdfViewTransientDiff { zoom_mode, zoom_permille, page, revision, query, match_case, active, placement, gesture, editing, replacement, first_shown, end_shown, layers, anchor, tools });
++protocol::retained_row_patch!(pub retained_fields for PdfViewTransientDiff => PdfViewTransient { zoom_mode: String, zoom_permille: u32, page: u32, revision: u32, query: String, match_case: bool, active: Option<u32>, placement: String, gesture: String, editing: String, replacement: String, first_shown: u32, end_shown: u32, layers: String, anchor: String, tools: String, comparison: String });
++protocol::retained_empty_option_patch!(PdfViewTransientDiff { zoom_mode, zoom_permille, page, revision, query, match_case, active, placement, gesture, editing, replacement, first_shown, end_shown, layers, anchor, tools, comparison });
+ protocol::retained_patch_diff!(PdfViewTransientDiff => PdfViewTransient);
+ 
+ impl protocol::DiffAlgebra<PdfViewTransient> for PdfViewTransientDiff {
+     fn is_empty(&self) -> bool {
+-        self.zoom_mode.is_none() && self.zoom_permille.is_none() && self.page.is_none() && self.revision.is_none() && self.query.is_none() && self.match_case.is_none() && self.active.is_none() && self.placement.is_none() && self.gesture.is_none() && self.editing.is_none() && self.replacement.is_none() && self.first_shown.is_none() && self.end_shown.is_none() && self.layers.is_none() && self.anchor.is_none() && self.tools.is_none()
++        self.zoom_mode.is_none() && self.zoom_permille.is_none() && self.page.is_none() && self.revision.is_none() && self.query.is_none() && self.match_case.is_none() && self.active.is_none() && self.placement.is_none() && self.gesture.is_none() && self.editing.is_none() && self.replacement.is_none() && self.first_shown.is_none() && self.end_shown.is_none() && self.layers.is_none() && self.anchor.is_none() && self.tools.is_none() && self.comparison.is_none()
+     }
+ }
+ 
+@@ -129,6 +131,7 @@ impl protocol::ColdDiffAlgebra<PdfViewTransient> for PdfViewTransientDiff {
+             layers: self.layers.as_ref().map(|_| base.layers.clone()),
+             anchor: self.anchor.as_ref().map(|_| base.anchor.clone()),
+             tools: self.tools.as_ref().map(|_| base.tools.clone()),
++            comparison: self.comparison.as_ref().map(|_| base.comparison.clone()),
+         }
+     }
+ }
+@@ -153,6 +156,7 @@ impl protocol::ColdMutationDiff<PdfViewTransient> for PdfViewTransientDiff {
+         self.layers = later.layers.or(self.layers.take());
+         self.anchor = later.anchor.or(self.anchor.take());
+         self.tools = later.tools.or(self.tools.take());
++        self.comparison = later.comparison.or(self.comparison.take());
+     }
+ 
+     fn apply(&self, unpublished: &mut PdfViewTransient, _capability: protocol::ApplyCapability) -> protocol::MutationApplyResult<()> {
+@@ -173,6 +177,7 @@ impl protocol::ColdMutationDiff<PdfViewTransient> for PdfViewTransientDiff {
+         if let Some(value) = &self.layers { next.layers.clone_from(value); }
+         if let Some(value) = &self.anchor { next.anchor.clone_from(value); }
+         if let Some(value) = &self.tools { next.tools.clone_from(value); }
++        if let Some(value) = &self.comparison { next.comparison.clone_from(value); }
+         *unpublished = next;
+         Ok(())
+     }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json
+index cd305bf..7d50fb3 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🔣️.json
+@@ -4,7 +4,7 @@
+   "title": "PdfViewTransient",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools"],
++  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools", "comparison"],
+   "properties": {
+     "zoomMode": { "type": "string", "x-semio-state": "transient" },
+     "zoomPermille": { "type": "integer", "minimum": 0, "x-semio-state": "transient" },
+@@ -21,6 +21,7 @@
+     "endShown": { "type": "integer", "minimum": 0, "x-semio-state": "transient" },
+     "layers": { "type": "string", "x-semio-state": "transient" },
+     "anchor": { "type": "string", "x-semio-state": "transient" },
+-    "tools": { "type": "string", "x-semio-state": "transient" }
++    "tools": { "type": "string", "x-semio-state": "transient" },
++    "comparison": { "type": "string", "x-semio-state": "transient" }
+   }
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs
+index 11d83f7..c5400f1 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🦀️.rs
+@@ -24,6 +24,7 @@ pub struct SetView {
+     pub layers: String,
+     pub anchor: String,
+     pub tools: String,
++    pub comparison: String,
+ }
+ 
+ impl<Op> protocol::MutationKind<PdfViewTransient, Op> for SetView
+@@ -62,6 +63,7 @@ where
+             layers: (base.layers != self.layers).then(|| self.layers.clone()),
+             anchor: (base.anchor != self.anchor).then(|| self.anchor.clone()),
+             tools: (base.tools != self.tools).then(|| self.tools.clone()),
++            comparison: (base.comparison != self.comparison).then(|| self.comparison.clone()),
+         };
+         if protocol::DiffAlgebra::<PdfViewTransient>::is_empty(&diff) {
+             return protocol::MutationOutcome::empty().warning("mutation.no-op", "The view already holds that state.");
+@@ -69,8 +71,8 @@ where
+         protocol::MutationOutcome::new(diff)
+     }
+     fn inverse(&self, base: &PdfViewTransient) -> Result<Vec<Op>, semio_framework_value::ValueError> {
+-        Ok(vec![Self { zoom_mode: base.zoom_mode.clone(), zoom_permille: base.zoom_permille, page: base.page, revision: base.revision, query: base.query.clone(), match_case: base.match_case, active: base.active, placement: base.placement.clone(), gesture: base.gesture.clone(), editing: base.editing.clone(), replacement: base.replacement.clone(), first_shown: base.first_shown, end_shown: base.end_shown, layers: base.layers.clone(), anchor: base.anchor.clone(), tools: base.tools.clone() }.into()])
++        Ok(vec![Self { zoom_mode: base.zoom_mode.clone(), zoom_permille: base.zoom_permille, page: base.page, revision: base.revision, query: base.query.clone(), match_case: base.match_case, active: base.active, placement: base.placement.clone(), gesture: base.gesture.clone(), editing: base.editing.clone(), replacement: base.replacement.clone(), first_shown: base.first_shown, end_shown: base.end_shown, layers: base.layers.clone(), anchor: base.anchor.clone(), tools: base.tools.clone(), comparison: base.comparison.clone() }.into()])
+     }
+ }
+ 
+-protocol::retained_set_record!(SetView => PdfViewTransient, PdfViewTransientDiff, PdfViewTransientMutation { authored: SetView = |leaf| leaf, source_work: 1, patch: |value: SetView| (PdfViewTransientDiff { zoom_mode: Some(value.zoom_mode), zoom_permille: Some(value.zoom_permille), page: Some(value.page), revision: Some(value.revision), query: Some(value.query), match_case: Some(value.match_case), active: Some(value.active), placement: Some(value.placement), gesture: Some(value.gesture), editing: Some(value.editing), replacement: Some(value.replacement), first_shown: Some(value.first_shown), end_shown: Some(value.end_shown), layers: Some(value.layers), anchor: Some(value.anchor), tools: Some(value.tools) }, 16), patch_work: || Ok(16), inverse: |root: PdfViewTransient| (SetView { zoom_mode: root.zoom_mode, zoom_permille: root.zoom_permille, page: root.page, revision: root.revision, query: root.query, match_case: root.match_case, active: root.active, placement: root.placement, gesture: root.gesture, editing: root.editing, replacement: root.replacement, first_shown: root.first_shown, end_shown: root.end_shown, layers: root.layers, anchor: root.anchor, tools: root.tools }.into(), 17), inverse_work: || Ok(17) });
++protocol::retained_set_record!(SetView => PdfViewTransient, PdfViewTransientDiff, PdfViewTransientMutation { authored: SetView = |leaf| leaf, source_work: 1, patch: |value: SetView| (PdfViewTransientDiff { zoom_mode: Some(value.zoom_mode), zoom_permille: Some(value.zoom_permille), page: Some(value.page), revision: Some(value.revision), query: Some(value.query), match_case: Some(value.match_case), active: Some(value.active), placement: Some(value.placement), gesture: Some(value.gesture), editing: Some(value.editing), replacement: Some(value.replacement), first_shown: Some(value.first_shown), end_shown: Some(value.end_shown), layers: Some(value.layers), anchor: Some(value.anchor), tools: Some(value.tools), comparison: Some(value.comparison) }, 17), patch_work: || Ok(17), inverse: |root: PdfViewTransient| (SetView { zoom_mode: root.zoom_mode, zoom_permille: root.zoom_permille, page: root.page, revision: root.revision, query: root.query, match_case: root.match_case, active: root.active, placement: root.placement, gesture: root.gesture, editing: root.editing, replacement: root.replacement, first_shown: root.first_shown, end_shown: root.end_shown, layers: root.layers, anchor: root.anchor, tools: root.tools, comparison: root.comparison }.into(), 18), inverse_work: || Ok(18) });
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json
+index ff1b944..0970a7b 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧬️schema/🧬️mutations/👁️set-view/🧬️schema/🔣️.json
+@@ -4,7 +4,7 @@
+   "title": "SetView",
+   "type": "object",
+   "additionalProperties": false,
+-  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools"],
++  "required": ["zoomMode", "zoomPermille", "page", "revision", "query", "matchCase", "active", "placement", "gesture", "editing", "replacement", "firstShown", "endShown", "layers", "anchor", "tools", "comparison"],
+   "properties": {
+     "zoomMode": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Zoom mode", "de": "Zoommodus" }, "description": { "en": "Fit mode of the page view; empty means actual size.", "de": "Anpassungsmodus der Seitenansicht; leer bedeutet Originalgröße." }, "group": "view", "order": 10 } },
+     "zoomPermille": { "type": "integer", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "Zoom", "de": "Zoom" }, "description": { "en": "Zoom factor in per mille, used by the factor mode.", "de": "Zoomfaktor in Promille, genutzt vom Faktormodus." }, "step": 1, "precision": 0, "group": "view", "order": 20 } },
+@@ -21,6 +21,7 @@
+     "endShown": { "type": "integer", "minimum": 0, "x-semio-ui": { "widget": "stepper", "role": "value", "label": { "en": "End of painted pages", "de": "Ende der gezeichneten Seiten" }, "description": { "en": "Page after the painted page window; zero paints around the current page.", "de": "Seite nach dem gezeichneten Seitenfenster; null zeichnet um die aktuelle Seite." }, "step": 1, "precision": 0, "group": "view", "order": 100 } },
+     "layers": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Layers", "de": "Ebenen" }, "description": { "en": "Layer groups this view flips from their default visibility.", "de": "Ebenen, deren Standardsichtbarkeit diese Ansicht umkehrt." }, "group": "view", "order": 110 } },
+     "anchor": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Position on the page", "de": "Position auf der Seite" }, "description": { "en": "Region a followed destination frames on the page; empty for none.", "de": "Bereich, den ein angesprungenes Ziel auf der Seite zeigt; leer für keinen." }, "group": "view", "order": 120 } },
+-    "tools": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Tool settings", "de": "Werkzeugeinstellungen" }, "description": { "en": "Pen, crop, stamp and shortcut settings as JSON; empty for the defaults.", "de": "Einstellungen für Stift, Zuschnitt, Stempel und Tastenkürzel als JSON; leer für die Vorgaben." }, "group": "view", "order": 130 } }
++    "tools": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Tool settings", "de": "Werkzeugeinstellungen" }, "description": { "en": "Pen, crop, stamp and shortcut settings as JSON; empty for the defaults.", "de": "Einstellungen für Stift, Zuschnitt, Stempel und Tastenkürzel als JSON; leer für die Vorgaben." }, "group": "view", "order": 130 } },
++    "comparison": { "type": "string", "x-semio-ui": { "widget": "text", "role": "value", "label": { "en": "Comparison", "de": "Vergleich" }, "description": { "en": "Differences to a chosen PDF as JSON; empty for none.", "de": "Unterschiede zu einer gewählten PDF als JSON; leer für keinen Vergleich." }, "group": "view", "order": 140 } }
+   }
+ }
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+index dd3ccf9..d7fe9ab 100644
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🫧️transient/🧵️work/🦀️.rs
+@@ -88,7 +88,7 @@ pub fn view_state(transient: &PdfViewTransient) -> ViewState {
+         "factor" => ZoomMode::Factor(f64::from(transient.zoom_permille) / 1000.0),
+         _ => ZoomMode::ActualSize,
+     };
+-    ViewState { placement: transient.placement.clone(), layers: transient.layers.clone(), anchor: page::PageAnchor::decode(&transient.anchor), tools: transient.tools.clone(), gesture: transient.gesture.clone(), editing: transient.editing.clone(), fixed: false, mode, page: transient.page as usize, shown: (transient.first_shown < transient.end_shown).then_some((transient.first_shown as usize, transient.end_shown as usize)), revision: transient.revision, query: transient.query.clone(), match_case: transient.match_case, active: transient.active.map(|at| at as usize), replacement: transient.replacement.clone() }
++    ViewState { placement: transient.placement.clone(), layers: transient.layers.clone(), anchor: page::PageAnchor::decode(&transient.anchor), tools: transient.tools.clone(), comparison: transient.comparison.clone(), gesture: transient.gesture.clone(), editing: transient.editing.clone(), fixed: false, mode, page: transient.page as usize, shown: (transient.first_shown < transient.end_shown).then_some((transient.first_shown as usize, transient.end_shown as usize)), revision: transient.revision, query: transient.query.clone(), match_case: transient.match_case, active: transient.active.map(|at| at as usize), replacement: transient.replacement.clone() }
+ }
+ 
+ /// 🔭️ The mutation that makes the transient hold `view`.
+@@ -100,7 +100,7 @@ pub fn set_view(view: &ViewState) -> SetView {
+         ZoomMode::Factor(factor) => ("factor", (factor * 1000.0).round() as u32),
+     };
+     let (first_shown, end_shown) = view.shown.map_or((0, 0), |(first, end)| (first as u32, end as u32));
+-    SetView { first_shown, end_shown, layers: view.layers.clone(), anchor: view.anchor.map(page::PageAnchor::encode).unwrap_or_default(), placement: view.placement.clone(), gesture: view.gesture.clone(), editing: view.editing.clone(), zoom_mode: zoom_mode.into(), zoom_permille, page: view.page as u32, revision: view.revision, query: view.query.clone(), match_case: view.match_case, active: view.active.map(|at| at as u32), replacement: view.replacement.clone(), tools: view.tools.clone() }
++    SetView { first_shown, end_shown, layers: view.layers.clone(), anchor: view.anchor.map(page::PageAnchor::encode).unwrap_or_default(), placement: view.placement.clone(), gesture: view.gesture.clone(), editing: view.editing.clone(), zoom_mode: zoom_mode.into(), zoom_permille, page: view.page as u32, revision: view.revision, query: view.query.clone(), match_case: view.match_case, active: view.active.map(|at| at as u32), replacement: view.replacement.clone(), tools: view.tools.clone(), comparison: view.comparison.clone() }
+ }
+ 
+ /// 🔬️ How an editor's own snapshot becomes the page model the view reduces over: borrowed for the 1.7 model, lifted for a dialect that stores less.
+@@ -565,6 +565,10 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision:
+                 let (hits, active) = page::shown_hits(&hits, view.active, &page::shown_pages(snapshot, &view));
+                 let mut layers = indexed_hit_layers(index, snapshot, &hits, active);
+                 layers.extend(page::peer_overlay_layers(index, snapshot, &overlay));
++                if let Some(report) = page::CompareReport::decode(&view.comparison) {
++                    let (marked, _) = page::shown_hits(&report.active_hits(), None, &page::shown_pages(snapshot, &view));
++                    layers.extend(indexed_hit_layers(index, snapshot, &marked, Some(0)));
++                }
+                 layers
+             });
+             main(snapshot, framed, &view, NOMINAL_VIEWPORT, layers, view_model, locale)
+@@ -585,6 +589,7 @@ pub fn render_page_body_peers(body_key: &str, snapshot: &PdfSnapshot, revision:
+         page::OUTLINE_BODY_KEY => page::render_outline(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, transient.map_or(0, |transient| view_state(transient).page), true, locale),
+         page::LAYERS_BODY_KEY => page::render_layers(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, &transient.map(view_state).unwrap_or_default().layers, true, locale),
+         page::SIGNATURES_BODY_KEY => page::render_signatures(snapshot, locale),
++        page::COMPARE_BODY_KEY => page::render_compare(&transient.map(view_state).unwrap_or_default().comparison, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, locale),
+         page::ATTACHMENTS_BODY_KEY => page::render_attachments(snapshot, &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, true, locale),
+         page::INSPECTOR_BODY_KEY => revision().and_then(|revision| page::render_inspector(snapshot, (!selected.is_empty()).then(|| selected.join(",")).as_deref(), &semio_plugin::TreeWindows::for_body(view_model, body_key), controller, revision, locale)),
+         _ => return None,
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/📜️oracle.mjs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/📜️oracle.mjs
+new file mode 100644
+index 0000000..a9190f1
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/📜️oracle.mjs
+@@ -0,0 +1,23 @@
++import { readFileSync } from "node:fs";
++import { diffArrays } from "diff";
++const { cases } = JSON.parse(readFileSync(new URL("🔣️.json", import.meta.url)));
++const words = (page) => page.join(" ").split(/\s+/).filter(Boolean);
++let failed = 0;
++for (const { name, earlier, current, changes } of cases) {
++  const paged = changes.filter((change) => change.kind === "pageAdded" || change.kind === "pageRemoved");
++  const rest = (pages, key, kind) => pages.filter((_, index) => !paged.some((change) => change.kind === kind && change[key] === index)).map(words);
++  const before = rest(earlier, "earlierPage", "pageRemoved");
++  const after = rest(current, "page", "pageAdded");
++  const total = { removed: 0, added: 0 };
++  before.forEach((page, index) => {
++    for (const part of diffArrays(page, after[index])) {
++      if (part.removed) total.removed += part.value.length;
++      if (part.added) total.added += part.value.length;
++    }
++  });
++  const count = (side) => changes.filter((change) => !paged.includes(change)).reduce((sum, change) => sum + words([change[side]]).length, 0);
++  const ok = total.removed === count("before") && total.added === count("after");
++  failed += ok ? 0 : 1;
++  console.log(`${ok ? "ok" : "FAIL"} ${name} jsdiff removed=${total.removed} added=${total.added}`);
++}
++process.exit(failed ? 1 : 0);
+diff --git b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/🔣️.json
+new file mode 100644
+index 0000000..2d27cc0
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🆚️compare/🔣️.json
+@@ -0,0 +1,29 @@
++{
++  "cases": [
++    {
++      "name": "word-changed-inserted-deleted",
++      "earlier": [["the quick brown fox jumps over the lazy dog"]],
++      "current": [["the quick red fox jumps high over the dog"]],
++      "changes": [
++        { "kind": "changed", "earlierPage": 0, "page": 0, "before": "brown", "after": "red" },
++        { "kind": "inserted", "earlierPage": 0, "page": 0, "before": "", "after": "high" },
++        { "kind": "deleted", "earlierPage": 0, "page": 0, "before": "lazy", "after": "" }
++      ]
++    },
++    {
++      "name": "page-added-and-removed",
++      "earlier": [["alpha beta gamma delta"], ["obsolete appendix with old numbers"], ["closing words of the report"]],
++      "current": [["brand new cover sheet"], ["alpha beta gamma delta"], ["closing words of the report"]],
++      "changes": [
++        { "kind": "pageAdded", "page": 0, "before": "", "after": "brand new cover sheet" },
++        { "kind": "pageRemoved", "earlierPage": 1, "before": "obsolete appendix with old numbers", "after": "" }
++      ]
++    },
++    {
++      "name": "identical",
++      "earlier": [["same text", "over two objects"], []],
++      "current": [["same text over", "two objects"], []],
++      "changes": []
++    }
++  ]
++}

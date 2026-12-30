@@ -1,0 +1,6 @@
+[
+  {"name":"same epoch without attachment","current":2,"boot":2,"attached":false,"released":true},
+  {"name":"same epoch with live writer","current":2,"boot":2,"attached":true,"released":false},
+  {"name":"new epoch without attachment","current":3,"boot":2,"attached":false,"released":false},
+  {"name":"new epoch with live writer","current":3,"boot":2,"attached":true,"released":false}
+]

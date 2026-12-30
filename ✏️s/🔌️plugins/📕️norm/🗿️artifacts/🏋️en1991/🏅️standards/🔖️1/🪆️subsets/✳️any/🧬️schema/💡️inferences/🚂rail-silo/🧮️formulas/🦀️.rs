@@ -6,15 +6,28 @@ use semio_s_plugin_norm_compliance::ndp_common as ndp;
 /// 🚆 The design situations of a derailment: I (vehicles stay in the track area) and II.
 pub const SITUATIONS: [&str; 2] = ["i", "ii"];
 
-/// 🛤️ The load groups of Table 6.11 (EN 1991-2), recalled and unverified.
+/// 🛤️ The load groups of Table 6.11 (EN 1991-2:2003, page 120, read in print).
 pub const RAIL_GROUPS: [&str; 14] = ["gr11", "gr12", "gr13", "gr14", "gr15", "gr16", "gr17", "gr21", "gr22", "gr23", "gr24", "gr26", "gr27", "gr31"];
 
 const BAR: f64 = 100_000.0;
 
-/// 🚆 Derailment line load (N/m) of a design situation: the registry value for I, the registry factor times the LM71 distributed load α q_vk for II; `None` for any other situation.
+/// 🚄 The load groups whose vertical load is SW/2 on at least one track.
+pub const SW2_GROUPS: [&str; 4] = ["gr16", "gr17", "gr26", "gr27"];
+
+/// 🛤️ Factors (vertical, traction and braking, centrifugal and nosing) of a load group in Table 6.11 (EN 1991-2:2003, page 120, read in print); smaller ones are allowed only where the component acts favourably.
+pub fn group_factors(group: &str) -> (f64, f64, f64) {
+    match group {
+        "gr31" => (0.75, 0.75, 0.75),
+        "gr12" | "gr14" | "gr17" | "gr22" | "gr24" | "gr27" => (1.0, 0.5, 1.0),
+        "gr15" => (1.0, 0.0, 1.0),
+        _ => (1.0, 1.0, 0.5),
+    }
+}
+
+/// 🚆 Derailment line load (N/m) of a design situation: the registry factor of I and II times the LM71 distributed load α q_vk (EN 1991-2:2003, 6.7.1 (3) and (4), read in print); in I the four axle loads act in addition. `None` for any other situation.
 pub fn derail_line_load_n_m(situation: &str, alpha: f64) -> Option<f64> {
     match situation {
-        "i" => Some(ndp("ndp.en1991.2.derail-i-line-load")),
+        "i" => Some(ndp("ndp.en1991.2.derail-i-factor") * part_2::rail_lm71_udl_n_m(alpha)),
         "ii" => Some(ndp("ndp.en1991.2.derail-ii-factor") * part_2::rail_lm71_udl_n_m(alpha)),
         _ => None,
     }
@@ -26,17 +39,29 @@ pub fn derail_length_m() -> f64 { ndp("ndp.en1991.2.derail-length") }
 /// 🚆 Largest distance (m) of the derailment line load from the track axis: the registry multiple of the track gauge.
 pub fn derail_offset_limit_m() -> f64 { ndp("ndp.en1991.2.derail-offset-factor") * ndp("ndp.en1991.2.derail-gauge") }
 
-/// 🛤️ Governing longitudinal force (N) of an influence length (m): the larger of the traction force and the braking force, each with its cap.
+/// 🛤️ Governing longitudinal force (N) of an influence length (m) for LM71 with α = 1: the larger of the traction force and the braking force, each with its cap.
 pub fn rail_longitudinal_n(span_m: f64) -> f64 {
     let traction = (ndp("ndp.en1991.2.rail-traction-line") * span_m).min(ndp("ndp.en1991.2.rail-traction-cap"));
     let braking = (ndp("ndp.en1991.2.rail-braking-line") * span_m).min(ndp("ndp.en1991.2.rail-braking-cap"));
     traction.max(braking)
 }
 
-/// 🛤️ Nosing force (N) of the classification factor α.
-pub fn rail_nosing_n(alpha: f64) -> f64 { alpha * ndp("ndp.en1991.2.rail-nosing") }
+/// 🛤️ Longitudinal force (N) of a load group: the LM71 force times α, not below the braking force of SW/2 on its two loaded lengths of 25 m, which takes no α and has no cap (EN 1991-2:2003, 6.5.3 (2) and (4), read in print).
+pub fn rail_group_longitudinal_n(group: &str, span_m: f64, alpha: f64) -> f64 {
+    let classified = alpha * rail_longitudinal_n(span_m);
+    if SW2_GROUPS.contains(&group) { classified.max(ndp("ndp.en1991.2.rail-braking-line-sw2") * span_m.min(50.0)) } else { classified }
+}
 
-/// 🚐 Axle load (N) of the footbridge service vehicle.
+/// 🛤️ Distributed vertical load (N/m) of a load group: LM71 times α, not below that of SW/2 in its groups.
+pub fn rail_group_udl_n_m(group: &str, alpha: f64) -> f64 {
+    let classified = part_2::rail_lm71_udl_n_m(alpha);
+    if SW2_GROUPS.contains(&group) { classified.max(part_2::rail_sw2_n_m()) } else { classified }
+}
+
+/// 🛤️ Nosing force (N): α raises it above 1 and never lowers it (EN 1991-2:2003, 6.3.2 (3), read in print).
+pub fn rail_nosing_n(alpha: f64) -> f64 { alpha.max(1.0) * ndp("ndp.en1991.2.rail-nosing") }
+
+/// 🚐 Load (N) of the heavier axle of the footbridge service vehicle; the other one carries half of it (EN 1991-2:2003, 5.6.3 (2), read in print).
 pub fn footbridge_service_axle_n() -> f64 { ndp("ndp.en1991.2.footbridge-service-axle") }
 
 /// 💥 Vent area (m²) of a dust explosion for the reduced explosion pressure p_red: [c1 p_max K_St p_red^e1 + c2 (p_stat − 0.1 bar) p_red^e2] V^e3 with the pressures in bar.

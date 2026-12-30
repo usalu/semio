@@ -1,8 +1,9 @@
 /** 📥️ Shell plumbing, downloads and file requests: the media-export and data-url downloads, the backbone file and folder path requests, the file open and selection requests and the bounded blob reads. */
 import { MetadataRemovalJob } from "../../../../../../../../../🔨️modules/🔲️pixels/🖼️image/🧼️metadata/🟦️.ts";
-import { mediaExportBytes } from "@semio-tech/framework";
+import { MEDIA_EXPORT_BASE64_ENCODING, MediaExportEncodingError, mediaExportBytes } from "@semio-tech/framework";
 import { wireMediaExportEncoding } from "@semio-tech/framework-actor/wire-turn";
 import { segmentedDownloadSinkFactory, type SegmentedDownloadSinkFactory } from "../../../📤️SegmentedDownload/🟦️.ts";
+import { MEDIA_SNIFF_BYTES_V1, mediaContentTypeV1, PICTURE_MEDIA_TYPES_V1 } from "../../🖼️media-clipboard/🧭️route/🟦️.ts";
 
 //#region ShellHelpers
 export const DOWNLOAD_MEDIA_EXPORT_REVOKE_MS = 10_000;
@@ -53,6 +54,53 @@ export function downloadMediaExportBlob(filename: string, blob: Blob): void {
 
 /** 🌊 The default shell sink delivers the verified Blob of its ordered pages. */
 export const shellSegmentedDownloadSinkFactory: SegmentedDownloadSinkFactory = segmentedDownloadSinkFactory(downloadMediaExportBlob);
+
+export const INLINE_BASE64_DOWNLOAD_THRESHOLD = 1024 * 1024;
+const INLINE_BASE64_PAGE_CHARACTERS = 128 * 1024;
+
+type InlineBase64DownloadControl = Readonly<{
+  signal: AbortSignal;
+  assertOwner: () => void;
+  progress: (completed: number, total: number) => void;
+  yieldToHost: () => Promise<void>;
+}>;
+
+/** 📦️ Decodes canonical Base64 in quartet-aligned pages before handing the complete Blob to the browser. */
+export async function downloadInlineBase64V1(filename: string, mimeType: string, data: string, control: InlineBase64DownloadControl): Promise<number> {
+  const assertCurrent = () => {
+    control.assertOwner();
+    control.signal.throwIfAborted();
+  };
+  assertCurrent();
+  if (data.length % 4 !== 0) throw new MediaExportEncodingError("malformed", MEDIA_EXPORT_BASE64_ENCODING, "invalid length");
+  const padding = data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0;
+  const total = data.length / 4 * 3 - padding;
+  const sink = await shellSegmentedDownloadSinkFactory(filename, mimeType);
+  let written = 0;
+  try {
+    assertCurrent();
+    control.progress(0, total);
+    for (let offset = 0; offset < data.length; offset += INLINE_BASE64_PAGE_CHARACTERS) {
+      await control.yieldToHost();
+      assertCurrent();
+      const end = Math.min(offset + INLINE_BASE64_PAGE_CHARACTERS, data.length);
+      const bytes = mediaExportBytes(data.slice(offset, end), MEDIA_EXPORT_BASE64_ENCODING);
+      if (end < data.length && bytes.byteLength !== (end - offset) / 4 * 3) {
+        throw new MediaExportEncodingError("malformed", MEDIA_EXPORT_BASE64_ENCODING, "padding before the final quartet");
+      }
+      await sink.write(bytes);
+      assertCurrent();
+      written += bytes.byteLength;
+      control.progress(written, total);
+    }
+    assertCurrent();
+    await sink.close();
+    return written;
+  } catch (error) {
+    await sink.abort(error);
+    throw error;
+  }
+}
 
 export function downloadDataUrl(filename: string, dataUrl: string): void {
   if (typeof document === "undefined") return;
@@ -147,7 +195,8 @@ export function fileChooserAllowedV1(): boolean {
 
 /** 📂️ Opens a picker without reading the selected files. Cancel always settles with an empty list and
  * every terminal path detaches handlers and the transient input exactly once. */
-export function requestFileSelectionV1(accept: string, multiple = false): Promise<readonly File[]> {
+export function requestFileSelectionV1(accept: string, multiple = false, signal?: AbortSignal): Promise<readonly File[]> {
+  if (signal?.aborted) return Promise.resolve([]);
   const offer = offered;
   if (offer !== null) {
     offered = null;
@@ -165,11 +214,14 @@ export function requestFileSelectionV1(accept: string, multiple = false): Promis
       settled = true;
       input.onchange = null;
       input.oncancel = null;
+      signal?.removeEventListener("abort", cancel);
       input.remove();
       resolve(files);
     };
     input.onchange = () => settle(input.files ? Array.from(input.files) : []);
-    input.oncancel = () => settle([]);
+    const cancel = () => settle([]);
+    input.oncancel = cancel;
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
       input.click();
     } catch {
@@ -226,7 +278,7 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
   maximumBytes: number;
   chunkBytes: number;
   progress: (completed: number, total: number) => void;
-}>): Promise<Uint8Array> {
+}>): Promise<Uint8Array<ArrayBuffer>> {
   if (!Number.isSafeInteger(control.maximumBytes) || control.maximumBytes < 0 || !Number.isSafeInteger(control.chunkBytes) || control.chunkBytes < 1)
     throw new Error("natural-file.read-control-invalid");
   if (!Number.isSafeInteger(blob.size) || blob.size < 0 || blob.size > control.maximumBytes) throw new Error("natural-file.read-limit");
@@ -248,6 +300,7 @@ export async function readBlobBytesBoundedV1(blob: Blob, control: Readonly<{
     }
     control.progress(end, blob.size);
   }
+  if (control.signal.aborted) cancelled();
   return bytes;
 }
 
@@ -271,6 +324,11 @@ export class FileOpenSizeRefusalV1 extends Error {
   }
 }
 
+/** ⌛ An exact encoding extent, or opaque preparation before cleaned bytes are available. */
+export type FilePreparationProgressV1 =
+  | { readonly phase: "preparing" }
+  | { readonly phase: "encoding"; readonly completed: number; readonly total: number };
+
 /** 📂️ Admits every selected file's raw byte extent before reading any of them. */
 export async function readSelectedFilesBoundedV1(
   files: readonly File[],
@@ -279,6 +337,8 @@ export async function readSelectedFilesBoundedV1(
   control: Readonly<{
     signal: AbortSignal;
     progress: (completed: number, total: number) => void;
+    preparation?: (phase: FilePreparationProgressV1) => void;
+    accept?: string;
     reference?: Readonly<{ above: number; keep: (file: File, control: Readonly<{ signal: AbortSignal; progress: (written: number) => void }>) => Promise<string> }>;
   }>,
 ): Promise<readonly { contents: string; name: string }[]> {
@@ -292,11 +352,15 @@ export async function readSelectedFilesBoundedV1(
     total += file.size;
   }
 
+  const accept = control.accept?.split(",").map(entry => entry.trim().toLowerCase()) ?? [];
+  const pictureTypes = [...PICTURE_MEDIA_TYPES_V1, "image/bmp", "image/tiff"].filter(type => accept.includes(type) || accept.includes("image/*"));
   const opened: { contents: string; name: string }[] = [];
   let completed = 0;
   for (const file of files) {
+    control.signal.throwIfAborted();
     if (control.reference !== undefined && file.size > control.reference.above) {
-      const contents = await control.reference.keep(file, { signal: control.signal, progress: (written) => control.progress(completed + written, total) });
+      const contents = await control.reference.keep(file, { signal: control.signal, progress: (written) => { control.signal.throwIfAborted(); control.progress(completed + written, total); } });
+      control.signal.throwIfAborted();
       opened.push({ contents, name: file.name });
       completed += file.size;
       continue;
@@ -308,7 +372,10 @@ export async function readSelectedFilesBoundedV1(
       progress: (read) => control.progress(completed + read, total),
     });
     control.signal.throwIfAborted();
-    const contents = readAs === "dataUrl" ? await boundedFileDataUrl(bytes, file.type, control.signal) : new TextDecoder().decode(bytes);
+    const contents = readAs === "dataUrl"
+      ? await boundedFileDataUrl(bytes, file.type, pictureTypes, control.signal, control.preparation)
+      : new TextDecoder().decode(bytes);
+    control.signal.throwIfAborted();
     opened.push({ contents, name: file.name });
     completed += bytes.length;
   }
@@ -318,25 +385,45 @@ export async function readSelectedFilesBoundedV1(
 /** 🏷️ A `type/subtype` media type without parameters; anything else is labelled as unspecified bytes. */
 const MEDIA_TYPE_PATTERN = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/i;
 
-/** 🧵️ Encodes in 24 KiB quanta and hands the thread back every 1.5 MiB, so a large file neither freezes the page nor outlives its cancel. */
-async function boundedFileDataUrl(bytes: Uint8Array, type: string, signal: AbortSignal): Promise<string> {
+/** 🧵️ Encodes bytes directly where available and yields between 1.5 MiB ranges to service cancellation and paint progress. */
+async function boundedFileDataUrl(
+  bytes: Uint8Array,
+  type: string,
+  pictureTypes: readonly string[],
+  signal: AbortSignal,
+  preparation?: (phase: FilePreparationProgressV1) => void,
+): Promise<string> {
+  preparation?.({ phase: "preparing" });
   signal.throwIfAborted();
-  const quantum = 24 * 1024;
+  const yieldBytes = 1_536 * 1024;
+  const encodeBytes = (Uint8Array.prototype as Uint8Array & { toBase64?: () => string }).toBase64;
+  const quantum = encodeBytes === undefined ? 24 * 1024 : yieldBytes;
   const job = new MetadataRemovalJob(bytes);
-  while (!job.advance(64 * quantum)) {
+  while (!job.advance(yieldBytes)) {
     await new Promise<void>((resolve) => setTimeout(resolve, 0));
     signal.throwIfAborted();
   }
   const clean = job.result();
+  const reportEncoding = (completed: number) => preparation?.({ phase: "encoding", completed, total: clean.byteLength });
+  reportEncoding(0);
+  signal.throwIfAborted();
   const chunk = new Uint8Array(Math.min(quantum, clean.byteLength));
-  let data = `data:${MEDIA_TYPE_PATTERN.test(type) ? type : "application/octet-stream"};base64,`;
+  const tiff = bytes.length >= 4 && ((bytes[0] === 0x49 && bytes[1] === 0x49 && bytes[2] === 0x2a && bytes[3] === 0) || (bytes[0] === 0x4d && bytes[1] === 0x4d && bytes[2] === 0 && bytes[3] === 0x2a));
+  const bmp = bytes.length >= 2 && bytes[0] === 0x42 && bytes[1] === 0x4d;
+  const detected = pictureTypes.length ? (tiff ? "image/tiff" : bmp ? "image/bmp" : mediaContentTypeV1(bytes.subarray(0, MEDIA_SNIFF_BYTES_V1))) : undefined;
+  const declared = MEDIA_TYPE_PATTERN.test(type) ? type : "application/octet-stream";
+  const mediaType = detected && pictureTypes.includes(detected) ? detected : declared;
+  let data = `data:${mediaType};base64,`;
   for (let at = 0; at < clean.byteLength; at += quantum) {
-    if (at > 0 && at % (64 * quantum) === 0) {
+    if (at > 0 && at % yieldBytes === 0) {
+      reportEncoding(at);
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
       signal.throwIfAborted();
     }
-    data += btoa(String.fromCharCode(...chunk.subarray(0, clean.read(at, chunk))));
+    const view = chunk.subarray(0, clean.read(at, chunk));
+    data += encodeBytes?.call(view) ?? btoa(String.fromCharCode(...view));
   }
+  if (clean.byteLength > 0) reportEncoding(clean.byteLength);
   return data;
 }
 //#endregion ShellHelpers

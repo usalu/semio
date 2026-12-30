@@ -68,7 +68,12 @@ impl RetainedResponse{
   }else if self.request.is_some()&&!self.finished{return Ok(None)}
   if !self.finished{
    if self.instance.is_none_or(|instance|completion_key(runtime,instance,self.original)!=self.key)||cx.is_cancelled(){self.finished=true;return Ok(None)}
-   if self.request_result.is_some(){if !metadata(cx)?{return Ok(None)}REGISTRY.with(|registry|if self.original{registry.resolve_document_original(self.request.unwrap(),&mut self.request_result)}else{registry.resolve_original(self.request.unwrap(),&mut self.request_result)});self.finished=true;return Ok(None)}
+   if self.request_result.is_some(){
+    if !metadata(cx)?{return Ok(None)}
+    let result=REGISTRY.with(|registry|if self.original{registry.resolve_document_original(self.request.unwrap(),&mut self.request_result)}else{registry.resolve_original(self.request.unwrap(),&mut self.request_result)});
+    self.finished=!matches!(result,Err(requests::ReplyDeliveryRefusal::Busy));
+    return Ok(None)
+   }
    if self.metadata.is_none(){semio_plugin_runtime_ops::ops_typed_operations::OriginalResponseActionSource::admit(self.instance.unwrap(),cx,&mut self.birth.admission,&mut self.metadata)?;return Ok(None)}
    let(action,args,fault)=self.fields.as_mut().unwrap();
    match semio_plugin_runtime_ops::ops_typed_operations::plugin_dispatch_response_action(runtime,self.instance.unwrap(),action.as_deref().unwrap(),args,fault,self.metadata.as_mut().unwrap(),identity,cx).await{
@@ -89,7 +94,7 @@ impl Drop for RetainedResponse{fn drop(&mut self){assert!(std::thread::panicking
 thread_local!{static RESPONSES:RefCell<semio_framework_async::LazySlots<RetainedResponse,{requests::REQUEST_SLOTS}>>=const{RefCell::new(semio_framework_async::LazySlots::new())};static RESPONSE_CURSOR:Cell<usize>=const{Cell::new(0)};}
 #[doc(hidden)]
 pub fn retain_completed<PA:semio_plugin_reactor_app::PluginApp>(runtime:&semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>,donor:&mut Option<Event>,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
- let (req,original)=match donor.as_ref(){Some(Event::Completed{req,..})=>(*req,false),Some(Event::DocumentOriginalCompleted{req,..})=>(*req,true),_=>return Ok(false)};
+ let (req,original)=match donor.as_ref(){Some(Event::Completed{req,..})=>(*req,REGISTRY.with(|registry|registry.current_range_pending_instance(*req).is_some())),Some(Event::DocumentOriginalCompleted{req,..})=>(*req,true),_=>return Ok(false)};
  let instance=REGISTRY.with(|registry|if original{registry.original_pending_instance(req)}else{registry.continuation_instance(req).or_else(||registry.pending_instance(req))});
  let key=instance.and_then(|instance|completion_key(runtime,instance,original));
  RESPONSES.with(|slots|{

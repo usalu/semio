@@ -1,0 +1,148 @@
+{
+  "title": "Staffage phone startup dependency audit",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Trace cold phone overview initial dependencies and bundle costs",
+  "summary": "Traced air defaults through flowLoopS and transport to structural and evaluation modules, and identified camera key leaf.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:26:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace cold phone overview initial dependencies and bundle costs"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:27:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Measured entry gzip and traced candidate desktop frieze and browse route imports on phone startup; documented attribution limits.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:28:30",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace retained mobile shell catalog and package dependencies"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:29:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Traced synchronous catalog validation dependencies and identified lazy validation boundary; documented source sizes and lack of bundle attribution.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:41:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace retained entry modules after route and validation splits"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:43:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Traced post-split Rollup entry through routing air codec, flow pipeline, environment validation and viewpoint dependencies.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:47:00",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace shared UI icon and localization startup dependencies"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:48:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Captured shared UI Rollup attribution and traced icon, shortcode, i18n and shared-border dependencies with scoped cut candidates.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:49:42",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace retained validator and evaluation after routing cuts"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:51:47",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Traced remaining validator and model graph to shared broad root barrel and release module-side-effect policy; documented verification needed.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 03:58:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Trace air defaults and camera named dependencies in pure bundle"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:58:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Traced air defaults through flowLoopS and transport to structural and evaluation modules, and identified camera key leaf.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-PHONE-STARTUP-DEPENDENCY-AUDIT/audit.md"
+        }
+      ]
+    }
+  ]
+}

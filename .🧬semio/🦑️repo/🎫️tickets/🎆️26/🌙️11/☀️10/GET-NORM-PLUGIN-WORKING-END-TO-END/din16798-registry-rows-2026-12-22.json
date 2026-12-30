@@ -1,0 +1,3316 @@
+{
+  "buildPause": [
+    {
+      "id": "ndp.en16798-1.unoccupied.nonresidential-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.3.1.5",
+      "symbol": "unoccupied non-residential room air flow rate per floor area",
+      "recommended": 0.15,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.3.1.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.3.1.5",
+      "asWritten": "Non-residential room outside occupancy: total outdoor air flow rate of at least 0.15 l/s per m2 floor area.",
+      "evidence": "din16798 2026-12-22: UNVERIFIED. Found in the code without a source; no readable text of EN 16798-1 confirms the value. Needs a human double-key against the printed Annex B."
+    },
+    {
+      "id": "ndp.en16798-1.unoccupied.purge-window",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.3.1.5",
+      "symbol": "period before occupancy in which one zone air volume is supplied",
+      "recommended": 2.0,
+      "naDe": null,
+      "unit": "h",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.3.1.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.3.1.5",
+      "asWritten": "Non-residential zone before occupancy: one zone air volume of outdoor air within the two hours before occupancy.",
+      "evidence": "din16798 2026-12-22: UNVERIFIED. Found in the code without a source; no readable text of EN 16798-1 confirms the value. Needs a human double-key against the printed Annex B."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-0-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 0",
+      "recommended": 300.0,
+      "naDe": 300.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 0: at most 300 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-1-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 1",
+      "recommended": 500.0,
+      "naDe": 500.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 1: at most 500 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-2-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 2",
+      "recommended": 750.0,
+      "naDe": 750.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 2: at most 750 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-3-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 3",
+      "recommended": 1250.0,
+      "naDe": 1250.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 3: at most 1250 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-4-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 4",
+      "recommended": 2000.0,
+      "naDe": 2000.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 4: at most 2000 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-5-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 5",
+      "recommended": 3000.0,
+      "naDe": 3000.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 5: at most 3000 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-3.sfp.class-6-max",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "§9.5",
+      "symbol": "upper limit of specific fan power class SFP 6",
+      "recommended": 4500.0,
+      "naDe": 4500.0,
+      "unit": "W/(m3/s)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "table of the SFP classes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 §9.5",
+      "asWritten": "SFP 6: at most 4500 W/(m3/s).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Found in the code (SFP_CLASS_BOUNDS_W_M3_S) without a source; a web search found no readable class table. EN 16798-3:2017 was superseded in 2025. Needs a human double-key against the printed table."
+    },
+    {
+      "id": "ndp.en16798-1.pmv.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "|PMV| I",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "-",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category I: −0.2 < PMV < +0.2 (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.ppd.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "PPD I",
+      "recommended": 6.0,
+      "naDe": 6.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category I: PPD < 6 % (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.pmv.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "|PMV| II",
+      "recommended": 0.5,
+      "naDe": 0.5,
+      "unit": "-",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category II: −0.5 < PMV < +0.5 (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.ppd.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "PPD II",
+      "recommended": 10.0,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category II: PPD < 10 % (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.pmv.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "|PMV| III",
+      "recommended": 0.7,
+      "naDe": 0.7,
+      "unit": "-",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category III: −0.7 < PMV < +0.7 (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.ppd.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "PPD III",
+      "recommended": 15.0,
+      "naDe": 15.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category III: PPD < 15 % (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.pmv.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "|PMV| IV",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "-",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category IV: −1.0 < PMV < +1.0 (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.ppd.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "PPD IV",
+      "recommended": 25.0,
+      "naDe": 25.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.2",
+      "asWritten": "Category IV: PPD < 25 % (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.2, page 5 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    }
+  ],
+  "withPatch02": [
+    {
+      "id": "ndp.en16798-1.co2-emission.bedroom",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Annex B",
+      "symbol": "CO2 emission rate per person in a bedroom, Method 2",
+      "recommended": 13.6,
+      "naDe": null,
+      "unit": "l/(h person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Annex B, table B.12 and its notes"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Annex B",
+      "asWritten": "Design airflow of a bedroom by Method 2 (limit concentration of CO2): 13.6 l/h CO2 emission per person.",
+      "evidence": "din16798 2026-12-22: UNVERIFIED. Cited only in an older ticket note; no readable text of EN 16798-1 confirms the value. The rates of table B.11 with the limits of table B.12 give 13.7 to 13.9 l/h, a plausibility check and no source. Needs a human double-key against the printed Annex B."
+    }
+  ],
+  "decision1": [
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-ii.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min dwelling II",
+      "recommended": 20.0,
+      "naDe": 20.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category II, heating: at least 20 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-ii.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max dwelling II",
+      "recommended": 26.0,
+      "naDe": 26.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category II, cooling: at most 26 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.fan-correction.speed-0-6",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.5",
+      "symbol": "Δθ_o at 0.6 m/s",
+      "recommended": null,
+      "naDe": 1.2,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.5"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.5",
+      "asWritten": "Personal fan, 0.6 m/s mean speed: 1.2 K (NA.4.1.4).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.5, page 10 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.fan-correction.speed-0-9",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.5",
+      "symbol": "Δθ_o at 0.9 m/s",
+      "recommended": null,
+      "naDe": 1.8,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.5"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.5",
+      "asWritten": "Personal fan, 0.9 m/s mean speed: 1.8 K (NA.4.1.4).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.5, page 10 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.fan-correction.speed-1-2",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.5",
+      "symbol": "Δθ_o at 1.2 m/s",
+      "recommended": null,
+      "naDe": 2.2,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.5"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.5",
+      "asWritten": "Personal fan, 1.2 m/s mean speed: 2.2 K (NA.4.1.4).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.5, page 10 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.person.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.6",
+      "symbol": "q_p II",
+      "recommended": 7.0,
+      "naDe": 7.0,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.6"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.6",
+      "asWritten": "Category II: 7 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.6, page 11 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-ii.low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B II low",
+      "recommended": 0.7,
+      "naDe": 0.7,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category II, low-polluting building: 0.7 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-ii.non-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B II non-low",
+      "recommended": 1.4,
+      "naDe": 1.4,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category II, non-low-polluting building: 1.4 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-ii.person-with-area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling II",
+      "recommended": 2.5,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category II: 2.5 l/s per person, with 0.15 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Quoted by a European Commission/JRC guide, not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-ii.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_a dwelling II",
+      "recommended": 0.15,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category II: 0.15 l/(s·m²), with 2.5 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Quoted by a European Commission/JRC guide, not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-ii.person-only",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling II, persons only",
+      "recommended": 7.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category II: or 7 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Quoted by a European Commission/JRC guide, not read in the standard."
+    }
+  ],
+  "remaining": [
+    {
+      "id": "ndp.en16798-1.adaptive.category-i.lower",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o lower I",
+      "recommended": 3.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category I: at least θ_c − 3 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.category-i.upper",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o upper I",
+      "recommended": 2.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category I: at most θ_c + 2 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.category-ii.lower",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o lower II",
+      "recommended": 4.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category II: at least θ_c − 4 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.category-ii.upper",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o upper II",
+      "recommended": 3.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category II: at most θ_c + 3 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.category-iii.lower",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o lower III",
+      "recommended": 5.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category III: at least θ_c − 5 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.category-iii.upper",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "Δθ_o upper III",
+      "recommended": 4.0,
+      "naDe": null,
+      "unit": "K",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "Category III: at most θ_c + 4 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.intercept",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "θ_c intercept",
+      "recommended": 18.8,
+      "naDe": null,
+      "unit": "°C",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "θ_c = 0.33 θ_rm + 18.8.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.running-mean-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "θ_rm,max",
+      "recommended": 30.0,
+      "naDe": null,
+      "unit": "°C",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "The adaptive ranges hold below a running mean of 30 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.running-mean-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "θ_rm,min",
+      "recommended": 10.0,
+      "naDe": null,
+      "unit": "°C",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "The adaptive ranges hold above a running mean of 10 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.adaptive.slope",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.2.2",
+      "symbol": "θ_c slope",
+      "recommended": 0.33,
+      "naDe": null,
+      "unit": "-",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "B.2.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 B.2.2",
+      "asWritten": "θ_c = 0.33 θ_rm + 18.8.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.9, NA.9",
+      "symbol": "ΔCO₂ I",
+      "recommended": 550.0,
+      "naDe": 350.0,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.9, NA.9"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.9, NA.9",
+      "asWritten": "Category I, CO₂ above outdoor air: 550 ppm (EN), 350 ppm (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.co2.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.9, NA.9",
+      "symbol": "ΔCO₂ II",
+      "recommended": 800.0,
+      "naDe": 550.0,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.9, NA.9"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.9, NA.9",
+      "asWritten": "Category II, CO₂ above outdoor air: 800 ppm (EN), 550 ppm (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.co2.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.9, NA.9",
+      "symbol": "ΔCO₂ III",
+      "recommended": 1350.0,
+      "naDe": 900.0,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.9, NA.9"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.9, NA.9",
+      "asWritten": "Category III, CO₂ above outdoor air: 1350 ppm (EN), 900 ppm (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.co2.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.9, NA.9",
+      "symbol": "ΔCO₂ IV",
+      "recommended": 1350.0,
+      "naDe": 1350.0,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.9, NA.9"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.9, NA.9",
+      "asWritten": "Category IV, CO₂ above outdoor air: 1350 ppm (EN), 1350 ppm (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.bedroom.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ bedroom I",
+      "recommended": 380.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling bedroom room, category I: CO₂ 380 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.bedroom.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ bedroom II",
+      "recommended": 550.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling bedroom room, category II: CO₂ 550 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.bedroom.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ bedroom III",
+      "recommended": 950.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling bedroom room, category III: CO₂ 950 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.bedroom.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ bedroom IV",
+      "recommended": 950.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling bedroom room, category IV: CO₂ 950 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.living.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ living I",
+      "recommended": 550.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling living room, category I: CO₂ 550 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.living.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ living II",
+      "recommended": 800.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling living room, category II: CO₂ 800 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.living.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ living III",
+      "recommended": 1350.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling living room, category III: CO₂ 1350 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.co2.dwelling.living.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.12",
+      "symbol": "ΔCO₂ living IV",
+      "recommended": 1350.0,
+      "naDe": null,
+      "unit": "ppm",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.12"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.12",
+      "asWritten": "Dwelling living room, category IV: CO₂ 1350 ppm above outdoor air.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.draught.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.3",
+      "symbol": "DR I",
+      "recommended": 10.0,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Category I, draught rate: 10 % (EN), 10 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.draught.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.3",
+      "symbol": "DR II",
+      "recommended": 20.0,
+      "naDe": 15.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Category II, draught rate: 20 % (EN), 15 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.draught.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.3",
+      "symbol": "DR III",
+      "recommended": 30.0,
+      "naDe": 30.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Category III, draught rate: 30 % (EN), 30 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.band",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.2",
+      "symbol": "Δθ_Ra",
+      "recommended": null,
+      "naDe": 2.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.2",
+      "asWritten": "Permitted range of ±2 K around the comfort temperature.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.2, page 9 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.base",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.2",
+      "symbol": "θ_Ra,C base",
+      "recommended": null,
+      "naDe": 18.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.2",
+      "asWritten": "θ_Ra,C = 18 °C + 0.25 θ_AL.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.2, page 9 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.departure-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.3",
+      "symbol": "Δθ_Ra,max",
+      "recommended": null,
+      "naDe": 2.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.3",
+      "asWritten": "The range may be left by at most 2 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.3, page 10 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.exceedance-share",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.3",
+      "symbol": "share of use time",
+      "recommended": null,
+      "naDe": 1.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.3",
+      "asWritten": "The range may be left during at most 1 % of the use time.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.3, page 10 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.outdoor-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.2",
+      "symbol": "θ_AL,max",
+      "recommended": null,
+      "naDe": 32.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.2",
+      "asWritten": "Above 32 °C outdoors the comfort temperature stays 26 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.2, page 9 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.outdoor-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.2",
+      "symbol": "θ_AL,min",
+      "recommended": null,
+      "naDe": 16.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.2",
+      "asWritten": "Below 16 °C outdoors the comfort temperature stays 22 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.2, page 9 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.hourly.slope",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "NA.4.1.2",
+      "symbol": "θ_Ra,C slope",
+      "recommended": null,
+      "naDe": 0.25,
+      "unit": "-",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.4.1.2"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.4.1.2",
+      "asWritten": "θ_Ra,C = 18 °C + 0.25 θ_AL.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.4.1.2, page 9 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-i.dehumidify-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH dehumidification I",
+      "recommended": 50.0,
+      "naDe": 50.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category I, design relative humidity for dehumidification: 50 % (EN), 50 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-i.humidify-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH humidification I",
+      "recommended": 30.0,
+      "naDe": 40.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category I, design relative humidity for humidification: 30 % (EN), 40 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-ii.dehumidify-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH dehumidification II",
+      "recommended": 60.0,
+      "naDe": 60.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category II, design relative humidity for dehumidification: 60 % (EN), 60 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-ii.humidify-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH humidification II",
+      "recommended": 25.0,
+      "naDe": 30.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category II, design relative humidity for humidification: 25 % (EN), 30 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-iii.dehumidify-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH dehumidification III",
+      "recommended": 70.0,
+      "naDe": 70.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category III, design relative humidity for dehumidification: 70 % (EN), 70 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.humidity.category-iii.humidify-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.16, NA.10",
+      "symbol": "RH humidification III",
+      "recommended": 20.0,
+      "naDe": 20.0,
+      "unit": "%",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.16, NA.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.16, NA.10",
+      "asWritten": "Category III, design relative humidity for humidification: 20 % (EN), 20 % (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text. German value: UNVERIFIED. Quoted by a school planning document (schulbauopensource.de, Kassel), not read in the standard."
+    },
+    {
+      "id": "ndp.en16798-1.illuminance.task-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.18",
+      "symbol": "E_m",
+      "recommended": 500.0,
+      "naDe": 500.0,
+      "unit": "lx",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.18"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.18",
+      "asWritten": "Offices, meeting rooms and classrooms: maintained task illuminance of at least 500 lx. The German annex NA.7 refers to DIN EN 12464-1.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.floor-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD floor I",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, PD floor: 10 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.floor-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,max I",
+      "recommended": null,
+      "naDe": 29.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, θ_floor,max: 29 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.floor-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,min I",
+      "recommended": null,
+      "naDe": 19.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, θ_floor,min: 19 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.radiant-cool-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool ceiling I",
+      "recommended": null,
+      "naDe": 14.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, Δθ_pr cool ceiling: 14 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.radiant-cool-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool wall I",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, Δθ_pr cool wall: 10 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.radiant-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD radiant I",
+      "recommended": null,
+      "naDe": 5.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, PD radiant: 5 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.radiant-warm-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm ceiling I",
+      "recommended": null,
+      "naDe": 5.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, Δθ_pr warm ceiling: 5 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.radiant-warm-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm wall I",
+      "recommended": null,
+      "naDe": 23.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, Δθ_pr warm wall: 23 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.summer-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v summer I",
+      "recommended": null,
+      "naDe": 0.15,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, v summer: 0.15 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.vertical-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD vertical I",
+      "recommended": null,
+      "naDe": 3.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, PD vertical: 3 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.vertical-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_a vertical I",
+      "recommended": null,
+      "naDe": 2.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, Δθ_a vertical: 2 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-i.winter-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v winter I",
+      "recommended": null,
+      "naDe": 0.1,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category I, v winter: 0.1 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.floor-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD floor II",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, PD floor: 10 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.floor-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,max II",
+      "recommended": null,
+      "naDe": 29.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, θ_floor,max: 29 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.floor-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,min II",
+      "recommended": null,
+      "naDe": 19.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, θ_floor,min: 19 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.radiant-cool-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool ceiling II",
+      "recommended": null,
+      "naDe": 14.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, Δθ_pr cool ceiling: 14 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.radiant-cool-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool wall II",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, Δθ_pr cool wall: 10 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.radiant-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD radiant II",
+      "recommended": null,
+      "naDe": 5.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, PD radiant: 5 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.radiant-warm-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm ceiling II",
+      "recommended": null,
+      "naDe": 5.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, Δθ_pr warm ceiling: 5 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.radiant-warm-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm wall II",
+      "recommended": null,
+      "naDe": 23.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, Δθ_pr warm wall: 23 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.summer-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v summer II",
+      "recommended": null,
+      "naDe": 0.2,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, v summer: 0.2 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.vertical-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD vertical II",
+      "recommended": null,
+      "naDe": 5.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, PD vertical: 5 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.vertical-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_a vertical II",
+      "recommended": null,
+      "naDe": 3.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, Δθ_a vertical: 3 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-ii.winter-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v winter II",
+      "recommended": null,
+      "naDe": 0.13,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category II, v winter: 0.13 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.floor-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD floor III",
+      "recommended": null,
+      "naDe": 15.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, PD floor: 15 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.floor-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,max III",
+      "recommended": null,
+      "naDe": 31.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, θ_floor,max: 31 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.floor-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "θ_floor,min III",
+      "recommended": null,
+      "naDe": 17.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, θ_floor,min: 17 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.radiant-cool-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool ceiling III",
+      "recommended": null,
+      "naDe": 18.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, Δθ_pr cool ceiling: 18 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.radiant-cool-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr cool wall III",
+      "recommended": null,
+      "naDe": 13.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, Δθ_pr cool wall: 13 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.radiant-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD radiant III",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, PD radiant: 10 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.radiant-warm-ceiling-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm ceiling III",
+      "recommended": null,
+      "naDe": 7.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, Δθ_pr warm ceiling: 7 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.radiant-warm-wall-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_pr warm wall III",
+      "recommended": null,
+      "naDe": 35.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, Δθ_pr warm wall: 35 K (strictly below).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.summer-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v summer III",
+      "recommended": null,
+      "naDe": 0.34,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, v summer: 0.34 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.vertical-discomfort",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "PD vertical III",
+      "recommended": null,
+      "naDe": 10.0,
+      "unit": "%",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, PD vertical: 10 %.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.vertical-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "Δθ_a vertical III",
+      "recommended": null,
+      "naDe": 4.0,
+      "unit": "K",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, Δθ_a vertical: 4 K.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.local.category-iii.winter-speed-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table NA.4",
+      "symbol": "v winter III",
+      "recommended": null,
+      "naDe": 0.21,
+      "unit": "m/s",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.4"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.4",
+      "asWritten": "Local thermal comfort, category III, v winter: 0.21 m/s.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.4, page 7 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.noise.classroom.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT classroom I",
+      "recommended": 30.0,
+      "naDe": 30.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, classroom, category I: at most 30 dB(A) (EN), 30 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.classroom.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT classroom II",
+      "recommended": 34.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, classroom, category II: at most 34 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.classroom.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT classroom III",
+      "recommended": 38.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, classroom, category III: at most 38 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.corridor.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT corridor I",
+      "recommended": 35.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, corridor, category I: at most 35 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.corridor.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT corridor II",
+      "recommended": 40.0,
+      "naDe": 40.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, corridor, category II: at most 40 dB(A) (EN), 40 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.corridor.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT corridor III",
+      "recommended": 45.0,
+      "naDe": 45.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, corridor, category III: at most 45 dB(A) (EN), 45 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.dwelling.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT dwelling I",
+      "recommended": 30.0,
+      "naDe": 30.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, dwelling, category I: at most 30 dB(A) (EN), 30 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.dwelling.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT dwelling II",
+      "recommended": 35.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, dwelling, category II: at most 35 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.dwelling.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT dwelling III",
+      "recommended": 40.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, dwelling, category III: at most 40 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.kitchen.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT kitchen I",
+      "recommended": 45.0,
+      "naDe": 50.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, kitchen, category I: at most 45 dB(A) (EN), 50 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.kitchen.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT kitchen II",
+      "recommended": 50.0,
+      "naDe": 55.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, kitchen, category II: at most 50 dB(A) (EN), 55 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.kitchen.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT kitchen III",
+      "recommended": 55.0,
+      "naDe": 60.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, kitchen, category III: at most 55 dB(A) (EN), 60 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.meeting.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT meeting I",
+      "recommended": 30.0,
+      "naDe": 30.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, meeting, category I: at most 30 dB(A) (EN), 30 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.meeting.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT meeting II",
+      "recommended": 35.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, meeting, category II: at most 35 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.meeting.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT meeting III",
+      "recommended": 40.0,
+      "naDe": 40.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, meeting, category III: at most 40 dB(A) (EN), 40 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.office.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT office I",
+      "recommended": 30.0,
+      "naDe": 30.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, office, category I: at most 30 dB(A) (EN), 30 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.office.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT office II",
+      "recommended": 35.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, office, category II: at most 35 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.office.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT office III",
+      "recommended": 40.0,
+      "naDe": 35.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, office, category III: at most 40 dB(A) (EN), 35 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.retail.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT retail I",
+      "recommended": 35.0,
+      "naDe": 40.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, retail, category I: at most 35 dB(A) (EN), 40 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.retail.category-ii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT retail II",
+      "recommended": 40.0,
+      "naDe": 45.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, retail, category II: at most 40 dB(A) (EN), 45 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.noise.retail.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.20, NA.11",
+      "symbol": "L_Aeq,nT retail III",
+      "recommended": 45.0,
+      "naDe": 50.0,
+      "unit": "dB(A)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.20, NA.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.20, NA.11",
+      "asWritten": "Building-services noise, retail, category III: at most 45 dB(A) (EN), 50 dB(A) (German annex).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-i.low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B I low",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category I, low-polluting building: 1 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-i.non-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B I non-low",
+      "recommended": 2.0,
+      "naDe": 2.0,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category I, non-low-polluting building: 2 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-i.very-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B I very-low",
+      "recommended": 0.5,
+      "naDe": 0.5,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category I, very-low-polluting building: 0.5 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-ii.very-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B II very-low",
+      "recommended": 0.35,
+      "naDe": 0.35,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category II, very-low-polluting building: 0.35 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iii.low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B III low",
+      "recommended": 0.4,
+      "naDe": 0.4,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category III, low-polluting building: 0.4 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iii.non-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B III non-low",
+      "recommended": 0.8,
+      "naDe": 0.8,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category III, non-low-polluting building: 0.8 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iii.very-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B III very-low",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category III, very-low-polluting building: 0.2 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iv.low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B IV low",
+      "recommended": 0.3,
+      "naDe": 0.3,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category IV, low-polluting building: 0.3 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iv.non-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B IV non-low",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category IV, non-low-polluting building: 0.6 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.area.category-iv.very-low",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Tables B.7, NA.7",
+      "symbol": "q_B IV very-low",
+      "recommended": 0.15,
+      "naDe": 0.15,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Tables B.7, NA.7"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Tables B.7, NA.7",
+      "asWritten": "Category IV, very-low-polluting building: 0.15 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-i.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_a dwelling I",
+      "recommended": 0.25,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category I: 0.25 l/(s·m²), with 3.5 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-i.person-only",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling I, persons only",
+      "recommended": 10.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category I: or 10 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-i.person-with-area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling I",
+      "recommended": 3.5,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category I: 3.5 l/s per person, with 0.25 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-iii.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_a dwelling III",
+      "recommended": 0.1,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category III: 0.1 l/(s·m²), with 1.5 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-iii.person-only",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling III, persons only",
+      "recommended": 4.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category III: or 4 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.dwelling.category-iii.person-with-area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.11",
+      "symbol": "q_p dwelling III",
+      "recommended": 1.5,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.11"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.11",
+      "asWritten": "Dwelling design airflow, category III: 1.5 l/s per person, with 0.1 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.hygienic-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "B.3.1.1",
+      "symbol": "q_p,min",
+      "recommended": 4.0,
+      "naDe": 4.0,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "NA.5.1.1"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 NA.5.1.1",
+      "asWritten": "Total outdoor airflow during occupancy never below 4 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, NA.5.1.1, page 11 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-i.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office I per area",
+      "recommended": 2.0,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category I: 2 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-i.person",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office I per person",
+      "recommended": 20.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category I: 20 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-ii.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office II per area",
+      "recommended": 1.4,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category II: 1.4 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-ii.person",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office II per person",
+      "recommended": 14.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category II: 14 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-iii.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office III per area",
+      "recommended": 0.8,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category III: 0.8 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-iii.person",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office III per person",
+      "recommended": 8.0,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category III: 8 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-iv.area",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office IV per area",
+      "recommended": 0.55,
+      "naDe": null,
+      "unit": "l/(s m2)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category IV: 0.55 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.office.category-iv.person",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.10",
+      "symbol": "q office IV per person",
+      "recommended": 5.5,
+      "naDe": null,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "EN 16798-1",
+        "edition": "to be recorded at verification",
+        "locator": "Table B.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-1 Table B.10",
+      "asWritten": "Predefined office rate, category IV: 5.5 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.person.category-i",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.6",
+      "symbol": "q_p I",
+      "recommended": 10.0,
+      "naDe": 10.0,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.6"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.6",
+      "asWritten": "Category I: 10 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.6, page 11 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.person.category-iii",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.6",
+      "symbol": "q_p III",
+      "recommended": 4.0,
+      "naDe": 4.0,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.6"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.6",
+      "asWritten": "Category III: 4 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.6, page 11 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.outdoor-air.person.category-iv",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.6",
+      "symbol": "q_p IV",
+      "recommended": 2.5,
+      "naDe": 2.5,
+      "unit": "l/(s person)",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.6"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.6",
+      "asWritten": "Category IV: 2.5 l/s per person.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.6, page 11 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-i.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max dwelling I",
+      "recommended": 25.5,
+      "naDe": 25.5,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category I, cooling: at most 25.5 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-i.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min dwelling I",
+      "recommended": 21.0,
+      "naDe": 21.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category I, heating: at least 21 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-iii.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max dwelling III",
+      "recommended": 27.0,
+      "naDe": 27.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category III, cooling: at most 27 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-iii.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min dwelling III",
+      "recommended": 18.0,
+      "naDe": 18.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category III, heating: at least 18 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-iv.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max dwelling IV",
+      "recommended": 28.0,
+      "naDe": 28.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category IV, cooling: at most 28 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.dwelling.category-iv.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min dwelling IV",
+      "recommended": 16.0,
+      "naDe": 16.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Dwelling, living rooms and bedrooms, category IV, heating: at least 16 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-i.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max office I",
+      "recommended": 25.5,
+      "naDe": 25.5,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category I, cooling: at most 25.5 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-i.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min office I",
+      "recommended": 21.0,
+      "naDe": 21.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category I, heating: at least 21 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-ii.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max office II",
+      "recommended": 26.0,
+      "naDe": 26.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category II, cooling: at most 26 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-ii.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min office II",
+      "recommended": 20.0,
+      "naDe": 20.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category II, heating: at least 20 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-iii.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max office III",
+      "recommended": 27.0,
+      "naDe": 27.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category III, cooling: at most 27 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-iii.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min office III",
+      "recommended": 19.0,
+      "naDe": 19.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category III, heating: at least 19 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-iv.summer-max",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,max office IV",
+      "recommended": 28.0,
+      "naDe": 28.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category IV, cooling: at most 28 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-1.top.office.category-iv.winter-min",
+      "code": "EN 16798-1",
+      "part": "",
+      "clause": "Table B.2",
+      "symbol": "θ_o,min office IV",
+      "recommended": 18.0,
+      "naDe": 18.0,
+      "unit": "°C",
+      "source": {
+        "document": "DIN EN 16798-1",
+        "edition": "2022-03",
+        "locator": "Table NA.3"
+      },
+      "status": "unverified",
+      "specRef": "DIN EN 16798-1 Table NA.3",
+      "asWritten": "Offices, conference rooms, classrooms, category IV, heating: at least 18 °C.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. German annex value read in an excerpt of DIN EN 16798-1:2022-03, Table NA.3, page 6 of the excerpt, republished by the reseller normsplash.com, not by DIN or DIN Media, so secondary literature. Needs a reading of the text DIN Media sells."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-1",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 1",
+      "recommended": 0.00033,
+      "naDe": 0.00033,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 1: f_max = 0.00033 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-2",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 2",
+      "recommended": 0.001,
+      "naDe": 0.001,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 2: f_max = 0.001 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-3",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 3",
+      "recommended": 0.003,
+      "naDe": 0.003,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 3: f_max = 0.003 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-4",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 4",
+      "recommended": 0.009,
+      "naDe": 0.009,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 4: f_max = 0.009 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-5",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 5",
+      "recommended": 0.027,
+      "naDe": 0.027,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 5: f_max = 0.027 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.atc-6",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "c_leak ATC 6",
+      "recommended": 0.0675,
+      "naDe": 0.0675,
+      "unit": "l/(s m2 Pa^0.65)",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "Air tightness class ATC 6: f_max = 0.0675 · p^0.65 l/(s·m²).",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    },
+    {
+      "id": "ndp.en16798-3.duct.leakage.exponent",
+      "code": "EN 16798-3",
+      "part": "",
+      "clause": "Table 19",
+      "symbol": "n_leak",
+      "recommended": 0.65,
+      "naDe": 0.65,
+      "unit": "-",
+      "source": {
+        "document": "EN 16798-3",
+        "edition": "to be recorded at verification",
+        "locator": "Table 19"
+      },
+      "status": "unverified",
+      "specRef": "EN 16798-3 Table 19",
+      "asWritten": "f_max = c · p^0.65.",
+      "evidence": "din16798 2026-12-23: UNVERIFIED. Used by the program without a recorded reading of the standard. Needs a human double-key against the printed text."
+    }
+  ]
+}

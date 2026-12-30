@@ -1,0 +1,194 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -60,6 +60,8 @@
+ pub(super) mod release_transaction;
+ #[path = "🔖️attempt/🦀️.rs"]
+ mod attempt;
++#[path = "🔀️rebase/🦀️.rs"]
++mod rebase;
+ pub(super) use attempt::OwnedRounds;
+ pub(crate) use attempt::RetainedSourceOwner;
+ pub(super) use attempt::metadata as source_metadata;
+@@ -394,7 +396,13 @@
+             }
+         };
+         match lanes::acquire_pooled_lane_prepared(&cache, &request, &mut prepare, cancelled, &mut report) {
+-            Ok(Some(lane)) => return Some(LaneHold { lane, root: cache, fresh }),
++            Ok(Some(lane)) => {
++                let hold = LaneHold { lane, root: cache, fresh };
++                return match rebase::build_directory(&hold.lane.paths.build, &rebase::source_root(cargo, root), root) {
++                    Ok(_) => Some(hold),
++                    Err(error) => { eprintln!("{}", message("laneUnavailable", &[("root", hold.root.display().to_string()), ("reason", error.to_string())])); hold.release(false); None }
++                };
++            }
+             Ok(None) => return None,
+             Err(error) if error.kind() == std::io::ErrorKind::StorageFull => {
+                 if waited.is_none() { eprintln!("{}", message("laneRefused", &[("reason", error.to_string())])); }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🔀️rebase/🦀️.rs
+@@ -0,0 +1,120 @@
++//! 🔀️ Names the sources recorded in a lane for the tree that compiles next. Cargo records a source outside its package by absolute path and, with checksum freshness, re-hashes that file, so a lane that changes trees (live checkout, snapshot) would call a unit fresh whose sources it never read.
++//! @see ../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts the same rule in the component build
++
++use std::path::{Path, PathBuf};
++
++const SCHEMA: &str = include_str!("../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧬️schema/🔣️.json");
++
++/// 🧮️ What one pass did: dep-info files read, renamed, and dropped so that Cargo rebuilds their unit.
++#[derive(Debug, Default, PartialEq, Eq)]
++pub(super) struct Rebase { pub scanned: u64, pub rewritten: u64, pub dropped: u64 }
++
++/// 🏷️ The snapshot root a path lies in (`…/.l/<workspace>/c/<twelve hex>`), if any.
++fn snapshot_of(path: &str) -> Option<&str> {
++    let text = path.replace('\\', "/");
++    let base = text.find("/.l/")?;
++    let id = base + 4 + text[base + 4..].find("/c/")? + 3;
++    let end = id + 12;
++    let hex = text.get(id..end)?.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
++    (hex && matches!(text.as_bytes().get(end), None | Some(b'/'))).then(|| &path[..end])
++}
++
++/// 📌️ The tree the manifest of a Cargo command lies in: its snapshot, else the live checkout.
++pub(super) fn source_root(words: &[String], live: &Path) -> PathBuf {
++    let mut words = words.iter();
++    while let Some(word) = words.next() {
++        let manifest = if word == "--manifest-path" { words.next().map(String::as_str) } else { word.strip_prefix("--manifest-path=") };
++        if let Some(root) = manifest.and_then(snapshot_of) { return PathBuf::from(root); }
++    }
++    live.to_path_buf()
++}
++
++fn below<'a>(path: &'a str, root: &str) -> Option<&'a str> {
++    path.strip_prefix(root).filter(|rest| rest.is_empty() || rest.starts_with('/') || rest.starts_with('\\'))
++}
++
++fn current(path: &str, root: &str, live: &str) -> Option<String> {
++    if below(path, root).is_some() { return None; }
++    let rest = match snapshot_of(path) { Some(other) => &path[other.len()..], None => below(path, live)? };
++    Some(format!("{root}{rest}"))
++}
++
++fn u32_at(bytes: &[u8], at: usize) -> Option<usize> { Some(u32::from_le_bytes(bytes.get(at..at + 4)?.try_into().ok()?) as usize) }
++
++/// 🧵️ The dep-info with every path of another tree renamed into `root`: `Ok(None)` when nothing changes, `Err` when the bytes are not dep-info or a renamed path carries no checksum to compare by.
++pub(super) fn dep_info(bytes: &[u8], root: &str, live: &str) -> Result<Option<Vec<u8>>, ()> {
++    if bytes.len() < 10 || u32_at(bytes, 0) != Some(1) || bytes[4] != 255 || bytes[5] > 1 { return Err(()); }
++    let (checksums, count) = (bytes[5] == 1, u32_at(bytes, 6).ok_or(())?);
++    let (mut at, mut out, mut changed) = (10, bytes[..10].to_vec(), false);
++    for _ in 0..count {
++        let kind = *bytes.get(at).ok_or(())?;
++        let length = u32_at(bytes, at + 1).ok_or(())?;
++        let path = std::str::from_utf8(bytes.get(at + 5..at + 5 + length).ok_or(())?).map_err(|_| ())?;
++        at += 5 + length;
++        let start = at;
++        let mut recorded = false;
++        if checksums {
++            let present = *bytes.get(at).ok_or(())?;
++            at += 1;
++            if present > 1 { return Err(()); }
++            if present == 1 {
++                at += 12 + u32_at(bytes, at + 8).ok_or(())?;
++                recorded = true;
++            }
++        }
++        let renamed = current(path, root, live);
++        if renamed.is_some() && !recorded { return Err(()); }
++        changed |= renamed.is_some();
++        let path = renamed.as_deref().unwrap_or(path);
++        out.push(kind);
++        out.extend((path.len() as u32).to_le_bytes());
++        out.extend(path.as_bytes());
++        out.extend(bytes.get(start..at).ok_or(())?);
++    }
++    out.extend(&bytes[at..]);
++    Ok(changed.then_some(out))
++}
++
++fn policy() -> serde_json::Value { serde_json::from_str::<serde_json::Value>(SCHEMA).expect("snapshot rebase schema")["definitions"]["Policy"]["const"].clone() }
++
++fn walk(directory: &Path, depth: u64, policy: &serde_json::Value, root: &str, live: &str, seen: &mut Rebase) -> std::io::Result<()> {
++    if depth > policy["maximumDepth"].as_u64().unwrap_or(0) { return Ok(()); }
++    let Ok(children) = std::fs::read_dir(directory) else { return Ok(()); };
++    for child in children.flatten() {
++        let (path, name) = (child.path(), child.file_name().to_string_lossy().into_owned());
++        if !child.file_type()?.is_dir() || policy["skipped"].as_array().is_some_and(|skipped| skipped.iter().any(|each| each == name.as_str())) { continue; }
++        if Some(name.as_str()) != policy["fingerprintDirectory"].as_str() { walk(&path, depth + 1, policy, root, live, seen)?; continue; }
++        for unit in std::fs::read_dir(&path)?.flatten() {
++            for file in std::fs::read_dir(unit.path()).into_iter().flatten().flatten() {
++                if !file.file_name().to_string_lossy().starts_with(policy["depInfoPrefix"].as_str().unwrap_or("dep-")) { continue; }
++                let Ok(bytes) = std::fs::read(file.path()) else { continue; };
++                seen.scanned += 1;
++                match dep_info(&bytes, root, live) {
++                    Ok(None) => {}
++                    Ok(Some(next)) => {
++                        let temporary = file.path().with_extension("rebase");
++                        std::fs::write(&temporary, next)?;
++                        std::fs::rename(&temporary, file.path())?;
++                        seen.rewritten += 1;
++                    }
++                    Err(()) => { std::fs::remove_file(file.path())?; seen.dropped += 1; }
++                }
++            }
++        }
++    }
++    Ok(())
++}
++
++/// 🔀️ Renames a build directory's dep-info for `root` and says what it did in both languages, also when nothing changed.
++pub(super) fn build_directory(build: &Path, root: &Path, live: &Path) -> std::io::Result<Rebase> {
++    let mut seen = Rebase::default();
++    walk(build, 0, &policy(), &root.to_string_lossy(), &live.to_string_lossy(), &mut seen)?;
++    let schema: serde_json::Value = serde_json::from_str(SCHEMA).expect("snapshot rebase schema");
++    let say = |language: &str| schema["definitions"]["Messages"]["const"]["rebased"][language].as_str().unwrap_or("").replace("{scanned}", &seen.scanned.to_string()).replace("{rewritten}", &seen.rewritten.to_string()).replace("{invalidated}", &seen.dropped.to_string());
++    eprintln!("{} / {}", say("en"), say("de"));
++    Ok(seen)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🔀️rebase/🧪️tests/🦀️.rs
+@@ -0,0 +1,42 @@
++//! 🧪️ The rename rule against the fixture the TypeScript rebase is tested with, and against a lane that changes trees.
++
++use super::*;
++
++const FIXTURE: &str = include_str!("../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🧫️fixtures/🔣️depinfo.json");
++
++fn hex(text: &str) -> Vec<u8> { (0..text.len()).step_by(2).map(|at| u8::from_str_radix(&text[at..at + 2], 16).unwrap()).collect() }
++
++fn recorded(path: &str) -> Vec<u8> {
++    let mut bytes = vec![1, 0, 0, 0, 255, 1, 1, 0, 0, 0, 1];
++    bytes.extend((path.len() as u32).to_le_bytes());
++    bytes.extend(path.as_bytes());
++    bytes.extend([1, 9, 18, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, b'a', b'b', b'c']);
++    bytes
++}
++
++#[test]
++fn the_shared_fixture_renames_the_root() {
++    let case: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
++    let text = |name: &str| case[name].as_str().unwrap();
++    assert_eq!(dep_info(&hex(text("input")), text("to"), text("from")), Ok(Some(hex(text("output")))));
++}
++
++#[test]
++fn a_lane_names_the_tree_that_compiles_next() {
++    let (live, first, second) = ("/w/live", "/h/.l/3f08/c/0123456789ab", "/h/.l/3f08/c/ba9876543210");
++    let source = |root: &str| recorded(&format!("{root}/a/lib.rs"));
++    assert_eq!(dep_info(&source(live), first, live), Ok(Some(source(first))));
++    assert_eq!(dep_info(&source(first), second, live), Ok(Some(source(second))));
++    assert_eq!(dep_info(&source(second), live, live), Ok(Some(source(live))));
++    assert_eq!(dep_info(&source(live), live, live), Ok(None));
++    assert_eq!(dep_info(&recorded("/registry/dep/lib.rs"), first, live), Ok(None));
++    assert_eq!(dep_info(b"not dep-info", first, live), Err(()));
++}
++
++#[test]
++fn the_manifest_chooses_the_tree() {
++    let words = |list: &[&str]| list.iter().map(|word| (*word).to_owned()).collect::<Vec<_>>();
++    let snapshot = "/h/.l/3f08/c/0123456789ab";
++    assert_eq!(source_root(&words(&["check", "--manifest-path", &format!("{snapshot}/a/Cargo.toml")]), Path::new("/w/live")), PathBuf::from(snapshot));
++    assert_eq!(source_root(&words(&["check"]), Path::new("/w/live")), PathBuf::from("/w/live"));
++}

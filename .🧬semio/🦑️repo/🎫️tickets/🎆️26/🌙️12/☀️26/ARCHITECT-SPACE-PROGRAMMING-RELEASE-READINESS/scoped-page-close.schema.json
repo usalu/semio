@@ -1,0 +1,37 @@
+{
+  "type": "array",
+  "minItems": 5,
+  "maxItems": 5,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "queue",
+      "receipt",
+      "permit",
+      "outcome"
+    ],
+    "properties": {
+      "queue": {
+        "enum": [
+          "queued",
+          "sent",
+          "lost"
+        ]
+      },
+      "receipt": {
+        "type": "boolean"
+      },
+      "permit": {
+        "type": "boolean"
+      },
+      "outcome": {
+        "enum": [
+          "withdrawn",
+          "inFlight",
+          "settled"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "stable",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "a",
+          "f"
+        ],
+        "policy": "commit"
+      }
+    },
+    {
+      "id": "member-out",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "f"
+        ],
+        "policy": "refuse"
+      }
+    },
+    {
+      "id": "member-in",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 90,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "a",
+          "b",
+          "f"
+        ],
+        "policy": "refuse"
+      }
+    },
+    {
+      "id": "member-moved-inside",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 80,
+            "y": 80,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "a",
+          "f"
+        ],
+        "policy": "commit"
+      }
+    },
+    {
+      "id": "member-deleted",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "f"
+        ],
+        "policy": "refuse"
+      }
+    },
+    {
+      "id": "frame-deleted",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 20,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          },
+          {
+            "id": "b",
+            "x": 120,
+            "y": 20,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": []
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [],
+        "policy": "refuse"
+      }
+    },
+    {
+      "id": "border-inclusive",
+      "frame": "f",
+      "down": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 100,
+            "y": 100,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "release": {
+        "nodes": [
+          {
+            "id": "a",
+            "x": 100,
+            "y": 100,
+            "width": 20,
+            "height": 20
+          }
+        ],
+        "annotations": [
+          {
+            "id": "f",
+            "kind": "canvasFrame",
+            "x": 0,
+            "y": 0,
+            "width": 100,
+            "height": 100,
+            "text": "F",
+            "color": "neutral"
+          }
+        ]
+      },
+      "expected": {
+        "down": [
+          "a",
+          "f"
+        ],
+        "release": [
+          "a",
+          "f"
+        ],
+        "policy": "commit"
+      }
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "length": 0,
+    "expected": 0
+  },
+  {
+    "length": 1,
+    "expected": 1
+  },
+  {
+    "length": 2,
+    "expected": 1
+  },
+  {
+    "length": 5.5,
+    "expected": 3
+  },
+  {
+    "length": 8191,
+    "expected": 4096
+  },
+  {
+    "length": 8192,
+    "expected": 4096
+  },
+  {
+    "length": 8192.25,
+    "expected": 4097
+  }
+]

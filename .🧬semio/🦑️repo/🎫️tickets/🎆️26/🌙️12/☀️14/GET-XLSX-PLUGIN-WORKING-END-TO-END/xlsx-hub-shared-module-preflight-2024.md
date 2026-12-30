@@ -1,0 +1,13 @@
+# Hub shared-library Rust module preflight
+
+Read-only live-source checks, with no build or fleet calls. Hub workspace dependency path declarations seed a bounded walk; Cargo manifests contribute literal local path dependencies and simple `workspace = true` names resolved against the Hub aliases. Excludes Store, plugin and XLSX paths as requested. The check is an over-approximation of these declarations, not a fully resolved Cargo feature or target closure.
+
+Run `20261229T202432081Z-72943-l4shgp`: 38 direct workspace-declared framework manifests/library roots; 348 literal module edges from 384 source/class combinations; no absent targets.
+
+Run `20261229T202457382Z-76127-nfo9h5`: recursive local-manifest discovery reached 378 manifests and library roots, 2,888 source/class combinations and 2,567 literal module edges. Three apparent unconditional omissions in `💻️os/🔨️modules/🌿️vcs/🦀️.rs:64,69,82` are regex false positives: these items are inside inline modules whose own `#[path]` components resolve them beneath `🚪️io/💾️binary` and `🚪️io/📝️text`. All three actual targets exist. A further pass `20261229T202528832Z-77122-2i56hj` scanned 28 Rust files under that actual IO owner and found all 14 directly matched module targets present.
+
+No confirmed unconditional, test-only, or target-conditional missing literal edge was found within these scanned candidates. The scanner follows literal `#[path] mod` items only and classifies simple preceding `cfg(test)` or other `cfg` attributes; inline module scopes, macro-generated modules, computed paths, default `mod foo;`, manifest aliases beyond the simple forms and compiler cfg evaluation are not fully modeled. A direct compiler/build remains the authoritative check. No source was changed.
+
+## Store test-only include follow-up
+
+Parent's separate include-edge preflight found the absent `🏪️store/⚙️engine/🧳️bundle/atomic-requested-event-law.txt`, used only under `#[cfg(test)]` by `🧩️atomic-ingest.rs:184`. Both g1-m18 and g1-m20 had the exact live parent SHA `c8bfb0aea01973a280d1c29ac992e1156a5d6f4b52d0ed050e3008230ad195e7` and identical 97-byte fixture SHA `2be95ec660741c84fabd3cd69f49e81d60b228417d9a96486aeb0c93bb9d6aa4` (mesh reads `20261229T202556780Z-78156-6fw3ly` and `20261229T202556782Z-78155-xy0dkc`). After claiming, run `20261229T202655703Z-80550-tp1qy7` rechecked the local parent and target absence, staged matching peer bytes and published using an absent-only link; post-publication SHA matched. SQLite run `20261229T202705454Z-81710-dxax7q` independently validated the three fixture expectations for matching event, changed payload and changed actor. The Cargo test was not run.

@@ -29,8 +29,16 @@ message InputSpec {
   optional string confidence = 10;
   optional string note = 11;
   optional bool lever = 12;
-  optional double example = 13;
+  optional InputSpecExample example = 13;
   repeated InputChoice choices = 14;
+  optional bool whole = 15;
+  optional bool yes_no = 16;
+}
+message InputSpecExample {
+  oneof value {
+    double number = 1;
+    string text = 2;
+  }
 }
 message CaseEntryGeometry {
   string width = 1;

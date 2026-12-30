@@ -1,0 +1,16 @@
+[
+  { "id": "box in metres", "kind": "box", "parameters": { "width": 0.15, "height": 0.1, "depth": 0.2 }, "extent": [0.15, 0.2, 0.1], "result": "download" },
+  { "id": "box of whole metres", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "extent": [2, 4, 3], "result": "download" },
+  { "id": "sphere", "kind": "sphere", "parameters": { "radius": 0.05 }, "result": "norm.iso16757.export-box-required" },
+  { "id": "zero width", "kind": "box", "parameters": { "width": 0, "height": 3, "depth": 4 }, "result": "norm.iso16757.export-dimensions" },
+  { "id": "document changed", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "foreignRevision": true, "result": "norm.iso16757.export-document-changed" },
+  { "id": "cancelled before the first step", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "cancelAfterTurns": 0, "result": "cancelled" },
+  { "id": "cancelled while the session is built", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "cancelAfterTurns": 3, "result": "cancelled" },
+  { "id": "example IFC box", "example": "ifc-box", "geometryId": "geom-ifc-box", "extent": [0.15, 0.1, 0.2], "result": "download" },
+  { "id": "example IFC box in small turns", "example": "ifc-box", "geometryId": "geom-ifc-box", "workUnits": 8, "extent": [0.15, 0.1, 0.2], "result": "download" },
+  { "id": "example demo, whose width comes from a parameter", "example": "demo", "result": "norm.iso16757.export-parameter-bindings" },
+  { "id": "two boxes joined", "shape": { "node": "boolean", "operator": "Union", "children": [{ "node": "primitive", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 } }, { "node": "transform", "translation": [2, 0, 0], "rotationDeg": [0, 0, 0], "child": { "node": "primitive", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 } } }] }, "workUnits": 8, "result": "norm.iso16757.export-box-required" },
+  { "id": "a turn of the past while the session is built", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "workUnits": 8, "staleAtTurn": 6, "result": "norm.iso16757.step-failed" },
+  { "id": "a file above the limit", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "maximumBytes": 1024, "result": "norm.iso16757.export-size" },
+  { "id": "the next download after the refused ones", "kind": "box", "parameters": { "width": 2, "height": 3, "depth": 4 }, "extent": [2, 4, 3], "result": "download" }
+]

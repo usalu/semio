@@ -1,0 +1,116 @@
+[
+  {
+    "name": "refused second keeps original single",
+    "files": [
+      {
+        "name": "first.txt",
+        "body": "first"
+      },
+      {
+        "name": "invalid",
+        "repeat": 65536,
+        "body": "omitted"
+      }
+    ],
+    "accepted": [
+      true,
+      false
+    ],
+    "output": [
+      [
+        "first.txt",
+        "first"
+      ]
+    ]
+  },
+  {
+    "name": "retry after refused second preserves order",
+    "files": [
+      {
+        "name": "first.txt",
+        "body": "first"
+      },
+      {
+        "name": "é",
+        "repeat": 32768,
+        "body": "omitted"
+      },
+      {
+        "name": "second.txt",
+        "body": "second"
+      }
+    ],
+    "accepted": [
+      true,
+      false,
+      true
+    ],
+    "output": [
+      [
+        "first.txt",
+        "first"
+      ],
+      [
+        "second.txt",
+        "second"
+      ]
+    ]
+  },
+  {
+    "name": "refused later entry leaves complete prefix",
+    "files": [
+      {
+        "name": "first.txt",
+        "body": "first"
+      },
+      {
+        "name": "second.txt",
+        "body": "second"
+      },
+      {
+        "name": "é",
+        "repeat": 32768,
+        "body": "omitted"
+      }
+    ],
+    "accepted": [
+      true,
+      true,
+      false
+    ],
+    "output": [
+      [
+        "first.txt",
+        "first"
+      ],
+      [
+        "second.txt",
+        "second"
+      ]
+    ]
+  },
+  {
+    "name": "ordinary single stays original",
+    "files": [
+      {
+        "name": "first.txt",
+        "body": "first"
+      }
+    ],
+    "accepted": [
+      true
+    ],
+    "output": [
+      [
+        "first.txt",
+        "first"
+      ]
+    ]
+  },
+  {
+    "name": "nothing submitted",
+    "files": [],
+    "accepted": [],
+    "output": []
+  }
+]

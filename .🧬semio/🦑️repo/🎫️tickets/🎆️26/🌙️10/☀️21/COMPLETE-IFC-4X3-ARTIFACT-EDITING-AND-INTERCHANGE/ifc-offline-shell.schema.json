@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "base",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "base": {
+      "type": "string",
+      "pattern": "^https://"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "array",
+        "minItems": 5,
+        "maxItems": 5,
+        "items": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "enum": [
+              "GET",
+              "POST"
+            ]
+          },
+          {
+            "enum": [
+              "cors",
+              "same-origin",
+              "navigate"
+            ]
+          },
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": [
+                  {
+                    "enum": [
+                      "asset",
+                      "index"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

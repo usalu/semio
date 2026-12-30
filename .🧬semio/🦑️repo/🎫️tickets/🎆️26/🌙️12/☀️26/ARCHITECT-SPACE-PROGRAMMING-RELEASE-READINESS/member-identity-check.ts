@@ -1,0 +1,1 @@
+const {testMemberDialectFixture}=await import(process.cwd()+"/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🗣️member-dialect/🟦️.ts");testMemberDialectFixture();console.log("member dialect neutral oracle passed");

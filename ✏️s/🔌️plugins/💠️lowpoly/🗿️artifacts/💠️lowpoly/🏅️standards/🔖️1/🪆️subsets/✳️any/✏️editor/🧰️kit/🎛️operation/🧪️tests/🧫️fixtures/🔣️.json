@@ -133,11 +133,26 @@
       "expected": []
     }
   ],
-  "compact": { "selected": 20000, "maximumBytes": 256 },
+  "compact": {
+    "selected": 20000,
+    "maximumBytes": 256
+  },
   "mirror": [
-    { "origin": "object", "offset": 0.5, "expected": 0.5 },
-    { "origin": "selection", "offset": -25, "expected": -10 },
-    { "origin": "world", "offset": 0.123456, "expected": 0.1235 }
+    {
+      "origin": "object",
+      "offset": 0.5,
+      "expected": 0.5
+    },
+    {
+      "origin": "selection",
+      "offset": -25,
+      "expected": -10
+    },
+    {
+      "origin": "world",
+      "offset": 0.123456,
+      "expected": 0.1235
+    }
   ],
   "typed": [
     {
@@ -278,6 +293,29 @@
       "fine": false,
       "stepped": false,
       "expected": 0.4
+    }
+  ],
+  "cancelDrag": [
+    {
+      "kind": "extrude",
+      "start": 0.25,
+      "dragged": 0.75,
+      "active": true,
+      "expected": 0.25
+    },
+    {
+      "kind": "extrude",
+      "start": -0.5,
+      "dragged": -1.0,
+      "active": true,
+      "expected": -0.5
+    },
+    {
+      "kind": "extrude",
+      "start": 0.25,
+      "dragged": 0.75,
+      "active": false,
+      "expected": null
     }
   ]
 }

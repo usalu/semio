@@ -1,0 +1,6 @@
+[
+  {"command":{"type":"setActionPaneExpanded","windowId":"left","actionId":null},"windows":{"left":null}},
+  {"command":{"type":"setActionPaneExpanded","windowId":"right","actionId":"move"},"windows":{"left":null,"right":"move"}},
+  {"command":{"type":"setActionPaneExpanded","windowId":"left","actionId":"rotate"},"windows":{"left":"rotate","right":"move"}},
+  {"command":{"type":"setActionPaneExpanded","windowId":"right","actionId":null},"windows":{"left":"rotate","right":null}}
+]

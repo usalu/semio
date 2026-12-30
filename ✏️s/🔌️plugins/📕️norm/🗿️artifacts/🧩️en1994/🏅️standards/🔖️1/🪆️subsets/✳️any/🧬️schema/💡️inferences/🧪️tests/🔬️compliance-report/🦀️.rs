@@ -36,7 +36,7 @@ fn assert_compliant_up_to_the_basis(report: &semio_s_plugin_norm_compliance::Che
     assert!(report.worst_utilization() <= 1.0, "worst utilisation {}", report.worst_utilization());
     assert_eq!(report.complies(), report.unverified().next().is_none(), "complies exactly without an unverified basis");
     for check in report.unverified() {
-        assert!(check.ndps.iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps);
+        assert!(check.ndps().iter().any(|id| !semio_s_plugin_norm_compliance::ndp_is_verified_for(id, check.annex)), "{} is unverified without an unverified NDP: {:?}", check.id, check.ndps());
     }
 }
 
@@ -68,7 +68,8 @@ fn failing_subject_has_remedies() {
     assert!(!fails.is_empty());
     for f in fails {
         assert!(!f.remedies.is_empty(), "fail {} missing remedies", f.id);
-        assert!(f.remedies.iter().all(|r| r.applicable), "fail {} has non-applicable remedy", f.id);
+        let every_gap = f.id == "en1994.6.6.5.5.spacing.beam-B1" || f.id == "en1994.6.6.5.detailing.beam-B1";
+        assert!(f.remedies.iter().all(|r| r.applicable || every_gap && r.action.en.starts_with("Gaps wider than 510 mm: 4.")), "fail {} has non-applicable remedy", f.id);
     }
 }
 
@@ -118,6 +119,45 @@ fn remedy_law_stud_insert_repeats_until_the_stud_checks_clear() {
     assert!(fixed.studs.len() > before);
 }
 
+/// 📏️ A gap that is too wide gets another stud, a stud that stands too close is taken away and a single stud out of place is moved, each step lowering the utilisation, until the spacing row holds; where all gaps are equally bad no single edit helps, so the advice names them all.
+#[test]
+fn remedy_law_the_spacing_remedy_lowers_the_row_or_names_every_gap() {
+    let id = "en1994.6.6.5.5.spacing.beam-B1";
+    let with = |xs: &[f64]| {
+        let mut doc = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+        doc.studs = xs.iter().enumerate().map(|(n, x_m)| Stud::typical(&format!("s{n}"), "beam-B1", *x_m)).collect();
+        doc
+    };
+    let even = |from_m: f64, pitch_m: f64, count: u32| (0..count).map(|n| from_m + pitch_m * f64::from(n)).collect::<Vec<f64>>();
+    let row = |doc: &En1994Snapshot| evaluate(doc).checks.into_iter().find(|c| c.id == id).expect("the spacing row");
+    for (xs, bound) in [(&[0.2, 0.6, 2.4, 3.2, 3.6][..], RemedyBound::Insert), (&[0.2, 0.6, 1.0, 1.05, 1.12, 1.5], RemedyBound::Remove), (&[0.2, 0.6, 2.4, 2.8], RemedyBound::Exactly)] {
+        let mut tree = semio_framework_value::ToValue::to_value(&with(xs));
+        let mut steps = 0;
+        loop {
+            let current: En1994Snapshot = semio_framework_value::FromValue::from_value(tree.clone()).expect("decode");
+            let report = evaluate(&current);
+            let check = report.checks.iter().find(|c| c.id == id).expect("the spacing row");
+            if check.status != CheckStatus::Fail {
+                break;
+            }
+            assert!(steps < 20, "{bound:?}: {} {}", check.utilization, check.explanation.en);
+            let Some(index) = check.remedies.iter().position(|r| r.applicable) else {
+                assert!(steps > 0 && check.remedies.iter().any(|r| r.action.en.starts_with("Gaps ")), "{bound:?}: {:?}", check.remedies);
+                break;
+            };
+            assert!(steps > 0 || check.remedies[index].bound == bound, "{bound:?}: {:?}", check.remedies[index]);
+            apply_remedy_edit(&report, id, index, 0, &mut tree).expect("apply the spacing remedy");
+            let next: En1994Snapshot = semio_framework_value::FromValue::from_value(tree.clone()).expect("decode");
+            assert!(row(&next).utilization < check.utilization, "{bound:?}: {} -> {}", check.utilization, row(&next).utilization);
+            steps += 1;
+        }
+        assert!(steps > 0, "{bound:?}");
+    }
+    let (sparse, dense) = (row(&with(&even(1.0, 1.5, 5))), row(&with(&even(1.0, 0.05, 12))));
+    assert!(sparse.status == CheckStatus::Fail && sparse.remedies.iter().any(|r| !r.applicable && r.action.en.starts_with("Gaps wider than 510 mm: 4. Spread at least 8 more studs") && r.action.de.starts_with("Abstände über 510 mm: 4.")), "{:?}", sparse.remedies);
+    assert!(dense.status == CheckStatus::Fail && dense.remedies.iter().any(|r| !r.applicable && r.action.en.starts_with("Gaps below 95 mm: 11.")), "{:?}", dense.remedies);
+}
+
 #[test]
 fn subject_paths_use_stable_ids_and_survive_reorder() {
     let mut doc = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
@@ -148,25 +188,39 @@ fn subject_paths_use_stable_ids_and_survive_reorder() {
     let _ = get_value_at_path(&tree, "studs[id=beam-B1-stud-0].xM").expect("resolve id path");
 }
 
+/// 🔩️ Every offered section clears its row once the editor's own edit chooses it, also beside smaller numbers entered for the old one; where none of the catalogue is enough, the row says so and offers none.
 #[test]
 fn heavier_section_oneof_remedy_writes_designation() {
-    let mut doc = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
-    for a in &mut doc.beams[0].actions {
-        if a.kind == semio_s_artifact_norm_en1994_model::ActionKind::Imposed { a.q_area_pa = 80.0e3; }
+    let loaded = |q_area_pa: f64, thin: bool| {
+        let mut doc = En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De);
+        doc.beams[0].actions.iter_mut().filter(|a| a.kind == semio_s_artifact_norm_en1994_model::ActionKind::Imposed).for_each(|a| a.q_area_pa = q_area_pa);
+        doc.beams[0].span_m = 14.0;
+        if thin {
+            doc.beams[0].steel.tf_m = 0.010;
+        }
+        doc
+    };
+    let id = "en1994.6.2.1.3.mrd.beam-B1";
+    let row = |doc: &En1994Snapshot| evaluate(doc).checks.into_iter().find(|c| c.id == id).expect("bending row");
+    for thin in [false, true] {
+        let doc = loaded(10.0e3, thin);
+        let fail = row(&doc);
+        assert_eq!(fail.status, CheckStatus::Fail);
+        let one = fail.remedies.iter().find(|r| matches!(r.bound, RemedyBound::OneOf)).expect("a section remedy");
+        assert!(one.applicable && !one.options.is_empty() && one.target.path.ends_with("steel.designation"), "{one:?}");
+        for option in &one.options {
+            let mut tree = semio_framework_value::ToValue::to_value(&doc);
+            set_value_at_path(&mut tree, &one.target.path, semio_framework_value::DslValue::String(option.clone())).expect("write designation");
+            let mut next: En1994Snapshot = semio_framework_value::FromValue::from_value(tree).expect("decode");
+            semio_s_artifact_norm_en1994_mutations::complete_sections(&doc, &mut next);
+            assert_eq!(Some(next.beams[0].steel.clone()), SteelSection::from_catalogue(option), "the choice leaves no number of the old section");
+            let again = row(&next);
+            assert!(again.status != CheckStatus::Fail && again.utilization <= 1.0, "{option}: {}", again.utilization);
+        }
     }
-    doc.beams[0].span_m = 14.0;
-    let report = evaluate(&doc);
-    let fail = report.failing().find(|c| c.id.contains("mrd")).expect("bending fail");
-    let one = fail.remedies.iter().find(|r| matches!(r.bound, RemedyBound::OneOf) && r.applicable).expect("oneof");
-    assert!(one.target.path.ends_with("steel.designation"), "{}", one.target.path);
-    assert!(!one.options.is_empty());
-    let mut tree = semio_framework_value::ToValue::to_value(&doc);
-    set_value_at_path(&mut tree, &one.target.path, semio_framework_value::DslValue::String(one.options[0].clone())).expect("write designation");
-    let next: En1994Snapshot = semio_framework_value::FromValue::from_value(tree).expect("decode");
-    assert_eq!(SteelSection::normalize_designation(&next.beams[0].steel.designation), SteelSection::normalize_designation(&one.options[0]));
-    let after = evaluate(&next);
-    let again = after.checks.iter().find(|c| c.id == fail.id).unwrap();
-    assert!(again.utilization < fail.utilization || again.status != CheckStatus::Fail);
+    let hopeless = row(&loaded(80.0e3, false));
+    let advice = hopeless.remedies.iter().find(|r| matches!(r.bound, RemedyBound::OneOf)).expect("advice on the section");
+    assert!(!advice.applicable && advice.options.is_empty() && advice.action.en.contains("No heavier section of the catalogue") && advice.action.de.contains("Kein schwereres Profil des Katalogs"), "{advice:?}");
 }
 
 #[test]
@@ -211,13 +265,49 @@ fn bridge_example_runs_fatigue_checks() {
     assert!(report.checks.iter().any(|c| c.id.contains("stud") && c.part.contains("1994-2")));
 }
 
+/// 🟢️ The governing strength rows of the compliant examples carry the utilisation of the independent oracle and wait for nothing but unconfirmed norm values, the columns also for the bracing of the frame: no input is missing and no limit of the model is exceeded.
+#[test]
+fn strength_rows_are_complete_and_wait_only_for_confirmed_norm_values() {
+    let expected: [(&str, &[(&str, f64)]); 2] = [
+        ("composite-floor-beam", &[
+            ("6.2.1.3.mrd.beam-B1", 0.183134626), ("6.6.1.2.etamin.beam-B1", 0.755651697), ("6.2.2.vpl.beam-B1", 0.0969065935), ("7.2.2.stress.beam-B1", 0.141892313), ("7.3.1.deflection.beam-B1", 0.423537257),
+            ("6.7.3.npl.col-C1", 0.143556479), ("6.7.3.mn.col-C1", 0.0466944107), ("9.7.2.mrd.slab-S1", 0.175180497), ("9.7.3.mk.slab-S1", 0.325455005), ("9.7.5.vrd.slab-S1", 0.274062054),
+        ]),
+        ("composite-bridge-girder", &[
+            ("6.2.1.3.mrd.girder-G1", 0.202554744), ("6.2.1.2.hogging.girder-G1", 0.463170999), ("6.2.2.vpl.girder-G1", 0.262844077), ("6.2.2.4.vm.girder-G1", 0.463170999), ("7.4.3.tension-stiffening.girder-G1", 0.713018265),
+            ("2.5.4.1.shear-lag.girder-G1", 0.540169976), ("2.6.8.2.delta-sigma.girder-G1", 0.566901408), ("2.6.8.3.stud.girder-G1", 0.927530998),
+        ]),
+    ];
+    for (name, rows) in expected {
+        let report = evaluate(&semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_dsl(&example_dsl(name)).expect("decode"));
+        assert_compliant_up_to_the_basis(&report);
+        for (family, utilisation) in rows {
+            let id = format!("en1994.{family}");
+            let check = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}"));
+            assert!((check.utilization - utilisation).abs() <= 1e-2 * utilisation, "{id}: {} against {utilisation}", check.utilization);
+            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
+            assert!(check.ndps().iter().any(|ndp| !semio_s_plugin_norm_compliance::ndp_is_verified_for(ndp, check.annex)), "{id}: {:?}", check.ndps());
+            assert!(check.remedies.is_empty() && !check.explanation.en.contains("Not covered") && !check.explanation.en.contains("not implemented"), "{id}: {}", check.explanation.en);
+        }
+        let frequency = report.checks.iter().find(|c| c.id == "en1994.c94-09.frequency.case-frequency").expect("frequency case");
+        assert_eq!(frequency.status, CheckStatus::Pass, "{name}: {} {:?}", frequency.utilization, frequency.ndps());
+    }
+}
+
+/// 🧰️ The first remedy of lateral-torsional buckling and of crack control clears its failure. The example complies, so each failure starts from an own overloaded or widely reinforced variant of it.
 #[test]
 fn bridge_girder_ltb_and_crack_remedy0_clear() {
-    let doc = semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_dsl(&example_dsl("composite-bridge-girder")).expect("decode");
-    let report = evaluate(&doc);
-    for id in ["en1994.6.4.ltb.girder-G1", "en1994.7.4.crack.girder-G1"] {
+    let example = semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_dsl(&example_dsl("composite-bridge-girder")).expect("decode");
+    let variants: [(&str, fn(&mut En1994Snapshot)); 2] = [
+        ("en1994.6.4.ltb.girder-G1", |d| d.beams[0].actions.iter_mut().filter(|a| a.id == "Q-traffic").for_each(|a| a.q_area_pa = 9e3)),
+        ("en1994.7.4.crack.girder-G1", |d| d.beams[0].bar_spacing_m = 0.2),
+    ];
+    for (id, edit) in variants {
+        let mut doc = example.clone();
+        edit(&mut doc);
+        let report = evaluate(&doc);
         let fail = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}"));
-        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail: {} ndps={:?} u={}", fail.explanation.en, fail.ndps, fail.utilization);
+        assert_eq!(fail.status, CheckStatus::Fail, "{id} should start Fail: {} ndps={:?} u={}", fail.explanation.en, fail.ndps(), fail.utilization);
         assert!(!fail.remedies.is_empty(), "{id} needs a remedy");
         let mut tree = semio_framework_value::ToValue::to_value(&doc);
         apply_remedy_edit(&report, id, 0, 0, &mut tree).unwrap_or_else(|e| panic!("{id} apply: {e:?}"));
@@ -407,6 +497,9 @@ fn every_editable_leaf_affects_at_least_one_check() {
             semio_framework_value::DslValue::Number(n) => {
                 let v = n.as_f64();
                 let leaf = leaf_name(path);
+                if leaf == "introducedForceN" {
+                    return vec![semio_framework_value::DslValue::float(1e8)];
+                }
                 if leaf.starts_with("delta") || leaf.ends_with("KPa") {
                     let base = if v.abs() < 1.0 { 50e6 } else { v };
                     return vec![semio_framework_value::DslValue::float(base * 3.0), semio_framework_value::DslValue::float(base * 0.1)];
@@ -751,15 +844,15 @@ fn bridge_girders_report_shear_lag_and_the_cracked_section_reinforcement_range()
     let report = evaluate(&doc);
     assert!(report.checks.iter().any(|c| c.id.starts_with("en1994.2.5.4.1.shear-lag.")));
     let rebar = report.checks.iter().find(|c| c.id.starts_with("en1994.2.6.8.2.rebar.")).expect("rebar fatigue check");
-    assert!(rebar.ndps.iter().any(|n| n == "ndp.en1994.2.fatigue-tension-stiffening"));
+    assert!(rebar.ndps().iter().any(|n| n == "ndp.en1994.2.fatigue-tension-stiffening"));
     assert!(rebar.utilization.is_finite() && rebar.utilization > 0.0);
 }
 
 #[test]
-fn bridge_girder_details_are_checked_with_remedies_and_skipped_while_undeclared() {
+fn bridge_girder_details_are_checked_with_remedies_and_unverified_while_undeclared() {
     let undeclared = evaluate(&En1994Snapshot::bridge_girder());
-    for prefix in ["en1994.2.6.6.5.edge.", "en1994.2.6.6.5.cross-spacing.", "en1994.2.6.6.5.end-plate."] {
-        assert!(undeclared.checks.iter().any(|c| c.id.starts_with(prefix) && c.status == CheckStatus::NotApplicable), "{prefix}");
+    for (prefix, status) in [("en1994.2.6.6.5.edge.", CheckStatus::UnverifiedBasis), ("en1994.2.6.6.5.cross-spacing.", CheckStatus::UnverifiedBasis), ("en1994.2.6.6.5.end-plate.", CheckStatus::NotApplicable)] {
+        assert!(undeclared.checks.iter().any(|c| c.id.starts_with(prefix) && c.status == status), "{prefix}");
     }
     let mut doc = En1994Snapshot::bridge_girder();
     {
@@ -777,7 +870,7 @@ fn bridge_girder_details_are_checked_with_remedies_and_skipped_while_undeclared(
         let check = report.checks.iter().find(|c| c.id.starts_with(prefix)).expect(prefix);
         assert_eq!(check.status, CheckStatus::Fail, "{prefix}");
         assert!(!check.remedies.is_empty(), "{prefix}");
-        assert!(!check.ndps.is_empty(), "{prefix}");
+        assert!(!check.ndps().is_empty(), "{prefix}");
     }
     let mut ok = doc.clone();
     {
@@ -828,5 +921,135 @@ fn third_party_cross_check_tables_agree() {
     let slabs = oracle_json(oracles.join("🚦️check-outcome").join("🧱️slabs").join("🐍️.py"), &[]);
     for (name, deviation) in slabs["deviations"].as_object().expect("deviations") {
         assert!(deviation.as_f64().expect("deviation") <= 1e-9, "{name} deviation={deviation}");
+    }
+}
+
+/// 📏️ The bounds the evaluation enforces are the bounds the snapshot schema declares, so a new bounded field cannot stay unguarded.
+#[test]
+fn the_input_bounds_are_the_bounds_of_the_snapshot_schema() {
+    use std::collections::BTreeSet;
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../📸️snapshot/🔣️.json")).expect("snapshot schema");
+    let root = std::iter::once(("En1994Snapshot".to_owned(), &schema));
+    let definitions = schema["$defs"].as_object().expect("definitions").iter().map(|(name, body)| (name.clone(), body));
+    let mut declared = BTreeSet::new();
+    for (definition, body) in root.chain(definitions) {
+        for (field, rule) in body["properties"].as_object().into_iter().flatten().filter(|(_, rule)| rule["type"] == "number") {
+            let maximum = rule["maximum"].as_f64().map(f64::to_bits);
+            match (rule["exclusiveMinimum"].as_f64(), rule["minimum"].as_f64()) {
+                (Some(0.0), None) => assert!(declared.insert((definition.clone(), field.clone(), true, maximum))),
+                (None, Some(0.0)) => assert!(declared.insert((definition.clone(), field.clone(), false, maximum))),
+                (None, None) if maximum.is_none() => {}
+                other => panic!("{definition}.{field}: unguarded bound {other:?}, maximum {maximum:?}"),
+            }
+        }
+    }
+    let enforced: BTreeSet<_> = semio_s_artifact_norm_en1994_inferences::input_bounds(&En1994Snapshot::example(AnnexChoice::De)).into_iter().map(|b| (b.definition.to_owned(), b.field.to_owned(), b.positive, b.maximum.map(f64::to_bits))).collect();
+    assert_eq!(enforced, declared);
+}
+
+/// 🚫️ A value outside its bound fails under its own field with a remedy in both languages, wherever the field lies in the document.
+#[test]
+fn a_value_outside_the_schema_bounds_fails_under_its_field() {
+    let changed = |change: fn(&mut En1994Snapshot)| {
+        let mut doc = En1994Snapshot::example(AnnexChoice::De);
+        change(&mut doc);
+        doc
+    };
+    let cases = [
+        (changed(|d| d.steel_f_y_pa = 0.0), "steelFYPa"),
+        (changed(|d| d.beams[0].span_m = -8.0), "spanM"),
+        (changed(|d| d.beams[0].steel.tw_m = 0.0), "steel.twM"),
+        (changed(|d| d.beams[0].sheeting.height_m = -0.01), "sheeting.heightM"),
+        (changed(|d| d.beams[0].actions[0].x_m = -1.0), "xM"),
+        (changed(|d| d.beams[0].cracked_length_fraction = 0.6), "crackedLengthFraction"),
+        (changed(|d| d.studs[0].diameter_m = 0.0), "diameterM"),
+        (changed(|d| d.columns[0].concrete_a_m2 = 0.0), "concreteAM2"),
+        (changed(|d| d.slabs[0].f_ck_pa = 0.0), "fCkPa"),
+        (changed(|d| d.insulation_thickness_m = -0.02), "insulationThicknessM"),
+    ];
+    for (doc, field) in cases {
+        let report = evaluate(&doc);
+        let check = report.checks.iter().find(|c| c.id.starts_with("en1994.input.dimension.") && c.subject.path.ends_with(field)).unwrap_or_else(|| panic!("{field} is missing"));
+        assert_eq!(check.status, CheckStatus::Fail, "{field}");
+        assert!(check.remedies.iter().any(|r| r.target.path == check.subject.path && r.action.en != r.action.de), "{field}: {:?}", check.remedies);
+    }
+}
+
+/// 🏷️ A committed document keeps the promise of its name: `-pass` has no failing check, `-fail` fails at a member of the kind its name starts with.
+#[test]
+fn committed_documents_keep_the_promise_of_their_name() {
+    let folder = family_any_dir().join("🧪️tests/🧫️fixtures/📄️oracle-documents");
+    let (mut passing, mut failing, mut broken) = (0, 0, Vec::new());
+    for entry in std::fs::read_dir(folder).expect("oracle documents") {
+        let entry = entry.expect("oracle document");
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if !name.ends_with("-pass") && !name.ends_with("-fail") {
+            continue;
+        }
+        let text = std::fs::read_to_string(entry.path().join("🔣️.json")).expect("document");
+        let doc = semio_s_artifact_norm_en1994_io::text::snapshot::decode_en1994_snapshot_json(&text).expect("document decodes");
+        let report = evaluate(&doc);
+        let fails: Vec<_> = report.failing().map(|c| c.id.clone()).collect();
+        if name.ends_with("-pass") {
+            passing += 1;
+            if !fails.is_empty() {
+                broken.push(format!("{name}: {fails:?}"));
+            }
+        } else {
+            failing += 1;
+            let members: Vec<&String> = match name.split('-').next() {
+                Some("beam" | "bridge") => doc.beams.iter().map(|b| &b.id).collect(),
+                Some("column") => doc.columns.iter().map(|c| &c.id).collect(),
+                Some("slab") => doc.slabs.iter().map(|s| &s.id).collect(),
+                _ => Vec::new(),
+            };
+            if !fails.iter().any(|id| members.iter().any(|member| id.ends_with(&format!(".{member}")))) {
+                broken.push(format!("{name}: fails {fails:?}, none at {members:?}"));
+            }
+        }
+    }
+    assert!(passing > 0 && failing > 0 && broken.is_empty(), "{passing} pass, {failing} fail: {broken:#?}");
+}
+
+/// 🕳️ The words that name a value the checks put in place of a missing entry.
+const STAND_INS: [&str; 5] = ["The position of ", "The axis distance of the longitudinal bars is not entered", "The dimensions of the encased I-section are not entered", "No construction load is entered", "The root radius is not entered"];
+
+/// 🧾️ The examples hold every entry their checks need, and one document leaves each of them out on purpose.
+#[test]
+fn examples_are_complete_and_one_document_keeps_every_stand_in() {
+    use semio_s_artifact_norm_en1994_io::text::snapshot::{decode_en1994_dsl, decode_en1994_snapshot_json};
+    let complete = [
+        decode_en1994_dsl(&example_dsl("composite-floor-beam")).expect("decode"),
+        decode_en1994_dsl(&example_dsl("composite-floor-beam-failing")).expect("decode"),
+        decode_en1994_dsl(&example_dsl("composite-bridge-girder")).expect("decode"),
+        En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De),
+        En1994Snapshot::full_showcase(),
+    ];
+    for doc in &complete {
+        for check in evaluate(doc).checks {
+            assert!(!STAND_INS.iter().any(|words| check.explanation.en.contains(words)), "{}: {}", check.id, check.explanation.en);
+        }
+    }
+    let path = family_any_dir().join("🧪️tests/🧫️fixtures/📄️oracle-documents/stand-ins-unentered/🔣️.json");
+    let checks = evaluate(&decode_en1994_snapshot_json(&std::fs::read_to_string(path).expect("document")).expect("document decodes")).checks;
+    for (family, words) in [("6.2.2.vpl.beam-B1", 0), ("6.6.6.vlrd.beam-B2", 4), ("6.7.3.mn.col-C1", 1), ("6.7.3.mn.col-C2", 2), ("6.7.3.npl.col-C3", 1), ("1-2.4.3.5.column.col-C3", 1), ("9.3.sheeting.slab-S1", 3), ("9.7.3.mk.slab-S2", 0), ("9.7.6.punching.slab-S2", 0)] {
+        let id = format!("en1994.{family}");
+        let check = checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}"));
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id} {}", check.utilization);
+        assert!(check.explanation.en.contains(STAND_INS[words]), "{id}: {}", check.explanation.en);
+    }
+}
+
+/// 🏷️ The labels in the sentences of the checks are the ones the editor shows for the same fields.
+#[test]
+fn the_field_labels_of_the_checks_are_those_of_the_editor() {
+    use semio_s_artifact_norm_en1994_checks::names::{field, FIELDS};
+    let spoken = |label: &str| label.split(" (").next().and_then(|name| name.split(", ").next()).unwrap_or_default().to_owned();
+    for (path, en, de) in FIELDS {
+        let label = en1994_field_meta(path).unwrap_or_else(|| panic!("{path} has no metadata")).label;
+        assert_eq!((spoken(label.en), spoken(label.de)), ((*en).to_owned(), (*de).to_owned()), "{path}");
+    }
+    for bound in input_bounds(&En1994Snapshot::full_showcase()) {
+        assert_ne!(field(&bound.path).0, "This entry", "{}", bound.path);
     }
 }

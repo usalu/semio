@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemas.assets.semio-tech.com/s/norm/compliance/design-case/schema.json",
-  "artifact": "s.norm.din4108",
+  "artifact": "s.norm-energy.din4108",
   "inputs": [
     {
       "key": "test_protocol",

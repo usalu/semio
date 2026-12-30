@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "oversized-guest",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a",
+        "guest-b"
+      ],
+      "refusal": "guest-b-source-boundary",
+      "expect": {
+        "result": "refused",
+        "emitterStarted": false,
+        "guestCompilerStarted": false,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": false,
+        "independentPlacement": "unchanged"
+      }
+    },
+    {
+      "id": "valid-guest",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": null,
+      "expect": {
+        "result": "complete",
+        "emitterStarted": true,
+        "guestCompilerStarted": true,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": true,
+        "independentPlacement": "unchanged"
+      }
+    },
+    {
+      "id": "cancel-during-source-read",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": "cancel",
+      "expect": {
+        "result": "cancelled",
+        "emitterStarted": false,
+        "guestCompilerStarted": false,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": false,
+        "independentPlacement": "unchanged"
+      }
+    },
+    {
+      "id": "single-core-emitter-prerequisite",
+      "cores": 1,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": "guest-a-source-boundary",
+      "expect": {
+        "result": "refused",
+        "emitterStarted": false,
+        "guestCompilerStarted": false,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": false,
+        "independentPlacement": "unchanged"
+      }
+    },
+    {
+      "id": "concurrent-independent-non-emitter",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": null,
+      "expect": {
+        "result": "complete",
+        "emitterStarted": true,
+        "guestCompilerStarted": true,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": true,
+        "independentPlacement": "can-start-while-source-blocked"
+      }
+    },
+    {
+      "id": "source-changes-after-preflight",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": "compile-recheck",
+      "expect": {
+        "result": "refused",
+        "emitterStarted": true,
+        "guestCompilerStarted": false,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": true,
+        "independentPlacement": "unchanged"
+      }
+    },
+    {
+      "id": "generated-ownership-rechecked",
+      "cores": 2,
+      "source": "held",
+      "passes": [
+        "guest-a"
+      ],
+      "refusal": null,
+      "expect": {
+        "result": "complete",
+        "emitterStarted": true,
+        "guestCompilerStarted": true,
+        "releasedBeforeEmitter": true,
+        "ordinaryRecheck": true,
+        "independentPlacement": "unchanged",
+        "generatedOwnershipRechecked": true
+      }
+    }
+  ]
+}

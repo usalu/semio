@@ -1,0 +1,12 @@
+--- a/🧰️framework/🔨️modules/🧬️schema/📽️projection/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/📽️projection/🧪️tests/🦀️.rs
+@@ -6,6 +6,8 @@ fn exports_typescript_bindings() {
+     if let Some(path) = std::env::var_os("SEMIO_TYPEGEN_OUT") {
+         std::fs::write(path, &rendered).unwrap();
+     } else {
+-        assert_eq!(rendered, include_str!("../../../🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts"));
++        let mirror = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../🛂️manifest/🤖️generated/🪪️manifest/🟦️.ts");
++        let published = std::fs::read_to_string(&mirror).unwrap_or_else(|error| panic!("{}: {error}; repo run @semio-tech/framework-rs:generate", mirror.display()));
++        assert_eq!(rendered, published);
+     }
+ }

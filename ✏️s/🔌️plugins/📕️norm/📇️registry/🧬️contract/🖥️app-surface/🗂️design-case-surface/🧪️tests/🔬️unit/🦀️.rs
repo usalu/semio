@@ -161,3 +161,42 @@ fn verification_table_evaluates_each_entry_once_and_speaks_both_languages() {
     assert_eq!(en.rows[0].cells[3], CatalogueCell::text("Tension"));
     assert_eq!(verification_catalogue_table::<Verifying>("EN TOY", AnnexChoice::De, "druck", Locale::De).rows.len(), 1);
 }
+
+struct Rating;
+
+impl CaseCatalogue for Rating {
+    fn entries() -> Vec<CaseEntry> {
+        ENTRIES.to_vec()
+    }
+
+    fn vocabulary() -> &'static [InputSpec] {
+        VOCABULARY
+    }
+
+    fn evaluate(entry: &CaseEntry, annex: AnnexChoice, _case: &DesignCase) -> Vec<CheckResult> {
+        use semio_s_plugin_norm_compliance::{ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
+        let quantity = |value| Quantity::new(QuantityKind::Dimensionless, value);
+        let check = CheckResult::assess("rating", entry.part, ClauseId::new(entry.part, entry.clause, entry.clause), SubjectRef::whole(LocalizedCopy::new("Tie", "Zugstab")), LocalizedCopy::new("Tension", "Zug")).annex(annex);
+        vec![if entry.id == "T-01" { check.informative(quantity(64.0)).build() } else { check.utilization(quantity(0.0), quantity(1.0)).build() }]
+    }
+}
+
+#[test]
+fn verification_table_shows_a_ratio_only_when_something_was_compared() {
+    let table = verification_catalogue_table::<Rating>("EN TOY", AnnexChoice::En, "", Locale::En);
+    assert_eq!(table.rows.iter().map(|row| row.cells[5].clone()).collect::<Vec<_>>(), [CatalogueCell::Empty, CatalogueCell::number(0.0, 2)]);
+}
+
+#[test]
+fn a_count_input_says_in_both_languages_that_it_takes_whole_numbers() {
+    static COUNT: InputSpec = InputSpec::number("legs", "Legs", "Beine", UnitId::One).whole();
+    let help = input_field_spec(&COUNT, 0).help.expect("help");
+    assert_eq!((help.en, help.de), ("Whole number", "Ganze Zahl"));
+}
+
+#[test]
+fn a_yes_or_no_input_says_in_both_languages_what_it_takes() {
+    static ANSWER: InputSpec = InputSpec::number("braced", "Braced", "Ausgesteift", UnitId::One).yes_no();
+    let help = input_field_spec(&ANSWER, 0).help.expect("help");
+    assert_eq!((help.en, help.de), ("0 or 1", "0 oder 1"));
+}

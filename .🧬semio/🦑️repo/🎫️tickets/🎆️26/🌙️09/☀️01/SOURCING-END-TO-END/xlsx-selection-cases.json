@@ -1,0 +1,70 @@
+[
+  {
+    "visible": [
+      true,
+      true,
+      false
+    ],
+    "active": "  +1  ",
+    "pin": "rId3",
+    "navigator": "rId2",
+    "initial": 1,
+    "resolved": 1
+  },
+  {
+    "visible": [
+      true,
+      true,
+      false
+    ],
+    "active": "\t2\r\n",
+    "pin": "rId3",
+    "navigator": null,
+    "initial": 0,
+    "resolved": 0
+  },
+  {
+    "visible": [
+      true,
+      true,
+      false
+    ],
+    "active": "1 0",
+    "pin": "rId2",
+    "navigator": "rId1",
+    "initial": 0,
+    "resolved": 1
+  },
+  {
+    "visible": [
+      false,
+      true,
+      false
+    ],
+    "active": "4294967296",
+    "pin": "rId1",
+    "navigator": "rId3",
+    "initial": 1,
+    "resolved": 1
+  },
+  {
+    "visible": [
+      false,
+      false,
+      false
+    ],
+    "active": "1",
+    "pin": "rId2",
+    "navigator": "rId1",
+    "initial": null,
+    "resolved": null
+  },
+  {
+    "visible": [],
+    "active": "0",
+    "pin": null,
+    "navigator": null,
+    "initial": null,
+    "resolved": null
+  }
+]

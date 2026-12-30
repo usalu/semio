@@ -5,7 +5,8 @@ use super::response::{respond, site, Site};
 use super::scene::diagram_kit::{curves, spectra, Xy};
 use super::scene::*;
 use super::scene::projection_kit::diagram_parts::{column, stroke};
-use super::scene::projection_kit::loc;
+use super::scene::projection_kit::{check_with, compared_column, compared_text, loc};
+use super::structure_views::check_tone;
 use super::scene::projection_kit::diagram_parts;
 use super::schema::{cracked_stiffness, part_1};
 use super::norm::CheckReport;
@@ -25,10 +26,6 @@ fn axis(en: &str, de: &str, quantity: QuantityKind, unit: &str, domain: Option<(
     diagram_parts::axis(en, de, quantity, unit, AxisScale::Linear, domain)
 }
 
-fn utilisation_tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
-}
-
 fn focus_building<'a>(document: &'a En1998Snapshot, focus: Option<&str>) -> Option<&'a En1998Building> {
     focus.and_then(|f| document.buildings.iter().find(|b| b.id == f || f.starts_with(&format!("{}:", b.id)))).or_else(|| document.buildings.first())
 }
@@ -39,7 +36,7 @@ fn spectrum_parameters(site: &Site, q: f64) -> spectra::SpectrumParameters {
 
 /// 📈️ The diagrams of one projection for the focused entity id (default: the first building).
 pub fn diagrams(d: &En1998Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(d, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1998, d.annex))
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(d, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1998, d.annex))
 }
 
 fn diagrams_unbased(d: &En1998Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
@@ -96,7 +93,7 @@ fn entity_check_diagrams(d: &En1998Snapshot, report: &CheckReport, drawn: &BTree
             let markers = checks
                 .iter()
                 .zip(&points)
-                .map(|(c, at)| Marker { id: format!("check-{}", c.id), at: at.clone(), shape: MarkerShape::Square, tone: utilisation_tone(c.utilization), label: loc(&format!("{}: {:.2}", c.title.en, c.utilization), &format!("{}: {:.2}", c.title.de, c.utilization)), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
+                .map(|(c, at)| Marker { id: format!("check-{}", c.id), at: at.clone(), shape: MarkerShape::Square, tone: check_tone(Some(c)), label: { let ratio = compared_text([*c], c.utilization, |u| format!("{u:.2}")); loc(&format!("{}: {ratio}", c.title.en), &format!("{}: {}", c.title.de, semio_s_plugin_norm_compliance::german_number(&ratio))) }, utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
                 .collect();
             let label = loc("Utilisation", "Ausnutzung");
             let utilisation = if points.len() >= 2 {
@@ -104,7 +101,7 @@ fn entity_check_diagrams(d: &En1998Snapshot, report: &CheckReport, drawn: &BTree
             } else {
                 Series::Scatter { id: "utilisation".into(), label, points: points.iter().map(|at| ScatterPoint { at: at.clone(), tone: Tone::Info, label: None }).collect() }
             };
-            let columns = vec![column("Check (report order)", "Nachweis (Berichtsreihenfolge)", "1", points.iter().map(|p| p.x).collect()), column("Utilisation", "Ausnutzung", "1", points.iter().map(|p| p.y).collect())];
+            let columns = vec![column("Check (report order)", "Nachweis (Berichtsreihenfolge)", "1", points.iter().map(|p| p.x).collect()), column("Utilisation", "Ausnutzung", "1", points.iter().map(|p| p.y).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect();
             Some(Diagram2d {
                 id: format!("{}-checks:{id}", collection.chars().flat_map(|c| if c.is_ascii_uppercase() { vec!['-', c.to_ascii_lowercase()] } else { vec![c] }).collect::<String>()),
                 title: loc(&format!("Utilisation of the checks of {id}"), &format!("Ausnutzung der Nachweise von {id}")),
@@ -132,7 +129,7 @@ fn horizontal_spectra(report: &CheckReport, site: &Site, building: Option<&En199
     let design = spectra::spectrum_curve(&params, spectra::SpectrumKind::Design, T_MAX, SAMPLES);
     let mut markers: Vec<Marker> = spectra::period_markers(&params, spectra::SpectrumKind::Design)
         .into_iter()
-        .map(|(name, point)| Marker { id: format!("reference:corner-{name}"), at: p(point), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("{name} = {:.2} s", point[0]), &format!("{name} = {:.2} s", point[0])), utilisation: None, bound_check: None, binding: None })
+        .map(|(name, point)| Marker { id: format!("reference:corner-{name}"), at: p(point), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("{name} = {:.2} s", point[0]), &format!("{name} = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", point[0])))), utilisation: None, bound_check: None, binding: None })
         .collect();
     let mut series = vec![
         Series::Polyline { id: "elastic".into(), label: loc("Elastic spectrum Se(T)", "Elastisches Spektrum Se(T)"), points: elastic.iter().copied().map(p).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
@@ -150,26 +147,26 @@ fn horizontal_spectra(report: &CheckReport, site: &Site, building: Option<&En199
             binding.quantise = Some(Quantise::Round { step: 0.01 });
             binding
         });
-        markers.push(Marker { id: "t1".into(), at: Vec2::new(t1, sd), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: { let (basis_en, basis_de) = cracked_stiffness::building_basis_text(b); loc(&format!("T1 = {t1:.2} s ({basis_en}), Sd = {sd:.2} m/s\u{b2}, Fb = {:.0} kN", sys.f_b / 1000.0), &format!("T1 = {t1:.2} s ({basis_de}), Sd = {sd:.2} m/s\u{b2}, Fb = {:.0} kN", sys.f_b / 1000.0)) }, utilisation, bound_check: utilisation.map(|_| check), binding });
+        markers.push(Marker { id: "t1".into(), at: Vec2::new(t1, sd), shape: MarkerShape::Diamond, tone: check_tone(check_with(report, &check)), label: { let (basis_en, basis_de) = cracked_stiffness::building_basis_text(b); loc(&format!("T1 = {t1:.2} s ({basis_en}), Sd = {sd:.2} m/s\u{b2}, Fb = {:.0} kN", sys.f_b / 1000.0), &format!("T1 = {} s ({basis_de}), Sd = {} m/s\u{b2}, Fb = {:.0} kN", semio_s_plugin_norm_compliance::german_number(format_args!("{t1:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{sd:.2}")), sys.f_b / 1000.0)) }, utilisation, bound_check: utilisation.map(|_| check), binding });
         for (id, factor, en, de) in [("2tc", 2.0, "2 TC", "2 TC"), ("4tc", 4.0, "4 TC", "4 TC")] {
             let t = factor * site.tc;
             if t <= T_MAX {
-                markers.push(Marker { id: format!("reference:{id}"), at: Vec2::new(t, spectra::design(&params, t)), shape: MarkerShape::Triangle, tone: Tone::Neutral, label: loc(&format!("{en} = {t:.2} s"), &format!("{de} = {t:.2} s")), utilisation: None, bound_check: None, binding: None });
+                markers.push(Marker { id: format!("reference:{id}"), at: Vec2::new(t, spectra::design(&params, t)), shape: MarkerShape::Triangle, tone: Tone::Neutral, label: loc(&format!("{en} = {t:.2} s"), &format!("{de} = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{t:.2}")))), utilisation: None, bound_check: None, binding: None });
             }
         }
         for mode in r.modes.iter().filter(|m| m.period > 0.0 && m.period <= T_MAX) {
             let direction = if mode.along_y { "y" } else { "x" };
             let sd_mode = spectra::design(&params, mode.period);
-            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("mode-{direction}{}", mode.index), &t1_check), at: Vec2::new(mode.period, sd_mode), shape: MarkerShape::Triangle, tone: Tone::Info, label: loc(&format!("Mode {direction}{}: T = {:.3} s, Sd = {sd_mode:.2} m/s\u{b2}, m_eff = {:.0} %", mode.index, mode.period, 100.0 * mode.m_eff_ratio), &format!("Eigenform {direction}{}: T = {:.3} s, Sd = {sd_mode:.2} m/s\u{b2}, m_eff = {:.0} %", mode.index, mode.period, 100.0 * mode.m_eff_ratio)), utilisation: None, bound_check: t1_check.clone(), binding: None });
+            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id(&format!("mode-{direction}{}", mode.index), &t1_check), at: Vec2::new(mode.period, sd_mode), shape: MarkerShape::Triangle, tone: Tone::Info, label: loc(&format!("Mode {direction}{}: T = {:.3} s, Sd = {sd_mode:.2} m/s\u{b2}, m_eff = {:.0} %", mode.index, mode.period, 100.0 * mode.m_eff_ratio), &format!("Eigenform {direction}{}: T = {} s, Sd = {} m/s\u{b2}, m_eff = {:.0} %", mode.index, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", mode.period)), semio_s_plugin_norm_compliance::german_number(format_args!("{sd_mode:.2}")), 100.0 * mode.m_eff_ratio)), utilisation: None, bound_check: t1_check.clone(), binding: None });
         }
         series.push(Series::Limit { id: "t1-line".into(), label: loc("Fundamental period T1", "Grundperiode T1"), axis: AxisRef::X, value: t1, style: stroke(Tone::Info, 1.0, Dash::Dotted) });
         let se = spectra::elastic(&params, t1);
-        markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-se", &t1_check), at: Vec2::new(t1, se), shape: MarkerShape::Circle, tone: Tone::Info, label: loc(&format!("Se(T1) = {se:.2} m/s\u{b2}"), &format!("Se(T1) = {se:.2} m/s\u{b2}")), utilisation: None, bound_check: t1_check.clone(), binding: None });
+        markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-se", &t1_check), at: Vec2::new(t1, se), shape: MarkerShape::Circle, tone: Tone::Info, label: loc(&format!("Se(T1) = {se:.2} m/s\u{b2}"), &format!("Se(T1) = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{se:.2}")))), utilisation: None, bound_check: t1_check.clone(), binding: None });
         let gross = r.t1_gross.clamp(0.0, T_MAX);
         {
             let (sd_gross, se_gross) = (spectra::design(&params, gross), spectra::elastic(&params, gross));
-            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-gross", &t1_check), at: Vec2::new(gross, sd_gross), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("T1 gross = {gross:.2} s (uncracked), Sd = {sd_gross:.2} m/s\u{b2}"), &format!("T1 ungerissen = {gross:.2} s, Sd = {sd_gross:.2} m/s\u{b2}")), utilisation: None, bound_check: t1_check.clone(), binding: None });
-            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-gross-se", &t1_check), at: Vec2::new(gross, se_gross), shape: MarkerShape::Circle, tone: Tone::Warning, label: loc(&format!("Se(T1 gross) = {se_gross:.2} m/s\u{b2}"), &format!("Se(T1 ungerissen) = {se_gross:.2} m/s\u{b2}")), utilisation: None, bound_check: t1_check.clone(), binding: None });
+            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-gross", &t1_check), at: Vec2::new(gross, sd_gross), shape: MarkerShape::Diamond, tone: Tone::Warning, label: loc(&format!("T1 gross = {gross:.2} s (uncracked), Sd = {sd_gross:.2} m/s\u{b2}"), &format!("T1 ungerissen = {} s, Sd = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{gross:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{sd_gross:.2}")))), utilisation: None, bound_check: t1_check.clone(), binding: None });
+            markers.push(Marker { id: ::semio_s_plugin_norm_structural_scene::projection_kit::diagram_parts::checked_marker_id("t1-gross-se", &t1_check), at: Vec2::new(gross, se_gross), shape: MarkerShape::Circle, tone: Tone::Warning, label: loc(&format!("Se(T1 gross) = {se_gross:.2} m/s\u{b2}"), &format!("Se(T1 ungerissen) = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{se_gross:.2}")))), utilisation: None, bound_check: t1_check.clone(), binding: None });
             series.push(Series::Limit { id: "t1-gross-line".into(), label: loc("Fundamental period T1, gross stiffness", "Grundperiode T1, ungerissene Steifigkeit"), axis: AxisRef::X, value: gross, style: stroke(Tone::Warning, 1.0, Dash::Dotted) });
         }
     }
@@ -195,7 +192,7 @@ fn path_of_building(id: &str) -> String {
 fn vertical_spectrum(site: &Site) -> Diagram2d {
     let a_g = site.gamma_i * site.a_gr;
     let points = curves::sample_with_breaks(|t| part_1::vertical_elastic_spectrum(a_g, VERTICAL_RATIO, t), 0.0, T_MAX, SAMPLES, &VERTICAL_CORNERS);
-    let markers = VERTICAL_CORNERS.iter().zip(["TB", "TC", "TD"]).map(|(t, name)| Marker { id: format!("reference:vertical-{name}"), at: Vec2::new(*t, part_1::vertical_elastic_spectrum(a_g, VERTICAL_RATIO, *t)), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("{name} = {t:.2} s"), &format!("{name} = {t:.2} s")), utilisation: None, bound_check: None, binding: None }).collect();
+    let markers = VERTICAL_CORNERS.iter().zip(["TB", "TC", "TD"]).map(|(t, name)| Marker { id: format!("reference:vertical-{name}"), at: Vec2::new(*t, part_1::vertical_elastic_spectrum(a_g, VERTICAL_RATIO, *t)), shape: MarkerShape::Square, tone: Tone::Neutral, label: loc(&format!("{name} = {t:.2} s"), &format!("{name} = {} s", semio_s_plugin_norm_compliance::german_number(format_args!("{t:.2}")))), utilisation: None, bound_check: None, binding: None }).collect();
     Diagram2d {
         id: "spectrum-vertical:document".into(),
         title: loc("Vertical elastic spectrum", "Vertikales elastisches Spektrum"),
@@ -224,7 +221,7 @@ fn mode_profile(d: &En1998Snapshot, b: &En1998Building) -> Option<Diagram2d> {
         let dir = if m.along_y { "y" } else { "x" };
         let label = format!("{dir}{}: T = {:.3} s, M_eff = {:.0} %", m.index, m.period, m.m_eff_ratio * 100.0);
         let points = std::iter::once(Vec2::new(0.0, 0.0)).chain(m.shape.iter().zip(&r.elevations).map(|(phi, z)| Vec2::new(*phi, *z))).collect();
-        series.push(Series::Polyline { id: format!("mode-{dir}{}", m.index), label: loc(&label, &label), points, style: stroke(tones[(m.index as usize - 1) % 3], if m.along_y { 1.5 } else { 2.0 }, if m.along_y { Dash::Dashed } else { Dash::Solid }) });
+        series.push(Series::Polyline { id: format!("mode-{dir}{}", m.index), label: loc(&label, &semio_s_plugin_norm_compliance::german_number(&label)), points, style: stroke(tones[(m.index as usize - 1) % 3], if m.along_y { 1.5 } else { 2.0 }, if m.along_y { Dash::Dashed } else { Dash::Solid }) });
         columns.push(column(&format!("\u{3c6} {dir}{}", m.index), &format!("\u{3c6} {dir}{}", m.index), "1", m.shape.clone()));
     }
     Some(Diagram2d {
@@ -264,7 +261,7 @@ fn modal_participation(d: &En1998Snapshot, b: &En1998Building) -> Option<Diagram
             totals.push(cumulative * 100.0);
             points.push(Vec2::new(m.index as f64, cumulative * 100.0));
             let label = format!("{dir}{}: T = {:.3} s, M_eff = {:.1} %, \u{3a3} = {:.1} %", m.index, m.period, m.m_eff_ratio * 100.0, cumulative * 100.0);
-            markers.push(Marker { id: format!("reference:mode-{dir}{}", m.index), at: Vec2::new(m.index as f64, cumulative * 100.0), shape: MarkerShape::Diamond, tone: utilisation_tone(0.9 / cumulative.max(1e-9)), label: loc(&label, &label), utilisation: None, bound_check: None, binding: None });
+            markers.push(Marker { id: format!("reference:mode-{dir}{}", m.index), at: Vec2::new(m.index as f64, cumulative * 100.0), shape: MarkerShape::Diamond, tone: Tone::Neutral, label: loc(&label, &semio_s_plugin_norm_compliance::german_number(&label)), utilisation: None, bound_check: None, binding: None });
         }
         series.push(Series::Polyline { id: format!("cumulative-{dir}"), label: loc(&format!("Cumulative effective mass {dir}"), &format!("Kumulierte effektive Masse {dir}")), points, style: stroke(if along_y { Tone::Warning } else { Tone::Info }, 2.0, if along_y { Dash::Dashed } else { Dash::Solid }) });
         columns.push(column(&format!("Mode {dir}"), &format!("Eigenform {dir}"), "1", modes.iter().map(|m| m.index as f64).collect()));
@@ -291,11 +288,11 @@ fn plateau_chart(d: &En1998Snapshot) -> Diagram2d {
     let (_, ground_s, _, _, _) = super::response::annex_params(d).ground_params();
     let grid: Vec<f64> = (0..=12).map(|i| f64::from(i) * 0.25).collect();
     let plateau = |s_ap_r: f64| ground_s * s_ap_r;
-    let points: Vec<ScatterPoint> = grid.iter().map(|x| ScatterPoint { at: Vec2::new(*x, plateau(*x)), tone: Tone::Neutral, label: Some(loc(&format!("S_aP,R {x:.2} m/s\u{b2}: S\u{b7}S_aP,R = {:.2} m/s\u{b2}", plateau(*x)), &format!("S_aP,R {x:.2} m/s\u{b2}: S\u{b7}S_aP,R = {:.2} m/s\u{b2}", plateau(*x)))) }).collect();
+    let points: Vec<ScatterPoint> = grid.iter().map(|x| ScatterPoint { at: Vec2::new(*x, plateau(*x)), tone: Tone::Neutral, label: Some(loc(&format!("S_aP,R {x:.2} m/s\u{b2}: S\u{b7}S_aP,R = {:.2} m/s\u{b2}", plateau(*x)), &format!("S_aP,R {} m/s\u{b2}: S\u{b7}S_aP,R = {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plateau(*x)))))) }).collect();
     let current = d.site.s_ap_r;
     let mut binding = FieldBinding::new("site.sApR", Affine::IDENTITY, "m/s2");
     binding.quantise = Some(Quantise::Round { step: 0.05 });
-    let marker = Marker { id: "reference:site-s-ap-r".into(), at: Vec2::new(current, plateau(current)), shape: MarkerShape::Diamond, tone: Tone::Info, label: loc(&format!("Site: S_aP,R = {current:.2} m/s\u{b2}, plateau {:.2} m/s\u{b2}", plateau(current)), &format!("Standort: S_aP,R = {current:.2} m/s\u{b2}, Plateau {:.2} m/s\u{b2}", plateau(current))), utilisation: None, bound_check: None, binding: (d.annex != semio_s_plugin_norm_compliance::AnnexChoice::En).then_some(binding) };
+    let marker = Marker { id: "reference:site-s-ap-r".into(), at: Vec2::new(current, plateau(current)), shape: MarkerShape::Diamond, tone: Tone::Info, label: loc(&format!("Site: S_aP,R = {current:.2} m/s\u{b2}, plateau {:.2} m/s\u{b2}", plateau(current)), &format!("Standort: S_aP,R = {} m/s\u{b2}, Plateau {} m/s\u{b2}", semio_s_plugin_norm_compliance::german_number(format_args!("{current:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", plateau(current))))), utilisation: None, bound_check: None, binding: (d.annex != semio_s_plugin_norm_compliance::AnnexChoice::En).then_some(binding) };
     Diagram2d {
         id: "plateau-de:document".into(),
         title: loc("NA-DE plateau acceleration", "NA-DE-Plateau-Beschleunigung"),
@@ -325,7 +322,7 @@ fn joint_ratios(d: &En1998Snapshot, report: &CheckReport, b: &En1998Building) ->
             let check = report.checks.iter().find(|c| c.id == format!("en1998.1.{}.capacityDesign.joint.{}", b.id, j.id));
             let mut binding = FieldBinding::new(format!("joints[id={}].columnMomentRdNm", j.id), Affine { base: j.column_moment_rd_nm, k: j.beam_moment_rd_nm }, "N*m");
             binding.quantise = Some(Quantise::Round { step: 1000.0 });
-            Marker { id: format!("joint-{}", j.id), at: at.clone(), shape: MarkerShape::Diamond, tone: if at.y >= factor { Tone::Info } else { Tone::Error }, label: loc(&format!("{}: M_Rc/M_Rb = {:.2}", j.id, at.y), &format!("{}: M_Rc/M_Rb = {:.2}", j.id, at.y)), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite()), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }
+            Marker { id: format!("joint-{}", j.id), at: at.clone(), shape: MarkerShape::Diamond, tone: if at.y >= factor { Tone::Info } else { Tone::Error }, label: loc(&format!("{}: M_Rc/M_Rb = {:.2}", j.id, at.y), &format!("{}: M_Rc/M_Rb = {}", j.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", at.y)))), utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite()), bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }
         })
         .collect();
     let columns = vec![

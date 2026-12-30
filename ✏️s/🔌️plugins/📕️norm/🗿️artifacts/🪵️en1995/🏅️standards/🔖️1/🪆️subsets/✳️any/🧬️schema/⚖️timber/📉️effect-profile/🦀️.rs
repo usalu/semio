@@ -46,6 +46,23 @@ impl Profile {
         Self::of(m, q.max(0.0), p.max(0.0))
     }
 
+    /// 🧭️ The profile of `m` under the combination `c`: that of its loads when they carry the whole peak moment, else the one statics derive from the peak moment and shear of loads and entered forces together ([`Profile::from_forces`]), so that the own weight never lends its shape to a moment entered as a force; `None` when no line load with a midspan load of the same direction carries them.
+    pub fn of_combo(m: &TimberMember, c: &LoadCombo) -> Option<Self> {
+        let loads = Self::of(m, c.q_ed_line, c.f_ed_point);
+        if c.q_ed_line * c.f_ed_point < 0.0 {
+            return None;
+        }
+        let carried = loads.is_some_and(|p| {
+            let (line, point) = p.moment_weights();
+            (line + point - c.m_ed_nm.abs()).abs() <= 1e-9 * c.m_ed_nm.abs()
+        });
+        match loads {
+            Some(_) if carried => loads,
+            Some(_) if c.m_ed_nm * c.v_ed_n < 0.0 => None,
+            _ => Self::from_forces(m, c.m_ed_nm, c.v_ed_n),
+        }
+    }
+
     /// ⚖️ The peak moments `(line load, point load)` in N·m that the shapes of [`Profile::moment`] are weighted with.
     pub fn moment_weights(&self) -> (f64, f64) {
         let l = self.span;
@@ -120,15 +137,9 @@ impl Profile {
 
 /// 🌊️ Deflection of `m` at `s` under the line load `q` and the point load `f`, with the peak coefficients of [`deflection_m`] so that the peak equals it exactly.
 pub(super) fn deflection_at(m: &TimberMember, props: &TimberProperties, q: f64, f: f64, s: f64) -> f64 {
-    let ei = props.e_0_mean * i_m4(m);
-    let Some(profile) = Profile::of(m, 1.0, 0.0).filter(|_| ei > 0.0) else { return 0.0 };
-    let l = m.span_m;
-    let (cq, cf) = match m.support {
-        SupportType::SimplySupported => (5.0 / 384.0, 1.0 / 48.0),
-        SupportType::Cantilever => (1.0 / 8.0, 1.0 / 3.0),
-        SupportType::ContinuousTwoSpan => (1.0 / 185.0, 1.0 / 100.0),
-    };
-    (q * cq * l.powi(4) * profile.line_shape(s) + f * cf * l.powi(3) * profile.point_shape(s)) / ei
+    let Some(profile) = Profile::of(m, 1.0, 0.0) else { return 0.0 };
+    let (line, point) = unit_deflections_m(m, props);
+    q * line * profile.line_shape(s) + f * point * profile.point_shape(s)
 }
 
 /// 🔩️ Shear-lag shares `w_k = cosh(κ (u_k - 1/2)) / Σ w` of the `n` fasteners of one row along the force direction (`u_k = k / (n - 1)`), with `κ` chosen so that the largest share is `1 / n_ef`: the row of `n` fasteners then carries `F` with the effective number `n_ef` of EN 1995-1-1 8.1.2 (shares sum to one).

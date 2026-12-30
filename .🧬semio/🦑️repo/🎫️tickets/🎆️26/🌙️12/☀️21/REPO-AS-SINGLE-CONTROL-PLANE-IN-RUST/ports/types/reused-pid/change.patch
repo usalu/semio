@@ -1,0 +1,44 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🟦️.ts
+@@ -268,7 +268,7 @@
+ 
+ /** 🌱️ Whether the stage is in a read whose graph server is alive: the phase is `reading` and the read record names a runner that is not ended and still alive; such a read is bounded by the hard cap of its stage, not by the stall stop. A pure function.
+  * @see ./🧪️tests/🌱️graph-progress */
+-export function readyReadingLiveV1(input:Readonly<{phase:ReadyPhaseV1;record:ReadyReadRecordV1|undefined;alive:(pid:number)=>boolean}>):boolean{return input.phase==="reading"&&input.record!==undefined&&input.record.endedMs===null&&input.alive(input.record.runner);}
++export function readyReadingLiveV1(input:Readonly<{phase:ReadyPhaseV1;record:ReadyReadRecordV1|undefined;alive:(pid:number,writtenMs:number|undefined)=>boolean}>):boolean{return input.phase==="reading"&&input.record!==undefined&&input.record.endedMs===null&&input.alive(input.record.runner,input.record.startedMs);}
+ 
+ /** 🔁️ The number of stops in a row that count against the restart budget: a stall after which the attempt had made progress starts the count again at one, only silent attempts add up. A pure function.
+  * @see ./🧪️tests/🌱️graph-progress */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+@@ -1439,7 +1439,7 @@
+ const alive=processWriterAliveV1;
+ 
+ /** 🧬️ Whether the process of a stage in flight is alive as that stage's process: its pid exists and the creation time of the process there is not another one than the stage was spawned with (a reused pid is another process and the stage is gone). */
+-const stageProcessAliveV1=(directory:string,row:Readonly<{stage:string;pid:number;startedMs:number}>,read:(pid:number)=>number|null=readyProcessStartSyncV1):boolean=>alive(row.pid)&&readyStageProcessVerdictV1(row,readyReadTreeV1(directory,row.stage)?.root,read(row.pid))=="same";
++const stageProcessAliveV1=(directory:string,row:Readonly<{stage:string;pid:number;startedMs:number}>,read:(pid:number)=>number|null=readyProcessStartSyncV1):boolean=>alive(row.pid,row.startedMs)&&readyStageProcessVerdictV1(row,readyReadTreeV1(directory,row.stage)?.root,read(row.pid))=="same";
+ 
+ /** 🧾️ The record of the stage in flight, `<worktree>/.cache/f/ready/running.json`: which stage, which process group, when it started, where its exit file and log are. */
+ type ReadyWatchdogV1=Readonly<{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🌱️graph-progress/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🌲️process-tree/🧪️tests/🌱️graph-progress/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {expect,test} from "bun:test";
+ import {READY_TREE_POLICY_V1 as P,readyGraphCounterTrackerV1,readyReadingLiveV1,readyStallCountV1,readyStalledV1,readyDeadlineV1} from "../../🟦️.ts";
++import {processWriterAliveV1} from "../../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ 
+ /** 🌱️ Contract: a graph read whose server counter advances is progress even when its normalised text repeats; a live read in the reading phase is not stalled and runs to the hard cap; the restart budget counts only stalls that followed no progress. */
+ const record=(over:object={})=>({reason:"request" as const,runner:7,read:1,startedMs:1,status:null,endedMs:null,...over});
+@@ -30,6 +31,12 @@
+  expect(readyDeadlineV1({stage:"workspace",elapsedMs:3600000*9,softMs:3600000,sinceProgressMs:P.stallMilliseconds+1,policy:P})).toBe("timeout");
+ });
+ 
++test("the runner is asked for with the time of its record, so a reused pid does not hold the read live",()=>{
++ const alive=(pid:number,writtenMs:number|undefined)=>processWriterAliveV1(pid,writtenMs,()=>5_000_000,"linux");
++ expect(readyReadingLiveV1({phase:"reading",record:record({startedMs:1_000}),alive})).toBe(false);
++ expect(readyReadingLiveV1({phase:"reading",record:record({startedMs:9_000_000}),alive})).toBe(true);
++});
++
+ test("the restart budget counts only stalls without progress",()=>{
+  expect(readyStallCountV1(0,false)).toBe(1);
+  expect(readyStallCountV1(3,false)).toBe(4);

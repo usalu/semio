@@ -1,0 +1,3 @@
+# Fleet volume audit
+
+`/Volumes/semio-store` is the configured fleet `storeRoot` in `.cache/f/machine.json` for origin `g1-m02`. Its `v1` tree includes fleet, origins, blobs, snapshots, intents and heads. A read-only filesystem stat reported a different device from the workspace and short-root cache, with approximately 42.2 GB free versus 7.7 GB on the workspace volume. A different device number does not prove a separate physical disk rather than an image or network volume. No supported configuration or command was established that authorizes using this fleet store as a fresh compiler workspace, and no root-specific pruning route was proven compatible with the held lease. Preserve the fleet store and use the repository owner’s lease-aware operations.

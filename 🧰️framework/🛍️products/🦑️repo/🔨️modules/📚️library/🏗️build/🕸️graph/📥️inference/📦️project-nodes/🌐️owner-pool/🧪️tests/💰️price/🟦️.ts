@@ -1,4 +1,5 @@
 import{afterAll,expect,test}from"bun:test";
+import{Database}from"bun:sqlite";
 import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,rmSync,writeFileSync}from"node:fs";
 import{tmpdir}from"node:os";
 import{dirname,join}from"node:path";
@@ -7,6 +8,7 @@ import{validateJsonSchemaSubset}from"../../../../../../../../../../../🔨️mod
 import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
 import{OWNER_POOL_POLICY_V1 as P,ownerPoolIdV1,ownerPoolSizingV1}from"../../🟦️.ts";
 import{runOwnerPoolV1}from"../../🏃️runner/🟨️.mjs";
+import{ownerPoolPriceV1}from"../../💰️price/🟦️.ts";
 import{memoryWaveSourceV1,simulatedChildrenV1,virtualClockV1,type OwnerPoolClaimTableV1}from"../🧫️fixtures/🕰️virtual.ts";
 
 /** 💰️ The price of one child across starts of the pool: assumed until enough owners were finished, remembered on the machine, never pulled down by a child that is only loaded. */
@@ -40,8 +42,8 @@ test("a start without a remembered price assumes the default, and children that 
  expect(existsSync(file),"nothing was measured, nothing is kept").toBe(false);
 },60000);
 
-test("a start takes the larger of the default and the remembered price, and an unreadable record counts for nothing",async()=>{
- for(const [record,price] of [[recordOf(2397),2397],[recordOf(900),2100],["{not json",2100],[recordOf(99999),2100]] as const){
+test("a start takes a remembered price above the default, and an unreadable record counts for nothing",async()=>{
+ for(const [record,price] of [[recordOf(2397),2397],["{not json",2100],[recordOf(0),2100],[recordOf(99999),2100]] as const){
   const {asked,file}=await run({...idle,record,milliseconds:3000});
   expect([...new Set(asked)],record).toEqual([price]);
   expect(readFileSync(file,"utf8"),"a start never rewrites the record").toBe(record);
@@ -68,4 +70,22 @@ test("a machine of 16 GB with 6.6 GB free and a floor of 2 GB starts two childre
 test("the waiting text names the price as assumed or measured in English and German",()=>{
  for(const language of["en","de"] as const)for(const key of["priceMeasured","priceAssumed"] as const)expect(schema.definitions.Texts.const[language][key].length).toBeGreaterThan(0);
  for(const language of["en","de"] as const)expect(schema.definitions.Texts.const[language].reasonMemory).toContain("({source})");
+});
+
+test("an idle machine plans its first child with its own lower price, every further one with the assumed price until this pool measured",async()=>{
+ const {asked}=await run({...idle,record:recordOf(541),milliseconds:6000});
+ expect(asked[0]).toBe(541);expect([...new Set(asked.slice(1))],"three children are allowed, but only the first is cheap").toEqual([2100]);
+ const oracle=new Database(":memory:");
+ try{for(const children of[0,1,3])for(const remembered of[null,260,1075,2100,2397])for(const samples of[[],[600,600],[600,600,1900],[600,600,600,600,600,600,600,600]]){
+  const measured=samples.length>=P.priceSamplesMinimum,row=oracle.query("SELECT CASE WHEN ?1 THEN 690 WHEN ?2=0 AND ?3 IS NOT NULL AND max(?3,?4)<max(2100,?3) THEN max(?3,?4) ELSE max(2100,coalesce(?3,0),?4) END AS megabytes").get(Number(measured),children,remembered,samples.length===3?2185:samples.length===2?690:0) as{megabytes:number};
+  const price=ownerPoolPriceV1({samples,children,totalMegabytes:16384,...remembered===null?{}:{remembered}});
+  expect(price.megabytes,JSON.stringify({children,remembered,samples})).toBe(row.megabytes);expect(price.measured).toBe(measured);
+ }}finally{oracle.close();}
+},60000);
+
+test("calm machines whose room was too small for the assumed price take part with their own, and the machine's floor and booked work stay",()=>{
+ const machines=[[4627,2020],[3205,777],[4610,2249],[5543,2457],[5324,1514],[4026,2006],[3905,2457]] as const;
+ const children=(childMegabytes:number)=>machines.map(([availableMegabytes,unrealizedMegabytes])=>ownerPoolSizingV1({host:{cores:10,totalMegabytes:16384,availableMegabytes,pressure:"normal",load:null,swapOutMegabytesPerSecond:0,foreground:{cpu:0,unrealizedMegabytes,waiting:[]}},children:0,childMegabytes}).children);
+ expect(children(P.childMegabytesDefault)).toEqual([0,0,0,0,0,0,0]);
+ expect(children(260).map(count=>Math.min(count,1))).toEqual([1,1,1,1,1,0,0]);
 });

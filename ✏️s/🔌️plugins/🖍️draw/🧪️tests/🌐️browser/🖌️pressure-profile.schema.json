@@ -1,0 +1,14 @@
+{
+  "type": "object", "additionalProperties": false,
+  "required": ["low", "high", "x", "y", "samples", "band", "difference", "anchor"],
+  "properties": {
+    "low": {"type":"number", "minimum":0, "maximum":1},
+    "high": {"type":"number", "minimum":0, "maximum":1},
+    "x": {"$ref":"#/$defs/pair"}, "y": {"$ref":"#/$defs/pair"},
+    "samples": {"type":"array", "minItems":1, "items":{"type":"number", "minimum":0, "maximum":1}},
+    "band": {"type":"number", "exclusiveMinimum":0, "maximum":0.5},
+    "difference": {"type":"integer", "minimum":1, "maximum":255},
+    "anchor": {"type":"array", "minItems":2, "maxItems":2, "items":{"$ref":"#/$defs/pair"}}
+  },
+  "$defs": {"pair":{"type":"array", "minItems":2, "maxItems":2, "items":{"type":"number", "minimum":0, "maximum":1}}}
+}

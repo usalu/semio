@@ -1,0 +1,11 @@
+# Preview image source transport
+
+Forms Try and Viewer render question and image-choice pictures through the same `picture` function. It previously passed the URI through `ui_text`, which clips text at 512 UTF-8 bytes and adds an ellipsis. That changes a normal long URL or data URI before the image node is built.
+
+The renderer now uses the framework's `semio_plugin::image_with_source`: short sources stay inline and longer sources use its retained image-body carrier. Existing source classification (data/http/root-relative/SVG versus bare base64) and clipped alt text are unchanged. Question-page cost accounts for carrier nodes for an image and for image-choice options; no transport byte ceiling is raised. Carrier capacity and the overall UI document node limit still bound very large or numerous images. Theme-picture's separate 16,384-byte limit does not apply to ordinary question source fields.
+
+The neutral fixture contains a 631-byte HTTPS URI. The native renderer test checks exact carrier reconstruction for a picture and image choice, alt text and carrier cost. A source guard failed before the change (20261226T215753243Z-92158-jmv8jq) and passed afterward (20261226T215846621Z-47991-m4f03g); independent jsdom retains the full fixture URI (20261226T215855391Z-56348-0d2f2d). These checks do not execute the Rust renderer: the native regression and served browser test remain unrun.
+
+The choice page estimate sums the largest 30 multi-choice or 31 single-choice carrier costs using fixed storage, rather than multiplying the largest by every choice. URI sources use the framework carrier counter without copying the source; bare base64 still needs its existing data-URI prefix for the counter. In the neutral mixed fixture (one 631-byte URI and 20 short images), the current schema-owned capacities yield a cost of 75 nodes versus the earlier conservative 115, leaving 7 nodes within the 82-node Try question budget (independent jsdom/array model run 20261226T220144003Z-37131-wsbblq). The equivalent native assertion is present but unrun.
+
+A single-choice control reserves one additional off-page selected image, so its fixed upper bound includes 31 carrier costs. The fixture includes 31 long single-choice images; that native assertion remains unrun.

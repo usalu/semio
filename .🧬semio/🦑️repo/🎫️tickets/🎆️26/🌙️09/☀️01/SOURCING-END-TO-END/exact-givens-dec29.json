@@ -1,0 +1,92 @@
+[
+  {
+    "left": [],
+    "right": [],
+    "equal": true
+  },
+  {
+    "left": [
+      [
+        "a",
+        "text",
+        "ab"
+      ]
+    ],
+    "right": [
+      [
+        "a",
+        "text",
+        "ab"
+      ]
+    ],
+    "equal": true
+  },
+  {
+    "left": [
+      [
+        "a",
+        "text",
+        "ab"
+      ]
+    ],
+    "right": [
+      [
+        "a",
+        "text",
+        "a"
+      ]
+    ],
+    "equal": false
+  },
+  {
+    "left": [
+      [
+        "a",
+        "flag",
+        true
+      ]
+    ],
+    "right": [
+      [
+        "a",
+        "number",
+        1
+      ]
+    ],
+    "equal": false
+  },
+  {
+    "left": [
+      [
+        "a",
+        "number",
+        "-0"
+      ]
+    ],
+    "right": [
+      [
+        "a",
+        "number",
+        "+0"
+      ]
+    ],
+    "equal": false
+  },
+  {
+    "left": [
+      [
+        "ä",
+        "text",
+        ""
+      ]
+    ],
+    "right": [
+      [
+        "a",
+        "text",
+        ""
+      ]
+    ],
+    "equal": false
+  }
+]

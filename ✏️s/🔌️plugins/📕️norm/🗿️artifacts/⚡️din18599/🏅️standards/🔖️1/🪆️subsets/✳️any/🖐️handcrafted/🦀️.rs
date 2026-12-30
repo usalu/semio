@@ -171,3 +171,9 @@ pub mod windows {
     pub mod zone_tree;
 }
 //#endregion 🪢️Mounts
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

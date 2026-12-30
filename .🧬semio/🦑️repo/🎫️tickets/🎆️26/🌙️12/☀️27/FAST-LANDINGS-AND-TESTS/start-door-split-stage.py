@@ -1,6 +1,6 @@
-"""✂️ Builds `start-door-test-in-seven-stage` (tests only), on top of `publishing-holds-a-broken-file-stage`: the main test of the start code becomes seven files by subject beside its neighbours, its common helpers one fixture module, every case exactly once with its text unchanged, the vectors where they were. It checks that no line got lost. Usage: python3 -I start-door-split-stage.py"""
+"""✂️ Builds `start-door-test-in-seven-stage` (tests only), on live's text since 30 December: the main test of the start code becomes seven files by subject beside its neighbours, its common helpers one fixture module, every case exactly once with its text unchanged, the vectors where they were. It checks that no line got lost. Usage: python3 -I start-door-split-stage.py"""
 import collections,hashlib,json,os,re,shutil
-R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='start-door-test-in-seven-stage';S=H+ID+'/';UNDER=H+'publishing-holds-a-broken-file-stage/tree/'
+R='/Users/ueli/Documents/semio/';H='/Users/ueli/.local/share/semio/';ID='start-door-test-in-seven-stage';S=H+ID+'/';UNDER=R
 F='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🧪️tests/';OLD=F+'🚦️trampoline/🟦️.ts';HELPER=F+'🧫️fixtures/🚦️start-door.ts'
 CEILINGS='🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json'
 SUBJECTS=[('🚪️sealed-door','🚪️ The sealed door as a command meets it: what it runs, its exit code and signals, long operands, a snapshot that no longer loads and the entry itself.',[1,2,3,4,5,6,13]),
@@ -67,5 +67,5 @@ missing={line:n-found[line] for line,n in lost.items() if found[line]<n}
 missing.pop(old_cleanup,None)
 assert not missing,list(missing)[:5]
 for number,case in enumerate(cases,1):assert sum(output.count(case) for output in written.values())==1,number
-json.dump({"version":1,"id":ID,"lane":"agent","title":"The main test of the start code in seven files by subject","after":["publishing-holds-a-broken-file-stage"],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2)
+json.dump({"version":1,"id":ID,"lane":"agent","title":"The main test of the start code in seven files by subject","after":[],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2)
 print('cases per file',[len(numbers) for _,_,numbers in SUBJECTS],'| literal deadlines per file',list(held.values()),'| old ceiling left unplaced',left)

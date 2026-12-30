@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "name": "pending",
+      "same": true,
+      "senderGone": false,
+      "outstanding": 0,
+      "retire": false
+    },
+    {
+      "name": "wake-in-flight",
+      "same": true,
+      "senderGone": true,
+      "outstanding": 1,
+      "retire": false
+    },
+    {
+      "name": "completed",
+      "same": true,
+      "senderGone": true,
+      "outstanding": 0,
+      "retire": true
+    },
+    {
+      "name": "wrong-owner",
+      "same": false,
+      "senderGone": true,
+      "outstanding": 0,
+      "retire": false
+    },
+    {
+      "name": "multiple-in-flight",
+      "same": true,
+      "senderGone": true,
+      "outstanding": 2,
+      "retire": false
+    }
+  ]
+}

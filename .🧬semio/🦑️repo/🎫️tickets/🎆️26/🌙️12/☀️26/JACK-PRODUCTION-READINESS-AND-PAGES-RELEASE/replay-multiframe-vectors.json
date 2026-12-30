@@ -1,0 +1,377 @@
+{
+  "version": 1,
+  "description": "Candidate lifecycle model; not a guest implementation test.",
+  "cases": [
+    {
+      "id": "two-matches",
+      "frames": [
+        2,
+        1
+      ],
+      "total": 3,
+      "chunks": [
+        [
+          0,
+          0,
+          2,
+          2
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [
+        0,
+        1
+      ],
+      "page": 1,
+      "expected": {
+        "ingress": "ready",
+        "pages": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "ack": "ok"
+      }
+    },
+    {
+      "id": "mixed-and-empty",
+      "frames": [
+        1,
+        1,
+        1
+      ],
+      "total": 3,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          2,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [
+        1
+      ],
+      "page": 2,
+      "expected": {
+        "ingress": "ready",
+        "pages": [
+          [
+            1
+          ]
+        ],
+        "ack": "ok"
+      }
+    },
+    {
+      "id": "empty-result",
+      "frames": [
+        1,
+        1
+      ],
+      "total": 2,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "ready",
+        "pages": [
+          []
+        ],
+        "ack": "ok"
+      }
+    },
+    {
+      "id": "partial-append",
+      "frames": [
+        3,
+        1
+      ],
+      "total": 4,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [
+        0
+      ],
+      "page": 1,
+      "expected": {
+        "ingress": "ready",
+        "pages": [
+          [
+            0
+          ]
+        ],
+        "ack": "ok"
+      }
+    },
+    {
+      "id": "duplicate-offset",
+      "frames": [
+        2,
+        1
+      ],
+      "total": 3,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          2
+        ],
+        [
+          0,
+          0,
+          1,
+          2
+        ]
+      ],
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "reject",
+        "pages": [],
+        "ack": "none"
+      }
+    },
+    {
+      "id": "incorrect-frame-size",
+      "frames": [
+        2,
+        1
+      ],
+      "total": 3,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          3
+        ]
+      ],
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "reject",
+        "pages": [],
+        "ack": "none"
+      }
+    },
+    {
+      "id": "byte-total-mismatch",
+      "frames": [
+        2,
+        1
+      ],
+      "total": 4,
+      "chunks": [
+        [
+          0,
+          0,
+          2,
+          2
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "reject",
+        "pages": [],
+        "ack": "none"
+      }
+    },
+    {
+      "id": "incomplete-before-seal",
+      "frames": [
+        2,
+        1
+      ],
+      "total": 3,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          2
+        ]
+      ],
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "reject",
+        "pages": [],
+        "ack": "none"
+      }
+    },
+    {
+      "id": "stale-scope",
+      "frames": [
+        1,
+        1
+      ],
+      "total": 2,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "wrongScope": true,
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "reject",
+        "pages": [],
+        "ack": "none"
+      }
+    },
+    {
+      "id": "cancel-before-retirement",
+      "frames": [
+        1,
+        1
+      ],
+      "total": 2,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "cancel": true,
+      "retired": false,
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "cancelled",
+        "pages": [],
+        "ack": "reject"
+      }
+    },
+    {
+      "id": "cancel-after-retirement",
+      "frames": [
+        1,
+        1
+      ],
+      "total": 2,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "cancel": true,
+      "retired": true,
+      "matches": [],
+      "page": 1,
+      "expected": {
+        "ingress": "cancelled",
+        "pages": [],
+        "ack": "ok"
+      }
+    },
+    {
+      "id": "stale-at-ack",
+      "frames": [
+        1,
+        1
+      ],
+      "total": 2,
+      "chunks": [
+        [
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ],
+      "matches": [
+        0,
+        1
+      ],
+      "page": 1,
+      "staleAtAck": true,
+      "expected": {
+        "ingress": "ready",
+        "pages": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "ack": "reject"
+      }
+    }
+  ]
+}

@@ -10,7 +10,7 @@
   "properties": {
     "newFireCompartmentArea": {
       "type": "number",
-      "minimum": 0,
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",

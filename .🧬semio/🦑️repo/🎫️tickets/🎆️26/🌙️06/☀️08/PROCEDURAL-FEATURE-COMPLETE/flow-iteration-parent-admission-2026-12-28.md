@@ -1,0 +1,19 @@
+# Flow iteration parent admission
+
+The active session is 98675, an exec session identifier, not an operating-system PID. Its owner log 🗑️generated/interim-fcd-flow-iterate-after-architect.log reports the held source digest fcd5b40dd5ba8ba8bd46c08aaef8dde87c05e398c85e227d89dc7d8579961edb and a 768 MB command grant. The 3584 MB final-pass forecast exceeds the 512 MB carried for pass work; the owner explicitly reports isolated fallback under the warden. Subsequent source admission completed 1149/1149 units and the scheduler reported 70 processed, 53 reused and 15 on fleet, with local admissions held by warden guard. This is progress and temporary backpressure, not a terminal rejection. No adjustment or restart is justified by that message.
+
+The actual parent grant law is in 🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧵️job-slots/🧪️tests/🎁️parent-grant/🟦️.ts: it first carries a pass within its issued parent, requests a supplementary reservation if supported, then runs the final alone under the warden when growth is unavailable; a requirement beyond machine capacity is refused. The supported external admission interface repo capacity run can request --memory=<megabytes> before starting the owner command, but that is a new parent admission, not a live grant mutation. If the owner later reports an actual admission failure, use its exact terminal and current scheduler forecast/controller overhead to size a newly admitted parent, and have the same owning iterate workflow reacquire and recheck the held fcd cut and its eligible lane/restart hold. A stale 3584 MB estimate or current host sample alone does not prove a sufficient grant or reusable lane. No build, cleanup, process signal or capacity mutation was made.
+
+## Completed failure and conditional retry
+
+The owner now exited 1: the first pass could not grow semio_os_flow_host_read from a 2386 MB grant to its 2898 MB estimate within one minute; the warm subdivision later failed the authoritative storage gate at 5458 MiB required versus 5248 MiB remaining. It credited 1432 MiB already present in the lane, found no stale component run and could not grow the fixed funded image. Memory alone cannot remedy this storage refusal.
+
+If the storage owner later admits a retry, an ordinary queued parent request preserving the original invocation is:
+
+```sh
+SEMIO_BUILD_MODE=prototype SEMIO_OWNED_SOURCE_SNAPSHOT=/Users/ueli/.l/3f08/c/fcd5b40dd5ba SEMIO_TICKET_DIR='/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️06/☀️08/PROCEDURAL-FEATURE-COMPLETE' repo capacity run --memory=4096 -- repo './📜️script.ts' components iterate flow --source-snapshot /Users/ueli/.l/3f08/c/fcd5b40dd5ba
+```
+
+4096 MB is an estimate, not guaranteed admission or a measured peak: the latest scheduler requested 3584 MB beside its controller, while the original 768 MB command grant carried 512 MB for pass work (suggesting 256 MB controller allowance); 4096 adds another 256 MB. The unit's 2898 MB estimate fits this planning budget, subject to the actual scheduler's live accounting, warden, memory floor and changing forecast. The capacity wrapper waits in the normal queue and carries its issued grant; do not lower floors or assume this fixes disk.
+
+The prior log identified CARGO_BUILD_BUILD_DIR .../u/l/pf79b56 and target t-ce555540. A read-only lane.json sample still showed that lane, the same crate and a restart hold expiring 2026-12-28T15:13:36.978Z. The pool must select and recheck its own exact workspace, crate, origin, session/agent, source marker and eligible hold; those on-disk observations are not authority to pin or force reuse. A delayed capacity wait may outlast the hold; expiration makes the lane eligible for owner retirement, not guaranteed deletion. No retry, capacity mutation or cache edit was performed.

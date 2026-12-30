@@ -17,8 +17,11 @@
  */
 // #endregion 🧲️Header
 
+import { segmentedDownloadSinkFactory } from "../../../🧱️elements/📤️SegmentedDownload/🟦️.ts";
+import { createWgpuSegmentedDownloadDoor } from "./📤️segmented-download/🟦️.ts";
 import { openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
 import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+import { svgPictureFileV1 } from "../../../🧱️elements/🛠️ShellHelpers/🖋️svg-picture/🟦️.ts";
 import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
 import { createWgpuPickedFiles, wgpuFormatClaimsJson, WGPU_PICKED_FILE_CAPACITY, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
 import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
@@ -56,12 +59,14 @@ export async function watchWgpuExtensionStore(notify: () => void, signal: AbortS
 /** 🚪️ What the shell asks the page to do. `op` is the whole vocabulary — an unknown one is refused
  * loudly rather than answered with an empty pick, which is indistinguishable from a cancelled dialog. */
 export type WgpuHostIoRequest =
+  | { readonly op: "segmented-download-begin"; readonly filename: string; readonly mimeType: string }
+  | { readonly op: "segmented-download-write" | "segmented-download-close" | "segmented-download-abort"; readonly token: number }
   | { readonly op: "download-media-export"; readonly filename: string; readonly mimeType: string }
   | { readonly op: "write-clipboard"; readonly text: string }
   | { readonly op: "open-external-url"; readonly url: string }
   | { readonly op: "select-held-files"; readonly accept: string; readonly multiple: boolean }
-  | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
-  | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
+  | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number; readonly vectorPictureMaxPixels?: number | null }
+  | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number; readonly accept?: string; readonly vectorPictureMaxPixels?: number | null }
   | { readonly op: "format-claims" }
   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
   | { readonly op: "local-catalog-read" }
@@ -175,11 +180,15 @@ export const WGPU_HOST_IO_GLOBAL = "semioWgpuHostIo";
  * guaranteed to start a download in every browser, and an off-screen mounted one is. */
 function downloadBytes(filename: string, mimeType: string, bytes: Uint8Array): void {
   const blob = new Blob([bytes.slice().buffer as ArrayBuffer], { type: mimeType || "application/octet-stream" });
+  downloadBlob(filename, blob);
+}
+
+function downloadBlob(filename: string, blob: Blob): void {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
-  anchor.setAttribute("type", mimeType);
+  anchor.setAttribute("type", blob.type);
   anchor.style.position = "fixed";
   anchor.style.left = "-10000px";
   document.body.appendChild(anchor);
@@ -611,11 +620,24 @@ function sizeRefusalJson(error: unknown): string {
   throw error;
 }
 
+function svgPicturePixels(value: unknown): number | undefined {
+  if (value === undefined || value === null) return undefined;
+  if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0 || value > 0xffffffff) throw new Error("wgpu-host-io.invalid-vector-picture-capability");
+  return value;
+}
+
+function fileRefusalJson(error: unknown, file: string, signal?: AbortSignal): string {
+  if (signal?.aborted) throw error;
+  if (error instanceof Error && error.message.startsWith("svg-picture.")) return JSON.stringify({ refusal: { notice: "import-svg-unsupported", file } });
+  return sizeRefusalJson(error);
+}
+
 /** 🚪️ The page-owned implementation of {@link WgpuHostIo}. */
-export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo {
+export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo & { dispose(): Promise<void> } {
+  const downloads = createWgpuSegmentedDownloadDoor(segmentedDownloadSinkFactory(downloadBlob));
   const socketDoor = createSocketDoor();
   const temporalProfile: HostTemporalFormatPageStateV1 = { profileRevision: 0, profileSignature: "" };
-  return async (requestJson, bytes, signal) => {
+  const invoke: WgpuHostIo = async (requestJson, bytes, signal) => {
     const request = JSON.parse(requestJson) as WgpuHostIoRequest;
     if (request.op === "format-temporal-values") return JSON.stringify(formatHostTemporalValuesV1(request, temporalProfile));
     if (request.op === "directory-http") return JSON.stringify(await directoryHttp(request));
@@ -623,6 +645,17 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     if (request.op === "storage") return JSON.stringify(storageHop(request));
     if (request.op === "socket") return JSON.stringify(socketDoor(request));
     if (request.op.startsWith("extension-store-")) return JSON.stringify(await extensionStoreHop(request as Extract<WgpuHostIoRequest, { readonly op: `extension-store-${string}` }>, signal));
+    if (request.op === "segmented-download-begin") return String(await downloads.begin(request.filename, request.mimeType));
+    if (request.op === "segmented-download-write") {
+      if (!bytes) throw new Error("wgpu-segmented-download.bytes-required");
+      await downloads.write(request.token, bytes);
+      return "";
+    }
+    if (request.op === "segmented-download-close" || request.op === "segmented-download-abort") {
+      if (request.op === "segmented-download-close") await downloads.close(request.token);
+      else await downloads.abort(request.token);
+      return "";
+    }
     if (request.op === "download-media-export") {
       if (!bytes) throw new Error("wgpu-host-io.download-media-export: no bytes");
       downloadBytes(request.filename, request.mimeType, bytes);
@@ -643,20 +676,30 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
       return JSON.stringify(files.map((file) => pickedFiles.hold(file)));
     }
     if (request.op === "request-file-open") {
+      let subject = "";
       try {
-        const opened = request.maxFileBytes == null
-          ? await openFiles(request.accept, request.readAs, Boolean(request.multiple))
-          : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, UNTRACKED_READ);
+        const pixels = svgPicturePixels(request.vectorPictureMaxPixels);
+        if (pixels !== undefined && request.maxFileBytes == null) throw new Error("wgpu-host-io.vector-picture-missing-limit");
+        let opened;
+        if (request.maxFileBytes == null) opened = await openFiles(request.accept, request.readAs, Boolean(request.multiple));
+        else {
+          const files = await requestFileSelectionV1(request.accept, request.multiple); const selected: File[] = [];
+          for (const file of files) { subject = file.name; selected.push(pixels === undefined ? file : await svgPictureFileV1(file, request.maxFileBytes, pixels, signal ?? UNTRACKED_READ.signal)); }
+          opened = await readSelectedFilesBoundedV1(selected, request.readAs, request.maxFileBytes, { ...UNTRACKED_READ, signal: signal ?? UNTRACKED_READ.signal, accept: request.accept });
+        }
         return JSON.stringify(opened);
       } catch (error) {
-        return sizeRefusalJson(error);
+        return fileRefusalJson(error, subject, signal);
       }
     }
     if (request.op === "import-held-file") {
+      let subject = "";
       try {
-        return JSON.stringify(await readSelectedFilesBoundedV1([pickedFiles.take(request.token)], request.readAs, request.maxFileBytes, UNTRACKED_READ));
+        const pixels = svgPicturePixels(request.vectorPictureMaxPixels); const file = pickedFiles.take(request.token); subject = file.name;
+        const selected = pixels === undefined ? file : await svgPictureFileV1(file, request.maxFileBytes, pixels, signal ?? UNTRACKED_READ.signal);
+        return JSON.stringify(await readSelectedFilesBoundedV1([selected], request.readAs, request.maxFileBytes, { ...UNTRACKED_READ, signal: signal ?? UNTRACKED_READ.signal, accept: request.accept }));
       } catch (error) {
-        return sizeRefusalJson(error);
+        return fileRefusalJson(error, subject, signal);
       }
     }
     if (request.op === "local-catalog-read") {
@@ -683,6 +726,7 @@ export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPi
     }
     throw new Error(`wgpu-host-io: unknown op ${JSON.stringify((request as { readonly op?: unknown }).op)}`);
   };
+  return Object.assign(invoke, { dispose: downloads.dispose });
 }
 
 /** 🚪️ Installs {@link createWgpuPageHostIo} as the global the shell calls, when this isolate really owns

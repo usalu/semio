@@ -1,0 +1,72 @@
+[
+  {
+    "name": "keyboard cancel released crop",
+    "gesture": "",
+    "mode": "edit",
+    "action": "canvasPointerUp",
+    "cancelled": true,
+    "tool": "crop",
+    "pending": true,
+    "cleared": true
+  },
+  {
+    "name": "ordinary pointer-up",
+    "gesture": "",
+    "mode": "edit",
+    "action": "canvasPointerUp",
+    "cancelled": false,
+    "tool": "crop",
+    "pending": true,
+    "cleared": false
+  },
+  {
+    "name": "pointer move",
+    "gesture": "",
+    "mode": "edit",
+    "action": "canvasPointerMove",
+    "cancelled": true,
+    "tool": "crop",
+    "pending": true,
+    "cleared": false
+  },
+  {
+    "name": "nothing to discard",
+    "gesture": "",
+    "mode": "edit",
+    "action": "canvasPointerUp",
+    "cancelled": true,
+    "tool": "crop",
+    "pending": false,
+    "cleared": false
+  },
+  {
+    "name": "text selection tool",
+    "gesture": "",
+    "mode": "edit",
+    "action": "canvasPointerUp",
+    "cancelled": true,
+    "tool": "text",
+    "pending": true,
+    "cleared": false
+  },
+  {
+    "name": "reader",
+    "gesture": "",
+    "mode": "read",
+    "action": "canvasPointerUp",
+    "cancelled": true,
+    "tool": "crop",
+    "pending": true,
+    "cleared": false
+  },
+  {
+    "name": "active gesture follows existing path",
+    "gesture": "active",
+    "mode": "edit",
+    "action": "canvasPointerUp",
+    "cancelled": true,
+    "tool": "crop",
+    "pending": true,
+    "cleared": false
+  }
+]

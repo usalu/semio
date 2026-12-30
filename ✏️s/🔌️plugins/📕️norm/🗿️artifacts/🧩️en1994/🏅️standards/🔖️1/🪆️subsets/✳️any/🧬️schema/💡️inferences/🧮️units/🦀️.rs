@@ -30,7 +30,7 @@ fn rows<T>(mut rows: Rows<En1994Snapshot>, items: &[T], tag: &'static str, colle
 impl UnitSource for En1994Units {
     type Document = En1994Snapshot;
 
-    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::new(&["beams", "columns", "slabs", "cases"], &["en1994.subject.empty", "en1994.integrity."]);
+    const OWNERS: semio_s_plugin_norm_compliance::Owners = semio_s_plugin_norm_compliance::Owners::new(&["beams", "columns", "slabs", "cases"], &["en1994.subject.empty", "en1994.integrity.", "en1994.2.fatigue"]);
 
     fn units(d: &En1994Snapshot) -> Vec<CheckUnit<En1994Snapshot>> {
         let r = Rows::except(d, &["beams", "columns", "slabs", "placements", "studs", "cases"]).global_reading(&VERDICT_READS, run(Scope::Part("empty")));

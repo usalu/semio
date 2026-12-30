@@ -1,0 +1,83 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+@@ -505,18 +505,19 @@
+  return(["en","de"] as const).map(language=>fill(MESSAGES[language].requeue[name],values)).join(" / ");
+ }
+ 
+-/** 🔭️ The largest consumers the warden does not own: the rows outside every subject and its descendants are grouped by their topmost ancestor below the init process, the groups are ranked by resident megabytes (largest first, then pid) and the first `count` are named. Reported, never signalled.
++/** 🔭️ The largest consumers the warden does not own: the rows outside every subject and its descendants are grouped by their topmost ancestor below the init process, except that a program of the policy's `namedPrograms` (an emulator a session started) is its own group under its own name, so nobody is told to close the application it merely hangs below; the groups are ranked by resident megabytes (largest first, then pid) and the first `count` are named. Reported, never signalled.
+  * @see ./🧬️schema/🔣️.json (`Other`) */
+ export function topWardenOthersV1(rows:readonly HostWardenRowV1[],subjects:readonly Pick<HostWardenSubjectV1,"pid">[],count:number,prefixes:readonly string[]=[]):readonly HostWardenOtherV1[]{
+  const byPid=new Map(rows.map(row=>[row.pid,row] as const)),owned=new Set(subjects.map(subject=>subject.pid)),groups=new Map<number,{root:HostWardenRowV1;kilobytes:number;processes:number}>();
+  const owns=(row:HostWardenRowV1):boolean=>{for(let at:HostWardenRowV1|undefined=row,steps=0;at!==undefined&&steps<256;at=byPid.get(at.parent),steps++)if(owned.has(at.pid))return true;return false;};
+- const top=(row:HostWardenRowV1):HostWardenRowV1=>{let at=row;for(let steps=0;steps<256;steps++){const parent=byPid.get(at.parent);if(parent===undefined||parent.pid<=1)break;at=parent;}return at;};
++ const programs=HOST_WARDEN_POLICY_V1.namedPrograms.map(row=>({name:row.name,pattern:new RegExp(row.pattern,"u")})),program=(row:HostWardenRowV1):string|undefined=>programs.find(candidate=>candidate.pattern.test(row.command))?.name;
++ const top=(row:HostWardenRowV1):HostWardenRowV1=>{let at=row,named=program(row)===undefined?undefined:row;for(let steps=0;steps<256;steps++){const parent=byPid.get(at.parent);if(parent===undefined||parent.pid<=1)break;at=parent;if(program(at)!==undefined)named=at;}return named??at;};
+  for(const row of rows){
+   if(row.pid<=1||owns(row))continue;
+   const root=top(row),group=groups.get(root.pid)??{root,kilobytes:0,processes:0};
+   group.kilobytes+=row.memoryKilobytes;group.processes++;groups.set(root.pid,group);
+  }
+- return [...groups.values()].sort((left,right)=>right.kilobytes-left.kilobytes||left.root.pid-right.root.pid).slice(0,Math.max(0,count)).map(group=>Object.freeze({pid:group.root.pid,megabytes:Math.floor(group.kilobytes/1024),processes:group.processes,command:wardenOwnerLabelV1(group.root.command,prefixes)}));
++ return [...groups.values()].sort((left,right)=>right.kilobytes-left.kilobytes||left.root.pid-right.root.pid).slice(0,Math.max(0,count)).map(group=>Object.freeze({pid:group.root.pid,megabytes:Math.floor(group.kilobytes/1024),processes:group.processes,command:program(group.root)??wardenOwnerLabelV1(group.root.command,prefixes)}));
+ }
+ 
+ /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -151,6 +151,10 @@
+         ],
+         "pressureDeficitMegabytes": 1024,
+         "othersMaximum": 5,
++        "namedPrograms": [
++          {"name": "Android Emulator", "pattern": "^\"?(?:(?! -).)*[/\\\\]emulator[/\\\\]qemu[/\\\\][^/\\\\ ]+[/\\\\]qemu-system-"},
++          {"name": "QEMU", "pattern": "^\"?(?:(?! -).)*[/\\\\]qemu-system-"}
++        ],
+         "ceilingNearBasisPoints": 7500,
+         "flapWindowSeconds": 1800,
+         "flapMaximumSuspensions": 2,
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🐍️.py
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🐍️.py
+@@ -588,14 +588,20 @@
+             seen += 1
+         return False
+ 
++    def program(row):
++        return next((entry["name"] for entry in POLICY["namedPrograms"] if re.search(entry["pattern"], row["command"])), None)
++
+     def top(row):
+         at = row
++        named = row if program(row) else None
+         for _ in range(256):
+             parent = by_pid.get(at["parent"])
+             if parent is None or parent["pid"] <= 1:
+                 break
+             at = parent
+-        return at
++            if program(at):
++                named = at
++        return named or at
+ 
+     groups = {}
+     for row in rows:
+@@ -606,7 +612,7 @@
+         g["kb"] += row["memoryKilobytes"]
+         g["n"] += 1
+     ranked = sorted(groups.values(), key=lambda g: (-g["kb"], g["root"]["pid"]))[:count]
+-    return [{"pid": g["root"]["pid"], "megabytes": g["kb"] // 1024, "processes": g["n"], "command": owner_label(g["root"]["command"], prefixes)} for g in ranked]
++    return [{"pid": g["root"]["pid"], "megabytes": g["kb"] // 1024, "processes": g["n"], "command": program(g["root"]) or owner_label(g["root"]["command"], prefixes)} for g in ranked]
+ 
+ 
+ def granted(case):
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🧫️fixtures/🔣️.json
+@@ -22500,7 +22500,8 @@
+      "command": "launcher"
+     }
+    ]
+-  }
++  },
++  {"name": "an emulator or virtual machine is named on its own wherever it hangs, and a command that only mentions one is not", "count": 5, "prefixes": ["/Users/u/"], "rows": [{"pid": 1, "parent": 0, "group": 1, "memoryKilobytes": 1000, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/sbin/launchd"}, {"pid": 50, "parent": 1, "group": 50, "memoryKilobytes": 1048576, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/Applications/Agent.app/Contents/MacOS/Agent"}, {"pid": 51, "parent": 50, "group": 51, "memoryKilobytes": 4096, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/bin/zsh -c grep qemu-system-aarch64"}, {"pid": 52, "parent": 51, "group": 52, "memoryKilobytes": 8388608, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/Users/u/Library/Android/sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64 -avd phone -port 5580"}, {"pid": 53, "parent": 52, "group": 53, "memoryKilobytes": 2048, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/Users/u/Library/Android/sdk/emulator/netsimd --host"}, {"pid": 60, "parent": 50, "group": 60, "memoryKilobytes": 524288, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "C:\\Users\\u\\AppData\\Local\\Android\\Sdk\\emulator\\qemu\\windows-x86_64\\qemu-system-x86_64.exe -avd tablet"}, {"pid": 70, "parent": 50, "group": 70, "memoryKilobytes": 262144, "stopped": false, "elapsedSeconds": 100, "start": "Tue Nov 24 05:00:00 2026", "command": "/opt/homebrew/bin/qemu-system-x86_64 -m 256"}], "subjects": [], "expect": [{"pid": 52, "megabytes": 8194, "processes": 2, "command": "Android Emulator"}, {"pid": 50, "megabytes": 1028, "processes": 2, "command": "Agent"}, {"pid": 60, "megabytes": 512, "processes": 1, "command": "Android Emulator"}, {"pid": 70, "megabytes": 256, "processes": 1, "command": "QEMU"}]}
+  ],
+  "holds": [
+   {

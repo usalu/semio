@@ -194,7 +194,11 @@
         },
         "exampleReceipts": {
           "type": "array",
-          "items": { "type": "integer", "minimum": 1, "maximum": 9007199254740991 }
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
         },
         "picker": {
           "oneOf": [
@@ -399,7 +403,10 @@
         "shared"
       ],
       "properties": {
-        "viewportMode": {"type": "string", "minLength": 1},
+        "viewportMode": {
+          "type": "string",
+          "minLength": 1
+        },
         "id": {
           "enum": [
             "din4108",
@@ -484,7 +491,10 @@
         "actions"
       ],
       "properties": {
-        "viewportMode": {"type": "string", "minLength": 1},
+        "viewportMode": {
+          "type": "string",
+          "minLength": 1
+        },
         "id": {
           "const": "en1992"
         },
@@ -577,13 +587,30 @@
     "RouteSelection": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["input", "expected"],
+      "required": [
+        "input",
+        "expected"
+      ],
       "properties": {
-        "input": { "type": "string" },
+        "input": {
+          "type": "string"
+        },
         "expected": {
           "anyOf": [
-            { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
-            { "enum": ["empty", "unknown"] }
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "enum": [
+                "empty",
+                "unknown"
+              ]
+            }
           ]
         }
       }
@@ -618,7 +645,9 @@
         "routeSelections": {
           "type": "array",
           "minItems": 1,
-          "items": { "$ref": "#/definitions/RouteSelection" }
+          "items": {
+            "$ref": "#/definitions/RouteSelection"
+          }
         },
         "verdicts": {
           "type": "array",
@@ -647,6 +676,123 @@
         "en",
         "de"
       ]
+    },
+    "Features": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rows"
+      ],
+      "properties": {
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "example",
+              "field",
+              "source",
+              "infer"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "example": {
+                "type": "string"
+              },
+              "field": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "path",
+                  "old",
+                  "new"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "old": {
+                    "type": "number"
+                  },
+                  "new": {
+                    "type": "number"
+                  },
+                  "factor": {
+                    "type": "number"
+                  }
+                }
+              },
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Mutation fixture whose before/after documents and outcome rows author this row."
+              },
+              "infer": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "check",
+                      "status"
+                    ],
+                    "properties": {
+                      "check": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "enum": [
+                          "pass",
+                          "warning",
+                          "fail",
+                          "notApplicable",
+                          "unverifiedBasis"
+                        ]
+                      },
+                      "utilisation": {
+                        "type": [
+                          "number",
+                          "null"
+                        ],
+                        "description": "Expected ratio; null expects a dash, because the check compared nothing."
+                      },
+                      "computed": {
+                        "type": "number"
+                      },
+                      "title": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "en",
+                          "de"
+                        ],
+                        "properties": {
+                          "en": {
+                            "type": "string"
+                          },
+                          "de": {
+                            "type": "string"
+                          }
+                        },
+                        "description": "Check title to select it in the Checks window where no catalogue row traces it."
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
     }
   }
 }

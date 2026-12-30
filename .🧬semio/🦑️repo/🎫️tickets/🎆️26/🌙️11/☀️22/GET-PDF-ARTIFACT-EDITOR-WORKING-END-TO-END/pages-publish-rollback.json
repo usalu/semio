@@ -1,0 +1,66 @@
+[
+  [
+    "existing first replacement",
+    true,
+    "replace",
+    "first.js",
+    null
+  ],
+  [
+    "existing later replacement",
+    true,
+    "replace",
+    "replace.js",
+    null
+  ],
+  [
+    "first publication entry",
+    false,
+    "replace",
+    "index.html",
+    null
+  ],
+  [
+    "existing entry",
+    true,
+    "replace",
+    "index.html",
+    null
+  ],
+  [
+    "obsolete removal",
+    true,
+    "unlink",
+    "old-z.js",
+    null
+  ],
+  [
+    "existing receipt publication",
+    true,
+    "replace",
+    ".semio-pdf-pages.json",
+    null
+  ],
+  [
+    "new receipt publication",
+    false,
+    "replace",
+    ".semio-pdf-pages.json",
+    null
+  ],
+  [
+    "local edit during publication",
+    true,
+    "replace",
+    "replace.js",
+    "first.js"
+  ],
+  [
+    "concurrent edit through the old file descriptor",
+    true,
+    "replace",
+    "replace.js",
+    "first.js",
+    true
+  ]
+]

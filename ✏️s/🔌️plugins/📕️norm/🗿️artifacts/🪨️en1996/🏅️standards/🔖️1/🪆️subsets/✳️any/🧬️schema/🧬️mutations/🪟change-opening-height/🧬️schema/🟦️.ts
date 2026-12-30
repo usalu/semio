@@ -9,4 +9,4 @@ export interface ChangeOpeningHeight {
   newHeightM: number;
 }
 
-export const parseChangeOpeningHeight: NormWireReader<ChangeOpeningHeight> = normWireObject<ChangeOpeningHeight>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newHeightM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeOpeningHeight: NormWireReader<ChangeOpeningHeight> = normWireObject<ChangeOpeningHeight>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newHeightM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

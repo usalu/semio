@@ -1,0 +1,12 @@
+{
+  "work": [
+    { "kind": "ticket.open.ended", "payload": { "id": "2026/12/22/DEMO", "author": "ada" }, "work": ["ada", "ticket", "2026/12/22/DEMO"] },
+    { "kind": "ticket.close.ended", "payload": { "id": "", "year": 26, "month": 2, "day": 3, "slug": "DEMO", "author": "ada" }, "work": ["ada", "ticket", "26/02/03/DEMO"] },
+    { "kind": "goal.reopen.ended", "payload": { "id": "control-plane", "author": "ada" }, "work": ["ada", "goal", "control-plane"] },
+    { "kind": "contributor.add.ended", "payload": { "github": "bob", "author": "ada" }, "work": ["ada", "contributor", "bob"] },
+    { "kind": "todo.delete.ended", "payload": { "id": "t-1", "author": "ada" }, "work": ["ada", "todo", "t-1"] },
+    { "kind": "ticket.open.ended", "payload": { "id": "2026/12/22/DEMO" }, "work": null },
+    { "kind": "ticket.open.starting", "payload": { "id": "x", "author": "ada" }, "work": null },
+    { "kind": "file.move.ended", "payload": { "id": "x", "author": "ada" }, "work": null }
+  ]
+}

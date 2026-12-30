@@ -1,0 +1,584 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🏞️graph-placement.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🏞️graph-placement.rs
+@@ -11,14 +11,20 @@
+ /// 📍 Finishes a checked placement using resource names reserved against the same live snapshot.
+ pub fn place_graph_image_named(
+     placement: ImagePlacement, source: &ImageGraphWriter, width: u32, height: u32,
+-    color_id: String, mask_id: Option<String>,
++    color_id: String, mask_id: Option<String>, gray: bool,
+ ) -> Result<Vec<PdfMutation>, Fault> {
+     let resource = source.resource().filter(|_| source.rows_done())
+         .ok_or_else(|| Fault::from("PDF PNG source rows must precede image placement"))?;
+     let page = match placement { ImagePlacement::Insert { page, .. } | ImagePlacement::Replace { page, .. } => page };
+     let body = |plane: ImagePlane| PdfImageBody::Artifact { reference: plane.reference(resource.digest) };
+     let mask = mask_id.map(|id| (id, body(ImagePlane::Alpha)));
+-    place_named_image_bodies(placement, page, width, height, color_id, body(ImagePlane::Rgb), mask)
++    let mut rows = place_named_image_bodies(placement, page, width, height, color_id.clone(), body(if gray { ImagePlane::Gray } else { ImagePlane::Rgb }), mask)?;
++    for row in rows.iter_mut().filter(|_| gray) {
++        if let PdfMutation::SetImage(edit) = row {
++            if edit.image.id == color_id { edit.image.color_space = Some(super::PdfColorSpace::DeviceGray); }
++        }
++    }
++    Ok(rows)
+ }
+ 
+ /// 📸️ Finishes a JPEG placement over the graph rows that carry the original file.
+@@ -35,12 +41,12 @@
+     port: &impl PdfArtifactResourcePort, reference: &ArtifactRef, size: (u32, u32), channels: usize,
+ ) -> Option<Vec<u8>> {
+     let plane = ImagePlane::match_reference(reference)?;
+-    let expected = match plane { ImagePlane::Rgb => 3, ImagePlane::Alpha => 1, ImagePlane::Jpeg => return None };
+-    if expected != channels { return None; }
++    if plane.channels() != Some(channels) { return None; }
+     let value = port.resolve(reference).ok()?;
+     if value.dict_get("Width")?.as_i64()? != i64::from(size.0) || value.dict_get("Height")?.as_i64()? != i64::from(size.1) {
+         return None;
+     }
+-    let super::PdfObject::Stream { data, .. } = value else { return None; };
++    let super::PdfObject::Stream { data, filters, .. } = value else { return None; };
++    if matches!(filters.as_slice(), [super::PdfStreamFilter::Flate { predictor: Some(_) }]) { return None; }
+     Some(data.to_vec_owner())
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs
+@@ -5,7 +5,7 @@
+ use semio_plugin::__job::{OriginalSourceBinding, OriginalTurnFailure, StepContext};
+ use semio_plugin::__value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
+ use semio_plugin::original_media::{OriginalGuestMediaInput, OriginalMediaLoan, RawMediaTarget, RAW_MEDIA_BYTES};
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{png_passthrough_frame, PngFrame, IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
+ use semio_framework_pixels::png_decoding::PngDecodeLimits;
+ use semio_s_artifact_stdio_pdf_image_route::{select_picked_raster_route, PickedRasterFormat, PickedRasterRoute};
+ use semio_plugin::__value::paged::ByteReadSource;
+@@ -19,6 +19,7 @@
+     placement: Option<ImagePlacement>,
+     size: (u32, u32),
+     jpeg: Option<JpegImage>,
++    frame: Option<PngFrame>,
+     scanned: usize,
+     alpha: bool,
+     graph: Option<ImageGraphEdit>,
+@@ -38,7 +39,7 @@
+             return Ok(false);
+         }
+         let owner = Box::new(Self {
+-            caller: OriginalSourceBinding::borrow(cx), decoder: Work::empty(), placement: None, size: (0, 0), jpeg: None,
++            caller: OriginalSourceBinding::borrow(cx), decoder: Work::empty(), placement: None, size: (0, 0), jpeg: None, frame: None,
+             scanned: 0, alpha: false, graph: None, donated: false, decoder_closed: false,
+         });
+         cx.consume_retained(progress)?;
+@@ -71,6 +72,22 @@
+                 self.placement = Some(placement);
+                 return Ok(false);
+             }
++            if let Some(received) = input.current_input(live, cx)? {
++                if let Some(source) = received.bytes.original() {
++                    let frame = png_passthrough_frame(source.byte_len(), |at| source.byte_at(at))
++                        .filter(|frame| frame.width as usize * frame.height as usize > PNG_GRAPH_MAXIMUM_PIXELS);
++                    if let Some(frame) = frame {
++                        if cx.should_yield() || cx.fuel_remaining() == 0 { return Ok(false); }
++                        let placement = placement(received.target)?;
++                        check_image_placement(snapshot, placement)?;
++                        cx.consume_fuel(1);
++                        self.size = (frame.width, frame.height);
++                        self.frame = Some(frame);
++                        self.placement = Some(fit_placement(snapshot, placement, [frame.width, frame.height]));
++                        return Ok(false);
++                    }
++                }
++            }
+             let limits = PngDecodeLimits {
+                 max_pixels: PNG_GRAPH_MAXIMUM_PIXELS, max_bytes: IMAGE_GRAPH_MAXIMUM_BYTES, max_chunks: IMAGE_GRAPH_MAXIMUM_BYTES / 12,
+             };
+@@ -94,18 +111,18 @@
+             }
+             return Ok(false);
+         }
+-        let source = if self.jpeg.is_some() {
++        let source = if self.jpeg.is_some() || self.frame.is_some() {
+             input.current_input(live, cx)?.and_then(|received| received.bytes.original())
+         } else {
+             self.decoder.source(input, live, cx)?
+         };
+         let Some(source) = source else { return Ok(false); };
+         let Some(graph) = self.graph.as_mut() else {
+-            let format = if self.jpeg.is_some() { PickedRasterFormat::Jpeg } else { PickedRasterFormat::Png };
++            let format = if self.jpeg.is_some() { PickedRasterFormat::Jpeg } else if self.frame.is_some() { PickedRasterFormat::PlainPng } else { PickedRasterFormat::Png };
+             if select_picked_raster_route(format, self.size.0, self.size.1, source.byte_len()) == PickedRasterRoute::Refused {
+                 return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "picked image exceeds the paged placement lane").into());
+             }
+-            ImageGraphEdit::admit(source, *live.base_revision, self.placement.expect("image placement was checked"), self.size, self.alpha, self.jpeg, &mut self.graph, cx)?;
++            ImageGraphEdit::admit(source, *live.base_revision, self.placement.expect("image placement was checked"), self.size, self.alpha, self.jpeg, self.frame.is_some_and(|frame| frame.channels == 1), &mut self.graph, cx)?;
+             return Ok(false);
+         };
+         if graph.advance(source, snapshot, live.base_revision, cx)? && graph.take_pages(live.base_revision, rows, cx)? {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧩️graph-edit.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/🧩️graph-edit.rs
+@@ -20,6 +20,7 @@
+     size: (u32, u32),
+     needs_alpha: bool,
+     jpeg: Option<JpegImage>,
++    gray: bool,
+     rows: ControlledRetirement<Option<Rows>>,
+     object_index: usize,
+     maximum_object: u32,
+@@ -35,7 +36,7 @@
+ impl ImageGraphEdit {
+     /// 🧱 Funds the edit directory before opening the original graph writer.
+     pub fn admit<S: ByteReadSource>(
+-        source: &S, revision: [u8; 32], placement: ImagePlacement, size: (u32, u32), needs_alpha: bool, jpeg: Option<JpegImage>,
++        source: &S, revision: [u8; 32], placement: ImagePlacement, size: (u32, u32), needs_alpha: bool, jpeg: Option<JpegImage>, gray: bool,
+         slot: &mut Option<Self>, cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
+         if slot.is_some() { return Ok(true); }
+@@ -50,7 +51,7 @@
+         cx.consume_retained(progress(demand, bytes))?;
+         cx.consume_fuel(1);
+         *slot = Some(Self {
+-            source: OriginalSourceBinding::borrow(cx), revision, writer, placement, size, needs_alpha, jpeg, rows,
++            source: OriginalSourceBinding::borrow(cx), revision, writer, placement, size, needs_alpha, jpeg, gray, rows,
+             object_index: 0, maximum_object: 0, existing_scan_done: false,
+             name_index: 0, candidate: 1, occupied: 0, color: None, mask: None, done: false,
+         });
+@@ -204,7 +205,7 @@
+         let mask = self.mask.map(|index| resource_name(index, &mut mask_text)).transpose()?;
+         let temporary = 3 * size_of::<PdfMutation>();
+         let path = usize::from(matches!(self.placement, ImagePlacement::Insert { .. })) * 4 * size_of::<PdfOp>();
+-        let kind = if self.jpeg.is_some() { "s.stdio.jpeg.source" } else { "s.stdio.png.rgb" };
++        let kind = if self.jpeg.is_some() { "s.stdio.jpeg.source" } else if self.gray { "s.stdio.png.gray" } else { "s.stdio.png.rgb" };
+         let body = path + color.len() * 2 + artifact_reference_bytes(kind)
+             + mask.map_or(0, |text| text.len() * 2 + artifact_reference_bytes("s.stdio.png.alpha"));
+         let demand = RetirementDemand {
+@@ -214,7 +215,7 @@
+         if !admitted(cx, demand) { return Ok(false); }
+         let placements = match self.jpeg {
+             Some(jpeg) => place_graph_jpeg_named(snapshot, self.placement, &self.writer, jpeg, color.to_owned())?,
+-            None => place_graph_image_named(self.placement, &self.writer, self.size.0, self.size.1, color.to_owned(), mask.map(str::to_owned))?,
++            None => place_graph_image_named(self.placement, &self.writer, self.size.0, self.size.1, color.to_owned(), mask.map(str::to_owned), self.gray)?,
+         };
+         let rows = self.rows.original_mut().and_then(Option::as_mut).expect("funded PDF PNG mutation pages");
+         let work = placements.len() as u64;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️image-route/🦀️.rs
+@@ -1,10 +1,12 @@
+ //! 📏️ Chooses how a picked raster reaches the editor: the inline data URL, the paged PNG placement or the paged DCT resource, each limit derived from the lane that serves it.
+-use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS};
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{png_passthrough_frame, IMAGE_GRAPH_MAXIMUM_BYTES, PNG_GRAPH_MAXIMUM_PIXELS, PNG_PASSTHROUGH_MAXIMUM_PIXELS};
+ 
+ /// 🎚️ The one file limit of every picked, dropped or pasted image: both hosts read it from the file request and the page's media intake.
+ pub const IMAGE_MAXIMUM_BYTES: usize = IMAGE_GRAPH_MAXIMUM_BYTES;
+ /// 🧩️ PNG pixels are decoded into guest memory, four bytes each.
+ pub const PNG_MAXIMUM_PIXELS: u64 = PNG_GRAPH_MAXIMUM_PIXELS as u64;
++/// 🧵️ A gray or RGB PNG without transparency is embedded as it is, so only a reader of the saved file decodes it.
++pub const PLAIN_PNG_MAXIMUM_PIXELS: u64 = PNG_PASSTHROUGH_MAXIMUM_PIXELS as u64;
+ /// 🧮️ JPEG bytes pass through undecoded; this bounds what a reader of the saved file has to decode.
+ pub const JPEG_MAXIMUM_PIXELS: u64 = 64 * 1024 * 1024;
+ const _: () = assert!(IMAGE_MAXIMUM_BYTES <= semio_plugin::original_media::RAW_MEDIA_BYTES);
+@@ -14,7 +16,7 @@
+ const _: () = assert!(IMAGE_MAXIMUM_BYTES >= INLINE_MAXIMUM_BYTES);
+ 
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+-pub enum PickedRasterFormat { Png, Jpeg }
++pub enum PickedRasterFormat { Png, PlainPng, Jpeg }
+ 
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum PickedRasterRoute { Inline, PagedPng, PagedDct, Refused }
+@@ -26,8 +28,9 @@
+         return PickedRasterRoute::Refused;
+     }
+     match format {
+-        PickedRasterFormat::Png if file_bytes <= INLINE_MAXIMUM_BYTES && pixels <= INLINE_MAXIMUM_PIXELS as u64 => PickedRasterRoute::Inline,
++        PickedRasterFormat::Png | PickedRasterFormat::PlainPng if file_bytes <= INLINE_MAXIMUM_BYTES && pixels <= INLINE_MAXIMUM_PIXELS as u64 => PickedRasterRoute::Inline,
+         PickedRasterFormat::Png if file_bytes <= IMAGE_MAXIMUM_BYTES && pixels <= PNG_MAXIMUM_PIXELS => PickedRasterRoute::PagedPng,
++        PickedRasterFormat::PlainPng if file_bytes <= IMAGE_MAXIMUM_BYTES && pixels <= PLAIN_PNG_MAXIMUM_PIXELS => PickedRasterRoute::PagedPng,
+         PickedRasterFormat::Jpeg if file_bytes <= IMAGE_MAXIMUM_BYTES && pixels <= JPEG_MAXIMUM_PIXELS => PickedRasterRoute::PagedDct,
+         _ => PickedRasterRoute::Refused,
+     }
+@@ -37,7 +40,7 @@
+ pub fn declared_pixels(length: usize, byte: impl Fn(usize) -> Option<u8>) -> Option<(PickedRasterFormat, u64)> {
+     let number = |from: usize, width: usize| (from..from.saturating_add(width)).try_fold(0u64, |value: u64, at| byte(at).map(|next| value << 8 | u64::from(next)));
+     if number(0, 8) == Some(0x8950_4E47_0D0A_1A0A) {
+-        return (number(12, 4) == Some(0x4948_4452)).then(|| number(16, 4).zip(number(20, 4)).and_then(|(width, height)| width.checked_mul(height))).flatten().map(|pixels| (PickedRasterFormat::Png, pixels));
++        return (number(12, 4) == Some(0x4948_4452)).then(|| number(16, 4).zip(number(20, 4)).and_then(|(width, height)| width.checked_mul(height))).flatten().map(|pixels| (if png_passthrough_frame(length, &byte).is_some() { PickedRasterFormat::PlainPng } else { PickedRasterFormat::Png }, pixels));
+     }
+     if number(0, 2) != Some(0xFFD8) { return None; }
+     let (mut at, mut most) = (2usize, None);
+@@ -62,7 +65,7 @@
+ /// 🚧️ The pixel limit a file's header exceeds, if it does.
+ pub fn exceeded_pixels(length: usize, byte: impl Fn(usize) -> Option<u8>) -> Option<u64> {
+     let (format, pixels) = declared_pixels(length, byte)?;
+-    let most = match format { PickedRasterFormat::Png => PNG_MAXIMUM_PIXELS, PickedRasterFormat::Jpeg => JPEG_MAXIMUM_PIXELS };
++    let most = match format { PickedRasterFormat::Png => PNG_MAXIMUM_PIXELS, PickedRasterFormat::PlainPng => PLAIN_PNG_MAXIMUM_PIXELS, PickedRasterFormat::Jpeg => JPEG_MAXIMUM_PIXELS };
+     (pixels > most).then_some(most)
+ }
+ 
+@@ -79,8 +82,9 @@
+         assert_eq!(law["pngPixels"].as_u64().unwrap() as usize, PNG_GRAPH_MAXIMUM_PIXELS);
+         assert_eq!(law["dctBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
+         assert_eq!(law["dctPixels"].as_u64().unwrap(), JPEG_MAXIMUM_PIXELS);
++        assert_eq!(law["plainPngPixels"].as_u64().unwrap(), PLAIN_PNG_MAXIMUM_PIXELS);
+         for row in law["cases"].as_array().unwrap() {
+-            let format = if row["format"] == "png" { PickedRasterFormat::Png } else { PickedRasterFormat::Jpeg };
++            let format = match row["format"].as_str().unwrap() { "png" => PickedRasterFormat::Png, "plain-png" => PickedRasterFormat::PlainPng, _ => PickedRasterFormat::Jpeg };
+             let route = select_picked_raster_route(format, row["width"].as_u64().unwrap() as u32, row["height"].as_u64().unwrap() as u32, row["fileBytes"].as_u64().unwrap() as usize);
+             let expected = match row["route"].as_str().unwrap() { "inline" => PickedRasterRoute::Inline, "pagedPng" => PickedRasterRoute::PagedPng, "pagedDct" => PickedRasterRoute::PagedDct, _ => PickedRasterRoute::Refused };
+             assert_eq!(route, expected, "{}", row["name"]);
+@@ -89,8 +93,9 @@
+ 
+     fn header(format: &str, width: u32, height: u32) -> Vec<u8> {
+         let (width_bytes, height_bytes) = (width.to_be_bytes(), height.to_be_bytes());
+-        if format == "png" {
+-            return [&[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13][..], b"IHDR", &width_bytes, &height_bytes, &[8, 2, 0, 0, 0]].concat();
++        if format != "jpeg" {
++            let color = if format == "plain-png" { 2 } else { 6 };
++            return [&[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13][..], b"IHDR", &width_bytes, &height_bytes, &[8, color, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], b"IDAT"].concat();
+         }
+         [&[255, 216, 255, 192, 0, 17, 8][..], &height_bytes[2..], &width_bytes[2..], &[3, 1, 17, 0, 2, 17, 0, 3, 17, 0, 255, 218]].concat()
+     }
+@@ -101,6 +106,7 @@
+         assert_eq!(law["maximumBytes"].as_u64().unwrap() as usize, IMAGE_MAXIMUM_BYTES);
+         assert_eq!(law["pngPixels"].as_u64().unwrap(), PNG_MAXIMUM_PIXELS);
+         assert_eq!(law["jpegPixels"].as_u64().unwrap(), JPEG_MAXIMUM_PIXELS);
++        assert_eq!(law["plainPngPixels"].as_u64().unwrap(), PLAIN_PNG_MAXIMUM_PIXELS);
+         for row in law["cases"].as_array().unwrap() {
+             let bytes = header(row["format"].as_str().unwrap(), row["width"].as_u64().unwrap() as u32, row["height"].as_u64().unwrap() as u32);
+             let length = row["fileBytes"].as_u64().unwrap() as usize;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔆️image-preview/🦀️.rs
+@@ -3,6 +3,8 @@
+ use super::*;
+ use crate::scene::{cached_image, hold_image, ImageKey};
+ use semio_framework_artifact_reference::ArtifactRef;
++use semio_framework_value::paged::ByteReadSource;
++use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{ImageGraphSource, ImagePlane};
+ use semio_s_artifact_stdio_pdf_paint_codecs as paint_codecs;
+ use semio_s_artifact_stdio_jpg_inferences::standards::v_jfif_1_01::subsets::document::io::{binary::snapshot::decoded_components::JpgComponentDecoder, ycbcr_to_rgb};
+ use semio_s_artifact_stdio_pdf_mut_base_4::standards::v1_7::subsets::base::{
+@@ -109,9 +111,9 @@
+             _ => None,
+         },
+         _ => None,
+-    });
++    }).map(|bytes| (bytes, "jpg", "image/jpeg")).or_else(|| original_png(snapshot, xobject?).map(|bytes| (bytes, "png", "image/png")));
+     let (bytes, extension, mime_type) = match original {
+-        Some(bytes) => (bytes, "jpg", "image/jpeg"),
++        Some(original) => original,
+         None => {
+             let resolve = |reference: &ArtifactRef, size, channels| semio_s_artifact_stdio_pdf_editor_document::graph_png_preview(&resources, reference, size, channels)
+                 .or_else(|| coded_samples(&resources, reference, size, channels));
+@@ -135,6 +137,15 @@
+     Ok(semio_plugin::Effect::DownloadMediaExport { filename: format!("{stem}.{extension}"), mime_type: mime_type.into(), data: semio_framework_io_base64::base64_standard_encode(bytes), encoding: Some("base64".into()) })
+ }
+ 
++/// 🗃️ The picked PNG file itself, for an image that still refers to its graph parts.
++fn original_png(snapshot: &PdfSnapshot, image: &PdfImage) -> Option<Vec<u8>> {
++    let PdfImageBody::Artifact { reference } = &image.body else { return None };
++    ImagePlane::match_reference(reference).filter(|plane| matches!(plane, ImagePlane::Rgb | ImagePlane::Gray))?;
++    let (_, source) = ImageGraphSource::resolve(&snapshot.objects, reference).ok()?;
++    let mut bytes = vec![0; source.byte_len()];
++    (source.read_bytes(0, &mut bytes) == bytes.len()).then_some(bytes)
++}
++
+ /// 🔗️ A raster as an inline PNG source.
+ pub(crate) fn png_data_url(raster: &semio_framework_pixels::RasterImage) -> Option<String> {
+     let png = semio_framework_pixels::encode_png(raster).ok()?;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -128,6 +128,49 @@
+ }
+ 
+ #[test]
++fn large_opaque_pngs_keep_their_compressed_scanlines_in_the_saved_file() {
++    use crate::standards::v1_7::subsets::base::schema::mutations::PdfMutation;
++    use crate::standards::v1_7::subsets::base::schema::snapshot::{stream_bytes, PdfColorSpace, PdfImageBody};
++    use semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::io::foreign_artifacts::image_source::{png_passthrough_frame, ImageGraphExtent, ImagePlane, IMAGE_GRAPH_CHUNK_BYTES};
++    for (color_type, channels, plane, space) in [(2u8, 3u8, ImagePlane::Rgb, PdfColorSpace::DeviceRgb), (0, 1, ImagePlane::Gray, PdfColorSpace::DeviceGray)] {
++        let (width, height) = (600u32, 600u32);
++        let scanlines: Vec<u8> = (0..height).flat_map(|row| std::iter::once(0).chain((0..width * u32::from(channels)).map(move |at| (row.wrapping_mul(31) ^ at.wrapping_mul(7)) as u8))).collect();
++        let idat = semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::filters::flate_encode(&scanlines);
++        let chunk = |kind: &[u8; 4], data: &[u8]| {
++            [&(data.len() as u32).to_be_bytes()[..], kind, data, &[0; 4]].concat()
++        };
++        let head = [&width.to_be_bytes()[..], &height.to_be_bytes(), &[8, color_type, 0, 0, 0]].concat();
++        let (first, second) = idat.split_at(idat.len() / 2);
++        let bytes = [&[137, 80, 78, 71, 13, 10, 26, 10][..], &chunk(b"IHDR", &head), &chunk(b"IDAT", first), &chunk(b"IDAT", second), &chunk(b"IEND", &[])].concat();
++        assert_eq!(png_passthrough_frame(bytes.len(), |at| bytes.get(at).copied()).map(|frame| (frame.width, frame.height, frame.channels)), Some((width, height, channels)));
++        let mut snapshot = blank();
++        let mut mutations = place_jpeg(&snapshot, ImagePlacement::Insert { page: 0, matrix: [100.0, 0.0, 0.0, 100.0, 20.0, 40.0] }, &jpeg_bytes(&fixture()["jpegs"][0])).unwrap();
++        let PdfMutation::InsertObject(first_row) = mutations.remove(0) else { panic!("no stream row") };
++        let extent = ImageGraphExtent { digest: semio_framework_hash::Sha256::digest(&bytes), length: bytes.len() };
++        for (ordinal, window) in bytes.chunks(IMAGE_GRAPH_CHUNK_BYTES).enumerate() {
++            let mut row = first_row.clone();
++            row.id.num += ordinal as u32;
++            row.value = extent.part(ordinal, stream_bytes(window)).unwrap();
++            mutations.insert(ordinal, PdfMutation::InsertObject(row));
++        }
++        for mutation in &mut mutations {
++            if let PdfMutation::SetImage(edit) = mutation {
++                (edit.image.width, edit.image.height) = (width, height);
++                edit.image.color_space = Some(space.clone());
++                edit.image.body = PdfImageBody::Artifact { reference: plane.reference(extent.digest) };
++            }
++        }
++        commit(&mut snapshot, &mutations);
++        let (written, decoded) = reopened(&snapshot);
++        assert!(reference_encoded_stream_bodies(&written).unwrap().iter().any(|(_, body)| *body == idat), "the IDAT stream is embedded unchanged");
++        assert_eq!(decoded.images[0].color_space, Some(space));
++        let saved = emit_page_edit(&snapshot, "save-image", &json!({ "page": 1, "object": of_kind(&snapshot, ObjectKind::Image)[0].id }).to_string()).unwrap();
++        let [semio_plugin::Effect::DownloadMediaExport { mime_type, data, .. }] = saved.effects.as_slice() else { panic!("no download") };
++        assert_eq!((mime_type.as_str(), semio_framework_io_base64::base64_standard_decode(data).unwrap()), ("image/png", bytes));
++    }
++}
++
++#[test]
+ fn a_sampled_image_saves_as_png() {
+     let snapshot = sample();
+     let saved = emit_page_edit(&snapshot, "save-image", &json!({ "page": 1, "object": of_kind(&snapshot, ObjectKind::Image)[0].id }).to_string()).unwrap();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
+@@ -143,7 +143,7 @@
+             let sampled = source_plane.is_none() && require_pdf_artifact_kind(reference, SAMPLED_IMAGE_KIND).is_ok();
+             if let Some(role) = sourced_png {
+                 let number = |key| value.dict_get(key).and_then(PdfObject::as_i64);
+-                if image.bits_per_component != 8 || (if role == ImagePlane::Alpha { 1 } else { 3 }) != image.components() as usize
++                if image.bits_per_component != 8 || role.channels() != Some(image.components() as usize)
+                     || number("Width") != Some(i64::from(image.width)) || number("Height") != Some(i64::from(image.height))
+                 {
+                     return Err(PdfEngineError::Malformed("PDF PNG resource geometry changed before image lowering".into()));
+@@ -160,7 +160,12 @@
+             } else if sourced_png.is_none() && !filters.iter().any(|filter|filter.is_image_codec()) {
+                 return Err(PdfEngineError::Unsupported("referenced image artifact has no native image codec".into()));
+             }
+-            (data,filters)
++            if sourced_png.is_some() && matches!(filters.as_slice(), [PdfStreamFilter::Flate { predictor: Some(_) }]) {
++                dict.extend(encode_stream(&[], &filters).1);
++                (data, Vec::new())
++            } else {
++                (data,filters)
++            }
+         },
+     };
+     let data = if filters.iter().any(|filter| matches!(filter, PdfStreamFilter::Jbig2 { globals: Some(_) })) {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️foreign-artifacts/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️foreign-artifacts/🦀️.rs
+@@ -360,23 +360,51 @@
+     pub const PNG_GRAPH_MAXIMUM_PIXELS: usize = 262_144;
+     const PARTS: usize = IMAGE_GRAPH_MAXIMUM_BYTES / IMAGE_GRAPH_CHUNK_BYTES;
+ 
++    pub const PNG_PASSTHROUGH_MAXIMUM_PIXELS: usize = 24_000_000;
++
++    /// 🖼️ The frame of a PNG whose compressed scanlines a PDF reads unchanged: 8-bit gray or RGB, not interlaced, no transparency.
++    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
++    pub struct PngFrame { pub width: u32, pub height: u32, pub channels: u8 }
++
++    /// 🔎️ Reads the chunk headers of a file of `length` bytes and answers its frame only when its `IDAT` stream can be embedded as it is.
++    pub fn png_passthrough_frame(length: usize, byte: impl Fn(usize) -> Option<u8>) -> Option<PngFrame> {
++        let number = |from: usize, width: usize| (from..from.saturating_add(width)).try_fold(0u64, |value: u64, at| byte(at).map(|next| value << 8 | u64::from(next)));
++        if number(0, 8) != Some(0x8950_4E47_0D0A_1A0A) || number(8, 8) != Some(0x0000_000D_4948_4452) { return None; }
++        let (width, height) = (u32::try_from(number(16, 4)?).ok()?, u32::try_from(number(20, 4)?).ok()?);
++        let channels = match (byte(24)?, byte(25)?, number(26, 3)?) { (8, 0, 0) => 1, (8, 2, 0) => 3, _ => return None };
++        let mut at = 33usize;
++        while at.checked_add(8).is_some_and(|end| end <= length) {
++            match number(at + 4, 4)?.to_be_bytes()[4..] {
++                [b't', b'R', b'N', b'S'] => return None,
++                [b'I', b'D', b'A', b'T'] => return (width > 0 && height > 0).then_some(PngFrame { width, height, channels }),
++                _ => at = at.checked_add(usize::try_from(number(at, 4)?).ok()?.checked_add(12)?)?,
++            }
++        }
++        None
++    }
++
+     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+     pub enum ImageSourceError { Reference, Extent, Missing, Duplicate, Part, Digest }
+ 
+     /// 🎭️ Which image stream the retained original file is lowered into.
+     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-    pub enum ImagePlane { Rgb, Alpha, Jpeg }
++    pub enum ImagePlane { Rgb, Gray, Alpha, Jpeg }
+ 
+     impl ImagePlane {
+-        const ALL: [Self; 3] = [Self::Rgb, Self::Alpha, Self::Jpeg];
++        const ALL: [Self; 4] = [Self::Rgb, Self::Gray, Self::Alpha, Self::Jpeg];
+ 
+         pub fn kind(self) -> &'static str {
+-            match self { Self::Rgb => "s.stdio.png.rgb", Self::Alpha => "s.stdio.png.alpha", Self::Jpeg => "s.stdio.jpeg.source" }
++            match self { Self::Rgb => "s.stdio.png.rgb", Self::Gray => "s.stdio.png.gray", Self::Alpha => "s.stdio.png.alpha", Self::Jpeg => "s.stdio.jpeg.source" }
+         }
+ 
+         /// 🏷️ Addresses one plane by the complete original file digest.
+         pub fn reference(self, digest: [u8; 32]) -> ArtifactRef {
+             super::artifact_reference(self.kind(), digest)
++        }
++
++        /// 🎨️ The samples per pixel of the image this plane paints; a JPEG declares its own.
++        pub fn channels(self) -> Option<usize> {
++            match self { Self::Rgb => Some(3), Self::Gray | Self::Alpha => Some(1), Self::Jpeg => None }
+         }
+ 
+         pub fn match_reference(reference: &ArtifactRef) -> Option<Self> { Self::from_reference(reference).ok().map(|(role, _)| role) }
+@@ -526,13 +554,41 @@
+     pub(super) mod samples {
+         //! 🧪️ Opens the bounded native PNG source as one straight color or grayscale alpha plane.
+ 
+-        use super::{ImageGraphSource, ImagePlane, PNG_GRAPH_MAXIMUM_PIXELS};
++        use super::{png_passthrough_frame, ImageGraphSource, ImagePlane, PngFrame, PNG_GRAPH_MAXIMUM_PIXELS};
+         use crate::standards::v1_7::subsets::base::{
+             io::error::{PResult, PdfEngineError},
+-            schema::snapshot::{PdfDictEntry, PdfObject, PdfStreamFilter},
++            schema::snapshot::{PdfDictEntry, PdfObject, PdfPredictor, PdfStreamFilter},
+         };
+         use semio_framework_pixels::PngScanlineDecoder;
+         use semio_framework_value::paged::ByteReadSource;
++
++        /// 🧵️ Joins the `IDAT` payloads into the deflate stream a PDF reads with the PNG predictor, without inflating it.
++        fn idat_stream(source: &ImageGraphSource<'_>, frame: PngFrame) -> PResult<PdfObject> {
++            let broken = || PdfEngineError::Malformed("PDF PNG chunk stream is incomplete".into());
++            let mut data = Vec::new();
++            data.try_reserve_exact(source.byte_len()).map_err(|_| broken())?;
++            let mut at = 8;
++            loop {
++                let mut head = [0; 8];
++                if source.read_bytes(at, &mut head) != head.len() { return Err(broken()); }
++                let length = u32::from_be_bytes([head[0], head[1], head[2], head[3]]) as usize;
++                if &head[4..] == b"IEND" { break; }
++                if length > source.byte_len() - at { return Err(broken()); }
++                if &head[4..] == b"IDAT" {
++                    let start = data.len();
++                    data.resize(start + length, 0);
++                    if source.read_bytes(at + 8, &mut data[start..]) != length { return Err(broken()); }
++                }
++                at += length + 12;
++            }
++            let predictor = PdfPredictor { predictor: 15, colors: u32::from(frame.channels), bits_per_component: 8, columns: frame.width };
++            let dict = vec![
++                PdfDictEntry::new("Width", PdfObject::Int(i64::from(frame.width))),
++                PdfDictEntry::new("Height", PdfObject::Int(i64::from(frame.height))),
++                PdfDictEntry::new("SemioChannels", PdfObject::Int(i64::from(frame.channels))),
++            ];
++            Ok(PdfObject::Stream { dict, data: crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(&data), filters: vec![PdfStreamFilter::Flate { predictor: Some(predictor) }] })
++        }
+ 
+         /// 📸️ Joins the original JPEG octets into one DCT stream without decoding them.
+         fn jpeg_stream(source: &ImageGraphSource<'_>) -> PResult<PdfObject> {
+@@ -548,7 +604,14 @@
+             if plane == ImagePlane::Jpeg {
+                 return jpeg_stream(&source);
+             }
+-            let channels = if plane == ImagePlane::Alpha { 1 } else { 3 };
++            let channels = plane.channels().ok_or_else(malformed)?;
++            if plane != ImagePlane::Alpha {
++                if let Some(frame) = png_passthrough_frame(source.byte_len(), |at| source.byte_at(at))
++                    .filter(|frame| usize::from(frame.channels) == channels && frame.width as usize * frame.height as usize > PNG_GRAPH_MAXIMUM_PIXELS)
++                {
++                    return idat_stream(&source, frame);
++                }
++            }
+             let mut data = Vec::new();
+             data.try_reserve_exact(source.byte_len()).map_err(|_| malformed())?;
+             data.resize(source.byte_len(), 0);
+@@ -567,7 +630,7 @@
+                     return Err(malformed());
+                 }
+                 for pixel in row.chunks_exact(4) {
+-                    match channels { 3 => samples.extend_from_slice(&pixel[..3]), _ => samples.push(pixel[3]) }
++                    match plane { ImagePlane::Alpha => samples.push(pixel[3]), ImagePlane::Gray => samples.push(pixel[0]), _ => samples.extend_from_slice(&pixel[..3]) }
+                 }
+             }
+             if samples.len() != count { return Err(malformed()); }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🔣️.json
+@@ -3,6 +3,7 @@
+   "maximumBytes": 7864320,
+   "pngPixels": 262144,
+   "jpegPixels": 67108864,
++  "plainPngPixels": 24000000,
+   "cases": [
+     { "name": "PNG at the pixel limit", "format": "png", "width": 512, "height": 512, "fileBytes": 1000, "outcome": "placed" },
+     { "name": "PNG one column over the pixel limit", "format": "png", "width": 513, "height": 512, "fileBytes": 1000, "outcome": "too-many-pixels" },
+@@ -15,7 +16,9 @@
+     { "name": "12 megapixel JPEG within the file limit", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 400000, "outcome": "placed" },
+     { "name": "12 megapixel camera JPEG of 3 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 3145728, "outcome": "placed" },
+     { "name": "12 megapixel camera JPEG of 8 MiB", "format": "jpeg", "width": 4000, "height": 3000, "fileBytes": 8388608, "outcome": "file-too-large" },
+-    { "name": "large screenshot PNG", "format": "png", "width": 2880, "height": 1800, "fileBytes": 300000, "outcome": "too-many-pixels" },
++    { "name": "large screenshot PNG with alpha", "format": "png", "width": 2880, "height": 1800, "fileBytes": 300000, "outcome": "too-many-pixels" },
++    { "name": "24 megapixel PNG without alpha", "format": "plain-png", "width": 6000, "height": 4000, "fileBytes": 7000000, "outcome": "placed" },
++    { "name": "PNG without alpha over 24 megapixels", "format": "plain-png", "width": 6000, "height": 4001, "fileBytes": 1000, "outcome": "too-many-pixels" },
+     { "name": "PNG decompression bomb", "format": "png", "width": 100000, "height": 100000, "fileBytes": 100, "outcome": "too-many-pixels" },
+     { "name": "JPEG decompression bomb", "format": "jpeg", "width": 65500, "height": 65500, "fileBytes": 100, "outcome": "too-many-pixels" }
+   ]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-limits/🟦️.test.ts
+@@ -11,8 +11,8 @@
+ 
+ /** 🧫️ A file of exactly `fileBytes` bytes whose header declares the case's size. */
+ function file(format: string, width: number, height: number, fileBytes: number): Buffer {
+-  if (format === "png") {
+-    const head = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", [...be32(width), ...be32(height), 8, 2, 0, 0, 0])]);
++  if (format !== "jpeg") {
++    const head = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", [...be32(width), ...be32(height), 8, format === "plain-png" ? 2 : 6, 0, 0, 0])]);
+     const end = chunk("IEND", []);
+     return Buffer.concat([head, chunk("IDAT", new Uint8Array(fileBytes - head.length - end.length - 12)), end]);
+   }
+@@ -25,8 +25,8 @@
+     const bytes = file(format, width, height, fileBytes);
+     expect(bytes.length).toBe(fileBytes);
+     const read = await sharp(bytes, { limitInputPixels: false }).metadata();
+-    expect([read.format, read.width, read.height]).toEqual([format, width, height]);
+-    const most = format === "png" ? law.pngPixels : law.jpegPixels;
++    expect([read.format, read.width, read.height]).toEqual([format === "jpeg" ? "jpeg" : "png", width, height]);
++    const most = format === "png" ? law.pngPixels : format === "plain-png" ? law.plainPngPixels : law.jpegPixels;
+     expect(fileBytes > law.maximumBytes ? "file-too-large" : read.width! * read.height! > most ? "too-many-pixels" : "placed").toBe(outcome);
+   });
+ });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/🖼️image-route/🔣️.json
+@@ -32,7 +32,7 @@
+    "route": "refused"
+   },
+   {
+-   "name": "noise PNG above the paged PNG byte cap",
++   "name": "noise PNG with alpha above the decoded pixel cap",
+    "format": "png",
+    "width": 720,
+    "height": 720,
+@@ -62,6 +62,39 @@
+    "height": 2200,
+    "fileBytes": 25306870,
+    "route": "refused"
++  },
++  {
++   "name": "24 megapixel RGB PNG",
++   "format": "plain-png",
++   "width": 6000,
++   "height": 4000,
++   "fileBytes": 7000000,
++   "route": "pagedPng"
++  },
++  {
++   "name": "RGB PNG one column over 24 megapixels",
++   "format": "plain-png",
++   "width": 6001,
++   "height": 4000,
++   "fileBytes": 7000000,
++   "route": "refused"
++  },
++  {
++   "name": "24 megapixel PNG with alpha",
++   "format": "png",
++   "width": 6000,
++   "height": 4000,
++   "fileBytes": 7000000,
++   "route": "refused"
++  },
++  {
++   "name": "RGB PNG above the file ceiling",
++   "format": "plain-png",
++   "width": 2000,
++   "height": 2000,
++   "fileBytes": 7864321,
++   "route": "refused"
+   }
+- ]
++ ],
++ "plainPngPixels": 24000000
+ }

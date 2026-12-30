@@ -1,0 +1,44 @@
+{
+  "cases": [
+    {
+      "id": "current",
+      "lease": true,
+      "generation": true,
+      "revision": true,
+      "pointer": true,
+      "expectCurrent": true
+    },
+    {
+      "id": "foreign-lease",
+      "lease": false,
+      "generation": true,
+      "revision": true,
+      "pointer": true,
+      "expectCurrent": false
+    },
+    {
+      "id": "changed-generation",
+      "lease": true,
+      "generation": false,
+      "revision": true,
+      "pointer": true,
+      "expectCurrent": false
+    },
+    {
+      "id": "changed-revision",
+      "lease": true,
+      "generation": true,
+      "revision": false,
+      "pointer": true,
+      "expectCurrent": false
+    },
+    {
+      "id": "changed-snapshot",
+      "lease": true,
+      "generation": true,
+      "revision": true,
+      "pointer": false,
+      "expectCurrent": false
+    }
+  ]
+}

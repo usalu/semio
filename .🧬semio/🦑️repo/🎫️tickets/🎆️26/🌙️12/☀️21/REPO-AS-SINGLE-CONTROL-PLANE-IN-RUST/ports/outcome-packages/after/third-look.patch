@@ -1,0 +1,132 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛂️classes/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛂️classes/🧪️tests/🟦️.ts
+index 89c5c3498c116a30147b62bd813a7af5d0319a66..e73a8574b78bf20482d9e600fdcf43fabfca201c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛂️classes/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛂️classes/🧪️tests/🟦️.ts
+@@ -60,8 +60,10 @@ test("a land gate suspends the youngest non-land grants only when that admits it
+ 
+ test("the words name the gate, the grants and the remote charge in English and German",()=>{
+  const result={ids:["new"],freedMegabytes:3000};
+- expect(describeLandSuspensionV1("en","B024754",512,100,result,3000)).toBe("land gate B024754 needs 512 MB and 100 MB are free: suspending 1 younger grant(s) (new) to make 3000 MB");
+- expect(describeLandSuspensionV1("de","B024754",512,100,result,3000)).toBe("Land-Schranke B024754 braucht 512 MB, 100 MB sind frei: 1 jüngere Zusage(n) (new) werden angehalten, das schafft 3000 MB");
++ expect(describeLandSuspensionV1("en","B024754",512,100,result,3000)).toBe("land gate B024754 needs 512 MB and 100 MB are free: suspending 1 younger grant (new) to make 3000 MB");
++ expect(describeLandSuspensionV1("en","B024754",4000,100,{ids:["new","mid"],freedMegabytes:6000},6000)).toContain("suspending 2 younger grants (new, mid)");
++ expect(describeLandSuspensionV1("de","B024754",512,100,result,3000)).toBe("Land-Schranke B024754 braucht 512 MB, 100 MB sind frei: 1 jüngere Zusage (new) wird angehalten, das schafft 3000 MB");
++ expect(describeLandSuspensionV1("de","B024754",4000,100,{ids:["new","mid"],freedMegabytes:6000},6000)).toContain("2 jüngere Zusagen (new, mid) werden angehalten");
+  expect(describeLandSuspensionV1("en","g",512,100,{ids:[],freedMegabytes:0},40)).toBe("land gate g needs 512 MB, 100 MB are free and the grants it may suspend hold only 40 MB: nothing is suspended");
+  expect(describeRemoteChargeV1("de","cBNSHZ",64,3000)).toBe("cBNSHZ läuft auf einem Flottenrechner: dieser Rechner reserviert seinen Client mit 64 MB, nicht die angegebenen 3000 MB");
+ });
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+index b1e3b272ec3008ab299e2a102bf8fce566b3191c..dc851bcb231525d844f0ed9a27815ee8446c84f2 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -677,6 +677,7 @@
+         "../../📏️decision/🟦️.ts",
+         "../../🧗️ladder/🟦️.ts",
+         "../../../🗣️language/📣️progress/🟦️.ts",
++        "../../../../../⚙️runtime/🗣️language/🔢️quantity/🟦️.ts",
+         "../../../../📖️texts/🟦️.ts",
+         "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
+         "../../../../🔖️identity/🟦️.ts",
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts
+index 58a8595363db91a685ef363b6bfd9635cb453ba3..27af4985bac2a533e9e9834ce0bc4bfa21c9e319 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts
+@@ -1,7 +1,7 @@
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import learnedPeaks from "../📒️learned-peaks/🧬️schema/🔣️.json" with { type: "json" };
+ import postLink from "../🛠️post-link/🧬️schema/🔣️.json" with { type: "json" };
+-import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
++import { refuseNativeBuildV1 } from "../../📖️texts/🚨️refusal/🟦️.ts";
+ 
+ /** 🏔️ The compile-memory budget of a worker class (`UnitCeilingPolicyV1.classes`): the host the class stands for, what the machine keeps beside builds (`osReserveMegabytes`), the library budget, the higher allowance of a final `cdylib` link unit, the peak of the resident graph plan, the peak of one post-link wasm tool (`postLinkMegabytes`) and the reasoning of the figures. The single source of the limits check, the land gate and the capacity admission defaults. */
+ export type CompileBudgetClassV1 = Readonly<{ hostMegabytes: number; osReserveMegabytes: number; libraryMegabytes: number; finalMegabytes: number; graphPlanMegabytes: number; postLinkMegabytes: number; finalBackend: string; reasoning: string }>;
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+index 37b7f25a830e0c5bf6a7364a93ecf4fc4c84c961..2aa34240944524fde4d60d7bee886ac801290ea2 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts
+@@ -1,7 +1,7 @@
+ import { validateJsonSchemaSubset } from "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import { unitKeyPartsV1 } from "../🏔️ceiling/🟦️.ts";
+-import { refuseNativeBuildV1 } from "../../📖️texts/🟦️.ts";
++import { refuseNativeBuildV1 } from "../../📖️texts/🚨️refusal/🟦️.ts";
+ 
+ /** 📒️ The prediction window, quantile and headroom of learned peaks with the bounds and location of the unit ledger.
+  * @see ./🧬️schema/🔣️.json (`LearnedPeaksPolicyV1`) */
+diff --git a/b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🚨️refusal/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🚨️refusal/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..9a942f0b0cebf69b7b96766342315a4920eef65d
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🚨️refusal/🟦️.ts
+@@ -0,0 +1,12 @@
++import { bindCatalogV1, type TextValuesV1 } from "../../../../🏗️build/🗣️language/📖️catalog/🟦️.ts";
++import { repoErrorV1, type RepoErrorCodeV1, type RepoErrorV1 } from "../../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
++import catalog from "../🔣️.json" with { type: "json" };
++
++/** 📖️ The texts of native-build: its refusals and progress lines in English and German. */
++export const NATIVE_BUILD_TEXTS_V1 = bindCatalogV1("native-build", catalog);
++
++/** 🔑️ Every message key of this catalog. */
++export type NativeBuildTextKeyV1 = keyof typeof catalog.messages;
++
++/** 🚨️ Builds a refusal of this catalog as data; the CLI boundary renders it in the resolved language. */
++export const refuseNativeBuildV1 = (code: RepoErrorCodeV1, key: NativeBuildTextKeyV1, values: TextValuesV1 = {}, options?: ErrorOptions): RepoErrorV1 => repoErrorV1(NATIVE_BUILD_TEXTS_V1, code, key, values, options);
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🟦️.ts
+index b017909cb415ffe1000f91d066a1260c38200123..f2549ab4f18e7489178975852fc86ee8385363fd 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📖️texts/🟦️.ts
+@@ -1,16 +1,8 @@
+-import { bindCatalogV1, type TextValuesV1 } from "../../../🏗️build/🗣️language/📖️catalog/🟦️.ts";
+-import { repoErrorV1, type RepoErrorCodeV1, type RepoErrorV1 } from "../../../🏗️build/🗣️language/🚨️error/🟦️.ts";
++import type { TextValuesV1 } from "../../../🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import { sayV1, type ProgressLevelV1 } from "../../../🏗️build/🗣️language/📣️progress/🟦️.ts";
+-import catalog from "./🔣️.json" with { type: "json" };
++import { NATIVE_BUILD_TEXTS_V1, type NativeBuildTextKeyV1 } from "./🚨️refusal/🟦️.ts";
+ 
+-/** 📖️ The texts of native-build: its refusals and progress lines in English and German. */
+-export const NATIVE_BUILD_TEXTS_V1 = bindCatalogV1("native-build", catalog);
+-
+-/** 🔑️ Every message key of this catalog. */
+-export type NativeBuildTextKeyV1 = keyof typeof catalog.messages;
+-
+-/** 🚨️ Builds a refusal of this catalog as data; the CLI boundary renders it in the resolved language. */
+-export const refuseNativeBuildV1 = (code: RepoErrorCodeV1, key: NativeBuildTextKeyV1, values: TextValuesV1 = {}, options?: ErrorOptions): RepoErrorV1 => repoErrorV1(NATIVE_BUILD_TEXTS_V1, code, key, values, options);
++export { NATIVE_BUILD_TEXTS_V1, refuseNativeBuildV1, type NativeBuildTextKeyV1 } from "./🚨️refusal/🟦️.ts";
+ 
+ /** 📢️ Says one line of this catalog as data; the CLI boundary renders it in the resolved language. */
+ export const sayNativeBuildV1 = (key: NativeBuildTextKeyV1, values: TextValuesV1 = {}, level: ProgressLevelV1 = "info"): void => sayV1(NATIVE_BUILD_TEXTS_V1, key, values, level);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+index 7b4efa964ea338ec7cf0e6bc02b7bd27d9c34346..5998e31ea392207a00055305bd9a4e1f9e5114ed 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+@@ -17,7 +17,7 @@
+       "except": [
+         "/🏗️native-build/🎟️admission/🏔️ceiling/🟦️.ts",
+         "/🏗️native-build/🎟️admission/📒️learned-peaks/🟦️.ts",
+-        "/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts", "/🏗️native-build/📖️texts/🟦️.ts"
++        "/🏗️native-build/🎟️admission/⏳️waits/🟦️.ts", "/🏗️native-build/📖️texts/🚨️refusal/🟦️.ts"
+       ]
+     },
+     {
+@@ -396,8 +396,8 @@
+         "leases",
+         "host-capacity"
+       ],
+-      "maximumModules": 14,
+-      "maximumBytes": 80000
++      "maximumModules": 7,
++      "maximumBytes": 46000
+     },
+     {
+       "id": "learned-peaks-leaf",
+@@ -420,8 +420,8 @@
+         "leases",
+         "host-capacity"
+       ],
+-      "maximumModules": 17,
+-      "maximumBytes": 110000
++      "maximumModules": 10,
++      "maximumBytes": 76000
+     },
+     {
+       "id": "waits-leaf",

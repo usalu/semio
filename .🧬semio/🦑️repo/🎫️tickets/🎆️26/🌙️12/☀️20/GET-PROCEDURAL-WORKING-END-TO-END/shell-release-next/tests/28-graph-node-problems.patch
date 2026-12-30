@@ -1,0 +1,48 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧪️tests/🟦️.test.tsx
+@@ -7,10 +7,10 @@
+ import { computeAccessibleName } from "dom-accessibility-api";
+ import { afterEach, describe, expect, it, vi } from "vitest";
+ import fixture from "../🧫️fixtures/🔣️.json";
+-import { GraphAccessibleOutline, graphOutline, outlineAnnouncement, outlineResult, resultText, type GraphOutline, type GraphOutlineLabels, type GraphNodeState } from "../🟦️.tsx";
++import { GraphAccessibleOutline, graphFocusProblem, graphOutline, outlineAnnouncement, outlineResult, resultText, type GraphOutline, type GraphOutlineLabels, type GraphNodeState } from "../🟦️.tsx";
+ 
+ const labels: GraphOutlineLabels = {
+-  nodes: "Node list", wires: "Connection list", problems: "Problems", input: "input", output: "output", open: "not connected", value: "value", result: "result", items: "items", more: "more", previous: "Previous entries", next: "Next entries", of: "of", all: "All ports and connections",
++  nodes: "Node list", wires: "Connection list", problems: "Problems", input: "input", output: "output", open: "not connected", value: "value", result: "result", items: "items", more: "more", previous: "Previous entries", next: "Next entries", of: "of", all: "All ports and connections", waiting: "waiting for",
+   kinds: { node: "node", inputSlider: "slider", neuron: "operator" },
+   states: { ok: "ready", queued: "waiting", computing: "computing", error: "error", blocked: "blocked", skipped: "not computed" },
+ };
+@@ -29,6 +29,17 @@
+     expect((await axe.run(container, { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } })).violations).toEqual([]);
+   });
+ 
++  it.each(fixture.problems)("$name: icon, text and the words said on keyboard focus", ({ locale, status, entry, said }) => {
++    const local = locale === "de" ? { ...labels, waiting: "wartet auf", states: { ...labels.states, error: "Fehler", blocked: "blockiert" } } : labels;
++    const scene = { ...fixture.scene, statusJson: JSON.stringify({ m: status }) };
++    const { container } = render(<GraphAccessibleOutline scene={scene} labels={local} onFocusNode={() => {}} />);
++    const button = container.querySelector("[data-graph-problems] button");
++    expect(button ? computeAccessibleName(button) : null).toBe(entry);
++    if (button) expect(button.querySelector("[aria-hidden=true]")?.textContent?.trim()).toBeTruthy();
++    expect(graphFocusProblem(scene, undefined, "m", local)).toBe(said);
++    expect(graphFocusProblem(scene, undefined, "n", local)).toBeNull();
++  });
++
+   it("summarises computed values with their type and unit", () => {
+     for (const row of fixture.results) expect(resultText(outlineResult(row.port, row.value), labels)).toBe(row.expected);
+   });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🧫️fixtures/🔣️.json
+@@ -118,6 +118,12 @@
+       "Radius · value → Double · a"
+     ]
+   },
++  "problems": [
++    { "name": "a failed node", "locale": "en", "status": { "status": "error", "message": "b is missing" }, "entry": "Double: error, b is missing", "said": "error: b is missing" },
++    { "name": "a blocked node", "locale": "en", "status": { "status": "blocked", "ports": ["b"] }, "entry": "Double: blocked, waiting for b", "said": "blocked: waiting for b" },
++    { "name": "ein blockierter Knoten", "locale": "de", "status": { "status": "blocked", "ports": ["a", "b"] }, "entry": "Double: blockiert, wartet auf a, b", "said": "blockiert: wartet auf a, b" },
++    { "name": "a computed node", "locale": "en", "status": { "status": "ok" }, "entry": null, "said": null }
++  ],
+   "accessibleNames": [
+     "Radius, slider, value 3, result value 3 mm (number), ready",
+     "Double, operator, error, b is missing"

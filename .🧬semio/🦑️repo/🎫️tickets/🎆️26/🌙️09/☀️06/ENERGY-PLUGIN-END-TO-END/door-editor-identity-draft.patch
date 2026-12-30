@@ -1,0 +1,166 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs
+@@ -15,6 +15,23 @@
+ pub const DEFAULT_HEIGHT_M: f64 = 2.1;
+ /// 🧲️ A drawn door whose lower edge is this close to the floor stands on it.
+ pub const THRESHOLD_SNAP_M: f64 = 0.25;
++
++/// 🪪️ A document opening identity is its family and entity ID.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
++pub enum OpeningKey { Window(u32), Door(u32) }
++impl OpeningKey {
++    pub fn of(opening: &Aperture) -> Self {
++        match opening.kind { ApertureKind::Window => Self::Window(opening.id), ApertureKind::Door => Self::Door(opening.id) }
++    }
++    pub fn id(self) -> u32 { match self { Self::Window(id) | Self::Door(id) => id } }
++    pub fn compound_kind(self) -> CompoundOpeningKind { match self { Self::Window(_) => CompoundOpeningKind::Window, Self::Door(_) => CompoundOpeningKind::Door } }
++    pub fn parse(text: &str) -> Option<Self> {
++        let (family, id) = text.split_once(':')?;
++        let id = id.parse::<u32>().ok()?;
++        if id >= super::building::NEW_ID { return None; }
++        match family { "window" => Some(Self::Window(id)), "door" => Some(Self::Door(id)), _ => None }
++    }
++}
+ 
+ /// 🕳️ What an opening is; it decides which family of the document it is written to.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🏗️building/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🏗️building/🦀️.rs
+@@ -2,6 +2,7 @@
+ //! difference of two states spelled as edits. Every planner answers a whole new [`Building`]; [`Building::edits`] is the
+ //! one place that turns it into changes, and [`Building::refusal`] the one place that accepts or rejects it.
+ 
++use super::doors::{ApertureKind, OpeningKey};
+ use super::geometry::{self, Frame, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use crate::model::SurfaceClass;
+ use crate::scene::EnergySceneModel;
+@@ -45,6 +46,7 @@
+ /// 🪟️ One window; `authored` says whether the document stores its polygon or derives it from area, height and sill.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct Aperture {
++    pub kind: ApertureKind,
+     pub id: u32,
+     pub surface: u32,
+     pub name: String,
+@@ -71,9 +73,9 @@
+     CreateZone(Zone),
+     CreateFace(Face),
+     Vertices { face: u32, ring: Vec<P3> },
+-    RemoveWindow(u32),
+-    Rehost { window: u32, surface: u32 },
+-    Window { id: u32, ring: Vec<P3>, area: f64, height: f64, sill: f64 },
++    RemoveWindow(OpeningKey),
++    Rehost { window: OpeningKey, surface: u32 },
++    Window { id: OpeningKey, ring: Vec<P3>, area: f64, height: f64, sill: f64 },
+     CreateWindow(Aperture),
+     Disconnect(u32, u32),
+     Boundary { face: u32, boundary: Boundary },
+@@ -180,16 +182,17 @@
+     pub fn of(model: &impl EnergySceneModel) -> Self {
+         let zones = model.zones().map(|zone| Zone { id: zone.id.0, name: zone.name.to_string(), volume: 0.0 }).collect();
+         let faces: Vec<Face> = model.surfaces().map(|surface| Face { id: surface.id.0, zone: surface.zone_id.0, name: surface.name.to_string(), class: surface.class, boundary: Boundary::Outdoor, sun: true, wind: true, ring: surface.vertices_m.to_vec(), like: None }).collect();
+-        let apertures = model
++        let mut apertures: Vec<Aperture> = model
+             .fenestrations()
+             .filter_map(|window| {
+                 let host = faces.iter().find(|face| face.id == window.surface_id.0)?;
+                 let frame = Frame::of(&host.ring)?;
+                 let lifted = crate::scene::model_fenestration_polygon(model, window)?;
+                 let ring = if window.vertices_m.is_empty() { lifted.iter().map(|point| frame.lift(frame.flat(*point))).collect() } else { window.vertices_m.to_vec() };
+-                Some(Aperture { id: window.id.0, surface: host.id, name: window.name.to_string(), ring, area: window.area_m2, height: window.height_m, sill: window.sill_height_m, authored: !window.vertices_m.is_empty() })
++                Some(Aperture { kind: ApertureKind::Window, id: window.id.0, surface: host.id, name: window.name.to_string(), ring, area: window.area_m2, height: window.height_m, sill: window.sill_height_m, authored: !window.vertices_m.is_empty() })
+             })
+             .collect();
++        apertures.extend(super::doors::read(model, &faces));
+         Self { zones, faces, apertures, pairs: Vec::new(), concealed: Vec::new() }
+     }
+     /// 🧲️ The faces a point or a move may snap to: none of a hidden zone.
+@@ -198,6 +201,8 @@
+     pub fn face(&self, id: u32) -> Option<&Face> { self.faces.iter().find(|face| face.id == id) }
+     /// 🔎️ One window by id.
+     pub fn aperture(&self, id: u32) -> Option<&Aperture> { self.apertures.iter().find(|window| window.id == id) }
++    /// 🔎️ An opening by family and identity.
++    pub fn aperture_key(&self, key: OpeningKey) -> Option<&Aperture> { self.apertures.iter().find(|row| OpeningKey::of(row) == key) }
+     /// 🪟️ The windows of one face.
+     pub fn apertures_of(&self, face: u32) -> impl Iterator<Item = &Aperture> { self.apertures.iter().filter(move |window| window.surface == face) }
+     /// 🧊️ The volume a zone's faces enclose.
+@@ -220,7 +225,7 @@
+             if turned || !geometry::simple(&flat) { return Some(Refusal::SelfIntersecting); }
+         }
+         for window in &self.apertures {
+-            let moved = before.aperture(window.id).is_none_or(|old| old.ring != window.ring || old.surface != window.surface);
++            let moved = before.aperture_key(OpeningKey::of(window)).is_none_or(|old| old.ring != window.ring || old.surface != window.surface);
+             if !moved && !changed.iter().any(|face| face.id == window.surface) { continue; }
+             if !geometry::finite(&window.ring) { return Some(Refusal::NotFinite); }
+             let Some(host) = self.face(window.surface) else { continue };
+@@ -234,7 +239,7 @@
+             let inner = frame.flatten(&window.ring);
+             if geometry::area(&window.ring) < geometry::MINIMUM_AREA_M2 { return Some(Refusal::WindowTooSmall); }
+             if window.ring.iter().any(|point| frame.height(*point).abs() > PLANARITY_M) || !geometry::contains(&outer, &inner) { return Some(Refusal::WindowOutside); }
+-            if self.apertures_of(host.id).any(|other| other.id != window.id && other.authored && geometry::overlaps(&inner, &frame.flatten(&other.ring))) { return Some(Refusal::WindowOverlaps); }
++            if self.apertures_of(host.id).any(|other| OpeningKey::of(other) != OpeningKey::of(window) && other.authored && geometry::overlaps(&inner, &frame.flatten(&other.ring))) { return Some(Refusal::WindowOverlaps); }
+         }
+         let touched: std::collections::BTreeSet<u32> = changed.iter().map(|face| face.zone).collect();
+         let overlapping: Vec<u32> = touched.iter().flat_map(|zone| self.zones.iter().filter(move |other| other.id != *zone && zones_overlap(self, *zone, other.id) && !zones_overlap(before, *zone, other.id)).map(|other| other.id)).collect();
+@@ -257,14 +262,14 @@
+             let was = old.map_or(if matches!(face.boundary, Boundary::Interzone(_)) { Boundary::Outdoor } else { face.boundary }, |old| old.boundary);
+             if was != face.boundary { boundaries.push(Edit::Boundary { face: face.id, boundary: face.boundary }); }
+         }
+-        edits.extend(before.apertures.iter().filter(|window| self.aperture(window.id).is_none()).map(|window| Edit::RemoveWindow(window.id)));
++        edits.extend(before.apertures.iter().filter(|window| self.aperture_key(OpeningKey::of(window)).is_none()).map(|window| Edit::RemoveWindow(OpeningKey::of(window))));
+         for window in &self.apertures {
+-            match before.aperture(window.id) {
++            match before.aperture_key(OpeningKey::of(window)) {
+                 None => edits.push(Edit::CreateWindow(window.clone())),
+                 Some(old) => {
+-                    if old.surface != window.surface { edits.push(Edit::Rehost { window: window.id, surface: window.surface }); }
+-                    if window.authored && (old.ring != window.ring || old.area != window.area || old.height != window.height || old.sill != window.sill) {
+-                        edits.push(Edit::Window { id: window.id, ring: window.ring.clone(), area: window.area, height: window.height, sill: window.sill });
++                    if old.surface != window.surface { edits.push(Edit::Rehost { window: OpeningKey::of(window), surface: window.surface }); }
++                    if (window.authored && (old.ring != window.ring || !old.authored)) || old.area != window.area || old.height != window.height || old.sill != window.sill {
++                        edits.push(Edit::Window { id: OpeningKey::of(window), ring: window.ring.clone(), area: window.area, height: window.height, sill: window.sill });
+                     }
+                 }
+             }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs
+@@ -95,7 +95,7 @@
+     let name = free_name(word, |candidate| after.apertures.iter().any(|window| window.name == candidate));
+     let bounds = Rect::around(&ring);
+     let ring: Vec<P3> = ring.iter().map(|point| frame.lift(*point)).collect();
+-    after.apertures.push(Aperture { id, surface: wall, name, area: geometry::area(&ring), height: bounds.height(), sill: (bounds.min[1] - floor).max(0.0), ring, authored: true });
++    after.apertures.push(Aperture { kind: super::doors::ApertureKind::Window, id, surface: wall, name, area: geometry::area(&ring), height: bounds.height(), sill: (bounds.min[1] - floor).max(0.0), ring, authored: true });
+ }
+ 
+ /// 🪟️ A window as the rectangle between two points of the wall's plane, cut to the wall's bounding rectangle.
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🗺️arrange/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🗺️arrange/🦀️.rs
+@@ -66,7 +66,7 @@
+ pub struct Arranged {
+     pub building: Building,
+     pub zones: Vec<(u32, u32)>,
+-    pub windows: Vec<(u32, u32)>,
++    pub openings: Vec<(super::super::doors::OpeningKey, super::super::doors::OpeningKey)>,
+     pub paired: usize,
+     pub skipped: usize,
+ }
+@@ -112,7 +112,9 @@
+             for window in before.apertures_of(face.id) {
+                 let copy = after.building.next_id();
+                 after.building.apertures.push(Aperture { id: copy, surface: host, ring: mapped(&window.ring, map, mirrored), ..window.clone() });
+-                after.windows.push((copy, window.id));
++                let key = super::super::doors::OpeningKey::of(window);
++                let copy_key = match key { super::super::doors::OpeningKey::Window(_) => super::super::doors::OpeningKey::Window(copy), super::super::doors::OpeningKey::Door(_) => super::super::doors::OpeningKey::Door(copy) };
++                after.openings.push((copy_key, key));
+             }
+         }
+     }
+@@ -146,7 +148,7 @@
+         if count as usize * sources.len() > MAXIMUM_NEW_ZONES { return Err(ArrangeRefusal::TooManyZones); }
+         Ok(())
+     };
+-    let mut after = Arranged { building: before.clone(), zones: Vec::new(), windows: Vec::new(), paired: 0, skipped: 0 };
++    let mut after = Arranged { building: before.clone(), zones: Vec::new(), openings: Vec::new(), paired: 0, skipped: 0 };
+     let mut moved = false;
+     match *arrangement {
+         Arrangement::Copy { offset } | Arrangement::Array { offset, .. } => {

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Ordinary replay admission",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "id",
+      "scenario",
+      "ready"
+    ],
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "scenario": {
+        "enum": [
+          "single",
+          "empty",
+          "multi",
+          "trailing",
+          "wrong-document",
+          "atomic",
+          "cancel",
+          "trailing-body",
+          "changed-authority"
+        ]
+      },
+      "ready": {
+        "type": "boolean"
+      }
+    }
+  }
+}

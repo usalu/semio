@@ -1,0 +1,41 @@
+{
+  "width": 4,
+  "height": 2,
+  "channels": 3,
+  "samples": [
+    191,
+    68,
+    31,
+    43,
+    189,
+    81,
+    39,
+    55,
+    195,
+    132,
+    132,
+    132,
+    210,
+    111,
+    163,
+    91,
+    157,
+    179,
+    174,
+    128,
+    63,
+    217,
+    217,
+    217
+  ],
+  "minimumChangedPixels": 5,
+  "neutralIndices": [
+    3,
+    7
+  ],
+  "sourceProfiles": [
+    "srgb",
+    "p3"
+  ],
+  "destProfile": "srgb"
+}

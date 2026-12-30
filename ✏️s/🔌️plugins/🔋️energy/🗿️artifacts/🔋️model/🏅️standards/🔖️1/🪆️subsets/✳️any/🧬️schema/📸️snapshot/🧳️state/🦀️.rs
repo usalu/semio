@@ -523,7 +523,7 @@ state_group!(ModelControlState{
  ideal_loads:PersistentList<StateIdealLoadsSystem>,zone_equipment:PersistentList<StateZoneEquipmentAssignment>,
 });
 state_group!(ModelSystemState{
- air_loops:PersistentList<StateModelAirLoop>,plant_loops:PersistentList<StatePlantLoopConfig>,outdoor_air_systems:PersistentList<StateOutdoorAirSystem>,
+ air_loops:PersistentList<StateModelAirLoop>,air_system_designs:PersistentList<StateAirSystemDesign>,plant_loops:PersistentList<StatePlantLoopConfig>,outdoor_air_systems:PersistentList<StateOutdoorAirSystem>,
  airflow_network:Option<SealedShared<StateAirflowNetworkDefinition>>,electrical_load_centers:PersistentList<StateElectricalLoadCenter>,
 });
 state_group!(ModelGenerationState{

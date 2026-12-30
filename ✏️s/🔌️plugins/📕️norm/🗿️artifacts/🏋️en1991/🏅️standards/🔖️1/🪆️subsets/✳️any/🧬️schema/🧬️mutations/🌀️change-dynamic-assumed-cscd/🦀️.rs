@@ -13,7 +13,7 @@ pub struct ChangeDynamicAssumedCscd {
     pub new_assumed_cscd: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicAssumedCscd where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dynamic_assumed_cscd::ChangeDynamicAssumedCscd> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicAssumedCscd where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDynamicAssumedCscd> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "dynamic-element-assumed-cscd",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeDynamicAssumedCscd
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDynamicAssumedCscd where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_dynamic_assumed_cscd::ChangeDynamicAssumedCscd> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeDynamicAssumedCscd where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeDynamicAssumedCscd> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_dynamic_assumed_cscd::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_dynamic_assumed_cscd::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

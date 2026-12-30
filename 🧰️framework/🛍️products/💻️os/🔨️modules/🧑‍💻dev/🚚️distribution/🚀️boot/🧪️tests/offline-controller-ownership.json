@@ -1,0 +1,100 @@
+{
+  "mounted": [
+    {
+      "replacement": "before store hookup",
+      "expectedOriginalRequests": 0
+    },
+    {
+      "replacement": "after offline verification started",
+      "expectedOriginalRequests": 1
+    }
+  ],
+  "duringManifest": [
+    {
+      "event": "replace",
+      "retries": 1
+    },
+    {
+      "event": "detach",
+      "retries": 1
+    }
+  ],
+  "duringStartup": [
+    {
+      "phase": "styles",
+      "imports": 0
+    },
+    {
+      "phase": "import",
+      "imports": 1
+    }
+  ],
+  "firstClaim": [
+    {
+      "phase": "cache probe",
+      "change": "same",
+      "imports": 1,
+      "reloads": 0
+    },
+    {
+      "phase": "cache probe",
+      "change": "replace",
+      "imports": 0,
+      "reloads": 1
+    },
+    {
+      "phase": "style preload",
+      "change": "same",
+      "imports": 1,
+      "reloads": 0
+    },
+    {
+      "phase": "style preload",
+      "change": "replace",
+      "imports": 0,
+      "reloads": 1
+    },
+    {
+      "phase": "style preload",
+      "change": "detach",
+      "imports": 0,
+      "reloads": 1
+    },
+    {
+      "phase": "style preload",
+      "change": "entry",
+      "imports": 0,
+      "reloads": 1
+    }
+  ],
+  "mountedFirstClaim": [
+    {
+      "change": false,
+      "messages": [
+        "semio.rest"
+      ],
+      "offline": "ready",
+      "reloads": 0
+    },
+    {
+      "change": true,
+      "messages": [],
+      "offline": null,
+      "reloads": 1
+    }
+  ],
+  "deliveryRefusal": [
+    {
+      "phase": "startup",
+      "type": "semio.rest",
+      "recovery": "semio.rest",
+      "reconnected": true
+    },
+    {
+      "phase": "cancel",
+      "type": "semio.rest-cancel",
+      "recovery": "semio.rest-cancel",
+      "reconnected": false
+    }
+  ]
+}

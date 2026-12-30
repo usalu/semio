@@ -109,6 +109,18 @@
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-geo/schema.json"
     },
     {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-str-accidental/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-geo-accidental/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-str-seismic/schema.json"
+    },
+    {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-geo-seismic/schema.json"
+    },
+    {
       "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1990/mutation/change-member-rd-equ-stab/schema.json"
     },
     {

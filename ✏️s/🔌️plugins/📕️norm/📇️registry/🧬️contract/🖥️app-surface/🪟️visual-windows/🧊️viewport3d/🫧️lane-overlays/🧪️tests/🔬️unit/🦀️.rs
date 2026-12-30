@@ -111,3 +111,18 @@ fn the_overlays_of_a_paint_carry_the_keyboard_focus_and_the_platform_preferences
     crate::set_focused_grip(domain, None);
     assert_eq!(LaneOverlays::of_frame(&LaneFrame::default(), domain).focused, None);
 }
+
+#[test]
+fn a_full_layer_says_in_both_languages_how_many_annotations_are_left_out_and_keeps_the_live_ones() {
+    let label = |id: String| World3dAnnotation::Marker(semio_plugin::World3dMarker { id, position: [0.0; 3], shape: World3dMarkerShape::Dot, axis: None, text: semio_plugin::World3dText::new("a", "a"), tone: semio_plugin::World3dTone::Neutral });
+    let max = semio_plugin::WORLD3D_ANNOTATIONS_MAX;
+    let full = crate::viewport3d::overlays::fit((0..max + 3).map(|i| label(format!("l{i}"))).collect(), Vec::new(), [0.0; 3]);
+    assert_eq!(full.len(), max);
+    assert_eq!(text_of(full.last().unwrap()), ("4 annotations not shown".to_string(), "4 Beschriftungen nicht angezeigt".to_string()));
+    let with_grips = crate::viewport3d::overlays::fit(full, vec![label("grip".into()), label("ghost".into())], [0.0; 3]);
+    assert_eq!(with_grips.len(), max);
+    assert!(["grip", "ghost"].iter().all(|id| with_grips.iter().any(|item| item.id() == *id)));
+    assert!(with_grips.iter().any(|item| text_of(item).0 == "6 annotations not shown"));
+    let few = crate::viewport3d::overlays::fit(vec![label("l".into())], Vec::new(), [0.0; 3]);
+    assert_eq!(few.len(), 1);
+}

@@ -3,6 +3,7 @@ import {strict as assert} from "node:assert";
 import {resolve} from "node:path";
 import {PNG} from "pngjs";
 import {serveStaticSite} from "../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+import {readFirstVisitFrame} from "./first-visit-frame.ts";
 import {ready, until} from "./lib.ts";
 import {apart, camera, host, type Camera} from "./model.ts";
 import {args, chromium, siteContext} from "./site-context.ts";
@@ -10,7 +11,7 @@ import {args, chromium, siteContext} from "./site-context.ts";
 const [site, output] = process.argv.slice(2);
 assert.ok(site && output, "Expected the Pages and generated output directories");
 const {server, url} = await serveStaticSite(resolve(site));
-const browser = await chromium.launch({headless: true, args});
+const browser = await chromium.launch({headless: true, args}).catch(error => {server.close(); throw error;});
 try {
   const profile = await browser.newContext({locale: "en-GB", viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
   const page = await profile.newPage(), devtools = await profile.newCDPSession(page);
@@ -21,12 +22,14 @@ try {
   assert.ok(await ready(context));
   const surface = host(context);
   const geometry = () => surface.getAttribute("data-instances-json", {timeout: 1000}).catch(() => null);
-  let observedGeometry: string | null = null, steadySince = performance.now();
+  let observedFrame = "", steadySince = performance.now();
   const steady = await until(async () => {
     const instances = await geometry();
-    const opening = (await page.locator("body").innerText()).includes("Opening example Demo");
-    if (opening || instances !== observedGeometry) { observedGeometry = instances; steadySince = performance.now(); }
-    return instances && instances !== "[]" && !opening && performance.now() - steadySince >= 750 ? instances : null;
+    const frame = await surface.evaluate(readFirstVisitFrame, undefined, {timeout: 1000}).catch(() => null);
+    const key = frame && instances && instances !== "[]" ? JSON.stringify([frame, instances]) : "";
+    const now = performance.now();
+    if (key !== observedFrame) {observedFrame = key; steadySince = now;}
+    return key && now - steadySince >= 750 ? instances : null;
   }, 20_000, 150);
   assert.ok(steady?.value, "the starter model finished opening before camera input");
   const before = steady.value;

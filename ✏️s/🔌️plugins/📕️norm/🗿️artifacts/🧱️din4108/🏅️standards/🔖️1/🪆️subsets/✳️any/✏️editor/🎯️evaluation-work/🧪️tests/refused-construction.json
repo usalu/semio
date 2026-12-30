@@ -1,0 +1,17 @@
+{
+  "selected": "part:zones-none",
+  "reason": "manual",
+  "maximumTurns": 100000,
+  "cases": [
+    {
+      "window": "fixture-refused-admission",
+      "cancel": false,
+      "refusedQuotes": 1,
+      "observedBeforeEnd": true,
+      "declinedStart": false,
+      "faultCode": null,
+      "faultText": "native construction refused by its law",
+      "revisionDelta": 0
+    }
+  ]
+}

@@ -41,6 +41,7 @@
           "turbulenceIntensityPercent": null,
           "ventMethod": null,
           "ventSystemId": null,
+          "mechanicalCooling": null,
           "unoccupiedVentilation": null,
           "clearUnoccupiedVentilation": null,
           "hourlyComfort": null,
@@ -50,7 +51,9 @@
           "ventilationEffectiveness": null,
           "clearVentilationEffectiveness": true,
           "ventilationEffectivenessReference": null,
-          "clearVentilationEffectivenessReference": null
+          "clearVentilationEffectivenessReference": null,
+          "localAirTemperatureC": null,
+          "clearLocalAirTemperatureC": null
         }
       }
     ]

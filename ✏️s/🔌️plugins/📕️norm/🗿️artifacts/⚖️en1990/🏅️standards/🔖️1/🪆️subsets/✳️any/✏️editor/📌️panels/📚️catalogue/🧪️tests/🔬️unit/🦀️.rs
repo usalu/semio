@@ -21,6 +21,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let windows = TreeWindows::for_body(&view, BODY_CATALOGUE);
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows, &[], None).expect("catalogue");

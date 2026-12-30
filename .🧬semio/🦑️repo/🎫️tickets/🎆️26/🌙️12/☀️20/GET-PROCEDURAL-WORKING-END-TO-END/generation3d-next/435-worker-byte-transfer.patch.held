@@ -1,0 +1,224 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🟦️.ts	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🟦️.ts	2026-12-23 21:18:14
+@@ -1,10 +1,10 @@
+-/** 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image an
+- * edit names, and what to ask so that this device holds every image another replica's edit names. Both walk the tile
+- * trees, move in bounded turns and resume by asking again. Rust twin `🔄️sync/🫧️blob-transfer`, shared scenario
++/** 🫧️ The blob side of one hub document socket, without IO: what to ask and send so that the hub holds every image and
++ * byte file an edit names, and what to ask so that this device holds what another replica's edit names. Both walk the tile
++ * and byte trees, move in bounded turns and resume by asking again. Rust twin `🔄️sync/🫧️blob-transfer`, shared scenario
+  * `🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures`. */
+ import { BLOB_GET_MAXIMUM, BLOB_QUERY_MAXIMUM } from "../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+ import type { WireBlobReply, WireBlobRequest } from "../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
+-import { parseImageReferenceLines } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🖼️image-reference/🟦️.ts";
++import { byteLink, byteLinks, parseStoredReferenceLine, type ByteTreeLink } from "../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
+ import { blobLinks, imageLink, unwrapBlob, type TileLink } from "../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+ 
+ /** 🚦️ Blobs sent and not yet answered at once. */
+@@ -38,14 +38,23 @@
+   return { encoding: "raw", bytes };
+ }
+ 
+-const linkKey = (link: TileLink): string => `${link.hash}:${Object.values(link.holds).join(",")}`;
++/** 🔗️ One blob a reference line leads to: a blob of an image tree or of a byte file. */
++export type BlobLink = TileLink | ByteTreeLink;
+ 
+-/** 🖼️ The roots of the images the canonical reference lines name. A line that cannot be read refuses them all: it is never
+- * read as naming no images. */
+-export function referenceLineLinks(lines: Iterable<string | null | undefined>): TileLink[] {
+-  const named = parseImageReferenceLines([...lines].filter((line): line is string => line !== null && line !== undefined));
+-  if (named === null) throw new BlobTransferFault("blob.references-unreadable", "");
+-  return named.map(imageLink);
++const linkKey = (link: BlobLink): string => JSON.stringify(link);
++const isLeaf = (link: BlobLink): boolean => ("holds" in link ? link.holds.kind === "tile" : link.kind === "chunk");
++
++/** 🗂️ The roots of the images and byte files the canonical reference lines name. A line that cannot be read refuses them
++ * all: it is never read as naming nothing. */
++export function referenceLineLinks(lines: Iterable<string | null | undefined>): BlobLink[] {
++  const links: BlobLink[] = [];
++  for (const line of lines) {
++    if (line === null || line === undefined) continue;
++    const references = parseStoredReferenceLine(line);
++    if (references === null) throw new BlobTransferFault("blob.references-unreadable", "");
++    for (const reference of references) links.push("byteSize" in reference ? byteLink(reference)! : imageLink(reference));
++  }
++  return links;
+ }
+ 
+ /** 🌲️ The link a blob nobody described stands for when it is the root of an image: its bytes name the extent, so the whole
+@@ -62,17 +71,19 @@
+   }
+ }
+ 
+-function linksOf(link: TileLink, bytes: Uint8Array): readonly TileLink[] {
++/** 🚶️ Checks that `bytes` are the blob `link` asks for and names the blobs they name, in tree order. */
++export function childLinks(link: BlobLink, bytes: Uint8Array): readonly BlobLink[] {
++  let children: readonly BlobLink[] | null = null;
+   try {
+-    return blobLinks(link, bytes);
+-  } catch {
+-    throw new BlobTransferFault("blob.hash-mismatch", link.hash);
+-  }
++    children = "holds" in link ? blobLinks(link, bytes) : byteLinks(link, bytes);
++  } catch {}
++  if (children === null) throw new BlobTransferFault("blob.hash-mismatch", link.hash);
++  return children;
+ }
+ 
+ /** 📤️ Brings the blobs behind the added roots to the hub. */
+ export class BlobUpload {
+-  private walk: TileLink[] = [];
++  private walk: BlobLink[] = [];
+   private readonly seen = new Set<string>();
+   private readonly named = new Set<string>();
+   private unasked: string[] = [];
+@@ -83,15 +94,15 @@
+   private sentBytes = 0;
+   private nextRequest = 0;
+ 
+-  /** ➕️ Names images. A finished upload that hears of a new one forgets what it did, so the hub is asked again; naming only
++  /** ➕️ Names images and byte files. A finished upload that hears of a new one forgets what it did, so the hub is asked again; naming only
+    * known ones again changes nothing. */
+-  add(links: Iterable<TileLink>): void {
++  add(links: Iterable<BlobLink>): void {
+     const named = [...links];
+     if (this.complete && named.some((link) => !this.seen.has(linkKey(link)))) this.reset();
+     this.enqueue(named);
+   }
+ 
+-  private enqueue(links: Iterable<TileLink>): void {
++  private enqueue(links: Iterable<BlobLink>): void {
+     for (const link of links) {
+       const key = linkKey(link);
+       if (this.seen.has(key)) continue;
+@@ -130,11 +141,11 @@
+   async advance(load: BlobLoad): Promise<WireBlobRequest[]> {
+     for (let turn = 0; turn < BLOB_WALK_TURN && this.walk.length > 0; turn++) {
+       const link = this.walk[this.walk.length - 1]!;
+-      let children: readonly TileLink[] = [];
+-      if (link.holds.kind !== "tile") {
++      let children: readonly BlobLink[] = [];
++      if (!isLeaf(link)) {
+         const bytes = await load(link.hash);
+         if (bytes === undefined) throw new BlobTransferFault("blob.missing", link.hash);
+-        children = linksOf(link, bytes);
++        children = childLinks(link, bytes);
+       }
+       this.walk.pop();
+       if (!this.named.has(link.hash)) {
+@@ -196,13 +207,13 @@
+ 
+ /** 📥️ Brings the blobs behind the added roots to this device. */
+ export class BlobFetch {
+-  private queue: (readonly [string, TileLink | undefined])[] = [];
++  private queue: (readonly [string, BlobLink | undefined])[] = [];
+   private readonly seen = new Set<string>();
+-  private readonly flying = new Map<string, (TileLink | undefined)[]>();
++  private readonly flying = new Map<string, (BlobLink | undefined)[]>();
+   absent = 0;
+ 
+-  /** ➕️ Names images to hold. */
+-  add(links: Iterable<TileLink>): void {
++  /** ➕️ Names images and byte files to hold. */
++  add(links: Iterable<BlobLink>): void {
+     for (const link of links) this.push(link.hash, link);
+   }
+ 
+@@ -214,7 +225,7 @@
+     }
+   }
+ 
+-  private push(hash: string, link: TileLink | undefined): void {
++  private push(hash: string, link: BlobLink | undefined): void {
+     const key = link === undefined ? hash : linkKey(link);
+     if (this.seen.has(key)) return;
+     this.seen.add(key);
+@@ -229,9 +240,9 @@
+     return this.flying.size === 0 && this.queue.length > 0;
+   }
+ 
+-  private expand(named: TileLink | undefined, hash: string, bytes: Uint8Array): void {
++  private expand(named: BlobLink | undefined, hash: string, bytes: Uint8Array): void {
+     const link = named ?? rootLink(hash, bytes);
+-    if (link !== undefined) for (const child of linksOf(link, bytes)) this.push(child.hash, child);
++    if (link !== undefined) for (const child of childLinks(link, bytes)) this.push(child.hash, child);
+   }
+ 
+   /** 👣️ One bounded turn: walks what `load` already holds and answers the next fetch, one at a time. */
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🚚️document/🟦️.ts	2026-12-23 21:18:14
+@@ -1,17 +1,16 @@
+-/** 🚚️ The blob transfers of one open document: edits that name images wait until the hub holds their blobs, the images of
+- * other replicas' edits are fetched into the browser blob store, and a folder document's images go to the dev route before
+- * its archive names them. */
++/** 🚚️ The blob transfers of one open document: edits that name images or byte files wait until the hub holds their blobs,
++ * what other replicas' edits name is fetched into the browser blob store, and a folder document's blobs go to the dev route
++ * before its archive names them. */
+ import { encodeClientFrame } from "@semio-tech/framework-replication";
+ import type { MutationEnvelope } from "@semio-tech/framework-replication";
+ import { decodeHubRejectionMessagesV1 } from "../../../../../🟦️";
+ import { BLOB_MISSING_REFUSAL_CODE } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts";
+ import type { WireBlobReply, WireBlobRequest } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
+-import type { TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+ import { BlobStoreFault, browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+ import { type ArtifactState, artifacts, emitEvent } from "../../🧾️document-state/🟦️.ts";
+ import { setStatus } from "../../🚦️document-status/🟦️.ts";
+ import { BLOB_WANT_CHANNEL, type BlobWantMessage } from "../🙋️want/🟦️.ts";
+-import { BlobFetch, BlobTransferFault, BlobUpload, referenceLineLinks } from "../🟦️.ts";
++import { BlobFetch, BlobTransferFault, BlobUpload, referenceLineLinks, type BlobLink } from "../🟦️.ts";
+ 
+ /** 🔂️ How often in a row a hub may miss blobs it was just sent before the upload stops and waits. */
+ const BLOB_MISSING_RETRIES = 3;
+@@ -93,8 +92,8 @@
+ 
+ const linkLine = (state: ArtifactState, envelope: MutationEnvelope): string | undefined => state.exactLocalEnvelopes.get(envelope)?.envelope.references;
+ 
+-/** 🔎️ The images `lines` name; `undefined`, reported once, when one of them cannot be read. */
+-function namedImages(state: ArtifactState, lines: readonly (string | undefined)[]): TileLink[] | undefined {
++/** 🔎️ The images and byte files `lines` name; `undefined`, reported once, when one of them cannot be read. */
++function namedImages(state: ArtifactState, lines: readonly (string | undefined)[]): BlobLink[] | undefined {
+   try {
+     return referenceLineLinks(lines);
+   } catch (error) {
+@@ -104,7 +103,7 @@
+   }
+ }
+ 
+-/** ⏸️ Whether the hub holds every image `envelopes` name. When it does not, their upload starts and `resume` runs once it
++/** ⏸️ Whether the hub holds every image and byte file `envelopes` name. When it does not, their upload starts and `resume` runs once it
+  * finished; nothing of the waiting outbox may be sent before. */
+ export function hubImagesHeld(state: ArtifactState, envelopes: readonly MutationEnvelope[], resume: () => void): boolean {
+   const links = namedImages(state, envelopes.map((envelope) => linkLine(state, envelope)));
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🫧️images/🟦️.ts	2026-12-23 21:18:14
+@@ -1,8 +1,7 @@
+-/** 🖼️ The images of a folder document reach the dev server's content-addressed route before an archive that names them is
++/** 🖼️ The images and byte files of a folder document reach the dev server's content-addressed route before an archive that names them is
+  * written: every blob of each tree, one request each, skipped once the route has it, cancelled with the document. */
+-import { blobLinks, type TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+ import { browserBlobStore } from "../../🧱️blob-cache/🗄️store/🟦️.ts";
+-import { referenceLineLinks } from "../../🫧️blob-transfer/🟦️.ts";
++import { childLinks, referenceLineLinks, type BlobLink } from "../../🫧️blob-transfer/🟦️.ts";
+ 
+ /** 📦️ The dev server's blob route (`BLOB_ENDPOINT_PATH`). */
+ const BLOB_ROUTE = "/semio-blob";
+@@ -34,14 +33,14 @@
+  * and the lines stay. */
+ export async function writeFolderImages(document: object, signal: AbortSignal, ports: FolderImagePorts = PORTS): Promise<void> {
+   const held = imagesOf(document), lines = [...held.lines];
+-  const pending: TileLink[] = referenceLineLinks([...lines, ...held.archive]);
++  const pending: BlobLink[] = referenceLineLinks([...lines, ...held.archive]);
+   while (pending.length > 0) {
+     signal.throwIfAborted();
+     const link = pending.pop()!;
+     if (held.written.has(link.hash)) continue;
+     const bytes = await ports.load(link.hash);
+     if (bytes === undefined) throw new Error(`folder image blob ${link.hash} is not on this device`);
+-    const children = blobLinks(link, bytes);
++    const children = childLinks(link, bytes);
+     const response = await ports.request(`${BLOB_ROUTE}?mediaType=application%2Foctet-stream&hash=${link.hash}`, { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: new Uint8Array(bytes), signal });
+     if (!response.ok) throw new Error(`folder image blob write failed (${response.status})`);
+     pending.push(...children);

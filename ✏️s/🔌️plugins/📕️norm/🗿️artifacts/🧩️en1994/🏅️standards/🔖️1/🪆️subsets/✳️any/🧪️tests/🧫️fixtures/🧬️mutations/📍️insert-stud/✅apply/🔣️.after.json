@@ -157,7 +157,7 @@
       "concreteFCkPa": 30000000.0,
       "reinforcementAsM2": 0.001,
       "reinforcementFYkPa": 500000000.0,
-      "iM4": 0.002,
+      "iM4": 0.000395,
       "bucklingCurve": "a",
       "introducedForceN": 0.0,
       "sectionHeightM": 0.0,

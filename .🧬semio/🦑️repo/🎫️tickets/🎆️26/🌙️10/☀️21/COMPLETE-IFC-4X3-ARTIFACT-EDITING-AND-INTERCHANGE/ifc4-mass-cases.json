@@ -1,0 +1,9 @@
+[
+  { "id": "kilogram", "prefix": "KILO", "accept": true, "scale10": 0 },
+  { "id": "gram", "prefix": "", "accept": true, "scale10": -3 },
+  { "id": "milli", "prefix": "MILLI", "accept": false },
+  { "id": "missing", "prefix": "", "accept": false },
+  { "id": "duplicate", "prefix": "KILO", "accept": false },
+  { "id": "explicit", "prefix": "KILO", "accept": false },
+  { "id": "shared", "prefix": "KILO", "accept": false }
+]

@@ -1,0 +1,13 @@
+{
+  "closure": [
+    "/poc/index.html",
+    "/poc/assets/main.js",
+    "/poc/assets/a.woff2",
+    "/poc/assets/b.woff2"
+  ],
+  "initial": [
+    "/poc/",
+    "/poc/assets/a.woff2"
+  ],
+  "expected": "/poc/assets/b.woff2"
+}

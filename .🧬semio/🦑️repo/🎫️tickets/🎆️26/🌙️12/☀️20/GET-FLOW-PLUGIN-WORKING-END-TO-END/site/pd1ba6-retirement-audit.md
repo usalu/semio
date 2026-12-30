@@ -1,0 +1,7 @@
+# pd1ba6 retired compiler shard preflight
+
+Read-only owner preview `20261227T085826110Z-53805-cdijfz` calls sweepLeakedLaneImagesV1 with dryRun=true; pd1ba6 appears in retired, removed is empty. The owner `⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts` selects lost-home partitions and delegates reclaimLeakedLaneImagesV1, which attempts the lane claim and checks liveness, holder and mount guards. Preview is a point-in-time result, not an exclusive reservation or a retention-value judgment.
+
+The `.cache/b/r` directory has m, s and shards.jsonl but no home image. Its born-only ledger row has id/key pd1ba6, root 0, capacity 17179869184, birth 1798055998824; shard.json agrees. `.cache/b/r/s/pd1ba6/fixed.dmg` has 8244848 allocated 512-byte blocks, 4221362176 bytes (~3.93 GiB), modified 2026-12-24 19:26:09 UTC. Official image inventory was available and returned zero pd1ba6 attachments (20261227T085921277Z-59353-acoray); the owner backing probe returned held=false (20261227T085934067Z-61633-j2rg2i). No device exists to census when no attachment is listed. All facts can change.
+
+For any authorized exact removal, repeat inventory, backing census and exclusive per-shard claim/ledger/receipt guards at the owner effect boundary and scope the owner lifecycle to pd1ba6 alone, as in previous p6a1ff remediation. The ordinary non-dry-run cache GC is broader and must not substitute for that exact scope. This audit made no removal, detachment or ledger edit.

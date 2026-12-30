@@ -1,0 +1,2008 @@
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-23 21:40:56
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-23 21:44:18
+@@ -42,6 +42,11 @@
+         self.solids.len() - self.solid + self.faces.len().saturating_sub(self.face_ids.len())
+     }
+ 
++    /// 📍️ The entity being built: the face, else the solid.
++    pub(super) fn current(&self) -> Option<u64> {
++        self.faces.get(self.face_ids.len()).or_else(|| self.solids.get(self.solid)).copied()
++    }
++
+     /// 👣️ Builds one face, or closes the current shell or solid; answers whether every solid is built.
+     pub(super) fn step(&mut self) -> Result<bool, StepError> {
+         let Some(&brep_id) = self.solids.get(self.solid) else { return Ok(true) };
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📖️entity-parsing/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📖️entity-parsing/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📖️entity-parsing/🦀️.rs	2026-12-23 21:40:56
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📖️entity-parsing/🦀️.rs	2026-12-23 21:44:18
+@@ -12,29 +12,138 @@
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(super) fn parse_step_entities(input: &str) -> Result<HashMap<u64, StepEntity>, StepError> {
+-    let mut entities = HashMap::new();
+-    let data_start = input.find("DATA;").ok_or_else(|| StepError::Syntax("no DATA section found".to_string()))?;
+-    let data_end = input[data_start..].find("ENDSEC;").ok_or_else(|| StepError::Syntax("no ENDSEC after DATA".to_string()))?;
+-    let data_section = &input[data_start + 5..data_start + data_end];
+-    let joined = data_section.replace(['\n', '\r'], " ");
+-    for statement in joined.split(';') {
+-        let stmt = statement.trim();
+-        if stmt.is_empty() {
+-            continue;
++    let mut scan = StepScan::default();
++    scan.push(input.as_bytes(), u64::MAX).map_err(|fault| StepError::Syntax(fault.detail()))?;
++    scan.finish()
++}
++
++#[derive(Clone, Copy, Default, PartialEq, Eq)]
++pub(super) enum StepSection {
++    #[default]
++    Header,
++    Data,
++    Closed,
++}
++
++/// 🚨️ A statement the scanner cannot take, at its byte offset.
++#[derive(Debug)]
++pub(super) enum ScanFault {
++    TooLong(u64),
++    NotUtf8(u64),
++}
++
++impl ScanFault {
++    pub(super) fn detail(&self) -> String {
++        match self {
++            Self::TooLong(offset) => format!("statement at byte {offset} is too long"),
++            Self::NotUtf8(offset) => format!("byte {offset} is not UTF-8"),
+         }
+-        if let Some(eq_pos) = stmt.find('=') {
+-            let id_part = stmt[..eq_pos].trim();
+-            let rest = stmt[eq_pos + 1..].trim();
+-            if let Some(id) = parse_entity_id(id_part) {
+-                if let Some(paren_pos) = rest.find('(') {
+-                    let entity_type = rest[..paren_pos].trim().to_uppercase();
+-                    let attrs = rest[paren_pos + 1..].trim().to_string();
+-                    entities.insert(id, StepEntity { entity_type, attrs });
++    }
++}
++
++/// 🧵️ Splits Part 21 bytes, fed in any pieces, into statements and collects the entities of the first `DATA` section.
++/// Comments become a blank; a `;` inside a string or comment ends nothing.
++#[derive(Default)]
++pub(super) struct StepScan {
++    statement: Vec<u8>,
++    start: u64,
++    read: u64,
++    quoted: bool,
++    comment: bool,
++    slash: bool,
++    star: bool,
++    pub(super) section: StepSection,
++    pub(super) entities: HashMap<u64, StepEntity>,
++    pub(super) offsets: HashMap<u64, u64>,
++}
++
++impl StepScan {
++    pub(super) fn push(&mut self, bytes: &[u8], maximum: u64) -> Result<(), ScanFault> {
++        for &byte in bytes {
++            let at = self.read;
++            self.read += 1;
++            if self.section == StepSection::Closed {
++                continue;
++            }
++            if self.comment {
++                if self.star && byte == b'/' {
++                    self.comment = false;
++                    self.put(b' ', at, maximum)?;
+                 }
++                self.star = byte == b'*';
++                continue;
+             }
++            if std::mem::take(&mut self.slash) {
++                if byte == b'*' {
++                    self.comment = true;
++                    self.star = false;
++                    continue;
++                }
++                self.put(b'/', at - 1, maximum)?;
++            }
++            if byte == b'/' && !self.quoted {
++                self.slash = true;
++                continue;
++            }
++            self.quoted ^= byte == b'\'';
++            if byte == b';' && !self.quoted {
++                self.complete()?;
++                continue;
++            }
++            self.put(if matches!(byte, b'\n' | b'\r') { b' ' } else { byte }, at, maximum)?;
+         }
++        Ok(())
+     }
+-    Ok(entities)
++
++    fn put(&mut self, byte: u8, at: u64, maximum: u64) -> Result<(), ScanFault> {
++        if self.statement.is_empty() {
++            if byte.is_ascii_whitespace() {
++                return Ok(());
++            }
++            self.start = at;
++        }
++        if self.statement.len() as u64 >= maximum {
++            return Err(ScanFault::TooLong(self.start));
++        }
++        self.statement.push(byte);
++        Ok(())
++    }
++
++    /// 📍️ The start of the statement being read.
++    pub(super) fn statement_start(&self) -> u64 {
++        if self.statement.is_empty() { self.read } else { self.start }
++    }
++
++    fn complete(&mut self) -> Result<(), ScanFault> {
++        let text = std::str::from_utf8(&self.statement).map_err(|error| ScanFault::NotUtf8(self.start + error.valid_up_to() as u64))?;
++        let statement = text.trim();
++        match self.section {
++            StepSection::Header if statement == "DATA" => self.section = StepSection::Data,
++            StepSection::Data if statement == "ENDSEC" => self.section = StepSection::Closed,
++            StepSection::Data => {
++                if let Some((id, rest)) = statement.split_once('=').and_then(|(id, rest)| Some((parse_entity_id(id.trim())?, rest.trim()))) {
++                    if let Some(paren_pos) = rest.find('(') {
++                        let entity_type = rest[..paren_pos].trim().to_uppercase();
++                        let attrs = rest[paren_pos + 1..].trim().to_string();
++                        self.entities.insert(id, StepEntity { entity_type, attrs });
++                        self.offsets.insert(id, self.start);
++                    }
++                }
++            }
++            _ => {}
++        }
++        self.statement.clear();
++        Ok(())
++    }
++
++    /// 🏁️ The entities of a document whose `DATA` section was closed.
++    pub(super) fn finish(self) -> Result<HashMap<u64, StepEntity>, StepError> {
++        match self.section {
++            StepSection::Header => Err(StepError::Syntax("no DATA section found".to_string())),
++            StepSection::Data => Err(StepError::Syntax("no ENDSEC after DATA".to_string())),
++            StepSection::Closed => Ok(self.entities),
++        }
++    }
+ }
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️chunked-read/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️chunked-read/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️chunked-read/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️chunked-read/🦀️.rs	2026-12-23 21:44:18
+@@ -0,0 +1,151 @@
++//! 📥️ Chunk-fed STEP: entities are collected as statements arrive, then [`StepBuild`] runs one face per record in `finish`.
++
++use super::*;
++use semio_framework_3d_brep_engine::{Brep, BrepError, DecodeIntake, GeometryHandle};
++
++const PEAK_PER_BYTE: u64 = 64;
++const PEAK_BASE: u64 = 65_536;
++
++/// 📥️ One STEP file, chunk by chunk. The live model is untouched until [`StepDecoded`] is published.
++pub struct StepDecode {
++    intake: DecodeIntake,
++    scan: StepScan,
++    offsets: HashMap<u64, u64>,
++    build: Option<StepBuild>,
++    records: u64,
++    built: u64,
++}
++
++/// 🧊️ The private solids of a decoded STEP file.
++pub struct StepDecoded {
++    document: StepDocument,
++}
++
++impl StepDecoded {
++    /// 🔢️ Solids built.
++    pub fn solid_count(&self) -> usize {
++        self.document.body.solids.len()
++    }
++
++    /// 📤️ [`import_step_reported`] of the decoded file.
++    pub fn publish(self, kernel: &mut Brep, unit: StepLengthUnit) -> Result<StepImport, BrepError> {
++        merge_document(kernel, self.document, unit)
++    }
++
++    /// 🧊️ [`import_step_solid`] of the decoded file.
++    pub fn publish_solid(self, kernel: &mut Brep) -> Result<(GeometryHandle, Vec<StepAdjustment>), BrepError> {
++        merge_one_shape(kernel, self.document)
++    }
++}
++
++impl StepDecode {
++    /// 🌱️ A decoder of a file of exactly `declared_bytes`.
++    pub fn new(declared_bytes: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        Ok(Self { intake: DecodeIntake::new(declared_bytes, limits)?, scan: StepScan::default(), offsets: HashMap::new(), build: None, records: 0, built: 0 })
++    }
++
++    fn absorb(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        let limits = self.intake.limits();
++        for piece in chunk.split_inclusive(|&byte| byte == b';') {
++            self.scan.push(piece, limits.maximum_record_bytes).map_err(|fault| match fault {
++                ScanFault::TooLong(offset) => DecodeError::new(DecodeCode::RecordTooLong, offset, fault.detail()),
++                ScanFault::NotUtf8(offset) => DecodeError::new(DecodeCode::NotUtf8, offset, fault.detail()),
++            })?;
++            self.records = self.scan.entities.len() as u64;
++            if self.records > limits.maximum_records {
++                let latest = self.scan.offsets.values().copied().max().unwrap_or(0);
++                return Err(DecodeError::new(DecodeCode::RecordLimit, latest, "step: the entity limit is exceeded"));
++            }
++        }
++        Ok(())
++    }
++
++    fn open(&mut self) -> Result<(), DecodeError> {
++        self.intake.close()?;
++        let (read, start) = (self.intake.read(), self.scan.statement_start());
++        let mut scan = std::mem::take(&mut self.scan);
++        self.offsets = std::mem::take(&mut scan.offsets);
++        match scan.section {
++            StepSection::Header => Err(DecodeError::new(DecodeCode::Syntax, start, "no DATA section found")),
++            StepSection::Data => Err(DecodeError::new(DecodeCode::Truncated, read, "no ENDSEC after DATA")),
++            StepSection::Closed => {
++                self.build = Some(StepBuild::new(std::mem::take(&mut scan.entities)));
++                Ok(())
++            }
++        }
++    }
++
++    fn build(&mut self, records: usize) -> Result<Option<StepDecoded>, DecodeError> {
++        let Some(build) = self.build.as_mut() else {
++            self.open()?;
++            return Ok(None);
++        };
++        for _ in 0..records.max(1) {
++            match build.step() {
++                Ok(false) => self.built += 1,
++                Ok(true) => {
++                    let document = built_document(self.build.take().expect("building"));
++                    return Ok(Some(StepDecoded { document }));
++                }
++                Err(error) => {
++                    let code = match error {
++                        StepError::Syntax(_) => DecodeCode::Syntax,
++                        StepError::UnresolvedReference(_) => DecodeCode::UnresolvedReference,
++                        StepError::Unsupported(_) => DecodeCode::Unsupported,
++                    };
++                    let offset = build.current().and_then(|id| self.offsets.get(&id).copied()).unwrap_or(self.intake.read());
++                    return Err(DecodeError::new(code, offset, error.to_string()));
++                }
++            }
++        }
++        Ok(None)
++    }
++}
++
++impl ChunkedDecoder for StepDecode {
++    type Output = StepDecoded;
++
++    fn push(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        self.intake.admit(chunk)?;
++        self.absorb(chunk).map_err(|error| self.intake.fail(error))
++    }
++
++    fn finish(&mut self, records: usize) -> Result<Option<StepDecoded>, DecodeError> {
++        self.intake.check()?;
++        let decoded = self.build(records).map_err(|error| self.intake.fail(error))?;
++        if decoded.is_some() {
++            self.intake.complete();
++        }
++        Ok(decoded)
++    }
++
++    fn cancel(&mut self) {
++        self.intake.cancel();
++        self.scan = StepScan::default();
++        self.offsets = HashMap::new();
++        self.build = None;
++    }
++
++    fn progress(&self) -> DecodeProgress {
++        let closed = self.intake.closed();
++        let taken = self.intake.check().is_err_and(|error| error.code == DecodeCode::Closed);
++        let ahead = self.build.as_ref().map_or(0, |build| build.remaining() as u64);
++        DecodeProgress {
++            phase: if taken { DecodePhase::Complete } else if closed { DecodePhase::Building } else { DecodePhase::Reading },
++            bytes_read: self.intake.read(),
++            bytes_declared: self.intake.declared(),
++            records: self.records,
++            work_done: if closed { self.built } else { self.intake.read() },
++            work_total: if closed { self.built + ahead } else { self.intake.declared() },
++        }
++    }
++
++    fn peak_bytes(&self) -> u64 {
++        let declared = self.intake.declared();
++        declared.saturating_mul(PEAK_PER_BYTE).saturating_add(self.intake.limits().maximum_record_bytes.min(declared)).saturating_add(PEAK_BASE)
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️unit/chunked-read.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-23 21:40:56
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-23 21:44:18
+@@ -93,6 +93,11 @@
+ mod solid_builder;
+ use solid_builder::*;
+ 
++#[path = "📥️chunked-read/🦀️.rs"]
++mod chunked_read;
++pub use chunked_read::{StepDecode, StepDecoded};
++pub use semio_framework_3d_brep_engine::{ChunkedDecoder, DecodeCode, DecodeError, DecodeLimits, DecodePhase, DecodeProgress, CHUNK_BYTES};
++
+ // #region 🔖️Tests
+ 
+ #[cfg(test)]
+@@ -209,14 +214,19 @@
+             return Ok(None);
+         }
+         let document = built_document(self.build.take().expect("built above"));
+-        let StepImport { mut shapes, mut adjustments } = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
+-        if shapes.len() > 1 {
+-            adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
+-            return Ok(Some((kernel.compound_sync(&shapes)?, adjustments)));
+-        }
+-        let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
+-        Ok(Some((solid, adjustments)))
++        merge_one_shape(kernel, document).map(Some)
+     }
++}
++
++/// 🧊️ Publishes a built document into a millimetre model as one shape.
++fn merge_one_shape(kernel: &mut semio_framework_3d_brep_engine::Brep, document: StepDocument) -> Result<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>),semio_framework_3d_brep_engine::BrepError> {
++    let StepImport { mut shapes, mut adjustments } = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
++    if shapes.len() > 1 {
++        adjustments.push(StepAdjustment::SolidsCombined { count: shapes.len() });
++        return Ok((kernel.compound_sync(&shapes)?, adjustments));
++    }
++    let solid = shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
++    Ok((solid, adjustments))
+ }
+ 
+ fn built_document(build: StepBuild) -> StepDocument {
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.json
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.json	2026-12-23 21:41:49
+@@ -0,0 +1,65 @@
++{
++ "scans": [
++  {
++   "id": "comments-and-quotes",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n/* #9=X(); ; */\n#1 = cartesian_point('a;b /* c */',(0.,0.,0.));\n#2=DIRECTION('it''s',(0.,0.,1.))/*;*/;\nENDSEC;\nEND-ISO-10303-21;\n",
++   "entities": [
++    {
++     "id": 1,
++     "type": "CARTESIAN_POINT",
++     "attributes": "'a;b /* c */',(0.,0.,0.))"
++    },
++    {
++     "id": 2,
++     "type": "DIRECTION",
++     "attributes": "'it''s',(0.,0.,1.))"
++    }
++   ]
++  },
++  {
++   "id": "wrapped-statement",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#3=VECTOR('',\r\n#2,\n1.);\nENDSEC;\n",
++   "entities": [
++    {
++     "id": 3,
++     "type": "VECTOR",
++     "attributes": "'',  #2, 1.)"
++    }
++   ]
++  }
++ ],
++ "refusals": [
++  {
++   "id": "no-data",
++   "text": "ISO-10303-21;",
++   "code": "syntax",
++   "offset": 13
++  },
++  {
++   "id": "no-end",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=A();\n",
++   "code": "truncated",
++   "offset": 44
++  },
++  {
++   "id": "unresolved",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=MANIFOLD_SOLID_BREP('',#2);\nENDSEC;\n",
++   "code": "unresolved-reference",
++   "offset": 36
++  },
++  {
++   "id": "record-limit",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=A();\n#2=A();\nENDSEC;\n",
++   "code": "record-limit",
++   "offset": 44,
++   "maximumRecords": 1
++  },
++  {
++   "id": "byte-limit",
++   "text": "ISO-10303-21;\nHEADER;\nENDSEC;\nDATA;\n#1=A();\n",
++   "code": "byte-limit",
++   "offset": 0,
++   "maximumBytes": 8
++  }
++ ]
++}
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/chunked-read.rs	2026-12-23 21:41:49
+@@ -0,0 +1,74 @@
++use super::*;
++use semio_framework_3d_brep_construction::primitives::make_box;
++use semio_framework_3d_brep_engine::BrepKernel;
++use semio_framework_pack_json::{JsonMemberPolicy, Value, parse};
++
++fn fixture() -> Value {
++    parse(include_str!("chunked-read.json"), JsonMemberPolicy::Reject).unwrap()
++}
++
++fn decode(text: &str, limits: DecodeLimits, chunk: usize) -> Result<StepDecoded, DecodeError> {
++    let mut decoder = StepDecode::new(text.len() as u64, limits)?;
++    for part in text.as_bytes().chunks(chunk) {
++        decoder.push(part)?;
++    }
++    loop {
++        if let Some(decoded) = decoder.finish(1)? {
++            return Ok(decoded);
++        }
++    }
++}
++
++#[test]
++fn statements_survive_comments_quotes_and_every_chunking() {
++    for case in fixture()["scans"].as_array().unwrap() {
++        let text = case["text"].as_str().unwrap();
++        for chunk in [1, 7, CHUNK_BYTES] {
++            let mut scan = StepScan::default();
++            for part in text.as_bytes().chunks(chunk) {
++                scan.push(part, u64::MAX).unwrap();
++            }
++            let entities = scan.finish().unwrap();
++            let expected = case["entities"].as_array().unwrap();
++            assert_eq!(entities.len(), expected.len(), "{:?} at {chunk}", case["id"].as_str());
++            for row in expected {
++                let entity = &entities[&row["id"].as_u64().unwrap()];
++                assert_eq!((entity.entity_type.as_str(), entity.attrs.as_str()), (row["type"].as_str().unwrap(), row["attributes"].as_str().unwrap()), "at {chunk}");
++            }
++        }
++    }
++}
++
++#[test]
++fn refusals_name_a_code_and_a_byte_offset_at_every_chunking() {
++    for case in fixture()["refusals"].as_array().unwrap() {
++        let mut limits = DecodeLimits::new(1 << 20, 1000);
++        limits.maximum_bytes = case["maximumBytes"].as_u64().unwrap_or(limits.maximum_bytes);
++        limits.maximum_records = case["maximumRecords"].as_u64().unwrap_or(limits.maximum_records);
++        for chunk in [1, 7, CHUNK_BYTES] {
++            let Err(error) = decode(case["text"].as_str().unwrap(), limits, chunk) else { panic!("{:?} was accepted", case["id"].as_str()) };
++            assert_eq!((error.code.as_str().strip_prefix("decode.").unwrap(), error.offset), (case["code"].as_str().unwrap(), case["offset"].as_u64().unwrap()), "{:?} at {chunk}: {error}", case["id"].as_str());
++        }
++    }
++}
++
++#[test]
++fn chunked_solids_equal_the_whole_text_import() {
++    let mut body = Body::new();
++    let mut recorder = OpRecorder::new();
++    let solids = [make_box(&mut body, 2.0, 3.0, 4.0, &mut recorder).unwrap(), make_box(&mut body, 1.0, 1.0, 1.0, &mut recorder).unwrap()];
++    let text = write_step(&body, &solids).unwrap();
++    for chunk in [1, 7, CHUNK_BYTES] {
++        let mut chunked = semio_framework_3d_brep_engine::Brep::new();
++        let mut whole = semio_framework_3d_brep_engine::Brep::new();
++        let read = decode(&text, DecodeLimits::new(1 << 20, 100_000), chunk).unwrap();
++        assert_eq!(read.solid_count(), 2);
++        let shapes = read.publish(&mut chunked, StepLengthUnit::Millimetres).unwrap().shapes;
++        let expected = import_step(&mut whole, &text).unwrap();
++        assert_eq!(shapes.len(), expected.len());
++        for (shape, expected) in shapes.iter().zip(&expected) {
++            assert!((chunked.volume(shape).unwrap() - whole.volume(expected).unwrap()).abs() < 1e-9, "at {chunk}");
++        }
++        assert_eq!(export_step(&chunked, &shapes).unwrap(), export_step(&whole, &expected).unwrap(), "at {chunk}");
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🦀️.rs	2026-12-23 21:43:02
+@@ -525,21 +525,26 @@
+         for triangle in self.facet..end {
+             let offset = 84 + triangle * 50;
+             let facet = bytes.get(offset..offset + 50).ok_or("stl: truncated triangle data")?;
+-            let vector = |index: usize| std::array::from_fn::<_, 3, _>(|axis| {
+-                let start = index * 12 + axis * 4;
+-                f32::from_le_bytes(facet[start..start + 4].try_into().unwrap())
+-            });
+-            let normal = vector(0);
+-            for corner in 1..=3 {
++            let (normal, corners) = stl_facet(facet.try_into().unwrap());
++            for corner in corners {
+                 let index = self.mesh.vertex_count() as u32;
+                 self.mesh.indices.push(index);
+-                self.mesh.positions.extend(vector(corner));
++                self.mesh.positions.extend(corner);
+                 self.mesh.normals.extend(normal);
+             }
+         }
+         self.facet = end;
+         Ok((self.facet == self.facets).then(|| std::mem::take(&mut self.mesh)))
+     }
++}
++
++/// 🔺️ The normal and the three corners of one 50 byte facet record.
++pub(crate) fn stl_facet(facet: &[u8; 50]) -> ([f32; 3], [[f32; 3]; 3]) {
++    let vector = |index: usize| std::array::from_fn::<_, 3, _>(|axis| {
++        let start = index * 12 + axis * 4;
++        f32::from_le_bytes(facet[start..start + 4].try_into().unwrap())
++    });
++    (vector(0), [vector(1), vector(2), vector(3)])
+ }
+ 
+ pub fn mesh_from_stl(bytes: &[u8]) -> Result<MeshData, String> {
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📝️text/🦀️.rs	2026-12-23 21:43:02
+@@ -271,7 +271,23 @@
+         self.finish().map(Some)
+     }
+ 
+-    fn read_line(&mut self, line: &str) -> Result<(), String> {
++    /// 🔢️ Faces read.
++    pub(crate) fn face_count(&self) -> usize {
++        self.faces.len()
++    }
++
++    /// 🔢️ Faces split into triangles.
++    pub(crate) fn faces_built(&self) -> usize {
++        self.face
++    }
++
++    /// 🔢️ Corners of the face read last.
++    pub(crate) fn last_face_corners(&self) -> usize {
++        self.faces.last().map_or(0, Vec::len)
++    }
++
++    /// 👣️ Reads one line.
++    pub(crate) fn read_line(&mut self, line: &str) -> Result<(), String> {
+         let line = line.trim();
+         if line.is_empty() || line.starts_with('#') { return Ok(()); }
+         let mut parts = line.split_whitespace();
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🔺️stl/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🔺️stl/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🔺️stl/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🔺️stl/🦀️.rs	2026-12-23 21:45:22
+@@ -0,0 +1,295 @@
++//! 🔺️ Chunk-fed STL, binary or ASCII as its declared length and first bytes say.
++
++use super::*;
++use crate::io::binary::stl_facet;
++use crate::MeshData;
++
++const HEADER: u64 = 84;
++const FACET: usize = 50;
++
++/// 🪣️ What receives the corners of an STL file, one vertex per corner.
++pub trait StlSink: Default {
++    /// 📏️ Retained bytes of one vertex with its normal and index.
++    const VERTEX_BYTES: u64;
++    /// 🧱️ Reserves room for exactly `vertices` more vertices; false when the memory is not there.
++    fn reserve(&mut self, vertices: usize) -> bool;
++    /// 📍️ Appends one corner and indexes it.
++    fn vertex(&mut self, position: [f64; 3], normal: [f64; 3]);
++    /// 🔢️ Corners received.
++    fn vertices(&self) -> usize;
++}
++
++impl StlSink for MeshData {
++    const VERTEX_BYTES: u64 = 28;
++
++    fn reserve(&mut self, vertices: usize) -> bool {
++        self.positions.try_reserve_exact(vertices.saturating_mul(3)).is_ok() && self.normals.try_reserve_exact(vertices.saturating_mul(3)).is_ok() && self.indices.try_reserve_exact(vertices).is_ok()
++    }
++
++    fn vertex(&mut self, position: [f64; 3], normal: [f64; 3]) {
++        self.indices.push(self.vertex_count() as u32);
++        self.positions.extend(position.map(|value| value as f32));
++        self.normals.extend(normal.map(|value| value as f32));
++    }
++
++    fn vertices(&self) -> usize {
++        self.vertex_count()
++    }
++}
++
++#[derive(Clone, Copy, Default)]
++enum PrefixState {
++    #[default]
++    Start,
++    BomSecond,
++    BomThird,
++    Leading,
++    Marker,
++    Found,
++    Rejected,
++}
++
++/// 🔎️ Whether a file opens with `solid` after an optional byte order mark and blanks, one byte at a time.
++#[derive(Clone, Copy, Default)]
++pub struct StlPrefix {
++    state: PrefixState,
++    matched: usize,
++}
++
++impl StlPrefix {
++    pub fn push(&mut self, byte: u8) {
++        use PrefixState::*;
++        match self.state {
++            Start if byte == 0xEF => self.state = BomSecond,
++            Start | Leading => {
++                self.state = Leading;
++                if !byte.is_ascii_whitespace() {
++                    self.state = if byte.eq_ignore_ascii_case(&b's') { self.matched = 1; Marker } else { Rejected };
++                }
++            }
++            BomSecond => self.state = if byte == 0xBB { BomThird } else { Rejected },
++            BomThird => self.state = if byte == 0xBF { Leading } else { Rejected },
++            Marker => {
++                if byte.eq_ignore_ascii_case(&b"solid"[self.matched]) {
++                    self.matched += 1;
++                    if self.matched == 5 { self.state = Found; }
++                } else { self.state = Rejected; }
++            }
++            Found | Rejected => {}
++        }
++    }
++
++    pub fn found(&self) -> bool {
++        matches!(self.state, PrefixState::Found)
++    }
++
++    pub fn finished(&self) -> bool {
++        matches!(self.state, PrefixState::Found | PrefixState::Rejected)
++    }
++}
++
++fn facet_count(head: &[u8]) -> Option<u64> {
++    head.get(80..84).map(|count| u64::from(u32::from_le_bytes(count.try_into().unwrap())))
++}
++
++/// 🧭️ Whether `data` is read as ASCII STL.
++pub fn is_ascii_stl(data: &[u8]) -> bool {
++    if facet_count(data).is_some_and(|count| HEADER + count * FACET as u64 == data.len() as u64) {
++        return false;
++    }
++    let mut prefix = StlPrefix::default();
++    for &byte in data {
++        prefix.push(byte);
++        if prefix.finished() {
++            break;
++        }
++    }
++    prefix.found()
++}
++
++enum Mode {
++    Head(Vec<u8>),
++    Binary { facets: u64, done: u64, partial: [u8; FACET], filled: usize },
++    Ascii { lines: DecodeLines, normal: [f64; 3] },
++}
++
++/// 📥️ One STL file into `S`, chunk by chunk.
++pub struct StlDecoder<S: StlSink = MeshData> {
++    intake: DecodeIntake,
++    mode: Mode,
++    prefix: StlPrefix,
++    sink: S,
++}
++
++impl<S: StlSink> StlDecoder<S> {
++    /// 🌱️ A decoder of a file of exactly `declared_bytes`.
++    pub fn new(declared_bytes: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        Ok(Self { intake: DecodeIntake::new(declared_bytes, limits)?, mode: Mode::Head(Vec::new()), prefix: StlPrefix::default(), sink: S::default() })
++    }
++
++    fn head_length(&self) -> usize {
++        self.intake.declared().min(HEADER) as usize
++    }
++
++    fn absorb(&mut self, mut chunk: &[u8]) -> Result<(), DecodeError> {
++        let wanted = self.head_length();
++        if let Mode::Head(head) = &mut self.mode {
++            let taken = chunk.len().min(wanted - head.len());
++            head.extend_from_slice(&chunk[..taken]);
++            chunk = &chunk[taken..];
++            if head.len() < wanted {
++                return Ok(());
++            }
++            let head = std::mem::take(head);
++            self.open(&head)?;
++        }
++        self.body(chunk)
++    }
++
++    fn open(&mut self, head: &[u8]) -> Result<(), DecodeError> {
++        let declared = self.intake.declared();
++        let count = facet_count(head);
++        let exact = count.is_some_and(|count| HEADER + count * FACET as u64 == declared);
++        let mut probe = self.prefix;
++        for &byte in head {
++            probe.push(byte);
++        }
++        if !exact && (probe.found() || !probe.finished()) {
++            self.mode = Mode::Ascii { lines: DecodeLines::default(), normal: [0.0, 0.0, 1.0] };
++            return self.lines(head);
++        }
++        let Some(facets) = count else { return Err(DecodeError::new(DecodeCode::Truncated, declared, "stl: truncated header")) };
++        if HEADER + facets * FACET as u64 > declared {
++            return Err(DecodeError::new(DecodeCode::Truncated, 80, "stl: truncated triangle data"));
++        }
++        if facets > self.intake.limits().maximum_records {
++            return Err(DecodeError::new(DecodeCode::RecordLimit, 80, format!("stl: {facets} triangles exceed the limit")));
++        }
++        if !usize::try_from(facets * 3).is_ok_and(|vertices| self.sink.reserve(vertices)) {
++            return Err(DecodeError::new(DecodeCode::OutOfMemory, 80, "stl: the triangle buffers could not be reserved"));
++        }
++        self.mode = Mode::Binary { facets, done: 0, partial: [0; FACET], filled: 0 };
++        Ok(())
++    }
++
++    fn body(&mut self, mut chunk: &[u8]) -> Result<(), DecodeError> {
++        match &mut self.mode {
++            Mode::Head(_) => Ok(()),
++            Mode::Binary { facets, done, partial, filled } => {
++                while *done < *facets && !chunk.is_empty() {
++                    let taken = chunk.len().min(FACET - *filled);
++                    partial[*filled..*filled + taken].copy_from_slice(&chunk[..taken]);
++                    chunk = &chunk[taken..];
++                    *filled += taken;
++                    if *filled == FACET {
++                        let (normal, corners) = stl_facet(partial);
++                        for corner in corners {
++                            self.sink.vertex(corner.map(f64::from), normal.map(f64::from));
++                        }
++                        *filled = 0;
++                        *done += 1;
++                    }
++                }
++                Ok(())
++            }
++            Mode::Ascii { .. } => self.lines(chunk),
++        }
++    }
++
++    fn lines(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        let limits = self.intake.limits();
++        for &byte in chunk {
++            if self.prefix.finished() {
++                break;
++            }
++            self.prefix.push(byte);
++        }
++        if self.prefix.finished() && !self.prefix.found() {
++            return Err(DecodeError::new(DecodeCode::Syntax, 0, "stl: neither ascii nor binary"));
++        }
++        let Mode::Ascii { lines, normal } = &mut self.mode else { return Ok(()) };
++        let sink = &mut self.sink;
++        lines.push(chunk, limits.maximum_record_bytes, |offset, line| ascii_line(offset, line, normal, sink, limits.maximum_records))
++    }
++
++    fn close(&mut self) -> Result<(), DecodeError> {
++        self.intake.close()?;
++        if let Mode::Head(head) = &mut self.mode {
++            let head = std::mem::take(head);
++            self.open(&head)?;
++        }
++        let limits = self.intake.limits();
++        let Mode::Ascii { lines, normal } = &mut self.mode else { return Ok(()) };
++        let sink = &mut self.sink;
++        lines.flush(|offset, line| ascii_line(offset, line, normal, sink, limits.maximum_records))?;
++        if sink.vertices() == 0 {
++            return Err(DecodeError::new(DecodeCode::Empty, self.intake.read(), "ascii stl has no vertices"));
++        }
++        if !self.prefix.found() {
++            return Err(DecodeError::new(DecodeCode::Syntax, 0, "stl: neither ascii nor binary"));
++        }
++        Ok(())
++    }
++}
++
++fn ascii_line(offset: u64, line: &[u8], normal: &mut [f64; 3], sink: &mut impl StlSink, maximum_records: u64) -> Result<(), DecodeError> {
++    let line = line_text(offset, line)?.trim();
++    let triple = |rest: &str| -> Result<[f64; 3], DecodeError> {
++        let mut words = rest.split_whitespace().map(str::parse::<f64>);
++        match (words.next(), words.next(), words.next()) {
++            (Some(Ok(x)), Some(Ok(y)), Some(Ok(z))) => Ok([x, y, z]),
++            _ => Err(DecodeError::new(DecodeCode::Syntax, offset, format!("expected 3 floats, got '{rest}'"))),
++        }
++    };
++    if let Some(rest) = line.strip_prefix("facet normal") {
++        *normal = triple(rest)?;
++    } else if let Some(rest) = line.strip_prefix("vertex") {
++        if sink.vertices() as u64 >= maximum_records.saturating_mul(3) {
++            return Err(DecodeError::new(DecodeCode::RecordLimit, offset, "stl: the triangle limit is exceeded"));
++        }
++        sink.vertex(triple(rest)?, *normal);
++    }
++    Ok(())
++}
++
++impl<S: StlSink> ChunkedDecoder for StlDecoder<S> {
++    type Output = S;
++
++    fn push(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        self.intake.admit(chunk)?;
++        self.absorb(chunk).map_err(|error| self.intake.fail(error))
++    }
++
++    fn finish(&mut self, _records: usize) -> Result<Option<S>, DecodeError> {
++        self.close().map_err(|error| self.intake.fail(error))?;
++        self.intake.complete();
++        Ok(Some(std::mem::take(&mut self.sink)))
++    }
++
++    fn cancel(&mut self) {
++        self.intake.cancel();
++        self.mode = Mode::Head(Vec::new());
++        self.sink = S::default();
++    }
++
++    fn progress(&self) -> DecodeProgress {
++        let complete = self.intake.closed();
++        DecodeProgress {
++            phase: if complete { DecodePhase::Complete } else { DecodePhase::Reading },
++            bytes_read: self.intake.read(),
++            bytes_declared: self.intake.declared(),
++            records: match &self.mode { Mode::Binary { done, .. } => *done, _ => self.sink.vertices() as u64 / 3 },
++            work_done: self.intake.read(),
++            work_total: self.intake.declared(),
++        }
++    }
++
++    fn peak_bytes(&self) -> u64 {
++        let declared = self.intake.declared();
++        let buffers = match &self.mode {
++            Mode::Binary { .. } => declared.saturating_mul(S::VERTEX_BYTES * 3).div_ceil(FACET as u64),
++            _ => declared.saturating_mul(S::VERTEX_BYTES.div_ceil(4)),
++        };
++        buffers.saturating_add(self.intake.limits().maximum_record_bytes.min(declared)).saturating_add(DECODER_BASE_BYTES)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🗿️obj/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🗿️obj/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🗿️obj/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🗿️obj/🦀️.rs	2026-12-23 21:43:22
+@@ -0,0 +1,90 @@
++//! 🗿️ Chunk-fed OBJ: the lines go into [`ObjTextReader`] as they arrive; its face turns run in `finish`.
++
++use super::*;
++use crate::io::text::ObjTextReader;
++use crate::MeshData;
++
++const PEAK_PER_BYTE: u64 = 64;
++
++/// 📥️ One OBJ file into [`MeshData`], chunk by chunk.
++pub struct ObjDecoder {
++    intake: DecodeIntake,
++    lines: DecodeLines,
++    reader: ObjTextReader,
++    triangles: u64,
++}
++
++fn read_line(reader: &mut ObjTextReader, triangles: &mut u64, maximum: u64, offset: u64, line: &[u8]) -> Result<(), DecodeError> {
++    let text = line_text(offset, line)?;
++    let faces = reader.face_count();
++    reader.read_line(text).map_err(|detail| DecodeError::new(DecodeCode::Syntax, offset, detail))?;
++    if reader.face_count() > faces {
++        *triangles += reader.last_face_corners() as u64 - 2;
++        if *triangles > maximum {
++            return Err(DecodeError::new(DecodeCode::RecordLimit, offset, "obj: the triangle limit is exceeded"));
++        }
++    }
++    Ok(())
++}
++
++impl ObjDecoder {
++    /// 🌱️ A decoder of a file of exactly `declared_bytes`.
++    pub fn new(declared_bytes: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        Ok(Self { intake: DecodeIntake::new(declared_bytes, limits)?, lines: DecodeLines::default(), reader: ObjTextReader::default(), triangles: 0 })
++    }
++
++    fn build(&mut self, records: usize) -> Result<Option<MeshData>, DecodeError> {
++        let limits = self.intake.limits();
++        if !self.intake.closed() {
++            self.intake.close()?;
++            let (reader, triangles) = (&mut self.reader, &mut self.triangles);
++            self.lines.flush(|offset, line| read_line(reader, triangles, limits.maximum_records, offset, line))?;
++        }
++        self.reader.step("", records.max(1)).map_err(|detail| DecodeError::new(DecodeCode::Syntax, self.intake.read(), detail))
++    }
++}
++
++impl ChunkedDecoder for ObjDecoder {
++    type Output = MeshData;
++
++    fn push(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        self.intake.admit(chunk)?;
++        let limits = self.intake.limits();
++        let (reader, triangles) = (&mut self.reader, &mut self.triangles);
++        self.lines.push(chunk, limits.maximum_record_bytes, |offset, line| read_line(reader, triangles, limits.maximum_records, offset, line)).map_err(|error| self.intake.fail(error))
++    }
++
++    fn finish(&mut self, records: usize) -> Result<Option<MeshData>, DecodeError> {
++        self.intake.check()?;
++        let mesh = self.build(records).map_err(|error| self.intake.fail(error))?;
++        if mesh.is_some() {
++            self.intake.complete();
++        }
++        Ok(mesh)
++    }
++
++    fn cancel(&mut self) {
++        self.intake.cancel();
++        self.lines = DecodeLines::default();
++        self.reader = ObjTextReader::default();
++    }
++
++    fn progress(&self) -> DecodeProgress {
++        let closed = self.intake.closed();
++        let taken = self.intake.check().is_err_and(|error| error.code == DecodeCode::Closed);
++        let faces = self.reader.face_count() as u64;
++        DecodeProgress {
++            phase: if taken { DecodePhase::Complete } else if closed { DecodePhase::Building } else { DecodePhase::Reading },
++            bytes_read: self.intake.read(),
++            bytes_declared: self.intake.declared(),
++            records: self.triangles,
++            work_done: if closed { self.reader.faces_built() as u64 } else { self.intake.read() },
++            work_total: if closed { faces } else { self.intake.declared() },
++        }
++    }
++
++    fn peak_bytes(&self) -> u64 {
++        let declared = self.intake.declared();
++        declared.saturating_mul(PEAK_PER_BYTE).saturating_add(self.intake.limits().maximum_record_bytes.min(declared)).saturating_add(DECODER_BASE_BYTES)
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🦀️.rs	2026-12-23 21:43:01
+@@ -0,0 +1,279 @@
++//! 📥️ Chunk-fed exchange decoding: a file arrives in bounded pieces, one turn each, and the output is built by bounded `finish` turns.
++
++#[path = "🔺️stl/🦀️.rs"]
++pub mod stl;
++#[path = "🗿️obj/🦀️.rs"]
++pub mod obj;
++pub use obj::ObjDecoder;
++pub use stl::{is_ascii_stl, StlDecoder, StlPrefix, StlSink};
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
++
++/// 📏️ The longest chunk one [`ChunkedDecoder::push`] takes.
++pub const CHUNK_BYTES: usize = 65_536;
++
++/// 🧺️ The retained bytes every decoder may hold besides what grows with its input.
++pub const DECODER_BASE_BYTES: u64 = 65_536;
++
++/// 🚧️ What a decoder accepts: the file size, the triangles or entity instances, and the length of one line or statement.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct DecodeLimits {
++    pub maximum_bytes: u64,
++    pub maximum_records: u64,
++    pub maximum_record_bytes: u64,
++}
++
++impl DecodeLimits {
++    pub const UNBOUNDED: Self = Self { maximum_bytes: u64::MAX, maximum_records: u64::MAX, maximum_record_bytes: u64::MAX };
++
++    /// 🚧️ Limits with lines and statements of at most one mebibyte.
++    pub const fn new(maximum_bytes: u64, maximum_records: u64) -> Self {
++        Self { maximum_bytes, maximum_records, maximum_record_bytes: 1 << 20 }
++    }
++}
++
++/// 🏷️ Why a decoder refused; callers localize by [`DecodeCode::as_str`].
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum DecodeCode {
++    ByteLimit,
++    RecordLimit,
++    RecordTooLong,
++    ChunkTooLarge,
++    LengthMismatch,
++    Truncated,
++    NotUtf8,
++    Syntax,
++    UnresolvedReference,
++    Unsupported,
++    Empty,
++    OutOfMemory,
++    Cancelled,
++    Closed,
++}
++
++impl DecodeCode {
++    /// 🔤️ The stable identity of the refusal.
++    pub fn as_str(self) -> &'static str {
++        match self {
++            Self::ByteLimit => "decode.byte-limit",
++            Self::RecordLimit => "decode.record-limit",
++            Self::RecordTooLong => "decode.record-too-long",
++            Self::ChunkTooLarge => "decode.chunk-too-large",
++            Self::LengthMismatch => "decode.length-mismatch",
++            Self::Truncated => "decode.truncated",
++            Self::NotUtf8 => "decode.not-utf8",
++            Self::Syntax => "decode.syntax",
++            Self::UnresolvedReference => "decode.unresolved-reference",
++            Self::Unsupported => "decode.unsupported",
++            Self::Empty => "decode.empty",
++            Self::OutOfMemory => "decode.out-of-memory",
++            Self::Cancelled => "decode.cancelled",
++            Self::Closed => "decode.closed",
++        }
++    }
++}
++
++/// 🚨️ A refusal and the byte of the file it belongs to.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DecodeError {
++    pub code: DecodeCode,
++    pub offset: u64,
++    pub detail: String,
++}
++
++impl DecodeError {
++    /// 🚨️ A refusal at `offset`.
++    pub fn new(code: DecodeCode, offset: u64, detail: impl Into<String>) -> Self {
++        Self { code, offset, detail: detail.into() }
++    }
++}
++
++impl std::fmt::Display for DecodeError {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        write!(f, "{} at byte {}: {}", self.code.as_str(), self.offset, self.detail)
++    }
++}
++
++/// 🚦️ Where a decoder stands.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub enum DecodePhase {
++    #[default]
++    Reading,
++    Building,
++    Complete,
++}
++
++/// 📈️ Bytes taken, records read and, while building, the work done and known.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct DecodeProgress {
++    pub phase: DecodePhase,
++    pub bytes_read: u64,
++    pub bytes_declared: u64,
++    pub records: u64,
++    pub work_done: u64,
++    pub work_total: u64,
++}
++
++/// 📥️ A decoder fed one chunk per turn; dropping or cancelling it between turns leaves nothing behind.
++pub trait ChunkedDecoder {
++    type Output;
++    /// 🧩️ Reads the next at most [`CHUNK_BYTES`] bytes.
++    fn push(&mut self, chunk: &[u8]) -> Result<(), DecodeError>;
++    /// 🏁️ Closes the input on the first call and builds at most `records` records per call; answers the output once.
++    fn finish(&mut self, records: usize) -> Result<Option<Self::Output>, DecodeError>;
++    /// 🛑️ Releases every buffer.
++    fn cancel(&mut self);
++    /// 📈️ Where the decoder stands.
++    fn progress(&self) -> DecodeProgress;
++    /// 🧮️ The declared upper bound of the memory retained for this input.
++    fn peak_bytes(&self) -> u64;
++}
++
++/// 🪣️ The one-turn drain of a decoder over a whole buffer.
++pub fn decode_whole<D: ChunkedDecoder>(mut decoder: D, bytes: &[u8]) -> Result<D::Output, DecodeError> {
++    for chunk in bytes.chunks(CHUNK_BYTES) {
++        decoder.push(chunk)?;
++    }
++    loop {
++        if let Some(output) = decoder.finish(usize::MAX)? {
++            return Ok(output);
++        }
++    }
++}
++
++/// 🚪️ The admission every decoder shares: declared length, limits and the refusal that stays.
++#[derive(Debug)]
++pub struct DecodeIntake {
++    declared: u64,
++    read: u64,
++    limits: DecodeLimits,
++    closed: bool,
++    refused: Option<DecodeError>,
++}
++
++impl DecodeIntake {
++    /// 🌱️ Refuses a file that is declared larger than the limit.
++    pub fn new(declared: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        if declared > limits.maximum_bytes {
++            return Err(DecodeError::new(DecodeCode::ByteLimit, 0, format!("{declared} bytes exceed the limit of {}", limits.maximum_bytes)));
++        }
++        Ok(Self { declared, read: 0, limits, closed: false, refused: None })
++    }
++
++    pub fn declared(&self) -> u64 {
++        self.declared
++    }
++
++    pub fn read(&self) -> u64 {
++        self.read
++    }
++
++    pub fn limits(&self) -> DecodeLimits {
++        self.limits
++    }
++
++    pub fn closed(&self) -> bool {
++        self.closed
++    }
++
++    /// 🔎️ Answers the refusal that stays, if any.
++    pub fn check(&self) -> Result<(), DecodeError> {
++        self.refused.clone().map_or(Ok(()), Err)
++    }
++
++    /// 🚨️ Keeps `error` as the answer of every later call.
++    pub fn fail(&mut self, error: DecodeError) -> DecodeError {
++        self.refused = Some(error.clone());
++        error
++    }
++
++    /// 🎟️ Admits one chunk.
++    pub fn admit(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        self.check()?;
++        let read = self.read.saturating_add(chunk.len() as u64);
++        let refusal = if self.closed {
++            Some((DecodeCode::Closed, "the input is already closed"))
++        } else if chunk.len() > CHUNK_BYTES {
++            Some((DecodeCode::ChunkTooLarge, "a chunk holds at most 65536 bytes"))
++        } else if read > self.declared {
++            Some((DecodeCode::LengthMismatch, "more bytes than declared"))
++        } else {
++            None
++        };
++        if let Some((code, detail)) = refusal {
++            return Err(self.fail(DecodeError::new(code, self.read, detail)));
++        }
++        self.read = read;
++        Ok(())
++    }
++
++    /// 🏁️ Closes the input; every declared byte must have arrived.
++    pub fn close(&mut self) -> Result<(), DecodeError> {
++        self.check()?;
++        if self.read != self.declared {
++            let detail = format!("{} of {} declared bytes arrived", self.read, self.declared);
++            return Err(self.fail(DecodeError::new(DecodeCode::Truncated, self.read, detail)));
++        }
++        self.closed = true;
++        Ok(())
++    }
++
++    /// 📤️ Marks the output as taken.
++    pub fn complete(&mut self) {
++        self.refused = Some(DecodeError::new(DecodeCode::Closed, self.read, "the output was already taken"));
++    }
++
++    /// 🛑️ Refuses everything that follows.
++    pub fn cancel(&mut self) {
++        self.refused = Some(DecodeError::new(DecodeCode::Cancelled, self.read, "the decode was cancelled"));
++    }
++}
++
++/// ✂️ Splits chunks into lines, keeping only the unfinished one.
++#[derive(Debug, Default)]
++pub struct DecodeLines {
++    carry: Vec<u8>,
++    start: u64,
++    read: u64,
++}
++
++impl DecodeLines {
++    /// 🧩️ Visits every line that `chunk` completes, with the byte offset of its start and without its line feed.
++    pub fn push(&mut self, chunk: &[u8], maximum: u64, mut visit: impl FnMut(u64, &[u8]) -> Result<(), DecodeError>) -> Result<(), DecodeError> {
++        for part in chunk.split_inclusive(|&byte| byte == b'\n') {
++            let (body, ended) = part.strip_suffix(b"\n").map_or((part, false), |body| (body, true));
++            self.read += part.len() as u64;
++            if (self.carry.len() + body.len()) as u64 > maximum {
++                return Err(DecodeError::new(DecodeCode::RecordTooLong, self.start, format!("a line exceeds {maximum} bytes")));
++            }
++            if !ended {
++                self.carry.extend_from_slice(body);
++                continue;
++            }
++            if self.carry.is_empty() {
++                visit(self.start, body)?;
++            } else {
++                self.carry.extend_from_slice(body);
++                visit(self.start, &self.carry)?;
++                self.carry.clear();
++            }
++            self.start = self.read;
++        }
++        Ok(())
++    }
++
++    /// 🏁️ Visits the last line when the input does not end with a line feed.
++    pub fn flush(&mut self, mut visit: impl FnMut(u64, &[u8]) -> Result<(), DecodeError>) -> Result<(), DecodeError> {
++        if !self.carry.is_empty() {
++            visit(self.start, &std::mem::take(&mut self.carry))?;
++        }
++        Ok(())
++    }
++}
++
++/// 🔤️ The text of one line, or the offset of its first byte that is not UTF-8.
++pub(crate) fn line_text(offset: u64, line: &[u8]) -> Result<&str, DecodeError> {
++    std::str::from_utf8(line).map_err(|error| DecodeError::new(DecodeCode::NotUtf8, offset + error.valid_up_to() as u64, error.to_string()))
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🟦️.test.ts b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🟦️.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🟦️.test.ts	2026-12-23 21:41:49
+@@ -0,0 +1,36 @@
++import { expect, test } from "bun:test";
++import { BufferGeometry, Mesh, Vector3 } from "three";
++import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
++import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++type Case = { id: string; format: string; text?: string; header?: string; facets?: number[][][]; triangles: number; volume: number };
++
++function binary({ header, facets }: Case): ArrayBuffer {
++  const bytes = new Uint8Array(84 + facets!.length * 50);
++  bytes.set(new TextEncoder().encode(header));
++  const view = new DataView(bytes.buffer);
++  view.setUint32(80, facets!.length, true);
++  facets!.forEach((facet, row) => facet.flat().forEach((value, at) => view.setFloat32(84 + row * 50 + at * 4, value, true)));
++  return bytes.buffer;
++}
++
++function measure(geometry: BufferGeometry): { triangles: number; volume: number } {
++  const position = geometry.getAttribute("position");
++  const corner = (at: number) => new Vector3().fromBufferAttribute(position, geometry.index ? geometry.index.getX(at) : at);
++  const count = (geometry.index ?? position).count;
++  let volume = 0;
++  for (let at = 0; at < count; at += 3) volume += corner(at).dot(corner(at + 1).cross(corner(at + 2))) / 6;
++  return { triangles: count / 3, volume };
++}
++
++test("three.js loaders agree with the triangle counts and volumes of the chunked decoder fixture", () => {
++  for (const row of fixture.cases as Case[]) {
++    const geometries: BufferGeometry[] = [];
++    if (row.format === "obj") new OBJLoader().parse(row.text!).traverse(object => { if ((object as Mesh).isMesh) geometries.push((object as Mesh).geometry); });
++    else geometries.push(new STLLoader().parse(row.facets ? binary(row) : row.text!));
++    const total = geometries.map(measure).reduce((sum, next) => ({ triangles: sum.triangles + next.triangles, volume: sum.volume + next.volume }));
++    expect(total.triangles, row.id).toBe(row.triangles);
++    expect(total.volume, row.id).toBeCloseTo(row.volume, 6);
++  }
++});
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🦀️.rs	2026-12-23 21:41:49
+@@ -0,0 +1,118 @@
++use super::*;
++use super::obj::ObjDecoder;
++use super::stl::StlDecoder;
++use crate::MeshData;
++use serde_json::Value;
++
++const FIXTURE: &str = include_str!("🧫️fixtures/🔣️.json");
++
++fn source(case: &Value) -> Vec<u8> {
++    if let Some(text) = case["text"].as_str() {
++        return text.as_bytes().to_vec();
++    }
++    let facets = case["facets"].as_array().unwrap();
++    let mut bytes = vec![0; 80];
++    let header = case["header"].as_str().unwrap().as_bytes();
++    bytes[..header.len()].copy_from_slice(header);
++    bytes.extend_from_slice(&(facets.len() as u32).to_le_bytes());
++    for facet in facets {
++        for value in facet.as_array().unwrap().iter().flat_map(|vector| vector.as_array().unwrap()) {
++            bytes.extend_from_slice(&(value.as_f64().unwrap() as f32).to_le_bytes());
++        }
++        bytes.extend_from_slice(&[0; 2]);
++    }
++    bytes
++}
++
++fn limits(case: &Value) -> DecodeLimits {
++    let mut limits = DecodeLimits::new(case["maximumBytes"].as_u64().unwrap_or(1 << 20), case["maximumRecords"].as_u64().unwrap_or(1000));
++    limits.maximum_record_bytes = case["maximumRecordBytes"].as_u64().unwrap_or(limits.maximum_record_bytes);
++    limits
++}
++
++fn chunked<D: ChunkedDecoder>(mut decoder: D, bytes: &[u8], chunk: usize) -> Result<D::Output, DecodeError> {
++    for part in bytes.chunks(chunk) {
++        decoder.push(part)?;
++        assert!(decoder.progress().bytes_read <= bytes.len() as u64);
++    }
++    loop {
++        if let Some(output) = decoder.finish(1)? {
++            return Ok(output);
++        }
++    }
++}
++
++fn decode(case: &Value, chunk: usize) -> Result<MeshData, DecodeError> {
++    let bytes = source(case);
++    if case["format"] == "obj" {
++        chunked(ObjDecoder::new(bytes.len() as u64, limits(case))?, &bytes, chunk)
++    } else {
++        chunked(StlDecoder::<MeshData>::new(bytes.len() as u64, limits(case))?, &bytes, chunk)
++    }
++}
++
++fn volume(mesh: &MeshData) -> f64 {
++    mesh.indices.chunks_exact(3).map(|triangle| {
++        let [a, b, c] = std::array::from_fn(|corner| {
++            let at = triangle[corner] as usize * 3;
++            std::array::from_fn::<f64, 3, _>(|axis| f64::from(mesh.positions[at + axis]))
++        });
++        (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
++    }).sum()
++}
++
++#[test]
++fn every_chunking_gives_the_whole_buffer_mesh() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let bytes = source(case);
++        let whole = decode(case, CHUNK_BYTES).unwrap_or_else(|error| panic!("{}: {error}", case["id"]));
++        for chunk in [1, 7] {
++            assert_eq!(decode(case, chunk).unwrap(), whole, "{} at {chunk}", case["id"]);
++        }
++        if case["format"] == "obj" {
++            assert_eq!(whole, crate::io::text::mesh_from_obj(std::str::from_utf8(&bytes).unwrap()).unwrap(), "{}", case["id"]);
++        } else if case["facets"].is_array() {
++            assert_eq!(whole, crate::io::binary::mesh_from_stl(&bytes).unwrap(), "{}", case["id"]);
++        }
++        assert_eq!(whole.indices.len() as u64, case["triangles"].as_u64().unwrap() * 3, "{}", case["id"]);
++        assert!((volume(&whole) - case["volume"].as_f64().unwrap()).abs() < 1e-6, "{}: {}", case["id"], volume(&whole));
++    }
++}
++
++#[test]
++fn refusals_name_a_code_and_a_byte_offset_at_every_chunking() {
++    let fixture: Value = serde_json::from_str(FIXTURE).unwrap();
++    for case in fixture["refusals"].as_array().unwrap() {
++        for chunk in [1, 7, CHUNK_BYTES] {
++            let error = decode(case, chunk).expect_err(case["id"].as_str().unwrap());
++            assert_eq!((error.code.as_str().strip_prefix("decode.").unwrap(), error.offset), (case["code"].as_str().unwrap(), case["offset"].as_u64().unwrap()), "{} at {chunk}: {error}", case["id"]);
++        }
++    }
++}
++
++#[test]
++fn lengths_chunks_cancellation_and_reuse_are_refused() {
++    let limits = DecodeLimits::new(1 << 20, 10);
++    let mut decoder = ObjDecoder::new(4, limits).unwrap();
++    assert_eq!(decoder.push(b"v 0 0").unwrap_err().code, DecodeCode::LengthMismatch);
++    assert_eq!(decoder.push(b"v").unwrap_err().code, DecodeCode::LengthMismatch, "errors are sticky");
++    let mut decoder = ObjDecoder::new(9, limits).unwrap();
++    decoder.push(b"v 0 0").unwrap();
++    assert_eq!(decoder.finish(1).unwrap_err().code, DecodeCode::Truncated);
++    let mut decoder = ObjDecoder::new(1 << 20, limits).unwrap();
++    assert_eq!(decoder.push(&vec![b'\n'; CHUNK_BYTES + 1]).unwrap_err().code, DecodeCode::ChunkTooLarge);
++    let mut decoder = StlDecoder::<MeshData>::new(200, limits).unwrap();
++    decoder.push(b"solid x\n").unwrap();
++    decoder.cancel();
++    assert_eq!(decoder.push(b"x").unwrap_err().code, DecodeCode::Cancelled);
++    assert_eq!(decoder.finish(1).unwrap_err().code, DecodeCode::Cancelled);
++    let mut decoder = ObjDecoder::new(0, limits).unwrap();
++    assert!(decoder.finish(1).is_ok());
++    while decoder.progress().phase != DecodePhase::Complete {
++        decoder.finish(1).unwrap();
++    }
++    assert_eq!(decoder.finish(1).unwrap_err().code, DecodeCode::Closed);
++    let mut decoder = ObjDecoder::new(2, limits).unwrap();
++    assert_eq!(decoder.push(&[0xff, b'\n']).unwrap_err().code, DecodeCode::NotUtf8);
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 21:43:01
+@@ -0,0 +1,280 @@
++{
++ "cases": [
++  {
++   "id": "ascii-tetrahedron",
++   "format": "stl",
++   "text": "solid tet\n  facet normal 0 0 -1\n    outer loop\n      vertex 0 0 0\n      vertex 0 1 0\n      vertex 1 0 0\n    endloop\n  endfacet\n  facet normal 0 -1 0\n    outer loop\n      vertex 0 0 0\n      vertex 1 0 0\n      vertex 0 0 1\n    endloop\n  endfacet\n  facet normal -1 0 0\n    outer loop\n      vertex 0 0 0\n      vertex 0 0 1\n      vertex 0 1 0\n    endloop\n  endfacet\n  facet normal 0.577 0.577 0.577\n    outer loop\n      vertex 1 0 0\n      vertex 0 1 0\n      vertex 0 0 1\n    endloop\n  endfacet\nendsolid tet\n",
++   "triangles": 4,
++   "volume": 0.16666666666666666
++  },
++  {
++   "id": "ascii-crlf",
++   "format": "stl",
++   "text": "solid tet\r\n  facet normal 0 0 -1\r\n    outer loop\r\n      vertex 0 0 0\r\n      vertex 0 1 0\r\n      vertex 1 0 0\r\n    endloop\r\n  endfacet\r\n  facet normal 0 -1 0\r\n    outer loop\r\n      vertex 0 0 0\r\n      vertex 1 0 0\r\n      vertex 0 0 1\r\n    endloop\r\n  endfacet\r\n  facet normal -1 0 0\r\n    outer loop\r\n      vertex 0 0 0\r\n      vertex 0 0 1\r\n      vertex 0 1 0\r\n    endloop\r\n  endfacet\r\n  facet normal 0.577 0.577 0.577\r\n    outer loop\r\n      vertex 1 0 0\r\n      vertex 0 1 0\r\n      vertex 0 0 1\r\n    endloop\r\n  endfacet\r\nendsolid tet\r\n",
++   "triangles": 4,
++   "volume": 0.16666666666666666
++  },
++  {
++   "id": "binary-tetrahedron",
++   "format": "stl",
++   "header": "binary",
++   "facets": [
++    [
++     [
++      0,
++      0,
++      -1
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      0,
++      1,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ]
++    ],
++    [
++     [
++      0,
++      -1,
++      0
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ]
++    ],
++    [
++     [
++      -1,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ],
++     [
++      0,
++      1,
++      0
++     ]
++    ],
++    [
++     [
++      0.577,
++      0.577,
++      0.577
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      0,
++      1,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ]
++    ]
++   ],
++   "triangles": 4,
++   "volume": 0.16666666666666666
++  },
++  {
++   "id": "binary-solid-header",
++   "format": "stl",
++   "header": "solid tet",
++   "facets": [
++    [
++     [
++      0,
++      0,
++      -1
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      0,
++      1,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ]
++    ],
++    [
++     [
++      0,
++      -1,
++      0
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ]
++    ],
++    [
++     [
++      -1,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ],
++     [
++      0,
++      1,
++      0
++     ]
++    ],
++    [
++     [
++      0.577,
++      0.577,
++      0.577
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      0,
++      1,
++      0
++     ],
++     [
++      0,
++      0,
++      1
++     ]
++    ]
++   ],
++   "triangles": 4,
++   "volume": 0.16666666666666666
++  },
++  {
++   "id": "obj-quad-box",
++   "format": "obj",
++   "text": "# box\no box\nv 0 0 0\nv 2 0 0\nv 0 3 0\nv 2 3 0\nv 0 0 4\nv 2 0 4\nv 0 3 4\nv 2 3 4\nf 1 3 4 2\nf 5 6 8 7\nf 1 2 6 5\nf 3 7 8 4\nf 1 5 7 3\nf 2 4 8 6\n",
++   "triangles": 12,
++   "volume": 24
++  },
++  {
++   "id": "obj-normals-and-negative",
++   "format": "obj",
++   "text": "v 0 0 0\r\nv 1 0 0\r\nv 0 1 0\r\nv 0 0 1\r\nvn 0 0 -1\r\nf 1//1 3//1 2//1\r\nf -4 -3 -1\r\nf 1/1 4/1 3/1\r\nf 2 3 4",
++   "triangles": 4,
++   "volume": 0.16666666666666666
++  }
++ ],
++ "refusals": [
++  {
++   "id": "ascii-short-vertex",
++   "format": "stl",
++   "text": "solid t\nfacet normal 0 0 1\nouter loop\nvertex 0 0\nendsolid t\n",
++   "code": "syntax",
++   "offset": 38
++  },
++  {
++   "id": "ascii-no-vertex",
++   "format": "stl",
++   "text": "solid e\nendsolid e\n",
++   "code": "empty",
++   "offset": 19
++  },
++  {
++   "id": "not-stl",
++   "format": "stl",
++   "text": "hello world\n",
++   "code": "truncated",
++   "offset": 12
++  },
++  {
++   "id": "obj-bad-index",
++   "format": "obj",
++   "text": "v 0 0 0\nf 1 2 x\n",
++   "code": "syntax",
++   "offset": 8
++  },
++  {
++   "id": "byte-limit",
++   "format": "obj",
++   "text": "v 0 0 0\n",
++   "code": "byte-limit",
++   "offset": 0,
++   "maximumBytes": 4
++  },
++  {
++   "id": "record-limit",
++   "format": "obj",
++   "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nv 1 1 0\nf 1 2 4 3\n",
++   "code": "record-limit",
++   "offset": 32,
++   "maximumRecords": 1
++  },
++  {
++   "id": "record-too-long",
++   "format": "obj",
++   "text": "v 0 0 0\n# 0123456789012345678901234567890123456789\n",
++   "code": "record-too-long",
++   "offset": 8,
++   "maximumRecordBytes": 16
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/🦀️.rs b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/🦀️.rs	2026-12-23 21:43:02
+@@ -7,6 +7,8 @@
+ pub mod text;
+ #[path="💾️binary/🦀️.rs"]
+ pub mod binary;
++#[path="📥️chunked/🦀️.rs"]
++pub mod chunked;
+ 
+ //#region MeshCodec
+ /// 🔌️ Format-keyed mesh export codec; concrete implementations below are zero-dependency
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-decoder/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-decoder/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-decoder/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-decoder/🦀️.rs	2026-12-23 21:43:38
+@@ -0,0 +1,64 @@
++//! 📥️ Chunk-fed STL and OBJ into the kernel's [`TriangleMesh`].
++
++use super::*;
++
++/// 📥️ One STL or OBJ file, chunk by chunk, into the mesh that [`import_stl`] and [`import_obj`] give for the whole buffer.
++pub enum TriangleDecoder {
++    Stl(Box<StlDecoder<TriangleMesh>>),
++    Obj(Box<ObjDecoder>),
++}
++
++impl TriangleDecoder {
++    /// 🔺️ Binary or ASCII STL of exactly `declared_bytes`.
++    pub fn stl(declared_bytes: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        Ok(Self::Stl(Box::new(StlDecoder::new(declared_bytes, limits)?)))
++    }
++
++    /// 🔤️ OBJ text of exactly `declared_bytes`.
++    pub fn obj(declared_bytes: u64, limits: DecodeLimits) -> Result<Self, DecodeError> {
++        Ok(Self::Obj(Box::new(ObjDecoder::new(declared_bytes, limits)?)))
++    }
++}
++
++impl ChunkedDecoder for TriangleDecoder {
++    type Output = TriangleMesh;
++
++    fn push(&mut self, chunk: &[u8]) -> Result<(), DecodeError> {
++        match self {
++            Self::Stl(stl) => stl.push(chunk),
++            Self::Obj(obj) => obj.push(chunk),
++        }
++    }
++
++    fn finish(&mut self, records: usize) -> Result<Option<TriangleMesh>, DecodeError> {
++        match self {
++            Self::Stl(stl) => stl.finish(records),
++            Self::Obj(obj) => Ok(obj.finish(records)?.map(|mesh| mesh_from_mesh_data(&mesh))),
++        }
++    }
++
++    fn cancel(&mut self) {
++        match self {
++            Self::Stl(stl) => stl.cancel(),
++            Self::Obj(obj) => obj.cancel(),
++        }
++    }
++
++    fn progress(&self) -> DecodeProgress {
++        match self {
++            Self::Stl(stl) => stl.progress(),
++            Self::Obj(obj) => obj.progress(),
++        }
++    }
++
++    fn peak_bytes(&self) -> u64 {
++        match self {
++            Self::Stl(stl) => stl.peak_bytes(),
++            Self::Obj(obj) => obj.peak_bytes(),
++        }
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🔬️chunked/🦀️.rs"]
++mod tests;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/📥️triangle-read/🦀️.rs	2026-12-23 21:43:38
+@@ -4,21 +4,19 @@
+ 
+ /// 📖️ One resumable read over its own source; [`import_stl`] and [`import_obj`] are its one-turn drains.
+ pub enum TriangleRead {
+-    Binary { data: Vec<u8>, reader: BinaryStlReader },
+-    Ascii { text: String, offset: usize, mesh: TriangleMesh, normal: Vec3 },
++    Stl { data: Vec<u8>, offset: usize, decoder: Box<StlDecoder<TriangleMesh>> },
+     Obj { text: String, reader: Box<ObjTextReader> },
+ }
+ 
++fn refused(error: DecodeError) -> KernelError {
++    KernelError::Operation(error.to_string())
++}
++
+ impl TriangleRead {
+     /// 🔺️ Reads STL, binary or ASCII as its bytes say.
+     pub fn stl(data: Vec<u8>) -> Result<Self, KernelError> {
+-        if is_ascii_stl(&data) {
+-            let text = String::from_utf8(data).map_err(|e| KernelError::Operation(format!("ascii stl utf-8: {e}")))?;
+-            Ok(Self::Ascii { text, offset: 0, mesh: TriangleMesh::default(), normal: Vec3::Z })
+-        } else {
+-            let reader = BinaryStlReader::new(&data, usize::MAX).map_err(KernelError::Operation)?;
+-            Ok(Self::Binary { data, reader })
+-        }
++        let decoder = StlDecoder::new(data.len() as u64, DecodeLimits::UNBOUNDED).map_err(refused)?;
++        Ok(Self::Stl { data, offset: 0, decoder: Box::new(decoder) })
+     }
+ 
+     /// 🔤️ Reads OBJ text.
+@@ -29,27 +27,15 @@
+     /// 👣️ Advances by at most `budget` records; answers the mesh once.
+     pub fn step(&mut self, budget: usize) -> Result<Option<TriangleMesh>, KernelError> {
+         match self {
+-            Self::Binary { data, reader } => reader.step(data, budget).map(|mesh| mesh.map(|mesh| mesh_from_mesh_data(&mesh))).map_err(KernelError::Operation),
+             Self::Obj { text, reader } => reader.step(text, budget).map(|mesh| mesh.map(|mesh| mesh_from_mesh_data(&mesh))).map_err(KernelError::Operation),
+-            Self::Ascii { text, offset, mesh, normal } => {
+-                for line in text[*offset..].split_inclusive('\n').take(budget) {
+-                    *offset += line.len();
+-                    let trimmed = line.trim();
+-                    if let Some(rest) = trimmed.strip_prefix("facet normal") {
+-                        *normal = parse_vec3_token(rest)?;
+-                    } else if let Some(rest) = trimmed.strip_prefix("vertex") {
+-                        mesh.indices.push(mesh.positions.len() as u32);
+-                        mesh.positions.push(parse_point3_token(rest)?);
+-                        mesh.normals.push(*normal);
+-                    }
+-                }
+-                if *offset < text.len() {
++            Self::Stl { data, offset, decoder } => {
++                let end = offset.saturating_add(budget.saturating_mul(50).clamp(1, CHUNK_BYTES)).min(data.len());
++                decoder.push(&data[*offset..end]).map_err(refused)?;
++                *offset = end;
++                if end < data.len() {
+                     return Ok(None);
+                 }
+-                if mesh.positions.is_empty() {
+-                    return Err(KernelError::Operation("ascii stl has no vertices".into()));
+-                }
+-                Ok(Some(std::mem::take(mesh)))
++                decoder.finish(budget).map_err(refused)
+             }
+         }
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🦀️.rs	2026-12-23 21:43:38
+@@ -38,7 +38,11 @@
+ use semio_framework_3d_brep_vector::{Pnt3, Vec3};
+ use semio_framework_mesh_engine::{MeshData};
+ use semio_framework_mesh_engine::io::text::{mesh_to_obj, ObjTextReader};
+-use semio_framework_mesh_engine::io::binary::{mesh_to_stl, BinaryStlReader};
++use semio_framework_mesh_engine::io::binary::mesh_to_stl;
++pub use semio_framework_mesh_engine::io::chunked::{ChunkedDecoder, DecodeCode, DecodeError, DecodeIntake, DecodeLimits, DecodePhase, DecodeProgress, CHUNK_BYTES};
++use semio_framework_mesh_engine::io::chunked::{ObjDecoder, StlDecoder, StlPrefix, StlSink};
++#[cfg(test)]
++use semio_framework_mesh_engine::io::chunked::is_ascii_stl;
+ use semio_framework_mesh_engine::io::{GlbExporter, GlbImporter, MeshExporter, MeshImporter};
+ 
+ #[path = "🖼️primitive-preview/🦀️.rs"]
+@@ -56,6 +60,9 @@
+ #[path = "📥️triangle-read/🦀️.rs"]
+ mod triangle_read;
+ pub use triangle_read::TriangleRead;
++#[path = "📥️triangle-decoder/🦀️.rs"]
++mod triangle_decoder;
++pub use triangle_decoder::TriangleDecoder;
+ #[path = "📤️mesh-text-export/🦀️.rs"]
+ mod mesh_text_export;
+ pub use mesh_text_export::{MeshTextExport, MeshTextFormat};
+@@ -754,76 +761,27 @@
+ 
+ // #endregion 🔖️Api
+ 
+-// #region 🔖️StlAscii
++// #region 🔖️StlSink
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-#[derive(Clone, Copy, Default)]
+-enum StlPrefixState { #[default] Start, BomSecond, BomThird, Leading, Marker, Found, Rejected }
++impl StlSink for TriangleMesh {
++    const VERTEX_BYTES: u64 = 52;
+ 
+-#[derive(Clone, Copy, Default)]
+-struct StlPrefix { state: StlPrefixState, matched: usize }
+-
+-impl StlPrefix {
+-    fn push(&mut self, byte: u8) {
+-        use StlPrefixState::*;
+-        match self.state {
+-            Start if byte == 0xEF => self.state = BomSecond,
+-            Start | Leading => {
+-                self.state = Leading;
+-                if !byte.is_ascii_whitespace() {
+-                    self.state = if byte.eq_ignore_ascii_case(&b's') { self.matched = 1; Marker } else { Rejected };
+-                }
+-            }
+-            BomSecond => self.state = if byte == 0xBB { BomThird } else { Rejected },
+-            BomThird => self.state = if byte == 0xBF { Leading } else { Rejected },
+-            Marker => {
+-                if byte.eq_ignore_ascii_case(&b"solid"[self.matched]) {
+-                    self.matched += 1;
+-                    if self.matched == 5 { self.state = Found; }
+-                } else { self.state = Rejected; }
+-            }
+-            Found | Rejected => {}
+-        }
++    fn reserve(&mut self, vertices: usize) -> bool {
++        self.positions.try_reserve_exact(vertices).is_ok() && self.normals.try_reserve_exact(vertices).is_ok() && self.indices.try_reserve_exact(vertices).is_ok()
+     }
+ 
+-    fn found(&self) -> bool { matches!(self.state, StlPrefixState::Found) }
+-    fn finished(&self) -> bool { matches!(self.state, StlPrefixState::Found | StlPrefixState::Rejected) }
+-}
+-
+-fn is_ascii_stl(data: &[u8]) -> bool {
+-    if data.len() >= 84 {
+-        let count = u32::from_le_bytes([data[80], data[81], data[82], data[83]]);
+-        if 84u64 + u64::from(count) * 50 == data.len() as u64 { return false; }
++    fn vertex(&mut self, position: [f64; 3], normal: [f64; 3]) {
++        self.indices.push(self.positions.len() as u32);
++        self.positions.push(Pnt3::from_array(position));
++        self.normals.push(Vec3::from_array(normal));
+     }
+-    let mut prefix = StlPrefix::default();
+-    for &byte in data { prefix.push(byte); if prefix.finished() { break; } }
+-    prefix.found()
+-}
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn parse_vec3_token(s: &str) -> Result<Vec3, KernelError> {
+-    let parts: Vec<&str> = s.split_whitespace().collect();
+-    if parts.len() < 3 {
+-        return Err(KernelError::Operation(format!("expected 3 floats, got '{s}'")));
++    fn vertices(&self) -> usize {
++        self.positions.len()
+     }
+-    Ok(Vec3::new(parse_f64_token(parts[0])?, parse_f64_token(parts[1])?, parse_f64_token(parts[2])?))
+ }
+ 
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn parse_point3_token(s: &str) -> Result<Pnt3, KernelError> {
+-    let parts: Vec<&str> = s.split_whitespace().collect();
+-    if parts.len() < 3 {
+-        return Err(KernelError::Operation(format!("expected 3 floats, got '{s}'")));
+-    }
+-    Ok(Pnt3::new(parse_f64_token(parts[0])?, parse_f64_token(parts[1])?, parse_f64_token(parts[2])?))
+-}
+-
+-// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-fn parse_f64_token(s: &str) -> Result<f64, KernelError> {
+-    s.parse::<f64>().map_err(|e| KernelError::Operation(format!("invalid float '{s}': {e}")))
+-}
+-
+-// #endregion 🔖️StlAscii
++// #endregion 🔖️StlSink
+ 
+ // #region 🔖️Tests
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🧪️tests/🔬️chunked/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🧪️tests/🔬️chunked/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🧪️tests/🔬️chunked/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/📦️mesh-io/🧪️tests/🔬️chunked/🦀️.rs	2026-12-23 21:41:49
+@@ -0,0 +1,26 @@
++use super::*;
++
++const FIXTURE: &str = include_str!("../../../../../../🏗️mesh-engine/🚪️io/📥️chunked/🧪️tests/🧫️fixtures/🔣️.json");
++
++#[test]
++fn chunked_triangles_equal_the_whole_buffer_import() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let Some(text) = case["text"].as_str() else { continue };
++        let obj = case["format"] == "obj";
++        let whole = if obj { import_obj(text) } else { import_stl(text.as_bytes()) }.unwrap();
++        for chunk in [1, 7, CHUNK_BYTES] {
++            let limits = DecodeLimits::new(1 << 20, 1000);
++            let mut decoder = if obj { TriangleDecoder::obj(text.len() as u64, limits) } else { TriangleDecoder::stl(text.len() as u64, limits) }.unwrap();
++            for part in text.as_bytes().chunks(chunk) {
++                decoder.push(part).unwrap();
++            }
++            let mesh = loop {
++                if let Some(mesh) = decoder.finish(1).unwrap() {
++                    break mesh;
++                }
++            };
++            assert_eq!(mesh, whole, "{} at {chunk}", case["id"]);
++        }
++    }
++}
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 21:40:56
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs	2026-12-23 21:43:38
+@@ -15,6 +15,7 @@
+ pub use semio_framework_3d_brep_mesh_io::{export_glb_via_tessellation, import_glb_via_obj, mesh_data_from_mesh_transfer, mesh_transfer_buffer_bytes, mesh_transfer_output_bytes, GlbBridgeError, MeshImportCursor, MeshImportStep, PendingMutations, WeldReport, AUTOMATIC_WELD};
+ pub use semio_framework_3d_brep_mesh_io::{MeshDecode, ObjDecode, StlDecode};
+ pub use semio_framework_3d_brep_mesh_io::{MeshTextExport, MeshTextFormat};
++pub use semio_framework_3d_brep_mesh_io::{ChunkedDecoder, DecodeCode, DecodeError, DecodeIntake, DecodeLimits, DecodePhase, DecodeProgress, TriangleDecoder, TriangleMesh, CHUNK_BYTES};
+ pub use semio_framework_3d_brep_engine_session::{BrepSession, CurvePiece, MeshPublication, PlanarClosestJob, PlanarMeasureJob, SolidPatternPublication, SolidPatternRecipe, SteppedMeshExport, SteppedMeshImport, WireLengthJob, enclosed_area};
+ use semio_framework_3d_brep_engine_session::all_edges;
+ 

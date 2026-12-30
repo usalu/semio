@@ -1,0 +1,27 @@
+// HELD DRAFT: append inside the existing interaction test module; not compiled.
+#[test]
+fn array_counts_refuse_nonintegral_and_nonfinite_inputs_without_mutation() {
+    for input in ["2.9", "\"2.9\"", "0", "-1", "4294967296", "\"NaN\"", "\"Infinity\"", "\"-Infinity\""] {
+        for (action, field) in [("array-rectangular", "rows"), ("array-rectangular", "columns"), ("array-polar", "count")] {
+            let mut canvas = Canvas::new();
+            canvas.click("select", [320.0, 120.0], "");
+            let before = canvas.snapshot.clone();
+            let selected = canvas.selection.clone();
+            let steps = canvas.steps;
+            let args = format!("{{\"{field}\":{input},\"rowSpacing\":10,\"columnSpacing\":20,\"angle\":90}}");
+            assert!(canvas.send("select", action, &args).is_err(), "{action} {input}");
+            assert_eq!(canvas.snapshot, before);
+            assert_eq!(canvas.selection, selected);
+            assert_eq!(canvas.steps, steps);
+        }
+    }
+}
+
+#[test]
+fn integer_array_counts_keep_existing_behavior() {
+    let mut canvas = Canvas::new();
+    canvas.click("select", [320.0, 120.0], "");
+    let (before, steps) = (canvas.entities(), canvas.steps);
+    canvas.send("select", "array-rectangular", "{\"rows\":2,\"columns\":\"2\",\"rowSpacing\":10,\"columnSpacing\":20}").unwrap();
+    assert_eq!((canvas.entities(), canvas.steps), (before + 3, steps + 1));
+}

@@ -45,11 +45,12 @@ import { World3dHost } from "../../🟦️.tsx";
 import { createVersionedRegisterV1 } from "../../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { windowInputReadersV1 } from "../../../🏛️ShellHost/📋️panel-hosting/🖱️input-registers/🟦️.ts";
 import fixture from "../🚦️input-order/window-utility.json";
+import orbitRetirement from "./orbit-retirement.json";
 import { WindowActiveUtilityContext, WindowInstanceIdContext } from "../../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
 
 const dispatched: string[] = [];
 
-function sceneNode(windowId = "touch-window:1", activeUtility = "select") {
+function sceneNode(windowId = "touch-window:1", activeUtility = "select", selection: Record<string, unknown> = {}) {
   return createElement(
     WindowInstanceIdContext.Provider,
     { value: windowId },
@@ -63,7 +64,7 @@ function sceneNode(windowId = "touch-window:1", activeUtility = "select") {
           cameraJson: JSON.stringify({ position: [10, -10, 10], target: [0, 0, 0], zoom: 1, fov: 45 }),
           meshesJson: "{}",
           instancesJson: "[]",
-          selectionJson: "{}",
+          selectionJson: JSON.stringify(selection),
           vorticesJson: "[]",
           attractionsJson: "[]",
           interactionJson: JSON.stringify({ activeUtility }),
@@ -151,4 +152,80 @@ describe("🤏️ world 3d host multi-touch", () => {
     expect(dispatched.slice(before)).not.toContain("setSelection");
   });
 });
+
+it.each(orbitRetirement)("$name does not hold a later touch as a pinch", async ({ target, type, engaged }) => {
+  dispatched.length = 0;
+  const view = render(sceneNode("touch-window:1", "orbit", engaged ? { engagementSessionActive: true } : {}));
+  const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+  const event = (type: string, id: number, kind: string, x: number, y: number) => {
+    const value = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, altKey: Boolean(engaged) && kind === "mouse", clientX: x, clientY: y });
+    Object.defineProperties(value, { pointerId: { value: id }, pointerType: { value: kind }, isPrimary: { value: true } }); return value;
+  };
+  const child = document.createElement("button"); child.addEventListener("pointerup", (value) => value.stopPropagation()); host.append(child);
+  await act(async () => { host.dispatchEvent(event("pointerdown", 1, "mouse", 120, 140)); if (target === "blur") window.dispatchEvent(new Event("blur")); else (target === "inside" ? host : target === "stopped" ? child : document.body).dispatchEvent(event(type, 1, "mouse", 120, 140)); });
+  expect(dispatched).not.toContain("worldPick");
+  expect(dispatched).not.toContain("worldSelect");
+  view.rerender(sceneNode("touch-window:1", "selectMarquee"));
+  await act(async () => { host.dispatchEvent(event("pointerdown", 2, "touch", 120, 140)); host.dispatchEvent(event("pointermove", 2, "touch", 260, 300)); await new Promise(resolve => setTimeout(resolve, 40)); });
+  expect(host.querySelector("svg.selection-marquee")).not.toBeNull();
+  view.unmount();
+});
 // #endregion 🤏️MultiTouchLaws
+
+it("removes the outside orbit listeners when its host unmounts", async () => {
+  const added = vi.spyOn(window, "addEventListener"), removed = vi.spyOn(window, "removeEventListener");
+  const view = render(sceneNode("dispose-window:1", "orbit"));
+  const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+  const event = new MouseEvent("pointerdown", { bubbles: true, button: 0 });
+  Object.defineProperties(event, { pointerId: { value: 31 }, pointerType: { value: "mouse" }, isPrimary: { value: true } });
+  const before = added.mock.calls.length;
+  await act(async () => { host.dispatchEvent(event); });
+  const listeners = added.mock.calls.slice(before).filter(([type, , capture]) => (type === "pointerup" || type === "pointercancel") && capture === true);
+  expect(listeners).toHaveLength(2);
+  view.unmount();
+  for (const [type, listener] of listeners) expect(removed).toHaveBeenCalledWith(type, listener, true);
+  added.mockRestore(); removed.mockRestore();
+});
+
+it("retires only the outside pointer belonging to its viewport", async () => {
+  const pair = (utility: string) => <>{sceneNode("left:1", utility)}{sceneNode("right:1", utility)}</>;
+  const view = render(pair("orbit"));
+  const [left, right] = Array.from(view.container.querySelectorAll<HTMLElement>(".semio-world-3d-host"));
+  const event = (type: string, id: number, kind: string, x: number, y: number) => {
+    const value = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y });
+    Object.defineProperties(value, { pointerId: { value: id }, pointerType: { value: kind }, isPrimary: { value: true } }); return value;
+  };
+  await act(async () => { left!.dispatchEvent(event("pointerdown", 11, "mouse", 120, 140)); right!.dispatchEvent(event("pointerdown", 12, "mouse", 120, 140)); document.body.dispatchEvent(event("pointerup", 11, "mouse", 120, 140)); });
+  view.rerender(pair("selectMarquee"));
+  await act(async () => { left!.dispatchEvent(event("pointerdown", 13, "touch", 120, 140)); left!.dispatchEvent(event("pointermove", 13, "touch", 260, 300)); await new Promise(resolve => setTimeout(resolve, 40)); });
+  expect(left!.querySelector("svg.selection-marquee")).not.toBeNull();
+  await act(async () => { left!.dispatchEvent(event("pointerup", 13, "touch", 260, 300)); right!.dispatchEvent(event("pointerdown", 14, "touch", 120, 140)); right!.dispatchEvent(event("pointermove", 14, "touch", 260, 300)); await new Promise(resolve => setTimeout(resolve, 40)); });
+  expect(right!.querySelector("svg.selection-marquee")).toBeNull();
+  await act(async () => { right!.dispatchEvent(event("pointerup", 14, "touch", 260, 300)); document.body.dispatchEvent(event("pointerup", 12, "mouse", 120, 140)); right!.dispatchEvent(event("pointerdown", 15, "touch", 120, 140)); right!.dispatchEvent(event("pointermove", 15, "touch", 260, 300)); await new Promise(resolve => setTimeout(resolve, 40)); });
+  expect(right!.querySelector("svg.selection-marquee")).not.toBeNull();
+  view.unmount();
+});
+
+it("does not retire a newer press with a reused pointer id", async () => {
+  const view = render(sceneNode("reuse-window:1", "orbit"));
+  const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+  const child = document.createElement("button"); child.addEventListener("pointerup", event => event.stopPropagation()); host.append(child);
+  const event = (type: string, id: number, kind: string, x: number, y: number) => {
+    const value = new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: x, clientY: y });
+    Object.defineProperties(value, { pointerId: { value: id }, pointerType: { value: kind }, isPrimary: { value: true } }); return value;
+  };
+  await act(async () => { host.dispatchEvent(event("pointerdown", 1, "mouse", 120, 140)); child.dispatchEvent(event("pointerup", 1, "mouse", 120, 140)); host.dispatchEvent(event("pointerdown", 1, "mouse", 120, 140)); await Promise.resolve(); document.body.dispatchEvent(event("pointerup", 1, "mouse", 120, 140)); });
+  view.rerender(sceneNode("reuse-window:1", "selectMarquee"));
+  await act(async () => { host.dispatchEvent(event("pointerdown", 2, "touch", 120, 140)); host.dispatchEvent(event("pointermove", 2, "touch", 260, 300)); await new Promise(resolve => setTimeout(resolve, 40)); });
+  expect(host.querySelector("svg.selection-marquee")).not.toBeNull();
+  view.unmount();
+});
+
+it("does not stop an outside release from reaching other listeners", async () => {
+  const view = render(sceneNode("propagation-window:1", "orbit"));
+  const host = view.container.querySelector<HTMLElement>(".semio-world-3d-host")!;
+  const seen = vi.fn(); document.body.addEventListener("pointerup", seen);
+  const event = (type: string) => { const value = new MouseEvent(type, { bubbles: true, button: 0 }); Object.defineProperties(value, { pointerId: { value: 41 }, pointerType: { value: "mouse" }, isPrimary: { value: true } }); return value; };
+  await act(async () => { host.dispatchEvent(event("pointerdown")); document.body.dispatchEvent(event("pointerup")); });
+  expect(seen).toHaveBeenCalledTimes(1); document.body.removeEventListener("pointerup", seen); view.unmount();
+});

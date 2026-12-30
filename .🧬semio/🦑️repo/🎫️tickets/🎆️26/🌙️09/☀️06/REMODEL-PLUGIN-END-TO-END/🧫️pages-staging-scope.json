@@ -1,0 +1,55 @@
+[
+  {
+    "name": "new isolated candidate",
+    "source": "raw",
+    "target": "candidate",
+    "repositories": [],
+    "accepted": true
+  },
+  {
+    "name": "source outside staging",
+    "source": "../elsewhere",
+    "target": "candidate",
+    "repositories": [],
+    "accepted": false
+  },
+  {
+    "name": "candidate outside staging",
+    "source": "raw",
+    "target": "../elsewhere",
+    "repositories": [],
+    "accepted": false
+  },
+  {
+    "name": "repository target",
+    "source": "raw",
+    "target": "candidate",
+    "repositories": [
+      "candidate"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "repository ancestor",
+    "source": "raw",
+    "target": "repository/candidate",
+    "repositories": [
+      "repository"
+    ],
+    "accepted": false
+  },
+  {
+    "name": "descendant candidate",
+    "source": "raw",
+    "target": "raw/candidate",
+    "repositories": [],
+    "accepted": false
+  },
+  {
+    "name": "same candidate",
+    "source": "raw",
+    "target": "raw",
+    "repositories": [],
+    "accepted": false
+  }
+]

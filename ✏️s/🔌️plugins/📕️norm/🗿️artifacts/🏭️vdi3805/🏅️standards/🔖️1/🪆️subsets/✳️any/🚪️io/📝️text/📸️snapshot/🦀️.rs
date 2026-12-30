@@ -40,9 +40,17 @@ use std::collections::BTreeMap;
 
 pub fn encode_vdi3805_snapshot_json(snapshot: &Vdi3805Snapshot) -> String { semio_framework_pack_json::to_json_string(snapshot) }
 
-pub fn decode_vdi3805_snapshot_json(text: &str) -> Result<Vdi3805Snapshot, String> { semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string()) }
+pub fn decode_vdi3805_snapshot_json(text: &str) -> Result<Vdi3805Snapshot, String> { semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|e| e.to_string()).and_then(importable) }
 
-pub fn decode_vdi3805_dsl(text: &str) -> Result<Vdi3805Snapshot, String> { <Vdi3805Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|e| format!("{e:?}")) }
+pub fn decode_vdi3805_dsl(text: &str) -> Result<Vdi3805Snapshot, String> { <Vdi3805Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|e| format!("{e:?}")).and_then(importable) }
+
+/// 🛂️ Refuses a document whose geometry or curve ids no value path can write, with the reason in English and German.
+fn importable(snapshot: Vdi3805Snapshot) -> Result<Vdi3805Snapshot, String> {
+    match snapshot.import_refusal() {
+        Some(reason) => Err(format!("{} / {}", reason.en, reason.de)),
+        None => Ok(snapshot),
+    }
+}
 
 pub fn encode_vdi3805_dsl(snapshot: &Vdi3805Snapshot) -> String { pack::snapshot::ArtifactDsl::print_dsl(snapshot) }
 }

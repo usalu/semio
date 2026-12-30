@@ -14,7 +14,24 @@
       "const": "changeElementTransparentAreaRatio"
     },
     "elementId": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Envelope element",
+          "de": "Bauteil der Gebäudehülle"
+        },
+        "description": {
+          "en": "The element this mutation addresses.",
+          "de": "Das Objekt (Bauteil), das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "element"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "newTransparentAreaRatio": {
       "type": [
@@ -22,7 +39,24 @@
         "null"
       ],
       "minimum": 0,
-      "maximum": 1
+      "maximum": 1,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Transparent area ratio",
+          "de": "Transparenter Flächenanteil"
+        },
+        "description": {
+          "en": "Transparent area divided by gross element area, from the project geometry or product data.",
+          "de": "Transparente Fläche geteilt durch die gesamte Bauteilfläche aus Projektgeometrie oder Produktdaten."
+        },
+        "widget": "stepper",
+        "unit": "1",
+        "precision": 3,
+        "step": 0.01,
+        "group": "element",
+        "order": 20
+      }
     }
   }
 }

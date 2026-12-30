@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "crate": "semio-framework-value-native-encoding-tests",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919390679,
+ "digest": "2f5dc5d0d6d1d2b8",
+ "firstError": {
+  "target": "lib:semio_framework_value_native_encoding_tests",
+  "message": "couldn't find file `🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../w_native_encoding_allocation_tests/../../../🛂️allocation/🧪️tests/🦀️.rs`",
+  "file": "🔨️modules/🌱️value/🛫️encode/🧪️tests/🥣️companion/📦️packages/🦀️rust/../../🦀️.rs",
+  "line": 14
+ }
+}

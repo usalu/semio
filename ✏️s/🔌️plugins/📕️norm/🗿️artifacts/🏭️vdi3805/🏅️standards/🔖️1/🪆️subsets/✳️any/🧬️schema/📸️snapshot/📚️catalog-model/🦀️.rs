@@ -5,7 +5,7 @@ use super::product_identity_and_links::{AccessoryLink, CompositionLink, Extensio
 use super::sheet_attributes::{NativeRecord, SheetAttributes};
 use super::record_families::RecordFamilyId;
 use super::sheet_registry::SheetId;
-use semio_s_plugin_norm_compliance::LocalizedText;
+use semio_s_plugin_norm_compliance::{LocalizedCopy, LocalizedText};
 use semio_framework_value::retained_clone::ordered_map::RetainedOrderedMap;
 
 /// ⚙️ Product configuration block.
@@ -59,6 +59,48 @@ impl ManufacturerCatalog {
     pub fn product_for_sheet(&self, sheet: SheetId) -> Option<&CatalogueProduct> {
         self.products.iter().find(|p| p.sheet == sheet)
     }
+
+    /// 🧭️ The value path of every product in row order: `[id=…]` where the path notation can write the id and no other product holds it, else `[index]`; a manufacturer's article number may hold a point.
+    pub fn product_paths(&self) -> Vec<String> {
+        let mut held = std::collections::HashMap::<&str, usize>::with_capacity(self.products.len());
+        for product in &self.products {
+            *held.entry(product.id.as_str()).or_default() += 1;
+        }
+        self.products.iter().enumerate().map(|(index, product)| product_path_at(index, &product.id, held[product.id.as_str()] == 1)).collect()
+    }
+
+    /// 🧭️ The value path of `product`, a row of this catalogue; see [`Self::product_paths`].
+    pub fn product_path(&self, product: &CatalogueProduct) -> String {
+        let mut index = 0;
+        let mut repeats = 0;
+        for (at, held) in self.products.iter().enumerate() {
+            if std::ptr::eq(held, product) {
+                index = at;
+            } else if held.id == product.id {
+                repeats += 1;
+            }
+        }
+        product_path_at(index, &product.id, repeats == 0)
+    }
+}
+
+fn product_path_at(index: usize, id: &str, unique: bool) -> String {
+    if unique && addressable_id(id) { format!("catalog.products[id={id}]") } else { format!("catalog.products[{index}]") }
+}
+
+/// 🧭️ Whether `[id=…]` of the shared path notation can name a row by `id`.
+pub fn addressable_id(id: &str) -> bool {
+    semio_s_plugin_norm_app_surface_live_core::validate_path_element_id(id).is_ok()
+}
+
+/// 🚫️ Why `id` cannot key a geometry or a characteristic curve; these rows have no position, so the path notation must be able to write their key.
+pub fn map_id_refusal(id: &str) -> Option<LocalizedCopy> {
+    (!addressable_id(id)).then(|| {
+        LocalizedCopy::new(
+            format!("The id `{id}` of a geometry or curve must not be empty and must not contain `.`, `]` or `=`."),
+            format!("Die ID `{id}` einer Geometrie oder Kennlinie darf nicht leer sein und weder `.` noch `]` oder `=` enthalten."),
+        )
+    })
 }
 
 /// 📦️ Axis-aligned bounding box [m].
@@ -224,7 +266,7 @@ impl CatalogIndex {
 
 /// 🔁 Whether record 700 carries a localized title for this sheet.
 pub fn record_700_projects_title(sheet: SheetId) -> bool {
-    !matches!(sheet.0, 2 | 18 | 21 | 22 | 26 | 27 | 29)
+    !matches!(sheet.0, 2 | 18 | 20 | 21 | 22 | 26 | 27 | 29)
 }
 
 /// 🔁 Writes the native title projection for sheets that use it.

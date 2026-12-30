@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "name": "inline-cancel-after-first",
+      "channel": "inline",
+      "total": 5,
+      "fuel": 3,
+      "cancelAfter": 1,
+      "expected": {
+        "steps": 3,
+        "result": "cancelled"
+      }
+    },
+    {
+      "name": "paged-cancel-after-first",
+      "channel": "paged",
+      "total": 5,
+      "fuel": 3,
+      "cancelAfter": 1,
+      "expected": {
+        "steps": 3,
+        "result": "cancelled"
+      }
+    },
+    {
+      "name": "full-three-turns",
+      "channel": "paged",
+      "total": 5,
+      "fuel": 2,
+      "cancelAfter": null,
+      "expected": {
+        "steps": 5,
+        "result": "complete"
+      }
+    },
+    {
+      "name": "completion-before-cancel",
+      "channel": "inline",
+      "total": 2,
+      "fuel": 3,
+      "cancelAfter": 1,
+      "expected": {
+        "steps": 2,
+        "result": "complete"
+      }
+    },
+    {
+      "name": "first-turn-already-cancelled",
+      "channel": "paged",
+      "total": 5,
+      "fuel": 2,
+      "cancelAfter": 0,
+      "expected": {
+        "steps": 0,
+        "result": "cancelled"
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "document": "document-a",
+  "window": "fill-1",
+  "node": "forms-try.question.input",
+  "oldDraft": "before restart",
+  "emptyValue": "",
+  "expectedAfterAcceptedRestart": null
+}

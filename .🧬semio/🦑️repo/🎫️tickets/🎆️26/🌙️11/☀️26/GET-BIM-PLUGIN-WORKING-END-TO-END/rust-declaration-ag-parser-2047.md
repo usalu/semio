@@ -1,0 +1,3 @@
+# ag declaration differential parse
+
+The installed `web-tree-sitter` Rust grammar parsed each exact proposed ag buffer alongside its staged and current-live versions in memory (`20261229T204719949Z-71179-apskfc`). Error-node type and text were identical within each trio: one pre-existing associated-type error in the app trait, two in the editor trait, and zero in editor-app. Full proposed hashes matched `rust-declaration-ag-drift-2046.md`. This grammar cannot provide a clean parse of the trait associated-type syntax, so the result establishes no new parser error, not successful compilation or behavior. No source was written.

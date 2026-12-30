@@ -1,0 +1,315 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🦀️.rs
+@@ -16,6 +16,40 @@
+ use std::process::{ChildStderr, ChildStdout};
+ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+ use std::sync::LazyLock;
++
++/// 📇️ Every live process as id, parent and start time.
++#[cfg(unix)]
++fn processes() -> Vec<(i32, i32, String)> {
++    let listed = std::process::Command::new("ps").args(["-A", "-o", "pid=,ppid=,stat=,lstart="]).env("LC_ALL", "C").output();
++    listed.map(|output| String::from_utf8_lossy(&output.stdout).lines().filter_map(|line| {
++        let mut words = line.split_whitespace();
++        let (pid, parent, state) = (words.next()?.parse().ok()?, words.next()?.parse().ok()?, words.next()?);
++        (!state.starts_with('Z')).then(|| (pid, parent, words.collect::<Vec<_>>().join(" ")))
++    }).collect()).unwrap_or_default()
++}
++
++/// 🌳️ The roots and every process below them, each named by id and start so that a reused id is never signalled.
++#[cfg(unix)]
++fn tree_of(roots: &[i32]) -> Vec<(i32, String)> {
++    let listed = processes();
++    let mut tree: Vec<(i32, String)> = listed.iter().filter(|(pid, _, _)| roots.contains(pid)).map(|(pid, _, start)| (*pid, start.clone())).collect();
++    let mut at = 0;
++    while at < tree.len() {
++        let parent = tree[at].0;
++        for (pid, _, start) in listed.iter().filter(|(_, above, _)| *above == parent) {
++            if !tree.iter().any(|(known, _)| known == pid) { tree.push((*pid, start.clone())); }
++        }
++        at += 1;
++    }
++    tree
++}
++
++/// 🧟️ The members of a remembered tree that still live.
++#[cfg(unix)]
++fn survivors(tree: &[(i32, String)]) -> Vec<(i32, String)> {
++    let listed = processes();
++    tree.iter().filter(|(pid, start)| listed.iter().any(|(other, _, began)| other == pid && began == start)).cloned().collect()
++}
+ 
+ /// 🖥️ Which standard streams of this process are terminals, so a supervised child keeps them instead of having them captured.
+ #[derive(Clone, Copy)]
+@@ -280,20 +314,47 @@
+         let stderr = child.stderr.take();
+         let (mut record, (status, signalled, cancelled)) = self.capture_pipes(stdout, stderr, (attached.stdout, attached.stderr), || {
+             let pid = child.id() as i32;
+-            let mut cancelled = false;
+-            let (status, signalled, waited) = loop {
+-                match child.try_wait() {
+-                    Ok(Some(status)) => break (status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)), status.signal(), true),
+-                    Ok(None) => {}
+-                    Err(_) => break (2, None, false),
++            let (poll, grace) = semio_framework_process_owned_child::termination_waits();
++            let mut ended = None;
++            let mut stopping: Option<(std::time::Instant, Vec<(i32, String)>)> = None;
++            let mut forced = false;
++            let mut looked = std::time::Instant::now();
++            let (status, signalled, waited) = loop {
++                if ended.is_none() {
++                    match child.try_wait() {
++                        Ok(Some(status)) => ended = Some((status.code().unwrap_or_else(|| 128 + status.signal().unwrap_or(0)), status.signal(), true)),
++                        Ok(None) => {}
++                        Err(_) => ended = Some((2, None, false)),
++                    }
+                 }
+-                if let Some(number) = signal().filter(|_| !cancelled) {
+-                    cancelled = true;
+-                    if own_group || number != 2 { unsafe { kill(if own_group { -pid } else { pid }, number); } }
++                if let Some(number) = signal().filter(|_| stopping.is_none() && ended.is_none()) {
++                    let tree = tree_of(&[pid]);
++                    if own_group {
++                        unsafe { kill(-pid, number) };
++                    } else if number != 2 {
++                        for (target, _) in &tree { unsafe { kill(*target, number) }; }
++                    }
++                    stopping = Some((std::time::Instant::now() + grace, tree));
++                }
++                if let Some(done) = ended {
++                    let Some((_, tree)) = &stopping else { break done };
++                    if forced { break done; }
++                    if looked.elapsed() >= poll {
++                        looked = std::time::Instant::now();
++                        if survivors(tree).is_empty() && !(own_group && unsafe { kill(-pid, 0) } == 0) { break done; }
++                    }
++                }
++                if let Some((deadline, tree)) = &stopping {
++                    if !forced && std::time::Instant::now() >= *deadline {
++                        let alive: Vec<i32> = survivors(tree).into_iter().map(|(target, _)| target).collect();
++                        for (target, _) in tree_of(&alive) { unsafe { kill(target, 9) }; }
++                        if own_group { unsafe { kill(-pid, 9) }; }
++                        forced = true;
++                    }
+                 }
+                 std::thread::sleep(std::time::Duration::from_millis(20));
+             };
+-            ((status, signalled, cancelled), waited)
++            ((status, signalled, stopping.is_some()), waited)
+         });
+         record.signal = signalled;
+         if cancelled { record.settle(status, "cancelled"); } else { record.finish(status); }
+@@ -637,6 +698,10 @@
+ #[path = "🧪️tests/reap-concurrency.rs"]
+ mod reap_tests;
+ 
++#[cfg(all(test, unix))]
++#[path = "🧪️tests/cancel-tree.rs"]
++mod cancel_tree;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.json
+@@ -0,0 +1,11 @@
++{
++  "title": "Cancellation of a process tree",
++  "description": "🌳️ Cancelling a run leaves no process of its three levels behind, whichever level ignores the first signal. A level is 1 (the started process) to 3; 0 ignores nothing. needsKill says whether the declared grace has to end before the tree is gone.",
++  "levels": 3,
++  "cases": [
++    { "name": "every level ends on the first signal", "deaf": 0, "needsKill": false },
++    { "name": "the started process ignores it", "deaf": 1, "needsKill": true },
++    { "name": "the middle process ignores it", "deaf": 2, "needsKill": true },
++    { "name": "the deepest process ignores it", "deaf": 3, "needsKill": true }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.rs
+@@ -0,0 +1,37 @@
++//! 🌳️ A cancelled supervised run leaves no process of a three-level tree behind.
++use super::*;
++use std::time::{Duration, Instant};
++
++unsafe extern "C" { fn kill(process: i32, number: i32) -> i32; }
++
++fn pids(file: &Path) -> Vec<i32> { fs::read_to_string(file).unwrap_or_default().lines().filter_map(|line| line.parse().ok()).collect() }
++
++#[test]
++fn a_cancelled_run_leaves_no_level_behind_whichever_ignores_the_signal() {
++    let cases: Value = serde_json::from_str(include_str!("cancel-tree.json")).unwrap();
++    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/cancel-tree.sh");
++    let levels = number(&cases["levels"]) as usize;
++    let (_, grace) = semio_framework_process_owned_child::termination_waits();
++    let base = std::env::temp_dir().join(format!("rr-tree-{}-{}", std::process::id(), now()));
++    for attached in [false, true] {
++        for case in rows(&cases["cases"]) {
++            let root = base.join(format!("{attached}-{}", number(&case["deaf"])));
++            fs::create_dir_all(&root).unwrap();
++            let file = root.join("pids");
++            let run = Run::start_build(&root, &["tree".to_owned()], &|_| None).unwrap();
++            let mut command = std::process::Command::new("sh");
++            command.arg(&script).args(["1", &number(&case["deaf"]).to_string()]).arg(&file);
++            let began = Instant::now();
++            run.supervise_attached(&mut command, Attached { stdin: attached, stdout: false, stderr: false }, &|| (pids(&file).len() == levels || began.elapsed() > Duration::from_secs(10)).then_some(15)).unwrap();
++            let took = began.elapsed();
++            let tree = pids(&file);
++            std::thread::sleep(Duration::from_millis(200));
++            let left: Vec<i32> = tree.iter().copied().filter(|pid| unsafe { kill(*pid, 0) } == 0).collect();
++            for pid in &left { unsafe { kill(*pid, 9) }; }
++            assert_eq!(tree.len(), levels, "{case} attached={attached}");
++            assert!(left.is_empty(), "{case} attached={attached}: {left:?}");
++            assert_eq!(took >= grace, case["needsKill"] == true, "{case} attached={attached}: {took:?}");
++        }
++    }
++    fs::remove_dir_all(base).unwrap();
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.sh
+@@ -0,0 +1,6 @@
++# 🌳️ One level of a three-level process tree; the level named by the second argument ignores SIGTERM and stays.
++if [ "$1" = "$2" ]; then trap ':' TERM; fi
++echo $$ >> "$3"
++if [ "$1" -lt 3 ]; then sh "$0" $(($1 + 1)) "$2" "$3" & fi
++if [ "$1" = "$2" ] || [ "$1" -ge 3 ]; then while :; do sleep 0.05; done; fi
++wait
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.test.ts
+@@ -0,0 +1,27 @@
++import {expect,test} from "bun:test";
++import {spawn} from "node:child_process";
++import {mkdtempSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import treeKill from "tree-kill";
++import corpus from "./cancel-tree.json" with {type:"json"};
++
++const alive=(pid:number)=>{try{process.kill(pid,0);return true;}catch{return false;}};
++const pids=(file:string)=>{try{return readFileSync(file,"utf8").split("\n").filter(Boolean).map(Number);}catch{return [];}};
++const signalTree=(pid:number,signal:string)=>new Promise<void>(done=>treeKill(pid,signal,()=>done()));
++
++test.skipIf(process.platform==="win32")("tree-kill agrees which trees outlast the first signal",async()=>{
++ const folder=mkdtempSync(join(tmpdir(),"cancel-tree-"));
++ try{for(const row of corpus.cases){
++  const file=join(folder,String(row.deaf)),child=spawn("sh",[join(import.meta.dirname,"cancel-tree.sh"),"1",String(row.deaf),file],{stdio:"ignore"});
++  for(let at=0;at<500&&pids(file).length<corpus.levels;at++)await Bun.sleep(10);
++  const tree=pids(file);
++  try{
++   expect(tree.length).toBe(corpus.levels);
++   await signalTree(child.pid!,"SIGTERM");await Bun.sleep(500);
++   expect([row.name,tree.some(alive)]).toEqual([row.name,row.needsKill]);
++  }finally{for(const pid of tree)if(alive(pid))process.kill(pid,"SIGKILL");}
++  await Bun.sleep(200);
++  expect(tree.filter(alive)).toEqual([]);
++ }}finally{rmSync(folder,{recursive:true,force:true});}
++},30000);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🎟️admitted/🦀️.rs
+@@ -13,7 +13,7 @@
+ use std::time::Duration;
+ 
+ /// ⏲️ Reads the two fixed physical wait bounds from the owning termination schema.
+-pub(super) fn termination_waits() -> (Duration, Duration) {
++pub fn termination_waits() -> (Duration, Duration) {
+     const POLICY: &str = include_str!("../🧬️schema/🔣️.json");
+     let millis = |key| {
+         let (_, value) = POLICY.split_once(key).expect("authored termination key");
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🦀️.rs
+@@ -27,7 +27,7 @@
+ #[path = "../../⚙️runtime/🚀️process/🪟️windows-child/🦀️.rs"]
+ pub mod windows_child;
+ 
+-use admitted::termination_waits;
++pub use admitted::termination_waits;
+ 
+ fn watch<T>(mut tick: impl FnMut(bool) -> bool + Send, run: impl FnOnce() -> T) -> T {
+     let done = Mutex::new(false);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -196,28 +196,15 @@
+     if refusals.is_empty() { Ok(steps) } else { Err(refusals) }
+ }
+ 
+-#[cfg(unix)]
+-fn terminate(child: &mut std::process::Child) {
+-    unsafe extern "C" { fn kill(process: i32, number: i32) -> i32; }
+-    unsafe { kill(-(child.id() as i32), 15); }
+-}
+-
+-#[cfg(not(unix))]
+-fn terminate(child: &mut std::process::Child) { let _ = child.kill(); }
+-
+-fn plain(mut command: Command, stop: &(dyn Fn() -> bool + Sync)) -> std::io::Result<i32> {
+-    #[cfg(unix)]
+-    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+-    let mut child = command.spawn()?;
+-    loop {
+-        if let Some(status) = child.try_wait()? { return Ok(status.code().unwrap_or(1)); }
+-        if stop() {
+-            terminate(&mut child);
+-            let _ = child.wait();
+-            return Ok(rule("Policy")["interruptedExit"].as_u64().unwrap_or(130) as i32);
+-        }
+-        std::thread::sleep(Duration::from_millis(20));
+-    }
++/// 🌲️ Runs an earlier step as an owned tree: cancellation asks the whole tree to end and kills whatever outlasts the declared grace.
++/// @see ../../../../../../../🔨️modules/🏃️process/🪓️termination/🧬️schema/🔣️.json
++fn plain(command: Command, stop: &(dyn Fn() -> bool + Sync)) -> std::io::Result<i32> {
++    use semio_framework_process_owned_child::{run_admitted, Settlement, Stop};
++    Ok(match run_admitted(command, &|| stop().then_some(Stop::Terminate))? {
++        Settlement::Stopped(_) => rule("Policy")["interruptedExit"].as_u64().unwrap_or(130) as i32,
++        Settlement::Exited(code) => code,
++        Settlement::Signaled(number) => 128 + number,
++    })
+ }
+ 
+ /// 👁️ Runs the last step under the run record and ends it when the scheduler or the caller cancels.
+@@ -522,6 +509,10 @@
+     Some(code)
+ }
+ 
++#[cfg(all(test, unix))]
++#[path = "🧪️tests/cancellation-tree.rs"]
++mod cancellation_tree;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/cancellation-tree.rs
+@@ -0,0 +1,34 @@
++//! 🌲️ A cancelled earlier step of a direct run leaves no process of its three-level tree behind.
++use super::plain;
++use serde_json::Value;
++use std::{path::Path, process::Command, time::{Duration, Instant}};
++
++unsafe extern "C" { fn kill(process: i32, number: i32) -> i32; }
++
++fn pids(file: &Path) -> Vec<i32> { std::fs::read_to_string(file).unwrap_or_default().lines().filter_map(|line| line.parse().ok()).collect() }
++
++#[test]
++fn a_cancelled_step_leaves_no_level_behind_whichever_ignores_the_signal() {
++    let cases: Value = serde_json::from_str(include_str!("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.json")).unwrap();
++    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/cancel-tree.sh");
++    let levels = cases["levels"].as_u64().unwrap() as usize;
++    let (_, grace) = semio_framework_process_owned_child::termination_waits();
++    for case in cases["cases"].as_array().unwrap() {
++        let file = std::env::temp_dir().join(format!("step-tree-{}-{}", std::process::id(), case["deaf"]));
++        let _ = std::fs::remove_file(&file);
++        let mut command = Command::new("sh");
++        command.arg(&script).args(["1", &case["deaf"].to_string()]).arg(&file);
++        let began = Instant::now();
++        let code = plain(command, &|| pids(&file).len() == levels || began.elapsed() > Duration::from_secs(10)).unwrap();
++        let took = began.elapsed();
++        let tree = pids(&file);
++        std::thread::sleep(Duration::from_millis(200));
++        let left: Vec<i32> = tree.iter().copied().filter(|pid| unsafe { kill(*pid, 0) } == 0).collect();
++        for pid in &left { unsafe { kill(*pid, 9) }; }
++        std::fs::remove_file(&file).unwrap();
++        assert_eq!(code, 130, "{case}");
++        assert_eq!(tree.len(), levels, "{case}");
++        assert!(left.is_empty(), "{case}: {left:?}");
++        assert_eq!(took >= grace, case["needsKill"] == true, "{case}: {took:?}");
++    }
++}

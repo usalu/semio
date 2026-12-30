@@ -15,7 +15,9 @@ fn band_tone(category: ComfortCategory) -> (Tone, f64) {
 
 pub(super) fn adaptive(document: &Din16798Snapshot, report: &CheckReport, zone: &ZoneDocument) -> Diagram2d {
     let check = format!("din16798-1.adaptive.{}", zone.id);
+    let room = super::super::room_name(zone);
     let theta = document.theta_rm_c;
+    let decides = find(report, &check).is_some_and(|row| row.status != CheckStatus::NotApplicable);
     let own = category_of(zone);
     let mut series: Vec<Series> = [ComfortCategory::III, ComfortCategory::II, ComfortCategory::I]
         .into_iter()
@@ -34,8 +36,8 @@ pub(super) fn adaptive(document: &Din16798Snapshot, report: &CheckReport, zone: 
     series.push(Series::Polyline { id: "comfort-temperature".into(), label: loc("Comfort temperature θ_c", "Komforttemperatur θ_c"), points: STEPS.iter().map(|x| p(*x, part_1::adaptive_comfort_temperature_c(*x))).collect(), style: solid(Tone::Neutral) });
     let centre = part_1::adaptive_comfort_temperature_c(theta);
     let markers = vec![
-        marker("operative", p(theta, zone.t_op_summer_c), MarkerShape::Circle, report, &check, loc(&format!("Summer operative temperature {:.1} °C of {}", zone.t_op_summer_c, zone.id), &format!("Operative Sommertemperatur {:.1} °C von {}", zone.t_op_summer_c, zone.id)), None),
-        marker("running-mean", p(theta, centre), MarkerShape::Diamond, report, &check, loc(&format!("Running-mean outdoor temperature {theta:.1} °C"), &format!("Gleitender Außenlufttemperatur-Mittelwert {theta:.1} °C")), Some(bound("thetaRmC".to_owned(), "°C", 0.1))),
+        marker("operative", p(theta, zone.t_op_summer_c), MarkerShape::Circle, report, &check, loc(&format!("Summer operative temperature {:.1} °C of {}", zone.t_op_summer_c, room.en), &format!("Operative Sommertemperatur {} °C von {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", zone.t_op_summer_c)), room.de)), None),
+        marker("running-mean", p(theta, centre), MarkerShape::Diamond, report, &check, loc(&format!("Running-mean outdoor temperature {theta:.1} °C"), &format!("Gleitender Außenlufttemperatur-Mittelwert {} °C", semio_s_plugin_norm_compliance::german_number(format_args!("{theta:.1}")))), Some(bound("thetaRmC".to_owned(), "°C", 0.1))),
     ];
     let mut columns = vec![
         col("Running-mean outdoor temperature", "Gleitender Außenlufttemperatur-Mittelwert", "°C", STEPS.to_vec()),
@@ -48,12 +50,15 @@ pub(super) fn adaptive(document: &Din16798Snapshot, report: &CheckReport, zone: 
     }
     Diagram2d {
         id: format!("adaptive:{}", zone.id),
-        title: loc(&format!("Adaptive comfort of {}", zone.id), &format!("Adaptiver Komfort von {}", zone.id)),
-        description: loc(
+        title: loc(&format!("Adaptive comfort of {}", room.en), &format!("Adaptiver Komfort von {}", room.de)),
+        description: if decides { loc(
             "EN Figure B.1 reference bands for categories I to III. They apply to free-running summer and shoulder-season conditions with operable windows and freely adjustable clothing. The German Annex uses hourly data.",
             "Referenzbereiche nach Bild B.1 für Kategorien I bis III. Sie gelten im Sommer und in der Übergangszeit für frei betriebene Räume mit öffenbaren Fenstern und frei anpassbarer Bekleidung. Der deutsche Anhang verwendet Stundenwerte.",
-        ),
-        axes: vec![axis("Running-mean outdoor temperature", "Gleitender Außenlufttemperatur-Mittelwert", QuantityKind::Temperature, "°C", Some(part_1::ADAPTIVE_RUNNING_MEAN_RANGE_C)), axis("Operative temperature", "Operative Temperatur", QuantityKind::Temperature, "°C", None)],
+        ) } else { loc(
+            "For information: these bands do not decide for this room. EN Figure B.1 applies to rooms with the adaptive model, without mechanical cooling, with operable windows and freely adjustable clothing. The German Annex uses hourly data instead.",
+            "Zur Information: Diese Bereiche entscheiden für diesen Raum nicht. Bild B.1 gilt für Räume mit adaptivem Modell ohne maschinelle Kühlung, mit öffenbaren Fenstern und frei anpassbarer Bekleidung. Der deutsche Anhang verwendet stattdessen Stundenwerte.",
+        ) },
+        axes: vec![axis("Running-mean outdoor temperature", "Gleitender Außenlufttemperatur-Mittelwert", QuantityKind::Temperature, "°C", Some(part_1::adaptive_running_mean_range_c())), axis("Operative temperature", "Operative Temperatur", QuantityKind::Temperature, "°C", None)],
         series,
         markers,
         annotations: Vec::new(),
@@ -64,12 +69,13 @@ pub(super) fn adaptive(document: &Din16798Snapshot, report: &CheckReport, zone: 
 }
 
 pub(super) fn operative(document: &Din16798Snapshot, report: &CheckReport, zone: &ZoneDocument) -> Diagram2d {
+    let room = super::super::room_name(zone);
     let own = category_number(category_of(zone));
     let limits: Vec<_> = CATEGORIES.into_iter().filter_map(|category| {
         part_1::seasonal_design_temperatures_for_zone(document.annex, zone, category)
             .map(|(heat, cool)| (category_number(category), heat, cool))
     }).collect();
-    let adaptive = checks::ComfortModel::parse(&zone.comfort_model) == checks::ComfortModel::Adaptive;
+    let adaptive = checks::ComfortModel::parse(&zone.comfort_model) == checks::ComfortModel::Adaptive && zone.mechanical_cooling != semio_s_artifact_norm_din16798_model::MechanicalCooling::Present;
     let mut series = Vec::new();
     let mut columns = vec![col("Comfort category", "Komfortkategorie", "1", limits.iter().map(|row| row.0).collect())];
     if !limits.is_empty() {
@@ -99,7 +105,7 @@ pub(super) fn operative(document: &Din16798Snapshot, report: &CheckReport, zone:
     let winter_check = format!("din16798-1.top.winter.{}", zone.id);
     Diagram2d {
         id: format!("operative:{}", zone.id),
-        title: loc(&format!("Seasonal design temperatures of {}", zone.id), &format!("Saisonale Auslegungstemperaturen von {}", zone.id)),
+        title: loc(&format!("Seasonal design temperatures of {}", room.en), &format!("Saisonale Auslegungstemperaturen von {}", room.de)),
         description: loc(
             "Compare the room design temperatures with the reference heating minimum and cooling maximum. Drag a marker to change the design temperature.",
             "Vergleich der Auslegungstemperaturen mit den Richtwerten für Heizminimum und Kühlmaximum. Durch Ziehen einer Marke lässt sich die Auslegungstemperatur ändern.",
@@ -107,8 +113,8 @@ pub(super) fn operative(document: &Din16798Snapshot, report: &CheckReport, zone:
         axes: vec![category_axis(), axis("Operative temperature", "Operative Temperatur", QuantityKind::Temperature, "°C", None)],
         series,
         markers: vec![
-            marker("summer", p(own, zone.t_op_summer_c), MarkerShape::Circle, report, &summer_check, loc(&format!("Summer operative temperature {:.1} °C of {}", zone.t_op_summer_c, zone.id), &format!("Operative Sommertemperatur {:.1} °C von {}", zone.t_op_summer_c, zone.id)), Some(bound(format!("zones[id={}].tOpSummerC", zone.id), "°C", 0.1))),
-            marker("winter", p(own, zone.t_op_winter_c), MarkerShape::Square, report, &winter_check, loc(&format!("Winter operative temperature {:.1} °C of {}", zone.t_op_winter_c, zone.id), &format!("Operative Wintertemperatur {:.1} °C von {}", zone.t_op_winter_c, zone.id)), Some(bound(format!("zones[id={}].tOpWinterC", zone.id), "°C", 0.1))),
+            marker("summer", p(own, zone.t_op_summer_c), MarkerShape::Circle, report, &summer_check, loc(&format!("Summer operative temperature {:.1} °C of {}", zone.t_op_summer_c, room.en), &format!("Operative Sommertemperatur {} °C von {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", zone.t_op_summer_c)), room.de)), Some(bound(format!("zones[id={}].tOpSummerC", zone.id), "°C", 0.1))),
+            marker("winter", p(own, zone.t_op_winter_c), MarkerShape::Square, report, &winter_check, loc(&format!("Winter operative temperature {:.1} °C of {}", zone.t_op_winter_c, room.en), &format!("Operative Wintertemperatur {} °C von {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", zone.t_op_winter_c)), room.de)), Some(bound(format!("zones[id={}].tOpWinterC", zone.id), "°C", 0.1))),
         ],
         annotations: Vec::new(),
         focus: Some(zone_focus(zone)),

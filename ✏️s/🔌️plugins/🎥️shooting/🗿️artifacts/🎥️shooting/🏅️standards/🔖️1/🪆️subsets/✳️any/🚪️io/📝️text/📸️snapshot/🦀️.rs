@@ -42,12 +42,42 @@ pub type ShootingSnapshotText = String;
 mod mutations_codec {
 use crate::ShootingSnapshot;
 
+/// 🧩️ Rejects a null multiplier where source entries permit omission.
+pub fn validate_shooting_source_entries_json(value: &semio_framework_pack_json::Value) -> Result<(), String> {
+    if let Some(sources) = value.as_array() {
+        if sources.iter().any(|source| ["opacity", "role"].iter().any(|key| source.get(key).is_some_and(|value| value.is_null()))) {
+            return Err("Shooting source opacity or role cannot be null".into());
+        }
+    }
+    Ok(())
+}
+
+/// 🔗️ Rejects explicit nulls where a shot's source selection permits omission.
+pub fn validate_shooting_shot_source_json(shot: &semio_framework_pack_json::Value) -> Result<(), String> {
+    if let Some(sources) = shot.get("sources") {
+        if sources.is_null() { return Err("Shooting source selection cannot be null".into()); }
+        validate_shooting_source_entries_json(sources)?;
+    }
+    Ok(())
+}
+
+/// 📸️ Checks source presence before generic value conversion.
+pub fn validate_shooting_source_json(value: &semio_framework_pack_json::Value) -> Result<(), String> {
+    if let Some(shots) = value.get("shots").and_then(|shots| shots.as_array()) {
+        for shot in shots { validate_shooting_shot_source_json(shot)?; }
+    }
+    Ok(())
+}
+
 /// 📥️ Decodes a committed snapshot document — the `📸️snapshot/⬅️before/🔣️.json` every leaf
 /// fixture of this vocabulary shares — into a real [`ShootingSnapshot`].
 pub fn decode_shooting_snapshot_json(text: &str) -> Result<ShootingSnapshot, String> {
     let json_value = semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())?;
+    validate_shooting_source_json(&json_value)?;
     let dsl_value = semio_framework_pack_json::to_dsl_value(&json_value);
-    semio_framework_value::FromValue::from_value(dsl_value).map_err(|error| error.to_string())
+    let snapshot: ShootingSnapshot = semio_framework_value::FromValue::from_value(dsl_value).map_err(|error| error.to_string())?;
+    if !snapshot.sources_are_valid() { return Err("Shooting source selections must resolve to document assets".into()); }
+    Ok(snapshot)
 }
 }
 pub use mutations_codec::*;
@@ -66,7 +96,7 @@ impl pack::snapshot::ArtifactDsl for ShootingSnapshot{
  fn parse_dsl(text:&str)->Result<Self,semio_framework_diagnostic::TextError>{
   let(envelope,body)=store::semio_format::split_text_preamble(text).map_err(|e|semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, e.to_string(),semio_framework_diagnostic::TextSpan::at(1,1)))?;
   if !envelope.matches_identity(Self::envelope_id(),store::semio_format::Component::Dsl,1){return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue, "Shooting native text envelope mismatch",semio_framework_diagnostic::TextSpan::at(1,1)))}
-  let record=semio_framework_dsl_record::parse(body,&Self::__dsl_spec(),&semio_framework_dsl_record::ParseOptions{limits:semio_framework_diagnostic::Limits::default(),mode:semio_framework_dsl_record::SourceMode::Document})?;Self::__dsl_from_record(&record)
+  let record=semio_framework_dsl_record::parse(body,&Self::__dsl_spec(),&semio_framework_dsl_record::ParseOptions{limits:semio_framework_diagnostic::Limits::default(),mode:semio_framework_dsl_record::SourceMode::Document})?;let snapshot=Self::__dsl_from_record(&record)?;if !snapshot.sources_are_valid(){return Err(semio_framework_diagnostic::TextError::new(semio_framework_value::ValueRefusalKind::InvalidValue,"Shooting source selections must resolve to document assets",semio_framework_diagnostic::TextSpan::at(1,1)))}Ok(snapshot)
  }
  fn print_dsl(&self)->String{
   let body=semio_framework_dsl_record::print(&self.__dsl_to_record(),&Self::__dsl_spec(),semio_framework_dsl_record::JoinMode::Document);let envelope=store::semio_format::SemioEnvelope::from_envelope_id(Self::envelope_id(),store::semio_format::Component::Dsl,1).expect("valid Shooting envelope");store::semio_format::wrap_text(&envelope,&body)
@@ -278,8 +308,10 @@ pub fn shooting_scene_svg(snapshot: &ShootingSnapshot) -> Result<(String, u32, u
 }
 
 pub fn shooting_document_json_to_svg(value: &Value) -> Result<(String, u32, u32), String> {
+    super::validate_shooting_source_json(value)?;
     let dsl_value: semio_framework_value::DslValue = semio_framework_pack_json::to_dsl_value(value);
     let snapshot: ShootingSnapshot = semio_framework_value::FromValue::from_value(dsl_value).map_err(|error| error.to_string())?;
+    if !snapshot.sources_are_valid() { return Err("Shooting source selections must resolve to document assets".into()); }
     shooting_scene_svg(&snapshot)
 }
 
@@ -295,31 +327,55 @@ fn layer_mapping_request_value(mapping: &ShootingLayerMapping) -> Value {
         if let Some(width) = mapping.width {
             fields.insert("width", json!(width));
         }
+        if let Some(opacity) = mapping.opacity {
+            fields.insert("opacity", json!(opacity));
+        }
     }
     value
 }
 
-pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &ShootingShot, asset: &ShootingAsset, fallback_camera: &ShootingCamera, scene_fit: bool) -> String {
-    let vec3 = |v: [f64; 3]| Value::from(v.iter().map(|c| Value::from(*c)).collect::<Vec<Value>>());
+fn icon_asset_transform(asset: &ShootingAsset) -> Value {
+    json!({
+        "position": vec3_value(asset.origin),
+        "rotation": Value::from(asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]).iter().map(|value| Value::from(*value)).collect::<Vec<Value>>()),
+        "scale": vec3_value(crate::shooting_asset_scale(asset)),
+    })
+}
+
+/// 📦️ A placed model and the way it contributes to its shot.
+pub struct ShootingShotModel<'a> {
+    pub asset: &'a ShootingAsset,
+    pub opacity: Option<f64>,
+    pub role: Option<&'a str>,
+}
+
+/// 📦️ Resolves the shot's contributors in authored order, including a deliberate empty selection.
+pub fn shooting_shot_assets<'a>(snapshot: &'a ShootingSnapshot, shot: &'a ShootingShot) -> Option<Vec<ShootingShotModel<'a>>> {
+    match &shot.sources {
+        None => Some(vec![ShootingShotModel { asset: crate::active_asset(snapshot)?, opacity: None, role: None }]),
+        Some(selected) => selected.iter().map(|source| {
+            let asset = snapshot.assets.iter().find(|asset| asset.id == source.asset_id)?;
+            Some(ShootingShotModel { asset, opacity: source.opacity, role: source.role.as_deref() })
+        }).collect(),
+    }
+}
+
+/// 🖼️ Projects the shot's explicit ordered assembly or its active model through the shared renderer request.
+pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &ShootingShot, fallback_camera: &ShootingCamera, scene_fit: bool) -> Option<String> {
+    let sources = shooting_shot_assets(snapshot, shot)?;
     let camera = crate::shooting_resolve_shot_camera(snapshot, shot, fallback_camera);
     let scene = &snapshot.scene;
     let mut camera_value = json!({
-        "position": vec3(camera.position),
-        "target": vec3(camera.target),
+        "position": vec3_value(camera.position),
+        "target": vec3_value(camera.target),
         "zoom": camera.zoom,
         "fov": camera.fov,
         "projection": camera.projection.clone().unwrap_or_else(|| "perspective".into()),
     });
     if let (Some(object), Some(up)) = (camera_value.as_object_mut(), camera.up) {
-        object.insert("up", vec3(up));
+        object.insert("up", vec3_value(up));
     }
     let mut value = json!({
-        "assetUrl": asset.url.as_str(),
-        "transform": {
-            "position": vec3(asset.origin),
-            "rotation": Value::from(asset.orientation.unwrap_or([0.0, 0.0, 0.0, 1.0]).iter().map(|value| Value::from(*value)).collect::<Vec<Value>>()),
-            "scale": vec3(crate::shooting_asset_scale(asset)),
-        },
         "camera": camera_value,
         "fit": { "enabled": shot.auto_fit.unwrap_or(scene_fit), "padding": 1.25 },
         "lights": {
@@ -345,6 +401,21 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
         },
     });
     if let Some(object) = value.as_object_mut() {
+        if shot.sources.is_some() {
+            let assembly = sources.into_iter().map(|ShootingShotModel { asset, opacity, role }| {
+                let mut item = json!({"id": asset.id.as_str(), "assetUrl": asset.url.as_str(), "transform": icon_asset_transform(asset)});
+                if let Some(fields) = item.as_object_mut() {
+                    if let Some(opacity) = opacity { fields.insert("opacity", json!(opacity)); }
+                    if let Some(role) = role { fields.insert("role", json!(role)); }
+                }
+                item
+            }).collect::<Vec<Value>>();
+            object.insert("sources", Value::from(assembly));
+        } else {
+            let asset = sources.first()?.asset;
+            object.insert("assetUrl", json!(asset.url.as_str()));
+            object.insert("transform", icon_asset_transform(asset));
+        }
         let drawing = shot.drawing.clone().unwrap_or_default();
         let mut style = json!({
             "background": drawing.background,
@@ -374,7 +445,7 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
         }
         object.insert("drawing", style);
         if let Some(section) = &shot.section {
-            let mut cut = json!({ "origin": vec3(section.origin), "normal": vec3(section.normal), "hatch": section.hatch.as_str() });
+            let mut cut = json!({ "origin": vec3_value(section.origin), "normal": vec3_value(section.normal), "hatch": section.hatch.as_str() });
             if let (Some(fields), Some(fill)) = (cut.as_object_mut(), section.fill.as_deref()) {
                 fields.insert("fill", json!(fill));
             }
@@ -391,19 +462,20 @@ pub fn shooting_icon_render_request_json(snapshot: &ShootingSnapshot, shot: &Sho
             object.insert("background", json!(background.as_str()));
         }
     }
-    value.to_string()
+    Some(value.to_string())
 }
 
 fn vec3_value(vector: [f64; 3]) -> Value {
     Value::from(vector.iter().map(|component| Value::from(*component)).collect::<Vec<Value>>())
 }
 
-/// 🖼️ What a drawing window asks its host to draw: `shot` of the active asset as a render request with its caption, `null` without both.
+/// 🖼️ The selected drawing request and caption, or a blank window when no shot can be drawn.
 pub fn shooting_drawing_window(snapshot: &ShootingSnapshot, shot: Option<&ShootingShot>, fallback_camera: &ShootingCamera, scene_fit: bool) -> (String, Option<String>) {
-    match (shot, crate::active_asset(snapshot)) {
-        (Some(shot), Some(asset)) => (shooting_icon_render_request_json(snapshot, shot, asset, fallback_camera, scene_fit), Some(format!("{} · {}×{} · {}", shot.label, shot.width, shot.height, shot.format.to_uppercase()))),
-        _ => ("null".into(), None),
-    }
+    shot.and_then(|shot| {
+        let request = shooting_icon_render_request_json(snapshot, shot, fallback_camera, scene_fit)?;
+        let caption = format!("{} · {}×{} · {}", shot.label, shot.width, shot.height, shot.format.to_uppercase());
+        Some((request, Some(caption)))
+    }).unwrap_or_else(|| ("null".into(), None))
 }
 
 /// 🎥️ The camera as both World3d hosts read it: a whole projection spec, and `preserveCamera` so no projection pane reframes it.
@@ -461,4 +533,4 @@ pub fn shooting_model_framing_revision(snapshot: &ShootingSnapshot) -> u32 {
     model.fold(0x811c_9dc5_u32, |digest, byte| (digest ^ u32::from(byte)).wrapping_mul(0x0100_0193))
 }
 }
-pub use scene_native_codec::{shooting_scene_svg,shooting_document_json_to_svg,shooting_icon_render_request_json,shooting_drawing_window,shooting_scene_camera_json,shooting_asset_mesh_id,shooting_environment_json,shooting_frame_json,shooting_model_framing_revision};
+pub use scene_native_codec::{ShootingShotModel,shooting_scene_svg,shooting_document_json_to_svg,shooting_icon_render_request_json,shooting_drawing_window,shooting_shot_assets,shooting_scene_camera_json,shooting_asset_mesh_id,shooting_environment_json,shooting_frame_json,shooting_model_framing_revision};

@@ -1,0 +1,640 @@
+--- a/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -46,4 +46,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = schema::empty_writer_snapshot();
+     let history = semio_plugin::HistoryView::empty();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/👁️preview/🧪️tests/🔬️unit/🦀️.rs
+@@ -10,4 +10,5 @@
+ #[test]
+ fn preview_has_an_empty_canvas_until_evaluation_publishes() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     assert!(evaluated_layers(None).is_empty());
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(render_evaluation(None, semio_ui_locale::Locale::En).expect("viewer fixture"))).expect("render json");
+@@ -17,4 +18,5 @@
+ #[test]
+ fn published_evaluation_projects_a_portable_rectangle() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let evaluation = r#"{"$schema":"draw.drawing","handle":"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff","projection":"{\"fill\":[1.0,0.0,0.0,1.0],\"height\":17.0,\"width\":42.0,\"x\":0.0,\"y\":0.0}"}"#;
+     let layers = evaluated_layers(Some(evaluation));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
+@@ -47,4 +47,5 @@
+ #[test]
+ fn render_paints_the_selection_it_is_handed() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot::default();
+     let config = config::Generation2dMainWindowConfig::default();
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌊️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌊️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -37,4 +37,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn renders_node_graph_scene_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = FlowSnapshot::default();
+     let node = render(&document, "[]", semio_plugin::Locale::En).expect("render");
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️interactive-job/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️interactive-job/🦀️.rs
+@@ -343,4 +343,5 @@
+ #[test]
+ fn booting_renders_and_evaluates_without_dropping_a_live_flow_owner() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::artifact_app_laws::project_and_retire_fixture_tree;
+     let snapshot = FlowSnapshot::default();
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌳️tree-projection-arena/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🌳️tree-projection-arena/🦀️.rs
+@@ -43,4 +43,5 @@
+ #[test]
+ fn flow_render_fixture_projection_retires_populated_and_rejected_pages() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::artifact_app_laws::{project_and_retire_fixture_tree, FIXTURE_TREE_MAX_DEPTH, FIXTURE_TREE_MAX_NODES, FIXTURE_TREE_RETIRE_STEPS};
+     let fixture: Value = serde_json::from_str(include_str!("../🧫️fixtures/🖼️tree-projection/🔣️.json")).unwrap();
+--- a/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌍️gis/🗿️artifacts/🗺️gismap/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🔬️unit/🦀️.rs
+@@ -214,4 +214,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_inspector_detail_section_follows_the_features_selection() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = semio_s_artifact_gis_gismap_gis2d::standards::v1::subsets::any::io::text::snapshot::default_document();
+     let cfg = MapWindowConfig::default();
+@@ -244,4 +245,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_inspector_summary_projects_each_document_collection_extent() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let cfg = MapWindowConfig::default();
+     let labels = semio_s_artifact_gis_gismap_gis2d::editor::gis2d::terminology::gis2d_labels(&semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native));
+--- a/✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📜️history/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌿️vcs/🗿️artifacts/🌿️vcs/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📜️history/🧪️tests/🔬️unit/🦀️.rs
+@@ -35,4 +35,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn a_document_without_checkpoints_still_paints_its_own_row() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let genesis = crate::VcsSnapshot::default();
+     let view = history_tree_view(&genesis, &HistoryView::empty());
+--- a/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🎥️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🎥️shooting/🗿️artifacts/🎥️shooting/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🎥️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -38,4 +38,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_scene_node_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+     let node = render(&snapshot, semio_plugin::Locale::En).expect("viewer scene");
+--- a/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📽️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📽️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -30,4 +30,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_read_only_scene_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::snapshot::schema::default_persisted_snapshot();
+     let scene = crate::sequence_derivable_scene(&document).expect("the genesis content is derivable");
+--- a/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🎬️sequence/🗿️artifacts/🎬️sequence/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️unit/🦀️.rs
+@@ -17,4 +17,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn inspection_shows_selected_step_kind() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let app = new_app().await;
+     let fixture = live_host_snapshot(&app).await;
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs
+@@ -3,4 +3,5 @@
+ #[test]
+ fn renders_the_document_scene_without_a_whole_scene_bypass() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let doc = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotRetiring::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("the shipped demo parses"));
+     let node = render(&doc, None, semio_plugin::Locale::En).expect("fixture surface admission");
+@@ -15,4 +16,5 @@
+ #[test]
+ fn viewer_names_the_load_case_above_the_scene_in_both_locales() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let doc = semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotRetiring::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("the shipped demo parses"));
+     for (locale, expected) in [(semio_plugin::Locale::En, "Case: "), (semio_plugin::Locale::De, "Lastfall: ")] {
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📊️results/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📌️panels/📊️results/🧪️tests/🔬️unit/🦀️.rs
+@@ -110,4 +110,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn results_panel_without_a_captured_window_offers_a_toggle_and_a_focus_hint() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let doc = boot();
+     let node = render(&doc, None, None, "results-left", labels(), &TreeWindows::unhosted()).expect("results panel admission");
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🧪️tests/🔬️unit/🦀️.rs
+@@ -100,4 +100,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn playback_phase_moves_the_deformed_scene() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = Retiring::new(<Fem3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::FEM3D_EXAMPLE_TEXT).expect("default example snapshot"));
+     let interaction = Fem3dInteractionSnapshot::default();
+@@ -152,4 +153,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn results_scene_includes_solid_vertex_colors_3d() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let app = app_with_example().await;
+     let snapshot = app.snapshot().expect("snapshot");
+@@ -213,4 +215,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn mounted_results_render_borrows_jobs_without_synchronous_solves() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let doc = Retiring::new(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::fem3d_demo_snapshot().expect("demo snapshot"));
+     reset_results_cache();
+@@ -230,4 +233,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn static_case_caption_follows_the_requested_locale_3d() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = Retiring::new(<Fem3dSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(semio_s_artifact_fem_3d_model::standards::v1::subsets::any::io::text::snapshot::FEM3D_EXAMPLE_TEXT).expect("default example snapshot"));
+     let config = Fem3dResultsWindowConfig { result_source_id: Some(semio_s_fem_analyses_model::encode_result_source_parts("loadCase", "dead").unwrap()), result_mode: semio_s_fem_app_surface::ResultMode::Static, ..Fem3dResultsWindowConfig::default() };
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🧪️tests/🎵️mode-wiring/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🧪️tests/🎵️mode-wiring/🦀️.rs
+@@ -135,4 +135,5 @@
+ #[test]
+ fn current_scale_moves_retained_geometry_after_rebind() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut retained = demo();
+     let mut current = demo();
+@@ -153,4 +154,5 @@
+ #[test]
+ fn retained_terminal_captions_do_not_claim_updating() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let doc = demo();
+     for (stage, labels, locale, expected, updating) in [
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs
+@@ -4,4 +4,5 @@
+ #[test]
+ fn renders_a_canvas_2d_scene_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = Fem2dSnapshotRetiring::new(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::empty_fem2d_snapshot());
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&document, semio_plugin::Locale::En).expect("fixture surface admission"))).expect("fixture projection");
+@@ -20,4 +21,5 @@
+ #[test]
+ fn viewer_scene_pans_with_primary_drag_and_carries_the_case_caption() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use pack::snapshot::ArtifactDsl;
+     let document = Fem2dSnapshotRetiring::new(Fem2dSnapshot::parse_dsl(semio_s_artifact_fem_2d_model::standards::v1::subsets::any::io::text::snapshot::FEM2D_EXAMPLE_TEXT).expect("parse default example"));
+--- a/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -239,4 +239,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_demo_renders_in_both_windows() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let model = parse_dsl(BIM_EXAMPLE_TEXT).expect("the committed demo parses");
+     let history = HistoryView::empty();
+@@ -378,4 +379,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn an_unknown_body_is_named_in_the_viewers_language() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let model = parse_dsl(BIM_EXAMPLE_TEXT).expect("the committed demo parses");
+     let history = HistoryView::empty();
+--- a/✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️register/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️register/🧪️tests/🔬️unit/🦀️.rs
+@@ -35,4 +35,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_overview_lists_every_non_empty_register_with_its_counts() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&sample_plugin(), &semio_plugin::TreeWindows::unhosted()).expect("render"))).expect("retire viewer tree");
+     assert!(json.contains("\"elements\""));
+@@ -42,4 +43,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn an_empty_program_renders_the_placeholder() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&empty_plugin(), &semio_plugin::TreeWindows::unhosted()).expect("render"))).expect("retire viewer tree");
+     assert!(json.contains("No entities in this program yet."));
+--- a/✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🏛️architect/🗿️artifacts/🏛️program/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -424,4 +424,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn graph_body_emits_node_graph_scene() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let program = sample_plugin();
+     let history = semio_plugin::HistoryView::empty();
+--- a/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/💠️lowpoly/🗿️artifacts/💠️lowpoly/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -481,4 +481,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn every_registered_failed_load_body_uses_the_requested_locale() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::{ArtifactView, ConfigView, HistoryView};
+     use semio_ui_locale::{Locale, Terminology};
+--- a/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🕸️canvas/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/💡️reasoning/🗿️artifacts/🔌️wires/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🕸️canvas/🧪️tests/🔬️unit/🦀️.rs
+@@ -13,4 +13,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn renders_canvas_scene_for_the_empty_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let node = render(&crate::wires_composed(&crate::empty_wires_snapshot(), &crate::empty_wires_content()), semio_plugin::Locale::En).expect("viewer canvas");
+     let semio_plugin::Component::Surface(props) = &node.component else { panic!("canvas surface") };
+@@ -23,4 +24,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn renders_canvas_scene_for_the_metabolism_example() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::standards::v1::subsets::any::io::text::snapshot::metabolism_wires_example_snapshot().expect("valid metabolism fixture mutations");
+     let (_, content) = crate::wires_bundled_contents().iter().find(|(id, _)| *id == document.content.child_id).expect("the demo names its bundled board");
+--- a/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️integration/🦀️.rs
++++ b/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️integration/🦀️.rs
+@@ -31,4 +31,5 @@
+ #[test]
+ fn viewer_installs_and_mounts_every_contributed_question_kind_without_answer_authority() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use crate::forms_config::FormsConfig;
+     use semio_framework_value::{DslValue, ToValue};
+--- a/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/▶️try/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/▶️try/🧪️tests/🔬️unit/🦀️.rs
+@@ -13,4 +13,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_node_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::standards::v1::subsets::any::io::text::snapshot::building_component_spec();
+     let node = render(&document, &[], &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+@@ -21,4 +22,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_falls_back_to_a_placeholder_for_an_empty_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::forms_snapshot_with_state(crate::FORMS_DOCUMENT_SCHEMA.into(), "forms".into(), "1".into(), None, &[]);
+     let node = render(&document, &[], &semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)).unwrap();
+--- a/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -480,4 +480,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn extension_question_falls_back_without_contribution() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for (locale, expected) in [(semio_ui_locale::Locale::En, "Extension unavailable"), (semio_ui_locale::Locale::De, "Erweiterung nicht verfügbar")] {
+         let view = semio_plugin::ViewModel { locale, ..semio_plugin::ViewModel::new(locale, semio_ui_locale::Terminology::Native) };
+--- a/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🧪️tests/🔬️unit/🦀️.rs
+@@ -46,4 +46,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn extension_question_falls_back_without_contribution() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let view = semio_plugin::ViewModel {
+         window_id: Some("fill-extension".into()),
+@@ -72,4 +73,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn long_text_answers_render_paged_scenes_for_exact_fill_windows() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture = semio_framework_pack_json::parse(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/📝️answer.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+     let recipe = fixture.get("answer").unwrap();
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🌲️forest-mesh-and-schema/🦀️.rs
+@@ -113,4 +113,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn the_pick_overlay_is_bounded_and_only_published_while_a_selection_is_accepted() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_s_artifact_cad_cad_interaction::{accepts_selection, start_session};
+     let scene = forest_working_scene();
+--- a/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📖️playbook/🧩️extensions/🌀️procedural/🧪️tests/🔬️unit/🦀️.rs
+@@ -81,4 +81,5 @@
+ #[test]
+ fn procedural_parameter_controls_match_the_json_oracle() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎚️controls.json")).expect("independent control vectors");
+     for row in fixture["cases"].as_array().expect("controls") {
+@@ -165,4 +166,5 @@
+ #[test]
+ fn glb_progress_controls_target_only_the_originating_preview_window() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️glb-preview/🔣️.json")).unwrap();
+     assert_eq!(<ModuleApp as ArtifactApp>::operation_progress_scope(), semio_framework::kernel::UiDirtyScope::Partial { window_bodies: vec![BODY_PREVIEW.into(), BODY_PROCEDURAL_PREVIEW.into()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false });
+@@ -321,4 +323,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn module_labels_resolve_native_english_by_default() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let labels = ModuleLabels::labels(Locale::En, Terminology::Native);
+     assert_eq!(labels.no_flow_inputs.as_str(), "No flow inputs.");
+@@ -331,4 +334,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn module_labels_resolve_german_locale() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let labels = ModuleLabels::labels(Locale::De, Terminology::Native);
+     assert_eq!(labels.no_flow_inputs.as_str(), "Keine Flow-Eingaben.");
+@@ -535,4 +539,5 @@
+ #[test]
+ fn authored_flow_controls_retain_exact_parent_routes_and_read_only_isolation() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌊️embedded-flow.json")).unwrap();
+     let baseline = json_to_dsl_value(&parse_json(&fixture["parameters"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+@@ -620,4 +625,5 @@
+ #[test]
+ fn authored_flow_config_authority_and_preview_limits_match_shared_vectors() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌊️embedded-flow.json")).unwrap();
+     let baseline = json_to_dsl_value(&parse_json(&fixture["parameters"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap());
+@@ -667,4 +673,5 @@
+ #[test]
+ fn embedded_preview_progress_is_indeterminate_and_localized() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌊️embedded-flow.json")).unwrap();
+     let payload = ModuleRenderPayload { controller_id: "s.forms.forms@1/*#editor".into(), interactive: false, ..default_payload() };
+@@ -716,4 +723,5 @@
+ #[test]
+ fn flow_note_controls_page_unicode_and_encode_exact_parent_answer_changes() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🌊️embedded-flow.json")).unwrap();
+     let long = &fixture["longInput"];
+--- a/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -10,4 +10,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_lists_one_row_per_top_level_step() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let scene = crate::examples::demo::scene();
+     let expected = scene.path.steps.len();
+@@ -22,4 +23,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn columns_resolve_from_the_shared_view_locale() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let scene = crate::examples::demo::scene();
+     let columns = |locale| {
+--- a/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📝️script/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📜️imperative/🗿️artifacts/📜️procedure/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📝️script/🧪️tests/🔬️unit/🦀️.rs
+@@ -10,4 +10,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_compiles_the_demo_program_into_read_only_text() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let scene = crate::examples::demo::scene();
+     let node = render(&scene, semio_plugin::Locale::En).expect("viewer script");
+--- a/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌐️graph/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🔱️trinity/🗿️artifacts/🔌️jack/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🌐️graph/🧪️tests/🔬️unit/🦀️.rs
+@@ -29,4 +29,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_scene_node_for_the_default_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::standards::v1::subsets::any::schema::snapshot::empty_trinity_graph_snapshot::<semio_os_store_test_support::FixtureComposition>();
+     let node = render(&document, crate::standards::v1::subsets::any::schema::content::jack_content_for_handle(&document.content).expect("retained content child").read(), semio_plugin::Locale::En).expect("node graph surface");
+--- a/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🕸️dag/🗿️artifacts/🕸️dag/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🧪️tests/🔬️unit/🦀️.rs
+@@ -177,4 +177,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn renders_id_name_and_kind_fields_for_a_single_selected_node() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::examples::demo::scene();
+     let node_id = document.nodes.first().map(|node| node.id.clone()).expect("node");
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🎬️scene/🧵️mounted/🧪️tests/🔬️unit/🦀️.rs
+@@ -161,4 +161,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn mounted_vector_geometry_drives_real_source_and_exact_complete_canvas(){
++ let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+  for row in rows(){let mut source=source(&row).await;let render=render(&source,700007,11);let read=source.snapshot_read().unwrap();assert!(prepare(render,read.get()));let(slot,job)=install(render,read);assert!(with_visual(Some(render),|plan,_,_|plan.is_none()));let mut worker=factory(job,&input(slot,identity(render),job),None).unwrap();assert!(drive(&mut worker));
+  with_visual_raster(Some(render),|plan,revision,fresh,raster,frame|{let plan=plan.unwrap();assert!(fresh);assert_eq!(u64::from(revision),job&COUNTER_MAX);assert!(plan.plan.nodes.iter().all(|n|!matches!(n.content,DocumentSceneContent::Boolean{..}|DocumentSceneContent::Trace{..})));let views=semio_s_artifact_draw_drawing_scene::view::nodes(&plan.plan,None).unwrap();for view in &views{if let Some(node)=plan.plan.nodes.iter().find(|node|node.id==view.id){if let DocumentSceneContent::Path{segments,..}=&node.content{assert_eq!(view.segments.as_ptr(),segments.as_ptr(),"canvas borrows the actual completed geometry");}}}let mut view=semio_plugin::ViewModel::new(semio_plugin::Locale::En,semio_plugin::Terminology::Native);view.window_id=Some("editor".into());view.tree_windows.push(semio_framework::TreeWindowRequest{body_key:semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::DRAWING_PLAY_BODY_COMPOSITE.into(),node_key:semio_ui_contract::window_resource::WINDOW_RESOURCE_SCENE_SUPPORT_KEY.into(),open:None,offset:0,rows:0});let has_raster=raster.is_some();if plan.plan.nodes.iter().any(|node|matches!(&node.content,DocumentSceneContent::Image{..})){assert!(semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render::<LaneSegment>(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],None,None,&view).is_err());}let tree=semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::render(Some(plan),revision,&serde_json::from_value(row["document"].clone()).unwrap(),&Default::default(),&Default::default(),"selectDirect",&[],&[],raster.map(|lane|(lane.lane,lane.digest,lane.segments)),frame.map(|frame|(frame.dimensions,frame.bounds)),&view).unwrap();let projection=semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(tree)).unwrap();let scene=semio_plugin::artifact_app_laws::decode_fixture_scene_with_lanes::<semio_plugin::Canvas2dScene>(&projection).unwrap();if has_raster{let sources:Value=serde_json::from_str(scene.raster_sources_json.as_deref().expect("mounted editor publishes raster sources")).unwrap();let expected:Vec<_>=plan.plan.assets.iter().enumerate().filter(|(index,asset)|!plan.plan.assets[..*index].iter().any(|prior|prior.id==asset.id)&&plan.plan.nodes.iter().any(|node|node.visible&&matches!(&node.content,DocumentSceneContent::Image{asset:reference,..} if reference==&asset.id))).map(|(_,asset)|asset).collect();assert_eq!(sources.as_array().unwrap().len(),expected.len());for(index,asset)in expected.iter().enumerate(){assert_eq!(sources[index][0],asset.id);assert!(sources[index][1].as_str().unwrap().starts_with("data:image/png;base64,"));}}});worker.finish();finish(render.app_instance_id,&mut source);
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️canvas/🧪️tests/🔬️unit/🦀️.rs
+@@ -16,4 +16,5 @@
+ #[test]
+ fn drawing_viewer_framing_uses_the_artifact_world_bounds() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot { artboard: Some(semio_s_artifact_draw_drawing_model::DrawingArtboard { width: 200.0,height: 300.0 }),..Default::default() };
+     let tree = semio_plugin::built_to_component_tree(render(Some(&DocumentScenePlan::default()),&document,semio_plugin::Locale::En).unwrap());
+@@ -48,4 +49,5 @@
+ #[test]
+ fn mounted_viewer_advertises_both_borrowed_lanes() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     struct Segment { length: usize, digest: u64 }
+     impl semio_plugin::ScenePageSegment for Segment {
+--- a/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️selection-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🖍️draw/🗿️artifacts/🖍️drawing/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️selection-laws/🦀️.rs
+@@ -86,4 +86,5 @@
+ #[test]
+ fn drawing_canvas_initial_framing_uses_world_bounds_and_respects_restored_navigation() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let layer = semio_s_artifact_draw_drawing_model::create_drawing_path_layer(semio_s_artifact_draw_drawing_model::identity::DrawingIdentity::admit((("Off origin")).to_string().into()).expect("nonempty authored identity"), "Off origin",vec![semio_s_artifact_draw_drawing_model::PathSegment::Move { to: [-20.0,-30.0] },semio_s_artifact_draw_drawing_model::PathSegment::Line { to: [80.0,70.0] }].into());
+     let mut document = semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot { layers: vec![layer].into(),artboard: None,..Default::default() };
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🎭️masks/🧪️tests/🎛️controls/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🎭️masks/🧪️tests/🎛️controls/🦀️.rs
+@@ -4,4 +4,5 @@
+ #[test]
+ fn mask_panel_keeps_disabled_masks_and_authors_semantic_controls() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️controls/🔣️.json")).unwrap();
+     let document: RasterDocument = semio_framework_pack_json::from_json_str(&fixture["document"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🗿️artifact/🧪️tests/🔬️unit/🦀️.rs
+@@ -106,4 +106,5 @@
+ #[test]
+ fn artifact_panel_carries_no_command_rows_in_either_language() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let flatten: serde_json::Value = serde_json::from_str(include_str!("../../../../🎮️commands/🥞️flatten-layers/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+     let creation: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/➕️layer-creation/🔣️.json")).unwrap();
+@@ -137,4 +138,5 @@
+ #[test]
+ fn protected_tree_rows_remain_selectable_and_disable_structural_actions() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
+     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎛️selection/🦀️.rs
+@@ -4,4 +4,5 @@
+ #[test]
+ fn inspector_stages_every_filter_with_its_authoritative_amount_bounds() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
+     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+@@ -50,4 +51,5 @@
+ #[test]
+ fn inspector_pixel_actions_match_the_neutral_semantic_contract() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
+     for kind in ["pixel", "group"] {
+@@ -85,4 +87,5 @@
+ #[test]
+ fn inspector_projects_selected_properties_and_foreground_in_both_languages() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
+     let mut document: RasterDocument = semio_framework_pack_json::from_json_str(r#"{"schema":"raster.document","id":"inspection","title":"Inspection","canvas":{"x":-256.0,"y":-256.0,"width":512,"height":512},"layers":[{"kind":"pixel","id":"paint.foreground","name":"123","mask":null,"width":32,"height":32,"imageKey":null},{"kind":"pixel","id":"paint.background","name":"Background","mask":null,"width":64,"height":64,"imageKey":null}]}"#, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+@@ -164,4 +167,5 @@
+ #[test]
+ fn inspector_adjustment_parameters_are_localized_bounded_live_controls() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let editing:serde_json::Value=serde_json::from_str(include_str!("../../../../🎛️controls/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/🎛️change-layer-adjustment-parameter/🧪️tests/🔣️.json")).unwrap();
+@@ -187,4 +191,5 @@
+ #[test]
+ fn inspector_offers_localized_merge_only_for_supported_sibling_selection() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../🎮️commands/🫳️merge-down/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["cases"][0]["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+@@ -207,4 +212,5 @@
+ #[test]
+ fn inspector_offers_every_other_group_as_a_keyboard_drop_target() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let group=|id:&str,children:serde_json::Value|serde_json::json!({"kind":"group","id":id,"name":id,"visible":true,"locked":false,"opacity":1,"blendMode":"normal","transform":{"x":0.0,"y":0.0,"a":1.0,"b":0.0,"c":0.0,"d":1.0},"mask":null,"children":children});
+     let layers=serde_json::json!([group("home",serde_json::json!([group("moved",serde_json::json!([group("inner",serde_json::json!([]))]))])),group("away",serde_json::json!([]))]);
+@@ -221,4 +227,5 @@
+ #[test]
+ fn inspector_protection_controls_follow_the_neutral_capabilities() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
+     let mut document=semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();document.layers=semio_framework_pack_json::from_json_str(&fixture["layers"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
+@@ -248,4 +255,5 @@
+ #[test]
+ fn inspector_layer_actions_are_localized_and_protection_aware() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
+     let protection:serde_json::Value=serde_json::from_str(include_str!("../../../../../../../../../../../../../../🧰️framework/🔨️modules/🗺️surface/🎨️paint/🧪️tests/🧫️fixtures/🔒️protection/🔣️.json")).unwrap();
+@@ -279,4 +287,5 @@
+ #[test]
+ fn inspector_layer_transform_controls_use_localized_commit_bindings(){
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture:serde_json::Value=serde_json::from_str(include_str!("../../../../../🧬️schema/🧬️mutations/📐️change-layer-transform/🧪️tests/🔣️.json")).unwrap();
+     for kind in ["pixel","group"] {
+@@ -300,4 +309,5 @@
+ #[test]
+ fn inspector_exposes_semantic_selection_actions() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/operations.json")).unwrap();
+     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+@@ -329,4 +339,5 @@
+ #[test]
+ fn inspector_offers_document_sections_only_without_a_selection() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let mut document = semio_s_artifact_raster_raster_model::io::text::snapshot::snapshot_wire_codec::empty_raster_snapshot();
+     document.layers.push(semio_s_artifact_raster_raster_model::create_layer_of_kind("pixel"));
+@@ -353,4 +364,5 @@
+ #[test]
+ fn inspector_renders_a_masked_pixel_layer_within_the_list_and_document_capacities() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎚️config/🧪️tests/🧫️fixtures/filter-options.json")).unwrap();
+     let selection: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎛️selection/🔣️.json")).unwrap();
+--- a/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎨️colors/🦀️.rs
++++ b/✏️s/🔌️plugins/🖨️raster/🗿️artifacts/🖨️raster/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🎨️colors/🦀️.rs
+@@ -4,4 +4,5 @@
+ #[test]
+ fn colour_rows_offer_both_colours_their_commands_and_the_swatches() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🎨️colors/🔣️.json")).unwrap();
+     let defaults: Vec<&str> = fixture["swatches"].as_array().unwrap().iter().map(|color| color.as_str().unwrap()).collect();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -251,4 +251,5 @@
+ #[test]
+ fn archive_primary_window_materializes_only_the_requested_slice() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::{TreeWindowRequest, ViewModel};
+     let snapshot = ZipSnapshot { entries: (0..300).map(|index| crate::schema::snapshot::ZipEntry { name: format!("file-{index}.txt"), data: vec![], ..Default::default() }).collect(), ..Default::default() };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,4 +14,5 @@
+ #[test]
+ fn archive_window_renders_explicit_localized_drafts() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+         let document = ZipSnapshot { comment: "Archive comment text".into(), ..Default::default() };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🌐️iso21320/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🎒️zip/🏅️standards/🔖️2.0/🪆️subsets/🌐️iso21320/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -14,4 +14,5 @@
+ #[test]
+ fn archive_window_renders_explicit_localized_drafts() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     for locale in [semio_ui_locale::Locale::En, semio_ui_locale::Locale::De] {
+         let document = ZipSnapshot { comment: "Archive comment text".into(), ..Default::default() };
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -34,4 +34,5 @@
+ #[test]
+ fn editor_render_exposes_natural_xml_as_an_explicit_whole_document_draft() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = XmlSnapshot {
+         schema: "stdio.xml".into(),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧾️json/🏅️standards/🔖️rfc8259/🪆️subsets/🧱️base/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -28,4 +28,5 @@
+ #[test]
+ fn editor_render_exposes_natural_json_as_an_explicit_whole_document_draft() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = JsonSnapshot { schema: "stdio.json".into(), value: JsonValue::Object { members: vec![JsonMember { key: "greeting".into(), value: JsonValue::String { value: "Grüße\n%20".into() } }] } };
+     let node = render_editor(
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📊️csv/🏅️standards/🔖️rfc4180/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -17,4 +17,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_splits_header_from_windowed_data_rows_and_binds_structure() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = CsvSnapshot {
+         schema: "stdio.csv".into(),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📑️tsv/🏅️standards/🔖️iana/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🪟️main/🧪️tests/🔬️unit/🦀️.rs
+@@ -18,4 +18,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_keeps_every_record_as_windowed_editable_data() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = TsvSnapshot { schema: "stdio.tsv".into(), records: vec![vec!["name".into(), "role".into()], vec!["ada".into(), "engineer".into()]], trailing_newline: false, line_ending: Default::default() };
+     let node = render_revisioned(&document, "store-revision", semio_plugin::UiPublicationRevision(23), semio_ui_locale::Locale::De, &semio_plugin::TreeWindows::unhosted()).expect("render");
+@@ -30,4 +31,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_keeps_a_single_record_editable_instead_of_hiding_it_as_a_header() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = TsvSnapshot { schema: "stdio.tsv".into(), records: vec![vec!["only-row".into()]], trailing_newline: false, line_ending: Default::default() };
+     let node = render_revisioned(&document, "store-revision", semio_plugin::UiPublicationRevision(23), semio_ui_locale::Locale::En, &semio_plugin::TreeWindows::unhosted()).expect("render");
+--- a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️composite/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🖼️composite/🧪️tests/🔬️unit/🦀️.rs
+@@ -24,4 +24,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_read_only_ink_canvas_scene_for_the_empty_document() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::standards::v1::subsets::any::io::text::snapshot::empty_note_snapshot();
+     let node = render(&document, semio_plugin::Locale::En).expect("viewer canvas");
+--- a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️semantic-contract/🦀️.rs
++++ b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🔬️semantic-contract/🦀️.rs
+@@ -34,4 +34,5 @@
+ #[test]
+ fn note_semantic_panels_match_the_json_oracle() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️summary.json")).expect("neutral UI vectors");
+     let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::empty_note_snapshot();
+@@ -66,4 +67,5 @@
+ #[test]
+ fn note_ink_canvas_payload_matches_the_json_oracle() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🧪️tests/🧫️fixtures/🔣️summary.json")).expect("neutral canvas vectors");
+     let snapshot = crate::standards::v1::subsets::any::io::text::snapshot::empty_note_snapshot();
+--- a/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️composite/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🖼️composite/🧪️tests/🔬️unit/🦀️.rs
+@@ -58,4 +58,5 @@
+ #[test]
+ fn routes_canvas_interactions_only_in_the_editable_window() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let expected: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("canvas scene fixture");
+     let document = crate::standards::v1::subsets::any::io::text::snapshot::empty_note_snapshot();
+--- a/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️dispatch-and-operation-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🧩️puzzle/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️dispatch-and-operation-laws/🦀️.rs
+@@ -49,4 +49,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn reserved_refresh_section_payloads_admit_into_the_retained_section_carrier() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::PluginApp;
+     let mut app = app().await;
+--- a/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️board/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/📋️board/🧪️tests/🔬️unit/🦀️.rs
+@@ -11,4 +11,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_lists_real_handle_kind_and_handle_geometry() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_s_artifact_block_2d_model::{Block2dHandleKind, Block2dHandleTemplate};
+     let mut document = semio_s_artifact_block_2d_io::text::snapshot::empty_block2d_snapshot();
+--- a/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️unit/🦀️.rs
+@@ -15,4 +15,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn an_unknown_body_key_falls_back_to_a_text_node() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let snapshot = SSpaceSnapshot::default();
+     let history = semio_plugin::HistoryView::empty();
+--- a/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🪐️space/🗿️artifacts/🪐️space/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+@@ -213,4 +213,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn an_unknown_body_key_renders_a_diagnostic_instead_of_panicking() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     use semio_plugin::{ArtifactView, ConfigView, HistoryView};
+     let snapshot = SSpaceSnapshot::default();
+--- a/✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎭️modes/👁️view/🪟️windows/🏊️pool/🧪️tests/🔬️unit/🦀️.rs
+@@ -42,4 +42,5 @@
+ #[semio_framework_async_macros::async_test]
+ async fn render_produces_a_table_ui_node() {
++    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+     let document = crate::standards::v1::subsets::any::io::text::snapshot::default_document();
+     let json = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(&document, &[], semio_plugin::Locale::En).expect("bounded table"))).expect("bounded retained fixture projection");

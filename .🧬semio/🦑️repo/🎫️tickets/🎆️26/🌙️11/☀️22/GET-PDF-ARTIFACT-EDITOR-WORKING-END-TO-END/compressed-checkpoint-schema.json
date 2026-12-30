@@ -1,0 +1,156 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "progress",
+    "checkpoints"
+  ],
+  "properties": {
+    "progress": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atMs",
+          "text"
+        ],
+        "properties": {
+          "atMs": {
+            "type": "number",
+            "minimum": 0
+          },
+          "text": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "maxLength": 500
+            }
+          }
+        }
+      }
+    },
+    "checkpoints": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "open-requested"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "open-notice"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": {
+                "$data": "2/0/atMs"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "attachment-visible"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": {
+                "$data": "2/1/atMs"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "download-event"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": {
+                "$data": "2/2/atMs"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "download-saved"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": {
+                "$data": "2/3/atMs"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "name",
+            "atMs"
+          ],
+          "properties": {
+            "name": {
+              "const": "save-verified"
+            },
+            "atMs": {
+              "type": "number",
+              "minimum": {
+                "$data": "2/4/atMs"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

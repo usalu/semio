@@ -116,7 +116,8 @@
           "strengthN": null,
           "stiffnessNPerM": null,
           "yieldDisplacementM": 1.01,
-          "capacityM": null
+          "capacityM": null,
+          "offsetDisplacementM": null
         }
       }
     ]

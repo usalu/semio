@@ -1,7 +1,10 @@
 /** 🧺️ `Din16798Mutation` wire twin: the mutation aggregate, branch for branch as `./🔣️.json` spells it, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
  * by `📇️registry/🧬️contract/🏭️generator/🟦️.ts`; readers judge structure, the schema's bounds stay Ajv's.
  * @see ./🔣️.json */
-import { normWireExternal, normWireObject, normWireRequired, normWireNullable, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { normWireExternal, type NormWireReader } from "@semio-tech/norm-js/registry/contract";
+import { type ChangeEnvelopePressureTest, parseChangeEnvelopePressureTest } from "./📐️change-envelope-pressure-test/🧬️schema/🟦️.ts";
+import { type ChangeSiteWind, parseChangeSiteWind } from "./💨️change-site-wind/🧬️schema/🟦️.ts";
+import { type ChangeSteadyPressure, parseChangeSteadyPressure } from "./🌀️change-steady-pressure/🧬️schema/🟦️.ts";
 import { type ChangeVentFanRunHours, parseChangeVentFanRunHours } from "./⏱️change-vent-fan-run-hours/🧬️schema/🟦️.ts";
 import { type ChangeZoneTOpSummer, parseChangeZoneTOpSummer } from "./☀️change-zone-t-op-summer/🧬️schema/🟦️.ts";
 import { type ChangeVentHeatRecovery, parseChangeVentHeatRecovery } from "./♻️change-vent-heat-recovery/🧬️schema/🟦️.ts";
@@ -59,22 +62,21 @@ import { type ChangeVentInspectionEvidence, parseChangeVentInspectionEvidence } 
 import { type ClearVentInspectionEvidence, parseClearVentInspectionEvidence } from "./🧽️clear-vent-inspection-evidence/🧬️schema/🟦️.ts";
 import { type ChangeZoneUnoccupiedVentilation, parseChangeZoneUnoccupiedVentilation } from "./🌛️change-zone-unoccupied-ventilation/🧬️schema/🟦️.ts";
 import { type ClearZoneUnoccupiedVentilation, parseClearZoneUnoccupiedVentilation } from "./🌜️clear-zone-unoccupied-ventilation/🧬️schema/🟦️.ts";
-import { type ChangeZoneComfortCategory, parseChangeZoneComfortCategory } from "./🛋️change-zone-comfort-category/🧬️schema/🟦️.ts";
-import { type ChangeZoneId, parseChangeZoneId } from "./🆔️change-zone-id/🧬️schema/🟦️.ts";
-import { type InsertVentSystem, parseInsertVentSystem } from "./🆕️insert-vent-system/🧬️schema/🟦️.ts";
-
 import { type ChangeZoneVentilationEffectiveness, parseChangeZoneVentilationEffectiveness } from "./🌡️change-zone-ventilation-effectiveness/🧬️schema/🟦️.ts";
 import { type ClearZoneVentilationEffectiveness, parseClearZoneVentilationEffectiveness } from "./🌡️clear-zone-ventilation-effectiveness/🧬️schema/🟦️.ts";
 import { type ChangeZoneVentilationEffectivenessReference, parseChangeZoneVentilationEffectivenessReference } from "./📎️change-zone-ventilation-effectiveness-reference/🧬️schema/🟦️.ts";
 import { type ClearZoneVentilationEffectivenessReference, parseClearZoneVentilationEffectivenessReference } from "./📎️clear-zone-ventilation-effectiveness-reference/🧬️schema/🟦️.ts";
+import { type ChangeZoneLocalAirTemperatureC, parseChangeZoneLocalAirTemperatureC } from "./🌡️change-zone-local-air-temperature-c/🧬️schema/🟦️.ts";
+import { type ClearZoneLocalAirTemperatureC, parseClearZoneLocalAirTemperatureC } from "./🌡️clear-zone-local-air-temperature-c/🧬️schema/🟦️.ts";
+import { type ChangeZoneMechanicalCooling, parseChangeZoneMechanicalCooling } from "./🆒️change-zone-mechanical-cooling/🧬️schema/🟦️.ts";
+import { type ChangeZoneComfortCategory, parseChangeZoneComfortCategory } from "./🛋️change-zone-comfort-category/🧬️schema/🟦️.ts";
+import { type ChangeZoneId, parseChangeZoneId } from "./🆔️change-zone-id/🧬️schema/🟦️.ts";
+import { type InsertVentSystem, parseInsertVentSystem } from "./🆕️insert-vent-system/🧬️schema/🟦️.ts";
 
-import { type ChangeEnvelopePressureTest, parseChangeEnvelopePressureTest } from "./📐️change-envelope-pressure-test/🧬️schema/🟦️.ts";
-import { type ChangeSiteWind, parseChangeSiteWind } from "./💨️change-site-wind/🧬️schema/🟦️.ts";
-import { type ChangeSteadyPressure, parseChangeSteadyPressure } from "./🌀️change-steady-pressure/🧬️schema/🟦️.ts";
 export type Din16798Mutation =
-  | {ChangeSteadyPressure: ChangeSteadyPressure}
-  | {ChangeEnvelopePressureTest: ChangeEnvelopePressureTest}
-  | {ChangeSiteWind: ChangeSiteWind}
+  | { ChangeEnvelopePressureTest: ChangeEnvelopePressureTest }
+  | { ChangeSiteWind: ChangeSiteWind }
+  | { ChangeSteadyPressure: ChangeSteadyPressure }
   | { ChangeAnnex: ChangeAnnex }
   | { ChangeThetaRm: ChangeThetaRm }
   | { ChangeOutdoorCo2: ChangeOutdoorCo2 }
@@ -138,12 +140,15 @@ export type Din16798Mutation =
   | { ChangeZoneVentilationEffectiveness: ChangeZoneVentilationEffectiveness }
   | { ClearZoneVentilationEffectiveness: ClearZoneVentilationEffectiveness }
   | { ChangeZoneVentilationEffectivenessReference: ChangeZoneVentilationEffectivenessReference }
-  | { ClearZoneVentilationEffectivenessReference: ClearZoneVentilationEffectivenessReference };
+  | { ClearZoneVentilationEffectivenessReference: ClearZoneVentilationEffectivenessReference }
+  | { ChangeZoneLocalAirTemperatureC: ChangeZoneLocalAirTemperatureC }
+  | { ClearZoneLocalAirTemperatureC: ClearZoneLocalAirTemperatureC }
+  | { ChangeZoneMechanicalCooling: ChangeZoneMechanicalCooling };
 
 export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireExternal<Din16798Mutation>({
-  ChangeSteadyPressure:parseChangeSteadyPressure,
-  ChangeEnvelopePressureTest:parseChangeEnvelopePressureTest,
-  ChangeSiteWind:parseChangeSiteWind,
+  ChangeEnvelopePressureTest: parseChangeEnvelopePressureTest,
+  ChangeSiteWind: parseChangeSiteWind,
+  ChangeSteadyPressure: parseChangeSteadyPressure,
   ChangeAnnex: parseChangeAnnex,
   ChangeThetaRm: parseChangeThetaRm,
   ChangeOutdoorCo2: parseChangeOutdoorCo2,
@@ -208,4 +213,7 @@ export const parseDin16798Mutation: NormWireReader<Din16798Mutation> = normWireE
   ClearZoneVentilationEffectiveness: parseClearZoneVentilationEffectiveness,
   ChangeZoneVentilationEffectivenessReference: parseChangeZoneVentilationEffectivenessReference,
   ClearZoneVentilationEffectivenessReference: parseClearZoneVentilationEffectivenessReference,
+  ChangeZoneLocalAirTemperatureC: parseChangeZoneLocalAirTemperatureC,
+  ClearZoneLocalAirTemperatureC: parseClearZoneLocalAirTemperatureC,
+  ChangeZoneMechanicalCooling: parseChangeZoneMechanicalCooling,
 });

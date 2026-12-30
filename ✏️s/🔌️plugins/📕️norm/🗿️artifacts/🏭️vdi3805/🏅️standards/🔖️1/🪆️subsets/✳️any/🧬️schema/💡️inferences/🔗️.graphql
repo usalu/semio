@@ -6,6 +6,6 @@ type Vdi3805Inference {
 
 type Vdi3805Outline {
   sectionOutline: [String!]!
-  fieldCount: Int!
-  entryCount: Int!
+  fieldCount: Long!
+  entryCount: Long!
 }

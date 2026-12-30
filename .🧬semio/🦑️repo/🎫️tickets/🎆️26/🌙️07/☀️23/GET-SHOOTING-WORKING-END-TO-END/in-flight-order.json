@@ -1,0 +1,13 @@
+{
+  "document": "d",
+  "client": "00000000-0000-4000-8000-000000000001",
+  "mutation": "m",
+  "causalEnvelopeBatchHex": "01016d01640161000000017301aa016902bbcc03040500",
+  "cases": [
+    { "name": "acknowledged first", "acknowledgements": [{ "order": 2 }], "inFlight": false },
+    { "name": "stored after loss", "acknowledgements": [{ "order": 4 }], "inFlight": true },
+    { "name": "different client", "acknowledgements": [{ "order": 2, "client": "00000000-0000-4000-8000-000000000002" }], "inFlight": true },
+    { "name": "different document", "acknowledgements": [{ "order": 2, "document": "other" }], "inFlight": true },
+    { "name": "different edit", "acknowledgements": [{ "order": 2, "mutation": "other" }], "inFlight": true }
+  ]
+}

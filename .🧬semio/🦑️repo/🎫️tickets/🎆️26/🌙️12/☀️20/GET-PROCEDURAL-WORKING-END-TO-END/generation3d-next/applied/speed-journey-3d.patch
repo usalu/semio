@@ -1,0 +1,247 @@
+diff --git a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json
+@@ -271,6 +271,24 @@
+       "touches": [
+         "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/📚️examples",
+         "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/🎬️workflows"
++      ]
++    },
++    {
++      "id": "speed-open",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/⏱️stages.ts"
++      ]
++    },
++    {
++      "id": "speed-step",
++      "file": "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-step/🟦️.ts",
++      "touches": [
++        "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval",
++        "✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep",
++        "✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/⏱️stages.ts"
+       ]
+     }
+   ]
+diff --git a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json
+--- a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧮️matrix/🔣️.json
+@@ -1732,6 +1732,121 @@
+           "id": "example-sphere-cut-with-torus"
+         }
+       ]
++    },
++    {
++      "id": "speed-open",
++      "description": {
++        "en": "Opening the Mesh Workbench prints the time each stage of the first evaluation takes",
++        "de": "Das Öffnen der Netzwerkstatt gibt die Dauer jeder Stufe der ersten Auswertung aus"
++      },
++      "budgetMs": 12000,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "speed-arm"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "g3d-examples:examples[mesh-workbench].label"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "speed-wait"
++        },
++        {
++          "do": "verify",
++          "id": "speed-report"
++        }
++      ]
++    },
++    {
++      "id": "speed-step",
++      "description": {
++        "en": "One inset step of the Mesh Workbench prints the time each stage of the re-evaluation takes",
++        "de": "Ein Einzugsschritt in der Netzwerkstatt gibt die Dauer jeder Stufe der Neuauswertung aus"
++      },
++      "budgetMs": 4600,
++      "steps": [
++        {
++          "do": "click",
++          "target": {
++            "role": "combobox",
++            "id": "playground.navbar.fixture"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "option",
++            "name": "g3d-examples:examples[mesh-workbench].label"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "speed-wait"
++        },
++        {
++          "do": "verify",
++          "id": "speed-wait"
++        },
++        {
++          "do": "verify",
++          "id": "speed-wait"
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.artifact",
++            "name": "ui:ui.panel.artifact"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "treeitem",
++            "rowKey": "n:amount"
++          }
++        },
++        {
++          "do": "click",
++          "target": {
++            "role": "button",
++            "id": "framework.panel.inspection",
++            "name": "ui:ui.panel.inspection"
++          }
++        },
++        {
++          "do": "verify",
++          "id": "speed-arm"
++        },
++        {
++          "do": "press",
++          "target": {
++            "role": "slider",
++            "name": "g3d-terms:value_field"
++          },
++          "key": "ArrowRight"
++        },
++        {
++          "do": "verify",
++          "id": "speed-wait"
++        },
++        {
++          "do": "verify",
++          "id": "speed-report"
++        }
++      ]
+     }
+   ]
+ }
+diff --git a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/⏱️stages.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/⏱️stages.ts
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/⏱️stages.ts
+@@ -0,0 +1,69 @@
++import type { MatrixPageV1, MatrixVerifierV1 } from "../../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧮️matrix/🟦️.ts";
++
++type Span = Readonly<{ stage: string; start: number; duration: number; detail: Readonly<Record<string, string | number | boolean | null>> }>;
++type Read = Readonly<{ now: number; mark: number; spans: readonly Span[] }>;
++
++const QUIET_MS = 2000;
++const PATIENCE_MS = 3800;
++const POLL_MS = 100;
++const ARM = `(()=>{const held=window.__semioSpeedV1??={spans:[],observer:null,mark:0};if(held.observer===null){held.observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())if(entry.name.startsWith("semio.hop."))held.spans.push({stage:entry.name.slice(10),start:entry.startTime,duration:entry.duration,detail:entry.detail??{}});});held.observer.observe({type:"measure"});}held.spans.length=0;held.mark=performance.now();return true;})()`;
++const READ = `(()=>{const held=window.__semioSpeedV1;return{now:performance.now(),mark:held.mark,spans:held.spans.filter(span=>span.start>=held.mark)};})()`;
++
++const end = (span: Span): number => span.start + span.duration;
++const requests = (span: Span): boolean => String(span.detail.eventKinds ?? "").includes("request");
++const working = (span: Span): boolean => ["invoke", "arm", "mesh.decode", "refresh.apply"].includes(span.stage) || (span.stage === "worker.guest" && (Number(span.detail.drivePolls ?? 0) > 0 || requests(span)));
++const lastWork = (read: Read): number => read.spans.filter(working).reduce((latest, span) => Math.max(latest, end(span)), read.mark);
++const settled = (read: Read): boolean => read.spans.some(span => span.stage === "mesh.decode") && read.now - lastWork(read) >= QUIET_MS;
++
++async function waitSettled(page: MatrixPageV1, signal: AbortSignal): Promise<Read> {
++  const until = performance.now() + PATIENCE_MS;
++  for (;;) {
++    const read = await page.probe<Read>(READ);
++    if (settled(read) || performance.now() >= until) return read;
++    signal.throwIfAborted();
++    await new Promise<void>(resolve => setTimeout(resolve, POLL_MS));
++  }
++}
++
++function covered(spans: readonly Span[]): number {
++  let total = 0, reached = 0;
++  for (const span of [...spans].sort((left, right) => left.start - right.start)) {
++    total += Math.max(0, end(span) - Math.max(reached, span.start));
++    reached = Math.max(reached, end(span));
++  }
++  return total;
++}
++
++function table(read: Read): string {
++  const extensions = new Set(read.spans.filter(span => span.stage === "worker.guest" && requests(span)).map(span => span.detail.actorId));
++  const rows = new Map<string, { count: number; totalMs: number; maxMs: number; turns: number; bytes: number }>();
++  for (const span of read.spans) {
++    const actor = span.stage.startsWith("worker.") ? (extensions.has(span.detail.actorId) ? "/extension" : "/app") : "";
++    const key = span.stage + actor + (span.stage === "invoke" || span.stage === "arm" ? "/" + String(span.detail.actionId ?? span.detail.action) : "");
++    const row = rows.get(key) ?? { count: 0, totalMs: 0, maxMs: 0, turns: 0, bytes: 0 };
++    row.count += 1;
++    row.totalMs += span.duration;
++    row.maxMs = Math.max(row.maxMs, span.duration);
++    if (span.stage === "worker.guest") row.turns += 1 + Number(span.detail.drivePolls ?? 0);
++    if (span.stage === "worker.guest") row.bytes += Number(span.detail.commandPageBytes ?? 0);
++    rows.set(key, row);
++  }
++  const lastMesh = read.spans.filter(span => span.stage === "mesh.decode").reduce((latest, span) => Math.max(latest, end(span)), read.mark);
++  const wall = lastWork(read) - read.mark;
++  const invocations = read.spans.filter(span => span.stage === "worker.guest" && requests(span)).length;
++  return [
++    `settled / eingeschwungen: ${settled(read)}`,
++    `last mesh / letztes Netz: ${Math.round(lastMesh - read.mark)} ms`,
++    `wall / Gesamtdauer: ${Math.round(wall)} ms`,
++    `outside every span / außerhalb aller Spannen: ${Math.round(Math.max(0, wall - covered(read.spans)))} ms`,
++    `extension requests / Erweiterungsanfragen: ${invocations}`,
++    "stage\tcount\ttotalMs\tmaxMs\tturns\tmsPerTurn\tcommandPageBytes",
++    ...[...rows].sort((left, right) => right[1].totalMs - left[1].totalMs).map(([stage, row]) => [stage, row.count, row.totalMs.toFixed(1), row.maxMs.toFixed(1), row.turns, row.turns === 0 ? "" : (row.totalMs / row.turns).toFixed(3), row.bytes].join("\t")),
++  ].join("\n");
++}
++
++export const speedVerifiersV1: Readonly<Record<string, MatrixVerifierV1>> = {
++  "speed-arm": async page => { await page.probe(ARM); },
++  "speed-wait": async (page, signal) => { await waitSettled(page, signal); },
++  "speed-report": async (page, signal) => { process.stderr.write(table(await waitSettled(page, signal)) + "\n"); },
++};
+diff --git a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-open/🟦️.ts
+@@ -0,0 +1,5 @@
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { speedVerifiersV1 } from "./⏱️stages.ts";
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "speed-open", test, { verify: speedVerifiersV1 });
+diff --git a/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-step/🟦️.ts b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-step/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🧪️tests/⏱️speed-step/🟦️.ts
+@@ -0,0 +1,5 @@
++import { test } from "../../../../../../../../🧰️framework/🔨️modules/⚙️runtime/🧪️test/🟦️.ts";
++import { osDevJourneyTestsV1 } from "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🧪️testing/🧭️journeys/🟦️.ts";
++import { speedVerifiersV1 } from "../⏱️speed-open/⏱️stages.ts";
++
++await osDevJourneyTestsV1("✏️s/🧑‍💻dev/🎭️variants/🌀️procedural/🧭️journeys/🧊️generation3d/🔣️.json", "speed-step", test, { verify: speedVerifiersV1 });

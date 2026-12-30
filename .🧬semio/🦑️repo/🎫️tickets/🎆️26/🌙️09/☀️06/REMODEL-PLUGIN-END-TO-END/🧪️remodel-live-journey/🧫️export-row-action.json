@@ -1,0 +1,4 @@
+[
+  { "locale": "en-US", "action": "Export: GLB · m, Y up", "nonaction": "Export settings", "wrongLocale": "Exportieren: GLB · m, Y oben" },
+  { "locale": "de-DE", "action": "Exportieren: GLB · m, Y oben", "nonaction": "Exportoptionen", "wrongLocale": "Export: GLB · m, Y up" }
+]

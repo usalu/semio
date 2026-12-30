@@ -1,0 +1,88 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
+index bebf9f3..30adbdc 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
+@@ -43,7 +43,7 @@ export type LeaseOptions = ResourceAccess & {
+   readonly onWait?: (progress: LeaseWait) => void | Promise<void>;
+   readonly control?: ResourceLeaseControl;
+   readonly maximumDatabaseBytes?: number;
+-  /** ⌛️ How long a request that must not wait for its resource (timeout 0) still waits for the directory admission gate, which is held only for microseconds. Only callers that wait for the gate as part of the queue protocol pass it; a real try-lock passes nothing and stays a single attempt. */
++  /** ⌛️ How long a request that must not wait for its resource (timeout 0) still waits for the directory admission gate, which openers and sweeps hold only for a moment; the requested resource itself is tried once. Omitted, an acquisition waits the gate policy `admissionPatienceMilliseconds` and a retirement sweep does not wait; 0 refuses a busy gate at once. */
+   readonly admissionPatienceMs?: number;
+ };
+ /** 📂️ Admits the actual database, every SQLite sidecar and optional queue ticket before any mkdir. */
+@@ -386,7 +386,7 @@ function releaseAdmission(gate:ResourceLease|undefined):void{admissionFinalizer.
+ /** 🚪️ Identifies the exact bounded admission request without granting or renewing custody. */
+ export interface ResourceLeaseAdmissionTimeoutV1{readonly version:1;readonly operation:"open"|"queue-publish"|"queue-sweep"|"claims-read"|"resource-retirement"|"claims-retirement";readonly directory:string;readonly resource:string;readonly requestedMode:ResourceAccess["mode"];readonly mode:ResourceAccess["mode"];readonly elapsedMs:number;readonly admissionElapsedMs:number;readonly timeoutMs:number|null;readonly remainingMsAtEntry:number|null;}
+ async function directoryAdmission(options:LeaseOptions,mode:ResourceAccess["mode"],started:number,cleanup?:CleanupLeaseScope,operation:ResourceLeaseAdmissionTimeoutV1["operation"]="open"):Promise<ResourceLease>{
+- const entered=Date.now(),patience=!cleanup&&options.timeoutMs===0?options.admissionPatienceMs??0:0,patient=!cleanup&&operation==="queue-publish"&&(options.timeoutMs??0)>0,slice=leaseOrderPolicyV1().gate.admissionPatienceMilliseconds;admissionFinalizer.retry();try{for(;;)try{return await acquireUngatedResourceLease({...options,...patience>0?{timeoutMs:patience}:patient?{timeoutMs:slice}:{},resource:admissionResource,mode,maximumDatabaseBytes:retirementSchema.properties.maximumDatabaseBytes.const},patient?Date.now():patience>0?entered:started,undefined,cleanup);}catch(error){if(!patient||!(error instanceof ResourceLeaseTimeoutErrorV1)||error.message!=="Resource lease timed out: "+admissionResource)throw error;options.signal.throwIfAborted();}}catch(error){if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource&&Object.isExtensible(error)&&!Object.hasOwn(error,"resourceLeaseAdmission")){const now=Math.max(entered,Date.now()),context:ResourceLeaseAdmissionTimeoutV1=Object.freeze({version:1,operation,directory:resolve(options.directory),resource:options.resource,requestedMode:options.mode,mode,elapsedMs:Math.max(0,now-started),admissionElapsedMs:now-entered,timeoutMs:options.timeoutMs??null,remainingMsAtEntry:options.timeoutMs===undefined?null:Math.max(0,options.timeoutMs-Math.max(0,entered-started))});Object.defineProperty(error,"resourceLeaseAdmission",{value:context,enumerable:true});}throw error;}
++ const entered=Date.now(),slice=leaseOrderPolicyV1().gate.admissionPatienceMilliseconds,patience=!cleanup&&options.timeoutMs===0?options.admissionPatienceMs??(operation==="open"?slice:0):0,patient=!cleanup&&operation==="queue-publish"&&(options.timeoutMs??0)>0;admissionFinalizer.retry();try{for(;;)try{return await acquireUngatedResourceLease({...options,...patience>0?{timeoutMs:patience}:patient?{timeoutMs:slice}:{},resource:admissionResource,mode,maximumDatabaseBytes:retirementSchema.properties.maximumDatabaseBytes.const},patient?Date.now():patience>0?entered:started,undefined,cleanup);}catch(error){if(!patient||!(error instanceof ResourceLeaseTimeoutErrorV1)||error.message!=="Resource lease timed out: "+admissionResource)throw error;options.signal.throwIfAborted();}}catch(error){if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource&&Object.isExtensible(error)&&!Object.hasOwn(error,"resourceLeaseAdmission")){const now=Math.max(entered,Date.now()),context:ResourceLeaseAdmissionTimeoutV1=Object.freeze({version:1,operation,directory:resolve(options.directory),resource:options.resource,requestedMode:options.mode,mode,elapsedMs:Math.max(0,now-started),admissionElapsedMs:now-entered,timeoutMs:options.timeoutMs??null,remainingMsAtEntry:options.timeoutMs===undefined?null:Math.max(0,options.timeoutMs-Math.max(0,entered-started))});Object.defineProperty(error,"resourceLeaseAdmission",{value:context,enumerable:true});}throw error;}
+ }
+ async function acquireUnderAdmission(options:LeaseOptions,gate:ResourceLease,started:number,cleanup?:CleanupLeaseScope):Promise<ResourceLease>{requireAdmission(gate,options.directory);return acquireUngatedResourceLease(options,started,database=>protectAdmission(gate,database),cleanup);}
+ function closeDatabase(database:LeaseDatabase,gate?:ResourceLease):void{try{database.close();}catch(error){if(gate)protectAdmission(gate,database);throw error;}}
+@@ -582,7 +582,7 @@ async function acquireWaitingOutsideGate(options:LeaseOptions,started:number):Pr
+  const policy=leaseOrderPolicyV1().gate,tracked=trackedAcquisition.getStore(),guard=tracked&&tracked.resource===options.resource&&tracked.directory===resolve(options.directory)?tracked.guard:undefined;
+  let nextProgress=0,poll=policy.pollInitialMilliseconds;
+  for(;;){
+-  try{return await acquireHoldingGate({...options,timeoutMs:0},Date.now());}
++  try{return await acquireHoldingGate({...options,timeoutMs:0,admissionPatienceMs:0},Date.now());}
+   catch(error){if(!(error instanceof Error)||error.message!=="Resource lease timed out: "+options.resource)throw error;}
+   const elapsedMs=Date.now()-started;
+   if(remaining(options,started)<=0)throw leaseTimeoutErrorV1(options,started);
+diff --git b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/⏳️open-patience/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/⏳️open-patience/🟦️.ts
+new file mode 100644
+index 0000000..510fc3f
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/⏳️open-patience/🟦️.ts
+@@ -0,0 +1,27 @@
++import {afterAll,expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join,resolve} from "node:path";
++import policy from "../../🧭️order/🔣️policy.json";
++import fixture from "../🧫️fixtures/⏳️open-patience.json";
++
++/** ⏳️ Contract: a try-lock (timeout 0) tries the requested resource once, but the directory admission gate, which openers and sweeps hold only for a moment, is waited for by default; `admissionPatienceMs` 0 refuses a busy gate at once. */
++const root=mkdtempSync(join(resolve(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"open-patience-")),file=join(root,"policy.json");
++writeFileSync(file,JSON.stringify({...policy,gate:{...policy.gate,admissionPatienceMilliseconds:fixture.gatePatienceMilliseconds}}));
++process.env.SEMIO_LEASE_ORDER_POLICY=file;process.env.SEMIO_LEASE_ORDER="off";
++afterAll(()=>rmSync(root,{recursive:true,force:true}));
++
++for(const row of fixture.cases)test(row.name,async()=>{
++ const {acquireResourceLease,resourceLeasePathV1,ResourceLeaseTimeoutErrorV1}=await import("../../🟦️.ts");
++ const options={directory:root,resource:"native-storage:identity",mode:"exclusive" as const,signal:new AbortController().signal,control:null,timeoutMs:0};
++ (await acquireResourceLease(options as never)).release();
++ const gate=new Database(resourceLeasePathV1(root,"resource-directory-admission:v1"),{readwrite:true,create:false});
++ let locked=false;const unlock=()=>{if(locked){gate.exec("ROLLBACK");locked=false;}};
++ try{
++  gate.exec("PRAGMA busy_timeout=0;BEGIN EXCLUSIVE");locked=true;
++  setTimeout(unlock,row.gateBusyMilliseconds);
++  const outcome=await acquireResourceLease({...options,...row.admissionPatienceMs===null?{}:{admissionPatienceMs:row.admissionPatienceMs}} as never).then(lease=>{lease.release();return "acquired";},error=>{if(!(error instanceof ResourceLeaseTimeoutErrorV1))throw error;return "refused";});
++  expect(outcome).toBe(row.outcome);
++ }finally{unlock();gate.close(true);}
++});
+diff --git b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/🧫️fixtures/⏳️open-patience.json b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/🧫️fixtures/⏳️open-patience.json
+new file mode 100644
+index 0000000..a4950ae
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🧪️tests/🧫️fixtures/⏳️open-patience.json
+@@ -0,0 +1,18 @@
++{
++ "version": 1,
++ "gatePatienceMilliseconds": 3000,
++ "cases": [
++  {
++   "name": "an acquisition that says nothing waits out a gate another opener holds for a moment",
++   "admissionPatienceMs": null,
++   "gateBusyMilliseconds": 300,
++   "outcome": "acquired"
++  },
++  {
++   "name": "0 refuses a busy gate at once",
++   "admissionPatienceMs": 0,
++   "gateBusyMilliseconds": 1500,
++   "outcome": "refused"
++  }
++ ]
++}

@@ -1,0 +1,7 @@
+# Keyboard-to-pointer gesture handoff
+
+A physical press on a canvas could start a new JsonLayersCanvasSession lane while a keyboard-started pencil stroke was still held. The new lane replaced the active gesture without a terminal up for the first stroke. The mounted cursor/renderer with the real session reproduced the missing up (red run 20261230T025232168Z-57254-90v782).
+
+WasmCanvas now notifies its canvas owner immediately before a physical press enters the session, including a deferred touch press. Canvas2dHost interrupts its own held keyboard cursor first; the existing session interruption keeps a travelled freehand stroke's last sample, then the new pointer starts in input order. The neutral fixture is schema validated and SQLite independently counts releases. Mounted real-session cases cover mouse, pen and touch, exact action order and both endpoints; a separate two-canvas case confirms another canvas's physical press leaves the held lane alone. Renderer pointer suites passed 18 tests (20261230T025346045Z-8750-g9tg7d), and mounted host/gesture-bar suites passed 10 (20261230T025401503Z-19610-6uwenx).
+
+The tests use synthetic pointer events and do not prove browser/device behavior, durable publication, or owner replacement. A separate pinch-begin case where an initial touch has not yet been delivered can still cancel a concurrently keyboard-held session; that case is not covered by this handoff. No browser, heavyweight build, distribution or store code was changed.

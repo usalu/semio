@@ -1,0 +1,18 @@
+/** ⏱️ What writing one package group costs, with its real files, on a scratch store: the shipped functions of live (or of a stage, second argument: its tree), the native calls counted and timed by the layer's own profile. Writes only below the given scratch folder. usage: bun package-stage-bench.ts <scratch folder> [checkout or stage mirror] [files] */
+import {createHash} from "node:crypto";
+import {lstatSync,mkdirSync,readFileSync,readdirSync,rmSync} from "node:fs";
+import {join} from "node:path";
+import {pathToFileURL} from "node:url";
+const live=process.env.HOME+"/Documents/semio",root=process.argv[3]&&process.argv[3]!=="-"?process.argv[3]:live,limit=Number(process.argv[4]??1000),scratch=process.argv[2]!;
+const D="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/",at=(path:string)=>pathToFileURL(join(root,path)).href;
+const {loadProductFunctionsV1}=await import(at("🧰️framework/🔨️modules/🏃️process/🧪️testing/🧩️extracted-function/🟦️.ts")),{withArtifactRelativeDirectoryV1,takeArtifactRelativeNativeProfileV1}=await import(at("🧰️framework/🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts")),{javascriptInstallSchemaV1:installSchema}=await import(at(D+"🧱️schemas/🟦️.ts"));
+const names=["javascriptDependencyStoreWorkV1","withJavascriptDependencyProducedDirectoryV1","withJavascriptDependencyInputParentsV1","javascriptDependencyAnchorKeptV1","stageJavascriptDependencyDescriptorGroupV1","verifyJavascriptDependencyDescriptorGroupV1"];
+const {stageJavascriptDependencyDescriptorGroupV1:stage}=await loadProductFunctionsV1(new URL(at(D+"🟦️.ts")),names,{installSchema,readNativeProtectedArtifactInputGroupV1:(value:unknown)=>value,withArtifactRelativeDirectoryV1,createHash,join});
+const store=join(live,".cache/b/d/m/j"),source=readdirSync(store).filter(name=>/^[a-f0-9]{20}$/u.test(name)&&(()=>{try{lstatSync(join(store,name,"node_modules"));return true;}catch{return false;}})())[0]!,files:{root:0;path:string;bytes:number;data:string;sha256:string}[]=[];
+const walk=(base:string)=>{for(const row of readdirSync(join(store,source,base),{withFileTypes:true})){const path=base?base+"/"+row.name:row.name;if(row.name==="node_modules"||row.name.startsWith("._"))continue;if(row.isDirectory())walk(path);else if(row.isFile()&&files.length<limit){const bytes=readFileSync(join(store,source,path));files.push({root:0,path,bytes:bytes.length,data:bytes.toString("base64"),sha256:createHash("sha256").update(bytes).digest("hex")});}}};walk("");
+rmSync(scratch,{recursive:true,force:true});mkdirSync(join(scratch,"j"),{recursive:true});
+const moments:number[]=[],control={publish:async()=>{moments.push(performance.now());},yieldContinuation:async()=>{}},group={version:1,purpose:"stage-immutable-artifact-input-group",batches:[{version:1,purpose:"stage-fresh-immutable-artifact-inputs",roots:["j/"+"a".repeat(20)],files}]};
+takeArtifactRelativeNativeProfileV1();const began=performance.now(),cpu=process.cpuUsage();let checks=0;
+const receipt=await stage(scratch,group,control,()=>{checks++;}),used=process.cpuUsage(cpu),seconds=(performance.now()-began)/1000,profile=takeArtifactRelativeNativeProfileV1();
+console.log(JSON.stringify({text:root===live?"live":root,files:receipt.files.size,seconds:+seconds.toFixed(1),processorSeconds:+((used.user+used.system)/1e6).toFixed(1),secondsPerFile:+(seconds/files.length).toFixed(3),checkpoints:checks,native:Object.fromEntries(Object.entries(profile as Record<string,readonly number[]>).map(([name,row])=>[name,row.map(value=>Math.round(value))]).sort((a,b)=>(b[1] as number[])[1]!-(a[1] as number[])[1]!).slice(0,12))}));
+rmSync(scratch,{recursive:true,force:true});

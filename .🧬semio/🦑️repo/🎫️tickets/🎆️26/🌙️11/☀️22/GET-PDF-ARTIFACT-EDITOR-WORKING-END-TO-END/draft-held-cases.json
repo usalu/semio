@@ -1,0 +1,53 @@
+{
+  "schema": "semio.draft-held-checkpoint/v1",
+  "cases": [
+    {
+      "id": "settled",
+      "base": "A",
+      "draft": "A",
+      "hold": false,
+      "published": "A",
+      "expect": "discard"
+    },
+    {
+      "id": "same-held",
+      "base": "A",
+      "draft": "A",
+      "hold": true,
+      "published": "A",
+      "expect": "conflict"
+    },
+    {
+      "id": "different-held",
+      "base": "A",
+      "draft": "A",
+      "hold": true,
+      "published": "B",
+      "expect": "conflict"
+    },
+    {
+      "id": "own-rebased",
+      "base": "B",
+      "draft": "A",
+      "hold": false,
+      "published": "B",
+      "expect": "restore"
+    },
+    {
+      "id": "foreign",
+      "base": "B",
+      "draft": "A",
+      "hold": false,
+      "published": "X",
+      "expect": "conflict"
+    },
+    {
+      "id": "already-published",
+      "base": "B",
+      "draft": "A",
+      "hold": false,
+      "published": "A",
+      "expect": "discard"
+    }
+  ]
+}

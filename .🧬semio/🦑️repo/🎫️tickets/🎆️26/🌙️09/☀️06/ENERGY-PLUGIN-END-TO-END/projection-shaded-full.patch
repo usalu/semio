@@ -1,0 +1,581 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs	
+@@ -28,10 +28,11 @@
+     GlazingStack,
+     DuplicateZoneName,
+     FenestrationPolygon,
++    UnsupportedFenestrationProjection,
+ }
+ 
+ impl ModelRule {
+-    pub const ALL: [Self; 23] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon];
++    pub const ALL: [Self; 24] = [Self::CapacityExceeded, Self::DuplicateZone, Self::NoZones, Self::DuplicateMaterial, Self::DuplicateConstruction, Self::DuplicateSurface, Self::ZoneVolume, Self::MaterialProperties, Self::ConstructionEmpty, Self::ConstructionUnknownLayer, Self::SurfaceInvalid, Self::InterzoneMissing, Self::FenestrationHost, Self::ZoneReference, Self::PvThermal, Self::GlazingProperties, Self::GasProperties, Self::FenestrationProperties, Self::FenestrationGlazing, Self::ScheduleReference, Self::GlazingStack, Self::DuplicateZoneName, Self::FenestrationPolygon, Self::UnsupportedFenestrationProjection];
+ 
+     pub fn code(self) -> u8 {
+         self as u8
+@@ -66,6 +67,7 @@
+             Self::GlazingStack => "glazingStack",
+             Self::DuplicateZoneName => "duplicateZoneName",
+             Self::FenestrationPolygon => "fenestrationPolygon",
++            Self::UnsupportedFenestrationProjection => "unsupportedFenestrationProjection",
+         }
+     }
+ }
+@@ -121,9 +123,14 @@
+ 
+ impl Fenestration {
+     pub fn has_valid_properties(&self) -> bool {
+-        positive(self.area_m2) && positive(self.height_m) && positive(self.u_value_w_m2k) && fraction(self.shgc)
++        positive(self.area_m2) && positive(self.height_m) && positive(self.u_value_w_m2k) && fraction(self.shgc) && [self.overhang_depth_m, self.overhang_offset_m, self.fin_depth_m, self.fin_offset_m].into_iter().all(|value| value.is_finite() && value >= 0.0)
+     }
+ 
++    /// 📐️ Scalar projection geometry requires at least four explicit aperture vertices.
++    pub fn supports_scalar_projection(&self) -> bool {
++        self.vertices_m.is_empty() || self.vertices_m.len() >= 4 || !(self.overhang_depth_m > 0.0 || self.fin_depth_m > 0.0)
++    }
++
+     /// 🔶️ An authored polygon must be a polygon in the plane of its host; no polygon is no constraint.
+     pub fn polygon_fits(&self, host: &Surface) -> bool {
+         self.vertices_m.is_empty() || (self.vertices_m.len() >= 3 && geometry::polygon_lies_on_plane(&self.vertices_m, &host.vertices_m, FENESTRATION_PLANE_TOLERANCE_M))
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧬️model-aggregate-and-fixtures/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧬️model-aggregate-and-fixtures/🦀️.rs	
+@@ -290,8 +290,11 @@
+ 
+         for fen in &self.fenestrations {
+             if !fen.has_valid_properties() {
+-                diag.push(Error::severe(format!("fenestration {} needs a positive area, height and U-value and an SHGC within 0..1", fen.name)));
++                diag.push(Error::severe(format!("fenestration {} needs valid area, height, U-value, SHGC and finite nonnegative shade dimensions", fen.name)));
+             }
++            if !fen.supports_scalar_projection() {
++                diag.push(Error::severe(format!("fenestration {} has unsupported scalar projections on a triangular aperture", fen.name)));
++            }
+             if self.surfaces.iter().find(|surface| surface.id == fen.surface_id).is_some_and(|host| !fen.polygon_fits(host)) {
+                 diag.push(Error::severe(format!("fenestration {} has a polygon that is not one in its host surface's plane", fen.name)));
+             }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🔍️pipeline/🦀️.rs	
+@@ -188,6 +188,8 @@
+                         work.refuse(model::ModelRule::FenestrationProperties, window.id.0);
+                     } else if self.model.surfaces.iter().find(|surface| surface.id == window.surface_id).is_some_and(|host| !window.polygon_fits(host)) {
+                         work.refuse(model::ModelRule::FenestrationPolygon, window.id.0);
++                    } else if !window.supports_scalar_projection() {
++                        work.refuse(model::ModelRule::UnsupportedFenestrationProjection, window.id.0);
+                     }
+                     work.cursor += 1;
+                 } else {
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧪️tests/🔬️unit/🦀️.rs	
+@@ -256,3 +256,27 @@
+         assert_eq!(<AirEconomizerDesign as DslField>::from_value(&encoded).unwrap(), value);
+     }
+ }
++
++#[test]
++fn scalar_shading_explicit_triangle_is_refused_without_rejecting_unshaded_or_derived_apertures() {
++    let mut model = valid_model();
++    let mut window = Fenestration {
++        id: EntityId(40), name: "triangle".into(), surface_id: EntityId(30),
++        u_value_w_m2k: 2.0, shgc: 0.4, vlt: 0.6, area_m2: 1.0, height_m: 1.0, sill_height_m: 0.8,
++        frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0,
++        overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0,
++        glazing_construction_id: None, vertices_m: vec![[4.0,0.0,0.2],[6.0,0.0,0.2],[6.0,0.0,1.0]],
++    };
++    assert!(window.supports_scalar_projection());
++    window.overhang_depth_m = 0.5;
++    assert!(!window.supports_scalar_projection());
++    model.fenestrations.push(window.clone());
++    assert!(model.validate().is_err());
++    window.overhang_depth_m = 0.0;
++    window.fin_depth_m = 0.5;
++    assert!(!window.supports_scalar_projection());
++    window.vertices_m.clear();
++    assert!(window.supports_scalar_projection());
++    assert_eq!(ModelRule::from_code(24), Some(ModelRule::UnsupportedFenestrationProjection));
++    assert_eq!(ModelRule::UnsupportedFenestrationProjection.id(), "unsupportedFenestrationProjection");
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧪️tests/🧫️fixtures/refusals.json	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🧪️tests/🧫️fixtures/refusals.json	
+@@ -292,6 +292,36 @@
+           "value": 999
+         }
+       ]
++    },
++    {
++      "rule": "unsupportedFenestrationProjection",
++      "entity": 50,
++      "patches": [
++        {
++          "pointer": "/fenestrations/0/vertices_m",
++          "value": [
++            [
++              1,
++              0,
++              1
++            ],
++            [
++              3,
++              0,
++              1
++            ],
++            [
++              1,
++              0,
++              2
++            ]
++          ]
++        },
++        {
++          "pointer": "/fenestrations/0/overhang_depth_m",
++          "value": 0.5
++        }
++      ]
+     }
+   ]
+ }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🦀️.rs	
+@@ -24,6 +24,7 @@
+ use crate::envelope::{ConductionLayer, NodeChain};
+ use crate::fenestration::{rated_coefficient_adjustment, Gap, GlazingSystem, Pane};
+ use crate::geometry::{polygon_normal, surface_area_m2, surface_tilt_azimuth};
++pub use crate::model::{ModelRefusal, ModelRule};
+ use crate::model::{EntityId, FixedTable, Model, OutsideBoundary, SurfaceClass};
+ use crate::solar::{dot, sky_diffuse_shading_ratios};
+ use semio_framework_value_derive::{FromValue as FromValueDerive, ToValue as ToValueDerive};
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs	
+@@ -127,7 +127,24 @@
+         self.stage = PrecomputeStage::Complete;
+     }
+ 
+-    pub fn step(&mut self, model: &Model) {
++    pub fn step(&mut self, model: &Model) -> Result<(), model::ModelRefusal> {
++        if self.stage == PrecomputeStage::Projections {
++            if let Some(fenestration) = model.fenestrations.get(self.cursor) {
++                if !fenestration.has_valid_properties() {
++                    return Err(model::ModelRefusal { rule: model::ModelRule::FenestrationProperties, entity: fenestration.id.0 });
++                }
++                if let Some(window) = self.output.windows.get(&fenestration.id) {
++                    if window.polygon.len() < 4 && (fenestration.overhang_depth_m > 0.0 || fenestration.fin_depth_m > 0.0) {
++                        return Err(model::ModelRefusal { rule: model::ModelRule::UnsupportedFenestrationProjection, entity: fenestration.id.0 });
++                    }
++                }
++            }
++        }
++        self.step_validated(model);
++        Ok(())
++    }
++
++    fn step_validated(&mut self, model: &Model) {
+         match self.stage {
+             PrecomputeStage::ReserveBacking => self.step_reserve(model),
+             PrecomputeStage::IndexMaterials => self.step_index(model.materials.get(self.cursor).map(|m| m.id), PrecomputeStage::IndexGlazingMaterials, |output| &mut output.material_indices),
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧾️records-and-precomputed-model/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧾️records-and-precomputed-model/🦀️.rs	
+@@ -138,12 +138,12 @@
+ impl PrecomputedModel {
+     /// 🧮️ Builds precomputed data from model and timestep settings in one blocking call — the incremental
+     /// [`PrecomputeBuilder`] driven to completion, for laws and offline tools that need the whole result at once.
+-    pub fn build(model: &Model, zone_timestep_minutes: u32, system_timestep_minutes: u32) -> Self {
++    pub fn build(model: &Model, zone_timestep_minutes: u32, system_timestep_minutes: u32) -> Result<Self, model::ModelRefusal> {
+         let mut builder = PrecomputeBuilder::new(zone_timestep_minutes, system_timestep_minutes);
+         while !builder.is_complete() {
+-            builder.step(model);
++            builder.step(model)?;
+         }
+-        builder.finish()
++        Ok(builder.finish())
+     }
+ 
+     /// ⏱️ Length of one coupled heat-balance step [s].
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🏃️run/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🏃️run/🦀️.rs	
+@@ -64,7 +64,10 @@
+                     self.initialize_cursor = 0;
+                     self.set_stage(context, EnergyJobStage::InitializeZones);
+                 } else {
+-                    builder.step(&self.model);
++                    if let Err(refusal) = builder.step(&self.model) {
++                        self.validation.refuse(refusal.rule, refusal.entity);
++                        return self.begin_fault();
++                    }
+                     if builder.backing_rejected() {
+                         { return self.begin_fault(); }
+                     }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/⚡️electrical/🧪️tests/🔆️pv-plane/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/⚡️electrical/🧪️tests/🔆️pv-plane/🦀️.rs	
+@@ -9,7 +9,7 @@
+         let thermal=&row["thermal"];let mounting=match thermal["mounting"].as_str().unwrap(){"OpenRack"=>crate::model::PhotovoltaicMounting::OpenRack,"CloseRoof"=>crate::model::PhotovoltaicMounting::CloseRoof,"InsulatedBack"=>crate::model::PhotovoltaicMounting::InsulatedBack,_=>panic!("unknown neutral mounting")};
+         let mut model=crate::model::test_model_single_zone();model.site.elevation_m=row["elevation"].as_f64().unwrap();
+         model.pv_systems.push(crate::model::PvSystemAssignment{id:EntityId(900),dc_capacity_w:pv[0],area_m2:pv[1],module_efficiency:pv[2],inverter_efficiency:pv[3],tilt_deg:collector[0],azimuth_deg:collector[1], temperature_coefficient:thermal["coefficient"].as_f64().unwrap(),faiman_heat_loss_constant_w_m2k:thermal["constant"].as_f64().unwrap(),faiman_heat_loss_wind_w_s_m3k:thermal["wind"].as_f64().unwrap(),mounting});
+-        let pre=PrecomputedModel::build(&model,60,60);let mut weather=default_weather(12);weather.direct_normal_irradiance_w_m2=irradiance[0];weather.diffuse_horizontal_irradiance_w_m2=irradiance[1];weather.dry_bulb_c=outdoor[0];weather.wind_speed_m_s=outdoor[1];
++        let pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let mut weather=default_weather(12);weather.direct_normal_irradiance_w_m2=irradiance[0];weather.diffuse_horizontal_irradiance_w_m2=irradiance[1];weather.dry_bulb_c=outdoor[0];weather.wind_speed_m_s=outdoor[1];
+         let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut work=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,6,21),12.0);work.sun_alt=sun[0];work.sun_az=sun[1];
+         let(altitude,azimuth)=(sun[0].to_radians(),sun[1].to_radians());let(tilt,direction)=(collector[0].to_radians(),collector[1].to_radians());
+         let sky=SkyState::new([altitude.cos()*azimuth.sin(),altitude.cos()*azimuth.cos(),altitude.sin()],irradiance[0],irradiance[1],model.site.elevation_m,row["reflectance"].as_f64().unwrap());
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🏛️bestest/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🏛️bestest/🧪️tests/🔬️unit/🦀️.rs	
+@@ -102,7 +102,7 @@
+ #[test]
+ fn bestest_floor_area_counts_only_floors() {
+     let model = model("600").expect("case 600");
+-    let pre = PrecomputedModel::build(&model, 10, 10);
++    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
+     let zone = model.zones[0].id;
+     assert!((pre.zone_geometry.get(&zone).expect("zone geometry").floor_area_m2 - 48.0).abs() < 1e-9);
+ }
+@@ -112,7 +112,7 @@
+ #[test]
+ fn windows_are_placed_on_and_subtracted_from_their_host() {
+     let model = model("600").expect("case 600");
+-    let pre = PrecomputedModel::build(&model, 10, 10);
++    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
+     assert_eq!(pre.windows.len(), 2);
+     let south = pre.windows.iter().next().expect("window").1.surface_id;
+     let wall = pre.surfaces.get(&south).expect("host");
+@@ -130,7 +130,7 @@
+ fn heavy_constructions_carry_more_capacitance() {
+     let capacity = |case: &str| {
+         let model = model(case).expect("case");
+-        let pre = PrecomputedModel::build(&model, 10, 10);
++        let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
+         pre.surfaces.iter().map(|(_, surface)| surface.area_m2 * surface.chain.capacitance_j_m2k.iter().sum::<f64>()).sum::<f64>()
+     };
+     assert!(capacity("900") > 5.0 * capacity("600"));
+@@ -141,7 +141,7 @@
+ #[test]
+ fn enclosure_factors_are_reciprocal_complete_and_black_body_consistent() {
+     let model = model("600").expect("case 600");
+-    let pre = PrecomputedModel::build(&model, 10, 10);
++    let pre = PrecomputedModel::build(&model, 10, 10).expect("valid precompute input");
+     let enclosure = pre.enclosures.get(&model.zones[0].id).expect("enclosure");
+     let EnclosureRadiation::Exchange { view_factors, .. } = &enclosure.radiation else { panic!("an 8-face enclosure uses exact factors") };
+     let n = enclosure.faces.len();
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🧪️tests/🔬️unit/🦀️.rs	
+@@ -12,7 +12,7 @@
+ #[test]
+ fn initialize_creates_zone_states() {
+     let model = crate::model::test_model_single_zone();
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(0);
+     let state = SimulationKernel::initialize(&model, &pre, &weather);
+     assert!(state.zones.contains_key(&EntityId(1)));
+@@ -36,7 +36,7 @@
+     let mut model = crate::model::test_model_single_zone();
+     model.mechanical_ventilations.push(MechanicalVentilation { id: EntityId(90), zone_id: EntityId(1), schedule_id: ScheduleId(0), design_flow_m3_s: 0.05, fan_total_efficiency: 0.6, fan_delta_pressure_pa: 500.0 });
+     model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(91), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::FanCoil, priority: 1, heating_capacity_w: 3000.0, cooling_capacity_w: 3000.0 });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(10);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let date = SimDate::new(2026, 1, 1);
+@@ -52,7 +52,7 @@
+     let mut model = crate::model::test_model_single_zone();
+     model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(92), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w: 2000.0, cooling_capacity_w: 0.0 });
+     model.humidistats.push(Humidistat { id: EntityId(93), zone_id: EntityId(1), humidifying_setpoint_schedule_id: ScheduleId(0), dehumidifying_setpoint_schedule_id: ScheduleId(0), humidifying_throttle_range: 5.0, dehumidifying_throttle_range: 5.0 });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(10);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let date = SimDate::new(2026, 1, 1);
+@@ -80,7 +80,7 @@
+         wind_exposed: false,
+         multiplier: 1,
+     });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(10);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let date = SimDate::new(2026, 1, 1);
+@@ -94,7 +94,7 @@
+     use crate::model::*;
+     let mut model = crate::model::test_model_single_zone();
+     model.airflow_network = Some(AirflowNetworkDefinition { zone_node_ids: vec![(EntityId(1), 1)], outdoor_node_id: 0, link_ids: vec![] });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(10);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let date = SimDate::new(2026, 1, 1);
+@@ -137,7 +137,7 @@
+     use crate::model::*;
+     let mut model = crate::model::test_model_single_zone();
+     model.faults.push(FaultDefinition { id: EntityId(94), target_equipment_id: EntityId(40), fault_type: FaultType::CoilFouling, severity: 0.3, start_schedule_id: ScheduleId(0) });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(10);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let date = SimDate::new(2026, 1, 1);
+@@ -150,7 +150,7 @@
+ fn retained_air_timestep_carries_condensation_to_the_zone_moisture_balance() {
+  let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();let wet=&law["moisture"];let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+  let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);design.terminals[0].reheat=None;model.air_system_designs.push(design.clone());model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+- let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:15.0}];let pre=PrecomputedModel::build(&model,60,60);let mut weather=default_weather(0);weather.dry_bulb_c=32.0;let mut state=SimulationKernel::initialize(&model,&pre,&weather);state.zones.get_mut(&EntityId(1)).unwrap().air=ZoneAirState::new(26.0,0.011);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
++ let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:15.0}];let pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let mut weather=default_weather(0);weather.dry_bulb_c=32.0;let mut state=SimulationKernel::initialize(&model,&pre,&weather);state.zones.get_mut(&EntityId(1)).unwrap().air=ZoneAirState::new(26.0,0.011);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};for _ in 0..1000{if step.stage()!=TimestepStage::Air{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}assert_eq!(step.stage(),TimestepStage::Balance);let load=step.zone_loads[0];let mass=wet["flow_kg_s"].as_f64().unwrap();let supply=wet["supply_ratio"].as_f64().unwrap();assert!((load.supply_mass_flow_kg_s-mass).abs()<1e-10);assert!((load.supply_humidity_source_kg_s-mass*supply).abs()<1e-10);
+  let input=crate::air_loop::AirStepInput{available:true,outdoor_temperature_c:32.0,outdoor_humidity_ratio:0.01,pressure_pa:101325.0,standard_air_density_kg_m3:1.2,scheduled_setpoint_c:Some(15.0),minimum_outdoor_flow_m3_s:0.0,zones:vec![crate::air_loop::AirZoneState{zone_id:EntityId(1),multiplier:1,temperature_c:26.0,humidity_ratio:0.011,delivered_w:0.0,conductance_w_k:0.0,heating_setpoint_c:None,cooling_setpoint_c:None}]};let output=crate::air_loop::central_air_step(&design,crate::model::SetpointManagerKind::Scheduled,&input).unwrap();assert!((output.cooling_coil_latent_w-wet["latent_w"].as_f64().unwrap()).abs()<1e-8);assert!((output.condensate_kg_s-wet["condensate_kg_s"].as_f64().unwrap()).abs()<1e-10);
+  let zone=ZoneAirState::new(26.0,wet["zone_old_ratio"].as_f64().unwrap());let density=moist_air_density(zone.temp_c,zone.humidity_ratio,101325.0);let volume=wet["zone_mass_rate_kg_s"].as_f64().unwrap()*3600.0/density;let outdoor=wet["outdoor_flow_kg_s"].as_f64().unwrap();let flow=outdoor+mass;let mixed=(outdoor*wet["outdoor_ratio"].as_f64().unwrap()+load.supply_humidity_source_kg_s)/flow;let next=zone.next_humidity_ratio(volume,101325.0,3600.0,flow,mixed,0.0);assert!((next-wet["zone_next_ratio"].as_f64().unwrap()).abs()<1e-10);
+@@ -163,7 +163,7 @@
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+  for cut in [0,1,3,7,12,20,30,40] {
+   let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);model.air_system_designs.push(design);model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+-  let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
++  let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];let pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};for _ in 0..cut{if step.stage()!=TimestepStage::Air{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}
+   for _ in 0..1000{let Some(demand)=step.air_close_demand()else{break};if demand.release_bytes>0{let denied=RetainedCloneGrant{maximum_release_bytes:demand.release_bytes-1,..grant};let before=serde_json::to_string(&step).unwrap();assert_eq!(step.close_air_funded(denied),RetainedCloneProgress::default());assert_eq!(serde_json::to_string(&step).unwrap(),before);}let progress=step.close_air_funded(grant);assert!(progress.fits(grant));}
+   assert!(step.air_close_demand().is_none(),"air cancellation cut {cut} stalled");
+@@ -175,7 +175,7 @@
+  let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();let fixture:serde_json::Value=serde_json::from_str(include_str!("../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+  let mut model=crate::model::test_model_single_zone();let mut first:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();first.terminals.truncate(1);let mut second=first.clone();second.id=EntityId(91);second.air_loop_id=EntityId(71);let coil=second.terminals[0].reheat.as_mut().unwrap();coil.source=crate::model::HeatSourceKind::NaturalGas;coil.efficiency=0.9;model.air_system_designs=vec![first,second];
+  model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:1.0},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];
+- let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
++ let pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+  let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};let mut restored=false;for _ in 0..1000{if step.stage()!=TimestepStage::Air{break;}let signature=step.retained_wire_signature();if !restored&&signature[19]==10&&signature[26]==1{step=serde_json::from_str(&serde_json::to_string(&step).unwrap()).unwrap();restored=true;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}assert!(restored);assert_eq!(step.stage(),TimestepStage::Balance);
+  let mut balance=BalanceWork::new();balance.stage=BalanceStage::AirReheat;balance.remaining_heating_w=law["two_reheats"]["demand_w"].as_f64().unwrap();step.balance=Some(balance);
+  for _ in 0..10 {if step.balance.as_ref().unwrap().stage!=BalanceStage::AirReheat{break;}assert!(step.step_funded(&model,&config,&pre,&mut state,grant).fault.is_none());}
+@@ -190,7 +190,7 @@
+   let mut model=crate::model::test_model_single_zone();let mut design:crate::model::AirSystemDesign=serde_json::from_value(fixture["steps"][0]["design"].clone()).unwrap();design.terminals.truncate(1);design.terminals[0].reheat=None;model.air_system_designs.push(design);
+   model.setpoint_managers.push(crate::model::SetpointManager{id:EntityId(80),name:"supply".into(),kind:crate::model::SetpointManagerKind::Scheduled,schedule_id:Some(schedule::ScheduleId(2))});
+   let mut config=SimulationConfig::default();config.schedules.constants=vec![schedule::ConstantSchedule{id:schedule::ScheduleId(1),value:if available{1.0}else{0.0}},schedule::ConstantSchedule{id:schedule::ScheduleId(2),value:30.0}];
+-  let pre=PrecomputedModel::build(&model,60,60);let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
++  let pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+   step.stage=TimestepStage::Air;step.air_work=Some(crate::air_timestep::AirTimestepWork::new());
+   let grant=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:4096,maximum_release_bytes:4096,maximum_depth:8};
+   for _ in 0..1000 {if step.stage()!=TimestepStage::Air {break;}let turn=step.step_funded(&model,&config,&pre,&mut state,grant);assert!(turn.fault.is_none(),"{:?}",turn.fault);}
+@@ -203,7 +203,7 @@
+ fn retained_central_supply_matches_independent_exact_and_mean_radiant_balances() {
+  let law:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌬️air-supply.json")).unwrap();
+  for exact in [true,false] {
+-  let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60);let zone_id=pre.zone_order[0];
++  let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let zone_id=pre.zone_order[0];
+   let enclosure=pre.enclosures.get_mut(&zone_id).unwrap();enclosure.faces.truncate(1);if !exact {enclosure.radiation=EnclosureRadiation::MeanRadiant{participation:vec![1.0]};}
+   let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather{previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+   let air=&state.zones.get(&zone_id).unwrap().air;let(storage,history)=air.storage_terms(air.capacity_rate_w_k(model.zones[0].volume_m3*model.zones[0].multiplier.max(1) as f64,step.step_weather.pressure_pa,step.dt_s));
+@@ -218,7 +218,7 @@
+ fn retained_thermal_free_constrained_and_partial_delivery_match_independent_balance() {
+  let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧫️fixtures/🌡️thermal/🔣️.json")).unwrap();
+  for row in fixture["cases"].as_array().unwrap(){
+-  let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60);let zone_id=pre.zone_order[0];
++  let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let zone_id=pre.zone_order[0];
+   pre.enclosures.get_mut(&zone_id).unwrap().faces.truncate(1);
+   let weather=default_weather(0);let mut state=SimulationKernel::initialize(&model,&pre,&weather);let mut step=TimestepWork::new(&model,&pre,HourWeather {previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+   let air=&state.zones.get(&zone_id).unwrap().air;let (storage,history)=air.storage_terms(air.capacity_rate_w_k(model.zones[0].volume_m3*model.zones[0].multiplier.max(1) as f64,step.step_weather.pressure_pa,step.dt_s));
+@@ -239,7 +239,7 @@
+ 
+ #[test]
+ fn retained_thermal_fault_refuses_physical_commit_and_restored_foreign_dimensions() {
+- let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60);let zone_id=pre.zone_order[0];pre.enclosures.get_mut(&zone_id).unwrap().faces.truncate(1);let weather=default_weather(0);
++ let model=crate::model::test_model_single_zone();let mut pre=PrecomputedModel::build(&model,60,60).expect("valid precompute input");let zone_id=pre.zone_order[0];pre.enclosures.get_mut(&zone_id).unwrap().faces.truncate(1);let weather=default_weather(0);
+  for foreign in [false,true] {
+   let mut state=SimulationKernel::initialize(&model,&pre,&weather);let original=state.zones.get(&zone_id).unwrap().air.clone();let mut step=TimestepWork::new(&model,&pre,HourWeather {previous:weather,current:weather,next:weather},SimDate::new(2026,1,1),0.0);
+   let mut balance=BalanceWork::new();balance.stage=BalanceStage::Solve;balance.thermal_phase=2;balance.dense=Some(if foreign {DenseSolveCursor::new(3,9,3)}else{DenseSolveCursor::new(2,4,2)});step.balance=Some(balance);step.stage=TimestepStage::Balance;state.solver.scratch[..4].copy_from_slice(&[1.0,2.0,2.0,4.0]);state.solver.solution[..2].copy_from_slice(&[3.0,6.0]);
+@@ -252,7 +252,7 @@
+ #[test]
+ fn unfunded_nonthermal_timestep_does_not_advance_and_funded_step_reports_progress() {
+     let model = crate::model::test_model_single_zone();
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(0);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     let mut step = TimestepWork::new(&model, &pre, HourWeather { previous: weather, current: weather, next: weather }, SimDate::new(2026, 1, 1), 0.0);
+@@ -303,7 +303,7 @@
+     model.zone_equipment.push(ZoneEquipmentAssignment { id: EntityId(92), zone_id: EntityId(1), equipment_type: ZoneEquipmentType::Baseboard, priority: 1, heating_capacity_w: 2000.0, cooling_capacity_w: 0.0 });
+     model.schedules.constants.push(ConstantSchedule { id: ScheduleId(900), value: 0.5 });
+     model.mechanical_ventilations.push(MechanicalVentilation { id: EntityId(93), zone_id: EntityId(1), schedule_id: ScheduleId(900), design_flow_m3_s: 0.1, fan_total_efficiency: 0.6, fan_delta_pressure_pa: 300.0 });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let mut weather = default_weather(10);
+     weather.dry_bulb_c = -20.0;
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+@@ -336,7 +336,7 @@
+     model.shw_systems.push(ShwSystemConfig { id: EntityId(95), heater_capacity_w: 3000.0, storage_volume_m3: 0.2, setpoint_c: 60.0, schedule_id: ScheduleId(900) });
+     model.refrigeration_systems.push(RefrigerationConfig { id: EntityId(96), case_count: 1, design_load_w: 1000.0, defrost_schedule_id: ScheduleId(900) });
+     model.water_systems.push(WaterSystemConfig { id: EntityId(97), fixture_count: 1, peak_flow_l_s: 0.002, schedule_id: ScheduleId(900) });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let mut weather = default_weather(10);
+     weather.dry_bulb_c = -20.0;
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+@@ -367,7 +367,7 @@
+     for (index, battery) in fixture["batteries"].as_array().unwrap().iter().enumerate() {
+         model.battery_storage.push(BatteryAssignment { id: EntityId(200 + index as u32), capacity_kwh: number(&battery["capacityKwh"]), max_charge_w: number(&battery["maxChargeW"]), max_discharge_w: number(&battery["maxDischargeW"]), round_trip_efficiency: number(&battery["roundTripEfficiency"]) });
+     }
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let weather = default_weather(0);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+     for (hour, row) in fixture["hours"].as_array().unwrap().iter().enumerate() {
+@@ -405,7 +405,7 @@
+     model.pv_systems.push(PvSystemAssignment { id: EntityId(98), dc_capacity_w: 12_000.0, area_m2: 60.0, tilt_deg: 30.0, azimuth_deg: 180.0, module_efficiency: 0.2, inverter_efficiency: 0.96, temperature_coefficient: -0.004, faiman_heat_loss_constant_w_m2k: 25.0, faiman_heat_loss_wind_w_s_m3k: 6.84, mounting: PhotovoltaicMounting::OpenRack });
+     let battery = BatteryAssignment { id: EntityId(99), capacity_kwh: 6.0, max_charge_w: 2500.0, max_discharge_w: 1500.0, round_trip_efficiency: 0.81 };
+     model.battery_storage.push(battery.clone());
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let config = SimulationConfig { schedules: model.schedules.clone(), ..Default::default() };
+     let mut state = SimulationKernel::initialize(&model, &pre, &default_weather(0));
+     let (mut import, mut balance, mut charged, mut discharged) = (0.0, 0.0, 0.0, 0.0);
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs	
+@@ -5,7 +5,7 @@
+ #[test]
+ fn precompute_builds_surface_chains() {
+     let model = crate::model::test_model_single_zone();
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     assert!(pre.surfaces.get(&EntityId(30)).is_some_and(|surface| surface.chain.nodes() >= 2));
+     assert!(pre.zone_geometry.contains_key(&EntityId(1)));
+ }
+@@ -14,7 +14,7 @@
+ fn thermostat_overrides_default_setpoints() {
+     let mut model = crate::model::test_model_single_zone();
+     model.thermostats.push(Thermostat { id: EntityId(50), zone_id: EntityId(1), heating_setpoint_schedule_id: ScheduleId(1), cooling_setpoint_schedule_id: ScheduleId(1), heating_throttle_range_k: 3.0, cooling_throttle_range_k: 4.0 });
+-    let pre = PrecomputedModel::build(&model, 60, 60);
++    let pre = PrecomputedModel::build(&model, 60, 60).expect("valid precompute input");
+     let sp = pre.default_setpoints.get(&EntityId(1)).unwrap();
+     assert!((sp.heating_throttle_k - 3.0).abs() < 1e-9);
+     assert!((sp.cooling_throttle_k - 4.0).abs() < 1e-9);
+@@ -34,20 +34,20 @@
+     let mut builder = PrecomputeBuilder::new(60, 60);
+     for _ in 0..10_000 {
+         if builder.stage() == PrecomputeStage::Projections { break; }
+-        builder.step(&model);
++        builder.step(&model).expect("valid precompute input");
+     }
+     assert_eq!(builder.stage(), PrecomputeStage::Projections);
+     for expected in [1, 2] {
+-        builder.step(&model);
++        builder.step(&model).expect("valid precompute input");
+         let signature = builder.retained_wire_signature();
+         assert_eq!((signature[1], signature[4]), (0, expected));
+     }
+-    builder.step(&model);
++    builder.step(&model).expect("valid precompute input");
+     let signature = builder.retained_wire_signature();
+     assert_eq!((signature[1], signature[4]), (1, 0));
+     for _ in 0..10_000 {
+         if builder.is_complete() { break; }
+-        builder.step(&model);
++        builder.step(&model).expect("valid precompute input");
+     }
+     assert!(builder.is_complete());
+     assert!(!builder.backing_rejected());
+@@ -55,3 +55,36 @@
+     assert_eq!(pre.windows.get(&EntityId(31)).unwrap().polygon, polygon);
+     assert!(pre.casters.is_empty());
+ }
++
++#[test]
++fn scalar_shaded_triangle_is_a_typed_direct_precompute_refusal() {
++    let mut model = crate::model::test_model_single_zone();
++    model.fenestrations.push(Fenestration {
++        id: EntityId(31), name: "shaded-triangle".into(), surface_id: EntityId(30),
++        u_value_w_m2k: 2.0, shgc: 0.5, vlt: 0.5, area_m2: 1.0, height_m: 1.0, sill_height_m: 1.0,
++        frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0, overhang_depth_m: 0.5,
++        overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, glazing_construction_id: None,
++        vertices_m: vec![[1.0,0.0,1.0],[3.0,0.0,1.0],[1.0,0.0,2.0]],
++    });
++    for axis in 0..4 {
++        for invalid in [-1.0, f64::NAN, f64::INFINITY] {
++            let mut bad = model.clone();
++            let fen = &mut bad.fenestrations[0];
++            match axis { 0 => fen.overhang_depth_m = invalid, 1 => fen.overhang_offset_m = invalid, 2 => fen.fin_depth_m = invalid, _ => fen.fin_offset_m = invalid }
++            assert!(!fen.has_valid_properties());
++            assert!(matches!(PrecomputedModel::build(&bad, 60, 60), Err(error) if error.rule == model::ModelRule::FenestrationProperties));
++        }
++    }
++    let expected = model::ModelRefusal { rule: model::ModelRule::UnsupportedFenestrationProjection, entity: 31 };
++    let mut builder = PrecomputeBuilder::new(60, 60);
++    for _ in 0..10_000 {
++        if builder.stage() == PrecomputeStage::Projections { break; }
++        builder.step(&model).unwrap();
++    }
++    assert_eq!(builder.stage(), PrecomputeStage::Projections);
++    let before = builder.retained_wire_signature();
++    assert_eq!(builder.step(&model), Err(expected));
++    assert_eq!(builder.retained_wire_signature(), before);
++    assert!(!builder.backing_rejected());
++    assert!(matches!(PrecomputedModel::build(&model, 60, 60), Err(error) if error == expected));
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📡️wire/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📡️wire/🧪️tests/🔬️unit/🦀️.rs	
+@@ -61,7 +61,7 @@
+             surface
+         })
+         .collect();
+-    let pre = PrecomputedModel::build(&model, 60, 15);
++    let pre = PrecomputedModel::build(&model, 60, 15).expect("valid precompute input");
+     let weather = site::design_day_hour(12, 35.0);
+     let date = calendar::SimDate::new(weather.year, weather.month, weather.day);
+     let mut state = SimulationKernel::initialize(&model, &pre, &weather);
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/♻️retirement/🧪️tests/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/♻️retirement/🧪️tests/🦀️.rs	
+@@ -12,7 +12,7 @@
+ fn original_precompute_retirement_preserves_denied_owners_and_physical_receipts(){
+  let corpus:serde_json::Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();let body=corpus["bodyBytes"].as_u64().unwrap() as usize;let mut total=0;
+  for case in corpus["cases"].as_array().unwrap(){for cutoff in corpus["cutoffs"].as_array().unwrap(){
+-  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>crate::model::test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let mut steps=0;let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};while !builder.is_complete()&&steps<limit{builder.step(&model);steps+=1;assert!(steps<100_000,"original builder fixture stalled");}
++  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>crate::model::test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let mut steps=0;let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};while !builder.is_complete()&&steps<limit{builder.step(&model).expect("valid precompute input");steps+=1;assert!(steps<100_000,"original builder fixture stalled");}
+   let mut original=Some(builder);let mut close=RetainedCloneClose::default();let mut wallet=AuthoringWallet::self_funded();let mut turns=0;
+   while original.is_some()||!close.is_empty(){
+    let demand=close.next_owner_demands::<PrecomputeBuilder>(original.is_some(),&None,body).unwrap();let full=grant(demand);
+@@ -23,3 +23,32 @@
+  }}
+  
+ }
++
++#[test]
++fn refused_projection_builder_keeps_its_funded_retirement_owner() {
++ let mut model=crate::model::test_model_single_zone();
++ model.fenestrations.push(crate::model::Fenestration {
++  id:crate::model::EntityId(31),name:"shaded-triangle".into(),surface_id:crate::model::EntityId(30),
++  u_value_w_m2k:2.0,shgc:0.5,vlt:0.5,area_m2:1.0,height_m:1.0,sill_height_m:1.0,
++  frame_conductance_w_k:0.0,divider_conductance_w_k:0.0,overhang_depth_m:0.5,overhang_offset_m:0.0,
++  fin_depth_m:0.0,fin_offset_m:0.0,glazing_construction_id:None,
++  vertices_m:vec![[1.0,0.0,1.0],[3.0,0.0,1.0],[1.0,0.0,2.0]],
++ });
++ let mut builder=PrecomputeBuilder::new(60,60);
++ for _ in 0..10_000{if builder.stage()==PrecomputeStage::Projections{break}builder.step(&model).unwrap();}
++ assert_eq!(builder.stage(),PrecomputeStage::Projections);
++ assert_eq!(builder.step(&model).unwrap_err().rule,crate::model::ModelRule::UnsupportedFenestrationProjection);
++ let mut original=Some(builder);let mut close=RetainedCloneClose::default();let mut wallet=AuthoringWallet::self_funded();
++ for index in 0..100_000 {
++  if original.is_none()&&close.is_empty(){break}
++  let demand=close.next_owner_demands::<PrecomputeBuilder>(original.is_some(),&None,4096).unwrap();let full=grant(demand);
++  let denied=RetainedCloneGrant{maximum_items:0,..full};let before=original.as_ref().map(|value|value.retained_wire_signature());
++  let(result,alloc,freed)=observed(||turn(&mut close,&mut original,&mut wallet,denied));
++  assert_eq!(result.unwrap().progress(),RetainedCloneProgress::default());assert_eq!((alloc,freed),(0,0));
++  assert_eq!(original.as_ref().map(|value|value.retained_wire_signature()),before);
++  let(result,alloc,freed)=observed(||turn(&mut close,&mut original,&mut wallet,full));let progress=result.unwrap().progress();
++  assert!(progress.fits(full));assert!(alloc<=progress.retained_capacity_bytes);assert!(freed<=progress.released_bytes);
++  assert!(index<99_999);
++ }
++ assert!(original.is_none()&&close.is_empty());
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🧪️tests/🔬️unit/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/🧪️tests/🔬️unit/🦀️.rs	
+@@ -754,7 +754,7 @@
+ fn energy_precompute_close_delegates_original_factory_quotes_and_physical_receipts(){
+  let corpus:serde_json::Value=serde_json::from_str(semio_framework_test_fixtures::fixture_text!("../../../../../🧠️precompute/♻️retirement/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();let mut observed_turns=0;
+  for case in corpus["cases"].as_array().unwrap(){for cutoff in corpus["cutoffs"].as_array().unwrap(){
+-  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};let mut steps=0;while !builder.is_complete()&&steps<limit{builder.step(&model);steps+=1;assert!(steps<100_000);}
++  let model=match case["model"].as_str().unwrap(){"empty"=>Model::default(),"single"=>test_model_single_zone(),"600"=>semio_s_plugin_energy_engine_bestest::model("600").unwrap(),_=>unreachable!()};let mut builder=PrecomputeBuilder::new(10,10);let limit=if case["complete"].as_bool().unwrap(){usize::MAX}else{cutoff.as_u64().unwrap() as usize};let mut steps=0;while !builder.is_complete()&&steps<limit{builder.step(&model).expect("valid precompute input");steps+=1;assert!(steps<100_000);}
+   let mut job=NativeEnergyJob::from_preborn(Engine::job(model,SimulationConfig::default()).unwrap());if case["complete"].as_bool().unwrap(){install_precomputed_model(&mut job, builder.finish());}else{job.precompute=Some(builder);}job.begin_close();
+   for _ in 0..100_000{if job.input_identity.terminal_is_empty(){break;}let demand=job.close_demands().unwrap();let step=job.close_on_original(energy_self_funded(demand));assert!(matches!(step,InteractiveJobCloseStep::Pending{..}|InteractiveJobCloseStep::Complete{..}));}assert!(job.input_identity.terminal_is_empty());
+   while job.precompute.is_some()||has_precomputed_model(&job)||!job.precompute_close.is_empty(){

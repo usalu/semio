@@ -1,0 +1,5 @@
+# Typed operations source boundary
+
+The repository Rust source reader reproduced 262,479 source bytes in 14 files for semio-plugin-instance-typed-ops, exceeding the 262,144-byte component boundary. The independent private child receiving quote is child-turn grant arithmetic, so its existing source leaf is now mounted and publicly exported by the existing semio-plugin-instance-typed-ops-child-turn crate. The typed-ops caller imports that owner; its quote-law companion still mounts the same leaf. The quote algorithm and its vectors are unchanged.
+
+The same source reader now reports typed-ops at 261,594 bytes in 13 files and child-turn at 7,475 bytes in 2 files, both under the boundary. This leaves 550 bytes of typed-ops headroom; changes to its closure should be checked again. The ticket-local child-quote-owner-check.py compiled the actual quote leaf through an isolated owner export and passed all three existing shared fixture cases. Its retained-grant type is a small stand-in; no full Cargo or component compilation was run.

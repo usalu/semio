@@ -1,9 +1,9 @@
 //! 🌉️ Documented coldest-point comparison against the DIN 4108-2:2013 reference climate.
 //! @see https://www.niedersachsen.de/download/93781
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId, ndp_common};
 
-pub(crate) const ENTRY: &str = "DINM-03";
+pub const ENTRY: &str = "DINM-03";
 const STANDARD: &str = "DIN 4108-2:2013-02";
 const KEYS: &[&str] = &["junction_id", "junction_scope", "junction_scope_evidence", "junction_location", "junction_worst_point", "junction_evidence", "junction_theta_i", "junction_theta_e", "junction_rsi", "junction_rse", "junction_rh", "junction_method", "junction_factor", "junction_theta_si"];
 const INPUTS: &[InputSpec] = &[
@@ -41,15 +41,15 @@ fn reference_route(location: &str, method: &str, documented: bool) -> ReferenceR
 
 fn measurement(method: &str, factor: Option<f64>, surface: Option<f64>) -> Option<(QuantityKind, f64, f64)> {
     match method {
-        "factor" => factor.filter(|value| (0.0..=1.0).contains(value)).map(|value| (QuantityKind::Dimensionless, value, crate::F_RSI_MINIMUM)),
-        "temperature" => surface.filter(|value| (-5.0..=20.0).contains(value)).map(|value| {
-            (QuantityKind::Temperature, value + 273.15, 12.6 + 273.15)
+        "factor" => factor.filter(|value| (0.0..=1.0).contains(value)).map(|value| (QuantityKind::Dimensionless, value, ndp_common("ndp.din4108-2.mould.f_rsi_min"))),
+        "temperature" => surface.filter(|value| (ndp_common("ndp.din4108-2.mould.theta_e")..=ndp_common("ndp.din4108-2.mould.theta_i")).contains(value)).map(|value| {
+            (QuantityKind::Temperature, value + 273.15, ndp_common("ndp.din4108-2.mould.theta-si-min") + 273.15)
         }),
         _ => None,
     }
 }
 
-pub(crate) struct JunctionCases;
+pub struct JunctionCases;
 impl CaseCatalogue for JunctionCases {
     fn entries() -> Vec<CaseEntry> { vec![CaseEntry { id: ENTRY, part: STANDARD, clause: "6.2–6.3", en: "Junction coldest-point result (2013 reference)", de: "Ergebnis am ungünstigsten Punkt des Anschlusses (Referenz 2013)", inputs: KEYS, geometry: None }] }
     fn vocabulary() -> &'static [InputSpec] { INPUTS }
@@ -58,7 +58,7 @@ impl CaseCatalogue for JunctionCases {
         let num = |key: &str| case.values.numbers.get(key).copied().filter(|n| n.is_finite());
         let documented = text("junction_scope") == "residential"
             && ["junction_id", "junction_scope_evidence", "junction_worst_point"].iter().all(|key| !text(key).trim().is_empty());
-        let climate = [("junction_theta_i", 20.0), ("junction_theta_e", -5.0), ("junction_rsi", 0.25), ("junction_rse", 0.04), ("junction_rh", 50.0)].iter().all(|(key, value)| num(key) == Some(*value));
+        let climate = [("junction_theta_i", "theta_i", 1.0), ("junction_theta_e", "theta_e", 1.0), ("junction_rsi", "r_si", 1.0), ("junction_rse", "r-se", 1.0), ("junction_rh", "phi-i", 100.0)].iter().all(|(key, row, scale)| num(key) == Some(ndp_common(&format!("ndp.din4108-2.mould.{row}")) * scale));
         let method = text("junction_method");
         let measured = measurement(method, num("junction_factor"), num("junction_theta_si"));
         let title = LocalizedCopy::new("Coldest-point result, 2013 reference climate", "Ergebnis am ungünstigsten Punkt, Referenzklima 2013");
@@ -73,9 +73,9 @@ impl CaseCatalogue for JunctionCases {
         } else if route == ReferenceRoute::Compare && climate && !text("junction_evidence").trim().is_empty() {
             if let Some((kind, value, limit)) = measured {
                 let explanation = if method == "temperature" {
-                    LocalizedCopy::new("The coldest surface temperature at the linear junction is compared with 12.6 °C under the documented 2013 reference climate.", "Die niedrigste Oberflächentemperatur am linienförmigen Anschluss wird unter dokumentiertem Referenzklima 2013 mit 12,6 °C verglichen.")
+                    LocalizedCopy::new(format!("The coldest surface temperature at the linear junction is compared with {:.1} °C under the documented 2013 reference climate.", limit - 273.15), format!("Die niedrigste Oberflächentemperatur am linienförmigen Anschluss wird unter dokumentiertem Referenzklima 2013 mit {} °C verglichen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", limit - 273.15))))
                 } else {
-                    LocalizedCopy::new("The coldest-point factor is compared with 0.70 under the documented 2013 reference climate.", "Der Temperaturfaktor am ungünstigsten Punkt wird unter dokumentiertem Referenzklima 2013 mit 0,70 verglichen.")
+                    LocalizedCopy::new(format!("The coldest-point factor is compared with {limit:.2} under the documented 2013 reference climate."), format!("Der Temperaturfaktor am ungünstigsten Punkt wird unter dokumentiertem Referenzklima 2013 mit {} verglichen.", semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.2}"))))
                 };
                 let status = if value >= limit { CheckStatus::Pass } else { CheckStatus::Fail };
                 builder.minimum(Quantity::new(kind, value), Quantity::new(kind, limit)).status(status).explanation(explanation)

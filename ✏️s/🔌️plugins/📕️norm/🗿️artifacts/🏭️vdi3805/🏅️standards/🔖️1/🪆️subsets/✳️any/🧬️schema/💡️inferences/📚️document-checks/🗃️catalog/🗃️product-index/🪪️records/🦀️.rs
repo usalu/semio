@@ -3,17 +3,20 @@
 use super::*;
 
 /// 🪪 Checks the product id against the identity record 100 fields.
-pub(super) fn check_product_identity(out: &mut Vec<CheckResult>, product: &semio_s_artifact_norm_vdi3805_model::CatalogueProduct, article: &str) -> bool {
-    let record_100 = product.records.iter().find(|r| r.family.0 == "100");
-    let group_matches = record_100.and_then(|r| r.fields.get(2)).map(|g| g == &product.identity.product_group).unwrap_or(false);
-    let article_matches = record_100.and_then(|r| r.fields.get(3)).map(|a| a == &product.identity.article_number).unwrap_or(false);
-    let mfr_matches = record_100.and_then(|r| r.fields.get(1)).map(|m| m == &product.identity.manufacturer_code).unwrap_or(false);
-    let id_ok = product.id == product.identity.article_number
-        && !product.identity.manufacturer_code.is_empty()
-        && !product.identity.product_group.is_empty()
-        && group_matches
-        && article_matches
-        && mfr_matches;
+pub(super) fn check_product_identity(out: &mut Vec<CheckResult>, product: &semio_s_artifact_norm_vdi3805_model::CatalogueProduct, article: &str) {
+    let identity = &product.identity;
+    let sheet = product.sheet.0.to_string();
+    let native = |field: usize, value: &String| !value.trim().is_empty() && identity_field(product, field).first() == Some(value);
+    let parts = [
+        (product.id == identity.article_number, copy("the product id is not the article number", "die Produkt-ID ist nicht die Artikelnummer")),
+        (native(1, &identity.manufacturer_code), copy("the manufacturer code differs from record 100", "der Herstellercode weicht von Satz 100 ab")),
+        (native(2, &identity.product_group), copy("the product group differs from record 100", "die Produktgruppe weicht von Satz 100 ab")),
+        (identity_field(product, 3).first() == Some(&product.id), copy("the article number in record 100 is not the product id", "die Artikelnummer in Satz 100 ist nicht die Produkt-ID")),
+        (identity_field(product, 4).first().is_some_and(|held| held.trim() == sheet), copy("the sheet in record 100 is not the sheet of the product", "das Blatt in Satz 100 ist nicht das Blatt des Produkts")),
+        (second_identities(product).is_empty(), copy("a second record 100 names another product", "ein zweiter Satz 100 nennt ein anderes Produkt")),
+    ];
+    let met = parts.iter().filter(|(holds, _)| *holds).count();
+    let id_ok = met == parts.len();
     let mut idc = CheckResult::assess(
         format!("vdi3805.1.identity.{article}"),
         part_label(1),
@@ -22,27 +25,22 @@ pub(super) fn check_product_identity(out: &mut Vec<CheckResult>, product: &semio
         copy("Product identity consistency", "Produktidentitätskonsistenz"),
     )
     .annex(ANNEX)
+    .minimum(Quantity::new(QuantityKind::Dimensionless, met as f64), Quantity::new(QuantityKind::Dimensionless, parts.len() as f64))
     .status(if id_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if id_ok {
         idc = idc.explanation(copy(
-            format!("id `{}` matches identity.articleNumber; manufacturer/group present.", article),
-            format!("id `{}` entspricht identity.articleNumber; Hersteller/Gruppe vorhanden.", article),
+            format!("The product id `{article}`, the manufacturer, the product group and the sheet match record 100."),
+            format!("Die Produkt-ID `{article}`, der Hersteller, die Produktgruppe und das Blatt entsprechen Satz 100."),
         ));
     } else {
-        idc = idc
-            .explanation(copy(
-                "product.id must equal identity.articleNumber; manufacturerCode and productGroup must be non-empty.",
-                "product.id muss identity.articleNumber entsprechen; manufacturerCode und productGroup dürfen nicht leer sein.",
-            ))
-        .remedy(Remedy::exactly(
-            SubjectRef::new(article, product_path(article, "identity.articleNumber"), copy("Article number", "Artikelnummer")),
-            Quantity::new(QuantityKind::Dimensionless, 0.0),
-            Quantity::new(QuantityKind::Dimensionless, 1.0),
-            copy("Align identity.articleNumber with product.id.", "identity.articleNumber an product.id angleichen."),
-        ));
+        let defects: Vec<&LocalizedCopy> = parts.iter().filter(|(holds, _)| !holds).map(|(_, defect)| defect).collect();
+        let joined = |pick: fn(&LocalizedCopy) -> &String| defects.iter().map(|defect| pick(defect).as_str()).collect::<Vec<_>>().join("; ");
+        idc = idc.explanation(copy(format!("Product `{article}`: {}.", joined(|defect| &defect.en)), format!("Produkt `{article}`: {}.", joined(|defect| &defect.de))));
+        idc = remedied(idc, identity_remedies(product));
     }
-    out.push(idc.build());
-    id_ok
+    let contradicts = |field: usize, value: &String| !value.is_empty() && identity_field(product, field).first().is_some_and(|native| !native.is_empty() && native != value);
+    let proven = id_ok || (!identity.article_number.is_empty() && product.id != identity.article_number) || contradicts(1, &identity.manufacturer_code) || contradicts(2, &identity.product_group) || contradicts(3, &product.id) || contradicts(4, &sheet) || !second_identities(product).is_empty();
+    out.push(unsourced_unless(proven, idc.build(), "record 100 and its identity fields as mandatory entries", "Satz 100 und seine Identitätsfelder als Pflichtangaben"));
 }
 
 /// ⚙ Checks that the configuration id is cfg dot the article number.
@@ -60,20 +58,20 @@ pub(super) fn check_product_configuration(out: &mut Vec<CheckResult>, product: &
     .minimum(Quantity::new(QuantityKind::Dimensionless, if cfg_ok { 1.0 } else { 0.0 }), Quantity::new(QuantityKind::Dimensionless, 1.0))
     .status(if cfg_ok { CheckStatus::Pass } else { CheckStatus::Fail });
     if cfg_ok {
-        cfg = cfg.explanation(copy(format!("configuration.id `{expected_cfg}` matches article."), format!("configuration.id `{expected_cfg}` entspricht der Artikelnummer.")));
+        cfg = cfg.explanation(copy(format!("The configuration id `{expected_cfg}` matches the product id."), format!("Die Konfigurations-ID `{expected_cfg}` entspricht der Produkt-ID.")));
     } else {
         cfg = cfg
             .explanation(copy(
-                format!("configuration.id `{}` must equal `{expected_cfg}`.", product.configuration.id),
-                format!("configuration.id `{}` muss `{expected_cfg}` sein.", product.configuration.id),
+                format!("The configuration id `{}` must be `{expected_cfg}`.", product.configuration.id),
+                format!("Die Konfigurations-ID `{}` muss `{expected_cfg}` sein.", product.configuration.id),
             ))
             .remedy(Remedy::one_of(
                 SubjectRef::new(article, product_path(article, "configuration.id"), copy("Configuration id", "Konfigurations-ID")),
                 vec![expected_cfg.clone()],
-                copy(format!("Set configuration.id to `{expected_cfg}`."), format!("configuration.id auf `{expected_cfg}` setzen.")),
+                copy(format!("Set the configuration id to `{expected_cfg}`."), format!("Konfigurations-ID auf `{expected_cfg}` setzen.")),
             ));
     }
-    out.push(cfg.build());
+    out.push(unsourced(cfg.build(), "the form of the configuration id", "die Form der Konfigurations-ID"));
 }
 
 /// 🧾 Checks the native title projection where the sheet uses it.
@@ -81,17 +79,14 @@ pub(super) fn check_product_record_700(out: &mut Vec<CheckResult>, product: &sem
     if !semio_s_artifact_norm_vdi3805_model::record_700_projects_title(product.sheet) {
         return;
     }
-    if let Some((ri, rec)) = product.records.iter().enumerate().find(|(_, r)| r.family.0 == "700") {
-        let de = rec.fields.get(2).cloned().unwrap_or_default();
-        let en = rec.fields.get(4).cloned().unwrap_or_default();
-        let title_de = text_in(&product.title, "de");
-        let title_en = text_in(&product.title, "en");
-        let de_ok = !de.is_empty() && de == title_de;
-        let en_ok = !en.is_empty() && en == title_en;
-        for (locale, ok, field_i, got, want) in [
-            ("de", de_ok, 2usize, de.clone(), title_de.clone()),
-            ("en", en_ok, 4usize, en.clone(), title_en.clone()),
-        ] {
+    let records: Vec<_> = product.records.iter().enumerate().filter(|(_, r)| r.family.0 == "700").collect();
+    if !records.is_empty() {
+        for (locale, field_i) in [("de", 2usize), ("en", 4usize)] {
+            let want = text_in(&product.title, locale);
+            let title_in = |rec: &NativeRecord| rec.fields.get(field_i).cloned().unwrap_or_default();
+            let matches = |rec: &NativeRecord| !want.trim().is_empty() && title_in(rec) == want;
+            let (ri, rec) = records.iter().copied().find(|(_, rec)| !matches(rec)).unwrap_or(records[0]);
+            let (ok, got) = (matches(rec), title_in(rec));
             let mut tc = CheckResult::assess(
                 format!("vdi3805.1.title.700.{article}.{locale}"),
                 part_label(1),
@@ -102,20 +97,23 @@ pub(super) fn check_product_record_700(out: &mut Vec<CheckResult>, product: &sem
             .annex(ANNEX)
             .minimum(Quantity::new(QuantityKind::Dimensionless, if ok { 1.0 } else { 0.0 }), Quantity::new(QuantityKind::Dimensionless, 1.0))
             .status(if ok { CheckStatus::Pass } else { CheckStatus::Fail });
+            let language = semio_s_artifact_norm_vdi3805_checks::names::language_name(locale);
             if ok {
-                tc = tc.explanation(copy(format!("700 {locale} title matches product.title."), format!("700-{locale}-Titel entspricht product.title.")));
+                tc = tc.explanation(copy(format!("The title in record 700 ({}) matches the product title.", language.en), format!("Der Titel in Satz 700 ({}) entspricht dem Produkttitel.", language.de)));
             } else {
                 tc = tc
                     .explanation(copy(
-                        format!("records[{ri}].fields[{field_i}] `{got}` must equal product.title[{locale}] `{want}`."),
-                        format!("records[{ri}].fields[{field_i}] `{got}` muss product.title[{locale}] `{want}` entsprechen."),
+                        format!("The title in record 700 ({}) is `{got}`, the product title is `{want}`.", language.en),
+                        format!("Der Titel in Satz 700 ({}) lautet `{got}`, der Produkttitel `{want}`.", language.de),
                     ))
-                    .remedy(Remedy::exactly(
-                        SubjectRef::new(article, product_path(article, &format!("records[{ri}].fields[{field_i}]")), copy("Record 700 title field", "Satz-700-Titelfeld")),
-                        Quantity::new(QuantityKind::Dimensionless, 0.0),
-                        Quantity::new(QuantityKind::Dimensionless, 1.0),
-                        copy("Align record 700 title fields with product.title.", "Satz-700-Titelfelder an product.title angleichen."),
+                    .remedy(record_field_remedy(product, ri, field_i, &want, copy("Title in record 700", "Titel in Satz 700"), copy("Enter the product title in record 700.", "Produkttitel in Satz 700 eintragen.")));
+                if let Some(position) = product.title.iter().position(|text| text.locale == locale).filter(|_| !got.is_empty()) {
+                    tc = tc.remedy(Remedy::one_of(
+                        SubjectRef::new(article, product_path(article, &format!("title[{position}].text")), copy("Product title", "Produkttitel")),
+                        vec![got.clone()],
+                        copy("Take the product title from record 700.", "Produkttitel aus Satz 700 übernehmen."),
                     ));
+                }
             }
             out.push(tc.build());
         }
@@ -132,24 +130,22 @@ pub(super) fn check_native_records(out: &mut Vec<CheckResult>, product: &semio_s
             part_label(1),
             clause("1", "4.1"),
             subject_product(product),
-            copy("Native record family field", "Nativer Datensatz-Familienfeld"),
+            copy("Family field of the native record", "Familienfeld des nativen Datensatzes"),
         )
         .annex(ANNEX)
         .status(if head_ok { CheckStatus::Pass } else { CheckStatus::Fail });
         if head_ok {
-            rf = rf.explanation(copy(format!("records[{ri}].fields[0] matches family `{family}`."), format!("records[{ri}].fields[0] entspricht Familie `{family}`.")));
+            rf = rf.explanation(copy(format!("Record {} opens with its family `{family}`.", ri + 1), format!("Satz {} beginnt mit seiner Satzart `{family}`.", ri + 1)));
         } else {
             rf = rf
                 .explanation(copy(
-                    format!("records[{ri}].fields[0] must equal family code `{family}`."),
-                    format!("records[{ri}].fields[0] muss dem Familiencode `{family}` entsprechen."),
+                    format!("Record {} must open with its family `{family}`.", ri + 1),
+                    format!("Satz {} muss mit seiner Satzart `{family}` beginnen.", ri + 1),
                 ))
-                .remedy(Remedy::exactly(
-                    SubjectRef::new(article, product_path(article, &format!("records[{ri}].fields[0]")), copy("Record family field", "Datensatz-Familienfeld")),
-                    Quantity::new(QuantityKind::Dimensionless, 0.0),
-                    Quantity::new(QuantityKind::Dimensionless, 1.0),
-                    copy(format!("Set records[{ri}].fields[0] to `{family}`."), format!("records[{ri}].fields[0] auf `{family}` setzen.")),
-                ));
+                .remedy(record_field_remedy(product, ri, 0, family, copy("Record family field", "Datensatz-Familienfeld"), copy(format!("Enter the family `{family}`."), format!("Satzart `{family}` eintragen."))));
+        }
+        if family.trim().is_empty() {
+            rf = left_open(rf, vec![SubjectRef::new(article, product_path(article, &format!("records[{ri}].family")), copy(format!("Family of record {}", ri + 1), format!("Satzart von Satz {}", ri + 1)))]);
         }
         out.push(rf.build());
         if (product.sheet.0 == 22 && record.family.has_part22_correction_fields())
@@ -169,18 +165,13 @@ pub(super) fn check_native_records(out: &mut Vec<CheckResult>, product: &semio_s
             .annex(ANNEX)
             .minimum(Quantity::new(QuantityKind::Dimensionless, if ok { 1.0 } else { 0.0 }), Quantity::new(QuantityKind::Dimensionless, 1.0));
             if ok {
-                ff = ff.explanation(copy(format!("records[{ri}].fields[{fi}] present."), format!("records[{ri}].fields[{fi}] vorhanden.")));
+                ff = ff.explanation(copy(format!("Field {} of record {} is filled.", fi + 1, ri + 1), format!("Feld {} von Satz {} ist gefüllt.", fi + 1, ri + 1)));
             } else {
                 ff = ff
-                    .explanation(copy(format!("records[{ri}].fields[{fi}] is empty."), format!("records[{ri}].fields[{fi}] ist leer.")))
-                    .remedy(Remedy::exactly(
-                        SubjectRef::new(article, product_path(article, &format!("records[{ri}].fields[{fi}]")), copy("Record field", "Datensatzfeld")),
-                        Quantity::new(QuantityKind::Dimensionless, 0.0),
-                        Quantity::new(QuantityKind::Dimensionless, 1.0),
-                        copy("Fill the native record field per Part 1 arity.", "Natives Datensatzfeld gemäß Teil-1-Stellenzahl füllen."),
-                    ));
+                    .explanation(copy(format!("Field {} of record {} is empty.", fi + 1, ri + 1), format!("Feld {} von Satz {} ist leer.", fi + 1, ri + 1)))
+                    .remedy(record_field_choice(product, ri, fi, empty_field_options(product, record, fi), copy("Record field", "Datensatzfeld"), copy("Fill the field from the supplier data.", "Feld aus den Herstellerdaten füllen.")));
             }
-            out.push(ff.build());
+            out.push(unsourced(ff.build(), "a rule that every field is filled", "eine Regel, dass jedes Feld gefüllt ist"));
         }
     }
 }

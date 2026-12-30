@@ -1,0 +1,5 @@
+# Native nearest mesh hit
+
+The production `WorldRayPickCursor` already retained a mesh token, draw and instance indexes and a ray distance internally. `resolved_mesh_hit` now exposes the current closest mesh's render object ID, interaction ID, interaction granularity and distance after checking cursor completion, revision, generation and mesh admission/version. `finish_plan` uses the resolved identity after its existing pick-target precedence check. This leaves its selection, hover, paint and surface action behavior in place and provides a depth-bearing mesh candidate for a future plane contender. It does not claim that a plane can already be hit.
+
+The schema-backed fixture under `♾️infinite/🌍️world/🎛️host/🧪️tests/🧫️fixtures/🎯️nearest-mesh` covers near/far order, a stable tie and a miss. An AJV and Three.js raycaster oracle passed all four cases. A native test was added to drive the actual bounded cursor against the same fixture, verify both identities and ray distance, and refuse pending and stale results. It has not been compiled or run because the existing native session is active; no second heavy compiler was started.

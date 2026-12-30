@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-mesh-engine",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919471949,
+ "digest": "6ef20e9b1dd0f2d0",
+ "firstError": {
+  "code": "E0433",
+  "target": "test:mesh_engine",
+  "message": "cannot find module or crate `json` in this scope",
+  "file": "🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust/../../🧪️tests/🔬️unit/🦀️.rs",
+  "line": 152
+ }
+}

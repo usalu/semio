@@ -16,6 +16,7 @@ workspace = true
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-s-artifact-norm-en1995-schema-timber-validation = { path = "../../📏️validation/📦️packages/🦀️rust" }
 semio-s-artifact-norm-en1995-kernel = { workspace = true }
 semio-s-artifact-norm-en1995-model = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }

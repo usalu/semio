@@ -35,6 +35,7 @@ test("opening IFCZIP edits its native STEP document and preserves it when anothe
     expect(edited.toString()).toBe(data.toString().replace("'Demo Wall'", "'Recovered archive wall'"));
     await input.setInputFiles({ name: "two-models.ifczip", mimeType: "application/zip",
       buffer: archive({ [vector.name]: data, "another.ifc": data }) });
+    await page.locator("#replace-model-confirm").click({timeout:5000});
     await page.waitForFunction(() => document.querySelector("#status")?.textContent?.startsWith("Could not open IFCZIP"));
     expect(await name.inputValue()).toBe("Recovered archive wall");
     expect(await download()).toEqual(edited);

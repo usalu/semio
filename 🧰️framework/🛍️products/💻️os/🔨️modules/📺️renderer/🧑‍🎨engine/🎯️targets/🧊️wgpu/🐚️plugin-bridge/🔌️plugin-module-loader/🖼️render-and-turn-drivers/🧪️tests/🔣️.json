@@ -29,6 +29,7 @@
     { "replacement": "replacement", "revoked": false, "wakes": 0 },
     { "replacement": null, "revoked": true, "wakes": 0 }
   ],
+  "download": { "owner": 7, "other": 8, "operation": "9007199254740993" },
   "actorTurnRetirement": [
     { "reject": false },
     { "reject": true }

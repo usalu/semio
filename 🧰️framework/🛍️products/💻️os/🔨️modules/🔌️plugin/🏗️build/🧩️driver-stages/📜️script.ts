@@ -5,11 +5,12 @@ import { repositoryCargoNetworkV1 } from "../../../../../🦑️repo/🔨️modu
 import { readNativeCallerAuthorityV1 } from "../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {checkoutSnapshotPathV1,requireCheckoutSnapshotRootV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts";
 import { readFileSync,realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { join,resolve } from "node:path";
 import { BundleScript, ScriptRouter, receiveScriptProcessInvocation, runScriptMain } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { scriptCompilerAdmissionControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎟️capacity/🟦️.ts";
 import { buildComponentClosureV1, buildComponentPassV1 } from "./🟦️.ts";
 import { componentInvocationArgumentsV1, componentPassInvocationArgumentsV1 } from "./📋️contract/🟦️.ts";
+import { bimReleaseEvidenceRequestedV1,BIM_RELEASE_OBSERVATION_BYTES_V1,stageBimReleaseEvidenceV1 } from "./🧾️bim-evidence/🟦️.ts";
 import { descriptorEmitterPinArgumentsV1 } from "../../🖨️describe/🛠️emitter/📋️contract/🟦️.ts";
 import { isMainModuleV1 } from "../../../../../../🔨️modules/⚙️runtime/🏁️main/🟦️.ts";
 import { runtimeParseTomlV1 } from "../../../../../../🔨️modules/⚙️runtime/📄️parse/🟦️.ts";
@@ -34,8 +35,36 @@ class ComponentPassScript extends BundleScript {
   const pass=componentPassInvocationArgumentsV1(args);
   const authority=readNativeCallerAuthorityV1(this.invocation.capabilities);
   if(authority.sourceRoot!==this.repoRoot)await requireCheckoutSnapshotRootV1(authority.sourceRoot,this.repoRoot);
-  const outcome=await buildComponentPassV1(this.repoRoot,pass,{facet:"browser",invocation:this.invocation,network:repositoryCargoNetworkV1(this.invocation,this.repoRoot),control:scriptCompilerAdmissionControlV1(this.invocation,"component:pass",0)});
-  console.log(`[component-pass] ${pass.workspace}: ${outcome.staged.length} components built, described and materialized; report ${outcome.report}`);
+  const control=scriptCompilerAdmissionControlV1(this.invocation,"component:pass",0);
+  const requested=bimReleaseEvidenceRequestedV1(process.env.SEMIO_BIM_RELEASE_EVIDENCE,authority.original.buildMode,pass.components);
+  const stage:{current?:Awaited<ReturnType<typeof stageBimReleaseEvidenceV1>>}={};
+  let capture:Pick<Parameters<typeof buildComponentPassV1>[2],"consume"|"maximumObservationBytes"|"retainCompilationBytes">={};
+  try {
+   if(requested){
+    const [{snapshotRootOfEnvironmentV1,snapshotOriginOfRootV1},{componentStageTargetsV1},{captureComponentPassCompilerV1}]=await Promise.all([
+     import("../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧷️origin/🟨️.mjs"),
+     import("../../🖨️describe/🧩️component-stage/🟦️.ts"),
+     import("./📸️compiler-proof.ts"),
+    ]);
+    const root=snapshotRootOfEnvironmentV1(process.env),view=root&&snapshotOriginOfRootV1(root);
+    if(!view||view.receiptFile!==process.env.SEMIO_SOURCE_SNAPSHOT_RECEIPT||
+       ![this.repoRoot,authority.repositoryRoot,authority.sourceRoot].includes(view.snapshotRoot)||
+       process.env.SEMIO_MACHINE_STATE_DIRECTORY!==join(view.liveRoot,".cache"))
+     throw Error("Guarded BIM compiler evidence requires its native snapshot and workspace-local machine state");
+    const targets=componentStageTargetsV1(this.repoRoot).filter(target=>target.pluginId==="bim");
+    if(targets.length!==1)throw Error("One authored BIM compiler target required");
+    capture=captureComponentPassCompilerV1({workspace:this.repoRoot,invocation:this.invocation,pluginId:"bim",
+     cratePath:targets[0]!.cratePath,maximumObservationBytes:BIM_RELEASE_OBSERVATION_BYTES_V1,consume:async proof=>{
+      if(stage.current)throw Error("Repeated BIM compiler evidence");
+      stage.current=await stageBimReleaseEvidenceV1(view.liveRoot,proof,control.signal);
+     }});
+   }
+   const outcome=await buildComponentPassV1(this.repoRoot,pass,{facet:"browser",invocation:this.invocation,
+    network:repositoryCargoNetworkV1(this.invocation,this.repoRoot),control,...capture});
+   if(requested&&!stage.current)throw Error("The BIM release pass did not issue compiler evidence");
+   await stage.current?.publish();
+   console.log(`[component-pass] ${pass.workspace}: ${outcome.staged.length} components built, described and materialized; report ${outcome.report}`);
+  } finally { await stage.current?.discard(); }
  }
 }
 /** ✍️ Authors the released descriptor pair for the exact graph-owned component. */

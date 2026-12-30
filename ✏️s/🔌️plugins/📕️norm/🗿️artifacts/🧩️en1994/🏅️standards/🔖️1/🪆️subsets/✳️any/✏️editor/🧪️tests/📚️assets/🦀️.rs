@@ -104,14 +104,16 @@ fn every_palette_document_round_trips_byte_identically_through_the_dsl_codec() {
     }
 }
 
-/// 🩹 The remedy law over every palette document (the examples and the full showcase) and every fixture-only asset: each remedy of each check names an existing field of the right type, applies to a document that still decodes, stays inside the field range and lowers the utilisation or the severity of its check.
+/// 🩹 The remedy law over every palette document (the examples and the full showcase) and every fixture-only asset: each remedy of each check names an existing field of the right type, applies to a document that still decodes, with a chosen section completed as its edit does, stays inside the field range and lowers the utilisation or the severity of its check.
 #[test]
 fn every_palette_document_obeys_the_remedy_law() {
     let mut documents: Vec<(String, String)> = crate::En1994PlayApp::examples().iter().map(|example| (example.id().to_owned(), example.document_json())).collect();
     documents.extend(dsl_assets().into_iter().filter(|(id, _)| FIXTURE_ONLY.contains(&id.as_str())));
     let mut findings = Vec::new();
     for (id, text) in documents {
-        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings(&id, &decode(&id, &text), report_of, |path| crate::field_meta::en1994_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max))));
+        let document = decode(&id, &text);
+        let limits = |path: &str| crate::field_meta::en1994_field_meta(path).and_then(|spec| spec.range).map(|range| (range.min, range.max));
+        findings.extend(semio_s_plugin_norm_app_surface::remedy_law_findings_completing(&id, &document, report_of, limits, |fixed| semio_s_artifact_norm_en1994_mutations::complete_sections(&document, fixed)));
     }
     assert!(findings.is_empty(), "{} remedy law findings:\n{}", findings.len(), findings.join("\n"));
 }
@@ -131,6 +133,34 @@ fn every_bundled_asset_evaluates_projects_and_obeys_the_projection_laws() {
         let full = crate::modes::edit::windows::viewport::full_scene_of(&document, &report);
         assert_projection_laws(&full, &diagrams, &crate::modes::edit::windows::viewport::handles_of(&document, &select_all(&full)));
     }
+}
+
+/// 🏗️ The scaled document of the latency bench, checked for content in every build: it reaches the size of the bench, the live scene holds the same entities as the one projected from scratch, and a handle with a free range commits an edit.
+#[test]
+fn the_scaled_bench_document_projects_alike_live_and_in_full_and_commits_a_drag() {
+    use semio_s_plugin_norm_app_surface::direct_manipulation::writes_for;
+    use semio_s_plugin_norm_app_surface::{instance_request, latency_bench, live_set_fields, viewport3d::picking::granularity, NormLiveEditor};
+    let document = latency_bench::scaled::<crate::En1994PlayApp>(&En1994Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De));
+    let report = report_of(&document);
+    let ids = |scene: &semio_s_plugin_norm_structural_scene::StructuralScene| scene.entities.iter().map(|entity| (granularity(entity.entity.kind), entity.entity.id.clone())).collect::<BTreeSet<_>>();
+    let live = crate::modes::edit::windows::viewport::scene_of(&document, &report);
+    assert_eq!(ids(&live), ids(&crate::modes::edit::windows::viewport::full_scene_of(&document, &report)));
+    let entities = <crate::En1994PlayApp as NormLiveEditor>::live_entities(&document, &instance_request());
+    assert!(entities.len() >= latency_bench::MIN_ENTITIES, "{} entities", entities.len());
+    let (entity, handle, lo, hi) = entities
+        .iter()
+        .find_map(|entity| {
+            <crate::En1994PlayApp as NormLiveEditor>::live_handles(&document, std::slice::from_ref(entity), &instance_request()).into_iter().find_map(|handle| {
+                let (lo, hi) = handle.limits.as_ref().map_or((0.0, 1.0), |limits| (limits.clamp(-1.0e9), limits.clamp(1.0e9)));
+                (writes_for(&handle, lo) != writes_for(&handle, hi)).then_some((entity, handle, lo, hi))
+            })
+        })
+        .expect("a handle with a free range");
+    let commits = |s: f64, origin: f64| {
+        let gesture = format!(r#"{{"entity":{{"kind":"{}","id":"{}"}},"handle":"{}","s":{s},"origin":{origin},"phase":"commit"}}"#, granularity(entity.kind), entity.id, handle.id);
+        !live_set_fields::<crate::En1994PlayApp>(&document, "[]", Some(&gesture), None, &instance_request()).expect("the drag commits").artifact_mutations.is_empty()
+    };
+    assert!(commits(hi, lo) || commits(lo, hi), "a drag of {} edits the document", handle.id);
 }
 
 /// 🧭️ Every bundled document emits checks the spec trace knows, and the trace table has no structural defect: the only open rows are those no bundled document or catalogue case reaches.

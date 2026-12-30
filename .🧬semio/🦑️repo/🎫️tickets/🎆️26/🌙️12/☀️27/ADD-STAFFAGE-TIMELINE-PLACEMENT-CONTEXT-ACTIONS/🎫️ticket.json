@@ -1,0 +1,72 @@
+{
+  "title": "Add Staffage timeline placement context actions",
+  "emoji": "📋️",
+  "status": "closed",
+  "description": "Add a shared accessible placement menu to Staffage timeline tracks. Support a visible touch target, right click, keyboard ContextMenu and Shift+F10, proper focus restoration and selection styling. Provide useful timeline and placement actions without disrupting resizing, phase markers, scrubbing, or concurrent stationary-phase work. Verify normal playground entry points in desktop and phone browsers.",
+  "summary": "Added accessible timeline track context actions and selected and hover styling, and fixed inclusive manual seeks at the end of looping playback. Verified the combined release on Chromium, WebKit and Firefox, ran all 76 default React test files with 668 passing tests and one opt-in check skipped, and byte-verified 2,941 generated files in the local Staffage Pages checkout.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2889"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:40:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Add a shared accessible placement menu to Staffage timeline tracks. Support a visible touch target, right click, keyboard ContextMenu and Shift+F10, proper focus restoration and selection styling. Provide useful timeline and placement actions without disrupting resizing, phase markers, scrubbing, or concurrent stationary-phase work. Verify normal playground entry points in desktop and phone browsers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 06:23:39",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added accessible timeline track context actions and selected and hover styling, and fixed inclusive manual seeks at the end of looping playback. Verified the combined release on Chromium, WebKit and Firefox, ran all 76 default React test files with 668 passing tests and one opt-in check skipped, and byte-verified 2,941 generated files in the local Staffage Pages checkout.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⏱️clock/🧱️core/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⏯️transport/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔡️german/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌐️i18n/🔠️english/🧪️playground.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⏱️clock-determinism/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/⏱️clock-determinism/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ADD-STAFFAGE-TIMELINE-PLACEMENT-CONTEXT-ACTIONS/timeline-menu.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ADD-STAFFAGE-TIMELINE-PLACEMENT-CONTEXT-ACTIONS/release-input.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ADD-STAFFAGE-TIMELINE-PLACEMENT-CONTEXT-ACTIONS/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

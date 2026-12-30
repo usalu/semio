@@ -1,0 +1,28 @@
+edit	row	title_en	title_de	before	after	status_before	status_after
+	en1995.6.1.5.c90.beam-B1	Compression perpendicular	Druck quer zur Faser	0.2031	0.2031	UnverifiedBasis	UnverifiedBasis
+	en1995.6.1.6.bending.beam-B1	Bending stress	Biegespannung	0.2572	0.2572	UnverifiedBasis	UnverifiedBasis
+	en1995.6.1.7.shear.beam-B1	Shear stress	Schubspannung	0.2399	0.2399	UnverifiedBasis	UnverifiedBasis
+	en1995.7.2.wfin.beam-B1	Final deflection	Endverformung	0.2044	0.2044	UnverifiedBasis	UnverifiedBasis
+	en1995.7.2.wfreq.beam-B1	Frequent deflection	Häufige Durchbiegung	0.0000	0.0000	Info	Info
+	en1995.7.2.winst.beam-B1	Instantaneous deflection (variable part)	Sofortverformung (veränderlicher Anteil)	0.1220	0.1220	UnverifiedBasis	UnverifiedBasis
+	en1995.7.3.f1.beam-B1	Floor fundamental frequency	Eigenfrequenz Decke	0.2853	0.2853	UnverifiedBasis	UnverifiedBasis
+	en1995.7.3.stiffness.beam-B1	Floor unit-load stiffness	Deckensteifigkeit unter 1 kN	0.1863	0.1863	UnverifiedBasis	UnverifiedBasis
+	en1995.7.3.velocity.beam-B1	Floor unit-impulse velocity	Einheitsimpuls-Geschwindigkeit Decke	0.0052	0.0052	UnverifiedBasis	UnverifiedBasis
+	en1995.8.2.2.johansen.conn-C1	Dowel-type connection (Johansen EYM)	Stiftförmige Verbindung (Johansen)	0.7992	0.7992	UnverifiedBasis	UnverifiedBasis
+	en1995.8.spacing.a1.conn-C1	Fastener spacing a₁	Verbindungsmittelabstand a₁	0.6667	0.6667	UnverifiedBasis	UnverifiedBasis
+	en1995.8.spacing.a3t.conn-C1	End distance a₃,t	Hirnholzabstand a₃,t	0.8750	0.8750	UnverifiedBasis	UnverifiedBasis
+	en1995.8.spacing.a4t.conn-C1	Edge distance a₄,t	Randabstand a₄,t	0.7500	0.7500	UnverifiedBasis	UnverifiedBasis
+	en1995.scope.fire.beam-B1	Fire resistance	Feuerwiderstand	0.0000	0.0000	NotApplicable	NotApplicable
+	en1995.t-83.k_ser.case-kser	Connection stiffness K_ser and K_u – Slip modulus K_ser	Verbindungssteifigkeit K_ser und K_u – Verschiebungsmodul K_ser	0.0000	0.0000	Info	Info
+	en1995.t-83.k_u.case-kser	Connection stiffness K_ser and K_u – Ultimate slip modulus K_u = 2/3 K_ser	Verbindungssteifigkeit K_ser und K_u – Verschiebungsmodul im GZT K_u = 2/3 K_ser	0.0000	0.0000	Info	Info
+members[id=beam-B1].spanM = 10	en1995.6.1.5.c90.beam-B1	Compression perpendicular	Druck quer zur Faser	0.2031	0.4062	UnverifiedBasis	UnverifiedBasis
+members[id=beam-B1].spanM = 10	en1995.6.1.6.bending.beam-B1	Bending stress	Biegespannung	0.2572	1.0286	UnverifiedBasis	Fail
+members[id=beam-B1].spanM = 10	en1995.6.1.7.shear.beam-B1	Shear stress	Schubspannung	0.2399	0.4799	UnverifiedBasis	UnverifiedBasis
+members[id=beam-B1].spanM = 10	en1995.7.2.wfin.beam-B1	Final deflection	Endverformung	0.2044	1.5045	UnverifiedBasis	Fail
+members[id=beam-B1].spanM = 10	en1995.7.2.winst.beam-B1	Instantaneous deflection (variable part)	Sofortverformung (veränderlicher Anteil)	0.1220	0.8979	UnverifiedBasis	UnverifiedBasis
+members[id=beam-B1].spanM = 10	en1995.7.3.f1.beam-B1	Floor fundamental frequency	Eigenfrequenz Decke	0.2853	1.1414	UnverifiedBasis	Fail
+members[id=beam-B1].spanM = 10	en1995.7.3.stiffness.beam-B1	Floor unit-load stiffness	Deckensteifigkeit unter 1 kN	0.1863	0.7452	UnverifiedBasis	UnverifiedBasis
+members[id=beam-B1].spanM = 10	en1995.7.3.velocity.beam-B1	Floor unit-impulse velocity	Einheitsimpuls-Geschwindigkeit Decke	0.0052	-	UnverifiedBasis	-
+connections[id=conn-C1].number = 4	en1995.8.2.2.johansen.conn-C1	Dowel-type connection (Johansen EYM)	Stiftförmige Verbindung (Johansen)	0.7992	1.4913	UnverifiedBasis	Fail
+members[id=beam-B1].fireDurationS = 5400	en1995.1-2.4.fire.beam-B1	Fire residual bending	Brand Restbiegetragfähigkeit	-	1.1306	-	Fail
+members[id=beam-B1].fireDurationS = 5400	en1995.scope.fire.beam-B1	Fire resistance	Feuerwiderstand	0.0000	-	NotApplicable	-

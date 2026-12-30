@@ -1,0 +1,5 @@
+import {test,expect} from "bun:test";
+import {requireJackRegistryWarmV1} from "./recover-jack-lz-writer";
+import {stageRunTextV1} from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/📖️texts/🟦️.ts";
+const args="update --workspace --manifest-path ✏️s/🔌️plugins/✒️writer/🗿️artifacts/✒️writer/Cargo.toml",progress=stageRunTextV1("en","progress.cargo",{arguments:args,store:"isolated",configuration:"prototype"}),verdict=stageRunTextV1("en","verdict.passed",{command:"cargo",seconds:"1.2"});
+test("only an exact subsequent writer update can authorize a lock retry",()=>{const failed={finishedAtMs:10},online={startedAtMs:11,finishedAtMs:20},log=progress+"\n"+verdict;expect(()=>requireJackRegistryWarmV1(online,failed,log,progress,verdict)).not.toThrow();for(const [run,text] of [[{...online,startedAtMs:9},log],[online,verdict+"\n"+progress],[online,log+"\n"+progress],[online,log+"\n"+verdict],[online,log.replace(args,"update --workspace --manifest-path ✏️s/Cargo.toml")]] as const)expect(()=>requireJackRegistryWarmV1(run,failed,text,progress,verdict)).toThrow()});

@@ -1,0 +1,444 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+index 7cde969..0bd2189 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+@@ -10,7 +10,7 @@ import {snapshotNativeAdvanceV1} from "../⏭️advance/🚪️worker/🟦️.ts
+ import digestSchema from "../🧮️digest/🧬️schema/🔣️.json" with {type:"json"};
+ import policy from "../🔣️.json" with {type:"json"};
+ import {journalReadV1,type JournalCursorV1,type JournalReadV1} from "../../📜️change-journal/🟦️.ts";
+-import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotRosterV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
++import {snapshotCaptureV1,snapshotCopyConvergedV1,snapshotRemoveFileV1,snapshotRosterV1,snapshotEffectiveLimitsV1,snapshotLimitsWithRootsV1,snapshotThawLinksV1,snapshotCopyFileV1,snapshotFingerprintV1,snapshotObservedFilesV1,snapshotExcludedV1,snapshotLinkTargetV1,snapshotReadManifestV1,snapshotRequireManifestV1,snapshotStatV1,snapshotRewrittenV1,snapshotWalkDirectoryV1,snapshotWriteAtomicV1,type ManifestV1,type SnapshotPortsV1,type SnapshotReceiptV1,type SnapshotModeV1} from "../🟦️.ts";
+ import {snapshotLaneNameV1,type SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
+ import {snapshotLeaseGuardV1,snapshotLeaseTakeV1} from "../🔒️lease/🟦️.ts";
+ import {snapshotEntryMaterializedV1,snapshotUnmaterializedEntriesV1} from "../📋️inventory/🟦️.ts";
+@@ -43,7 +43,7 @@ export function snapshotNamedInSyncV1(root:string,manifest:string,named:readonly
+  try{entries=snapshotRequireManifestV1(manifest).entries;}catch{return false;}
+  return wanted.every(path=>{
+   const live=snapshotStatV1(join(root,path)),known=entries[path];
+-  return live===undefined?known===undefined:known!==undefined&&known[0]===snapshotFingerprintV1(live);
++  return live===undefined?known===undefined:known!==undefined&&known[0]===snapshotFingerprintV1(live)&&!snapshotRewrittenV1(root,path,known[1],0);
+  });
+ }
+ /** ⏳️ Whether a journal event of a peer has reached this checkout: a delete when the path is gone, a put when the live file has the event's content (an event without content is settled). A pending row lives until this holds or a newer event for the path replaces it; it never expires, because the replica delivers content arbitrarily long after the event. */
+@@ -298,6 +298,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+   return {generation,digest:receipt.digest,files:receipt.files,via:"listing",changed:receipt.copied+receipt.removed,rounds:receipt.rounds,consistent:receipt.consistent,...receipt.moved===undefined?{}:{moved:receipt.moved},seconds:Math.round((now()-began)/10)/100,lagSeconds:0,pending:unresolved.length,witnessed:true,witness:"scan",missed:0};
+  }
+  let missed=0,intentStarted=false,cursor=state.cursor,rounds=0,consistent=false,newest=0,relist=false,loaded:ManifestV1|undefined;
++ const since=(state.advancedAtMs??state.verifiedAtMs)-limits.incremental.rewriteSlackMilliseconds;
+  const changed=new Set<string>(),removed=new Set<string>(),extra=new Set((ports.extraPaths??[]).filter(path=>snapshotInClosureV1(path,heavy,limits))),unstable=new Set<string>();
+  const belongs=(path:string)=>snapshotInClosureV1(path,heavy,limits);
+  for(const explicit of ports.extraDirectories??[]){
+@@ -331,11 +332,11 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+    for(const path of candidates){
+     if(batch.has(path))continue;
+     const seen=snapshotStatV1(join(root,path)),row=known[path];
+-    if(seen===undefined?row!==undefined:row?.[0]!==snapshotFingerprintV1(seen)){batch.add(path);missed++;}
++    if(seen===undefined?row!==undefined:row===undefined||row[0]!==snapshotFingerprintV1(seen)||snapshotRewrittenV1(root,path,row[1],since)){batch.add(path);missed++;}
+    }
+   }else if(round===1){
+    const observed=await profilePhaseV1("snapshot.base.observe",()=>snapshotObservedFilesV1(root,heavy,limits,ports.signal)),known=manifest().entries;
+-   for(const [path,seen] of observed){if(batch.has(path)||!belongs(path))continue;const row=known[path];if(row===undefined||row[0]!==(typeof seen==="string"?seen:snapshotFingerprintV1(seen))){batch.add(path);missed++;}}
++   for(const [path,seen] of observed){if(batch.has(path)||!belongs(path))continue;const row=known[path];if(row===undefined||row[0]!==(typeof seen==="string"?seen:snapshotFingerprintV1(seen))||snapshotRewrittenV1(root,path,row[1],since)){batch.add(path);missed++;}}
+    for(const path of Object.keys(known))if(!observed.has(path)&&!batch.has(path)&&belongs(path)){batch.add(path);missed++;}
+   }
+   if(!batch.size){consistent=unstable.size===0;break;}
+@@ -371,7 +372,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+     if(inside.length){appendFileSync(paths.intent,JSON.stringify({g:state.generation,paths:inside})+"\n");for(const child of inside)batch.add(child);}
+    }
+    if(live===undefined){unstable.delete(path);if(known!==undefined||folder){beginUpdate();snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}}
+-    else if(!known||known[0]!==snapshotFingerprintV1(live)||!snapshotEntryMaterializedV1(paths.directory,path,known)){
++    else if(!known||known[0]!==snapshotFingerprintV1(live)||!snapshotEntryMaterializedV1(paths.directory,path,known)||snapshotRewrittenV1(root,path,known[1],since)){
+     beginUpdate();
+     const result=snapshotCopyConvergedV1(root,paths.directory,path,limits.capture.fileRetries,ports.afterCopy);
+     if(result===null){unstable.delete(path);snapshotRemoveFileV1(paths.directory,path);delete entries[path];removed.add(path);changed.delete(path);}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏭️advance/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏭️advance/🦀️.rs
+index 57589c6..a3bd4b5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏭️advance/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏭️advance/🦀️.rs
+@@ -209,6 +209,7 @@ pub fn advance_base(call: &Call<'_>, files: &Files, progress: &mut dyn FnMut(Ste
+     let began = milliseconds(SystemTime::now());
+     progress(Step { stage: "manifest", done: 0, total: 0 });
+     let mut entries: Entries = seal::read_manifest(&files.manifest)?;
++    let since_ns = state.since_ns(bound("/incremental/rewriteSlackMilliseconds"));
+     let heard = feed::ask(call.checkout, state.feed.as_deref().unwrap_or_default());
+     let copy = call.journal();
+     if let Some(copy) = &copy {
+@@ -240,7 +241,7 @@ pub fn advance_base(call: &Call<'_>, files: &Files, progress: &mut dyn FnMut(Ste
+         Decision::Walk(_) => {
+             let threads = std::thread::available_parallelism().map_or(4, |count| count.get());
+             progress(Step { stage: "walk", done: 0, total: entries.len() });
+-            let found = compare::differences(call.checkout, &entries, &belongs, threads, call.cancelled, &|_| {}).map_err(|fault| match fault {
++            let found = compare::differences(call.checkout, &entries, &belongs, threads, since_ns, call.cancelled, &|_| {}).map_err(|fault| match fault {
+                 semio_framework_filesystem_stat_walk::Fault::Cancelled => Refusal::Cancelled,
+                 other => Refusal::Io(io::Error::other(format!("{other:?}"))),
+             })?;
+@@ -253,7 +254,7 @@ pub fn advance_base(call: &Call<'_>, files: &Files, progress: &mut dyn FnMut(Ste
+     let manifests: BTreeMap<String, String> = paths.iter().filter_map(|path| roster(&files.directory, path).map(|held| (path.clone(), held))).collect();
+     let change = Change::new(files, &state);
+     let touch = |path: &str| change.touch(path);
+-    let request = Request { root: call.checkout, base: &files.directory, belongs: &belongs, touch: &touch, copied: &|_| {}, attempts: bound("/capture/fileRetries") as u32, cancelled: call.cancelled };
++    let request = Request { root: call.checkout, base: &files.directory, belongs: &belongs, touch: &touch, copied: &|_| {}, attempts: bound("/capture/fileRetries") as u32, cancelled: call.cancelled, since_ns };
+     let applied = apply(&request, &paths, &mut entries, &mut |done, total| progress(Step { stage: "apply", done, total })).map_err(|refusal| match refusal {
+         apply::Refusal::Cancelled => Refusal::Cancelled,
+         apply::Refusal::Reshaped(_) => Refusal::Full("reshaped"),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs
+index 2d274dd..f2c3c8c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🔍️ Finds by a parallel stat walk which paths of the checkout differ from the entry table: the route when nothing proves what changed, and the full check of the background job.
+ 
+-use crate::apply::identity_of;
++use crate::apply::{identity_of, rewritten};
+ use crate::entries::Entries;
+ use semio_framework_filesystem_stat_walk::{Fault, Kind, Route, Walk, walk};
+ use std::collections::BTreeSet;
+@@ -9,7 +9,7 @@ use std::sync::Mutex;
+ use std::sync::atomic::AtomicBool;
+ 
+ /// 🔍️ The paths that are new, changed or gone, sorted; `belongs` is the closure rule, `progress` counts the files seen.
+-pub fn differences(root: &Path, entries: &Entries, belongs: &(dyn Fn(&str) -> bool + Sync), threads: usize, cancelled: &AtomicBool, progress: &(dyn Fn(usize) + Sync)) -> Result<Vec<String>, Fault> {
++pub fn differences(root: &Path, entries: &Entries, belongs: &(dyn Fn(&str) -> bool + Sync), threads: usize, since_ns: i128, cancelled: &AtomicBool, progress: &(dyn Fn(usize) + Sync)) -> Result<Vec<String>, Fault> {
+     let found = Mutex::new((BTreeSet::new(), BTreeSet::new()));
+     walk(
+         root,
+@@ -25,9 +25,10 @@ pub fn differences(root: &Path, entries: &Entries, belongs: &(dyn Fn(&str) -> bo
+             }
+             let link = (kind == Kind::Link).then(|| std::fs::read_link(root.join(path)).ok()).flatten();
+             let print = identity_of(stamp.size, i128::from(stamp.mtime), stamp.inode, kind == Kind::File && stamp.mode & 0o111 != 0, link.as_deref());
+-            let mut found = found.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+             let held = entries.get(path);
+-            if held.is_none_or(|(known, _)| *known != print) {
++            let differs = held.is_none_or(|(known, hash)| *known != print || kind == Kind::File && rewritten(&root.join(path), i128::from(stamp.ctime), hash.as_deref(), since_ns));
++            let mut found = found.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
++            if differs {
+                 found.0.insert(path.to_string());
+             }
+             if held.is_some() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🧪️tests/🦀️.rs
+index 6c75344..163d6b0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔍️compare/🧪️tests/🦀️.rs
+@@ -19,7 +19,7 @@ fn the_walk_finds_every_change_of_the_shared_sequence() {
+     let ignored = cases["ignored"].as_str().expect("ignored").to_string();
+     let belongs = move |path: &str| !path.split('/').any(|part| part == ignored);
+     let cancelled = AtomicBool::new(false);
+-    let request = Request { root: &root, base: &base, belongs: &belongs, touch: &|_| Ok(()), copied: &|_| {}, attempts: 3, cancelled: &cancelled };
++    let request = Request { root: &root, base: &base, belongs: &belongs, touch: &|_| Ok(()), copied: &|_| {}, attempts: 3, cancelled: &cancelled, since_ns: i128::MAX };
+     let mut entries = Entries::new();
+     for step in cases["steps"].as_array().expect("steps") {
+         for action in step["do"].as_array().expect("actions") {
+@@ -39,7 +39,7 @@ fn the_walk_finds_every_change_of_the_shared_sequence() {
+                 other => panic!("unknown action {other}"),
+             }
+         }
+-        let changed = differences(&root, &entries, &belongs, 4, &cancelled, &|_| {}).expect("walk");
++        let changed = differences(&root, &entries, &belongs, 4, i128::MAX, &cancelled, &|_| {}).expect("walk");
+         apply(&request, &changed, &mut entries, &mut |_, _| {}).expect("applied");
+         let expected: Vec<&String> = step["tree"].as_object().expect("tree").keys().collect();
+         assert_eq!(entries.keys().collect::<BTreeSet<_>>(), expected.into_iter().collect(), "{}", step["name"]);
+@@ -48,7 +48,7 @@ fn the_walk_finds_every_change_of_the_shared_sequence() {
+                 assert_eq!(fs::read_to_string(base.join(path)).expect("copy"), text, "{}", step["name"]);
+             }
+         }
+-        assert_eq!(differences(&root, &entries, &belongs, 4, &cancelled, &|_| {}).expect("walk"), Vec::<String>::new(), "{}", step["name"]);
++        assert_eq!(differences(&root, &entries, &belongs, 4, i128::MAX, &cancelled, &|_| {}).expect("walk"), Vec::<String>::new(), "{}", step["name"]);
+     }
+     fs::remove_dir_all(scratch).expect("cleanup");
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔏️seal/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔏️seal/🦀️.rs
+index 2cf0a31..91e90a2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔏️seal/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔏️seal/🦀️.rs
+@@ -46,6 +46,13 @@ pub struct Cursor {
+     pub offset: u64,
+ }
+ 
++impl State {
++    /// 🕰️ The change time from which a file is read again although its identity is the saved one: the last consistent observation, less `slack_ms` for the coarse file clocks.
++    pub fn since_ns(&self, slack_ms: u64) -> i128 {
++        i128::from(self.advanced_at_ms.unwrap_or(self.verified_at_ms).saturating_sub(slack_ms)) * 1_000_000
++    }
++}
++
+ /// 🗄️ The saved state of the persistent snapshot.
+ #[derive(Debug, Clone, Serialize, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+@@ -137,7 +144,7 @@ pub fn link_of(print: &str) -> &str {
+     print.splitn(5, ':').nth(4).unwrap_or_default()
+ }
+ 
+-fn file_hash(path: &Path) -> io::Result<String> {
++pub(crate) fn file_hash(path: &Path) -> io::Result<String> {
+     let mut file = fs::File::open(path)?;
+     let mut digest = Sha256::new();
+     let mut buffer = vec![0; 1 << 16];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+index 37c86a3..230234b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+@@ -78,7 +78,8 @@
+     "queueSuffix": ".queue",
+     "queueStaleSeconds": 10,
+     "readerMaximumSeconds": 1800,
+-    "queuePollMilliseconds": 100
++    "queuePollMilliseconds": 100,
++    "rewriteSlackMilliseconds": 1000
+   },
+   "defaultMode": "on",
+   "ownWrites": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
+index 172657f..9bebced 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🟦️.ts
+@@ -116,6 +116,14 @@ export const snapshotStatV1=(path:string):StatV1|undefined=>{
+  try{const stat=lstatSync(path,{bigint:true}) as BigIntStats;return {size:stat.size,mtimeNs:stat.mtimeNs,ino:stat.ino,executable:stat.isFile()&&snapshotExecutableV1(stat.mode),...stat.isSymbolicLink()?{link:readlinkSync(path)}:{}};}catch{return undefined;}
+ };
+ 
++/** 🕰️ Whether the bytes of a file differ from the saved hash although its identity is the saved one. A program can set the modification time back but never the change time, so only a file whose change time is not older than `sinceMs` is read; the change time itself is no part of the identity. Never true for a link or without a saved hash. */
++export function snapshotRewrittenV1(root:string,path:string,hash:string|null,sinceMs:number):boolean{
++ try{
++  const file=join(root,path),stat=lstatSync(file,{bigint:true});
++  return hash!==null&&stat.isFile()&&stat.ctimeNs>=BigInt(Math.trunc(Math.max(0,sinceMs)))*1_000_000n&&createHash("sha256").update(readFileSync(file)).digest("hex")!==hash;
++ }catch{return false;}
++}
++
+ /** 🚷️ Whether a directory or file name never belongs to the closure: the declared excluded segments and the roster of names that are never build inputs (the one list of the build graph: ignored output a peer, a test or a tool fills while a command reads).
+  * @see ../🕸️graph/🧭️roster/🧬️schema/🔣️.json */
+ export const snapshotExcludedV1=(name:string,directory:boolean,limits:SnapshotPolicyV1=rules):boolean=>limits.excludedSegments.includes(name)||(directory?neverInputDirectoryV1(name):NEVER_INPUT_V1.fileInfixes.some(infix=>name.includes(infix)));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+index a8f38cb..14fee07 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+@@ -218,7 +218,8 @@
+             "queueSuffix",
+             "queueStaleSeconds",
+             "readerMaximumSeconds",
+-            "queuePollMilliseconds"
++            "queuePollMilliseconds",
++            "rewriteSlackMilliseconds"
+           ],
+           "properties": {
+             "lane": {
+@@ -263,6 +264,10 @@
+             "queuePollMilliseconds": {
+               "type": "integer",
+               "minimum": 1
++            },
++            "rewriteSlackMilliseconds": {
++              "type": "integer",
++              "minimum": 0
+             }
+           }
+         },
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs
+index ba58fa4..0808fec 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🦀️.rs
+@@ -49,6 +49,11 @@ fn identity(metadata: &Metadata, link: Option<&Path>) -> String {
+     identity_of(size as u64, modified, inode as u64, metadata.is_file() && mode & 0o111 != 0, link)
+ }
+ 
++/// 🕰️ Whether the bytes of the file `at` differ from the saved hash although its identity is the saved one. A program can set the modification time back but never the change time, so only a file whose change time is not older than `since_ns` is read; the change time itself is no part of the identity.
++pub fn rewritten(at: &Path, changed_ns: i128, hash: Option<&str>, since_ns: i128) -> bool {
++    changed_ns >= since_ns && hash.is_some_and(|hash| crate::seal::file_hash(at).is_ok_and(|live| live != hash))
++}
++
+ /// 🏃️ Whether a regular file may be executed.
+ pub(crate) fn executable(metadata: &Metadata) -> bool {
+     metadata.is_file() && stamp(metadata)[4] & 0o111 != 0
+@@ -203,12 +208,13 @@ pub struct Request<'a> {
+     pub copied: &'a dyn Fn(&str),
+     pub attempts: u32,
+     pub cancelled: &'a AtomicBool,
++    pub since_ns: i128,
+ }
+ 
+ /// 🩹️ Applies `paths` (files, links or directories, relative to the checkout) to the base and `entries`.
+ /// `Reshaped` means a file and a directory traded places, which only a full capture repairs.
+ pub fn apply(request: &Request<'_>, paths: &[String], entries: &mut Entries, progress: &mut dyn FnMut(usize, usize)) -> Result<Applied, Refusal> {
+-    let Request { root, base, belongs, touch, copied, attempts, cancelled } = *request;
++    let Request { root, base, belongs, touch, copied, attempts, cancelled, since_ns } = *request;
+     let mut applied = Applied::default();
+     let mut seen = BTreeSet::new();
+     let mut queue: VecDeque<String> = paths.iter().map(|path| path.trim_end_matches('/').to_string()).filter(|path| seen.insert(path.clone())).collect();
+@@ -259,7 +265,7 @@ pub fn apply(request: &Request<'_>, paths: &[String], entries: &mut Entries, pro
+                     return Err(Refusal::Reshaped(path));
+                 }
+                 let link = link_of(&root.join(&path), &live).map_err(&fail)?;
+-                if held.is_some() && entries.get(&path).is_some_and(|(print, _)| *print == identity(&live, link.as_deref())) {
++                if held.is_some() && entries.get(&path).is_some_and(|(print, hash)| *print == identity(&live, link.as_deref()) && !(live.is_file() && rewritten(&root.join(&path), stamp(&live)[3], hash.as_deref(), since_ns))) {
+                     continue;
+                 }
+                 touch(&path).map_err(&fail)?;
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🐍️.py
+new file mode 100644
+index 0000000..53c2951
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🐍️.py
+@@ -0,0 +1,17 @@
++"""🔮️ Third-party oracle: performs one act on a file and judges it with `os.stat` and `hashlib`. Usage: <file> <act> <since: beforeAct|afterAct> <other content>"""
++import hashlib,os,sys,time
++
++file,act,since_at,after=sys.argv[1:5]
++digest=lambda: hashlib.sha256(open(file,"rb").read()).hexdigest()
++before,known=os.stat(file),digest()
++keep=lambda: os.utime(file,ns=(before.st_atime_ns,before.st_mtime_ns))
++time.sleep(0.03); since=time.time_ns(); time.sleep(0.03)
++if act=="rewriteKeepingTime": open(file,"w").write(after); keep()
++elif act=="sameTextKeepingTime": text=open(file).read(); open(file,"w").write(text); keep()
++elif act=="privateMode": os.chmod(file,0o600)
++elif act=="renameAndBack": os.rename(file,file+".aside"); os.rename(file+".aside",file)
++else: raise SystemExit("unknown act "+act)
++if since_at=="afterAct": time.sleep(0.03); since=time.time_ns()
++now=os.stat(file)
++identity=lambda stat: (stat.st_size,stat.st_mtime_ns,stat.st_ino,bool(stat.st_mode&0o111))
++print(since//1_000_000, int(identity(now)==identity(before)), int(now.st_ctime_ns>=since//1_000_000*1_000_000 and digest()!=known), known)
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🔣️.json
+new file mode 100644
+index 0000000..9e61bf3
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "before": "alpha",
++  "after": "omega",
++  "cases": [
++    {"name": "a rewrite that sets the modification time back is found", "act": "rewriteKeepingTime", "since": "beforeAct", "changed": true},
++    {"name": "a rewrite older than the last observation is not read again", "act": "rewriteKeepingTime", "since": "afterAct", "changed": false},
++    {"name": "the same content written again changes nothing", "act": "sameTextKeepingTime", "since": "beforeAct", "changed": false},
++    {"name": "a mode change that keeps the execute flag changes nothing", "act": "privateMode", "since": "beforeAct", "changed": false},
++    {"name": "a rename away and back changes nothing", "act": "renameAndBack", "since": "beforeAct", "changed": false}
++  ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🟦️.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🟦️.test.ts
+new file mode 100644
+index 0000000..898a7f0
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🕰️rewritten/🟦️.test.ts
+@@ -0,0 +1,24 @@
++import {afterAll,expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {snapshotRewrittenV1,snapshotStatV1,snapshotFingerprintV1} from "../../../🟦️.ts";
++import shared from "./🔣️.json" with {type:"json"};
++
++const scratch=mkdtempSync(join(tmpdir(),"snapshot-rewritten-"));
++afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
++
++test.skipIf(process.platform==="win32").each(shared.cases)("$name",({act,since,changed})=>{
++ const file=join(scratch,"file");
++ rmSync(file,{force:true});
++ writeFileSync(file,shared.before,{mode:0o644});
++ const identity=snapshotFingerprintV1(snapshotStatV1(file)!);
++ const oracle=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),file,act,since,shared.after],{encoding:"utf8"});
++ expect(oracle.status).toBe(0);
++ const [sinceMs,sameIdentity,verdict,hash]=oracle.stdout.trim().split(" ");
++ expect(sameIdentity).toBe("1");
++ expect(snapshotFingerprintV1(snapshotStatV1(file)!)).toBe(identity);
++ expect(snapshotRewrittenV1(scratch,"file",hash!,Number(sinceMs))).toBe(changed);
++ expect(verdict).toBe(changed?"1":"0");
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🦀️.rs
+index 29ea407..a6d300c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩹️apply/🧪️tests/🦀️.rs
+@@ -51,7 +51,7 @@ fn the_base_follows_the_named_paths() {
+     let ignored = cases["ignored"].as_str().expect("ignored").to_string();
+     let belongs = move |path: &str| !path.split('/').any(|part| part == ignored);
+     let cancelled = AtomicBool::new(false);
+-    let request = Request { root: &root, base: &base, belongs: &belongs, touch: &|_| Ok(()), copied: &|_| {}, attempts: 3, cancelled: &cancelled };
++    let request = Request { root: &root, base: &base, belongs: &belongs, touch: &|_| Ok(()), copied: &|_| {}, attempts: 3, cancelled: &cancelled, since_ns: i128::MAX };
+     let mut entries = Entries::new();
+     for step in cases["steps"].as_array().expect("steps").iter().filter(|step| cfg!(unix) || step["unix"] != true) {
+         for action in step["do"].as_array().expect("actions") {
+@@ -71,7 +71,7 @@ fn the_base_follows_the_named_paths() {
+ #[test]
+ fn a_cancelled_application_copies_nothing() {
+     let cancelled = AtomicBool::new(true);
+-    let request = Request { root: Path::new("."), base: Path::new("."), belongs: &|_| true, touch: &|_| Ok(()), copied: &|_| {}, attempts: 1, cancelled: &cancelled };
++    let request = Request { root: Path::new("."), base: Path::new("."), belongs: &|_| true, touch: &|_| Ok(()), copied: &|_| {}, attempts: 1, cancelled: &cancelled, since_ns: i128::MAX };
+     assert!(matches!(apply(&request, &["a".to_string()], &mut Entries::new(), &mut |_, _| {}), Err(Refusal::Cancelled)));
+ }
+ 
+@@ -88,9 +88,64 @@ fn a_file_that_keeps_changing_is_held_at_its_latest_complete_read() {
+         fs::write(root.join(path), "x".repeat(reads.get())).expect("rewrite");
+     };
+     let cancelled = AtomicBool::new(false);
+-    let request = Request { root: &root, base: &base, belongs: &|_| true, touch: &|_| Ok(()), copied: &rewrite, attempts: 3, cancelled: &cancelled };
++    let request = Request { root: &root, base: &base, belongs: &|_| true, touch: &|_| Ok(()), copied: &rewrite, attempts: 3, cancelled: &cancelled, since_ns: i128::MAX };
+     let applied = apply(&request, &["a".to_string()], &mut Entries::new(), &mut |_, _| {}).expect("applied");
+     assert!(applied.unstable.contains("a") && applied.changed.contains("a"));
+     assert_eq!(fs::read_to_string(base.join("a")).expect("held"), "xxx");
+     fs::remove_dir_all(scratch).expect("cleanup");
+ }
++
++/// 🕰️ The cases of `🕰️rewritten/🔣️.json`: what the change time lets the base find, and what it must leave alone.
++#[cfg(unix)]
++#[test]
++fn a_rewrite_is_found_by_its_change_time_and_nothing_else_is_reported() {
++    use std::os::unix::fs::PermissionsExt;
++    use std::time::{Duration, SystemTime, UNIX_EPOCH};
++    let cases: Value = serde_json::from_str(include_str!("🕰️rewritten/🔣️.json")).expect("shared cases");
++    let now = || i128::try_from(SystemTime::now().duration_since(UNIX_EPOCH).expect("clock").as_nanos()).expect("nanoseconds");
++    let pause = || std::thread::sleep(Duration::from_millis(30));
++    let scratch = std::env::temp_dir().join(format!("snapshot-rewritten-{}", std::process::id()));
++    for case in cases["cases"].as_array().expect("cases") {
++        let (root, base) = (scratch.join("live"), scratch.join("base"));
++        let _ = fs::remove_dir_all(&scratch);
++        fs::create_dir_all(&root).expect("root");
++        fs::create_dir_all(&base).expect("base");
++        let file = root.join("file");
++        fs::write(&file, cases["before"].as_str().expect("before")).expect("write");
++        fs::set_permissions(&file, fs::Permissions::from_mode(0o644)).expect("mode");
++        let cancelled = AtomicBool::new(false);
++        let mut request = Request { root: &root, base: &base, belongs: &|_| true, touch: &|_| Ok(()), copied: &|_| {}, attempts: 3, cancelled: &cancelled, since_ns: i128::MAX };
++        let mut entries = Entries::new();
++        let first = apply(&request, &["file".to_string()], &mut entries, &mut |_, _| {}).expect("first");
++        crate::seal::fill_hashes(&base, &root, &mut entries, &first.changed, &cancelled).expect("hashes");
++        let modified = fs::metadata(&file).expect("metadata").modified().expect("modified");
++        let keep = || fs::File::options().write(true).open(&file).expect("open").set_modified(modified).expect("time");
++        pause();
++        let mut since = now();
++        pause();
++        match case["act"].as_str().expect("act") {
++            "rewriteKeepingTime" => {
++                fs::write(&file, cases["after"].as_str().expect("after")).expect("write");
++                keep();
++            }
++            "sameTextKeepingTime" => {
++                fs::write(&file, cases["before"].as_str().expect("before")).expect("write");
++                keep();
++            }
++            "privateMode" => fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).expect("mode"),
++            "renameAndBack" => {
++                fs::rename(&file, root.join("aside")).expect("away");
++                fs::rename(root.join("aside"), &file).expect("back");
++            }
++            other => panic!("unknown act {other}"),
++        }
++        if case["since"] == "afterAct" {
++            pause();
++            since = now();
++        }
++        request.since_ns = since;
++        let applied = apply(&request, &["file".to_string()], &mut entries, &mut |_, _| {}).expect("again");
++        assert_eq!(applied.changed.contains("file"), case["changed"] == true, "{}", case["name"]);
++    }
++    fs::remove_dir_all(&scratch).expect("cleanup");
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩺️verify/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩺️verify/🦀️.rs
+index 0714fa8..01fe4cc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩺️verify/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🩺️verify/🦀️.rs
+@@ -61,7 +61,7 @@ pub fn verify(call: &Call<'_>, building: &(dyn Fn() -> bool + Sync), progress: &
+         });
+         let found = seal::read_manifest(&files.manifest).map_err(Refusal::from).and_then(|entries| {
+             let closure = closure_of(&state);
+-            compare::differences(call.checkout, &entries, &|path| closure.holds(path), 2, &stop, &|_| {}).map_err(|fault| match fault {
++            compare::differences(call.checkout, &entries, &|path| closure.holds(path), 2, state.since_ns(bound("/incremental/rewriteSlackMilliseconds")), &stop, &|_| {}).map_err(|fault| match fault {
+                 semio_framework_filesystem_stat_walk::Fault::Cancelled => Refusal::Cancelled,
+                 other => Refusal::Io(std::io::Error::other(format!("{other:?}"))),
+             })

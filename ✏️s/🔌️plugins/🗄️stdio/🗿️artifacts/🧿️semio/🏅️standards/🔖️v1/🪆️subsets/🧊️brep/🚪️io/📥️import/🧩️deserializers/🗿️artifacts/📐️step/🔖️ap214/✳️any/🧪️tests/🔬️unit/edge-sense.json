@@ -1,0 +1,20 @@
+{
+  "cases": [
+    {
+      "step": ".T.",
+      "accept": true
+    },
+    {
+      "step": ".F.",
+      "accept": false
+    },
+    {
+      "step": ".U.",
+      "accept": false
+    },
+    {
+      "step": "$",
+      "accept": false
+    }
+  ]
+}

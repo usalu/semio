@@ -1,0 +1,288 @@
+[
+  {
+    "name": "two exact complete groups from different prefixes",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "missing group",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "duplicate group",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "foreign site",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "x",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "foreign capture",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "x",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "failed job",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 1,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "missing evidence",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": false,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "changed evidence hash",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": false
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "wrong job",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "other",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "wrong group",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "other",
+        "source": "retry",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "unsafe source prefix",
+    "rows": [
+      {
+        "group": "boot",
+        "source": "first",
+        "site": "s",
+        "capture": "c",
+        "job": "boot-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      },
+      {
+        "group": "save",
+        "source": "../other",
+        "site": "s",
+        "capture": "c",
+        "job": "save-job",
+        "exit": 0,
+        "evidence": true,
+        "hash": true
+      }
+    ],
+    "pass": false
+  }
+]

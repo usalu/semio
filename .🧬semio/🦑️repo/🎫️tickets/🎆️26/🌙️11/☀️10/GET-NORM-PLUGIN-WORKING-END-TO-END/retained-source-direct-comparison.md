@@ -1,0 +1,7 @@
+# Retained source direct comparison
+
+The retained root `/Users/ueli/.l/3f08/c/706b52315652` carries `.snapshot.json` with digest `706b5231565233c0c437ee45768f7a3f8058abbe18dca553597878ab805bf431`, 201899 files and the selected source entries. This marker is evidence of the recorded cut; the bounded audit did not recompute or validate the complete cut digest.
+
+The retained and live `🧾️app-channel/🔢️request-sequence/🟦️.ts` are byte-identical and declare `APP_CHANNEL_VERSION = 27`. The live Norms catalog selects norm, energy, eurocode, eurocode-materials and eurocode-structural. For each of these five selected owners, its Cargo manifest, direct Rust library entry, build script and component descriptor were compared byte-for-byte and matched the retained root; the shared Norms builder also matched. No changed direct file was found within that explicitly checked set. All five compared descriptors still declare app channel 25, so they are not channel-27 descriptors and require the managed describe operation.
+
+The retained source selection does not include `🏢️semio-tech`, so the catalog and application in the retained root cannot be compared against live. The five owners above come from the live catalog and were verified present in the retained root; the snapshot marker alone does not establish that the catalog selection was present in that cut. No claim is made about unchecked module files or the full dependency closure. No tree copy, graph or build was started by this audit.

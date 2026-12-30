@@ -5,10 +5,16 @@ import { INVOCATION_RESULT_PACK_MAXIMUM_BYTES } from "../../🎁️packs/🟦️
 import { type AppFrameValue, readDocumentArchive, readOptU64, readVecChildHeadPackEntry, readVecChildPackEntry, readVecWindowConfigPackEntry, writeDocumentArchive, writeOptU64, writeVecChildHeadPackEntry, writeVecChildPackEntry, writeVecWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
 import { APP_FRAME_TAGS, assertAppDocumentIdentity, assertProjectionPage, assertProjectionStatus, exactMediaExportFrame, MEDIA_EXPORT_STATES, readMediaExportHandle, writeMediaExportHandle } from "../🏷️codec-primitives/🟦️.ts";
 
+import {decodeReplayEnvelope,decodeReplayReplyBody,encodeReplayEnvelope,encodeReplayReplyBody} from '../📜️replay-coverage-wire/🟦️.ts';
+
 //#region 🔖️AppChannelCodec
 //#region 🔖️Codec
 /** 📤️ `tag u8 | fields` — the TS twin of `protocol_channel::encode_app_frame` (agreed contract). */
 export function encodeAppFrame(frame: AppFrameValue): Uint8Array {
+  if ("ReplayCoverage" in frame) {
+    const envelope=encodeReplayEnvelope(frame.ReplayCoverage.in_reply_to,encodeReplayReplyBody(frame.ReplayCoverage.reply));
+    const encoded=new Uint8Array(1+envelope.length);encoded[0]=APP_FRAME_TAGS.ReplayCoverage;encoded.set(envelope,1);return encoded;
+  }
   const out: number[] = [];
   if ("DocumentIdentity" in frame) {
     const { in_reply_to, identity } = frame.DocumentIdentity;
@@ -251,6 +257,10 @@ export function decodeAppFrame(bytes: Uint8Array): AppFrameValue {
     }
     case APP_FRAME_TAGS.MediaExportChunk:
       return exactMediaExportFrame(bytes, pos, { MediaExportChunk: { in_reply_to: readVarintU64Exact(bytes, pos), handle: readMediaExportHandle(bytes, pos), data: readBytes(bytes, pos), terminal: readBool(bytes, pos) } });
+    case APP_FRAME_TAGS.ReplayCoverage: {
+      const {seq,body}=decodeReplayEnvelope(bytes,pos);
+      return {ReplayCoverage:{in_reply_to:seq,reply:decodeReplayReplyBody(body)}};
+    }
     case APP_FRAME_TAGS.Done:
       return { Done: { in_reply_to: readVarintU64(bytes, pos) } };
     case APP_FRAME_TAGS.Invocation: {

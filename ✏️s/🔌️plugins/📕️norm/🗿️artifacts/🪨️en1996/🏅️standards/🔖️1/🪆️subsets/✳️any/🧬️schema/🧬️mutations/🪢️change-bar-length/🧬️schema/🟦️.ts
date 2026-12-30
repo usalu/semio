@@ -9,4 +9,4 @@ export interface ChangeBarLength {
   newLengthM: number;
 }
 
-export const parseChangeBarLength: NormWireReader<ChangeBarLength> = normWireObject<ChangeBarLength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newLengthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeBarLength: NormWireReader<ChangeBarLength> = normWireObject<ChangeBarLength>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newLengthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

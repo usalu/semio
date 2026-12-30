@@ -38,13 +38,18 @@ impl WindowState {
 impl WindowState {
     // #endregion
     // #region active-utility
+    /// 🎚️ Resolves an explicit selection or a toggle against the utility of one pane.
+    pub fn resolve_utility_activation<'a>(current: Option<&str>, requested: &'a str, select: bool) -> Option<&'a str> {
+        (!requested.is_empty() && (select || current != Some(requested))).then_some(requested)
+    }
+
     /// 🧰️ Applies a user-driven `setActiveUtility`: re-selecting the active utility deactivates it, otherwise
     /// it becomes the active utility for that window instance.
     ///
     /// 🎓️ Advance-by-doing: only the activation branch counts as "the utility was activated" —
     /// see `chrome_tour_note_utility_performed`.
     pub fn toggle_active_utility(&mut self, window_id: &str, utility_id: &str, chrome: &mut ChromeState, docs: &mut DocumentState) {
-        let next = (!utility_id.is_empty() && self.active_utility_for_window(window_id) != Some(utility_id)).then_some(utility_id);
+        let next = Self::resolve_utility_activation(self.active_utility_for_window(window_id), utility_id, false);
         self.set_active_utility(window_id, next, chrome, docs);
     }
 
@@ -69,10 +74,30 @@ impl WindowState {
         format!("{}:{window_id}{id}", window_id.len())
     }
 
+    /// 🌅️ Resolves the authored initial utility for a newly mounted pane.
+    pub fn initial_utility(window_id: &str, kind: &semio_framework::WindowKindDefinition, tool_id: Option<&str>) -> Option<String> {
+        semio_framework::resolve_initial_window_utility(semio_framework::InitialWindowUtilityInput {
+            window_id, utility_ids: &kind.utilities, initial_utility_id: kind.initial_utility_id.as_ref(),
+            active_utility_by_window_id: &HashMap::new(), active_tool_id: tool_id,
+        }).ok().and_then(|resolution| resolution.utility_id.map(str::to_owned))
+    }
+
+    /// 🧰️ Seeds a pane once, including a pane that starts without a utility.
+    pub fn admit_window_utility(&mut self, window_id: &str, initial: impl FnOnce() -> Option<String>) {
+        if self.utility_generations.contains_key(window_id) || self.active_utility_by_window.contains_key(window_id) {
+            return;
+        }
+        self.utility_generations.insert(window_id.into(), 0);
+        if let Some(id) = initial() {
+            self.active_utility_by_window.insert(window_id.into(), id);
+        }
+    }
+
     /// 🪟 Keep the view and its active utility local to the program's live panes.
     pub fn project_window_utilities(&self, view_state: &mut ViewModel) {
         view_state.active_utility_by_window_id = view_state.window_instances.iter().filter_map(|window| {
-            self.active_utility_by_window.get(&window.id).map(|utility| (window.id.clone(), Some(utility.clone())))
+            let utility = self.active_utility_by_window.get(&window.id);
+            (utility.is_some() || self.utility_generations.contains_key(&window.id)).then(|| (window.id.clone(), utility.cloned()))
         }).collect();
         view_state.active_utility_id = view_state.window_id.as_deref().and_then(|id| self.active_utility_for_window(id)).map(str::to_owned);
     }

@@ -14,7 +14,7 @@ pub struct ChangeWindFaceLoadedArea {
     pub new_loaded_area: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceLoadedArea where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_face_loaded_area::ChangeWindFaceLoadedArea> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceLoadedArea where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindFaceLoadedArea> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "wind-face-loaded-area",
@@ -27,13 +27,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeWindFaceLoadedArea
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindFaceLoadedArea where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_wind_face_loaded_area::ChangeWindFaceLoadedArea> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeWindFaceLoadedArea where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeWindFaceLoadedArea> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_wind_face_loaded_area::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_wind_face_loaded_area::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

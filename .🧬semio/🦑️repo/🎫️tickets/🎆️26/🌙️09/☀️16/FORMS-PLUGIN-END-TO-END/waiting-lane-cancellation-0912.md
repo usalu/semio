@@ -1,0 +1,5 @@
+# Waiting lane cancellation and retention
+
+Waiting-run recovery renews its own lane hold; tests assert the hold outlives the wait (20261228T091301881Z-14563-9r410d). The component lane owner awaits pre-acquisition headroom before its lane try/finally, so cancellation specifically there does not invoke that lane failure finally. An acquired incomplete component does call holdLaneV1 in finally, extending the hold for 30 minutes (20261228T091243664Z-13802-f3ojzj, 20261228T091256595Z-14418-80n6xs). The exact current stack and whether the hold renews before cancellation were not established; immediate eligibility cannot be promised.
+
+Owner-managed idle shedding rechecks claims and holds, publishes binding evidence and owned outputs to their shared destination via retainRemovedLaneV1, and refuses unresolved or conflicting retention (20261228T091315937Z-15088-2wayst, 20261228T091320453Z-15225-e2r8ht). This is not a guarantee all 748 processed units have reusable retained receipts. No cancellation, test or storage mutation was performed.

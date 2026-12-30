@@ -1,0 +1,115 @@
+{
+  "cases": [
+    {
+      "id": "unequal-taps",
+      "frames": 4096,
+      "sampleRate": 48000,
+      "left": [
+        {
+          "index": 102,
+          "value": 1
+        }
+      ],
+      "right": [
+        {
+          "index": 328,
+          "value": 0.5
+        }
+      ]
+    },
+    {
+      "id": "two-path-comb",
+      "frames": 3333,
+      "sampleRate": 24000,
+      "left": [
+        {
+          "index": 0,
+          "value": 1
+        },
+        {
+          "index": 117,
+          "value": 0.7
+        }
+      ],
+      "right": [
+        {
+          "index": 22,
+          "value": 1
+        },
+        {
+          "index": 180,
+          "value": -0.35
+        }
+      ]
+    },
+    {
+      "id": "unilateral",
+      "frames": 103,
+      "sampleRate": 8000,
+      "left": [
+        {
+          "index": 20,
+          "value": 1
+        }
+      ],
+      "right": []
+    },
+    {
+      "id": "low-power",
+      "frames": 1024,
+      "sampleRate": 96000,
+      "left": [
+        {
+          "index": 0,
+          "value": 1e-250
+        }
+      ],
+      "right": [
+        {
+          "index": 55,
+          "value": 1e+250
+        }
+      ]
+    },
+    {
+      "id": "capacity-smallest",
+      "frames": 2,
+      "sampleRate": 8000,
+      "left": [
+        {
+          "index": 0,
+          "value": 1
+        },
+        {
+          "index": 1,
+          "value": -1
+        }
+      ],
+      "right": []
+    },
+    {
+      "id": "faint-bin",
+      "frames": 4,
+      "sampleRate": 8000,
+      "left": [
+        {
+          "index": 0,
+          "value": 1
+        },
+        {
+          "index": 1,
+          "value": 1e-200
+        },
+        {
+          "index": 2,
+          "value": 1
+        },
+        {
+          "index": 3,
+          "value": -1e-200
+        }
+      ],
+      "right": []
+    }
+  ]
+}

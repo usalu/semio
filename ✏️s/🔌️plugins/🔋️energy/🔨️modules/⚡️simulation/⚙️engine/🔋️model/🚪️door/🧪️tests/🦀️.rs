@@ -33,13 +33,20 @@ fn model(case: &serde_json::Value, wall: &[[f64; 3]]) -> Model {
         multiplier: 1,
     });
     let doors = case["doors"].as_array().unwrap().iter().map(|door| Door { id: id(door, "id"), name: "DOOR".into(), surface_id: id(door, "surface_id"), construction_id: id(door, "construction_id"), area_m2: number(door, "area_m2"), height_m: number(door, "height_m"), sill_height_m: number(door, "sill_height_m"), vertices_m: points(&door["vertices_m"]) });
-    Model { materials: vec![material], glazing_materials: vec![pane], constructions: vec![construction(2, &[1]), construction(6, &[5]), construction(8, &[1, 5])], surfaces: surfaces.collect(), doors: doors.collect(), ..Model::default() }
+    let fenestrations = case["fenestrations"].as_array().into_iter().flatten().map(|window| Fenestration {
+        id: id(window, "id"), name: "WINDOW".into(), surface_id: id(window, "surface_id"), area_m2: number(window, "area_m2"),
+        height_m: 2.0, sill_height_m: 0.0, u_value_w_m2k: 2.0, shgc: 0.5, vlt: 0.5, frame_conductance_w_k: 0.0, divider_conductance_w_k: 0.0,
+        overhang_depth_m: 0.0, overhang_offset_m: 0.0, fin_depth_m: 0.0, fin_offset_m: 0.0, glazing_construction_id: None, vertices_m: Vec::new(),
+    });
+    Model { materials: vec![material], glazing_materials: vec![pane], constructions: vec![construction(2, &[1]), construction(6, &[5]), construction(8, &[1, 5])], surfaces: surfaces.collect(), fenestrations: fenestrations.collect(), doors: doors.collect(), ..Model::default() }
 }
 
 #[test]
 fn every_case_is_refused_by_exactly_its_rules() {
     let cases: serde_json::Value = serde_json::from_str(CASES).unwrap();
     let wall = points(&cases["wall"]);
+    assert_eq!(FENESTRATION_PLANE_TOLERANCE_M, number(&cases, "planeToleranceMeters"));
+    assert_eq!(OPENING_AREA_TOLERANCE_M2, number(&cases, "areaToleranceSquareMeters"));
     for case in cases["rules"].as_array().unwrap() {
         let found: Vec<(String, u64)> = model(case, &wall).door_refusals().iter().map(|refusal| (refusal.rule.id().to_string(), u64::from(refusal.entity))).collect();
         let expected: Vec<(String, u64)> = case["refusals"].as_array().unwrap().iter().map(|entry| (entry[0].as_str().unwrap().to_string(), entry[1].as_u64().unwrap())).collect();

@@ -1,0 +1,12 @@
+import { readFile, readdir } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { staleDescriptorEmitterInputsV1, staleDescriptorEmitterCargoInputsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖨️describe/🛠️emitter/🌡️freshness/🟦️.ts";
+import { decodeCargoProvenanceV1 } from "../../../../../../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/🧾️receipt/🟦️.ts";
+const root = process.cwd(), base = resolve(root, ".cache/b/p/m/browser/release/tools/descriptor-emitter/darwin/compilation");
+const index = JSON.parse(await readFile(join(base, "index.json"), "utf8"));
+const observation = await readFile(join(base, "receipt.json"), "utf8");
+const files = new Map((await readdir(join(base, "blobs"))).map(name => ["blobs/" + name, { path: join(base, "blobs", name) }]));
+const decoded = decodeCargoProvenanceV1(observation);
+const sources = await staleDescriptorEmitterInputsV1(observation, root, undefined, root);
+const cargo = await staleDescriptorEmitterCargoInputsV1(decoded, root, { origin: index.origin, files }, undefined, root);
+console.log(JSON.stringify({ origin: index.origin.workspace, sources, cargo }));

@@ -31,6 +31,7 @@
     },
     "newKwFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Effective correlation length factor K_w",

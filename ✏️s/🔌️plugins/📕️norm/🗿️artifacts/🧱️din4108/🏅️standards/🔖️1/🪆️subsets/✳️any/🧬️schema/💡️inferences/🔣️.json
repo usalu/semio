@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din4108/inference.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din4108/inference.json",
   "title": "Din4108Inference",
   "type": "object",
   "additionalProperties": false,
@@ -30,10 +30,14 @@
           }
         },
         "fieldCount": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         },
         "entryCount": {
-          "type": "integer"
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
         }
       }
     }

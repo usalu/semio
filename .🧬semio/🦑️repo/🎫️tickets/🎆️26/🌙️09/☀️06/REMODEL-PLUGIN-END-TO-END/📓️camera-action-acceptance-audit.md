@@ -1,0 +1,26 @@
+# Camera action acceptance audit
+
+Read-only source review; no browser, compiler, or live-window mutation was performed.
+
+## Normal selected-shot path
+
+The pagination journey imports 26 generated PNGs without pose sidecars, opens the second page and runs `verifyPoseMode(last)` on its last card (shot-workspace.mjs:91–122). Card activation dispatches `setFrameCursor`; the retained cursor route sets both the addressed Frames configuration and shared transient selection for the resolved stream/index (retained-commands/🦀️.rs:319–354). The detailed Frames body is then selected instead of the sheet, and `selected_camera_buttons` resolves that same transient shot (frames/🦀️.rs:488–517).
+
+For that unplaced PNG the live source does advertise exactly the English names and actions used by the script: “Set camera position at origin”, “Clear camera pose prior”, and “Estimate camera positions (reconstruct all photos)” (frames/🦀️.rs:497–508). Initialization is explicit, creates position [0,0,0] and fixes it; clearing sets the pose field to None (photos/🦀️.rs:118–141). The other FramePrior fields are preserved. Both actions emit the existing set-frame-prior mutation; its inverse is delegated to the established mutation inverse (set-frame-prior/🦀️.rs:42–51). Model’s shared selection measure exposes X/Y/Z once a prior exists, so the script’s Model-options lookup is source-consistent (model/🦀️.rs:235–250; artifact-editor/🦀️.rs:241–255). Recovered camera positions also enable these fields and seed the first position edit from the recovered position (photos/🦀️.rs:95–105).
+
+## Estimation and concrete gaps
+
+The estimate button sends the real framework `toolRunStart` with `toolId=reconstruction`; the backend gives that explicit argument priority (action-dispatch-and-start/🦀️.rs:116–126). The definition is a mutating automatic-finalize joint reconstruction with both Model and Frames declared as windows (run-contract/🦀️.rs:459–475). Model’s run view shows staged progress, Pause/Resume and Cancel via `toolRunAbort` (run-view/🦀️.rs:149–168, 200–216). The framework also builds run panel controls for abort (panel-groups/🦀️.rs:201–229).
+
+1. The selected Frames view always creates an enabled estimate button, including while a run is starting/running/paused/finalizing or an import transaction is active (frames/🦀️.rs:488–509, 513–545). A second mutating start is rejected Busy by the framework’s lane admission (action-dispatch-and-start/🦀️.rs:128–137); the control itself does not communicate that. Pass the current run/transaction state to Frames and show the actual current progress and Cancel or disable the duplicate start with a localized reason.
+2. The detailed Frames body supplies no run-state or progress/cancel nodes; the custom progress and Cancel are rendered in Model, while the generic run panel is separate. A person working in a focused Frames-only mobile layout must leave that view or locate the generic panel to monitor/cancel. Add the same live run presentation to Frames and check both Model and Frames on a narrow viewport.
+3. `--pose-mode` only checks estimate visibility (shot-workspace.mjs:71–88); it never clicks that action or observes an ensuing progress state, cancellation or output. The separate `--solve` route starts from the Model create button or generic tool panel (lines 224–243), so it cannot establish that the new Frames button starts the correct job. Extend the real UI journey to click the Frames estimate button, assert a reconstruction progress state, cancel it and confirm the run reaches its cancelled terminal state without an unintended document result; use sufficient overlapping non-identical images and reasonable timing.
+4. The clear command removes the entire `CameraPose`, not only a fixed position, including any imported rotation and uncertainty; the current schema has no manual/imported provenance (photos/🦀️.rs:118–121). Its explicit wording says “camera pose prior”, so this is not silent, but a user who intends only to remove a manually changed position cannot preserve the other pose fields with the offered control. Resolve the product semantics explicitly before claiming per-position reset.
+
+All are source-level findings, not claims that a released candidate was executed. The source-built Rust and browser journeys still require admitted builds.
+
+## Frames run status implementation
+
+The selected-photo Frames detail now receives the same current run projection and import transaction status as Model. It reuses the existing reconstruction run view for progress, pause/resume and Cancel, and hides the duplicate estimate start until the run is terminal. An active import shows the existing import status and cancel control; an unrelated run or edit shows a localized wait message. The controls are placed before the image surface so they remain visible in the detail view. Clear-pose semantics are unchanged.
+
+A nine-case neutral fixture covers idle, active and paused reconstruction, cancellation, terminal, unrelated operation and import/edit blocking. A zod-validated independent lifecycle oracle passed all nine. Tree-sitter parsed the changed Rust; focused repo limits found zero overages, with Editor at 249,999 / 262,144 physical bytes and modes at 236,583 / 262,144. The Rust law and the --estimate-from-frames browser journey have not been executed.

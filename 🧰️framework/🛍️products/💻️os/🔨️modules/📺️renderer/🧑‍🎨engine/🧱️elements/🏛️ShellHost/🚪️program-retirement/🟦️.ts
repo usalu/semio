@@ -116,6 +116,18 @@ export function programContentAbandonedV1(program: object, instanceId: number): 
 }
 
 /** 🪦️ Resolves once no program retirement is running: a document open must not start while the previous program of the same document is still retiring, or it re-focuses or races the retiring instance. Bounded so a stuck retirement cannot hold an open forever. */
-export async function settleProgramRetirementsV1(inFlight: ReadonlySet<Promise<unknown>>, maximumRounds = 64): Promise<void> {
-  for (let round = 0; round < maximumRounds && inFlight.size > 0; round++) await Promise.allSettled([...inFlight]);
+export async function settleProgramRetirementsV1(inFlight: ReadonlySet<Promise<unknown>>, options: Readonly<{ signal?: AbortSignal; timeoutMs?: number }> = {}): Promise<void> {
+  if (options.signal?.aborted) throw new Error("program-retirement.cancelled");
+  if (inFlight.size === 0) return;
+  let rejectWait: (error: Error) => void = () => undefined;
+  const interrupted = new Promise<never>((_, reject) => { rejectWait = reject; });
+  const cancel = (): void => rejectWait(new Error("program-retirement.cancelled"));
+  const timer = setTimeout(() => rejectWait(new Error("program-retirement.timeout")), options.timeoutMs ?? 30_000);
+  options.signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    while (inFlight.size > 0) await Promise.race([Promise.allSettled([...inFlight]), interrupted]);
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", cancel);
+  }
 }

@@ -26,9 +26,9 @@ pub fn definition() -> PanelTabDefinition {
 //#endregion 🔖️Definition
 
 //#region 🔖️Tables
-/// 📚️ Normative reference tables beside examples (Table 10 SFP, ISO 7730 DR, Annex B.6/B.7, annex CO₂).
+/// 📚️ Normative reference tables beside examples (EN 16798-3 §9.5 SFP, ISO 7730 DR, Annex B.6/B.7, annex CO₂).
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::din16798_field_meta));
     tables.extend([local_thermal_comfort_design(), draught_rate_limits(), co2_design_deltas(), table_b6_b7_outdoor_air(), sfp_class_bounds()]);
     tables
 }
@@ -38,12 +38,12 @@ fn sfp_class_bounds() -> CatalogueTable {
         id: "sfp-class-bounds",
         title_en: "SFP class bounds",
         title_de: "SFP-Klassengrenzen",
-        clause: ClauseId::new("EN 16798-3", "Table 10", "SFP"),
+        clause: ClauseId::new("EN 16798-3", "§9.5", "SFP"),
         columns: vec![
             CatalogueColumn { id: "class", label_en: "Class", label_de: "Klasse", unit: None },
             CatalogueColumn { id: "bound", label_en: "Max SFP", label_de: "Max. SFP", unit: Some("W/(m³/s)") },
         ],
-        rows: (0u8..5)
+        rows: (0u8..8)
             .map(|class| CatalogueRow {
                 id: class.to_string(),
                 cells: vec![CatalogueCell::text(format!("SFP {class}")), CatalogueCell::number(sfp_bound(class), 0)],
@@ -59,7 +59,7 @@ fn local_thermal_comfort_design() -> CatalogueTable {
     let categories = [ComfortCategory::I, ComfortCategory::II, ComfortCategory::III];
     let design = categories.map(|category| german_local_comfort_design(category).expect("published Table NA.4 row"));
     let number = CatalogueCell::number;
-    let strict = |limit| CatalogueCell::text(format!("< {limit}"));
+    let strict = |limit: f64| CatalogueCell::localized(format!("< {limit}"), format!("< {}", semio_s_plugin_norm_compliance::german_number(limit)));
     let limits = |en, de, values: [CatalogueCell; 3]| {
         let mut cells = vec![CatalogueCell::localized(en, de)];
         cells.extend(values);
@@ -95,7 +95,7 @@ fn local_thermal_comfort_design() -> CatalogueTable {
                 id: "floor-range".into(),
                 cells: limits("Floor surface range (°C)", "Fußbodenoberflächentemperatur (°C)", design.map(|row| {
                     let [min, max] = row.floor_range_c;
-                    CatalogueCell::text(format!("{min}–{max}"))
+                    CatalogueCell::localized(format!("{min}–{max}"), format!("{}–{}", semio_s_plugin_norm_compliance::german_number(min), semio_s_plugin_norm_compliance::german_number(max)))
                 })),
             },
             numeric("radiant-pd", "Radiant asymmetry PD (%)", "PD der Strahlungsasymmetrie (%)", |row| row.radiant_discomfort_percent, 0),

@@ -1,0 +1,292 @@
+{
+  "identity": {
+    "owner": "plugin:note/4:doc/2",
+    "snapshot": "open:110"
+  },
+  "cases": [
+    {
+      "name": "exact archive contains committed edit",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "expect": "saved"
+    },
+    {
+      "name": "two batches appear in one later archive",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ],
+        [
+          "applied",
+          "op-2"
+        ]
+      ],
+      "included": [
+        "op-0",
+        "op-1",
+        "op-2",
+        "op-3"
+      ],
+      "expect": "saved"
+    },
+    {
+      "name": "terminal complete but missing publication proof",
+      "terminals": [
+        [
+          "applied",
+          null
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "expect": "unconfirmed"
+    },
+    {
+      "name": "later archive is coherent but missing second batch",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ],
+        [
+          "applied",
+          "op-2"
+        ]
+      ],
+      "included": [
+        "op-1",
+        "op-3"
+      ],
+      "expect": "pending"
+    },
+    {
+      "name": "equal terminal display revision on unrelated history",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-2"
+      ],
+      "displayRevisionMatches": true,
+      "expect": "pending"
+    },
+    {
+      "name": "unrelated valid archive bytes cannot confirm earlier opening",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "readbackSnapshot": "open:111",
+      "expect": "pending"
+    },
+    {
+      "name": "same visible document ID attached at a new incarnation",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "liveOwner": "plugin:note/4:doc/3",
+      "expect": "retired"
+    },
+    {
+      "name": "valid readback was written by a different owner",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "readbackOwner": "plugin:note/5:doc/2",
+      "expect": "pending"
+    },
+    {
+      "name": "readback has the expected file identity and different bytes",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "sameBytes": false,
+      "expect": "pending"
+    },
+    {
+      "name": "refused second batch cannot be acknowledged",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ],
+        [
+          "refused",
+          null
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "expect": "unconfirmed"
+    },
+    {
+      "name": "superseded batch cannot be acknowledged",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ],
+        [
+          "superseded",
+          null
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "expect": "unconfirmed"
+    },
+    {
+      "name": "later undo preserves edit and inverse in the stored history",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1",
+        "undo-op-1"
+      ],
+      "expect": "saved"
+    },
+    {
+      "name": "view-only effect has no document save intent",
+      "terminals": [
+        [
+          "view",
+          null
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "expect": "no-document-edit"
+    },
+    {
+      "name": "cancelled scope refuses even a late matching readback",
+      "terminals": [
+        [
+          "applied",
+          "op-1"
+        ]
+      ],
+      "included": [
+        "op-1"
+      ],
+      "cancelled": true,
+      "expect": "retired"
+    },
+    {
+      "name": "live open edit is omitted from a coherent archive",
+      "terminals": [
+        [
+          "provisional",
+          null
+        ]
+      ],
+      "included": [
+        "older-operation"
+      ],
+      "expect": "unconfirmed"
+    },
+    {
+      "name": "an open edit identity alone proves no persisted receipt",
+      "terminals": [
+        [
+          "provisional",
+          "stream-1"
+        ]
+      ],
+      "included": [
+        "stream-1"
+      ],
+      "expect": "unconfirmed"
+    },
+    {
+      "name": "committed stream carries both final mutation identities",
+      "terminals": [
+        [
+          "applied",
+          "stream-1:0"
+        ],
+        [
+          "applied",
+          "stream-1:1"
+        ]
+      ],
+      "included": [
+        "stream-1:0",
+        "stream-1:1"
+      ],
+      "expect": "saved"
+    },
+    {
+      "name": "an edit identity or preceding operation cannot confirm a later stream tick",
+      "terminals": [
+        [
+          "applied",
+          "stream-1:0"
+        ],
+        [
+          "applied",
+          "stream-1:1"
+        ]
+      ],
+      "included": [
+        "stream-1",
+        "stream-1:0"
+      ],
+      "expect": "pending"
+    },
+    {
+      "name": "aborted visible stream cannot borrow a later archive receipt",
+      "terminals": [
+        [
+          "refused",
+          "stream-1:0"
+        ]
+      ],
+      "included": [
+        "stream-1:0"
+      ],
+      "expect": "unconfirmed"
+    }
+  ]
+}

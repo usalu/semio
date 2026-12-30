@@ -10,8 +10,10 @@ import budgetPolicy from "../../../⚡️caching/💾️storage/🔒️enforceme
 import {dirname,join} from "node:path";
 import {CACHE_GC_LIMITS_V1} from "../🧬️schema/🟦️.ts";
 import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
+import {workAreaRefusalV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🛟️work/🟦️.ts";
 import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
 import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
+import {cacheGcAccountLineV1,cacheGcPartsV1,type CacheGcPartsV1} from "../🧮️account/🟦️.ts";
 import {collectSourceCutProductsForArgsV1,reclaimSourceCutProductsV1} from "../🪦️source-cut-products/🟦️.ts";
 import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
 import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
@@ -72,7 +74,7 @@ export function cacheArgumentsV1(args:readonly string[],ledger:CacheLedgerV1=cac
  if(repair&&!remote)throw Error(both("error.option",{option:"--repair"}));
  const ids=new Set(operation==="dedupe"?declared.dedupe.map(target=>target.id):[...ledger.areas.map(area=>area.id),"retired","undeclared"]),only=values["--area"]?new Set(values["--area"].split(",")):undefined;
  const except=values["--except"]?new Set(values["--except"].split(",")):undefined;if(except&&only)throw Error(both("error.option",{option:"--except"}));
- for(const id of [...only??[],...except??[]]){if(!id)throw Error(both("error.areaEmpty"));if(!ids.has(id))throw Error(both("error.area",{id}));}
+ for(const id of [...only??[],...except??[]]){if(!id)throw Error(both("error.areaEmpty"));const refusal=workAreaRefusalV1(id);if(refusal!==undefined)throw Error(refusal);if(!ids.has(id))throw Error(both("error.area",{id}));}
  if(values["--within"]!==undefined&&(!/^[1-9][0-9]{0,6}$/u.test(values["--within"])||only))throw Error(both("error.option",{option:"--within="+values["--within"]}));
  const resource=values["--resource"]??"bytes";
  if(resource!=="bytes"&&resource!=="inodes")throw Error(both("error.option",{option:"--resource="+resource}));
@@ -81,7 +83,7 @@ export function cacheArgumentsV1(args:readonly string[],ledger:CacheLedgerV1=cac
 }
 
 /** 🎛️ What the command needs besides the runner ports: the workspace, the environment, the output and the ledger. */
-export type CacheCommandContextV1=Readonly<{workspace:string;environment:Readonly<Record<string,string|undefined>>;write(line:string):void;ledger?:CacheLedgerV1;partitions?:CachePartitionBudgetsV1;verify?(control:MemberScanControlV1):Promise<MemberVerifyReportV1>;verifyRemote?(control:Readonly<{repair:boolean;signal:AbortSignal;progress(stage:string):unknown}>):Promise<Readonly<{report:Readonly<{cancelled:boolean;partial:number;dangling:number}>;text(language:"en"|"de"):readonly string[]}>>;machinePolicy?:MachinePolicyV1;freeBytes?(path:string):number|undefined;clone?(source:string,destination:string):Promise<boolean>;leaseDirectory?:string}>;
+export type CacheCommandContextV1=Readonly<{account?(parts:CacheGcPartsV1):void;workspace:string;environment:Readonly<Record<string,string|undefined>>;write(line:string):void;ledger?:CacheLedgerV1;partitions?:CachePartitionBudgetsV1;verify?(control:MemberScanControlV1):Promise<MemberVerifyReportV1>;verifyRemote?(control:Readonly<{repair:boolean;signal:AbortSignal;progress(stage:string):unknown}>):Promise<Readonly<{report:Readonly<{cancelled:boolean;partial:number;dangling:number}>;text(language:"en"|"de"):readonly string[]}>>;machinePolicy?:MachinePolicyV1;freeBytes?(path:string):number|undefined;clone?(source:string,destination:string):Promise<boolean>;leaseDirectory?:string}>;
 
 /** 💰️ Resolves the disk budget of this machine from `--budget`, the environment and the machine file inside the repository cache root, in that order, falling back to the declared default. */
 async function machineTotalV1(context:CacheCommandContextV1,parsed:CacheArgumentsV1,ledger:CacheLedgerV1){
@@ -194,6 +196,7 @@ export async function runCacheLedgerCommandV1(args:readonly string[],context:Cac
    if(lanes.length>0&&!parsed.json)context.write(cacheTextV1(language,parsed.dryRun?"gc.leakedLanes.plan":"gc.leakedLanes.apply",{lanes:lanes.join(", ")}));
   }
   const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
+  context.account?.(cacheGcPartsV1({ledger:result.freedBytes,contentStore:(host?.result as Readonly<{collection:Readonly<{freedBytes:number}>}>|undefined)?.collection.freedBytes,bounds:bounds?.freed}));
   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
   return result.failed.length||dedupeCode?1:0;
@@ -440,6 +443,11 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
     const{stageOverlayBasesV1,sweepStageTrashV1}=await import("../🪣️stage-sweep/🟦️.ts");
     await sweepStageTrashV1({bases:stageOverlayBasesV1(root),dryRun,signal:invocation.control.signal,write:writeResultLineV1,progress:stage=>ports.progress(stage)});
    },
+   packRuns:async dryRun=>{
+    const{packEndedRunsV1,runPackLineV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🗜️pack/🟦️.ts"),{runsDirectoryV1}=await import("../../../../../../../🔨️modules/🏃️process/🏗️build/📜️run-record/🟦️.ts");
+    const receipt=await packEndedRunsV1({directory:runsDirectoryV1(root),dryRun,signal:invocation.control.signal,progress:async runs=>{if(runs%25===0)await ports.progress("run-pack:"+runs);}});
+    const en=runPackLineV1(receipt,"en"),de=runPackLineV1(receipt,"de");if(en!==undefined&&de!==undefined)writeResultLineV1(en+" / "+de);
+   },
    retire:retireIdle,
   });
   return;
@@ -449,7 +457,8 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  const guarded=<T>(run:()=>Promise<T>):Promise<T>=>single===undefined?run():single.withSingleCacheGcV1(root,{write:writeResultLineV1,acquire:(resource,timeoutMs)=>leases.acquireResourceLease({directory,resource,mode:"exclusive",signal:invocation.control.signal,control:phaseControl,timeoutMs})},run);
  await guarded(async()=>{
  const missingBefore=collecting?await missingPinsV1():[];
- const code=await runCacheLedgerCommandV1(args,{workspace:root,environment:process.env,write:writeResultLineV1,verify,verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
+ let parts:CacheGcPartsV1={};
+ const code=await runCacheLedgerCommandV1(args,{account:counted=>{parts=counted;},workspace:root,environment:process.env,write:writeResultLineV1,verify,verifyRemote:async control=>{const command=await import("../../🌐️remote-cache/⌨️command/🟦️.ts"),report=await command.verifyRemoteCacheV1({root,environment:process.env,signal:control.signal,progress:async stage=>{await control.progress(stage);}},{repair:control.repair});return {report,text:language=>command.remoteCacheVerifyTextV1(language,report)};},leaseDirectory:directory},ports).finally(()=>images.settle());
  if(code!==0)process.exitCode=code;
  if(invocation.control.signal.aborted||code===130)return;
  if(wholeGc||dependencyArea){await collectDependencies(args.includes("--dry-run"),false);}
@@ -457,5 +466,6 @@ export async function runCacheLedgerV1(root:string,args:readonly string[],invoca
  if(args[0]==="gc")await sweepOrphanState(args.includes("--dry-run"));
  if(wholeGc)await giveImageSpaceBack(args.includes("--dry-run"));
   if(collecting&&!invocation.control.signal.aborted&&single!.cacheGcVerifiesToolsV1(cacheArgumentsV1(args).only))await verifyToolsAfterCollection(missingBefore);
+  if(args[0]==="gc")writeResultLineV1(cacheGcAccountLineV1(args.includes("--dry-run"),parts));
  });
 }

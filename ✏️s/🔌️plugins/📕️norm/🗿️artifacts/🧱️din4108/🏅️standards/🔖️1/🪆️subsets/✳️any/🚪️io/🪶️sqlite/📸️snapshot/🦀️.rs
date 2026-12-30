@@ -19,8 +19,8 @@ const CASE_NUMBER:&[FloatColumn]=&[FloatColumn::Binary64(4)];
 type Entities<'a>=BTreeMap<i64,FloatRow<'a>>;
 type Groups<'a>=BTreeMap<i64,Vec<FloatRow<'a>>>;
 
-fn climate(value:ClimateZoneDe)-> &'static str{match value{ClimateZoneDe::Zone1=>"Zone1",ClimateZoneDe::Zone2=>"Zone2",ClimateZoneDe::Zone3=>"Zone3",ClimateZoneDe::Zone4=>"Zone4"}}
-fn read_climate(value:&str)->Result<ClimateZoneDe, ValueError>{match value{"Zone1"=>Ok(ClimateZoneDe::Zone1),"Zone2"=>Ok(ClimateZoneDe::Zone2),"Zone3"=>Ok(ClimateZoneDe::Zone3),"Zone4"=>Ok(ClimateZoneDe::Zone4),_=>Err(invalid("DIN4108 unsupported climate zone"))}}
+fn climate(value:ClimateZoneDe)-> &'static str{match value{ClimateZoneDe::Zone1=>"Zone1",ClimateZoneDe::Zone2=>"Zone2",ClimateZoneDe::Zone3=>"Zone3"}}
+fn read_climate(value:&str)->Result<ClimateZoneDe, ValueError>{match value{"Zone1"=>Ok(ClimateZoneDe::Zone1),"Zone2"=>Ok(ClimateZoneDe::Zone2),"Zone3"=>Ok(ClimateZoneDe::Zone3),other=>Err(invalid(format!("DIN4108 climateZone: \"{other}\" is not one of Zone1, Zone2, Zone3")))}}
 fn boolean(row:FloatRow<'_>,column:usize)->Result<bool, ValueError>{match row.integer(column)?{0=>Ok(false),1=>Ok(true),_=>Err(invalid("DIN4108 requires a boolean integer"))}}
 fn ordinal(value:usize)->Result<Cell<'static>, ValueError>{Ok(Cell::Integer(i64::try_from(value).map_err(|error| invalid(error.to_string()))?))}
 fn checkpoint(control:&mut SqliteSnapshotControl<'_>,position:usize,total:usize)->Result<(), ValueError>{if position%256==0{control.checkpoint(SqliteSnapshotPhase::ReconstructSnapshot,position,total)?;}Ok(())}

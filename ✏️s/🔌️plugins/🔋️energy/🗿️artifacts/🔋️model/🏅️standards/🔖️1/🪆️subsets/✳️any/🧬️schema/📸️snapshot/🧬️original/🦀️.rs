@@ -18,6 +18,15 @@ pub struct EnergyModelSnapshot{
     #[state(artifact)]
     #[link_slot(roles("weather"))]
     pub weather_link:SealedShared<Option<store::ArtifactLink>>,
+    #[state(artifact)]
+    pub portable_weather:SealedShared<Option<crate::portable_weather::PortableWeather>>,
+}
+
+impl EnergyModelSnapshot {
+    /// 🌧️ Returns a capture only when it names the currently selected pinned weather source.
+    pub fn selected_portable_weather(&self) -> Option<&crate::portable_weather::PortableWeather> {
+        self.portable_weather.get().as_ref().filter(|capture| capture.selected_by(self.weather_link.get().as_ref()))
+    }
 }
 
 #[path="🌱️genesis/🦀️.rs"]pub mod genesis;

@@ -105,6 +105,14 @@ fn shells_of(entities: &HashMap<u64, StepEntity>, brep_id: u64) -> Result<Vec<(u
     Ok(shells)
 }
 
+fn orient_bound<T>(members: &mut [(T, bool)], attrs: &str) {
+    let tail = attrs.trim_end_matches(')').trim();
+    if tail.ends_with(".F.") || tail.ends_with(".FALSE.") {
+        members.reverse();
+        for (_, forward) in members { *forward = !*forward; }
+    }
+}
+
 pub(super) struct StepBuilder<'a> {
     pub(super) body: &'a mut Body,
     pub(super) entities: &'a HashMap<u64, StepEntity>,
@@ -131,7 +139,8 @@ impl<'a> StepBuilder<'a> {
             let is_outer = bound_entity.entity_type == "FACE_OUTER_BOUND";
             let bound_attrs = bound_entity.attrs.clone();
             let loop_ref = parse_refs(&bound_attrs).first().copied().ok_or(StepError::Syntax("face bound missing loop".to_string()))?;
-            let members = self.build_loop_members(loop_ref)?;
+            let mut members = self.build_loop_members(loop_ref)?;
+            orient_bound(&mut members, &bound_attrs);
             let loop_id = make_loop(self.body, placeholder_face(), &members);
             if is_outer && outer_loop.is_none() {
                 outer_loop = Some(loop_id);
@@ -180,10 +189,22 @@ impl<'a> StepBuilder<'a> {
     }
 
     fn build_oriented_edge(&mut self, oe_ref: u64) -> Result<(EdgeId, bool), StepError> {
-        let attrs = self.get_entity(oe_ref)?.attrs.clone();
-        let refs = parse_refs(&attrs);
-        let forward = attrs.contains(".T.");
-        let edge_curve_ref = refs.last().copied().ok_or(StepError::Syntax(format!("ORIENTED_EDGE #{oe_ref} missing edge curve")))?;
+        let entity = self.get_entity(oe_ref)?;
+        if entity.entity_type != "ORIENTED_EDGE" {
+            return Err(StepError::Syntax(format!("expected ORIENTED_EDGE at #{oe_ref}")));
+        }
+        let slots = parse_slots(&entity.attrs);
+        let [_, "*", "*", edge, orientation] = slots.as_slice() else {
+            return Err(StepError::Syntax(format!("ORIENTED_EDGE #{oe_ref} needs derived endpoints, an edge and orientation")));
+        };
+        let edge_curve_ref = parse_entity_id(edge).ok_or_else(|| StepError::Syntax(format!("ORIENTED_EDGE #{oe_ref} missing edge curve")))?;
+        let forward = if orientation.eq_ignore_ascii_case(".T.") {
+            true
+        } else if orientation.eq_ignore_ascii_case(".F.") {
+            false
+        } else {
+            return Err(StepError::Syntax(format!("ORIENTED_EDGE #{oe_ref} has invalid orientation")));
+        };
         let edge_id = self.build_edge_curve(edge_curve_ref)?;
         Ok((edge_id, forward))
     }
@@ -386,3 +407,7 @@ impl<'a> StepBuilder<'a> {
     }
 }
 // #endregion 🔖️Read
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

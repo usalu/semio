@@ -5,7 +5,7 @@ use super::kit::*;
 use super::layout::{openings, solid_rects, Layout, WallPose, EPS};
 use super::model::MasonryWall;
 use super::scene::*;
-use super::{handles, norm, profile, reduction, SceneInput};
+use super::{bond, handles, norm, profile, reduction, SceneInput};
 
 pub(crate) const PHI_FIELD: &str = "wall-phi";
 pub(crate) const STRESS_FIELD: &str = "wall-stress";
@@ -25,6 +25,7 @@ fn upright_frame(pose: &WallPose, origin: Vec3) -> Frame {
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
+    let (tiers, shown) = (bond::tiers(input.document), overlaid(input.document));
     for wall in &input.document.walls {
         if !out.wants(&wall.id) {
             continue;
@@ -33,7 +34,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         if wall.length_m <= EPS || wall.height_m <= EPS || wall.thickness_m <= EPS {
             continue;
         }
-        project_wall(input, layout, wall, pose, out);
+        project_wall(input, layout, wall, pose, &bond::left_out(&tiers, &shown, wall), out);
     }
 }
 
@@ -55,7 +56,7 @@ fn pockets(rects: Vec<(f64, f64, f64, f64)>, cuts: &[(f64, f64, f64, f64, f64)])
     pieces
 }
 
-fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &WallPose, out: &mut Out) {
+fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &WallPose, (left_out_en, left_out_de): &(String, String), out: &mut Out) {
     let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
     let doc = input.document;
     let prof = profile::governing(doc, wall);
@@ -89,7 +90,7 @@ fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &
         let points = mesh.points().to_vec();
         let id = format!("{}:{tag}", wall.id);
         let section = [1.0, 0.5, 0.0][station];
-        let binding = prof.as_ref().map(|p| computed_binding(compression_id(&wall.id, &p.load_case, station), phi_check.map_or(p.utilisation[station], |c| projection_kit::field_along(c, &[section])[0])));
+        let binding = prof.as_ref().and_then(|p| part_binding(input.report, &compression_id(&wall.id, &p.load_case, station), phi_check.map_or(p.utilisation[station], |c| projection_kit::field_along(c, &[section])[0])));
         let mut spec = Spec::new(EntityKind::Solid, id.clone(), mesh.solid(), MaterialRole::Masonry, LAYER_MASONRY, loc(&format!("{} – {en}", wall.label_en), &format!("{} – {de}", wall.label_de)));
         let base = pose.at(0.0, 0.0, 0.0).z;
         let heights: Vec<f64> = points.iter().map(|p| ((p.z - base) / h).clamp(0.0, 1.0)).collect();
@@ -107,7 +108,7 @@ fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &
         if let Some(active) = fields.first().map(|f| f.id.clone()) {
             spec.channel = Some(ColourChannel::Fields { active, fields });
         }
-        spec.detail = loc(&format!("{en}, {:.2} m long, {:.3} m thick", l, t), &format!("{de}, {:.2} m lang, {:.3} m dick", l, t));
+        spec.detail = loc(&format!("{en}, {:.2} m long, {:.3} m thick{left_out_en}", l, t), &format!("{de}, {} m lang, {} m dick{left_out_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", l)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", t))));
         spec.binding = binding;
         spec.handles = wall_handles.clone();
         members.push(entity_ref(EntityKind::Solid, &id, &format!("walls[id={}]", wall.id)));
@@ -123,7 +124,7 @@ fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &
         let name = loc(if window { "Window" } else { "Door" }, if window { "Fenster" } else { "Tür" });
         let mut spec = Spec::new(EntityKind::Plate, id.clone(), geometry, if window { MaterialRole::Glass } else { MaterialRole::Neutral }, LAYER_OPENINGS, name);
         spec.nested = nested.clone();
-        spec.detail = loc(&format!("{:.2} m wide, {:.2} m high, sill {:.2} m", o.x1 - o.x0, o.z1 - o.z0, o.z0), &format!("{:.2} m breit, {:.2} m hoch, Brüstung {:.2} m", o.x1 - o.x0, o.z1 - o.z0, o.z0));
+        spec.detail = loc(&format!("{:.2} m wide, {:.2} m high, sill {:.2} m", o.x1 - o.x0, o.z1 - o.z0, o.z0), &format!("{} m breit, {} m hoch, Brüstung {} m", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", o.x1 - o.x0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", o.z1 - o.z0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", o.z0))));
         spec.binding = binding_of(input.report, &format!("en1996.5.4.opening.{}.{}", wall.id, o.id));
         spec.opacity = 0.5;
         spec.handles = opening_handles.clone();
@@ -134,9 +135,9 @@ fn project_wall(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &
     supports(wall, pose, out);
     let binding = governing_where(input.report, |check| check.subject.entity_id == wall.id).map(binding_of_check);
     let mut group = Spec::new(EntityKind::Group, wall.id.clone(), Geometry::Group { members }, MaterialRole::Masonry, LAYER_MASONRY, loc(&wall.label_en, &wall.label_de));
-    let slender = |e: f64| format!("h_ef = {:.2} m, t_ef = {:.3} m, h_ef/t_ef = {:.1}, e_mk = {:.1} mm", super::masonry::h_ef_m(wall), super::masonry::t_ef_m(wall), super::masonry::h_ef_m(wall) / super::masonry::t_ef_m(wall).max(1e-9), e * 1000.0);
+    let slender = |e: f64| format!("h_ef = {:.2} m, t_ef = {:.3} m, h_ef/t_ef = {:.1}, e_mk = {:.1} mm", super::masonry::h_ef_m(input.document.annex, wall), super::masonry::t_ef_m(wall), super::masonry::h_ef_m(input.document.annex, wall) / super::masonry::t_ef_m(wall).max(1e-9), e * 1000.0);
     let e_mk = prof.as_ref().map_or(0.0, |p| p.e_mk);
-    group.detail = loc(&format!("{:.2} m × {:.2} m × {:.3} m, {} sides held, {} openings; {}", l, h, t, wall.support_sides, wall.openings.len(), slender(e_mk)), &format!("{:.2} m × {:.2} m × {:.3} m, {} Seiten gehalten, {} Öffnungen; {}", l, h, t, wall.support_sides, wall.openings.len(), slender(e_mk)));
+    group.detail = loc(&format!("{:.2} m × {:.2} m × {:.3} m, {} sides held, {} openings; {}", l, h, t, wall.support_sides, wall.openings.len(), slender(e_mk)), &format!("{} m × {} m × {} m, {} Seiten gehalten, {} Öffnungen; {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", l)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", h)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", t)), wall.support_sides, wall.openings.len(), semio_s_plugin_norm_compliance::german_number(slender(e_mk))));
     group.binding = binding.clone();
     group.handles = wall_handles;
     out.push(group, &[pose.at(0.0, 0.0, 0.0), pose.at(l, t, h)]);
@@ -149,14 +150,17 @@ fn slab(input: &SceneInput, layout: &Layout, wall: &MasonryWall, pose: &WallPose
     if a <= EPS {
         return;
     }
-    let span = wall.load_cases.first().map_or(0.0, |lc| lc.slab_span_m.clamp(0.0, 6.0));
+    let shown = shown_load_case(wall, input.load_case);
+    let floor = shown.map_or(0.0, |(_, lc)| lc.slab_span_m);
+    let case_text = load_case_text(wall, shown);
+    let span = floor.clamp(0.0, 6.0);
     let stub = (0.5 * span).clamp(0.0, SLAB_STUB_MAX);
     let origin = pose.at(0.0, t - a, h + 0.5 * SLAB_THICKNESS);
     let depth = a + stub.max(0.1);
     let geometry = Geometry::Plate(PlateGeometry { frame: Frame { origin: origin.clone(), x: pose.axis_x(), y: pose.axis_y(), z: Vec3::Z }, outline: polygon2(&[(0.0, 0.0), (l, 0.0), (l, depth), (0.0, depth)]), thickness: SLAB_THICKNESS, offset: 0.0, stiffeners: Vec::new() });
     let id = format!("{}:slab-top", wall.id);
     let mut spec = Spec::new(EntityKind::Plate, id.clone(), geometry, MaterialRole::Concrete, LAYER_FLOORS, loc("Floor bearing on the wall", "Deckenauflager auf der Wand"));
-    spec.detail = loc(&format!("Floor bearing {:.0} mm deep, eccentricity {:.0} mm from the wall axis", a * 1000.0, (0.5 * (t - a)).abs() * 1000.0), &format!("Deckenauflager {:.0} mm tief, Ausmitte {:.0} mm zur Wandachse", a * 1000.0, (0.5 * (t - a)).abs() * 1000.0));
+    spec.detail = loc(&format!("Floor bearing {:.0} mm deep, eccentricity {:.0} mm from the wall axis; floor span {floor:.2} m, {}", a * 1000.0, (0.5 * (t - a)).abs() * 1000.0, case_text.en), &format!("Deckenauflager {:.0} mm tief, Ausmitte {:.0} mm zur Wandachse; Deckenspannweite {} m, {}", a * 1000.0, (0.5 * (t - a)).abs() * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{floor:.2}")), case_text.de));
     spec.binding = prof.and_then(|p| binding_of(input.report, &format!("en1996.6.1.2.eccentricity.{}.{}", wall.id, p.load_case)));
     spec.handles = handles::ids(input.document, layout, &id);
     members.push(entity_ref(EntityKind::Plate, &id, &format!("walls[id={}]", wall.id)));

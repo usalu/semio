@@ -1,0 +1,6 @@
+{
+  "ChangeMemberBridgeDeckWidth": {
+    "memberId": "beam-B1",
+    "newValue": 1.5
+  }
+}

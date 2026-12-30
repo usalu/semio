@@ -1,0 +1,64 @@
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🩹️patch/🟦️.ts	
+@@ -1,7 +1,8 @@
+ import {closeSync,fstatSync,lstatSync,openSync,readSync,realpathSync} from "node:fs";
+ import {isAbsolute,join,resolve} from "node:path";
+ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+-import {applyToolingPatchImagesV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts";
++import {applyToolingPatchImagesV1,assertToolingPatchV1} from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🟦️.ts";
++import toolingSchema from "../../../../⚡️caching/🚀️bootstrap/🛠️tools/🩹️patch/🧬️schema/🔣️.json" with {type:"json"};
+ import {landAreaOfV1,landHashV1,landPathV1,type LandChangesetV1,type LandPolicyV1} from "../../🟦️.ts";
+ import {refuseStageRunV1} from "../📖️texts/🟦️.ts";
+ import {refuseLandV1} from "../../📖️texts/🟦️.ts";
+@@ -37,16 +38,17 @@
+  const desc=document as Descriptor,patchBytes=stableFileV1(join(directory,desc.patch),maximum);
+  if(landHashV1(patchBytes)!==desc.patchSha256)throw Error("patch digest changed");
+  const patch=new TextDecoder("utf-8",{fatal:true}).decode(patchBytes),source=new Map<string,Uint8Array>(),rows=new Map<string,FileRow>();let total=0;
++ const sdk=toolingSchema.definitions.Protocol.const;if(patchBytes.byteLength>sdk.maximumBytes)throw Error("SDK patch input byte ceiling exceeded");assertToolingPatchV1(patch);
+  const lines=patch.split("\n"),sections=new Set<string>();
+  for(let i=0;i<lines.length;i++)if(lines[i]!.startsWith("diff --git ")){
+   const match=lines[i]!.match(/^diff --git a\/(\S+) b\/(\S+)$/u),path=match?.[1];
+   if(!path||path!==match?.[2]||sections.has(path)||lines[i+1]!=="--- a/"+path||lines[i+2]!=="+++ b/"+path)throw Error("patch section headers changed");sections.add(path);
+  }
+- if(sections.size!==desc.files.length||desc.files.some(row=>!sections.has(row.path))||desc.files.length>policy.limits.maximumEntries)throw Error("patch file set changed");
++ if(sections.size!==desc.files.length||desc.files.some(row=>!sections.has(row.path))||desc.files.length>policy.limits.maximumEntries||sections.size>sdk.maximumFiles)throw Error("patch file set changed");
+  for(const row of desc.files){
+   if(damagedNameV1(row.path))throw refuseLandV1("invalid","path.damaged",{path:escapedNameV1(row.path)});
+   if(rows.has(row.path))throw Error("duplicate source path");const bytes=stableFileV1(patchStageSourcePathV1(root,row.path,policy),maximum);total+=bytes.length;
+-  if(total>maximum||landHashV1(bytes)!==row.pre)throw Error("source preimage changed");rows.set(row.path,row);source.set(row.path,bytes);
++  if(total>maximum||bytes.byteLength>sdk.maximumBytes||landHashV1(bytes)!==row.pre)throw Error("source preimage changed");rows.set(row.path,row);source.set(row.path,bytes);
+  }
+  const inputs=desc.inputs??[],seen=new Set(rows.keys()),physical=new Set<string>();
+  const identity=(file:string)=>{const stat=lstatSync(file);return `${stat.dev}:${stat.ino}`;};
+@@ -59,7 +61,15 @@
+   if(total>maximum)throw Error("patch input byte limit exceeded");
+   if(landHashV1(bytes)!==row.sha256)throw refuseStageRunV1("stale","stage.pinned-input-changed",{path:row.path});
+  }
+- const output=applyToolingPatchImagesV1(source,patch);if(output.size!==rows.size||[...output.values()].reduce((sum,bytes)=>sum+bytes.byteLength,0)>policy.limits.maximumBytes)throw Error("patch file set or size changed");
++ const aliases=new Map<string,string>(),aliasedSource=new Map<string,Uint8Array>();
++ for(let i=0;i<lines.length;i++)if(lines[i]!.startsWith("diff --git ")){
++  const path=lines[i]!.slice("diff --git a/".length).split(" b/")[0]!,alias="stage"+aliases.size;
++  if(!rows.has(path)||aliases.has(alias))throw Error("patch alias binding changed");
++  aliases.set(alias,path);aliasedSource.set(alias,source.get(path)!);
++  lines[i]="diff --git a/"+alias+" b/"+alias;lines[i+1]="--- a/"+alias;lines[i+2]="+++ b/"+alias;
++ }
++ const output=new Map<string,Uint8Array>();for(const [alias,bytes] of applyToolingPatchImagesV1(aliasedSource,lines.join("\n"))){const path=aliases.get(alias);if(!path||output.has(path))throw Error("patch alias output changed");output.set(path,bytes);}
++ if(output.size!==rows.size||[...output.values()].reduce((sum,bytes)=>sum+bytes.byteLength,0)>policy.limits.maximumBytes)throw Error("patch file set or size changed");
+  const bases:Record<string,string>={},entries=[];
+  for(const [path,bytes] of output){const row=rows.get(path);if(!row||landHashV1(bytes)!==row.post)throw Error("patch postimage changed");bases[path]=row.pre;entries.push({path,op:"write" as const,base:row.pre,after:row.post,area:landAreaOfV1(path,policy).area});}
+  entries.sort((a,b)=>a.path.localeCompare(b.path));
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run/🟦️.ts	
+@@ -278,7 +278,9 @@
+  if(!existsSync(request.directory)||!statSync(request.directory).isDirectory())throw refuseStageRunV1("missing","stage.missing",{directory:request.directory});
+  const directory=realpathSync(request.directory),patch=readPatchStageV1(request.root,directory,policy);
+  if(ports.overlayBase===undefined)machineStateUnindexedV1(landOverlayBaseV1(request.root,request.environment));
+- const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment),directory,patch.changeset.stage.lane,ports.rule),release=stageOverlayLockV1(overlay);
++ const overlay=stageOverlayPathV1(ports.overlayBase??landOverlayBaseV1(request.root,request.environment),directory,patch.changeset.stage.lane,ports.rule);
++ for(const path of [...patch.changeset.entries.map(entry=>entry.path),...patch.inputPaths])if(landPathV1(overlay,overlay,path,policy)!==path)throw Error("patch overlay path changed");
++ const release=stageOverlayLockV1(overlay);
+  try{
+   if(lstatSync(overlay,{throwIfNoEntry:false})!==undefined)throw Error("patch overlay is not owned");
+   try{

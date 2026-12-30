@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "id": "old-release-new-pin",
+      "old": "record-1",
+      "next": "record-2",
+      "expected": [
+        "record-2"
+      ]
+    },
+    {
+      "id": "duplicate-cleanup",
+      "old": "record-1",
+      "next": "rejected-1",
+      "expected": [
+        "record-1"
+      ]
+    },
+    {
+      "id": "retained-retry",
+      "old": "record-1",
+      "retained": 1,
+      "expectedState": "release-due"
+    },
+    {
+      "id": "successful-release",
+      "old": "record-1",
+      "retained": 0,
+      "expectedState": "done"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+[
+ {
+  "id": "ndp.iso16757-5.type5.max-elements",
+  "code": "ISO 16757-5",
+  "part": "5",
+  "clause": "5.4",
+  "symbol": "n_max, geometric elements",
+  "recommended": 3,
+  "naDe": 3,
+  "unit": "-",
+  "source": {
+   "document": "ISO 16757-5",
+   "edition": "2025",
+   "locator": "§5.4"
+  },
+  "status": "unverified",
+  "specRef": "ISO 16757-5:2025 §5.4",
+  "asWritten": "",
+  "evidence": "three taken from the publisher's excerpt of §5.4 recorded in the ISO 16757 notes, not compared with the printed standard. UNVERIFIED: number taken from the program."
+ }
+]

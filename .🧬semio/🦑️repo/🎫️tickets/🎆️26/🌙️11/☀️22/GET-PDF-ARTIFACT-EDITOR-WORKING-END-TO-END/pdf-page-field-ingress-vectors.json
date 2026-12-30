@@ -1,0 +1,515 @@
+[
+  {
+    "n": "valid",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": true
+  },
+  {
+    "n": "duplicate",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "page",
+        "3"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "wrong-page",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "4"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "old-gen",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740994"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "leading-zero",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "02"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "wrong-field",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "height",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "unlisted",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "delete",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "wrong-doc",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "other"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "9007199254740993"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  },
+  {
+    "n": "overflow",
+    "fields": [
+      [
+        "version",
+        "1"
+      ],
+      [
+        "plugin",
+        "pdf"
+      ],
+      [
+        "app",
+        "editor"
+      ],
+      [
+        "controller",
+        "pdf#editor"
+      ],
+      [
+        "window",
+        "w-港"
+      ],
+      [
+        "instance",
+        "2"
+      ],
+      [
+        "document",
+        "doc-α"
+      ],
+      [
+        "revision",
+        "0101010101010101010101010101010101010101010101010101010101010101"
+      ],
+      [
+        "artifactGeneration",
+        "18446744073709551616"
+      ],
+      [
+        "transientGeneration",
+        "9007199254740995"
+      ],
+      [
+        "page",
+        "3"
+      ],
+      [
+        "target",
+        "set-page-size/width/"
+      ]
+    ],
+    "action": "set-page-size",
+    "field": "width",
+    "object": "",
+    "ok": false
+  }
+]

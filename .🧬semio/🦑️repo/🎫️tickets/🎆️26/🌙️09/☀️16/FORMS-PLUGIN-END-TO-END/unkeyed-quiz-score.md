@@ -1,0 +1,5 @@
+# Unkeyed quiz questions
+
+In the authoring workflow, setting points before a correct answer creates a score rule whose correct answer is null. Previously both scoring implementations included the question in maximum points and marked any respondent answer wrong, even though per-question results already excluded questions without an answer key. A form with only an unkeyed answer was shown as 0/5.
+
+Both scoring implementations now leave an unkeyed question out of the total; a response with no keyed questions has no score. Shared fixture cases cover an unkeyed-only response and mixed keyed/unkeyed responses. The TypeScript tests compare denominator totals with d3-array and check the actual JSON and CSV exports. The prior source failed (20261226T171646069Z-27159-xw47v3); the focused suite passed five tests afterward (20261226T171722812Z-31209-er8d9z), and focused TypeScript checking passed (20261226T171738578Z-33327-lfsnv5). The Rust shared-fixture test is added but remains unexecuted under the native capacity gate.

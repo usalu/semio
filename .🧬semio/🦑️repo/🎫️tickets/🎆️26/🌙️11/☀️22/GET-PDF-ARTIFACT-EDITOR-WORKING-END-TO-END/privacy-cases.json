@@ -1,0 +1,110 @@
+{
+  "origin": "http://127.0.0.1:8123/",
+  "cases": [
+    {
+      "url": "http://127.0.0.1:8123/index.html?private=do-not-log",
+      "method": "GET",
+      "expected": {
+        "destination": "site",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8123/data?document=secret",
+      "method": "POST",
+      "expected": {
+        "destination": "site",
+        "action": "unsafe"
+      }
+    },
+    {
+      "url": "http://127.0.0.1:8124/?secret=1",
+      "method": "GET",
+      "expected": {
+        "destination": "other-loopback",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "http://localhost:8123/",
+      "method": "HEAD",
+      "expected": {
+        "destination": "other-loopback",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "http://[::1]:8123/",
+      "method": "GET",
+      "expected": {
+        "destination": "other-loopback",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "https://privacy.invalid/upload?secret=1",
+      "method": "POST",
+      "expected": {
+        "destination": "external",
+        "action": "unsafe"
+      }
+    },
+    {
+      "url": "https://privacy.invalid/asset?secret=1",
+      "method": "GET",
+      "expected": {
+        "destination": "external",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "ws://127.0.0.1:8123/socket?secret=1",
+      "method": "GET",
+      "channel": "socket",
+      "expected": {
+        "destination": "site",
+        "action": "unsafe"
+      }
+    },
+    {
+      "url": "data:application/pdf;base64,secret",
+      "method": "GET",
+      "expected": {
+        "destination": "local-resource",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "blob:http://127.0.0.1:8123/example",
+      "method": "GET",
+      "expected": {
+        "destination": "local-resource",
+        "action": "safe"
+      }
+    },
+    {
+      "url": "file:///tmp/secret.pdf",
+      "method": "GET",
+      "expected": {
+        "destination": "invalid",
+        "action": "unsafe"
+      }
+    },
+    {
+      "url": "http://user:secret@127.0.0.1:8123/",
+      "method": "GET",
+      "expected": {
+        "destination": "invalid",
+        "action": "unsafe"
+      }
+    },
+    {
+      "url": "not a URL",
+      "method": "GET",
+      "expected": {
+        "destination": "invalid",
+        "action": "unsafe"
+      }
+    }
+  ]
+}

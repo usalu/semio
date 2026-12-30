@@ -35,6 +35,40 @@ use store::{os_store::serialization::ArtifactSqliteSnapshotHost,sqlite_snapshot:
 fn laws()->serde_json::Value{serde_json::from_str(fixture_text!("../../🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🧫️fixtures/🔣️.json")).unwrap()}
 fn database(snapshot:&ShootingSnapshot)->SqliteDatabase{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|snapshot.to_sqlite_database(sqlite_control)).unwrap()}
 fn restore(database:&SqliteDatabase)->ShootingSnapshot{original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|sqlite_control|ShootingSnapshot::from_sqlite_database(database, sqlite_control)).unwrap()}
+
+#[test]
+fn sqlite_shot_sources_distinguish_inheritance_empty_and_order() {
+ let mut expected=fixture();
+ expected.assets[0].id="asset-a".into();expected.assets[1].id="asset-b".into();
+ expected.shots[0].sources=Some(vec![crate::ShootingShotSource{asset_id:"asset-b".into(),opacity:Some(0.375),role:Some("cutter".into())},crate::ShootingShotSource{asset_id:"asset-a".into(),opacity:None,role:Some("subject".into())}]);
+ expected.shots[1].sources=Some(vec![]);
+ assert_eq!(restore(&database(&expected)),expected);
+ let mut json:serde_json::Value=serde_json::from_str(&semio_framework_pack_json::to_json_string(&expected)).unwrap();
+ let decode=crate::standards::v1::subsets::any::io::text::snapshot::decode_shooting_snapshot_json;
+ assert!(decode(&json.to_string()).is_ok());
+ json["shots"][0]["sources"][0]["opacity"]=serde_json::Value::Null;
+ assert!(decode(&json.to_string()).is_err());
+ json["shots"][0]["sources"][0].as_object_mut().unwrap().remove("opacity");
+ assert!(decode(&json.to_string()).is_ok());
+ json["shots"][0]["sources"][0]["role"]=serde_json::Value::Null;
+ assert!(decode(&json.to_string()).is_err());
+ json["shots"][0]["sources"][0].as_object_mut().unwrap().remove("role");
+ assert!(decode(&json.to_string()).is_ok());
+ json["shots"][0]["sources"]=serde_json::Value::Null;
+ assert!(decode(&json.to_string()).is_err());
+ let mut invalid=expected.clone();invalid.shots[0].sources.as_mut().unwrap()[0].asset_id="missing".into();assert!(original_owners::with_sqlite_recipient(SqliteDatabaseLimits::default(),&mut |_|true,|control|invalid.to_sqlite_database(control)).is_err());
+ let text=pack::snapshot::ArtifactDsl::print_dsl(&invalid);
+ assert!(<ShootingSnapshot as pack::snapshot::ArtifactDsl>::parse_dsl(&text).is_err());
+ let binary=pack::snapshot::ArtifactPack::encode_pack(&invalid);
+ assert!(<ShootingSnapshot as pack::snapshot::ArtifactPack>::decode_pack(&binary).is_err());
+ let json=semio_framework_pack_json::to_json_string(&invalid);
+ assert!(crate::standards::v1::subsets::any::io::text::snapshot::decode_shooting_snapshot_json(&json).is_err());
+ for encoding in [SnapshotEncoding::Binary,SnapshotEncoding::Text] {
+  let payload=native(&expected,encoding);
+  let actual=original_owners::decode_native::<ShootingSnapshot>(&payload,&mut SqliteSnapshotControl::new(&mut |_|true,SqliteDatabaseLimits::default())).unwrap();
+  assert_eq!(actual,expected);
+ }
+}
 fn file(snapshot:&ShootingSnapshot)->Vec<u8>{export_sqlite_database(&database(snapshot),SqliteDatabaseLimits::default(),&mut |_|true).unwrap()}
 fn native(snapshot:&ShootingSnapshot,encoding:SnapshotEncoding)->store::io_schema::IoPayload{match encoding{SnapshotEncoding::Binary=>store::io_schema::IoPayload::Binary(pack::snapshot::ArtifactPack::encode_pack(snapshot)),SnapshotEncoding::Text=>store::io_schema::IoPayload::Text(pack::snapshot::ArtifactDsl::print_dsl(snapshot))}}
 fn dialect()->semio_framework_artifact_reference::ArtifactDialect{semio_framework_artifact_reference::ArtifactDialect{artifact_kind:"s.shooting.shooting".into(),standard:"1".into(),subset:"*".into()}}

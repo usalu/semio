@@ -24,7 +24,7 @@ pub const RELEASE_TARGET: &str = "workspace:release";
 pub const PUBLISH_SLICES: [(&str, &str); 2] = [("os-hub", "os-hub:publish"), ("os-mcp", "@semio-tech/framework-os-mcp-rs:publish")];
 
 /// 📖️ The usage line of `components`.
-pub const COMPONENTS_USAGE: &str = "components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>]";
+pub const COMPONENTS_USAGE: &str = "components describe <plugin-id…>|--all [--profile release|prototype] [--facet model|browser] [--snapshot-sources|--snapshot-root <absolute-path>] [--minimum-lane-free <bytes>] | components iterate <plugin-id> [--snapshot-sources|--source-snapshot <path>] | components profile-independence [--sample <n>] [--seed <n>]|<plugin-id…> [--snapshot-root <absolute-path>] | components export-model <plugin-id> <crate-path> <existing-output-parent>";
 
 /// 🧭️ The three commands of this crate.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -85,10 +85,14 @@ pub fn plan(command: Command, segments: &[String]) -> Result<Plan, Text> {
             let admitted = match segments.first().map(String::as_str) {
                 Some("describe" | "profile-independence") => true,
                 Some("iterate") => parse_component_iteration(&segments[1..]).is_some(),
+                Some("export-model") => segments.len() == 4 && segments[1..].iter().all(|word| !word.is_empty() && !word.starts_with('-')),
                 _ => false,
             };
             if admitted {
                 let mut planned = target(COMPONENTS_TARGET, segments, true);
+                if segments.first().is_some_and(|word| word == "export-model") {
+                    planned.call.arguments.insert(3, "--configuration=release".to_owned());
+                }
                 if segments.first().is_some_and(|word| word == "describe") {
                     let profile = segments.iter().position(|word| word == "--profile").and_then(|index| segments.get(index + 1)).map(String::as_str);
                     if let Some(profile @ ("prototype" | "release")) = profile { planned.call.arguments.insert(3, format!("--configuration={profile}")); }

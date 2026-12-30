@@ -89,6 +89,17 @@ fn paint_chrome_band_frame(scalar: usize, overlay: &mut DrawList, band: Rect, pr
     }
 }
 
+pub(super) const CHROME_BAND_BUTTON_STEPS: usize = 4;
+
+/// 🪢️ Paints the fill and its framed edges in separate retained steps. The compositor owns each shared seam.
+pub(super) fn paint_chrome_band_button_surface(step: usize, overlay: &mut DrawList, rect: Rect, fill: Rgba, theme: &Theme) {
+    if step == 0 {
+        overlay.push_solid([rect.x, rect.y, rect.w, rect.h], fill);
+    } else {
+        overlay.push_shared_border(rect, theme.stroke_hairline, theme.border_normal, semio_ui_draw_contract::SharedBorderState::Normal);
+    }
+}
+
 /// 🧮️ The opportunities [`paint_chrome_band_frame`] takes before a band's text.
 pub const CHROME_BAND_FRAME_STEPS: usize = 7;
 
@@ -149,11 +160,11 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 }
             }
             scalar => {
-                let Some(button) = plan.buttons.get((scalar - buttons_from) / 3) else { return true };
+                let Some(button) = plan.buttons.get((scalar - buttons_from) / CHROME_BAND_BUTTON_STEPS) else { return true };
                 let enabled = button.control.disabled_by.is_none();
-                match (scalar - buttons_from) % 3 {
-                    0 => overlay.push_rounded([button.rect.x, button.rect.y, button.rect.w, button.rect.h], if enabled { theme.button } else { theme.button.with_alpha(theme.button.a * 0.5) }, theme.border_radius),
-                    1 => {
+                match (scalar - buttons_from) % CHROME_BAND_BUTTON_STEPS {
+                    phase @ 0..=1 => paint_chrome_band_button_surface(phase, overlay, button.rect, if enabled { theme.button } else { theme.button.with_alpha(theme.button.a * 0.5) }, theme),
+                    2 => {
                         let ink = if enabled { theme.text } else { theme.text_muted };
                         match chrome_text_complete_step(overlay, atlas, &button.label, button.rect.x + theme.padding_standard, baseline(button.rect), (button.rect.w - theme.padding_standard).max(1.0), theme.font_size_small, ink, &mut cursor.glyph) {
                             Ok(false) => return false,
@@ -234,11 +245,11 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 }
             }
             scalar => {
-                let Some((verb, rect)) = plan.control.filter(|_| scalar < control_from + 3) else { return true };
+                let Some((verb, rect)) = plan.control.filter(|_| scalar < control_from + CHROME_BAND_BUTTON_STEPS) else { return true };
                 let tongue = self.prefs.band_tongue(&self.chrome);
                 match scalar - control_from {
-                    0 => overlay.push_rounded([rect.x, rect.y, rect.w, rect.h], theme.button, theme.border_radius),
-                    1 => match chrome_text_complete_step(overlay, atlas, verb.label(tongue), rect.x + theme.padding_standard, baseline(rect), (rect.w - theme.padding_standard).max(1.0), theme.font_size_small, theme.text, &mut cursor.glyph) {
+                    phase @ 0..=1 => paint_chrome_band_button_surface(phase, overlay, rect, theme.button, theme),
+                    2 => match chrome_text_complete_step(overlay, atlas, verb.label(tongue), rect.x + theme.padding_standard, baseline(rect), (rect.w - theme.padding_standard).max(1.0), theme.font_size_small, theme.text, &mut cursor.glyph) {
                         Ok(false) => return false,
                         Ok(true) => {}
                         Err(()) => {

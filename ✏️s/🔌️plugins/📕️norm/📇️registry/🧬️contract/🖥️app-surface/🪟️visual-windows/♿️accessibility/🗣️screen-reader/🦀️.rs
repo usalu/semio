@@ -109,7 +109,7 @@ pub fn handle_value_text(handle: &Handle, s: f64, lang: Lang) -> String {
     }
 }
 
-/// 🕹️ A handle as a slider: its name, the current field value with unit and the live utilisation of the bound check as text, the field range of its limits as range, and how to nudge, type and cancel.
+/// 🕹️ A handle as a slider: its name, the current field value with unit and the live utilisation of the bound check as text, the field range of its limits as range, and how to nudge and leave.
 pub fn handle_node(handle: &Handle, value: Option<f64>, utilisation: Option<BoundUtilisation>, lang: Lang) -> AriaNode {
     let name = pick(&handle.accessible_name, lang).to_owned();
     let field = |s: f64| handle.writes.first().map_or(s, |w| w.value_at(s));
@@ -120,7 +120,7 @@ pub fn handle_node(handle: &Handle, value: Option<f64>, utilisation: Option<Boun
     });
     AriaNode {
         role_description: Some(t(lang, "handle", "Griff")),
-        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Escape cancels, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Escape bricht ab, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
+        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Escape leaves the grip and drops an unfinished drag, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Escape verlässt den Griff und verwirft ein nicht beendetes Ziehen, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
         value_text: text,
         range: value.map(|now| AriaRange { now: field(now), min: bounds.map(|b| b.0), max: bounds.map(|b| b.1) }),
         ..AriaNode::new("slider", name)
@@ -132,15 +132,27 @@ pub fn handle_node(handle: &Handle, value: Option<f64>, utilisation: Option<Boun
 pub struct CheckRowFacts {
     pub title: LocalizedCopy,
     pub subject: LocalizedCopy,
-    pub status: CheckStatus,
-    pub utilisation: f64,
+    pub rating: CheckRating,
     pub quantities: String,
     pub clause: String,
 }
 
+/// ⚖️ What a check row says about its outcome: the ratio of a comparison with its band, a verdict reached without a ratio, or that nothing was compared.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum CheckRating {
+    Compared(f64, CheckStatus),
+    Verdict(CheckStatus),
+    NotCompared,
+}
+
 /// ✅️ A check row: title, subject, status, utilisation and quantities spoken in one name, the clause as description, position in the list.
 pub fn check_row_node(row: &CheckRowFacts, lang: Lang, position: usize, size: usize) -> AriaNode {
-    let mut name = format!("{}, {}, {}", pick(&row.title, lang), pick(&row.subject, lang), spoken_utilisation(row.utilisation, row.status, lang));
+    let rating = match row.rating {
+        CheckRating::Compared(ratio, status) => spoken_utilisation(ratio, status, lang),
+        CheckRating::Verdict(status) => spoken_utilisation(f64::NAN, status, lang),
+        CheckRating::NotCompared => t(lang, "not verified, nothing compared", "nicht nachgewiesen, nichts verglichen").to_owned(),
+    };
+    let mut name = format!("{}, {}, {rating}", pick(&row.title, lang), pick(&row.subject, lang));
     if !row.quantities.is_empty() {
         name = format!("{name}, {}", row.quantities);
     }

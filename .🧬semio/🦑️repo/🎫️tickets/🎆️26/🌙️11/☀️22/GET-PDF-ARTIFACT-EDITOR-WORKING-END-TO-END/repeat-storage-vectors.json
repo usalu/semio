@@ -1,0 +1,200 @@
+{
+  "schema": "semio.repeat.storage.guard/v1",
+  "cases": [
+    {
+      "id": "fresh-opaque-doc-and-companion",
+      "exclude": [
+        "old\u0000doc"
+      ],
+      "rows": [
+        {
+          "key": "old\u0000doc",
+          "hex": "ffffffffffffffffffffffff"
+        },
+        {
+          "key": "opaque-folder\u0000companion",
+          "hex": "aabb"
+        },
+        {
+          "key": "opaque-folder\u0000pdf",
+          "hex": "111111111111111111111111"
+        },
+        {
+          "key": "blob\u0000excluded",
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "key": "boot\u0000os.config.local-catalog",
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "key": "unscoped",
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "target": null,
+      "expect": "opaque-folder\u0000pdf"
+    },
+    {
+      "id": "pin-wins-over-new-larger-record",
+      "exclude": [],
+      "rows": [
+        {
+          "key": "opaque-folder\u0000pdf",
+          "hex": "1122"
+        },
+        {
+          "key": "unexpected\u0000other",
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        }
+      ],
+      "target": "opaque-folder\u0000pdf",
+      "expect": "opaque-folder\u0000pdf"
+    },
+    {
+      "id": "pinned-missing-must-not-reselect",
+      "exclude": [],
+      "rows": [
+        {
+          "key": "unexpected\u0000other",
+          "hex": "ffff"
+        }
+      ],
+      "target": "opaque-folder\u0000pdf",
+      "expect": null
+    },
+    {
+      "id": "exclude-every-preexisting-key",
+      "exclude": [
+        "opaque\u0000old"
+      ],
+      "rows": [
+        {
+          "key": "opaque\u0000old",
+          "hex": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        },
+        {
+          "key": "opaque\u0000new",
+          "hex": "aabb"
+        }
+      ],
+      "target": null,
+      "expect": "opaque\u0000new"
+    },
+    {
+      "id": "zero-length-is-not-an-archive",
+      "exclude": [],
+      "rows": [
+        {
+          "key": "opaque\u0000empty",
+          "hex": ""
+        },
+        {
+          "key": "opaque\u0000live",
+          "hex": "01"
+        }
+      ],
+      "target": null,
+      "expect": "opaque\u0000live"
+    },
+    {
+      "id": "tie-picks-first-provided",
+      "exclude": [],
+      "rows": [
+        {
+          "key": "opaque\u0000alpha",
+          "hex": "11"
+        },
+        {
+          "key": "opaque\u0000beta",
+          "hex": "22"
+        }
+      ],
+      "target": null,
+      "expect": "opaque\u0000alpha"
+    },
+    {
+      "id": "too-many-candidates",
+      "exclude": [],
+      "generate": {
+        "prefix": "opaque\u0000",
+        "count": 33,
+        "hex": "01"
+      },
+      "target": null,
+      "error": "Too many candidate archives"
+    },
+    {
+      "id": "over-limit",
+      "exclude": [],
+      "rows": [
+        {
+          "key": "opaque\u0000huge",
+          "length": 134217729
+        }
+      ],
+      "target": null,
+      "error": "Archive exceeds"
+    }
+  ],
+  "hashChanges": {
+    "first": "01020304",
+    "second": "01020305"
+  },
+  "mirrorCases": [
+    {
+      "id": "no-mirror",
+      "state": null,
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "a",
+      "expect": "11"
+    },
+    {
+      "id": "generic",
+      "state": "generic",
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "a",
+      "expect": "11"
+    },
+    {
+      "id": "reserved",
+      "state": "reserved",
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "a",
+      "expect": null
+    },
+    {
+      "id": "published",
+      "state": "published",
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "a",
+      "expect": "22"
+    },
+    {
+      "id": "published-mismatch",
+      "state": "published",
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "b",
+      "expect": null
+    },
+    {
+      "id": "retired",
+      "state": "retired",
+      "top": "11",
+      "staged": "22",
+      "aggregate": "a",
+      "stagedAggregate": "a",
+      "expect": null
+    }
+  ]
+}

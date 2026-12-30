@@ -43,6 +43,7 @@
     "setpoint_managers": [],
     "ideal_loads": [],
     "zone_equipment": [],
+    "air_system_designs": [],
     "air_loops": [
       {
         "id": 17,
@@ -164,5 +165,6 @@
     }
   },
   "referencedModel": null,
-  "weatherLink": null
+  "weatherLink": null,
+  "portableWeather": null
 }

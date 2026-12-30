@@ -81,8 +81,11 @@ fn gap_m(a0: f64, a1: f64, b0: f64, b1: f64) -> f64 {
 fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, chase: &WallChase, siblings: &[&WallChase]) {
     let part = "EN 1996-1-1";
     let (x0, x1, y0, y1) = chase_extent(chase);
-    let limits = chase_limits(chase.kind, wall.thickness_m, chase.length_m, y1, wall.height_m, annex);
-    let limit = limits.map_or(0.0, |l| l.depth_m);
+    let (limits, table_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| chase_limits(chase.kind, wall.thickness_m, chase.length_m, y1, wall.height_m, annex));
+    let zone = if annex == AnnexChoice::De { 0.4_f64.min(0.5 * wall.height_m) } else { wall.height_m / 8.0 };
+    let misplaced = chase.kind == ChaseKind::Horizontal && y1 > zone + 1e-9 && y0 < wall.height_m - zone - 1e-9;
+    let limit = if misplaced { 0.0 } else { limits.map_or(0.0, |l| l.depth_m) };
+    let place = if misplaced { (format!(" At y = {y0:.3} to {y1:.3} m it lies more than {zone:.3} m from both floors, where Table 8.2 allows no horizontal chase (EN 1996-1-1 8.6.3{}).", if annex == AnnexChoice::De { " with NA" } else { "" }), format!(" Bei y = {} bis {} m liegt er weiter als {} m von beiden Decken entfernt; dort lässt Tabelle 8.2 keinen waagerechten Schlitz zu (EN 1996-1-1 8.6.3{}).", semio_s_plugin_norm_compliance::german_number(format_args!("{y0:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{y1:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{zone:.3}")), if annex == AnnexChoice::De { " mit NA" } else { "" })) } else { Default::default() };
     let table = limits.map_or("8.1/8.2", |l| l.table);
     let (en, de) = kind_words(chase.kind);
     let remaining = wall.thickness_m - chase.depth_m;
@@ -94,15 +97,18 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
         .status(CheckStatus::Pass)
         .warn_above(1.0)
         .explanation(loc(
-            &format!("{en} in {}: depth {:.3} m against {limit:.3} m of Table {table} for t = {:.3} m, remaining thickness {remaining:.3} m: {}. Unverified registry rows ndp.en1996.chase.*.", wall.id, chase.depth_m, wall.thickness_m, v.0),
-            &format!("{de} in {}: Tiefe {:.3} m gegenüber {limit:.3} m nach Tabelle {table} bei t = {:.3} m, Restdicke {remaining:.3} m: {}. Ungeprüfte Registerzeilen ndp.en1996.chase.*.", wall.id, chase.depth_m, wall.thickness_m, v.1),
+            &format!("{en} in {}: depth {:.3} m against {limit:.3} m of Table {table} for t = {:.3} m, remaining thickness {remaining:.3} m: {}.{}", wall.id, chase.depth_m, wall.thickness_m, v.0, place.0),
+            &format!("{de} in {}: Tiefe {} m gegenüber {} m nach Tabelle {table} bei t = {} m, Restdicke {} m: {}.{}", wall.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", chase.depth_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.thickness_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{remaining:.3}")), v.1, place.1),
         ))
-        .ndp("ndp.en1996.chase.t-lower");
+        .ndps(&table_reads);
     if chase.depth_m > limit + 1e-9 {
         if limit > 0.0 {
             depth = depth.remedy(Remedy::at_most(chase_subject(chase, "depthM"), Quantity::length_m(chase.depth_m), Quantity::length_m(limit), loc("Reduce the chase depth to the tabulated value.", "Schlitztiefe auf den tabellierten Wert verringern.")));
         }
-        if let Some(t) = chase_min_thickness_m(chase.kind, chase.depth_m, 0.0, chase.length_m, y1, wall.height_m, annex) {
+        if misplaced {
+            depth = depth.remedy(Remedy::at_most(chase_subject(chase, "yM"), Quantity::length_m(chase.y_m), Quantity::length_m(floor_to((zone - (y1 - y0)).max(0.0), 1e-3)), loc(&format!("Move the chase to within {zone:.3} m of a floor."), &format!("Schlitz auf höchstens {} m an eine Decke heranrücken.", semio_s_plugin_norm_compliance::german_number(format_args!("{zone:.3}"))))));
+        }
+        if let Some(t) = (!misplaced).then(|| chase_min_thickness_m(chase.kind, chase.depth_m, 0.0, chase.length_m, y1, wall.height_m, annex)).flatten() {
             depth = depth.remedy(Remedy::at_least(SubjectRef::new(&wall.id, wall_path(wall, "thicknessM"), loc(&wall.label_en, &wall.label_de)), Quantity::length_m(wall.thickness_m), Quantity::length_m(t), loc(&format!("Thicken the wall to at least {:.0} mm so that this chase needs no calculation.", t * 1000.0), &format!("Wand auf mindestens {:.0} mm verdicken, damit dieser Schlitz keinen Nachweis braucht.", t * 1000.0))));
         }
     }
@@ -114,8 +120,8 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
             .annex(annex)
             .status(CheckStatus::Pass)
             .warn_above(1.0)
-            .explanation(loc(&format!("{en} in {}: width {:.3} m against {max_width:.3} m of Table 8.1 for t = {:.3} m: {}.", wall.id, chase.width_m, wall.thickness_m, v.0), &format!("{de} in {}: Breite {:.3} m gegenüber {max_width:.3} m nach Tabelle 8.1 bei t = {:.3} m: {}.", wall.id, chase.width_m, wall.thickness_m, v.1)))
-            .ndp("ndp.en1996.chase.t-lower");
+            .explanation(loc(&format!("{en} in {}: width {:.3} m against {max_width:.3} m of Table 8.1 for t = {:.3} m: {}.", wall.id, chase.width_m, wall.thickness_m, v.0), &format!("{de} in {}: Breite {} m gegenüber {} m nach Tabelle 8.1 bei t = {} m: {}.", wall.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", chase.width_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{max_width:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.thickness_m)), v.1)))
+            .ndps(&table_reads);
         if chase.width_m > max_width + 1e-9 {
             width = width.remedy(Remedy::at_most(chase_subject(chase, "widthM"), Quantity::length_m(chase.width_m), Quantity::length_m(max_width), loc("Reduce the chase width to the tabulated value.", "Schlitzbreite auf den tabellierten Wert verringern.")));
             if let Some(t) = chase_min_thickness_m(chase.kind, 0.0, chase.width_m, chase.length_m, y1, wall.height_m, annex) {
@@ -124,7 +130,7 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
         }
         report.push(width.build());
     }
-    let neighbours = siblings
+    let (neighbours, distance_reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| siblings
         .iter()
         .filter(|s| s.id != chase.id && (s.kind == ChaseKind::Horizontal) == (chase.kind == ChaseKind::Horizontal))
         .map(|s| {
@@ -133,7 +139,7 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
         })
         .chain(wall.openings.iter().map(|o| (format!("Opening {}", o.id), format!("Öffnung {}", o.id), chase_opening_gap_m(chase.kind, chase.width_m, annex), o.position_m, o.position_m + o.width_m)))
         .map(|(en_name, de_name, need, n0, n1)| (en_name, de_name, need, gap_m(x0, x1, n0, n1), n0, n1))
-        .max_by(|a, b| (a.2 / a.3.max(1e-9)).total_cmp(&(b.2 / b.3.max(1e-9))));
+        .max_by(|a, b| (a.2 / a.3.max(1e-9)).total_cmp(&(b.2 / b.3.max(1e-9)))));
     if let Some((en_name, de_name, need, gap, n0, n1)) = neighbours {
         let v = verdict(gap + 1e-9 >= need);
         let mut distance = CheckResult::assess(format!("en1996.8.6.chase-distance.{}", chase.id), part, clause(part, "§8.6.2 Tables 8.1, 8.2", "8.6.2"), chase_subject(chase, "xM"), loc("Distance of the chase or recess to neighbouring chases and openings", "Abstand des Schlitzes oder der Aussparung zu Nachbarschlitzen und Öffnungen"))
@@ -141,8 +147,8 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
             .annex(annex)
             .status(CheckStatus::Pass)
             .warn_above(1.0)
-            .explanation(loc(&format!("{en} {}: horizontal distance {gap:.3} m to {en_name} against the required {need:.3} m: {}.", chase.id, v.0), &format!("{de} {}: waagerechter Abstand {gap:.3} m zu {de_name} gegenüber geforderten {need:.3} m: {}.", chase.id, v.1)))
-            .ndp("ndp.en1996.chase.v.spacing");
+            .explanation(loc(&format!("{en} {}: horizontal distance {gap:.3} m to {en_name} against the required {need:.3} m: {}.", chase.id, v.0), &format!("{de} {}: waagerechter Abstand {} m zu {de_name} gegenüber geforderten {} m: {}.", chase.id, semio_s_plugin_norm_compliance::german_number(format_args!("{gap:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{need:.3}")), v.1)))
+            .ndps(&distance_reads);
         if gap + 1e-9 < need {
             let (current, target, to_right) = if 0.5 * (n0 + n1) < 0.5 * (x0 + x1) { (chase.x_m, ceil_to(n1 + need, 1e-3), true) } else { (chase.x_m, floor_to((n0 - need - (x1 - x0)).max(0.0), 1e-3), false) };
             let (en_text, de_text) = ("Move the chase away from its neighbour.", "Schlitz vom Nachbarn wegschieben.");
@@ -152,20 +158,21 @@ fn push_chase(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall, 
     }
     let (x0, x1, y0, y1) = chase_extent(chase);
     let (u_x, u_y) = (x1 / wall.length_m.max(1e-9), y1 / wall.height_m.max(1e-9));
-    let mut extent = CheckResult::assess(format!("en1996.8.6.chase-extent.{}", chase.id), part, clause(part, "§8.6", "8.6"), chase_subject(chase, if u_x >= u_y { "xM" } else { "yM" }), loc("Chase or recess lies within the wall face", "Schlitz oder Aussparung liegt innerhalb der Wandfläche"))
-        .utilization(Quantity::new(QuantityKind::Dimensionless, u_x.max(u_y).max(if x0 < 0.0 || y0 < 0.0 { 2.0 } else { 0.0 })), Quantity::new(QuantityKind::Dimensionless, 1.0))
+    let (right, above, left, below) = (x1 > wall.length_m + LENGTH_SLACK_M, y1 > wall.height_m + LENGTH_SLACK_M, x0 < -LENGTH_SLACK_M, y0 < -LENGTH_SLACK_M);
+    let row = CheckResult::assess(format!("en1996.8.6.chase-extent.{}", chase.id), part, clause(part, "§8.6", "8.6"), chase_subject(chase, if u_x >= u_y { "xM" } else { "yM" }), loc("Chase or recess lies within the wall face", "Schlitz oder Aussparung liegt innerhalb der Wandfläche"));
+    let mut extent = entered(row, Quantity::length_m(if u_x >= u_y { x1 } else { y1 }), !(right || above || left || below))
         .annex(annex)
-        .explanation(loc(&format!("x from {x0:.3} to {x1:.3} m of {:.3} m, y from {y0:.3} to {y1:.3} m of {:.3} m.", wall.length_m, wall.height_m), &format!("x von {x0:.3} bis {x1:.3} m von {:.3} m, y von {y0:.3} bis {y1:.3} m von {:.3} m.", wall.length_m, wall.height_m)));
-    if x1 > wall.length_m {
+        .explanation(loc(&format!("x from {x0:.3} to {x1:.3} m of {:.3} m, y from {y0:.3} to {y1:.3} m of {:.3} m.", wall.length_m, wall.height_m), &format!("x von {} bis {} m von {} m, y von {} bis {} m von {} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{x0:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{x1:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.length_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{y0:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{y1:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.height_m)))));
+    if right {
         extent = extent.remedy(Remedy::at_most(chase_subject(chase, "xM"), Quantity::length_m(chase.x_m), Quantity::length_m(floor_to((chase.x_m - (x1 - wall.length_m)).max(0.0), 1e-3)), loc("Move the chase into the wall.", "Schlitz in die Wand verschieben.")));
     }
-    if y1 > wall.height_m {
+    if above {
         extent = extent.remedy(Remedy::at_most(chase_subject(chase, "yM"), Quantity::length_m(chase.y_m), Quantity::length_m(floor_to((chase.y_m - (y1 - wall.height_m)).max(0.0), 1e-3)), loc("Lower the chase into the wall.", "Schlitz in die Wand absenken.")));
     }
-    if x0 < 0.0 {
+    if left {
         extent = extent.remedy(Remedy::at_least(chase_subject(chase, "xM"), Quantity::length_m(chase.x_m), Quantity::length_m(0.0), loc("Move the chase into the wall.", "Schlitz in die Wand verschieben.")));
     }
-    if y0 < 0.0 {
+    if below {
         extent = extent.remedy(Remedy::at_least(chase_subject(chase, "yM"), Quantity::length_m(chase.y_m), Quantity::length_m(0.0), loc("Raise the chase into the wall.", "Schlitz in die Wand anheben.")));
     }
     report.push(extent.build());
@@ -188,7 +195,7 @@ fn push_chase_total(report: &mut CheckReport, annex: AnnexChoice, wall: &Masonry
         .warn_above(1.0)
         .explanation(loc(
             &format!("{} vertical chases and recesses in {}: total width {sum:.3} m against {limit:.3} m: {}.", vertical.len(), wall.id, if ok { "within the table" } else { CALCULATION_EN }),
-            &format!("{} senkrechte Schlitze und Aussparungen in {}: Gesamtbreite {sum:.3} m gegenüber {limit:.3} m: {}.", vertical.len(), wall.id, if ok { "innerhalb der Tabelle" } else { CALCULATION_DE }),
+            &format!("{} senkrechte Schlitze und Aussparungen in {}: Gesamtbreite {} m gegenüber {} m: {}.", vertical.len(), wall.id, semio_s_plugin_norm_compliance::german_number(format_args!("{sum:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.3}")), if ok { "innerhalb der Tabelle" } else { CALCULATION_DE }),
         ))
         .ndp("ndp.en1996.chase.width-ratio");
     if !ok {
@@ -212,8 +219,8 @@ fn push_joints(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall,
         .utilization(Quantity::length_m(widest), Quantity::length_m(limit))
         .annex(annex)
         .explanation(loc(
-            &format!("{} joints in {}; widest panel {widest:.2} m against the recommended {limit:.0} m. Unverified NDP basis: m52.joints.", joints.len(), wall.id),
-            &format!("{} Dehnfugen in {}; breitestes Feld {widest:.2} m gegenüber empfohlenen {limit:.0} m. Ungeprüfte NDP-Grundlage: m52.joints.", joints.len(), wall.id),
+            &format!("{} joints in {}; widest panel {widest:.2} m against the recommended {limit:.0} m.", joints.len(), wall.id),
+            &format!("{} Dehnfugen in {}; breitestes Feld {} m gegenüber empfohlenen {limit:.0} m.", joints.len(), wall.id, semio_s_plugin_norm_compliance::german_number(format_args!("{widest:.2}"))),
         ))
         .status(CheckStatus::Pass)
         .warn_above(1.0)
@@ -224,11 +231,11 @@ fn push_joints(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall,
             Some((k, to)) => {
                 let joint = joints[at[k].2.unwrap_or(0)];
                 let from = at[k].0;
-                check = check.remedy(Remedy::exactly(joint_subject(joint, "positionM"), Quantity::length_m(from), Quantity::length_m(to), loc(&format!("Move the joint from x = {from:.3} m to x = {to:.3} m so that no panel exceeds {limit:.0} m."), &format!("Dehnfuge von x = {from:.3} m auf x = {to:.3} m verschieben, damit kein Feld {limit:.0} m überschreitet."))));
+                check = check.remedy(Remedy::exactly(joint_subject(joint, "positionM"), Quantity::length_m(from), Quantity::length_m(to), loc(&format!("Move the joint from x = {from:.3} m to x = {to:.3} m so that no panel exceeds {limit:.0} m."), &format!("Dehnfuge von x = {} m auf x = {} m verschieben, damit kein Feld {limit:.0} m überschreitet.", semio_s_plugin_norm_compliance::german_number(format_args!("{from:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{to:.3}"))))));
             }
             None => {
                 let need = (wall.length_m / limit).ceil() as usize - 1;
-                check = check.remedy(Remedy::at_least(SubjectRef::new(&wall.id, "movementJoints", loc(&wall.label_en, &wall.label_de)), Quantity::new(QuantityKind::Dimensionless, joints.len() as f64), Quantity::new(QuantityKind::Dimensionless, need as f64), loc(&format!("Add movement joints: at least {need} for a {:.1} m wall with panels of at most {limit:.0} m.", wall.length_m), &format!("Dehnfugen ergänzen: mindestens {need} für eine {:.1} m lange Wand mit Feldern von höchstens {limit:.0} m.", wall.length_m))));
+                check = check.remedy(Remedy::at_least(SubjectRef::new(&wall.id, "movementJoints", loc(&wall.label_en, &wall.label_de)), Quantity::new(QuantityKind::Dimensionless, joints.len() as f64), Quantity::new(QuantityKind::Dimensionless, need as f64), loc(&format!("Add movement joints: at least {need} for a {:.1} m wall with panels of at most {limit:.0} m.", wall.length_m), &format!("Dehnfugen ergänzen: mindestens {need} für eine {} m lange Wand mit Feldern von höchstens {limit:.0} m.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", wall.length_m))))));
             }
         }
     }
@@ -238,9 +245,9 @@ fn push_joints(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall,
             let inside = joint.position_m.clamp(0.001, (wall.length_m - 0.001).max(0.001));
             report.push(
                 CheckResult::assess(format!("en1996.8.5.joint-position.{}", joint.id), part, clause(part, "§2.3", "2.3"), joint_subject(joint, "positionM"), loc("Movement joint lies inside the wall", "Dehnfuge liegt innerhalb der Wand"))
-                    .utilization(Quantity::length_m(joint.position_m.abs().max(wall.length_m - joint.position_m).max(1e-9)), Quantity::length_m(wall.length_m))
+                    .evidence_only(CheckStatus::Fail)
                     .annex(annex)
-                    .explanation(loc(&format!("x = {:.3} m on a {:.3} m wall.", joint.position_m, wall.length_m), &format!("x = {:.3} m an einer {:.3} m langen Wand.", joint.position_m, wall.length_m)))
+                    .explanation(loc(&format!("x = {:.3} m on a {:.3} m wall.", joint.position_m, wall.length_m), &format!("x = {} m an einer {} m langen Wand.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", joint.position_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", wall.length_m)))))
                     .remedy(Remedy::exactly(joint_subject(joint, "positionM"), Quantity::length_m(joint.position_m), Quantity::length_m(inside), loc("Move the joint into the wall.", "Dehnfuge in die Wand verschieben.")))
                     .build(),
             );
@@ -251,8 +258,8 @@ fn push_joints(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall,
 fn push_bracing(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryWall) {
     let (declared, provided) = (wall.bracing_system, provided_system(wall));
     let part = "EN 1998-1";
-    let mut check = CheckResult::assess(format!("en1996.9.3.bracing-system.{}", wall.id), part, clause(part, "§9.2.1", "9.2.1"), SubjectRef::new(&wall.id, wall_path(wall, "bracingSystem"), loc(&wall.label_en, &wall.label_de)), loc("Declared bracing system is provided by the wall", "Angegebenes Aussteifungssystem wird von der Wand geleistet"))
-        .utilization(Quantity::new(QuantityKind::Dimensionless, f64::from(rank(declared) + 1)), Quantity::new(QuantityKind::Dimensionless, f64::from(rank(provided) + 1)))
+    let mut check = CheckResult::assess(format!("en1996.9.3.bracing-system.{}", wall.id), part, clause(part, "§9.3", "9.3"), SubjectRef::new(&wall.id, wall_path(wall, "bracingSystem"), loc(&wall.label_en, &wall.label_de)), loc("Declared bracing system is provided by the wall", "Angegebenes Aussteifungssystem wird von der Wand geleistet"))
+        .evidence_only(if rank(declared) > rank(provided) { CheckStatus::Fail } else { CheckStatus::Info })
         .annex(annex)
         .explanation(loc(
             &format!("{} declares {} masonry; the wall provides {} (reinforced: {}, confining elements: {}).", wall.id, system_key(declared), system_key(provided), wall.reinforced, wall.confined.len()),
@@ -286,22 +293,23 @@ fn push_lintel_cover(report: &mut CheckReport, annex: AnnexChoice, wall: &Masonr
         let id = format!("en1996.5.5.lintel-cover.{}.{}", wall.id, opening.id);
         let title = loc("Opening is spanned by a lintel", "Öffnung wird von einem Sturz überspannt");
         let Some(lintel) = covering_lintel(wall, opening) else {
-            report.push(CheckResult::assess(id, part, clause(part, "§5.5", "5.5"), subject, title).annex(annex).not_applicable(loc(&format!("{} has no lintel row: declare the lintel that spans opening {}.", wall.id, opening.id), &format!("{} hat keine Sturzzeile: den Sturz deklarieren, der Öffnung {} überspannt.", wall.id, opening.id))).build());
+            let action = loc(&format!("Declare the lintel that spans opening {}.", opening.id), &format!("Den Sturz angeben, der Öffnung {} überspannt.", opening.id));
+            let target = SubjectRef::new(&wall.id, wall_path(wall, "lintels"), loc(&wall.label_en, &wall.label_de));
+            let reason = loc(&format!("{} has no lintel, so nothing shows how opening {} is spanned.", wall.id, opening.id), &format!("{} hat keinen Sturz; wie Öffnung {} überspannt wird, ist daher offen.", wall.id, opening.id));
+            report.push(CheckResult::assess(id, part, clause(part, "§5.5", "5.5"), subject, title).evidence_only(CheckStatus::UnverifiedBasis).annex(annex).explanation(reason).remedy(Remedy::advisory(target, action)).build());
             continue;
         };
         let (start, end) = (lintel.position_m, lintel.position_m + lintel.span_m);
         let missing = uncovered_length_m(x0, x1, start, end);
-        let u = if missing <= 1e-9 { opening.width_m / lintel.span_m.max(1e-9) } else { 1.0 + missing / opening.width_m.max(1e-9) };
         let path = |leaf: &str| format!("walls[id={}].lintels[id={}].{leaf}", wall.id, lintel.id);
         let lintel_subject = |leaf: &str| SubjectRef::new(&lintel.id, path(leaf), loc(&format!("Lintel {}", lintel.id), &format!("Sturz {}", lintel.id)));
-        let mut check = CheckResult::assess(id, part, clause(part, "§5.5", "5.5"), subject, title)
-            .utilization(Quantity::new(QuantityKind::Dimensionless, u), Quantity::new(QuantityKind::Dimensionless, 1.0))
+        let mut check = entered(CheckResult::assess(id, part, clause(part, "§5.5", "5.5"), subject, title), Quantity::length_m(lintel.span_m), missing <= LENGTH_SLACK_M)
             .annex(annex)
             .explanation(loc(
                 &format!("Opening {} spans x = {x0:.3} to {x1:.3} m; the best lintel {} spans {start:.3} to {end:.3} m and leaves {missing:.3} m uncovered.", opening.id, lintel.id),
-                &format!("Öffnung {} liegt bei x = {x0:.3} bis {x1:.3} m; der beste Sturz {} überspannt {start:.3} bis {end:.3} m und lässt {missing:.3} m unüberdeckt.", opening.id, lintel.id),
+                &format!("Öffnung {} liegt bei x = {} bis {} m; der beste Sturz {} überspannt {} bis {} m und lässt {} m unüberdeckt.", opening.id, semio_s_plugin_norm_compliance::german_number(format_args!("{x0:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{x1:.3}")), lintel.id, semio_s_plugin_norm_compliance::german_number(format_args!("{start:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{end:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{missing:.3}"))),
             ));
-        if missing > 1e-9 {
+        if missing > LENGTH_SLACK_M {
             let from = start.min(x0);
             if start > x0 + 1e-9 {
                 check = check.remedy(Remedy::exactly(lintel_subject("positionM"), Quantity::length_m(start), Quantity::length_m(floor_to(x0, 1e-3)), loc("Move the lintel to the start of the opening.", "Sturz an den Öffnungsbeginn verschieben.")));
@@ -316,19 +324,20 @@ fn push_bar_layout(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryW
     let part = "EN 1996-1-1";
     let reach = wall.length_m.max(wall.height_m);
     let (gap_u, fit_u) = (bar.diameter_m / bar.spacing_m.max(1e-9), bar.length_m / reach.max(1e-9));
+    let (crowded, long) = (bar.diameter_m > bar.spacing_m + LENGTH_SLACK_M, bar.length_m > reach + LENGTH_SLACK_M);
     let path = |leaf: &str| format!("walls[id={}].bars[id={}].{leaf}", wall.id, bar.id);
     let subject = |leaf: &str| SubjectRef::new(&bar.id, path(leaf), loc(&format!("Bar {}", bar.id), &format!("Stab {}", bar.id)));
-    let mut check = CheckResult::assess(format!("en1996.8.2.bar-layout.{}.{}", wall.id, bar.id), part, clause(part, "§8.2", "8.2"), subject(if gap_u >= fit_u { "spacingM" } else { "lengthM" }), loc("Bars fit the wall with a clear gap", "Stäbe passen in die Wand mit lichtem Abstand"))
-        .utilization(Quantity::new(QuantityKind::Dimensionless, gap_u.max(fit_u)), Quantity::new(QuantityKind::Dimensionless, 1.0))
+    let row = CheckResult::assess(format!("en1996.8.2.bar-layout.{}.{}", wall.id, bar.id), part, clause(part, "§8.2", "8.2"), subject(if gap_u >= fit_u { "spacingM" } else { "lengthM" }), loc("Bars fit the wall with a clear gap", "Stäbe passen in die Wand mit lichtem Abstand"));
+    let mut check = entered(row, Quantity::length_m(if gap_u >= fit_u { bar.spacing_m } else { bar.length_m }), !crowded && !long)
         .annex(annex)
         .explanation(loc(
             &format!("Bar {} of {:.1} mm at {:.0} mm spacing (d/s = {gap_u:.3}), length {:.3} m of {reach:.3} m (ratio {fit_u:.3}); geometric fit only, no normative bar spacing is applied.", bar.id, bar.diameter_m * 1e3, bar.spacing_m * 1e3, bar.length_m),
-            &format!("Stab {} mit {:.1} mm bei {:.0} mm Abstand (d/s = {gap_u:.3}), Länge {:.3} m von {reach:.3} m (Verhältnis {fit_u:.3}); nur geometrische Passung, kein Normwert für den Stababstand.", bar.id, bar.diameter_m * 1e3, bar.spacing_m * 1e3, bar.length_m),
+            &format!("Stab {} mit {} mm bei {:.0} mm Abstand (d/s = {}), Länge {} m von {} m (Verhältnis {}); nur geometrische Passung, kein Normwert für den Stababstand.", bar.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", bar.diameter_m * 1e3)), bar.spacing_m * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{gap_u:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", bar.length_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{reach:.3}")), semio_s_plugin_norm_compliance::german_number(format_args!("{fit_u:.3}"))),
         ));
-    if gap_u > 1.0 {
+    if crowded {
         check = check.remedy(Remedy::at_least(subject("spacingM"), Quantity::length_m(bar.spacing_m), Quantity::length_m(ceil_to(bar.diameter_m, 1e-3)), loc("Space the bars at least one bar diameter apart.", "Stäbe mit mindestens einem Stabdurchmesser Abstand anordnen.")));
     }
-    if fit_u > 1.0 {
+    if long {
         check = check.remedy(Remedy::at_most(subject("lengthM"), Quantity::length_m(bar.length_m), Quantity::length_m(floor_to(reach, 1e-3)), loc("Shorten the bar to the wall extent.", "Stab auf die Wandabmessung kürzen.")));
     }
     report.push(check.build());
@@ -338,19 +347,23 @@ fn push_bar_layout(report: &mut CheckReport, annex: AnnexChoice, wall: &MasonryW
 pub fn detailing_checks(annex: AnnexChoice, walls: &[MasonryWall], chases: &[WallChase], joints: &[MovementJoint]) -> CheckReport {
     let mut report = CheckReport::default();
     let by_id = |id: &str| walls.iter().find(|w| w.id == id);
-    for wall in walls.iter().filter(|w| w.bracing_system != BracingSystem::Unreinforced) {
+    for wall in walls.iter().filter(|w| w.is_sound() && w.bracing_system != BracingSystem::Unreinforced) {
         push_bracing(&mut report, annex, wall);
     }
     for chase in chases {
+        for failure in bound_failures(annex, &chase.wall_id, &chase_subject(chase, "depthM").label, chase_input_bounds(chase)) {
+            report.push(failure);
+        }
         match by_id(&chase.wall_id) {
-            Some(wall) => push_chase(&mut report, annex, wall, chase, &chases.iter().filter(|c| c.wall_id == wall.id).collect::<Vec<_>>()),
+            Some(wall) if !wall.is_sound() || !chase.is_sound() => {}
+            Some(wall) => push_chase(&mut report, annex, wall, chase, &chases.iter().filter(|c| c.wall_id == wall.id && c.is_sound()).collect::<Vec<_>>()),
             None => report.push(unknown_wall(annex, "chase", &chase.id, chase_subject(chase, "wallId"), walls)),
         }
     }
-    for wall in walls {
+    for wall in walls.iter().filter(|w| w.is_sound() && chases.iter().filter(|c| c.wall_id == w.id).all(WallChase::is_sound)) {
         push_chase_total(&mut report, annex, wall, chases);
     }
-    for wall in walls {
+    for wall in walls.iter().filter(|w| w.is_sound()) {
         let own: Vec<&MovementJoint> = joints.iter().filter(|j| j.wall_id == wall.id).collect();
         if !own.is_empty() {
             push_joints(&mut report, annex, wall, &own);
@@ -359,14 +372,16 @@ pub fn detailing_checks(annex: AnnexChoice, walls: &[MasonryWall], chases: &[Wal
     for joint in joints.iter().filter(|j| by_id(&j.wall_id).is_none()) {
         report.push(unknown_wall(annex, "joint", &joint.id, joint_subject(joint, "wallId"), walls));
     }
-    for wall in walls {
+    for wall in walls.iter().filter(|w| w.is_sound()) {
         push_lintel_cover(&mut report, annex, wall);
         for bar in &wall.bars {
             push_bar_layout(&mut report, annex, wall, bar);
         }
     }
-    for check in diaphragm_checks(annex, walls) {
-        report.push(check);
+    if walls.iter().all(MasonryWall::is_sound) {
+        for check in diaphragm_checks(annex, walls) {
+            report.push(check);
+        }
     }
     report
 }
@@ -471,7 +486,7 @@ mod tests {
         let rows = [chase("c1", &w.id, ChaseKind::Horizontal, 4.5, 0.0, 0.05, 1.0, 0.03), chase("c2", "missing", ChaseKind::Vertical, 0.0, 0.0, 0.05, 1.0, 0.03)];
         let report = detailing_checks(AnnexChoice::De, std::slice::from_ref(&w), &rows, &[joint("j9", "missing", 1.0)]);
         let extent = report.checks.iter().find(|c| c.id == "en1996.8.6.chase-extent.c1").unwrap();
-        assert!(extent.utilization > 1.0 && extent.remedies.len() == 1);
+        assert!(extent.status == CheckStatus::Fail && extent.evidence_only && extent.remedies.len() == 1);
         for id in ["en1996.8.chase-wall.c2", "en1996.8.joint-wall.j9"] {
             let check = report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id}"));
             assert_eq!(check.remedies.len(), 1);
@@ -494,7 +509,7 @@ mod tests {
         let report = evaluate_building(doc.annex, doc.masonry_class, doc.design_situation, doc.reliability_class, doc.storeys, &doc.walls);
         for key in ["q-min", "q-max"] {
             let check = report.checks.iter().find(|c| c.id == format!("en1996.m-95.{key}.system")).unwrap_or_else(|| panic!("{key}"));
-            assert!(check.ndps.iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.min") && check.ndps.iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.max"));
+            assert!(check.ndps().iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.min") && check.ndps().iter().any(|id| id == "ndp.en1996.m95.q.unreinforced.max"));
         }
     }
 
@@ -520,10 +535,10 @@ mod tests {
         w.bracing_system = BracingSystem::Reinforced;
         let report = detailing_checks(AnnexChoice::De, std::slice::from_ref(&w), &[], &[]);
         let check = report.checks.iter().find(|c| c.id == format!("en1996.9.3.bracing-system.{}", w.id)).unwrap();
-        assert!(check.utilization > 1.0 && check.remedies.len() == 1);
+        assert!(check.status == CheckStatus::Fail && check.evidence_only && check.remedies.len() == 1);
         w.reinforced = true;
         let report = detailing_checks(AnnexChoice::De, std::slice::from_ref(&w), &[], &[]);
-        assert!(report.checks.iter().find(|c| c.id == format!("en1996.9.3.bracing-system.{}", w.id)).unwrap().utilization <= 1.0);
+        assert_eq!(find(&report, &format!("en1996.9.3.bracing-system.{}", w.id)).status, CheckStatus::Info);
     }
 
     #[test]
@@ -533,16 +548,18 @@ mod tests {
         let id = |o: &str| format!("en1996.5.5.lintel-cover.wall-members.{o}");
         for opening in ["win-1", "door-1"] {
             let check = report.checks.iter().find(|c| c.id == id(opening)).unwrap();
-            assert!(check.utilization <= 1.0 && check.remedies.is_empty(), "{opening}: {}", check.utilization);
+            assert!(check.status == CheckStatus::Info && check.remedies.is_empty(), "{opening}: {:?}", check.status);
         }
         let mut shifted = doc.walls.clone();
         shifted[0].lintels[0].position_m = 1.0;
         shifted[0].lintels[0].span_m = 0.9;
         let report = detailing_checks(doc.annex, &shifted, &[], &[]);
         let check = report.checks.iter().find(|c| c.id == id("win-1")).unwrap();
-        assert!(check.utilization > 1.0 && check.remedies.len() == 2, "{:?}", check.remedies);
+        assert!(check.status == CheckStatus::Fail && check.remedies.len() == 2, "{:?}", check.remedies);
         let bare = detailing_checks(doc.annex, &[MasonryWall { lintels: Vec::new(), ..doc.walls[0].clone() }], &[], &[]);
-        assert!(bare.checks.iter().filter(|c| c.id.starts_with("en1996.5.5.lintel-cover.")).all(|c| c.status == CheckStatus::NotApplicable));
+        let open: Vec<_> = bare.checks.iter().filter(|c| c.id.starts_with("en1996.5.5.lintel-cover.")).collect();
+        assert_eq!(open.len(), doc.walls[0].openings.len());
+        assert!(open.iter().all(|c| c.status == CheckStatus::UnverifiedBasis && c.evidence_only && c.remedies.iter().any(|r| r.target.path == "walls[id=wall-members].lintels")));
     }
 
     #[test]
@@ -558,13 +575,13 @@ mod tests {
         let doc = semio_s_artifact_norm_en1996_model::En1996Snapshot::members_wall_example();
         let mut walls = doc.walls.clone();
         let ok = detailing_checks(doc.annex, &walls, &[], &[]);
-        assert!(ok.checks.iter().filter(|c| c.id.starts_with("en1996.8.2.bar-layout.")).count() == 2 && ok.checks.iter().filter(|c| c.id.starts_with("en1996.8.2.bar-layout.")).all(|c| c.utilization < 1.0));
+        assert!(ok.checks.iter().filter(|c| c.id.starts_with("en1996.8.2.bar-layout.")).count() == 2 && ok.checks.iter().filter(|c| c.id.starts_with("en1996.8.2.bar-layout.")).all(|c| c.status == CheckStatus::Info));
         walls[0].bars[0].spacing_m = 0.004;
         walls[0].bars[1].length_m = 50.0;
         let report = detailing_checks(doc.annex, &walls, &[], &[]);
         for bar in ["bar-shear", "bar-anchor"] {
             let check = report.checks.iter().find(|c| c.id == format!("en1996.8.2.bar-layout.wall-members.{bar}")).unwrap();
-            assert!(check.utilization > 1.0 && check.remedies.len() == 1, "{bar}");
+            assert!(check.status == CheckStatus::Fail && check.remedies.len() == 1, "{bar}");
         }
     }
 }

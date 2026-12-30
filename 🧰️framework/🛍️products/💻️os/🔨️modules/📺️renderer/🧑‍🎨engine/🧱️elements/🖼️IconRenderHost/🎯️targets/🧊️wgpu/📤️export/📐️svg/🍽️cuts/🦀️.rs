@@ -32,7 +32,7 @@ impl Uniting {
             let Some((route, section)) = settings.layers.route(primitive.layer).zip(settings.section.as_ref()) else { continue };
             let surface = settings.shading.material.unwrap_or(primitive.surface);
             let ink = section.ink.unwrap_or_else(|| encode(settings.shading.albedo(&surface, route.fill)).map(|channel| channel >> 1));
-            let opacity = surface.opacity([1.0; 4]);
+            let opacity = surface.opacity([1.0; 4]) * route.opacity * primitive.opacity;
             let look = (route.target, ink, opacity.to_bits());
             let key = looks.iter().position(|known| *known == look).unwrap_or_else(|| {
                 looks.push(look);

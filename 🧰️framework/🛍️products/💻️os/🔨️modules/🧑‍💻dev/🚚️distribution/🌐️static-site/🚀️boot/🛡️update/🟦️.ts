@@ -1,4 +1,5 @@
 /** 🛡️ Announces a packed site's waiting service worker while leaving its release to the browser. */
+import { bootButtonStyle, bootNoticeStyle, bootRowStyle } from "../📐️layout/🟦️.ts";
 import policy from "./🔣️.json" with { type: "json" };
 
 type Language = keyof typeof policy.texts;
@@ -36,12 +37,13 @@ export async function installHeldUpdateNoticeV1(page: Document = document, brows
 
     const root = page.createElement("div"), status = page.createElement("span"), dismiss = page.createElement("button");
     root.id = policy.noticeId;
-    root.style.cssText = "position:fixed;inset-block-start:8px;inset-inline-end:8px;z-index:2147483645;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;max-inline-size:min(28rem,calc(100vw - 16px));box-sizing:border-box;font:14px system-ui,sans-serif;background:Canvas;color:CanvasText;color-scheme:light dark;border:1px solid CanvasText;padding:8px 12px";
+    root.style.cssText = bootNoticeStyle + ";inset-block-start:0;z-index:2147483645";
+    status.style.cssText = bootRowStyle;
     status.setAttribute("role", "status");
     status.setAttribute("aria-live", "polite");
     status.setAttribute("aria-atomic", "true");
     dismiss.type = "button";
-    dismiss.style.cssText = "font:inherit;padding:8px 16px;min-height:44px";
+    dismiss.style.cssText = bootButtonStyle;
     const returnFocus = page.activeElement as HTMLElement | null;
     dismiss.addEventListener("click", () => {
       const focused = page.activeElement === dismiss;

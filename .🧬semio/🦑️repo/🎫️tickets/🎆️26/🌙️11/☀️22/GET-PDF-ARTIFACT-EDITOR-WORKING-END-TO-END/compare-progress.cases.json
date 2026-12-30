@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "name": "idle",
+      "locale": "en",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [],
+      "report": "old",
+      "expect": {
+        "status": null,
+        "report": "old"
+      }
+    },
+    {
+      "name": "english",
+      "locale": "en",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [
+        {
+          "tool": "compare-document",
+          "actor": "a",
+          "instance": 7
+        }
+      ],
+      "report": "old",
+      "expect": {
+        "status": "Comparing…",
+        "report": "old"
+      }
+    },
+    {
+      "name": "german duplicate",
+      "locale": "de",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [
+        {
+          "tool": "compare-document",
+          "actor": "a",
+          "instance": 7
+        },
+        {
+          "tool": "compare-document",
+          "actor": "a",
+          "instance": 7
+        }
+      ],
+      "report": "alt",
+      "expect": {
+        "status": "Vergleich läuft…",
+        "report": "alt"
+      }
+    },
+    {
+      "name": "foreign actor",
+      "locale": "en",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [
+        {
+          "tool": "compare-document",
+          "actor": "b",
+          "instance": 7
+        }
+      ],
+      "report": "old",
+      "expect": {
+        "status": null,
+        "report": "old"
+      }
+    },
+    {
+      "name": "foreign instance",
+      "locale": "en",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [
+        {
+          "tool": "compare-document",
+          "actor": "a",
+          "instance": 8
+        }
+      ],
+      "report": "old",
+      "expect": {
+        "status": null,
+        "report": "old"
+      }
+    },
+    {
+      "name": "unrelated",
+      "locale": "de",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [
+        {
+          "tool": "save-document",
+          "actor": "a",
+          "instance": 7
+        }
+      ],
+      "report": "alt",
+      "expect": {
+        "status": null,
+        "report": "alt"
+      }
+    },
+    {
+      "name": "missing owner",
+      "locale": "en",
+      "owner": null,
+      "operations": [
+        {
+          "tool": "compare-document",
+          "actor": "a",
+          "instance": 7
+        }
+      ],
+      "report": "old",
+      "expect": {
+        "status": null,
+        "report": "old"
+      }
+    },
+    {
+      "name": "handoff gap",
+      "locale": "en",
+      "owner": {
+        "actor": "a",
+        "instance": 7
+      },
+      "operations": [],
+      "report": "old",
+      "expect": {
+        "status": null,
+        "report": "old"
+      }
+    }
+  ]
+}

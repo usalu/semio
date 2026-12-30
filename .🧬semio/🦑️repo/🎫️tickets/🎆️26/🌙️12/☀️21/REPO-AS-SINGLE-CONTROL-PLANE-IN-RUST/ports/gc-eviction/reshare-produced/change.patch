@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🫂️reshare/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🫂️reshare/🟦️.ts
+@@ -54,3 +54,15 @@
+  await walk(unit);
+  return Object.freeze({files,bytes});
+ }
++
++/** 🤝️ Shares the roots of a tree a producer has just written with what the donors already hold, before anything records the identity of its files: an install clones from its package cache, so a package the cache holds twice (another registry, a purged and fetched entry) would else cost its blocks once per generation. A missing root is nothing to share.
++ * @see ./🧪️tests/🟦️.ts */
++export async function reshareProducedTreeV1(directory:string,roots:readonly string[],donors:readonly string[],check:()=>void):Promise<Readonly<{files:number;bytes:number}>>{
++ let files=0,bytes=0;
++ for(const root of roots){
++  if(!existsSync(join(directory,root)))continue;
++  const shared=await reshareRestoredUnitV1(directory,root,donors,check);
++  files+=shared.files;bytes+=shared.bytes;
++ }
++ return Object.freeze({files,bytes});
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts
+@@ -883,7 +883,7 @@
+ import { runtimeParseTomlV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+ import { runtimeSemverSatisfiesV1 } from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🔢️semver/🟦️.ts";
+ import {withArtifactRelativeFreshRosterV1} from "../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/📁️descriptor/🟦️.ts";
+-import {reshareDonorsV1,reshareProtocolV1,reshareRestoredUnitV1} from "../🫂️reshare/🟦️.ts";
++import {reshareDonorsV1,reshareProducedTreeV1,reshareProtocolV1,reshareRestoredUnitV1} from "../🫂️reshare/🟦️.ts";
+ import {javascriptDependencyLaterV1,javascriptDependencyPublicationStepsV1,pacedCustodyCheckV1} from "../🪜️pacing/🟦️.ts";
+ import {resolveLanguageV1} from "../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import { javascriptFrozenInstallRefusalV1, requireStagedJavascriptLocksInSyncV1 } from "../🔒️lock-sync/🟦️.ts";
+@@ -1270,7 +1270,7 @@
+   remove:async path=>{await removeJavascriptDependencyTreeV1(path,async()=>{checkpoint();});}});
+  const fleetInstall=localAdopted?undefined:await fleetInstallAcquireV1(await fleetRequest()),adoptedFrom=localAdopted??(fleetInstall?.restored?"fleet":undefined);
+  if(adoptedFrom)await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency generation adopted "+JSON.stringify({version:1,purpose:"current-dependency-generation-adopted",scope:row.scope,donor:adoptedFrom})+"\n",control);
+- let terminal=adoptedFrom?({status:0,signal:null}as unknown as Awaited<ReturnType<typeof install>>):await install();checkpoint();if((terminal.status!==0||terminal.signal!==null)&&purges<installSchema.$defs.CacheLinkRefusalProtocol.const.maximumPurgesPerSync&&classifyJavascriptDependencyInstallerFailureV1(terminal)==="cache-link-refused"){purges++;try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}await writeJavascriptDependencyMoveFailuresV1(row.scope,terminal.stderr,store.root,control);await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency cache link refused; purging the Bun package cache and retrying "+JSON.stringify({version:1,purpose:"current-dependency-cache-purge",scope:row.scope})+"\n",control);const removed=await purgeJavascriptDependencyBunCacheV1(store.root,async count=>{checkpoint();await control.publish({resource:"dependencies:purge-manager-cache:"+count,mode:"exclusive",elapsedMs:performance.now()-started});await control.yieldContinuation();checkpoint();});await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency Bun package cache purged "+JSON.stringify({version:1,purpose:"current-dependency-cache-purged",entries:removed})+"\n",control);await fence();await prepareJavascriptDependencyStoreEnvironmentV1(store.root,checkpoint,anchors);terminal=await install();checkpoint();}if(terminal.status!==0||terminal.signal!==null){const refusal=javascriptFrozenInstallRefusalV1(row.scope,terminal.stderr,{scope:row.scope,members:row.plan.members,directory:row.plan.directory,files:row.plan.files},process.env);if(refusal){try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}throw refusal;}const patchFault=javascriptDependencyPatchInstallFaultV1(terminal.stderr,row.plan.files);if(patchFault){try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}throw refuseCachingV1("invalid","bootstrap.dependency-patch-rejected",patchFault);}await writeJavascriptDependencyMoveFailuresV1(row.scope,terminal.stderr,store.root,control);await failJavascriptDependencyInstallerV1(row.scope,terminal,control);}await prepareJavascriptDependencyStoreEnvironmentV1(store.root,checkpoint,anchors);await fence();await withArtifactRelativeDirectoryV1(store.root,checkpoint,base=>publishJavascriptDependencyExportsDescriptorV1(base,workspace,store.root,row,control,checkpoint,entries=>edgeProgress(row.scope,row.plan.generation,entries)));await requireJavascriptDependencyInstalledPathsIncrementalV1(workspace,context,control,row.plan.generation,checkpoint);await adoptSeal(row);if(fleetInstall){await fleetInstall.publish().catch(()=>false);await fleetInstall.release().catch(()=>undefined);}frame.built.set(row.scope,Math.max(0,freeBefore-await concurrentFreeBytesV1(store.root)));await fence();}
++ let terminal=adoptedFrom?({status:0,signal:null}as unknown as Awaited<ReturnType<typeof install>>):await install();checkpoint();if((terminal.status!==0||terminal.signal!==null)&&purges<installSchema.$defs.CacheLinkRefusalProtocol.const.maximumPurgesPerSync&&classifyJavascriptDependencyInstallerFailureV1(terminal)==="cache-link-refused"){purges++;try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}await writeJavascriptDependencyMoveFailuresV1(row.scope,terminal.stderr,store.root,control);await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency cache link refused; purging the Bun package cache and retrying "+JSON.stringify({version:1,purpose:"current-dependency-cache-purge",scope:row.scope})+"\n",control);const removed=await purgeJavascriptDependencyBunCacheV1(store.root,async count=>{checkpoint();await control.publish({resource:"dependencies:purge-manager-cache:"+count,mode:"exclusive",elapsedMs:performance.now()-started});await control.yieldContinuation();checkpoint();});await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency Bun package cache purged "+JSON.stringify({version:1,purpose:"current-dependency-cache-purged",entries:removed})+"\n",control);await fence();await prepareJavascriptDependencyStoreEnvironmentV1(store.root,checkpoint,anchors);terminal=await install();checkpoint();}if(terminal.status!==0||terminal.signal!==null){const refusal=javascriptFrozenInstallRefusalV1(row.scope,terminal.stderr,{scope:row.scope,members:row.plan.members,directory:row.plan.directory,files:row.plan.files},process.env);if(refusal){try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}throw refusal;}const patchFault=javascriptDependencyPatchInstallFaultV1(terminal.stderr,row.plan.files);if(patchFault){try{await writeJavascriptDependencyInstallerFailureDiagnosticV1(row.scope,terminal,control);}catch{}throw refuseCachingV1("invalid","bootstrap.dependency-patch-rejected",patchFault);}await writeJavascriptDependencyMoveFailuresV1(row.scope,terminal.stderr,store.root,control);await failJavascriptDependencyInstallerV1(row.scope,terminal,control);}await prepareJavascriptDependencyStoreEnvironmentV1(store.root,checkpoint,anchors);await fence();if(!adoptedFrom&&(installSchema.$defs.ProducerRecipeProtocol.const.backends as Readonly<Record<string,string>>)[process.platform]===reshareProtocolV1.backend){await control.publish({resource:"dependencies:generation-reshare:"+row.scope,mode:"exclusive",elapsedMs:performance.now()-started});await reshareProducedTreeV1(row.plan.directory,adoptClonedRootsV1(row.plan.members.length),reshareDonorsV1(row.plan.directory),checkpoint);await fence();}await withArtifactRelativeDirectoryV1(store.root,checkpoint,base=>publishJavascriptDependencyExportsDescriptorV1(base,workspace,store.root,row,control,checkpoint,entries=>edgeProgress(row.scope,row.plan.generation,entries)));await requireJavascriptDependencyInstalledPathsIncrementalV1(workspace,context,control,row.plan.generation,checkpoint);await adoptSeal(row);if(fleetInstall){await fleetInstall.publish().catch(()=>false);await fleetInstall.release().catch(()=>undefined);}frame.built.set(row.scope,Math.max(0,freeBefore-await concurrentFreeBytesV1(store.root)));await fence();}
+  if(projection.owners.scopes.some(scope=>required.includes(scope.scope)&&scope.owners.length)){await fence();await withArtifactRelativeDirectoryV1(store.root,checkpoint,base=>publishJavascriptDependencyBorrowedProvidersDescriptorV1(base,workspace,context,control,executionInput,checkpoint));await fence();await withArtifactRelativeDirectoryV1(store.root,checkpoint,base=>publishJavascriptDependencySingletonsDescriptorV1(base,context,control,executionInput,checkpoint));await fence();}
+  const executionStartedAt=Date.now(),execution=await readJavascriptDependencySourceOwnerExecutionV1(workspace,context,control,executionInput),observeExecution=async()=>{if((await incremental.replayJavascriptDependencyExecutionV1(context,control,execution.observations,executionStartedAt)).status==="match")return execution;const current=await readJavascriptDependencySourceOwnerExecutionV1(workspace,context,control,executionInput);if(JSON.stringify(current.scopes)!==JSON.stringify(execution.scopes))throw Error("Current Store provider execution changed");return current;},verifyReady=async()=>{const current=await observeExecution();for(const row of projection.plans.filter(row=>required.includes(row.scope))){const actual=await readJavascriptDependencyBindingReceiptReadV1(context,join(row.plan.directory,"bindings.json"),control),expectedReady=javascriptDependencySourceOwnerReadyReceiptV1(projection,row.scope,current);if(readJavascriptDependencySourceOwnerReadyV1(actual.value).text!==expectedReady.text)throw Error("Exact current Store owner ready receipt required");}await finalFence();};
+  for(const row of selected)if(existing.has(row.scope)){const current=await readJavascriptDependencyBindingReceiptReadV1(context,join(row.plan.directory,"bindings.json"),control);if(readJavascriptDependencySourceOwnerReadyV1(current.value).text!==javascriptDependencySourceOwnerReadyReceiptV1(projection,row.scope,execution).text)throw Error("Existing current Store ready semantics changed");await requireJavascriptDependencyInstalledPathsIncrementalV1(workspace,context,control,row.plan.generation,checkpoint);if(!adopter.hasJavascriptDependencyAdoptReceiptV1(store.root,row.plan.generation))await adoptSeal(row);}const observed=fresh.length?await observeExecution():execution;for(const row of fresh){await fence();const text=javascriptDependencySourceOwnerReadyReceiptV1(projection,row.scope,observed);const sha=await withArtifactRelativeDirectoryV1(store.root,checkpoint,base=>{checkpoint();return writeJavascriptDependencyReadyDescriptorV1(base,store.root,row.plan.generation,text.text,control,checkpoint);});if(sha!==text.sha256)throw Error("Current Store ready write changed");ready.set(row.scope,sha);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🫂️reshare/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🫂️reshare/🧪️tests/🟦️.ts
+@@ -2,7 +2,7 @@
+ import{chmodSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,utimesSync,writeFileSync}from"node:fs";
+ import{tmpdir}from"node:os";
+ import{dirname,join}from"node:path";
+-import{reshareDonorsV1,reshareRestoredUnitV1}from"../🟦️.ts";
++import{reshareDonorsV1,reshareProducedTreeV1,reshareRestoredUnitV1}from"../🟦️.ts";
+ import cases from "./🔣️.json" with {type:"json"};
+ 
+ const python=process.env.SEMIO_TEST_PYTHON_BINARY??(process.platform==="win32"?"python":"python3"),oracle=join(import.meta.dir,"🐍️.py");
+@@ -42,3 +42,23 @@
+   expect(readFileSync(join(restored,cases.unit,"native.node"))).toEqual(Buffer.from(content({seed:1,bytes:65536})));
+  }finally{rmSync(store,{recursive:true,force:true});}
+ });
++
++test("a produced tree shares every root it has with a donor before its identity is recorded",async()=>{
++ const store=mkdtempSync(join(tmpdir(),"reshare-produced-")),donor=join(store,"a"),produced=join(store,"b"),roots=[cases.unit,join("member",cases.unit),join("absent",cases.unit)];
++ try{
++  for(const root of [donor,produced])for(const unit of roots.slice(0,2))for(const row of cases.files){
++   const spec=root===donor?row.donor:row.restored;if(spec===null)continue;
++   const path=join(root,unit,row.path);mkdirSync(dirname(path),{recursive:true});writeFileSync(path,content(spec));
++  }
++  const shared=cases.files.filter(row=>row.shared);
++  expect(await reshareProducedTreeV1(produced,roots,[donor],()=>{})).toEqual({files:2*shared.length,bytes:2*shared.reduce((sum,row)=>sum+row.restored.bytes,0)});
++  if(process.platform==="darwin"){
++   const paths=shared.flatMap(row=>roots.slice(0,2).map(unit=>join(produced,unit,row.path)));
++   expect(JSON.parse(ask("measure",...paths))).toEqual(paths.map(()=>0));
++  }
++  const source=readFileSync(join(import.meta.dir,"../../💾️storage/🟦️.ts"),"utf8"),at=source.indexOf("await reshareProducedTreeV1(");
++  expect(at).toBeGreaterThan(source.indexOf("let terminal=adoptedFrom?"));
++  expect(at).toBeLessThan(source.indexOf("publishJavascriptDependencyExportsDescriptorV1(base,",at-1));
++  expect(at).toBeLessThan(source.indexOf("await adoptSeal(row);if(fleetInstall)"));
++ }finally{rmSync(store,{recursive:true,force:true});}
++});

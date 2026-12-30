@@ -1,0 +1,13 @@
+{
+  "directory": "",
+  "owners": [
+    {
+      "directory": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor",
+      "package": "semio-s-artifact-block-2d-editor"
+    },
+    {
+      "directory": "✏️s/🔌️plugins/🧱️block/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧰️support",
+      "package": "semio-s-artifact-block-2d-editor-support"
+    }
+  ]
+}

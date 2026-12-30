@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "matched",
+      "live": true,
+      "lane": true,
+      "source": true,
+      "toolchain": true,
+      "units": true,
+      "stages": true,
+      "free": 5,
+      "demand": 4,
+      "admit": true
+    },
+    {
+      "name": "changed lane",
+      "live": true,
+      "lane": false,
+      "source": true,
+      "toolchain": true,
+      "units": true,
+      "stages": true,
+      "free": 5,
+      "demand": 4,
+      "admit": false
+    },
+    {
+      "name": "changed source",
+      "live": true,
+      "lane": true,
+      "source": false,
+      "toolchain": true,
+      "units": true,
+      "stages": true,
+      "free": 5,
+      "demand": 4,
+      "admit": false
+    },
+    {
+      "name": "retired",
+      "live": false,
+      "lane": true,
+      "source": true,
+      "toolchain": true,
+      "units": true,
+      "stages": true,
+      "free": 5,
+      "demand": 4,
+      "admit": false
+    },
+    {
+      "name": "stage unknown",
+      "live": true,
+      "lane": true,
+      "source": true,
+      "toolchain": true,
+      "units": true,
+      "stages": false,
+      "free": 5,
+      "demand": 4,
+      "admit": false
+    },
+    {
+      "name": "insufficient",
+      "live": true,
+      "lane": true,
+      "source": true,
+      "toolchain": true,
+      "units": true,
+      "stages": true,
+      "free": 3,
+      "demand": 4,
+      "admit": false
+    }
+  ]
+}

@@ -6,7 +6,7 @@ async fn primary_asset_decodes_and_evaluates_claimed_verdict() {
     let doc = <semio_s_artifact_norm_din18599_model::Din18599Snapshot as ArtifactDsl>::parse_dsl(text).expect("parse noncompliant-detached");
     let report = evaluate_document(&doc);
     assert!(!report.complies());
-    assert!(report.failing().count() >= 2, "fail_count={}", report.failing().count());
+    assert_eq!(report.failing().map(|check| check.id.as_str()).collect::<Vec<_>>(), ["din18599.geg.ht-prime"]);
     for check in report.failing() {
         assert!(!check.remedies.is_empty(), "{} has no remedy", check.id);
     }

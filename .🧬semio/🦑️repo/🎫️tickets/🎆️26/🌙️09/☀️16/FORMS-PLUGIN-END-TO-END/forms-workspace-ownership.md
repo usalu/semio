@@ -1,0 +1,7 @@
+# Forms Hub workspace ownership
+
+The neutral fixture forms-workspace-ownership.json and its Bun test exercise the repository Cargo workspace owner and declared-package APIs, parent Hub exclusions, the component deployment reader, and a release component pass planned from the selected real Forms manifest. The test checks both Forms packages, representative Sourcing library/component ownership, the editor playground identity and ports, and the wasm32-wasip2 pass. The independent @iarna/toml parser agrees with the repository TOML parser on the Forms component metadata and Sourcing members. This scoped plan does not claim whole-repository component discovery.
+
+Before the completed Forms workspace declaration, the test failed in 20261227T040428430Z-17671-eob2vt; the initial new workspace still failed 20261227T040500282Z-18910-otf7fp because repository exclude-patterns was absent. After the owner added matching exclusions, the final test passed one test and 18 assertions in 20261227T040602553Z-20827-abwlt0. The independent real Cargo no-deps check of both Forms and all four Sourcing targets is 20261227T040443917Z-18135-fe7ldq.
+
+Strict TypeScript expanded the repository source graph and was cooperatively canceled to honor the no-heavy-work constraint (20261227T040602378Z-20828-762dug, exit 130); no strict pass is claimed. No source manifests or native builds were modified or started by this test task.

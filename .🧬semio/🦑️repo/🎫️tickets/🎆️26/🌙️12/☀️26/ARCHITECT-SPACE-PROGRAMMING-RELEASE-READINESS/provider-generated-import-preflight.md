@@ -1,0 +1,15 @@
+# Artifact package provider closure preflight
+
+Play graph receipt `e3fe691f` refuses provider port `artifact-package` for generated producers `@semio-tech/assets:build` and `@semio-tech/ui-styling-tokens:generate`. Canonical error text in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json` explains that projects naming a script provider cannot depend on the provider closure’s generated producers, so generated imports must instead belong to the command closure. This is an ownership/inference contract and adding producer dependencies to Play or suppressing the guard does not repair it.
+
+The port designation points to `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧩️artifact-package/🔌️provider/🟦️.ts`, which statically imports repository Rust and TypeScript artifact-package runners. The named UI styling importers directly import `🤖️generated/🔤️tokens/🟦️.ts`; those are valid runtime UI inputs but not valid transitive inputs of a shared provider closure. The logged message truncates its importer list, and this read-only preflight did not establish the intermediate edge from the provider to UI/assets; identify that edge before modifying either owner. Existing script-input inference fixture checks that a generated provider import is rejected while explicit selected groups stay valid (`🕸️graph/📥️inference/🧭️script-inputs` tests); the real-tree preflight exists but is heavyweight and was not run. No source was edited and no build started.
+
+## Provider closure repair
+
+The observed provider path reached pure engine omission policy, which also contained a Vite plugin and literal URLs into the React graph. Split the plugin and its URLs into `🧭️omission/🔌️vite/🟦️.ts`, retained engine IDs and policy in the original owner, and updated the production release and existing test imports. Relative URLs still resolve to their original targets. The official closure subsequently passed without generated assets/tokens (receipt `20261227T050340970Z-36949-ugstlx`).
+
+The focused omission suite reported 9 pass, 2 fail (receipt `20261227T050342864Z-37191-aehxcm`): both failures concern the pre-existing missing `🕸️graph-unavailable/🟦️.tsx` target. It is absent from all local retained cuts and g1-m21, g1-m10, and g1-m16 (receipts `20261227T050412701Z-44439-5yqqpp`, `20261227T050428406Z-48258-wi08bp`, `20261227T050428407Z-48260-0ihday`); no replacement was invented or test skipped.
+
+## Omitted Graph host
+
+After exact recovery failed, the missing host was implemented against the existing `ComponentSceneHostProps` type and shared omission-message policy. It renders a localized status for English and German, returns nothing for unsupported or unavailable locale, does not mount Graph Wasm and makes no presented-frame claim. The existing Rollup fixture was updated to resolve its relative pure-policy import. The complete focused omission suite now passes 11 tests, including the real Vite barrel, localized refusal and no Graph Wasm (receipt `20261227T050640915Z-81038-q56rhm`).

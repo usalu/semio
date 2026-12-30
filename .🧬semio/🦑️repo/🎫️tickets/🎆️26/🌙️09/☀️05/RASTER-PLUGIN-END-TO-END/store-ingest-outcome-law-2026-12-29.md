@@ -1,0 +1,5 @@
+# Store ingestion outcome law
+
+The existing Store bin-03 remote-ingest law owner now has `ingest-outcomes.schema.json`, `ingest-outcomes.json` and `remote_ingest_outcomes_do_not_equate_acceptance_with_commit`. The native test distinguishes accepted committed and exact duplicate, conflicting same-ID payload, causally pending with an accepted report, and policy-rejected modify after delete. It checks the Store's bounded causal observation for committed and pending cases and unchanged applied history for rejection. The neutral corpus passed the repository-installed Ajv schema validator.
+
+The native production boundary is `ArtifactStore::ingest_remote` / `ingest_remote_merge` and its `pump_with_reports` batch ACK. A future exact writer receipt must report committed or equivalent outcomes rather than interpreting generic ACKs or `MergeReport.accepted` as durable, then bind accepted outcomes to the later archive and storage receipt. No production code, release path, build, download, or native test execution was changed or performed. The test is uncompiled and requires coordinated validation.

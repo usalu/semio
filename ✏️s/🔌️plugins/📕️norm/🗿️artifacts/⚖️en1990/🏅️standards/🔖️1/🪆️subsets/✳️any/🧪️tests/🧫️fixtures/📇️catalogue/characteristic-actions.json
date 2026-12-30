@@ -111,7 +111,8 @@
     "id": "gumbel_annual_98",
     "num": {
       "q_mean": 2,
-      "q_cov": 0.3
+      "q_cov": 0.3,
+      "q_probability": 0.98
     },
     "text": {
       "g_value_basis": "none",
@@ -149,7 +150,8 @@
     "id": "gumbel_zero_variation",
     "num": {
       "q_mean": 100,
-      "q_cov": 0
+      "q_cov": 0,
+      "q_probability": 0.98
     },
     "text": {
       "g_value_basis": "none",
@@ -174,7 +176,8 @@
     "id": "gumbel_invalid_mean",
     "num": {
       "q_mean": 0,
-      "q_cov": 0.1
+      "q_cov": 0.1,
+      "q_probability": 0.98
     },
     "text": {
       "g_value_basis": "none",
@@ -185,7 +188,8 @@
   {
     "id": "gumbel_missing_variation",
     "num": {
-      "q_mean": 100
+      "q_mean": 100,
+      "q_probability": 0.98
     },
     "text": {
       "g_value_basis": "none",
@@ -223,7 +227,8 @@
       "g_mean": 100,
       "v_g": 0.1,
       "q_mean": 2,
-      "q_cov": 0.3
+      "q_cov": 0.3,
+      "q_probability": 0.98
     },
     "text": {
       "g_value_basis": "normal-bounds",
@@ -252,6 +257,7 @@
       "g_value_basis": "unknown",
       "q_value_basis": "none"
     },
-    "valid": false
+    "valid": false,
+    "issues": 1
   }
 ]

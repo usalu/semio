@@ -27,7 +27,7 @@ fn column(id: &'static str, label_en: &'static str, label_de: &'static str, unit
 
 /// 📚️ Normative reference tables (the browser table of the design-case catalogue is appended by [`render`]) sourced from the same helpers `evaluate()` reads.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1996_field_meta));
     tables.extend([
         gamma_m_de_table(),
         fk_factors_table(),

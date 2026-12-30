@@ -1,0 +1,1019 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🟦️.ts
+@@ -80,6 +80,11 @@
+ /** 🖊️ Whether a path of the dependency file is written by the compilation itself, so it is no input of it: the observation file a proc-macro writes under `semio-compiler-resources/<ms>-<pid>-<n>/` for the build receipt (`with_compiler_resources_v1` registers it with the compiler, so it appears in the dependency file, but nothing the compiler produces is a function of it). */
+ export const compilerWrittenV1=(path:string):boolean=>WRITTEN.some(pattern=>pattern.test(path.replaceAll("\\","/")));
+ 
++const OBSERVATION=new Set<string>(UNIT_CACHE_POLICY_V1.key.observationEnvironmentNames);
++
++/** 🔭️ Whether the compiler of this unit read the compiler resource root (`observationEnvironmentNames`, tracked by the proc-macros that record what they read): its observation files belong to the compile that wrote them, in the lane that wrote them, so the unit is compiled there and never stored, shared or taken from elsewhere. A stored one would have no observations for the build provenance, and the value or absence another machine recorded would compile the unit and every dependant again. */
++export const observesCompilerResourcesV1=(depInfo:string):boolean=>parseDepInfoV1(depInfo).environment.some(row=>OBSERVATION.has(row.name));
++
+ /** 🧼️ The dependency file of a compilation without what the compilation itself wrote: the observation file of a proc-macro (a target-line entry, its `path:` line and its `# checksum:` line) lives under a directory named by the clock and the process id of that run, so two compilations of one unit, on one machine or two, listed other paths and other checksums and the stored `.d` of every unit with a proc-macro differed by origin. Everything else stays byte for byte; equal compilations give equal text. */
+ export function canonicalDepInfoV1(text:string):string{
+  const written=(path:string):boolean=>compilerWrittenV1(path.replaceAll("\\ "," "));
+@@ -106,8 +111,8 @@
+ 
+ /** 🕳️ What the dependency file of a finished compilation lists that the key did not cover: a file the scan missed (a path of the dependency file that is none of `covered`, resolved against `cwd`) or an environment name the key neither selects nor scanned (`env:NAME`). What the finished compilation lists beyond the scan becomes the slot's input manifest (see `observedManifestV1`), the unit is keyed on the complete set and published under that key: no compiled unit is discarded for a gap; only a dependency file that is missing leaves the unit unshared. */
+ export function keyGapV1(input:Readonly<{cwd:string;covered:ReadonlySet<string>;keyedNames:ReadonlySet<string>;depInfo:string;crateDirectory?:string}>):string[]{
+- const parsed=parseDepInfoV1(input.depInfo),gap:string[]=[],selected=new Set<string>([...UNIT_CACHE_POLICY_V1.key.environmentNames,...UNIT_CACHE_POLICY_V1.key.linkerEnvironmentNames]),ignored=new Set<string>(UNIT_CACHE_POLICY_V1.key.environmentIgnored),sealed=input.crateDirectory!==undefined&&registryCrateDirectoryV1(input.crateDirectory)?input.crateDirectory.replaceAll("\\","/").replace(/\/+$/u,"")+"/":undefined;
++ const parsed=parseDepInfoV1(input.depInfo),gap:string[]=[],selected=new Set<string>([...UNIT_CACHE_POLICY_V1.key.environmentNames,...UNIT_CACHE_POLICY_V1.key.linkerEnvironmentNames]),sealed=input.crateDirectory!==undefined&&registryCrateDirectoryV1(input.crateDirectory)?input.crateDirectory.replaceAll("\\","/").replace(/\/+$/u,"")+"/":undefined;
+  for(const path of parsed.dependencies)if(!input.covered.has(resolve(input.cwd,path))&&!compilerWrittenV1(path)&&!(sealed!==undefined&&resolve(input.cwd,path).replaceAll("\\","/").startsWith(sealed)))gap.push(path);
+- for(const row of parsed.environment)if(!input.keyedNames.has(row.name)&&!selected.has(row.name)&&!ignored.has(row.name)&&!UNIT_CACHE_POLICY_V1.key.environmentPrefixes.some(prefix=>row.name.startsWith(prefix)))gap.push("env:"+row.name);
++ for(const row of parsed.environment)if(!input.keyedNames.has(row.name)&&!selected.has(row.name)&&!OBSERVATION.has(row.name)&&!UNIT_CACHE_POLICY_V1.key.environmentPrefixes.some(prefix=>row.name.startsWith(prefix)))gap.push("env:"+row.name);
+  return gap;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🧪️tests/🟦️.ts
+@@ -88,7 +88,7 @@
+  const under=(version:string)=>sha256V1(JSON.stringify([UNIT_CACHE_POLICY_V1.namespace,unit.toolchain,unit.normalized,unit.sourceSha256,[],[],["determinism",version]]));
+  expect(unitKeyV1(unit)).toBe(under(contract.version));
+  expect(under(String(Number(contract.version)+1))).not.toBe(unitKeyV1(unit));
+- const pinned:Record<string,string>={"2":"dd945055956faeb7","3":"f591b57be1f52cf5"};
++ const pinned:Record<string,string>={"2":"dd945055956faeb7","3":"f591b57be1f52cf5","4":"174d0806bce29d4b"};
+  expect(sha256V1(JSON.stringify(contract.rules)).slice(0,16),"the rules of a contract changed without a new version: raise key.outputDeterminism.version in the schema and pin its rules here").toBe(pinned[contract.version]);
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️script.ts
+@@ -24,7 +24,7 @@
+ import {selectedLaneArgumentsV1,selectedLaneV1} from "./🧹️gc/🎯️selected/🟦️.ts";
+ import {collectGarbageNativeV1} from "./🧹️gc/🚰️single-flight/🟦️.ts";
+ import {fillRatesV1,readFillSamplesV1} from "./🧹️gc/📈️fill/🟦️.ts";
+-import {canonicalDepInfoV1,keyGapV1,sourceEnvironmentV1,unitSourcesV1} from "./🔏️key/🔗️sources/🟦️.ts";
++import {canonicalDepInfoV1,observesCompilerResourcesV1,keyGapV1,sourceEnvironmentV1,unitSourcesV1} from "./🔏️key/🔗️sources/🟦️.ts";
+ import {manifestCoversV1,manifestDeclarationV1,manifestDirectoriesV1,manifestFilesV1,manifestIdV1,manifestOfV1,manifestUnionV1,manifestWithinBoundsV1,observedManifestV1,obtainManifestV1,refreshManifestV1,shareManifestV1,writeManifestV1,type InputManifestV1} from "./🛰️fleet/📋️manifest/🟦️.ts";
+ import {fleetClientV1,knownCostV1} from "./🛰️fleet/🟦️.ts";
+ import {UNIT_WAIT_POLICY_V1,machineWaitLimitsV1,unitWaitDecisionV1,unitWaitHolderV1,unitWaitTextV1} from "./🔒️lock/⚖️wait/🟦️.ts";
+@@ -104,7 +104,7 @@
+  return{...outcome,status:policy.stall.exitStatus};
+ }
+ function runOnce(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean,limits:StallLimitsV1|undefined,options:RunOptionsV1):Promise<Outcome>{
+- const jobs=jobserverPlanV1(environment,{consumer:"rustc"}),message=jobserverClosedMessageV1(jobs);
++ const jobs=jobserverPlanV1(environment),message=jobserverClosedMessageV1(jobs);
+  if(message)process.stderr.write(message+"\n");
+  const childEnvironment=jobserverChildEnvironmentV1(environment,jobs);
+  let prepared:ReturnType<typeof compilerArgumentsV1>|undefined;
+@@ -186,7 +186,10 @@
+ export const PATH_NEUTRAL_FLAGS_V1:readonly string[]=Object.freeze(["--remap-path-scope=all"]);
+ 
+ /** 🧼️ Rewrites a finished dependency file without what the compilation itself wrote (see {@link canonicalDepInfoV1}), so every compilation of a unit leaves the same bytes; a file that cannot be read or replaced stays as the compiler wrote it. */
+-const canonicalDepInfoFileV1=(path:string):void=>{try{const text=readFileSync(path,"utf8"),canonical=canonicalDepInfoV1(text);if(canonical!==text){const temporary=path+".semio-canonical";writeFileSync(temporary,canonical);renameSync(temporary,path);}}catch{}};
++const canonicalDepInfoFileV1=(path:string):void=>{try{const text=readFileSync(path,"utf8"),canonical=observesCompilerResourcesV1(text)?text:canonicalDepInfoV1(text);if(canonical!==text){const temporary=path+".semio-canonical";writeFileSync(temporary,canonical);renameSync(temporary,path);}}catch{}};
++
++/** 🔭️ Whether any dependency file among these outputs marks a unit that observes compiler resources. */
++const observingOutputsV1=(paths:readonly string[]):boolean=>paths.some(path=>{try{return path.endsWith(".d")&&observesCompilerResourcesV1(readFileSync(path,"utf8"));}catch{return false;}});
+ 
+ /** 🏠️ The checkout this wrapper script lives in (eight directories above its folder, confirmed by `.cargo/config.toml`), `undefined` when the script is elsewhere: the workspace root of a unit whose launcher did not export `SEMIO_UNIT_CACHE_WORKSPACE_ROOT`, so the module remap of a unit does not depend on how its Cargo process was started. */
+ function checkoutRootOfScriptV1():string|undefined{
+@@ -257,7 +260,7 @@
+     threadsUsed=result.threadsUsed;noteLaneOutOfSpaceV1({root:settings.root,lane:settings.lane,crate,status:result.status,stderr:result.stderr});return result;},retryStarted=performance.now(),got=await again();
+    if(got.status!==PARENT_MEMORY_EXIT_V1)return got;
+    let stopped:number|undefined,wake:(()=>void)|undefined;const offloadStop=new AbortController(),handlers=(["SIGINT","SIGTERM"] as const).map((name,index)=>{const handler=()=>{stopped=index===0?130:143;offloadStop.abort();wake?.();};process.on(name,handler);return[name,handler] as const;});
+-   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
++   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"&&!(answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
+   }finally{slot?.release();}
+  };
+  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
+@@ -356,7 +359,7 @@
+    let light:ClaimV1|undefined;
+    if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+    const released=gate.reason==="fleet-first"?offload.beginFleetFirstUnitV1(settings.root):undefined;
+-   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{cause:beyondKind()==="budget"?"unit-budget":"host-limit",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}}).finally(()=>{light?.release();released?.();});
++   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}}).finally(()=>{light?.release();released?.();});
+    if(received!==undefined){placement("offer:cancelled");return{status:received,stdout:"",stderr:"",origin:""};}
+    if(answer.kind==="local")placement("offer:"+answer.reason);
+    if(gate.reason==="final-beyond-host"&&answer.kind==="local"&&answer.reason==="beyond-host-local"){alone=true;process.stderr.write(`[unit-cache] ${offload.offloadTextsV1("beyondHost.alone",{crate})}\n`);return undefined;}
+@@ -429,9 +432,10 @@
+   }
+   const compiled=Date.now();let remote=await offloadUnitV1();
+   if(remote&&remote.status===0){const absent=missingOutputsV1({directory:outDir,cwd,expected,text:remote.stderr+remote.stdout});if(absent.length>0){placement("offer:incomplete-output");event("incomplete",key,Date.now()-compiled,0,"offload "+remote.origin+" returned a unit without "+absent.join(","));remote=undefined;}}
++  if(remote&&remote.status===0&&observingOutputsV1([...announcedPathsV1(remote.stderr),...announcedPathsV1(remote.stdout)].map(path=>resolve(cwd,path)))){placement("offer:observes-compiler-resources");remote=undefined;}
+   if(remote)placement(remote.status===0?"offloaded":"remote-status:"+remote.status);
+   const localInputKey=remote?undefined:forecastKey();
+-  const recheck=fleet&&breaker==="ok"?async(signal?:AbortSignal)=>await fetchFleetUnitV1(fleet!,signal)==="hit":undefined;
++  const recheck=fleet&&breaker==="ok"?async()=>await fetchFleetUnitV1(fleet!)==="hit":undefined;
+   let local=remote===undefined?await compile(true,localInputKey,recheck):undefined;
+   if(local?.served){
+    await hold?.release();hold=undefined;
+@@ -450,7 +454,7 @@
+   assertLaneOwnedV1(settings.root,environment);
+   const published=Date.now();
+   try{
+-   const gap=outputs.length===0||lacking.length>0?[]:await completeInputsV1(outputs);
++   const observing=observingOutputsV1(outputs),gap=outputs.length===0||lacking.length>0?[]:await completeInputsV1(outputs);
+    const leak=covered?leakedRootKindsV1(outputs,named):undefined,paths=scope(leak?.kinds??[]);
+    verifiedOutputs=paths!==undefined;
+    if(leak&&paths!==undefined){outputSensitive=sensitiveTo(paths);key=scopedKey();}
+@@ -468,9 +472,9 @@
+    if(provenance!==undefined&&provenance.peakRssBytes>0)void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts").then(module=>{module.writeUnitPeakV1(settings.root,module.unitPeakKeyV1(crate,module.unitProfileKeyV1(args)),provenance.peakRssBytes/1048576,1);}).catch(()=>undefined);
+    const publish=(spill=false)=>publishUnitV1(settings.root,{key,crate,cwd,outDir,...environment.OUT_DIR?{generated:environment.OUT_DIR}:{},laneRoot:settings.laneRoot,roots,outputs,expected,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory:settings.stamps,extra,provenance:provenance??null,retention:{workspace:workspaceOf,externs:[...keyInput.externs.map(row=>row.sha256),...rawExterns],units:[...producers,...[buildRunKeyV1(environment.OUT_DIR)].filter((name):name is string=>name!==undefined)],toolchain:keyInput.toolchain},...(basics?{slot:basics.slot}:{}),...(incrementalBuild?{session:true}:{}),...(spill?{spill:true}:{})});
+    let entry:ReturnType<typeof publishUnitV1>;
+-   if(paths===undefined||outputs.length===0||lacking.length>0||!tables)entry=undefined;else try{entry=publish();}catch{await new Promise(done=>setTimeout(done,250));try{entry=publish();}catch(error){if(!fleet)throw error;entry=publish(true);if(entry)event("publish",key,Date.now()-published,0,"spill: the host store refused the objects, the fleet upload reads them from the spill folder");}}
++   if(observing||paths===undefined||outputs.length===0||lacking.length>0||!tables)entry=undefined;else try{entry=publish();}catch{await new Promise(done=>setTimeout(done,250));try{entry=publish();}catch(error){if(!fleet)throw error;entry=publish(true);if(entry)event("publish",key,Date.now()-published,0,"spill: the host store refused the objects, the fleet upload reads them from the spill folder");}}
+    if(entry)event("publish",key,Date.now()-published,0);
+-   else{const why=paths===undefined?"unreadable-outputs":outputs.length===0?"no-outputs":lacking.length>0?"incomplete: "+lacking.join(","):!tables?"interface: the compiler did not list the crate hashes":outputs.some(path=>path.endsWith(".d"))?"refused":"no-dep-info";event("publish-skip",key,Date.now()-compiled,0,why);if(fleet)countSkipV1(workspaceOf,"publish-"+skipNameV1(why));}
++   else{const why=observing?"observes-compiler-resources":paths===undefined?"unreadable-outputs":outputs.length===0?"no-outputs":lacking.length>0?"incomplete: "+lacking.join(","):!tables?"interface: the compiler did not list the crate hashes":outputs.some(path=>path.endsWith(".d"))?"refused":"no-dep-info";event("publish-skip",key,Date.now()-compiled,0,why);if(fleet)countSkipV1(workspaceOf,"publish-"+skipNameV1(why));}
+    if(entry)settle(outputs,localEntryV1(entry,roots));
+    const kinds=leak?.kinds,shareable=kinds!==undefined&&paths!==undefined&&kinds.every(kind=>(ROOT_KINDS_V1 as readonly string[]).includes(kind)&&(rooted===undefined||rooted.includes(kind)));
+    if(fleet&&entry&&incrementalBuild){event("remote-skip",key,0,0,"incremental: the unit was compiled with an incremental session, whose bytes differ on every run");countSkipV1(workspaceOf,"incremental");await hold?.release();}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+@@ -24,7 +24,7 @@
+ import {selectedLaneArgumentsV1,selectedLaneV1} from "./🧹️gc/🎯️selected/🟦️.ts";
+ import {collectGarbageNativeV1} from "./🧹️gc/🚰️single-flight/🟦️.ts";
+ import {fillRatesV1,readFillSamplesV1} from "./🧹️gc/📈️fill/🟦️.ts";
+-import {canonicalDepInfoV1,keyGapV1,sourceEnvironmentV1,unitSourcesV1} from "./🔏️key/🔗️sources/🟦️.ts";
++import {canonicalDepInfoV1,observesCompilerResourcesV1,keyGapV1,sourceEnvironmentV1,unitSourcesV1} from "./🔏️key/🔗️sources/🟦️.ts";
+ import {manifestCoversV1,manifestDeclarationV1,manifestDirectoriesV1,manifestFilesV1,manifestIdV1,manifestOfV1,manifestUnionV1,manifestWithinBoundsV1,observedManifestV1,obtainManifestV1,refreshManifestV1,shareManifestV1,writeManifestV1,type InputManifestV1} from "./🛰️fleet/📋️manifest/🟦️.ts";
+ import {fleetClientV1,knownCostV1} from "./🛰️fleet/⚙️core.ts";
+ import {UNIT_WAIT_POLICY_V1,machineWaitLimitsV1,unitWaitDecisionV1,unitWaitHolderV1,unitWaitTextV1} from "./🔒️lock/⚖️wait/🟦️.ts";
+@@ -104,7 +104,7 @@
+  return{...outcome,status:policy.stall.exitStatus};
+ }
+ function runOnce(inner:readonly string[],args:readonly string[],environment:Environment,capture:boolean,limits:StallLimitsV1|undefined,options:RunOptionsV1):Promise<Outcome>{
+- const jobs=jobserverPlanV1(environment,{consumer:"rustc"}),message=jobserverClosedMessageV1(jobs);
++ const jobs=jobserverPlanV1(environment),message=jobserverClosedMessageV1(jobs);
+  if(message)process.stderr.write(message+"\n");
+  const childEnvironment=jobserverChildEnvironmentV1(environment,jobs);
+  let prepared:ReturnType<typeof compilerArgumentsV1>|undefined;
+@@ -185,8 +185,11 @@
+ export const PATH_NEUTRAL_FLAGS_V1:readonly string[]=Object.freeze(["--remap-path-scope=all"]);
+ 
+ /** 🧼️ Rewrites a finished dependency file without what the compilation itself wrote (see {@link canonicalDepInfoV1}), so every compilation of a unit leaves the same bytes; a file that cannot be read or replaced stays as the compiler wrote it. */
+-const canonicalDepInfoFileV1=(path:string):void=>{try{const text=readFileSync(path,"utf8"),canonical=canonicalDepInfoV1(text);if(canonical!==text){const temporary=path+".semio-canonical";writeFileSync(temporary,canonical);renameSync(temporary,path);}}catch{}};
++const canonicalDepInfoFileV1=(path:string):void=>{try{const text=readFileSync(path,"utf8"),canonical=observesCompilerResourcesV1(text)?text:canonicalDepInfoV1(text);if(canonical!==text){const temporary=path+".semio-canonical";writeFileSync(temporary,canonical);renameSync(temporary,path);}}catch{}};
+ 
++/** 🔭️ Whether any dependency file among these outputs marks a unit that observes compiler resources. */
++const observingOutputsV1=(paths:readonly string[]):boolean=>paths.some(path=>{try{return path.endsWith(".d")&&observesCompilerResourcesV1(readFileSync(path,"utf8"));}catch{return false;}});
++
+ /** 🏠️ The checkout this wrapper script lives in (eight directories above its folder, confirmed by `.cargo/config.toml`), `undefined` when the script is elsewhere: the workspace root of a unit whose launcher did not export `SEMIO_UNIT_CACHE_WORKSPACE_ROOT`, so the module remap of a unit does not depend on how its Cargo process was started. */
+ function checkoutRootOfScriptV1():string|undefined{
+  try{const root=resolve(import.meta.dir,"../../../../../../../..");return existsSync(join(root,".cargo","config.toml"))?root:undefined;}catch{return undefined;}
+@@ -249,7 +252,7 @@
+   try{const temporaries=settings.laneRoot?join(settings.laneRoot,policy.layout.compilerTemporaries):lanePathsV1(settings.root,settings.lane).temporaries,final=[...(shared?deterministicFrontEndArgumentsV1(stripIncremental()?withoutIncrementalV1(argv):argv):stripIncremental()?withoutIncrementalV1(argv):argv),...linkRootArgumentsV1(args,resolve(cwd,unit.outDir)),...debugMapArgumentsV1(args),...await frontEndThreadsArgumentsV1(settings.root,crate,unit.target,args)];threadsUsed=frontEndThreadsV1(final);const again=async()=>{const result=await trackLocalAttemptV1(()=>run(settings.inner,final,{...environment,SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY:localInputKey,...alone?{SEMIO_RUSTC_UNIT_ALONE:"1"}:{}},capture,{...attempt,temporaryBase:temporaries,...framed?{directory:cwd}:{},artifact:path=>{const link=linking();if(link!==undefined)linkCargoNameV1(resolve(cwd,path),link);}}),()=>performance.now(),value=>{ranMs=value;});threadsUsed=result.threadsUsed;noteLaneOutOfSpaceV1({root:settings.root,lane:settings.lane,crate,status:result.status,stderr:result.stderr});return result;},retryStarted=performance.now(),got=await again();
+    if(got.status!==PARENT_MEMORY_EXIT_V1)return got;
+    let stopped:number|undefined,wake:(()=>void)|undefined;const offloadStop=new AbortController(),handlers=(["SIGINT","SIGTERM"] as const).map((name,index)=>{const handler=()=>{stopped=index===0?130:143;offloadStop.abort();wake?.();};process.on(name,handler);return[name,handler] as const;});
+-   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{cause:"parent-admission",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
++   try{return await settleRefusedUnitV1<Outcome>({first:got,environment,unit:crate,startedAt:retryStarted,now:()=>performance.now(),attempt:again,release:()=>{slot?.release();slot=undefined;},offload:async()=>{try{const offload=await import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts");if(!offloadAllowed())return undefined;const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:offloadStop.signal,beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}}});return answer.kind==="done"&&!(answer.status===0&&observingOutputsV1([...announcedPathsV1(answer.stderr),...announcedPathsV1(answer.stdout)].map(path=>resolve(cwd,path))))?{status:answer.status,stdout:answer.stdout,stderr:answer.stderr}:undefined;}catch(error){if(error instanceof OffloadOutputCustodyErrorV1)throw error;return undefined;}},wait:milliseconds=>new Promise<void>(done=>{const timer=setTimeout(()=>{wake=undefined;done();},milliseconds);wake=()=>{clearTimeout(timer);wake=undefined;done();};if(stopped!==undefined)wake();}),pauseMilliseconds:15000,cancelled:()=>stopped,report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);}});}finally{for(const[name,handler] of handlers)process.off(name,handler);}
+   }finally{slot?.release();}
+  };
+  const started=Date.now(),workspaceOf=environment.SEMIO_UNIT_CACHE_WORKSPACE_ROOT||undefined;
+@@ -348,7 +351,7 @@
+    let light:ClaimV1|undefined;
+    if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+    const released=gate.reason==="fleet-first"?offload.beginFleetFirstUnitV1(settings.root):undefined;
+-   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{cause:beyondKind()==="budget"?"unit-budget":"host-limit",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}}).finally(()=>{light?.release();released?.();});
++   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}}).finally(()=>{light?.release();released?.();});
+    if(received!==undefined){placement("offer:cancelled");return{status:received,stdout:"",stderr:"",origin:""};}
+    if(answer.kind==="local")placement("offer:"+answer.reason);
+    if(gate.reason==="final-beyond-host"&&answer.kind==="local"&&answer.reason==="beyond-host-local"){alone=true;process.stderr.write(`[unit-cache] ${offload.offloadTextsV1("beyondHost.alone",{crate})}\n`);return undefined;}
+@@ -421,6 +424,7 @@
+   }
+   const compiled=Date.now();let remote=await offloadUnitV1();
+   if(remote&&remote.status===0){const absent=missingOutputsV1({directory:outDir,cwd,expected,text:remote.stderr+remote.stdout});if(absent.length>0){placement("offer:incomplete-output");event("incomplete",key,Date.now()-compiled,0,"offload "+remote.origin+" returned a unit without "+absent.join(","));remote=undefined;}}
++  if(remote&&remote.status===0&&observingOutputsV1([...announcedPathsV1(remote.stderr),...announcedPathsV1(remote.stdout)].map(path=>resolve(cwd,path)))){placement("offer:observes-compiler-resources");remote=undefined;}
+   if(remote)placement(remote.status===0?"offloaded":"remote-status:"+remote.status);
+   const localInputKey=remote?undefined:forecastKey();
+   const recheck=fleet&&breaker==="ok"?async()=>await fetchFleetUnitV1(fleet!)==="hit":undefined;
+@@ -442,7 +446,7 @@
+   assertLaneOwnedV1(settings.root,environment);
+   const published=Date.now();
+   try{
+-   const gap=outputs.length===0||lacking.length>0?[]:await completeInputsV1(outputs);
++   const observing=observingOutputsV1(outputs),gap=outputs.length===0||lacking.length>0?[]:await completeInputsV1(outputs);
+    const leak=covered?leakedRootKindsV1(outputs,named):undefined,paths=scope(leak?.kinds??[]);
+    verifiedOutputs=paths!==undefined;
+    if(leak&&paths!==undefined){outputSensitive=sensitiveTo(paths);key=scopedKey();}
+@@ -460,9 +464,9 @@
+    if(provenance!==undefined&&provenance.peakRssBytes>0)void import("../../../🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts").then(module=>{module.writeUnitPeakV1(settings.root,module.unitPeakKeyV1(crate,module.unitProfileKeyV1(args)),provenance.peakRssBytes/1048576,1);}).catch(()=>undefined);
+    const publish=(spill=false)=>publishUnitV1(settings.root,{key,crate,cwd,outDir,...environment.OUT_DIR?{generated:environment.OUT_DIR}:{},laneRoot:settings.laneRoot,roots,outputs,expected,stdout:outcome.stdout,stderr:outcome.stderr,stampDirectory:settings.stamps,extra,provenance:provenance??null,retention:{workspace:workspaceOf,externs:[...keyInput.externs.map(row=>row.sha256),...rawExterns],units:[...producers,...[buildRunKeyV1(environment.OUT_DIR)].filter((name):name is string=>name!==undefined)],toolchain:keyInput.toolchain},...(basics?{slot:basics.slot}:{}),...(incrementalBuild?{session:true}:{}),...(spill?{spill:true}:{})});
+    let entry:ReturnType<typeof publishUnitV1>;
+-   if(paths===undefined||outputs.length===0||lacking.length>0||!tables)entry=undefined;else try{entry=publish();}catch{await new Promise(done=>setTimeout(done,250));try{entry=publish();}catch(error){if(!fleet)throw error;entry=publish(true);if(entry)event("publish",key,Date.now()-published,0,"spill: the host store refused the objects, the fleet upload reads them from the spill folder");}}
++   if(observing||paths===undefined||outputs.length===0||lacking.length>0||!tables)entry=undefined;else try{entry=publish();}catch{await new Promise(done=>setTimeout(done,250));try{entry=publish();}catch(error){if(!fleet)throw error;entry=publish(true);if(entry)event("publish",key,Date.now()-published,0,"spill: the host store refused the objects, the fleet upload reads them from the spill folder");}}
+    if(entry)event("publish",key,Date.now()-published,0);
+-   else{const why=paths===undefined?"unreadable-outputs":outputs.length===0?"no-outputs":lacking.length>0?"incomplete: "+lacking.join(","):!tables?"interface: the compiler did not list the crate hashes":outputs.some(path=>path.endsWith(".d"))?"refused":"no-dep-info";event("publish-skip",key,Date.now()-compiled,0,why);if(fleet)countSkipV1(workspaceOf,"publish-"+skipNameV1(why));}
++   else{const why=observing?"observes-compiler-resources":paths===undefined?"unreadable-outputs":outputs.length===0?"no-outputs":lacking.length>0?"incomplete: "+lacking.join(","):!tables?"interface: the compiler did not list the crate hashes":outputs.some(path=>path.endsWith(".d"))?"refused":"no-dep-info";event("publish-skip",key,Date.now()-compiled,0,why);if(fleet)countSkipV1(workspaceOf,"publish-"+skipNameV1(why));}
+    if(entry)settle(outputs,localEntryV1(entry,roots));
+    const kinds=leak?.kinds,shareable=kinds!==undefined&&paths!==undefined&&kinds.every(kind=>(ROOT_KINDS_V1 as readonly string[]).includes(kind)&&(rooted===undefined||rooted.includes(kind)));
+    if(fleet&&entry&&incrementalBuild){event("remote-skip",key,0,0,"incremental: the unit was compiled with an incremental session, whose bytes differ on every run");countSkipV1(workspaceOf,"incremental");await hold?.release();}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+@@ -141,7 +141,7 @@
+           "maximumVariants": 8,
+           "maximumOutputBytes": 1073741824,
+           "maximumDependencyFiles": 65536,
+-          "environmentIgnored": [
++          "observationEnvironmentNames": [
+             "SEMIO_COMPILER_RESOURCE_ROOT"
+           ],
+           "compilerWrittenFiles": [
+@@ -153,7 +153,7 @@
+           "extraToken": "@@semio-extra@@",
+           "metadataCharacters": 16,
+           "outputDeterminism": {
+-            "version": "3",
++            "version": "4",
+             "rules": [
+               "front-end-threads=1",
+               "dep-info-canonical",
+@@ -161,7 +161,8 @@
+               "offload-front-end-threads=1",
+               "module-remap-or-unshared",
+               "cargo-identity-canonical",
+-              "workspace-frame"
++              "workspace-frame",
++              "resource-observing-units-local"
+             ]
+           }
+         },
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🟦️.ts
+@@ -0,0 +1,56 @@
++import{afterAll,expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,realpathSync,rmSync,writeFileSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join,relative,resolve}from"node:path";
++import{fileURLToPath}from"node:url";
++import{observesCompilerResourcesV1}from"../../🟦️.ts";
++import fixture from"./🔣️.json"with{type:"json"};
++
++/** 🔭️ A unit whose compiler reads the resource root writes observations only its own compile in its own lane can witness: it is compiled there every time, never stored or taken from elsewhere, so the build provenance reads them and Cargo never sees the value of another machine. */
++const python=Bun.which("python3")??Bun.which("python"),scratch:string[]=[];
++const directory=()=>{const path=realpathSync(mkdtempSync(join(tmpdir(),"observed-")));scratch.push(path);return path;};
++
++test("a dependency file that tracks the resource root marks its unit, and Python reads the same",()=>{
++ expect(python,"an independent Python is required").toBeTruthy();
++ const out=spawnSync(python!,["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"🔣️.json"),join(import.meta.dir,"../../../../🧬️schema/🔣️.json")],{encoding:"utf8"});
++ expect(out.status,out.stderr).toBe(0);
++ expect(fixture.cases.map(row=>observesCompilerResourcesV1(row.depInfo))).toEqual(fixture.cases.map(row=>row.observes));
++ expect(JSON.parse(out.stdout)).toEqual(fixture.cases.map(row=>row.observes));
++});
++
++test("through the wrapper with a real compiler: such a unit is compiled every time and keeps what it tracked, a unit beside it is served from the cache",()=>{
++ const root=directory(),cache=join(root,"cache"),script=resolve(fileURLToPath(new URL(".",import.meta.url)),"../../../../📜️script.ts");
++ mkdirSync(join(root,"src"),{recursive:true});
++ writeFileSync(join(root,"src","observing.rs"),'pub const R:Option<&str>=option_env!("SEMIO_COMPILER_RESOURCE_ROOT");\n');
++ writeFileSync(join(root,"src","plain.rs"),"pub fn one()->u32{1}\n");
++ const run=(name:string)=>{const out=join(root,"out-"+name);rmSync(out,{recursive:true,force:true});mkdirSync(out,{recursive:true});const result=spawnSync(process.execPath,[script,"rustc","--crate-name",name,"--edition=2021",join(root,"src",name+".rs"),"--error-format=json","--json=artifacts,future-incompat","--crate-type","lib","--emit=dep-info,metadata,link","--out-dir",out,"-C","metadata=a","-C","extra-filename=-a"],{cwd:root,encoding:"utf8",env:{...process.env,RUSTUP_TOOLCHAIN:process.env.RUSTUP_TOOLCHAIN??"nightly-2026-07-20",SEMIO_COMPILER_RESOURCE_ROOT:join(root,"resources"),SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:"l1",SEMIO_UNIT_CACHE_LANE_ROOT:join(cache,"l","l1"),SEMIO_UNIT_CACHE_TOOLCHAIN:"t",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"]),SEMIO_CAS_ROOT:join(root,"cas"),CARGO_MANIFEST_DIR:join(root,"src"),CARGO_PKG_NAME:name}});expect(result.status,result.stderr).toBe(0);const rows=readFileSync(join(cache,"x","l1.jsonl"),"utf8").split("\n").filter(Boolean).map(line=>JSON.parse(line) as {kind:string;crate:string});return{kind:rows.filter(row=>row.crate===name&&(row.kind==="miss"||row.kind==="hit")).at(-1)!.kind,depInfo:join(out,name+"-a.d")};};
++ expect([run("plain").kind,run("plain").kind]).toEqual(["miss","hit"]);
++ const first=run("observing"),again=run("observing");
++ expect([first.kind,again.kind]).toEqual(["miss","miss"]);
++ expect(existsSync(again.depInfo)).toBe(true);
++ expect(readFileSync(again.depInfo,"utf8")).toContain("# env-dep:SEMIO_COMPILER_RESOURCE_ROOT="+join(root,"resources"));
++},180000);
++
++for(const spelling of["relative","absolute"]as const)test("a real proc-macro read compiled through the wrapper from a "+spelling+" source records the real source paths, never the virtual workspace of the remap",()=>{
++ const scriptDirectory=resolve(import.meta.dir,"../../../.."),workspace=realpathSync(resolve(import.meta.dir,"../".repeat(import.meta.dir.slice(import.meta.dir.indexOf("🧰️framework")).split(/[\\/]/u).length))),root=directory(),cache=join(root,"cache"),out=join(root,"out"),resources=join(root,"resources"),script=join(scriptDirectory,"📜️script.ts");
++ mkdirSync(out,{recursive:true});
++ const process_="🧰️framework/🔨️modules",recorder=process_+"/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/🦀️.rs",hash=process_+"/🔏️hash/🦀️.rs",fixtures=relative(workspace,import.meta.dir).replaceAll("\\","/"),macro=fixtures+"/🧫️macro/🦀️.rs",caller=fixtures+"/🧫️caller/🦀️.rs",manifest=join(workspace,fixtures,"🧫️caller");
++ const spelled=(source:string)=>spelling==="absolute"?join(workspace,source):source;
++ const compile=(name:string,source:string,type:string,extra:readonly string[],environment:Record<string,string>={})=>{const result=spawnSync(process.execPath,[script,"rustc","--crate-name",name,"--edition=2021",spelled(source),"--error-format=json","--json=artifacts,future-incompat","--crate-type",type,"--emit=dep-info,metadata,link","--remap-path-scope=object","--out-dir",out,"-C","metadata=a","-C","extra-filename=-a","-L","dependency="+out,...extra],{cwd:workspace,encoding:"utf8",env:{...process.env,RUSTUP_TOOLCHAIN:process.env.RUSTUP_TOOLCHAIN??"nightly-2026-07-20",SEMIO_OFFLOAD:"never",SEMIO_UNIT_CACHE_ROOT:cache,SEMIO_UNIT_CACHE_LANE:"l1",SEMIO_UNIT_CACHE_LANE_ROOT:join(cache,"l","l1"),SEMIO_UNIT_CACHE_TOOLCHAIN:"t",SEMIO_UNIT_CACHE_INNER:JSON.stringify(["rustc"]),SEMIO_CAS_ROOT:join(root,"cas"),CARGO_MANIFEST_DIR:manifest,CARGO_PKG_NAME:name,CARGO_CRATE_NAME:name,...environment}});expect(result.status,result.stderr).toBe(0);};
++ const rlib=(name:string)=>name+"="+join(out,"lib"+name+"-a.rlib");
++ compile("semio_framework_hash",hash,"lib",[]);
++ compile("semio_framework_native_build_compiler_resources",recorder,"lib",["--extern",rlib("semio_framework_hash")]);
++ compile("observed_macro",macro,"proc-macro",["--extern","proc_macro","--extern",rlib("semio_framework_native_build_compiler_resources"),"-C","prefer-dynamic"]);
++ const library=readdirSync(out).find(name=>/^(lib)?observed_macro-a\.(dylib|so|dll)$/u.test(name))!;
++ compile("observed_caller",caller,"lib",["--extern","observed_macro="+join(out,library)],{SEMIO_COMPILER_RESOURCE_ROOT:resources});
++ const captures=readdirSync(resources);expect(captures).toHaveLength(1);
++ const capture=JSON.parse(readFileSync(join(resources,captures[0]!,"observation.json"),"utf8"));
++ const real=(source:string)=>join(workspace,source);
++ expect(capture.completed).toBe(true);
++ expect(capture.producer).toEqual({manifest:real(fixtures+"/🧫️macro/Cargo.toml"),source:real(macro)});
++ expect(capture.caller).toEqual({manifest:join(manifest,"Cargo.toml"),crate:"observed_caller",source:real(caller)});
++ expect(capture.resources.map((row:any)=>[row.path,row.callsite.source,row.operation.source])).toEqual([[join(manifest,"resource.txt"),real(macro),real(recorder)]]);
++},600000);
++
++afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true});});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🔣️.json
+@@ -0,0 +1,29 @@
++{
++ "cases": [
++  {
++   "name": "a remote compile without the variable observes resources",
++   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT\n",
++   "observes": true
++  },
++  {
++   "name": "a local compile with the variable observes resources",
++   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT=/lane/semio-compiler-resources\n",
++   "observes": true
++  },
++  {
++   "name": "another variable does not",
++   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_INPUT=1\n",
++   "observes": false
++  },
++  {
++   "name": "a longer name does not",
++   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n# env-dep:SEMIO_COMPILER_RESOURCE_ROOT_EXTRA=x\n",
++   "observes": false
++  },
++  {
++   "name": "a unit without environment does not",
++   "depInfo": "out/a.d: src/lib.rs\n\nsrc/lib.rs:\n\n",
++   "observes": false
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🐍️.py
+@@ -0,0 +1,20 @@
++"""🐍 Independent reading of dependency files for the compiler resource root (stdlib only). usage: python -I this.py fixture.json schema.json"""
++import json, sys
++
++
++def find(node, name):
++    if isinstance(node, dict):
++        if isinstance(node.get(name), list):
++            return node[name]
++        node = list(node.values())
++    if isinstance(node, list):
++        for child in node:
++            found = find(child, name)
++            if found is not None:
++                return found
++    return None
++
++
++fixture = json.load(open(sys.argv[1], encoding="utf8"))
++names = set(find(json.load(open(sys.argv[2], encoding="utf8")), "observationEnvironmentNames"))
++print(json.dumps([any(line.startswith("# env-dep:") and line[10:].split("=", 1)[0] in names for line in case["depInfo"].splitlines()) for case in fixture["cases"]]))
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🧫️macro/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🧫️ The smallest proc-macro that reads one resource through the recorder, as the framework derives do.
++#![feature(proc_macro_tracked_path, proc_macro_tracked_env)]
++extern crate proc_macro;
++
++use semio_framework_native_build_compiler_resources as compiler_resources;
++
++/// 📏️ Expands to the byte length of `resource.txt` beside the caller's manifest.
++#[proc_macro]
++pub fn resource_length(_input: proc_macro::TokenStream) -> proc_macro::TokenStream {
++    compiler_resources::with_compiler_resources_v1(file!(), ".", proc_macro::Span::call_site().local_file(), proc_macro::tracked::env_var("SEMIO_COMPILER_RESOURCE_ROOT").ok(), |path| proc_macro::tracked::path(path), || {
++        let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("caller manifest directory");
++        compiler_resources::read(std::path::Path::new(&manifest).join("resource.txt")).expect("resource").len().to_string().parse().expect("literal")
++    })
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🧫️caller/🦀️.rs
+@@ -0,0 +1,2 @@
++//! 🧫️ The caller whose compile records one observation.
++pub const LENGTH: usize = observed_macro::resource_length!();
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔏️key/🔗️sources/🧪️tests/🔭️observed-resources/🧫️caller/resource.txt
+@@ -0,0 +1 @@
++resource
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🟦️.ts
+@@ -19,6 +19,8 @@
+ export type PoolBoundsV1=Readonly<{maximumLanes:number;maximumLiveLanes:number;quotaBytes:number}>;
+ /** 🎯️ What an acquisition does: take the newest free lane of the same crate set (`warm`), take the newest free lane of the same workspace and flavour whatever it was built for (`kin`), start a lane (`new`), take the least recently used free lane (`lru`) or wait (`busy`). */
+ export type PoolChoiceV1=Readonly<{kind:"warm"|"kin"|"lru"|"new"|"busy";id?:string}>;
++/** 🤲️ Which idle lanes of other crate sets an acquisition may take: `workspace` any owner's lane that is not held (a build that keeps no incremental session), `owner` the lanes of its own owner, a held one included (the components of one closure built one after another, also after one failed). */
++export type PoolShareV1="workspace"|"owner";
+ /** 🪪️ The owner key of a lane: its session and agent, so two lanes of the same owner can be told apart from lanes of other sessions. */
+ export const poolOwnerKeyV1=(owner:LaneOwnerV1):string=>owner.session+"|"+owner.agent;
+ 
+@@ -46,13 +48,13 @@
+ /** 🛡️ The lanes the pool bounds apply to: a retained product lane (see `laneRetainedV1`) is neither counted against the lane and byte bounds nor ever a victim of a trim. Pure. */
+ export function boundedPoolV1(lanes:readonly PoolLaneV1[]):PoolLaneV1[]{return lanes.filter(lane=>!lane.retained);}
+ 
+-/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise, when the request keeps no incremental session (`share`: a check, test or one-off build), the newest free lane of the same workspace and build flavour is taken whatever crate set it was built for (`kin`): Cargo's own fingerprints keep every dependency unit of that lane fresh for any workspace of the same checkout, so a lane per crate set only recompiled the shared dependency closure; otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. The wait for a twin lasts as long as the holder lives (its pid and start time are checked) and the caller does not cancel: a second lane would only rebuild the same outputs and write the same bytes again, and the caller continues from the outputs of the twin once its lane is free. Waiting holds no lane, so no wait chain exists. */
+-export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string;origin?:string;share?:boolean}>,bounds:PoolBoundsV1,unavailable?:ReadonlySet<string>):PoolChoiceV1{
++/** 🧭️ Chooses the lane of one acquisition. Pure and deterministic. The newest free lane built for the same workspace and crate set keeps its incremental state warm, a lane held for a restart (see `holdLaneV1`) included; a held lane is otherwise neither counted against the bounds nor taken as the least recently used lane; otherwise a lane of the same owner, workspace, crate set and build flavour that is held by a live process is never copied (a second lane would rebuild the same dependency outputs on the same disk): the acquisition waits for it (`busy` naming that lane); otherwise, when the request shares lanes (`share`, see `PoolShareV1`), the newest free lane of the same workspace and build flavour is taken whatever crate set it was built for (`kin`): Cargo's own fingerprints keep every dependency unit of that lane fresh for any workspace of the same checkout, so a lane per crate set only recompiled the shared dependency closure; otherwise the pool grows while it is inside its bounds, else the least recently used free lane is reused, else (every lane live) the pool grows beyond its bounds up to the live maximum and only then waits. The wait for a twin lasts as long as the holder lives (its pid and start time are checked) and the caller does not cancel: a second lane would only rebuild the same outputs and write the same bytes again, and the caller continues from the outputs of the twin once its lane is free. Waiting holds no lane, so no wait chain exists. */
++export function planPoolAcquireV1(lanes:readonly PoolLaneV1[],request:Readonly<{workspace?:string;crateKey:string;owner?:string;flavour?:string;origin?:string;share?:PoolShareV1}>,bounds:PoolBoundsV1,unavailable?:ReadonlySet<string>):PoolChoiceV1{
+  const free=lanes.filter(lane=>!lane.claimed&&!lane.product&&!unavailable?.has(lane.id)&&sameOrigin(lane,request)),warm=free.filter(lane=>sameFocus(lane,request)).sort(newest)[0];
+  if(warm)return{kind:"warm",id:warm.id};
+  const twin=request.owner===undefined||request.crateKey===""?undefined:lanes.find(lane=>lane.claimed&&!lane.product&&lane.owner===request.owner&&sameFocus(lane,request)&&lane.flavour===request.flavour);
+  if(twin)return{kind:"busy",id:twin.id};
+- if(request.share===true){const kin=free.filter(lane=>lane.held!==true&&lane.crateKey!==""&&(lane.workspace??"")===(request.workspace??"")&&lane.flavour===request.flavour).sort(newest)[0];if(kin)return{kind:"kin",id:kin.id};}
++ if(request.share!==undefined){const kin=free.filter(lane=>(request.share==="owner"?request.owner!==undefined&&lane.owner===request.owner:lane.held!==true)&&lane.crateKey!==""&&(lane.workspace??"")===(request.workspace??"")&&lane.flavour===request.flavour).sort(newest)[0];if(kin)return{kind:"kin",id:kin.id};}
+  const counted=lanes.filter(lane=>lane.held!==true);
+  if(counted.length<bounds.maximumLanes&&recorded(counted)<=bounds.quotaBytes)return{kind:"new"};
+  const cold=free.filter(lane=>lane.held!==true).sort(oldest)[0];
+@@ -60,6 +62,13 @@
+  return counted.length<bounds.maximumLiveLanes?{kind:"new"}:{kind:"busy"};
+ }
+ 
++/** 🤲️ Plans the lane one acquisition will take and, when it is an existing idle one, holds it at once (`renewLaneHoldV1`): the headroom admission runs before the lane is claimed, and its shortfall makes the native collector remove every idle lane nobody holds. Entering the lane ends the hold. */
++export function holdPlannedLaneV1(root:string,request:Parameters<typeof planPoolAcquireV1>[1],bounds:PoolBoundsV1,nowMs:number):PoolChoiceV1{
++ const choice=planPoolAcquireV1(readPoolV1(root,nowMs),request,bounds);
++ if((choice.kind==="warm"||choice.kind==="kin")&&choice.id!==undefined)renewLaneHoldV1(root,choice.id,nowMs);
++ return choice;
++}
++
+ /** 👯️ Chooses the idle lanes that copy another lane: of all lanes of one owner, workspace, crate set and build flavour only one is kept, the one a live process holds, else a requested one, else the most recently used; the others are idle copies of the same dependency outputs and go whatever the bounds say, never a claimed or requested lane, a held restart lane or a product lane. Lanes without an owner or without a crate set are never copies. Pure; applying the result and planning again removes nothing. */
+ export function planPoolDuplicatesV1(lanes:readonly PoolLaneV1[],requested:readonly string[]=[]):string[]{
+  const groups=new Map<string,PoolLaneV1[]>(),asked=new Set(requested),victims:PoolLaneV1[]=[];
+@@ -220,7 +229,7 @@
+ /** 🔐️ Takes a lane for one Cargo process: exactly one process holds a lane (its claim, a file created exclusively), so no two Cargo processes ever share a build directory and Cargo's own unit locks can never form a cycle between processes. The lane of the same crate set is preferred, so its incremental state stays warm; afterwards the idle lanes are trimmed to the pool bounds. Without a free lane and below the live maximum the pool grows, at the live maximum it waits by polling, holding nothing.
+  * A reused lane with insufficient writable space is excluded for this acquisition.
+  * @see ../../🧹️gc/🟦️.ts */
+-export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean;share?:boolean}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
++export async function acquirePooledLaneV1(root:string,request:Readonly<{workspace?:string;crates:readonly string[];quotaBytes:number;minimumFreeBytes?:number;owner?:LaneOwnerV1;flavour?:string;origin?:string;fresh?:boolean;share?:PoolShareV1}>,options:Readonly<{signal?:AbortSignal;now?:()=>number;report?:PoolReportV1;volume?:PoolTrimContextV1["volume"];enter?:typeof enterLaneV1;availableBytes?:(id:string)=>number}>={}):Promise<PooledLaneV1>{
+  const locks=join(root,layout.locks),bounds=poolBoundsV1(request.quotaBytes),key=crateKeyV1(request.crates),place=request.workspace===undefined?undefined:workspaceKeyV1(request.workspace),now=options.now??Date.now;
+  const unavailable=new Set<string>(),enter=options.enter??enterLaneV1;
+  const availableBytes=options.availableBytes??((id:string)=>{
+@@ -240,7 +249,7 @@
+   try{reapOrphanLanesV1(root,now(),options.report);}catch{}
+   try{if(process.platform==="darwin")for(const path of swapSchema.definitions.Swap.const.darwin.volumes){const host=freeSpaceSyncV1(path),device=poolDeviceV1(path);if(host?.totalBytes===undefined||device===null)continue;await evictIdleLanesForSpaceV1(root,{gateBytes:repositoryHostFloorBytesV1(host.totalBytes),hostFreeBytes:()=>freeSpaceSyncV1(path)?.availableBytes??Infinity,eligible:id=>samePoolFilesystemV1(device,poolDeviceV1(lanePathsV1(root,id).base)),...options.signal===undefined?{}:{signal:options.signal}},now(),options.report);break;}}catch(error){options.signal?.throwIfAborted();}
+   const pool=readPoolV1(root,now());
+-  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===true?{share:true}:{}},bounds,unavailable);
++  const lanes=[...boundedPoolV1(readPoolV1(root,now())),...pool.filter(lane=>lane.held===true)],choice:PoolChoiceV1=request.fresh===true?{kind:"new"}:planPoolAcquireV1(lanes,{...place===undefined?{}:{workspace:place},crateKey:key,...request.owner===undefined?{}:{owner:poolOwnerKeyV1(request.owner)},...request.flavour===undefined?{}:{flavour:request.flavour},...request.origin===undefined?{}:{origin:request.origin},...request.share===undefined?{}:{share:request.share}},bounds,unavailable);
+   if(choice.kind==="busy"){
+    if(firstFull!==undefined&&!lanes.some(lane=>lane.claimed&&!lane.product&&!unavailable.has(lane.id)))throw firstFull;
+    if(choice.id!==undefined){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🔣️.json
+@@ -322,7 +322,7 @@
+         "crateKey": "k2",
+         "owner": "s1|a1",
+         "flavour": "prototype",
+-        "share": true
++        "share": "workspace"
+       },
+       "bounds": {
+         "maximumLanes": 16,
+@@ -402,7 +402,7 @@
+         "crateKey": "k2",
+         "owner": "s1|a1",
+         "flavour": "prototype",
+-        "share": true
++        "share": "workspace"
+       },
+       "bounds": {
+         "maximumLanes": 16,
+@@ -473,7 +473,7 @@
+         "crateKey": "k2",
+         "owner": "s1|a1",
+         "flavour": "prototype",
+-        "share": true
++        "share": "workspace"
+       },
+       "bounds": {
+         "maximumLanes": 16,
+@@ -514,7 +514,7 @@
+         "crateKey": "k2",
+         "owner": "s1|a1",
+         "flavour": "prototype",
+-        "share": true
++        "share": "workspace"
+       },
+       "bounds": {
+         "maximumLanes": 16,
+@@ -555,7 +555,7 @@
+         "crateKey": "k2",
+         "owner": "s1|a1",
+         "flavour": "prototype",
+-        "share": true
++        "share": "workspace"
+       },
+       "bounds": {
+         "maximumLanes": 1,
+@@ -582,12 +582,326 @@
+           "bytes": null,
+           "owner": "s1|a1",
+           "flavour": "prototype"
++        }
++      ],
++      "expect": {
++        "kind": "kin",
++        "id": "p000001"
++      }
++    },
++    {
++      "id": "a component takes the idle lane of the component its owner built before, the newest one, whatever its crate set",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 5,
++          "workspace": "ws1997",
++          "crateKey": "procedural",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        },
++        {
++          "id": "p000002",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "kin",
++        "id": "p000002"
++      }
++    },
++    {
++      "id": "a component takes the lane its owner holds after a failed component, so the finished units are not lost",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1",
++          "held": true
+         }
+       ],
+       "expect": {
+         "kind": "kin",
+         "id": "p000001"
++      }
++    },
++    {
++      "id": "a component keeps its own lane when its owner has a newer one of another component",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 5,
++          "workspace": "ws1997",
++          "crateKey": "bim",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        },
++        {
++          "id": "p000002",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "warm",
++        "id": "p000001"
++      }
++    },
++    {
++      "id": "a component never takes the lane of another owner",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s2|a2",
++          "flavour": "prototype",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "new"
+       }
++    },
++    {
++      "id": "a component never takes the lane of another source origin",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o2"
++        }
++      ],
++      "expect": {
++        "kind": "new"
++      }
++    },
++    {
++      "id": "a component never takes the lane of another build flavour",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "release",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "new"
++      }
++    },
++    {
++      "id": "a component never takes a lane a live process holds",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": true,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "new"
++      }
++    },
++    {
++      "id": "a component without an owner takes no lane of another component",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "owner"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1"
++        }
++      ],
++      "expect": {
++        "kind": "new"
++      }
++    },
++    {
++      "id": "a request that shares its workspace leaves a held lane to the restart it is held for",
++      "request": {
++        "workspace": "ws1997",
++        "crateKey": "bim",
++        "owner": "s1|a1",
++        "flavour": "prototype",
++        "origin": "o1",
++        "share": "workspace"
++      },
++      "bounds": {
++        "maximumLanes": 16,
++        "maximumLiveLanes": 32,
++        "quotaBytes": 1000
++      },
++      "lanes": [
++        {
++          "id": "p000001",
++          "claimed": false,
++          "lastUsedMs": 9,
++          "workspace": "ws1997",
++          "crateKey": "flow",
++          "bytes": null,
++          "owner": "s1|a1",
++          "flavour": "prototype",
++          "origin": "o1",
++          "held": true
++        }
++      ],
++      "expect": {
++        "kind": "new"
++      }
+     }
+   ],
+   "duplicates": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🚦️admission/🐍️.py
+@@ -1,7 +1,7 @@
+ """🚦️ Independent Python oracle of the lane admission rules (standard library only, no code shared with the TypeScript reference).
+ usage: 🐍️.py <corpus.json>   prints one verdict list per section as JSON
+ 
+-Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request keeps no incremental session (share), the newest idle lane of the same workspace and flavour (not held, with a known crate set) is taken whatever crate set it was built for (kin); else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold."""
++Rules. Acquire: a free lane of the same workspace and crate set is taken warm (newest first); else, when the request names an owner and a crate set, a lane held by a live process with the same owner, workspace, crate set and flavour is waited for (busy, naming it); else, when the request shares lanes, the newest idle lane of the same origin, workspace and flavour with a known crate set is taken whatever crate set it was built for (kin): a request that keeps no incremental session (share workspace) takes any owner's lane that is not held, a component build (share owner) only its owner's, a held one included; else the pool grows. Copies: lanes of one owner, workspace, crate set and flavour (owner and crate set known, not held, not a product lane) keep one lane: a held one, else a requested one, else the newest; every other idle, unrequested lane is a copy, listed oldest first. Trim: copies first, then least recently used until the bounds hold."""
+ import json, sys
+ 
+ 
+@@ -19,7 +19,7 @@
+ 
+ def acquire(case):
+     lanes, req = case["lanes"], case["request"]
+-    free = [l for l in lanes if not l["claimed"] and not l.get("product")]
++    free = [l for l in lanes if not l["claimed"] and not l.get("product") and l.get("origin", "") == req.get("origin", "")]
+     warm = sorted([l for l in free if focus(l) == focus(req)], key=newest)
+     if warm:
+         return {"kind": "warm", "id": warm[0]["id"]}
+@@ -27,8 +27,10 @@
+         for l in lanes:
+             if l["claimed"] and not l.get("product") and l.get("owner") == req["owner"] and focus(l) == focus(req) and l.get("flavour") == req.get("flavour"):
+                 return {"kind": "busy", "id": l["id"]}
+-    if req.get("share"):
+-        kin = sorted([l for l in free if not l.get("held") and l["crateKey"] != "" and l.get("workspace", "") == req.get("workspace", "") and l.get("flavour") == req.get("flavour")], key=newest)
++    share = req.get("share")
++    if share:
++        eligible = (lambda l: req.get("owner") is not None and l.get("owner") == req["owner"]) if share == "owner" else (lambda l: not l.get("held"))
++        kin = sorted([l for l in free if eligible(l) and l["crateKey"] != "" and l.get("workspace", "") == req.get("workspace", "") and l.get("flavour") == req.get("flavour")], key=newest)
+         if kin:
+             return {"kind": "kin", "id": kin[0]["id"]}
+     return {"kind": "new"}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🤲️planned-hold/🟦️.ts
+@@ -0,0 +1,27 @@
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{mkdtempSync,rmSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{holdPlannedLaneV1,poolBoundsV1,poolOwnerKeyV1,readPoolV1}from"../../🟦️.ts";
++import{crateKeyV1,enterLaneV1,lanePathsV1,workspaceKeyV1}from"../../../🟦️.ts";
++import fixture from"./🔣️.json"with{type:"json"};
++
++/** 🤲️ Contract: the idle lane a component is about to take is held before the command asks for image headroom, because a shortfall there makes the native collector remove every idle lane nobody holds; Python judges the same lane record. */
++const python=Bun.which("python3")??Bun.which("python");
++test("the lane a component is about to take is no longer collectable while the command waits for headroom",()=>{
++ expect(python,"an independent Python is required").toBeTruthy();
++ for(const row of fixture.requests){
++  const root=mkdtempSync(join(tmpdir(),"planned-hold-"));
++  try{
++   const built=fixture.built,owner=(pair:readonly string[])=>({session:pair[0]!,agent:pair[1]!});
++   enterLaneV1(root,"p000001",owner(built.owner),built.crates,built.flavour,root,built.origin).release();
++   const choice=holdPlannedLaneV1(root,{workspace:workspaceKeyV1(root),crateKey:crateKeyV1(row.crates),owner:poolOwnerKeyV1(owner(row.owner)),flavour:built.flavour,origin:row.origin,share:"owner"},poolBoundsV1(Number.MAX_SAFE_INTEGER),Date.now());
++   expect<string>(choice.kind,row.name).toBe(row.choice);
++   expect(readPoolV1(root,Date.now()).find(lane=>lane.id==="p000001")!.held,row.name).toBe(!row.collectable);
++   const model=spawnSync(python!,["-I",join(import.meta.dir,"🐍️.py"),lanePathsV1(root,"p000001").metadata,String(Date.now())],{encoding:"utf8"});
++   expect(model.status,model.stderr).toBe(0);
++   expect(JSON.parse(model.stdout),row.name).toEqual({collectable:row.collectable});
++  }finally{rmSync(root,{recursive:true,force:true});}
++ }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🤲️planned-hold/🔣️.json
+@@ -0,0 +1,67 @@
++{
++ "built": {
++  "owner": [
++   "s1",
++   "a1"
++  ],
++  "crates": [
++   "comp-a"
++  ],
++  "flavour": "prototype",
++  "origin": "o1"
++ },
++ "requests": [
++  {
++   "name": "the next component of the owner holds the lane it is about to take",
++   "owner": [
++    "s1",
++    "a1"
++   ],
++   "crates": [
++    "comp-b"
++   ],
++   "origin": "o1",
++   "choice": "kin",
++   "collectable": false
++  },
++  {
++   "name": "the same component holds its own lane",
++   "owner": [
++    "s1",
++    "a1"
++   ],
++   "crates": [
++    "comp-a"
++   ],
++   "origin": "o1",
++   "choice": "warm",
++   "collectable": false
++  },
++  {
++   "name": "another owner holds nothing and the lane stays collectable",
++   "owner": [
++    "s2",
++    "a2"
++   ],
++   "crates": [
++    "comp-b"
++   ],
++   "origin": "o1",
++   "choice": "new",
++   "collectable": true
++  },
++  {
++   "name": "another source origin holds nothing",
++   "owner": [
++    "s1",
++    "a1"
++   ],
++   "crates": [
++    "comp-b"
++   ],
++   "origin": "o2",
++   "choice": "new",
++   "collectable": true
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧪️tests/🤲️planned-hold/🐍️.py
+@@ -0,0 +1,5 @@
++"""🐍 Independent model of what the native image collector may remove (standard library only): an idle lane is one no process claims or runs in and no hold covers. usage: python -I this.py lane.json now_ms"""
++import json, sys
++
++record = json.load(open(sys.argv[1], encoding="utf8"))
++print(json.dumps({"collectable": not record.get("holdUntilMs", 0) > int(sys.argv[2])}))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🧱️component/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {retainRemovedLaneV1,withLaneRetentionV1} from "../📤️retention/🟦️.ts";
+-import {acquirePooledLaneV1,planPoolAcquireV1,poolBoundsV1,poolOwnerKeyV1,readPoolV1} from "../🏊️pool/🟦️.ts";
++import {acquirePooledLaneV1,holdPlannedLaneV1,poolBoundsV1,poolOwnerKeyV1} from "../🏊️pool/🟦️.ts";
+ import {crateKeyV1,holdLaneV1,laneFlavourV1,measureLaneBytesV1,removeLaneV1,workspaceKeyV1} from "../🟦️.ts";
+ import {rustImageAdmissionReclaimRuleV1} from "../../🧹️gc/♻️auto-reclaim/🟦️.ts";
+ import {headroomSampleBytesV1} from "../../🧹️gc/🏦️headroom/🟦️.ts";
+@@ -19,7 +19,7 @@
+ import {resolveLanguageV1} from "../../../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ import {CATALOG_LANGUAGES_V1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ 
+-/** 🛤️ One private lane of the pool inside the issued compiler store: a target and build directory held by one process at a time, so no two Cargo processes ever share a build directory and Cargo's unit locks can never form a cycle between processes. The lane of the same crate set is preferred (its incremental state is still warm), a new lane starts empty and fills from the shared content-addressed unit cache, and the idle lanes are trimmed to the pool bounds. */
++/** 🛤️ One private lane of the pool inside the issued compiler store: a target and build directory held by one process at a time, so no two Cargo processes ever share a build directory and Cargo's unit locks can never form a cycle between processes. The lane of the same crate set is preferred (its incremental state is still warm), else the idle lane its owner built another component of the same source origin and flavour in, so the units the components share are compiled once; a new lane starts empty and fills from the shared content-addressed unit cache, and the idle lanes are trimmed to the pool bounds. */
+ export type RepositoryCargoAgentLaneV1=Readonly<{target:string;build:string;lane:Readonly<{id:string;root:string}>;cold?:boolean;recoverStorage(minimumFreeBytes:number):Promise<boolean>;growStorage(request:Readonly<{needBytes:number}>):Promise<Readonly<{grownBytes:number;detail:string}>>}>;
+ type AgentLaneOptionsV1=Readonly<{storage:NativeStorageReservationV1;sharedBuild:string;cacheRoot:string;workspace:string;capacityBytes:number;crates:readonly string[];classes?:readonly string[];fresh?:boolean;minimumFreeBytes?:number;origin?:string;environment:Readonly<Record<string,string|undefined>>;control:ResourceLeaseControl}>;
+ 
+@@ -42,12 +42,12 @@
+  const root=options.storage.backing.root;requireNativeStoragePathV1(root,options.cacheRoot);mkdirSync(options.cacheRoot,{recursive:true});
+  const session=currentAgentSessionV1({environment:options.environment}),language=resolveLanguageV1(CATALOG_LANGUAGES_V1,[],options.environment).language,quotaBytes=await compilerLaneQuotaBytesV1(options.workspace,options.environment,options.capacityBytes),classes=options.classes??["lane"],flavour=laneFlavourV1(options.sharedBuild);
+  const owner={session:agentSessionAddressV1(session),agent:session.agent.id};
+- const warm=options.fresh!==true&&planPoolAcquireV1(readPoolV1(options.cacheRoot,Date.now()),{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin}},poolBoundsV1(quotaBytes)).kind==="warm";
++ const planned=options.fresh===true?undefined:holdPlannedLaneV1(options.cacheRoot,{workspace:workspaceKeyV1(options.workspace),crateKey:crateKeyV1(options.crates),owner:poolOwnerKeyV1(owner),...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin},share:"owner"},poolBoundsV1(quotaBytes),Date.now()).kind,warm=planned==="warm"||planned==="kin";
+  const softRule=rustImageAdmissionReclaimRuleV1(options.capacityBytes,measureVolumeV1(options.cacheRoot,options.capacityBytes));
+  const headroom=await admitNativeLeaseV1({root:options.cacheRoot,capacityBytes:options.capacityBytes,classes,temperature:warm?"warm":"cold",label:classes[classes.length-1]!,language,report:line=>{process.stderr.write(line+"\n");},signal:options.control.signal,...(options.minimumFreeBytes===undefined?{}:{minimumBytes:options.minimumFreeBytes}),...(softRule===undefined?{}:{softRule})});
+  let freshId:string|undefined;
+  try{
+-  const lane=await acquirePooledLaneV1(options.cacheRoot,{workspace:options.workspace,crates:options.crates,quotaBytes,owner,...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin},...options.fresh===true?{fresh:true}:{},...options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes}},{signal:options.control.signal,volume:()=>measureVolumeV1(options.cacheRoot,options.capacityBytes),report:(kind,parameters)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}});
++  const lane=await acquirePooledLaneV1(options.cacheRoot,{workspace:options.workspace,crates:options.crates,quotaBytes,owner,...flavour===undefined?{}:{flavour},...options.origin===undefined?{}:{origin:options.origin},...options.fresh===true?{fresh:true}:{},...options.minimumFreeBytes===undefined?{}:{minimumFreeBytes:options.minimumFreeBytes},share:"owner"},{signal:options.control.signal,volume:()=>measureVolumeV1(options.cacheRoot,options.capacityBytes),report:(kind,parameters)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}});
+   if(options.fresh===true)freshId=lane.paths.id;
+   return await withLaneRetentionV1({lane,shared:options.sharedBuild,language,report:line=>{process.stderr.write(line+"\n");}},async()=>{let grown:(()=>Promise<number>)|undefined,completed=false;
+   try{
+@@ -57,8 +57,8 @@
+      const uncontended=await headroom.imageWriteUncontended(),laneGrowth=measureLaneBytesV1(options.cacheRoot,lane.paths.id)-before,usedAfter=usedBefore!==null&&uncontended?imageUsedBytesV1(options.cacheRoot):null;
+      return commandWriteBytesV1(laneGrowth,usedBefore,usedAfter,uncontended,Date.now()-startedMs);
+     };
+-   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes),growStorage:async request=>{const free=()=>{try{const row=nativeStatfsSyncV1(lane.paths.base);return Number(row.bavail)*row.bsize;}catch{return 0;}},before=free(),made=await growLaneImageV1(options.cacheRoot,lane.paths.id,before+request.needBytes,options.control.signal);return Object.freeze({grownBytes:made.grown?Math.max(0,free()-before):0,detail:made.detail});}}));completed=true;return result;
+-  }finally{if(!completed)holdLaneV1(options.cacheRoot,lane.paths.id,Date.now());const failedGrowth=!completed&&grown?await grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"?"warm":"cold");}
++   const result=await body(Object.freeze({target:lane.paths.target,build:lane.paths.build,lane:Object.freeze({id:lane.paths.id,root:lane.paths.base}),cold:lane.choice!=="warm"&&lane.choice!=="kin",recoverStorage:(minimumFreeBytes:number)=>lane.recoverStorage(minimumFreeBytes),growStorage:async request=>{const free=()=>{try{const row=nativeStatfsSyncV1(lane.paths.base);return Number(row.bavail)*row.bsize;}catch{return 0;}},before=free(),made=await growLaneImageV1(options.cacheRoot,lane.paths.id,before+request.needBytes,options.control.signal);return Object.freeze({grownBytes:made.grown?Math.max(0,free()-before):0,detail:made.detail});}}));completed=true;return result;
++  }finally{if(!completed)holdLaneV1(options.cacheRoot,lane.paths.id,Date.now());const failedGrowth=!completed&&grown?await grown():0;await headroom.release(completed?grown:failedGrowth>headroom.reservedBytes?()=>failedGrowth:undefined,lane.choice==="warm"||lane.choice==="kin"?"warm":"cold");}
+   });
+  }finally{await headroom.release();if(freshId!==undefined)removeLaneV1(options.cacheRoot,freshId,"lane",Date.now(),paths=>{retainRemovedLaneV1(paths);});}
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🛤️lane/🟦️.ts
+@@ -66,7 +66,7 @@
+  const capacityBytes=unitCacheCapacityBytesV1(space),quotaBytes=await compilerLaneQuotaBytesV1(input.host,store.environment,capacityBytes),flavour=request.flavour;
+  const owner={session:agentSessionAddressV1(session),agent:session.agent.id},options={signal:control.signal,volume:()=>measureVolumeV1(cacheRoot,capacityBytes),report:(kind:Parameters<typeof laneMessageV1>[0],parameters:Readonly<Record<string,string|number>>)=>{process.stderr.write(laneMessageV1(kind,parameters,language)+"\n");}};
+  const commitmentBytes=await compilerLaneStoreBytesV1(input.host,store.environment),commitment=commitmentBytes===null?{}:{commitmentBytes};
+- const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...laneIncrementalModeV1(request.purpose)==="off"?{share:true}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
++ const lane=await(product===undefined?acquirePooledLaneV1(cacheRoot,{...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...request.fresh===true?{fresh:true}:{},...laneIncrementalModeV1(request.purpose)==="off"?{share:"workspace"}:{},...flavour===undefined?{}:{flavour}},options):profilePhaseV1("cargo.product.claim",()=>acquireProductLaneV1(cacheRoot,{key:product,...request.workspace===undefined?{}:{workspace:request.workspace},crates:request.crates,quotaBytes,...commitment,owner,...flavour===undefined?{}:{flavour}},{...options,onHeld:input.yieldLane===true?"refuse":"wait"})));
+  return withLaneRetentionV1({lane,shared:store.buildDirectory,language,report:line=>{process.stderr.write(line+"\n");}},async(registerRecipeTarget)=>{
+   for(const path of[lane.paths.target,lane.paths.build])requireNativeStoragePathV1(store.storage.backing.root,path);
+   await admitLaneGrowthV1({root:cacheRoot,lane:lane.paths.id,capacityBytes,incremental:laneIncrementalModeV1(request.purpose),language,report:line=>{process.stderr.write(line+"\n");},raw:measureVolumeV1,measure:(root,capacity)=>boundedLaneGrowthVolumeV1(measureVolumeV1(root,capacity),nativeDirectoryHostAvailableBytesV1(root)),signal:control.signal});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📏️capacity/🟦️.ts
+@@ -91,13 +91,14 @@
+  },undefined,collector);
+  return withCompilerWriterCustodyV1(image,leaseDirectory,control,{...request,mode:"shared"},body);
+ }
+-/** 📝️ Admits an issued shared image writer for the physical growth its operation requires. */
++/** 📝️ Admits an issued shared image writer for the physical growth its operation requires: the whole allocation for a compiler, the publication metadata for an offline workspace lock, and for a stage the bytes learned for its input (`stageBytes`), never more than the allocation. */
+ export function withCompilerWorkspaceSharedWriteV1<T>(
+  storage: NativeStorageReservationV1, leaseDirectory: string, control: ResourceLeaseControl,
+- body: (control: ResourceLeaseControl) => Promise<T>, operation: "compiler" | "offline-workspace-lock" = "compiler"
++ body: (control: ResourceLeaseControl) => Promise<T>, operation: "compiler" | "offline-workspace-lock" | Readonly<{ stageBytes: number }> = "compiler"
+ ): Promise<T> {
+  const owner = workspaceOwner(storage,control), current = writers.getStore();
+- const requiredBytes = operation === "offline-workspace-lock" ? schema.definitions.Protocol.const.nativePublicationMetadataBytes : storage.allocation.bytes;
++ if (typeof operation === "object" && !(Number.isSafeInteger(operation.stageBytes) && operation.stageBytes > 0)) throw Error("Actual stage headroom required");
++ const requiredBytes = operation === "offline-workspace-lock" ? schema.definitions.Protocol.const.nativePublicationMetadataBytes : operation === "compiler" ? storage.allocation.bytes : Math.min(operation.stageBytes, storage.allocation.bytes);
+  const write = (actual: ResourceLeaseControl) => withCompilerWorkspaceBorrowV1(storage,actual,phase =>
+   withCompilerSharedHeadroomV1({root:storage.backing.root,maximumPhysicalBytes:storage.backing.maximumPhysicalBytes,recheck:storage.recheck},leaseDirectory,phase,requiredBytes,{version:1,wait:true},body,owner.recover,undefined,owner.relieve,owner.waitForHeadroom));
+  return current?.root === owner.root ? writerOperation(current,control,write) : write(control);

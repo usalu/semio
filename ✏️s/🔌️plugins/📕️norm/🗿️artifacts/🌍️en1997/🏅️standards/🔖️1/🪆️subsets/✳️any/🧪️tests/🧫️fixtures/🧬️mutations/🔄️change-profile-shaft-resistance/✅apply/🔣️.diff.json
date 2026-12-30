@@ -24,9 +24,7 @@
           "unitShaftResistance": null,
           "unitBaseResistance": null,
           "compressionPermanent": null,
-          "compressionVariable": null,
           "tensionPermanent": null,
-          "tensionVariable": null,
           "bendingStiffnessEi": null,
           "horizontalSubgradeModulus": null,
           "lateralHeadLoad": null,
@@ -42,6 +40,12 @@
           "elasticCompression": null,
           "hammerEfficiency": null,
           "concreteClass": null,
+          "variableActions": {
+            "removed": [],
+            "inserted": [],
+            "moved": [],
+            "modified": []
+          },
           "testProfiles": {
             "removed": [],
             "inserted": [],
@@ -55,7 +59,9 @@
                 }
               }
             ]
-          }
+          },
+          "shaftMobilisationSettlement": null,
+          "clearShaftMobilisationSettlement": null
         }
       }
     ]

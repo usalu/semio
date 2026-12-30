@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "mode": "retry-close",
+      "closed": 1,
+      "returns": 1,
+      "posts": 2
+    },
+    {
+      "mode": "throw-close",
+      "closed": 1,
+      "returns": 1,
+      "posts": 2
+    },
+    {
+      "mode": "retry-paid-return",
+      "closed": 1,
+      "returns": 2,
+      "posts": 2
+    },
+    {
+      "mode": "worker-lost",
+      "closed": 0,
+      "returns": 0,
+      "posts": 1
+    }
+  ]
+}

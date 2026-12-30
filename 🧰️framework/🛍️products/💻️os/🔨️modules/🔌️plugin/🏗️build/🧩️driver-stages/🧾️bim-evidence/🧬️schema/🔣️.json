@@ -1,0 +1,57 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "sourceRoot",
+    "sourceOrigin",
+    "manifest",
+    "sourceDigest",
+    "provenanceSha256",
+    "componentSha256",
+    "componentReceiptSha256",
+    "provenanceBytes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.bim.native-compiler-evidence/v1"
+    },
+    "sourceRoot": {
+      "$ref": "#/definitions/path"
+    },
+    "sourceOrigin": {
+      "$ref": "#/definitions/path"
+    },
+    "manifest": {
+      "$ref": "#/definitions/path"
+    },
+    "sourceDigest": {
+      "$ref": "#/definitions/digest"
+    },
+    "provenanceSha256": {
+      "$ref": "#/definitions/digest"
+    },
+    "componentSha256": {
+      "$ref": "#/definitions/digest"
+    },
+    "componentReceiptSha256": {
+      "$ref": "#/definitions/digest"
+    },
+    "provenanceBytes": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 134217728
+    }
+  },
+  "definitions": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 255
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

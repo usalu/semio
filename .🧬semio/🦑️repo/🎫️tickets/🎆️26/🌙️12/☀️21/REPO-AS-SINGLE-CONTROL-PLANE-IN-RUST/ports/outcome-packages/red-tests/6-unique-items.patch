@@ -1,0 +1,116 @@
+--- a/🧰️framework/🔨️modules/🧬️schema/✅️validator/🔎️validate/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/✅️validator/🔎️validate/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use crate::SchemaError;
+ use semio_framework_pack_json::{Number, Object, Value};
+-use super::{PatternMatcher, Scope, Traversal, resolve_reference, schema_object, schema_usize, string_format_matches, values_equal};
++use super::{PatternMatcher, Scope, Traversal, resolve_reference, schema_object, schema_usize, string_format_matches, value_hash, values_equal};
+ 
+ //#region ✅️Validate
+ 
+@@ -259,11 +259,19 @@ fn validate_array(scope: Scope<'_>, schema: &Object, value: &Value, path: &str,
+         }
+     }
+     if schema.get("uniqueItems").and_then(Value::as_bool) == Some(true) {
+-        for index in 0..items.len() {
+-            for previous in &items[..index] {
+-                traversal.visit()?;
+-                if values_equal(previous, &items[index]) {
+-                    return Err(SchemaError::Validation(format!("{path}: array items must be unique")));
++        let mut hashed = Vec::with_capacity(items.len());
++        for item in items {
++            traversal.visit()?;
++            hashed.push((value_hash(item), item));
++        }
++        hashed.sort_unstable_by_key(|(hash, _)| *hash);
++        for alike in hashed.chunk_by(|left, right| left.0 == right.0) {
++            for (index, (_, item)) in alike.iter().enumerate() {
++                for (_, previous) in &alike[..index] {
++                    traversal.visit()?;
++                    if values_equal(previous, item) {
++                        return Err(SchemaError::Validation(format!("{path}: array items must be unique")));
++                    }
+                 }
+             }
+         }
+--- a/🧰️framework/🔨️modules/🧬️schema/✅️validator/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/✅️validator/🦀️.rs
+@@ -7,6 +7,7 @@ mod bounded_json;
+ pub use bounded_json::{parse_bounded_buffer, JsonBufferBounds};
+ use semio_framework_value::DslValue;
+ use std::fmt;
++use std::hash::{DefaultHasher, Hash, Hasher};
+ use std::sync::atomic::{AtomicBool, Ordering};
+ use std::sync::Arc;
+ 
+@@ -448,6 +449,42 @@ fn values_equal(left: &Value, right: &Value) -> bool {
+     }
+ }
+ 
++/// #️⃣ Hashes a value so that values `values_equal` accepts as equal share one hash, whatever the member order or number form.
++fn value_hash(value: &Value) -> u64 {
++    let mut state = DefaultHasher::new();
++    match value {
++        Value::Null => 0u8.hash(&mut state),
++        Value::Bool(value) => (1u8, value).hash(&mut state),
++        Value::Number(value) => (2u8, number_key(*value)).hash(&mut state),
++        Value::String(value) => (3u8, value.as_str()).hash(&mut state),
++        Value::Array(items) => {
++            (4u8, items.len()).hash(&mut state);
++            for item in items {
++                value_hash(item).hash(&mut state);
++            }
++        }
++        Value::Object(members) => {
++            let combined = members.iter().fold(0u64, |sum, (key, value)| {
++                let mut member = DefaultHasher::new();
++                (key, value_hash(value)).hash(&mut member);
++                sum.wrapping_add(member.finish())
++            });
++            (5u8, members.len(), combined).hash(&mut state);
++        }
++    }
++    state.finish()
++}
++
++/// 🔢 Gives equal numbers one key: the exact integer where the value is one within the integer range, otherwise the bits of the float.
++fn number_key(number: Number) -> (bool, i128) {
++    match number {
++        Number::UInt(value) => (true, value.into()),
++        Number::Int(value) => (true, value.into()),
++        Number::Float(value) if value.fract() == 0.0 && value >= i64::MIN as f64 && value < u64::MAX as f64 => (true, value as i128),
++        Number::Float(value) => (false, value.to_bits().into()),
++    }
++}
++
+ fn numbers_equal(left: Number, right: Number) -> bool {
+     match (left, right) {
+         (Number::UInt(left), Number::UInt(right)) => left == right,
+--- a/🧰️framework/🔨️modules/🧬️schema/✅️validator/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧬️schema/✅️validator/🧪️tests/🔬️unit/🦀️.rs
+@@ -15,6 +15,24 @@ fn draft_seven_dependencies_match_the_shared_fixture() {
+     }
+ }
+ 
++#[test]
++fn unique_items_follow_the_shared_cases_within_work_that_grows_with_the_items() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧩️uniqueness/🔣️.json")).unwrap();
++    let validator = OwnedJsonSchemaValidator::compile(&fixture["schema"].to_string()).unwrap();
++    for case in fixture["cases"].as_array().unwrap() {
++        let generated = case["generated"].as_u64().unwrap();
++        let mut items: Vec<serde_json::Value> = (0..generated).map(|index| serde_json::json!(format!("item-{index}"))).collect();
++        items.extend(case["items"].as_array().unwrap().iter().cloned());
++        let count = items.len();
++        let result = validator.validate_json(&serde_json::Value::Array(items).to_string());
++        if case["unique"].as_bool().unwrap() {
++            assert!(result.unwrap().visited_nodes <= 2 * count + 1, "{}", case["id"]);
++        } else {
++            assert_eq!(result, Err(SchemaError::Validation("$: array items must be unique".to_string())), "{}", case["id"]);
++        }
++    }
++}
++
+ #[test]
+ fn shared_unicode_properties_match_the_neutral_validation_fixture() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🔤️properties/🔣️.json")).unwrap();

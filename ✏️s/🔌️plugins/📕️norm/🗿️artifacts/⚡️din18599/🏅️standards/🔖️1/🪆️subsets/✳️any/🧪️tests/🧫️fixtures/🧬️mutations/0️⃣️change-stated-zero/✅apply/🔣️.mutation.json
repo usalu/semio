@@ -1,0 +1,5 @@
+{
+  "mutation": "changeStatedZero",
+  "path": "dhw.storageLossKwhA",
+  "newReason": "Instantaneous heater, plan H-3: no tank"
+}

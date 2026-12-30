@@ -1,0 +1,45 @@
+{
+  "title": "Staffage authored locomotion defaults",
+  "emoji": "🚗",
+  "status": "closed",
+  "description": "Derive natural path speed and clip selection from authored root displacement when available, preserving explicit in-place advancement.",
+  "summary": "Derived mean travel speed from authored non-looping root displacement, preserved explicit velocity/advance and manual choices, and added motion-aware clip selection. Authored fixtures and movement tests passed; typecheck passed.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2883"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:24:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Derive natural path speed and clip selection from authored root displacement when available, preserving explicit in-place advancement."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:32:19",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Derived mean travel speed from authored non-looping root displacement, preserved explicit velocity/advance and manual choices, and added motion-aware clip selection. Authored fixtures and movement tests passed; typecheck passed.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚗locomotion-defaults/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚗locomotion-defaults/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-AUTHORED-LOCOMOTION-DEFAULTS/verification.md"
+        }
+      ]
+    }
+  ]
+}

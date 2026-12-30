@@ -1,0 +1,308 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "stamp",
+        "photo"
+      ],
+      "properties": {
+        "kind": {
+          "const": "capture-photo-proposal-v1"
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "clientInstanceId",
+            "verifiedSurfaceId",
+            "appChannelVersion",
+            "activationGeneration",
+            "instanceId",
+            "surfaceRevision",
+            "actionSequence"
+          ],
+          "properties": {
+            "scope": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "spaceId",
+                "documentId"
+              ],
+              "properties": {
+                "spaceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              }
+            },
+            "clientInstanceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "verifiedSurfaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "appChannelVersion": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "activationGeneration": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "instanceId": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "surfaceRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "actionSequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "stamp": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "documentRevision",
+            "interactionRevision",
+            "interactionGeneration"
+          ],
+          "properties": {
+            "documentRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "interactionRevision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "interactionGeneration": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        },
+        "photo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objectId",
+            "imageId",
+            "sha256",
+            "byteLength",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "objectId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "imageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 209715200
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "operationId",
+        "baseGeneration",
+        "baseRevision",
+        "storeGeneration",
+        "documentRevision",
+        "photo"
+      ],
+      "properties": {
+        "kind": {
+          "const": "capture-photo-published-v1"
+        },
+        "owner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scope",
+            "clientInstanceId",
+            "verifiedSurfaceId",
+            "appChannelVersion",
+            "activationGeneration",
+            "instanceId",
+            "surfaceRevision",
+            "actionSequence"
+          ],
+          "properties": {
+            "scope": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "spaceId",
+                "documentId"
+              ],
+              "properties": {
+                "spaceId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "documentId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                }
+              }
+            },
+            "clientInstanceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "verifiedSurfaceId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "appChannelVersion": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "activationGeneration": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]{0,19})$"
+            },
+            "instanceId": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "surfaceRevision": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "actionSequence": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          }
+        },
+        "storeGeneration": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "documentRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "photo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "objectId",
+            "imageId",
+            "sha256",
+            "byteLength",
+            "width",
+            "height"
+          ],
+          "properties": {
+            "objectId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "imageId": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "byteLength": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 209715200
+            },
+            "width": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "height": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          }
+        },
+        "operationId": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "baseGeneration": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$"
+        },
+        "baseRevision": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  ]
+}

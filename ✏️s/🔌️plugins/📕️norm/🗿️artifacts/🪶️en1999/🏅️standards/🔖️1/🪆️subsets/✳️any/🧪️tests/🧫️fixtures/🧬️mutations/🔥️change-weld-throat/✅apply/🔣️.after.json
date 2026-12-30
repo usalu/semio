@@ -220,6 +220,7 @@
         "throat": 0.006,
         "length": 0.16,
         "betaW": 0.63,
+        "direction": "transverse",
         "hazExtent": 0.025
       },
       "loadEccentricity": 0.0,

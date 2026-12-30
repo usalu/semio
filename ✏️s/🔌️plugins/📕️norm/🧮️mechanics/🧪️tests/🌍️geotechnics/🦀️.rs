@@ -126,6 +126,36 @@ fn ponded_water_above_the_toe_loads_the_slice_and_the_base_like_the_independent_
     close(slope::janbu(&ponded, 30.0_f64.to_radians().tan(), 5_000.0, 120).expect("janbu"), oracle()["slope.janbu.ponded"], 5e-3, "Janbu ponded");
 }
 
+fn ponded_cases() -> Vec<(String, BTreeMap<String, f64>)> {
+    let field = |pair: &str| pair.split_once(':').map(|(key, value)| (key.trim().trim_matches('"').to_string(), value.trim().trim_matches('"').to_string())).expect("field");
+    include_str!("🧾️cases.json").lines().filter(|line| line.starts_with("{\"id\"")).map(|line| {
+        let fields: Vec<(String, String)> = line.trim_end_matches(',').trim_matches(['{', '}']).split(',').map(field).collect();
+        (fields[0].1.clone(), fields[1..].iter().map(|(key, value)| (key.clone(), value.parse().expect("number"))).collect())
+    }).collect()
+}
+
+/// 💧 Level water in and in front of a slope against the shared vectors `🧾️cases.json`: the thrust on the face is `½ γ_w d²`, the driving moment is that of the buoyant weights alone, and a slope submerged above its crest is as stable as the dry slope of the buoyant soil.
+#[test]
+fn ponded_water_presses_the_slope_back_as_in_the_shared_vectors() {
+    let cases = ponded_cases();
+    assert_eq!(cases.len(), 6);
+    for (id, v) in &cases {
+        let circle = Circle { h: v["h"], beta_deg: v["beta_deg"], xc: v["xc"], yc: v["yc"], r: v["r"], gamma: v["gamma"], gamma_sat: v["gamma_sat"], gwl_level: v["gwl_level"], ru: 0.0, q: 0.0 };
+        let (tan_phi, c) = (v["phi_deg"].to_radians().tan(), v["c"]);
+        let sl = slope::slices(&circle, 400).expect("slices");
+        let thrust: f64 = sl.iter().map(|k| k.thrust).sum();
+        assert!((thrust - v["expect_thrust"]).abs() <= 5e-3 * v["expect_thrust"].max(1.0), "{id}: thrust {thrust}");
+        close(sl.iter().map(|k| k.driving(circle.yc, circle.r)).sum(), v["expect_driving"], 1e-3, id);
+        close(slope::bishop(&circle, tan_phi, c, 400).expect("bishop"), v["expect_bishop"], 1e-3, id);
+        if id == "submerged-above-crest" {
+            let buoyant = Circle { gamma: circle.gamma_sat - 9_810.0, gwl_level: f64::NEG_INFINITY, ..circle };
+            close(slope::bishop(&circle, tan_phi, c, 400).expect("submerged"), slope::bishop(&buoyant, tan_phi, c, 400).expect("buoyant"), 1e-3, id);
+        }
+    }
+    assert_eq!(slope::ponded_thrust(2.0, [6.0, 0.0]), (19_620.0, 2.0 - 4.0 / 3.0));
+    assert_eq!(slope::ponded_thrust(2.0, [6.0, 3.0]), (0.0, 0.0));
+}
+
 #[test]
 fn the_pseudo_static_slice_forces_reduce_the_factors_to_the_worse_vertical_sign() {
     let (tan_phi, c) = (28.0_f64.to_radians().tan() / 1.25, 6_000.0 / 1.25);
@@ -139,4 +169,11 @@ fn the_pseudo_static_slice_forces_reduce_the_factors_to_the_worse_vertical_sign(
     let horizontal_only = Pseudostatic { horizontal: 0.08, vertical: 0.0 };
     assert!(slope::bishop_with(&circle(), tan_phi, c, 120, &horizontal_only).expect("horizontal") > slope::bishop_with(&circle(), tan_phi, c, 120, &seismic).expect("both"));
     assert_eq!(seismic.forces(1000.0, -1.0), (80.0, -40.0));
+}
+
+#[test]
+fn a_negative_or_undefined_wall_height_has_no_thrust() {
+    for height in [-2.0, f64::NAN] {
+        assert!(thrust_for(Side::Active, &Interface::vertical(30.0, 0.0), GAMMA, height, Water::NONE, 0.1, 1.0).is_none(), "{height}");
+    }
 }

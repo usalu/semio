@@ -1,0 +1,36 @@
+{
+  "type": "array",
+  "minItems": 5,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "kind",
+      "revision",
+      "accepted"
+    ],
+    "properties": {
+      "kind": {
+        "enum": [
+          "previous",
+          "proven"
+        ]
+      },
+      "revision": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "accepted": {
+        "type": "boolean"
+      },
+      "bytes": {
+        "type": "array",
+        "items": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 255
+        }
+      }
+    }
+  }
+}

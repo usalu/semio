@@ -1,0 +1,81 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
+@@ -89,7 +89,10 @@
+     };
+     let tree = if gallery && windows.is_open(&data_key, false) {
+         if let Some(first) = data.first() {
+-            windows.with_sibling_row_reserve(&data_row(first)?, marker_tree)?
++            let probe = data_row(first)?;
++            let tree = windows.with_sibling_row_reserve(&probe, marker_tree);
++            semio_plugin::retire_unplaced(probe);
++            tree?
+         } else {
+             marker_tree()?
+         }
+@@ -122,6 +125,24 @@
+     Ok(children)
+ }
+ 
++/// ♻️ Refuses a built node: it is retired before the error leaves, so no arena value is dropped unretired.
++fn refuse(node: BuiltNode, error: PluginAssemblyError) -> UiAssemblyResult<BuiltNode> {
++    semio_plugin::retire_unplaced(node);
++    Err(error)
++}
++
++/// ♻️ Appends a built node; its error retires the nodes built before it.
++fn push_or_retire(children: &mut Vec<BuiltNode>, node: UiAssemblyResult<BuiltNode>) -> UiAssemblyResult<()> {
++    match node {
++        Ok(node) => children.push(node),
++        Err(error) => {
++            children.drain(..).for_each(semio_plugin::retire_unplaced);
++            return Err(error);
++        }
++    }
++    Ok(())
++}
++
+ fn diagram_node_count(node: &BuiltNode) -> usize {
+     1 + node.children.iter().map(diagram_node_count).sum::<usize>()
+ }
+@@ -140,7 +161,7 @@
+             let base = surface_id(body_key, diagram);
+             let table = table_twin(diagram, locale);
+             let mut children = diagram_nodes(body_key, diagram, spec, locale, false)?;
+-            children.push(table_tree(&base, diagram, &table, None, spec.controller_id, locale, true)?);
++            push_or_retire(&mut children, table_tree(&base, diagram, &table, None, spec.controller_id, locale, true))?;
+             let card = ui::column()
+                 .try_id(format!("{base}.card")).map_err(|_| ui_error("ui.node.id"))?
+                 .try_children(children).map_err(|_| ui_error("ui.node.children"))?
+@@ -149,15 +170,26 @@
+                 .try_id(format!("{base}.item")).map_err(|_| ui_error("ui.node.id"))?
+                 .try_child(card).map_err(|_| ui_error("ui.node.child"))?
+                 .try_build().map_err(|_| ui_error("ui.node.build"))?;
+-            let table = windows.with_row_chrome(&row, || table_tree(&base, diagram, &table, Some(windows), spec.controller_id, locale, true))?;
+-            let slot = row.children.get_mut(0).and_then(|card| card.children.iter_mut().next_back()).ok_or_else(|| ui_error("ui.node.child"))?;
+-            *slot = table;
+-            remaining = remaining.checked_sub(diagram_node_count(&row)).ok_or_else(|| ui_error("ui.fixed-capacity"))?;
+-            Ok(row)
++            let table = match windows.with_row_chrome(&row, || table_tree(&base, diagram, &table, Some(windows), spec.controller_id, locale, true)) {
++                Ok(table) => table,
++                Err(error) => return refuse(row, error),
++            };
++            let Some(slot) = row.children.get_mut(0).and_then(|card| card.children.iter_mut().next_back()) else {
++                semio_plugin::retire_unplaced(table);
++                return refuse(row, ui_error("ui.node.child"));
++            };
++            semio_plugin::retire_unplaced(std::mem::replace(slot, table));
++            match remaining.checked_sub(diagram_node_count(&row)) {
++                Some(left) => {
++                    remaining = left;
++                    Ok(row)
++                }
++                None => refuse(row, ui_error("ui.fixed-capacity")),
++            }
+         });
+     }
+     let diagram = &diagrams[0];
+     let mut children = diagram_nodes(body_key, diagram, spec, locale, true)?;
+-    children.push(table_tree(&surface_id(body_key, diagram), diagram, &table_twin(diagram, locale), Some(windows), spec.controller_id, locale, false)?);
++    push_or_retire(&mut children, table_tree(&surface_id(body_key, diagram), diagram, &table_twin(diagram, locale), Some(windows), spec.controller_id, locale, false))?;
+     ui::column().try_children(children).map_err(|_| ui_error("ui.node.children"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+ }

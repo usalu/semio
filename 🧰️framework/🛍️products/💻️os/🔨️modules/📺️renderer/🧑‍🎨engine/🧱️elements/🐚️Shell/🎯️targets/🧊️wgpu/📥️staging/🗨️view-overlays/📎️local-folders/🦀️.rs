@@ -3,6 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
+use super::staged_view_overlays__time_travel::{CHROME_BAND_BUTTON_STEPS, paint_chrome_band_button_surface};
 
 //#region 🔖️Reconnect
 /// 🆔️ The band's own nodes — React's ids (`#s-folder-reconnect-message`, `#s-folder-reconnect`, `#s-folder-forget`).
@@ -44,10 +45,10 @@ impl<'ctx> OverlaysViewCtx<'ctx> {
                 }
             }
             scalar => {
-                let Some((control_id, action, label, rect)) = plan.buttons.get((scalar - buttons_from) / 3).cloned() else { return true };
-                match (scalar - buttons_from) % 3 {
-                    0 => overlay.push_rounded([rect.x, rect.y, rect.w, rect.h], theme.button, theme.border_radius),
-                    1 => match chrome_text_complete_step(overlay, atlas, &label, rect.x + theme.padding_standard, baseline(rect), (rect.w - theme.padding_standard).max(1.0), theme.font_size_small, theme.text, &mut cursor.glyph) {
+                let Some((control_id, action, label, rect)) = plan.buttons.get((scalar - buttons_from) / CHROME_BAND_BUTTON_STEPS).cloned() else { return true };
+                match (scalar - buttons_from) % CHROME_BAND_BUTTON_STEPS {
+                    phase @ 0..=1 => paint_chrome_band_button_surface(phase, overlay, rect, theme.button, theme),
+                    2 => match chrome_text_complete_step(overlay, atlas, &label, rect.x + theme.padding_standard, baseline(rect), (rect.w - theme.padding_standard).max(1.0), theme.font_size_small, theme.text, &mut cursor.glyph) {
                         Ok(false) => return false,
                         Ok(true) => {}
                         Err(()) => {

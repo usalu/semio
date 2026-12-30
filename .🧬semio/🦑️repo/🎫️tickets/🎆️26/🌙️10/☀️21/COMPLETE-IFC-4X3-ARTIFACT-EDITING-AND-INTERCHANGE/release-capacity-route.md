@@ -1,0 +1,7 @@
+# Release sweep capacity route
+
+On 2026-12-30, the existing normal `repo tools exec bun` request for the exact 14-slice sweep was waiting for its 1024 MB admission (receipt `20261230T085253236Z-27375-ois15r`). The local capacity summary reported -559 MB admission headroom, 12 running grants and three waiting requests. Leave that request queued for normal admission; this snapshot does not predict when it will start.
+
+`repo tools exec` exposes no memory sizing option. `repo capacity run` accepts a memory reservation, but the previously attempted wrapper through `repo tools exec --light` first incurred a 512 MB carrier and then queued the requested 768 MB (blocker `g1-m18-1322`); it did not provide one correctly sized reservation. `--light` is documented for short queries, not the sweep.
+
+`repo fleet run` accepts an operation memory budget but only for declared operations on ready workers; the exposed fleet operations do not include arbitrary `tools exec` or this exact sweep. The fleet hosts snapshot reported only `g1-m12` physically free, with no execution service and an unsealed, receive-only finding. `repo fleet why-not-ready m12` reported its readiness unverified because its readiness loop record was 11644 minutes old. Thus no currently demonstrated fleet route can run the exact sweep. Wait for the existing admission or for an eligible declared route; do not bypass admission or introduce nested grants.

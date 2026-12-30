@@ -101,7 +101,8 @@
           "steelArea": null,
           "steelDesignStrength": null,
           "relativeDisplacement": null,
-          "displacementLimit": null
+          "displacementLimit": null,
+          "displacementLimitSource": null
         }
       }
     ]

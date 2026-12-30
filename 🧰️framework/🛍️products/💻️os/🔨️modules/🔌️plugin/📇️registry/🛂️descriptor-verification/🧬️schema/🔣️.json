@@ -293,7 +293,7 @@
           ],
           "properties": {
             "appChannelVersion": {
-              "const": 28
+              "const": 29
             }
           }
         },

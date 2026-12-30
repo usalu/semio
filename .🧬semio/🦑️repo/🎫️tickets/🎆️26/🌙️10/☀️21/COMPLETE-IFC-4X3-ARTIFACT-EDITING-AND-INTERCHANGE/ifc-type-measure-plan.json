@@ -1,0 +1,7 @@
+{
+  "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+  "preimageSha256": "569623e5312e714febc0888776cafbbc6f4e4773fa127c626e07158d5c214592",
+  "postimageSha256": "d85cc8360bc32eb306a6eb5f64ffd38dd67a8aa6dcee8f16a98b7ef4eb655750",
+  "transformer": "ifc-type-measure-overlay.ts",
+  "export": "typeMeasureSource"
+}

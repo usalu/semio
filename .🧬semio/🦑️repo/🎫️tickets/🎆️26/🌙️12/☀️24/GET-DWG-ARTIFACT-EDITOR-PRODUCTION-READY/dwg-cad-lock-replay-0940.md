@@ -1,0 +1,5 @@
+# CAD lock replay at 09:40 UTC
+
+Read-only Bun/Iarna run 20261228T094027245Z-27878-chfm6k observed live hub lock SHA-256 bf8f0d4ab77410b93ae165bc0a23d82f3b833428c2597f06c1c2f746fcdb8b26: 43 selected CAD member manifests, 40 missing member records, the CAD root and two component records present, and all four obsolete monolithic editor/viewer records present. This is the same selected lock regression shape as the earlier guarded restorations, not merely unrelated package movement.
+
+The earlier exact donor checkout 5e001d52ae6f has since been pruned (attempted comparison 20261228T093950050Z-26361-1rl6uw failed ENOENT). All four currently retained local checkout cuts inspected have old monolithic rather than split lock entries. Earlier 20261228T082051360Z-29005-m92n5g output preserves 41 parsed frozen record models but not original lock block bytes; it is prior comparison evidence, not an available byte-authentic donor. No guarded hydration was run and the live lock was not changed. The active release's managed lock settler remains the owner of the subsequent admission decision; no Cargo refresh was started here.

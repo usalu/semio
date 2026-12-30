@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "sharedWaitMilliseconds": 120000,
+  "scenario": {
+    "cacheRoot": "/cache/u",
+    "reportingLane": "g",
+    "remappingRoot": "/cache/u/l/pe97661",
+    "buildDirectory": "/cache/u/l/pe97661",
+    "issued": {
+      "cacheRoot": "/cache/u",
+      "lane": "pe97661",
+      "pid": 412,
+      "startMs": 1000,
+      "acquisition": "claim-1"
+    },
+    "observed": {
+      "cacheRoot": "/cache/u",
+      "lane": "pe97661",
+      "pid": 412,
+      "startMs": 1000,
+      "acquisition": "claim-1",
+      "live": true
+    }
+  },
+  "classifications": [
+    {"name":"owned-pooled-reporting-alias","changes":{},"expected":"private"},
+    {"name":"owned-pooled-direct-wrapper","changes":{"reportingLane":"pe97661"},"expected":"private"},
+    {"name":"independent-wrapper-same-path","changes":{"issued":null},"expected":"shared"},
+    {"name":"matching-reporting-alias-without-claim","changes":{"reportingLane":"pe97661","issued":null,"observed":null},"expected":"shared"},
+    {"name":"fresh-native-build-not-the-claimed-path","changes":{"buildDirectory":"/cache/native/f1/b","remappingRoot":"/cache/native/f1"},"expected":"shared"},
+    {"name":"shared-build-directory","changes":{"buildDirectory":"/cache/workspace/build","remappingRoot":"/cache/workspace/build"},"expected":"shared"},
+    {"name":"sibling-folder-is-not-the-claimed-lane","changes":{"buildDirectory":"/cache/u/l/pe976610"},"expected":"shared"},
+    {"name":"lane-child-is-not-the-claimed-lane","changes":{"buildDirectory":"/cache/u/l/pe97661/deps"},"expected":"shared"},
+    {"name":"other-cache-has-the-same-lane-id","changes":{"cacheRoot":"/other/u","buildDirectory":"/other/u/l/pe97661","remappingRoot":"/other/u/l/pe97661"},"expected":"shared"},
+    {"name":"owner-released-claim","changes":{"observed":null},"expected":"lost"},
+    {"name":"owner-process-is-dead","changes":{"observed":{"cacheRoot":"/cache/u","lane":"pe97661","pid":412,"startMs":1000,"acquisition":"claim-1","live":false}},"expected":"lost"},
+    {"name":"new-holder-has-reused-pid","changes":{"observed":{"cacheRoot":"/cache/u","lane":"pe97661","pid":412,"startMs":2000,"acquisition":"claim-2","live":true}},"expected":"lost"},
+    {"name":"same-process-has-reacquired-lane","changes":{"observed":{"cacheRoot":"/cache/u","lane":"pe97661","pid":412,"startMs":1000,"acquisition":"claim-2","live":true}},"expected":"lost"},
+    {"name":"invalid-lane-id","changes":{"issued":{"cacheRoot":"/cache/u","lane":"../pe97661","pid":412,"startMs":1000,"acquisition":"claim-1"}},"expected":"shared"}
+  ],
+  "timelines": [
+    {"name":"private-admission-after-shared-bound","classification":"owned-pooled-reporting-alias","events":[[119999,"refused"],[120000,"refused"],[120001,"admitted"]],"expected":{"outcome":"compiled","starts":1}},
+    {"name":"shared-admission-before-bound","classification":"independent-wrapper-same-path","events":[[119999,"admitted"]],"expected":{"outcome":"compiled","starts":1}},
+    {"name":"shared-expires-at-bound","classification":"independent-wrapper-same-path","events":[[119999,"refused"],[120000,"refused"],[120001,"admitted"]],"expected":{"outcome":"tempfail","starts":0}},
+    {"name":"private-user-cancellation","classification":"owned-pooled-reporting-alias","events":[[120000,"refused"],[120001,"cancelled"],[120002,"admitted"]],"expected":{"outcome":"cancelled","starts":0}},
+    {"name":"private-custody-lost-during-wait","classification":"owned-pooled-reporting-alias","events":[[119999,"refused"],[120000,"claim-lost"],[120001,"admitted"]],"expected":{"outcome":"custody-lost","starts":0}},
+    {"name":"old-acquisition-never-starts","classification":"same-process-has-reacquired-lane","events":[[1,"admitted"]],"expected":{"outcome":"custody-lost","starts":0}}
+  ],
+  "mixedOutcomes": [
+    {"name":"temporary-admission-and-authenticated-descendant-warden","failureKinds":["temporary-admission","authenticated-warden-descendant"],"unpublished":true,"drained":true,"cancelled":false,"expected":"retry"},
+    {"name":"add-actual-compiler-error","failureKinds":["temporary-admission","authenticated-warden-descendant","compiler-error"],"unpublished":true,"drained":true,"cancelled":false,"expected":"stop"},
+    {"name":"same-exit-without-matching-warden-record","failureKinds":["temporary-admission","unattributed-signal"],"unpublished":true,"drained":true,"cancelled":false,"expected":"stop"},
+    {"name":"cancelling-owner","failureKinds":["temporary-admission","authenticated-warden-descendant"],"unpublished":true,"drained":true,"cancelled":true,"expected":"stop"},
+    {"name":"still-running-child","failureKinds":["temporary-admission","authenticated-warden-descendant"],"unpublished":true,"drained":false,"cancelled":false,"expected":"stop"},
+    {"name":"publication-already-committed","failureKinds":["temporary-admission","authenticated-warden-descendant"],"unpublished":false,"drained":true,"cancelled":false,"expected":"stop"}
+  ]
+}

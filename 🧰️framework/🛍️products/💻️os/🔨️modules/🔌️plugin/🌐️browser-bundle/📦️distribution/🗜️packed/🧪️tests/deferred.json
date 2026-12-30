@@ -1,0 +1,5 @@
+{
+  "event": {"kind":"deferred-load","operationId":"layout","file":"editor.wasm","attempt":1,"revision":3,"stage":"paused","code":"network","loadedBytes":2,"totalBytes":8,"unpackedBytes":0,"sizeBytes":32},
+  "invalid": [{"operationId":""},{"attempt":-1},{"revision":0.5},{"code":"unknown"},{"loadedBytes":null},{"stage":"other"},{"stage":"ready"},{"unknown":true},{"file":""},{"code":"cancelled"}],
+  "command": {"kind":"deferred-load-command","operationId":"layout","attempt":1,"action":"retry"}
+}

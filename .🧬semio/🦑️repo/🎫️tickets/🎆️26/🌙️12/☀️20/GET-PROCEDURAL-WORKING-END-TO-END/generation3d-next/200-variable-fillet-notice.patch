@@ -1,0 +1,133 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs	2026-12-23 21:33:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🧲️features/🦀️.rs	2026-12-23 21:33:34
+@@ -36,7 +36,7 @@
+     let edges = read_geometry_list(input, "edges")?;
+     let radius_start = read_channel_number(input, "radiusStart")?;
+     let radius_end = read_channel_number(input, "radiusEnd")?;
+-    Ok(operated("solid", BrepOperation::FilletVariable { shape, edges, radius_start, radius_end }))
++    Ok(operated_noticed("solid", BrepOperation::FilletVariable { shape, edges, radius_start, radius_end }))
+ }
+ 
+ fn offset_face(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 21:33:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 21:33:34
+@@ -462,8 +462,25 @@
+ }
+ // #endregion 🔖️Topology
+ 
+-// 🎯️ Every selected edge is blended or the request is refused — the operator never picks an edge itself.
+-geo_operation!(FilletVariableSelected, "solid", |k, i| k.fillet_variable_sync(&read_geometry(i, "geometry")?, &read_geometry_list(i, "edges")?, read_channel_number(i, "radiusStart")?, read_channel_number(i, "radiusEnd")?));
++/// 🎯️ Every selected edge is blended or the request is refused — the operator never picks an edge itself.
++pub struct FilletVariableSelected(pub SessionCapture);
++
++impl Operator for FilletVariableSelected {
++    retire_geometry_capture!(0);
++    geo_operation!(@plan FilletVariableSelected);
++
++    fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
++        self.0.with_kernel(|kernel| {
++            let shape = read_geometry(input, "geometry")?;
++            let edges = read_geometry_list(input, "edges")?;
++            let radius_start = read_channel_number(input, "radiusStart")?;
++            let radius_end = read_channel_number(input, "radiusEnd")?;
++            let blended = kernel.run_operation_noticed_sync(BrepOperation::FilletVariable { shape, edges, radius_start, radius_end }).map_err(|error| map_kernel_error(&error))?;
++            let handle = blended.value.first().ok_or_else(|| EvalError::InvalidInput("the blend produced no result / das Verrunden ergab kein Ergebnis".into()))?;
++            Ok(with_notices(channel_output("solid", geometry_dict(kernel, handle)?), &blended.notices))
++        })
++    }
++}
+ 
+ /// 🧊️ The brep deconstruct node: the topology of one geometry as typed outputs.
+ pub struct RetainedBrepDeconstruct(pub SessionCapture);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 21:33:34
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs	2026-12-23 21:33:34
+@@ -301,3 +301,27 @@
+     }
+     caller.retire(stock());
+ }
++
++#[test]
++fn a_variable_fillet_says_on_both_paths_that_shared_corners_took_the_smaller_radius() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️variable-fillet-notice.json")).unwrap();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97180), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    for row in fixture["cases"].as_array().unwrap() {
++        let name = row["name"].as_str().unwrap();
++        let solid = law_solid(&registry, row, &mut caller, &mut born, &mut free);
++        let (port, edges) = law_selection(&session, row, solid.as_ref()).unwrap();
++        let input = || law_input(row, solid.as_ref()).insert(port, edges.clone());
++        let direct = registry.dispatch_cold("brep.solid.filletVariable", input()).unwrap();
++        let retained = run_live_query(&registry, "brep.solid.filletVariable", input(), &mut caller, &mut born, &mut free);
++        let expected = row["volume"].as_f64().unwrap();
++        for output in [&*direct, &*retained] {
++            assert_eq!(serde_json::to_value(law_notices(output)).unwrap(), row["notices"], "{name}");
++            let volume = law_measure(&registry, output, "solid");
++            assert!((volume - expected).abs() < 1e-3 * expected, "{name}: {volume} vs {expected}");
++        }
++    }
++    caller.retire(stock());
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️variable-fillet-notice.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️variable-fillet-notice.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️variable-fillet-notice.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️variable-fillet-notice.test.ts	2026-12-23 21:33:34
+@@ -0,0 +1,25 @@
++/** 📣️ Manifold oracle for the variable fillet notice: https://github.com/elalish/manifold */
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️variable-fillet-notice.json";
++
++const wasm = await loadManifold();
++wasm.setup();
++const { Manifold } = wasm;
++
++test("Manifold reproduces the cube rounded with the smaller radius", () => {
++  for (const row of fixture.cases) {
++    const radius = Math.min(row.inputs.radiusStart, row.inputs.radiusEnd);
++    const balls = [0, 1, 2, 3, 4, 5, 6, 7].map((corner) => {
++      const ball = Manifold.sphere(radius, 512);
++      const moved = ball.translate(row.box.map((length, axis) => (corner & (1 << axis) ? length - radius : radius)) as [number, number, number]);
++      ball.delete();
++      return moved;
++    });
++    const solid = Manifold.hull(balls);
++    expect(Math.abs(solid.volume() - row.volume) / row.volume, row.name).toBeLessThan(1e-4);
++    solid.delete();
++    for (const ball of balls) ball.delete();
++    expect(Object.keys(row.notices)).toEqual(row.inputs.radiusStart === row.inputs.radiusEnd ? [] : ["blend.variable-shared-corner"]);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️variable-fillet-notice.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️variable-fillet-notice.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️variable-fillet-notice.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️variable-fillet-notice.json	2026-12-23 21:33:34
+@@ -0,0 +1,26 @@
++{
++  "cases": [
++    {
++      "name": "every edge of a cube, radius 0.2 to 0.4",
++      "box": [2, 2, 2],
++      "select": { "port": "edges", "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
++      "inputs": { "radiusStart": 0.2, "radiusEnd": 0.4 },
++      "volume": 7.804696111127533,
++      "notices": {
++        "blend.variable-shared-corner": [
++          "Edges meeting at a corner were blended with the smaller radius 0.2 instead of 0.2 to 0.4 (edges: 12, corners: 8)",
++          "Kanten mit gemeinsamer Ecke wurden mit dem kleineren Radius 0.2 statt 0.2 bis 0.4 verrundet (Kanten: 12, Ecken: 8)",
++          { "corners": "8", "edges": "12", "used": "0.2" }
++        ]
++      }
++    },
++    {
++      "name": "every edge of a cube, one radius",
++      "box": [2, 2, 2],
++      "select": { "port": "edges", "indices": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] },
++      "inputs": { "radiusStart": 0.2, "radiusEnd": 0.2 },
++      "volume": 7.804696111127533,
++      "notices": {}
++    }
++  ]
++}

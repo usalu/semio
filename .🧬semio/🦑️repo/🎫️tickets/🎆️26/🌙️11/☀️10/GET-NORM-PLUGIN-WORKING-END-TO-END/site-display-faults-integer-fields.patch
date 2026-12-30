@@ -1,0 +1,509 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/⌨️command-args-and-dispatch/🦀️.rs
+@@ -73,6 +73,7 @@
+ /// ✏️ Shared `setField` handler body used by every family's command leaf.
+ pub fn dispatch_set_field<D, M, F>(document: &D, path: &str, value_json: &str, resolve: F) -> Result<Emit<M, NoConfigMutation>, Fault>
+ where
++    D: semio_framework_value::ToValue,
+     F: FnOnce(&D, &NormEdit) -> Result<Vec<M>, String>,
+ {
+     let value = stated_reason(path, value_json).map_or_else(|| dsl_value_from_json(value_json), Ok).map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.set-field-value"), error))?;
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
+@@ -7,10 +7,34 @@
+ pub(crate) mod tests;
+ 
+ //#region 🔖️Commands
+-fn unresolved(error: String) -> Fault {
+-    Fault::new(FaultOrigin::App, FaultCode::new("norm.editor.edit-unresolved"), error)
++pub(crate) fn unresolved(error: String) -> Fault {
++    let code = if error.contains(WHOLE_NUMBERS) { "norm.editor.whole-number" } else { "norm.editor.edit-unresolved" };
++    Fault::new(FaultOrigin::App, FaultCode::new(code), error)
+ }
+ 
++const WHOLE_NUMBERS: &str = "takes whole numbers only";
++
++/// 📏️ The largest number every whole value up to which a typed number still states exactly.
++const EXACT_WHOLE_LIMIT: f64 = 9_007_199_254_740_991.0;
++
++/// 🔢️ The sentence, in English and German, for a whole number outside what the field `path` can hold.
++fn outside_range(path: &str, entered: f64, from: i64, to: u64) -> String {
++    let german = semio_s_plugin_norm_compliance::german_number(entered);
++    format!("“{path}” {WHOLE_NUMBERS} from {from} to {to}; {entered} was entered. / „{path}“ nimmt nur ganze Zahlen von {from} bis {to} an; eingegeben wurde {german}.")
++}
++
++/// 🚧️ Names the field and its range when the family refuses a whole number as too large or too small for the field's type.
++fn name_the_range(path: &str, value: &semio_framework_value::DslValue, error: String) -> String {
++    let semio_framework_value::DslValue::Number(number) = value else { return error };
++    let range = [("u8", 0, u64::from(u8::MAX)), ("u16", 0, u64::from(u16::MAX)), ("u32", 0, u64::from(u32::MAX)), ("i8", i64::from(i8::MIN), i8::MAX as u64), ("i16", i64::from(i16::MIN), i16::MAX as u64), ("i32", i64::from(i32::MIN), i32::MAX as u64)]
++        .into_iter()
++        .find(|(kind, ..)| error.contains(&format!("expected an exact {kind} integer")));
++    match range {
++        Some((_, from, to)) => outside_range(path, number.as_f64(), from, to),
++        None => error,
++    }
++}
++
+ /// ✏️ Generic `setField` — `{path, value}` over the document value tree, resolved by the family to concrete kinds.
+ ///
+ /// 📐️ **SI convention:** snapshot scalar quantity fields MUST store SI (m, N, Pa, …). `applyRemedy` writes
+@@ -18,9 +42,15 @@
+ /// in snapshot fields — display units are UI-only via [`format_quantity`] / [`FieldSpec::unit`].
+ pub fn handle_set_field<D, M, F>(document: &D, path: &str, value: semio_framework_value::DslValue, resolve: F) -> Result<Emit<M, NoConfigMutation>, Fault>
+ where
++    D: semio_framework_value::ToValue,
+     F: FnOnce(&D, &NormEdit) -> Result<Vec<M>, String>,
+ {
+-    commit_snapshot_fields(resolve(document, &NormEdit::SetField { path: path.to_string(), value }).map_err(unresolved)?)
++    let value = match get_value_at_path(&semio_framework_value::ToValue::to_value(document), path) {
++        Ok(stored) => coerce_like(path, stored, &value).map_err(unresolved)?,
++        Err(_) => value,
++    };
++    let resolved = resolve(document, &NormEdit::SetField { path: path.to_string(), value: value.clone() });
++    commit_snapshot_fields(resolved.map_err(|error| unresolved(name_the_range(path, &value, error)))?)
+ }
+ 
+ /// ➕ Generic `insertItem` — `{path, index, value?}`.
+@@ -219,6 +249,39 @@
+ }
+ //#endregion 🔖️Commands
+ 
++//#region 🔢️WholeNumberLaw
++/// 🔢️ The law every norm's set-field command keeps: at each whole-number leaf of `document`, typed as a number field sends it
++/// (`6.0`), `set` never refuses the value for its number kind. Returns the refused paths with their reason.
++pub fn whole_number_refusals<D: semio_framework_value::ToValue>(document: &D, set: impl Fn(&D, String, String) -> Result<(), String>) -> Vec<String> {
++    use semio_framework_value::{DslValue, Number};
++    fn leaves(value: &DslValue, path: String, found: &mut Vec<(String, i64)>) {
++        match value {
++            DslValue::Number(Number::UInt(number)) => found.push((path, *number as i64)),
++            DslValue::Number(Number::Int(number)) => found.push((path, *number)),
++            DslValue::Object(entries) => entries.iter().for_each(|(key, item)| leaves(item, if path.is_empty() { key.clone() } else { format!("{path}.{key}") }, found)),
++            DslValue::Array(items) => {
++                if let Some(first) = items.first() {
++                    let row = match first.get("id") {
++                        Some(DslValue::String(id)) => format!("{path}[id={id}]"),
++                        _ => format!("{path}[0]"),
++                    };
++                    leaves(first, row, found);
++                }
++            }
++            _ => {}
++        }
++    }
++    let mut found = Vec::new();
++    leaves(&semio_framework_value::ToValue::to_value(document), String::new(), &mut found);
++    found
++        .into_iter()
++        .filter_map(|(path, number)| set(document, path.clone(), format!("{number}.0")).err().map(|reason| (path, reason)))
++        .filter(|(_, reason)| ["expected an exact", "expected exact", "expected a number", WHOLE_NUMBERS].iter().any(|kind| reason.contains(kind)))
++        .map(|(path, reason)| format!("{path}: {reason}"))
++        .collect()
++}
++//#endregion 🔢️WholeNumberLaw
++
+ //#region 🫧️LiveEdits
+ /// 🧱️ Validates a write bundle: non-empty, within [`semio_s_plugin_norm_compliance::MAX_REMEDY_WRITES`], no path twice, every number finite.
+ pub fn validate_writes(writes: &[FieldWrite]) -> Result<(), String> {
+@@ -239,7 +302,7 @@
+     Ok(())
+ }
+ 
+-/// 🔢️ Carries a numeric write over to the leaf's own number kind and a `true` or `false` choice token over to a flag leaf; a count takes whole numbers only, also as typed text such as `3,0`, and refuses a fraction with its field and step; other kinds pass through.
++/// 🔢️ Carries a numeric write over to the leaf's own number kind, and `true`, `false`, `1` or `0` over to a flag leaf; a count takes exact whole numbers only, also as typed text such as `3,0`, and refuses a fraction, a sign or a size it cannot hold with its field; a whole number for an unstated leaf is written as a whole number, which a fractional field reads too; other kinds pass through. Nothing is ever rounded.
+ pub fn coerce_like(path: &str, current: &semio_framework_value::DslValue, value: &semio_framework_value::DslValue) -> Result<semio_framework_value::DslValue, String> {
+     use semio_framework_value::{DslValue, Number};
+     let count = matches!(current, DslValue::Number(Number::UInt(_) | Number::Int(_)));
+@@ -251,9 +314,15 @@
+     Ok(match (current, number, value) {
+         (_, Some(number), _) if count && number.fract() != 0.0 => {
+             let german = semio_s_plugin_norm_compliance::german_number(number);
+-            return Err(format!("“{path}” takes whole numbers only, in steps of 1; {number} was entered. / „{path}“ nimmt nur ganze Zahlen in Schritten von 1 an; eingegeben wurde {german}."));
++            return Err(format!("“{path}” {WHOLE_NUMBERS}, in steps of 1; {number} was entered. / „{path}“ nimmt nur ganze Zahlen in Schritten von 1 an; eingegeben wurde {german}."));
+         }
+-        (DslValue::Number(Number::UInt(_)), Some(number), _) if number >= 0.0 => DslValue::uint(number as u64),
++        (_, Some(number), _) if count && number.abs() > EXACT_WHOLE_LIMIT => return Err(outside_range(path, number, -(EXACT_WHOLE_LIMIT as i64), EXACT_WHOLE_LIMIT as u64)),
++        (DslValue::Number(Number::UInt(_)), Some(number), _) if number < 0.0 => return Err(outside_range(path, number, 0, EXACT_WHOLE_LIMIT as u64)),
++        (DslValue::Number(Number::UInt(_)), Some(number), _) => DslValue::uint(number as u64),
++        (DslValue::Null, Some(number), DslValue::Number(_)) if number.fract() == 0.0 && number.abs() <= EXACT_WHOLE_LIMIT => {
++            if number < 0.0 { DslValue::int(number as i64) } else { DslValue::uint(number as u64) }
++        }
++        (DslValue::Bool(_), Some(number), DslValue::Number(_)) if number == 0.0 || number == 1.0 => DslValue::Bool(number == 1.0),
+         (DslValue::Number(Number::Int(_)), Some(number), _) => DslValue::int(number as i64),
+         (DslValue::Number(Number::Float(_)), Some(number), _) => DslValue::float(number),
+         (DslValue::Bool(_), _, DslValue::String(token)) if token == "true" || token == "false" => DslValue::Bool(token == "true"),
+@@ -319,7 +388,7 @@
+                 Ok(stored) => coerce_like(path, stored, value)?,
+                 Err(_) => value.clone(),
+             };
+-            resolve(current, &NormEdit::SetField { path: path.clone(), value })
++            resolve(current, &NormEdit::SetField { path: path.clone(), value: value.clone() }).map_err(|error| name_the_range(path, &value, error))
+         }
+         _ => resolve(current, edit),
+     })
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🧪️tests/🦀️.rs
+@@ -25,6 +25,38 @@
+ }
+ 
+ #[test]
++fn a_number_typed_into_a_count_field_reaches_the_family_as_a_count() {
++    let source = model::document();
++    let reaching = |typed: f64| {
++        let mut seen = None;
++        let _ = handle_set_field(&source, "configuration.count", DslValue::float(typed), |_, edit| {
++            if let NormEdit::SetField { value, .. } = edit { seen = Some(value.clone()) }
++            Err::<Vec<model::Operation>, String>("observed".into())
++        });
++        seen
++    };
++    assert_eq!(reaching(6.0), Some(DslValue::uint(6)));
++    assert_eq!(reaching(0.0), Some(DslValue::uint(0)));
++    assert_eq!(reaching(0.5), None);
++}
++
++#[test]
++fn a_count_refuses_what_it_cannot_hold_with_a_sentence_and_keeps_every_other_kind() {
++    use semio_framework_value::DslValue;
++    for typed in [4.5, -1.0, 1e300] {
++        let refused = coerce_like("studs", &DslValue::uint(1), &DslValue::float(typed)).unwrap_err();
++        assert!(refused.contains("“studs” takes whole numbers only") && refused.contains(" / „studs“ nimmt nur ganze Zahlen"), "{refused}");
++        assert_eq!(unresolved(refused).code.0, "norm.editor.whole-number");
++    }
++    let too_large = name_the_range("lanes", &DslValue::uint(300), "newLanes.expected an exact u8 integer, found UInt(300)".into());
++    assert!(too_large.contains("from 0 to 255; 300 was entered"), "{too_large}");
++    assert_eq!(coerce_like("n", &DslValue::Null, &DslValue::float(6.0)), Ok(DslValue::uint(6)));
++    assert_eq!(coerce_like("n", &DslValue::Null, &DslValue::float(0.5)), Ok(DslValue::float(0.5)));
++    assert_eq!(coerce_like("flag", &DslValue::Bool(false), &DslValue::float(1.0)), Ok(DslValue::Bool(true)));
++    assert_eq!(coerce_like("kind", &DslValue::String("a".into()), &DslValue::String("b".into())), Ok(DslValue::String("b".into())));
++}
++
++#[test]
+ fn typed_bundle_refuses_errors_and_fatals_but_preserves_warning_operations() {
+     let source = model::document();
+     let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.b", 4.0)];
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/📍️placement-drag/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/📍️placement-drag/🦀️.rs
+@@ -113,7 +113,7 @@
+     M: protocol::Mutation<D> + protocol::ColdMutation<D> + semio_framework_value::retirement::RetireOwned,
+     F: FnMut(&D, &NormEdit) -> Result<Vec<M>, String>,
+ {
+-    let mutations = resolve_placed_fields(document, writes, standing, resolve).map_err(|error| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.edit-unresolved"), error))?;
++    let mutations = resolve_placed_fields(document, writes, standing, resolve).map_err(crate::edit_commands::unresolved)?;
+     crate::commit_snapshot_fields(mutations)
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1990_mutations_edit_rules::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1990Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -223,3 +223,18 @@
+     }
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Din18599Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1997_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1997Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -25,3 +25,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, path, &value, |document, edit| semio_s_artifact_norm_din16798_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Din16798Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -20,3 +20,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1991_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1991Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1992_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1992Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_vdi3805_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Vdi3805Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/📇️iso16757/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -46,3 +46,18 @@
+     }
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Iso16757Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1993_mutations::resolve(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1993Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1994_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1994Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_din4108_mutations::resolve(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&Din4108Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1996_mutations_edit_rules::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1996Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1995_mutations_edit_rules::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1995Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1999_mutations::resolve(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1999Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️set-field/🦀️.rs
+@@ -19,3 +19,18 @@
+     semio_s_plugin_norm_app_surface::dispatch_set_field(doc.snapshot, &payload.path, &payload.value_json, |document, edit| semio_s_artifact_norm_en1998_mutations::resolve_edit(document, edit))
+ }
+ //#endregion 🔖️Handler
++
++#[cfg(test)]
++mod whole_number_law {
++    use super::*;
++
++    #[test]
++    fn every_whole_number_field_takes_a_typed_whole_number() {
++        let history = semio_plugin::HistoryView::empty();
++        let config = NoConfig {};
++        let refused = semio_s_plugin_norm_app_surface::whole_number_refusals(&En1998Snapshot::default(), |document, path, value_json| {
++            handle(&SetField { path, value_json }, &ArtifactView::new(document, &history), &ConfigView { snapshot: &config, window: None }).map(|_| ()).map_err(|fault| fault.message)
++        });
++        assert!(refused.is_empty(), "{refused:#?}");
++    }
++}

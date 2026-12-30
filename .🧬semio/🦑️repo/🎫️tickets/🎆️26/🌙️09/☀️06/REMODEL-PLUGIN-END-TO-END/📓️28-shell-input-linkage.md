@@ -1,0 +1,7 @@
+# Shared shell input linkage
+
+The authored entry imported a missing `🐚️shell-input/🟦️.ts` from ShellScope, Select, Popover, keyboard areas and pane exclusivity. HEAD did not contain the extracted module. The retained `world-picture-browser.js` fixture bundle preserved the previous inline ShellScope activity-root implementation; the restored registration, reference counts, focus/pointer activity and global keyboard ownership follow that witness. The new layer query was reconstructed from current caller contracts: it selects addressed-shell layers and page-wide layers, excluding other shells. Exact pre-deletion extracted source was not recovered.
+
+A neutral two-shell fixture exercises registration, reference-counted retirement, focus and pointer ownership, portal descendants, global keys and addressed/global layer filtering. It passed 2/2 under jsdom. Existing Select, Popover and ShellScope component suites passed 41/41; the Examples and command-bar suites passed 22/22. The leaf passed scoped strict TypeScript.
+
+The current Select source also lacked the opted-in visual check while NavbarExampleSelect still requested it. The shared opt-in indicator was restored, with decorative `aria-hidden` check and unchanged `aria-selected` authority. The unchanged visible browser assertion failed before the repair. Rebuilt actual-component fixture passes 4/4 in managed Chromium and WebKit with authored shared stylesheet, at 320px with keyboard and touch. It is not a native Remodel browser or complete site proof. No authored site build was run.

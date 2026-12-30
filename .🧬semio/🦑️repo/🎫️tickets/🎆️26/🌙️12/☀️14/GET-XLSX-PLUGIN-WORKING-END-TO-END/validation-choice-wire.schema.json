@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Issued worksheet validation choices completion",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "target",
+    "generation",
+    "revision",
+    "state",
+    "choices"
+  ],
+  "properties": {
+    "target": {
+      "type": "string",
+      "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+    },
+    "generation": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "state": {
+      "enum": [
+        "none",
+        "hidden",
+        "unavailable",
+        "choices"
+      ]
+    },
+    "choices": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]{1,32}$"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "choices"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "choices": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "choices": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ]
+}

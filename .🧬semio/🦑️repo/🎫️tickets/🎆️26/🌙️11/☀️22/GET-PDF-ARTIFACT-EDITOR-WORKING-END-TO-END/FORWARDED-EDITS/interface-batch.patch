@@ -1,0 +1,627 @@
+diff --git a/🧰️framework/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+index 70a70c4..2df3b54 100644
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🥅️ Render-independent framework facade: explicit re-exports of the carved producer crates under the module paths the framework always exposed (`kernel`, `manifest`, `action_bus`, `interaction`, `onboarding`, `history_edit`, `io_schema`, `sqlite_snapshot`, `mesh_io`).
+ 
+ pub mod kernel {
+-    pub use semio_framework_kernel::{document_original, document_original_upload, extension_routing, HostRequestCompletionId};
++    pub use semio_framework_kernel::{document_original, document_original_upload, extension_routing, forwarded_edit, HostRequestCompletionId};
+     pub use semio_framework_actor::OriginalActorSuccession;
+     pub use semio_framework_kernel::{
+         NATURAL_SOURCE_COMMAND_KIND, ActorInstanceOpenPurpose, FolderArchiveLoadEvent, NaturalSourcePrepare, NaturalSourceControlEvent, NaturalSourceWireDeclaration, NaturalSourceWireLoan, NaturalSourceWireControl, NaturalSourceWirePhase, NaturalSourceWireResult, NaturalSourceWireAck,
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+index 12bceb3..688f765 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -25,6 +25,8 @@ export const HISTORY_NOTICE_LABELS = [
+   { code: "history.checkout-waits-for-writer", en: "Checkout waits for the running analysis to finish — try again in a moment.", de: "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen." },
+   { code: "history.checkout-unchanged", en: "The document already shows this checkpoint — there is nothing to check out.", de: "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken." },
+   { code: "history.nothing-to-commit", en: "There is nothing to commit — make an edit first.", de: "Es gibt nichts festzuschreiben — zuerst etwas ändern." },
++  { code: "document.replaced", en: "The document was replaced, so this step was made for the previous one and was not applied.", de: "Das Dokument wurde ersetzt. Dieser Schritt galt dem vorherigen und wurde nicht angewendet." },
++  { code: "document.forwarding-full", en: "Too many steps are still waiting, so this one was not started. Close and reopen the window.", de: "Zu viele Schritte warten noch, daher wurde dieser nicht gestartet. Das Fenster schliessen und neu öffnen." },
+ ] as const;
+ 
+ /** 🔔️ The `{en, de}` notice of a history-lane refusal `code`; `undefined` for any other code. */
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+index f14f9bc..739493e 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -397,7 +397,7 @@ pub struct HistoryPatch {
+ }
+ 
+ /// 📢️ Framework-owned EN/DE notices of the store and runtime refusals a dispatch answers outside a history-edit session [Design notes](README.md#source-notes-406).
+-pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
++pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 16] = [
+     ("toolTransaction.open", "A tool is still recording — finish or cancel it first.", "Ein Werkzeug zeichnet noch auf — zuerst abschließen oder abbrechen."),
+     ("toolTransaction.unknown", "The tool's recording has already ended.", "Die Aufzeichnung des Werkzeugs ist bereits beendet."),
+     ("history.full", "This document's history is full ({n} edits).", "Der Verlauf dieses Dokuments ist voll ({n} Bearbeitungen)."),
+@@ -412,6 +412,8 @@ pub const HISTORY_NOTICE_LABELS: [(&str, &str, &str); 14] = [
+     ("history.checkout-waits-for-writer", "Checkout waits for the running analysis to finish — try again in a moment.", "Der Checkout wartet, bis die laufende Analyse beendet ist — gleich erneut versuchen."),
+     ("history.checkout-unchanged", "The document already shows this checkpoint — there is nothing to check out.", "Das Dokument zeigt diesen Checkpoint bereits — es gibt nichts auszuchecken."),
+     ("history.nothing-to-commit", "There is nothing to commit — make an edit first.", "Es gibt nichts festzuschreiben — zuerst etwas ändern."),
++    ("document.replaced", "The document was replaced, so this step was made for the previous one and was not applied.", "Das Dokument wurde ersetzt. Dieser Schritt galt dem vorherigen und wurde nicht angewendet."),
++    ("document.forwarding-full", "Too many steps are still waiting, so this one was not started. Close and reopen the window.", "Zu viele Schritte warten noch, daher wurde dieser nicht gestartet. Das Fenster schliessen und neu öffnen."),
+ ];
+ 
+ /// 🔔️ The `(en, de)` notice of a history-lane refusal `code` ([`HISTORY_NOTICE_LABELS`]); `None` for any other code.
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+index f9dfded..15e668f 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🦀️.rs
+@@ -38,6 +38,9 @@ pub use semio_framework_diagnostic::FaultScope;
+ #[path = "🔀️extension-routing/🦀️.rs"]
+ pub mod extension_routing;
+ 
++#[path = "🪪️forwarded-edit/🦀️.rs"]
++pub mod forwarded_edit;
++
+ pub use semio_framework_diagnostic::Severity;
+ 
+ //#region 🔖️Invocation
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🎚️config/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🎚️config/🟦️.ts
+index bb12400..8852d02 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🎚️config/🟦️.ts
+@@ -18,7 +18,7 @@ export default defineConfig({
+     root: testRoot,
+     name: "@semio-tech/framework-kernel",
+     environment: "jsdom",
+-    include: ["🧪️tests/🧩️extensions/🟦️.ts", "🧪️tests/👁️visible-window-refresh/🟦️.ts", "🧪️tests/🔬️scope-contributions/🟦️.ts", "🧪️tests/🏷️history-entry-label/🟦️.ts", "🧪️tests/🧪️history-patch/🟦️.ts", "🧪️tests/🧪️history-notices/🟦️.ts", "🧪️tests/🧪️framework-notices/🟦️.ts", "🧪️tests/🧪️history-reprojection/🟦️.ts", "🧪️tests/📦️package-assets/🟦️.ts", "🧩️package-components/🧪️tests/🟦️.ts", "🧪️tests/🧪️createturnoutcomebroadcast/🟦️.ts", "📤️return/📦️content/📥️input/🧪️tests/🔌️ui-input-host/🟦️.ts"],
++    include: ["🧪️tests/🧩️extensions/🟦️.ts", "🧪️tests/👁️visible-window-refresh/🟦️.ts", "🧪️tests/🔬️scope-contributions/🟦️.ts", "🧪️tests/🏷️history-entry-label/🟦️.ts", "🧪️tests/🧪️history-patch/🟦️.ts", "🧪️tests/🧪️history-notices/🟦️.ts", "🧪️tests/🪪️forwarded-edit/🟦️.ts", "🧪️tests/🧪️framework-notices/🟦️.ts", "🧪️tests/🧪️history-reprojection/🟦️.ts", "🧪️tests/📦️package-assets/🟦️.ts", "🧩️package-components/🧪️tests/🟦️.ts", "🧪️tests/🧪️createturnoutcomebroadcast/🟦️.ts", "📤️return/📦️content/📥️input/🧪️tests/🔌️ui-input-host/🟦️.ts"],
+     coverage: { include: ["*/🟦️.ts"] },
+     includeSource: ["📤️return/📦️content/🟦️.ts"],
+     passWithNoTests: false,
+diff --git a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
+index fcd130c..5d78060 100644
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️history-notices/🔣️.json
+@@ -70,6 +70,16 @@
+       "code": "history.nothing-to-commit",
+       "en": "There is nothing to commit — make an edit first.",
+       "de": "Es gibt nichts festzuschreiben — zuerst etwas ändern."
++    },
++    {
++      "code": "document.replaced",
++      "en": "The document was replaced, so this step was made for the previous one and was not applied.",
++      "de": "Das Dokument wurde ersetzt. Dieser Schritt galt dem vorherigen und wurde nicht angewendet."
++    },
++    {
++      "code": "document.forwarding-full",
++      "en": "Too many steps are still waiting, so this one was not started. Close and reopen the window.",
++      "de": "Zu viele Schritte warten noch, daher wurde dieser nicht gestartet. Das Fenster schliessen und neu öffnen."
+     }
+   ]
+ }
+diff --git b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🪪️forwarded-edit/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🪪️forwarded-edit/🔣️.json
+new file mode 100644
+index 0000000..ae9b310
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🪪️forwarded-edit/🔣️.json
+@@ -0,0 +1,251 @@
++{
++  "note": "📮️ `outcome` is that of the last step. Letters name forwarded requests; `arrive` without one is a person's own action. `last` defaults to true.",
++  "cases": [
++    {
++      "name": "direct action without a forwarded request",
++      "steps": [
++        {
++          "do": "arrive",
++          "request": null
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "same document",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "delayed, ordinary edit in between",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "edit"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "remote edit in between",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "remoteEdit"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "file dialog open across an import",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a",
++          "chunks": true
++        },
++        {
++          "do": "replace"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    },
++    {
++      "name": "retried after document.loading",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "loadingRefusal"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "delivered twice",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    },
++    {
++      "name": "crash and restore, same instance id",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "restore"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    },
++    {
++      "name": "restored, a new forward does not revive the old one",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "restore"
++        },
++        {
++          "do": "forward",
++          "request": "b"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    },
++    {
++      "name": "bound reached: the new forwarding is refused",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "fill"
++        },
++        {
++          "do": "forward",
++          "request": "b"
++        }
++      ],
++      "outcome": "full"
++    },
++    {
++      "name": "bound reached: an earlier forwarding stays admitted",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a"
++        },
++        {
++          "do": "fill"
++        },
++        {
++          "do": "forward",
++          "request": "b"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "chunked file result",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a",
++          "chunks": true
++        },
++        {
++          "do": "arrive",
++          "request": "a",
++          "last": false
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "admitted"
++    },
++    {
++      "name": "after the last chunk",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a",
++          "chunks": true
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    },
++    {
++      "name": "a newer request supersedes a cancelled dialog",
++      "steps": [
++        {
++          "do": "forward",
++          "request": "a",
++          "chunks": true
++        },
++        {
++          "do": "forward",
++          "request": "b",
++          "chunks": true
++        },
++        {
++          "do": "arrive",
++          "request": "a"
++        }
++      ],
++      "outcome": "refused"
++    }
++  ]
++}
+diff --git b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🟦️.ts
+new file mode 100644
+index 0000000..e983aa0
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🟦️.ts
+@@ -0,0 +1,51 @@
++/** 📮️ TypeScript twin of `🧪️tests/🪪️forwarded-edit/🦀️.rs`, driven by the SAME fixture: Ajv validates it against its schema of
++ * record, and an independent model of the record table ends every case as recorded. */
++import { describe, expect, it } from "vitest";
++import Ajv from "ajv";
++import fixture from "../🧫️fixtures/🪪️forwarded-edit/🔣️.json";
++import schema from "../../🧬️schema/🔣️forwarded-edit/🔣️.json";
++
++const BOUND = 256;
++const validate = new Ajv({ strict: true, allErrors: true, allowUnionTypes: true }).compile(schema);
++type Step = { readonly do: string; readonly request?: string | null; readonly chunks?: boolean; readonly last?: boolean };
++
++function run(steps: readonly Step[]): string {
++  const records = new Map<number, { document: number; chunks: boolean }>();
++  const requests = new Map<string, number>();
++  let document = 1;
++  let next = 0;
++  let outcome = "";
++  const record = (chunks: boolean): boolean => {
++    next += 1;
++    if (chunks) for (const [request, held] of records) if (held.chunks) records.delete(request);
++    if (records.size >= BOUND) for (const [request, held] of records) if (held.document !== document) records.delete(request);
++    if (records.size >= BOUND) return false;
++    records.set(next, { document, chunks });
++    return true;
++  };
++  for (const step of steps) {
++    if (step.do === "replace") document += 1;
++    if (step.do === "restore") records.clear();
++    if (step.do === "fill") for (let count = 1; count < BOUND; count += 1) record(false);
++    if (step.do === "forward") {
++      outcome = record(step.chunks === true) ? "recorded" : "full";
++      requests.set(step.request!, next);
++    }
++    if (step.do !== "arrive") continue;
++    const request = step.request === null ? null : requests.get(step.request!)!;
++    const held = request === null ? undefined : records.get(request);
++    if (held && (!held.chunks || step.last !== false)) records.delete(request!);
++    outcome = request === null || held?.document === document ? "admitted" : "refused";
++  }
++  return outcome;
++}
++
++describe("forwarded records", () => {
++  it("the fixture satisfies its schema of record", () => {
++    expect(validate(fixture), JSON.stringify(validate.errors)).toBe(true);
++  });
++
++  it("each case ends as recorded", () => {
++    for (const row of fixture.cases) expect(run(row.steps), row.name).toBe(row.outcome);
++  });
++});
+diff --git b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🦀️.rs
+new file mode 100644
+index 0000000..44cf497
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🪪️forwarded-edit/🦀️.rs
+@@ -0,0 +1,42 @@
++//! 🧾️ The forwarded-record law, driven by the fixture `🧫️fixtures/🪪️forwarded-edit/🔣️.json` that the TypeScript twin reads too.
++
++use super::*;
++use std::collections::HashMap;
++
++const FIXTURE: &str = include_str!("../🧫️fixtures/🪪️forwarded-edit/🔣️.json");
++
++#[test]
++fn each_case_ends_as_recorded() {
++    let fixture: serde_json::Value = serde_json::from_str(FIXTURE).expect("the forwarded record fixture is JSON");
++    for case in fixture["cases"].as_array().expect("cases") {
++        let name = case["name"].as_str().expect("name");
++        let (mut records, mut document, mut next) = (ForwardedRecords::default(), 1, 0);
++        let mut requests = HashMap::new();
++        let mut outcome = "";
++        for step in case["steps"].as_array().expect("steps") {
++            match step["do"].as_str().expect("do") {
++                "replace" => document += 1,
++                "restore" => records = ForwardedRecords::default(),
++                "edit" | "remoteEdit" | "loadingRefusal" => {}
++                "fill" => {
++                    for _ in 1..FORWARDED_RECORD_BOUND {
++                        next += 1;
++                        assert!(records.record(next, document, "tick", ForwardedDelivery::Once, false), "{name}");
++                    }
++                }
++                "forward" => {
++                    next += 1;
++                    let delivery = if step["chunks"].as_bool() == Some(true) { ForwardedDelivery::Chunks } else { ForwardedDelivery::Once };
++                    requests.insert(step["request"].as_str().expect("request"), next);
++                    outcome = if records.record(next, document, "edit", delivery, false) { "recorded" } else { "full" };
++                }
++                "arrive" => {
++                    let admission = step["request"].as_str().map(|request| records.admit(requests[request], document, "edit", step["last"].as_bool() != Some(false)));
++                    outcome = match admission { None | Some(ForwardedAdmission::Admitted) => "admitted", Some(ForwardedAdmission::Refused { .. }) => "refused" };
++                }
++                other => panic!("{name}: unknown step {other}"),
++            }
++        }
++        assert_eq!(outcome, case["outcome"].as_str().expect("outcome"), "{name}");
++    }
++}
+diff --git b/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️forwarded-edit/🔣️.json b/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️forwarded-edit/🔣️.json
+new file mode 100644
+index 0000000..efe7fa1
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️forwarded-edit/🔣️.json
+@@ -0,0 +1,82 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/framework/kernel/forwarded-edit/schema.json",
++  "title": "Forwarded Record Law",
++  "description": "When a forwarded action is admitted against the record of its forwarding.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "note",
++    "cases"
++  ],
++  "properties": {
++    "note": {
++      "type": "string"
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 1,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "steps",
++          "outcome"
++        ],
++        "properties": {
++          "name": {
++            "type": "string",
++            "minLength": 1
++          },
++          "outcome": {
++            "type": "string",
++            "enum": [
++              "admitted",
++              "refused",
++              "full"
++            ]
++          },
++          "steps": {
++            "type": "array",
++            "minItems": 1,
++            "items": {
++              "type": "object",
++              "additionalProperties": false,
++              "required": [
++                "do"
++              ],
++              "properties": {
++                "do": {
++                  "type": "string",
++                  "enum": [
++                    "forward",
++                    "arrive",
++                    "edit",
++                    "remoteEdit",
++                    "loadingRefusal",
++                    "replace",
++                    "restore",
++                    "fill"
++                  ]
++                },
++                "request": {
++                  "type": [
++                    "string",
++                    "null"
++                  ]
++                },
++                "chunks": {
++                  "type": "boolean"
++                },
++                "last": {
++                  "type": "boolean"
++                }
++              }
++            }
++          }
++        }
++      }
++    }
++  }
++}
+diff --git b/🧰️framework/🔨️modules/🎠️kernel/🪪️forwarded-edit/🦀️.rs b/🧰️framework/🔨️modules/🎠️kernel/🪪️forwarded-edit/🦀️.rs
+new file mode 100644
+index 0000000..3d2c2d9
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🪪️forwarded-edit/🦀️.rs
+@@ -0,0 +1,75 @@
++//! 🪪️ The guest's record of the actions it forwarded: each is held under a request identity the host echoes, with the
++//! document it was made on. A record that is missing or names a replaced document refuses the action.
++
++pub const DOCUMENT_REPLACED_CODE: &str = "document.replaced";
++pub const FORWARDING_FULL_CODE: &str = "document.forwarding-full";
++pub const FORWARDED_RECORD_BOUND: usize = 256;
++
++/// 🔚️ How long one request can still deliver: one call, the chunks of its files, or frames until a terminal action.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum ForwardedDelivery {
++    Once,
++    Chunks,
++    Frames { terminal: [String; 2] },
++}
++
++/// ⚖️ The answer to an arriving forwarded action. `silent` refusals are dropped without a message.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ForwardedAdmission {
++    Admitted,
++    Refused { silent: bool },
++}
++
++struct ForwardedRecord {
++    request: u64,
++    document: u64,
++    action: String,
++    delivery: ForwardedDelivery,
++    silent: bool,
++}
++
++/// 📒️ The bounded records of one instance. They live in memory only, so none survives a crash, a restore or a close.
++#[derive(Default)]
++pub struct ForwardedRecords {
++    records: Vec<ForwardedRecord>,
++}
++
++impl ForwardedRecords {
++    /// 📮️ Records one forwarding, or answers false when the bound is reached. A newer file or frame request for the same
++    /// action supersedes the older one, which is how a cancelled dialog's record ends.
++    pub fn record(&mut self, request: u64, document: u64, action: &str, delivery: ForwardedDelivery, silent: bool) -> bool {
++        if delivery != ForwardedDelivery::Once {
++            self.records.retain(|record| record.action != action || record.delivery == ForwardedDelivery::Once);
++        }
++        if self.records.len() >= FORWARDED_RECORD_BOUND {
++            self.records.retain(|record| record.document == document);
++        }
++        let admitted = self.records.len() < FORWARDED_RECORD_BOUND;
++        if admitted {
++            self.records.push(ForwardedRecord { request, document, action: action.into(), delivery, silent });
++        }
++        admitted
++    }
++
++    /// 🛂️ Admits an arriving action against the current document and ends a record that cannot deliver again. `last` is the
++    /// final chunk of the final file, or an import abort.
++    pub fn admit(&mut self, request: u64, document: u64, action: &str, last: bool) -> ForwardedAdmission {
++        let Some(index) = self.records.iter().position(|record| record.request == request) else { return ForwardedAdmission::Refused { silent: false } };
++        let record = &mut self.records[index];
++        let (current, silent) = (record.document == document, record.silent);
++        let ended = match &record.delivery {
++            ForwardedDelivery::Once => true,
++            ForwardedDelivery::Chunks => last,
++            ForwardedDelivery::Frames { terminal } => last || terminal.iter().any(|name| name == action),
++        };
++        record.silent |= !current;
++        if ended {
++            self.records.swap_remove(index);
++        }
++        if current { ForwardedAdmission::Admitted } else { ForwardedAdmission::Refused { silent } }
++    }
++}
++
++#[cfg(test)]
++#[path = "../🧪️tests/🪪️forwarded-edit/🦀️.rs"]
++mod tests;

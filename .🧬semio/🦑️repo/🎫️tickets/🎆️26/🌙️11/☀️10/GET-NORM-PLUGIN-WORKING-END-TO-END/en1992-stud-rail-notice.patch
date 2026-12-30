@@ -1,0 +1,113 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+index f4a2a75..adecfcb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+@@ -99,6 +99,26 @@ fn drawable(document: &En1992Snapshot) -> Cow<'_, En1992Snapshot> {
+     Cow::Owned(drawn)
+ }
+ 
++/// 🔢️ Most refused rows the scene text names one by one; the report names every one.
++const ROWS_NAMED: usize = 5;
++
++/// 🗣️ The scene with a sentence that names what [`drawable`] left out of it; the refused rows of a grade no member uses remove nothing.
++fn noted(mut scene: StructuralScene, document: &En1992Snapshot) -> StructuralScene {
++    let used = |row: &str| document.members.iter().any(|m| [("concreteGrades", &m.concrete_grade_id), ("reinforcementGrades", &m.reinforcement_grade_id), ("prestressSteels", &m.prestress_steel_id)].iter().any(|(list, id)| row == format!("{list}[id={id}].")));
++    let rows: Vec<String> = checks::refused_rows(document).into_iter().filter(|row| row.starts_with("members[") || row.starts_with("anchors[") || used(row)).map(|row| row.trim_end_matches('.').to_string()).collect();
++    if rows.is_empty() {
++        return scene;
++    }
++    let named = rows[..rows.len().min(ROWS_NAMED)].join(", ");
++    let (more_en, more_de) = match rows.len().saturating_sub(ROWS_NAMED) {
++        0 => (String::new(), String::new()),
++        rest => (format!(" and {rest} more"), format!(" und {rest} weitere")),
++    };
++    scene.description.en.push_str(&format!(" Not drawn, because an input is refused: {named}{more_en}; the report names each field."));
++    scene.description.de.push_str(&format!(" Nicht gezeichnet, weil eine Eingabe abgelehnt ist: {named}{more_de}; der Bericht nennt jedes Feld."));
++    scene
++}
++
+ fn keep<T>(rows: &mut Vec<T>, kept: &[bool]) {
+     let mut kept = kept.iter();
+     rows.retain(|_| kept.next().copied().unwrap_or(false));
+@@ -127,7 +147,8 @@ pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
+ 
+ /// 🎬️ The scene, diagrams and handles of one document revision in a single deterministic pass (the three accessors below recompute; hosts call this once); the scene is the same fragment the live scene assembles per entity.
+ pub fn build(input: &SceneInput) -> Built {
+-    let drawn = drawable(input.document);
++    let document = input.document;
++    let drawn = drawable(document);
+     let input = &SceneInput { document: &*drawn, report: input.report, placements: input.placements, revision: input.revision.clone() };
+     let layout = Layout::of(input.document, input.placements);
+     let mut out = run(input, &layout, Part::All);
+@@ -135,7 +156,7 @@ pub fn build(input: &SceneInput) -> Built {
+     let mut scene = merge(&[Arc::new(projection_kit::highlight_owners(out.into_fragment(), input.report, Part::All))], input.revision.clone());
+     canonical_order(&mut scene, &entities_of(input.document));
+     finish(&mut scene, summary(input));
+-    Built { scene, diagrams: diagram_set::diagrams(input, &layout), handles }
++    Built { scene: noted(scene, document), diagrams: diagram_set::diagrams(input, &layout), handles }
+ }
+ 
+ /// 🧲️ The live-scene contract of EN 1992, delegating to the modules above.
+@@ -186,7 +207,7 @@ pub fn live_scene_of(document: &En1992Snapshot, report: &CheckReport) -> Structu
+     let revision = projection_kit::revision_of(document, &placements, report);
+     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
+     let drawn = drawable(document);
+-    live::scene(&KitDoc { snapshot: &*drawn, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
++    live::scene(&KitDoc { snapshot: &*drawn, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).map_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }), |scene| noted(scene, document))
+ }
+ 
+ /// 🎬️ The validated, locale-free scene of one document revision.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+index 3d30e9e..a8338d6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+@@ -941,6 +941,49 @@ fn a_huge_bar_count_is_left_out_and_a_large_one_is_drawn_in_part_with_a_notice()
+     assert!(format!("{:?}", large.scene).contains("200 of 300 bars drawn"), "the label states what is left out");
+ }
+ 
++/// 🔩️ A stud rail with any count ends: up to the reach of the model every stud is drawn, beyond it the rail is left out, its report row is open and the scene text names the rail in both languages.
++#[test]
++fn a_stud_rail_is_drawn_up_to_the_reach_of_the_model_and_named_beyond_it() {
++    let started = std::time::Instant::now();
++    let mut document = geometry_document();
++    document.members.retain(|m| m.kind == MemberKind::FlatSlab);
++    document.anchors.clear();
++    let id = document.members[0].id.clone();
++    let rail = format!("members[id={id}].studRows[id=r1]");
++    let drawn = |scene: &scene::StructuralScene| scene.entities.iter().filter(|e| e.entity.id.starts_with(&format!("{id}:stud-r1-"))).count();
++    for (count, expected) in [(0, 0), (1, 1), (100, 100), (101, 0), (1_000_000_000, 0), (u32::MAX, 0)] {
++        document.members[0].stud_rows[0].count = count;
++        let (built, report) = built(&document, &[]);
++        let live = live_scene_of(&document, &report);
++        let refused = count > 100;
++        for scene in [&built.scene, &live] {
++            assert_eq!(scene.validate(), Ok(()), "{count} studs");
++            assert_eq!(drawn(scene), expected, "{count} studs");
++            assert_eq!(scene.description.en.contains(&format!("Not drawn, because an input is refused: {rail};")), refused, "{count}: {}", scene.description.en);
++            assert_eq!(scene.description.de.contains(&format!("Nicht gezeichnet, weil eine Eingabe abgelehnt ist: {rail};")), refused, "{count}: {}", scene.description.de);
++        }
++        assert!(diagrams(&document, &report, None).iter().all(|d| d.validate() == Ok(())), "{count} studs");
++        let row = report.checks.iter().find(|c| c.id == format!("en1992.input.count.{id}.studRows.r1"));
++        assert_eq!(row.map(|c| c.status), refused.then_some(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis), "{count} studs");
++    }
++    assert!(started.elapsed().as_secs() < 60, "{:?}", started.elapsed());
++}
++
++/// 🗣️ Many refused rows are counted after the first few, and a refused grade no member uses is not reported as left out.
++#[test]
++fn the_scene_text_counts_the_refused_rows_it_does_not_name() {
++    let mut document = geometry_document();
++    document.members.retain(|m| m.kind == MemberKind::FlatSlab);
++    document.anchors.clear();
++    let used = document.members[0].concrete_grade_id.clone();
++    document.concrete_grades.iter_mut().find(|g| g.id != used).expect("an unused grade").f_ck = 0.0;
++    assert!(!built(&document, &[]).0.scene.description.en.contains("Not drawn"));
++    let row = document.members[0].stud_rows[0].clone();
++    document.members[0].stud_rows = (0..8).map(|k| model::StudRow { id: format!("r{k}"), count: u32::MAX, ..row.clone() }).collect();
++    let text = built(&document, &[]).0.scene.description;
++    assert!(text.en.contains("studRows[id=r4] and 3 more;") && text.de.contains("studRows[id=r4] und 3 weitere;"), "{} {}", text.en, text.de);
++}
++
+ #[test]
+ fn a_lap_near_the_stock_length_is_drawn_as_one_bar() {
+     use reinforcement::{lap_pieces, lap_spans, STOCK_LENGTH};

@@ -1,0 +1,908 @@
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📡️wire/🫧️blob/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📡️wire/🫧️blob/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🫧️blob/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🫧️blob/🦀️.rs	2026-12-23 21:41:52
+@@ -1,6 +1,7 @@
+ //! 🫧️ The blob frames of one document socket: a client asks which blobs the hub lacks, sends each in a frame of its own,
+ //! and fetches the blobs an edit names. A blob is content addressed, so asking again after a lost connection is how a
+-//! transfer resumes.
++//! transfer resumes. A byte file is announced before the edit naming it is sent, its blobs follow, and the hub says where
++//! they are.
+ 
+ use semio_framework_replication_wire_core::malformed;
+ 
+@@ -24,12 +25,31 @@
+     Deflate = 1,
+ }
+ 
++/// 🗂️ One byte file an edit names: the root of its tree and its length.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct BlobFile {
++    pub root: BlobAddress,
++    pub byte_size: u64,
++}
++
++/// 🚦️ Where the bytes of a byte file are: held whole, announced and on their way, announced but past their deadline, or
++/// never announced.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum BlobFileStanding {
++    Held = 0,
++    Pending = 1,
++    Overdue = 2,
++    Unknown = 3,
++}
++
+ /// 📨️ What a client asks of the blobs of its document's space.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum BlobRequest {
+     Query { request: u64, hashes: Vec<BlobAddress> },
+     Put { hash: BlobAddress, encoding: BlobEncoding, bytes: Vec<u8> },
+     Get { hashes: Vec<BlobAddress> },
++    Announce { files: Vec<BlobFile> },
++    Status { roots: Vec<BlobAddress> },
+ }
+ 
+ /// 🚀️ What the hub answers, one blob per frame.
+@@ -40,6 +60,7 @@
+     Refused { hash: BlobAddress, code: String },
+     Data { hash: BlobAddress, encoding: BlobEncoding, bytes: Vec<u8> },
+     Absent { hash: BlobAddress },
++    File { root: BlobAddress, standing: BlobFileStanding, uploader: String },
+ }
+ 
+ fn write_hashes(out: &mut Vec<u8>, hashes: &[BlobAddress]) {
+@@ -49,6 +70,14 @@
+     }
+ }
+ 
++async fn read_files(bytes: &[u8], pos: &mut usize) -> Result<Vec<BlobFile>, semio_framework_replication_error::ProtocolError> {
++    let count = semio_framework_replication_wire_core::read_varint_u64(bytes, pos)?;
++    if count > BLOB_QUERY_MAXIMUM as u64 {
++        return Err(malformed("wire blob files", *pos as u64, &format!("{count} files exceed {BLOB_QUERY_MAXIMUM}")).await);
++    }
++    (0..count).map(|_| Ok(BlobFile { root: semio_framework_replication_wire_core::read_hash32(bytes, pos)?, byte_size: semio_framework_replication_wire_core::read_varint_u64(bytes, pos)? })).collect()
++}
++
+ async fn read_hashes(bytes: &[u8], pos: &mut usize, maximum: usize) -> Result<Vec<BlobAddress>, semio_framework_replication_error::ProtocolError> {
+     let count = semio_framework_replication_wire_core::read_varint_u64(bytes, pos)?;
+     if count > maximum as u64 {
+@@ -93,6 +122,18 @@
+             out.push(2);
+             write_hashes(out, hashes);
+         }
++        BlobRequest::Announce { files } => {
++            out.push(3);
++            semio_framework_replication_wire_core::write_varint_u64(out, files.len() as u64);
++            for file in files {
++                semio_framework_replication_wire_core::write_hash32(out, &file.root);
++                semio_framework_replication_wire_core::write_varint_u64(out, file.byte_size);
++            }
++        }
++        BlobRequest::Status { roots } => {
++            out.push(4);
++            write_hashes(out, roots);
++        }
+     }
+ }
+ 
+@@ -105,6 +146,8 @@
+             BlobRequest::Put { hash, encoding, bytes }
+         }
+         2 => BlobRequest::Get { hashes: read_hashes(bytes, pos, BLOB_GET_MAXIMUM).await? },
++        3 => BlobRequest::Announce { files: read_files(bytes, pos).await? },
++        4 => BlobRequest::Status { roots: read_hashes(bytes, pos, BLOB_QUERY_MAXIMUM).await? },
+         other => return Err(malformed("wire blob request tag", *pos as u64, &format!("unknown tag {other}")).await),
+     })
+ }
+@@ -134,6 +177,12 @@
+             out.push(4);
+             semio_framework_replication_wire_core::write_hash32(out, hash);
+         }
++        BlobReply::File { root, standing, uploader } => {
++            out.push(5);
++            semio_framework_replication_wire_core::write_hash32(out, root);
++            out.push(*standing as u8);
++            semio_framework_replication_wire_core::write_str(out, uploader);
++        }
+     }
+ }
+ 
+@@ -148,6 +197,17 @@
+             BlobReply::Data { hash, encoding, bytes }
+         }
+         4 => BlobReply::Absent { hash: semio_framework_replication_wire_core::read_hash32(bytes, pos)? },
++        5 => {
++            let root = semio_framework_replication_wire_core::read_hash32(bytes, pos)?;
++            let standing = match semio_framework_replication_wire_core::read_u8(bytes, pos)? {
++                0 => BlobFileStanding::Held,
++                1 => BlobFileStanding::Pending,
++                2 => BlobFileStanding::Overdue,
++                3 => BlobFileStanding::Unknown,
++                other => return Err(malformed("wire blob file standing", *pos as u64, &format!("unknown standing {other}")).await),
++            };
++            BlobReply::File { root, standing, uploader: semio_framework_replication_wire_core::read_str(bytes, pos)? }
++        }
+         other => return Err(malformed("wire blob reply tag", *pos as u64, &format!("unknown tag {other}")).await),
+     })
+ }
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📡️wire/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📡️wire/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📡️wire/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🔨️modules/📡️replication/📡️wire/🦀️.rs	2026-12-23 21:41:52
+@@ -79,7 +79,7 @@
+ 
+ #[path = "🫧️blob/🦀️.rs"]
+ mod blob;
+-pub use blob::{BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM};
++pub use blob::{BlobAddress, BlobEncoding, BlobFile, BlobFileStanding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM};
+ 
+ #[path = "🛰️server-frame/🦀️.rs"]
+ mod server_frame;
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs
+--- a/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust/🦀️.rs	2026-12-23 21:41:52
+@@ -7,7 +7,7 @@
+ pub use semio_framework_value::*;
+ 
+ pub use semio_framework_replication_mutation::{APPLY_OUTCOME_CODE_PREFIX, ForeignStep, ForeignStepCopy, ForeignStepRetirement, ForeignStepSource, ForeignStepsOwner, ForeignStepsPreparation, ForeignTarget, ImageReference, BlobReference, ByteReference, ByteTreeError, ByteTreeKind, ByteTreeLink, ByteTreeReader, ByteTreeWriter, StoredReference, address_text, byte_link, byte_links, parse_address_text, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, BYTE_NODE_CHILDREN, ENVELOPE_REFERENCES_MAXIMUM_BYTES, MUTATION_MESSAGE_ENTRY_BYTES, MUTATION_MESSAGE_OWNER_BYTES, MUTATION_MESSAGE_TARGET_BYTES, MapDelta, MapDeltaTarget, MapEntryDelta, MapEntryOperation, MapPresence, Mutation, MutationComposition, MutationDiffParticipation, MutationDomainOperation, MutationInvertibility, MutationLanguageSurface, MutationLeaf, MutationLeafDescriptor, MutationLeafDescriptorRosterValidationError, MutationLeafDescriptorValidationError, MutationLeafSourceScope, MutationLeafSourceValidationError, MutationMessage, MutationOutcome, MutationOutcomeClass, MutationOwnerLayout, MutationSourceProvenance, CompiledMutationInputDefinitions, CompiledMutationInputError, OUTCOME_CODES, OutcomeCode, ValidatedMutationLeafSourceScope, apply_operation, outcome_code_level, validate_mutation_leaf_descriptor, validate_mutation_leaf_descriptor_roster, validate_mutation_leaf_descriptor_roster_uniqueness, concat_const_slices, validate_mutation_leaf_source, worst_level};
+-pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
++pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobFile, BlobFileStanding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
+ pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+ pub use semio_framework_replication_edit::{ArtifactCanonicalEditAuthority, ArtifactCanonicalEditAuthorityCursor, ArtifactCanonicalEditIdentityCursor, Edit, MutationMeta, MutationOrigin, TransactionRef};
+ pub use semio_framework_replication_causal::{CausalPayload, ArtifactDiff, DOCUMENT_BACKBONE_PENDING_MAXIMUM_BYTES, DOCUMENT_BACKBONE_PENDING_MAXIMUM_MESSAGES, FrontierComparison, FrontierComparison as RuntimeFrontierComparison, FrontierSummary, FrontierSummary as RuntimeFrontierSummary, InsertResult, InverseMutation, MUTATION_DAG_CAPACITY, MUTATION_DAG_IDENTIFIER_BYTES, MutationDag, MutationDagAppliedStep, MutationDagCloseOwner, MutationDagError, MutationDagInsertRejected, MutationDagSeedRejected, MutationEnvelope, MutationTransform, TransformOutcome, frontier_delta, mutation_envelope_from_edit, mutation_envelopes_from_edit_since, mutation_id_for_edit_operation, mutation_ids_for_edit};
+@@ -211,7 +211,7 @@
+ pub mod wire {
+     pub use semio_framework_replication_wire_core::scoped_identity;
+     pub use scoped_identity::*;
+-    pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
++    pub use semio_framework_replication_frames::{ARTIFACT_BOOTSTRAP_CHUNK_BYTES, ARTIFACT_BOOTSTRAP_FORMAT_VERSION, ARTIFACT_BOOTSTRAP_MAX_CHUNKS, ARTIFACT_BOOTSTRAP_MAX_TOTAL_BYTES, AckStage, ApplyOutcome, ArtifactBootstrap, ArtifactBootstrapAssembler, ArtifactBootstrapChunkBytes, ArtifactBootstrapControl, ArtifactBootstrapLimits, ArtifactBootstrapPair, ArtifactBootstrapProgress, BlobAddress, BlobEncoding, BlobFile, BlobFileStanding, BlobReply, BlobRequest, BLOB_BYTES_MAXIMUM, BLOB_GET_MAXIMUM, BLOB_MISSING_REFUSAL_CODE, BLOB_QUERY_MAXIMUM, Bootstrap, ClientFrame, Lane, REBOOTSTRAP_SCOPE_MAX_BYTES, RebootstrapRequired, SNAPSHOT_CHUNK_BACKING_BYTES, ServerFrame, SnapshotChunkBytes, artifact_bootstrap_aggregate_hash, decode_client_frame, decode_server_frame, encode_client_frame, encode_server_frame, original};
+     pub use semio_framework_replication_ids::{ActorId, ArtifactId, ArtifactVersion, HybridLogicalTimestamp, LOCAL_ACTOR_ID, MutationId, PayloadHash, SchemaId, SchemaVersion};
+     pub use semio_framework_replication_presence::{BorrowedPresenceDomain, BorrowedPresenceInteraction, BorrowedPresenceMetadata, BorrowedPresenceStrings, PRESENCE_PEER_WIRE_LIMITS_V1, PRESENCE_TYPING_EXCERPT_BYTES, PresenceDomain, PresenceHistoryEdit, PresenceHistoryEditStage, PresenceInteraction, PresencePeer, PresencePeerWireLimitsV1, PresencePrincipalKind, PresenceToolRun, PresenceToolRunState, PresenceTyping, PresenceUi, PresenceViewKind, PresenceWindowView, assemble_presence_interaction, borrow_presence_metadata, decode_presence_history_edit, decode_presence_interaction, decode_presence_peer, decode_presence_tool_run, encode_presence_history_edit, encode_presence_interaction, encode_presence_peer, encode_presence_tool_run};
+     pub use semio_framework_replication_wire_core::{DictBuilder, DictReader, FRAME_FLAG_COMPRESSED, FRAME_FLAG_CRITICAL, MergePolicy, OPTIONAL_CANONICAL, OPTIONAL_HAS_INDEX, OPTIONAL_HAS_PROJECTIONS, OPTIONAL_REDACTED, ProtocolLimits, REC_ACTOR_DICT, REC_COMMIT, REC_COMPACTION, REC_DOC, REC_EDIT, REC_END, REC_EPHEMERAL, REC_FRONTIER, REC_INDEX, REC_PADDING, REC_PROJECTION, REC_REDACTION, REC_SEALED, REC_SIGNATURE, REC_STR_DICT, REC_UPCAST, REQUIRED_ENCRYPTED, REQUIRED_HASH_CHAIN, REQUIRED_SIGNED, RetainedSourceDictionary, RetainedSourceDictionaryStep, UndoPolicy, frame_codec_id, frame_flags, is_critical_kind, read_bool, read_bytes, read_f64, read_hash32, read_str, read_u8, read_varint_u64, write_bool, write_bytes, write_f64, write_hash32, write_str, write_varint_u64};
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts	2026-12-23 21:41:52
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🟦️.ts	2026-12-23 21:41:52
+@@ -1,6 +1,6 @@
+ /** 🫧️ The blob frames of one document socket: the TypeScript twin of the Rust `📡️wire/🫧️blob`. Addresses are 64 lower case
+  * hex characters here and 32 raw bytes on the wire. */
+-import type { WireBlobEncoding, WireBlobReply, WireBlobRequest } from "../../../../🔖️sync-protocol/🟦️.ts";
++import type { WireBlobEncoding, WireBlobFileStanding, WireBlobReply, WireBlobRequest } from "../../../../🔖️sync-protocol/🟦️.ts";
+ import { readBytes, readStr, readVarintU64, writeBytes, writeStr, writeVarintU64 } from "../../🟦️.ts";
+ 
+ /** 🧯️ Most addresses one presence query may name. */
+@@ -31,6 +31,12 @@
+   if (count > maximum) throw new Error(`wire blob hashes: ${count} addresses exceed ${maximum}`);
+   return Array.from({ length: count }, () => readAddress(bytes, pos));
+ }
++const STANDINGS: readonly WireBlobFileStanding[] = ["held", "pending", "overdue", "unknown"];
++function readFiles(bytes: Uint8Array, pos: [number]): { root: string; byteSize: number }[] {
++  const count = readVarintU64(bytes, pos);
++  if (count > BLOB_QUERY_MAXIMUM) throw new Error(`wire blob files: ${count} files exceed ${BLOB_QUERY_MAXIMUM}`);
++  return Array.from({ length: count }, () => ({ root: readAddress(bytes, pos), byteSize: readVarintU64(bytes, pos) }));
++}
+ const writeBlob = (out: number[], hash: string, encoding: WireBlobEncoding, stored: Uint8Array): void => {
+   writeAddress(out, hash);
+   out.push(encoding === "raw" ? 0 : 1);
+@@ -53,9 +59,19 @@
+   } else if ("Put" in request) {
+     out.push(1);
+     writeBlob(out, request.Put.hash, request.Put.encoding, request.Put.bytes);
+-  } else {
++  } else if ("Get" in request) {
+     out.push(2);
+     writeAddresses(out, request.Get.hashes);
++  } else if ("Announce" in request) {
++    out.push(3);
++    writeVarintU64(out, request.Announce.files.length);
++    for (const file of request.Announce.files) {
++      writeAddress(out, file.root);
++      writeVarintU64(out, file.byteSize);
++    }
++  } else {
++    out.push(4);
++    writeAddresses(out, request.Status.roots);
+   }
+ }
+ 
+@@ -65,6 +81,8 @@
+   if (tag === 0) return { Query: { request: readVarintU64(bytes, pos), hashes: readAddresses(bytes, pos, BLOB_QUERY_MAXIMUM) } };
+   if (tag === 1) return { Put: readBlob(bytes, pos) };
+   if (tag === 2) return { Get: { hashes: readAddresses(bytes, pos, BLOB_GET_MAXIMUM) } };
++  if (tag === 3) return { Announce: { files: readFiles(bytes, pos) } };
++  if (tag === 4) return { Status: { roots: readAddresses(bytes, pos, BLOB_QUERY_MAXIMUM) } };
+   throw new Error(`wire blob request tag: unknown tag ${tag}`);
+ }
+ 
+@@ -84,9 +102,14 @@
+   } else if ("Data" in reply) {
+     out.push(3);
+     writeBlob(out, reply.Data.hash, reply.Data.encoding, reply.Data.bytes);
+-  } else {
++  } else if ("Absent" in reply) {
+     out.push(4);
+     writeAddress(out, reply.Absent.hash);
++  } else {
++    out.push(5);
++    writeAddress(out, reply.File.root);
++    out.push(STANDINGS.indexOf(reply.File.standing));
++    writeStr(out, reply.File.uploader);
+   }
+ }
+ 
+@@ -98,5 +121,10 @@
+   if (tag === 2) return { Refused: { hash: readAddress(bytes, pos), code: readStr(bytes, pos) } };
+   if (tag === 3) return { Data: readBlob(bytes, pos) };
+   if (tag === 4) return { Absent: { hash: readAddress(bytes, pos) } };
++  if (tag === 5) {
++    const root = readAddress(bytes, pos), standing = STANDINGS[bytes[pos[0]++]!];
++    if (standing === undefined) throw new Error("wire blob file standing: unknown standing");
++    return { File: { root, standing, uploader: readStr(bytes, pos) } };
++  }
+   throw new Error(`wire blob reply tag: unknown tag ${tag}`);
+ }
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts	2026-12-23 21:41:52
++++ b/🧰️framework/🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts	2026-12-23 21:41:52
+@@ -259,11 +259,16 @@
+ /** 🏷️ How the bytes of a blob frame encode their blob. */
+ export type WireBlobEncoding = "raw" | "deflate";
+ 
++/** 🚦️ Where the bytes of a byte file are — mirrors Rust `protocol_wire::BlobFileStanding`. */
++export type WireBlobFileStanding = "held" | "pending" | "overdue" | "unknown";
++
+ /** 📨️ What a client asks of the blobs of its document's space — mirrors Rust `protocol_wire::BlobRequest`. */
+ export type WireBlobRequest =
+   | { readonly Query: { readonly request: number; readonly hashes: readonly string[] } }
+   | { readonly Put: { readonly hash: string; readonly encoding: WireBlobEncoding; readonly bytes: Uint8Array } }
+-  | { readonly Get: { readonly hashes: readonly string[] } };
++  | { readonly Get: { readonly hashes: readonly string[] } }
++  | { readonly Announce: { readonly files: readonly { readonly root: string; readonly byteSize: number }[] } }
++  | { readonly Status: { readonly roots: readonly string[] } };
+ 
+ /** 🚀️ What the hub answers, one blob per frame — mirrors Rust `protocol_wire::BlobReply`. */
+ export type WireBlobReply =
+@@ -271,7 +276,8 @@
+   | { readonly Ack: { readonly hash: string } }
+   | { readonly Refused: { readonly hash: string; readonly code: string } }
+   | { readonly Data: { readonly hash: string; readonly encoding: WireBlobEncoding; readonly bytes: Uint8Array } }
+-  | { readonly Absent: { readonly hash: string } };
++  | { readonly Absent: { readonly hash: string } }
++  | { readonly File: { readonly root: string; readonly standing: WireBlobFileStanding; readonly uploader: string } };
+ 
+ /** 📨️ Client→server hub wire frames — mirrors Rust `protocol_wire::ClientFrame` byte-for-byte.
+  * Externally-tagged plain enum (serde's default representation, no `#[serde(tag = ...)]` on the
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🦀️.rs	2026-12-23 21:41:52
+@@ -366,7 +366,11 @@
+         }
+         ClientFrame::CreditGrant { .. } => ClientFrameStepV1::Continue,
+         ClientFrame::Blob(request) => {
+-            for reply in blobs.answer(state, request).await {
++            let (replies, completed) = blobs.answer(state, request).await;
++            for reply in completed {
++                let _ = fanout.send(ServerFrame::Blob(reply));
++            }
++            for reply in replies {
+                 if sender.send(encode(&ServerFrame::Blob(reply), document_id).await).await.is_err() {
+                     return ClientFrameStepV1::End;
+                 }
+@@ -548,7 +552,7 @@
+     };
+     let policy = db::security::RoleBasedPolicy::new().with_grant(db::security::Grant::allow(role_str.clone(), &["db", "document", "*", "**"], &granted));
+     let gate = document_socket_gate(policy);
+-    let blobs = blob::SocketBlobs::new(&scope, granted.contains(&db::security::Action::Read), granted.contains(&db::security::Action::Write));
++    let blobs = blob::SocketBlobs::new(&scope, &actor.0, granted.contains(&db::security::Action::Read), granted.contains(&db::security::Action::Write));
+     let principal = db::security::Principal::new(actor.clone(), tenant.clone(), vec![role_str]);
+ 
+     let db_id = db_artifact_id(&scope);
+diff -ruN a/🌎️hub/🏗️bootstrap/🧠️state/🦀️.rs b/🌎️hub/🏗️bootstrap/🧠️state/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🧠️state/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🏗️bootstrap/🧠️state/🦀️.rs	2026-12-23 21:41:52
+@@ -2,6 +2,9 @@
+ //!
+ //! Carved out of `🏗️bootstrap/🦀️.rs`; mounted from its root with `#[path]`.
+ 
++#[path = "⏳️pending-files/🦀️.rs"]
++pub mod pending_files;
++
+ use axum::http::StatusCode;
+ use directory::os_directory::{DirectoryPresenceActor, DirectoryStreamMessage, DocumentDescriptor};
+ use directory::os_spr::channel::{PRESENCE_ROSTER_MAXIMUM_BYTES, PRESENCE_ROSTER_MAXIMUM_ENTRY_BYTES, PRESENCE_ROSTER_MAXIMUM_ITEMS};
+@@ -152,6 +155,7 @@
+     pub socket_grants: Arc<SocketGrantLedgerV1>,
+     pub document_open_plans: Arc<DocumentOpenPlanLedgerV1>,
+     pub socket_binding_gates: Arc<SocketBindingGatesV1>,
++    pub pending_files: Arc<pending_files::PendingFiles>,
+     /// 🧩️ Installed runtime extensions mirrored from dev `/🧩️extension-modules` —
+     /// populated by hub deploy copy / sideload; `GET /🧩️extension-modules` lists `install.json` rows.
+     pub extensions_root: std::path::PathBuf,
+@@ -269,6 +273,7 @@
+             socket_grants: parts.socket_grants,
+             document_open_plans: parts.document_open_plans,
+             socket_binding_gates: parts.socket_binding_gates,
++            pending_files: Arc::default(),
+             extensions_root: parts.extensions_root,
+             merge_policy: parts.merge_policy,
+             actor_key: parts.actor_key,
+diff -ruN a/🌎️hub/🧪️tests/🔬️bin-unit/🧰️testkit/🏗️test-states/🦀️.rs b/🌎️hub/🧪️tests/🔬️bin-unit/🧰️testkit/🏗️test-states/🦀️.rs
+--- a/🌎️hub/🧪️tests/🔬️bin-unit/🧰️testkit/🏗️test-states/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🧪️tests/🔬️bin-unit/🧰️testkit/🏗️test-states/🦀️.rs	2026-12-23 21:41:52
+@@ -96,6 +96,7 @@
+                 socket_binding_gates
+             }
+         },
++        pending_files: Arc::default(),
+         extensions_root: dir.join("extension-modules"),
+         merge_policy: protocol::MergePolicy::default(),
+         actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey([0x5a; 32])),
+@@ -176,6 +177,7 @@
+                 socket_binding_gates
+             }
+         },
++        pending_files: Arc::default(),
+         extensions_root: dir.join("extension-modules"),
+         merge_policy: protocol::MergePolicy::default(),
+         actor_key: Arc::new(semio_hub_ledgers::access_grants::HubActorKey([0x5a; 32])),
+diff -ruN a/🌎️hub/🏗️bootstrap/🧠️state/⏳️pending-files/🦀️.rs b/🌎️hub/🏗️bootstrap/🧠️state/⏳️pending-files/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🧠️state/⏳️pending-files/🦀️.rs	1970-01-01 01:00:00
++++ b/🌎️hub/🏗️bootstrap/🧠️state/⏳️pending-files/🦀️.rs	2026-12-23 21:41:52
+@@ -0,0 +1,92 @@
++//! ⏳️ The byte files of every space that edits name: announced and still on their way, or held whole. An announcement
++//! makes the hub admit the edit before the bytes; after the deadline readers are told the upload never finished. The
++//! records live as long as the process: an uploader announces again after it reconnects.
++
++use protocol::{BlobAddress, BlobFileStanding};
++use std::collections::HashMap;
++use std::sync::{Mutex, PoisonError};
++
++/// ⏰️ How long an announced file may take to arrive.
++pub const PENDING_FILE_DEADLINE_MS: u64 = 24 * 60 * 60 * 1000;
++/// 🧍️ Most announced bytes not yet held of one uploader in one space.
++pub const PENDING_UPLOADER_MAXIMUM_BYTES: u64 = 2 << 30;
++/// 🪣️ Most announced bytes not yet held in one space.
++pub const PENDING_SPACE_MAXIMUM_BYTES: u64 = 4 << 30;
++/// 🧾️ Most records of one space; held ones give way first.
++pub const PENDING_SPACE_MAXIMUM_FILES: usize = 4096;
++
++/// 🗂️ What the hub knows of one announced file.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PendingFile {
++    pub byte_size: u64,
++    pub uploader: String,
++    pub deadline_ms: u64,
++    pub held: bool,
++}
++
++impl PendingFile {
++    /// 🚦️ Where the bytes are at `now_ms`.
++    pub fn standing(&self, now_ms: u64) -> BlobFileStanding {
++        match (self.held, now_ms < self.deadline_ms) {
++            (true, _) => BlobFileStanding::Held,
++            (false, true) => BlobFileStanding::Pending,
++            (false, false) => BlobFileStanding::Overdue,
++        }
++    }
++}
++
++/// 📒️ The records of all spaces.
++#[derive(Debug, Default)]
++pub struct PendingFiles {
++    spaces: Mutex<HashMap<String, HashMap<BlobAddress, PendingFile>>>,
++}
++
++impl PendingFiles {
++    fn room(files: &mut HashMap<BlobAddress, PendingFile>, root: &BlobAddress, byte_size: u64, uploader: &str, now_ms: u64) -> bool {
++        let waiting = |owner: Option<&str>| -> u64 { files.iter().filter(|(at, file)| *at != root && file.standing(now_ms) == BlobFileStanding::Pending && owner.is_none_or(|owner| file.uploader == owner)).map(|(_, file)| file.byte_size).sum() };
++        if waiting(Some(uploader)).saturating_add(byte_size) > PENDING_UPLOADER_MAXIMUM_BYTES || waiting(None).saturating_add(byte_size) > PENDING_SPACE_MAXIMUM_BYTES {
++            return false;
++        }
++        if files.len() < PENDING_SPACE_MAXIMUM_FILES || files.contains_key(root) {
++            return true;
++        }
++        let spare = files.iter().filter(|(_, file)| file.standing(now_ms) != BlobFileStanding::Pending).min_by_key(|(_, file)| (!file.held, file.deadline_ms)).map(|(at, _)| *at);
++        spare.is_some_and(|spare| files.remove(&spare).is_some())
++    }
++
++    /// 📢️ Records that `uploader` will send the file, renewing its deadline; `false` when the limits leave no room.
++    pub fn announce(&self, space: &str, root: BlobAddress, byte_size: u64, uploader: &str, now_ms: u64) -> bool {
++        let mut spaces = self.spaces.lock().unwrap_or_else(PoisonError::into_inner);
++        let files = spaces.entry(space.to_owned()).or_default();
++        if files.get(&root).is_some_and(|file| file.held && file.byte_size == byte_size) {
++            return true;
++        }
++        if !Self::room(files, &root, byte_size, uploader, now_ms) {
++            return false;
++        }
++        files.insert(root, PendingFile { byte_size, uploader: uploader.to_owned(), deadline_ms: now_ms.saturating_add(PENDING_FILE_DEADLINE_MS), held: false });
++        true
++    }
++
++    /// ✅️ Records that the space holds the file whole.
++    pub fn hold(&self, space: &str, root: BlobAddress, byte_size: u64, uploader: &str, now_ms: u64) {
++        let mut spaces = self.spaces.lock().unwrap_or_else(PoisonError::into_inner);
++        let files = spaces.entry(space.to_owned()).or_default();
++        if let Some(file) = files.get_mut(&root) {
++            file.held = true;
++            file.byte_size = byte_size;
++        } else if Self::room(files, &root, 0, uploader, now_ms) {
++            files.insert(root, PendingFile { byte_size, uploader: uploader.to_owned(), deadline_ms: now_ms, held: true });
++        }
++    }
++
++    /// 🔎️ The record of one file.
++    pub fn record(&self, space: &str, root: &BlobAddress) -> Option<PendingFile> {
++        self.spaces.lock().unwrap_or_else(PoisonError::into_inner).get(space).and_then(|files| files.get(root)).cloned()
++    }
++
++    /// 🚪️ Whether an edit naming the file is admitted without its bytes: it is held, or announced and not overdue.
++    pub fn admits(&self, space: &str, root: &BlobAddress, byte_size: u64, now_ms: u64) -> bool {
++        self.record(space, root).is_some_and(|file| file.byte_size == byte_size && file.standing(now_ms) != BlobFileStanding::Overdue)
++    }
++}
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🦀️.rs	2026-12-23 21:41:52
+@@ -1,9 +1,9 @@
+ //! 🫧️ The blob frames of one document socket and the admission of envelopes that name images and byte files: a socket
+-//! reads and writes the blobs of its document's space only, and a batch that names one the space does not hold whole is
+-//! refused before any of it reaches the engine.
++//! reads and writes the blobs of its document's space only. An image has to be held whole before the edit naming it is
++//! admitted; a byte file may instead be announced, so that the edit reaches others while its blobs still arrive.
+ 
+ use directory::os_directory::{ArtifactHash, DocumentScope};
+-use protocol::{byte_link, byte_links, BlobAddress, BlobEncoding, BlobReply, BlobRequest, ByteTreeKind, ByteTreeLink, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BYTE_CHUNK_BYTES};
++use protocol::{byte_link, byte_links, BlobAddress, BlobEncoding, BlobFile, BlobFileStanding, BlobReply, BlobRequest, ByteReference, ByteTreeKind, ByteTreeLink, MutationEnvelope, StoredReference, BLOB_GET_MAXIMUM, BYTE_CHUNK_BYTES};
+ use semio_framework_pixels_tiles::{blob_links, image_link, unwrap_blob, wrap_blob, TileBlobKind, TileEncoding, TileLink, TiledImageRef};
+ use semio_hub_artifact_authority::chunk_cas::{ArtifactBlobFault, ArtifactBlobGrant, ArtifactBlobService, ArtifactChunkCasStores, ARTIFACT_CAS_BLOB_DEFAULT_SPACE_QUOTA_BYTES, ARTIFACT_CAS_BLOB_QUERY_MAX};
+ use semio_hub_artifact_authority::{AuthorityLimits, AuthorityOperationControl, AuthorityProgress, OperationContext};
+@@ -16,6 +16,8 @@
+ const BLOB_STALL_BOUND_MS: u64 = 10_000;
+ /// 🧠️ Read blobs one socket remembers as whole.
+ const VALIDATED_LINKS_MAXIMUM: usize = 4_096;
++/// 🛑️ The refusal of an announcement past the limits of announced bytes not yet held.
++const BLOB_ANNOUNCE_LIMIT_REFUSAL_CODE: &str = "sync.blob-announce-limit";
+ 
+ struct SocketControl;
+ 
+@@ -43,6 +45,7 @@
+ /// 🎫️ One socket's access to the blobs of its document's space.
+ pub(crate) struct SocketBlobs {
+     space_id: String,
++    actor: String,
+     may_read: bool,
+     may_write: bool,
+     validated: Mutex<HashSet<Link>>,
+@@ -101,8 +104,8 @@
+ }
+ 
+ impl SocketBlobs {
+-    pub(crate) fn new(scope: &DocumentScope, may_read: bool, may_write: bool) -> Self {
+-        Self { space_id: scope.space_id.clone(), may_read, may_write, validated: Mutex::new(HashSet::new()) }
++    pub(crate) fn new(scope: &DocumentScope, actor: &str, may_read: bool, may_write: bool) -> Self {
++        Self { space_id: scope.space_id.clone(), actor: actor.to_owned(), may_read, may_write, validated: Mutex::new(HashSet::new()) }
+     }
+ 
+     fn grant(&self) -> ArtifactBlobGrant<'_> {
+@@ -113,12 +116,41 @@
+         ArtifactBlobService::new(state.artifact_cas.clone(), ARTIFACT_CAS_BLOB_DEFAULT_SPACE_QUOTA_BYTES)
+     }
+ 
+-    /// 📨️ The replies to one blob request, one blob per reply.
+-    pub(crate) async fn answer(&self, state: &HubState, request: BlobRequest) -> Vec<BlobReply> {
++    fn standing(&self, state: &HubState, root: BlobAddress) -> BlobReply {
++        let record = state.pending_files.record(&self.space_id, &root);
++        let standing = record.as_ref().map_or(BlobFileStanding::Unknown, |file| file.standing(now_ms().max(0) as u64));
++        BlobReply::File { root, standing, uploader: record.map_or_else(String::new, |file| file.uploader) }
++    }
++
++    async fn holds_whole(&self, state: &HubState, link: ByteTreeLink, context: &OperationContext<'_>) -> bool {
++        let mut walk = ReferenceWalk::default();
++        walk.pending.push(Link::Bytes(link));
++        self.verify(state, walk, context).await.is_ok()
++    }
++
++    async fn announce(&self, state: &HubState, file: BlobFile, context: &OperationContext<'_>) -> BlobReply {
++        let refused = |code: &str| BlobReply::Refused { hash: file.root, code: code.into() };
++        if !self.may_write {
++            return refused(ArtifactBlobFault::Forbidden.code());
++        }
++        let Ok(link) = byte_link(&ByteReference { root: file.root, byte_size: file.byte_size }) else { return refused(ArtifactBlobFault::Size.code()) };
++        let now = now_ms().max(0) as u64;
++        if self.holds_whole(state, link, context).await {
++            state.pending_files.hold(&self.space_id, file.root, file.byte_size, &self.actor, now);
++        } else if !state.pending_files.announce(&self.space_id, file.root, file.byte_size, &self.actor, now) {
++            return refused(BLOB_ANNOUNCE_LIMIT_REFUSAL_CODE);
++        }
++        self.standing(state, file.root)
++    }
++
++    /// 📨️ The replies to one blob request, one blob per reply, and the files the request found complete, which the whole
++    /// document is told.
++    pub(crate) async fn answer(&self, state: &HubState, request: BlobRequest) -> (Vec<BlobReply>, Vec<BlobReply>) {
+         let control = SocketControl;
+-        let Ok(context) = OperationContext::stall_bounded(BLOB_STALL_BOUND_MS, AuthorityLimits::maximum(), &control) else { return Vec::new() };
++        let Ok(context) = OperationContext::stall_bounded(BLOB_STALL_BOUND_MS, AuthorityLimits::maximum(), &control) else { return Default::default() };
+         let service = Self::service(state);
+-        match request {
++        let mut completed = Vec::new();
++        let replies = match request {
+             BlobRequest::Query { request, hashes } => {
+                 let addresses: Vec<ArtifactHash> = hashes.iter().map(|hash| ArtifactHash(*hash)).collect();
+                 let missing = service.missing(self.grant(), &addresses, &context).await.map(|missing| missing.into_iter().map(|address| address.0).collect()).unwrap_or(hashes);
+@@ -153,31 +185,48 @@
+                 }
+                 replies
+             }
+-        }
++            BlobRequest::Announce { files } => {
++                let mut replies = Vec::with_capacity(files.len());
++                for file in files {
++                    replies.push(self.announce(state, file, &context).await);
++                }
++                replies
++            }
++            BlobRequest::Status { roots } => {
++                let mut replies = Vec::with_capacity(roots.len());
++                for root in roots {
++                    let waiting = state.pending_files.record(&self.space_id, &root).filter(|file| !file.held);
++                    let mut arrived = false;
++                    if let Some(file) = &waiting {
++                        if let Ok(link) = byte_link(&ByteReference { root, byte_size: file.byte_size }) {
++                            arrived = self.may_read && self.holds_whole(state, link, &context).await;
++                        }
++                    }
++                    if let (true, Some(file)) = (arrived, waiting) {
++                        state.pending_files.hold(&self.space_id, root, file.byte_size, &file.uploader, now_ms().max(0) as u64);
++                        completed.push(self.standing(state, root));
++                    }
++                    replies.push(self.standing(state, root));
++                }
++                replies
++            }
++        };
++        (replies, completed)
+     }
+ 
+-    /// 🔎️ Whether the space holds every image and byte file `envelopes` name: each node and each short last chunk is read
+-    /// and checked, each tile and full chunk is present. A batch that names none reads nothing.
+-    pub(crate) async fn admit_references(&self, state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferenceRefusal> {
+-        let mut walk = ReferenceWalk::default();
+-        for envelope in envelopes {
+-            walk.name(envelope.stored_references().ok_or_else(|| ReferenceRefusal::Invalid("stored references are not canonical".into()))?)?;
+-        }
+-        if walk.pending.is_empty() {
+-            return Ok(());
+-        }
+-        let control = SocketControl;
+-        let context = OperationContext::stall_bounded(BLOB_STALL_BOUND_MS, AuthorityLimits::maximum(), &control).map_err(|error| ReferenceRefusal::Store(error.to_string()))?;
++    /// 🚶️ Walks the named trees: each node and each short last chunk is read and checked, each tile and full chunk is
++    /// present.
++    async fn verify(&self, state: &HubState, mut walk: ReferenceWalk, context: &OperationContext<'_>) -> Result<(), ReferenceRefusal> {
+         let service = Self::service(state);
+         let reader = ArtifactBlobGrant { space_id: &self.space_id, may_read: true, may_write: false };
+         walk.seen = self.validated.lock().unwrap_or_else(PoisonError::into_inner).clone();
+         while let Some((link, hash)) = walk.next() {
+-            let bytes = service.get(reader, ArtifactHash(hash), &context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?;
++            let bytes = service.get(reader, ArtifactHash(hash), context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?;
+             walk.accept(link, &bytes.ok_or_else(|| ReferenceRefusal::Missing("a node of a named file is not uploaded".into()))?)?;
+         }
+         let leaves: Vec<ArtifactHash> = walk.leaves.iter().map(|hash| ArtifactHash(*hash)).collect();
+         for chunk in leaves.chunks(ARTIFACT_CAS_BLOB_QUERY_MAX) {
+-            if !service.missing(reader, chunk, &context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?.is_empty() {
++            if !service.missing(reader, chunk, context).await.map_err(|fault| ReferenceRefusal::Store(fault.code().into()))?.is_empty() {
+                 return Err(ReferenceRefusal::Missing("leaves of a named file are not uploaded".into()));
+             }
+         }
+@@ -188,6 +237,23 @@
+         validated.extend(walk.walked.into_iter().take(VALIDATED_LINKS_MAXIMUM));
+         Ok(())
+     }
++
++    /// 🔎️ Whether the space holds every image `envelopes` name and holds or was announced every byte file they name. A
++    /// batch that names none reads nothing.
++    pub(crate) async fn admit_references(&self, state: &HubState, envelopes: &[MutationEnvelope]) -> Result<(), ReferenceRefusal> {
++        let now = now_ms().max(0) as u64;
++        let mut walk = ReferenceWalk::default();
++        for envelope in envelopes {
++            let references = envelope.stored_references().ok_or_else(|| ReferenceRefusal::Invalid("stored references are not canonical".into()))?;
++            walk.name(references.into_iter().filter(|reference| !matches!(reference, StoredReference::Bytes(file) if state.pending_files.admits(&self.space_id, &file.root, file.byte_size, now))).collect())?;
++        }
++        if walk.pending.is_empty() {
++            return Ok(());
++        }
++        let control = SocketControl;
++        let context = OperationContext::stall_bounded(BLOB_STALL_BOUND_MS, AuthorityLimits::maximum(), &control).map_err(|error| ReferenceRefusal::Store(error.to_string()))?;
++        self.verify(state, walk, &context).await
++    }
+ }
+ 
+ #[cfg(test)]
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🦀️.rs	2026-12-23 21:41:52
+@@ -214,7 +214,7 @@
+                     return Err(BlobTransferFault::Refused(*hash, code.clone()));
+                 }
+             }
+-            BlobReply::Data { .. } | BlobReply::Absent { .. } => {}
++            BlobReply::Data { .. } | BlobReply::Absent { .. } | BlobReply::File { .. } => {}
+         }
+         Ok(())
+     }
+@@ -339,7 +339,7 @@
+                     return Err(BlobTransferFault::Refused(*hash, code.clone()));
+                 }
+             }
+-            BlobReply::Missing { .. } | BlobReply::Ack { .. } => {}
++            BlobReply::Missing { .. } | BlobReply::Ack { .. } | BlobReply::File { .. } => {}
+         }
+         Ok(())
+     }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🖥️native/🎭️actor/🫧️actor-blobs/🦀️.rs	2026-12-23 21:41:52
+@@ -132,7 +132,7 @@
+         match reply {
+             BlobReply::Data { .. } | BlobReply::Absent { .. } => self.receive_fetched(&reply),
+             BlobReply::Refused { hash, .. } if self.fetch.awaits(&hash) => self.receive_fetched(&reply),
+-            BlobReply::Missing { .. } | BlobReply::Ack { .. } | BlobReply::Refused { .. } => {
++            BlobReply::Missing { .. } | BlobReply::Ack { .. } | BlobReply::Refused { .. } | BlobReply::File { .. } => {
+                 if let Err(fault) = self.upload.receive(&reply) {
+                     self.fail_blob_upload(fault.code()).await;
+                 }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs	2026-12-23 21:41:52
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🔄️sync/🫧️blob-transfer/🧪️tests/🦀️.rs	2026-12-23 21:41:52
+@@ -57,6 +57,7 @@
+                     None => BlobReply::Absent { hash },
+                 })
+                 .collect(),
++            BlobRequest::Announce { .. } | BlobRequest::Status { .. } => Vec::new(),
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🧫️fixtures/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🧫️fixtures/🔣️.json	2026-12-23 21:41:52
+@@ -0,0 +1,40 @@
++{
++ "comment": "The three frames of an announced byte file of 196708 bytes by ada, lane byte first.",
++ "client": [
++  {
++   "blob": {
++    "Announce": {
++     "files": [
++      {
++       "root": "abababababababababababababababababababababababababababababababab",
++       "byteSize": 196708
++      }
++     ]
++    }
++   },
++   "hex": "00080301ababababababababababababababababababababababababababababababababe4800c"
++  },
++  {
++   "blob": {
++    "Status": {
++     "roots": [
++      "abababababababababababababababababababababababababababababababab"
++     ]
++    }
++   },
++   "hex": "00080401abababababababababababababababababababababababababababababababab"
++  }
++ ],
++ "server": [
++  {
++   "blob": {
++    "File": {
++     "root": "abababababababababababababababababababababababababababababababab",
++     "standing": "pending",
++     "uploader": "ada"
++    }
++   },
++   "hex": "000d05abababababababababababababababababababababababababababababababab0103616461"
++  }
++ ]
++}
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🟦️.ts	2026-12-23 21:41:52
+@@ -0,0 +1,18 @@
++/** 🧪️ The frames of an announced byte file, both ways. */
++import { expect, test } from "bun:test";
++import { decodeClientFrame, decodeServerFrame, encodeClientFrame, encodeServerFrame } from "../../🟦️.ts";
++import fixture from "./🧫️fixtures/🔣️.json";
++
++const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
++const bytes = (text: string): Uint8Array => Uint8Array.from(text.match(/../g)!, (pair) => Number.parseInt(pair, 16));
++
++test("announce, status and file frames are the fixture's wire bytes both ways", () => {
++  for (const row of fixture.client) {
++    expect(hex(encodeClientFrame({ Blob: row.blob } as never, "command"))).toBe(row.hex);
++    expect(decodeClientFrame(bytes(row.hex)).frame).toEqual({ Blob: row.blob } as never);
++  }
++  for (const row of fixture.server) {
++    expect(hex(encodeServerFrame({ Blob: row.blob } as never, "command"))).toBe(row.hex);
++    expect(decodeServerFrame(bytes(row.hex)).frame).toEqual({ Blob: row.blob } as never);
++  }
++});
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs	2026-12-23 21:41:52
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🦀️.rs	2026-12-23 21:41:52
+@@ -1,7 +1,8 @@
+-//! 🧪️ The admission walk over byte files, against a space modelled as a map.
++//! 🧪️ The admission walk over byte files against a space modelled as a map, the announcement records and the frames.
+ 
+ use super::*;
+-use protocol::ByteTreeWriter;
++use protocol::{BlobFileStanding, ByteTreeWriter};
++use semio_hub_state::pending_files::PendingFiles;
+ use std::collections::BTreeMap;
+ 
+ type Blobs = BTreeMap<BlobAddress, Vec<u8>>;
+@@ -44,3 +45,53 @@
+     assert_eq!(admit(&format!("{short_root}:{}b", short.len()), &held).unwrap(), 1);
+     assert!(matches!(admit(&format!("{short_root}:{}b", short.len() - 1), &held), Err(ReferenceRefusal::Invalid(_))));
+ }
++
++#[test]
++fn announcement_records_follow_the_shared_steps() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️announced.json")).expect("fixture");
++    let files = PendingFiles::default();
++    for step in fixture["steps"].as_array().unwrap() {
++        let root = [step["file"].as_str().unwrap().as_bytes()[0]; 32];
++        let at = step["at"].as_u64().unwrap();
++        match step["do"].as_str().unwrap() {
++            "announce" => assert_eq!(files.announce("space", root, step["size"].as_u64().unwrap(), step["by"].as_str().unwrap(), at), step["accepted"].as_bool().unwrap(), "{step}"),
++            "hold" => files.hold("space", root, step["size"].as_u64().unwrap(), step["by"].as_str().unwrap(), at),
++            _ => {
++                let record = files.record("space", &root);
++                let standing = record.as_ref().map_or(BlobFileStanding::Unknown, |file| file.standing(at));
++                let name = match standing {
++                    BlobFileStanding::Held => "held",
++                    BlobFileStanding::Pending => "pending",
++                    BlobFileStanding::Overdue => "overdue",
++                    BlobFileStanding::Unknown => "unknown",
++                };
++                assert_eq!((name, record.map_or_else(String::new, |file| file.uploader)), (step["standing"].as_str().unwrap(), step["by"].as_str().unwrap().to_owned()), "{step}");
++                if let Some(size) = step["admits"].as_u64() {
++                    assert!(files.admits("space", &root, size, at), "{step}");
++                }
++                if let Some(size) = step["refuses"].as_u64() {
++                    assert!(!files.admits("space", &root, size, at), "{step}");
++                }
++            }
++        }
++        assert!(files.record("other", &root).is_none());
++    }
++}
++
++#[tokio::test]
++async fn the_frames_of_an_announced_file_are_the_shared_wire_bytes() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🫧️blob/🧪️tests/🧫️fixtures/🔣️.json")).expect("fixture");
++    let bytes = |row: &serde_json::Value| -> Vec<u8> { row["hex"].as_str().unwrap().as_bytes().chunks(2).map(|pair| u8::from_str_radix(std::str::from_utf8(pair).unwrap(), 16).unwrap()).collect() };
++    for row in fixture["client"].as_array().unwrap() {
++        let expected = bytes(row);
++        let (lane, frame) = protocol::decode_client_frame(&expected).await.expect("client frame");
++        assert!(matches!(frame, protocol::ClientFrame::Blob(BlobRequest::Announce { .. } | BlobRequest::Status { .. })));
++        assert_eq!(protocol::encode_client_frame(&frame, lane).await, expected);
++    }
++    for row in fixture["server"].as_array().unwrap() {
++        let expected = bytes(row);
++        let (lane, frame) = protocol::decode_server_frame(&expected).await.expect("server frame");
++        assert!(matches!(frame, protocol::ServerFrame::Blob(BlobReply::File { standing: BlobFileStanding::Pending, .. })));
++        assert_eq!(protocol::encode_server_frame(&frame, lane).await, expected);
++    }
++}
+diff -ruN a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️announced.json b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️announced.json
+--- a/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️announced.json	1970-01-01 01:00:00
++++ b/🌎️hub/🏗️bootstrap/🔌️document-socket/🫧️blob/🧪️tests/🧫️fixtures/🔣️announced.json	2026-12-23 21:41:52
+@@ -0,0 +1,108 @@
++{
++ "comment": "One space. Times are milliseconds; a day is 86400000. Standing codes are those of the wire.",
++ "steps": [
++  {
++   "do": "announce",
++   "file": "a",
++   "size": 100,
++   "by": "ada",
++   "at": 0,
++   "accepted": true
++  },
++  {
++   "do": "expect",
++   "file": "a",
++   "at": 86399999,
++   "standing": "pending",
++   "by": "ada",
++   "admits": 100
++  },
++  {
++   "do": "expect",
++   "file": "a",
++   "at": 86400000,
++   "standing": "overdue",
++   "by": "ada",
++   "refuses": 100
++  },
++  {
++   "do": "announce",
++   "file": "a",
++   "size": 100,
++   "by": "ada",
++   "at": 86400000,
++   "accepted": true
++  },
++  {
++   "do": "expect",
++   "file": "a",
++   "at": 86400001,
++   "standing": "pending",
++   "by": "ada",
++   "refuses": 101
++  },
++  {
++   "do": "hold",
++   "file": "a",
++   "size": 100,
++   "by": "ada",
++   "at": 86400002
++  },
++  {
++   "do": "expect",
++   "file": "a",
++   "at": 999999999,
++   "standing": "held",
++   "by": "ada",
++   "admits": 100
++  },
++  {
++   "do": "announce",
++   "file": "b",
++   "size": 2147483648,
++   "by": "ada",
++   "at": 0,
++   "accepted": true
++  },
++  {
++   "do": "announce",
++   "file": "c",
++   "size": 1,
++   "by": "ada",
++   "at": 1,
++   "accepted": false
++  },
++  {
++   "do": "announce",
++   "file": "c",
++   "size": 2147483648,
++   "by": "bo",
++   "at": 1,
++   "accepted": true
++  },
++  {
++   "do": "announce",
++   "file": "d",
++   "size": 1,
++   "by": "cy",
++   "at": 2,
++   "accepted": false
++  },
++  {
++   "do": "announce",
++   "file": "d",
++   "size": 1,
++   "by": "cy",
++   "at": 86400001,
++   "accepted": true
++  },
++  {
++   "do": "expect",
++   "file": "e",
++   "at": 0,
++   "standing": "unknown",
++   "by": "",
++   "refuses": 1
++  }
++ ]
++}

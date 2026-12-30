@@ -1,0 +1,5 @@
+# Staged clipboard boot failure
+
+Prototype `k` failed at startup because its staged table clipboard module read `schema.$defs.Policy.const`. The staged schema has no `$defs`; its SHA-256 is `64971c99132f3ac816f05d39bad8b88fd5dc22a368e9894d63b752b9c616b76c`, identical to the live schema. The staged module was a different version from the live module, which does not import that schema.
+
+The live table-paste module was relayed to stage at `🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/📊️table-paste/🟦️.ts`; both copies have SHA-256 `7fe810375e7fd21de53715033ba814f94c2d3cb45adec066fcee4f2bcd24cee8`. It exposes both functions expected by the staged caller and bounds expanded tables to one million cells. The module imports successfully and returns undefined for empty inputs. Static staged linkage checked 2,456 modules with zero problems. These checks do not replace a packaged Chromium boot test. The guest and prototype `k` were preserved.

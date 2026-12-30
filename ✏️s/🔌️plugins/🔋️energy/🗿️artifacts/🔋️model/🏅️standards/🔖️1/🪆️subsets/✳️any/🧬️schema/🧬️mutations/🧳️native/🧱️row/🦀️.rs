@@ -9,6 +9,8 @@ use std::mem::size_of;
 #[path="📤️output/🦀️.rs"]mod output;pub use output::{BranchOutput,DirectBranchOutput,NestedBranchPath,NestedBranchOutput,ScheduleBranchOutput,SiteBranchOutput,GroundBranchOutput,RunPeriodBranchOutput};
 #[path="📋️change/🦀️.rs"]mod change;pub use change::RowChange;pub use change::RowListPreparation;
 #[path="📋️carry/🦀️.rs"]mod carry;pub use carry::RowCarry;
+#[path="🌐️geometry/🦀️.rs"]mod geometry;pub use geometry::{GeometryRootPreparation,GeometryVertexRow,GeometryVertexRowPreparation};
+#[path="🌬️air-design/🦀️.rs"]pub mod air_design;pub use air_design::{AirDesignScan,AirDesignScanPath,AirDesignScanResult};
 /// 🧭️ The authored row path supplies the exact persistent collection and owning sealed branch.
 pub trait RowBranchPath:Send+Sync+'static{
  type Row:RetireOwned+Send+Sync;

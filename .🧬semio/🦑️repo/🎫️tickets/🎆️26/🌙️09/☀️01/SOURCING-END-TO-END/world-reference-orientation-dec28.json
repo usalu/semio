@@ -1,0 +1,42 @@
+[
+  {
+    "name": "inclined plane",
+    "reference": {
+      "id": "inclined",
+      "url": "blob:example",
+      "origin": [
+        2,
+        3,
+        4
+      ],
+      "rotation": [
+        0.3826834323650898,
+        0,
+        0,
+        0.9238795325112867
+      ]
+    },
+    "normal": [
+      0,
+      -0.7071067811865476,
+      0.7071067811865476
+    ]
+  },
+  {
+    "name": "identity fallback",
+    "reference": {
+      "id": "flat",
+      "url": "blob:example",
+      "origin": [
+        2,
+        3,
+        4
+      ]
+    },
+    "normal": [
+      0,
+      0,
+      1
+    ]
+  }
+]

@@ -1,0 +1,9 @@
+# Packed DWG boot audit
+
+Read-only source inspection on 2026-12-27. No build was started and no DWG browser startup is claimed.
+
+The DWG entry accepts only ac1018/ac1024, uses the build-defined variant and a receipted app-scoped session projected by the prepared session catalog. The generated ac1024 playground row names stdio-cad and s.stdio.dwg@ac1024/*#editor; the sole site editor declares ac1024, and site selection therefore retains that variant. The cut received-build environment explicitly clears SEMIO_BRAND and the row has no brand; the empty DWG brand contributions do not by themselves raise the unknown-brand error.
+
+The static packer requires an index.html with a local module script, embeds its module entry and prefixes local fetch routing to scripts. It does not use a service worker: split assets are fetched and verified by digest, optionally cached, and reassembled through the installed page/worker fetch routes. Root-relative paths require a root-mounted origin. Static boot requires WebAssembly.Suspending and WebAssembly.promising, DecompressionStream and writable IndexedDB. A browser with reported deviceMemory below 4 GB waits for explicit user action. The prior Chromium launch established only that Chromium starts, not that these feature checks or this application pass.
+
+The first native browser test starts the packed origin, waits for the readiness beacon and DWG surface, draws and saves a seed AC1024 file, starts a new context, imports that file, draws and saves again, and reopens the changed bytes in a fresh context. It then hands off both seed and edited files for native verification. The test only runs when SEMIO_DWG_BROWSER_ORIGIN is set; selector discovery without that variable is not a round trip. No current DWG artifact or packed site was available to exercise any of these paths.

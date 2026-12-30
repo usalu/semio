@@ -1,0 +1,26 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+index a8de770..3c844f7 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -304,7 +304,7 @@ export const DOCUMENT_TRANSFER_NOTICE_LABELS_V1: Readonly<Record<DocumentTransfe
+   "file-open-archive-too-large": { en: "“{file}” was read, but the document made from it is larger than the document store holds: at most {limit} MiB. The store counts the decoded document, so how large a file fits depends on its content. Nothing was opened.", de: "„{file}“ wurde gelesen, aber das daraus erzeugte Dokument ist größer als der Dokumentspeicher fasst: höchstens {limit} MiB. Der Speicher zählt das dekodierte Dokument, daher hängt die passende Dateigröße vom Inhalt ab. Es wurde nichts geöffnet." },
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+-  "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
++  "import-failed": { en: "“{file}” could not be added or opened.", de: "„{file}“ konnte nicht hinzugefügt oder geöffnet werden." },
+   "import-empty": { en: "“{file}” is empty.", de: "„{file}“ ist leer." },
+   "import-size-limit": { en: "“{file}” is larger than the {limit} MiB this import accepts.", de: "„{file}“ ist größer als die {limit} MiB, die dieser Import zulässt." },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+index 3929d4a..6169a5a 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -80,7 +80,7 @@ pub fn import_transfer_notice(notice: &str, file: &str, locale: Locale) -> Strin
+     let (en, de) = match notice {
+         "import-cancelled" => ("Import of “{file}” cancelled.", "Import von „{file}“ abgebrochen."),
+         "import-size-limit" => ("“{file}” exceeds the size limit for this import.", "„{file}“ überschreitet die Größenbegrenzung für diesen Import."),
+-        _ => ("“{file}” could not be opened as a document.", "„{file}“ konnte nicht als Dokument geöffnet werden."),
++        _ => ("“{file}” could not be added or opened.", "„{file}“ konnte nicht hinzugefügt oder geöffnet werden."),
+     };
+     match locale {
+         Locale::En => en,

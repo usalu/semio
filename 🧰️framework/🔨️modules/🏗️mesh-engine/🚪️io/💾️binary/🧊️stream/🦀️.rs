@@ -13,6 +13,7 @@ pub trait GlbSource {
     fn has_normals(&self) -> bool;
     fn has_uvs(&self) -> bool { false }
     fn attachment(&self) -> Option<GlbAttachment<'_>> { None }
+    fn additional_attachment(&self) -> Option<GlbAttachment<'_>> { None }
     fn uv(&self, _: usize) -> (Option<[f32; 2]>, u64) { (None, 0) }
     /// 🖼️ Byte length of the embedded base colour texture, a PNG or a JPEG told apart by its first byte; `0` emits no material. A textured source declares UVs with `v = 0` at the bottom of the image.
     fn texture_len(&self) -> usize { 0 }
@@ -158,6 +159,44 @@ mod tests {
 
     }
 
+    struct Paired<'a> { first: Attached<'a>, second: &'a [u8] }
+    impl GlbSource for Paired<'_> {
+        fn read_work(&self) -> u64 { self.first.read_work() }
+        fn valid_layout(&self) -> bool { self.first.valid_layout() }
+        fn vertices(&self) -> usize { self.first.vertices() }
+        fn indices(&self) -> usize { self.first.indices() }
+        fn has_normals(&self) -> bool { self.first.has_normals() }
+        fn position(&self, i: usize) -> (Option<[f32;3]>,u64) { self.first.position(i) }
+        fn normal(&self, i: usize) -> (Option<[f32;3]>,u64) { self.first.normal(i) }
+        fn index(&self, i: usize) -> (Option<u32>,u64) { self.first.index(i) }
+        fn attachment(&self) -> Option<GlbAttachment<'_>> { self.first.attachment() }
+        fn additional_attachment(&self) -> Option<GlbAttachment<'_>> { Some(GlbAttachment { name: "SEMIO_brep_topology", bytes: self.second }) }
+    }
+
+    #[test]
+    fn two_bounded_attachments_have_distinct_aligned_exact_views() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/🧫️dual-attachment.json")).unwrap();
+        let values = |key: &str| fixture[key].as_array().unwrap().iter().map(|x| x.as_u64().unwrap() as u8).collect::<Vec<_>>();
+        let first = values("first"); let second = values("second");
+        let mesh = MeshData { positions: vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0], indices: vec![0,1,2], ..Default::default() };
+        let source = Paired { first: Attached { mesh: &mesh, payload: &first }, second: &second };
+        let mut cursor = GlbCursor::new(&source).unwrap(); let mut scratch=vec![[0.0;3];3]; let mut bytes=Vec::new();
+        loop { let mut byte=[0]; let demand=cursor.next_copy_demand(); let work=cursor.next_work_demand(&source); let turn=cursor.advance(&source,&mut scratch,&mut byte,1,demand,1,work).unwrap(); if turn.written == 1 { bytes.push(byte[0]); } if turn.complete { break; } }
+        let glb=gltf::Gltf::from_slice(&bytes).unwrap();
+        let n=u32::from_le_bytes(bytes[12..16].try_into().unwrap()) as usize;
+        let json:serde_json::Value=serde_json::from_slice(&bytes[20..20+n]).unwrap();
+        let view = |name: &str| { let index=json["extensions"][name]["bufferView"].as_u64().unwrap() as usize; let row=&json["bufferViews"][index]; (row["byteOffset"].as_u64().unwrap() as usize,row["byteLength"].as_u64().unwrap() as usize) };
+        let (a,alen)=view("SEMIO_brep"); let (b,blen)=view("SEMIO_brep_topology"); let blob=glb.blob.unwrap();
+        assert_eq!(&blob[a..a+alen],first); assert_eq!(&blob[b..b+blen],second);
+        assert_eq!(b,(a+alen+3)&!3); assert_eq!(b%4,0); assert!(blob[a+alen..b].iter().all(|byte| *byte == 0));
+        assert_eq!(super::super::glb_document::embedded_attachment(&bytes,"SEMIO_brep",first.len()).unwrap().unwrap(),first);
+        assert_eq!(super::super::glb_document::embedded_attachment(&bytes,"SEMIO_brep_topology",second.len()).unwrap().unwrap(),second);
+        let mut cursor=GlbCursor::new(&source).unwrap();
+        let other=vec![9;second.len()]; let changed=Paired { first: Attached { mesh: &mesh, payload: &first }, second: &other };
+        let mut output=[0]; let mut normals=vec![[0.0;3];3];
+        assert!(cursor.advance(&changed,&mut normals,&mut output,1,usize::MAX,1,u64::MAX).is_err());
+    }
+
     #[test]
     fn brep_attachment_refuses_invalid_length_and_changed_source() {
         let mesh = MeshData { positions: vec![0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0], indices: vec![0,1,2], ..Default::default() };
@@ -259,7 +298,7 @@ mod tests {
 }
 
 /// 🧮️ Cursor state bytes one turn moves besides the bytes it writes.
-const TURN_BYTES: usize = 40;
+const TURN_BYTES: usize = 41;
 
 /// 🧾️ One bounded cursor turn; a zero-length destination refuses the turn unchanged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -290,7 +329,7 @@ impl IndexFormat {
 
 /// 🧭️ An allocation-free cursor; each funded turn inspects elements and writes bytes until its destination or its grant is spent.
 pub struct GlbCursor {
-    vertices: usize, indices: usize, index_format: IndexFormat, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, texture: usize, jpeg: bool, stage: Stage, at: usize,
+    vertices: usize, indices: usize, index_format: IndexFormat, supplied_normals: bool, uvs: bool, attachment: Option<(&'static str, usize)>, additional: Option<(&'static str, usize)>, attachment_address: Option<usize>, additional_address: Option<usize>, attachment_slot: u8, texture: usize, jpeg: bool, stage: Stage, at: usize,
     min: [f32; 3], max: [f32; 3], header: [u8; 2048], header_len: usize,
     word: [u8; 12], word_len: usize, word_at: usize,
 }
@@ -318,13 +357,18 @@ impl GlbCursor {
     }
 
     fn with_index_format(source: &impl GlbSource, index_format: IndexFormat) -> Result<Self, &'static str> {
-        let vertices = source.vertices(); let indices = source.indices(); let attachment = source.attachment().map(|value| (value.name, value.bytes.len()));
-        if attachment.is_some_and(|(name, len)| name.is_empty() || name.len() > 64 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') || len == 0 || len > 262_144 || vertices == 0) { return Err("invalid GLB attachment"); }
+        let vertices = source.vertices(); let indices = source.indices(); let first = source.attachment(); let second = source.additional_attachment();
+        let attachment = first.as_ref().map(|value| (value.name, value.bytes.len()));
+        let additional = second.as_ref().map(|value| (value.name, value.bytes.len()));
+        let attachment_address = first.as_ref().map(|value| value.bytes.as_ptr() as usize);
+        let additional_address = second.as_ref().map(|value| value.bytes.as_ptr() as usize);
+        let invalid = |(name, len): (&str, usize)| name.is_empty() || name.len() > 64 || !name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') || len == 0 || len > 262_144 || vertices == 0;
+        if attachment.is_some_and(invalid) || additional.is_some_and(invalid) || additional.is_some() && attachment.is_none() || attachment.zip(additional).is_some_and(|(a,b)| a.0 == b.0) { return Err("invalid GLB attachment"); }
         let texture = source.texture_len();
         if texture != 0 && (vertices == 0 || !source.has_uvs()) { return Err("invalid GLB texture"); }
         if !source.valid_layout() || (vertices == 0) != (indices == 0) || indices % 3 != 0 || vertices > u32::MAX as usize || indices > u32::MAX as usize { return Err("invalid GLB mesh dimensions"); }
         let jpeg = texture != 0 && source.texture_byte(0).0 == Some(0xFF);
-        Ok(Self { jpeg, vertices, indices, index_format, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, texture, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
+        Ok(Self { jpeg, vertices, indices, index_format, supplied_normals: source.has_normals(), uvs: source.has_uvs(), attachment, additional, attachment_address, additional_address, attachment_slot: 0, texture, stage: if vertices == 0 { Stage::Header } else { Stage::Positions }, at: 0, min: [f32::INFINITY; 3], max: [f32::NEG_INFINITY; 3], header: [0; 2048], header_len: 0, word: [0; 12], word_len: 0, word_at: 0 })
     }
 
     fn index_padding(&self) -> usize { (4 - (self.indices % 4) * self.index_format as usize % 4) % 4 }
@@ -356,7 +400,9 @@ impl GlbCursor {
         let uv_start = position_bytes.checked_mul(2).and_then(|n| n.checked_add(index_bytes)).and_then(|n| n.checked_add(self.index_padding())).ok_or("GLB length overflow")?;
         let uv_bytes = if self.uvs { self.vertices.checked_mul(8).ok_or("GLB length overflow")? } else { 0 };
         let brep_start = uv_start.checked_add(uv_bytes).ok_or("GLB length overflow")?;
-        let attachment_end = brep_start.checked_add(self.attachment.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
+        let first_end = brep_start.checked_add(self.attachment.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
+        let additional_start = if self.additional.is_some() { first_end.checked_add(3).ok_or("GLB length overflow")? & !3 } else { first_end };
+        let attachment_end = additional_start.checked_add(self.additional.map_or(0, |(_, len)| len)).ok_or("GLB length overflow")?;
         let texture_start = if self.texture == 0 { attachment_end } else { attachment_end.checked_add(3).ok_or("GLB length overflow")? & !3 };
         let binary = texture_start.checked_add(self.texture).ok_or("GLB length overflow")?;
         let binary_padded = binary.checked_add(3).ok_or("GLB length overflow")? & !3;
@@ -367,15 +413,22 @@ impl GlbCursor {
             let material = if self.texture != 0 { ",\"material\":0" } else { "" };
             write!(text, "{{\"asset\":{{\"version\":\"2.0\"}},\"scene\":0,\"scenes\":[{{\"nodes\":[0]}}],\"nodes\":[{{\"mesh\":0}}],\"meshes\":[{{\"primitives\":[{{\"attributes\":{{\"POSITION\":0,\"NORMAL\":1{texcoord}}},\"indices\":2{material},\"mode\":4}}]}}],")?;
             let image = if self.jpeg { "jpeg" } else { "png" };
-            if self.texture != 0 { write!(text, "\"materials\":[{{\"pbrMetallicRoughness\":{{\"baseColorTexture\":{{\"index\":0}},\"metallicFactor\":0,\"roughnessFactor\":1}},\"doubleSided\":true}}],\"textures\":[{{\"source\":0}}],\"images\":[{{\"mimeType\":\"image/{image}\",\"bufferView\":{}}}],", 3 + usize::from(self.uvs) + usize::from(self.attachment.is_some()))?; }
+            if self.texture != 0 { write!(text, "\"materials\":[{{\"pbrMetallicRoughness\":{{\"baseColorTexture\":{{\"index\":0}},\"metallicFactor\":0,\"roughnessFactor\":1}},\"doubleSided\":true}}],\"textures\":[{{\"source\":0}}],\"images\":[{{\"mimeType\":\"image/{image}\",\"bufferView\":{}}}],", 3 + usize::from(self.uvs) + usize::from(self.attachment.is_some()) + usize::from(self.additional.is_some()))?; }
             write!(text, "\"accessors\":[{{\"bufferView\":0,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\",\"min\":[{},{},{}],\"max\":[{},{},{}]}},{{\"bufferView\":1,\"componentType\":5126,\"count\":{},\"type\":\"VEC3\"}},{{\"bufferView\":2,\"componentType\":{component_type},\"count\":{},\"type\":\"SCALAR\"}}", self.vertices, self.min[0], self.min[1], self.min[2], self.max[0], self.max[1], self.max[2], self.vertices, self.indices)?;
             if self.uvs { write!(text, ",{{\"bufferView\":3,\"componentType\":5126,\"count\":{},\"type\":\"VEC2\"}}", self.vertices)?; }
             write!(text, "],\"bufferViews\":[{{\"buffer\":0,\"byteOffset\":0,\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{position_bytes},\"byteLength\":{position_bytes}}},{{\"buffer\":0,\"byteOffset\":{},\"byteLength\":{index_bytes}}}", position_bytes * 2)?;
             if self.uvs { write!(text, ",{{\"buffer\":0,\"byteOffset\":{uv_start},\"byteLength\":{uv_bytes}}}")?; }
             if let Some((_, len)) = self.attachment { write!(text, ",{{\"buffer\":0,\"byteOffset\":{brep_start},\"byteLength\":{len}}}")?; }
+            if let Some((_, len)) = self.additional { write!(text, ",{{\"buffer\":0,\"byteOffset\":{additional_start},\"byteLength\":{len}}}")?; }
             if self.texture != 0 { write!(text, ",{{\"buffer\":0,\"byteOffset\":{texture_start},\"byteLength\":{}}}", self.texture)?; }
             write!(text, "],\"buffers\":[{{\"byteLength\":{binary}}}]")?;
-            if let Some((name, _)) = self.attachment { write!(text, ",\"extensionsUsed\":[\"{name}\"],\"extensions\":{{\"{name}\":{{\"bufferView\":{}}}}}", 3 + usize::from(self.uvs))?; }
+            if let Some((name, _)) = self.attachment {
+                write!(text, ",\"extensionsUsed\":[\"{name}\"")?;
+                if let Some((other, _)) = self.additional { write!(text, ",\"{other}\"")?; }
+                write!(text, "],\"extensions\":{{\"{name}\":{{\"bufferView\":{}}}", 3 + usize::from(self.uvs))?;
+                if let Some((other, _)) = self.additional { write!(text, ",\"{other}\":{{\"bufferView\":{}}}", 4 + usize::from(self.uvs))?; }
+                write!(text, "}}")?;
+            }
             write!(text, "}}")
         })().map_err(|_| "GLB header exceeds fixed bound")?;
         let json_len = (text.len + 3) & !3; drop(text);
@@ -415,7 +468,7 @@ impl GlbCursor {
         if (!prepare && output.is_empty()) || items == 0 || depth == 0 || copy_bytes < self.next_copy_demand() || fuel < self.next_work_demand(source) || complete(self) {
             return Ok(GlbTurn { written: 0, copied_bytes: 0, complete: complete(self), work: 0 });
         }
-        if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || source.texture_len() != self.texture || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
+        if !source.valid_layout() || source.vertices() != self.vertices || source.indices() != self.indices || source.has_normals() != self.supplied_normals || source.has_uvs() != self.uvs || source.attachment().map(|value| (value.name, value.bytes.len())) != self.attachment || source.additional_attachment().map(|value| (value.name, value.bytes.len())) != self.additional || source.attachment().map(|value| value.bytes.as_ptr() as usize) != self.attachment_address || source.additional_attachment().map(|value| value.bytes.as_ptr() as usize) != self.additional_address || source.texture_len() != self.texture || (!self.supplied_normals && normals.len() != self.vertices) { return Err(GlbFailure { reason: "GLB source dimensions or normal storage changed", work: 1 }); }
         let (mut written, mut work, mut overhead) = (0, 0u64, TURN_BYTES);
         loop {
             let room = output.len().min(copy_bytes - overhead) - written;
@@ -479,12 +532,16 @@ impl GlbCursor {
                 if self.word_len == 0 { let next = self.after_uvs(); self.finish_element(self.vertices, next); }
             }
             Stage::AttachmentBytes => {
-                let payload = source.attachment().ok_or("GLB attachment disappeared")?.bytes;
+                let payload = if self.attachment_slot == 0 { source.attachment() } else { source.additional_attachment() }.ok_or("GLB attachment disappeared")?.bytes;
                 let padded = (payload.len() + 3) & !3;
                 written = output.len().min(padded - self.at);
                 let held = payload.len().saturating_sub(self.at).min(written);
                 output[..held].copy_from_slice(&payload[payload.len().min(self.at)..][..held]); output[held..written].fill(0); self.at += written; work += written as u64 / 64;
-                if self.at == padded { self.at = 0; self.stage = if self.texture == 0 { Stage::Done } else { Stage::TextureBytes }; }
+                if self.at == padded {
+                    self.at = 0;
+                    if self.attachment_slot == 0 && self.additional.is_some() { self.attachment_slot = 1; }
+                    else { self.stage = if self.texture == 0 { Stage::Done } else { Stage::TextureBytes }; }
+                }
             }
             Stage::TextureBytes => {
                 let padded = (self.texture + 3) & !3;

@@ -1,0 +1,13 @@
+# g1-m12 mount continuation
+
+A new replica check reported no daemon and unavailable readiness. The synchronization switch remained deliberately off. A ten-second read of the 93-byte bootstrap pins file did not finish after a successful stat. A separate directory probe could stat the store's `v1` directory and got `EINTR` when listing it. These are failed I/O checks on an existing mount.
+
+The root-owned store mount job had run 2,122 times and its last exit was zero. Its installed command checks the mount table and invokes the mount helper only when the path is absent. The client's current mount uses NFSv3 over TCP with `hard,nointr,nolocks`. Its status flags were zero during the failed read checks.
+
+A fresh sample of native replica PID 43725 found it waiting in the file open for its activity record in all 808 observations. The launchd chain remained alive. The worker-status process also had four threads in open calls. That sample does not identify their paths. A complete inventory of pending or dirty writes is unavailable, so the open calls cannot establish that an unmount would be safe.
+
+The installed launchd and mesh routes expose no supported unprivileged repair for this state. A fresh scoped sudo authorization check for the normal unmount operation required a password. The repo store probe's consent classification identifies a successful stat followed by a stalled listing. It does not confirm that macOS has a permission prompt pending. The recovery path depends on either the kernel mount becoming responsive or an administrator coordinating a normal remount after local users are quiescent.
+
+The Git and worktree custody comparisons are in [custody-plan.md](custody-plan.md) and [custody-visible-comparison.md](custody-visible-comparison.md). The source-first exceptions were changes detected during the final metadata check. The separate Git capture and the mounted build-products cache are the two declared exclusions. The current variants of the selected non-cache file exceptions were preserved separately.
+
+At 02:59 UTC the same bootstrap read timed out after a successful stat. The replica still had no running daemon or current readiness record, synchronization remained deliberately off, and the scoped mount authorization check still required a password. The live Git index matched the verified recovery copy and all seven custody directories were present. This was the third consecutive goal turn with the mount recovery blocker. The ticket stays open. After access is restored by an administrator or the mount recovers, proceed through the [rejoin checks](rejoin-gates.md) before enabling publication.

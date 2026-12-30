@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "nowMs",
+    "maximumFiles",
+    "maximumAgeMilliseconds",
+    "rows",
+    "removed",
+    "preserved"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "nowMs": {
+      "type": "integer"
+    },
+    "maximumFiles": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "maximumAgeMilliseconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "name",
+          "ageMs",
+          "contents"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ageMs": {
+            "type": "integer"
+          },
+          "contents": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "preserved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

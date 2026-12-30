@@ -1,0 +1,9 @@
+# PDF caret hit testing candidate
+
+The current nearest-line search invokes page geometry for both entries in every comparison. If a long line remains the closest, the function recalculates its complete extent once for every remaining line. The candidate computes distance once per line while preserving the original scan, `total_cmp` order, first equal result, and original zero-distance fast path for empty or single-line pages. It adds no persistent state or layout cost.
+
+The neutral seven cases include two different ties, a rotated line, a long winning line, the final line winning, an empty page and a long singleton. SQLite independently ranked line candidates by squared distance and checked caret offsets. In the 7,004-glyph fixture, the model counts 28,004 glyph visits in baseline distance extents and 7,004 with the candidate. This is a visit count and does not measure browser latency.
+
+The detached Rust wrapper successfully extracts the actual PDF `TextChar`, `TextLine`, `PageText`, geometry, distance and offset methods and generates the seven native tests. Its native baseline and candidate runs remain pending. The 256 MiB native page-layout check gained memory admission after 311 seconds, then waited over 226 seconds below the 13.5 GiB hard free-space threshold; no Rust was executed and the reservation was released with exit 130. At 08:17 UTC the native summary reported 11,648,540,672 free bytes. The hit-testing change entered the shared PDF source at 08:55 UTC. The pinned Rust compiler type-checked the exact extracted mounted geometry and caret test fixture without generating code. It also parsed the complete mounted source file. Native execution and mounted browser timing remain pending.
+
+[Neutral cases](pdf-nearest-line-cases.json) · [SQLite oracle](pdf-nearest-line-oracle.py) · [Native wrapper](pdf-nearest-line-native.cjs)

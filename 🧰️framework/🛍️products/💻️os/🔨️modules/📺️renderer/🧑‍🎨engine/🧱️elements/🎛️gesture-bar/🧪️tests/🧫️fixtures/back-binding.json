@@ -1,0 +1,28 @@
+{
+  "actions": [
+    {
+      "id": "edit",
+      "label": "Edit"
+    }
+  ],
+  "bindings": [
+    {
+      "keys": "ctrl+x",
+      "action": {
+        "action": "edit",
+        "args": {
+          "operation": "other"
+        }
+      }
+    },
+    {
+      "keys": "backspace",
+      "action": {
+        "action": "edit",
+        "args": {
+          "operation": "remove-anchor"
+        }
+      }
+    }
+  ]
+}

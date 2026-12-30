@@ -8,4 +8,4 @@ export interface ChangeSlabFCkPa {
   newFCkPa: number;
 }
 
-export const parseChangeSlabFCkPa: NormWireReader<ChangeSlabFCkPa> = normWireObject<ChangeSlabFCkPa>({ id: normWireRequired(normWireString), newFCkPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSlabFCkPa: NormWireReader<ChangeSlabFCkPa> = normWireObject<ChangeSlabFCkPa>({ id: normWireRequired(normWireString), newFCkPa: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

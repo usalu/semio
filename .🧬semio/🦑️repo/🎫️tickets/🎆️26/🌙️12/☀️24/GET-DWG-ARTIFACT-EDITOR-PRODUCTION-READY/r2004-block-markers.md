@@ -1,0 +1,5 @@
+# 🧱 AC1018 block marker frames
+
+Added a standalone R2004 BLOCK/ENDBLK writer. Both require explicit nonzero block-header owner and the restricted common entity profile. BLOCK takes an explicit inline codepage name; ENDBLK requires no name. Unsupported metadata, missing owner and unrepresentable names are refused. The existing model stores the name on the block header rather than the marker, so callers must supply that name from the owning header. The full-file guard remains intact.
+
+The local ODA specification sections 20.4.6 and 20.4.7 establish the inline BLOCK name and absence of an ENDBLK body. The neutral fixture contains two frames. An independent JavaScript parser verified field bits, Windows-1252 name, owner and layer handles, boundary and CRC. A Rust regression compares exact bytes and reads the common data and handles using the existing R2004 reader, including refusal cases. Focused repo test-rust request g56:66 is pending; no native test result or whole-file round trip is claimed.

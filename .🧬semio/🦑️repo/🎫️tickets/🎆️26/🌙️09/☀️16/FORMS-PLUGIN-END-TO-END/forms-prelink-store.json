@@ -1,0 +1,56 @@
+{
+  "id": "forms-shell-probe",
+  "name": "Draft",
+  "rename": "Published draft",
+  "schema": "forms",
+  "revisionWrites": [
+    {
+      "bytes": [
+        1,
+        2
+      ],
+      "expected": null,
+      "result": {
+        "ok": true,
+        "revision": 1
+      }
+    },
+    {
+      "bytes": [
+        3,
+        4
+      ],
+      "expected": null,
+      "result": {
+        "ok": false,
+        "reason": "conflict"
+      }
+    },
+    {
+      "bytes": [
+        3,
+        4
+      ],
+      "expected": 1,
+      "result": {
+        "ok": true,
+        "revision": 2
+      }
+    }
+  ],
+  "read": {
+    "bytes": [
+      3,
+      4
+    ],
+    "revision": 2,
+    "savedAt": 2,
+    "recovered": false
+  },
+  "history": [
+    "created",
+    "renamed",
+    "deleted",
+    "restored"
+  ]
+}

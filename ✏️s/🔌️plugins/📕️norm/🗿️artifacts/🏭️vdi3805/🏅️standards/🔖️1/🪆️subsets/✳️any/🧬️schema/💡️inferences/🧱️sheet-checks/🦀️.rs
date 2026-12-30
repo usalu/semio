@@ -1,21 +1,55 @@
 //! 🧱️ VDI 3805 sheet checks: attribute and record synchronisation, the part 1 structure check and the per-sheet product checks for valves, radiators, pumps and heat generators.
 
 use super::*;
-use semio_s_artifact_norm_vdi3805_checks::{part27_identity_scope, published_record_fields};
+use semio_s_artifact_norm_vdi3805_checks::{PART29_FUNCTIONS, apply_part4_material_description, part27_identity_scope, part29_function_scope, published_record_fields};
 
 #[path = "🌡️air-to-air-heat-pump/🦀️.rs"]
 mod air_to_air_heat_pump;
 
+#[path = "📑️correction-disclosures/🦀️.rs"]
+mod correction_disclosures;
+
+#[path = "🔩️part18-fitting/🦀️.rs"]
+mod part18_fitting;
+
 //#region 🔖️ComplianceReport
+fn selects_current_edition(document: &Vdi3805Snapshot, sheet: u16) -> bool {
+    document.edition_profile.get(&sheet.to_string()) == Some(&EditionProfileChoice::Current)
+}
+
+/// 🗓️ The sheets whose dated corrections apply only to an edition the document selects.
+const EDITION_BOUND_SHEETS: &[u16] = &[4, 5, 18, 22, 24, 27, 29];
+
+/// 🗓️ Reports a product whose dated corrections stay unjudged because the document selects no edition for its sheet.
+fn check_edition_choice(document: &Vdi3805Snapshot, product: &CatalogueProduct) -> Option<CheckResult> {
+    let sheet = product.sheet.0;
+    (EDITION_BOUND_SHEETS.contains(&sheet) && document.edition_profile.get(&sheet.to_string()).is_none()).then(|| {
+        CheckResult::assess(format!("vdi3805.{sheet}.editionBasis.{}", product.id), part_label(sheet), clause(&sheet.to_string(), "edition"), subject_product(product), copy("Edition of the sheet", "Ausgabe des Blatts"))
+            .annex(ANNEX)
+            .status(CheckStatus::UnverifiedBasis)
+            .explanation(copy(
+                format!("The document selects no edition for sheet {sheet}. Corrections that apply only to the current edition are not assessed; select the edition of the sheet."),
+                format!("Das Dokument wählt für Blatt {sheet} keine Ausgabe. Berichtigungen, die nur für die aktuelle Ausgabe gelten, werden nicht bewertet; die Ausgabe des Blatts ist zu wählen."),
+            ))
+            .build()
+    })
+}
+
+fn current_correction(document: &Vdi3805Snapshot, sheet: u16, from: u32) -> bool {
+    (1..=12).contains(&document.correction_as_of.month) && document.correction_as_of.key() >= from && selects_current_edition(document, sheet)
+}
+
 fn published_record_field_remedy(product: &CatalogueProduct, index: usize) -> Remedy {
-    let mut remedy = Remedy::exactly(
-        SubjectRef::new(&product.id, format!("catalog.products[id={}].records[{index}]", product.id), copy("Product record", "Produktdatensatz")),
-        Quantity::new(QuantityKind::Dimensionless, 0.0),
-        Quantity::new(QuantityKind::Dimensionless, 1.0),
+    Remedy::advisory(
+        SubjectRef::new(&product.id, product_path(&product.id, &format!("records[{index}]")), copy("Product record", "Produktdatensatz")),
         copy("Review the indicated positions against the applicable correction and re-import the supplier record.", "Die angegebenen Felder anhand der gültigen Berichtigung prüfen und den Herstellerdatensatz erneut importieren."),
-    );
-    remedy.applicable = false;
-    remedy
+    )
+}
+
+/// 🕳️ Names the assessed fields without a value: a blank field is admitted, but shows no value.
+fn blank_fields(fields: &[String], positions: &[usize]) -> LocalizedCopy {
+    let blank: Vec<usize> = positions.iter().copied().filter(|position| fields.get(position - 1).is_none_or(|value| value.trim().is_empty())).collect();
+    if blank.is_empty() { copy("", "") } else { copy(format!(" Blank among them: {}.", places(&blank)), format!(" Davon leer: {}.", places(&blank))) }
 }
 
 fn check_published_fields(
@@ -27,7 +61,8 @@ fn check_published_fields(
     let sheet = product.sheet.0;
     product.records.iter().enumerate().filter_map(|(index, record)| {
         let family = record.family.0.as_str();
-        let fields = published_record_fields(sheet, family, &record.fields, date)?;
+        let mut fields = published_record_fields(sheet, family, &record.fields, date)?;
+        apply_part4_material_description(&mut fields, sheet, family, &record.fields, date, selects_current_edition(document, sheet));
         let label = match (sheet, family) {
             (18, "710.21") => copy("Performance-data insulation and covering references (fields 22 and 23)", "Dämmungs- und Überdeckungsverweise der Leistungsdaten (Felder 22 und 23)"),
             (18, "400") => copy("Operating mode: hydraulic or electric", "Betriebsart: hydraulisch oder elektrisch"),
@@ -56,14 +91,15 @@ fn check_published_fields(
             label,
         ).annex(ANNEX);
         Some(if fields.invalid.is_empty() {
+            let blank = blank_fields(&record.fields, &fields.positions);
             check.status(CheckStatus::Pass).explanation(copy(
-                format!("Fields {:?} satisfy the checked requirements in {}.", fields.positions, fields.correction),
-                format!("Die Felder {:?} erfüllen die geprüften Anforderungen in {}.", fields.positions, fields.correction),
+                format!("Fields {} satisfy the checked requirements in {}.{} Other fields, blank ones included, are not judged.", places(&fields.positions), fields.correction, blank.en),
+                format!("Die Felder {} erfüllen die geprüften Anforderungen in {}.{} Andere Felder, auch leere, sind nicht beurteilt.", places(&fields.positions), fields.correction, blank.de),
             )).build()
         } else {
             check.status(CheckStatus::Fail).explanation(copy(
-                format!("Fields {:?} are missing or invalid for {}.", fields.invalid, fields.correction),
-                format!("Die Felder {:?} fehlen oder sind für {} ungültig.", fields.invalid, fields.correction),
+                format!("Fields {} are missing or invalid for {}.", places(&fields.invalid), fields.correction),
+                format!("Die Felder {} fehlen oder sind für {} ungültig.", places(&fields.invalid), fields.correction),
             )).remedy(published_record_field_remedy(product, index)).build()
         })
     }).collect()
@@ -88,183 +124,206 @@ fn check_retired_pipe_records(document: &Vdi3805Snapshot, product: &CataloguePro
         .collect()
 }
 
-fn check_attributes_records_sync(product: &CatalogueProduct) -> Vec<CheckResult> {
-    let article = product.id.as_str();
-    let derived = attributes_from_records(product.sheet, &product.records);
-    let configured = &product.configuration.attributes;
-    let ok = match (configured, &derived) {
-        (SheetAttributes::ValveHeating(a), SheetAttributes::ValveHeating(b)) => {
-            a.dn == b.dn
-                && (a.kvs_m3_s - b.kvs_m3_s).abs() < 1e-12
-                && a.pressure_class == b.pressure_class
-                && a.connection_type == b.connection_type
-                && (a.authority_min - b.authority_min).abs() < 1e-12
-                && (a.authority_max - b.authority_max).abs() < 1e-12
-        }
-        (SheetAttributes::Radiator(a), SheetAttributes::Radiator(b)) => {
-            (a.standard_output_w - b.standard_output_w).abs() < 1e-9
-                && (a.heat_exponent_n - b.heat_exponent_n).abs() < 1e-9
-                && (a.length_m - b.length_m).abs() < 1e-9
-                && (a.height_m - b.height_m).abs() < 1e-9
-                && (a.depth_m - b.depth_m).abs() < 1e-9
-                && a.connection_type == b.connection_type
-        }
-        (SheetAttributes::PumpHeating(a), SheetAttributes::PumpHeating(b)) => {
-            a.dn_suction == b.dn_suction
-                && a.dn_discharge == b.dn_discharge
-                && (a.nominal_flow_m3_s - b.nominal_flow_m3_s).abs() < 1e-12
-                && (a.nominal_head_m - b.nominal_head_m).abs() < 1e-9
-                && (a.motor_power_w - b.motor_power_w).abs() < 1e-6
-                && (a.hydraulic_efficiency - b.hydraulic_efficiency).abs() < 1e-12
-                && a.qh_curve_ref == b.qh_curve_ref
-        }
-        (SheetAttributes::HeatGenerator(a), SheetAttributes::HeatGenerator(b)) => {
-            (a.nominal_heat_output_w - b.nominal_heat_output_w).abs() < 1e-9
-                && a.fuel_type == b.fuel_type
-                && (a.flow_temp_max_c - b.flow_temp_max_c).abs() < 1e-9
-                && (a.return_temp_min_c - b.return_temp_min_c).abs() < 1e-9
-        }
-        (SheetAttributes::Generic(a), SheetAttributes::Generic(b)) => {
-            a.entries.iter().all(|e| b.entries.iter().any(|f| f.key.eq_ignore_ascii_case(&e.key) && f.value == e.value))
-        }
-        _ => false,
-    };
-    let typed_sheet = matches!(product.sheet.0, 2 | 3 | 4 | 6);
-    let configured_typed = matches!(
-        configured,
-        SheetAttributes::ValveHeating(_) | SheetAttributes::Radiator(_) | SheetAttributes::PumpHeating(_) | SheetAttributes::HeatGenerator(_)
-    );
-    let derived_typed = matches!(
-        derived,
-        SheetAttributes::ValveHeating(_) | SheetAttributes::Radiator(_) | SheetAttributes::PumpHeating(_) | SheetAttributes::HeatGenerator(_)
-    );
-    let mut out = Vec::new();
-    if typed_sheet || configured_typed || derived_typed || matches!(configured, SheetAttributes::Generic(_)) {
-        let mut b = CheckResult::assess(
-            format!("vdi3805.{}.sync.{}", product.sheet.0, article),
-            part_label(product.sheet.0),
-            clause(&product.sheet.0.to_string(), "4.0"),
-            subject_product(product),
-            copy("Attributes ↔ records sync", "Attribute ↔ Datensätze Synchronität"),
-        )
-        .annex(ANNEX);
-        if ok && !(typed_sheet && !configured_typed && derived_typed) {
-            b = b
-                .status(CheckStatus::Pass)
-                .explanation(copy(
-                    "Typed attributes match native 210 records.",
-                    "Typisierte Attribute stimmen mit nativen 210-Sätzen überein.",
-                ));
-        } else {
-            b = b
-                .status(CheckStatus::Fail)
-                .explanation(copy(
-                    "configuration.attributes diverge from native records — align the typed attribute leaf; sync regenerates the 210 record.",
-                    "configuration.attributes weichen von nativen Sätzen ab — typisiertes Attributblatt angleichen; Sync erzeugt den 210-Satz neu.",
-                ))
-                .remedy(sync_divergence_remedy(article, configured, &derived));
-        }
-        out.push(b.build());
+fn disclose_part29_functions(document: &Vdi3805Snapshot, product: &CatalogueProduct) -> Vec<CheckResult> {
+    if !part29_function_scope(product.sheet.0, document.correction_as_of.key(), selects_current_edition(document, 29)) {
+        return Vec::new();
     }
-    out
+    PART29_FUNCTIONS.iter().map(|function| {
+        let signature = function.signature();
+        CheckResult::assess(
+            format!("vdi3805.29.functionInterface.{}.{}", function.correction, product.id),
+            part_label(29),
+            clause("29", "5.2.2"),
+            subject_product(product),
+            copy(function.titles[0], function.titles[1]),
+        ).annex(ANNEX).status(CheckStatus::Info).explanation(copy(
+            format!("{} · {signature}. REAL parameters: {}. Consult the manufacturer for product data and evaluation.", function.correction, function.parameter_list("input", "output")),
+            format!("{} · {signature}. REAL-Parameter: {}. Produktdaten und Auswertung beim Hersteller beziehen.", function.correction, function.parameter_list("Eingabe", "Ausgabe")),
+        )).build()
+    }).collect()
 }
 
-pub(super) fn check_part1(document: &Vdi3805Snapshot) -> Vec<CheckResult> {
-    let mut out = Vec::new();
-    let issues = validate_structure(document);
-    let errors: Vec<_> = issues.iter().filter(|d| d.severity == Severity::Error).collect();
-    let subject = subject_dataset();
-    if errors.is_empty() {
-        out.push(
-            CheckResult::assess("vdi3805.1.structure", part_label(1), clause("1", "4.1"), subject.clone(), copy("Part 1 record structure", "Teil 1 Datensatzstruktur"))
-                .status(CheckStatus::Pass)
-                .annex(ANNEX)
-                .explanation(copy("Header, mandatory records, field arities and referential integrity are valid.", "Kopf, Pflichtsätze, Feldanzahlen und Referenzintegrität sind gültig."))
-                .build(),
-        );
-    } else {
-        for err in errors.iter() {
-            let path = err.field.clone();
-            let required_count = if path.contains("recordCount") {
-                document.catalog.products.iter().map(|p| p.records.len() as f64).sum::<f64>()
-            } else {
-                1.0
-            };
-            let current = if path.contains("recordCount") {
-                document.catalog.file.record_count as f64
-            } else {
-                0.0
-            };
-            let target = SubjectRef::new("", path.clone(), copy(format!("Structural field `{path}`"), format!("Strukturfeld `{path}`")));
-            let slug = path.replace('.', "-").replace('/', "-").replace('[', "-").replace(']', "");
-            let mut builder = CheckResult::assess(
-                format!("vdi3805.1.structure.{slug}"),
-                part_label(1),
-                clause("1", "4.1"),
-                subject.clone(),
-                copy("Part 1 structural rule", "Teil-1-Strukturregel"),
-            )
-            .status(CheckStatus::Fail)
-            .annex(ANNEX)
-            .explanation(copy(format!("Part 1 structural error at {}: {}", err.field, err.message), format!("Teil-1-Strukturfehler bei {}: {}", err.field, err.message)));
-            if path.contains("recordCount") {
-                builder = builder.remedy(Remedy::exactly(
-                    target,
-                    Quantity::new(QuantityKind::Dimensionless, current),
-                    Quantity::new(QuantityKind::Dimensionless, required_count),
-                    copy(
-                        format!("Set catalog.file.recordCount from {current} to {required_count}."),
-                        format!("catalog.file.recordCount von {current} auf {required_count} setzen."),
-                    ),
-                ));
-            } else if path.contains("geometryRef") {
-                let article = document.catalog.products.first().map(|p| p.id.as_str()).unwrap_or("");
-                let geom_target = SubjectRef::new(article, product_path(article, "configuration.geometryRef"), copy("Geometry reference", "Geometriereferenz"));
-                builder = builder.remedy(Remedy::one_of(
-                    geom_target,
-                    document.geometry.keys().cloned().collect(),
-                    copy(
-                        "Point geometryRef at an existing geometry id or add the missing geometry block.",
-                        "geometryRef auf eine vorhandene Geometrie-ID setzen oder den fehlenden Geometrieblock ergänzen.",
-                    ),
-                ));
-            } else if path.contains("functionRefs") {
-                let article = document.catalog.products.first().map(|p| p.id.as_str()).unwrap_or("");
-                builder = builder.remedy(Remedy::one_of(
-                    SubjectRef::new(article, product_path(article, "configuration.functionRefs"), copy("Curve references", "Kennlinienreferenzen")),
-                    document.curves.keys().cloned().collect(),
-                    copy("Replace dangling curve refs with existing curve ids.", "Hängende Kennlinienreferenzen durch vorhandene IDs ersetzen."),
-                ));
-            } else if path.contains("accessoryId") {
-                builder = builder.remedy(Remedy::one_of(
-                    target,
-                    document.catalog.products.iter().map(|p| p.id.clone()).collect(),
-                    copy(
-                        "Point accessories[].accessoryId at an existing catalogue product id.",
-                        "accessories[].accessoryId auf eine vorhandene Katalog-Produkt-ID setzen.",
-                    ),
-                ));
-            } else if path.contains("componentId") {
-                builder = builder.remedy(Remedy::one_of(
-                    target,
-                    document.catalog.products.iter().map(|p| p.id.clone()).collect(),
-                    copy(
-                        "Point components[].componentId at an existing catalogue product id.",
-                        "components[].componentId auf eine vorhandene Katalog-Produkt-ID setzen.",
-                    ),
-                ));
-            } else {
-                builder = builder.remedy(Remedy::exactly(
-                    target,
-                    Quantity::new(QuantityKind::Dimensionless, 0.0),
-                    Quantity::new(QuantityKind::Dimensionless, 1.0),
-                    copy(format!("Fix Part 1 field `{}`: {}.", err.field, err.message), format!("Teil-1-Feld `{}` korrigieren: {}.", err.field, err.message)),
-                ));
-            }
-            out.push(builder.build());
+fn check_attributes_records_sync(product: &CatalogueProduct) -> Vec<CheckResult> {
+    let article = product.id.as_str();
+    let sheet = product.sheet.0;
+    let derived = attributes_from_records(product.sheet, &product.records);
+    let differences = attribute_differences(&product.configuration.attributes, &derived);
+    let check = CheckResult::assess(
+        format!("vdi3805.{sheet}.sync.{article}"),
+        part_label(sheet),
+        clause(&sheet.to_string(), "4.1"),
+        subject_product(product),
+        copy("Attributes match the records", "Attribute entsprechen den Datensätzen"),
+    )
+    .annex(ANNEX);
+    let contradicting = contradicting_keys(product);
+    let bare = matches!(product.configuration.attributes, SheetAttributes::Generic(_)) && !product.records.iter().any(|record| record.family.0 == RecordFamilyId::R210);
+    let check = match differences {
+        Some(differences) if differences.is_empty() && contradicting.is_empty() && bare => check.not_applicable(copy("The product has no record 210, so no attributes are compared.", "Das Produkt hat keinen Satz 210, daher werden keine Attribute verglichen.")),
+        Some(differences) if differences.is_empty() && contradicting.is_empty() => {
+            let check = check.status(CheckStatus::Pass).explanation(copy("The attributes match the native records 210.", "Die Attribute stimmen mit den nativen Sätzen 210 überein."));
+            left_open(check, uncompared_attributes(product))
         }
+        Some(differences) => {
+            let names = |pick: fn(&LocalizedCopy) -> &String| differences.iter().map(|difference| pick(&difference.name).clone()).collect::<Vec<_>>().join(", ");
+            let mut findings = Vec::new();
+            if !differences.is_empty() {
+                findings.push(copy(format!("The attributes depart from the native records: {}.", names(|name| &name.en)), format!("Die Attribute weichen von den nativen Sätzen ab: {}.", names(|name| &name.de))));
+            }
+            if !contradicting.is_empty() {
+                let keys = listed_attributes(&contradicting.iter().map(String::as_str).collect::<Vec<_>>());
+                findings.push(copy(format!("Record 210 gives two different values for: {}.", keys.en), format!("Satz 210 nennt zwei verschiedene Werte für: {}.", keys.de)));
+            }
+            let joined = |pick: fn(&LocalizedCopy) -> &String| findings.iter().map(|finding| pick(finding).as_str()).collect::<Vec<_>>().join(" ");
+            let explanation = copy(joined(|finding| &finding.en), joined(|finding| &finding.de));
+            let check = check.utilization(Quantity::new(QuantityKind::Dimensionless, (differences.len() + contradicting.len()) as f64), Quantity::new(QuantityKind::Dimensionless, 1.0)).status(CheckStatus::Fail).explanation(explanation);
+            let repeated = (!contradicting.is_empty()).then(|| Remedy::advisory(SubjectRef::new(article, product_path(article, "records"), copy("Native records", "Native Datensätze")), copy("Keep one value for each attribute in record 210.", "In Satz 210 je Attribut nur einen Wert behalten.")));
+            remedied(check, difference_remedies(product, differences).into_iter().chain(repeated))
+        }
+        None => remedied(
+            check.status(CheckStatus::Fail).explanation(copy("The kind of the attributes does not fit the sheet and its native records.", "Die Art der Attribute passt nicht zum Blatt und zu seinen nativen Sätzen.")),
+            attribute_kind_remedies(product),
+        ),
+    };
+    vec![check.build()]
+}
+
+/// 🔗️ The targets the repairs of dangling links offer, read once per document and, for curves, once per product.
+struct LinkTargets {
+    products: BTreeSet<String>,
+    curves: Option<(*const CatalogueProduct, Vec<String>)>,
+}
+
+impl LinkTargets {
+    fn free_curves(&mut self, document: &Vdi3805Snapshot, product: &CatalogueProduct) -> Vec<String> {
+        if !self.curves.as_ref().is_some_and(|(owner, _)| std::ptr::eq(*owner, product)) {
+            let held: BTreeSet<&String> = product.configuration.function_refs.iter().collect();
+            self.curves = Some((product, document.curves.keys().filter(|curve| !held.contains(curve)).take(MOST_CHOICES + 1).cloned().collect()));
+        }
+        self.curves.as_ref().map(|(_, free)| free.clone()).unwrap_or_default()
     }
-    out
+}
+
+/// 🧱️ The repairs of one structural error; `path` is the field [`validate_structure`] reports.
+fn structure_remedies(document: &Vdi3805Snapshot, links: &mut LinkTargets, path: &str) -> Vec<Remedy> {
+    let name = semio_s_artifact_norm_vdi3805_checks::names::field_name(path);
+    let row = path.strip_prefix("catalog.products[").and_then(|rest| rest.split_once("].")).and_then(|(index, leaf)| Some((document.catalog.products.get(index.parse::<usize>().ok()?)?, leaf)));
+    let Some((product, leaf)) = row else {
+        let target = SubjectRef::new("", path, name);
+        return vec![match path {
+            "catalog.file.recordCount" => {
+                let (current, required) = (document.catalog.file.record_count, document.catalog.products.iter().map(|product| product.records.len()).sum::<usize>());
+                Remedy::exactly(
+                    target,
+                    Quantity::new(QuantityKind::Dimensionless, f64::from(current)),
+                    Quantity::new(QuantityKind::Dimensionless, required as f64),
+                    copy(format!("Correct the record count from {current} to {required}."), format!("Satzanzahl von {current} auf {required} berichtigen.")),
+                )
+            }
+            "catalog.file.charset" => Remedy::one_of(target, codes(&["UTF-8", "ISO-8859-1", "CP1252"]), copy("Choose the charset of the file.", "Zeichensatz der Datei wählen.")),
+            "catalog.file.manufacturer" => choice(target, shared_manufacturer(document), copy("Enter the manufacturer code of the products.", "Herstellercode der Produkte eintragen.")),
+            _ => Remedy::advisory(target, copy("Add a product to the catalogue.", "Produkt zum Katalog hinzufügen.")),
+        }];
+    };
+    let row = document.catalog.product_path(product);
+    let mut remedies = product_structure_remedies(document, links, product, leaf, &format!("{row}.{leaf}"), name);
+    remedies.iter_mut().for_each(|remedy| address_remedy(remedy, &product.id, &row));
+    remedies
+}
+
+fn product_structure_remedies(document: &Vdi3805Snapshot, links: &mut LinkTargets, product: &CatalogueProduct, leaf: &str, path: &str, name: LocalizedCopy) -> Vec<Remedy> {
+    let id = product.id.as_str();
+    let target = SubjectRef::new(id, path, name.clone());
+    vec![match leaf {
+        "identity.articleNumber" => choice(target, (!id.is_empty()).then(|| id.to_owned()).into_iter().collect(), copy("Enter the article number.", "Artikelnummer eintragen.")),
+        "identity.manufacturerCode" => choice(target, Some(identity_field(product, 1)).filter(|held| !held.is_empty()).unwrap_or_else(|| shared_manufacturer(document)), copy("Enter the manufacturer code.", "Herstellercode eintragen.")),
+        "identity.productGroup" => choice(target, identity_field(product, 2), copy("Enter the product group.", "Produktgruppe eintragen.")),
+        "configuration.id" => Remedy::one_of(target, vec![format!("cfg.{id}")], copy("Enter the configuration id.", "Konfigurations-ID eintragen.")),
+        "configuration.geometryRef" => choice(target, document.geometry.keys().take(MOST_CHOICES + 1).cloned().collect(), copy("Choose an existing geometry.", "Vorhandene Geometrie wählen.")),
+        "records" => {
+            let mut remedies = Vec::new();
+            if !product.records.iter().any(|record| record.family.0 == RecordFamilyId::R100) {
+                remedies.push(identity_record_remedy(product));
+            }
+            if let Some(geometry) = product.configuration.geometry_ref.as_ref().filter(|_| !product.records.iter().any(|record| record.family.0 == RecordFamilyId::R200)) {
+                let action = copy("Add record 200 with the geometry and its size.", "Satz 200 mit der Geometrie und ihren Maßen ergänzen.");
+                remedies.push(match document.geometry.get(geometry) {
+                    Some(held) => {
+                        let bbox = &held.bbox;
+                        let size = [bbox.max_x - bbox.min_x, bbox.max_y - bbox.min_y, bbox.max_z - bbox.min_z].map(|side| side.to_string());
+                        record_insertion(product, &[vec![RecordFamilyId::R200.to_owned(), geometry.clone()], size.to_vec()].concat(), action)
+                    }
+                    None => Remedy::advisory(target, action),
+                });
+            }
+            return remedies;
+        }
+        "title" => {
+            return [("de", 2), ("en", 4)]
+                .into_iter()
+                .filter(|(locale, _)| !product.title.iter().any(|text| text.locale == *locale))
+                .enumerate()
+                .map(|(missing, (locale, field))| {
+                    let language = semio_s_artifact_norm_vdi3805_checks::names::language_name(locale);
+                    if let Some((row, _)) = product.title.iter().enumerate().filter(|(_, text)| !matches!(text.locale.as_str(), "de" | "en")).nth(missing) {
+                        return Remedy::one_of(SubjectRef::new(id, format!("{path}[{row}].locale"), copy("Language of the title", "Sprache des Titels")), vec![locale.to_owned()], copy(format!("Set the language of this title to {}.", language.en), format!("Sprache dieses Titels auf {} setzen.", language.de)));
+                    }
+                    let action = copy(format!("Add the title in {}.", language.en), format!("Titel auf {} ergänzen.", language.de));
+                    let native = product.records.iter().filter(|record| record.family.0 == RecordFamilyId::R700 && record_700_projects_title(product.sheet)).find_map(|record| record.fields.get(field)).filter(|held| !held.is_empty());
+                    match native {
+                        Some(text) => Remedy::insert(target.clone(), localized_row(locale, text), Quantity::new(QuantityKind::Dimensionless, 1.0), action),
+                        None => Remedy::advisory(target.clone(), action),
+                    }
+                })
+                .collect();
+        }
+        _ if leaf.starts_with("configuration.functionRefs[") => {
+            relink(id, path.to_owned(), "", links.free_curves(document, product), name)
+        }
+        _ => match leaf.strip_suffix(".accessoryId").map(|row| (row, ".accessoryId")).or_else(|| leaf.strip_suffix(".componentId").map(|row| (row, ".componentId"))) {
+            Some((row, field)) => relink(id, path.replace(leaf, row), field, other_products(&links.products, id), name),
+            None => Remedy::advisory(target, copy("Import the complete supplier record.", "Vollständigen Herstellersatz importieren.")),
+        },
+    }]
+}
+
+/// 🔗️ Whether a structural error compares two entries of the document: the record count or a reference. Every other one is a rule of this program.
+fn names_a_contradiction(path: &str) -> bool {
+    [".recordCount", ".geometryRef", ".accessoryId", ".componentId"].iter().any(|leaf| path.ends_with(leaf)) || path.contains(".functionRefs[")
+}
+
+pub fn check_part1(document: &Vdi3805Snapshot) -> Vec<CheckResult> {
+    let mut errors: Vec<(String, Vec<LocalizedCopy>)> = Vec::new();
+    let mut places = BTreeMap::new();
+    for issue in validate_structure(document).into_iter().filter(|issue| issue.severity == Severity::Error) {
+        let place = *places.entry(issue.field.clone()).or_insert(errors.len());
+        if place == errors.len() {
+            errors.push((issue.field, Vec::new()));
+        }
+        errors[place].1.push(issue.message);
+    }
+    if errors.is_empty() {
+        let check = CheckResult::assess("vdi3805.1.structure", part_label(1), clause("1", "4.1"), subject_dataset(), copy("Part 1 record structure", "Teil 1 Datensatzstruktur"))
+            .status(CheckStatus::Pass)
+            .annex(ANNEX)
+            .explanation(copy("The record count and every reference agree, and the records and fields this program needs are present.", "Die Satzanzahl und alle Verweise stimmen, und die Sätze und Felder, die dieses Programm braucht, sind vorhanden."))
+            .build();
+        return vec![unsourced(check, "the mandatory records and their field counts", "die Pflichtsätze und ihre Feldanzahlen")];
+    }
+    let mut links = LinkTargets { products: document.catalog.products.iter().map(|product| product.id.clone()).collect(), curves: None };
+    errors
+        .into_iter()
+        .map(|(path, messages)| {
+            let slug = path.replace(['.', '/', '['], "-").replace(']', "");
+            let text = |pick: fn(&LocalizedCopy) -> &String| messages.iter().map(|message| pick(message).as_str()).collect::<Vec<_>>().join(" ");
+            let check = CheckResult::assess(format!("vdi3805.1.structure.{slug}"), part_label(1), clause("1", "4.1"), subject_dataset(), copy("Part 1 structural rule", "Teil-1-Strukturregel"))
+                .utilization(Quantity::new(QuantityKind::Dimensionless, messages.len() as f64), Quantity::new(QuantityKind::Dimensionless, 1.0))
+                .status(CheckStatus::Fail)
+                .annex(ANNEX)
+                .explanation(copy(text(|message| &message.en), text(|message| &message.de)));
+            unsourced_unless(names_a_contradiction(&path), remedied(check, structure_remedies(document, &mut links, &path)).build(), "this rule for records and fields", "diese Regel für Sätze und Felder")
+        })
+        .collect()
 }
 
 #[path = "🚰️valve-radiator-and-pump-checks/🦀️.rs"]
@@ -325,7 +384,7 @@ fn unverified_sheet_records(product: &CatalogueProduct, section: &str) -> CheckR
     .build()
 }
 
-pub(super) fn check_sheet_product(document: &Vdi3805Snapshot, product: &CatalogueProduct) -> Vec<CheckResult> {
+pub fn check_sheet_product(document: &Vdi3805Snapshot, product: &CatalogueProduct) -> Vec<CheckResult> {
     let mut out = check_attributes_records_sync(product);
     match product.sheet.0 {
         2 => {
@@ -443,6 +502,15 @@ pub(super) fn check_sheet_product(document: &Vdi3805Snapshot, product: &Catalogu
         }
         26 | 27 => {
             out.extend(check_published_fields(document, product, "5.2.3"));
+            if product.sheet.0 == 27 && current_correction(document, 27, 202507) {
+                out.push(CheckResult::assess(
+                    format!("vdi3805.27.functionDeclarationBasis.{}", product.id), part_label(27), clause("27", "5.2.2"), subject_product(product),
+                    copy("Corrected function declaration", "Berichtigte Funktionsdeklaration"),
+                ).annex(ANNEX).status(CheckStatus::UnverifiedBasis).explanation(copy(
+                    "For Part 27:2025-07, correction 27-0003 names function 1 PART27_Schraeganordnung with ordered parameters Winkel, Betriebsart, Korrektur and return CHARACTER(256). Parameter domains, calculation and results are not evaluated.",
+                    "Für Blatt 27:2025-07 bezeichnet Berichtigung 27-0003 Funktion 1 als PART27_Schraeganordnung mit den geordneten Parametern Winkel, Betriebsart, Korrektur und Rückgabe CHARACTER(256). Parameterbereiche, Berechnung und Ergebnisse werden nicht geprüft.",
+                )).build());
+            }
             if product.records.iter().any(|record| part27_identity_scope(product.sheet.0, &record.family.0, document.correction_as_of.key())) {
                 out.push(CheckResult::assess(
                     format!("vdi3805.27.identityEncodingBasis.{}", product.id), part_label(27), clause("27", "p. 6"), subject_product(product),
@@ -474,6 +542,7 @@ pub(super) fn check_sheet_product(document: &Vdi3805Snapshot, product: &Catalogu
         }
         29 => {
             out.extend(check_retired_pipe_records(document, product));
+            out.extend(disclose_part29_functions(document, product));
             out.extend(check_published_fields(document, product, "5.2.3"));
             out.push(unverified_sheet_records(product, "5"));
         }
@@ -497,7 +566,21 @@ pub(super) fn check_sheet_product(document: &Vdi3805Snapshot, product: &Catalogu
             out.push(check_system_component_references(product));
             out.push(unverified_sheet_records(product, "5"));
         }
-        _ => out.extend(check_operative_sheet(document, product)),
+        sheet => {
+            out.extend(check_operative_sheet(document, product));
+            let status = SHEET_ENTRIES.iter().find(|entry| entry.id.0 == sheet).map_or(SchemaStatus::Reserved, |entry| entry.status);
+            if !matches!(status, SchemaStatus::Reserved | SchemaStatus::HistoricalProposal) {
+                out.push(unverified_sheet_records(product, "4"));
+            }
+        }
+    }
+    out.extend(correction_disclosures::check_records(document, product));
+    out.extend(check_edition_choice(document, product));
+    if !attribute_kind_fits(product) {
+        let attributes = product_path(&product.id, "configuration.attributes.");
+        for check in out.iter_mut().filter(|check| check.remedies.iter().any(|remedy| remedy.target.path.starts_with(&attributes))) {
+            check.remedies = attribute_kind_remedies(product);
+        }
     }
     out
 }

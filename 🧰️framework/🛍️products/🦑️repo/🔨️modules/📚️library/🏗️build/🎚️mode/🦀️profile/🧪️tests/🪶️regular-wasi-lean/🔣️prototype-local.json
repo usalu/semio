@@ -1,7 +1,7 @@
 {
   "version": 1,
   "package": "semio-hub-remodel-component",
-  "other": "semio-hub-energy-component",
+  "other": "semio-hub-stdio-binary-component",
   "cases": [
     {
       "name": "single-remodel",
@@ -22,11 +22,11 @@
         "-p",
         "semio-hub-remodel-component",
         "-p",
-        "semio-hub-energy-component"
+        "semio-hub-stdio-binary-component"
       ],
       "selected": [
-        "semio-hub-energy-component",
-        "semio-hub-remodel-component"
+        "semio-hub-remodel-component",
+        "semio-hub-stdio-binary-component"
       ],
       "lto": "thin"
     },
@@ -35,10 +35,10 @@
       "args": [
         "build",
         "-p",
-        "semio-hub-energy-component"
+        "semio-hub-stdio-binary-component"
       ],
       "selected": [
-        "semio-hub-energy-component"
+        "semio-hub-stdio-binary-component"
       ],
       "lto": "thin"
     },

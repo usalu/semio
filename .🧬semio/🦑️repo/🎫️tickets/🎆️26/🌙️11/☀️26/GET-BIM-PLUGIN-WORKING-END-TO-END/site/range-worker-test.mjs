@@ -1,0 +1,24 @@
+import assert from "node:assert/strict";
+import vm from "node:vm";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+const digest = createHash("sha256").update("abcdefghij").digest("hex");
+const built = await Bun.build({ entrypoints: [fileURLToPath(new URL("./storage-worker.ts", import.meta.url))], target: "browser", format: "iife", define: { SEMIO_RELEASE: JSON.stringify({ trees: ["/tree/"], large: { "/tree/big": digest, "/tree/bad": "0".repeat(64) } }) }, plugins: [{ name: "hash-stub", setup(build) { build.onResolve({ filter: /^semio:blake3$/u }, () => ({ path: "hash", namespace: "stub" })); build.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: 'export const blake3Hex = () => "";', loader: "js" })); } }] });
+assert.equal(built.success, true, JSON.stringify(built.logs));
+const handlers = {}, entries = new Map(), requests = [], pending = [];
+const cache = { async match(key) { const entry = entries.get(key); return entry && new Response(entry.bytes, { headers: entry.headers }); }, async put(key, response) { entries.set(key, { bytes: await response.arrayBuffer(), headers: Object.fromEntries(response.headers) }); }, async keys() { return []; } };
+const sandbox = { addEventListener: (type, fn) => handlers[type] = fn, location: { origin: "http://test" }, caches: { open: async () => cache }, fetch: async request => { requests.push(request); return request.headers.has("range") ? new Response("cde", { status: 206, headers: { "content-range": "bytes 2-4/10" } }) : new Response("abcdefghij", { headers: { "content-type": "text/plain" } }); }, Response, Request, Headers, ReadableStream, URL, crypto, indexedDB: undefined };
+vm.runInNewContext(await built.outputs[0].text(), sandbox);
+async function send(path, options = {}) { let reply; const request = new Request("http://test" + path, options); handlers.fetch({ request, respondWith(promise) { reply = promise; }, waitUntil(promise) { pending.push(promise); } }); return await reply; }
+entries.set("/tree/cached", { bytes: new TextEncoder().encode("abcdefghij"), headers: { "content-type": "text/plain" } });
+let response = await send("/tree/cached", { headers: { range: "bytes=2-4" } }); assert.equal(response.status, 206); assert.equal(await response.text(), "cde"); assert.equal(response.headers.get("content-range"), "bytes 2-4/10"); assert.equal(requests.length, 0);
+response = await send("/tree/cached", { headers: { range: "bytes=30-" } }); assert.equal(response.status, 416); assert.equal(response.headers.get("content-range"), "bytes */10");
+response = await send("/tree/cached", { method: "HEAD", headers: { range: "bytes=2-4" } }); assert.equal(response.status, 200); assert.equal(await response.text(), "");
+response = await send("/tree/cached", { headers: { range: "bytes=2-4", "if-range": '"tag"' } }); assert.equal(response.status, 206); assert.equal(requests.length, 1);
+response = await send("/tree/new", { headers: { range: "bytes=2-4" } }); assert.equal(response.status, 206); assert.equal(entries.has("/tree/new"), false);
+response = await send("/tree/new"); assert.equal(await response.text(), "abcdefghij"); await Promise.all(pending); assert.equal(entries.get("/tree/new").headers["content-length"], "10");
+response = await send("/tree/new", { headers: { range: "bytes=-3" } }); assert.equal(response.status, 206); assert.equal(await response.text(), "hij");
+response = await send("/tree/big"); await response.arrayBuffer(); await Promise.all(pending); assert.ok(entries.has("/semio-release/" + digest));
+response = await send("/tree/big", { headers: { range: "bytes=1-2" } }); assert.equal(response.status, 206); assert.equal(await response.text(), "bc");
+response = await send("/tree/bad"); await response.arrayBuffer(); await Promise.all(pending); assert.equal(entries.has("/semio-release/0000000000000000"), false);
+console.log("PASS: worker cached and uncached ranges, legacy length scan, HEAD, If-Range and full-cache population");

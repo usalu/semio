@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {resolve,relative,isAbsolute,sep} from "node:path";
+import {runtimeAssetStageTrees} from "/Users/ueli/.l/3f08/c/d6441c29774c/🧰️framework/🔨️modules/🖼️canvas/🔌️runtime-assets/🚚️staging/🟦️.ts";
+import fixture from "./prepared-canvas-held-fixture.json" with {type:"json"};
+const source=await Bun.file(new URL("./prepared-canvas-owner-held.ts",import.meta.url)).text(),stripped=source.replace(/^import .*;\n/gmu,"").replace("export async function","async function"),js=new Bun.Transpiler({loader:"ts"}).transformSync(stripped);
+const signal=new AbortController().signal,root="/Users/ueli/.l/3f08/c/d6441c29774c",digest="d6441c29774ccaa3661afabe0e1aec44fe9fc25e9d435a2502aeed7ebb1f9517",seen=[];
+const env={isAbsolute,relative,resolve,sep,readNativeCallerAuthorityV1:()=>({original:{buildMode:"release"}}),sameCallerCheckoutV1:()=>true,requirePreparedComponentCutV1:()=>({sourceRoot:root,sourceDigest:digest}),withRepositoryCacheStoreV1:async(_w,_p,_i,c,body)=>body({root:"/products",storage:{},control:c},c),sourceCutProductsRootV1:(p,x)=>p+"/c/"+x.sourceDigest,runtimeAssetStageTrees,withRepositoryArtifactDestinationV1:async(args,body)=>body(args.directory),stageRepositoryArtifacts:async(destination,owner,files)=>seen.push({id:destination.split("/canvas/release/")[1],owner,files:files.size})};
+const run=new Function(...Object.keys(env),js+";return publishPreparedCanvasAssetsV1")(...Object.values(env));
+await run("/workspace",{},{signal},{});
+assert.deepEqual(seen,fixture.trees);
+let published=0;env.stageRepositoryArtifacts=async()=>{if(++published===3)throw Error("writer failure")};
+const failing=new Function(...Object.keys(env),js+";return publishPreparedCanvasAssetsV1")(...Object.values(env));
+await assert.rejects(()=>failing("/workspace",{},{signal},{}),/writer failure/);assert.equal(published,3);
+const aborted=new AbortController();aborted.abort(new Error("cancelled"));await assert.rejects(()=>run("/workspace",{},{signal:aborted.signal},{}),/cancelled/);
+console.log("Held Canvas owner extraction: exact seven trees, writer failure and cancellation passed");

@@ -1,0 +1,44 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Candidate native Ink attachment activation, not an authority token",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "kind",
+    "owner",
+    "blockId",
+    "previewKey",
+    "filename",
+    "input"
+  ],
+  "properties": {
+    "kind": {
+      "const": "ink.attachment.save.v1"
+    },
+    "owner": {
+      "$ref": "ink-asset-inventory-ingress.schema.json#/definitions/owner"
+    },
+    "blockId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "previewKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "filename": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "input": {
+      "enum": [
+        "pointer",
+        "keyboard",
+        "accessibility"
+      ]
+    }
+  }
+}

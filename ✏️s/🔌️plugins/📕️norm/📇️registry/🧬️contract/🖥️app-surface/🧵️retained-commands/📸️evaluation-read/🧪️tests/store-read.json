@@ -1,4 +1,8 @@
 {
+  "callerOperation": 97146,
+  "callerGeneration": 17,
+  "businessOperation": 4108,
+  "foreignCallerRefused": true,
   "document": "issued root",
   "generation": 41,
   "revisionByte": 13,

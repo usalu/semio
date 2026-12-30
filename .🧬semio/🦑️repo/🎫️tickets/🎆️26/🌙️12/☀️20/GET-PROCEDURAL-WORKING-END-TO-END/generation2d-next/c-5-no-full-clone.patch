@@ -1,0 +1,260 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -182,6 +182,7 @@
+     let (mut nodes, edges) = dag_host_snapshot_to_workflow(&dag);
+     semio_os_flow::flow_label_nodes(nodes.iter_mut().map(|node| (node.id.as_str(), &mut node.label)), &host_snapshot.widgets, &host_snapshot.synapses, &semio_os_flow::catalogue::flow_text_surfaces(), language);
+     let operators = document_operator_records(&dag, &nodes);
++    semio_s_artifact_procedural_2d_model::record_document_serialisation();
+     let extras = flow_backed_node_graph_extras(host_snapshot, "", 0.0, true, false, semio_ui_styling::metrics::board::GRID_FACTOR_DEFAULT, None);
+     GraphPayload { nodes, edges, operators, host_snapshot_json: extras.host_snapshot_json, capabilities_json: extras.capabilities_json, lod_json: extras.lod_json }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
+@@ -30,13 +30,17 @@
+     semio_s_artifact_procedural_2d_preview_eval::attached_preview_windows(view, GENERATION2D_PREVIEW_TARGETS)
+ }
+ 
+-/// 🔢️ The digest of the text `target` evaluates for this document and config — what a hop records and
+-/// what the editor's poll compares.
+-pub fn target_digest(target: PreviewEvalTarget, snapshot: &Generation2dSnapshot, cfg: &ConfigView<'_, Generation2dConfig>) -> u64 {
+-    let fixture = semio_framework_pack_json::to_json_string(&snapshot.host_snapshot);
++/// 🔢️ The digest of what `target` evaluates: the document's content revision and, for the generation preview, the
++/// selected generation. A hop records it and the editor's poll compares it, neither reading the document.
++pub fn target_digest(target: PreviewEvalTarget, revision: &[u8; 32], cfg: &ConfigView<'_, Generation2dConfig>) -> u64 {
++    use std::fmt::Write;
++    let mut content = String::with_capacity(64);
++    for byte in revision {
++        let _ = write!(content, "{byte:02x}");
++    }
+     match target {
+-        PreviewEvalTarget::Document => preview_eval::preview_eval_digest(&[&fixture]),
+-        PreviewEvalTarget::Generation => preview_eval::preview_eval_digest(&[&fixture, &semio_framework_pack_json::to_json_string(snapshot.generation.as_state()), cfg.snapshot.selected_generation_id.as_deref().unwrap_or_default()]),
++        PreviewEvalTarget::Document => preview_eval::preview_eval_digest(&[&content]),
++        PreviewEvalTarget::Generation => preview_eval::preview_eval_digest(&[&content, cfg.snapshot.selected_generation_id.as_deref().unwrap_or_default()]),
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+@@ -320,3 +320,17 @@
+     close(app);
+ }
+ 
++
++#[semio_framework_async_macros::async_test]
++async fn a_parameter_change_neither_serialises_nor_copies_the_document() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧮️document-work/🔣️.json")).expect("document-work fixture");
++    let mut app = app().await;
++    for case in fixture["cases"].as_array().expect("cases") {
++        let before = semio_s_artifact_procedural_2d_model::document_work();
++        send(&mut app, case["args"].clone()).await;
++        let after = semio_s_artifact_procedural_2d_model::document_work();
++        assert_eq!(after.serialisations - before.serialisations, case["serialisations"].as_u64().expect("serialisations") as usize, "{case}");
++        assert_eq!(after.copies - before.copies, case["copies"].as_u64().expect("copies") as usize, "{case}");
++    }
++    close(app);
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️fixtures/🧮️document-work/🔣️.json
+@@ -0,0 +1,49 @@
++{
++  "cases": [
++    {
++      "args": {
++        "operations": [
++          {
++            "operation": "setSlider",
++            "widgetId": "slider",
++            "value": 5
++          }
++        ],
++        "gesture": "press-1",
++        "commit": false
++      },
++      "serialisations": 0,
++      "copies": 0
++    },
++    {
++      "args": {
++        "operations": [
++          {
++            "operation": "setSlider",
++            "widgetId": "slider",
++            "value": 6
++          }
++        ],
++        "gesture": "press-1",
++        "commit": false
++      },
++      "serialisations": 0,
++      "copies": 0
++    },
++    {
++      "args": {
++        "operations": [
++          {
++            "operation": "setSlider",
++            "widgetId": "slider",
++            "value": 7.5
++          }
++        ],
++        "gesture": "press-1",
++        "commit": true
++      },
++      "serialisations": 0,
++      "copies": 0
++    }
++  ]
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -429,7 +429,7 @@
+         let mut targets: Vec<PreviewEvalTarget> = windows.iter().map(|(_, _, target)| *target).collect();
+         targets.sort_unstable();
+         targets.dedup();
+-        let current: std::collections::BTreeMap<PreviewEvalTarget, u64> = targets.into_iter().map(|target| (target, generation2d_preview_digest(target, doc.snapshot, cfg, doc.provisional_generation()))).collect();
++        let current: std::collections::BTreeMap<PreviewEvalTarget, u64> = targets.into_iter().map(|target| (target, generation2d_preview_digest(target, &doc.render_operation().canonical_base_revision, cfg, doc.provisional_generation()))).collect();
+         owner
+             .with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+                 let (sessions, link) = owner.parts()?;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+@@ -254,7 +254,7 @@
+         let armed = handle.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| Ok(owner.parts()?.0.document.window_tick_is_armed(window_id))).expect("owner");
+         if armed {
+             hops_performed += 1;
+-            let doc = ArtifactView::new(&*snapshot, &history);
++            let doc = ArtifactView::with_operation(&*snapshot, &history, semio_plugin::AppOperationContext { app_instance_id: 1, parent_document_id: "preview-eval".into(), operation_id: 2, generation: 0, canonical_base_revision: [0; 32], retained: hop_grant, authoring_seed: "preview-eval".into() });
+             let cfg = ConfigView { snapshot: &config, window: None };
+             let result = hop_caller.bare_turn(hop_grant, |cx| {
+                 handle.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| generation2d_flow_eval_hop(owner, &tick, &doc, &doc, &cfg, 0, cx)).map_err(Into::into)
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -436,6 +436,7 @@
+     if provisional.is_empty() {
+         return None;
+     }
++    semio_s_artifact_procedural_2d_model::record_document_copy();
+     let mut overlay = committed.clone();
+     for value in provisional {
+         if let Ok(leaf) = <Generation2dMutation as semio_framework_value::FromValue>::from_value(value.clone()) {
+@@ -456,8 +457,8 @@
+ /// 🔢️ The digest a preview target is evaluated and owed under: the committed document's target digest folded with the
+ /// continuous-tool overlay generation, so every tick, release and zero-trace abort of an open press owes ONE fresh
+ /// evaluation and an evaluated overlay owes nothing more.
+-pub(crate) fn generation2d_preview_digest(target: PreviewEvalTarget, committed: &Generation2dSnapshot, cfg: &ConfigView<'_, Generation2dConfig>, provisional_generation: u64) -> u64 {
+-    flow_eval_tick::target_digest(target, committed, cfg) ^ provisional_generation.wrapping_mul(0x9e37_79b9_7f4a_7c15)
++pub(crate) fn generation2d_preview_digest(target: PreviewEvalTarget, revision: &[u8; 32], cfg: &ConfigView<'_, Generation2dConfig>, provisional_generation: u64) -> u64 {
++    flow_eval_tick::target_digest(target, revision, cfg) ^ provisional_generation.wrapping_mul(0x9e37_79b9_7f4a_7c15)
+ }
+ 
+ /// ⏱️ One `previewEval` hop against `owner`: the tick or the answer fold `command` names, over the
+@@ -488,7 +489,7 @@
+                 link.wake();
+                 return Ok(None);
+             };
+-            link.note_evaluated(target, generation2d_preview_digest(target, committed.snapshot, cfg, provisional_generation));
++            link.note_evaluated(target, generation2d_preview_digest(target, &committed.operation()?.canonical_base_revision, cfg, provisional_generation));
+             evaluated_now = Some((target, generation2d_evaluation_digest(session)));
+             let transient = match (target, publication) {
+                 (PreviewEvalTarget::Generation, semio_os_flow::FlowEvalPublication::Changed(preview_text)) => vec![SetGenerationPreview { preview_text }.into()],
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/📸️snapshot/🦀️.rs
+@@ -53,7 +53,6 @@
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_os_infinite_directed_presentation::DagHostSnapshot;
+ use semio_framework_artifact_playbook_playbook::GenerationPlayRoot;
+-use semio_os_flow::forms_bridge::apply_generation_values_to_host_snapshot;
+ use ::semio_framework_schema::ArtifactSchema;
+ use semio_os_flow::{flow_neuron_kind_info_map, FlowEvalSession, FlowHost};
+ use semio_ui_declaration::ui::{NodeGraphEdgeRecord, NodeGraphNodeRecord, NodeGraphPortRecord};
+@@ -65,11 +64,31 @@
+ use semio_framework_artifact_flow_flow::FlowHostSnapshot;
+ 
+ pub fn generation_preview_host(host_snapshot: &FlowHostSnapshot, values: &semio_framework_artifact_playbook_playbook::PlaybookValues) -> FlowHost {
+-    let snapshot_json = semio_framework_pack_json::to_json_string(host_snapshot);
+-    let object: semio_framework_pack_json::Object = values.iter().map(|(key, value)| (key.clone(), semio_framework_pack_json::from_dsl_value(value))).collect();
+-    let patched = apply_generation_values_to_host_snapshot(&snapshot_json, &object);
+-    let patched_fixture = FlowHost::parse_host_snapshot_json(&patched).unwrap_or_else(|_| host_snapshot.clone());
+-    FlowHost::from_host_snapshot(patched_fixture).with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY)
++    use semio_framework_artifact_flow_flow::Widget;
++    use semio_framework_value::DslValue;
++    semio_s_artifact_procedural_2d_model::record_document_copy();
++    let mut patched = host_snapshot.clone();
++    for widget in &mut patched.widgets {
++        match widget {
++            Widget::InputSlider { id, value, .. } => {
++                if let Some(number) = values.get(id.as_str()).and_then(DslValue::as_f64) {
++                    *value = number;
++                }
++            }
++            Widget::InputNote { id, text, .. } => {
++                if let Some(DslValue::String(chosen)) = values.get(id.as_str()) {
++                    text.clone_from(chosen);
++                }
++            }
++            Widget::InputImage { id, src, .. } => {
++                if let Some(DslValue::String(chosen)) = values.get(id.as_str()) {
++                    src.clone_from(chosen);
++                }
++            }
++            _ => {}
++        }
++    }
++    FlowHost::from_host_snapshot(patched).with_history_store_factory(::semio_framework_artifact_flow_flow::FLOW_HISTORY_STORE_FACTORY)
+ }
+ 
+ /// 📤️ The drawings a program OUTPUTS: every drawing a synapse delivers into an output widget
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🦀️.rs
+@@ -81,6 +81,34 @@
+ //#endregion 🧬️DerivedArtifactFacets
+ 
+ //#region 🔖️DocumentHelpers
++/// 🧮️ Whole-document work this thread has done: JSON serialisations and deep copies of the graph.
++#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
++pub struct DocumentWork {
++    pub serialisations: usize,
++    pub copies: usize,
++}
++
++thread_local! {
++    static DOCUMENT_WORK: std::cell::Cell<DocumentWork> = const { std::cell::Cell::new(DocumentWork { serialisations: 0, copies: 0 }) };
++}
++
++/// 🧮️ The whole-document work so far, for laws on work instead of time.
++pub fn document_work() -> DocumentWork {
++    DOCUMENT_WORK.get()
++}
++
++/// 🧾️ Counts one JSON serialisation of a whole document.
++pub fn record_document_serialisation() {
++    let work = DOCUMENT_WORK.get();
++    DOCUMENT_WORK.set(DocumentWork { serialisations: work.serialisations + 1, ..work });
++}
++
++/// 🐑️ Counts one deep copy of a whole document graph.
++pub fn record_document_copy() {
++    let work = DOCUMENT_WORK.get();
++    DOCUMENT_WORK.set(DocumentWork { copies: work.copies + 1, ..work });
++}
++
+ /// 🗑️ Rehomed from the deleted `⚙️engine` (ticket 26/08/12/ENGINELESS-ARTIFACTS-AND-APP-STATE-MACHINES) —
+ /// pure helpers over document types (`FlowHostSnapshot`/`DagHostSnapshot`/eval `Value`), not app-referencing.
+ /// 🏠️ Runs `body` against a catalogue-seeded host built from `fixture`, then retires that host.
+@@ -90,6 +118,7 @@
+ /// `🧰️framework/🔨️modules/🌱️value/🗂️ordered/🦀️.rs:81`), so a host is CLOSED through
+ /// [`FlowHost::retire_cold`], never dropped.
+ pub fn with_host<R>(host_snapshot: &FlowHostSnapshot, body: impl FnOnce(&mut FlowHost) -> R) -> Result<R, semio_framework_value::ValueError> {
++    record_document_copy();
+     closed(FlowHost::with_host_snapshot(host_snapshot, |host| {
+         host.set_neuron_kind_info_map(flow_neuron_kind_info_map());
+         body(host)
+@@ -114,6 +143,7 @@
+ /// evaluation baseline, and is retired the same way. `body` receives the session back alongside the
+ /// host because every real caller needs it mutably (`sync`/`tick`).
+ pub fn host_with_session(host_snapshot: &FlowHostSnapshot, session: &FlowEvalSession, grant: semio_framework_value::RetainedCloneGrant) -> Result<FlowHost, (semio_framework_value::ValueError, FlowHost)> {
++    record_document_copy();
+     match flow_host_with_session_cold(host_snapshot.clone(), session, grant) {
+         Ok((host, _)) => Ok(host),
+         Err((error, host)) => {

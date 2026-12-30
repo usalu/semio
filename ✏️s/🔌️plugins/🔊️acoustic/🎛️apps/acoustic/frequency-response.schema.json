@@ -1,0 +1,56 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "frequency-response.schema.json",
+  "title": "Binaural room impulse frequency response",
+  "description": "Mean squared Fourier magnitudes within one-sixth-octave bands, plotted in dB relative to unity gain. Undefined levels are null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sampleRate",
+    "resolutionHz",
+    "bands"
+  ],
+  "properties": {
+    "sampleRate": {
+      "type": "number",
+      "minimum": 8000,
+      "maximum": 192000
+    },
+    "resolutionHz": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "bands": {
+      "type": "array",
+      "maxItems": 55,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "frequencyHz",
+          "leftDb",
+          "rightDb"
+        ],
+        "properties": {
+          "frequencyHz": {
+            "type": "number",
+            "minimum": 31.25,
+            "maximum": 16000
+          },
+          "leftDb": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "rightDb": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

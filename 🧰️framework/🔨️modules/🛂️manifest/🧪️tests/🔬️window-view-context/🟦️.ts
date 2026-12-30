@@ -1,4 +1,4 @@
-import { windowUtility } from "../../👁️view-state-and-public-invocation/🟦️.ts";
+import { resolveWindowInput, windowUtility } from "../../👁️view-state-and-public-invocation/🟦️.ts";
 /** 🧪️ Runs the shared window-context vectors against the TypeScript implementation. */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -22,7 +22,7 @@ export function testWindowViewContext(): void {
       SELECT id FROM windows, input WHERE kind = requested
     ), resolved AS (
       SELECT CASE
-        WHEN EXISTS(SELECT 1 FROM windows WHERE id = requested) THEN requested
+        WHEN requested = current_id OR EXISTS(SELECT 1 FROM windows WHERE id = requested) THEN requested
         WHEN EXISTS(SELECT 1 FROM candidates) THEN (
           SELECT id FROM candidates WHERE id = current_id OR id = focused_id OR (SELECT count(*) FROM candidates) = 1
           ORDER BY CASE WHEN id = current_id THEN 0 WHEN id = focused_id THEN 1 ELSE 2 END LIMIT 1
@@ -71,10 +71,21 @@ export function testWindowViewContext(): void {
     for (const test of fixture.hostArmed) {
       const actual = hostArmedViewContext(view, test.hostActiveToolId, test.windowId ?? undefined);
       assert(actual);
+      const tool = oracle.query("SELECT nullif(?1, '') AS tool").get(test.hostActiveToolId) as { tool: string | null };
+      assert.equal(actual.activeToolId, tool.tool ?? undefined);
       assert.equal(actual.activeToolId, test.activeToolId ?? undefined);
       assert.equal(actual.activeUtilityId, test.activeUtilityId ?? undefined);
     }
     assert.deepEqual(view, before);
+
+    for (const row of fixture.inputCases) {
+      const actual = hostArmedViewContext(view, row.tool, row.windowId);
+      assert(actual);
+      const input = resolveWindowInput(windowUtility(actual), actual.activeToolId) ?? null;
+      const reference = oracle.query("SELECT coalesce(nullif(?1, ''), nullif(?2, '')) AS input").get(actual.activeUtilityId ?? null, row.tool) as { input: string | null };
+      assert.equal(input, row.input);
+      assert.equal(input, reference.input);
+    }
 
     for (const test of fixture.utilityCases) {
       const context = { ...view, ...("currentWindowId" in test ? { windowId: test.currentWindowId ?? undefined } : {}), ...("focusedWindowId" in test ? { focusedWindowId: test.focusedWindowId ?? undefined } : {}), ...("utilities" in test ? { activeUtilityByWindowId: Object.fromEntries(Object.entries(test.utilities ?? {}).filter(([, value]) => value !== undefined)) } : {}), ...("windows" in test ? { windowInstances: test.windows } : {}) };

@@ -1,0 +1,23 @@
+{
+  "contract": "mounted-effect-publication-identity-v1",
+  "cases": [
+    {
+      "owner": "mounted",
+      "sequence": 0,
+      "attempt": 1,
+      "expected": true
+    },
+    {
+      "owner": "mounted",
+      "sequence": 1,
+      "attempt": 1,
+      "expected": true
+    },
+    {
+      "owner": "independent",
+      "sequence": 0,
+      "attempt": 0,
+      "expected": false
+    }
+  ]
+}

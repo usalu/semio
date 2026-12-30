@@ -1,0 +1,7 @@
+# Memory-only unload protection
+
+The Tender editor keeps the browser unload guard during writes and whenever storage is unavailable and the active bill has no recoverable copy. Undo and redo revisit the recorded snapshots, so returning to the initial example or a previously exported bill clears the guard. Starting a replacement in the same workspace protects the replacement. Tendering JSON and full editable ZIP downloads mark their own snapshots recoverable when the download starts. A converted or price-stripped stand-alone copy leaves the guard in place.
+
+The Playwright regression `memoryOnly(browser, url)` disables IndexedDB before startup, exercises editing, undo, redo, replacement, and native JSON export, and checks the title in the downloaded file. Chrome 157 passed the complete flow against a fresh site build. The pre-fix deployed build failed on the first completed edit, which still allowed unload. Playwright Firefox could not launch because its executable was absent.
+
+The [browser harness](verify-selection.mjs) with `--memory` ran against the generated static app in local Firefox and the system WebKit web view on macOS. With IndexedDB deliberately unavailable, both accepted navigation on the original example, prevented it after editing, and tracked undo and redo correctly. These tests use a cancelable beforeunload event. Whether the browser presents a system confirmation depends on browser settings and user interaction. A download request alone cannot prove the user kept the exported file.

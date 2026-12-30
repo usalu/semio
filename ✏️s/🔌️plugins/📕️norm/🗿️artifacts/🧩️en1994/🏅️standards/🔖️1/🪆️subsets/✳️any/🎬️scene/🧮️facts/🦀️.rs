@@ -5,6 +5,7 @@ use super::checks::catalogue as cat;
 use super::checks::{part_1_1, part_column, part_en1990, part_studs, AnnexParams};
 use super::model::{CharacteristicAction, CompositeBeam, CompositeColumn, CompositeSlab, En1994Snapshot, ProfiledSheeting, SlabAction, SteelSection};
 use super::norm::AnnexChoice;
+use super::scene::Affine;
 
 pub const ZONES: usize = 6;
 pub const MAX_RIBS: usize = 220;
@@ -27,7 +28,7 @@ fn plates_area(s: &SteelSection) -> f64 {
 
 /// 📐️ Steel area above depth `z` below the top flange face, from the plate model of the I section.
 pub fn area_above(s: &SteelSection, z: f64) -> f64 {
-    let z = z.clamp(0.0, s.height_m);
+    let z = cat::within(z, 0.0, s.height_m);
     let flange = z.min(s.tf_m) * s.width_m;
     let web = (z.min(s.height_m - s.tf_m) - s.tf_m).max(0.0) * s.tw_m;
     let bottom = (z - (s.height_m - s.tf_m)).max(0.0) * s.width_m;
@@ -71,6 +72,8 @@ pub struct BeamFacts {
     pub depth: f64,
     pub hp: f64,
     pub hc: f64,
+    /// 📏️ Equivalent span L_e of the sagging region over the span (EN 1994-1-1, 5.4.1.2).
+    pub le_share: f64,
     pub b_eff: f64,
     pub b_eff_capped: bool,
     pub fy: f64,
@@ -145,29 +148,29 @@ impl BeamFacts {
 impl BeamFacts {
     /// 📍️ Position along the beam of a point force `x_m` from the first support of the designed span, clamped to that span (unset: the middle of the designed span).
     pub fn point_x(&self, action: &CharacteristicAction) -> f64 {
-        self.layout.origin(self.layout.own) + if action.x_m > 0.0 { action.x_m.clamp(0.0, self.beam.span_m) } else { self.beam.span_m / 2.0 }
+        self.layout.origin(self.layout.own) + if action.x_m > 0.0 { cat::within(action.x_m, 0.0, self.beam.span_m) } else { self.beam.span_m / 2.0 }
     }
 }
 
 impl BeamFacts {
     pub fn of(document: &En1994Snapshot, beam: &CompositeBeam) -> Self {
         let annex = document.annex;
-        let fy = document.steel_f_y_pa;
         let mut resolved = beam.clone();
         resolved.steel = SteelSection::resolve(&beam.steel);
+        let fy = part_1_1::section_yield_pa(&resolved.steel, document.steel_f_y_pa);
         let steel = resolved.steel.clone();
         let params = AnnexParams::for_annex(annex);
-        let b_eff = part_1_1::effective_width_m(beam.span_m, steel.width_m, beam.spacing_m);
-        let b_uncapped = part_1_1::uncapped_effective_width_m(beam.span_m, steel.width_m);
+        let le = cat::equivalent_span_m(beam.support, beam.span_m, false);
+        let b_eff = part_1_1::effective_width_m(le, 0.0, beam.spacing_m);
         let continuous = beam.is_continuous();
         let hp = beam.sheeting.height_m.max(0.0);
         let hc = (beam.slab_thickness_m - hp).max(0.04);
-        let m_pla = part_1_1::steel_mpl_from_plates_nm(&steel, fy, params.gamma_m0).max(part_1_1::steel_plastic_moment_nm(steel.w_pl_y_m3, fy, params.gamma_m0));
+        let m_pla = part_1_1::steel_plastic_moment_nm(steel.w_pl_y_m3, fy, params.gamma_m0);
         let m_pl_rd = part_1_1::full_plastic_moment_nm(&resolved, b_eff, fy, annex);
         let studs = part_studs::of(&resolved, &document.studs, annex);
         let n_req = part_1_1::n_f_req(&resolved, &studs, b_eff, fy, annex);
         let n_f = studs.half_count().floor() as u32;
-        let eta = part_1_1::declared_shear_connection_degree(&studs, part_1_1::n_cf_n(&resolved, b_eff, fy, annex));
+        let eta = part_1_1::declared_shear_connection_degree(&studs, &part_studs::support_forces(&resolved, fy, annex), part_1_1::n_cf_n(&resolved, b_eff, fy, annex));
         let pna = plastic_neutral_axis(&steel, fy / params.gamma_m0, 0.85 * beam.concrete_f_ck_pa / params.gamma_c, b_eff, hc, eta);
         let layout = Layout::of(cat::span_position(beam.support), beam.span_m, beam.adjacent_span_m);
         let l_total = layout.total();
@@ -187,14 +190,15 @@ impl BeamFacts {
             depth: beam.slab_thickness_m,
             hp,
             hc,
+            le_share: le / beam.span_m.max(1e-9),
             b_eff,
-            b_eff_capped: b_uncapped > beam.spacing_m,
+            b_eff_capped: le / 4.0 > beam.spacing_m,
             fy,
             p_rd: part_1_1::connector_resistance_n(&studs),
             n_req,
             n_f,
             eta,
-            eta_min: part_1_1::min_shear_connection_degree(beam.span_m, fy),
+            eta_min: cat::eta_min(le, part_1_1::plate_yield_pa(&resolved.steel, resolved.steel.tf_m, fy), !studs.rows.is_empty() && studs.in_span().all(|s| cat::studs_ductile(s.diameter_m, s.height_m))),
             m_pla,
             m_pl_rd,
             m_rd: part_1_1::plastic_moment_partial_nm(m_pla, m_pl_rd, eta),
@@ -209,6 +213,12 @@ impl BeamFacts {
 
     pub fn slab_width(&self) -> f64 {
         self.beam.spacing_m.max(self.b_eff).max(self.steel.width_m)
+    }
+
+    /// ↔️ The leaf a drag of the effective width writes: the spacing where it caps the width, else the span of `b_eff = L_e / 4`.
+    pub fn effective_width_binding(&self) -> (String, Affine) {
+        let id = self.beam.id.as_str();
+        if self.b_eff_capped { (format!("beams[id={id}].spacingM"), Affine::IDENTITY) } else { (format!("beams[id={id}].spanM"), Affine { base: 0.0, k: 4.0 / self.le_share.max(1e-9) }) }
     }
 
     /// 🧭️ PNA elevation in the local frame (`z = 0` is the top flange face, the slab top is `z = depth`).
@@ -341,23 +351,28 @@ pub struct ColumnFacts {
     pub alpha_m: f64,
     pub lambda: f64,
     pub chi: f64,
+    pub curve: &'static str,
 }
 
 impl ColumnFacts {
     pub fn of(document: &En1994Snapshot, column: &CompositeColumn) -> Self {
         let annex = document.annex;
-        let effects = part_en1990::uls_column(&column.actions, annex, document.reliability_class);
+        let own = part_column::with_plate_strength(column);
+        let column = &*own;
+        let state = part_column::governing(column, annex, document.reliability_class).1;
+        let amplified = state.k < part_column::NO_EQUILIBRIUM;
         Self {
             column: column.clone(),
             annex,
             reliability_class: document.reliability_class,
             shape: ColumnShape::of(column),
-            n_ed: effects.n_n,
-            m_ed: effects.m_nm,
+            n_ed: state.forces.n_n,
+            m_ed: if amplified { state.m_ed_nm } else { state.forces.m_nm.abs() + state.forces.n_n.max(0.0) * state.bow_m },
             polygon: part_column::interaction_polygon(column, annex),
             alpha_m: part_column::alpha_m(column.steel_f_y_pa),
             lambda: part_column::relative_slenderness(column, annex),
             chi: part_column::chi(column, annex),
+            curve: part_column::buckling_curve(column, part_column::governing_axis(column, annex)),
         }
     }
 }
@@ -377,12 +392,12 @@ pub struct SlabFacts {
 impl SlabFacts {
     /// 📍️ Position along the strip of a point force `x_m`, clamped to the span (unset: the middle of the whole length).
     pub fn point_x(&self, action: &SlabAction) -> f64 {
-        if action.x_m > 0.0 { action.x_m.clamp(0.0, self.slab.span_m) } else { self.l_total / 2.0 }
+        if action.x_m > 0.0 { cat::within(action.x_m, 0.0, self.slab.span_m) } else { self.l_total / 2.0 }
     }
 
     /// 📍️ Position across the strip of a point force `y_m` from the strip axis, clamped to the strip width.
     pub fn point_y(&self, action: &SlabAction, width_m: f64) -> f64 {
-        action.y_m.clamp(-width_m / 2.0, width_m / 2.0)
+        cat::within(action.y_m, -width_m / 2.0, width_m / 2.0)
     }
 }
 

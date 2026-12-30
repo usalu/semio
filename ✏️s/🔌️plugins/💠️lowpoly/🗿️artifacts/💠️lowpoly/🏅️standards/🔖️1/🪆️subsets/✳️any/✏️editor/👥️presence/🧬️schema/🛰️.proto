@@ -7,6 +7,4 @@ message LowpolyPresence {
   repeated double world_camera_target = 2;
   // @state presence
   double world_camera_fov = 3;
-  // @state presence
-  string paint_utility = 4;
 }

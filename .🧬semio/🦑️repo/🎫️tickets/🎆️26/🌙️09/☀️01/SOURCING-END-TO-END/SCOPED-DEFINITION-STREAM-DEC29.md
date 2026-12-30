@@ -1,0 +1,7 @@
+# Scoped definition delivery in the shell
+
+The shell selects the existing paged definition stream only when the exact receiving app declares all of `beginContribution`, `contributionPage` and `activateContributions` and the product supplies its definition scope. Otherwise its existing `setContributions` or workshop command remains in use. Hosted receivers are selected with their own app and mounted lease. The stream selects only the scoped topic and payload owner, excludes authored modules, uses the existing command invocation and guest handle, and checks the same receiver lease/currentness around each turn. The product progress port receives cancellation and retry controls; a successfully acknowledged activation wins a concurrent cancellation. A changed scope changes the publisher delivery identity even if the contribution JSON is unchanged.
+
+The neutral command fixture and SQLite reference plus stream, cancellation, activation race, retry, lease and actual invocation-owner tests passed 11 tests (49 assertions). The existing contribution publisher suite passed 20 tests. A targeted strict TypeScript check before the concurrent DocumentLibrary repair reported only its missing `openLibraryFile` prop; the coordinator restored it and owns the final rerun. No browser or native build was run.
+
+Sourcing currently lacks the complete native command trio, so it continues to use its existing `setContributions` route. These shell changes do not claim that paged Sourcing activation or its native receiver is mounted.

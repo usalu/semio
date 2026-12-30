@@ -1,0 +1,266 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "rules": [],
+      "expected": "none",
+      "options": []
+    },
+    {
+      "id": "missing",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "choices",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "false-zero",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "0",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "choices",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "false-word",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "false",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "choices",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "true-one",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "1",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "hidden",
+      "options": []
+    },
+    {
+      "id": "true-word",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "true",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "hidden",
+      "options": []
+    },
+    {
+      "id": "invalid",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "yes",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "unavailable",
+      "options": []
+    },
+    {
+      "id": "alerts-off",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": "0",
+          "show": "0",
+          "malformed": false
+        }
+      ],
+      "expected": "choices",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "named-dynamic",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "Options",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "unavailable",
+      "options": []
+    },
+    {
+      "id": "hidden-dynamic",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "Options",
+          "dropdown": "1",
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "hidden",
+      "options": []
+    },
+    {
+      "id": "unrelated-dynamic",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "B1",
+          "formula": "Options",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "none",
+      "options": []
+    },
+    {
+      "id": "choice-and-unrelated",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        },
+        {
+          "type": "list",
+          "scope": "B1",
+          "formula": "Options",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "choices",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "overlap",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        },
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "unavailable",
+      "options": []
+    },
+    {
+      "id": "unknown-markup",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": true
+        }
+      ],
+      "expected": "unavailable",
+      "options": []
+    },
+    {
+      "id": "malformed-scope",
+      "rules": [
+        {
+          "type": "list",
+          "scope": "A1:?",
+          "formula": "\"Red,Blue\"",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "unavailable",
+      "options": []
+    },
+    {
+      "id": "non-list",
+      "rules": [
+        {
+          "type": "whole",
+          "scope": "A1",
+          "formula": "1",
+          "dropdown": null,
+          "show": "1",
+          "malformed": false
+        }
+      ],
+      "expected": "none",
+      "options": []
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+[
+  {
+    "value": {
+      "id": "doc",
+      "generation": 1,
+      "state": "pending"
+    },
+    "valid": true
+  },
+  {
+    "value": {
+      "id": "doc",
+      "generation": 9007199254740991,
+      "state": "active"
+    },
+    "valid": true
+  },
+  {
+    "value": {
+      "id": "doc",
+      "generation": 0,
+      "state": "pending"
+    },
+    "valid": false
+  },
+  {
+    "value": {
+      "id": "doc",
+      "generation": 1,
+      "state": "unknown"
+    },
+    "valid": false
+  },
+  {
+    "value": {
+      "id": "",
+      "generation": 1,
+      "state": "retiring"
+    },
+    "valid": false
+  },
+  {
+    "value": {
+      "id": "doc",
+      "generation": 1,
+      "state": "active",
+      "other": true
+    },
+    "valid": false
+  }
+]

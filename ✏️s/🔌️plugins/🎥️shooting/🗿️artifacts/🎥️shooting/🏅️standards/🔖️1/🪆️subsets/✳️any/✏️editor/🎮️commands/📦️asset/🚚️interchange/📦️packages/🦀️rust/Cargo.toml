@@ -1,0 +1,26 @@
+[package]
+workspace = "../../../../../../../../../.."
+name = "semio-s-artifact-shooting-mesh-interchange"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+description = "Shooting model file conversion and stored model references"
+
+[package.metadata.semio]
+role = "library"
+
+[lints]
+workspace = true
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+replication = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/📡️replication/📦️packages/🦀️rust", package = "semio-framework-replication" }
+semio-framework-mesh-engine = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/📦️packages/🦀️rust" }
+semio-framework-pack-json = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+semio-framework-value = { path = "../../../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
+semio-s-artifact-shooting-shooting-inferences = { path = "../../../../../../🧬️schema/💡️inferences/📦️packages/🦀️rust" }
+
+[dev-dependencies]
+serde_json.workspace = true

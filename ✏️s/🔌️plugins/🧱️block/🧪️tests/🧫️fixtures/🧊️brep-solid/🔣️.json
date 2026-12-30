@@ -4,6 +4,7 @@
   "frame": "right-handed-z-up",
   "sourceId": "cad-export-revision-2",
   "representationId": "representation-7",
+  "portablePackSha256": "f36e76ceac0f3fe7aa688f7f2ec3adfdb6e7286c6de4eb470538bc5d0c81be20",
   "owner": {
     "parentId": "block-document-3",
     "slot": "representation-sources",

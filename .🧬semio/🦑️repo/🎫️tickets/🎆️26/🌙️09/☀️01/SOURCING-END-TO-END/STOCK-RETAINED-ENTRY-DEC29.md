@@ -1,0 +1,11 @@
+# Stock retained operation entry
+
+The active `ImportStockCsv` aggregate dispatch invokes `✏️editor/🎮️commands/📥️import-stock-csv/🦀️.rs`, whose handler receives only `ArtifactView` and `ConfigView`. It has no Store, retained `SnapshotRead` source, original source loan or operation revision; it refuses before parsing or emitting a mutation. No retained import actor currently mounts `StockCsvRows` or the retained pair producer.
+
+The relevant existing operation context is `ArtifactCommandInputs` and `ArtifactCommandSnapshotRead` in `🔌️plugin/🧵️retained-command`; `borrow_original` and `validate_current` hold and revalidate the issuing read, operation generation/revision and source context. The Sourcing `StockCsvRun` uses that context for export and its borrowed `StockCsvSource`; it is not an import actor and does not provide the retained `String` or `RetainedCloneSource<Snapshot, SnapshotRead<Snapshot>>` needed by Stock import. The missing integration is a source-bound retained import job that captures the actual picker pages and the Store-issued read, advances the paid UTF-8/row owner in bounded turns, rechecks original source and Store revision before reduction and acceptance, and returns both original owners on cancellation. A synchronous handler or the export job cannot supply that custody.
+
+The actual direct aggregate refusal law now reads four language-neutral cases (valid, incomplete quoting, empty and non-ASCII) and requires refusal with the snapshot unchanged. A lodash reference verified the four fixture expectations; the real Rust law remains unrun while the native queue is occupied. No user action was mounted.
+
+The independent typed-operations source-budget repair moved the same eight existing mounted-run/pump tests into an adjacent `#[cfg(test)]` module without changing test paths or logic. Its source file falls by 7,925 bytes; the coordinator owns the subsequent live Wasm census.
+
+At 16:29 the coordinator’s static checks found 835 Sourcing Wasm targets with zero faults or budget excess, and 310 Store engine/bin-02 Darwin targets with zero faults or excess. These source checks did not execute the Rust tests. All eight moved test names and their relative neutral fixture resolve in the gated module.

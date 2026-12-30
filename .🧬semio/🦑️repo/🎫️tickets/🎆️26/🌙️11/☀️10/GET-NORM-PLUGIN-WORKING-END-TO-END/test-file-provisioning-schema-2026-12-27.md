@@ -1,0 +1,7 @@
+# Test-file provisioning schema — 2026-12-27
+
+The authored test-file policy declares `needs.provisioning` as 512 MB plus a 2,048 MB floor. `🔬️test-file/🧰️needs/🟦️.ts:172–175` uses it before on-demand managed tool installation. The live schema omitted this property, so the closed policy rejected it and the reported `repo test-file --dry-run` refused the policy.
+
+Read-only official mesh inspection of g1-server found policy SHA-256 `73000ead4a81c09e9ab5cfc9afc71922d9e044e1c17e97a55e8e262ba27a984c` with the same 512/2048 values, and schema SHA-256 `36fd4a39252d1e575c5564a30e2c3f4a5e4762ac6c40d437c03f7a960bc2b516` requiring a closed provisioning object with positive integer `megabytes` and nonnegative integer `floorMegabytes`. Restored those exact schema rules and left policy values and unrelated properties intact. The Rust schema module and hub counterpart both embed this JSON with `include_str!`, so no separate source change was needed.
+
+Independent Ajv validation initially rejected only the unexpected property; after the repair it accepted the whole policy and rejected a missing provisioning object, zero megabytes and an extra nested property. The live `readTestFilePolicyV1` also accepted the policy. No Rust build, installed-binary promotion or full suite was run; a previously compiled binary embedding the old schema requires its normal rebuild before it can consume the repaired source. The advisory claim was granted with an incomplete fleet-store-read warning.

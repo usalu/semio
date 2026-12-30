@@ -1,0 +1,24 @@
+cargo-features = ["trim-paths"]
+[workspace]
+members = ["."]
+
+[workspace.metadata.semio.repository]
+exclude-patterns = []
+schema-version = 1
+member-manifests = ["Cargo.toml"]
+
+[package]
+name = "semio-s-plugin-norm-oracle-steps"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "🥒️ The shared step layer of the norm feature adapters and its tests"
+
+[package.metadata.semio]
+role = "test"
+
+[lib]
+path = "../../🦀️.rs"
+
+[dependencies]
+semio-repo-test-host = { path = "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/📦️packages/🦀️rust", default-features = false }

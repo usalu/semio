@@ -1,9 +1,10 @@
 //! 🍂️ Simplified surface-humidity exposure criterion under DIN/TS 4108-8:2022-09 §4.2.1.
 
 use semio_s_plugin_norm_compliance::design_case::{CaseCatalogue, CaseEntry, CaseValues, DesignCase, InputChoice, InputSpec};
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef, UnitId, ndp_common};
 
 const ENTRY: &str = "DINM-02";
+const HOURS_MIN: &str = "ndp.din4108-8.surface-exposure.hours-min";
 #[path = "steady-humidity.rs"]
 mod steady;
 use steady::ENTRY as STEADY_ENTRY;
@@ -25,14 +26,23 @@ const INPUTS: &[InputSpec] = &[
     InputSpec::number(KEYS[7], "Day 5 above 80% surface humidity", "Tag 5 über 80 % Oberflächenfeuchte", UnitId::Hour).scope(ENTRY).range(0.0, 24.0).example(12.0),
 ];
 
-fn exposure(location: &str, reference: &str, complete_consecutive_days: bool, hours_above_80: [f64; 5]) -> Option<(f64, bool)> {
-    if location.trim().is_empty() || reference.trim().is_empty() || !complete_consecutive_days {
+/// 🌡️ Five recorded days of surface humidity at one location.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct SurfaceHumidityEvidence<'a> {
+    location: &'a str,
+    reference: &'a str,
+    complete_consecutive_days: bool,
+    hours_above_80: [f64; 5],
+}
+
+fn exposure(evidence: SurfaceHumidityEvidence<'_>) -> Option<(f64, bool)> {
+    if evidence.location.trim().is_empty() || evidence.reference.trim().is_empty() || !evidence.complete_consecutive_days {
         return None;
     }
-    let minimum = hours_above_80.into_iter().try_fold(24.0_f64, |minimum, hours| {
+    let minimum = evidence.hours_above_80.into_iter().try_fold(24.0_f64, |minimum, hours| {
         (0.0..=24.0).contains(&hours).then_some(minimum.min(hours))
     })?;
-    Some((minimum, minimum >= 12.0))
+    Some((minimum, minimum >= ndp_common(HOURS_MIN)))
 }
 
 /// 🏠️ A recorded exposure window for one construction surface.
@@ -60,21 +70,26 @@ impl CaseCatalogue for MouldExposureCases {
     fn evaluate(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
         if entry.id == STEADY_ENTRY { return steady::evaluate(annex, case); }
         let read = |key| case.values.texts.get(key).map_or("", String::as_str);
-        let location = read(KEYS[0]);
-        let hours = std::array::from_fn(|day| case.values.numbers.get(KEYS[3 + day]).copied().unwrap_or(f64::NAN));
+        let evidence = SurfaceHumidityEvidence {
+            location: read(KEYS[0]),
+            reference: read(KEYS[1]),
+            complete_consecutive_days: read(KEYS[2]) == "confirmed",
+            hours_above_80: std::array::from_fn(|day| case.values.numbers.get(KEYS[3 + day]).copied().unwrap_or(f64::NAN)),
+        };
         let subject = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(TITLE.0, TITLE.1));
         let check = CheckResult::assess(format!("din4108-8.surface-exposure.{}", case.id), STANDARD, ClauseId::new("DIN/TS 4108", "8", "4.2.1"), subject, LocalizedCopy::new(TITLE.0, TITLE.1)).annex(annex);
-        let result = match exposure(location, read(KEYS[1]), read(KEYS[2]) == "confirmed", hours) {
+        let result = match exposure(evidence) {
             Some((minimum, meets_criterion)) => {
+                let hours = ndp_common(HOURS_MIN);
                 let (status, explanation) = if meets_criterion {
                     (CheckStatus::Warning, LocalizedCopy::new(
-                        "Surface humidity exceeded 80% for at least 12 hours on each of five consecutive days. The exposure can support mould growth.",
-                        "Die Oberflächenfeuchte lag an fünf aufeinanderfolgenden Tagen jeweils mindestens 12 Stunden über 80 %. Die Belastung kann Schimmelwachstum begünstigen.",
+                        format!("Surface humidity exceeded 80% for at least {hours} hours on each of five consecutive days. The exposure can support mould growth."),
+                        format!("Die Oberflächenfeuchte lag an fünf aufeinanderfolgenden Tagen jeweils mindestens {hours} Stunden über 80 %. Die Belastung kann Schimmelwachstum begünstigen.", hours = semio_s_plugin_norm_compliance::german_number(hours)),
                     ))
                 } else {
                     (CheckStatus::Info, LocalizedCopy::new(
-                        "At least one day had fewer than 12 hours above 80% surface humidity. At higher humidity, mould growth can occur sooner.",
-                        "An mindestens einem Tag lag die Oberflächenfeuchte weniger als 12 Stunden über 80 %. Bei höherer Feuchte kann Schimmelwachstum früher einsetzen.",
+                        format!("At least one day had fewer than {hours} hours above 80% surface humidity. At higher humidity, mould growth can occur sooner."),
+                        format!("An mindestens einem Tag lag die Oberflächenfeuchte weniger als {hours} Stunden über 80 %. Bei höherer Feuchte kann Schimmelwachstum früher einsetzen.", hours = semio_s_plugin_norm_compliance::german_number(hours)),
                     ))
                 };
                 check.informative(Quantity::new(QuantityKind::Time, minimum * 3600.0)).status(status).explanation(explanation)

@@ -1,0 +1,14 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+const THREE = require(process.cwd() + "/node_modules/three");
+const fixture = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const primitives = fixture.snapshot.meshes.flatMap(mesh => mesh.primitives);
+const points = primitives.flatMap(p => p.positions.map(v => new THREE.Vector3(v.x, v.y, v.z)));
+const triangles = fixture.triangles.map(indices => indices.map(i => points[i]));
+const bounds = new THREE.Box3().setFromPoints(points);
+assert.deepEqual(bounds.min.toArray(), [1, 2, 3]);
+assert.deepEqual(bounds.max.toArray(), [3, 5, 7]);
+const volume = Math.abs(triangles.reduce((sum, [a, b, c]) => sum + a.dot(b.clone().cross(c)), 0) / 6);
+assert.equal(volume, fixture.volume);
+assert(triangles.every(([a, b, c]) => new THREE.Triangle(a, b, c).getArea() > 0));
+console.log(`three.js: bounds and volume ${volume} verified`);

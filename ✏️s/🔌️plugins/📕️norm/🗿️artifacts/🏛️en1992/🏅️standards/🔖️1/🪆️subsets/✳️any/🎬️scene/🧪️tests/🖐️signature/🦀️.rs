@@ -1,15 +1,13 @@
 //! 🖐️ The RC section designer diagram: outline, cover line, one bar point per bar, the cover and width markers bound to their fields and a table twin row per bar.
 
 use super::*;
+use super::test_report::report_of;
 use model::En1992Snapshot;
 use scene::projection_kit::test_support::revision;
 use scene::{Series, Validate};
-use semio_s_artifact_norm_en1992_checks as checks;
 
 fn designer_of(document: &En1992Snapshot) -> Vec<Diagram2d> {
-    let mut report = CheckReport::default();
-    document.members.iter().for_each(|m| report.extend(checks::evaluate_member(document, m)));
-    diagrams(document, &report, None).into_iter().filter(|d| d.id.starts_with("rc-section:")).collect()
+    diagrams(document, &report_of(document), None).into_iter().filter(|d| d.id.starts_with("rc-section:")).collect()
 }
 
 #[test]

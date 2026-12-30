@@ -1,0 +1,24 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧾️pdf-diff-aggregate/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🧾️pdf-diff-aggregate/🦀️.rs
+@@ -221,6 +221,9 @@
+ impl MutationDiff<PdfSnapshot> for PdfDiff {}
+ 
+ impl protocol::ColdMutationDiff<PdfSnapshot> for PdfDiff {
++    /// 🪃️ Every owner inside a PDF 1.7 snapshot is complete under `Drop`, so a replay drops a replaced state whole.
++    const DISPLACED_STATES_DROP_WHOLE: bool = true;
++
+     /// ➕️ Structural, total, base-free sequential-coalesce absorb (`## Absorb` contract).
+     /// Scalars and tri-states: LWW. Triples: composed via their own key/index-transported absorb.
+     fn absorb(&mut self, other: Self) {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/4️⃣1.4/🪆️subsets/🧱️base/🧬️schema/🔺️diff/🦀️.rs
+@@ -320,6 +320,9 @@
+ impl MutationDiff<PdfSnapshot> for PdfDiff {}
+ 
+ impl protocol::ColdMutationDiff<PdfSnapshot> for PdfDiff {
++    /// 🫳️ Every owner inside a PDF 1.4 snapshot is complete under `Drop`, so a replay drops a replaced state whole.
++    const DISPLACED_STATES_DROP_WHOLE: bool = true;
++
+     /// ➕️ Structural, total, base-free, sequential-coalesce (`## Absorb` contract) — the page
+     /// triple composes through [`absorb_pages_diff`]'s index-transported simulation.
+     fn absorb(&mut self, other: Self) {

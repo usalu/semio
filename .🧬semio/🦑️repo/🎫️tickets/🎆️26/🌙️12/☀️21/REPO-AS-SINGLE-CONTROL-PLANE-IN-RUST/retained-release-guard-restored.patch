@@ -1,0 +1,44 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/📋️native-orchestration/🟦️.ts
+@@ -14,7 +14,7 @@
+ import { BundleScript, scriptInvocationBudget, createRenewableIssuedResourceControlV1, createRequestedIssuedResourceControlV1, type ScriptInvocation } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import { advanceScriptInvocation, scriptInvocationEnvironment } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import { readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
++import { readNativeCallerAuthorityV1, readNativeOwnerCapabilities, nativeChildDeadlinePolicyV1,sameCallerCheckoutV1,callerSourceCommandArgumentsV1 } from "./📥️invocation/🟦️.ts";
+ import { CARGO_RELAY_BUDGET_ENV, cargoStreamingStatus, runCmdStatus, withRetainedCargoCheckV1 } from "../../../🏃️process/🟦️.ts";
+ import {repositoryCargoTestPolicyV1} from "../../../🏃️process/🦀️cargo/🔣️policy/🟦️.ts";
+ import { runOwnedCommand } from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+@@ -24,7 +24,7 @@
+ import {refreshCopyBuildDirectoryV1,requireCopyBuildFreshV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🪞️copy-freshness/🟦️.ts";
+ import {withRepositoryCompilerLaneV1,withRepositoryCompilerStoreLaneV1,withRepositoryCompilerStoreV1} from "../../💾️storage/🔒️enforcement/🏗️compiler/🟦️.ts";
+ import {focusFromCargoArgumentsV1} from "../../🦀️cargo/🗃️unit-cache/🚪️launch/🟦️.ts";
+-import {readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
++import {buildModeEnvironment,readBuildMode} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🎚️mode/🟦️.ts";
+ import {lanePurposeOfCargoV1} from "../../🦀️cargo/🗃️unit-cache/🧵️lane/🌱️incremental-mode/🟦️.ts";
+ import {requireRepositoryCargoExecutionV1} from "../../../🏃️process/🦀️cargo/🏃️execution/🟦️.ts";
+ import { runtimeParseTomlV1 } from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/📄️parse/🟦️.ts";
+@@ -61,9 +61,11 @@
+ /** 🧊️ Checks the held manifest using the same managed Cargo lane and compiler admission as the live relay. */
+ export function runRepositoryRetainedCargoCheckV1(workspace:string,request:unknown,invocation:ScriptInvocation,control:ResourceLeaseControl,source?:FrozenReleaseSourceLaneV1):Promise<number>{
+  repositoryCargoNetworkV1(invocation,workspace);
++ if(readNativeCallerAuthorityV1(invocation.capabilities).original.buildMode!=="release")throw Error("Original retained Cargo release required");
+  return withRetainedCargoCheckV1(workspace,request,invocation,control,async(selection,run)=>{
+-  const {cwd,manifest}=selection,args=[...selection.arguments],snapshot=await repositoryCargoSnapshotEnvironmentV1(cwd,workspace),environment=scriptInvocationEnvironment(invocation,{...process.env,...snapshot,SEMIO_BUILD_MODE:"release"});
+-  const mode=readBuildMode(environment.SEMIO_BUILD_MODE),admission=["cargo","--store=shared","--configuration="+mode,"--",...args];
++  const {cwd,manifest}=selection,profile="release",args=[...selection.arguments],snapshot=await repositoryCargoSnapshotEnvironmentV1(cwd,workspace),projected=scriptInvocationEnvironment(invocation,{...process.env,...snapshot});
++  if(projected.SEMIO_BUILD_MODE!==undefined&&projected.SEMIO_BUILD_MODE!==profile)throw Error("Retained Cargo check environment conflicts with release profile");
++  const environment=buildModeEnvironment(profile,projected),admission=["cargo","--store=shared","--configuration="+profile,"--",...args];
+   let exitCode=1;
+   return requireRanHereV1(await withBuildCapacityV1(admission,environment,async({signal,handle})=>{
+    const signals=[signal,handle?.preempted].filter((value):value is AbortSignal=>value!==undefined);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🟦️.ts
+@@ -102,6 +102,7 @@
+    requireIssuedResourceControlRefinementV1(control,operation.control);
+    requireCurrent?.();
+    requireRetainedCargoCheckInvocationV1(args,selection,cargoInvocationManifestV1(args,selection.cwd),realpathSync(selection.manifest),operation.policy.compilerConfiguration);
++   if(env.SEMIO_BUILD_MODE!=="release"||operation.policy.mode!=="release")throw Error("Exact retained Cargo release mode required");
+    return pending=(async()=>{
+     const status=await cargoStreamingStatusOwnedV1(args,selection.cwd,env,operation,{workspace,source:selection.cwd});
+     let last=-Infinity;const began=performance.now(),phase=operation.control;

@@ -1,0 +1,6 @@
+[
+  {"id":"server", "document":false, "context":"none", "available":true, "probes":0, "released":0},
+  {"id":"browser-without-webgl2", "document":true, "context":"none", "available":false, "probes":1, "released":0},
+  {"id":"browser-denies-context", "document":true, "context":"throws", "available":false, "probes":1, "released":0},
+  {"id":"browser-with-context", "document":true, "context":"available", "available":true, "probes":1, "released":1}
+]

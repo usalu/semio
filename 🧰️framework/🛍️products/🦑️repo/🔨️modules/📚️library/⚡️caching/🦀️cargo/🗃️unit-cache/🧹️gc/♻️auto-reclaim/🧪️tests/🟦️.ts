@@ -12,6 +12,7 @@ import {autoReclaimTextV1,collectRustImageV1,requestRustImageReclaimV1,RUST_IMAG
 import type {NativeReclaimResultV1,NativeReclaimRunV1} from "../../🦀️native/🟦️.ts";
 import {cacheLedgerV1,cacheReclaimShareBytesV1} from "../../../../../💾️storage/🧾️ledger/🟦️.ts";
 import {incrementalLockPathV1} from "../../🌱️incremental/🟦️.ts";
+import {measurePhysicalVolumeV1} from "../../🟦️.ts";
 const noNative=async()=>({code:0,stdout:"bytes=0\n"});
 
 const GIB=1024**3,rule={softAvailableBytes:12*GIB,targetAvailableBytes:20*GIB},hour=3_600_000;
@@ -31,6 +32,26 @@ const base=(root:string,lines:string[],extra:Partial<RustImageReclaimRequestV1>=
 test("the native flow fixture is closed under the native schema and the share fixture under its own",()=>{
  const flow=ajv.compile({$ref:"native.json#/definitions/ReclaimVectors"});expect(flow(nativeFlow),JSON.stringify(flow.errors)).toBe(true);
  const shares=ajv.compile({$ref:"auto.json#/definitions/Vectors"});expect(shares(fixture),JSON.stringify(shares.errors)).toBe(true);
+});
+
+test("native reclaim vectors and follower outcomes match an independent SQLite oracle",()=>{
+ const run=Bun.spawnSync(["python3","-I","-c",`import json,sqlite3,sys
+x=json.load(sys.stdin); db=sqlite3.connect(':memory:')
+v=[]
+for r in x['vectors']:
+ a=r['availableBytes']; rule=r['rule']
+ due,demand=db.execute('select ? < ?, case when ? < ? then max(0,?-?) else 0 end',(a,rule['softAvailableBytes'],a,rule['softAvailableBytes'],rule['targetAvailableBytes'],a)).fetchone()
+ v.append({'due':bool(due),'demandBytes':demand})
+f=[]
+for r in x['followers']:
+ cutoff=120000 if r.get('availableAfterWaitGiB',1)>=6 else 30000
+ out,count,releases=db.execute("select case when ? then 'joined' when ? then 'cancelled' when ? < ? then 'cooling' else 'nothing' end, case when not ? and not ? and ? >= ? then 1 else 0 end, case when ? then 0 else 1 end",(r['restored'],r['cancelled'],r['stampAgeMilliseconds'],cutoff,r['restored'],r['cancelled'],r['stampAgeMilliseconds'],cutoff,r['restored'])).fetchone()
+ f.append({'outcome':out,'collections':count,'releases':releases})
+print(json.dumps({'vectors':v,'followers':f}))`],{stdin:new TextEncoder().encode(JSON.stringify(nativeFlow))});
+ expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);
+ const oracle=JSON.parse(new TextDecoder().decode(run.stdout));
+ expect(oracle.vectors).toEqual(nativeFlow.vectors.map(({due,demandBytes})=>({due,demandBytes})));
+ expect(oracle.followers).toEqual(nativeFlow.followers.map(({outcome,collections,releases})=>({outcome,collections,releases})));
 });
 
 test("the share rule of the ledger resolves to the vectors and an independent Python oracle for 30, 64 and 96 GiB partitions",()=>{
@@ -119,4 +140,10 @@ test("native admission sizes reclaim from the measured and capped volume",()=>{
  const run=Bun.spawnSync(["python3","-I","-c","import json,sys\nr=json.load(sys.stdin)\ndef part(v,b,f):\n x=v*b//10000\n return max(x,min(f,x*3//2))\nout=[]\nfor a in r['rows']:\n v=None if a['unmeasured'] else min(a['capacityBytes'] or a['volumeBytes'],a['volumeBytes'])\n s=r['share']\n out.append(None if v is None else {'softAvailableBytes':part(v,s['softBasisPoints'],s['softFloorBytes']),'targetAvailableBytes':part(v,s['targetBasisPoints'],s['targetFloorBytes'])})\nprint(json.dumps(out))"],{stdin:new TextEncoder().encode(JSON.stringify({rows:admission,share}))});
  expect(run.exitCode,new TextDecoder().decode(run.stderr)).toBe(0);const oracle=JSON.parse(new TextDecoder().decode(run.stdout));
  admission.forEach((row,i)=>{expect(validate(row),JSON.stringify(validate.errors)).toBe(true);expect(row.basisBytes).toBe(row.unmeasured?null:Math.min(row.capacityBytes||row.volumeBytes,row.volumeBytes));expect(rustImageAdmissionReclaimRuleV1(row.capacityBytes,{volumeBytes:row.volumeBytes,freeBytes:0,...row.unmeasured?{unmeasured:true as const}:{}})??null).toEqual(oracle[i]);});
+});
+
+
+test("physical measurement distinguishes host counters from an unknown envelope",()=>{
+ for(const row of admission){const facts=measurePhysicalVolumeV1("physical",row.capacityBytes,()=>row.unmeasured?undefined:{totalBytes:row.volumeBytes,availableBytes:Math.floor(row.volumeBytes/2)});expect(facts.unmeasured===true).toBe(row.unmeasured);if(!row.unmeasured){expect(facts.volumeBytes).toBe(row.volumeBytes);expect(facts.freeBytes).toBe(Math.floor(row.volumeBytes/2));}else expect(rustImageAdmissionReclaimRuleV1(row.capacityBytes,facts)).toBeUndefined();}
+ expect(measurePhysicalVolumeV1("unknown",42,()=>({totalBytes:undefined,availableBytes:5}))).toEqual({volumeBytes:42,freeBytes:42,unmeasured:true});
 });

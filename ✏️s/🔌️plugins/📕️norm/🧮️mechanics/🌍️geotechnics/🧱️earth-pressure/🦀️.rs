@@ -111,8 +111,11 @@ fn coefficient(side: Side, i: &Interface, theta: f64) -> Option<f64> {
     }
 }
 
-/// 🧱 Thrust of the backfill of unit weight `gamma` against a wall of height `h` for one vertical factor `1 ± k_v`: the dry part above the water with `K(θ)`, the submerged part with the effective weight `γ_sat − γ_w` and its own angle `θ_w` (`tan θ_w = γ_inertia/(γ_sat − γ_w) · k_h/(1 ± k_v)`), the hydrostatic water thrust and, for a permeable backfill, the Westergaard thrust. `None` without limit equilibrium or with a non-positive effective weight.
+/// 🧱 Thrust of the backfill of unit weight `gamma` against a wall of height `h` for one vertical factor `1 ± k_v`: the dry part above the water with `K(θ)`, the submerged part with the effective weight `γ_sat − γ_w` and its own angle `θ_w` (`tan θ_w = γ_inertia/(γ_sat − γ_w) · k_h/(1 ± k_v)`), the hydrostatic water thrust and, for a permeable backfill, the Westergaard thrust. `None` without limit equilibrium or with a non-positive effective weight. `None` also for a negative or undefined `h`.
 pub fn thrust_for(side: Side, i: &Interface, gamma: f64, h: f64, water: Water, kh: f64, vertical: f64) -> Option<Thrust> {
+    if !(h >= 0.0) {
+        return None;
+    }
     let wet = water.height_m.clamp(0.0, h);
     let dry = h - wet;
     let k_dry = coefficient(side, i, seismic_angle(kh, vertical))?;

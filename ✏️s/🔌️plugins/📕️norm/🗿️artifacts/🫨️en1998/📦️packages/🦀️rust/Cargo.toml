@@ -51,3 +51,4 @@ semio-framework-test-original-snapshot-owners = { path = "../../../../../../../ð
 semio-s-artifact-norm-en1998-io = { workspace = true }
 semio-s-artifact-norm-en1998-mut-buildings = { workspace = true, features = ["test-support"] }
 semio-s-artifact-norm-en1998-mut-buildings-site = { workspace = true, features = ["test-support"] }
+semio-s-artifact-norm-en1998-mut-silos-tanks-tank = { workspace = true, features = ["test-support"] }

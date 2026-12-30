@@ -1,0 +1,10 @@
+import pathlib,sqlite3
+b=pathlib.Path("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin")
+p=(b/"🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs").read_text()
+r=(b/"⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs").read_text()
+v=(b/"📜️declaration/👷️job/🩺️typed-operation-faults-and-raw-input/🦀️.rs").read_text()
+db=sqlite3.connect(":memory:")
+db.execute("create table route(name text, okay integer)")
+db.executemany("insert into route values(?,?)",[("no unissued typed variant",int("ArtifactToolCompletionValue::ArchiveMedia" not in p and "ArchiveMedia(" not in v)),("original archive producer",int("advance_original_media_archive" in r)),("funded load",int("begin_document_archive_load(*seq, archive" in r)),("abandon custody",int("owner.arm_archive_abandon(cx)?" in r)),("pending status",int("DocumentArchiveLoadState::Pending" in r)),("genesis",int("ArtifactToolCompletionValue::Genesis" in p))])
+assert db.execute("select count(*) from route where okay=0").fetchone()[0]==0,db.execute("select name from route where okay=0").fetchall()
+print("authored archive and genesis routes retained")

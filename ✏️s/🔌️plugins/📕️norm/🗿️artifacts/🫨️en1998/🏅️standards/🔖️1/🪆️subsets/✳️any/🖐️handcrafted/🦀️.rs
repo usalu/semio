@@ -5,7 +5,7 @@
 use semio_framework_value::{DslValue, ToValue};
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_s_artifact_norm_en1998_model::En1998Snapshot;
-use semio_s_plugin_norm_app_surface::{blocks, pane_column, pane_row, pane_tabs, pane_window, NormFieldMetaFn, SignatureContext, Workspace, WorkspaceMode};
+use semio_s_plugin_norm_app_surface::{blocks, pane_column, pane_row, pane_tabs, pane_window, signature_entry, signature_field_rows, signature_remove_row, ui_error, NormFieldMetaFn, SignatureContext, Workspace, WorkspaceMode};
 use semio_s_plugin_norm_compliance::{CheckReport, UnitSystem};
 use semio_ui_locale::{Locale, LocalizedLabel};
 
@@ -95,10 +95,37 @@ impl<'a> Cx<'a> {
         semio_s_plugin_norm_app_surface::chrome(en, de, self.locale)
     }
 
-    /// 🧭️ The signature context over the document tree.
-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
+    /// 🧭️ The signature context over the document tree and the tree windows of the body.
+    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
+        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
     }
+}
+
+/// 🧱️ One row of an entry, built only while the host shows it.
+pub type LazyRow<'r> = Box<dyn Fn() -> UiAssemblyResult<BuiltNode> + 'r>;
+
+fn present(row: Option<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
+    row.ok_or_else(|| ui_error("ui.node.child"))
+}
+
+/// 🗂️ One entry of a scrolling list with `rows`, of which only the shown ones are built.
+pub fn lazy_entry(sig: &SignatureContext<'_>, id: &str, title: String, open: bool, rows: &[LazyRow<'_>]) -> UiAssemblyResult<BuiltNode> {
+    signature_entry(sig.windows, id, title, open, rows.len(), |slot| rows[slot]())
+}
+
+/// 🎛️ One editable row per path.
+pub fn lazy_fields<'r>(base: &'r str, sig: &'r SignatureContext<'_>, paths: Vec<String>) -> impl Iterator<Item = LazyRow<'r>> {
+    paths.into_iter().map(move |path| Box::new(move || present(signature_field_rows(base, sig, std::slice::from_ref(&path))?.pop())) as LazyRow<'r>)
+}
+
+/// ➖️ The row that removes the entry `index` of `list` while the window edits.
+pub fn lazy_remove<'r>(base: &'r str, sig: &'r SignatureContext<'_>, list: String, index: usize, (en, de): (&'r str, &'r str)) -> Option<LazyRow<'r>> {
+    sig.controller.is_some().then(|| Box::new(move || present(signature_remove_row(base, sig, &list, index, en, de)?)) as LazyRow<'r>)
+}
+
+/// ➕️ The row that adds an entry at the end of `list` while the window edits.
+pub fn lazy_add<'r>(base: &'r str, sig: &'r SignatureContext<'_>, list: String, count: usize, (en, de): (&'r str, &'r str)) -> Option<LazyRow<'r>> {
+    sig.controller.is_some().then(|| Box::new(move || present(blocks::add_row(sig.controller, sig.locale, base, &list, count, en, de)?)) as LazyRow<'r>)
 }
 
 /// 🪟️ The body of the signature window `body_key`, or `None` for a key that is no signature window of this standard.

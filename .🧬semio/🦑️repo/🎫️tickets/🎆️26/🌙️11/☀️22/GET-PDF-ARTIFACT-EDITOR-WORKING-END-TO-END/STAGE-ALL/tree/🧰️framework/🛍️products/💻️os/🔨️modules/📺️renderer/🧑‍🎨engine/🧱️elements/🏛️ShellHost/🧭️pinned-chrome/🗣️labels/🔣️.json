@@ -1,0 +1,19 @@
+{
+  "new": { "en": "New", "de": "Neu" },
+  "open": { "en": "Open", "de": "Öffnen" },
+  "save": { "en": "Save", "de": "Speichern" },
+  "toolbar": { "en": "Document", "de": "Dokument" },
+  "newTitle": { "en": "Unsaved changes", "de": "Nicht gespeicherte Änderungen" },
+  "newBody": { "en": "The changes to this document have not been saved to a file. Start a new document anyway?", "de": "Die Änderungen an diesem Dokument sind noch nicht in einer Datei gespeichert. Trotzdem ein neues Dokument beginnen?" },
+  "newKeep": { "en": "Keep editing", "de": "Weiter bearbeiten" },
+  "newSave": { "en": "Save first", "de": "Erst speichern" },
+  "newProceed": { "en": "Start new", "de": "Neu beginnen" },
+  "openBody": { "en": "The changes to this document have not been saved to a file. Open “{name}” anyway?", "de": "Die Änderungen an diesem Dokument sind noch nicht in einer Datei gespeichert. „{name}“ trotzdem öffnen?" },
+  "openProceed": { "en": "Open anyway", "de": "Trotzdem öffnen" },
+  "storedDocuments": { "en": "Documents on this device", "de": "Dokumente auf diesem Gerät" },
+  "emptyWithKind": { "en": "Open a {kind} or drop it here", "de": "{kind} öffnen oder hierher ziehen" },
+  "emptyWithoutKind": { "en": "Open a document or drop it here", "de": "Dokument öffnen oder hierher ziehen" },
+  "emptyButton": { "en": "Open file…", "de": "Datei öffnen…" },
+  "blankStarting": { "en": "Preparing the blank document…", "de": "Leeres Dokument wird vorbereitet …" },
+  "emptyDismiss": { "en": "Start with a blank document", "de": "Mit leerem Dokument beginnen" }
+}

@@ -1,0 +1,47 @@
+import * as React from "react";
+import { createRoot } from "react-dom/client";
+import { expect, test } from "vitest";
+import { openPickedFileV1, type PickedFileFlowPortV1 } from "../🟦️.ts";
+import fixture from "./cancel-resolution.json";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+for (const row of fixture) test(row.name, async () => {
+  const mount = document.createElement("div"); document.body.append(mount);
+  const root = createRoot(mount); let cancel = () => {}; let start!: () => void;
+  let settle!: () => void; const held = new Promise<void>(resolve => { settle = resolve; });
+  let work!: Promise<void>; let reached = ""; let busy = false; let attempt = 0; let finishes = 0; let imports = 0; let commits = 0;
+  const routed = { kind: "routed", artifactRef: "fixture", resolution: {} } as const;
+  function App() {
+    const [outcome, setOutcome] = React.useState("idle");
+    start = () => {
+      const first = ++attempt === 1;
+      const port: PickedFileFlowPortV1<string, { name: string }> = {
+        select: async () => ({ name: "model.gltf" }),
+        claim: () => { if (busy) return false; busy = true; return true; },
+        release: () => { busy = false; },
+        track: () => { const controller = new AbortController(); cancel = () => controller.abort(); return { signal: controller.signal, cancel, finish: () => { finishes++; }, progress: () => {} }; },
+        route: async () => { if (first && row.stage === "route") { reached = "route"; await held; return { kind: "refused", reason: "format-unresolved" }; } return routed as never; },
+        resolveOwner: async () => { if (first && row.stage === "owner") { reached = "owner"; await held; return null; } return "owner"; },
+        importInto: async () => { imports++; return 7; },
+        commit: async (_owner, _id, _task, adopt) => { commits++; adopt(); return true; },
+        destroy: async () => {}, report: () => {}, notify: value => setOutcome(value.kind),
+      };
+      work = openPickedFileV1(port);
+    };
+    return <><button onClick={() => start()}>Open</button><button onClick={() => cancel()}>Cancel</button><output>{outcome}</output></>;
+  }
+  try {
+    await React.act(async () => { root.render(<App />); });
+    const [open, stop] = mount.querySelectorAll("button");
+    await React.act(async () => { open!.click(); await Promise.resolve(); await Promise.resolve(); });
+    expect(busy).toBe(true);
+    expect(reached).toBe(row.stage);
+    await React.act(async () => { if (row.cancel) stop!.click(); settle(); await work; });
+    expect(mount.querySelector("output")!.textContent).toBe(row.expected);
+    expect([busy, finishes, imports, commits]).toEqual([false, 1, 0, 0]);
+    await React.act(async () => { open!.click(); await work; });
+    expect(mount.querySelector("output")!.textContent).toBe("opened");
+    expect([busy, finishes, imports, commits]).toEqual([false, 2, 1, 1]);
+  } finally { settle(); await React.act(async () => { root.unmount(); }); mount.remove(); }
+});

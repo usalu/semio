@@ -1,0 +1,5 @@
+# Person-choice source
+
+The renderer leaf `🗣️Interpreter/🙋️person-choice/🟦️.ts` appeared in the shared live tree during this investigation. This worker did not create or edit it. At inspection its SHA-256 was `48c5c871c843ee15b26a5835301daf209f9d95024ddfbb83ce509e526d7070be`, 720 bytes; provenance of its arrival is not established by this audit. Authenticated g1-m03 read returned `refused`, which explicitly does not say whether that peer holds the file. The four known older local source cuts checked did not contain it.
+
+The current leaf exports the exact `asPersonChoice` used by surface-menu and map gestures, and `sceneInputOrigin` used by surface-bridge. A registered Bun import succeeded. The existing surface-menu unit file passed **2 tests, 10 assertions**. An additional light direct check observed `gesture,user,user,user,gesture` for outside, nested deliberate scopes, and post-throw restoration. Those checks establish basic current behavior and successful import, not source authorship or a full renderer/build pass. No full graph was run.

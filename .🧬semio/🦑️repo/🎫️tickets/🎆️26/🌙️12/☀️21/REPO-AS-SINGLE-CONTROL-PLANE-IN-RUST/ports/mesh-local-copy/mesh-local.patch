@@ -1,0 +1,314 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -7,6 +7,11 @@
+ 
+ fn main() -> std::process::ExitCode {
+     semio_framework_repo_cli::open_files::raise();
++    if let Some(root) = std::env::var_os(semio_framework_repo_cli_mesh_ensure::WORKER) {
++        std::env::remove_var(semio_framework_repo_cli_mesh_ensure::WORKER);
++        let _ = semio_framework_repo_cli_mesh_ensure::work(std::path::Path::new(&root));
++        return std::process::ExitCode::SUCCESS;
++    }
+     let process: Vec<OsString> = std::env::args_os().collect();
+     #[cfg(unix)]
+     if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🦀️.rs
+@@ -165,15 +165,67 @@
+     command.spawn().map(|child| child.id())
+ }
+ 
+-/// 🛰️ The whole step for the checkout `root`: facts, decision and, on `run`, the stamped detached enrolment from the source snapshot. Returns the notice it logged, if any. Never panics on missing files and never waits for the enrolment.
+-pub fn ensure(root: &Path) -> Option<Value> {
+-    let policy = policy();
+-    let rule = &policy["ensure"];
+-    let machine = read_json(&join(root, &text_list(&rule["machineFile"])))?;
+-    let (origin, store) = (machine["originId"].as_str()?, PathBuf::from(machine["storeRoot"].as_str()?));
++/// 🌱️ The environment variable that makes the native binary the background worker of one checkout.
++pub const WORKER: &str = "SEMIO_FLEET_MESH_ENSURE_WORKER";
++
++/// 🪞️ Whether the local copy of the facts says this machine needs nothing, exactly as `meshEnsureReadyV1`: it speaks of this origin and store,
++/// is no older than the retry interval and its facts decide `ready`.
++pub fn ready(copy: &Value, origin: &str, store: &str, now: i64, policy: &Value) -> bool {
++    let fresh = copy["observedAtMs"].as_i64().is_some_and(|at| (0..=policy["ensure"]["intervalMilliseconds"].as_i64().unwrap_or(0)).contains(&(now - at)));
++    let facts = json!({"machine": true, "listening": copy["listening"], "roster": copy["roster"], "installedVersion": copy["installedVersion"], "nowMs": now, "stamp": null});
++    fresh && copy["originId"] == json!(origin) && copy["storeRoot"] == json!(store) && decision(&facts, policy) == "ready"
++}
++
++struct Account { origin: String, store: String, home: PathBuf, directory: PathBuf, fleet: PathBuf }
++
++fn account(root: &Path, policy: &Value) -> Option<Account> {
++    let machine = read_json(&join(root, &text_list(&policy["ensure"]["machineFile"])))?;
++    let (origin, store) = (machine["originId"].as_str()?.to_owned(), machine["storeRoot"].as_str()?.to_owned());
+     let home = PathBuf::from(std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?);
+     let directory = std::env::var_os("SEMIO_FLEET_MESH_DIR").map(PathBuf::from).unwrap_or_else(|| join(&home, &policy["directory"][platform()].as_str().unwrap_or("").split(['/', '\\']).map(String::from).collect::<Vec<_>>()));
+-    let (fleet, now) = (directory.parent()?.to_path_buf(), now_ms());
++    let fleet = directory.parent()?.to_path_buf();
++    Some(Account { origin, store, home, directory, fleet })
++}
++
++/// 🙋️ Asks for a worker unless the local copy says ready or one was asked for within the retry interval or one holds the flight; reads two
++/// local files and nothing on the store.
++fn request(fleet: &Path, origin: &str, store: &str, now: i64, policy: &Value, ask: impl FnOnce() -> std::io::Result<()>) -> Option<bool> {
++    let rule = &policy["ensure"];
++    if ready(&read_json(&fleet.join(rule["readyFile"].as_str()?)).unwrap_or(Value::Null), origin, store, now, policy) { return Some(false); }
++    let asked = fleet.join(rule["askedFile"].as_str()?);
++    let recent = || fs::read_to_string(&asked).ok().and_then(|text| text.trim().parse::<i64>().ok()).is_some_and(|at| (0..rule["intervalMilliseconds"].as_i64().unwrap_or(0)).contains(&(now - at)));
++    if recent() { return Some(false); }
++    fs::create_dir_all(fleet).ok()?;
++    let flight = PhysicalLock::open(&std::path::absolute(fleet.join(rule["lockFile"].as_str()?)).ok()?).ok()?;
++    if !flight.try_take(PhysicalLockMode::Exclusive).ok()? || recent() { return Some(false); }
++    if !write_text_atomic(&asked, &now.to_string(), &|| false).ok()? { return Some(false); }
++    drop(flight);
++    ask().ok()?;
++    Some(true)
++}
++
++/// 🛰️ What a command does for the checkout `root`: decides from the local copy and, when that is not enough, starts the detached worker.
++/// Never touches the store and never waits.
++pub fn ensure(root: &Path) -> Option<bool> {
++    let policy = policy();
++    let account = account(root, policy)?;
++    request(&account.fleet, &account.origin, &account.store, now_ms(), policy, || {
++        let mut command = Command::new(std::env::current_exe()?);
++        command.env(WORKER, root).current_dir(&account.home).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
++        #[cfg(unix)]
++        std::os::unix::process::CommandExt::process_group(&mut command, 0);
++        #[cfg(windows)]
++        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0208);
++        command.spawn().map(drop)
++    })
++}
++
++/// 🧑‍🔧️ The whole step for the checkout `root`, run by the worker: facts, their local copy, decision and, on `run`, the stamped detached enrolment from the source snapshot. Returns the notice it logged, if any. Never panics on missing files and never waits for the enrolment.
++pub fn work(root: &Path) -> Option<Value> {
++    let policy = policy();
++    let rule = &policy["ensure"];
++    let Account { origin, store: stored, home, directory, fleet } = account(root, policy)?;
++    let (origin, store, now) = (origin.as_str(), PathBuf::from(&stored), now_ms());
+     let (stamp_file, log) = (fleet.join(rule["stampFile"].as_str()?), fleet.join(rule["logFile"].as_str()?));
+     let address = SocketAddr::new(rule["loopback"].as_str()?.parse().ok()?, policy["port"].as_u64()? as u16);
+     let listening = TcpStream::connect_timeout(&address, Duration::from_millis(rule["connectMilliseconds"].as_u64()?)).is_ok();
+@@ -183,6 +235,9 @@
+         "machine": true, "listening": listening, "roster": roster,
+         "installedVersion": installed, "nowMs": now,
+     });
++    fs::create_dir_all(&fleet).ok()?;
++    let copy = json!({"version": 1, "originId": origin, "storeRoot": stored, "listening": listening, "roster": roster, "installedVersion": installed, "observedAtMs": now});
++    write_text_atomic(&fleet.join(rule["readyFile"].as_str()?), &copy.to_string(), &|| false).ok()?;
+     let refresh_stamp = |facts: &mut Value| {
+         let stamp = read_json(&stamp_file).filter(|row| row["atMs"].is_i64());
+         facts["stamp"] = stamp.as_ref().map_or(Value::Null, |row| json!({"atMs": row["atMs"], "alive": false}));
+@@ -190,7 +245,6 @@
+     };
+     let _ = refresh_stamp(&mut facts);
+     if decision(&facts, policy) != "run" { return None; }
+-    fs::create_dir_all(&fleet).ok()?;
+     let lock_path = std::path::absolute(fleet.join(rule["lockFile"].as_str()?)).ok()?;
+     let flight = PhysicalLock::open(&lock_path).ok()?;
+     if !flight.try_take(PhysicalLockMode::Exclusive).ok()? { return None; }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.mjs
+@@ -27,6 +27,13 @@
+ 
+ const underAny = (path, prefixes) => prefixes.some(prefix => path.startsWith(prefix));
+ 
++/** 🪞️ Whether the local copy of the facts says this machine needs nothing: it speaks of this origin and store, is no older than the retry interval and its facts decide `ready`. */
++export function meshEnsureReadyV1(copy, originId, storeRoot, nowMs, policy) {
++ if (copy === null || typeof copy !== "object" || copy.originId !== originId || copy.storeRoot !== storeRoot) return false;
++ const age = nowMs - copy.observedAtMs;
++ return age >= 0 && age <= policy.ensure.intervalMilliseconds && meshEnsureDecisionV1({ ...copy, machine: true, nowMs, stamp: null }, policy) === "ready";
++}
++
+ /** 🧲️ The digest of the source snapshot: of the candidates (`{digest, createdMs, files: [{path, sealed, actual}]}`, the sealed rows under the required prefixes with the hash read from disk, `null` when the file is absent) the newest in which the program is present, every required prefix has a file, and every file matches its sealed hash; ties by the smaller digest; `null` when none qualifies. */
+ export function meshEnsurePickV1(candidates, policy) {
+  const rule = policy.ensure;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🟨️.d.mts
+@@ -4,5 +4,7 @@
+ export function meshEnsureGateVersionV1(text: string | undefined, policy: MeshEnsureRowV1): number;
+ /** 🚦️ What a machine does about its mesh: `unknown`, `ready`, `running`, `recent` or `run`. */
+ export function meshEnsureDecisionV1(facts: MeshEnsureRowV1, policy: MeshEnsureRowV1): "unknown" | "ready" | "running" | "recent" | "run";
++/** 🪞️ Whether the local copy of the facts says this machine needs nothing. */
++export function meshEnsureReadyV1(copy: MeshEnsureRowV1 | null, originId: string, storeRoot: string, nowMs: number, policy: MeshEnsureRowV1): boolean;
+ /** 🧲️ The digest of the newest store snapshot that carries a complete, hash-verified mesh program; `null` when none does. */
+ export function meshEnsurePickV1(candidates: readonly MeshEnsureRowV1[], policy: MeshEnsureRowV1): string | null;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🦀️.rs
+@@ -94,28 +94,28 @@
+     fs::create_dir_all(home.join("fleet")).unwrap();
+     let lock = fs::File::create(home.join("fleet/ensure.lock")).unwrap();
+     lock.try_lock().unwrap();
+-    assert_eq!(ensure(&root).is_some(), flight["enrolWhileHeld"] == true);
++    assert_eq!(work(&root).is_some(), flight["enrolWhileHeld"] == true);
+     assert!(!home.join("fleet/ensure.json").exists(), "a follower cannot publish a stamp");
+     lock.unlock().unwrap();
+     let blocked_stamp = home.join("fleet/ensure.json");
+     fs::create_dir(&blocked_stamp).unwrap();
+-    assert_eq!(ensure(&root).is_some(), flight["enrolWithBlockedStamp"] == true);
++    assert_eq!(work(&root).is_some(), flight["enrolWithBlockedStamp"] == true);
+     assert!(!home.join("fleet/ensure.log").exists(), "a launch requires a published attempt stamp");
+     fs::remove_dir(blocked_stamp).unwrap();
+-    let mut first = ensure(&root).expect("started");
+-    for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = ensure(&root).expect("started"); }
++    let mut first = work(&root).expect("started");
++    for _ in 0..40 { if first["key"] != "mesh.ensure-failed" { break; } std::thread::sleep(Duration::from_millis(50)); let _ = fs::remove_file(home.join("fleet/ensure.json")); first = work(&root).expect("started"); }
+     assert_eq!(first["key"], "mesh.ensure-started");
+     assert_eq!(first["key"] == "mesh.ensure-started", flight["enrolAfterRelease"] == true);
+     assert!(first["de"].as_str().unwrap().contains("Store-Schnappschuss"));
+     for _ in 0..50 { if home.join("stub-arguments").exists() { break; } std::thread::sleep(Duration::from_millis(100)); }
+     let arguments = fs::read_to_string(home.join("stub-arguments")).unwrap();
+     assert!(arguments.contains("enrol --origin g1-test --store") && arguments.contains(&format!("--worktree {}", root.display())) && arguments.contains(&digest));
+-    assert!(ensure(&root).is_none(), "the stamp bounds the next try");
++    assert!(work(&root).is_none(), "the stamp bounds the next try");
+     let stamp: Value = serde_json::from_str(&fs::read_to_string(home.join("fleet/ensure.json")).unwrap()).unwrap();
+     assert_eq!(stamp["digest"], json!(digest));
+     fs::write(snapshot.join("files").join(&program), "tampered").unwrap();
+     fs::remove_file(home.join("fleet/ensure.json")).unwrap();
+-    assert_eq!(ensure(&root).unwrap()["key"], "mesh.ensure-no-source", "a changed file disqualifies the snapshot");
++    assert_eq!(work(&root).unwrap()["key"], "mesh.ensure-no-source", "a changed file disqualifies the snapshot");
+     assert!(fs::read_to_string(home.join("fleet/ensure.log")).unwrap().contains("mesh.ensure-no-source"));
+     let _ = fs::remove_dir_all(&base);
+ }
+@@ -126,3 +126,23 @@
+         assert_eq!(stamped_enrolment(row["stampedStartMs"].as_u64(), row["seenStartMs"].as_u64()), row["ours"] == true, "{}", row["name"]);
+     }
+ }
++
++#[test]
++fn a_command_decides_from_the_local_copy_and_asks_for_one_worker_per_interval() {
++    let policy = ruled();
++    for row in fixture()["local"].as_array().unwrap() {
++        assert_eq!(ready(&row["copy"], "g1-test", "/store", row["nowMs"].as_i64().unwrap(), &policy), row["ready"] == true, "{}", row["name"]);
++    }
++    let fleet = std::env::temp_dir().join(format!("semio-ensure-request-{}", std::process::id()));
++    let _ = fs::remove_dir_all(&fleet);
++    let mut workers = 0;
++    let interval = policy["ensure"]["intervalMilliseconds"].as_i64().unwrap();
++    for (now, expected) in [(1_000, true), (1_001, false), (1_000 + interval - 1, false), (1_000 + interval, true)] {
++        assert_eq!(request(&fleet, "g1-test", "/no/such/store", now, &policy, || { workers += 1; Ok(()) }), Some(expected), "{now}");
++    }
++    assert_eq!(workers, 2);
++    let copy = json!({"version": 1, "originId": "g1-test", "storeRoot": "/no/such/store", "listening": true, "roster": true, "installedVersion": policy["gateVersion"], "observedAtMs": 10 * interval});
++    fs::write(fleet.join("ready.json"), copy.to_string()).unwrap();
++    assert_eq!(request(&fleet, "g1-test", "/no/such/store", 10 * interval + 1, &policy, || panic!("a ready machine asks for nothing")), Some(false));
++    let _ = fs::remove_dir_all(&fleet);
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🟦️.ts
+@@ -2,7 +2,7 @@
+ import {spawnSync} from "node:child_process";
+ import {readFileSync} from "node:fs";
+ import {join} from "node:path";
+-import {meshEnsureDecisionV1,meshEnsureGateVersionV1,meshEnsurePickV1,meshEnsureLaunchV1} from "../🟨️.mjs";
++import {meshEnsureDecisionV1,meshEnsureGateVersionV1,meshEnsurePickV1,meshEnsureLaunchV1,meshEnsureReadyV1} from "../🟨️.mjs";
+ import {Database} from "bun:sqlite";
+ import Ajv from "ajv";
+ import launch from "./launch.json" with {type:"json"};
+@@ -32,6 +32,11 @@
+  for(const row of fixture.decision)expect(meshEnsureDecisionV1(row.facts,ruled),row.name).toBe(row.expected);
+ });
+ 
++test("only a fresh local copy of this machine says ready",()=>{
++ const ruled={...meshPolicyV1,gateVersion:fixture.ruleGateVersion};
++ for(const row of fixture.local)expect(meshEnsureReadyV1(row.copy,"g1-test","/store",row.nowMs,ruled),row.name).toBe(row.ready);
++});
++
+ test("the source snapshot is the newest one whose mesh files all match their sealed hashes",()=>{
+  for(const row of fixture.pick)expect(meshEnsurePickV1(row.candidates,meshPolicyV1),row.name).toBe(row.expected);
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛰️ensure/🧪️tests/🐍️.py
+@@ -45,5 +45,9 @@
+ for row in FIXTURE["gateVersion"]: check("gateVersion "+row["text"][:20],gate_version(row["text"]),row["expected"])
+ for row in FIXTURE["decision"]: check(row["name"],decision(row["facts"],FIXTURE["ruleGateVersion"]),row["expected"])
+ for row in FIXTURE["pick"]: check(row["name"],pick(row["candidates"]),row["expected"])
++for row in FIXTURE["local"]:
++    copy=row["copy"]
++    age=None if copy is None else row["nowMs"]-copy["observedAtMs"]
++    check(row["name"],age is not None and 0<=age<=RULE["intervalMilliseconds"] and copy["originId"]=="g1-test" and copy["storeRoot"]=="/store" and decision({**copy,"machine":True,"stamp":None},FIXTURE["ruleGateVersion"])=="ready",row["ready"])
+ print(f"{checks} checks, {mismatches} mismatches")
+ sys.exit(1 if mismatches else 0)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -771,7 +771,7 @@
+     "priority": {"macos": "Interactive", "linuxCpuWeight": 1000, "linuxIoWeight": 1000, "buildNice": 10},
+     "lastGoodFile": "last-ok.json",
+     "ensure": {
+-     "stampFile": "ensure.json", "lockFile": "ensure.lock", "logFile": "ensure.log", "intervalMilliseconds": 600000, "runningMilliseconds": 900000, "connectMilliseconds": 400, "loopback": "127.0.0.1",
++     "stampFile": "ensure.json", "readyFile": "ready.json", "askedFile": "ensure.asked", "lockFile": "ensure.lock", "logFile": "ensure.log", "intervalMilliseconds": 600000, "runningMilliseconds": 900000, "connectMilliseconds": 400, "loopback": "127.0.0.1",
+      "machineFile": [".cache", "f", "machine.json"], "rosterDirectory": ["v1", "fleet", "mesh", "roster"],
+      "snapshotDirectory": ["v1", "bootstrap", "code"], "filesDirectory": "files", "sealedFile": "sealed.json", "snapshotLimit": 24, "maximumSealedBytes": 16777216, "maximumFileBytes": 4194304,
+      "program": "🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs", "required": ["🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/", "🧰️framework/🔨️modules/🏃️process/🆓️free-space/📖️statfs-reader/"], "excluded": ["/🧪️tests/", "/🧫️fixtures/"], "arguments": ["enrol"],
+@@ -3434,10 +3434,11 @@
+    "description": "EN: The language-agnostic cases of the ensure rules of the mesh (whether a machine must start its enrolment, which store snapshot is the source), played by `🛰️ensure/🧪️tests` in TypeScript, Rust and Python. DE: Die sprachunabhängigen Fälle der Sicherungsregeln des Netzes (ob eine Maschine ihre Einrichtung starten muss, welcher Store-Schnappschuss die Quelle ist).",
+    "type": "object",
+    "additionalProperties": false,
+-   "required": ["version", "ruleGateVersion", "decision", "pick", "gateVersion"],
++   "required": ["version", "ruleGateVersion", "decision", "pick", "gateVersion", "local"],
+    "properties": {
+     "version": {"const": 1},
+     "ruleGateVersion": {"type": "integer", "minimum": 1},
++    "local": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "copy", "nowMs", "ready"], "properties": {"name": {"type": "string"}, "copy": {"type": ["object", "null"]}, "nowMs": {"type": "integer"}, "ready": {"type": "boolean"}}}},
+     "gateVersion": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["text", "expected"], "properties": {"text": {"type": "string"}, "expected": {"type": "integer"}}}},
+     "decision": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "facts", "expected"], "properties": {"name": {"type": "string"}, "facts": {"type": "object"}, "expected": {"enum": ["unknown", "ready", "recent", "running", "run"]}, "retryProbe": {"type": "boolean"}}}},
+     "enrolmentStamps": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["name", "stampedStartMs", "seenStartMs", "ours"], "properties": {"name": {"type": "string"}, "stampedStartMs": {"type": ["integer", "null"], "minimum": 0}, "seenStartMs": {"type": ["integer", "null"], "minimum": 0}, "ours": {"type": "boolean"}}}},
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️ensure.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛰️ensure.json
+@@ -545,5 +545,16 @@
+   { "name": "another process reused the pid", "stampedStartMs": 1797365700000, "seenStartMs": 1797365900000, "ours": false },
+   { "name": "the process is gone", "stampedStartMs": 1797365700000, "seenStartMs": null, "ours": false },
+   { "name": "a stamp without a creation time", "stampedStartMs": null, "seenStartMs": 1797365700000, "ours": false }
++ ],
++ "local": [
++  {"name": "a fresh copy of a meshed machine", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": true, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 601000, "ready": true},
++  {"name": "no copy", "copy": null, "nowMs": 1000, "ready": false},
++  {"name": "older than the retry interval", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": true, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 601001, "ready": false},
++  {"name": "from the future", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": true, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 999, "ready": false},
++  {"name": "of another origin", "copy": {"version": 1, "originId": "g1-other", "storeRoot": "/store", "listening": true, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 1000, "ready": false},
++  {"name": "of another store", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/other", "listening": true, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 1000, "ready": false},
++  {"name": "nothing listens", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": false, "roster": true, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 1000, "ready": false},
++  {"name": "no roster entry", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": true, "roster": false, "installedVersion": 31, "observedAtMs": 1000}, "nowMs": 1000, "ready": false},
++  {"name": "an older gate", "copy": {"version": 1, "originId": "g1-test", "storeRoot": "/store", "listening": true, "roster": true, "installedVersion": 30, "observedAtMs": 1000}, "nowMs": 1000, "ready": false}
+  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚑️healer/🟨️.mjs
+@@ -4,11 +4,13 @@
+  */
+ import {createHash,randomBytes} from "node:crypto";
+ import {createSocket} from "node:dgram";
++import {connect} from "node:net";
+ import {appendFileSync,existsSync,mkdirSync,readFileSync,readdirSync,renameSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import {meshAdoptStdinV1,meshCallV1,meshReadStoreV1,meshPausedHealV1,meshMacVerdictV1,meshDirectoryV1,meshNoticeV1,meshPlatformV1,meshPolicyV1,meshProvisionV1,meshProbeRoundV1,meshSchemaV1,meshServeReportV1,meshStorePathsV1,meshUsableRosterV1} from "../🕸️mesh/🟨️.mjs";
+ 
++import {meshEnsureGateVersionV1} from "../🕸️mesh/🛰️ensure/🟨️.mjs";
+ import healSchemaDocument from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {heldReleaseNoticeV1,heldReleasePolicyV1,heldReleaseRoundV1} from "./🩹️held-release/🟨️.mjs";
+ import {heldRestoreRoundV1} from "./🩹️held-release/↩️restore/🟨️.mjs";
+@@ -380,6 +382,15 @@
+ const say=line=>{process.stdout.write(`${new Date().toISOString()} ${line}\n`);};
+ const text=notice=>`${notice.en} / ${notice.de}`;
+ 
++/** 🪞️ Writes the local copy of the facts a command decides from without touching the store: whether the own sshd listens, which gate is installed and whether the own roster entry is on the store, read here in the background. */
++export async function healMeshReadyV1(directory,storeRoot,originId,policy=meshPolicyV1){
++ const listening=await new Promise(done=>{const socket=connect({host:policy.ensure.loopback,port:policy.port}),end=found=>{socket.destroy();done(found);};socket.setTimeout(policy.ensure.connectMilliseconds,()=>end(false));socket.once("connect",()=>end(true));socket.once("error",()=>end(false));});
++ let program="";try{program=readFileSync(join(directory,"mesh.mjs"),"utf8");}catch{}
++ const file=join(dirname(directory),policy.ensure.readyFile),staged=`${file}.${process.pid}.tmp`;
++ writeFileSync(staged,JSON.stringify({version:1,originId,storeRoot,listening,roster:existsSync(meshStorePathsV1(storeRoot).entry(originId)),installedVersion:meshEnsureGateVersionV1(program,policy),observedAtMs:Date.now()}));
++ renameSync(staged,file);
++}
++
+ /** 🧷️ The sidecar of mesh and healer, as the replica daemon starts it (`SEMIO_FLEET_*` environment): resumes the stopped processes of the machine itself every `paused.intervalMilliseconds` ({@link meshPausedHealV1}, no coordinator needed), keeps its launcher record fresh and leaves when the daemon's lease runs out (adoption protocol of `../🟦️.ts`), provisions the mesh every `provisionMilliseconds`, publishes `origins/<origin>/mesh.json`, and runs a healer round every `roundMilliseconds` plus jitter. */
+ export async function healSidecarV1(environment=process.env){
+  const storeRoot=environment.SEMIO_FLEET_STORE_ROOT,self=environment.SEMIO_FLEET_ORIGIN,worktree=environment.SEMIO_FLEET_ROOT;
+@@ -406,6 +417,7 @@
+   try{
+    provisioned=meshProvisionV1({storeRoot,originId:self,worktree,validate});
+    for(const row of provisioned.notices){notice=row;say(text(row));}
++   await healMeshReadyV1(directory,storeRoot,self);
+   }catch(error){notice=meshNoticeV1("mesh.service-failed",{service:meshPolicyV1.service[meshPlatformV1()],error:healFailureTextV1(error)});say(text(notice));}
+   if(provisioned!==undefined&&Date.now()>=nextRound){
+    nextRound=Date.now()+healPolicyV1.roundMilliseconds+Math.floor(Math.random()*healPolicyV1.jitterMilliseconds);

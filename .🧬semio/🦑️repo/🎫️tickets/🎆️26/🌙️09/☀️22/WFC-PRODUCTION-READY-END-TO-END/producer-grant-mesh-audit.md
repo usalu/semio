@@ -1,0 +1,7 @@
+# Producer grant retained source audit
+
+The live `🏗️build/📸️snapshot/🪪️producer-grant/🟦️.ts` and its `🧬️schema/🔣️.json` are absent. Read-only ordinary fleet mesh reads found identical owner bytes on g1-m22 and g1-m21: 9,489 bytes, SHA-256 `17d159759ea2d97f9b97f1f5cf2af5bc04b1ace9e2f6bbe39d3d406ea3378c8e` (runs `20261228T163951190Z-51057-q2mxtz`, `20261228T163958528Z-51226-eqx7ww`). Both companion schemas have 2,393 bytes, SHA-256 `5b42cc11aaa78c8a27fd53f5256d044c881dee88778fe271f15236e1360a7e71` (the latter run and `20261228T164012655Z-51544-ckkvwk`). The reads report actual peer worktrees at observation, not historical release certification.
+
+The peer source exports `isSnapshotProducerGrantRecordV1`, `withSnapshotProducerGrantV1`, and `withSnapshotProducerGrantRecordV1`. Live static-task calls the grant function with invocation, control, held site source, graph binding, graph proof and a scoped callback; live site-grant calls the grant-record function with invocation, control and a callback receiving record plus recheck. Their signatures align structurally. Mesh reads confirmed m22 copies of both live callers and retained graph projection owner are byte-identical to current live (`20261228T164033736Z-52036-az9eku`, `20261228T164040286Z-52250-jcrjgb`).
+
+The candidate is supported by matching peer source, matching schema and immediate caller bytes, but the complete import closure, runtime behavior and authorization were not verified. No build, source edit or local promotion was performed in this audit.

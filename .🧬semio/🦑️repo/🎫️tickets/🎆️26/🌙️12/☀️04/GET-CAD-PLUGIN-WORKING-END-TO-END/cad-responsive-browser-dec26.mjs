@@ -1,4 +1,4 @@
-/** 📱️ Probes the packaged CAD editor with desktop mouse and emulated phone touch input. */
+/** 📱️ Probes the packaged CAD editor with desktop mouse and emulated phone and tablet touch input. */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -19,6 +19,7 @@ const evidence = { release, indexSha256, origin, cases: [] };
 const cases = [
   { name: "desktop", viewport: { width: 1400, height: 900 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 },
   { name: "phone portrait", viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
+  { name: "tablet portrait", viewport: { width: 834, height: 1194 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
 ].filter(scenario => profile === undefined || !scenario.isMobile);
 const controlPoint = [[0.5, 0.5], [0.35, 0.5], [0.65, 0.5]];
 const verifyTouchTargets = process.env.CAD_VERIFY_TOUCH_TARGETS === "1";

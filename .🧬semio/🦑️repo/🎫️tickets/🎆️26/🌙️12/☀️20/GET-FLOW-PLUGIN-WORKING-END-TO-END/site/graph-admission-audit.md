@@ -1,0 +1,3 @@
+# Graph release admission
+
+The current log reports 802 MB growth toward a 1570 MB forecast from a 768 MB grant, with host floor, unrealized reservations and raised pressure. Admission waits and retries instead of compiling without the grant. The scheduler helper reports no fleet output for its exact inputs, which does not establish misses for every Graph unit. Worker status was incomplete due to a reader timeout; ready labels do not establish matching source/action receipts or placement. No authenticated ready reuse or independent no-local-compiler route was confirmed, and the log alone does not establish a Warden defect. No build or policy change was made.

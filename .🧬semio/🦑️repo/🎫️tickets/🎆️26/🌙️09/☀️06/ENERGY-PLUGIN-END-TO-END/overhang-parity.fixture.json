@@ -1,0 +1,86 @@
+{
+  "window": {
+    "vertices": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        0
+      ],
+      [
+        3,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        3
+      ]
+    ],
+    "authoredHeight": 2,
+    "depth": 1
+  },
+  "cases": [
+    {
+      "name": "no extra extension",
+      "external": {
+        "left": 0,
+        "right": 0,
+        "tilt": 90,
+        "offset": 0
+      },
+      "supported": true,
+      "result": {
+        "width": 3,
+        "depth": 1
+      }
+    },
+    {
+      "name": "different left and right extensions",
+      "external": {
+        "left": 0.2,
+        "right": 0.3,
+        "tilt": 90,
+        "offset": 0
+      },
+      "supported": false,
+      "result": {
+        "width": 3.5,
+        "depth": 1
+      }
+    },
+    {
+      "name": "nonperpendicular tilt",
+      "external": {
+        "left": 0,
+        "right": 0,
+        "tilt": 45,
+        "offset": 0
+      },
+      "supported": false,
+      "result": {
+        "width": 3,
+        "depth": 1
+      }
+    },
+    {
+      "name": "negative offset is clamped in native precompute",
+      "external": {
+        "left": 0,
+        "right": 0,
+        "tilt": 90,
+        "offset": -0.2
+      },
+      "supported": false,
+      "result": {
+        "width": 3,
+        "depth": 1
+      }
+    }
+  ]
+}

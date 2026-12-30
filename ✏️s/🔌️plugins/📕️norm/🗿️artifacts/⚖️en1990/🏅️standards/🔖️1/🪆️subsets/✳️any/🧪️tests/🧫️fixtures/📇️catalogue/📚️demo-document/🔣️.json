@@ -57,6 +57,10 @@
       "labelDe": "Büroträger B1",
       "rdStr": 250000.0,
       "rdGeo": 250000.0,
+      "rdStrAccidental": 0.0,
+      "rdGeoAccidental": 0.0,
+      "rdStrSeismic": 0.0,
+      "rdGeoSeismic": 0.0,
       "rdEquStab": 200000.0,
       "rdEquDestab": 180000.0,
       "rdFat": 0.0,
@@ -219,6 +223,10 @@
         {
           "id": "k_fi_declared",
           "value": 1.1
+        },
+        {
+          "id": "rc",
+          "value": 3.0
         }
       ],
       "texts": []
@@ -335,6 +343,10 @@
           "value": 2.0
         },
         {
+          "id": "q_probability",
+          "value": 0.98
+        },
+        {
           "id": "v_g",
           "value": 0.1
         }
@@ -431,6 +443,14 @@
       "entryId": "E90.13",
       "numbers": [
         {
+          "id": "eta_d",
+          "value": 1.0
+        },
+        {
+          "id": "gamma_m",
+          "value": 1.0
+        },
+        {
           "id": "mean",
           "value": 50.0
         },
@@ -469,6 +489,10 @@
       "entryId": "E90.20",
       "numbers": [
         {
+          "id": "a_d",
+          "value": 4.0
+        },
+        {
           "id": "eta",
           "value": 0.85
         },
@@ -491,10 +515,6 @@
         {
           "id": "gamma_sd",
           "value": 1.05
-        },
-        {
-          "id": "section",
-          "value": 4.0
         },
         {
           "id": "x_k",
@@ -536,6 +556,10 @@
       "entryId": "E90.15",
       "numbers": [
         {
+          "id": "rc",
+          "value": 2.0
+        },
+        {
           "id": "t_d",
           "value": 0.0
         }
@@ -558,8 +582,16 @@
       "entryId": "E90.16",
       "numbers": [
         {
+          "id": "altitude",
+          "value": 0.0
+        },
+        {
           "id": "r_d",
           "value": 120.0
+        },
+        {
+          "id": "rc",
+          "value": 2.0
         }
       ],
       "texts": [
@@ -583,6 +615,10 @@
       "labelDe": "Außergewöhnliche Kombination",
       "entryId": "E90.17",
       "numbers": [
+        {
+          "id": "altitude",
+          "value": 0.0
+        },
         {
           "id": "r_d",
           "value": 300.0
@@ -610,6 +646,10 @@
       "entryId": "E90.18",
       "numbers": [
         {
+          "id": "altitude",
+          "value": 0.0
+        },
+        {
           "id": "r_d",
           "value": 300.0
         }
@@ -631,6 +671,10 @@
       "labelDe": "Gebrauchstauglichkeitskombinationen",
       "entryId": "E90.19",
       "numbers": [
+        {
+          "id": "altitude",
+          "value": 0.0
+        },
         {
           "id": "cd_char",
           "value": 100.0
@@ -663,6 +707,10 @@
       "numbers": [],
       "texts": [
         {
+          "id": "category",
+          "value": "office"
+        },
+        {
           "id": "structure",
           "value": "building"
         }
@@ -688,6 +736,10 @@
       "entryId": "E90.24",
       "numbers": [
         {
+          "id": "cantilever",
+          "value": 0.0
+        },
+        {
           "id": "drift_ratio",
           "value": 500.0
         },
@@ -700,7 +752,7 @@
           "value": 3.2
         },
         {
-          "id": "height",
+          "id": "h_total",
           "value": 12.0
         },
         {
@@ -768,6 +820,10 @@
         {
           "id": "r_d",
           "value": 3000.0
+        },
+        {
+          "id": "rc",
+          "value": 2.0
         }
       ],
       "texts": [
@@ -816,6 +872,10 @@
         {
           "id": "rc",
           "value": 2.0
+        },
+        {
+          "id": "t_years",
+          "value": 50.0
         }
       ],
       "texts": []
@@ -907,6 +967,10 @@
         {
           "id": "v",
           "value": 0.08
+        },
+        {
+          "id": "v_known",
+          "value": 0.0
         }
       ],
       "texts": [

@@ -60,7 +60,7 @@
           "dampingRatio": null,
           "permanentLoadPa": null,
           "imposedLoadPa": null,
-          "psi2": 1.45
+          "psi2": 0.45
         }
       }
     ]

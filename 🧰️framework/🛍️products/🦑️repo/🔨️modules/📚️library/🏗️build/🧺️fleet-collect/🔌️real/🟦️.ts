@@ -17,7 +17,7 @@ import{collectLeakedImagesV1,type LeakedImagePortsV1}from"../🧹️leaked-image
 import{collectLeakedProcessesV1,type LeakedProcessPortsV1}from"../🧹️leaked-processes/🟦️.ts";
 import{collectFsmonitorDaemonsV1}from"../👯️fsmonitor-daemons/🟦️.ts";
 import{systemHelperReapPortsV1}from"../../../../🤝️shared-worktree/🌿️git/🧯️daemons/🟦️.ts";
-import{collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🏗️build-outputs/🟦️.ts";
+import{buildOutputsPolicyV1,collectBuildOutputsV1,realBuildOutputsPortsV1}from"../🏗️build-outputs/🟦️.ts";
 import{collectRepositoryPartitionsV1,realRepositoryPartitionsPortsV1}from"../🧱️repository-partitions/🟦️.ts";
 import{collectWorktreeCacheV1,realWorktreeCachePortsV1}from"../🌳️worktree-cache/🟦️.ts";
 import{collectStaleDaemonV1,type StaleDaemonPortsV1}from"../🔄️stale-daemon/🟦️.ts";
@@ -278,12 +278,17 @@ export function realFleetCollectorsV1(context:Readonly<{root:string;environment:
   const runtime=resident.hostEndpointsV1(hostImplementationV1(context.root,context.environment),context.environment,undefined,undefined,context.root);
   return collectImplementationRefreshV1(context.root,{...ports,now:()=>Date.now(),generations:()=>resident.liveGenerationsV1({directory:runtime.directory,identity:runtime.identity}),retire:async(row,stop)=>(await resident.retireHostServiceV1({implementation:row.implementation,root:context.root,environment:context.environment,signal:stop,timeoutMilliseconds:P.implementationRefresh.retireTimeoutMilliseconds,only:row.pid}).catch(()=>({retired:false}))).retired},{dryRun,signal,report,environment:context.environment});
  };
- const buildOutputs:FleetCollectCollectorV1=({dryRun,signal,advance})=>collectBuildOutputsV1(context.root,realBuildOutputsPortsV1(context.root),{dryRun,signal,advance});
+ const buildOutputs:FleetCollectCollectorV1=({dryRun,unattended,signal,advance})=>collectBuildOutputsV1(context.root,realBuildOutputsPortsV1(context.root),{dryRun,signal,advance,policy:buildOutputsPolicyV1(unattended===true)});
  const worktreeCache:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectWorktreeCacheV1(context.root,realWorktreeCachePortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance,environment:context.environment});
 const repositoryPartitions:FleetCollectCollectorV1=({dryRun,signal,report,advance})=>collectRepositoryPartitionsV1(context.root,realRepositoryPartitionsPortsV1(()=>volume()?.freeBytes??null,context.environment),{dryRun,signal,report,advance});
  const staleDaemon:FleetCollectCollectorV1=({dryRun,signal,report})=>collectStaleDaemonV1(realStaleDaemonPortsV1(context),{dryRun,signal,report});
  const fsmonitorDaemons:FleetCollectCollectorV1=({dryRun,signal,report})=>collectFsmonitorDaemonsV1(systemHelperReapPortsV1(),{dryRun,signal,report});
- return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"fsmonitor-daemons":fsmonitorDaemons,"repository-partitions":repositoryPartitions});
+ const sourceSnapshots:FleetCollectCollectorV1=async({dryRun,signal,advance})=>{
+  const[{collectSourceSnapshotsV1,sourceSnapshotOpenPathsV1,sourceCutSizeV1},{snapshotBaseV1,snapshotMountsV1},{checkoutSnapshotBaseV1,checkoutSnapshotProtocolV1}]=await Promise.all([import("../🗂️source-snapshots/🟦️.ts"),import("../../📸️snapshot/🪨️lane-store/🟦️.ts"),import("../../../../../../../🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts")]);
+  const workspace=context.environment.SEMIO_SOURCE_SNAPSHOT_LIVE_ROOT??context.root,protocol=checkoutSnapshotProtocolV1();
+  return collectSourceSnapshotsV1({workspace,environment:context.environment,lanes:()=>snapshotBaseV1(workspace,context.environment,undefined,context.home),cuts:()=>checkoutSnapshotBaseV1(workspace,context.environment),retired:()=>protocol.retiredDirectories.map(name=>join(machinePathV1(workspace,protocol.stateDirectory),name)),openPaths:sourceSnapshotOpenPathsV1,mounts:snapshotMountsV1,free:()=>volume()?.freeBytes??null,size:sourceCutSizeV1,now:()=>Date.now()},{dryRun,signal,advance});
+ };
+ return Object.freeze({"unit-cache":unitCache,"content-store":contentStore,"ticket-output":ticketOutput,overlays,"leaked-images":leakedImages,"leaked-processes":leakedProcesses,"worktree-cache":worktreeCache,"cache-images":cacheImages,"build-outputs":buildOutputs,implementation,"implementation-refresh":implementationRefresh,"stale-daemon":staleDaemon,"fsmonitor-daemons":fsmonitorDaemons,"repository-partitions":repositoryPartitions,"source-snapshots":sourceSnapshots});
 }
 
 /** 🔒️ Reports a locked CAS with its observed holder and rejects unfinished preview scans. */

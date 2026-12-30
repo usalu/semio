@@ -1,0 +1,8 @@
+{
+  "variant": "energy",
+  "site": "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🌐️site/🔣️.json",
+  "releaseViteConfig": "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🏗️builder/🌐️vite/📦️release.ts",
+  "staticLocalStorage": true,
+  "engines": ["surface", "editor", "graph"],
+  "languages": ["en", "de"]
+}

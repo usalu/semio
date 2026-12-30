@@ -1,0 +1,487 @@
+{
+ "buildPause": [
+  {
+   "id": "ndp.en1997.2.investigation.footing-min-depth",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex B.3",
+   "symbol": "least z_a below a footing",
+   "recommended": 6,
+   "naDe": 6,
+   "unit": "m",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B.3"
+   },
+   "status": "unverified",
+   "specRef": "secondary source only",
+   "asWritten": "least z_a below a footing = 6 m",
+   "evidence": "UNVERIFIED: found in the code (geotechnical-parts) without a registry row; value and clause were not read in the print. Secondary source read on 2026-12-23: https://help.geostru.eu/git/en/annex-b_3-examples.html. Its formulas are images; the numbers were read from the text around them. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.investigation.footing-width-factor",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex B.3",
+   "symbol": "z_a / b_F, smaller side",
+   "recommended": 3,
+   "naDe": 3,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B.3"
+   },
+   "status": "unverified",
+   "specRef": "secondary source only",
+   "asWritten": "z_a / b_F, smaller side = 3",
+   "evidence": "UNVERIFIED: found in the code (geotechnical-parts) without a registry row; value and clause were not read in the print. Secondary source read on 2026-12-23: https://help.geostru.eu/git/en/annex-b_3-examples.html. Its formulas are images; the numbers were read from the text around them. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.investigation.pile-min-depth",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex B.3",
+   "symbol": "least z_a below a pile base",
+   "recommended": 5,
+   "naDe": 5,
+   "unit": "m",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B.3"
+   },
+   "status": "unverified",
+   "specRef": "secondary source only",
+   "asWritten": "least z_a below a pile base = 5 m",
+   "evidence": "UNVERIFIED: found in the code (investigation-extent) without a registry row; value and clause were not read in the print. Secondary source read on 2026-12-23: https://help.geostru.eu/git/en/annex-b_3-examples.html. Its formulas are images; the numbers were read from the text around them. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.investigation.pile-diameter-factor",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex B.3",
+   "symbol": "z_a / D_F",
+   "recommended": 3,
+   "naDe": 3,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B.3"
+   },
+   "status": "unverified",
+   "specRef": "secondary source only",
+   "asWritten": "z_a / D_F = 3",
+   "evidence": "UNVERIFIED: found in the code (investigation-extent) without a registry row; value and clause were not read in the print. Secondary source read on 2026-12-23: https://help.geostru.eu/git/en/annex-b_3-examples.html. Its formulas are images; the numbers were read from the text around them. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.investigation.pile-group-width-factor",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex B.3",
+   "symbol": "z_a / b_g, smaller side of the pile group",
+   "recommended": 1,
+   "naDe": 1,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B.3"
+   },
+   "status": "unverified",
+   "specRef": "secondary source only",
+   "asWritten": "z_a / b_g, smaller side of the pile group = 1",
+   "evidence": "UNVERIFIED: found in the code (investigation-extent) without a registry row; value and clause were not read in the print. Secondary source read on 2026-12-23: https://help.geostru.eu/git/en/annex-b_3-examples.html. Its formulas are images; the numbers were read from the text around them. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.6.6.settlement-cutoff-ratio",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 6.6.2(6)",
+   "symbol": "σ_z / σ′_v0 at the end of the settlement sum",
+   "recommended": 0.2,
+   "naDe": 0.2,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "6.6.2(6)"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "σ_z / σ′_v0 at the end of the settlement sum = 0.2",
+   "evidence": "UNVERIFIED: found in the code (settlement sum) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.6.5.4.eccentricity-ratio",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 6.5.4",
+   "symbol": "e / B from which special precautions are needed",
+   "recommended": 0.3333333333333333,
+   "naDe": 0.3333333333333333,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "6.5.4"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "e / B from which special precautions are needed = 0.3333333333333333",
+   "evidence": "UNVERIFIED: found in the code (project-checks, catalogue GEO-F02) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.4.5.2.quantile-confidence",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 2.4.5.2(11)",
+   "symbol": "probability of a worse value",
+   "recommended": 0.05,
+   "naDe": 0.05,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "2.4.5.2(11)"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "probability of a worse value = 0.05",
+   "evidence": "UNVERIFIED: found in the code (ground derivation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.8.anchor.xi-a",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 8.6",
+   "symbol": "ξ_a, least value",
+   "recommended": 1.1,
+   "naDe": 1.1,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "8.6"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "ξ_a, least value = 1.1",
+   "evidence": "UNVERIFIED: found in the code (catalogue ANC-01) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.8.anchor.free-length.bar",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 8",
+   "symbol": "least free length, bar",
+   "recommended": 3,
+   "naDe": 3,
+   "unit": "m",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "8"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "least free length, bar = 3 m",
+   "evidence": "UNVERIFIED: found in the code (catalogue ANC-04) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.8.anchor.free-length.strand",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 8",
+   "symbol": "least free length, strand",
+   "recommended": 4.5,
+   "naDe": 4.5,
+   "unit": "m",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "8"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "least free length, strand = 4.5 m",
+   "evidence": "UNVERIFIED: found in the code (catalogue ANC-04) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.8.anchor.gamma-s",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 8",
+   "symbol": "γ_s of the tendon",
+   "recommended": 1.15,
+   "naDe": 1.15,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "8"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "γ_s of the tendon = 1.15",
+   "evidence": "UNVERIFIED: found in the code (catalogue ANC-04) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.8.anchor.kranz",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 8",
+   "symbol": "safety on the deep slip plane",
+   "recommended": 1.5,
+   "naDe": 1.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "8"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "safety on the deep slip plane = 1.5",
+   "evidence": "UNVERIFIED: found in the code (catalogue Kranz) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.7.6.pile-base-settlement-ratio",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 7.6",
+   "symbol": "s_g / D_b",
+   "recommended": 0.1,
+   "naDe": 0.1,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "7.6"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "s_g / D_b = 0.1",
+   "evidence": "UNVERIFIED: found in the code (catalogue PILE-09) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.9.5.2.increased-active-share",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 9.5.2",
+   "symbol": "share of K_0 in the increased active pressure",
+   "recommended": 0.5,
+   "naDe": 0.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "9.5.2"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "share of K_0 in the increased active pressure = 0.5",
+   "evidence": "UNVERIFIED: found in the code (earth pressure mode) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.9.5.passive-share",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 9.5",
+   "symbol": "mobilised share of the passive pressure",
+   "recommended": 0.5,
+   "naDe": 0.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-1",
+    "edition": "to be recorded at verification",
+    "locator": "9.5"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "mobilised share of the passive pressure = 0.5",
+   "evidence": "UNVERIFIED: found in the code (sliding of a wall) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.cpt-offset",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex D",
+   "symbol": "φ′ from q_c, constant",
+   "recommended": 17.6,
+   "naDe": 17.6,
+   "unit": "deg",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex D"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "φ′ from q_c, constant = 17.6 deg",
+   "evidence": "UNVERIFIED: found in the code (part-2 correlation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.cpt-slope",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex D",
+   "symbol": "φ′ from q_c, slope",
+   "recommended": 11,
+   "naDe": 11,
+   "unit": "deg",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex D"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "φ′ from q_c, slope = 11 deg",
+   "evidence": "UNVERIFIED: found in the code (part-2 correlation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.spt-offset",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex F",
+   "symbol": "φ′ from N, constant",
+   "recommended": 20,
+   "naDe": 20,
+   "unit": "deg",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex F"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "φ′ from N, constant = 20 deg",
+   "evidence": "UNVERIFIED: found in the code (part-2 correlation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.spt-factor",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex F",
+   "symbol": "φ′ from N, factor under the root",
+   "recommended": 20,
+   "naDe": 20,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex F"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "φ′ from N, factor under the root = 20",
+   "evidence": "UNVERIFIED: found in the code (part-2 correlation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.cn-max",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex F",
+   "symbol": "greatest C_N",
+   "recommended": 1.7,
+   "naDe": 1.7,
+   "unit": "",
+   "source": {
+    "document": "EN 1997-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex F"
+   },
+   "status": "unverified",
+   "specRef": "source not yet found",
+   "asWritten": "greatest C_N = 1.7",
+   "evidence": "UNVERIFIED: found in the code (part-2 correlation) without a registry row; value and clause were not read in the print. The German annex and DIN 1054 were not read."
+  },
+  {
+   "id": "ndp.en1997.2.phi-correlation.overburden-min",
+   "code": "EN 1997",
+   "part": "2",
+   "clause": "EN 1997-2 Annex D and F",
+   "symbol": "least σ′_v0 in the correlation",
+   "recommended": 50000,
+   "naDe": 50000,
+   "unit": "Pa",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "This repository uses at least 50 kPa of overburden in the correlations; no source names it.",
+     "de": "Dieses Repository setzt in den Korrelationen mindestens 50 kPa Auflast an; keine Quelle nennt den Wert."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "least σ′_v0 in the correlation = 50000 Pa",
+   "evidence": "Assumption of this repository, not a norm value (project-checks). It can never be verified against a print."
+  },
+  {
+   "id": "ndp.en1997.6.6.elastic-averaging-depth",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 Annex F.2",
+   "symbol": "averaging depth / B",
+   "recommended": 2,
+   "naDe": 2,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "This repository averages the stiffness over 2B below the base; no source names the depth.",
+     "de": "Dieses Repository mittelt die Steifigkeit über 2B unter der Sohle; keine Quelle nennt die Tiefe."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "averaging depth / B = 2",
+   "evidence": "Assumption of this repository, not a norm value (elastic settlement). It can never be verified against a print."
+  },
+  {
+   "id": "ndp.en1997.6.6.neighbour-depth-factor",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 Annex F.1",
+   "symbol": "influence depth / longer side",
+   "recommended": 2,
+   "naDe": 2,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "This repository sums the influence of a neighbouring footing down to twice its longer side below its base; no source names the depth.",
+     "de": "Dieses Repository summiert den Einfluss eines Nachbarfundaments bis zum Zweifachen seiner längeren Seite unter dessen Sohle; keine Quelle nennt die Tiefe."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "influence depth / longer side = 2",
+   "evidence": "Assumption of this repository, not a norm value (settlement from a neighbouring footing). It can never be verified against a print."
+  },
+  {
+   "id": "ndp.en1997.2.4.5.2.min-samples",
+   "code": "EN 1997",
+   "part": "1",
+   "clause": "EN 1997-1 2.4.5.2",
+   "symbol": "independent samples for a statistical value",
+   "recommended": 3,
+   "naDe": 3,
+   "unit": "",
+   "source": {
+    "basis": "ownAssumption",
+    "reason": {
+     "en": "This repository derives a value statistically from three independent samples on and takes the cautious value below; no source names the number.",
+     "de": "Dieses Repository leitet einen Wert ab drei unabhängigen Proben statistisch ab und nimmt darunter den vorsichtigen Wert; keine Quelle nennt die Zahl."
+    }
+   },
+   "status": "unverified",
+   "specRef": "assumption used by the artifact",
+   "asWritten": "independent samples for a statistical value = 3",
+   "evidence": "Assumption of this repository, not a norm value (ground derivation). It can never be verified against a print."
+  }
+ ]
+}

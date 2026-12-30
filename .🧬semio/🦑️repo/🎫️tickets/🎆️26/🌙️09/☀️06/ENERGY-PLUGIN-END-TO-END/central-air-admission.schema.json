@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Detached CAV physical subset normalized candidate",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "loop_id",
+    "design_loop_id",
+    "zone_id",
+    "terminal_zone_id",
+    "supply_node_id",
+    "return_node_id",
+    "loop_count",
+    "design_count",
+    "zone_count",
+    "terminal_count",
+    "zone_multiplier",
+    "flow",
+    "terminal_flow",
+    "fan_pressure",
+    "fan_efficiency",
+    "heat_capacity",
+    "heat_efficiency",
+    "supply_schedule_kind",
+    "availability_schedule_kind",
+    "supply_temperature",
+    "minimum_temperature",
+    "maximum_temperature",
+    "availability",
+    "cooling_count",
+    "other_heat_count",
+    "reheat_count",
+    "economizer_count",
+    "heat_recovery_count",
+    "outdoor_air_count",
+    "other_zone_equipment_count",
+    "ideal_loads_count",
+    "ambiguous_references",
+    "unknown_authored_fields",
+    "generated_name_collision",
+    "schedule_limit_conflict"
+  ],
+  "properties": {
+    "loop_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "design_loop_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "zone_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "terminal_zone_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "supply_node_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "return_node_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "loop_count": {
+      "const": 1
+    },
+    "design_count": {
+      "const": 1
+    },
+    "zone_count": {
+      "const": 1
+    },
+    "terminal_count": {
+      "const": 1
+    },
+    "zone_multiplier": {
+      "const": 1
+    },
+    "flow": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "terminal_flow": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "fan_pressure": {
+      "type": "number",
+      "minimum": 0
+    },
+    "fan_efficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "heat_capacity": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heat_efficiency": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "maximum": 1
+    },
+    "supply_schedule_kind": {
+      "const": "constant"
+    },
+    "availability_schedule_kind": {
+      "const": "constant"
+    },
+    "supply_temperature": {
+      "type": "number"
+    },
+    "minimum_temperature": {
+      "type": "number"
+    },
+    "maximum_temperature": {
+      "type": "number"
+    },
+    "availability": {
+      "enum": [
+        0,
+        1
+      ]
+    },
+    "cooling_count": {
+      "const": 0
+    },
+    "other_heat_count": {
+      "const": 0
+    },
+    "reheat_count": {
+      "const": 0
+    },
+    "economizer_count": {
+      "const": 0
+    },
+    "heat_recovery_count": {
+      "const": 0
+    },
+    "outdoor_air_count": {
+      "const": 0
+    },
+    "other_zone_equipment_count": {
+      "const": 0
+    },
+    "ideal_loads_count": {
+      "const": 0
+    },
+    "ambiguous_references": {
+      "const": false
+    },
+    "unknown_authored_fields": {
+      "const": false
+    },
+    "generated_name_collision": {
+      "const": false
+    },
+    "schedule_limit_conflict": {
+      "const": false
+    }
+  }
+}

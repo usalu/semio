@@ -1,0 +1,3 @@
+# Graph exchange empty level
+
+Graph export claimed to carry each element’s `level` but omitted a present empty string, so graph import restored it as absent. It now writes a string property for every present level, including the empty string; absent levels remain absent. The existing neutral room fixture covers absent, empty and ordinary levels. Ajv validated the actual element schema and SQLite independently preserved the distinctions (one Bun test, 13 assertions, run 20261226T225041620Z-77996-69y7nv). A Rust test exercises the actual graph export and import route, but was not run because heavy native builds were excluded.

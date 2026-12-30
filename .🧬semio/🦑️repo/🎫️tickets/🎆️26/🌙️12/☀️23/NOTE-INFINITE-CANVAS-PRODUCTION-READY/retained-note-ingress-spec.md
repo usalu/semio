@@ -1,0 +1,42 @@
+# Unapplied retained Note Cargo ingress change
+
+This is an exact mechanical change specification, not an applied patch. A safe owner patch cannot be completed within the requested ingress-only scope without deciding how to retain a borrowed full-tree proof and account for Cargo configuration outside that tree. Concurrent repository owners may be changing these files. No Rust compilation or live Cargo request was performed. `retained-note-ingress-cases.json` and its schema describe acceptance intent; they do not impersonate a real held checkout or authenticate any source.
+
+## Request change
+
+In `🦀️cargo/📥️request/🧬️schema/🔣️.json`, add a separate closed `RetainedNoteWasi` constant for exactly these Cargo words, in this order:
+
+```text
+build --locked --offline --manifest-path 🌎️hub/Cargo.toml -p semio-hub-note-component --lib --target wasm32-wasip2
+```
+
+Require isolated store, release configuration, nonempty capture, both source-root and source-digest, and no offload except `never`. `--locked` and `--offline` are mandatory for this narrower shape; do not extend the existing general `RetainedRelease.flags` array to accept arbitrary package/target selectors. No `--config`, features, alternate profile, trailing Cargo words, extra manifest, alternate target, positional package or aliases are accepted. Permit only this canonical spelling initially; separately test any later alternate spelling.
+
+In `📥️request/🦀️.rs`, introduce `retained_note_wasi_manifest(request)` returning `Some("🌎️hub/Cargo.toml")` only when those exact conditions and the schema’s exact word sequence match. Include that function alongside `retained_release_manifest` and `retained_test::read` in the paired-source admission at line 153. In `🦀️cargo/🦀️.rs:87`, use the same admitted function as a second alternative to select the manifest, rather than broadening the existing one. Keep the existing `source.admits`, profile rendering, compiler custody, isolated scratch, and snapshot rechecks. Keep the canonical repo-cli-only release transaction unchanged. This shape alone does not produce the native descriptor or qualify Pages.
+
+### Parser tests to add (actual Rust test intent; unexecuted)
+
+Extend the existing `📥️request/🧪️tests/retained-test.rs` vector harness or a sibling test that constructs the actual `Request` with the same fields. Feed `retained-note-ingress-cases.json` parser rows to the real parser helper, not to the JavaScript model. Assert `Some("🌎️hub/Cargo.toml")` for `exact` and `None` for each changed package, target, sibling/external/traversal manifest, missing lock or offline flag, extra `--config`, shared store, offload, missing source root/digest or capture. Assert the generic retained-release function still rejects this shape and prior accepted/rejected vectors remain unchanged. `-j` and component selectors inserted by the existing owner after admission must be tested separately against the resulting actual Cargo arguments, rather than accepted from the caller. These tests are not written into repository source or compiled here.
+
+## Owner change and hard custody boundary
+
+`🛤️session/🔖️attempt/🦀️.rs::RetainedSourceOwner::acquire` currently requires the selected manifest’s `workspace_directory` to equal the held checkout root, so simply removing that comparison is unsafe. For the new exact request only, calculate the canonical expected workspace as `<held-root>/🌎️hub`, require that directory and manifest are exact normal root-relative paths, have no symlink/traversal aliases, are physically under the same held root, and match the actual Cargo workspace selected by the manifest. Retain the prior root-workspace comparison for every other request. Authenticate the Hub manifest and Hub lock plus the existing root manifest/lock/config/toolchain and every applicable present config file under one digest. Absence of both Hub `.cargo/config` and `.cargo/config.toml` and nested rust-toolchain candidates must be witnessed, not inferred from `Path::exists()` at one instant.
+
+The existing `HeldCheckoutLedger::verify_closed` (`📸️checkout-snapshot/🪪️retained/closed.rs`) is a potentially usable primitive: it compares the complete recorded file roster to physical directory names, rejects unrecorded names and symlinks, verifies file bytes, requires single-link files and on Unix no writable file mode, and its `ClosedCheckout::recheck` checks the held ledger, file facts and directory facts. A missing `file_digest` for a path, **after** successful `verify_closed`, is evidence that the file is absent from that checked roster; do not treat `file_digest(None)` from selective `require_files` as an absence proof. Because `ClosedCheckout<'a>` borrows the ledger, it cannot simply be placed beside its owning ledger in the current self-contained `RetainedSourceOwner` without a self-reference. Refactor the execution into a scoped callback that holds the ledger and its `ClosedCheckout` while the child runs, capture settles and rechecks complete; do not use unsafe lifetime extension. This proof checks boundaries and rechecks, not a magical guarantee against all mutation-and-reversion between observations, and Windows write-protection semantics require separate verification.
+
+Cargo config discovery is broader than `🌎️hub`: the actual child cwd is the held root (`🦀️cargo/🦀️.rs:200–206`), and Cargo may also read ancestor `.cargo/config{,.toml}`, the controlled `CARGO_HOME` and environment configuration. Enumerate the actual cwd/manifest/toolchain lookup chain and bind or explicitly refuse each external source under an issued authority, including `CARGO_HOME` configs and relevant `CARGO_*`/`RUST*` environment; do not assert that a closed checkout proves absence outside it. Build scripts and path dependencies may read inputs outside the simple manifest list: use the real captured compiler/build-script source closure and existing provenance gates, and reject uncustodied accesses before qualification. `--offline` governs Cargo dependency resolution; it is not a sandbox for build-script network or filesystem I/O. If this external-input authority cannot be established within ingress scope, reject the request and do not claim a usable route.
+
+### Owner tests to add (actual Rust test intent; unexecuted)
+
+Use the existing real-ledger staging fixture from `📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs` via a shared test helper. The tests must call the actual new scoped owner admission, not a boolean model:
+
+1. A held closed tree with exact nested Hub manifest and lock, matching root manifest/config/toolchain, and proved-absent nested config/toolchain admits the one Note request; retain the proof while a controlled child is held, and recheck before/after it.
+2. Separate tests replace the Hub directory, manifest, config or a parent with a symlink; use `../`, an absolute sibling or a different workspace; introduce an extra unrecorded nested config after the proof; remove/change Hub lock; change the ledger digest; or release/retire the hold. Every case must return refusal and publish no capture. Exercise relevant filesystem aliases and cancellation on each supported platform.
+3. Exercise an external ancestor or Cargo-home config and changed config environment; absent a validated issued external-input witness each must refuse. Add a path dependency/build script that observes an unrecorded source and verify the actual provenance/qualifier refuses the capture, with no side effect claimed as prevented unless a real sandbox does so.
+4. Exercise fresh compiler receipt identity and post-run source recheck, including mutation while the child runs, a failed/cancelled child and captured receipt mismatch. No successful receipt or release artifact may be promoted in those cases.
+
+These are named concrete owner test cases, not executable or compiled Rust in this ticket. They depend on a real source fixture and the scoped proof API, neither of which is implemented here. In particular this ticket does not claim that a nested Note capture works or that an independently acquired second capture holds the same lifetime.
+
+## Light intent checks
+
+The ticket-only AJV model run `20261228T172824302Z-25183-kehwr8` and independent Python run `20261228T172830802Z-25777-256dfb` agreed on 17 neutral cases (one accepted). They test only the proposed decision table; boolean fields are not physical proof, and neither run invokes the Rust parser, ledger, Cargo, compiler, qualifier or Pages. A safe patch must add and execute the real tests above. Blocker `g1-m12-1384` remains open.

@@ -1,0 +1,5 @@
+# Layout and held-input fixture recovery
+
+Restored Layout `mobile-overflow.json` from the existing browser test contract, with distinct English/German tab labels, phone widths, seam and a 44px touch target. No tracked historical fixture was found. All Layout static relative imports resolve now. The real managed Chromium test ran and failed at a measured 24px minimum control and a 252px page step against the fixture’s 44px/232px bounds; the fixture threshold was not weakened.
+
+Restored neutral matrices for World3d held controls, menu shortcuts and menu owners, and Paint2d held navigator ownership. The initial focused run exposed 32 World held-input failures; Paint2d owner cases passed 9/9. Repaired shell held-input ownership: capture the real menu pane before closing, reject stale pane or control identities, respect control click acceptance, and leave modified keyboard shortcuts as keys. Existing notices still distinguish disabled from removed controls, and modified shortcuts remain deliverable after a control becomes disabled. The complete World held-controls suite passes 59/59; Paint2d owner cases pass 9/9. Scoped strict TypeScript for held-controls passes.

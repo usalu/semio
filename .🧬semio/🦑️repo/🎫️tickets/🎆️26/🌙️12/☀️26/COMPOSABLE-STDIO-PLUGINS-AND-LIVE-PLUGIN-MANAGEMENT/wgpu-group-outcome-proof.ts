@@ -1,0 +1,34 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import Ajv2020 from "ajv/dist/2020";
+import { validateJsonSchemaSubset } from "@semio-tech/schema-validator-ts";
+import cases from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/group-outcome.cases.json";
+import schema from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🎞️frame-worker/group-outcome.schema.json";
+assert.equal(new Ajv2020({ strict: true }).validate(schema, cases), true);
+assert.deepEqual(validateJsonSchemaSubset(schema, cases), []);
+const root = "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging";
+const dispatcher = readFileSync(`${root}/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🦀️.rs`, "utf8");
+const group = readFileSync(`${root}/🔀️actions/🎬️shell-actions/🎯️dispatch-action/🧩️plugins-chat/🦀️.rs`, "utf8");
+const dispatch = dispatcher.slice(dispatcher.indexOf('"loadPluginGroup" |'), dispatcher.indexOf('"uninstallPlugin" =>'));
+assert.match(dispatch, /if let Err\(error\)/);
+assert.doesNotMatch(dispatch, /Plugin group updated|report_plugin_group_updated/);
+const unload = group.slice(group.indexOf("let (retired, failure)"), group.indexOf("let mut changed = false"));
+assert.ok(unload.indexOf("if retired.is_empty()") < unload.indexOf("self.report_plugin_group_updated()"));
+assert.ok(unload.includes("if result.is_ok() { self.report_plugin_group_updated(); }"));
+const commit = group.slice(group.indexOf("let replacement = prepared.commit(&ids)"), group.indexOf("/// 🚧️ Identifies current owners"));
+assert.ok(commit.indexOf("prepared.commit(&ids)") < commit.indexOf("self.report_plugin_group_updated()"));
+assert.match(commit, /Ok\(\(\)\) => if group && !ids\.is_empty\(\)/);
+const native = group.slice(group.indexOf("async fn apply_native_plugin_selection"), group.indexOf("/// 📥️ Starts cancellable"));
+assert.match(native, /let group = group_members\.is_some\(\)/);
+assert.match(native, /let changed = !retiring\.is_empty\(\) \|\| !mounting\.is_empty\(\)/);
+assert.match(native, /if group && changed && result\.is_ok\(\) \{ self\.report_plugin_group_updated\(\); \}/);
+const nativePoll = group.slice(group.indexOf("let mut task = self.plugins.native_reload.take()"), group.indexOf("/// 📦️ Publishes a validated selection"));
+assert.ok(nativePoll.indexOf("publish_native_plugin_selection") < nativePoll.indexOf("self.report_plugin_group_updated()"));
+assert.match(nativePoll, /Ok\(\(\)\) => if task\.group && changed/);
+const db = new Database(":memory:");
+try {
+  const oracle = db.query("SELECT ?1 = 'settled' AND ?2 = 1 AND ?3 = 1 AS success");
+  for (const row of cases) assert.equal((oracle.get(row.stage, Number(row.changed), Number(row.ok)) as { success: number }).success === 1, row.success, row.name);
+  console.log("WGPU outcome source and five portable cases agree with SQLite");
+} finally { db.close(); }

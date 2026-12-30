@@ -1,0 +1,300 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -47,9 +47,10 @@
+    ]
+   },
+   "Policy": {
+-   "description": "EN: The mesh policy. `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
++   "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 43,
++    "gateVersion": 44,
++    "signals": {"minimumPid": 2},
+     "adoptLease": {
+      "prefix": ".lease-",
+      "ttlMilliseconds": 120000,
+@@ -2204,6 +2205,7 @@
+   "Messages": {
+    "description": "EN: The typed notices of the mesh and its gate, English and German, with `{name}` placeholders. DE: Die typisierten Meldungen des Netzes und seines Tors.",
+    "const": {
++    "mesh.signal-refused": {"en": "Signal {signal} to {pid} refused ({code}).", "de": "Signal {signal} an {pid} abgelehnt ({code})."},
+     "mesh.provisioned": {
+      "en": "Mesh of {origin} ready: sshd on port {port}, {accepted} peer keys accepted, {known} peer hosts known.",
+      "de": "Netz von {origin} bereit: sshd auf Port {port}, {accepted} Peer-Schlüssel angenommen, {known} Peer-Rechner bekannt."
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🟨️.mjs
+@@ -91,6 +91,13 @@
+ /** 🏷️ The sibling name a partition is set aside under: `birth-` and the first digest characters of the sha256 of its path and stamp. */
+ export const emergencySiblingV1=(directory,stamp,prefix,characters)=>prefix+createHash("sha256").update(`${directory}\0${stamp}`).digest("hex").slice(0,characters);
+ 
++/** 🛑️ The code that forbids sending `name` to the process `pid`, `null` when it may be sent: `pid-reserved` (not an integer, or below `minimum`, never below 2), `self` and `ancestor` (the sender and its parent, except to continue them). */
++export function emergencySignalRefusalV1(pid,name,minimum=2,self=process.pid,parent=process.ppid){
++ if(!Number.isSafeInteger(pid)||pid<Math.max(2,minimum))return "pid-reserved";
++ if(name==="SIGCONT")return null;
++ return pid===self?"self":pid===parent?"ancestor":null;
++}
++
+ /** 🔌️ The real ports: free space, the open files and mounts of the machine (`null` where they cannot be read, as on Windows), sizes, the lease databases held open, the release of a mounted volume and the removal of a tree. */
+ export function emergencyPortsV1(policy,free,environment=process.env){
+  const run=(program,args,timeout)=>meshCommandV1(program,args,{encoding:"utf8",timeout,maxBuffer:256*2**20,windowsHide:true});
+@@ -124,7 +131,7 @@
+   table:()=>{if(process.platform==="win32")return null;const ran=run("ps",["-axo","pid=,ppid=,command="],policy.holdersMilliseconds);return ran.status===0?emergencyParseTableV1(ran.stdout):null;},
+   wait:ms=>{Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,ms);},
+   alive:pid=>{try{process.kill(pid,0);return true;}catch(error){return error?.code==="EPERM";}},
+-  signal:(pid,name)=>{try{process.kill(pid,name);return true;}catch{return false;}},
++  signal:(pid,name)=>{const code=emergencySignalRefusalV1(pid,name);if(code!==null){process.stderr.write(`Signal ${name} to ${pid} refused (${code}). / Signal ${name} an ${pid} abgelehnt (${code}).\n`);return false;}try{process.kill(pid,name);return true;}catch{return false;}},
+   umount:device=>{const ran=run("umount",[device],policy.releaseMilliseconds);return ran.status===0;},
+   size:(path,deadline)=>{
+    let bytes=0,files=0,partial=false;const stack=[path];let device;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -8,7 +8,7 @@
+ import {detachDiskImageV1,listDiskImagesV1,realPathV1} from "./🛡️detach/🟨️.mjs";
+ import {askHoldersSyncV1} from "./🔎️holder-census/🟨️.mjs";
+ import {buildOutputsCollectV1,buildOutputsListV1,buildOutputsPortsV1} from "./🧹️build-outputs/🟨️.mjs";
+-import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyCoveredV1,emergencyHoldersV1,emergencyPortsV1} from "./🚨️emergency/🟨️.mjs";
++import {emergencyCacheVerdictV1,emergencyCollectV1,emergencyCoveredV1,emergencyHoldersV1,emergencyPortsV1,emergencySignalRefusalV1} from "./🚨️emergency/🟨️.mjs";
+ import {reclaimCachesV1,reclaimLeftoversV1,reclaimOverlayVolumeV1,reclaimPortsV1,reclaimRustContentsV1,reclaimSnapshotsV1} from "./🚨️emergency/🧽️reclaim/🟨️.mjs";
+ import {censusPortsV1,censusRunV1} from "./🔭️census/🟨️.mjs";
+ import {holderAliveV1,holderBornByV1,holderOfLockV1} from "./🫀️holder/🟨️.mjs";
+@@ -43,6 +43,28 @@
+ 
+ const DAY=86_400_000;
+ 
++const refusedSignal=(pid,name,code)=>{const notice=meshNoticeV1("mesh.signal-refused",{signal:name,pid:String(pid),code});return Object.assign(Error(`${notice.en} / ${notice.de}`),{name:"SignalRefusedError",code,notice});};
++
++/** 🛑️ The only door of the gate to one process: throws `SignalRefusedError` for a pid `Policy.signals` forbids, else sends.
++ * @see ./🧬️schema/🔣️.json `Policy.signals` */
++export function meshSignalV1(pid,name,ports={}){
++ const code=emergencySignalRefusalV1(pid,name,meshPolicyV1.signals.minimumPid,ports.self,ports.parent);
++ if(code!==null)throw refusedSignal(pid,name,code);
++ (ports.send??((target,signal)=>process.kill(target,signal)))(pid,name);
++}
++
++/** 🌳️ Ends what `pid` started: its whole group only when `ps` shows that `pid` leads it (or `pid` is gone and only its group may be left), else `pid` alone; never the group of the gate.
++ * @see ./🧬️schema/🔣️.json `Policy.signals` */
++export function meshSignalTreeV1(pid,name,ports={}){
++ const self=ports.self??process.pid,send=ports.send??((target,signal)=>process.kill(target,signal));
++ const groupOf=ports.groupOf??(value=>{const out=run("ps",["-o","pgid=","-p",String(value)]);return out.answered?Number(out.stdout.trim()):null;});
++ const code=emergencySignalRefusalV1(pid,name,meshPolicyV1.signals.minimumPid,self,ports.parent)??(groupOf(self)===pid?"group-own":null);
++ if(code!==null)throw refusedSignal(pid,name,code);
++ const group=groupOf(pid);
++ if(group===0||group===pid)try{send(-pid,name);return;}catch{}
++ try{send(pid,name);}catch{}
++}
++
+ /** 🗣️ A typed notice: the message key, its parameters and both texts with the parameters filled in; a parameter that is itself a notice is filled in its own language (its key is the parameter). */
+ export function meshNoticeV1(key,params={}){
+  const row=meshSchemaV1.definitions.Messages.const[key];
+@@ -189,7 +211,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=43;
++export const meshGateVersionV1=44;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+@@ -687,7 +709,7 @@
+  * @see ./🧬️schema/🔣️.json Policy.paused */
+ export function meshPausedHealV1(directory,state,options={}){
+  const policy=options.policy??meshPolicyV1.paused,platform=options.platform??meshPlatformV1(),nowMs=options.nowMs??Date.now(),environment=options.environment??process.env;
+- const census=(options.census??(()=>meshProcessCensusV1(directory,nowMs,platform,environment)))(),pressure=(options.pressure??(()=>meshPressureV1(platform,nowMs,environment,policy)))(),kill=options.kill??((pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}});
++ const census=(options.census??(()=>meshProcessCensusV1(directory,nowMs,platform,environment)))(),pressure=(options.pressure??(()=>meshPressureV1(platform,nowMs,environment,policy)))(),kill=options.kill??((pid,signal)=>{try{meshSignalV1(pid,signal);return true;}catch{return false;}});
+  state.calmSinceMs=policy.resumeLevels.includes(pressure)?state.calmSinceMs??nowMs:null;
+  state.attempts??={};state.reported??={};
+  if(census.processesUnknown!==undefined)return {pressure,plan:{calm:false,resume:[],held:[],waiting:[],exhausted:[]},events:[],processesUnknown:census.processesUnknown};
+@@ -995,7 +1017,7 @@
+ 
+ /** ▶️ Resumes the named processes (SIGCONT) when they are stopped processes of the user of this gate that the warden does not hold on purpose: a pid that is not in the census (not stopped, gone or of another user) is `refused`, one the warden holds is listed as `held` and left stopped.
+  * @see ./🧬️schema/🔣️.json Policy.paused */
+-export function meshResumeV1(directory,pids,platform=meshPlatformV1(),policy=meshPolicyV1,environment=process.env,kill=(pid,signal)=>process.kill(pid,signal)){
++export function meshResumeV1(directory,pids,platform=meshPlatformV1(),policy=meshPolicyV1,environment=process.env,kill=meshSignalV1){
+  const census=meshProcessCensusV1(directory,Date.now(),platform,environment),resumed=[],refused=[],held=[];
+  if(census.processesUnknown!==undefined)throw Error(census.processesUnknown);
+  for(const pid of pids.map(Number)){
+@@ -1012,10 +1034,10 @@
+  const parents=counts=>Object.entries(counts).filter(([,count])=>count>=policy.reapMinimum).map(([pid])=>Number(pid));
+  const count=()=>meshProcessCensusV1(directory,Date.now(),platform).zombies.reduce((sum,row)=>({...sum,[row.ppid]:(sum[row.ppid]??0)+1}),{});
+  const first=parents(count()),signalled=[],ended=[];
+- for(const pid of first)if(pid>1)try{process.kill(pid,"SIGCHLD");signalled.push(pid);}catch{}
++ for(const pid of first)try{meshSignalV1(pid,"SIGCHLD");signalled.push(pid);}catch{}
+  await sleep(2000);
+  const rows=psRows(platform)??[];
+- for(const pid of parents(count()))if(pid>1&&signalled.includes(pid)){const parent=rows.find(row=>row.pid===pid);if(parent!==undefined&&agentLike(parent.comm,policy.reapParentNames))try{process.kill(pid,"SIGTERM");ended.push({pid,comm:parent.comm});}catch{}}
++ for(const pid of parents(count()))if(pid>1&&signalled.includes(pid)){const parent=rows.find(row=>row.pid===pid);if(parent!==undefined&&agentLike(parent.comm,policy.reapParentNames))try{meshSignalV1(pid,"SIGTERM");ended.push({pid,comm:parent.comm});}catch{}}
+  return {signalled,ended};
+ }
+ 
+@@ -1052,7 +1074,7 @@
+ export async function meshEndOrphansV1(platform=meshPlatformV1(),options={}){
+  const policy=options.policy??meshPolicyV1.orphans,worktree=options.worktree??entryManifest(platform)?.worktree;
+  if(typeof worktree!=="string")throw Error("no worktree / kein Arbeitsbaum");
+- const read=options.rows??(()=>orphanCandidates(platform)),kill=options.kill??((pid,signal)=>{try{process.kill(pid,signal);return true;}catch{return false;}});
++ const read=options.rows??(()=>orphanCandidates(platform)),kill=options.kill??((pid,signal)=>{try{meshSignalV1(pid,signal);return true;}catch{return false;}});
+  const found=read();
+  if(found===null)return {ended:[],count:0,killed:[],processesUnknown:PROCESS_TABLE_UNKNOWN};
+  const first=meshOrphanRowsV1(found,worktree,policy),ended=first.filter(row=>kill(row.pid,"SIGTERM")).map(row=>({pid:row.pid}));
+@@ -1092,7 +1114,7 @@
+ /** 🔁️ Restarts the replica service of this account and answers its pid before and after: `launchctl kickstart -k` (macOS); on Linux the end of the daemon process, else of the boot stage when no daemon lives (the stage then waits out its backoff and a restart has nothing else to end), for systemd to start again; on Windows the end of the logon task, the end of the daemon tree and of the boot stage tree (they are no children of the task and outlive the end, so the new boot shim only found the live daemon holding the worktree lock, exit 74, and waited for it for ever), the wait until both are gone and the run of the task. Linux and Windows wait up to the confirm window of the policy for a pid of a live daemon that is not the old one and refuse to answer ok without it: a killed daemon (or a pid that another process took over) is no holder (`holderAliveV1`), so `before` is `null` and the restart starts a fresh daemon (on Linux without a stage too, through the user manager); an unchanged live pid is no restart but a boot stage that could not start any code, and the answer names that stage's phase and last outcome. `ports` replaces the command runner, the pid reader, the stage pid reader, the liveness probe, the kill and the sleep for tests.
+  * @see https://learn.microsoft.com/windows-server/administration/windows-commands/taskkill */
+ export function meshRestartReplicaV1(platform=meshPlatformV1(),ports={}){
+- const execute=ports.run??run,pidOf=ports.pidOf??replicaPid,stageOf=ports.stageOf??bootStagePid,alive=ports.alive??meshProcessAliveV1,kill=ports.kill??((pid,signal)=>process.kill(pid,signal)),sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds)),job=platform==="macos"?meshLaunchdJobV1(meshPolicyV1.replica.macos,meshPolicyV1.restart.kickstartTimeoutMilliseconds):undefined,before=job===undefined||ports.pidOf!==undefined?pidOf(platform):meshLaunchdPidV1(job);
++ const execute=ports.run??run,pidOf=ports.pidOf??replicaPid,stageOf=ports.stageOf??bootStagePid,alive=ports.alive??meshProcessAliveV1,kill=ports.kill??meshSignalV1,sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds)),job=platform==="macos"?meshLaunchdJobV1(meshPolicyV1.replica.macos,meshPolicyV1.restart.kickstartTimeoutMilliseconds):undefined,before=job===undefined||ports.pidOf!==undefined?pidOf(platform):meshLaunchdPidV1(job);
+  if(platform==="macos"){
+   if(job.known==="unknown"){const notice=meshNoticeV1("mesh.service-unknown",{service:meshPolicyV1.replica.macos,reason:job.reason.slice(0,200)});throw Object.assign(Error(`${notice.en} / ${notice.de}`),{notice});}
+   if(meshRegisterReplicaV1(platform,ports.home)){meshReplicaChangedV1(before,platform);return {before,after:replicaPid(platform)};}
+@@ -1109,7 +1131,11 @@
+  }else{
+   const stage=stageOf(platform),doomed=[before,stage].filter(pid=>pid!==null&&pid!==undefined);
+   execute("schtasks",["/End","/TN",meshPolicyV1.replica.windows]);
+-  for(const pid of doomed)execute("taskkill",["/PID",String(pid),"/T","/F"]);
++  for(const pid of doomed){
++   const code=emergencySignalRefusalV1(pid,"SIGKILL",meshPolicyV1.signals.minimumPid);
++   if(code!==null)throw refusedSignal(pid,"SIGKILL",code);
++   execute("taskkill",["/PID",String(pid),"/T","/F"]);
++  }
+   for(let attempt=0;attempt<meshPolicyV1.restart.confirmAttempts&&doomed.some(pid=>alive(pid));attempt++)sleep(meshPolicyV1.restart.confirmIntervalMilliseconds);
+   const out=execute("schtasks",["/Run","/TN",meshPolicyV1.replica.windows]);
+   if(out.status!==0)throw Error(meshCommandFailureV1(out,"schtasks /Run"));
+@@ -1141,9 +1167,10 @@
+  const alive=ports.alive??meshProcessAliveV1,nowMs=ports.now?.()??Date.now(),sleep=ports.sleep??(milliseconds=>Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,milliseconds));
+  const written=new Map(),signal=ports.signal??((pid,name)=>{
+   if(!holderBornByV1(pid,written.get(pid)))return;
+-  if(platform==="windows"){run("taskkill",["/PID",String(pid),"/T",...name==="SIGKILL"?["/F"]:[]]);return;}
+-  try{process.kill(-pid,name);return;}catch{}
+-  try{process.kill(pid,name);}catch{}
++  if(platform!=="windows"){meshSignalTreeV1(pid,name);return;}
++  const code=emergencySignalRefusalV1(pid,name,meshPolicyV1.signals.minimumPid);
++  if(code!==null)throw refusedSignal(pid,name,code);
++  run("taskkill",["/PID",String(pid),"/T",...name==="SIGKILL"?["/F"]:[]]);
+  });
+  const agentOf=()=>{const record=readJson(join(worktree,...policy.record.split("/")));if(!Number.isInteger(record?.pid)||record.pid<=0||!alive(record.pid))return null;written.set(record.pid,record.wallMs);return record.pid;};
+  const machine=readJson(join(worktree,...policy.machine.split("/"))),ready=typeof machine?.storeRoot==="string"&&typeof machine?.originId==="string"?readJson(join(machine.storeRoot,"v1","origins",machine.originId,policy.ready)):undefined;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.d.mts
+@@ -107,6 +107,10 @@
+ export function meshServiceV1(platform?: MeshPlatformV1, nowMs?: number, ports?: Readonly<{ home?: string; run?: ServiceRunV1; environment?: NodeJS.ProcessEnv | undefined }>): ServiceReportV1;
+ /** 🔢️ The version of the gate script. */
+ export const meshGateVersionV1: number;
++/** 🛑️ The only door of the gate to one process: throws `SignalRefusedError` for a forbidden pid. */
++export function meshSignalV1(pid: number, name: string, ports?: Readonly<{ self?: number; parent?: number; send?: (target: number, name: string) => void }>): void;
++/** 🌳️ Ends what `pid` started: its group only when `pid` leads it. */
++export function meshSignalTreeV1(pid: number, name: string, ports?: Readonly<{ self?: number; parent?: number; send?: (target: number, name: string) => void; groupOf?: (pid: number) => number | null }>): void;
+ /** 🔢️ The gate version a script text declares, `0` when it declares none. */
+ export const meshGateVersionOfV1: (text: unknown) => number;
+ /** 🥾️ What the boot program of this machine knows about itself. */
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🧫️fixtures/🛑️signals.json
+@@ -0,0 +1,18 @@
++{
++ "version": 1,
++ "processes": { "self": 700, "parent": 699, "ownGroup": 690, "leader": 4200, "member": 4300, "gone": 4400, "unread": 4500 },
++ "groups": { "700": 690, "4200": 4200, "4300": 4200, "4400": 0 },
++ "cases": [
++  { "name": "zero is the own process group", "pid": 0, "signal": "SIGTERM", "sent": [], "code": "pid-reserved" },
++  { "name": "one negates to every process of the user", "pid": 1, "signal": "SIGTERM", "sent": [], "code": "pid-reserved" },
++  { "name": "minus one is every process of the user", "pid": -1, "signal": "SIGKILL", "sent": [], "code": "pid-reserved" },
++  { "name": "a fraction is not a process", "pid": 2.5, "signal": "SIGTERM", "sent": [], "code": "pid-reserved" },
++  { "name": "the gate never ends itself", "pid": 700, "signal": "SIGTERM", "sent": [], "code": "self" },
++  { "name": "the gate never ends its parent", "pid": 699, "signal": "SIGKILL", "sent": [], "code": "ancestor" },
++  { "name": "the group of the gate is never ended", "pid": 690, "signal": "SIGTERM", "sent": [], "code": "group-own" },
++  { "name": "a leader ends with its group", "pid": 4200, "signal": "SIGTERM", "sent": [-4200], "code": null },
++  { "name": "a process that leads no group ends alone", "pid": 4300, "signal": "SIGTERM", "sent": [4300], "code": null },
++  { "name": "a leader that is gone leaves only its group", "pid": 4400, "signal": "SIGKILL", "sent": [-4400], "code": null },
++  { "name": "an unread process table proves no group", "pid": 4500, "signal": "SIGTERM", "sent": [4500], "code": null }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧪️tests/🛑️signals.test.ts
+@@ -0,0 +1,28 @@
++/** 🛑️ The gate never signals a reserved pid, itself or its parent, and a group only for its leader; the cases are in `./🧫️fixtures/🛑️signals.json`, the reserved numbers judged a second time by SQLite. Every signal goes to an injected port. */
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import fixture from "./🧫️fixtures/🛑️signals.json" with { type: "json" };
++import { meshSignalTreeV1, meshSignalV1 } from "../🟨️.mjs";
++import { emergencySignalRefusalV1 } from "../🚨️emergency/🟨️.mjs";
++
++const { self, parent } = fixture.processes, groups = fixture.groups as Record<string, number>;
++
++test("the tree signal sends exactly what each case allows and names every refusal", () => {
++  const oracle = new Database(":memory:").query("select ?1 > 1 and ?1 = cast(?1 as integer) and ?1 not in (?2, ?3) as allowed");
++  for (const each of fixture.cases) {
++    const sent: number[] = [];
++    let code: string | null = null;
++    try { meshSignalTreeV1(each.pid, each.signal, { self, parent, send: target => { sent.push(target); }, groupOf: pid => groups[String(pid)] ?? null }); }
++    catch (error) { expect((error as Error).name, each.name).toBe("SignalRefusedError"); code = (error as Error & { code: string }).code; }
++    expect([sent, code], each.name).toEqual([each.sent, each.code]);
++    if (each.code !== "group-own") expect(Boolean((oracle.get(each.pid, self, parent) as { allowed: number }).allowed), each.name).toBe(each.code === null);
++  }
++});
++
++test("the single door refuses the same pids and continues the parent", () => {
++  const sent: number[] = [], ports = { self, parent, send: (target: number) => { sent.push(target); } };
++  for (const pid of [0, 1, -1, self, parent]) expect(() => meshSignalV1(pid, "SIGTERM", ports)).toThrow("abgelehnt");
++  meshSignalV1(parent, "SIGCONT", ports);
++  expect(sent).toEqual([parent]);
++  expect(emergencySignalRefusalV1(1, "SIGKILL", 0)).toBe("pid-reserved");
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.mjs
+@@ -4,6 +4,7 @@
+ import {execFileSync} from "node:child_process";
+ import {processPidExistsV1} from "../../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟨️.mjs"
+ import {readFileSync,readdirSync} from "node:fs";
++import guardSchema from "../../../../../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json" with {type:"json"};
+ import {withWindowsProcessHostV1} from "../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts";
+ 
+ export const SLICE_JOB_VARIABLE_V1="SEMIO_SLICE_JOB";
+@@ -37,10 +38,12 @@
+  return rows;
+ }
+ 
+-/** 📨 The system's way to stop one process and what it started: a signal to the process group where it leads one and to the process itself (POSIX), `taskkill /T` with `/F` for a kill (Windows). */
+-export function signalProcessTreeV1(pid,signal,platform=process.platform){
++/** 📨 The system's way to stop one process and what it started: a signal to the process group where it leads one and to the process itself (POSIX), `taskkill /T` with `/F` for a kill (Windows). Throws `SignalRefusedError` for a pid below the guard's `minimumPid` (`kill(-1)` is every process of the user), for the parent and, unless `own` says it is meant, for the caller itself. */
++export function signalProcessTreeV1(pid,signal,platform=process.platform,{own=false,send=(target,name)=>process.kill(target,name)}={}){
++ const code=!Number.isSafeInteger(pid)||pid<guardSchema.definitions.Policy.const.minimumPid?"pid-reserved":pid===process.ppid?"ancestor":pid===process.pid&&!own?"self":null;
++ if(code!==null)throw Object.assign(Error(["en","de"].map(language=>guardSchema.definitions.Texts.const[language].refused.replace("{signal}",signal).replace("{target}",String(pid)).replace("{code}",code).replace("{reason}","slice process tree")).join(" / ")),{name:"SignalRefusedError",code});
+  if(platform==="win32"){try{execFileSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],{stdio:"ignore",windowsHide:true});}catch{}return;}
+- for(const target of[-pid,pid])try{process.kill(target,signal);}catch{}
++ for(const target of[-pid,pid])try{send(target,signal);}catch{}
+ }
+ 
+ /** 🔭 `roots` and everything below them in `table`. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧵️process/🟨️.mjs
+@@ -137,7 +137,7 @@
+ 
+ /** 🪢 For the load script: ends the worker and everything it started (its process group on POSIX, its process tree on Windows) the moment the channel to its pool closes. The worker leads its own process group, so a signal to its service never reaches it, and a service that is killed (SIGKILL, out of memory, a crash past its exit hook) runs no sweep: without this a load nobody waits for kept its gigabytes until it finished. Returns the function that unties it.
+  * @see ../../../../🧪️tests/🪦️slice-orphan/🟦️.ts */
+-export function endWithPoolV1({channel:transport=channel(),end=()=>signalProcessTreeV1(process.pid,"SIGKILL")}={}){
++export function endWithPoolV1({channel:transport=channel(),end=()=>signalProcessTreeV1(process.pid,"SIGKILL",process.platform,{own:true})}={}){
+  transport.once("disconnect",end);
+  return()=>transport.off("disconnect",end);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🟨️.d.mts
+@@ -4,7 +4,7 @@
+ export const SLICE_GRACE_MILLISECONDS_V1:number;
+ export function sliceJobTokenV1(pid:number,index:number,random?:string):string;
+ export function listProcessesV1(platform?:string,readWindowsHost?:(use:(host:import("../../../../../../../../../../🔨️modules/🏃️process/🪪️agent-sessions/🧭️ancestry/🪟️native/🟦️.ts").WindowsProcessHostV1)=>ProcessRowV1[])=>ProcessRowV1[]|null):ProcessRowV1[];
+-export function signalProcessTreeV1(pid:number,signal:string,platform?:string):void;
++export function signalProcessTreeV1(pid:number,signal:string,platform?:string,options?:Readonly<{own?:boolean;send?:(target:number,signal:string)=>void}>):void;
+ export function withDescendantsV1(table:readonly ProcessRowV1[],roots:Iterable<number>):Set<number>;
+ export function createReaperV1(options?:{list?:()=>ProcessRowV1[];send?:(pid:number,signal:string)=>void;graceMilliseconds?:number;alive?:(pid:number)=>boolean}):{victims(scope:ReapScopeV1):number[];reap(scope:ReapScopeV1,graceMilliseconds?:number):Promise<number>;killNow(scope:ReapScopeV1):void};
+ export function deadServiceRowV1(alive?:(pid:number)=>boolean):(row:ProcessRowV1)=>boolean;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/👷️slice-pool/🧹️reap/🧪️tests/🛑️signals.test.ts
+@@ -0,0 +1,11 @@
++/** 🛑️ A slice tree signal never reaches every process of the user, the parent, or the caller unless that is meant. Every signal goes to an injected port. */
++import { expect, test } from "bun:test";
++import { signalProcessTreeV1 } from "../🟨️.mjs";
++
++test("a reserved pid, the parent and the unmeant caller are refused by name; a child is signalled with its group", () => {
++  const sent: number[] = [], send = (target: number) => { sent.push(target); };
++  for (const pid of [0, 1, -1, 2.5, Number.NaN, process.ppid, process.pid]) expect(() => signalProcessTreeV1(pid, "SIGKILL", "linux", { send })).toThrow("abgelehnt");
++  signalProcessTreeV1(process.pid, "SIGKILL", "linux", { own: true, send });
++  signalProcessTreeV1(424242, "SIGTERM", "linux", { send });
++  expect(sent).toEqual([-process.pid, process.pid, -424242, 424242]);
++});

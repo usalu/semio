@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "value",
+      "valid"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "value": {
+        "enum": [
+          "zero",
+          "minus-zero",
+          "fixture",
+          "maximum",
+          "over",
+          "fraction",
+          "nan",
+          "infinity",
+          "negative",
+          "unsafe"
+        ]
+      },
+      "valid": {
+        "type": "boolean"
+      }
+    }
+  }
+}

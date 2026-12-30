@@ -1,0 +1,7 @@
+# Lazy graph scene packing
+
+The Wasm graph surface previously encoded the base scene during render, including before a session existed, and separately encoded a derived opening or selection scene when sending it. The scene-keyed memo now retains a lazy base-pack function. Optional session and method calls avoid evaluating either pack without a receiver. Opening, following, and selection construction and the sync callback dependency identities are unchanged. Repeated base sends for the same scene reuse the same bytes; replacing the scene creates a new lazy cache.
+
+The language-neutral trace fixture executes the current production memo and sync callback through Bun’s TypeScript transpiler and controlled hooks, then compares cumulative encoding and send counts against a SQLite JSON query. It checks no session and no method, combined opening/following/selection, opening only, selection only, repeated base sends, and scene replacement; sent scene contents and stale selection filtering are asserted. Before the fix run `20261229T122245786Z-23417-b1fwu3` failed with one pre-mount encode and two encodes by the first derived send. After the fix run `20261229T122345956Z-25856-6syjcc` passed: 1 test / 7 assertions.
+
+This demonstrates work avoided and payload selection, not end-to-end UI latency. The separately reported 10,000-node 112–124 ms encoder timing is not a measurement made by this test. No Rust, component artifact, or production dependency changed.

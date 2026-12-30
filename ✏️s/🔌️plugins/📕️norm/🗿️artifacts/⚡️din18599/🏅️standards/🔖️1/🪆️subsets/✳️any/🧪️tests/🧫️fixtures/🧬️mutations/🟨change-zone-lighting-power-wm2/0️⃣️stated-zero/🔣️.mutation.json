@@ -1,0 +1,5 @@
+{
+  "mutation": "changeZoneLightingPowerWM2",
+  "zoneId": "zone-living",
+  "newLightingPowerWM2": 7.5
+}

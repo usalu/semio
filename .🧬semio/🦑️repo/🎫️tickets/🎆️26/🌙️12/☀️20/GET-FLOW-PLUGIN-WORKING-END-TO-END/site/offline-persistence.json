@@ -1,0 +1,243 @@
+{
+  "version": 1,
+  "examples": [
+    {
+      "name": "fully-restored",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "passed"
+    },
+    {
+      "name": "shell-unavailable",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "unavailable",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "partial"
+    },
+    {
+      "name": "cold-load-error",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "failed",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "offline-edit-failed",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "failed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "online-restore-failed",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "failed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "receipt-changed",
+      "receiptUnchanged": false,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "missing-language",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "duplicate-language",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    },
+    {
+      "name": "unobserved-cold",
+      "receiptUnchanged": true,
+      "cases": [
+        {
+          "language": "en",
+          "offlineEdit": "passed",
+          "coldOffline": "not-run",
+          "onlineReload": "passed"
+        },
+        {
+          "language": "de",
+          "offlineEdit": "passed",
+          "coldOffline": "passed",
+          "onlineReload": "passed"
+        }
+      ],
+      "verdict": "failed"
+    }
+  ],
+  "navigation": [
+    {
+      "message": "page.goto: net::ERR_INTERNET_DISCONNECTED at http://127.0.0.1/",
+      "expected": "unavailable"
+    },
+    {
+      "message": "page.goto: net::ERR_FAILED",
+      "expected": "failed"
+    },
+    {
+      "message": "Timeout 30000ms exceeded",
+      "expected": "failed"
+    },
+    {
+      "message": "HTTP 503",
+      "expected": "failed"
+    }
+  ],
+  "sequences": [
+    {
+      "name": "offline-and-online",
+      "edit": "passed",
+      "cold": "passed",
+      "online": "passed",
+      "visited": [
+        "offlineEdit",
+        "coldOffline",
+        "onlineReload"
+      ]
+    },
+    {
+      "name": "no-cached-shell",
+      "edit": "passed",
+      "cold": "unavailable",
+      "online": "passed",
+      "visited": [
+        "offlineEdit",
+        "coldOffline",
+        "onlineReload"
+      ]
+    },
+    {
+      "name": "cold-crash-still-check-online",
+      "edit": "passed",
+      "cold": "failed",
+      "online": "passed",
+      "visited": [
+        "offlineEdit",
+        "coldOffline",
+        "onlineReload"
+      ]
+    },
+    {
+      "name": "online-failure",
+      "edit": "passed",
+      "cold": "passed",
+      "online": "failed",
+      "visited": [
+        "offlineEdit",
+        "coldOffline",
+        "onlineReload"
+      ]
+    },
+    {
+      "name": "edit-failed-no-restore-claim",
+      "edit": "failed",
+      "cold": "not-run",
+      "online": "not-run",
+      "visited": [
+        "offlineEdit"
+      ]
+    }
+  ]
+}

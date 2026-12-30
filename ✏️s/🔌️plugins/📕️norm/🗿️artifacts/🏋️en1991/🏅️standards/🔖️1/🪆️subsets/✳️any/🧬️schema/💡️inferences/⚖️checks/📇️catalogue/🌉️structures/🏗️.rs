@@ -17,7 +17,7 @@ pub(super) fn classify(c: &Case) -> R {
     let &(hc_min, hc_max, s_min, s_max) = duty.parse::<usize>().ok()
         .and_then(|item| item.checked_sub(1))
         .and_then(|index| CLASS_RANGES.get(index))
-        .ok_or_else(|| "input crane_duty must lie within 1 to 28".to_string())?;
+        .ok_or_else(|| Refusal::new("en1991.crane.no-duty", &["crane_duty"], "Table B.1 has no crane use {value}", "Tabelle B.1 hat keinen Kraneinsatz {value}").with_value(duty))?;
     let outputs = [
         ("hc_min", "Lowest recommended hoisting class HC", "Niedrigste empfohlene Hubklasse HC", hc_min),
         ("hc_max", "Highest recommended hoisting class HC", "Höchste empfohlene Hubklasse HC", hc_max),

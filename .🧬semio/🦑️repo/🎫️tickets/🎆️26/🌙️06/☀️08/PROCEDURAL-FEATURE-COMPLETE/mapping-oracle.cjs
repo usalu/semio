@@ -1,0 +1,10 @@
+const assert = require("node:assert/strict");
+const { Graph } = require("graphlib");
+const prefix = "../../../../../../../✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/";
+const cases = require(prefix + "🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/📥️selected-widget/mapping.json").cases;
+const graph = require(prefix + "🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🧫️graph-authoring/🔣️.json").cases[0].before;
+const identities = new Graph({ directed: true });
+graph.widgets.forEach(widget => identities.setNode(widget.id));
+cases.forEach(({old, new: next}) => { assert(identities.hasNode(old)); assert(!identities.hasNode(next)); identities.setEdge(old, next); });
+assert.deepEqual(identities.edges().map(edge => [edge.v, edge.w]), cases.map(({old, new: next}) => [old, next]));
+console.log("mapping graph oracle passed", cases.length);

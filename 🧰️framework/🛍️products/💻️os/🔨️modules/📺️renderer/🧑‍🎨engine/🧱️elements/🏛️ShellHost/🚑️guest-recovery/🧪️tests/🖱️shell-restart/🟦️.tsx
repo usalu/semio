@@ -35,6 +35,7 @@ import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../
 import { decodeDocumentArchiveBytes, encodeDocumentArchiveBytes } from "../../../../../../../../../../🔨️modules/🪢️wire-contracts/🟦️.ts";
 import { browserFolderV1, BROWSER_DATA_DIR, type BrowserDocumentHeadV1 } from "../../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
 import { GuestRecoveryNotice, useGuestRecovery } from "../../🪝️hook/🟦️.tsx";
+import { documentsForShellV1 } from "../../../../📚️DocumentLibrary/🪝️shell/🟦️.tsx";
 import committed from "../../🧫️fixtures/📚️committed-edits/🔣️.json";
 import committedSchema from "../../🧬️schema/📚️committed-edits/🔣️.json";
 import { handleDocumentEventMessage } from "../../../🧵️backbone-worker/📬️document-event-messages/🟦️.ts";
@@ -95,9 +96,10 @@ const mounted = new Set<() => Promise<void>>();
 
 async function mount(world: ReturnType<typeof shell>, content?: (windowId: string, instanceId: number) => React.ReactNode) {
   const scope = createShellScope({ shellId: "restart", storage: window.localStorage as never, initialLocale: "en" });
+  const core = { ...world.core, documents: documentsForShellV1(scope.rootRef) };
   function Shell() {
     const state = React.useSyncExternalStore(world.subscribe, world.read);
-    const recovery = useGuestRecovery(world.core as never, world.openDocument as never, (key) => void world.sessions.delete(key), () => {});
+    const recovery = useGuestRecovery(core as never, world.openDocument as never, (key) => void world.sessions.delete(key), () => {});
     const shown = state.layout.shellLayout === null ? windowKinds.map((kind) => kind.id) : [...windowLayoutWindowIdsV1(state.layout.shellLayout)];
     return (
       <div data-shell-id="restart" ref={scope.rootRef as never}>
@@ -134,6 +136,44 @@ async function mount(world: ReturnType<typeof shell>, content?: (windowId: strin
 }
 
 describe("guest recovery in the mounted shell", () => {
+  it("downloads the stopped browser document through its stored file owner", async () => {
+    const scope = createShellScope({ shellId: "stored-recovery", storage: window.localStorage as never, initialLocale: "en" });
+    const container = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(container);
+    const raw = vi.fn(async () => new Uint8Array([9]));
+    const pending = Promise.withResolvers<void>();
+    const download = vi.fn(() => pending.promise);
+    const recovery = { phase: "stopped" as const, unsaved: true, appId: "draw", retry: vi.fn(), copy: raw, storedBackup: download };
+    try {
+      await act(async () => root.render(
+        <ShellScopeProvider scope={scope}>
+          <div data-shell-id="stored-recovery" ref={scope.rootRef as never}>
+            <GuestRecoveryNotice recovery={recovery} locale="en" />
+          </div>
+        </ShellScopeProvider>,
+      ));
+      const buttons = [...container.querySelectorAll("button")];
+      const button = buttons.find(item => item.textContent?.trim() === "Download the stored file");
+      expect(button).toBeDefined();
+      await act(async () => {
+        button!.click();
+        button!.click();
+      });
+      expect(download).toHaveBeenCalledOnce();
+      expect(button!.disabled).toBe(true);
+      expect(button!.getAttribute("aria-busy")).toBe("true");
+      await act(async () => pending.resolve());
+      expect(button!.disabled).toBe(false);
+      await act(async () => button!.click());
+      expect(download).toHaveBeenCalledTimes(2);
+      expect(raw).not.toHaveBeenCalled();
+      expect(buttons.some(item => item.textContent?.trim() === "Save a copy")).toBe(false);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
   const prototype = HTMLElement.prototype as unknown as Record<string, unknown>;
   let captured: Map<Element, Set<number>>;
   beforeEach(() => {

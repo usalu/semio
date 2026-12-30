@@ -1,7 +1,7 @@
 //! ⚖️ EN 1993 compliance numeric worked examples (SI).
 
 use semio_framework_test_fixtures::fixture_path;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckStatus, ReliabilityClass};
+use semio_s_plugin_norm_compliance::{ndp_is_verified_for, AnnexChoice, CheckStatus, ReliabilityClass};
 use crate::{check_full_steel_structure, combine_member_actions, uls_rows, part_1_1, part_1_2, part_1_8, part_1_9, AnnexParams};
 use semio_s_artifact_norm_en1993_model::{En1993Snapshot, MomentDiagram};
 
@@ -92,8 +92,11 @@ fn fatigue_method_and_consequence_govern_document_checks() {
 #[test]
 fn compliant_example_has_no_fails() {
     let report = check_full_steel_structure(&En1993Snapshot::compliant_heb240_frame());
-    assert!(report.complies(), "compliant subject must have no Fail");
-    assert!(report.checks.iter().filter(|c| c.status == CheckStatus::Pass).count() >= 8, "expected many Pass checks, got {}", report.checks.len());
+    assert_eq!(report.failing().map(|c| c.id.as_str()).collect::<Vec<_>>(), Vec::<&str>::new(), "compliant subject must have no Fail");
+    assert!(!report.complies(), "open norm values block a compliant verdict");
+    assert!(report.checks.iter().filter(|c| matches!(c.status, CheckStatus::Pass | CheckStatus::UnverifiedBasis) && c.utilization > 0.0).count() >= 8, "expected many satisfied checks, got {}", report.checks.len());
+    let passing_on_open_values: Vec<&str> = report.checks.iter().filter(|c| c.status == CheckStatus::Pass && c.ndps().iter().any(|id| !ndp_is_verified_for(id, c.annex))).map(|c| c.id.as_str()).collect();
+    assert_eq!(passing_on_open_values, Vec::<&str>::new(), "a pass rests on verified values only");
     assert!(report.checks.iter().any(|c| c.id.contains("en1993.6.2.4")), "missing axial check id");
     assert!(report.checks.iter().any(|c| c.id.contains("en1993.1-8.3.6.shear")), "missing bolt shear check");
     assert!(report.checks.iter().any(|c| c.id.contains("en1993.1-9.fat")), "missing fatigue Miner check");
@@ -104,22 +107,76 @@ fn compliant_example_has_no_fails() {
     assert!(report.checks.iter().any(|c| c.id.contains("en1993.6.crane")), "missing crane check");
 }
 
+/// 🔏️ A pass without any citation is only allowed where no number of a standard enters the comparison: the deflection against the limit entered for the project.
+#[test]
+fn a_pass_without_a_registry_entry_is_only_the_entered_deflection_limit() {
+    let mut english = En1993Snapshot::special_parts_showcase();
+    english.annex = semio_s_plugin_norm_compliance::AnnexChoice::En;
+    for document in [En1993Snapshot::compliant_heb240_frame(), En1993Snapshot::noncompliant_overloaded_frame(), En1993Snapshot::special_parts_showcase(), En1993Snapshot::frame_portal_showcase(), english] {
+        let bare: Vec<String> = check_full_steel_structure(&document).checks.into_iter().filter(|c| c.status == CheckStatus::Pass && c.ndps().is_empty() && !c.id.starts_with("en1993.7.sls.")).map(|c| c.id).collect();
+        assert_eq!(bare, Vec::<String>::new());
+    }
+}
+
 #[test]
 fn noncompliant_example_fails_and_remedies_applicable() {
     let report = check_full_steel_structure(&En1993Snapshot::noncompliant_overloaded_frame());
     assert!(!report.complies());
     let fails: Vec<_> = report.failing().collect();
     assert!(fails.len() >= 8, "expected multi-part fails, got {}", fails.len());
-    for fail in &fails {
-        assert!(fail.remedies.len() >= 1, "Fail {} missing remedies", fail.id);
-        assert!(fail.remedies.iter().filter(|r| r.applicable).count() >= 1, "Fail {} needs applicable remedy", fail.id);
-    }
+    assert!(fails.iter().all(|fail| !fail.remedies.is_empty()), "every fail names a remedy");
+    let advised: Vec<_> = fails.iter().filter(|fail| fail.remedies.iter().all(|r| !r.applicable)).map(|fail| fail.id.as_str()).collect();
+    assert_eq!(advised, ["en1993.1-2.nfi.fire-1"], "only the row whose larger area would not count without larger dimensions may hold an advice alone");
     for needle in ["1-8.3.6", "1-9.fat", "1-3.cf", "1-5.plate", "1-11.tc", "3-1.tower", "5.comp", "6.crane", "1-6.shell", "2.fat"] {
         let part_fails: Vec<_> = fails.iter().filter(|c| c.id.contains(needle)).collect();
         if part_fails.is_empty() { continue; }
         for f in part_fails {
             assert!(f.remedies.iter().filter(|r| r.applicable).count() >= 1, "{needle} fail lacking remedies");
         }
+    }
+}
+
+/// 🔥️ The HEB 240 under bending and axial force fails in fire even cold and held every 0.1 m about every axis: its row can only advise a stronger section with further changes.
+#[test]
+fn no_length_protection_or_temperature_saves_the_interaction_in_fire_of_the_overloaded_member() {
+    let mut document = En1993Snapshot::noncompliant_overloaded_frame();
+    let member = document.members.iter_mut().find(|m| m.id == "member-b1").unwrap();
+    (member.buckling_length_y, member.buckling_length_z, member.ltb_length, member.ltb_restraint_spacing) = (0.1, 0.1, 0.1, 0.1);
+    let fire = document.fire_exposures.iter_mut().find(|f| f.id == "fire-1").unwrap();
+    (fire.design_temperature, fire.protection_thickness) = (20.0, 0.08);
+    let report = check_full_steel_structure(&document);
+    let row = report.checks.iter().find(|c| c.id == "en1993.1-2.4.2.3.int.fire-1").unwrap();
+    assert!(row.status == CheckStatus::Fail && row.utilization > 1.0, "{}", row.utilization);
+}
+
+/// 🧩️ Where no single change carries lateral-torsional buckling in fire, the offered plan does once all its changes are made, and not with any of them left out.
+#[test]
+fn the_combined_fire_plan_carries_the_member_and_needs_each_of_its_changes() {
+    let id = "en1993.1-2.4.2.3.ltb.fire-1";
+    let document = En1993Snapshot::noncompliant_overloaded_frame();
+    let row = |document: &En1993Snapshot| check_full_steel_structure(document).checks.into_iter().find(|c| c.id == id).unwrap();
+    let plan = row(&document).remedies;
+    let paths: Vec<_> = plan.iter().map(|r| r.target.path.clone()).collect();
+    assert_eq!(paths, ["members[id=member-b1].ltbLength", "members[id=member-b1].ltbRestraintSpacing", "fireExposures[id=fire-1].protectionThickness", "fireExposures[id=fire-1].designTemperature"]);
+    assert!(plan.iter().all(|r| r.applicable && r.options == paths));
+    let changed = |left_out: Option<usize>| {
+        let mut document = document.clone();
+        for (_, remedy) in plan.iter().enumerate().filter(|(i, _)| Some(*i) != left_out) {
+            let member = document.members.iter_mut().find(|m| m.id == "member-b1").unwrap();
+            let fire = &mut document.fire_exposures[0];
+            match remedy.target.path.rsplit('.').next().unwrap() {
+                "ltbLength" => member.ltb_length = remedy.required.value,
+                "ltbRestraintSpacing" => member.ltb_restraint_spacing = remedy.required.value,
+                "protectionThickness" => fire.protection_thickness = remedy.required.value,
+                "designTemperature" => fire.design_temperature = remedy.field_number(Some(fire.design_temperature)),
+                other => panic!("unexpected {other}"),
+            }
+        }
+        row(&document).utilization
+    };
+    assert!(changed(None) <= 1.0, "{}", changed(None));
+    for left_out in 0..plan.len() {
+        assert!(changed(Some(left_out)) > 1.0, "{} is not needed", paths[left_out]);
     }
 }
 
@@ -457,7 +514,7 @@ fn design_temperature_changes_fire_check_limit_or_utilization() {
 }
 
 #[test]
-fn class_four_section_fails_classification_with_section_remedy() {
+fn class_four_section_leaves_the_classification_open_with_section_remedy() {
     let mut doc = En1993Snapshot::compliant_heb240_frame();
     if let Some(sec) = doc.sections.iter_mut().find(|s| s.id == "sec-heb240") {
         sec.tf = 0.006;
@@ -468,7 +525,7 @@ fn class_four_section_fails_classification_with_section_remedy() {
     }
     let report = check_full_steel_structure(&doc);
     let class_check = report.checks.iter().find(|c| c.id.contains("5.2.class")).expect("class row");
-    assert!(matches!(class_check.status, CheckStatus::Fail), "class 4 must Fail, got {:?}", class_check.status);
+    assert!(matches!(class_check.status, CheckStatus::UnverifiedBasis) && class_check.utilization == 0.0, "class 4 is allowed, its effective section is open, got {:?}", class_check.status);
     assert!(!class_check.remedies.is_empty(), "class 4 must offer a section one_of remedy");
 }
 
@@ -560,7 +617,7 @@ fn perturb_value(tree: &mut serde_json::Value, path: &str) -> bool {
 fn en1993_combinations_form_uls_from_characteristic_actions() {
     let snap = En1993Snapshot::compliant_heb240_frame();
     let report = check_full_steel_structure(&snap);
-    assert!(report.complies());
+    assert!(report.failing().next().is_none());
     let axial = report.checks.iter().find(|c| c.id.contains("6.2.4")).expect("axial");
     assert!(axial.computed.value > 190_000.0 && axial.computed.value < 210_000.0, "expected ~200 kN design N from EN1990 combo, got {}", axial.computed.value);
 }
@@ -678,31 +735,24 @@ fn multi_part_examples_populate_all_eight_entity_lists() {
     assert!(!bad.crane_runways.is_empty());
 }
 
+/// 🧱️ The type of a member removes no check its forces ask for: under compression and bending every type is checked for compression, flexural and lateral-torsional buckling and their interaction, with the same results.
 #[test]
-fn member_type_gates_buckling_and_ltb_checks() {
+fn the_member_type_hides_no_check_its_forces_ask_for() {
+    use semio_s_artifact_norm_en1993_model::SteelMemberType;
     let mut doc = En1993Snapshot::compliant_heb240_frame();
-    doc.members[0].member_type = semio_s_artifact_norm_en1993_model::SteelMemberType::BeamColumn;
-    let full = check_full_steel_structure(&doc);
-    assert!(full.checks.iter().any(|c| c.id.contains("6.3.1.nb")), "beamColumn must run flexural buckling");
-    assert!(full.checks.iter().any(|c| c.id.contains("6.3.2.mb")), "beamColumn must run LTB when My present");
-
-    doc.members[0].member_type = semio_s_artifact_norm_en1993_model::SteelMemberType::Tie;
-    let tie = check_full_steel_structure(&doc);
-    assert!(
-        tie.checks.iter().all(|c| !c.id.contains("6.3.1.nb") && !c.id.contains("6.3.2.mb") && !c.id.contains("6.2.4.n")),
-        "tie must skip buckling, LTB and compression"
-    );
-    assert!(tie.checks.len() < full.checks.len(), "tie must emit fewer member ULS checks than beamColumn");
-
-    doc.members[0].member_type = semio_s_artifact_norm_en1993_model::SteelMemberType::Beam;
-    let beam = check_full_steel_structure(&doc);
-    assert!(beam.checks.iter().all(|c| !c.id.contains("6.3.1.nb")), "beam skips flexural buckling");
-    assert!(beam.checks.iter().any(|c| c.id.contains("6.3.2.mb")), "beam keeps LTB");
-
-    doc.members[0].member_type = semio_s_artifact_norm_en1993_model::SteelMemberType::Column;
-    let column = check_full_steel_structure(&doc);
-    assert!(column.checks.iter().any(|c| c.id.contains("6.3.1.nb")), "column keeps flexural buckling");
-    assert!(column.checks.iter().all(|c| !c.id.contains("6.3.2.mb")), "column skips LTB");
+    let mut rows = |kind: SteelMemberType, n: f64| {
+        doc.members[0].member_type = kind;
+        doc.member_actions.iter_mut().for_each(|a| a.action.n = n);
+        let report = check_full_steel_structure(&doc);
+        ["6.2.4.n.", "6.2.5.my.", "6.3.1.nb.", "6.3.2.mb.", "6.3.3.intb."].map(|family| report.checks.iter().filter(|c| c.id.starts_with(&format!("en1993.{family}"))).map(|c| c.utilization).reduce(f64::max))
+    };
+    let all = rows(SteelMemberType::BeamColumn, 100.0e3);
+    assert!(all.iter().all(Option::is_some), "{all:?}");
+    for kind in [SteelMemberType::Beam, SteelMemberType::Column, SteelMemberType::Brace, SteelMemberType::Tie] {
+        assert_eq!(rows(kind, 100.0e3), all, "{kind:?}");
+    }
+    let tie = rows(SteelMemberType::Tie, -100.0e3);
+    assert_eq!((tie[0], tie[2]), (None, None), "a pulled tie has no compression row");
 }
 
 #[test]
@@ -806,10 +856,14 @@ fn clause_oracle_matches_rust_clause_functions() {
 fn every_ultimate_row_is_checked_and_minor_axis_bending_is_reported() {
     let mut doc = En1993Snapshot::compliant_heb240_frame();
     doc.member_actions.iter_mut().for_each(|a| a.action.mz = 20_000.0);
+    let mut wind = doc.member_actions[1].clone();
+    (wind.id, wind.load_case_id) = ("act-b1-w".into(), "w-wind".into());
+    wind.action = semio_s_artifact_norm_en1993_model::DesignAction { n: 0.0, vy: 0.0, vz: 0.0, my: 1_000.0, mz: 30_000.0, t: 0.0 };
+    doc.member_actions.push(wind);
     let report = check_full_steel_structure(&doc);
     let rows = |needle: &str| report.checks.iter().filter(|c| c.id.contains(needle)).count();
     let n_rows = crate::uls_rows(&crate::combine_member_actions(&doc, "member-b1")).len();
-    assert!(n_rows >= 2, "the example combines at least 6.10a and 6.10b");
+    assert!(n_rows >= 2, "the imposed load governs the axial force and the wind the minor-axis moment, so both lead once");
     assert_eq!(rows("6.2.5.mz."), n_rows, "Mz must be checked on every row");
     assert_eq!(rows("6.2.5.my."), n_rows, "My must be checked on every row");
     assert_eq!(rows("6.3.3.intb."), n_rows, "Annex B interaction on every row");
@@ -905,7 +959,7 @@ fn blessed_third_party_cases_feed_the_evaluator() {
             compared += 1;
         }
     }
-    assert!(compared >= 60, "only {compared} quantities compared");
+    assert_eq!(compared, 46, "nine quantities of four HEB profiles and ten single ones; the oracle wiring compares the rest of the file");
 }
 
 #[test]
@@ -922,16 +976,157 @@ fn annex_switch_reads_the_registry_and_changes_only_gamma_m1() {
     assert_eq!((de.gamma_m0, de.gamma_m1, de.gamma_m2, de.gamma_m3, de.gamma_mf), (1.0, 1.1, 1.25, 1.25, 1.15));
 }
 
+/// 🎯️ Every check takes the row that governs its own effect: no single row stands for all of them.
 #[test]
-fn governing_effects_choose_by_unit_free_demand_not_by_a_sum_of_kn_and_knm() {
-    use crate::{governing_effects, CombinedEffects};
+fn the_governing_row_follows_the_effect_of_the_check_that_asks() {
+    use crate::{governing_row, CombinedEffects};
     use semio_s_artifact_norm_en1993_model::DesignAction;
-    let row = |id: &str, n: f64, my: f64, vz: f64| CombinedEffects { combination_id: id.into(), situation: "uls".into(), action: DesignAction { n, vy: 0.0, vz, my, mz: 0.0, t: 0.0 } };
-    let rows = [row("axial", 3.0e6, 0.2e6, 0.01e6), row("bending", 0.5e6, 0.6e6, 0.2e6)];
-    let by_sum = rows.iter().max_by(|a, b| (a.action.n.abs() + a.action.my.abs() + a.action.vz.abs()).total_cmp(&(b.action.n.abs() + b.action.my.abs() + b.action.vz.abs()))).expect("rows");
-    assert_eq!(by_sum.combination_id, "axial");
-    let by_demand = governing_effects(&rows, "uls").expect("uls rows");
-    assert_eq!(by_demand.combination_id, "bending", "shares of the peaks: axial 1.00 + 0.33 + 0.05, bending 0.17 + 1.00 + 1.00");
+    let row = |id: &str, n: f64, my: f64| CombinedEffects { combination_id: id.into(), situation: "uls".into(), action: DesignAction { n, vy: 0.0, vz: 0.0, my, mz: 0.0, t: 0.0 }, ndps: Vec::new() };
+    let rows = [row("axial", 3.0e6, 0.2e6), row("bending", 0.5e6, -0.6e6)];
+    assert_eq!(governing_row(&rows, "uls", |r| r.action.n).expect("axial").combination_id, "axial");
+    assert_eq!(governing_row(&rows, "uls", |r| r.action.my.abs()).expect("bending").combination_id, "bending");
+    assert!(governing_row(&rows, "sls", |r| r.action.n).is_none());
+}
+
+fn vector_actions(case: &serde_json::Value) -> Option<Vec<crate::CaseAction>> {
+    let effects = case["effects"].as_array().expect("effects");
+    let action = |load: &serde_json::Value| {
+        let class = match load["class"].as_str().expect("class") {
+            "permanent" => crate::ActionClass::Permanent,
+            "variable" => crate::ActionClass::Variable,
+            "accidental" => crate::ActionClass::Accidental,
+            _ => return None,
+        };
+        let id = load["id"].as_str().expect("load id");
+        let psi = [0, 1, 2].map(|k| (load["psi"][k].as_f64().unwrap_or(0.0), Vec::new()));
+        Some(crate::CaseAction { id: id.into(), source: load["source"].as_str().expect("source").into(), class, psi, effects: effects.iter().map(|e| e["characteristic"][id].as_f64().unwrap_or(0.0)).collect() })
+    };
+    case["loads"].as_array().expect("loads").iter().map(action).collect()
+}
+
+/// 🎯️ The extremes the EN 1993 combination reaches in one situation of a vector case, keyed by `effect.max`, `effect.min`, `effect.utilisation` and `interaction.max`.
+fn vector_extremes(case: &serde_json::Value, situation: &serde_json::Value, factors: &crate::RuleFactors) -> std::collections::BTreeMap<String, f64> {
+    let actions = vector_actions(case).expect("actions EN 1993 knows");
+    let reliefs: Vec<Vec<bool>> = crate::directional_reliefs(&actions).into_iter().chain(crate::exhaustive_reliefs(&actions)).collect();
+    let wanted = |id: &str| match situation["situation"].as_str().expect("situation") {
+        "accidental" => id.starts_with("uls-6.11"),
+        "characteristic" => id.starts_with("sls-"),
+        _ => id.starts_with("uls-") && !id.starts_with("uls-6.11"),
+    };
+    let values: Vec<Vec<f64>> = crate::combinations(&actions, factors, &reliefs).iter().filter(|c| wanted(&c.id)).map(|c| c.effects(&actions)).collect();
+    let largest = |rate: &dyn Fn(&[f64]) -> f64| values.iter().map(|v| rate(v)).fold(f64::NEG_INFINITY, f64::max);
+    let ids: Vec<&str> = case["effects"].as_array().expect("effects").iter().map(|e| e["id"].as_str().expect("effect id")).collect();
+    let mut out = std::collections::BTreeMap::new();
+    for (k, id) in ids.iter().enumerate() {
+        let (max, min) = (largest(&|v| v[k]), -largest(&|v| -v[k]));
+        out.extend([(format!("{id}.max"), max), (format!("{id}.min"), min)]);
+        let resistance = &situation["resistances"][*id];
+        if let (Some(positive), Some(negative)) = (resistance["positive"].as_f64(), resistance["negative"].as_f64()) {
+            out.insert(format!("{id}.utilisation"), (max / positive).max(-min / negative));
+        }
+    }
+    for interaction in case["interactions"].as_array().expect("interactions") {
+        let share = |v: &[f64]| ids.iter().zip(v).map(|(e, x)| interaction["weights"][*e].as_f64().unwrap_or(0.0) * x).sum::<f64>();
+        out.insert(format!("{}.max", interaction["id"].as_str().expect("interaction id")), largest(&share));
+    }
+    out
+}
+
+fn vector_expectations(situation: &serde_json::Value) -> Vec<(String, f64)> {
+    let rows = |key: &str| situation[key].as_object().expect("object").clone();
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let effects = rows("effects").into_iter().flat_map(|(id, e)| [(format!("{id}.max"), number(&e["max"]["value"])), (format!("{id}.min"), number(&e["min"]["value"]))]);
+    let interactions = rows("interactions").into_iter().map(|(id, e)| (format!("{id}.max"), number(&e["value"])));
+    let utilisations = rows("utilisations").into_iter().map(|(id, u)| (format!("{id}.utilisation"), number(&u)));
+    effects.chain(interactions).chain(utilisations).collect()
+}
+
+fn vector_factors(document: &serde_json::Value, reduction: f64) -> crate::RuleFactors {
+    let factor = |key: &str| document["factors"]["fundamental"][key].as_f64().expect("factor");
+    crate::RuleFactors { permanent_sup: (reduction * factor("permanentSup"), Vec::new()), permanent_inf: (factor("permanentInf"), Vec::new()), variable: (factor("variable"), Vec::new()) }
+}
+
+fn vector_near(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 1e-9 * b.abs().max(1.0)
+}
+
+/// 🧮️ The combination rule of EN 1993 against the hand-computed EN 1990 vectors of the norm registry: both extremes of every effect, every interaction and every utilisation in the fundamental (6.10), accidental (6.11b) and characteristic (6.14b) situations, and none of the values listed as the result of a wrong rule. EN 1993 has no equilibrium, seismic, frequent or quasi-permanent check.
+#[test]
+fn the_combination_rule_reproduces_the_en_1990_vectors() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../📇️registry/🧮️combination-vectors/🧫️fixtures/🔣️.json")).expect("combination vectors");
+    let factors = vector_factors(&vectors, 1.0);
+    let (mut compared, mut trapped) = (0, 0);
+    for case in vectors["cases"].as_array().expect("cases").iter().filter(|case| vector_actions(case).is_some()) {
+        for situation in case["situations"].as_array().expect("situations").iter().filter(|s| ["fundamental", "accidental", "characteristic"].iter().any(|known| s["situation"] == *known)) {
+            let ours = vector_extremes(case, situation, &factors);
+            for (key, value) in vector_expectations(situation) {
+                assert!(vector_near(ours[&key], value), "{} {} {key}: {} against {value}", case["id"], situation["situation"], ours[&key]);
+                compared += 1;
+            }
+            for trap in case["traps"].as_array().expect("traps").iter().filter(|t| t["situation"] == situation["situation"]) {
+                let key = format!("{}.{}", trap["target"].as_str().expect("target"), trap["side"].as_str().expect("side"));
+                assert!(!vector_near(ours[&key], trap["value"].as_f64().expect("trap value")), "{} {key} falls into {trap}", case["id"]);
+                trapped += 1;
+            }
+        }
+    }
+    assert_eq!((compared, trapped), (54, 14), "every vector EN 1993 can answer is compared");
+}
+
+/// ➗️ EN 1993 uses Eq. 6.10, which has to cover the pair 6.10a and 6.10b in every effect; with ξ·γ_G,sup as the superior factor the same rule gives the vectors of Eq. 6.10b exactly, ξ never touching a relieving permanent action.
+#[test]
+fn equation_6_10_covers_the_vectors_of_6_10a_and_6_10b() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../📇️registry/🧮️combination-vectors/🧫️fixtures/➗️reduced-permanent/🔣️.json")).expect("reduced permanent vectors");
+    let (full, reduced) = (vector_factors(&vectors, 1.0), vector_factors(&vectors, vectors["factors"]["xi"].as_f64().expect("xi")));
+    let (mut covered, mut exact) = (0, 0);
+    for case in vectors["cases"].as_array().expect("cases") {
+        for situation in case["situations"].as_array().expect("situations") {
+            let (single, pair) = (vector_extremes(case, situation, &full), vector_extremes(case, situation, &reduced));
+            for (key, value) in vector_expectations(situation) {
+                let covers = if key.ends_with(".min") { single[&key] <= value + 1e-9 } else { single[&key] >= value - 1e-9 };
+                assert!(covers, "{} {} {key}: {} does not cover {value}", case["id"], situation["situation"], single[&key]);
+                covered += 1;
+                if situation["situation"] == "fundamentalB" {
+                    assert!(vector_near(pair[&key], value), "{} {key}: {} against {value}", case["id"], pair[&key]);
+                    exact += 1;
+                }
+            }
+        }
+    }
+    assert_eq!((covered, exact), (24, 12), "every vector is compared");
+}
+
+fn worst_of(document: &En1993Snapshot, prefix: &str) -> semio_s_plugin_norm_compliance::CheckResult {
+    let report = check_full_steel_structure(document);
+    report.checks.into_iter().filter(|c| c.id.starts_with(prefix)).max_by(|a, b| a.utilization.total_cmp(&b.utilization)).unwrap_or_else(|| panic!("missing {prefix}"))
+}
+
+/// 🌬️ Wind suction against self weight and imposed load: 1.0·120 − 1.5·330 = −375 kNm with γ_G,inf and without the imposed load (with γ_G,sup·ξ and the imposed load it was −273.3 kNm and passed), 1.0·120 − 330 = −210 kNm characteristic; a cable that the suction empties fails.
+#[test]
+fn relieving_actions_do_not_reduce_the_wind_uplift() {
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/wind-uplift/🔣️.json")).expect("wind-uplift fixture");
+    let bending = worst_of(&document, "en1993.6.3.2.mb.");
+    assert_eq!((bending.computed.value.abs() / 1e3).round(), 375.0, "{}", bending.id);
+    assert_eq!((bending.status, bending.remedies.is_empty()), (CheckStatus::Fail, false));
+    assert!(bending.ndps().iter().any(|id| id == "ndp.en1990.gG_inf.str.A1") && !bending.ndps().iter().any(|id| id == "ndp.en1990.gG_sup.str.A1"), "{:?}", bending.ndps());
+    let slack = worst_of(&document, "en1993.1-11.tc.ten-slack");
+    assert_eq!((slack.status, slack.remedies.is_empty()), (CheckStatus::Fail, false));
+    let hanger = worst_of(&document, "en1993.1-8.3.6.tension.joint-hanger");
+    approx(hanger.computed.value, 1.5 * 400.0e3 - 120.0e3, 1e-9);
+}
+
+/// 🚗️ The accidental combination takes A_d once with 1.0, the leading storage load with ψ₁ = 0.9 and no γ: M = 520 + 0.2·20 = 524 kNm with leading wind; the characteristic deflection leaves the impact out.
+#[test]
+fn an_impact_is_combined_as_an_accidental_action() {
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/vehicle-impact/🔣️.json")).expect("vehicle-impact fixture");
+    let bending = worst_of(&document, "en1993.6.2.5.my.");
+    assert_eq!(bending.id, "en1993.6.2.5.my.uls-6.11-a-impact-w-wind");
+    approx(bending.computed.value, 524.0e3, 1e-9);
+    for id in ["ndp.en1990.gG_sup.str.A1", "ndp.en1990.gG_inf.str.A1", "ndp.en1990.gQ.str.A1", "ndp.en1990.kfi.1", "ndp.en1990.kfi.2", "ndp.en1990.kfi.3"] {
+        assert!(!bending.ndps().iter().any(|cited| cited == id), "{id}: {:?}", bending.ndps());
+    }
+    let deflection = worst_of(&document, "en1993.7.sls.");
+    assert!(deflection.utilization < 0.1, "{}", deflection.utilization);
 }
 
 #[test]
@@ -979,7 +1174,7 @@ fn welded_joint_tension_is_the_transverse_weld_force_in_both_weld_methods() {
     let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/families-fail/🔣️.json")).expect("families-fail fixture");
     let report = check_full_steel_structure(&document);
     let utilisation = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).utilization;
-    let (a, l, fu, beta_w, gamma_m2) = (0.005_f64, 0.2_f64, 510.0e6_f64, 0.9_f64, 1.25_f64);
+    let (a, l, fu, beta_w, gamma_m2) = (0.005_f64, 0.2_f64, 490.0e6_f64, 0.9_f64, 1.25_f64);
     let simplified_resistance = fu / (3.0_f64.sqrt() * beta_w * gamma_m2) * a * l;
     let throat = |along: f64, across: f64| {
         let (tau_par, sigma) = (along / (a * l), across / (2.0_f64.sqrt() * a * l));
@@ -990,4 +1185,124 @@ fn welded_joint_tension_is_the_transverse_weld_force_in_both_weld_methods() {
     approx(utilisation("en1993.1-8.4.5.directional.joint-w3"), throat(0.0, 315.0e3), 1e-9);
     approx(utilisation("en1993.1-8.4.5.simplified.joint-w4"), 126.0e3_f64.hypot(315.0e3) / simplified_resistance, 1e-9);
     approx(utilisation("en1993.1-8.4.5.directional.joint-w4"), throat(126.0e3, 315.0e3), 1e-9);
+}
+
+/// 🧾️ EN 1990 6.4.3.2: every ultimate check of a member rests on γ_G, γ_Q, ξ and K_FI, whichever check of the row is built first; the characteristic deflection of one variable action rests on none of them.
+#[test]
+fn every_ultimate_member_check_cites_the_action_factors_of_its_combination() {
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/class1-beam-column/🔣️.json")).expect("class1-beam-column fixture");
+    let report = check_full_steel_structure(&document);
+    let row = |prefix: &str| {
+        let rows: Vec<_> = report.checks.iter().filter(|c| c.id.starts_with(prefix)).collect();
+        assert!(!rows.is_empty(), "missing {prefix}");
+        rows
+    };
+    for prefix in ["en1993.6.2.4.n.", "en1993.6.2.5.my.", "en1993.6.2.6.vz.", "en1993.6.2.9.mn.", "en1993.6.3.1.nb.", "en1993.6.3.2.mb.", "en1993.6.3.3.intb."] {
+        for check in row(prefix) {
+            for id in ["ndp.en1990.gG_sup.str.A1", "ndp.en1990.gQ.str.A1", "ndp.en1990.kfi.2"] {
+                assert!(check.ndps().iter().any(|cited| cited == id), "{} does not cite {id}", check.id);
+            }
+            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{}", check.id);
+        }
+    }
+    for check in row("en1993.7.sls.") {
+        assert_eq!(*check.ndps(), Vec::<String>::new(), "{}", check.id);
+    }
+}
+
+/// 🧱️ A class 4 member whose estimated resistance is exceeded fails with its remedies; only a satisfied row becomes an unverified basis.
+#[test]
+fn an_overloaded_class_4_member_fails_instead_of_hiding_behind_the_unverified_section() {
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam-fail/🔣️.json")).expect("class4-beam-fail fixture");
+    let report = check_full_steel_structure(&document);
+    let bending = report.checks.iter().filter(|c| c.id.starts_with("en1993.6.2.5.my.")).max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("bending row");
+    assert!(bending.utilization > 1.0 && bending.status == CheckStatus::Fail && !bending.remedies.is_empty(), "{bending:?}");
+    assert!(bending.ndps().iter().any(|id| id == "ndp.en1993.1-1.class4-effective-section") && bending.explanation.en.contains("not fully established") && bending.explanation.de.contains("nicht vollständig bestimmt"), "{bending:?}");
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/class4-beam/🔣️.json")).expect("class4-beam fixture");
+    let report = check_full_steel_structure(&document);
+    assert!(report.checks.iter().filter(|c| c.id.starts_with("en1993.6.2.5.my.")).all(|c| c.status == CheckStatus::UnverifiedBasis));
+}
+
+/// ✍️ A design effect entered in the document cites no action factor when it governs: the frame under its design node loads, and a weld whose entered forces exceed the combined joint actions; smaller entered forces never replace the combination.
+#[test]
+fn entered_design_effects_cite_no_action_factors() {
+    let mut document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📄️oracle-documents/frame-second-order/🔣️.json")).expect("frame-second-order fixture");
+    assert!(document.frame_actions.is_empty());
+    let cites_factors = |document: &En1993Snapshot, prefix: &str| {
+        let report = check_full_steel_structure(document);
+        let rows: Vec<bool> = report.checks.iter().filter(|c| c.id.starts_with(prefix)).map(|c| c.ndps().iter().any(|id| id.starts_with("ndp.en1990."))).collect();
+        assert!(!rows.is_empty(), "missing {prefix}");
+        rows
+    };
+    for prefix in ["en1993.1-1.5.2.frame.", "en1993.1-1.5.2.second-order.", "en1993.1-1.5.2.member."] {
+        assert!(cites_factors(&document, prefix).iter().all(|cited| !cited), "{prefix}");
+    }
+    let weld = "en1993.1-8.4.5.simplified.joint-w1";
+    assert!(cites_factors(&document, weld).iter().all(|cited| *cited));
+    let joint = document.joints.iter_mut().find(|j| j.id == "joint-w1").expect("welded joint");
+    (joint.weld_force_longitudinal, joint.weld_force_transverse) = (20_000.0, 5_000.0);
+    assert!(cites_factors(&document, weld).iter().all(|cited| *cited));
+    let joint = document.joints.iter_mut().find(|j| j.id == "joint-w1").expect("welded joint");
+    (joint.weld_force_longitudinal, joint.weld_force_transverse) = (200_000.0, 50_000.0);
+    assert!(cites_factors(&document, weld).iter().all(|cited| !cited));
+}
+
+/// 🫥️ An entered value never hides a failure: the preload counts at most 0.7 f_ub A_s, small entered weld forces leave the combined utilisation, the larger damage of stress spectrum and stress history governs, and the toughness check takes the stress of the member actions when it exceeds the entered level.
+#[test]
+fn an_entered_value_never_hides_the_computed_one() {
+    let full = 0.7 * 800.0e6 * 245.0e-6;
+    assert_eq!([0.0, 0.5 * full, 10.0 * full].map(|declared| part_1_8::preload_force_n(245.0e-6, 800.0e6, declared)), [full, 0.5 * full, full]);
+    let document: En1993Snapshot = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/🎪️showcase/🔣️.json")).expect("showcase");
+    let utilisation = |document: &En1993Snapshot, id: &str| check_full_steel_structure(document).checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).utilization;
+    let mut entered = document.clone();
+    let joint = entered.joints.iter_mut().find(|j| j.id == "joint-w1").expect("welded joint");
+    (joint.weld_force_longitudinal, joint.weld_force_transverse) = (1.0, 1.0);
+    let detail = entered.fatigue_details.iter_mut().find(|d| d.id == "fat-1").expect("detail with a spectrum");
+    detail.stress_history = "0 1 0".into();
+    let member = entered.members.iter_mut().find(|m| m.id == "member-b1").expect("member");
+    member.toughness_stress_ratio = 0.0;
+    for id in ["en1993.1-8.4.5.simplified.joint-w1", "en1993.1-8.4.5.directional.joint-w1", "en1993.1-9.fat.fat-1"] {
+        assert_eq!(utilisation(&entered, id), utilisation(&document, id), "{id}");
+    }
+    entered.fatigue_details.iter_mut().find(|d| d.id == "fat-1").expect("detail").stress_history = "0 900 ".repeat(4000);
+    assert!(utilisation(&entered, "en1993.1-9.fat.fat-1") > utilisation(&document, "en1993.1-9.fat.fat-1"));
+    let toughness = "en1993.1-10.t.member-b1";
+    let level = |document: &En1993Snapshot| {
+        let member = document.members.iter().find(|m| m.id == "member-b1").expect("member");
+        let section = document.sections.iter().find(|s| s.id == member.section_id).expect("section");
+        let material = document.materials.iter().find(|m| m.id == member.material_id).expect("material");
+        crate::toughness_stress_ratio(document, member, section, material)
+    };
+    let (ratio, reads) = level(&entered);
+    approx(ratio, ((40_000.0 + 0.5 * 17_333.0) / 0.000938 - (100_000.0 + 0.5 * 43_333.0) / 0.0106) / 355.0e6, 1e-12);
+    assert!(!reads.is_empty());
+    assert_eq!(level(&document), (0.75, Vec::new()));
+    let reason = |document: &En1993Snapshot| check_full_steel_structure(document).checks.into_iter().find(|c| c.id == toughness).expect("toughness row").explanation.en;
+    assert!(reason(&entered).contains("from the member actions") && !reason(&document).contains("from the member actions"));
+}
+
+/// 🏷️ A document keeps the promise of its name: one that ends in `-pass` or `-compliant` has no failed check, one that ends in `-fail` has at least one.
+#[test]
+fn every_document_keeps_the_promise_of_its_name() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|p| p.ends_with("✳️any")).expect("the subset folder");
+    let folders = [("🧪️tests/🧫️fixtures/📄️oracle-documents", "🔣️.json"), ("🖼️assets", "snapshot.json")];
+    let (mut kept, mut broken) = ([0, 0], Vec::new());
+    for (folder, file) in folders {
+        for entry in std::fs::read_dir(root.join(folder)).expect("the document folder is readable") {
+            let path = entry.expect("directory entry").path();
+            let name = path.file_name().expect("name").to_string_lossy().into_owned();
+            let fails = name.ends_with("-fail") || name.contains("-fail-");
+            if !(fails || name.ends_with("-pass") || name.ends_with("-compliant")) {
+                continue;
+            }
+            let document: En1993Snapshot = serde_json::from_str(&std::fs::read_to_string(path.join(file)).expect("document")).unwrap_or_else(|e| panic!("{name}: {e}"));
+            let failed: Vec<String> = check_full_steel_structure(&document).checks.into_iter().filter(|c| c.status == CheckStatus::Fail).map(|c| c.id).collect();
+            kept[usize::from(fails)] += 1;
+            if failed.is_empty() == fails {
+                broken.push((name, failed));
+            }
+        }
+    }
+    assert_eq!(broken, Vec::new());
+    assert_eq!(kept, [3, 18]);
 }

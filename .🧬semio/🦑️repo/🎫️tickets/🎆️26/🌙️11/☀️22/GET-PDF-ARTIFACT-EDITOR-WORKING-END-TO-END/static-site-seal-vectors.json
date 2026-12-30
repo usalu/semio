@@ -1,0 +1,35 @@
+{
+  "entries": [
+    [
+      "z.txt",
+      "three"
+    ],
+    [
+      "nested/café.html",
+      "two\n"
+    ],
+    [
+      "index.html",
+      "one"
+    ]
+  ],
+  "expected": "4f3a3a34e5c2c1ce1c4a563d1518e8adcc66d46f2eca8cebafcf36c7e0de6915",
+  "custody": [
+    [
+      "unchanged",
+      true
+    ],
+    [
+      "restored-content",
+      false
+    ],
+    [
+      "identical-replacement",
+      false
+    ],
+    [
+      "transient-extra",
+      false
+    ]
+  ]
+}

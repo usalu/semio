@@ -1,0 +1,153 @@
+{
+ "edits": [
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "        Err(error) => { eprintln!(\"{error}\"); return Some(2); }",
+   "new": "        Err(error) => { eprintln!(\"{error}\"); return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 3
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return Some(130),",
+   "new": "                Err(error) if error.kind() == std::io::ErrorKind::Interrupted => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs",
+   "whole": true,
+   "old": "    if let Some(record) = record { record.finish(2); }",
+   "new": "    if let Some(record) = record { record.finish(semio_framework_repo_outcome::Outcome::Failed.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "⌨️cli/🧭️repo-cli/🧰️tools/🚀️exec/🦀️.rs",
+   "whole": true,
+   "old": "                        record.finish(1);",
+   "new": "                        record.finish(semio_framework_repo_outcome::Outcome::Failed.exit());",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs",
+   "whole": true,
+   "old": "const SIGKILL_EXIT: i32 = 137;",
+   "new": "const SIGKILL_EXIT: i32 = semio_framework_repo_outcome::SIGNAL_EXIT_BASE + 9;",
+   "count": 1
+  },
+  {
+   "file": "🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs",
+   "whole": true,
+   "old": "const TIME_LIMIT_EXIT: i32 = 124;",
+   "new": "const TIME_LIMIT_EXIT: i32 = semio_framework_repo_outcome::Outcome::TimedOut.exit();",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/🏃️worker/🦀️.rs",
+   "whole": true,
+   "old": "    if args.len() != 1 { return Some(2); }",
+   "new": "    if args.len() != 1 { return Some(semio_framework_repo_outcome::Outcome::Usage.exit()); }",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/🏃️worker/🦀️.rs",
+   "whole": true,
+   "old": "        Ok(()) => Some(0),",
+   "new": "        Ok(()) => Some(semio_framework_repo_outcome::Outcome::Done.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/🏃️worker/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) if stop() => Some(130),",
+   "new": "        Err(_) if stop() => Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(2);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Usage.exit());",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) if cancelled() => return Some(130),",
+   "new": "        Err(_) if cancelled() => return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        Err(_) => return Some(2),",
+   "new": "        Err(_) => return Some(semio_framework_repo_outcome::Outcome::Failed.exit()),",
+   "count": 1
+  },
+  {
+   "file": "📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/🦀️.rs",
+   "whole": true,
+   "old": "        return Some(130);",
+   "new": "        return Some(semio_framework_repo_outcome::Outcome::Cancelled.exit());",
+   "count": 1
+  },
+  {
+   "file": "🖥️server/🎛️coordinator/🚪️entrypoint/🦀️.rs",
+   "whole": true,
+   "old": "        std::process::exit(1);",
+   "new": "        std::process::exit(semio_framework_repo_outcome::Outcome::Failed.exit());",
+   "count": 1
+  },
+  {
+   "file": "🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs",
+   "whole": true,
+   "old": "        std::process::exit(75);",
+   "new": "        std::process::exit(semio_framework_repo_outcome::Outcome::Deferred.exit());",
+   "count": 1
+  },
+  {
+   "file": "🧪️test/🏃️runner/🦀️.rs",
+   "whole": true,
+   "old": "            return std::process::ExitCode::from(2);",
+   "new": "            return std::process::ExitCode::from(semio_framework_repo_outcome::Outcome::Usage.exit() as u8);",
+   "count": 4
+  },
+  {
+   "file": "🧪️test/🏃️runner/🦀️.rs",
+   "whole": true,
+   "old": "        Err(error) => { eprintln!(\"{error}\"); return std::process::ExitCode::from(2); }",
+   "new": "        Err(error) => { eprintln!(\"{error}\"); return std::process::ExitCode::from(semio_framework_repo_outcome::Outcome::Usage.exit() as u8); }",
+   "count": 1
+  },
+  {
+   "file": "🧪️test/🏃️runner/🦀️.rs",
+   "whole": true,
+   "old": "        return std::process::ExitCode::from(2);",
+   "new": "        return std::process::ExitCode::from(semio_framework_repo_outcome::Outcome::Usage.exit() as u8);",
+   "count": 1
+  },
+  {
+   "file": "🧪️test/🏃️runner/🦀️.rs",
+   "whole": true,
+   "old": "        std::process::ExitCode::from(1)",
+   "new": "        std::process::ExitCode::from(semio_framework_repo_outcome::Outcome::Failed.exit() as u8)",
+   "count": 1
+  }
+ ],
+ "crates": [
+  "⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "🎛️dashboard/🌀️daemon/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🧭️ownership/📦️packages/🦀️rust/Cargo.toml",
+  "📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🟢️green-generation/📜️contracts/🔬️observation/📦️packages/🦀️rust/Cargo.toml",
+  "🖥️server/🎛️coordinator/📦️packages/🦀️rust/Cargo.toml",
+  "🤝️shared-worktree/🔁️replica/🏃️daemon/📦️packages/🦀️rust/Cargo.toml",
+  "🧪️test/📦️packages/🦀️rust/Cargo.toml"
+ ]
+}

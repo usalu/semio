@@ -1,0 +1,5 @@
+# Ink held viewport owner
+
+Renderer effect receipt 20261228T083612926Z-59453-xrxl8c reports a missing explicit import. InkCanvasHost/🧰️ink-session-state/🟦️.ts:7,41 imports and calls `useHeldViewportInputV1` from elements/🚦️input-order/🖱️viewport/🟦️.ts. The live path is absent, as is that exact path in each of five retained /Users/ueli/.l/3f08/c source cuts. A bounded non-generated framework TypeScript scan found no surviving same-name definition; the production caller is InkCanvasHost session state mounted by InkCanvasHost/🟦️.tsx. This does not establish a safe renamed replacement.
+
+The current input-order owner supplies barrier and held queue primitives in 🚦️input-order/🟦️.ts and the React queue flush hook in 🚦️input-order/⚛️use/🟦️.ts. ShellHost/🚦️held-controls/🟦️.ts uses the flush, while Interpreter/🧱️node-tree/🟦️.tsx:863–875 offers held drag events. These are lower-level primitives, not the missing viewport hook. Handover owns recovery. Related renderer tests include 🧪️tests/🖊️ink-and-marquee-hosts and the ink-canvas-editing, ink-canvas-domain-interaction, and ink-canvas-clipboard suites. No implementation, substitution or heavy test was attempted.

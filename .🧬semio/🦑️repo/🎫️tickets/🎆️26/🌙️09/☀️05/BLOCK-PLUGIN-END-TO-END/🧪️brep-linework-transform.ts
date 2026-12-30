@@ -1,0 +1,12 @@
+import { readFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+import { Matrix3, Matrix4, Vector3 } from "three";
+const row = JSON.parse(readFileSync(new URL("./🧫️brep-linework-transform.json", import.meta.url), "utf8"));
+const transform = new Matrix4().set(.001,0,0,0, 0,0,.001,0, 0,-.001,0,0, 0,0,0,1);
+const origin = new Vector3(...row.source.origin).applyMatrix4(transform);
+const direction = new Vector3(...row.source.direction).applyMatrix3(new Matrix3().setFromMatrix4(transform));
+const close = (actual: Vector3, expected: number[]) => assert.ok(actual.distanceTo(new Vector3(...expected as [number,number,number])) < 1e-14);
+close(origin,row.expected.origin); close(direction,row.expected.direction);
+close(origin.clone().addScaledVector(direction,row.source.range[1]),row.expected.end);
+assert.deepEqual(row.source.range,row.expected.range);
+console.log("PASS transformed source line and endpoint, independent Three.js oracle");

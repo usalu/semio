@@ -1,0 +1,42 @@
+ScheduleTypeLimits,Central Any Number;
+Schedule:Constant,Central Always On,Central Any Number,1;
+Schedule:Constant,Central Run Switch,Central Any Number,@RUN@;
+Schedule:Constant,Central Supply Temperature,Central Any Number,32;
+
+AvailabilityManager:Scheduled,Central Availability,Central Run Switch;
+AvailabilityManagerAssignmentList,Central Availability List,AvailabilityManager:Scheduled,Central Availability;
+SetpointManager:Scheduled,Central Supply Setpoint,Temperature,Central Supply Temperature,Central Coil Outlet;
+
+AirLoopHVAC,Central Loop,,Central Availability List,0.5,Central Branches,,Central Supply Inlet,Central Demand Outlet,Central Demand Inlet,Central Coil Outlet,1.0;
+BranchList,Central Branches,Central Main Branch;
+Branch,Central Main Branch,,Fan:ConstantVolume,Central Fan,Central Supply Inlet,Central Fan Outlet,Coil:Heating:Electric,Central Heater,Central Fan Outlet,Central Coil Outlet;
+Fan:ConstantVolume,Central Fan,Central Run Switch,0.6,300,0.5,0.9,1.0,Central Supply Inlet,Central Fan Outlet;
+Coil:Heating:Electric,Central Heater,Central Always On,1.0,100000,Central Fan Outlet,Central Coil Outlet,Central Coil Outlet;
+
+AirLoopHVAC:SupplyPath,Central Supply Path,Central Demand Inlet,AirLoopHVAC:ZoneSplitter,Central Splitter;
+AirLoopHVAC:ZoneSplitter,Central Splitter,Central Demand Inlet,Central Terminal Inlet;
+AirTerminal:SingleDuct:ConstantVolume:NoReheat,Central Terminal,Central Always On,Central Terminal Inlet,Central Zone Inlet,0.5;
+ZoneHVAC:AirDistributionUnit,Central ADU,Central Zone Inlet,AirTerminal:SingleDuct:ConstantVolume:NoReheat,Central Terminal;
+ZoneHVAC:EquipmentConnections,ZONE ONE,Central Zone Equipment,Central Zone Inlet,,Central Zone Air,Central Zone Return;
+ZoneHVAC:EquipmentList,Central Zone Equipment,SequentialLoad,ZoneHVAC:AirDistributionUnit,Central ADU,1,1;
+AirLoopHVAC:ReturnPath,Central Return Path,Central Demand Outlet,AirLoopHVAC:ZoneMixer,Central Mixer;
+AirLoopHVAC:ZoneMixer,Central Mixer,Central Demand Outlet,Central Zone Return;
+
+Output:SQLite,Simple;
+Output:Variable,Central Fan,Fan Electricity Rate,Detailed;
+Output:Variable,Central Heater,Heating Coil Heating Rate,Detailed;
+Output:Variable,Central Heater,Heating Coil Electricity Rate,Detailed;
+Output:Variable,Central Supply Inlet,System Node Mass Flow Rate,Detailed;
+Output:Variable,Central Fan Outlet,System Node Mass Flow Rate,Detailed;
+Output:Variable,Central Coil Outlet,System Node Mass Flow Rate,Detailed;
+Output:Variable,Central Zone Inlet,System Node Mass Flow Rate,Detailed;
+Output:Variable,Central Supply Inlet,System Node Enthalpy,Detailed;
+Output:Variable,Central Supply Inlet,System Node Temperature,Detailed;
+Output:Variable,Central Supply Inlet,System Node Humidity Ratio,Detailed;
+Output:Variable,Central Supply Inlet,System Node Pressure,Detailed;
+Output:Variable,Central Fan Outlet,System Node Enthalpy,Detailed;
+Output:Variable,Central Coil Outlet,System Node Enthalpy,Detailed;
+Output:Variable,Central Fan Outlet,System Node Temperature,Detailed;
+Output:Variable,Central Coil Outlet,System Node Temperature,Detailed;
+Output:Variable,Central Coil Outlet,System Node Setpoint Temperature,Detailed;
+Output:Variable,Central Supply Inlet,System Node Standard Density Volume Flow Rate,Detailed;

@@ -1,0 +1,76 @@
+[
+  {
+    "id": "supported-env",
+    "enabled": true,
+    "reads": [
+      {
+        "path": "lib.rs",
+        "kind": "source",
+        "bytes": 15
+      },
+      {
+        "path": "data",
+        "kind": "embedded",
+        "bytes": 4096
+      }
+    ],
+    "expected": [
+      "lib.rs"
+    ]
+  },
+  {
+    "id": "no-env",
+    "enabled": false,
+    "reads": [
+      {
+        "path": "lib.rs",
+        "kind": "source",
+        "bytes": 15
+      },
+      {
+        "path": "data",
+        "kind": "embedded",
+        "bytes": 4096
+      }
+    ],
+    "expected": []
+  },
+  {
+    "id": "same-path-embedded-then-source",
+    "enabled": true,
+    "reads": [
+      {
+        "path": "same",
+        "kind": "embedded",
+        "bytes": 15
+      },
+      {
+        "path": "same",
+        "kind": "source",
+        "bytes": 15
+      }
+    ],
+    "expected": [
+      "same"
+    ]
+  },
+  {
+    "id": "same-path-source-then-embedded",
+    "enabled": true,
+    "reads": [
+      {
+        "path": "same",
+        "kind": "source",
+        "bytes": 15
+      },
+      {
+        "path": "same",
+        "kind": "embedded",
+        "bytes": 15
+      }
+    ],
+    "expected": [
+      "same"
+    ]
+  }
+]

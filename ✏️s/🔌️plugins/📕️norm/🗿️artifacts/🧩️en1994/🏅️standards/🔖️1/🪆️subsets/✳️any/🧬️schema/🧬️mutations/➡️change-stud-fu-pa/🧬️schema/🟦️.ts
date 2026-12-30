@@ -8,4 +8,4 @@ export interface ChangeStudFUPa {
   newFUPa: number;
 }
 
-export const parseChangeStudFUPa: NormWireReader<ChangeStudFUPa> = normWireObject<ChangeStudFUPa>({ id: normWireRequired(normWireString), newFUPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeStudFUPa: NormWireReader<ChangeStudFUPa> = normWireObject<ChangeStudFUPa>({ id: normWireRequired(normWireString), newFUPa: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

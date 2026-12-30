@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "port": "stock.import",
+      "opt": [
+        "stock.import"
+      ],
+      "decl": [
+        "stock.import"
+      ],
+      "args": true,
+      "expected": "owned"
+    },
+    {
+      "port": "stock.import.extra",
+      "opt": [
+        "stock.import"
+      ],
+      "decl": [
+        "stock.import"
+      ],
+      "args": true,
+      "expected": "default"
+    },
+    {
+      "port": "stock.import",
+      "opt": [],
+      "decl": [
+        "stock.import"
+      ],
+      "args": true,
+      "expected": "default"
+    },
+    {
+      "port": "stock.import",
+      "opt": [
+        "stock.import"
+      ],
+      "decl": [],
+      "args": true,
+      "expected": "refuse"
+    },
+    {
+      "port": "stock.import",
+      "opt": [
+        "stock.import"
+      ],
+      "decl": [
+        "stock.import",
+        "stock.import"
+      ],
+      "args": true,
+      "expected": "refuse"
+    },
+    {
+      "port": "stock.import",
+      "opt": [
+        "stock.import"
+      ],
+      "decl": [
+        "stock.import"
+      ],
+      "args": false,
+      "expected": "refuse"
+    }
+  ]
+}

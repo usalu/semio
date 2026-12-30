@@ -1,0 +1,26 @@
+[
+  {
+    "name": "cancel before late format refusal",
+    "stage": "route",
+    "cancel": true,
+    "expected": "cancelled"
+  },
+  {
+    "name": "cancel before late unavailable owner",
+    "stage": "owner",
+    "cancel": true,
+    "expected": "cancelled"
+  },
+  {
+    "name": "uncancelled format refusal",
+    "stage": "route",
+    "cancel": false,
+    "expected": "refused"
+  },
+  {
+    "name": "uncancelled unavailable owner",
+    "stage": "owner",
+    "cancel": false,
+    "expected": "refused"
+  }
+]

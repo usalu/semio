@@ -1,0 +1,12 @@
+{
+  "description": "Command host ingress is admitted only by the current signed owner; an absent requirement preserves ordinary availability.",
+  "cases": [
+    { "name": "unrestricted without owner", "command": {}, "owner": null, "valid": true, "available": true },
+    { "name": "current signed supported", "command": { "requiredHostIngress": "original-media" }, "owner": { "signed": true, "current": true, "ingresses": ["original-media"] }, "valid": true, "available": true },
+    { "name": "current signed missing ingress", "command": { "requiredHostIngress": "original-media" }, "owner": { "signed": true, "current": true, "ingresses": [] }, "valid": true, "available": false },
+    { "name": "retired signed owner", "command": { "requiredHostIngress": "original-media" }, "owner": { "signed": true, "current": false, "ingresses": ["original-media"] }, "valid": true, "available": false },
+    { "name": "unsigned owner", "command": { "requiredHostIngress": "original-media" }, "owner": { "signed": false, "current": true, "ingresses": ["original-media"] }, "valid": true, "available": false },
+    { "name": "missing owner", "command": { "requiredHostIngress": "original-media" }, "owner": null, "valid": true, "available": false },
+    { "name": "unknown requirement", "command": { "requiredHostIngress": "unknown" }, "owner": { "signed": true, "current": true, "ingresses": ["unknown"] }, "valid": false, "available": false }
+  ]
+}

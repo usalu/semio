@@ -1,0 +1,7 @@
+# Modal file-drop gate
+
+Candidate: ifc-drop-gate-overlay.ts, export dropGateSource. Pinned app SHA-256: 955bd39e238200b8676519505efbef65ca46b70a91617e55349fac24c10a43e7; transformed SHA-256: fe108e794ddd45be15069ad19a1cb5032cb5b7f31cabf0bce0fb796b08796c4c. The shared replacementAvailable predicate preserves the existing replacement guard, permits superseding an opening operation, and feeds the drop indicator and drop action. Blocked file drops still call preventDefault.
+
+Neutral cases are validated by Ajv and exercise the real transformed request and window drag handlers through a small DOM-event harness. Baseline receipt 20261229T135532058Z-9883-djsjt3: 8 pass, 3 fail, for draft chooser, recovery panel, and replacement confirmation showing copy. Overlay receipt 20261229T135605506Z-10702-wopcla: 11 pass, including operation supersession, cancellation, chooser closure, multiple files, and prevented blocked drops. This is not a browser integration test.
+
+Browser route: open the local draft chooser and wait for its list to settle. Drag a single local IFC file over the app while the chooser remains open. The copy cursor and drop overlay must stay disabled; dropping must not navigate. Close the chooser and repeat: the overlay advertises copy and the file opens or requests confirmation if the current model has unsaved edits. Repeat with the replacement confirmation and recovery panel when available. Native drag delivery through modal windows remains to be verified.

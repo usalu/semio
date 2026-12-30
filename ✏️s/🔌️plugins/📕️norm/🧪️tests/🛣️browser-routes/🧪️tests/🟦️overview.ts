@@ -10,12 +10,13 @@ import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
 
 type Locale = "en" | "de";
 type Page = import("playwright").Page;
-type Realisation = "check" | "data" | "design-case" | "not-modelled";
+type Realisation = "check" | "data" | "design-case" | "not-modelled" | "out-of-scope";
 const realisationLabels: Record<Realisation, Record<Locale, string>> = {
   check: { en: "Check", de: "Prüfung" },
   data: { en: "Data", de: "Daten" },
   "design-case": { en: "Design case", de: "Bemessungsfall" },
   "not-modelled": { en: "Not modelled", de: "Nicht modelliert" },
+  "out-of-scope": { en: "Out of scope", de: "Außerhalb des Anwendungsbereichs" },
 };
 type TraceItem = Readonly<{
   id: string;
@@ -30,6 +31,8 @@ type Trace = Readonly<{
   items: readonly TraceItem[];
   sections: readonly Readonly<{ id: string; part?: string; title: Readonly<Record<Locale, string>>; specIds: readonly string[] }>[];
 }>;
+
+const designation = (trace: Trace, section: Trace["sections"][number]): string => section.part ? `${trace.standard}-${section.part}` : trace.standard;
 
 const publishedVdiRows = {
   "building-services": {
@@ -132,7 +135,7 @@ const dinEvaluation = origin && selectedRoutes.some(({ id }) => id === "din4108"
 
 dinEvaluation("DIN 4108 publishes the selected check from its hosted command form", async () => {
   const id = "din4108";
-  const address = "app.norm.s.norm.din4108@1/*#editor.evaluateUnits";
+  const address = "app.norm-energy.s.norm-energy.din4108@1/*#editor.evaluateUnits";
   const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
   try {
     for (const [locale, label, checks, completion] of [
@@ -170,7 +173,7 @@ dinEvaluation("DIN 4108 publishes the selected check from its hosted command for
           const value = document.querySelector('[data-shell-id="din4108"]')?.getAttribute("data-semio-command-receipt");
           if (!value) return false;
           const receipt = JSON.parse(value);
-          return receipt.sequence > sequence && receipt.address === "app:norm:s.norm.din4108@1/*#editor:evaluateUnits" && receipt.state !== "pending" ? receipt : false;
+          return receipt.sequence > sequence && receipt.address === "app:norm-energy:s.norm-energy.din4108@1/*#editor:evaluateUnits" && receipt.state !== "pending" ? receipt : false;
         }, { sequence }, { timeout: policy.actionWaitMs }));
         const settled = await terminal.jsonValue() as { state: string; commit?: { operation: string; revision: string } };
         expect(settled.state, locale).toBe("guest-applied");
@@ -200,8 +203,7 @@ for (const { id } of selectedRoutes) {
           const skip = shell.locator('[id="ui.introduction.skip"]');
           if (await skip.isVisible()) await skip.click({ timeout: policy.actionWaitMs });
           const expected = trace.sections.map(section => {
-            const designation = section.part ? `${trace.standard}-${section.part}` : trace.standard;
-            return `${section.title[locale]} · ${designation} · (${section.specIds.length})`;
+            return `${section.title[locale]} · ${designation(trace, section)} · (${section.specIds.length})`;
           });
           const headings = shell.locator('[data-slot="tree-section-row"]');
           const first = headings.getByText(expected[0]!, { exact: true });
@@ -302,7 +304,7 @@ if (selectedRoutes.some(route => route.id === "din4108")) {
           await waitForExampleCommit(page, pickerSelector, example, previous);
 
           const heading = shell.locator('[data-slot="tree-section-row"]').getByText(
-            `${section.title[locale]} · ${trace.standard}-${section.part} · (${section.specIds.length})`, { exact: true },
+            `${section.title[locale]} · ${designation(trace, section)} · (${section.specIds.length})`, { exact: true },
           );
           if (!await heading.isVisible()) await shell.getByText(catalogue, { exact: true }).filter({ visible: true }).click({ timeout: policy.actionWaitMs });
           const clauseRow = shell.locator(rowSelector(clause));

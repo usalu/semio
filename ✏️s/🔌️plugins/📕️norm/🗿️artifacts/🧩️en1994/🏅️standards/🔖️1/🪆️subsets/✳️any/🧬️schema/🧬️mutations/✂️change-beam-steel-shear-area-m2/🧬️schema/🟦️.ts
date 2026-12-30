@@ -8,4 +8,4 @@ export interface ChangeBeamSteelShearAreaM2 {
   newAVM2: number;
 }
 
-export const parseChangeBeamSteelShearAreaM2: NormWireReader<ChangeBeamSteelShearAreaM2> = normWireObject<ChangeBeamSteelShearAreaM2>({ id: normWireRequired(normWireString), newAVM2: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamSteelShearAreaM2: NormWireReader<ChangeBeamSteelShearAreaM2> = normWireObject<ChangeBeamSteelShearAreaM2>({ id: normWireRequired(normWireString), newAVM2: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

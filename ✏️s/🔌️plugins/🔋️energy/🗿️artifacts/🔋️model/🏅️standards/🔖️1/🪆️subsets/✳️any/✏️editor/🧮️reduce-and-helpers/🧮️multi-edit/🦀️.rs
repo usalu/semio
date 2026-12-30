@@ -13,7 +13,7 @@ fn primary_only(command: &EnergyModelEditorCommand) -> bool {
     match command {
         EnergyModelEditorCommand::SetSurfaceProperty { property, value, partner_surface, .. } => own_property(property) || property == "interzonePartner" || (property == "boundary" && (value.trim() == "interzone" || *partner_surface != 0)),
         EnergyModelEditorCommand::SetConstructionProperty { property, .. } => own_property(property) || (property.contains("Layer") && property != "addLayer"),
-        EnergyModelEditorCommand::SetEntityField { field, .. } => own_property(field) || field.starts_with("add:") || field.starts_with("remove:"),
+        EnergyModelEditorCommand::SetEntityField { field, .. } => own_property(field) || field.starts_with("add:") || field.starts_with("remove:") || field.starts_with("air-design:"),
         EnergyModelEditorCommand::SetFenestrationProperty { property, .. }
         | EnergyModelEditorCommand::SetZoneProperty { property, .. }
         | EnergyModelEditorCommand::SetGlazingMaterialProperty { property, .. }

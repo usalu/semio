@@ -1,0 +1,10 @@
+# One writer per staged Draw candidate
+
+Two release packers could both observe an empty directory and write different distributions into it. In the regression, both returned prepared candidates for the same destination. Staging now reuses the site's canonical physical publication lock and checks whether the directory is empty while holding that lock. Concurrent staging refuses the second writer. The lock is outside the candidate's file tree and is released on exit. An occupied candidate is preserved, and an early failed staging attempt releases the lock for a later retry.
+
+- The concurrency regression failed with two writers in `20261230T035237549Z-1608-exbk9g`. The current release suite passed 15/15 in `20261230T035513421Z-76563-6g73u1`, including exact winning entry bytes, occupied-directory preservation, and an early failure retried against the same directory.
+- The Vite-backed controlled fixture passed source and startup checks, digest-pinned promotion, installed-byte verification and the packaged worker probe in `20261230T035513412Z-76564-yxverb`. The ownership verifier separately passed the existing tree and SQLite custody fixtures after tightening strict receipt coverage. [Pages ownership verification](draw-promotion-receipt-custody-audit-dec30.md)
+- Undo, Restore, Delete forever and its confirmation now expose disabled controls while a library operation blocks those actions. The controls re-enable when the operation settles. The mounted library and adjacent suites passed 100/100. [Library busy-state verification](draw-library-busy-trash-dec30.md)
+- Shared PNG and JPEG stand-in previews now decode files with blank or generic MIME types using the detected header. The focused image and mounted slot tests passed 8/8. The verified bitmap consumer is Paint2dHost; this does not establish a rendered pending bitmap in Draw Canvas2d. [Preview verification](pending-neutral-mime-preview-dec30.md)
+
+The production producers and Chromium still require host admission. None of these fixtures replaced the installed Draw preview.

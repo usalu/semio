@@ -5,6 +5,8 @@
  "specIds": [
   "G-01",
   "G-02",
+  "G-03",
+  "PF-01",
   "GEO-F01",
   "GEO-F02",
   "GEO-F03",
@@ -18,6 +20,8 @@
   "SLS-02",
   "SLS-03",
   "SLS-04",
+  "SLS-05",
+  "EMB-01",
   "PILE-01",
   "PILE-09",
   "PILE-02",
@@ -27,6 +31,9 @@
   "PILE-06",
   "PILE-07",
   "PILE-08",
+  "PILE-10",
+  "PILE-11",
+  "PILE-12",
   "RW-01",
   "RW-10",
   "RW-02",
@@ -37,10 +44,14 @@
   "RW-07",
   "RW-08",
   "RW-09",
+  "RW-11",
+  "RW-12",
   "SLOPE-01",
   "SLOPE-02",
   "SLOPE-03",
   "SLOPE-04",
+  "SLOPE-05",
+  "SLOPE-06",
   "ANC-01",
   "ANC-04",
   "ANC-02",
@@ -63,7 +74,9 @@
   "GI-13",
   "GI-14",
   "GI-15",
-  "GI-16"
+  "GI-16",
+  "GI-17",
+  "GI-18"
  ],
  "items": [
   {
@@ -73,7 +86,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.layer.model"
+     "en1997.layer.model",
+     "en1997.g-01."
     ]
    },
    "description": {
@@ -88,12 +102,40 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "G-02"
+     "en1997.g-02."
     ]
    },
    "description": {
     "en": "Statistical characteristic value X_k = X_m (1 − k_n V_x) of a sample series with Student t, local or mean mode, known or unknown V_x (EN 1997-1 2.4.5.2, EN 1997-2 Annex C)",
     "de": "Statistischer charakteristischer Wert X_k = X_m (1 − k_n V_x) einer Stichprobenreihe mit Student-t, lokal oder Mittel, V_x bekannt oder unbekannt (EN 1997-1 2.4.5.2, EN 1997-2 Anhang C)"
+   }
+  },
+  {
+   "id": "G-03",
+   "clause": "2.4.7",
+   "entity": "",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1997.governing.situation"
+    ]
+   },
+   "description": {
+    "en": "Governing design situation: every situation of the project is evaluated and the least favourable check of the document and of each footing, pile, wall and uplift case is named (EN 1997-1 2.4.7)",
+    "de": "Maßgebende Bemessungssituation: jede Situation des Projekts wird ausgewertet und der ungünstigste Nachweis des Dokuments und jedes Fundaments, Pfahls, jeder Wand und jedes Auftriebsfalls benannt (EN 1997-1 2.4.7)"
+   }
+  },
+  {
+   "id": "PF-01",
+   "clause": "2.4.7",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "PF-01"
+   },
+   "description": {
+    "en": "Partial factor set of a design approach, annex and design situation (catalogue case)",
+    "de": "Teilsicherheitsbeiwerte eines Nachweisverfahrens, Anhangs und einer Bemessungssituation (Katalogfall)"
    }
   },
   {
@@ -104,12 +146,16 @@
     "kind": "check",
     "checks": [
      "en1997.6.5.bearing.",
-     "en1997.6.5.4.eccentricity."
+     "en1997.6.5.bearing.below.",
+     "en1997.6.5.4.eccentricity.",
+     "en1997.a6.6.5.kern.",
+     "en1997.a6.6.5.kern-total.",
+     "en1997.geo-f01."
     ]
    },
    "description": {
-    "en": "Drained bearing resistance (Annex D.4) and large-eccentricity precaution trigger (6.5.4): project footings require review above B/3; catalogue cases GEO-F01–F03 record the reference, assessment and conclusion.",
-    "de": "Dränierter Grundbruchwiderstand (Anhang D.4) und Auslöser besonderer Maßnahmen bei großer Ausmitte (6.5.4): Projektfundamente erfordern oberhalb B/3 eine Prüfung; Katalogfälle GEO-F01–F03 erfassen Referenz, Beurteilung und Ergebnis."
+    "en": "Drained bearing resistance (Annex D.4) and large-eccentricity precaution trigger (6.5.4): project footings require review above B/3 and, for DE, stay within B/6 under permanent and B/3 under all characteristic actions (DIN 1054 A 6.6.5); catalogue cases GEO-F01–F03 record the reference, assessment and conclusion.",
+    "de": "Dränierter Grundbruchwiderstand (Anhang D.4) und Auslöser besonderer Maßnahmen bei großer Ausmitte (6.5.4): Projektfundamente erfordern oberhalb B/3 eine Prüfung und bleiben für DE unter ständigen Einwirkungen innerhalb B/6 und unter allen charakteristischen Einwirkungen innerhalb B/3 (DIN 1054 A 6.6.5); Katalogfälle GEO-F01–F03 erfassen Referenz, Beurteilung und Ergebnis."
    }
   },
   {
@@ -119,7 +165,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.6.5.bearing.undrained."
+     "en1997.6.5.bearing.undrained.",
+     "en1997.geo-f02."
     ]
    },
    "description": {
@@ -134,7 +181,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GEO-F03"
+     "en1997.geo-f03."
     ]
    },
    "description": {
@@ -149,7 +196,9 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.6.5.3.sliding."
+     "en1997.6.5.3.sliding.",
+     "en1997.geo-f04.",
+     "en1997.6.5.3.active-earth."
     ]
    },
    "description": {
@@ -164,7 +213,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.9.overturning."
+     "en1997.9.overturning.",
+     "en1997.equ-01."
     ]
    },
    "description": {
@@ -179,7 +229,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.10.upl."
+     "en1997.10.upl.",
+     "en1997.upl-01."
     ]
    },
    "description": {
@@ -194,7 +245,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.10.hyd."
+     "en1997.10.hyd.",
+     "en1997.hyd-01."
     ]
    },
    "description": {
@@ -209,7 +261,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "HYD-02"
+     "en1997.hyd-02."
     ]
    },
    "description": {
@@ -224,7 +276,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "HYD-03"
+     "en1997.hyd-03."
     ]
    },
    "description": {
@@ -240,7 +292,9 @@
     "kind": "check",
     "checks": [
      "en1997.6.6.settlement.",
-     "en1997.6.6.elastic."
+     "en1997.6.6.elastic.",
+     "en1997.sls-01.",
+     "en1997.sls-01b."
     ]
    },
    "description": {
@@ -255,7 +309,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "SLS-02"
+     "en1997.sls-02."
     ]
    },
    "description": {
@@ -270,7 +324,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "SLS-03"
+     "en1997.sls-03."
     ]
    },
    "description": {
@@ -286,12 +340,40 @@
     "kind": "check",
     "checks": [
      "en1997.6.6.angular.",
-     "en1997.6.6.tilt."
+     "en1997.6.6.tilt.",
+     "en1997.sls-04.",
+     "en1997.6.6.rotation."
     ]
    },
    "description": {
-    "en": "Angular distortion tan ω = (s_A − s_B)/L and tilt of the placed footings against 1/500, emitted once a document holds two footing placements",
-    "de": "Winkelverdrehung tan ω = (s_A − s_B)/L und Schiefstellung der gesetzten Fundamente gegen 1/500, ausgegeben, sobald ein Dokument zwei Fundamentpositionen enthält"
+    "en": "Angular distortion tan ω = (s_A − s_B)/L and tilt of the placed footings against 1/500, emitted once a document holds two footing placements; the relative rotation is the slope of a pair minus the tilt of the fitted settlement plane",
+    "de": "Winkelverdrehung tan ω = (s_A − s_B)/L und Schiefstellung der gesetzten Fundamente gegen 1/500, ausgegeben, sobald ein Dokument zwei Fundamentpositionen enthält; die relative Verdrehung ist die Neigung eines Paars abzüglich der Schiefstellung der Ausgleichsebene der Setzungen"
+   }
+  },
+  {
+   "id": "SLS-05",
+   "clause": "6.6.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "SLS-05"
+   },
+   "description": {
+    "en": "Consolidation time curve by the exact series, with c_v from the oedometer time t90 (catalogue case)",
+    "de": "Konsolidationszeitverlauf mit der exakten Reihe, c_v aus der Ödometerzeit t90 (Katalogfall)"
+   }
+  },
+  {
+   "id": "EMB-01",
+   "clause": "12",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "EMB-01"
+   },
+   "description": {
+    "en": "Embankment on soft ground: foundation failure, spreading and settlement (catalogue case, section 12)",
+    "de": "Damm auf weichem Baugrund: Grundbruch, Seitenschub und Setzung (Katalogfall, Abschnitt 12)"
    }
   },
   {
@@ -301,7 +383,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.7.6.2.compression."
+     "en1997.7.6.2.compression.",
+     "en1997.pile-01."
     ]
    },
    "description": {
@@ -331,7 +414,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.7.6.2.compression."
+     "en1997.7.6.2.compression.",
+     "en1997.pile-02."
     ]
    },
    "description": {
@@ -346,7 +430,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.7.6.3.tension."
+     "en1997.7.6.3.tension.",
+     "en1997.pile-03."
     ]
    },
    "description": {
@@ -376,7 +461,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "PILE-05"
+     "en1997.pile-05."
     ]
    },
    "description": {
@@ -391,12 +476,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "PILE-06"
+     "en1997.pile-06.",
+     "en1997.pile-06.tension."
     ]
    },
    "description": {
-    "en": "Group efficiency η_g by Converse-Labarre, block failure R_block and corner pile load of every pile group",
-    "de": "Gruppenwirkungsgrad η_g nach Converse-Labarre, Blockbruch R_block und Eckpfahllast jeder Pfahlgruppe"
+    "en": "Group efficiency η_g by Converse-Labarre, block failure R_block and corner pile load of every pile group, with the tension of a lifted pile; the lower of the entered and the computed single pile resistance governs",
+    "de": "Gruppenwirkungsgrad η_g nach Converse-Labarre, Blockbruch R_block und Eckpfahllast jeder Pfahlgruppe, mit dem Zug eines abgehobenen Pfahls; der kleinere Wert aus eingegebenem und berechnetem Einzelpfahlwiderstand ist maßgebend"
    }
   },
   {
@@ -421,12 +507,51 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "PILE-08"
+     "en1997.pile-08."
     ]
    },
    "description": {
     "en": "Dynamic test evaluation with ξ5, ξ6 and the driving formula R = η_h W h/(s + 0.5 s_e) of every pile with dynamic tests (reference, 7.6.2.4)",
     "de": "Auswertung dynamischer Pfahlprüfungen mit ξ5, ξ6 und der Rammformel R = η_h W h/(s + 0,5 s_e) jedes Pfahls mit dynamischen Prüfungen (Vergleichsverfahren, 7.6.2.4)"
+   }
+  },
+  {
+   "id": "PILE-10",
+   "clause": "7.6.2.2",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "PILE-10"
+   },
+   "description": {
+    "en": "Pile load test: failure load at the settlement criterion of the load-settlement curve (catalogue case)",
+    "de": "Pfahlprobebelastung: Bruchlast am Setzungskriterium der Last-Setzungs-Linie (Katalogfall)"
+   }
+  },
+  {
+   "id": "PILE-11",
+   "clause": "7.6.2.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "PILE-11"
+   },
+   "description": {
+    "en": "Pile compression resistance from the unit resistances of ground-test profiles (catalogue case)",
+    "de": "Pfahldruckwiderstand aus den Einheitswiderständen von Erkundungsprofilen (Katalogfall)"
+   }
+  },
+  {
+   "id": "PILE-12",
+   "clause": "7.6.4",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "PILE-12"
+   },
+   "description": {
+    "en": "Settlement of a pile group as an equivalent raft (catalogue case)",
+    "de": "Setzung einer Pfahlgruppe als Ersatzfundament (Katalogfall)"
    }
   },
   {
@@ -436,7 +561,8 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.9.earthPressure."
+     "en1997.9.earthPressure.",
+     "en1997.rw-01."
     ]
    },
    "description": {
@@ -451,7 +577,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "RW-10"
+     "en1997.rw-10."
     ]
    },
    "description": {
@@ -496,7 +622,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "RW-04"
+     "en1997.rw-04."
     ]
    },
    "description": {
@@ -527,7 +653,8 @@
     "kind": "check",
     "checks": [
      "en1997.9.sliding.",
-     "en1997.9.overturning."
+     "en1997.9.overturning.",
+     "en1997.rw-06."
     ]
    },
    "description": {
@@ -557,7 +684,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "RW-08"
+     "en1997.rw-08."
     ]
    },
    "description": {
@@ -572,12 +699,40 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "RW-09"
+     "en1997.rw-09."
     ]
    },
    "description": {
     "en": "Internal stability of reinforced soil with T_max = K σ_v S_v and the embedment length L_e of every wall with reinforcement (reference)",
     "de": "Innere Standsicherheit bewehrten Bodens mit T_max = K σ_v S_v und Verankerungslänge L_e jeder Wand mit Bewehrung (Vergleichsverfahren)"
+   }
+  },
+  {
+   "id": "RW-11",
+   "clause": "9.7",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "RW-11"
+   },
+   "description": {
+    "en": "Gravity or cantilever wall with a heel: sliding, overturning and base pressure (catalogue case)",
+    "de": "Schwergewichts- oder Winkelstützwand mit Ferse: Gleiten, Kippen und Sohldruck (Katalogfall)"
+   }
+  },
+  {
+   "id": "RW-12",
+   "clause": "9.7",
+   "entity": "embeddedWalls",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1997.rw-12."
+    ]
+   },
+   "description": {
+    "en": "Required embedment of every embedded wall below the water table, in soil and water, against the provided embedment",
+    "de": "Erforderliche Einbindetiefe jeder eingebetteten Wand unter dem Grundwasserspiegel, in Boden und Wasser, gegen die vorhandene"
    }
   },
   {
@@ -587,12 +742,17 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1997.11.bishop."
+     "en1997.11.bishop.",
+     "en1997.11.bishop-entered.",
+     "en1997.11.bishop3d.",
+     "en1997.11.bishop3d-entered.",
+     "en1997.slope-01.",
+     "en1997.slope-01b."
     ]
    },
    "description": {
-    "en": "Simplified Bishop factor of safety F_s of every slope on its critical or user circle (11)",
-    "de": "Vereinfachter Bishop-Sicherheitsfaktor F_s jeder Böschung auf ihrem kritischen oder benutzerdefinierten Kreis (11)"
+    "en": "Simplified Bishop factor of safety F_s of every slope on the worst circle of the search and on an entered circle, plane and extruded over a stated width (11)",
+    "de": "Vereinfachter Bishop-Sicherheitsfaktor F_s jeder Böschung auf dem ungünstigsten Kreis der Suche und auf einem eingegebenen Kreis, eben und über eine angegebene Breite extrudiert (11)"
    }
   },
   {
@@ -602,7 +762,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "SLOPE-02"
+     "en1997.slope-02."
     ]
    },
    "description": {
@@ -617,7 +777,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "SLOPE-03"
+     "en1997.slope-03."
     ]
    },
    "description": {
@@ -632,12 +792,38 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "SLOPE-04"
+     "en1997.slope-04."
     ]
    },
    "description": {
     "en": "Plane-wedge utilisation of every slope (11)",
     "de": "Ausnutzung des ebenen Gleitkeils jeder Böschung (11)"
+   }
+  },
+  {
+   "id": "SLOPE-05",
+   "clause": "11.5",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "SLOPE-05"
+   },
+   "description": {
+    "en": "Extruded 3D slip body with end planes (catalogue case); project slopes are covered by SLOPE-01",
+    "de": "Extrudierter 3D-Gleitkörper mit Stirnflächen (Katalogfall); Projektböschungen deckt SLOPE-01 ab"
+   }
+  },
+  {
+   "id": "SLOPE-06",
+   "clause": "11.5",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "SLOPE-06"
+   },
+   "description": {
+    "en": "Spencer factor of safety with full force and moment equilibrium (catalogue case)",
+    "de": "Sicherheitsfaktor nach Spencer mit vollständigem Kräfte- und Momentengleichgewicht (Katalogfall)"
    }
   },
   {
@@ -647,12 +833,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "ANC-01"
+     "en1997.anc-01."
     ]
    },
    "description": {
-    "en": "Pull-out resistance of every anchor from its suitability tests (2.13)",
-    "de": "Herausziehwiderstand jedes Ankers aus seinen Eignungsprüfungen (2.13)"
+    "en": "Pull-out resistance of every anchor from its suitability tests (2.13) with ξ_a of at least 1.10",
+    "de": "Herausziehwiderstand jedes Ankers aus seinen Eignungsprüfungen (2.13) mit ξ_a von mindestens 1,10"
    }
   },
   {
@@ -662,12 +848,12 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "ANC-04"
+     "en1997.anc-04."
     ]
    },
    "description": {
-    "en": "Tendon capacity and free length of every anchor (2.13)",
-    "de": "Zuggliedtragfähigkeit und freie Länge jedes Ankers (2.13)"
+    "en": "Tendon capacity and free length of every anchor (2.13) against the larger of the entered and the code minimum",
+    "de": "Zuggliedtragfähigkeit und freie Länge jedes Ankers (2.13) gegen den größeren Wert aus eingegebenem und normativem Mindestmaß"
    }
   },
   {
@@ -677,7 +863,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "ANC-02"
+     "en1997.anc-02."
     ]
    },
    "description": {
@@ -692,7 +878,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "ANC-03"
+     "en1997.anc-03."
     ]
    },
    "description": {
@@ -707,7 +893,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "DEW-01"
+     "en1997.dew-01."
     ]
    },
    "description": {
@@ -722,7 +908,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "DEW-02"
+     "en1997.dew-02."
     ]
    },
    "description": {
@@ -737,7 +923,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "DEW-03"
+     "en1997.dew-03."
     ]
    },
    "description": {
@@ -757,8 +943,8 @@
     ]
    },
    "description": {
-    "en": "Investigation extent: required depth z_a ≥ max(6 m, 2 B) below a footing or max(5 m, 3 D_b) below a pile base, point spacing, coverage against the available depth (Annex B.3)",
-    "de": "Erkundungsumfang: erforderliche Tiefe z_a ≥ max(6 m, 2 B) unter Fundamenten bzw. max(5 m, 3 D_b) unter dem Pfahlfuß, Punktabstand, Abdeckung gegen die vorhandene Tiefe (Anhang B.3)"
+    "en": "Investigation extent: required depth z_a ≥ max(6 m, 3 b_F) below a footing with the smaller side b_F or max(5 m, 3 D_b, b_g) below a pile base with the smaller side b_g of the group, point spacing, coverage against the available depth (Annex B.3)",
+    "de": "Erkundungsumfang: erforderliche Tiefe z_a ≥ max(6 m, 3 b_F) unter Fundamenten mit der kleineren Seite b_F bzw. max(5 m, 3 D_b, b_g) unter dem Pfahlfuß mit der kleineren Seite b_g der Gruppe, Punktabstand, Abdeckung gegen die vorhandene Tiefe (Anhang B.3)"
    }
   },
   {
@@ -768,7 +954,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-02"
+     "en1997.gi-02."
     ]
    },
    "description": {
@@ -799,12 +985,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-04"
+     "en1997.gi-04.",
+     "en1997.2.phi.cpt."
     ]
    },
    "description": {
-    "en": "Friction angle from CPT after Kulhawy and Mayne (Annex D)",
-    "de": "Reibungswinkel aus CPT nach Kulhawy und Mayne (Anhang D)"
+    "en": "Friction angle from CPT after Kulhawy and Mayne (Annex D); the friction angle of every layer with a cone resistance is compared with it",
+    "de": "Reibungswinkel aus CPT nach Kulhawy und Mayne (Anhang D); der Reibungswinkel jeder Schicht mit Spitzendruck wird damit verglichen"
    }
   },
   {
@@ -814,7 +1001,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-05"
+     "en1997.gi-05."
     ]
    },
    "description": {
@@ -829,7 +1016,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-06"
+     "en1997.gi-06."
     ]
    },
    "description": {
@@ -844,12 +1031,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-07"
+     "en1997.gi-07.",
+     "en1997.2.phi.spt."
     ]
    },
    "description": {
-    "en": "Friction angle from SPT after Hatanaka and Uchida (Annex F)",
-    "de": "Reibungswinkel aus SPT nach Hatanaka und Uchida (Anhang F)"
+    "en": "Friction angle from SPT after Hatanaka and Uchida (Annex F); the friction angle of every layer with a blow count is compared with it",
+    "de": "Reibungswinkel aus SPT nach Hatanaka und Uchida (Anhang F); der Reibungswinkel jeder Schicht mit Schlagzahl wird damit verglichen"
    }
   },
   {
@@ -859,7 +1047,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-08"
+     "en1997.gi-08."
     ]
    },
    "description": {
@@ -874,7 +1062,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-09"
+     "en1997.gi-09."
     ]
    },
    "description": {
@@ -889,7 +1077,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-10"
+     "en1997.gi-10."
     ]
    },
    "description": {
@@ -904,7 +1092,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-11"
+     "en1997.gi-11."
     ]
    },
    "description": {
@@ -919,7 +1107,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-12"
+     "en1997.gi-12."
     ]
    },
    "description": {
@@ -929,17 +1117,17 @@
   },
   {
    "id": "GI-13",
-   "clause": "2.4",
+   "clause": "2.4.5.2",
    "entity": "labTests",
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-13"
+     "en1997.gi-13."
     ]
    },
    "description": {
-    "en": "Characteristic value derivation from test series: statistical X_k of a sample series (GI-13) and the characteristic lower bound of a laboratory strength regression against the layer values (code entry GI-17)",
-    "de": "Ableitung charakteristischer Werte aus Versuchsreihen: statistisches X_k einer Stichprobenreihe (GI-13) und unterer charakteristischer Wert der Laborfestigkeitsregression gegen die Schichtwerte (Codeeintrag GI-17)"
+    "en": "Characteristic value derivation from test series: statistical X_k of a sample series (EN 1997-1 2.4.5.2)",
+    "de": "Ableitung charakteristischer Werte aus Versuchsreihen: statistisches X_k einer Stichprobenreihe (EN 1997-1 2.4.5.2)"
    }
   },
   {
@@ -949,7 +1137,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-14"
+     "en1997.gi-14."
     ]
    },
    "description": {
@@ -964,7 +1152,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-15"
+     "en1997.gi-15."
     ]
    },
    "description": {
@@ -979,12 +1167,43 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "GI-16"
+     "en1997.gi-16."
     ]
    },
    "description": {
     "en": "Permeability from a pumping test after Dupuit/Thiem (2.14)",
     "de": "Durchlässigkeit aus dem Pumpversuch nach Dupuit/Thiem (2.14)"
+   }
+  },
+  {
+   "id": "GI-17",
+   "clause": "2.4.5.2",
+   "entity": "labTests",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1997.gi-17."
+    ]
+   },
+   "description": {
+    "en": "Characteristic lower bound of a laboratory strength regression against the layer values φ′ and c′ (EN 1997-1 2.4.5.2)",
+    "de": "Unterer charakteristischer Wert der Laborfestigkeitsregression gegen die Schichtwerte φ′ und c′ (EN 1997-1 2.4.5.2)"
+   }
+  },
+  {
+   "id": "GI-18",
+   "clause": "2.4.5.2",
+   "entity": "layers",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1997.2.phi.derived.",
+     "en1997.2.declared."
+    ]
+   },
+   "description": {
+    "en": "Strength of a layer against its ground investigation: φ′ stays at or below the lower of the CPT and SPT values, and a declared φ′ or c_u at or below the characteristic value of the soundings (EN 1997-1 2.4.5.2)",
+    "de": "Festigkeit einer Schicht gegen ihre Baugrunderkundung: φ′ höchstens gleich dem kleineren Wert aus CPT und SPT, angegebenes φ′ oder c_u höchstens gleich dem charakteristischen Wert der Sondierungen (EN 1997-1 2.4.5.2)"
    }
   }
  ],
@@ -998,7 +1217,9 @@
    },
    "specIds": [
     "G-01",
-    "G-02"
+    "G-02",
+    "G-03",
+    "PF-01"
    ]
   },
   {
@@ -1024,7 +1245,9 @@
     "GI-13",
     "GI-14",
     "GI-15",
-    "GI-16"
+    "GI-16",
+    "GI-17",
+    "GI-18"
    ]
   },
   {
@@ -1042,7 +1265,9 @@
     "SLS-01",
     "SLS-02",
     "SLS-03",
-    "SLS-04"
+    "SLS-04",
+    "SLS-05",
+    "EMB-01"
    ]
   },
   {
@@ -1076,7 +1301,10 @@
     "PILE-05",
     "PILE-06",
     "PILE-07",
-    "PILE-08"
+    "PILE-08",
+    "PILE-10",
+    "PILE-11",
+    "PILE-12"
    ]
   },
   {
@@ -1097,6 +1325,8 @@
     "RW-07",
     "RW-08",
     "RW-09",
+    "RW-11",
+    "RW-12",
     "ANC-01",
     "ANC-04",
     "ANC-02",
@@ -1114,7 +1344,9 @@
     "SLOPE-01",
     "SLOPE-02",
     "SLOPE-03",
-    "SLOPE-04"
+    "SLOPE-04",
+    "SLOPE-05",
+    "SLOPE-06"
    ]
   },
   {
@@ -1130,5 +1362,50 @@
     "DEW-03"
    ]
   }
- ]
+ ],
+ "inputChecks": [
+  {
+   "pattern": "en1997.gk.category",
+   "reason": {
+    "en": "The entered geotechnical category must be 1, 2 or 3.",
+    "de": "Die eingegebene geotechnische Kategorie muss 1, 2 oder 3 sein."
+   }
+  },
+  {
+   "pattern": "en1997.design.selection",
+   "reason": {
+    "en": "The entered design approach and design situation must be known names.",
+    "de": "Nachweisverfahren und Bemessungssituation müssen bekannte Bezeichnungen sein."
+   }
+  },
+  {
+   "pattern": "en1997.footing.*.loads",
+   "reason": {
+    "en": "A footing needs at least one load case before its actions can be verified.",
+    "de": "Ein Fundament braucht mindestens einen Lastfall, bevor seine Einwirkungen nachgewiesen werden können."
+   }
+  },
+  {
+   "pattern": "en1997.6.6.placement.*",
+   "reason": {
+    "en": "A footing needs a position before settlements can be compared.",
+    "de": "Ein Fundament braucht eine Lage, bevor Setzungen verglichen werden können."
+   }
+  },
+  {
+   "pattern": "en1997.6.6.coincident.*.*",
+   "reason": {
+    "en": "Two footings must not be entered at the same position.",
+    "de": "Zwei Fundamente dürfen nicht an derselben Stelle eingegeben sein."
+   }
+  },
+  {
+   "pattern": "en1997.6.6.overlap.*.*",
+   "reason": {
+    "en": "Two footings must not overlap in plan; the document has no common base for them.",
+    "de": "Zwei Fundamente dürfen sich im Grundriss nicht überdecken; das Dokument kennt keine gemeinsame Sohle dafür."
+   }
+  }
+ ],
+ "complete": true
 }

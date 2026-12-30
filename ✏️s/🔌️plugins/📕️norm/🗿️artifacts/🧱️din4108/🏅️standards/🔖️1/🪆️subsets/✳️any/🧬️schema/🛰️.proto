@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.din4108.artifact;
+package semio.s.norm_energy.din4108.artifact;
 
 message Din4108LayerSegment {
   string id = 1;
@@ -28,9 +28,10 @@ message Din4108LayerDocument {
 message Din4108ZoneWindow {
   string id = 1;
   string orientation = 2;
-  double area_m2 = 3;
-  double g_value = 4;
-  double shading_fc = 5;
+  double inclination_deg = 3;
+  double area_m2 = 4;
+  double g_value = 5;
+  double shading_fc = 6;
 }
 
 message Din4108ThermalZone {
@@ -49,7 +50,10 @@ message Din4108EnvelopeElement {
   double inclination_deg = 5;
   string adjacent = 6;
   double area_m2 = 7;
-  repeated Din4108LayerDocument layers = 8;
+  double delta_u_g = 8;
+  double delta_u_f = 9;
+  double delta_u_r = 10;
+  repeated Din4108LayerDocument layers = 11;
 }
 
 message Din4108ThermalBridge {

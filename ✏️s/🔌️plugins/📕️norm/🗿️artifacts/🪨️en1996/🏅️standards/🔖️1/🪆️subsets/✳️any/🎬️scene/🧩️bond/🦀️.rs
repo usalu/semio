@@ -54,6 +54,22 @@ pub(crate) fn tiers(document: &En1996Snapshot) -> Tiers<'_> {
     tiers
 }
 
+/// 🔢️ What the scene leaves out of `wall` because of its drawing limits, in English and German; empty when everything is drawn. The limits belong to the drawing, not to the standard.
+pub(crate) fn left_out(tiers: &Tiers, overlaid: &BTreeSet<&str>, wall: &MasonryWall) -> (String, String) {
+    let id = wall.id.as_str();
+    let (mut en, mut de) = (String::new(), String::new());
+    if course_count(wall) > 0 && units_per_course(wall) > 0 && !tiers.detailed.contains(id) {
+        let (what_en, what_de) = if tiers.jointed.contains(id) { ("the single units are", "Die einzelnen Steine sind") } else { ("the units and joints are", "Steine und Fugen sind") };
+        en += &format!("; {what_en} not drawn, the drawing is limited to {} units", super::UNIT_BUDGET);
+        de += &format!("; {what_de} nicht gezeichnet, die Zeichnung ist auf {} Steine begrenzt", super::UNIT_BUDGET);
+    }
+    if !overlaid.contains(id) {
+        en += &format!("; the calculation overlays are drawn for the first {OVERLAY_BUDGET} walls only");
+        de += &format!("; die Überlagerungen der Berechnung sind nur für die ersten {OVERLAY_BUDGET} Wände gezeichnet");
+    }
+    (en, de)
+}
+
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let tiers = tiers(input.document);
     for wall in &input.document.walls {

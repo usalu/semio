@@ -1,0 +1,7 @@
+# Linked snapshot reads
+
+The shared native media reader now allocates one destination at the declared, validated extent. Each 4 KiB page is copied into its final offset and cleared before the next page is requested. The reader checks the owner, abort signal and deadline for every page, and yields between at most sixteen pages. A failing read clears the written portion and cancels the exact admitted handle. This removes a full set of simultaneously retained original pages and a terminal copy pass. The yield bound avoids one timer per small page. No browser timing measurement is available yet.
+
+The independent Buffer transcript verifies exact reconstruction, original page release during the transfer, and aborts and invalid handles. Its new release-before-read case failed on the old reader in `20261228T043421552Z-26528-xgkd6l`. The updated mounted shell and WGPU bridge tests plus worker import-graph checks passed 25 tests and 75 assertions in `20261228T043634113Z-33026-rw573m`.
+
+The WGPU frame worker also imported a removed program-roster export, preventing its linked-artifact module from loading. It now uses the current exact-owner roster. The WGPU tests use the current constructor and verify that effects on retired and unknown owners do not reach the source. Two Vitest files and four tests passed in `20261228T043542052Z-30589-amgys2`, including kept EPW activation, read and retirement and cancellation during folder access. An installed desktop release was not launched.

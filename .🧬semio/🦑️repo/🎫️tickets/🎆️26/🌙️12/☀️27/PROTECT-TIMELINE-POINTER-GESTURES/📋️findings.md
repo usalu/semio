@@ -1,0 +1,5 @@
+# Timeline pointer gesture integrity
+
+Window move/resize and route-phase gestures now belong to their initiating pointer and element. Competing pointers cannot change, cancel, replace or commit an active gesture. Pointer cancellation and capture loss discard the preview without dispatching a placement edit; normal release commits once, and capture is released only when held. Failed capture and non-primary buttons do not start a gesture. The latest preview is kept in the gesture reference so a move and release batched before a React render still commits the final value. Existing keyboard editing remains unchanged.
+
+The new regressions first failed against the previous behavior. The gesture, route-phase and playground integration suites passed 42 tests after the change, including an independently validated route patch with Ajv. The full React TypeScript check passed. The pointer tests use jsdom with simulated pointer events; native browser capture behavior should also be checked against the rebuilt release candidate.

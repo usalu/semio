@@ -44,9 +44,9 @@ pub fn vortex_cycles(t_life: f64, nu0: f64, v_crit: f64, v0: f64) -> f64 {
     2.0 * t_life * nu0 * x * (-x).exp()
 }
 
-/// 🗼️ Ovalling critical wind speed of a shell with ring-bending mode i, v_crit,i = b n_i / St.
+/// 🗼️ Ovalling critical wind speed of a shell with ring-bending mode i, v_crit,i = b n_i / (2 St): two vortices are shed in one oscillation of the ring (EN 1991-1-4 E.2).
 pub fn ovalling_v_crit(b: f64, n_i: f64, st: f64) -> f64 {
-    b * n_i / st
+    b * n_i / (2.0 * st)
 }
 
 /// 🗼️ Ovalling frequency of a ring segment n_i = (i(i²−1)/√(i²+1)) · (1/(2π r²)) √(E t²/(12 (1 − ν²) ρ)) per unit.

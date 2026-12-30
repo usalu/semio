@@ -24,6 +24,14 @@ name = "lowpoly_editor_multiuser"
 path = "../../🧪️tests/👯️multiuser/🦀️.rs"
 
 [[test]]
+name = "lowpoly_editor_model_window"
+path = "../../🧪️tests/🪟️model-window/🦀️.rs"
+
+[[test]]
+name = "lowpoly_editor_uv_window"
+path = "../../🧪️tests/🪟️uv-window/🦀️.rs"
+
+[[test]]
 name = "lowpoly_editor_mounted"
 path = "../../🧪️tests/🔌️mounted/🦀️.rs"
 
@@ -136,6 +144,8 @@ semio-framework-tool-machine = { workspace = true }
 semio-ui-locale = { workspace = true }
 semio-ui-contract = { workspace = true }
 semio-framework-value = { workspace = true }
+semio-framework-value-derive = { workspace = true }
+semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-commands = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-io = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-config = { workspace = true }

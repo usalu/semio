@@ -1,0 +1,9 @@
+# Three-view detail latency and worker requirements, 26 December
+
+The browser probe started on the previous Pages release, opened the bicycle's three-view sheet at 1:50 and switched from the walking pose to the pose that raises the wheel. The changed SVG arrived in 626 ms and Chromium reported a 594 ms long task. The sampled twin cantilever house drawing-set switch completed in 65 ms without a long task. These are individual samples. [Browser probe](detail-layout-latency.mjs)
+
+The single-drawing worker does not yet serve the three-view sheet. The sheet's synchronous framing computes three anchor and active windows. Its three figures then read the same clock independently and render in a shared stage layout. Each result depends on the view, pose or clip, representation, scale, theme, annotations, font extents and optional air-flow domain. Missing views retain their labeled cells.
+
+A batch worker request should carry one asset and one query with the available planar viewpoints. Its result must carry all of their scenes from that same instant. Calculate the common layout only after applying document font metrics to each window, then reframe each SVG to its aligned cell. Keep one batch in flight during playback. Present partial progress while preparing the initial sheet, keep the last matching group visible during replacements and discard obsolete replies. Each focused view must continue to report the same inspection result and air-flow field. Treat a failed cell separately from a worker failure so an unavailable projection cannot suppress the other views.
+
+Verify the aligned root viewBoxes, cell placement, paper fit and repeated pose switches against the current release. For clips, verify that all available SVGs report the same evaluated time after a direct link, a paused seek and several playback frames. Repeat the browser timing probe after implementation. Check the architectural drawing set separately.

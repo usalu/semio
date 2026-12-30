@@ -11,6 +11,7 @@ import { type ChangeAnchorFreeLength, parseChangeAnchorFreeLength } from "./⚓�
 import { type ChangeAnchorHeadDepth, parseChangeAnchorHeadDepth } from "./⚓️change-anchor-head-depth/🧬️schema/🟦️.ts";
 import { type ChangeAnchorInclinationDeg, parseChangeAnchorInclinationDeg } from "./⚓️change-anchor-inclination-deg/🧬️schema/🟦️.ts";
 import { type ChangeAnchorMinFreeLength, parseChangeAnchorMinFreeLength } from "./⚓️change-anchor-min-free-length/🧬️schema/🟦️.ts";
+import { type ChangeAnchorSpacing, parseChangeAnchorSpacing } from "./⚓️change-anchor-spacing/🧬️schema/🟦️.ts";
 import { type ChangeAnchorTendonYieldForce, parseChangeAnchorTendonYieldForce } from "./⚓️change-anchor-tendon-yield-force/🧬️schema/🟦️.ts";
 import { type ChangeAnchorTendon, parseChangeAnchorTendon } from "./⚓️change-anchor-tendon/🧬️schema/🟦️.ts";
 import { type ChangeAnchorTestFactor, parseChangeAnchorTestFactor } from "./⚓️change-anchor-test-factor/🧬️schema/🟦️.ts";
@@ -20,6 +21,7 @@ import { type ChangeSlopeAngle, parseChangeSlopeAngle } from "./⛰️change-slo
 import { type ChangeSlopeCircleCentreX, parseChangeSlopeCircleCentreX } from "./⛰️change-slope-circle-centre-x/🧬️schema/🟦️.ts";
 import { type ChangeSlopeCircleCentreZ, parseChangeSlopeCircleCentreZ } from "./⛰️change-slope-circle-centre-z/🧬️schema/🟦️.ts";
 import { type ChangeSlopeCircleRadius, parseChangeSlopeCircleRadius } from "./⛰️change-slope-circle-radius/🧬️schema/🟦️.ts";
+import { type ChangeSlopeCrestLoad, parseChangeSlopeCrestLoad } from "./⛰️change-slope-crest-load/🧬️schema/🟦️.ts";
 import { type ChangeSlopeGoverningLayerId, parseChangeSlopeGoverningLayerId } from "./⛰️change-slope-governing-layer-id/🧬️schema/🟦️.ts";
 import { type ChangeSlopeHeight, parseChangeSlopeHeight } from "./⛰️change-slope-height/🧬️schema/🟦️.ts";
 import { type ChangeSlopeLength, parseChangeSlopeLength } from "./⛰️change-slope-length/🧬️schema/🟦️.ts";
@@ -41,7 +43,10 @@ import { type InsertGroundInvestigationReading, parseInsertGroundInvestigationRe
 import { type InsertLabPoint, parseInsertLabPoint } from "./➕️insert-lab-point/🧬️schema/🟦️.ts";
 import { type InsertLayer, parseInsertLayer } from "./➕️insert-layer/🧬️schema/🟦️.ts";
 import { type InsertLoadCase, parseInsertLoadCase } from "./➕️insert-load-case/🧬️schema/🟦️.ts";
+import { type InsertPileAction, parseInsertPileAction } from "./➕️insert-pile-action/🧬️schema/🟦️.ts";
 import { type InsertTestProfile, parseInsertTestProfile } from "./➕️insert-test-profile/🧬️schema/🟦️.ts";
+import { type InsertUpliftAction, parseInsertUpliftAction } from "./➕️insert-uplift-action/🧬️schema/🟦️.ts";
+import { type InsertVariableAction, parseInsertVariableAction } from "./➕️insert-variable-action/🧬️schema/🟦️.ts";
 import { type RemoveAnchor, parseRemoveAnchor } from "./➖remove-anchor/🧬️schema/🟦️.ts";
 import { type RemoveCharacteristicBasis, parseRemoveCharacteristicBasis } from "./➖remove-characteristic-basis/🧬️schema/🟦️.ts";
 import { type RemoveEmbeddedWall, parseRemoveEmbeddedWall } from "./➖remove-embedded-wall/🧬️schema/🟦️.ts";
@@ -59,16 +64,21 @@ import { type RemoveGroundInvestigationReading, parseRemoveGroundInvestigationRe
 import { type RemoveLabPoint, parseRemoveLabPoint } from "./➖️remove-lab-point/🧬️schema/🟦️.ts";
 import { type RemoveLayer, parseRemoveLayer } from "./➖️remove-layer/🧬️schema/🟦️.ts";
 import { type RemoveLoadCase, parseRemoveLoadCase } from "./➖️remove-load-case/🧬️schema/🟦️.ts";
+import { type RemovePileAction, parseRemovePileAction } from "./➖️remove-pile-action/🧬️schema/🟦️.ts";
 import { type RemoveTestProfile, parseRemoveTestProfile } from "./➖️remove-test-profile/🧬️schema/🟦️.ts";
+import { type RemoveUpliftAction, parseRemoveUpliftAction } from "./➖️remove-uplift-action/🧬️schema/🟦️.ts";
+import { type RemoveVariableAction, parseRemoveVariableAction } from "./➖️remove-variable-action/🧬️schema/🟦️.ts";
+import { type ChangeUpliftActionCategory, parseChangeUpliftActionCategory } from "./⬆️change-uplift-action-category/🧬️schema/🟦️.ts";
+import { type ChangeUpliftActionDestabilizing, parseChangeUpliftActionDestabilizing } from "./⬆️change-uplift-action-destabilizing/🧬️schema/🟦️.ts";
 import { type ChangeUpliftPermDestabilizing, parseChangeUpliftPermDestabilizing } from "./⬆️change-uplift-perm-destabilizing/🧬️schema/🟦️.ts";
 import { type ChangeUpliftPermStabilizing, parseChangeUpliftPermStabilizing } from "./⬆️change-uplift-perm-stabilizing/🧬️schema/🟦️.ts";
 import { type ChangeUpliftPorePressure, parseChangeUpliftPorePressure } from "./⬆️change-uplift-pore-pressure/🧬️schema/🟦️.ts";
 import { type ChangeUpliftTotalStress, parseChangeUpliftTotalStress } from "./⬆️change-uplift-total-stress/🧬️schema/🟦️.ts";
-import { type ChangeUpliftVarDestabilizing, parseChangeUpliftVarDestabilizing } from "./⬆️change-uplift-var-destabilizing/🧬️schema/🟦️.ts";
 import { type ChangeFootingEmbedment, parseChangeFootingEmbedment } from "./⬇️change-footing-embedment/🧬️schema/🟦️.ts";
 import { type ChangeLayerOedometricModulus, parseChangeLayerOedometricModulus } from "./🌀️change-layer-oedometric-modulus/🧬️schema/🟦️.ts";
 import { type ChangeAnnex, parseChangeAnnex } from "./🌍️change-annex/🧬️schema/🟦️.ts";
 import { type ChangePileGroupBaseCohesion, parseChangePileGroupBaseCohesion } from "./🏗️change-pile-group-base-cohesion/🧬️schema/🟦️.ts";
+import { type ChangePileGroupBlockFactor, parseChangePileGroupBlockFactor } from "./🏗️change-pile-group-block-factor/🧬️schema/🟦️.ts";
 import { type ChangePileGroupCapMomentX, parseChangePileGroupCapMomentX } from "./🏗️change-pile-group-cap-moment-x/🧬️schema/🟦️.ts";
 import { type ChangePileGroupCapMomentY, parseChangePileGroupCapMomentY } from "./🏗️change-pile-group-cap-moment-y/🧬️schema/🟦️.ts";
 import { type ChangePileGroupCapVertical, parseChangePileGroupCapVertical } from "./🏗️change-pile-group-cap-vertical/🧬️schema/🟦️.ts";
@@ -85,12 +95,15 @@ import { type ChangeFootingLength, parseChangeFootingLength } from "./🏛️cha
 import { type ChangeFootingSettlementLimit, parseChangeFootingSettlementLimit } from "./🏛️change-footing-settlement-limit/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseDesignSituation, parseChangeLoadCaseDesignSituation } from "./🏛️change-load-case-design-situation/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseHorizPermanent, parseChangeLoadCaseHorizPermanent } from "./🏛️change-load-case-horiz-permanent/🧬️schema/🟦️.ts";
-import { type ChangeLoadCaseHorizVariable, parseChangeLoadCaseHorizVariable } from "./🏛️change-load-case-horiz-variable/🧬️schema/🟦️.ts";
+import { type ChangeLoadCaseLengthwise, parseChangeLoadCaseLengthwise } from "./🏛️change-load-case-lengthwise/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseMomentPermanent, parseChangeLoadCaseMomentPermanent } from "./🏛️change-load-case-moment-permanent/🧬️schema/🟦️.ts";
-import { type ChangeLoadCaseMomentVariable, parseChangeLoadCaseMomentVariable } from "./🏛️change-load-case-moment-variable/🧬️schema/🟦️.ts";
 import { type ChangeLoadCasePrecautions, parseChangeLoadCasePrecautions } from "./🏛️change-load-case-precautions/🧬️schema/🟦️.ts";
 import { type ChangeLoadCaseVerticalPerm, parseChangeLoadCaseVerticalPerm } from "./🏛️change-load-case-vertical-perm/🧬️schema/🟦️.ts";
-import { type ChangeLoadCaseVerticalVar, parseChangeLoadCaseVerticalVar } from "./🏛️change-load-case-vertical-var/🧬️schema/🟦️.ts";
+import { type ChangeVariableActionCategory, parseChangeVariableActionCategory } from "./🏛️change-variable-action-category/🧬️schema/🟦️.ts";
+import { type ChangeVariableActionHorizontal, parseChangeVariableActionHorizontal } from "./🏛️change-variable-action-horizontal/🧬️schema/🟦️.ts";
+import { type ChangeVariableActionLengthwise, parseChangeVariableActionLengthwise } from "./🏛️change-variable-action-lengthwise/🧬️schema/🟦️.ts";
+import { type ChangeVariableActionMoment, parseChangeVariableActionMoment } from "./🏛️change-variable-action-moment/🧬️schema/🟦️.ts";
+import { type ChangeVariableActionVertical, parseChangeVariableActionVertical } from "./🏛️change-variable-action-vertical/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
 import { type ChangeGroundwaterLevel, parseChangeGroundwaterLevel } from "./💧change-groundwater-level/🧬️schema/🟦️.ts";
@@ -117,10 +130,12 @@ import { type ChangePileLength, parseChangePileLength } from "./📏️change-pi
 import { type ChangeLayerPhiPrime, parseChangeLayerPhiPrime } from "./📐️change-layer-phi-prime/🧬️schema/🟦️.ts";
 import { type RemovePile, parseRemovePile } from "./📤remove-pile/🧬️schema/🟦️.ts";
 import { type InsertPile, parseInsertPile } from "./📥insert-pile/🧬️schema/🟦️.ts";
+import { type ChangePileActionCategory, parseChangePileActionCategory } from "./🔄️change-pile-action-category/🧬️schema/🟦️.ts";
+import { type ChangePileActionCompression, parseChangePileActionCompression } from "./🔄️change-pile-action-compression/🧬️schema/🟦️.ts";
+import { type ChangePileActionTension, parseChangePileActionTension } from "./🔄️change-pile-action-tension/🧬️schema/🟦️.ts";
 import { type ChangePileAlphaS, parseChangePileAlphaS } from "./🔄️change-pile-alpha-s/🧬️schema/🟦️.ts";
 import { type ChangePileBendingStiffnessEi, parseChangePileBendingStiffnessEi } from "./🔄️change-pile-bending-stiffness-ei/🧬️schema/🟦️.ts";
 import { type ChangePileCompressionPermanent, parseChangePileCompressionPermanent } from "./🔄️change-pile-compression-permanent/🧬️schema/🟦️.ts";
-import { type ChangePileCompressionVariable, parseChangePileCompressionVariable } from "./🔄️change-pile-compression-variable/🧬️schema/🟦️.ts";
 import { type ChangePileConcreteClass, parseChangePileConcreteClass } from "./🔄️change-pile-concrete-class/🧬️schema/🟦️.ts";
 import { type ChangePileDiameter, parseChangePileDiameter } from "./🔄️change-pile-diameter/🧬️schema/🟦️.ts";
 import { type ChangePileDropHeight, parseChangePileDropHeight } from "./🔄️change-pile-drop-height/🧬️schema/🟦️.ts";
@@ -137,8 +152,8 @@ import { type ChangePileNegFrictionBeta, parseChangePileNegFrictionBeta } from "
 import { type ChangePilePileType, parseChangePilePileType } from "./🔄️change-pile-pile-type/🧬️schema/🟦️.ts";
 import { type ChangePileSetPerBlow, parseChangePileSetPerBlow } from "./🔄️change-pile-set-per-blow/🧬️schema/🟦️.ts";
 import { type ChangePileSettlingThickness, parseChangePileSettlingThickness } from "./🔄️change-pile-settling-thickness/🧬️schema/🟦️.ts";
+import { type ChangePileShaftMobilisation, parseChangePileShaftMobilisation } from "./🔄️change-pile-shaft-mobilisation/🧬️schema/🟦️.ts";
 import { type ChangePileTensionPermanent, parseChangePileTensionPermanent } from "./🔄️change-pile-tension-permanent/🧬️schema/🟦️.ts";
-import { type ChangePileTensionVariable, parseChangePileTensionVariable } from "./🔄️change-pile-tension-variable/🧬️schema/🟦️.ts";
 import { type ChangePileUnitBaseResistance, parseChangePileUnitBaseResistance } from "./🔄️change-pile-unit-base-resistance/🧬️schema/🟦️.ts";
 import { type ChangePileUnitShaftResistance, parseChangePileUnitShaftResistance } from "./🔄️change-pile-unit-shaft-resistance/🧬️schema/🟦️.ts";
 import { type ChangeProfileBaseResistance, parseChangeProfileBaseResistance } from "./🔄️change-profile-base-resistance/🧬️schema/🟦️.ts";
@@ -158,6 +173,7 @@ import { type ChangeWallBackfillPhiDeg, parseChangeWallBackfillPhiDeg } from "./
 import { type ChangeWallConcreteGamma, parseChangeWallConcreteGamma } from "./🗄️change-wall-concrete-gamma/🧬️schema/🟦️.ts";
 import { type ChangeWallEarthPressureMode, parseChangeWallEarthPressureMode } from "./🗄️change-wall-earth-pressure-mode/🧬️schema/🟦️.ts";
 import { type ChangeWallEmbedment, parseChangeWallEmbedment } from "./🗄️change-wall-embedment/🧬️schema/🟦️.ts";
+import { type ChangeWallGround, parseChangeWallGround } from "./🗄️change-wall-ground/🧬️schema/🟦️.ts";
 import { type ChangeWallHeight, parseChangeWallHeight } from "./🗄️change-wall-height/🧬️schema/🟦️.ts";
 import { type ChangeWallHorizontalPermanent, parseChangeWallHorizontalPermanent } from "./🗄️change-wall-horizontal-permanent/🧬️schema/🟦️.ts";
 import { type ChangeWallOcr, parseChangeWallOcr } from "./🗄️change-wall-ocr/🧬️schema/🟦️.ts";
@@ -205,6 +221,7 @@ import { type ChangeEmbWallDeltaActiveDeg, parseChangeEmbWallDeltaActiveDeg } fr
 import { type ChangeEmbWallDeltaPassiveDeg, parseChangeEmbWallDeltaPassiveDeg } from "./🧱️change-emb-wall-delta-passive-deg/🧬️schema/🟦️.ts";
 import { type ChangeEmbWallEmbedment, parseChangeEmbWallEmbedment } from "./🧱️change-emb-wall-embedment/🧬️schema/🟦️.ts";
 import { type ChangeEmbWallKind, parseChangeEmbWallKind } from "./🧱️change-emb-wall-kind/🧬️schema/🟦️.ts";
+import { type ChangeEmbWallMobilisation, parseChangeEmbWallMobilisation } from "./🧱️change-emb-wall-mobilisation/🧬️schema/🟦️.ts";
 import { type ChangeEmbWallPhiDeg, parseChangeEmbWallPhiDeg } from "./🧱️change-emb-wall-phi-deg/🧬️schema/🟦️.ts";
 import { type ChangeEmbWallPropDepth, parseChangeEmbWallPropDepth } from "./🧱️change-emb-wall-prop-depth/🧬️schema/🟦️.ts";
 import { type ChangeEmbWallRetainedHeight, parseChangeEmbWallRetainedHeight } from "./🧱️change-emb-wall-retained-height/🧬️schema/🟦️.ts";
@@ -269,11 +286,12 @@ export type En1997Mutation =
   | ChangeFootingInterface
   | ChangeLoadCaseDesignSituation
   | ChangeLoadCaseVerticalPerm
-  | ChangeLoadCaseVerticalVar
+  | ChangeVariableActionCategory
+  | ChangeVariableActionVertical
   | ChangeLoadCaseHorizPermanent
-  | ChangeLoadCaseHorizVariable
+  | ChangeVariableActionHorizontal
   | ChangeLoadCaseMomentPermanent
-  | ChangeLoadCaseMomentVariable
+  | ChangeVariableActionMoment
   | ChangeLoadCasePrecautions
   | ChangePilePileType
   | ChangePileDiameter
@@ -281,9 +299,10 @@ export type En1997Mutation =
   | ChangePileUnitShaftResistance
   | ChangePileUnitBaseResistance
   | ChangePileCompressionPermanent
-  | ChangePileCompressionVariable
+  | ChangePileActionCategory
+  | ChangePileActionCompression
   | ChangePileTensionPermanent
-  | ChangePileTensionVariable
+  | ChangePileActionTension
   | ChangeProfileShaftResistance
   | ChangeProfileBaseResistance
   | ChangeWallHeight
@@ -307,7 +326,8 @@ export type En1997Mutation =
   | ChangeSlopeCircleRadius
   | ChangeUpliftPermStabilizing
   | ChangeUpliftPermDestabilizing
-  | ChangeUpliftVarDestabilizing
+  | ChangeUpliftActionCategory
+  | ChangeUpliftActionDestabilizing
   | ChangeUpliftPorePressure
   | ChangeUpliftTotalStress
   | ChangeAnchorWallId
@@ -360,8 +380,14 @@ export type En1997Mutation =
   | ChangeStructureId
   | InsertLoadCase
   | RemoveLoadCase
+  | InsertVariableAction
+  | RemoveVariableAction
   | InsertTestProfile
   | RemoveTestProfile
+  | InsertPileAction
+  | RemovePileAction
+  | InsertUpliftAction
+  | RemoveUpliftAction
   | InsertAnchorTest
   | RemoveAnchorTest
   | InsertLabPoint
@@ -421,7 +447,15 @@ export type En1997Mutation =
   | ChangeCharacteristicBasisLayerId
   | ChangeCharacteristicBasisParameter
   | ChangeCharacteristicBasisBasis
-  | ChangeLayerCptNkt;
+  | ChangeLayerCptNkt
+  | ChangeWallGround
+  | ChangeSlopeCrestLoad
+  | ChangeLoadCaseLengthwise
+  | ChangeVariableActionLengthwise
+  | ChangePileGroupBlockFactor
+  | ChangePileShaftMobilisation
+  | ChangeEmbWallMobilisation
+  | ChangeAnchorSpacing;
 
 export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagged<En1997Mutation, "mutation">("mutation", {
   changeAnnex: parseChangeAnnex,
@@ -480,11 +514,12 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeFootingInterface: parseChangeFootingInterface,
   changeLoadCaseDesignSituation: parseChangeLoadCaseDesignSituation,
   changeLoadCaseVerticalPerm: parseChangeLoadCaseVerticalPerm,
-  changeLoadCaseVerticalVar: parseChangeLoadCaseVerticalVar,
+  changeVariableActionCategory: parseChangeVariableActionCategory,
+  changeVariableActionVertical: parseChangeVariableActionVertical,
   changeLoadCaseHorizPermanent: parseChangeLoadCaseHorizPermanent,
-  changeLoadCaseHorizVariable: parseChangeLoadCaseHorizVariable,
+  changeVariableActionHorizontal: parseChangeVariableActionHorizontal,
   changeLoadCaseMomentPermanent: parseChangeLoadCaseMomentPermanent,
-  changeLoadCaseMomentVariable: parseChangeLoadCaseMomentVariable,
+  changeVariableActionMoment: parseChangeVariableActionMoment,
   changeLoadCasePrecautions: parseChangeLoadCasePrecautions,
   changePilePileType: parseChangePilePileType,
   changePileDiameter: parseChangePileDiameter,
@@ -492,9 +527,10 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changePileUnitShaftResistance: parseChangePileUnitShaftResistance,
   changePileUnitBaseResistance: parseChangePileUnitBaseResistance,
   changePileCompressionPermanent: parseChangePileCompressionPermanent,
-  changePileCompressionVariable: parseChangePileCompressionVariable,
+  changePileActionCategory: parseChangePileActionCategory,
+  changePileActionCompression: parseChangePileActionCompression,
   changePileTensionPermanent: parseChangePileTensionPermanent,
-  changePileTensionVariable: parseChangePileTensionVariable,
+  changePileActionTension: parseChangePileActionTension,
   changeProfileShaftResistance: parseChangeProfileShaftResistance,
   changeProfileBaseResistance: parseChangeProfileBaseResistance,
   changeWallHeight: parseChangeWallHeight,
@@ -518,7 +554,8 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeSlopeCircleRadius: parseChangeSlopeCircleRadius,
   changeUpliftPermStabilizing: parseChangeUpliftPermStabilizing,
   changeUpliftPermDestabilizing: parseChangeUpliftPermDestabilizing,
-  changeUpliftVarDestabilizing: parseChangeUpliftVarDestabilizing,
+  changeUpliftActionCategory: parseChangeUpliftActionCategory,
+  changeUpliftActionDestabilizing: parseChangeUpliftActionDestabilizing,
   changeUpliftPorePressure: parseChangeUpliftPorePressure,
   changeUpliftTotalStress: parseChangeUpliftTotalStress,
   changeAnchorWallId: parseChangeAnchorWallId,
@@ -571,8 +608,14 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeStructureId: parseChangeStructureId,
   insertLoadCase: parseInsertLoadCase,
   removeLoadCase: parseRemoveLoadCase,
+  insertVariableAction: parseInsertVariableAction,
+  removeVariableAction: parseRemoveVariableAction,
   insertTestProfile: parseInsertTestProfile,
   removeTestProfile: parseRemoveTestProfile,
+  insertPileAction: parseInsertPileAction,
+  removePileAction: parseRemovePileAction,
+  insertUpliftAction: parseInsertUpliftAction,
+  removeUpliftAction: parseRemoveUpliftAction,
   insertAnchorTest: parseInsertAnchorTest,
   removeAnchorTest: parseRemoveAnchorTest,
   insertLabPoint: parseInsertLabPoint,
@@ -633,4 +676,12 @@ export const parseEn1997Mutation: NormWireReader<En1997Mutation> = normWireTagge
   changeCharacteristicBasisParameter: parseChangeCharacteristicBasisParameter,
   changeCharacteristicBasisBasis: parseChangeCharacteristicBasisBasis,
   changeLayerCptNkt: parseChangeLayerCptNkt,
+  changeWallGround: parseChangeWallGround,
+  changeSlopeCrestLoad: parseChangeSlopeCrestLoad,
+  changeLoadCaseLengthwise: parseChangeLoadCaseLengthwise,
+  changeVariableActionLengthwise: parseChangeVariableActionLengthwise,
+  changePileGroupBlockFactor: parseChangePileGroupBlockFactor,
+  changePileShaftMobilisation: parseChangePileShaftMobilisation,
+  changeEmbWallMobilisation: parseChangeEmbWallMobilisation,
+  changeAnchorSpacing: parseChangeAnchorSpacing,
 });

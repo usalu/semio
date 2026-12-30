@@ -1,0 +1,9 @@
+{
+  "documents": [
+    { "key": "model", "archive": [5, 1], "unsaved": false },
+    { "key": "drawing", "archive": [8, 2], "unsaved": true }
+  ],
+  "reopenedBeforeLoss": ["model"],
+  "expectedRetry": ["model", "drawing"],
+  "expectedFailedReopenCleanup": ["close model", "destroy 2"]
+}

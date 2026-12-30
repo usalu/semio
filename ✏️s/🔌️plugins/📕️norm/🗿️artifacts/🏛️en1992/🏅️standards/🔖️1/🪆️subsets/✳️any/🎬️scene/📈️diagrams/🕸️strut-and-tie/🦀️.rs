@@ -27,7 +27,7 @@ fn strut(c: &Frame, m: &RcMember, id: usize, from: (f64, f64), to: (f64, f64), f
     let frame = projection_kit::member_frame(&centre, &axis);
     let size = Vec3::new(axis.length(), m.width, width);
     let geometry = Geometry::Solid(SolidGeometry { shape: SolidShape::Box { frame, size } });
-    let detail = loc(&format!("concrete strut, compression {} kN", kn(-force)), &format!("Druckstrebe, Druckkraft {} kN", kn(-force)));
+    let detail = loc(&format!("concrete strut, compression {} kN", kn(-force)), &format!("Druckstrebe, Druckkraft {} kN", kn_de(-force)));
     let spec = Spec::new(EntityKind::Solid, format!("{}:stm-strut-{id}", m.id), path.to_string(), geometry, MaterialRole::Concrete, LAYER_STRUT_AND_TIE, loc(&format!("{} strut", m.label_en), &format!("{} Druckstrebe", m.label_de)), detail).translucent(0.55);
     (spec, [a, b])
 }
@@ -37,7 +37,7 @@ fn tie(c: &Frame, m: &RcMember, t: &Truss, path: &str) -> (Spec, [Vec3; 2]) {
     let (a, b) = (at(c, from.0, 0.0, from.1), at(c, to.0, 0.0, to.1));
     let diameter = 2.0 * (t.tie_area / PI).sqrt();
     let geometry = Geometry::Fastener(FastenerGeometry { kind: FastenerKind::Rebar { bend: None }, axis: Segment3 { from: a.clone(), to: b.clone() }, diameter, head: HeadShape::None, pattern: None, hole_clearance: None });
-    let detail = loc(&format!("tie, tension {} kN, A_s,req = {:.0} mm², equivalent bar Ø{:.0} mm", kn(t.forces[0]), t.tie_area * 1.0e6, diameter * 1000.0), &format!("Zugband, Zugkraft {} kN, A_s,erf = {:.0} mm², Ersatzstab Ø{:.0} mm", kn(t.forces[0]), t.tie_area * 1.0e6, diameter * 1000.0));
+    let detail = loc(&format!("tie, tension {} kN, A_s,req = {:.0} mm², equivalent bar Ø{:.0} mm", kn(t.forces[0]), t.tie_area * 1.0e6, diameter * 1000.0), &format!("Zugband, Zugkraft {} kN, A_s,erf = {:.0} mm², Ersatzstab Ø{:.0} mm", kn_de(t.forces[0]), t.tie_area * 1.0e6, diameter * 1000.0));
     let spec = Spec::new(EntityKind::Fastener, format!("{}:stm-tie", m.id), path.to_string(), geometry, MaterialRole::Rebar, LAYER_STRUT_AND_TIE, loc(&format!("{} tie", m.label_en), &format!("{} Zugband", m.label_de)), detail);
     (spec, [a, b])
 }
@@ -45,7 +45,7 @@ fn tie(c: &Frame, m: &RcMember, t: &Truss, path: &str) -> (Spec, [Vec3; 2]) {
 /// 🎬️ Adds the strut-and-tie entities of every deep beam: two concrete struts, the tie and a label with the forces at the nodes.
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in &input.document.members {
-        if !out.wants(&m.id) {
+        if !out.enter("members", &m.id) {
             continue;
         }
         let Some(pose) = layout.member(&m.id).filter(|p| p.class == Class::Beam) else { continue };
@@ -60,13 +60,13 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             out.push(spec, &points);
         }
         let apex = at(f, t.nodes[2].0, 0.0, t.nodes[2].1 + 0.05);
-        let text = loc(&format!("Strut-and-tie model: F = {} kN, tie {} kN, struts {} kN", kn(t.load), kn(t.forces[0]), kn(-t.forces[1])), &format!("Stabwerkmodell: F = {} kN, Zugband {} kN, Druckstreben {} kN", kn(t.load), kn(t.forces[0]), kn(-t.forces[1])));
+        let text = loc(&format!("Strut-and-tie model: F = {} kN, tie {} kN, struts {} kN", kn(t.load), kn(t.forces[0]), kn(-t.forces[1])), &format!("Stabwerkmodell: F = {} kN, Zugband {} kN, Druckstreben {} kN", kn_de(t.load), kn_de(t.forces[0]), kn_de(-t.forces[1])));
         out.annotate(Annotation::Label { id: format!("{}:stm-label", m.id), anchor: apex.clone(), text, tone: Tone::Info }, &apex);
         for (k, node) in t.nodes.iter().enumerate() {
             let (prefix, en, de) = if k == 2 { ("en1992.6.5.node-ccc.", "CCC node", "CCC-Knoten") } else { ("en1992.6.5.node-cct.", "CCT node", "CCT-Knoten") };
-            let Some(bound) = binding(input.report, &m.id, &[prefix]) else { continue };
+            let Some((bound, ratio)) = binding(input.report, &m.id, &[prefix]).and_then(|bound| bound.ratio.map(|ratio| (bound, ratio))) else { continue };
             let anchor = at(f, node.0, 0.0, node.1);
-            let text = loc(&format!("{en}: {:.0} % of the node limit", bound.ratio * 100.0), &format!("{de}: {:.0} % der Knotengrenze", bound.ratio * 100.0));
+            let text = loc(&format!("{en}: {:.0} % of the node limit", ratio * 100.0), &format!("{de}: {:.0} % der Knotengrenze", ratio * 100.0));
             out.annotate(Annotation::Label { id: format!("{}:stm-node-{k}", m.id), anchor: anchor.clone(), text, tone: tone_of(&Some(bound)) }, &anchor);
         }
     }
@@ -103,11 +103,11 @@ pub fn diagrams(input: &SceneInput, layout: &Layout) -> Vec<Diagram2d> {
         for (k, node) in t.nodes.iter().enumerate() {
             let node_bound = node_binding(k);
             let bound_check = node_bound.as_ref().map(|b| b.check_id.clone());
-            g.markers.push(Marker { id: super::marker_id(&format!("node-{k}"), &bound_check), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().map(|b| b.ratio), bound_check, binding: None });
+            g.markers.push(Marker { id: super::marker_id(&format!("node-{k}"), &bound_check), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().and_then(|b| b.ratio), bound_check, binding: None });
         }
         let (a, b) = (t.nodes[t.members[0].0], t.nodes[t.members[0].1]);
         let bound_check = binding.as_ref().map(|b| b.check_id.clone());
-        g.markers.push(Marker { id: super::marker_id("tie", &bound_check), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().map(|b| b.ratio), bound_check, binding: None });
+        g.markers.push(Marker { id: super::marker_id("tie", &bound_check), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().and_then(|b| b.ratio), bound_check, binding: None });
         g.table_twin = DataTable { columns: vec![
             column("Member", "Stab", "1", (0..3).map(|k| k as f64).collect()),
             column("Axial force", "Normalkraft", "kN", t.forces.iter().map(|f| f / 1e3).collect()),

@@ -1,0 +1,43 @@
+import { createServer } from "vite";
+import { compile } from "tailwindcss";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { readdir, readFile } from "node:fs/promises";
+const utilities = (await compile("@tailwind utilities;")).build(["[&>*]:shrink-0", "[&_*]:touch-none", "[&_*]:[touch-action:auto!important]"]);
+const root = process.cwd(), ticket = path.dirname(fileURLToPath(import.meta.url));
+const stylesDir = process.env.NOTE_PREVIEW_STYLES_DIR ?? path.resolve(root, "../note.semio-tech.com/🧶️bundles"), styles = await readdir(stylesDir);
+const css = Object.fromEntries(["renderer", "host"].map(kind => { const name = styles.find(x => x.includes(kind + "-styles-") && x.endsWith(".css")); if (!name) throw Error("Missing " + kind + " stylesheet"); return [kind, path.join(stylesDir, name)]; }));
+const entry = path.join(ticket, "🧪️widget-scroll-browser.html"), relative = path.relative(root, entry).split(path.sep).join("/");
+const server = await createServer({ configFile: false, root, plugins: [{ name: "fixture-styles", configureServer(server) { server.middlewares.use(async (req, res, next) => { const kind = req.url === "/__preview_styles__/renderer.css" ? "renderer" : req.url === "/__preview_styles__/host.css" ? "host" : null; if (!kind) return next(); try { res.setHeader("content-type", "text/css"); res.end((await readFile(css[kind], "utf8")) + (kind === "host" ? "\n" + utilities : "")); } catch (error) { next(error); } }); } }], cacheDir: path.join(ticket, "🗑️generated", "vite-widget-scroll"), logLevel: "error", server: { host: "127.0.0.1", port: 0, watch: { ignored: "**/*" }, fs: { allow: [root] } }, optimizeDeps: { entries: [entry] } });
+let browser;
+try {
+  await server.listen();
+  browser = await chromium.launch({ headless: true, args: ["--disable-dev-shm-usage"] });
+  const context = await browser.newContext({ viewport: { width: 800, height: 600 } }), page = await context.newPage(), errors = [];
+  page.on("pageerror", error => errors.push(String(error)));
+  await page.goto("http://127.0.0.1:" + server.httpServer.address().port + "/" + encodeURI(relative), { waitUntil: "networkidle", timeout: 45000 });
+  const region = page.locator("[data-ink-preview-scroll]"); await region.waitFor({ timeout: 15000 });
+  const detail = await region.evaluate(e => ({ role: e.getAttribute("role"), label: e.getAttribute("aria-label"), height: e.clientHeight, total: e.scrollHeight, tabIndex: e.tabIndex }));
+  assert.equal(detail.role, "region"); assert.equal(detail.label, "To do"); assert.equal(detail.tabIndex, 0); assert(detail.total > detail.height);
+  const world = page.locator("[data-ink-world]"), before = await world.evaluate(e => getComputedStyle(e).transform);
+  await page.evaluate(() => globalThis.fixtureActions.length = 0);
+  await region.hover(); await page.mouse.wheel(0, 160);
+  await page.waitForFunction(() => document.querySelector("[data-ink-preview-scroll]").scrollTop > 0, null, { timeout: 3000 });
+  const wheel = await region.evaluate(e => e.scrollTop);
+  const afterWheel = await world.evaluate(e => getComputedStyle(e).transform);
+  const wheelActions = await page.evaluate(() => globalThis.fixtureActions.splice(0));
+  assert.equal(afterWheel, before);
+  assert(!wheelActions.some(a => a.action === "setCamera" || a.action === "inkApplyEvents"), JSON.stringify(wheelActions));
+  await region.evaluate(e => e.scrollTop = 0); await page.locator("body").click({ position: { x: 700, y: 500 } });
+  let reached = false; for (let i = 0; i < 20; i++) { await page.keyboard.press("Tab"); if (await region.evaluate(e => document.activeElement === e)) { reached = true; break; } }
+  assert(reached, "Tab did not reach projected list");
+  const afterFocus = await world.evaluate(e => getComputedStyle(e).transform);
+  await page.evaluate(() => globalThis.fixtureActions.length = 0);
+  await page.keyboard.press("ArrowDown");
+  await page.waitForFunction(() => document.querySelector("[data-ink-preview-scroll]").scrollTop > 0, null, { timeout: 3000 });
+  const arrow = await region.evaluate(e => e.scrollTop), after = await world.evaluate(e => getComputedStyle(e).transform), actions = await page.evaluate(() => globalThis.fixtureActions);
+  assert.equal(after, afterFocus); assert(!actions.some(a => a.action === "setCamera" || a.action === "inkApplyEvents"), JSON.stringify(actions)); assert.deepEqual(errors, []);
+  console.log(JSON.stringify({ detail, wheel, arrow, before, afterWheel, afterFocus, after, wheelActions, actions, errors })); await context.close();
+} finally { await browser?.close(); await server.close(); }

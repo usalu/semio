@@ -20,7 +20,7 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for AddGeometryConnection w
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "add", entity: "geometry-connection", kind: "add-geometry-connection", record: "AddedGeometryConnection" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Add connection \"{}\" to geometry \"{}\"", self.connection.id, self.id), &format!("Verbindung \"{}\" zu Geometrie \"{}\" hinzufügen", self.connection.id, self.id))
+        semio_ui_locale::LocalizedLabel::native(&format!("Add connection \"{}\" to geometry \"{}\"", self.connection.id, self.id), &format!("Anschluss \"{}\" zu Geometrie \"{}\" hinzufügen", self.connection.id, self.id))
     }
     fn target(&self) -> Vec<String> {
         vec![self.id.clone(), self.connection.id.clone()]

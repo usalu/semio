@@ -1,0 +1,5 @@
+# Descriptor capacity options, 06:30 UTC
+
+Capacity status sample 20261227T063011356Z-97397-70r4ag shows the descriptor growth request first in the reported queue, waiting for memory: 3328 MB requested, 4241 MB short in that sample. Host summary at 1798352993992 reported 4254 MB available, floor 2457 MB and headroom -583 MB. The queue estimate is a historical estimate, not a promise of release time. Reordering cannot supply missing memory.
+
+The installed repo capacity help documents status and run, including --queued-since for a command resubmitted after exit 75; it does not document changing priority or transferring an already queued growth request, or expressing a deadline. Fleet run starts a declared action on a ready worker; its help does not describe transferring an in-flight compiler unit. Fleet why-not-ready returned exit 2 because the fleet store could not be read. The separate host snapshot showed some nominally free machines, including m08 and m20, but m20 was receive-only and host telemetry alone does not establish worker readiness, matching source or artifact collection. No supported nonduplicating handoff was established.

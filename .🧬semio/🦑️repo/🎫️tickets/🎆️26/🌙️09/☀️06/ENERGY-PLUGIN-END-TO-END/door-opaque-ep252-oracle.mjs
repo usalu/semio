@@ -1,0 +1,10 @@
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+const f=JSON.parse(await readFile(new URL("./door-opaque-ep252.fixture.json",import.meta.url),"utf8"));
+assert.ok(Math.abs(f.baseline.area-f.host.area-f.door.area)<1e-8);
+for(const face of [f.baseline,f.host,f.door]) assert.ok(Math.abs(face.rate+face.area*(face.inside-face.outside)/f.resistance)<f.rate_tolerance_w);
+const difference=f.host.rate+f.door.rate-f.baseline.rate;
+const t0=f.baseline.inside-f.baseline.outside;
+const bound=(f.host.area*Math.abs(f.host.inside-f.host.outside-t0)+f.door.area*Math.abs(f.door.inside-f.door.outside-t0))/f.resistance+3*f.rate_tolerance_w;
+assert.ok(Math.abs(difference)<=bound);
+console.log(JSON.stringify({difference_w:difference,bound_w:bound}));

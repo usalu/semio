@@ -1,0 +1,56 @@
+[
+  [
+    "early exact",
+    "9007199254740993",
+    "42",
+    17,
+    false,
+    false,
+    "first"
+  ],
+  [
+    "retired exact",
+    "9007199254740993",
+    "42",
+    17,
+    true,
+    false,
+    "cancel"
+  ],
+  [
+    "wrong generation",
+    "9007199254740993",
+    "43",
+    17,
+    false,
+    false,
+    "chooser"
+  ],
+  [
+    "wrong instance",
+    "9007199254740993",
+    "42",
+    18,
+    false,
+    false,
+    "chooser"
+  ],
+  [
+    "wrong exact integer",
+    "9007199254740992",
+    "42",
+    17,
+    false,
+    false,
+    "chooser"
+  ],
+  [
+    "cloned hint",
+    "9007199254740993",
+    "42",
+    17,
+    false,
+    true,
+    "chooser"
+  ]
+]

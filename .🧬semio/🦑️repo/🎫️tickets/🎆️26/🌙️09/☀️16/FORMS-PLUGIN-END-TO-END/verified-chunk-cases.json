@@ -1,0 +1,50 @@
+[
+  {
+    "name": "ordered chunks",
+    "responses": [
+      0,
+      1,
+      2
+    ],
+    "accept": true
+  },
+  {
+    "name": "out-of-order responses",
+    "responses": [
+      1,
+      0,
+      2
+    ],
+    "accept": false
+  },
+  {
+    "name": "short response",
+    "responses": [
+      0,
+      1,
+      2
+    ],
+    "truncate": 1,
+    "accept": false
+  },
+  {
+    "name": "corrupt final response",
+    "responses": [
+      0,
+      1,
+      2
+    ],
+    "corrupt": 2,
+    "accept": false
+  },
+  {
+    "name": "cancelled response",
+    "responses": [
+      0,
+      1,
+      2
+    ],
+    "cancel": 1,
+    "accept": false
+  }
+]

@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/app/lowpoly/uv-window/config/schema.json",
+  "title": "LowpolyUvWindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cameraX",
+    "cameraY",
+    "zoom",
+    "hasCamera",
+    "fitRevision",
+    "checker",
+    "stretch",
+    "pixelSnap",
+    "selectIsland",
+    "scaleAxes",
+    "moveU",
+    "moveV",
+    "angle",
+    "scaleU",
+    "scaleV",
+    "modelSource"
+  ],
+  "properties": {
+    "cameraX": {
+      "type": "number",
+      "default": 0
+    },
+    "cameraY": {
+      "type": "number",
+      "default": 0
+    },
+    "zoom": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1
+    },
+    "hasCamera": {
+      "type": "boolean",
+      "default": false
+    },
+    "fitRevision": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "maximum": 4294967295
+    },
+    "checker": {
+      "type": "boolean",
+      "default": false
+    },
+    "stretch": {
+      "type": "boolean",
+      "default": false
+    },
+    "pixelSnap": {
+      "type": "boolean",
+      "default": false
+    },
+    "selectIsland": {
+      "type": "boolean",
+      "default": false
+    },
+    "scaleAxes": {
+      "type": "boolean",
+      "default": false
+    },
+    "moveU": {
+      "type": "number",
+      "default": 0
+    },
+    "moveV": {
+      "type": "number",
+      "default": 0
+    },
+    "angle": {
+      "type": "number",
+      "default": 0
+    },
+    "scaleU": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1
+    },
+    "scaleV": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 1
+    },
+    "modelSource": {
+      "type": "string",
+      "default": ""
+    }
+  }
+}

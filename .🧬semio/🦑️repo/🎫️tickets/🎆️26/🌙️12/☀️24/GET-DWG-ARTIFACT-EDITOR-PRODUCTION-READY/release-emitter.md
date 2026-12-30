@@ -1,0 +1,11 @@
+# Held release descriptor emitter
+
+The finite DWG build request now includes the descriptor emitter Cargo owner in its prepared batch. Its producer uses the issued Original mode for Cargo, pin identity and compiler store. Release pin use by a component requires the same live prepared cut and rechecks the exact compiler origin, consumed source and Cargo observations before execution. Existing prototype selection and retained verification remain in place.
+
+The schema, TypeScript and Rust pin model preserve mode in the binary/receipt/index identity. Browser completion schema requires the pin mode to agree with the component profile; the prepared release consumer requires the exact selected pin and retains completion, model, browser receipt and module readers over activation and child exit.
+
+Neutral release-binding cases compare the local schema validator and Ajv, with SQLite as the mode-equality oracle. Producer and verifier extracted-owner cases run both modes and reject source drift, Cargo drift, forged proof and mismatched artifacts. The focused run 20261226T235732430Z-34140-o7vdhi passed 22 tests and 169 assertions; expanded release verifier run 20261226T235846010Z-40013-nskhcd passed 17 tests and 57 assertions; local validator parity run 20261226T235814516Z-37002-l90m9o passed. Existing emitter request suite run 20261226T235638464Z-30798-q9ljrz passed 13 tests and 190 assertions. Rust test-file and local typecheck were submitted and had not completed at the time of writing. No end-to-end release artifact has been established by these focused tests.
+
+The prepared-cut regression passed 14 cases in run 20261227T000043399Z-47623-o5zodr. Its companion prototype completion test exposed a fixture expecting a singleton projection where the API returns an array; correcting that assertion passed in run 20261227T000159750Z-52698-0mgmnb (11 assertions). Rust test-file and local typecheck were cancelled after remaining queued; blocker g1-m17-422 records the admission friction.
+
+The alternate-variant session staging path opens a second completion reader. The parent now forwards its selected pin through activation and session staging so that this release reader verifies the same emitter. Prepared/activation regression run 20261227T000413017Z-61070-oa4a2t passed 17 tests and 717 assertions.

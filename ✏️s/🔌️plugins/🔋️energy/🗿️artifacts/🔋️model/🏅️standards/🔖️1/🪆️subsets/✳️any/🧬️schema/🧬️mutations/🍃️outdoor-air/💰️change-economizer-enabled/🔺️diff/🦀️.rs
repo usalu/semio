@@ -14,6 +14,9 @@ pub fn diff(payload: &super::ChangeOutdoorAirSystemEconomizerEnabled, base: &Ene
     if existing.economizer_enabled == payload.new_economizer_enabled {
         return protocol::MutationOutcome::empty().warning("mutation.no-op", format!("Outdoor air system {} already has that economizer setting.", payload.id.0));
     }
+    if base.model.air_system_designs.iter().any(|row| row.air_loop_id == existing.air_loop_id) {
+        return protocol::MutationOutcome::error("mutation.target-referenced", "Remove the central-air design before changing this setting.", [payload.id.0.to_string()]);
+    }
     protocol::MutationOutcome::new(EnergyModelDiff::of(ModelPatch { outdoor_air_systems: Rows::modifying(OutdoorAirSystemPatch { economizer_enabled: Some(payload.new_economizer_enabled), ..OutdoorAirSystemPatch::of(payload.id) }), ..Default::default() }))
 }
 //#endregion 🔖️Diff

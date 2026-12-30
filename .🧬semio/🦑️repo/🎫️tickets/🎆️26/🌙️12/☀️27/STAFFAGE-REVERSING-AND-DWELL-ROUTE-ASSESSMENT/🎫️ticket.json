@@ -1,0 +1,36 @@
+{
+  "title": "Staffage reversing and dwell route assessment",
+  "emoji": "↩️",
+  "status": "closed",
+  "description": "Read-only assessment of authored reversing and truly stationary route phases, data and UX semantics and preview/export consistency.",
+  "summary": "Assessed actual catalog clips, current phase and export assumptions, and recommended explicit reverse travel and dwell semantics with validation and differential coverage.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2887"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:32:54",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Read-only assessment of authored reversing and truly stationary route phases, data and UX semantics and preview/export consistency."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:35:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Assessed actual catalog clips, current phase and export assumptions, and recommended explicit reverse travel and dwell semantics with validation and differential coverage.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-REVERSING-AND-DWELL-ROUTE-ASSESSMENT/assessment.md"
+        }
+      ]
+    }
+  ]
+}

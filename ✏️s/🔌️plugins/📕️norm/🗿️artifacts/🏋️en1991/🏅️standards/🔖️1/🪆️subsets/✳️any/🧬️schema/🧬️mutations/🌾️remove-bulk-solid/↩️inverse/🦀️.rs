@@ -4,7 +4,7 @@ use crate::remove_bulk_solid::RemoveBulkSolid;
 use crate::insert_bulk_solid::InsertBulkSolid;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveBulkSolid, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_bulk_solid::InsertBulkSolid> {
+pub fn inverse<Op>(payload: &RemoveBulkSolid, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertBulkSolid> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

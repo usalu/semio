@@ -135,6 +135,7 @@ pub const KINDS: &[&str] = &[
     "change-conn-welds-filler-alloy",
     "change-conn-welds-length",
     "change-conn-welds-beta-w",
+    "change-conn-welds-direction",
     "change-conn-welds-haz-extent",
     "change-conn-action-kind",
     "change-conn-action-category",

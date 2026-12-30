@@ -1,0 +1,28 @@
+{
+  "locales": [
+    {
+      "locale": "en",
+      "message": "The graph could not be loaded.",
+      "retry": "Try again",
+      "pending": "Loading graph…"
+    },
+    {
+      "locale": "de",
+      "message": "Das Diagramm konnte nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "pending": "Diagramm wird geladen…"
+    }
+  ],
+  "sceneUpdate": {
+    "initialNodes": 1,
+    "editedNodes": 2,
+    "sessions": 2,
+    "retiredBeforeRetry": [
+      1
+    ]
+  },
+  "unknownPending": {
+    "locale": "fr",
+    "message": "Loading graph… | Diagramm wird geladen…"
+  }
+}

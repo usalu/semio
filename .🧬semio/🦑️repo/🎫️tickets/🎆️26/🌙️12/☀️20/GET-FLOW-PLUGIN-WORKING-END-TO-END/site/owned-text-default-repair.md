@@ -1,0 +1,7 @@
+# Owned native receiving: text default contract
+
+The d24f2081c1fb emitter run produced 14 E0061 errors: the receive derive supplied its optional authored text default to `field_plan` and `field_text`, while the record-machine signatures lacked the argument. The derive is the only caller in the value subtree (run 20261228T134327250Z-21451-wf7xhp).
+
+The live record-machine now accepts the fallback. A missing optional text field is planned with the same bounded UTF-8 page, capacity reservation and action 27 as an incoming text field; the funded copy uses the supplied literal. Present input takes precedence. Existing stage-3 placement, default-slot close and cancellation/retirement remain in force. SHA-256 at inspection: 587b1d561170eaf41944725b0d2a182ee03732dede456de4329274ae47fbdbc1.
+
+A pre-change source-contract check failed as expected (20261228T134225847Z-19142-scap4d); the post-change source checks and four independent SQLite COALESCE/UTF-8 cases passed (20261228T134317388Z-20860-34tt0d). The focused Bun test is `site/record-text-default.test.ts`; its normal test invocation was blocked by the repo entrance reporting incoherent bun.lock trees (20261228T134218826Z-18913-8n11gf). This is a source/independent-oracle check, not execution of Rust receiving. No Rust compiler was started; actual compilation and end-to-end funded receiving remain to be verified by the owning release run.

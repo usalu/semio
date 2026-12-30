@@ -1,0 +1,1582 @@
+diff -ruN a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/➗️mathematical/🗿️artifacts/➗️equation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -293,7 +293,7 @@
+ 
+ /// ⏱️ The runtime's own step law over the maximum document: `StepOverrunLedger` records any turn past
+ /// `INTERACTIVE_STEP_CEILING_US` and quarantines a session only after
+-/// `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive overruns. So one descheduled turn on a loaded host is
++/// `SUSTAINED_OVERRUN_STEPS` consecutive overruns. So one descheduled turn on a loaded host is
+ /// forgiven, and a turn whose own cost exceeds the ceiling overruns every time and is convicted. A turn
+ /// that re-derived the whole document (the per-step extent re-check) failed this law on every run.
+ #[semio_framework_async_macros::async_test]
+@@ -302,7 +302,7 @@
+     let mut consecutive = 0_u32;
+     let mut admit = |elapsed: std::time::Duration, turn: &str| {
+         consecutive = if elapsed < ceiling { 0 } else { consecutive + 1 };
+-        assert!(consecutive < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS, "maximum Equation {turn} turns overran {ceiling:?} {consecutive} times in a row (last {elapsed:?})");
++        assert!(consecutive < semio_framework_job::SUSTAINED_OVERRUN_STEPS, "maximum Equation {turn} turns overran {ceiling:?} {consecutive} times in a row (last {elapsed:?})");
+     };
+     let graph = graph_with_shape(EQUATION_MAX_NODES, EQUATION_MAX_EDGES);
+     let snapshot = crate::equation_snapshot_with_state(&graph, &EquationGeometry::default());
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/⚙️engine/💼️job/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/⚙️engine/💼️job/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/⚙️engine/💼️job/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/🀄️wfc/⚙️engine/💼️job/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -502,7 +502,7 @@
+     }
+     let ceiling = Duration::from_micros(semio_framework_job::INTERACTIVE_STEP_CEILING_US);
+     let sustained = samples.iter().fold((0u32, 0u32), |(run, longest), sample| if *sample >= ceiling { (run + 1, longest.max(run + 1)) } else { (0, longest) }).1;
+-    assert!(sustained < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS, "WFC units overran the {ceiling:?} watchdog ceiling {sustained} times in a row, the framework's quarantine law");
++    assert!(sustained < semio_framework_job::SUSTAINED_OVERRUN_STEPS, "WFC units overran the {ceiling:?} watchdog ceiling {sustained} times in a row, the framework's quarantine law");
+     samples.sort_unstable();
+     let p99 = samples[samples.len() * 99 / 100];
+     assert!(saw_checkpoint);
+diff -ruN a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+--- a/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🖼️bitmap/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs	2026-12-27 13:32:08
+@@ -46,12 +46,9 @@
+ /// over a minute that way, measured). A large fuel budget per step keeps every step bounded while
+ /// letting one call do a whole propagation wave.
+ pub(crate) const HEADLESS_FUEL_PER_STEP: u64 = 4_096;
+-/// ⏱️ STRICTLY below `semio_framework_trace::INTERACTIVE_STEP_CEILING_US` (8 000 µs). A session step
+-/// that aims past the ceiling reports a contract violation on EVERY step, and four consecutive
+-/// violations quarantine the whole session with `job-session.terminal-fault` — which is what a 50 ms
+-/// budget did to every live solve in the react shell while the native tests stayed green (a test
+-/// binary installs no monotonic clock, so it records no violation at all). The budget bounds one step,
+-/// never the whole collapse: the driver resumes until the job is terminal.
++/// ⏱️ STRICTLY below `semio_framework_trace::INTERACTIVE_STEP_CEILING_US` (8 000 µs): a session step that
++/// aims past the ceiling records an overrun on every step and is lent less fuel. The budget bounds one
++/// step, never the whole collapse: the driver resumes until the job is terminal.
+ pub(crate) const HEADLESS_STEP_BUDGET_US: u64 = 4_000;
+ pub(crate) const PARENT_PREVIEW_UNIT_INTERVAL: u64 = 16;
+ pub(crate) const PARENT_PREVIEW_TIME_INTERVAL_MS: u64 = 16;
+diff -ruN a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -1,280 +1,280 @@
+-use super::*;
+-use semio_framework_job::StepBudget;
+-use semio_framework_job::Generation;
+-use semio_framework_job::OperationId;
+-use semio_framework_job::RevisionId;
+-
+-/// 🗑️ Test owner of a sealed snapshot: the last alias retires through the funded protocol instead of a bare drop.
+-struct Doc(Option<Fem3dSnapshot>);
+-impl Doc {
+-    fn new(snapshot: Fem3dSnapshot) -> Self { Self(Some(snapshot)) }
+-}
+-impl Default for Doc {
+-    fn default() -> Self { Self::new(Fem3dSnapshot::default()) }
+-}
+-impl std::ops::Deref for Doc {
+-    type Target = Fem3dSnapshot;
+-    fn deref(&self) -> &Fem3dSnapshot { self.0.as_ref().expect("live test snapshot") }
+-}
+-impl Drop for Doc {
+-    fn drop(&mut self) { if let Some(snapshot) = self.0.take() { semio_s_fem_receiving::testkit::retire(snapshot); } }
+-}
+-
+-fn release_grant(maximum_release_bytes: usize) -> RetainedCloneGrant {
+-    RetainedCloneGrant { maximum_release_bytes, ..PAGE_GRANT }
+-}
+-
+-const PAGE_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: WORLD3D_SNAPSHOT_PAGE_BYTE_CAPACITY, maximum_depth: 1 };
+-
+-const TEST_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 };
+-
+-fn close_child(child: &mut Fem3dNumericalChild, grant: RetainedCloneGrant) -> (bool, usize, usize) {
+-    let bank = RetainedCloneGrant { maximum_items: 1 << 12, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 1 << 12 };
+-    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(17), Generation(1), bank, || Some(1000), 12345, 64 * 32);
+-    let (done, progress) = caller.turn(grant, |cx| cx.with_original_retirement(|cx| child.close_step(cx, grant))).expect("original close turn");
+-    caller.retire(bank);
+-    (done, progress.copied_items, progress.released_bytes)
+-}
+-
+-fn close_with(caller: &mut semio_framework_job::OriginalJobFixtureCaller, child: &mut Fem3dNumericalChild, grant: RetainedCloneGrant) -> (bool, usize, usize) {
+-    let (done, progress) = caller.turn(grant, |cx| cx.with_original_retirement(|cx| child.close_step(cx, grant))).expect("original close turn");
+-    (done, progress.copied_items, progress.released_bytes)
+-}
+-
+-fn freshness(generation: u64) -> Fem3dVisualFreshness {
+-    Fem3dVisualFreshness { app_instance_id: 7, model_revision: 11, document_generation: generation, operation: 13, numerical_preview_sequence: 17, surface_generation: generation, renderer_scene_generation: generation }
+-}
+-
+-#[test]
+-fn fem3d_numerical_child_absent_lanes_retain_later_close_owners() {
+-    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️numerical-close/🔣️.json")).unwrap();
+-    let mut observations = Vec::new();
+-    for row in corpus["cases"].as_array().unwrap() {
+-        let lane = row["lane"].as_u64().unwrap() as u8;
+-        let mut child = Fem3dNumericalChild::new();
+-        child.close_lane = lane;
+-        if row["model"].as_bool().unwrap() {
+-            let model = child.model.as_mut().unwrap();
+-            while !model.admit_node_one(1, MOUNTED_ANALYSIS_BACKING_BYTES).unwrap().complete {}
+-            model.push_node(Node { id: "retained-model-node".into(), pos: [0.0; 3] }).unwrap();
+-        } else { child.model = None; }
+-        if row["nodeIds"].as_bool().unwrap() {
+-            while !child.analysis_node_ids.admit_one(1, MOUNTED_ANALYSIS_BACKING_BYTES).unwrap().0 {}
+-            child.analysis_node_ids.push("retained-analysis-node".into()).unwrap();
+-        }
+-        let zero = close_child(&mut child, release_grant(0));
+-        let held = child.close_lane == lane && child.model.is_some() == row["model"].as_bool().unwrap() && child.analysis_node_ids.len() == usize::from(row["nodeIds"].as_bool().unwrap());
+-        let first = close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES));
+-        let actual = serde_json::json!({ "lane": child.close_lane, "complete": first.0 });
+-        for _ in 0..1_024 {
+-            let step = close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES));
+-            if step.0 {
+-                if child.close_lane < 22 { child.close_lane += 1; }
+-                else { break; }
+-            }
+-        }
+-        let emptied = child.model.is_none() && child.analysis_node_ids.terminal_is_empty();
+-        observations.push((lane, zero, held, actual, row["expected"].clone(), emptied));
+-    }
+-    for (lane, zero, held, actual, expected, emptied) in observations {
+-        assert!(emptied, "lane {lane} closes retained test owners");
+-        assert_eq!(zero, (false, 0, 0), "lane {lane} zero grant");
+-        assert!(held, "lane {lane} zero grant preserves owner");
+-        assert_eq!(actual, expected, "lane {lane} absence advances instead of completing");
+-    }
+-}
+-
+-#[test]
+-fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorized() {
+-
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemAxis, FemDof};
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoadCase;
+-    use semio_s_fem_material::volumetric::FemMaterialValue;
+-    use semio_s_fem_node::volumetric::FemNodeValue;
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSolid;
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport;
+-    use semio_framework_trace::INTERACTIVE_STEP_CEILING_US;
+-
+-    let doc = Doc::new(Fem3dSnapshot::from_reference(Fem3dSnapshotValue {
+-        nodes: vec![FemNodeValue { id: "n0".into(), x: 0.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n1".into(), x: 1.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n2".into(), x: 1.0, y: 1.0, z: 0.0 }, FemNodeValue { id: "n3".into(), x: 0.0, y: 1.0, z: 0.0 }],
+-        materials: vec![FemMaterialValue { id: "m".into(), name: "M".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 }],
+-        solids: vec![FemSolid { id: "s".into(), name: "S".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.25, layers: 1, mesh_size: 2.0, material_id: "m".into(), axis: FemAxis::Z }],
+-        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect(),
+-        load_cases: vec![FemLoadCase { id: "g".into(), name: "G".into(), loads: vec![], self_weight: true }],
+-        ..Default::default()
+-    }).expect("sealed test snapshot"));
+-    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
+-    let mut child = Fem3dNumericalChild::new();
+-    child.request = Fem3dResultRequest { mode: Some(0), ..Fem3dResultRequest::default() };
+-    child.request.mode = Some(0);
+-    let mut backing = Fem3dBackingCredit::new();
+-    let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
+-    let bank = semio_s_fem_receiving::testkit::numerical_stock();
+-    thread_local! {
+-        static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+-    }
+-    fn virtual_clock() -> Option<u64> {
+-        READS.with(|reads| { let read = reads.get(); reads.set(read + 1); Some(1000 + read) })
+-    }
+-    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, virtual_clock, 1 << 40, 1 << 40);
+-    caller.slice_each_turn(INTERACTIVE_STEP_CEILING_US / 2);
+-    let mut idle = 0usize;
+-    let mut terminal = false;
+-    let mut last_stage = "initial";
+-    /// Measured on the virtual clock: 153 turns, at most 65 932 fuel in one turn. The ceiling is twice the measured maximum (131 072 = 2^17) and the turn budget twice the measured turns: a deterministic count that a spinning step (the 8 ms wall slice now burns whole fuel stocks on idle runs) or a lost batching (more turns) breaks, while a small change of the solver's work per turn does not.
+-    const TURN_FUEL_CEILING: u64 = 1 << 17;
+-    const MAXIMUM_TURNS: usize = 320;
+-    let mut sustained_overruns = 0usize;
+-    let mut maximum_spent = 0u64;
+-    let mut turns = 0usize;
+-    let modal_columns = 9usize;
+-    let maximum_modal_order = 40usize;
+-    let jacobi_sweep_steps = modal_columns * modal_columns + 1 + modal_columns * (modal_columns - 1) / 2 * (12 * modal_columns + 16) + modal_columns;
+-    let maximum_turns = 200_000 + 30 * (100 * jacobi_sweep_steps + 32 * maximum_modal_order.pow(2) * modal_columns);
+-    let mut failure = None;
+-    for _ in 0..maximum_turns {
+-        let mut preview_receipt = RetainedCloneProgress::default();
+-        let before = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
+-        let mut stage = "initial";
+-        let mut spent = 0;
+-        let mut outcome = None;
+-        caller.turn(TEST_GRANT, |cx| { let fuel = cx.fuel_remaining(); outcome = Some(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx)); stage = cx.stage(); spent = fuel - cx.fuel_remaining(); Ok(()) }).expect("original numerical turn");
+-        match outcome.expect("the original numerical turn ran") {
+-            Ok(complete) => terminal = complete,
+-            Err(fault) => failure = Some(format!("production numerical child at {:?}/{}: {fault:?}", child.stage, stage)),
+-        }
+-        turns += 1;
+-        maximum_spent = maximum_spent.max(spent);
+-        sustained_overruns = if spent > TURN_FUEL_CEILING { sustained_overruns + 1 } else { 0 };
+-        let after = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
+-        idle = if spent == 0 && before == after && !terminal { idle + 1 } else { 0 };
+-        if idle > 1_000 {
+-            failure.get_or_insert_with(|| format!("numerical unconsumed opportunity before={before:?}, after={after:?}, context {stage}, terminal={terminal}"));
+-        }
+-        let _ = &mut preview_receipt;
+-        last_stage = stage;
+-        if sustained_overruns >= semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS as usize {
+-            failure.get_or_insert_with(|| format!("numerical turns overran their fuel ceiling {sustained_overruns} times in a row before={before:?}, after={after:?}"));
+-        }
+-        if terminal || failure.is_some() {
+-            break;
+-        }
+-    }
+-    let progress = (child.stage, child.pcg.as_ref().map(PcgJob::visual_progress), child.subspace.as_ref().map(SubspaceIterationJob::visual_progress));
+-    let ready = fields.ready();
+-    let has_static = (0..fields.len).filter_map(|index| fields.scalar(index)).any(|scalar| scalar.displacement != [0.0; 3] || scalar.reaction != [0.0; 3]);
+-    let has_modal = (0..fields.len).filter_map(|index| fields.scalar(index)).any(|scalar| scalar.eigen_estimate > 0.0 && scalar.mode_shape != [0.0; 3]);
+-    assert_eq!(close_with(&mut caller, &mut child, release_grant(0)), (false, 0, 0));
+-    let mut closed = false;
+-    for _ in 0..200_000 {
+-        if close_with(&mut caller, &mut child, TEST_GRANT).0 {
+-            closed = true;
+-            break;
+-        }
+-    }
+-    assert!(closed && child.terminal_is_empty(), "numerical child close did not reach exact terminal: {failure:?}");
+-    assert!(turns <= MAXIMUM_TURNS, "{turns} numerical turns, at most {MAXIMUM_TURNS}");
+-    assert!(maximum_spent <= TURN_FUEL_CEILING, "one numerical turn spent {maximum_spent} fuel");
+-    assert!(failure.is_none(), "[TRACE] {failure:?}");
+-    assert!(terminal, "[TRACE] numerical stopped at {progress:?}/{last_stage}");
+-    assert!(ready);
+-    assert!(has_static);
+-    assert!(has_modal);
+-    caller.retire(bank);
+-}
+-/// 🕳️ LAW: closing a numerical child that holds a live solve never answers a long run of empty receipts; a wait must be a real receipt, never an empty `Progress`.
+-#[test]
+-fn fem3d_numerical_child_close_with_live_solve_never_reports_a_run_of_empty_receipts() {
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemAxis, FemDof, FemLoadCase, FemSolid, FemSupport};
+-    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
+-    use semio_s_fem_material::volumetric::FemMaterialValue;
+-    use semio_s_fem_node::volumetric::FemNodeValue;
+-
+-    let doc = Doc::new(Fem3dSnapshot::from_reference(Fem3dSnapshotValue {
+-        nodes: vec![FemNodeValue { id: "n0".into(), x: 0.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n1".into(), x: 1.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n2".into(), x: 1.0, y: 1.0, z: 0.0 }, FemNodeValue { id: "n3".into(), x: 0.0, y: 1.0, z: 0.0 }],
+-        materials: vec![FemMaterialValue { id: "m".into(), name: "M".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 }],
+-        solids: vec![FemSolid { id: "s".into(), name: "S".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.25, layers: 1, mesh_size: 2.0, material_id: "m".into(), axis: FemAxis::Z }],
+-        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect(),
+-        load_cases: vec![FemLoadCase { id: "g".into(), name: "G".into(), loads: vec![], self_weight: true }],
+-        ..Default::default()
+-    }).expect("sealed test snapshot"));
+-    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
+-    for solve_turns in [1usize, 3, 8, 20, 60, 200, 600] {
+-        let mut child = Fem3dNumericalChild::new();
+-        child.request = Fem3dResultRequest { mode: Some(0), ..Fem3dResultRequest::default() };
+-        let mut backing = Fem3dBackingCredit::new();
+-        let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
+-        let bank = semio_s_fem_receiving::testkit::numerical_stock();
+-        let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, || Some(1000), 1 << 40, 1 << 40);
+-        for _ in 0..solve_turns {
+-            let mut finished = false;
+-            caller.turn(TEST_GRANT, |cx| { finished = matches!(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx), Ok(true)); Ok(()) }).expect("original numerical turn");
+-            if finished { break; }
+-        }
+-        let (mut run, mut longest, mut closed) = (0usize, 0usize, false);
+-        for _ in 0..200_000 {
+-            let (done, items, bytes) = close_with(&mut caller, &mut child, TEST_GRANT);
+-            run = if !done && items == 0 && bytes == 0 { run + 1 } else { 0 };
+-            longest = longest.max(run);
+-            if done { closed = true; break; }
+-        }
+-        assert!(closed && child.terminal_is_empty(), "solve_turns {solve_turns}: close reaches its exact terminal");
+-        assert!(longest < 8, "solve_turns {solve_turns}: {longest} consecutive empty close receipts while a live solve closes");
+-        caller.retire(bank);
+-    }
+-}
+-
+-#[test]
+-fn fem3d_numerical_child_classifies_every_lent_outcome_without_retaining_it() {
+-    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🧒️child-outcomes/🔣️.json")).expect("neutral child outcomes");
+-    let operation = semio_framework_job::Operation::new(OperationId(991), RevisionId(997), Generation(1009), 0);
+-    for row in corpus["cases"].as_array().expect("cases") {
+-        let kind = row["kind"].as_str().expect("kind");
+-        let end = match kind {
+-            "preview" | "checkpoint" => ChildEnd::Lent,
+-            "complete" => ChildEnd::Complete,
+-            "fault" => ChildEnd::Fault,
+-            _ => unreachable!(),
+-        };
+-        let mut child = Box::new(Fem3dNumericalChild::new());
+-        let result = child.observe_child_end(end);
+-        assert_eq!(result.is_err(), kind == "fault");
+-        if let Ok(complete) = result {
+-            assert_eq!(complete, kind == "complete");
+-        }
+-        assert!(child.observe_child_end(ChildEnd::Cancelled).is_err());
+-        assert_eq!(child.observe_child_end(ChildEnd::Yield), Ok(false));
+-        let doc = Doc::default();
+-        let mut solver = Fem3dSolverView::new(freshness(19), 0);
+-        let mut backing = Fem3dBackingCredit::new();
+-        let mut sequence = 0;
+-        let mut receipt = RetainedCloneProgress::default();
+-        for budget in [StepBudget::new(0, u64::MAX, TEST_GRANT), StepBudget::new(1, 0, TEST_GRANT)] {
+-            let mut context = StepContext::new(operation.operation, operation.generation, budget, semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
+-            assert!(matches!(child.step(&doc, &mut solver, &mut backing, freshness(19), operation, &mut context), Ok(false)));
+-        }
+-        let cancelled = semio_framework_job::root_cancel_token();
+-        cancelled.cancel_now();
+-        let mut context = StepContext::new(operation.operation, operation.generation, StepBudget::new(1, u64::MAX, TEST_GRANT), cancelled, || Some(0), &mut sequence, &mut receipt);
+-        assert!(child.step(&doc, &mut solver, &mut backing, freshness(19), operation, &mut context).is_err());
+-        let mut complete = false;
+-        for _ in 0..256 {
+-            if close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES)).0 {
+-                complete = true;
+-                break;
+-            }
+-        }
+-        assert!(complete, "all numerical owners close");
+-    }
+-}
+-
+-
+-#[path = "../🎵️modal-buckling/🦀️.rs"]
+-mod modal_buckling;
+-
+-#[path = "../⏱️settle/🦀️.rs"]
+-mod settle;
+-
+-#[path = "../⏱️eigen-budget/🦀️.rs"]
+-mod eigen_budget;
++use super::*;
++use semio_framework_job::StepBudget;
++use semio_framework_job::Generation;
++use semio_framework_job::OperationId;
++use semio_framework_job::RevisionId;
++
++/// 🗑️ Test owner of a sealed snapshot: the last alias retires through the funded protocol instead of a bare drop.
++struct Doc(Option<Fem3dSnapshot>);
++impl Doc {
++    fn new(snapshot: Fem3dSnapshot) -> Self { Self(Some(snapshot)) }
++}
++impl Default for Doc {
++    fn default() -> Self { Self::new(Fem3dSnapshot::default()) }
++}
++impl std::ops::Deref for Doc {
++    type Target = Fem3dSnapshot;
++    fn deref(&self) -> &Fem3dSnapshot { self.0.as_ref().expect("live test snapshot") }
++}
++impl Drop for Doc {
++    fn drop(&mut self) { if let Some(snapshot) = self.0.take() { semio_s_fem_receiving::testkit::retire(snapshot); } }
++}
++
++fn release_grant(maximum_release_bytes: usize) -> RetainedCloneGrant {
++    RetainedCloneGrant { maximum_release_bytes, ..PAGE_GRANT }
++}
++
++const PAGE_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 0, maximum_capacity_bytes: 0, maximum_release_bytes: WORLD3D_SNAPSHOT_PAGE_BYTE_CAPACITY, maximum_depth: 1 };
++
++const TEST_GRANT: RetainedCloneGrant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 2 << 20, maximum_depth: 128 };
++
++fn close_child(child: &mut Fem3dNumericalChild, grant: RetainedCloneGrant) -> (bool, usize, usize) {
++    let bank = RetainedCloneGrant { maximum_items: 1 << 12, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 1 << 12 };
++    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(semio_framework_job::OperationId(17), Generation(1), bank, || Some(1000), 12345, 64 * 32);
++    let (done, progress) = caller.turn(grant, |cx| cx.with_original_retirement(|cx| child.close_step(cx, grant))).expect("original close turn");
++    caller.retire(bank);
++    (done, progress.copied_items, progress.released_bytes)
++}
++
++fn close_with(caller: &mut semio_framework_job::OriginalJobFixtureCaller, child: &mut Fem3dNumericalChild, grant: RetainedCloneGrant) -> (bool, usize, usize) {
++    let (done, progress) = caller.turn(grant, |cx| cx.with_original_retirement(|cx| child.close_step(cx, grant))).expect("original close turn");
++    (done, progress.copied_items, progress.released_bytes)
++}
++
++fn freshness(generation: u64) -> Fem3dVisualFreshness {
++    Fem3dVisualFreshness { app_instance_id: 7, model_revision: 11, document_generation: generation, operation: 13, numerical_preview_sequence: 17, surface_generation: generation, renderer_scene_generation: generation }
++}
++
++#[test]
++fn fem3d_numerical_child_absent_lanes_retain_later_close_owners() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/📦️numerical-close/🔣️.json")).unwrap();
++    let mut observations = Vec::new();
++    for row in corpus["cases"].as_array().unwrap() {
++        let lane = row["lane"].as_u64().unwrap() as u8;
++        let mut child = Fem3dNumericalChild::new();
++        child.close_lane = lane;
++        if row["model"].as_bool().unwrap() {
++            let model = child.model.as_mut().unwrap();
++            while !model.admit_node_one(1, MOUNTED_ANALYSIS_BACKING_BYTES).unwrap().complete {}
++            model.push_node(Node { id: "retained-model-node".into(), pos: [0.0; 3] }).unwrap();
++        } else { child.model = None; }
++        if row["nodeIds"].as_bool().unwrap() {
++            while !child.analysis_node_ids.admit_one(1, MOUNTED_ANALYSIS_BACKING_BYTES).unwrap().0 {}
++            child.analysis_node_ids.push("retained-analysis-node".into()).unwrap();
++        }
++        let zero = close_child(&mut child, release_grant(0));
++        let held = child.close_lane == lane && child.model.is_some() == row["model"].as_bool().unwrap() && child.analysis_node_ids.len() == usize::from(row["nodeIds"].as_bool().unwrap());
++        let first = close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES));
++        let actual = serde_json::json!({ "lane": child.close_lane, "complete": first.0 });
++        for _ in 0..1_024 {
++            let step = close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES));
++            if step.0 {
++                if child.close_lane < 22 { child.close_lane += 1; }
++                else { break; }
++            }
++        }
++        let emptied = child.model.is_none() && child.analysis_node_ids.terminal_is_empty();
++        observations.push((lane, zero, held, actual, row["expected"].clone(), emptied));
++    }
++    for (lane, zero, held, actual, expected, emptied) in observations {
++        assert!(emptied, "lane {lane} closes retained test owners");
++        assert_eq!(zero, (false, 0, 0), "lane {lane} zero grant");
++        assert!(held, "lane {lane} zero grant preserves owner");
++        assert_eq!(actual, expected, "lane {lane} absence advances instead of completing");
++    }
++}
++
++#[test]
++fn fem3d_production_numerical_child_solid_reaction_modal_and_close_are_cursorized() {
++
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemAxis, FemDof};
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemLoadCase;
++    use semio_s_fem_material::volumetric::FemMaterialValue;
++    use semio_s_fem_node::volumetric::FemNodeValue;
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSolid;
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::FemSupport;
++    use semio_framework_trace::INTERACTIVE_STEP_CEILING_US;
++
++    let doc = Doc::new(Fem3dSnapshot::from_reference(Fem3dSnapshotValue {
++        nodes: vec![FemNodeValue { id: "n0".into(), x: 0.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n1".into(), x: 1.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n2".into(), x: 1.0, y: 1.0, z: 0.0 }, FemNodeValue { id: "n3".into(), x: 0.0, y: 1.0, z: 0.0 }],
++        materials: vec![FemMaterialValue { id: "m".into(), name: "M".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 }],
++        solids: vec![FemSolid { id: "s".into(), name: "S".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.25, layers: 1, mesh_size: 2.0, material_id: "m".into(), axis: FemAxis::Z }],
++        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect(),
++        load_cases: vec![FemLoadCase { id: "g".into(), name: "G".into(), loads: vec![], self_weight: true }],
++        ..Default::default()
++    }).expect("sealed test snapshot"));
++    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
++    let mut child = Fem3dNumericalChild::new();
++    child.request = Fem3dResultRequest { mode: Some(0), ..Fem3dResultRequest::default() };
++    child.request.mode = Some(0);
++    let mut backing = Fem3dBackingCredit::new();
++    let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
++    let bank = semio_s_fem_receiving::testkit::numerical_stock();
++    thread_local! {
++        static READS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
++    }
++    fn virtual_clock() -> Option<u64> {
++        READS.with(|reads| { let read = reads.get(); reads.set(read + 1); Some(1000 + read) })
++    }
++    let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, virtual_clock, 1 << 40, 1 << 40);
++    caller.slice_each_turn(INTERACTIVE_STEP_CEILING_US / 2);
++    let mut idle = 0usize;
++    let mut terminal = false;
++    let mut last_stage = "initial";
++    /// Measured on the virtual clock: 153 turns, at most 65 932 fuel in one turn. The ceiling is twice the measured maximum (131 072 = 2^17) and the turn budget twice the measured turns: a deterministic count that a spinning step (the 8 ms wall slice now burns whole fuel stocks on idle runs) or a lost batching (more turns) breaks, while a small change of the solver's work per turn does not.
++    const TURN_FUEL_CEILING: u64 = 1 << 17;
++    const MAXIMUM_TURNS: usize = 320;
++    let mut sustained_overruns = 0usize;
++    let mut maximum_spent = 0u64;
++    let mut turns = 0usize;
++    let modal_columns = 9usize;
++    let maximum_modal_order = 40usize;
++    let jacobi_sweep_steps = modal_columns * modal_columns + 1 + modal_columns * (modal_columns - 1) / 2 * (12 * modal_columns + 16) + modal_columns;
++    let maximum_turns = 200_000 + 30 * (100 * jacobi_sweep_steps + 32 * maximum_modal_order.pow(2) * modal_columns);
++    let mut failure = None;
++    for _ in 0..maximum_turns {
++        let mut preview_receipt = RetainedCloneProgress::default();
++        let before = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
++        let mut stage = "initial";
++        let mut spent = 0;
++        let mut outcome = None;
++        caller.turn(TEST_GRANT, |cx| { let fuel = cx.fuel_remaining(); outcome = Some(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx)); stage = cx.stage(); spent = fuel - cx.fuel_remaining(); Ok(()) }).expect("original numerical turn");
++        match outcome.expect("the original numerical turn ran") {
++            Ok(complete) => terminal = complete,
++            Err(fault) => failure = Some(format!("production numerical child at {:?}/{}: {fault:?}", child.stage, stage)),
++        }
++        turns += 1;
++        maximum_spent = maximum_spent.max(spent);
++        sustained_overruns = if spent > TURN_FUEL_CEILING { sustained_overruns + 1 } else { 0 };
++        let after = (child.stage, child.node_cursor, child.scalar_axis, child.reaction_entry);
++        idle = if spent == 0 && before == after && !terminal { idle + 1 } else { 0 };
++        if idle > 1_000 {
++            failure.get_or_insert_with(|| format!("numerical unconsumed opportunity before={before:?}, after={after:?}, context {stage}, terminal={terminal}"));
++        }
++        let _ = &mut preview_receipt;
++        last_stage = stage;
++        if sustained_overruns >= semio_framework_job::SUSTAINED_OVERRUN_STEPS as usize {
++            failure.get_or_insert_with(|| format!("numerical turns overran their fuel ceiling {sustained_overruns} times in a row before={before:?}, after={after:?}"));
++        }
++        if terminal || failure.is_some() {
++            break;
++        }
++    }
++    let progress = (child.stage, child.pcg.as_ref().map(PcgJob::visual_progress), child.subspace.as_ref().map(SubspaceIterationJob::visual_progress));
++    let ready = fields.ready();
++    let has_static = (0..fields.len).filter_map(|index| fields.scalar(index)).any(|scalar| scalar.displacement != [0.0; 3] || scalar.reaction != [0.0; 3]);
++    let has_modal = (0..fields.len).filter_map(|index| fields.scalar(index)).any(|scalar| scalar.eigen_estimate > 0.0 && scalar.mode_shape != [0.0; 3]);
++    assert_eq!(close_with(&mut caller, &mut child, release_grant(0)), (false, 0, 0));
++    let mut closed = false;
++    for _ in 0..200_000 {
++        if close_with(&mut caller, &mut child, TEST_GRANT).0 {
++            closed = true;
++            break;
++        }
++    }
++    assert!(closed && child.terminal_is_empty(), "numerical child close did not reach exact terminal: {failure:?}");
++    assert!(turns <= MAXIMUM_TURNS, "{turns} numerical turns, at most {MAXIMUM_TURNS}");
++    assert!(maximum_spent <= TURN_FUEL_CEILING, "one numerical turn spent {maximum_spent} fuel");
++    assert!(failure.is_none(), "[TRACE] {failure:?}");
++    assert!(terminal, "[TRACE] numerical stopped at {progress:?}/{last_stage}");
++    assert!(ready);
++    assert!(has_static);
++    assert!(has_modal);
++    caller.retire(bank);
++}
++/// 🕳️ LAW: closing a numerical child that holds a live solve never answers a long run of empty receipts; a wait must be a real receipt, never an empty `Progress`.
++#[test]
++fn fem3d_numerical_child_close_with_live_solve_never_reports_a_run_of_empty_receipts() {
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::structure::{FemAxis, FemDof, FemLoadCase, FemSolid, FemSupport};
++    use semio_s_artifact_fem_3d_model::standards::v1::subsets::any::schema::snapshot::Fem3dSnapshotValue;
++    use semio_s_fem_material::volumetric::FemMaterialValue;
++    use semio_s_fem_node::volumetric::FemNodeValue;
++
++    let doc = Doc::new(Fem3dSnapshot::from_reference(Fem3dSnapshotValue {
++        nodes: vec![FemNodeValue { id: "n0".into(), x: 0.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n1".into(), x: 1.0, y: 0.0, z: 0.0 }, FemNodeValue { id: "n2".into(), x: 1.0, y: 1.0, z: 0.0 }, FemNodeValue { id: "n3".into(), x: 0.0, y: 1.0, z: 0.0 }],
++        materials: vec![FemMaterialValue { id: "m".into(), name: "M".into(), e: 30e9, g: 12.5e9, nu: 0.2, rho: 2400.0 }],
++        solids: vec![FemSolid { id: "s".into(), name: "S".into(), outline: vec![[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], holes: vec![], base_z: 0.0, height: 0.25, layers: 1, mesh_size: 2.0, material_id: "m".into(), axis: FemAxis::Z }],
++        supports: (0..4).map(|index| FemSupport { id: format!("f{index}"), node_id: format!("n{index}"), fixed: vec![FemDof::Tx, FemDof::Ty, FemDof::Tz] }).collect(),
++        load_cases: vec![FemLoadCase { id: "g".into(), name: "G".into(), loads: vec![], self_weight: true }],
++        ..Default::default()
++    }).expect("sealed test snapshot"));
++    let operation = semio_framework_job::Operation::new(OperationId(13), RevisionId(11), Generation(19), 23);
++    for solve_turns in [1usize, 3, 8, 20, 60, 200, 600] {
++        let mut child = Fem3dNumericalChild::new();
++        child.request = Fem3dResultRequest { mode: Some(0), ..Fem3dResultRequest::default() };
++        let mut backing = Fem3dBackingCredit::new();
++        let mut fields = Fem3dSolverView::new(freshness(19), doc.nodes.len());
++        let bank = semio_s_fem_receiving::testkit::numerical_stock();
++        let mut caller = semio_framework_job::OriginalJobFixtureCaller::admit(operation.operation, operation.generation, bank, || Some(1000), 1 << 40, 1 << 40);
++        for _ in 0..solve_turns {
++            let mut finished = false;
++            caller.turn(TEST_GRANT, |cx| { finished = matches!(child.step(&doc, &mut fields, &mut backing, freshness(19), operation, cx), Ok(true)); Ok(()) }).expect("original numerical turn");
++            if finished { break; }
++        }
++        let (mut run, mut longest, mut closed) = (0usize, 0usize, false);
++        for _ in 0..200_000 {
++            let (done, items, bytes) = close_with(&mut caller, &mut child, TEST_GRANT);
++            run = if !done && items == 0 && bytes == 0 { run + 1 } else { 0 };
++            longest = longest.max(run);
++            if done { closed = true; break; }
++        }
++        assert!(closed && child.terminal_is_empty(), "solve_turns {solve_turns}: close reaches its exact terminal");
++        assert!(longest < 8, "solve_turns {solve_turns}: {longest} consecutive empty close receipts while a live solve closes");
++        caller.retire(bank);
++    }
++}
++
++#[test]
++fn fem3d_numerical_child_classifies_every_lent_outcome_without_retaining_it() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../🧪️tests/🧫️fixtures/🧒️child-outcomes/🔣️.json")).expect("neutral child outcomes");
++    let operation = semio_framework_job::Operation::new(OperationId(991), RevisionId(997), Generation(1009), 0);
++    for row in corpus["cases"].as_array().expect("cases") {
++        let kind = row["kind"].as_str().expect("kind");
++        let end = match kind {
++            "preview" | "checkpoint" => ChildEnd::Lent,
++            "complete" => ChildEnd::Complete,
++            "fault" => ChildEnd::Fault,
++            _ => unreachable!(),
++        };
++        let mut child = Box::new(Fem3dNumericalChild::new());
++        let result = child.observe_child_end(end);
++        assert_eq!(result.is_err(), kind == "fault");
++        if let Ok(complete) = result {
++            assert_eq!(complete, kind == "complete");
++        }
++        assert!(child.observe_child_end(ChildEnd::Cancelled).is_err());
++        assert_eq!(child.observe_child_end(ChildEnd::Yield), Ok(false));
++        let doc = Doc::default();
++        let mut solver = Fem3dSolverView::new(freshness(19), 0);
++        let mut backing = Fem3dBackingCredit::new();
++        let mut sequence = 0;
++        let mut receipt = RetainedCloneProgress::default();
++        for budget in [StepBudget::new(0, u64::MAX, TEST_GRANT), StepBudget::new(1, 0, TEST_GRANT)] {
++            let mut context = StepContext::new(operation.operation, operation.generation, budget, semio_framework_job::root_cancel_token(), || Some(0), &mut sequence, &mut receipt);
++            assert!(matches!(child.step(&doc, &mut solver, &mut backing, freshness(19), operation, &mut context), Ok(false)));
++        }
++        let cancelled = semio_framework_job::root_cancel_token();
++        cancelled.cancel_now();
++        let mut context = StepContext::new(operation.operation, operation.generation, StepBudget::new(1, u64::MAX, TEST_GRANT), cancelled, || Some(0), &mut sequence, &mut receipt);
++        assert!(child.step(&doc, &mut solver, &mut backing, freshness(19), operation, &mut context).is_err());
++        let mut complete = false;
++        for _ in 0..256 {
++            if close_child(&mut child, release_grant(semio_framework_job_payload::JOB_PAYLOAD_PAGE_BYTES)).0 {
++                complete = true;
++                break;
++            }
++        }
++        assert!(complete, "all numerical owners close");
++    }
++}
++
++
++#[path = "../🎵️modal-buckling/🦀️.rs"]
++mod modal_buckling;
++
++#[path = "../⏱️settle/🦀️.rs"]
++mod settle;
++
++#[path = "../⏱️eigen-budget/🦀️.rs"]
++mod eigen_budget;
+diff -ruN a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧪️tests/🔬️step-ceiling/🦀️.rs b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧪️tests/🔬️step-ceiling/🦀️.rs
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧪️tests/🔬️step-ceiling/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/⚙️engine/🧪️tests/🔬️step-ceiling/🦀️.rs	2026-12-27 13:32:08
+@@ -1,6 +1,6 @@
+ //! ⏱️ The interactive step ceiling as the runtime enforces it, for the engine's worker-step laws.
+ //!
+-//! @see 🧰️framework/🔨️modules/⏱️trace/🦀️.rs — `StepOverrunLedger`, `SUSTAINED_OVERRUN_QUARANTINE_STEPS`
++//! @see 🧰️framework/🔨️modules/⏱️trace/🦀️.rs — `StepOverrunLedger`, `SUSTAINED_OVERRUN_STEPS`
+ 
+ use std::cell::Cell;
+ 
+@@ -9,7 +9,7 @@
+ }
+ 
+ /// ⏱️ Admits one measured worker step on this test's thread. A step within `INTERACTIVE_STEP_CEILING_US` resets the
+-/// run; an over-ceiling step extends it, and a run of `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive over-ceiling
++/// run; an over-ceiling step extends it, and a run of `SUSTAINED_OVERRUN_STEPS` consecutive over-ceiling
+ /// steps fails — the run production's `StepOverrunLedger` quarantines, never a single descheduled reading.
+ #[track_caller]
+ pub fn admit_step(elapsed: std::time::Duration, what: std::fmt::Arguments<'_>) {
+@@ -19,15 +19,15 @@
+         overruns.set(next);
+         next
+     });
+-    assert!(run < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS, "{what}: {run} consecutive steps exceeded the {} us interactive ceiling (last {elapsed_us} us)", semio_framework_job::INTERACTIVE_STEP_CEILING_US);
++    assert!(run < semio_framework_job::SUSTAINED_OVERRUN_STEPS, "{what}: {run} consecutive steps exceeded the {} us interactive ceiling (last {elapsed_us} us)", semio_framework_job::INTERACTIVE_STEP_CEILING_US);
+ }
+ 
+ /// ⚖️ LAW: a single over-ceiling reading is recorded and forgotten once a step is admitted again, and the
+-/// `SUSTAINED_OVERRUN_QUARANTINE_STEPS`-th consecutive over-ceiling step fails — the ledger's own rule, not slack.
++/// `SUSTAINED_OVERRUN_STEPS`-th consecutive over-ceiling step fails — the ledger's own rule, not slack.
+ #[test]
+ fn a_descheduled_step_is_recorded_and_a_sustained_run_fails() {
+     let over = std::time::Duration::from_micros(semio_framework_job::INTERACTIVE_STEP_CEILING_US + 1);
+-    let sustained = semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS;
++    let sustained = semio_framework_job::SUSTAINED_OVERRUN_STEPS;
+     for _ in 1..sustained {
+         admit_step(over, format_args!("descheduled step"));
+     }
+diff -ruN a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔌️plugins/📸️remodel/🗿️artifacts/📸️remodeling/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️reconstruction-session/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -1026,7 +1026,7 @@
+         }
+         let window: Vec<String> = (sustained_end.saturating_sub(sustained as usize).saturating_add(1)..=sustained_end).map(|index| format!("{:?} {}", best[index].0, labels[index].clone().unwrap_or_default())).collect();
+         assert!(
+-            sustained < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS,
++            sustained < semio_framework_job::SUSTAINED_OVERRUN_STEPS,
+             "{name}: {sustained} consecutive bounded units overran the {ceiling:?} ceiling, a sustained overrun the watchdog quarantines (worst {worst:?} in stage {stage}; {over_ceiling} over the ceiling and {over_target} over the {target:?} target of {} units); the window: {window:#?}",
+             best.len()
+         );
+diff -ruN a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🕸️mesh/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -374,7 +374,7 @@
+ }
+ 
+ /// ⏱️ The product's interactive-step law over one driven job, not one wall-clock sample: a step above
+-/// the 8 ms ceiling is an overrun, and only `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive overruns
++/// the 8 ms ceiling is an overrun, and only `SUSTAINED_OVERRUN_STEPS` consecutive overruns
+ /// attribute the latency to the step's own work — the job runtime's `StepOverrunLedger` quarantines on
+ /// exactly that, while a lone overrun is the machine descheduling the thread (a peer build, a GC pause).
+ #[derive(Default)]
+@@ -399,7 +399,7 @@
+ 
+     fn assert_interactive(&self, what: &str) {
+         assert!(
+-            self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS,
++            self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_STEPS,
+             "{what}: {} consecutive steps overran the fuel ceiling (worst {} fuel, {} overruns in total)",
+             self.longest_run,
+             self.worst,
+diff -ruN a/✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧩️assembly/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧩️assembly/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧩️assembly/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
++++ b/✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🧩️assembly/🧪️tests/🔬️unit/🦀️.rs	2026-12-27 13:32:08
+@@ -523,7 +523,7 @@
+ }
+ 
+ /// ⏱️ The product's interactive-step law over one driven job, not one wall-clock sample: a step above
+-/// the 8 ms ceiling is an overrun, and only `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive overruns
++/// the 8 ms ceiling is an overrun, and only `SUSTAINED_OVERRUN_STEPS` consecutive overruns
+ /// attribute the latency to the step's own work — the job runtime's `StepOverrunLedger` quarantines on
+ /// exactly that, while a lone overrun is the machine descheduling the thread (a peer build, a GC pause).
+ #[derive(Default)]
+@@ -551,7 +551,7 @@
+ 
+     fn assert_interactive(&self, what: &str) {
+         assert!(
+-            self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS,
++            self.longest_run < semio_framework_job::SUSTAINED_OVERRUN_STEPS,
+             "{what}: {} consecutive steps overran the fuel ceiling (worst {} fuel, {} overruns in total)",
+             self.longest_run,
+             self.worst,
+diff -ruN a/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧪️contention/🦀️.rs b/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧪️contention/🦀️.rs
+--- a/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧪️contention/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧪️contention/🦀️.rs	2026-12-27 13:32:08
+@@ -127,27 +127,31 @@
+ 
+ //#region 📒️SustainedOverrun
+ #[test]
+-fn microsecond_sustained_overrun_ledger_quarantines_only_attributable_steps() {
++fn microsecond_overrun_ledger_ends_only_stuck_sessions_and_records_slow_ones() {
+     let _gate = crate::telemetry_test_gate();
+     let fixture: serde_json::Value = serde_json::from_str(fixture_text!("../../⏱️clock/🧪️tests/🧫️fixtures/🧪️contention/🔣️.json")).unwrap();
+-    assert_eq!(fixture["sustainedOverrunSteps"].as_u64().unwrap(), u64::from(SUSTAINED_OVERRUN_QUARANTINE_STEPS));
++    assert_eq!(fixture["sustainedOverrunSteps"].as_u64().unwrap(), u64::from(SUSTAINED_OVERRUN_STEPS));
++    assert_eq!(fixture["stalledOverrunLimitUs"].as_u64().unwrap(), STALLED_OVERRUN_LIMIT_US);
+     let operation = allocate_operation_id();
+     let generation = Generation(83);
+     for law in fixture["overruns"].as_array().unwrap() {
+         let mut ledger = StepOverrunLedger::new();
+         let mut terminal_index = None;
+-        for (index, elapsed) in law["elapsedUs"].as_array().unwrap().iter().enumerate() {
+-            let elapsed_us = elapsed.as_u64().unwrap();
++        let samples = law["elapsedUs"].as_array().unwrap();
++        let progress = law["progressed"].as_array().unwrap();
++        let repeat = usize::try_from(law["repeat"].as_u64().unwrap_or(1)).unwrap();
++        for index in 0..samples.len() * repeat {
++            let elapsed_us = samples[index % samples.len()].as_u64().unwrap();
+             let guard = Watchdog { site: "test.sustained-overrun", operation, generation, stage: InteractiveStage::InteractiveStep, start_us: Some(0), finished: true };
+-            let verdict = guard.verdict_at(Some(elapsed_us));
++            let verdict = guard.verdict_at(Some(elapsed_us)).with_progress(progress[index % progress.len()].as_bool().unwrap());
+             assert_eq!(verdict.is_fault(), interactive_step_contract_violated(elapsed_us), "one sample stays a measurement");
+             let quarantine = ledger.admit(&verdict);
+             if quarantine.is_terminal() && terminal_index.is_none() {
+                 terminal_index = Some(index);
+             }
+             assert!(
+-                !quarantine.is_terminal() || matches!(quarantine, StepQuarantine::SustainedOverrun { consecutive } if consecutive >= SUSTAINED_OVERRUN_QUARANTINE_STEPS),
+-                "only a sustained run may quarantine a measured step"
++                !quarantine.is_terminal() || matches!(quarantine, StepQuarantine::Stalled { stalled_us } if stalled_us >= STALLED_OVERRUN_LIMIT_US),
++                "only a stalled run may end a measured session"
+             );
+         }
+         assert_eq!(terminal_index.map(|index| index as u64), law["terminalIndex"].as_u64(), "{}", law["id"]);
+@@ -177,8 +181,8 @@
+     assert!(matches!(ledger.admit(&guard.verdict_at(None)), StepQuarantine::ClockFault(CallbackClockFault::Missing)));
+     assert_eq!(ledger.consecutive_overruns(), 0, "an unmeasured step cannot count toward an attribution it never supported");
+     assert!(matches!(ledger.admit(&guard.verdict_at(Some(99))), StepQuarantine::ClockFault(CallbackClockFault::Backward)));
+-    let (recorded, quarantines) = step_overrun_counts();
++    let (recorded, sustained, stalled) = step_overrun_counts();
+     assert!(recorded > 0);
+-    eprintln!("process overrun counters recorded={recorded} sustained_quarantines={quarantines}");
++    eprintln!("process overrun counters recorded={recorded} sustained_runs={sustained} stalled_quarantines={stalled}");
+ }
+ //#endregion 📒️SustainedOverrun
+diff -ruN a/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧫️fixtures/🧪️contention/🔣️.json b/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧫️fixtures/🧪️contention/🔣️.json
+--- a/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧫️fixtures/🧪️contention/🔣️.json	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/⏱️trace/⏱️clock/🧪️tests/🧫️fixtures/🧪️contention/🔣️.json	2026-12-27 13:32:08
+@@ -1,6 +1,7 @@
+ {
+   "version": 1,
+   "sustainedOverrunSteps": 4,
++  "stalledOverrunLimitUs": 5000000,
+   "cases": [
+     {"id":"timer-site-held","lock":"site","callback":"timer","returnsWhileHeld":true,"violationRetained":false,"returnedEvent":false},
+     {"id":"watchdog-site-held","lock":"site","callback":"watchdog","returnsWhileHeld":true,"violationRetained":true,"returnedEvent":false},
+@@ -15,11 +16,13 @@
+     {"id":"missing-start","start":null,"end":100,"fault":true,"clockFault":"Missing","sessionTerminal":true}
+   ],
+   "overruns": [
+-    {"id":"clean-run","elapsedUs":[10,20,30],"terminalIndex":null,"consecutive":0,"longestRun":0,"total":0,"worstElapsedUs":0},
+-    {"id":"single-descheduled-step","elapsedUs":[14571],"terminalIndex":null,"consecutive":1,"longestRun":1,"total":1,"worstElapsedUs":14571},
+-    {"id":"isolated-spikes-between-clean-steps","elapsedUs":[9000,10,10000,20,14571,30],"terminalIndex":null,"consecutive":0,"longestRun":1,"total":3,"worstElapsedUs":14571},
+-    {"id":"three-consecutive-under-threshold","elapsedUs":[8000,8001,9000],"terminalIndex":null,"consecutive":3,"longestRun":3,"total":3,"worstElapsedUs":9000},
+-    {"id":"burst-then-recovery-then-burst","elapsedUs":[9000,9000,9000,7999,9000,9000,9000],"terminalIndex":null,"consecutive":3,"longestRun":3,"total":6,"worstElapsedUs":9000},
+-    {"id":"runaway-every-step","elapsedUs":[9000,12000,9000,25593,9000],"terminalIndex":3,"consecutive":5,"longestRun":5,"total":5,"worstElapsedUs":25593}
++    {"id":"clean-run","elapsedUs":[10,20,30],"progressed":[true],"repeat":1,"terminalIndex":null,"consecutive":0,"longestRun":0,"total":0,"worstElapsedUs":0},
++    {"id":"single-descheduled-step","elapsedUs":[14571],"progressed":[false],"repeat":1,"terminalIndex":null,"consecutive":1,"longestRun":1,"total":1,"worstElapsedUs":14571},
++    {"id":"isolated-spikes-between-clean-steps","elapsedUs":[9000,10,10000,20,14571,30],"progressed":[false],"repeat":1,"terminalIndex":null,"consecutive":0,"longestRun":1,"total":3,"worstElapsedUs":14571},
++    {"id":"burst-then-recovery-then-burst","elapsedUs":[9000,9000,9000,7999,9000,9000,9000],"progressed":[false],"repeat":1,"terminalIndex":null,"consecutive":3,"longestRun":3,"total":6,"worstElapsedUs":9000},
++    {"id":"slow-device-40ms-progressing","elapsedUs":[40000],"progressed":[true],"repeat":200,"terminalIndex":null,"consecutive":200,"longestRun":200,"total":200,"worstElapsedUs":40000},
++    {"id":"progress-restarts-the-stall-sum","elapsedUs":[4000000,4000000,4000000,4000000],"progressed":[false,true],"repeat":1,"terminalIndex":null,"consecutive":4,"longestRun":4,"total":4,"worstElapsedUs":4000000},
++    {"id":"stuck-40ms-without-progress","elapsedUs":[40000],"progressed":[false],"repeat":130,"terminalIndex":124,"consecutive":130,"longestRun":130,"total":130,"worstElapsedUs":40000},
++    {"id":"one-unbounded-step-without-progress","elapsedUs":[5000000],"progressed":[false],"repeat":1,"terminalIndex":0,"consecutive":1,"longestRun":1,"total":1,"worstElapsedUs":5000000}
+   ]
+ }
+diff -ruN a/🧰️framework/🔨️modules/⏱️trace/🐕️timers-and-watchdog/🦀️.rs b/🧰️framework/🔨️modules/⏱️trace/🐕️timers-and-watchdog/🦀️.rs
+--- a/🧰️framework/🔨️modules/⏱️trace/🐕️timers-and-watchdog/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/⏱️trace/🐕️timers-and-watchdog/🦀️.rs	2026-12-27 13:32:08
+@@ -48,7 +48,7 @@
+ /// 🚨️ What [`Watchdog::violations`] reports once a wrapped site's elapsed time crosses
+ /// [`INTERACTIVE_STEP_CEILING_US`] — enough to name the offending site, correlate it back to the
+ /// operation/generation in flight, and feed it to that session's [`StepOverrunLedger`], which decides
+-/// whether a run of them is the step's own work.
++/// whether the session still progresses.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct ContractViolation {
+     pub site: &'static str,
+@@ -73,6 +73,7 @@
+     pub(super) generation: Generation,
+     pub(super) stage: InteractiveStage,
+     pub(super) elapsed: Result<u64, CallbackClockFault>,
++    pub(super) progressed: bool,
+ }
+ 
+ impl CallbackVerdict {
+@@ -82,10 +83,17 @@
+     /// single over-ceiling wall reading is as often the machine descheduling the thread as it is the
+     /// step's own work (measured: a 19 µs unit read 14 571 µs on a load-average-90 box, and a
+     /// browser worker is descheduled the same way). [`StepOverrunLedger`] is the authority that turns
+-    /// a run of these into a terminal verdict.
++    /// a run of these into a terminal verdict, and only for a run that makes no progress.
+     pub fn is_fault(&self) -> bool {
+         self.elapsed.is_err() || self.elapsed.is_ok_and(interactive_step_contract_violated)
+     }
++    /// 📈️ The driver's witness that the measured step advanced its work; a verdict without it counts as none.
++    pub fn with_progress(self, progressed: bool) -> CallbackVerdict {
++        CallbackVerdict { progressed, ..self }
++    }
++    pub fn progressed(&self) -> bool {
++        self.progressed
++    }
+     pub fn elapsed_us(&self) -> Option<u64> {
+         self.elapsed.ok()
+     }
+@@ -156,7 +164,7 @@
+             (Some(start), Some(end)) => end.checked_sub(start).ok_or(CallbackClockFault::Backward),
+             _ => Err(CallbackClockFault::Missing),
+         };
+-        CallbackVerdict { site: self.site, operation: self.operation, generation: self.generation, stage: self.stage, elapsed }
++        CallbackVerdict { site: self.site, operation: self.operation, generation: self.generation, stage: self.stage, elapsed, progressed: false }
+     }
+ 
+     pub(super) fn report(&self, end_us: Option<u64>) -> CallbackVerdict {
+diff -ruN a/🧰️framework/🔨️modules/⏱️trace/📒️overrun-ledger/🦀️.rs b/🧰️framework/🔨️modules/⏱️trace/📒️overrun-ledger/🦀️.rs
+--- a/🧰️framework/🔨️modules/⏱️trace/📒️overrun-ledger/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/⏱️trace/📒️overrun-ledger/🦀️.rs	2026-12-27 13:32:08
+@@ -1,33 +1,33 @@
+-//! 🕵️ Overrun ledger of the trace primitives: the sustained-overrun quarantine steps, the step quarantine and the step overrun ledger with its counters. See [`super`].
++//! 🕵️ Overrun ledger of the trace primitives: the sustained-overrun and stall limits, the step quarantine and the step overrun ledger with its counters. See [`super`].
+ 
+ use super::*;
+ 
+ //#region 📒️OverrunLedger
+-/// 🔁️ How many CONSECUTIVE steps of ONE session must each breach [`INTERACTIVE_STEP_CEILING_US`]
+-/// before the overrun is attributed to the step's own work instead of to the machine that scheduled
+-/// it. [`INTERACTIVE_STEP_CEILING_US`] itself is unchanged: it still says what "interactive" means
+-/// for one step, and every single breach is still recorded ([`Watchdog::violations`],
+-/// [`step_overrun_counts`]). What changes is who may be *quarantined* for it.
+-///
+-/// 🧮️ Why a consecutive count and not thread CPU time: `clock_gettime(CLOCK_THREAD_CPUTIME_ID)`
+-/// would attribute an overrun exactly, but it exists only off-`wasm32`. `wasi:clocks` publishes a
+-/// monotonic and a wall clock and NO per-thread CPU clock, and the browser has neither — so a
+-/// CPU-time law would leave the one target where descheduling is worst (a browser worker sharing a
+-/// core with ~20 booting WASM plugins) running the very law this constant replaces. Fuel-versus-
+-/// elapsed was rejected for the same reason in the other direction: fuel is job-declared, and the
+-/// steps that trip this ceiling are precisely the cheap ones that consume none. A consecutive count
+-/// needs only the monotonic clock the runtime already requires, so ONE law holds on every target.
+-///
+-/// 📏️ Sized at four: a descheduling burst has to survive four separate scheduler decisions in a row
+-/// to reach it, while a step that genuinely costs more than 8 ms overruns *every* step and is stopped
+-/// after at most `4 × INTERACTIVE_STEP_CEILING_US` = 32 ms — well inside the frame budget a stuck
+-/// operation would otherwise burn forever.
+-pub const SUSTAINED_OVERRUN_QUARANTINE_STEPS: u32 = 4;
++/// 🔁️ How many CONSECUTIVE over-ceiling steps of ONE session make an overrun SUSTAINED. A sustained
++/// overrun is recorded and answered with smaller steps ([`StepOverrunLedger::step_fuel`]); it never
++/// ends a session, because the only clock every target guarantees measures WALL time, and a slow or
++/// loaded device overruns [`INTERACTIVE_STEP_CEILING_US`] on every step of a perfectly healthy job.
++pub const SUSTAINED_OVERRUN_STEPS: u32 = 4;
+ 
++/// 🛑️ The hard limit: how much wall time consecutive over-ceiling steps WITHOUT progress may add up
++/// to before the session is ended as stuck. It equals [`GUEST_LIFECYCLE_TURN_CEILING_US`] (5 s, one
++/// shard heartbeat window): 625 times the step ceiling and far above the step times of a slow device.
++/// Any step that progresses, and any step under the ceiling, restarts the sum. A step that never
++/// returns is not measurable here: the host's shard watchdog (`SHARD_LIVENESS_POLICY`) ends it.
++pub const STALLED_OVERRUN_LIMIT_US: u64 = GUEST_LIFECYCLE_TURN_CEILING_US;
++
++/// 🪫️ The smallest fuel a shrunk step is lent (or the caller's own, when that is less), so that
++/// the receiving custody around a job callback can still be paid.
++pub const REDUCED_STEP_FUEL_FLOOR: u64 = 64;
++
++const MAXIMUM_STEP_FUEL_HALVINGS: u32 = 6;
++
+ static RECORDED_STEP_OVERRUNS: AtomicU64 = AtomicU64::new(0);
+ 
+-static SUSTAINED_OVERRUN_QUARANTINES: AtomicU64 = AtomicU64::new(0);
++static SUSTAINED_OVERRUN_RUNS: AtomicU64 = AtomicU64::new(0);
+ 
++static STALLED_OVERRUN_QUARANTINES: AtomicU64 = AtomicU64::new(0);
++
+ /// ⚖️ What one [`CallbackVerdict`] means for the session that produced it, once its own
+ /// [`StepOverrunLedger`] has seen it.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -35,43 +35,47 @@
+     Admitted,
+     RecordedOverrun { consecutive: u32 },
+     SustainedOverrun { consecutive: u32 },
++    Stalled { stalled_us: u64 },
+     ClockFault(CallbackClockFault),
+ }
+ 
+ impl StepQuarantine {
+-    /// 🛑️ Whether the owning session must be terminated. A single overrun never is; an unusable
+-    /// clock reading always is, because nothing about that step was measured at all.
++    /// 🛑️ Whether the owning session must be terminated: it is stuck, or nothing about its step could
++    /// be measured. Slowness alone never is.
+     pub fn is_terminal(self) -> bool {
+-        matches!(self, StepQuarantine::SustainedOverrun { .. } | StepQuarantine::ClockFault(_))
++        matches!(self, StepQuarantine::Stalled { .. } | StepQuarantine::ClockFault(_))
+     }
+ }
+ 
+-/// 📒️ One session's fixed-capacity overrun ledger — four counters, no allocation, `Copy`, usable
+-/// from any thread and from `wasm32`. Every [`CallbackVerdict`] a session mints is admitted here
+-/// exactly once, in step order, and the ledger answers whether that session has now overrun
+-/// [`SUSTAINED_OVERRUN_QUARANTINE_STEPS`] steps in a row. Any admitted step resets the run, so an
+-/// isolated descheduling spike is recorded and forgotten while a runaway step still quarantines.
++/// 📒️ One session's fixed-capacity overrun ledger — no allocation, `Copy`, usable from any thread and
++/// from `wasm32`. Every [`CallbackVerdict`] a session mints is admitted here exactly once, in step
++/// order.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub struct StepOverrunLedger {
+     pub(super) consecutive: u32,
+     longest_run: u32,
+     pub(super) total: u32,
+     pub(super) worst_elapsed_us: u64,
++    stalled_us: u64,
++    fuel_halvings: u32,
+ }
+ 
+ impl StepOverrunLedger {
+     pub const fn new() -> StepOverrunLedger {
+-        StepOverrunLedger { consecutive: 0, longest_run: 0, total: 0, worst_elapsed_us: 0 }
++        StepOverrunLedger { consecutive: 0, longest_run: 0, total: 0, worst_elapsed_us: 0, stalled_us: 0, fuel_halvings: 0 }
+     }
+ 
+     /// 🏛️ Admits one verdict and returns this session's quarantine authority for it.
+     pub fn admit(&mut self, verdict: &CallbackVerdict) -> StepQuarantine {
+         if let Some(fault) = verdict.clock_fault() {
+             self.consecutive = 0;
++            self.stalled_us = 0;
+             return StepQuarantine::ClockFault(fault);
+         }
+         let Some(violation) = verdict.violation() else {
+             self.consecutive = 0;
++            self.stalled_us = 0;
++            self.fuel_halvings = self.fuel_halvings.saturating_sub(1);
+             return StepQuarantine::Admitted;
+         };
+         self.consecutive = self.consecutive.saturating_add(1);
+@@ -79,13 +83,28 @@
+         self.total = self.total.saturating_add(1);
+         self.worst_elapsed_us = self.worst_elapsed_us.max(violation.elapsed_us);
+         RECORDED_STEP_OVERRUNS.fetch_add(1, Ordering::Relaxed);
+-        if self.consecutive < SUSTAINED_OVERRUN_QUARANTINE_STEPS {
++        self.stalled_us = if verdict.progressed() { 0 } else { self.stalled_us.saturating_add(violation.elapsed_us) };
++        if self.stalled_us >= STALLED_OVERRUN_LIMIT_US {
++            STALLED_OVERRUN_QUARANTINES.fetch_add(1, Ordering::Relaxed);
++            return StepQuarantine::Stalled { stalled_us: self.stalled_us };
++        }
++        if self.consecutive < SUSTAINED_OVERRUN_STEPS {
+             return StepQuarantine::RecordedOverrun { consecutive: self.consecutive };
+         }
+-        SUSTAINED_OVERRUN_QUARANTINES.fetch_add(1, Ordering::Relaxed);
++        if self.consecutive == SUSTAINED_OVERRUN_STEPS {
++            SUSTAINED_OVERRUN_RUNS.fetch_add(1, Ordering::Relaxed);
++        }
++        self.fuel_halvings = if verdict.progressed() { (self.fuel_halvings + 1).min(MAXIMUM_STEP_FUEL_HALVINGS) } else { 0 };
+         StepQuarantine::SustainedOverrun { consecutive: self.consecutive }
+     }
+ 
++    /// 🪫️ The fuel the next step is lent out of `full`: halved for each sustained overrun that still
++    /// progressed, restored halving by halving as steps fit the ceiling again, never below
++    /// [`REDUCED_STEP_FUEL_FLOOR`], and `full` again once a shrunk step stops progressing.
++    pub fn step_fuel(&self, full: u64) -> u64 {
++        (full >> self.fuel_halvings).max(full.min(REDUCED_STEP_FUEL_FLOOR))
++    }
++
+     pub fn consecutive_overruns(&self) -> u32 {
+         self.consecutive
+     }
+@@ -101,11 +120,14 @@
+     pub fn worst_elapsed_us(&self) -> u64 {
+         self.worst_elapsed_us
+     }
++
++    pub fn stalled_us(&self) -> u64 {
++        self.stalled_us
++    }
+ }
+ 
+-/// 📊️ Process-wide `(recorded step overruns, sustained-overrun quarantines)` — the second number is
+-/// how often an overrun was ever attributed to a step rather than to the machine.
+-pub fn step_overrun_counts() -> (u64, u64) {
+-    (RECORDED_STEP_OVERRUNS.load(Ordering::Relaxed), SUSTAINED_OVERRUN_QUARANTINES.load(Ordering::Relaxed))
++/// 📊️ Process-wide `(recorded step overruns, sustained overrun runs, stalled quarantines)`.
++pub fn step_overrun_counts() -> (u64, u64, u64) {
++    (RECORDED_STEP_OVERRUNS.load(Ordering::Relaxed), SUSTAINED_OVERRUN_RUNS.load(Ordering::Relaxed), STALLED_OVERRUN_QUARANTINES.load(Ordering::Relaxed))
+ }
+ //#endregion 📒️OverrunLedger
+diff -ruN a/🧰️framework/🔨️modules/⏱️trace/🦀️.rs b/🧰️framework/🔨️modules/⏱️trace/🦀️.rs
+--- a/🧰️framework/🔨️modules/⏱️trace/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/⏱️trace/🦀️.rs	2026-12-27 13:32:08
+@@ -17,9 +17,9 @@
+ //! p2. The embedding host installs one actual monotonic source shared by tracing and job deadlines.
+ //! Missing or backward readings produce an exact callback fault, never synthetic time. Telemetry is
+ //! optional and nonblocking; [`CallbackVerdict`] is the caller-owned MEASUREMENT of one step and
+-//! [`StepOverrunLedger`] the caller-owned quarantine authority over a run of them, because the only
+-//! clock any target guarantees measures WALL time and a single over-ceiling wall reading says as much
+-//! about the machine's scheduler as about the step.
++//! [`StepOverrunLedger`] the caller-owned authority over a run of them. The only clock any target
++//! guarantees measures WALL time, which says as much about the machine as about the step: overruns are
++//! recorded and shrink the next steps, and only a run without progress or an unusable clock ends a session.
+ //!
+ //! 🚫️async: this crate deliberately writes NO `async fn` anywhere, breaking with the rest of the
+ //! repo's universal-async convention (see `.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️08/☀️17/
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🎚️present-cursor-and-helpers/🦀️.rs	2026-12-27 13:32:08
+@@ -47,18 +47,19 @@
+ }
+ 
+ /// ⚖️ Admits ONE measured opportunity against [`PREPARED_GPU_OPPORTUNITY_CEILING_US`]. `Ok` carries
+-/// the cursor's new consecutive-overrun run (`0` once an opportunity fits); `Err` carries the run
+-/// that reached [`semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS`] and is therefore
+-/// terminal. Pure so the law is testable without a GPU adapter.
+-pub(super) fn admit_prepared_gpu_opportunity(run: u32, elapsed_us: u64) -> Result<u32, u32> {
++/// the cursor's consecutive-overrun run (`0` once an opportunity fits) and the wall time its overruns
++/// without progress add up to; `Err` carries that time once it reaches
++/// [`semio_framework_job::STALLED_OVERRUN_LIMIT_US`] and is therefore terminal. Pure so the law is
++/// testable without a GPU adapter.
++pub(super) fn admit_prepared_gpu_opportunity(run: u32, stalled_us: u64, elapsed_us: u64, progressed: bool) -> Result<(u32, u64), u64> {
+     if elapsed_us <= PREPARED_GPU_OPPORTUNITY_CEILING_US {
+-        return Ok(0);
++        return Ok((0, 0));
+     }
+-    let run = run.saturating_add(1);
+-    if run >= semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS {
+-        Err(run)
++    let stalled_us = if progressed { 0 } else { stalled_us.saturating_add(elapsed_us) };
++    if stalled_us >= semio_framework_job::STALLED_OVERRUN_LIMIT_US {
++        Err(stalled_us)
+     } else {
+-        Ok(run)
++        Ok((run.saturating_add(1), stalled_us))
+     }
+ }
+ 
+@@ -74,9 +75,9 @@
+     let before = cursor.progress();
+     let complete = advance(cursor)?;
+     let elapsed = now().and_then(|now| now.checked_sub(started)).ok_or_else(|| "prepared GPU opportunity lost its monotonic clock".to_string())?;
+-    cursor.overrun_run = admit_prepared_gpu_opportunity(cursor.overrun_run, elapsed).map_err(|run| {
++    (cursor.overrun_run, cursor.stalled_us) = admit_prepared_gpu_opportunity(cursor.overrun_run, cursor.stalled_us, elapsed, complete || cursor.progress() != before).map_err(|stalled_us| {
+         format!(
+-            "prepared GPU opportunity exceeded the two millisecond ceiling for {run} consecutive opportunities: {opportunity:?} took {elapsed} us; command_kind={:?} draw={:?} progress={before:?}->{:?}",
++            "prepared GPU opportunity stalled over the two millisecond ceiling for {stalled_us} us without progress: {opportunity:?} took {elapsed} us; command_kind={:?} draw={:?} progress={before:?}->{:?}",
+             command.map(|command| command.0),
+             command.and_then(|command| command.1),
+             cursor.progress()
+@@ -163,6 +164,7 @@
+     pub(super) phase: PreparedGpuPresentPhase,
+     abandonment_slot: u8,
+     pub(super) overrun_run: u32,
++    pub(super) stalled_us: u64,
+ }
+ 
+ impl PreparedGpuPresentCursor {
+@@ -171,7 +173,7 @@
+             return None;
+         }
+         let slot = PREPARED_GPU_ABANDONMENT_STATE.iter().position(|state| state.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire).is_ok())?;
+-        Some(Self { scene_revision, preview_generation, command: 0, clip_piece: 0, ui_batch: None, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, abandonment_slot: slot as u8, overrun_run: 0 })
++        Some(Self { scene_revision, preview_generation, command: 0, clip_piece: 0, ui_batch: None, blur_mip: 1, frame: None, view: None, phase: PreparedGpuPresentPhase::EnsureTarget, abandonment_slot: slot as u8, overrun_run: 0, stalled_us: 0 })
+     }
+ 
+     pub(super) fn matches(&self, packet: &PreparedRenderPacket) -> bool {
+@@ -268,6 +270,7 @@
+             phase: PreparedGpuPresentPhase::Closing,
+             abandonment_slot: self.abandonment_slot,
+             overrun_run: self.overrun_run,
++            stalled_us: self.stalled_us,
+         });
+         self.scene_revision = 0;
+         self.preview_generation = 0;
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🎮️execution/🧷️prepared-upload-and-present-steps/🦀️.rs	2026-12-27 13:32:08
+@@ -103,13 +103,10 @@
+     /// obtained it and presents whatever it held then. Every earlier phase composites offscreen, so
+     /// a host pump may yield between any two of them without ever publishing an empty frame.
+     ///
+-    /// ⚖️ A single over-ceiling wall sample is a MEASUREMENT, not a verdict — the ratified law of
+-    /// [`semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS`]. The first frame of a cold surface
+-    /// pays the platform's pipeline warm-up inside one opportunity (measured on Apple metal-3 through
+-    /// a browser `OffscreenCanvas`: `ClearScene` 2 601 µs against the 2 000 µs ceiling), and failing
+-    /// that one sample quarantined the whole surface before it had ever presented
+-    /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END). Only a RUN of consecutive over-ceiling
+-    /// opportunities is terminal; any under-ceiling opportunity clears the run.
++    /// ⚖️ An over-ceiling wall sample is a MEASUREMENT, not a verdict: the first frame of a cold
++    /// surface pays the platform's pipeline warm-up inside one opportunity, and a slow device pays more
++    /// than the ceiling in every one. Only opportunities that stop advancing the cursor, adding up to
++    /// [`semio_framework_job::STALLED_OVERRUN_LIMIT_US`], are terminal.
+     pub fn prepared_present_step(&mut self, packet: &PreparedRenderPacket, cursor: &mut PreparedGpuPresentCursor) -> Result<bool, String> {
+         if !cursor.matches(packet) || cursor.phase == PreparedGpuPresentPhase::Closing {
+             return Err("prepared GPU cursor was stale, uncredited, or closing".to_string());
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs
+--- a/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/🧊️wgpu/🖍️draw/🧪️tests/🔬️targets-wgpu-gpu-prepared-present/🦀️.rs	2026-12-27 13:32:08
+@@ -46,32 +46,33 @@
+     }
+ }
+ 
+-/// ⚖️ One over-ceiling opportunity is a MEASUREMENT; only a run of
+-/// `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive ones is terminal. Driven by the neutral fixture
++/// ⚖️ An over-ceiling opportunity is a MEASUREMENT; only opportunities without progress adding up to
++/// `STALLED_OVERRUN_LIMIT_US` are terminal. Driven by the neutral fixture
+ /// `🖱️ui/🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json`, whose `coldStart` row is the measured
+-/// first frame that used to quarantine the browser surface before it had ever presented.
++/// first frame of a browser surface.
+ #[test]
+-fn a_single_over_ceiling_gpu_opportunity_is_recorded_and_only_a_run_is_terminal() {
++fn a_slow_gpu_opportunity_is_recorded_and_only_a_stalled_run_is_terminal() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json")).expect("prepared gpu opportunity fixture");
+     assert_eq!(fixture["ceilingUs"].as_u64(), Some(PREPARED_GPU_OPPORTUNITY_CEILING_US));
+-    assert_eq!(fixture["sustainedOverrunOpportunities"].as_u64(), Some(u64::from(semio_framework_job::SUSTAINED_OVERRUN_QUARANTINE_STEPS)));
++    assert_eq!(fixture["stalledOverrunLimitUs"].as_u64(), Some(semio_framework_job::STALLED_OVERRUN_LIMIT_US));
+     let cold = fixture["coldStart"]["elapsedUs"].as_u64().expect("cold start sample");
+     assert!(cold > PREPARED_GPU_OPPORTUNITY_CEILING_US);
+-    assert_eq!(admit_prepared_gpu_opportunity(0, cold), Ok(1));
++    assert_eq!(admit_prepared_gpu_opportunity(0, 0, cold, true), Ok((1, 0)));
+     for row in fixture["runs"].as_array().expect("run rows") {
+-        let mut run = 0u32;
+-        let mut terminal = None;
+-        for sample in row["elapsedUs"].as_array().expect("run samples") {
+-            match admit_prepared_gpu_opportunity(run, sample.as_u64().expect("sample")) {
+-                Ok(next) => run = next,
+-                Err(reached) => {
+-                    terminal = Some(reached);
++        let (mut run, mut stalled_us) = (0u32, 0u64);
++        let mut terminal = false;
++        let samples = row["elapsedUs"].as_array().expect("run samples");
++        for index in 0..samples.len() * usize::try_from(row["repeat"].as_u64().unwrap_or(1)).expect("repeat") {
++            match admit_prepared_gpu_opportunity(run, stalled_us, samples[index % samples.len()].as_u64().expect("sample"), row["progressed"].as_bool().expect("progressed")) {
++                Ok(next) => (run, stalled_us) = next,
++                Err(_) => {
++                    terminal = true;
+                     break;
+                 }
+             }
+         }
+-        assert_eq!(terminal.is_some(), row["terminal"].as_bool().expect("terminal"), "{row}");
+-        assert_eq!(u64::from(terminal.unwrap_or(run)), row["run"].as_u64().expect("run"), "{row}");
++        assert_eq!(terminal, row["terminal"].as_bool().expect("terminal"), "{row}");
++        assert_eq!(u64::from(run), row["run"].as_u64().expect("run"), "{row}");
+     }
+ }
+ 
+@@ -393,19 +394,26 @@
+     cursor.overrun_run = 0;
+     for (index, elapsed) in law["advancingOverruns"]["elapsedUs"].as_array().unwrap().iter().enumerate() {
+         let mut ticks = [Some(10_000), Some(10_000 + elapsed.as_u64().unwrap())].into_iter();
++        let result = measure_prepared_gpu_opportunity(&mut cursor, None, || ticks.next().flatten(), |cursor| {
++            cursor.command += 1;
++            Ok(false)
++        });
++        assert_eq!(result, Ok(false), "a slow opportunity that advances is never terminal");
++        assert_eq!(cursor.overrun_run, index as u32 + 1, "and stays recorded");
++    }
++    let stalled = &law["stalledOpportunities"];
++    for index in 0..stalled["terminalAt"].as_u64().unwrap() {
++        let mut ticks = [Some(10_000), Some(10_000 + stalled["elapsedUs"].as_u64().unwrap())].into_iter();
+         let result = measure_prepared_gpu_opportunity(
+             &mut cursor,
+-            Some((17, Some(DrawMeasureCursor::LayerUi { layer: 0, item: index, overlay: false }))),
++            Some((17, Some(DrawMeasureCursor::LayerUi { layer: 0, item: 0, overlay: false }))),
+             || ticks.next().flatten(),
+-            |cursor| {
+-                cursor.command += 1;
+-                Ok(false)
+-            },
++            |_| Ok(false),
+         );
+-        let terminal = index as u64 + 1 == law["advancingOverruns"]["terminalAt"].as_u64().unwrap();
+-        assert_eq!(result.is_err(), terminal, "advancing color work still obeys the two millisecond ceiling");
++        let terminal = index + 1 == stalled["terminalAt"].as_u64().unwrap();
++        assert_eq!(result.is_err(), terminal, "opportunities without progress end at the hard limit");
+         if let Err(error) = result {
+-            assert!(error.contains("4 consecutive opportunities"));
++            assert!(error.contains("without progress"));
+             assert!(error.contains("command_kind=Some(17)") && error.contains("LayerUi") && error.contains("progress="), "the fault identifies its exact work: {error}");
+         }
+     }
+diff -ruN a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧫️fixtures/🖥️prepared-gpu-opportunity/🔣️.json	2026-12-27 13:32:08
+@@ -1,6 +1,6 @@
+ {
+   "ceilingUs": 2000,
+-  "sustainedOverrunOpportunities": 4,
++  "stalledOverrunLimitUs": 5000000,
+   "coldStart": {
+     "phase": "ClearScene",
+     "elapsedUs": 2601,
+@@ -12,6 +12,8 @@
+       "elapsedUs": [
+         2601
+       ],
++      "progressed": true,
++      "repeat": 1,
+       "terminal": false,
+       "run": 1
+     },
+@@ -20,6 +22,8 @@
+         2601,
+         900
+       ],
++      "progressed": true,
++      "repeat": 1,
+       "terminal": false,
+       "run": 0
+     },
+@@ -27,31 +31,14 @@
+       "elapsedUs": [
+         2601,
+         2601,
+-        2601
+-      ],
+-      "terminal": false,
+-      "run": 3
+-    },
+-    {
+-      "elapsedUs": [
+         2601,
+-        2601,
+-        2601,
+-        2601
+-      ],
+-      "terminal": true,
+-      "run": 4
+-    },
+-    {
+-      "elapsedUs": [
+-        2601,
+-        2601,
+-        2601,
+         1,
+         2601,
+         2601,
+         2601
+       ],
++      "progressed": true,
++      "repeat": 1,
+       "terminal": false,
+       "run": 3
+     },
+@@ -59,19 +46,28 @@
+       "elapsedUs": [
+         2000
+       ],
++      "progressed": false,
++      "repeat": 1,
+       "terminal": false,
+       "run": 0
+     },
+     {
+       "elapsedUs": [
+-        2001,
+-        2001,
+-        2001,
+-        2001,
+-        2001
++        40000
+       ],
++      "progressed": true,
++      "repeat": 200,
++      "terminal": false,
++      "run": 200
++    },
++    {
++      "elapsedUs": [
++        40000
++      ],
++      "progressed": false,
++      "repeat": 200,
+       "terminal": true,
+-      "run": 4
++      "run": 124
+     }
+   ],
+   "glassCommandPages": {
+@@ -166,6 +162,10 @@
+       2300,
+       3100
+     ],
+-    "terminalAt": 4
++    "expectedRun": 4
++  },
++  "stalledOpportunities": {
++    "elapsedUs": 40000,
++    "terminalAt": 125
+   }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🦀️.rs	2026-12-27 13:32:08
+@@ -34,7 +34,7 @@
+ 
+ pub use semio_framework_async::{CancelToken,CancelTokenAlias,CancelTokenRetirement,CancelTokenRetirementError,OriginalCancelRootAdmission,OriginalCancelRootIdentity};
+ pub use semio_framework_async::{Lane, ProcessKind, WorkerPool, WorkerPoolConfig};
+-pub use semio_framework_trace::{Generation, InteractiveStage, OperationId, allocate_operation_id, allocate_operation_id_in_slot, interactive_step_contract_violated, runtime_diagnostics_enabled, set_runtime_diagnostics, INTERACTIVE_STEP_CEILING_US, RUNTIME_DIAGNOSTICS_ENV, SUSTAINED_OVERRUN_QUARANTINE_STEPS};
++pub use semio_framework_trace::{Generation, InteractiveStage, OperationId, allocate_operation_id, allocate_operation_id_in_slot, interactive_step_contract_violated, runtime_diagnostics_enabled, set_runtime_diagnostics, INTERACTIVE_STEP_CEILING_US, RUNTIME_DIAGNOSTICS_ENV, STALLED_OVERRUN_LIMIT_US, SUSTAINED_OVERRUN_STEPS};
+ 
+ pub use semio_framework_job_payload::{JobPayloadStep, OriginalJobPayloadAdmission, JobPayloadAuthority, JobPayloadOperationLedger, JobPayloadPage, JobPayloadPageSource, JobPayloadStream, JobPayloadAdmissionFault, JobPayloadRejectedPage, RetainedJobPayload, RetainedJobPayloadReader, RetainedPayloadBuilder, OriginalPayloadSourceIdentity, OriginalPayloadBuilderIdentity, JOB_PAYLOAD_PROCESS_OWNED_BYTES, JOB_PAYLOAD_PAGE_BYTES, JOB_PAYLOAD_OPERATION_PAGES, JOB_PAYLOAD_OPERATION_BYTES, JOB_PAYLOAD_PROCESS_BYTES};
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/⏱️context/🪟️facade/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/⏱️context/🪟️facade/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/⏱️context/🪟️facade/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🧵️job/⏱️context/🪟️facade/🦀️.rs	2026-12-27 13:32:08
+@@ -19,7 +19,7 @@
+     OriginalSizedClaimReserve, OriginalSourceBinding, OriginalSourceCloseFailure, OriginalSourceTurn, OriginalSourceTurnIdentity,
+     OriginalSourceTurnWitness, OriginalSystemClock, OriginalSystemClockContext, OriginalTurnFailure, OriginalTurnPrimary, OriginalWorkFailure,
+     ProcessKind, RUNTIME_DIAGNOSTICS_ENV, ReplacementIdentity, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep,
+-    RetainedJobPayload, RetainedPayloadBuilder, RetirementDemand, RevisionId, SUSTAINED_OVERRUN_QUARANTINE_STEPS, StepBudget, StepContext,
++    RetainedJobPayload, RetainedPayloadBuilder, RetirementDemand, RevisionId, STALLED_OVERRUN_LIMIT_US, SUSTAINED_OVERRUN_STEPS, StepBudget, StepContext,
+     StepOutcome, USER_VISIBLE_LANE_FUEL, USER_VISIBLE_LANE_WALL_US, WorkerPool, WorkerPoolConfig, admit_original_domain_failure,
+     allocate_operation_id, allocate_operation_id_in_slot, child_cancel_token, close_original_effect_step, close_original_granted_step,
+     close_original_nested_step, close_original_quoted_retained_step, close_original_retained_effect_step, close_original_retained_step,
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧪️tests/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧪️tests/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧪️tests/🦀️.rs	2026-12-27 13:32:08
+@@ -90,11 +90,11 @@
+ 
+ 
+ //#region 📒️SustainedOverrun
+-/// 🐢️ Sleeps for real on its slow steps and reports the wall time it actually burned to the same
+-/// installed monotonic clock the watchdog reads, so "the thread was descheduled once" and "this step
+-/// never fits the ceiling" differ only in how many steps are slow — exactly as they do in production.
++/// 🐢️ A job on a slow device: every step costs `step_us` on the injected clock, and only a progressing
++/// one performs work before it yields.
+ struct SlowProbe {
+-    remaining_slow_steps: usize,
++    step_us: u64,
++    progressing: bool,
+     steps: usize,
+     closing: bool,
+ }
+@@ -103,17 +103,12 @@
+     fn step<'a>(&'a mut self,cx:&mut StepContext<'_>,_:&mut OriginalJobReturnClaim<'_>)->InteractiveJobStep<'a>{
+         fn body<'b>(this:&'b mut SlowProbe,cx:&mut StepContext<'_>)->Result<Option<JobOutcomeBorrow<'b>>,OriginalTurnFailure>{
+         this.steps += 1;
+-        let slow = this.remaining_slow_steps > 0;
+-        if slow {
+-            this.remaining_slow_steps -= 1;
++        if this.progressing {
++            cx.consume_fuel(2);
+         }
+-        let started = std::time::Instant::now();
+-        if slow {
+-            std::thread::sleep(std::time::Duration::from_micros(semio_framework_trace::INTERACTIVE_STEP_CEILING_US + 2_000));
+-        }
+-        let elapsed_us = u64::try_from(started.elapsed().as_micros()).unwrap_or(u64::MAX);
+-        bind_clock(now().map(|value| value.saturating_add(elapsed_us)));
+-        JobOutcomeBorrow::admit_yield(cx).map_err(OriginalTurnFailure::from)
++        let admitted = JobOutcomeBorrow::admit_yield(cx).map_err(OriginalTurnFailure::from);
++        bind_clock(now().map(|value| value.saturating_add(this.step_us)));
++        admitted
+     }
+         InteractiveJobStep::from_callback(body(self,cx))
+     }
+@@ -123,7 +118,7 @@
+     fn terminal_is_empty(&self) -> bool { self.closing }
+ }
+ 
+-fn drive_slow_probe(slow_steps: usize, attempts: usize) -> (usize, Option<usize>, u32, u32, u64) {
++fn drive_slow_probe(step_us: u64, progressing: bool, attempts: usize) -> (usize, Option<usize>, semio_framework_trace::StepOverrunLedger) {
+     assert!(install_microsecond_clock(now).is_ok());
+     bind_clock(Some(1_000));
+     let params = BatchJobParams {
+@@ -133,7 +128,7 @@
+         config: BatchDriveConfig { retained:TEST_RETAINED_POLICY, site: "sustained-overrun-probe", stage: InteractiveStage::InteractiveStep, fuel_per_step: 1, step_budget_us: INTERACTIVE_LANE_WALL_US },
+         now_us: now,
+     };
+-    let mut authority=Fixture::admit(SlowProbe{remaining_slow_steps:slow_steps,steps:0,closing:false},params);
++    let mut authority=Fixture::admit(SlowProbe{step_us,progressing,steps:0,closing:false},params);
+     let mut quarantined_at = None;
+     for attempt in 0..attempts {
+         let terminal=authority.callback(TEST_RETAINED_POLICY);
+@@ -144,28 +139,34 @@
+     assert_eq!(matches!(authority.owner.outcome_descriptor(), Some(original) if original.kind()==JobOutcomeKind::Fault), quarantined_at.is_some());
+     let ledger = *authority.owner.overrun_ledger();
+     let steps=authority.owner.job().steps;authority.close();
+-    (steps, quarantined_at, ledger.consecutive_overruns(), ledger.total_overruns(), ledger.worst_elapsed_us())
++    (steps, quarantined_at, ledger)
+ }
+ 
++fn slow_device_law() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/🔣️slow-device.json")).expect("slow device law")
++}
++
+ #[test]
+-fn descheduled_step_over_the_ceiling_is_recorded_and_the_job_keeps_running() {
+-    let attempts = usize::try_from(semio_framework_trace::SUSTAINED_OVERRUN_QUARANTINE_STEPS).unwrap() + 2;
+-    let (steps, quarantined_at, consecutive, total, worst_us) = drive_slow_probe(1, attempts);
+-    assert_eq!(quarantined_at, None, "one over-ceiling wall reading is the machine, not the job");
+-    assert_eq!(steps, attempts, "every later step must still run");
+-    assert_eq!(consecutive, 0, "a step that fit the ceiling clears the run");
+-    assert_eq!(total, 1);
+-    assert!(worst_us >= semio_framework_trace::INTERACTIVE_STEP_CEILING_US, "the overrun really happened and was recorded");
++fn a_slow_job_that_progresses_is_recorded_and_never_ended() {
++    let law = slow_device_law();
++    let step_us = law["stepUs"].as_u64().unwrap();
++    let steps_wanted = usize::try_from(law["progressingSteps"].as_u64().unwrap()).unwrap();
++    let (steps, quarantined_at, ledger) = drive_slow_probe(step_us, true, steps_wanted);
++    assert_eq!(quarantined_at, None, "slowness alone never ends a session");
++    assert_eq!(steps, steps_wanted);
++    assert_eq!(u64::from(ledger.total_overruns()), steps_wanted as u64);
++    assert_eq!(ledger.stalled_us(), 0);
+ }
+ 
+ #[test]
+-fn every_step_over_the_ceiling_is_quarantined_within_the_sustained_threshold() {
+-    let threshold = usize::try_from(semio_framework_trace::SUSTAINED_OVERRUN_QUARANTINE_STEPS).unwrap();
+-    let (steps, quarantined_at, consecutive, total, _) = drive_slow_probe(threshold + 4, threshold + 4);
+-    assert_eq!(quarantined_at, Some(threshold - 1), "a runaway step is stopped exactly at the threshold");
+-    assert_eq!(steps, threshold, "no step may run after the quarantine");
+-    assert_eq!(consecutive, u32::try_from(threshold).unwrap());
+-    assert_eq!(total, u32::try_from(threshold).unwrap());
++fn a_slow_job_without_progress_ends_at_the_hard_limit() {
++    let law = slow_device_law();
++    let step_us = law["stepUs"].as_u64().unwrap();
++    let stalled_steps = usize::try_from(law["stalledSteps"].as_u64().unwrap()).unwrap();
++    assert_eq!(stalled_steps as u64, semio_framework_trace::STALLED_OVERRUN_LIMIT_US.div_ceil(step_us));
++    let (steps, quarantined_at, _) = drive_slow_probe(step_us, false, stalled_steps + 4);
++    assert_eq!(quarantined_at, Some(stalled_steps - 1), "a stuck job is stopped exactly at the hard limit");
++    assert_eq!(steps, stalled_steps, "no step may run after the quarantine");
+ }
+ //#endregion 📒️SustainedOverrun
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧫️fixtures/🔣️slow-device.json b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧫️fixtures/🔣️slow-device.json
+--- a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧫️fixtures/🔣️slow-device.json	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/⏱️budget/🧫️fixtures/🔣️slow-device.json	2026-12-27 13:32:08
+@@ -0,0 +1,5 @@
++{
++  "stepUs": 40000,
++  "progressingSteps": 200,
++  "stalledSteps": 125
++}
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🧵️job/👷️worker/🎟️authority/🦀️.rs	2026-12-27 13:32:08
+@@ -281,7 +281,7 @@
+   if self.step_sequence==u64::MAX{self.fault_pending=true}
+   if self.fault_pending{return self.publish_original_fault(cx)}
+   let job=self.job.original_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original callback requires its exact producer"))?;
+-  let terminal=self.payload.drive_original(job,cx,site,stage,&mut self.callback_verdict)?;
++  let full=cx.original_turn_fuel_remaining();let lent=self.overruns.step_fuel(full);let terminal=if lent<full{let(payload,verdict)=(&mut self.payload,&mut self.callback_verdict);cx.with_original_work_loan(lent,cx.deadline_us(),|cx|payload.drive_original(job,cx,site,stage,verdict))?}else{self.payload.drive_original(job,cx,site,stage,&mut self.callback_verdict)?};
+   if let Some(verdict)=self.callback_verdict.as_ref().filter(|_|!terminal) {
+    let quarantine=self.overruns.admit(verdict);
+    if quarantine.is_terminal(){
+diff -ruN a/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs b/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🔨️modules/🧵️job/🚦️clock-stride-and-job-protocol/▶️drive/🦀️.rs	2026-12-27 13:32:08
+@@ -4,7 +4,7 @@
+ 
+ /// ▶️ Drives a preclaimed actual producer and returns original nonterminal custody through its admitted caller place.
+ pub fn drive_step<'job,J:InteractiveJob+?Sized>(job:&'job mut J,cx:&mut StepContext<'_>,origin:&mut OriginalJobReturnReceiver,site:&'static str,stage:InteractiveStage,callback_verdict:&mut Option<semio_framework_trace::CallbackVerdict>)->Result<OriginalJobReturn<'job>,OriginalTurnFailure>{
+- *callback_verdict=None;if !origin.prepare(cx)?{return Ok(OriginalJobReturn::Preparing)}let Some(mut claim)=origin.enter_body(cx)?else{return Ok(OriginalJobReturn::Preparing)};let before=cx.retained_progress();let reserved=cx.reserved_return_progress();let original=cx.retained_grant();let now=cx.clock_source();let watchdog=Watchdog::start_at(site,cx.operation(),cx.generation(),stage,cx.latest_us().or_else(||cx.now_us()));let result=job.step(cx,&mut claim);let after=cx.retained_progress();let end=now();cx.observe_step_clock(end);*callback_verdict=Some(watchdog.finish_at(end));
++ *callback_verdict=None;if !origin.prepare(cx)?{return Ok(OriginalJobReturn::Preparing)}let Some(mut claim)=origin.enter_body(cx)?else{return Ok(OriginalJobReturn::Preparing)};let before=cx.retained_progress();let reserved=cx.reserved_return_progress();let original=cx.retained_grant();let worked=cx.original_work_units_spent();let reserved_work=cx.reserved_return_work();let now=cx.clock_source();let watchdog=Watchdog::start_at(site,cx.operation(),cx.generation(),stage,cx.latest_us().or_else(||cx.now_us()));let result=job.step(cx,&mut claim);let after=cx.retained_progress();let end=now();cx.observe_step_clock(end);let work=(cx.original_work_units_spent()-worked).saturating_sub(u128::from(cx.reserved_return_work()-reserved_work));let(advanced,admitted_work,admitted_items)=match &result{InteractiveJobStep::Outcome(Some(outcome))=>(matches!(outcome,JobOutcomeBorrow::PreviewReady{..}|JobOutcomeBorrow::CheckpointReady{..}|JobOutcomeBorrow::Complete{..}|JobOutcomeBorrow::Cancelled{..}),1,outcome.admission().progress().copied_items),_=>(false,0,0)};let progressed=advanced||work>admitted_work||original_step_span(before,after).is_ok_and(|delta|delta.copied_items>admitted_items||delta.retained_capacity_bytes>0||delta.released_bytes>0);*callback_verdict=Some(watchdog.finish_at(end).with_progress(progressed));
+  let current=original_step_span(before,after).and_then(|physical|original_step_span(reserved,cx.reserved_return_progress()).and_then(|reserved|original_step_span(reserved,physical)));let receipt_qualification=match current{Err(error)=>Some(error.into()),Ok(delta)if !delta.fits(original)=>Some(ValueError::literal(ValueRefusalKind::InvariantViolated,"retained semantic step exceeds its original context").with_retained_progress(delta).into()),Ok(delta)=>match &result{InteractiveJobStep::Outcome(Some(outcome))=>{let admission=outcome.admission();(admission.operation()!=cx.operation()||admission.generation()!=cx.generation()||admission.progress().copied_items>delta.copied_items||admission.progress().copied_bytes>delta.copied_bytes).then(||ValueError::literal(ValueRefusalKind::InvariantViolated,"retained semantic outcome lacks its original current receipt").with_retained_progress(delta).into())},_=>None}};let returned=claim.finish(cx,result,receipt_qualification);
+  if let OriginalJobReturn::Outcome(reply)=&returned{if let Some(outcome)=reply.original(){let stage=match outcome{JobOutcomeBorrow::Yield{..}=>None,JobOutcomeBorrow::PreviewReady{..}=>Some(semio_framework_trace::TraceStage::PreviewPublished),JobOutcomeBorrow::CheckpointReady{..}=>Some(semio_framework_trace::TraceStage::Checkpoint),JobOutcomeBorrow::Complete{..}=>Some(semio_framework_trace::TraceStage::Committed),JobOutcomeBorrow::Cancelled{..}=>Some(semio_framework_trace::TraceStage::Cancelled),JobOutcomeBorrow::Fault{..}=>Some(semio_framework_trace::TraceStage::Failed)};if let Some(stage)=stage{semio_framework_trace::record_trace_event_at(cx.operation(),cx.generation(),stage,end);}}}Ok(returned)
+ }
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏱️turn-budget/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏱️turn-budget/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏱️turn-budget/🟦️.ts	2026-12-27 13:32:08
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/⏱️turn-budget/🟦️.ts	2026-12-27 13:32:08
+@@ -6,7 +6,7 @@
+  * attribution problem is therefore identical in both.
+  *
+  * 🪞️ Mirrors `semio_framework_trace`'s `INTERACTIVE_STEP_CEILING_US` /
+- * `SUSTAINED_OVERRUN_QUARANTINE_STEPS` / `StepOverrunLedger` law
++ * `SUSTAINED_OVERRUN_STEPS` / `StepOverrunLedger` law
+  * (`🧰️framework/🔨️modules/⏱️trace/🦀️.rs` region `📒️OverrunLedger`) across the language boundary. The
+  * two cannot share a declaration, so `🧪️tests/⏱️wgpu-ui-turn-budget/🟦️.ts` and
+  * `🧪️tests/⏱️wgpu-worker-step-budget/🟦️.ts` pin the constants against the Rust ones (ticket
+@@ -36,7 +36,7 @@
+  * `status.textContent = …` measured 5.000 ms of wall time on a box at load ~20 while executing for
+  * microseconds. A run of four separate scheduler decisions is the only signal available on this target
+  * that separates "this turn is expensive" from "this isolate was not running", which is exactly the
+- * reasoning `SUSTAINED_OVERRUN_QUARANTINE_STEPS` already settled for the Rust side. */
++ * reasoning `SUSTAINED_OVERRUN_STEPS` already settled for the Rust side. */
+ export const SUSTAINED_TURN_OVERRUN_TURNS = 4;
+ 
+ /** 📊️ Fixed telemetry ring — no allocation on the measured path. */
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧵️frame-job/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧵️frame-job/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧵️frame-job/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧵️frame-job/🦀️.rs	2026-12-27 13:32:08
+@@ -341,10 +341,9 @@
+         retire_active_phase(&mut self.phase, cx, self.cancel.as_ref().unwrap())
+     }
+ 
+-    /// 🛑️ Terminates the frame for an overrun its own `StepOverrunLedger` attributed to the step —
+-    /// an unusable clock reading, or `SUSTAINED_OVERRUN_QUARANTINE_STEPS` consecutive over-ceiling
+-    /// phases. One over-ceiling WALL reading on a browser worker sharing a core is recorded by the
+-    /// watchdog and never reaches here.
++    /// 🛑️ Terminates the frame its own `StepOverrunLedger` found unmeasurable or stuck: an unusable
++    /// clock reading, or over-ceiling phases without progress up to `STALLED_OVERRUN_LIMIT_US`. A slow
++    /// phase that progresses is recorded and never reaches here.
+     fn quarantine_overrun(&self, site: &'static str) {
+         self.runtime.record_frame_fault(site);
+         self.cancel.as_ref().unwrap().cancel_now();
+@@ -360,9 +359,10 @@
+             self.quarantine_overrun("os_renderer.frame.apply_pending has no monotonic clock");
+             return Ok(true);
+         }
++        let before = (cx.original_work_units_spent(), cx.retained_progress());
+         let applied = self.runtime.apply_pending_step(cx)?;
+-        if self.overruns.admit(&watchdog.finish()).is_terminal() {
+-            self.quarantine_overrun("os_renderer.frame.apply_pending overran the interactive ceiling");
++        if self.overruns.admit(&watchdog.finish().with_progress(applied || before != (cx.original_work_units_spent(), cx.retained_progress()))).is_terminal() {
++            self.quarantine_overrun("os_renderer.frame.apply_pending stalled over the interactive ceiling");
+             return Ok(true);
+         }
+         Ok(applied)
+@@ -487,13 +487,15 @@
+                     self.quarantine_overrun("os_renderer.frame.transaction has no monotonic clock");
+                     return ActiveFrameStep::Pending;
+                 }
++                let before = (cx.original_work_units_spent(), cx.retained_progress());
+                 let transaction_step = transaction.step(&self.runtime, &self.handle, cx);
+-                if self.overruns.admit(&watchdog.finish()).is_terminal() {
++                let progressed = matches!(transaction_step, semio_renderer_wgpu_frame_transaction::AppFrameTransactionStep::Complete(_)) || before != (cx.original_work_units_spent(), cx.retained_progress());
++                if self.overruns.admit(&watchdog.finish().with_progress(progressed)).is_terminal() {
+                     if let semio_renderer_wgpu_frame_transaction::AppFrameTransactionStep::Complete(frame) = transaction_step {
+                         let preparation = frame.into_preparation();
+                         self.retiring_phase = Some(std::mem::replace(&mut self.phase, ActiveFramePhase::Prepare(preparation)));
+                     }
+-                    self.quarantine_overrun("os_renderer.frame.transaction overran the interactive ceiling");
++                    self.quarantine_overrun("os_renderer.frame.transaction stalled over the interactive ceiling");
+                     return ActiveFrameStep::Pending;
+                 }
+                 match transaction_step {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-ui-turn-budget/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-ui-turn-budget/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-ui-turn-budget/🟦️.ts	2026-12-27 13:32:08
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️wgpu-ui-turn-budget/🟦️.ts	2026-12-27 13:32:08
+@@ -103,7 +103,7 @@
+ describe("wgpu UI-turn budget", () => {
+   it("pins the ceiling and the attribution law to their Rust twins", () => {
+     const trace = readModuleTreeSource(TRACE_RS);
+-    const sustained = /pub const SUSTAINED_OVERRUN_QUARANTINE_STEPS: u32 = (\d+);/.exec(trace);
++    const sustained = /pub const SUSTAINED_OVERRUN_STEPS: u32 = (\d+);/.exec(trace);
+     expect(sustained?.[1]).toBeDefined();
+     expect(SUSTAINED_TURN_OVERRUN_TURNS).toBe(Number(sustained![1]));
+     expect(UI_TURN_BUDGET_MS).toBe(2);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚙️worker/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚙️worker/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚙️worker/🦀️.rs	2026-12-27 13:32:08
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/👷️job/🏛️reserved/⚙️worker/🦀️.rs	2026-12-27 13:32:08
+@@ -6,9 +6,9 @@
+ use semio_plugin_ownership::reserved_job_session::RefusedWorkerSource;
+ use std::mem::ManuallyDrop;
+ 
+-pub struct ConfigurationWorker<A:ArtifactApp>{source:Option<RefusedWorkerSource<FrameworkConfigurationBinaryJob<A>>>,session:Option<MountedWorkerJobSession<FrameworkConfigurationBinaryJob<A>>>,binding:semio_framework::action_bus::OriginalToolSourceBinding,operation:Operation,maximum_output:usize,fuel:u64,preparation:RetainedCloneGrant,close:RetainedCloneGrant,checkpoint:u64,outcome_seen:bool,terminal:Option<u8>,closing:bool,failure:ManuallyDrop<Option<OriginalTurnFailure>>,overruns:semio_framework_trace::StepOverrunLedger}
++pub struct ConfigurationWorker<A:ArtifactApp>{source:Option<RefusedWorkerSource<FrameworkConfigurationBinaryJob<A>>>,session:Option<MountedWorkerJobSession<FrameworkConfigurationBinaryJob<A>>>,binding:semio_framework::action_bus::OriginalToolSourceBinding,operation:Operation,maximum_output:usize,fuel:u64,preparation:RetainedCloneGrant,close:RetainedCloneGrant,checkpoint:u64,outcome_seen:bool,terminal:Option<u8>,closing:bool,failure:ManuallyDrop<Option<OriginalTurnFailure>>}
+ impl<A:ArtifactApp> ConfigurationWorker<A>{
+- pub fn new(job:FrameworkConfigurationBinaryJob<A>,operation:Operation,maximum_output:usize,fuel:u64,preparation:RetainedCloneGrant,close:RetainedCloneGrant,cx:&StepContext<'_>)->Self{Self{source:Some(RefusedWorkerSource::pending(job,(cx.operation(),cx.generation()))),session:None,binding:semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),operation,maximum_output,fuel,preparation,close,checkpoint:0,outcome_seen:false,terminal:None,closing:false,failure:ManuallyDrop::new(None),overruns:semio_framework_trace::StepOverrunLedger::new()}}
++ pub fn new(job:FrameworkConfigurationBinaryJob<A>,operation:Operation,maximum_output:usize,fuel:u64,preparation:RetainedCloneGrant,close:RetainedCloneGrant,cx:&StepContext<'_>)->Self{Self{source:Some(RefusedWorkerSource::pending(job,(cx.operation(),cx.generation()))),session:None,binding:semio_framework::action_bus::OriginalToolSourceBinding::borrow(cx),operation,maximum_output,fuel,preparation,close,checkpoint:0,outcome_seen:false,terminal:None,closing:false,failure:ManuallyDrop::new(None)}}
+  pub fn semantic_operation(&self)->Operation{self.operation}
+  pub fn terminal_is_empty(&self)->bool{self.source.is_none()&&self.session.is_none()&&self.failure.is_none()}
+  pub fn take_failure(&mut self)->Option<OriginalTurnFailure>{self.failure.take()}
+@@ -27,7 +27,6 @@
+     let(issued,receipt)=session.take_checked_out_retained_step_receipt().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration worker lost its exact outcome receipt"))?;if !receipt.fits(issued){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration worker exceeded its issued receipt").into())}
+     let view=session.checked_out_outcome().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration outcome custody was refused"))?.ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration outcome is absent"))?;
+     self.terminal=match &view{semio_framework_job::JobOutcomeView::CheckpointReady{state,applied_progress,..}=>{if *applied_progress<self.checkpoint||state.len()>self.maximum_output{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration checkpoint violates its exact execution contract").into())}self.checkpoint=*applied_progress;None},semio_framework_job::JobOutcomeView::Complete{output,..}=>{if output.is_some_and(|output|output.len()!=0){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration worker returned an unexpected output envelope").into())}Some(1)},semio_framework_job::JobOutcomeView::Cancelled{..}=>Some(2),semio_framework_job::JobOutcomeView::Fault{..}=>Some(3),_=>None};drop(view);
+-    if session.callback_verdict().copied().is_some_and(|verdict|self.overruns.admit(&verdict).is_terminal()){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration worker exceeded its callback wall budget").into())}
+     self.outcome_seen=true;if self.terminal.is_some(){self.closing=true;return Ok(())}
+    }
+    let grant=Self::bounded(cx.retained_grant(),self.close);if cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(())}if !cx.with_retained_loan(grant,|same|session.acknowledge_checked_out_outcome(same))?{return Ok(())}if session.checked_out_outcome_descriptor().is_none(){session.resume().map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"configuration worker lost exact resume authority"))?;self.outcome_seen=false;}Ok(())

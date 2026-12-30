@@ -31,6 +31,7 @@
     },
     "newBendingMoment": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Bending moment M_Ed",

@@ -1,0 +1,16 @@
+{
+  "required": [
+    { "group": "canonical", "browser": "chromium", "steps": ["shell-canonical-examples", "shell-canonical-examples-catalog", "shell-examples-keyboard-only", "shell-examples-touch"] },
+    { "group": "webkit", "browser": "webkit", "steps": ["shell-canonical-examples", "shell-width-375", "shell-width-768"] },
+    { "group": "reopen", "browser": "chromium", "steps": ["shell-reopen-finished", "shell-reopen-finished-german", "shell-reopen-glb", "shell-reopen-photos"] },
+    { "group": "webkit-reopen", "browser": "webkit", "steps": ["shell-reopen-finished", "shell-reopen-finished-german", "shell-reopen-glb", "shell-reopen-photos"] },
+    { "group": "samples", "browser": "chromium", "steps": ["shell-sample", "shell-model-controls", "shell-export-finished", "tool-export-finished-obj-1024", "shell-export-grid"] },
+    { "group": "documents", "browser": "chromium", "steps": ["shell-autosave", "shell-documents"] },
+    { "group": "media", "browser": "chromium", "steps": ["import-photo-mime", "import-large", "viewer"] },
+    { "group": "storage", "browser": "chromium", "steps": ["shell-storage-full", "shell-storage-refused", "shell-two-tabs", "shell-two-tabs-pending-edit", "shell-dismiss-aborted"] },
+    { "group": "editing", "browser": "chromium", "steps": ["tool-export-formats", "tool-export-options", "tool-export-cancel", "tool-inspection", "tool-viewer-previews", "tool-empty-state", "tool-german-panels"] },
+    { "group": "video", "browser": "chromium", "steps": ["video"] },
+    { "group": "reconstruct", "browser": "chromium", "steps": ["import", "run", "results", "point-quality", "export-mesh-fresh", "undo-redo", "save-reconstruction", "document", "shell-reopen-reconstruction"] },
+    { "group": "recovery", "browser": "chromium", "steps": ["authored-download-500", "authored-download-corrupt"] }
+  ]
+}

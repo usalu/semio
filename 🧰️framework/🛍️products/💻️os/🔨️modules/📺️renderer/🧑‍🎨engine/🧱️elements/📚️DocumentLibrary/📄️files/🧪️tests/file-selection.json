@@ -1,0 +1,5 @@
+{
+  "accept": ".semio-document,.semio-archive",
+  "magic": "SEMIOAP1",
+  "description": "Drawing"
+}

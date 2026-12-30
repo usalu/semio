@@ -1,0 +1,16 @@
+[
+  {
+    "octets": [
+      11,
+      22,
+      33
+    ],
+    "chunkBytes": 2,
+    "cancelAfterBytes": 3
+  },
+  {
+    "octets": [],
+    "chunkBytes": 2,
+    "cancelAfterBytes": 0
+  }
+]

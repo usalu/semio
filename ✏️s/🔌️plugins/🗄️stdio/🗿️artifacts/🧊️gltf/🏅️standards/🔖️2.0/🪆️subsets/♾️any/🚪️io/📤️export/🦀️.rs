@@ -3,9 +3,9 @@
 //! the sibling `import` module.
 
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
-use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfDocument, GltfSourceForm};
+use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfBuffer, GltfDocument, GltfJson, GltfSourceForm};
 #[cfg(test)]
-use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessor, GltfAccessorType, GltfBuffer, GltfBufferView, GltfComponentType, GltfJson, GltfMesh, GltfPrimitive, GltfSparseAccessor, GltfSparseIndices, GltfSparseValues};
+use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessor, GltfAccessorType, GltfBufferView, GltfComponentType, GltfMesh, GltfPrimitive, GltfSparseAccessor, GltfSparseIndices, GltfSparseValues};
 #[cfg(test)]
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::STDIO_GLTF_DOCUMENT_SCHEMA;
 #[cfg(test)]
@@ -13,6 +13,9 @@ use crate::standards::v2_0::subsets::any::io::{b64_decode, decode_accessor, deco
 #[cfg(test)]
 use crate::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document};
 use crate::standards::v2_0::subsets::any::io::{CHUNK_TYPE_BIN, CHUNK_TYPE_JSON, GLB_MAGIC, GLB_VERSION, append_base64, data_uri_encoded_len, encode_data_uri, validate_document};
+#[path = "🔗️buffer-references.rs"]
+pub mod buffer_references;
+use buffer_references::{BufferReferences, buffer_references};
 
 //#region 🔖️DocumentCodec
 /// 🔤️ `serde_json::to_vec_pretty` analog over [`dsl::ToValue`] instead of `Serialize` -- layers
@@ -36,9 +39,31 @@ pub fn serialize_gltf_document(snapshot: &GltfSnapshot) -> Vec<u8> {
     serialize_json_document(snapshot.document.clone(), &snapshot.buffers)
 }
 
+const MESHOPT: &str = "EXT_meshopt_compression";
+fn meshopt_required(name: &str) -> bool { name == MESHOPT }
+fn meshopt_candidate(buffer: &GltfBuffer, bytes: &[u8], required: bool) -> bool { required && bytes.is_empty() && buffer.uri.is_none() }
+fn meshopt_extension(name: &str, value: &GltfJson) -> bool { meshopt_required(name) && matches!(value, GltfJson::Object(_)) }
+fn meshopt_field(name: &str, value: &GltfJson) -> bool { name == "fallback" && matches!(value, GltfJson::Bool(true)) }
+fn meshopt_placeholder(buffer: &GltfBuffer, bytes: &[u8], required: bool) -> bool {
+    let Some(GltfJson::Object(extensions)) = &buffer.extensions else { return false };
+    meshopt_candidate(buffer, bytes, required) && extensions.iter().any(|(name, value)| {
+        meshopt_extension(name, value) && matches!(value, GltfJson::Object(fields) if fields.iter().any(|(name, value)| meshopt_field(name, value)))
+    })
+}
+#[cfg(any(test, feature = "testing"))]
+#[path = "snapshot-complete.rs"]
+pub mod snapshot_complete;
+
+/// 🧩️ Identifies an intentionally absent fallback in a required meshopt document.
+pub fn is_absent_required_meshopt_fallback(snapshot: &GltfSnapshot, index: usize) -> bool {
+    let required = snapshot.document.extensions_required.iter().any(|name| meshopt_required(name));
+    snapshot.document.buffers.get(index).zip(snapshot.buffers.get(index)).is_some_and(|(buffer, bytes)| meshopt_placeholder(buffer, bytes, required))
+}
+
 fn serialize_json_document(mut document: GltfDocument, buffers: &[Vec<u8>]) -> Vec<u8> {
+    let required = document.extensions_required.iter().any(|name| meshopt_required(name));
     for (buf, bytes) in document.buffers.iter_mut().zip(buffers) {
-        if buf.uri.is_none() {
+        if buf.uri.is_none() && !meshopt_placeholder(buf, bytes, required) {
             buf.uri = Some(encode_data_uri("application/octet-stream", bytes));
         }
     }
@@ -46,10 +71,11 @@ fn serialize_json_document(mut document: GltfDocument, buffers: &[Vec<u8>]) -> V
 }
 /// 🚦️ Moves prepared document ownership through bounded data URIs and the existing controlled JSON writer.
 pub fn serialize_gltf_document_owned_controlled(mut snapshot: GltfSnapshot, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<Vec<u8>, semio_framework_value::ValueError> {
+    let required = snapshot.document.extensions_required.iter().any(|name| meshopt_required(name));
     for (index, buffer) in snapshot.document.buffers.iter_mut().enumerate() {
         control.checkpoint()?;
         if buffer.uri.is_none() {
-            if let Some(bytes) = snapshot.buffers.get(index) { buffer.uri = Some(encode_data_uri_controlled("application/octet-stream", bytes, control)?); }
+            if let Some(bytes) = snapshot.buffers.get(index) { if !meshopt_placeholder(buffer, bytes, required) { buffer.uri = Some(encode_data_uri_controlled("application/octet-stream", bytes, control)?); } }
         }
     }
     let output = semio_framework_pack_json::to_json_string_controlled(&snapshot.document, control)?;
@@ -105,15 +131,37 @@ pub fn encode_glb(snapshot: &GltfSnapshot) -> Result<Vec<u8>, String> {
 }
 
 fn encode_glb_document(mut document: GltfDocument, buffers: &[Vec<u8>]) -> Result<Vec<u8>, String> {
-    for (buffer, bytes) in document.buffers.iter_mut().zip(buffers).skip(1) {
-        if buffer.uri.is_none() {
+    let required = document.extensions_required.iter().any(|name| meshopt_required(name));
+    let mut sources: Vec<&[u8]> = buffers.iter().map(Vec::as_slice).collect();
+    if document.buffers.first().zip(buffers.first()).is_some_and(|(buffer, bytes)| meshopt_placeholder(buffer, bytes, required)) {
+        if document.extensions_used.iter().chain(&document.extensions_required).any(|name| buffer_references(name).is_none()) {
+            return Err("cannot remap a primary meshopt fallback with unknown extension buffer references".into());
+        }
+        let primary = sources.iter().enumerate().skip(1).find(|(index, bytes)| !bytes.is_empty() && *index < document.buffers.len()).map(|(index, _)| index)
+            .ok_or_else(|| "a primary meshopt fallback needs a real GLB buffer".to_string())?;
+        for view in &mut document.buffer_views {
+            view.buffer = if view.buffer == 0 { primary } else if view.buffer == primary { 0 } else { view.buffer };
+            if let Some(GltfJson::Object(extensions)) = &mut view.extensions {
+                for (name, value) in extensions.iter_mut() {
+                    let Some(BufferReferences::BufferViewField(field)) = buffer_references(name) else { continue };
+                    let GltfJson::Object(fields) = value else { return Err("invalid meshopt buffer selector".into()) };
+                    let Some((_, GltfJson::Number(index))) = fields.iter_mut().find(|(name, _)| name.as_str() == field) else { return Err("invalid meshopt buffer selector".into()) };
+                    if *index == 0.0 { *index = primary as f64; } else if *index == primary as f64 { *index = 0.0; }
+                }
+            }
+        }
+        document.buffers.swap(0, primary);
+        sources.swap(0, primary);
+    }
+    for (buffer, bytes) in document.buffers.iter_mut().zip(&sources).skip(1) {
+        if buffer.uri.is_none() && !meshopt_placeholder(buffer, bytes, required) {
             buffer.uri = Some(encode_data_uri("application/octet-stream", bytes));
         }
     }
-    let bin = match (document.buffers.first_mut(), buffers.first()) {
+    let bin = match (document.buffers.first_mut(), sources.first()) {
         (Some(buffer), Some(bytes)) if buffer.uri.is_none() => {
             buffer.byte_length = bytes.len();
-            Some(bytes.as_slice())
+            Some(*bytes)
         }
         _ => None,
     };

@@ -1,0 +1,104 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts
+@@ -149,7 +149,7 @@
+ }
+ 
+ /** 📥️ Stages live files into `<directory>/tree/<path>` and remembers the content hash they had (the base); a path that does not exist is a new file. Files already staged keep their edits and their first base. */
+-export function landCheckoutV1(root:string,directory:string,paths:readonly string[],meta:Readonly<{lane:string;title:string}>,cwd:string=process.cwd(),limits:LandPolicyV1=rules):Readonly<{stage:LandStageV1;rows:readonly Readonly<{path:string;state:"existing"|"new"}>[]}>{
++export function landCheckoutV1(root:string,directory:string,paths:readonly string[],meta:Readonly<{lane:string;title:string}>,cwd:string=process.cwd(),limits:LandPolicyV1=rules,dry=false):Readonly<{stage:LandStageV1;rows:readonly Readonly<{path:string;state:"existing"|"new"}>[]}>{
+  const stage=existsSync(join(directory,"stage.json"))?readLandStageV1(directory):{version:1 as const,id:basename(resolve(directory)).replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,64)||"stage",lane:meta.lane,title:meta.title,bases:{},deletes:[]},bases:Record<string,string|null>={...stage.bases},rows:{path:string;state:"existing"|"new"}[]=[];
+  for(const input of paths){
+   const path=landPathV1(root,cwd,input,limits),live=resolve(root,path);
+@@ -157,29 +157,30 @@
+   if(existsSync(live)){
+    const bytes=landReadLiveBytesV1(live)!,sha=landHashV1(bytes);
+    if(!(path in bases))bases[path]=sha;
+-   if(!existsSync(join(directory,"tree",path)))writeAtomic(join(directory,"tree",path),bytes);
+-   if(!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),bytes);
++   if(!dry&&!existsSync(join(directory,"tree",path)))writeAtomic(join(directory,"tree",path),bytes);
++   if(!dry&&!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),bytes);
+    rows.push({path,state:"existing"});
+   }else{if(!(path in bases))bases[path]=null;rows.push({path,state:"new"});}
+  }
+  const next:LandStageV1={...stage,lane:meta.lane||stage.lane,title:meta.title||stage.title,bases,deletes:stage.deletes.filter(path=>!(paths.some(input=>landPathV1(root,cwd,input,limits)===path)))};
+- writeAtomic(join(directory,"stage.json"),JSON.stringify(next,null,1));
++ if(!dry)writeAtomic(join(directory,"stage.json"),JSON.stringify(next,null,1));
+  return {stage:next,rows};
+ }
+ 
+ /** 🗑️ Stages the deletion of live files: the base is remembered and the staged copy dropped. */
+-export function landDeleteV1(root:string,directory:string,paths:readonly string[],cwd:string=process.cwd(),limits:LandPolicyV1=rules):LandStageV1{
++export function landDeleteV1(root:string,directory:string,paths:readonly string[],cwd:string=process.cwd(),limits:LandPolicyV1=rules,dry=false):LandStageV1{
+  const stage=existsSync(join(directory,"stage.json"))?readLandStageV1(directory):{version:1 as const,id:basename(resolve(directory)).replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"").slice(0,64)||"stage",lane:"agent",title:"",bases:{},deletes:[]},bases:Record<string,string|null>={...stage.bases},deletes=new Set(stage.deletes);
+  for(const input of paths){
+   const path=landPathV1(root,cwd,input,limits),sha=liveHash(root,path);
+   if(sha===null)throw refuseLandV1("missing","base.gone",{path});
+   if(!(path in bases))bases[path]=sha;
+   const live=landReadLiveBytesV1(resolve(root,path))!;
+-  if(!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),live);
+-  rmSync(join(directory,"tree",path),{force:true});deletes.add(path);
++  if(!dry&&!existsSync(join(directory,"base",sha)))writeAtomic(join(directory,"base",sha),live);
++  if(!dry)rmSync(join(directory,"tree",path),{force:true});
++  deletes.add(path);
+  }
+  const next:LandStageV1={...stage,bases,deletes:[...deletes].sort()};
+- writeAtomic(join(directory,"stage.json"),JSON.stringify(next,null,1));
++ if(!dry)writeAtomic(join(directory,"stage.json"),JSON.stringify(next,null,1));
+  return next;
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/⌨️command/🟦️.ts
+@@ -72,11 +72,12 @@
+    if(rest.length<2)throw refuseLandV1("usage","usage");
+    const lines:string[]=[];
+    if(keyword==="checkout"){
+-    const {rows}=landCheckoutV1(root,directory,rest.slice(1),{lane,title:options.title??""},cwd,policy);
++    const {rows}=landCheckoutV1(root,directory,rest.slice(1),{lane,title:options.title??""},cwd,policy,options.dryRun);
+     for(const row of rows)lines.push(text(row.state==="new"?"checkout.new":"checkout.existing",{path:row.path}));
+-   }else{landDeleteV1(root,directory,rest.slice(1),cwd,policy);for(const path of rest.slice(1))lines.push(text("checkout.deleted",{path}));}
+-   lines.push(text("checkout.done",{count:rest.length-1,directory}));
+-   write(options.json?JSON.stringify({version:1,directory,paths:rest.slice(1)},null,2):lines.join("\n"));
++   }else{landDeleteV1(root,directory,rest.slice(1),cwd,policy,options.dryRun);for(const path of rest.slice(1))lines.push(text("checkout.deleted",{path}));}
++   if(options.dryRun)lines.splice(0,lines.length,...rest.slice(1));
++   lines.push(text(options.dryRun?"checkout.dry":"checkout.done",{count:rest.length-1,directory}));
++   write(options.json?JSON.stringify({version:1,directory,paths:rest.slice(1),...options.dryRun?{dryRun:true}:{}},null,2):lines.join("\n"));
+    return 0;
+   }
+   if(keyword==="status"){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/📖️texts/🔣️.json
+@@ -49,6 +49,10 @@
+     "checkout.deleted": {
+       "en": "{path} will be deleted",
+       "de": "{path} wird gelöscht"
++    },
++    "checkout.dry": {
++      "en": "Dry run: {count} path(s) would be staged in {directory}; nothing was written.",
++      "de": "Probelauf: {count} Pfad(e) würden in {directory} vorbereitet; nichts wurde geschrieben."
+     },
+     "checkout.done": {
+       "en": "{count} path(s) staged in {directory}",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
+@@ -1020,6 +1020,20 @@
+  expect(landed.status,landed.reason).toBe("landed");
+  for(const run of [ports,busy])await dry(["rollback",landed.rollback],run);
+  expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
++}));
++
++test("a dry run of checkout and delete leaves the stage folder untouched and says so in both languages",scratch(async directory=>{
++ const env=mini(directory),lines:string[]=[],base={directory:env.root,policy:env.limits,notice:()=>{},run:{...stub,cacheDirectory:env.cache,now:inSlot}};
++ write(env.root,"lib/a.ts","export const a=1;\n");write(env.root,"lib/b.ts","export const b=1;\n");
++ expect(await runLandCliV1(env.root,["checkout",env.stage,"lib/a.ts"],{},()=>{},base)).toBe(0);
++ write(join(env.stage,"tree"),"lib/a.ts","export const a=2;\n");
++ const before=traces(directory,env.cache);
++ for(const [language,words] of [["en","nothing was written"],["de","nichts wurde geschrieben"]] as const)for(const [keyword,path] of [["checkout","lib/b.ts"],["delete","lib/a.ts"]] as const){
++  lines.length=0;
++  expect(await runLandCliV1(env.root,["--language="+language,"--dry-run",keyword,env.stage,path],{},line=>lines.push(line),base)).toBe(0);
++  expect(lines.join("\n"),keyword).toContain(words);
++ }
++ expect(traces(directory,env.cache)).toEqual(before);
+ }));
+ 
+ 

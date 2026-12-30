@@ -582,8 +582,8 @@
   "piles": [
     {
       "id": "pile-1",
-      "sectionId": "sec-heb240",
-      "materialId": "mat-s355",
+      "sectionId": "sec-heb260",
+      "materialId": "mat-s460",
       "drivingStress": 200000000.0,
       "embeddedLength": 8.0,
       "shaftPerimeter": 0.96,
@@ -694,7 +694,7 @@
       "label": "Built-up 1",
       "kind": "Battened",
       "chordArea": 0.00538,
-      "chordInertia": 1.336e-05,
+      "chordInertia": 5.76e-06,
       "chordDistance": 0.3,
       "panelSpacing": 0.8,
       "planes": 2,
@@ -724,14 +724,14 @@
       "depth": 0.2,
       "shearForce": 100000.0,
       "eccentricity": 0.15,
-      "steelFu": 510000000.0,
+      "steelFu": 490000000.0,
       "betaW": 0.9
     }
   ],
   "parametricSections": [
     {
       "id": "param-1",
-      "sectionId": "sec-heb240",
+      "sectionId": "sec-heb260",
       "label": "Parametric HEB 240",
       "shape": "WeldedI",
       "height": 0.24,
@@ -884,7 +884,7 @@
   "jointPlates": [
     {
       "id": "joint-plate-1",
-      "jointId": "member-b1",
+      "jointId": "joint-j1",
       "label": "",
       "role": "",
       "plateHeight": 1.0,
@@ -913,7 +913,7 @@
   "foundationBlocks": [
     {
       "id": "foundation-1",
-      "jointId": "member-b1",
+      "jointId": "joint-j1",
       "label": "",
       "blockLength": 1.0,
       "blockWidth": 1.0,

@@ -28,6 +28,28 @@ pub struct PartContext<'a> {
     pub frame: Frame,
 }
 
+/// 🧮️ Most positions of one fastener pattern that are drawn; the description of the viewport says how many are left out.
+pub const PATTERN_INSTANCES_MAX: usize = 1024;
+
+/// 🔢️ Positions a fastener pattern asks for.
+pub fn pattern_count(pattern: &scene::Pattern) -> u64 {
+    match pattern {
+        scene::Pattern::Grid { nx, ny, .. } => u64::from(*nx) * u64::from(*ny),
+        scene::Pattern::Row { n, .. } => u64::from(*n),
+        scene::Pattern::Along { path, spacing } => ((polyline_length(&path_points(path)) / spacing).floor().max(0.0) as u64).saturating_add(1),
+        scene::Pattern::Cage { zones, .. } => zones.iter().map(|z| u64::from(z.count)).sum(),
+        scene::Pattern::Points { offsets } => offsets.len() as u64,
+    }
+}
+
+/// ✂️ Positions of an entity's fastener pattern beyond [`PATTERN_INSTANCES_MAX`].
+pub fn pattern_omitted(entity: &SceneEntity) -> u64 {
+    match &entity.geometry {
+        Geometry::Fastener(g) => g.pattern.as_ref().map_or(0, |p| pattern_count(p).saturating_sub(PATTERN_INSTANCES_MAX as u64)),
+        _ => 0,
+    }
+}
+
 #[derive(Clone, Debug)]
 pub struct Part {
     pub key: String,
@@ -481,14 +503,14 @@ impl BasicTessellator {
         let (u, v) = (orthogonal(dir, [1.0, 0.0, 0.0]), cross(dir, orthogonal(dir, [1.0, 0.0, 0.0])));
         let offsets: Vec<V3> = match &g.pattern {
             None => vec![[0.0; 3]],
-            Some(scene::Pattern::Grid { nx, ny, sx, sy }) => (0..*nx).flat_map(|i| (0..*ny).map(move |j| (i, j))).map(|(i, j)| add(mul(u, (i as f64 - (*nx as f64 - 1.0) / 2.0) * sx), mul(v, (j as f64 - (*ny as f64 - 1.0) / 2.0) * sy))).collect(),
-            Some(scene::Pattern::Row { n, s }) => (0..*n).map(|i| mul(u, (i as f64 - (*n as f64 - 1.0) / 2.0) * s)).collect(),
+            Some(scene::Pattern::Grid { nx, ny, sx, sy }) => (0..if *ny == 0 { 0 } else { *nx }).flat_map(|i| (0..*ny).map(move |j| (i, j))).take(PATTERN_INSTANCES_MAX).map(|(i, j)| add(mul(u, (i as f64 - (*nx as f64 - 1.0) / 2.0) * sx), mul(v, (j as f64 - (*ny as f64 - 1.0) / 2.0) * sy))).collect(),
+            Some(scene::Pattern::Row { n, s }) => (0..*n).take(PATTERN_INSTANCES_MAX).map(|i| mul(u, (i as f64 - (*n as f64 - 1.0) / 2.0) * s)).collect(),
             Some(scene::Pattern::Along { path, spacing }) => {
                 let pts = path_points(path);
                 let total = polyline_length(&pts);
-                (0..=((total / spacing).floor() as usize)).map(|i| sub(point_at(&pts, i as f64 * spacing / total.max(1e-12)), pts[0])).collect()
+                (0..=((total / spacing).floor() as usize)).take(PATTERN_INSTANCES_MAX).map(|i| sub(point_at(&pts, i as f64 * spacing / total.max(1e-12)), pts[0])).collect()
             }
-            Some(scene::Pattern::Cage { zones, .. }) => zones.iter().flat_map(|z| (0..z.count).map(move |i| z.start + i as f64 * z.spacing)).map(|x| mul(dir, x)).collect(),
+            Some(scene::Pattern::Cage { zones, .. }) => zones.iter().flat_map(|z| (0..z.count).map(move |i| z.start + i as f64 * z.spacing)).take(PATTERN_INSTANCES_MAX).map(|x| mul(dir, x)).collect(),
             Some(scene::Pattern::Points { offsets }) => offsets.iter().map(|o| add(mul(dir, o.x), add(mul(u, o.y), mul(v, o.z)))).collect(),
         };
         let cage = matches!(g.pattern, Some(scene::Pattern::Cage { .. }));

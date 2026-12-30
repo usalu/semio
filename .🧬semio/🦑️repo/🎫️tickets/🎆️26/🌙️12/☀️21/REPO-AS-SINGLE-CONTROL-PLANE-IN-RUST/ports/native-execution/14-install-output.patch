@@ -1,0 +1,622 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
+@@ -19,9 +19,9 @@
+ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
+  if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
+  const dependencies=protocol.nativeDependencies,dependencyTarget=target[1]!,flags=args.slice(2).filter(flag=>!protocol.outputOptions.includes(flag)),preview=flags.some(flag=>protocol.previewOptions.includes(flag));
+- const refuse=(flag:string):never=>{throw refuseBuildV1("usage","bootstrap.recovery-flag-refused",{flag,task:args[1]!,allowed:[...protocol.outputOptions,...protocol.previewOptions].join(", ")});};
++ const refuse=(flag:string,...accepted:readonly string[]):never=>{throw refuseBuildV1("usage","bootstrap.recovery-flag-refused",{flag,task:args[1]!,allowed:[...accepted,...protocol.outputOptions,...protocol.previewOptions].join(", ")});};
+  if(target.length===2&&target[0]===dependencies.project&&Object.hasOwn(dependencies.targets,dependencyTarget)&&flags.length>0&&!preview){
+-  if(flags.length!==1||!protocol.installOnlyOptions.includes(flags[0]!))refuse(flags.find(flag=>!protocol.installOnlyOptions.includes(flag))??flags[1]!);
++  if(flags.length!==1||!protocol.installOnlyOptions.includes(flags[0]!))refuse(flags.find(flag=>!protocol.installOnlyOptions.includes(flag))??flags[1]!,...protocol.installOnlyOptions);
+   const kind=dependencies.targets[dependencyTarget as keyof typeof dependencies.targets];
+   if(kind!=="cargo"&&kind!=="python")throw Error("Exact native recovery kind required");
+   const targetSchema=kind==="cargo"?schema.$defs.NativeDependenciesTarget:schema.$defs.NativePythonDependenciesTarget;
+@@ -32,7 +32,7 @@
+  const hooks=protocol.terminalHooks;
+  if(target.length===2&&target[0]===hooks.project&&Object.hasOwn(hooks.targets,target[1]!)){
+   if(preview||flags.includes("--"))return undefined;
+-  if(flags.length>1||flags.length===1&&flags[0]!=="--parallel=1")refuse(flags.find(flag=>flag!=="--parallel=1")??flags[1]!);
++  if(flags.length>1||flags.length===1&&flags[0]!=="--parallel=1")refuse(flags.find(flag=>flag!=="--parallel=1")??flags[1]!,"--parallel=1");
+   const command=hooks.targets[target[1] as keyof typeof hooks.targets],observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root));
+   const project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,{options?:{command?:unknown}}>},declaration=project?.targets?.[target[1]!];
+   if(project?.name!==hooks.project||validateJsonSchemaSubset(schema.$defs.TerminalHookTarget,declaration).length||declaration?.options?.command!=="repo setup devcontainer "+command)throw Error("Exact dependency-free devcontainer hook required / Exakter Devcontainer-Hook ohne Abhängigkeiten erforderlich");
+@@ -41,24 +41,25 @@
+  const maintenance=target[0]===protocol.maintenance.project&&Object.hasOwn(protocol.maintenance.targets,target[1]!),frontend=target[0]===protocol.project&&protocol.targets.includes(target[1]!),reset=target[0]===protocol.reset.project&&Object.hasOwn(protocol.reset.targets,target[1]!);if(!maintenance&&!frontend&&!reset)return undefined;
+  let mode=target[2];
+  if(mode!==undefined&&(!frontend||validateJsonSchemaSubset(schema.$defs.FrontendMode,mode).length)||preview)return undefined;
++ const accepted=[...protocol.options,...frontend?target[1]==="build"?protocol.buildOnlyOptions:protocol.installOnlyOptions:[]];
+  let parallel=false,skipBuild=false;
+  for(let index=2;index<args.length;index++){
+   const flag=args[index]!;
+   if(protocol.outputOptions.includes(flag))continue;
+   if(frontend&&/^(?:--configuration|-c)(?:=|$)/u.test(flag)){
+    const delimiter=flag.indexOf("="),chosen=delimiter===-1?args[++index]:flag.slice(delimiter+1);
+-   if(chosen===undefined||validateJsonSchemaSubset(schema.$defs.FrontendMode,chosen).length||mode!==undefined&&mode!==chosen)refuse(flag);
++   if(chosen===undefined||validateJsonSchemaSubset(schema.$defs.FrontendMode,chosen).length||mode!==undefined&&mode!==chosen)refuse(flag,...accepted);
+    mode=chosen;continue;
+   }
+   if(!parallel&&/^--parallel=[1-9][0-9]*$/u.test(flag)&&!validateJsonSchemaSubset(schema.$defs.CapacityParallelJobs,Number(flag.slice(11))).length){parallel=true;continue;}
+-  if(flag==="--output"&&args[index+1]==="stream"){index++;continue;}
++  if(flag==="--output"&&protocol.options.includes("--output="+args[index+1])){index++;continue;}
+   if(frontend&&target[1]==="install"&&protocol.installOnlyOptions.includes(flag)){
+-   if(skipBuild)refuse(flag);
++   if(skipBuild)refuse(flag,...accepted);
+    skipBuild=true;continue;
+   }
+-  if(!protocol.options.includes(flag)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(flag)))refuse(flag);
++  if(!accepted.includes(flag))refuse(flag,...accepted);
+  }
+- if(skipBuild&&mode!==undefined&&mode!=="release")refuse("--exclude-dependencies");
++ if(skipBuild&&mode!==undefined&&mode!=="release")refuse("--exclude-dependencies",...accepted);
+  const ownerPath=reset?protocol.reset.owner:maintenance?protocol.maintenance.owner:protocol.owner,owner=join(root,ownerPath),manifestPath=laneBoundPathV1(join(owner,"📋️project.json")),capturedRoot=capturedPhysicalSourceRootV1(),capturedPath=capturedRoot===undefined?manifestPath:join(capturedRoot,ownerPath,"📋️project.json"),captured=captureMatchingSourceRevisionV1(manifestPath,capturedPath,protocol.maximumOwnerBytes,true),manifest=JSON.parse(captured.text!);
+  if(validateJsonSchemaSubset(reset?schema.$defs.ResetOwner:maintenance?schema.$defs.MaintenanceOwner:schema.$defs.Owner,manifest).length)throw Error("Exact authored native recovery owner and dependencies required");
+  return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner,...mode===undefined?{}:{mode:mode as "prototype"|"release"},...skipBuild?{skipBuild:true as const}:{}});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts
+@@ -35,7 +35,7 @@
+ test("native recovery uses the authored owner and independent SQLite route oracle",()=>withBuildTestInvocationV1(async original=>{
+  const validate=new Ajv({strict:true}).compile(schema.$defs.Case),owner=actualOwner(),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.Owner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-mcp:build"])?.target).toBe("build");
+  try{db.exec("CREATE TABLE options(value TEXT PRIMARY KEY);CREATE TABLE build_options(value TEXT PRIMARY KEY)");for(const value of [...protocol.options,...protocol.outputOptions])db.query("INSERT INTO options VALUES (?)").run(value);for(const value of protocol.buildOnlyOptions)db.query("INSERT INTO build_options VALUES (?)").run(value);
+- for(const row of fixture.cases){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);const selected=db.query(`WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-mcp:build','repo-mcp:install') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM options) AND NOT(json_extract(?1,'$[1]')='repo-mcp:build' AND value IN(SELECT value FROM build_options)) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),10) ELSE NULL END target`).get(JSON.stringify(row.args)) as {target:string|null};expect(selected.target,row.name).toBe(row.target);
++ for(const row of fixture.cases){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);const selected=db.query(`WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-mcp:build','repo-mcp:install') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM options) AND NOT(json_extract(?1,'$[1]')='repo-mcp:build' AND value IN(SELECT value FROM build_options)) AND NOT(value='--output' AND coalesce('--output='||(SELECT value FROM a n WHERE n.i=a.i+1),'') IN(SELECT value FROM options)) AND NOT('--output='||value IN(SELECT value FROM options) AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),10) ELSE NULL END target`).get(JSON.stringify(row.args)) as {target:string|null};expect(selected.target,row.name).toBe(row.target);
+   const manifest=structuredClone(owner);if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")manifest.targets.build.options.command="bun foreign.ts";if(row.fault==="dependencies")manifest.targets.build.dependsOn=["other"];
+   let reads=0;const sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.owner,"📋️project.json"));return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"native-recovery-law",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(Error("native-recovery-cancelled"));const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued,events:string[]=[],failure=Object.freeze({source:"owned-go-failure"});let caught:unknown,failed=false;
+   const action=async(name:string,context:any)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(issued);expect(context.root).toBe(join("/workspace",protocol.owner));expect(context.repoRoot).toBe("/workspace");events.push(name);await Promise.resolve();if(row.fault==="reject")throw failure;};
+@@ -89,7 +89,7 @@
+ test("early current maintenance agrees with neutral selection and refuses changed owner or authority before effects",()=>withBuildTestInvocationV1(async original=>{
+  const owner=JSON.parse(readFileSync(join(process.cwd(),protocol.maintenance.owner,"📋️project.json"),"utf8")),validate=new Ajv({strict:true}).compile(schema.$defs.MaintenanceCase),database=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.MaintenanceOwner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-retirement:cache-retire-inactive-preview"])?.target).toBe("preview");expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-retirement:cache-retire-inactive"])?.target).toBe("retire");
+  try{database.exec("CREATE TABLE options(value TEXT PRIMARY KEY)");for(const value of protocol.options)database.query("INSERT INTO options VALUES(?)").run(value);
+-  for(const row of fixture.maintenance){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);const oracle=database.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-retirement:cache-retire-inactive-preview','repo-cache-retirement:cache-retire-inactive') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM options) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN CASE WHEN json_extract(?1,'$[1]')='repo-cache-retirement:cache-retire-inactive-preview' THEN 'preview' ELSE 'retire' END ELSE NULL END target").get(JSON.stringify(row.args)) as {target:string|null};expect(oracle.target,row.name).toBe(row.target);
++  for(const row of fixture.maintenance){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);const oracle=database.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-retirement:cache-retire-inactive-preview','repo-cache-retirement:cache-retire-inactive') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM options) AND NOT(value='--output' AND coalesce('--output='||(SELECT value FROM a n WHERE n.i=a.i+1),'') IN(SELECT value FROM options)) AND NOT('--output='||value IN(SELECT value FROM options) AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN CASE WHEN json_extract(?1,'$[1]')='repo-cache-retirement:cache-retire-inactive-preview' THEN 'preview' ELSE 'retire' END ELSE NULL END target").get(JSON.stringify(row.args)) as {target:string|null};expect(oracle.target,row.name).toBe(row.target);
+    const manifest=structuredClone(owner),selected=manifest.targets['cache-retire-inactive-preview'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")selected.options.command="bun foreign.ts";if(row.fault==="dependencies")selected.dependsOn=["other"];if(row.fault==="cwd")selected.options.cwd="foreign";if(row.fault==="forward")selected.options.forwardAllArgs=true;if(row.fault==="source")selected.metadata.semio.execution.kind="orchestration";
+    let reads=0;const sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.maintenance.owner,"📋️project.json"));if(row.fault==="capture")throw Error("Physical bounded capture refused");return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"maintenance-recovery",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(Error("maintenance-cancelled"));const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued,failure=Object.freeze({owner:"maintenance-refusal"}),events:string[]=[];let failed=false,caught:unknown;
+    try{const result=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{maintenance:async(context:any,operation:string)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(issued);expect(context.root).toBe(join("/workspace",protocol.maintenance.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect<unknown>(operation).toBe(row.target);events.push(operation);await Promise.resolve();if(row.fault==="reject")throw failure;},build:async()=>{throw Error("Foreign build port reached");},install:async()=>{throw Error("Foreign install port reached");},child:async()=>{throw Error("Undeclared maintenance child reached");}});expect(result).toBe(row.target!==null);}catch(error){failed=true;caught=error;}
+@@ -106,7 +106,7 @@
+ },30000);
+ 
+ 
+-test("inactive Nx reset reaches only the fixed owner before graph admission under the actual Original",()=>withBuildTestInvocationV1(async original=>{const owner=JSON.parse(readFileSync(join(process.cwd(),protocol.reset.owner,"📋️project.json"),"utf8")),validate=new Ajv({strict:true}).compile(schema.$defs.ResetCase),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.ResetOwner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-reset:cache-reset-nx"])?.kind).toBe("cache-reset");try{const driverSource=readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts",import.meta.url),"utf8"),driverTree=ts.createSourceFile("reset.ts",driverSource,ts.ScriptTarget.Latest,true),profileFunction=driverTree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="readInactiveRepositoryCacheResetProfileV1");if(!profileFunction)throw Error("Actual closed reset profile selector required");const resetSchema=JSON.parse(readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",import.meta.url),"utf8")),profileCode=ts.transpileModule(profileFunction.getText(driverTree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,readProfile=new Function("schema",profileCode+";return readInactiveRepositoryCacheResetProfileV1")(resetSchema),validateProfile=new Ajv({strict:true}).compile(schema.$defs.ResetArgumentsCase);for(const row of fixture.resetArguments){expect(validateProfile(row),row.name).toBe(true);const oracle=db.query("SELECT CASE WHEN json_array_length(?1)=1 AND json_extract(?1,'$[0]') IN ('graph','nx','rust','products','dependencies') THEN json_extract(?1,'$[0]') ELSE NULL END profile").get(JSON.stringify(row.args))as{profile:string|null};expect(oracle.profile,row.name).toBe(row.profile);if(row.profile===null)expect(()=>readProfile(row.args),row.name).toThrow();else expect(readProfile(row.args),row.name).toBe(row.profile);}for(const row of fixture.reset){expect(validate(row),row.name).toBe(true);const oracle=db.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-reset:cache-reset-graph','repo-cache-reset:cache-reset-nx','repo-cache-reset:cache-reset-rust','repo-cache-reset:cache-reset-products') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM json_each(?2)) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),30) ELSE NULL END target").get(JSON.stringify(row.args),JSON.stringify(protocol.options))as{target:string|null};expect(oracle.target,row.name).toBe(row.target);const manifest=structuredClone(owner),target=manifest.targets[row.args[1]?.split(':')[1]??'cache-reset-nx'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")target.options.command="bun foreign.ts";if(row.fault==="dependencies")target.dependsOn=["other"];if(row.fault==="outputs")target.outputs=["foreign"];if(row.fault==="cache")target.cache=true;if(row.fault==="cwd")target.options.cwd="foreign";if(row.fault==="forward")target.options.forwardAllArgs=true;if(row.fault==="source")target.metadata.semio.execution.kind="orchestration";let reads=0,calls=0,failed=false,error:unknown;const primary=Object.freeze({reset:row.name}),sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.reset.owner,"📋️project.json"));if(row.fault==="capture")throw primary;return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"nx-reset-dispatch",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(primary);const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued;try{const admitted=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{reset:async(context:any,profile:string)=>{calls++;expect<unknown>(profile).toBe(row.target);expect(context.root).toBe(join("/workspace",protocol.reset.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect(context.invocation).toBe(original);expect(context.control).toBe(issued);await Promise.resolve();if(row.fault==="reject")throw primary;}});expect(admitted,row.name).toBe(row.target!==null);}catch(value){failed=true;error=value;}expect(failed,row.name).toBe(row.fault!=="none"||row.refused!==undefined);expect(calls,row.name).toBe(row.target!==null&&(row.fault==="none"||row.fault==="reject")?1:0);if(["capture","reject"].includes(row.fault))expect(Object.is(error,primary),row.name).toBe(true);else if(failed&&!["spread","abort"].includes(row.fault))expect((error as Error).message,row.name).toContain(row.refused===undefined?"Exact authored native recovery owner and dependencies required":"bootstrap.recovery-flag-refused");if(row.target===null||["spread","abort"].includes(row.fault))expect(reads,row.name).toBe(0);if(row.fault==="none"&&row.refused===undefined)expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);}}finally{db.close();}}));
++test("inactive Nx reset reaches only the fixed owner before graph admission under the actual Original",()=>withBuildTestInvocationV1(async original=>{const owner=JSON.parse(readFileSync(join(process.cwd(),protocol.reset.owner,"📋️project.json"),"utf8")),validate=new Ajv({strict:true}).compile(schema.$defs.ResetCase),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.ResetOwner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-reset:cache-reset-nx"])?.kind).toBe("cache-reset");try{const driverSource=readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts",import.meta.url),"utf8"),driverTree=ts.createSourceFile("reset.ts",driverSource,ts.ScriptTarget.Latest,true),profileFunction=driverTree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="readInactiveRepositoryCacheResetProfileV1");if(!profileFunction)throw Error("Actual closed reset profile selector required");const resetSchema=JSON.parse(readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",import.meta.url),"utf8")),profileCode=ts.transpileModule(profileFunction.getText(driverTree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,readProfile=new Function("schema",profileCode+";return readInactiveRepositoryCacheResetProfileV1")(resetSchema),validateProfile=new Ajv({strict:true}).compile(schema.$defs.ResetArgumentsCase);for(const row of fixture.resetArguments){expect(validateProfile(row),row.name).toBe(true);const oracle=db.query("SELECT CASE WHEN json_array_length(?1)=1 AND json_extract(?1,'$[0]') IN ('graph','nx','rust','products','dependencies') THEN json_extract(?1,'$[0]') ELSE NULL END profile").get(JSON.stringify(row.args))as{profile:string|null};expect(oracle.profile,row.name).toBe(row.profile);if(row.profile===null)expect(()=>readProfile(row.args),row.name).toThrow();else expect(readProfile(row.args),row.name).toBe(row.profile);}for(const row of fixture.reset){expect(validate(row),row.name).toBe(true);const oracle=db.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-reset:cache-reset-graph','repo-cache-reset:cache-reset-nx','repo-cache-reset:cache-reset-rust','repo-cache-reset:cache-reset-products') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM json_each(?2)) AND NOT(value='--output' AND coalesce('--output='||(SELECT value FROM a n WHERE n.i=a.i+1),'') IN(SELECT value FROM json_each(?2))) AND NOT('--output='||value IN(SELECT value FROM json_each(?2)) AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),30) ELSE NULL END target").get(JSON.stringify(row.args),JSON.stringify(protocol.options))as{target:string|null};expect(oracle.target,row.name).toBe(row.target);const manifest=structuredClone(owner),target=manifest.targets[row.args[1]?.split(':')[1]??'cache-reset-nx'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")target.options.command="bun foreign.ts";if(row.fault==="dependencies")target.dependsOn=["other"];if(row.fault==="outputs")target.outputs=["foreign"];if(row.fault==="cache")target.cache=true;if(row.fault==="cwd")target.options.cwd="foreign";if(row.fault==="forward")target.options.forwardAllArgs=true;if(row.fault==="source")target.metadata.semio.execution.kind="orchestration";let reads=0,calls=0,failed=false,error:unknown;const primary=Object.freeze({reset:row.name}),sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.reset.owner,"📋️project.json"));if(row.fault==="capture")throw primary;return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"nx-reset-dispatch",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(primary);const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued;try{const admitted=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{reset:async(context:any,profile:string)=>{calls++;expect<unknown>(profile).toBe(row.target);expect(context.root).toBe(join("/workspace",protocol.reset.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect(context.invocation).toBe(original);expect(context.control).toBe(issued);await Promise.resolve();if(row.fault==="reject")throw primary;}});expect(admitted,row.name).toBe(row.target!==null);}catch(value){failed=true;error=value;}expect(failed,row.name).toBe(row.fault!=="none"||row.refused!==undefined);expect(calls,row.name).toBe(row.target!==null&&(row.fault==="none"||row.fault==="reject")?1:0);if(["capture","reject"].includes(row.fault))expect(Object.is(error,primary),row.name).toBe(true);else if(failed&&!["spread","abort"].includes(row.fault))expect((error as Error).message,row.name).toContain(row.refused===undefined?"Exact authored native recovery owner and dependencies required":"bootstrap.recovery-flag-refused");if(row.target===null||["spread","abort"].includes(row.fault))expect(reads,row.name).toBe(0);if(row.fault==="none"&&row.refused===undefined)expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);}}finally{db.close();}}));
+ 
+ 
+ test("capacity-admitted recovery retains the actual captured dispatcher and bypasses Graph admission",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🐍️python.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🐍️python.json
+@@ -37,7 +37,8 @@
+    "--exclude-dependencies",
+    "--skip-cache"
+   ],
+-  "target": null
++  "target": null,
++  "refused": "--skip-cache"
+  },
+  {
+   "args": [
+@@ -45,7 +46,8 @@
+    "workspace:deps-python",
+    "--exclude-dependencies=false"
+   ],
+-  "target": null
++  "target": null,
++  "refused": "--exclude-dependencies=false"
+  },
+  {
+   "args": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🦀️dependency-recovery/🟦️.ts
+@@ -11,8 +11,8 @@
+ test("only the exact authored cargo dependency recovery is admitted",()=>{
+  const root=mkdtempSync(join(tmpdir(),"cargo-recovery-")),project=JSON.parse(readFileSync(join(process.cwd(),"📋️project.json"),"utf8")),target=project.targets["deps-cargo"],db=new Database(":memory:"),validate=new Ajv({strict:true}).addSchema(schema).getSchema(schema.$id+"#/$defs/NativeDependenciesTarget")!;
+  try{expect(validate(target),JSON.stringify(validate.errors)).toBe(true);writeFileSync(join(root,"📋️project.json"),JSON.stringify({name:"workspace",targets:{"deps-cargo":target}}));
+-  const cases=[{args:["run","workspace:deps-cargo","--exclude-dependencies"],yes:true},{args:["run","workspace:deps-cargo","--exclude-dependencies=true"],yes:true},{args:["run","workspace:deps-cargo"],yes:false},{args:["run","workspace:deps-cargo","--exclude-dependencies","--skip-cache"],yes:false},{args:["run","workspace:deps-cargo-lock","--exclude-dependencies"],yes:false}];
+-  for(const row of cases){const oracle=db.query("SELECT ?1='run' AND ?2='workspace:deps-cargo' AND ?3 IN ('--exclude-dependencies','--exclude-dependencies=true') AND ?4=3 admitted").get(row.args[0],row.args[1]??null,row.args[2]??null,row.args.length) as {admitted:number};expect(Boolean(oracle.admitted)).toBe(row.yes);expect(readNativeRepoRecoveryPlanV1(root,row.args)?.kind==="native-dependencies").toBe(row.yes);}
++  const cases:readonly {args:string[];yes:boolean;refused?:string}[]=[{args:["run","workspace:deps-cargo","--exclude-dependencies"],yes:true},{args:["run","workspace:deps-cargo","--exclude-dependencies=true"],yes:true},{args:["run","workspace:deps-cargo"],yes:false},{args:["run","workspace:deps-cargo","--exclude-dependencies","--skip-cache"],yes:false,refused:"--skip-cache"},{args:["run","workspace:deps-cargo-lock","--exclude-dependencies"],yes:false}];
++  for(const row of cases){const oracle=db.query("SELECT ?1='run' AND ?2='workspace:deps-cargo' AND ?3 IN ('--exclude-dependencies','--exclude-dependencies=true') AND ?4=3 admitted").get(row.args[0],row.args[1]??null,row.args[2]??null,row.args.length) as {admitted:number};expect(Boolean(oracle.admitted)).toBe(row.yes);if(row.refused!==undefined){expect(()=>readNativeRepoRecoveryPlanV1(root,row.args)).toThrow(`bootstrap.recovery-flag-refused {"flag":${JSON.stringify(row.refused)},`);continue;}expect(readNativeRepoRecoveryPlanV1(root,row.args)?.kind==="native-dependencies").toBe(row.yes);}
+   for(const change of [{...target,dependsOn:["foreign"]},{...target,options:{command:"cargo fetch"}}]){expect(validate(change)).toBe(false);writeFileSync(join(root,"📋️project.json"),JSON.stringify({name:"workspace",targets:{"deps-cargo":change}}));expect(()=>readNativeRepoRecoveryPlanV1(root,cases[0]!.args)).toThrow();}
+  }finally{db.close();rmSync(root,{recursive:true,force:true});}
+ });
+@@ -39,8 +39,9 @@
+   write(target);
+   for(const row of pythonCases){
+    const oracle=db.query("SELECT CASE WHEN ?1='run' AND ?3 IN ('--exclude-dependencies','--exclude-dependencies=true') AND ?4=3 THEN CASE ?2 WHEN 'workspace:deps-python' THEN 'python' WHEN 'workspace:deps-cargo' THEN 'cargo' END END target").get(row.args[0],row.args[1]??null,row.args[2]??null,row.args.length) as {target:string|null};
+-   const plan=readNativeRepoRecoveryPlanV1(root,row.args);
+    expect(oracle.target).toBe(row.target);
++   if(row.refused!==undefined){expect(()=>readNativeRepoRecoveryPlanV1(root,row.args)).toThrow(`bootstrap.recovery-flag-refused {"flag":${JSON.stringify(row.refused)},`);continue;}
++   const plan=readNativeRepoRecoveryPlanV1(root,row.args);
+    expect(plan?.kind==="native-dependencies"?plan.target:null).toBe(row.target);
+   }
+   for(const changed of [{...target,dependsOn:[]},{...target,options:project.targets["deps-cargo"].options},{...target,cache:true}]){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🔣️.json
+@@ -231,7 +231,8 @@
+         "--force"
+       ],
+       "kind": null,
+-      "operation": null
++      "operation": null,
++      "refused": "--force"
+     }
+   ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🟦️.ts
+@@ -29,7 +29,9 @@
+   for(const option of fixture.options)db.query("INSERT INTO options VALUES (?)").run(option);
+   for(const row of fixture.cases){
+    const reference=db.query("WITH args AS(SELECT key i,value FROM json_each(?1)) SELECT s.kind,s.operation FROM specs s JOIN owners o ON o.project=s.project JOIN json_each(o.doc,'$.targets') t ON t.key=s.target WHERE json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]')=s.project||':'||s.target AND NOT EXISTS(SELECT 1 FROM args WHERE i>=2 AND value NOT IN(SELECT value FROM options))").get(JSON.stringify(row.args))as{kind:string;operation:string}|null;
+-   const result=readNativeRepoRecoveryPlanV1(process.cwd(),row.args);expect(reference?.kind??null,row.id).toBe(row.kind);expect(reference?.operation??null,row.id).toBe(row.operation);expect<unknown>(result?.kind??null,row.id).toBe(row.kind);expect<unknown>(result?.target??null,row.id).toBe(row.operation);if(result)expect(Object.isFrozen(result)).toBe(true);
++   expect(reference?.kind??null,row.id).toBe(row.kind);expect(reference?.operation??null,row.id).toBe(row.operation);
++   if(row.refused!==undefined){expect(()=>readNativeRepoRecoveryPlanV1(process.cwd(),row.args),row.id).toThrow(`bootstrap.recovery-flag-refused {"flag":${JSON.stringify(row.refused)},`);continue;}
++   const result=readNativeRepoRecoveryPlanV1(process.cwd(),row.args);expect<unknown>(result?.kind??null,row.id).toBe(row.kind);expect<unknown>(result?.target??null,row.id).toBe(row.operation);if(result)expect(Object.isFrozen(result)).toBe(true);
+   }
+  }finally{db.close();}
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧭️maintenance/🧬️schema/🔣️.json
+@@ -86,6 +86,10 @@
+               "string",
+               "null"
+             ]
++          },
++          "refused": {
++            "type": "string",
++            "minLength": 1
+           }
+         }
+       }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🐍️oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🐍️oracle/🐍️.py
+@@ -21,7 +21,7 @@
+     index = 0
+     while index < len(flags):
+         option = flags[index]
+-        if option == "--output" and index + 1 < len(flags) and flags[index + 1] == "stream":
++        if option == "--output" and index + 1 < len(flags) and f"--output={flags[index + 1]}" in protocol["options"]:
+             index += 2
+             continue
+         if frontend and target == "install" and option in protocol["installOnlyOptions"] and not skip_build:
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🔣️.json
+@@ -45,6 +45,37 @@
+       "target": "build"
+     },
+     {
++      "name": "the static output of an install",
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output=static"
++      ],
++      "kind": "frontend",
++      "target": "install"
++    },
++    {
++      "name": "the static output spelled in two words",
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output",
++        "static"
++      ],
++      "kind": "frontend",
++      "target": "install"
++    },
++    {
++      "name": "the output without prefixes",
++      "args": [
++        "run",
++        "repo-mcp:build",
++        "--output=stream-without-prefixes"
++      ],
++      "kind": "frontend",
++      "target": "build"
++    },
++    {
+       "name": "a repeated option",
+       "args": [
+         "run",
+@@ -143,6 +174,16 @@
+       ],
+       "kind": null,
+       "target": null, "refused": "--output"
++    },
++    {
++      "name": "another output mode in one word is refused",
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output=json"
++      ],
++      "kind": null,
++      "target": null, "refused": "--output=json"
+     },
+     {
+       "name": "a dangling output option is refused",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧫️fixtures/🔣️.json
+@@ -48,9 +48,49 @@
+       "events": [
+         "child",
+         "install"
++      ]
++    },
++    {
++      "name": "output-static",
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output=static"
++      ],
++      "fault": "none",
++      "target": "install",
++      "events": [
++        "child",
++        "install"
++      ]
++    },
++    {
++      "name": "output-static-pair",
++      "args": [
++        "run",
++        "repo-mcp:build",
++        "--output",
++        "static"
++      ],
++      "fault": "none",
++      "target": "build",
++      "events": [
++        "build"
+       ]
+     },
+     {
++      "name": "output-unknown",
++      "args": [
++        "run",
++        "repo-mcp:build",
++        "--output=json"
++      ],
++      "fault": "none",
++      "target": null,
++      "refused": "--output=json",
++      "events": []
++    },
++    {
+       "name": "output-pair",
+       "args": [
+         "run",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
+@@ -28,7 +28,9 @@
+           "--skip-cache=true",
+           "--skip-remote-cache",
+           "--skip-remote-cache=true",
+-          "--output=stream"
++          "--output=stream",
++          "--output=stream-without-prefixes",
++          "--output=static"
+         ],
+         "buildChild": [
+           "run",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/📦️dependency-capacity/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/📦️dependency-capacity/🧪️tests/🔣️.json
+@@ -103,6 +103,16 @@
+       "tool": "nx",
+       "mode": "release",
+       "selected": false
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--exclude-dependencies"
++      ],
++      "tool": "nx",
++      "mode": "release",
++      "selected": false
+     }
+   ],
+   "observations": [
+@@ -206,6 +216,7 @@
+       ],
+       "tool": "nx",
+       "mode": "release",
++      "route": "recovery",
+       "selected": true,
+       "handoff": false
+     },
+@@ -217,6 +228,7 @@
+       ],
+       "tool": "nx",
+       "mode": "release",
++      "route": "recovery",
+       "selected": true,
+       "handoff": false
+     },
+@@ -230,6 +242,7 @@
+       ],
+       "tool": "semio",
+       "mode": "release",
++      "route": "recovery",
+       "selected": true,
+       "handoff": false
+     },
+@@ -243,6 +256,7 @@
+       ],
+       "tool": "nx",
+       "mode": "release",
++      "route": "request",
+       "selected": false,
+       "handoff": false
+     },
+@@ -251,9 +265,10 @@
+         "run",
+         "repo-mcp:install"
+       ],
+-      "tool": null,
+-      "mode": null,
+-      "selected": false,
++      "tool": "nx",
++      "mode": "release",
++      "route": "recovery",
++      "selected": true,
+       "handoff": false
+     },
+     {
+@@ -265,6 +280,7 @@
+       ],
+       "tool": null,
+       "mode": null,
++      "route": null,
+       "selected": false,
+       "handoff": true
+     },
+@@ -276,6 +292,7 @@
+       ],
+       "tool": null,
+       "mode": null,
++      "route": null,
+       "selected": false,
+       "handoff": false
+     },
+@@ -286,8 +303,92 @@
+       ],
+       "tool": "nx",
+       "mode": "prototype",
++      "route": "request",
+       "selected": false,
+       "handoff": false
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output",
++        "static"
++      ],
++      "tool": "nx",
++      "mode": "release",
++      "route": "recovery",
++      "selected": true,
++      "handoff": false
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--exclude-dependencies"
++      ],
++      "tool": "nx",
++      "mode": "release",
++      "route": "recovery",
++      "selected": false,
++      "handoff": false
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:build"
++      ],
++      "tool": "nx",
++      "mode": "prototype",
++      "route": "recovery",
++      "selected": false,
++      "handoff": false
+     }
++  ],
++  "order": [
++    {
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--output=static"
++      ],
++      "advisory": "over",
++      "events": [
++        "advise",
++        "write over",
++        "execute"
++      ]
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:install"
++      ],
++      "advisory": null,
++      "events": [
++        "advise",
++        "execute"
++      ]
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:install",
++        "--exclude-dependencies"
++      ],
++      "advisory": "over",
++      "events": [
++        "execute"
++      ]
++    },
++    {
++      "args": [
++        "run",
++        "repo-mcp:build"
++      ],
++      "advisory": "over",
++      "events": [
++        "execute"
++      ]
++    }
+   ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/📦️dependency-capacity/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/📦️dependency-capacity/🧪️tests/🟦️.test.ts
+@@ -1,19 +1,12 @@
+ import { expect, test } from "bun:test";
+ import { Database } from "bun:sqlite";
+-import { readFileSync } from "node:fs";
+ import { releaseDependencyAdvisoryV1 } from "../🟦️.ts";
+-import { releaseDependencyAdvisoryRequestV1 as selected } from "../../🟦️.ts";
+-import { invocationPlanRequestV1 } from "../../../🛰️plan/🟦️.ts";
++import { releaseDependencyAdvisoryRequestV1 as selected, runRepoInvocationV1 } from "../../🟦️.ts";
++import { invocationRouteV1 } from "../../../🛰️plan/🟦️.ts";
++import { takeSnapshotSourceOptionV1 } from "../../../../📸️snapshot/🎯️source/🟦️.ts";
+ import cases from "./🔣️.json" with { type: "json" };
+ 
+-test("the pre-graph callback selects exactly the resolved runnable release", () => {
+-  const entry = new URL("../../🟦️.ts", import.meta.url);
+-  const source = readFileSync(entry, "utf8");
+-  const advisory = source.indexOf("await releaseDependencyAdvisoryV1(");
+-  const guard = source.indexOf("if(releaseDependencyAdvisoryRequestV1(request))");
+-  expect(guard).toBeGreaterThan(-1);
+-  expect(advisory).toBeGreaterThan(guard);
+-  expect(advisory).toBeLessThan(source.indexOf("await requestInvocationPlanV1({root,request"));
++test("the advisory selects exactly the resolved runnable release", () => {
+   using oracle = new Database(":memory:");
+   const decision = oracle.query(`
+     SELECT ?2 IN ('nx','semio') AND ?3 IS 'release'
+@@ -22,7 +15,7 @@
+       AND NOT EXISTS (
+         SELECT 1 FROM json_each(?1) WHERE key < COALESCE(
+           (SELECT key FROM json_each(?1) WHERE value='--'), json_array_length(?1)
+-        ) AND (value='--dry-run' OR value LIKE '--graph=%')
++        ) AND (value='--dry-run' OR value LIKE '--graph=%' OR value='--exclude-dependencies')
+       ) AS selected
+   `);
+   for (const row of cases.selection) {
+@@ -32,12 +25,25 @@
+ });
+ 
+ test.each(cases.planning)("local planning projection $args", async row => {
+-  const request = await invocationPlanRequestV1(process.cwd(), row.args, row.handoff ? { SEMIO_BUILD_PLAN_REPLY: "{}" } : {});
+-  expect(request?.tool ?? null).toBe(row.tool);
+-  expect(request?.buildMode ?? null).toBe(row.mode);
+-  expect(request !== undefined && selected(request)).toBe(row.selected);
++  const route = await invocationRouteV1(process.cwd(), takeSnapshotSourceOptionV1(row.args).argv, row.handoff ? { SEMIO_BUILD_PLAN_REPLY: "{}" } : {});
++  expect(Object.keys(route)).toEqual(row.route === null ? [] : [row.route]);
++  const command = route.request ?? route.recovery;
++  expect(command?.tool ?? null).toBe(row.tool);
++  expect(command?.buildMode ?? null).toBe(row.mode);
++  expect(command !== undefined && selected(command)).toBe(row.selected);
+ });
+ 
++test.each(cases.order)("the advisory of $args comes before the command", async row => {
++  const events: string[] = [];
++  await runRepoInvocationV1({
++    root: process.cwd(), args: row.args, environment: {},
++    execute: async () => { events.push("execute"); },
++    write: line => { events.push("write " + line); },
++    advise: async () => { events.push("advise"); return row.advisory ?? undefined; },
++  });
++  expect(events).toEqual(row.events);
++});
++
+ test.each(cases.observations)("$source, age $age, used $used, cap $cap", async row => {
+   using oracle = new Database(":memory:");
+   expect(oracle.query(`
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🏃️run/🟦️.ts
+@@ -1,5 +1,5 @@
+ import {currentAgentSessionV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🪪️agent-sessions/🟦️.ts";
+-import {invocationPlanRequestV1,planHandoffEnvironmentV1,readSliceV1,requestInvocationPlanV1,PLAN_HANDOFF_V1,type InvocationPlanRequestV1} from "../🛰️plan/🟦️.ts";
++import {invocationRouteV1,planHandoffEnvironmentV1,readSliceV1,requestInvocationPlanV1,PLAN_HANDOFF_V1,type InvocationPlanRequestV1} from "../🛰️plan/🟦️.ts";
+ import {machineWideIdentityV1,planFingerprintV1,runScheduledInvocationV1,runThroughBreaksV1} from "../🗓️schedule/🟦️.ts";
+ import {scriptScheduledEstimateV1,workKindOfTasksV1} from "../🗓️schedule/🏷️work-class/🟦️.ts";
+ import {SCHEDULER_POLICY_V1} from "../../🗓️scheduler/🟦️.ts";
+@@ -13,7 +13,7 @@
+ import {buildOperationRequiresV1} from "../../⚙️operations/🟦️.ts";
+ import {TASK_RECORDING_COMMANDS_V1} from "./🧾️success.ts";
+ 
+-export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"]}>;
++export type RepoInvocationOptionsV1=Readonly<{root:string;args:readonly string[];signal?:AbortSignal;execute:(verifiedPlanBytes?:number,phase?:Readonly<{needsDependencies:boolean;verifiedTaskExecution:boolean;residentInputs?:Readonly<{source:string;hash:string;size:number;target:string}>}>)=>Promise<void>;verifiedInputs?:(graph:unknown,request:Readonly<{arguments:readonly string[];tool:string}>)=>Promise<void>;environment?:NodeJS.ProcessEnv;write?:(line:string)=>void;store?:SchedulerStoreV1;ports?:Parameters<typeof requestInvocationPlanV1>[0]["ports"];advise?:typeof import("./📦️dependency-capacity/🟦️.ts").releaseDependencyAdvisoryV1}>;
+ 
+ /** 🖊️ Runs one `repo` invocation as a live writer of the tickets it names: a command that writes (the commands of the driver writers policy) registers the process for the ticket folders of its arguments, option values, environment and working directory until it ends, so no cleanup of that ticket's generated output removes what it writes meanwhile.
+  * @see ../../../🧼️workspace-cleanup/🖊️driver-writers/🟦️.ts */
+@@ -53,22 +53,21 @@
+  return directory===undefined||directory===""?undefined:runFirstFailureV1(join(directory,RUN_RECORD_POLICY_V1.outputFile));
+ }
+ 
+-/** 📦️ Selects only runnable, fixed-release installer requests for the dependency capacity advisory. */
++/** 📦️ Selects only runnable, fixed-release installer requests that build for the dependency capacity advisory. */
+ export function releaseDependencyAdvisoryRequestV1(request:InvocationPlanRequestV1):boolean{
+  return request.buildMode==="release"&&(request.tool==="nx"||request.tool==="semio")&&
+-  machineWideIdentityV1(request.arguments)?.[1]==="repo-mcp:install"&&!planOnlyInvocationV1(request.arguments);
++  machineWideIdentityV1(request.arguments)?.[1]==="repo-mcp:install"&&!planOnlyInvocationV1(request.arguments)&&buildBooleanOptionV1(request.arguments,"exclude-dependencies")!==true;
+ }
+ 
+ /** 🏃️ A `repo` invocation as a client of the per-host graph service and scheduler: a task command first asks the service for its plan (service started on demand, progress printed, request withdrawn on cancellation), then runs through the host-wide scheduler keyed by its content, with the verified plan handed to the executing process; every other command runs as it is. */
+ async function runInvocationV1(options:RepoInvocationOptionsV1):Promise<void>{
+- const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,request=await invocationPlanRequestV1(root,args,environment);
++ const{root,args,signal,execute,environment=process.env,write=line=>{process.stderr.write(line+"\n");}}=options,{request,recovery}=await invocationRouteV1(root,args,environment);
++ if(recovery!==undefined&&releaseDependencyAdvisoryRequestV1(recovery)){
++  const advise=options.advise??(await import("./📦️dependency-capacity/🟦️.ts")).releaseDependencyAdvisoryV1,advisory=await advise(root,recovery.arguments,environment,signal);
++  if(advisory!==undefined)write(advisory);
++ }
+  if(request===undefined){await execute();return;}
+  if(environment[PLAN_HANDOFF_V1]===undefined){
+-  if(releaseDependencyAdvisoryRequestV1(request)){
+-   const {releaseDependencyAdvisoryV1}=await import("./📦️dependency-capacity/🟦️.ts");
+-   const advisory=await releaseDependencyAdvisoryV1(root,request.arguments,environment,signal);
+-   if(advisory!==undefined)write(advisory);
+-  }
+   const{cargoManifestGateV1,CargoManifestRefusedV1}=await import("../../../⚡️caching/🦀️cargo/🚧️manifest-gate/🟦️.ts"),gate=await cargoManifestGateV1({root,args:request.arguments,environment,...signal?{signal}:{},write});
+   if(gate.state==="failed")throw new CargoManifestRefusedV1(gate.texts!);
+   const{importClosureGateV1,ImportClosureRefusedV1}=await import("../../../⚡️caching/🚧️import-gate/🟦️.ts"),imports=await importClosureGateV1({root,...signal?{signal}:{},write});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🛰️plan/🟦️.ts
+@@ -38,19 +38,26 @@
+ 
+ const ref=(id:string)=>{const split=id.lastIndexOf(":");return{project:id.slice(0,split),target:id.slice(split+1)};};
+ 
++/** 🛤️ The way a task command takes: `request` is what the host service is asked to plan, `recovery` is the resolved command the repository's own recovery route runs without a plan; neither for every other command. */
++export type InvocationRouteV1=Readonly<{request?:InvocationPlanRequestV1;recovery?:InvocationPlanRequestV1}>;
++
+ /** 🔎️ Decides from the resolved arguments whether the host service plans this invocation, and what it is asked: nothing for help, native recovery, dashboard launches or commands that plan no task graph. */
+-export async function invocationPlanRequestV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv):Promise<InvocationPlanRequestV1|undefined>{
+- if(environment.SEMIO_BUILD_REUSE_GRAPH==="true"||environment[PLAN_HANDOFF_V1]!==undefined)return undefined;
++export async function invocationPlanRequestV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv):Promise<InvocationPlanRequestV1|undefined>{return(await invocationRouteV1(root,args,environment)).request;}
++
++/** 🧭️ Resolves a command line once and says which way it takes. */
++export async function invocationRouteV1(root:string,args:readonly string[],environment:NodeJS.ProcessEnv):Promise<InvocationRouteV1>{
++ if(environment.SEMIO_BUILD_REUSE_GRAPH==="true"||environment[PLAN_HANDOFF_V1]!==undefined)return{};
+  const selected=parseBuildInvocationV1(args,environment);
+- if(!PLANNED_COMMANDS_V1.includes(selected.args[0]??"")||buildInvocationRequestsHelpV1(selected.args))return undefined;
+- if(selected.args[0]==="run"&&selected.args[1]?.startsWith("@semio-tech/repo-dashboard-rs:"))return undefined;
++ if(!PLANNED_COMMANDS_V1.includes(selected.args[0]??"")||buildInvocationRequestsHelpV1(selected.args))return{};
++ if(selected.args[0]==="run"&&selected.args[1]?.startsWith("@semio-tech/repo-dashboard-rs:"))return{};
+  const {args:resolved,env:{SEMIO_BUILD_MODE:buildMode}}=resolveBuildInvocationV1(root,selected.args,environment);
+  const {readNativeRepoRecoveryPlanV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts");
+- if(readNativeRepoRecoveryPlanV1(root,resolved))return undefined;
++ const command={arguments:resolved,tool:selected.tool,...buildMode===undefined?{}:{buildMode}};
++ if(readNativeRepoRecoveryPlanV1(root,resolved))return{recovery:Object.freeze({...command,targets:[resolved[1]!]})};
+  const selection=buildInvocationGraphSelectionV1(resolved);
+  const roots=selection.kind==="closure"?selection.roots:selection.kind==="tasks"?selection.tasks:undefined;
+  const targets=roots?.map(({project,target})=>project+":"+target)??["*:*"];
+- return Object.freeze({arguments:resolved,tool:selected.tool,...buildMode===undefined?{}:{buildMode},...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets});
++ return{request:Object.freeze({...command,...selected.graphPolicy?{graphPolicy:selected.graphPolicy}:{},targets})};
+ }
+ 
+ const revisionLibraryV1=fileURLToPath(new URL("../../",import.meta.url)),revisionSkippedV1=new Set(["🧪️tests","📖️texts"]),revisionFileV1=/\.(?:ts|mjs|json)$/u,revisionImportV1=/(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(["'])(\.{1,2}\/[^"'\n]+)\1/gu;

@@ -1,0 +1,7 @@
+# Generated output disappearance: read-only inquiry
+
+The ticket generated directory was absent on inspection. repo ticket show reports OPEN. Authored oracle scripts and command-python.ts remain. The Python selector uses PDF_ACCEPTANCE_PYTHON when set, otherwise repo-managed uv with PyMuPDF 1.26.7, pypdf crypto and fonttools; a working restored environment has not been tested. The separate installed /Users/ueli/Documents/pdf.semio-tech.com checkout and index.html exist; that is the prior installed proof, not a recovered current capture.
+
+Repository ticket purge-artifacts and fleet ticket-output collector explicitly limit collection to closed tickets; the collector also checks live writers. Their existence does not establish that either executed or caused the loss. Replica status reports daemon running, sync false and lost 349; it supplies no cause for this specific path. Recent 03:53–03:54 machine run records showed no explicit clean, collect or purge command, but that is not an exhaustive activity log.
+
+Machine run records survive independently. Run 20261228T035416828Z-7612-agbh5w records an error creating a generated temporary directory at 03:54:17. Run 20261228T035426222Z-8074-nme809 observed the folder and named outputs absent at 03:54:26. These records preserve diagnostic tails, not the missing full release artifacts. Exact release capture, native receipt, site output and local oracle environment have not been recovered or verified. No generated folder, evidence or source was written or deleted in this inquiry.

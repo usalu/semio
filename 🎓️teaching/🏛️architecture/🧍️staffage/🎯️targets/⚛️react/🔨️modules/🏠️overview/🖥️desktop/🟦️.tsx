@@ -24,6 +24,10 @@ import { isWorkspace, WorkspacePane } from "../🦥️pages/🟦️.tsx";
 
 import { CATEGORY_ICONS, ROOT_PAGES, isCategory, routeOfRootPage, type RootPage } from "../🧭️index/🟦️.ts";
 import { Still, overviewInk, stillSpans } from "../🏞️still/🟦️.tsx";
+import { useConditions } from "../../🌍️conditions/📡️live/🟦️.ts";
+import { useSeasonedAssets } from "../../🌍️conditions/🪝️season/🟦️.ts";
+import { seasonTag } from "../../🌍️conditions/🧬️origin/🟦️.ts";
+import { SeasonPanel } from "../../🌍️conditions/🎛️panel/🟦️.tsx";
 
 /** 📏 The drawn width at 1:100, or the nominal width when that representation cannot be drawn. */
 function drawnSpan(asset: Asset): { minX: number; maxX: number } {
@@ -36,10 +40,16 @@ function drawnSpan(asset: Asset): { minX: number; maxX: number } {
 }
 
 /** 🧍️ A frieze: figures side by side on one ground line at one scale, walkers travelling along their lane; metre ticks name the scale. Its figures are previews: the live set of the page decides which of them follow the clock.
+ * In the conditions the plants are drawn as they look then, and the prebuilt ink of a plant, which shows it as authored, is left out.
  * @see ../🖼️previews/🚦️live/🟦️.ts */
 export function Frieze(props: { readonly still?: CategoryId | "hero"; readonly compact?: boolean; readonly rows: readonly Row[]; readonly viewpoint?: PlanarViewpoint; readonly label: string; readonly maxPxPerM?: number; readonly ticks?: boolean; readonly travel?: boolean; readonly className?: string }): ReactElement {
   const { rows, label, maxPxPerM = 160, ticks = true, travel = false, className } = props;
   const { language, ambient, t } = useArchive();
+  const { manifest } = useRows();
+  const [conditions] = useConditions();
+  const authored = useMemo(() => new Map<string, Asset | undefined>(rows.map((row) => [row.entry.id, row.asset])), [rows]);
+  const { assets } = useSeasonedAssets(authored);
+  const asDrawn = (id: string): boolean => conditions === null || (manifest?.entries.find((entry) => entry.id === id)?.category ?? "vegetation") !== "vegetation";
   const [preferred] = usePreviewViewpoint();
   const viewpoint = props.viewpoint ?? preferred;
   const dark = useDarkSurface();
@@ -68,14 +78,14 @@ export function Frieze(props: { readonly still?: CategoryId | "hero"; readonly c
   return (
     <div ref={attach} role="group" aria-label={label} data-frieze="" data-border-probe-art="" className={cn("relative min-h-0 w-full flex-1 overflow-hidden", className)}>
       {viewpoint === "elevation" ? null : <p data-frieze-note="" className="absolute left-1 top-1 z-10 m-0 max-w-[90%] bg-background/80 px-single text-[0.65rem] text-muted-foreground">{viewpointWord("viewpoints.friezeNote", language, { view: VIEWPOINT_PHRASES[viewpoint][language] })}</p>}
-      {props.still && !spans && !items.length ? <Still id={props.still} label={label} /> : null}
+      {props.still && !spans && !items.length && (conditions === null || (props.still !== "vegetation" && props.still !== "hero")) ? <Still id={props.still} label={label} /> : null}
       {size.width === 0 ? null : items.map((item) => {
-        const asset = rows.find((row) => row.entry.id === item.id)?.asset;
+        const asset = assets.get(item.id);
         const shift = item.lane === null ? -item.root : item.phase;
         const fade = item.lane === null ? 1 : Math.min(1, item.phase / 0.4, (item.lane - item.phase) / 0.4);
         return (
-          <div key={item.id} data-preview-slot={item.id} data-scale={pxPerM} className="absolute pointer-events-none" style={{ left: offset + item.x * pxPerM, top: ground }}>
-            {spans ? <svg data-still={props.still} aria-hidden="true" width="1" height="1" style={{ position: "absolute", overflow: "visible" }}><use opacity={fade} href={overviewInk(viewpoint, item.id)} transform={`scale(${pxPerM}) translate(${shift} 0)`} /></svg> : null}
+          <div key={item.id} data-preview-slot={item.id} data-season={asset === undefined ? undefined : seasonTag(asset) || undefined} data-scale={pxPerM} className="absolute pointer-events-none" style={{ left: offset + item.x * pxPerM, top: ground }}>
+            {spans && asDrawn(item.id) ? <svg data-still={props.still} aria-hidden="true" width="1" height="1" style={{ position: "absolute", overflow: "visible" }}><use opacity={fade} href={overviewInk(viewpoint, item.id)} transform={`scale(${pxPerM}) translate(${shift} 0)`} /></svg> : null}
             {asset ? <PlacedFigure preview asset={asset} selection={null} clock={ambient} view={surfaceView(dark)} viewpoint={viewpoint} scale={scale} language={language} pxPerMm={pxPerMm} xPx={0} groundPx={0} travel={item.lane === null ? undefined : { laneM: item.lane, phaseM: item.phase }} /> : null}
           </div>
         );
@@ -322,10 +332,13 @@ export function LayeredPages({ breakpoint }: { readonly breakpoint: Exclude<Brea
     );
   };
   return (
-    <div ref={attach} className="relative h-full min-h-0 w-full">
+    <div ref={attach} className="flex h-full min-h-0 w-full flex-col">
+      {live ? <SeasonPanel open={false} wide className="max-h-[70%] shrink-0 overflow-y-auto" /> : null}
+      <div className="relative min-h-0 w-full flex-1">
       <PointerProvider>
         <Level label={t("overview.label")} pages={pages} cells={cells} openedId={chain[0] ?? null} interactive={depth === 0} mode="strip" onOpen={(id) => navigate(id === null ? { page: "overview" } : routeOfRootPage(id))} renderCard={renderCard} columns={tracks(Array.from({ length: columns }, () => 1))} rows={weights.map((weight, row) => tracks([weight], row === 0 ? HERO_MIN_PX : ROW_MIN_PX)).join(" ")} budget={5} />
       </PointerProvider>
+      </div>
     </div>
   );
 }

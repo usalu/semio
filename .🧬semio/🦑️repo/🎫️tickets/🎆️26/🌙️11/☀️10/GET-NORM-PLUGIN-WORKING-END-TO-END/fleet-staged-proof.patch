@@ -1,0 +1,121 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts
+index 0ada628..4809b88 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🟦️.ts
+@@ -108,17 +108,30 @@ export async function builtArtifactsMismatchV1(request:Pick<BuiltArtifactsReques
+  * @see ../🧰️setup/🟦️.ts */
+ export async function shareBuiltArtifactsV1(request:BuiltArtifactsRequestV1,build:()=>Promise<void>):Promise<SetupOutcomeV1>{
+  const environment=request.environment??process.env,roots=[...request.artifacts,policy.manifestName];
+- const outcome=await fleetSetupOutputV1(request.context,{task:`${policy.taskPrefix}:${request.kind}:${request.name}`,inputs:builtArtifactsInputsV1(request),kind:policy.kinds[request.kind] as SetupKindV1,base:request.base,roots},async()=>{await build();if(request.verifyArtifact!==undefined&&!await request.verifyArtifact(request.base))throw Error("Built artifact verification failed");await writeBuiltArtifactsManifestV1(request);await publishBuiltArtifactsV1(request);},{
++ const allowed=async(base=request.base)=>request.verifyArtifact===undefined||await request.verifyArtifact(base);
++ const executable=(base:string)=>{if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(base,...path.split("/")),0o755);};
++ const outcome=await fleetSetupOutputV1(request.context,{task:`${policy.taskPrefix}:${request.kind}:${request.name}`,inputs:builtArtifactsInputsV1(request),kind:policy.kinds[request.kind] as SetupKindV1,base:request.base,roots},async()=>{
++  await build();
++  if(!await allowed())throw Error(builtArtifactsTextV1("mismatch",{name:request.name,reason:"signature"},environment));
++  await writeBuiltArtifactsManifestV1(request);
++  await publishBuiltArtifactsV1(request);
++ },{
+   environment,...request.host===undefined?{}:{host:request.host},...request.say===undefined?{}:{say:request.say},
+-  publishOnly:request.publishOnly,
+-  ready:async()=>await builtArtifactsMismatchV1(request)===undefined&&(request.publication===undefined||await builtArtifactsOwnedV1(request.base,request.publication.owner,request.artifacts))&&(request.verifyArtifact===undefined||await request.verifyArtifact(request.base)),
++  ...request.publishOnly?{publishOnly:true}:{},
++  ready:async()=>await builtArtifactsMismatchV1(request)===undefined&&(request.publication===undefined||await builtArtifactsOwnedV1(request.base,request.publication.owner,request.artifacts))&&await allowed(),
++  verifyStaged:async staged=>{
++   executable(staged);
++   const reason=await builtArtifactsMismatchV1({...request,base:staged})??(await allowed(staged)?undefined:"signature");
++   if(reason!==undefined){request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));return false;}
++   return true;
++  },
+   verify:async()=>{
+-   if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
++   executable(request.base);
+    const reason=await builtArtifactsMismatchV1(request);
+    if(reason!==undefined){request.say?.(builtArtifactsTextV1("mismatch",{name:request.name,reason},environment));return false;}
+-   if(request.verifyArtifact!==undefined&&!await request.verifyArtifact(request.base))return false;
++   if(!await allowed())return false;
+    await publishBuiltArtifactsV1(request);
+-   if(process.platform!=="win32")for(const path of request.executables??[])chmodSync(join(request.base,...path.split("/")),0o755);
++   executable(request.base);
+    return true;
+   },
+  });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🔣️signature.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🔣️signature.json
+new file mode 100644
+index 0000000..32b3d70
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🔣️signature.json
+@@ -0,0 +1 @@
++{"cases":[{"name":"refused","published":"foreign","accepted":false,"beforeBuild":"current","result":"rebuilt","source":"built"},{"name":"accepted","published":"trusted","accepted":true,"beforeBuild":null,"result":"trusted","source":"restored"}]}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🟦️.ts
+index fe4d514..f08bbce 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🏗️built-artifacts/🧪️tests/🟦️.ts
+@@ -3,6 +3,8 @@ import {chmodSync,cpSync,existsSync,mkdirSync,mkdtempSync,readdirSync,readFileSy
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {createHash} from "node:crypto";
++import {Database} from "bun:sqlite";
++import signature from "./🔣️signature.json" with {type:"json"};
+ import {stageVerifiedArtifactsV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/📤️publication/🟦️.ts";
+ import {fleetFetchContextV1} from "../../🟦️.ts";
+ import {syncFleetIdentityV1} from "../../../../../🏗️build/🌐️remote-cache/🛰️fleet/🪪️identity/🟦️.ts";
+@@ -136,3 +138,18 @@ test("an unmarked folder holding a restored build, as an earlier raw restore lef
+  expect(await builtArtifactsOwnedV1(two.base,owner,["repo","release-source.json"]),outcome.source).toBe(true);
+  await release(two,counter)();
+ });
++
++test("a restored build whose signature is refused never replaces the current output, as the SQLite oracle of the signature vector states",async()=>{
++ using database=new Database(":memory:");
++ for(const row of signature.cases){
++  const store=directory(`signature-${row.name}`),one=machine(store);
++  await shareBuiltArtifactsV1(request(one),compile(one,{count:0},row.published+"\n"));
++  const two=machine(mirror(store)),counter={count:0},seen:string[]=[],content=(base:string)=>readFileSync(join(base,"repo"),"utf8");
++  writeFileSync(join(two.base,"repo"),"current");
++  const build=async()=>{seen.push(content(two.base));await compile(two,counter,"rebuilt\n")();};
++  const outcome=await shareBuiltArtifactsV1(request(two,{verifyArtifact:base=>!content(base).includes("foreign")}),build);
++  const oracle=database.query("select case when ?1 then 'restored' else 'built' end source,case when ?1 then ?2 else 'rebuilt' end result").get(row.accepted,row.published) as {source:string;result:string};
++  expect([row.name,outcome.source,content(two.base).includes(row.result),seen]).toEqual([row.name,oracle.source,true,row.beforeBuild===null?[]:[row.beforeBuild]]);
++  expect([oracle.source,oracle.result]).toEqual([row.source,row.result]);
++ }
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts
+index e038e51..0f8a7ec 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts
+@@ -93,8 +93,8 @@ export async function placeSetupRootV1(from:string,to:string):Promise<void>{
+ 
+ /** 📋️ What one output is: the task, its real inputs, its kind and where its roots live. */
+ export type SetupOutputV1=Readonly<{task:string;inputs:Readonly<Record<string,string>>;kind:SetupKindV1;base:string;roots:readonly string[]}>;
+-/** 🎛️ How a record is run: where it talks, how it is checked and what it says. */
+-export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verify?:()=>Promise<boolean>;publishOnly?:boolean;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string}>;
++/** 🎛️ How a record is run: where it talks, how it is checked and what it says. `verifyStaged` proves a restored record in its staging directory (the directory that holds its roots) before any root is placed, so a restore it refuses never touches the output, and a cancellation (`check`) during or after it ends the run with the prior output in place and nothing built; `verify` checks the placed output. */
++export type SetupOptionsV1=Readonly<{say?:(line:string)=>void;check?:()=>void;ready?:()=>Promise<boolean>;verifyStaged?:(staged:string)=>Promise<boolean>;verify?:()=>Promise<boolean>;host?:SetupHostV1;environment?:Readonly<Record<string,string|undefined>>;owner?:string;publishOnly?:boolean}>;
+ /** 🏁️ What happened: `present` (nothing to do), `restored` (taken from the fleet, verified), `built` (built here; `published` says whether the fleet got it) or `local` (built here and not shareable, with the reason). */
+ export type SetupOutcomeV1=Readonly<{source:"present"|"restored"|"built"|"local";key?:string;class?:string;published:boolean;reason?:string;files:number;bytes:number}>;
+ 
+@@ -128,20 +128,21 @@ export async function fleetSetupOutputV1(context:FleetFetchContextV1,spec:SetupO
+   if(options.publishOnly){await build();return await finish(()=>fleetInstallPublishV1(request));}
+   acquisition=await fleetInstallAcquireV1(request);
+   if(acquisition.restored){
+-   if(options.publishOnly){await build();return await finish(true);}
+-   const shape=await shapeOf(staging,out);let placed=false,reason=reasons["check-failed"]!;
++   const shape=await shapeOf(staging,out);let placed=false,touched=false,reason=reasons["check-failed"]!;
+    try{
+     for(const root of spec.roots)if(!existsSync(join(staging,out,...root.split("/"))))throw refuseCachingV1("failed","bootstrap.restored-record-lacks",{root:String(root)});
++    if(options.verifyStaged!==undefined){const proven=await options.verifyStaged(join(staging,out));check();if(!proven)throw Error(reasons["staged-refused"]!);}
++    touched=true;
+     for(const root of spec.roots)await placeSetupRootV1(join(staging,out,...root.split("/")),join(spec.base,...root.split("/")));
+     placed=options.verify===undefined||await options.verify();
+-   }catch(error){reason=`${reasons["check-failed"]}: ${error instanceof Error?error.message:String(error)}`;}
++   }catch(error){check();reason=`${reasons["check-failed"]}: ${error instanceof Error?error.message:String(error)}`;}
+    if(placed){
+     const bytes=await sizeOf(join(staging,out));
+     say(setupTextV1("restored",{task:spec.task,files:shape.files,megabytes:(bytes/1048576).toFixed(1),class:klass.tag,key:parts.key.slice(5,17)},environment));
+     return {source:"restored",key:parts.key,class:klass.tag,published:false,files:shape.files,bytes};
+    }
+    say(setupTextV1("rejected",{task:spec.task,reason},environment));
+-   for(const root of spec.roots)await rm(join(spec.base,...root.split("/")),{recursive:true,force:true}).catch(()=>{});
++   if(touched)for(const root of spec.roots)await rm(join(spec.base,...root.split("/")),{recursive:true,force:true}).catch(()=>{});
+    await acquisition.release();acquisition=undefined;
+    await rm(join(staging,out),{recursive:true,force:true});
+    await build();

@@ -31,6 +31,7 @@
     },
     "newBlockDepth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Block depth h (load spread height)",

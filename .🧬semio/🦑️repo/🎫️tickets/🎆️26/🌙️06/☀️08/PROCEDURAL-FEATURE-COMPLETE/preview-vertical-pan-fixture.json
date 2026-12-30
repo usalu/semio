@@ -1,0 +1,45 @@
+[
+  {
+    "bounds": {
+      "x": 10,
+      "y": 100,
+      "width": 320,
+      "height": 180
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "gesture": {
+      "x": 170,
+      "startY": 235,
+      "endY": 165
+    }
+  },
+  {
+    "bounds": {
+      "x": 0,
+      "y": -50,
+      "width": 300,
+      "height": 180
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "gesture": null
+  },
+  {
+    "bounds": {
+      "x": 0,
+      "y": 100,
+      "width": 300,
+      "height": 60
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "gesture": null
+  }
+]

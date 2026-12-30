@@ -1,0 +1,7 @@
+[
+  {"marker":"hovered","selection":"selected","suggestionsDeclared":true,"route":"suggestions"},
+  {"marker":"hovered","selection":"selected","suggestionsDeclared":false,"route":"context"},
+  {"marker":"hovered","selection":"empty","suggestionsDeclared":false,"route":"context"},
+  {"marker":"none","selection":"selected","suggestionsDeclared":true,"route":"notice"},
+  {"marker":"none","selection":"empty","suggestionsDeclared":false,"route":"context"}
+]

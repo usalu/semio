@@ -1,0 +1,11 @@
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🦀️.rs
+@@ -109,7 +109,7 @@
+ }
+ 
+ /// 📎️ What a plugin document says about a file it does not hold: root, length and media type.
+-#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
++#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree, semio_framework_value::NativeReceive, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+ #[value(rename_all = "camelCase")]
+ #[serde(rename_all = "camelCase")]

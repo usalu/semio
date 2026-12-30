@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "integer",
+    "type": "IFCINTEGER",
+    "locale": "en",
+    "first": "7",
+    "second": "007",
+    "equal": true
+  },
+  {
+    "kind": "integer",
+    "type": "IFCINTEGER",
+    "locale": "en",
+    "first": "9007199254740992",
+    "second": "9007199254740993",
+    "equal": false
+  },
+  {
+    "kind": "real",
+    "type": "IFCREAL",
+    "locale": "de",
+    "first": "1,25",
+    "second": "1,250",
+    "equal": true
+  },
+  {
+    "kind": "real",
+    "type": "IFCREAL",
+    "locale": "en",
+    "first": "1.25",
+    "second": "1.5",
+    "equal": false
+  }
+]

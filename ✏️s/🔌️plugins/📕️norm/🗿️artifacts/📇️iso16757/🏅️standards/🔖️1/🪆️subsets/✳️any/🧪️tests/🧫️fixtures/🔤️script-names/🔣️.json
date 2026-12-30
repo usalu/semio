@@ -1,0 +1,40 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "allowed": [
+    "offset",
+    "important",
+    "prefetch",
+    "requirement",
+    "reimport",
+    "fs2",
+    "fs_min",
+    "offs",
+    "fetched",
+    "überfs"
+  ],
+  "refused": [
+    "fs",
+    "import",
+    "require",
+    "fetch",
+    "import fs",
+    "import\tfs",
+    "require('fs')",
+    "fetch(dn)",
+    "globalThis[\"fetch\"](dn)",
+    "globalThis['fetch'](dn)",
+    "node:fs",
+    "dn + fs.size",
+    "$fetch(dn)",
+    "window.fetch(dn)",
+    "dn*fetch"
+  ],
+  "notRun": [
+    "importScripts('x')",
+    "fetchSync('x')",
+    "globalThis['fe' + 'tch']('x')",
+    "open('x')",
+    "dn.constructor",
+    "offset(dn)"
+  ]
+}

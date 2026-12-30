@@ -3,6 +3,10 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
+    "callerOperation",
+    "callerGeneration",
+    "businessOperation",
+    "foreignCallerRefused",
     "document",
     "generation",
     "revisionByte",
@@ -14,6 +18,10 @@
     "closeReturnsLease"
   ],
   "properties": {
+    "callerOperation": { "const": 97146 },
+    "callerGeneration": { "const": 17 },
+    "businessOperation": { "const": 4108 },
+    "foreignCallerRefused": { "const": true },
     "document": {
       "const": "issued root"
     },

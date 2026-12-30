@@ -1,0 +1,42 @@
+{
+  "item": 13,
+  "product": 16,
+  "stationPoints": [
+    35,
+    36
+  ],
+  "before": [
+    2,
+    8
+  ],
+  "after": [
+    1,
+    11
+  ],
+  "extent": 20,
+  "initialBounds": [
+    [
+      7,
+      5,
+      1
+    ],
+    [
+      13,
+      9,
+      3
+    ]
+  ],
+  "updatedBounds": [
+    [
+      6,
+      5,
+      1
+    ],
+    [
+      16,
+      9,
+      3
+    ]
+  ],
+  "updatedVolume": 80
+}

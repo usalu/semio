@@ -1,0 +1,91 @@
+{
+  "binding": {
+    "snapshot": "r1",
+    "row": 3,
+    "source": "s1",
+    "module": "m1",
+    "key": "k1"
+  },
+  "cases": [
+    {
+      "name": "matching-known",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s1",
+      "module": "m1",
+      "key": "k1",
+      "status": "known",
+      "expected": "known"
+    },
+    {
+      "name": "matching-cold",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s1",
+      "module": "m1",
+      "key": "k1",
+      "status": "cold",
+      "expected": "cold"
+    },
+    {
+      "name": "different-snapshot",
+      "snapshot": "r2",
+      "row": 3,
+      "source": "s1",
+      "module": "m1",
+      "key": "k1",
+      "status": "known",
+      "expected": "refused"
+    },
+    {
+      "name": "different-row",
+      "snapshot": "r1",
+      "row": 4,
+      "source": "s1",
+      "module": "m1",
+      "key": "k1",
+      "status": "known",
+      "expected": "refused"
+    },
+    {
+      "name": "identical-content-foreign-source",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s2",
+      "module": "m1",
+      "key": "k1",
+      "status": "known",
+      "expected": "refused"
+    },
+    {
+      "name": "different-generation",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s1",
+      "module": "m2",
+      "key": "k1",
+      "status": "known",
+      "expected": "refused"
+    },
+    {
+      "name": "different-values",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s1",
+      "module": "m1",
+      "key": "k2",
+      "status": "known",
+      "expected": "refused"
+    },
+    {
+      "name": "stopped-is-not-cold",
+      "snapshot": "r1",
+      "row": 3,
+      "source": "s1",
+      "module": "m1",
+      "key": "k1",
+      "status": "stopped",
+      "expected": "stopped"
+    }
+  ]
+}

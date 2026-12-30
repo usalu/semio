@@ -1,0 +1,138 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🧪️tests/⏱️pump-schedule/🟦️.test.ts
+@@ -0,0 +1,119 @@
++/** ⏱️ LAW: the pump runs at once while rounds produce something, waits with a bounded backoff while a request only stays
++ * pending, is woken at once by the page, and answers in the order it did before. Corpus `🔣️.json`. */
++import { expect, test } from "bun:test";
++import { createFlowHost, FlowOperation } from "../../🖥️host/🏃️runtime/🟨️.js";
++import { MockFlowBridge } from "../🎭️mock-flow-bridge/🟦️.ts";
++import law from "./🔣️.json";
++
++function virtualPage() {
++  const ready: (() => void)[] = [];
++  const timers: { at: number; run: () => void }[] = [];
++  const page = {
++    now: 0,
++    turns: 0,
++    waited: [] as number[],
++    schedule: (run: () => void) => void ready.push(run),
++    later: (run: () => void, ms: number) => {
++      const timer = { at: page.now + ms, run };
++      timers.push(timer);
++      page.waited.push(ms);
++      return () => void (timers.includes(timer) && timers.splice(timers.indexOf(timer), 1));
++    },
++    async runUntil(deadline: number, done: () => boolean = () => false) {
++      for (let guard = 0; guard < 100_000 && !done(); guard += 1) {
++        let next = ready.shift();
++        if (!next) {
++          timers.sort((a, b) => a.at - b.at);
++          if (!timers.length || timers[0]!.at > deadline) break;
++          const timer = timers.shift()!;
++          page.now = timer.at;
++          next = timer.run;
++        }
++        page.turns += 1;
++        next();
++        await Promise.resolve();
++      }
++    },
++  };
++  return page;
++}
++
++async function session(options: ConstructorParameters<typeof MockFlowBridge>[1] = {}) {
++  const page = virtualPage();
++  const memory = new WebAssembly.Memory({ initial: 2 });
++  const bridge = new MockFlowBridge(memory, options);
++  const host = createFlowHost({ exports: { ...bridge.exports, memory } as never, memory, schedule: page.schedule, later: page.later });
++  const opened = host.start(FlowOperation.open);
++  let settled = false;
++  void opened.result.then(() => (settled = true));
++  await page.runUntil(law.observedMs, () => settled);
++  return { page, bridge, host, handle: { slot: 1, generation: 1 } };
++}
++
++const held = FlowOperation[law.heldOperation as keyof typeof FlowOperation];
++
++test("a request that stays pending costs a bounded number of turns", async () => {
++  const { page, host, handle } = await session({ hold: held });
++  const task = host.start(held, {}, handle);
++  task.result.catch(() => {});
++  const before = page.turns;
++  await page.runUntil(page.now + law.observedMs);
++  expect(page.turns - before).toBeLessThanOrEqual(law.maximumTurnsWhileOneRequestStaysPending);
++  expect(Math.max(...page.waited)).toBe(law.maximumWaitMs);
++});
++
++test("the page wakes a sleeping pump without waiting for its timer", async () => {
++  const { page, host, handle } = await session({ hold: held });
++  const waiting = host.start(held, {}, handle);
++  let refused = false;
++  waiting.result.catch(() => (refused = true));
++  await page.runUntil(page.now + law.observedMs);
++  const asleepAt = page.now;
++  let answered = false;
++  void host.start(FlowOperation.catalogueJson, {}, handle).result.then(() => (answered = true));
++  await page.runUntil(asleepAt + law.maximumWaitMs, () => answered);
++  expect([answered, page.now]).toEqual([true, asleepAt]);
++  waiting.cancel();
++  await page.runUntil(asleepAt + law.maximumWaitMs, () => refused);
++  expect([refused, page.now]).toEqual([true, asleepAt]);
++});
++
++test("an answer the page did not cause is read within the longest wait", async () => {
++  const page = virtualPage();
++  const late = new MockFlowBridge(new WebAssembly.Memory({ initial: 2 }), { heldOpenReplies: 1 });
++  const other = createFlowHost({ exports: late.exports as never, memory: late.exports.memory, schedule: page.schedule, later: page.later });
++  let opened = false;
++  void other.start(FlowOperation.open).result.then(() => (opened = true));
++  await page.runUntil(page.now + law.observedMs);
++  const releasedAt = page.now;
++  late.releaseOpenReplies();
++  await page.runUntil(releasedAt + 2 * law.maximumWaitMs, () => opened);
++  expect(opened).toBe(true);
++  expect(page.now - releasedAt).toBeLessThanOrEqual(law.maximumWaitMs);
++});
++
++test("rounds that produce something never wait, and answers keep their order", async () => {
++  const { page, host, handle } = await session();
++  const order: string[] = [];
++  for (const name of law.answeredOperations) void host.start(FlowOperation[name as keyof typeof FlowOperation], {}, handle).result.then(() => order.push(name));
++  await page.runUntil(page.now + law.observedMs, () => order.length === law.answeredOperations.length);
++  expect(order).toEqual(law.answeredOperations);
++  expect([page.now, page.waited]).toEqual([0, []]);
++});
++
++test("work that answers only after many silent steps is not starved by the waiting", async () => {
++  const page = virtualPage();
++  const memory = new WebAssembly.Memory({ initial: 2 });
++  const bridge = new MockFlowBridge(memory, {});
++  let silent = 0;
++  const poll: typeof bridge.exports.flow_bridge_poll = (...args) => (silent > 0 ? ((silent -= 1), 0) : bridge.exports.flow_bridge_poll(...args));
++  const host = createFlowHost({ exports: { ...bridge.exports, memory, flow_bridge_poll: poll } as never, memory, schedule: page.schedule, later: page.later, now: () => page.now });
++  let opened = false;
++  void host.start(FlowOperation.open).result.then(() => (opened = true));
++  await page.runUntil(law.observedMs, () => opened);
++  let answered = false;
++  silent = law.silentStepsBeforeTheAnswer;
++  void host.start(FlowOperation.catalogueJson, {}, { slot: 1, generation: 1 }).result.then(() => (answered = true));
++  await page.runUntil(page.now + law.observedMs, () => answered);
++  expect([answered, silent]).toEqual([true, 0]);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🕸️wasm/🧪️tests/⏱️pump-schedule/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "idleRoundsAtOnce": 8,
++  "maximumWaitMs": 16,
++  "observedMs": 1000,
++  "maximumTurnsWhileOneRequestStaysPending": 80,
++  "heldOperation": "renderFrame",
++  "answeredOperations": [
++    "catalogueJson",
++    "previewText",
++    "selectedWidgetIds"
++  ],
++  "silentStepsBeforeTheAnswer": 20000
++}

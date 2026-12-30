@@ -2,8 +2,38 @@ use crate::En1998Family;
 use semio_s_artifact_norm_en1998_inferences::evaluate;
 use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 
+/// 🫙️ The example with its site and without a single row.
+fn emptied() -> En1998Snapshot {
+    En1998Snapshot {
+        buildings: Vec::new(),
+        bridges: Vec::new(),
+        assessments: Vec::new(),
+        silos: Vec::new(),
+        tanks: Vec::new(),
+        foundations: Vec::new(),
+        retaining_walls: Vec::new(),
+        towers: Vec::new(),
+        soil_layers: Vec::new(),
+        diaphragms: Vec::new(),
+        accelerograms: Vec::new(),
+        piers: Vec::new(),
+        bearings: Vec::new(),
+        joints: Vec::new(),
+        placements: Vec::new(),
+        tie_beams: Vec::new(),
+        slopes: Vec::new(),
+        isolation_systems: Vec::new(),
+        pier_bases: Vec::new(),
+        critical_regions: Vec::new(),
+        cases: Vec::new(),
+        tank_shell_assessments: Vec::new(),
+        stated_zeros: None,
+        ..En1998Snapshot::default()
+    }
+}
+
 pub(super) fn documents() -> Vec<En1998Snapshot> {
-    vec![En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1998Snapshot::compliant_de_office(), En1998Snapshot::noncompliant_de_office(), En1998Snapshot::compliant_de_multipart(), En1998Snapshot::noncompliant_de_multipart(), En1998Snapshot::compliant_en_office(), En1998Snapshot::noncompliant_en_office(), En1998Snapshot::compliant_de_torsion_regular(), En1998Snapshot::noncompliant_de_torsion_irregular()]
+    vec![En1998Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1998Snapshot::compliant_de_office(), En1998Snapshot::noncompliant_de_office(), En1998Snapshot::compliant_de_multipart(), En1998Snapshot::noncompliant_de_multipart(), En1998Snapshot::compliant_en_office(), En1998Snapshot::noncompliant_en_office(), En1998Snapshot::compliant_de_torsion_regular(), En1998Snapshot::noncompliant_de_torsion_irregular(), En1998Snapshot::full_showcase(), emptied()]
 }
 
 semio_s_plugin_norm_compliance::incremental_laws!(source = En1998Family, full = evaluate, live = semio_s_artifact_norm_en1998_inferences::live::report, documents = documents());

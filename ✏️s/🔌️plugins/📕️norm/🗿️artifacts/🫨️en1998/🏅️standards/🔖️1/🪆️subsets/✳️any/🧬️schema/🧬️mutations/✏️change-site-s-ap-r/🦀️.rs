@@ -12,7 +12,7 @@ pub struct ChangeSiteSApR {
     pub new_s_ap_r: f64,
 }
 
-impl<Op> protocol::MutationKind<En1998Snapshot, Op> for ChangeSiteSApR where Op: protocol::Mutation<En1998Snapshot, Diff = semio_s_artifact_norm_en1998_diff::En1998Diff> + From<crate::change_site_s_ap_r::ChangeSiteSApR> {
+impl<Op> protocol::MutationKind<En1998Snapshot, Op> for ChangeSiteSApR where Op: protocol::Mutation<En1998Snapshot, Diff = semio_s_artifact_norm_en1998_diff::En1998Diff> + From<crate::change_site_s_ap_r::ChangeSiteSApR> + From<crate::change_stated_zero::ChangeStatedZero> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "site-s-ap-r",
@@ -28,7 +28,7 @@ impl<Op> protocol::MutationKind<En1998Snapshot, Op> for ChangeSiteSApR where Op:
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1998Snapshot, Op> for ChangeSiteSApR where Op: protocol::ColdMutation<En1998Snapshot, ReferenceDiff = semio_s_artifact_norm_en1998_diff::En1998Diff> + From<crate::change_site_s_ap_r::ChangeSiteSApR> {
+impl<Op> protocol::ColdMutationKind<En1998Snapshot, Op> for ChangeSiteSApR where Op: protocol::ColdMutation<En1998Snapshot, ReferenceDiff = semio_s_artifact_norm_en1998_diff::En1998Diff> + From<crate::change_site_s_ap_r::ChangeSiteSApR> + From<crate::change_stated_zero::ChangeStatedZero> {
     fn diff(&self, base: &En1998Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1998Snapshot>>::ReferenceDiff> {
         crate::change_site_s_ap_r::diff::diff(self, base)
     }

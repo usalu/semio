@@ -1,0 +1,10 @@
+# Standalone IFC Pages R188
+
+Staged and independently verified on December 29 at 14:15 UTC in the local Pages checkout. The build contains 8 static files and 6,472,770 bytes, inventory SHA-256 `87d7d47d093219badc58c2c8fad3fe6d5cb048273c1fe812a4e352aae22131eb`. Commit and push remain with the user.
+
+The IFC4.3 preview renders extruded ellipse area profiles in placed occurrences and mapped types. It uses the existing bounded mesh evaluator with declared profile positioning and semiaxes. Reflected mapped extrusions use corrected winding. This build includes [R187's type-owned property inspection](ifc-r187-release.md).
+
+- Authenticated Chromium displayed the placed 2:1 ellipse and the nonuniformly scaled and reflected 8:1 type in top view. Export from the type preview retained all 1,376 input bytes, SHA-256 `364d9563b3adc95c993ea6d0912105b51114520022bc6e5fb3cffe63fde1ba97`, receipt `20261229T141504612Z-69890-q0potf`.
+- The [ellipse implementation report](ifc-ellipse-profile-report.md) records independent Three.js bounds, signed volume, orientation and negative cases, plus WebIFC 0.0.81 bounds and volume at its own tessellation. The ordinary ellipse and type-property tests passed 18 checks with 80 assertions in `20261229T141517841Z-70185-75zyls`. Strict TypeScript passed `20261229T141517826Z-70186-f12jo3`.
+- Two-build authentication `20261229T141409893Z-68497-gpfdi5`, guarded install `20261229T141504612Z-69889-lhd6vd`, ordinary build `20261229T141517839Z-70183-fdxeqo`, ordinary comparison `20261229T141527726Z-70394-3hxqdv`, stage `20261229T141534127Z-70588-xl0p4f`, independent checkout `20261229T141543835Z-70831-b34p13`.
+- The exact R188 managed suite passed 83 checks and 780 assertions across 66 files, including inherited properties and placed and reflected ellipse rasters. Run `20261229T141650391Z-72180-ph6ytp`; independent verification `20261229T141944844Z-80329-znu9pn`. [R186](ifc-r186-release.md) passed 81 managed browser checks and an independent stock Firefox workflow. Native component-site and authoritative shared IFC editing remain open.

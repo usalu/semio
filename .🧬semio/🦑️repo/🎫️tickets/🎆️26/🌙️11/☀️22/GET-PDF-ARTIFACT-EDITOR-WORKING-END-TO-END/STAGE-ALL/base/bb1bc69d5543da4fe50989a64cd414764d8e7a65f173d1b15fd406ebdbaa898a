@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "profiles": [
+    {
+      "hostMode": true,
+      "hubConfigured": false,
+      "profile": "hosted"
+    },
+    {
+      "hostMode": true,
+      "hubConfigured": true,
+      "profile": "hosted"
+    },
+    {
+      "hostMode": false,
+      "hubConfigured": true,
+      "profile": "pinned"
+    },
+    {
+      "hostMode": false,
+      "hubConfigured": false,
+      "profile": "pinnedLocal"
+    }
+  ],
+  "regions": [
+    {
+      "rule": "always",
+      "active": false,
+      "shown": true
+    },
+    {
+      "rule": "never",
+      "active": true,
+      "shown": false
+    },
+    {
+      "rule": "active",
+      "active": false,
+      "shown": false
+    },
+    {
+      "rule": "active",
+      "active": true,
+      "shown": true
+    },
+    {
+      "rule": "expanded",
+      "active": false,
+      "shown": false
+    },
+    {
+      "rule": "expanded",
+      "active": true,
+      "shown": true
+    }
+  ],
+  "untouched": [
+    {
+      "shown": false,
+      "openedName": "",
+      "used": false,
+      "uncommittedEdits": 0,
+      "canUndo": false,
+      "untouched": true
+    },
+    {
+      "shown": false,
+      "openedName": "a.pdf",
+      "used": false,
+      "uncommittedEdits": 0,
+      "canUndo": false,
+      "untouched": false
+    },
+    {
+      "shown": false,
+      "openedName": "",
+      "used": true,
+      "uncommittedEdits": 0,
+      "canUndo": false,
+      "untouched": false
+    },
+    {
+      "shown": false,
+      "openedName": "",
+      "used": false,
+      "uncommittedEdits": 1,
+      "canUndo": true,
+      "untouched": false
+    },
+    {
+      "shown": false,
+      "openedName": "",
+      "used": false,
+      "uncommittedEdits": 0,
+      "canUndo": true,
+      "untouched": false
+    },
+    {
+      "shown": true,
+      "openedName": "",
+      "used": false,
+      "uncommittedEdits": 0,
+      "canUndo": false,
+      "untouched": false
+    }
+  ],
+  "headlines": [
+    {
+      "opened": "",
+      "page": "semio PDF",
+      "headline": "semio PDF"
+    },
+    {
+      "opened": "report.pdf",
+      "page": "semio PDF",
+      "headline": "report.pdf"
+    }
+  ],
+  "emptyTexts": [
+    {
+      "extension": ".pdf",
+      "locale": "en",
+      "text": "Open a PDF or drop it here"
+    },
+    {
+      "extension": ".pdf",
+      "locale": "de",
+      "text": "PDF öffnen oder hierher ziehen"
+    },
+    {
+      "extension": null,
+      "locale": "en",
+      "text": "Open a document or drop it here"
+    },
+    {
+      "extension": null,
+      "locale": "de",
+      "text": "Dokument öffnen oder hierher ziehen"
+    }
+  ],
+  "unsaved": [
+    {
+      "savedSeq": 0,
+      "entries": {},
+      "edits": 0
+    },
+    {
+      "savedSeq": 0,
+      "entries": {
+        "a": {
+          "seq": 1,
+          "kind": "mutation"
+        },
+        "b": {
+          "seq": 2,
+          "kind": "history"
+        }
+      },
+      "edits": 1
+    },
+    {
+      "savedSeq": 1,
+      "entries": {
+        "a": {
+          "seq": 1,
+          "kind": "mutation"
+        }
+      },
+      "edits": 0
+    },
+    {
+      "savedSeq": 1,
+      "entries": {
+        "a": {
+          "seq": 1,
+          "kind": "mutation"
+        },
+        "b": {
+          "seq": 2,
+          "kind": "mutation",
+          "applied": false
+        },
+        "c": {
+          "seq": 3,
+          "kind": "mutation"
+        }
+      },
+      "edits": 1
+    }
+  ],
+  "names": [
+    {
+      "name": "a.pdf",
+      "head": "a.pdf",
+      "tail": ""
+    },
+    {
+      "name": "2️⃣two-pages.pdf",
+      "head": "2️⃣two-pages.pdf",
+      "tail": ""
+    },
+    {
+      "name": "Annual report 2026 final.pdf",
+      "head": "Annual report 2026 f",
+      "tail": "inal.pdf"
+    },
+    {
+      "name": "Bericht-👨‍👩‍👧-Quartal-2026.pdf",
+      "head": "Bericht-👨‍👩‍👧-Quartal-",
+      "tail": "2026.pdf"
+    }
+  ]
+}

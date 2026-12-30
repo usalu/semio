@@ -7,7 +7,8 @@ use semio_s_plugin_norm_compliance::incremental_evaluation::{CheckUnit, CostTier
 /// 🧮️ The unit source of the EN 1993 steel subject: `SharedEvaluation<En1993Units>` is the one evaluation path of editor and viewer.
 pub struct En1993Units;
 
-const SHARED_READS: [&str; 6] = ["annex", "reliabilityClass", "materials", "sections", "loadCases", "memberActions"];
+/// 🤝️ What every row unit may read; the frame is part of it because the forces of a member may follow from the frame; then every unit also reads the joints and their bolt rows, whose stiffness holds the semi-rigid bar ends.
+const SHARED_READS: [&str; 10] = ["annex", "reliabilityClass", "materials", "sections", "loadCases", "memberActions", "frameMemberBases", "frameNodes", "frameBars", "frameActions"];
 
 struct Row<'a> {
     tag: &'static str,
@@ -28,13 +29,19 @@ fn unit(row: Row<'_>) -> CheckUnit<En1993Snapshot> {
         reads = reads.with("members");
     }
     if matches!(row.collection, "frameBars" | "storeys") {
-        reads = reads.with("frameNodes").with("frameBars");
+        reads = reads.with("joints").with("jointRows");
     }
     if row.collection == "fatigueStresses" {
         reads = reads.with("fatigueDetails");
     }
     if row.collection == "formingGains" {
         reads = reads.with("coldFormedMembers");
+    }
+    if row.collection == "coldFormedMembers" {
+        reads = reads.with("formingGains");
+    }
+    if row.tag == "members" {
+        reads = reads.with("towerLegs");
     }
     if row.tag == "jointRows" {
         reads = reads.with("joints").with("jointRows");
@@ -59,6 +66,20 @@ fn rows<'a, T>(items: &'a [T], tag: &'static str, collection: &'static str, id: 
     items.iter().enumerate().filter(move |(_, item)| keep(item)).map(move |(index, item)| unit(Row { tag, collection, id: id(item), index, tier, reads_members }))
 }
 
+/// 🌀️ One analysis unit per member: it settles the lateral-torsional mode of the member into the store the scene reads, on the worker of the owner's session (cost tier T2), and reports no check.
+fn modes(d: &En1993Snapshot) -> impl Iterator<Item = CheckUnit<En1993Snapshot>> + '_ {
+    d.members.iter().enumerate().filter(|(_, member)| d.sections.iter().any(|s| s.id == member.section_id) && d.materials.iter().any(|m| m.id == member.material_id)).map(|(index, member)| {
+        let id = member.id.clone();
+        CheckUnit::new(UnitId::new("modes", &member.id), vec![EntityRef::new("members", &member.id)], ReadSet::new(SHARED_READS).with(format!("members.{index}")), CostTier::T2, move |document: &En1993Snapshot| {
+            let found = document.members.iter().find(|m| m.id == id).and_then(|m| Some((m, document.sections.iter().find(|s| s.id == m.section_id)?, document.materials.iter().find(|x| x.id == m.material_id)?)));
+            if let Some((member, section, material)) = found {
+                crate::ltb_modes::settle(member, section, material);
+            }
+            Vec::new()
+        })
+    })
+}
+
 impl UnitSource for En1993Units {
     type Document = En1993Snapshot;
 
@@ -69,8 +90,9 @@ impl UnitSource for En1993Units {
         if subject_is_empty(d) {
             return vec![integrity];
         }
+        let from_the_frame = !d.frame_member_bases.is_empty();
         std::iter::once(integrity)
-            .chain(rows(&d.members, "members", "members", |e| e.id.as_str(), all, CostTier::T1, false))
+            .chain(rows(&d.members, "members", "members", |e| e.id.as_str(), all, CostTier::T1, from_the_frame))
             .chain(rows(&d.joints, "joints", "joints", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.fatigue_details, "fatigueDetails", "fatigueDetails", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.fire_exposures, "fireExposures", "fireExposures", |e| e.id.as_str(), all, CostTier::T2, true))
@@ -107,12 +129,19 @@ impl UnitSource for En1993Units {
             .chain(rows(&d.forming_gains, "formingGains", "formingGains", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.members, "ductilityGate", "members", |e| e.id.as_str(), |m| m.analysis == semio_s_artifact_norm_en1993_model::AnalysisKind::Plastic, CostTier::T0, true))
             .chain(rows(&d.material_ductility, "materialDuctility", "materialDuctility", |e| e.id.as_str(), all, CostTier::T0, true))
-            .chain(rows(&d.materials, "vidMaterials", "materials", |e| e.id.as_str(), |m| m.kind != semio_s_artifact_norm_en1993_model::MaterialKind::Stainless, CostTier::T0, false))
-            .chain(rows(&d.members, "vidMembers", "members", |e| e.id.as_str(), all, CostTier::T1, false))
+            .chain(rows(&d.materials, "vidMaterials", "materials", |e| e.id.as_str(), |m| m.kind != semio_s_artifact_norm_en1993_model::MaterialKind::Stainless, CostTier::T0, true))
+            .chain(rows(&d.members, "vidMembers", "members", |e| e.id.as_str(), all, CostTier::T1, from_the_frame))
             .chain(rows(&d.joints, "vidJoints", "joints", |e| e.id.as_str(), all, CostTier::T0, true))
             .chain(rows(&d.fatigue_details, "vidFatigue", "fatigueDetails", |e| e.id.as_str(), all, CostTier::T0, false))
             .chain(rows(&d.fire_exposures, "vidFire", "fireExposures", |e| e.id.as_str(), all, CostTier::T2, true))
             .chain(rows(&d.cold_formed_members, "vidColdFormed", "coldFormedMembers", |e| e.id.as_str(), all, CostTier::T0, false))
+            .map(|mut unit| {
+                if from_the_frame {
+                    unit.reads = unit.reads.with("joints").with("jointRows");
+                }
+                unit
+            })
+            .chain(modes(d))
             .chain(d.cases.iter().enumerate().map(|(index, case)| {
                 CheckUnit::new(UnitId::new("cases", &case.id), vec![EntityRef::new("cases", &case.id)], ReadSet::new(["annex"]).with(format!("cases.{index}")), CostTier::T0, move |document: &En1993Snapshot| {
                     document.cases.get(index).map_or_else(Vec::new, |case| crate::case_catalogue::evaluate_design_case(&semio_s_plugin_norm_compliance::design_case::DesignCase::from(case), document.annex))
@@ -135,6 +164,7 @@ impl UnitSource for En1993Units {
         out.extend(d.bridge_fatigue.iter().map(|e| edge(("bridgeFatigue", &e.id), ("members", &e.member_id))));
         out.extend(d.tower_legs.iter().map(|e| edge(("towerLegs", &e.id), ("members", &e.member_id))));
         out.extend(d.crane_runways.iter().map(|e| edge(("craneRunways", &e.id), ("members", &e.member_id))));
+        out.extend(d.crane_runways.iter().filter_map(|e| d.members.iter().find(|m| m.id == e.member_id).map(|m| edge(("craneRunways", &e.id), ("sections", &m.section_id)))));
         out.extend(d.storeys.iter().map(|e| edge(("storeys", &e.id), ("members", &e.member_id))));
         out.extend(d.storeys.iter().flat_map(|st| d.members.iter().filter(|m| m.member_type == semio_s_artifact_norm_en1993_model::SteelMemberType::Beam || m.id == st.member_id).flat_map(move |m| [edge(("storeys", &st.id), ("members", &m.id)), edge(("storeys", &st.id), ("sections", &m.section_id)), edge(("storeys", &st.id), ("materials", &m.material_id))])));
         out.extend(d.restraints.iter().map(|e| edge(("restraints", &e.id), ("members", &e.member_id))));
@@ -145,7 +175,7 @@ impl UnitSource for En1993Units {
         for e in &d.joint_plates {
             out.push(edge(("jointPlates", &e.id), ("joints", &e.joint_id)));
             if let Some(member) = d.joints.iter().find(|j| j.id == e.joint_id).and_then(|j| d.members.iter().find(|m| m.id == j.member_id)) {
-                out.extend([edge(("jointPlates", &e.id), ("members", &member.id)), edge(("jointPlates", &e.id), ("sections", &member.section_id))]);
+                out.extend([edge(("jointPlates", &e.id), ("members", &member.id)), edge(("jointPlates", &e.id), ("sections", &member.section_id)), edge(("jointPlates", &e.id), ("materials", &member.material_id))]);
             }
         }
         out.extend(d.joints.iter().filter(|e| e.kind == semio_s_artifact_norm_en1993_model::JointKind::BasePlate).filter_map(|e| d.members.iter().find(|m| m.id == e.member_id).map(|m| edge(("joints", &e.id), ("sections", &m.section_id)))));

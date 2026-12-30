@@ -3,7 +3,7 @@
 //! Members of tier-1 crates are methods of their component struct with the lower components as parameters; use-case members stay `impl ShellState` and address the components as `self.<component>.<field>`; a private item that crossed a module boundary was widened to `pub(super)`.
 
 use super::*;
-use semio_renderer_wgpu_shell_commands::resolved_execute_args;
+use semio_renderer_wgpu_shell_commands::native_staged_form;
 
 //#region ActionPanelAndUtilities
 //#region 🎬️WindowActionsAndSearchPanes
@@ -150,6 +150,7 @@ impl<'ctx> SessionCtx<'ctx> {
     /// asking the guest to refresh unrelated bodies. Retirement admission is reserved before the
     /// successor is published; the exact prior lease enters that reservation before the map swaps.
     pub fn republish_shell_panel_document(&mut self, tab_id: &str) -> Result<(), String> {
+        self.sync_command_drafts();
         if !self.docs.panel_documents.contains_key(tab_id) {
             return Ok(());
         }
@@ -189,63 +190,45 @@ impl<'ctx> SessionCtx<'ctx> {
             Some(key) if arg_carrying.iter().any(|entry| command_address_stable_key(&entry.address) == key) => Some(key.to_string()),
             _ => (arg_carrying.len() == 1).then(|| command_address_stable_key(&arg_carrying[0].address)),
         };
+        let draft_generation = self.commands.parked_command_drafts.generation();
         let mut sections: Vec<UiTreeSectionNode> = Vec::new();
         if let Some(expanded) = expanded_key.as_ref().and_then(|key| entries.iter().find(|entry| &command_address_stable_key(&entry.address) == key)) {
             let key = command_address_stable_key(&expanded.address);
             let staged = self.commands.staged_command_args.get(&key).cloned().unwrap_or_default();
-            let staged_dsl = semio_framework_value::DslValue::from(Value::Object(staged.clone()));
-            let effective_dsl = semio_framework::effective_action_args(&expanded.definition.args, &staged_dsl, None);
-            let missing = resolved_execute_args(&expanded.definition.args, &staged).is_none();
-            let effective = Value::from(&effective_dsl).as_object().cloned().unwrap_or_default();
-            let mut rows = Vec::new();
-            for arg in &expanded.definition.args {
-                rows.push(staged_command_arg_row(&key, arg, effective.get(&arg.id), &self.input.interaction_selection, terminology, locale));
+            let (effective, unresolved) = native_staged_form(&expanded.definition.args, &staged);
+            let mut rows: Vec<_> = staged_form_issue_row(
+                format!("command.category.{category_id}.form.issues"), &expanded.definition.args, &unresolved, terminology, locale,
+            ).into_iter().collect();
+            for arg in expanded.definition.args.iter().filter(|arg| !matches!(arg.presentation, Some(semio_framework::ArgPresentation::Hidden))) {
+                rows.push(staged_command_arg_row(&key, &draft_generation, arg, effective.get(&arg.id), &self.input.interaction_selection, terminology, locale));
             }
             let element_key = key.replace(':', ".");
-            let toolbar = UiStackNode {
-                direction: "horizontal".into(),
-                gap: None,
-                padding: None,
-                id: Some(format!("command.category.{category_id}.form.toolbar")),
-                children: vec![
-                    UiNode::Button(UiButtonNode {
-                        id: Some(format!("command-{element_key}-execute")),
-                        icon_id: IconName::Check,
-                        label: Label::data(shell_chrome_string("common.execute", is_de)),
-                        action: ActionDescriptor { controller_id: "framework".into(), action: "executeStagedCommand".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key.clone() }) },
-                        style: None,
-                        presence: UiPresence { state: if missing { semio_ui_declaration::ui::UiState::Disabled } else { semio_ui_declaration::ui::UiState::Normal }, ..UiPresence::default() },
-                        menu: None,
-                    }),
-                    UiNode::Button(UiButtonNode {
-                        id: Some(format!("command-{element_key}-reset")),
-                        icon_id: IconName::Undo,
-                        label: Label::data(shell_chrome_string("common.reset", is_de)),
-                        action: ActionDescriptor { controller_id: "framework".into(), action: "resetStagedCommand".into(), args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key.clone() }) },
-                        style: None,
-                        presence: UiPresence::default(),
-                        menu: None,
-                    }),
-                ],
-                activate: None,
-                drop_action: None,
-                drop_overlay: None,
-                presence: UiPresence::default(),
-                menu: None,
-            };
+            let toolbar = staged_form_toolbar(
+                format!("command.category.{category_id}.form.toolbar"),
+                (format!("command-{element_key}-execute"), ActionDescriptor {
+                    controller_id: "framework".into(), action: "executeStagedCommand".into(),
+                    args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key, "draftGeneration": draft_generation }),
+                }, !unresolved.is_empty()),
+                (format!("command-{element_key}-reset"), ActionDescriptor {
+                    controller_id: "framework".into(), action: "resetStagedCommand".into(),
+                    args: semio_renderer_wgpu_host_base::action_args_json!({ "value": key, "draftGeneration": draft_generation }),
+                }, false),
+                is_de,
+            );
             sections.push(UiTreeSectionNode {
                 id: format!("command.category.{category_id}.form"),
                 label: Some(Label::data(expanded.definition.label.resolve(terminology, locale))),
-                default_open: None,
+                default_open: Some(true),
                 header_toolbar: Some(toolbar),
                 presence: UiPresence::default(),
                 items: rows,
                 window: None,
             });
         }
-        let list: Vec<UiTreeItemNode> = entries.iter().filter(|entry| expanded_key.as_deref() != Some(command_address_stable_key(&entry.address).as_str())).map(|entry| self.prefs.build_command_panel_row(entry)).collect();
+        let list: Vec<UiTreeItemNode> = entries.iter().filter(|entry| expanded_key.as_deref() != Some(command_address_stable_key(&entry.address).as_str())).map(|entry| self.prefs.build_command_panel_row(entry, &draft_generation)).collect();
         if !list.is_empty() {
-            sections.push(UiTreeSectionNode { id: "command.category.list".into(), label: None, default_open: None, header_toolbar: None, presence: UiPresence::default(), items: list, window: None });
+            let label = (!sections.is_empty()).then(|| Label::data(shell_chrome_string("command.others", is_de)));
+            sections.push(UiTreeSectionNode { id: "command.category.list".into(), label, default_open: Some(true), header_toolbar: None, presence: UiPresence::default(), items: list, window: None });
         }
         UiNode::Tree(UiTreeNode { presentation: Default::default(), sections, presence: UiPresence::default(), drop_action: None, menu: None, interaction_domain: None })
     }

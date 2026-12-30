@@ -1,0 +1,48 @@
+{
+  "title": "Staffage composed scene exports",
+  "emoji": "📦",
+  "status": "closed",
+  "description": "Export the composed Staffage playground scene as animated GLB, FBX and neutral JSON with browser-safe progress and cancellation.",
+  "summary": "Implemented browser worker export of composed animated playground scenes as GLB, FBX and neutral JSON, preserving selected material and reporting progress with cancellation. Focused Three.js round-trip and cancellation tests pass; details in summary.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:11:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Export the composed Staffage playground scene as animated GLB, FBX and neutral JSON with browser-safe progress and cancellation."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:14:31",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Implemented browser worker export of composed animated playground scenes as GLB, FBX and neutral JSON, preserving selected material and reporting progress with cancellation. Focused Three.js round-trip and cancellation tests pass; details in summary.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/⚙️encode/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/📦️scene-export/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-COMPOSED-SCENE-EXPORTS/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

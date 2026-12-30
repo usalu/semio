@@ -1,0 +1,229 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🥀️degraded/🟦️.ts
+@@ -0,0 +1,15 @@
++/** 🥀️ A helper a run can go on without says once per process why it is missing, in the chosen language or in every language.
++ * @see ./🧪️tests/🟦️.test.ts */
++import{noticeLanguagesV1}from"../../../../../../🔨️modules/⚙️runtime/🗣️language/🟦️.ts";
++import policy from"./🔣️.json";
++
++export type DegradedHelperV1=keyof typeof policy.helpers;
++
++const said=new Set<DegradedHelperV1>();
++
++export function reportDegradedV1(helper:DegradedHelperV1,error:unknown,say:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):void{
++ if(said.has(helper))return;
++ said.add(helper);
++ const reason=String((error as Error|null)?.message??error).replace(/\s+/gu," ").slice(0,policy.reasonCharacters);
++ try{say(noticeLanguagesV1(policy.languages as readonly("en"|"de")[]).map(language=>policy.helpers[helper][language].replace("{reason}",()=>reason)).join("\n"));}catch{}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🥀️degraded/🔣️.json
+@@ -0,0 +1,23 @@
++{
++  "$schema": "./🧬️schema/🔣️.json",
++  "languages": ["en", "de"],
++  "reasonCharacters": 200,
++  "helpers": {
++    "warden": {
++      "en": "[repo] The host warden did not start ({reason}). The run goes on; capacity and disk are not watched until a later run starts it. Next: `repo doctor`.",
++      "de": "[repo] Der Host-Wächter ist nicht gestartet ({reason}). Der Lauf geht weiter; Kapazität und Speicher werden erst überwacht, wenn ein späterer Lauf ihn startet. Nächster Schritt: `repo doctor`."
++    },
++    "changeJournal": {
++      "en": "[repo] The change journal is not connected ({reason}). The run goes on and reads the files themselves, which is slower. Next: `repo doctor`.",
++      "de": "[repo] Das Änderungsjournal ist nicht verbunden ({reason}). Der Lauf geht weiter und liest die Dateien selbst, das ist langsamer. Nächster Schritt: `repo doctor`."
++    },
++    "casPins": {
++      "en": "[repo] The graph closures could not be pinned in the content store ({reason}). The run goes on; a clean-up running now may remove them, and they are then built again.",
++      "de": "[repo] Die Graph-Abschlüsse konnten im Inhaltsspeicher nicht festgehalten werden ({reason}). Der Lauf geht weiter; ein gleichzeitiges Aufräumen kann sie entfernen, dann werden sie neu gebaut."
++    },
++    "blockerFallback": {
++      "en": "[repo] The blocker report of the readiness fallback was not written ({reason}). The service goes on with the fallback. Next: report it with `repo blocker report`.",
++      "de": "[repo] Die Blocker-Meldung des Bereitschafts-Rückfalls wurde nicht geschrieben ({reason}). Der Dienst läuft mit dem Rückfall weiter. Nächster Schritt: mit `repo blocker report` melden."
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🥀️degraded/🧬️schema/🔣️.json
+@@ -0,0 +1,26 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Helpers a run can go on without, and what it says when one is missing / Helfer, ohne die ein Lauf weitergeht, und was er dann sagt",
++  "type": "object",
++  "additionalProperties": false,
++  "required": ["$schema", "languages", "reasonCharacters", "helpers"],
++  "properties": {
++    "$schema": { "type": "string" },
++    "languages": { "type": "array", "items": { "enum": ["en", "de"] }, "minItems": 2, "uniqueItems": true },
++    "reasonCharacters": { "type": "integer", "minimum": 1 },
++    "helpers": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["warden", "changeJournal", "casPins", "blockerFallback"],
++      "properties": {
++        "warden": { "$ref": "#/definitions/Text" },
++        "changeJournal": { "$ref": "#/definitions/Text" },
++        "casPins": { "$ref": "#/definitions/Text" },
++        "blockerFallback": { "$ref": "#/definitions/Text" }
++      }
++    }
++  },
++  "definitions": {
++    "Text": { "type": "object", "additionalProperties": false, "required": ["en", "de"], "properties": { "en": { "type": "string", "pattern": "\\{reason\\}" }, "de": { "type": "string", "pattern": "\\{reason\\}" } } }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🥀️degraded/🧪️tests/🔣️.json
+@@ -0,0 +1,32 @@
++{
++  "description": "Each helper says once why it is missing; every listed call site reports instead of swallowing.",
++  "error": "Cannot find module\n  '/x/🟦️.ts'",
++  "reason": "Cannot find module '/x/🟦️.ts'",
++  "sites": [
++    {
++      "helper": "warden",
++      "file": "🌐️remote-execution/👷️worker/🟦️.ts",
++      "call": "module.ensureHostWardenV1()"
++    },
++    {
++      "helper": "warden",
++      "file": "🔬️test-file/🏃️run/🟦️.ts",
++      "call": "module.ensureHostWardenV1()"
++    },
++    {
++      "helper": "changeJournal",
++      "file": "🕸️graph/📥️load/🟦️.ts",
++      "call": "module.connectChangeJournalV1(projectRoot)"
++    },
++    {
++      "helper": "casPins",
++      "file": "🕸️graph/📁️workspace/🟦️.ts",
++      "call": "module.casPinClosuresV1(pinned)"
++    },
++    {
++      "helper": "blockerFallback",
++      "file": "🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts",
++      "call": "module.reportReadyFallbackV1("
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🥀️degraded/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,26 @@
++/** 🥀️ Contract of the report of a missing helper and of every call site that owes it. */
++import{expect,test}from"bun:test";
++import{readFileSync}from"node:fs";
++import{join}from"node:path";
++import{reportDegradedV1,type DegradedHelperV1}from"../🟦️.ts";
++import policy from"../🔣️.json";
++import cases from"./🔣️.json";
++
++test("a missing helper is named once with its reason in both languages",()=>{
++ delete process.env.SEMIO_LANGUAGE;delete process.env.LANG;delete process.env.LC_ALL;delete process.env.LC_MESSAGES;delete process.env.LANGUAGE;
++ for(const helper of Object.keys(policy.helpers)as DegradedHelperV1[]){
++  const lines:string[]=[];
++  for(let call=0;call<3;call++)reportDegradedV1(helper,Error(cases.error),line=>lines.push(line));
++  expect(lines).toEqual([["en","de"].map(language=>policy.helpers[helper][language as "en"].split("{reason}").join(cases.reason)).join("\n")]);
++ }
++});
++
++test("every call site reports its missing helper instead of swallowing it",()=>{
++ for(const site of cases.sites){
++  const source=readFileSync(join(import.meta.dirname,"../..",site.file),"utf8"),from=source.indexOf(site.call);
++  expect(from,site.file).toBeGreaterThan(-1);
++  const rest=source.slice(from,source.indexOf("\n",from));
++  expect(rest,site.file).toContain('reportDegradedV1("'+site.helper+'"');
++  expect(rest,site.file).not.toContain("catch(()=>undefined)");
++ }
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts
+@@ -45,6 +45,7 @@
+ import {remoteExecutionHomeBlobLimitV1} from "./🏠️home/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import {readRemoteCachePolicyV1} from "../../🌐️remote-cache/🟦️.ts";
++import{reportDegradedV1}from"../../🥀️degraded/🟦️.ts";
+ 
+ /** 💓 Applies the effects of a closed scheduler heartbeat after validating the answer. */
+ function acceptWorkerHeartbeatV1(answer:unknown,ports:Readonly<{register():void;cancel(ids:readonly string[]):void;demand?:(demand:RemoteExecutionDemandV1|undefined)=>void}>):void{
+@@ -436,7 +437,7 @@
+ }
+ 
+ const wardenCancelsV1=async(sinceMs:number):Promise<readonly Readonly<{pid:number;command:string}>[]>=>(await import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts")).readHostWardenCancelsSinceV1(sinceMs);
+-const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
++const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(error=>reportDegradedV1("warden",error));};
+ 
+ /** 🧰️ Executes one action the way the protocol describes: fetch the action, its command and its input tree, build a private input root, run the command in the sandbox with exactly the declared environment, collect the declared outputs into the store and answer an ActionResult. Failures of the infrastructure are statuses, failures of the action are exit codes. */
+ export async function executeRemoteExecutionActionV1(input:RemoteExecutionExecutionV1):Promise<RemoteExecutionExecutionResultV1>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🏃️run/🟦️.ts
+@@ -29,11 +29,12 @@
+ import type {TestFileCapacityExpiredV1,TestFileCapacityV1} from "../🛂️capacity/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import {testFileRunningTestV1} from "../🧵️pool/🟦️.ts";
++import{reportDegradedV1}from"../../🥀️degraded/🟦️.ts";
+ 
+ /** 🎛️ What a run touches besides the checkout: the clock, the notices, the policy, the suite tables and the host warden ensure (a local run holds a capacity grant of the `capacity` port for its whole child tree and waits for it at most `capacityWaitMs`, else the policy bound (`null`: without a bound, until admitted or cancelled, as a landing gate does), and a file that gets no grant in that time is reported not run (capacity), neither passed nor failed; so the warden never meets a tree without one, and each route makes sure the warden runs; `capacityQueuedSinceMs` is when the caller first queued, so the files of one gate keep their place in the line, and `capacitySignal` cancels a wait for a grant, which reports the file not run); tests replace them. */
+ export type TestFileRunPortsV1=Readonly<{toolRoot?:string;now?:()=>number;notice?:(line:string)=>void;policy?:TestFilePolicyV1;tables?:ReadonlyMap<string,ProcessTestTableV1>;ensureWarden?:()=>void;capacity?:TestFileCapacityV1;capacityWaitMs?:number|null;capacityQueuedSinceMs?:number;capacitySignal?:AbortSignal;remote?:TestFileRemoteV1;needs?:TestFileNeedsPortsV1;schedule?:typeof import("../../🧭️invocation/🗓️schedule/🟦️.ts").runScheduledInvocationV1;runSelection?:typeof runSelectionV1;bootstrap?:typeof createBuildBootstrapCapabilitiesV1;cargoFingerprint?:(...input:Parameters<typeof import("../../🧭️invocation/🗓️schedule/🦀️fingerprint/🟦️.ts").cargoFingerprintInWorkerV1>)=>string|Promise<string>;provisionalCargoReceipt?:(file:string,receipt:import("../🧾️provisional/📮️transport/🟦️.ts").CargoReceiptReplyV1)=>Promise<void>}>;
+ 
+-const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(()=>undefined);};
++const ensureWardenV1=():void=>{void import("../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts").then(module=>module.ensureHostWardenV1()).catch(error=>reportDegradedV1("warden",error));};
+ 
+ function testFileSuiteBuildLaunchV1(mode:TestFileRouteV1["mode"],suite?:Pick<ProcessTestSuiteV1,"launches">){
+  return mode==="suite"?suite?.launches?.find(launch=>launch.command==="run"):undefined;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/🟦️.ts
+@@ -74,6 +74,7 @@
+ import {boundGenerationPinV1} from "../📍️pin/🟦️.ts";
+ import {readSealedSelectionV1} from "../🔭️sealed-selection/🟦️.ts";
+ import {withBuildGraphStateV1,type BuildGraphCriticalV1} from "../🛑️custody/🟦️.ts";
++import{reportDegradedV1}from"../../🥀️degraded/🟦️.ts";
+ const PLAN_PIN_ROOTS_V1=planPinRootsV1(dirname(fileURLToPath(physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL))),2);
+ 
+ 
+@@ -264,7 +265,7 @@
+   const observation=observationV1,[producer]=await sliceReadStepV1("module-load",()=>Promise.all([import("../📥️inference/🟨️.mjs"),import("../../../../🧪️test/📦️packages/🟦️typescript/🟨️.mjs"),import("../📥️inference/🛡️policy/🟨️.mjs")]));checkResourceLeaseControl(phaseControl);
+   const memoPath=scope?join(dirname(path),scope+".admission.json"):"",forgottenFile=scope?join(dirname(path),scope+".forgotten.json"):"";
+   let troubleSeen="",recovery:Promise<Awaited<ReturnType<typeof openProgressOwnerCheckpointV1>>|undefined>|undefined,journalFeed:Promise<JournalFeedV1|undefined>|undefined;
+-  const attestationFile=scope?join(dirname(path),scope+".verified.json"):"",feedOf=()=>journalFeed??=import("../../🏡️resident/📜️journal/🟦️.ts").then(module=>module.connectChangeJournalV1(projectRoot) as unknown as JournalFeedV1).catch(()=>undefined);
++  const attestationFile=scope?join(dirname(path),scope+".verified.json"):"",feedOf=()=>journalFeed??=import("../../🏡️resident/📜️journal/🟦️.ts").then(module=>module.connectChangeJournalV1(projectRoot) as unknown as JournalFeedV1).catch(error=>{reportDegradedV1("changeJournal",error);return undefined;});
+   const checkpointForScope=()=>recovery??=(async()=>{
+     if(!scope)return undefined;
+     try{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📁️workspace/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📁️workspace/🟦️.ts
+@@ -18,6 +18,7 @@
+ import {GRAPH_LIMITS_V1,graphDeclarationV1,exactSourceReadPolicyV1} from "../🔐️authority/🟦️.ts";
+ import {closureMissingSetErrorV1,readClosureLeafOfPassV1} from "../🩹️closure-repair/🟨️.mjs";
+ import {inventoryDirectoriesV1,expandedClosuresV1,rememberExpandedClosureV1} from "../🕊️release/🟦️.ts";
++import{reportDegradedV1}from"../../🥀️degraded/🟦️.ts";
+ 
+ 
+ /** 📁️ Discovers real workspace authority while yielding cancellation and progress; with `vanished` a directory that disappeared meanwhile is named to it and walked as empty instead of failing the discovery. */
+@@ -76,7 +77,7 @@
+ /** 📌️ Protects the source inventories read by the graph result for this process. */
+ export async function pinPortableGraphInputsV1(entries:readonly PortableGraphInputTokenV1[]):Promise<void>{
+   const pinned=entries.filter(entry=>entry.directory==="build-input-closures").map(entry=>entry.digest);
+-  if(pinned.length)await import("../../🗄️cas/📂️areas/🟦️.ts").then(module=>module.casPinClosuresV1(pinned)).catch(()=>undefined);
++  if(pinned.length)await import("../../🗄️cas/📂️areas/🟦️.ts").then(module=>module.casPinClosuresV1(pinned)).catch(error=>reportDegradedV1("casPins",error));
+ }
+ 
+ /** 🧺️ Expands already validated inventory values in the exact portable graph positions. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
+@@ -23,6 +23,7 @@
+ import {sayBuildV1} from "../../../📖️texts/📣️say/🟦️.ts";
+ import {clearSidecarCatchUpV1,publishSidecarCatchUpV1,readSidecarAttestationV1,sidecarCatchUpV1} from "../🛌️catch-up/🟦️.ts";
+ import {SIDECAR_CRASH_POLICY_V1,clearSidecarCrashV1,publishSidecarCrashesV1,readSidecarCrashV1,sidecarCrashLoopV1,sidecarCrashNextV1,sidecarCrashWaitV1,takeSidecarRefusalV1,writeSidecarCrashV1,writeSidecarRefusalV1} from "../🪜️crashes/🟦️.ts";
++import{reportDegradedV1}from"../../../🥀️degraded/🟦️.ts";
+ 
+ export {remoteExecutionPortsV1,remoteExecutionWorkerApiV1,sidecarHandsOverV1,sidecarRetiresAfterHandoverV1,settleSidecarSuccessorV1} from "../🧰️shared/🟦️.ts";
+ export type {RemoteExecutionSidecarContextV1,RemoteExecutionSidecarRoleV1,SidecarWorkV1} from "../🧰️shared/🟦️.ts";
+@@ -327,7 +328,7 @@
+    if(role==="agent"&&next.fallback!==null&&next.note==="fallback"&&!reportedFallbacks.has(`${next.fallback.digest}:${next.fallback.reason}`)){
+     reportedFallbacks.add(`${next.fallback.digest}:${next.fallback.reason}`);
+     const fallback=next.fallback,origin=environment.SEMIO_FLEET_ORIGIN??"";
+-    void import("../🚦️ready/📣️blocker-report/🟦️.ts").then(module=>module.reportReadyFallbackV1({root:fleetRoot,origin,say,fallback})).catch(()=>undefined);
++    void import("../🚦️ready/📣️blocker-report/🟦️.ts").then(module=>module.reportReadyFallbackV1({root:fleetRoot,origin,say,fallback})).catch(error=>reportDegradedV1("blockerFallback",error,say));
+    }
+   }
+   try{child=launch();alive=true;healed=setTimeout(()=>{clearSidecarCrashV1(crashDirectory,role);if(catchingSince!==undefined){catchingSince=undefined;clearSidecarCatchUpV1(fleetRoot,role);}publishSidecarCrashesV1(fleetRoot,crashDirectory,Date.now(),ladder);},restart.stableMilliseconds);healed.unref?.();for(;;){const waiting:Child|undefined=child;if(waiting===undefined)break;code=await waiting.exited;asked=waiting.signalCode==="SIGTERM";if(waiting===child)break;}}catch{}

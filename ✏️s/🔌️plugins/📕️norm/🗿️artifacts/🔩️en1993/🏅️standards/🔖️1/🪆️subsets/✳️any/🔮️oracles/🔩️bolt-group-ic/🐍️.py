@@ -6,7 +6,7 @@ import math
 import numpy as np
 from scipy.optimize import brentq, fsolve
 
-MU, LAMBDA, DELTA_MAX = 10.0, 0.55, 8.64
+MU, LAMBDA, DELTA_MAX = 10.0 / 25.4, 0.55, 8.64
 
 
 def grid(rows, per_row, pitch, gauge):

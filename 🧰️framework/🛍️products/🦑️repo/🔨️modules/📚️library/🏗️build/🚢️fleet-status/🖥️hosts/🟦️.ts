@@ -1,5 +1,6 @@
 import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import readiness from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json" with {type:"json"};
+import {readyPromotedOfV1} from "../../🌐️remote-execution/🛰️sidecar/🚦️ready/🍽️serving/📅️promoted/🟦️.ts";
 import {AWAKE_POLICY_V1,type AwakeRecordV1,type AwakeStateV1} from "../../🌐️remote-execution/🛰️sidecar/☕️awake/🟦️.ts";
 import {validateJsonSchemaSubset} from "../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
 
@@ -22,13 +23,13 @@ export type HostsSourceV1=Readonly<{id:"store"|"scheduler"|"power";ok:boolean;er
 export type HostsReportV1=Readonly<{version:1;atMs:number;workers:readonly HostWorkerV1[];totals:HostsTotalsV1;sources:readonly HostsSourceV1[];findings?:readonly HostsFindingV1[]}>;
 /** 📣️ What `origins/<origin>/attest.json` says about publishing: the fields of the fleet attestation the findings judge. */
 export type HostsAttestV1=Readonly<{wallMs:number;sync:boolean;publishGround?:string}>;
-/** 🔇️ An origin whose edits are not published, a hub that attests sync off, or a live worker that is not held awake or shows the lock screen. */
-export type HostsFindingV1=Readonly<{id:"receive-only"|"hub-sync-off"|"not-awake"|"screen-locked";severity:"alert"|"warn";origin:string;ground?:"unsealed"|"basis"|"register";awake?:Exclude<HostAwakeV1,"held">;ageSeconds:number}>;
+/** 🔇️ An origin whose edits are not published, a hub that attests sync off, a worker that has run old repo tools for long, or a live worker that is not held awake or shows the lock screen. */
+export type HostsFindingV1=Readonly<{id:"receive-only"|"hub-sync-off"|"old-tools"|"not-awake"|"screen-locked";severity:"alert"|"warn";origin:string;ground?:"unsealed"|"basis"|"register";awake?:Exclude<HostAwakeV1,"held">;promotedAt?:string;ageSeconds:number}>;
 /** 🧺️ What the view reads: per origin the host record, the warden memory mirror (`memory.json`) and the scheduler machine and worker rows; any may be absent. */
 export type HostsMirrorV1=Readonly<{atMs:number;totalMegabytes:number;availableMegabytes:number;swapUsedMegabytes:number|null;pressure:"normal"|"warn"|"critical"}>;
 export type HostsSchedulerMachineV1=Readonly<{platform:string;cores:number;load:number|null;pressure:"normal"|"warn"|"critical";availableMegabytes:number|null;queued:number;headroom:boolean;state:"absent"|"idle"|"busy"|"refusing"}>;
 export type HostsSchedulerWorkerV1=Readonly<{concurrency:number;running:number;headroom:boolean;draining:boolean}>;
-export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[];attests?:Readonly<Record<string,HostsAttestV1|null>>;awakes?:Readonly<Record<string,AwakeRecordV1|null>>}>;
+export type HostsFactsV1=Readonly<{atMs:number;origins:readonly string[];records:Readonly<Record<string,HostRecordV1|null>>;mirrors:Readonly<Record<string,HostsMirrorV1|null>>;machines:Readonly<Record<string,HostsSchedulerMachineV1|null>>;workers:Readonly<Record<string,readonly HostsSchedulerWorkerV1[]>>;outletWatts:number|null;sources:readonly HostsSourceV1[];attests?:Readonly<Record<string,HostsAttestV1|null>>;awakes?:Readonly<Record<string,AwakeRecordV1|null>>;promoted?:Readonly<Record<string,unknown>>}>;
 
 const definitions=schema.definitions,policy=definitions.Policy.const,models=definitions.PowerModels.const,messages=definitions.Messages.const as Readonly<Record<string,Readonly<Record<HostsLanguageV1,string>>>>;
 export const HOSTS_POLICY_V1=policy;
@@ -102,6 +103,19 @@ export function receiveOnlyFindingsV1(attests:Readonly<Record<string,HostsAttest
  return findings.sort((left,right)=>key(left)<key(right)?-1:1);
 }
 
+/** 📅️ The workers whose fresh `promoted.json` says they have been behind the live tree for more than `oldTools.behindMinutesAbove` (alert for the hub, else warn), with the minute their tools are from; alerts first, then by origin. A stale or broken record says nothing.
+ * @see ./🧪️tests/🧫️old-tools.json @see ./🧪️tests/📅️old-tools.py */
+export function oldToolsFindingsV1(promoted:Readonly<Record<string,unknown>>,atMs:number):readonly HostsFindingV1[]{
+ const findings:HostsFindingV1[]=[];
+ for(const [origin,value] of Object.entries(promoted)){
+  const record=readyPromotedOfV1(value,origin,atMs);
+  if(record===null||record.behindSinceMs===null||atMs-record.behindSinceMs<=policy.oldTools.behindMinutesAbove*60000)continue;
+  findings.push({id:"old-tools",severity:origin.endsWith(readiness.definitions.Policy.const.serverSuffix)?"alert":"warn",origin,promotedAt:new Date(record.promotedAtMs).toISOString().slice(0,16)+"Z",ageSeconds:Math.floor((atMs-record.behindSinceMs)/1000)});
+ }
+ const key=(row:HostsFindingV1):string=>`${row.severity} ${row.origin}`;
+ return findings.sort((left,right)=>key(left)<key(right)?-1:1);
+}
+
 /** ☕️ The findings of the live workers that are not held awake or show the lock screen, alert for the hub, else warn.
  * @see ./🧪️tests/🧫️awake.json @see ./🧪️tests/☕️awake.py */
 export function awakeFindingsV1(workers:readonly HostWorkerV1[]):readonly HostsFindingV1[]{
@@ -112,7 +126,7 @@ export function awakeFindingsV1(workers:readonly HostWorkerV1[]):readonly HostsF
 }
 
 /** 📣️ The findings of a report as one line each in one language. */
-export const hostsFindingLinesV1=(language:HostsLanguageV1,report:HostsReportV1):readonly string[]=>(report.findings??[]).map(row=>`${hostsTextV1(language,"severity."+row.severity)}: ${hostsTextV1(language,"finding."+row.id,{origin:row.origin,ground:row.ground??"",awake:row.awake===undefined?"":hostsTextV1(language,"awake."+row.awake),age:row.ageSeconds})}`);
+export const hostsFindingLinesV1=(language:HostsLanguageV1,report:HostsReportV1):readonly string[]=>(report.findings??[]).map(row=>`${hostsTextV1(language,"severity."+row.severity)}: ${hostsTextV1(language,"finding."+row.id,{origin:row.origin,ground:row.ground??"",awake:row.awake===undefined?"":hostsTextV1(language,"awake."+row.awake),promotedAt:row.promotedAt??"",minutes:Math.floor(row.ageSeconds/60),age:row.ageSeconds})}`);
 
 /** 🧮️ The report: one row per origin in the natural order of the origin ids and the totals of the live workers (free or busy); stale and offline rows count only in the worker counts. */
 export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
@@ -125,7 +139,7 @@ export function hostsReportV1(facts:HostsFactsV1):HostsReportV1{
  const total=live.reduce((sum,row)=>sum+(row.memory.totalMegabytes??0),0),available=live.reduce((sum,row)=>sum+(row.memory.availableMegabytes??0),0);
  const watts=(kind:"measured"|"estimated"):number=>round(live.filter(row=>row.power.kind===kind).reduce((sum,row)=>sum+(row.power.watts??0),0),1);
  const executing=workers.filter(row=>row.execution!==null&&row.execution.concurrency!==null);
- const findings=[...receiveOnlyFindingsV1(facts.attests??{},facts.atMs),...awakeFindingsV1(workers)].sort((left,right)=>left.severity===right.severity?0:left.severity==="alert"?-1:1);
+ const findings=[...receiveOnlyFindingsV1(facts.attests??{},facts.atMs),...oldToolsFindingsV1(facts.promoted??{},facts.atMs),...awakeFindingsV1(workers)].sort((left,right)=>left.severity===right.severity?0:left.severity==="alert"?-1:1);
  return {version:1,atMs:facts.atMs,workers,...findings.length===0?{}:{findings},totals:{
   workers:{total:workers.length,free:count("free"),busy:count("busy"),stale:count("stale"),offline:count("offline"),unknown:count("unknown")},
   cores:{total:cores,used:round(used,1),free:round(cores-used,1),reporting:live.length},

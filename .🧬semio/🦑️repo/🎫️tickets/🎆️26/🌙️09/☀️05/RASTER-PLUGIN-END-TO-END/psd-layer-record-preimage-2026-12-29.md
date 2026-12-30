@@ -1,0 +1,7 @@
+# Borrowed PSD layer record preimage
+
+The decoder now reads each layer's fixed header through `PsdLayerRecordCursor`'s shared parser and retains a borrowed original channel table instead of allocating a channel vector per record. The reader checks the existing 59-channel limit, consumes PSD four-byte or PSB eight-byte lengths, checks duplicate IDs after their individual lengths, and returns the original extra-data span. A fixed-size stack array bounds duplicate checking. The ordinary decoder keeps one table descriptor per layer and uses its zero-allocation iterator for the existing CMYK and channel planning paths; extra-data parsing and pixel ownership are unchanged.
+
+The language-neutral fixture contains 18 PSD/PSB record cases covering extents, zero channels, malformed signatures, excessive counts, duplicate IDs and diagnostic precedence around truncated channels. Independent Python `struct` parsing passed all cases (`20261229T195038603Z-50191-5h0och`). The actual codec law tests borrowed preimages against the same vectors. Its shared real decoder harness and complete layer/CMYK regressions are pending; this cursor does not make the enclosing metadata decode funded or resumable.
+
+The current native standalone decoder law passed as part of the 15/15 real-compression decoder suite in `20261229T195658529Z-62899-o5jwdi`. The ordinary full Cargo package and mounted Raster integration remain unverified.

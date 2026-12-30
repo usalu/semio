@@ -1,0 +1,5 @@
+# Typecheck Snapshot Scope Refusal
+
+The supported focused typecheck of the changed snapshot planner returned exit 75 before typechecking. Its sealed kernel capture reported that `🌎️hub/🏗️bootstrap/🧾️provenance` exists in the live checkout but lies outside the selected source snapshot roots. The current snapshot policy roots include framework, semio-tech, tests and storybook, but not hub.
+
+The repo MCP client has a literal dynamic import of the hub bootstrap source-closure digest helper. The helper is also used within hub bootstrap publication. It is not yet established that this is the exact import edge responsible for the redacted `(capture)` refusal; multiple other sources may contribute. A domain-neutral ownership refactor or correctly scoped snapshot roots requires a dependency and size review, preservation of concurrent versions, cross-language tests and a sealed validation. Adding the entire hub root or weakening source-boundary checks was not attempted. The typecheck emitted a source-consistency statement for the named file, not a typecheck pass.

@@ -1,0 +1,5 @@
+{
+  "mutation": "changeMemberRdGeoSeismic",
+  "id": "beam-B1",
+  "newRdGeoSeismic": 230000.0
+}

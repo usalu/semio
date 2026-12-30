@@ -1,0 +1,819 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🔣️.json
+@@ -3233,7 +3233,19 @@
+     "scheduler.invalid-scheduler-journal-sequence": {
+       "en": "Invalid scheduler journal sequence",
+       "de": "Ungültige Scheduler-Journalsequenz"
++    },
++    "bootstrap.recovery-flag-refused": {
++      "en": "{flag} is not possible for {task}: the repository's own recovery route runs it without a project graph, and no other build tool takes its place. Accepted besides its own options: {allowed}.",
++      "de": "{flag} ist für {task} nicht möglich: Die eigene Wiederherstellungsroute des Repositorys führt die Aufgabe ohne Projektgraph aus, und kein anderes Build-Werkzeug übernimmt sie. Zusätzlich zu ihren eigenen Optionen sind erlaubt: {allowed}."
++    },
++    "bootstrap.recovery-tool-refused": {
++      "en": "--tool={tool} cannot run {task}: it belongs to the repository's own recovery route, which no other build tool can replace. Leave --tool out, or name {allowed}.",
++      "de": "--tool={tool} kann {task} nicht ausführen: Die Aufgabe gehört zur eigenen Wiederherstellungsroute des Repositorys, die kein anderes Build-Werkzeug ersetzen kann. --tool weglassen oder {allowed} angeben."
+     },
++    "bootstrap.recovery-tool-ignored": {
++      "en": "SEMIO_BUILD_TOOL={tool} has no effect on {task}: the repository's own recovery route runs it.",
++      "de": "SEMIO_BUILD_TOOL={tool} wirkt sich nicht auf {task} aus: Die eigene Wiederherstellungsroute des Repositorys führt die Aufgabe aus."
++    },
+     "bootstrap.exact-native-build-port-required": {
+       "en": "Exact native build port required",
+       "de": "Exakter nativer Build-Port erforderlich"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/📤️child/🟦️.ts
+@@ -12,6 +12,7 @@
+ export async function createBuildBootstrapCapabilitiesV1(root:string,arguments_:readonly string[],environment:NodeJS.ProcessEnv) {
+   const {parseBuildInvocationV1,resolveBuildInvocationV1,readBuildDependencyInvocationV1}=await import("../../🧭️invocation/🟦️.ts");
+   const args=arguments_[0]==="repo"?arguments_.slice(1):arguments_,authored=environment.SEMIO_SCRIPT_CAPABILITIES===undefined?undefined:JSON.parse(environment.SEMIO_SCRIPT_CAPABILITIES),effective={...environment,...(environment.SEMIO_BUILD_MODE===undefined&&authored?.buildMode?{SEMIO_BUILD_MODE:authored.buildMode}:{})},selected=parseBuildInvocationV1(args,effective),resolved=resolveBuildInvocationV1(root,selected.args,effective);
++  if(authored===undefined){const{requireNativeRepoRecoveryToolV1}=await import("../../🚀️bootstrap/⌨️cli/🟦️.ts"),ignored=requireNativeRepoRecoveryToolV1(root,args,resolved.args,environment);if(ignored)(await import("../../📖️texts/🟦️.ts")).sayBuildV1("bootstrap.recovery-tool-ignored",ignored);}
+   const {createNativeBuildCallerCapabilitiesV1,readBuildAuthoringCapabilitiesV1}=await import("../🟦️.ts");
+   if(arguments_[0]==="repo"){const {buildInvocationRequestsHelpV1}=await import("../../🧭️invocation/🟦️.ts"),command=resolved.args[0];if(command!==undefined&&!buildInvocationRequestsHelpV1(resolved.args)){const known=((await import("../../⚙️operations/🔣️catalog.json",{with:{type:"json"}})).default.operations as readonly {name:string}[]).map(row=>row.name);if(!known.includes(command))throw Error(`Unknown repo command "${command}"; expected one of: ${known.join(", ")} / Unbekannter repo-Befehl "${command}"; erwartet wird einer von: ${known.join(", ")}`);}}
+   if(resolved.args[0]==="preflight"){const {buildInvocationRequestsHelpV1}=await import("../../🧭️invocation/🟦️.ts");if(!buildInvocationRequestsHelpV1(resolved.args)){const {readBuildPreflightArgumentsV1}=await import("../../🩺️preflight/🟦️.ts");readBuildPreflightArgumentsV1(resolved.args);}}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/recovery-route.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/recovery-route.json
+@@ -3,6 +3,25 @@
+  "description": "🚑️ Commands the repository's own recovery route owns: no project graph is planned for them and no other route may start them.",
+  "cases": [
+   {
++   "name": "outputFlagKeepsTheRoute",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--verbose"
++   ],
++   "recovery": true
++  },
++  {
++   "name": "unknownFlagIsRefused",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--frobnicate"
++   ],
++   "recovery": true,
++   "refused": "--frobnicate"
++  },
++  {
+    "name": "install",
+    "args": [
+     "run",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/recovery-route.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/recovery-route.test.ts
+@@ -18,6 +18,8 @@
+  for(const row of corpus.cases){
+   expect([row.name,owned(row.args)]).toEqual([row.name,row.recovery]);
+   if(!row.recovery)expect(readNativeRepoRecoveryPlanV1(root,row.args)).toBeUndefined();
++  else if("refused" in row)expect(()=>readNativeRepoRecoveryPlanV1(root,row.args)).toThrow(row.refused);
++  else expect(readNativeRepoRecoveryPlanV1(root,row.args)).toBeDefined();
+  }
+ });
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🟦️.ts
+@@ -18,8 +18,10 @@
+  * @see ../../📸️snapshot/🧲️lane-bound/🟨️.mjs */
+ export function readNativeRepoRecoveryPlanV1(root:string,args:readonly string[]):NativeRepoRecoveryPlanV1|undefined {
+  if(args[0]!=="run")return undefined;const target=args[1]?.split(":");if(!target||target.length<2||target.length>3)return undefined;
+- const dependencies=protocol.nativeDependencies,dependencyTarget=target[1]!;
+- if(target.length===2&&target[0]===dependencies.project&&Object.hasOwn(dependencies.targets,dependencyTarget)&&args.length===3&&["--exclude-dependencies","--exclude-dependencies=true"].includes(args[2]!)){
++ const dependencies=protocol.nativeDependencies,dependencyTarget=target[1]!,flags=args.slice(2).filter(flag=>!protocol.outputOptions.includes(flag)),preview=flags.some(flag=>protocol.previewOptions.includes(flag));
++ const refuse=(flag:string):never=>{throw refuseBuildV1("usage","bootstrap.recovery-flag-refused",{flag,task:args[1]!,allowed:[...protocol.outputOptions,...protocol.previewOptions].join(", ")});};
++ if(target.length===2&&target[0]===dependencies.project&&Object.hasOwn(dependencies.targets,dependencyTarget)&&flags.length>0&&!preview){
++  if(flags.length!==1||!protocol.installOnlyOptions.includes(flags[0]!))refuse(flags.find(flag=>!protocol.installOnlyOptions.includes(flag))??flags[1]!);
+   const kind=dependencies.targets[dependencyTarget as keyof typeof dependencies.targets];
+   if(kind!=="cargo"&&kind!=="python")throw Error("Exact native recovery kind required");
+   const targetSchema=kind==="cargo"?schema.$defs.NativeDependenciesTarget:schema.$defs.NativePythonDependenciesTarget;
+@@ -29,7 +31,8 @@
+  }
+  const hooks=protocol.terminalHooks;
+  if(target.length===2&&target[0]===hooks.project&&Object.hasOwn(hooks.targets,target[1]!)){
+-  if(args.length!==2&&!(args.length===3&&args[2]==="--parallel=1"))return undefined;
++  if(preview||flags.includes("--"))return undefined;
++  if(flags.length>1||flags.length===1&&flags[0]!=="--parallel=1")refuse(flags.find(flag=>flag!=="--parallel=1")??flags[1]!);
+   const command=hooks.targets[target[1] as keyof typeof hooks.targets],observed=captureWorkspaceProjectRevisionV1(laneBoundPathV1(root));
+   const project=JSON.parse(observed.text!) as {name?:unknown;targets?:Record<string,{options?:{command?:unknown}}>},declaration=project?.targets?.[target[1]!];
+   if(project?.name!==hooks.project||validateJsonSchemaSubset(schema.$defs.TerminalHookTarget,declaration).length||declaration?.options?.command!=="repo setup devcontainer "+command)throw Error("Exact dependency-free devcontainer hook required / Exakter Devcontainer-Hook ohne Abhängigkeiten erforderlich");
+@@ -37,29 +40,39 @@
+  }
+  const maintenance=target[0]===protocol.maintenance.project&&Object.hasOwn(protocol.maintenance.targets,target[1]!),frontend=target[0]===protocol.project&&protocol.targets.includes(target[1]!),reset=target[0]===protocol.reset.project&&Object.hasOwn(protocol.reset.targets,target[1]!);if(!maintenance&&!frontend&&!reset)return undefined;
+  let mode=target[2];
+- if(mode!==undefined&&(!frontend||validateJsonSchemaSubset(schema.$defs.FrontendMode,mode).length))return undefined;
++ if(mode!==undefined&&(!frontend||validateJsonSchemaSubset(schema.$defs.FrontendMode,mode).length)||preview)return undefined;
+  let parallel=false,skipBuild=false;
+  for(let index=2;index<args.length;index++){
+   const flag=args[index]!;
++  if(protocol.outputOptions.includes(flag))continue;
+   if(frontend&&/^(?:--configuration|-c)(?:=|$)/u.test(flag)){
+    const delimiter=flag.indexOf("="),chosen=delimiter===-1?args[++index]:flag.slice(delimiter+1);
+-   if(chosen===undefined||validateJsonSchemaSubset(schema.$defs.FrontendMode,chosen).length||mode!==undefined&&mode!==chosen)return undefined;
++   if(chosen===undefined||validateJsonSchemaSubset(schema.$defs.FrontendMode,chosen).length||mode!==undefined&&mode!==chosen)refuse(flag);
+    mode=chosen;continue;
+   }
+   if(!parallel&&/^--parallel=[1-9][0-9]*$/u.test(flag)&&!validateJsonSchemaSubset(schema.$defs.CapacityParallelJobs,Number(flag.slice(11))).length){parallel=true;continue;}
+   if(flag==="--output"&&args[index+1]==="stream"){index++;continue;}
+   if(frontend&&target[1]==="install"&&protocol.installOnlyOptions.includes(flag)){
+-   if(skipBuild)return undefined;
++   if(skipBuild)refuse(flag);
+    skipBuild=true;continue;
+   }
+-  if(!protocol.options.includes(flag)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(flag)))return undefined;
++  if(!protocol.options.includes(flag)&&!(frontend&&target[1]==="build"&&protocol.buildOnlyOptions.includes(flag)))refuse(flag);
+  }
+- if(skipBuild&&mode!==undefined&&mode!=="release")return undefined;
++ if(skipBuild&&mode!==undefined&&mode!=="release")refuse("--exclude-dependencies");
+  const ownerPath=reset?protocol.reset.owner:maintenance?protocol.maintenance.owner:protocol.owner,owner=join(root,ownerPath),manifestPath=laneBoundPathV1(join(owner,"📋️project.json")),capturedRoot=capturedPhysicalSourceRootV1(),capturedPath=capturedRoot===undefined?manifestPath:join(capturedRoot,ownerPath,"📋️project.json"),captured=captureMatchingSourceRevisionV1(manifestPath,capturedPath,protocol.maximumOwnerBytes,true),manifest=JSON.parse(captured.text!);
+  if(validateJsonSchemaSubset(reset?schema.$defs.ResetOwner:maintenance?schema.$defs.MaintenanceOwner:schema.$defs.Owner,manifest).length)throw Error("Exact authored native recovery owner and dependencies required");
+  return reset?Object.freeze({kind:"cache-reset",target:protocol.reset.targets[target[1] as keyof typeof protocol.reset.targets] as "graph"|"nx"|"rust"|"products",owner:join(root,protocol.reset.scriptRoot)}):maintenance?Object.freeze({kind:"maintenance",target:protocol.maintenance.targets[target[1] as keyof typeof protocol.maintenance.targets] as "preview"|"retire",owner:join(root,protocol.maintenance.scriptRoot)}):Object.freeze({kind:"frontend",target:target[1] as "build"|"install",owner,...mode===undefined?{}:{mode:mode as "prototype"|"release"},...skipBuild?{skipBuild:true as const}:{}});
+ }
+ 
++/** 🧰️ A tool named for this one command must be able to run it; a tool that is only the environment's default does not apply, and the answer names it so the caller can say so. */
++export function requireNativeRepoRecoveryToolV1(root:string,raw:readonly string[],selected:readonly string[],environment:NodeJS.ProcessEnv):Readonly<{tool:string;task:string}>|undefined {
++ const boundary=raw.indexOf("--"),words=boundary<0?raw:raw.slice(0,boundary),named=words.flatMap((word,index)=>word==="--tool"?[words[index+1]??""]:word.startsWith("--tool=")?[word.slice(7)]:[]).at(-1),tool=named??environment.SEMIO_BUILD_TOOL;
++ if(tool===undefined||protocol.recoveryTools.includes(tool)||!readNativeRepoRecoveryPlanV1(root,selected))return undefined;
++ const task=selected[1]!;
++ if(named!==undefined)throw refuseBuildV1("usage","bootstrap.recovery-tool-refused",{tool,task,allowed:protocol.recoveryTools.join(", ")});
++ return {tool,task};
++}
++
+ /** 🧬️ Closes the installation's authored build dependency before the Original is issued. */
+ export function nativeRepoRecoveryBuildDescendantsV1(root:string,args:readonly string[]):readonly (readonly string[])[] {
+  const plan=readNativeRepoRecoveryPlanV1(root,args);return plan?.kind==="frontend"&&plan.target==="install"&&!plan.skipBuild?[protocol.buildChild]:[];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🟦️.ts
+@@ -8,6 +8,7 @@
+ import fixture from "../🧫️fixtures/🔣️.json" with {type:"json"};
+ import {readNativeRepoRecoveryPlanV1,runNativeRepoRecoveryV1} from "../🟦️.ts";
+ import {validateJsonSchemaSubset} from "../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
+ import * as routing from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import {checkResourceLeaseControl} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+ import {withBuildTestInvocationV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+@@ -27,20 +28,20 @@
+ 
+ function actualRecovery(readOwner:(path:string)=>string){
+  const source=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("recovery.ts",source,ts.ScriptTarget.Latest,true),names=new Set(["readNativeRepoRecoveryPlanV1","nativeRepoRecoveryBuildDescendantsV1","runNativeRepoRecoveryV1"]),functions=tree.statements.filter(node=>ts.isFunctionDeclaration(node)&&node.name&&names.has(node.name.text));expect(functions.length).toBe(names.size);
+- const code=ts.transpileModule(functions.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,bindings={protocol,schema,join,laneBoundPathV1:(path:string)=>path,capturedPhysicalSourceRootV1:()=>undefined,captureMatchingSourceRevisionV1:(path:string,captured:string,maximum:number,text:boolean)=>{expect(captured).toBe(path);expect(maximum).toBe(protocol.maximumOwnerBytes);expect(text).toBe(true);return {text:readOwner(path)};},captureWorkspaceProjectRevisionV1:(root:string)=>({text:readOwner(join(root,"📋️project.json"))}),validateJsonSchemaSubset,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl};
++ const code=ts.transpileModule(functions.map(node=>node.getText(tree).replace(/^export /u,"")).join("\n"),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.ESNext}}).outputText,bindings={protocol,schema,join,laneBoundPathV1:(path:string)=>path,capturedPhysicalSourceRootV1:()=>undefined,captureMatchingSourceRevisionV1:(path:string,captured:string,maximum:number,text:boolean)=>{expect(captured).toBe(path);expect(maximum).toBe(protocol.maximumOwnerBytes);expect(text).toBe(true);return {text:readOwner(path)};},captureWorkspaceProjectRevisionV1:(root:string)=>({text:readOwner(join(root,"📋️project.json"))}),validateJsonSchemaSubset,refuseBuildV1,requireIssuedResourceControlInvocationV1:routing.requireIssuedResourceControlInvocationV1,checkResourceLeaseControl};
+  return new Function(...Object.keys(bindings),code+";return {readNativeRepoRecoveryPlanV1,nativeRepoRecoveryBuildDescendantsV1,runNativeRepoRecoveryV1}")(...Object.values(bindings));
+ }
+ 
+ test("native recovery uses the authored owner and independent SQLite route oracle",()=>withBuildTestInvocationV1(async original=>{
+  const validate=new Ajv({strict:true}).compile(schema.$defs.Case),owner=actualOwner(),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.Owner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-mcp:build"])?.target).toBe("build");
+- try{db.exec("CREATE TABLE options(value TEXT PRIMARY KEY);CREATE TABLE build_options(value TEXT PRIMARY KEY)");for(const value of protocol.options)db.query("INSERT INTO options VALUES (?)").run(value);for(const value of protocol.buildOnlyOptions)db.query("INSERT INTO build_options VALUES (?)").run(value);
++ try{db.exec("CREATE TABLE options(value TEXT PRIMARY KEY);CREATE TABLE build_options(value TEXT PRIMARY KEY)");for(const value of [...protocol.options,...protocol.outputOptions])db.query("INSERT INTO options VALUES (?)").run(value);for(const value of protocol.buildOnlyOptions)db.query("INSERT INTO build_options VALUES (?)").run(value);
+  for(const row of fixture.cases){expect(validate(row),JSON.stringify(validate.errors)).toBe(true);const selected=db.query(`WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-mcp:build','repo-mcp:install') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM options) AND NOT(json_extract(?1,'$[1]')='repo-mcp:build' AND value IN(SELECT value FROM build_options)) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),10) ELSE NULL END target`).get(JSON.stringify(row.args)) as {target:string|null};expect(selected.target,row.name).toBe(row.target);
+   const manifest=structuredClone(owner);if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")manifest.targets.build.options.command="bun foreign.ts";if(row.fault==="dependencies")manifest.targets.build.dependsOn=["other"];
+   let reads=0;const sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.owner,"📋️project.json"));return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"native-recovery-law",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(Error("native-recovery-cancelled"));const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued,events:string[]=[],failure=Object.freeze({source:"owned-go-failure"});let caught:unknown,failed=false;
+   const action=async(name:string,context:any)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(issued);expect(context.root).toBe(join("/workspace",protocol.owner));expect(context.repoRoot).toBe("/workspace");events.push(name);await Promise.resolve();if(row.fault==="reject")throw failure;};
+   try{const admitted=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{build:(context:any)=>action("build",context),install:(context:any)=>action("install",context),child:async(root:string,args:string[],parent:any,control:any)=>{expect(root).toBe("/workspace");expect(args).toEqual(protocol.buildChild);expect(parent).toBe(original);expect(control).toBe(issued);events.push("child");await Promise.resolve();}});expect(admitted).toBe(row.target!==null);}catch(error){caught=error;failed=true;}
+-  expect(failed,row.name).toBe(row.fault!=="none");expect(events,row.name).toEqual(row.events);if(row.fault==="reject")expect(caught).toBe(failure);if(row.fault==="spread"||row.fault==="abort"||row.target===null)expect(reads).toBe(0);
+-  if(row.fault==="none")expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual(row.target==="install"?[protocol.buildChild]:[]);
++  expect(failed,row.name).toBe(row.fault!=="none"||row.refused!==undefined);if(row.refused!==undefined)expect((caught as {values:{flag:string}}).values.flag,row.name).toBe(row.refused);expect(events,row.name).toEqual(row.events);if(row.fault==="reject")expect(caught).toBe(failure);if(row.fault==="spread"||row.fault==="abort"||row.target===null)expect(reads).toBe(0);
++  if(row.fault==="none"&&row.refused===undefined)expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual(row.target==="install"?[protocol.buildChild]:[]);
+  }
+  }finally{db.close();}
+ }),60000);
+@@ -92,7 +93,7 @@
+    const manifest=structuredClone(owner),selected=manifest.targets['cache-retire-inactive-preview'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")selected.options.command="bun foreign.ts";if(row.fault==="dependencies")selected.dependsOn=["other"];if(row.fault==="cwd")selected.options.cwd="foreign";if(row.fault==="forward")selected.options.forwardAllArgs=true;if(row.fault==="source")selected.metadata.semio.execution.kind="orchestration";
+    let reads=0;const sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.maintenance.owner,"📋️project.json"));if(row.fault==="capture")throw Error("Physical bounded capture refused");return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"maintenance-recovery",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(Error("maintenance-cancelled"));const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued,failure=Object.freeze({owner:"maintenance-refusal"}),events:string[]=[];let failed=false,caught:unknown;
+    try{const result=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{maintenance:async(context:any,operation:string)=>{expect(context.invocation).toBe(original);expect(context.control).toBe(issued);expect(context.root).toBe(join("/workspace",protocol.maintenance.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect<unknown>(operation).toBe(row.target);events.push(operation);await Promise.resolve();if(row.fault==="reject")throw failure;},build:async()=>{throw Error("Foreign build port reached");},install:async()=>{throw Error("Foreign install port reached");},child:async()=>{throw Error("Undeclared maintenance child reached");}});expect(result).toBe(row.target!==null);}catch(error){failed=true;caught=error;}
+-   expect(failed,row.name).toBe(row.fault!=="none");expect(events,row.name).toEqual(row.target!==null&&["none","reject"].includes(row.fault)?[row.target]:[]);if(row.fault==="reject")expect(caught).toBe(failure);if(row.fault==="spread"||row.fault==="abort"||row.target===null)expect(reads).toBe(0);if(row.fault==="none")expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);
++   expect(failed,row.name).toBe(row.fault!=="none"||row.refused!==undefined);expect(events,row.name).toEqual(row.target!==null&&["none","reject"].includes(row.fault)?[row.target]:[]);if(row.fault==="reject")expect(caught).toBe(failure);if(row.fault==="spread"||row.fault==="abort"||row.target===null)expect(reads).toBe(0);if(row.fault==="none"&&row.refused===undefined)expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);
+   }
+  }finally{database.close();}
+ }));
+@@ -105,7 +106,7 @@
+ },30000);
+ 
+ 
+-test("inactive Nx reset reaches only the fixed owner before graph admission under the actual Original",()=>withBuildTestInvocationV1(async original=>{const owner=JSON.parse(readFileSync(join(process.cwd(),protocol.reset.owner,"📋️project.json"),"utf8")),validate=new Ajv({strict:true}).compile(schema.$defs.ResetCase),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.ResetOwner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-reset:cache-reset-nx"])?.kind).toBe("cache-reset");try{const driverSource=readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts",import.meta.url),"utf8"),driverTree=ts.createSourceFile("reset.ts",driverSource,ts.ScriptTarget.Latest,true),profileFunction=driverTree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="readInactiveRepositoryCacheResetProfileV1");if(!profileFunction)throw Error("Actual closed reset profile selector required");const resetSchema=JSON.parse(readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",import.meta.url),"utf8")),profileCode=ts.transpileModule(profileFunction.getText(driverTree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,readProfile=new Function("schema",profileCode+";return readInactiveRepositoryCacheResetProfileV1")(resetSchema),validateProfile=new Ajv({strict:true}).compile(schema.$defs.ResetArgumentsCase);for(const row of fixture.resetArguments){expect(validateProfile(row),row.name).toBe(true);const oracle=db.query("SELECT CASE WHEN json_array_length(?1)=1 AND json_extract(?1,'$[0]') IN ('graph','nx','rust','products','dependencies') THEN json_extract(?1,'$[0]') ELSE NULL END profile").get(JSON.stringify(row.args))as{profile:string|null};expect(oracle.profile,row.name).toBe(row.profile);if(row.profile===null)expect(()=>readProfile(row.args),row.name).toThrow();else expect(readProfile(row.args),row.name).toBe(row.profile);}for(const row of fixture.reset){expect(validate(row),row.name).toBe(true);const oracle=db.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-reset:cache-reset-graph','repo-cache-reset:cache-reset-nx','repo-cache-reset:cache-reset-rust','repo-cache-reset:cache-reset-products') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM json_each(?2)) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),30) ELSE NULL END target").get(JSON.stringify(row.args),JSON.stringify(protocol.options))as{target:string|null};expect(oracle.target,row.name).toBe(row.target);const manifest=structuredClone(owner),target=manifest.targets[row.args[1]?.split(':')[1]??'cache-reset-nx'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")target.options.command="bun foreign.ts";if(row.fault==="dependencies")target.dependsOn=["other"];if(row.fault==="outputs")target.outputs=["foreign"];if(row.fault==="cache")target.cache=true;if(row.fault==="cwd")target.options.cwd="foreign";if(row.fault==="forward")target.options.forwardAllArgs=true;if(row.fault==="source")target.metadata.semio.execution.kind="orchestration";let reads=0,calls=0,failed=false,error:unknown;const primary=Object.freeze({reset:row.name}),sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.reset.owner,"📋️project.json"));if(row.fault==="capture")throw primary;return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"nx-reset-dispatch",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(primary);const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued;try{const admitted=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{reset:async(context:any,profile:string)=>{calls++;expect<unknown>(profile).toBe(row.target);expect(context.root).toBe(join("/workspace",protocol.reset.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect(context.invocation).toBe(original);expect(context.control).toBe(issued);await Promise.resolve();if(row.fault==="reject")throw primary;}});expect(admitted,row.name).toBe(row.target!==null);}catch(value){failed=true;error=value;}expect(failed,row.name).toBe(row.fault!=="none");expect(calls,row.name).toBe(row.target!==null&&(row.fault==="none"||row.fault==="reject")?1:0);if(["capture","reject"].includes(row.fault))expect(Object.is(error,primary),row.name).toBe(true);else if(failed&&!["spread","abort"].includes(row.fault))expect((error as Error).message,row.name).toBe("Exact authored native recovery owner and dependencies required");if(row.target===null||["spread","abort"].includes(row.fault))expect(reads,row.name).toBe(0);if(row.fault==="none")expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);}}finally{db.close();}}));
++test("inactive Nx reset reaches only the fixed owner before graph admission under the actual Original",()=>withBuildTestInvocationV1(async original=>{const owner=JSON.parse(readFileSync(join(process.cwd(),protocol.reset.owner,"📋️project.json"),"utf8")),validate=new Ajv({strict:true}).compile(schema.$defs.ResetCase),db=new Database(":memory:");expect(new Ajv({strict:true}).validate(schema.$defs.ResetOwner,owner)).toBe(true);expect(readNativeRepoRecoveryPlanV1(process.cwd(),["run","repo-cache-reset:cache-reset-nx"])?.kind).toBe("cache-reset");try{const driverSource=readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/📜️script.ts",import.meta.url),"utf8"),driverTree=ts.createSourceFile("reset.ts",driverSource,ts.ScriptTarget.Latest,true),profileFunction=driverTree.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="readInactiveRepositoryCacheResetProfileV1");if(!profileFunction)throw Error("Actual closed reset profile selector required");const resetSchema=JSON.parse(readFileSync(new URL("../../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/♻️reset/🧬️schema/🔣️.json",import.meta.url),"utf8")),profileCode=ts.transpileModule(profileFunction.getText(driverTree).replace(/^export /u,""),{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,readProfile=new Function("schema",profileCode+";return readInactiveRepositoryCacheResetProfileV1")(resetSchema),validateProfile=new Ajv({strict:true}).compile(schema.$defs.ResetArgumentsCase);for(const row of fixture.resetArguments){expect(validateProfile(row),row.name).toBe(true);const oracle=db.query("SELECT CASE WHEN json_array_length(?1)=1 AND json_extract(?1,'$[0]') IN ('graph','nx','rust','products','dependencies') THEN json_extract(?1,'$[0]') ELSE NULL END profile").get(JSON.stringify(row.args))as{profile:string|null};expect(oracle.profile,row.name).toBe(row.profile);if(row.profile===null)expect(()=>readProfile(row.args),row.name).toThrow();else expect(readProfile(row.args),row.name).toBe(row.profile);}for(const row of fixture.reset){expect(validate(row),row.name).toBe(true);const oracle=db.query("WITH a AS(SELECT key i,value FROM json_each(?1)) SELECT CASE WHEN json_extract(?1,'$[0]')='run' AND json_extract(?1,'$[1]') IN ('repo-cache-reset:cache-reset-graph','repo-cache-reset:cache-reset-nx','repo-cache-reset:cache-reset-rust','repo-cache-reset:cache-reset-products') AND NOT EXISTS(SELECT 1 FROM a WHERE i>=2 AND value NOT IN(SELECT value FROM json_each(?2)) AND NOT(value='--output' AND coalesce((SELECT value FROM a n WHERE n.i=a.i+1),'')='stream') AND NOT(value='stream' AND coalesce((SELECT value FROM a p WHERE p.i=a.i-1),'')='--output')) THEN substr(json_extract(?1,'$[1]'),30) ELSE NULL END target").get(JSON.stringify(row.args),JSON.stringify(protocol.options))as{target:string|null};expect(oracle.target,row.name).toBe(row.target);const manifest=structuredClone(owner),target=manifest.targets[row.args[1]?.split(':')[1]??'cache-reset-nx'];if(row.fault==="owner")manifest.name="foreign";if(row.fault==="command")target.options.command="bun foreign.ts";if(row.fault==="dependencies")target.dependsOn=["other"];if(row.fault==="outputs")target.outputs=["foreign"];if(row.fault==="cache")target.cache=true;if(row.fault==="cwd")target.options.cwd="foreign";if(row.fault==="forward")target.options.forwardAllArgs=true;if(row.fault==="source")target.metadata.semio.execution.kind="orchestration";let reads=0,calls=0,failed=false,error:unknown;const primary=Object.freeze({reset:row.name}),sut=actualRecovery(path=>{reads++;expect(path).toBe(join("/workspace",protocol.reset.owner,"📋️project.json"));if(row.fault==="capture")throw primary;return JSON.stringify(manifest);}),issued=routing.createIssuedResourceControlV1(original,"nx-reset-dispatch",5000),stop=new AbortController();if(row.fault==="abort")stop.abort(primary);const phase=row.fault==="spread"?{...issued}:row.fault==="abort"?routing.createRequestedIssuedResourceControlV1(issued,0,stop.signal):issued;try{const admitted=await sut.runNativeRepoRecoveryV1("/workspace",row.args,original,phase,{reset:async(context:any,profile:string)=>{calls++;expect<unknown>(profile).toBe(row.target);expect(context.root).toBe(join("/workspace",protocol.reset.scriptRoot));expect(context.repoRoot).toBe("/workspace");expect(context.invocation).toBe(original);expect(context.control).toBe(issued);await Promise.resolve();if(row.fault==="reject")throw primary;}});expect(admitted,row.name).toBe(row.target!==null);}catch(value){failed=true;error=value;}expect(failed,row.name).toBe(row.fault!=="none"||row.refused!==undefined);expect(calls,row.name).toBe(row.target!==null&&(row.fault==="none"||row.fault==="reject")?1:0);if(["capture","reject"].includes(row.fault))expect(Object.is(error,primary),row.name).toBe(true);else if(failed&&!["spread","abort"].includes(row.fault))expect((error as Error).message,row.name).toContain(row.refused===undefined?"Exact authored native recovery owner and dependencies required":"bootstrap.recovery-flag-refused");if(row.target===null||["spread","abort"].includes(row.fault))expect(reads,row.name).toBe(0);if(row.fault==="none"&&row.refused===undefined)expect(sut.nativeRepoRecoveryBuildDescendantsV1("/workspace",row.args)).toEqual([]);}}finally{db.close();}}));
+ 
+ 
+ test("capacity-admitted recovery retains the actual captured dispatcher and bypasses Graph admission",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🐍️oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🐍️oracle/🐍️.py
+@@ -14,16 +14,20 @@
+     reset = project == protocol["reset"]["project"] and target in protocol["reset"]["targets"]
+     if not (maintenance or frontend or reset):
+         return None
+-    exclusions = args[2:].count("--exclude-dependencies") + args[2:].count("--exclude-dependencies=true")
+-    skip_build = frontend and target == "install" and exclusions == 1
+-    index = 2
+-    while index < len(args):
+-        option = args[index]
+-        if option == "--output" and index + 1 < len(args) and args[index + 1] == "stream":
++    flags = [option for option in args[2:] if option not in protocol["outputOptions"]]
++    if any(option in protocol["previewOptions"] for option in flags):
++        return None
++    skip_build = False
++    index = 0
++    while index < len(flags):
++        option = flags[index]
++        if option == "--output" and index + 1 < len(flags) and flags[index + 1] == "stream":
+             index += 2
+             continue
+-        if option not in protocol["options"] and not (frontend and target == "build" and option in protocol["buildOnlyOptions"]) and not (skip_build and option in protocol["installOnlyOptions"]):
+-            return None
++        if frontend and target == "install" and option in protocol["installOnlyOptions"] and not skip_build:
++            skip_build = True
++        elif option not in protocol["options"] and not (frontend and target == "build" and option in protocol["buildOnlyOptions"]):
++            return {"refused": option}
+         index += 1
+     if reset:
+         return {"kind": "cache-reset", "target": protocol["reset"]["targets"][target], "owner": protocol["reset"]["scriptRoot"]}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🔣️.json
+@@ -77,19 +77,22 @@
+     },
+     {"name": "artifact-only install", "args": ["run", "repo-mcp:install", "--exclude-dependencies"], "kind": "frontend", "target": "install", "skipBuild": true},
+     {"name": "artifact-only install with explicit true", "args": ["run", "repo-mcp:install", "--exclude-dependencies=true"], "kind": "frontend", "target": "install", "skipBuild": true},
+-    {"name": "false exclusion uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-dependencies=false"], "kind": null, "target": null},
+-    {"name": "generic alias uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-task-dependencies"], "kind": null, "target": null},
+-    {"name": "duplicate exclusion uses ordinary selection", "args": ["run", "repo-mcp:install", "--exclude-dependencies", "--exclude-dependencies=true"], "kind": null, "target": null},
+-    {"name": "exclusion after tail uses ordinary selection", "args": ["run", "repo-mcp:install", "--", "--exclude-dependencies"], "kind": null, "target": null},
++    {"name": "output flags keep the artifact-only install", "args": ["run", "repo-mcp:install", "--verbose", "--exclude-dependencies", "--no-color"], "kind": "frontend", "target": "install", "skipBuild": true},
++    {"name": "an output flag keeps the build", "args": ["run", "repo-mcp:build", "--verbose"], "kind": "frontend", "target": "build"},
++    {"name": "a preview keeps ordinary planning", "args": ["run", "repo-mcp:install", "--dry-run"], "kind": null, "target": null},
++    {"name": "false exclusion is refused", "args": ["run", "repo-mcp:install", "--exclude-dependencies=false"], "kind": null, "target": null, "refused": "--exclude-dependencies=false"},
++    {"name": "generic alias is refused", "args": ["run", "repo-mcp:install", "--exclude-task-dependencies"], "kind": null, "target": null, "refused": "--exclude-task-dependencies"},
++    {"name": "duplicate exclusion is refused", "args": ["run", "repo-mcp:install", "--exclude-dependencies", "--exclude-dependencies=true"], "kind": null, "target": null, "refused": "--exclude-dependencies=true"},
++    {"name": "exclusion after tail is refused", "args": ["run", "repo-mcp:install", "--", "--exclude-dependencies"], "kind": null, "target": null, "refused": "--"},
+     {
+-      "name": "a build only option on maintenance is not recovery",
++      "name": "a build only option on maintenance is refused",
+       "args": [
+         "run",
+         "repo-cache-reset:cache-reset-nx",
+         "--exclude-dependencies"
+       ],
+       "kind": null,
+-      "target": null
++      "target": null, "refused": "--exclude-dependencies"
+     },
+     {
+       "name": "preview maintenance",
+@@ -131,7 +134,7 @@
+       "target": "nx"
+     },
+     {
+-      "name": "another output mode is not recovery",
++      "name": "another output mode is refused",
+       "args": [
+         "run",
+         "repo-mcp:build",
+@@ -139,37 +142,37 @@
+         "json"
+       ],
+       "kind": null,
+-      "target": null
++      "target": null, "refused": "--output"
+     },
+     {
+-      "name": "a dangling output option is not recovery",
++      "name": "a dangling output option is refused",
+       "args": [
+         "run",
+         "repo-mcp:build",
+         "--output"
+       ],
+       "kind": null,
+-      "target": null
++      "target": null, "refused": "--output"
+     },
+     {
+-      "name": "an unknown option is not recovery",
++      "name": "an unknown option is refused",
+       "args": [
+         "run",
+         "repo-mcp:build",
+-        "--verbose"
++        "--frobnicate"
+       ],
+       "kind": null,
+-      "target": null
++      "target": null, "refused": "--frobnicate"
+     },
+     {
+-      "name": "a stray positional is not recovery",
++      "name": "a stray positional is refused",
+       "args": [
+         "run",
+         "repo-mcp:build",
+         "extra"
+       ],
+       "kind": null,
+-      "target": null
++      "target": null, "refused": "extra"
+     },
+     {
+       "name": "another verb is not recovery",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🟦️.ts
+@@ -31,7 +31,13 @@
+ test("every argument vector selects what the corpus and the Python reading say, with the authored owner directories",()=>{
+  const answers=ask(corpus.cases.map(row=>row.args));
+  for(const[index,row]of corpus.cases.entries()){
+-  const plan=readNativeRepoRecoveryPlanV1(root,row.args),expected=answers[index];
++  const expected=answers[index];
++  if("refused" in row){
++   expect(expected,row.name).toEqual({refused:row.refused});
++   expect(()=>readNativeRepoRecoveryPlanV1(root,row.args),row.name).toThrow(`bootstrap.recovery-flag-refused {"flag":${JSON.stringify(row.refused)},`);
++   continue;
++  }
++  const plan=readNativeRepoRecoveryPlanV1(root,row.args);
+   expect<unknown>(plan?.kind??null,row.name).toBe(row.kind);expect<unknown>(plan?.target??null,row.name).toBe(row.target);
+   expect(expected?.kind??null,row.name).toBe(row.kind);expect(expected?.target??null,row.name).toBe(row.target);
+   if(plan){expect(plan.owner,row.name).toBe(join(root,...expected.owner.split("/")));expect(Object.isFrozen(plan),row.name).toBe(true);}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧮️arguments/🧬️schema/🔣️.json
+@@ -47,6 +47,7 @@
+             ]
+           },
+           "skipBuild": { "const": true },
++          "refused": { "type": "string", "minLength": 1 },
+           "target": {
+             "enum": [
+               "build",
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧰️tool/🔣️.json
+@@ -0,0 +1,100 @@
++{
++ "title": "Tool of a recovery command",
++ "description": "\ud83e\uddf0\ufe0f Which build tool choices a recovery command accepts: runs, refused when a tool named for this command cannot run it, or noted when such a tool is only the environment's default.",
++ "cases": [
++  {
++   "name": "no tool is named",
++   "args": [
++    "run",
++    "repo-mcp:install"
++   ],
++   "environment": {},
++   "outcome": "runs"
++  },
++  {
++   "name": "another tool is named",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--tool=nx"
++   ],
++   "environment": {},
++   "outcome": "refused"
++  },
++  {
++   "name": "another tool is named in two words",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--tool",
++    "bazel"
++   ],
++   "environment": {},
++   "outcome": "refused"
++  },
++  {
++   "name": "another tool is named before the command",
++   "args": [
++    "--tool=nx",
++    "run",
++    "repo-mcp:install"
++   ],
++   "environment": {},
++   "outcome": "refused"
++  },
++  {
++   "name": "the repository tool is named",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--tool=semio"
++   ],
++   "environment": {},
++   "outcome": "runs"
++  },
++  {
++   "name": "another tool is only the default",
++   "args": [
++    "run",
++    "repo-mcp:install"
++   ],
++   "environment": {
++    "SEMIO_BUILD_TOOL": "nx"
++   },
++   "outcome": "noted"
++  },
++  {
++   "name": "the named tool outweighs the default",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--tool=semio"
++   ],
++   "environment": {
++    "SEMIO_BUILD_TOOL": "nx"
++   },
++   "outcome": "runs"
++  },
++  {
++   "name": "an ordinary task takes any tool",
++   "args": [
++    "run",
++    "repo-mcp:test",
++    "--tool=nx"
++   ],
++   "environment": {},
++   "outcome": "runs"
++  },
++  {
++   "name": "a preview takes any tool",
++   "args": [
++    "run",
++    "repo-mcp:install",
++    "--dry-run",
++    "--tool=nx"
++   ],
++   "environment": {},
++   "outcome": "runs"
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧪️tests/🧰️tool/🟦️.ts
+@@ -0,0 +1,21 @@
++import {expect,test} from "bun:test";
++import {resolve} from "node:path";
++import {requireNativeRepoRecoveryToolV1} from "../../🟦️.ts";
++import {parseBuildInvocationV1} from "../../../../🧭️invocation/🟦️.ts";
++import {createBuildBootstrapCapabilitiesV1} from "../../../../📥️caller/📤️child/🟦️.ts";
++import corpus from "./🔣️.json" with {type:"json"};
++
++const root=resolve(import.meta.dirname,"../../../../../../../../../..");
++
++test("a tool named for a recovery command is obeyed or refused, a default is only noted",()=>{
++ for(const row of corpus.cases){
++  const environment=row.environment as NodeJS.ProcessEnv,selected=parseBuildInvocationV1(row.args,environment).args;
++  let outcome="refused";
++  try{outcome=requireNativeRepoRecoveryToolV1(root,row.args,selected,environment)?"noted":"runs";}catch(error){expect((error as {key:string}).key,row.name).toBe("build.bootstrap.recovery-tool-refused");}
++  expect(outcome,row.name).toBe(row.outcome);
++ }
++});
++
++test("the door refuses another tool before any grant is made",async()=>{
++ await expect(createBuildBootstrapCapabilitiesV1(root,["run","repo-mcp:install","--tool=nx"],{})).rejects.toMatchObject({key:"build.bootstrap.recovery-tool-refused"});
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧫️fixtures/🔣️.json
+@@ -84,6 +84,7 @@
+       ],
+       "fault": "none",
+       "target": null,
++      "refused": "--skip-cache=false",
+       "events": []
+     },
+     {
+@@ -96,6 +97,7 @@
+       ],
+       "fault": "none",
+       "target": null,
++      "refused": "--",
+       "events": []
+     },
+     {
+@@ -127,6 +129,7 @@
+       ],
+       "fault": "none",
+       "target": null,
++      "refused": "--unknown",
+       "events": []
+     },
+     {
+@@ -211,6 +214,7 @@
+       ],
+       "fault": "none",
+       "target": null,
++      "refused": "--output",
+       "events": []
+     },
+     {
+@@ -319,7 +323,7 @@
+         "--exclude-dependencies"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--exclude-dependencies"
+     },
+     {
+       "name": "--skip-cache=false",
+@@ -329,7 +333,7 @@
+         "--skip-cache=false"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--skip-cache=false"
+     },
+     {
+       "name": "--unknown",
+@@ -339,7 +343,7 @@
+         "--unknown"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--unknown"
+     },
+     {
+       "name": "--force",
+@@ -349,7 +353,7 @@
+         "--force"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--force"
+     },
+     {
+       "name": "tail",
+@@ -360,7 +364,7 @@
+         "retire-historical"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--"
+     },
+     {
+       "name": "configuration",
+@@ -530,7 +534,7 @@
+         "--force"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--force"
+     },
+     {
+       "name": "reject---exclude-dependencies",
+@@ -540,7 +544,7 @@
+         "--exclude-dependencies"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--exclude-dependencies"
+     },
+     {
+       "name": "reject---skip-cache=false",
+@@ -550,7 +554,7 @@
+         "--skip-cache=false"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--skip-cache=false"
+     },
+     {
+       "name": "reject---unknown",
+@@ -560,7 +564,7 @@
+         "--unknown"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--unknown"
+     },
+     {
+       "name": "no-arguments",
+@@ -571,7 +575,7 @@
+         "reset"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--"
+     },
+     {
+       "name": "no-configuration",
+@@ -748,7 +752,7 @@
+         "--force"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--force"
+     },
+     {
+       "name": "graph-reject---exclude-dependencies",
+@@ -758,7 +762,7 @@
+         "--exclude-dependencies"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--exclude-dependencies"
+     },
+     {
+       "name": "graph-reject---skip-cache=false",
+@@ -768,7 +772,7 @@
+         "--skip-cache=false"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--skip-cache=false"
+     },
+     {
+       "name": "graph-reject---unknown",
+@@ -778,7 +782,7 @@
+         "--unknown"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--unknown"
+     },
+     {
+       "name": "graph-no-arguments",
+@@ -789,7 +793,7 @@
+         "reset"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--"
+     },
+     {
+       "name": "graph-no-configuration",
+@@ -936,7 +940,7 @@
+         "../g"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--path"
+     },
+     {
+       "name": "graph-no-profile-override",
+@@ -946,7 +950,7 @@
+         "--partition=nx"
+       ],
+       "fault": "none",
+-      "target": null
++      "target": null, "refused": "--partition=nx"
+     },
+     {
+       "name": "rust-fixed-owner",
+@@ -1252,7 +1256,7 @@
+         "--parallel=0"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=0"
+     },
+     {
+       "name": "closed scheduler --parallel=-1",
+@@ -1262,7 +1266,7 @@
+         "--parallel=-1"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=-1"
+     },
+     {
+       "name": "closed scheduler --parallel=01",
+@@ -1272,7 +1276,7 @@
+         "--parallel=01"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=01"
+     },
+     {
+       "name": "closed scheduler --parallel=1.5",
+@@ -1282,7 +1286,7 @@
+         "--parallel=1.5"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=1.5"
+     },
+     {
+       "name": "closed scheduler --parallel=1e2",
+@@ -1292,7 +1296,7 @@
+         "--parallel=1e2"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=1e2"
+     },
+     {
+       "name": "closed scheduler --parallel=Infinity",
+@@ -1302,7 +1306,7 @@
+         "--parallel=Infinity"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=Infinity"
+     },
+     {
+       "name": "closed scheduler --parallel=NaN",
+@@ -1312,7 +1316,7 @@
+         "--parallel=NaN"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=NaN"
+     },
+     {
+       "name": "closed scheduler --parallel=9007199254740992",
+@@ -1322,7 +1326,7 @@
+         "--parallel=9007199254740992"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=9007199254740992"
+     },
+     {
+       "name": "closed scheduler --parallel=",
+@@ -1332,7 +1336,7 @@
+         "--parallel="
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel="
+     },
+     {
+       "name": "closed scheduler --parallel 1",
+@@ -1343,7 +1347,7 @@
+         "1"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel"
+     },
+     {
+       "name": "closed scheduler --parallel=1 --parallel=2",
+@@ -1354,7 +1358,7 @@
+         "--parallel=2"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--parallel=2"
+     },
+     {
+       "name": "closed scheduler --parallel=1 --force",
+@@ -1365,7 +1369,7 @@
+         "--force"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--force"
+     },
+     {
+       "name": "closed scheduler --parallel=1 -- --force",
+@@ -1377,7 +1381,7 @@
+         "--force"
+       ],
+       "grant": null,
+-      "target": null
++      "target": null, "refused": "--"
+     },
+     {
+       "name": "ordinary target remains ordinary",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚀️bootstrap/⌨️cli/🧬️schema/🔣️.json
+@@ -42,6 +42,9 @@
+           "--exclude-dependencies",
+           "--exclude-dependencies=true"
+         ],
++        "outputOptions": ["--verbose", "--quiet", "--no-color", "--json", "--progress"],
++        "previewOptions": ["--dry-run", "--dry-run=true", "--graph", "--graph=stdout", "--help", "-h"],
++        "recoveryTools": ["semio"],
+         "maximumOwnerBytes": 65536,
+         "maintenance": {
+           "project": "repo-cache-retirement",
+@@ -212,6 +215,10 @@
+             "type": "string"
+           }
+         },
++        "refused": {
++          "type": "string",
++          "minLength": 1
++        },
+         "fault": {
+           "enum": [
+             "none",
+@@ -402,7 +409,7 @@
+         "fault",
+         "target"
+       ],
+-      "properties": {
++      "properties": { "refused": {"type": "string", "minLength": 1},
+         "name": {
+           "type": "string",
+           "minLength": 1
+@@ -809,7 +816,7 @@
+         "fault",
+         "target"
+       ],
+-      "properties": {
++      "properties": { "refused": {"type": "string", "minLength": 1},
+         "name": {
+           "type": "string",
+           "minLength": 1
+@@ -893,7 +900,7 @@
+         "grant",
+         "target"
+       ],
+-      "properties": {
++      "properties": { "refused": {"type": "string", "minLength": 1},
+         "name": {
+           "type": "string",
+           "minLength": 1

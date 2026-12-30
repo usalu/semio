@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🏭️generated-sources/🧪️tests/🦀️.rs
+@@ -159,7 +159,7 @@ impl Runner for ProcessRunner<'_> {
+     fn run(&self, program: &Path, arguments: &[String], cwd: &Path, _: &str, environment: &[(String, String)]) -> Result<(), (String, String)> {
+         if (self.cancelled)() { return Err(("cancelled".to_owned(), String::new())); }
+         let ran = std::process::Command::new(program).args(arguments).current_dir(cwd).envs(environment.iter().map(|(name, value)| (name, value))).output().map_err(|error| ("spawn".to_owned(), error.to_string()))?;
+-        if ran.status.success() { Ok(()) } else { Err((ran.status.code().map_or_else(|| "spawn".to_owned(), |code| code.to_string()), String::from_utf8_lossy(&ran.stderr).into_owned())) }
++        if ran.status.success() { Ok(()) } else { Err((ran.status.code().map_or_else(|| "spawn".to_owned(), |code| code.to_string()), String::from_utf8_lossy(&[ran.stdout, ran.stderr].concat()).into_owned())) }
+     }
+ }
+ 

@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file",
+    "sheet",
+    "rule",
+    "cells",
+    "invalid",
+    "accepted",
+    "messages",
+    "list",
+    "unrelatedList",
+    "comparisons",
+    "decimal"
+  ],
+  "properties": {
+    "file": {
+      "type": "string"
+    },
+    "sheet": {
+      "type": "string"
+    },
+    "rule": {
+      "type": "object",
+      "required": [
+        "type",
+        "operator",
+        "formula1",
+        "formula2",
+        "sqref",
+        "allowBlank",
+        "showErrorMessage",
+        "errorStyle"
+      ],
+      "properties": {
+        "type": {
+          "const": "whole"
+        },
+        "operator": {
+          "const": "between"
+        },
+        "formula1": {
+          "type": "string"
+        },
+        "formula2": {
+          "type": "string"
+        },
+        "sqref": {
+          "type": "string"
+        },
+        "allowBlank": {
+          "type": "boolean"
+        },
+        "showErrorMessage": {
+          "type": "boolean"
+        },
+        "errorStyle": {
+          "const": "stop"
+        }
+      },
+      "additionalProperties": false
+    },
+    "cells": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "number",
+          "string"
+        ]
+      },
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+      }
+    },
+    "invalid": {
+      "type": "string"
+    },
+    "accepted": {
+      "type": "string"
+    },
+    "messages": {
+      "type": "object",
+      "required": [
+        "en",
+        "de"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "en": {
+          "type": "string"
+        },
+        "de": {
+          "type": "string"
+        }
+      }
+    },
+    "list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "options",
+        "invalid",
+        "accepted"
+      ],
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+        },
+        "options": {
+          "type": "array",
+          "minItems": 2,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "invalid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "accepted": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "unrelatedList": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "formula1"
+      ],
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+        },
+        "formula1": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "comparisons": {
+      "type": "array",
+      "minItems": 2,
+      "items": false,
+      "prefixItems": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address",
+            "formula1",
+            "invalid",
+            "accepted",
+            "operator"
+          ],
+          "properties": {
+            "address": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+            },
+            "formula1": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "invalid": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "accepted": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "operator": {
+              "const": "greaterThan"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "address",
+            "formula1",
+            "invalid",
+            "accepted",
+            "operator",
+            "formula2"
+          ],
+          "properties": {
+            "address": {
+              "type": "string",
+              "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+            },
+            "formula1": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "invalid": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "accepted": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            },
+            "operator": {
+              "const": "notBetween"
+            },
+            "formula2": {
+              "type": "string",
+              "pattern": "^-?(?:0|[1-9][0-9]*)$"
+            }
+          }
+        }
+      ]
+    },
+    "decimal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "address",
+        "formula1",
+        "formula2",
+        "invalid",
+        "accepted"
+      ],
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^[A-Z]{1,3}[1-9][0-9]{0,6}$"
+        },
+        "formula1": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]+$"
+        },
+        "formula2": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]+$"
+        },
+        "invalid": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]+$"
+        },
+        "accepted": {
+          "type": "string",
+          "pattern": "^-?[0-9]+\\.[0-9]+$"
+        }
+      }
+    }
+  }
+}

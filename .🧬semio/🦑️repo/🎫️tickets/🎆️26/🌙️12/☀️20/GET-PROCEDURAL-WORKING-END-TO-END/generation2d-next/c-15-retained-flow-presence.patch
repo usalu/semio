@@ -1,0 +1,686 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️flow-play-app/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎛️flow-play-app/🦀️.rs
+@@ -83,7 +83,7 @@
+     }
+ 
+     fn build_presence_store_one_item_preparation_factory() -> Option<Arc<dyn store::ArtifactEphemeralOneItemPreparationFactory<Self::Presence, Self::PresenceMutation>>> {
+-        Some(semio_plugin::cold_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
++        Some(semio_plugin::bounded_transient_preparation_factory::<Self::Presence, Self::PresenceMutation>())
+     }
+ 
+     fn peer_overlay_fingerprint(peers: &semio_plugin::PresencePeersView<'_, Self::Presence>) -> u64 {
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -1,3 +1,37 @@
+-//! 🎚️ Native representations of authored config field sets.
++//! 🎚️ Text and canonical JSON representation of the presence set mutations.
+ use super::*;
+-store::field_set_mutations_text!(FlowPresenceMutation { SetPreviewOffNodeIds "set-preview-off-node-ids", SetCamera "set-camera", SetHeldRows "set-held-rows" });
++use store::__pack_json::{ArtifactCanonicalJsonNode, ArtifactCanonicalJsonText, ArtifactCanonicalJsonTree};
++
++impl ArtifactCanonicalJsonTree for FlowPresenceMutation {
++    fn canonical_tree_node(&self) -> Result<ArtifactCanonicalJsonNode<'_>, semio_framework_value::ValueError> {
++        Ok(ArtifactCanonicalJsonNode::Object(2))
++    }
++    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn ArtifactCanonicalJsonTree, semio_framework_value::ValueError> {
++        static KINDS: [&str; 3] = ["set-preview-off-node-ids", "set-camera", "set-held-rows"];
++        match (self, ordinal) {
++            (Self::SetPreviewOffNodeIds(_), 0) => Ok(&KINDS[0]),
++            (Self::SetCamera(_), 0) => Ok(&KINDS[1]),
++            (Self::SetHeldRows(_), 0) => Ok(&KINDS[2]),
++            (Self::SetPreviewOffNodeIds(leaf), 1) => Ok(&leaf.preview_off_node_ids),
++            (Self::SetCamera(leaf), 1) => Ok(&leaf.camera),
++            (Self::SetHeldRows(leaf), 1) => Ok(&leaf.held_rows),
++            _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "field set canonical child is absent")),
++        }
++    }
++    fn canonical_tree_key(&self, ordinal: usize) -> Result<ArtifactCanonicalJsonText<'_>, semio_framework_value::ValueError> {
++        match ordinal {
++            0 => Ok("kind".into()),
++            1 => Ok("value".into()),
++            _ => Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "field set canonical key is absent")),
++        }
++    }
++}
++
++impl store::OpText for FlowPresenceMutation {
++    fn parse_op(line: &str) -> Result<Self, store::__diagnostic::TextError> {
++        store::__pack_json::from_json_str(line, store::__pack_json::JsonMemberPolicy::Reject).map_err(|error| store::__diagnostic::TextError::from_value_error(error, store::__diagnostic::TextSpan::at(1, 1)))
++    }
++    fn print_op(&self) -> String {
++        store::__pack_json::to_json_string(self)
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🦀️.rs
+@@ -12,8 +12,9 @@
+ /// `selected_edge_ids`/`selected_handle_ids` deleted — the "graph" interaction domain's selection is
+ /// now broadcast generically by the framework (`PresenceInteraction`/`PresenceDomain`), for every peer,
+ /// with no per-app mirror needed.
+-#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_os_kernel::DslArtifact, semio_framework_value_derive::NativeReceive)]
+-#[value(rename_all = "camelCase", default)]
++#[derive(semio_framework_dsl_record_derive::DslRecord, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, semio_os_kernel::DslArtifact, semio_framework_value_derive::NativeReceive, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase", default, by_value_projection)]
+ #[artifact(extension = "flow.presence")]
+ #[dsl(layout = "lines")]
+ pub struct FlowPresence {
+@@ -25,7 +26,11 @@
+ 
+ impl store::ArtifactPresenceSnapshot for FlowPresence {
+     fn decode_presence_native(bytes: &[u8], owner: &mut store::io::control::NativeSnapshotDecodeOwner<'_, '_>) -> semio_framework_value::RetainedWorkOutcome<Self, store::io::control::NativeSnapshotFailure> {
+-        store::decode_presence_json(bytes, owner)
++        let mut outcome = store::decode_presence_json::<Self>(bytes, owner);
++        if let Ok(presence) = &mut outcome.result {
++            presence.refuse_unadmitted_rows();
++        }
++        outcome
+     }
+ }
+ 
+@@ -38,6 +43,7 @@
+ store::sparse_record_diff! {
+     record: FlowPresence,
+     diff: FlowPresenceDiff,
++    derives: [semio_framework_value::RetireOwned],
+     fields: {
+         preview_off_node_ids: Vec<String>,
+         camera: CameraJson,
+@@ -45,6 +51,9 @@
+     },
+ }
+ 
++protocol::retained_row_patch!(pub retained_fields for FlowPresenceDiff => FlowPresence { preview_off_node_ids: Vec<String>, camera: CameraJson, held_rows: Vec<String> });
++protocol::retained_empty_option_patch!(FlowPresenceDiff { preview_off_node_ids, camera, held_rows });
++protocol::retained_patch_diff!(FlowPresenceDiff => FlowPresence);
+ 
+ 
+ impl ArtifactPack for FlowPresence {
+@@ -87,22 +96,10 @@
+ //#endregion 🔖️Presence
+ 
+ //#region 🔖️PresenceMutation
+-store::field_set_mutations! {
+-    record: FlowPresence,
+-    diff: FlowPresenceDiff,
+-    set: FlowPresenceMutation,
+-    owner: "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence",
+-    payload_schema: "🧬️schema/🔣️.json",
+-    emoji: "👥️",
+-    fields: {
+-        preview_off_node_ids: Vec<String> => SetPreviewOffNodeIds "set-preview-off-node-ids",
+-        camera: CameraJson => SetCamera "set-camera",
+-        held_rows: Vec<String> => SetHeldRows "set-held-rows",
+-    },
+-}
++#[path = "🧬️schema/🧬️mutations/🦀️.rs"]
++mod mutations;
++pub use mutations::*;
+ 
+-dsl::original_pack_value_operation_receiving!(FlowPresenceMutation);
+-
+ /// 🚧️ The most held control rows one peer publishes, and the most bytes they take together.
+ pub const HELD_ROWS_MAXIMUM: (usize, usize) = (256, 65_536);
+ /// 🚧️ Why a longer list of held rows is refused, in English and German.
+@@ -112,6 +109,15 @@
+ pub fn held_rows_admitted(rows: &[String]) -> bool {
+     rows.len() <= HELD_ROWS_MAXIMUM.0 && rows.iter().map(String::len).sum::<usize>() <= HELD_ROWS_MAXIMUM.1
+ }
++
++impl FlowPresence {
++    /// 🚧️ Refuses held rows beyond [`HELD_ROWS_MAXIMUM`] that a peer sent; the rest of its presence stays.
++    pub fn refuse_unadmitted_rows(&mut self) {
++        if !held_rows_admitted(&self.held_rows) {
++            self.held_rows = Vec::new();
++        }
++    }
++}
+ //#endregion 🔖️PresenceMutation
+ 
+ 
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🔬️unit/🦀️.rs
+@@ -12,17 +12,18 @@
+ #[semio_framework_async_macros::async_test]
+ async fn a_set_names_only_the_slot_it_owns_and_an_unchanged_value_is_an_empty_diff() {
+     let base = busy();
+-    let outcome = FlowPresenceMutation::SetCamera(CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }).diff(&base);
++    let outcome = FlowPresenceMutation::SetCamera(SetCamera { camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 } }).diff(&base);
+     assert_eq!(outcome.diff(), &FlowPresenceDiff { camera: Some(CameraJson { x: 0.0, y: 0.0, zoom: 1.0 }), ..Default::default() });
+-    assert!(FlowPresenceMutation::SetPreviewOffNodeIds(base.preview_off_node_ids.clone()).diff(&base).diff().is_empty());
++    assert!(FlowPresenceMutation::SetPreviewOffNodeIds(SetPreviewOffNodeIds { preview_off_node_ids: base.preview_off_node_ids.clone() }).diff(&base).diff().is_empty());
+ }
+ 
+ #[semio_framework_async_macros::async_test]
+ async fn every_set_obeys_the_inverse_sum_law_including_removing_a_middle_row() {
+     for base in [busy(), FlowPresence::default()] {
+-        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetPreviewOffNodeIds(vec!["a".into(), "c".into()]), &base).await;
+-        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetPreviewOffNodeIds(Vec::new()), &base).await;
+-        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetCamera(CameraJson { x: 9.0, y: 9.0, zoom: 4.0 }), &base).await;
++        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetPreviewOffNodeIds(SetPreviewOffNodeIds { preview_off_node_ids: vec!["a".into(), "c".into()] }), &base).await;
++        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetPreviewOffNodeIds(SetPreviewOffNodeIds { preview_off_node_ids: Vec::new() }), &base).await;
++        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetCamera(SetCamera { camera: CameraJson { x: 9.0, y: 9.0, zoom: 4.0 } }), &base).await;
++        assert_mutation_inverse_sum_law(&FlowPresenceMutation::SetHeldRows(SetHeldRows { held_rows: Vec::new() }), &base).await;
+     }
+ }
+ 
+@@ -30,6 +31,29 @@
+ async fn presence_and_operations_round_trip_text_and_binary() {
+     semio_os_store_test_support::assert_dsl_round_trip(&busy());
+     semio_os_store_test_support::assert_dsl_pack_equivalence(&busy());
+-    semio_os_store_test_support::assert_op_line_round_trip(&FlowPresenceMutation::SetPreviewOffNodeIds(vec!["a".into()]));
+-    semio_os_store_test_support::assert_op_line_round_trip(&FlowPresenceMutation::SetCamera(CameraJson { x: 1.0, y: 2.0, zoom: 3.0 }));
++    semio_os_store_test_support::assert_op_line_round_trip(&FlowPresenceMutation::SetPreviewOffNodeIds(SetPreviewOffNodeIds { preview_off_node_ids: vec!["a".into()] }));
++    semio_os_store_test_support::assert_op_line_round_trip(&FlowPresenceMutation::SetCamera(SetCamera { camera: CameraJson { x: 1.0, y: 2.0, zoom: 3.0 } }));
+ }
++
++#[test]
++fn every_set_keeps_the_kind_and_value_wire_shape() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🛰️wire/🔣️.json")).unwrap();
++    for case in fixture["operations"].as_array().unwrap() {
++        let operation = <FlowPresenceMutation as protocol::OpText>::parse_op(&case.to_string()).unwrap();
++        assert_eq!(serde_json::from_str::<serde_json::Value>(&protocol::OpText::print_op(&operation)).unwrap(), *case);
++        let bytes = protocol::OpBinary::encode_op(&operation).unwrap();
++        assert_eq!(<FlowPresenceMutation as protocol::OpBinary>::decode_op(&bytes).unwrap(), operation);
++    }
++}
++
++#[test]
++fn held_rows_beyond_the_bound_are_refused_and_the_rest_of_the_presence_stays() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🛰️wire/🔣️.json")).unwrap();
++    for case in fixture["peerRows"].as_array().unwrap() {
++        let rows = vec!["x".repeat(case["bytes"].as_u64().unwrap() as usize); case["rows"].as_u64().unwrap() as usize];
++        let mut presence = FlowPresence { held_rows: rows.clone(), ..busy() };
++        presence.refuse_unadmitted_rows();
++        assert_eq!(presence.held_rows, if case["kept"].as_bool().unwrap() { rows } else { Vec::new() }, "{case}");
++        assert_eq!(presence.camera, busy().camera);
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧪️tests/🧫️fixtures/🛰️wire/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "contract": "semio.flow.presence-wire/v1",
++  "operations": [
++    { "kind": "set-preview-off-node-ids", "value": ["a", "c"] },
++    { "kind": "set-camera", "value": { "x": 1.5, "y": -2.5, "zoom": 3.5 } },
++    { "kind": "set-held-rows", "value": ["[\"a\",\"value\",\"2\"]"] }
++  ],
++  "peerRows": [
++    { "rows": 256, "bytes": 256, "kept": true },
++    { "rows": 257, "bytes": 1, "kept": false },
++    { "rows": 1, "bytes": 65536, "kept": true },
++    { "rows": 1, "bytes": 65537, "kept": false }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/👁️set-preview-off-node-ids/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/👁️set-preview-off-node-ids",
++  "semanticKind": "set-preview-off-node-ids",
++  "displayName": "Set Hidden Previews",
++  "emoji": "👁️",
++  "aggregateVariant": "SetPreviewOffNodeIds",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "set-preview-off-node-ids",
++  "binaryTag": 0,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "apply-only",
++  "outcomeClasses": [
++    "applied",
++    "no-op"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "text",
++    "binary",
++    "json-schema"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/👁️set-preview-off-node-ids/🦀️.rs
+@@ -0,0 +1,37 @@
++//! 👁️ Sets the nodes whose preview this person hides.
++
++use super::{FlowPresence, FlowPresenceDiff, FlowPresenceMutation};
++
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "set-preview-off-node-ids")]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetPreviewOffNodeIds {
++    pub preview_off_node_ids: Vec<String>,
++}
++
++impl protocol::MutationKind<FlowPresence, FlowPresenceMutation> for SetPreviewOffNodeIds {
++    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "preview-off-node-ids", kind: "set-preview-off-node-ids", record: "SetPreviewOffNodeIds" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native("Set Hidden Previews", "Ausgeblendete Vorschauen setzen")
++    }
++    fn target(&self) -> Vec<String> {
++        vec!["previewOffNodeIds".into()]
++    }
++}
++
++impl protocol::ColdMutationKind<FlowPresence, FlowPresenceMutation> for SetPreviewOffNodeIds {
++    fn diff(&self, base: &FlowPresence) -> protocol::MutationOutcome<FlowPresenceDiff> {
++        if base.preview_off_node_ids == self.preview_off_node_ids {
++            return protocol::MutationOutcome::empty();
++        }
++        protocol::MutationOutcome::new(FlowPresenceDiff { preview_off_node_ids: Some(self.preview_off_node_ids.clone()), ..Default::default() })
++    }
++    fn inverse(&self, base: &FlowPresence) -> Result<Vec<FlowPresenceMutation>, semio_framework_value::ValueError> {
++        Ok(vec![Self { preview_off_node_ids: base.preview_off_node_ids.clone() }.into()])
++    }
++}
++
++protocol::retained_set_field!(SetPreviewOffNodeIds => FlowPresence, FlowPresenceDiff, FlowPresenceMutation { preview_off_node_ids: Vec<String> => preview_off_node_ids @ 0 });
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/👁️set-preview-off-node-ids/🧬️schema/🔣️.json
+@@ -0,0 +1,31 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-preview-off-node-ids/schema.json",
++  "title": "SetPreviewOffNodeIds",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "previewOffNodeIds"
++  ],
++  "properties": {
++    "previewOffNodeIds": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Hidden previews",
++          "de": "Ausgeblendete Vorschauen"
++        },
++        "description": {
++          "en": "Nodes whose preview is off.",
++          "de": "Knoten mit ausgeschalteter Vorschau."
++        },
++        "group": "presence",
++        "order": 10
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📷️set-camera/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📷️set-camera",
++  "semanticKind": "set-camera",
++  "displayName": "Set Camera",
++  "emoji": "📷️",
++  "aggregateVariant": "SetCamera",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "set-camera",
++  "binaryTag": 1,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "apply-only",
++  "outcomeClasses": [
++    "applied",
++    "no-op"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "text",
++    "binary",
++    "json-schema"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📷️set-camera/🦀️.rs
+@@ -0,0 +1,39 @@
++//! 📷️ Sets the shared node-graph camera.
++
++use super::{FlowPresence, FlowPresenceDiff, FlowPresenceMutation};
++use semio_framework_artifact_flow_flow::CameraJson;
++
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "set-camera")]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetCamera {
++    #[dsl(block)]
++    pub camera: CameraJson,
++}
++
++impl protocol::MutationKind<FlowPresence, FlowPresenceMutation> for SetCamera {
++    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "camera", kind: "set-camera", record: "SetCamera" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native("Set Camera", "Kamera setzen")
++    }
++    fn target(&self) -> Vec<String> {
++        vec!["camera".into()]
++    }
++}
++
++impl protocol::ColdMutationKind<FlowPresence, FlowPresenceMutation> for SetCamera {
++    fn diff(&self, base: &FlowPresence) -> protocol::MutationOutcome<FlowPresenceDiff> {
++        if base.camera == self.camera {
++            return protocol::MutationOutcome::empty();
++        }
++        protocol::MutationOutcome::new(FlowPresenceDiff { camera: Some(self.camera.clone()), ..Default::default() })
++    }
++    fn inverse(&self, base: &FlowPresence) -> Result<Vec<FlowPresenceMutation>, semio_framework_value::ValueError> {
++        Ok(vec![Self { camera: base.camera.clone() }.into()])
++    }
++}
++
++protocol::retained_set_field!(SetCamera => FlowPresence, FlowPresenceDiff, FlowPresenceMutation { camera: CameraJson => camera @ 1 });
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📷️set-camera/🧬️schema/🔣️.json
+@@ -0,0 +1,28 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-camera/schema.json",
++  "title": "SetCamera",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "camera"
++  ],
++  "properties": {
++    "camera": {
++      "$ref": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/schema.json#/$defs/CameraJson",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Graph camera",
++          "de": "Graphkamera"
++        },
++        "description": {
++          "en": "Pan and zoom of the graph canvas.",
++          "de": "Verschiebung und Zoom der Graphfläche."
++        },
++        "group": "presence",
++        "order": 10
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🔣️.json
+@@ -0,0 +1,43 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutations.json",
++  "title": "FlowPresenceMutation",
++  "oneOf": [
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "SetPreviewOffNodeIds"
++      ],
++      "properties": {
++        "SetPreviewOffNodeIds": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-preview-off-node-ids/schema.json"
++        }
++      }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "SetCamera"
++      ],
++      "properties": {
++        "SetCamera": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-camera/schema.json"
++        }
++      }
++    },
++    {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "SetHeldRows"
++      ],
++      "properties": {
++        "SetHeldRows": {
++          "$ref": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-held-rows/schema.json"
++        }
++      }
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🦀️.rs
+@@ -0,0 +1,60 @@
++//! 👥️ Flow presence mutation aggregate: one set per shared field, so a camera move never carries the held rows. The wire shape is `{"kind": …, "value": …}`.
++
++use super::{FlowPresence, FlowPresenceDiff};
++use semio_framework_artifact_flow_flow::CameraJson;
++use semio_framework_value::{DslValue, FromValue, ToValue, ValueError, ValueRefusalKind};
++
++#[path = "👁️set-preview-off-node-ids/🦀️.rs"]
++mod set_preview_off_node_ids;
++pub use set_preview_off_node_ids::SetPreviewOffNodeIds;
++#[path = "📷️set-camera/🦀️.rs"]
++mod set_camera;
++pub use set_camera::SetCamera;
++#[path = "🫳️set-held-rows/🦀️.rs"]
++mod set_held_rows;
++pub use set_held_rows::SetHeldRows;
++
++/// 👥️ The set mutations of [`FlowPresence`].
++#[derive(Clone, Debug, PartialEq, dsl::Mutations, semio_framework_value::RetainedClone, semio_framework_value::RetireOwned)]
++#[mutations(snapshot = FlowPresence, diff = FlowPresenceDiff, schema = "s.flow.flow.presence", reference = FlowPresence, reference_diff = FlowPresenceDiff, retained)]
++pub enum FlowPresenceMutation {
++    SetPreviewOffNodeIds(SetPreviewOffNodeIds),
++    SetCamera(SetCamera),
++    SetHeldRows(SetHeldRows),
++}
++
++impl ToValue for FlowPresenceMutation {
++    fn to_value(&self) -> DslValue {
++        let (kind, value) = match self {
++            Self::SetPreviewOffNodeIds(leaf) => ("set-preview-off-node-ids", leaf.preview_off_node_ids.to_value()),
++            Self::SetCamera(leaf) => ("set-camera", leaf.camera.to_value()),
++            Self::SetHeldRows(leaf) => ("set-held-rows", leaf.held_rows.to_value()),
++        };
++        DslValue::object(vec![("kind".to_string(), DslValue::String(kind.to_string())), ("value".to_string(), value)])
++    }
++}
++
++impl FromValue for FlowPresenceMutation {
++    fn from_value(value: DslValue) -> Result<Self, ValueError> {
++        let refused = |message: String| ValueError::new(ValueRefusalKind::InvalidValue, message);
++        let (mut kind, mut payload) = (None, None);
++        for (key, entry) in value.into_object()? {
++            match (key.as_str(), entry) {
++                ("kind", DslValue::String(entry)) => kind = Some(entry),
++                ("value", entry) => payload = Some(entry),
++                _ => return Err(refused(format!("unknown FlowPresenceMutation member {key}"))),
++            }
++        }
++        let (Some(kind), Some(value)) = (kind, payload) else {
++            return Err(refused("FlowPresenceMutation requires a string kind and a value".to_string()));
++        };
++        match kind.as_str() {
++            "set-preview-off-node-ids" => Ok(Self::SetPreviewOffNodeIds(SetPreviewOffNodeIds { preview_off_node_ids: <Vec<String>>::from_value(value).map_err(|error| error.under("value"))? })),
++            "set-camera" => Ok(Self::SetCamera(SetCamera { camera: <CameraJson>::from_value(value).map_err(|error| error.under("value"))? })),
++            "set-held-rows" => Ok(Self::SetHeldRows(SetHeldRows { held_rows: <Vec<String>>::from_value(value).map_err(|error| error.under("value"))? })),
++            _ => Err(refused(format!("unknown FlowPresenceMutation kind {kind}"))),
++        }
++    }
++}
++
++dsl::original_pack_value_operation_receiving!(FlowPresenceMutation);
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🫳️set-held-rows/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🫳️set-held-rows",
++  "semanticKind": "set-held-rows",
++  "displayName": "Set Held Controls",
++  "emoji": "🫳️",
++  "aggregateVariant": "SetHeldRows",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "set-held-rows",
++  "binaryTag": 2,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "apply-only",
++  "outcomeClasses": [
++    "applied",
++    "no-op"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "text",
++    "binary",
++    "json-schema"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🫳️set-held-rows/🦀️.rs
+@@ -0,0 +1,37 @@
++//! 🫳️ Sets the values a held control shows.
++
++use super::{FlowPresence, FlowPresenceDiff, FlowPresenceMutation};
++
++#[derive(Clone, Debug, PartialEq, semio_framework_value::ToValue, semio_framework_value::FromValue, semio_framework_dsl_record_derive::DslRecord, dsl::MutationLeaf, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[dsl(keyword = "set-held-rows")]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct SetHeldRows {
++    pub held_rows: Vec<String>,
++}
++
++impl protocol::MutationKind<FlowPresence, FlowPresenceMutation> for SetHeldRows {
++    const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "set", entity: "held-rows", kind: "set-held-rows", record: "SetHeldRows" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native("Set Held Controls", "Gehaltene Regler setzen")
++    }
++    fn target(&self) -> Vec<String> {
++        vec!["heldRows".into()]
++    }
++}
++
++impl protocol::ColdMutationKind<FlowPresence, FlowPresenceMutation> for SetHeldRows {
++    fn diff(&self, base: &FlowPresence) -> protocol::MutationOutcome<FlowPresenceDiff> {
++        if base.held_rows == self.held_rows {
++            return protocol::MutationOutcome::empty();
++        }
++        protocol::MutationOutcome::new(FlowPresenceDiff { held_rows: Some(self.held_rows.clone()), ..Default::default() })
++    }
++    fn inverse(&self, base: &FlowPresence) -> Result<Vec<FlowPresenceMutation>, semio_framework_value::ValueError> {
++        Ok(vec![Self { held_rows: base.held_rows.clone() }.into()])
++    }
++}
++
++protocol::retained_set_field!(SetHeldRows => FlowPresence, FlowPresenceDiff, FlowPresenceMutation { held_rows: Vec<String> => held_rows @ 2 });
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🫳️set-held-rows/🧬️schema/🔣️.json
+@@ -0,0 +1,31 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-held-rows/schema.json",
++  "title": "SetHeldRows",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "heldRows"
++  ],
++  "properties": {
++    "heldRows": {
++      "type": "array",
++      "items": {
++        "type": "string"
++      },
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Held controls",
++          "de": "Gehaltene Regler"
++        },
++        "description": {
++          "en": "One JSON [node, key, value] per held control.",
++          "de": "Je gehaltenem Regler ein JSON [Knoten, Schlüssel, Wert]."
++        },
++        "group": "presence",
++        "order": 10
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🧮️evaluation/📤️job.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained/🧮️evaluation/📤️job.rs
+@@ -70,12 +70,12 @@
+   }Ok(None)
+  }
+  fn held_presence<A:FlowApp>(&self,input:&ArtifactCommandInputs<'_,EditorApp<A>>)->Result<Option<A::PresenceMutation>,OriginalTurnFailure>{
+-  use semio_s_artifact_flow_flow_inferences::editor::flow::presence::{held_rows_admitted,FlowPresenceMutation,HELD_ROWS_REFUSAL};
++  use semio_s_artifact_flow_flow_inferences::editor::flow::presence::{held_rows_admitted,FlowPresenceMutation,SetHeldRows,HELD_ROWS_REFUSAL};
+   if self.tool!="flowEvalTick"{return Ok(None)}
+   let context=input.context.ok_or_else(invalid)?;let rows=own_rows(context,&input.snapshot.content.child_id);
+   let changed=session(self.owner()?,|same|Ok(flow::artifact_nodes::ephemeral::with_memory(same.instance_identity(),|memory|{let changed=memory.published_rows!=rows;if changed{memory.published_rows=rows.clone()}changed})))?;
+   if !held_rows_admitted(&rows){return Err(ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,HELD_ROWS_REFUSAL).into())}
+-  Ok(changed.unwrap_or(false).then(||FlowPresenceMutation::SetHeldRows(rows)))
++  Ok(changed.unwrap_or(false).then(||SetHeldRows{held_rows:rows}.into()))
+  }
+  fn demands(&self,copy:usize)->Result<RetirementDemand,ValueError>{
+   if let Some(pending)=self.pending_dispatch.as_ref(){return if pending.terminal_is_empty(){Ok(fixed(size_of::<flow::FlowPendingDispatchWork>()))}else{pending.close_demands(copy)}}if let Some(pipeline)=self.pipeline.as_ref(){return if pipeline.terminal_is_empty(){Ok(fixed(size_of::<FlowEvaluationCommandWork>()))}else{pipeline.close_demands(copy)}}if let Some(birth)=self.birth.as_ref(){return if birth.terminal_is_empty(){Ok(fixed(size_of::<flow::FlowEvaluationWork>()))}else{birth.next_close_demands(copy)}}if !self.key_work.terminal_is_empty(){return Ok(self.key_work.close_demands())}if !self.retirement.is_empty(){return self.retirement.demands(copy)}if self.fields.is_some(){return self.retirement.next_owner_demands::<Outputs>(true,&None,copy)}if !self.intake.terminal_is_empty(){return self.intake.close_demands(copy)}if let Some(close)=self.owner_close.as_ref(){return close.demands(copy)}Ok(if self.owner.is_some(){ArtifactInstanceOperationOwnerAliasRetirement::constructor_demands()}else{Default::default()})
+--- a/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust/Cargo.toml
+@@ -39,6 +39,7 @@
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+ semio-os-infinite-directed-presentation = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
++semio-os-command = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🎮️command/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust" }
+ semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+@@ -62,6 +63,7 @@
+ semio_ui_contract = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧬️contract/📦️packages/🦀️rust", package = "semio-ui-contract" }
+ 
+ [dev-dependencies]
++semio-os-store-one-item = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🎮️one-item/📦️packages/🦀️rust" }
+ semio-framework-async-macros = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/⏳️async/✨️macros/📦️packages/🦀️rust" }
+ semio-os-kernel = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/📦️packages/🦀️rust", features = ["protocol-laws", "mutation-testing"] }
+ semio-plugin = { path = "../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust", features = ["artifact-app-testing"] }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧱️document-model/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧱️document-model/🦀️.rs
+@@ -198,7 +198,8 @@
+ 
+ #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_dsl_record_derive::DslReceiving, semio_framework_value::CanonicalJsonTree)]
+ #[canonical_json(owner = semio_framework_pack_json)]
+-#[derive(semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::NativeReceive)]
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::RetainedClone, semio_framework_value::SnapshotProjection, semio_framework_value::NativeReceive)]
++#[value(by_value_projection)]
+ pub struct CameraJson {
+     pub x: f64,
+     pub y: f64,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌊️flow.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🌊️flow.json
+@@ -3,6 +3,10 @@
+   "root": "✏️s/🔌️plugins/🌊️flow",
+   "documents": {
+     "https://json.schemas.assets.semio-tech.com/app/flow/flow/config/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎚️config/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-camera/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/📷️set-camera/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-held-rows/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🫳️set-held-rows/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutation/set-preview-off-node-ids/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/👁️set-preview-off-node-ids/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/mutations.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🧬️mutations/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/app/flow/flow/presence/schema.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/👥️presence/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/flow/flow/artifact.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/flow/flow/diff.json": "✏️s/🔌️plugins/🌊️flow/🗿️artifacts/🌊️flow/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json",

@@ -1,0 +1,59 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧰️design-case/🦀️.rs
+@@ -397,13 +397,14 @@
+         CaseIssue::NotAChoice { key, .. } => (key.as_str(), false),
+     };
+     let row = spec::<C>(entry.id, key);
++    let (en, de) = row.map_or((key, key), |r| (inline_label(r.en), inline_label(r.de)));
+     let target = SubjectRef::new(&case.id, input_path(&case.id, key, number), loc(row.map_or(key, |r| r.en), row.map_or(key, |r| r.de)));
+     let builder = CheckResult::assess(
+         format!("case.{}.input.{}.{key}", entry.id.to_ascii_lowercase(), case.id),
+         entry.part,
+         ClauseId::new(entry.part, format!("§{}", entry.clause), entry.clause),
+         target.clone(),
+-        loc(&format!("{} – input {key}", entry.en), &format!("{} – Eingabe {key}", entry.de)),
++        loc(&format!("{} – {en}", entry.en), &format!("{} – {de}", entry.de)),
+     )
+     .annex(annex)
+     .status(if matches!(issue, CaseIssue::Zero { .. }) { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail });
+@@ -411,7 +412,7 @@
+         CaseIssue::Zero { .. } => {
+             let (en, de) = row.map_or((key, key), |r| (r.en, r.de));
+             builder
+-                .explanation(loc(&format!("Input {key} is 0. A 0 can be meant or forgotten, so the case stays open."), &format!("Die Eingabe {key} ist 0. Eine 0 kann gemeint oder vergessen sein, deshalb bleibt der Fall offen.")))
++                .explanation(loc(&format!("“{en}” is 0. A 0 can be meant or forgotten, so the case stays open."), &format!("„{de}“ ist 0. Eine 0 kann gemeint oder vergessen sein, deshalb bleibt der Fall offen.")))
+                 .remedy(Remedy::advisory(target, loc(&format!("Check the input {en}."), &format!("Die Eingabe {de} prüfen."))))
+                 .build()
+         }
+@@ -434,25 +435,25 @@
+             .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the input {key}; the catalogue does not define it."), &format!("Die Eingabe {key} entfernen; der Katalog definiert sie nicht."))))
+             .build(),
+         CaseIssue::WrongKind { .. } => builder
+-            .explanation(loc(&format!("Input {key} is stored with the wrong kind."), &format!("Die Eingabe {key} ist mit falscher Art gespeichert.")))
+-            .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the wrongly typed input {key} and enter it again with the kind the catalogue declares."), &format!("Die falsch typisierte Eingabe {key} entfernen und mit der im Katalog deklarierten Art neu eingeben."))))
++            .explanation(loc(&format!("“{en}” is stored with the wrong kind."), &format!("„{de}“ ist mit falscher Art gespeichert.")))
++            .remedy(Remedy::remove(row_target(&target), loc(&format!("Remove the wrongly typed entry “{en}” and enter it again with the kind the catalogue declares."), &format!("Die falsch typisierte Eingabe „{de}“ entfernen und mit der im Katalog deklarierten Art neu eingeben."))))
+             .build(),
+         CaseIssue::OutOfRange { value, min, max, .. } => {
+             let unit = row.map_or(UnitId::One, |r| r.unit);
+             let below = value < min;
+             let bound = if below { *min } else { *max };
+-            let action = loc(&format!("Set {key} to {bound} {}.", unit.symbol()), &format!("{key} auf {bound} {} setzen.", unit.symbol()));
++            let action = loc(&format!("Set “{en}” to {bound} {}.", unit.symbol()), &format!("„{de}“ auf {bound} {} setzen.", unit.symbol()));
+             let remedy = if below { Remedy::at_least(target, quantity(*value), quantity(bound), action) } else { Remedy::at_most(target, quantity(*value), quantity(bound), action) };
+             builder
+-                .explanation(loc(&format!("Input {key} = {value} is outside {min} … {max} {}. The case is not calculated.", unit.symbol()), &format!("Die Eingabe {key} = {value} liegt außerhalb {min} … {max} {}. Der Fall wird nicht berechnet.", unit.symbol())))
++                .explanation(loc(&format!("“{en}” = {value} is outside {min} … {max} {}. The case is not calculated.", unit.symbol()), &format!("„{de}“ = {value} liegt außerhalb {min} … {max} {}. Der Fall wird nicht berechnet.", unit.symbol())))
+                 .remedy(remedy)
+                 .build()
+         }
+         CaseIssue::NotAChoice { value, .. } => {
+             let options: Vec<String> = row.map(|r| r.choices.iter().map(|choice| choice.value.to_string()).collect()).unwrap_or_default();
+             builder
+-                .explanation(loc(&format!("'{value}' is not an option of {key}."), &format!("'{value}' ist keine Option von {key}.")))
+-                .remedy(Remedy::one_of(target, options, loc(&format!("Select an option for {key}."), &format!("Option für {key} wählen."))))
++                .explanation(loc(&format!("'{value}' is not an option of “{en}”."), &format!("'{value}' ist keine Option von „{de}“.")))
++                .remedy(Remedy::one_of(target, options, loc(&format!("Select an option for “{en}”."), &format!("Option für „{de}“ wählen."))))
+                 .build()
+         }
+     }

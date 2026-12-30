@@ -33,7 +33,7 @@ export function createInstanceBookkeeping({ pluginId }: { readonly pluginId: str
   const retiringInstances = new Map<number, Promise<void>>();
   const closingInstances = new Set<number>();
   const channelRequests = new AppChannelRequestSequence();
-  const state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; requestActor: Promise<string> | null; inboundRequestSeq: bigint } = { disposing: false, disposal: null, eventSeq: 0, requestActor: null, inboundRequestSeq: 0n };
+  const state: { disposing: boolean; disposal: Promise<void> | null; eventSeq: number; inboundRequestSeq: bigint } = { disposing: false, disposal: null, eventSeq: 0, inboundRequestSeq: 0n };
   const requireActorId = (instanceId: number): string => {
     const actorId = actorIdByInstance.get(instanceId);
     if (state.disposing) throw new Error("wgpu-plugin-handle.closed");

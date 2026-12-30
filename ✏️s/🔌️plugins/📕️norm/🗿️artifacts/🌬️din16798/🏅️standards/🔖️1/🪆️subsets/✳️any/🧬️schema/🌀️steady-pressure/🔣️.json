@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/din16798/steady-pressure/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-energy/din16798/steady-pressure/schema.json",
   "title": "Documented single-zone steady airflow condition",
   "description": "One ventilation zone and one steady condition. Airflow path heights use the same reference plane. The matching documented site wind record supplies the corrected site wind speed. Mechanical outdoor-air supply and exhaust to the outside are prescribed mass rates.",
   "type": "object",

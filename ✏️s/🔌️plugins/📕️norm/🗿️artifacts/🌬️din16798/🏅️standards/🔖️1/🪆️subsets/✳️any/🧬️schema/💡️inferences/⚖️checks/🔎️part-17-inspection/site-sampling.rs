@@ -24,7 +24,9 @@ mod tests {
 
     #[test]
     fn site_sampling_matches_shared_vectors() {
-        let optional_text = |text| match text { "-" => None, "spaces" => Some("   "), value => Some(value) };
+        fn optional_text(text: &str) -> Option<&str> {
+            match text { "-" => None, "spaces" => Some("   "), value => Some(value) }
+        }
         for line in include_str!("site-sampling.tsv").lines().skip(1) {
             let [scope, count, reference, expected] = line.split('\t').collect::<Vec<_>>().try_into().unwrap();
             let count = if count == "-" { None } else { Some(count.parse().unwrap()) };

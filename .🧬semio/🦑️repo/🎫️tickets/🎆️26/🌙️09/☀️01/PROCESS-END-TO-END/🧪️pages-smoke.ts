@@ -1,5 +1,9 @@
+import { assertDeferredUnused, catalogDelta } from "./pages-observation.ts";
+import { verifyOfflineCatalogReopen } from "./pages-offline-reopen.ts";
+import { acceptsDiagnostic } from "./pages-diagnostics.ts";
+import type { Page, Request } from "playwright";
 import { verifySawTouchPlacement } from "./pages-touch-acceptance.ts";
-import { verifyDrillSizeEdit, verifySawCutHistory, verifySawPlacementPreview, verifyWorkshopInspection, verifyWorkpiece } from "./pages-editor-acceptance.ts";
+import { keepDrillEditForWorkshopRetry, verifyDrillSizeEdit, verifySawCutHistory, verifySawPlacementPreview, verifyWorkshopInspection, verifyWorkpiece } from "./pages-editor-acceptance.ts";
 import assert from "node:assert/strict";
 import { realpath } from "node:fs/promises";
 import { resolve, sep } from "node:path";
@@ -40,7 +44,7 @@ export async function runProcessPagesSmoke(input: string, environment = process.
       async fetch(request) {
         const url = new URL(request.url);
         if (deferredPaths.has(url.pathname)) requestedDeferred.add(url.pathname);
-        if (url.pathname === failurePart && rejectPart) { rejected++; return new Response(null, { status: 503 }); }
+        if (url.pathname === failurePart && rejectPart) { rejected++; return new Response(null, { status: 503, headers: { "x-process-smoke-injected": "workshop-part" } }); }
         const path = resolve(root, "." + decodeURIComponent(url.pathname === "/" ? "/index.html" : url.pathname));
         if (!path.startsWith(root + sep)) return new Response(null, { status: 404 });
         const physical = await realpath(path).catch(() => undefined);
@@ -56,6 +60,22 @@ export async function runProcessPagesSmoke(input: string, environment = process.
   const server = input.startsWith("http://") || input.startsWith("https://") ? undefined : await serveDirectory(input);
   const target = server?.url ?? new URL(input);
   assert.ok(["localhost", "127.0.0.1", "[::1]"].includes(target.hostname), "Use a local Process server");
+
+  function collectErrors(page: Page, expectedPart?: string) {
+    const errors: string[] = [];
+    const cancellations = new WeakSet<Request>();
+    page.on("pageerror", error => errors.push(error.message));
+    page.on("requestfailed", request => {
+      const reason = request.failure()?.errorText ?? "unknown";
+      if (!acceptsDiagnostic({ kind: "failure", url: request.url(), reason, expectedCancellation: cancellations.has(request) }, target.origin))
+        errors.push(`Request failed ${reason} ${request.url()}`);
+    });
+    page.on("response", response => {
+      if (!acceptsDiagnostic({ kind: "response", url: response.url(), status: response.status(), injected: response.headers()["x-process-smoke-injected"] === "workshop-part" }, target.origin, expectedPart))
+        errors.push(`HTTP ${response.status()} ${response.url()}`);
+    });
+    return { errors, expectCancellation: (request: Request) => cancellations.add(request) };
+  }
 
   try {
     const browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -105,16 +125,24 @@ export async function runProcessPagesSmoke(input: string, environment = process.
             }, before, { timeout: 30_000 });
           };
           page.setDefaultTimeout(10_000);
-          const errors: string[] = [];
+          const { errors } = collectErrors(page);
           requestedDeferred.clear();
-          if (!server && deferredPaths.size) context.on("request", request => {
+          let deferredRequestCount = 0, demanded = false;
+          context.on("request", request => {
             const url = new URL(request.url());
-            if (url.origin === target.origin && deferredPaths.has(url.pathname)) requestedDeferred.add(url.pathname);
+            if (url.origin === target.origin && deferredPaths.has(url.pathname)) { requestedDeferred.add(url.pathname); deferredRequestCount++; }
+          });
+          const beforeDemand = () => { if (!demanded) { assertDeferredUnused(requestedDeferred); demanded = true; } };
+          const catalogSnapshot = async () => ({
+            requests: deferredRequestCount,
+            transferBytes: await page.evaluate(paths => performance.getEntriesByType("resource")
+              .filter(entry => { const url = new URL(entry.name); return url.origin === location.origin && paths.includes(url.pathname); })
+              .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).transferSize, 0), [...deferredPaths]),
+            time: performance.now(),
           });
           if (keyboard) page.on("console", event => {
             if (event.text().startsWith("process-smoke ")) errors.push(event.text());
           });
-          page.on("pageerror", error => errors.push(error.message));
           if (verifyProduct) page.on("console", event => {
             if (["error", "warning"].includes(event.type()) &&
                 /retirement failed|wasm trap: out of bounds memory access/i.test(event.text())) {
@@ -131,11 +159,6 @@ export async function runProcessPagesSmoke(input: string, environment = process.
               }
             });
           }
-          page.on("response", response => {
-            if (response.status() >= 400 && response.url().startsWith(target.origin + "/")) {
-              errors.push(`HTTP ${response.status()} ${response.url()}`);
-            }
-          });
           const started = performance.now();
           try {
             await page.goto(target.href, { waitUntil: "domcontentloaded" });
@@ -168,7 +191,7 @@ export async function runProcessPagesSmoke(input: string, environment = process.
               return { localRequests: local.length, transferBytes: local.reduce((sum, entry) => sum + entry.transferSize, 0) };
             });
             console.log(JSON.stringify({ locale, mobile, readyMs, loadedMs, ...resources, ...shell }));
-            assert.deepEqual([...requestedDeferred].sort(), [], "Process requested optional Workshop cores before the example finished opening");
+            assertDeferredUnused(requestedDeferred);
             if (keyboard) await page.evaluate(() => {
               for (const name of ["focusin", "keydown", "keyup", "click"]) {
                 document.addEventListener(name, event => {
@@ -211,12 +234,14 @@ export async function runProcessPagesSmoke(input: string, environment = process.
               if (extensionError.length > 0) console.log(JSON.stringify({ locale, extensionError }));
             }
             if (inspectWorkshop && !mobile && locale === "en-US") {
+              beforeDemand();
               const previewPaintPixels = await verifySawPlacementPreview(page);
               console.log(JSON.stringify({ locale, sawPlacementPreview: true, previewPaintPixels }));
               await verifySawCutHistory(page);
               console.log(JSON.stringify({ locale, sawCutHistory: true }));
             }
             if (inspectWorkshop && mobile) {
+              beforeDemand();
               await page.getByRole("button", { name: "Panel", exact: true }).tap();
               await page.getByRole("button", { name: "Panel", exact: true, pressed: true }).waitFor();
               await page.getByRole("button", { name: "Workshop", exact: true }).tap();
@@ -226,11 +251,13 @@ export async function runProcessPagesSmoke(input: string, environment = process.
               console.log(JSON.stringify({ locale, mobile, workshopTouch: true }));
             }
             if (touchPlacement && mobile) {
+              beforeDemand();
               await verifySawTouchPlacement(page);
               console.log(JSON.stringify({ locale, mobile, sawTouchPlacement: true }));
             }
             if ((inspectWorkshop || installWorkshop) && !mobile) {
               const workshop = page.getByRole("button", { name: locale === "de-DE" ? "Werkstatt" : "Workshop", exact: true }).and(page.locator('[data-slot="panel-tab-button"]'));
+              beforeDemand();
               if (await workshop.getAttribute("aria-pressed") !== "true") await workshop.click();
               await page.getByRole("application", { name: workpiece, exact: true }).waitFor();
               if (locale === "en-US") {
@@ -242,10 +269,14 @@ export async function runProcessPagesSmoke(input: string, environment = process.
                 ];
                 for (const [material, machine] of expected) {
                   const group = page.getByRole("tree").getByRole("button", { name: material, exact: true });
-                  if (await group.getAttribute("aria-expanded", { timeout: 30_000 }) !== "true") await group.click();
+                  const firstStart = await catalogSnapshot();
+                  const alreadyOpen = await group.getAttribute("aria-expanded", { timeout: 30_000 }) === "true";
+                  if (!alreadyOpen) await group.click();
                   const catalog = material.toLowerCase(), prefix = "/process3d-workshop.catalog."+catalog+".";
                   const entry = page.getByRole("treeitem", { name: machine, exact: true }).and(page.locator('[id*="'+prefix+'"]'));
                   await entry.waitFor({ timeout: 30_000 });
+                  console.log(JSON.stringify({ locale, catalog, phase: alreadyOpen ? "already-open" : "first-open", ...catalogDelta(firstStart, await catalogSnapshot()) }));
+                  let installedId: string | undefined, installedTotal: number | undefined;
                   if (installWorkshop) {
                     const id = (await entry.getAttribute("id"))?.split(prefix).at(-1);
                     assert.ok(id && /^[a-zA-Z0-9_-]+$/.test(id), "Workshop catalog entry is missing its machine identity");
@@ -262,9 +293,21 @@ export async function runProcessPagesSmoke(input: string, environment = process.
                     await installed.scrollIntoViewIfNeeded();
                     await page.locator('[id$="/machine:'+id+'"]').waitFor({ timeout: 30_000 });
                     console.log(JSON.stringify({ locale, catalog, installed: id }));
+                    installedId = id;
+                    installedTotal = total + 1;
                   } else {
                     console.log(JSON.stringify({ locale, material, machine }));
                   }
+                  await group.click();
+                  await group.and(page.locator('[aria-expanded="false"]')).waitFor();
+                  const reopenStart = await catalogSnapshot();
+                  if (catalog === "concrete" && installedId && installedTotal !== undefined) {
+                    await verifyOfflineCatalogReopen(page, group, entry, installedId, installedTotal);
+                  } else {
+                    await group.click();
+                    await entry.waitFor({ timeout: 30_000 });
+                  }
+                  console.log(JSON.stringify({ locale, catalog, phase: "reopen", offline: catalog === "concrete" && !!installedId, ...catalogDelta(reopenStart, await catalogSnapshot()) }));
                   await group.click();
                   await group.and(page.locator('[aria-expanded="false"]')).waitFor();
                 }
@@ -287,6 +330,7 @@ export async function runProcessPagesSmoke(input: string, environment = process.
                 })),
               )));
             }
+            if (!demanded) assertDeferredUnused(requestedDeferred);
             assert.deepEqual(errors.filter(error => !error.startsWith("process-smoke ")), []);
           } catch (error) {
             if (inspect) console.log((await page.locator("#root").ariaSnapshot().catch(() => "")).slice(0, 12_000));
@@ -301,12 +345,16 @@ export async function runProcessPagesSmoke(input: string, environment = process.
       if (failurePart) {
         assert.ok(server && deferredPaths.has(failurePart), "Failure scenario requires a local staged deferred part");
         const context = await browser.newContext({ locale: "en-US", viewport: { width: 1600, height: 1000 } });
+        const page = await context.newPage();
+        const { errors } = collectErrors(page, failurePart);
+        requestedDeferred.clear();
         try {
-          const page = await context.newPage();
           page.setDefaultTimeout(30_000);
           await page.goto(target.href, { waitUntil: "domcontentloaded" });
           await page.getByRole("tabpanel", { name: "Workpiece", exact: true }).waitFor();
           await page.getByText(/Opening example Demo/u).first().waitFor({ state: "hidden", timeout: 60_000 });
+          const preservedDocument = await keepDrillEditForWorkshopRetry(page);
+          assertDeferredUnused(requestedDeferred);
           rejected = 0; recovered = 0; rejectPart = true;
           await page.getByRole("button", { name: "Workshop", exact: true }).and(page.locator('[data-slot="panel-tab-button"]')).click();
           const notice = page.locator('[data-semio="packed-load"]');
@@ -317,13 +365,10 @@ export async function runProcessPagesSmoke(input: string, environment = process.
           assert.ok(rejected > 0, "Concrete part failure was not observed by the server");
           rejectPart = false;
           await notice.getByRole("button", { name: "Try again", exact: true }).click();
-          await page.getByRole("tabpanel", { name: "Workpiece", exact: true }).waitFor({ timeout: 60_000 });
-          await page.getByText(/Opening example Demo/u).first().waitFor({ state: "hidden", timeout: 60_000 });
-          await page.getByRole("button", { name: "Workshop", exact: true }).and(page.locator('[data-slot="panel-tab-button"]')).click();
-          const group = page.getByRole("tree").getByRole("button", { name: "Concrete", exact: true });
-          if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+          await preservedDocument.assertIdentity();
           const entry = page.getByRole("treeitem", { name: "Diamond Saw", exact: true }).and(page.locator('[id*="/process3d-workshop.catalog.concrete."]'));
           await entry.waitFor({ timeout: 60_000 });
+          await preservedDocument.assertIdentity();
           const id = (await entry.getAttribute("id"))?.split("/process3d-workshop.catalog.concrete.").at(-1);
           assert.ok(id && /^[a-zA-Z0-9_-]+$/.test(id));
           const windowSelector = '[data-tree-window-key="process3d-play-workshop.machines"]';
@@ -335,6 +380,11 @@ export async function runProcessPagesSmoke(input: string, environment = process.
           await installed.scrollIntoViewIfNeeded();
           await page.locator('[id$="/machine:' + id + '"]').waitFor();
           assert.ok(recovered > 0, "Concrete part was not fetched successfully after retry");
+          await preservedDocument.assertEdit();
+          assert.deepEqual(errors, [], "Unexpected browser errors during Workshop retry");
+        } catch (error) {
+          if (errors.length) throw new AggregateError([error, ...errors.map(message => new Error(message))], "Workshop retry failed with browser diagnostics");
+          throw error;
         } finally { rejectPart = false; await context.close(); }
       }
     } finally {

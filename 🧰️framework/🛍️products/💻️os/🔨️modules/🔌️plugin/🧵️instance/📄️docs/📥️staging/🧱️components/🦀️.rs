@@ -292,4 +292,4 @@ impl<A: ArtifactApp> MediaTransfers<A> {
     }
 }
 
-pub use semio_plugin_instance_docs_envelope::EnvelopeJobs;
+pub use semio_plugin_instance_docs_envelope::{EnvelopeJobs, ReplayIngressPoll};

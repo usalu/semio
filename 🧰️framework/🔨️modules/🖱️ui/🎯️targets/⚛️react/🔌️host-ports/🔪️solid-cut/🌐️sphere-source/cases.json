@@ -1,0 +1,8 @@
+[
+  {"name":"verified posed sphere","scale":[2,2,2],"pose":[5,7,9],"verified":true},
+  {"name":"nonuniform transform","scale":[2,2,3],"pose":[5,7,9],"verified":false},
+  {"name":"reflected rigid sphere","scale":[-1,1,1],"pose":[0,0,0],"verified":true},
+  {"name":"unrepresentable render radius","scale":[1e40,1e40,1e40],"pose":[0,0,0],"verified":false},
+  {"name":"mismatched render radius","scale":[1,1,1],"pose":[0,0,0],"renderRadius":0.95,"verified":false},
+  {"name":"open render surface","scale":[1,1,1],"pose":[0,0,0],"open":true,"verified":false}
+]

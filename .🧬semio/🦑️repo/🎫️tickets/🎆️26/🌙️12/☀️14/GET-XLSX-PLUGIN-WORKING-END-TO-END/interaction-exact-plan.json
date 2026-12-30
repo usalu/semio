@@ -1,0 +1,102 @@
+[
+  {
+    "name": "fresh-change",
+    "fresh": true,
+    "targets": [
+      "cell:3"
+    ],
+    "validated": [
+      "cell:3"
+    ],
+    "stored": [
+      "cell:1"
+    ],
+    "result": "applied",
+    "storedAfter": [
+      "cell:3"
+    ]
+  },
+  {
+    "name": "fresh-noop",
+    "fresh": true,
+    "targets": [
+      "cell:3"
+    ],
+    "validated": [
+      "cell:3"
+    ],
+    "stored": [
+      "cell:3"
+    ],
+    "result": "unchanged",
+    "storedAfter": [
+      "cell:3"
+    ]
+  },
+  {
+    "name": "stale",
+    "fresh": false,
+    "targets": [
+      "cell:3"
+    ],
+    "validated": [
+      "cell:3"
+    ],
+    "stored": [
+      "cell:1"
+    ],
+    "result": "refused",
+    "storedAfter": [
+      "cell:1"
+    ]
+  },
+  {
+    "name": "rejected-target",
+    "fresh": true,
+    "targets": [
+      "cell:3"
+    ],
+    "validated": [
+      "cell:1"
+    ],
+    "stored": [
+      "cell:1"
+    ],
+    "result": "refused",
+    "storedAfter": [
+      "cell:1"
+    ]
+  },
+  {
+    "name": "multiple-targets",
+    "fresh": true,
+    "targets": [
+      "cell:3",
+      "cell:4"
+    ],
+    "validated": [
+      "cell:3",
+      "cell:4"
+    ],
+    "stored": [
+      "cell:1"
+    ],
+    "result": "refused",
+    "storedAfter": [
+      "cell:1"
+    ]
+  },
+  {
+    "name": "empty-target",
+    "fresh": true,
+    "targets": [],
+    "validated": [],
+    "stored": [
+      "cell:1"
+    ],
+    "result": "refused",
+    "storedAfter": [
+      "cell:1"
+    ]
+  }
+]

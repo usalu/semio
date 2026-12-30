@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "changes"
+  ],
+  "properties": {
+    "schema": {
+      "enum": [
+        "semio.bim.packed-preview-followup/v1",
+        "semio.bim.raw-export-followup/v1",
+        "semio.bim.compiler-capture-followup/v1"
+      ]
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/definitions/Digest"
+              }
+            ]
+          },
+          "after": {
+            "$ref": "#/definitions/Digest"
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  }
+}

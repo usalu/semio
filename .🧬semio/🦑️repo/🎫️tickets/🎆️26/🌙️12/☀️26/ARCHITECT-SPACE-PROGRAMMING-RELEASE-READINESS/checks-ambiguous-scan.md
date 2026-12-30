@@ -1,0 +1,5 @@
+# Checks ambiguous-entry scan
+
+The mounted Checks entry lookup must continue scanning a selected register to detect duplicate IDs. Once every requested target has become ambiguous, however, no later row can restore a unique navigation target; scanning the rest was unnecessary. The lookup now terminates both loops at that condition. A unique or unresolved target keeps the scan exhaustive, and the navigation behavior is unchanged.
+
+The neutral 2,000-row fixture places a duplicate in the first two rows and a unique target at the end. The panel-owner Rust test asserts two rows examined for only the duplicate, and all 2,000 rows examined when the unique target is also requested. The Rust test was authored but not compiled or run during the live release snapshot. The independent SQLite and source-wiring test failed before the production guard (20261228T202841546Z-50415-et9xer); it and the existing collision/mixed-hint oracle passed afterward, four tests and 22 assertions (20261228T202949707Z-53860-9d8hii). These lightweight checks do not execute the Rust owner or prove general incremental validation.

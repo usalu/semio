@@ -1,0 +1,20 @@
+{
+  "package": {
+    "name": "semio-framework-repo-cli-build-request",
+    "root": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🛂️admission",
+    "lib": "🦀️.rs"
+  },
+  "consumer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml",
+  "bindings": {
+    "semio-framework-agent-sessions": "🧰️framework/🔨️modules/🏃️process/🪪️agent-sessions",
+    "semio-framework-hash": "🧰️framework/🔨️modules/🔏️hash",
+    "semio-framework-process-identity": "🧰️framework/🔨️modules/🏃️process/🔖️identity",
+    "semio-framework-process-owned-child": "🧰️framework/🔨️modules/🏃️process/🪓️termination",
+    "semio-framework-repo-cargo-request": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request",
+    "semio-framework-repo-cli-launcher-context": "🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🔖️version",
+    "semio-framework-repo-installation": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation"
+  },
+  "directDependencies": [
+    "serde_json"
+  ]
+}

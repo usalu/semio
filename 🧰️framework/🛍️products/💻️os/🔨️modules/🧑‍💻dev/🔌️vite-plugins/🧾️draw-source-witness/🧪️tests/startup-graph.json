@@ -1,0 +1,47 @@
+{
+  "html": "<html><head><link rel=\"stylesheet\" href=\"/assets/base.css\"><link rel=\"modulepreload\" href=\"/assets/a.js\"></head><body><script type=\"module\" src=\"/assets/entry.js\"></script></body></html>",
+  "chunks": [
+    {
+      "path": "assets/entry.js",
+      "imports": [
+        "assets/a.js"
+      ],
+      "css": []
+    },
+    {
+      "path": "assets/a.js",
+      "imports": [
+        "assets/b.js"
+      ],
+      "css": [
+        "assets/a.css"
+      ]
+    },
+    {
+      "path": "assets/b.js",
+      "imports": [],
+      "css": []
+    },
+    {
+      "path": "assets/lazy.js",
+      "imports": [],
+      "css": []
+    }
+  ],
+  "assets": [
+    "assets/base.css",
+    "assets/a.css"
+  ],
+  "htmlRoots": [
+    "assets/a.js",
+    "assets/base.css",
+    "assets/entry.js"
+  ],
+  "expected": [
+    "assets/a.css",
+    "assets/a.js",
+    "assets/b.js",
+    "assets/base.css",
+    "assets/entry.js"
+  ]
+}

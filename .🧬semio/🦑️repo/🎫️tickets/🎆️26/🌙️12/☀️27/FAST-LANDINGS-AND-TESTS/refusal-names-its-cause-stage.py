@@ -57,18 +57,10 @@ schema=edit(E+'🌡️load/🧮️need/🧬️schema/🔣️.json',
 ('          "over-grant": "angehalten:',lines(DE)+'          "over-grant": "angehalten:'))
 json.loads(schema)
 
-wire=edit(L+'🏃️execution/🧬️schema/🌐️remote-execution.json',
-('''        "ledger": {
-          "type": "object", "additionalProperties": false,
-          "required": ["roomMegabytes", "limit"],''','''        "withheld": {
-          "type": "array", "minItems": 1, "items": {"enum": ["draining", "compiler", "disk", "cache", "load"]},
-          "description": "What keeps the machine from a gate action by anything but memory, absent when nothing does. A worker that runs older code sends none."
-        },
-        "ledger": {
-          "type": "object", "additionalProperties": false,
-          "required": ["roomMegabytes", "limit"],'''),
-("whether it takes one by everything but memory (ready, disk, load, not draining)","whether it takes one by everything but memory (`admits`; when it does not, `withheld` names what keeps it from that)"))
-json.loads(wire)
+OWN=E+'🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json'
+new(OWN,json.dumps({"$schema":"http://json-schema.org/draft-07/schema#","description":"The field a load report carries beside `NeedReport` of ../../../../../🏃️execution/🧬️schema/🌐️remote-execution.json. It stands apart because native programs embed that file.","type":"array","minItems":1,"items":{"enum":["draining","compiler","disk","cache","load"]},"title":"What keeps the machine from a gate action by anything but memory, absent when nothing does. A worker that runs older code sends none."},ensure_ascii=False,indent=2)+'\n')
+edit(E+'🟦️.ts',('import schema from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};\n','import shared from "../🏃️execution/🧬️schema/🌐️remote-execution.json" with {type:"json"};\nimport withheld from "./🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json" with {type:"json"};\n'),
+ ('const definitions=schema.definitions;\n','/** 🧩️ The schema every program reads, with the causes of a load report (`need.withheld`) that only TypeScript knows.\n * @see ./🌡️load/🧮️need/🧬️schema/🏷️withheld/🔣️.json */\nconst {$schema:_dialect,...causes}=withheld,schema={...shared,definitions:{...shared.definitions,NeedReport:{...shared.definitions.NeedReport,properties:{...shared.definitions.NeedReport.properties,withheld:causes}}}};\nconst definitions=schema.definitions;\n'))
 
 P=E+'🗓️scheduler/⚖️placement/🟦️.ts'
 edit(P,
@@ -122,6 +114,7 @@ HERE=os.path.dirname(os.path.abspath(__file__))
 F=json.load(open(os.path.join(HERE,"🔣️.json"),encoding="utf8"))
 T=json.load(open(sys.argv[1],encoding="utf8"))["definitions"]["Texts"]["const"]
 W=json.load(open(sys.argv[2],encoding="utf8"))["definitions"]["NeedReport"]
+W["properties"]["withheld"]=json.load(open(sys.argv[3],encoding="utf8"))
 FLOOR=F["floorMegabytes"]
 
 def fill(language,key,**values):
@@ -165,11 +158,11 @@ import {spawnSync} from "node:child_process";
 import {join} from "node:path";
 import {decideRemoteExecutionNeedV1,remoteExecutionNeedInputV1,remoteExecutionNeedTextV1,remoteExecutionNeedWithheldTextV1,type RemoteExecutionNeedReportV1,type RemoteExecutionNeedWithheldV1} from "../../🌡️load/🧮️need/🟦️.ts";
 import {requireRemoteExecutionShapeV1} from "../../🟦️.ts";
-import {placementFreeInMillisecondsV1,placementHasHeadroomV1,placementNeedWhyV1,RemoteExecutionLoadTableV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
+import {placementFreeInMillisecondsV1,placementHasHeadroomV1,placementNeedVerdictV1,placementNeedWhyV1,RemoteExecutionLoadTableV1,type PlacementWorkerV1,type RemoteExecutionLoadEntryV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
 import fixture from "./🔣️.json";
 
 const oracle=()=>{
- const run=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"..","..","🌡️load","🧮️need","🧬️schema","🔣️.json"),join(import.meta.dir,"..","..","..","🏃️execution","🧬️schema","🌐️remote-execution.json")],{encoding:"utf8"});
+ const run=spawnSync(process.platform==="win32"?"python":"python3",["-I",join(import.meta.dir,"🐍️.py"),join(import.meta.dir,"..","..","🌡️load","🧮️need","🧬️schema","🔣️.json"),join(import.meta.dir,"..","..","..","🏃️execution","🧬️schema","🌐️remote-execution.json"),join(import.meta.dir,"..","..","🌡️load","🧮️need","🧬️schema","🏷️withheld","🔣️.json")],{encoding:"utf8"});
  expect(run.status,run.stderr).toBe(0);
  return JSON.parse(run.stdout) as {accepted:boolean[];decisions:{reason:string;en?:string;de?:string}[];why:{en:string;de:string}[];shortage:{soonest:number|null;headroom:boolean}[]};
 };
@@ -212,6 +205,16 @@ test("a machine that takes no gate action says why, in English and German",()=>{
  expect(placementHasHeadroomV1(WORKER,table.get("m03"),0,0,"test-file")).toBe(true);
 });
 
+test("the placement refuses a machine without ledger room for the reason ledger, although its report admits and its memory is free, for every class and for the smallest declared need",()=>{
+ const entry=entryOf(report(14000,0,[]));expect(entry.report.need?.admits).toBe(true);
+ for(const klass of ["test-file","typecheck","cargo"] as const)for(const declared of [undefined,1,512]){
+  const verdict=placementNeedVerdictV1(WORKER,entry,klass,declared);
+  expect({klass,declared,verdict:verdict?.verdict,reason:verdict?.verdict==="refuse"?verdict.reason:undefined}).toEqual({klass,declared,verdict:"refuse",reason:"ledger"});
+  expect(placementHasHeadroomV1(WORKER,entry,0,declared??0,klass)).toBe(false);
+ }
+ expect(placementNeedVerdictV1(WORKER,entryOf(report(14000,8192,[])),"test-file",512)?.verdict).toBe("admit");
+});
+
 test("placement and shortage count stand as they did while the ledger room was part of admits",()=>{
  const want=oracle().shortage,{need,run,cases}=fixture.shortage;
  cases.forEach((row,index)=>{
@@ -220,6 +223,23 @@ test("placement and shortage count stand as they did while the ledger room was p
   expect({name:row.name,...got}).toEqual({name:row.name,soonest:row.soonest,headroom:row.headroom});
   expect(want[index]).toEqual(got);
  });
+});
+''')
+new(D+'🗣️sentence.test.ts','''/** 🗣️ Law by behaviour alone, so the same bytes are red on a text without the rule: a machine that refused a gate job is named with its cause, and a report that names causes is accepted.
+ * @see ../../🗓️scheduler/⚖️placement/🟦️.ts `placementNeedWhyV1` */
+import {expect,test} from "bun:test";
+import {requireRemoteExecutionShapeV1} from "../../🟦️.ts";
+import {placementNeedWhyV1,RemoteExecutionLoadTableV1} from "../../🗓️scheduler/⚖️placement/🟦️.ts";
+import fixture from "./🔣️.json";
+
+test("the sentence about a machine that refused a gate job names the cause it gave",()=>{
+ const table=new RemoteExecutionLoadTableV1(60_000,()=>0);table.accept(fixture.report as never);
+ (table.refuseGate as (origin:string,cause:string)=>void).call(table,fixture.report.origin,"swap-activity");
+ expect(placementNeedWhyV1({committedMegabytes:0},table.get(fixture.report.origin),"test-file")).toContain("swap-activity");
+});
+test("a report that names what withholds the machine is accepted",()=>{
+ const named=fixture.accepted.find(row=>row.expected&&row.withheld!==null)!;
+ expect(()=>requireRemoteExecutionShapeV1("LoadReport",{...fixture.report,need:{...fixture.report.need,withheld:named.withheld}},"Closed load report required")).not.toThrow();
 });
 ''')
 json.dump({"version":1,"id":ID,"lane":"agent","title":"The scheduler says why a machine takes no gate job","after":sorted(set(after)),"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2)

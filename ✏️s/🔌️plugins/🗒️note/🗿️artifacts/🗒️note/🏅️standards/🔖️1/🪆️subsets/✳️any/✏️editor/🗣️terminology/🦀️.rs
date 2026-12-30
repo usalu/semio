@@ -11,7 +11,7 @@ semio_ui_locale::app_labels! {
         inspection: native_en "Inspection", native_de "Inspektion", reuse_en "Inspection", reuse_de "Inspektion";
         summary_schema: native_en "Schema", native_de "Schema", reuse_en "Schema", reuse_de "Schema";
         summary_blocks: native_en "Blocks", native_de "Blöcke", reuse_en "Blocks", reuse_de "Blöcke";
-        summary_utility: native_en "Utility", native_de "Werkzeug", reuse_en "Utility", reuse_de "Werkzeug";
+        summary_canvas_mode: native_en "Canvas mode", native_de "Leinwandmodus", reuse_en "Canvas mode", reuse_de "Leinwandmodus";
         summary_snap: native_en "Snap", native_de "Fangen", reuse_en "Snap", reuse_de "Fangen";
         summary_off: native_en "off", native_de "aus", reuse_en "off", reuse_de "aus";
         artifact: native_en "Artifact", native_de "Artefakt", reuse_en "Artifact", reuse_de "Artefakt";

@@ -1,0 +1,7 @@
+# Hub Cargo `dep:` feature audit
+
+Read-only live-tree audit 2026-12-21, run `20261221T024526747Z-69083-1tsv56`: starting from the 366 declared Hub workspace members, recursively followed local path dependencies including workspace-inherited paths, visiting 4,393 readable manifests. Inspected explicit `dep:` feature entries against the package-local dependency declarations, including target-specific sections. The workspace value supplies the path and does not by itself make a member dependency optional.
+
+One additional package had three nonoptional references: `semio-s-artifact-stdio-semio-mesh-import` in `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml`. Its `dwg` feature names `dep:semio-s-artifact-stdio-dwg-geometry`, `dep:semio-s-artifact-stdio-dwg-read`, and `dep:semio-s-artifact-stdio-dwg-snapshot`, while all three package-local workspace-inherited dependency rows omit `optional = true`. Their containing semio workspace rows supply paths with no optional flag. Runtime was notified to coordinate this sibling with the active export fix. The fresh scan occurred after the export edit was visible; it does not contradict the earlier captured export Cargo failure.
+
+No Cargo build or source edit was performed. This is a declared local path closure scan of the live tree, not a feature-resolution or immutable-snapshot proof.

@@ -1,5 +1,7 @@
 scalar UInt32
 
+scalar JSON
+
 type En1995Artifact {
   annex: String!
   members: [TimberMember!]!
@@ -59,6 +61,9 @@ enum StrengthClass {
   gl32c
   lvl32
   clt100
+  t14
+  t22
+  t30
 }
 type TimberMember {
   id: String!
@@ -88,6 +93,7 @@ type TimberMember {
   bridgeA: Float!
   bridgeB: Float!
   bridgeCrowdPerM2: Float!
+  bridgeDeckWidthM: Float!
   actions: [CharacteristicAction!]!
 }
 enum FastenerType {
@@ -95,6 +101,11 @@ enum FastenerType {
   screw
   bolt
   dowel
+}
+enum LoadDirection {
+  notEntered
+  alongGrain
+  atAngle
 }
 type TimberConnection {
   id: String!
@@ -115,6 +126,8 @@ type TimberConnection {
   steelPlateThicknessM: Float!
   shearPlanes: UInt32!
   fUK: Float!
+  loadDirection: LoadDirection!
+  loadAngleRad: Float!
   actions: [ConnectionAction!]!
 }
 type CaseRow {
@@ -176,6 +189,8 @@ type Fastener {
 type Panel {
   id: String!
   strengthClass: StrengthClass!
+  serviceClass: Int!
+  loadDuration: LoadDurationClass!
   layers: [PanelLayer!]!
   spanM: Float!
   widthM: Float!
@@ -261,6 +276,7 @@ type CaseText {
 type ConnectionAction {
   id: String!
   kind: ActionKind!
+  category: ImposedCategory!
   loadDuration: LoadDurationClass!
   fKN: Float!
 }
@@ -281,6 +297,7 @@ enum ImposedCategory {
   f
   g
   h
+  snowLow
   snowHigh
 }
 enum LoadDurationClass {
@@ -302,4 +319,31 @@ type CharacteristicAction {
   nKN: Float!
   nTKN: Float!
   fC90KN: Float!
+}
+enum LaminationProduct {
+  solid
+  glulam
+}
+# 🔤️ PrestressBarProduct is a string domain whose members are not GraphQL names; the JSON Schema enumerates them.
+scalar PrestressBarProduct
+type Deck {
+  id: String!
+  laminationProduct: LaminationProduct!
+  barProduct: PrestressBarProduct!
+  spanM: Float!
+  deckWidthM: Float!
+  deckDepthM: Float!
+  laminationWidthM: Float!
+  barSpacingM: Float!
+  barDiameterM: Float!
+  plateSideM: Float!
+  initialPrestressPa: Float!
+  lossRelaxation: Float!
+  lossCreep: Float!
+  lossMoisture: Float!
+  barResistancePa: Float!
+  shearStressPa: Float!
+  compressionPerpendicularPa: Float!
+  wheelLoadN: Float!
+  wheelContactM: Float!
 }

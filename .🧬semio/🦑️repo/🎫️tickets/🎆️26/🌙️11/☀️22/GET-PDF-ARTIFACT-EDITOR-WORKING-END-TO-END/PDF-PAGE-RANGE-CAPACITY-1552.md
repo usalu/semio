@@ -1,0 +1,5 @@
+# Fallible PDF page-range selection
+
+The common explicit export and document page-range parsers now reserve each expansion fallibly. Batch edit ranges reserve their descriptors before sorting and reserve only the non-overlapping portion of each selection before expansion. Export preserves specified order and repeats. Batch edits preserve sorted unique positions. Neither path adds a page-count limit.
+
+An injected allocator refused 1,208 bytes and both prior range paths aborted rather than returning a fault (export `20261228T155028822Z-22696-n6ys3e`, batch `20261228T155151406Z-31040-qoptpn`). The mounted methods now return a fault when a first or later allocation refuses, when the sorting descriptor queue refuses, and when the requested size exceeds the platform limit. Twelve cases, including independent SQLite order and deduplication output, passed native and WASI metadata in `20261228T155214481Z-33582-sy1pbq`. All six SVG action and ten request controls remained green (`20261228T155214511Z-33583-32envq`); the PNG action cases also passed after the explicit export parser change (`20261228T155050267Z-24851-zb19v2`). The exact release build is still queued.

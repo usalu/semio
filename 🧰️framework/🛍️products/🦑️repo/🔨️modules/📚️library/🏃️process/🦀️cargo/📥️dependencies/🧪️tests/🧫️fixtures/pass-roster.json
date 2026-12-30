@@ -1,0 +1,32 @@
+{
+  "cases": [
+    {
+      "count": 0,
+      "accepted": false
+    },
+    {
+      "count": 32,
+      "accepted": true
+    },
+    {
+      "count": 33,
+      "accepted": true
+    },
+    {
+      "count": 64,
+      "accepted": true
+    },
+    {
+      "count": 65,
+      "accepted": true
+    },
+    {
+      "count": 257,
+      "accepted": true
+    },
+    {
+      "count": 258,
+      "accepted": false
+    }
+  ]
+}

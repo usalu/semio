@@ -1,0 +1,542 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7229,11 +7229,10 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-2d-retire",
+- "semio-framework-deflate",
+- "semio-framework-io-base64",
+- "semio-framework-io-binary-source",
+- "semio-framework-value",
+- "semio-framework-value-persistent",
++ "semio-framework-pixels-image",
++ "semio-framework-pixels-jpeg",
++ "semio-framework-pixels-png",
++ "semio-framework-pixels-raster",
+ ]
+ 
+ [[package]]
+@@ -7256,7 +7255,6 @@
+  "semio-framework-pixels-jpeg",
+  "semio-framework-pixels-png",
+  "semio-framework-pixels-raster",
+- "semio-framework-pixels-vp8l-job",
+  "semio-framework-value",
+ ]
+ 
+@@ -7293,6 +7291,7 @@
+ name = "semio-framework-pixels-vp8l"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-pixels-vp8l-huffman",
+  "semio-framework-value",
+  "serde_json",
+ ]
+@@ -7302,7 +7301,6 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-pixels-vp8l",
+- "semio-framework-pixels-vp8l-huffman",
+  "semio-framework-value",
+  "serde_json",
+ ]
+@@ -7311,8 +7309,8 @@
+ name = "semio-framework-pixels-vp8l-huffman"
+ version = "0.1.0"
+ dependencies = [
+- "semio-framework-pixels-vp8l",
+  "semio-framework-value",
++ "semio-framework-value-persistent",
+  "serde_json",
+ ]
+ 
+@@ -7320,9 +7318,8 @@
+ name = "semio-framework-pixels-vp8l-job"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-pixels-raster",
+  "semio-framework-pixels-vp8l",
+- "semio-framework-pixels-vp8l-entropy",
+- "semio-framework-pixels-vp8l-huffman",
+  "semio-framework-value",
+  "serde_json",
+ ]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔐️compiler-delivery/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔐️compiler-delivery/🟦️.ts
+@@ -1,63 +1,17 @@
+-import schema from "../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🔖️owned-growth/🔌️delivery/🧬️schema/🔣️.json" with {type:"json"};
++type CompilerLaunchV1=Readonly<{inner:readonly string[];args:readonly string[];cwd:string;environment:Readonly<Record<string,string|undefined>>}>;
++type CompilerChildV1=Readonly<{pid:number;exited:Promise<number>;kill:()=>void;stdin:unknown}>;
++type CompilerDeliveryV1=Readonly<{inner:readonly string[];deliver:(child:CompilerChildV1)=>void|Promise<void>}>;
++export type CompilerLaunchOwnerV1=Readonly<{prepare:(launch:CompilerLaunchV1)=>CompilerDeliveryV1}>;
+ 
+-const {argument,marker,maximumBytes,deadlineMilliseconds}=schema.definitions.Protocol.const;
+-const digest=/^[a-f0-9]{64}$/u;
+-const bookingFields=["CARGO_PKG_NAME","CARGO_PKG_VERSION","CARGO_MANIFEST_DIR","CARGO_PRIMARY_PACKAGE","OUT_DIR","SEMIO_BUILD_BROKER","SEMIO_BUILD_PASS","SEMIO_RUSTC_UNIT_ALONE"] as const;
+-
+-export type CompilerLaunchPlanV1=Readonly<{
+- scheduler:string;compiler:string;arguments:readonly string[];cwd:string;localInputKey:string;
+- context:Readonly<Partial<Record<(typeof bookingFields)[number],string>>>;
+-}>;
+-
+-export type CompilerDeliveryLeaseV1=Readonly<{
+- pid:number;attempt:number;sourceDigest:string;localInputKey:string;release:()=>void;
+-}>;
+-
+-type Issue=(pid:number,signal:AbortSignal)=>CompilerDeliveryLeaseV1|Promise<CompilerDeliveryLeaseV1>;
+-type CompilerChild=Readonly<{pid:number;exited:Promise<number>;kill:()=>void;stdin?:Readonly<{write:(value:string)=>number;end:()=>unknown}>}>;
+-
+-/** 🔐 An in-process owner's per-unit authorization, prepared from the exact compiler plan before its wrapper is spawned. */
+-export type CompilerLaunchOwnerV1=Readonly<{prepare:(plan:CompilerLaunchPlanV1)=>Issue|undefined}>;
+-
+-export function prepareCompilerDeliveryV1(owner:CompilerLaunchOwnerV1|undefined,inner:readonly string[],args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>):Readonly<{inner:readonly string[];deliver:(child:CompilerChild)=>Promise<void>}>|undefined{
+- const key=environment.SEMIO_RUSTC_UNIT_LOCAL_INPUT_KEY;
+- if(owner===undefined||inner.length!==2||key===undefined||!digest.test(key))return undefined;
+- const context=Object.freeze(Object.fromEntries(bookingFields.flatMap(name=>environment[name]===undefined?[]:[[name,environment[name]]])));
+- const issue=owner.prepare(Object.freeze({scheduler:inner[0]!,compiler:inner[1]!,arguments:Object.freeze([...args]),cwd,localInputKey:key,context}));
+- if(issue===undefined)return undefined;
++/** 🔐️ Delegates an owned compiler launch and refuses an incomplete delivery. */
++export function prepareCompilerDeliveryV1(owner:CompilerLaunchOwnerV1|undefined,inner:readonly string[],args:readonly string[],cwd:string,environment:Readonly<Record<string,string|undefined>>):CompilerDeliveryV1|undefined{
++ if(owner===undefined)return undefined;
++ const delivery=owner.prepare({inner,args,cwd,environment});
++ if(!delivery||!Array.isArray(delivery.inner)||delivery.inner.length===0||delivery.inner.some(value=>typeof value!=="string"||value.length===0)||typeof delivery.deliver!=="function")throw Error("compiler launch owner returned an incomplete delivery");
+  let delivered=false;
+- return{inner:[inner[0]!,argument,inner[1]!],deliver:child=>{
++ return{inner:delivery.inner,deliver:child=>{
+   if(delivered)return Promise.reject(Error("owned compiler delivery was already used"));
+   delivered=true;
+-  return deliverV1(issue,child,key);
++  return delivery.deliver(child);
+  }};
+ }
+-
+-async function deliverV1(issue:Issue,child:CompilerChild,key:string):Promise<void>{
+- const cancel=new AbortController();
+- const timeout=setTimeout(()=>cancel.abort(Error("owned compiler delivery timed out")),deadlineMilliseconds);
+- const cancelled=new Promise<never>((_,reject)=>cancel.signal.addEventListener("abort",()=>reject(cancel.signal.reason),{once:true}));
+- void child.exited.then(()=>cancel.abort(Error("owned compiler exited before delivery")));
+- let lease:CompilerDeliveryLeaseV1|undefined;
+- try{
+-  const issuance=Promise.resolve().then(()=>issue(child.pid,cancel.signal)).then(received=>{
+-   if(cancel.signal.aborted){received.release();throw cancel.signal.reason;}
+-   lease=received;
+-   return received;
+-  });
+-  const selected=await Promise.race([issuance,cancelled]);
+-  const {pid,attempt,sourceDigest,localInputKey}=selected;
+-  if(pid!==child.pid||!Number.isInteger(pid)||pid<1||pid>0xffffffff||!Number.isSafeInteger(attempt)||attempt<1||!digest.test(sourceDigest)||localInputKey!==key||child.stdin===undefined)throw Error("owned compiler delivery does not match the launched child");
+-  const frame=[marker,pid,attempt,sourceDigest,localInputKey].join("\t")+"\n";
+-  if(frame.length>maximumBytes||child.stdin.write(frame)!==frame.length)throw Error("owned compiler delivery could not write its complete selection");
+-  await Promise.race([Promise.resolve(child.stdin.end()),cancelled]);
+-  clearTimeout(timeout);
+-  await child.exited;
+- }catch(error){
+-  cancel.abort(error);
+-  try{child.stdin?.end();}catch{}
+-  try{child.kill();}catch{}
+-  await child.exited;
+-  throw error;
+- }finally{clearTimeout(timeout);lease?.release();}
+-}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🚦️trampoline/🧲️group/🟦️.ts
+@@ -1,7 +1,7 @@
+ import{spawn}from"node:child_process";
+ import{join}from"node:path";
+ import{fileURLToPath}from"node:url";
+-import{createNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
++import{createNxAuthorizerReadSessionV1,releaseNxAuthorizerReadSessionV1,type NxAuthorizerReadSessionV1}from"../../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+ import{publicationSegmentedV1,type PublicationDueLikeV1}from"../../🔁️promoter/🎟️capacity/🟦️.ts";
+ import{stageParallelOnHostV1}from"../../🔁️promoter/🎟️capacity/⚡️parallel/🟦️.ts";
+ import{acquirePartitionGroupV1,partitionGroupV1,partitionUsableV1,releasePartitionPinV1}from"../../🔀️partition/📌️retention/🟦️.ts";
+@@ -13,7 +13,7 @@
+ export function entrySessionV1(shared:NxAuthorizerReadSessionV1,due:PublicationDueLikeV1|undefined):Readonly<{session:NxAuthorizerReadSessionV1;release:()=>void}>{
+  if(!publicationSegmentedV1(due))return{session:shared,release:()=>{}};
+  const session=createNxAuthorizerReadSessionV1();
+- return{session,release:()=>{session.files.clear();session.directories.clear();session.listings.clear();session.kinds.clear();}};
++ return{session,release:()=>releaseNxAuthorizerReadSessionV1(session)};
+ }
+ 
+ /** 🧲️ How many group promotions of one worker may be taken for good: the statuses of a promotion that leave a snapshot every command may run (a `drifted-served` answer is a peer's promotion still in flight and is no answer). */
+@@ -53,7 +53,7 @@
+      const rest=first.some(row=>"error" in row)||refused?[]:await promoteBatchV1(all.slice(1),run,ports.parallel(policy,admitted));
+      const failed=[...first,...rest].find(row=>"error" in row);if(failed&&"error" in failed)throw failed.error;
+      return 0;
+-    }finally{generation.files.clear();generation.listings.clear();generation.kinds.clear();}
++    }finally{releaseNxAuthorizerReadSessionV1(generation);}
+    });
+    if(status!==0)return{status:"failed",rounds,promotions};
+   }catch(error){if(input.signal.aborted)return{status:"cancelled",rounds,promotions};return{status:"failed",rounds,promotions};}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/🟦️.ts
+@@ -392,5 +392,5 @@
+ });
+ 
+ test("release compiler selects both declared binary targets in one capture",async()=>{
+- const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain('withRepositoryCargoArtifactPlanV1(sourceManifest,cargoArguments');expect(source).toContain('deliverables:[name,dispatcherName]');
++ const source=await readFile(new URL("../🟦️.ts",import.meta.url),"utf8");expect(source).toContain('arguments:["--bins"]');expect(source).toContain("withRepositoryCargoArtifactPlanV1(sourceManifest,cargoArguments");expect(source).toContain('deliverables:[name,dispatcherName]');
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts
+@@ -71,7 +71,7 @@
+ import { ADMISSION_POLICY_V1, NATIVE_BUILD_UNIT_CACHE_LANE_V1, decideGrantGrowthV1, admissionMemoryBytesV1, appendUnitHistoryV1, unitOutputNamesV1, admissionMemoryShareV1, admissionReserveBytesV1, buildSchedulerV1,schedulerCargoSelectionV1, compilerWrapperEnvironmentV1, capacityFloorMegabytesV1, parentCompilerGrantExactV1, parentCompilerMemoryAllowanceBytesV1, quantileR7V1, readUnitHistoryV1, recordUnitHistoryV1, startAdmissionBrokerV1, requireAdmissionProtocolAtManifestV1, unitHistoryPathV1, unitHistoryProfileV1, unitKeyV1, unitObservationV1, unitCeilingAlarmV1, unitObservationsV1, unitOutputBytesV1, type UnitObservationV1, type UnitRecordV1 } from "../🎟️admission/🟦️.ts";
+ import { grantGrowthPortV1 } from "../🎟️admission/🌱️growth-port/🟦️.ts";
+ import { cargoArtifactProfileLtoV1 } from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🎚️mode/🦀️profile/🟦️.ts";
+-import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, retainedUnitOfV1, mergeRetainedAttemptV1, observeRetainedFileV1 } from "./💾️storage-gate/🟦️.ts";
++import { admitPassStorageV1, nativeBuildStorageFloorV1, NativeBuildReserveShortfallV1, laneStorageShortfallDeviceV1, runtimeLaneShortfallDeviceV1, scopedMountHeadroomV1, measureWriteMountsV1, batchAdditionsV1, learnedBatchBytesV1, readStorageGrowthV1, recordStorageGrowthV1, storageGrowthKeyV1, type StorageGrowPortV1, type RetainedChargeV1, type RetainedLedgerV1, retainedBatchBytesV1, retainedMatchV1, retainRunUnitsV1, observeRetainedFileV1 } from "./💾️storage-gate/🟦️.ts";
+ import { declareHostCapacityNeedV1 } from "../../../🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ import { CargoAttemptScopeV1, componentFleetChargeV1, componentFleetRemoteV1, serialFinalUnitGrowthV1, componentJobsLimitV1, componentPassPeakMegabytesV1, describeFleetComponentJobsV1, describeLocalComponentJobsV1, FleetPlacementFailedErrorV1, nativeBuildPassOffloadableV1, ParentComponentMemoryV1, planComponentJobSlotsV1, planLocalComponentJobsV1, runPassesInJobSlotsV1, type ComponentJobsDecisionV1, type FleetJobEventV1, type LocalJobSampleV1, type PassJobSlotV1 } from "./🧵️job-slots/🟦️.ts";
+ import { cargoJobsV1, createJobserverV1, defaultJobserverStyleV1, localCargoJobserverTokensV1, withoutJobserverEnvironmentV1, type JobSlotV1 } from "../🎰️jobserver/🟦️.ts";
+@@ -1051,6 +1051,8 @@
+     const retained = options.retained, retainedContext = retainedWitness;
+     return retained === undefined || retainedContext === undefined ? row : { ...row, bytes: retainedBatchBytesV1(row, retainedContext, retained.ledger.attempt, observeRetainedFileV1).bytes };
+   };
++  const supersededUnits = new Set<object>();
++  const retainRunUnits = (): void => { if (options.retained !== undefined && retainedWitness !== undefined) retainRunUnitsV1(options.retained.ledger, retainedWitness, broker.units(), supersededUnits); };
+   const componentKey = (pass: Pick<NativeBuildPassV1, "id">, name: string): string => `${batches.find((row) => row.pass.id === pass.id)?.parent ?? pass.id}/${name}`;
+   const measureOutputs = (pass?: string): void => {
+     const listed = new Map<string, readonly string[]>();
+@@ -1142,7 +1144,11 @@
+     const settled = new Promise<void>((accept) => { release = accept; });
+     try {
+       checkPassStart();
+-      const predicted = netBatch(planned);
++      retainRunUnits();
++      try { measureOutputs(); } catch { void 0; }
++      passWritten.delete(pass.id);
++      const predicted = netBatch(planned), carried = batches.find((row) => row.pass.id === pass.id)!.bytes - predicted.bytes;
++      if (carried > 0) log(`[native-build] ${pass.id}: ${(carried / 1024 ** 2).toFixed(0)} MiB more are outputs this run has finished or restored, so they are not charged again / ${(carried / 1024 ** 2).toFixed(0)} MiB weitere sind Ausgaben, die dieser Lauf fertiggestellt oder wiederhergestellt hat, und werden nicht erneut berechnet`);
+       await admitPassStorageV1({ pass: pass.id, predictedBytes: predicted.bytes, measured: predicted.measured, reserveBytes, headroom: headroomBytes, running: () => runningRows(), settled: () => [...[...inflight.values()].map((row) => row.settled), ...pendingReclaims], laneShortfall, limit: writeLimit, reconcile: () => { checkPassStart(); passAvailability.reconcile(); checkPassStart(); }, retire: () => retireStaleRunsV1(join(options.cacheRoot, policy.warmRoot), [basename(generation.root)], Date.now(), signal), hold: () => { inflight.set(pass.id, { bytes: predicted.bytes, settled }); }, ...(options.reclaimStorage ? { reclaim: options.reclaimStorage } : {}), ...(options.growStorage ? { grow: options.growStorage } : {}), check: checkPassStart, log, now: Date.now, sleep: (milliseconds) => new Promise<void>((accept) => setTimeout(accept, milliseconds)) });
+       checkPassStart();
+       startedPasses++;
+@@ -1408,6 +1414,7 @@
+         unitGraphs.set(pass.id,Promise.resolve(receiptGraph));
+         log(`[native-build] ${pass.id}: recompiling in the held lane because compiler evidence disagrees on ${drift.path}`);
+       }).finally(releaseScope);
++      if(outcome.earlyDrift??outcome.mixedSources??outcome.missingWitnessDrift)for(const unit of broker.units())if(unit.pass===pass.id)supersededUnits.add(unit);
+       if(outcome.placementFailed)return;
+       passWardenCancel=outcome.wardenCancel??undefined;
+       const {exit,startMs,units,buildScripts,linked,passFiles,stderrTail,errors,tempfail}=outcome;
+@@ -1528,6 +1535,8 @@
+     batches = planned.map((row) => {
+       const net = netBatch(row), credit = row.bytes - net.bytes;
+       if (credit > 0) log(`[native-build] ${row.pass.id}: ${(credit / 1024 ** 2).toFixed(0)} MiB of the prediction are outputs of earlier attempts that are still present in the lane, so they are not charged again / ${(credit / 1024 ** 2).toFixed(0)} MiB der Vorhersage sind Ausgaben früherer Versuche, die noch in der Lane liegen, und werden nicht erneut berechnet`);
++      const earlier = options.retained?.ledger.attempt;
++      if (credit === 0 && earlier !== undefined && retainedWitness !== undefined) { const match = retainedMatchV1(retainedWitness, earlier, row.charges, observeRetainedFileV1), context = match.differs.join(", ") || "-"; log(`[native-build] ${row.pass.id}: no storage credit for ${match.recorded} finished unit(s): ${match.matched} of ${match.planned} planned key(s) match, ${match.present} unchanged on disk, context differs in: ${context} / keine Speichergutschrift für ${match.recorded} fertige Einheit(en): ${match.matched} von ${match.planned} geplanten Schlüsseln passen, ${match.present} unverändert auf der Platte, Kontext weicht ab in: ${context}`); }
+       return net;
+     });
+     const allowSerialFallback = options.serialPassFallback === true && !options.consume && options.retainCompilationBytes === undefined
+@@ -1647,15 +1656,7 @@
+     ] });
+     await historyWrites;
+     if (units.length && !signal.aborted && (options.control.remainingMilliseconds() ?? Infinity) > 0) { measureOutputs(); await recordUnitHistoryV1(historyPath, unitObservationsV1(units, critical.remainingMs, outputBytes), historyOptions); }
+-    if (options.retained !== undefined && retainedWitness !== undefined && units.length) {
+-      const listed = new Map<string, readonly string[]>(), finished = units.filter((unit) => unit.exit === 0).flatMap((unit) => {
+-        const directory = dirname(unit.artifact);
+-        if (!listed.has(directory)) { try { listed.set(directory, readdirSync(directory)); } catch { listed.set(directory, []); } }
+-        const row = retainedUnitOfV1(unit.key, directory, unitOutputNamesV1(unit.artifact, listed.get(directory)!));
+-        return row === undefined ? [] : [row];
+-      });
+-      options.retained.ledger.attempt = mergeRetainedAttemptV1(options.retained.ledger.attempt, Object.freeze({ ...retainedWitness, units: Object.freeze(finished) }));
+-    }
++    retainRunUnits();
+     unitKills=killedUnitsV1(units.filter(unexpectedKill));
+     for (const kill of unitKills) failureLines.push(kill.text);
+     for (const unit of units) if (unit.exit !== 0 && !unitExitSignalV1(unit.exit)) failureLines.push(`[${unit.pass}] unit ${unit.package}@${unit.crate} (${unit.crateTypes.join(",")}) exited with ${unit.exit}`);
+--- a/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts
+@@ -43,7 +43,7 @@
+   readonly onWait?: (progress: LeaseWait) => void | Promise<void>;
+   readonly control?: ResourceLeaseControl;
+   readonly maximumDatabaseBytes?: number;
+-  /** ⌛️ How long a request that must not wait for its resource (timeout 0) still waits for the directory admission gate, which is held only for microseconds. Only callers that wait for the gate as part of the queue protocol pass it; a real try-lock passes nothing and stays a single attempt. */
++  /** ⌛️ How long a request that must not wait for its resource (timeout 0) still waits for the directory admission gate, which openers and sweeps hold only for a moment; the requested resource itself is tried once. Omitted, an acquisition waits the gate policy `admissionPatienceMilliseconds` and a retirement sweep does not wait; 0 refuses a busy gate at once. */
+   readonly admissionPatienceMs?: number;
+ };
+ /** 📂️ Admits the actual database, every SQLite sidecar and optional queue ticket before any mkdir. */
+@@ -386,7 +386,7 @@
+ /** 🚪️ Identifies the exact bounded admission request without granting or renewing custody. */
+ export interface ResourceLeaseAdmissionTimeoutV1{readonly version:1;readonly operation:"open"|"queue-publish"|"queue-sweep"|"claims-read"|"resource-retirement"|"claims-retirement";readonly directory:string;readonly resource:string;readonly requestedMode:ResourceAccess["mode"];readonly mode:ResourceAccess["mode"];readonly elapsedMs:number;readonly admissionElapsedMs:number;readonly timeoutMs:number|null;readonly remainingMsAtEntry:number|null;}
+ async function directoryAdmission(options:LeaseOptions,mode:ResourceAccess["mode"],started:number,cleanup?:CleanupLeaseScope,operation:ResourceLeaseAdmissionTimeoutV1["operation"]="open"):Promise<ResourceLease>{
+- const entered=Date.now(),patience=!cleanup&&options.timeoutMs===0?options.admissionPatienceMs??0:0,patient=!cleanup&&operation==="queue-publish"&&(options.timeoutMs??0)>0,slice=leaseOrderPolicyV1().gate.admissionPatienceMilliseconds;admissionFinalizer.retry();try{for(;;)try{return await acquireUngatedResourceLease({...options,...patience>0?{timeoutMs:patience}:patient?{timeoutMs:slice}:{},resource:admissionResource,mode,maximumDatabaseBytes:retirementSchema.properties.maximumDatabaseBytes.const},patient?Date.now():patience>0?entered:started,undefined,cleanup);}catch(error){if(!patient||!(error instanceof ResourceLeaseTimeoutErrorV1)||error.message!=="Resource lease timed out: "+admissionResource)throw error;options.signal.throwIfAborted();}}catch(error){if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource&&Object.isExtensible(error)&&!Object.hasOwn(error,"resourceLeaseAdmission")){const now=Math.max(entered,Date.now()),context:ResourceLeaseAdmissionTimeoutV1=Object.freeze({version:1,operation,directory:resolve(options.directory),resource:options.resource,requestedMode:options.mode,mode,elapsedMs:Math.max(0,now-started),admissionElapsedMs:now-entered,timeoutMs:options.timeoutMs??null,remainingMsAtEntry:options.timeoutMs===undefined?null:Math.max(0,options.timeoutMs-Math.max(0,entered-started))});Object.defineProperty(error,"resourceLeaseAdmission",{value:context,enumerable:true});}throw error;}
++ const entered=Date.now(),slice=leaseOrderPolicyV1().gate.admissionPatienceMilliseconds,patience=!cleanup&&options.timeoutMs===0?options.admissionPatienceMs??(operation==="open"?slice:0):0,patient=!cleanup&&operation==="queue-publish"&&(options.timeoutMs??0)>0;admissionFinalizer.retry();try{for(;;)try{return await acquireUngatedResourceLease({...options,...patience>0?{timeoutMs:patience}:patient?{timeoutMs:slice}:{},resource:admissionResource,mode,maximumDatabaseBytes:retirementSchema.properties.maximumDatabaseBytes.const},patient?Date.now():patience>0?entered:started,undefined,cleanup);}catch(error){if(!patient||!(error instanceof ResourceLeaseTimeoutErrorV1)||error.message!=="Resource lease timed out: "+admissionResource)throw error;options.signal.throwIfAborted();}}catch(error){if(error instanceof Error&&error.message==="Resource lease timed out: "+admissionResource&&Object.isExtensible(error)&&!Object.hasOwn(error,"resourceLeaseAdmission")){const now=Math.max(entered,Date.now()),context:ResourceLeaseAdmissionTimeoutV1=Object.freeze({version:1,operation,directory:resolve(options.directory),resource:options.resource,requestedMode:options.mode,mode,elapsedMs:Math.max(0,now-started),admissionElapsedMs:now-entered,timeoutMs:options.timeoutMs??null,remainingMsAtEntry:options.timeoutMs===undefined?null:Math.max(0,options.timeoutMs-Math.max(0,entered-started))});Object.defineProperty(error,"resourceLeaseAdmission",{value:context,enumerable:true});}throw error;}
+ }
+ async function acquireUnderAdmission(options:LeaseOptions,gate:ResourceLease,started:number,cleanup?:CleanupLeaseScope):Promise<ResourceLease>{requireAdmission(gate,options.directory);return acquireUngatedResourceLease(options,started,database=>protectAdmission(gate,database),cleanup);}
+ function closeDatabase(database:LeaseDatabase,gate?:ResourceLease):void{try{database.close();}catch(error){if(gate)protectAdmission(gate,database);throw error;}}
+@@ -582,7 +582,7 @@
+  const policy=leaseOrderPolicyV1().gate,tracked=trackedAcquisition.getStore(),guard=tracked&&tracked.resource===options.resource&&tracked.directory===resolve(options.directory)?tracked.guard:undefined;
+  let nextProgress=0,poll=policy.pollInitialMilliseconds;
+  for(;;){
+-  try{return await acquireHoldingGate({...options,timeoutMs:0},Date.now());}
++  try{return await acquireHoldingGate({...options,timeoutMs:0,admissionPatienceMs:0},Date.now());}
+   catch(error){if(!(error instanceof Error)||error.message!=="Resource lease timed out: "+options.resource)throw error;}
+   const elapsedMs=Date.now()-started;
+   if(remaining(options,started)<=0)throw leaseTimeoutErrorV1(options,started);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
+@@ -7,6 +7,7 @@
+     "NativeSourceInputs": {"const": {"version": 1, "roots": ["🧰️framework/🔨️modules", "🧰️framework/🛍️products/🦑️repo"], "files": ["Cargo.toml", "Cargo.lock", "rust-toolchain.toml"], "suffixes": [".rs"], "names": ["Cargo.toml", "Cargo.lock", "build.rs", "🔣️.json"], "dataDirectories": ["🧬️schema", "📖️texts"], "dataSuffix": ".json", "skipDirectories": ["node_modules", "target", ".cache", ".git", "🗑️generated"], "embeddingMacros": ["include_str", "include_bytes"], "listingMilliseconds": 30000}},
+     "SourceRootInputs": {"const": {"skipDirectories": ["node_modules", "target", ".cache", ".git", "🗑️generated"], "skipPrefixes": ["🧪️"], "listingMilliseconds": 30000}},
+     "WorkerReadPolicy": {"const":{"maximumOrigins":512,"maximumEntries":2048,"parallelism":8,"maximumStatusBytes":262144,"maximumTimingsBytes":2097152,"recentHours":12,"originMilliseconds":4000,"unansweredFault":"readiness-unanswered"}},
++    "HeldStage": {"description": "EN: A stage the loop does not start until its reason is settled; `grant` is the macOS grant of the machine. DE: Eine Stufe, die die Schleife nicht startet, bis ihr Grund geklärt ist; `grant` ist die macOS-Berechtigung der Maschine.", "type": "object", "additionalProperties": false, "required": ["stage", "reason"], "properties": {"stage": {"enum": ["native", "repo-mcp", "dependencies", "fleet-host", "worker-status", "tools", "workspace"]}, "reason": {"enum": ["grant"]}}},
+     "Policy": {
+       "const": {
+         "version": 1,
+@@ -22,6 +23,8 @@
+         "backoffMaximumMilliseconds": 1200000,
+         "backoffJitterBasisPoints": 1000,
+         "memoryPollMilliseconds": 60000,
++        "held": [{"stage": "fleet-host", "reason": "grant"}, {"stage": "worker-status", "reason": "grant"}, {"stage": "native", "reason": "grant"}],
++        "heldPollMilliseconds": 300000,
+         "replicaBacklogEvents": 2000,
+         "replicaAttestationFreshMilliseconds": 180000, "replicaStallMilliseconds": 900000,
+         "observePollMilliseconds": 30000,
+@@ -46,7 +49,7 @@
+         "beatByState": {"running": 30000, "backoff": 30000, "waiting": 120000, "observing": 60000, "server": 120000, "ready": 120000},
+         "heartbeatNames": ["pool.json", "attest.json", "head.json"],
+         "leaseRenewMilliseconds": 10000,
+-        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard", "dependency-capacity"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "dependency-capacity", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
++        "leaseStaleMilliseconds": 60000, "refreshMaximumAgeMilliseconds": 604800000, "standingRefreshMilliseconds": 3600000, "refreshFailuresBeforeNotReady": 5, "refreshKeepingWaitCodes": ["disk-warden-hard", "dependency-capacity", "stage-held"], "refreshKeepingFailureCodes": ["stage-failed", "provider-missing", "stage-timeout", "stage-stall-exhausted", "store-full", "dependency-capacity", "host-room", "source-transient", "source-in-flux", "promotion-deferred", "interrupted", "memory-cancelled", "disk-guard", "image-full", "spawn-failed", "loop-failed"],
+         "humanFreshMilliseconds": 90000,
+         "humanMaximumMilliseconds": 7200000,
+         "graceMilliseconds": 10000,
+@@ -336,6 +339,7 @@
+           "ready": "Ready: every stage is current.",
+           "release-build-running": "A release build or a remote operation runs on this machine or waits for it in the scheduler: the background refresh of stage {stage} waits until it ends.",
+           "human-running": "A person is running the setup on this machine; this machine only observes.",
++          "stage-held": "Stage {stage} is held: it waits until the macOS grant of this machine is settled ({reason}).",
+           "lease-held": "Another runner on this machine (process {holder}) holds the setup lease; this runner waits and observes.",
+           "memory-low": "{reason} for stage {stage} ({available} MB available, {needed} MB floor); waiting.",
+           "replica-catching-up": "The replica of this machine still has {events} fleet events to apply, so the checkout is incomplete; stage {stage} waits until the replica has caught up.",
+@@ -387,6 +391,7 @@
+           "ready": "Bereit: jede Stufe ist aktuell.",
+           "release-build-running": "Auf dieser Maschine läuft ein Release-Build oder eine Remote-Operation, oder sie wartet im Scheduler auf diese Maschine: die Hintergrund-Auffrischung der Stufe {stage} wartet, bis sie endet.",
+           "human-running": "Eine Person führt das Setup auf dieser Maschine aus; diese Maschine beobachtet nur.",
++          "stage-held": "Die Stufe {stage} ist angehalten: sie wartet, bis die macOS-Berechtigung dieser Maschine geklärt ist ({reason}).",
+           "lease-held": "Ein anderer Läufer auf dieser Maschine (Prozess {holder}) hält die Setup-Sperre; dieser Läufer wartet und beobachtet.",
+           "memory-low": "{reason}. Stufe {stage} wartet ({available} MB verfügbar, {needed} MB Untergrenze).",
+           "replica-catching-up": "Das Replikat dieser Maschine hat noch {events} Flottenereignisse anzuwenden, die Arbeitskopie ist daher unvollständig; Stufe {stage} wartet, bis das Replikat aufgeholt hat.",
+@@ -448,7 +453,7 @@
+     },
+     "Refusal": {
+       "type": "object", "additionalProperties": false, "required": ["code", "en", "de"],
+-      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "dependency-capacity", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked"]}, "en": {"type": "string"}, "de": {"type": "string"}}
++      "properties": {"code": {"enum": ["human-running", "lease-held", "memory-low", "stage-failed", "provider-missing", "tooling-compiler", "stage-timeout", "stage-stalled", "stage-stall-exhausted", "stage-code-changed", "stage-code-stale", "stage-code-stale-waiting", "supervisor-code-stale", "stage-step-overdue", "stage-holder-silent", "store-full", "dependency-capacity", "host-room", "case-capability", "source-transient", "source-in-flux", "promotion-deferred", "disk-warden-hard", "disk-short", "disk-unmeasured", "disk-collecting", "disk-consumers", "disk-unfit", "loop-failed", "status-invalid", "spawn-failed", "interrupted", "memory-cancelled", "disk-guard", "image-full", "image-short", "image-small", "server", "release-build-running", "fleet-building", "plan-grant-wait", "plan-fleet-wait", "plan-fleet-unfundable", "stale-launcher", "replica-catching-up", "replica-stalled", "plan-busy", "consent-blocked", "stage-held"]}, "en": {"type": "string"}, "de": {"type": "string"}}
+     },
+     "Timings": {
+       "description": "Per-stage timings of one worker in the store under `v1/origins/<origin>/ready-timings.json`: newest last. A drained physical stage has no attempt count in this supervisor. A null digest means no verified launch digest was available. An observed end bounds the duration when the wrapper receipt is unavailable.",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+@@ -13,6 +13,7 @@
+ import{parseToolsSetupAllV1,toolsStageArgumentsV1}from"../../../🧰️tool-setup/🎯️role-scope/🟦️.ts";
+ import{toolsProgressPaths,recordToolsProgress,sampleToolsProgress,toolsGraceActive,toolsGraceDenial,currentToolsCheckpoint,type ToolsCheckpoint,type ToolsGraceDenial}from"./⏳️tools-grace/🟦️.ts";
+ import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {selfReinstallBrakeForRootV1,selfReinstallBrakeOwnedV1} from "../../../✋️holds/🟦️.ts";
+ import{readFreeSpaceV1,type FreeSpaceOptionsV1,type FreeSpaceUnknownReasonV1}from"../../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
+ import{volumeFactsTextV1}from"../../../🌡️host-capacity/🧹️disk-recovery/📊️volume-facts/🟦️.ts";
+ import{currentHostWardenMirrorV1,ensureHostWardenV1,readHostWardenCancelsSinceV1,readHostWardenStateV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts";
+@@ -125,7 +126,7 @@
+ 
+ export type ReadyStageV1=Readonly<{name:string;kind:"bootstrap"|"repo";arguments:readonly string[];timeoutMilliseconds:number;inputs:readonly string[];bootstrapInput:boolean;dependencyInputs?:true;nativeSourceInputs?:true;sourceRoots?:readonly string[];installsBinary?:true;backgroundInstallation?:true;greenSource?:true;capacityPriority?:"speculative"}>;
+ export type ReadyPlatformV1="linux"|"macos"|"windows";
+-export type ReadyCodeV1="disk-warden-hard"|"case-capability"|"human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"supervisor-code-stale"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"dependency-capacity"|"host-room"|"source-transient"|"source-in-flux"|"promotion-deferred"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked";
++export type ReadyCodeV1="disk-warden-hard"|"case-capability"|"human-running"|"lease-held"|"memory-low"|"stage-failed"|"provider-missing"|"tooling-compiler"|"stage-timeout"|"stage-stalled"|"stage-stall-exhausted"|"stage-code-changed"|"stage-code-stale"|"stage-code-stale-waiting"|"supervisor-code-stale"|"stage-step-overdue"|"stage-holder-silent"|"store-full"|"dependency-capacity"|"host-room"|"source-transient"|"source-in-flux"|"promotion-deferred"|"disk-short"|"disk-unmeasured"|"disk-collecting"|"disk-consumers"|"disk-unfit"|"loop-failed"|"status-invalid"|"spawn-failed"|"interrupted"|"memory-cancelled"|"disk-guard"|"server"|"release-build-running"|"fleet-building"|"plan-grant-wait"|"plan-fleet-wait"|"plan-fleet-unfundable"|"stale-launcher"|"plan-busy"|"replica-catching-up"|"replica-stalled"|"consent-blocked"|"stage-held";
+ export type ReadyReasonCodeV1="first-run"|"inputs-changed"|"previous-failed"|"stalled"|"code-changed"|"code-stale"|"code-stale-waiting"|"step-overdue"|"holder-silent"|"adopted"|"binary-missing"|"refreshing"|"refresh-exhausted";
+ export type ReadyReasonV1=Readonly<{code:ReadyReasonCodeV1;en:string;de:string}>;
+ export type ReadyRefusalV1=Readonly<{code:ReadyCodeV1;en:string;de:string}>;
+@@ -492,7 +493,7 @@
+  return Math.round(kilobytes/1024);
+ }
+ 
+-export type ReadyDecisionInputV1=Readonly<{server:boolean;digest:string;stages:readonly Readonly<{name:string;digest:string}>[];done:Readonly<Record<string,string>>;marker:boolean;repo:boolean;human:boolean;yield?:boolean;lease:"free"|"own"|"other";inflight:string|null;memoryOk:boolean;recent?:readonly string[];failure:Readonly<{digest:string;nextAttemptMs:number;code?:ReadyCodeV1;atMs?:number;tree?:string}>|null;tree?:Readonly<{stamp:string;changedMs:number}>|null;settleMilliseconds?:number;herd?:ReadyHerdVerdictV1["action"];planBusy?:boolean;foregroundBusy?:boolean;diskDeferred?:boolean;replicaBehind?:boolean;replicaStalled?:boolean;now:number}>;
++export type ReadyDecisionInputV1=Readonly<{server:boolean;digest:string;stages:readonly Readonly<{name:string;digest:string}>[];done:Readonly<Record<string,string>>;marker:boolean;repo:boolean;human:boolean;yield?:boolean;lease:"free"|"own"|"other";inflight:string|null;memoryOk:boolean;recent?:readonly string[];failure:Readonly<{digest:string;nextAttemptMs:number;code?:ReadyCodeV1;atMs?:number;tree?:string}>|null;tree?:Readonly<{stamp:string;changedMs:number}>|null;settleMilliseconds?:number;herd?:ReadyHerdVerdictV1["action"];planBusy?:boolean;foregroundBusy?:boolean;diskDeferred?:boolean;replicaBehind?:boolean;replicaStalled?:boolean;held?:readonly string[];now:number}>;
+ export type ReadyDecisionV1=Readonly<{action:"server"|"idle"|"mark"|"observe"|"wait"|"backoff"|"run";stageIndex:number;code:ReadyCodeV1|null;waitMilliseconds:number}>;
+ 
+ /** 🧱️ Whether the evidence lines of a failed stage name a source-level cause in the checkout: a missing or refused source file, import or module (the `sourceTransientPatterns` of the schema, `{root}` standing for the checkout root). A peer's half-finished edit looks like this and heals with the next change of the replicated tree, so it is no evidence about this machine.
+@@ -524,9 +525,9 @@
+ export const readySourceCodeV1=(code:ReadyCodeV1):boolean=>code==="source-transient"||code==="source-in-flux";
+ export const readyTreeRetriesV1=(code:ReadyCodeV1):boolean=>readySourceCodeV1(code)||(P.sourceChangeRetryCodes as readonly string[]).includes(code);
+ 
+-/** 🔢️ The stage a turn works on: the first stale one, the first stage when the `repo` binary is missing (the run starts again there) or when none is stale. With `recent` (the stages of a worker that is not ready yet whose last success is younger than `refreshMaximumAgeMilliseconds`) the chain moves forward: the first stale stage that is not recent comes first, a stale recent stage only when no other is stale, so a tree that changes all the time cannot send the chain back to an early stage whose earlier success still counts.
++/** 🔢️ The stage a turn works on: the first stale one, the first stage when the `repo` binary is missing (the run starts again there) or when none is stale. With `recent` (the stages of a worker that is not ready yet whose last success is younger than `refreshMaximumAgeMilliseconds`) the chain moves forward: the first stale stage that is not recent comes first, a stale recent stage only when no other is stale, so a tree that changes all the time cannot send the chain back to an early stage whose earlier success still counts. A held stage that would come first this way gives way to an earlier stale stage that is not held.
+  * @see ./🧬️schema/🔣️.json */
+-export const readyStaleIndexV1=(stages:readonly Readonly<{name:string;digest:string}>[],done:Readonly<Record<string,string>>,repo:boolean,recent?:readonly string[]):number=>{const first=stages.findIndex(stage=>done[stage.name]!==stage.digest),forward=recent===undefined?-1:stages.findIndex(stage=>done[stage.name]!==stage.digest&&!recent.includes(stage.name)),stale=forward>=0?forward:first;return stale<0||!repo?0:stale;};
++export const readyStaleIndexV1=(stages:readonly Readonly<{name:string;digest:string}>[],done:Readonly<Record<string,string>>,repo:boolean,recent?:readonly string[],held?:readonly string[]):number=>{const first=stages.findIndex(stage=>done[stage.name]!==stage.digest),forward=recent===undefined?-1:stages.findIndex(stage=>done[stage.name]!==stage.digest&&!recent.includes(stage.name)),next=forward>=0?forward:first,stale=held?.includes(stages[next]?.name??"")===true&&first<next&&!held.includes(stages[first]!.name)?first:next;return stale<0||!repo?0:stale;};
+ 
+ /** 🧷️ The first predecessor whose current digest has no durable completion. */
+ const readyMissingLaunchPredecessorV1=(stages:ReadyDecisionInputV1["stages"],index:number,done:Readonly<Record<string,string>>):string|undefined=>stages.slice(0,index).find(stage=>done[stage.name]!==stage.digest)?.name;
+@@ -554,17 +555,19 @@
+  return null;
+ }
+ 
+-/** ⚖️ The whole decision of one turn: the group server never; every stage current with the marker and the `repo` binary there is ready and does nothing; current stages without the marker only write it; without the binary the run starts again at the first stage; a person running the setup or another runner holding the lease is observed; a stage already in flight (`inflight`, started by a former supervisor) is adopted at once: it already holds its memory and its back-off was served before it started, so waiting would only leave it unwatched; a recorded failure of the same digest waits for its back-off (a changed input is a new cause and retries at once); too little free memory waits; otherwise the first stale stage runs. A supervisor restart that is merely deferred holds no stage back: a stage in flight is adopted by the restarted supervisor and the restart waits for it, so waiting for the restart first would only idle the worker. */
++/** ⚖️ The whole decision of one turn: the group server never; every stage current with the marker and the `repo` binary there is ready and does nothing; current stages without the marker only write it; without the binary the run starts again at the first stage; a person running the setup or another runner holding the lease is observed; a stage already in flight (`inflight`, started by a former supervisor) is adopted at once: it already holds its memory and its back-off was served before it started, so waiting would only leave it unwatched; a recorded failure of the same digest waits for its back-off (a changed input is a new cause and retries at once); too little free memory waits; otherwise the first stale stage runs. A held stage (`held`) is never started, also not when its back-off ends: it waits (`stage-held`); only a run of it already in flight is adopted, and with another stage in flight that one is adopted. A supervisor restart that is merely deferred holds no stage back: a stage in flight is adopted by the restarted supervisor and the restart waits for it, so waiting for the restart first would only idle the worker. */
+ export function readyDecideV1(input:ReadyDecisionInputV1):ReadyDecisionV1{
+  const act=(action:ReadyDecisionV1["action"],stageIndex:number,code:ReadyCodeV1|null,waitMilliseconds:number):ReadyDecisionV1=>Object.freeze({action,stageIndex,code,waitMilliseconds});
+  if(input.server)return act("server",-1,"server",P.idlePollMilliseconds);
+  const stale=input.stages.findIndex(stage=>input.done[stage.name]!==stage.digest);
+  if(stale<0&&input.repo)return input.marker?act("idle",-1,null,P.idlePollMilliseconds):act("mark",-1,null,0);
+- const index=readyStaleIndexV1(input.stages,input.done,input.repo,input.recent);
++ const index=readyStaleIndexV1(input.stages,input.done,input.repo,input.recent,input.held),held=input.held?.includes(input.stages[index]?.name??"")===true;
+  if(input.human)return act("observe",index,"human-running",P.observePollMilliseconds);
+  if(input.lease==="other")return act("observe",index,"lease-held",P.observePollMilliseconds);
+- if(input.inflight!==null)return act("run",index,null,0);
++ const adopted=held?input.stages.findIndex(stage=>stage.name===input.inflight):index;
++ if(input.inflight!==null&&adopted>=0)return act("run",adopted,null,0);
+  if(input.yield===true&&stale>=0&&input.repo)return act("idle",-1,null,P.idlePollMilliseconds);
++ if(held)return act("wait",index,"stage-held",P.heldPollMilliseconds);
+  if(input.failure!==null){const retry=readyStageRetryV1(input.failure,{digest:input.digest,stage:input.stages[index]!.name,stageDigest:input.stages[index]!.digest,tree:input.tree??null,nowMs:input.now});if(retry!==null&&retry>input.now)return act("backoff",index,null,input.failure.code!==undefined&&readyTreeRetriesV1(input.failure.code)&&(readySourceCodeV1(input.failure.code)||input.tree!=null)?Math.min(retry-input.now,P.sourceTransientPollMilliseconds):retry-input.now);}
+  if(input.settleMilliseconds!==undefined&&input.settleMilliseconds>0)return act("wait",index,null,input.settleMilliseconds);
+  if(input.planBusy===true)return act("wait",index,"plan-busy",P.memoryPollMilliseconds);
+@@ -892,7 +895,7 @@
+ export type ReadyRunResultV1=Readonly<{watchdog?:ReadyTimingWatchdogV1;stage?:string;physicalEnd?:Readonly<{endedMs:number;endEvidence:ReadyEndEvidenceV1;digest:string|null}>;attribution?:"applied"|"known"|"unproven";launchDeferred?:true;containment?:ReadyContainmentResultV1;wardenCancel?:Pick<HostWardenCancelV1,"reason"|"kind"|"pid"|"megabytes">;sender?:string;stopBy?:Readonly<{supervisor:number;reason:ReadyStageStopV1;atMs:number}>;diskGuard?:ReadyDiskGuardHitV1;inodeGuard?:ReadyInodeGuardV1;signal?:string|null;stepOverdue?:Readonly<ReadyStepV1&{limit:number;quiet:number}>;holderSilent?:Readonly<{pid:number;command:string;seconds:number;door?:Readonly<{kind:"silent"|"gone"|"bound";waited:number;since:string}>}>;exit:number|null;timedOut:boolean;spawnFailed:boolean;cancelled:boolean;stalled:boolean;progressed?:boolean;codeChanged?:string;codeStale?:boolean;codeStaleWaiting?:boolean;detached:boolean;startedMs:number;peakMegabytes:number|null;tail:readonly string[];fault?:string;failure?:readonly string[]}>;
+ type ReadyLogMirrorV1=(stage:string,lines:readonly string[],owner?:string)=>void;
+ export type ReadyPortsV1=Readonly<{
+- server:boolean;stages?:readonly ReadyStageV1[];now():number;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;jitter:number;cores:number;
++ server:boolean;stages?:readonly ReadyStageV1[];held?:readonly Readonly<{stage:string;reason:string}>[];now():number;sleep(milliseconds:number,signal:AbortSignal):Promise<void>;jitter:number;cores:number;
+  digests():Promise<Readonly<{digest:string;stages:readonly Readonly<{name:string;digest:string}>[]}>>;
+  state:Readonly<{read():ReadyLocalStateV1;write(state:ReadyLocalStateV1):void}>;
+  marker:Readonly<{exists():boolean;write():void}>;repoPresent():boolean;generation?():string|undefined;human():boolean;fileAge?(relative:string):number|null;releaseBuild?(stage?:string):boolean;planBusy?():boolean;foregroundBusy?():boolean;diskWarden?():Readonly<{mode:string;enabled:boolean;level:string;volume?:Readonly<{partition:string;freeBytes:number}>;floor?:Readonly<{lookaheadBytes:number}>}>|null;replicaBacklog?():number|null;replicaStalled?():Readonly<{events:number;minutes:number}>|null;herd?(stage:string,digest:string,waitedMilliseconds:number):ReadyHerdVerdictV1;
+@@ -955,6 +958,7 @@
+ async function runReadyLoopV1(ports:ReadyPortsV1,signal:AbortSignal):Promise<void>{
+  if(ports.server)return;
+  const plan=ports.stages??READY_STAGES_V1,names=plan.map(stage=>stage.name);
++ const holds=ports.held??[],held=holds.map(row=>row.stage as string),heldSaid=new Set<string>();
+  const consentSaid=new Set<string>(),stalls=new Map<string,number>(),warnedUnmeasured=new Set<string>(),swept=new Set<string>(),inodeSweptAt=new Map<string,number>(),inodeProgress=new Map<string,{path:string;tail:string[]}>(),backoffChecked=new Map<string,string>(),discarded=new Set<string>(),bootstrapSent=new Map<string,Readonly<{atMs:number;count:number}>>();
+  const herdSince=new Map<string,number>(),herdSaid=new Set<string>(),unfit=new Map<string,ReadyDiskUnfitV1>(),unfitSaid=new Set<string>(),healedAt=new Map<string,number>(),healUnfit=new Map<string,Readonly<{atMs:number;availableMegabytes:number;short:ReadyDiskShortV1}>>();
+  const discardDependencies=async(digest:string,why:Readonly<{key:string;en:string;de:string}>):Promise<void>=>{const key=`${why.key}:${digest}`;if(discarded.has(key)||ports.discardDependencies===undefined)return;discarded.add(key);try{const gone=await ports.discardDependencies();ports.say(`the dependency store verified current but ${why.en}: ${gone.receipts} synchronization receipt(s) and ${gone.generations} ready marker(s) discarded, the next dependencies stage rebuilds them / der Abhängigkeitsspeicher galt als aktuell, ${why.de}: ${gone.receipts} Synchronisationsbeleg(e) und ${gone.generations} Fertigmarkierung(en) verworfen, die nächste Stufe dependencies baut sie neu`);}catch{discarded.delete(key);}};
+@@ -1016,16 +1020,16 @@
+    if(degradedNow!==null&&state.failure!==null)try{ports.blocker?.({stage:degradedNow.record.stage,state:"degraded",code:state.failure.code,attempts:degradedNow.record.attempts,exit:state.failure.exit,cause:readyStageCauseOfFailureV1(state.failure),lines:[...degradedNow.record.fault===null?[]:[degradedNow.record.fault],...state.failure.tail]});}catch{}
+    const degradedHeld=degradedNow!==null&&!degradedNow.retryDue,inflight=ports.inflight?.()??null,durable=done;
+    if(degradedHeld&&inflight===null)done={...durable,...Object.fromEntries(stages.filter(stage=>degradedNow!.blocked.includes(stage.name)).map(stage=>[stage.name,stage.digest]))};
+-   const forward=readyStaleIndexV1(stages,done,repo,recentDone);
++   const forward=readyStaleIndexV1(stages,done,repo,recentDone,held);
+    const recent=readyMissingLaunchPredecessorV1(stages,forward,durable)===undefined?recentDone:undefined;
+-   const foregroundIndex=readyStaleIndexV1(stages,done,repo,recent),candidate=stages[foregroundIndex];
++   const foregroundIndex=readyStaleIndexV1(stages,done,repo,recent,held),candidate=stages[foregroundIndex];
+    const missing=degradedHeld&&inflight===null&&candidate!==undefined&&done[candidate.name]!==candidate.digest?readyMissingLaunchPredecessorV1(stages,foregroundIndex,durable):undefined;
+    const launchWaitUntil=missing===undefined?null:degradedNow!.record.nextAttemptMs;
+    if(missing!==undefined){
+     const key=`${candidate!.name}:${missing}`;
+     if(launchWaitSaid!==key){launchWaitSaid=key;ports.say(`stage ${candidate!.name} waits for a current completion of ${missing} / Stufe ${candidate!.name} wartet auf einen aktuellen Abschluss von ${missing}`);}
+    }else launchWaitSaid="";
+-   const memory=ports.memory(names[readyStaleIndexV1(stages,done,repo,recent)]),lease=ports.lease.peek();
++   const memory=ports.memory(names[readyStaleIndexV1(stages,done,repo,recent,held)]),lease=ports.lease.peek();
+    if(memory.ok)memoryLowSince=undefined;else memoryLowSince??=ports.now();
+    const memoryWaitedOut=!memory.ok&&ports.now()-memoryLowSince!>=(memory.heldByWarden===true?P.memoryHoldWaitMaximumMilliseconds:P.memoryWaitMaximumMilliseconds);
+    const admission=readyMemoryAdmissionV1({ok:memory.ok,heldByWarden:memory.heldByWarden===true,availableMegabytes:memory.availableMegabytes,floorMegabytes:memory.floorMegabytes??P.memoryFloorMegabytes,needMegabytes:memory.needMegabytes??0,lowMilliseconds:memory.ok?0:ports.now()-memoryLowSince!});
+@@ -1035,7 +1039,7 @@
+    if(memory.ok)memoryWaitSaid=false;
+    const yielding=refreshStage!==null&&ports.releaseBuild?.(refreshStage)===true;
+    if(yielding&&!yieldSaid){yieldSaid=true;ports.say(readyYieldLineV1(refreshStage!));}else if(!yielding)yieldSaid=false;
+-   const herdStage=names[readyStaleIndexV1(stages,done,repo,recent)]!,herdKey=`${herdStage}:${digest}`,herdVerdict=ports.herd===undefined||ports.inflight?.()!=null?undefined:ports.herd(herdStage,digest,herdSince.has(herdKey)?now-herdSince.get(herdKey)!:0);
++   const herdStage=names[readyStaleIndexV1(stages,done,repo,recent,held)]!,herdKey=`${herdStage}:${digest}`,herdVerdict=ports.herd===undefined||ports.inflight?.()!=null?undefined:ports.herd(herdStage,digest,herdSince.has(herdKey)?now-herdSince.get(herdKey)!:0);
+    if(herdVerdict?.action==="wait"){herdSince.set(herdKey,herdSince.get(herdKey)??now);const said=`${herdKey}:${herdVerdict.builder}`;if(!herdSaid.has(said)){herdSaid.add(said);ports.say(`stage ${herdStage} waits: ${herdVerdict.builder} builds it for this digest first and the fleet cache then serves its units (${herdVerdict.reason}) / Stufe ${herdStage} wartet: ${herdVerdict.builder} baut sie zuerst für diesen Digest und der Flotten-Cache liefert danach ihre Einheiten (${herdVerdict.reason})`);}}
+    const replicaBacklog=ports.inflight?.()==null?ports.replicaBacklog?.()??null:null,replicaStall=replicaBacklog===null?null:ports.replicaStalled?.()??null;
+    const key=`${plan[foregroundIndex]?.name}\0${stages[foregroundIndex]?.digest}`;
+@@ -1047,19 +1051,20 @@
+    for(const row of stages)stageWatch.set(row.name,readyStageWatchV1(stageWatch.get(row.name),{digest:row.digest,doneDigest:durable[row.name],now}));
+    const quietStage=stages[foregroundIndex]?.name,quietWatch=quietStage===undefined?undefined:stageWatch.get(quietStage),settleWait=ports.inflight?.()==null?readyStageQuietV1({watch:quietWatch,now}):0;
+    if(settleWait>0){const said=`${quietStage}:${quietWatch!.digest}`;if(quietSaid!==said){quietSaid=said;ports.say(readyStageQuietLineV1(quietStage!,quietWatch!,now));}}else quietSaid="";
+-   const decided=readyDecideV1({server:false,digest,stages,done,...recent===undefined?{}:{recent},marker:marker||degradedHeld,repo,human:ports.human(),yield:yielding,foregroundBusy:deferForeground,diskDeferred,planBusy:inflight===null&&ports.planBusy?.()===true,replicaBehind:inflight===null&&replicaBacklog!==null,replicaStalled:replicaStall!==null,settleMilliseconds:launchWaitUntil===null?settleWait:Math.max(settleWait,launchWaitUntil-now),lease,inflight,memoryOk:admission.verdict!=="wait",failure:degradedHeld?null:state.failure,tree:treeSeen,...herdVerdict===undefined?{}:{herd:herdVerdict.action},now});
+-   const healClaim=ports.greenHeal?.claim()??null,healIndex=names.indexOf(GREEN_HEAL_POLICY_V1.command.stage),decision:ReadyDecisionV1=healClaim!==null&&decided.action==="idle"&&healIndex>=0&&[null,GREEN_HEAL_POLICY_V1.command.stage].includes(inflight)?{action:"run",stageIndex:healIndex,code:null,waitMilliseconds:0}:decided;
++   const decided=readyDecideV1({server:false,digest,stages,done,...recent===undefined?{}:{recent},marker:marker||degradedHeld,repo,human:ports.human(),yield:yielding,foregroundBusy:deferForeground,diskDeferred,planBusy:inflight===null&&ports.planBusy?.()===true,replicaBehind:inflight===null&&replicaBacklog!==null,replicaStalled:replicaStall!==null,settleMilliseconds:launchWaitUntil===null?settleWait:Math.max(settleWait,launchWaitUntil-now),lease,inflight,memoryOk:admission.verdict!=="wait",failure:degradedHeld?null:state.failure,tree:treeSeen,...herdVerdict===undefined?{}:{herd:herdVerdict.action},held,now});
++   const healClaim=ports.greenHeal?.claim()??null,healIndex=names.indexOf(GREEN_HEAL_POLICY_V1.command.stage),decision:ReadyDecisionV1=healClaim!==null&&(decided.action==="idle"||decided.code==="stage-held"&&decided.stageIndex>healIndex)&&healIndex>=0&&!held.includes(GREEN_HEAL_POLICY_V1.command.stage)&&[null,GREEN_HEAL_POLICY_V1.command.stage].includes(inflight)?{action:"run",stageIndex:healIndex,code:null,waitMilliseconds:0}:decided;
+    if(decision!==decided)refreshStage=names[healIndex]!;
+    if(decision.action==="wait"&&decision.code===null&&deferForeground){if(!foregroundSaid){foregroundSaid=true;ports.say("an older managed request is waiting; background installation is deferred / eine ältere verwaltete Anfrage wartet; die Hintergrundinstallation wird verschoben");}}else foregroundSaid=false;
+    const base:Partial<ReadyStatusV1>={digest,attempts:state.attempts,peakMegabytes:state.peakMegabytes,readyMs:state.readyMs,stageCount:names.length,exit:state.failure?.exit??null,tail:[...state.failure?.tail??[]],fault:state.failure?.fault??null,containment:lastContainment,consentBlocked:null};
+-   const full=state.failure===null?null:readyStoreFullV1(state.failure.tail),room=state.failure===null?null:readyHostRoomV1(state.failure.tail),failure=state.failure!==null&&readyFailureAppliesV1(state.failure,digest,names[readyStaleIndexV1(stages,done,repo,recent)]!,stages[readyStaleIndexV1(stages,done,repo,recent)]!.digest)?quota&&state.failure.code==="dependency-capacity"?readyRefusalV1("dependency-capacity",{path:quota.root,used:Math.ceil(quota.usedBytes/1048576),cap:Math.floor(quota.maximumPhysicalBytes/1048576)}):readyRefusalV1(state.failure.code,{stage:state.failure.stage,ending:readyEndingV1(state.failure.exit,state.failure.signal),path:full?.path??"-",errno:full?.errno??"-",available:room?.availableMegabytes??"-",floor:room?.floorMegabytes??"-",held:room?.heldMegabytes??"-",reason:room?.reason??"-",count:READY_TREE_POLICY_V1.stallRestartMaximum,seconds:Math.round(P.sourceTransientDebounceMilliseconds/1000),...state.failure.code==="provider-missing"&&state.provider!=null?{package:state.provider.package,range:state.provider.range,manifest:state.provider.manifest,repeats:state.provider.repeats,hours:Math.round(P.providerRefusalMilliseconds/3600000)}:{},...state.failure.code==="promotion-deferred"?{seconds:Math.round(READY_DEFERRED_POLICY_V1.retryMilliseconds/1000),minutes:Math.round(READY_DEFERRED_POLICY_V1.persistMilliseconds/60000)}:{},...readyPlanFieldsV1(state.failure.code,ports.plan,state.failure.tail)}):null;
++   const full=state.failure===null?null:readyStoreFullV1(state.failure.tail),room=state.failure===null?null:readyHostRoomV1(state.failure.tail),failure=state.failure!==null&&readyFailureAppliesV1(state.failure,digest,names[readyStaleIndexV1(stages,done,repo,recent,held)]!,stages[readyStaleIndexV1(stages,done,repo,recent,held)]!.digest)?quota&&state.failure.code==="dependency-capacity"?readyRefusalV1("dependency-capacity",{path:quota.root,used:Math.ceil(quota.usedBytes/1048576),cap:Math.floor(quota.maximumPhysicalBytes/1048576)}):readyRefusalV1(state.failure.code,{stage:state.failure.stage,ending:readyEndingV1(state.failure.exit,state.failure.signal),path:full?.path??"-",errno:full?.errno??"-",available:room?.availableMegabytes??"-",floor:room?.floorMegabytes??"-",held:room?.heldMegabytes??"-",reason:room?.reason??"-",count:READY_TREE_POLICY_V1.stallRestartMaximum,seconds:Math.round(P.sourceTransientDebounceMilliseconds/1000),...state.failure.code==="provider-missing"&&state.provider!=null?{package:state.provider.package,range:state.provider.range,manifest:state.provider.manifest,repeats:state.provider.repeats,hours:Math.round(P.providerRefusalMilliseconds/3600000)}:{},...state.failure.code==="promotion-deferred"?{seconds:Math.round(READY_DEFERRED_POLICY_V1.retryMilliseconds/1000),minutes:Math.round(READY_DEFERRED_POLICY_V1.persistMilliseconds/60000)}:{},...readyPlanFieldsV1(state.failure.code,ports.plan,state.failure.tail)}):null;
+    const stage=decision.stageIndex>=0?names[decision.stageIndex]!:null;
+    if(decision.action==="idle"){leave();lastContainment=null;status.update({...base,state:"ready",ready:true,stage:null,stageIndex:0,refusal:null,reason:null,containment:null,nextAttemptMs:null,exit:null,tail:[]});}
+    else if(decision.action==="mark"){ports.marker.write();continue;}
+    else if(decision.action==="observe"||decision.action==="wait"){
+     leave();
+-    const refusal=decision.code===null?failure:readyRefusalV1(decision.code,{stage:stage??"-",available:memory.availableMegabytes??"?",needed:memory.floorMegabytes??P.memoryFloorMegabytes,reason:schema.definitions.MemoryGateReasons.const[memory.heldByWarden?"warden":(memory.needMegabytes??0)>0&&memory.availableMegabytes!==null&&memory.availableMegabytes>=(memory.floorMegabytes??P.memoryFloorMegabytes)-memory.needMegabytes!?"need":"floor"],events:replicaStall?.events??replicaBacklog??0,minutes:replicaStall?.minutes??0,partition:diskWarden?.volume?.partition??"-",free:Math.floor((diskWarden?.volume?.freeBytes??0)/1048576),lookahead:Math.ceil((diskWarden?.floor?.lookaheadBytes??0)/1048576)});
+-    status.update({...base,...decision.code==="replica-stalled"&&refusal!==null?{fault:refusal.en}:{},state:decision.action==="observe"?"observing":"waiting",ready:false,stage,stageIndex:decision.stageIndex+1,refusal,nextAttemptMs:decision.action==="wait"?launchWaitUntil:null});
++    const refusal=decision.code===null?failure:readyRefusalV1(decision.code,{stage:stage??"-",available:memory.availableMegabytes??"?",needed:memory.floorMegabytes??P.memoryFloorMegabytes,reason:decision.code==="stage-held"?holds.find(row=>row.stage===stage)!.reason:schema.definitions.MemoryGateReasons.const[memory.heldByWarden?"warden":(memory.needMegabytes??0)>0&&memory.availableMegabytes!==null&&memory.availableMegabytes>=(memory.floorMegabytes??P.memoryFloorMegabytes)-memory.needMegabytes!?"need":"floor"],events:replicaStall?.events??replicaBacklog??0,minutes:replicaStall?.minutes??0,partition:diskWarden?.volume?.partition??"-",free:Math.floor((diskWarden?.volume?.freeBytes??0)/1048576),lookahead:Math.ceil((diskWarden?.floor?.lookaheadBytes??0)/1048576)});
++    status.update({...base,...decision.code==="replica-stalled"&&refusal!==null?{fault:refusal.en}:{},state:decision.action==="observe"?"observing":"waiting",ready:false,stage,stageIndex:decision.stageIndex+1,refusal,nextAttemptMs:decision.code==="stage-held"?ports.now()+decision.waitMilliseconds:decision.action==="wait"?launchWaitUntil:null});
++    if(decision.code==="stage-held"&&refusal!==null){const key=`${stage}:${stages[decision.stageIndex]!.digest}`;if(!heldSaid.has(key)){heldSaid.add(key);ports.say(`${refusal.en} / ${refusal.de}`);}}
+    }
+    else if(decision.action==="backoff"){
+     leave();
+@@ -1328,6 +1333,11 @@
+    else leave();
+    const retryWake=decision.action==="idle"&&degradedNow?.record.nextAttemptMs!=null?Math.max(0,degradedNow.record.nextAttemptMs-ports.now()):Infinity,remaining=Math.min(decision.action==="backoff"?decision.waitMilliseconds-Math.max(0,ports.now()-now):decision.waitMilliseconds,retryWake);
+    if(decision.action==="backoff"&&remaining<=0)continue;
++   if(decision.code==="stage-held"){
++    const until=ports.now()+remaining;
++    while(!signal.aborted&&ports.draining?.()!==true&&ports.now()<until){await ports.sleep(Math.min(until-ports.now(),P.statusHeartbeatMilliseconds),signal);if(!signal.aborted&&ports.now()<until)ports.status.heartbeat?.();}
++    continue;
++   }
+    await ports.sleep(Math.max(250,Math.min(remaining,P.idlePollMilliseconds)),signal);
+   }
+  }finally{leave();}
+@@ -1388,7 +1398,7 @@
+  * @see ../../../🏛️sealed/🧬️schema/🔣️.json `promotion.stage` */
+ export const readyStagePromotionEnvironmentV1=(stage:Pick<ReadyStageV1,"kind">):Record<string,string>=>stage.kind==="repo"?{[sealedPolicy.promotion.stage.environment]:sealedPolicy.promotion.stage.value}:{};
+ 
+-/** 🧰️ The command, arguments and environment of one stage (a `repo` stage also carries the sealed promotion's stage marker, `promotion.stage`: its command runs the newest settled tree and falls back to the previous snapshot when that tree does not promote): a stage of kind `bootstrap` runs the bootstrap script in install-only mode (`REPO_BOOTSTRAP_INSTALL_ONLY=1`: toolchains, then the verified native `repo`, rebuilt from the checkout when the installed one cannot run, and nothing of the stages that follow), a `repo` stage runs the installed binary. */
++/** 🧰️ The command, arguments and environment of one stage (a `repo` stage also carries the sealed promotion's stage marker, `promotion.stage`: its command runs the newest settled tree and falls back to the previous snapshot when that tree does not promote): a stage of kind `bootstrap` runs the bootstrap script in install-only mode (`REPO_BOOTSTRAP_INSTALL_ONLY=1`: toolchains, then the verified native `repo`, rebuilt from the checkout when the installed one cannot run, and nothing of the stages that follow), a `repo` stage runs the installed binary. Every stage gets the self-reinstall brake of the declared holds, read at this spawn (`selfReinstallBrakeForRootV1`): on a held fleet machine an installed `repo` that the checkout outgrew starts no background reinstall. @see ../../../✋️holds/🔣️holds.json */
+ export function readyStageCommandV1(stage:ReadyStageV1,root:string,home:string,environment:Readonly<Record<string,string|undefined>>,lend:boolean=false,heal:boolean=false):ReadyStageCommandV1|undefined{
+  const env=readyToolWarmEnvironmentV1(stage,stagePathV1(environment,root,home)),windows=process.platform==="win32";
+  delete env[snapshotProgressProtocolV1.environment];
+@@ -1399,17 +1409,16 @@
+  if(stage.kind==="repo"){
+   Object.assign(env,readyStagePromotionEnvironmentV1(stage));
+   const command=readyRepoBinaryV1(home,environment);
+-  return command===undefined?undefined:{command,args:stage.arguments,env};
++  return command===undefined?undefined:{command,args:stage.arguments,env:selfReinstallBrakeForRootV1(root,env)};
+  }
+  const script=join(root,...(windows?P.bootstrap.windows:P.bootstrap.unix));
+- if(windows)return{command:"powershell.exe",args:["-NoProfile","-ExecutionPolicy","Bypass","-File",script,...stage.arguments],env:{...env,REPO_BOOTSTRAP_INSTALL_ONLY:"1"}};
+  env.REPO_BOOTSTRAP_INSTALL_ONLY="1";
+- return{command:"bash",args:[script,...stage.arguments],env};
++ return windows?{command:"powershell.exe",args:["-NoProfile","-ExecutionPolicy","Bypass","-File",script,...stage.arguments],env:selfReinstallBrakeForRootV1(root,env)}:{command:"bash",args:[script,...stage.arguments],env:selfReinstallBrakeForRootV1(root,env)};
+ }
+ 
+-/** 🧾️ The recipe digest of a stage launch: what it runs and in which environment, without the variables that only say how it is scheduled or who publishes its product (the capacity priority, the sealed stage marker, the snapshot progress switch, the install source), so a heal run of a stage proves the same completion as its ordinary run. */
++/** 🧾️ The recipe digest of a stage launch: what it runs and in which environment, without the variables that only say how it is scheduled or who publishes its product (the capacity priority, the sealed stage marker, the snapshot progress switch, the install source, the self-reinstall brake of a held machine), so a heal run of a stage proves the same completion as its ordinary run. */
+ export function readyStageRecipeV1(stage:ReadyStageV1,launch:ReadyStageCommandV1):string{
+- const environment=Object.keys(launch.env).filter(name=>name!==P.capacityPriorityEnvironment&&name!==sealedPolicy.promotion.stage.environment&&name!==snapshotProgressProtocolV1.environment&&name!==greenSchema.definitions.Policy.const.sourceEnvironment).sort().flatMap(name=>launch.env[name]===undefined?[]:[[name,launch.env[name]]]);
++ const braked=selfReinstallBrakeOwnedV1(launch.env),environment=Object.keys(launch.env).filter(name=>name!==P.capacityPriorityEnvironment&&name!==sealedPolicy.promotion.stage.environment&&name!==snapshotProgressProtocolV1.environment&&name!==greenSchema.definitions.Policy.const.sourceEnvironment&&!braked.includes(name)).sort().flatMap(name=>launch.env[name]===undefined?[]:[[name,launch.env[name]]]);
+  return sha(JSON.stringify([1,stage.name,stage.kind,stage.arguments,stage.timeoutMilliseconds,stage.inputs,stage.bootstrapInput,process.execPath,launch.command,launch.args,environment]));
+ }
+ 
+@@ -2317,7 +2326,7 @@
+  };
+ 
+  return{
+-  server:isServer(input.origin,input.group),...input.stages===undefined&&plan===READY_STAGES_V1?{}:{stages:plan},now:Date.now,jitter,cores:availableParallelism(),
++  server:isServer(input.origin,input.group),...input.stages===undefined&&plan===READY_STAGES_V1?{}:{stages:plan},held:P.held,now:Date.now,jitter,cores:availableParallelism(),
+   sleep:(milliseconds,signal)=>new Promise<void>(done=>{
+    if(signal.aborted)return done();
+    const finish=()=>{clearTimeout(timer);signal.removeEventListener("abort",finish);done();};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
+@@ -16,6 +16,7 @@
+ import {agentBeatFileV1,endReadyChildV1,readReadyBeatV1,readyBeatFileV1,readyRestartDecisionV1,startReadyBeatV1} from "./🚦️ready/💓️beat/🟦️.ts";
+ import {storeGateV1} from "../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+ import {machinePathV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {selfReinstallBrakeForRootV1} from "../../✋️holds/🟦️.ts";
+ import {READY_DRAIN_V1,readyDrainAcknowledgableV1} from "./🤝️ready-drain/🟦️.ts";
+ import {READY_FALLBACK_POLICY_V1,createReadyFallbackV1,installedRepoGenerationV1,newestSealedSnapshotV1,probeLiveImportV1,stampReadyRecordV1,type ReadySnapshotRefusalV1,type ReadyStartV1} from "./🚦️ready/🪂️sealed-fallback/🟦️.ts";
+ import {SIDECAR_LISTENER_POLICY_V1,startSidecarListenerWatchV1} from "./🩺️listener-watch/🟦️.ts";
+@@ -202,7 +203,7 @@
+ /** ⏱️ How long the launcher waits before it starts a crashed child again: it climbs the ladder `ladderMilliseconds` (15 s, 30 s, 1 min, 5 min) one rung per crash in a row and starts again at the first rung once a child ran for `stableMilliseconds`. */
+ export const REMOTE_EXECUTION_SIDECAR_RESTART_V1=Object.freeze({ladderMilliseconds:SIDECAR_CRASH_POLICY_V1.ladderMilliseconds,stableMilliseconds:SIDECAR_CRASH_POLICY_V1.stableMilliseconds,handoverMilliseconds:120_000,orphanGraceMilliseconds:30_000,handoverRetryAfterMilliseconds:600_000,handoverAttempts:3,handoverRetryMilliseconds:2000,shutdownMilliseconds:sidecarRestartPolicyV1.shutdownMilliseconds,killMarginMilliseconds:5000});
+ 
+-/** 🔁️ The process the replica daemon supervises: a small launcher that runs the role in a child process and starts the child again by itself, a moment later and with the new code, when the child ends because the code it runs changed (exit status 75). A code landing therefore never depends on the daemon's loop to bring the service back (a daemon that is busy for minutes used to leave the cache and the scheduler down after they exited for new code). A child that crashes (a module that is missing for a moment while another landing replaces a folder is the usual cause) is started again by the launcher after a back-off of 1 s doubling to 15 s, with a log line that names the status: the role is back, with its worker, within seconds of the cause going away, instead of after the daemon's own back-off of up to a minute. The launcher ends only when it is told to (SIGTERM) or when the lease of its daemon (`SEMIO_FLEET_SIDECAR_LEASE`, renewed by the daemon every 5 s) was not renewed for `SEMIO_FLEET_SIDECAR_LEASE_MS` (2 h: a Windows daemon needs 10 to 50 minutes to open its tree and restarts for a blocked loop, so a shorter lease ended the readiness supervisor of the worker during every such restart); a daemon that restarts meanwhile adopts the launcher, which proves that it lives and runs the same entry script by its record (`SEMIO_FLEET_SIDECAR_RECORD`, rewritten every 2 s). It forwards SIGTERM and ends a process that is still alive `shutdownMilliseconds` and a margin after it (SIGKILL: a child whose event loop is busy cannot answer SIGTERM, and a stop must end in declared seconds, never in minutes; the state of every role is on disk and resumes at the next start). It keeps no other state. */
++/** 🔁️ The process the replica daemon supervises: a small launcher that runs the role in a child process and starts the child again by itself, a moment later and with the new code, when the child ends because the code it runs changed (exit status 75). A code landing therefore never depends on the daemon's loop to bring the service back (a daemon that is busy for minutes used to leave the cache and the scheduler down after they exited for new code). A child that crashes (a module that is missing for a moment while another landing replaces a folder is the usual cause) is started again by the launcher after a back-off of 1 s doubling to 15 s, with a log line that names the status: the role is back, with its worker, within seconds of the cause going away, instead of after the daemon's own back-off of up to a minute. The launcher ends only when it is told to (SIGTERM) or when the lease of its daemon (`SEMIO_FLEET_SIDECAR_LEASE`, renewed by the daemon every 5 s) was not renewed for `SEMIO_FLEET_SIDECAR_LEASE_MS` (2 h: a Windows daemon needs 10 to 50 minutes to open its tree and restarts for a blocked loop, so a shorter lease ended the readiness supervisor of the worker during every such restart); a daemon that restarts meanwhile adopts the launcher, which proves that it lives and runs the same entry script by its record (`SEMIO_FLEET_SIDECAR_RECORD`, rewritten every 2 s). It forwards SIGTERM and ends a process that is still alive `shutdownMilliseconds` and a margin after it (SIGKILL: a child whose event loop is busy cannot answer SIGTERM, and a stop must end in declared seconds, never in minutes; the state of every role is on disk and resumes at the next start). It keeps no other state. Every child starts with the self-reinstall brake of the declared holds, read at that start (`selfReinstallBrakeForRootV1`), so no `repo` the role runs on a held fleet machine starts a background reinstall. @see ../../✋️holds/🔣️holds.json */
+ export async function runRemoteExecutionSidecarLauncherV1(role:RemoteExecutionSidecarRoleV1,entry:string,environment:Readonly<Record<string,string|undefined>>,restart:typeof REMOTE_EXECUTION_SIDECAR_RESTART_V1=REMOTE_EXECUTION_SIDECAR_RESTART_V1):Promise<never>{
+  const base=environment.SEMIO_FLEET_SIDECAR_LEASE,record=environment.SEMIO_FLEET_SIDECAR_RECORD,protocol=await import("../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts"),startedMs=Date.now(),lease=base===undefined||base===""?undefined:protocol.sidecarLeaseOfV1(base,process.pid);
+  type Child=ReturnType<typeof Bun.spawn>;
+@@ -225,7 +226,7 @@
+  const stop=():void=>{stopping=true;if(!alive)process.exit(0);end(successor);end(child);};
+  const launch=(extra:Readonly<Record<string,string>>={}):Child=>{
+   launchedMs=Date.now();
+-  const created:Child=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,running,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...environment,SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
++  const created:Child=Bun.spawn([...raiseRemoteCacheFileLimitCommandV1([process.execPath,running,role])],{windowsHide:true,stdin:"ignore",stdout:"inherit",stderr:"inherit",env:{...selfReinstallBrakeForRootV1(environment.SEMIO_FLEET_ROOT??process.cwd(),environment),SEMIO_SIDECAR_CHILD:"1",...extra},ipc:(message:unknown)=>{hear(created,message);}});
+   return created;
+  };
+  const bound=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverMilliseconds:undefined)??restart.handoverMilliseconds??120_000,retryAfter=(restart===REMOTE_EXECUTION_SIDECAR_RESTART_V1?sidecarRestartPolicyForV1(role).handoverRetryAfterMilliseconds:undefined)??restart.handoverRetryAfterMilliseconds??600_000,attempts=restart.handoverAttempts??3;

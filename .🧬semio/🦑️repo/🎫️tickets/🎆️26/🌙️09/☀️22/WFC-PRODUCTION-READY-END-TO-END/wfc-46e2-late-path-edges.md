@@ -1,0 +1,7 @@
+# 46e2 late path edges and diagnostics
+
+Read-only inspection of current live manifests after the other owners added the two dependencies (`20261229T220314481Z-29368-uv1c54`) confirms the WFC2D artifact root path resolves to `semio-s-artifact-wfc-2d-authoring-mutations`, and the WFC3D editor path resolves to `semio-s-artifact-wfc-3d-artifact-panel`; both target manifests exist and declare those exact package names.
+
+A local-manifest DFS following normal and build path dependencies, including workspace-inherited paths and all target/optional local branches, found 962 reachable manifests from the WFC2D root and 762 from WFC3D editor, with zero missing paths or cycles for either. This deliberately overapproximates target/optional selection but excludes dev dependencies, registry resolution and Cargo lock/feature semantics. It is not a Cargo metadata or compiler result and does not guarantee absence of all possible Cargo cycles.
+
+At `20261229T220327512Z-29696-0cfiuf`, the active `wMRBiqP/l/cargo-release-00-lean.jsonl` held 18 error diagnostics in three already-owned groups: one WFC3D missing artifact-panel import; 15 WFC2D missing authoring-mutations names and one associated unresolved import group; and one Grid2D `no rules expected tile_image`. This is a point-in-time census; later keep-going diagnostics can add groups. No source was changed and no compiler was started by this audit.

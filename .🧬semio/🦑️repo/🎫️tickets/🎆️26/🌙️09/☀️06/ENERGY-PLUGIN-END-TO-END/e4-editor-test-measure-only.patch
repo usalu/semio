@@ -1,0 +1,12 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -165,9 +165,6 @@
+ pub use examples_and_manifest::*;
+ 
+ //#region 🧪️Tests
+-#[cfg(test)]
+-#[path = "🧪️tests/🔬️unit/🦀️.rs"]
+-mod tests;
+ //#endregion 🧪️Tests
+ 
+ //#region 👥️Presence

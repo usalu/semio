@@ -23,8 +23,8 @@ export function remoteSignalOfV1(exitCode:number):string|null{
 
 /** 🧺️ Keeps the first `head` and the last `limit-head` bytes of a stream and counts what lies between, so the end of a long output, where its cause is, is never the part that is lost. Without a drop it holds the stream whole. */
 export class RemoteBoundedCaptureV1{
- private readonly first:Buffer[]=[];private readonly last:Buffer[]=[];private firstBytes=0;private lastBytes=0;dropped=0;seen=0;
- constructor(private readonly limit:number,private readonly head:number=Math.floor(limit/2)){}
+ private readonly limit:number;private readonly head:number;private readonly first:Buffer[]=[];private readonly last:Buffer[]=[];private firstBytes=0;private lastBytes=0;dropped=0;seen=0;
+ constructor(limit:number,head:number=Math.floor(limit/2)){this.limit=limit;this.head=head;}
  push(chunk:Buffer):void{
   this.seen+=chunk.length;
   let rest=chunk;

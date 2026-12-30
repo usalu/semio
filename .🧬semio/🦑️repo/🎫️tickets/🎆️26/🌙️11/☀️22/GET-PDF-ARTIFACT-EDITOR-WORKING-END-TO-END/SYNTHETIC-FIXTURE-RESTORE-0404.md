@@ -1,0 +1,7 @@
+# Synthetic fixture restore attempt
+
+No fixture was restored in this attempt. The canonical image-heavy generator reload-large-fixtures.py targets 🗑️generated/fixtures/reload-large and emits 900k, 1200k, 3m, 8m and history PDFs. The crop journey uses batch2-oracle.py fixtures with the checked-in signature document JSON and targets 🗑️generated/fixtures/batch2/tools.pdf and words.json. Both generators are still present.
+
+The supported repo tools exec --light uv invocation using the restored oracle-venv waited at the tool-query memory gate (512 MB requested; initial spare −332 MB), did not start the generator, and was cancelled after the extended wait, exit 130; no browser, production source, or fixture output was changed. The direct absolute Python tool alias attempt was refused because repo did not resolve it as a configured tool.
+
+After normal admission, run the generators, then pdf-crop-document-test.py, reload-large-evidence-selftest.py and reload-large-oracle-selftest.py against the restored Python. The image controls expect 6, 15, and 41 occurrences for 1200k, 3m, and 8m, deterministic decoded sample hashes and size windows, checked by both readers. Compare repeat generations by decoded samples and semantic page data; PDF whole-file byte identity is not assumed. The crop controls validate four media and crop boxes with pypdf and PyMuPDF. Synthetic controls cannot recreate vanished historical receipts or constitute a candidate browser pass.

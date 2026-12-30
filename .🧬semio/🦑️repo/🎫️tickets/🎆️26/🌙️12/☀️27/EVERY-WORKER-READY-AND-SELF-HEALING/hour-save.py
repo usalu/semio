@@ -1,6 +1,6 @@
-"""🕐️ Copies what is new or written again on a silent machine since its last copy, compared by checksum. Reads the worker only, one call at a time, files up to 1 MB. Without --wide: folders with recent unsent work, their parents and new folders below. With --wide: every folder, files written since <since>. Each round has its own folder, so earlier texts stay; texts also go to `unsealed-2026-12-29/texts/<sha256>` and the list `<m>.saved.tsv` is written anew. Obeys only `quiet-g1-<m>`: small copies of unsent work go before `quiet` (main session, 29 December, about 10:56). Usage: hour-save.py <m22> <since HH:MM> [--wide] [words that come first]"""
+"""🕐️ Copies what is new or written again on a silent machine since its last copy, compared by checksum. Reads the worker only, one call at a time, files up to 1 MB. Without --wide: folders with recent unsent work, their parents and new folders below. With --wide: every folder, files written since <since>. Each round has its own folder, so earlier texts stay; texts also go to `unsealed-2026-12-29/texts/<sha256>` and the list `<m>.saved.tsv` is written anew. Obeys only `quiet-g1-<m>`: small copies of unsent work go before `quiet` (main session, 29 December, about 10:56). The candidates also go to `<m>-look.json`; with SEMIO_COPY_LIMIT=<n> more than n of them are only listed. Usage: hour-save.py <m22> <since HH:MM or DD.HH:MM> [--wide] [words that come first]"""
 import base64,collections,hashlib,json,os,re,resource,subprocess,sys,time
-S=os.path.expanduser('~/.local/share/semio/');U=S+'unsealed-2026-12-29/';R='/Users/ueli/Documents/semio/';H=os.path.dirname(os.path.abspath(__file__));A=[a for a in sys.argv[1:] if a!='--wide'];wide='--wide' in sys.argv;m=A[0];hh,mm=map(int,A[1].split(':'));since=time.mktime((2026,12,29,hh,mm,0,0,0,-1))*1000;first=A[2:];K={};SH=collections.defaultdict(set);env={**os.environ,'SEMIO_REPO_SELF_REINSTALL':'off'};t0=time.time()
+S=os.path.expanduser('~/.local/share/semio/');U=S+'unsealed-2026-12-29/';R='/Users/ueli/Documents/semio/';H=os.path.dirname(os.path.abspath(__file__));A=[a for a in sys.argv[1:] if a!='--wide'];wide='--wide' in sys.argv;m=A[0];dd,cl=A[1].split('.') if '.' in A[1] else ('29',A[1]);hh,mm=map(int,cl.split(':'));since=time.mktime((2026,12,int(dd),hh,mm,0,0,0,-1))*1000;first=A[2:];K={};SH=collections.defaultdict(set);env={**os.environ,'SEMIO_REPO_SELF_REINSTALL':'off'};t0=time.time()
 say=lambda *a:print(time.strftime('%H:%M:%S'),m,*a,flush=True)
 import fcntl
 LOCK=open(U+f'.{m}.copy-lock','w')
@@ -31,7 +31,7 @@ if wide: todo=['']
 else:
     D=set()
     for p,w in K.items():
-        if w>(t0-3*86400)*1000:
+        if w>(t0-float(os.environ.get('SEMIO_COPY_DAYS','3'))*86400)*1000:
             d=p.rsplit('/',1)[0] if '/' in p else ''
             for _ in range(3):
                 D.add(d)
@@ -62,6 +62,8 @@ while todo:
             if miss[q]<4: todo.append(q)
     if time.time()-lastsay>120: lastsay=time.time();say(len(asked),'folders known,',len(todo),'to go,',nf,'files,',len(C),'to look at')
 big=sorted((p for p in C if C[p][0]>1048576),key=lambda p:-C[p][0]);T=sorted((p for p in C if C[p][0]<=1048576),key=lambda p:(not any(q in p.lower() for q in first),-C[p][1]))
+json.dump({p:list(C[p]) for p in C},open(U+m+'-look.json','w'),ensure_ascii=False)
+if len(C)>int(os.environ.get('SEMIO_COPY_LIMIT','100000')): say('LIST ONLY:',len(C),'files to look at, more than the limit; nothing copied; list in',m+'-look.json;',nf,'files,',len(asked),'folders,',round(time.time()-t0),'s');sys.exit(0)
 D=S+f"{m}-unpublished-h{time.strftime('%H%M',time.localtime(t0))}-2026-12-29/";os.makedirs(D+'tree',exist_ok=True);N=collections.Counter();ref=[];again=collections.Counter()
 with open(D+'manifest.tsv','w',encoding='utf-8') as M:
     M.write('path\tsha256\tbytes\tmtime_ms\tsha256_live\tclass\tstate\n')

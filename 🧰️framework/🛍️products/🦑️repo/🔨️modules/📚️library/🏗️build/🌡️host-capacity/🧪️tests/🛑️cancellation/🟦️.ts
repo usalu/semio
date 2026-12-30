@@ -26,6 +26,14 @@ const fixtureChild=`
 import { spawn } from "node:child_process";
 spawn(process.execPath, ["-e", process.env.SEMIO_CAPACITY_SIGNAL_GRANDCHILD], { detached: true, stdio: "ignore" });
 `;
+const fixtureCourteousChild=`
+import { writeFileSync } from "node:fs";
+process.on(process.env.SEMIO_CAPACITY_SIGNAL_CASE, () => process.exit(0));
+writeFileSync(process.env.SEMIO_CAPACITY_SIGNAL_FIXTURE + "/ready", String(process.pid));
+setInterval(() => {
+  try { process.kill(Number(process.env.SEMIO_CAPACITY_SIGNAL_OWNER), 0); } catch { process.exit(2); }
+}, 20);
+`;
 const fixtureRunner=`
 import { runCapacityCommandV1 } from ${JSON.stringify(command)};
 import { SCHEDULER_POLICY_V1 } from ${JSON.stringify(scheduler)};
@@ -62,6 +70,21 @@ for(const shared of [false,true])for(const {signal,status} of cases)test.skipIf(
   expect(status).toBe(128+constants.signals[signal as "SIGINT"|"SIGTERM"]);
   expect(await fixture.exited).toBe(shared?130:status);
   expect(readdirSync(join(directory,"grants"))).toHaveLength(0);
+ }finally{
+  if(fixture.exitCode===null)fixture.kill("SIGTERM");
+  await fixture.exited;
+  rmSync(directory,{recursive:true,force:true});
+ }
+},12000);
+
+for(const {signal,status} of cases)test.skipIf(process.platform==="win32")(`a run stopped by ${signal} is no success although its child ends normally`,async()=>{
+ const directory=mkdtempSync(join(tmpdir(),"hb-courteous-")),{SEMIO_HOST_CAPACITY_GRANT:_grant,SEMIO_HOST_CAPACITY_PLAN:_plan,...environment}=process.env;
+ const fixture=Bun.spawn([process.execPath,"-e",fixtureRunner],{env:{...environment,LANG:"en_US.UTF-8",SEMIO_CAPACITY_SIGNAL_FIXTURE:directory,SEMIO_CAPACITY_SIGNAL_OWNER:String(process.pid),SEMIO_CAPACITY_SIGNAL_CASE:signal,SEMIO_CAPACITY_SIGNAL_CHILD:fixtureCourteousChild},stdout:"ignore",stderr:"inherit"});
+ try{
+  expect(await waitFor(()=>existsSync(join(directory,"ready")),()=>fixture.exitCode!==null)).toBe(true);
+  fixture.kill(signal as "SIGINT"|"SIGTERM");
+  expect(await fixture.exited).toBe(status);
+  expect(grantRecords(directory)).toHaveLength(0);
  }finally{
   if(fixture.exitCode===null)fixture.kill("SIGTERM");
   await fixture.exited;

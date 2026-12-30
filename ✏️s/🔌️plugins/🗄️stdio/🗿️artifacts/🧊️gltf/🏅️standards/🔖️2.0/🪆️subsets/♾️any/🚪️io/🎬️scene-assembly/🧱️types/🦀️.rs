@@ -95,6 +95,7 @@ pub struct GltfTextureTransform {
 pub struct GltfRenderTexture {
     pub slot: &'static str,
     pub image: String,
+    pub fallback_image: Option<String>,
     pub texture_coordinate: u64,
     pub sampler: GltfRenderSampler,
     pub transform: Option<GltfTextureTransform>,
@@ -141,6 +142,8 @@ impl semio_framework_value::ToValue for GltfRenderMaterial {
         members.extend(self.colors.iter().map(|(name, value)| ((*name).to_string(), value.to_value())));
         if !self.textures.is_empty() {
             members.extend(self.textures.iter().map(|texture| (texture.slot.to_string(), DslValue::String(texture.image.clone()))));
+            let fallbacks: Vec<(String, DslValue)> = self.textures.iter().filter_map(|texture| texture.fallback_image.as_ref().map(|image| (texture.slot.to_string(), DslValue::String(image.clone())))).collect();
+            if !fallbacks.is_empty() { members.push(("textureFallbacks".into(), DslValue::Object(fallbacks))); }
             members.push(("textureCoordinates".into(), DslValue::object(self.textures.iter().map(|texture| (texture.slot.to_string(), texture.texture_coordinate.to_value())))));
             members.push(("textureSamplers".into(), DslValue::object(self.textures.iter().map(|texture| (texture.slot.to_string(), texture.sampler.to_value())))));
             let transforms: Vec<(String, DslValue)> = self.textures.iter().filter_map(|texture| texture.transform.as_ref().map(|transform| (texture.slot.to_string(), transform.to_value()))).collect();

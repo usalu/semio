@@ -552,6 +552,14 @@
         "args": [],
         "en": "Parametric runs are in progress: wait for them or cancel them in the results window",
         "de": "Parameterläufe sind unterwegs: warten oder im Ergebnisfenster abbrechen"
+      },
+      {
+        "code": 45,
+        "id": "airDesignInvalid",
+        "verdict": "danger",
+        "args": ["designId"],
+        "en": "Air system design {0} is invalid; check its loop, schedules, terminals and equipment",
+        "de": "Lüftungsanlagenauslegung {0} ist ungültig; Luftkreis, Zeitpläne, Auslässe und Geräte prüfen"
       }
     ],
     "receiving": {

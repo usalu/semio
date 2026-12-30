@@ -1,0 +1,25 @@
+{
+  "source": "0061736d01000000",
+  "sameRevision": {
+    "request": "/editor.core.wasm.gz.bin?h=4de89ad8af85a63203697eac5cd28e07",
+    "requests": 1
+  },
+  "newRevision": {
+    "request": "/editor.core.wasm?h=3e1b5b910123456789acbe312889ab64",
+    "requests": 1,
+    "source": "0061736d0100000000020178"
+  },
+  "unstamped": {
+    "request": "/editor.core.wasm?v=13",
+    "requests": 2
+  },
+  "invalidStamp": {
+    "request": "/editor.core.wasm?h=latest",
+    "requests": 2
+  },
+  "nonCacheable": {
+    "request": "/editor.core.wasm?h=1b35cc988faf91bea53917a89b04f4bc",
+    "cacheControl": "no-store",
+    "requests": 2
+  }
+}

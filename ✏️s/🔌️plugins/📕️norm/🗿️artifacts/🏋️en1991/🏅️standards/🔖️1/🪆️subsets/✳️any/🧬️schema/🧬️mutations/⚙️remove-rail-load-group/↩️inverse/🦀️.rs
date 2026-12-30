@@ -4,7 +4,7 @@ use crate::remove_rail_load_group::RemoveRailLoadGroup;
 use crate::insert_rail_load_group::InsertRailLoadGroup;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveRailLoadGroup, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_rail_load_group::InsertRailLoadGroup> {
+pub fn inverse<Op>(payload: &RemoveRailLoadGroup, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertRailLoadGroup> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

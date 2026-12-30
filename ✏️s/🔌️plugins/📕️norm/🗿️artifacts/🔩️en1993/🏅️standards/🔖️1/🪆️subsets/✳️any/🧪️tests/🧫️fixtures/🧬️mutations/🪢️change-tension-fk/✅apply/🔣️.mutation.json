@@ -1,5 +1,5 @@
 {
-  "ChangeTensionFK": {
+  "ChangeTensionFk": {
     "id": "ten-1",
     "newFK": 800000.0
   }

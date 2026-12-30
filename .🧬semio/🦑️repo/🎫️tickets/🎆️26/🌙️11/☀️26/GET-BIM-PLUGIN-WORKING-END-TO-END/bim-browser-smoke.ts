@@ -11,10 +11,12 @@ import { checkViewerAfterExportV1, openBcfExportV1, openPdfExportV1 } from "./bi
 import { guestConsoleModeV1, guestConsolePrefixV1 } from "./bim-console-sample.mjs";
 import { waitForGbxmlResultV1, watchGbxmlActorTerminalV1 } from "./bim-gbxml-guard.mjs";
 import { staticAutosaveDocumentV1, staticDocumentKeysV1 } from "./bim-static-archive-probe.mjs";
+import { browserReceiptUrlV1 } from "./bim-site-route.mjs";
+import { browserCoreNamesV1, browserResourcePathsV1, requireBrowserResourcesV1 } from "./bim-browser-routes.mjs";
 
 const viewerOnly = viewerOnlyMode(process.env);
 const workspace = process.cwd();
-const load = (path: string) => import(pathToFileURL(resolve(workspace, path)).href);
+const load = (path: string) => import(pathToFileURL(resolve(process.env.BIM_SOURCE_ROOT ?? workspace, path)).href);
 const { repoPlaywrightBrowsersPath } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🌿️environment/🟦️.ts");
 process.env.PLAYWRIGHT_BROWSERS_PATH = repoPlaywrightBrowsersPath(workspace);
 const { browserLaunchOptionsV1, launchBrowserV1 } = await load("🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🌐️browser/🟦️.ts");
@@ -30,7 +32,8 @@ assert.ok(!archiveDemo || editDemo, "The archive smoke requires the Demo House m
 const expectedExport = editDemo ? expectations.demoEdited : expected;
 const componentSha256 = process.env.BIM_SMOKE_COMPONENT_SHA256;
 const guestConsoleSample = guestConsoleModeV1(process.env, example, houseFormat, viewerOnly);
-const receiptUrl = new URL("/🔌️plugin-modules/🏬️bim/🧾️receipt.json", home).href;
+const receiptUrl = browserReceiptUrlV1(home, process.env.BIM_MODULE_ROUTE);
+const browserPaths = browserResourcePathsV1(process.env.BIM_MODULE_ROUTE);
 const output = process.env.BIM_SMOKE_OUTPUT_DIR ?? join(import.meta.dirname, "🗑️generated");
 await mkdir(output, { recursive: true });
 const browser = await launchBrowserV1(wasmTierOptionsV1(browserLaunchOptionsV1(), process.env, example, houseFormat, viewerOnly));
@@ -219,7 +222,7 @@ console.error = (...args) => {
     const receipt = await response.json();
     if (componentSha256) assert.equal(receipt.wasmSha256, componentSha256);
     if (replay) {
-      const bridge = await page.request.get(new URL("/🔌️plugin-modules/🏬️bim/🌉️bridge.js", home).href);
+      const bridge = await page.request.get(new URL(browserPaths.bridge, home).href);
       assert.equal(bridge.status(), 200);
       replayPublication = { receipt, bridgeSha256: createHash("sha256").update(await bridge.body()).digest("hex") };
     }
@@ -520,28 +523,18 @@ console.error = (...args) => {
     }
     console.log("BIM editor downloaded selected House exports; independent validation is required");
   }
-  const manifestSuffix = "/🏬️bim/🔣️.json";
-  const coreNames = ["semio_hub_bim_component.core.wasm", "semio_hub_bim_component.core2.wasm", "semio_hub_bim_component.core3.wasm"];
-  let corePaths = coreNames.map(name => "/🏬️bim/" + name);
+  const transpileResponse = await page.request.get(new URL("🧾️transpile.json", new URL(browserPaths.module, home)).href);
+  assert.equal(transpileResponse.status(), 200, "The BIM transpile receipt must be served from the same package");
+  const coreNames = browserCoreNamesV1(await transpileResponse.json(), componentSha256);
+  let corePaths = coreNames.map(name => browserPaths.module + name);
   if (process.env.BIM_STATIC_CORES === "1") {
-    const { selectStaticCoreV1, staticCoreNetworkPathsV1 } = await import("./bim-static-core.mjs");
-    const packed = await page.request.get(new URL("/semio-site.json", home).href);
-    assert.equal(packed.status(), 200);
-    const site = await packed.json(), module = new URL("/🔌️plugin-modules/🏬️bim/", home);
+    const { readStaticCoreManifestV1, selectStaticCoreV1, staticCoreNetworkPathsV1 } = await import("./bim-static-core.mjs");
+    const module = new URL(browserPaths.module, home);
+    const site = await readStaticCoreManifestV1(module, { compact: process.env.BIM_COMPACT_SITE === "1" });
     corePaths = (await Promise.all(coreNames.map(async name => staticCoreNetworkPathsV1(await selectStaticCoreV1(module, name, site))))).flat();
   }
-  for (const suffix of [
-    manifestSuffix,
-    "/🏬️bim/🌉️bridge.js",
-    ...corePaths,
-    "/🔌️plugin-modules/🧵️shard/🟨️shard-worker.js",
-  ]) {
-    const match = [...responses].find(([url]) => url.endsWith(suffix));
-    assert.ok(match, `Missing browser response for ${suffix}`);
-    assert.equal(match[1], 200, `Failed browser response for ${suffix}`);
-  }
-  const manifestRoute = [...responses.keys()].find(route => route.endsWith(manifestSuffix))!;
-  const descriptorRoute = manifestRoute.replace(/🔣️\.json$/u, "🛂️.descriptor.semio");
+  requireBrowserResourcesV1(responses, browserPaths, corePaths);
+  const descriptorRoute = browserPaths.module + "🛂️.descriptor.semio";
   const descriptor = await page.request.get(new URL(descriptorRoute, home).href);
   assert.equal(descriptor.status(), 200, "The BIM descriptor must be served from the same package");
   if (checkViewerAfterExportV1(houseFormat)) await checkViewer();
@@ -571,8 +564,8 @@ console.error = (...args) => {
     try {
       const page = browser.contexts()[0]?.pages()[0];
       if (page && replayPublication) {
-        const receipt = await page.request.get(new URL("/🔌️plugin-modules/🏬️bim/🧾️receipt.json", home).href);
-        const bridge = await page.request.get(new URL("/🔌️plugin-modules/🏬️bim/🌉️bridge.js", home).href);
+        const receipt = await page.request.get(receiptUrl);
+        const bridge = await page.request.get(new URL(browserPaths.bridge, home).href);
         publicationStable = receipt.ok() && bridge.ok() && JSON.stringify(await receipt.json()) === JSON.stringify(replayPublication.receipt) && createHash("sha256").update(await bridge.body()).digest("hex") === replayPublication.bridgeSha256;
       }
     } catch { publicationStable = false; }

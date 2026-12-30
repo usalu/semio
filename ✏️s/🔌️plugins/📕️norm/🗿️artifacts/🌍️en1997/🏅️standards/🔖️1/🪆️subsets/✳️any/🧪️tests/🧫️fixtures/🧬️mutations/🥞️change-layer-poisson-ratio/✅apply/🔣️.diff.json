@@ -23,7 +23,7 @@
           "cohesionEffective": null,
           "cohesionUndrained": null,
           "oedometricModulus": null,
-          "poissonRatio": 0.6,
+          "poissonRatio": 0.45,
           "cptQc": null,
           "sptN": null,
           "cptNkt": null

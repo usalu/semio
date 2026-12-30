@@ -1,0 +1,44 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
+index 939e8234ab5d48ad1f9dd535fa472744bcdb510e..01d1c875cf42c01575e9a5f5a1e9c2d01a3e2d6c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts
+@@ -10,7 +10,8 @@ import {homedir,setPriority} from "node:os";
+ import {dirname,join} from "node:path";
+ import {machinePathV1,machineStateDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import {clippedProcessLinesV1} from "../../../../../../../../🔨️modules/🏃️process/📥️capture/📄️lines/🟦️.ts";
+-import {ownProcessIdentityV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {ownProcessIdentityV1,processPidEndedV1,processRecordAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import childSettlement from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/🏁️settlement/🧬️schema/🔣️.json" with {type:"json"};
+ import {hostCapacityDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+ import {measureDiskImageRoomV1} from "../🚨️room-warnings/🟦️.ts";
+ import {liveIdleCollectorV1} from "../../../🧹️cache-gc/🛌️idle/🔒️single/🟦️.ts";
+@@ -177,13 +178,20 @@ export async function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string
+  note(`start host ${request.level}${partition} pid ${child.pid??"?"}: repo ${request.arguments.join(" ")}`);
+  const settle=reclaimSettleSchema.const,timers:ReturnType<typeof setTimeout>[]=[];
+  const after=(milliseconds:number,work:()=>void)=>{timers.push(setTimeout(work,milliseconds));};
+- let failure:unknown,abandoned=false;
++ let failure:unknown,abandoned=false,endedAt:number|undefined,watch:ReturnType<typeof setInterval>|undefined;
+  const done=new AbortController();
+  const ended=new Promise<Readonly<{exitCode:number|null;signal:NodeJS.Signals|null}>>(resolve=>{
+   const give=(exitCode:number|null,signal:NodeJS.Signals|null)=>resolve({exitCode,signal});
+   child.on("error",error=>{failure??=error;note("error "+error.message);if(child.pid===undefined)give(null,null);});
+   child.once("exit",give);
+   child.once("close",give);
++  watch=setInterval(()=>{
++   const known=child.exitCode!==null||child.signalCode!==null;
++   endedAt=known||child.pid!==undefined&&processPidEndedV1(child.pid)?endedAt??performance.now():undefined;
++   if(endedAt===undefined||performance.now()-endedAt<childSettlement.definitions.Policy.const.graceMilliseconds)return;
++   if(!known)note("ended without an exit report: its status is unknown");
++   give(child.exitCode,child.signalCode);
++  },childSettlement.definitions.Policy.const.livenessMilliseconds);
+   const stop=()=>{failure??=request.signal.reason??Error("aborted");after(settle.terminationMilliseconds,()=>{note("still running after the termination signal: killing");try{child.kill("SIGKILL");}catch{}after(settle.terminationMilliseconds,()=>give(child.exitCode,child.signalCode));});};
+   if(request.signal.aborted)stop();else request.signal.addEventListener("abort",stop,{once:true,signal:done.signal});
+  });
+@@ -200,6 +208,7 @@ export async function runDiskWatermarkReclaimV1(input:Readonly<{workspace:string
+  const streams=[child.stdout,child.stderr].filter(stream=>stream!==null),drained=Promise.all(streams.map(drain));
+  request.spawned(child.pid??0);
+  const {exitCode,signal}=await ended;
++ clearInterval(watch);
+  const open=await Promise.race([drained.then(()=>false),new Promise<boolean>(resolve=>after(settle.drainMilliseconds,()=>resolve(true)))]);
+  done.abort();
+  for(const timer of timers)clearTimeout(timer);

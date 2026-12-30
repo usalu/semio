@@ -1,0 +1,32 @@
+[
+  {
+    "state": "running",
+    "exitCode": null,
+    "result": "waiting"
+  },
+  {
+    "state": "finished",
+    "exitCode": 0,
+    "result": "settled"
+  },
+  {
+    "state": "failed",
+    "exitCode": 1,
+    "result": "settled"
+  },
+  {
+    "state": "failed",
+    "exitCode": 0,
+    "result": "invalid"
+  },
+  {
+    "state": "finished",
+    "exitCode": 1,
+    "result": "invalid"
+  },
+  {
+    "state": "cancelled",
+    "exitCode": 130,
+    "result": "invalid"
+  }
+]

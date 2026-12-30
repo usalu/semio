@@ -1,0 +1,46 @@
+import { defineConfig } from "vitest/config";
+import { resolve } from "node:path";
+
+const root = resolve(import.meta.dirname, "../../../../../../..");
+export default defineConfig({
+  root: resolve(root, "🧰️framework/🛍️products/💻️os"),
+  resolve: { alias: { "bun:test": "vitest" } },
+  server: { fs: { strict: false } },
+  test: {
+    globals: true,
+    env: { DRAW_BENCH: "1" },
+    server: { deps: { external: [/🌊️flow.*🌐️browser.*🏃️runtime/] } },
+    environment: "jsdom",
+    setupFiles: [resolve(root, "🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧹️react-environment/🟦️.ts")],
+    include: ["🔨️modules/📺️renderer/🧑‍🎨engine/🧵️request-activation/🧪️tests/sharing.test.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️command-stall/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🌱️artifact-creation-contracts/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎞️editor-feedback/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️requested-utility/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🏭️registry-utilities/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/🔑️runtime-key.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/🚪️lifecycle.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/💾️saved-state/🧮️derivation.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📂️picked-file-opening/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/📣️command-categories-and-dispatch/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🔔️dropped-host-effects/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗃️shell-store-reducer/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🗣️dialog-origin/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚪️program-retirement/🏛️host.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧭️command-funnel/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪟️spawned-program-session/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/⏳️fit-arrival/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📌️ChromePanels/🧪️tests/🧩️component/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📸️present-values/🧪️tests/🧩️component/activation.test.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟠️mode-windows/🧪️tests/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🔁️notice-retry/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🛣️route-and-chrome/🧪️tests/🧩️component/window-search-commands.test.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🟢️effective-mode-layout/🧪️tests/🪟️activation/🟦️.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🚪️program-retirement/🔁️callbacks.tsx",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🛬️picked-files/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪪️window-action-panel/🟦️.ts",
+  "🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🚑️guest-recovery/🧪️tests/🖱️shell-restart/🟦️.tsx"
+],
+    testTimeout: 30000,
+  },
+});

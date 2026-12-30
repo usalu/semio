@@ -1,0 +1,9 @@
+# Startup progress handoff
+
+Installed Chromium at 20 Mbps / 50 ms showed the generic first-stage card at 100% while the program download continued. Baseline `20261229T153424077Z-79507-v4x6a3` saw five overlaps at 6,038–10,048 ms. A first candidate incorrectly targeted the separate React execution-target notice; candidate `d62b0fa` reproduced the issue in five samples (`20261229T154649347Z-9401-w0tjoj`).
+
+The observed “Preparing the program” notice is created by `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️packed/🪟️notice/🟦️.ts` as `body > section[data-semio=packed-load]`. The document-wide boot observer in `🧰️framework/🔨️modules/🚥️boot-progress/🟦️.ts` now hides the generic card on that exact handoff, retaining its failure observer until shell readiness. A subsequent asset failure restores the alert; the card does not reappear after the packed notice closes. No text or native module changes are required. SHA-256 baseline: `7fd5c340dafd2de82a251a606fdc532f6c96111d69edfc8ae7df1503e8310645`; corrected source: `691c0c0e02634bb4e61168ff68f496c6d4fbf3b3a9bb9c301bd98819b194f47c`.
+
+Language-independent `handoffs.json` vectors mount the real body-child shape in the existing jsdom suite. Before the correction, two cases failed (`20261229T154924281Z-18664-vy5ca9`). Managed Vitest then passed all 14 cases (`20261229T155012755Z-20980-u6dbgy`), including notice removal and visible error recovery. `repo test-file` cannot route this existing unowned suite; blocker `g1-m21-721` records the missing declared configuration. A ticket-only config ran the suite. A prior repository typecheck was cancelled after more than two minutes without a result.
+
+Acceptance: while the body-mounted packed notice shows incomplete progress, it is visible and `#semio-boot` is not visible; the shell later reaches the preview without errors. The release owner runs the installed-browser check against the corrected bundle.

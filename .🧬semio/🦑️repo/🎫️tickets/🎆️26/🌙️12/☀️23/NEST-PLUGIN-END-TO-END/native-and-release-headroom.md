@@ -1,0 +1,9 @@
+# Native verification and release headroom
+
+The named native Nest 3D editor test obtained a compiler grant and compiled the Nest foundation, solid, and spatial libraries. Cargo then exited before producing the editor test binary. The compiler reported E0599 in semio-os-store-document: persisted document hydration calls an undefined step_prepare_envelope_owners when handing an envelope off with its retained owner catalog. The normal branch that closes those owners has different semantics. The shared store gate is being corrected before retrying the Nest tests.
+
+The preparation method now preserves the original catalog and consumes a quoted constructor grant. The direct source check passed, but the three-test retry exited before compilation because the Cargo lane requires 8 GiB and had 4.5 GiB free. Automatic reclamation recovered only 1.3 MiB. The documented native workspace cleaner completed with zero removals. Repository cache collection for retired roots then waited behind a shared fixed-image lease from a live process, and the waiting collector was cancelled without reclaiming files. The native run and retry are both terminal. No fresh Pages build is staged.
+
+The compiler and disk failures are recorded as g1-m01-116 and g1-m01-115 under this ticket.
+
+Reopening composed mesh references remains a distinct requirement. The typed local owner path works when the framework supplies an owner, but the inspected parent-only codecs do not serialize it, and there is no verified bridge from a reopened separate child member to a Nest parent snapshot. See mesh-child-reopen-design.md. The compact inline-mesh scale design uses authored vertices plus a persistent absolute transform and an exact compact inverse; no partial schema migration was started. See mesh-target-resize-design.md.

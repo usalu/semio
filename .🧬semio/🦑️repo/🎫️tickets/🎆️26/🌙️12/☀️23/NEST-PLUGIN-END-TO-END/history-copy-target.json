@@ -1,0 +1,42 @@
+{
+  "cases": [
+    {
+      "id": "empty",
+      "parts": [],
+      "targets": []
+    },
+    {
+      "id": "one",
+      "parts": [
+        "plate"
+      ],
+      "targets": [
+        "plate"
+      ]
+    },
+    {
+      "id": "distinct and duplicate",
+      "parts": [
+        "plate",
+        "bracket",
+        "plate"
+      ],
+      "targets": [
+        "plate",
+        "bracket",
+        "plate"
+      ]
+    },
+    {
+      "id": "unicode",
+      "parts": [
+        "🪺️rail",
+        "ä"
+      ],
+      "targets": [
+        "🪺️rail",
+        "ä"
+      ]
+    }
+  ]
+}

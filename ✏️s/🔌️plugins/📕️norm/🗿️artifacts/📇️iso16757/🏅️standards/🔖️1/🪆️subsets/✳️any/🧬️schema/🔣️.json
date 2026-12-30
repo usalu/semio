@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/artifact.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/artifact.json",
   "title": "Iso16757Artifact",
   "type": "object",
   "additionalProperties": false,
@@ -16,38 +16,38 @@
   ],
   "properties": {
     "catalogue": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Catalogue",
       "x-semio-state": "artifact"
     },
     "dictionary": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/Dictionary",
       "x-semio-state": "artifact"
     },
     "geometry": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/GeometryCatalogue",
       "x-semio-state": "artifact"
     },
     "selection": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/SelectionRequest",
       "x-semio-state": "artifact"
     },
     "partNumberRule": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PartNumberRule",
       "x-semio-state": "artifact"
     },
     "partNumberInputs": {
       "type": "object",
       "additionalProperties": {
-        "type": "string"
+        "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/CatalogueValue"
       },
       "x-semio-state": "artifact"
     },
     "scriptLimits": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ScriptLimits",
       "x-semio-state": "artifact"
     },
     "exchangeProcess": {
-      "type": "object",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/ExchangeProcess",
       "x-semio-state": "artifact"
     }
   }

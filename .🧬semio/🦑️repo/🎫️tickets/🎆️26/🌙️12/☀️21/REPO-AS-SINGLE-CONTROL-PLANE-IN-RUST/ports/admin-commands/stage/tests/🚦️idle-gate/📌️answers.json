@@ -1,0 +1,12 @@
+{
+ "smallest": 512,
+ "holds": [
+  false,
+  false,
+  true,
+  false,
+  true,
+  true,
+  true
+ ]
+}

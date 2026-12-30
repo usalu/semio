@@ -1,0 +1,9 @@
+# Paid evaluator ingress — 29 December
+
+The real Evaluation::new_with_givens immediately calls values::prepare. prepare allocates the unset BTreeMap and singleton BTreeSets, builds and parses all field and derived parameters, visits every given, builds a dependency graph, calls plan, recursively resolves values and issues, and builds Context and Resolution. Evaluation::step and envelope then allocate or traverse geometry without the retained allocation effect. No existing production evaluator ingress receives a RetainedAllocationEffect or an opaque funded preparation result.
+
+InitialUnsetRoots lends individual original singleton roots but cannot substitute for Resolver.unset: resolver inserts transitive named root sets and Context later uses the owned map for expression misses, needs and rules. Copying these roots into BTreeMap or calling prepare after them would perform the remaining synchronous work without funding. Replacing only the initial collection or creating an unused alternate constructor would not satisfy actual forward evaluation.
+
+A safe real path must first give the resolver a paid incremental owner for parameters, expression parser output, dependency graph and cycle planning, visited/declared/scope state, transitive root sets, issues and Context construction, then connect a paid evaluation/geometry state machine and exact definition custody. It must retain and revalidate the original givens and definition throughout, stop on denied grants, and retire all intermediate allocations. A narrow all-primitive evaluator would need explicit refusal for formulas, rules, solids and other semantics and a production consumer that preserves those refusals; no such consumer currently exists.
+
+No new production code or test was added in this pass. No compiler was run. The previously authored singleton-root owner and Rust test remain uncompiled.

@@ -1,0 +1,22 @@
+import { protect } from "./protection.ts";
+import { cleanup, fireEvent, render, waitFor } from "@semio-tech/ui-react/test";
+import { DatabaseSync } from "node:sqlite";
+import { afterEach, expect, it, vi } from "vitest";
+import { DocumentLibraryV1, type DocumentLibraryPropsV1 } from "../../🟦️.tsx";
+import cases from "../🧫️fixtures/copy-name.json";
+afterEach(cleanup);
+it.each(cases)("keeps the copy marker in a bounded $locale name", async ({ locale, name, markers, minimumPrefix, expected }) => {
+  const entry = { id: "house", name, changedAt: 0 }, duplicate = vi.fn(async (_id: string, _name: string, _signal?: AbortSignal) => "copy");
+  const library = { list: async (options?: { deleted?: boolean }) => options?.deleted ? [] : [entry], subscribe: () => () => {}, thumbnail: async () => null, duplicate } as unknown as DocumentLibraryPropsV1["library"];
+  const { container } = render(<DocumentLibraryV1 library={library} locale={locale} activeId={null} heldElsewhere={async () => new Set()} protect={protect} open={async () => {}} create={async () => {}} openArchive={async () => {}} />);
+  await waitFor(() => expect(container.querySelector('[data-semio-action="duplicate"]')).not.toBeNull());
+  fireEvent.click(container.querySelector('[data-semio-action="duplicate"]')!);
+  await waitFor(() => expect(duplicate).toHaveBeenCalledTimes(1));
+  const result = duplicate.mock.calls[0]![1] as unknown as string;
+  using db = new DatabaseSync(":memory:");
+  for (const marker of markers) expect((db.prepare("select instr(?, ?) > 0 as found").get(result, marker) as { found: number }).found).toBe(1);
+  expect(result.startsWith(Array.from(name).slice(0, minimumPrefix).join(""))).toBe(true);
+  if (expected !== undefined) expect(result).toBe(expected);
+  expect(result.length).toBeLessThanOrEqual(256);
+  expect(result.isWellFormed()).toBe(true);
+});

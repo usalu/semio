@@ -1,0 +1,15 @@
+# Grid and 3D publication
+
+The renderer selects up to eight recovered cameras at even intervals in capture order. It retains a selected camera across thinning and omits that camera's photo in through-camera mode. Thirteen language-neutral cases passed the independent Lodash oracle. The Rust publication test also exercises asset replacement, stable pick targets and deduplication of shared texture content. The repository test request timed out after five minutes without a test result.
+
+Ready 3D meshes use the current source identity and canonical thumbnail recipe. Meshes have separate camera instances and share an identical texture-and-lens mesh content reference. Each mesh publication is capped at 96 KiB. A 128-entry cache retains at most 12 MiB of serialized meshes, and the scene retains up to eight planes. Content digesting, encoding and serialization happen on a cold lookup outside the mutex. Orbit uses a previously computed content reference. The editor and viewer now read the durable field in live source. Imports still need a guarded way to create it.
+
+The viewer now has independent camera and photo toggles in its local window configuration. Ajv validated the four visibility combinations and rejected malformed/missing values. The native integration test is pending.
+
+The gallery reads image metadata to compute thumbnail dimensions, so a thumbnail-less fallback never opens the original compression stream. Canvas2D's existing content paging carries the ready cards in the first gallery group and the encoded thumbnails in separate resource groups. The browser keeps the cards selected and usable as previews reach them. Chromium and WebKit verified this behavior with an independent manifest fixture. The Rust publication route still needs integrated browser verification and warm publication measurement. Native inline gallery behavior still uses its existing lower-resolution fallback.
+
+The thumbnail snapshot and sparse cold row delta have TypeScript, artifact and snapshot JSON Schema, GraphQL and protobuf declarations. Ajv validated the JSON cases, protobufjs round-tripped both snapshot envelopes, and the TypeScript JSON and DSL readers exercised the shared seven snapshot cases and four cold row cases. The artifact protobuf had eight duplicate enum/message names that prevented it from parsing. The duplicate message placeholders were removed, retaining the corresponding enum definitions.
+
+The I/O library test exceeded the repository's 4,000-source-line admission limit. The public camera and textured mesh contract tests moved to explicit Cargo integration targets. The library test now measures 3,934 active lines. The limits scan also found a channel archive dependency missing from the Remodel workspace lock. Adding the missing dependency to the existing lock package entry resolved the limits check. The repository launcher still gated the full Cargo verification.
+
+The fleet reported free machines but zero registered remote execution slots. Its source scheduler returned HTTP 401, and this host's publish ground was unsealed. The static release path continued locally.

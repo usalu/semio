@@ -1,22 +1,15 @@
-enum SteadyPressurePathKind { envelopeLeakage vent window }
-type SteadyPressurePath {id:String! kind:SteadyPressurePathKind! heightM:Float! windPressureCoefficient:Float! flowCoefficientM3HPaN:Float! pressureExponent:Float! reference:String!}
-type SteadyPressureEvidence {zoneId:String! referenceTemperatureK:Float! referenceDensityKgM3:Float! outsideTemperatureK:Float! insideTemperatureK:Float! supplyKgH:Float! extractKgH:Float! paths:[SteadyPressurePath!]! conditionReference:String! siteWindWeatherReference:String!}
-
-type EnvelopePressureTestEvidence { permeabilityM3HM2: Float! referenceAreaM2: Float! referencePressurePa: Float! pressureExponent: Float! testReference: String! }
-type SiteWindEvidence { referenceWindSpeedMps: Float! siteRoughnessFactor: Float! siteTopographyFactor: Float! meteorologicalRoughnessFactor: Float! meteorologicalTopographyFactor: Float! weatherReference: String! exposureReference: String! }
-
-type Din16798Snapshot {
-  annex: String!
-  thetaRmC: Float!
-  outdoorCo2Ppm: Float!
-  zones: [Din16798Zone!]!
-  ventSystems: [Din16798VentSystem!]!
-  envelopeN50HInv: Float!
-  envelopeVolumeM3: Float!
-  cellarAreaM2: Float!
-  cellarVentilationM3H: Float!
-  nightSetbackK: Float!
-  envelopePressureTest: EnvelopePressureTestEvidence
-  steadyPressure: SteadyPressureEvidence
-  siteWind: SiteWindEvidence
+type Din16798Artifact {
+  annex: String! @state(class: ARTIFACT)
+  thetaRmC: Float! @state(class: ARTIFACT)
+  outdoorCo2Ppm: Float! @state(class: ARTIFACT)
+  zones: [Din16798ZoneDocument!]! @state(class: ARTIFACT)
+  ventSystems: [Din16798VentSystemDocument!]! @state(class: ARTIFACT)
+  envelopeN50HInv: Float! @state(class: ARTIFACT)
+  envelopeVolumeM3: Float! @state(class: ARTIFACT)
+  cellarAreaM2: Float! @state(class: ARTIFACT)
+  cellarVentilationM3H: Float! @state(class: ARTIFACT)
+  nightSetbackK: Float! @state(class: ARTIFACT)
+  envelopePressureTest: Din16798EnvelopePressureTestEvidence @state(class: ARTIFACT)
+  siteWind: Din16798SiteWindEvidence @state(class: ARTIFACT)
+  steadyPressure: Din16798SteadyPressureEvidence @state(class: ARTIFACT)
 }

@@ -1,0 +1,1 @@
+import {register} from "./ifc4-real-edit-integration.ts"; register();

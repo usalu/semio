@@ -49,3 +49,6 @@ pub mod camera;
 pub mod viewport;
 #[path = "🌲️panels/🦀️.rs"]
 pub mod panels;
+
+#[path = "🖼️thumbnail/🦀️.rs"]
+pub mod thumbnail;

@@ -1,0 +1,12 @@
+# Standalone IFC Pages R200
+
+Staged and independently byte-verified on December 29 at 15:41 UTC. The checkout contains eight files totaling 6,487,830 bytes, inventory `72ed94dfd83efbc12be99c070b63e8c1f709059a1794ce3332e1d0a56532e58c`. Commit and push remain with the checkout owner.
+
+- The occurrence inspector edits `IfcPlaneAngleMeasure` and `IfcPositivePlaneAngleMeasure` with explicit or project angle units. It accepts German comma decimals and gives a localized positive-angle error. Native export preserves the original type, unit reference and unrelated STEP bytes. Chromium verified the error, both edits, undo and redo, and the complete native download, alongside keyboard-only distance measurement (two checks, 12 assertions, `20261229T153920646Z-64586-2jq0qm`). WebIFC independently checked both edited numeric values and their IFC type codes. The ordinary angle and scalar regression passed 10 checks and 77 assertions (`20261229T153839397Z-63536-1zbq2b`).
+- The viewport renders square-corner parallel-flange `IfcUShapeProfileDef` extrusions for placed occurrences and reflected mapped types. Chromium checked the web, flanges and empty notch in top views, then downloaded byte-identical IFC (`20261229T154114726Z-67115-uqoqx9`, one check and 10 assertions). Three.js and WebIFC independently confirmed the placed outline and 10.5 m³ volume. Nonzero fillet radius, edge radius or slope receive a diagnostic. [Geometry evidence](ifc-u-profile-plan.md) · [Browser check](ifc-u-profile-browser-report.md) · [Radii and slope audit](ifc-u-profile-rounding-audit.md)
+- Two independent ordinary builds reproduced all eight payloads (`20261229T153830351Z-63174-agt8hl`, `20261229T153830323Z-63173-ec0kkr`, authenticated `20261229T153839394Z-63535-00z3nn`). Strict ordinary TypeScript `20261229T153839382Z-63538-ju3kpd`. Stage `20261229T154135177Z-67577-jysymt`; independent installed comparison `20261229T154135313Z-67588-7o9pm8`.
+- Exact R197 passed 93 managed Chromium checks and 867 assertions over 76 test files. The expanded R200 inventory adds the angle, keyboard measurement and U-profile workflows and passed 96 managed checks and 889 assertions across 79 files under `20261229T154151534Z-67967-61zc47`. [R197 browser receipt](ifc-r197-release.md)
+
+The managed native component and authenticated shared IFC editing remain open.
+
+Independent verification `20261229T154809657Z-79659-v3gd6w` binds all four green slices to case fingerprint `3e9779f1e9bb80c56f5b1e93a2e024d46ce78d1def04fcf6645187237185087f`.

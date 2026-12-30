@@ -1,0 +1,205 @@
+{
+ "$id": "semio:repo/graph/computed-imports",
+ "title": "What the computed imports beside a loader can load",
+ "type": "object",
+ "additionalProperties": {
+  "$ref": "#/$defs/Declaration"
+ },
+ "$defs": {
+  "Declaration": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "sites",
+    "loads",
+    "generated"
+   ],
+   "properties": {
+    "sites": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+     },
+     "description": "One digest per computed call, in source order: the tokens of the declarations its module name depends on."
+    },
+    "loads": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "oneOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "path"
+        ],
+        "properties": {
+         "path": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "package"
+        ],
+        "properties": {
+         "package": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "builtin"
+        ],
+        "properties": {
+         "builtin": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "argument"
+        ],
+        "properties": {
+         "argument": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "output"
+        ],
+        "properties": {
+         "output": {
+          "type": "string",
+          "minLength": 1
+         }
+        }
+       }
+      ]
+     }
+    },
+    "generated": {
+     "type": "array",
+     "items": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "Messages": {
+   "const": {
+    "en": {
+     "undeclared": "{loader} loads a computed module name without a declaration that holds; its targets take the sealed route. Fix: name the module literally, or declare what it can load in {declaration}.",
+     "sealing": "direct answers {done}/{total}",
+     "sealed": "direct answers renewed: {written} written, {kept} unchanged, {removed} removed"
+    },
+    "de": {
+     "undeclared": "{loader} lädt einen berechneten Modulnamen ohne zutreffende Deklaration; seine Ziele nehmen den versiegelten Weg. Behebung: den Modulnamen literal angeben oder in {declaration} deklarieren, was geladen werden kann.",
+     "sealing": "Antworten für Direktläufe {done}/{total}",
+     "sealed": "Antworten für Direktläufe erneuert: {written} geschrieben, {kept} unverändert, {removed} entfernt"
+    }
+   }
+  },
+  "Policy": {
+   "const": {
+    "version": 1,
+    "directory": ".🧬semio/🦑️repo/⚡️cache/build/direct-answers",
+    "maximumBytes": 4194304
+   }
+  },
+  "Answer": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "version",
+    "task",
+    "argv",
+    "cwd",
+    "free",
+    "outputs",
+    "files",
+    "absent"
+   ],
+   "properties": {
+    "version": {
+     "const": 1
+    },
+    "task": {
+     "type": "string",
+     "minLength": 1
+    },
+    "argv": {
+     "type": "array",
+     "minItems": 1,
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    },
+    "cwd": {
+     "type": "string",
+     "minLength": 1
+    },
+    "free": {
+     "type": "boolean"
+    },
+    "outputs": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "files": {
+     "type": "array",
+     "items": {
+      "type": "array",
+      "prefixItems": [
+       {
+        "type": "string",
+        "minLength": 1
+       },
+       {
+        "type": "integer",
+        "minimum": 0
+       },
+       {
+        "type": "string",
+        "pattern": "^[0-9]+$"
+       },
+       {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$"
+       }
+      ],
+      "minItems": 4,
+      "maxItems": 4
+     }
+    },
+    "absent": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1
+     }
+    }
+   }
+  }
+ }
+}

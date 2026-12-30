@@ -1,0 +1,53 @@
+import { createConvergeV1, convergeObservationOfV1 } from "./candidate.ts";
+
+const guard = { fields: ["guards.infoExclude"], refused: null };
+const clean = { fields: [], refused: null };
+
+function harness(held, allowManagedClear) {
+  let clears = 0;
+  const published = [];
+  const notices = [];
+  const replica = createConvergeV1({
+    origin: "scratch",
+    now: () => 1000000,
+    held: () => held,
+    allowManagedClear,
+    clear: async () => { clears++; return null; },
+    publish: async row => { published.push(row); },
+    say: row => { notices.push(row); },
+  });
+  return { replica, published, notices, clears: () => clears };
+}
+
+async function assertGuard(held, allowManagedClear, observation, status) {
+  const h = harness(held, allowManagedClear);
+  await h.replica.tend(true);
+  const rec = await h.replica.judge(guard, observation);
+  if (rec.status !== status || h.replica.record()?.status !== status)
+    throw new Error(JSON.stringify({ expected: status, received: rec }));
+  if (!rec.items.some(item => item.remedy === "clear-exclude" && item.healed === false))
+    throw new Error("unhealed exclude remedy was hidden");
+  if (h.clears() !== 0 || h.published.some(row => row.status === "converged")
+      || h.notices.some(row => row.reason === "converged"))
+    throw new Error("unauthorized clearing or false convergence");
+  return { status, clears: h.clears(), falseConvergence: false, remedyShown: true };
+}
+
+const held = await assertGuard(true, () => true, "held", "held");
+const unauthorized = await assertGuard(false, () => false, "ready", "waiting");
+const unavailable = await assertGuard(false, () => { throw Error("unavailable"); }, "ready", "waiting");
+const ordinary = harness(false, () => false);
+const record = await ordinary.replica.judge(clean, "ready");
+if (record.status !== "converged" || ordinary.clears() !== 0)
+  throw new Error("ordinary clean convergence regressed");
+
+const rows = [{ originId: "scratch", fresh: true, settled: true, verdict: "ok" }];
+const seen = [
+  convergeObservationOfV1({ rows }, "scratch", true, true),
+  convergeObservationOfV1({ rows }, "scratch", false, false),
+  convergeObservationOfV1({ rows }, "scratch", false, true),
+  convergeObservationOfV1({ rows: [] }, "scratch", false, true),
+];
+if (JSON.stringify(seen) !== JSON.stringify(["held", "incomplete", "ready", "incomplete"]))
+  throw new Error("bad observation decisions");
+console.log(JSON.stringify({ held, unauthorized, unavailable, clean: record.status, observationResults: seen }));

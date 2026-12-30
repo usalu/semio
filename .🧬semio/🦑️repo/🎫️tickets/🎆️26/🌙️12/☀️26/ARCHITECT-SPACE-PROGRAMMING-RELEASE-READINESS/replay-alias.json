@@ -1,0 +1,18 @@
+{
+  "payload": [
+    1,
+    2,
+    3
+  ],
+  "changedLastByte": 7,
+  "cases": [
+    {
+      "name": "unchanged",
+      "mutate": false
+    },
+    {
+      "name": "progress-mutation",
+      "mutate": true
+    }
+  ]
+}

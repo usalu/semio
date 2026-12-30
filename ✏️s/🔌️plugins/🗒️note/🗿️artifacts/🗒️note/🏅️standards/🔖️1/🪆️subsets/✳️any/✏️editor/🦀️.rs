@@ -9,7 +9,7 @@
 use crate::editor::note::commands::ink_apply_events;
 use crate::editor::note::command_enum::{args_bridge, NoteCommand};
 use crate::editor::note::dispatch_ctx::NoteDispatchCtx;
-use crate::editor::note::support::{note_active_utility, note_blocks_topology, note_internal_action, note_internal_command, note_utility, NOTE_INTERACTION_BLOCKS, NOTE_INTERACTION_GRANULARITY};
+use crate::editor::note::support::{note_canvas_input, note_blocks_topology, note_internal_action, note_internal_command, note_utility, NOTE_AUTHORING_TOOLS, NOTE_INTERACTION_BLOCKS, NOTE_INTERACTION_GRANULARITY};
 use crate::editor::note::modes::edit;
 use crate::editor::note::modes::edit::windows::{composite, navigator};
 use crate::editor::note::panels::{catalogue as catalogue_panel, document as document_panel, inspection as inspection_panel};
@@ -278,10 +278,10 @@ impl ArtifactEditor for NotePlayApp {
         let document = doc.snapshot;
         let window = crate::editor::note::window::config_from_view(cfg);
         let labels = note_play_labels(view_state);
-        let active_utility = note_active_utility(view_state);
+        let active_utility = note_canvas_input(view_state);
         match body_key {
             NOTE_PLAY_BODY_COMPOSITE => composite::render(document, &window.camera, active_utility, view_state.locale),
-            NOTE_PLAY_BODY_NAVIGATOR => navigator::render(document, &crate::NoteCamera::default(), active_utility, view_state.locale),
+            NOTE_PLAY_BODY_NAVIGATOR => navigator::render(document, &crate::NoteCamera::default(), view_state.window_utility(None).unwrap_or("selectDirect"), view_state.locale),
             NOTE_PLAY_BODY_ARTIFACT => document_panel::render(document, labels, &semio_plugin::TreeWindows::for_body(view_state, NOTE_PLAY_BODY_ARTIFACT)),
             NOTE_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels),
             NOTE_PLAY_BODY_PROPERTIES => inspection_panel::render(document, active_utility, labels),
@@ -306,7 +306,7 @@ impl ArtifactEditor for NotePlayApp {
         }
         let window = crate::editor::note::window::config_from_view(cfg);
         let preview = crate::editor::note::window::transient_from_view(transient).ink_tool.map(|state| ink_apply_events::note_ink_tool_preview(doc.snapshot, &state));
-        composite::render_with_interaction(preview.as_ref().unwrap_or(doc.snapshot), &window.camera, note_active_utility(view_state), interaction, view_state.locale).map(semio_plugin::built_to_component_tree)
+        composite::render_with_interaction(preview.as_ref().unwrap_or(doc.snapshot), &window.camera, note_canvas_input(view_state), interaction, view_state.locale).map(semio_plugin::built_to_component_tree)
 
         })();
         rendered.map(Some).map_err(Into::into)
@@ -316,7 +316,7 @@ impl ArtifactEditor for NotePlayApp {
         let Some(window_id) = view_state.window_id.as_deref() else { return HashMap::new() };
         let kind = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
         let config = crate::editor::note::window::config_from_view(cfg);
-        let active_utility = note_active_utility(view_state);
+        let active_utility = view_state.window_utility(None).unwrap_or("selectDirect");
         match kind {
             Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, ""))]),
             Some(NOTE_PLAY_WINDOW_NAVIGATOR) => HashMap::from([(window_id.to_string(), navigator::engagement(active_utility))]),
@@ -335,12 +335,16 @@ impl ArtifactEditor for NotePlayApp {
         let kind = view_state.window_instances.iter().find(|window| window.id == window_id).map(|window| window.window_kind_id.as_str());
         let config = crate::editor::note::window::config_from_view(cfg);
         let transient = crate::editor::note::window::transient_from_view(transient);
-        let active_utility = note_active_utility(view_state);
+        let active_utility = view_state.window_utility(None).unwrap_or("selectDirect");
         match kind {
             Some(NOTE_PLAY_WINDOW_COMPOSITE) => HashMap::from([(window_id.to_string(), composite::engagement(doc.snapshot, &config.camera, &transient.engagement_input))]),
             Some(NOTE_PLAY_WINDOW_NAVIGATOR) => HashMap::from([(window_id.to_string(), navigator::engagement(active_utility))]),
             _ => HashMap::new(),
         }
+    }
+
+    fn tool_measures(doc: &ArtifactView<'_, NoteSnapshot>, _cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
+        composite::tool_measures(doc.snapshot, note_play_labels(view_state))
     }
 
     fn window_measures(doc: &ArtifactView<'_, NoteSnapshot>, cfg: &ConfigView<'_, NoConfig>, view_state: &semio_plugin::ViewModel) -> HashMap<String, Vec<WindowMeasure>> {
@@ -363,7 +367,7 @@ impl ArtifactEditor for NotePlayApp {
 /// out inline.
 pub fn create_note_app() -> AppDefinition {
     let document = empty_note_snapshot();
-    let mut app = Editor::builder(crate::NOTE_DIALECT)
+    let mut builder = Editor::builder(crate::NOTE_DIALECT)
             .document(["semio", "note"])
             .artifact_kind(crate::artifact_kind())
             .icon_id("note")
@@ -541,18 +545,10 @@ pub fn create_note_app() -> AppDefinition {
             .action_interactive_job("saveDownload", semio_plugin::InteractiveJobClassification::Migrated)
             .utility(note_utility("selectDirect", LocalizedLabel::native("Direct", "Direkt"), "text-cursor", "Select", UtilityCategory::Selection))
             .utility(note_utility("selectMarquee", LocalizedLabel::native("Marquee", "Rahmenauswahl"), "selection", "Select", UtilityCategory::Selection))
-            .utility(note_utility("text", LocalizedLabel::native("Text", "Text"), "type", "Block", UtilityCategory::Utilities))
-            .utility(note_utility("image", LocalizedLabel::native("Image", "Bild"), "image", "Block", UtilityCategory::Utilities))
-            .utility(note_utility("table", LocalizedLabel::native("Table", "Tabelle"), "table-2", "Block", UtilityCategory::Utilities))
-            .utility(note_utility("math", LocalizedLabel::native("Math", "Mathe"), "sigma", "Block", UtilityCategory::Utilities))
-            .utility(note_utility("pencil", LocalizedLabel::native("Pencil", "Stift"), "pencil", "Draw", UtilityCategory::Utilities))
-            .utility(note_utility("eraserStroke", LocalizedLabel::native("Stroke Eraser", "Strich-Radiergummi"), "eraser", "Draw", UtilityCategory::Utilities))
-            .utility(note_utility("eraserPoint", LocalizedLabel::native("Point Eraser", "Punkt-Radiergummi"), "eraser", "Draw", UtilityCategory::Utilities))
             .utility(note_utility("pan", LocalizedLabel::native("Pan", "Schwenken"), "hand", "View", UtilityCategory::Utilities))
             .window_kind_utilities(NOTE_PLAY_WINDOW_COMPOSITE, vec![
                 "selectDirect".into(), "selectMarquee".into(),
-                "text".into(), "image".into(), "table".into(), "math".into(),
-                "pencil".into(), "eraserStroke".into(), "eraserPoint".into(), "pan".into(),
+                "pan".into(),
             ])
             .keybinding("mod+z", "undo")
             .keybinding("mod+shift+z", "redo")
@@ -583,8 +579,11 @@ pub fn create_note_app() -> AppDefinition {
                 },
             })
             .window_kind_interactions(NOTE_PLAY_WINDOW_COMPOSITE, vec![InteractionRef::new(NOTE_INTERACTION_BLOCKS)])
-            .config(NotePlayApp::config_spec())
-            .build_definition();
+            .config(NotePlayApp::config_spec());
+    for (id, en, de, icon) in NOTE_AUTHORING_TOOLS {
+        builder = builder.tool_simple(id, LocalizedLabel::native(en, de), icon);
+    }
+    let mut app = builder.build_definition();
     for window in app.window_kinds.iter_mut() {
         if window.id == NOTE_PLAY_WINDOW_COMPOSITE {
             window.options.measures = composite::window_measures(&document, &crate::NoteCamera::default(), &crate::editor::note::terminology::NotePlayLabels::NATIVE_EN);

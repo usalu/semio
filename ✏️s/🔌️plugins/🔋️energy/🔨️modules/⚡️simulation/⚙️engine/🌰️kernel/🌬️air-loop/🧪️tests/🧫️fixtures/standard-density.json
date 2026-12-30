@@ -1,0 +1,77 @@
+{
+  "cases": [
+    {
+      "elevation_m": -100,
+      "standard_pressure_pa": 102532.10015705743,
+      "density_kg_m3": 1.2184419377539124,
+      "flow_m3_s": 0.5,
+      "mass_kg_s": 0.6092209688769562,
+      "weather_pressures_pa": [
+        75000,
+        101325
+      ]
+    },
+    {
+      "elevation_m": 0,
+      "standard_pressure_pa": 101325.0,
+      "density_kg_m3": 1.2040973427229398,
+      "flow_m3_s": 0.5,
+      "mass_kg_s": 0.6020486713614699,
+      "weather_pressures_pa": [
+        75000,
+        101325
+      ]
+    },
+    {
+      "elevation_m": 1550,
+      "standard_pressure_pa": 84038.41298509625,
+      "density_kg_m3": 0.9986718950111758,
+      "flow_m3_s": 0.5,
+      "mass_kg_s": 0.4993359475055879,
+      "weather_pressures_pa": [
+        81198,
+        84000
+      ]
+    },
+    {
+      "elevation_m": 1829,
+      "standard_pressure_pa": 81197.5223168869,
+      "density_kg_m3": 0.9649121229454736,
+      "flow_m3_s": 0.5,
+      "mass_kg_s": 0.4824560614727368,
+      "weather_pressures_pa": [
+        75000,
+        101325
+      ]
+    },
+    {
+      "elevation_m": 3000,
+      "standard_pressure_pa": 70108.42215940997,
+      "density_kg_m3": 0.833134614602947,
+      "flow_m3_s": 0.5,
+      "mass_kg_s": 0.4165673073014735,
+      "weather_pressures_pa": [
+        75000,
+        101325
+      ]
+    }
+  ],
+  "energyplus_25_2": [
+    {
+      "elevation_m": 1829,
+      "weather_pressure_pa": 81198,
+      "density_kg_m3": 0.96508152014
+    },
+    {
+      "elevation_m": 1829,
+      "weather_pressure_pa": 84000,
+      "density_kg_m3": 0.96508152014
+    },
+    {
+      "elevation_m": 1550,
+      "weather_pressure_pa": 81198,
+      "density_kg_m3": 0.998847218974
+    }
+  ],
+  "energyplus_density_tolerance_kg_m3": 0.0003
+}

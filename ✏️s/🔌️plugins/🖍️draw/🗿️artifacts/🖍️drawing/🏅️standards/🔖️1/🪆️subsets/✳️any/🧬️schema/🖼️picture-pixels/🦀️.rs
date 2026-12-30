@@ -106,6 +106,11 @@ pub fn probe(bytes: &[u8]) -> Result<PictureInfo, PictureFault> {
     Ok(PictureInfo { media_type, width, height, orientation })
 }
 
+/// 🔍️ Reads the source header directly from an admitted image without copying its file.
+pub fn probe_asset(asset: &DrawingImageAsset) -> Result<PictureInfo, PictureFault> {
+    probe(data(asset))
+}
+
 fn data(asset: &DrawingImageAsset) -> &[u8] {
     let DrawingImageSource::Inline { data, .. } = &asset.source;
     data
@@ -136,17 +141,17 @@ pub fn key(asset: &DrawingImageAsset) -> [u8; 32] {
     std::array::from_fn(|at| text.get(at * 2..at * 2 + 2).and_then(|pair| u8::from_str_radix(pair, 16).ok()).unwrap_or(0))
 }
 
-static ORIGINALS: Mutex<Vec<([u8; 32], Weak<[u8]>)>> = Mutex::new(Vec::new());
+static ORIGINALS: Mutex<Vec<([u8; 32], Weak<Vec<u8>>)>> = Mutex::new(Vec::new());
 
 /// 📄️ The original file as one shared copy per content in this process: whoever holds it shares the handle, never the bytes.
-pub fn original(asset: &DrawingImageAsset) -> Arc<[u8]> {
+pub fn original(asset: &DrawingImageAsset) -> Arc<Vec<u8>> {
     let key = key(asset);
-    let Ok(mut held) = ORIGINALS.lock() else { return Arc::from(data(asset)) };
+    let Ok(mut held) = ORIGINALS.lock() else { return Arc::new(data(asset).to_vec()) };
     held.retain(|(_, bytes)| bytes.strong_count() > 0);
     if let Some(bytes) = held.iter().find(|(known, _)| *known == key).and_then(|(_, bytes)| bytes.upgrade()) {
         return bytes;
     }
-    let bytes: Arc<[u8]> = Arc::from(data(asset));
+    let bytes = Arc::new(data(asset).to_vec());
     held.push((key, Arc::downgrade(&bytes)));
     bytes
 }
@@ -155,7 +160,7 @@ pub fn original(asset: &DrawingImageAsset) -> Arc<[u8]> {
 enum Decoded { Flat(Arc<RasterImage>), Pages(Arc<PagedRaster>) }
 impl Decoded {
     fn bytes(&self) -> usize {
-        match self { Self::Flat(image) => image.pixels.len(), Self::Pages(raster) => raster.samples.len() * 4 }
+        match self { Self::Flat(image) => image.pixels.len(), Self::Pages(raster) => raster.samples.len().saturating_mul(4) }
     }
 }
 type Cached = ([u8; 32], Option<u32>, Decoded);
@@ -181,8 +186,10 @@ pub fn cached_pages(key: &[u8; 32], longest_side: Option<u32>) -> Option<Arc<Pag
     raster
 }
 
-fn keep(key: [u8; 32], longest_side: Option<u32>, image: RasterImage) {
-    place(key, longest_side, Decoded::Flat(Arc::new(image)));
+fn keep(key: [u8; 32], longest_side: Option<u32>, image: RasterImage) -> Arc<RasterImage> {
+    let image = Arc::new(image);
+    place(key, longest_side, Decoded::Flat(Arc::clone(&image)));
+    image
 }
 
 /// 📥️ Keeps the pages a scene built in place of the flat pixels of the same content and longest side.
@@ -192,9 +199,14 @@ pub fn keep_pages(key: [u8; 32], longest_side: Option<u32>, raster: &Arc<PagedRa
 
 fn place(key: [u8; 32], longest_side: Option<u32>, decoded: Decoded) {
     let Ok(mut entries) = CACHE.lock() else { return };
+    place_in(&mut entries, key, longest_side, decoded, CACHE_BYTES);
+}
+
+fn place_in(entries: &mut Vec<Cached>, key: [u8; 32], longest_side: Option<u32>, decoded: Decoded, limit: usize) {
+    if decoded.bytes() > limit { return; }
     entries.retain(|(held, side, _)| *held != key || *side != longest_side);
     entries.push((key, longest_side, decoded));
-    while entries.len() > 1 && entries.iter().map(|(_, _, entry)| entry.bytes()).sum::<usize>() > CACHE_BYTES {
+    while entries.iter().fold(0_usize, |total, entry| total.saturating_add(entry.2.bytes())) > limit {
         entries.remove(0);
     }
 }
@@ -255,6 +267,7 @@ pub struct AssetPixelsJob {
     exif: u16,
     image: Option<RasterImage>,
     output: Option<RasterImage>,
+    result: Option<semio_framework_pixels::retirement::RasterLease>,
     at: usize,
     phase: u8,
     cancelled: bool,
@@ -292,7 +305,7 @@ impl AssetPixelsJob {
             Decoder::Png(PngDecodeJob::new(PngDecodeInput { data: bytes.to_vec(), max_pixels: PICTURE_PIXEL_LIMIT as usize, max_bytes: PICTURE_FILE_LIMIT, max_chunks: 65_536 }).map_err(unreadable)?)
         };
         let exif = 1 + [Orientation::NoTransforms, Orientation::FlipHorizontal, Orientation::Rotate180, Orientation::FlipVertical, Orientation::Rotate90FlipHorizontal, Orientation::Rotate90, Orientation::Rotate270FlipHorizontal, Orientation::Rotate270].iter().position(|known| *known == info.orientation).unwrap_or(0) as u16;
-        Ok(Self { key: key(asset), longest_side, decoder, exif, image: None, output: None, at: 0, phase: 0, cancelled: false })
+        Ok(Self { key: key(asset), longest_side, decoder, exif, image: None, output: None, result: None, at: 0, phase: 0, cancelled: false })
     }
 
     fn orientation(&self) -> Orientation {
@@ -396,7 +409,7 @@ impl AssetPixelsJob {
                 output.pixels[self.at * 4..][..4].copy_from_slice(&mean);
                 self.at += 1;
                 if self.at == out_width * out_height {
-                    keep(self.key, self.longest_side, self.output.take().ok_or(PictureFault::Unreadable)?);
+                    self.result = Some(semio_framework_pixels::retirement::RasterLease(keep(self.key, self.longest_side, self.output.take().ok_or(PictureFault::Unreadable)?)));
                     self.phase = 4;
                 }
                 Ok(one)
@@ -443,7 +456,7 @@ impl AssetPixelsJob {
 
     /// 🖼️ The upright pixels once the job is done.
     pub fn result(&self) -> Option<Arc<RasterImage>> {
-        (self.phase == 4).then(|| cached(&self.key, self.longest_side)).flatten()
+        (self.phase == 4).then(|| self.result.as_ref().map(|image| Arc::clone(&image.0))).flatten()
     }
 
     pub fn cancel(&mut self) {

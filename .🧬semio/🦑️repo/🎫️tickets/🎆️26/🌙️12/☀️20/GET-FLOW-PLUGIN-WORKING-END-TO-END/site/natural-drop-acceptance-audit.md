@@ -1,0 +1,9 @@
+# Natural archive drop acceptance
+
+Case `g` exports the document archive and tests picker import in a separate clean profile. Its fixture names the archive `.semio-archive`; it checks exact widget IDs and kinds, synapses, and evaluated outputs, then renames and reopens the kept document. Preserve that picker coverage.
+
+The production shell installs `installNaturalFileDropV1` on `window` in `ShellHost/📤️document-transfer-tabs/🔸️document-transfer-ref/🟦️.tsx`. The bubble listener requires an unprevented event with `dataTransfer.types` containing `Files`; it takes actual `File` objects and waits or retains the drop when opening is in progress. `document.body` is an explicit event target outside Graph, avoiding Graph dragover interception; a drop outside a window still selects the active or first window for app routing. Flow declares `importGraph` as a drop port; its graph import source describes JSON, TXT, and GraphML, whereas the candidate archive has its own extension. The shell should therefore fall through to `openNaturalFile`; verify this against the published candidate, not merely by asserting event cancellation.
+
+Add an independent clean recipient profile. After `open(firstVisit, false)` and an empty graph check, create a browser `DataTransfer` and `File` from the exact exported buffer, dispatch cancelable, bubbling `dragover` and `drop` on `document.body` using the same transfer, and assert they are accepted. Await the existing localized opened notice and run the same `checkArchive` assertions. Rename, navigate or reload, reopen the same persisted document via recents and run those assertions again; retain page and request failure checks. Browser-created synthetic events have `isTrusted=false`: this exercises the actual browser DOM and shell routing, not the native desktop drag system. The production listener does not inspect `isTrusted`.
+
+No browser execution or product edit was performed in this audit.

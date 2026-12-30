@@ -14,6 +14,7 @@ const RETRY_BASE_MS = 500;
 const RETRY_MAXIMUM_MS = 30_000;
 
 export type DurableScope = Readonly<{ user: string; document: string }>;
+export type UnreplayedScope = DurableScope & Readonly<{ writer: string; through: number }>;
 export type DurableEdit = Readonly<{ id: string; dependencies: readonly string[]; payload: unknown; blobs?: readonly BlobInputV1[] }>;
 export type DurableRecord = { sequence?: number; user: string; document: string; writer: string; id: string; dependencies: string[]; payload: unknown; pinned: boolean };
 export type DurableState = Readonly<{ unstored: number; fault?: "storage.full" | "storage.failed" }>;
@@ -219,5 +220,20 @@ export function durableOutbox({ factory, locks, blobs }: DurableOutboxOptions) {
     return transact("readonly", async store => (await request<IDBValidKey[]>(store.index("user").getAllKeys(user))).length);
   }
 
-  return { writer, clear, count };
+  /** 🧹️ Drops the specified scope, optionally restricted to the writer that claimed an unreplayable edit. */
+  async function discard(scope: DurableScope | UnreplayedScope): Promise<void> {
+    const released = await transact("readwrite", async store => {
+      const pinned: string[] = [];
+      const rows = await request<DurableRecord[]>(store.index("scope").getAll([scope.user, scope.document]));
+      for (const row of rows) {
+        if ("writer" in scope && (scope.writer !== row.writer || row.sequence === undefined || row.sequence > scope.through)) continue;
+        await request(store.delete(row.sequence!));
+        if (row.pinned) pinned.push(row.id);
+      }
+      return pinned;
+    });
+    for (const id of released) await blobs?.acknowledge(`${scope.user}/${scope.document}/${id}`);
+  }
+
+  return { writer, clear, count, discard };
 }

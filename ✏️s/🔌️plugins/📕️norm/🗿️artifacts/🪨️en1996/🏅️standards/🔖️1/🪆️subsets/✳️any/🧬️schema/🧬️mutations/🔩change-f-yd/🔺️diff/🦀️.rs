@@ -5,8 +5,8 @@ use semio_s_artifact_norm_en1996_diff::{En1996Diff, En1996WallDelta, En1996WallP
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &ChangeFYd, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
-    if !payload.new_f_yd_pa.is_finite() {
-        return protocol::MutationOutcome::fatal("mutation.invariant", "The value must be finite.", Vec::<String>::new());
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::not_negative("MasonryWall", "fYdPa", &payload.id, payload.new_f_yd_pa) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
     }
     let Some(r0) = base.walls.iter().find(|row| row.id == payload.id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.id), [payload.id.clone()]);

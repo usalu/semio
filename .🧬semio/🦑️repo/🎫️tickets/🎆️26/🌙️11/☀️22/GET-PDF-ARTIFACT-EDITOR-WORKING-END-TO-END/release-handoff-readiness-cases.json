@@ -1,0 +1,22 @@
+[
+  {
+    "name": "stable",
+    "change": "none",
+    "accepted": true
+  },
+  {
+    "name": "evidence drift",
+    "change": "evidence",
+    "accepted": false
+  },
+  {
+    "name": "capture drift",
+    "change": "capture",
+    "accepted": false
+  },
+  {
+    "name": "failed second pass",
+    "change": "failed",
+    "accepted": false
+  }
+]

@@ -1,0 +1,98 @@
+{
+  "primary": "pane-top",
+  "detached": "detached::main",
+  "events": [
+    {
+      "scope": "primary",
+      "snapshot": {
+        "pane-top": {
+          "requestedUtility": {
+            "revision": 9,
+            "utility": "pane.transform"
+          }
+        }
+      },
+      "active": {}
+    },
+    {
+      "scope": "detached",
+      "snapshot": null,
+      "active": {}
+    },
+    {
+      "scope": "detached",
+      "snapshot": {},
+      "active": {}
+    },
+    {
+      "scope": "detached",
+      "snapshot": {
+        "detached::main": {
+          "requestedUtility": {
+            "revision": 1,
+            "utility": "pane.brush"
+          }
+        },
+        "pane-top": {
+          "requestedUtility": {
+            "revision": 10,
+            "utility": "pane.transform"
+          }
+        }
+      },
+      "active": {
+        "detached::main": "pane.brush"
+      }
+    },
+    {
+      "scope": "primary",
+      "snapshot": {
+        "pane-top": {
+          "requestedUtility": {
+            "revision": 10,
+            "utility": "pane.transform"
+          }
+        },
+        "detached::main": {
+          "requestedUtility": {
+            "revision": 2,
+            "utility": ""
+          }
+        }
+      },
+      "active": {
+        "pane-top": "pane.transform",
+        "detached::main": "pane.brush"
+      }
+    },
+    {
+      "scope": "detached",
+      "snapshot": {
+        "detached::main": {
+          "requestedUtility": {
+            "revision": 1,
+            "utility": ""
+          }
+        }
+      },
+      "active": {
+        "pane-top": "pane.transform",
+        "detached::main": "pane.brush"
+      }
+    },
+    {
+      "scope": "detached",
+      "snapshot": {
+        "detached::main": {
+          "requestedUtility": {
+            "revision": 2,
+            "utility": ""
+          }
+        }
+      },
+      "active": {
+        "pane-top": "pane.transform"
+      }
+    }
+  ]
+}

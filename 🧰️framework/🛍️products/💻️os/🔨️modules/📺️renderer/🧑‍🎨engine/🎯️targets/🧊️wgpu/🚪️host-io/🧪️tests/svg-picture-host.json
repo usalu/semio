@@ -1,0 +1,8 @@
+{"version":1,"maximumPixels":100,"maximumBytes":4096,"accept":"image/svg+xml,image/png,.svg,.png","cases":[
+{"id":"opted-held","operation":"import-held-file","capability":100,"input":"simple","outcome":"png"},
+{"id":"plain-held","operation":"import-held-file","capability":null,"input":"simple","outcome":"original"},
+{"id":"opted-chooser","operation":"request-file-open","capability":100,"input":"simple","outcome":"png"},
+{"id":"plain-chooser","operation":"request-file-open","capability":null,"input":"simple","outcome":"original"},
+{"id":"external-refusal","operation":"import-held-file","capability":100,"input":"external","outcome":"unsupported"},
+{"id":"no-pixel-authority","operation":"import-held-file","capability":0,"input":"simple","outcome":"unsupported"}
+]}

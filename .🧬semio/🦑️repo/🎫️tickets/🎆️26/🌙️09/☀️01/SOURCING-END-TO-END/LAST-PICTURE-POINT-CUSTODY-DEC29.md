@@ -1,0 +1,5 @@
+# Last Picture point source readiness
+
+The active World3d renderer now gives each expected point source set and Canvas generation its own presented-frame identity. External point layers confirm their exact owner, placement and URL through the existing mounted bounds reports. A replacement or delayed source keeps persistence waiting until the current presentation finishes. World3d still reports initial scene drawing for live handover, allowing an unavailable point source to leave the user in the live preview with its existing status and controls.
+
+The mounted source test covers delayed PLY data, a different URL under the same placement ID, and replacement Canvas generation. The Last Picture writer test first sees a drawn scene with no current picture approval and writes after the shown registry issues readiness. The combined Bun scope passed 55 tests and 279 assertions. The Last Picture jsdom suite passed 17 tests. These exercises do not cover GPU painting or a newly emitted Pages build.

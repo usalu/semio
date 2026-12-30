@@ -1,0 +1,14 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const base='🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🔭️derived-replay/🔏️replay-probe';
+const fixture=JSON.parse(readFileSync(base+'/transition-candidate.json','utf8'));
+const expected={'undo-exact':'exact-candidate','redo-exact':'exact-candidate','same-id-changed-actor':'different','same-id-changed-payload':'different','unknown-id':'absent','duplicate-id':'ambiguous','changed-source-or-ledger':'refused','moved-admission':'exact-candidate','insufficient-grant':'pending','cancel-before-return':'cancelled'};
+assert.deepEqual(Object.fromEntries(fixture.cases.map(row=>[row.id,row.expected])),expected);
+assert.equal(new Set(fixture.cases.map(row=>row.id)).size,fixture.cases.length);
+const owner=readFileSync(base+'/transition-candidate.rs','utf8');
+const mount=readFileSync(base+'/🦀️.rs','utf8');
+assert.ok(mount.includes('pub use transition_candidate::{TransitionCandidateResult, TransitionReplayCandidate}'));
+assert.equal((mount.match(/pub use .*TransitionCandidateResult/g)||[]).length,1);
+assert.equal((mount.match(/semio_os_spr::ids::EDIT_MAXIMUM_BYTES/g)||[]).length,0);
+for(const name of ['begin_transition_replay_candidate','advance_transition_replay_candidate','close_transition_replay_candidate','original_source_identity','close_cancelled']) assert.ok(owner.includes(name),name);
+console.log('Replay fixture and source landmarks: 10 cases passed');

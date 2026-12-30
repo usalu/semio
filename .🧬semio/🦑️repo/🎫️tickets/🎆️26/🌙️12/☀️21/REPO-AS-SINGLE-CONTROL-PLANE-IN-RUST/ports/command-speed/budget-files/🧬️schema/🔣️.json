@@ -1,0 +1,24 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "🚥️ Start-up budget cases",
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["version", "description", "runs", "copied", "files", "decoy", "environment", "programs", "classes", "rows"],
+ "properties": {
+  "version": {"const": 1},
+  "description": {"type": "string"},
+  "runs": {"type": "integer", "minimum": 1},
+  "copied": {"type": "array", "items": {"type": "string", "maxLength": 256}},
+  "files": {"type": "object", "additionalProperties": {"type": "string"}},
+  "decoy": {"type": "object", "additionalProperties": false, "required": ["folders", "files"], "properties": {"folders": {"type": "integer", "minimum": 1}, "files": {"type": "integer", "minimum": 1}}},
+  "environment": {"type": "object", "additionalProperties": {"type": "string"}},
+  "programs": {"type": "array", "items": {"type": "string"}},
+  "classes": {"type": "object", "additionalProperties": false, "required": ["without-tree", "local-state", "graph"], "properties": {"without-tree": {"$ref": "#/$defs/limit"}, "local-state": {"$ref": "#/$defs/limit"}, "graph": {"$ref": "#/$defs/limit"}}},
+  "rows": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/row"}}
+ },
+ "$defs": {
+  "count": {"type": "integer", "minimum": 0},
+  "limit": {"type": "object", "additionalProperties": false, "required": ["opened", "touched", "processes", "connections", "store", "milliseconds"], "properties": {"opened": {"$ref": "#/$defs/count"}, "touched": {"$ref": "#/$defs/count"}, "processes": {"$ref": "#/$defs/count"}, "connections": {"$ref": "#/$defs/count"}, "store": {"$ref": "#/$defs/count"}, "milliseconds": {"type": "integer", "minimum": 1000}}},
+  "row": {"type": "object", "additionalProperties": false, "required": ["id", "class", "arguments", "answers"], "properties": {"id": {"type": "string", "pattern": "^[a-z]+(-[a-z]+)*$"}, "class": {"enum": ["without-tree", "local-state", "graph"]}, "arguments": {"type": "array", "minItems": 1, "items": {"type": "string"}}, "answers": {"type": "boolean"}}}
+ }
+}

@@ -42,12 +42,33 @@ fn example_documents() -> Vec<En1993Snapshot> {
     vec![base, En1993Snapshot::noncompliant_overloaded_frame(), En1993Snapshot::frame_portal_showcase(), En1993Snapshot::special_parts_showcase(), tension, torsion, parabolic, bolted, welded]
 }
 
+fn stored(text: &str) -> En1993Snapshot {
+    serde_json::from_str(text).expect("stored document")
+}
+
+/// 🎚️ The choices no other example makes: plastic analysis of a member with a web of class 4, closely spaced chords, and a finite element load factor for the stiffened plate.
+fn other_choices() -> En1993Snapshot {
+    use semio_s_artifact_norm_en1993_model::{AnalysisKind, BuiltUpKind};
+    let mut document = En1993Snapshot::annex_showcase();
+    document.members[0].analysis = AnalysisKind::Plastic;
+    document.sections[0].tw = 0.003;
+    document.built_up_members.iter_mut().for_each(|b| (b.kind, b.min_radius, b.chain_spacing) = (BuiltUpKind::Closely, 0.02, 0.25));
+    document.plated_panels.iter_mut().filter(|p| p.id == "stiff-1").for_each(|p| p.alpha_cr = 1.8);
+    document
+}
+
 #[test]
 fn every_spec_id_is_traced_to_a_check_family_an_example_document_emits() {
-    assert_eq!(TABLE.spec_ids.len(), 166);
-    let documents = example_documents().into_iter().chain([En1993Snapshot::annex_showcase(), semio_s_artifact_norm_en1993_showcase::full_showcase()]);
+    assert_eq!(TABLE.spec_ids.len(), 186);
+    let documents = example_documents().into_iter().chain([
+        En1993Snapshot::annex_showcase(),
+        semio_s_artifact_norm_en1993_showcase::full_showcase(),
+        other_choices(),
+        stored(include_str!("../../../../../🧪️tests/🧫️fixtures/📄️oracle-documents/families-fail/🔣️.json")),
+        stored(include_str!("../../../../../🧪️tests/🧫️fixtures/📄️oracle-documents/frame-second-order/🔣️.json")),
+    ]);
     let emitted = documents.fold(Emitted::default(), |emitted, doc| emitted.with_checks(check_full_steel_structure(&doc).checks.into_iter().map(|c| c.id)));
-    assert_traced(&TABLE, &emitted);
+    assert_traced(&TABLE, &emitted.with_case_catalogue::<crate::case_catalogue::En1993Cases>(semio_s_plugin_norm_compliance::AnnexChoice::De));
 }
 
 #[test]
@@ -79,7 +100,7 @@ fn block_tearing_follows_the_hand_formula_and_fails_with_a_plate_thickness_remed
     let doc = En1993Snapshot::compliant_heb240_frame();
     let report = check_full_steel_structure(&doc);
     let check = find(&report, "en1993.1-8.3.10.block.joint-j1");
-    close(check.limit.value, 510.0e6 * 380.0e-6 / 1.25 + 355.0e6 * 1340.0e-6 / 3.0_f64.sqrt(), 1e-9, "V_eff,1,Rd");
+    close(check.limit.value, 490.0e6 * 380.0e-6 / 1.25 + 355.0e6 * 1340.0e-6 / 3.0_f64.sqrt(), 1e-9, "V_eff,1,Rd");
     assert!(check.utilization < 1.0);
     let mut thin = doc;
     thin.joints[0].plate_thickness = 0.0005;
@@ -96,14 +117,14 @@ fn bolt_head_punching_and_the_flange_weld_width_are_checked_for_their_joint_kind
     let bolted = check_full_steel_structure(&docs[7]);
     let punching = find(&bolted, "en1993.1-8.3.6.punching.joint-j1");
     let d_m = 0.5 * (0.02916 + 0.03295);
-    close(punching.limit.value, 0.6 * std::f64::consts::PI * d_m * 0.010 * 510.0e6 / 1.25, 1e-9, "B_p,Rd");
+    close(punching.limit.value, 0.6 * std::f64::consts::PI * d_m * 0.010 * 490.0e6 / 1.25, 1e-9, "B_p,Rd");
     close(punching.computed.value, (1.35 * 20_000.0 + 1.5 * 20_000.0) / 4.0, 1e-9, "per-bolt tension is the quarter of the governing total");
     let welded = check_full_steel_structure(&docs[8]);
     let beff = find(&welded, "en1993.1-8.4.11.beff.joint-j1");
     let s = 2.0_f64.sqrt() * 0.005;
     close(beff.computed.value, 0.010 + 2.0 * s + 7.0 * 0.017, 1e-9, "b_eff");
-    close(beff.limit.value, 355.0 / 510.0 * 0.2, 1e-9, "f_y,p b_p/f_u,p");
-    assert_eq!(beff.status, CheckStatus::UnverifiedBasis);
+    close(beff.limit.value, 355.0 / 490.0 * 0.2, 1e-9, "f_y,p b_p/f_u,p");
+    assert_eq!(beff.status, CheckStatus::Fail, "143 mm against the 145 mm that f_u = 490 N/mm² asks for");
 }
 
 #[test]
@@ -111,7 +132,7 @@ fn material_checks_grade_ductility_and_constants() {
     let mut doc = En1993Snapshot::compliant_heb240_frame();
     let report = check_full_steel_structure(&doc);
     assert_eq!(find(&report, "en1993.3.2.1.grade.mat-s355").utilization, 1.0);
-    close(find(&report, "en1993.3.2.2.ductility.mat-s355").computed.value, 510.0 / 355.0, 1e-12, "f_u/f_y");
+    close(find(&report, "en1993.3.2.2.ductility.mat-s355").computed.value, 490.0 / 355.0, 1e-12, "f_u/f_y");
     assert!(find(&report, "en1993.3.2.6.constants.mat-s355").utilization < 0.3);
     doc.materials[0].fy = 360.0e6;
     doc.materials[0].fu = 380.0e6;
@@ -180,16 +201,27 @@ fn flange_curling_of_the_showcase_cold_formed_member() {
 #[test]
 fn the_ordered_fold_of_units_equals_the_full_evaluation_for_every_example() {
     use crate::En1993Units;
-    use semio_s_plugin_norm_compliance::incremental_evaluation::{audit_reads, evaluate_units, UnitSource};
+    use semio_s_plugin_norm_compliance::incremental_evaluation::{evaluate_units, UnitSource};
     for doc in example_documents() {
         assert_eq!(evaluate_units::<En1993Units>(&doc).checks.iter().map(|c| c.id.clone()).collect::<BTreeSet<_>>(), check_full_steel_structure(&doc).checks.iter().map(|c| c.id.clone()).collect::<BTreeSet<_>>());
-        for unit in <En1993Units as UnitSource>::units(&doc) {
-            assert_eq!(audit_reads(&unit, &doc), Vec::<String>::new(), "undeclared reads of {:?}", unit.id);
-        }
+        assert_eq!(crate::undeclared_reads_tests::undeclared_reads(&<En1993Units as UnitSource>::units(&doc), &doc), Vec::<String>::new());
     }
 }
 
-const SHOWCASE_UNREACHED: &[(&str, &str)] = &[];
+/// 🎪️ The families that need another choice than the one the showcase makes; [`every_spec_id_is_traced_to_a_check_family_an_example_document_emits`] reaches each of them in another document.
+const SHOWCASE_UNREACHED: &[(&str, &str)] = &[
+    ("en1993.1-1.5.2.member", "the frame of the showcase is stiff enough for first-order theory (5.2.1)"),
+    ("en1993.1-1.5.2.second-order", "the frame of the showcase is stiff enough for first-order theory (5.2.1)"),
+    ("en1993.1-1.5.3.3.bracing", "the storey of the showcase is stabilised by its frame and has no bracing system"),
+    ("en1993.5.6.plastic", "the members of the showcase are analysed elastically"),
+    ("en1993.5.2.plastic", "the members of the showcase are analysed elastically"),
+    ("en1993.1-1.6.3.5.lm", "the members of the showcase have no plastic hinge"),
+    ("en1993.5.6.ductility", "the members of the showcase are analysed elastically"),
+    ("en1993.1-1.6.3.4.general", "the restraint of the showcase is checked by 6.3.2 and not by the general method"),
+    ("en1993.1-1.6.4.4.spacing", "the built-up member of the showcase is battened and not closely spaced"),
+    ("en1993.1-5.5.vbw", "the webs of the rolled sections in the showcase are too stocky for shear buckling"),
+    ("en1993.1-5.C.", "the stiffened plate of the showcase is checked by Annex A without a finite element load factor"),
+];
 
 #[test]
 fn the_full_showcase_alone_reaches_every_check_fragment_of_the_trace() {

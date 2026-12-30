@@ -1,0 +1,272 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+@@ -28,7 +28,10 @@
+         "fit-page" => ViewIntent::FitPage,
+         "fit-width" => ViewIntent::FitWidth,
+         "actual-size" => ViewIntent::ActualSize,
+-        "go-to-page" => ViewIntent::GoToPage(page),
++        "go-to-page" => match payload["extra"].as_str().and_then(|zoom| zoom.parse::<f64>().ok()).filter(|zoom| zoom.is_finite()) {
++            Some(zoom) => ViewIntent::ShowDestination { page, anchor: None, zoom: Some(zoom) },
++            None => ViewIntent::GoToPage(page),
++        },
+         "previous-page" => ViewIntent::PreviousPage,
+         "next-page" => ViewIntent::NextPage,
+         "set-query" => ViewIntent::SetQuery(text.to_string()),
+@@ -90,7 +93,7 @@
+     VIEW_ACTION_IDS.iter().zip(labels).map(|(id, (en, de))| {
+         let args = match *id {
+             "commit-text-edit" => vec![ActionArgDef::text("object", LocalizedLabel::native("Object", "Objekt")).min_length(1).required(), ActionArgDef::text("text", LocalizedLabel::native("Text", "Text")).min_length(0).required()],
+-            "go-to-page" => vec![ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required()],
++            "go-to-page" => vec![ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl")).required(), ActionArgDef::text("extra", LocalizedLabel::native("Zoom factor", "Zoomfaktor"))],
+             "set-query" => vec![ActionArgDef::text("text", LocalizedLabel::native("Query", "Suchbegriff")).min_length(0).required()],
+             "text-selection" => vec![ActionArgDef::text("text", LocalizedLabel::native("Operation", "Vorgang")).required()],
+             "toggle-layer" => vec![ActionArgDef::text("text", LocalizedLabel::native("Layer", "Ebene")).required()],
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -529,3 +529,14 @@
+     }
+     assert!(media_intake_layer(&sheet, 0..2, &ViewState { fixed: true, ..view }).is_none());
+ }
++
++/// 🧠️ LAW: the page window tells the host how to reproduce its page and zoom,.
++#[test]
++fn the_page_window_declares_its_view_memory() {
++    let mut snapshot = blank();
++    snapshot.pages.push(PdfPage::new(200.0, 300.0));
++    let fresh = view_memory_layer(&snapshot, &ViewState::default());
++    assert_eq!(fresh["viewMemory"]["initial"].as_bool(), Some(true));
++    let moved = view_memory_layer(&snapshot, &ViewState { page: 1, mode: ZoomMode::Factor(1.5), ..Default::default() });
++    assert_eq!(moved["viewMemory"]["calls"], serde_json::json!([{ "action": "go-to-page", "args": { "page": 2, "extra": "1.5" } }]));
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -497,6 +497,27 @@
+     })
+ }
+ 
++/// 🔑️ Names the document for the host's view memory: its permanent file identifier, else its title, page count and first page box.
++fn view_key(snapshot: &PdfSnapshot) -> String {
++    match &snapshot.document_id {
++        Some([permanent, _]) => permanent.iter().map(|byte| format!("{byte:02x}")).collect(),
++        None => format!("{}|{}|{:?}", snapshot.info.title.as_deref().unwrap_or(""), snapshot.pages.len(), snapshot.pages.first().map(|page| page.media_box)),
++    }
++}
++
++/// 🧠️ The meta layer the host remembers the page and zoom of a document by: the calls that reproduce them.
++pub fn view_memory_layer(snapshot: &PdfSnapshot, view: &ViewState) -> Value {
++    let page = page_number(view.page.min(snapshot.pages.len().saturating_sub(1)));
++    let calls = match view.mode {
++        ZoomMode::Factor(zoom) => vec![json!({ "action": "go-to-page", "args": { "page": page, "extra": zoom.to_string() } })],
++        ZoomMode::FitPage => vec![json!({ "action": "go-to-page", "args": { "page": page } }), json!({ "action": "fit-page" })],
++        ZoomMode::FitWidth => vec![json!({ "action": "go-to-page", "args": { "page": page } }), json!({ "action": "fit-width" })],
++        ZoomMode::ActualSize => vec![json!({ "action": "go-to-page", "args": { "page": page } }), json!({ "action": "actual-size" })],
++    };
++    let initial = view.page == 0 && view.mode == ZoomMode::ActualSize;
++    json!({ "id": "view-memory", "role": "meta", "viewMemory": { "key": view_key(snapshot), "initial": initial, "calls": calls } })
++}
++
+ /// 🖼️ Paints the page window through the ephemeral local view with `overlay` layers on top.
+ pub fn render_view(snapshot: &PdfSnapshot, selected: &[String], view: &ViewState, viewport: (f64, f64), overlay: Vec<OverlayLayer>, locale: Locale) -> UiAssemblyResult<semio_ui_contract::BuiltNode> {
+     let sheet = PageSheet::of(snapshot, view);
+@@ -506,6 +527,7 @@
+     let description = paint.description(locale);
+     let mut layers = paint.layers;
+     layers.extend(media_intake_layer(&sheet, shown_pages(snapshot, view), view));
++    layers.push(view_memory_layer(snapshot, view));
+     let mut scene = scene_for_view(snapshot, layers, view, viewport, overlay);
+     scene.overlay_layers_json = interaction_overlay(snapshot, selected, view, locale);
+     semio_plugin::scene_surface(BODY_KEY, semio_ui_contract::SurfaceKind::Canvas2d, &scene, labels.canvas_name.as_str(), Some(description.as_str()))
+@@ -576,6 +598,7 @@
+             });
+             let mut layers = painted.layers.clone();
+             layers.extend(media_intake_layer(&PageSheet::of(snapshot, view), painted.shown.clone(), view));
++            layers.push(view_memory_layer(snapshot, view));
+             let scene = scene_for_view(snapshot, layers, view, viewport, overlay.clone());
+             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+             let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -10,6 +10,7 @@
+ import { useEscapeCancel } from "./⌨️escape-cancel/🟦️.ts";
+ import { Canvas2dTextEdit, canvasTextEdit } from "./✏️text-edit/🟦️.tsx";
+ import { useMediaDrop } from "./🛬️media-drop/🟦️.tsx";
++import { useViewMemory } from "./🧠️view-memory/🟦️.tsx";
+ 
+ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, readScene, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+@@ -18,6 +19,7 @@
+   useEscapeCancel(sessionRef, containerRef);
+   const media = useMediaDrop({ node, scene, readScene, windowInstanceId, containerRef, cameraRef, dispatch });
+   const textEdit = canvasTextEdit(readScene(scene?.layersJson));
++  useViewMemory(node.controllerId, readScene(scene?.layersJson), dispatch);
+   if (!scene) return <div className="semio-canvas-2d-empty">{emptySceneLabel}</div>;
+   return (
+     <Surface
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧠️view-memory/🟦️.ts
+@@ -0,0 +1,59 @@
++/** 🧠️ Remembers per document where its view was left: a scene declares a `viewMemory` record in a meta layer
++ * (`./🧬️schema`), the host keeps the last one of every document on this device and replays its calls when the same
++ * document opens in its default view again. Nothing here knows what a view shows. */
++
++export type ViewCallV1 = Readonly<{ action: string; args?: Readonly<Record<string, unknown>> }>;
++export type ViewMemoryV1 = Readonly<{ key: string; initial: boolean; calls: readonly ViewCallV1[] }>;
++export type ViewRememberedV1 = Readonly<{ key: string; calls: readonly ViewCallV1[] }>;
++/** 🗄️ The synchronous text store the log is kept in. */
++export type ViewMemoryStorageV1 = Pick<Storage, "getItem" | "setItem">;
++
++export const VIEW_MEMORY_CAPACITY_V1 = 200;
++const ENTRY = "semio.view-memory";
++
++export function viewMemoryV1(layers: readonly unknown[]): ViewMemoryV1 | null {
++  for (const layer of layers) {
++    const record = (layer as { role?: unknown; viewMemory?: Partial<ViewMemoryV1> } | null)?.role === "meta" ? (layer as { viewMemory?: Partial<ViewMemoryV1> }).viewMemory : undefined;
++    if (record && typeof record.key === "string" && typeof record.initial === "boolean" && Array.isArray(record.calls)) return record as ViewMemoryV1;
++  }
++  return null;
++}
++
++/** 🧮️ The fold of one remembered view: newest last, one per document, the oldest dropped beyond `capacity`. */
++export function applyViewRememberedV1(log: readonly ViewRememberedV1[], event: ViewRememberedV1, capacity = VIEW_MEMORY_CAPACITY_V1): readonly ViewRememberedV1[] {
++  return [...log.filter((held) => held.key !== event.key), event].slice(-capacity);
++}
++
++export function readViewMemoryLogV1(storage: ViewMemoryStorageV1): readonly ViewRememberedV1[] {
++  try {
++    const log = JSON.parse(storage.getItem(ENTRY) ?? "[]") as unknown;
++    return Array.isArray(log) ? log.filter((held): held is ViewRememberedV1 => typeof held?.key === "string" && Array.isArray(held?.calls)) : [];
++  } catch {
++    return [];
++  }
++}
++
++/** 🔁️ One surface's side of the memory: what to replay when a document shows up, and what to remember as the view moves. */
++export function createViewMemorySessionV1(storage: ViewMemoryStorageV1): (scope: string, view: ViewMemoryV1) => readonly ViewCallV1[] {
++  let shown = "";
++  let moved = false;
++  return (scope, view) => {
++    const key = `${scope}\n${view.key}`;
++    const log = readViewMemoryLogV1(storage);
++    if (shown !== key) {
++      shown = key;
++      moved = !view.initial;
++      const held = log.find((entry) => entry.key === key);
++      if (view.initial && held !== undefined) return held.calls;
++    }
++    moved ||= !view.initial;
++    if (moved) {
++      try {
++        storage.setItem(ENTRY, JSON.stringify(applyViewRememberedV1(log, { key, calls: view.calls })));
++      } catch (error) {
++        console.warn("[os-shell] view memory could not be stored", error);
++      }
++    }
++    return [];
++  };
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧠️view-memory/🟦️.tsx
+@@ -0,0 +1,18 @@
++/** 🧠️ Wires a canvas to {@link createViewMemorySessionV1}. @see ./🟦️.ts */
++import * as React from "../../⚛️react-port/🟦️.ts";
++import { createViewMemorySessionV1, viewMemoryV1, type ViewCallV1 } from "./🟦️.ts";
++
++export function useViewMemory(controller: string, layers: readonly unknown[], dispatch: (action: string, args?: Readonly<Record<string, unknown>>) => unknown): void {
++  const [session] = React.useState(() => createViewMemorySessionV1({ getItem: (key) => globalThis.localStorage?.getItem(key) ?? null, setItem: (key, value) => globalThis.localStorage?.setItem(key, value) }));
++  const live = React.useRef(dispatch);
++  live.current = dispatch;
++  const view = viewMemoryV1(layers);
++  const signature = view === null ? "" : JSON.stringify(view);
++  React.useEffect(() => {
++    if (view === null) return;
++    const replay = async (calls: readonly ViewCallV1[]): Promise<void> => {
++      for (const call of calls) await live.current(call.action, call.args);
++    };
++    void replay(session(controller, view)).catch((error) => console.warn("[os-shell] view memory could not be replayed", error));
++  }, [session, controller, signature]);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧠️view-memory/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,50 @@
++/** 🧠️ LAW: a reopened document returns to where it was left. Corpus `🧫️fixtures/🔣️.json`; Ajv checks the records and
++ * lodash's `uniq` over the reversed writes the eviction order. */
++import Ajv from "ajv";
++import uniq from "lodash/uniq";
++import { describe, expect, test } from "bun:test";
++import schema from "../🧬️schema/🔣️.json" with { type: "json" };
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { applyViewRememberedV1, createViewMemorySessionV1, viewMemoryV1, type ViewRememberedV1 } from "../🟦️.ts";
++
++const store = () => {
++  const held = new Map<string, string>();
++  return { getItem: (key: string) => held.get(key) ?? null, setItem: (key: string, value: string) => void held.set(key, value) };
++};
++
++describe("view memory", () => {
++  test("the records match the schema and are found in a meta layer", () => {
++    for (const record of [corpus.page3, corpus.fresh, corpus.other]) {
++      expect(new Ajv().validate(schema, record)).toBe(true);
++      expect(viewMemoryV1([{ id: "paper" }, { role: "meta", viewMemory: record }])).toEqual(record as never);
++    }
++    expect(viewMemoryV1([{ id: "paper" }])).toBeNull();
++  });
++
++  test("a reopened document replays where it was left, and its default never overwrites that", () => {
++    const storage = store();
++    const first = createViewMemorySessionV1(storage);
++    expect(first("app", corpus.fresh)).toEqual([]);
++    expect(first("app", corpus.page3)).toEqual([]);
++    const reopened = createViewMemorySessionV1(storage);
++    expect(reopened("app", corpus.fresh)).toEqual(corpus.page3.calls as never);
++    expect(reopened("app", corpus.fresh)).toEqual([]);
++    expect(createViewMemorySessionV1(storage)("app", corpus.fresh)).toEqual(corpus.page3.calls as never);
++    expect(createViewMemorySessionV1(storage)("another-app", corpus.fresh)).toEqual([]);
++  });
++
++  test("returning to the default view after moving is remembered", () => {
++    const storage = store();
++    const session = createViewMemorySessionV1(storage);
++    session("app", corpus.page3);
++    session("app", corpus.fresh);
++    expect(createViewMemorySessionV1(storage)("app", corpus.fresh)).toEqual(corpus.fresh.calls as never);
++  });
++
++  test("the oldest document is forgotten first", () => {
++    let log: readonly ViewRememberedV1[] = [];
++    for (const key of corpus.writes) log = applyViewRememberedV1(log, { key, calls: [] }, corpus.capacity);
++    expect(log.map((entry) => entry.key)).toEqual(corpus.kept);
++    expect(uniq([...corpus.writes].reverse()).slice(0, corpus.capacity).reverse()).toEqual(corpus.kept);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧠️view-memory/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,9 @@
++{
++  "law": "A reopened document returns to the page and zoom it was left at; a fresh default never overwrites them.",
++  "page3": { "key": "doc", "initial": false, "calls": [{ "action": "go-to-page", "args": { "page": 3 } }, { "action": "fit-width" }] },
++  "fresh": { "key": "doc", "initial": true, "calls": [{ "action": "go-to-page", "args": { "page": 1 } }, { "action": "actual-size" }] },
++  "other": { "key": "other", "initial": false, "calls": [{ "action": "go-to-page", "args": { "page": 2, "extra": "1.5" } }] },
++  "capacity": 3,
++  "writes": ["a", "b", "c", "a", "d"],
++  "kept": ["c", "a", "d"]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧠️view-memory/🧬️schema/🔣️.json
+@@ -0,0 +1,17 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "View memory of a canvas surface",
++  "description": "🧠️ The `viewMemory` record of a `meta` canvas layer: which document the view shows, whether it still is as first opened, and the action calls that reproduce it.",
++  "type": "object",
++  "required": ["key", "initial", "calls"],
++  "additionalProperties": false,
++  "properties": {
++    "key": { "type": "string", "minLength": 1, "maxLength": 512 },
++    "initial": { "type": "boolean" },
++    "calls": {
++      "type": "array",
++      "maxItems": 8,
++      "items": { "type": "object", "required": ["action"], "additionalProperties": false, "properties": { "action": { "type": "string", "minLength": 1 }, "args": { "type": "object" } } }
++    }
++  }
++}

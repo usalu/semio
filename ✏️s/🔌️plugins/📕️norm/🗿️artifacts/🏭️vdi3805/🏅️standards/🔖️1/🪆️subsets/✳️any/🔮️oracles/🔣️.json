@@ -15,7 +15,7 @@
       ],
       "license": "AGPL-3.0-only",
       "testOnly": true,
-      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm.vdi3805` — checked against PyPI, which serves no `vdi3805`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/🏭️mutate-vdi3805-1/🐍️.py`, all 19 kinds of `Vdi3805Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `vdi3805-1-mutate`'s external-oracle requirement for its 19-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 19 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
+      "rationale": "🐍️ No third-party library in any ecosystem reads or writes `s.norm-product-data.vdi3805` — checked against PyPI, which serves no `vdi3805`, `eurocode`, `vdi3805` or `iso16757` distribution, and whose nearest real packages (`structuralcodes`, `concreteproperties`, `anastruct`) implement design-code formulae and speak no interchange format — so this subset's reference is a SECOND IMPLEMENTATION rather than a third-party distribution. That is why `package` is empty: the entry links no external library and contributes nothing to the dependency ratchet. The implementation is `../🧪️tests/🏭️mutate-vdi3805-1/🐍️.py`, all 19 kinds of `Vdi3805Mutation` written in Python from `26/08/12/SEMANTIC-MUTATIONS-OVERHAUL`'s `📓️taxonomy.md` (verb table, the `new_<field>` naming mechanic, the addressing convention) and `📓️derivation-rules.md` (shape rules), plus this manifest's own catalog for the closed list of kinds. It imports nothing from the Rust it judges and transliterates none of it — the field a `new*` argument names is resolved by normalised spelling against the document's own keys, exactly as the naming mechanic states. Its reading is pinned by reaching every committed handcrafted `(before, mutation, after, outcome)` vector and by re-emitting the committed `.dsl.semio` artifact byte for byte, neither of which a misreading could do.\n\nUNDER PROTOCOL V2 this registration is classified `cross-semio-implementation` — a required SUPPLEMENTAL oracle that does not discharge `vdi3805-1-mutate`'s external-oracle requirement for its 19-kind mutation vocabulary; a qualifying third-party reference (`third-party-library` / `third-party-cli` / `standards-reference-tool`) is still owed.\n\n[2026-09-02, D1 — SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION] Promoted from cross-semio-implementation to verified-native-second-implementation: this artifact is semio-native (isSemioNativeArtifact), this reference's own third-party survey above (kept verbatim) already names what was checked and declined, its python implementation differs from the Rust subject, and it covers 100% of this manifest's 1 capability/capabilities with 19 committed fixture vector(s). See .🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️02/SEPARATE-ARTIFACT-STANDARD-SUBSET-IMPLEMENTATIONS-AND-FIXTURE-TEST-EVERY-MUTATION/📓️d1-native-oracle-discharge.md.",
       "kind": "verified-native-second-implementation",
       "engine": {
         "family": "none",
@@ -25,7 +25,7 @@
       "productionReachable": false,
       "networkDuringExecution": false,
       "nativeSecondImplementation": {
-        "format": "s.norm.vdi3805",
+        "format": "s.norm-product-data.vdi3805",
         "noThirdPartySurvey": {
           "ecosystemsSearched": [
             "python/pypi"
@@ -76,6 +76,28 @@
         "family": "scipy",
         "implementation": "SciPy brentq root finding with the EN 442 logarithmic mean excess temperature and the IAPWS-95 water density table",
         "version": "1.18.0"
+      },
+      "productionReachable": false,
+      "networkDuringExecution": false
+    },
+    {
+      "id": "vdi3805-1-compliance-independent",
+      "kind": "cross-semio-implementation",
+      "ecosystem": "python",
+      "package": "",
+      "capabilities": [
+        "vdi3805-1-evaluate"
+      ],
+      "comparisonProfiles": [
+        "numerical-v1"
+      ],
+      "license": "AGPL-3.0-only",
+      "testOnly": true,
+      "rationale": "🚦️ Independent formulation, not third-party validation: no library covers VDI 3805. `🚦️check-outcome/🐍️.py` reads a committed document and judges the least kvs, the authority range, the curves of valves and pumps and the extent of the referenced geometry in exact fractions. Checks with forgotten entries and checks against a value without a read source stay open. It imports nothing from the Rust.",
+      "engine": {
+        "family": "none",
+        "implementation": "in-repository independent formulation",
+        "version": "0"
       },
       "productionReachable": false,
       "networkDuringExecution": false
@@ -308,6 +330,50 @@
               "directoryName": "✅apply"
             }
           ]
+        },
+        {
+          "mutationId": "change-catalog-extensions",
+          "sourceMutationDirectoryName": "🧩️change-catalog-extensions",
+          "mutationDirectoryName": "🧩️change-catalog-extensions",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-record-extensions",
+          "sourceMutationDirectoryName": "🪪️change-record-extensions",
+          "mutationDirectoryName": "🪪️change-record-extensions",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "change-stated-zero",
+          "sourceMutationDirectoryName": "0️⃣️change-stated-zero",
+          "mutationDirectoryName": "0️⃣️change-stated-zero",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
+          "mutationId": "remove-stated-zero",
+          "sourceMutationDirectoryName": "🕳️remove-stated-zero",
+          "mutationDirectoryName": "🕳️remove-stated-zero",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
         }
       ],
       "kinds": [
@@ -330,14 +396,18 @@
         "change-geometry-parameters",
         "add-curve",
         "remove-curve",
-        "change-curve-points"
+        "change-curve-points",
+        "change-catalog-extensions",
+        "change-record-extensions",
+        "change-stated-zero",
+        "remove-stated-zero"
       ]
     }
   ],
   "mutationManifests": [
     {
       "schema": "semio.repository-test.mutation-manifest/v2",
-      "artifact": "s.norm.vdi3805",
+      "artifact": "s.norm-product-data.vdi3805",
       "standard": "1",
       "subset": "any",
       "standardDirectoryName": "🔖️1",
@@ -556,6 +626,28 @@
           "subset": "geometry"
         },
         {
+          "id": "change-product-records",
+          "capability": "vdi3805-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-product-records",
+            "bridgeVersion": 1,
+            "variant": "ChangeProductRecords"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "vdi3805-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "catalog"
+        },
+        {
           "id": "add-geometry",
           "capability": "vdi3805-1-mutate",
           "payloadSchema": "🧬️.schema.json",
@@ -747,6 +839,91 @@
             }
           ],
           "subset": "geometry"
+        },
+        {
+          "id": "change-catalog-extensions",
+          "capability": "vdi3805-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-catalog-extensions",
+            "bridgeVersion": 1,
+            "variant": "ChangeCatalogExtensions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "vdi3805-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "catalog"
+        },
+        {
+          "id": "change-record-extensions",
+          "capability": "vdi3805-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-record-extensions",
+            "bridgeVersion": 1,
+            "variant": "ChangeRecordExtensions"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "vdi3805-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "catalog"
+        },
+        {
+          "id": "change-stated-zero",
+          "capability": "vdi3805-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "no-op"
+          ],
+          "productionDispatch": {
+            "operation": "change-stated-zero",
+            "bridgeVersion": 1,
+            "variant": "ChangeStatedZero"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "vdi3805-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "catalog"
+        },
+        {
+          "id": "remove-stated-zero",
+          "capability": "vdi3805-1-mutate",
+          "payloadSchema": "🧬️.schema.json",
+          "outcomes": [
+            "applied",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "remove-stated-zero",
+            "bridgeVersion": 1,
+            "variant": "RemoveStatedZero"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "vdi3805-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ],
+          "subset": "catalog"
         }
       ]
     }
@@ -757,6 +934,27 @@
       "package": "semio-s-artifact-norm-vdi3805-scene",
       "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📦️packages/🦀️rust",
       "rationale": "🌡️ The radiator and valve laws of the scene diagrams are the kernels the cross-check vectors judge."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-vdi3805-inferences",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📦️packages/🦀️rust",
+      "rationale": "🚦️ The check-outcome case runs the production evaluate of the inferences crate on a committed snapshot."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-artifact-norm-vdi3805-io",
+      "path": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust",
+      "rationale": "🚦️ The check-outcome case decodes the committed snapshot JSON with the io crate."
+    },
+    {
+      "implementation": "rust",
+      "package": "semio-s-plugin-norm-compliance",
+      "path": "✏️s/🔌️plugins/📕️norm/⚖️compliance/📦️packages/🦀️rust",
+      "rationale": "🌍️ The check-outcome case names the shared `CheckStatus` the compliance crate owns.",
+      "features": [
+        "compliance-testing"
+      ]
     }
   ]
 }

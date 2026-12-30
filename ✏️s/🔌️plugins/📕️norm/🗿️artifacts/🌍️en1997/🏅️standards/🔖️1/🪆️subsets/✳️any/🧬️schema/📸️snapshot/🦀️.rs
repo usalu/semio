@@ -47,7 +47,7 @@ pub enum ApproachChoice {
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.en1997", layout = "lines")]
-#[artifact_schema(id = "s.norm-eurocode.en1997")]
+#[artifact_schema(id = "s.norm-eurocode-ground.en1997")]
 pub struct En1997Snapshot {
     #[state(artifact)]
     pub structure_id: String,
@@ -132,7 +132,7 @@ impl En1997Snapshot {
 
 /// 🏗 Realistic compliant DE / DA2 geotechnical package (spread footing + bored pile + wall + slope).
 pub fn compliant_demo() -> En1997Snapshot {
-    use crate::{AnchorTest, FoundationLoadCase, LabPoint, PileTestProfile};
+    use crate::{AnchorTest, FoundationLoadCase, LabPoint, PileTestProfile, PileVariableAction, UpliftVariableAction, VariableAction, VariableActionCategory};
     En1997Snapshot {
         structure_id: "geo-demo-compliant".into(),
         geotechnical_category: 2,
@@ -188,14 +188,14 @@ pub fn compliant_demo() -> En1997Snapshot {
                 id: "lc-bsP".into(),
                 design_situation: SituationChoice::Persistent,
                 vertical_permanent: 400_000.0,
-                vertical_variable: 150_000.0,
                 horizontal_permanent: 20_000.0,
-                horizontal_variable: 40_000.0,
                 moment_permanent: 30_000.0,
-                moment_variable: 50_000.0,
+                variable_actions: vec![VariableAction { id: "live-load".into(), category: VariableActionCategory::Office, vertical: 150_000.0, horizontal: 40_000.0, moment: 50_000.0, horizontal_lengthwise: None, moment_lengthwise: None }],
                 precaution_reference: None,
                 precaution_assessment: None,
                 precaution_conclusion: None,
+                horizontal_permanent_lengthwise: None,
+                moment_permanent_lengthwise: None,
             }],
         }],
         piles: vec![Pile {
@@ -208,9 +208,8 @@ pub fn compliant_demo() -> En1997Snapshot {
             unit_shaft_resistance: 90_000.0,
             unit_base_resistance: 3_000_000.0,
             compression_permanent: 500_000.0,
-            compression_variable: 100_000.0,
             tension_permanent: 0.0,
-            tension_variable: 0.0,
+            variable_actions: vec![PileVariableAction { id: "live-load".into(), category: VariableActionCategory::Office, compression: 100_000.0, tension: 0.0 }],
             bending_stiffness_ei: 197_200_000.0,
             horizontal_subgrade_modulus: 20_000_000.0,
             lateral_head_load: 50_000.0,
@@ -231,6 +230,7 @@ pub fn compliant_demo() -> En1997Snapshot {
                 PileTestProfile { id: "test-2".into(), shaft_resistance: 1_550_000.0, base_resistance: 820_000.0 },
                 PileTestProfile { id: "test-3".into(), shaft_resistance: 1_650_000.0, base_resistance: 880_000.0 },
             ],
+            shaft_mobilisation_settlement: None,
         }],
         retaining_walls: vec![RetainingWall {
             id: "wall-W1".into(),
@@ -253,23 +253,29 @@ pub fn compliant_demo() -> En1997Snapshot {
             reinforcement_spacing: 0.0,
             reinforcement_width: 0.0,
             reinforcement_friction: 0.0,
+            backfill_slope_deg: None,
+            back_batter_deg: None,
+            base_friction_deg: None,
+            backfill_saturated_gamma: None,
+            weight_arm: None,
         }],
         slopes: vec![Slope {
             id: "slope-S1".into(),
             angle_deg: 25.0,
-            height: 6.0,
+            height: 4.0,
             length: 14.0,
             governing_layer_id: "layer-sand".into(),
             circle_centre_x: 0.0,
             circle_centre_z: 0.0,
             circle_radius: 0.0,
             width: 0.0,
+            crest_load: None,
         }],
         uplift_cases: vec![UpliftCase {
             id: "upl-U1".into(),
             permanent_stabilizing: 900_000.0,
             permanent_destabilizing: 500_000.0,
-            variable_destabilizing: 50_000.0,
+            variable_actions: vec![UpliftVariableAction { id: "variable-uplift".into(), category: VariableActionCategory::Other, destabilizing: 50_000.0 }],
             pore_pressure: 40_000.0,
             total_stress: 120_000.0,
         }],
@@ -292,6 +298,7 @@ pub fn compliant_demo() -> En1997Snapshot {
                 AnchorTest { id: "atest-2".into(), pull_out_resistance: 640_000.0 },
                 AnchorTest { id: "atest-3".into(), pull_out_resistance: 660_000.0 },
             ],
+            spacing: None,
         }],
         embedded_walls: vec![EmbeddedWall {
             id: "ewall-E1".into(),
@@ -306,6 +313,7 @@ pub fn compliant_demo() -> En1997Snapshot {
             delta_passive_deg: 10.0,
             surcharge: 10_000.0,
             undrained_strength: 0.0,
+            passive_mobilisation: None,
         }],
         pile_groups: vec![PileGroup {
             id: "group-G1".into(),
@@ -319,6 +327,7 @@ pub fn compliant_demo() -> En1997Snapshot {
             single_resistance: 1_400_000.0,
             shaft_cohesion_sum: 400_000.0,
             base_cohesion: 120_000.0,
+            block_bearing_factor: None,
         }],
         lab_tests: vec![LabTest {
             id: "lab-T1".into(),
@@ -357,12 +366,25 @@ pub fn compliant_demo() -> En1997Snapshot {
             label_en: "Overturning of the retaining wall".into(),
             label_de: "Kippen der Stützwand".into(),
             entry_id: "EQU-01".into(),
-            numbers: vec![CaseNumber { id: "m_dst_g".into(), value: 450_000.0 }, CaseNumber { id: "m_dst_q".into(), value: 150_000.0 }, CaseNumber { id: "m_stb_g".into(), value: 900_000.0 }],
+            numbers: vec![CaseNumber { id: "m_dst_g".into(), value: 450_000.0 }, CaseNumber { id: "m_dst_q".into(), value: 150_000.0 }, CaseNumber { id: "m_stb_g".into(), value: 900_000.0 }, CaseNumber { id: "m_tension".into(), value: 0.0 }],
             texts: vec![CaseText { id: "situation".into(), value: "bsP".into() }],
         }],
         investigations: vec![],
         characteristic_bases: vec![],
     }
+}
+
+/// 🌍️ The example the editor and the web page open: the compliant package with a 6 m excavation at the embedded wall, seismic coefficients at the retaining wall, the entered precaution of the footing and no design case; the bundled text of the example `demo` decodes to it.
+pub fn opened_demo() -> En1997Snapshot {
+    let mut s = compliant_demo();
+    s.embedded_walls[0].retained_height = 6.0;
+    (s.retaining_walls[0].seismic_kh, s.retaining_walls[0].seismic_kv) = (0.15, 0.05);
+    let case = &mut s.footings[0].load_cases[0];
+    case.precaution_reference = Some("Foundation design note 3".into());
+    case.precaution_assessment = Some("Construction tolerance of 0.10 m covered by the footing width".into());
+    case.precaution_conclusion = Some(PrecautionConclusion::Adequate);
+    s.cases = Vec::new();
+    s
 }
 
 /// 🎬️ The compliant package with three placed footings and a 6 m excavation at the embedded wall: the water table at 4 m depth leaves a 2 m head across the wall, so piping (HYD-02), the seepage streamlines and the exit-gradient diagram show in the demo document.
@@ -380,11 +402,13 @@ pub fn showcase_demo() -> En1997Snapshot {
         footing.id = id.into();
         for lc in &mut footing.load_cases {
             lc.vertical_permanent *= factor;
-            lc.vertical_variable *= factor;
             lc.horizontal_permanent *= factor;
-            lc.horizontal_variable *= factor;
             lc.moment_permanent *= factor;
-            lc.moment_variable *= factor;
+            for action in &mut lc.variable_actions {
+                action.vertical *= factor;
+                action.horizontal *= factor;
+                action.moment *= factor;
+            }
         }
         s.footings.push(footing);
         s.placements.push(Placement { id: id.into(), x, y, z: 0.0, yaw: 0.0 });
@@ -422,11 +446,13 @@ pub fn noncompliant_demo() -> En1997Snapshot {
         f.settlement_limit = 0.010;
         if let Some(lc) = f.load_cases.first_mut() {
             lc.vertical_permanent = 1_200_000.0;
-            lc.vertical_variable = 400_000.0;
             lc.horizontal_permanent = 150_000.0;
-            lc.horizontal_variable = 100_000.0;
             lc.moment_permanent = 200_000.0;
-            lc.moment_variable = 150_000.0;
+            if let Some(action) = lc.variable_actions.first_mut() {
+                action.vertical = 400_000.0;
+                action.horizontal = 100_000.0;
+                action.moment = 150_000.0;
+            }
         }
     }
     if let Some(layer) = s.layers.first_mut() {
@@ -436,9 +462,11 @@ pub fn noncompliant_demo() -> En1997Snapshot {
     if let Some(p) = s.piles.first_mut() {
         p.length = 6.0;
         p.compression_permanent = 1_200_000.0;
-        p.compression_variable = 400_000.0;
         p.tension_permanent = 200_000.0;
-        p.tension_variable = 50_000.0;
+        if let Some(action) = p.variable_actions.first_mut() {
+            action.compression = 400_000.0;
+            action.tension = 50_000.0;
+        }
         p.test_profiles = vec![PileTestProfile { id: "test-1".into(), shaft_resistance: 400_000.0, base_resistance: 200_000.0 }];
     }
     if let Some(w) = s.retaining_walls.first_mut() {
@@ -452,7 +480,9 @@ pub fn noncompliant_demo() -> En1997Snapshot {
     if let Some(u) = s.uplift_cases.first_mut() {
         u.permanent_stabilizing = 400_000.0;
         u.permanent_destabilizing = 600_000.0;
-        u.variable_destabilizing = 200_000.0;
+        if let Some(action) = u.variable_actions.first_mut() {
+            action.destabilizing = 200_000.0;
+        }
         u.pore_pressure = 100_000.0;
         u.total_stress = 90_000.0;
     }
@@ -487,7 +517,7 @@ pub fn noncompliant_demo() -> En1997Snapshot {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1997_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1997_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1997_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1997_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 
 /// 📥️ The file formats the en1997 inputs are imported from, each through a leaf of the norm exchange contract.
 pub const EN1997_IMPORT_STDIO_KINDS: &[&str] = &["stdio.csv", "stdio.json", "stdio.tsv", "stdio.xlsx"];
@@ -506,7 +536,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
 /// 🪪️ This subset's canonical `(artifact_kind, standard, subset)` coordinate (ticket
 /// 26/08/16/ARTIFACT-VIEWERS-AND-EDITORS-PER-SUBSET contract §1) — lives at the ARTIFACT level, not
 /// under the sibling `editor` module, so a viewer file can read it without ever importing through it.
-pub const EN1997_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-eurocode.en1997", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
+pub const EN1997_DIALECT: semio_plugin::app::Dialect = semio_plugin::app::Dialect { artifact_kind: "s.norm-eurocode-ground.en1997", standard: semio_plugin::app::StandardId("1"), subset: semio_plugin::app::SubsetId::ANY };
 
 pub const EN1997_DOCUMENT_SCHEMA: &str = "semio.norm.en1997/v1";
 
@@ -554,7 +584,68 @@ pub struct SoilLayer {
     pub cpt_nkt: f64,
 }
 
-/// 🏋️ Characteristic permanent/variable actions for one design situation.
+/// 🗂️ EN 1990 category of a variable action, which sets the combination value ψ0 (Table A1.1 and Annex A2).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum VariableActionCategory {
+    Residential,
+    Office,
+    Congregation,
+    Retail,
+    Storage,
+    TrafficLight,
+    TrafficHeavy,
+    Roof,
+    Snow,
+    SnowHigh,
+    Wind,
+    Temperature,
+    RoadTraffic,
+    FootbridgeCrowd,
+    RailTraffic,
+    WindBridge,
+    TemperatureBridge,
+    Other,
+}
+
+/// 🌊️ One characteristic variable action on a foundation base with its EN 1990 category.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct VariableAction {
+    pub id: String,
+    pub category: VariableActionCategory,
+    #[dsl(unit = "N")]
+    pub vertical: f64,
+    #[dsl(unit = "N")]
+    pub horizontal: f64,
+    #[dsl(unit = "J")]
+    pub moment: f64,
+    /// 🌊️ Horizontal load along the length of the footing [N]; 0 = none, `None` = not known.
+    #[dsl(unit = "N")]
+    pub horizontal_lengthwise: Option<f64>,
+    /// 🌊️ Moment along the length of the footing [N·m]; 0 = none, `None` = not known.
+    #[dsl(unit = "J")]
+    pub moment_lengthwise: Option<f64>,
+}
+
+/// 🧾️ Conclusion of the assessment of special precautions against large eccentricity (EN 1997-1 6.5.4); an absent value means that nothing is assessed yet.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_dsl_record_derive::DslScalar, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub enum PrecautionConclusion {
+    Adequate,
+    Inadequate,
+}
+
+/// 🏋️ Characteristic permanent and variable actions for one design situation.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
@@ -566,18 +657,20 @@ pub struct FoundationLoadCase {
     #[dsl(unit = "N")]
     pub vertical_permanent: f64,
     #[dsl(unit = "N")]
-    pub vertical_variable: f64,
-    #[dsl(unit = "N")]
     pub horizontal_permanent: f64,
-    #[dsl(unit = "N")]
-    pub horizontal_variable: f64,
     #[dsl(unit = "J")]
     pub moment_permanent: f64,
-    #[dsl(unit = "J")]
-    pub moment_variable: f64,
+    #[dsl(table)]
+    pub variable_actions: Vec<VariableAction>,
     pub precaution_reference: Option<String>,
     pub precaution_assessment: Option<String>,
-    pub precaution_conclusion: Option<String>,
+    pub precaution_conclusion: Option<PrecautionConclusion>,
+    /// 🏋️ Permanent horizontal load along the length of the footing [N]; 0 = none, `None` = not known.
+    #[dsl(unit = "N")]
+    pub horizontal_permanent_lengthwise: Option<f64>,
+    /// 🏋️ Permanent moment along the length of the footing [N·m]; 0 = none, `None` = not known.
+    #[dsl(unit = "J")]
+    pub moment_permanent_lengthwise: Option<f64>,
 }
 
 /// 🦶️ Spread foundation (pad/strip) geometry and actions.
@@ -685,6 +778,21 @@ pub enum PileType {
     Cfa,
 }
 
+/// 🌊️ One characteristic variable action on the head of a pile with its EN 1990 category.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct PileVariableAction {
+    pub id: String,
+    pub category: VariableActionCategory,
+    #[dsl(unit = "N")]
+    pub compression: f64,
+    #[dsl(unit = "N")]
+    pub tension: f64,
+}
+
 /// 🏗️ Deep foundation pile or pile group.
 #[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
@@ -707,11 +815,9 @@ pub struct Pile {
     #[dsl(unit = "N")]
     pub compression_permanent: f64,
     #[dsl(unit = "N")]
-    pub compression_variable: f64,
-    #[dsl(unit = "N")]
     pub tension_permanent: f64,
-    #[dsl(unit = "N")]
-    pub tension_variable: f64,
+    #[dsl(table)]
+    pub variable_actions: Vec<PileVariableAction>,
     /// 🪵 Pile bending stiffness EI [N·m²] for the lateral Winkler beam and the buckling interface (PILE-04, PILE-07); 0 = not given (cracking is not applied).
     pub bending_stiffness_ei: f64,
     /// 🪵 Horizontal modulus of subgrade reaction k_h [N/m³] (constant with depth) of the Winkler foundation of the lateral pile; 0 = not given.
@@ -753,6 +859,9 @@ pub struct Pile {
     pub concrete_class: PileConcreteClass,
     #[dsl(table)]
     pub test_profiles: Vec<PileTestProfile>,
+    /// 🪵️ Settlement at which the full shaft resistance is mobilised [m] (PILE-09); `None` = not known.
+    #[dsl(unit = "m")]
+    pub shaft_mobilisation_settlement: Option<f64>,
 }
 
 /// 🧱 Earth pressure regime behind a retaining wall (DIN 4085).
@@ -836,6 +945,17 @@ pub struct RetainingWall {
     pub reinforcement_width: f64,
     /// 🧱 Apparent friction coefficient F* between soil and reinforcement (RW-09).
     pub reinforcement_friction: f64,
+    /// 🧱 Slope β of the ground behind the wall [°], rising away from it; 0 = level ground, `None` = not known.
+    pub backfill_slope_deg: Option<f64>,
+    /// 🧱 Batter α of the wall back [°], leaning towards the backfill at the foot; 0 = vertical, `None` = not known.
+    pub back_batter_deg: Option<f64>,
+    /// 🧱 Friction angle φ′ of the ground under the base [°]; `None` = not known.
+    pub base_friction_deg: Option<f64>,
+    /// 🧱 Saturated unit weight of the backfill [N/m³]; `None` = not known.
+    pub backfill_saturated_gamma: Option<f64>,
+    /// 🧱 Horizontal distance of the resultant of the wall weight and its permanent vertical load from the toe [m]; `None` = not known.
+    #[dsl(unit = "m")]
+    pub weight_arm: Option<f64>,
 }
 
 /// ⛰️ Slope geometry for overall stability (GEO-3).
@@ -864,6 +984,22 @@ pub struct Slope {
     /// ⛰️ Width of the slope along its axis [m] for the extruded 3D slip body (SLOPE-05); 0 keeps the plane-strain check and draws the body over the slope length.
     #[dsl(unit = "m")]
     pub width: f64,
+    /// ⛰️ Uniform characteristic load on the crest [Pa]; 0 = none, `None` = not known.
+    #[dsl(unit = "Pa")]
+    pub crest_load: Option<f64>,
+}
+
+/// 🌊️ One characteristic variable uplift force of an uplift case with its EN 1990 category.
+#[derive(Clone, Debug, PartialEq, semio_framework_dsl_record_derive::DslRecord, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetireOwned, semio_framework_value::RetainedClone)]
+#[canonical_json(owner = semio_framework_pack_json)]
+#[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
+#[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
+#[value(rename_all = "camelCase")]
+pub struct UpliftVariableAction {
+    pub id: String,
+    pub category: VariableActionCategory,
+    #[dsl(unit = "N")]
+    pub destabilizing: f64,
 }
 
 /// 💧 Uplift / heave verification case (§10 UPL/HYD).
@@ -878,8 +1014,8 @@ pub struct UpliftCase {
     pub permanent_stabilizing: f64,
     #[dsl(unit = "N")]
     pub permanent_destabilizing: f64,
-    #[dsl(unit = "N")]
-    pub variable_destabilizing: f64,
+    #[dsl(table)]
+    pub variable_actions: Vec<UpliftVariableAction>,
     #[dsl(unit = "Pa")]
     pub pore_pressure: f64,
     #[dsl(unit = "Pa")]
@@ -941,10 +1077,13 @@ pub struct Anchor {
     pub tendon_yield_force: f64,
     #[dsl(unit = "m")]
     pub min_free_length: f64,
-    /// ⚓ Correlation factor ξ_a.
+    /// ⚓ Correlation factor ξ_a; a value below the recommended 1.10 is not used.
     pub test_factor: f64,
     #[dsl(table)]
     pub tests: Vec<AnchorTest>,
+    /// ⚓️ Horizontal spacing of the anchors along the wall [m]; `None` = not known.
+    #[dsl(unit = "m")]
+    pub spacing: Option<f64>,
 }
 
 /// 🧱 Support condition of an embedded wall.
@@ -1008,6 +1147,8 @@ pub struct EmbeddedWall {
     /// 🧱 Undrained strength c_u of the base soil for the basal-heave check; 0 = drained.
     #[dsl(unit = "Pa")]
     pub undrained_strength: f64,
+    /// 🧱 Mobilised share of the passive pressure, above 0 up to 1 (RW-03); `None` = not known.
+    pub passive_mobilisation: Option<f64>,
 }
 
 /// 🏗️ Pile group on a rigid cap (PILE-06).
@@ -1030,7 +1171,7 @@ pub struct PileGroup {
     pub cap_moment_x: f64,
     #[dsl(unit = "J")]
     pub cap_moment_y: f64,
-    /// 🏗️ Design compression resistance R_c,d of one pile.
+    /// 🏗️ Design compression resistance R_c,d of one pile; the lower of this value and the resistance computed for the referenced pile governs.
     #[dsl(unit = "N")]
     pub single_resistance: f64,
     /// 🏗️ Σ c_u,i·h_i along the block perimeter [Pa·m].
@@ -1038,6 +1179,8 @@ pub struct PileGroup {
     pub shaft_cohesion_sum: f64,
     #[dsl(unit = "Pa")]
     pub base_cohesion: f64,
+    /// 🏗️ Bearing factor N_c of the block base (PILE-06); `None` = not known.
+    pub block_bearing_factor: Option<f64>,
 }
 
 /// 📈 One stress/strength pair of a laboratory series.
@@ -1205,6 +1348,9 @@ pub struct Placement {
 #[path = "../../🚪️io/🪶️sqlite/🦀️.rs"]
 pub mod sqlite;
 
+#[path = "🏷️field-labels/🦀️.rs"]
+pub mod field_labels;
+
 #[path = "../../🚪️io/🪞️records/🦀️.rs"]
 mod records;
 
@@ -1219,6 +1365,62 @@ impl SituationChoice {
     }
 }
 
+impl VariableActionCategory {
+    /// 🔤 Camel-case wire token of the variant.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Residential => "residential",
+            Self::Office => "office",
+            Self::Congregation => "congregation",
+            Self::Retail => "retail",
+            Self::Storage => "storage",
+            Self::TrafficLight => "trafficLight",
+            Self::TrafficHeavy => "trafficHeavy",
+            Self::Roof => "roof",
+            Self::Snow => "snow",
+            Self::SnowHigh => "snowHigh",
+            Self::Wind => "wind",
+            Self::Temperature => "temperature",
+            Self::RoadTraffic => "roadTraffic",
+            Self::FootbridgeCrowd => "footbridgeCrowd",
+            Self::RailTraffic => "railTraffic",
+            Self::WindBridge => "windBridge",
+            Self::TemperatureBridge => "temperatureBridge",
+            Self::Other => "other",
+        }
+    }
+
+    /// 🔑️ Registry entry of the combination value ψ0 of this category.
+    pub const fn psi_0_entry(self) -> &'static str {
+        match self {
+            Self::Residential => "ndp.en1990.psi.residential.0",
+            Self::Office => "ndp.en1990.psi.office.0",
+            Self::Congregation => "ndp.en1990.psi.congregation.0",
+            Self::Retail => "ndp.en1990.psi.retail.0",
+            Self::Storage => "ndp.en1990.psi.storage.0",
+            Self::TrafficLight => "ndp.en1990.psi.traffic_light.0",
+            Self::TrafficHeavy => "ndp.en1990.psi.traffic_heavy.0",
+            Self::Roof => "ndp.en1990.psi.roof.0",
+            Self::Snow => "ndp.en1990.psi.snow.0",
+            Self::SnowHigh => "ndp.en1990.psi.snow_high.0",
+            Self::Wind => "ndp.en1990.psi.wind.0",
+            Self::Temperature => "ndp.en1990.psi.temperature.0",
+            Self::RoadTraffic => "ndp.en1990.psi.road_traffic.0",
+            Self::FootbridgeCrowd => "ndp.en1990.psi.footbridge_crowd.0",
+            Self::RailTraffic => "ndp.en1990.psi.rail_traffic.0",
+            Self::WindBridge => "ndp.en1990.psi.wind_bridge.0",
+            Self::TemperatureBridge => "ndp.en1990.psi.temperature_bridge.0",
+            Self::Other => "ndp.en1990.psi.variable_other.0",
+        }
+    }
+}
+
+impl std::fmt::Display for VariableActionCategory {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 impl std::fmt::Display for SituationChoice {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
@@ -1226,7 +1428,7 @@ impl std::fmt::Display for SituationChoice {
 }
 
 impl ApproachChoice {
-    /// 🔤 Camel-case wire token of the variant, for the string-keyed registry and case parameters.
+    /// 🔤 Lower-case key of the variant for the string-keyed registry and case parameters; the stored value is camel case.
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Da1Str => "da1str",
@@ -1310,6 +1512,22 @@ impl InvestigationKind {
 }
 
 impl std::fmt::Display for InvestigationKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl PrecautionConclusion {
+    /// 🔤️ Camel-case wire token of the variant, for the string-keyed registry and case parameters.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Adequate => "adequate",
+            Self::Inadequate => "inadequate",
+        }
+    }
+}
+
+impl std::fmt::Display for PrecautionConclusion {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }

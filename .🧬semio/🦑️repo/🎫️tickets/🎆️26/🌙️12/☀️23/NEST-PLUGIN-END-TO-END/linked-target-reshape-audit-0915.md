@@ -1,0 +1,7 @@
+# Linked target reshape constraints
+
+`ContainerShape3d::MeshChild { child }` owns only the child link; `snapshot/🦀️.rs` validates that its child id is nonempty. The layout window explicitly offers resize handles only for Box, Cylinder and embedded Mesh. The existing `ScaleMeshContainer` guards embedded source_id and expected scale; it does not apply to MeshChild. Materializing child vertices into Mesh would sever the link.
+
+A linked reshape can instead persist parent-owned scale and offset on the linked shape, preserving the exact child link and its QoS. Guard a conditional parent mutation against the original link and original transform, preserve unrelated container fields, and use a guarded inverse. A committed child edit during the gesture is a separate freshness axis: resolve it through the framework child-input generation restart and committed publication boundary, not by comparing only parent state. Validate finite, positive scale and transformed nondegenerate child bounds after child resolution. Define pivot and offset semantics consistently across rendering, picking, solver conversion, preview, export and bounds.
+
+Update canonical schema, JSON/text/binary codecs and fixture vectors together; test relink, deletion, child content update, concurrent parent transform, inverse conflict, cancellation and solver rebind. The child remains authoritative for geometry; parent changes must not mutate it. This is a source audit, not a compiled or exercised implementation.

@@ -1,0 +1,5 @@
+# Icon byte-source cancellation
+
+`World3dHost/🫙️byte-file-source/🟦️.ts` accepts an optional individual signal, rejects pre-aborted requests before retaining or reading, removes its abort listener and releases the reader in `finally`. Its existing shared owner accounting aborts the underlying fetch only after the last owner releases. `IconRenderHost/🚚️request/🟦️.ts` passes the render signal into the loader; the existing post-resolution abort check prevents a superseded preview from being rendered.
+
+The language-neutral `cancellation.json` drives last-reader and surviving-reader cases. The byte-source suite uses `@noble/hashes` for the independent content-address oracle and covers pre-abort, successful and canceled listener cleanup, single underlying fetch and survivor bytes. Run `20261230T064823624Z-7769-xz9k27`: 7 passed. The focused real icon-request Vitest suite validates forwarding and suppressed superseded preview: run `20261230T065010336Z-32682-hlnufr`, 5 passed. The repository test-file invocation was canceled after waiting; the scoped runner configuration is `🔩️icon-request-vitest.mjs`. No browser or release builds were started.

@@ -1,0 +1,34 @@
+[
+  {
+    "case": "unread first refuses",
+    "read": 1,
+    "length": 2,
+    "same": true,
+    "funded": true,
+    "available": false
+  },
+  {
+    "case": "complete first allows",
+    "read": 2,
+    "length": 2,
+    "same": true,
+    "funded": true,
+    "available": true
+  },
+  {
+    "case": "complete foreign refuses",
+    "read": 2,
+    "length": 2,
+    "same": false,
+    "funded": true,
+    "available": false
+  },
+  {
+    "case": "complete denied retains owner",
+    "read": 2,
+    "length": 2,
+    "same": true,
+    "funded": false,
+    "available": false
+  }
+]

@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "case": "request-job",
+      "origin": "request",
+      "slot": "job",
+      "sameInstance": true,
+      "deliver": true
+    },
+    {
+      "case": "reserved-collision",
+      "origin": "reserved",
+      "slot": "job",
+      "sameInstance": true,
+      "deliver": false
+    },
+    {
+      "case": "shared-collision",
+      "origin": "request",
+      "slot": "shared",
+      "sameInstance": true,
+      "deliver": false
+    },
+    {
+      "case": "other-request",
+      "origin": "request",
+      "slot": "other",
+      "sameInstance": true,
+      "deliver": false
+    },
+    {
+      "case": "other-instance",
+      "origin": "request",
+      "slot": "job",
+      "sameInstance": false,
+      "deliver": false
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+import { build, transform } from "esbuild";
+import { compile } from "@tailwindcss/node";
+import { Scanner } from "@tailwindcss/oxide";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+const ticket = dirname(fileURLToPath(import.meta.url));
+const out = join(ticket, "🗑️generated/p"); await mkdir(out, { recursive: true });
+await build({entryPoints:[join(ticket,"🧪️examples-browser.tsx")],outfile:join(out,"examples.js"),bundle:true,platform:"browser",format:"esm",jsx:"automatic",define:{"import.meta.vitest":"undefined"},external:["node:*"],plugins:[{name:"production-test-boundary",setup(b){b.onLoad({filter:/\.[cm]?[jt]sx?$/},async args=>{const source=await readFile(args.path,"utf8");if(!source.includes("import.meta.vitest"))return;const tsx=args.path.endsWith(".tsx"), loader=tsx?"tsx":args.path.endsWith(".ts")?"ts":"js";const result=await transform(source,{loader,define:{"import.meta.vitest":"undefined"},minifySyntax:true,target:"esnext",jsx:"preserve"});return {contents:result.code,loader:tsx?"jsx":"js"}})}}],logLevel:"warning"});
+const ui = resolve("🧰️framework/🔨️modules/🖱️ui"); const cssPath = join(ui, "🧵️styles/🎨️.css");
+const compiler = await compile(await readFile(cssPath, "utf8"), {base:dirname(cssPath),onDependency:()=>{}});
+const scanner = new Scanner({sources:[{base:ui,pattern:"**/*.{tsx,ts}",negated:false}]});
+await writeFile(join(out,"examples.css"), compiler.build(scanner.scan()));

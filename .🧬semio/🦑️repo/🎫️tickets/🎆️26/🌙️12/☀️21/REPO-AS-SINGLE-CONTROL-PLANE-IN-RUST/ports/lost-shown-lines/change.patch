@@ -1,0 +1,161 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -5,7 +5,7 @@
+ import {pathToFileURL} from "node:url";
+ import {compileJsonSchemaSubset,type CompiledJsonSchemaSubset} from "../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+-import {eventVersionV1} from "../📒️journal/🟦️.ts";
++import {eventVersionV1,listOriginsV1,readHeadV1} from "../📒️journal/🟦️.ts";
+ import {importClosureV1,missingStaticImportsV1,moduleSourcesV1,roleClosureV1,walkSourcesV1,StoreStalledV1,type FailureSummaryV1,type RoleClosureV1,type SealHoleV1} from "./🧱️attestation-support/🟦️.ts";
+ import type {SidecarStateV1} from "../🔁️replica/🧷️sidecars/🟦️.ts";
+ import type {TrustV1} from "../🔏️trust/🟦️.ts";
+@@ -580,28 +580,31 @@
+  return found;
+ }
+ 
+-/** 📚️ Which digests of `wanted` the journal of the store `storeRoot` publishes as the content of a `put` event: the segments `<store>/v1/origins/<origin>/segments/<12 digits>.jsonl` of all origins, newest first by write time, in chunks of whole lines. `state` is `complete`, `store-unreadable` (no `v1`, or any read error but a missing file) or `timed-out` (`deadline`); the digests in `found` are proven in every state. A blob of the store proves nothing. Twin of `reclaimPublishedV1` of the gate. Read-only. */
++/** 📚️ Which digests of `wanted` the journal of the store `storeRoot` publishes as the content of a `put` event, read only as far as the head of each origin shows it (a line beyond a head was never shown to any machine and the next append cuts it off): the segments `<store>/v1/origins/<origin>/segments/<12 digits>.jsonl` of all origins, newest first by write time, in chunks of whole lines. `state` is `complete`, `store-unreadable` (no `v1`, or any read error but a missing file) or `timed-out` (`deadline`); the digests in `found` are proven in every state. A blob of the store proves nothing. Twin of `reclaimPublishedV1` of the gate. Read-only. */
+ export async function publishedDigestsV1(storeRoot:string,wanted:ReadonlySet<string>,deadline:number):Promise<Readonly<{state:"complete"|"store-unreadable"|"timed-out";found:ReadonlySet<string>}>>{
+  const policy=LOST_PROOF_POLICY_V1,found=new Set<string>(),result=(state:"complete"|"store-unreadable"|"timed-out")=>({state,found}),missing=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as {code?:string}).code??"");
+- try{await stat(join(storeRoot,policy.root));}catch{return result("store-unreadable");}
++ try{await stat(join(storeRoot,...policy.origins.split("/")));}catch{return result("store-unreadable");}
+  try{
+-  const origins=join(storeRoot,...policy.origins.split("/")),pattern=new RegExp(policy.segmentPattern,"u"),files:{file:string;at:number}[]=[];
+-  for(const origin of await readdir(origins)){
++  const origins=join(storeRoot,...policy.origins.split("/")),pattern=new RegExp(policy.segmentPattern,"u"),files:{file:string;at:number;bytes:number}[]=[];
++  for(const origin of await listOriginsV1(storeRoot)){
++   const head=await readHeadV1(storeRoot,origin);
++   if(head===undefined)continue;
+    let names:string[];try{names=await readdir(join(origins,origin,policy.segments));}catch(error){if(missing(error))continue;return result("store-unreadable");}
+-   for(const name of names)if(pattern.test(name)){const file=join(origins,origin,policy.segments,name);try{files.push({file,at:(await stat(file)).mtimeMs});}catch(error){if(!missing(error))return result("store-unreadable");}}
++   for(const name of names)if(pattern.test(name)&&Number.parseInt(name,10)<=head.segment){const file=join(origins,origin,policy.segments,name);try{files.push({file,at:(await stat(file)).mtimeMs,bytes:Number.parseInt(name,10)===head.segment?head.bytes:Number.POSITIVE_INFINITY});}catch(error){if(!missing(error))return result("store-unreadable");}}
+   }
+   files.sort((left,right)=>right.at-left.at||(left.file<right.file?-1:1));
+   const buffer=Buffer.alloc(policy.chunkBytes);
+-  for(const {file} of files){
+-   let handle;
++  for(const {file,bytes} of files){
++   let handle,left=bytes;
+    try{
+     handle=await open(file,"r");
+     let carry=Buffer.alloc(0);
+     for(;;){
+      if(Date.now()>=deadline)return result("timed-out");
+-     const {bytesRead}=await handle.read(buffer,0,buffer.length,null),data=Buffer.concat([carry,buffer.subarray(0,bytesRead)]),cut=bytesRead===0?data.length:data.lastIndexOf(10)+1;
++     const {bytesRead}=await handle.read(buffer,0,Math.min(buffer.length,left),null),data=Buffer.concat([carry,buffer.subarray(0,bytesRead)]),cut=bytesRead===0?data.length:data.lastIndexOf(10)+1;
+      putDigestsV1(data.subarray(0,cut),wanted,found);
+      carry=data.subarray(cut);
++     left-=bytesRead;
+      if(bytesRead===0)break;
+     }
+    }catch(error){if(!missing(error))return result("store-unreadable");}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧪️tests/🟦️.ts
+@@ -333,7 +333,11 @@
+  const make=(name:string,content:string,ageMs:number,publish:boolean):void=>{
+   const sha=createHash("sha256").update(content).digest("hex");
+   put(lost,`${name}/a.txt`,content);put(lost,`${name}/.lost.json`,JSON.stringify({version:1,path:"a.txt",hlc:name,origin:"g1-m01",name:"a.txt",bytes:content.length,sha256:sha}));
+-  if(publish)put(store,`v1/origins/g1-m01/segments/${String(segment++).padStart(12,"0")}.jsonl`,`${JSON.stringify({version:1,hlc:name,operation:"put",path:"a.txt",sha256:sha,bytes:content.length,executable:false,base:null})}\n`);
++  const line=`${JSON.stringify({version:1,hlc:name,operation:"put",path:"a.txt",sha256:sha,bytes:content.length,executable:false,base:null})}\n`;
++  if(publish){
++   put(store,`v1/origins/g1-m01/segments/${String(segment).padStart(12,"0")}.jsonl`,line);
++   put(store,"v1/origins/g1-m01/head.json",JSON.stringify({version:1,segment:segment++,bytes:Buffer.byteLength(line),events:1,hlc:"1699000000000-000000-g1-m01"}));
++  }else put(store,`v1/origins/g1-m01/segments/${String(segment).padStart(12,"0")}.jsonl`,line);
+   for(const file of [`${name}/a.txt`,`${name}/.lost.json`,name])age(join(lost,file),ageMs);
+  };
+  const name=(ageMs:number,suffix:string):string=>`${String(now-ageMs).padStart(13,"0")}-000000-${suffix}`;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
+@@ -109,7 +109,7 @@
+  return found;
+ }
+ 
+-/** 📚️ Which of the digests `wanted` (a set of sha256) the fleet journal of the store of the worktree publishes as the content of a `put` event: the store root of `.cache/f/machine.json` must answer, the segments `<store>/<origins>/<origin>/<segments>/<12 digits>.jsonl` are read newest first (by write time, all origins together) in chunks of whole lines, and the scan stops at `deadline` (`timed-out`); any unexpected read error is `store-unreadable`. A blob of the store is no proof: another machine may have written the file without any event. Answers `{state:"complete"|"store-unreadable"|"timed-out",found:Set}`; digests in `found` are proven whatever the state. Read-only.
++/** 📚️ Which of the digests `wanted` (a set of sha256) the fleet journal of the store of the worktree publishes as the content of a `put` event, read only as far as the head of each origin (`head.json`) shows it: the store root of `.cache/f/machine.json` must answer, the segments `<store>/<origins>/<origin>/<segments>/<12 digits>.jsonl` are read newest first (by write time, all origins together) in chunks of whole lines, and the scan stops at `deadline` (`timed-out`); any unexpected read error is `store-unreadable`. A blob of the store is no proof: another machine may have written the file without any event. Answers `{state:"complete"|"store-unreadable"|"timed-out",found:Set}`; digests in `found` are proven whatever the state. Read-only.
+  * @see ../../🧬️schema/🔣️.json `Policy.disk.emergency.lostProof` */
+ export function reclaimPublishedV1(worktree,wanted,rule,deadline,io={}){
+  const {readFile=readFileSync,stat=statSync,list=readdirSync,open=openSync,read=readSync,close=closeSync,now=Date.now}=io,found=new Set(),missing=error=>error?.code==="ENOENT"||error?.code==="ENOTDIR";
+@@ -119,20 +119,23 @@
+  try{
+   const origins=join(store,...rule.origins.split("/")),pattern=new RegExp(rule.segmentPattern,"u"),files=[];
+   for(const origin of list(origins)){
++   let head;try{head=JSON.parse(readFile(join(origins,origin,"head.json"),"utf8"));}catch(error){if(missing(error))continue;return result("store-unreadable");}
++   if(!Number.isSafeInteger(head?.segment)||!Number.isSafeInteger(head.bytes))return result("store-unreadable");
+    let names;try{names=list(join(origins,origin,rule.segments));}catch(error){if(missing(error))continue;return result("store-unreadable");}
+-   for(const name of names)if(pattern.test(name)){const file=join(origins,origin,rule.segments,name);try{files.push({file,at:stat(file).mtimeMs});}catch(error){if(!missing(error))return result("store-unreadable");}}
++   for(const name of names)if(pattern.test(name)&&Number.parseInt(name,10)<=head.segment){const file=join(origins,origin,rule.segments,name);try{files.push({file,at:stat(file).mtimeMs,bytes:Number.parseInt(name,10)===head.segment?head.bytes:Number.POSITIVE_INFINITY});}catch(error){if(!missing(error))return result("store-unreadable");}}
+   }
+   files.sort((left,right)=>right.at-left.at||(left.file<right.file?-1:1));
+   const buffer=Buffer.alloc(rule.chunkBytes);
+-  for(const {file} of files){
+-   let handle,carry=Buffer.alloc(0);
++  for(const {file,bytes} of files){
++   let handle,carry=Buffer.alloc(0),left=bytes;
+    try{
+     handle=open(file,"r");
+     for(;;){
+      if(now()>=deadline)return result("timed-out");
+-     const count=read(handle,buffer,0,buffer.length,null),data=Buffer.concat([carry,buffer.subarray(0,count)]),cut=count===0?data.length:data.lastIndexOf(10)+1;
++     const count=read(handle,buffer,0,Math.min(buffer.length,left),null),data=Buffer.concat([carry,buffer.subarray(0,count)]),cut=count===0?data.length:data.lastIndexOf(10)+1;
+      reclaimPutDigestsV1(data.subarray(0,cut),wanted,found);
+      carry=data.subarray(cut);
++     left-=count;
+      if(count===0)break;
+     }
+    }catch(error){if(!missing(error))return result("store-unreadable");}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
+@@ -124,7 +124,11 @@
+  mkdirSync(join(store,"v1","blobs"),{recursive:true});
+  for(const round of vectors.cleanup.rounds as Kept[])if((round.where==="blob"||round.where==="both")&&round.sha256!=="")put(join(store,"v1","blobs",round.sha256.slice(0,2),round.sha256),round.content);
+  const journal=vectors.cleanup.store.events.map(event=>({version:1,hlc:"1699000000000-000000-g1-m01",path:"p.txt",bytes:3,executable:false,kind:"file",...event}));
+- put(join(store,"v1","origins",vectors.cleanup.store.origin,"segments","000000000001.jsonl"),`${journal.map(line=>JSON.stringify(line)).join("\n")}\n`);
++ const origin=join(store,"v1","origins",vectors.cleanup.store.origin),shown=`${journal.map(line=>JSON.stringify(line)).join("\n")}\n`;
++ const unshown=(vectors.cleanup.rounds as Kept[]).filter(round=>vectors.cleanup.scenarios.ok[round.name as keyof typeof vectors.cleanup.scenarios.ok]==="unpublished").map(round=>`${JSON.stringify({...journal[0],operation:"put",sha256:round.sha256})}\n`).join("");
++ put(join(origin,"segments","000000000001.jsonl"),`${shown}${unshown}`);
++ put(join(origin,"segments","000000000002.jsonl"),unshown);
++ put(join(origin,"head.json"),JSON.stringify({version:1,segment:1,bytes:Buffer.byteLength(shown),events:journal.length,hlc:"1699000000000-000000-g1-m01"}));
+  for(const round of vectors.cleanup.rounds as Kept[]){
+   const folder=join(base,round.name),file=join(folder,round.file);
+   put(file,round.content);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🟦️.ts
+@@ -108,7 +108,7 @@
+ test("lost-and-found rounds and run records: old unheld entries go, young and held ones stay",()=>{
+  const worktree=temporary(),root=join(worktree,".cache","f","lost");
+  const content=Buffer.alloc(8192,1),sha=createHash("sha256").update(content).digest("hex"),store=join(worktree,"store");
+- mkdirSync(join(store,"v1","origins","g1-m01","segments"),{recursive:true});writeFileSync(join(store,"v1","origins","g1-m01","segments","000000000001.jsonl"),`${JSON.stringify({version:1,hlc:"1699000000000-000000-g1-m01",operation:"put",path:"w/x",sha256:sha,bytes:content.length,executable:false,base:null})}\n`);
++ mkdirSync(join(store,"v1","origins","g1-m01","segments"),{recursive:true});const shown=`${JSON.stringify({version:1,hlc:"1699000000000-000000-g1-m01",operation:"put",path:"w/x",sha256:sha,bytes:content.length,executable:false,base:null})}\n`;writeFileSync(join(store,"v1","origins","g1-m01","segments","000000000001.jsonl"),shown);writeFileSync(join(store,"v1","origins","g1-m01","head.json"),JSON.stringify({version:1,segment:1,bytes:Buffer.byteLength(shown),events:1,hlc:"1699000000000-000000-g1-m01"}));
+  mkdirSync(join(worktree,".cache","f"),{recursive:true});writeFileSync(join(worktree,".cache","f","machine.json"),JSON.stringify({storeRoot:store}));
+  for(const row of vectors.leftovers.children){
+   touch(join(root,row.name,"f"),row.ageDays*DAY);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
+@@ -96,13 +96,22 @@
+ C=F["cleanup"];store=tempfile.mkdtemp(prefix="oracle-store-")
+ for r in C["rounds"]:
+     if r["where"] in("blob","both") and r["sha256"]: w(os.path.join(store,"v1","blobs",r["sha256"][:2],r["sha256"]),r["content"])
+-w(os.path.join(store,"v1","origins",C["store"]["origin"],"segments","000000000001.jsonl"),"".join(json.dumps(dict(e,version=1))+"\n" for e in C["store"]["events"]))
++origin=os.path.join(store,"v1","origins",C["store"]["origin"])
++shown="".join(json.dumps(dict(e,version=1))+"\n" for e in C["store"]["events"])
++unshown="".join(json.dumps({"version":1,"operation":"put","sha256":r["sha256"]})+"\n" for r in C["rounds"] if C["scenarios"]["ok"].get(r["name"])=="unpublished")
++w(os.path.join(origin,"segments","000000000001.jsonl"),shown+unshown)
++w(os.path.join(origin,"segments","000000000002.jsonl"),unshown)
++w(os.path.join(origin,"head.json"),json.dumps({"version":1,"segment":1,"bytes":len(shown.encode()),"events":len(C["store"]["events"]),"hlc":"1699000000000-000000-g1-m01"}))
+ def proven(sha,reachable):
+     if not reachable: return "store-unreadable"
+-    for dp,_,fs in os.walk(os.path.join(store,"v1","origins")):
+-        if os.path.basename(dp)!="segments": continue
+-        for f in fs:
+-            for line in open(os.path.join(dp,f),encoding="utf-8"):
++    origins=os.path.join(store,"v1","origins")
++    for name in os.listdir(origins):
++        head=json.load(open(os.path.join(origins,name,"head.json"),encoding="utf-8"))
++        for f in sorted(os.listdir(os.path.join(origins,name,"segments"))):
++            number=int(f[:12])
++            if number>head["segment"]: continue
++            data=open(os.path.join(origins,name,"segments",f),"rb").read()
++            for line in (data[:head["bytes"]] if number==head["segment"] else data).splitlines():
+                 e=json.loads(line)
+                 if e.get("operation")=="put" and e.get("sha256")==sha: return "published"
+     return "unpublished"

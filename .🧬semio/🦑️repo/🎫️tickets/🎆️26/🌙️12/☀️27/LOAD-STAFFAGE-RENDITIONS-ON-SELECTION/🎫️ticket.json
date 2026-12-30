@@ -1,0 +1,51 @@
+{
+  "title": "Load Staffage renditions on selection",
+  "emoji": "🎭",
+  "status": "closed",
+  "description": "Remove unrelated asset rendition transfers from cold Staffage detail and comparison. Load only a selected, applicable rendition with shared cancellation, localized loading and retry feedback. Verify real request counts, selection, fallback and reuse in packaged browsers.",
+  "summary": "Loaded only selected applicable renditions in asset detail and comparison, with shared cancellation, localized progress and explicit retry. The exact browser package passed 712 React tests, 16 site tests, 50 layouts and full scene exports. Cold model traffic dropped 133,246 compressed JavaScript bytes, and the 5,270-file release was byte-verified in the Pages checkout.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 07:50:21",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Remove unrelated asset rendition transfers from cold Staffage detail and comparison. Load only a selected, applicable rendition with shared cancellation, localized loading and retry feedback. Verify real request counts, selection, fallback and reuse in packaged browsers."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:01:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Loaded only selected applicable renditions in asset detail and comparison, with shared cancellation, localized progress and explicit retry. The exact browser package passed 712 React tests, 16 site tests, 50 layouts and full scene exports. Cold model traffic dropped 133,246 compressed JavaScript bytes, and the 5,270-file release was byte-verified in the Pages checkout.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⚖️compare/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎭️style-select/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-RENDITIONS-ON-SELECTION/renditions.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-RENDITIONS-ON-SELECTION/selected-rendition.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/LOAD-STAFFAGE-RENDITIONS-ON-SELECTION/verification.md"
+        }
+      ]
+    }
+  ]
+}

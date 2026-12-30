@@ -1,0 +1,32 @@
+[
+  {
+    "name": "core",
+    "hex": "0061736d0100000003020100",
+    "expected": [
+      {
+        "bytes": 12,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "name": "component",
+    "hex": "0061736d0d000100010c0061736d0100000003020100",
+    "expected": [
+      {
+        "bytes": 12,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "name": "nested",
+    "hex": "0061736d0d00010004160061736d0d000100010c0061736d0100000003020100",
+    "expected": [
+      {
+        "bytes": 12,
+        "functions": 1
+      }
+    ]
+  }
+]

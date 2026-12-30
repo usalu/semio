@@ -1,0 +1,25 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🔁️turn-settle/🟦️.ts
+@@ -375,3 +375,15 @@
+ }
+ 
++export class SurfaceRenderRefusedError extends Error {
++  readonly reason: string;
++  readonly surfaces: readonly string[];
++
++  constructor(message: string, reason: string, surfaces: readonly string[]) {
++    super(message);
++    this.name = "SurfaceRenderRefusedError";
++    this.reason = reason;
++    this.surfaces = surfaces;
++  }
++}
++
+ function pluginTurnStalledError(actorId: string, results: readonly WireTurnResult[], requiredSurfaceIds: ReadonlySet<string> | undefined, zeroProgress: number, continuations: number, call?: TypedOperationCall): Error {
+@@ -460,3 +472,5 @@
+     const missing = [...requiredSurfaceIds].filter((surface) => !published.has(surface));
+-    throw new Error(`PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(settleShellFaultMessages(actorId, results))}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`);
++    const faults = settleShellFaultMessages(actorId, results);
++    const message = `PluginRuntime: actor ${actorId} stopped without publishing requested UI surfaces (missing=${JSON.stringify(missing)}, status=${wireTurnStatusTag(results.at(-1)?.status)}, faults=${JSON.stringify(faults)}, turns=${JSON.stringify(settleMissingSurfaceDiagnosticsV1(results))})`;
++    throw faults.length ? new SurfaceRenderRefusedError(message, faults[0]!, missing) : new Error(message);
+   }

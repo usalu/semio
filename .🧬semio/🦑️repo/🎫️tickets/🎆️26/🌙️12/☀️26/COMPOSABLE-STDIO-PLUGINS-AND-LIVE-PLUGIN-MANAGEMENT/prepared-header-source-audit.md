@@ -1,0 +1,9 @@
+# Prepared header source audit
+
+Browser child 20261229T130537214Z-71837-bi8e2n failed source validation for 🧰️framework/🔨️modules/📡️replication/🚪️io/💾️binary/🔗️causal/🧩️atomic-group.rs: its prepared_header module points at absent prepared-header.rs. The declaration is an unstaged shared-worktree addition adjacent to a new retained wire source implementation and test. The replication subtree has no prepared-header file or other reference to this module. A framework-wide Rust text search found no consumers of this module; similarly named functions belong to unrelated plugin and job code. Git ls-files returned no tracked source with this name. A filesystem filename search excluding caches and generated output also found no matching file. No corrected path or matching implementation was established, so the shared changes were preserved.
+
+The existing AtomicBackboneSender recognition and prefix encoding bodies were subsequently extracted into the declared module, with the original public methods delegating to them. Portable JSON vectors cover empty, one-byte, 127-byte, 128-byte, maximum 256-byte, and oversized identifiers; the Rust test also checks truncated and foreign tags. SQLite independently calculated and verified the expected header vectors. The Rust test was not compiled or run because the ordered browser work was active.
+
+## Fixture custody follow-up
+
+The original sender-boundary count/header fixture at prepared-header.json has been replaced by a six-case sealed-header fixture with its own schema. The current prepared-header.rs test includes that file and exercises its id, bytes and edit fields. The path is not orphaned, and the previous sender-boundary values no longer exist there. No shared fixture, test or production source was changed; the prior SQLite sender-vector check cannot be rerun against the replacement data without inventing those rows.

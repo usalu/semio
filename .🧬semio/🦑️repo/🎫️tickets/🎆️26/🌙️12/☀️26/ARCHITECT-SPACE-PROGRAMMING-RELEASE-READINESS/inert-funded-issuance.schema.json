@@ -1,0 +1,44 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "ready",
+          "sameSource",
+          "funded",
+          "space",
+          "issued",
+          "case"
+        ],
+        "properties": {
+          "ready": {
+            "type": "boolean"
+          },
+          "sameSource": {
+            "type": "boolean"
+          },
+          "funded": {
+            "type": "boolean"
+          },
+          "space": {
+            "type": "boolean"
+          },
+          "issued": {
+            "type": "boolean"
+          },
+          "case": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

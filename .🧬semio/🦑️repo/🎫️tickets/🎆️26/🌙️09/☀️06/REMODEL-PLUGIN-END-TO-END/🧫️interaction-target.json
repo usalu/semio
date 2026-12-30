@@ -1,0 +1,11 @@
+[
+  { "name": "primary document", "source": "primary", "expected": { "program": null } },
+  { "name": "primary guest window", "source": "primary", "published": "world", "expected": { "program": null, "windowId": "world" } },
+  { "name": "primary addressed window wins", "source": "primary", "addressed": "main", "published": "world", "expected": { "program": null, "windowId": "main" } },
+  { "name": "spawned document", "source": "child", "expected": { "program": "child" } },
+  { "name": "spawned guest window", "source": "child", "published": "world", "expected": { "program": "child", "windowId": "child::world" } },
+  { "name": "spawned addressed window wins", "source": "child", "addressed": "child::main", "published": "world", "expected": { "program": "child", "windowId": "child::main" } },
+  { "name": "foreign window refused", "source": "child", "addressed": "other::world", "expected": null },
+  { "name": "stale source refused", "source": "stale", "expected": null },
+  { "name": "primary cannot write spawned window", "source": "primary", "addressed": "child::main", "expected": null }
+]

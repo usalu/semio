@@ -1,0 +1,5 @@
+15:49:07 m08 553 folders known, 70 to go, 7272 files, 84 to look at
+15:51:15 m08 743 folders known, 97 to go, 7653 files, 84 to look at
+15:53:18 m08 narrow 1265 folders, 8251 files; {'COPIED': 83} ; refused or gone 0 [] ; above 1 MB [('🌎️hub/🧩️compositions/📑️tender/🧩️component/🔣️.json', 3.1)] 1 ; folders without answer 0 ; 417 s, 160 MB
+m08 23 copies, 20445 files, 20705 contents; checksum wrong or missing: 0 [] ; may be cut off: 2
+

@@ -1,0 +1,6 @@
+import protobuf from "protobufjs";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";import {join} from "node:path";
+const fixture=JSON.parse(await readFile(join(process.cwd(),"🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🗜️codec/📤️command-encoder/🧪️copy-preflight.json"),"utf8"));
+function write(seq,pack,spr,members=[]){const w=protobuf.Writer.create().uint32(52).uint64(seq).bytes(pack).bytes(spr).uint32(members.length);for(const member of members){w.uint32(member.ordinal);for(const label of member.labels)w.string(label);w.bytes(Uint8Array.from(member.envelope));}return w;}
+for(const c of fixture.cases){const w=write(c.seq,new Uint8Array(c.pack),new Uint8Array(c.spr));assert.equal(w.len<=fixture.maximumBytes,c.fits,JSON.stringify(c));if(c.fits&&w.len===fixture.maximumBytes)assert.equal(w.finish().length,fixture.maximumBytes);}
+const x=fixture.wire;assert.deepEqual([...write(x.seq,Uint8Array.from(x.pack),Uint8Array.from(x.spr)).finish()],x.encoded);
+const m=fixture.member;const encoded=write(m.seq,Uint8Array.from(m.pack),Uint8Array.from(m.spr),[m]).finish();assert.deepEqual([...encoded],m.encoded);console.log(JSON.stringify({cases:fixture.cases.length,acceptedBoundary:fixture.maximumBytes,small:x.encoded,memberLength:encoded.length,memberWire:[...encoded]}));

@@ -227,6 +227,7 @@ Feature: Apply every typed EN 1999 mutation against an independent Python implem
       | change-conn-welds-filler-alloy | 🔗️change-conn-welds-filler-alloy | ✅apply  |
       | change-conn-welds-length | 🔗️change-conn-welds-length | ✅apply  |
       | change-conn-welds-beta-w | 🔗️change-conn-welds-beta-w | ✅apply  |
+      | change-conn-welds-direction | 🔗️change-conn-welds-direction | ✅apply  |
       | change-conn-welds-haz-extent | 🔗️change-conn-welds-haz-extent | ✅apply  |
       | change-conn-action-kind | 🔗️change-conn-action-kind | ✅apply  |
       | change-conn-action-category | 🔗️change-conn-action-category | ✅apply  |
@@ -460,6 +461,7 @@ Feature: Apply every typed EN 1999 mutation against an independent Python implem
       | change-conn-welds-filler-alloy | 🔗️change-conn-welds-filler-alloy | ✅apply  |
       | change-conn-welds-length | 🔗️change-conn-welds-length | ✅apply  |
       | change-conn-welds-beta-w | 🔗️change-conn-welds-beta-w | ✅apply  |
+      | change-conn-welds-direction | 🔗️change-conn-welds-direction | ✅apply  |
       | change-conn-welds-haz-extent | 🔗️change-conn-welds-haz-extent | ✅apply  |
       | change-conn-action-kind | 🔗️change-conn-action-kind | ✅apply  |
       | change-conn-action-category | 🔗️change-conn-action-category | ✅apply  |

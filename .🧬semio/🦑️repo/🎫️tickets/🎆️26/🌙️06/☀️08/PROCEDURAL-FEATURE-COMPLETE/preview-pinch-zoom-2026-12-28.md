@@ -1,0 +1,9 @@
+# Preview touch-action and pinch
+
+The 3D SVG now declares touch-action: pan-y pinch-zoom, retaining the existing pan-y permission and unchanged horizontal orbit handlers while allowing browser pinch gestures. The 2D SVG remains unchanged. A language-neutral fixture and React Testing Library DOM test failed against pan-y alone (20261228T164423818Z-84257-958hpe); the focused touch and orbit suites passed 7/7 (20261228T164436746Z-84770-q6rqv5). The independent css-tree lexer accepted the authored property grammar, and the complete site suite passed 44/44 (20261228T164513211Z-86082-8syh5p). These are source/DOM/grammar checks; actual gesture arbitration and scroll remain unverified.
+
+The ticket browser harness has an optional Chromium-only --pinch-zoom mode: on a staged preview it dispatches a two-contact spread on the SVG and requires visualViewport.scale to increase, saves distinct pinch proof, then restores scale for the remaining assertions. Use it with the managed run-preview-browser.ts and --touch-orbit for the existing horizontal gesture check. Syntax check 20261228T164513204Z-86081-ungms8 passed. No browser or build was run, so protocol gesture support and the proof itself remain to be verified on a candidate.
+
+## Vertical pan acceptance preparation
+
+Optional --vertical-pan targets the same SVG with a fixed-x one-contact upward CDP gesture. It checks the real ancestor main is scrollable and has remaining room, requires its scrollTop to increase and the rotation control to remain unchanged, and writes distinct proof. A language-neutral fixture validates bounded gesture coordinates (20261228T164723878Z-91835-49dvkh); harness syntax passed (20261228T164723872Z-91834-o0r4r9). This is preparation only: no Chromium was run and actual geometry, scroll behavior and gesture delivery remain unverified. It does not modify the existing pinch gesture path.

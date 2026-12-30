@@ -1,0 +1,15 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
+@@ -61,10 +61,10 @@
+ 
+ test("status and doctor name an idle or orphaned grant with its idle age and what it is charged, in both languages",()=>{
+  const full=(row:Row)=>({...grantOf(row),id:"gggggggg1",jobs:1,cpu:1,admittedAtMs:now-3600000,pid:1,bootAtMs:0,retainReservation:true}) as HostGrantV1;
+- const orphan=full(fixture.cases[0]!),idle=full(fixture.cases[1]!);
++ const named=(start:string)=>full(fixture.cases.find(row=>row.name.startsWith(start))!),orphan=named("the incident: 5382 MB"),idle=named("low for 30 min with a child");
+  expect(idleHostGrantReportV1(policy,orphan,now)).toEqual({kind:"orphaned",idleMilliseconds:30*60000,chargedMegabytes:540});
+  expect(idleHostGrantReportV1(policy,idle,now)).toEqual({kind:"idle",idleMilliseconds:30*60000,chargedMegabytes:540});
+- expect(idleHostGrantReportV1(policy,full(fixture.cases[2]!),now)).toBeUndefined();
++ expect(idleHostGrantReportV1(policy,named("low for 5 min with a child"),now)).toBeUndefined();
+  const settled={...idle,retainReservation:false,observedMegabytes:0};
+  expect(idleHostGrantReportV1(policy,settled,now)?.chargedMegabytes).toBe(0);
+  expect(idleHostGrantReportV1(policy,{...settled,admittedAtMs:now-700000,rampMilliseconds:1200000,lowSinceMs:now-650000},now)?.chargedMegabytes).toBeGreaterThan(0);

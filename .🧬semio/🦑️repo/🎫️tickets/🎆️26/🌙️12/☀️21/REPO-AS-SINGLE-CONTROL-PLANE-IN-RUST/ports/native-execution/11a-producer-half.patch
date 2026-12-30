@@ -1,0 +1,73 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/targets.rs	2026-12-23 08:22:23
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/targets.rs	2026-12-23 09:39:58
+@@ -323,16 +323,16 @@
+     if !eligible { return Ok(false); }
+     let command = command.filter(|text| text.starts_with("repo ")).ok_or_else(|| format!("Cargo owner test requires one script command: {}:{key}", owner.name))?;
+     let cwd = target.get("options").and_then(|options| options["cwd"].as_str()).unwrap_or(owner.root).to_owned();
+-    let bound = native::bind(&command, owner.workspace, &cwd, owner.root)?;
++    let bound = native::portable(&command, owner.workspace, &cwd, owner.root)?;
+     let manifest = native::manifest_of(stage.native_root);
+-    let tokens = native::literal_tokens(&bound.command)?;
++    let tokens = native::literal_tokens(&bound)?;
+     let declared = json!({"kind": "native-owner-command", "manifest": manifest, "workingDirectory": cwd, "program": tokens.first().cloned().unwrap_or_default(), "arguments": tokens.iter().skip(1).collect::<Vec<_>>()});
+     target.insert("executor".into(), json!("repo:script"));
+     let options = slot(target, "options");
+     options.insert("ownerArguments".into(), json!(true));
+     options.insert("cwd".into(), json!("."));
+     options.insert("nativeOwnerCommand".into(), declared);
+-    options.insert("command".into(), json!(format!("repo {} native owner-command --manifest {} --cwd {} -- {}", quoted(&SCRIPT), quoted(&manifest), quoted(&cwd), bound.command)));
++    options.insert("command".into(), json!(format!("repo {} native owner-command --manifest {} --cwd {} -- {}", quoted(&SCRIPT), quoted(&manifest), quoted(&cwd), bound)));
+     Ok(true)
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧱️native-stage/native.rs	2026-12-23 08:22:23
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🧱️native-stage/native.rs	2026-12-23 09:39:58
+@@ -121,6 +121,30 @@
+     Ok(Bound { tokens: std::iter::once(program).chain(arguments).collect(), script, command })
+ }
+ 
++/// 🧳️ A bound command with its script named from the working directory, the same text in every checkout.
++pub fn portable(command: &str, workspace: &str, directory: &str, project: &str) -> Result<String, String> {
++    let bound = bind(command, workspace, directory, project)?;
++    let mut words = literal_tokens(command)?;
++    if let Some(at) = bound.script.as_ref().and_then(|script| bound.tokens.iter().position(|word| word == script)) {
++        words[at] = portable_word(&words[at], workspace, directory, project);
++    }
++    Ok(words.into_iter().map(|word| Value::String(word).to_string()).collect::<Vec<_>>().join(" "))
++}
++
++/// ✏️ One script word: a word with a root token or an absolute path is rewritten from the working directory, every other word stays.
++fn portable_word(word: &str, workspace: &str, directory: &str, project: &str) -> String {
++    let expand = |value: &str| value.replace("{workspaceRoot}", workspace).replace("{projectRoot}", project);
++    let expanded = expand(word);
++    if expanded == word && !Path::new(word).is_absolute() { return word.replace('\\', "/"); }
++    let cwd = resolve(workspace, &expand(directory));
++    let target = resolve(&cwd, &expanded);
++    let from: Vec<&str> = cwd.split('/').filter(|part| !part.is_empty()).collect();
++    let to: Vec<&str> = target.split('/').filter(|part| !part.is_empty()).collect();
++    let shared = from.iter().zip(&to).take_while(|(left, right)| left == right).count();
++    let local = std::iter::repeat_n("..", from.len() - shared).chain(to[shared..].iter().copied()).collect::<Vec<_>>().join("/");
++    if local.starts_with("../") { local } else { format!("./{local}") }
++}
++
+ /// 📚️ One parsed Cargo manifest.
+ pub struct Cargo { pub document: Value, pub package: bool }
+ 
+@@ -413,6 +437,17 @@
+ #[cfg(test)]
+ mod tests {
+     use super::*;
++
++    #[test]
++    fn an_owner_command_is_the_same_text_in_every_checkout() {
++        let corpus: Value = serde_json::from_str(include_str!("../../📤️arguments/🧪️tests/🧳️two-checkouts/🔣️.json")).unwrap();
++        for row in corpus["scripts"].as_array().unwrap() {
++            let directory = row["cwd"].as_str().unwrap_or_else(|| corpus["workingDirectory"].as_str().unwrap());
++            let text = |workspace: &str| portable(row["authored"].as_str().unwrap(), workspace, directory, corpus["projectRoot"].as_str().unwrap()).unwrap();
++            assert_eq!(text("/checkouts/first"), text("/other/place/second"), "{row}");
++            assert!(literal_tokens(&text("/checkouts/first")).unwrap().iter().any(|word| word == row["word"].as_str().unwrap()), "{row}");
++        }
++    }
+ 
+     #[test]
+     fn recipes_hash_their_sorted_text() {

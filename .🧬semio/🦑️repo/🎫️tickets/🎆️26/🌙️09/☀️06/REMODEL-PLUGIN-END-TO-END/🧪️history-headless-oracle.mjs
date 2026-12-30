@@ -1,0 +1,11 @@
+import { readFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import Ajv from "ajv";
+import assert from "node:assert/strict";
+const ticket = dirname(fileURLToPath(import.meta.url));
+const fixture = JSON.parse(await readFile(join(ticket,"🧫️history-headless-witness.json"),"utf8"));
+const schema = { type:"object", required:["cases"], properties:{cases:{type:"array",minItems:6,items:{type:"object",required:["name","ready","head","same","start","end","extent","expected"],properties:{name:{type:"string"},ready:{type:"boolean"},head:{type:"boolean"},same:{type:"boolean"},start:{type:"integer",minimum:0},end:{type:"integer",minimum:0},extent:{type:"integer",minimum:0},expected:{type:"boolean"}}}}}};
+assert.equal(new Ajv().validate(schema,fixture),true);
+for(const row of fixture.cases) assert.equal([row.ready,!row.head,row.same,row.start===0,row.end===row.extent].every(Boolean),row.expected,row.name);
+console.log(`AJV and independent JS witness oracle: ${fixture.cases.length} cases passed`);

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://semio.tech/fixtures/linked-merge.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "document", "member", "payload", "cases"],
+  "properties": {
+    "version": { "const": 1 },
+    "document": { "type": "string", "minLength": 1 },
+    "member": { "type": "object", "additionalProperties": false, "required": ["slot", "id", "schema"], "properties": { "slot": { "type": "string", "minLength": 1 }, "id": { "type": "string", "minLength": 1 }, "schema": { "type": "string", "minLength": 1 } } },
+    "payload": { "type": "object", "additionalProperties": false, "required": ["seed", "lengths"], "properties": { "seed": { "type": "string", "minLength": 1 }, "lengths": { "type": "object", "additionalProperties": false, "required": ["below", "above"], "properties": { "below": { "$ref": "#/$defs/length" }, "above": { "$ref": "#/$defs/length" } } } } },
+    "cases": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/case" } }
+  },
+  "$defs": {
+    "length": { "type": "object", "additionalProperties": false, "required": ["relativeTo", "delta"], "properties": { "relativeTo": { "const": "production-frame-limit" }, "delta": { "type": "integer", "not": { "const": 0 } } } },
+    "case": { "type": "object", "additionalProperties": false, "required": ["id", "kind", "incomingDocument", "incomingMember", "localEvents", "incomingEvents", "expected"], "properties": {
+      "id": { "type": "string", "minLength": 1 },
+      "kind": { "enum": ["restore", "merge"] },
+      "incomingDocument": { "type": "string", "minLength": 1 },
+      "incomingMember": { "type": "string", "minLength": 1 },
+      "localEvents": { "$ref": "#/$defs/events" },
+      "incomingEvents": { "$ref": "#/$defs/events" },
+      "expected": { "type": "object", "additionalProperties": false, "required": ["outcome", "document", "member", "events", "historyEdit", "viewedAlternative"], "properties": {
+        "outcome": { "enum": ["restored", "merged", "refused"] },
+        "document": { "type": "string", "minLength": 1 },
+        "member": { "type": "string", "minLength": 1 },
+        "events": { "$ref": "#/$defs/events" },
+        "historyEdit": { "enum": ["absent", "preserved"] },
+        "viewedAlternative": { "enum": ["incoming", "preserved"] }
+      } }
+    } },
+    "events": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 } }
+  }
+}

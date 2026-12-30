@@ -1,0 +1,164 @@
+{
+  "free": [
+    1,
+    2,
+    3
+  ],
+  "projection": {
+    "type": "perspective",
+    "yfov": 0.71,
+    "znear": 0.2,
+    "zfar": 250
+  },
+  "nodes": {
+    "object": {
+      "x": 1
+    },
+    "near": {
+      "x": 3,
+      "camera": "Inspection"
+    },
+    "far": {
+      "x": 8,
+      "camera": "Inspection"
+    },
+    "duplicate": {
+      "x": 3,
+      "camera": "Inspection"
+    },
+    "nearParent": {
+      "x": 3
+    },
+    "farParent": {
+      "x": 8
+    },
+    "nearChild": {
+      "x": 0,
+      "camera": "Inspection",
+      "parent": "nearParent"
+    },
+    "farChild": {
+      "x": 0,
+      "camera": "Inspection",
+      "parent": "farParent"
+    }
+  },
+  "cases": [
+    {
+      "name": "an earlier node is deleted",
+      "before": [
+        "object",
+        "near",
+        "far"
+      ],
+      "selected": "Inspection (2)",
+      "after": [
+        "near",
+        "far"
+      ],
+      "expected": "Inspection (1)",
+      "node": "near",
+      "x": 3
+    },
+    {
+      "name": "an earlier node is added",
+      "before": [
+        "near",
+        "far"
+      ],
+      "selected": "Inspection (1)",
+      "after": [
+        "object",
+        "near",
+        "far"
+      ],
+      "expected": "Inspection (2)",
+      "node": "near",
+      "x": 3
+    },
+    {
+      "name": "the viewed camera is deleted",
+      "before": [
+        "object",
+        "near",
+        "far"
+      ],
+      "selected": "Inspection (2)",
+      "after": [
+        "object",
+        "far"
+      ],
+      "expected": "Free view",
+      "x": 1
+    },
+    {
+      "name": "duplicate exact camera locations make identity ambiguous",
+      "before": [
+        "near",
+        "far"
+      ],
+      "selected": "Inspection (1)",
+      "after": [
+        "duplicate",
+        "near",
+        "far"
+      ],
+      "expected": "Free view",
+      "x": 1
+    },
+    {
+      "name": "equal local positions are distinguished by their parents",
+      "before": [
+        "object",
+        "nearParent",
+        "nearChild",
+        "farParent",
+        "farChild"
+      ],
+      "selected": "Inspection (3)",
+      "after": [
+        "nearParent",
+        "nearChild",
+        "farParent",
+        "farChild"
+      ],
+      "expected": "Inspection (2)",
+      "node": "nearChild",
+      "x": 3
+    },
+    {
+      "name": "authoritative node IDs disambiguate identical camera mounts",
+      "stable": true,
+      "before": [
+        "near",
+        "duplicate",
+        "far"
+      ],
+      "selected": "Inspection (2)",
+      "after": [
+        "duplicate",
+        "far",
+        "near"
+      ],
+      "expected": "Inspection (1)",
+      "node": "duplicate",
+      "x": 3
+    },
+    {
+      "name": "an authoritative camera ID cannot transfer to an identical mount",
+      "stable": true,
+      "before": [
+        "duplicate",
+        "far",
+        "object"
+      ],
+      "selected": "Inspection (1)",
+      "after": [
+        "near",
+        "far"
+      ],
+      "expected": "Free view",
+      "x": 1
+    }
+  ]
+}

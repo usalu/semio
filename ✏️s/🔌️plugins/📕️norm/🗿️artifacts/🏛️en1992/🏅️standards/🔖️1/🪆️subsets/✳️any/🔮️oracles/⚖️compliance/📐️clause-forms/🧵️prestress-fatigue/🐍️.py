@@ -41,8 +41,9 @@ def pr06(case):
 
 def pr07(case):
     kind = "post-bonded" if case["text"].get("bond", "post_bonded") == "post_bonded" else "pre-or-unbonded"
-    pm = case["num"]["pm_t"]
-    return {"pk_sup": ndp(f"ndp.en1992.p-r-sup.{kind}", case["annex"]) * pm, "pk_inf": ndp(f"ndp.en1992.p-r-inf.{kind}", case["annex"]) * pm, "gamma_p": 1.0}
+    n = case["num"]
+    upper, lower = (n[f"r_{side}"] if f"r_{side}" in n else ndp(f"ndp.en1992.p-r-{side}.{kind}", case["annex"]) for side in ("sup", "inf"))
+    return {"pk_sup": upper * n["pm_t"], "pk_inf": lower * n["pm_t"], "gamma_p": 1.0}
 
 
 def pr08(case):
@@ -52,7 +53,7 @@ def pr08(case):
 
 def pr09(case):
     n, annex = case["num"], case["annex"]
-    t = 0.25 * (1 - n["a"] / n["h"]) * n["pmax"]
+    t = 0.25 * (1 - n["a"] / n["h"]) * (1.35 if annex == "De" else 1.2) * n["pmax"]
     required = t / fyd_of(annex, n.get("fyk", 500.0))
     values = {"t_burst": t, "as_burst": required / 1e6}
     if "as_provided" in n:
@@ -62,7 +63,7 @@ def pr09(case):
 
 def pr10(case):
     n = case["num"]
-    return {"util": n["sigma_c"] / ((0.7 if n.get("nonlinear_creep_proven", 0.0) > 0 else 0.6) * n["fck_t"])}
+    return {"util": n["sigma_c"] / (ndp("ndp.en1992.prestress-sigma-c-transfer-proven" if n.get("nonlinear_creep_proven", 0.0) > 0 else "ndp.en1992.prestress-sigma-c-transfer", case["annex"]) * n["fck_t"])}
 
 
 def f01(case):
@@ -94,8 +95,8 @@ def f05(case):
 
 def f06(case):
     n = case["num"]
-    cap = 0.9 if n.get("fck", 30.0) <= 50 else 0.8
-    values = {"util": (n["v_max"] / n["v_rd_c"]) / min(0.5 + 0.45 * n["v_min"] / n["v_rd_c"], cap)}
+    base, slope, cap = (ndp(f"ndp.en1992.fatigue-shear.{key}", case["annex"]) for key in ("base", "slope", "cap-c50" if n.get("fck", 30.0) <= 50 else "cap-high"))
+    values = {"util": (n["v_max"] / n["v_rd_c"]) / min(base + (1.0 if n["v_min"] < 0 else slope) * n["v_min"] / n["v_rd_c"], cap)}
     if "cot_theta" in n:
         values["cot_fat"] = min(math.sqrt(n["cot_theta"]), 1.5)
     return values

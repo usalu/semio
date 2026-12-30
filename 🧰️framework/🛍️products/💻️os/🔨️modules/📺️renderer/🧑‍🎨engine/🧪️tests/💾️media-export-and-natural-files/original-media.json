@@ -1,7 +1,10 @@
 [
-  {"name": "successful transfer", "mode": "complete", "frames": ["begin", "page", "page", "complete"], "progress": [4096,4097], "finished": 1, "result": "complete"},
+  {"name": "successful transfer", "mode": "complete", "frames": ["begin", "page", "page", "complete"], "progress": [4096,4097], "finished": 1, "settling": [0], "result": "complete"},
   {"name": "ownership lost during selection", "mode": "stale-selection", "frames": ["cancel"], "progress": [], "finished": 0, "result": "cancelled"},
   {"name": "selection dismissed", "mode": "empty-selection", "frames": ["cancel"], "progress": [], "finished": 0, "result": "cancelled"},
   {"name": "cancellation after first page", "mode": "abort", "frames": ["begin", "page", "cancel"], "progress": [4096], "finished": 1, "result": "cancelled"},
-  {"name": "retirement fails after first page", "mode": "failed-retirement", "frames": ["begin", "page", "cancel"], "progress": [4096], "finished": 1, "result": "Original media transfer and retirement failed"}
+  {"name": "retirement fails after first page", "mode": "failed-retirement", "frames": ["begin", "page", "cancel"], "progress": [4096], "finished": 1, "result": "Original media transfer and retirement failed"},
+  {"name": "read refusal survives its own retirement", "mode": "read-refusal", "frames": ["begin", "cancel"], "progress": [], "finished": 1, "result": "original-media.changed"},
+  {"name": "document replacement during retirement still cancels", "mode": "stale-during-close", "frames": ["begin", "cancel"], "progress": [], "finished": 1, "result": "cancelled"},
+  {"name": "synchronous retirement failure is attempted once", "mode": "synchronous-close-failure", "frames": ["begin", "cancel"], "progress": [], "finished": 1, "result": "Original media transfer and retirement failed"}
 ]

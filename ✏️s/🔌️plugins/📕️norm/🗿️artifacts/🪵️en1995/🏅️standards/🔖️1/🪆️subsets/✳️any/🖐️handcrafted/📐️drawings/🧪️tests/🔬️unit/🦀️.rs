@@ -35,6 +35,7 @@ fn a_member_without_a_notch_is_a_plain_rectangle() {
     assert_eq!(column_of(&diagram, "Ratio α = h_ef/h"), [1.0]);
 }
 
+/// 🔩️ The rows of a bolt of 12 mm stand 4 d = 48 mm apart (EN 1995-1-1, Table 8.4), the a₂ the 3D view draws too; the document has no a₂ of its own.
 #[test]
 fn the_regular_fastener_grid_follows_number_rows_and_distances() {
     let mut document = showcase();
@@ -44,7 +45,7 @@ fn the_regular_fastener_grid_follows_number_rows_and_distances() {
     let diagram = fastener_plan(&document, &document.connections[0]);
     let near = |left: &[f64], right: &[f64]| left.len() == right.len() && left.iter().zip(right).all(|(a, b)| (a - b).abs() < 1e-9);
     assert!(near(column_of(&diagram, "Position along the grain x"), &[70.0, 130.0, 190.0, 70.0, 130.0, 190.0]));
-    assert!(near(column_of(&diagram, "Position across the grain y"), &[30.0, 30.0, 30.0, 90.0, 90.0, 90.0]));
+    assert!(near(column_of(&diagram, "Position across the grain y"), &[30.0, 30.0, 30.0, 78.0, 78.0, 78.0]));
 }
 
 #[test]
@@ -69,4 +70,29 @@ fn the_charred_section_shrinks_with_the_fire_duration_and_is_whole_at_zero() {
     let d_char = column_of(&burnt, "Char depth d_char")[0];
     assert!((15.0..30.0).contains(&d_char), "30 min of softwood glulam chars 0.5 to 1 mm/min: {d_char}");
     assert!(column_of(&burnt, "Residual depth h_fi")[0] < 400.0 && column_of(&burnt, "Residual width b_fi")[0] < 200.0);
+}
+
+/// 📏️ A negative span or depth is refused by the checks; the drawing shows an empty member instead of ending.
+#[test]
+fn a_negative_span_or_depth_draws_an_empty_member() {
+    for (span, depth) in [(-6.0, 0.4), (6.0, -0.4), (0.0, 0.0)] {
+        let mut document = showcase();
+        document.cutouts.clear();
+        (document.members[0].span_m, document.members[0].h_m, document.members[0].notch_depth_m) = (span, depth, 0.1);
+        assert_eq!(notch_elevation(&document, &document.members[0]).id, notch_id(&document.members[0].id));
+    }
+}
+
+/// ✂️ The plan shows at most the drawing limit and names both numbers; a plan that shows all says nothing.
+#[test]
+fn a_plan_with_too_many_fasteners_says_how_many_it_shows() {
+    let mut document = showcase();
+    document.fasteners.clear();
+    (document.connections[0].number, document.connections[0].rows) = (1_000_000_000, 4);
+    let diagram = fastener_plan(&document, &document.connections[0]);
+    assert_eq!(fastener_points(&document, &document.connections[0]).0.len(), 2000);
+    assert!(diagram.description.en.contains("The drawing shows 2000 of 1000000000 fasteners."), "{}", diagram.description.en);
+    assert!(diagram.description.de.contains("Die Zeichnung zeigt 2000 von 1000000000 Verbindungsmitteln."), "{}", diagram.description.de);
+    (document.connections[0].number, document.connections[0].rows) = (8, 2);
+    assert_eq!(partial_plan(&document, &document.connections[0]), Default::default());
 }

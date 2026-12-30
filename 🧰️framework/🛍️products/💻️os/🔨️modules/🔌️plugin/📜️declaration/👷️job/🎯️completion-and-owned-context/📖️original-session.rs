@@ -749,7 +749,7 @@ mod tests {
         let open=receiver.original_open_identity().unwrap();
         let effects=registry.drain();
         let semio_framework::kernel::Effect::DocumentOriginalOpen{req,..}=&effects[0] else { panic!("open effect") };
-        registry.append_chunk(*req,&[1,2,3],false,1024);
+        registry.append_chunk(*req,&[1,2,3],false,1024).unwrap();
         for candidate in [&foreign,&wake] {
             caller.retirement_turn(grant,|cx| { let demand=RetainedOriginalHost::cancel_original_receiver_demand(); semio_framework_job::close_original_source_effect_step(cx,demand,|effect| { let result=host.cancel_original_receiver(&mut receiver,candidate,effect); RetainedWorkPoll::Complete(RetainedWorkOutcome{result,work:effect.performed_work()}) })?; Ok(()) }).unwrap();
             if candidate.will_wake(&foreign) { assert!(receiver.is_pending()); }
@@ -777,7 +777,7 @@ mod tests {
         for (request, open) in [(first_cleanup, first_open), (second_cleanup, second_open)] {
             let id = semio_framework::kernel::RequestId(request.0);
             let mut receipt = Some(Ok(DocumentOriginalReceipt::Reconciled { open_req: open.0 }.encode().unwrap()));
-            assert!(registry.resolve_document_original(id, &mut receipt));
+            assert!(registry.resolve_document_original(id, &mut receipt).is_ok());
             registry.release_document_original(id);
         }
         assert_eq!(registry.cancel_instance_step(&mut cursor), RequestCloseStep::Complete);

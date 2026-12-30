@@ -1,0 +1,1 @@
+import {readFileSync} from 'node:fs'; import assert from 'node:assert/strict'; const rows=JSON.parse(readFileSync(new URL('./editor-hit-lt-cases.json',import.meta.url))); for(const {x,w,out} of rows){const a=w.slice(1).findIndex((right,i)=>x<(w[i]+right)/2);assert.equal(a<0?w.length-1:a,out)} console.log('4 fixture rows passed');

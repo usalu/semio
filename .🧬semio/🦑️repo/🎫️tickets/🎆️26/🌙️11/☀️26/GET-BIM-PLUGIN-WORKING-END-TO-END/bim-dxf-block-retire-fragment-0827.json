@@ -1,0 +1,23 @@
+[
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🦀️.rs",
+    "before": "58239a38e26e23a5bb91f0d36ee8afe771b2e40c82e22e7c71dd96b54c304521",
+    "after": "ca7a5125a5f06f6be30496b82e8b5dba1745b2624f041b44a6bfcdbba1fa10b2",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🧫️retire.json",
+    "before": null,
+    "after": "65c02d95bc7a09eb803bd7b22f371c41f9851303c8152a0e22abd4461b1fdcae",
+    "source": "object"
+  },
+  {
+    "stage": "guest",
+    "path": "✏️s/🔌️plugins/🏙️bim/🗿️artifacts/🏢️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/📄️sheets/🖇️vectors/🧫️retire.schema.json",
+    "before": null,
+    "after": "7071ff2914f04cabc4f00c72f55849a7e34371ca0d829bb22ebc8cb4cd1fafdf",
+    "source": "object"
+  }
+]

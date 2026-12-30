@@ -143,7 +143,7 @@ impl Spec {
     }
 
     pub fn with_handles(mut self, handles: Vec<String>) -> Self {
-        self.handles = handles;
+        self.handles.extend(handles);
         self
     }
 
@@ -220,15 +220,18 @@ impl Out {
         }
     }
 
-    /// 🎯️ Whether the entity `id` is part of this projection; modules test it before building an entity's geometry.
-    pub fn wants(&self, id: &str) -> bool {
+    fn wants(&self, id: &str) -> bool {
         self.part().wants(id)
     }
 
-    /// 📥️ Pushes an entity built outside the spec builder (the case forms of the projection kit); its document row is the case of its base id.
+    /// 🚪️ Starts the document entity `id` of `collection`: every annotation that follows belongs to it, also when none of its solids is drawn. Returns whether the entity is part of this projection; modules test it before building the geometry.
+    pub fn enter(&mut self, collection: &str, id: &str) -> bool {
+        self.owner = ENTITY_KINDS.iter().find(|kind| kind.collection == collection).map(|kind| entity_ref(kind.scene_kind, id, &format!("{collection}[id={id}]")));
+        self.wants(id)
+    }
+
+    /// 📥️ Pushes an entity built outside the spec builder (the case forms of the projection kit).
     pub fn push_entity(&mut self, entity: SceneEntity, points: &[Vec3]) {
-        let id = base_id(&entity.entity.id);
-        self.owner = Some(entity_ref(EntityKind::Solid, id, &format!("cases[id={id}]")));
         if !self.wants(&entity.entity.id) {
             return;
         }
@@ -237,7 +240,6 @@ impl Out {
     }
 
     pub fn push(&mut self, spec: Spec, points: &[Vec3]) {
-        self.owner = Some(owner_of(&spec));
         if !self.wants(&spec.id) {
             return;
         }
@@ -268,30 +270,23 @@ impl Out {
     }
 }
 
-/// 🧭️ The document entity a scene entity belongs to, from the collection its path starts with.
-fn owner_of(spec: &Spec) -> EntityRef {
-    let id = base_id(&spec.id);
-    let collection = spec.path.split('[').next().unwrap_or_default();
-    let kind = ENTITY_KINDS.iter().find(|k| k.collection == collection).map_or(spec.kind, |k| k.scene_kind);
-    entity_ref(kind, id, &format!("{collection}[id={id}]"))
-}
-
 /// 🆔️ Every document entity in outliner order: the members, the anchors, the grade rows (concrete, reinforcement, prestressing steel), then the cases `declared` accepts; their sub-entities (`id:tag`) are projected with them.
 pub fn entities_where(document: &En1992Snapshot, declared: impl Fn(&CaseRow) -> bool) -> Vec<EntityRef> {
     let of = |collection: &'static str, ids: Vec<&str>| ENTITY_KINDS.iter().find(|k| k.collection == collection).map_or_else(Vec::new, |k| ids.into_iter().map(|id| entity_ref(k.scene_kind, id, &format!("{collection}[id={id}]"))).collect::<Vec<_>>());
     [of("members", document.members.iter().map(|e| e.id.as_str()).collect()), of("anchors", document.anchors.iter().map(|e| e.id.as_str()).collect()), of("concreteGrades", document.concrete_grades.iter().map(|e| e.id.as_str()).collect()), of("reinforcementGrades", document.reinforcement_grades.iter().map(|e| e.id.as_str()).collect()), of("prestressSteels", document.prestress_steels.iter().map(|e| e.id.as_str()).collect()), of("cases", document.cases.iter().filter(|e| declared(e)).map(|e| e.id.as_str()).collect())].concat()
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends in front of the field legends of the fragments and the description; the field tracks are added by the scene root.
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends in front of the field legends of the fragments, which stand in the order of their ids whichever fragment brought them, and the description; the field tracks are added by the scene root.
 pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
-    let fields = std::mem::take(&mut scene.legends);
+    let mut fields = std::mem::take(&mut scene.legends);
+    fields.sort_by(|a, b| a.id.cmp(&b.id));
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[LAYER_GRADES]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
 }
@@ -327,6 +322,11 @@ pub fn mm(meters: f64) -> String {
 
 pub fn kn(newton: f64) -> String {
     format!("{:.1}", newton / 1000.0)
+}
+
+/// 🔢 [`kn`] with the decimal comma.
+pub fn kn_de(newton: f64) -> String {
+    semio_s_plugin_norm_compliance::german_number(kn(newton))
 }
 
 pub fn load_kind(kind: semio_s_artifact_norm_en1992_model::ActionKind) -> LoadKind {

@@ -1,0 +1,256 @@
+[
+  {
+    "name": "missing witness waits",
+    "pair": {
+      "expected": null,
+      "stale": null,
+      "frame": null,
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "wait"
+  },
+  {
+    "name": "initial offscreen fits",
+    "pair": {
+      "expected": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "stale": null,
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "zoom"
+  },
+  {
+    "name": "late fit requires another zoom",
+    "pair": {
+      "expected": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "stale": null,
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 1,
+    "expected": "zoom"
+  },
+  {
+    "name": "edited offscreen",
+    "pair": {
+      "expected": null,
+      "stale": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "zoom"
+  },
+  {
+    "name": "retention offscreen",
+    "pair": {
+      "expected": null,
+      "stale": null,
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "zoom"
+  },
+  {
+    "name": "bounded exhaustion",
+    "pair": {
+      "expected": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "stale": null,
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 8,
+    "expected": "refuse"
+  },
+  {
+    "name": "stale witness cannot zoom",
+    "pair": {
+      "expected": null,
+      "stale": null,
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 601,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "wait"
+  },
+  {
+    "name": "stale outline waits",
+    "pair": {
+      "expected": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "stale": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 0,
+    "expected": "wait"
+  },
+  {
+    "name": "painted outline succeeds",
+    "pair": {
+      "expected": [
+        220,
+        220,
+        220,
+        220
+      ],
+      "stale": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "frame": {
+        "matrix": [
+          10,
+          0,
+          0,
+          10,
+          20,
+          20
+        ],
+        "width": 600,
+        "height": 400
+      },
+      "canvas": {
+        "width": 600,
+        "height": 400
+      }
+    },
+    "attempts": 2,
+    "expected": "accept"
+  }
+]

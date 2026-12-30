@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Bound original pure wire fixture",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bytes",
+    "sameOwner",
+    "substituteOwner",
+    "foreignRecipient",
+    "deniedMovesBuffer",
+    "cancelAfter",
+    "nonPureOwner",
+    "foreignSource"
+  ],
+  "properties": {
+    "bytes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 255
+      }
+    },
+    "sameOwner": {
+      "const": true
+    },
+    "substituteOwner": {
+      "const": false
+    },
+    "foreignRecipient": {
+      "const": false
+    },
+    "deniedMovesBuffer": {
+      "const": false
+    },
+    "cancelAfter": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    "nonPureOwner": {
+      "const": false
+    },
+    "foreignSource": {
+      "const": false
+    }
+  }
+}

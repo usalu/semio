@@ -1,0 +1,20 @@
+import {readFile,writeFile,mkdir} from "node:fs/promises";
+import {createHash} from "node:crypto";
+import {join,dirname} from "node:path";
+import {strict as assert} from "node:assert";
+const ticket=import.meta.dir,gen=join(ticket,"🗑️generated"),c6=join(gen,"c6"),c7=join(gen,"c7"),lock="🧰️framework/Cargo.lock";
+const receipt=JSON.parse(await readFile(join(gen,"cancellation-c6-receipt.json"),"utf8")),meta=JSON.parse(await readFile(join(c7,"stage.json"),"utf8"));
+const hash=(b:Uint8Array)=>createHash("sha256").update(b).digest("hex");
+for(const [p,h] of Object.entries(receipt.live))assert.equal(hash(await readFile(p)),h,p);
+for(const [p,h] of Object.entries(receipt.files))assert.equal(hash(await readFile(join(c6,p))),h,p);
+for(const [p,h] of Object.entries(meta.bases))assert.equal(hash(await readFile(p)),h,p);
+const seed=await readFile(lock),candidate=await readFile(join(gen,"jn","tree",lock));
+assert.equal(hash(seed),"478a57f38bfc182bbc84cccae578790e528b936727c66643f3fd2d325e6546da");
+assert.equal(hash(candidate),"67deebf851b97a2067decb9a44b18182763075efc683b4e3badfb1c87b0591f9");
+const parse=(b:Buffer)=>Bun.TOML.parse(b.toString()) as any;
+const registry=(b:Buffer)=>(parse(b).package as any[]).filter(p=>p.source).map(p=>JSON.stringify([p.name,p.version,p.source,p.checksum??null])).sort();
+assert.deepEqual(registry(seed),registry(candidate),"registry versions or checksums changed");
+for(const [p,h] of Object.entries(receipt.files)){let dest=join(c7,p);assert(dest.length<=256,p);await mkdir(dirname(dest),{recursive:true});let b=await readFile(join(c6,p));await writeFile(dest,b);assert.equal(hash(await readFile(dest)),h);}
+await writeFile(join(c7,"tree",lock),candidate);
+const files={...receipt.files,["tree/"+lock]:hash(candidate)};await writeFile(join(gen,"cancellation-c7-receipt.json"),JSON.stringify({stage:"c7",live:meta.bases,files},null,2)+"\n",{flag:"wx"});
+console.log(JSON.stringify({stage:"c7",seed:hash(seed),candidate:hash(candidate),registryChanges:0,files:Object.keys(files).length}));

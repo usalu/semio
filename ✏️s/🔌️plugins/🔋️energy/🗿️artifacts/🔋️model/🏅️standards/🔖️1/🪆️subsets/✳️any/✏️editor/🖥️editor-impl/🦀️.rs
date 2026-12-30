@@ -3,8 +3,9 @@
 use super::*;
 use semio_framework_2d_compute::EngineHandles;
 
-#[path = "../📄️natural-file/🦀️.rs"]
-pub(crate) mod natural_file;
+pub(crate) use crate::file_transfer::natural_file;
+#[path = "🌧️portable-capture/🦀️.rs"]
+mod portable_capture;
 
 //#region 🔖️Editor
 #[derive(Default, Clone, Copy)]
@@ -66,6 +67,17 @@ impl ArtifactEditor for EnergyModelEditor {
     }
 
     const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = natural_file::PAGED_MAXIMUM_BYTES;
+    const FILE_ACTIONS: &'static [semio_plugin::FileActionSpec] = &[portable_capture::SPEC];
+
+    fn admit_paged_file_action(
+        action: &str, args: &[u8], _snapshot: &Self::Snapshot,
+        source: &mut Option<semio_plugin::NaturalFilePagedSource>,
+        receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Vec<Self::Mutation>>>,
+        cx: &mut semio_plugin::StepContext<'_>,
+    ) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure> {
+        if action != portable_capture::ACTION { return Ok(None); }
+        portable_capture::admit(args, source, receiving, cx).map(Some)
+    }
 
     fn admit_paged_natural_file_decode_owner(source: &mut Option<semio_plugin::NaturalFilePagedSource>, contract: semio_plugin::ToolExecutionContract, receiving: &mut Option<semio_plugin::NaturalFileDecodeOwner<Self::Snapshot>>, cx: &mut semio_plugin::StepContext<'_>) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
         semio_plugin::admit_streamed_natural_decode(&mut None, source, contract, natural_file::stream, receiving, cx)
@@ -104,7 +116,7 @@ impl ArtifactEditor for EnergyModelEditor {
         use super::model_window::gestures::{building::Building, session};
         let Some(window) = view_state.window_id.clone().filter(|id| view_state.window_instances.iter().any(|instance| instance.id == *id && instance.window_kind_id == model_window::WINDOW_KIND_ID)) else { return Default::default() };
         let gesture = model_window::transient::current(transient);
-        let tool = session::Tool::of(view_state.active_utility_id.as_deref());
+        let tool = session::Tool::of(view_state.window_utility(None));
         let selection: Vec<u32> = interaction.selection(ENERGY_MODEL_INTERACTION_DOMAIN).ids.iter().filter_map(|id| id.parse().ok()).collect();
         let model = doc.snapshot.model.read();
         let hidden = model_window::config::current(cfg).map_or(&[][..], |window| window.hidden_zones.as_slice());
@@ -307,11 +319,11 @@ fn render_body(
     let node = match body_key {
         structure::BODY_KEY => structure::render(doc.snapshot, view_state.locale)?,
         zones::BODY_KEY => zones::render(doc.snapshot, crate::editor_config::unit_system(cfg.snapshot), view_state.locale)?,
-        simulation::BODY_KEY => simulation::render(doc.original_tool_run(), cfg.snapshot, doc.snapshot.model.read().run_period, doc.snapshot.weather_link.get().as_ref(), doc.render_operation().map(|operation| operation.canonical_base_revision), station, view_state.locale),
+        simulation::BODY_KEY => simulation::render(doc.original_tool_run(), cfg.snapshot, doc.snapshot.model.read().run_period, doc.snapshot.weather_link.get().as_ref(), doc.snapshot.selected_portable_weather(), doc.render_operation().map(|operation| operation.canonical_base_revision), station, view_state.locale),
         model_window::BODY_KEY => {
             let energy=doc.original_tool_run().filter(|run|run.tool_id==crate::editor_edit::tools::simulation::TOOL_ID && results_current(run,cfg.snapshot,doc.render_operation().map(|operation| operation.canonical_base_revision))).and_then(|run|run.payload).and_then(crate::editor_results::indexed::IndexedEnergyResults::new);
             let months=energy.as_ref().and_then(crate::editor_results::monthly::published::PublishedMonths::new);
-            model_window::period::render_period(&doc.snapshot.model.read(),interaction,energy.as_ref(),months.as_ref(),gesture.period,crate::editor_config::result_field(cfg.snapshot),view_state.locale,model_window::config::current(cfg),crate::editor_config::unit_system(cfg.snapshot),Some(model_window::Editing{state:gesture,tool:model_window::gestures::session::Tool::of(view_state.active_utility_id.as_deref())}))?
+            model_window::period::render_period(&doc.snapshot.model.read(),interaction,energy.as_ref(),months.as_ref(),gesture.period,crate::editor_config::result_field(cfg.snapshot),view_state.locale,model_window::config::current(cfg),crate::editor_config::unit_system(cfg.snapshot),Some(model_window::Editing{state:gesture,tool:model_window::gestures::session::Tool::of(view_state.window_utility(None))}))?
 
         }
         results_window::BODY_KEY => results_window::render(doc.original_tool_run(), cfg.snapshot, &results_window::stored(cfg.window::<results_window::config::EnergyResultsWindowConfigOwner>()), doc.render_operation().map(|operation| operation.canonical_base_revision), doc.snapshot, crate::editor_interaction::catalogue::findings::cache::RevisionKey::of(doc).as_ref(), &semio_plugin::TreeWindows::for_body(view_state, results_window::BODY_KEY), view_state.locale)?,

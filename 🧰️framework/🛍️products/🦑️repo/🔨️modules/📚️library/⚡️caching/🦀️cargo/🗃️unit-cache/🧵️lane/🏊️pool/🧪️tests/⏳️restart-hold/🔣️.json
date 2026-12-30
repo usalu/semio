@@ -1,6 +1,30 @@
 {
  "version": 1,
- "policy": {"productPrefix": "q", "retainMilliseconds": 43200000},
+ "policy": {"productPrefix": "q", "retainMilliseconds": 43200000, "restartHoldMilliseconds": 1800000},
+ "records": [
+  {"id": "no record file", "file": "missing", "expect": false},
+  {"id": "a plain file where the lane directory belongs", "file": "notdir", "checkAfterMs": 0, "expect": false},
+  {"id": "torn and fresh", "file": "text", "text": "{\"version\":1,\"id\":", "agedMs": 1000, "expect": true},
+  {"id": "torn and older than the hold", "file": "text", "text": "{\"version\":1,\"id\":", "agedMs": 1801000, "expect": false},
+  {"id": "torn, modified a year ahead, is held now", "file": "text", "text": "", "agedMs": -31536000000, "expect": true},
+  {"id": "torn, modified a year ahead, is free after the hold time", "file": "text", "text": "", "agedMs": -31536000000, "checkAfterMs": 1860000, "expect": false},
+  {"id": "no lane record", "file": "text", "text": "{}", "agedMs": 1000, "expect": true},
+  {"id": "a hold that is no number", "file": "text", "text": "{\"version\":1,\"id\":\"p000001\",\"createdMs\":1,\"holdUntilMs\":\"soon\"}", "agedMs": 1000, "expect": true},
+  {"id": "the record of another lane", "file": "text", "text": "{\"version\":1,\"id\":\"p000002\",\"createdMs\":1}", "agedMs": 1000, "expect": true},
+  {"id": "a valid held record", "file": "record", "holdDeltaMs": 60000, "expect": true},
+  {"id": "a valid expired record", "file": "record", "holdDeltaMs": -60000, "expect": false},
+  {"id": "a valid record without a hold", "file": "record", "expect": false},
+  {"id": "unreadable and fresh", "file": "unreadable", "agedMs": 1000, "expect": true},
+  {"id": "unreadable and older than the hold", "file": "unreadable", "agedMs": 1801000, "expect": false},
+  {"id": "not even inspectable", "file": "sealed", "agedMs": 1801000, "checkAfterMs": 31536000000, "expect": true}
+ ],
+ "times": [
+  {"id": "a past modification time counts, the change time does not", "mtimeMs": 99000000, "ctimeMs": 100000000, "nowMs": 100000000, "expect": true},
+  {"id": "a later change time does not extend an old modification time", "mtimeMs": 98000000, "ctimeMs": 100000000, "nowMs": 100000000, "expect": false},
+  {"id": "both in the future: the clock was set back", "mtimeMs": 31636000000, "ctimeMs": 103600000, "nowMs": 100000000, "expect": true},
+  {"id": "both in the future, just before the clock passed the change time by the hold", "mtimeMs": 31636000000, "ctimeMs": 103600000, "nowMs": 105399999, "expect": true},
+  {"id": "both in the future, once the clock passed the change time by the hold", "mtimeMs": 31636000000, "ctimeMs": 103600000, "nowMs": 105400000, "expect": false}
+ ],
  "retained": [
   {"id": "p1a2b3c", "lastUsedMs": 99000000, "nowMs": 100000000, "holdUntilMs": 100000001, "expect": true},
   {"id": "p1a2b3c", "lastUsedMs": 99000000, "nowMs": 100000000, "holdUntilMs": 100000000, "expect": false},

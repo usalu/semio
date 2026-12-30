@@ -1,0 +1,117 @@
+[
+  {
+    "name": "anchor-dense",
+    "pages": [
+      84,
+      0
+    ],
+    "current": 0,
+    "offset": null,
+    "first": [
+      0,
+      0,
+      1
+    ],
+    "last": [
+      39,
+      0,
+      79
+    ]
+  },
+  {
+    "name": "next-dense",
+    "pages": [
+      84,
+      0
+    ],
+    "current": 0,
+    "offset": 40,
+    "first": [
+      40,
+      0,
+      81
+    ],
+    "last": [
+      79,
+      0,
+      159
+    ]
+  },
+  {
+    "name": "last-dense",
+    "pages": [
+      84,
+      0
+    ],
+    "current": 0,
+    "offset": 80,
+    "first": [
+      80,
+      0,
+      161
+    ],
+    "last": [
+      83,
+      0,
+      167
+    ]
+  },
+  {
+    "name": "previous-to-start",
+    "pages": [
+      84,
+      0
+    ],
+    "current": 0,
+    "offset": 0,
+    "first": [
+      0,
+      0,
+      1
+    ],
+    "last": [
+      39,
+      0,
+      79
+    ]
+  },
+  {
+    "name": "offset-after-document-shrinks",
+    "pages": [
+      2,
+      0
+    ],
+    "current": 0,
+    "offset": 80,
+    "first": [
+      0,
+      0,
+      1
+    ],
+    "last": [
+      1,
+      0,
+      3
+    ]
+  },
+  {
+    "name": "ordinary-navigation-reanchors",
+    "pages": [
+      42,
+      0,
+      44
+    ],
+    "current": 2,
+    "offset": null,
+    "first": [
+      42,
+      2,
+      1
+    ],
+    "last": [
+      81,
+      2,
+      79
+    ]
+  }
+]

@@ -53,7 +53,7 @@ fn viewer_projection_preserves_frame_groups_and_vector_path() {
         }],
     };
     let identity = SceneIdentity { instance: 1, base: 2, generation: 3, revision: [4; 32] };
-    let mut candidate = CandidateJson::new(identity, 9, &plan, false, Some(frame), 1);
+    let mut candidate = CandidateJson::new(identity, 9, (&plan).into(), false, Some(frame), 1);
     let stock = RetainedCloneGrant {
         maximum_items: 1 << 20,
         maximum_copy_bytes: 1 << 24,
@@ -65,19 +65,19 @@ fn viewer_projection_preserves_frame_groups_and_vector_path() {
         OperationId(734), Generation(1), stock, || Some(1), u64::MAX, 1_000_000,
     );
     caller.turn(RetainedCloneGrant { maximum_copy_bytes: 0, ..grant() }, |cx| {
-        candidate.advance(identity, 9, &plan, &[], cx)
+        candidate.advance(identity, 9, (&plan).into(), &[], cx)
     }).unwrap();
     assert!(!candidate.ready());
     for _ in 0..10_000 {
         if candidate.ready() {
             break;
         }
-        caller.turn(grant(), |cx| candidate.advance(identity, 9, &plan, &[], cx)).unwrap();
+        caller.turn(grant(), |cx| candidate.advance(identity, 9, (&plan).into(), &[], cx)).unwrap();
     }
     assert!(candidate.ready());
     let mut lane = None;
     caller.turn(grant(), |cx| {
-        let (output, progress) = candidate.take(identity, 9, &plan, cx.retained_grant()).unwrap();
+        let (output, progress) = candidate.take(identity, 9, (&plan).into(), cx.retained_grant()).unwrap();
         lane = Some(output);
         cx.consume_retained(progress)?;
         cx.consume_fuel(1);

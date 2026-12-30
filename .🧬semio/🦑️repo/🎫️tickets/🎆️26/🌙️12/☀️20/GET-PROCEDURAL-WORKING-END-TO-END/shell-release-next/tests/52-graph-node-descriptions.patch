@@ -1,0 +1,56 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🧫️fixtures/🔣️.json
+@@ -0,0 +1,18 @@
++{
++  "items": [
++    { "kind": "neuron", "neuronKind": "brep.prim3d.box", "name": "Box", "abbreviation": "Bx", "icon": "box", "summary": "Creates a solid box from width, depth and height" },
++    { "kind": "neuron", "neuronKind": "brep.measure.area", "name": "Fläche messen", "abbreviation": "Fl", "icon": "ruler", "summary": "Misst die Größe einer Fläche" },
++    { "kind": "neuron", "neuronKind": "math.add", "name": "Add", "abbreviation": "Ad", "icon": "plus", "summary": "Sums two numbers" }
++  ],
++  "queries": [
++    { "query": "box", "found": ["Box"] },
++    { "query": "solid box", "found": ["Box"] },
++    { "query": "box prim3d", "found": ["Box"] },
++    { "query": "flache", "found": ["Fläche messen"] },
++    { "query": "flaeche", "found": ["Fläche messen"] },
++    { "query": "grosse flache", "found": ["Fläche messen"] },
++    { "query": "groesse", "found": ["Fläche messen"] },
++    { "query": "sum numbers", "found": ["Add"] },
++    { "query": "box numbers", "found": [] }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🪄️catalogue-spotlight/🧪️tests/🧩️component/🟦️.tsx
+@@ -0,0 +1,22 @@
++// @vitest-environment jsdom
++/** 🧪️ The add-node menu: what it says about each node. */
++
++import { cleanup, fireEvent, render } from "@testing-library/react";
++import { afterEach, describe, expect, it } from "vitest";
++import fixture from "../../🧫️fixtures/🔣️.json";
++import { FlowSpotlight } from "../../🟦️.tsx";
++
++afterEach(cleanup);
++
++const sections = [{ id: "all", title: "Nodes", items: fixture.items }];
++describe("flow catalogue search", () => {
++  it("says what each node does and tells a screen reader which one is active", () => {
++    const { getByRole, getAllByRole } = render(<FlowSpotlight state={{ screen: { x: 0, y: 0 }, world: { x: 0, y: 0 } }} sections={sections} onPreview={() => {}} onCommit={() => {}} onClose={() => {}} />);
++    const input = getByRole("combobox");
++    fireEvent.change(input, { target: { value: "box" } });
++    const option = getAllByRole("option")[0]!;
++    expect(option.textContent).toContain("Creates a solid box from width, depth and height");
++    expect(input.getAttribute("aria-activedescendant")).toBe(option.id);
++    expect(input.getAttribute("aria-controls")).toBe(getByRole("listbox").id);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -286,6 +286,7 @@
+   elementSuite("🌐️World3dHost", "📏️modelling", "tsx"),
+   elementSuite("🌐️World3dHost/✂️section-tool", "🧩️component", "tsx"),
+   elementSuite("🕸️NodeGraph/👆️touch-menu", "🧩️component", "tsx"),
++  elementSuite("🕸️NodeGraph/🪄️catalogue-spotlight", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost/📐️measure-tool", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost", "🔀️projection-pane", "tsx"),
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),

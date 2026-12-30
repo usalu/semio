@@ -1,0 +1,7 @@
+# Two-tab candidate diagnostic
+
+Run the ticket's `flow-acceptance.ts` with `--two-tab-candidate=<published-folder> --browser-channel=chrome`. Add `--two-tab-takeover` to exercise the separately opted-in takeover and return synchronization. The run verifies the candidate receipt, serves the receipt-pinned files, observes both pages for errors and request failures, and writes a diagnostic report and screenshots under the ticket's generated output. It does not write an acceptance receipt or authorize promotion.
+
+The bilingual scenario uses a fresh shared context per language, creates and identifies one saved document, opens that document in the second tab, observes follower updates, and attempts insertion with the follower focused. It checks both graphs remain unchanged during the observation window. The optional takeover checks role reversal, existing nodes, and a subsequent saved update observed by the former writer.
+
+The neutral fixture is checked against its JSON schema with Ajv and against the actual localized document-library labels. The Playwright Chrome stand-in passes both library and already-open entry paths, with takeover enabled in one case. The existing browser candidate tests and `--dry-run --browser-channel=chrome` pass; conflicting candidate modes and takeover without a candidate are rejected. This validates the diagnostic harness only: the scenario has not been run against a real release, and must not be used as evidence for the full Chrome gate or promotion until a real release is independently verified.

@@ -15,6 +15,12 @@ mod octets {
         Ok(JsonBorrowNode::Scalar(JsonWriteNode::Octets(value.as_slice())))
     }
 }
+mod request_id_decimal {
+    use super::*;
+    pub fn borrow_json<'a>(value: &'a RequestId, context: &'a dyn JsonBorrowContext) -> Result<JsonBorrowNode<'a>, JsonBorrowError> {
+        decimal_generation::borrow_json(&value.0, context)
+    }
+}
 mod completion_request_id {
     use super::*;
     pub fn borrow_json<'a>(value: &'a HostRequestCompletionId, context: &'a dyn JsonBorrowContext) -> Result<JsonBorrowNode<'a>, JsonBorrowError> {
@@ -237,6 +243,7 @@ pub enum Effect {
         req: RequestId,
         link: String,
     },
+    CurrentByteRange { #[value(with = "request_id_decimal")] req: RequestId, #[value(with = "decimal_generation")] operation: u64, #[value(with = "decimal_generation")] generation: u64, revision: [u8; 32], url: String, #[value(with = "decimal_generation")] offset: u64, length: u32 },
     HostRequestCompletionAck { #[value(with = "completion_request_id")] req: HostRequestCompletionId, accepted: bool },
     DocumentOriginalOpen { req: RequestId, document_id: String, link: String, expected_hash: Vec<u8> },
     DocumentOriginalPoll { req: RequestId, owner: u64 },

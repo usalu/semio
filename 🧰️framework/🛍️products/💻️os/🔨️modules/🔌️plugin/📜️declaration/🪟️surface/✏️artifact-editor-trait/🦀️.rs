@@ -17,6 +17,11 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 📐️ Declares the physical authority frame needed to retain this editor's original mutation batch.
     fn owned_mutation_batch_birth_bytes() -> Option<usize> { None }
 
+    /// 🔍️ Selects the editor's funded parent replay probe when its mutation supports immutable projection.
+    fn parent_replay_probe_factory() -> Option<store::ParentReplayProbeFactory<Self::Snapshot, Self::Mutation>> {
+        None
+    }
+
     /// 🫱️ Admits the original editor batch only when its first-party retirement authority is funded.
     fn admit_owned_mutation_batch(_values: &mut Option<Vec<Self::Mutation>>, _grant: RetainedCloneGrant) -> Result<Option<(store::MemberStoreOwnedBatch, RetainedCloneProgress)>, ValueError> { Ok(None) }
 
@@ -106,6 +111,12 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 📬️ Acknowledges an admitted mounted UI refresh, if this editor owns one.
     fn take_mounted_ui_refresh(_instance_id: u32) -> bool { false }
 
+    /// 🪟️ Identifies the pending panel on this mounted instance without consuming the request.
+    fn mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32) -> Option<&'static str> { None }
+
+    /// 📬️ Consumes the matching panel request after the host admits its scope.
+    fn take_mounted_ui_refresh_panel(_owner: &ArtifactInstanceOperationOwnerHandle, _instance_id: u32, _panel: &'static str) -> bool { false }
+
     /// 📏️ Quotes a pending preparation retry; unconfigured editors have no retry demand.
     fn mounted_job_preparation_retry_demand(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot) -> Option<semio_framework_value::RetirementDemand> { None }
 
@@ -128,7 +139,7 @@ pub trait ArtifactEditor: Default + Send + 'static {
         true
     }
 
-    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
+    fn mounted_job_prepare_snapshot_read(_operation: AppRenderOperationContext, _snapshot: &Self::Snapshot, _windows: &WindowConfigOwnerRegistry, _window_transients: &WindowTransientOwnerRegistry, _view: Option<&ViewModel>, _grant: RetainedCloneGrant) -> crate::MountedSnapshotReadPreparation {
         crate::MountedSnapshotReadPreparation::default()
     }
 
@@ -185,12 +196,13 @@ pub trait ArtifactEditor: Default + Send + 'static {
         Ok(())
     }
 
-    /// 🎯️ Declares an exact attached config owner for a command verb.
+    /// 🎯️ Declares the exact attached window supplying config input for a command verb.
     fn retained_window_config_target<'a>(_verb: &str, _view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Ok(None)
     }
 
-    /// 🎯️ Resolves the config owner for a command that carries an explicit window address.
+    /// 🧭️ Resolves the config input owner from an explicit window address in the command.
+    /// The factory publication contract governs config writes.
     fn retained_typed_window_config_target<'a>(verb: &str, _command: &'a Self::Command, view: Option<&'a ViewModel>) -> Result<Option<(&'a str, &'static str)>, Fault> {
         Self::retained_window_config_target(verb, view)
     }
@@ -530,6 +542,9 @@ pub trait ArtifactEditor: Default + Send + 'static {
     /// 🪢️ The peer window configuration this render body reads.
     fn linked_render_window<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<&'a str> { None }
 
+    /// 🪟️ Declares another attached window whose transient the body reads during rendering.
+    fn render_window_transient_target<'a>(_body_key: &str, _view_state: &'a ViewModel) -> Option<(&'a str, &'static str)> { None }
+
     fn render(body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree>;
     /// 🖼️ Renders against the same instance-retained operation owner used by typed jobs.
     fn render_with_instance_operation_owner(owner: &ArtifactInstanceOperationOwnerHandle, body_key: &str, doc: &ArtifactView<'_, Self::Snapshot>, cfg: &ConfigView<'_, Self::Config>, view_state: &ViewModel) -> UiAssemblyResult<ComponentTree> {
@@ -693,6 +708,14 @@ pub trait ArtifactEditor: Default + Send + 'static {
 
     /// 📎️ The import actions that read a picked file through the paged natural source instead of their arguments.
     const FILE_ACTIONS: &'static [semio_plugin_decl_app::FileActionSpec] = &[];
+
+    /// 🌧️ Admits a picked file and its action arguments to an editor-owned paged decoder.
+    fn admit_paged_file_action(
+        _action: &str, _args: &[u8], _snapshot: &Self::Snapshot,
+        _source: &mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,
+        _receiving: &mut Option<NaturalFileDecodeOwner<Vec<Self::Mutation>>>,
+        _cx: &mut semio_framework_job::StepContext<'_>,
+    ) -> Result<Option<bool>, semio_framework_job::OriginalTurnFailure> { Ok(None) }
 
     /// 🫴️ The reader of one picked file of a declared action: it takes the file in chunks and ends in the mutations the action makes of `snapshot`. The file itself reaches no event.
     fn file_action_stream(_action: &str, _args: Option<&semio_framework_value::DslValue>, _snapshot: &Self::Snapshot) -> Result<Box<dyn semio_plugin_decl_app::NaturalFileStream<Vec<Self::Mutation>>>, MediaError> {

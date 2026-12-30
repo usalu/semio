@@ -1,0 +1,645 @@
+{
+  "expected": {
+    "candidateSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "releaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "baselineSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "cohorts": [
+      {
+        "cohort": "committed",
+        "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "asset": {
+          "path": "/old/a",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 16,
+          "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      },
+      {
+        "cohort": "current",
+        "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "asset": {
+          "path": "/old/a",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 16,
+          "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "valid": true,
+      "proof": {
+        "schema": "bim-pages-upgrade-proof/v1",
+        "candidateSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "releaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baselineSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cohorts": [
+          {
+            "cohort": "committed",
+            "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "results": [
+              {
+                "language": "en",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "cohort": "current",
+            "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "results": [
+              {
+                "language": "en",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "valid": false,
+      "proof": {
+        "schema": "bim-pages-upgrade-proof/v1",
+        "candidateSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "releaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baselineSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "cohorts": [
+          {
+            "cohort": "committed",
+            "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "results": [
+              {
+                "language": "en",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": false
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": false
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "cohort": "current",
+            "oldReleaseSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "results": [
+              {
+                "language": "en",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": false
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              },
+              {
+                "language": "de",
+                "asset": {
+                  "path": "/old/a",
+                  "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+                  "bytes": 16,
+                  "rangeSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                },
+                "checks": [
+                  {
+                    "name": "previous release asset cached",
+                    "pass": false
+                  },
+                  {
+                    "name": "the drawing changes a stored document",
+                    "pass": true
+                  },
+                  {
+                    "name": "wall on the first deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "the page is the second deployment",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset range is available from the union host",
+                    "pass": true
+                  },
+                  {
+                    "name": "candidate worker retains both release cohorts",
+                    "pass": true
+                  },
+                  {
+                    "name": "previous asset remains in the release cache",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached range did not reach the host",
+                    "pass": true
+                  },
+                  {
+                    "name": "cached previous asset range survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "the drawing survives the update",
+                    "pass": true
+                  },
+                  {
+                    "name": "drawing goes on",
+                    "pass": true
+                  },
+                  {
+                    "name": "and is kept over a reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no notice after the reload",
+                    "pass": true
+                  },
+                  {
+                    "name": "no refused request",
+                    "pass": true
+                  },
+                  {
+                    "name": "no error",
+                    "pass": true
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "mutation": "changeBuildingAnalysisMethod",
+  "id": "bldg-office",
+  "newAnalysisMethod": "lf"
+}

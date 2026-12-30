@@ -72,3 +72,21 @@ pub async fn settle(app: &mut NormApp) {
 pub async fn render(app: &mut NormApp, body_key: &str) -> String {
     semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
 }
+
+/// ⏳️ Whether the window still waits for the live evaluation instead of showing check rows.
+pub fn is_pending(rendered: &str) -> bool {
+    rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+}
+
+/// ⏳️ Repaints `body_key` until the live evaluation behind it has settled: one paint waits only the paint budget, so the first one may still show the placeholder.
+pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+    let mut rendered = render(app, body_key).await;
+    for _ in 0..600 {
+        if !is_pending(&rendered) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        rendered = render(app, body_key).await;
+    }
+    rendered
+}

@@ -1,0 +1,9 @@
+# World3d picture receipt repair
+
+The managed current-source World3d fixture initially timed out even though the neutral model was visible. The host published its geometry revision and the visual owner tagged meshes with that revision, but failed to pass it to `WorldInstancesLayer`, so the actual per-mesh draw callback correctly refused its receipt. Supplying the same revision restores the fence; a rerun produced a matching model receipt.
+
+The detached capture still failed because the host no longer mounted the existing `WorldPictureSourceV1` or supplied its capture callback to the shown-window owner. It also notified only the global shown registry, not the isolated picture registry. The host again lends the bounded existing capture capability, touches the active scoped registry on paint and capture changes, and subscribes the shown owner to actual batch drawn transitions. Exact document/window, current receipt, camera, lifecycle and masked-image checks remain in force.
+
+The current-source real World3d browser fixture passes in managed Chromium and WebKit. Each drew a visible matching receipt and produced a 256×256 detached PNG; pngjs independently counted 1,408 and 1,416 red model pixels, respectively. A zero-scale model and identical pixel control were refused. Focused picture-owner tests passed 6/6, including missing receipt and owner retirement; the mounted World3d keyboard regression passed 1/1 after these changes. The fixture uses a controlled triangle scene and host and does not prove native saved-archive replay, gallery persistence, or a release candidate. No native build ran.
+
+Live World3dHost SHA-256 after verification: `0eac2b33698ce847dbacd9cba91ae3ac576ca6350a7cb97d93f245d33b8084fc`. Fixture runner `🧪️world-picture-browser-run.mjs` supports `SEMIO_PICTURE_BROWSER=webkit` and retains failure diagnostics.

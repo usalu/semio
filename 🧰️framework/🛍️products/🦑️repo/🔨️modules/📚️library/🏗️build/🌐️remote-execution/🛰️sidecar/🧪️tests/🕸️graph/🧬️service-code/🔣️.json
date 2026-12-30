@@ -1,0 +1,32 @@
+[
+ {
+  "name": "nothing changes",
+  "file": null,
+  "moves": false
+ },
+ {
+  "name": "the rule that ends processes is repaired",
+  "file": "graph/🔬️stall/🌳️tree/🟦️.ts",
+  "moves": true
+ },
+ {
+  "name": "a declared limit the rule loads changes",
+  "file": "graph/🔬️stall/🌳️tree/🔣️.json",
+  "moves": true
+ },
+ {
+  "name": "a file the service does not load changes",
+  "file": "graph/🔬️stall/📓️.md",
+  "moves": false
+ },
+ {
+  "name": "a file outside the service changes",
+  "file": "other/🟦️.ts",
+  "moves": false
+ },
+ {
+  "name": "the code of the read changes",
+  "file": "read",
+  "moves": true
+ }
+]

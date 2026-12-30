@@ -1,0 +1,4 @@
+/** 🧪 Distinguishes exact STEP witnesses even when binary64 rounds them identically. */
+import {expect,test} from 'bun:test';import vectors from './ifc-structural-decimal-seam-cases.json';import {exactDecimalOrientation} from './ifc-structural-decimal-predicate.ts';
+test('exact decimal witnesses and same-rounded collision',()=>{const original=vectors.cases[0]!.points;for(const row of vectors.cases){expect(exactDecimalOrientation(row.points)===0n).toBe(row.collinear);expect(row.points.every((p,i)=>p.every((v,j)=>Object.is(Number(v),Number(original[i]![j]!))))).toBe(row.sameBinaryAsOriginal);}});
+test('bounded syntax refuses untrusted large inputs',()=>{for(const t of ['1','1.E999','1.'.padEnd(70,'0'),'nan'])expect(()=>exactDecimalOrientation([[t,'0.'],['1.','0.'],['0.','1.']])).toThrow();});

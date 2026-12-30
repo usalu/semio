@@ -1,0 +1,116 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/operation-completions.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/operation-completions.ts
+@@ -2,13 +2,15 @@
+ import type { ActorMutationHoldV1 } from "../🛑️mutation-barrier/🟦️.ts";
+ import type { TypedOperationToken } from "@semio-tech/framework-actor/wire-turn/turn-result";
+ 
+-type Birth = { child: object; owner: BrowserActorActionOwnerV1; started: BrowserActorOperationStartV1; posted: boolean; confirmed: boolean; emitted: boolean; token?: string; fault?: string; hold?: ActorMutationHoldV1; notify: boolean; reads?: AbortController };
++type Transition = { birth: Birth; from: string; to: string };
++type Birth = { currentGeneration: string; transition?: Transition; child: object; owner: BrowserActorActionOwnerV1; started: BrowserActorOperationStartV1; posted: boolean; confirmed: boolean; emitted: boolean; token?: string; fault?: string; hold?: ActorMutationHoldV1; notify: boolean; reads?: AbortController };
+ const key = (operation: string, generation: string) => `${operation}:${generation}`;
+ 
+ /** 🏁️ Retains a terminal page until both its guest acknowledgement and action reply cross their owners. */
+ export class OperationCompletionRegistry {
+   private readonly births = new Map<string, Birth>();
+   private readonly acknowledgements = new WeakMap<object, Birth>();
++  private readonly transitions = new WeakMap<object, Transition>();
+ 
+   started(child: object, action: BrowserActorActionOwnerV1, started: BrowserActorOperationStartV1, hold?: ActorMutationHoldV1, notify = true): void {
+     if (started.operationId === "0") return;
+@@ -24,14 +26,14 @@
+       this.births.delete(completed[0]);
+     }
+     const { scope, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence } = action;
+-    this.births.set(id, { child, owner: { scope: { ...scope }, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence }, started: { ...started }, posted: false, confirmed: false, emitted: false, hold, notify });
++    this.births.set(id, { currentGeneration: started.generation, child, owner: { scope: { ...scope }, verifiedSurfaceId, appChannelVersion, activationGeneration, instanceId, surfaceRevision, actionSequence }, started: { ...started }, posted: false, confirmed: false, emitted: false, hold, notify });
+   }
+ 
+   /** 🔑 Lends read authority only while the matching issued operation has no terminal result. */
+   captureDocumentRead(child: object, operation: bigint, generation: bigint) {
+-    const id = key(operation.toString(), generation.toString());
+-    const birth = this.births.get(id);
+-    if (!birth || birth.child !== child || birth.token !== undefined) return undefined;
++    const birth = this.current(child, operation, generation);
++    if (!birth || birth.token !== undefined || birth.transition) return undefined;
++    const id = key(birth.started.operationId, birth.started.generation);
+     birth.reads ??= new AbortController();
+     const { signal } = birth.reads;
+     return {
+@@ -41,10 +43,33 @@
+     };
+   }
+ 
++  private current(child: object, operation: bigint, generation: bigint): Birth | undefined {
++    const matches = [...this.births.values()].filter(birth => birth.child === child && !birth.emitted && birth.started.operationId === operation.toString() && birth.currentGeneration === generation.toString());
++    return matches.length === 1 ? matches[0] : undefined;
++  }
++
++  /** 🧾️ Holds one exact Store generation transition until its original page acknowledgement succeeds. */
++  observeArtifact(child: object, token: TypedOperationToken, acknowledgement: object, payload: Uint8Array): boolean {
++    const candidates = [...this.births.values()].filter(birth => birth.child === child && !birth.emitted && birth.token === undefined && birth.owner.instanceId === token.receiver && birth.started.operationId === token.operation.toString());
++    if (!candidates.length) return false;
++    if (payload.byteLength > 96) throw Error("operation-generation-invalid-receipt");
++    let text: string; try { text = new TextDecoder("utf-8", { fatal: true }).decode(payload); } catch { throw Error("operation-generation-invalid-receipt"); }
++    const match = /^\{"generationBefore":(0|[1-9][0-9]{0,19}),"generationAfter":(0|[1-9][0-9]{0,19})\}$/u.exec(text);
++    if (!match) throw Error("operation-generation-invalid-receipt");
++    const before = BigInt(match[1]!), after = BigInt(match[2]!);
++    if (before > 0xffffffffffffffffn || after > 0xffffffffffffffffn || after <= before || after !== token.generation) throw Error("operation-generation-invalid-receipt");
++    const matches = candidates.filter(birth => birth.currentGeneration === before.toString());
++    if (matches.length !== 1 || matches[0]!.transition) throw Error("operation-generation-owner-mismatch");
++    const birth = matches[0]!, transition = { birth, from: before.toString(), to: after.toString() };
++    birth.reads?.abort(); birth.reads = undefined;
++    birth.transition = transition; this.transitions.set(acknowledgement, transition);
++    return true;
++  }
++
+   observe(child: object, token: TypedOperationToken, acknowledgement: object, guestFault?: string): boolean {
+     const fault = guestFault === undefined ? undefined : Array.from(guestFault).slice(0, 4096).join("");
+-    const birth = this.births.get(key(token.operation.toString(), token.generation.toString()));
+-    if (!birth || birth.child !== child || birth.owner.instanceId !== token.receiver) return false;
++    const birth = this.current(child, token.operation, token.generation);
++    if (!birth || birth.transition || birth.owner.instanceId !== token.receiver) return false;
+     const identity = `${token.receiver}:${token.operation}:${token.generation}:${token.sequence}:${token.attempt}`;
+     if (birth.token !== undefined && (birth.token !== identity || birth.fault !== fault)) throw Error("operation-completion-conflicting-terminal");
+     birth.token = identity;
+@@ -55,6 +80,13 @@
+   }
+ 
+   confirm(child: object, acknowledgement: object): BrowserActorOperationCompletionV1 | undefined {
++    const transition = this.transitions.get(acknowledgement);
++    if (transition) {
++      const birth = transition.birth;
++      if (birth.child !== child || birth.transition !== transition || birth.currentGeneration !== transition.from || this.births.get(key(birth.started.operationId, birth.started.generation)) !== birth) return;
++      this.transitions.delete(acknowledgement); birth.transition = undefined; birth.currentGeneration = transition.to;
++      return;
++    }
+     const birth = this.acknowledgements.get(acknowledgement);
+     if (!birth || birth.child !== child || this.births.get(key(birth.started.operationId, birth.started.generation)) !== birth) return;
+     this.acknowledgements.delete(acknowledgement);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
+@@ -48,6 +48,7 @@
+     const currentByteRanges: CurrentByteRange[] = [];
+     const downloads: { token: NonNullable<ReturnType<typeof typedOperationResult>>["token"]; descriptor: DownloadDescriptor }[] = [];
+     const terminalPages: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object; fault?: string }[] = [];
++    const artifactReceipts: { page: NonNullable<ReturnType<typeof typedOperationResult>>; acknowledgement: object }[] = [];
+     let mutations = 0,
+       publications = 0,
+       artifactPages = 0,
+@@ -111,6 +112,7 @@
+           if (answer.artifact) artifactPages += 1;
+           const acknowledgement = { tag: "message", val: { source: { tag: "shell", val: page.token.receiver }, payload: Uint8Array.from(answer.acknowledgement.payload.payload) } };
+           acknowledgements.push(acknowledgement);
++          if (answer.artifact) artifactReceipts.push({ page, acknowledgement });
+           if (retained !== undefined || page.lane === TYPED_OPERATION_LANE_TERMINAL || page.lane === TYPED_OPERATION_LANE_FAULT) terminalPages.push({ page, acknowledgement, fault });
+           else if (fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
+           continue;
+@@ -198,6 +200,9 @@
+       }
+       if(mode.selectionRequested && typeof source==="object" && this.session.windowSelectionReceiver().matches(source.child,mode.sequence) && !this.session.windowSelectionReceiver().bindStarted(source.child,started)) throw new Error("selection: operation start mismatch");
+     }
++    for (const { page, acknowledgement } of artifactReceipts) {
++      if (typeof source === "object" && source.child === this.session.child) { source.assertCurrent(); this.session.operationCompletions.observeArtifact(source.child, page.token, acknowledgement, page.payload); }
++    }
+     for (const { page, acknowledgement, fault } of terminalPages) {
+       const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));
+       if (!admitted && fault !== undefined) refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));

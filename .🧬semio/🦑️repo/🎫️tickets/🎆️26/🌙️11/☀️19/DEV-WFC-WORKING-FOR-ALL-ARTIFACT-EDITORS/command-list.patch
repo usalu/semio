@@ -1,0 +1,153 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🪢️views/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🪢️views/🟦️.tsx
+@@ -82,7 +82,7 @@
+       id={item.id}
+       nodeKey={item.windowKey}
+       focusPath={path}
+-      label={item.rename && renamingId === item.id ? <TreeRenameInput value={item.rename.value} label={typeof item.label === "string" ? item.label : (item.ariaLabel ?? item.rename.value)} onDone={(name, refocus) => finishRename(item, name, refocus)} /> : hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? <span className="min-w-0 truncate">{item.label}</span> : getTreeItemLabel(item)}
++      label={item.rename && renamingId === item.id ? <TreeRenameInput value={item.rename.value} label={typeof item.label === "string" ? item.label : (item.ariaLabel ?? item.rename.value)} onDone={(name, refocus) => finishRename(item, name, refocus)} /> : hasControl ? (item.labelId ? <span id={item.labelId}>{item.label}</span> : item.label) : leafDescribed ? item.label : getTreeItemLabel(item)}
+       ariaLabel={item.ariaLabel}
+       description={hasControl || leafDescribed ? item.description : undefined}
+       icon={item.icon}
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎨️chrome/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎨️chrome/🟦️.tsx
+@@ -20,6 +20,11 @@
+ export const treeRowShellClassName = "relative h-[var(--tree-row-height,var(--size-workbench))] min-h-[var(--tree-row-min-height,var(--tree-row-height))] max-h-[var(--tree-row-max-height,var(--tree-row-height))] w-full min-w-0 select-none overflow-hidden";
+ const detailPanelPropertyLabelColumnWidthPx = domSizePx("propertyLabelColumnUiSpacing");
+ const detailPanelPropertyStackedRowGapPx = domSizePx("propertyStackedGapUiSpacing");
++/** 🗜️ The one property row rule: the label takes its natural width and the control the rest; when the label and the control's share do not both fit, the control wraps below the label. */
++export const treePropertyHeaderClassName = "flex min-w-0 w-full flex-wrap items-center gap-x-double min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
++export const treePropertyLabelGroupClassName = "flex min-h-[var(--tree-row-min-height,var(--tree-row-height))] min-w-0 max-w-full flex-[999_1_auto] items-center gap-double";
++export const treePropertyLabelClassName = "min-w-0 flex-auto text-xs select-text [overflow-wrap:anywhere]";
++export const treePropertyControlStyle: React.CSSProperties = { flex: `1 1 min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%)`, minWidth: "min-content" };
+ export const treePropertyHeaderGridClassName = "grid min-w-0 w-full items-center gap-x-tiny min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
+ export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(0, 1fr) minmax(min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%), max-content)` };
+ export const treeItemControlClassName =
+@@ -41,11 +46,17 @@
+ 
+ 
+ /** 🏷️ The ONE read-only value text of a tree row, shared by the label-plus-description row and the data-view string control: it contributes its full width to the row, truncates only at the row's cap, never shrinks before its label, and carries its full text as a tooltip. */
+-export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; secondary?: boolean }> = ({ children, id, secondary = false }) => (
+-  <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] shrink-0 truncate")}>
++export const TreeValueText: React.FC<{ children: React.ReactNode; id?: string; secondary?: boolean; className?: string }> = ({ children, id, secondary = false, className }) => (
++  <span id={id} data-slot={secondary ? "tree-description" : "tree-value-text"} title={typeof children === "string" || typeof children === "number" ? String(children) : undefined} className={cn(secondary && treeItemSecondaryTextClassName, "min-w-0 max-w-[60%] shrink-0 truncate", className)}>
+     {children}
+   </span>
+-);export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
++);/** 🏷️ A row that names something and describes it: the name is never cut, the description takes the room left on the line (or the next one) and gives way first; keyboard focus shows it whole. */
++export const treeDescribedRowClassName = "h-auto max-h-none";
++export const treeDescribedMainClassName = "flex-wrap gap-y-0 overflow-visible";
++export const treeDescribedNameClassName = "h-auto flex-[0_1_auto] min-h-[var(--tree-row-min-height,var(--tree-row-height,var(--size-workbench)))] overflow-visible leading-tight whitespace-normal [overflow-wrap:anywhere]";
++export const treeDescribedTextClassName = "max-w-full min-w-[min(10ch,100%)] flex-[1_1_0] shrink group-focus-visible/tree-row:basis-full group-focus-visible/tree-row:whitespace-normal group-has-[:focus-visible]/tree-row:basis-full group-has-[:focus-visible]/tree-row:whitespace-normal group-has-[:focus-visible]/tree-row:[overflow-wrap:anywhere] group-focus-visible/tree-row:[overflow-wrap:anywhere]";
++
++export const treeSectionLabelSlotClassName = "flex h-full min-w-0 flex-1 items-center truncate text-xs font-semibold uppercase leading-none tracking-wide text-element transition-colors select-text";
+ export const treeSectionChevronClassName = "size-small flex-shrink-0 text-element transition-colors";
+ const treeRowDefaultIconClassName = "size-tiny flex-shrink-0 transition-colors";
+ 
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🍃️item/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🍃️item/🟦️.tsx
+@@ -13,7 +13,7 @@
+ import { assertNoNestedTreeSections, hasNonEmptyChildren, useTreeOpenState } from "../🌿️state/🟦️.tsx";
+ import { SortableTreeItem } from "../↕️sortable-item/🟦️.tsx";
+ import { TreeItemRowContextMenu, shouldDispatchTreeRowPointerLeave } from "../🌱️section/🟦️.tsx";
+-import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treePresentationLabelStyle, treePropertyHeaderGridClassName, treePropertyHeaderGridStyle, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
++import { renderTreeRowIcon, treeFoldChevronIcon, treeItemContentPaddingTopPx, treeItemControlClassName, treeItemLabelSlotClassName, TreeValueText, treeDescribedRowClassName, treeDescribedMainClassName, treeDescribedNameClassName, treeDescribedTextClassName, treePresentationLabelStyle, treePropertyControlStyle, treePropertyHeaderClassName, treePropertyLabelClassName, treePropertyLabelGroupClassName, treeRowChromeContentFillClasses, treeRowChromeShellClasses, treeRowShellClassName } from "../🎨️chrome/🟦️.tsx";
+ import { treeWindowRowAriaAttributes, treeWindowRowExtentPx } from "../🔭️virtual-window/🟦️.tsx";
+ import { TreeBranchContent } from "../🌲️branch/🟦️.tsx";
+ import { useTreeValueControlsFit } from "../🗜️value-controls/🪝️fit/🟦️.ts";
+@@ -185,6 +185,7 @@
+     draggable && (driverSurfaceDrag || (resolvedDragRoles.length === 0 && effectiveDragInitiation === "surface")) ? "cursor-grab active:cursor-grabbing" : "",
+     className,
+   );
++  const described = Boolean(description) && !isExpandable;
+   const itemContentFillClassName = cn(treeRowChromeContentFillClasses(isSelected, isHighlighted, loading, waiting));
+   const windowRowStyle =
+     windowRowExtent === undefined
+@@ -284,15 +285,15 @@
+           contentClassName="min-w-0"
+           contentChromeClassName={itemContentFillClassName}
+         >
+-          <div className={cn(treePropertyHeaderGridClassName, treeInspectorInnerRowClassName)} style={treePropertyHeaderGridStyle}>
+-            <div className={treeHeaderMainClassName}>
+-              {renderTreeRowIcon(icon, isExpandable ? "folder" : "file-text", rowEmphasized)}
++          <div className={cn(treePropertyHeaderClassName, treeInspectorInnerRowClassName)}>
++            <div className={treePropertyLabelGroupClassName}>
++              {icon || isExpandable ? renderTreeRowIcon(icon, "folder", rowEmphasized) : null}
+               <LeafLabel
+                 id={disclosureLabelId}
+                 type={LeafLabel === "button" ? "button" : undefined}
+                 data-slot="tree-label"
+                 title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description, controlHint)}
+-                className={cn(treeItemLabelSlotClassName, "flex-auto break-words leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", "select-text", leafActionClassName)}
++                className={cn(treePropertyLabelClassName, "leading-tight font-medium transition-colors", isExpandable ? "cursor-foldable" : "cursor-selectable", leafActionClassName)}
+                 style={treePresentationLabelStyle}
+               >
+                 {resolvedLabel as React.ReactNode}
+@@ -301,7 +302,7 @@
+                 <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>
+               ) : null}
+             </div>
+-            <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} onClick={(event) => event.stopPropagation()}>
++            <div ref={valueColumnRef} data-slot="tree-item-control" data-shared-border-group="" data-shared-border-cells="" className={treeItemControlClassName} style={!isExpandable || headerControl ? treePropertyControlStyle : undefined} onClick={(event) => event.stopPropagation()}>
+               <div ref={valueSlotRef} data-slot="tree-item-value" className="contents">
+                 {!isExpandable ? (
+                   <PropertyValueColumnContext.Provider value={true}>{children}</PropertyValueColumnContext.Provider>
+@@ -518,7 +519,7 @@
+         data-selected={isSelected ? "true" : undefined}
+         data-highlighted={isHighlighted ? "true" : undefined}
+         id={id}
+-        className={itemShellClasses}
++        className={cn(itemShellClasses, described && windowRowExtent === undefined && treeDescribedRowClassName)}
+         draggable={effectiveDraggable}
+         onDragStart={onDragStart}
+         {...dragPaint}
+@@ -536,13 +537,13 @@
+       >
+         <TreeAlignedRow level={level} isLastAtLevel={isLastAtLevel} isLastItem={isLastItem} showLines={showLines} connectCurrentLevel={level > 0} contentClassName="min-w-0" contentChromeClassName={itemContentFillClassName}>
+           <div className={cn(treeHeaderRowClassName, treeInspectorInnerRowClassName)}>
+-            <div className={treeHeaderMainClassName}>
++            <div className={cn(treeHeaderMainClassName, described && treeDescribedMainClassName)}>
+               {renderTreeRowIcon(icon, "file-text", rowEmphasized)}
+-              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description)} aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
++              <LeafLabel type={LeafLabel === "button" ? "button" : undefined} data-slot="tree-label" title={treeRowLabelTitle(typeof resolvedLabel === "string" ? resolvedLabel : ariaLabel, description)} aria-describedby={descriptionId} className={cn(treeItemLabelSlotClassName, "flex-auto", described && treeDescribedNameClassName, draggable && effectiveDragInitiation === "surface" ? "cursor-grab" : "cursor-selectable", treeLabelSelectClass, leafActionClassName)} style={treePresentationLabelStyle}>
+                 {resolvedLabel as React.ReactNode}
+               </LeafLabel>
+               {description ? (
+-                <TreeValueText id={descriptionId} secondary>{description}</TreeValueText>
++                <TreeValueText id={descriptionId} secondary className={described ? treeDescribedTextClassName : undefined}>{description}</TreeValueText>
+               ) : null}
+             </div>
+             {actions.length > 0 ? renderTreeHeaderActions(actions) : null}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗃️browser-documents/🟦️.tsx
+@@ -159,9 +159,8 @@
+     </button>
+   );
+ 
+-  if (openId === null && documents.length === 0 && usable && !edited) return null;
+   return (
+-    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} className="pointer-events-auto max-h-[40vh] w-full shrink-0 overflow-y-auto pe-[2rem] text-sm">
++    <SharedBorderRow as="section" orientation="vertical" aria-label={text(labels.region)} data-semio-browser-documents={state} className="pointer-events-auto relative w-full shrink-0 text-sm">
+       <div className="flex flex-wrap items-center gap-double px-double">
+         <span role="status" aria-live="polite" className="min-w-0 flex-1 basis-[14rem]">{text(BROWSER_DOCUMENT_STATE_TEXT_V1[state])}</span>
+         {!usable ? null : <button {...sharedBorderlessBoxProps} type="button" className="px-single py-single hover:text-foreground" data-semio-browser-document-action="list" aria-expanded={expanded} onClick={() => { setExpanded(!expanded); setNotice(null); if (!expanded) askToPersist(); }}>
+@@ -169,9 +168,10 @@
+         </button>}
+         {action(text(labels.create), () => unlessLost(create), "new")}
+         {last === undefined || current !== undefined ? null : action(text(labels.reopen), () => unlessLost(() => open(last.documentId)), "reopen", `${text(labels.reopen)}: ${nameOf(last)}`)}
+-        {stored === undefined ? null : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
++        {stored === undefined ? <span aria-hidden="true" className="invisible px-single py-single">{text(labels.forget)}</span> : action(text(labels.forget), () => { setExpanded(true); setEditing({ key: stored.key, action: "remove", name: nameOf(stored) }); }, "forget")}
+         {action(text(labels.backup), () => void backup(stored), "backup")}
+       </div>
++      {leaving === null && notice === null && !expanded ? null : <div data-semio-browser-documents-above="" style={{ maxHeight: "40dvh" }} className="absolute inset-x-0 bottom-full z-20 overflow-y-auto overscroll-contain bg-background">
+       {leaving === null ? null : (
+         <div role="alertdialog" aria-label={text(labels.discard)} className="flex flex-wrap items-center gap-single px-double">
+           <span className="flex-1">{text(labels.discard)}</span>
+@@ -210,6 +210,7 @@
+         </ul>
+       )}
+       {persisted === false && expanded ? <p className="px-double text-muted-foreground">{text(labels.evictable)}</p> : null}
++      </div>}
+     </SharedBorderRow>
+   );
+ }

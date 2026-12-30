@@ -1,0 +1,111 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🦀️.rs
+@@ -21,9 +21,9 @@
+ fn protocol()->&'static Value{&SCHEMA["definitions"]["Protocol"]["const"]}
+ fn reads_format(format:u64)->bool{(integer(protocol(),"oldestGrantFormat")..=integer(protocol(),"grantFormat")).contains(&format)}
+ 
+-/// 🧪️ The ledger of a cargo test or bench harness: an executable below `deps` whose resolved directory is the ledger of this user gets `scratch` instead, so no test writes a row the installed binaries read.
++/// 🧪️ The ledger of a cargo test or bench harness: a program Cargo built for tests whose resolved directory is the ledger of this user gets `scratch` instead, so no test writes a row the installed binaries read.
+ fn hermetic(root:PathBuf,live:&Path,executable:Option<&Path>,scratch:&Path)->PathBuf{
+-    let harness=executable.and_then(Path::parent).and_then(Path::file_name).is_some_and(|name|name=="deps");
++    let harness=executable.is_some_and(semio_framework_process_identity::is_test_program);
+     if harness&&root==live{scratch.join("host-capacity")}else{root}
+ }
+ 
+@@ -297,7 +297,7 @@
+ #[test]
+ fn a_test_harness_never_resolves_the_ledger_of_the_user(){
+     let (live,scratch,named)=(Path::new("/cache/semio/host-capacity"),Path::new("/tmp/semio-test-1"),Path::new("/tmp/named"));
+-    let (harness,binary)=(Path::new("/target/debug/deps/gate-0a1b"),Path::new("/target/debug/repo"));
++    let (harness,binary)=(Path::new("/target/debug/build/gate/0a1b2c3d4e5f6071/out/gate-0a1b2c3d4e5f6071"),Path::new("/target/debug/repo"));
+     assert_eq!(hermetic(live.into(),live,Some(harness),scratch),scratch.join("host-capacity"));
+     assert_eq!(hermetic(named.into(),live,Some(harness),scratch),named);
+     assert_eq!(hermetic(live.into(),live,Some(binary),scratch),live);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🦀️.rs
+@@ -402,6 +402,10 @@
+     Some(kernel.ticks().checked_add(user.ticks())? / 10)
+ }
+ 
++#[path = "🧪️test-program/🦀️.rs"]
++mod test_program;
++pub use test_program::is_test_program;
++
+ #[path = "🌿️lineage/🦀️.rs"]
+ mod lineage;
+ pub use lineage::{ProcessTreeRelation, process_tree_relation};
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🔣️.json
+@@ -0,0 +1,15 @@
++{
++  "version": 1,
++  "cases": [
++    { "path": "/target/debug/deps/gate-0a1b2c3d4e5f6071", "test": true },
++    { "path": "/target/debug/build/owned-child/9a63efe04703ff1c/out/owned_child-9a63efe04703ff1c", "test": true },
++    { "path": "/target/debug/deps/gate-0a1b2c3d4e5f6071.exe", "test": true },
++    { "path": "/target/debug/repo", "test": false },
++    { "path": "/target/debug/repo.exe", "test": false },
++    { "path": "/share/semio/repo/g/29228f6a5f50fa44a6096eb8d3da82d85dffe0288d84e914719f2ebab298eeba/repo", "test": false },
++    { "path": "/target/debug/deps/repo", "test": false },
++    { "path": "/bin/tool-0a1b", "test": false },
++    { "path": "/bin/tool-0A1B2C3D4E5F6071", "test": false },
++    { "path": "/bin/-0a1b2c3d4e5f6071", "test": false }
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🦀️.rs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🧪️test-program/🦀️.rs
+@@ -0,0 +1,24 @@
++//! 🧪️ Recognises the programs Cargo builds for tests and benches.
++
++use std::path::Path;
++
++/// 🧪️ Whether `executable` is a program Cargo built and did not install: its name ends in a dash and the 16 hexadecimal digits of its build. The folder does not count, because Cargo has moved it (`deps`, then `build/<crate>/<digits>/out`).
++/// @see ./🔣️.json
++pub fn is_test_program(executable: &Path) -> bool {
++    let Some(name) = executable.file_name().and_then(|name| name.to_str()) else { return false };
++    name.strip_suffix(".exe").unwrap_or(name).rsplit_once('-').is_some_and(|(stem, digits)| !stem.is_empty() && digits.len() == 16 && digits.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f')))
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn the_shared_cases_tell_test_programs_from_installed_ones() {
++        let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++        for case in cases["cases"].as_array().unwrap() { assert_eq!(is_test_program(Path::new(case["path"].as_str().unwrap())), case["test"].as_bool().unwrap(), "{case}"); }
++    }
++
++    #[test]
++    fn this_very_program_is_recognised() { assert!(is_test_program(&std::env::current_exe().unwrap())); }
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧾️kill-record/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧾️kill-record/🦀️.rs
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧾️kill-record/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🧾️kill-record/🦀️.rs
+@@ -52,9 +52,9 @@
+     base.join("semio").join("host-capacity").join(DIRECTORY)
+ }
+ 
+-/// 🧪️ The journal of a cargo test harness: an executable below `deps` whose journal is the one of this user writes to `scratch` instead.
++/// 🧪️ The journal of a cargo test harness: a program Cargo built for tests whose journal is the one of this user writes to `scratch` instead.
+ fn hermetic(directory: std::path::PathBuf, live: &std::path::Path, executable: Option<&std::path::Path>, scratch: std::path::PathBuf) -> std::path::PathBuf {
+-    let harness = executable.and_then(std::path::Path::parent).and_then(std::path::Path::file_name).is_some_and(|name| name == "deps");
++    let harness = executable.is_some_and(semio_framework_process_identity::is_test_program);
+     if harness && directory == live { scratch } else { directory }
+ }
+ 
+@@ -77,7 +77,7 @@
+     #[test]
+     fn a_test_harness_never_writes_the_journal_of_the_user() {
+         let (live, named) = (std::path::Path::new("/cache/stop-requests"), std::path::Path::new("/tmp/named/stop-requests"));
+-        let harness = std::path::Path::new("/target/debug/deps/owned-0a1b");
++        let harness = std::path::Path::new("/target/debug/build/owned/0a1b2c3d4e5f6071/out/owned-0a1b2c3d4e5f6071");
+         let binary = std::path::Path::new("/target/debug/repo");
+         assert_eq!(super::hermetic(live.into(), live, Some(harness), "/tmp/scratch".into()), std::path::Path::new("/tmp/scratch"));
+         assert_eq!(super::hermetic(named.into(), live, Some(harness), "/tmp/scratch".into()), named);

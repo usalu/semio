@@ -1,0 +1,66 @@
+{
+ "program": {
+  "package": "node_modules/@typescript/typescript-{platform}-{architecture}",
+  "executable": {
+   "default": "lib/tsc",
+   "win32": "lib/tsc.exe"
+  },
+  "version": "7.0.2",
+  "checkers": 1,
+  "distributions": [
+   {
+    "host": "darwin-arm64",
+    "integrity": "sha512-gowzar9MwS/aRWp6f3a4KUqzRjAZjOsmGNCM6LcTgXum+dBfgsBVMN+AgvOCCbguXyick6LJhpBszxMebJ8syA==",
+    "proof": "executable",
+    "sha256": "a82f731365ad69d5c4c15f5e18fba4584bf3b7b839960172a76c3462b5114bf2"
+   },
+   {
+    "host": "darwin-x64",
+    "integrity": "sha512-SZ9xZInqApNlNGc9s0W1VSsktYSOe9cFqNOIqmN1Gs8SmkjKZYFt017G4VwPxASInODuAdbTW7sXiFUf893RgA==",
+    "proof": "package"
+   },
+   {
+    "host": "linux-x64",
+    "integrity": "sha512-EYdf2cNg7rgCWJnxCdJ+F3V39O8ihb37eHAu1LK8oAFizgTQbPOK7zHHXbPt8rX24COqODXeI3sIf0fCXG7H/A==",
+    "proof": "package"
+   },
+   {
+    "host": "linux-arm64",
+    "integrity": "sha512-Qh4eU4/y3yDjnfjjyPYihMj5/ODIlmt+Bzu17OI+fiSRDW57QmU5SiN63exPRNJPKUzcc1INa1NXdrJ+MqHjUQ==",
+    "proof": "package"
+   },
+   {
+    "host": "win32-x64",
+    "integrity": "sha512-0BQ3HkAHHlKLSp1qRvf3SUhGpGsDuhB/jgFw75guyqbxJqEaS0Cw/VFO8i2nHglJUzQCRtMMR/IBAKE3ETMC4g==",
+    "proof": "package"
+   },
+   {
+    "host": "win32-arm64",
+    "integrity": "sha512-Gyl1Vy6OsWesLzmq+EP0Fb7b4Nid5232AvcA2SFcdYreldpNtYFFofPjnt62y9hQy7VTaZp65ICJjuAQRaVcIQ==",
+    "proof": "package"
+   }
+  ]
+ },
+ "maximumRoots": 96,
+ "heap": {
+  "maximumMegabytes": 6144,
+  "minimumMegabytes": 2048,
+  "hostShare": 0.6
+ },
+ "capacity": {
+  "firstRunMegabytes": 3192,
+  "minimumMegabytes": 512,
+  "parentMegabytes": 128,
+  "repeatBasisPoints": 15000,
+  "classes": {"ranged": "typecheck-loaded-ranged", "beyond": "typecheck-loaded-beyond"},
+  "size": {
+   "marginBasisPoints": 2500,
+   "sets": [
+    {"name": "library and server build", "types": ["bun", "node"], "baseFiles": 268, "points": [[269, 82], [348, 125], [369, 139], [435, 210], [438, 209], [583, 331], [693, 431], [761, 419]]},
+    {"name": "server next", "types": ["bun", "node", "react", "react-dom"], "baseFiles": 272, "points": [[273, 93], [281, 116]]},
+    {"name": "root configuration: every installed type package", "installed": "8be7f0f8a009b2c6f85bbf508e2bc80febd9be198719310e798820a2b633bcc5", "baseFiles": 644, "points": [[645, 149], [659, 161], [1065, 385]]}
+   ]
+  }
+ },
+ "maximumOutputBytes": 16777088
+}

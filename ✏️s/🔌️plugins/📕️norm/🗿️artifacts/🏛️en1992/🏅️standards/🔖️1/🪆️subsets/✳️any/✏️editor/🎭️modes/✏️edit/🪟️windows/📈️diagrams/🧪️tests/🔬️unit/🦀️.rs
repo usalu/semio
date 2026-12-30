@@ -11,7 +11,7 @@ async fn definition_declares_this_windows_body_key() {
 #[semio_framework_async_macros::async_test]
 async fn renders_the_interaction_diagram_of_the_default_member() {
     let mut app = context::app_with_registry().await;
-    let rendered = context::render(&mut app, BODY_DIAGRAMS).await;
+    let rendered = context::render_settled(&mut app, BODY_DIAGRAMS).await;
     assert!(rendered.contains("M-N interaction") || rendered.contains("M-N-Interaktion"), "the diagrams body must show the interaction diagram: {rendered}");
     context::close(&mut app);
 }

@@ -1,0 +1,401 @@
+{
+  "objects": [
+    {
+      "role": "loop",
+      "space": "component",
+      "name": "Central Loop"
+    },
+    {
+      "role": "coil",
+      "space": "component",
+      "name": "Central Heater"
+    },
+    {
+      "role": "fan",
+      "space": "component",
+      "name": "Central Fan"
+    },
+    {
+      "role": "splitter",
+      "space": "component",
+      "name": "Central Splitter"
+    },
+    {
+      "role": "terminal",
+      "space": "component",
+      "name": "Central Terminal"
+    },
+    {
+      "role": "distribution",
+      "space": "component",
+      "name": "Central ADU"
+    },
+    {
+      "role": "mixer",
+      "space": "component",
+      "name": "Central Mixer"
+    },
+    {
+      "role": "zone",
+      "space": "zone",
+      "name": "ZONE ONE"
+    },
+    {
+      "role": "run",
+      "space": "schedule",
+      "name": "Central Run Switch"
+    },
+    {
+      "role": "always",
+      "space": "schedule",
+      "name": "Central Always On"
+    },
+    {
+      "role": "supply_in",
+      "space": "node",
+      "name": "Central Supply Inlet"
+    },
+    {
+      "role": "coil_out",
+      "space": "node",
+      "name": "Central Coil Outlet"
+    },
+    {
+      "role": "supply_out",
+      "space": "node",
+      "name": "Central Fan Outlet"
+    },
+    {
+      "role": "demand_in",
+      "space": "node",
+      "name": "Central Demand Inlet"
+    },
+    {
+      "role": "terminal_in",
+      "space": "node",
+      "name": "Central Terminal Inlet"
+    },
+    {
+      "role": "zone_in",
+      "space": "node",
+      "name": "Central Zone Inlet"
+    },
+    {
+      "role": "zone_air",
+      "space": "node",
+      "name": "Central Zone Air"
+    },
+    {
+      "role": "zone_return",
+      "space": "node",
+      "name": "Central Zone Return"
+    },
+    {
+      "role": "demand_out",
+      "space": "node",
+      "name": "Central Demand Outlet"
+    },
+    {
+      "role": "branch_list",
+      "space": "component",
+      "name": "Central Branches"
+    },
+    {
+      "role": "branch",
+      "space": "component",
+      "name": "Central Main Branch"
+    },
+    {
+      "role": "supply_path",
+      "space": "component",
+      "name": "Central Supply Path"
+    },
+    {
+      "role": "return_path",
+      "space": "component",
+      "name": "Central Return Path"
+    },
+    {
+      "role": "equipment_list",
+      "space": "component",
+      "name": "Central Zone Equipment"
+    },
+    {
+      "role": "availability",
+      "space": "component",
+      "name": "Central Availability"
+    },
+    {
+      "role": "availability_list",
+      "space": "component",
+      "name": "Central Availability List"
+    },
+    {
+      "role": "setpoint",
+      "space": "component",
+      "name": "Central Supply Setpoint"
+    },
+    {
+      "role": "mixed_setpoint",
+      "space": "component",
+      "name": "Central Fan Heat Adjustment"
+    },
+    {
+      "role": "temperature",
+      "space": "schedule",
+      "name": "Central Supply Temperature"
+    },
+    {
+      "role": "any_limits",
+      "space": "limits",
+      "name": "Central Any Number"
+    },
+    {
+      "role": "temp_limits",
+      "space": "limits",
+      "name": "Central Supply Temperature Limits"
+    }
+  ],
+  "references": [
+    {
+      "owner": "loop",
+      "field": "supply_in",
+      "target": "Central Supply Inlet"
+    },
+    {
+      "owner": "loop",
+      "field": "supply_out",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "loop",
+      "field": "demand_in",
+      "target": "Central Demand Inlet"
+    },
+    {
+      "owner": "loop",
+      "field": "demand_out",
+      "target": "Central Demand Outlet"
+    },
+    {
+      "owner": "coil",
+      "field": "in",
+      "target": "Central Supply Inlet"
+    },
+    {
+      "owner": "coil",
+      "field": "out",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "coil",
+      "field": "availability",
+      "target": "Central Always On"
+    },
+    {
+      "owner": "fan",
+      "field": "in",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "fan",
+      "field": "out",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "fan",
+      "field": "availability",
+      "target": "Central Run Switch"
+    },
+    {
+      "owner": "splitter",
+      "field": "in",
+      "target": "Central Demand Inlet"
+    },
+    {
+      "owner": "splitter",
+      "field": "out",
+      "target": "Central Terminal Inlet"
+    },
+    {
+      "owner": "terminal",
+      "field": "in",
+      "target": "Central Terminal Inlet"
+    },
+    {
+      "owner": "terminal",
+      "field": "out",
+      "target": "Central Zone Inlet"
+    },
+    {
+      "owner": "terminal",
+      "field": "availability",
+      "target": "Central Always On"
+    },
+    {
+      "owner": "distribution",
+      "field": "terminal",
+      "target": "Central Terminal"
+    },
+    {
+      "owner": "distribution",
+      "field": "out",
+      "target": "Central Zone Inlet"
+    },
+    {
+      "owner": "zone",
+      "field": "in",
+      "target": "Central Zone Inlet"
+    },
+    {
+      "owner": "zone",
+      "field": "air",
+      "target": "Central Zone Air"
+    },
+    {
+      "owner": "zone",
+      "field": "return",
+      "target": "Central Zone Return"
+    },
+    {
+      "owner": "mixer",
+      "field": "in",
+      "target": "Central Zone Return"
+    },
+    {
+      "owner": "mixer",
+      "field": "out",
+      "target": "Central Demand Outlet"
+    },
+    {
+      "owner": "loop",
+      "field": "branches",
+      "target": "Central Branches"
+    },
+    {
+      "owner": "loop",
+      "field": "availability",
+      "target": "Central Availability List"
+    },
+    {
+      "owner": "branch_list",
+      "field": "branch",
+      "target": "Central Main Branch"
+    },
+    {
+      "owner": "branch",
+      "field": "component_0",
+      "target": "Central Heater"
+    },
+    {
+      "owner": "branch",
+      "field": "in_0",
+      "target": "Central Supply Inlet"
+    },
+    {
+      "owner": "branch",
+      "field": "out_0",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "branch",
+      "field": "component_1",
+      "target": "Central Fan"
+    },
+    {
+      "owner": "branch",
+      "field": "in_1",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "branch",
+      "field": "out_1",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "supply_path",
+      "field": "in",
+      "target": "Central Demand Inlet"
+    },
+    {
+      "owner": "supply_path",
+      "field": "component",
+      "target": "Central Splitter"
+    },
+    {
+      "owner": "return_path",
+      "field": "out",
+      "target": "Central Demand Outlet"
+    },
+    {
+      "owner": "return_path",
+      "field": "component",
+      "target": "Central Mixer"
+    },
+    {
+      "owner": "equipment_list",
+      "field": "equipment",
+      "target": "Central ADU"
+    },
+    {
+      "owner": "zone",
+      "field": "equipment",
+      "target": "Central Zone Equipment"
+    },
+    {
+      "owner": "availability_list",
+      "field": "manager",
+      "target": "Central Availability"
+    },
+    {
+      "owner": "availability",
+      "field": "schedule",
+      "target": "Central Run Switch"
+    },
+    {
+      "owner": "setpoint",
+      "field": "schedule",
+      "target": "Central Supply Temperature"
+    },
+    {
+      "owner": "setpoint",
+      "field": "node",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "mixed_setpoint",
+      "field": "reference",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "mixed_setpoint",
+      "field": "fan_in",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "mixed_setpoint",
+      "field": "fan_out",
+      "target": "Central Fan Outlet"
+    },
+    {
+      "owner": "mixed_setpoint",
+      "field": "node",
+      "target": "Central Coil Outlet"
+    },
+    {
+      "owner": "temperature",
+      "field": "limits",
+      "target": "Central Supply Temperature Limits"
+    },
+    {
+      "owner": "run",
+      "field": "limits",
+      "target": "Central Any Number"
+    },
+    {
+      "owner": "always",
+      "field": "limits",
+      "target": "Central Any Number"
+    }
+  ]
+}

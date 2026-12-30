@@ -1,0 +1,106 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🏷️overlays/🦀️.rs
+@@ -106,6 +106,34 @@
+     scene.entities.iter().find(|e| e.entity.id == id).map_or([0.0; 3], |e| entity_anchor(&e.geometry))
+ }
+ 
++const OMITTED_NOTE_PREFIX: &str = "note:omitted:";
++
++/// ✂️ One layer of at most [`WORLD3D_ANNOTATIONS_MAX`] annotations: `kept` and the basis note stay, the `labels` beyond the room are left out and a note at `at` says how many, counting those an earlier fit already left out.
++pub fn fit(mut labels: Vec<World3dAnnotation>, mut kept: Vec<World3dAnnotation>, at: V3) -> Vec<World3dAnnotation> {
++    let mut omitted = 0;
++    labels.retain(|item| {
++        if let Some(count) = item.id().strip_prefix(OMITTED_NOTE_PREFIX) {
++            omitted += count.parse().unwrap_or(0);
++            return false;
++        }
++        if item.id() == super::scene::BASIS_NOTE_ID {
++            kept.push(item.clone());
++            return false;
++        }
++        true
++    });
++    let mut room = WORLD3D_ANNOTATIONS_MAX.saturating_sub(kept.len());
++    if omitted > 0 || labels.len() > room {
++        room = room.saturating_sub(1);
++        omitted += labels.len().saturating_sub(room);
++        let (en, de) = if omitted == 1 { ("annotation", "Beschriftung") } else { ("annotations", "Beschriftungen") };
++        kept.push(marker(format!("{OMITTED_NOTE_PREFIX}{omitted}"), at, World3dMarkerShape::Ring, World3dText::new(format!("{omitted} {en} not shown"), format!("{omitted} {de} nicht angezeigt")), World3dTone::Info));
++    }
++    labels.truncate(room);
++    labels.extend(kept);
++    labels
++}
++
+ /// 🏷️ Annotation layer for a scene under the effective label density; fail, warning and stale markers are drawn at every density except in a hidden layer.
+ pub fn build(scene: &StructuralScene, config: &Viewport3dWindowConfig, density: LabelDensity, visible: &dyn Fn(&str) -> bool, measure: &MeasureState) -> Option<World3dAnnotationLayer> {
+     let rank = density.rank();
+@@ -153,9 +181,7 @@
+         }
+     }
+     let basis = super::scene::projection::basis_title(scene);
+-    items.truncate(WORLD3D_ANNOTATIONS_MAX - usize::from(basis.is_some()));
+-    if let Some(basis) = basis {
+-        items.push(marker(super::scene::BASIS_NOTE_ID.into(), v3(&scene.bounds.min), World3dMarkerShape::Ring, World3dText::new(basis.en.clone(), basis.de.clone()), World3dTone::Neutral));
+-    }
++    let kept = basis.map(|basis| marker(super::scene::BASIS_NOTE_ID.into(), v3(&scene.bounds.min), World3dMarkerShape::Ring, World3dText::new(basis.en.clone(), basis.de.clone()), World3dTone::Neutral));
++    let items = fit(items, kept.into_iter().collect(), v3(&scene.bounds.max));
+     (!items.is_empty()).then(|| World3dAnnotationLayer::new(items).titled(World3dText::new("Annotations", "Beschriftungen")))
+ }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🫧️lane-overlays/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🫧️lane-overlays/🦀️.rs
+@@ -9,7 +9,7 @@
+ use crate::accessibility::{resolve_variant, A11yPrefs};
+ use crate::{DragPreview, GhostSource, LaneFrame, PeerLane};
+ use semio_s_plugin_norm_structural_scene::colour_maps::Variant;
+-use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX};
++use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone};
+ 
+ /// 🏷️ English and German name of an entity kind for the insert ghost.
+ pub fn kind_name(kind: EntityKind) -> (&'static str, &'static str) {
+@@ -132,16 +132,17 @@
+ pub fn apply(mut lowered: LoweredViewport, scene: &StructuralScene, lanes: &LaneOverlays) -> LoweredViewport {
+     let (handles, peer_handles, frame) = (&lanes.handles[..], &lanes.peer_handles[..], &lanes.frame);
+     let dragging = frame.transient.drag.as_ref().map(|d| d.handle.as_str());
+-    let mut items = lowered.annotations.take().map_or_else(Vec::new, |layer| layer.items);
+-    items.extend(grips(handles, &GripView { dragging, focused: lanes.focused.as_deref(), prefs: lanes.prefs }));
+-    items.extend(dimension_entry(handles, frame));
+-    items.extend(peer_drags(peer_handles, frame));
+-    items.extend(frame.transient.ghost.as_ref().and_then(|g| match &g.source {
++    let labels = lowered.annotations.take().map_or_else(Vec::new, |layer| layer.items);
++    let mut live = Vec::new();
++    live.extend(grips(handles, &GripView { dragging, focused: lanes.focused.as_deref(), prefs: lanes.prefs }));
++    live.extend(dimension_entry(handles, frame));
++    live.extend(peer_drags(peer_handles, frame));
++    live.extend(frame.transient.ghost.as_ref().and_then(|g| match &g.source {
+         GhostSource::Insert { kind, at, .. } => Some(insert_ghost(*kind, at)),
+         _ => None,
+     }));
+-    items.extend(frame.peers.iter().flat_map(|peer| peer_marks(scene, peer)));
+-    items.truncate(WORLD3D_ANNOTATIONS_MAX);
++    live.extend(frame.peers.iter().flat_map(|peer| peer_marks(scene, peer)));
++    let items = super::overlays::fit(labels, live, super::pose::v3(&scene.bounds.max));
+     lowered.annotations = (!items.is_empty()).then(|| World3dAnnotationLayer::new(items).titled(World3dText::new("Annotations", "Beschriftungen")));
+     lowered
+ }
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🫧️lane-overlays/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🫧️lane-overlays/🧪️tests/🔬️unit/🦀️.rs
+@@ -111,3 +111,18 @@
+     crate::set_focused_grip(domain, None);
+     assert_eq!(LaneOverlays::of_frame(&LaneFrame::default(), domain).focused, None);
+ }
++
++#[test]
++fn a_full_layer_says_in_both_languages_how_many_annotations_are_left_out_and_keeps_the_live_ones() {
++    let label = |id: String| World3dAnnotation::Marker(semio_plugin::World3dMarker { id, position: [0.0; 3], shape: World3dMarkerShape::Dot, axis: None, text: semio_plugin::World3dText::new("a", "a"), tone: semio_plugin::World3dTone::Neutral });
++    let max = semio_plugin::WORLD3D_ANNOTATIONS_MAX;
++    let full = crate::viewport3d::overlays::fit((0..max + 3).map(|i| label(format!("l{i}"))).collect(), Vec::new(), [0.0; 3]);
++    assert_eq!(full.len(), max);
++    assert_eq!(text_of(full.last().unwrap()), ("4 annotations not shown".to_string(), "4 Beschriftungen nicht angezeigt".to_string()));
++    let with_grips = crate::viewport3d::overlays::fit(full, vec![label("grip".into()), label("ghost".into())], [0.0; 3]);
++    assert_eq!(with_grips.len(), max);
++    assert!(["grip", "ghost"].iter().all(|id| with_grips.iter().any(|item| item.id() == *id)));
++    assert!(with_grips.iter().any(|item| text_of(item).0 == "6 annotations not shown"));
++    let few = crate::viewport3d::overlays::fit(vec![label("l".into())], Vec::new(), [0.0; 3]);
++    assert_eq!(few.len(), 1);
++}

@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "name": "unfunded",
+      "grant": false,
+      "matching": true,
+      "settled": true,
+      "registry": true,
+      "issued": false,
+      "retained": true
+    },
+    {
+      "name": "changed-digest",
+      "grant": true,
+      "matching": false,
+      "settled": true,
+      "registry": true,
+      "issued": false,
+      "retained": true
+    },
+    {
+      "name": "unsettled-construction",
+      "grant": true,
+      "matching": true,
+      "settled": false,
+      "registry": true,
+      "issued": false,
+      "retained": true
+    },
+    {
+      "name": "registry-refuses",
+      "grant": true,
+      "matching": true,
+      "settled": true,
+      "registry": false,
+      "issued": false,
+      "retained": true
+    },
+    {
+      "name": "admitted",
+      "grant": true,
+      "matching": true,
+      "settled": true,
+      "registry": true,
+      "issued": true,
+      "retained": false
+    }
+  ]
+}

@@ -60,6 +60,9 @@ fn sp02_stainless_thresholds_and_tables() {
     assert!((k, ke) == (0.54, 0.80));
     close(k_interaction(0.3, 0.5), 1.2, 1e-12, "k lower bound");
     close(k_interaction(3.0, 0.5), 2.2, 1e-12, "k upper bound");
+    for n in [0.0, -0.1, -0.5, -10.0] {
+        close(k_interaction(3.0, n), 1.2, 1e-12, "k without compression");
+    }
 }
 
 #[test]

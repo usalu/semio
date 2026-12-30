@@ -9,11 +9,12 @@ import{METRICS_FILES_V1}from"../../../../../../../../🔨️modules/🏃️proce
 import{METRICS_COLLECTOR_POLICY_V1,createFleetMetricsCollectorV1,metricsScratchPathV1,type MetricsSourcesV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🟦️.ts";
 import{hostMetricsSourcesV1,metricsVolumePathsV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🔌️host/🟦️.ts";
 import{readBuildCountersV1}from"../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📊️counters/🟦️.ts";
-import{parseCounterLedgerV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
+import{foldEventCountsWhenDueV1,parseCounterLedgerV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
 import{casCensusPathV1,casCounterDirectoryV1,casRootV1}from"../../../🗄️cas/🗃️store/🟦️.ts";
 import{NX_CACHE_POLICY_V1}from"../../../../⚡️caching/🚀️bootstrap/📊️nx-cache/🟦️.ts";
 import{readOffloadCountersV1,readOffloadReasonCountersV1}from"../../🚀️offload/📊️counters/🟦️.ts";
-import{readRemoteCacheClientGroupsV1,readRemoteCacheMissReasonsV1,readRemoteCacheRefusalReasonsV1}from"../../../🌐️remote-cache/🛰️fleet/🧮️client-counters/🟦️.ts";
+import{foldRemoteCacheClientCountsV1,readRemoteCacheClientGroupsV1,readRemoteCacheMissReasonsV1,readRemoteCacheRefusalReasonsV1}from"../../../🌐️remote-cache/🛰️fleet/🧮️client-counters/🟦️.ts";
+import{startUnitWaitReportV1}from"../../🚀️offload/⏳️unit-wait/📒️record/🟦️.ts";
 import type{RemoteExecutionSidecarContextV1}from"../🧰️shared/🟦️.ts";
 
 export{metricsScratchPathV1};
@@ -33,7 +34,7 @@ const casCensusPath=(environment:Readonly<Record<string,string|undefined>>):stri
 const whole=(value:unknown):number|undefined=>typeof value==="number"&&Number.isFinite(value)&&value>=0?value:undefined;
 const fresh=(at:unknown,now:number):boolean=>typeof at==="number"&&now-at<=FRESH_MILLISECONDS&&at<=now+FRESH_MILLISECONDS;
 
-/** 🧭️ The sources of the product layer for one machine: the unit cache counter files, the offload counter files, the hit and miss counters and the census size of the host content store and of Nx (`nx-counters`; a store that has counted nothing yet has zero hits and misses, not a gap: its counter files appear with the first event, which the next step then counts), the persisted counter ledger of the remote cache server when this machine runs it (found through `fleet/cache.json` of the store), and the files this origin keeps in the fleet store (`pool.json`, `slice-memory.json` with the rows the graph service read, `ready.json`, `head.json`), each re-parsed only when its modification time changed. Whatever is not there is `null`, a gap in the series. The host sources (processor, memory, warden, disk) come from `hostMetricsSourcesV1`.
+/** 🧭️ The sources of the product layer for one machine: the unit cache counter files, the offload counter files, the hit and miss counters and the census size of the host content store and of Nx (`nx-counters`; their files are folded at most once a minute before they are read; a store that has counted nothing yet has zero hits and misses, not a gap: its counter files appear with the first event, which the next step then counts), the persisted counter ledger of the remote cache server when this machine runs it (found through `fleet/cache.json` of the store), and the files this origin keeps in the fleet store (`pool.json`, `slice-memory.json` with the rows the graph service read, `ready.json`, `head.json`), each re-parsed only when its modification time changed. Whatever is not there is `null`, a gap in the series. The host sources (processor, memory, warden, disk) come from `hostMetricsSourcesV1`.
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🧬️schema/🔣️.json */
 export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Readonly<Record<string,string|undefined>>;origin:string;now?:()=>number;directory?:string}>):MetricsSourcesV1{
  const now=input.now??Date.now,store=input.environment.SEMIO_FLEET_STORE_ROOT,own=store===undefined||store===""?undefined:join(store,"v1","origins",input.origin);
@@ -45,11 +46,13 @@ export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Re
   unitCounters:()=>readBuildCountersV1(input.root).unit,
   offload:()=>readOffloadCountersV1(input.root),
   cacheCounters:()=>{
-   const counted=readEventCountsV1(casCounterDirectoryV1(casRootV1(input.environment)),["localHit","localMiss"]),nx=readEventCountsV1(nxDirectory,["nxLocalHit","nxExecuted"]);
+   const casDirectory=casCounterDirectoryV1(casRootV1(input.environment)),casEvents=["localHit","localMiss"],nxEvents=Object.values(NX_CACHE_POLICY_V1.events);
+   foldEventCountsWhenDueV1(casDirectory,casEvents,now);foldEventCountsWhenDueV1(nxDirectory,nxEvents,now);
+   const counted=readEventCountsV1(casDirectory,casEvents),nx=readEventCountsV1(nxDirectory,nxEvents);
    const size=whole(census()?.bytes);
    return {localHit:counted.counts.localHit!+nx.counts.nxLocalHit!,localMiss:counted.counts.localMiss!+nx.counts.nxExecuted!,...size===undefined?{}:{bytes:size}};
   },
-  remoteCache:()=>({groups:readRemoteCacheClientGroupsV1(input.root)}),
+  remoteCache:()=>{foldRemoteCacheClientCountsV1(input.root,now);return{groups:readRemoteCacheClientGroupsV1(input.root)};},
   remoteCacheRefusals:()=>readRemoteCacheRefusalReasonsV1(input.root),
   remoteCacheMisses:()=>readRemoteCacheMissReasonsV1(input.root),
   skipReasons:()=>readBuildCountersV1(input.root).skipReasons,
@@ -76,7 +79,7 @@ export function fleetMetricsSourcesV1(input:Readonly<{root:string;environment:Re
  };
 }
 
-/** 📡️ Starts the metrics collector of this machine inside the readiness service (the per-machine agent that already runs on every worker and mirrors the warden state), in a thread of its own: it steps the collector every `tickMilliseconds`, which writes the local rings below the host capacity directory and publishes them to the store, and the synchronous reads of the store files and the publication stall only that thread (they stalled the event loop of the service for 0.4 to 4.3 s). Without worker threads the same collector runs on a timer of the main thread. Returns `stop`, which closes the collector (the last window is published). A scratch member starts nothing.
+/** 📡️ Starts the metrics collector of this machine inside the readiness service (the per-machine agent that already runs on every worker and mirrors the warden state), in a thread of its own: it steps the collector every `tickMilliseconds`, which writes the local rings below the host capacity directory and publishes them to the store, and the synchronous reads of the store files and the publication stall only that thread (they stalled the event loop of the service for 0.4 to 4.3 s). Without worker threads the same collector runs on a timer of the main thread. Returns `stop`, which closes the collector (the last window is published). Beside it the folded waits of this machine's compile units are published (`unit-waits.json`). A scratch member starts nothing.
  * @see ./🧵️thread/🟦️.ts
  * @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/📈️metrics/🛰️collector/🟦️.ts */
 export function startFleetMetricsV1(context:Pick<RemoteExecutionSidecarContextV1,"root"|"environment"|"signal"|"write">,origin:string):()=>void{
@@ -85,6 +88,7 @@ export function startFleetMetricsV1(context:Pick<RemoteExecutionSidecarContextV1
   const directory=join(hostCapacityDirectoryV1(context.environment),METRICS_FILES_V1.directory),store=context.environment.SEMIO_FLEET_STORE_ROOT;
   const stop=startFleetMetricsThreadV1({directory,root:context.root,environment:context.environment,origin,...store===undefined||store===""?{}:{store},write:context.write});
   context.signal.addEventListener("abort",stop,{once:true});
+  if(store!==undefined&&store!=="")startUnitWaitReportV1({workspace:context.root,store,origin,open:()=>storeGateV1.open(store),signal:context.signal});
   return stop;
  }catch{return()=>{};}
 }

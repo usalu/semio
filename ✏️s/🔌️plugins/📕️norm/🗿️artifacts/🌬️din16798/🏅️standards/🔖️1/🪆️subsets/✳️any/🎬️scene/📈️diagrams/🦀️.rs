@@ -13,7 +13,7 @@ mod ventilation;
 #[path = "🫧️air-quality/🦀️.rs"]
 mod air_quality;
 
-pub use ventilation::{ventilation_components, ventilation_table};
+pub use ventilation::{required_outdoor_air, ventilation_components, RequiredOutdoorAir, DRAWN_SYSTEMS};
 
 pub(super) const CATEGORIES: [ComfortCategory; 4] = [ComfortCategory::I, ComfortCategory::II, ComfortCategory::III, ComfortCategory::IV];
 
@@ -37,7 +37,8 @@ pub(super) fn category_number(category: ComfortCategory) -> f64 {
     CATEGORIES.iter().position(|c| *c == category).map_or(2.0, |index| (index + 1) as f64)
 }
 
-pub(super) fn category_name(category: ComfortCategory) -> &'static str {
+/// 🔢️ The Roman numeral of a comfort category.
+pub fn category_name(category: ComfortCategory) -> &'static str {
     ["I", "II", "III", "IV"][category_number(category) as usize - 1]
 }
 
@@ -112,7 +113,7 @@ pub fn diagrams(document: &Din16798Snapshot, report: &CheckReport, focus: Option
         out.push(air_quality::humidity(document, report, zone));
     }
     out.extend(ventilation::capacity(document, report));
-    super::scene::projection::with_basis(out, &super::scene::projection::Basis::new(super::norm::NormFamilyId::DinEn16798, document.annex))
+    super::scene::projection::with_basis(super::scene::projection_kit::with_rated_markers(out, report), &super::scene::projection::Basis::new(super::norm::NormFamilyId::DinEn16798, document.annex))
 }
 
 /// 🌡️ The comfort category of a zone.

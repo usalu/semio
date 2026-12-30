@@ -1,0 +1,66 @@
+[
+  {
+    "name": "composing ArrowUp belongs to IME",
+    "key": "ArrowUp",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "composing ArrowDown belongs to IME",
+    "key": "ArrowDown",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "composing PageUp belongs to IME",
+    "key": "PageUp",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "composing PageDown belongs to IME",
+    "key": "PageDown",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "composing Home belongs to IME",
+    "key": "Home",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "composing End belongs to IME",
+    "key": "End",
+    "commit": "blur",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "continuous composing arrow belongs to IME",
+    "key": "ArrowUp",
+    "commit": "change",
+    "composing": true,
+    "expected": "1",
+    "prevented": false
+  },
+  {
+    "name": "ordinary arrow steps number",
+    "key": "ArrowUp",
+    "commit": "blur",
+    "composing": false,
+    "expected": "2",
+    "prevented": true
+  }
+]

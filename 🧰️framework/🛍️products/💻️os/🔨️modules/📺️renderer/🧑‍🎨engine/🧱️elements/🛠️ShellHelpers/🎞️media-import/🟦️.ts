@@ -10,7 +10,7 @@ import { encodeAppCommand } from "@semio-tech/framework/app-channel";
 import { encodePackValue } from "@semio-tech/framework/packs";
 import { hopTrace } from "@semio-tech/framework-trace";
 import { type ContinuationCancel, type ContinuationScheduler, hostContinuations } from "@semio-tech/framework/async/continuation";
-import { IMPORT_CHUNK_BYTES, importChunkArguments, importPayloadChunks } from "@semio-tech/framework";
+import { BEGIN_FILE_IMPORT_STAGING_ACTION_ID, CANCEL_FILE_IMPORT_STAGING_ACTION_ID, IMPORT_ARGUMENT_RUN, IMPORT_CHUNK_BYTES, importChunkArguments, importPayloadChunks, planImportPayloadChunks, type ImportPayloadPlan } from "@semio-tech/framework";
 import { requestFileSelectionV1 } from "../🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { probeAviMjpeg, runAviMjpegFrames } from "./🎞️avi-mjpeg/🟦️.ts";
 import { probeMp4VideoV1, type Mp4VideoTrackV1 } from "./🎞️bmff/🟦️.ts";
@@ -44,14 +44,14 @@ export function exceedsCommandWireV1(pluginId: string, content: string, action?:
 }
 
 /** 📤️ D3 fan-out: one {@link EffectDispatchOne} call per opened file, and — since wave B59 — one call per
- * `importPayloadChunks` CHUNK of each file, so no single import command asks the guest for a
+ * `planImportPayloadChunks` chunk of each file, so no single import command asks the guest for a
  * contiguous block above its own per-request ceiling. A file that fits one chunk dispatches exactly one
  * call whose args are the pre-B59 `{payload, name}` plus the chunk envelope naming itself as `0` of `1`.
  *
  * 🧯 The chunks of one file are dispatched in ORDER and awaited one at a time: the guest's staging
  * (`ImportStaging`, `🎠️kernel/🦀️.rs`) refuses a gap rather than resuming into bytes nobody can account for, so a
  * concurrent fan-out would cost the whole file. `progress(completed, total)` counts chunks over every picked file; an
- * aborted `signal` stops before the next chunk and the guest's unfinished run gives its slot to the next pick. */
+ * aborted `signal` stops planning or dispatch and retires the unfinished reservation. */
 export async function dispatchOpenedFiles(
   opened: readonly { readonly contents: string; readonly name: string; readonly args?: Readonly<Record<string, unknown>> }[],
   importAction: string,
@@ -60,18 +60,51 @@ export async function dispatchOpenedFiles(
   signal?: AbortSignal,
   progress?: (completed: number, total: number) => void,
   retainedArgs?: Readonly<Record<string, unknown>>,
+  dispatchStaging?: EffectDispatchOne,
 ): Promise<void> {
   const total = opened.length;
-  const pages = opened.map((file) => importPayloadChunks(file.contents));
-  const chunks = pages.reduce((sum, filePages) => sum + filePages.length, 0);
+  const plans: ImportPayloadPlan[] = [];
+  let chunks = 0;
+  for (const file of opened) {
+    const steps = planImportPayloadChunks(file.contents);
+    for (;;) {
+      signal?.throwIfAborted();
+      const next = steps.next();
+      if (next.done) {
+        plans.push(next.value);
+        chunks += next.value.chunkCount;
+        break;
+      }
+      await hostContinuations.yieldContinuation();
+    }
+  }
   let completed = 0;
   for (let index = 0; index < opened.length; index += 1) {
     const file = opened[index]!;
-    for (const page of pages[index]!) {
-      signal?.throwIfAborted();
-      await dispatchOne(importAction, { ...retainedArgs, ...file.args, ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined), ...(typeof retainedArgs?.pickSequence === "string" ? { pickSequence: retainedArgs.pickSequence } : {}) });
-      completed += 1;
-      progress?.(completed, chunks);
+    const plan = plans[index]!;
+    const staged = dispatchStaging !== undefined && plan.chunkCount > 1
+      ? { [IMPORT_ARGUMENT_RUN]: crypto.getRandomValues(new Uint32Array(4)).join("-"), importAction } : undefined;
+    signal?.throwIfAborted();
+    try {
+      if (staged !== undefined) await dispatchStaging?.(BEGIN_FILE_IMPORT_STAGING_ACTION_ID, staged);
+      for (let chunk = 0; chunk < plan.chunkCount; chunk++) {
+        signal?.throwIfAborted();
+        const page = plan.chunkAt(chunk);
+        await dispatchOne(importAction, {
+          ...retainedArgs, ...file.args,
+          ...importChunkArguments(file.name, page, multiple ? { index, total } : undefined),
+          ...(typeof retainedArgs?.pickSequence === "string" ? { pickSequence: retainedArgs.pickSequence } : {}),
+          ...(staged === undefined ? {} : { [IMPORT_ARGUMENT_RUN]: staged[IMPORT_ARGUMENT_RUN] }),
+        });
+        completed += 1;
+        progress?.(completed, chunks);
+      }
+    } catch (error) {
+      if (staged !== undefined) {
+        try { await dispatchStaging?.(CANCEL_FILE_IMPORT_STAGING_ACTION_ID, staged); }
+        catch (failure) { console.warn("[os-shell] file staging cleanup was not confirmed", failure); }
+      }
+      throw error;
     }
   }
 }
@@ -153,9 +186,8 @@ export function trackImportPickControlsV1(send: EffectDispatchOne): Readonly<{ d
   return { dispatch, abortIfActive: async (sequence) => { if (!retired) await dispatch(IMPORT_ABORT_ACTION_ID, { pickSequence: sequence }); } };
 }
 
-/** 📥️ {@link dispatchOpenedFiles} as one cancellable task: `"done"`, or `"cancelled"` once `signal` stopped it — and then, when
- * a chunk already reached the guest and the app declares {@link IMPORT_ABORT_ACTION_ID}, that abort is dispatched. Any other
- * failure rethrows. */
+/** 📥️ {@link dispatchOpenedFiles} as one cancellable task. On failure it retires a submitted import when the app
+ * declares {@link IMPORT_ABORT_ACTION_ID}. A user cancellation returns `"cancelled"` and other transfer errors rethrow. */
 export async function importOpenedFilesV1(
   app: Pick<AppDefinition, "actions">,
   opened: readonly { readonly contents: string; readonly name: string; readonly args?: Readonly<Record<string, unknown>> }[],
@@ -166,13 +198,14 @@ export async function importOpenedFilesV1(
   progress?: (completed: number, total: number) => void,
   retainedArgs?: Readonly<Record<string, unknown>>,
   dispatchControl: EffectDispatchOne = dispatchOne,
+  dispatchStaging?: EffectDispatchOne,
 ): Promise<"done" | "cancelled"> {
-  let delivered = 0;
+  let submitted = false;
   try {
-    await dispatchOpenedFiles(opened, importAction, multiple, dispatchOne, signal, (completed, total) => {
-      delivered = completed;
-      progress?.(completed, total);
-    }, retainedArgs);
+    await dispatchOpenedFiles(opened, importAction, multiple, (action, args) => {
+      submitted = true;
+      return dispatchOne(action, args);
+    }, signal, progress, retainedArgs, dispatchStaging);
     if (typeof retainedArgs?.pickSequence === "string" && app.actions.some((action) => action.id === "importPickBegin")) {
       signal.throwIfAborted();
       await dispatchControl("importPickFinish", { pickSequence: retainedArgs.pickSequence });
@@ -181,7 +214,10 @@ export async function importOpenedFilesV1(
   } catch (error) {
     const sequence = retainedArgs?.pickSequence;
     if (typeof sequence === "string" && app.actions.some((action) => action.id === "importPickBegin")) await dispatchControl(IMPORT_ABORT_ACTION_ID, { pickSequence: sequence });
-    else if (signal.aborted && delivered > 0 && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) await dispatchOne(IMPORT_ABORT_ACTION_ID, {});
+    else if (submitted && app.actions.some((action) => action.id === IMPORT_ABORT_ACTION_ID)) {
+      try { await dispatchControl(IMPORT_ABORT_ACTION_ID, {}); }
+      catch (failure) { console.warn("[os-shell] import cleanup was not confirmed", failure); }
+    }
     if (!signal.aborted) throw error;
     return "cancelled";
   }

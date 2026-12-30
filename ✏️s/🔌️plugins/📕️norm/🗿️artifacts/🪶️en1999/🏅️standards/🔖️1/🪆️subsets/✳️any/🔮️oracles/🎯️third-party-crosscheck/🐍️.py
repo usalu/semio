@@ -102,7 +102,7 @@ def axial_shell_constant(nu: float = 0.3) -> list[dict]:
     symbolic = sympy.simplify(sympy.minimum(dd * k ** 2 + ee * tt / (rr ** 2 * k ** 2), k, sympy.Interval.open(0, sympy.oo)))
     exact = float(symbolic.subs({dd: d, ee: E, tt: t, rr: r}))
     rows.append(close("A-70 closed minimum 2 sqrt(D E t)/r (sympy)", found.fun, exact, 1e-9))
-    length = 0.6 * math.sqrt(r * t) * 1.7 * 5
+    length = 0.6 * math.sqrt(r * t) * ORACLE.ndp("shell-regime.short") * 5
     rows.append(close("A-70 sigma_x,cr of the oracle in the plateau range", ORACLE.sigma_x_cr(r, t, length), found.fun / t, 1e-3))
     return rows
 
@@ -117,8 +117,8 @@ def shell_utilisation(radius: float, thickness: float, length: float, welded: bo
 
 def haz_shell_buckling() -> list[dict]:
     rows = []
-    rho_o = ORACLE.alloy("aw6082-t6", 0.1)["rho_o"]
-    stocky = (shell_utilisation(0.5, 0.1, 0.8, False), shell_utilisation(0.5, 0.1, 0.8, True))
+    rho_o = ORACLE.alloy({"designation": "aw6082-t6", "productForm": "extrudedProfile"}, 0.015)["rho_o"]
+    stocky = (shell_utilisation(0.075, 0.015, 0.12, False), shell_utilisation(0.075, 0.015, 0.12, True))
     rows.append(close("A-72 plastic range: utilisation ratio welded/unwelded = 1/rho_o,haz (plain factor)", stocky[1] / stocky[0], 1 / rho_o, 1e-9))
     slender = (shell_utilisation(0.5, 0.0005, 0.9, False), shell_utilisation(0.5, 0.0005, 0.9, True))
     rows.append(close("A-72 elastic range: utilisation independent of rho_o,haz", slender[1], slender[0], 1e-9))
@@ -128,15 +128,16 @@ def haz_shell_buckling() -> list[dict]:
 def shell_regimes() -> list[dict]:
     rows = []
     short_limit = optimize.brentq(lambda w: 1.36 - 1.83 / w + 2.07 / w ** 2 - 1.0, 1.0, 3.0)
-    rows.append(close("A-71 short-medium boundary w = 1.7 as the root of C_x = 1", 1.7, short_limit, 1e-3))
+    short, long = ORACLE.ndp("shell-regime.short"), ORACLE.ndp("shell-regime.long-per-r-over-t")
+    rows.append(close(f"A-71 short-medium boundary w = {short} as the root of C_x = 1", short, short_limit, 1e-3))
     for ratio in (50.0, 200.0, 800.0):
         long_limit = optimize.brentq(lambda w: 1 + 0.2 * (1 - 2 * w / ratio) - 1.0, 1.0, ratio)
-        rows.append(close(f"A-71 medium-long boundary w = 0.5 r/t at r/t = {ratio:.0f}", 0.5 * ratio, long_limit, 1e-9))
+        rows.append(close(f"A-71 medium-long boundary w = {long} r/t at r/t = {ratio:.0f}", long * ratio, long_limit, 1e-9))
     radius, thickness = 1.0, 0.004
     for factor, label in ((0.5, "short"), (10.0, "medium"), (0.75 * radius / thickness, "long")):
         length = factor * math.sqrt(radius * thickness)
         w = length / math.sqrt(radius * thickness)
-        cx = 1.36 - 1.83 / w + 2.07 / w ** 2 if w < 1.7 else 1.0 if w <= 0.5 * radius / thickness else max(1 + 0.2 * (1 - 2 * w / (radius / thickness)), 0.6)
+        cx = 1.36 - 1.83 / w + 2.07 / w ** 2 if w < short else 1.0 if w <= long * radius / thickness else max(1 + 0.2 * (1 - 2 * w / (radius / thickness)), 0.6)
         rows.append(close(f"A-71 sigma_x,cr regime {label}", ORACLE.sigma_x_cr(radius, thickness, length), 0.605 * E * max(cx, 0.1) * thickness / radius, 1e-12))
     return rows
 
@@ -184,8 +185,10 @@ def haz_extent() -> list[dict]:
     section = i_member_document(True, {}, {})["sections"][0]
     bh = float(table.subs(t, TF))
     zones = [box(0, 0, flange, TF).intersection(box(0.005 - bh, 0, 0.005 + bh, TF)).area] * 4
-    web_zone = box(0, 0, TW, web).intersection(box(0, 0, TW, 0.005 + float(table.subs(t, TW)))).area
-    reduced = 2 * (2 * flange + TW) * TF + web * TW - (1 - RHO_O) * (sum(zones) + web_zone)
+    past = bh - 0.005
+    web_zone = box(0, 0, TW, web).intersection(box(0, 0, TW, 0.005 + float(table.subs(t, TW))).union(box(0, web - past, TW, web))).area
+    junctions = 2 * TW * TF
+    reduced = 2 * (2 * flange + TW) * TF + web * TW - (1 - RHO_O) * (sum(zones) + web_zone + junctions)
     ours = ORACLE.props(section, {"fo": FO, "a": True, "eta": 1.0, "local": False, "haz": RHO_O})["a"]
     rows.append(close("A-02 en1999.6.1.6.haz reduced area A - (1-rho_o,haz) A_haz vs shapely strip intersection", ours, reduced, 1e-3))
     return rows
@@ -206,16 +209,21 @@ def member_haz() -> list[dict]:
     action = {"nK": -load}
     for lam in (0.1, 0.5, 0.9, 1.5):
         k0 = 0.8
-        rows.append(close(f"A-21 en1999.6.3.1.haz kappa at lambda={lam} vs numpy.interp", ORACLE.kappa(k0, lam), float(numpy.interp(lam, [0.2, 1.2], [k0, 1.0])), 1e-12))
+        line = numpy.interp(lam, [0.2, 1.2], [k0, 1.0])
+        class_a = 1 - (1 - k0) * numpy.power(10.0, -lam) - (0.05 + 0.1 * k0) * numpy.power(lam, 1.3 * (1 - lam))
+        class_b = 1 + 0.04 * numpy.power(4 * lam, 0.5 - lam) - 0.22 * numpy.power(lam, 1.4 * (1 - lam)) if lam > 0.2 else 1.0
+        for name, a, table in (("A", True, class_a), ("B", False, class_b)):
+            rows.append(close(f"A-21 en1999.6.3.1.haz kappa class {name} at lambda={lam} vs numpy", ORACLE.kappa(k0, lam, a), float(min(line, table)), 1e-12))
     flange = (B - TW) / 2
     bh_flange, bh_web = 0.030, 0.030
-    zone = 4 * min(flange, 0.005 + bh_flange) * TF + (0.005 + bh_web) * TW
+    zone = 4 * min(flange, 0.005 + bh_flange) * TF + (0.005 + bh_web) * TW + (bh_flange - 0.005) * TW + 2 * TW * TF
     k0 = (area - (1 - RHO_O) * zone) / area
     for buckling in (0.5, 1.0):
         for label, inertia, key in (("y", iy, "en1999.6.3.1.fb"), ("z", iz, "en1999.6.3.1.fb.z")):
             lam = math.sqrt(area * FO / (math.pi ** 2 * E * inertia / buckling ** 2))
-            chi = chi_ayrton_perry(lam, 0.20, 0.10)
-            kappa = k0 + (1 - k0) * float(numpy.interp(lam, [0.2, 1.2], [0.0, 1.0]))
+            chi = chi_ayrton_perry(lam, *ORACLE.buckling_curve(True))
+            table = 1 - (1 - k0) * numpy.power(10.0, -lam) - (0.05 + 0.1 * k0) * numpy.power(lam, 1.3 * (1 - lam))
+            kappa = float(min(k0 + (1 - k0) * numpy.interp(lam, [0.2, 1.2], [0.0, 1.0]), table))
             lengths = {"bucklingLengthY": buckling, "bucklingLengthZ": buckling, "bucklingLengthT": buckling}
             nb = kappa * chi * area * FO / ORACLE.GM1
             welded_document = i_member_document(True, lengths, action)
@@ -242,7 +250,7 @@ def lateral_torsional() -> list[dict]:
         closed = c1 * math.pi ** 2 * E * iz / length ** 2 * math.sqrt(warping / iz + length ** 2 * G * torsion / (math.pi ** 2 * E * iz))
         rows.append(close(f"A-22 en1999.6.3.2.ltb M_cr L={length} brentq of the Vlasov determinant vs closed form", mcr_unit, closed, 1e-9))
         lam = math.sqrt(shape * modulus_el * FO / mcr_unit)
-        chi = chi_ayrton_perry(lam, 0.10, 0.6)
+        chi = chi_ayrton_perry(lam, *ORACLE.ltb_curve(1))
         mb = chi * shape * modulus_el * FO / ORACLE.GM1
         moment = 4.0e3
         document = i_member_document(False, {"ltbLength": length, "c1": c1}, {"mYK": moment})

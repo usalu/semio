@@ -56,4 +56,11 @@ test("only nothing or exactly the options of the fence pass; more, less, another
  expect(got).toEqual(JSON.parse(oracle.stdout));expect(got.filter(Boolean)).toHaveLength(FENCE_OPTIONS_V1.BUN_OPTIONS===undefined?3:5);
 });
 ''')
+edit(DEP+'🧾️generation/💾️storage/🟦️.ts',
+ ('import {manifestProfileSha256V1} from "../🪪️profile/🟦️.ts";\n','import {manifestProfileSha256V1} from "../🪪️profile/🟦️.ts";\nimport {onlyFenceOptionsV1} from "../../../../💾️storage/🔒️enforcement/📦️budget/🚧️fence/🧷️own-options/🟨️.mjs";\n'),
+ ("/** 🚪️ Repeats the provider walk's refusal of ambient resolution conditions. */","/** 🚪️ Repeats the provider walk's refusal of ambient resolution conditions; the exact options of the test fence pass here as they do there. */"),
+ ('=():boolean=>!(process.env.NODE_OPTIONS||process.env.BUN_OPTIONS||process.execArgv.some(','=():boolean=>onlyFenceOptionsV1(process.env)&&!(process.execArgv.some('))
+edit(DEP+'💾️storage/🧪️tests/🏭️producer/🟦️.ts',
+ ('throw Error("Owned Store fixture cleanup required");await fs.rm(root,{recursive:true,force:true});','throw Error("Owned Store fixture cleanup required");for(const row of await fs.readdir(root,{recursive:true,withFileTypes:true}))if(row.isDirectory())await fs.chmod(path.join(row.parentPath,row.name),0o700);await fs.rm(root,{recursive:true,force:true});'),
+ ('"withJavascriptDependencyBindingsGateReleaseV1","runJavascriptDependencyStoreProducerV1"],nodes=','"withJavascriptDependencyBindingsGateReleaseV1","priorCheckoutDependencyGenerationV1","acquirePriorCheckoutDependencyBindingsV1","runJavascriptDependencyStoreProducerV1"],nodes='))
 json.dump({"version":1,"id":"producer-knows-the-fence-stage","lane":"agent","title":"The dependency producer accepts exactly the options of the test fence","after":[],"bases":bases,"deletes":[]},open(S+'stage.json','w'),ensure_ascii=False,indent=2);print(len(bases),'files',used)

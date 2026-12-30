@@ -1,0 +1,1 @@
+[{"status":"running","reports":[],"errors":[]},{"status":"running","reports":[{"route":"home","violationCount":3}],"errors":[]},{"status":"failed","reports":[{"route":"home","violationCount":3},{"route":"grid2d","error":"browser closed"}],"errors":["browser teardown: failed"]}]

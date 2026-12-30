@@ -19,6 +19,32 @@ fn require_sizes(sizes: &[f64]) -> Result<(), BrepError> {
 
 // #region 🔖️SyncApi
 impl BrepSession {
+    /// 📎️ Reconstructs a recognized box from a single untransformed GLB attachment; imported labels are not retained.
+    pub fn import_recognized_box_glb_sync(&mut self, bytes:&[u8])->Result<GeometryHandle,BrepError> {
+        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact box GLB".into()))?;
+        self.import_recognized_box_sync(payload)
+    }
+    #[allow(dead_code)]
+    fn import_recognized_sphere_glb_sync(&mut self, bytes:&[u8])->Result<GeometryHandle,BrepError> {
+        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|BrepError::InvalidInput("unsupported exact sphere GLB".into()))?;
+        let imported=semio_framework_3d_brep_representation::topology::solid_exchange::decode_json(payload).map_err(|_|BrepError::InvalidInput("invalid exact sphere exchange".into()))?;
+        let radius=imported.recognized_origin_sphere().ok_or_else(||BrepError::InvalidInput("exchange is not a supported exact sphere".into()))?;
+        self.sphere_prim_sync(radius)
+    }
+    #[allow(dead_code)]
+    fn plan_recognized_sphere_glb(&mut self,bytes:&[u8],center:EVec3)->Result<SolidPublication,semio_framework_value::ValueError> {
+        let invalid=||semio_framework_value::ValueError::invariant("unsupported exact sphere exchange");
+        let payload=semio_framework_3d_brep_representation::topology::solid_exchange::exact_box_glb_payload(bytes).map_err(|_|invalid())?;
+        let sphere=semio_framework_3d_brep_representation::topology::solid_exchange::decode_json(payload).map_err(|_|invalid())?;
+        let radius=sphere.recognized_origin_sphere().ok_or_else(invalid)?;
+        self.plan_solid_primitive(SolidPrimitive::Sphere{frame:Frame3{origin:pnt(center),..Frame3::WORLD},radius})
+    }
+    /// 📥️ Reconstructs a recognized integer-grid box with fresh constructor labels.
+    pub fn import_recognized_box_sync(&mut self, bytes:&[u8])->Result<GeometryHandle,BrepError> {
+        let imported=semio_framework_3d_brep_representation::topology::solid_exchange::decode_json(bytes).map_err(|_|BrepError::InvalidInput("invalid exact box exchange".into()))?;
+        let [width,depth,height]=imported.recognized_axis_box().ok_or_else(||BrepError::InvalidInput("exchange is not a supported exact box".into()))?;
+        self.box_prim_sync(width,depth,height)
+    }
     pub fn box_prim_sync(&mut self, width: f64, depth: f64, height: f64) -> Result<GeometryHandle, BrepError> {
         let mut rec = OpRecorder::new();
         let solid = make_box(&mut self.native.body, width, depth, height, &mut rec).map_err(|error| map_err(&error))?;
@@ -295,3 +321,127 @@ impl BrepSession {
     }
 }
 // #endregion 🔖️SyncApi
+
+#[cfg(test)]
+mod exchange_box_tests {
+    use super::*;
+    #[test]
+    fn registers_recognized_box_and_refuses_other_input_without_mutation() {
+        let mut kernel=BrepSession::new();
+        let handle=kernel.import_recognized_box_sync(include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cube.json")).unwrap();
+        assert!(kernel.live_handles().contains(handle.as_str()));
+        let before=kernel.live_handles();
+        assert!(kernel.import_recognized_box_sync(include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-cylinder.json")).is_err());
+        assert_eq!(kernel.live_handles(),before);
+    }
+}
+
+#[cfg(test)]
+mod exchange_sphere_tests {
+    use super::*;
+    fn glb(payload:&[u8],node:&str)->Vec<u8> {
+        let size=36+payload.len();
+        let mut json=format!(r#"{{"asset":{{"version":"2.0"}},"scene":0,"scenes":[{{"nodes":[0]}}],"nodes":[{{"mesh":0{node}}}],"meshes":[{{"primitives":[{{"attributes":{{"POSITION":0}}}}]}}],"accessors":[{{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[0,0,0]}}],"buffers":[{{"byteLength":{size}}}],"bufferViews":[{{"buffer":0,"byteOffset":0,"byteLength":36}},{{"buffer":0,"byteOffset":36,"byteLength":{}}}],"extensionsUsed":["SEMIO_brep"],"extensions":{{"SEMIO_brep":{{"bufferView":1}}}}}}"#,payload.len()).into_bytes();
+        while json.len()%4!=0 {json.push(b' ')}
+        let mut bin=vec![0;36];bin.extend_from_slice(payload);while bin.len()%4!=0 {bin.push(0)}
+        let mut out=Vec::new();out.extend_from_slice(b"glTF");out.extend_from_slice(&2u32.to_le_bytes());out.extend_from_slice(&((28+json.len()+bin.len()) as u32).to_le_bytes());out.extend_from_slice(&(json.len() as u32).to_le_bytes());out.extend_from_slice(b"JSON");out.extend_from_slice(&json);out.extend_from_slice(&(bin.len() as u32).to_le_bytes());out.extend_from_slice(b"BIN\0");out.extend_from_slice(&bin);out
+    }
+    #[test]
+    fn imports_sphere_with_same_session_certified_provenance() {
+        let source=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
+        let mut kernel=BrepSession::new();
+        let a=kernel.import_recognized_sphere_glb_sync(&glb(source,"")).unwrap();
+        let b=kernel.import_recognized_sphere_glb_sync(&glb(source,"")).unwrap();
+        assert_ne!(a,b);
+        assert!(kernel.native.capture_boolean_operand(a.as_str()).is_ok());
+        assert!(kernel.native.capture_boolean_operand(b.as_str()).is_ok());
+        let before=kernel.live_handles();
+        assert!(kernel.import_recognized_sphere_glb_sync(&glb(source,",\"translation\":[1,0,0]")).is_err());
+        assert_eq!(kernel.live_handles(),before);
+    }
+    fn publish(kernel:&mut BrepSession,mut plan:SolidPublication)->String {
+        use semio_framework_value::{RetainedCloneGrant,RetainedCloneStep};
+        let grant=RetainedCloneGrant{maximum_items:1024,maximum_copy_bytes:1<<20,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:1024};
+        for _ in 0..10000 {
+            if plan.topology_ready(){break}
+            semio_framework_value::effect_fixture::with_effect(grant,1<<20,&mut None,|effect|kernel.step_solid_primitive_topology(&mut plan,effect)).unwrap();
+        }
+        assert!(plan.topology_ready());
+        for _ in 0..10000 {
+            if kernel.solid_primitive_demand(&plan,grant.maximum_copy_bytes).unwrap().capacity_bytes==0 {break}
+            kernel.reserve_solid_primitive(&plan,grant).unwrap();
+        }
+        let key=plan.handle().to_owned();
+        kernel.publish_solid_primitive(&mut plan,key.clone(),grant).unwrap();
+        for _ in 0..10000 {
+            let step=semio_framework_value::effect_fixture::with_effect(grant,1<<20,&mut None,|effect|kernel.close_solid_primitive(&mut plan,effect)).unwrap();
+            if matches!(step,RetainedCloneStep::Complete(_)){return key}
+        }
+        panic!("solid publication did not close")
+    }
+    #[test]
+    fn placed_sphere_exchange_stages_a_certified_curved_cut() {
+        let source=include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/unit-sphere.json");
+        let law:serde_json::Value=serde_json::from_slice(include_bytes!("../../../📸️representation/🕸️topology/🧬️schema/solid-exchange/sphere-cut-law.json")).unwrap();
+        let vector=|key:&str|std::array::from_fn(|i|law[key][i].as_f64().unwrap());
+        let mut kernel=BrepSession::new();
+        let input=glb(source,"");
+        assert!(kernel.plan_recognized_sphere_glb(&input,[f64::NAN,0.0,0.0]).is_err());
+        assert!(kernel.plan_recognized_sphere_glb(&glb(source,",\"translation\":[1,0,0]"),[0.0,0.0,0.0]).is_err());
+        let first=kernel.plan_recognized_sphere_glb(&input,vector("subjectCenter")).unwrap();
+        let a=publish(&mut kernel,first);
+        let second=kernel.plan_recognized_sphere_glb(&input,vector("toolCenter")).unwrap();
+        let b=publish(&mut kernel,second);
+        let captured=kernel.capture_boolean_operand(&a).unwrap();
+        let cut=kernel.plan_certified_boolean(&a,&b,&captured,BooleanOp::Cut).unwrap();
+        let CertifiedBooleanResult::Solid(cut)=cut else {panic!("expected one curved solid")};
+        let result=publish(&mut kernel,cut);
+        let volume=kernel.live_certified_volume(&result).unwrap();
+        let area=kernel.live_curved_solid_properties(&result).unwrap().0;
+        assert!((volume-std::f64::consts::PI*law["remainingVolumeOverPi"].as_f64().unwrap()).abs()<1e-10);
+        assert!((area-std::f64::consts::PI*law["boundaryAreaOverPi"].as_f64().unwrap()).abs()<1e-10);
+        for (key,expected) in [("inside",PointClassification::Inside),("removed",PointClassification::Outside),("outside",PointClassification::Outside)] {
+            assert_eq!(kernel.original_solid_classification(&result,vector(key)).unwrap(),expected);
+        }
+        let solid=kernel.geometry_solid(&GeometryHandle(result.clone())).unwrap();
+        let body=kernel.representation();let shell=body.shells.get(body.solids.get(solid).unwrap().outer).unwrap();
+        assert_eq!(shell.faces.len(),2);
+        let faces:Vec<_>=shell.faces.iter().map(|id|body.faces.get(*id).unwrap()).collect();
+        assert_eq!(faces.iter().filter(|f|f.flipped).count(),1);
+        assert!(faces.iter().all(|f|matches!(body.surfaces.get(f.surface),Some(Surface::Sphere{radius,..}) if *radius==1.0)));
+        let mesh=kernel.tessellate_sync(&GeometryHandle(result.clone()),0.05).unwrap();
+        assert_eq!(mesh.face_groups.len(),2);
+        assert_eq!(mesh.position.len(),mesh.normal.len());
+        let mut mesh_area=0.0;
+        for face in &faces {
+            let group=mesh.face_groups.iter().find(|g|g.entity_id==face.label.0.to_string()).unwrap();
+            assert!(group.count>=3 && group.count%3==0);
+            let Surface::Sphere{frame,..}=body.surfaces.get(face.surface).unwrap() else {unreachable!()};
+            let center=[frame.origin.x,frame.origin.y,frame.origin.z];
+            let start=group.start as usize;let end=start+group.count as usize;
+            let indices=mesh.index.get(start..end).unwrap();
+            let mut oriented=0;
+            for tri in indices.chunks_exact(3) {
+                let point=|id:u32| {let n=id as usize*3;let p=&mesh.position[n..n+3];[p[0] as f64,p[1] as f64,p[2] as f64]};
+                let [a,b,c]=[point(tri[0]),point(tri[1]),point(tri[2])];
+                for (&id,position) in tri.iter().zip([a,b,c]) {
+                    let n=id as usize*3;let normal=&mesh.normal[n..n+3];
+                    let radial_dot=(0..3).map(|i|(position[i]-center[i])*normal[i] as f64).sum::<f64>();
+                    assert!(if face.flipped {radial_dot< -0.5}else{radial_dot>0.5});
+                }
+                let u=std::array::from_fn::<_,3,_>(|i|b[i]-a[i]);let v=std::array::from_fn::<_,3,_>(|i|c[i]-a[i]);
+                let cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+                let length=(cross.iter().map(|x|x*x).sum::<f64>()).sqrt();
+                if length<=1e-12 {continue}
+                mesh_area+=length*0.5;
+                let radial=std::array::from_fn::<_,3,_>(|i|(a[i]+b[i]+c[i])/3.0-center[i]);
+                let dot=(0..3).map(|i|cross[i]*radial[i]).sum::<f64>();
+                assert!(if face.flipped {dot<0.0}else{dot>0.0});
+                oriented+=1;
+            }
+            assert!(oriented>0);
+        }
+        assert!((mesh_area-area).abs()/area<0.15);
+    }
+
+}

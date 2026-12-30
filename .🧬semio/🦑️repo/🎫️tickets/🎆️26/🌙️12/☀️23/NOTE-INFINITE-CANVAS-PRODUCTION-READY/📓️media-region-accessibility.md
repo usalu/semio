@@ -1,0 +1,5 @@
+# Labeled media regions
+
+The Note widget preview schema permits audio and video nodes with a region and an explicit label. The region branch of InkPreviewElement removed the label before passing the inner node to the native media element; the parent's region label does not name its child media control. The focused mounted red run 20261227T103855074Z-33843-zk2rjl reproduced the missing audio label. No existing Note-authored media region was established.
+
+The renderer now retains the supplied label on the native audio or video element. A language-neutral fixture covers both types, AJV validates the scene nodes against the guest schema, and dom-accessibility-api independently computes the accessible name. Focused run 20261227T103911760Z-34930-drm1f5 passed both tests. The durable mounted renderer suite passed 39 of 39 in run 20261227T103930656Z-35711-az97u9. These are JSDOM results; no real-browser or mobile assistive-technology run was made. This repair addresses the media control name; nested interactive region semantics were not assessed by the test.

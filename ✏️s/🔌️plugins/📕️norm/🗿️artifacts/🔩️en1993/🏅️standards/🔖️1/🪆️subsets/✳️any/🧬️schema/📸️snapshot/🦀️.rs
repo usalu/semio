@@ -170,7 +170,7 @@ impl En1993Snapshot {
                 id: "mat-s355".into(),
                 grade: "S355".into(),
                 fy: 355.0e6,
-                fu: 510.0e6,
+                fu: 490.0e6,
                 e_modulus: 210.0e9,
                 g_modulus: 81.0e9,
                 subgrade: "J2".into(),
@@ -281,10 +281,10 @@ impl En1993Snapshot {
                 edge_distance: 0.040,
                 shear_planes: 1,
                 plate_thickness: 0.010,
-                plate_fu: 510.0e6,
+                plate_fu: 490.0e6,
                 weld_throat: 0.0,
                 weld_length: 0.0,
-                weld_fu: 510.0e6,
+                weld_fu: 490.0e6,
                 weld_grade: "S355".into(),
                 actions: vec![
                     JointForceAction { id: "jf-g".into(), load_case_id: "g-permanent".into(), shear: 30_000.0, tension: 0.0 },
@@ -798,8 +798,8 @@ impl En1993Snapshot {
         let mut doc = Self::compliant_heb240_frame();
         doc.storeys.push(Storey { id: "storey-1".into(), member_id: "member-b1".into(), label: "Storey 1".into(), height: 4.0, vertical_load: 400000.0, horizontal_load: 20000.0, drift: 0.002, columns: 2, plastic_analysis: 0, building_height: 4.0, bracing_load: 0.0, bracing_length: 0.0, bracing_deflection: 0.0 });
         doc.restraints.push(Restraint { id: "restraint-1".into(), member_id: "member-b1".into(), label: "Restraint 1".into(), start_support: RestraintSupport::Fork, end_support: RestraintSupport::Fork, intermediate_position: 0.0, torsional_spring: 0.0, lateral_spring_position: 0.0, lateral_spring_stiffness: 0.0, load_height: 0.0, load_distribution: RestraintDistribution::Udl, design_moment: 100000.0, design_axial: 0.0, general_method: 0, hinge_to_restraint: 0.0 });
-        doc.built_up_members.push(BuiltUpMember { chord_shape: ChordShape::Channel, chord_depth: 0.3, chord_width: 0.1, chord_flange_thickness: 0.0165, chord_web_thickness: 0.01, id: "built-up-1".into(), member_id: "member-b1".into(), label: "Built-up 1".into(), kind: BuiltUpKind::Battened, chord_area: 0.00538, chord_inertia: 1.336e-05, chord_distance: 0.3, panel_spacing: 0.8, planes: 2, batten_inertia: 5e-06, diagonal_area: 0.0, diagonal_length: 0.0, design_axial: 400000.0, design_moment: 5000.0, back_to_back: 0, min_radius: 0.0, chain_spacing: 0.0 });
-        doc.weld_groups.push(WeldGroup { id: "weld-group-1".into(), member_id: "member-b1".into(), label: "Weld group 1".into(), pattern: WeldPattern::TwoLines, throat: 0.005, width: 0.1, depth: 0.2, shear_force: 100000.0, eccentricity: 0.15, steel_fu: 510000000.0, beta_w: 0.9 });
+        doc.built_up_members.push(BuiltUpMember { chord_shape: ChordShape::Channel, chord_depth: 0.3, chord_width: 0.1, chord_flange_thickness: 0.0165, chord_web_thickness: 0.01, id: "built-up-1".into(), member_id: "member-b1".into(), label: "Built-up 1".into(), kind: BuiltUpKind::Battened, chord_area: 0.00538, chord_inertia: 5.76e-06, chord_distance: 0.3, panel_spacing: 0.8, planes: 2, batten_inertia: 5e-06, diagonal_area: 0.0, diagonal_length: 0.0, design_axial: 400000.0, design_moment: 5000.0, back_to_back: 0, min_radius: 0.0, chain_spacing: 0.0 });
+        doc.weld_groups.push(WeldGroup { id: "weld-group-1".into(), member_id: "member-b1".into(), label: "Weld group 1".into(), pattern: WeldPattern::TwoLines, throat: 0.005, width: 0.1, depth: 0.2, shear_force: 100000.0, eccentricity: 0.15, steel_fu: 490000000.0, beta_w: 0.9 });
         doc.parametric_sections.push(ParametricSection { id: "param-1".into(), section_id: "sec-heb240".into(), label: "Parametric HEB 240".into(), shape: ParametricShape::WeldedI, height: 0.24, width: 0.24, web_thickness: 0.01, flange_thickness: 0.017, tolerance: 0.05 });
         doc.hollow_joints.push(HollowJoint { id: "hollow-1".into(), member_id: "member-b1".into(), label: "K gap joint".into(), chord_width: 0.12, chord_height: 0.12, chord_thickness: 0.008, chord_fy: 355000000.0, chord_stress: 0.0, brace1_width: 0.08, brace1_height: 0.08, brace1_thickness: 0.005, brace1_angle: 45.0, brace1_force: 60000.0, brace2_width: 0.08, brace2_height: 0.08, brace2_thickness: 0.005, brace2_angle: 45.0, brace2_force: 60000.0, gap: 0.03, brace_fy: 355000000.0 });
         doc.joint_rows.push(JointRow { id: "row-1".into(), joint_id: "joint-ep".into(), label: "Row 1 (extended)".into(), row_type: JointRowType::Extended, lever: 0.27, bolt_to_web: 0.04, edge_distance: 0.04, extension_to_flange: 0.04, extension_edge: 0.04, alpha_factor: 6.5, pitch_to_previous: 0.0, bolts: 2, bolt_diameter: 0.02, bolt_stress_area: 0.000245, grip_length: 0.05, bolt_class: "10.9".into(), group_with_previous: 0 });
@@ -964,7 +964,7 @@ impl En1993Snapshot {
             row.rail_inertia = 1e-05;
             row.rail_fixed = 1;
             row.flange_effective_width = 0.2;
-            row.flange_thickness = 0.02;
+            row.flange_thickness = 0.017;
             row.wheel_eccentricity = 0.025;
             row.torsion_constant = 2e-06;
             row.longitudinal_stress = 60000000.0;
@@ -1049,8 +1049,6 @@ impl En1993Snapshot {
         pipeline.radius = 0.3;
         pipeline.thickness = 0.012;
         pipeline.depth = 1.0;
-        pipeline.length = 0.0;
-        pipeline.fabrication_class = FabricationToleranceClass::Unset;
         pipeline.wall_friction = 0.0;
         pipeline.plan_area = 0.0;
         pipeline.plan_perimeter = 0.0;
@@ -1195,7 +1193,7 @@ pub fn artifact_kind() -> semio_plugin::ArtifactKindSpec {
     semio_plugin::ArtifactKindSpec {
         export_stdio_kinds: EN1993_EXPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
         import_stdio_kinds: EN1993_IMPORT_STDIO_KINDS.iter().map(|kind| kind.to_string()).collect(),
-        ..semio_s_plugin_norm_app_surface::artifact_kind_spec("en1993", "EN 1993", EN1993_DOCUMENT_SCHEMA)
+        ..semio_s_plugin_norm_app_surface_live_core::artifact_kind_spec("en1993", "EN 1993", EN1993_DOCUMENT_SCHEMA)
     }
 }
 

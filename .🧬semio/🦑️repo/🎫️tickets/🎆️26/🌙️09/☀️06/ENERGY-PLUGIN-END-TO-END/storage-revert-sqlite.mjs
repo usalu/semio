@@ -1,0 +1,13 @@
+import { readFile } from "node:fs/promises";
+import { DatabaseSync } from "node:sqlite";
+import assert from "node:assert/strict";
+const fixture=JSON.parse(await readFile("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🧪️tests/revert.json","utf8"));
+const contract=JSON.parse(await readFile("/Users/ueli/Documents/semio/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🔣️.json","utf8"));
+const db=new DatabaseSync(":memory:");
+db.exec("CREATE TABLE expected(locale TEXT PRIMARY KEY, message TEXT); CREATE TABLE transition(step TEXT PRIMARY KEY,guard INTEGER,reload INTEGER,retry INTEGER); INSERT INTO transition VALUES('pending',1,0,0),('failed',1,0,1),('retry',1,0,0),('success',0,1,0)");
+const put=db.prepare("INSERT INTO expected VALUES(?,?)");
+for(const item of fixture.locales)put.run(item.locale,item.failure);
+for(const row of db.prepare("SELECT locale,message FROM expected").all()) assert.equal(row.message,contract.texts.cleanupFailed[row.locale]);
+assert.equal(JSON.stringify(db.prepare("SELECT step FROM transition ORDER BY rowid").all().map(row=>row.step)),JSON.stringify(fixture.states));
+assert.equal(db.prepare("SELECT count(*) AS n FROM transition WHERE step != 'success' AND (guard!=1 OR reload!=0)").get().n,0);
+db.close();console.log("SQLite verified bilingual failure text and guard/reload transition expectations.");

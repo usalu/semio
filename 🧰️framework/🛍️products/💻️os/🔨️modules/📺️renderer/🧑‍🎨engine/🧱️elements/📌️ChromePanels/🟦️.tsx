@@ -14,7 +14,7 @@
 import * as React from "../⚛️react-port/🟦️.ts";
 import { ShellSiteContext, ShellSiteRecovery } from "../🧭️SiteNavigation/🟦️.tsx";
 import { useMemo, useState, type ReactElement } from "../⚛️react-port/🟦️.ts";
-import { Button, SharedBorderRow, type IconName, type PanelTabBranch, type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
+import { Button, SharedBorderPrompt, SharedBorderRow, type IconName, type PanelTabBranch, type PanelTabNode, singleTreeLeaf } from "@semio-tech/ui-react";
 import { type WindowLayout } from "@semio-tech/framework";
 import { defaultAppsSettingsTabLabel, shellLabel, shellLabelLocale, shellTabIcon } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { FRAMEWORK_CHAT_PANEL_ID, FRAMEWORK_SETTINGS_CONFLICTS_TAB_ID, FRAMEWORK_SETTINGS_DEFAULT_APPS_TAB_ID, FRAMEWORK_SETTINGS_GENERAL_TAB_ID, FRAMEWORK_SETTINGS_KEYBINDINGS_TAB_ID, FRAMEWORK_SETTINGS_PANEL_ID, FRAMEWORK_SETTINGS_THEME_TAB_ID, FRAMEWORK_TASK_MANAGER_PANEL_ID } from "./🆔️panel-ids/🟦️.ts";
@@ -157,9 +157,10 @@ export function useNamedLayoutHost(options: {
 /** 🧭️ Canvas fallback when studio history resolves to an unknown route. */
 export function ShellRouteNotFoundPage({ path, onHome }: { readonly path: string; readonly onHome: () => void }) {
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double" role="alert" data-shell-route-not-found={path}>
-      <p className="text-sm text-muted-foreground">{shellLabel("ui.common.routeNotFound", { path })}</p>
-      <Button icon="home" text={shellLabel("ui.common.home")} onClick={onHome} />
+    <div className="flex h-full min-h-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain text-center" data-shell-route-not-found={path}>
+      <SharedBorderPrompt alert message={shellLabel("ui.common.routeNotFound", { path })}>
+        <Button icon="home" text={shellLabel("ui.common.home")} onClick={onHome} />
+      </SharedBorderPrompt>
     </div>
   );
 }
@@ -181,22 +182,22 @@ export function PluginRecoveryPanel({
   const site = React.useContext(ShellSiteContext);
   if (!started)
     return (
-      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId} data-plugin-start-failed="">
-        <p className="text-sm font-medium">{shellLabel("ui.plugins.recovery.startTitle")}</p>
-        <p className="max-w-prose text-sm text-muted-foreground">{shellLabel("ui.plugins.recovery.startFailed")}</p>
-        <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.reloadPage")} onClick={() => window.location.reload()} />
+      <div className="flex h-full min-h-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain text-center" data-plugin-recovery={pluginId} data-plugin-start-failed="">
+        <SharedBorderPrompt alert message={<><strong className="block">{shellLabel("ui.plugins.recovery.startTitle")}</strong>{shellLabel("ui.plugins.recovery.startFailed")}</>}>
+          <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.reloadPage")} onClick={() => window.location.reload()} />
+        </SharedBorderPrompt>
       </div>
     );
   const message = quarantined ? shellLabel("ui.plugins.recovery.quarantined") : shellLabel("ui.plugins.recovery.crashed");
   if (site) return <ShellSiteRecovery navigation={site} pluginId={pluginId} />;
   return (
-    <div className="flex h-full min-h-0 flex-col items-center justify-center gap-double p-double text-center" role="alert" data-plugin-recovery={pluginId}>
-      <p className="text-sm font-medium">{shellLabel("ui.plugins.recovery.title")}</p>
-      <p className="text-sm text-muted-foreground">{message}</p>
-      <SharedBorderRow className="w-fit max-w-full">
-        <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.restartPlugin")} onClick={onRestart} />
-        <Button icon="eye-off" text={shellLabel("ui.plugins.recovery.disablePlugin")} onClick={onDisable} />
-      </SharedBorderRow>
+    <div className="flex h-full min-h-0 flex-col items-center justify-center-safe overflow-y-auto overscroll-contain text-center" data-plugin-recovery={pluginId}>
+      <SharedBorderPrompt alert message={<><strong className="block">{shellLabel("ui.plugins.recovery.title")}</strong>{message}</>}>
+        <SharedBorderRow wrap framed={false} data-shared-border-cell="">
+          <Button icon="rotate-ccw" text={shellLabel("ui.plugins.recovery.restartPlugin")} onClick={onRestart} />
+          <Button icon="eye-off" text={shellLabel("ui.plugins.recovery.disablePlugin")} onClick={onDisable} />
+        </SharedBorderRow>
+      </SharedBorderPrompt>
     </div>
   );
 }

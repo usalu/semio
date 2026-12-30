@@ -3,7 +3,7 @@
  * 🧱️ Child module of {@link ../🟦️.tsx | Interpreter}; importers import this module directly.
  */
 
-import { useContext, useEffect, useId, useRef, useState, type ReactNode } from "../../⚛️react-port/🟦️.ts";
+import { useCallback, useContext, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "../../⚛️react-port/🟦️.ts";
 import { useWorldSceneImageSource } from "../../🌐️World3dHost/🎨️mesh-render/🪟️scene-images/🟦️.ts";
 import {
   Button,
@@ -16,7 +16,7 @@ import {
 import { type Component, type UiNodeRecord } from "@semio-tech/framework";
 import { type UiDocumentStore, useUiDocumentRevision } from "../../📃️UiDocumentStore/🟦️.tsx";
 import { parseWindowResourcePage, windowResourceMatchesOwner, WindowResourceReader, type WindowResourcePage } from "@semio-tech/ui-contract/window-resource";
-import { LocalDocumentWindowContext } from "../🧭️local-document-owner/🟦️.ts";
+import { LocalDocumentOwnerContext, LocalDocumentWindowContext } from "../🧭️local-document-owner/🟦️.ts";
 import { useTreeWindowContext } from "../🪟️tree-windows/🟦️.ts";
 import { retainedTextBody } from "../🚚️surface-scene-lanes/🟦️.ts";
 import { uiAccessibilityValueV1, uiHeadingLevelV1, uiProgressFractionV1 } from "@semio-tech/ui-contract/presentation/accessibility";
@@ -142,11 +142,11 @@ function RetainedImageView({ record, store, bytes }: { readonly record: ImageRec
   return renderImage(record, current);
 }
 
-function WindowResourceImageView({ record, store, page, bytes }: { readonly record: ImageRecord; readonly store: UiDocumentStore; readonly page: WindowResourcePage; readonly bytes: number }) {
+function WindowResourceImageView({ record, store, page, bytes, enabled }: { readonly record: ImageRecord; readonly store: UiDocumentStore; readonly page: WindowResourcePage; readonly bytes: number; readonly enabled: boolean }) {
   const revision = useUiDocumentRevision(store);
   const window = useTreeWindowContext();
   const windowId = useContext(LocalDocumentWindowContext);
-  const owned = windowId !== null && windowResourceMatchesOwner(page.resource, windowId, record.key);
+  const owned = enabled && windowId !== null && windowResourceMatchesOwner(page.resource, windowId, record.key);
   const request = useRef(owned ? window?.setFormPage : undefined);
   request.current = owned ? window?.setFormPage : undefined;
   const [reader] = useState(() => new WindowResourceReader(page.resource));
@@ -192,10 +192,24 @@ function WindowResourceImageView({ record, store, page, bytes }: { readonly reco
       if (!owner.cancel.signal.aborted) setState({ bytes: reader.completedBytes, failed: true });
     });
   }, [key, owned, page, bytes, reader, record, revision, store, window]);
+  if (!owned) return renderImage(record);
   return <div aria-busy={!state.url && !state.failed || undefined}>
     {renderImage(record, state.url)}
     {!state.url && !state.failed && <progress value={state.bytes} max={page.resource.bytes} aria-label={record.component.alt ?? ""} />}
   </div>;
+}
+
+const imageOwnerKeys = new WeakMap<object, number>();
+let nextImageOwnerKey = 0;
+
+function WindowResourceImageOwner({ record, store, page, bytes }: { readonly record: ImageRecord; readonly store: UiDocumentStore; readonly page: WindowResourcePage; readonly bytes: number }) {
+  const owner = useContext(LocalDocumentOwnerContext);
+  const windowId = useContext(LocalDocumentWindowContext);
+  const subscribe = useCallback((listener: () => void) => owner ? owner.subscribeRetirement(listener) : () => {}, [owner]);
+  const active = useSyncExternalStore(subscribe, () => owner?.active !== false, () => owner?.active !== false);
+  let ownerKey = owner ? imageOwnerKeys.get(owner) : 0;
+  if (owner && ownerKey === undefined) { ownerKey = ++nextImageOwnerKey; imageOwnerKeys.set(owner, ownerKey); }
+  return <WindowResourceImageView key={JSON.stringify([page.resource.key, windowId, record.key, ownerKey, active])} record={record} store={store} page={page} bytes={bytes} enabled={active} />;
 }
 
 export function ImageView({ record, store }: { readonly record: UiNodeRecord; readonly store: UiDocumentStore }) {
@@ -203,7 +217,7 @@ export function ImageView({ record, store }: { readonly record: UiNodeRecord; re
   const size = image.component.sourceBodyBytes;
   if (size === undefined) return renderImage(image, image.component.src);
   const page = parseWindowResourcePage(image.component.src);
-  return page ? <WindowResourceImageView key={page.resource.key} record={image} store={store} page={page} bytes={size} /> : <RetainedImageView record={image} store={store} bytes={size} />;
+  return page ? <WindowResourceImageOwner record={image} store={store} page={page} bytes={size} /> : <RetainedImageView record={image} store={store} bytes={size} />;
 }
 
 /** 📶️ `Component::Progress` → a real `role="progressbar"`. Determinate bars carry

@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1998Snapshot, Op> for ChangePierStiffnessBasis
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change pier: Stiffness basis (declared | computed)", "Pfeiler: Steifigkeitsbasis (declared | computed) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change pier: Stiffness basis (declared or computed)", "Pfeiler: Steifigkeitsbasis (angegeben oder berechnet) ändern")
     }
     fn target(&self) -> Vec<String> {
         vec!["change-pier-stiffness-basis".into()]

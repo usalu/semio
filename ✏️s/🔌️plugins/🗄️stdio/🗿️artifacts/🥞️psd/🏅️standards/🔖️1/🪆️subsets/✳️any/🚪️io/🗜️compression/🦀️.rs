@@ -161,6 +161,7 @@ pub(crate) struct ZlibTurns<'a> {
     at: usize,
     pending: Option<u8>,
     inflater: Inflater,
+    checksum: u32,
 }
 
 impl<'a> ZlibTurns<'a> {
@@ -170,18 +171,21 @@ impl<'a> ZlibTurns<'a> {
         if stored.len() < 6 || method & 0x0f != 8 || (u16::from(method) << 8 | u16::from(flags)) % 31 != 0 || flags & 0x20 != 0 {
             return Err(fault);
         }
-        Ok(Self { stored, at: 2, pending: None, inflater: Inflater::new() })
+        Ok(Self { stored, at: 2, pending: None, inflater: Inflater::new(), checksum: 1 })
     }
 
-    /// ▶️ Writes at most `budget` bytes; `true` once the stream ended with exactly `expected` bytes and a matching checksum.
-    pub(crate) fn turn(&mut self, out: &mut Vec<u8>, expected: usize, budget: usize) -> Result<bool, PsdError> {
+    /// ▶️ Charges each inflater advance and returns the work spent and terminal state.
+    pub(crate) fn turn(&mut self, out: &mut Vec<u8>, expected: usize, budget: usize) -> Result<(usize, bool), PsdError> {
         let fault = PsdError::Malformed("a zlib stream");
-        let mut written = 0;
-        while written < budget.max(1) {
+        let start = out.len();
+        let mut work = 0;
+        let mut done = false;
+        while work < budget {
             if self.pending.is_none() && self.at < self.stored.len() {
                 self.pending = Some(self.stored[self.at]);
                 self.at += 1;
             }
+            work += 1;
             match self.inflater.advance(&mut self.pending, self.at >= self.stored.len()).map_err(|_| fault.clone())? {
                 InflateOutcome::NeedInput => {}
                 InflateOutcome::Wrote(byte) => {
@@ -190,15 +194,18 @@ impl<'a> ZlibTurns<'a> {
                     }
                     out.try_reserve(1).map_err(|_| PsdError::Limit { what: "memory", requested: expected as u64, limit: out.len() as u64 })?;
                     out.push(byte);
-                    written += 1;
                 }
                 InflateOutcome::Done => {
-                    let tail = &self.stored[self.stored.len() - 4..];
-                    return if out.len() == expected && adler32_update(1, out).to_be_bytes() == tail { Ok(true) } else { Err(fault) };
+                    done = true;
+                    break;
                 }
             }
         }
-        Ok(false)
+        self.checksum = adler32_update(self.checksum, &out[start..]);
+        if done && (out.len() != expected || self.checksum.to_be_bytes() != self.stored[self.stored.len() - 4..]) {
+            return Err(fault);
+        }
+        Ok((work, done))
     }
 }
 
@@ -233,5 +240,29 @@ pub(crate) fn zlib(raw: &[u8], keep_going: &mut dyn FnMut() -> bool) -> Result<V
         }
         Err(_) if watch.cancelled => Err(PsdError::Cancelled),
         Err(_) => Err(PsdError::Limit { what: "compressed channel", requested: raw.len() as u64, limit: u64::from(u32::MAX) }),
+    }
+}
+
+#[cfg(test)]
+mod zlib_turn_tests {
+    use super::*;
+
+    #[test]
+    fn zlib_turns_bound_empty_prefix_and_verify_checksum() {
+        for line in include_str!("../🧪️tests/🧫️fixtures/zlib-turns.txt").lines() {
+            let f: Vec<_> = line.split('|').collect();
+            let parse = |s: &str| s.as_bytes().chunks_exact(2).map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap()).collect::<Vec<_>>();
+            let bytes = parse(f[1]); let expected = parse(f[2]);
+            let mut cursor = ZlibTurns::new(&bytes).unwrap(); let mut output = Vec::new(); let mut turns = 0;
+            loop {
+                let result = cursor.turn(&mut output, expected.len(), 1); turns += 1;
+                match result {
+                    Ok((work, done)) => { assert_eq!(work, 1, "{}", f[0]); if done { assert_eq!(f[3], "ok"); assert_eq!(output, expected); break } },
+                    Err(_) => { assert_eq!(f[3], "checksum"); break },
+                }
+                assert!(turns < 10000);
+            }
+            if f[0] == "long" { assert!(turns > 128); }
+        }
     }
 }

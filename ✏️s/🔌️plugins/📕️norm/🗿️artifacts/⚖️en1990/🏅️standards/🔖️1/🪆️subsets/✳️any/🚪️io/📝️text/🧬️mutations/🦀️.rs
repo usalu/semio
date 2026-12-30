@@ -46,6 +46,10 @@ use semio_s_artifact_norm_en1990_mut_members_identity::change_member_label_en;
 use semio_s_artifact_norm_en1990_mut_members_identity::change_member_label_de;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str_accidental;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo_accidental;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str_seismic;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo_seismic;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_equ_stab;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_equ_destab;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_fat;
@@ -257,6 +261,10 @@ fn print_en1990_mutation(mutation: &En1990Mutation) -> String {
         En1990Mutation::ChangeMemberLabelDe(p) => format!("change-member-label-de id={} new-label-de={}", enc_json(&p.id), enc_json(&p.new_label_de)),
         En1990Mutation::ChangeMemberRdStr(p) => format!("change-member-rd-str id={} new-rd-str={}", enc_json(&p.id), enc_json(&p.new_rd_str)),
         En1990Mutation::ChangeMemberRdGeo(p) => format!("change-member-rd-geo id={} new-rd-geo={}", enc_json(&p.id), enc_json(&p.new_rd_geo)),
+        En1990Mutation::ChangeMemberRdStrAccidental(p) => format!("change-member-rd-str-accidental id={} new-rd-str-accidental={}", enc_json(&p.id), enc_json(&p.new_rd_str_accidental)),
+        En1990Mutation::ChangeMemberRdGeoAccidental(p) => format!("change-member-rd-geo-accidental id={} new-rd-geo-accidental={}", enc_json(&p.id), enc_json(&p.new_rd_geo_accidental)),
+        En1990Mutation::ChangeMemberRdStrSeismic(p) => format!("change-member-rd-str-seismic id={} new-rd-str-seismic={}", enc_json(&p.id), enc_json(&p.new_rd_str_seismic)),
+        En1990Mutation::ChangeMemberRdGeoSeismic(p) => format!("change-member-rd-geo-seismic id={} new-rd-geo-seismic={}", enc_json(&p.id), enc_json(&p.new_rd_geo_seismic)),
         En1990Mutation::ChangeMemberRdEquStab(p) => format!("change-member-rd-equ-stab id={} new-rd-equ-stab={}", enc_json(&p.id), enc_json(&p.new_rd_equ_stab)),
         En1990Mutation::ChangeMemberRdEquDestab(p) => format!("change-member-rd-equ-destab id={} new-rd-equ-destab={}", enc_json(&p.id), enc_json(&p.new_rd_equ_destab)),
         En1990Mutation::ChangeMemberRdFat(p) => format!("change-member-rd-fat id={} new-rd-fat={}", enc_json(&p.id), enc_json(&p.new_rd_fat)),
@@ -393,6 +401,10 @@ fn parse_en1990_mutation(text: &str) -> Result<En1990Mutation, String> {
         "change-member-label-de" => Ok(En1990Mutation::ChangeMemberLabelDe(change_member_label_de::ChangeMemberLabelDe { id: dec_json(arg("id")?)?, new_label_de: dec_json(arg("new-label-de")?)? })),
         "change-member-rd-str" => Ok(En1990Mutation::ChangeMemberRdStr(change_member_rd_str::ChangeMemberRdStr { id: dec_json(arg("id")?)?, new_rd_str: dec_json(arg("new-rd-str")?)? })),
         "change-member-rd-geo" => Ok(En1990Mutation::ChangeMemberRdGeo(change_member_rd_geo::ChangeMemberRdGeo { id: dec_json(arg("id")?)?, new_rd_geo: dec_json(arg("new-rd-geo")?)? })),
+        "change-member-rd-str-accidental" => Ok(En1990Mutation::ChangeMemberRdStrAccidental(change_member_rd_str_accidental::ChangeMemberRdStrAccidental { id: dec_json(arg("id")?)?, new_rd_str_accidental: dec_json(arg("new-rd-str-accidental")?)? })),
+        "change-member-rd-geo-accidental" => Ok(En1990Mutation::ChangeMemberRdGeoAccidental(change_member_rd_geo_accidental::ChangeMemberRdGeoAccidental { id: dec_json(arg("id")?)?, new_rd_geo_accidental: dec_json(arg("new-rd-geo-accidental")?)? })),
+        "change-member-rd-str-seismic" => Ok(En1990Mutation::ChangeMemberRdStrSeismic(change_member_rd_str_seismic::ChangeMemberRdStrSeismic { id: dec_json(arg("id")?)?, new_rd_str_seismic: dec_json(arg("new-rd-str-seismic")?)? })),
+        "change-member-rd-geo-seismic" => Ok(En1990Mutation::ChangeMemberRdGeoSeismic(change_member_rd_geo_seismic::ChangeMemberRdGeoSeismic { id: dec_json(arg("id")?)?, new_rd_geo_seismic: dec_json(arg("new-rd-geo-seismic")?)? })),
         "change-member-rd-equ-stab" => Ok(En1990Mutation::ChangeMemberRdEquStab(change_member_rd_equ_stab::ChangeMemberRdEquStab { id: dec_json(arg("id")?)?, new_rd_equ_stab: dec_json(arg("new-rd-equ-stab")?)? })),
         "change-member-rd-equ-destab" => Ok(En1990Mutation::ChangeMemberRdEquDestab(change_member_rd_equ_destab::ChangeMemberRdEquDestab { id: dec_json(arg("id")?)?, new_rd_equ_destab: dec_json(arg("new-rd-equ-destab")?)? })),
         "change-member-rd-fat" => Ok(En1990Mutation::ChangeMemberRdFat(change_member_rd_fat::ChangeMemberRdFat { id: dec_json(arg("id")?)?, new_rd_fat: dec_json(arg("new-rd-fat")?)? })),

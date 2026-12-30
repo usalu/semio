@@ -1,0 +1,11 @@
+# 3D container metadata
+
+`SetContainerMetadata` is one bounded guarded event carrying the target ID, the observed six metadata fields and their replacement. The fields are label, cost, maximum mass, wall clearance, loading side and material. Shape, mesh vertices, obstacles and quantity are not carried by this event. A stale metadata comparison is rejected; inverse is one guarded event exchanging the observed and replacement values. Footprint admission checks both directions.
+
+`ChangeContainer` applies and reverses shape/obstacle replacement while retaining metadata and quantity at the receiving head. `ResizeContainer` likewise retains those fields in its sparse row patch. Mesh scale and quantity remain independent compact updates. Metadata edits preserve concurrent geometry, obstacles and quantity in either order. The compact history guard observes the metadata fields, not unrelated geometry; conflicting metadata changes refuse application and undo instead of overwriting them.
+
+Schema, mutation record, history targeting, binary tag 20, text opcode, TypeScript, GraphQL, protobuf and JSON representations are updated together. The inspector dispatches metadata fields through this event. Aggregate and leaf fixtures cover the new operation; native regression tests cover compact payload, conflict, undo and composition with resize, scale and quantity.
+
+Validation: the Python oracle passed 29 aggregate cases and 33 operation vectors. The independent SQLite check `spatial-container-metadata-check.py` passed metadata compare-and-swap, conflict, undo and preservation of shape, obstacles and quantity. An isolated stable-rustc harness extracted the actual container patch implementation and passed both composition orders with row replacement, mesh scale and quantity, inverse, and atomic shape-mismatch refusal. Seven changed Rust files passed parser checks. The 21 Rust/TypeScript/text operation kinds and leaf binary tags match; the new protobuf oneof tag is 21.
+
+The full native package and mounted UI tests were not run because the shared native build is constrained by disk capacity. Rust parser and isolated patch checks do not replace type checking or the added native regressions.

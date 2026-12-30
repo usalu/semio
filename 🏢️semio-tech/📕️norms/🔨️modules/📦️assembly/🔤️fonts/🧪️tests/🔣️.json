@@ -1,0 +1,66 @@
+[
+  {
+    "name": "single exact font route",
+    "owners": [
+      "infinite:fonts",
+      "canvas:resources"
+    ],
+    "destinations": [
+      "plugin/vendor",
+      "canvas"
+    ],
+    "owner": "infinite:fonts",
+    "roots": [
+      "cut-fonts",
+      "global/1"
+    ]
+  },
+  {
+    "name": "no font route",
+    "owners": [
+      "canvas:resources"
+    ],
+    "destinations": [
+      "canvas"
+    ],
+    "owner": "infinite:fonts",
+    "roots": null
+  },
+  {
+    "name": "multiple font routes",
+    "owners": [
+      "infinite:fonts",
+      "infinite:fonts"
+    ],
+    "destinations": [
+      "plugin/vendor",
+      "backup"
+    ],
+    "owner": "infinite:fonts",
+    "roots": null
+  },
+  {
+    "name": "competing route",
+    "owners": [
+      "infinite:fonts",
+      "canvas:resources"
+    ],
+    "destinations": [
+      "plugin/vendor",
+      "plugin/vendor"
+    ],
+    "owner": "infinite:fonts",
+    "roots": null
+  },
+  {
+    "name": "foreign font owner",
+    "owners": [
+      "infinite:fonts"
+    ],
+    "destinations": [
+      "plugin/vendor"
+    ],
+    "owner": "canvas:resources",
+    "roots": null
+  }
+]

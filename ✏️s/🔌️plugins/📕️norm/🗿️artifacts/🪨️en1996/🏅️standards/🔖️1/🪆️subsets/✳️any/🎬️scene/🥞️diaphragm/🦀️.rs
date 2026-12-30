@@ -19,12 +19,6 @@ const DECADES_PER_METRE: f64 = 0.5;
 const STEPS_PER_DECADE: f64 = 4.0;
 const DECADE_RANGE: (f64, f64) = (3.0, 12.0);
 
-fn profile_at(profile: &[(f64, f64)], s: f64) -> f64 {
-    let i = profile.partition_point(|p| p.0 <= s).clamp(1, profile.len() - 1);
-    let ((s_a, w_a), (s_b, w_b)) = (profile[i - 1], profile[i]);
-    w_a + (w_b - w_a) * ((s - s_a) / (s_b - s_a).max(EPS)).clamp(0.0, 1.0)
-}
-
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for d in m::diaphragms(input.document.annex, &input.document.walls) {
         let Some(first) = d.walls.first() else { continue };
@@ -42,7 +36,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let magnify = SHOWN * (s1 - s0) / max_w;
         let (z0, z1) = (wall.height_m, wall.height_m + SLAB);
         let (a0, a1) = (0.0, d.depth_m);
-        let at = |s: f64| profile_at(&d.profile, s);
+        let at = |s: f64| m::displacement_at(&d.profile, s);
         let mut mesh = MeshBuilder::default();
         for i in 0..STRIPS {
             let (lo, hi) = (s0 + (s1 - s0) * i as f64 / STRIPS as f64, s0 + (s1 - s0) * (i + 1) as f64 / STRIPS as f64);
@@ -68,7 +62,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let mut spec = Spec::new(EntityKind::Solid, id, mesh.solid(), MaterialRole::Concrete, LAYER_FLOORS, name);
         spec.detail = loc(
             &format!("Classified {} (largest displacement {:.2} times the rigid assumption of {:.3} mm, diaphragm deflection {:.3} mm against the average wall drift {:.3} mm); deflection drawn magnified {magnify:.0} times over the undeformed outline", class.0, d.ratio, d.rigid_drift_m * 1e3, d.deflection_m * 1e3, d.mean_drift_m * 1e3),
-            &format!("Eingestuft {} (größte Verschiebung {:.2}-fach der starren Annahme von {:.3} mm, Scheibenverformung {:.3} mm gegenüber der mittleren Wandverschiebung {:.3} mm); Verformung {magnify:.0}-fach überhöht über dem unverformten Umriss", class.1, d.ratio, d.rigid_drift_m * 1e3, d.deflection_m * 1e3, d.mean_drift_m * 1e3),
+            &format!("Eingestuft {} (größte Verschiebung {}-fach der starren Annahme von {} mm, Scheibenverformung {} mm gegenüber der mittleren Wandverschiebung {} mm); Verformung {magnify:.0}-fach überhöht über dem unverformten Umriss", class.1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", d.ratio)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.rigid_drift_m * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.deflection_m * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", d.mean_drift_m * 1e3))),
         );
         spec.binding = binding_of(input.report, &format!("en1996.9.3.diaphragm.{}", d.axis.key()));
         spec.channel = Some(ColourChannel::Utilisation);
@@ -118,7 +112,7 @@ mod tests {
     #[test]
     fn the_profile_is_interpolated_between_its_nodes() {
         let profile = [(0.0, 1.0), (1.0, 3.0), (2.0, 3.0)];
-        assert!((profile_at(&profile, 0.5) - 2.0).abs() < 1e-12 && (profile_at(&profile, 1.5) - 3.0).abs() < 1e-12 && (profile_at(&profile, -1.0) - 1.0).abs() < 1e-12);
+        assert!((m::displacement_at(&profile, 0.5) - 2.0).abs() < 1e-12 && (m::displacement_at(&profile, 1.5) - 3.0).abs() < 1e-12 && (m::displacement_at(&profile, -1.0) - 1.0).abs() < 1e-12);
     }
 
     #[test]

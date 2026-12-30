@@ -5,7 +5,7 @@ import {spawn,spawnSync} from "node:child_process";
 import {createHash,randomBytes} from "node:crypto";
 import {snapshotBatchCopyV1,snapshotCopyMaximumV1} from "./🪟️copy/batch.ts";
 import {snapshotFillHashesV1,snapshotInsideTargetV1} from "./🧮️digest/📁️files/🟦️.ts";
-import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,writeFileSync,type BigIntStats} from "node:fs";
+import {chmodSync,constants,copyFileSync,closeSync,existsSync,fstatSync,linkSync,lstatSync,openSync,mkdirSync,readFileSync,readdirSync,readlinkSync,readSync,realpathSync,renameSync,rmdirSync,rmSync,statSync,symlinkSync,unlinkSync,writeFileSync,type BigIntStats} from "node:fs";
 import {rm as removeSnapshotDirectory} from "node:fs/promises";
 import {basename,dirname,isAbsolute,join,normalize,relative,resolve,sep} from "node:path";
 import policy from "./🔣️.json" with {type:"json"};
@@ -43,10 +43,25 @@ const anyOf=<T>(items:Iterable<T>,test:(item:T)=>boolean):boolean=>{for(const it
 export type SnapshotModeV1="root"|"digest";
 /** 🧾️ What one capture produced and what a result reports: the digest of the content, the counts, whether the cut is one moment and where it lives. */
 export type SnapshotReceiptV1=Readonly<{version:1;digest:string;files:number;copied:number;removed:number;rounds:number;consistent:boolean;graphDigest?:string;graphConsistent?:boolean;moved?:readonly string[];seconds:number;liveRoot:string;snapshotRoot:string;mode:SnapshotModeV1;generation?:number;via?:"journal"|"listing";lagSeconds?:number;pending?:number;witnessed?:boolean;witness?:"feed"|"scan";missed?:number;tool?:SnapshotToolV1}>;
+/** 🛂️ The path of an entry inside a lane, safe to write, rename or delete: refuses a path that names anything outside the lane, and unlinks (never follows) a link standing where the lane needs a folder of its own, so no mutation of a lane reaches the live tree.
+ * @see ./🧪️tests/🔗️linked-parent/🟦️.ts */
+export function snapshotOwnPathV1(directory:string,path:string):string{
+ const parts=path.split("/");
+ if(isAbsolute(path)||parts.some(part=>!part||part==="."||part===".."))throw refuseBuildV1("invalid","snapshot.path-leaves-lane");
+ let parent=directory;
+ for(const part of parts.slice(0,-1)){
+  parent=join(parent,part);
+  const held=lstatSync(parent,{throwIfNoEntry:false});
+  if(held===undefined)break;
+  if(held.isSymbolicLink()){unlinkSync(parent);break;}
+ }
+ return join(directory,path);
+}
+
 /** 🧹️ Removes one file of a snapshot tree and then every directory the removal left empty, up to (never including) `directory`, so a folder the live tree no longer has does not linger in the snapshot.
  * @see ./⏩️advance/🧪️tests/🟦️.ts */
 export function snapshotRemoveFileV1(directory:string,path:string):void{
- const target=join(directory,path);
+ const target=snapshotOwnPathV1(directory,path);
  rmSync(target,{force:true});
  for(let parent=dirname(target);parent!==directory&&parent.startsWith(directory+sep);parent=dirname(parent)){
   try{rmdirSync(parent);}catch{break;}
@@ -277,6 +292,7 @@ async function snapshotEnumerateYieldingV1(root:string,heavyMembers:readonly str
 /** 🧊️ Removes the links a lane still holds into the live tree under a Rust root where the closure now holds real files (a member that is no longer heavy): a frozen snapshot never points into the live tree, and a copy through such a link would write the live tree. */
 export function snapshotThawLinksV1(directory:string,heavyMembers:readonly string[],limits:SnapshotPolicyV1=rules,owns?:(path:string)=>boolean):void{
  for(const parent of new Set(limits.rootInputs.map(path=>dirname(path)))){let info;try{info=lstatSync(join(directory,parent));}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")continue;throw error;}if(info.isSymbolicLink()||!info.isDirectory())throw refuseBuildV1("invalid","snapshot.physical-snapshot-cargo-configuration-directory-required");}
+ for(const top of (()=>{try{return readdirSync(directory,{withFileTypes:true});}catch{return [];}})())if(top.isSymbolicLink()&&owns?.(top.name+"/Cargo.toml"))unlinkSync(join(directory,top.name));
  for(const name of limits.rustRoots){
   let children;try{children=readdirSync(join(directory,name),{withFileTypes:true});}catch{continue;}
   for(const child of children)if(child.isSymbolicLink()&&!heavyMembers.includes(child.name)&&!snapshotExcludedV1(child.name,false,limits)&&!owns?.(name+"/"+child.name))rmSync(join(directory,name,child.name),{force:true});
@@ -287,7 +303,7 @@ const sameStat=(left:BigIntStats,right:BigIntStats):boolean=>left.size===right.s
 
 /** 🪞️ Atomically copies a stable source, retaining its execute classification and never replacing the lane on a concurrent change. */
 export function snapshotCopyFileV1(liveRoot:string,snapshotRoot:string,path:string,retries:number,afterCopy?:(path:string)=>void):string|null|undefined{
- const from=join(liveRoot,path),to=join(snapshotRoot,path);
+ const from=join(liveRoot,path),to=snapshotOwnPathV1(snapshotRoot,path);
  for(let attempt=0;attempt<retries;attempt++){
   let before:BigIntStats;try{before=lstatSync(from,{bigint:true}) as BigIntStats;}catch{return null;}
   mkdirSync(dirname(to),{recursive:true});const temporary=`${to}.snapshot-${process.pid}-${randomBytes(8).toString("hex")}`;
@@ -310,7 +326,7 @@ export type SnapshotConvergedCopyV1=Readonly<{print:string;churned:boolean}>;
 /** 🎚️ Copies one live file under the bounded convergence rule (`snapshotConvergeV1`): at most `attempts` reads, the first whose identity did not move is published; when every attempt saw the file move, the latest complete read is published instead of nothing and reported as churned. Nothing when the file is absent, `undefined` only when no attempt produced a complete copy (the caller requeues the path). Never waits for the file to be quiet.
  * @see ./🎚️convergence/🟦️.ts */
 export function snapshotCopyConvergedV1(liveRoot:string,snapshotRoot:string,path:string,attempts:number,afterCopy?:(path:string)=>void):SnapshotConvergedCopyV1|null|undefined{
- const from=join(liveRoot,path),to=join(snapshotRoot,path),seen:SnapshotObservationV1[]=[];
+ const from=join(liveRoot,path),to=snapshotOwnPathV1(snapshotRoot,path),seen:SnapshotObservationV1[]=[];
  const printOf=(stat:BigIntStats,target?:string)=>snapshotFingerprintV1({size:stat.size,mtimeNs:stat.mtimeNs,ino:stat.ino,executable:stat.isFile()&&snapshotExecutableV1(stat.mode),...target===undefined?{}:{link:target}});
  let latest:{temporary:string;print:string}|undefined;
  const discard=():void=>{if(latest!==undefined)rmSync(latest.temporary,{force:true});latest=undefined;};
@@ -566,7 +582,7 @@ export async function snapshotSeedV1(base:string,lane:string,directory:string,po
    mkdirSync(dirname(directory),{recursive:true});
    await (ports.clone??(async(source,target,signal)=>{const {snapshotCloneTreeV1}=await import("./🪟️copy/🟦️.ts");await snapshotCloneTreeV1(source,target,signal,{progress:ports.progress});}))(join(base,donor.name),directory,ports.signal);
    ports.signal?.throwIfAborted();
-   for(const [path,row] of Object.entries(manifest.entries)){const target=snapshotLinkTargetV1(row[1]??"",directory);if(target!==undefined){rmSync(join(directory,path),{force:true});symlinkSync(target,join(directory,path));}}
+   for(const [path,row] of Object.entries(manifest.entries)){const target=snapshotLinkTargetV1(row[1]??"",directory);if(target!==undefined){const own=snapshotOwnPathV1(directory,path);rmSync(own,{force:true});mkdirSync(dirname(own),{recursive:true});symlinkSync(target,own);}}
    return manifest;
   }finally{release();}
  }
@@ -621,7 +637,7 @@ export function snapshotHeavyMemberOfV1(root:string,cwd:string,heavyMembers:read
 type SnapshotRunRequestV1=Readonly<{root:string;cwd:string;operation:readonly string[];mode:SnapshotModeV1;entry:string;arguments:readonly string[];environment:NodeJS.ProcessEnv;lane?:string;required?:boolean;extraPaths?:readonly string[];extraDirectories?:readonly string[];expectedDigest?:string;isolated?:boolean;publish?:readonly string[];retain?:import("./🔁️reuse/🟦️.ts").SnapshotRetainV1}>;
 type SnapshotPreparedV1=Readonly<{kind:"prepared";run:()=>Promise<SnapshotRunV1>;discard:()=>Promise<void>}>;
 type SnapshotPreparationV1=SnapshotRunV1|SnapshotPreparedV1;
-type SnapshotRunPortsV1=SnapshotAdvancePortsV1&Readonly<{prepareCapacity?:SnapshotPreparationAdmissionV1;scopeRequest?:(request:SnapshotRunRequestV1)=>SnapshotRunRequestV1;refreshing?:boolean}>;
+type SnapshotRunPortsV1=SnapshotAdvancePortsV1&Readonly<{prepareCapacity?:SnapshotPreparationAdmissionV1;scopeRequest?:(request:SnapshotRunRequestV1)=>SnapshotRunRequestV1;verifySource?:(receipt:SnapshotReceiptV1,phase:"before"|"after",signal?:AbortSignal)=>Promise<void>;refreshing?:boolean}>;
 
 /** 🎟️ An admission that ends after capture and manifest preparation, before the held snapshot starts its child. */
 export type SnapshotPreparationAdmissionV1=<T>(body:(environment:NodeJS.ProcessEnv,signal?:AbortSignal)=>Promise<T>,signal?:AbortSignal)=>Promise<T>;
@@ -656,14 +672,14 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
   mkdirSync(base);
  }
  if(terminalRequest&&(asked.operation[0]!=="test-file"||asked.mode!=="root"||!terminalDirectory))throw refuseBuildV1("failed","snapshot.snapshot-terminal-receipt-requires-a-root-mode");
- if(snapshotOverlayRootV1(asked.root)){if(asked.required||terminalRequest||asked.environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-is-unavailable-in-an");return {kind:"inline"};}
+ if(snapshotOverlayRootV1(asked.root)){if(asked.required||ports.verifySource||terminalRequest||asked.environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-is-unavailable-in-an");return {kind:"inline"};}
  const heavyMembers=ports.heavyMembers??await heavyMembersV1(),member=asked.mode==="root"?snapshotHeavyMemberOfV1(asked.root,asked.cwd,heavyMembers,limits):undefined,request={...asked,mode:member===undefined?asked.mode:"digest" as const};
  const notice=ports.notice??(line=>{process.stderr.write(line+"\n");}),languages=snapshotLanguagesV1(request.environment),names=limits.environment,environment=request.environment;
  const captureEnvironment=Object.keys(preparationEnvironment).length?{...environment,...preparationEnvironment}:environment;
  let activeSignal=ports.signal,activeEnvironment=captureEnvironment;
  const progress=ports.progress??(environment[snapshotProgressProtocolV1.environment]===snapshotProgressProtocolV1.enabled?createSnapshotProgressV1(notice):undefined);
- const fresh=terminalRequest!==undefined||environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1",required=fresh||asked.required===true;
- if(asked.required&&request.mode!=="root")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-required");
+ const fresh=terminalRequest!==undefined||environment.SEMIO_SOURCE_SNAPSHOT_FRESH==="1",required=fresh||asked.required===true||ports.verifySource!==undefined;
+ if((asked.required||ports.verifySource)&&request.mode!=="root")throw refuseBuildV1("failed","snapshot.fresh-source-snapshot-required");
  if(terminalRequest&&request.mode!=="root")throw refuseBuildV1("failed","snapshot.snapshot-terminal-receipt-requires-an-immutable-root");
  let store=ports.store;
  if(store===undefined&&!asked.isolated){
@@ -886,7 +902,15 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
  if(localPreparation&&cut){cut=undefined;reference.dropRead();}
  const run=async():Promise<SnapshotRunV1>=>{
  activeSignal=executionSignal;activeEnvironment=environment;
- snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
+ const verifySource=async(phase:"before"|"after")=>{
+  snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
+  if(ports.verifySource){
+   await ports.verifySource(receipt,phase,executionSignal);
+   executionSignal?.throwIfAborted();
+   snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
+  }
+ };
+ await verifySource("before");
  const continuation=snapshotContinuationPinV1(environment,bootstrapEnvironment);
  let code:number;
  try{
@@ -900,7 +924,7 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
  for(const [signal,handler] of handlers)process.off(signal,handler);
  ports.stop?.removeEventListener("abort",stop);
  }finally{continuation.release();}
- snapshotRequireLeaseV1(taken.release,base,taken.lane,limits.storage.lockSuffix);
+ await verifySource("after");
  let publishFailed=false;
  try{
   const adoption=own===undefined?undefined:frozen.snapshotAdoptOwnV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,frozen:own},limits);
@@ -908,7 +932,7 @@ async function snapshotPrepareRunV1(asked:SnapshotRunRequestV1,ports:SnapshotRun
   if(code===0&&asked.publish?.length)try{
    const {snapshotPublishOutputsV1}=await import("./🎯️source/🟦️.ts"),publication=snapshotPublishOutputsV1({liveRoot:receipt.liveRoot,snapshotRoot:receipt.snapshotRoot,outputs:asked.publish});
    for(const [path,hash] of publication.published)written.set(path,hash);
-   for(const output of asked.publish)if(!anyOf(admittedCut().prints.keys(),path=>path===output||path.startsWith(output+"/")))rmSync(join(receipt.snapshotRoot,...output.split("/")),{recursive:true,force:true});
+   for(const output of asked.publish)if(!anyOf(admittedCut().prints.keys(),path=>path===output||path.startsWith(output+"/")))rmSync(snapshotOwnPathV1(receipt.snapshotRoot,output),{recursive:true,force:true});
    for(const language of languages)notice(snapshotTextV1(language,"output.published",{files:publication.published.size,removed:publication.removed.length}));
   }catch(error){for(const language of languages)notice(snapshotTextV1(language,"output.failed",{reason:String((error as Error)?.message??error).slice(0,200),lane:taken.lane}));publishFailed=true;}
   if(adoption!==undefined&&adoption.adopted.size)for(const language of languages)notice(snapshotTextV1(language,"own.adopted",{files:[...adoption.adopted.keys()].join(", ")}));

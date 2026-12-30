@@ -9,7 +9,7 @@
 import * as React from "react";
 import { cn } from "../../🔨️modules/🏷️class-name-composition/🟦️.ts";
 import { reactHostPort } from "../🔌️Ports/⚛️react/🟦️.ts";
-import { revealScrollFocus } from "../📜️Scrollable/focus.ts";
+import { revealScrollFocus, useScrollFocus, useOverflowTabStop } from "../📜️Scrollable/focus.ts";
 import { childElementId } from "../🆔️ElementId/🟦️.tsx";
 import { ActionGroup, ActionGroupItem } from "../⚡️ActionGroup/🟦️.tsx";
 import { surfaceClass } from "../../🔨️modules/🌈️surface-presentation/🟦️.ts";
@@ -17,6 +17,7 @@ import { loadingBorderStateClass, waitingBorderStateClass } from "../../🔨️m
 import { useLabel } from "../🏷️Label/🟦️.tsx";
 import { useShellScopeOptional, NULL_SHELL_ROOT_REF, useShellKeydown, shellOwnsInputV1 } from "../🐚️ShellScope/🟦️.tsx";
 import { SurfaceScope, getLevelZClass, useSurface } from "../🌈️Surface/🟦️.tsx";
+import { paneFrameSyncV1, windowPaneMutationRelevantV1 } from "./⏱️pane-sync/🟦️.ts";
 import { measureWindowChromeScrollClearancePx, windowChromeScrollClearanceVar, windowContentDeadLineVar } from "../🚧️WindowContentDeadLine/🟦️.tsx";
 import { interactiveActiveFillClass } from "../../🔨️modules/🖱️interaction-presentation/🟦️.ts";
 import type { UiStatus } from "@semio-tech/ui-styling";
@@ -32,7 +33,7 @@ import { useUiMobile } from "../../🔨️modules/📱️ui-mobile-context/🟦�
 import { type WindowPaneId, type WindowPaneOpen, resolveWindowPaneExpansion, windowPaneExclusiveMaxWidthPx, windowPanesExclusive, windowUtilityBarOpensAtStartV1, windowPanePriority, windowQuickActionsCovered, windowBottomDockReservePx, registerEscapeSurfaceV1, ESCAPE_RANK_PANE_V1 } from "../../🔨️modules/🪟️window-pane-exclusivity/🟦️.ts";
 import { GhostRegionShell } from "../👻️PanelGhost/🟦️.tsx";
 import { SharedBorderPrompt, SharedBorderRow } from "../🪢️SharedBorderRow/🟦️.tsx";
-import { WindowFrameHostContext, sharedBorderlessBoxProps } from "../🗂️WindowChrome/🟦️.tsx";
+import { WindowFrameHostContext } from "../🗂️WindowChrome/🟦️.tsx";
 // #endregion 🔌️Adapters
 
 // #region 🌊️Window
@@ -98,13 +99,21 @@ const DefaultErrorDisplay: React.FC<{ error: Error }> = ({ error }) => {
 
 /** 📐️ Share each window column between upper panes, the tool prompt and Utilities. */
 function observeWindowPanes(body: HTMLElement) {
-  const upper = Array.from(body.querySelectorAll<HTMLElement>(':scope > [data-anchor^="top-"]'));
-  const utility = body.querySelector<HTMLElement>(':scope > [data-slot="utility-bar-overlay"] [data-slot="utility-bar-body"]');
-  const line = body.querySelector<HTMLElement>(':scope > [data-slot="window-tool-band"] [data-slot="window-interaction-line"]');
-  const interaction = line?.parentElement;
-  const overlaps = (a: DOMRect, b: DOMRect | undefined) => !!b && a.left < b.right && a.right > b.left;
-  const chips = upper.map(pane => pane.querySelector('[data-slot="window-pane-chrome-toggle"]'));
-  const sync = () => {
+  const owner = body.ownerDocument.defaultView ?? window;
+  let utility: HTMLElement | null = null;
+  let observed = new Set<Element>();
+  const observer = new ResizeObserver(() => frames.schedule());
+  const frames = paneFrameSyncV1(() => {
+    const upper = Array.from(body.querySelectorAll<HTMLElement>(':scope > [data-anchor^="top-"]'));
+    utility = body.querySelector<HTMLElement>(':scope > [data-slot="utility-bar-overlay"] [data-slot="utility-bar-body"]');
+    const line = body.querySelector<HTMLElement>(':scope > [data-slot="window-tool-band"] [data-slot="window-interaction-line"]');
+    const interaction = line?.parentElement;
+    const overlaps = (a: DOMRect, b: DOMRect | undefined) => !!b && a.left < b.right && a.right > b.left;
+    const chips = upper.map(pane => pane.querySelector('[data-slot="window-pane-chrome-toggle"]'));
+    const next = new Set<Element>([body, ...upper, ...chips, interaction, line, utility, ...Array.from(utility?.children ?? [])].filter((node): node is Element => !!node));
+    for (const node of observed) if (!next.has(node)) observer.unobserve(node);
+    for (const node of next) if (!observed.has(node)) observer.observe(node);
+    observed = next;
     const clearance = measureWindowChromeScrollClearancePx(body);
     const frame = body.getBoundingClientRect();
     const rail = utility?.getBoundingClientRect();
@@ -136,20 +145,16 @@ function observeWindowPanes(body: HTMLElement) {
       interaction.style.bottom = `${lift}px`;
     }
     if (utility && rail) utility.style.maxHeight = `${Math.max(0, rail.bottom - top - (stacked ? band.height : 0))}px`;
+  }, owner.requestAnimationFrame.bind(owner), owner.cancelAnimationFrame.bind(owner));
+  const mutations = new MutationObserver(records => {
+    if (windowPaneMutationRelevantV1(body, utility, records)) frames.schedule();
+  });
+  mutations.observe(body, { childList: true, subtree: true });
+  return () => {
+    mutations.disconnect();
+    observer.disconnect();
+    frames.dispose();
   };
-  sync();
-  const observer = new ResizeObserver(sync);
-  for (const element of [body, ...upper]) observer.observe(element);
-  if (interaction && line) {
-    observer.observe(interaction);
-    observer.observe(line);
-    for (const chip of chips) if (chip) observer.observe(chip);
-  }
-  if (utility) {
-    observer.observe(utility);
-    for (const child of utility.children) observer.observe(child);
-  }
-  return () => observer.disconnect();
 }
 
 /** 🧱️ Block space the docked bottom chip row (the Utilities chip) owns: top-anchored panes stop above it, and above any shell dock over the window's bottom edge ({@link windowBottomDockReservePx}), so their last rows and footers (e.g. Execute/Reset) are never covered. */
@@ -166,13 +171,17 @@ export function isToolValueOption(option: { readonly icon: EngagementOption["ico
  * In a window wider than a phone it is one line: the step and the values keep their room, the key hints give theirs up first, and the whole text is the line's tooltip.
  * In a narrower one it is a box that wraps. {@link WindowToolBand} places it. */
 export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; readonly result?: React.ReactNode }> = ({ engagement, result }) => {
+  const prompt = reactHostPort.useRef<HTMLDivElement>(null);
   const step = engagement.status?.find((row) => row.id === "engagement-step");
+  const visible = Boolean(engagement.sessionActive && step);
+  useScrollFocus(prompt, visible);
+  useOverflowTabStop(prompt, "horizontal", undefined, visible);
   if (!engagement.sessionActive || !step) return null;
   const values = engagement.options?.filter(isToolValueOption) ?? [];
   const rows = engagement.status?.filter((row) => row.id !== "engagement-step" && row.id !== "engagement-progress" && row.id !== "engagement-result") ?? [];
   const whole = [result, step.content, ...values.map((option) => (option.icon as { readonly text: string }).text), ...rows.map((row) => row.content)].filter((part) => typeof part === "string").join(" · ");
   return (
-    <div data-slot="window-tool-step" title={whole} className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground @lg:pointer-events-auto @lg:h-full @lg:w-full @lg:flex-row @lg:justify-center @lg:gap-x-double @lg:overflow-hidden @lg:whitespace-nowrap @lg:border-0 @lg:py-0">
+    <div ref={prompt} data-slot="window-tool-step" title={whole} className="flex max-w-full flex-col items-center gap-half border border-active-base bg-background px-single py-half text-center text-xs text-foreground @lg:pointer-events-auto @lg:h-full @lg:w-full @lg:flex-row @lg:justify-center-safe @lg:gap-x-double @lg:overflow-x-auto @lg:overflow-y-hidden @lg:overscroll-x-contain @lg:[scrollbar-width:none] @lg:whitespace-nowrap @lg:border-0 @lg:py-0">
       {result ? (
         <span data-slot="window-tool-step-result" aria-hidden="true" className="max-w-full break-words @lg:min-w-0 @lg:truncate">
           {result}
@@ -181,30 +190,30 @@ export const WindowToolPrompt: React.FC<{ readonly engagement: EngagementSpec; r
       <span data-slot="window-tool-step-text" aria-hidden="true" className="font-medium break-words @lg:min-w-0 @lg:truncate">
         {step.content}
       </span>
-      {values.length || rows.length ? (
-        <span className="flex flex-wrap items-center justify-center gap-x-double gap-y-half @lg:contents">
+      {values.length ? (
+        <SharedBorderRow wrap framed={false} className="max-w-full justify-center @lg:h-full @lg:w-max @lg:max-w-none @lg:shrink-0">
           {values.map((option) => (
             <button
               key={option.id}
-              {...sharedBorderlessBoxProps}
+              data-shared-border-cell=""
               type="button"
               data-slot="window-tool-value"
               aria-pressed={option.pressed}
               data-state={option.pressed === undefined ? undefined : option.pressed ? "on" : "off"}
-              className={cn("pointer-events-auto shrink-0 font-mono underline", option.pressed && interactiveActiveFillClass)}
+              className={cn("pointer-events-auto max-w-full shrink-0 break-words px-single font-mono underline", option.pressed && interactiveActiveFillClass)}
               disabled={option.disabled || !option.onPress}
               onClick={option.onPress}
             >
               {(option.icon as { readonly text: string }).text}
             </button>
           ))}
-          {rows.map((row) => (
-            <span key={row.id} data-slot="window-tool-step-row" className="@lg:min-w-0 @lg:shrink-[1000] @lg:truncate">
-              {row.content}
-            </span>
-          ))}
-        </span>
+        </SharedBorderRow>
       ) : null}
+      {rows.map((row) => (
+        <span key={row.id} data-slot="window-tool-step-row" className="@lg:min-w-0 @lg:shrink-[1000] @lg:truncate">
+          {row.content}
+        </span>
+      ))}
     </div>
   );
 };
@@ -401,11 +410,15 @@ const Window: React.FC<WindowProps> = ({
       if (quickWidth > 0) body.style.setProperty(windowQuickActionsWidthVar, `${Math.ceil(quickWidth)}px`);
       else body.style.removeProperty(windowQuickActionsWidthVar);
     };
-    sync();
-    const ro = new ResizeObserver(sync);
+    const owner = body.ownerDocument.defaultView ?? window;
+    const frames = paneFrameSyncV1(sync, owner.requestAnimationFrame.bind(owner), owner.cancelAnimationFrame.bind(owner));
+    const ro = new ResizeObserver(frames.schedule);
     ro.observe(body);
     if (quickActionsRef.current) ro.observe(quickActionsRef.current);
-    return () => ro.disconnect();
+    return () => {
+      ro.disconnect();
+      frames.dispose();
+    };
   }, [isVisible, engagementVisible, engagementExpanded, quickActionsCovered, engagement?.options?.length]);
 
   useShellKeydown(
@@ -609,7 +622,7 @@ const Window: React.FC<WindowProps> = ({
           </div>
         ) : null}
         <div ref={windowBodyRef} data-slot="window-body" className={cn("relative flex min-w-0 flex-col overflow-hidden", fill ? "min-h-0 flex-1" : "h-auto shrink-0")}>
-          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{mobile && searchVisible ? <div data-slot="window-mobile-content" className={cn("relative min-w-0", fill && "min-h-0 flex-1")} style={{ marginBlockStart: "var(--chip-row-height)" }}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</div> : error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
+          <PaneHost className={cn("flex min-w-0 flex-col", fill ? "min-h-0 flex-1" : undefined)}>{mobile && searchVisible ? <div data-slot="window-mobile-content" className={cn("relative min-w-0", fill && "min-h-0 flex-1")} style={{ marginBlockStart: "calc(var(--chip-row-height) + var(--window-frame-top-clearance, 0px))" }}>{error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</div> : error ? <DefaultErrorDisplay error={error} /> : loading && skeleton ? skeleton : children}</PaneHost>
           {engagementVisible || interactionInput ? (
             <WindowToolBand engagement={engagementExpanded ? undefined : engagement} result={engagementExpanded ? undefined : checkResult?.content}>
               {interactionInput ? (

@@ -1,0 +1,10 @@
+import { act,createElement } from 'react';
+import { afterEach,expect,it,vi } from 'vitest';
+import { cleanup,render,fireEvent } from '@semio-tech/ui-react/test';
+import Ajv from 'ajv';
+import { getRole } from 'dom-accessibility-api';
+import { InkTableCellEditorOverlay } from '../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖋️InkCanvasHost/🗣️ink-editors/🟦️.tsx';
+import fixture from './🧫️table-tab.json';
+const block={kind:'table',id:'table',name:'Table',x:0,y:0,width:200,height:100,rotation:0,visible:true,locked:false,columns:['A','B'],rows:[[{content:'a'},{content:'b'}],[{content:'c'},{content:'d'}]]};
+afterEach(()=>{cleanup();vi.useRealTimers();vi.restoreAllMocks()});
+it('lets edge Tab blur and commits interior Tab to the next cell',()=>{vi.useFakeTimers();expect(new Ajv().validate({type:'object',required:['cases']},fixture)).toBe(true);for(const row of fixture.cases){const commit=vi.fn(),view=render(createElement(InkTableCellEditorOverlay,{block,at:row.at,camera:{x:0,y:0,zoom:1},cellBox:null,onDraft:()=>{},onRelease:()=>{},onCommit:commit,onCancel:()=>{}} as any));const input=view.getByRole('textbox');expect(getRole(input)).toBe('textbox');const event=new KeyboardEvent('keydown',{key:'Tab',shiftKey:row.shift,bubbles:true,cancelable:true});act(()=>input.dispatchEvent(event));expect(event.defaultPrevented,row.name).toBe(row.prevented);if(row.prevented)expect(commit).toHaveBeenCalledWith(expect.any(String),row.next);else {expect(commit).not.toHaveBeenCalled();fireEvent.blur(input);expect(commit).not.toHaveBeenCalled();act(()=>vi.runOnlyPendingTimers());expect(commit).toHaveBeenCalledOnce();expect(commit).toHaveBeenCalledWith(expect.any(String),null)}view.unmount()}});

@@ -1,0 +1,5 @@
+# Mounted emission incarnation handoff
+
+The retained cut 64a6552eba3b failed with missing incarnation fields in `MountedTypedCommandFullOperation`; live `🔌️plugin/🧵️retained-command/🔄️full-operation/🦀️.rs:363` already contains all three fields, with the type and permit member independently restored by the concurrent owner. Reserved admission checks its frontier against the permit and retains it. Direct emission admission, however, was discarding its lease-captured frontier incarnation as `None`; `🔄️full-operation/📥️emission/🦀️.rs:29` now carries that captured value into the mounted operation. Both committed-incarnation fields still start empty and are assigned by the publication owner after actual commits.
+
+Ticket fixture `incarnation-handoff.json` and source-contract test `incarnation-handoff.test.ts` failed before the change (run 20261228T165030969Z-93428-go7o47) and passed afterward (20261228T165048289Z-94184-7c278d), checking identity via SQLite including zero and null. This is a source-contract witness, not a compiled Rust lifecycle test. No native compiler was launched.

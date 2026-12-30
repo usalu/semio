@@ -1,0 +1,159 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🦀️.rs
+@@ -4,7 +4,7 @@
+ //! their inverses. What has a sensible answer is adjusted and reported; the rest is refused.
+ 
+ use semio_framework::kernel::{PastePlacement, CLIPBOARD_TEXT_MAX_BYTES};
+-use semio_framework_artifact_flow_flow::{widget_id_for, FlowGui, FlowHostSnapshot, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
++use semio_framework_artifact_flow_flow::{set_widget_slider_value, widget_id_for, FlowGui, FlowHostSnapshot, FlowNodeGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
+ use semio_framework_diagnostic::notice::{notice_line, ItemNotice, Notice};
+ use semio_framework_tool_machine::{NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_framework_value::{DslValue, ValueError};
+@@ -510,10 +510,8 @@
+             }
+             NodeGraphEditRow::SetSlider { widget_id: id, value: next } => {
+                 for widget in &mut self.graph.widgets {
+-                    if let Widget::InputSlider { id: held, value, .. } = widget {
+-                        if held == id {
+-                            *value = *next;
+-                        }
++                    if matches!(widget, Widget::InputSlider { id: held, value, .. } if held == id && *value != *next) {
++                        set_widget_slider_value(widget, *next);
+                     }
+                 }
+             }
+@@ -636,8 +634,8 @@
+         let (text, number) = (value.as_str().map(str::to_string), value.as_f64().filter(|number| number.is_finite()));
+         let mut operator = false;
+         let set = self.graph.widgets.iter_mut().find(|widget| widget_id_for(widget) == id).is_some_and(|widget| match widget {
+-            Widget::InputSlider { label, value, min, max, step, .. } => match (key, number, text.as_ref()) {
+-                ("value", Some(next), _) => { *value = next; true }
++            Widget::InputSlider { .. } if key == "value" => number.is_some_and(|next| matches!(widget, Widget::InputSlider { value, .. } if *value == next) || set_widget_slider_value(widget, next)),
++            Widget::InputSlider { label, min, max, step, .. } => match (key, number, text.as_ref()) {
+                 ("min", Some(next), _) => { *min = next; true }
+                 ("max", Some(next), _) => { *max = next; true }
+                 ("step", Some(next), _) => { *step = next; true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/⚖️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/⚖️laws/🦀️.rs
+@@ -54,6 +54,18 @@
+     assert_eq!(drawn, strings(&inner["wires"]), "{id}: inner wires");
+ }
+ 
++/// 🔎️ Every JSON pointer the case holds the edited graph to, numbers compared by value.
++fn assert_held(id: &str, graph: &FlowHostSnapshot, held: &serde_json::Value) {
++    let encoded: serde_json::Value = serde_json::from_str(&semio_framework_pack_json::to_json_string(graph)).expect("graph json");
++    for (pointer, expected) in held.as_object().into_iter().flatten() {
++        let found = encoded.pointer(pointer);
++        match expected.as_f64() {
++            Some(number) => assert_eq!(found.and_then(serde_json::Value::as_f64), Some(number), "{id}: {pointer}"),
++            None => assert_eq!(found, Some(expected), "{id}: {pointer}"),
++        }
++    }
++}
++
+ /// ⚖️ LAW (language-agnostic `🧫️graph-authoring`, independently modelled by `🔬️oracle`): every authoring row, at the top level
+ /// and inside a cluster, gives the nodes, wires and notices the case names, every leaf applies, and the leaves' inverses
+ /// replayed backwards restore the document exactly.
+@@ -79,6 +91,7 @@
+         if let Some(inner) = case["expect"].get("inner") {
+             assert_inner(id, &edited, inner);
+         }
++        assert_held(id, &edited, &case["expect"]["held"]);
+         edited.retire_cold();
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🕸️graph-authoring/🧪️tests/🧫️graph-authoring/🔣️.json
+@@ -1483,6 +1483,91 @@
+     "gone"
+    ],
+    "refused": true
++  },
++  {
++   "id": "slider-past-its-range-widens-it",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     }
++    ],
++    "synapses": [],
++    "layout": {}
++   },
++   "operations": [
++    {
++     "operation": "setSlider",
++     "widgetId": "a",
++     "value": 35
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a"
++    ],
++    "wires": [],
++    "notices": [],
++    "held": {
++     "/widgets/0/value": 35,
++     "/widgets/0/max": 50
++    }
++   }
++  },
++  {
++   "id": "slider-parameter-past-its-range-widens-it",
++   "before": {
++    "schema": "flow.host_snapshot",
++    "camera": {
++     "x": 0,
++     "y": 0,
++     "zoom": 1
++    },
++    "widgets": [
++     {
++      "kind": "inputSlider",
++      "id": "a",
++      "label": "a",
++      "value": 3,
++      "min": 0,
++      "max": 10,
++      "step": 1
++     }
++    ],
++    "synapses": [],
++    "layout": {}
++   },
++   "operations": [
++    {
++     "operation": "setNodeParam",
++     "nodeId": "a",
++     "key": "value",
++     "value": 35
++    }
++   ],
++   "expect": {
++    "nodes": [
++     "a"
++    ],
++    "wires": [],
++    "notices": [],
++    "held": {
++     "/widgets/0/value": 35,
++     "/widgets/0/max": 50
++    }
++   }
+   }
+  ]
+ }
+\ No newline at end of file

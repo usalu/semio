@@ -1,0 +1,1542 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:12:56
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🦀️.rs	2026-12-23 04:13:03
+@@ -1122,6 +1122,7 @@
+     data: Option<GeometryOutputData>,
+     retiring: Option<ControlledRetirement<GeometryOutputData>>,
+     adjustments: Adjustments,
++    refused: bool,
+     replay: PointScan,
+     publication: Option<notices::Cursor>,
+     progress: OperatorProgress,
+@@ -1177,6 +1178,7 @@
+             data: Some(data),
+             retiring: None,
+             adjustments: Default::default(),
++            refused: false,
+             replay: Default::default(),
+             publication: None,
+             progress: OperatorProgress { units_done: 0, units_total: 1, phase: kind.initial_phase() },
+@@ -2389,6 +2391,7 @@
+             Ok(result) => result,
+             Err(error) => {
+                 self.receipt = error.retained_progress();
++                self.refused = !matches!(error.kind, ValueRefusalKind::Canceled | ValueRefusalKind::AllocationFailed | ValueRefusalKind::InvariantViolated);
+                 cx.consume_retained(self.receipt)?;
+                 return Err(error.into());
+             }
+@@ -2412,6 +2415,10 @@
+     }
+ 
+     fn normal_step_progress(&self) -> Progress { self.receipt }
++    fn surrender_input(&mut self) -> Option<Dictionary> {
++        if !take(&mut self.refused) || self.done || self.publication.is_some() || matches!(self.result, Some(GeometryOutput::Kernel(_))) { return None; }
++        self.data.as_mut().map(|data| take(&mut data.input))
++    }
+     fn next_step_work_demand(&self, body: usize) -> Result<u64, ValueError> {
+         if self.cancelled || self.done { return Ok(0); }
+         let unsupported = || ValueError::literal(ValueRefusalKind::UnsupportedOwner, "geometry step has no Work quote for its selected owner");
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-23 04:12:55
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-23 04:13:03
+@@ -40,7 +40,7 @@
+ pub(super) struct MassProperties(pub(super) SessionCapture);
+ 
+ impl Operator for MassProperties {
+-    geo_operation!(@plan);
++    geo_operation!(@plan MassProperties);
+     retire_geometry_capture!(0);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+@@ -246,12 +246,8 @@
+ pub(super) struct ExportDwg(pub(super) SessionCapture);
+ 
+ impl Operator for ExportDwg {
+-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
+-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
+-            retire_geometry_capture!(0);
++    geo_operation!(@plan ExportDwg);
++    retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel_read(|kernel| {
+             let geometry = read_geometry(input, "geometry")?;
+@@ -265,12 +261,8 @@
+ pub(super) struct ImportDwg(pub(super) SessionCapture);
+ 
+ impl Operator for ImportDwg {
+-    fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
+-    fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-    fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
+-            retire_geometry_capture!(0);
++    geo_operation!(@plan ImportDwg);
++    retire_geometry_capture!(0);
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+             let data = decode_base64(&read_text(input, "data")?)?;
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 04:12:55
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 04:13:45
+@@ -18,11 +18,12 @@
+             }
+ 
+             fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
+-                super::original_jobs::OriginalGeometryJob::admit(super::original_jobs::GeometryOperation::$kind, &self.0, input, grant)
++                use super::original_jobs::{GeometryOperation, OriginalGeometryJob};
++                direct_route::admit(stringify!($kind), &self.0, || Box::new(Self(self.0.capture())), std::mem::size_of::<Self>(), input, grant, |input, grant| OriginalGeometryJob::admit(GeometryOperation::$kind, &self.0, input, grant))
+             }
+ 
+             fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
+-            fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>()) }
++            fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>() + neural_engine::direct_route_bytes(direct_route::operator_bytes::<Self>())) }
+             fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
+             fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
+         }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/➰️curves/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! ➰️ Stepped plans behind the curve, surface, intersection, evaluation and convex hull operators. Keys: Interpolate, Approximate, Polyline, Helix, NurbsGrid, Coons, ConvexHull, CurveCurve, CurveSurface, SurfaceSurface, Point, Tangent, Domain, Curvature, SurfacePoint, SurfaceNormal, CurveClosestParameter, SurfaceClosestUv.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📂️exchange/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! 📂️ Stepped plans behind the import, export, sew, heal, face-from-wire and conversion operators. Keys: ImportStep, ImportObj, ImportStl, ImportDwg, ExportStep, ExportObj, ExportStl, ExportDwg, Sew, Heal, ConicFace, PlanarConicFace, PlanarFacePoints, ConvertToNurbs.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📏️measures/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📏️measures/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📏️measures/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/📏️measures/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! 📏️ Stepped plans behind the measure operators. Keys: Volume, Area, Length, CenterOfMass, MassProperties, BoundingBox, ClassifyPoint, ClosestPoint, Distance, Validate.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🔄️transforms/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! 🔄️ Stepped plans behind the transform and pattern operators. Keys: Translate, Rotate, RotateAbout, Scale, Mirror, Copy, LinearPattern, CircularPattern, GridPattern.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,78 @@
++//! 🛟️ The brep part of the direct-route rule ([`neural_engine::admit_with_direct_route`]): which operator has a stepped plan
++//! behind its certified route, one module per family. Without one the operator's own `evaluate` runs as one announced call.
++
++use neural_engine::{admit_with_direct_route, DirectRoute, Dictionary, EvalError, Operator, OperatorPlanAdmission, RetainedCloneGrant, RetainedCloneProgress};
++use semio_s_spatial_kernel_semio_session::Session;
++
++use super::staged::{Plan, Staged};
++
++#[path = "🔄️transforms/🦀️.rs"]
++mod transforms;
++#[path = "🧹️sweeps/🦀️.rs"]
++mod sweeps;
++#[path = "🧲️features/🦀️.rs"]
++mod features;
++#[path = "📏️measures/🦀️.rs"]
++mod measures;
++#[path = "📂️exchange/🦀️.rs"]
++mod exchange;
++#[path = "➰️curves/🦀️.rs"]
++mod curves;
++
++/// 🗺️ The stepped plan a family declares for `operation`.
++pub(crate) fn plan(operation: &str) -> Option<Plan> {
++    [transforms::plan, sweeps::plan, features::plan, measures::plan, exchange::plan, curves::plan].into_iter().find_map(|family| family(operation))
++}
++
++/// 📏️ Bounds the size of the operator a route of `Whole` builds.
++pub(crate) fn operator_bytes<Whole>() -> usize {
++    size_of::<Whole>().max(size_of::<Staged>())
++}
++
++#[cfg(feature = "testkit")]
++thread_local! {
++    static CERTIFIED_ONLY: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++}
++
++/// 🧪️ Restores the route behind certified jobs when dropped.
++#[cfg(feature = "testkit")]
++pub struct CertifiedRoutesOnly(bool);
++
++#[cfg(feature = "testkit")]
++impl Drop for CertifiedRoutesOnly {
++    fn drop(&mut self) {
++        CERTIFIED_ONLY.set(self.0);
++    }
++}
++
++/// 🧪️ Admits certified jobs alone on this thread, for the laws of what a certified planner accepts and refuses.
++#[cfg(feature = "testkit")]
++pub fn certified_routes_only() -> CertifiedRoutesOnly {
++    CertifiedRoutesOnly(CERTIFIED_ONLY.replace(true))
++}
++
++/// 🧪️ Whether a family declares a stepped plan for `operation`.
++#[cfg(feature = "testkit")]
++pub fn direct_route_is_stepped(operation: &str) -> bool {
++    plan(operation).is_some()
++}
++
++/// 🛂️ Admits the certified job of `operation` with its direct route behind it.
++pub(crate) fn admit(
++    operation: &str,
++    session: &Session,
++    whole: impl FnOnce() -> Box<dyn Operator>,
++    whole_bytes: usize,
++    input: Dictionary,
++    grant: RetainedCloneGrant,
++    certified: impl FnOnce(Dictionary, RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)>,
++) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++    #[cfg(feature = "testkit")]
++    if CERTIFIED_ONLY.get() {
++        return certified(input, grant);
++    }
++    admit_with_direct_route(input, grant, whole_bytes.max(size_of::<Staged>()), certified, || match plan(operation) {
++        Some(plan) => DirectRoute::Stepped(Box::new(Staged::new(session, plan))),
++        None => DirectRoute::Whole(whole()),
++    })
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧲️features/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! 🧲️ Stepped plans behind the fillet, chamfer, shell, offset, draft and defeature operators. Keys: FilletAll, ChamferAll, FilletEdges, ChamferEdges, ChamferAsymmetric, FilletVariableSelected, Shell, OffsetSolid, OffsetFace, Draft, Defeature.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛟️direct-route/🧹️sweeps/🦀️.rs	2026-12-23 04:13:45
+@@ -0,0 +1,8 @@
++//! 🧹️ Stepped plans behind the extrude, revolve, sweep, pipe, loft, helical sweep and thicken operators. Keys: ExtrudeWire, ExtrudeFace, Revolve, Sweep, Pipe, Loft, HelicalSweep, Thicken.
++
++use super::super::staged::Plan;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
++pub(super) fn plan(_operation: &str) -> Option<Plan> {
++    None
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:12:56
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:13:45
+@@ -158,7 +158,7 @@
+     ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
+         pub(super) struct $name(pub(super) SessionCapture);
+         impl Operator for $name {
+-            geo_operation!(@plan $($retained)?);
++            geo_operation!(@plan $name $($retained)?);
+             retire_geometry_capture!(0);
+             fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+                 self.0.with_kernel(|$k| {
+@@ -169,28 +169,38 @@
+             }
+         }
+     };
+-    (@plan $retained:ident) => { retained_geometry_job!($retained); };
+-    (@plan) => {
+-            fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
+-            fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
++    (@plan $name:ident $retained:ident) => { retained_geometry_job!($retained); };
++    (@plan $name:ident) => {
++        fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
++            let operator = Box::new(Self(self.0.capture()));
++            match direct_route::plan(stringify!($name)) {
++                Some(plan) => {
++                    neural_engine::Operator::retire_cold(operator);
++                    neural_engine::admit_direct(Box::new(staged::Staged::new(&self.0, plan)), input, grant)
++                }
++                None => neural_engine::admit_direct(operator, input, grant),
++            }
++        }
++
++        fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
++        fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(neural_engine::direct_route_bytes(direct_route::operator_bytes::<Self>())) }
++        fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++        fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
+     };
+ }
+ 
+-// 🔓️ `num_operation!`/`vec_operation!`/`text_operation!` back exclusively `&self` `BrepKernel` trait
++// 🔓️ `num_operation!`/`text_operation!` back exclusively `&self` `BrepKernel` trait
+ // methods (volume/area/length/center_of_mass/distance/curve_point/curve_tangent/curve_domain/
+ // curve_curvature/surface_point/surface_normal/validate) — safe to route through the read lock.
+ macro_rules! retained_geometry_job {
+     ($operation:ident) => {
+         fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
+             use super::original_jobs::{GeometryOperation, OriginalGeometryJob};
+-            OriginalGeometryJob::admit(GeometryOperation::$operation, &self.0, input, grant)
++            direct_route::admit(stringify!($operation), &self.0, || Box::new(Self(self.0.capture())), std::mem::size_of::<Self>(), input, grant, |input, grant| OriginalGeometryJob::admit(GeometryOperation::$operation, &self.0, input, grant))
+         }
+ 
+         fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
+-        fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>()) }
++        fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>() + neural_engine::direct_route_bytes(direct_route::operator_bytes::<Self>())) }
+         fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
+         fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
+     };
+@@ -200,7 +210,7 @@
+     ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
+         pub(super) struct $name(pub(super) SessionCapture);
+         impl Operator for $name {
+-            geo_operation!(@plan $($retained)?);
++            geo_operation!(@plan $name $($retained)?);
+             retire_geometry_capture!(0);
+             fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+                 self.0.with_kernel_read(|$k| {
+@@ -213,32 +223,11 @@
+     };
+ }
+ 
+-macro_rules! vec_operation {
+-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr) => {
+-        pub(super) struct $name(pub(super) SessionCapture);
+-        impl Operator for $name {
+-            fn step_plan(&self,input:Dictionary,grant:semio_framework_value::RetainedCloneGrant)->Result<(neural_engine::OperatorPlanAdmission,semio_framework_value::RetainedCloneProgress),(EvalError,Dictionary)>{neural_engine::OperatorPlanAdmission::immediate(input,grant)}
+-            fn next_plan_copy_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_capacity_byte_demand(&self,_input:&Dictionary,_maximum_copy_bytes:usize)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_release_byte_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(0)}
+-            fn next_plan_depth_demand(&self,_input:&Dictionary)->Result<usize,semio_framework_value::ValueError>{Ok(1)}
+-            retire_geometry_capture!(0);
+-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-                self.0.with_kernel_read(|$k| {
+-                    let $i = input;
+-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
+-                    Ok(channel_output($channel, vector_dictionary(value)))
+-                })
+-            }
+-        }
+-    };
+-}
+-
+ macro_rules! text_operation {
+     ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
+         pub(super) struct $name(pub(super) SessionCapture);
+         impl Operator for $name {
+-            geo_operation!(@plan $($retained)?);
++            geo_operation!(@plan $name $($retained)?);
+             retire_geometry_capture!(0);
+             fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+                 self.0.with_kernel_read(|$k| {
+@@ -285,6 +274,10 @@
+ 
+ #[path = "⏳️staged/🦀️.rs"]
+ pub mod staged;
++#[path = "🛟️direct-route/🦀️.rs"]
++mod direct_route;
++#[cfg(feature = "testkit")]
++pub use direct_route::{certified_routes_only, direct_route_is_stepped, CertifiedRoutesOnly};
+ #[path = "🗺️planes/🦀️.rs"]
+ pub mod planes;
+ #[path = "〽️paths/🦀️.rs"]
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:12:55
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📦️packages/🦀️rust/Cargo.toml	2026-12-23 04:13:03
+@@ -106,6 +106,10 @@
+ path = "../../📣️retained-notices.rs"
+ 
+ [[test]]
++name = "direct-route"
++path = "../../🛟️direct-route.rs"
++
++[[test]]
+ name = "retained-defeature"
+ path = "../../🧹️retained-defeature.rs"
+ 
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json	2026-12-23 04:13:03
+@@ -0,0 +1,20 @@
++{"cases":[
++ {"operator":"brep.curve.interpolate","key":"Interpolate","stepped":false,"inputs":{"points":{"wavy":12,"radius":2.0},"degree":3}},
++ {"operator":"brep.curve.approximate","key":"Approximate","stepped":false,"inputs":{"points":{"wavy":20,"radius":2.0},"degree":3,"controlPoints":6}},
++ {"operator":"brep.curve.polyline","key":"Polyline","stepped":false,"inputs":{"points":{"wavy":12,"radius":2.0}}},
++ {"operator":"brep.curve.helix","key":"Helix","stepped":false,"inputs":{"origin":[0,0,0],"axis":[0,0,1],"radius":1,"pitch":1,"turns":200}},
++ {"operator":"brep.surf.nurbsGrid","key":"NurbsGrid","stepped":false,"inputs":{"points":{"list":[[0,0,0],[0,1,0],[0,2,0],[0,3,0],[0,4,0],[0,5,0],[0,6,0],[0,7,0],[0,8,0],[0,9,0],[1,0,0],[1,1,1],[1,2,2],[1,3,0],[1,4,1],[1,5,2],[1,6,0],[1,7,1],[1,8,2],[1,9,0],[2,0,0],[2,1,2],[2,2,1],[2,3,0],[2,4,2],[2,5,1],[2,6,0],[2,7,2],[2,8,1],[2,9,0],[3,0,0],[3,1,0],[3,2,0],[3,3,0],[3,4,0],[3,5,0],[3,6,0],[3,7,0],[3,8,0],[3,9,0],[4,0,0],[4,1,1],[4,2,2],[4,3,0],[4,4,1],[4,5,2],[4,6,0],[4,7,1],[4,8,2],[4,9,0],[5,0,0],[5,1,2],[5,2,1],[5,3,0],[5,4,2],[5,5,1],[5,6,0],[5,7,2],[5,8,1],[5,9,0],[6,0,0],[6,1,0],[6,2,0],[6,3,0],[6,4,0],[6,5,0],[6,6,0],[6,7,0],[6,8,0],[6,9,0],[7,0,0],[7,1,1],[7,2,2],[7,3,0],[7,4,1],[7,5,2],[7,6,0],[7,7,1],[7,8,2],[7,9,0],[8,0,0],[8,1,2],[8,2,1],[8,3,0],[8,4,2],[8,5,1],[8,6,0],[8,7,2],[8,8,1],[8,9,0],[9,0,0],[9,1,0],[9,2,0],[9,3,0],[9,4,0],[9,5,0],[9,6,0],[9,7,0],[9,8,0],[9,9,0]]},"rows":10,"degreeU":3,"degreeV":3}},
++ {"operator":"brep.surf.coons","key":"Coons","stepped":false,"inputs":{"curves":{"list":[{"list":[[0.0,0,0],[0.2,0,0],[0.4,0,0],[0.6,0,0],[0.8,0,0],[1.0,0,0]]},{"list":[[1,0.0,0],[1,0.2,0],[1,0.4,0],[1,0.6,0],[1,0.8,0],[1,1.0,0]]},{"list":[[1.0,1,0],[0.8,1,0],[0.6,1,0],[0.4,1,0],[0.19999999999999996,1,0],[0.0,1,0]]},{"list":[[0,1.0,0],[0,0.8,0],[0,0.6,0],[0,0.4,0],[0,0.19999999999999996,0],[0,0.0,0]]}]}}},
++ {"operator":"brep.prim3d.convexHull","key":"ConvexHull","stepped":false,"inputs":{"points":{"wavy":24,"radius":2.0}}},
++ {"operator":"brep.intersect.curveCurve","key":"CurveCurve","stepped":false,"inputs":{"a":{"shape":"spline"},"b":{"shape":"chord"},"tolerance":1e-06}},
++ {"operator":"brep.intersect.curveSurface","key":"CurveSurface","stepped":false,"inputs":{"curve":{"shape":"chord"},"surface":{"shape":"saddle"},"tolerance":1e-06}},
++ {"operator":"brep.intersect.surfaceSurface","key":"SurfaceSurface","stepped":false,"inputs":{"a":{"shape":"saddle"},"b":{"shape":"sheet"},"tolerance":1e-06}},
++ {"operator":"brep.eval.curvePoint","key":"Point","stepped":false,"inputs":{"curve":{"shape":"bent"},"parameter":0.5}},
++ {"operator":"brep.eval.curveTangent","key":"Tangent","stepped":false,"inputs":{"curve":{"shape":"bent"},"parameter":0.5}},
++ {"operator":"brep.eval.curveDomain","key":"Domain","stepped":false,"inputs":{"curve":{"shape":"bent"}}},
++ {"operator":"brep.eval.curveCurvature","key":"Curvature","stepped":false,"inputs":{"curve":{"shape":"bent"},"parameter":0.5}},
++ {"operator":"brep.eval.surfPoint","key":"SurfacePoint","stepped":false,"inputs":{"surface":{"shape":"saddle"},"u":0.5,"v":0.5}},
++ {"operator":"brep.eval.surfNormal","key":"SurfaceNormal","stepped":false,"inputs":{"surface":{"shape":"saddle"},"u":0.5,"v":0.5}},
++ {"operator":"brep.eval.curveClosestParameter","key":"CurveClosestParameter","stepped":false,"inputs":{"curve":{"shape":"bent"},"point":[1,1,1]}},
++ {"operator":"brep.eval.surfaceClosestUv","key":"SurfaceClosestUv","stepped":false,"inputs":{"surface":{"shape":"sheet"},"point":[1,1,1]}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-exchange.json	2026-12-23 04:13:03
+@@ -0,0 +1,16 @@
++{"cases":[
++ {"operator":"brep.io.exportStep","key":"ExportStep","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.io.exportStl","key":"ExportStl","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.exportObj","key":"ExportObj","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.exportDwg","key":"ExportDwg","stepped":false,"inputs":{"geometry":{"shape":"turned"},"deflection":0.1}},
++ {"operator":"brep.io.importStep","key":"ImportStep","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportStep","inputs":{"geometry":{"shape":"turned"}}}}}},
++ {"operator":"brep.io.importStl","key":"ImportStl","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportStl","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.io.importObj","key":"ImportObj","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportObj","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.io.importDwg","key":"ImportDwg","stepped":false,"inputs":{"data":{"output":{"operator":"brep.io.exportDwg","inputs":{"geometry":{"shape":"turned"},"deflection":0.1}}},"tolerance":0}},
++ {"operator":"brep.util.sew","key":"Sew","stepped":false,"inputs":{"faces":{"faces":"turned"},"tolerance":1e-06}},
++ {"operator":"brep.util.heal","key":"Heal","stepped":false,"inputs":{"geometry":{"shape":"turned"},"tolerance":1e-06}},
++ {"operator":"brep.util.faceFromWire","key":"ConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
++ {"operator":"brep.surf.planarFaceWire","key":"PlanarConicFace","stepped":false,"inputs":{"wire":{"shape":"spline"}}},
++ {"operator":"brep.surf.planarFace","key":"PlanarFacePoints","stepped":false,"inputs":{"points":{"list":[[0,0,0],[2,0,0],[2,2,1],[0,2,0]]}}},
++ {"operator":"brep.util.convertToNurbs","key":"ConvertToNurbs","stepped":false,"inputs":{"geometry":{"shape":"turned"}}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-features.json	2026-12-23 04:13:03
+@@ -0,0 +1,13 @@
++{"cases":[
++ {"operator":"brep.solid.fillet","key":"FilletAll","stepped":false,"inputs":{"geometry":{"shape":"turned"},"radius":0.1}},
++ {"operator":"brep.solid.chamfer","key":"ChamferAll","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
++ {"operator":"brep.solid.filletEdges","key":"FilletEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radius":0.1}},
++ {"operator":"brep.solid.chamferEdges","key":"ChamferEdges","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"distance":0.1}},
++ {"operator":"brep.solid.chamferAsymmetric","key":"ChamferAsymmetric","stepped":false,"inputs":{"geometry":{"shape":"turned"},"d1":0.1,"d2":0.2}},
++ {"operator":"brep.solid.filletVariable","key":"FilletVariableSelected","stepped":false,"inputs":{"geometry":{"shape":"turned"},"edges":{"edges":"turned","at":[0]},"radiusStart":0.1,"radiusEnd":0.2}},
++ {"operator":"brep.solid.shell","key":"Shell","stepped":false,"inputs":{"geometry":{"shape":"turned"},"thickness":0.1,"openFaces":{"faces":"turned","at":[0]}}},
++ {"operator":"brep.solid.offsetSolid","key":"OffsetSolid","stepped":false,"inputs":{"geometry":{"shape":"turned"},"distance":0.1}},
++ {"operator":"brep.surf.offset","key":"OffsetFace","stepped":false,"inputs":{"face":{"shape":"saddle"},"distance":0.1}},
++ {"operator":"brep.solid.draft","key":"Draft","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[2]},"pullDirection":[0,0,1],"neutralPoint":[0,0,3],"angle":0.05}},
++ {"operator":"brep.solid.defeature","key":"Defeature","stepped":false,"inputs":{"geometry":{"shape":"turned"},"faces":{"faces":"turned","at":[0]}}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json	2026-12-23 04:13:03
+@@ -0,0 +1,12 @@
++{"cases":[
++ {"operator":"brep.measure.volume","key":"Volume","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.area","key":"Area","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.length","key":"Length","stepped":false,"inputs":{"geometry":{"shape":"spline"}}},
++ {"operator":"brep.measure.centerOfMass","key":"CenterOfMass","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.massProperties","key":"MassProperties","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.boundingBox","key":"BoundingBox","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":false,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
++ {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":false,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
++ {"operator":"brep.measure.distance","key":"Distance","stepped":false,"inputs":{"a":{"shape":"turned"},"b":{"shape":"saddle"}}},
++ {"operator":"brep.measure.validate","key":"Validate","stepped":false,"inputs":{"geometry":{"shape":"turned"}}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-stock.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-stock.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-stock.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-stock.json	2026-12-23 04:13:03
+@@ -0,0 +1,290 @@
++{
++ "volume": {
++  "name": "turned",
++  "value": 30.4292036732051,
++  "box": [
++   4,
++   4,
++   2
++  ],
++  "cylinder": [
++   1,
++   2
++  ]
++ },
++ "stock": [
++  {
++   "name": "box",
++   "operator": "brep.prim3d.box",
++   "inputs": {
++    "width": 4,
++    "depth": 4,
++    "height": 2
++   }
++  },
++  {
++   "name": "tool",
++   "operator": "brep.prim3d.cylinder",
++   "inputs": {
++    "radius": 1,
++    "height": 2
++   }
++  },
++  {
++   "name": "notched",
++   "operator": "brep.bool.cut",
++   "inputs": {
++    "a": {
++     "shape": "box"
++    },
++    "b": {
++     "shape": "tool"
++    }
++   }
++  },
++  {
++   "name": "moved",
++   "operator": "brep.xform.translate",
++   "inputs": {
++    "geometry": {
++     "shape": "notched"
++    },
++    "offset": [
++     1,
++     2,
++     3
++    ]
++   }
++  },
++  {
++   "name": "turned",
++   "operator": "brep.xform.rotate",
++   "inputs": {
++    "geometry": {
++     "shape": "moved"
++    },
++    "angle": 0.5,
++    "axis": [
++     0,
++     0,
++     1
++    ]
++   }
++  },
++  {
++   "name": "spline",
++   "operator": "brep.curve.interpolate",
++   "inputs": {
++    "points": {
++     "wavy": 12,
++     "radius": 2.0
++    },
++    "degree": 3
++   }
++  },
++  {
++   "name": "chord",
++   "operator": "brep.curve.line",
++   "inputs": {
++    "start": [
++     -4,
++     0,
++     0
++    ],
++    "end": [
++     4,
++     1,
++     0
++    ]
++   }
++  },
++  {
++   "name": "bent",
++   "operator": "brep.curve.polyline",
++   "inputs": {
++    "points": {
++     "list": [
++      [
++       0,
++       0,
++       0
++      ],
++      [
++       0,
++       0,
++       3
++      ],
++      [
++       2,
++       0,
++       4
++      ]
++     ]
++    }
++   }
++  },
++  {
++   "name": "profile",
++   "operator": "brep.curve.circle",
++   "inputs": {
++    "center": [
++     0,
++     0,
++     0
++    ],
++    "normal": [
++     0,
++     0,
++     1
++    ],
++    "radius": 0.5
++   }
++  },
++  {
++   "name": "frame",
++   "operator": "brep.curve.rectangle",
++   "inputs": {
++    "width": 2,
++    "height": 1
++   }
++  },
++  {
++   "name": "sheet",
++   "operator": "brep.surf.planarFace",
++   "inputs": {
++    "points": {
++     "list": [
++      [
++       0,
++       0,
++       0
++      ],
++      [
++       3,
++       0,
++       0
++      ],
++      [
++       4,
++       2,
++       0
++      ],
++      [
++       2,
++       3,
++       0
++      ],
++      [
++       0,
++       2,
++       0
++      ]
++     ]
++    }
++   }
++  },
++  {
++   "name": "saddle",
++   "operator": "brep.surf.nurbsGrid",
++   "inputs": {
++    "points": {
++     "list": [
++      [
++       0,
++       0,
++       0.0
++      ],
++      [
++       0,
++       1,
++       0.0
++      ],
++      [
++       0,
++       2,
++       0.0
++      ],
++      [
++       0,
++       3,
++       0.0
++      ],
++      [
++       1,
++       0,
++       0.0
++      ],
++      [
++       1,
++       1,
++       0.3
++      ],
++      [
++       1,
++       2,
++       0.6
++      ],
++      [
++       1,
++       3,
++       0.8999999999999999
++      ],
++      [
++       2,
++       0,
++       0.0
++      ],
++      [
++       2,
++       1,
++       0.6
++      ],
++      [
++       2,
++       2,
++       1.2
++      ],
++      [
++       2,
++       3,
++       1.7999999999999998
++      ],
++      [
++       3,
++       0,
++       0.0
++      ],
++      [
++       3,
++       1,
++       0.8999999999999999
++      ],
++      [
++       3,
++       2,
++       1.7999999999999998
++      ],
++      [
++       3,
++       3,
++       2.6999999999999997
++      ]
++     ]
++    },
++    "rows": 4,
++    "degreeU": 3,
++    "degreeV": 3
++   }
++  }
++ ],
++ "refusal": {
++  "operator": "brep.solid.fillet",
++  "key": "FilletAll",
++  "inputs": {
++   "geometry": {
++    "shape": "turned"
++   },
++   "radius": -1
++  }
++ }
++}
+\ No newline at end of file
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-sweeps.json	2026-12-23 04:13:03
+@@ -0,0 +1,10 @@
++{"cases":[
++ {"operator":"brep.solid.extrude","key":"ExtrudeWire","stepped":false,"inputs":{"wire":{"shape":"spline"},"vector":[0,0,2]}},
++ {"operator":"brep.sweep.extrude","key":"ExtrudeFace","stepped":false,"inputs":{"face":{"shape":"sheet"},"vector":[1,0,2]}},
++ {"operator":"brep.sweep.revolve","key":"Revolve","stepped":false,"inputs":{"face":{"shape":"sheet"},"axisOrigin":[-2,0,0],"axisDirection":[0,1,0],"angle":1.5}},
++ {"operator":"brep.sweep.sweep","key":"Sweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
++ {"operator":"brep.sweep.pipe","key":"Pipe","stepped":false,"inputs":{"profile":{"shape":"profile"},"path":{"shape":"bent"}}},
++ {"operator":"brep.sweep.loft","key":"Loft","stepped":false,"inputs":{"profiles":{"list":[{"shape":"profile"},{"shape":"frame"}]},"smooth":0}},
++ {"operator":"brep.sweep.helical","key":"HelicalSweep","stepped":false,"inputs":{"profile":{"shape":"profile"},"axisOrigin":[-3,0,0],"axisDirection":[0,0,1],"radius":3,"pitch":2,"turns":1.5}},
++ {"operator":"brep.surf.thicken","key":"Thicken","stepped":false,"inputs":{"face":{"shape":"saddle"},"thickness":0.1}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-transforms.json	2026-12-23 04:13:03
+@@ -0,0 +1,11 @@
++{"cases":[
++ {"operator":"brep.xform.translate","key":"Translate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"offset":[1,0,0]}},
++ {"operator":"brep.xform.rotate","key":"Rotate","stepped":false,"inputs":{"geometry":{"shape":"turned"},"angle":0.7,"axis":[1,0,0]}},
++ {"operator":"brep.xform.rotateAbout","key":"RotateAbout","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[1,1,0],"axis":[0,0,1],"angle":0.3}},
++ {"operator":"brep.xform.scale","key":"Scale","stepped":false,"inputs":{"geometry":{"shape":"turned"},"factor":[2,1,1],"center":[0,0,0]}},
++ {"operator":"brep.xform.mirror","key":"Mirror","stepped":false,"inputs":{"geometry":{"shape":"turned"},"origin":[0,0,0],"normal":[1,0,0]}},
++ {"operator":"brep.xform.copy","key":"Copy","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.xform.linearPattern","key":"LinearPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"direction":[1,0,0],"spacing":8,"count":3}},
++ {"operator":"brep.xform.circularPattern","key":"CircularPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"axis":[0,0,1],"count":3}},
++ {"operator":"brep.xform.gridPattern","key":"GridPattern","stepped":false,"inputs":{"geometry":{"shape":"turned"},"dirX":[1,0,0],"dirY":[0,1,0],"spacingX":8,"spacingY":8,"countX":2,"countY":2}}
++]}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:13:03
+@@ -0,0 +1,191 @@
++//! 🛟️ The direct-route rule over the Brep catalogue: nothing is immediate, and an input a certified planner cannot express
++//! ends on the retained path as the operator's own computation does, its refusal included. One table per family.
++
++use neural_engine::{Atom,Dictionary,Value,EvalError,OperatorJob,OperatorJobStep,OperatorPlanCursor,OperatorPlanStep,OperatorPlanAdmission,OperatorWorkFailure,Registry};
++use semio_s_spatial_kernel_semio_session::{Session,SessionCapture};
++use semio_framework_job::{OriginalJobFixtureCaller,OperationId,Generation,StepContext,OriginalTurnFailure,close_original_effect_step};
++use semio_framework_value::{RetainedCloneGrant as Grant,RetainedCloneProgress as Progress,RetainedCloneStep as Step,RetirementDemand,RetainedWorkPoll};
++use semio_framework_value::retirement::controlled::ControlledRetirement;
++
++include!("🧰️original-support.rs");
++
++fn listed(items: Vec<Value>) -> Value {
++    Value::Dictionary(items.into_iter().enumerate().fold(Dictionary::with_schema("list"), |list, (index, item)| list.insert(index.to_string(), item)))
++}
++
++fn xyz(value: [f64; 3]) -> Value {
++    Value::Dictionary(semio_s_spatial_kernel_semio_session::point_dictionary(value))
++}
++
++fn first_value(output: &Dictionary) -> Value {
++    (0..output.len()).filter_map(|rank| output.entry_at_rank(rank)).find(|(_, value)| value.as_dictionary().is_some_and(|value| value.schema().is_some())).map(|(_, value)| value.clone()).expect("an operator publishes a value")
++}
++
++struct World<'a> {
++    session: &'a Session,
++    registry: &'a Registry,
++    shapes: std::collections::BTreeMap<String, Value>,
++}
++
++impl World<'_> {
++    fn topology(&self, name: &str, faces: bool, at: Option<&Vec<serde_json::Value>>) -> Value {
++        let holder = Dictionary::new().insert("geometry", self.shapes[name].clone());
++        let handles = self.session.with_kernel(|kernel| {
++            let shape = semio_s_spatial_kernel_semio_session::read_geometry(&holder, "geometry")?;
++            let topology = kernel.deconstruct_sync(&shape).map_err(|error| semio_s_spatial_kernel_semio_session::map_kernel_error(&error))?;
++            Ok(if faces { topology.faces } else { topology.edges })
++        }).unwrap();
++        let picked: Vec<usize> = at.map_or_else(|| (0..handles.len()).collect(), |at| at.iter().map(|index| index.as_u64().unwrap() as usize).collect());
++        listed(picked.into_iter().map(|index| Value::Dictionary(Dictionary::with_schema("geometry").insert("handle", Value::Atom(Atom::String(handles[index].as_str().to_string()))))).collect())
++    }
++
++    fn value(&self, spec: &serde_json::Value) -> Value {
++        if let Some(amount) = spec.as_f64() {
++            return number(amount);
++        }
++        if let Some(point) = spec.as_array() {
++            return xyz(std::array::from_fn(|axis| point[axis].as_f64().unwrap()));
++        }
++        if let Some(name) = spec["shape"].as_str() {
++            return self.shapes[name].clone();
++        }
++        if let Some(name) = spec["faces"].as_str() {
++            return self.topology(name, true, spec["at"].as_array());
++        }
++        if let Some(name) = spec["edges"].as_str() {
++            return self.topology(name, false, spec["at"].as_array());
++        }
++        if let Some(count) = spec["wavy"].as_u64() {
++            let radius = spec["radius"].as_f64().unwrap();
++            return listed((0..count).map(|index| {
++                let angle = index as f64 / count as f64 * std::f64::consts::TAU;
++                let reach = radius * (1.0 + 0.2 * (3.0 * angle).sin());
++                xyz([reach * angle.cos(), reach * angle.sin(), 0.0])
++            }).collect());
++        }
++        if let Some(items) = spec["list"].as_array() {
++            return listed(items.iter().map(|item| self.value(item)).collect());
++        }
++        let source = &spec["output"];
++        first_value(&self.registry.dispatch_cold(source["operator"].as_str().unwrap(), self.input(&source["inputs"])).unwrap())
++    }
++
++    fn input(&self, inputs: &serde_json::Value) -> Dictionary {
++        inputs.as_object().unwrap().iter().fold(Dictionary::new(), |input, (name, spec)| input.insert(name.as_str(), self.value(spec)))
++    }
++
++    /// 📏️ A value without its content-addressed handles: geometry by kind and measure, so equal shapes compare equal.
++    fn canonical(&self, value: &Value) -> String {
++        let Some(dictionary) = value.as_dictionary() else { return format!("{value:?}") };
++        if dictionary.schema() == Some("geometry") {
++            let kind = format!("{:?}", dictionary.get("kind"));
++            let measured = [("brep.measure.volume", "volume"), ("brep.measure.area", "area"), ("brep.measure.length", "length")].into_iter().find_map(|(operator, channel)| {
++                let output = self.registry.dispatch_cold(operator, Dictionary::new().insert("geometry", value.clone())).ok()?;
++                semio_s_spatial_kernel_semio_session::read_channel_number(&output, channel).ok()
++            });
++            return format!("{kind} {:?}", measured.map(|measured| (measured * 1e6).round()));
++        }
++        (0..dictionary.len()).filter_map(|rank| dictionary.entry_at_rank(rank)).map(|(name, value)| format!("{name}={};", self.canonical(value))).collect()
++    }
++}
++
++fn routed(registry: &Registry, operator: &str, input: Dictionary, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> Result<neural_engine::ColdOwner<Dictionary>, String> {
++    let mut input = Some(input);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job(operator, &mut input, &mut plan, stock()).unwrap() {
++        OperatorPlanStep::Working => None,
++        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++        _ => panic!("{operator} must have a retained route"),
++    }).unwrap_or_else(|| panic!("{operator} never admitted")));
++    let mut ended = None;
++    for _ in 0..200000 {
++        caller.turn(stock(), |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            match job.as_mut().unwrap().step(cx) {
++                Ok((OperatorJobStep::Done(output), _)) => ended = Some(Ok(output)),
++                Ok(_) => {}
++                Err(OperatorWorkFailure::Evaluation { primary, .. }) => ended = Some(Err(primary.to_string())),
++                Err(failure) => ended = Some(Err(format!("{failure:?}"))),
++            }
++            Ok(())
++        }))).unwrap();
++        if ended.is_some() { break; }
++    }
++    close_live_job(&mut job, caller, born, free);
++    ended.unwrap_or_else(|| panic!("{operator} never ended")).map(neural_engine::ColdOwner::new)
++}
++
++fn stock_file() -> serde_json::Value {
++    serde_json::from_str(include_str!("🔣️route-stock.json")).unwrap()
++}
++
++fn world<'a>(session: &'a Session, registry: &'a Registry) -> World<'a> {
++    let mut world = World { session, registry, shapes: Default::default() };
++    for row in stock_file()["stock"].as_array().unwrap() {
++        let output = registry.dispatch_cold(row["operator"].as_str().unwrap(), world.input(&row["inputs"])).unwrap_or_else(|error| panic!("{}: {error}", row["name"]));
++        world.shapes.insert(row["name"].as_str().unwrap().to_string(), first_value(&output));
++    }
++    world
++}
++
++fn follow(table: &str, operation: u64) {
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let world = world(&session, &registry);
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(operation), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let (mut born, mut free) = (0, 0);
++    let mut differences = Vec::new();
++    let table: serde_json::Value = serde_json::from_str(table).unwrap();
++    let refusal = stock_file()["refusal"].clone();
++    for row in table["cases"].as_array().unwrap().iter().chain([&refusal]) {
++        let operator = row["operator"].as_str().unwrap();
++        assert_eq!(semio_s_plugin_flow_brep::direct_route_is_stepped(row["key"].as_str().unwrap()), row["stepped"].as_bool().unwrap_or(false), "{operator}");
++        let direct = registry.dispatch_cold(operator, world.input(&row["inputs"])).map_err(|error: EvalError| error.to_string());
++        let retained = routed(&registry, operator, world.input(&row["inputs"]), &mut caller, &mut born, &mut free);
++        let shown = |result: &Result<neural_engine::ColdOwner<Dictionary>, String>| match result {
++            Ok(output) => Ok(world.canonical(&Value::Dictionary((**output).clone()))),
++            Err(refusal) => Err(refusal.clone()),
++        };
++        if shown(&direct) != shown(&retained) {
++            differences.push(format!("{operator}: direct {:?}, retained {:?}", shown(&direct), shown(&retained)));
++        }
++    }
++    caller.retire(stock());
++    assert!(differences.is_empty(), "{differences:#?}");
++}
++
++#[test]
++fn no_operator_of_the_catalogue_is_immediate() {
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    assert_eq!(neural_engine::immediate_operators(&registry), Vec::<String>::new());
++}
++
++#[test]
++fn transforms_follow_the_direct_path() {
++    follow(include_str!("🔣️route-transforms.json"), 97210);
++}
++
++#[test]
++fn sweeps_follow_the_direct_path() {
++    follow(include_str!("🔣️route-sweeps.json"), 97211);
++}
++
++#[test]
++fn features_follow_the_direct_path() {
++    follow(include_str!("🔣️route-features.json"), 97212);
++}
++
++#[test]
++fn measures_follow_the_direct_path() {
++    follow(include_str!("🔣️route-measures.json"), 97213);
++}
++
++#[test]
++fn exchange_follows_the_direct_path() {
++    follow(include_str!("🔣️route-exchange.json"), 97214);
++}
++
++#[test]
++fn curves_and_surfaces_follow_the_direct_path() {
++    follow(include_str!("🔣️route-curves.json"), 97215);
++}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.test.ts	2026-12-23 04:13:03
+@@ -0,0 +1,20 @@
++import { expect, test } from "bun:test";
++import { BoxGeometry, CylinderGeometry, Vector3 } from "three";
++import fixture from "./🔣️route-stock.json";
++
++const volume = (geometry: BoxGeometry | CylinderGeometry) => {
++  const flat = geometry.toNonIndexed().getAttribute("position");
++  let sum = 0;
++  for (let index = 0; index < flat.count; index += 3) {
++    const [a, b, c] = [0, 1, 2].map((corner) => new Vector3().fromBufferAttribute(flat, index + corner));
++    sum += a!.dot(b!.cross(c!)) / 6;
++  }
++  return Math.abs(sum);
++};
++
++test("Three reproduces the volume of the notched stock solid", () => {
++  const [width, depth, height] = fixture.volume.box;
++  const [radius, tall] = fixture.volume.cylinder;
++  const notch = volume(new CylinderGeometry(radius, radius, tall, 4096)) / 4;
++  expect(volume(new BoxGeometry(width, depth, height)) - notch).toBeCloseTo(fixture.volume.value, 4);
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs	2026-12-23 04:12:56
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧰️original-support.rs	2026-12-23 04:13:03
+@@ -188,6 +188,7 @@
+ }
+ 
+ fn admit_live_job(registry: &Registry, operator: &str, input: Dictionary) -> Box<dyn OperatorJob> {
++    let _certified = semio_s_plugin_flow_brep::certified_routes_only();
+     let mut input = Some(input);
+     let mut plan = OperatorPlanCursor::new();
+     for _ in 0..10000 {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs	2026-12-20 16:19:43
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🧵️original-close.rs	2026-12-23 04:13:03
+@@ -171,6 +171,7 @@
+ 
+ fn fixture(name:&str)->(Box<dyn OperatorJob>,Option<Registry>,SessionCapture){
+  let session=Session::new();
++ let _certified=semio_s_plugin_flow_brep::certified_routes_only();
+  if name.starts_with("mesh-"){let mut job=semio_s_plugin_flow_brep_mesh::MeshOperatorJob::output(semio_framework_3d::mesh::HalfedgeMesh::empty()).unwrap();if name=="mesh-held-fault"{job.fault=Some(neural_engine::EvalError::InvalidInput("original semantic fault雪".repeat(17)))}return(Box::new(job),None,SessionCapture::owned(session))}
+  let registry=semio_s_plugin_flow_brep::module_registry(&session);let primitive=registry.dispatch_cold("brep.prim3d.box",Dictionary::new().insert("width",number(1.0)).insert("depth",number(1.0)).insert("height",number(1.0))).unwrap();let geometry=primitive.get("solid").unwrap().as_dictionary().unwrap().clone();let mut input=Some(Dictionary::new().insert("a",Value::Dictionary(geometry.clone())).insert("b",Value::Dictionary(geometry)));drop(primitive);let mut cursor=OperatorPlanCursor::new();let mut job=None;
+  for _ in 0..100000{match registry.dispatch_job("brep.bool.fuse",&mut input,&mut cursor,stock()).unwrap(){OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(value))=>{job=Some(value);break},OperatorPlanStep::Working=>{},_=>panic!("the actual Boolean operator admits its actual retained job")}}
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 04:12:56
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧲️features-intersect-evaluate-and-topology/🦀️.rs	2026-12-23 04:13:03
+@@ -44,7 +44,7 @@
+ 
+ impl Operator for ChamferAsymmetric {
+     retire_geometry_capture!(0);
+-    geo_operation!(@plan);
++    geo_operation!(@plan ChamferAsymmetric);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🛟️direct/🦀️.rs	2026-12-23 04:13:03
+@@ -0,0 +1,465 @@
++//! 🛟️ A certified (funded) route is only a faster road. What it cannot express runs as the operator itself computes it,
++//! announced one turn ahead and cancellable until then, and only the operator's own refusal reaches the user. Any
++//! extension opts in here; nothing here knows a domain.
++
++use super::Registry;
++use semio_framework_job::StepContext;
++use semio_framework_value::{OriginalRetirementPoll, RetainedAllocationEffect, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, RetirementPollExit, ValueError, ValueRefusalKind};
++use semio_os_kernel_neural_engine_model::{ColdOwner, Dictionary, EvalError, Operator, OperatorJob, OperatorJobStep, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, ValueRetirement};
++
++const CALL_BYTES: usize = 1024;
++
++/// 🛣️ What the operator does itself once its certified route gives up.
++pub enum DirectRoute {
++    /// ☎️ One blocking [`Operator::evaluate`] call.
++    Whole(Box<dyn Operator>),
++    /// 🪜️ The operator's own stepped plan, taken from its [`Operator::step_plan`].
++    Stepped(Box<dyn Operator>),
++}
++
++/// 📏️ The bytes a direct route adds to a plan admission, for an operator of `operator_bytes`.
++pub fn direct_route_bytes(operator_bytes: usize) -> usize {
++    size_of::<DirectJob>() + operator_bytes
++}
++
++fn unfunded(input: Dictionary) -> (EvalError, Dictionary) {
++    (ValueError::literal(ValueRefusalKind::OwnershipLimit, "direct route admission is not funded").into(), input)
++}
++
++/// ☝️ Admits an operator without a certified route as one announced call of its `evaluate`.
++pub fn admit_direct(operator: Box<dyn Operator>, input: Dictionary, grant: RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++    let receipt = RetainedCloneProgress { copied_items: 1, retained_capacity_bytes: direct_route_bytes(size_of_val(&*operator)), ..Default::default() };
++    if grant.maximum_depth == 0 || !receipt.fits(grant) {
++        operator.retire_cold();
++        return Err(unfunded(input));
++    }
++    let mut job = DirectJob::new(Phase::Announce);
++    job.route = Some(DirectRoute::Whole(operator));
++    job.input = Some(input);
++    Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
++}
++
++/// 🛟️ Admits the certified job of `special` with `route` behind it: a refusal the job hands its input back for runs the route
++/// instead. `operator_bytes` bounds the size of the operator `route` builds.
++pub fn admit_with_direct_route(
++    input: Dictionary,
++    grant: RetainedCloneGrant,
++    operator_bytes: usize,
++    special: impl FnOnce(Dictionary, RetainedCloneGrant) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)>,
++    route: impl FnOnce() -> DirectRoute,
++) -> Result<(OperatorPlanAdmission, RetainedCloneProgress), (EvalError, Dictionary)> {
++    let extra = direct_route_bytes(operator_bytes);
++    if grant.maximum_capacity_bytes < extra {
++        return Err(unfunded(input));
++    }
++    let (admission, mut receipt) = special(input, RetainedCloneGrant { maximum_capacity_bytes: grant.maximum_capacity_bytes - extra, ..grant })?;
++    let certified = match admission {
++        OperatorPlanAdmission::Job(certified) => certified,
++        other => return Ok((other, receipt)),
++    };
++    let route = route();
++    receipt.retained_capacity_bytes += direct_route_bytes(route.operator_bytes());
++    let mut job = DirectJob::new(Phase::Certified);
++    job.special = Some(certified);
++    job.route = Some(route);
++    Ok((OperatorPlanAdmission::Job(Box::new(job)), receipt))
++}
++
++/// ⚖️ The law of the rule over one extension's registry: every implementation that would still evaluate inside a single
++/// uninterruptible turn. A probe without capacity admits no job, so nothing has to be closed.
++pub fn immediate_operators(registry: &Registry) -> Vec<String> {
++    let probe = RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 0, maximum_release_bytes: 0, maximum_depth: 64 };
++    registry
++        .operator_infos()
++        .filter(|info| {
++            registry.operator(&info.id).is_some_and(|record| {
++                record.implementations.iter().any(|implementation| match implementation.operator.step_plan(Dictionary::new(), probe) {
++                    Ok((OperatorPlanAdmission::Immediate(input), _)) => {
++                        drop(ColdOwner::new(input));
++                        true
++                    }
++                    Ok((OperatorPlanAdmission::Pending(plan), _)) => {
++                        drop(ColdOwner::new(plan.input));
++                        false
++                    }
++                    Ok((OperatorPlanAdmission::Job(_), _)) => false,
++                    Err((_, input)) => {
++                        drop(ColdOwner::new(input));
++                        false
++                    }
++                })
++            })
++        })
++        .map(|info| info.id.clone())
++        .collect()
++}
++
++impl DirectRoute {
++    fn operator(&self) -> &dyn Operator {
++        match self {
++            Self::Whole(operator) | Self::Stepped(operator) => &**operator,
++        }
++    }
++
++    fn operator_mut(&mut self) -> &mut dyn Operator {
++        match self {
++            Self::Whole(operator) | Self::Stepped(operator) => &mut **operator,
++        }
++    }
++
++    fn operator_bytes(&self) -> usize {
++        size_of_val(self.operator())
++    }
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Phase {
++    Certified,
++    Retiring,
++    Announce,
++    Call,
++    Plan,
++    Stepped,
++}
++
++struct DirectJob {
++    special: Option<Box<dyn OperatorJob>>,
++    steps: Option<Box<dyn OperatorJob>>,
++    route: Option<DirectRoute>,
++    input: Option<Dictionary>,
++    values: ValueRetirement,
++    phase: Phase,
++    receipt: RetainedCloneProgress,
++    units: usize,
++    cancelled: bool,
++    done: bool,
++}
++
++fn paid(effect: &mut RetainedAllocationEffect<'_>, bytes: usize, act: impl FnOnce()) -> OriginalRetirementPoll {
++    let grant = effect.grant();
++    let before = effect.performed_work();
++    let result = if grant.maximum_items == 0 || grant.maximum_release_bytes < bytes {
++        Ok(RetainedCloneStep::Progress(Default::default()))
++    } else {
++        effect.performed(1).map(|admitted| {
++            if admitted {
++                act();
++            }
++            RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: usize::from(admitted), released_bytes: if admitted { bytes } else { 0 }, ..Default::default() })
++        })
++    };
++    RetainedWorkPoll::Complete(RetainedWorkOutcome { result: result.map_err(Into::into), work: effect.performed_work() - before })
++}
++
++fn close_job(slot: &mut Option<Box<dyn OperatorJob>>, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++    match slot {
++        Some(job) if job.terminal_is_empty() => {
++            let bytes = size_of_val(&**job);
++            paid(effect, bytes, || drop(slot.take()))
++        }
++        Some(job) => job.close_step(effect),
++        None => RetainedWorkPoll::Complete(RetainedWorkOutcome { result: Ok(RetainedCloneStep::Complete(Default::default())), work: 0 }),
++    }
++}
++
++fn job_close_demand(job: &dyn OperatorJob, copy: usize) -> Result<RetirementDemand, ValueError> {
++    if job.terminal_is_empty() {
++        return Ok(RetirementDemand { release_bytes: size_of_val(job), depth: 1, ..Default::default() });
++    }
++    Ok(RetirementDemand { copy_bytes: job.next_close_copy_byte_demand()?, capacity_bytes: job.next_close_capacity_byte_demand(copy)?, release_bytes: job.next_close_release_byte_demand()?, depth: job.next_close_depth_demand()?, ..Default::default() })
++}
++
++fn job_step_demand(job: &dyn OperatorJob, copy: usize) -> RetirementDemand {
++    job.next_step_demand(copy)
++        .or_else(|_| Ok::<_, ValueError>(RetirementDemand { copy_bytes: job.next_step_copy_byte_demand()?, capacity_bytes: job.next_step_capacity_byte_demand(copy)?, release_bytes: job.next_step_release_byte_demand()?, depth: job.next_step_depth_demand()?, ..Default::default() }))
++        .unwrap_or(RetirementDemand { copy_bytes: CALL_BYTES, capacity_bytes: CALL_BYTES, depth: 1, ..Default::default() })
++}
++
++impl DirectJob {
++    fn new(phase: Phase) -> Self {
++        Self { special: None, steps: None, route: None, input: None, values: Default::default(), phase, receipt: Default::default(), units: 0, cancelled: false, done: false }
++    }
++
++    fn working(&self) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        Ok((OperatorJobStep::Working(self.progress()), self.receipt))
++    }
++
++    fn certified(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        let special = self.special.as_mut().ok_or_else(|| ValueError::invariant("certified job is absent"))?;
++        match special.step(cx) {
++            Ok((step, receipt)) => {
++                self.receipt = receipt;
++                self.done = matches!(step, OperatorJobStep::Done(_));
++                Ok((step, receipt))
++            }
++            Err(failure) => {
++                self.receipt = failure.retained_progress();
++                let Some(input) = special.surrender_input() else { return Err(failure) };
++                self.input = Some(input);
++                self.phase = Phase::Retiring;
++                self.working()
++            }
++        }
++    }
++
++    fn retiring(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(), OperatorWorkFailure> {
++        if self.special.is_none() {
++            self.phase = Phase::Announce;
++            return Ok(());
++        }
++        let special = &mut self.special;
++        let Some((poll, work)) = cx.with_original_effect(grant, |_, effect| close_job(special, effect))? else { return Ok(()) };
++        cx.consume_work(work);
++        if let RetainedWorkPoll::Complete(turn) = poll {
++            self.receipt = turn.result.map_err(|failure| failure.into_value_error())?.progress();
++        }
++        cx.consume_retained(self.receipt)?;
++        Ok(())
++    }
++
++    fn call(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        let (Some(route), Some(input)) = (&self.route, &self.input) else { return Err(ValueError::invariant("direct call lost its owners").into()) };
++        cx.consume_fuel(1);
++        match route.operator().evaluate(input) {
++            Ok(output) => {
++                self.done = true;
++                self.units += 1;
++                self.receipt = RetainedCloneProgress { copied_items: 1, ..Default::default() };
++                cx.consume_retained(self.receipt)?;
++                Ok((OperatorJobStep::Done(output), self.receipt))
++            }
++            Err(error) => {
++                let (copied_bytes, retained_capacity_bytes) = match &error {
++                    EvalError::MissingInput(text) | EvalError::InvalidInput(text) => (text.len(), text.capacity()),
++                    _ => (0, 0),
++                };
++                self.receipt = RetainedCloneProgress { copied_items: 1, copied_bytes, retained_capacity_bytes, ..Default::default() };
++                Err(OperatorWorkFailure::debit_evaluation(error, self.receipt, cx))
++            }
++        }
++    }
++
++    fn plan(&mut self, cx: &mut StepContext<'_>, grant: RetainedCloneGrant) -> Result<(), OperatorWorkFailure> {
++        let route = self.route.as_ref().ok_or_else(|| ValueError::invariant("direct route is absent"))?;
++        let input = self.input.take().ok_or_else(|| ValueError::invariant("direct input is absent"))?;
++        match route.operator().step_plan(input, grant) {
++            Ok((OperatorPlanAdmission::Job(job), receipt)) => {
++                self.steps = Some(job);
++                self.phase = Phase::Stepped;
++                self.receipt = receipt;
++            }
++            Ok((OperatorPlanAdmission::Immediate(input), receipt)) => {
++                self.input = Some(input);
++                self.phase = Phase::Call;
++                self.receipt = receipt;
++            }
++            Ok((OperatorPlanAdmission::Pending(pending), _)) => {
++                self.input = Some(pending.input);
++                return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner, "a direct route cannot wait on another extension").into());
++            }
++            Err((error, input)) => {
++                self.input = Some(input);
++                return Err(error.into());
++            }
++        }
++        cx.consume_retained(self.receipt)?;
++        Ok(())
++    }
++
++    fn step_demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
++        let idle = RetirementDemand { depth: 1, ..Default::default() };
++        Ok(match (self.phase, &self.special, &self.steps) {
++            (Phase::Certified, Some(job), _) => job_step_demand(&**job, copy),
++            (Phase::Retiring, Some(job), _) => job_close_demand(&**job, copy)?,
++            (Phase::Stepped, _, Some(job)) => job_step_demand(&**job, copy),
++            (Phase::Call, _, _) => RetirementDemand { copy_bytes: CALL_BYTES, capacity_bytes: CALL_BYTES, depth: 1, ..Default::default() },
++            (Phase::Plan, _, _) => match (&self.route, &self.input) {
++                (Some(route), Some(input)) => {
++                    let operator = route.operator();
++                    RetirementDemand { copy_bytes: operator.next_plan_copy_byte_demand(input)?, capacity_bytes: operator.next_plan_capacity_byte_demand(input, copy)?, release_bytes: operator.next_plan_release_byte_demand(input)?, depth: operator.next_plan_depth_demand(input)?, ..Default::default() }
++                }
++                _ => idle,
++            },
++            _ => idle,
++        })
++    }
++
++    fn close_demand(&self, copy: usize) -> Result<RetirementDemand, ValueError> {
++        if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
++            return job_close_demand(job, copy);
++        }
++        if let Some(route) = &self.route {
++            let operator = route.operator();
++            if operator.retirement_is_empty() {
++                return Ok(RetirementDemand { release_bytes: route.operator_bytes(), depth: 1, ..Default::default() });
++            }
++            return Ok(RetirementDemand { copy_bytes: operator.next_retire_copy_byte_demand()?, capacity_bytes: operator.next_retire_capacity_byte_demand(copy)?, release_bytes: operator.next_retire_release_byte_demand()?, depth: operator.next_retire_depth_demand()?, ..Default::default() });
++        }
++        if self.input.is_some() {
++            return Ok(RetirementDemand { depth: 1, ..Default::default() });
++        }
++        Ok(RetirementDemand { copy_bytes: self.values.next_copy_byte_demand()?, capacity_bytes: self.values.next_capacity_byte_demand(copy)?, release_bytes: self.values.next_release_byte_demand()?, depth: self.values.next_depth_demand()?, ..Default::default() })
++    }
++
++    fn close_owner(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++        if self.special.is_some() {
++            return close_job(&mut self.special, effect);
++        }
++        if self.steps.is_some() {
++            return close_job(&mut self.steps, effect);
++        }
++        if let Some(route) = &mut self.route {
++            if route.operator().retirement_is_empty() {
++                let bytes = route.operator_bytes();
++                return paid(effect, bytes, || self.route = None);
++            }
++            let before = effect.performed_work();
++            let result = match route.operator_mut().retire_step(effect, &mut self.values) {
++                Ok(step) => Ok(step),
++                Err(RetirementPollExit::Pending(work)) => return RetainedWorkPoll::Pending { work },
++                Err(RetirementPollExit::Failed(failure)) => Err(failure),
++            };
++            return RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() - before });
++        }
++        if self.input.is_some() {
++            return paid(effect, 0, || self.values = self.input.take().map(ValueRetirement::from_dictionary).unwrap_or_default());
++        }
++        self.values.close_step(effect.grant().maximum_copy_bytes, effect)
++    }
++}
++
++impl OperatorJob for DirectJob {
++    fn step(&mut self, cx: &mut StepContext<'_>) -> Result<(OperatorJobStep, RetainedCloneProgress), OperatorWorkFailure> {
++        self.receipt = Default::default();
++        if cx.is_cancelled() {
++            self.cancel();
++        }
++        if self.cancelled {
++            return Ok((OperatorJobStep::Cancelled(self.progress()), self.receipt));
++        }
++        let grant = cx.retained_grant();
++        if self.done || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 {
++            return self.working();
++        }
++        match self.phase {
++            Phase::Certified => return self.certified(cx),
++            Phase::Retiring => self.retiring(cx, grant)?,
++            Phase::Announce => {
++                self.phase = if matches!(self.route, Some(DirectRoute::Stepped(_))) { Phase::Plan } else { Phase::Call };
++                self.units += 1;
++                cx.consume_fuel(1);
++            }
++            Phase::Call if grant.maximum_copy_bytes >= CALL_BYTES && grant.maximum_capacity_bytes >= CALL_BYTES => return self.call(cx),
++            Phase::Call => {}
++            Phase::Plan => {
++                let demand = self.step_demand(grant.maximum_copy_bytes)?;
++                if grant.maximum_copy_bytes >= demand.copy_bytes && grant.maximum_capacity_bytes >= demand.capacity_bytes && grant.maximum_depth >= demand.depth {
++                    self.plan(cx, grant)?;
++                }
++            }
++            Phase::Stepped => {
++                let job = self.steps.as_mut().ok_or_else(|| ValueError::invariant("direct steps are absent"))?;
++                let (step, receipt) = job.step(cx)?;
++                self.receipt = receipt;
++                self.done = matches!(step, OperatorJobStep::Done(_));
++                return Ok((step, receipt));
++            }
++        }
++        self.working()
++    }
++
++    fn normal_step_progress(&self) -> RetainedCloneProgress {
++        self.receipt
++    }
++
++    fn next_step_work_demand(&self, body: usize) -> Result<u64, ValueError> {
++        match (self.phase, &self.special, &self.steps) {
++            (Phase::Certified, Some(job), _) | (Phase::Stepped, _, Some(job)) => job.next_step_work_demand(body),
++            _ => Ok(1),
++        }
++    }
++
++    fn next_step_demand(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        match (self.phase, &self.special) {
++            (Phase::Certified, Some(job)) => job.next_step_demand(body),
++            _ => self.step_demand(body),
++        }
++    }
++
++    fn next_step_copy_byte_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.step_demand(0)?.copy_bytes)
++    }
++
++    fn next_step_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> {
++        Ok(self.step_demand(copy)?.capacity_bytes)
++    }
++
++    fn next_step_release_byte_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.step_demand(0)?.release_bytes)
++    }
++
++    fn next_step_depth_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.step_demand(0)?.depth)
++    }
++
++    fn progress(&self) -> OperatorProgress {
++        match (self.phase, &self.special, &self.steps) {
++            (Phase::Certified, Some(job), _) | (Phase::Stepped, _, Some(job)) => job.progress(),
++            _ => OperatorProgress { units_done: self.units, units_total: self.units + usize::from(!self.done), phase: if self.phase == Phase::Call { "whole-call" } else { "direct-route" } },
++        }
++    }
++
++    fn cancel(&mut self) {
++        if !self.done {
++            self.cancelled = true;
++            for job in [&mut self.special, &mut self.steps].into_iter().flatten() {
++                job.cancel();
++            }
++        }
++    }
++
++    fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.close_demand(0)?.copy_bytes)
++    }
++
++    fn next_close_capacity_byte_demand(&self, copy: usize) -> Result<usize, ValueError> {
++        Ok(self.close_demand(copy)?.capacity_bytes)
++    }
++
++    fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.close_demand(0)?.release_bytes)
++    }
++
++    fn next_close_depth_demand(&self) -> Result<usize, ValueError> {
++        Ok(self.close_demand(0)?.depth)
++    }
++
++    fn next_close_work_demand(&self, body: usize) -> Result<u64, ValueError> {
++        if let Some(job) = self.special.as_deref().or(self.steps.as_deref()) {
++            return if job.terminal_is_empty() { Ok(1) } else { job.next_close_work_demand(body) };
++        }
++        match &self.route {
++            Some(route) if !route.operator().retirement_is_empty() => route.operator().next_retire_work_demand(body),
++            Some(_) => Ok(1),
++            None if self.input.is_some() => Ok(1),
++            None => self.values.next_computational_work(body),
++        }
++    }
++
++    fn close_step(&mut self, effect: &mut RetainedAllocationEffect<'_>) -> OriginalRetirementPoll {
++        self.cancel();
++        let mut poll = self.close_owner(effect);
++        if !self.terminal_is_empty() {
++            if let RetainedWorkPoll::Complete(turn) = &mut poll {
++                if let Ok(step) = &mut turn.result {
++                    *step = RetainedCloneStep::Progress(step.progress());
++                }
++            }
++        }
++        poll
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.special.is_none() && self.steps.is_none() && self.route.is_none() && self.input.is_none() && self.values.terminal_is_empty()
++    }
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs	2026-12-23 00:36:47
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs	2026-12-23 04:13:03
+@@ -10,6 +10,9 @@
+ #[path = "✅️output/🦀️.rs"]
+ mod output;
+ pub use output::OperatorFinishCursor;
++#[path = "🛟️direct/🦀️.rs"]
++mod direct;
++pub use direct::{DirectRoute, admit_direct, admit_with_direct_route, direct_route_bytes, immediate_operators};
+ #[path = "🗺️mapping/🦀️.rs"]
+ mod mapping;
+ pub use mapping::MAXIMUM_MAPPED_DEPTH;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:12:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs	2026-12-23 04:13:03
+@@ -13,7 +13,7 @@
+ use semio_framework_value::ValueType;
+ 
+ pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
+-pub use semio_os_kernel_neural_engine_registry::{OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
++pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admit_with_direct_route, direct_route_bytes, immediate_operators, OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
+ pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+ pub use semio_os_kernel_neural_engine_registry as registry;
+ pub use semio_os_kernel_neural_engine_budgeted as evaluation;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 03:41:16
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs	2026-12-23 04:13:03
+@@ -103,6 +103,9 @@
+     fn step(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<(OperatorJobStep,RetainedCloneProgress),OperatorWorkFailure>;
+     /// 🧾️ Preserves the actual last normal receipt through successful and failed child turns.
+     fn normal_step_progress(&self)->RetainedCloneProgress;
++    /// 🛟️ After a failed step: the input of a job that could not express the request and published nothing, so that the
++    /// operator's own computation can take over ([`Operator::evaluate`] then decides whether to refuse).
++    fn surrender_input(&mut self)->Option<Dictionary>{None}
+     /// ⛽️ Quotes the selected original step work at the actual copy body.
+     fn next_step_work_demand(&self,_body:usize)->Result<u64,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a Work quote"))}
+     fn next_step_demand(&self,_body:usize)->Result<semio_framework_value::RetirementDemand,ValueError>{Err(ValueError::literal(semio_framework_value::ValueRefusalKind::UnsupportedOwner,"operator step does not expose a physical quote"))}

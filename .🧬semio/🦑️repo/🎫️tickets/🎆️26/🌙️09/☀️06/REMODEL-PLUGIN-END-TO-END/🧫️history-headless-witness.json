@@ -1,0 +1,10 @@
+{
+  "cases": [
+    { "name": "complete headless original", "ready": true, "head": false, "same": true, "start": 0, "end": 64, "extent": 64, "expected": true },
+    { "name": "head present", "ready": true, "head": true, "same": true, "start": 0, "end": 64, "extent": 64, "expected": false },
+    { "name": "unfinished verification", "ready": false, "head": false, "same": true, "start": 0, "end": 64, "extent": 64, "expected": false },
+    { "name": "different owner", "ready": true, "head": false, "same": false, "start": 0, "end": 64, "extent": 64, "expected": false },
+    { "name": "partial suffix", "ready": true, "head": false, "same": true, "start": 1, "end": 64, "extent": 64, "expected": false },
+    { "name": "partial prefix", "ready": true, "head": false, "same": true, "start": 0, "end": 63, "extent": 64, "expected": false }
+  ]
+}

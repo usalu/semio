@@ -62,7 +62,7 @@ fn scoped_entity_identity_prevents_cross_kind_and_case_collisions() {
         }
     }
 
-    let tree = artifact::render(&document, &Fem2dInteractionSnapshot::default(), labels, &TreeWindows::unhosted()).expect("case-owned load tree");
+    let tree = artifact::render(&document, labels, &TreeWindows::unhosted()).expect("case-owned load tree");
     let tree = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(ComponentTree::new(tree)).expect("tree projection");
     assert!(tree.contains(target("deadLoad")) && tree.contains(target("liveLoad")));
     let history = HistoryView::empty();

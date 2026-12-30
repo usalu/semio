@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1997/mutation/change-pile-lateral-head-load/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-pile-lateral-head-load/schema.json",
   "title": "ChangePileLateralHeadLoad",
   "type": "object",
   "additionalProperties": false,
@@ -37,8 +37,8 @@
       "type": "number",
       "x-semio-ui": {
         "label": {
-          "en": "Lateral head load H",
-          "de": "Horizontale Kopflast H"
+          "en": "Lateral head load H (0 = none)",
+          "de": "Horizontale Kopflast H (0 = keine)"
         },
         "widget": "stepper",
         "precision": 1,

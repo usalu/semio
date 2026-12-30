@@ -31,6 +31,7 @@
     },
     "newShearAreaZ": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Shear area A_v,z",

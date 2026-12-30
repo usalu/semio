@@ -1,0 +1,5 @@
+# Mounted group cancellation
+
+The React mounted check exercises cancellation on the Eurocodes group before its first ordinary group load. Its fresh browser context removes only the selected bundle records from its local Cache Storage, then holds a bundle-manifest request matching a selected member's hash from the verified Hub catalogue. Group discovery requests the bare index, whereas a Hub acquisition with a missing record requests that member's manifest. The test requires the corresponding member to display Installing before Cancel, return to Available afterwards, and subsequently load, reload and unload in the same document. Cleanup explicitly releases the request.
+
+The `node --experimental-strip-types --check` syntax checks passed for the two changed TypeScript files. The mounted React run remains necessary to verify the interception and cancellation end-to-end. If every selected member is served by a local source, the test fails rather than claiming Hub acquisition coverage. WGPU uses a different acquisition path and has not been changed.

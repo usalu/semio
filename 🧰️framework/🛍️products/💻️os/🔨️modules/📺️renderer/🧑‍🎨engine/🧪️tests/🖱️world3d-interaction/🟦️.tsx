@@ -11,7 +11,7 @@
  * or a marquee release replaces with the deduplicated topology targets.
  *
  * 🎭️ Only the WebGL seam is replaced: `@react-three/fiber`'s three hooks hand out a real (renderer-free)
- * `PerspectiveCamera` so the host's own projection math is the real one, and `@semio-tech/infinite-world-r3f`'s
+ * `PerspectiveCamera` so the host's own projection math is the real one, and `@semio-tech/framework/infinite/world/r3f`'s
  * `WorldCanvas`/`WorldOrbitGated` become DOM stand-ins that expose the two callbacks a real canvas would
  * call (`onPointerMissed`, `onCamera`). Every handler under test is the host's own.
  */
@@ -78,6 +78,11 @@ vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downlo
   downloadMediaExportBytes: downloads.picture,
 }));
 
+vi.mock("../../🧱️elements/🌐️World3dHost/🌤️view-environment/🟦️.ts", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../🧱️elements/🌐️World3dHost/🌤️view-environment/🟦️.ts")>(),
+  worldWebglAvailable: () => true,
+}));
+
 vi.mock("@react-three/fiber", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const three = await import("three");
@@ -99,7 +104,7 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   return { ...actual, useFrame: () => {}, useThree: (selector?: (value: typeof state) => unknown) => { seams.resetCamera = () => camera.copy(initialCamera); return selector ? selector(state) : state; }, useLoader: () => null };
 });
 
-vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
+vi.mock("@semio-tech/framework/infinite/world/r3f", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
     ...actual,
@@ -137,6 +142,7 @@ import type { WorldPictureStatus, WorldPictureView } from "../../🧱️elements
 import { World3dHost } from "../../🧱️elements/🌐️World3dHost/🟦️.tsx";
 import { getWorldCatalogueDropPreview } from "../../🧱️elements/🌐️World3dHost/🗂️catalogue-drop/🟦️.tsx";
 import { componentPickMergeMode } from "../../🧱️elements/🌐️World3dHost/🎯️marquee-and-bridges/🟦️.tsx";
+import hoverOwnership from "./hover-ownership.json";
 import { leftoverBrushRetainGuestHoverV1 } from "../../🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { clearPendingWorldProjection, clearPendingWorldProjections, registerPendingWorldProjection, World3dWindowViewRegistryV1, World3dWindowViewStoreContext, World3dWindowViewStoreV1 } from "../../🧱️elements/🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
 import { world3dSelectionActionArgs } from "../../🧱️elements/🌐️World3dHost/🖱️interaction-domain-args/🟦️.ts";
@@ -217,12 +223,12 @@ it("publishes only the live mounted picture request", async () => {
 });
 
 describe("leftover brush guest hover retain", () => {
-  it("keeps the leftover vortex id on an armed brush window", () => {
-    const leftover = { ids: [], hoveredId: "seed-left-001:v0", hoveredDomain: "vortex", gumballActive: false, gumballAnchorId: null, activeUtility: "brush" };
-    expect(leftoverBrushRetainGuestHoverV1("brush", leftover)).toBe("seed-left-001:v0");
-    expect(leftoverBrushRetainGuestHoverV1("select", leftover)).toBeUndefined();
-    expect(leftoverBrushRetainGuestHoverV1("brush", { ...leftover, hoveredId: null })).toBeUndefined();
-  });
+  for (const row of hoverOwnership) {
+    it(row.name, () => {
+      const leftover = { ids: [], hoveredId: row.hover, hoveredDomain: "vortex", gumballActive: false, gumballAnchorId: null, activeUtility: row.overlay };
+      expect(leftoverBrushRetainGuestHoverV1(row.utility, leftover)).toBe(row.expected ?? undefined);
+    });
+  }
 });
 
 const gesture = (id: string): Gesture => {

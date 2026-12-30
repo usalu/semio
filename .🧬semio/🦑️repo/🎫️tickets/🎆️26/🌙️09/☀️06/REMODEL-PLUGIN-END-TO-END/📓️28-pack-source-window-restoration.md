@@ -1,0 +1,7 @@
+# Verified Document source window
+
+Release attempt `native-retry-28162815-80302` failed source admission on the missing `source_window` module. Its eacca16ab329 snapshot and live `📦️document/🦀️.rs` both have SHA-256 `11321a16b294e84c0f43805f2b914fa31488bae0b7682f04209d17cbb75cba4d`; the declared window file was absent from the capture. The actual `RecordCursor::replay_bytes` wraps its already validated original source through this module before verified Document chunk replay.
+
+Restored `📦️document/🪟️window/🦀️.rs` as a borrowed prefix that preserves the original source identity including authority, clamps to actual source extent, rejects byte and contiguous access outside the verified end, checks range overflow, and clips page-prefix access. It allocates no new source backing and is consumed by the existing replay path. The current source was resolved by the actual `readRustSourceClosureV1` with wasm32 cfg: 11 authored files, 2,215 active lines, and the window included.
+
+The initial native harness compilation was red on the missing module. It now includes the real window source against a mock implementation of the actual trait and passes five language-neutral page-boundary, overlong-end, empty, zero-length and prefix cases against Python’s independent arithmetic; each case checks exact original identity and overflow refusal. This is not a full native crate typecheck, actual Pack document replay, or proof of the next captured source cut. No native build or watcher change was made.

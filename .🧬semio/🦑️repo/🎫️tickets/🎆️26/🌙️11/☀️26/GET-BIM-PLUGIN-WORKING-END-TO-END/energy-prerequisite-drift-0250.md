@@ -1,0 +1,12 @@
+# Energy editor prerequisite drift — 02:50 UTC
+
+Read-only comparison of the Energy editor prerequisite against the previously reviewed bytes; no source, pins, staging, queue, or Pages changes were made.
+
+The file `✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs` at the same relative path under `/Users/ueli/.l/3f08/pool-0` hashes to the exact reviewed SHA-256 `adbfe5b0da69818463468864f5ae5d5a78e48afb721452cc98496621cc1604ef` (24,046 bytes). Live hashes to `f86aed5e18c3b8097154570842978239edea4e85173c1c425c8a56c150cfc966` (24,064 bytes). Comparison found exactly two changes:
+
+1. The local `#[path = "../📄️natural-file/🦀️.rs"] pub(crate) mod natural_file;` becomes `pub(crate) use crate::file_transfer::natural_file;`. The live file-transfer module declares `pub mod natural_file`.
+2. The simulation render call gains `doc.snapshot.selected_portable_weather()` after the weather link. The live snapshot defines that method and the live editor simulation renderer accepts `portable: Option<&crate::snapshot::portable_weather::PortableWeather>` in that position, and filters it by the selected link.
+
+These are textual API-binding checks against live source, not a compilation or behavioral test; they do not prove all transitive module declarations and dependencies are coherent at a future snapshot. The difference itself touches no Cargo manifest or lock, so it does not intrinsically change dependency resolution. That fact does not prove a pending managed lock output belongs to a revised release: establishing reuse requires checking the actual held snapshot, all Cargo manifests/configuration and lock seeds, and the managed output provenance against the revised plan. No managed lock output was inspected or claimed valid here.
+
+The current plan pins the old prerequisite. The independent snapshot conformance described in [snapshot-prerequisites-2020.md](snapshot-prerequisites-2020.md) checks prerequisite file hashes, so a held snapshot containing the live bytes fails the old pin. A deliberate reviewed revision requires new plan/selection provenance and fresh prerequisite and complete snapshot checks, including all other live drift; the earlier [overlay review](overlay-rebase-review-1229.md) explicitly requires rechecking inputs and does not clear build and behavioral gates. Do not silently change the pin or assume a lock process waiting under the previous plan proves the revised release.

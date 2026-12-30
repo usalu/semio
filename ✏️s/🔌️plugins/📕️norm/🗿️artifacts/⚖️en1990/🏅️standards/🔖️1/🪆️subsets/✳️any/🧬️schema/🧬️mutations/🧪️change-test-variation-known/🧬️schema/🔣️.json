@@ -35,6 +35,7 @@
     },
     "newVariationKnown": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Known coefficient of variation V_X",

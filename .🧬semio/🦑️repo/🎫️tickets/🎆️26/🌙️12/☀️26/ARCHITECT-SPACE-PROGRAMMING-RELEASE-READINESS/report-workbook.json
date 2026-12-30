@@ -1,0 +1,144 @@
+{
+  "expected": {
+    "id": "report-42",
+    "heading": "Übersicht",
+    "bullet": "2 Räume"
+  },
+  "cases": [
+    {
+      "name": "selected report",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ]
+      ],
+      "allowed": true
+    },
+    {
+      "name": "foreign report",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-99",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "duplicate report",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ],
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "different kind",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "gapAnalysis",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "wrong content",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"3 Räume\"]}]"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "broken json",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "["
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "ambiguous header",
+      "headers": [
+        "id",
+        "kind",
+        "sections",
+        "id"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Übersicht\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]",
+          "report-7"
+        ]
+      ],
+      "allowed": false
+    },
+    {
+      "name": "wrong heading",
+      "headers": [
+        "id",
+        "kind",
+        "sections"
+      ],
+      "rows": [
+        [
+          "report-42",
+          "executiveSummary",
+          "[{\"heading\":\"Overview\",\"body\":\"Zweck\",\"bullets\":[\"2 Räume\"]}]"
+        ]
+      ],
+      "allowed": false
+    }
+  ]
+}

@@ -3,6 +3,9 @@ import { SHARD_RUNTIME_DIAGNOSTICS_KEY, SHARD_WORKER_DIAGNOSTICS_PARAM, SHARD_FA
 import { BOOT_PROGRESS_CHANNEL, trackBootDownload } from "../../../../../../../../🔨️modules/🚥️boot-progress/🟦️.ts";
 import { grantWasmMemoryStreamV1 } from "../../../../../../../../🔨️modules/⏱️trace/🧮️memory/🎚️grant/🟦️.ts";
 import { boundedCoreInputV1 } from "../../../📦️distribution/🗜️cores/🚿️bounded-input/🟦️.ts";
+import { isPackedDeferredLoadCommand } from "../../../📦️distribution/🗜️packed/📨️protocol/🟦️.ts";
+import { createStaticSiteCoreLoaderV1 } from "../../../📦️distribution/🗜️packed/🔁️deferred/static-site.ts";
+import { loadDeferredPackedCoreV1 } from "../../../📦️distribution/🗜️packed/🔁️deferred/🟦️.ts";
 import { createPackedCoreLoaderV1, PACKED_LOAD_SCOPE_PREFIX } from "../../../📦️distribution/🗜️packed/📥️loader/🟦️.ts";
 import packedSchema from "../../../📦️distribution/🗜️packed/🧬️schema/🔣️.json" with { type: "json" };
 import { ShardCoreModules } from "../../../../../../../../🔨️modules/🎭️actor/📦️packages/🟦️typescript/📮️shard-client/🧊️core-modules/🟦️.ts";
@@ -134,39 +137,49 @@ ${trackBootDownload.toString()}
 const grantWasmMemoryStream = ${grantWasmMemoryStreamV1.toString()};
 const compilePublishedCoreModule = ${compilePublishedCoreModuleV1.toString()};
 ${createPackedCoreLoaderV1.toString()}
+${isPackedDeferredLoadCommand.toString()}
+${loadDeferredPackedCoreV1.toString()}
+${createStaticSiteCoreLoaderV1.toString()}
 const shardLocation = self.location?.href;
 const shardAssetRoot = shardLocation && /^https?:/.test(shardLocation) ? new URL("../../", shardLocation).pathname : "/";
+const packedScope = self.name?.startsWith(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}) ? self.name.slice(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}.length) : undefined;
 const packedCores = createPackedCoreLoaderV1(${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const)}, self.name?.startsWith(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}) ? self.name.slice(${JSON.stringify(PACKED_LOAD_SCOPE_PREFIX)}.length) : undefined, shardAssetRoot);
-const coreModules = new ShardCoreModules(async (url, grant) => {
+const coreModules = new ShardCoreModules(async (url, grant, signal, recovery) => {
   const memoryBytes = grant ?? undefined;
-  const compile = (bytes) => memoryBytes === undefined
+  const address = new URL(url);
+  const gzipped = address.pathname.endsWith(".wasm.gz.bin");
+  const compile = (bytes) => memoryBytes === undefined && !gzipped
     ? WebAssembly.compileStreaming(bytes)
     : compilePublishedCoreModule(bytes, url, memoryBytes, grantWasmMemoryStream);
-  const address = new URL(url);
-  const packed = typeof self.__semioRoutes === "function" ? null : await packedCores.load(url, compile, memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined);
+  const collected = memoryBytes === undefined ? (bytes) => WebAssembly.compile(bytes) : undefined;
+  const deferred = recovery === "deferred" && packedScope && typeof BroadcastChannel === "function";
+  const staticCore = deferred && self.__semioCore?.has(address) ? createStaticSiteCoreLoaderV1(self.__semioCore) : null;
+  const packed = staticCore ? await loadDeferredPackedCoreV1(staticCore, ${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const.channel)} + ":" + packedScope, url, compile, collected, signal) : typeof self.__semioRoutes === "function" ? null : deferred ? await loadDeferredPackedCoreV1(packedCores, ${JSON.stringify(packedSchema.$defs.PackedSitePolicyV1.const.channel)} + ":" + packedScope, url, compile, collected, signal) : await packedCores.load(url, compile, collected, signal);
   if (packed !== null) return packed;
-  const response = await trackBootDownload(url, fetch(url), ${JSON.stringify(BOOT_PROGRESS_CHANNEL)});
-  const gzipped = address.pathname.endsWith(".wasm.gz.bin");
+  const response = await trackBootDownload(url, fetch(url, { signal }), ${JSON.stringify(BOOT_PROGRESS_CHANNEL)});
   if (!gzipped && memoryBytes === undefined) return WebAssembly.compileStreaming(response);
   const source = gzipped && response.ok && response.body ? new Response((${boundedCoreInputV1.toString()})(response.body)) : response;
   return compilePublishedCoreModule(source, url, memoryBytes, grantWasmMemoryStream);
 });
 const coreModuleHolder = (actorId, activationGeneration) => actorId + "#" + activationGeneration;
-function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes) {
+function actorCoreModules(actorId, activationGeneration, seeds, memoryBytes, pending, recovery) {
   const holder = coreModuleHolder(actorId, activationGeneration);
   const seeded = new Map(Array.isArray(seeds) ? seeds : []);
   return async (url) => {
-    const module = await coreModules.acquire(holder, url, seeded.get(url), memoryBytes ?? null);
+    if (pending.cancelled) throw new Error("actor-close.activation-cancelled");
+    const module = await coreModules.acquire(holder, url, seeded.get(url), memoryBytes ?? null, recovery);
+    if (pending.cancelled) throw new Error("actor-close.activation-cancelled");
     self.postMessage({ kind: "core-module", actorId, activationGeneration, url, module });
     return module;
   };
 }
 
-async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes, adoption) {
+async function loadActor(actorId, activationGeneration, moduleUrl, component, originalAdmission, seeds, guestTrace, memoryBytes, adoption, recovery) {
   if (typeof activationGeneration !== "bigint" || activationGeneration <= lastActivationGeneration || activationGeneration > 0xffffffffffffffffn) throw new Error("actor-close.invalid-activation-generation");
   if (actors.has(actorId) || activatingActors.has(actorId)) throw new Error("actor-close.activation-already-owned");
   lastActivationGeneration = activationGeneration;
-  activatingActors.add(actorId);
+  const pending = { activationGeneration, cancelled: false, adoption };
+  activatingActors.set(actorId, pending);
   adoption.accepted = true;
   try {
     // 🫀️ The three await boundaries of the longest turn this worker ever runs: the dynamic import
@@ -181,19 +194,23 @@ async function loadActor(actorId, activationGeneration, moduleUrl, component, or
     faultPhase = "instantiate";
     postBeat("module-ready");
     const acquireOriginal = () => {
-      if (!adoption.open || adoption.adopted) throw new Error("original-bootstrap.activation-acquisition-unavailable");
+      if (pending.cancelled || !adoption.open || adoption.adopted) throw new Error("original-bootstrap.activation-acquisition-unavailable");
       adoption.adopted = true;
       return { admission: originalAdmission, returned: { receipt: receipt => self.postMessage({ kind: "original-turn-receipt", actorId, activationGeneration, receipt }), hold: refusal => self.postMessage({ kind: "original-producer-held", actorId, activationGeneration, operation: originalAdmission.operation, generation: originalAdmission.generation, refusal }), succeed: () => requestSuccession(actorId, activationGeneration, originalAdmission) } };
     };
-    const api = await bridge.createActorApi(actorId, activationGeneration, acquireOriginal, operationClockUs, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes), component, guestTrace);
+    const api = await bridge.createActorApi(actorId, activationGeneration, acquireOriginal, operationClockUs, actorCoreModules(actorId, activationGeneration, seeds, memoryBytes, pending, recovery), component, guestTrace);
     if (!adoption.adopted) throw new Error("original-bootstrap.admission-not-adopted");
     faultPhase = "actor-ready";
     postBeat("actor-ready");
     const entry = { api, moduleUrl, component, activationGeneration, pendingAssets: [] };
     actors.set(actorId, entry);
+    if (pending.cancelled) {
+      await closeOriginalActor(actorId, activationGeneration);
+      throw new Error("actor-close.activation-cancelled");
+    }
     return entry;
   } catch (failure) {
-    coreModules.release(coreModuleHolder(actorId, activationGeneration));
+    if (!actors.has(actorId)) coreModules.release(coreModuleHolder(actorId, activationGeneration));
     throw failure;
   } finally {
     adoption.open = false;

@@ -69,7 +69,7 @@ pub(super) fn every_command() -> Vec<LowpolyCommand> {
         LowpolyCommand::WorldPointerCancel(world_pointer_cancel::WorldPointerCancel {}),
         LowpolyCommand::PackUvIslands(pack_uv_islands::PackUvIslands {}),
         LowpolyCommand::AverageUvScale(average_uv_scale::AverageUvScale {}),
-        LowpolyCommand::ProjectUv(project_uv::ProjectUv { kind: Some("box".into()) }),
+        LowpolyCommand::ProjectUv(project_uv::ProjectUv { kind: Some("box".into()), model_window_id: None }),
         LowpolyCommand::SeamByAngle(seam_by_angle::SeamByAngle { angle: Some(60.0) }),
         LowpolyCommand::TransformUv(transform_uv::TransformUv { translate_u: Some(0.1), translate_v: None, angle: None, scale_u: None, scale_v: None, mirror: None }),
         LowpolyCommand::SnapUv(snap_uv::SnapUv {}),

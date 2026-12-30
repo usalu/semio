@@ -1,0 +1,11 @@
+# Restored document interaction audit
+
+Candidate 2 (51818) imported the 10,940,417-byte Chrome reconstruction backup through File → Import document in a fresh Chromium context. The transfer task disappeared before the restored gallery was first observed. At gallery visibility, 24 photo buttons were present, the browser document state was `saving`, and `progress[aria-label="Model view"]` had value 0. The archive had reported that it opened as a new document. The state transitioned to `saved` approximately 1.6 seconds after the transfer disappeared.
+
+A click on the second gallery photo during that interval was followed by both windows disappearing. The browser console recorded `guest UI patch refused` for `2:remodeling-main`: `Owned UI graph invariants violated (unnamedControl) node=20`, followed by a tree-window refresh rejection. This is a guest UI intake failure, not proof that the save operation deliberately discarded the click. No second browser trial after save/view readiness was run.
+
+Release shell P distinguishes two paths. Saved-document reopening uses a full-screen modal `[data-semio-browser-document-opening]`; explicit archive import instead uses the non-modal `[data-semio-archive-import]` transfer card. Its importer reads and replays into a new app, then `publishOpenedProgram` adopts the prepared primary session, potentially persisting the previous one; the transfer is removed in `finally`. Thus transfer disappearance or gallery visibility alone does not establish that the restored Model view has completed loading.
+
+For the main journey, observe the archive-import card appear and disappear, wait for `[data-semio-browser-documents="saved"]` and the Model view progress indicator to disappear, then require the actual gallery-to-photo transition and Model camera label rather than retrying clicks silently. These waits are conservative readiness signals, not evidence that saving itself gates input; candidate 3 should verify the guest-control fix and the first click after these conditions.
+
+Probe: `🧪️restored-interaction.mjs`. Its first candidate-2 run is in `🗑️generated/restored-interaction/report.json`; it stopped after the intake failure and was not rerun. No product source changed.

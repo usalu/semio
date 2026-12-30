@@ -141,3 +141,17 @@ fn preview_paint_cannot_carry_committed_store_authority() {
         assert_eq!(paint.owner(), request.owner());
     }
 }
+
+#[test]
+fn picking_and_focusing_open_the_worst_status_not_the_highest_ratio() {
+    let mut report = CheckReport::default();
+    report.push(check("m.pass", "m", "members[id=m].a", 0.95));
+    report.push(check("m.unverified", "m", "members[id=m].b", 0.4));
+    report.push(check("n.fail", "n", "members[id=n].a", 0.2));
+    report.checks[1].status = CheckStatus::UnverifiedBasis;
+    report.checks[2].status = CheckStatus::Fail;
+    assert_eq!(worst_owner(&report).as_deref(), Some("n"));
+    assert_eq!(governing(&report, "m"), Some(1));
+    assert_eq!(NormSelection::resolve(&report, None, &[address("member", "m")]).check, Some(1));
+    assert_eq!(governing_check_id(&report, "m").as_deref(), Some("m.unverified"));
+}

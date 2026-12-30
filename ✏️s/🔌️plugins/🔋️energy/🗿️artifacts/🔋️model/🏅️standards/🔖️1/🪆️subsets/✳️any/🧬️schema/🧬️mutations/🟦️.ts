@@ -7,7 +7,7 @@ import type { ChangeRefrigerationSystemCaseCount, ChangeRefrigerationSystemDefro
 import type { ChangeDaylightZoneGlareLimit, ChangeDaylightZoneIlluminanceTarget, ChangeDaylightZoneWindowTransmittance, ChangeDaylightZoneZone, CreateDaylightZone, DeleteDaylightZone } from "./🌞️daylight-zone/🟦️.ts";
 import type { ChangeThermostatCoolingSetpointSchedule, ChangeThermostatCoolingThrottleRange, ChangeThermostatHeatingSetpointSchedule, ChangeThermostatHeatingThrottleRange, ChangeThermostatZone, CreateThermostat, DeleteThermostat } from "./🌡️thermostat/🟦️.ts";
 import type { ChangeMechanicalVentilationDesignFlow, ChangeMechanicalVentilationFanDeltaPressure, ChangeMechanicalVentilationFanTotalEfficiency, ChangeMechanicalVentilationSchedule, ChangeMechanicalVentilationZone, CreateMechanicalVentilation, DeleteMechanicalVentilation } from "./🌪️ventilation/🟦️.ts";
-import type { AddAirLoopTerminalZone, ChangeAirLoopDesignSupplyAirFlow, ChangeAirLoopReturnNode, ChangeAirLoopSupplyNode, CreateAirLoop, DeleteAirLoop, RemoveAirLoopTerminalZone, RenameAirLoop } from "./🌬️air-loop/🟦️.ts";
+import type { AddAirLoopTerminalZone, ChangeAirLoopDesignSupplyAirFlow, ChangeAirLoopReturnNode, ChangeAirLoopSupplyNode, ConfigureAirSystem, CreateAirLoop, DeleteAirLoop, RemoveAirLoopTerminalZone, RenameAirLoop } from "./🌬️air-loop/🟦️.ts";
 import type { ChangeShadingSurfaceTransmittanceSchedule, CreateShadingSurface, DeleteShadingSurface, RenameShadingSurface, ReplaceShadingSurfaceVertices } from "./🌳️shading/🟦️.ts";
 import type { ChangeOutdoorAirSystemAirLoop, ChangeOutdoorAirSystemEconomizerEnabled, ChangeOutdoorAirSystemMinOaFlow, CreateOutdoorAirSystem, DeleteOutdoorAirSystem } from "./🍃️outdoor-air/🟦️.ts";
 import type { ChangeSetpointManagerSchedule, CreateSetpointManager, DeleteSetpointManager, RenameSetpointManager, ReplaceSetpointManagerKind } from "./🎚️setpoint/🟦️.ts";
@@ -25,7 +25,7 @@ import type { ChangeTimeSeriesScheduleTimestep, CreateTimeSeriesSchedule, Delete
 import type { AddSpaceListMember, CreateSpaceList, DeleteSpaceList, RemoveSpaceListMember, RenameSpaceList } from "./📋️space-list/🟦️.ts";
 import type { ChangeGroundBuilding, ChangeGroundDeep, ChangeGroundShallow, ChangeSiteElevation, ChangeSiteLatitude, ChangeSiteLongitude, ChangeSiteNorthAxis, ChangeSiteTimeZone } from "./📍️site/🟦️.ts";
 import type { ChangeSizingObjectDesignDayType, ChangeSizingObjectSizingType, ChangeSizingObjectZone, CreateSizingObject, DeleteSizingObject } from "./📏️sizing/🟦️.ts";
-import type { AddOutputVariable, BindWeatherFile, ChangeModelVersion, ConnectReferencedModel, DisconnectReferencedModel, RemoveOutputVariable, RenameModel, ReplaceAirflowNetwork, UnbindWeatherFile } from "./🔋️model/🟦️.ts";
+import type { AddOutputVariable, BindWeatherFile, SetPortableWeather, ChangeModelVersion, ConnectReferencedModel, DisconnectReferencedModel, RemoveOutputVariable, RenameModel, ReplaceAirflowNetwork, UnbindWeatherFile } from "./🔋️model/🟦️.ts";
 import type { AddElectricalLoadCenterBattery, AddElectricalLoadCenterPv, CreateElectricalLoadCenter, DeleteElectricalLoadCenter, RemoveElectricalLoadCenterBattery, RemoveElectricalLoadCenterPv, RenameElectricalLoadCenter } from "./🔌️load-center/🟦️.ts";
 import type { BindFenestrationGlazingConstruction, ChangeFenestrationDividerConductance, ChangeFenestrationFrameConductance, ChangeFenestrationShgc, ChangeFenestrationUValue, ChangeFenestrationVlt, ClearFenestrationGlazingConstruction } from "./🔍️glazing/🟦️.ts";
 import type { AddThermalEnclosureZone, CreateThermalEnclosure, DeleteThermalEnclosure, RemoveThermalEnclosureZone, RenameThermalEnclosure } from "./🔒️enclosure/🟦️.ts";
@@ -42,7 +42,7 @@ import type { ChangeShwSystemHeaterCapacity, ChangeShwSystemSchedule, ChangeShwS
 import type { ChangeSpaceFloorArea, ChangeSpaceZone, CreateSpace, DeleteSpace, RenameSpace } from "./🛋️space/🟦️.ts";
 import type { ChangeRoomAirModel, CreateRoomAirModelAssignment, DeleteRoomAirModelAssignment } from "./🛏️room-air/🟦️.ts";
 import type { ChangeGasMaterialGas, ChangeGasMaterialThickness, ChangeGlazingMaterialConductivity, ChangeGlazingMaterialInfraredEmissivity, ChangeGlazingMaterialSolarTransmittance, ChangeGlazingMaterialThickness, ChangeGlazingMaterialVisibleTransmittance, RenameGasMaterial, RenameGlazingMaterial, CreateGlazingMaterial, DeleteGlazingMaterial, CreateGasMaterial, DeleteGasMaterial } from "./🥂️window-layer/🟦️.ts";
-import type { ChangeSurfaceClass, ChangeSurfaceConstruction, ChangeSurfaceMultiplier, ChangeSurfaceZone, CreateSurface, DeleteSurface, RenameSurface, ReplaceSurfaceVertices } from "./🧱️surface/🟦️.ts";
+import type { ChangeSurfaceClass, ChangeSurfaceConstruction, ChangeSurfaceMultiplier, ChangeSurfaceZone, CreateSurface, DeleteSurface, RenameSurface, ReplaceSurfaceVertices, ReplaceSurfaceWithApertures } from "./🧱️surface/🟦️.ts";
 import type { ChangeFenestrationArea, ChangeFenestrationHeight, ChangeFenestrationSillHeight, ChangeFenestrationSurface, CreateFenestration, DeleteFenestration, RenameFenestration, ReplaceFenestrationVertices } from "./🪟️fenestration/🟦️.ts";
 import type { ChangeMaterialConductivity, ChangeMaterialDensity, ChangeMaterialSpecificHeat, ChangeMaterialThickness, CreateMaterial, DeleteMaterial, RenameMaterial } from "./🪨️material/🟦️.ts";
 import type { ChangeBatteryCapacity, ChangeBatteryMaxCharge, ChangeBatteryMaxDischarge, ChangeBatteryRoundTripEfficiency, CreateBattery, DeleteBattery } from "./🪫️battery/🟦️.ts";
@@ -104,6 +104,7 @@ export type EnergyModelMutation =
   | AddOutputVariable
   | RemoveOutputVariable
   | BindWeatherFile
+  | SetPortableWeather
   | UnbindWeatherFile
   | ConnectReferencedModel
   | DisconnectReferencedModel
@@ -125,6 +126,7 @@ export type EnergyModelMutation =
   | ChangeSurfaceZone
   | ChangeSurfaceClass
   | ReplaceSurfaceVertices
+  | ReplaceSurfaceWithApertures
   | ChangeSurfaceConstruction
   | ChangeSurfaceBoundaryCondition
   | ChangeSurfaceSunExposed
@@ -265,6 +267,7 @@ export type EnergyModelMutation =
   | RenameSetpointManager
   | ReplaceSetpointManagerKind
   | ChangeSetpointManagerSchedule
+  | ConfigureAirSystem
   | CreateAirLoop
   | DeleteAirLoop
   | RenameAirLoop

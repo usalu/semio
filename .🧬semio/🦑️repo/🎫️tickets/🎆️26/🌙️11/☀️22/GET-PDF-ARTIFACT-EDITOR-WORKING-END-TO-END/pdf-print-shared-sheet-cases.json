@@ -1,0 +1,70 @@
+[
+  {
+    "name": "single page",
+    "count": 1,
+    "chosen": [],
+    "renders": 1,
+    "oldPlacements": 1,
+    "newPlacements": 1
+  },
+  {
+    "name": "complete five pages",
+    "count": 5,
+    "chosen": [],
+    "renders": 5,
+    "oldPlacements": 25,
+    "newPlacements": 5
+  },
+  {
+    "name": "sparse and out of order",
+    "count": 7,
+    "chosen": [
+      5,
+      1,
+      6
+    ],
+    "renders": 3,
+    "oldPlacements": 21,
+    "newPlacements": 7
+  },
+  {
+    "name": "repeated page retained",
+    "count": 4,
+    "chosen": [
+      2,
+      2,
+      0
+    ],
+    "renders": 3,
+    "oldPlacements": 12,
+    "newPlacements": 4
+  },
+  {
+    "name": "200 page fixture",
+    "count": 200,
+    "chosen": [],
+    "renders": 200,
+    "oldPlacements": 40000,
+    "newPlacements": 200
+  },
+  {
+    "name": "empty document",
+    "count": 0,
+    "chosen": [],
+    "renders": 0,
+    "oldPlacements": 0,
+    "newPlacements": 0
+  },
+  {
+    "name": "invalid selection faults",
+    "count": 3,
+    "chosen": [
+      0,
+      5
+    ],
+    "renders": 1,
+    "oldPlacements": 6,
+    "newPlacements": 3,
+    "fault": true
+  }
+]

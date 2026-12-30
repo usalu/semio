@@ -696,6 +696,7 @@ if stage==0{return match self.shared().maintenance_tool_selection(){MaintenanceT
 
     /// 🔁️ One granted turn of the next archive load; a closing app cancels every load and drops it once terminal-empty.
     pub fn drive_document_archive_load_retirements(&mut self,cx:&mut semio_framework_job::StepContext<'_>,grant:RetainedCloneGrant,closing:bool)->Result<PluginLifecycleStep,semio_plugin_ownership::bounded_ownership::PluginLifecycleFailure> {
+        if closing&&!self.ingest.replay_ingress_terminal_is_empty(){return self.ingest.replay_ingress_close_step(&mut *self.stores,cx).map(|step|PluginLifecycleStep::Progress(step.progress()))}
         let grant=semio_plugin_ownership::bounded_ownership::original_plugin_turn_grant(grant,cx.retained_grant());
         let demand=match self.shared().document_archive_target(closing) {
             Some((_,operation))=>self.ingest.document_archive_load_demands(self.ingest.document_archive_loads.get(operation).ok_or_else(||maintenance_fault("archive-load.owner","archive load original source changed before its quote"))?,closing,grant.maximum_copy_bytes)?,
@@ -1145,6 +1146,7 @@ impl<'v, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'stati
 
     /// 🌈️ Quotes the next archive-load turn of the target load, in the phase its state machine is about to run.
     pub fn document_archive_demands(&self, closing: bool, body: usize) -> Result<RetirementDemand, ValueError> {
+        if closing&&!self.ingest.replay_ingress_terminal_is_empty(){return self.ingest.replay_ingress_close_demands(&self.stores.store,body)}
         let Some((_, operation)) = self.document_archive_target(closing) else {
             let backing = if closing { self.ingest.document_archive_loads.empty_backing_byte_demand().unwrap_or(0) } else { 0 };
             return Ok(if backing == 0 { RetirementDemand::default() } else { RetirementDemand { release_bytes: backing, depth: 1, ..Default::default() } });

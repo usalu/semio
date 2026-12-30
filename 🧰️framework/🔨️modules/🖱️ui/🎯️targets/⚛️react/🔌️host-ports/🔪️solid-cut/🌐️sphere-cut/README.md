@@ -1,0 +1,5 @@
+# Sphere subtraction sampling
+
+The rim is the analytic radical circle evaluated in floating point. Its center is relative to `origin`, and `axis`, `u`, and `v` are orthonormal world directions. The first `rim.count` position vertices form that common rim; both patch index arrays refer to them. Subject triangles face outward and cutter triangles face inward. A patch normal at a vertex is its unit radial vector from the corresponding sphere center, negated for the cutter.
+
+`maxAngle` bounds each meridian interval and the longitude increment in radians. A diagonal edge can span up to twice this angle; the option is not a bound on pixel error, triangle sagitta, or projected silhouette error. Callers must select a resolution appropriate to their camera, scale, and viewport. `maxTriangles` is a hard preallocation work limit, and longitude is additionally limited to 4096 segments. The generator yields after each ring so callers can schedule or cancel construction; an individual ring has at most 4096 vertices. Invalid, numerically ambiguous near-tangent, nontransverse, and over-budget inputs throw `RangeError` before yielding a mesh.

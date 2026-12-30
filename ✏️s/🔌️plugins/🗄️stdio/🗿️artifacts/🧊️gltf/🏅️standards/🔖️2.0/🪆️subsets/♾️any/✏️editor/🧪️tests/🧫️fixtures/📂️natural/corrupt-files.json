@@ -36,5 +36,9 @@
   "name": "next.gltf",
   "text": "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Next\"}]}",
   "node": "Next"
+ },
+ "initial": {
+  "text": "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Before\"}]}",
+  "node": "Before"
  }
 }

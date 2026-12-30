@@ -22,7 +22,7 @@ export function iconRasterPreviewSize(width: number, height: number): readonly [
 export function iconRasterPlan(request: Pick<IconRenderRequest, "background" | "drawing" | "shape" | "section">): IconRasterPlan {
   const drawing = request.drawing ?? {};
   const opacity = drawing.fillOpacity ?? 1;
-  const restyled = drawing.layerMappings?.some((mapping) => mapping.fillColor !== undefined || mapping.visible === false) === true;
+  const restyled = drawing.layerMappings?.some((mapping) => mapping.fillColor !== undefined || mapping.opacity !== undefined || mapping.visible === false) === true;
   const surfaces = drawing.fill !== false && opacity > 0 && (drawing.fillStyle ?? "shaded") === "shaded" && drawing.fillColor === undefined && !restyled;
   const background = request.background?.trim();
   const cut: readonly IconDrawingSection[] = request.section ? ["section-fills", "section-hatch", "section-lines"] : [];
@@ -48,10 +48,9 @@ const RANKS = 1024;
  * 📏️ The camera with near and far fitted to what it looks at, so that depth resolves thin layers. A parallel camera
  * also moves up to the model, which changes no pixel and keeps float depth noise below one rank step.
  */
-export function fitIconDepth(scene: THREE.Object3D, camera: THREE.Camera): THREE.Camera {
+export function fitIconDepth(scene: THREE.Object3D, camera: THREE.Camera, box = new THREE.Box3().setFromObject(scene, true)): THREE.Camera {
   const fitted = camera.clone() as THREE.OrthographicCamera | THREE.PerspectiveCamera;
   camera.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(scene, true);
   if (box.isEmpty()) return fitted;
   const forward = camera.getWorldDirection(new THREE.Vector3());
   const eye = camera.getWorldPosition(new THREE.Vector3());
@@ -70,8 +69,8 @@ export function fitIconDepth(scene: THREE.Object3D, camera: THREE.Camera): THREE
 
 /** 💎️ The matte twin of a material; at equal depth the lower rank, first in document order, stays in front. */
 function diffuseMaterial(source: THREE.Material, rank: number, planes: THREE.Plane[] | null): THREE.MeshLambertMaterial {
-  const { color, map, vertexColors, emissive, emissiveIntensity, emissiveMap, opacity, transparent, alphaTest, side, visible } = source as THREE.MeshStandardMaterial;
-  const material = new THREE.MeshLambertMaterial({ map: map ?? null, vertexColors, emissiveMap: emissiveMap ?? null, opacity, transparent, alphaTest, side, visible, flatShading: true, clippingPlanes: planes, clipShadows: true });
+  const { color, map, vertexColors, emissive, emissiveIntensity, emissiveMap, opacity, transparent, alphaMap, alphaTest, depthTest, depthWrite, side, visible } = source as THREE.MeshStandardMaterial;
+  const material = new THREE.MeshLambertMaterial({ map: map ?? null, vertexColors, emissiveMap: emissiveMap ?? null, opacity, transparent, alphaMap: alphaMap ?? null, alphaTest, depthTest, depthWrite, side, visible, flatShading: true, clippingPlanes: planes, clipShadows: true });
   material.polygonOffset = true;
   material.polygonOffsetFactor = RANK_SLOPE * Math.min(rank, RANKS - 1);
   material.polygonOffsetUnits = RANK_UNITS * Math.min(rank, RANKS - 1);
@@ -92,7 +91,7 @@ function sectionPlanes(scene: THREE.Object3D, section: NonNullable<IconRenderReq
  * 💡️ The anti-aliased surfaces of a shot, one image pixel per requested pixel:
  * `(ambient + sun · max(n·l, 0)) · diffuse + emissive`, linear, without tone mapping.
  */
-export function renderIconSurfaces(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, section?: IconRenderRequest["section"]): HTMLCanvasElement {
+export function renderIconSurfaces(scene: THREE.Scene, camera: THREE.Camera, width: number, height: number, shadowEnabled: boolean, section?: IconRenderRequest["section"], bounds?: THREE.Box3): HTMLCanvasElement {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   const restores: (() => void)[] = [];
   let rank = 0;
@@ -122,7 +121,7 @@ export function renderIconSurfaces(scene: THREE.Scene, camera: THREE.Camera, wid
         restores.push(() => void (object.visible = visible));
       }
     });
-    renderer.render(scene, fitIconDepth(scene, camera));
+    renderer.render(scene, fitIconDepth(scene, camera, bounds));
     const surfaces = document.createElement("canvas");
     surfaces.width = width;
     surfaces.height = height;

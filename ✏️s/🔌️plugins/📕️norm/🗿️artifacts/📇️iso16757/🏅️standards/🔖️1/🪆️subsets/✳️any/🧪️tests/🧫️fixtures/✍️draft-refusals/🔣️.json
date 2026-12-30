@@ -1,0 +1,404 @@
+[
+  {
+    "id": "condition",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = 2.5",
+    "edits": [],
+    "refusal": null
+  },
+  {
+    "id": "condition-renamed-label",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nRelation = equal\nValue = 2.5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-label",
+      "line": 3,
+      "value": "3"
+    }
+  },
+  {
+    "id": "condition-too-short",
+    "path": "selection.conditionDraft",
+    "text": "ID = new",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-label",
+      "line": 2,
+      "value": "2"
+    }
+  },
+  {
+    "id": "condition-extra-line",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = 2.5\nmore",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-extra-line",
+      "line": 5,
+      "value": "5"
+    }
+  },
+  {
+    "id": "condition-without-id",
+    "path": "selection.conditionDraft",
+    "text": "ID = \nProperty ID = prop-dn\nOperator = equal\nValue = 2.5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-condition-id",
+      "line": 1,
+      "value": ""
+    }
+  },
+  {
+    "id": "condition-id-taken",
+    "path": "selection.conditionDraft",
+    "text": "ID = constraint-dn\nProperty ID = prop-dn\nOperator = equal\nValue = 2.5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-condition-id-taken",
+      "line": 1,
+      "value": "constraint-dn"
+    }
+  },
+  {
+    "id": "condition-unknown-property",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = gone\nOperator = equal\nValue = 2.5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-property-missing",
+      "line": 2,
+      "value": "gone"
+    }
+  },
+  {
+    "id": "condition-property-of-another-kind",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = 2.5",
+    "edits": [
+      {
+        "at": "/catalogue/propertyDefinitions/0/dataType",
+        "value": "string"
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-property-kind",
+      "line": 2,
+      "value": "prop-dn"
+    }
+  },
+  {
+    "id": "condition-property-twice",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = 2.5",
+    "edits": [
+      {
+        "at": "/catalogue/propertyDefinitions",
+        "repeat": 2
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-property-twice",
+      "line": 2,
+      "value": "prop-dn"
+    }
+  },
+  {
+    "id": "condition-operator",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = range\nValue = 2.5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-operator",
+      "line": 3,
+      "value": "range"
+    }
+  },
+  {
+    "id": "condition-decimal-comma",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = 2,5",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-number",
+      "line": 4,
+      "value": "2,5"
+    }
+  },
+  {
+    "id": "condition-not-finite",
+    "path": "selection.conditionDraft",
+    "text": "ID = new\nProperty ID = prop-dn\nOperator = equal\nValue = NaN",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-number",
+      "line": 4,
+      "value": "NaN"
+    }
+  },
+  {
+    "id": "evidence",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/geometry/objects/geom-valve-50/parameterBindings",
+        "value": {}
+      }
+    ],
+    "refusal": null
+  },
+  {
+    "id": "evidence-cleared",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = \nErkennung = \nPrüfperson = \nBeurteilt am (UTC) = ",
+    "edits": [],
+    "refusal": null
+  },
+  {
+    "id": "evidence-variant-gone",
+    "path": "catalogue.products[id=product-cv].variants[id=gone].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-target-missing",
+      "line": null,
+      "value": "catalogue.products[id=product-cv].variants[id=gone].type5Draft"
+    }
+  },
+  {
+    "id": "evidence-label",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfer = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-label",
+      "line": 3,
+      "value": "3"
+    }
+  },
+  {
+    "id": "evidence-without-geometry",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = \nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-geometry-id",
+      "line": 1,
+      "value": ""
+    }
+  },
+  {
+    "id": "evidence-recognition",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = vielleicht\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-recognition",
+      "line": 2,
+      "value": "vielleicht"
+    }
+  },
+  {
+    "id": "evidence-without-assessor",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = \nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-assessor",
+      "line": 3,
+      "value": ""
+    }
+  },
+  {
+    "id": "evidence-time",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-02-29T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-assessed-at",
+      "line": 4,
+      "value": "2026-02-29T12:00:00Z"
+    }
+  },
+  {
+    "id": "evidence-without-result",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = \nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-result-missing",
+      "line": 2,
+      "value": ""
+    }
+  },
+  {
+    "id": "evidence-without-class",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/catalogue/productSeries",
+        "value": []
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-class-missing",
+      "line": null,
+      "value": "product-cv"
+    }
+  },
+  {
+    "id": "evidence-parameters",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-parameters",
+      "line": 1,
+      "value": "geom-valve-50"
+    }
+  },
+  {
+    "id": "evidence-geometry-gone",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = gone\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-missing",
+      "line": 1,
+      "value": "gone"
+    }
+  },
+  {
+    "id": "evidence-empty-shape",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/geometry/objects/geom-valve-50/parameterBindings",
+        "value": {}
+      },
+      {
+        "at": "/geometry/objects/geom-valve-50/shape",
+        "value": null
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-empty",
+      "line": 1,
+      "value": "geom-valve-50"
+    }
+  },
+  {
+    "id": "evidence-cycle",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/geometry/objects/geom-valve-50/parameterBindings",
+        "value": {}
+      },
+      {
+        "at": "/geometry/objects/geom-valve-50/shape",
+        "value": {
+          "node": "reference",
+          "geometryId": "geom-valve-50"
+        }
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-cycle",
+      "line": 1,
+      "value": "geom-valve-50"
+    }
+  },
+  {
+    "id": "evidence-empty-boolean",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/geometry/objects/geom-valve-50/parameterBindings",
+        "value": {}
+      },
+      {
+        "at": "/geometry/objects/geom-valve-50/shape",
+        "value": {
+          "node": "boolean",
+          "operator": "Union",
+          "children": []
+        }
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-boolean",
+      "line": 1,
+      "value": "geom-valve-50"
+    }
+  },
+  {
+    "id": "symbolic",
+    "path": "geometry.objects.geom-valve-50.symbolicDraft",
+    "text": "null",
+    "edits": [],
+    "refusal": null
+  },
+  {
+    "id": "symbolic-object-gone",
+    "path": "geometry.objects.gone.symbolicDraft",
+    "text": "null",
+    "edits": [],
+    "refusal": {
+      "code": "norm.iso16757.draft-target-missing",
+      "line": null,
+      "value": "geometry.objects.gone.symbolicDraft"
+    }
+  },
+  {
+    "id": "plain-field",
+    "path": "partNumberInputs.dn",
+    "text": "50",
+    "edits": [],
+    "refusal": null
+  },
+  {
+    "id": "evidence-many-nodes",
+    "path": "catalogue.products[id=product-cv].variants[id=variant-50].type5Draft",
+    "text": "Geometrie-ID = geom-valve-50\nErkennung = erkannt\nPrüfperson = Planung\nBeurteilt am (UTC) = 2026-12-10T12:00:00Z",
+    "edits": [
+      {
+        "at": "/geometry/objects/geom-valve-50/parameterBindings",
+        "value": {}
+      },
+      {
+        "at": "/geometry/objects/geom-valve-50/shape",
+        "value": {
+          "node": "boolean",
+          "operator": "Union",
+          "children": [
+            {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1,
+                "height": 1,
+                "depth": 1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "at": "/geometry/objects/geom-valve-50/shape/children",
+        "repeat": 10001
+      }
+    ],
+    "refusal": {
+      "code": "norm.iso16757.draft-shape-size",
+      "line": 1,
+      "value": "geom-valve-50"
+    }
+  }
+]

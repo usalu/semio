@@ -1,0 +1,25 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -3624,3 +3624,22 @@
+     assert!(tried > 1500, "{tried} documents");
+     assert!(found.is_empty(), "{} of {tried}:\n{}", found.len(), found.iter().take(60).cloned().collect::<Vec<_>>().join("\n"));
+ }
++
++/// 🔩️ The utilisation of a connection is its force over its resistance for every number of fasteners per row, although the row takes it from the forces of the single fasteners: two of them share by symmetry and cannot show the governing share by themselves.
++#[test]
++fn a_connection_reports_force_over_resistance_for_every_number_of_fasteners_per_row() {
++    use semio_s_artifact_norm_en1995_model::FastenerType;
++    for fastener in [FastenerType::Bolt, FastenerType::Dowel, FastenerType::Nail, FastenerType::Screw] {
++        for spacing in [0.048, 0.09, 0.2] {
++            for (per_row, rows) in [(1, 1), (1, 2), (2, 1), (2, 2), (2, 5), (3, 1), (3, 2), (4, 2), (5, 3), (8, 2), (16, 1), (17, 1), (40, 2)] {
++                let mut document = En1995Snapshot::compliant_building_beam();
++                let connection = &mut document.connections[0];
++                (connection.fastener_type, connection.spacing_m, connection.number, connection.rows) = (fastener, spacing, per_row * rows, rows);
++                let report = evaluate_structure(&document);
++                let row = report.checks.iter().find(|check| check.id == "en1995.8.2.2.johansen.conn-C1").expect("the row of the connection");
++                let ratio = row.computed.value / row.limit.value;
++                assert!((row.utilization - ratio).abs() <= 1e-9 * ratio, "{fastener:?}, a1 = {spacing} m, {per_row} per row in {rows}: {} against {ratio}", row.utilization);
++            }
++        }
++    }
++}

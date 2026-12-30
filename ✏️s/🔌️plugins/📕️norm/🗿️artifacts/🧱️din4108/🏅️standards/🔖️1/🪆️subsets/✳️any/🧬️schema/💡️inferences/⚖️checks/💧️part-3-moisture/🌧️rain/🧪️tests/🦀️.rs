@@ -17,7 +17,7 @@ fn rain_cases_reach_design_catalogue() {
             if let Some(value) = row[field].as_str() { case.values.texts.insert(key.into(), value.into()); }
         }
         let expected = match row["expected"].as_str().unwrap() { "Pass" => CheckStatus::Pass, "Fail" => CheckStatus::Fail, _ => CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(entry, AnnexChoice::De, &case)[0].status, expected, "{}", row["id"]);
+        assert_eq!(Din4108Cases::compared(entry, AnnexChoice::De, &case)[0].status, expected, "{}", row["id"]);
     }
 }
 
@@ -30,7 +30,7 @@ fn rain_exposure_cases_reach_design_catalogue() {
         for (field, key) in [("primary", "rain_map_primary"), ("second", "rain_map_second"), ("mapRef", "rain_map_reference"), ("site", "rain_site"), ("siteRef", "rain_site_reference"), ("local", "rain_local_group"), ("localRef", "rain_local_reference")] {
             case.values.texts.insert(key.into(), row[field].as_str().unwrap().into());
         }
-        let check = &Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0];
+        let check = &Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0];
         assert_eq!(check.status, if row["group"].is_null() { CheckStatus::UnverifiedBasis } else { CheckStatus::Info }, "{}", row["id"]);
         if let Some(group) = row["group"].as_u64() {
             let group = ["I", "II", "III"][(group - 1) as usize];
@@ -51,6 +51,6 @@ fn rain_masonry_wall_examples_reach_design_catalogue() {
         }
         if let Some(value) = row["thickness"].as_str() { case.values.numbers.insert("rain_wall_thickness".into(), value.parse().unwrap()); }
         let expected = if row["status"] == "Info" { CheckStatus::Info } else { CheckStatus::UnverifiedBasis };
-        assert_eq!(Din4108Cases::evaluate(&entry, AnnexChoice::De, &case)[0].status, expected, "{}", row["id"]);
+        assert_eq!(Din4108Cases::compared(&entry, AnnexChoice::De, &case)[0].status, expected, "{}", row["id"]);
     }
 }

@@ -1,0 +1,8 @@
+conformant	Second	2	rId2	rId2	worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	ok
+strict-absolute	Second	2	rId2	rId2	/xl/worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	ok
+name-collision	fIrSt	2	rId2	rId2	worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	inventory
+sheet-id-collision	Second	1	rId2	rId2	worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	inventory
+relationship-collision	Second	2	rId1	rId1	worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	inventory
+changed-id	Second	2	rId2	rId3	worksheets/sheet2.xml	/xl/worksheets/sheet2.xml	link
+changed-target	Second	2	rId2	rId2	worksheets/sheet3.xml	/xl/worksheets/sheet2.xml	link
+changed-content-path	Second	2	rId2	rId2	worksheets/sheet2.xml	/xl/worksheets/sheet3.xml	link

@@ -19,7 +19,7 @@ import{ownerPoolFailureClassV1}from"../🟦️.ts";
 import{ownerPoolPriceRecordV1,ownerPoolPriceV1,ownerPoolRememberedMegabytesV1}from"../💰️price/🟦️.ts";
 import{memoryClaimV1,memoryWaveSourceV1,simulatedChildrenV1,virtualClockV1,type OwnerPoolClaimCountV1,type OwnerPoolClaimTableV1}from"./🧫️fixtures/🕰️virtual.ts";
 import{ownerPoolProcessStartV1}from"../🪦️reaper/🟦️.ts";
-import{OWNER_POOL_POLICY_V1 as P,ownerPoolSizingV1,ownerPoolChildLimitsV1,ownerPoolChildMegabytesV1,ownerPoolIdV1,ownerPoolOpenWavesV1,ownerPoolLiveChildrenV1,ownerPoolKeepWaveV1,ownerPoolReopenMillisecondsV1,ownerPoolRecycleV1,ownerPoolStagingDirectoryV1,writeOwnerPoolWaveFilesV1,ownerPoolRandomV1,ownerPoolSeedV1,ownerPoolTargetV1,publishOwnerPoolFailureV1,publishOwnerPoolV1,pullOwnerPoolV1,readOwnerPoolFailureV1,readOwnerPoolPointerV1,readOwnerPoolV1,type OwnerPoolHostV1,type OwnerPoolManifestV1,type OwnerPoolStatsV1}from"../🟦️.ts";
+import{OWNER_POOL_POLICY_V1 as P,ownerPoolSizingV1,ownerPoolChildLimitsV1,ownerPoolChildMegabytesV1,ownerPoolIdV1,ownerPoolOpenWavesV1,ownerPoolLiveChildrenV1,ownerPoolKeepWaveV1,ownerPoolReopenMillisecondsV1,ownerPoolWaveExpiredV1,ownerPoolRecycleV1,ownerPoolStagingDirectoryV1,writeOwnerPoolWaveFilesV1,ownerPoolRandomV1,ownerPoolSeedV1,ownerPoolTargetV1,publishOwnerPoolFailureV1,publishOwnerPoolV1,pullOwnerPoolV1,readOwnerPoolFailureV1,readOwnerPoolPointerV1,readOwnerPoolV1,type OwnerPoolHostV1,type OwnerPoolManifestV1,type OwnerPoolStatsV1}from"../🟦️.ts";
 
 /** 🌐️ The owner pool: every machine runs as many child processes as its cores and free memory allow, each child walks the list from a start of its own and claims a window of owners per round trip, and the waves of the pointer only ever accumulate. */
 const scratch:string[]=[];
@@ -28,7 +28,7 @@ afterAll(()=>{for(const path of scratch)rmSync(path,{recursive:true,force:true})
 const sha=(text:string)=>createHash("sha256").update(text).digest("hex");
 const fast={...P,claimWindowMaximum:P.claimWindow,doneStoredMinimum:12,sweepPollMilliseconds:5,heldRetryMilliseconds:60,faultRetryMilliseconds:60};
 const fixturePath=join(import.meta.dir,"🧫️fixtures","🔣️.json");
-type Fixture={policy:Record<string,number>;target:{name:string;host:OwnerPoolHostV1;children:number;childMegabytes:number}[];limits:{total:number}[];childMegabytes:{samples:number[];live?:number[]}[];clock:number;hardMegabytes:number;price:{samples:number[];live?:number[];remembered?:number;total:number}[];remembered:{record:unknown}[];keep:{samples:number[]}[];recycle:{rss:number;readyRss:number;recycleMegabytes:number}[];walk:{puller:string;n:number;draws:number}[];expect:{target:{children:number;reason:string|null}[];limit:Record<string,unknown>[];limits:{recycleMegabytes:number;hardMegabytes:number}[];childMegabytes:number[];price:{megabytes:number;measured:boolean}[];remembered:(number|null)[];keep:unknown[];recycle:boolean[];walk:number[][]}};
+type Fixture={policy:Record<string,number>;target:{name:string;host:OwnerPoolHostV1;children:number;childMegabytes:number}[];limits:{total:number}[];childMegabytes:{samples:number[];live?:number[]}[];clock:number;hardMegabytes:number;price:{samples:number[];live?:number[];remembered?:number;children?:number;total:number}[];remembered:{record:unknown}[];keep:{samples:number[]}[];recycle:{rss:number;readyRss:number;recycleMegabytes:number}[];walk:{puller:string;n:number;draws:number}[];expect:{target:{children:number;reason:string|null}[];starts:boolean[];limit:Record<string,unknown>[];limits:{recycleMegabytes:number;hardMegabytes:number}[];childMegabytes:number[];price:{megabytes:number;measured:boolean}[];remembered:(number|null)[];keep:unknown[];recycle:boolean[];walk:number[][]}};
 const fixture=JSON.parse(readFileSync(fixturePath,"utf8")) as Fixture;
 
 const wavesOf=(pointer:Awaited<ReturnType<typeof readOwnerPoolPointerV1>>)=>typeof pointer==="object"?pointer.waves:undefined;
@@ -36,10 +36,11 @@ test("sizing, limits, the child estimate and the walk of a puller equal an indep
  for(const [key,value] of Object.entries(fixture.policy))expect((P as Record<string,unknown>)[key]).toBe(value);
  const ours={
   target:fixture.target.map(row=>ownerPoolTargetV1({host:row.host,children:row.children,childMegabytes:row.childMegabytes})),
+  starts:fixture.target.map(row=>ownerPoolSizingV1({host:row.host,children:row.children,childMegabytes:row.childMegabytes}).starts??true),
   limit:fixture.target.map(row=>{const {limit,needMegabytes,freeMegabytes,heldMegabytes,floorMegabytes}=ownerPoolSizingV1({host:row.host,children:row.children,childMegabytes:row.childMegabytes}).limit;return{limit,needMegabytes,freeMegabytes,heldMegabytes,floorMegabytes};}),
   limits:fixture.limits.map(row=>ownerPoolChildLimitsV1(row.total)),
   childMegabytes:fixture.childMegabytes.map(row=>ownerPoolChildMegabytesV1(row.samples,row.live??[])),
-  price:fixture.price.map(row=>ownerPoolPriceV1({samples:row.samples,live:row.live,remembered:row.remembered,totalMegabytes:row.total})),
+  price:fixture.price.map(row=>ownerPoolPriceV1({samples:row.samples,live:row.live,remembered:row.remembered,children:row.children,totalMegabytes:row.total})),
   remembered:fixture.remembered.map(row=>ownerPoolRememberedMegabytesV1({record:row.record,now:fixture.clock,hardMegabytes:fixture.hardMegabytes})??null),
   keep:fixture.keep.map(row=>ownerPoolPriceRecordV1({samples:row.samples,now:fixture.clock,hardMegabytes:fixture.hardMegabytes})??null),
   recycle:fixture.recycle.map(row=>ownerPoolRecycleV1(row)),
@@ -440,10 +441,10 @@ test("the last known wave outlives the pointer: a wave stays while the pointer l
  expect(ownerPoolReopenMillisecondsV1(1000,2000+P.manifestMaximumAgeMilliseconds)).toBe(P.staleReopenMilliseconds);
 });
 
-test("real process: a pool whose pointer has no wave (expired or never republished) works the wave it kept on disk, and does not delete it when it ends",async()=>{
+test("real process: a pool whose pointer has no wave (lost or never republished, younger than its time) works the wave it kept on disk, and does not delete it when it ends",async()=>{
  const {server,environment}=await world();
  try{
-  const root=temp("kept"),units=unitsOf(12).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"kept",Date.now()-2*P.manifestMaximumAgeMilliseconds);
+  const root=temp("kept"),units=unitsOf(12).map(unit=>({...unit,expectedMilliseconds:400})),manifest=manifestOf(units,"kept",Date.now()-P.manifestMaximumAgeMilliseconds/2);
   const directory=join(root,".cache","f","owner-pool-waves",manifest.head.id.slice(0,16));mkdirSync(directory,{recursive:true});
   writeFileSync(join(directory,"head.json"),JSON.stringify(manifest.head));writeFileSync(join(directory,"session.bin"),Buffer.from(JSON.stringify({burnMilliseconds:20})));writeFileSync(join(directory,"units.json"),JSON.stringify(units));
   await runOwnerPoolV1({root,environment:{...process.env,...environment},signal:new AbortController().signal,capacity:async()=>({children:2,reason:null}),once:true,driver:driverPath,priority:0,targetPollMilliseconds:100,ramp:false,pollMilliseconds:500});
@@ -452,6 +453,43 @@ test("real process: a pool whose pointer has no wave (expired or never republish
   expect(stored.every(Boolean),"every owner of the kept wave is stored").toBe(true);
   expect(existsSync(directory),"the kept wave is still on disk").toBe(true);
  }finally{await server.stop();}
+},600000);
+
+test("a wave that ran out of its time gets no child: unlisted and older than three hours it starts none and stays on disk, listed or younger it is worked",async()=>{
+ const age=P.manifestMaximumAgeMilliseconds,row=(listed:boolean,old:number)=>ownerPoolWaveExpiredV1({listed,createdMs:0,now:old});
+ expect([row(false,age),row(false,age+1),row(true,age+1),row(true,48*age)]).toEqual([false,true,false,false]);
+ for(const [old,wanted] of[[age+60_000,0],[age/2,1]] as const){
+  const pool=simulatedPool("expired",6,5),root=pool.root,manifest=manifestOf(unitsOf(6),"expired",pool.clock.now()-old),directory=join(root,".cache","f","owner-pool-waves",manifest.head.id.slice(0,16));
+  mkdirSync(directory,{recursive:true});writeFileSync(join(directory,"head.json"),JSON.stringify(manifest.head));writeFileSync(join(directory,"session.bin"),"{}");writeFileSync(join(directory,"units.json"),JSON.stringify(unitsOf(6)));
+  const status=createOwnerPoolStatusV1({store:temp("expired-store"),origin:"g1-expired",role:"puller"});let starved=0;
+  await pool.clock.drive(runOwnerPoolV1({...pool.options({capacity:async()=>({children:1,reason:null}),once:true,status}),source:{pointer:async()=>({version:2 as const,waves:[]}),manifest:async()=>undefined},starved:()=>{starved++;}}));
+  expect(Math.min(1,pool.children.started.length),String(old)).toBe(wanted);
+  expect(existsSync(directory),"its files stay").toBe(true);expect(starved,"a server that knows it starts no read").toBe(0);
+  if(wanted===0)expect(status.current().reason).toBe("no-wave");
+ }
+},600000);
+
+test("no child starts when the last one leaves while the capacity is still being read and the machine's own work waits for the room",async()=>{
+ const pool=simulatedPool("leaving",24,5000),controller=new AbortController(),status=createOwnerPoolStatusV1({store:temp("leaving-store"),origin:"g1-leaving",role:"puller"}),leave:((code:number)=>void)[]=[],asked:number[]=[];
+ const spawn=(command:readonly string[])=>{const{registry}=JSON.parse(readFileSync(command[2]!,"utf8")) as {registry:string},pid=2**30+leave.length+1;let end:(code:number)=>void=()=>{};const exited=new Promise<number>(done=>{end=code=>{rmSync(join(registry,pid+".json"),{force:true});done(code);};});leave.push(end);return{pid,stdout:{async*[Symbol.asyncIterator](){await exited;}},stdin:{write:(text:string)=>text.length,flush:()=>undefined},exited,signalCode:null,kill:()=>{end(137);},unref:()=>undefined};};
+ let waits=false;
+ const capacity=async({children}:{children:number})=>{
+  if(!waits)return{children:1,reason:null};
+  asked.push(children);
+  if(children>0){leave.at(-1)!(P.recycleExitCode);await pool.clock.sleep(20);}
+  return{children,reason:"nothing-fits" as const,starts:false as const};
+ };
+ await pool.clock.drive((async()=>{
+  const running=runOwnerPoolV1({...pool.options({signal:controller.signal,spawn,capacity,status})});
+  try{
+   while(leave.length<1)await pool.clock.sleep(50);
+   waits=true;await pool.clock.sleep(5000);
+   expect(leave.length,"the room is the request's, no next child").toBe(1);
+   expect([asked[0],asked.at(-1)],"the child was there when the capacity was asked first and is gone").toEqual([1,0]);
+   waits=false;await pool.clock.sleep(5000);
+   expect(leave.length,"the request has started, the pool goes on").toBe(2);
+  }finally{controller.abort();for(const end of leave)end(78);await running;}
+ })());
 },600000);
 
 test("a deterministic failure is published only when no live note for the record digest and revision exists, so machines that fail the same owner write one note and not one each",async()=>{

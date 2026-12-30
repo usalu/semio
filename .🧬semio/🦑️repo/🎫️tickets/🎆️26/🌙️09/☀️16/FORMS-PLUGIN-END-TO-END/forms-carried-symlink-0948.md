@@ -1,0 +1,27 @@
+# Retained Forms cut and carried Cargo
+
+The carried run `20261228T094632328Z-97485-fdit8x` passed replica selection, worker selection and lock preparation. Cargo's signed source upload refused the Forms TypeScript `dist` symlink before worker execution. The sender excludes a fixed set of paths and refuses symlinks elsewhere. The exact retained snapshot inventory includes 203,661 regular file rows and 319 symlinks, with generated outputs recorded. Its inventory SHA is the selected cut SHA (inspection receipts `20261228T094929076Z-6406-q4taw3` and `20261228T094943160Z-7098-raw39b`). A manifest assembled by omitting those rows would have its own identity. There is no worker result or component product from this run.
+
+At `20261228T094849764Z-4621-wloulg`, the shared compiler volume had 3.907 GiB free with one active Note lane. Note was in the compiler headroom wait. The official unit-cache dry run at `20261228T094926450Z-6276-exi7ab` reported no eligible entries in that volume's target lanes. The local Forms command is prepared for the intact retained snapshot and remains pending the shared lane.
+
+
+## Verified projection and signed transfer
+
+The checkout owner verified the original cut and projected out both generated `dist` links, with all 203,661 regular files preserved by the projection inventory. The new managed projection is `b0b002e3c98b64dca34bdf9d100e7ef6891b8055fc0bb34865adc37710ee43b1`. Its remaining 317 `node_modules` links are excluded by the carried source sender. The owner-held procedure is in `forms-carried-projection.ts`. Fleet run `20261228T095123356Z-11402-ynxb07` sent all 349 packs and reported the separate carried manifest `d41ed404632daf2419d5e6eab148d7f4a643e9158e571a9b695325b2086b760f`. It includes the two snapshot ledger/receipt files. Worker g1-m16 declined with `not-serving` after upload. The carried manifest was then offered through unrestricted compatible-worker admission. Neither this projection nor a successful remote Cargo result substitutes for the canonical browser descriptor/bridge or actual preview tests.
+
+
+Unrestricted 3,072 MB admission rejected before dispatch (`20261228T095522228Z-20515-v38900`). The one-worker 2,048 MB request `20261228T095544646Z-21406-gnpz1s` reused the manifest, received `drained` declines from m14 and m20, and remained inside the scheduler's bounded waiting window in the 09:59 UTC sample. The local Note producer moved past disk headroom into its compiler capacity subdivision. At `20261228T095608493Z-22426-eeuolb` the compiler volume had 4.066 GiB free, with Note still the sole active lane.
+
+
+While the scheduler waited, live focused suites passed: signature UI 140 (`20261228T095031703Z-9418-jvppbk`), segmented-choice accessibility 14 (`20261228T095250807Z-14387-i214s0`), and preview controls 33 (`20261228T095805328Z-27544-dv4omn`). The canonical NodeGraph package exists, but inspection did not establish a successful fresh owner receipt (`nodegraph-owner-receipt-audit-0956.md`). The Pages checkout reported a clean `⛳wip` branch at `20261228T100214633Z-36509-7k1qs6`. These checks did not invoke the browser acceptance or write the checkout.
+
+
+At 10:06 UTC, Note returned from compiler capacity subdivision to its compiler writer headroom wait. The mounted image reported 3.987 GiB free with the same sole live lane (`20261228T100655468Z-47832-0igjsv`). A targeted owner dry run for 16 MiB found no eligible entries (`20261228T100659578Z-48049-begb6r`). The 32 MiB ballast is documented as part of the native out-of-space recovery path, so it was left in place. The scheduled remote run's omitted platform defaults to Darwin arm64. The platform audit could not establish another eligible non-Darwin worker (`carried-worker-status-1003.md`).
+
+
+The blocker registry still refused the updated report with `blocker.store: corrupt event log: g1-server staged append size`. The fleet compiler request expired with no dispatch, reporting m14 and m20 drained and g1-server implementation-behind. When the Note pass exited, the compiler image recovered to 4.201 GiB free and Note's restart hold remained in force until 10:39:21.635 UTC (`20261228T101042755Z-57009-cv9vpn`). Local preview `20261228T101010308Z-55889-qk99lp` and paired browser waiter `20261228T101014917Z-56023-wqbob8` started. After 41 seconds of host admission waiting, the owner published browser support and verified the original fad8 cut. The Note owner was notified through the internal fleet mailbox in `20261228T101159150Z-60377-mzacyn`.
+
+
+## Retained-cut local preview result
+
+The local preview verified that the canonical descriptor was fresh, admitted all 816 guest source units, and received the initial 910 MB supplemental grant (`20261228T101302749Z-63218-086vgp`). Attempt `20261228T101010308Z-55889-qk99lp`, guest generation `wF2IPsr`, stopped before invoking rustc. The native storage forecaster required 4,295 MiB (2,247 MiB predicted plus 2,048 MiB reserve) and observed 4,218 MiB after owner cleanup, which retired only its eligible idle qf3ff80 lane. The running Flow producer had taken over the former Note lane under its owning agent. The writer explicitly refused in-place growth of the 11,776 MiB compiler child because the journal grows artifact publication allocations only. It reports that a larger child must be funded anew while idle. The paired browser waiter exited before packaging or serving. No Pages files were touched.

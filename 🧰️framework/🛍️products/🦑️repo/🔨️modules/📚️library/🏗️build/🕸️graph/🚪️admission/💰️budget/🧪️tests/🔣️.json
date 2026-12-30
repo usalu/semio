@@ -4,6 +4,7 @@
   "bimReactBudget": {"project":"@semio-tech/framework-os-dev","target":"activate-bim-react-prototype","observedAtRefusal":1143,"limit":1450,"otherTarget":"activate-bim-react-unconfigured"},
   "cadPrototypeBudget": {"project":"@semio-tech/framework-os-dev","target":"dev-cad-react-prototype","observedAtRefusal":1109,"limit":1450,"otherTarget":"dev-cad-react-unconfigured"},
   "measuredStdioBudget": {"project":"semio-hub-stdio-component","target":"component","measured":1351,"limit":1450,"otherTarget":"prototype"},
+  "blockSiteBudget": {"project":"semio-hub-block-component","target":"build-site","observedAtRefusal":1185,"limit":1280,"otherTarget":"component"},
   "flowSiteBudget": {"project":"semio-hub-flow-component","target":"build-site","observedAtRefusal":1291,"limit":1380,"otherTarget":"component"},
   "rewritingReleaseBudget": {"project":"@semio-tech/framework-os-dev","target":"build-trinity-rewriting-react","observedAtRefusal":1029,"limit":1450,"otherTarget":"build-trinity-rewriting-react-unconfigured"},
   "shootingLocalSiteBudget": {"project":"@semio-tech/framework-os-dev","target":"build-local-site-shooting-react-release","observedAtRefusal":1132,"limit":1200,"otherTarget":"build-local-site-shooting-react-prototype"},

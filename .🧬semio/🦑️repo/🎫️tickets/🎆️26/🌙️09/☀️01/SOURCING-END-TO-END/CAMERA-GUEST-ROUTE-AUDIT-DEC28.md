@@ -1,0 +1,25 @@
+# Camera guest route audit
+
+Read-only source audit; no build or runtime execution.
+
+## P1: Sourcing preview camera command is unreachable
+
+The active Sourcing ArtifactEditor sets its Command type to SourcingCurationCommand (✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧩️sourcing-app/🦀️.rs:28–42). Its sole command vocabulary (editor/🦀️.rs:74–115) has no SetCamera variant, and the production host-action bridge (editor/🦀️.rs:126–225) has no setCamera arm and returns app.command.unsupported for unrecognized actions. The manifest (editor/📋️manifest/🦀️.rs:111–160) does not declare setCamera. A search of the Sourcing plugin finds SetCamera only in the isolated implementation and direct handler unit test, not a module registration. Consequently neither the handler nor its FromValue decoder runs through the mounted guest.
+
+The handler in editor/🎮️commands/🎥set-camera/🦀️.rs:10–31 validates a preview surface, nonempty subject, and nine finite numbers before emitting SetPreviewView. Its isolated test calls handle directly (adjacent 🧪️tests/🔬️unit/🦀️.rs:8–20), so it cannot establish mounted routing. The details button is disabled unless current_view succeeds (editor/🎭️modes/✏️edit/🪟️windows/🔎️details/🦀️.rs:219–220, 269); current_view requires the remembered subject to match the selected object and a nine-element pose (editor/🎮️commands/📷change-image-camera/🦀️.rs:37–44). Without a registered route the use-current-preview-camera action cannot become ready from the viewport.
+
+Register the module and command variant, decode surfaceId, subject and view in the production action bridge, declare the preview-window view action with correct audience and retained command publication/config lane as required by the active app, and verify its mount. A direct decoder-only test is insufficient. Add a mounted regression that sends the exact React payload including windowId, observes the matching config update and enabled control, invokes changeImageCamera part=view and verifies the selected photo camera; include subject-switch and malformed-pose cases.
+
+## P2: Extra windowId is not itself a derived-decoder rejection
+
+The React subject payload is {surfaceId, subject, view} (🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts:503–510), and dispatchSettled injects windowId. The SetCamera record has #[value(rename_all = "camelCase")] and no deny_unknown_fields (set-camera/🦀️.rs:10–17). The first-party FromValue derive emits unknown-key rejection only for deny_unknown_fields (🧰️framework/🔨️modules/🌱️value/✨️derive/⚙️expansion/🦀️.rs:597–603); hence it would ignore windowId if actually called. Current mounted bridge is handwritten and does not invoke that decoder, however, so no current mounted decoding occurs. Its added arm must explicitly consume the three required fields and validate their types; windowId can be ignored or used as routing context.
+
+## P1: Initial subject reports require a declared-action gate
+
+World3dHost/🧭️fit-and-presence/🔸️meshes-ref/🟦️.ts:130–136 sends setCamera once for each nonempty subject for interactive scenes; lines 149–154 select the subject-shaped payload for subsequent reports. The initial code shown does not check whether that controller declares the action. Sourcing currently does not. The coordinator identified the existing allowsWorld3dCameraSync declaration gate in shell modes and is handling the host regression. Until gated or registered, the normal preview can issue an undeclared action on first subject presentation. Exact user-visible reporting and whether it aborts were not established by this static audit.
+
+## Mounted viewport verification
+
+The shared viewport now gates pose publication through the shell's registered `setCamera` declaration. Its real fit data and autofit callback pass through the composed host. A queued pose carries its original subject, controller, window and surface scope and is discarded when that scope changes. The mounted React suite verifies local pose navigation for an app without the declaration, one exact initial subject report for an app with the declaration, and stale report retirement. The complete configuration passed 45 tests. It uses actual host components and a Three scene-ref fixture, with WebGL capability stubbed.
+
+An exact photo capture cannot reuse the dormant nine-number record as written. That record omits the camera lens and window identity, uses a substring test for surface ownership, and synthesizes 45° FOV when read. The current details control must only offer capture for the selected object's currently painted perspective. A mounted solution needs the current subject and preview window owner, potential viewport and zoom adjustment of the lens, in-order settlement before the details action, and rerender invalidation when a subject or viewing mode changes. Store only the applied photo camera in the shared artifact. An authoring test needs a real preview orbit and zoom, two selectable objects, and a reload proof of the committed camera. The existing mounted manual calibration remains available.

@@ -1,0 +1,122 @@
+{
+  "receipt": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "lanes": [
+    "site-lifecycle-en",
+    "site-lifecycle-de",
+    "site-lifecycle-touch-en",
+    "site-lifecycle-touch-de",
+    "find-goto",
+    "file-menu",
+    "freeze-menu",
+    "worksheet-lifecycle",
+    "structure-protection",
+    "cell-protection",
+    "viewer-hidden",
+    "editor-hidden",
+    "viewer-rich",
+    "profile-smoke",
+    "localized",
+    "viewer-rich-firefox",
+    "viewer-rich-webkit",
+    "command-evidence",
+    "validation-entry",
+    "accessibility-en",
+    "accessibility-de",
+    "accessibility-touch-en",
+    "accessibility-touch-de",
+    "styled-clipboard-base-en",
+    "styled-clipboard-base-de",
+    "styled-clipboard-strict-en",
+    "styled-clipboard-strict-de",
+    "styled-clipboard-transitional-en",
+    "styled-clipboard-transitional-de",
+    "styled-clipboard-cross-reuse",
+    "styled-clipboard-cross-intern",
+    "styled-clipboard-cross-create",
+    "styled-clipboard-cross-epoch",
+    "styled-clipboard-array",
+    "styled-clipboard-explicit-zero",
+    "styled-clipboard-array-explicit-zero",
+    "performance"
+  ],
+  "refusals": [
+    {"kind": "missing", "lane": "validation-entry"},
+    {
+      "kind": "receipt",
+      "value": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    {
+      "kind": "missing",
+      "lane": "performance"
+    },
+    {
+      "kind": "missing",
+      "lane": "viewer-rich-webkit"
+    },
+    {
+      "kind": "failed",
+      "lane": "accessibility-touch-de"
+    },
+    {
+      "kind": "failed",
+      "lane": "command-evidence"
+    },
+    {
+      "kind": "duplicate",
+      "lane": "viewer-rich-firefox"
+    },
+    {
+      "kind": "signal",
+      "lane": "viewer-rich-webkit"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-strict-de"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-cross-intern"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-cross-create"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-array"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-explicit-zero"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-array-explicit-zero"
+    },
+    {
+      "kind": "missing",
+      "lane": "styled-clipboard-cross-epoch"
+    }
+  ],
+  "schedule": {
+    "jobs": [
+      "site-lifecycle-en",
+      "site-lifecycle-de",
+      "rich",
+      "clipboard",
+      "touch",
+      "performance"
+    ],
+    "limit": 2,
+    "finishes": [
+      "site-lifecycle-en",
+      "site-lifecycle-de",
+      "clipboard",
+      "touch",
+      "rich",
+      "performance"
+    ],
+    "expectedPeak": 2,
+    "exclusive": 1
+  }
+}

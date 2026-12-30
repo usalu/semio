@@ -1,0 +1,2308 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -9639,9 +9639,9 @@
+  "semio-framework-repo-dashboard-fleet",
+  "semio-framework-repo-dashboard-inventory",
+  "semio-framework-repo-dashboard-wire",
++ "semio-framework-repo-fleet-http",
+  "semio-framework-repo-outcome",
+  "serde_json",
+- "ureq",
+ ]
+ 
+ [[package]]
+@@ -10235,6 +10235,7 @@
+ version = "0.1.0"
+ dependencies = [
+  "semio-framework-repo-fleet-tls",
++ "serde_json",
+ ]
+ 
+ [[package]]
+@@ -10417,6 +10418,9 @@
+ [[package]]
+ name = "semio-framework-repo-fleet-tls"
+ version = "0.1.0"
++dependencies = [
++ "serde_json",
++]
+ 
+ [[package]]
+ name = "semio-framework-repo-fleet-worker-memory"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs
+index d0cc5e5..6f6981e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🌐️web/🛂️gateway/🦀️.rs
+@@ -15,7 +15,7 @@ use std::{
+     convert::Infallible,
+     io::Read,
+     pin::Pin,
+-    sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Arc},
++    sync::{atomic::{AtomicBool, AtomicUsize, Ordering}, Arc, OnceLock},
+     task::{Context, Poll},
+     time::Duration,
+ };
+@@ -28,6 +28,7 @@ const LARGE: [&str; 2] = ["files/save", "tasks/input"];
+ const LARGE_BODY: usize = 2 * 1024 * 1024;
+ const BODY: usize = 128 * 1024;
+ const REPLY: u64 = 32 * 1024 * 1024;
++const STREAMED: u64 = 1 << 30;
+ const OPEN_STREAMS: usize = 64;
+ const QUEUE: usize = 64;
+ const STALL: Duration = Duration::from_secs(30);
+@@ -164,14 +165,21 @@ fn pipe(mut reader: impl Read, channel: &mut Channel) {
+ 
+ async fn forwarded(remote: &Remote, peer: Value, post: bool, stream: bool, target: String, body: Bytes) -> Response {
+     if !stream {
+-        return blocking(move || match console_kernel::forward(&peer, post, &target, &body) {
++        let gone = Arc::new(AtomicBool::new(false));
++        let _cancel_on_drop = CancelOnDrop(gone.clone());
++        let stopping = remote.stopping.clone();
++        let cancelled = Arc::new(move || gone.load(Ordering::Acquire) || stopping.load(Ordering::Acquire));
++        return blocking(move || match console_kernel::forward(&peer, post, &target, &body, REPLY, cancelled) {
+             Ok((status, reader)) => relayed(status, reader, post),
+             Err(error) => failed(unreachable_peer(post, error)),
+         }).await;
+     }
+-    let opened = tokio::task::spawn_blocking(move || console_kernel::forward(&peer, false, &target, &[])).await;
++    let reader_gone: Arc<OnceLock<mpsc::Sender<Line>>> = Arc::default();
++    let (watched, stopping) = (reader_gone.clone(), remote.stopping.clone());
++    let cancelled = Arc::new(move || stopping.load(Ordering::Acquire) || watched.get().is_some_and(mpsc::Sender::is_closed));
++    let opened = tokio::task::spawn_blocking(move || console_kernel::forward(&peer, false, &target, &[], STREAMED, cancelled)).await;
+     match opened.map_err(|error| error.to_string()).and_then(|opened| opened) {
+-        Ok((200, reader)) => streamed(remote, move |channel| { pipe(reader, channel); Ok(()) }).await,
++        Ok((200, reader)) => streamed(remote, move |channel| { let _ = reader_gone.set(channel.sender.clone()); pipe(reader, channel); Ok(()) }).await,
+         Ok((status, reader)) => blocking(move || relayed(status, reader, false)).await,
+         Err(error) => failed(unreachable_peer(false, error)),
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml
+index eb2ba79..7f5f43c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/📦️packages/🦀️rust/Cargo.toml
+@@ -35,5 +35,5 @@ machine_state = { path = "../../../../../../../../🔨️modules/🏃️process/
+ repo_blockers = { path = "../../../../../🚧️blockers/📦️packages/🦀️rust", package = "semio-framework-repo-blockers" }
+ serde_json = { workspace = true }
+ getrandom = "0.3.4"
+-ureq = { version = "2" }
++semio-framework-repo-fleet-http = { path = "../../../../../📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust" }
+ axum = { version = "0.8", default-features = false }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs
+index bf7d786..68714cf 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🎛️console/🧠️kernel/🤝️peer/🦀️.rs
+@@ -4,6 +4,9 @@ use super::{err, Duration, Value};
+ #[cfg(test)]
+ use serde_json::json;
+ use std::io::{self, Read};
++use std::sync::Arc;
++use std::time::Instant;
++use semio_framework_repo_fleet_http::{get_via, open_via, post_via, tls::{self, Trust}, Body, Failure, Opened, Request, Streaming};
+ 
+ const PEER_RESPONSE_LIMIT: u64 = 32 * 1024 * 1024;
+ pub const SERVER_ROSTER_RESPONSE_LIMIT: u64 = 1024 * 1024;
+@@ -52,55 +55,40 @@ fn peer_tokens_that_an_error_could_echo_are_refused() {
+     assert!(endpoint(&serde_json::json!({"url": "https://worker.invalid", "token": "printable-token"})).is_ok());
+ }
+ 
+-/// 🪃️ Sends one request on to a peer with its credential and hands back the status and the unread body. The read
+-/// bound outlasts the pings of a stream; the request is marked so the peer never forwards it again.
+-pub fn forward(peer: &Value, post: bool, path_and_query: &str, body: &[u8]) -> Result<(u16, Box<dyn Read + Send + Sync>), String> {
++/// ☎️ Opens one request to a peer under its credential; the certificate of an `https` peer is checked against the roots of the system, and redirects are not followed.
++fn open(url: &str, headers: &[(String, String)], payload: Option<&[u8]>, head: Duration, limit: u64, cancelled: Arc<dyn Fn() -> bool + Send + Sync>) -> Result<Opened, Failure> {
++    let request = Request { url, headers, deadline: Instant::now() + head, cancelled: &*cancelled, maximum_bytes: usize::try_from(limit).unwrap_or(usize::MAX) };
++    let streamed = cancelled.clone();
++    open_via(&request, payload.map(|body| ("application/json", body)), tls::system(), &Trust::default(), Streaming { connect: Duration::from_secs(3), silence: Duration::from_secs(40), cancelled: Box::new(move || streamed()) })
++}
++
++/// 🪃️ Sends one request on to a peer with its credential and hands back the status and the unread body. The silence
++/// bound outlasts the pings of a stream, `limit` bounds the whole body, and the request is marked so the peer never forwards it again.
++pub fn forward(peer: &Value, post: bool, path_and_query: &str, body: &[u8], limit: u64, cancelled: Arc<dyn Fn() -> bool + Send + Sync>) -> Result<(u16, Body), String> {
+     let (base, token) = endpoint(peer)?;
+-    let request = ureq::AgentBuilder::new()
+-        .redirects(0)
+-        .timeout_connect(Duration::from_secs(3))
+-        .timeout_read(Duration::from_secs(40))
+-        .build()
+-        .request(if post { "POST" } else { "GET" }, &format!("{base}/api/{path_and_query}"))
+-        .set("Authorization", &format!("Bearer {token}"))
+-        .set("x-semio-forwarded", "1");
+-    let result = if post { request.set("Content-Type", "application/json").send_bytes(body) } else { request.call() };
+-    let response = match result {
+-        Ok(response) => response,
+-        Err(ureq::Error::Status(_, response)) => response,
+-        Err(error) => return Err(err(error)),
+-    };
+-    Ok((response.status(), response.into_reader()))
++    let headers = [("authorization".to_owned(), format!("Bearer {token}")), ("x-semio-forwarded".to_owned(), "1".to_owned())];
++    let opened = open(&format!("{base}/api/{path_and_query}"), &headers, post.then_some(body), Duration::from_secs(40), limit, cancelled).map_err(|failure| format!("{failure:?}"))?;
++    Ok((opened.status, opened.body))
+ }
+ 
+ fn remote_response(peer: &Value, path: &str, at: Option<u64>, body: Option<&Value>) -> Result<(u16, Value), String> {
+     let (base, token) = endpoint(peer)?;
+     let suffix = at.map(|t| format!("?at={t}")).unwrap_or_default();
+-    let agent = ureq::AgentBuilder::new()
+-        .redirects(0)
+-        .timeout(match path { "local" | WORKER_ROSTER_ROUTE => Duration::from_millis(1500), "codebase" => Duration::from_secs(35), _ => Duration::from_secs(8) })
+-        .build();
+-    let request = agent
+-        .request(if body.is_some() { "POST" } else { "GET" }, &format!("{base}/api/{path}{suffix}"))
+-        .set("Authorization", &format!("Bearer {token}"));
+-    let result = if let Some(action) = body {
+-        request.set("Content-Type", "application/json").send_string(&action.to_string())
+-    } else {
+-        request.call()
+-    };
+-    let response = match result {
+-        Ok(r) => r,
+-        Err(ureq::Error::Status(_, r)) => r,
+-        Err(e) => return Err(err(e)),
++    let url = format!("{base}/api/{path}{suffix}");
++    let headers = [("authorization".to_owned(), format!("Bearer {token}"))];
++    let timeout = match path { "local" | WORKER_ROSTER_ROUTE => Duration::from_millis(1500), "codebase" => Duration::from_secs(35), _ => Duration::from_secs(8) };
++    let limit = if path == WORKER_ROSTER_ROUTE && body.is_none() { SERVER_ROSTER_RESPONSE_LIMIT } else { PEER_RESPONSE_LIMIT };
++    let request = Request { url: &url, headers: &headers, deadline: Instant::now() + timeout, cancelled: &|| false, maximum_bytes: usize::try_from(limit).unwrap_or(usize::MAX) };
++    let answer = match body {
++        Some(action) => post_via(&request, "application/json", action.to_string().as_bytes(), tls::system(), &Trust::default()),
++        None => get_via(&request, tls::system(), &Trust::default()),
+     };
+-    let status = response.status();
+-    let reader = response.into_reader();
+-    let value: Value = match (path, body.is_none()) {
+-        (WORKER_ROSTER_ROUTE, true) => decode_resource_response(reader, SERVER_ROSTER_RESPONSE_LIMIT),
+-        ("local" | "state", true) | (_, false) => decode_resource_response(reader, PEER_RESPONSE_LIMIT),
+-        _ => serde_json::from_reader(reader.take(PEER_RESPONSE_LIMIT)),
+-    }.map_err(err)?;
+-    Ok((status, value))
++    let response = answer.map_err(|failure| match failure {
++        Failure::TooLarge => "peer resource response exceeds byte limit / Ressourcenantwort überschreitet das Byte-Limit".to_owned(),
++        other => format!("{other:?}"),
++    })?;
++    let value = decode_resource_response(response.body.as_slice(), limit).map_err(err)?;
++    Ok((response.status, value))
+ }
+ 
+ pub fn remote(peer: &Value, path: &str, at: Option<u64>) -> Result<Value, String> {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust/Cargo.toml
+index c471dd5..e1c4ce6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/📦️packages/🦀️rust/Cargo.toml
+@@ -18,3 +18,6 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-repo-fleet-tls = { path = "../../🔒️tls/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+index 916aa99..7fa6d6a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🍎️macos/🦀️.rs
+@@ -1,42 +1,59 @@
+-//! 🍎️ TLS on macOS through the Secure Transport of Security.framework (`SSLContext`, TLS 1.2 and lower; the framework offers TLS 1.3 only through `Network.framework`, whose block based API does not fit a blocking stream). The certificate chain is evaluated by the system (`SecTrust`) for the host, with the extra roots of `Trust` as anchors besides the system roots.
++//! 🍎️ TLS on macOS through `Network.framework`: TLS 1.2 at least, 1.3 when the server offers it. The framework resolves, connects and encrypts on a dispatch queue and reports through blocks; a condition variable turns that into the blocking `Channel` with its timeouts. The certificate chain is evaluated by the system (`SecTrust`) for the host, with the anchors `Trust` gives for that host besides the system roots. Resumption is off and a connection counts only after that evaluation, so no connection inherits the trust of an earlier one.
+ //!
+-//! @see https://developer.apple.com/documentation/security/secure_transport
++//! @see https://developer.apple.com/documentation/network
++//! @see https://clang.llvm.org/docs/Block-ABI-Apple.html
+ 
+-use super::{certificates, Channel, Connector, Error, Trust, Wait};
+-use std::ffi::c_void;
+-use std::io::{self, ErrorKind, Read, Write};
+-use std::net::TcpStream;
++use super::{Channel, Connector, Error, Trust, Wait};
++use std::collections::VecDeque;
++use std::ffi::{c_char, c_void, CString};
++use std::io::{self, ErrorKind, Read};
++use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+ use std::time::{Duration, Instant};
+ 
+ type Ref = *const c_void;
+-type Status = i32;
++type Object = *mut c_void;
+ 
+-const WOULD_BLOCK: Status = -9803;
+-const CLOSED_GRACEFUL: Status = -9805;
+-const SERVER_AUTH_COMPLETED: Status = -9841;
+-const IO_ERROR: Status = -36;
+ const UTF8: u32 = 0x0800_0100;
+-const TLS_1_2: i32 = 8;
++const TLS_1_2: u16 = 0x0303;
++const WAITING: i32 = 1;
++const READY: i32 = 3;
++const FAILED: i32 = 4;
++const TLS_DOMAIN: i32 = 3;
++const HAS_COPY_DISPOSE: i32 = 1 << 25;
++const SLICE: Duration = Duration::from_millis(50);
+ 
+-type ReadFunction = extern "C" fn(*const c_void, *mut c_void, *mut usize) -> Status;
+-type WriteFunction = extern "C" fn(*const c_void, *const c_void, *mut usize) -> Status;
++#[link(name = "Network", kind = "framework")]
++extern "C" {
++    static _nw_content_context_default_message: Object;
++    fn nw_endpoint_create_host(host: *const c_char, port: *const c_char) -> Object;
++    fn nw_parameters_create_secure_tcp(configure_tls: Ref, configure_tcp: Ref) -> Object;
++    fn nw_parameters_set_prefer_no_proxy(parameters: Object, prefer: bool);
++    fn nw_tls_copy_sec_protocol_options(options: Object) -> Object;
++    fn nw_tcp_options_set_no_delay(options: Object, no_delay: bool);
++    fn nw_connection_create(endpoint: Object, parameters: Object) -> Object;
++    fn nw_connection_set_queue(connection: Object, queue: Object);
++    fn nw_connection_set_state_changed_handler(connection: Object, handler: Ref);
++    fn nw_connection_start(connection: Object);
++    fn nw_connection_receive(connection: Object, minimum: u32, maximum: u32, completion: Ref);
++    fn nw_connection_send(connection: Object, content: Object, context: Object, complete: bool, completion: Ref);
++    fn nw_connection_force_cancel(connection: Object);
++    fn nw_content_context_get_is_final(context: Object) -> bool;
++    fn nw_error_get_error_domain(error: Object) -> i32;
++    fn nw_error_get_error_code(error: Object) -> i32;
++    fn nw_release(object: Object);
++}
+ 
+ #[link(name = "Security", kind = "framework")]
+ extern "C" {
+-    fn SSLCreateContext(allocator: Ref, side: i32, kind: i32) -> *mut c_void;
+-    fn SSLSetIOFuncs(context: *mut c_void, read: ReadFunction, write: WriteFunction) -> Status;
+-    fn SSLSetConnection(context: *mut c_void, connection: *const c_void) -> Status;
+-    fn SSLSetPeerDomainName(context: *mut c_void, name: *const u8, length: usize) -> Status;
+-    fn SSLSetSessionOption(context: *mut c_void, option: i32, value: u8) -> Status;
+-    fn SSLSetProtocolVersionMin(context: *mut c_void, version: i32) -> Status;
+-    fn SSLHandshake(context: *mut c_void) -> Status;
+-    fn SSLRead(context: *mut c_void, data: *mut c_void, length: usize, processed: *mut usize) -> Status;
+-    fn SSLWrite(context: *mut c_void, data: *const c_void, length: usize, processed: *mut usize) -> Status;
+-    fn SSLClose(context: *mut c_void) -> Status;
+-    fn SSLCopyPeerTrust(context: *mut c_void, trust: *mut Ref) -> Status;
+-    fn SecTrustSetAnchorCertificates(trust: Ref, anchors: Ref) -> Status;
+-    fn SecTrustSetAnchorCertificatesOnly(trust: Ref, only: u8) -> Status;
+-    fn SecTrustSetPolicies(trust: Ref, policies: Ref) -> Status;
++    fn sec_protocol_options_set_min_tls_protocol_version(options: Object, version: u16);
++    fn sec_protocol_options_set_tls_resumption_enabled(options: Object, enabled: bool);
++    fn sec_protocol_options_set_tls_tickets_enabled(options: Object, enabled: bool);
++    fn sec_protocol_options_set_verify_block(options: Object, block: Ref, queue: Object);
++    fn sec_trust_copy_ref(trust: Object) -> Ref;
++    fn sec_release(object: Object);
++    fn SecTrustSetAnchorCertificates(trust: Ref, anchors: Ref) -> i32;
++    fn SecTrustSetAnchorCertificatesOnly(trust: Ref, only: u8) -> i32;
++    fn SecTrustSetPolicies(trust: Ref, policies: Ref) -> i32;
+     fn SecTrustEvaluateWithError(trust: Ref, error: *mut Ref) -> u8;
+     fn SecPolicyCreateSSL(server: u8, hostname: Ref) -> Ref;
+     fn SecCertificateCreateWithData(allocator: Ref, data: Ref) -> Ref;
+@@ -53,58 +70,163 @@ extern "C" {
+     fn CFStringGetCString(string: Ref, buffer: *mut u8, size: isize, encoding: u32) -> u8;
+ }
+ 
+-struct Owned(Ref);
++extern "C" {
++    static _NSConcreteStackBlock: c_void;
++    fn dispatch_queue_create(label: *const c_char, attributes: Ref) -> Object;
++    fn dispatch_release(object: Object);
++    fn dispatch_data_create(buffer: *const c_void, size: usize, queue: Object, destructor: Ref) -> Object;
++    fn dispatch_data_create_map(data: Object, buffer: *mut *const u8, size: *mut usize) -> Object;
++}
+ 
+-impl Drop for Owned {
++#[repr(C)]
++struct Descriptor { reserved: usize, size: usize, copy: extern "C" fn(*mut Block, *const Block), dispose: extern "C" fn(*const Block) }
++
++/// 🧱️ A block of the clang ABI that captures the shared state of one connection; the framework copies it to the heap, which retains the state.
++#[repr(C)]
++struct Block { isa: *const c_void, flags: i32, reserved: i32, invoke: *const c_void, descriptor: *const Descriptor, shared: *const Shared }
++
++static DESCRIPTOR: Descriptor = Descriptor { reserved: 0, size: std::mem::size_of::<Block>(), copy: retain, dispose: release };
++
++extern "C" fn retain(copy: *mut Block, _original: *const Block) {
++    // SAFETY: the pointer of the copied block comes from a live `Arc`.
++    unsafe { Arc::increment_strong_count((*copy).shared) }
++}
++
++extern "C" fn release(block: *const Block) {
++    // SAFETY: balances the retain of this copy.
++    unsafe { Arc::decrement_strong_count((*block).shared) }
++}
++
++fn block(shared: *const Shared, invoke: *const c_void) -> Block {
++    let isa = std::ptr::addr_of!(_NSConcreteStackBlock);
++    Block { isa, flags: HAS_COPY_DISPOSE, reserved: 0, invoke, descriptor: &DESCRIPTOR, shared }
++}
++
++fn pointer(block: &Block) -> Ref { std::ptr::from_ref(block).cast() }
++
++#[derive(Default)]
++struct Events { ready: bool, verified: bool, failure: Option<(i32, i32)>, distrust: Option<String>, inbound: VecDeque<u8>, receiving: bool, sending: bool, ended: bool }
++
++struct Shared { host: String, anchors: Vec<Vec<u8>>, queue: Object, events: Mutex<Events>, changed: Condvar }
++
++// SAFETY: the queue is a thread safe object and everything else that changes is behind the mutex.
++unsafe impl Send for Shared {}
++// SAFETY: see `Send`.
++unsafe impl Sync for Shared {}
++
++impl Drop for Shared {
+     fn drop(&mut self) {
+-        // SAFETY: the reference is owned (created by a Create function) and released once.
+-        if !self.0.is_null() { unsafe { CFRelease(self.0) } }
++        // SAFETY: the queue was created for this state and is released once.
++        unsafe { dispatch_release(self.queue) }
+     }
+ }
+ 
+-struct Wire { tcp: TcpStream }
+-
+-extern "C" fn read_callback(connection: *const c_void, data: *mut c_void, length: *mut usize) -> Status {
+-    // SAFETY: `connection` is the `Wire` registered with SSLSetConnection and alive as long as the context; `data` is valid for `*length` bytes.
+-    let (wire, buffer) = unsafe { (&mut *(connection as *mut Wire), std::slice::from_raw_parts_mut(data.cast::<u8>(), *length)) };
+-    let wanted = buffer.len();
+-    let result = loop { match wire.tcp.read(buffer) { Err(error) if error.kind() == ErrorKind::Interrupted => {} other => break other } };
+-    let (count, status) = match result {
+-        Ok(0) if wanted > 0 => (0, CLOSED_GRACEFUL),
+-        Ok(count) if count < wanted => (count, WOULD_BLOCK),
+-        Ok(count) => (count, 0),
+-        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => (0, WOULD_BLOCK),
+-        Err(_) => (0, IO_ERROR),
+-    };
+-    // SAFETY: `length` is a valid out parameter.
+-    unsafe { *length = count };
+-    status
+-}
+-
+-extern "C" fn write_callback(connection: *const c_void, data: *const c_void, length: *mut usize) -> Status {
+-    // SAFETY: see `read_callback`.
+-    let (wire, buffer) = unsafe { (&mut *(connection as *mut Wire), std::slice::from_raw_parts(data.cast::<u8>(), *length)) };
+-    let result = loop { match wire.tcp.write(buffer) { Err(error) if error.kind() == ErrorKind::Interrupted => {} other => break other } };
+-    let (count, status) = match result {
+-        Ok(count) if count < buffer.len() => (count, WOULD_BLOCK),
+-        Ok(count) => (count, 0),
+-        Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => (0, WOULD_BLOCK),
+-        Err(_) => (0, IO_ERROR),
+-    };
+-    // SAFETY: `length` is a valid out parameter.
+-    unsafe { *length = count };
+-    status
+-}
+-
+-/// 🍎️ The Secure Transport backend.
+-pub struct SecureTransport;
+-
+-struct Session { context: *mut c_void, wire: Box<Wire>, deadline: Instant }
++impl Shared {
++    fn lock(&self) -> MutexGuard<'_, Events> { self.events.lock().unwrap_or_else(PoisonError::into_inner) }
+ 
+-impl Drop for Session {
++    fn wait<'a>(&self, events: MutexGuard<'a, Events>, limit: Duration) -> MutexGuard<'a, Events> { self.changed.wait_timeout(events, limit).unwrap_or_else(PoisonError::into_inner).0 }
++
++    fn update(&self, change: impl FnOnce(&mut Events)) {
++        change(&mut self.lock());
++        self.changed.notify_all();
++    }
++}
++
++/// 📥️ The state behind a block that the framework is running.
++///
++/// # Safety
++/// `block` is a block built by `block` whose captured state is retained.
++unsafe fn captured<'a>(block: *const Block) -> &'a Shared { &*(*block).shared }
++
++fn reason(error: Object) -> Option<(i32, i32)> {
++    // SAFETY: a non-null error of the framework is valid during the callback.
++    (!error.is_null()).then(|| unsafe { (nw_error_get_error_domain(error), nw_error_get_error_code(error)) })
++}
++
++extern "C" fn configure_tls(this: *const Block, options: Object) {
++    // SAFETY: the framework passes the TLS options during `nw_parameters_create_secure_tcp`, while the captured state is alive.
++    unsafe {
++        let security = nw_tls_copy_sec_protocol_options(options);
++        sec_protocol_options_set_min_tls_protocol_version(security, TLS_1_2);
++        sec_protocol_options_set_tls_resumption_enabled(security, false);
++        sec_protocol_options_set_tls_tickets_enabled(security, false);
++        let verifier = block((*this).shared, verify as *const c_void);
++        sec_protocol_options_set_verify_block(security, pointer(&verifier), captured(this).queue);
++        sec_release(security);
++    }
++}
++
++extern "C" fn configure_tcp(_this: *const Block, options: Object) {
++    // SAFETY: the framework passes valid TCP options.
++    unsafe { nw_tcp_options_set_no_delay(options, true) }
++}
++
++extern "C" fn state_changed(this: *const Block, state: i32, error: Object) {
++    // SAFETY: called by the framework with the block built in `connect`.
++    let shared = unsafe { captured(this) };
++    let failure = reason(error);
++    shared.update(|events| match state {
++        READY => events.ready = true,
++        WAITING | FAILED => events.failure = events.failure.or(failure),
++        _ => {}
++    });
++}
++
++#[repr(C)]
++struct Completion { isa: *const c_void, flags: i32, reserved: i32, invoke: extern "C" fn(*const Completion, bool) }
++
++extern "C" fn verify(this: *const Block, _metadata: Object, trust: Object, complete: *const Completion) {
++    // SAFETY: the framework passes a valid trust object and completion block.
++    unsafe {
++        let shared = captured(this);
++        let chain = Owned(sec_trust_copy_ref(trust));
++        let verdict = evaluate(chain.0, &shared.host, &shared.anchors);
++        let trusted = verdict.is_ok();
++        shared.update(|events| match verdict {
++            Ok(()) => events.verified = true,
++            Err(text) => events.distrust = Some(text),
++        });
++        ((*complete).invoke)(complete, trusted);
++    }
++}
++
++extern "C" fn received(this: *const Block, content: Object, context: Object, complete: bool, error: Object) {
++    // SAFETY: the content is valid during the callback; its mapping is contiguous and released after the copy.
++    unsafe {
++        let mut bytes = Vec::new();
++        if !content.is_null() {
++            let (mut start, mut length) = (std::ptr::null::<u8>(), 0usize);
++            let map = dispatch_data_create_map(content, &mut start, &mut length);
++            if length > 0 { bytes.extend_from_slice(std::slice::from_raw_parts(start, length)); }
++            dispatch_release(map);
++        }
++        let last = error.is_null() && complete && (context.is_null() || nw_content_context_get_is_final(context));
++        let failure = reason(error);
++        captured(this).update(|events| {
++            events.receiving = false;
++            events.inbound.extend(bytes);
++            events.ended |= last;
++            events.failure = events.failure.or(failure);
++        });
++    }
++}
++
++extern "C" fn sent(this: *const Block, error: Object) {
++    // SAFETY: called by the framework with the block built in `write`.
++    let shared = unsafe { captured(this) };
++    let failure = reason(error);
++    shared.update(|events| {
++        events.sending = false;
++        events.failure = events.failure.or(failure);
++    });
++}
++
++struct Owned(Ref);
++
++impl Drop for Owned {
+     fn drop(&mut self) {
+-        // SAFETY: the context was created by SSLCreateContext, is closed and released once, and the wire outlives it (field order).
+-        unsafe { SSLClose(self.context); CFRelease(self.context) }
++        // SAFETY: the reference is owned (created by a Create or copy function) and released once.
++        if !self.0.is_null() { unsafe { CFRelease(self.0) } }
+     }
+ }
+ 
+@@ -121,101 +243,158 @@ fn describe(error: Ref) -> String {
+     "unknown".to_owned()
+ }
+ 
+-fn evaluate(context: *mut c_void, host: &str, trust: &Trust) -> Result<(), Error> {
+-    // SAFETY: every reference passed below is valid for the call and every created one is released by `Owned`.
++/// 🛡️ The verdict of the system on a certificate chain for `host`, with `anchors` (DER) besides the system roots.
++///
++/// # Safety
++/// `peer` is a valid `SecTrustRef` or null.
++unsafe fn evaluate(peer: Ref, host: &str, anchors: &[Vec<u8>]) -> Result<(), String> {
++    if peer.is_null() { return Err("no certificate of the server".to_owned()); }
++    let name = Owned(CFStringCreateWithBytes(std::ptr::null(), host.as_ptr(), host.len() as isize, UTF8, 0));
++    if name.0.is_null() { return Err("the host name cannot be checked".to_owned()); }
++    let policy = Owned(SecPolicyCreateSSL(1, name.0));
++    let policies = Owned(CFArrayCreate(std::ptr::null(), &policy.0, 1, std::ptr::addr_of!(kCFTypeArrayCallBacks)));
++    if SecTrustSetPolicies(peer, policies.0) != 0 { return Err("the host policy was refused".to_owned()); }
++    let roots: Vec<Owned> = anchors.iter().filter_map(|der| {
++        let data = Owned(CFDataCreate(std::ptr::null(), der.as_ptr(), der.len() as isize));
++        let certificate = SecCertificateCreateWithData(std::ptr::null(), data.0);
++        (!certificate.is_null()).then(|| Owned(certificate))
++    }).collect();
++    if !roots.is_empty() {
++        let values: Vec<Ref> = roots.iter().map(|root| root.0).collect();
++        let list = Owned(CFArrayCreate(std::ptr::null(), values.as_ptr(), values.len() as isize, std::ptr::addr_of!(kCFTypeArrayCallBacks)));
++        SecTrustSetAnchorCertificates(peer, list.0);
++        SecTrustSetAnchorCertificatesOnly(peer, 0);
++    }
++    let mut error: Ref = std::ptr::null();
++    if SecTrustEvaluateWithError(peer, &mut error) != 0 { return Ok(()); }
++    let text = describe(error);
++    if !error.is_null() { CFRelease(error); }
++    Err(text)
++}
++
++/// 🍎️ The `Network.framework` backend.
++pub struct Network;
++
++struct Session { connection: Object, shared: Arc<Shared>, read_timeout: Option<Duration> }
++
++// SAFETY: the connection object is thread safe and the shared state is behind a mutex.
++unsafe impl Send for Session {}
++
++impl Drop for Session {
++    fn drop(&mut self) {
++        // SAFETY: the connection was created once; pending blocks hold their own references to the shared state.
++        unsafe { nw_connection_force_cancel(self.connection); nw_release(self.connection) }
++    }
++}
++
++fn open(shared: Arc<Shared>, host: &str, port: u16) -> Result<Session, Error> {
++    let text = |value: String| CString::new(value).map_err(|_| Error::Unreachable("host".to_owned()));
++    let (host, port) = (text(host.to_owned())?, text(port.to_string())?);
++    let state = Arc::as_ptr(&shared);
++    let (secure, plain, changed) = (block(state, configure_tls as *const c_void), block(state, configure_tcp as *const c_void), block(state, state_changed as *const c_void));
++    // SAFETY: the strings and the stack blocks live through the calls; the framework copies the blocks it keeps.
+     unsafe {
+-        let mut peer: Ref = std::ptr::null();
+-        if SSLCopyPeerTrust(context, &mut peer) != 0 || peer.is_null() { return Err(Error::Untrusted("no certificate of the server".to_owned())); }
+-        let peer = Owned(peer);
+-        let name = Owned(CFStringCreateWithBytes(std::ptr::null(), host.as_ptr(), host.len() as isize, UTF8, 0));
+-        let policy = Owned(SecPolicyCreateSSL(1, name.0));
+-        let policies = Owned(CFArrayCreate(std::ptr::null(), &policy.0, 1, std::ptr::addr_of!(kCFTypeArrayCallBacks)));
+-        SecTrustSetPolicies(peer.0, policies.0);
+-        let anchors: Vec<Owned> = trust.roots_pem.iter().flat_map(|pem| certificates(pem)).filter_map(|der| {
+-            let data = Owned(CFDataCreate(std::ptr::null(), der.as_ptr(), der.len() as isize));
+-            let certificate = SecCertificateCreateWithData(std::ptr::null(), data.0);
+-            (!certificate.is_null()).then(|| Owned(certificate))
+-        }).collect();
+-        if !anchors.is_empty() {
+-            let values: Vec<Ref> = anchors.iter().map(|anchor| anchor.0).collect();
+-            let list = Owned(CFArrayCreate(std::ptr::null(), values.as_ptr(), values.len() as isize, std::ptr::addr_of!(kCFTypeArrayCallBacks)));
+-            SecTrustSetAnchorCertificates(peer.0, list.0);
+-            SecTrustSetAnchorCertificatesOnly(peer.0, 0);
++        let parameters = nw_parameters_create_secure_tcp(pointer(&secure), pointer(&plain));
++        if parameters.is_null() { return Err(Error::Unavailable("nw_parameters_create_secure_tcp".to_owned())); }
++        nw_parameters_set_prefer_no_proxy(parameters, true);
++        let endpoint = nw_endpoint_create_host(host.as_ptr(), port.as_ptr());
++        if endpoint.is_null() {
++            nw_release(parameters);
++            return Err(Error::Unreachable("address".to_owned()));
+         }
+-        let mut error: Ref = std::ptr::null();
+-        if SecTrustEvaluateWithError(peer.0, &mut error) != 0 { return Ok(()); }
+-        let reason = describe(error);
+-        if !error.is_null() { CFRelease(error); }
+-        Err(Error::Untrusted(reason))
++        let connection = nw_connection_create(endpoint, parameters);
++        nw_release(endpoint);
++        nw_release(parameters);
++        if connection.is_null() { return Err(Error::Unavailable("nw_connection_create".to_owned())); }
++        nw_connection_set_queue(connection, shared.queue);
++        nw_connection_set_state_changed_handler(connection, pointer(&changed));
++        nw_connection_start(connection);
++        Ok(Session { connection, shared, read_timeout: None })
+     }
+ }
+ 
+-impl Connector for SecureTransport {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
+-        let failed = |text: &str| Error::Handshake(text.to_owned());
+-        tcp.set_write_timeout(Some(wait.left()?)).map_err(|error| failed(&error.to_string()))?;
+-        tcp.set_read_timeout(Some(Duration::from_millis(50))).map_err(|error| failed(&error.to_string()))?;
+-        let wire = Box::new(Wire { tcp });
+-        // SAFETY: kSSLClientSide = 1 and kSSLStreamType = 0; the wire is boxed and kept in the session for the life of the context.
+-        let context = unsafe { SSLCreateContext(std::ptr::null(), 1, 0) };
+-        if context.is_null() { return Err(Error::Unavailable("SSLCreateContext".to_owned())); }
+-        let session = Session { context, wire, deadline: wait.deadline };
+-        let connection: *const Wire = &*session.wire;
+-        // SAFETY: the context is valid; the host bytes are valid for the call; option 0 is kSSLSessionOptionBreakOnServerAuth.
+-        let setup = unsafe {
+-            SSLSetIOFuncs(context, read_callback, write_callback)
+-                | SSLSetConnection(context, connection.cast())
+-                | SSLSetProtocolVersionMin(context, TLS_1_2)
+-                | SSLSetSessionOption(context, 0, 1)
+-                | SSLSetPeerDomainName(context, host.as_ptr(), host.len())
+-        };
+-        if setup != 0 { return Err(failed("the session could not be set up")); }
++impl Connector for Network {
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
++        wait.left()?;
++        let anchors = trust.anchors(host);
++        // SAFETY: a serial queue with a static label.
++        let queue = unsafe { dispatch_queue_create(b"semio.repo.tls\0".as_ptr().cast(), std::ptr::null()) };
++        let session = open(Arc::new(Shared { host: host.to_owned(), anchors, queue, events: Mutex::default(), changed: Condvar::new() }), host, port)?;
++        let shared = Arc::clone(&session.shared);
++        let mut events = shared.lock();
+         loop {
+-            wait.left()?;
+-            // SAFETY: the context is configured.
+-            match unsafe { SSLHandshake(context) } {
+-                0 => break,
+-                SERVER_AUTH_COMPLETED => evaluate(context, host, trust)?,
+-                WOULD_BLOCK => {}
+-                status => return Err(Error::Handshake(format!("SSLHandshake {status}"))),
++            if let Some(text) = events.distrust.take() { return Err(Error::Untrusted(text)); }
++            if let Some((domain, code)) = events.failure {
++                return Err(if domain == TLS_DOMAIN { Error::Handshake(format!("TLS error {code}")) } else { Error::Unreachable(format!("network error {domain}/{code}")) });
++            }
++            if events.ready {
++                if !events.verified { return Err(Error::Untrusted("the certificate was not evaluated".to_owned())); }
++                break;
+             }
++            let left = wait.left()?;
++            events = shared.wait(events, left.min(SLICE));
+         }
++        drop(events);
+         Ok(Box::new(session))
+     }
+ }
+ 
++fn broken((domain, code): (i32, i32)) -> io::Error { io::Error::other(format!("network error {domain}/{code}")) }
++
+ impl Read for Session {
+     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+-        let mut processed = 0usize;
+-        // SAFETY: the buffer is valid for its length.
+-        let status = unsafe { SSLRead(self.context, buffer.as_mut_ptr().cast(), buffer.len(), &mut processed) };
+-        match status {
+-            0 => Ok(processed),
+-            _ if processed > 0 && status == WOULD_BLOCK => Ok(processed),
+-            WOULD_BLOCK => Err(ErrorKind::WouldBlock.into()),
+-            CLOSED_GRACEFUL => Ok(processed),
+-            other => Err(io::Error::other(format!("SSLRead {other}"))),
+-        }
+-    }
+-}
+-
+-impl Write for Session {
+-    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
++        if buffer.is_empty() { return Ok(0); }
++        let until = self.read_timeout.map(|limit| Instant::now() + limit);
++        let shared = Arc::clone(&self.shared);
++        let mut events = shared.lock();
+         loop {
+-            let mut processed = 0usize;
+-            // SAFETY: the buffer is valid for its length; a retry after errSSLWouldBlock passes the same data, as the framework asks.
+-            let status = unsafe { SSLWrite(self.context, buffer.as_ptr().cast(), buffer.len(), &mut processed) };
+-            match status {
+-                0 => return Ok(buffer.len()),
+-                WOULD_BLOCK if Instant::now() < self.deadline => {}
+-                WOULD_BLOCK => return Err(ErrorKind::TimedOut.into()),
+-                other => return Err(io::Error::other(format!("SSLWrite {other}"))),
++            if !events.inbound.is_empty() { return events.inbound.read(buffer); }
++            if let Some(failure) = events.failure { return Err(broken(failure)); }
++            if events.ended { return Ok(0); }
++            if !events.receiving {
++                events.receiving = true;
++                let done = block(Arc::as_ptr(&shared), received as *const c_void);
++                // SAFETY: the callback runs on the queue and waits for this lock.
++                unsafe { nw_connection_receive(self.connection, 1, 65536, pointer(&done)) }
+             }
++            let left = until.map_or(SLICE, |at| at.saturating_duration_since(Instant::now()));
++            if left.is_zero() { return Err(ErrorKind::WouldBlock.into()); }
++            events = shared.wait(events, left);
+         }
+     }
+-    fn flush(&mut self) -> io::Result<()> { self.wire.tcp.flush() }
+ }
+ 
+ impl Channel for Session {
+-    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> { self.wire.tcp.set_read_timeout(timeout) }
++    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> {
++        self.read_timeout = timeout;
++        Ok(())
++    }
++
++    fn send(&mut self, data: &[u8], wait: &Wait<'_>) -> Result<(), Error> {
++        wait.left()?;
++        if data.is_empty() { return Ok(()); }
++        let lost = |failure| Error::Unreachable(broken(failure).to_string());
++        let shared = Arc::clone(&self.shared);
++        let mut events = shared.lock();
++        if let Some(failure) = events.failure { return Err(lost(failure)); }
++        events.sending = true;
++        let done = block(Arc::as_ptr(&shared), sent as *const c_void);
++        // SAFETY: the data object copies the buffer (default destructor) and is released after the send has taken it.
++        unsafe {
++            let content = dispatch_data_create(data.as_ptr().cast(), data.len(), std::ptr::null_mut(), std::ptr::null());
++            nw_connection_send(self.connection, content, _nw_content_context_default_message, true, pointer(&done));
++            dispatch_release(content);
++        }
++        while events.sending {
++            match wait.left() {
++                Ok(left) => events = shared.wait(events, left.min(SLICE)),
++                Err(why) => {
++                    // SAFETY: the connection is valid; a send that did not finish leaves the stream unusable.
++                    unsafe { nw_connection_force_cancel(self.connection) }
++                    return Err(why);
++                }
++            }
++        }
++        events.failure.map_or(Ok(()), |failure| Err(lost(failure)))
++    }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs
+index cce4b07..8088b3b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🐧️openssl/🦀️.rs
+@@ -1,10 +1,10 @@
+-//! 🐧️ TLS through the OpenSSL (or LibreSSL) of the machine, loaded at run time with `dlopen`/`dlsym`: nothing is linked, so a machine without the library only refuses `https` with `Error::Unavailable`; the system is the default on every unix but macOS and its symbols are those of OpenSSL 1.1, 3 and LibreSSL 3. The certificate chain and the host name (or IP address) are verified by the library, with the system roots (`SSL_CTX_set_default_verify_paths`) and the extra roots of `Trust`, which are anchors even when they are leaf certificates (`X509_V_FLAG_PARTIAL_CHAIN`, a pinned self-signed certificate).
++//! 🐧️ TLS through the OpenSSL (or LibreSSL) of the machine, loaded at run time with `dlopen`/`dlsym`: nothing is linked, so a machine without the library only refuses `https` with `Error::Unavailable`; the system is the default on every unix but macOS and its symbols are those of OpenSSL 1.1, 3 and LibreSSL 3. The certificate chain and the host name (or IP address) are verified by the library, with the system roots (`SSL_CTX_set_default_verify_paths`) and the anchors `Trust` gives for that host.
+ //!
+ //! @see https://docs.openssl.org/3.0/man7/ossl-guide-tls-client-block/
+ 
+-use super::{certificates, Channel, Connector, Error, Trust, Wait};
++use super::{dial, Channel, Connector, Error, Trust, Wait, SLICE};
+ use std::ffi::{c_char, c_int, c_long, c_void, CString};
+-use std::io::{self, ErrorKind, Read, Write};
++use std::io::{self, ErrorKind, Read};
+ use std::net::{IpAddr, TcpStream};
+ use std::os::fd::AsRawFd;
+ use std::sync::OnceLock;
+@@ -24,7 +24,6 @@ const VERIFY_PEER: c_int = 1;
+ const SET_MIN_PROTO: c_int = 123;
+ const SET_HOST_NAME: c_int = 55;
+ const TLS_1_2: c_long = 0x0303;
+-const PARTIAL_CHAIN: std::ffi::c_ulong = 0x8_0000;
+ 
+ type Pointer = *mut c_void;
+ 
+@@ -36,7 +35,6 @@ struct Api {
+     ctx_paths: unsafe extern "C" fn(Pointer) -> c_int,
+     ctx_store: unsafe extern "C" fn(Pointer) -> Pointer,
+     store_add: unsafe extern "C" fn(Pointer, Pointer) -> c_int,
+-    store_flags: unsafe extern "C" fn(Pointer, std::ffi::c_ulong) -> c_int,
+     d2i_x509: unsafe extern "C" fn(*mut Pointer, *mut *const u8, c_long) -> Pointer,
+     x509_free: unsafe extern "C" fn(Pointer),
+     method: unsafe extern "C" fn() -> Pointer,
+@@ -53,6 +51,7 @@ struct Api {
+     error: unsafe extern "C" fn(Pointer, c_int) -> c_int,
+     shutdown: unsafe extern "C" fn(Pointer) -> c_int,
+     verify_result: unsafe extern "C" fn(Pointer) -> c_long,
++    err_clear: unsafe extern "C" fn(),
+     err_get: unsafe extern "C" fn() -> std::ffi::c_ulong,
+     err_text: unsafe extern "C" fn(std::ffi::c_ulong, *mut c_char, usize),
+ }
+@@ -85,11 +84,11 @@ impl OpenSsl {
+         let both = [ssl, crypto];
+         Ok(Self { api: Api {
+             ctx_new: symbol(&both, "SSL_CTX_new")?, ctx_free: symbol(&both, "SSL_CTX_free")?, ctx_ctrl: symbol(&both, "SSL_CTX_ctrl")?, ctx_verify: symbol(&both, "SSL_CTX_set_verify")?,
+-            ctx_paths: symbol(&both, "SSL_CTX_set_default_verify_paths")?, ctx_store: symbol(&both, "SSL_CTX_get_cert_store")?, store_add: symbol(&both, "X509_STORE_add_cert")?, store_flags: symbol(&both, "X509_STORE_set_flags")?,
++            ctx_paths: symbol(&both, "SSL_CTX_set_default_verify_paths")?, ctx_store: symbol(&both, "SSL_CTX_get_cert_store")?, store_add: symbol(&both, "X509_STORE_add_cert")?,
+             d2i_x509: symbol(&both, "d2i_X509")?, x509_free: symbol(&both, "X509_free")?, method: symbol(&both, "TLS_client_method")?, new: symbol(&both, "SSL_new")?, free: symbol(&both, "SSL_free")?,
+             set_fd: symbol(&both, "SSL_set_fd")?, ctrl: symbol(&both, "SSL_ctrl")?, set1_host: symbol(&both, "SSL_set1_host")?, get0_param: symbol(&both, "SSL_get0_param")?,
+             set1_ip_asc: symbol(&both, "X509_VERIFY_PARAM_set1_ip_asc")?, connect: symbol(&both, "SSL_connect")?, read: symbol(&both, "SSL_read")?, write: symbol(&both, "SSL_write")?,
+-            error: symbol(&both, "SSL_get_error")?, shutdown: symbol(&both, "SSL_shutdown")?, verify_result: symbol(&both, "SSL_get_verify_result")?, err_get: symbol(&both, "ERR_get_error")?, err_text: symbol(&both, "ERR_error_string_n")?,
++            error: symbol(&both, "SSL_get_error")?, shutdown: symbol(&both, "SSL_shutdown")?, verify_result: symbol(&both, "SSL_get_verify_result")?, err_clear: symbol(&both, "ERR_clear_error")?, err_get: symbol(&both, "ERR_get_error")?, err_text: symbol(&both, "ERR_error_string_n")?,
+         } })
+     }
+ 
+@@ -106,6 +105,9 @@ impl OpenSsl {
+ 
+ struct Session { library: &'static OpenSsl, context: Pointer, ssl: Pointer, tcp: TcpStream }
+ 
++// SAFETY: a session is owned by one reader at a time; OpenSSL allows its objects to move between threads.
++unsafe impl Send for Session {}
++
+ impl Drop for Session {
+     fn drop(&mut self) {
+         // SAFETY: both objects were created by this library and are released once; the socket outlives them (field order).
+@@ -119,24 +121,27 @@ impl OpenSsl {
+ }
+ 
+ impl Connector for &'static OpenSsl {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
+         let library: &'static OpenSsl = *self;
+         let api = &library.api;
+         let failed = |text: String| Error::Handshake(text);
+-        tcp.set_write_timeout(Some(wait.left()?)).map_err(|error| failed(error.to_string()))?;
+-        tcp.set_read_timeout(Some(Duration::from_millis(50))).map_err(|error| failed(error.to_string()))?;
++        let tcp = dial(host, port, wait)?;
++        tcp.set_write_timeout(Some(wait.left()?.min(SLICE))).map_err(|error| failed(error.to_string()))?;
++        tcp.set_read_timeout(Some(SLICE)).map_err(|error| failed(error.to_string()))?;
+         let name = CString::new(host).map_err(|_| failed("host".to_owned()))?;
+         let address = host.parse::<IpAddr>().is_ok();
+         // SAFETY: every call passes pointers created by this library or valid C strings; objects are released by `Session` once it exists, and the context before it does not.
+         unsafe {
+             let context = (api.ctx_new)((api.method)());
+             if context.is_null() { return Err(failed(library.reason())); }
+-            (api.ctx_ctrl)(context, SET_MIN_PROTO, TLS_1_2, std::ptr::null_mut());
++            if (api.ctx_ctrl)(context, SET_MIN_PROTO, TLS_1_2, std::ptr::null_mut()) != 1 {
++                (api.ctx_free)(context);
++                return Err(Error::Unavailable("the library does not take TLS 1.2 as the minimum".to_owned()));
++            }
+             (api.ctx_verify)(context, VERIFY_PEER, std::ptr::null_mut());
+             (api.ctx_paths)(context);
+             let store = (api.ctx_store)(context);
+-            if !trust.roots_pem.is_empty() { (api.store_flags)(store, PARTIAL_CHAIN); }
+-            for der in trust.roots_pem.iter().flat_map(|pem| certificates(pem)) {
++            for der in trust.anchors(host) {
+                 let mut cursor = der.as_ptr();
+                 let certificate = (api.d2i_x509)(std::ptr::null_mut(), &mut cursor, der.len() as c_long);
+                 if !certificate.is_null() { (api.store_add)(store, certificate); (api.x509_free)(certificate); }
+@@ -148,6 +153,7 @@ impl Connector for &'static OpenSsl {
+             if checked != 1 || (api.set_fd)(ssl, session.tcp.as_raw_fd()) != 1 { return Err(failed("the session could not be set up".to_owned())); }
+             loop {
+                 wait.left()?;
++                (api.err_clear)();
+                 let status = (api.connect)(ssl);
+                 if status == 1 { break; }
+                 match (api.error)(ssl, status) {
+@@ -169,7 +175,7 @@ impl Read for Session {
+         let api = &self.library.api;
+         let length = c_int::try_from(buffer.len()).unwrap_or(c_int::MAX);
+         // SAFETY: the buffer is valid for `length` bytes.
+-        let status = unsafe { (api.read)(self.ssl, buffer.as_mut_ptr().cast(), length) };
++        let status = unsafe { (api.err_clear)(); (api.read)(self.ssl, buffer.as_mut_ptr().cast(), length) };
+         if status > 0 { return Ok(status as usize); }
+         // SAFETY: the object is valid.
+         match unsafe { (api.error)(self.ssl, status) } {
+@@ -180,26 +186,28 @@ impl Read for Session {
+     }
+ }
+ 
+-impl Write for Session {
+-    fn write(&mut self, buffer: &[u8]) -> io::Result<usize> {
++impl Channel for Session {
++    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> { self.tcp.set_read_timeout(timeout) }
++    fn send(&mut self, data: &[u8], wait: &Wait<'_>) -> Result<(), Error> {
+         let api = &self.library.api;
+-        let length = c_int::try_from(buffer.len()).unwrap_or(c_int::MAX);
+-        loop {
+-            // SAFETY: the buffer is valid for `length` bytes; a retry after WANT_WRITE passes the same data, as the library asks.
+-            let status = unsafe { (api.write)(self.ssl, buffer.as_ptr().cast(), length) };
+-            if status > 0 { return Ok(status as usize); }
++        let mut sent = 0;
++        while sent < data.len() {
++            wait.left()?;
++            let part = &data[sent..data.len().min(sent + 16384)];
++            // SAFETY: the buffer is valid for its length; a retry after WANT_WRITE passes the same data, as the library asks.
++            let status = unsafe { (api.err_clear)(); (api.write)(self.ssl, part.as_ptr().cast(), part.len() as c_int) };
++            if status > 0 {
++                sent += status as usize;
++                continue;
++            }
+             // SAFETY: the object is valid.
+             match unsafe { (api.error)(self.ssl, status) } {
+                 WANT_READ | WANT_WRITE => {}
+-                code => return Err(io::Error::other(format!("SSL_write {code}: {}", self.library.reason()))),
++                code => return Err(Error::Unreachable(format!("SSL_write {code}: {}", self.library.reason()))),
+             }
+         }
++        Ok(())
+     }
+-    fn flush(&mut self) -> io::Result<()> { self.tcp.flush() }
+-}
+-
+-impl Channel for Session {
+-    fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> { self.tcp.set_read_timeout(timeout) }
+ }
+ 
+ static LOADED: OnceLock<Result<&'static OpenSsl, String>> = OnceLock::new();
+@@ -208,11 +216,11 @@ static LOADED: OnceLock<Result<&'static OpenSsl, String>> = OnceLock::new();
+ pub struct System;
+ 
+ impl Connector for System {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
+         let loaded = LOADED.get_or_init(|| OpenSsl::load(
+             &["libssl.so.3", "libssl.so.1.1", "libssl.so", "libssl.3.dylib", "libssl.dylib", "libssl.so.1.0.0"],
+             &["libcrypto.so.3", "libcrypto.so.1.1", "libcrypto.so", "libcrypto.3.dylib", "libcrypto.dylib", "libcrypto.so.1.0.0"],
+         ).map(OpenSsl::connector));
+-        match loaded { Ok(connector) => connector.connect(host, tcp, trust, wait), Err(text) => Err(Error::Unavailable(text.clone())) }
++        match loaded { Ok(connector) => connector.connect(host, port, trust, wait), Err(text) => Err(Error::Unavailable(text.clone())) }
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust/Cargo.toml
+index 7f9e40a..329ca0b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/📦️packages/🦀️rust/Cargo.toml
+@@ -4,7 +4,7 @@ name = "semio-framework-repo-fleet-tls"
+ version = "0.1.0"
+ edition = "2021"
+ rust-version.workspace = true
+-description = "The TLS seam of the fleet readers: a connector interface and the system backends (Security.framework, SChannel, OpenSSL loaded at run time), without a link-time or crate dependency"
++description = "The TLS seam of the fleet readers: a connector interface and the system backends (Network.framework, SChannel, OpenSSL loaded at run time), without a link-time or crate dependency"
+ 
+ [package.metadata.semio]
+ role = "tool"
+@@ -15,3 +15,6 @@ workspace = true
+ 
+ [lib]
+ path = "../../🦀️.rs"
++
++[dev-dependencies]
++serde_json = { workspace = true }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
+index d1a5afc..7d94b15 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🦀️.rs
+@@ -1,11 +1,14 @@
+-//! 🔒️ The TLS seam of the fleet readers. TLS 1.3 is not written here: a handshake, a certificate chain and a cipher suite are exactly what must come from the platform, so the seam is a small interface (`Connector`) and the backends are the system libraries, reached by FFI without a crate and without a link-time dependency on anything the platform does not ship: Security.framework on macOS, SChannel on windows, and the OpenSSL of the machine (`libssl`, found with `dlopen` at run time) elsewhere. Every connect observes a deadline and cancellation like the plain client.
++//! 🔒️ The TLS seam of the fleet readers. TLS 1.3 is not written here: a handshake, a certificate chain and a cipher suite are exactly what must come from the platform, so the seam is a small interface (`Connector`) and the backends are the system libraries, reached by FFI without a crate and without a link-time dependency on anything the platform does not ship: Network.framework on macOS, SChannel on windows, and the OpenSSL of the machine (`libssl`, found with `dlopen` at run time) elsewhere. Every backend offers TLS 1.2 at least and prefers 1.3, and every connect observes a deadline and cancellation; `dial` and `Cleartext` are the plain half; resolving, connecting and sending observe them too.
+ //!
+-//! Plug in: `system()` for the platform backend, `Cleartext` for tests, or any `Connector` of the caller; `Trust::roots_pem` adds root certificates (a private CA, a pinned self-signed certificate) to the trust of the system.
++//! Plug in: `system()` for the platform backend, `Cleartext` for plain `http`, or any `Connector` of the caller; `Trust::Peer` adds the fleet's own authority for the names of one peer; every other connection trusts the system roots alone.
++//!
++//! Revocation is left as the platform does it: nothing here requests or disables a check. On macOS that is what `SecTrust` does on its own for a TLS server; the windows and OpenSSL backends check none. A certificate of the fleet's own authority is withdrawn by replacing the authority.
+ //!
+ //! @see ../🦀️.rs `get_via`
+ 
+-use std::io::{self, Read, Write};
+-use std::net::TcpStream;
++use std::io::{self, ErrorKind, Read, Write};
++use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
++use std::sync::mpsc::{channel, RecvTimeoutError};
+ use std::time::{Duration, Instant};
+ 
+ #[cfg(target_os = "macos")]
+@@ -18,19 +21,58 @@ pub mod openssl;
+ #[path = "🪟️schannel/🦀️.rs"]
+ pub mod schannel;
+ 
++/// ⏲️ The longest wait before a blocking call looks at its deadline and at cancellation again.
++const SLICE: Duration = Duration::from_millis(50);
++
+ /// 🔗️ A bidirectional byte stream whose reads end after a timeout with `WouldBlock` or `TimedOut`, so the caller can look at its deadline and at cancellation between the waits.
+-pub trait Channel: Read + Write {
++pub trait Channel: Read + Send {
+     /// ⏱️ Bounds one wait of a read; `None` waits without a bound.
+     fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()>;
++    /// 📤️ Sends all of `data` within the deadline of `wait`, stopping when it is cancelled; after an error the stream is not usable.
++    fn send(&mut self, data: &[u8], wait: &Wait<'_>) -> Result<(), Error>;
++}
++
++fn broken(error: io::Error) -> Error { Error::Unreachable(error.to_string()) }
++
++fn pour(tcp: &mut TcpStream, data: &[u8], wait: &Wait<'_>) -> Result<(), Error> {
++    let mut sent = 0;
++    while sent < data.len() {
++        tcp.set_write_timeout(Some(wait.left()?.min(SLICE))).map_err(broken)?;
++        match tcp.write(&data[sent..]) {
++            Ok(0) => return Err(Error::Unreachable("connection closed".to_owned())),
++            Ok(count) => sent += count,
++            Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut | ErrorKind::Interrupted) => {}
++            Err(error) => return Err(broken(error)),
++        }
++    }
++    Ok(())
+ }
+ 
+ impl Channel for TcpStream {
+     fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> { TcpStream::set_read_timeout(self, timeout) }
++    fn send(&mut self, data: &[u8], wait: &Wait<'_>) -> Result<(), Error> { pour(self, data, wait) }
+ }
+ 
+-/// 🛡️ The roots a server certificate may chain to besides the roots of the system: certificates in PEM (a private CA, a pinned self-signed certificate).
++/// 🛡️ What a server certificate may chain to. The fleet's own authority never vouches for a host by itself: it counts only for a connection to a name it was given for.
+ #[derive(Debug, Default, Clone)]
+-pub struct Trust { pub roots_pem: Vec<Vec<u8>> }
++pub enum Trust {
++    /// 🌐️ The roots of the system alone.
++    #[default]
++    System,
++    /// 🤝️ A connection made for a fleet peer: besides the system roots, the certificates of `roots_pem` (a private CA, a pinned self-signed certificate), and only when the host is one of `names`.
++    Peer { names: Vec<String>, roots_pem: Vec<Vec<u8>> },
++}
++
++impl Trust {
++    /// ⚓️ The DER certificates that are anchors besides the system roots for a connection to `host`.
++    pub fn anchors(&self, host: &str) -> Vec<Vec<u8>> {
++        let plain = |name: &str| name.strip_suffix('.').unwrap_or(name).to_ascii_lowercase();
++        match self {
++            Trust::Peer { names, roots_pem } if names.iter().any(|name| plain(name) == plain(host)) => roots_pem.iter().flat_map(|pem| certificates(pem)).collect(),
++            _ => Vec::new(),
++        }
++    }
++}
+ 
+ /// ⏳️ The deadline and the cancellation of one connect.
+ pub struct Wait<'a> { pub deadline: Instant, pub cancelled: &'a dyn Fn() -> bool }
+@@ -49,6 +91,8 @@ impl Wait<'_> {
+ pub enum Error {
+     Cancelled,
+     Deadline,
++    /// 📵️ No connection to the address came about.
++    Unreachable(String),
+     /// 🚫️ No backend of this platform could be used (a library that is not installed).
+     Unavailable(String),
+     /// 🤝️ The handshake failed.
+@@ -57,16 +101,63 @@ pub enum Error {
+     Untrusted(String),
+ }
+ 
+-/// 🔌️ Turns a connected TCP stream into a secure channel to `host` (its name goes into the server name indication and the certificate check).
++/// 🧵️ Runs a blocking network call on a thread of its own and waits for it in slices; an abandoned call ends by its own timeout.
++fn patiently<T: Send + 'static>(wait: &Wait<'_>, work: impl FnOnce() -> io::Result<T> + Send + 'static) -> Result<T, Error> {
++    let (answer, answered) = channel();
++    std::thread::Builder::new().spawn(move || drop(answer.send(work()))).map_err(broken)?;
++    loop {
++        match answered.recv_timeout(wait.left()?.min(SLICE)) {
++            Ok(result) => return result.map_err(broken),
++            Err(RecvTimeoutError::Timeout) => {}
++            Err(RecvTimeoutError::Disconnected) => return Err(Error::Unreachable("the network call ended without an answer".to_owned())),
++        }
++    }
++}
++
++/// 🧭️ Turns a host name into addresses. A call may block without a bound: `dial_with` waits for it on a thread.
++pub trait Resolver: Send + 'static {
++    fn resolve(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>>;
++}
++
++/// 🧭️ The resolver of the system.
++pub struct SystemResolver;
++
++impl Resolver for SystemResolver {
++    fn resolve(&self, host: &str, port: u16) -> io::Result<Vec<SocketAddr>> { (host, port).to_socket_addrs().map(Iterator::collect) }
++}
++
++/// 📞️ Connects TCP to `host`, trying each of its addresses within the time left.
++pub fn dial(host: &str, port: u16, wait: &Wait<'_>) -> Result<TcpStream, Error> { dial_with(SystemResolver, host, port, wait) }
++
++/// 📞️ Like `dial`, with the addresses from `resolver`.
++pub fn dial_with(resolver: impl Resolver, host: &str, port: u16, wait: &Wait<'_>) -> Result<TcpStream, Error> {
++    let name = host.to_owned();
++    let addresses = patiently(wait, move || resolver.resolve(&name, port))?;
++    let mut last = Error::Unreachable("no address".to_owned());
++    for address in addresses {
++        let limit = wait.left()?;
++        match patiently(wait, move || TcpStream::connect_timeout(&address, limit)) {
++            Ok(stream) => {
++                let _ = stream.set_nodelay(true);
++                return Ok(stream);
++            }
++            Err(Error::Unreachable(text)) => last = Error::Unreachable(text),
++            Err(other) => return Err(other),
++        }
++    }
++    Err(last)
++}
++
++/// 🔌️ Opens a channel to `host` and `port` (the name goes into the server name indication and the certificate check).
+ pub trait Connector {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error>;
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error>;
+ }
+ 
+-/// 🎭️ A connector that does not encrypt, for tests of the code around it; never a backend.
++/// 🎭️ A connector that does not encrypt: plain `http`, and tests of the code around a connector; never a TLS backend.
+ pub struct Cleartext;
+ 
+ impl Connector for Cleartext {
+-    fn connect(&self, _host: &str, tcp: TcpStream, _trust: &Trust, _wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Ok(Box::new(tcp)) }
++    fn connect(&self, host: &str, port: u16, _trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Ok(Box::new(dial(host, port, wait)?)) }
+ }
+ 
+ #[cfg(not(any(unix, windows)))]
+@@ -74,13 +165,13 @@ struct Missing;
+ 
+ #[cfg(not(any(unix, windows)))]
+ impl Connector for Missing {
+-    fn connect(&self, _host: &str, _tcp: TcpStream, _trust: &Trust, _wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Err(Error::Unavailable("no TLS backend on this platform".to_owned())) }
++    fn connect(&self, _host: &str, _port: u16, _trust: &Trust, _wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Err(Error::Unavailable("no TLS backend on this platform".to_owned())) }
+ }
+ 
+ /// 🔒️ The backend of this platform.
+ pub fn system() -> &'static dyn Connector {
+     #[cfg(target_os = "macos")]
+-    { &macos::SecureTransport }
++    { &macos::Network }
+     #[cfg(all(unix, not(target_os = "macos")))]
+     { &openssl::System }
+     #[cfg(windows)]
+@@ -114,6 +205,6 @@ fn base64(text: &str) -> Option<Vec<u8>> {
+     Some(out)
+ }
+ 
+-#[cfg(all(test, unix))]
++#[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🖥️server/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🖥️server/🦀️.rs
+index cabed70..4786aa9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🖥️server/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🖥️server/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🖥️ A local TLS server for tests: `openssl s_server` with a self-made certificate (valid for `localhost` and `127.0.0.1`, two days), answering the first request it reads with a fixed response. No network beyond the loopback; `None` when the `openssl` tool is missing.
++//! 🖥️ A local TLS server for tests: `openssl s_server` with a certificate of its own authority (by default valid for `localhost` and `127.0.0.1`, two days), answering the first request it reads with a fixed response; `Shape` changes the names and the key usage, lets the certificate be expired and passes options to the server; `cut` ends the server without a TLS goodbye. No network beyond the loopback; `None` when the `openssl` tool is missing.
+ 
+ use std::io::{Read, Write};
+ use std::net::{TcpListener, TcpStream};
+@@ -12,6 +12,15 @@ pub struct Server { pub port: u16, pub root_pem: Vec<u8>, child: Child, _release
+ 
+ static COUNTER: AtomicU32 = AtomicU32::new(0);
+ 
++impl Server {
++    /// ✂️ Kills the server process: its sockets close without `close_notify`.
++    #[allow(dead_code)]
++    pub fn cut(&mut self) {
++        let _ = self.child.kill();
++        let _ = self.child.wait();
++    }
++}
++
+ impl Drop for Server {
+     fn drop(&mut self) {
+         let _ = self.child.kill();
+@@ -20,19 +29,39 @@ impl Drop for Server {
+     }
+ }
+ 
+-const CONFIGURATION: &str = "[req]\ndistinguished_name = name\nx509_extensions = extensions\nprompt = no\n[name]\nCN = localhost\n[extensions]\nsubjectAltName = DNS:localhost,IP:127.0.0.1\nextendedKeyUsage = serverAuth\nkeyUsage = digitalSignature,keyEncipherment\nbasicConstraints = CA:FALSE\n";
++const CONFIGURATION: &str = "[req]\ndistinguished_name = name\nx509_extensions = authority\nprompt = no\n[name]\nCN = semio test authority {authority}\n[authority]\nbasicConstraints = critical,CA:TRUE\nkeyUsage = critical,keyCertSign,cRLSign\nsubjectKeyIdentifier = hash\n[ca]\ndefault_ca = test\n[test]\ndatabase = {directory}/index.txt\nnew_certs_dir = {directory}\nserial = {directory}/serial\ndefault_md = sha256\npolicy = any\nx509_extensions = leaf\nunique_subject = no\n[any]\ncommonName = supplied\n[leaf]\nsubjectAltName = {names}\nextendedKeyUsage = {usage}\nkeyUsage = digitalSignature,keyEncipherment\nbasicConstraints = CA:FALSE\n";
++
++/// 🧩️ What a test server presents and offers.
++pub struct Shape<'a> { pub names: &'a str, pub usage: &'a str, pub expired: bool, pub arguments: &'a [&'a str] }
++
++impl Default for Shape<'_> {
++    fn default() -> Self { Self { names: "DNS:localhost,IP:127.0.0.1", usage: "serverAuth", expired: false, arguments: &[] } }
++}
++
++fn openssl(directory: &std::path::Path, arguments: &[&str]) -> Option<()> {
++    Command::new("openssl").current_dir(directory).args(arguments).stdout(Stdio::null()).stderr(Stdio::null()).status().ok()?.success().then_some(())
++}
+ 
+ /// 🖥️ Starts a server that answers the first request it reads with `response`.
+-pub fn start(response: Vec<u8>) -> Option<Server> {
++pub fn start(response: Vec<u8>) -> Option<Server> { start_shaped(response, &Shape::default()) }
++
++/// 🖥️ Like `start`, with the given certificate and server options.
++pub fn start_shaped(response: Vec<u8>, shape: &Shape<'_>) -> Option<Server> {
+     let directory = std::env::temp_dir().join(format!("semio-tls-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::SeqCst)));
+     std::fs::create_dir_all(&directory).ok()?;
+-    let configuration = directory.join("openssl.cnf");
+-    std::fs::write(&configuration, CONFIGURATION).ok()?;
++    std::fs::write(directory.join("openssl.cnf"), CONFIGURATION.replace("{directory}", &directory.display().to_string().replace('\\', "/")).replace("{usage}", shape.usage).replace("{names}", shape.names).replace("{authority}", &directory.file_name()?.to_string_lossy())).ok()?;
++    std::fs::write(directory.join("index.txt"), "").ok()?;
++    std::fs::write(directory.join("serial"), "01\n").ok()?;
++    openssl(&directory, &["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-config", "openssl.cnf", "-keyout", "authority.key", "-out", "authority.pem"])?;
++    openssl(&directory, &["req", "-new", "-newkey", "rsa:2048", "-nodes", "-config", "openssl.cnf", "-subj", "/CN=localhost", "-keyout", "key.pem", "-out", "request.pem"])?;
++    let mut sign = vec!["ca", "-batch", "-config", "openssl.cnf", "-cert", "authority.pem", "-keyfile", "authority.key", "-in", "request.pem", "-out", "certificate.pem", "-notext"];
++    sign.extend_from_slice(if shape.expired { &["-startdate", "20200101000000Z", "-enddate", "20200102000000Z"] } else { &["-days", "2"] });
++    openssl(&directory, &sign)?;
+     let (certificate, key) = (directory.join("certificate.pem"), directory.join("key.pem"));
+-    let made = Command::new("openssl").args(["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-config"]).arg(&configuration).arg("-keyout").arg(&key).arg("-out").arg(&certificate).stdout(Stdio::null()).stderr(Stdio::null()).status().ok()?;
+-    if !made.success() { return None; }
++    let old = shape.arguments.contains(&"-tls1_1") && Command::new("openssl").arg("version").output().ok()?.stdout.starts_with(b"OpenSSL");
++    let lowered: &[&str] = if old { &["-cipher", "DEFAULT@SECLEVEL=0"] } else { &[] };
+     let port = TcpListener::bind("127.0.0.1:0").ok()?.local_addr().ok()?.port();
+-    let mut child = Command::new("openssl").args(["s_server", "-quiet", "-accept", &port.to_string(), "-cert"]).arg(&certificate).arg("-key").arg(&key).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
++    let mut child = Command::new("openssl").args(["s_server", "-quiet", "-accept", &port.to_string(), "-cert"]).arg(&certificate).arg("-key").arg(&key).args(shape.arguments).args(lowered).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+     let mut stdin = child.stdin.take()?;
+     let mut stdout = child.stdout.take()?;
+     let (release, wait) = channel::<()>();
+@@ -52,6 +81,6 @@ pub fn start(response: Vec<u8>) -> Option<Server> {
+         std::thread::sleep(Duration::from_millis(50));
+     }
+     std::thread::sleep(Duration::from_millis(200));
+-    let root_pem = std::fs::read(&certificate).ok()?;
++    let root_pem = std::fs::read(directory.join("authority.pem")).ok()?;
+     Some(Server { port, root_pem, child, _release: release, directory })
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🦀️.rs
+index b128cb4..70b3394 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧪️tests/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🧪️ The backends against a local `openssl s_server` with a self-made certificate: the handshake, the roots of `Trust`, the host name check, the deadline and the cancellation.
++//! 🧪️ The backends against a local `openssl s_server`: the cases of `../🧫️fixtures/🔣️.json` (protocol versions, expiry, host name, issuer, key usage, carried trust, truncation, silence, cancellation), each verdict also asked of `curl` (which, with some libraries, takes a cut answer as complete); the offered protocol versions read from the client hello; which hosts an extra root is an anchor for; a name resolution that never answers; deadline and cancellation of connecting, the handshake and sending; the reading of PEM.
+ 
+ use super::*;
+ use std::net::TcpListener;
+@@ -11,45 +11,190 @@ const RESPONSE: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Length: 5\r\n\r\nhello";
+ 
+ fn never() -> bool { false }
+ 
+-fn fetch(connector: &dyn Connector, host: &str, port: u16, trust: &Trust) -> Result<Vec<u8>, Error> {
+-    let tcp = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+-    let wait = Wait { deadline: Instant::now() + Duration::from_secs(10), cancelled: &never };
+-    let mut channel = connector.connect(host, tcp, trust, &wait)?;
+-    channel.write_all(b"GET / HTTP/1.1\r\nhost: localhost\r\n\r\n").expect("write");
++fn peer(name: &str, root: Vec<u8>) -> Trust { Trust::Peer { names: vec![name.to_owned()], roots_pem: vec![root] } }
++
++fn trusted(server: &server::Server) -> Trust { peer("localhost", server.root_pem.clone()) }
++
++fn verdict(connector: &dyn Connector, port: u16, trust: &Trust, response: &[u8], cancel_after: Option<Duration>, mut cut: Option<&mut server::Server>) -> &'static str {
++    let started = Instant::now();
++    let cancelled = || cancel_after.is_some_and(|after| started.elapsed() >= after);
++    let wait = Wait { deadline: started + Duration::from_secs(10), cancelled: &cancelled };
++    let mut channel = match connector.connect("localhost", port, trust, &wait) {
++        Ok(channel) => channel,
++        Err(Error::Untrusted(_)) => return "untrusted",
++        Err(Error::Cancelled) => return "cancelled",
++        Err(Error::Handshake(_) | Error::Unreachable(_)) => return "refused",
++        Err(other) => panic!("connect: {other:?}"),
++    };
++    channel.set_read_timeout(Some(Duration::from_millis(100))).expect("read timeout");
++    channel.send(b"GET / HTTP/1.1\r\nhost: localhost\r\n\r\n", &wait).expect("send");
++    let cutting = cut.is_some();
+     let mut seen = Vec::new();
+     let mut chunk = [0u8; 1024];
+-    while !seen.ends_with(b"hello") {
++    let mut heard = Instant::now();
++    loop {
++        if seen.ends_with(response) {
++            match cut.take() {
++                Some(server) => server.cut(),
++                None if !cutting => return "secure",
++                None => {}
++            }
++        }
+         match channel.read(&mut chunk) {
+-            Ok(0) => break,
+-            Ok(count) => seen.extend_from_slice(&chunk[..count]),
+-            Err(error) if error.kind() == io::ErrorKind::WouldBlock => {}
++            Ok(0) => return "ended",
++            Ok(count) => { seen.extend_from_slice(&chunk[..count]); heard = Instant::now(); }
++            Err(error) if matches!(error.kind(), io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut) => {}
++            Err(_) if cutting && seen.ends_with(response) => return "cut-off",
+             Err(error) => panic!("read: {error}"),
+         }
++        if heard.elapsed() > Duration::from_secs(1) { return "silent"; }
+         assert!(Instant::now() < wait.deadline, "the answer did not arrive");
+     }
+-    Ok(seen)
+ }
+ 
+-fn trusted(server: &server::Server) -> Trust { Trust { roots_pem: vec![server.root_pem.clone()] } }
++fn curl(port: u16, root: Option<&[u8]>) -> std::process::Command {
++    let mut command = std::process::Command::new("curl");
++    command.args(["-sS", "-N", "--tlsv1.2", "--noproxy", "*", "--max-time", "2"]);
++    if cfg!(windows) { command.arg("--ssl-no-revoke"); }
++    if let Some(root) = root {
++        let path = std::env::temp_dir().join(format!("semio-tls-root-{}-{port}.pem", std::process::id()));
++        std::fs::write(&path, root).expect("root file");
++        command.arg("--cacert").arg(path);
++    }
++    command.arg(format!("https://localhost:{port}/")).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null());
++    command
++}
++
++fn oracle(port: u16, root: Option<&[u8]>, response: &[u8], cut: Option<&mut server::Server>) -> i32 {
++    let mut child = curl(port, root).spawn().expect("the curl tool is needed for this test");
++    let mut out = child.stdout.take().expect("output");
++    if let Some(server) = cut {
++        let mut body = vec![0u8; response.len()];
++        out.read_exact(&mut body).expect("the body before the cut");
++        server.cut();
++    }
++    let _ = out.read_to_end(&mut Vec::new());
++    let status = child.wait().expect("curl ends");
++    let _ = std::fs::remove_file(std::env::temp_dir().join(format!("semio-tls-root-{}-{port}.pem", std::process::id())));
++    status.code().unwrap_or(-1)
++}
++
++fn fixtures() -> serde_json::Value { serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).expect("cases") }
+ 
+ fn exercise(connector: &dyn Connector) {
+-    let Some(server) = server::start(RESPONSE.to_vec()) else { panic!("the openssl tool is needed for this test") };
+-    assert_eq!(fetch(connector, "localhost", server.port, &trusted(&server)).expect("secure answer"), RESPONSE);
+-    let other = server::start(RESPONSE.to_vec()).expect("second server");
+-    assert!(matches!(fetch(connector, "localhost", other.port, &Trust::default()), Err(Error::Untrusted(_))), "a certificate of nobody is not trusted");
+-    let third = server::start(RESPONSE.to_vec()).expect("third server");
+-    assert!(matches!(fetch(connector, "wrong.example", third.port, &trusted(&third)), Err(Error::Untrusted(_))), "a certificate for another host is not trusted");
++    let fixtures = fixtures();
++    let response = fixtures["response"].as_str().expect("response").as_bytes();
++    for case in fixtures["cases"].as_array().expect("cases") {
++        let id = case["id"].as_str().expect("id");
++        let expected = case["expect"].as_str().expect("expect");
++        let codes: Vec<i64> = case["curl"].as_array().cloned().unwrap_or_else(|| vec![case["curl"].clone()]).iter().map(|code| code.as_i64().expect("curl")).collect();
++        if case["handshake"].as_bool() == Some(false) {
++            let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
++            let port = listener.local_addr().expect("address").port();
++            assert_eq!(verdict(connector, port, &Trust::default(), response, Some(Duration::from_millis(300)), None), expected, "{id}");
++            assert!(codes.contains(&oracle(port, None, response, None).into()), "{id}: curl");
++            continue;
++        }
++        let arguments: Vec<&str> = case["server"].as_array().into_iter().flatten().filter_map(|argument| argument.as_str()).collect();
++        let defaults = server::Shape::default();
++        let shape = server::Shape { names: case["names"].as_str().unwrap_or(defaults.names), usage: case["usage"].as_str().unwrap_or(defaults.usage), expired: case["expired"].as_bool() == Some(true), arguments: &arguments };
++        let cut = case["cut"].as_bool() == Some(true);
++        let mut reply = if cut { b"HTTP/1.1 200 OK\r\n\r\n".to_vec() } else { format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", response.len()).into_bytes() };
++        reply.extend_from_slice(response);
++        if case["answer"].as_bool() == Some(false) { reply.clear(); }
++        let make = || server::start_shaped(reply.clone(), &shape).expect("the openssl tool is needed for this test");
++        let (mut ours, mut theirs, other) = (make(), make(), make());
++        let root_of = |server: &server::Server| if case["trust"].as_str() == Some("other") { other.root_pem.clone() } else { server.root_pem.clone() };
++        let (port, root) = (ours.port, root_of(&ours));
++        let name = case["peer"].as_str().unwrap_or("localhost");
++        assert_eq!(verdict(connector, port, &peer(name, root), response, None, cut.then_some(&mut ours)), expected, "{id}");
++        let (port, root) = (theirs.port, root_of(&theirs));
++        assert!(codes.contains(&oracle(port, (name == "localhost").then_some(root.as_slice()), response, cut.then_some(&mut theirs)).into()), "{id}: curl");
++        if let Some(again) = case["again"].as_str() {
++            assert_eq!(verdict(connector, ours.port, &Trust::default(), response, None, None), again, "{id}: again");
++            assert_eq!(oracle(theirs.port, None, response, None), 60, "{id}: curl again");
++        }
++    }
++}
++
++/// 👋️ The protocol versions a client hello offers (extension `supported_versions`).
++fn offered(mut client: TcpStream) -> Vec<u64> {
++    let mut head = [0u8; 5];
++    client.read_exact(&mut head).expect("record head");
++    let mut body = vec![0u8; usize::from(u16::from_be_bytes([head[3], head[4]]))];
++    client.read_exact(&mut body).expect("record");
++    let number = |at: usize, width: usize| body[at..at + width].iter().fold(0usize, |sum, byte| sum << 8 | usize::from(*byte));
++    let mut at = 38;
++    at += 1 + number(at, 1);
++    at += 2 + number(at, 2);
++    at += 1 + number(at, 1) + 2;
++    while at < body.len() {
++        let (kind, length) = (number(at, 2), number(at + 2, 2));
++        if kind == 43 { return (0..number(at + 4, 1) / 2).map(|index| number(at + 5 + index * 2, 2) as u64).filter(|version| version & 0x0f0f != 0x0a0a).collect(); }
++        at += 4 + length;
++    }
++    panic!("no supported_versions in the client hello");
++}
++
++#[test]
++fn no_protocol_below_the_oldest_allowed_one_is_offered() {
++    let oldest = fixtures()["oldest"].as_u64().expect("oldest");
++    for ours in [true, false] {
++        let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
++        let port = listener.local_addr().expect("address").port();
++        let seen = std::thread::spawn(move || offered(listener.accept().expect("accept").0));
++        if ours {
++            let _ = system().connect("localhost", port, &Trust::default(), &Wait { deadline: Instant::now() + Duration::from_secs(3), cancelled: &never });
++        } else {
++            let _ = curl(port, None).status().expect("the curl tool is needed for this test");
++        }
++        let versions = seen.join().expect("hello");
++        assert!(!versions.is_empty() && versions.iter().all(|version| *version >= oldest), "ours {ours}: {versions:?}");
++    }
++}
++
++fn soon(connector: &dyn Connector, host: &str, port: u16, trust: &Trust, data: &[u8]) -> (Result<(), Error>, Duration) {
++    let started = Instant::now();
++    let cancelled = || started.elapsed() >= Duration::from_millis(300);
++    let wait = Wait { deadline: started + Duration::from_secs(20), cancelled: &cancelled };
++    let result = connector.connect(host, port, trust, &wait).and_then(|mut channel| {
++        channel.send(b"GET / HTTP/1.1\r\n\r\n", &wait)?;
++        channel.send(data, &wait)
++    });
++    (result, started.elapsed())
++}
++
++#[test]
++fn cancellation_stops_connecting_to_an_address_that_does_not_answer() {
++    let (result, taken) = soon(&Cleartext, "192.0.2.1", 9, &Trust::default(), b"");
++    assert!(matches!(result, Err(Error::Cancelled | Error::Unreachable(_))), "{result:?}");
++    assert!(taken < Duration::from_secs(3));
++}
++
++#[test]
++fn cancellation_stops_a_send_the_server_does_not_read() {
++    let data = vec![0u8; 64 << 20];
++    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
++    let (result, taken) = soon(&Cleartext, "127.0.0.1", listener.local_addr().expect("address").port(), &Trust::default(), &data);
++    assert_eq!(result, Err(Error::Cancelled));
++    assert!(taken < Duration::from_secs(3));
++    let server = server::start(RESPONSE.to_vec()).expect("the openssl tool is needed for this test");
++    let (result, taken) = soon(system(), "localhost", server.port, &trusted(&server), &data);
++    assert_eq!(result, Err(Error::Cancelled));
++    assert!(taken < Duration::from_secs(3));
+ }
+ 
+ #[test]
+ fn the_system_backend_trusts_an_added_root_and_checks_the_host() { exercise(system()); }
+ 
++#[cfg(unix)]
+ #[test]
+ fn the_dlopen_backend_trusts_an_added_root_and_checks_the_host() {
+     let candidates = ["/usr/lib/libssl.48.dylib", "/usr/lib/libssl.46.dylib", "/usr/lib/libssl.35.dylib", "/opt/homebrew/lib/libssl.3.dylib", "/usr/local/lib/libssl.3.dylib", "libssl.so.3", "libssl.so.1.1"];
+     let crypto = ["/usr/lib/libcrypto.48.dylib", "/usr/lib/libcrypto.46.dylib", "/usr/lib/libcrypto.35.dylib", "/opt/homebrew/lib/libcrypto.3.dylib", "/usr/local/lib/libcrypto.3.dylib", "libcrypto.so.3", "libcrypto.so.1.1"];
+     match openssl::OpenSsl::load(&candidates, &crypto) {
+         Ok(library) => exercise(&library.connector()),
++        Err(reason) if cfg!(target_os = "linux") => panic!("no OpenSSL library to load ({reason})"),
+         Err(reason) => eprintln!("skipped: no OpenSSL library to load ({reason})"),
+     }
+ }
+@@ -59,16 +204,14 @@ fn the_deadline_and_the_cancellation_stop_a_handshake_with_a_silent_server() {
+     let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
+     let port = listener.local_addr().expect("address").port();
+     let hold = std::thread::spawn(move || listener.accept().map(|(stream, _)| { std::thread::sleep(Duration::from_secs(2)); stream }));
+-    let tcp = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+     let started = Instant::now();
+     let slow = Wait { deadline: Instant::now() + Duration::from_millis(300), cancelled: &never };
+-    assert!(matches!(system().connect("localhost", tcp, &Trust::default(), &slow), Err(Error::Deadline)));
++    assert!(matches!(system().connect("127.0.0.1", port, &Trust::default(), &slow), Err(Error::Deadline)));
+     assert!(started.elapsed() < Duration::from_secs(2));
+-    let tcp = TcpStream::connect(("127.0.0.1", port)).expect("connect");
+     let flag = std::sync::atomic::AtomicBool::new(false);
+     let cancelled = || flag.fetch_or(true, std::sync::atomic::Ordering::SeqCst);
+     let wait = Wait { deadline: Instant::now() + Duration::from_secs(30), cancelled: &cancelled };
+-    assert!(matches!(system().connect("localhost", tcp, &Trust::default(), &wait), Err(Error::Cancelled)));
++    assert!(matches!(system().connect("127.0.0.1", port, &Trust::default(), &wait), Err(Error::Cancelled)));
+     drop(hold);
+ }
+ 
+@@ -78,3 +221,38 @@ fn certificates_are_cut_out_of_pem_text() {
+     assert_eq!(certificates(pem), vec![vec![1, 2, 3, 4, 5], vec![6, 7, 8]]);
+     assert!(certificates(b"-----BEGIN CERTIFICATE-----\n!!!\n-----END CERTIFICATE-----").is_empty());
+ }
++
++#[test]
++fn an_extra_root_is_an_anchor_only_for_the_names_of_its_peer() {
++    let pem = b"-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----".to_vec();
++    for case in fixtures()["scope"].as_array().expect("cases") {
++        let names = case["names"].as_array().expect("names").iter().map(|name| name.as_str().expect("name").to_owned()).collect();
++        let trust = Trust::Peer { names, roots_pem: vec![pem.clone()] };
++        let host = case["host"].as_str().expect("host");
++        assert_eq!(Some(trust.anchors(host).len() as u64), case["anchors"].as_u64(), "{case}");
++        assert!(Trust::System.anchors(host).is_empty());
++    }
++}
++
++/// 🤐️ A resolver that answers only when the test ends.
++struct Unanswering(std::sync::mpsc::Receiver<()>);
++
++impl Resolver for Unanswering {
++    fn resolve(&self, _host: &str, _port: u16) -> io::Result<Vec<std::net::SocketAddr>> {
++        let _ = self.0.recv();
++        Err(io::ErrorKind::TimedOut.into())
++    }
++}
++
++#[test]
++fn cancellation_and_the_deadline_stop_a_name_resolution_that_never_answers() {
++    for (patience, cancel_after, expected) in [(20_000, 200, Error::Cancelled), (200, 20_000, Error::Deadline)] {
++        let (release, held) = std::sync::mpsc::channel();
++        let started = Instant::now();
++        let cancelled = || started.elapsed() >= Duration::from_millis(cancel_after);
++        let wait = Wait { deadline: started + Duration::from_millis(patience), cancelled: &cancelled };
++        assert_eq!(dial_with(Unanswering(held), "peer.example", 443, &wait).err(), Some(expected));
++        assert!(started.elapsed() < Duration::from_secs(2));
++        drop(release);
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧫️fixtures/🔣️.json
+new file mode 100644
+index 0000000..4a40a4e
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🧫️fixtures/🔣️.json
+@@ -0,0 +1,25 @@
++{
++  "response": "hello",
++  "oldest": 771,
++  "scope": [
++    {"names": ["peer.example"], "host": "peer.example", "anchors": 1},
++    {"names": ["other.example", "Peer.Example."], "host": "PEER.example", "anchors": 1},
++    {"names": ["peer.example"], "host": "evil.peer.example", "anchors": 0},
++    {"names": ["peer.example"], "host": "peer.example.evil", "anchors": 0},
++    {"names": [], "host": "peer.example", "anchors": 0}
++  ],
++  "cases": [
++    {"id": "extra-root-for-a-foreign-host", "peer": "peer.example", "expect": "untrusted", "curl": 60},
++    {"id": "tls13-only", "server": ["-tls1_3"], "expect": "secure", "curl": 0},
++    {"id": "tls12-only", "server": ["-tls1_2"], "expect": "secure", "curl": 0},
++    {"id": "tls11-only", "server": ["-tls1_1"], "expect": "refused", "curl": 35},
++    {"id": "root-does-not-carry-over", "again": "untrusted", "expect": "secure", "curl": 0},
++    {"id": "client-only-certificate", "usage": "clientAuth", "expect": "untrusted", "curl": 60},
++    {"id": "cut-off-without-close-notify", "cut": true, "expect": "cut-off", "curl": [0, 56]},
++    {"id": "expired", "expired": true, "expect": "untrusted", "curl": 60},
++    {"id": "wrong-host", "names": "DNS:other.example", "expect": "untrusted", "curl": 60},
++    {"id": "unknown-issuer", "trust": "other", "expect": "untrusted", "curl": 60},
++    {"id": "silent-after-handshake", "answer": false, "expect": "silent", "curl": 28},
++    {"id": "cancelled-handshake", "handshake": false, "expect": "cancelled", "curl": 28}
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🪟️schannel/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🪟️schannel/🦀️.rs
+index 6dc8f96..db7587c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🪟️schannel/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🔒️tls/🪟️schannel/🦀️.rs
+@@ -1,8 +1,8 @@
+-//! 🪟️ TLS on windows through SChannel (`secur32`) with the certificate chain checked by CryptoAPI (`crypt32`, policy `CERT_CHAIN_POLICY_SSL`) for the host: the system roots first, then the extra roots of `Trust` as the only roots. UNTESTED on a windows host (type-checked with `--target x86_64-pc-windows-gnu` only).
++//! 🪟️ TLS on windows through SChannel (`secur32`) with the certificate chain checked by CryptoAPI (`crypt32`, policy `CERT_CHAIN_POLICY_SSL`) for the host: the system roots first, then the anchors `Trust` gives for that host as the only roots. TLS 1.2 at least, 1.3 where windows offers it (`SCH_CREDENTIALS`, windows 10 1809 or later). UNTESTED on a windows host (type-checked with `--target x86_64-pc-windows-gnu` only).
+ //!
+ //! @see https://learn.microsoft.com/en-us/windows/win32/secauthn/using-schannel
+ 
+-use super::{certificates, Channel, Connector, Error, Trust, Wait};
++use super::{dial, pour, Channel, Connector, Error, Trust, Wait};
+ use std::ffi::c_void;
+ use std::io::{self, ErrorKind, Read, Write};
+ use std::net::TcpStream;
+@@ -14,6 +14,10 @@ type Status = i32;
+ const OK: Status = 0;
+ const CONTINUE_NEEDED: Status = 0x0009_0312;
+ const CONTEXT_EXPIRED: Status = 0x0009_0317;
++const RENEGOTIATE: Status = 0x0009_0321;
++const INCOMPLETE_CREDENTIALS: Status = 0x0009_0320;
++const SERVER_USAGES: [&[u8]; 3] = [b"1.3.6.1.5.5.7.3.1\0", b"1.3.6.1.4.1.311.10.3.3\0", b"2.16.840.1.113730.4.1\0"];
++const BELOW_TLS_1_2: u32 = 0x2 | 0x8 | 0x20 | 0x80 | 0x200;
+ const INCOMPLETE_MESSAGE: Status = 0x8009_0318_u32 as i32;
+ const ISC_FLAGS: u32 = 0x4 | 0x8 | 0x10 | 0x100 | 0x8000 | 0x8_0000;
+ const ENCODING: u32 = 1 | 0x1_0000;
+@@ -29,10 +33,12 @@ struct Buffer { size: u32, kind: u32, data: *mut u8 }
+ #[repr(C)]
+ struct Description { version: u32, count: u32, buffers: *mut Buffer }
+ 
++#[repr(C)]
++struct Parameters { protocol_names: u32, protocol_name_list: Pointer, disabled_protocols: u32, disabled_count: u32, disabled_list: Pointer, flags: u32 }
++
+ #[repr(C)]
+ struct Credential {
+-    version: u32, credentials: u32, certificates: Pointer, root: Pointer, mappers: u32, mapper_list: Pointer, algorithms: u32, algorithm_list: Pointer,
+-    protocols: u32, minimum_cipher: u32, maximum_cipher: u32, lifespan: u32, flags: u32, format: u32,
++    version: u32, format: u32, certificate_count: u32, certificates: Pointer, root: Pointer, mappers: u32, mapper_list: Pointer, lifespan: u32, flags: u32, parameter_count: u32, parameters: *mut Parameters,
+ }
+ 
+ #[repr(C)]
+@@ -42,7 +48,10 @@ struct Sizes { header: u32, trailer: u32, maximum: u32, buffers: u32, block: u32
+ struct Certificate { encoding: u32, encoded: *mut u8, length: u32, info: Pointer, store: Pointer }
+ 
+ #[repr(C)]
+-struct UsageMatch { kind: u32, count: u32, identifiers: Pointer }
++struct Usage { count: u32, identifiers: *const *const u8 }
++
++#[repr(C)]
++struct UsageMatch { kind: u32, usage: Usage }
+ 
+ #[repr(C)]
+ struct ChainParameters { size: u32, usage: UsageMatch, policy: UsageMatch }
+@@ -92,7 +101,8 @@ fn wide(text: &str) -> Vec<u16> { text.encode_utf16().chain(std::iter::once(0)).
+ 
+ fn verify(certificate: *mut Certificate, host: &str, engine: Pointer) -> Result<(), u32> {
+     let name = wide(host);
+-    let parameters = ChainParameters { size: size_of::<ChainParameters>() as u32, usage: UsageMatch { kind: 0, count: 0, identifiers: std::ptr::null_mut() }, policy: UsageMatch { kind: 0, count: 0, identifiers: std::ptr::null_mut() } };
++    let usages = SERVER_USAGES.map(<[u8]>::as_ptr);
++    let parameters = ChainParameters { size: size_of::<ChainParameters>() as u32, usage: UsageMatch { kind: 1, usage: Usage { count: usages.len() as u32, identifiers: usages.as_ptr() } }, policy: UsageMatch { kind: 0, usage: Usage { count: 0, identifiers: std::ptr::null() } } };
+     let mut chain: Pointer = std::ptr::null_mut();
+     // SAFETY: the certificate context is valid (its store holds the intermediates the server sent); the chain is freed below.
+     unsafe {
+@@ -108,7 +118,7 @@ fn verify(certificate: *mut Certificate, host: &str, engine: Pointer) -> Result<
+ 
+ fn check(certificate: *mut Certificate, host: &str, trust: &Trust) -> Result<(), Error> {
+     let Err(system) = verify(certificate, host, std::ptr::null_mut()) else { return Ok(()) };
+-    let roots: Vec<Vec<u8>> = trust.roots_pem.iter().flat_map(|pem| certificates(pem)).collect();
++    let roots = trust.anchors(host);
+     if roots.is_empty() { return Err(Error::Untrusted(format!("CryptoAPI error {system:#x}"))); }
+     // SAFETY: the store, its certificates and the engine are created and released here; memory store provider is CERT_STORE_PROV_MEMORY (2).
+     unsafe {
+@@ -130,7 +140,7 @@ fn check(certificate: *mut Certificate, host: &str, trust: &Trust) -> Result<(),
+ /// 🪟️ The SChannel backend.
+ pub struct Schannel;
+ 
+-struct Session { tcp: TcpStream, credential: Handle, context: Handle, sizes: Sizes, pending: Vec<u8>, plain: Vec<u8>, ended: bool }
++struct Session { tcp: TcpStream, target: Vec<u16>, credential: Handle, context: Handle, sizes: Sizes, pending: Vec<u8>, plain: Vec<u8>, ended: bool, resuming: bool, starved: bool, peer: Vec<u8> }
+ 
+ impl Drop for Session {
+     fn drop(&mut self) {
+@@ -146,65 +156,87 @@ fn pull(tcp: &mut TcpStream, into: &mut Vec<u8>) -> io::Result<usize> {
+     Ok(count)
+ }
+ 
++impl Session {
++    /// 🪪️ The certificate the server presents on this context; released by the caller.
++    fn remote(&mut self) -> Option<*mut Certificate> {
++        let mut remote: *mut Certificate = std::ptr::null_mut();
++        // SAFETY: 0x53 = SECPKG_ATTR_REMOTE_CERT_CONTEXT, whose out value is a certificate context pointer.
++        let status = unsafe { QueryContextAttributesW(&mut self.context, 0x53, std::ptr::addr_of_mut!(remote).cast()) };
++        (status == OK && !remote.is_null()).then_some(remote)
++    }
++
++    /// 🤝️ Gives the received handshake bytes to the context, sends what it answers and keeps the bytes it did not use.
++    fn step(&mut self, started: bool) -> io::Result<Status> {
++        let mut input = [Buffer { size: self.pending.len() as u32, kind: 2, data: self.pending.as_mut_ptr() }, Buffer { size: 0, kind: 0, data: std::ptr::null_mut() }];
++        let mut output = [Buffer { size: 0, kind: 2, data: std::ptr::null_mut() }];
++        let mut input_description = Description { version: 0, count: 2, buffers: input.as_mut_ptr() };
++        let mut output_description = Description { version: 0, count: 1, buffers: output.as_mut_ptr() };
++        let mut attributes = 0u32;
++        let mut expiry = 0i64;
++        let context_in: *mut Handle = if started { &mut self.context } else { std::ptr::null_mut() };
++        let context_out: *mut Handle = &mut self.context;
++        // SAFETY: the buffers describe memory that lives through the call; the output token is allocated by the library and freed below.
++        let status = unsafe { InitializeSecurityContextW(&mut self.credential, context_in, self.target.as_ptr(), ISC_FLAGS, 0, 0, if started { &mut input_description } else { std::ptr::null_mut() }, 0, context_out, &mut output_description, &mut attributes, &mut expiry) };
++        if !output[0].data.is_null() {
++            let sent = if output[0].size > 0 { self.tcp.write_all(unsafe { std::slice::from_raw_parts(output[0].data, output[0].size as usize) }) } else { Ok(()) };
++            // SAFETY: the token was allocated by the library.
++            unsafe { FreeContextBuffer(output[0].data.cast()) };
++            sent?;
++        }
++        if status == OK || status == CONTINUE_NEEDED {
++            let extra = if input[1].kind == 5 { input[1].size as usize } else { 0 };
++            let keep = self.pending.split_off(self.pending.len() - extra);
++            self.pending = keep;
++        }
++        Ok(status)
++    }
++}
++
+ impl Connector for Schannel {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
+         let failed = |text: String| Error::Handshake(text);
++        let tcp = dial(host, port, wait)?;
+         tcp.set_write_timeout(Some(wait.left()?)).map_err(|error| failed(error.to_string()))?;
+         tcp.set_read_timeout(Some(Duration::from_millis(50))).map_err(|error| failed(error.to_string()))?;
+         let package = wide("Microsoft Unified Security Protocol Provider");
+-        let credentials = Credential { version: 4, credentials: 0, certificates: std::ptr::null_mut(), root: std::ptr::null_mut(), mappers: 0, mapper_list: std::ptr::null_mut(), algorithms: 0, algorithm_list: std::ptr::null_mut(), protocols: 0, minimum_cipher: 0, maximum_cipher: 0, lifespan: 0, flags: 0x10 | 0x08, format: 0 };
++        let mut parameters = Parameters { protocol_names: 0, protocol_name_list: std::ptr::null_mut(), disabled_protocols: BELOW_TLS_1_2, disabled_count: 0, disabled_list: std::ptr::null_mut(), flags: 0 };
++        let credentials = Credential { version: 5, format: 0, certificate_count: 0, certificates: std::ptr::null_mut(), root: std::ptr::null_mut(), mappers: 0, mapper_list: std::ptr::null_mut(), lifespan: 0, flags: 0x10 | 0x08, parameter_count: 1, parameters: &mut parameters };
+         let mut credential = Handle { lower: 0, upper: 0 };
+         let mut expiry = 0i64;
+-        // SAFETY: the package name and the credential description are valid for the call.
++        // SAFETY: the package name, the credential description and its parameters are valid for the call.
+         let acquired = unsafe { AcquireCredentialsHandleW(std::ptr::null(), package.as_ptr(), 2, std::ptr::null_mut(), &credentials, std::ptr::null_mut(), std::ptr::null_mut(), &mut credential, &mut expiry) };
+         if acquired != OK { return Err(Error::Unavailable(format!("AcquireCredentialsHandle {acquired:#x}"))); }
+-        let mut session = Session { tcp, credential, context: Handle { lower: 0, upper: 0 }, sizes: Sizes { header: 0, trailer: 0, maximum: 0, buffers: 0, block: 0 }, pending: Vec::new(), plain: Vec::new(), ended: false };
+-        let target = wide(host);
+-        let mut incoming: Vec<u8> = Vec::new();
+-        let mut started = false;
++        let mut session = Session { tcp, target: wide(host), credential, context: Handle { lower: 0, upper: 0 }, sizes: Sizes { header: 0, trailer: 0, maximum: 0, buffers: 0, block: 0 }, pending: Vec::new(), plain: Vec::new(), ended: false, resuming: false, starved: false, peer: Vec::new() };
++        let (mut started, mut asked) = (false, false);
+         loop {
+             wait.left()?;
+-            let mut input = [Buffer { size: incoming.len() as u32, kind: 2, data: incoming.as_mut_ptr() }, Buffer { size: 0, kind: 0, data: std::ptr::null_mut() }];
+-            let mut output = [Buffer { size: 0, kind: 2, data: std::ptr::null_mut() }];
+-            let mut input_description = Description { version: 0, count: 2, buffers: input.as_mut_ptr() };
+-            let mut output_description = Description { version: 0, count: 1, buffers: output.as_mut_ptr() };
+-            let mut attributes = 0u32;
+-            let context_in: *mut Handle = if started { &mut session.context } else { std::ptr::null_mut() };
+-            let context_out: *mut Handle = &mut session.context;
+-            // SAFETY: the buffers describe memory that lives through the call; the output token is allocated by the library and freed below.
+-            let status = unsafe { InitializeSecurityContextW(&mut session.credential, context_in, target.as_ptr(), ISC_FLAGS, 0, 0, if started { &mut input_description } else { std::ptr::null_mut() }, 0, context_out, &mut output_description, &mut attributes, &mut expiry) };
++            let status = session.step(started).map_err(|error| failed(error.to_string()))?;
+             started = true;
+-            if !output[0].data.is_null() {
+-                let sent = if output[0].size > 0 { session.tcp.write_all(unsafe { std::slice::from_raw_parts(output[0].data, output[0].size as usize) }) } else { Ok(()) };
+-                // SAFETY: the token was allocated by the library.
+-                unsafe { FreeContextBuffer(output[0].data.cast()) };
+-                sent.map_err(|error| failed(error.to_string()))?;
+-            }
+             match status {
+-                OK | CONTINUE_NEEDED => {
+-                    let extra = if input[1].kind == 5 { input[1].size as usize } else { 0 };
+-                    let keep = incoming.split_off(incoming.len() - extra);
+-                    incoming = keep;
+-                    if status == OK { session.pending = std::mem::take(&mut incoming); break; }
++                OK => break,
++                CONTINUE_NEEDED if !session.pending.is_empty() => continue,
++                INCOMPLETE_CREDENTIALS if !asked => {
++                    asked = true;
++                    continue;
+                 }
+-                INCOMPLETE_MESSAGE => {}
++                CONTINUE_NEEDED | INCOMPLETE_MESSAGE => {}
+                 other => return Err(failed(format!("InitializeSecurityContext {other:#x}"))),
+             }
+-            if (status == CONTINUE_NEEDED && incoming.is_empty()) || status == INCOMPLETE_MESSAGE {
+-                match pull(&mut session.tcp, &mut incoming) {
++            loop {
++                wait.left()?;
++                match pull(&mut session.tcp, &mut session.pending) {
+                     Ok(0) => return Err(failed("connection closed in the handshake".to_owned())),
+-                    Ok(_) => {}
++                    Ok(_) => break,
+                     Err(error) if matches!(error.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => {}
+                     Err(error) => return Err(failed(error.to_string())),
+                 }
+             }
+         }
+-        let mut remote: *mut Certificate = std::ptr::null_mut();
+-        // SAFETY: 4 = SECPKG_ATTR_STREAM_SIZES and 0x53 = SECPKG_ATTR_REMOTE_CERT_CONTEXT; the out structures match.
+-        unsafe {
+-            if QueryContextAttributesW(&mut session.context, 4, std::ptr::addr_of_mut!(session.sizes).cast()) != OK { return Err(failed("stream sizes".to_owned())); }
+-            if QueryContextAttributesW(&mut session.context, 0x53, std::ptr::addr_of_mut!(remote).cast()) != OK || remote.is_null() { return Err(Error::Untrusted("no certificate of the server".to_owned())); }
+-        }
++        // SAFETY: 4 = SECPKG_ATTR_STREAM_SIZES; the out structure matches.
++        if unsafe { QueryContextAttributesW(&mut session.context, 4, std::ptr::addr_of_mut!(session.sizes).cast()) } != OK { return Err(failed("stream sizes".to_owned())); }
++        let remote = session.remote().ok_or_else(|| Error::Untrusted("no certificate of the server".to_owned()))?;
++        // SAFETY: the context holds `length` encoded bytes until it is freed below.
++        session.peer = unsafe { std::slice::from_raw_parts((*remote).encoded, (*remote).length as usize) }.to_vec();
+         let verdict = check(remote, host, trust);
+         // SAFETY: the context was returned by the query above.
+         unsafe { CertFreeCertificateContext(remote) };
+@@ -223,6 +255,30 @@ impl Read for Session {
+                 return Ok(count);
+             }
+             if self.ended { return Ok(0); }
++            if self.resuming {
++                if self.starved {
++                    if pull(&mut self.tcp, &mut self.pending)? == 0 { return Err(ErrorKind::UnexpectedEof.into()); }
++                    self.starved = false;
++                }
++                self.tcp.set_write_timeout(Some(Duration::from_secs(10)))?;
++                match self.step(true)? {
++                    OK => {
++                        let remote = self.remote().ok_or_else(|| io::Error::other("no certificate after renegotiation"))?;
++                        // SAFETY: the context holds `length` encoded bytes until it is freed here.
++                        let same = unsafe {
++                            let same = std::slice::from_raw_parts((*remote).encoded, (*remote).length as usize) == self.peer;
++                            CertFreeCertificateContext(remote);
++                            same
++                        };
++                        if !same { return Err(io::Error::other("the server changed its certificate")); }
++                        self.resuming = false;
++                    }
++                    CONTINUE_NEEDED if !self.pending.is_empty() => {}
++                    CONTINUE_NEEDED | INCOMPLETE_MESSAGE => self.starved = true,
++                    other => return Err(io::Error::other(format!("InitializeSecurityContext {other:#x}"))),
++                }
++                continue;
++            }
+             if !self.pending.is_empty() {
+                 let mut buffers = [Buffer { size: self.pending.len() as u32, kind: 1, data: self.pending.as_mut_ptr() }, Buffer { size: 0, kind: 0, data: std::ptr::null_mut() }, Buffer { size: 0, kind: 0, data: std::ptr::null_mut() }, Buffer { size: 0, kind: 0, data: std::ptr::null_mut() }];
+                 let mut description = Description { version: 0, count: 4, buffers: buffers.as_mut_ptr() };
+@@ -230,7 +286,7 @@ impl Read for Session {
+                 // SAFETY: the first buffer is the received record bytes, decrypted in place.
+                 let status = unsafe { DecryptMessage(&mut self.context, &mut description, 0, &mut quality) };
+                 match status {
+-                    OK => {
++                    OK | RENEGOTIATE => {
+                         if let Some(data) = buffers.iter().find(|part| part.kind == 1 && !part.data.is_null()) {
+                             // SAFETY: the data buffer points into `pending`, which is not modified until it is copied.
+                             self.plain.extend_from_slice(unsafe { std::slice::from_raw_parts(data.data, data.size as usize) });
+@@ -238,6 +294,8 @@ impl Read for Session {
+                         let extra = buffers.iter().find(|part| part.kind == 5).map_or(0, |part| part.size as usize);
+                         let keep = self.pending.split_off(self.pending.len() - extra);
+                         self.pending = keep;
++                        self.resuming = status == RENEGOTIATE;
++                        self.starved = self.resuming && self.pending.is_empty();
+                         continue;
+                     }
+                     CONTEXT_EXPIRED => { self.ended = true; continue; }
+@@ -250,9 +308,9 @@ impl Read for Session {
+     }
+ }
+ 
+-impl Write for Session {
+-    fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+-        let part = &data[..data.len().min(self.sizes.maximum as usize)];
++impl Session {
++    /// ✉️ One TLS record holding `part`, which is at most the record maximum.
++    fn seal(&mut self, part: &[u8]) -> io::Result<Vec<u8>> {
+         let mut message = vec![0u8; self.sizes.header as usize + part.len() + self.sizes.trailer as usize];
+         message[self.sizes.header as usize..self.sizes.header as usize + part.len()].copy_from_slice(part);
+         let base = message.as_mut_ptr();
+@@ -270,12 +328,18 @@ impl Write for Session {
+             status
+         };
+         if status != OK { return Err(io::Error::other(format!("EncryptMessage {status:#x}"))); }
+-        self.tcp.write_all(&message)?;
+-        Ok(part.len())
++        Ok(message)
+     }
+-    fn flush(&mut self) -> io::Result<()> { self.tcp.flush() }
+ }
+ 
+ impl Channel for Session {
+     fn set_read_timeout(&mut self, timeout: Option<Duration>) -> io::Result<()> { self.tcp.set_read_timeout(timeout) }
++    fn send(&mut self, data: &[u8], wait: &Wait<'_>) -> Result<(), Error> {
++        for part in data.chunks(self.sizes.maximum.max(1) as usize) {
++            wait.left()?;
++            let message = self.seal(part).map_err(|error| Error::Unreachable(error.to_string()))?;
++            pour(&mut self.tcp, &message, wait)?;
++        }
++        Ok(())
++    }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+index 4436137..3bde63f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🦀️.rs
+@@ -1,10 +1,9 @@
+-//! 📡️ A bounded HTTP/1.1 `GET` over plain TCP or, through a `Connector`, over TLS: the fleet's scheduler and cache answer on the trusted LAN over `http` and elsewhere over `https`; every call has a deadline, observes cancellation and stops reading at a byte limit. `get` uses the TLS backend of the platform for `https`; `get_via` takes any connector and the extra roots to trust.
++//! 📡️ A bounded HTTP/1.1 `GET` or `POST`, buffered or streamed, over plain TCP or, through a `Connector`, over TLS: the fleet's scheduler and cache answer on the trusted LAN over `http` and elsewhere over `https`; every call has a deadline, observes cancellation and stops reading at a byte limit. `get` uses the TLS backend of the platform for `https`; `get_via` takes any connector and the extra roots to trust.
+ //!
+ //! @see ../🪪️identity/🟦️.ts `fleetSignedFetchV1` for what rides on top
+ 
+-use std::io::{ErrorKind, Write};
+-use std::net::{TcpStream, ToSocketAddrs};
+-use semio_framework_repo_fleet_tls::{Channel, Connector, Error, Trust, Wait};
++use std::io::{ErrorKind, Read};
++use semio_framework_repo_fleet_tls::{Channel, Cleartext, Connector, Error, Trust, Wait};
+ 
+ pub use semio_framework_repo_fleet_tls as tls;
+ use std::time::{Duration, Instant};
+@@ -49,16 +48,16 @@ pub fn address(url: &str) -> Option<Address> {
+     (!host.is_empty()).then(|| Address { host: host.to_owned(), port, target, secure })
+ }
+ 
+-fn wait(request: &Request<'_>) -> Result<Duration, Failure> {
+-    if (request.cancelled)() { return Err(Failure::Cancelled); }
+-    let left = request.deadline.saturating_duration_since(Instant::now());
++fn wait(deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<Duration, Failure> {
++    if cancelled() { return Err(Failure::Cancelled); }
++    let left = deadline.saturating_duration_since(Instant::now());
+     if left.is_zero() { Err(Failure::Unavailable("deadline".to_owned())) } else { Ok(left) }
+ }
+ 
+-fn fill(stream: &mut dyn Channel, buffer: &mut Vec<u8>, request: &Request<'_>) -> Result<usize, Failure> {
++fn fill(stream: &mut dyn Channel, buffer: &mut Vec<u8>, deadline: Instant, cancelled: &dyn Fn() -> bool) -> Result<usize, Failure> {
+     let mut chunk = [0u8; 16384];
+     loop {
+-        let left = wait(request)?;
++        let left = wait(deadline, cancelled)?;
+         stream.set_read_timeout(Some(left.min(Duration::from_millis(50)))).map_err(|error| Failure::Unavailable(error.to_string()))?;
+         match stream.read(&mut chunk) {
+             Ok(count) => { buffer.extend_from_slice(&chunk[..count]); return Ok(count); }
+@@ -68,30 +67,102 @@ fn fill(stream: &mut dyn Channel, buffer: &mut Vec<u8>, request: &Request<'_>) -
+     }
+ }
+ 
+-fn line_end(buffer: &[u8], from: usize) -> Option<usize> { buffer[from..].windows(2).position(|pair| pair == b"\r\n").map(|at| from + at) }
++fn line_end(buffer: &[u8]) -> Option<usize> { buffer.windows(2).position(|pair| pair == b"\r\n") }
+ 
+-fn chunked(stream: &mut dyn Channel, mut buffer: Vec<u8>, request: &Request<'_>) -> Result<Vec<u8>, Failure> {
+-    let mut body = Vec::new();
+-    let mut at = 0;
+-    loop {
+-        let end = loop {
+-            if let Some(end) = line_end(&buffer, at) { break end; }
+-            if fill(stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("truncated chunked body".to_owned())); }
++enum Framing { Length(usize), Chunked { left: usize, open: bool }, Close, Ended }
++
++/// ⏲️ What ends a wait for more bytes: the deadline of the whole answer, or silence between two reads.
++enum Until { Deadline(Instant), Idle(Duration) }
++
++/// 🌊️ The body of an answer, read as it arrives: at most `maximum_bytes` in all, stopped by its cancellation and by its deadline or silence bound.
++pub struct Body<C: Fn() -> bool = Box<dyn Fn() -> bool + Send>> {
++    stream: Box<dyn Channel>,
++    buffer: Vec<u8>,
++    framing: Framing,
++    room: usize,
++    until: Until,
++    cancelled: C,
++}
++
++fn invalid(text: &str) -> Failure { Failure::Unavailable(text.to_owned()) }
++
++impl<C: Fn() -> bool> Body<C> {
++    fn more(&mut self, deadline: Instant) -> Result<usize, Failure> { fill(&mut *self.stream, &mut self.buffer, deadline, &self.cancelled) }
++
++    fn size_line(&mut self, deadline: Instant) -> Result<String, Failure> {
++        loop {
++            if let Some(end) = line_end(&self.buffer) {
++                let line = String::from_utf8_lossy(&self.buffer[..end]).into_owned();
++                self.buffer.drain(..end + 2);
++                return Ok(line);
++            }
++            if self.buffer.len() > 65536 || self.more(deadline)? == 0 { return Err(invalid("truncated chunked body")); }
++        }
++    }
++
++    fn take(&mut self, out: &mut [u8], most: usize) -> usize {
++        let count = out.len().min(most).min(self.buffer.len());
++        out[..count].copy_from_slice(&self.buffer[..count]);
++        self.buffer.drain(..count);
++        count
++    }
++
++    /// 📥️ The next bytes of the body; `0` at its end.
++    pub fn pull(&mut self, out: &mut [u8]) -> Result<usize, Failure> {
++        if out.is_empty() { return Ok(0); }
++        if (self.cancelled)() { return Err(Failure::Cancelled); }
++        let deadline = match self.until { Until::Deadline(at) => at, Until::Idle(silence) => Instant::now() + silence };
++        let count = loop {
++            match self.framing {
++                Framing::Ended => return Ok(0),
++                Framing::Length(0) => self.framing = Framing::Ended,
++                Framing::Length(left) => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { return Err(invalid("truncated body")); }
++                    let count = self.take(out, left);
++                    self.framing = Framing::Length(left - count);
++                    break count;
++                }
++                Framing::Chunked { left: 0, open } => {
++                    if open && !self.size_line(deadline)?.is_empty() { return Err(invalid("invalid chunk")); }
++                    let line = self.size_line(deadline)?;
++                    let size = usize::from_str_radix(line.split(';').next().unwrap_or("").trim(), 16).map_err(|_| invalid("invalid chunk"))?;
++                    if size > self.room { return Err(Failure::TooLarge); }
++                    self.framing = if size == 0 { Framing::Ended } else { Framing::Chunked { left: size, open: true } };
++                }
++                Framing::Chunked { left, open } => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { return Err(invalid("truncated chunk")); }
++                    let count = self.take(out, left);
++                    self.framing = Framing::Chunked { left: left - count, open };
++                    break count;
++                }
++                Framing::Close => {
++                    if self.buffer.is_empty() && self.more(deadline)? == 0 { self.framing = Framing::Ended; continue; }
++                    break self.take(out, usize::MAX);
++                }
++            }
+         };
+-        let size = usize::from_str_radix(std::str::from_utf8(&buffer[at..end]).unwrap_or("").split(';').next().unwrap_or("").trim(), 16).map_err(|_| Failure::Unavailable("invalid chunk".to_owned()))?;
+-        at = end + 2;
+-        if size == 0 { return Ok(body); }
+-        if body.len() + size > request.maximum_bytes { return Err(Failure::TooLarge); }
+-        while buffer.len() < at + size + 2 { if fill(stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("truncated chunk".to_owned())); } }
+-        body.extend_from_slice(&buffer[at..at + size]);
+-        at += size + 2;
++        self.room = self.room.checked_sub(count).ok_or(Failure::TooLarge)?;
++        Ok(count)
++    }
++}
++
++impl<C: Fn() -> bool> Read for Body<C> {
++    fn read(&mut self, out: &mut [u8]) -> std::io::Result<usize> {
++        self.pull(out).map_err(|failure| std::io::Error::new(match failure { Failure::TooLarge => ErrorKind::InvalidData, Failure::Cancelled => ErrorKind::ConnectionAborted, _ => ErrorKind::Other }, format!("{failure:?}")))
+     }
+ }
+ 
++/// 📭️ An answer whose head has arrived and whose body is still to be read.
++pub struct Opened { pub status: u16, pub headers: Vec<(String, String)>, pub body: Body }
++
++/// ⚙️ The bounds of a streamed answer: how long connecting may take, how long the server may be silent afterwards, and who asks to stop.
++pub struct Streaming { pub connect: Duration, pub silence: Duration, pub cancelled: Box<dyn Fn() -> bool + Send> }
++
+ fn failure(error: Error) -> Failure {
+     match error {
+         Error::Cancelled => Failure::Cancelled,
+         Error::Deadline => Failure::Unavailable("deadline".to_owned()),
++        Error::Unreachable(text) => Failure::Unavailable(text),
+         Error::Unavailable(text) => Failure::Unavailable(format!("tls unavailable: {text}")),
+         Error::Handshake(text) => Failure::Unavailable(format!("tls handshake: {text}")),
+         Error::Untrusted(text) => Failure::Unavailable(format!("tls certificate: {text}")),
+@@ -107,57 +178,65 @@ pub fn get_via(request: &Request<'_>, connector: &dyn Connector, trust: &Trust)
+ /// 📮️ Posts a body (with its content type) and reads the whole answer under the same deadline, byte limit and connector rules as `get_via`.
+ pub fn post_via(request: &Request<'_>, content_type: &str, body: &[u8], connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> { exchange(request, "POST", Some((content_type, body)), connector, trust) }
+ 
+-fn exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> {
++fn open_exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust, connect: Duration) -> Result<(u16, Vec<(String, String)>, Box<dyn Channel>, Vec<u8>, Framing), Failure> {
+     let target = address(request.url).ok_or(Failure::Unsupported)?;
+-    let addresses = (target.host.as_str(), target.port).to_socket_addrs().map_err(|error| Failure::Unavailable(error.to_string()))?;
+-    let mut stream = None;
+-    let mut last = Failure::Unavailable("no address".to_owned());
+-    for candidate in addresses {
+-        match TcpStream::connect_timeout(&candidate, wait(request)?) { Ok(open) => { stream = Some(open); break; } Err(error) => last = Failure::Unavailable(error.to_string()) }
+-    }
+-    let stream = stream.ok_or(last)?;
+-    let _ = stream.set_nodelay(true);
+-    stream.set_write_timeout(Some(wait(request)?)).map_err(|error| Failure::Unavailable(error.to_string()))?;
+-    let mut stream: Box<dyn Channel> = if target.secure {
+-        let cancelled: &dyn Fn() -> bool = request.cancelled;
+-        connector.connect(&target.host, stream, trust, &Wait { deadline: request.deadline, cancelled }).map_err(failure)?
+-    } else { Box::new(stream) };
++    let split = |text: &str| text.contains(['\r', '\n']);
++    if split(&target.target) || split(&target.host) || request.headers.iter().any(|(name, value)| split(name) || split(value)) { return Err(Failure::Unsupported); }
++    wait(request.deadline, request.cancelled)?;
++    let ready = Instant::now().checked_add(connect).map_or(request.deadline, |at| at.min(request.deadline));
++    let cancelled: &dyn Fn() -> bool = request.cancelled;
++    let connector: &dyn Connector = if target.secure { connector } else { &Cleartext };
++    let mut stream = connector.connect(&target.host, target.port, trust, &Wait { deadline: ready, cancelled }).map_err(failure)?;
++    let sending = Wait { deadline: request.deadline, cancelled };
+     let host = if target.host.contains(':') { format!("[{}]", target.host) } else { target.host.clone() };
+     let mut text = format!("{method} {} HTTP/1.1\r\nhost: {host}:{}\r\nconnection: close\r\naccept: */*\r\n", target.target, target.port);
+     if let Some((kind, body)) = payload { text.push_str(&format!("content-type: {kind}\r\ncontent-length: {}\r\n", body.len())); }
+     for (name, value) in request.headers { text.push_str(&format!("{name}: {value}\r\n")); }
+     text.push_str("\r\n");
+-    stream.write_all(text.as_bytes()).map_err(|error| Failure::Unavailable(error.to_string()))?;
+-    if let Some((_, body)) = payload { stream.write_all(body).map_err(|error| Failure::Unavailable(error.to_string()))?; }
++    stream.send(text.as_bytes(), &sending).map_err(failure)?;
++    if let Some((_, body)) = payload { stream.send(body, &sending).map_err(failure)?; }
+     let mut buffer = Vec::new();
+-    let head = loop {
++    let end = loop {
+         if let Some(at) = buffer.windows(4).position(|window| window == b"\r\n\r\n") { break at; }
+         if buffer.len() > 65536 { return Err(Failure::Unavailable("response head too large".to_owned())); }
+-        if fill(&mut *stream, &mut buffer, request)? == 0 { return Err(Failure::Unavailable("connection closed before the response".to_owned())); }
++        if fill(&mut *stream, &mut buffer, request.deadline, request.cancelled)? == 0 { return Err(Failure::Unavailable("connection closed before the response".to_owned())); }
+     };
+-    let head_text = String::from_utf8_lossy(&buffer[..head]).into_owned();
++    let head_text = String::from_utf8_lossy(&buffer[..end]).into_owned();
+     let mut lines = head_text.split("\r\n");
+     let status = lines.next().and_then(|line| line.split(' ').nth(1)).and_then(|code| code.parse::<u16>().ok()).ok_or_else(|| Failure::Unavailable("invalid status line".to_owned()))?;
+     let headers: Vec<(String, String)> = lines.filter_map(|line| line.split_once(':')).map(|(name, value)| (name.trim().to_ascii_lowercase(), value.trim().to_owned())).collect();
+-    let mut response = Response { status, headers, body: Vec::new() };
+-    let rest = buffer[head + 4..].to_vec();
+-    if response.header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked")) {
+-        response.body = chunked(&mut *stream, rest, request)?;
+-        return Ok(response);
+-    }
+-    let length = response.header("content-length").and_then(|value| value.parse::<usize>().ok());
+-    if length.is_some_and(|length| length > request.maximum_bytes) { return Err(Failure::TooLarge); }
+-    let mut body = rest;
+-    loop {
+-        if body.len() > request.maximum_bytes { return Err(Failure::TooLarge); }
+-        if length.is_some_and(|length| body.len() >= length) { body.truncate(length.unwrap_or(0)); break; }
+-        if fill(&mut *stream, &mut body, request)? == 0 {
+-            if length.is_some() { return Err(Failure::Unavailable("truncated body".to_owned())); }
+-            break;
++    let header = |key: &str| headers.iter().find(|(name, _)| name == key).map(|(_, value)| value.as_str());
++    let length = header("content-length").and_then(|value| value.parse::<usize>().ok());
++    let framing = if header("transfer-encoding").is_some_and(|value| value.eq_ignore_ascii_case("chunked")) {
++        Framing::Chunked { left: 0, open: false }
++    } else {
++        match length {
++            Some(length) if length > request.maximum_bytes => return Err(Failure::TooLarge),
++            Some(length) => Framing::Length(length),
++            None => Framing::Close,
+         }
++    };
++    let rest = buffer[end + 4..].to_vec();
++    Ok((status, headers, stream, rest, framing))
++}
++
++fn exchange(request: &Request<'_>, method: &str, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust) -> Result<Response, Failure> {
++    let (status, headers, stream, buffer, framing) = open_exchange(request, method, payload, connector, trust, Duration::MAX)?;
++    let cancelled = request.cancelled;
++    let mut body = Body { stream, buffer, framing, room: request.maximum_bytes, until: Until::Deadline(request.deadline), cancelled };
++    let (mut bytes, mut chunk) = (Vec::new(), [0u8; 16384]);
++    loop {
++        let count = body.pull(&mut chunk)?;
++        if count == 0 { return Ok(Response { status, headers, body: bytes }); }
++        bytes.extend_from_slice(&chunk[..count]);
+     }
+-    response.body = body;
+-    Ok(response)
++}
++
++/// 🌊️ Sends a request (a `GET`, or a `POST` with its content type and body) and hands back the head and the unread body. `request.deadline` bounds the head; the body is bounded by `request.maximum_bytes`, the silence bound and the cancellation of `streaming`.
++pub fn open_via(request: &Request<'_>, payload: Option<(&str, &[u8])>, connector: &dyn Connector, trust: &Trust, streaming: Streaming) -> Result<Opened, Failure> {
++    let method = if payload.is_some() { "POST" } else { "GET" };
++    let (status, headers, stream, buffer, framing) = open_exchange(request, method, payload, connector, trust, streaming.connect)?;
++    Ok(Opened { status, headers, body: Body { stream, buffer, framing, room: request.maximum_bytes, until: Until::Idle(streaming.silence), cancelled: streaming.cancelled } })
+ }
+ 
+ #[cfg(test)]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/streaming.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/streaming.test.ts
+new file mode 100644
+index 0000000..f1f750b
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/streaming.test.ts
+@@ -0,0 +1,26 @@
++/** 🌊️ A second opinion on the shared streaming cases: `fetch` reads the same replies from a local server. The byte limit is ours alone, so limit cases are not asked. */
++import { expect, test } from "bun:test";
++import { createServer } from "node:net";
++import fixtures from "../🧫️fixtures/🔣️streaming.json" with { type: "json" };
++
++const serve = (parts: readonly string[]) => new Promise<{ url: string; close: () => void }>((ready) => {
++  const server = createServer((socket) => {
++    socket.on("error", () => {});
++    socket.once("data", async () => {
++      for (const part of parts) { socket.write(part); await Bun.sleep(10); }
++      socket.end();
++    });
++  });
++  server.listen(0, "127.0.0.1", () => ready({ url: `http://127.0.0.1:${(server.address() as { port: number }).port}/stream`, close: () => server.close() }));
++});
++
++for (const row of fixtures.cases.filter((row) => row.failure !== "tooLarge")) {
++  test(row.id, async () => {
++    const server = await serve(row.parts);
++    try {
++      const read = fetch(server.url).then(async (response) => [response.status, await response.text()]);
++      if (row.failure) await expect(read).rejects.toThrow();
++      else expect(await read).toEqual([row.status!, row.body!]);
++    } finally { server.close(); }
++  });
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+index b4ea78d..64474d5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧪️tests/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ use std::cell::RefCell;
+-use std::io::Read;
++use std::io::{Read, Write};
+ use std::net::TcpListener;
+ 
+ #[cfg(unix)]
+@@ -69,16 +69,16 @@ fn short(url: &str) -> Request<'_> { Request { url, headers: &[], deadline: Inst
+ struct Recording { seen: RefCell<Vec<(String, usize)>> }
+ 
+ impl Connector for Recording {
+-    fn connect(&self, host: &str, tcp: TcpStream, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
+-        self.seen.borrow_mut().push((host.to_owned(), trust.roots_pem.len()));
+-        tls::Cleartext.connect(host, tcp, trust, wait)
++    fn connect(&self, host: &str, port: u16, trust: &Trust, wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> {
++        self.seen.borrow_mut().push((host.to_owned(), trust.anchors(host).len()));
++        tls::Cleartext.connect(host, port, trust, wait)
+     }
+ }
+ 
+ #[test]
+ fn an_https_url_goes_through_the_connector_with_its_host_and_roots_and_http_never_does() {
+     let connector = Recording { seen: RefCell::new(Vec::new()) };
+-    let trust = Trust { roots_pem: vec![b"root".to_vec()] };
++    let trust = Trust::Peer { names: vec!["127.0.0.1".to_owned()], roots_pem: vec![b"-----BEGIN CERTIFICATE-----\nAQID\n-----END CERTIFICATE-----".to_vec()] };
+     let secure = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", Duration::ZERO).replace("http://", "https://");
+     assert_eq!(get_via(&short(&secure), &connector, &trust).expect("answer").body, b"ok");
+     let plain = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok", Duration::ZERO);
+@@ -89,7 +89,7 @@ fn an_https_url_goes_through_the_connector_with_its_host_and_roots_and_http_neve
+ struct Refusing;
+ 
+ impl Connector for Refusing {
+-    fn connect(&self, _host: &str, _tcp: TcpStream, _trust: &Trust, _wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Err(Error::Untrusted("test".to_owned())) }
++    fn connect(&self, _host: &str, _port: u16, _trust: &Trust, _wait: &Wait<'_>) -> Result<Box<dyn Channel>, Error> { Err(Error::Untrusted("test".to_owned())) }
+ }
+ 
+ #[test]
+@@ -105,10 +105,14 @@ fn an_https_url_is_read_from_a_local_tls_server_with_a_trusted_root() {
+     let server = server::start(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n6\r\n fleet\r\n0\r\n\r\n".to_vec()).expect("the openssl tool is needed for this test");
+     let url = format!("https://localhost:{}/status", server.port);
+     let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(10), cancelled: &|| false, maximum_bytes: 100 };
+-    let response = get_via(&request, tls::system(), &Trust { roots_pem: vec![server.root_pem.clone()] }).expect("secure answer");
++    let response = get_via(&request, tls::system(), &Trust::Peer { names: vec!["localhost".to_owned()], roots_pem: vec![server.root_pem.clone()] }).expect("secure answer");
+     assert_eq!((response.status, response.body.as_slice()), (200, b"hello fleet".as_slice()));
+     let untrusted = get_via(&request, tls::system(), &Trust::default()).err();
+     assert!(matches!(untrusted, Some(Failure::Unavailable(text)) if text.starts_with("tls certificate")), "a certificate nobody vouches for is refused");
++    let large = server::start(b"HTTP/1.1 200 OK\r\nContent-Length: 11\r\n\r\nhello fleet".to_vec()).expect("second server");
++    let url = format!("https://localhost:{}/status", large.port);
++    let bounded = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(10), cancelled: &|| false, maximum_bytes: 4 };
++    assert_eq!(get_via(&bounded, tls::system(), &Trust::Peer { names: vec!["localhost".to_owned()], roots_pem: vec![large.root_pem.clone()] }).err(), Some(Failure::TooLarge));
+ }
+ 
+ #[test]
+@@ -129,3 +133,68 @@ fn a_post_carries_its_content_type_length_and_body() {
+     let text = seen.join().expect("server");
+     assert!(text.starts_with("POST /v1/fleet/sealed HTTP/1.1\r\n") && text.contains("content-type: application/octet-stream\r\n") && text.contains("content-length: 7\r\n"));
+ }
++
++/// 🖥️ A local server that sends the parts of a reply with a pause between them and then closes, or stays silent.
++fn serve_parts(parts: Vec<String>, stay: Duration) -> String {
++    let listener = TcpListener::bind("127.0.0.1:0").expect("bind");
++    let port = listener.local_addr().expect("address").port();
++    std::thread::spawn(move || {
++        if let Ok((mut stream, _)) = listener.accept() {
++            let mut seen = [0u8; 4096];
++            let _ = stream.read(&mut seen);
++            for part in parts { if stream.write_all(part.as_bytes()).is_err() { return; } std::thread::sleep(Duration::from_millis(10)); }
++            std::thread::sleep(stay);
++        }
++    });
++    format!("http://127.0.0.1:{port}/stream")
++}
++
++fn streaming(silence: Duration, cancelled: Box<dyn Fn() -> bool + Send>) -> Streaming { Streaming { connect: Duration::from_secs(1), silence, cancelled } }
++
++#[test]
++fn the_shared_streaming_cases() {
++    let fixtures: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️streaming.json")).expect("cases");
++    for case in fixtures["cases"].as_array().expect("cases") {
++        let parts = case["parts"].as_array().expect("parts").iter().map(|part| part.as_str().expect("part").to_owned()).collect();
++        let url = serve_parts(parts, Duration::ZERO);
++        let limit = case["limit"].as_u64().expect("limit") as usize;
++        let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(2), cancelled: &|| false, maximum_bytes: limit };
++        let outcome = open_via(&request, None, tls::system(), &Trust::default(), streaming(Duration::from_secs(2), Box::new(|| false))).and_then(|mut opened| {
++            let (mut body, mut chunk) = (Vec::new(), [0u8; 3]);
++            loop {
++                let count = opened.body.pull(&mut chunk)?;
++                if count == 0 { return Ok((opened.status, String::from_utf8_lossy(&body).into_owned())); }
++                body.extend_from_slice(&chunk[..count]);
++            }
++        });
++        match outcome {
++            Ok((status, body)) => assert_eq!((Some(u64::from(status)), Some(body.as_str())), (case["status"].as_u64(), case["body"].as_str()), "{}", case["id"]),
++            Err(failure) => assert_eq!(Some(if failure == Failure::TooLarge { "tooLarge" } else { "broken" }), case["failure"].as_str(), "{}", case["id"]),
++        }
++    }
++}
++
++#[test]
++fn a_streamed_body_ends_on_cancellation_and_on_silence() {
++    for cancel in [true, false] {
++        let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
++        let seen = stop.clone();
++        let url = serve_parts(vec!["HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n1\r\na\r\n".to_owned()], Duration::from_secs(3));
++        let mut opened = open_via(&short(&url), None, tls::system(), &Trust::default(), streaming(Duration::from_millis(300), Box::new(move || seen.load(std::sync::atomic::Ordering::Relaxed)))).expect("head");
++        let mut chunk = [0u8; 8];
++        assert_eq!(opened.body.pull(&mut chunk), Ok(1));
++        stop.store(cancel, std::sync::atomic::Ordering::Relaxed);
++        let failure = opened.body.pull(&mut chunk).expect_err("a silent server");
++        assert_eq!(failure, if cancel { Failure::Cancelled } else { Failure::Unavailable("deadline".to_owned()) });
++    }
++}
++
++#[cfg(unix)]
++#[test]
++fn a_streamed_request_keeps_the_certificate_check() {
++    let server = server::start(b"HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nhello".to_vec()).expect("the openssl tool is needed for this test");
++    let url = format!("https://localhost:{}/stream", server.port);
++    let request = Request { url: &url, headers: &[], deadline: Instant::now() + Duration::from_secs(10), cancelled: &|| false, maximum_bytes: 100 };
++    let refused = open_via(&request, None, tls::system(), &Trust::default(), streaming(Duration::from_secs(2), Box::new(|| false))).map(|opened| opened.status);
++    assert!(matches!(refused, Err(Failure::Unavailable(text)) if text.starts_with("tls certificate")), "a certificate nobody vouches for is refused");
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧫️fixtures/🔣️streaming.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧫️fixtures/🔣️streaming.json
+new file mode 100644
+index 0000000..e1a81e7
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-cache/🛰️fleet/📡️http/🧫️fixtures/🔣️streaming.json
+@@ -0,0 +1,76 @@
++{
++  "cases": [
++    {
++      "id": "a-length",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 5\r\n\r\nhe",
++        "llo"
++      ],
++      "limit": 100,
++      "status": 200,
++      "body": "hello"
++    },
++    {
++      "id": "chunks-split-anywhere",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n3\r",
++        "\nab",
++        "c\r\n2;x=1\r\nde\r\n0\r\n\r\n"
++      ],
++      "limit": 100,
++      "status": 200,
++      "body": "abcde"
++    },
++    {
++      "id": "until-close",
++      "parts": [
++        "HTTP/1.1 401 Unauthorized\r\n\r\nno",
++        " entry"
++      ],
++      "limit": 100,
++      "status": 401,
++      "body": "no entry"
++    },
++    {
++      "id": "a-length-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 50\r\n\r\n"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "chunks-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n6\r\nabcdef\r\n6\r\nghijkl\r\n0\r\n\r\n"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "a-stream-over-the-limit",
++      "parts": [
++        "HTTP/1.1 200 OK\r\n\r\nabcdef",
++        "ghijkl"
++      ],
++      "limit": 10,
++      "failure": "tooLarge"
++    },
++    {
++      "id": "a-cut-off-length",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ncontent-length: 9\r\n\r\nabc"
++      ],
++      "limit": 100,
++      "failure": "broken"
++    },
++    {
++      "id": "a-cut-off-chunk",
++      "parts": [
++        "HTTP/1.1 200 OK\r\ntransfer-encoding: chunked\r\n\r\n9\r\nabc"
++      ],
++      "limit": 100,
++      "failure": "broken"
++    }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🧪️tests/🔏️transport/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🧪️tests/🔏️transport/🦀️.rs
+index 06e9daf..ba3a0ae 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🧪️tests/🔏️transport/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🌍️fleet/🧪️tests/🔏️transport/🦀️.rs
+@@ -213,7 +213,10 @@ fn an_https_endpoint_is_read_through_the_platform_tls_with_the_roots_it_is_given
+     let refused = open.get(&url, "cache-read", Audience::Cache, &[], 1024);
+     assert!(matches!(refused, Err(semio_framework_repo_fleet_http::Failure::Unavailable(ref text)) if text.starts_with("tls certificate")), "{refused:?}");
+     let second = server::start(b"HTTP/1.1 200 OK\r\ncontent-length: 18\r\nconnection: close\r\n\r\n{\"cache\":\"answer\"}".to_vec()).expect("a second server");
+-    open.trust = Trust { roots_pem: vec![second.root_pem.clone()] };
++    open.trust = Trust::Peer { names: vec!["peer.example".to_owned()], roots_pem: vec![second.root_pem.clone()] };
++    let foreign = open.get(&format!("https://localhost:{}/status", second.port), "cache-read", Audience::Cache, &[], 1024);
++    assert!(matches!(foreign, Err(semio_framework_repo_fleet_http::Failure::Unavailable(ref text)) if text.starts_with("tls certificate")), "{foreign:?}");
++    open.trust = Trust::Peer { names: vec!["localhost".to_owned()], roots_pem: vec![second.root_pem.clone()] };
+     let answer = open.get(&format!("https://localhost:{}/status", second.port), "cache-read", Audience::Cache, &[], 1024).expect("secure answer");
+     assert_eq!((answer.status, std::str::from_utf8(&answer.body).expect("text")), (200, BODY));
+     std::fs::remove_dir_all(&root).expect("cleanup");

@@ -1,0 +1,5 @@
+{
+  "initial": { "held": true, "retired": false, "url": "https://example.test/ply.js" },
+  "unrelatedForwarded": 1,
+  "resumedForwarded": 1
+}

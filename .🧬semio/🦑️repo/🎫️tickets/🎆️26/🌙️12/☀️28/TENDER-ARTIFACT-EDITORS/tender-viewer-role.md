@@ -1,0 +1,9 @@
+# Tender viewer role registration
+
+The React shell selects editor and viewer by the full dialect coordinate. The Tender plugin previously declared only the Tendering viewer, so imported GAEB, ÖNORM and SIA profiles did not offer the viewer role. The native viewer now shares its read-only rendering across all 12 exact profile coordinates; the GAEB alternative, order and confirmation viewers retain their profile-specific first-page notes. Tender's static-site policy requires every editor and viewer identity. The neutral `viewer-pairs.json` fixture is asserted against the assembled manifest, and the packed browser smoke exercises switching to the same-dialect viewer and back while retaining the document ID.
+
+The fixture was independently checked with Python against the actual static-site JSON: all 12 distinct exact editor/viewer pairs are present once each. `node --check` passed for the packed smoke script, and the static-site held source-owner test passed all four cases. The native owner is below the 3,200-line warning threshold; the Hub Tender test compile unit is 3,704/4,000 active lines, leaving 296. These checks do not compile Rust, mount the component or exercise the browser.
+
+Each viewer profile delegates fresh-document birth to the corresponding editor, including the CHF SIA default. Loaded snapshots are read directly and remain unchanged. The Rust fixture asserts both role declarations and exact dialect equality, and a birth parity test covers every profile; those Rust tests still require a current component build.
+
+The checked-in JSON and binary component descriptors still describe the former 13-app component. They must be regenerated together by the real component descriptor emitter from the changed source; do not hand-edit them. The updated manifest parity test and site policy intentionally refuse the stale declarations. No current-source component build or packed browser run has been verified for this change.

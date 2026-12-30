@@ -1,0 +1,7 @@
+# Keyboard gesture on window or tab interruption
+
+The canvas keyboard cursor sends its press directly to JsonLayersCanvasSession. WasmCanvas's physical-pointer tracking therefore does not know that the keyboard button is held. When the window blurs while the surface retains DOM focus, the keyboard cursor previously remained down and the session's gesture lane stayed held; the mounted cursor regression observed the crosshair still down (red run 20261230T022334237Z-93406-y4iik3).
+
+The keyboard hook now forwards window blur or document-hidden interruption to the current session when its keyboard button is held, then clears its cursor state. A later blur/visibility event does not send a duplicate. Hover alone is unaffected. Existing session behavior retains a travelled pencil/brush/eraser sample as an interrupted stroke and cancels other gesture types.
+
+The neutral fixture is schema validated and a SQLite query independently checks the interruption count. The full cursor suite passed 72 tests (20261230T022445929Z-52740-xkpcc8). A mounted hook over a real JsonLayersCanvasSession verifies the held pencil lane settles and emits one up at its last sampled coordinates; hidden followed by blur is sent once. The adjacent drawing-surface/gesture-bar tests passed eight (20261230T022502028Z-63953-tiboqt). No browser or heavy build ran. Real tab/device behavior, exact owner replacement during interruption and durable Draw publication are not proven by these tests.

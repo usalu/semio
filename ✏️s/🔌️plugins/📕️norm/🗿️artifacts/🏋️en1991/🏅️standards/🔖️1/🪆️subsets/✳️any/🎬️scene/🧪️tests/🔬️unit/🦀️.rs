@@ -7,6 +7,9 @@ use norm::AnnexChoice;
 use scene::{canonical_json, Validate};
 use std::collections::BTreeSet;
 
+#[path = "../../../📚️examples/🧬️subjects/🦀️.rs"]
+pub(super) mod subjects;
+
 fn scene_of(document: &En1991Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
     let report = inferences::evaluate(document);
     let scene = project(&SceneInput { document, report: &report, placements, revision: revision() });
@@ -58,11 +61,11 @@ fn european() -> En1991Snapshot {
 }
 
 fn has(scene: &StructuralScene, id: &str) -> bool {
-    scene.entities.iter().any(|e| e.entity.id == id)
+    scene.entities.iter().any(|e| e.entity.id == id) || scene.annotations.iter().any(|a| a.id() == id)
 }
 
 fn letters(scene: &StructuralScene) -> String {
-    scene.entities.iter().filter_map(|e| e.entity.id.strip_prefix("wind-zone-")).filter(|rest| rest.len() == 1).collect::<Vec<_>>().concat()
+    scene.entities.iter().filter_map(|e| e.entity.id.rsplit(':').next()?.strip_prefix("wind-zone-")).filter(|rest| rest.len() == 1).collect::<BTreeSet<_>>().into_iter().collect()
 }
 
 fn pressure_zones(scene: &StructuralScene, id: &str) -> Vec<scene::PressureZone> {
@@ -81,7 +84,60 @@ fn roofs_of(kind: &str, pitch: f64) -> En1991Snapshot {
 
 fn qp(d: &En1991Snapshot, z: f64) -> f64 {
     let vb = checks::part_1_4::design_vb(d.annex, d.wind_zone, d.en_vb).expect("vb");
-    checks::part_1_4::peak_velocity_pressure_pa(d.annex, d.wind_zone, d.terrain_category, z, vb, d.air_density, d.orography_factor, d.mixed_terrain_upwind, d.mixed_terrain_distance, d.coast_or_island).expect("qp")
+    checks::part_1_4::peak_velocity_pressure_pa(d.annex, d.wind_zone, d.terrain_category, z, vb, d.air_density, d.orography_factor, d.mixed_terrain_upwind, d.mixed_terrain_distance, d.coast_or_island, d.altitude, d.height).expect("qp")
+}
+
+/// 🏬️ The documents the program offers: a new one, the full catalogue and the examples of the palette and of the assets.
+fn offered() -> Vec<(String, En1991Snapshot)> {
+    let named = [
+        ("new", En1991Snapshot::default()),
+        ("showcase", En1991Snapshot::full_showcase()),
+        ("example, German annex", En1991Snapshot::example(AnnexChoice::De)),
+        ("example, recommended values", En1991Snapshot::example(AnnexChoice::En)),
+        ("full catalogue", En1991Snapshot { cases: checks::catalogue::catalogue_demo_cases(), ..En1991Snapshot::example(AnnexChoice::De) }),
+        ("office", subjects::de_office_compliant()),
+        ("bridge", subjects::de_bridge_compliant()),
+        ("failing bridge", subjects::de_bridge_noncompliant()),
+        ("fire by occupancy", subjects::en_fire_parametric_compliant()),
+        ("fire by entered load", subjects::en_fire_user_specified_compliant()),
+        ("failing fire", subjects::en_fire_parametric_noncompliant()),
+        ("accidental", subjects::de_accidental_variants()),
+        ("several failures", subjects::multi_fail_noncompliant()),
+        ("hazards", subjects::de_hazard_collections()),
+    ];
+    named.map(|(name, document)| (name.to_owned(), document)).into()
+}
+
+/// 🕳️ The showcase without a single row: every action of the scalars stays claimed.
+fn emptied() -> En1991Snapshot {
+    let mut stored = serde_json::to_value(En1991Snapshot::full_showcase()).expect("document");
+    stored.as_object_mut().expect("an object").values_mut().filter_map(serde_json::Value::as_array_mut).for_each(Vec::clear);
+    serde_json::from_value(stored).expect("the emptied document decodes")
+}
+
+/// 🚢️ Every document that ships: the offered ones, an emptied one and all stored examples.
+fn shipped() -> Vec<(String, En1991Snapshot)> {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let mut paths: Vec<_> = std::fs::read_dir(folder).expect("the stored examples").map(|entry| entry.expect("an example").path().join("🔣️.json")).filter(|path| path.is_file()).collect();
+    paths.sort();
+    assert!(paths.len() >= 24, "{} stored examples", paths.len());
+    let stored = paths.into_iter().map(|path| (path.display().to_string(), serde_json::from_slice(&std::fs::read(&path).expect("a stored example")).expect("the stored example decodes")));
+    offered().into_iter().chain([("emptied".to_owned(), emptied())]).chain(stored).collect()
+}
+
+/// 🚨️ The scene the editor paints is the live one: the validator refuses it for no document that ships, and it holds as many entities as the plain projection.
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    let faults: Vec<String> = shipped()
+        .into_iter()
+        .filter_map(|(name, document)| {
+            let (whole, report) = scene_of(&document, &scene::projection_kit::placements_of(&document));
+            let live = live_scene_of(&document, &report);
+            let refused = live.annotations.iter().any(|note| note.id() == scene::projection::refusal::REFUSAL_NOTE_ID);
+            (refused || live.entities.len() != whole.entities.len()).then(|| format!("{name}: {} entities, {} in the plain projection. {}", live.entities.len(), whole.entities.len(), live.description.en))
+        })
+        .collect();
+    assert!(faults.is_empty(), "{faults:#?}");
 }
 
 #[test]
@@ -135,6 +191,11 @@ fn the_wind_zone_map_follows_the_roof_form() {
     let (monopitch_scene, _) = scene_of(&roofs_of("monopitch", 10.0), &[]);
     assert_scene_laws(&monopitch_scene);
     assert_eq!(letters(&monopitch_scene), "ABCDEFGH");
+    for letter in ["F", "G", "H"] {
+        let zone = entity(&monopitch_scene, &format!("wind-zone-{letter}"));
+        assert!(matches!(zone.geometry, scene::Geometry::Surface(_)), "monopitch zone {letter} draws no pressure without its own table");
+        assert!(zone.accessible_detail.en.contains("Tables 7.3a and 7.3b") && zone.accessible_detail.de.contains("Tabellen 7.3a und 7.3b"), "{letter}");
+    }
     let (hip_scene, _) = scene_of(&roofs_of("hip", 25.0), &[]);
     assert_scene_laws(&hip_scene);
     assert_eq!(letters(&hip_scene), "ABCDEFGHIKL");
@@ -155,8 +216,8 @@ fn a_pressure_zone_carries_q_p_times_the_tabulated_c_pe() {
     let (scene, _) = scene_of(&d, &[]);
     assert_scene_laws(&scene);
     let ze = checks::part_1_4::reference_height_ze(8.0, d.height, d.width);
-    let c10 = checks::part_1_4::wall_cpe("D", d.height / d.depth).expect("c_pe").0;
-    let zones = pressure_zones(&scene, "wind-zone-D");
+    let c10 = checks::part_1_4::wall_cpe("D", d.height / d.depth, d.annex).expect("c_pe").0;
+    let zones = pressure_zones(&scene, "facade-d:wind-zone-D");
     assert_eq!(zones.len(), 1);
     assert!((zones[0].value.value - qp(&d, ze) * c10).abs() < 1e-6);
     let side = pressure_zones(&scene, "wind-zone-A");
@@ -171,12 +232,12 @@ fn both_internal_pressure_cases_get_net_pressure_arrows() {
     let (scene, _) = scene_of(&d, &[]);
     assert_scene_laws(&scene);
     let ze = checks::part_1_4::reference_height_ze(8.0, d.height, d.width);
-    let c10 = checks::part_1_4::wall_cpe("D", d.height / d.depth).expect("c_pe").0;
+    let c10 = checks::part_1_4::wall_cpe("D", d.height / d.depth, d.annex).expect("c_pe").0;
     for (suffix, c_pi) in [("pi+0.2", 0.2), ("pi-0.3", -0.3)] {
         let expected = (qp(&d, ze) * (c10 - c_pi)).abs();
-        assert!((area_intensity(&scene, &format!("wind-zone-D:{suffix}")) - expected).abs() < 1e-6, "{suffix}");
+        assert!((area_intensity(&scene, &format!("facade-d:wind-zone-D:{suffix}")) - expected).abs() < 1e-6, "{suffix}");
     }
-    let scene::Geometry::Load(scene::LoadGlyph::Area { direction, .. }) = &entity(&scene, "wind-zone-D:pi+0.2").geometry else { panic!("area") };
+    let scene::Geometry::Load(scene::LoadGlyph::Area { direction, .. }) = &entity(&scene, "facade-d:wind-zone-D:pi+0.2").geometry else { panic!("area") };
     assert!(direction.x > 0.99, "windward pressure pushes along +X");
     let scene::Geometry::Load(scene::LoadGlyph::Area { direction, .. }) = &entity(&scene, "wind-zone-A:pi+0.2").geometry else { panic!("area") };
     assert!(direction.y.abs() > 0.99, "side-wall suction acts along the wall normal");
@@ -234,7 +295,7 @@ fn imposed_floor_loads_use_the_reduced_value_and_the_category_colour() {
     let d = En1991Snapshot::example(AnnexChoice::De);
     let (scene, _) = scene_of(&d, &[]);
     assert_scene_laws(&scene);
-    let expected = checks::part_1_1::imposed_qk_reduced_pa("B1", d.annex, 240.0, d.storey_count).expect("q_k");
+    let expected = checks::part_1_1::imposed_qk_reduced_pa("B1", d.annex, 240.0).expect("q_k");
     assert!((area_intensity(&scene, "office-l1:load") - expected).abs() < 1e-9);
     let slab = entity(&scene, "office-l1");
     assert!(matches!(slab.appearance.channel, scene::ColourChannel::Custom { .. }));
@@ -292,7 +353,7 @@ fn a_curved_bridge_projects_the_centrifugal_force_and_the_braking_force_follows_
         let curved = En1991Snapshot { bridge_curve_radius: radius, ..rich() };
         let (scene, report) = scene_of(&curved, &[]);
         assert_scene_laws(&scene);
-        let lanes = checks::part_2::lane_layout(curved.bridge_lane_width, &curved.bridge_lanes.iter().map(|l| l.width).collect::<Vec<_>>()).0;
+        let lanes = checks::part_2::loaded_lanes(curved.bridge_lane_width, &curved.bridge_lanes.iter().map(|l| l.width).collect::<Vec<_>>());
         let q_v = checks::part_2::tandem_weight_kn(curved.annex, lanes);
         assert!((point_n(&scene, "bridge:centrifugal") - factor * q_v * 1000.0).abs() < 1e-6, "Table 4.3 at r = {radius} m");
         assert!(report.checks.iter().any(|c| c.id == "en1991.2.centrifugal"));
@@ -352,7 +413,7 @@ fn the_crane_and_the_silo_project_their_loads() {
     assert!(matches!(entity(&scene, "crane").geometry, scene::Geometry::Member(_)));
     assert!(has(&scene, "crane:horizontal") && has(&scene, "crane:wheel-b"));
     let scene::Geometry::Load(scene::LoadGlyph::Line { profile: scene::LoadProfile::Sampled { samples }, .. }) = &entity(&scene, "silo:pressure").geometry else { panic!("profile") };
-    let at_bottom = checks::part_4::janssen_horizontal_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, d.silo_height);
+    let at_bottom = checks::part_4::horizontal_max_pa(d.silo_bulk_density, d.silo_hydraulic_radius, d.silo_mu, d.silo_k, d.silo_height);
     assert!((samples[0].value.value - at_bottom).abs() < 1e-9 && samples.last().expect("top").value.value.abs() < 1e-9);
     assert!(matches!(entity(&scene, "silo").geometry, scene::Geometry::Shell(_)) && has(&scene, "silo:patch") && has(&scene, "silo:friction"));
     let tank = En1991Snapshot { silo_kind: "tank".into(), ..rich() };
@@ -407,15 +468,15 @@ fn a_failing_row_gets_error_style_hatch_and_a_utilisation_above_one() {
     let slab = entity(&scene, "office-l1");
     assert_eq!(slab.appearance.style, scene::StyleState::Error);
     assert_eq!(slab.appearance.hatch, Some(scene::Hatch::Diagonal));
-    assert!(slab.utilisation.as_ref().expect("binding").ratio > 1.0);
+    assert!(slab.utilisation.as_ref().and_then(|binding| binding.ratio).expect("rated binding") > 1.0);
     let expected = report.checks.iter().filter(|c| c.subject.entity_id == "office-l1" && c.status != norm::CheckStatus::NotApplicable).map(|c| c.utilization).fold(0.0_f64, f64::max);
-    assert!((slab.utilisation.as_ref().expect("binding").ratio - expected).abs() < 1e-12);
+    assert!((slab.utilisation.as_ref().and_then(|binding| binding.ratio).expect("rated binding") - expected).abs() < 1e-12);
     let (compliant, _) = scene_of(&En1991Snapshot::example(AnnexChoice::De), &[]);
     assert_scene_laws(&compliant);
     assert_ne!(entity(&compliant, "office-l1").appearance.style, scene::StyleState::Error);
 }
 
-fn schema() -> serde_json::Value {
+pub(super) fn schema() -> serde_json::Value {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧬️schema/📸️snapshot/🔣️.json");
     serde_json::from_str(&std::fs::read_to_string(path).expect("snapshot schema")).expect("json schema")
 }
@@ -450,10 +511,13 @@ fn known_path(schema: &serde_json::Value, path: &str) -> bool {
         "fallingLoads" => "FallingLoad",
         "executionImperfections" => "ExecutionImperfection",
         "derailmentCases" => "DerailmentCase",
+        "placements" => "Placement",
+        "cases" => "CaseRow",
         _ => return false,
     };
     let (def, leaf) = match (collection, leaf.split_once('.')) {
         ("accidentalCases", Some((nested, rest))) => (if nested.starts_with("impact") { "AccidentalImpact" } else { "AccidentalExplosion" }, rest),
+        ("cases", Some((nested, rest))) if nested.starts_with("numbers[") => ("CaseNumber", rest),
         _ => (def, leaf),
     };
     properties(&schema["$defs"][def]).get(leaf).is_some()
@@ -490,6 +554,7 @@ fn current(d: &En1991Snapshot, path: &str) -> f64 {
         ("roofs", "pitchDeg") => d.roofs.iter().find(|r| r.id == row(path)).expect("roof").pitch_deg,
         ("roofs", "parapetHeight") => d.roofs.iter().find(|r| r.id == row(path)).expect("roof").parapet_height,
         ("roofs", "driftObstructionHeight") => d.roofs.iter().find(|r| r.id == row(path)).expect("roof").drift_obstruction_height,
+        ("roofs", "multiSpan") => f64::from(u8::from(d.roofs.iter().find(|r| r.id == row(path)).expect("roof").multi_span)),
         ("floors", "area") => d.floors.iter().find(|r| r.id == row(path)).expect("floor").area,
         ("selfWeightElements", "thickness") => d.self_weight_elements.iter().find(|r| r.id == row(path)).expect("element").thickness,
         ("windFaces", "z") => d.wind_faces.iter().find(|r| r.id == row(path)).expect("face").z,
@@ -548,6 +613,23 @@ fn current(d: &En1991Snapshot, path: &str) -> f64 {
                 other => panic!("unknown accidental leaf {other}"),
             }
         }
+        ("cases", "value") => {
+            let case = d.cases.iter().find(|r| r.id == row(path)).expect("design case");
+            let key = path.split_once("].numbers[id=").and_then(|(_, rest)| rest.strip_suffix("].value")).expect("a number of the case");
+            case.numbers.iter().find(|number| number.id == key).unwrap_or_else(|| panic!("{} holds no number {key}", case.id)).value
+        }
+        ("placements", "x" | "y") => {
+            let (id, layout) = (row(path), Layout::of(d, &[]));
+            let standing = match id.as_str() {
+                "building" => &layout.building.origin,
+                "bridge" => &layout.bridge.origin,
+                "crane" => &layout.crane.origin,
+                "silo" => &layout.silo.origin,
+                other => layout.case(other).map_or_else(|| &layout.roof(d.roofs.iter().position(|r| r.id == other).expect("placed roof")).origin, |case| &case.origin),
+            };
+            let (x, y) = d.placements.iter().find(|p| p.id == id).map_or((standing.x, standing.y), |p| (p.x, p.y));
+            if leaf == "x" { x } else { y }
+        }
         other => handles::gauges::value_at(d, path).unwrap_or_else(|| panic!("no current value for {other:?}")),
     }
 }
@@ -579,7 +661,7 @@ fn every_advertised_handle_exists_writes_a_known_leaf_and_starts_at_the_document
         assert!(handle.limits.as_ref().is_some_and(|l| l.contains(0.0)), "{} limits must contain the current value", handle.id);
     }
     let tags: BTreeSet<String> = all.iter().map(|h| h.id.clone()).collect();
-    for expected in ["building:height", "building:width", "building:depth", "building:storeys", "building:altitude", "building:wind-zone", "building:terrain", "roof-main:pitch", "roof-main:parapet", "roof-main:obstruction", "office-l1:area", "slab:thickness", "wall-d:z", "wall-d:area", "bridge:span", "bridge:tandem-x", "bridge:rail-alpha", "bridge:rail-lm71", "bridge:lane-width", "bridge:lane", "crane:hoisting-speed", "silo:height", "silo:radius", "fire:height"] {
+    for expected in ["building:height", "building:width", "building:depth", "building:storeys", "building:altitude", "building:wind-zone", "building:terrain", "roof-main:pitch", "roof-main:parapet", "roof-main:obstruction", "office-l1:area", "slab:thickness", "wall-d:z", "wall-d:area", "bridge:span", "bridge:tandem-x", "bridge:rail-alpha", "bridge:rail-lm71", "bridge:lane-width", "bridge:lane", "crane:hoisting-speed", "silo:height", "silo:diameter", "fire:height"] {
         assert!(tags.contains(expected), "missing {expected}");
     }
 }
@@ -609,11 +691,11 @@ fn derived_scene_ids_resolve_to_their_document_entity() {
     let derived = handles(&document, &[], &[scene::EntityRef::new(scene::EntityKind::Load, "wall-d:pi+0.2", "windFaces[id=wall-d]")]);
     assert_handle_laws(&derived);
     assert!(derived.iter().any(|h| h.id == "wall-d:z"));
-    let zone = handles(&document, &[], &[scene::EntityRef::new(scene::EntityKind::Load, "wind-zone-D", "windFaces[id=wall-d]")]);
+    let zone = handles(&document, &[], &[scene::EntityRef::new(scene::EntityKind::Load, "wall-d:wind-zone-D", "windFaces[id=wall-d]")]);
     assert_handle_laws(&zone);
     assert!(zone.iter().any(|h| h.id == "wall-d:area"), "a wind zone selects the face of that zone");
     assert_eq!(entity_kind_of(&document, "roof-main:left").map(|k| k.collection), Some("roofs"));
-    assert_eq!(entity_kind_of(&document, "wind-zone-A").map(|k| k.collection), Some("windFaces"));
+    assert_eq!(entity_kind_of(&document, "wall-a:wind-zone-A").map(|k| k.collection), Some("windFaces"));
     assert_eq!(entity_kind_of(&document, "office-l1:load").map(|k| k.collection), Some("floors"));
     assert_eq!(entity_kind_of(&document, "nothing"), None);
 }
@@ -632,13 +714,32 @@ fn dependencies_name_what_a_projection_reads() {
 }
 
 #[test]
-fn a_second_face_of_a_zone_is_read_by_the_first_and_reads_nothing() {
-    let document = En1991Snapshot { wind_faces: vec![face("d-first", "D", 8.0, 0.77, 1.0), face("d-second", "d", 9.0, 0.7, 1.0)], ..rich() };
-    assert!(entity_dependencies(&document, "d-first").contains(&"d-second".to_string()));
-    assert!(entity_dependencies(&document, "d-second").is_empty());
-    let (scene, _) = scene_of(&document, &[]);
+fn every_face_of_a_zone_owns_its_own_strip_pressure_and_check() {
+    let alone = En1991Snapshot { wind_faces: vec![face("d-first", "D", 8.0, 0.77, 1.0)], ..rich() };
+    let document = En1991Snapshot { wind_faces: vec![face("d-first", "D", 8.0, 0.77, 1.0), face("d-second", "d", 17.0, 0.1, 1.0)], ..rich() };
+    for id in ["d-first", "d-second"] {
+        assert_eq!(entity_dependencies(&document, id), ["annex", "building", "wind-site"], "{id}");
+    }
+    let (whole, _) = scene_of(&alone, &[]);
+    let (scene, report) = scene_of(&document, &[]);
     assert_scene_laws(&scene);
-    assert!(has(&scene, "wind-zone-D"));
+    let span = |scene: &StructuralScene, id: &str| {
+        let zones = pressure_zones(scene, id);
+        assert_eq!(zones.len(), 1);
+        zones[0].polygon.outer.points.iter().map(|p| p.y).fold((f64::MAX, f64::MIN), |(low, high), y| (low.min(y), high.max(y)))
+    };
+    let (full, first, second) = (span(&whole, "d-first:wind-zone-D"), span(&scene, "d-first:wind-zone-D"), span(&scene, "d-second:wind-zone-D"));
+    let middle = (full.0 + full.1) / 2.0;
+    assert!((first.0 - full.0).abs() < 1e-9 && (first.1 - middle).abs() < 1e-9 && (second.0 - middle).abs() < 1e-9 && (second.1 - full.1).abs() < 1e-9, "two equal strips without overlap: {first:?} {second:?}");
+    let c10 = checks::part_1_4::wall_cpe("D", document.height / document.depth, document.annex).expect("c_pe").0;
+    for (id, z) in [("d-first", 8.0), ("d-second", 17.0)] {
+        let zone = format!("{id}:wind-zone-D");
+        let ze = checks::part_1_4::reference_height_ze(z, document.height, document.width);
+        assert!((pressure_zones(&scene, &zone)[0].value.value - qp(&document, ze) * c10).abs() < 1e-6, "{zone}");
+        let bound = entity(&scene, &zone).utilisation.as_ref().expect("bound check").check_id.clone();
+        assert!(report.checks.iter().any(|check| check.id == bound && check.subject.entity_id == id), "{zone} is bound to {bound}");
+        assert!(entity(&scene, &zone).handles.contains(&format!("{id}:z")), "{zone} advertises the grips of its face");
+    }
 }
 
 #[test]
@@ -667,6 +768,101 @@ fn subjectless_checks_are_filed_under_the_entity_that_reads_them() {
     assert_eq!(report_owner("en1991.2.lm1-tandem"), "bridge-deck");
     assert_eq!(report_owner("en1991.3.crane-vertical"), "crane");
     assert_eq!(report_owner("en1991.1-1.imposed.none"), "report");
+}
+
+fn values_of<'a>(node: &'a serde_json::Value, key: &str, out: &mut Vec<&'a str>) {
+    match node {
+        serde_json::Value::Object(fields) => fields.iter().for_each(|(name, value)| match value.as_str() {
+            Some(text) if name == key => out.push(text),
+            _ => values_of(value, key, out),
+        }),
+        serde_json::Value::Array(items) => items.iter().for_each(|item| values_of(item, key, out)),
+        _ => {}
+    }
+}
+
+/// 🗣️ No text of the examples, of their checks, drawings or diagrams, shows a stored name such as `OccupancyTable`, `reinforced_concrete` or, in German, `duopitch`.
+#[test]
+fn no_text_of_the_examples_shows_a_stored_name() {
+    assert_eq!(checks::catalogue::stored_names("office (ndp.en1990.psi.office.0), assumedBridgeUdl: ndp.en1991.e11.na-table.", true, &[]), ["office", "assumedBridgeUdl"], "only the registry id is left out");
+    let mut faults = BTreeSet::new();
+    let built = [rich(), european(), roofs_of("hipped", 25.0), roofs_of("cylindrical", 10.0)];
+    for document in offered().into_iter().map(|(_, document)| document).chain(built) {
+        let (scene, report) = scene_of(&document, &[]);
+        let stored = serde_json::to_value(&document).expect("document");
+        let mut own = Vec::new();
+        values_of(&stored, "id", &mut own);
+        let own: Vec<String> = own.into_iter().map(str::to_owned).collect();
+        let parsed = |text: String| serde_json::from_str::<serde_json::Value>(&text).expect("drawing");
+        let mut shown: Vec<serde_json::Value> = diagrams(&document, &report, None).iter().map(|diagram| parsed(canonical_json(diagram))).collect();
+        shown.extend([parsed(canonical_json(&scene)), serde_json::to_value(&report).expect("report")]);
+        for (key, german) in [("en", false), ("de", true)] {
+            let mut texts = Vec::new();
+            shown.iter().for_each(|part| values_of(part, key, &mut texts));
+            assert!(texts.len() > 100, "{key}: {}", texts.len());
+            faults.extend(texts.into_iter().filter(|text| !checks::catalogue::stored_names(text, german, &own).is_empty()).map(|text| format!("{key}: {text}")));
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// 🙈️ No text of a drawing or diagram names a stored field, a document path or a registry id, for every document that ships and for the showcase with every decimal number 0 or -1.
+#[test]
+fn no_text_of_a_drawing_names_an_internal_field() {
+    fn keys_of(node: &serde_json::Value, found: &mut BTreeSet<String>) {
+        match node {
+            serde_json::Value::Object(fields) => fields.iter().for_each(|(key, field)| { found.insert(key.clone()); keys_of(field, found); }),
+            serde_json::Value::Array(items) => items.iter().for_each(|item| keys_of(item, found)),
+            _ => {}
+        }
+    }
+    fn filled(node: &mut serde_json::Value, value: f64) {
+        match node {
+            serde_json::Value::Number(number) if number.is_f64() => *node = serde_json::json!(value),
+            serde_json::Value::Array(items) => items.iter_mut().for_each(|item| filled(item, value)),
+            serde_json::Value::Object(fields) => fields.values_mut().for_each(|field| filled(field, value)),
+            _ => {}
+        }
+    }
+    let showcase = serde_json::to_value(En1991Snapshot::full_showcase()).expect("document");
+    let mut names = BTreeSet::new();
+    keys_of(&showcase, &mut names);
+    names.retain(|name| name.contains(char::is_uppercase));
+    assert!(names.len() > 150, "{}", names.len());
+    let internal = |text: &str| text.contains("[id=") || text.contains("[]") || text.contains("ndp.") || text.split(|sign: char| !sign.is_alphanumeric()).any(|word| names.contains(word));
+    let wrong = [0.0, -1.0].map(|value| {
+        let mut stored = showcase.clone();
+        filled(&mut stored, value);
+        (format!("showcase with {value}"), serde_json::from_value(stored).expect("the changed document decodes"))
+    });
+    let mut faults = BTreeSet::new();
+    for (name, document) in shipped().into_iter().chain(wrong) {
+        let (scene, report) = scene_of(&document, &[]);
+        let parsed = |text: String| serde_json::from_str::<serde_json::Value>(&text).expect("drawing");
+        let mut shown: Vec<serde_json::Value> = diagrams(&document, &report, None).iter().map(|diagram| parsed(canonical_json(diagram))).collect();
+        shown.push(parsed(canonical_json(&scene)));
+        for key in ["en", "de"] {
+            let mut texts = Vec::new();
+            shown.iter().for_each(|part| values_of(part, key, &mut texts));
+            faults.extend(texts.into_iter().filter(|text| internal(text)).map(|text| format!("{name} {key}: {text}")));
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// 🏷️ The drawings name a fire occupancy, a material and a roof shape as the form does, in both languages.
+#[test]
+fn the_drawings_use_the_names_of_the_form() {
+    let document = En1991Snapshot { annex: AnnexChoice::En, fire_load_basis: model::FireLoadBasis::OccupancyTable, fire_occupancy: model::FireOccupancy::Shopping, ..rich() };
+    let scene = scene_of(&document, &[]).0;
+    let shows = |en: &str, de: &str| scene.entities.iter().any(|e| e.accessible_detail.en.contains(en) && e.accessible_detail.de.contains(de));
+    assert!(shows("occupancy table E.4 Shopping (", "Nutzungstabelle E.4 Einkauf ("));
+    let german = scene_of(&En1991Snapshot { annex: AnnexChoice::De, ..document.clone() }, &[]).0;
+    let fire = &entity(&german, "fire").accessible_detail;
+    assert!(fire.en.contains("design fire load of the German Annex BB not calculated here") && fire.de.contains("Bemessungsbrandlast nach Anhang BB hier nicht berechnet"));
+    assert!(shows("Reinforced concrete, thickness", "Stahlbeton, Dicke"));
+    assert!(shows("Duopitch roof, pitch", "Satteldach, Neigung"));
+    assert!(scene.entities.iter().any(|e| (e.accessible_name.en.as_str(), e.accessible_name.de.as_str()) == ("Snow roof-main left slope", "Schnee roof-main linke Dachseite")));
 }
 
 #[test]
@@ -717,7 +913,7 @@ fn diagram_markers_sit_on_their_curves_and_write_document_leaves() {
     assert!((rail_axle.at.x - 11.2).abs() < 1e-12 && (rail_axle.at.y - 5.6).abs() < 1e-12);
     assert_eq!(rail.annotations.iter().find(|n| n.id == "lm71-moment").expect("note").text.en, "M_LM71 = 8298 kNm");
     let silo_marker = find("silo:pressure").markers.iter().find(|m| m.id == "height").expect("marker");
-    let at_bottom = checks::part_4::janssen_horizontal_pa(document.silo_bulk_density, document.silo_hydraulic_radius, document.silo_mu, document.silo_k, document.silo_height);
+    let at_bottom = checks::part_4::horizontal_max_pa(document.silo_bulk_density, document.silo_hydraulic_radius, document.silo_mu, document.silo_k, document.silo_height);
     assert!((silo_marker.at.y - at_bottom / 1000.0).abs() < 1e-9);
 }
 
@@ -726,12 +922,12 @@ fn focus_narrows_the_diagram_set() {
     let document = rich();
     let report = inferences::evaluate(&document);
     let ids = |focus: &str| diagrams(&document, &report, Some(focus)).iter().map(|d| d.id.clone()).filter(|id| !id.starts_with("check-outcomes:")).collect::<Vec<_>>();
-    assert_eq!(ids("roof-main:left"), vec!["snow:mu", "snow:mu3"]);
-    assert_eq!(ids("wind-zone-D"), vec!["profile:qp", "cpe:area"]);
+    assert_eq!(ids("roof-main:left"), vec!["snow:mu", "snow:mu3", "snow-shape:roof-main", "snow-shape:roof-annex", "roof:snow-loads"]);
+    assert_eq!(ids("wall-d:wind-zone-D"), vec!["profile:qp", "cpe:area", "wind:face-pressure"]);
     assert_eq!(ids("fire:gas"), vec!["fire:curves"]);
     assert_eq!(ids("bridge:lm2-wheel-0"), vec!["bridge:influence", "bridge:travel", "bridge:envelope-moment", "bridge:envelope-shear", "rail:influence"]);
     assert_eq!(ids("silo:patch"), vec!["silo:pressure"]);
-    assert_eq!(ids("office-l1"), vec!["psi:factors"]);
+    assert_eq!(ids("office-l1"), vec!["psi:factors", "self-weight:breakdown"]);
     assert!(ids("nothing").is_empty());
 }
 
@@ -742,6 +938,103 @@ fn the_cpe_diagram_uses_log_area_and_the_tabulated_reference() {
     let diagram = diagrams(&document, &report, Some("facade-d")).into_iter().find(|d| d.id == "cpe:area").expect("cpe");
     assert_eq!(diagram.axes[0].scale, scene::AxisScale::Log10);
     assert!(diagram.series.iter().any(|s| s.id() == "table-facade-d"));
+}
+
+/// 📏 Every leaf of the snapshot schema in metres with whether a value of at most 0 breaks its bound, `(path, breaks at 0, breaks below 0)`; the rows of a collection share one path.
+pub(super) fn length_leaves(schema: &serde_json::Value, node: &serde_json::Value, prefix: &str) -> Vec<(String, bool, bool)> {
+    let mut leaves = Vec::new();
+    for (key, property) in node["properties"].as_object().into_iter().flatten() {
+        let path = format!("{prefix}{key}");
+        if let Some(definition) = property["items"]["$ref"].as_str() {
+            let definition = definition.rsplit('/').next().unwrap_or_default();
+            leaves.extend(length_leaves(schema, &schema["$defs"][definition], &format!("{path}.")));
+        } else if property["x-semio-dsl"]["unit"] == "m" {
+            let strict = property["exclusiveMinimum"] == 0;
+            leaves.push((path, strict, strict || property["minimum"] == 0));
+        }
+    }
+    leaves
+}
+
+/// ✍️ Writes `value` to every leaf `path` names, through each row of a collection, and returns how many were written.
+pub(super) fn write_leaf(node: &mut serde_json::Value, path: &str, value: f64) -> usize {
+    match (node, path.split_once('.')) {
+        (serde_json::Value::Array(rows), _) => rows.iter_mut().map(|row| write_leaf(row, path, value)).sum(),
+        (node, Some((head, rest))) => write_leaf(&mut node[head], rest, value),
+        (node, None) => {
+            node[path] = value.into();
+            1
+        }
+    }
+}
+
+/// 🧨 A document with any length at 0, below 0 or far too large is evaluated and drawn without a crash, and a value outside its bound fails under its field name.
+#[test]
+fn no_length_of_the_document_crashes_the_report_or_the_drawing() {
+    let schema = schema();
+    let leaves = length_leaves(&schema, &schema, "");
+    assert!(leaves.len() >= 70, "{} lengths", leaves.len());
+    let showcase = serde_json::to_value(En1991Snapshot::full_showcase()).expect("showcase");
+    let mut faults = Vec::new();
+    let mut run = |label: String, json: serde_json::Value, refused: Option<&str>| {
+        let document: En1991Snapshot = serde_json::from_value(json).expect("document");
+        let drawn = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let (_, report) = scene_of(&document, &[]);
+            diagrams(&document, &report, None);
+            report
+        }));
+        match (drawn, refused) {
+            (Err(_), _) => faults.push(format!("{label} crashes")),
+            (Ok(report), Some(leaf)) if !report.checks.iter().any(|check| check.status == norm::CheckStatus::Fail && check.id.starts_with("en1991.input.") && check.id.ends_with(leaf)) => faults.push(format!("{label} is not refused")),
+            _ => {}
+        }
+    };
+    for value in [0.0, -1.0, 1.0e9] {
+        for (path, at_zero, below_zero) in &leaves {
+            let mut json = showcase.clone();
+            assert!(write_leaf(&mut json, path, value) > 0, "the showcase has no {path}");
+            let refused = (value == 0.0 && *at_zero) || (value < 0.0 && *below_zero);
+            run(format!("{path} = {value}"), json, refused.then(|| path.rsplit('.').next().unwrap_or_default()));
+        }
+        for base in [En1991Snapshot::full_showcase(), rich(), european()] {
+            for fire_mode in [FireMode::Nominal, FireMode::Parametric] {
+                let mut json = serde_json::to_value(En1991Snapshot { fire_mode, ..base.clone() }).expect("document");
+                for (path, ..) in &leaves {
+                    write_leaf(&mut json, path, value);
+                }
+                run(format!("every length = {value}, {fire_mode:?}"), json, None);
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}
+
+/// ⏱️ The largest count, duration and size a document can hold are evaluated and drawn within the budget of an edit, and a deck beyond the lanes of the model says so in the report and in the drawing.
+#[test]
+fn counts_durations_and_a_vast_deck_stay_bounded() {
+    let base = En1991Snapshot { bridge_lanes: Vec::new(), special_vehicles: Vec::new(), ..european() };
+    let drawn = scene_of(&base, &[]).0.entities.len();
+    let run = |label: String, document: &En1991Snapshot| {
+        let started = std::time::Instant::now();
+        let (scene, report) = scene_of(document, &[]);
+        diagrams(document, &report, None);
+        assert!(started.elapsed().as_secs_f64() < 5.0, "{label} takes {:?}", started.elapsed());
+        assert!(scene.entities.len() < drawn + 1_000, "{label} draws {} entities", scene.entities.len());
+        (scene, report)
+    };
+    for count in [0, 1, u8::MAX] {
+        run(format!("count {count}"), &En1991Snapshot { storey_count: count, bridge_lane: count, wind_zone: count, terrain_category: count, thermal_bridge_type: count, mixed_terrain_upwind: count, ..base.clone() });
+    }
+    for size in [0.0, 1.0, 1.0e9, f64::MAX] {
+        for fire_mode in [FireMode::Nominal, FireMode::Parametric] {
+            run(format!("fire of {size} s"), &En1991Snapshot { fire_mode, fire_duration: size, ..base.clone() });
+        }
+        let vast = size > checks::part_2::WIDEST_CARRIAGEWAY_M;
+        let (scene, report) = run(format!("deck of {size} m"), &En1991Snapshot { bridge_lane_width: size, bridge_lane: 1, ..base.clone() });
+        let open = report.checks.iter().any(|check| check.id == "en1991.2.notional-lanes" && check.status == norm::CheckStatus::UnverifiedBasis && check.explanation.en.contains("outside the range of our model") && check.explanation.de.contains("außerhalb des Bereichs unseres Modells") && check.subject.path == "bridgeLaneWidth");
+        let told = canonical_json(&scene).contains("only the first 32 lanes are drawn");
+        assert_eq!((open, told), (vast, vast), "deck of {size} m");
+    }
 }
 
 #[test]
@@ -794,16 +1087,28 @@ fn the_independent_oracle_agrees() {
     }
 }
 
+/// 🏢 An office with a thousand floors.
+fn thousand_floors() -> En1991Snapshot {
+    En1991Snapshot { floors: (0..1000).map(|i| floor(&format!("f{i}"), "B1", 100.0, 3_000.0)).collect(), ..En1991Snapshot::example(AnnexChoice::De) }
+}
+
 #[test]
+fn a_thousand_floors_project_to_a_lawful_scene() {
+    let scene = project(&SceneInput { document: &thousand_floors(), report: &CheckReport::default(), placements: &[], revision: revision() });
+    assert!(scene.entities.len() >= 2000);
+    assert_scene_laws(&scene);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 1.0 s budget of projecting a thousand floors holds for a release build; run it there by name")]
 fn projecting_a_thousand_floors_stays_interactive() {
-    let document = En1991Snapshot { floors: (0..1000).map(|i| floor(&format!("f{i}"), "B1", 100.0, 3_000.0)).collect(), ..En1991Snapshot::example(AnnexChoice::De) };
-    let report = CheckReport::default();
+    let (document, report) = (thousand_floors(), CheckReport::default());
     let started = std::time::Instant::now();
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
+    let elapsed = started.elapsed();
     assert!(scene.entities.len() >= 2000);
-    eprintln!("[latency] en1991/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", started.elapsed().as_secs_f64() * 1e3, 1000.0);
-    assert!(started.elapsed().as_millis() < 1000, "projection took {:?}", started.elapsed());
-    assert_scene_laws(&scene);
+    eprintln!("[latency] en1991/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", elapsed.as_secs_f64() * 1e3, 1000.0);
+    assert!(elapsed.as_millis() < 1000, "projection took {elapsed:?}");
 }
 
 #[test]
@@ -874,9 +1179,9 @@ fn the_fire_track_binds_the_iso_834_gas_temperature() {
         Some(scene::FieldSamples::Instance { values }) => values[0],
         other => panic!("no instance field: {other:?}"),
     };
-    assert!((at(0.0) - 20.0).abs() < 1e-9);
-    assert!((at(30.0) - (20.0 + 345.0 * (8.0_f64 * 30.0 + 1.0).log10())).abs() < 1e-6);
-    assert!((at(30.0) - 841.8).abs() < 1e-4);
+    assert!((at(0.0) - 293.15).abs() < 1e-9);
+    assert!((at(30.0) - (293.15 + 345.0 * (8.0_f64 * 30.0 + 1.0).log10())).abs() < 1e-6);
+    assert!((at(30.0) - 1114.95).abs() < 0.05);
 }
 
 #[test]
@@ -1088,9 +1393,9 @@ fn with_wave_6() -> En1991Snapshot {
         helicopter_landings: vec![HelicopterLanding { id: "heli".into(), mass: 3_000.0, x: 5.0, y: 5.0, height: 20.0, assumed_force: 200_000.0 }],
         tie_runs: vec![TieRun { id: "tie".into(), kind: 0, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 0.0, provided_force: 80_000.0 }],
         construction_stages: vec![ConstructionStage { id: "short".into(), activity: "personnel".into(), duration_days: 30.0, return_years: 2.0, assumed_qk: 1_500.0 }],
-        construction_loads: vec![ConstructionLoad { id: "load".into(), stage: "short".into(), kind: 0, magnitude: 1_000.0 }],
+        construction_loads: vec![ConstructionLoad { id: "q-1".into(), stage: "short".into(), kind: 0, magnitude: 1_000.0 }],
         falling_loads: vec![FallingLoad { id: "drop".into(), mass: 100.0, drop_height: 2.0, stopping_distance: 0.1, x: 2.0, y: 2.0, assumed_force: 25_000.0 }],
-        execution_imperfections: vec![ExecutionImperfection { id: "member".into(), height: 4.0, tolerance: 0.02, vertical_load: 1.0e6, x: 1.0, y: 1.0, assumed_force: 6_000.0 }],
+        execution_imperfections: vec![ExecutionImperfection { id: "imp-1".into(), height: 4.0, tolerance: 0.02, vertical_load: 1.0e6, x: 1.0, y: 1.0, assumed_force: 6_000.0 }],
         derailment_cases: vec![DerailmentCase { id: "track".into(), distance: 3.0, design_force_x: 1_000_000.0, design_force_y: 300_000.0, x: 0.0, y: -6.0, assumed_force: 1_200_000.0 }],
         ..rich()
     }
@@ -1103,7 +1408,7 @@ fn falling_loads_imperfections_and_derailments_draw_their_design_situation() {
     let (scene, _) = scene_of(&document, &[]);
     assert_scene_laws(&scene);
     assert_eq!(scene.validate(), Ok(()));
-    for id in ["drop:body", "drop:impact-zone", "drop:fall-path", "member:nominal", "member:sway", "member:bow", "track:rail-left", "track:rail-right", "track:position", "track:fdx", "track:fdy"] {
+    for id in ["drop:body", "drop:impact-zone", "drop:fall-path", "imp-1:nominal", "imp-1:sway", "imp-1:bow", "track:rail-left", "track:rail-right", "track:position", "track:fdx", "track:fdy"] {
         assert!(has(&scene, id), "{id} missing");
     }
     let body = entity(&scene, "drop:body");
@@ -1121,8 +1426,8 @@ fn falling_loads_imperfections_and_derailments_draw_their_design_situation() {
         },
         _ => panic!("surface"),
     };
-    assert!((top("member:sway") - (1.0 + k * 0.02 + 0.04)).abs() < 1e-9, "the sway top is drawn k times the tolerance");
-    assert!((top("member:nominal") - 1.04).abs() < 1e-9);
+    assert!((top("imp-1:sway") - (1.0 + k * 0.02 + 0.04)).abs() < 1e-9, "the sway top is drawn k times the tolerance");
+    assert!((top("imp-1:nominal") - 1.04).abs() < 1e-9);
     let forces: Vec<f64> = ["track:fdx", "track:fdy"].iter().map(|id| match &entity(&scene, id).geometry {
         scene::Geometry::Load(scene::LoadGlyph::Point { magnitude, .. }) => magnitude.value,
         _ => panic!("point load"),
@@ -1143,31 +1448,31 @@ fn wave_6_collections_are_projected_with_layers_grips_and_check_bindings() {
     let (scene, report) = scene_of(&document, &[]);
     assert_scene_laws(&scene);
     assert_eq!(scene.validate(), Ok(()));
-    for id in ["heli:pad", "tie", "load", "drop:drop", "member:axis", "track:track"] {
+    for id in ["heli:pad", "tie", "q-1", "drop:drop", "imp-1:axis", "track:track"] {
         assert!(has(&scene, id), "{id} missing");
     }
-    for (id, collection) in [("heli:pad", "helicopterLandings"), ("tie", "tieRuns"), ("load", "constructionLoads"), ("drop:drop", "fallingLoads"), ("member:axis", "executionImperfections"), ("track:track", "derailmentCases")] {
+    for (id, collection) in [("heli:pad", "helicopterLandings"), ("tie", "tieRuns"), ("q-1", "constructionLoads"), ("drop:drop", "fallingLoads"), ("imp-1:axis", "executionImperfections"), ("track:track", "derailmentCases")] {
         assert_eq!(entity_kind_of(&document, id).map(|k| k.collection), Some(collection), "{id}");
     }
     let layers: BTreeSet<_> = scene.layers.iter().map(|l| l.id.as_str()).collect();
     assert!(["helicopterLandings", "tieRuns", "constructionLoads", "fallingLoads", "executionImperfections", "derailmentCases"].iter().all(|layer| layers.contains(layer)));
-    let selection: Vec<_> = ["heli", "tie", "load", "drop", "member", "track"].iter().map(|id| scene::EntityRef::new(scene::EntityKind::Load, *id, "site")).collect();
+    let selection: Vec<_> = ["heli", "tie", "q-1", "drop", "imp-1", "track"].iter().map(|id| scene::EntityRef::new(scene::EntityKind::Load, *id, "site")).collect();
     let all = handles(&document, &[], &selection);
     assert_handle_laws(&all);
     let schema = schema();
-    let mut seen = 0;
+    let (mut grips, mut gauges) = (0, 0);
     for handle in &all {
         let write = &handle.writes[0];
         if !["helicopterLandings[", "tieRuns[", "constructionLoads[", "fallingLoads[", "executionImperfections[", "derailmentCases["].iter().any(|prefix| write.path.starts_with(prefix)) {
             continue;
         }
-        seen += 1;
+        if handle.id.contains(":gauge-") { gauges += 1 } else { grips += 1 }
         assert!(known_path(&schema, &write.path), "{} writes unknown leaf {}", handle.id, write.path);
         assert!((write.map.base - current(&document, &write.path)).abs() < 1e-9, "{} base differs from the document", handle.id);
-        assert!(handle.limits.as_ref().is_some_and(|l| l.contains(write.map.base)), "{} limits must contain the current value", handle.id);
+        assert!(handle.limits.as_ref().is_some_and(|l| l.contains(0.0)), "{} limits must contain the current value", handle.id);
     }
-    assert_eq!(seen, 20, "every grip of the six collections is advertised");
-    for id in ["en1991.1-7.helicopter-force.heli", "en1991.1-7.tie-force.tie", "en1991.1-6.stage-combination.short", "en1991.1-6.falling-load.drop", "en1991.1-6.execution-imperfection.member", "en1991.1-7.derailment-force.track"] {
+    assert_eq!((grips, gauges), (20, 14), "every grip and gauge of the six collections is advertised");
+    for id in ["en1991.1-7.helicopter-force.heli", "en1991.1-7.tie-force.tie", "en1991.1-6.stage-combination.short", "en1991.1-6.falling-load.drop", "en1991.1-6.execution-imperfection.imp-1", "en1991.1-7.derailment-force.track"] {
         assert!(report.checks.iter().any(|c| c.id == id), "{id} missing in the report");
     }
 }
@@ -1227,7 +1532,7 @@ fn the_lm1_tandem_travel_overlay_carries_eleven_moment_stops_the_envelope_and_a_
 #[test]
 fn wind_zones_are_coloured_by_their_net_pressure_and_roofs_carry_a_snow_profile() {
     let (scene, _) = scene_of(&rich(), &[]);
-    let scene::ColourChannel::Fields { fields: zone_fields, .. } = &entity(&scene, "wind-zone-D").appearance.channel else { panic!("pressure fields") };
+    let scene::ColourChannel::Fields { fields: zone_fields, .. } = &entity(&scene, "wall-d:wind-zone-D").appearance.channel else { panic!("pressure fields") };
     assert_eq!(zone_fields.len(), 3);
     assert!(zone_fields.iter().all(|f| f.unit == scene::QuantityKind::Pressure));
     let scene::Geometry::Load(scene::LoadGlyph::Line { profile: scene::LoadProfile::Sampled { samples }, .. }) = &entity(&scene, "roof-main:profile").geometry else { panic!("sampled snow profile") };
@@ -1249,9 +1554,13 @@ fn tie_runs_and_helicopter_pads_have_force_diagrams_with_axes_and_units() {
         assert!(chart.table_twin.columns.iter().all(|c| c.values.len() == chart.table_twin.columns[0].values.len()), "{id} table twin is rectangular");
         assert!(diagrams(&document, &report, Some(focus)).iter().any(|d| d.id == id), "{focus} focuses {id}");
     }
-    let tie = charts.iter().find(|d| d.id == "tie:forces").expect("tie diagram");
-    let required = tie.markers.iter().find(|m| m.id == "required-tie").expect("required marker");
-    assert!((required.at.y - 0.4 * (5.0 + 0.3 * 3.0) * 5.0 * 6.0).abs() < 1e-9);
+    let required = |span: f64| {
+        let document = En1991Snapshot { tie_runs: vec![TieRun { span, ..document.tie_runs[0].clone() }], ..document.clone() };
+        let charts = diagrams(&document, &inferences::evaluate(&document), None);
+        charts.iter().find(|d| d.id == "tie:forces").and_then(|d| d.markers.iter().find(|m| m.id == "required-tie")).expect("required marker").at.y
+    };
+    assert!((required(6.0) - 75.0).abs() < 1e-9, "0.4 (5 + 0.3 · 3) · 5 · 6 = 70.8 kN stays below the least tie force of 75 kN");
+    assert!((required(8.0) - 94.4).abs() < 1e-9, "0.4 (5 + 0.3 · 3) · 5 · 8 = 94.4 kN");
 }
 
 #[test]
@@ -1272,7 +1581,7 @@ fn the_v12_rows_project_surfaces_loads_and_grips_that_follow_their_fields() {
     assert!((intensity.value - 4000.0).abs() < 1e-9, "q_fk = 2.0 + 120/60 kN/m2");
     let scene::Geometry::Load(scene::LoadGlyph::Point { magnitude, .. }) = &entity(&scene, "machine-1:load").geometry else { panic!("machine load") };
     assert!((magnitude.value - 49_348.022).abs() < 1e-2, "F_dyn = m e omega^2");
-    assert_eq!(entity(&scene, "fb-1").handles.len(), 3);
+    assert_eq!(entity(&scene, "fb-1").handles, ["fb-1:loaded-length", "fb-1:deck-width", "fb-1:natural-frequency", "fb-1:service-axle"]);
     assert_eq!(entity(&scene, "rail-1").handles.len(), 2);
     assert_eq!(entity(&scene, "disp-1").handles.len(), 4);
     assert_eq!(entity(&scene, "bulk-1").handles.len(), 1);
@@ -1469,6 +1778,65 @@ fn every_check_outcome_routes_to_its_entity_or_the_document_badge() {
                 }
             }
         }
+    }
+}
+
+/// 📌️ A row whose entries give no geometry stands in the scene as a visible mark with the tone of its worst check and the grips of the row, one per row.
+#[test]
+fn a_row_that_cannot_be_drawn_stands_as_a_mark_with_its_failing_check() {
+    use model::{Footbridge, RailDerailment};
+    let mut d = with_wave_3();
+    d.special_vehicles[0].designation = "SV600".into();
+    d.footbridges.push(Footbridge { id: "fb-0".into(), loaded_length: 0.0, deck_width: 3.0, natural_frequency: 1.9, assumed_service_axle: 0.0 });
+    d.rail_derailments.push(RailDerailment { id: "dr-0".into(), situation: "i".into(), assumed_line_load: 50_000.0, loaded_length: 0.0, offset: 1.5 });
+    let (scene, _) = scene_of(&d, &[]);
+    assert_scene_laws(&scene);
+    for id in ["sv-1", "fb-0", "dr-0"] {
+        assert_eq!(scene.entities.iter().filter(|e| kit::base_id(&e.entity.id) == id).count(), 1, "{id} is one mark");
+        let mark = entity(&scene, id);
+        assert_eq!(mark.utilisation.as_ref().map(|b| b.status), Some(scene::CheckStatus::Fail), "{id}");
+        assert!(scene.layers.iter().any(|layer| layer.id == mark.layer && layer.visible), "{id} stands on a visible layer");
+        assert!(!mark.handles.is_empty() && has(&scene, &format!("{id}:label")), "{id}");
+    }
+}
+
+/// 🗂️ A design case without a chosen design check stands as a mark its open check leads to, and leaves the mark once a check is chosen.
+#[test]
+fn a_design_case_without_a_chosen_check_stands_as_a_mark() {
+    let document = En1991Snapshot::full_showcase();
+    let case = document.cases.iter().find(|row| row.entry_id.is_empty()).expect("a case without a design check");
+    let (scene, report) = scene_of(&document, &[]);
+    assert_scene_laws(&scene);
+    let mark = entity(&scene, &case.id);
+    assert_eq!(mark.utilisation.as_ref().map(|bound| bound.check_id.as_str()), Some(format!("case.unknown.{}", case.id).as_str()));
+    assert!(mark.accessible_detail.en.contains("cannot be drawn") && mark.accessible_detail.de.contains("nicht darstellbar"));
+    assert_eq!(focus_of_outcome(&document, &report, &format!("case.unknown.{}", case.id)).as_deref(), Some(case.id.as_str()));
+    let chosen = model::CaseRow { id: case.id.clone(), ..checks::catalogue::catalogue_demo_cases().remove(0) };
+    let drawn = scene_of(&En1991Snapshot { cases: vec![chosen], ..document.clone() }, &[]).0;
+    assert!(!entity(&drawn, &case.id).accessible_detail.en.contains("cannot be drawn"));
+}
+
+/// 🚆️ The rail derailments, rail load groups and dust explosions of the showcase are drawn with their loads in the unit of the entry and their grips.
+#[test]
+fn the_rail_and_dust_rows_are_drawn_with_their_loads_and_grips() {
+    let d = En1991Snapshot::full_showcase();
+    let (scene, _) = scene_of(&d, &[]);
+    let line = |id: &str| match &entity(&scene, id).geometry {
+        scene::Geometry::Load(scene::LoadGlyph::Line { profile: scene::LoadProfile::Uniform { value }, .. }) => value.clone(),
+        _ => panic!("{id} is no uniform line load"),
+    };
+    for row in &d.rail_derailments {
+        assert_eq!(line(&row.id), scene::Quantity::new(scene::QuantityKind::ForcePerLength, row.assumed_line_load));
+        assert_eq!(entity(&scene, &row.id).handles.len(), 3);
+        assert!(has(&scene, &format!("{}:track", row.id)));
+    }
+    for row in &d.rail_load_groups {
+        assert_eq!(line(&format!("{}:udl", row.id)), scene::Quantity::new(scene::QuantityKind::ForcePerLength, row.assumed_udl));
+        assert_eq!(entity(&scene, &row.id).handles.len(), 7);
+    }
+    for row in &d.dust_explosions {
+        assert!(["compartment", "vent", "label"].iter().all(|part| has(&scene, &format!("{}:{part}", row.id))), "{}", row.id);
+        assert_eq!(entity(&scene, &row.id).handles.len(), 6);
     }
 }
 

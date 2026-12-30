@@ -71,10 +71,13 @@ def eta_vectors():
     return rows, limits
 
 
-def orientation(az, tilt):
-    az %= 360.0
-    fs = min(abs(az - 180.0), 360.0 - abs(az - 180.0))
-    return (0.4 + 0.6 * (1 - fs / 180.0)) * (0.9 + 0.1 * min(max(tilt, 0.0), 90.0) / 90.0)
+HORIZONTAL = [29, 44, 97, 189, 221, 241, 210, 180, 127, 77, 31, 17]
+FACADE = {180.0: [59, 47, 98, 147, 132, 124, 113, 127, 123, 106, 39, 29], 0.0: [10, 18, 31, 58, 75, 83, 81, 57, 41, 25, 13, 7]}
+
+
+def orientation(az, month):
+    """☀️ Vertical south or north irradiance over the horizontal one, DIN V 18599-10 table E.6 for Potsdam."""
+    return FACADE[az][month] / HORIZONTAL[month]
 
 
 ZONE = {"id": "z1", "areaM2": 120.0, "volumeM3": 360.0, "thetaIHeatC": 20.0, "thetaICoolC": 26.0, "internalGainsWM2": 4.0, "outdoorAch": 0.5, "thermalMassClass": "Medium", "cWirkWhM2k": 90.0}
@@ -92,8 +95,9 @@ VENT = {"airflowM3H": 90.0, "heatRecoveryEta": 0.8, "heatedVolumeM3": 450.0}
 def coefficients(zone=ZONE, elements=ELEMENTS, vent=VENT, delta_u_wb=0.05):
     a_env = sum(e["areaM2"] for e in elements)
     h_t = sum(e["adjacency"] * e["u"] * e["areaM2"] for e in elements) + delta_u_wb * a_env
-    v = vent["airflowM3H"] + zone["outdoorAch"] * zone["volumeM3"]
-    h_v = RHO_CA * (v * (1 - vent["heatRecoveryEta"]) + 0.2 * vent["heatedVolumeM3"])
+    plant, required = vent["airflowM3H"], zone["outdoorAch"] * zone["volumeM3"]
+    recovered = plant * vent["heatRecoveryEta"]
+    h_v = RHO_CA * (max(plant, required) - recovered + 0.2 * vent["heatedVolumeM3"])
     return h_t, h_v
 
 
@@ -125,7 +129,7 @@ def months(zone_override=None):
         dt = max(z["thetaIHeatC"] - te, 0.0)
         q_t, q_v = h_t * dt * hours / 1000, h_v * dt * hours / 1000
         q_i = z["internalGainsWM2"] * z["areaM2"] * hours / 1000
-        q_s = sum(G_H[m] * orientation(e["az"], e["tilt"]) * e["areaM2"] * e["g"] * min(max(e["fc"], 0), 1) * hours / 1000 for e in ELEMENTS if e["g"] > 0)
+        q_s = sum(G_H[m] * orientation(e["az"], m) * e["areaM2"] * e["g"] * min(max(e["fc"], 0), 1) * hours / 1000 for e in ELEMENTS if e["g"] > 0)
         loss, gain = q_t + q_v, q_i + q_s
         gamma = 1e9 if loss <= 1e-9 else gain / loss
         eta = eta_gn(gamma, a)
@@ -146,7 +150,7 @@ def vectors():
     return {
         "oracle": "mpmath 50 digits (eta), closed forms, EN ISO 13790 monthly method with a = a0 + tau/tau0",
         "utilisationFactor": rows, "utilisationLimits": limits,
-        "zone": ZONE, "elements": ELEMENTS, "ventilation": VENT, "deltaUWbWM2k": 0.05, "climate": {"thetaEC": THETA_E, "gHWM2": G_H},
+        "zone": ZONE, "elements": ELEMENTS, "ventilation": VENT, "deltaUWbWM2k": 0.05, "thermalBridgeCorrection": None, "climate": {"thetaEC": THETA_E, "gHWM2": G_H},
         "monthsStandard": std, "standardMeta": std_meta, "monthsHeavy": heavy, "heavyMeta": heavy_meta, "monthsCustom": custom, "customMeta": custom_meta, "heatCapacity": capacities,
         "annual": {"standardQH": sum(r["qH"] for r in std), "standardQC": sum(r["qC"] for r in std), "standardQT": sum(r["qT"] for r in std), "standardHours": sum(r["hours"] for r in std)},
         "zeroGain": {"label": "zero gains: Q_H = Q_T + Q_V exactly", "qH": [r["qT"] + r["qV"] for r in std]},

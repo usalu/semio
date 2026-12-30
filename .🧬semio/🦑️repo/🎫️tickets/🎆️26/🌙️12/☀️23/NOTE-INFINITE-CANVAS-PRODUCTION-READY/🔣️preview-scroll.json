@@ -1,0 +1,25 @@
+{
+  "cases": [
+    {
+      "id": "viewer-overflow",
+      "interactive": false,
+      "height": 40,
+      "content": 160,
+      "focus": true
+    },
+    {
+      "id": "viewer-fits",
+      "interactive": false,
+      "height": 160,
+      "content": 40,
+      "focus": false
+    },
+    {
+      "id": "author-overflow",
+      "interactive": true,
+      "height": 40,
+      "content": 160,
+      "focus": false
+    }
+  ]
+}

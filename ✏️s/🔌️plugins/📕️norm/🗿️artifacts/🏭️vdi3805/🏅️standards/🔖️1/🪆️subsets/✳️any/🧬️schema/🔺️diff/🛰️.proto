@@ -1,90 +1,29 @@
 syntax = "proto3";
-package semio.s.norm.vdi3805.diff;
+package semio.s.norm_product_data.vdi3805;
+
+// 🔺️ Vdi3805 diff schema — keyed sparse diff; every record a patch replaces is the snapshot's, an absent member is unchanged.
+
+message Vdi3805PatchTitle { repeated LocalizedText items = 1; }
+message Vdi3805PatchRecords { repeated NativeRecord items = 1; }
+message Vdi3805PatchPoints { repeated CurvePoint items = 1; }
+message Vdi3805PatchVector { repeated double items = 1; }
+message Vdi3805PatchParameters { map<string, double> items = 1; }
 
 message Vdi3805ManufacturerFilePatch {
   optional string header_version = 1;
   optional string manufacturer = 2;
-  optional string created = 3;
-  optional string charset = 4;
-  optional uint32 record_count = 5;
+  optional BuildingSystemNumber building_system_number = 3;
+  optional string created = 4;
+  optional string charset = 5;
+  optional uint32 record_count = 6;
+  optional ExtensionBag extensions = 7;
 }
 
-message Vdi3805PatchLocalizedText { string locale = 1; string text = 2; }
-message Vdi3805PatchExtensionFields { map<string, string> fields = 1; }
-message Vdi3805PatchNativeRecord { string family = 1; repeated string fields = 2; Vdi3805PatchExtensionFields extensions = 3; }
-message Vdi3805PatchValveHeatingAttributes {
-  uint32 dn = 1; double kvs_m3_s = 2; string pressure_class = 3; string connection_type = 4; double authority_min = 5; double authority_max = 6;
-}
-message Vdi3805PatchRadiatorAttributes {
-  double standard_output_w = 1; double heat_exponent_n = 2; double length_m = 3; double height_m = 4; double depth_m = 5; string connection_type = 6;
-}
-message Vdi3805PatchPumpHeatingAttributes {
-  uint32 dn_suction = 1; uint32 dn_discharge = 2; double nominal_flow_m3_s = 3; double nominal_head_m = 4; double motor_power_w = 5; double hydraulic_efficiency = 6; optional string qh_curve_ref = 7;
-}
-message Vdi3805PatchHeatGeneratorAttributes {
-  double nominal_heat_output_w = 1; string fuel_type = 2; double flow_temp_max_c = 3; double return_temp_min_c = 4;
-}
-message Vdi3805PatchGenericAttribute { string key = 1; string value = 2; optional string unit = 3; }
-message Vdi3805PatchGenericAttributes { repeated Vdi3805PatchGenericAttribute entries = 1; }
-message Vdi3805PatchSheetAttributes {
-  oneof payload {
-    Vdi3805PatchValveHeatingAttributes valve_heating = 1;
-    Vdi3805PatchRadiatorAttributes radiator = 2;
-    Vdi3805PatchPumpHeatingAttributes pump_heating = 3;
-    Vdi3805PatchHeatGeneratorAttributes heat_generator = 4;
-    Vdi3805PatchGenericAttributes generic = 5;
-  }
-}
-message Vdi3805PatchConfiguration {
-  string id = 1;
-  Vdi3805PatchSheetAttributes attributes = 2;
-  optional string geometry_ref = 3;
-  repeated string function_refs = 4;
-}
-message Vdi3805PatchProductIdentity { string manufacturer_code = 1; string product_group = 2; string article_number = 3; }
-message Vdi3805PatchAccessoryLink { string accessory_id = 1; bool required = 2; uint32 quantity = 3; }
-message Vdi3805PatchCompositionLink { string component_id = 1; uint32 quantity = 2; }
-message Vdi3805PatchProduct {
-  string id = 1;
-  Vdi3805PatchProductIdentity identity = 2;
-  repeated Vdi3805PatchLocalizedText title = 3;
-  uint32 sheet = 4;
-  repeated Vdi3805PatchNativeRecord records = 5;
-  Vdi3805PatchConfiguration configuration = 6;
-  repeated Vdi3805PatchAccessoryLink accessories = 7;
-  repeated Vdi3805PatchCompositionLink components = 8;
-  Vdi3805PatchExtensionFields extensions = 9;
-}
-message Vdi3805PatchTitle { repeated Vdi3805PatchLocalizedText items = 1; }
-message Vdi3805PatchRecords { repeated Vdi3805PatchNativeRecord items = 1; }
-
-message Vdi3805ProductsPatch {
-  optional Vdi3805PatchTitle title = 1;
-  optional Vdi3805PatchConfiguration configuration = 2;
-  optional Vdi3805PatchRecords records = 3;
-}
-
-message Vdi3805ProductsRemoved {
-  string id = 1;
-  uint64 index = 2;
-}
-
-message Vdi3805ProductsInserted {
-  uint64 index = 1;
-  Vdi3805PatchProduct row = 2;
-}
-
-message Vdi3805ProductsMoved {
-  string id = 1;
-  uint64 from = 2;
-  uint64 to = 3;
-}
-
-message Vdi3805ProductsModified {
-  string id = 1;
-  Vdi3805ProductsPatch patch = 2;
-}
-
+message Vdi3805ProductsPatch { optional Vdi3805PatchTitle title = 1; optional Configuration configuration = 2; optional Vdi3805PatchRecords records = 3; }
+message Vdi3805ProductsRemoved { string id = 1; uint64 index = 2; }
+message Vdi3805ProductsInserted { uint64 index = 1; CatalogueProduct row = 2; }
+message Vdi3805ProductsMoved { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Vdi3805ProductsModified { string id = 1; Vdi3805ProductsPatch patch = 2; }
 message Vdi3805ProductsRows {
   repeated Vdi3805ProductsRemoved removed = 1;
   repeated Vdi3805ProductsInserted inserted = 2;
@@ -92,45 +31,20 @@ message Vdi3805ProductsRows {
   repeated Vdi3805ProductsModified modified = 4;
 }
 
-message Vdi3805EditionProfileEntry {
-  string key = 1;
-}
+message Vdi3805EditionProfileEntry { string key = 1; EditionProfileChoice value = 2; }
+message Vdi3805EditionProfileRows { repeated Vdi3805EditionProfileEntry added = 1; repeated string removed = 2; repeated Vdi3805EditionProfileEntry modified = 3; }
 
-message Vdi3805EditionProfileRows {
-  repeated Vdi3805EditionProfileEntry added = 1;
-  repeated string removed = 2;
-  repeated Vdi3805EditionProfileEntry modified = 3;
-}
-
-message Vdi3805GeometryConnectionsPatchDiameterMmValue {
-  optional double value = 1;
-}
-
+message Vdi3805GeometryConnectionsPatchDiameterMmValue { optional double value = 1; }
 message Vdi3805GeometryConnectionsPatch {
   optional string medium = 1;
-  optional Vdi3805GeometryConnectionsPatchDiameterMmValue diameter_mm = 2;
+  optional Vdi3805PatchVector position = 2;
+  optional Vdi3805PatchVector direction = 3;
+  optional Vdi3805GeometryConnectionsPatchDiameterMmValue diameter_mm = 4;
 }
-
-message Vdi3805GeometryConnectionsRemoved {
-  string id = 1;
-  uint64 index = 2;
-}
-
-message Vdi3805GeometryConnectionsInserted {
-  uint64 index = 1;
-}
-
-message Vdi3805GeometryConnectionsMoved {
-  string id = 1;
-  uint64 from = 2;
-  uint64 to = 3;
-}
-
-message Vdi3805GeometryConnectionsModified {
-  string id = 1;
-  Vdi3805GeometryConnectionsPatch patch = 2;
-}
-
+message Vdi3805GeometryConnectionsRemoved { string id = 1; uint64 index = 2; }
+message Vdi3805GeometryConnectionsInserted { uint64 index = 1; ConnectionPoint row = 2; }
+message Vdi3805GeometryConnectionsMoved { string id = 1; uint64 from = 2; uint64 to = 3; }
+message Vdi3805GeometryConnectionsModified { string id = 1; Vdi3805GeometryConnectionsPatch patch = 2; }
 message Vdi3805GeometryConnectionsRows {
   repeated Vdi3805GeometryConnectionsRemoved removed = 1;
   repeated Vdi3805GeometryConnectionsInserted inserted = 2;
@@ -138,34 +52,18 @@ message Vdi3805GeometryConnectionsRows {
   repeated Vdi3805GeometryConnectionsModified modified = 4;
 }
 
-message Vdi3805GeometryEntry {
-  string key = 1;
-}
-
 message Vdi3805GeometryPatch {
   string key = 1;
-  optional Vdi3805GeometryConnectionsRows connections = 2;
+  optional BoundingBox bbox = 2;
+  optional Vdi3805PatchParameters parameters = 3;
+  optional Vdi3805GeometryConnectionsRows connections = 4;
 }
+message Vdi3805GeometryEntry { string key = 1; ParametricGeometry value = 2; }
+message Vdi3805GeometryRows { repeated Vdi3805GeometryEntry added = 1; repeated string removed = 2; repeated Vdi3805GeometryPatch modified = 3; }
 
-message Vdi3805GeometryRows {
-  repeated Vdi3805GeometryEntry added = 1;
-  repeated string removed = 2;
-  repeated Vdi3805GeometryPatch modified = 3;
-}
-
-message Vdi3805CurvesEntry {
-  string key = 1;
-}
-
-message Vdi3805CurvesPatch {
-  string key = 1;
-}
-
-message Vdi3805CurvesRows {
-  repeated Vdi3805CurvesEntry added = 1;
-  repeated string removed = 2;
-  repeated Vdi3805CurvesPatch modified = 3;
-}
+message Vdi3805CurvesPatch { string key = 1; optional Vdi3805PatchPoints points = 2; }
+message Vdi3805CurvesEntry { string key = 1; CharacteristicCurve value = 2; }
+message Vdi3805CurvesRows { repeated Vdi3805CurvesEntry added = 1; repeated string removed = 2; repeated Vdi3805CurvesPatch modified = 3; }
 
 message Vdi3805LimitsPatch {
   optional uint64 max_file_bytes = 1;
@@ -174,12 +72,27 @@ message Vdi3805LimitsPatch {
   optional uint64 max_nesting_depth = 4;
 }
 
+message StatedZerosRows { repeated StatedZero stated = 1; repeated string withdrawn = 2; }
+
 message Vdi3805Diff {
+  // @state artifact
   optional Vdi3805ManufacturerFilePatch manufacturer_file = 1;
+  // @state artifact
   optional Vdi3805ProductsRows products = 2;
-  optional Vdi3805EditionProfileRows edition_profile = 3;
-  optional bool strict_mode = 4;
-  optional Vdi3805GeometryRows geometry = 5;
-  optional Vdi3805CurvesRows curves = 6;
-  optional Vdi3805LimitsPatch limits = 7;
+  // @state artifact
+  optional ExtensionBag catalog_extensions = 3;
+  // @state artifact
+  optional Vdi3805EditionProfileRows edition_profile = 4;
+  // @state artifact
+  optional EditionId correction_as_of = 5;
+  // @state artifact
+  optional bool strict_mode = 6;
+  // @state artifact
+  optional Vdi3805GeometryRows geometry = 7;
+  // @state artifact
+  optional Vdi3805CurvesRows curves = 8;
+  // @state artifact
+  optional Vdi3805LimitsPatch limits = 9;
+  // @state artifact
+  optional StatedZerosRows stated_zeros = 10;
 }

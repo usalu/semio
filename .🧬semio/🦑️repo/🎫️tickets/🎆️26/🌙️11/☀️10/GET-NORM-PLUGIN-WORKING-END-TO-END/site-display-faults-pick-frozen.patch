@@ -1,0 +1,60 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx	2026-12-24 17:10:38
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx	2026-12-24 17:10:38
+@@ -280,13 +280,19 @@
+   return keys.length === Object.keys(right).length && keys.every((key) => left[key] === right[key]);
+ }
+ 
+-function TreeView({ store, record, context, detached = false }: { readonly store: UiDocumentStore; readonly record: UiNodeRecord; readonly context: UiInterpreterContext; readonly detached?: boolean }) {
++function TreeView({ store, record, context: outerContext, detached = false }: { readonly store: UiDocumentStore; readonly record: UiNodeRecord; readonly context: UiInterpreterContext; readonly detached?: boolean }) {
++  const treePick = useMemo((): UiInterpreterContext["treePick"] => {
++    if (detached && outerContext.treePick) return outerContext.treePick;
++    const binding = (record.bindings ?? []).find((candidate) => candidate.trigger === "activate");
++    return binding ? { record, binding, domain: (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? null } : undefined;
++  }, [detached, outerContext, record]);
++  const context = useMemo(() => (treePick === outerContext.treePick ? outerContext : { ...outerContext, treePick }), [outerContext, treePick]);
+   const revision = useUiDocumentRevision(store);
+   const rowAdmission = useRowActionAdmissionV1(context);
+   const overlay = useUiPresenceOverlay();
+   const leftover = useSyncExternalStore(subscribeLeftoverSelectionV1, leftoverSelectionOverlayV1, leftoverSelectionOverlayV1);
+   const leftoverIds = leftover?.ids;
+-  const pickDomain = (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? null;
++  const pickDomain = (record.component as Extract<Component, { type: "tree" }>).interactionDomain ?? (detached ? treePick?.domain : undefined) ?? null;
+   const domainIds = useSyncExternalStore(subscribeInteractionSelectionV1, () => (pickDomain === null ? null : interactionDomainSelectionV1(pickDomain)), () => null);
+   const windows = useTreeWindowContext();
+   const openRevision = useSyncExternalStore(windows?.subscribe ?? noSubscription, windows?.revision ?? zeroRevision, zeroRevision);
+@@ -299,12 +305,11 @@
+     const state = store.getState();
+     const reuse = reuseRef.current ??= createTreeRowReuseV1();
+     beginTreeWalkV1(reuse, [store, record, detached, context, rowAdmission, windows]);
+-    const rootActivate = (record.bindings ?? []).find((b) => b.trigger === "activate");
+     const walk: TreeWalkContextV1 = {
+       openStates: windows?.openStates,
+       domOpenStates: {},
+       keysByDomId: reuse.keysByDomId,
+-      pick: rootActivate ? { record, binding: rootActivate } : undefined,
++      pick: treePick,
+       pickTargets: reuse.pickTargets,
+       domainSelection: domainSelectionSet,
+       reuse,
+@@ -336,7 +341,7 @@
+     const next = unchanged ? previous : { sections, walk: domOpenStates === walk.domOpenStates ? walk : { ...walk, domOpenStates } };
+     previousWalkRef.current = next;
+     return next;
+-  }, [store, record, detached, revision, context, overlay, leftoverIds, domainSelectionSet, windows, openRevision, rowAdmission]);
++  }, [store, record, detached, revision, context, treePick, overlay, leftoverIds, domainSelectionSet, windows, openRevision, rowAdmission]);
+   const sections = walked.sections;
+   const keysByDomId = walked.walk.keysByDomId;
+   const handleOpenStateChange = useCallback((stateId: string, open: boolean) => windows?.setOpen(keysByDomId?.get(treeDomIdFromOpenStateIdV1(stateId)) ?? stateId, open), [windows, keysByDomId]);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts	2026-12-24 17:10:38
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧷️interpreter-context/🟦️.ts	2026-12-24 17:10:38
+@@ -37,6 +37,8 @@
+   readonly domScope?: string;
+   /** 🪟️ The window path of the tree row that contains this subtree, so a table inside it files its requests under the path its guest seated them on. */
+   readonly windowPath?: string;
++  /** 🎯️ The pick of the tree around this subtree: a section nested in a row renders as its own tree and has no binding of its own, so its rows select through this one. */
++  readonly treePick?: { readonly record: UiNodeRecord; readonly binding: NonNullable<UiNodeRecord["bindings"]>[number]; readonly domain: string | null };
+ };
+ //#endregion UiInterpreterContext
+ 

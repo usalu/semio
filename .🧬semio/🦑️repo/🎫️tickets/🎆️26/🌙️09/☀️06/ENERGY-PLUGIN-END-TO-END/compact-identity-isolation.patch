@@ -1,0 +1,20 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
+@@
+-#[cfg(test)]
+-#[path = "🧪️tests/schedule-identity/🦀️.rs"]
+-mod schedule_identity_tests;
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/schedule-identity/🦀️.rs
+@@
+-use super::*;
+-use semio_framework_pack_json::{parse, JsonMemberPolicy};
++use semio_s_artifact_energy_model_import::epjson::import_bytes;
++use semio_framework_pack_json::{parse, JsonMemberPolicy, Value};
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@
+ path = "../../🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/🔬️unit/🦀️.rs"
++
++[[test]]
++name = "schedule-identity"
++path = "../../🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧪️tests/schedule-identity/🦀️.rs"
+*** End Patch

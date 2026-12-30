@@ -165,6 +165,7 @@
     "setpoint_managers": [],
     "ideal_loads": [],
     "zone_equipment": [],
+    "air_system_designs": [],
     "air_loops": [],
     "plant_loops": [],
     "outdoor_air_systems": [],
@@ -256,5 +257,6 @@
     }
   },
   "referencedModel": null,
-  "weatherLink": null
+  "weatherLink": null,
+  "portableWeather": null
 }

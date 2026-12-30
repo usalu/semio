@@ -1,0 +1,168 @@
+{
+  "locales": [
+    "en",
+    "de"
+  ],
+  "steps": [
+    108,
+    104,
+    9
+  ],
+  "cases": [
+    {
+      "name": "complete",
+      "aborted": false,
+      "rows": [
+        [
+          "en",
+          108,
+          true
+        ],
+        [
+          "en",
+          104,
+          true
+        ],
+        [
+          "en",
+          9,
+          true
+        ],
+        [
+          "de",
+          108,
+          true
+        ],
+        [
+          "de",
+          104,
+          true
+        ],
+        [
+          "de",
+          9,
+          true
+        ]
+      ],
+      "accepted": true
+    },
+    {
+      "name": "cancelled after english",
+      "aborted": true,
+      "rows": [
+        [
+          "en",
+          108,
+          true
+        ],
+        [
+          "en",
+          104,
+          true
+        ],
+        [
+          "en",
+          9,
+          true
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing import",
+      "aborted": false,
+      "rows": [
+        [
+          "en",
+          104,
+          true
+        ],
+        [
+          "en",
+          9,
+          true
+        ],
+        [
+          "de",
+          104,
+          true
+        ],
+        [
+          "de",
+          9,
+          true
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "missing german solve",
+      "aborted": false,
+      "rows": [
+        [
+          "en",
+          108,
+          true
+        ],
+        [
+          "en",
+          104,
+          true
+        ],
+        [
+          "en",
+          9,
+          true
+        ],
+        [
+          "de",
+          108,
+          true
+        ],
+        [
+          "de",
+          9,
+          true
+        ]
+      ],
+      "accepted": false
+    },
+    {
+      "name": "failed step",
+      "aborted": false,
+      "rows": [
+        [
+          "en",
+          108,
+          true
+        ],
+        [
+          "en",
+          104,
+          true
+        ],
+        [
+          "en",
+          9,
+          true
+        ],
+        [
+          "de",
+          108,
+          false
+        ],
+        [
+          "de",
+          104,
+          true
+        ],
+        [
+          "de",
+          9,
+          true
+        ]
+      ],
+      "accepted": false
+    }
+  ]
+}

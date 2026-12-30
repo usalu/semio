@@ -32,6 +32,44 @@
     "commands": {
       "type": "array",
       "maxItems": 16384
+    },
+    "camera": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "yaw",
+        "pitch",
+        "zoom",
+        "panX",
+        "panY"
+      ],
+      "properties": {
+        "yaw": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "pitch": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 20
+        },
+        "panX": {
+          "type": "number",
+          "minimum": -4096,
+          "maximum": 4096
+        },
+        "panY": {
+          "type": "number",
+          "minimum": -4096,
+          "maximum": 4096
+        }
+      }
     }
   },
   "x-storage": {

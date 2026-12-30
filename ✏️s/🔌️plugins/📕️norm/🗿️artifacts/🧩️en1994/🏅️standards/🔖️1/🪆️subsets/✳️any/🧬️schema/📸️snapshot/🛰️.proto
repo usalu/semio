@@ -202,6 +202,14 @@ message Placement {
   double z = 4;
   double yaw = 5;
 }
+message ColumnAction {
+  string id = 1;
+  ActionKind kind = 2;
+  string category = 3;
+  ActionStage stage = 4;
+  double n_k_n = 5;
+  double m_k_nm = 6;
+}
 message Stud {
   string id = 1;
   string beam_id = 2;

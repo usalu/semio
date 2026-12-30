@@ -1,0 +1,9 @@
+# Rel29 browser input recovery
+
+Read-only preflight of wait-static-candidate and static-acceptance-plan: every statically named job script exists, and a shallow recursive scan of 57 job/helper files found no missing literal local TS/JS/Python/JSON dependencies. The committed two-page PDF exists. Chromium, WebKit and Playwright Firefox executable paths exist; native Firefox application exists. The recovered ticket oracle venv exists and imports PyMuPDF, pypdf, fontTools and cryptography with isolated Python. No browser or fixture creation was run.
+
+Jobs receive distinct run fixture directories and normally generate their own inputs. The protected-open static gate sets PDF_PROTECTED_STATIC_LOCALE and generates its own encrypted fixtures; its missing legacy generated/enc/Rc4_40.pdf fallback is not used in that gate. The interpreter is only the recovered venv if the existing watcher was launched with PDF_ACCEPTANCE_PYTHON pointing to it; otherwise command-python invokes the repository uv route with package requirements, whose cache/network availability was not tested. Setting an environment variable after watcher start cannot alter its inherited environment. Confirm its launch environment or accept that fallback explicitly; do not restart a live watcher without its owner.
+
+The site, capture, seal and core proof are expected future outputs, not recovered fixtures. The scan is literal and shallow: dynamic paths, browser executable compatibility, cache packages, each generator and all test behaviors remain unproved. No missing reproducible fixture requiring restoration was established.
+
+The sole watcher was launched explicitly with the recovered ticket oracle Python path and the installed Playwright browser path. Both readers have already opened the restored crop and image-heavy fixtures through that interpreter. There is no dependency on uv fallback for this watcher.

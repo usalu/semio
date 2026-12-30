@@ -2,6 +2,7 @@ import { assetAbort, bootAbort, closed, closeOwner, closing, frameTurns, frameTu
 import { ownedStep, post } from "../⏱️steps-and-reporting/🟦️.ts";
 import { cancelPageImageDecode } from "../🖼️page-image-decode/🟦️.ts";
 import { retireWgpuLinkedArtifacts } from "../🔗️linked-artifacts/🟦️.ts";
+import { settleWgpuDownloadDelivery } from "../📤️segmented-download/🟦️.ts";
 import { pendingHostIo } from "../🧵️state/🟦️.ts";
 
 function reportFault(failure: NonNullable<typeof pendingFault>, closeFailed?: true): void {
@@ -10,7 +11,7 @@ function reportFault(failure: NonNullable<typeof pendingFault>, closeFailed?: tr
 }
 
 async function closeRuntime(): Promise<void> {
-  await mediaRetirement;
+  await Promise.all([mediaRetirement, settleWgpuDownloadDelivery()]);
   await originalFrameSource?.close();
   for (;;) {
     ownedStep("close-step", () => {

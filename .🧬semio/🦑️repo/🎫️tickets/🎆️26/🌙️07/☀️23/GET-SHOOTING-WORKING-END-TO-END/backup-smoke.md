@@ -1,0 +1,21 @@
+# Stored recovery file browser probe
+
+Run from the workspace once native browser capacity is available:
+
+```sh
+repo capacity run --memory=1150 --cpu=3 -- repo tools exec --light python -- -B '.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️07/☀️23/GET-SHOOTING-WORKING-END-TO-END/run-backup-smoke.py' '/Users/ueli/Documents/3d-to-2d.semio-tech.com'
+```
+
+The browser launch matches the existing archive probe: managed Playwright, browserLaunchOptionsV1, channel chromium, and its GPU flags. The runner serves the supplied directory on loopback at /index.html. The probe creates an isolated browser context, imports its own triangle OBJ, waits for a changed decoded drawing and the browser's saved acknowledgement, then reloads the same saved document. Its one-shot IndexedDB boundary fault lets the real checkpoint read execute but swallows its success event, leaving only that opening's read unresolved. It neither writes nor changes any stored record; subsequent reads remain intact. The genuine starting cover offers “Download the stored file” after 20 seconds. The probe asserts that its fault hit the remembered document, downloads through that button, and opens the result in a fresh context through “Open file…”, requiring the same decoded drawing.
+
+The startup cover's save callback and the stalled-library screen both call saveStoredV1, which uses storedDocumentFileV1 to include referenced byte files. The triangle may be encoded inline; the drawing comparison alone does not establish that the exported file contains a separately referenced byte file. This is a separate recovery route from the stopped actor panel's “Download backup”: that panel calls library.download(documentId). The new probe does not exercise that button or prove this route passed. The installed release strips the source's VITE_S_OPENING_FAULT test hook. A transient store exception alone does not guarantee the stopped panel: shellBrowserStartupV1 only publishes the stalled-library state for a DocumentArchiveStalledError, DocumentArchiveFaultError, or an older proven revision; store.read verifies checkpoint digests and can recover an older revision. A worker loss is wired to shard recovery rather than necessarily an actor trap. No reliable installed-release actor-trap injection has been established.
+
+Run 20261229T142111358Z-74412-ieut32 passed on the installed site in Chromium. It hit the targeted checkpoint interception, used the genuine startup cover download, and reopened the 3,360-byte file in a fresh context with the same decoded drawing. Independent container inspection found format 1, schema shooting.shooting, a 3,257-byte archive and an empty blobs array; lengths matched. This establishes no separately referenced byte-file coverage and does not exercise the stopped actor panel.
+
+## Retry after the first live run
+
+Run 20261229T141030060Z-52559-x85tal reached the imported preview and saved badge, then failed because the recovery document marker had no documentId. The startup selector uses semio-local-documents:last, set by the library when the document is shown; the retry arms that key. The interception asserts it hit that exact key, and saves the downloaded file to 🗑️generated/backup-smoke/backup.semio-document. Run 20261229T142111358Z-74412-ieut32 passed under the 1150 MB / 3 CPU capacity grant.
+
+## Bridge mode
+
+Append `--bridge` to the runner command. This imports the 367,772-byte local Bridge GLB, checks its SHA-256, requires a live semio-blob scene reference, and independently parses the recovery container's extents and BLAKE3-addressed byte tree against the exact GLB, before reopening and comparing the drawing. This is the startup-cover stored-file action, not the actor-stop button. Run 20261229T143529714Z-14256-2nxbkr passed under the 1150 MB / 3 CPU governor. Chromium displayed a semio-blob reference, the startup cover downloaded a 371,359-byte container, and its seven individually BLAKE3-verified blobs reconstructed all 367,772 original Bridge bytes under root a254ab9c01a8394456c8e4a997c6109e020e059d411e582eb5c48df3b649ddac. The fresh browser reopened the same decoded drawing. The fixture SHA-256 matched the independently recorded value. This does not exercise the actor-stop button.

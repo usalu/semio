@@ -453,10 +453,10 @@ pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let roles = role_legend(&scene.entities);
     let fields = std::mem::take(&mut scene.legends);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials and actions", "Werkstoffe und Einwirkungen"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials and actions", "Werkstoffe und Einwirkungen"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
     super::tracks::finish(scene);
@@ -491,6 +491,19 @@ pub const DOCUMENT_CHECKS: &[&str] = &["en1998.site.", "en1998.integrity.", "en1
 pub enum CheckRoute {
     Entity(String),
     Document,
+}
+
+/// 🗣️ Rewrites the utilisation at the end of the accessible detail of `entity`, written as `told`, after another check became its governing one.
+pub fn retell(entity: &mut SceneEntity, told: &(String, String)) {
+    let now = utilisation_words(&entity.utilisation);
+    if told.0.is_empty() || now == *told {
+        return;
+    }
+    let detail = &entity.accessible_detail;
+    if let (Some(en), Some(de)) = (detail.en.strip_suffix(&told.0), detail.de.strip_suffix(&told.1)) {
+        entity.accessible_detail = LocalizedCopy::new(format!("{en}{}", now.0), format!("{de}{}", now.1));
+        entity.content_hash = entity.compute_hash();
+    }
 }
 
 /// 🧭️ The id segment a check id names as its owner (`en1998.<part>.<owner>…`).

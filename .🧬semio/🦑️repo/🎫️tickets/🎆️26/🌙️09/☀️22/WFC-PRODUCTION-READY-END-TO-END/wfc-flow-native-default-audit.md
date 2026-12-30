@@ -1,0 +1,5 @@
+# Flow NativeReceive constant defaults
+
+The held `3f4c103ca7e6` and the live Flow document model both declared `default_slider_value() -> f64` and `default_neuron_preview() -> bool` as ordinary functions when inspected. Their bodies are the constants `3.0` and `true`. `NodeChrome` gives each both a `#[value(default = ...)]` path and a controlled-default wrapper, and the actual release compiler reports E0015 at its `NativeReceive` derive for those two paths.
+
+The `🌱️value/✨️derive/🛬️receive/🔀️enum/🦀️.rs` expansion copies field `value` attributes onto generated payload records. The record derive at `.../🛬️receive/🦀️.rs:52` requires a const function for bounded primitive path defaults, and line 91 emits the call inside a `const` block. Making those two literal-returning functions `const fn` preserves their values, serde use, and existing controlled wrappers while satisfying the actual generated code. This is a source diagnosis, not a compile or runtime proof; the Flow owner has write ownership and was notified. No product file was changed by this audit.

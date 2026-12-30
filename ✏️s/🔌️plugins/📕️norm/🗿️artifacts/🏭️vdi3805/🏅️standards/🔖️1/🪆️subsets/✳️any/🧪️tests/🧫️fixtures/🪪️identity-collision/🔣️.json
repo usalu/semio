@@ -1,0 +1,1 @@
+{"products":[{"id":"A","articleNumber":"B"},{"id":"C","articleNumber":"A"},{"id":"D","articleNumber":"D"}],"cases":[{"id":"A","allowed":false},{"id":"B","allowed":false},{"id":"D","allowed":true},{"id":"missing","allowed":false}]}

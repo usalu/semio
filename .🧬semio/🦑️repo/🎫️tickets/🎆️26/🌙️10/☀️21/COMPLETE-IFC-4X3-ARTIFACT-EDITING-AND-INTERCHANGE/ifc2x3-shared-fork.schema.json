@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IFC2x3 occurrence-local shared Identifier fork",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixtureSha256",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "otherSets",
+    "newProperty",
+    "before",
+    "after",
+    "originalSet",
+    "newStatement",
+    "unit"
+  ],
+  "properties": {
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "product": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "relation": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "set": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "property": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "otherSets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "uniqueItems": true
+    },
+    "newProperty": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "before": {
+      "type": "string"
+    },
+    "after": {
+      "type": "string"
+    },
+    "originalSet": {
+      "type": "string"
+    },
+    "newStatement": {
+      "type": "string"
+    },
+    "unit": {
+      "type": "null"
+    }
+  }
+}

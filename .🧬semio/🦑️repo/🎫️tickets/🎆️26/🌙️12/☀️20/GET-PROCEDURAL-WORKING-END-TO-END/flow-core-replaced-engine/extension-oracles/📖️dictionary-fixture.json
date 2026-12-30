@@ -1,0 +1,9 @@
+{
+  "cases": [
+    {"id": "keys", "operator": "dictionary.keys", "input": {"dictionary": {"$schema": "dictionary", "b,c": {"$schema": "number", "value": 1}, "a": {"$schema": "number", "value": 2}}}, "output": {"keys": {"$schema": "list", "0": {"$schema": "text", "value": "a"}, "1": {"$schema": "text", "value": "b,c"}}}},
+    {"id": "keysOfEmpty", "operator": "dictionary.keys", "input": {"dictionary": {"$schema": "dictionary"}}, "output": {"keys": {"$schema": "list"}}},
+    {"id": "setReservedKey", "operator": "dictionary.set", "input": {"dictionary": {"$schema": "dictionary"}, "key": {"$schema": "text", "value": "$schema"}, "value": {"$schema": "number", "value": 1}}, "error": "reserved"},
+    {"id": "hasReservedKey", "operator": "dictionary.has", "input": {"dictionary": {"$schema": "dictionary"}, "key": {"$schema": "text", "value": "$schema"}}, "output": {"exists": {"$schema": "boolean", "value": false}}},
+    {"id": "size", "operator": "dictionary.size", "input": {"dictionary": {"$schema": "dictionary", "a": {"$schema": "number", "value": 1}, "b": {"$schema": "number", "value": 2}}}, "output": {"count": {"$schema": "number", "value": 2}}}
+  ]
+}

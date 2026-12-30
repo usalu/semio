@@ -1,0 +1,7 @@
+# Public attachment behavior
+
+At 04:23 UTC on December 28, the deployed PDF 1.7 editor opened an independently checked synthetic 1,473-byte PDF. The Attachments panel listed `neighbor-smoke.bin` (73 bytes) and `empty-smoke.bin` (zero bytes). The two explicitly selected row actions downloaded the matching filenames and exact payloads. Both strict pypdf and PyMuPDF read identical embedded bytes from the source PDF. The 73-byte result has SHA-256 `701b8cb8b70506dc5278a994f9867c77d40585b798be24fb8d0531f0f92f5dff` and the empty result has the expected empty SHA-256. Repository run `20261228T042308525Z-78067-7g64fv` retains the observation.
+
+The larger synthetic PDF remained in media import for 32 seconds before I cancelled. It is 6,030 bytes on disk and contains a compressed 786,469-byte attachment and two small neighbors. The published status rose to 100,976,193 work units and the later input waited. Cancel returned the existing document with the unchanged-document notice. Large-file open and download remain unverified. Work units are not source bytes or evidence of a repeated-read defect.
+
+Both browser checks used the already deployed Pages assets. The staged selected-media protocol and its larger attachment browser journey still require the current-source component build. See [the checked downloads](🗑️generated/public-small-attachments-0423.json) and [the current importer trace](ATTACHMENT-IMPORT-FRONTIER-0422.md).

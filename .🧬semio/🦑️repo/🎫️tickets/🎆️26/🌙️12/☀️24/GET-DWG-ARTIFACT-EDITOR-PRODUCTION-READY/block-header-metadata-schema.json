@@ -1,0 +1,75 @@
+{
+  "title": "R2004 block header preservation contract",
+  "type": "object",
+  "properties": {
+    "legacyTableFlags": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceVersion",
+            "xref64",
+            "xrefIndexPlusOne"
+          ],
+          "properties": {
+            "sourceVersion": {
+              "enum": [
+                "AC1015",
+                "AC1018"
+              ]
+            },
+            "xref64": {
+              "type": "boolean"
+            },
+            "xrefIndexPlusOne": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 65535
+            }
+          }
+        }
+      ]
+    },
+    "blockPreview": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "sourceVersion",
+            "bytes"
+          ],
+          "properties": {
+            "sourceVersion": {
+              "enum": [
+                "AC1015",
+                "AC1018",
+                "AC1021"
+              ]
+            },
+            "bytes": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "legacyTableFlags",
+    "blockPreview"
+  ],
+  "additionalProperties": false
+}

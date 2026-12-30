@@ -1,0 +1,100 @@
+{
+ "types": [
+  "bun",
+  "node"
+ ],
+ "cases": [
+  {
+   "loaded": 269,
+   "megabytes": 512
+  },
+  {
+   "loaded": 438,
+   "megabytes": 512
+  },
+  {
+   "loaded": 439,
+   "megabytes": 542
+  },
+  {
+   "loaded": 583,
+   "megabytes": 542
+  },
+  {
+   "loaded": 584,
+   "megabytes": 667
+  },
+  {
+   "loaded": 761,
+   "megabytes": 667
+  },
+  {
+   "loaded": 762,
+   "megabytes": 3192
+  },
+  {
+   "loaded": 4319,
+   "megabytes": 3192
+  },
+  {
+   "loaded": null,
+   "megabytes": 3192
+  }
+ ],
+ "unfloored": {
+  "minimumMegabytes": 0,
+  "parentMegabytes": 0
+ },
+ "walk": {
+  "lib/a.ts": "import {b} from \"./b.ts\";\nexport type C=import(\"./c.ts\").C;\nimport data from \"./d.json\";\nexport const a=b+data.n;\n",
+  "lib/b.ts": "export const b=1;\n",
+  "lib/c.ts": "export type C=number;\n",
+  "lib/d.json": "{\"n\":1}\n",
+  "lib/e.ts": "export const unused=1;\n"
+ },
+ "walked": 4,
+ "sets": [
+  {
+   "set": 1,
+   "cases": [
+    {
+     "loaded": 273,
+     "megabytes": 512
+    },
+    {
+     "loaded": 281,
+     "megabytes": 512
+    },
+    {
+     "loaded": 282,
+     "megabytes": 3192
+    }
+   ]
+  },
+  {
+   "set": 2,
+   "cases": [
+    {
+     "loaded": 645,
+     "megabytes": 512
+    },
+    {
+     "loaded": 659,
+     "megabytes": 512
+    },
+    {
+     "loaded": 660,
+     "megabytes": 610
+    },
+    {
+     "loaded": 1065,
+     "megabytes": 610
+    },
+    {
+     "loaded": 1066,
+     "megabytes": 3192
+    }
+   ]
+  }
+ ]
+}

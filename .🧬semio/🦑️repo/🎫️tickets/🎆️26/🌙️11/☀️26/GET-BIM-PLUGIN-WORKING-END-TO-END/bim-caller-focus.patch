@@ -1,0 +1,7 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📨️program-invocation/🟦️.ts
+@@ -69,2 +69,3 @@
++  const { recentWindowIds: _callerRecentWindowIds, ...callerView } = caller;
+   const normalized: ResolvedPluginViewState = {
+-    ...caller,
++    ...callerView,

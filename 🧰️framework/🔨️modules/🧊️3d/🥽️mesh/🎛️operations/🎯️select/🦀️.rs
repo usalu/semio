@@ -78,7 +78,7 @@ pub fn grow(mesh: &HalfedgeMesh, selection: &MeshSelection) -> Result<MeshSelect
 pub fn shrink(mesh: &HalfedgeMesh, selection: &MeshSelection) -> Result<MeshSelection, MeshFault> {
     let poly = Poly::load(mesh);
     let inverse = match invert_selection(mesh, selection)? {
-        empty if empty.is_empty() => return Err(MeshFault::NoChange),
+        empty if empty.is_empty() => return Ok(selection.clone()),
         other => other,
     };
     let outside: BTreeSet<usize> = poly.vertices_of(&inverse)?.into_iter().collect();

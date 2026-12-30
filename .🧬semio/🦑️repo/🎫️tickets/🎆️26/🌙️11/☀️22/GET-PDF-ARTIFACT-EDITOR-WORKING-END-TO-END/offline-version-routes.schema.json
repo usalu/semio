@@ -1,0 +1,151 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "definitions": {
+    "fixture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokens",
+        "cases"
+      ],
+      "properties": {
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "old",
+            "fresh"
+          ],
+          "properties": {
+            "old": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            },
+            "fresh": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]*$"
+            }
+          }
+        },
+        "cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "client",
+              "path",
+              "query",
+              "method",
+              "mode",
+              "expected"
+            ],
+            "properties": {
+              "client": {
+                "enum": [
+                  "old",
+                  "fresh",
+                  "unknown"
+                ]
+              },
+              "path": {
+                "enum": [
+                  "bridge",
+                  "receipt",
+                  "shim",
+                  "component",
+                  "core"
+                ]
+              },
+              "query": {
+                "type": "string"
+              },
+              "method": {
+                "enum": [
+                  "GET",
+                  "HEAD"
+                ]
+              },
+              "mode": {
+                "enum": [
+                  "cors",
+                  "navigate"
+                ]
+              },
+              "expected": {
+                "enum": [
+                  "old",
+                  "fresh",
+                  "base",
+                  null
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "envelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "inventoryGeneration",
+        "token",
+        "routes",
+        "generation"
+      ],
+      "properties": {
+        "schema": {
+          "const": "semio.pdf.offline-version-routes/v1"
+        },
+        "inventoryGeneration": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+        },
+        "routes": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "asset",
+              "request",
+              "length",
+              "sha256"
+            ],
+            "properties": {
+              "asset": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "request": {
+                "type": "string",
+                "pattern": "^/"
+              },
+              "length": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            }
+          }
+        },
+        "generation": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

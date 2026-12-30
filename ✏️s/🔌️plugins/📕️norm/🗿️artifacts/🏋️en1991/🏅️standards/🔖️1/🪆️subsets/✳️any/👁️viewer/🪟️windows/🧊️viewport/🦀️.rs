@@ -27,7 +27,7 @@ pub fn render(document: &En1991Snapshot, request: &semio_s_plugin_norm_complianc
 }
 
 /// 🎞️ The same window at an explicit view: the persisted local-only configuration and the ephemeral playback state, with the field picker and playback toolbar above the surface.
-pub fn render_with(document: &En1991Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, view: &ViewportView, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+pub fn render_with(document: &En1991Snapshot, request: &semio_s_plugin_norm_compliance::LiveRequest, view: &ViewportView<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
     let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1991_inferences::live::responsive(document, semio_s_plugin_norm_app_surface::PAINT_BUDGET, request), || semio_s_artifact_norm_en1991_inferences::live::progress(request.owner()));
     let scene = live_scene_of(document, &report);
     render_viewport_panel(BODY_VIEWPORT, &scene, view, &[], &interaction_domain_id("en1991"), CONTROLLER, locale)

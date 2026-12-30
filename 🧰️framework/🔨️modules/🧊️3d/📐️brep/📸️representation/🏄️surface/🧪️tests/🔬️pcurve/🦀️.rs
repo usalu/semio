@@ -60,3 +60,26 @@ async fn project_curve_pieces_handles_a_seam_crossing_curve_on_a_cylinder() {
         assert!(hi > lo);
     }
 }
+
+#[semio_framework_async_macros::async_test]
+async fn crossing_pieces_keep_the_authored_traversal_direction() {
+    let frame = Frame3 { origin: Pnt3::new(0.0, 0.0, 0.0), x: Vec3::X, y: Vec3::Y, z: Vec3::Z };
+    let surface = Surface::Cylinder { frame, radius: 2.0 };
+    let circle = Curve3::Circle { frame, radius: 2.0 };
+    for row in include_str!("periodic-traversal.tsv").lines() {
+        let [name, start, seam, end] = row.split('\t').collect::<Vec<_>>()[..] else {
+            panic!("malformed periodic traversal fixture");
+        };
+        let [start, seam, end] = [start, seam, end].map(|parameter| parameter.parse::<f64>().unwrap());
+        let pieces = surface.project_curve_pieces(&circle, (start, end), 1e-6);
+        assert_eq!(pieces.len(), 2, "{name}");
+        for (piece, [from, to]) in pieces.iter().zip([[start, seam], [seam, end]]) {
+            let (lo, hi) = piece.domain();
+            for fraction in [0.0, 0.5, 1.0] {
+                let position = surface.eval_pcurve(piece, lo + (hi - lo) * fraction);
+                let expected = circle.eval(from + (to - from) * fraction);
+                assert!(position.distance(expected) < 1e-5, "{name} at {fraction}");
+            }
+        }
+    }
+}

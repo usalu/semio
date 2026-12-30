@@ -1,0 +1,78 @@
+{
+  "title": "Customize playground model geometry quality",
+  "emoji": "🔺️",
+  "status": "closed",
+  "description": "Add authored and fine geometry quality to detailed Playground 3D GLB/FBX exports, preserving the viewer and quick exports; validate with independent decoder.",
+  "summary": "Implemented cancellable authored/fine detailed playground GLB and FBX exports; preserved quick/JSON and viewer output, validated in Chromium and WebKit against the exact release with independent Three.js readers; focused tests and React typecheck pass.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:00:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Add authored and fine geometry quality to detailed Playground 3D GLB/FBX exports, preserving the viewer and quick exports; validate with independent decoder."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:33:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Implemented cancellable authored/fine detailed playground GLB and FBX exports; preserved quick/JSON and viewer output, validated in Chromium and WebKit against the exact release with independent Three.js readers; focused tests and React typecheck pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🎚️quality/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🧊️model/🎚️quality/🧵️worker/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️playground-quality/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️playground-quality/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎚️playground-quality-ui/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/design.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/manifest-browser-assertions.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/staged.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/vite.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CUSTOMIZE-PLAYGROUND-MODEL-GEOMETRY-QUALITY/geometry.feature"
+        }
+      ]
+    }
+  ]
+}

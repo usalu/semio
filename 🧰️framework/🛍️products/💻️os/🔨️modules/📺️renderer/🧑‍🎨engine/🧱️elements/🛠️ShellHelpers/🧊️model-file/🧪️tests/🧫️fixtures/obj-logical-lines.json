@@ -1,0 +1,17 @@
+[
+  {
+    "case": "unfinished material statement",
+    "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\nmtllib surface.mtl\\",
+    "statement": "malformed"
+  },
+  {
+    "case": "BOM before material statement",
+    "text": "\ufeffmtllib surface.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n",
+    "statement": "external:surface.mtl"
+  },
+  {
+    "case": "comment at end with backslash",
+    "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n# source directory C:\\",
+    "statement": null
+  }
+]

@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,relative,resolve} from "node:path";
+import {gridFocus} from "./ifc-grid-focus-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts");
+export const scope="ifc-standalone-grid-focus";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const before=readFileSync(app,"utf8");
+assert.equal(hash(before),"536a4b6c0687dc1ac834916946570c358e34fa62a354a4996d5eb4daf668a121");
+const updated=gridFocus(before);
+export const updates=new Map([[app,updated]]);
+export const plan=[{file:relative(process.cwd(),app).replaceAll("\\","/"),before:hash(before),after:hash(updated),bytes:Buffer.byteLength(updated)}];

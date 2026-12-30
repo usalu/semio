@@ -173,6 +173,11 @@ pub struct RasterPlayApp;
 mod host_event_birth_tests;
 
 impl ArtifactEditor for RasterPlayApp {
+    /// 🔏️ Mounts the retained canonical operation comparator for Raster mutations.
+    fn parent_replay_probe_factory() -> Option<semio_os_kernel::ParentReplayProbeFactory<Self::Snapshot, Self::Mutation>> {
+        Some(semio_os_kernel::ParentReplayProbeFactory::native())
+    }
+
     /// 📢️ The localized notices of the raster refusals (design §20.12).
     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
         semio_s_artifact_raster_raster_fault_notices::raster_refusal_fault_notices()
@@ -597,7 +602,7 @@ impl ArtifactEditor for RasterPlayApp {
 pub(super) fn render_raster_body(body_key: &str, doc: &ArtifactView<'_, RasterSnapshot>, preview: Option<&RasterSnapshot>, cfg: &ConfigView<'_, RasterConfig>, view_state: &semio_plugin::ViewModel, selected_ids: &[String], hovered_id: Option<&str>) -> semio_plugin::UiAssemblyResult<semio_plugin::ComponentTree> {
         let document = preview.unwrap_or(doc.snapshot);
         let config = cfg.snapshot;
-        let active_utility = view_state.active_utility_id.as_deref().or(view_state.active_tool_id.as_deref()).unwrap_or("paintBrush");
+        let active_utility = view_state.window_input().unwrap_or("selectLayers");
         let labels = raster_play_labels(view_state);
         let windows = semio_plugin::TreeWindows::for_body(view_state, body_key);
         let requests = semio_plugin::WindowResourceRequests::scene(view_state, body_key);

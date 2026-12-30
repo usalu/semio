@@ -112,19 +112,25 @@ pub fn assert_case_laws(case_ids: &[&str], scene: &StructuralScene, handles: &[H
 
 pub use super::case_laws::{assert_case_dimension_laws, assert_case_dimension_laws_with, assert_case_layout_clear};
 
-/// 🏺️ Compares `actual` with the committed golden at `path`, ignoring trailing whitespace. The golden is written when `SEMIO_UPDATE_GOLDEN` is set (the explicit bless) or when it is missing or empty (the first run, which needs no environment); a first-run write still fails the test once so the new bytes get reviewed, and the next run passes.
+/// 🏺️ Compares `actual` with the committed golden at `path`, ignoring trailing whitespace, and writes it only when `SEMIO_UPDATE_GOLDEN` is set. A missing or empty golden fails and names the file, so no run can pass against bytes an earlier run wrote.
+#[track_caller]
 pub fn assert_golden(path: impl AsRef<std::path::Path>, actual: &str) {
+    assert_golden_with(path, actual, std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some());
+}
+
+/// 🏺️ [`assert_golden`] with the switch as an argument: `bless` writes the golden, otherwise the file is only read.
+#[track_caller]
+pub fn assert_golden_with(path: impl AsRef<std::path::Path>, actual: &str, bless: bool) {
     let path = path.as_ref();
-    let committed = std::fs::read_to_string(path).unwrap_or_default();
-    let explicit = std::env::var_os("SEMIO_UPDATE_GOLDEN").is_some();
-    if explicit || committed.trim().is_empty() {
+    if bless {
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).expect("create golden directory");
+            std::fs::create_dir_all(parent).unwrap_or_else(|error| panic!("golden {}: {error}", path.display()));
         }
-        std::fs::write(path, format!("{}\n", actual.trim_end())).expect("bless golden");
-        assert!(explicit, "golden {} was empty and is now written; review it and rerun", path.display());
+        std::fs::write(path, format!("{}\n", actual.trim_end())).unwrap_or_else(|error| panic!("golden {}: {error}", path.display()));
         return;
     }
+    let committed = std::fs::read_to_string(path).unwrap_or_else(|error| panic!("golden {} cannot be read ({error}); write it with SEMIO_UPDATE_GOLDEN=1 and review it", path.display()));
+    assert!(!committed.trim().is_empty(), "golden {} is empty; write it with SEMIO_UPDATE_GOLDEN=1 and review it", path.display());
     assert_eq!(actual.trim_end(), committed.trim_end(), "golden {} differs; review the change and rerun with SEMIO_UPDATE_GOLDEN=1", path.display());
 }
 
@@ -161,7 +167,7 @@ fn kind_fits_unit(kind: QuantityKind, unit: &str) -> bool {
         F::Volume => kind == K::Volume,
         F::Mass => kind == K::Mass,
         F::Time => kind == K::Time,
-        F::Temperature => kind == K::Temperature,
+        F::Temperature => matches!(kind, K::Temperature | K::TemperatureDifference),
         F::Angle => kind == K::Angle,
         F::Velocity => kind == K::Velocity,
         F::Acceleration => kind == K::Acceleration,

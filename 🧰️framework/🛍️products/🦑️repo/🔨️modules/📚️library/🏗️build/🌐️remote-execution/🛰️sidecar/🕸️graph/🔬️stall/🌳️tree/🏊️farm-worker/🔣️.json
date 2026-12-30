@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "$comment": "EN: How the command line of a graph farm worker is recognised: the role it is started with from a captured snapshot, or the program file it is started from. DE: Woran die Befehlszeile eines Graph-Farm-Arbeiters erkannt wird: an der Rolle, mit der er aus einem Schnappschuss startet, oder an der Programmdatei, aus der er startet.",
+  "pattern": "(?:^|\\s)--semio-role=(?:graph-farm-worker|walk-farm-child)(?:\\s|$)|project-nodes/\\S*project-farm/\\S*worker/|walk-farm/\\S*child/"
+}

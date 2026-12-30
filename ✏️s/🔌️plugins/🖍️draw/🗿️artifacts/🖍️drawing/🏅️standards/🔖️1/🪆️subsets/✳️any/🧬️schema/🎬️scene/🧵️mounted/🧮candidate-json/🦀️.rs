@@ -15,7 +15,7 @@ use semio_plugin::PluginLifecycleFailure;
 use super::scene_bindings::SceneBindings;
 use super::scene_json_source::{RasterText, SceneFrame, SceneJsonSource};
 use super::scene_json_turn::write_scene_json_turn;
-use super::{DocumentScenePlan, SceneIdentity, SceneLaneBytes};
+use super::{DocumentScenePlan, PublicationPlan, PublicationPlanBinding, SceneIdentity, SceneLaneBytes};
 
 #[derive(semio_framework_value::RetireOwned)]
 struct SceneJsonOwners {
@@ -26,7 +26,7 @@ struct SceneJsonOwners {
 pub(super) struct CandidateJson {
     identity: SceneIdentity,
     job: u64,
-    plan: usize,
+    plan: PublicationPlanBinding,
     assets_only: bool,
     segment_limit: usize,
     cancelled: bool,
@@ -40,7 +40,7 @@ impl CandidateJson {
     pub(super) fn new(
         identity: SceneIdentity,
         job: u64,
-        plan: &DocumentScenePlan,
+        plan: PublicationPlan<'_>,
         assets_only: bool,
         frame: Option<SceneFrame>,
         segment_limit: usize,
@@ -48,7 +48,7 @@ impl CandidateJson {
         Self {
             identity,
             job,
-            plan: std::ptr::from_ref(plan) as usize,
+            plan: plan.binding(),
             assets_only,
             segment_limit,
             cancelled: false,
@@ -59,11 +59,11 @@ impl CandidateJson {
         }
     }
 
-    fn matches(&self, identity: SceneIdentity, job: u64, plan: &DocumentScenePlan) -> bool {
+    fn matches(&self, identity: SceneIdentity, job: u64, plan: PublicationPlan<'_>) -> bool {
         !self.cancelled
             && self.identity.matches(identity)
             && self.job == job
-            && self.plan == std::ptr::from_ref(plan) as usize
+            && self.plan == plan.binding()
     }
 
     pub(super) fn ready(&self) -> bool {
@@ -74,9 +74,16 @@ impl CandidateJson {
         &mut self,
         identity: SceneIdentity,
         job: u64,
-        plan: &DocumentScenePlan,
+        plan: PublicationPlan<'_>,
         assets: &[RasterText],
         cx: &mut StepContext<'_>,
+    ) -> Result<(), OriginalTurnFailure> {
+        self.advance_reusing(identity, job, plan, assets, None, cx)
+    }
+
+    pub(super) fn advance_reusing(
+        &mut self, identity: SceneIdentity, job: u64, plan: PublicationPlan<'_>, assets: &[RasterText],
+        baseline: Option<(&DocumentScenePlan, &[RasterText])>, cx: &mut StepContext<'_>,
     ) -> Result<(), OriginalTurnFailure> {
         if !self.matches(identity, job, plan) {
             return Err(ValueError::invariant("drawing.viewer.json-owner-changed").into());
@@ -110,7 +117,7 @@ impl CandidateJson {
             settle_metadata(cx, bytes)?;
             return Ok(());
         }
-        let source = SceneJsonSource::new(plan, assets, bindings, self.frame.as_ref(), self.assets_only)?;
+        let source = SceneJsonSource::new_reusing(plan, assets, bindings, self.frame.as_ref(), self.assets_only, baseline)?;
         write_scene_json_turn(self.writer.as_mut().unwrap(), &source, &mut owners.output, cx)
     }
 
@@ -118,7 +125,7 @@ impl CandidateJson {
         &mut self,
         identity: SceneIdentity,
         job: u64,
-        plan: &DocumentScenePlan,
+        plan: PublicationPlan<'_>,
         grant: RetainedCloneGrant,
     ) -> Option<(SceneLaneBytes, RetainedCloneProgress)> {
         let bytes = size_of::<Option<SceneLaneBytes>>();

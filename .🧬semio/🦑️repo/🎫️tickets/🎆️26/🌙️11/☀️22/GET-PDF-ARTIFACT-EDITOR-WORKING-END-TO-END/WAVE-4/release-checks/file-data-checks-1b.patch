@@ -1,0 +1,62 @@
+--- a/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📃️decode-pages/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎒️pack/🔤️json/📥️retained/🧬️schema/📃️decode-pages/🦀️.rs
+@@ -126,17 +126,11 @@
+         if let Err(fault) = self.preflight_page_bytes(page.len()) {
+             return Err((fault, page));
+         }
+-        self.admit_preflighted_page(page);
+-        Ok(())
+-    }
+-
+-    /// 📨️ Commits the page built by a producer callback after the same mutable authority preflighted it.
+-    pub fn admit_preflighted_page(&mut self, page: OwnedSchemaDecodePage) {
+-        debug_assert!(self.preflight_page_bytes(page.len()).is_ok());
+         let next_bytes = self.byte_count + page.len();
+         self.slots[self.page_count].write(page);
+         self.page_count += 1;
+         self.byte_count = next_bytes;
++        Ok(())
+     }
+ 
+     /// 🔐️ Seals the exact admitted byte extent before tokenization begins.
+@@ -204,3 +198,14 @@
+         self.page_count == 0 && self.byte_count == 0 && self.slots.is_empty()
+     }
+ }
++
++/// 🚧️ A page over the byte credit is refused and returned with nothing admitted, whatever extent its producer declared before.
++#[cfg(test)]
++#[test]
++fn a_page_over_the_byte_credit_is_refused_and_returned(){
++    let mut pages=OwnedSchemaDecodePages::try_with_credits(OwnedSchemaDecodeCredits{maximum_pages:1,maximum_bytes:4}).unwrap();
++    assert!(pages.preflight_page_bytes(4).is_ok());
++    let(fault,page)=pages.admit_page(OwnedSchemaDecodePage::try_from_slice(b"12345").unwrap()).unwrap_err();
++    assert!(matches!(fault,OwnedSchemaDecodeAdmissionFault::ByteCapacity));
++    assert_eq!((page.len(),pages.page_count(),pages.byte_count()),(5,0,0));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️codec/🧬️owned-schema/📄️decode-page-state-and-authority/🦀️.rs
+@@ -44,11 +44,6 @@
+         pages.admit_page(self.inner).map_err(|(fault, inner)| (fault, Self { inner }))
+     }
+ 
+-    /// 📨️ Commits this page after the same mutable ingress authority ran its producer preflight.
+-    pub fn admit_preflighted_into(self, pages: &mut OwnedSchemaDecodePages) {
+-        pages.admit_preflighted_page(self.inner);
+-    }
+-
+     pub fn len(&self) -> usize {
+         self.inner.len()
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🚪️ingress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🚪️ingress/🦀️.rs
+@@ -231,8 +231,7 @@
+         self.preflight_artifact_envelope_ingress_page(stores, handle, page_bytes)?;
+         let ingress = self.envelope_ingress.get_mut(handle.operation.0).ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-handle"), "unknown artifact envelope ingress handle after preflight"))?;
+         let pages = ingress.pages.as_mut().ok_or_else(|| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-owner"), "artifact envelope ingress lost its exact page authority after preflight"))?;
+-        build().admit_preflighted_into(pages);
+-        Ok(())
++        build().admit_into(pages).map_err(|(fault, _)| Fault::new(FaultOrigin::Framework, FaultCode::new("artifact-envelope.ingress-page"), format!("artifact envelope page differs from its preflighted extent and was rejected: {fault:?}")))
+     }
+ 
+     /// 📥️ Moves one exact fixed page into a pre-admitted operation or returns that page

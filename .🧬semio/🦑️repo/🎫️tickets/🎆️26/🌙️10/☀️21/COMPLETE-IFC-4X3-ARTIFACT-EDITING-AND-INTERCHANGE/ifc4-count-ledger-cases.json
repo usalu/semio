@@ -1,0 +1,27 @@
+[
+  {
+    "before": "0.288",
+    "after": "0.2880",
+    "unchanged": true
+  },
+  {
+    "before": "0.288",
+    "after": "0.288000000000000001",
+    "unchanged": false
+  },
+  {
+    "before": "3",
+    "after": "3.",
+    "unchanged": false
+  },
+  {
+    "before": "-0.",
+    "after": "0.",
+    "unchanged": false
+  },
+  {
+    "before": "1.0",
+    "after": "10.E-1",
+    "unchanged": true
+  }
+]

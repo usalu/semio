@@ -24,16 +24,20 @@ message ThermalZone {
   // @state artifact
   double theta_i_cool_c = 8;
   // @state artifact
-  int32 occupants = 9;
+  uint32 occupants = 9;
   // @state artifact
-  double internal_gains_wm2 = 10;
+  double internal_gains_w_m2 = 10;
   // @state artifact
-  double lighting_power_wm2 = 11;
+  double lighting_power_w_m2 = 11;
+  // @state artifact
+  string thermal_mass_class = 12;
+  // @state artifact
+  optional double c_wirk_wh_m2k = 13;
   // @state artifact
   optional string fan_schedule = 14;
   optional string occupancy_profile = 15;
-  FacadeDaylightEvidence facade_daylight = 16;
-  LightingRoomIndexEvidence lighting_room_index = 17;
+  optional FacadeDaylightEvidence facade_daylight = 16;
+  optional LightingRoomIndexEvidence lighting_room_index = 17;
 }
 
 message EnvelopeElement {
@@ -50,7 +54,7 @@ message EnvelopeElement {
   // @state artifact
   double area_m2 = 6;
   // @state artifact
-  double u_value_wm2k = 7;
+  double u_value_w_m2k = 7;
   // @state artifact
   double orientation_deg = 8;
   // @state artifact
@@ -60,9 +64,9 @@ message EnvelopeElement {
   // @state artifact
   double fc = 11;
   // @state artifact
-  string adjacency = 12;
-  // @state artifact
   optional double transparent_area_ratio = 13;
+  // @state artifact
+  string adjacency = 12;
 }
 
 message HeatingSystem {
@@ -79,6 +83,8 @@ message HeatingSystem {
 }
 
 message DhwSystem {
+  // @state artifact
+  uint32 dwelling_count = 5;
   // @state artifact
   double specific_demand_kwh_person_a = 1;
   // @state artifact
@@ -106,7 +112,7 @@ message CoolingPlant {
 }
 message CoolingSystem {
   // @state artifact
-  CoolingPlant plant = 1;
+  optional CoolingPlant plant = 1;
 }
 
 message LightingSystem {
@@ -114,16 +120,11 @@ message LightingSystem {
   double control_factor = 1;
 }
 
-enum PvOperatingMode {
-  siteUse = 0;
-  fullGridExport = 1;
-}
-
 message PvMonthlyEvidence {
   double mean_peak_power_kw = 1;
   double performance_factor = 2;
   repeated double plane_irradiation_kwh_m2 = 3;
-  PvOperatingMode operating_mode = 4;
+  string operating_mode = 4;
 }
 
 message HeatLedCogenerationEvidence { bool heat_led = 1; double annual_delivered_heat_kwh = 2; double network_efficiency = 3; double cogeneration_heat_share = 4; double electricity_to_heat_ratio = 5; double cogeneration_total_efficiency = 6; double peak_heat_efficiency = 7; string reference = 8; }
@@ -151,9 +152,9 @@ message Renewables {
   // @state artifact
   double solar_thermal_kwh_a = 3;
   // @state artifact
-  PvMonthlyEvidence pv_monthly = 4;
-  WindProductionEvidence wind_production = 5;
-  HeatLedCogenerationEvidence heat_led_cogeneration = 6;
+  optional PvMonthlyEvidence pv_monthly = 4;
+  optional HeatLedCogenerationEvidence heat_led_cogeneration = 6;
+  optional WindProductionEvidence wind_production = 5;
 }
 
 message MonthlyClimate {
@@ -186,6 +187,8 @@ message ThermalBridgeCorrectionEvidence {
   repeated ThermalBridgeEvidence bridges = 3;
 }
 
+message StatedZero { string path = 1; string reason = 2; }
+
 message Din18599Snapshot {
   // @state artifact
   string building_category = 1;
@@ -202,12 +205,11 @@ message Din18599Snapshot {
   // @state artifact
   double geg_qp_factor = 7;
   // @state artifact
-  double delta_u_wb_wm2k = 8;
-  // @state artifact
-  optional ThermalBridgeCorrectionEvidence thermal_bridge_correction = 20;
-  optional AirTreatmentEvidence air_treatment_evidence = 21;
+  double delta_u_wb_w_m2k = 8;
   // @state artifact
   string automation_class = 9;
+  // @state artifact
+  string construction_state = 22;
   // @state artifact
   repeated ThermalZone zones = 10;
   // @state artifact
@@ -228,4 +230,9 @@ message Din18599Snapshot {
   MonthlyClimate climate = 18;
   // @state artifact
   semio.framework.store.ArtifactChild climate_table = 19;
+  // @state artifact
+  optional ThermalBridgeCorrectionEvidence thermal_bridge_correction = 20;
+  optional AirTreatmentEvidence air_treatment_evidence = 21;
+  // @state artifact
+  repeated StatedZero stated_zeros = 23;
 }

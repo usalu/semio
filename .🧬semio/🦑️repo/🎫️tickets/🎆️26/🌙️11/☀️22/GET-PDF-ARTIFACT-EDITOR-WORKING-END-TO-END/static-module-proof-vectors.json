@@ -1,0 +1,13 @@
+{
+  "raw": "const paths = [\"fixture.core.wasm\", \"fixture.core2.wasm\", \"unrelated.wasm\"];\n",
+  "served": "const paths = [\"fixture.core.wasm.gz.bin\", \"fixture.core2.wasm\", \"unrelated.wasm\"];\n",
+  "keys": {
+    "fixture.core.wasm.gz.bin": {
+      "raw": "fixture.core.wasm"
+    },
+    "fixture.core2.wasm": {
+      "raw": "fixture.core2.wasm"
+    }
+  },
+  "tampered": "const paths = [\"fixture.core.wasm.other.bin\", \"fixture.core2.wasm\", \"unrelated.wasm\"];\n"
+}

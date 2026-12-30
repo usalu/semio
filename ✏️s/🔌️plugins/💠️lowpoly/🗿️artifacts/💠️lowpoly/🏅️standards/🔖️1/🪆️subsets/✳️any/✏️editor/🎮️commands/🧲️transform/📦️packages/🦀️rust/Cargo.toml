@@ -25,6 +25,7 @@ semio-framework-value-derive = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-plugin = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-config = { workspace = true }
+semio-s-artifact-lowpoly-lowpoly-engine = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-kit = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-model = { workspace = true }
 semio-s-artifact-lowpoly-lowpoly-mut-geometry = { workspace = true }

@@ -1,0 +1,23 @@
+# Infra-Landscaping #752 preview repair and R207 measurement
+
+The official fixture SHA-256 is `378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca`. #752 is an IfcGeographicElement whose Body contains IfcTriangulatedFaceSet #761, not a Boolean operand. The original validator error comes from a shared triangle kernel. Four of the 776 authored triangles are exactly collinear in integer source coordinates. Their omission alone leaves eight boundary edges. Splitting two neighboring faces at the original boundary vertices restores a conforming 776-triangle mesh. The source IFC remains unchanged; the preview explicitly warns about the repair.
+
+The conservative candidate only tries this fallback for the original degenerate-triangle failure with unset Closed, no indexed texture or color witnesses, at most 8192 source faces and 16 degenerate faces, exact integer collinearity, and unambiguous equal authored corner normals. It passes the existing full manifold, intersection, orientation and volume validator before publishing. The work yields and supports cancellation. Explicit Closed, ambiguous normals and indexed texture/color still refuse the repair. This is preview-only and does not assert authored closure.
+
+Fixture proof receipt `20261229T161744408Z-79363-3mstr8` gives 390 welded vertices and 319.57523109597665 m² area and 91.47959645597939 m³ oriented volume; the resulting mesh passed the full existing validator. Independently, IfcOpenShell 0.8.4 gave 772 nonzero triangles, 319.57523109597645 m² and 91.47959645597885 m³ (`20261229T162317949Z-95081-5ajm4e`). WebIFC 0.0.81 also omits four zero-area triangles (`20261229T161533306Z-73220-dj3xjn`); its unsplit output is not claimed manifold. Exact source and world-coordinate investigation: `ifc-infra-752-audit.ts`, receipt `20261229T161436029Z-67674-tquc7v`. Topology evidence: `ifc-infra-752-topology.ts`, receipt `20261229T161628197Z-75888-xx67ps`.
+
+The frozen `ifc-infra-752-repair-overlay.ts` exports `repairGeometrySource`, `repairTriangulatedSource`, `register`, and `pins`. Geometry source SHA-256 `f2412e0c15adb1bc9dde37de7ea89347f64bbf10458841e25c27518f97c5866f` → `cc29edf7e0edaa420daa9dbc0e2da7a3d4077817bfc9331cb882119f8d058f09`; triangulated source `84cb1bc65e05e2bc60217d728a0c201c8529921f8b63f7868942e727c0dec129` → `0b9658fb97b79242ec1a314047d2219fe29bce3fa73439bd0995aa1517d32784`. Strict virtual typecheck passed `20261229T162404852Z-97225-omusk5`. The neutral fixture, schema, refusal and cancellation tests passed on the overlay, 4 tests and 802 assertions (`20261229T162233011Z-92849-2684of`), and on the installed ordinary R207 sources, 4 tests and 802 assertions (`20261229T162714185Z-7778-428l5x`).
+
+## Compiled R207 Chromium repeat
+
+`ifc-infra-r205-performance.ts` ran against `🗑️generated/r207-ordinary` and the unmodified fixture in three fresh pages, receipt `20261229T162639831Z-5126-3bdhgo`. Compiled app SHA-256 `34658d80abebf52bd13985cdab22b66da475de4a25db62c4ef371855e9c510e0`, index SHA-256 `c64b627f2b7564d0981db121392ac1f6cb4ac06a1331bd1afcd75401ac5791b7`. Chromium 156.0.8078.4, macOS arm64, Apple M4, 10 logical CPUs, 16 GiB RAM; roughly 198 MiB reported free. No heavy reservation was requested.
+
+| Sample | Import to Ready | First stable frame | Orbit off | Orbit on | PNG off/on | Selection off/on |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| 1 | 1624 ms | 1725 ms | 73, 63, 81 ms | 68, 80, 68 ms | 60 / 55 ms | 33 / 34 ms |
+| 2 | 1635 ms | 1734 ms | 81, 73, 77 ms | 80, 83, 70 ms | 52 / 49 ms | 26 / 26 ms |
+| 3 | 1605 ms | 1703 ms | 82, 70, 78 ms | 80, 84, 83 ms | 54 / 54 ms | 28 / 26 ms |
+
+Each initial frame recorded 20,190 canvas fills, compared with 19,414 in the R205 run; this count is not an independent total-triangle count. Each run reported one `geometry.repaired-triangulation` warning, referring to #752 and #761; the previous `geometry.unsupported-product` warning was absent. The export path was independently checked by the R207 browser regression. PNG checks here verify the file signature, and selection timings are for the entity dropdown, not mesh picking. Snap on/off measurements are consecutive and use different camera orientations and entities, not a controlled comparison.
+
+The R205 first-stable median was 1571 ms versus 1725 ms here, 154 ms later in this small sample. These were different runs and different builds under unisolated memory and CPU load; the difference is not a measured repair-only cost. Both use the same official input and timing harness. See `ifc-infra-r205-performance-report.md` for baseline samples and limitations. The repaired warning means the preview remains explicitly qualified; no claim of perfect IFC coverage is made.

@@ -125,7 +125,7 @@ fn drive_paint(command: &TiffAnyEditCommand, snapshot: &TiffSnapshot, config: &T
         match work.step(&ArtifactCommandInputs { snapshot_owner: None, command, snapshot, config, history: &history, interaction: &interaction, hover: &hover, context: None, operation: &operation }, &mut cx).expect("TIFF paint work step") {
             ArtifactCommandWorkStep::Progress { preview, .. } => assert!(std::str::from_utf8(preview).expect("localized progress").contains("de")),
             ArtifactCommandWorkStep::Complete(emit) => return emit.artifact_mutations,
-            ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected TIFF paint work step"),
+            ArtifactCommandWorkStep::Pending { .. } | ArtifactCommandWorkStep::CompleteGenesis | ArtifactCommandWorkStep::Replay { .. } | ArtifactCommandWorkStep::CompleteWithEphemeral { .. } | ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("unexpected TIFF paint work step"),
         }
     }
     panic!("TIFF paint work did not complete")

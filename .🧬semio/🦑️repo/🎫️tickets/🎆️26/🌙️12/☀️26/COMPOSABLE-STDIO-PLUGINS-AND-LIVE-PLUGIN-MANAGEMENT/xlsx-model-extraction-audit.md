@@ -1,0 +1,5 @@
+# XLSX base model extraction candidate
+
+The model library directly mounts `🧬️schema/hyperlink.rs` under `schema::inferences::hyperlink`; this cohesive file is 7,430 bytes and 155 physical lines. Its imports are workbook `PreparedWorksheet`/`WorksheetVisibility` and `XlsxSnapshot` from the existing snapshot-model reexports, vocabulary helpers, XML `XmlNode`, ZIP `OpcTargetMode`, and `std::collections::BTreeSet`. A separately owned hyperlink provider could depend directly on snapshot-model, vocabulary, XML and ZIP, with the model reexporting the provider at its existing path. Verify all body references and downstream type visibility, cycle freedom and source-closure counts before implementing. Its bytes exceed the observed 5,571-byte deficit; physical lines do not prove the 59-active-line deficit is eliminated.
+
+`number-format/canonical.rs` is a smaller 5,582-byte candidate, but its adjacent existing number-format inference provider imports the model’s canonical formatter, so moving it into that provider would create a dependency cycle. It also imports the workbook date helper. No source was modified or built; this is a candidate, not an admission result.

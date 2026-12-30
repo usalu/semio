@@ -1,0 +1,409 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔁️replica-verbs/📋️status/🦀️.rs
+@@ -133,7 +133,10 @@
+         else if !trust["lostMs"].is_null() && trust["verifiedMs"].as_u64() <= trust["lostMs"].as_u64() { voice.say(context, "status.health.trust.lost", &[("seconds", seconds(&trust["lostMs"])), ("kind", text(&trust["lostKind"]))])?; }
+         for finding in record["findings"].as_array().into_iter().flatten() { voice.say(context, "status.health.finding", &[("kind", text(&finding["kind"])), ("origin", text(&finding["origin"])), ("count", number(&finding["count"]))])?; }
+         for failure in record["failures"].as_array().into_iter().flatten() { voice.say(context, "status.health.failure", &[("kind", text(&failure["kind"])), ("count", number(&failure["count"])), ("seconds", seconds(&failure["lastMs"]))])?; }
+-        for item in record["sidecars"].as_array().into_iter().flatten() { voice.say(context, "status.health.sidecar", &[("name", text(&item["name"])), ("state", format!("@status.sidecar.{}", text(&item["state"]))), ("pid", number(&item["pid"])), ("restarts", number(&item["restarts"])), ("seconds", seconds(&item["sinceMs"])), ("exit", text(&item["lastExit"]))])?; }
++        for item in record["sidecars"].as_array().into_iter().flatten() {
++            if item["state"] == "held" { voice.say(context, "status.health.sidecar.held", &[("name", text(&item["name"])), ("reason", format!("@status.sidecar.held.{}", text(&item["heldBy"]))), ("restarts", number(&item["restarts"])), ("seconds", seconds(&item["sinceMs"])), ("exit", text(&item["lastExit"]))])?; }
++            else { voice.say(context, "status.health.sidecar", &[("name", text(&item["name"])), ("state", format!("@status.sidecar.{}", text(&item["state"]))), ("pid", number(&item["pid"])), ("restarts", number(&item["restarts"])), ("seconds", seconds(&item["sinceMs"])), ("exit", text(&item["lastExit"]))])?; }
++        }
+     }
+     let store = &report["store"];
+     if store.is_object() {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -4606,7 +4606,7 @@
+  void booted.then(()=>{if(!relative(settings.worktree,running).startsWith("..")&&!relative(settings.worktree,running).startsWith(".cache")&&attester.running()!=="")void sealCodeV1({root:settings.worktree,moduleRoot:running,digest:attester.running(),digestOf:codeDigestV1,signal}).catch(()=>{}).then(()=>installBootStageV1(settings.worktree,join(running,"🔁️replica","🛟️supervisor","🟦️.ts"))).catch(()=>{}).then(()=>settings.originId===`${settings.groupId}-server`&&!signal.aborted?maintainKitV1({root:settings.worktree,moduleRoot:running,store:settings.storeRoot,originId:settings.originId,digest:attester.running(),digestOf:codeDigestV1,signal}):undefined).catch(()=>{});});
+  const keepService=(entryDirectory:string):void=>{
+   try{
+-   const ports=realServiceDefinitionPortsV1(entryDirectory,()=>sidecars?.report().some(slot=>slot.state==="waiting"||slot.state==="backoff")??false,process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux",homedir(),userInfo().username,process.getuid?.()??0);
++   const ports=realServiceDefinitionPortsV1(entryDirectory,()=>sidecars?.report().some(slot=>slot.state==="waiting"||slot.state==="held"||slot.state==="backoff")??false,process.platform==="darwin"?"macos":process.platform==="win32"?"windows":"linux",homedir(),userInfo().username,process.getuid?.()??0);
+    const result=takeReloadOutcomeV1(ports)??maintainServiceDefinitionV1({topology:readTopologyV1(),groupId:settings.groupId,ports});
+    if(result.action==="current"||result.action==="absent"){resolved(replica,"service-definition");return;}
+    if(result.action==="pending"){const timer=setTimeout(()=>{void keepEntry().catch(()=>{});},(result.dueMs??60_000)+1000);timer.unref?.();return;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts
+@@ -266,7 +266,10 @@
+   else if(report.health.trust.lostMs!==null&&report.health.trust.verifiedMs<=report.health.trust.lostMs)say("status.health.trust.lost",{seconds:seconds(report.health.trust.lostMs),kind:report.health.trust.lostKind??"-"});
+   for(const finding of report.health.findings??[])say("status.health.finding",{kind:finding.kind,origin:finding.origin,count:finding.count});
+   for(const failure of report.health.failures)say("status.health.failure",{kind:failure.kind,count:failure.count,seconds:seconds(failure.lastMs)});
+-  for(const item of report.health.sidecars??[])say("status.health.sidecar",{name:item.name,state:`@status.sidecar.${item.state}`,pid:item.pid??"-",restarts:item.restarts,seconds:seconds(item.sinceMs),exit:item.lastExit??"-"});
++  for(const item of report.health.sidecars??[]){
++   if(item.state==="held")say("status.health.sidecar.held",{name:item.name,reason:`@status.sidecar.held.${item.heldBy}`,restarts:item.restarts,seconds:seconds(item.sinceMs),exit:item.lastExit??"-"});
++   else say("status.health.sidecar",{name:item.name,state:`@status.sidecar.${item.state}`,pid:item.pid??"-",restarts:item.restarts,seconds:seconds(item.sinceMs),exit:item.lastExit??"-"});
++  }
+  }
+  if(report.store!==null){
+   say("status.store.journal",{origins:report.store.journal.origins,segments:report.store.journal.segments,bytes:formatReplicaBytesV1(report.store.journal.bytes)});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🏃️daemon/🛟️supervise/🦀️.rs
+@@ -252,7 +252,11 @@
+ 
+     /// 🩺️ The rows of `health.json` for the sidecars.
+     pub fn sidecar_rows(&self) -> Vec<Value> {
+-        self.sidecars.as_ref().map_or_else(Vec::new, |sidecars| sidecars.report().iter().map(|row| json!({"name": row.name, "state": row.state.word(), "pid": row.pid, "restarts": row.restarts, "sinceMs": row.since_ms, "lastExit": row.last_exit, "nextStartMs": row.next_start_ms})).collect())
++        self.sidecars.as_ref().map_or_else(Vec::new, |sidecars| sidecars.report().iter().map(|row| {
++            let mut record = json!({"name": row.name, "state": row.state.word(), "pid": row.pid, "restarts": row.restarts, "sinceMs": row.since_ms, "lastExit": row.last_exit, "nextStartMs": row.next_start_ms});
++            if let Some(held_by) = row.held_by { record["heldBy"] = held_by.into(); }
++            record
++        }).collect())
+     }
+ 
+     /// 🚪️ Tells the supervision the attester finished booting (its first view of the store is filled): from then on the sidecars tick; before, they tick only after the boot grace, so a hung boot never leaves them unsupervised.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/📖️texts/🔣️.json
+@@ -48,6 +48,22 @@
+     "status.sidecar.waiting": {
+       "en": "waiting for a healthy daemon",
+       "de": "wartet auf einen gesunden Daemon"
++    },
++    "status.health.sidecar.held": {
++      "en": "Sidecar {name}: held, not started: {reason} ({seconds} s; {restarts} restart(s) before, earlier exit {exit}).",
++      "de": "Sidecar {name}: zurückgehalten, nicht gestartet: {reason} (seit {seconds} s; zuvor {restarts} Neustart(s), früheres Ende {exit})."
++    },
++    "status.sidecar.held.record": {
++      "en": "this machine is retired",
++      "de": "diese Maschine ist stillgelegt"
++    },
++    "status.sidecar.held.held": {
++      "en": "sync is off or the retirement is not read yet",
++      "de": "die Synchronisation ist aus oder die Stilllegung noch nicht gelesen"
++    },
++    "status.sidecar.held": {
++      "en": "held, not started",
++      "de": "zurückgehalten, nicht gestartet"
+     },
+     "status.sidecar.running": {
+       "en": "running",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧬️schema/🔣️.json
+@@ -464,7 +464,7 @@
+                   "type": "array",
+                   "maxItems": 8,
+                   "description": "The children the daemon supervises beside itself (the build agent and, on the group server, the scheduler): state, process id, restarts and the last exit.",
+-                  "items": { "type": "object", "additionalProperties": false, "required": ["name", "state", "pid", "restarts", "sinceMs", "lastExit", "nextStartMs"], "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "state": { "enum": ["off", "waiting", "running", "backoff", "stopped"] }, "pid": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Count" }] }, "restarts": { "$ref": "#/definitions/Count" }, "sinceMs": { "$ref": "#/definitions/Count" }, "lastExit": { "oneOf": [{ "type": "null" }, { "type": "string", "maxLength": 512 }] }, "nextStartMs": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Count" }] } } }
++                  "items": { "type": "object", "additionalProperties": false, "required": ["name", "state", "pid", "restarts", "sinceMs", "lastExit", "nextStartMs"], "properties": { "name": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$" }, "state": { "enum": ["off", "waiting", "held", "running", "backoff", "stopped"] }, "heldBy": { "enum": ["record", "held"] }, "pid": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Count" }] }, "restarts": { "$ref": "#/definitions/Count" }, "sinceMs": { "$ref": "#/definitions/Count" }, "lastExit": { "oneOf": [{ "type": "null" }, { "type": "string", "maxLength": 512 }] }, "nextStartMs": { "oneOf": [{ "type": "null" }, { "$ref": "#/definitions/Count" }] } } }
+                 }
+               }
+             }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
+@@ -19,14 +19,17 @@
+ /** 🚀️ Whether a child of `onRetired` mode `mode` starts under `retirement`: always without retirement, otherwise when the `Retirement` table of the schema lists the retirement for the mode. */
+ export const sidecarStartsWhileV1=(mode:SidecarChildV1["onRetired"],retirement:SidecarRetirementV1):boolean=>retirement==="none"||(schema.definitions.Retirement.const.starts[mode] as readonly string[]).includes(retirement);
+ 
++/** ✋️ Why a child of `mode` is held and not started under `retirement`: the retirement itself, `null` when it starts. */
++export const sidecarHeldByV1=(mode:SidecarChildV1["onRetired"],retirement:SidecarRetirementV1):Exclude<SidecarRetirementV1,"none">|null=>retirement==="none"||sidecarStartsWhileV1(mode,retirement)?null:retirement;
++
+ /** 🌳️ The root of the code this daemon runs: the worktree, or the `files` tree of the sealed snapshot it was started from, so a `code` child runs the same generation as the daemon even while the worktree lags. */
+ export const sidecarCodeRootV1=resolve(dirname(fileURLToPath(import.meta.url)),"..","..","..","..","..","..","..");
+ 
+ /** 🎚️ The `sidecars` setting of the topology: the master switch, how long a healthy daemon waits before starting children, the restart back-off (first delay, ceiling, and the run time after which the count of failures starts again), the grace a stopping child gets before it is killed, and the children. */
+ export type SidecarSettingsV1=Readonly<{enabled:boolean;startAfterSeconds:number;restart:Readonly<{initialMilliseconds:number;maximumMilliseconds:number;stableMilliseconds:number}>;graceSeconds:number;children:readonly SidecarChildV1[]}>;
+ 
+-/** 🩺️ What `health.json` reports about one child: `off` (not wanted here), `waiting` (wanted, not started yet), `running`, `backoff` (ended, restart scheduled), `stopped` (stopped with the daemon). */
+-export type SidecarStateV1=Readonly<{name:string;state:"off"|"waiting"|"running"|"backoff"|"stopped";pid:number|null;restarts:number;sinceMs:number;lastExit:string|null;nextStartMs:number|null}>;
++/** 🩺️ What `health.json` reports about one child: `off` (not wanted here), `waiting` (wanted, not started yet), `held` (not started because of the retirement `heldBy`; `lastExit` is then past), `running`, `backoff` (ended, restart scheduled), `stopped` (stopped with the daemon). */
++export type SidecarStateV1=Readonly<{name:string;state:"off"|"waiting"|"held"|"running"|"backoff"|"stopped";heldBy?:Exclude<SidecarRetirementV1,"none">;pid:number|null;restarts:number;sinceMs:number;lastExit:string|null;nextStartMs:number|null}>;
+ 
+ /** 🛰️ The facts the daemon knows about its machine. */
+ export type SidecarFactsV1=Readonly<{worktree:string;storeRoot:string;originId:string;groupId:string;platform:"linux"|"macos"|"windows"}>;
+@@ -36,7 +39,7 @@
+ export const sidecarGateOpenV1=(attesterReady:boolean,startedMs:number,nowMs:number,graceMs:number=sidecarProtocolV1.bootGraceMilliseconds):boolean=>attesterReady||nowMs-startedMs>=graceMs;
+ 
+ /** 🩺️ What the daemon publishes as `origins/<origin>/sidecars.json` (see `Health` of the schema). */
+-export type SidecarHealthV1=Readonly<{version:1;originId:string;wallMs:number;tickMs:number|null;ticks:number;gate:Readonly<{healthy:boolean;attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>;roles:readonly Readonly<{name:string;state:SidecarStateV1["state"];pid:number|null;startedMs:number|null;recordAgeMs:number|null;lastExit:string|null;restarts:number;tail:readonly string[]}>[]}>;
++export type SidecarHealthV1=Readonly<{version:1;originId:string;wallMs:number;tickMs:number|null;ticks:number;gate:Readonly<{healthy:boolean;attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>;roles:readonly Readonly<{name:string;state:SidecarStateV1["state"];heldBy?:SidecarStateV1["heldBy"];pid:number|null;startedMs:number|null;recordAgeMs:number|null;lastExit:string|null;restarts:number;tail:readonly string[]}>[]}>;
+ 
+ export type SidecarsV1=Readonly<{tick:(healthy:boolean,retirement:SidecarRetirementV1)=>void;health:(gate:Readonly<{attesterReady:boolean;admitted:boolean;parked:boolean;store:string}>)=>SidecarHealthV1;report:()=>readonly SidecarStateV1[];stop:()=>Promise<void>;release:()=>void}>;
+ 
+@@ -232,7 +235,7 @@
+  }catch{return [];}
+ }
+ 
+-type Slot={stalled?:boolean;spec:SidecarChildV1;state:SidecarStateV1["state"];proc?:ChildProcess;adopted?:ReturnType<typeof setInterval>;adoptedStartMs?:number;pid:number|null;startedMs:number;sinceMs:number;failures:number;restarts:number;lastExit:string|null;nextStartMs:number|null;checkedMs?:number;note?:string;ending?:Promise<void>;halt?:SidecarStateV1["state"]};
++type Slot={stalled?:boolean;heldBy?:Exclude<SidecarRetirementV1,"none">;spec:SidecarChildV1;state:SidecarStateV1["state"];proc?:ChildProcess;adopted?:ReturnType<typeof setInterval>;adoptedStartMs?:number;pid:number|null;startedMs:number;sinceMs:number;failures:number;restarts:number;lastExit:string|null;nextStartMs:number|null;checkedMs?:number;note?:string;ending?:Promise<void>;halt?:SidecarStateV1["state"]};
+ 
+ /** 🚀️ Starts the supervisor of the daemon. Children are crash-isolated from the daemon (own processes, their failures only schedule a restart with back-off and are visible in `report`), start only once `tick(true)` says the daemon is healthy and `startAfterSeconds` have passed, follow the wanted set as the number of platform peers changes, write their output to `.cache/f/sidecars/<name>.log` (kept below 4 MiB by rotating in place, a minute at most after it grew) and run detached, owned by a lease file (`SEMIO_FLEET_SIDECAR_LEASE`) that the daemon renews every 5 s: a child outlives the daemon, so a daemon that restarts for whatever reason (code switch, killed by its watchdog, crash) *adopts* a child whose record (`SEMIO_FLEET_SIDECAR_RECORD`, written by its launcher) is alive and whose entry script is unchanged, instead of stopping and starting it; a child whose entry script changed is ended and started again, and a child whose lease nobody renews for 2 hours ends itself. `launch` replaces the process start and `codeRoot` the root of `code` children in tests. */
+ export function createSidecarsV1(options:Readonly<{settings:SidecarSettingsV1;facts:SidecarFactsV1;environment?:Readonly<Record<string,string|undefined>>;now?:()=>number;peers?:()=>Promise<number|undefined>;launch?:(command:string,args:readonly string[],env:NodeJS.ProcessEnv,log:number)=>ChildProcess;peersMilliseconds?:number;codeRoot?:string;protocol?:Partial<Record<keyof typeof sidecarProtocolV1,number>>}>):SidecarsV1{
+@@ -352,7 +355,10 @@
+      if(slot.nextStartMs!==null&&at<slot.nextStartMs)continue;
+      if(slot.state==="off")set(slot,"waiting");
+      if(claim(slot,at)!=="free")continue;
+-     if(!ready||!sidecarStartsWhileV1(slot.spec.onRetired,retirement))continue;
++     const heldBy=sidecarHeldByV1(slot.spec.onRetired,retirement);
++     if(heldBy!==null){slot.heldBy=heldBy;set(slot,"held");slot.nextStartMs=null;continue;}
++     if(slot.state==="held")set(slot,"waiting");
++     if(!ready)continue;
+      begin(slot);
+     }
+    }catch{}
+@@ -360,11 +366,11 @@
+   health:(gate):SidecarHealthV1=>{
+    const wall=now(),value:SidecarHealthV1={version:1,originId:options.facts.originId,wallMs:wall,tickMs:tickedMs,ticks,gate:{healthy:lastHealthy,...gate},roles:slots.map(slot=>{
+     const record=readSidecarRecordV1(sidecarFilesV1(options.facts.worktree,slot.spec.name).record);
+-    return {name:slot.spec.name,state:slot.state,pid:slot.pid,startedMs:slot.pid===null?null:slot.startedMs,recordAgeMs:record===undefined?null:Math.max(0,Date.now()-record.wallMs),lastExit:slot.lastExit===null?null:slot.lastExit.slice(0,300),restarts:slot.restarts,tail:readSidecarTailV1(join(directory,`${slot.spec.name}.log`))};
++    return {name:slot.spec.name,state:slot.state,...slot.state==="held"?{heldBy:slot.heldBy}:{},pid:slot.pid,startedMs:slot.pid===null?null:slot.startedMs,recordAgeMs:record===undefined?null:Math.max(0,Date.now()-record.wallMs),lastExit:slot.lastExit===null?null:slot.lastExit.slice(0,300),restarts:slot.restarts,tail:readSidecarTailV1(join(directory,`${slot.spec.name}.log`))};
+    })};
+    requireShape("Health",value);return value;
+   },
+-  report:():readonly SidecarStateV1[]=>slots.map(slot=>({name:slot.spec.name,state:slot.state,pid:slot.pid,restarts:slot.restarts,sinceMs:slot.sinceMs,lastExit:slot.lastExit,nextStartMs:slot.nextStartMs})),
++  report:():readonly SidecarStateV1[]=>slots.map(slot=>({name:slot.spec.name,state:slot.state,...slot.state==="held"?{heldBy:slot.heldBy}:{},pid:slot.pid,restarts:slot.restarts,sinceMs:slot.sinceMs,lastExit:slot.lastExit,nextStartMs:slot.nextStartMs})),
+   stop:async():Promise<void>=>{stopping=true;await Promise.all(slots.map(slot=>slot.spec.outlives?Promise.resolve(letGo(slot)):end(slot).catch(()=>{})));},
+   release:():void=>{stopping=true;for(const slot of slots)letGo(slot);},
+  });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🦀️.rs
+@@ -50,6 +50,9 @@
+ pub enum Retirement { None, Record, Held }
+ 
+ impl Retirement {
++    /// ✋️ Why a child of `mode` is held and not started: the word of this retirement, `None` when it starts.
++    pub fn held_by(self, mode: &str) -> Option<&'static str> { (!starts_while(mode, self)).then(|| self.word()) }
++
+     /// 🔤️ The word the `Retirement` table of the schema uses for it.
+     pub fn word(self) -> &'static str { match self { Self::None => "none", Self::Record => "record", Self::Held => "held" } }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🚀️slots/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🚀️ The supervisor of the sidecar processes: children are crash-isolated from the daemon (their failures only schedule a restart with back-off), start once the daemon is healthy and the delay has passed, follow the wanted set as the platform peers change, write to `.cache/f/sidecars/<name>.log` and run detached under a lease the daemon renews, so a daemon that restarts adopts them.
+ //! @see ../🧬️schema/🔣️.json
+ 
+-use super::{starts_while, Retirement, backoff, claim_verdict, count_peers_bounded, entry_hash, files, heartbeat_age, lease_of, protocol, read_beat, read_record, read_tail, record_lives, rotate_log, stale_note, stalled_note, wanted, write_lease, Child, Record, Settings, StaleInput};
++use super::{Retirement, backoff, claim_verdict, count_peers_bounded, entry_hash, files, heartbeat_age, lease_of, protocol, read_beat, read_record, read_tail, record_lives, rotate_log, stale_note, stalled_note, wanted, write_lease, Child, Record, Settings, StaleInput};
+ use std::{
+     collections::HashMap,
+     fs, io,
+@@ -22,16 +22,16 @@
+ 
+ /// 🩺️ The state of one child as `health.json` reports it.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub enum State { Off, Waiting, Running, Backoff, Stopped }
++pub enum State { Off, Waiting, Held, Running, Backoff, Stopped }
+ 
+ impl State {
+     /// 🔤️ The word of the health record.
+-    pub fn word(self) -> &'static str { match self { Self::Off => "off", Self::Waiting => "waiting", Self::Running => "running", Self::Backoff => "backoff", Self::Stopped => "stopped" } }
++    pub fn word(self) -> &'static str { match self { Self::Off => "off", Self::Waiting => "waiting", Self::Held => "held", Self::Running => "running", Self::Backoff => "backoff", Self::Stopped => "stopped" } }
+ }
+ 
+ /// 🩺️ One row of the report.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Row { pub name: String, pub state: State, pub pid: Option<u64>, pub restarts: u64, pub since_ms: u64, pub last_exit: Option<String>, pub next_start_ms: Option<u64> }
++pub struct Row { pub name: String, pub state: State, pub held_by: Option<&'static str>, pub pid: Option<u64>, pub restarts: u64, pub since_ms: u64, pub last_exit: Option<String>, pub next_start_ms: Option<u64> }
+ 
+ /// 🚀️ Everything a launcher needs to start one child.
+ pub struct Launch { pub command: PathBuf, pub arguments: Vec<String>, pub environment: Vec<(String, String)>, pub log: fs::File }
+@@ -86,7 +86,7 @@
+     command.spawn()
+ }
+ 
+-struct Slot { spec: Child, state: State, process: Option<Process>, adopted: Option<Record>, pid: Option<u64>, started_ms: u64, since_ms: u64, failures: u32, restarts: u64, last_exit: Option<String>, next_start_ms: Option<u64>, halt: Option<State>, note: Option<String>, checked_ms: Option<u64>, ended_ms: Option<u64>, stalled: bool }
++struct Slot { spec: Child, state: State, process: Option<Process>, adopted: Option<Record>, pid: Option<u64>, started_ms: u64, since_ms: u64, failures: u32, restarts: u64, last_exit: Option<String>, next_start_ms: Option<u64>, halt: Option<State>, note: Option<String>, checked_ms: Option<u64>, ended_ms: Option<u64>, stalled: bool, held_by: Option<&'static str> }
+ 
+ /// 🔌️ The running supervisor: `tick` is called by the daemon on every round and never blocks, `report` is what `health.json` carries, `stop` ends every child (SIGTERM, kill after the grace), `release` lets go of them so that the next daemon adopts them.
+ pub struct Sidecars {
+@@ -121,7 +121,7 @@
+         let source = { let (store, origin, platform) = (facts.store.clone(), facts.origin.clone(), facts.platform.clone()); Arc::new(move || count_peers_bounded(&store, &origin, &platform, now_ms(), Duration::from_secs(5))) as Arc<dyn Fn() -> Option<usize> + Send + Sync> };
+         let server = facts.origin == format!("{}-server", facts.group);
+         let booted_ms = now_ms();
+-        let slots = settings.children.iter().map(|spec| Slot { spec: spec.clone(), state: State::Off, process: None, adopted: None, pid: None, started_ms: 0, since_ms: booted_ms, failures: 0, restarts: 0, last_exit: None, next_start_ms: None, halt: None, note: None, checked_ms: None, ended_ms: None, stalled: false }).collect();
++        let slots = settings.children.iter().map(|spec| Slot { spec: spec.clone(), state: State::Off, process: None, adopted: None, pid: None, started_ms: 0, since_ms: booted_ms, failures: 0, restarts: 0, last_exit: None, next_start_ms: None, halt: None, note: None, checked_ms: None, ended_ms: None, stalled: false, held_by: None }).collect();
+         Self { settings, facts, environment, override_, timing: Timing::standard(), server, runtime, launcher: Box::new(detached), peers_source: source, peers: Arc::new(Mutex::new(None)), reading: Arc::new(AtomicBool::new(false)), peers_at: None, zero_reads: Arc::new(Mutex::new(0)), slots, booted_ms, last_tick: None, ticked_ms: None, ticks: 0, last_healthy: false, leased_at: None, logged_at: None, retiring: HashMap::new(), stopping: false }
+     }
+ 
+@@ -290,7 +290,15 @@
+             }
+             if self.slots[index].next_start_ms.is_some_and(|at| now < at) { continue; }
+             if self.slots[index].state == State::Off { Self::set(&mut self.slots[index], State::Waiting, now); }
+-            if self.claim(index, now) != "free" || !ready || !starts_while(&self.slots[index].spec.on_retired, retirement) { continue; }
++            if self.claim(index, now) != "free" { continue; }
++            if let Some(held_by) = retirement.held_by(&self.slots[index].spec.on_retired) {
++                self.slots[index].held_by = Some(held_by);
++                self.slots[index].next_start_ms = None;
++                Self::set(&mut self.slots[index], State::Held, now);
++                continue;
++            }
++            if self.slots[index].state == State::Held { Self::set(&mut self.slots[index], State::Waiting, now); }
++            if !ready { continue; }
+             self.begin(index, now);
+         }
+     }
+@@ -326,19 +334,21 @@
+     }
+ 
+     /// 🩺️ The rows `health.json` carries.
+-    pub fn report(&self) -> Vec<Row> { self.slots.iter().map(|slot| Row { name: slot.spec.name.clone(), state: slot.state, pid: slot.pid, restarts: slot.restarts, since_ms: slot.since_ms, last_exit: slot.last_exit.clone(), next_start_ms: slot.next_start_ms }).collect() }
++    pub fn report(&self) -> Vec<Row> { self.slots.iter().map(|slot| Row { name: slot.spec.name.clone(), state: slot.state, held_by: slot.held_by.filter(|_| slot.state == State::Held), pid: slot.pid, restarts: slot.restarts, since_ms: slot.since_ms, last_exit: slot.last_exit.clone(), next_start_ms: slot.next_start_ms }).collect() }
+ 
+     /// 🩺️ The record the daemon publishes as `origins/<origin>/sidecars.json` (`Health` of the schema): the last tick of the supervisor loop, the gate and, per role, process, start, age of its launcher record, last exit and restarts.
+     pub fn health(&self, gate: &Gate, now: u64) -> serde_json::Value {
+         let roles: Vec<serde_json::Value> = self.slots.iter().map(|slot| {
+             let age = read_record(&files(&self.facts.worktree, &slot.spec.name).record).map(|record| now.saturating_sub(record.wall_ms));
+-            serde_json::json!({"name": slot.spec.name, "state": slot.state.word(), "pid": slot.pid, "startedMs": slot.pid.map(|_| slot.started_ms), "recordAgeMs": age, "lastExit": slot.last_exit.as_ref().map(|text| text.chars().take(300).collect::<String>()), "restarts": slot.restarts, "tail": read_tail(&files(&self.facts.worktree, &slot.spec.name).record.with_extension("log"))})
++            let mut role = serde_json::json!({"name": slot.spec.name, "state": slot.state.word(), "pid": slot.pid, "startedMs": slot.pid.map(|_| slot.started_ms), "recordAgeMs": age, "lastExit": slot.last_exit.as_ref().map(|text| text.chars().take(300).collect::<String>()), "restarts": slot.restarts, "tail": read_tail(&files(&self.facts.worktree, &slot.spec.name).record.with_extension("log"))});
++            if let Some(held_by) = slot.held_by.filter(|_| slot.state == State::Held) { role["heldBy"] = held_by.into(); }
++            role
+         }).collect();
+         serde_json::json!({"version": 1, "originId": self.facts.origin, "wallMs": now, "tickMs": self.ticked_ms, "ticks": self.ticks, "gate": {"healthy": self.last_healthy, "attesterReady": gate.attester_ready, "admitted": gate.admitted, "parked": gate.parked, "store": gate.store}, "roles": roles})
+     }
+ 
+     /// 🩺️ Whether a child waits or backs off (the service definition is kept while it does).
+-    pub fn pending(&self) -> bool { self.slots.iter().any(|slot| matches!(slot.state, State::Waiting | State::Backoff)) }
++    pub fn pending(&self) -> bool { self.slots.iter().any(|slot| matches!(slot.state, State::Waiting | State::Held | State::Backoff)) }
+ 
+     /// 🛑️ Ends every child: SIGTERM, then a kill after the grace; returns when they are gone.
+     pub fn stop(&mut self) {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🟦️.ts
+@@ -5,7 +5,7 @@
+ import {appendFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,rmSync,statSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join,relative} from "node:path";
+-import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarRecordExpiredNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,outlivingLaunchersV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
++import {countPlatformPeersV1,sidecarEntryHashV1,createSidecarsV1,sidecarBackoffMillisecondsV1,sidecarFilesV1,sidecarHeartbeatAgeV1,sidecarGateOpenV1,sidecarStartsWhileV1,sidecarHeldByV1,sidecarProtocolV1,sidecarStaleNoteV1,sidecarRecordExpiredNoteV1,sidecarClaimVerdictV1,sidecarStartStalledNoteV1,writeSidecarRecordV1,outlivingLaunchersV1,signalSidecarTreeV1,sidecarTailLinesV1,readSidecarTailV1,wantedSidecarsV1,type SidecarChildV1,type SidecarSettingsV1} from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {processIdentityForPidV1,ownProcessIdentityV1} from "../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ 
+@@ -47,7 +47,7 @@
+  const facts=machine(),supervisor=run(facts,settings([child("a","stay",{onRetired:"stop"}),child("b","stay",{onRetired:"run"}),child("c","stay",{onRetired:"execute-only"})]));
+  await until(()=>{supervisor.tick(true,"record");return supervisor.report()[1]!.state==="running"&&supervisor.report()[2]!.state==="running";},5000,"run and execute-only children started while retired by record");
+  for(let round=0;round<3;round++){supervisor.tick(true,"record");await sleep(250);}
+- expect(supervisor.report()[0]!.state).toBe("waiting");
++ expect(supervisor.report()[0]).toMatchObject({state:"held",heldBy:"record"});
+  supervisor.tick(true,"held");await sleep(250);supervisor.tick(true,"held");
+  expect(supervisor.report()[2]!.state).toBe("running");
+  await until(()=>{supervisor.tick(true,"none");return supervisor.report()[0]!.state==="running";},5000,"stop child started once not retired");
+@@ -266,7 +266,7 @@
+ test("the language-agnostic fixture (also run by the Rust crate) agrees with the back-off schedule and the choice of children",()=>{
+  const fixture=JSON.parse(readFileSync(join(here,"🧫️fixtures","🔣️.json"),"utf8")) as {cases:{input:Record<string,any>;expected:unknown}[]};
+  for(const {input,expected} of fixture.cases){
+-  const mine=input.kind==="backoff"?sidecarBackoffMillisecondsV1(input.restart,input.failures):input.kind==="stale"?sidecarStaleNoteV1(input as never)??null:input.kind==="claim"?sidecarClaimVerdictV1(input as never):input.kind==="stalled"?sidecarStartStalledNoteV1(input as never)??null:input.kind==="expired"?sidecarRecordExpiredNoteV1(input as never)??null:input.kind==="tail"?sidecarTailLinesV1(input.text,input.lines,input.characters):input.kind==="starts"?sidecarStartsWhileV1(input.mode,input.retirement):input.kind==="gate"?sidecarGateOpenV1(input.attesterReady,input.startedMs,input.nowMs,input.graceMs):wantedSidecarsV1(settings(input.settings.children,{enabled:input.settings.enabled}),input.server,input.peers,input.override).map((item:{name:string})=>item.name);
++  const mine=input.kind==="backoff"?sidecarBackoffMillisecondsV1(input.restart,input.failures):input.kind==="stale"?sidecarStaleNoteV1(input as never)??null:input.kind==="claim"?sidecarClaimVerdictV1(input as never):input.kind==="stalled"?sidecarStartStalledNoteV1(input as never)??null:input.kind==="expired"?sidecarRecordExpiredNoteV1(input as never)??null:input.kind==="tail"?sidecarTailLinesV1(input.text,input.lines,input.characters):input.kind==="held"?sidecarHeldByV1(input.mode,input.retirement):input.kind==="starts"?sidecarStartsWhileV1(input.mode,input.retirement):input.kind==="gate"?sidecarGateOpenV1(input.attesterReady,input.startedMs,input.nowMs,input.graceMs):wantedSidecarsV1(settings(input.settings.children,{enabled:input.settings.enabled}),input.server,input.peers,input.override).map((item:{name:string})=>item.name);
+   expect<unknown>(mine,JSON.stringify(input)).toEqual(expected);
+  }
+ });
+@@ -395,7 +395,7 @@
+ test("an execute-only child is not started while sync is held, and is started once the retirement is read as a record",async()=>{
+  const facts=machine(),supervisor=run(facts,settings([child("c","stay",{onRetired:"execute-only"})]));
+  for(let round=0;round<3;round++){supervisor.tick(true,"held");await sleep(250);}
+- expect(supervisor.report()[0]!.state).toBe("waiting");expect(starts(facts)).toEqual([]);
++ expect(supervisor.report()[0]).toMatchObject({state:"held",heldBy:"held"});expect(starts(facts)).toEqual([]);
+  await until(()=>{supervisor.tick(true,"record");return supervisor.report()[0]!.state==="running";},5000,"execute-only child started under a record");
+  await supervisor.stop();
+ });
+@@ -425,3 +425,18 @@
+  const named=outlivingLaunchersV1(facts.worktree,[{name:"agent",outlives:true},{name:"cache",outlives:true},{name:"health",outlives:false},{name:"absent",outlives:true}]);
+  expect(named).toEqual([{pid:identity.pid,startMs:identity.startMs}]);
+ });
++
++test("a child that crashed and is then held says held with the reason and since when, keeps the old exit as past, and starts when released",async()=>{
++ const facts=machine(),supervisor=run(facts,settings([child("a","crash")]));
++ await until(()=>{supervisor.tick(true,"none");return supervisor.report()[0]!.state==="backoff";},5000,"crashed once");
++ const exit=supervisor.report()[0]!.lastExit,before=starts(facts).length;
++ await until(()=>{supervisor.tick(true,"held");return supervisor.report()[0]!.state==="held";},5000,"held");
++ const since=supervisor.report()[0]!.sinceMs;
++ for(let round=0;round<3;round++){supervisor.tick(true,"held");await sleep(250);}
++ expect(supervisor.report()[0]).toMatchObject({state:"held",heldBy:"held",lastExit:exit,sinceMs:since,nextStartMs:null,pid:null});
++ expect(supervisor.health({attesterReady:true,admitted:true,parked:false,store:"ok"}).roles[0]).toMatchObject({state:"held",heldBy:"held",lastExit:exit});
++ expect(starts(facts).length).toBe(before);
++ await until(()=>{supervisor.tick(true,"none");return starts(facts).length>before;},5000,"started when released");
++ expect(supervisor.report()[0]!.heldBy).toBeUndefined();
++ await supervisor.stop();
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🦀️.rs
+@@ -43,6 +43,9 @@
+         } else if input["kind"] == "starts" {
+             let retirement = match input["retirement"].as_str().unwrap() { "record" => Retirement::Record, "held" => Retirement::Held, _ => Retirement::None };
+             assert_eq!(json!(starts_while(input["mode"].as_str().unwrap(), retirement)), *expected, "{input}");
++        } else if input["kind"] == "held" {
++            let retirement = match input["retirement"].as_str().unwrap() { "record" => Retirement::Record, "held" => Retirement::Held, _ => Retirement::None };
++            assert_eq!(json!(retirement.held_by(input["mode"].as_str().unwrap())), *expected, "{input}");
+         } else if input["kind"] == "gate" {
+             assert_eq!(json!(gate_open(input["attesterReady"].as_bool().unwrap(), input["startedMs"].as_u64().unwrap(), input["nowMs"].as_u64().unwrap(), input["graceMs"].as_u64().unwrap())), *expected, "{input}");
+         } else {
+@@ -135,7 +138,8 @@
+         let mut held = supervisor(&root, config, facts);
+         for _ in 0..4 { held.tick(true, Retirement::Record); thread::sleep(Duration::from_millis(250)); }
+         assert!(starts(&root).is_empty());
+-        assert_eq!(held.report()[0].state, State::Waiting);
++        assert_eq!(held.report()[0].state, State::Held);
++        assert_eq!(held.report()[0].held_by, Some("record"));
+         held.stop();
+         let (root, mut config, facts) = machine("retired-run", "stay");
+         config.children[0].on_retired = "run".to_owned();
+@@ -151,7 +155,8 @@
+         let mut executor = supervisor(&root, config, facts);
+         for _ in 0..4 { executor.tick(true, Retirement::Held); thread::sleep(Duration::from_millis(250)); }
+         assert!(starts(&root).is_empty());
+-        assert_eq!(executor.report()[0].state, State::Waiting);
++        assert_eq!(executor.report()[0].state, State::Held);
++        assert_eq!(executor.report()[0].held_by, Some("held"));
+         until("running under a record", || { executor.tick(true, Retirement::Record); executor.report()[0].state == State::Running });
+         executor.stop();
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🐍️oracle/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🐍️oracle/🐍️.py
+@@ -36,6 +36,9 @@
+         out.append([l[:case["characters"]] for l in ls if l!=""][-case["lines"]:])
+     elif case["kind"]=="starts":
+         out.append(case["retirement"]=="none" or case["mode"]=="run" or (case["mode"]=="execute-only" and case["retirement"]=="record"))
++    elif case["kind"]=="held":
++        starts={"stop":[],"run":["record","held"],"execute-only":["record"]}[case["mode"]]
++        out.append(None if case["retirement"] in ["none",*starts] else case["retirement"])
+     elif case["kind"]=="gate":
+         out.append(case["attesterReady"] or case["nowMs"]-case["startedMs"]>=case["graceMs"])
+     else:
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧪️tests/🧫️fixtures/🔣️.json
+@@ -3902,6 +3902,14 @@
+     }
+    },
+    "expected": "record-expired ready.json 1800 s old, bound 1800 s"
+-  }
+- ]
++  },
++    {"input": {"kind": "held", "mode": "stop", "retirement": "none"}, "expected": null},
++    {"input": {"kind": "held", "mode": "stop", "retirement": "record"}, "expected": "record"},
++    {"input": {"kind": "held", "mode": "stop", "retirement": "held"}, "expected": "held"},
++    {"input": {"kind": "held", "mode": "run", "retirement": "record"}, "expected": null},
++    {"input": {"kind": "held", "mode": "run", "retirement": "held"}, "expected": null},
++    {"input": {"kind": "held", "mode": "execute-only", "retirement": "none"}, "expected": null},
++    {"input": {"kind": "held", "mode": "execute-only", "retirement": "record"}, "expected": null},
++    {"input": {"kind": "held", "mode": "execute-only", "retirement": "held"}, "expected": "held"}
++  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🧬️schema/🔣️.json
+@@ -153,7 +153,8 @@
+                 "stalled",
+                 "expired",
+                 "tail",
+-                "starts"
++                "starts",
++                "held"
+               ]
+             }
+           }
+@@ -286,10 +287,17 @@
+               "name": {
+                 "type": "string"
+               },
++              "heldBy": {
++                "enum": [
++                  "record",
++                  "held"
++                ]
++              },
+               "state": {
+                 "enum": [
+                   "off",
+                   "waiting",
++                  "held",
+                   "running",
+                   "backoff",
+                   "stopped"

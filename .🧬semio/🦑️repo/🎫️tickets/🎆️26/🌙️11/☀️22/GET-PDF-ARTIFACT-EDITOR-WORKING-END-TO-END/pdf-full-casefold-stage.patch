@@ -1,0 +1,72 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🔍️search/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🔍️search/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🔍️ PDF page search: scalar-lowercased text search over supplied page texts with progress, cancellation, hit navigation and highlight layers.
++//! 🔍️ PDF page search: Unicode 16 default case-folded text search over supplied page texts with progress, cancellation, hit navigation and highlight layers.
+ //! [Unicode case folding](https://www.unicode.org/reports/tr44/#Case_Folding)
+ 
+ use super::*;
+@@ -36,5 +36,5 @@
+ fn folded_scalar(character: char, match_case: bool) -> impl Iterator<Item = char> {
+     let exact = match_case.then_some(character);
+-    let lower = (!match_case).then(|| character.to_lowercase());
+-    exact.into_iter().chain(lower.into_iter().flatten())
++    let folded = (!match_case).then(|| semio_framework_unicode_case_fold::case_fold(character));
++    exact.into_iter().chain(folded.into_iter().flatten())
+ }
+
+--- a/🧰️framework/Cargo.toml
++++ b/🧰️framework/Cargo.toml
+@@ -32,1 +32,2 @@
+     "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/📦️data/🔁️mappings/📦️packages/🦀️rust",
++    "🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/🔠️case-fold/📦️packages/🦀️rust",
+
+--- /dev/null
++++ b/🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/🔠️case-fold/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,18 @@
++[package]
++workspace = "../../../../../../../../.."
++name = "semio-framework-unicode-case-fold"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++description = "🔠️ Unicode 16 default full case folding."
++
++[package.metadata.semio]
++role = "framework"
++id = "unicode-case-fold"
++
++[lints]
++workspace = true
++
++[lib]
++name = "semio_framework_unicode_case_fold"
++path = "../../🦀️.rs"
+
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/📦️packages/🦀️rust/Cargo.toml
+@@ -18,1 +18,2 @@
+ semio-plugin = { workspace = true }
++semio-framework-unicode-case-fold = { path = "../../../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/📝️text/🔤️font/🧵️shape/🌐️unicode/🔠️case-fold/📦️packages/🦀️rust" }
+
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧩️content-operations/🦀️.rs
+@@ -449,2 +449,18 @@
++#[test]
++fn find_and_replace_default_full_case_fold() {
++    let offsets = |text, query, sensitive| page_hits(0, [("object", text)], query, sensitive).into_iter().map(|hit| hit.offset).collect::<Vec<_>>();
++    assert_eq!(offsets("ss ß ẞ", "ß", false), [0, 3, 6]);
++    assert_eq!(offsets("ß s S", "s", false), [3, 5]);
++    assert_eq!(offsets("ςΣσ", "σ", false), [0, 1, 2]);
++    assert_eq!(offsets("oﬃce office", "ffi", false), [1, 8]);
++    assert_eq!(offsets("ß SS ẞ", "ß", true), [0]);
++    let mut pattern = FindPattern::new("x", false).unwrap();
++    assert_eq!(pattern.range_at("ßx", 2), Some(2..3));
++    assert_eq!(pattern.replaced_text("ßx", "Q", Some(2), usize::MAX).unwrap().as_deref(), Some("ßQ"));
++    assert_eq!(replace_run("ss ß ẞ", "ß", "Q", false, None).as_deref(), Some("Q Q Q"));
++    assert_eq!(replace_run("ss ß ẞ", "ß", "Q", false, Some(3)).as_deref(), Some("ss Q ẞ"));
++    assert_eq!(replace_run("ß s", "s", "Q", false, None).as_deref(), Some("ß Q"));
++}
++
+ #[test]
+ fn replace_streams_original_utf8_spans() {

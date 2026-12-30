@@ -992,6 +992,9 @@ fn effect_switches_require_the_emitting_instance_and_window_roster() {
     for row in fixture["cases"].as_array().unwrap() {
         let mut shell = split_pane_shell();
         let window = row[4].as_str().unwrap();
+        if let Some(initial) = row[8].as_str() {
+            shell.windows.set_active_utility(window, Some(initial), &mut shell.chrome, &mut shell.docs);
+        }
         let owner = (row[0].as_str().unwrap().to_owned(), row[1].as_u64().unwrap() as u32);
         WindowActionsCtx::of(&mut shell).queue_owned_host_effects(row[2].as_str().unwrap(), vec![
             Effect::SetActiveTool { tool_id: row[3].as_str().unwrap().into() },
@@ -1000,6 +1003,25 @@ fn effect_switches_require_the_emitting_instance_and_window_roster() {
         assert_eq!(shell.docs.session.as_ref().unwrap().view_state.active_tool_id.as_deref(), row[6].as_str(), "{row}");
         assert_eq!(shell.windows.active_utility_for_window(window), row[7].as_str(), "{row}");
     }
+}
+
+#[test]
+fn dock_admits_initial_utility_once_and_preserves_a_clear() {
+    let mut shell = split_pane_shell();
+    let session = shell.docs.session.as_mut().unwrap();
+    let kind = session.app.window_kinds.iter_mut().find(|kind| kind.id == "pane-top").unwrap();
+    kind.initial_utility_id = Some("pane.brush".into());
+    session.instance_id += 1;
+    SessionCtx::of(&mut shell).sync_dock();
+    assert_eq!(shell.windows.active_utility_for_window("pane-top"), Some("pane.brush"));
+    assert_eq!(shell.windows.active_utility_for_window("pane-perspective"), None);
+
+    shell.windows.set_active_utility("pane-top", None, &mut shell.chrome, &mut shell.docs);
+    SessionCtx::of(&mut shell).sync_dock();
+    let mut view = shell.docs.session.as_ref().unwrap().view_state.clone();
+    view.window_instances = vec![semio_framework::ViewWindowInstance { id: "pane-top".into(), window_kind_id: "pane-top".into() }];
+    shell.windows.project_window_utilities(&mut view);
+    assert_eq!(view.active_utility_by_window_id.get("pane-top"), Some(&None));
 }
 
 #[test]

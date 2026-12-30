@@ -1,0 +1,58 @@
+{
+  "macroDeclared": [
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️document-tank-shell-section/🦀️.rs",
+      "aggregateVariant": "DocumentTankShellSection",
+      "record": "DocumentTankShellSection",
+      "type": "DocumentTankShellSection",
+      "kind": "document-tank-shell-section",
+      "verb": "add",
+      "entity": "tank-shell-assessment"
+    },
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️open-tank-shell-assessment/🦀️.rs",
+      "aggregateVariant": "OpenTankShellAssessment",
+      "record": "OpenTankShellAssessment",
+      "type": "OpenTankShellAssessment",
+      "kind": "open-tank-shell-assessment",
+      "verb": "create",
+      "entity": "tank-shell-assessment"
+    },
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️record-tank-shell-basis/🦀️.rs",
+      "aggregateVariant": "RecordTankShellBasis",
+      "record": "RecordTankShellBasis",
+      "type": "RecordTankShellBasis",
+      "kind": "record-tank-shell-basis",
+      "verb": "set",
+      "entity": "tank-shell-assessment"
+    },
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️record-tank-shell-roster-evidence/🦀️.rs",
+      "aggregateVariant": "RecordTankShellRosterEvidence",
+      "record": "RecordTankShellRosterEvidence",
+      "type": "RecordTankShellRosterEvidence",
+      "kind": "record-tank-shell-roster-evidence",
+      "verb": "set",
+      "entity": "tank-shell-assessment"
+    },
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️withdraw-tank-shell-assessment/🦀️.rs",
+      "aggregateVariant": "WithdrawTankShellAssessment",
+      "record": "WithdrawTankShellAssessment",
+      "type": "WithdrawTankShellAssessment",
+      "kind": "withdraw-tank-shell-assessment",
+      "verb": "remove",
+      "entity": "tank-shell-assessment"
+    },
+    {
+      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️withdraw-tank-shell-section/🦀️.rs",
+      "aggregateVariant": "WithdrawTankShellSection",
+      "record": "WithdrawTankShellSection",
+      "type": "WithdrawTankShellSection",
+      "kind": "withdraw-tank-shell-section",
+      "verb": "remove",
+      "entity": "tank-shell-assessment"
+    }
+  ]
+}

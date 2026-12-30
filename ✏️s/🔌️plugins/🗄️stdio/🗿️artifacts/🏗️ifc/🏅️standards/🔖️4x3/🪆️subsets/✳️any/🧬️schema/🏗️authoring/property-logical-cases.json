@@ -1,0 +1,29 @@
+{
+  "valid": [
+    {
+      "value": "T",
+      "wire": "IFCLOGICAL(.T.)",
+      "effective": true
+    },
+    {
+      "value": "F",
+      "wire": "IFCLOGICAL(.F.)",
+      "effective": false
+    },
+    {
+      "value": "U",
+      "wire": "IFCLOGICAL(.U.)",
+      "effective": null
+    }
+  ],
+  "invalid": [
+    "UNKNOWN",
+    "true",
+    "false",
+    "",
+    true,
+    false,
+    null,
+    0
+  ]
+}

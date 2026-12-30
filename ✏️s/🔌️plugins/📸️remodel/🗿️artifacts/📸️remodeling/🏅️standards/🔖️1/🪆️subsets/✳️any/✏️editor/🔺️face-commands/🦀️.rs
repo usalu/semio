@@ -14,7 +14,7 @@ const FACE_REQUEST: u64 = 16;
 
 /// 🧰️ Whether the window's armed utility picks faces, and then whether it draws a lasso.
 pub(super) fn face_utility(view: &semio_plugin::ViewModel) -> Option<bool> {
-    let utility = view.active_utility_id.as_deref().or_else(|| view.active_utility_by_window_id.get(view.window_id.as_deref()?)?.as_deref())?;
+    let utility = view.window_utility(None)?;
     match utility {
         "selectMarquee" => Some(false),
         "selectLasso" => Some(true),

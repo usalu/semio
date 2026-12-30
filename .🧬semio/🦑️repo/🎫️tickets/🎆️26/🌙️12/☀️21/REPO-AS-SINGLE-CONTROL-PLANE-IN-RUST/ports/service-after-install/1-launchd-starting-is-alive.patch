@@ -1,0 +1,106 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.mjs
+@@ -146,10 +146,11 @@
+  }catch(error){return{state:"failed",reason:String(error?.message??error)};}
+ }
+ 
+-/** ⏱️ Watches a service that launchd started: a launcher blocked in `open()` on a macOS consent prompt nobody answers stays alive, writes no log line and never answers, so a job that has neither written its log nor published its descriptor within `boundMilliseconds` is booted out and the service is started directly through `fallback` (the handle of the direct start replaces the job's), with one bilingual line; whatever else happens the answer of `alive()` stays bounded by the job or by the direct process. The handle names the pid the job had at the last `alive()` (the launcher at the root of the service's process tree), which the start wait of the client watches for processor time.
+- * @see ../../../🧪️tests/🍎️launchd/🟦️.ts */
+-export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text)}){
+- const began=nowMs(),baseline=sizeOf(runtime.log);let direct,known;
++/** 🛟️ Watches a job that launchd started. Only proof ends it: a job without a process id is being spawned until launchd names an exit status or signal for it, or until it had a process id and has none now, or is no longer loaded; a `launchctl` that does not answer says nothing and is asked again. A job that wrote nothing within `boundMilliseconds` is unloaded and started directly. `ended` hears the one end of the job with its facts.
++ * @see ../../../🧪️tests/🍎️launchd/🚦️boot.json */
++export function launchdBootGuardV1(route,{run,runtime,fallback,boundMilliseconds,nowMs=Date.now,sizeOf=path=>{try{return statSync(path).size;}catch{return 0;}},exists=path=>{try{return statSync(path).isFile();}catch{return false;}},say=text=>process.stderr.write(text),ended=()=>undefined}){
++ const began=nowMs(),baseline=sizeOf(runtime.log);let direct,known,ran=false,over=false;
++ const end=facts=>{if(!over){over=true;ended(facts);}return false;};
+  return{
+   get pid(){return direct!==undefined?direct.pid:known;},
+   alive:()=>{
+@@ -160,9 +161,18 @@
+     try{run("launchctl",["bootout",route.target]);}catch{}
+     direct=fallback()??{alive:()=>false};return direct.alive?.()??true;
+    }
+-   known=listServiceJobsV1(run).find(job=>job.label===route.label&&job.pid!==undefined)?.pid;
+-   return known!==undefined;
++   if(over)return false;
++   const listed=answer(run("launchctl",["list"]));
++   if(listed.status!==0)return true;
++   const job=listServiceJobsV1(()=>listed).find(row=>row.label===route.label);
++   known=job?.pid;
++   if(known!==undefined){ran=true;return true;}
++   if(job===undefined)return end({reason:"launchd-job-unloaded"});
++   const facts=answer(run("launchctl",["print",route.target])),text=facts.status===0?String(facts.stdout):"";
++   const code=/\blast exit code = (-?\d+)/u.exec(text)?.[1],signal=/\blast terminating signal = ([^\n]+)/u.exec(text)?.[1];
++   if(/\bstate = (?:running|spawn scheduled)/u.test(text)||!ran&&code===undefined&&signal===undefined)return true;
++   return end({reason:"launchd-job-ended",...code===undefined?{}:{code:Number(code)},...signal===undefined?{}:{signal}});
+   },
+-  abandon:()=>{if(direct!==undefined)return direct.abandon?.();try{run("launchctl",["bootout",route.target]);}catch{}}
++  abandon:()=>{if(direct!==undefined)return direct.abandon?.();end({reason:"launchd-job-abandoned"});try{run("launchctl",["bootout",route.target]);}catch{}}
+  };
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🍎️launchd/🟨️.d.mts
+@@ -13,4 +13,4 @@
+ export function stopServiceJobsV1(options:{platform?:string;uid?:number;home?:string;run:LaunchdRunV1;files?:(directory:string)=>string[];remove?:(path:string)=>void}):number;
+ export const PROBE_LABEL_PREFIX_V1:string;
+ export function ensureLauncherConsentV1(options:{root:string;probeScript:string;platform?:string;home?:string;environment?:Record<string,string|undefined>;uid?:number;run:LaunchdRunV1;write?:(path:string,text:string)=>void;remove?:(path:string)=>void;wait?:(milliseconds:number)=>void;waitMilliseconds?:number;pollMilliseconds?:number;consented?:(root:string,options?:any)=>boolean;stateOf?:(root:string,options?:any)=>string;exists?:(path:string)=>boolean;now?:()=>number}):{state:"ready"|"waiting"|"failed"|"unneeded";reason?:string;changed?:boolean};
+-export function launchdBootGuardV1(route:LaunchdRouteV1,options:{run:(program:string,args:readonly string[])=>unknown;runtime:{log:string;descriptor:string};fallback:()=>{alive?:()=>boolean}|undefined;boundMilliseconds:number;nowMs?:()=>number;sizeOf?:(path:string)=>number;exists?:(path:string)=>boolean;say?:(text:string)=>void}):{alive:()=>boolean};
++export function launchdBootGuardV1(route:LaunchdRouteV1,options:{run:(program:string,args:readonly string[])=>unknown;runtime:{log:string;descriptor:string};fallback:()=>{alive?:()=>boolean}|undefined;boundMilliseconds:number;nowMs?:()=>number;sizeOf?:(path:string)=>number;exists?:(path:string)=>boolean;say?:(text:string)=>void;ended?:(facts:Readonly<{reason:string;code?:number;signal?:string}>)=>void}):{alive:()=>boolean};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -176,7 +176,7 @@
+     }
+    }
+    const outcome=consent.state==="waiting"?{started:false,reason:"the launcher has no consent yet"}:consent.state==="failed"?{started:false,reason:"the consent probe failed: "+consent.reason}:startViaLaunchdV1(route,{environment:{...env,SEMIO_SERVICE_ROUTE:"launchd",SEMIO_SERVICE_LOG_PATH:runtime.log},log:runtime.log,run,...launchd.options});
+-   if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
++   if(outcome.started){appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),via:"launchd",label:route.label,placed:false});return launchdBootGuardV1(route,{run,runtime,boundMilliseconds:HOST_POLICY_V1.launchdBootMilliseconds,ended:facts=>appendServiceExitRowV1(runtime.exits,{event:"exit",at:Date.now(),via:"launchd",label:route.label,...facts}),fallback:()=>{if(required)return undefined;const pid=spawnDetachedV1({argv,cwd,env:direct,log:runtime.log});if(pid===undefined)return undefined;appendServiceExitRowV1(runtime.exits,{event:"start",at:Date.now(),pid,tag:runtime.tag,placed:false});return{pid,alive:()=>processLivesV1(pid),abandon:()=>abandonServiceV1(pid)};},...launchd.guard});}
+    if(required)refuseDirect();
+    if(consent.state!=="waiting")sayBuildV1("resident.launchd-did-not-run-the-graph-service",{reason:String(outcome.reason)});
+   }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🟦️.ts
+@@ -5,6 +5,7 @@
+ import {join} from "node:path";
+ import {spawnSync} from "node:child_process";
+ import {allowedEnvironmentV1,cleanServiceJobsV1,ensureLauncherConsentV1,launchdBootGuardV1,launchAgentLabelV1,launchAgentPlistV1,launchdRouteV1,listServiceJobsV1,startViaLaunchdV1,stopServiceJobsV1} from "../../🏗️composition/🌐️host/🍎️launchd/🟨️.mjs";
++import bootCases from "./🚦️boot.json" with {type:"json"};
+ 
+ const home="/Users/worker",identity=`${home}/.local/share/semio/launcher/bin/repo`,bun="/Users/worker/Library/Caches/semio/runtimes/bun/aa/bun",command=[bun,`${home}/Documents/semio/door/script.ts`,"repo","service","host","run"];
+ const base={tag:"abc123def456",command,environment:{} as Record<string,string>,cwd:`${home}/Documents/semio`,runtimeDirectory:"/var/folders/x/semio-repo/501/host-aaa",platform:"darwin",home,exists:(path:string)=>path===identity,executable:bun,uid:501};
+@@ -189,3 +190,21 @@
+  logSize=10;clock=100000;expect(healthy.alive()).toBe(true);expect(later,"a job that wrote its log is never replaced").toBe(false);
+  booting.jobs.clear();expect(healthy.alive(),"a job that died is reported dead").toBe(false);
+ });
++
++const prints:Record<string,string>={neverExited:"\tstate = not running\n\tlast exit code = (never exited)\n",scheduled:"\tstate = spawn scheduled\n",scheduledAfterExit:"\tstate = spawn scheduled\n\tlast exit code = 0\n",exited:"\tstate = not running\n\tlast exit code = 78\n",signalled:"\tstate = not running\n\tlast terminating signal = Killed: 9\n"};
++for(const row of bootCases as {name:string;steps:{at:number;list:string;print?:string;wrote?:boolean;alive:boolean}[];ends:unknown[];direct:number}[])test("boot guard: "+row.name+", and only proof makes the caller abandon it",()=>{
++ const label="tech.semio.repo.service.abc",ends:unknown[]=[],bootouts:string[]=[];
++ let step=row.steps[0]!,direct=0,abandoned=0,watching=false;
++ const run=(_program:string,args:readonly string[])=>{
++  if(args[0]==="bootout"){bootouts.push(args[1]!);return 0;}
++  if(args[0]==="print")return prints[step.print!]===undefined?{status:1,stdout:""}:{status:0,stdout:prints[step.print!]};
++  if(step.list==="silent")return{status:1,stdout:""};
++  return{status:0,stdout:step.list==="unloaded"?"":`${step.list==="running"?4000:"-"}\t0\t${label}\n`};
++ };
++ const guard=launchdBootGuardV1({label,target:"gui/501/"+label} as never,{run,runtime:{log:"/l",descriptor:"/d"},boundMilliseconds:90000,nowMs:()=>step.at,sizeOf:()=>watching&&step.wrote?10:0,exists:()=>false,say:()=>undefined,fallback:()=>{direct++;return{alive:()=>true};},ended:facts=>ends.push(facts)});
++ watching=true;
++ for(step of row.steps){const alive=guard.alive();expect(alive,String(step.at)).toBe(step.alive);if(!alive)abandoned++;}
++ expect(ends).toEqual(row.ends);expect(direct).toBe(row.direct);
++ expect(abandoned>0).toBe(row.steps.some(value=>!value.alive));
++ if(row.ends.length===0)expect(bootouts.length).toBe(row.direct);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🍎️launchd/🚦️boot.json
+@@ -0,0 +1,12 @@
++[
++ {"name":"a job still being spawned lives inside the bound","steps":[{"at":0,"list":"waiting","print":"neverExited","alive":true},{"at":3000,"list":"waiting","print":"scheduled","alive":true},{"at":89000,"list":"waiting","print":"neverExited","alive":true}],"ends":[],"direct":0},
++ {"name":"a job being spawned again after an earlier exit lives","steps":[{"at":0,"list":"waiting","print":"scheduledAfterExit","alive":true}],"ends":[],"direct":0},
++ {"name":"a launchctl that does not answer is asked again until the bound, then the direct start","steps":[{"at":0,"list":"silent","alive":true},{"at":89000,"list":"silent","alive":true},{"at":91000,"list":"silent","alive":true}],"ends":[],"direct":1},
++ {"name":"a job that cannot be printed is unknown","steps":[{"at":0,"list":"waiting","print":"silent","alive":true},{"at":89000,"list":"waiting","print":"silent","alive":true}],"ends":[],"direct":0},
++ {"name":"a spawn that never happens ends in the direct start","steps":[{"at":0,"list":"waiting","print":"neverExited","alive":true},{"at":91000,"list":"waiting","print":"neverExited","alive":true}],"ends":[],"direct":1},
++ {"name":"a job that had a process id and has none is lost with its exit status","steps":[{"at":0,"list":"running","alive":true},{"at":3000,"list":"waiting","print":"exited","alive":false},{"at":6000,"list":"waiting","print":"exited","alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0},
++ {"name":"an exit status proves a run nobody saw","steps":[{"at":0,"list":"waiting","print":"exited","alive":false}],"ends":[{"reason":"launchd-job-ended","code":78}],"direct":0},
++ {"name":"a terminating signal proves a run nobody saw","steps":[{"at":0,"list":"waiting","print":"signalled","alive":false}],"ends":[{"reason":"launchd-job-ended","signal":"Killed: 9"}],"direct":0},
++ {"name":"a job somebody unloaded is lost","steps":[{"at":0,"list":"running","alive":true},{"at":3000,"list":"unloaded","alive":false}],"ends":[{"reason":"launchd-job-unloaded"}],"direct":0},
++ {"name":"a job that wrote its log is never replaced while launchctl is silent","steps":[{"at":0,"list":"silent","wrote":true,"alive":true},{"at":999000,"list":"silent","wrote":true,"alive":true}],"ends":[],"direct":0}
++]

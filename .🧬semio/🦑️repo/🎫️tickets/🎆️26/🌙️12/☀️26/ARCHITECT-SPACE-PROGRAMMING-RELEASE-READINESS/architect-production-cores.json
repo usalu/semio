@@ -1,0 +1,7 @@
+{
+  "base": "semio_hub_architect_component",
+  "raw": "source wasm fixture",
+  "optimized": "output fixture",
+  "componentReceipt": "exact emitted component receipt",
+  "wasmSha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+}

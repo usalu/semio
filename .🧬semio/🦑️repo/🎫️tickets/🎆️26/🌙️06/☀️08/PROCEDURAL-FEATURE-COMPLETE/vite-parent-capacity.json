@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "name": "sufficient parent",
+      "parentMiB": 2816,
+      "phaseMiB": 2816,
+      "expected": "started"
+    },
+    {
+      "name": "insufficient parent",
+      "parentMiB": 2048,
+      "phaseMiB": 2816,
+      "expected": "refused"
+    },
+    {
+      "name": "cancelled phase",
+      "parentMiB": 2816,
+      "phaseMiB": 2816,
+      "expected": "cancelled"
+    }
+  ]
+}

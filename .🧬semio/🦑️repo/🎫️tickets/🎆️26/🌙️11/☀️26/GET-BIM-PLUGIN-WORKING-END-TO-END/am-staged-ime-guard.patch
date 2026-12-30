@@ -1,0 +1,11 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -424,6 +424,7 @@
+    * then the detent within tolerance, page keys the adjacent detent (`snaps`) else ten steps, Home/End a bound the field has —
+    * staged in the draft of a blur-committed field, offered on the lane of a continuous one. */
+   const lawKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
++    if (event.nativeEvent.isComposing) return false;
+     const typed = Number(uiNumberStoredText(commitOnBlur ? draft : (event.target as HTMLInputElement).value));
+     const key = component.kind === "number" ? uiNumberFieldKey(event.key, event.shiftKey, component.min, component.max) : null;
+     if (key === null || !Number.isFinite(typed)) return false;

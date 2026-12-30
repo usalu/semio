@@ -4,11 +4,15 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { makeFixture } from "./ifc-earlier-private-label-fixture.ts";
 
-const path=resolve(import.meta.dirname,"🗑️generated/ifc-earlier-text-r161-a/edition-worker.js");
+const workerPath=process.env.IFC_PACKAGED_WORKER;
+const workerPin=process.env.IFC_PACKAGED_WORKER_SHA256;
+if(!!workerPath!==!!workerPin)throw Error("Provide both a packaged worker and its inventory hash");
+const path=resolve(workerPath??resolve(import.meta.dirname,"🗑️generated/ifc-earlier-text-r161-a/edition-worker.js"));
+const pinned=workerPin??"a775aa9f8f2a8477421b85aeaf7e0ec36ff15712eef07c7006ada2b12bf19428";
 const sha=(v:Uint8Array)=>createHash("sha256").update(v).digest("hex");
 
-for(const edition of ["IFC4","IFC2X3"] as const) test(`R161 packaged worker ${edition}`,async()=>{
- expect(sha(await Bun.file(path).bytes())).toBe("a775aa9f8f2a8477421b85aeaf7e0ec36ff15712eef07c7006ada2b12bf19428");
+for(const edition of ["IFC4","IFC2X3"] as const) test(`pinned packaged worker ${edition}`,async()=>{
+ expect(sha(await Bun.file(path).bytes())).toBe(pinned);
  const worker=new Worker(pathToFileURL(path).href,{type:"module"});
  const send=(data:unknown)=>new Promise<any>((accept,reject)=>{
   const timer=setTimeout(()=>reject(Error("worker timeout")),15000);

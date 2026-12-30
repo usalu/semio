@@ -4,12 +4,8 @@ use super::*;
 use semio_s_artifact_norm_en1998_model::{DeGroundCombo, En1998Building, EnGroundType, EnSpectrumType, ImportanceClass};
 use semio_s_artifact_norm_en1998_scene::response::{respond, site};
 use semio_s_plugin_norm_app_surface::blocks::{group_row, token};
-use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, signature_choice_rows, signature_field_rows, signature_table_row, ChoiceOption, ChoiceValue, SignatureGroup};
+use semio_s_plugin_norm_app_surface::{pick_diagrams, render_signature_window, signature_choice_rows, signature_field_rows, signature_table_row, ChoiceOption, ChoiceValue, SignatureGroup, SignatureSection};
 use semio_s_plugin_norm_compliance::AnnexChoice;
-
-/// 🔢️ The buildings and systems whose behaviour factor rows are listed.
-pub const BUILDING_ROWS: usize = 3;
-pub const SYSTEM_ROWS: usize = 4;
 
 fn option(value: String, en: &str, de: &str) -> ChoiceOption {
     ChoiceOption { value: ChoiceValue::Text(value), en: en.into(), de: de.into(), detail: None }
@@ -62,18 +58,14 @@ pub fn parameter_cells(cx: &Cx<'_>) -> Vec<(String, String)> {
     ]
 }
 
-fn system_rows(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, building: &En1998Building) -> UiAssemblyResult<Vec<BuiltNode>> {
-    let number = |value: f64, precision: u16| semio_s_plugin_norm_app_surface::format_number(value, precision, cx.locale);
-    let response = respond(&site(cx.document), building);
-    let mut rows = vec![signature_table_row(format!("{base}.period.{}", building.id), &format!("{} {}", cx.say("Building", "Gebäude"), building.id), &[format!("T₁ {} s", number(response.t1, 2)), format!("λ {}", number(response.lambda, 2))])?];
-    for system in building.systems.iter().take(SYSTEM_ROWS) {
-        if let Some(found) = response.systems.iter().find(|found| found.id == system.id) {
-            rows.push(signature_table_row(format!("{base}.system.{}.{}", building.id, system.id), &format!("{} {}", cx.say("System", "System"), system.id), &[format!("q {}", number(found.q, 2)), format!("S_d(T₁) {} m/s²", number(found.s_d, 2)), format!("F_b {} kN", number(found.f_b / 1000.0, 0))])?);
-        }
-    }
-    let paths: Vec<String> = building.systems.iter().take(SYSTEM_ROWS).map(|system| format!("buildings[id={}].systems[id={}].q0", building.id, system.id)).collect();
-    rows.extend(signature_field_rows(base, sig, &paths)?);
-    Ok(rows)
+/// 🏢️ One building: its period and, per system, q, the design spectrum value and the base shear, with the editable behaviour factors.
+fn building_entry(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, building: &En1998Building, open: bool) -> UiAssemblyResult<BuiltNode> {
+    let number = &|value: f64, precision: u16| semio_s_plugin_norm_app_surface::format_number(value, precision, cx.locale);
+    let response = &respond(&site(cx.document), building);
+    let mut rows: Vec<LazyRow<'_>> = vec![Box::new(move || signature_table_row(format!("{base}.period.{}", building.id), &format!("{} {}", cx.say("Building", "Gebäude"), building.id), &[format!("T₁ {} s", number(response.t1, 2)), format!("λ {}", number(response.lambda, 2))]))];
+    rows.extend(building.systems.iter().filter_map(|system| response.systems.iter().find(|found| found.id == system.id).map(|found| Box::new(move || signature_table_row(format!("{base}.system.{}.{}", building.id, system.id), &format!("{} {}", cx.say("System", "System"), system.id), &[format!("q {}", number(found.q, 2)), format!("S_d(T₁) {} m/s²", number(found.s_d, 2)), format!("F_b {} kN", number(found.f_b / 1000.0, 0))])) as LazyRow<'_>)));
+    rows.extend(lazy_fields(base, sig, building.systems.iter().map(|system| format!("buildings[id={}].systems[id={}].q0", building.id, system.id)).collect()));
+    lazy_entry(sig, &format!("{base}.building.{}", building.id), format!("{} {}", cx.say("Building", "Gebäude"), building.id), open, &rows)
 }
 
 fn alternative(cx: &Cx<'_>) -> String {
@@ -84,7 +76,7 @@ fn alternative(cx: &Cx<'_>) -> String {
 
 /// 🪟️ The design spectrum window: the spectrum drawings of the scene with their table twin, the site choice rows of the annex in force, the corner parameters and one block per building with T₁, q and the base shear.
 pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let sig = cx.signature(tree);
+    let sig = cx.signature(tree, windows);
     let is_en = cx.document.annex == AnnexChoice::En;
     let mut site_rows = Vec::new();
     if is_en {
@@ -97,15 +89,12 @@ pub fn render(cx: &Cx<'_>, tree: &DslValue, body_key: &str, windows: &TreeWindow
     }
     site_rows.push(group_row(format!("{body_key}.importance"), cx.say("Importance class", "Bedeutungskategorie"), true, signature_choice_rows(body_key, &sig, "site.importanceClass", &importance_options(), &ChoiceValue::Text(token(&cx.document.site.importance_class)))?)?);
     let corners: Vec<BuiltNode> = parameter_cells(cx).into_iter().map(|(name, value)| signature_table_row(format!("{body_key}.parameter.{name}"), &name, &[value])).collect::<UiAssemblyResult<_>>()?;
-    let mut buildings = Vec::new();
-    for building in cx.document.buildings.iter().take(BUILDING_ROWS) {
-        buildings.extend(system_rows(cx, &sig, body_key, building)?);
-    }
-    let groups = vec![
-        SignatureGroup { key: format!("{body_key}.site"), title: cx.say("Site (EN 1998-1, 3.1 and 3.2)", "Standort (EN 1998-1, 3.1 und 3.2)"), rows: site_rows },
-        SignatureGroup { key: format!("{body_key}.corners"), title: cx.say("Spectrum parameters", "Spektrumparameter"), rows: corners },
-        SignatureGroup { key: format!("{body_key}.behaviour"), title: cx.say("Behaviour factor q and base shear", "Verhaltensbeiwert q und Basisschub"), rows: buildings },
+    let buildings = &cx.document.buildings;
+    let sections = vec![
+        SignatureGroup { key: format!("{body_key}.site"), title: cx.say("Site (EN 1998-1, 3.1 and 3.2)", "Standort (EN 1998-1, 3.1 und 3.2)"), rows: site_rows }.into(),
+        SignatureGroup { key: format!("{body_key}.corners"), title: cx.say("Spectrum parameters", "Spektrumparameter"), rows: corners }.into(),
+        SignatureSection::listed(format!("{body_key}.buildings"), cx.say("Behaviour factor q and base shear", "Verhaltensbeiwert q und Basisschub"), buildings.len(), |index| building_entry(cx, &sig, body_key, &buildings[index], index == 0)),
     ];
     let drawings = pick_diagrams(&semio_s_artifact_norm_en1998_scene::diagrams(cx.document, cx.report, None), &["spectra:", "plateau-de:"]);
-    render_signature_window(body_key, &cx.say("Design spectrum", "Bemessungsspektrum"), &alternative(cx), groups, &drawings, cx.controller, windows, cx.locale)
+    render_signature_window(body_key, &cx.say("Design spectrum", "Bemessungsspektrum"), &alternative(cx), sections, &drawings, cx.controller, windows, cx.locale)
 }

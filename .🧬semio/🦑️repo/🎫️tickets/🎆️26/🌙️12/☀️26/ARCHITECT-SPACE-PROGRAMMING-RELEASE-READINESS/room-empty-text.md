@@ -1,0 +1,3 @@
+# Room schedule empty text fidelity
+
+The schema admits empty `id` and `name` strings and distinguishes null from an explicit empty `parentId` or `level`. Room-schedule export previously mapped those empty strings to Null; import filtered empty text, changing identities and optional state or refusing the room. Export now emits explicit string cells and import preserves them, while absent names remain refused and absent IDs still get generated. A neutral fixture covers null, empty and ordinary values; Ajv checked the actual property schemas and SQLite independently preserved distinctions (one Bun test, 13 assertions, run 20261226T224115493Z-37239-h41erc). A Rust route round-trip test was added but not executed because heavy native commands were excluded.

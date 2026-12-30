@@ -32,6 +32,7 @@ export interface NormWireBounds {
   readonly maximum?: number;
   readonly exclusiveMinimum?: number;
   readonly exclusiveMaximum?: number;
+  readonly multipleOf?: number;
 }
 
 /** 🗺️ The member table of `T`, in wire order: a required member reads `T[K]`, an omissible one reads it without `undefined`. */
@@ -58,9 +59,24 @@ export const normWireNumber: NormWireReader<number> = (value, at = "$") => (type
 export const normWireInteger: NormWireReader<number> = (value, at = "$") => (typeof value === "number" && Number.isSafeInteger(value) ? value : normWireRefuse(at, "value is not a safe integer"));
 export const normWireRange = (read: NormWireReader<number>, bounds: NormWireBounds): NormWireReader<number> => (value, at = "$") => {
   const number = read(value, at);
-  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum } = bounds;
-  if ((minimum !== undefined && number < minimum) || (maximum !== undefined && number > maximum) || (exclusiveMinimum !== undefined && number <= exclusiveMinimum) || (exclusiveMaximum !== undefined && number >= exclusiveMaximum)) normWireRefuse(at, `value ${number} is outside ${JSON.stringify(bounds)}`);
+  const { minimum, maximum, exclusiveMinimum, exclusiveMaximum, multipleOf } = bounds;
+  if ((minimum !== undefined && number < minimum) || (maximum !== undefined && number > maximum) || (exclusiveMinimum !== undefined && number <= exclusiveMinimum) || (exclusiveMaximum !== undefined && number >= exclusiveMaximum) || (multipleOf !== undefined && !Number.isInteger(number / multipleOf))) normWireRefuse(at, `value ${number} is outside ${JSON.stringify(bounds)}`);
   return number;
+};
+/** 📏️ Admits a string only when its length in code points lies within the schema's `minLength` and `maxLength`. */
+export const normWireLength = (read: NormWireReader<string>, bounds: { readonly minLength?: number; readonly maxLength?: number }): NormWireReader<string> => (value, at = "$") => {
+  const text = read(value, at);
+  const length = [...text].length;
+  if (length < (bounds.minLength ?? 0) || length > (bounds.maxLength ?? Number.POSITIVE_INFINITY)) normWireRefuse(at, `value holds ${length} code points, outside ${JSON.stringify(bounds)}`);
+  return text;
+};
+/** 🔤️ Admits a string only when the schema's `pattern` finds a match in it, the way JSON Schema reads `pattern`: an unanchored ECMA 262 search with Unicode semantics. */
+export const normWirePattern = (read: NormWireReader<string>, pattern: string): NormWireReader<string> => {
+  const expression = new RegExp(pattern, "u");
+  return (value, at = "$") => {
+    const text = read(value, at);
+    return expression.test(text) ? text : normWireRefuse(at, `value does not match pattern ${pattern}`);
+  };
 };
 export const normWireLiteral = <const T extends readonly (string | number | boolean | null)[]>(...members: T): NormWireReader<T[number]> => (value, at = "$") =>
   members.includes(value as T[number]) ? (value as T[number]) : normWireRefuse(at, `value is not one of ${members.join(", ")}`);
@@ -78,6 +94,12 @@ export const normWireJson: NormWireReader<NormJson> = (value, at = "$") => {
 };
 export const normWireMap = <T>(read: NormWireReader<T>): NormWireReader<{ [key: string]: T }> => (value, at = "$") =>
   Object.fromEntries(Object.entries(normWireRecord(value, at)).map(([key, entry]) => [key, read(entry, `${at}.${key}`)]));
+/** 🪢️ Admits a value only when `read` and every check admit it; the result is the one of `read`. */
+export const normWireAll = <T>(read: NormWireReader<T>, ...checks: readonly NormWireReader<unknown>[]): NormWireReader<T> => (value, at = "$") => {
+  const admitted = read(value, at);
+  for (const check of checks) check(value, at);
+  return admitted;
+};
 export const normWireRef = <T>(target: () => NormWireReader<T>): NormWireReader<T> => (value, at = "$") => target()(value, at);
 export const normWireRequired = <T>(read: NormWireReader<T>): NormWireMember<T, false> => ({ read, optional: false });
 export const normWireDefault = <T>(read: NormWireReader<T>, missing: () => T): NormWireMember<T, false> => ({ read, optional: false, missing });

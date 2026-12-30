@@ -1,0 +1,9 @@
+{
+  "scope": {
+    "user": "local",
+    "document": "energy:entry:example"
+  },
+  "before": "first-edit",
+  "after": "old-writer-after-fence",
+  "marker": "semio-outbox-scope-fence-v1"
+}

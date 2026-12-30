@@ -1,0 +1,18 @@
+en1990 test-small
+en1996 test-small
+en1998 test-small
+en1994 test-small --exclude semio-s-artifact-norm-en1994-editor-laws
+din4108 test-small
+din18599 test-small
+en1999 test-small
+en1991 test-small
+en1997 test-small
+en1992 test-small
+en1993 test-small
+din16798 test-small
+vdi3805 test-small
+iso16757 test-small
+en1995 test-small
+din18599 test-large
+en1996 test-large
+en1995 test-large

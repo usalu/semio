@@ -27,6 +27,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         let pose = layout.pose(&p.id);
         let overall = ctx.binding(&p.id, &[]);
         let grid = mech::pile_grid(p);
+        let note = mech::drawn_note(grid.len(), u64::from(p.count.max(1)));
         let mut members = Vec::new();
         for (i, g) in grid.iter().enumerate() {
             let id = format!("{}:pile-{}", p.id, i + 1);
@@ -45,9 +46,9 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             &[pose.at(-extent, -extent, top - CAP_THICKNESS), pose.at(extent, extent, top)],
         );
         out.push(
-            Spec::new(EntityKind::Group, p.id.clone(), "piles", Geometry::Group { members }, MaterialRole::Concrete, loc(&format!("Pile group {}", p.id), &format!("Pfahlgruppe {}", p.id)), LAYER_PILES)
+            Spec::new(EntityKind::Group, p.id.clone(), "piles", Geometry::Group { members }, MaterialRole::Concrete, if p.count > 1 { loc(&format!("Pile group {}", p.id), &format!("Pfahlgruppe {}", p.id)) } else { loc(&format!("Pile {}", p.id), &format!("Pfahl {}", p.id)) }, LAYER_PILES)
                 .bound(overall.clone())
-                .detail(format!("{} piles, diameter {:.2} m, length {:.2} m", p.count.max(1), p.diameter, p.length), format!("{} Pfähle, Durchmesser {:.2} m, Länge {:.2} m", p.count.max(1), p.diameter, p.length))
+                .detail(format!("number of piles {}, diameter {:.2} m, length {:.2} m{}", p.count.max(1), p.diameter, p.length, note.0), format!("Anzahl der Pfähle {}, Durchmesser {} m, Länge {} m{}", p.count.max(1), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.diameter)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", p.length)), note.1))
                 .handles(ctx.handles_of(&p.id)),
             &[],
         );
@@ -78,7 +79,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             point(out, format!("{}:base", p.id), loc(&format!("Base resistance of {}", p.id), &format!("Spitzenwiderstand von {}", p.id)), pose.at(0.0, 0.0, -p.length), true, base, LoadKind::Other, "base-resistance");
         }
         let cap_top = pose.at(0.0, 0.0, top);
-        let compression = p.compression_permanent + p.compression_variable;
+        let compression = p.compression_permanent + super::checks::pile_variable(p, d.annex, |a| a.compression);
         if compression > 1.0 {
             point(out, format!("{}:load-n", p.id), loc(&format!("Compression on {}", p.id), &format!("Drucklast auf {}", p.id)), cap_top.clone(), false, compression, LoadKind::Permanent, "compression");
         }
@@ -89,7 +90,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             }
         }
         deflection_line(ctx, p, &pose, grid.first().copied().unwrap_or([0.0, 0.0]), out);
-        let tension = p.tension_permanent + p.tension_variable;
+        let tension = p.tension_permanent + super::checks::pile_variable(p, d.annex, |a| a.tension);
         if tension > 1.0 {
             point(out, format!("{}:load-t", p.id), loc(&format!("Tension on {}", p.id), &format!("Zuglast auf {}", p.id)), cap_top, true, tension, LoadKind::Variable, "tension");
         }
@@ -137,7 +138,7 @@ fn deflection_line(ctx: &Ctx, p: &super::model::Pile, pose: &super::layout::Pose
         .opacity(0.95)
         .detail(
             format!("head deflection {:.1} mm of {:.0} mm, M_max {:.1} kN m, lambda {:.3} 1/m, drawn x{scale:.0}", state.head_deflection * 1000.0, limit * 1000.0, state.max_moment / 1000.0, state.lambda),
-            format!("Kopfverschiebung {:.1} mm von {:.0} mm, M_max {:.1} kN m, lambda {:.3} 1/m, {scale:.0}-fach gezeichnet", state.head_deflection * 1000.0, limit * 1000.0, state.max_moment / 1000.0, state.lambda),
+            format!("Kopfverschiebung {} mm von {:.0} mm, M_max {} kN m, lambda {} 1/m, {scale:.0}-fach gezeichnet", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", state.head_deflection * 1000.0)), limit * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", state.max_moment / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", state.lambda))),
         ),
         &points,
     );
@@ -162,7 +163,7 @@ fn deflection_line(ctx: &Ctx, p: &super::model::Pile, pose: &super::layout::Pose
     let peak = pose.at(at[0] + scale * pile_lines::lateral_deflection(h, state.lambda, p.horizontal_subgrade_modulus, p.diameter, std::f64::consts::FRAC_PI_4 / state.lambda), at[1], -(std::f64::consts::FRAC_PI_4 / state.lambda).min(p.length));
     let text = loc(
         &format!("y0 = {:.1} mm, M_max = {:.1} kN m at {:.2} m{}", state.head_deflection * 1000.0, state.max_moment / 1000.0, std::f64::consts::FRAC_PI_4 / state.lambda, if state.long_pile { "" } else { " (short pile: long-pile solution unconservative)" }),
-        &format!("y0 = {:.1} mm, M_max = {:.1} kN m bei {:.2} m{}", state.head_deflection * 1000.0, state.max_moment / 1000.0, std::f64::consts::FRAC_PI_4 / state.lambda, if state.long_pile { "" } else { " (kurzer Pfahl: Lösung für lange Pfähle unsicher)" }),
+        &format!("y0 = {} mm, M_max = {} kN m bei {} m{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", state.head_deflection * 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", state.max_moment / 1000.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", std::f64::consts::FRAC_PI_4 / state.lambda)), if state.long_pile { "" } else { " (kurzer Pfahl: Lösung für lange Pfähle unsicher)" }),
     );
     out.annotate(Annotation::Label { id: format!("{}:lateral-label", p.id), anchor: peak.clone(), text, tone: tone_of(&bound) }, &peak);
 }

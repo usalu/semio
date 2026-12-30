@@ -20,6 +20,7 @@
     "VentilationRate": 17,
     "Acceleration": 18,
     "Velocity": 19,
+    "TemperatureDifference": 24,
     "EnergyPerArea": 20,
     "PowerPerPerson": 21,
     "FanPower": 22,

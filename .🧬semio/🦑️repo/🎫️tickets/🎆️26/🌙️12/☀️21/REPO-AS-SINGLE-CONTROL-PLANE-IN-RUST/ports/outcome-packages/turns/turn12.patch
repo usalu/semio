@@ -1,0 +1,2790 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8842,6 +8842,7 @@
+  "semio-framework-repo-dashboard-fleet",
+  "semio-framework-repo-dependency-facts",
+  "semio-framework-repo-dependency-ownership",
++ "semio-framework-repo-developer-tools",
+  "semio-framework-repo-doctor",
+  "semio-framework-repo-events",
+  "semio-framework-repo-fleet-http",
+@@ -8973,6 +8974,7 @@
+  "semio-framework-repo-cli-replica-verbs",
+  "semio-framework-repo-cli-verbs",
+  "semio-framework-repo-commands",
++ "semio-framework-repo-developer-tools",
+  "semio-framework-repo-metrics",
+  "semio-framework-repo-model",
+ ]
+@@ -10133,6 +10135,19 @@
+  "semio-framework-hash",
+  "semio-framework-repo-outcome",
+  "serde",
++ "serde_json",
++]
++
++[[package]]
++name = "semio-framework-repo-developer-tools"
++version = "0.1.0"
++dependencies = [
++ "libc",
++ "semio-framework-process-owned-child",
++ "semio-framework-replica-git",
++ "semio-framework-runtime-language",
++ "semio-framework-schema-validator",
++ "semio-ui-tui-core",
+  "serde_json",
+ ]
+ 
+diff --git a/.devcontainer/Dockerfile b/.devcontainer/Dockerfile
+index 754770a..3f12973 100644
+--- a/.devcontainer/Dockerfile
++++ b/.devcontainer/Dockerfile
+@@ -2,6 +2,9 @@ FROM mcr.microsoft.com/devcontainers/base:ubuntu-24.04@sha256:d94c97dd9cacf183d0
+ 
+ ARG DEBIAN_FRONTEND=noninteractive
+ ARG NODE_VERSION=24.22.3
++ARG SEMIO_REPO_DOWNLOADS=
++
++RUN test "$SEMIO_REPO_DOWNLOADS" != off || { echo "Downloads are off (SEMIO_REPO_DOWNLOADS=off): this image needs apt packages and Node.js / Downloads sind abgeschaltet: dieses Image braucht apt-Pakete und Node.js" >&2; exit 1; }
+ 
+ RUN apt-get -o Acquire::Retries=3 --error-on=any update \
+     && apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+diff --git a/.devcontainer/docker-compose.yml b/.devcontainer/docker-compose.yml
+index 640bcf4..144918c 100644
+--- a/.devcontainer/docker-compose.yml
++++ b/.devcontainer/docker-compose.yml
+@@ -10,9 +10,22 @@ services:
+     build:
+       context: .
+       dockerfile: Dockerfile
++      args:
++        SEMIO_REPO_DOWNLOADS: ${SEMIO_REPO_DOWNLOADS:-}
+     shm_size: 1gb
+     environment:
+       DEVCONTAINER: "true"
++      SEMIO_REPO_DOWNLOADS: ${SEMIO_REPO_DOWNLOADS:-}
++      # Starting this container confirms these installs for its own system:
++      # apt-get: build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono
++      #   fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils
++      #   libvulkan1 mesa-vulkan-drivers (dnf, pacman, zypper: linux_toolchain_packages in the native bootstrap)
++      # Homebrew: pkg-config cairo pango font-dejavu
++      # winget: Git.Git GitHub.GitLFS GitHub.cli BurntSushi.ripgrep.MSVC jqlang.jq SQLite.SQLite Python.Python.3.14 LLDB Python and LLVM of
++      #   NativeDebuggerSetupPolicy, Microsoft.DotNet.SDK.9 Microsoft.DotNet.SDK.10 f3d-app.f3d; C++ Build Tools; uv tool ruff (latest)
++      # Not verified (no hash in this repository): .NET SDK archives
++      SEMIO_SYSTEM_PACKAGES: confirmed
++      SEMIO_UNVERIFIED_DOWNLOADS: confirmed
+     volumes:
+       - ..:/workspaces/semio:cached
+     command: ["sleep", "infinity"]
+diff --git a/.github/actions/devcontainer-repo/action.yml b/.github/actions/devcontainer-repo/action.yml
+index cbb7e1f..5c92872 100644
+--- a/.github/actions/devcontainer-repo/action.yml
++++ b/.github/actions/devcontainer-repo/action.yml
+@@ -10,6 +10,17 @@ runs:
+         configFile: .devcontainer/devcontainer.json
+         push: never
+         inheritEnv: false
++        # This run confirms these installs for its own throwaway machine:
++        # apt-get: build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono
++        #   fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils
++        #   libvulkan1 mesa-vulkan-drivers (dnf, pacman, zypper: linux_toolchain_packages in the native bootstrap)
++        # Homebrew: pkg-config cairo pango font-dejavu
++        # winget: Git.Git GitHub.GitLFS GitHub.cli BurntSushi.ripgrep.MSVC jqlang.jq SQLite.SQLite Python.Python.3.14 LLDB Python and LLVM of
++        #   NativeDebuggerSetupPolicy, Microsoft.DotNet.SDK.9 Microsoft.DotNet.SDK.10 f3d-app.f3d; C++ Build Tools; uv tool ruff (latest)
++        # Not verified (no hash in this repository): .NET SDK archives
++        env: |
++          SEMIO_SYSTEM_PACKAGES=confirmed
++          SEMIO_UNVERIFIED_DOWNLOADS=confirmed
+         env: |
+           SEMIO_LANGUAGE=en
+           SEMIO_BUILD_MODE=prototype
+diff --git a/.github/actions/devcontainer-suites/action.yml b/.github/actions/devcontainer-suites/action.yml
+index 970a0d2..2739f7a 100644
+--- a/.github/actions/devcontainer-suites/action.yml
++++ b/.github/actions/devcontainer-suites/action.yml
+@@ -25,7 +25,17 @@ runs:
+         configFile: .devcontainer/devcontainer.json
+         push: never
+         inheritEnv: false
++        # This run confirms these installs for its own throwaway machine:
++        # apt-get: build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono
++        #   fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils
++        #   libvulkan1 mesa-vulkan-drivers (dnf, pacman, zypper: linux_toolchain_packages in the native bootstrap)
++        # Homebrew: pkg-config cairo pango font-dejavu
++        # winget: Git.Git GitHub.GitLFS GitHub.cli BurntSushi.ripgrep.MSVC jqlang.jq SQLite.SQLite Python.Python.3.14 LLDB Python and LLVM of
++        #   NativeDebuggerSetupPolicy, Microsoft.DotNet.SDK.9 Microsoft.DotNet.SDK.10 f3d-app.f3d; C++ Build Tools; uv tool ruff (latest)
++        # Not verified (no hash in this repository): .NET SDK archives
+         env: |
++          SEMIO_SYSTEM_PACKAGES=confirmed
++          SEMIO_UNVERIFIED_DOWNLOADS=confirmed
+           SEMIO_LANGUAGE=en
+           SEMIO_BUILD_MODE=prototype
+           SEMIO_BUILD_BUDGET_MS=21600000
+diff --git a/Cargo.toml b/Cargo.toml
+index 41b7ad6..e7b125a 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -798,6 +798,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏥️compile-health/🔌️ports/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/🧬️generation/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📊️metrics/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📐️model/🪪️entity/📦️packages/🦀️rust",
+diff --git a/README.md b/README.md
+index 3e237fc..b7a2270 100644
+--- a/README.md
++++ b/README.md
+@@ -642,15 +642,15 @@ available in English and German; Settings chooses the language, appearance and k
+ | Action | Dashboard command | Form inputs |
+ | --- | --- | --- |
+ | Browse and edit source | **Workspace Files** (`Ctrl+B F`) | Choose a file; edit in its native document tab, save with `Ctrl+B S`, or reload a clean document with `Ctrl+B R` |
+-| Inspect changed files | `@semio-tech/repo-developer-tools:git-status` | Path and untracked-file visibility |
+-| Review a diff | `@semio-tech/repo-developer-tools:git-diff` | Path, worktree or staged changes; a staged comparison takes one base revision |
+-| Browse history | `@semio-tech/repo-developer-tools:git-history` | Path, optional revision and result count |
+-| Inspect a revision | `@semio-tech/repo-developer-tools:git-show` | Single revision, path, summary or patch |
+-| Inspect line history | `@semio-tech/repo-developer-tools:git-blame` | File, optional revision, starting line and line count |
+-| Use an interactive terminal | `@semio-tech/repo-developer-tools:terminal` | Working directory and system shell |
+-| Check installed debuggers | `@semio-tech/repo-developer-tools:debuggers` | Availability and executable paths |
+-| Set up native debugging | `@semio-tech/repo-developer-tools:setup-debugger` | Verify LLDB's scripting runtime and repair fixed host packages |
+-| Debug a program | `@semio-tech/repo-developer-tools:debug` | Debugger profile, program file, working directory and program arguments |
++| Inspect changed files | `repo git status` | Path and untracked-file visibility |
++| Review a diff | `repo git diff` | Path, worktree or staged changes; a staged comparison takes one base revision |
++| Browse history | `repo git history` | Path, optional revision and result count |
++| Inspect a revision | `repo git show` | Single revision, path, summary or patch |
++| Inspect line history | `repo git blame` | File, optional revision, starting line and line count |
++| Use an interactive terminal | `repo terminal` | Working directory and system shell |
++| Check installed debuggers | `repo debugger list` | Availability and executable paths |
++| Set up native debugging | `repo debugger setup` | Verify LLDB's scripting runtime and repair fixed host packages |
++| Debug a program | `repo debug` | Debugger profile, program file, working directory and program arguments |
+ | Run several project targets | `tool:workspace/run-targets` | Targets, projects, parallel tasks and cache |
+ | Run a particular test file | `tool:workspace/bun-test` | Test file and owning project |
+ | Setup, build, test and check | `workspace:setup`, `workspace:build`, `workspace:test`, `repo-policy:verify` | Owner, scope and command-specific choices |
+diff --git a/📋️project.json b/📋️project.json
+index a0b9cf7..1df6dc9 100644
+--- a/📋️project.json
++++ b/📋️project.json
+@@ -454,7 +454,11 @@
+             "command": [
+               "repo",
+               "graph"
+-            ]
++            ],
++            "description": {
++              "en": "Inspect the build graph. Starts Bun.",
++              "de": "Build-Graph prüfen. Startet Bun."
++            }
+           },
+           {
+             "id": "build-projects",
+@@ -467,7 +471,11 @@
+               "repo",
+               "show",
+               "projects"
+-            ]
++            ],
++            "description": {
++              "en": "List build projects. Starts Bun.",
++              "de": "Build-Projekte auflisten. Startet Bun."
++            }
+           },
+           {
+             "id": "build-targets",
+@@ -480,7 +488,11 @@
+               "repo",
+               "show",
+               "targets"
+-            ]
++            ],
++            "description": {
++              "en": "List build targets. Starts Bun.",
++              "de": "Build-Ziele auflisten. Startet Bun."
++            }
+           },
+           {
+             "id": "build-project",
+@@ -505,7 +517,11 @@
+                 "kind": "text",
+                 "required": true
+               }
+-            ]
++            ],
++            "description": {
++              "en": "Inspect one build project. Starts Bun.",
++              "de": "Ein Build-Projekt prüfen. Startet Bun."
++            }
+           },
+           {
+             "id": "build-watch",
+@@ -582,8 +598,8 @@
+               "de": "Ausgewählten Build-Cache leeren"
+             },
+             "description": {
+-              "en": "Remove only the task results of the chosen backend; toolchains and sources stay.",
+-              "de": "Nur die Aufgabenergebnisse des gewählten Werkzeugs entfernen; Werkzeuge und Quellen bleiben."
++              "en": "Remove only the task results of the chosen backend; toolchains and sources stay. Starts Bun.",
++              "de": "Nur die Aufgabenergebnisse des gewählten Werkzeugs entfernen; Werkzeuge und Quellen bleiben. Startet Bun."
+             },
+             "verb": "reset",
+             "command": [
+@@ -616,8 +632,8 @@
+               "de": "Lokalen Remote-Build-Cache bereitstellen"
+             },
+             "description": {
+-              "en": "Serve a bounded remote cache for Bazel and Nx on this machine until stopped; clients point SEMIO_REMOTE_CACHE_ENDPOINT at it.",
+-              "de": "Einen begrenzten Remote-Cache für Bazel und Nx auf diesem Rechner bereitstellen, bis er gestoppt wird; Clients richten SEMIO_REMOTE_CACHE_ENDPOINT darauf."
++              "en": "Serve a bounded remote cache for Bazel and Nx on this machine until stopped; clients point SEMIO_REMOTE_CACHE_ENDPOINT at it. Starts Bun.",
++              "de": "Einen begrenzten Remote-Cache für Bazel und Nx auf diesem Rechner bereitstellen, bis er gestoppt wird; Clients richten SEMIO_REMOTE_CACHE_ENDPOINT darauf. Startet Bun."
+             },
+             "verb": "serve",
+             "command": [
+@@ -641,8 +657,8 @@
+               "de": "Einsammeln des Remote-Build-Caches planen"
+             },
+             "description": {
+-              "en": "List which unusable, idle and least recently used entries the remote cache store would lose; nothing is removed.",
+-              "de": "Auflisten, welche unbrauchbaren, ungenutzten und am längsten ungenutzten Einträge der Remote-Cache-Speicher verlieren würde; es wird nichts entfernt."
++              "en": "List which unusable, idle and least recently used entries the remote cache store would lose; nothing is removed. Starts Bun.",
++              "de": "Auflisten, welche unbrauchbaren, ungenutzten und am längsten ungenutzten Einträge der Remote-Cache-Speicher verlieren würde; es wird nichts entfernt. Startet Bun."
+             },
+             "verb": "inspect",
+             "command": [
+@@ -676,8 +692,8 @@
+               "de": "Remote-Execution-Dienst betreiben"
+             },
+             "description": {
+-              "en": "Run the in-house execution service with the shared store and a local worker on this machine until stopped so hermetic Bazel actions can run remotely; clients set the variables printed at start.",
+-              "de": "Den hauseigenen Ausführungsdienst mit dem gemeinsamen Speicher und einem lokalen Worker auf diesem Rechner bis zum Stopp betreiben, damit hermetische Bazel-Actions remote laufen können; Clients setzen die beim Start ausgegebenen Variablen."
++              "en": "Run the in-house execution service with the shared store and a local worker on this machine until stopped so hermetic Bazel actions can run remotely; clients set the variables printed at start. Starts Bun.",
++              "de": "Den hauseigenen Ausführungsdienst mit dem gemeinsamen Speicher und einem lokalen Worker auf diesem Rechner bis zum Stopp betreiben, damit hermetische Bazel-Actions remote laufen können; Clients setzen die beim Start ausgegebenen Variablen. Startet Bun."
+             },
+             "verb": "serve",
+             "command": [
+@@ -783,7 +799,11 @@
+                   }
+                 ]
+               }
+-            ]
++            ],
++            "description": {
++              "en": "Set up pinned build tools. Starts Bun.",
++              "de": "Festgelegte Build-Werkzeuge einrichten. Startet Bun."
++            }
+           },
+           {
+             "id": "build-preflight",
+@@ -808,8 +828,8 @@
+               "de": "Parität von Nx und Bazel prüfen"
+             },
+             "description": {
+-              "en": "Run the sample targets with both build tools into separate output roots and compare task graph, declared outputs, exit codes, test results and inputs; every difference that no documented rule explains fails.",
+-              "de": "Die Stichproben mit beiden Build-Werkzeugen in getrennte Ausgabewurzeln ausführen und Aufgabengraph, deklarierte Ausgaben, Exit-Codes, Testergebnisse und Eingaben vergleichen; jede Abweichung ohne dokumentierte Regel schlägt fehl."
++              "en": "Run the sample targets with both build tools into separate output roots and compare task graph, declared outputs, exit codes, test results and inputs; every difference that no documented rule explains fails. Starts Bun and may first install missing dependencies from the configured package registries.",
++              "de": "Die Stichproben mit beiden Build-Werkzeugen in getrennte Ausgabewurzeln ausführen und Aufgabengraph, deklarierte Ausgaben, Exit-Codes, Testergebnisse und Eingaben vergleichen; jede Abweichung ohne dokumentierte Regel schlägt fehl. Startet Bun und installiert gegebenenfalls zuerst fehlende Abhängigkeiten aus den eingerichteten Paketquellen."
+             },
+             "verb": "verify",
+             "command": [
+@@ -852,8 +872,8 @@
+               "de": "Abhängigkeiten des Workspace installieren"
+             },
+             "description": {
+-              "en": "Install the locked dependencies of every owner into the dependencies partition.",
+-              "de": "Die gesperrten Abhängigkeiten jedes Eigentümers in die Abhängigkeits-Partition installieren."
++              "en": "Install the locked dependencies of every owner into the dependencies partition. Starts Bun.",
++              "de": "Die gesperrten Abhängigkeiten jedes Eigentümers in die Abhängigkeits-Partition installieren. Startet Bun."
+             },
+             "verb": "setup",
+             "command": [
+@@ -870,8 +890,8 @@
+               "de": "Abhängigkeiten des Workspace sperren"
+             },
+             "description": {
+-              "en": "Regenerate bun.lock after a manifest edit; run the install afterwards.",
+-              "de": "bun.lock nach einer Manifest-Änderung neu erzeugen; danach die Installation ausführen."
++              "en": "Regenerate bun.lock after a manifest edit; run the install afterwards. Starts Bun.",
++              "de": "bun.lock nach einer Manifest-Änderung neu erzeugen; danach die Installation ausführen. Startet Bun."
+             },
+             "verb": "setup",
+             "command": [
+@@ -996,6 +1016,14 @@
+                 "claude-code": {},
+                 "codex": { "defaultToolsApprovalMode": "approve" }
+               }
++            },
++            "title": {
++              "en": "Serve the workspace MCP server over stdio",
++              "de": "Workspace-MCP-Server über stdio bereitstellen"
++            },
++            "description": {
++              "en": "The server agents use for workspace artifacts. Starts Bun.",
++              "de": "Der Server, den Agenten für Workspace-Artefakte nutzen. Startet Bun."
+             }
+           },
+           {
+@@ -1026,7 +1054,8 @@
+               "bun",
+               "--",
+               "x",
+-              "@modelcontextprotocol/inspector",
++              "--no-install",
++              "@modelcontextprotocol/inspector@2.19.0",
+               "--config",
+               ".mcp.json",
+               "--server",
+@@ -1037,6 +1066,14 @@
+               "port": 6274,
+               "portEnv": "CLIENT_PORT",
+               "printed": true
++            },
++            "title": {
++              "en": "Inspect the workspace MCP server",
++              "de": "Workspace-MCP-Server untersuchen"
++            },
++            "description": {
++              "en": "Runs the MCP Inspector 2.19.0 only when it is already installed; a person installs it with `bun add --global @modelcontextprotocol/inspector@2.19.0` from the npm registry. Starts Bun.",
++              "de": "Startet den MCP Inspector 2.19.0 nur, wenn er schon installiert ist; eine Person installiert ihn mit `bun add --global @modelcontextprotocol/inspector@2.19.0` aus der npm-Registry. Startet Bun."
+             }
+           },
+           {
+@@ -1052,6 +1089,14 @@
+             "ready": {
+               "port": 6010,
+               "portEnv": "STORYBOOK_PORT"
++            },
++            "title": {
++              "en": "Serve the built Storybook",
++              "de": "Gebautes Storybook bereitstellen"
++            },
++            "description": {
++              "en": "Build and serve the static Storybook on a local port. Starts Bun and may first install missing dependencies from the configured package registries.",
++              "de": "Das statische Storybook bauen und auf einem lokalen Port bereitstellen. Startet Bun und installiert gegebenenfalls zuerst fehlende Abhängigkeiten aus den eingerichteten Paketquellen."
+             }
+           },
+           {
+@@ -1173,8 +1218,8 @@
+               "de": "Bun-Testdatei ausführen"
+             },
+             "description": {
+-              "en": "Choose a test file and its build owner project; results appear in the dashboard task.",
+-              "de": "Testdatei und Build-Projekt auswählen; Ergebnisse erscheinen in der Dashboard-Aufgabe."
++              "en": "Choose a test file and its build owner project; results appear in the dashboard task. Starts Bun.",
++              "de": "Testdatei und Build-Projekt auswählen; Ergebnisse erscheinen in der Dashboard-Aufgabe. Startet Bun."
+             },
+             "verb": "test",
+             "command": [
+@@ -1272,8 +1317,8 @@
+               "de": "Verfasstes Skript ausführen"
+             },
+             "description": {
+-              "en": "Run a repository script through its build owner; add command words in Arguments.",
+-              "de": "Repository-Skript über sein Build-Projekt ausführen; Befehlswörter unter Argumente ergänzen."
++              "en": "Run a repository script through its build owner; add command words in Arguments. Starts Bun.",
++              "de": "Repository-Skript über sein Build-Projekt ausführen; Befehlswörter unter Argumente ergänzen. Startet Bun."
+             },
+             "verb": "run",
+             "command": [
+@@ -1484,40 +1529,6 @@
+               }
+             ]
+           },
+-          {
+-            "id": "native-cargo",
+-            "verb": "run",
+-            "command": [
+-              "repo",
+-              "exec",
+-              "--projects=workspace",
+-              "--dry-run={dry-run}",
+-              "--",
+-              "repo",
+-              "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/📜️script.ts",
+-              "native",
+-              "cargo"
+-            ],
+-            "parameters": [
+-              {
+-                "id": "dry-run",
+-                "title": {
+-                  "en": "Preview execution plan",
+-                  "de": "Ausführungsplan anzeigen"
+-                },
+-                "kind": "choice",
+-                "default": "false",
+-                "values": [
+-                  {
+-                    "id": "false"
+-                  },
+-                  {
+-                    "id": "true"
+-                  }
+-                ]
+-              }
+-            ]
+-          },
+           {
+             "id": "gemini",
+             "verb": "run",
+@@ -1525,7 +1536,15 @@
+               "gemini",
+               "--yolo"
+             ],
+-            "continuous": true
++            "continuous": true,
++            "title": {
++              "en": "Start the Gemini agent",
++              "de": "Gemini-Agenten starten"
++            },
++            "description": {
++              "en": "Needs an installed Gemini CLI. Starts the Gemini CLI with every approval switched off.",
++              "de": "Benötigt eine installierte Gemini-CLI. Startet die Gemini-CLI mit abgeschalteten Rückfragen."
++            }
+           },
+           {
+             "id": "kiro",
+@@ -1535,7 +1554,15 @@
+               "chat",
+               "--trust-all-tools"
+             ],
+-            "continuous": true
++            "continuous": true,
++            "title": {
++              "en": "Start the Kiro agent",
++              "de": "Kiro-Agenten starten"
++            },
++            "description": {
++              "en": "Needs an installed Kiro CLI. Starts the Kiro CLI trusting every tool without asking.",
++              "de": "Benötigt eine installierte Kiro-CLI. Startet die Kiro-CLI, die jedem Werkzeug ohne Rückfrage vertraut."
++            }
+           },
+           {
+             "id": "f3d",
+diff --git a/🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts b/🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts
+index 944cee1..4de5957 100644
+--- a/🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts
++++ b/🧪️tests/🧱️checked-in-asset-contracts/🟦️.ts
+@@ -16,8 +16,8 @@ const assets: Asset[] = [
+   { name: "codex starts the repo MCP server through the repo command", path: ".codex/config.toml", required: ['command = "repo"', 'args = ["mcp"]', 'SEMIO_REPO_MCP_CLIENT = "codex"'], forbidden: ["repo/client/client", "./📜️script.ts"] },
+   { name: "generic clients start the repo MCP server through the repo command", path: ".mcp.json", required: ['"command": "repo"', '"args": ["mcp"]', '"SEMIO_REPO_MCP_CLIENT": "client"'], forbidden: ["repo/client/client", "./📜️script.ts"] },
+   { name: "devcontainer provisions through the cross-platform workspace setup", path: ".devcontainer/devcontainer.json", required: ['"postCreateCommand": ["bash", "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh", "setup"]'], forbidden: ["repo/client/client", "./repo/client/mcp/go", "post-create.sh"] },
+-  { name: "native shell bootstrap installs the repo command and runs the workspace setup through it", path: `${modules}/🔩️native/🥾️bootstrap/🐚️.sh`, required: ["repo run repo-mcp:install", "repo run workspace:setup", "repo run @semio-tech/repo-developer-tools:setup-debugger"], forbidden: ["repo/client/client", "./repo/client/mcp/go", "💻️client"] },
+-  { name: "native windows bootstrap installs the repo command and runs the workspace setup through it", path: `${modules}/🔩️native/🥾️bootstrap/🔵️.ps1`, required: ['Join-Path $script:LauncherBin "repo.exe"', '@("run", "repo-mcp:install")', '@("run", "workspace:setup")', '@("run", "@semio-tech/repo-developer-tools:setup-debugger")'], forbidden: ["repo/client/client.exe", "./repo/client/mcp/go"] },
++  { name: "native shell bootstrap installs the repo command and runs the workspace setup through it", path: `${modules}/🔩️native/🥾️bootstrap/🐚️.sh`, required: ["repo run repo-mcp:install", "repo run workspace:setup", "debugger setup"], forbidden: ["repo/client/client", "./repo/client/mcp/go", "💻️client"] },
++  { name: "native windows bootstrap installs the repo command and runs the workspace setup through it", path: `${modules}/🔩️native/🥾️bootstrap/🔵️.ps1`, required: ['Join-Path $script:LauncherBin "repo.exe"', '@("run", "repo-mcp:install")', '@("run", "workspace:setup")', '@("debugger", "setup")'], forbidden: ["repo/client/client.exe", "./repo/client/mcp/go"] },
+ ];
+ 
+ for (const asset of assets) {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json
+index c382a83..0cab8e7 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🧪️testing/🎚️budget/🧪️tests/⏳️literal-deadlines/🔣️.json
+@@ -299,7 +299,6 @@
+   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/💨️smoke/🟦️.ts": 4,
+   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/🟦️.ts": 15,
+   "🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧭️journeys/🧰️support/🟦️.ts": 1,
+-  "🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧪️tests/🟦️.ts": 4,
+   "🛍️products/🦑️repo/🔨️modules/📐️model/🧪️tests/🆔️artifact-id/🟦️.ts": 1,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🔑️json-duplicate-keys/🧪️tests/🟦️.ts": 1,
+   "🛍️products/🦑️repo/🔨️modules/📚️library/⚖️laws/🔒️cache-correctness/🧪️tests/🔒️rules/🟦️.ts": 2,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+index a31e136..9efdb36 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -103,6 +103,7 @@ semio-framework-repo-cas-status = { path = "../../../📚️library/🏗️build
+ semio-framework-io-base64 = { path = "../../../../../../🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
+ semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-hash = { workspace = true }
++semio-framework-repo-developer-tools = { path = "../../../💻️client/🛠️developer-tools/📦️packages/🦀️rust" }
+ semio-framework-repo-dashboard = { path = "../../../🎛️dashboard/📦️packages/🦀️rust" }
+ semio-framework-repo-dashboard-fleet = { path = "../../../🎛️dashboard/📊️fleet/📦️packages/🦀️rust" }
+ semio-framework-repo-fleet-output = { path = "../../../📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🌊️stream/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+index 5c9784c..74c5cc7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -43,6 +43,7 @@ fn repository(mut original: Vec<OsString>) {
+         finish_installation(result);
+         finish(Outcome::Done.exit());
+     }
++    take_offline_flag(&mut original);
+     entrypoint::order_repository_prefix(&mut original).unwrap_or_else(|error| refusal(error));
+     let (selected, arguments) = entrypoint::repository_prefix(&original).unwrap_or_else(|error| refusal(error));
+     let root = selected.map(|path| {
+@@ -79,6 +80,9 @@ fn repository(mut original: Vec<OsString>) {
+     }
+     let unicode_prefix = arguments.iter().take_while(|value| value.to_str().is_some()).count();
+     let unicode = unicode_prefix == arguments.len();
++    if unicode && unicode_root {
++        if let Some(code) = repo_cli::developer_tools(&argv, root.as_deref()) { finish(code); }
++    }
+     if unicode {
+         if let Some(code) = entrypoint::run_native_verify(&argv, gated.as_deref()) { finish(code); }
+     }
+@@ -260,6 +264,23 @@ fn dispatch_private_worker(original: &[OsString]) {
+     }
+ }
+ 
++/// 🔌️ `repo --offline` before the command switches every download off for this process and its children.
++fn take_offline_flag(original: &mut Vec<OsString>) {
++    let mut index = 0;
++    let mut flagged = false;
++    while let Some(word) = original.get(index).and_then(|word| word.to_str()) {
++        if word == "--offline" { original.remove(index); flagged = true; continue; }
++        if matches!(word, "--repo" | "--language") { index += 2; continue; }
++        if !word.starts_with('-') { break; }
++        index += 1;
++    }
++    if flagged { std::env::set_var("SEMIO_REPO_DOWNLOADS", "off"); }
++    if std::env::var("SEMIO_REPO_DOWNLOADS").is_ok_and(|value| value.trim().eq_ignore_ascii_case("off")) {
++        std::env::set_var("CARGO_NET_OFFLINE", "true");
++        std::env::set_var("UV_OFFLINE", "1");
++    }
++}
++
+ fn finish(code: i32) -> ! {
+     profile::flush();
+     std::process::exit(code)
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json
+index 82bd435..47d5877 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/root.json
+@@ -177,5 +177,9 @@
+     {"usage": "self-check [--boot-seconds <s>] [--language <en|de>]", "summary": {"en": "Prove that this binary can be the daemon: validate its texts and schemas and boot two daemons on scratch directories; prints one JSON line, exit 1 on failure", "de": "Belegen, dass diese Binärdatei der Daemon sein kann: Texte und Schemas prüfen und zwei Daemons auf Scratch-Verzeichnissen starten; gibt eine JSON-Zeile aus, Exit 1 bei Fehler"}, "arguments": [{"name": "words", "variadic": true}], "raw": true, "effects": ["reads", "writes"], "mcp": {"excluded": {"en": "Starts trial daemons of the synchronisation.", "de": "Startet Probe-Daemons der Synchronisation."}}}
+   ]},
+   {"usage": "completion <bash|zsh|fish|powershell>", "summary": {"en": "Print the completion script of a shell", "de": "Das Vervollständigungsskript einer Shell ausgeben"}, "arguments": [{"name": "shell", "required": true}], "effects": ["reads"], "mcp": {"excluded": {"en": "Prints a script for the shell of a person.", "de": "Gibt ein Skript für die Shell einer Person aus."}}},
+-  {"usage": "dashboard [arguments]...", "summary": {"en": "Open the human control plane", "de": "Die Steuerzentrale für Menschen öffnen"}, "entrypoint": true, "arguments": [{"name": "arguments", "variadic": true}], "effects": ["reads", "writes", "deletes", "remote", "person"], "mcp": {"excluded": {"en": "The control plane of people; agents never use it.", "de": "Die Steuerzentrale der Menschen; Agenten nutzen sie nie."}}}
++  {"usage": "dashboard [arguments]...", "summary": {"en": "Open the human control plane", "de": "Die Steuerzentrale für Menschen öffnen"}, "entrypoint": true, "arguments": [{"name": "arguments", "variadic": true}], "effects": ["reads", "writes", "deletes", "remote", "person"], "mcp": {"excluded": {"en": "The control plane of people; agents never use it.", "de": "Die Steuerzentrale der Menschen; Agenten nutzen sie nie."}}},
++  {"usage": "git", "summary": {"en": "Read the repository with git, changing nothing", "de": "Das Repository mit git lesen, ohne etwas zu ändern"}, "children": [{"usage": "status", "summary": {"en": "Show changed and untracked files", "de": "Geänderte und unversionierte Dateien zeigen"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {"omit": ["page"]}}, "flags": [{"name": "path", "type": "text", "usage": {"en": "Workspace-relative path", "de": "Workspace-relative Pfadangabe"}}, {"name": "untracked", "type": "text", "usage": {"en": "normal, all or no", "de": "normal, all oder no"}}, {"name": "page", "type": "text", "usage": {"en": "auto, off or rows per screen", "de": "auto, off oder Zeilen je Bildschirm"}}]}, {"usage": "diff", "summary": {"en": "Show changes page by page", "de": "Änderungen seitenweise zeigen"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {"omit": ["page"]}}, "flags": [{"name": "path", "type": "text", "usage": {"en": "Workspace-relative path", "de": "Workspace-relative Pfadangabe"}}, {"name": "area", "type": "text", "usage": {"en": "worktree or staged", "de": "worktree oder staged"}}, {"name": "revision", "type": "text", "usage": {"en": "Revision or range", "de": "Revision oder Bereich"}}, {"name": "page", "type": "text", "usage": {"en": "auto, off or rows per screen", "de": "auto, off oder Zeilen je Bildschirm"}}]}, {"usage": "history", "summary": {"en": "Show commits", "de": "Commits zeigen"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {"omit": ["page"]}}, "flags": [{"name": "path", "type": "text", "usage": {"en": "Workspace-relative path", "de": "Workspace-relative Pfadangabe"}}, {"name": "revision", "type": "text", "usage": {"en": "Revision or range", "de": "Revision oder Bereich"}}, {"name": "count", "type": "int", "usage": {"en": "Number of commits", "de": "Anzahl der Commits"}}, {"name": "page", "type": "text", "usage": {"en": "auto, off or rows per screen", "de": "auto, off oder Zeilen je Bildschirm"}}]}, {"usage": "show", "summary": {"en": "Inspect one revision", "de": "Eine Revision ansehen"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {"omit": ["page"]}}, "flags": [{"name": "path", "type": "text", "usage": {"en": "Workspace-relative path", "de": "Workspace-relative Pfadangabe"}}, {"name": "revision", "type": "text", "usage": {"en": "Revision or range", "de": "Revision oder Bereich"}}, {"name": "view", "type": "text", "usage": {"en": "summary or patch", "de": "summary oder patch"}}, {"name": "page", "type": "text", "usage": {"en": "auto, off or rows per screen", "de": "auto, off oder Zeilen je Bildschirm"}}]}, {"usage": "blame", "summary": {"en": "Show who changed each line", "de": "Zeigen, wer welche Zeile änderte"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {"omit": ["page"]}}, "flags": [{"name": "file", "type": "text", "usage": {"en": "Workspace-relative file", "de": "Workspace-relative Datei"}, "required": true}, {"name": "revision", "type": "text", "usage": {"en": "Revision or range", "de": "Revision oder Bereich"}}, {"name": "line", "type": "int", "usage": {"en": "First line", "de": "Erste Zeile"}}, {"name": "count", "type": "int", "usage": {"en": "Number of lines", "de": "Anzahl der Zeilen"}}, {"name": "page", "type": "text", "usage": {"en": "auto, off or rows per screen", "de": "auto, off oder Zeilen je Bildschirm"}}]}]},
++  {"usage": "terminal", "summary": {"en": "Open a shell in the workspace", "de": "Eine Shell im Workspace öffnen"}, "raw": true, "effects": ["reads", "writes", "person"], "mcp": {"excluded": {"en": "Starts an interactive program in the terminal of a person.", "de": "Startet ein interaktives Programm im Terminal einer Person."}}, "flags": [{"name": "directory", "type": "text", "usage": {"en": "Working directory", "de": "Arbeitsverzeichnis"}}, {"name": "shell", "type": "text", "usage": {"en": "system, bash, zsh, powershell or cmd", "de": "system, bash, zsh, powershell oder cmd"}}]},
++  {"usage": "debug", "summary": {"en": "Debug a program with a fixed profile", "de": "Ein Programm mit einem festen Profil debuggen"}, "raw": true, "effects": ["reads", "writes", "person"], "mcp": {"excluded": {"en": "Starts an interactive program in the terminal of a person.", "de": "Startet ein interaktives Programm im Terminal einer Person."}}, "flags": [{"name": "profile", "type": "text", "usage": {"en": "Debugger profile", "de": "Debugger-Profil"}}, {"name": "program", "type": "text", "usage": {"en": "Workspace-relative program", "de": "Workspace-relatives Programm"}, "required": true}, {"name": "directory", "type": "text", "usage": {"en": "Working directory", "de": "Arbeitsverzeichnis"}}, {"name": "arguments", "type": "text", "usage": {"en": "Program arguments as a JSON list", "de": "Programmargumente als JSON-Liste"}}]},
++  {"usage": "debugger", "summary": {"en": "Inspect and set up debuggers", "de": "Debugger prüfen und einrichten"}, "children": [{"usage": "list", "summary": {"en": "List installed debugger profiles", "de": "Installierte Debugger-Profile auflisten"}, "raw": true, "effects": ["reads"], "mcp": {"derived": {}}}, {"usage": "setup", "summary": {"en": "Verify LLDB and install it after confirmation", "de": "LLDB prüfen und nach Bestätigung installieren"}, "raw": true, "effects": ["reads", "writes", "remote", "person"], "mcp": {"excluded": {"en": "Downloads software after a person confirms.", "de": "Lädt Software, nachdem eine Person es bestätigt hat."}}}]}
+ ]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust/Cargo.toml
+index 6a28475..0cf2afb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/📦️packages/🦀️rust/Cargo.toml
+@@ -24,6 +24,7 @@ path = "../../🦀️.rs"
+ [dependencies]
+ semio-framework-repo-commands = { path = "../../../../📇️commands/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
++semio-framework-repo-developer-tools = { path = "../../../../../💻️client/🛠️developer-tools/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-verbs = { path = "../../../🚦️verbs/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-replica-verbs = { path = "../../../🚦️verbs/🔁️replica-verbs/📦️packages/🦀️rust" }
+ semio-framework-replica-join-verbs = { path = "../../../🚦️verbs/🌱️replica-join-verbs/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+index 54e7bb1..f9f9ac7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🌳️command-tree/🦀️.rs
+@@ -19,6 +19,15 @@ pub const DEFAULT_TIMEOUT_NANOSECONDS: i64 = 300_000_000_000;
+ 
+ /// 🔌️ The action of every declared path; `mcp` is bound by the caller, which owns the server.
+ const ACTIONS: &[(&str, Action)] = &[
++    ("git status", developer),
++    ("git diff", developer),
++    ("git history", developer),
++    ("git show", developer),
++    ("git blame", developer),
++    ("terminal", developer),
++    ("debug", developer),
++    ("debugger list", developer),
++    ("debugger setup", developer),
+     ("graphql", verbs::graphql),
+     ("test", verbs::test),
+     ("ticket change", verbs::ticket_change),
+@@ -153,6 +162,18 @@ fn completion(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+     invocation.out.write_all(script.as_bytes()).map_err(|error| CliError::Message(error.to_string()))
+ }
+ 
++/// 🛠️ The developer tools; the entrypoint serves them first, this binding serves help and in-process calls.
++fn developer(invocation: &mut semio_framework_repo_cli_command_framework::Invocation<'_>) -> Result<(), semio_framework_repo_cli_command_framework::CliError> {
++    let mut words: Vec<String> = invocation.parsed.chain.iter().skip(1).map(|command| command.name().to_owned()).chain(invocation.parsed.positional.iter().cloned()).collect();
++    if let Some(language) = invocation.parsed.explicit_language() { words.extend(["--language".to_owned(), language.to_owned()]); }
++    let done = semio_framework_repo_developer_tools::try_run(&words, invocation.repo_root.path(), &mut semio_framework_repo_developer_tools::Streams { out: &mut *invocation.out, err: &mut *invocation.err });
++    match done {
++        Some(0) => Ok(()),
++        Some(code) => Err(semio_framework_repo_cli_command_framework::CliError::Exit(code)),
++        None => invocation.show_help(),
++    }
++}
++
+ fn registered(path: &[&str]) -> &'static Node {
+     commands::domain_node(path).expect("declared command path")
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+index f191e26..f3ac7e3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -148,6 +148,13 @@ pub fn install_flight(args: &[String]) -> Option<i32> {
+ 
+ pub fn observe_cache_verification_cancellation() -> Option<impl Fn() -> bool+Sync> { script_runtime::observe_cancellation() }
+ 
++/// 🛠️ `repo git`, `repo terminal`, `repo debug` and `repo debugger` in the selected checkout, else the one around the working directory, else there.
++pub fn developer_tools(arguments: &[String], selected: Option<&std::path::Path>) -> Option<i32> {
++    let directory = std::env::current_dir().ok()?;
++    let root = selected.map(std::path::Path::to_path_buf).or_else(|| semio_framework_repo_workspace::select_repo_root(&directory, None).ok()).unwrap_or(directory);
++    semio_framework_repo_developer_tools::try_run(arguments, &root, &mut semio_framework_repo_developer_tools::Streams { out: &mut std::io::stdout(), err: &mut std::io::stderr() })
++}
++
+ /// 📣️ Writes diagnostic bytes straight to the terminal of this process.
+ pub(crate) fn write_terminal_diagnostic_raw(bytes: &[u8]) -> std::io::Result<()> {
+     use std::io::Write;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md
+index 42b69cf..c91ebaf 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/README.md
+@@ -46,7 +46,7 @@ an owner target or typed dashboard declaration.
+ | Create a file or folder | **Workspace Files**, **New file** (`Ctrl+B N`) or **New folder** (`Ctrl+B M`) | Enter a portable name in the current directory. Enter applies; Escape cancels. New files open in the native document editor. |
+ | Rename or remove an entry | **Workspace Files**, **Rename entry** (`Ctrl+B E`) or **Remove and retain entry** (`Ctrl+B X`) | Select a file or a bounded folder tree (at most 4096 entries including its root). Rename requires an absent destination. Removal requires typing the exact selected name and retains the actual tree in local event history; inspect its recovery location in the readonly history browser. |
+ | Inspect and maintain local history | **Inspect history** (`Ctrl+B J`), **Reconcile history** (`Ctrl+B K`), **Archive history segment** (`Ctrl+B A`), **Next history page** (`Ctrl+B P`) | Inspect bounded counts and pending transitions. Reconcile or archive requires typing the displayed inspected selection identifier; The confirmation starts empty. A pending transition must be reconciled before archive. Escape requests cancellation. |
+-| Use a workspace shell | `@semio-tech/repo-developer-tools:terminal` | Choose the directory and platform shell. Input, output and cancellation stay in the task view. |
++| Use a workspace shell | `repo terminal` | Choose the directory and platform shell. Input, output and cancellation stay in the task view. |
+ | Prepare the checkout | `workspace:setup` | Start the setup task; read progress in its output. For native toolchain repair choose `workspace:setup-native`. |
+ | Inspect build commands | `tool:workspace/build-help` | Read the current runner's help in retained task output. |
+ | Test affected projects | `tool:workspace/build-affected` | Choose target names, backend and optional prototype/release configuration. |
+@@ -61,10 +61,10 @@ an owner target or typed dashboard declaration.
+ | Retry or cancel | Selected task in the overview or its output | **Restart** (`Ctrl+B r`), **Stop** (`Ctrl+B c`) or **Kill** (`Ctrl+B k`) controls the task and descendants. Closing its view keeps it running. |
+ | Monitor workers | **Fleet** (`Ctrl+B W`) | Filter origins by name or readiness with `Ctrl+B i`. Enter shows the selected worker's refusal, attempt count and recent stage outcomes alongside its metrics. Esc returns to the same selection and filter. |
+ | Diagnose a fleet cache refusal | **New Task**, search **Show the remote build cache** (`tool:workspace/build-remote-cache-status`) | Read the server response, protocol authorization and, when reported, the content store’s free space and reserve. Worker readiness appears separately in **Fleet**. |
+-| Set up native debugging | `@semio-tech/repo-developer-tools:setup-debugger` | **Set Up Native Debugger** verifies LLDB and its Python runtime before installing anything, then repairs the fixed host packages when required. |
+-| Debug interactively | `@semio-tech/repo-developer-tools:debug` | Check `debuggers` for installed tools, then select Node.js Inspector, Python Pdb, GDB or LLDB, a workspace program, working directory and literal program argument list. Toggle task input with `Ctrl+B t` to set breakpoints and step; stop or restart with the task menu. Node uses a fresh local inspector port. Windows GDB currently accepts ASCII target and working-directory paths; use verified LLDB for Unicode native targets. |
+-| Inspect repository changes | `@semio-tech/repo-developer-tools:git-status`, `git-diff`, `git-history` | Choose path, change area or revision in the form; staged diffs take one base revision. |
+-| Inspect a revision or line history | `@semio-tech/repo-developer-tools:git-show`, `@semio-tech/repo-developer-tools:git-blame` | For Show choose one revision, path and summary/patch view. For Blame choose file, optional revision, starting line and up to 500 lines. |
++| Set up native debugging | `repo debugger setup` | **Set Up Native Debugger** verifies LLDB and its Python runtime before installing anything, then repairs the fixed host packages when required. |
++| Debug interactively | `repo debug` | Check `repo debugger list` for installed tools, then select Node.js Inspector, Python Pdb, GDB or LLDB, a workspace program, working directory and literal program argument list. Toggle task input with `Ctrl+B t` to set breakpoints and step; stop or restart with the task menu. Node uses a fresh local inspector port. Windows GDB currently accepts ASCII target and working-directory paths; use verified LLDB for Unicode native targets. |
++| Inspect repository changes | `repo git status`, `diff`, `history` | Choose path, change area or revision in the form; staged diffs take one base revision. |
++| Inspect a revision or line history | `repo git show`, `repo git blame` | For Show choose one revision, path and summary/patch view. For Blame choose file, optional revision, starting line and up to 500 lines. |
+ | Start a ticket | **New Task → Tickets → Open Ticket** | Enter a title, goal ID and work request, choose a client, then confirm. The supervised task shows the new ticket ID. |
+ | Manage tickets and goals | `repo` plus `ticket`, `goal`, `analyze`, `tree` or `statute` | Select the domain action, fill in its typed parameters and confirm any state-changing action. |
+ | Start developer tools | `tool` plus `mcp`, `storybook`, or the tool name | Select the registered tool; readiness and process controls appear in its task. |
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs
+index 6ea5aa5..e559878 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🏗️workspace/🦀️.rs
+@@ -127,7 +127,7 @@ impl Workspace {
+         Self::with_fixture_tool(name, "localizedForm")
+     }
+ 
+-    /// 🐚️ Uses the immutable production developer operation with a test-owned original invocation.
++    /// 🐚️ Runs the production `repo terminal` as a declared tool.
+     pub fn with_terminal_tool(name: &str) -> Self {
+         Self::with_fixture_tool(name, "workspaceTerminal")
+     }
+@@ -139,7 +139,7 @@ impl Workspace {
+         let fixture = journey_fixture();
+         let mut tool = fixture[key]["tool"].clone();
+         if key == "workspaceTerminal" { tool["parameters"][1]["default"] = fixture[key][if cfg!(windows) { "windowsShell" } else { "unixShell" }].clone(); }
+-        tool["command"][1] = fixture_script().display().to_string().into();
++        if tool["command"][0] == "bun" { tool["command"][1] = fixture_script().display().to_string().into(); }
+         manifest["metadata"]["semio"]["dashboard"]["tools"].as_array_mut().unwrap().push(tool);
+         std::fs::write(path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
+         workspace
+@@ -229,7 +229,6 @@ impl Workspace {
+     pub fn opened_url_path(&self) -> PathBuf { self.runtime.join("opened.json") }
+ 
+     /// 🧾️ A durable independent receipt unaffected by native terminal hard wrapping.
+-    pub fn terminal_receipt_path(&self) -> PathBuf { self.runtime.join("t.json") }
+ 
+     /// 📐️ Physical console cursor facts of the immutable fixture width probe.
+     pub fn width_probe_path(&self) -> PathBuf { self.runtime.join("width.json") }
+@@ -259,7 +258,6 @@ impl Workspace {
+             ("SEMIO_DASHBOARD_RUNTIME_DIR".into(), self.runtime.display().to_string()),
+             ("SEMIO_DASHBOARD_INSTANCE".into(), String::new()),
+             ("SEMIO_DASHBOARD_CONFIG".into(), self.preference_path().display().to_string()),
+-            ("JOURNEY_TERMINAL_RECORD".into(), self.terminal_receipt_path().display().to_string()),
+             ("JOURNEY_WIDTH_RECORD".into(), self.width_probe_path().display().to_string()),
+             ("SEMIO_LANGUAGE".into(), "en".into()),
+             ("SEMIO_APPEARANCE".into(), String::new()),
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs
+index 3df562c..8c3d2ee 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs
+@@ -949,7 +949,7 @@ pub fn a_workspace_terminal_streams_shell_input_and_exits_inside_the_dashboard()
+     assert!(form.contains(&format!("Shell: ‹{}›", flow[if cfg!(windows) { "windowsShell" } else { "unixShell" }].as_str().unwrap())));
+     for _ in 0..4 { term.send(b"\x1b[B"); }
+     term.send(terminal::ENTER);
+-    term.wait_for("Running developer command: terminal", SLOW).unwrap();
++    term.wait_for(flow["expectedNotice"].as_str().unwrap(), SLOW).unwrap();
+     std::thread::sleep(Duration::from_millis(500));
+     term.type_text(input[0].as_str().unwrap());
+     term.send(terminal::ENTER);
+@@ -960,9 +960,6 @@ pub fn a_workspace_terminal_streams_shell_input_and_exits_inside_the_dashboard()
+     assert_eq!(task["code"], 0);
+     term.wait_until("the terminal exit on screen", SLOW, shows_end).unwrap();
+     let log = ws.ok(&["logs", task["session"].as_str().unwrap()]);
+-    let received = wait_json(&ws.terminal_receipt_path(), "the production terminal receiver's exact arguments and root");
+-    assert_eq!(received["args"], flow["expectedArguments"][if cfg!(windows) { "windows" } else { "unix" }]);
+-    assert_eq!(std::path::Path::new(received["root"].as_str().unwrap()).canonicalize().unwrap(), ws.root);
+     let raw = ws.ok(&["logs", task["session"].as_str().unwrap(), "--raw"]);
+     let after = raw.split_once(&format!("\n{}", flow["expectedLine"].as_str().unwrap())).expect("the actual shell emitted the probe at the start of a raw terminal line").1;
+     assert!(after.starts_with('\r') || after.starts_with('\n') || after.starts_with("\x1b["), "the shell receipt has unexpected trailing text: {log}");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🏗️workspace/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🏗️workspace/🟦️.ts
+index 783fdd8..2c8407d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🏗️workspace/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🏗️workspace/🟦️.ts
+@@ -74,16 +74,6 @@ export async function runScriptProgram(): Promise<void> {
+     const delay = Number(process.env.JOURNEY_OPEN_DELAY ?? "0");
+     writeFileSync(process.env.JOURNEY_OPEN_RECORD!, JSON.stringify({ url: rest[0], ...(delay > 0 ? { pid: process.pid } : {}) }));
+     if (delay > 0) await Bun.sleep(delay);
+-  } else if (mode === "terminal") {
+-    const { parseDeveloperArguments, planDeveloperRequest } = await import("../../../../../💻️client/🛠️developer-tools/🟦️.ts");
+-    const { developerMessageV1 } = await import("../../../../../💻️client/🛠️developer-tools/🏃️process/🟦️.ts");
+-    const root = process.cwd();
+-    const request = parseDeveloperArguments(["terminal", ...rest]);
+-    writeFileSync(process.env.JOURNEY_TERMINAL_RECORD!, JSON.stringify({ args: rest, root }));
+-    out(`[developer-tools] ${developerMessageV1("running")}: terminal`);
+-    const plan = await planDeveloperRequest(root, request, process.platform, process.env);
+-    const shell = Bun.spawn([plan.command, ...plan.args], { cwd: plan.cwd, stdin: "inherit", stdout: "inherit", stderr: "inherit" });
+-    process.exit(await shell.exited);
+   } else if (mode === "probe") {
+     const response = await fetch(rest[0]!);
+     out(`PROBE ${response.status} ${await response.text()}`);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json
+index 420f470..ed6c36a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧪️tests/🧫️fixtures/🧭️journeys/🔣️.json
+@@ -484,8 +484,7 @@
+       },
+       "continuous": true,
+       "command": [
+-        "bun",
+-        "{fixture-script}",
++        "repo",
+         "terminal"
+       ],
+       "parameters": [
+@@ -539,20 +538,7 @@
+         "exit"
+       ]
+     },
+-    "expectedArguments": {
+-      "windows": [
+-        "--directory",
+-        ".",
+-        "--shell",
+-        "cmd"
+-      ],
+-      "unix": [
+-        "--directory",
+-        ".",
+-        "--shell",
+-        "system"
+-      ]
+-    },
++    "expectedNotice": "[developer-tools] Terminal:",
+     "expectedLine": "SEMIO_TERMINAL_PROBE"
+   },
+   "repository": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️journeys/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️journeys/🔣️.json
+index 9afa432..f2ff060 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️journeys/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🎛️dashboard/🧬️schema/🧭️journeys/🔣️.json
+@@ -698,7 +698,7 @@
+         "windowsShell",
+         "unixShell",
+         "input",
+-        "expectedArguments",
++        "expectedNotice",
+         "expectedLine"
+       ],
+       "properties": {
+@@ -728,18 +728,8 @@
+             }
+           }
+         },
+-        "expectedArguments": {
+-          "type": "object",
+-          "required": [
+-            "windows",
+-            "unix"
+-          ],
+-          "additionalProperties": {
+-            "type": "array",
+-            "items": {
+-              "type": "string"
+-            }
+-          }
++        "expectedNotice": {
++          "type": "string"
+         },
+         "expectedLine": {
+           "type": "string"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🏃️process/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🏃️process/🟦️.ts
+deleted file mode 100644
+index bb09119..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🏃️process/🟦️.ts
++++ /dev/null
+@@ -1,79 +0,0 @@
+-import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+-import {spawnSync} from "node:child_process";
+-import {join,isAbsolute} from "node:path";
+-import setupSchema from "../🧬️schema/🔣️.json" with {type:"json"};
+-import {BundleScript,scriptInvocationBudget,advanceScriptInvocation,requireIssuedScriptInvocationV1,createIssuedResourceControlV1,requireIssuedResourceControlInvocationV1,type ScriptInvocation} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {runOwnedCommand} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+-import {parseDeveloperArguments,readDeveloperRequest,planDeveloperRequest,nativeDebuggerLocations,type DeveloperRequest,type DeveloperPlan,type DeveloperProcess} from "../🟦️.ts";
+-import { runtimeWhichV1 } from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
+-
+-const messages={setupPrivilege:{en:"Native debugger setup requires existing operating-system installation privileges (root or noninteractive sudo on Linux; an elevated host bootstrap for machine LLVM on Windows). Complete the host provisioning prerequisite, then retry Set Up Native Debugger.",de:"Die Einrichtung des nativen Debuggers erfordert vorhandene Installationsrechte des Betriebssystems (root oder nichtinteraktives sudo unter Linux; erhöhte Host-Einrichtung für maschinenweites LLVM unter Windows). Host-Voraussetzung erfüllen und Nativen Debugger Einrichten erneut ausführen."},setupManager:{en:"No supported host package manager is available. Complete the documented host provisioning, then retry Set Up Native Debugger.",de:"Kein unterstützter Host-Paketmanager verfügbar. Die dokumentierte Host-Einrichtung abschließen und Nativen Debugger Einrichten erneut ausführen."},setupProbe:{en:"LLDB must start successfully with its Python runtime and evaluate 42. Set Up Native Debugger could not establish that usable frontend.",de:"LLDB muss mit seiner Python-Laufzeit erfolgreich starten und 42 auswerten. Nativen Debugger Einrichten konnte diesen funktionsfähigen Start nicht nachweisen."},setupReady:{en:"Native debugger verified",de:"Nativer Debugger geprüft"},nativePath:{en:"This Windows GDB profile requires ASCII native program and working-directory paths; the installed MinGW build cannot launch Unicode target paths. Check the LLDB installation in Debugger Availability before selecting it for Unicode native targets; missing LLDB still needs setup.",de:"Dieses Windows-GDB-Profil erfordert ASCII-Pfade für natives Programm und Arbeitsverzeichnis; der installierte MinGW-Build kann Unicode-Zielpfade nicht starten. Vor der Wahl von LLDB für native Unicode-Ziele dessen Installation mit Debugger-Verfügbarkeit prüfen; fehlendes LLDB muss zuerst eingerichtet werden."},debugMissing:{en:"The debugger is unavailable on PATH. Run Debugger Availability, choose an available profile, or run Set Up Native Debugger for LLDB.",de:"Der Debugger ist auf PATH nicht verfügbar. Debugger-Verfügbarkeit ausführen, ein verfügbares Profil wählen oder Nativen Debugger Einrichten für LLDB ausführen."},available:{en:"Executable installed; target support depends on the selected program",de:"Programm installiert; Zielunterstützung hängt vom gewählten Programm ab"},unavailable:{en:"Unavailable: choose another profile; LLDB uses Set Up Native Debugger",de:"Nicht verfügbar: Anderes Profil wählen; LLDB verwendet Nativen Debugger Einrichten"},inventory:{en:"Installed debugger profiles",de:"Installierte Debugger-Profile"},argumentLimit:{en:"Program arguments must be a JSON list of up to 64 strings and 8192 characters in total.",de:"Programmargumente müssen eine JSON-Liste aus höchstens 64 Zeichenketten und insgesamt 8192 Zeichen sein."},invalid:{en:"Invalid or duplicate parameters. Check the required values and supported choices.",de:"Ungültige oder doppelte Parameter. Erforderliche Werte und unterstützte Optionen prüfen."},path:{en:"Choose an existing workspace-relative file or directory without traversal or symlink escape.",de:"Eine vorhandene workspace-relative Datei oder ein Verzeichnis ohne Pfadtraversierung oder Symlink-Ausbruch wählen."},revision:{en:"Choose a revision or range without leading options or command separators.",de:"Eine Revision oder einen Bereich ohne führende Optionen oder Befehlstrennzeichen wählen."},running:{en:"Running developer command",de:"Entwicklerbefehl wird ausgeführt"},missing:{en:"The selected program is unavailable. Choose an installed shell or program.",de:"Das gewählte Programm ist nicht verfügbar. Wähle eine installierte Shell oder ein installiertes Programm."}};
+-export function developerMessageV1(id:keyof typeof messages):string {return noticeLanguagesV1(["en","de"] as const).map(language=>messages[id][language]).join(" / ");}
+-
+-/** 🧰️ Closed provisioning inputs describe host facts without accepting arbitrary package commands. */
+-export interface NativeDebuggerSetupSelectionV1 {readonly platform:string;readonly manager?:string;readonly privilege:"root"|"sudo"|"none";readonly environment:Readonly<Record<string,string|undefined>>;}
+-/** 📋️ Each fixed package-manager step retains its original workspace and exact argv. */
+-export interface NativeDebuggerSetupStepV1 extends DeveloperPlan {readonly id:"privilege"|"python"|"lldb";}
+-/** 🎛️ Host effects use one process port and the exact original cancellation signal. */
+-export interface NativeDebuggerSetupHostV1 extends NativeDebuggerSetupSelectionV1 {find(program:string):string|null;run(plan:DeveloperPlan,signal:AbortSignal):Promise<void>;capture(plan:DeveloperPlan,signal:AbortSignal):Promise<string>;}
+-
+-/** 🔐 Linux debugger installation is root, or sudo only when `sudo -n true` succeeds. */
+-export function linuxDebuggerPrivilegeV1(isRoot: boolean, sudoAvailable: boolean, noninteractive: boolean): "root" | "sudo" | "none" {
+- return isRoot ? "root" : sudoAvailable && noninteractive ? "sudo" : "none";
+-}
+-
+-/** 🧬️ Expands only schema-owned host plans and known absolute Windows installation roots. */
+-export function planNativeDebuggerProvisionV1(host:NativeDebuggerSetupSelectionV1,cwd:string):NativeDebuggerSetupStepV1[]{
+- const policy=setupSchema.$defs.NativeDebuggerSetupPolicy.const,installer=policy.installers.find(row=>row.platform===host.platform&&row.manager===host.manager);if(!installer)throw Error("developer.setup.manager-unavailable");
+- if(host.platform==="linux"&&host.privilege!=="root"&&host.privilege!=="sudo")throw Error("developer.setup.privilege-required");const locations=nativeDebuggerLocations(host.platform,host.environment);if(host.platform==="win32"&&(!locations.llvmRoot||!locations.pythonRoot))throw Error("developer.setup.location-invalid");
+- const steps:NativeDebuggerSetupStepV1[]=[];if(host.platform==="linux"&&host.privilege==="sudo")steps.push({id:"privilege",command:"sudo",args:[...policy.privilegeArguments],cwd,detached:false});
+- for(const step of installer.steps){const args=step.args.map(word=>word.replace("{llvmRoot}",locations.llvmRoot??"").replace("{pythonRoot}",locations.pythonRoot??"")),sudo=host.platform==="linux"&&host.privilege==="sudo";steps.push({id:step.id as "python"|"lldb",command:sudo?"sudo":step.command,args:sudo?["-n",...("environment"in step?[policy.privilegeEnvironmentCommand,...Object.entries(step.environment??{}).sort(([a],[b])=>a.localeCompare(b)).map(([key,value])=>`${key}=${value}`)]:[]),step.command,...args]:args,cwd,detached:false,...("environment"in step?{environment:{...host.environment,...step.environment}}:{})});}return steps;
+-}
+-
+-/** 🔌️ Adapts existing owned child execution to bounded LLDB probes and cancellable provisioning. */
+-export function createNativeDebuggerSetupHostV1(cwd:string,invocation:ScriptInvocation):NativeDebuggerSetupHostV1{
+- requireIssuedScriptInvocationV1(invocation);const environment={...process.env},platform=process.platform,find=(program:string)=>runtimeWhichV1(program,{PATH:environment.PATH??environment.Path??""}),manager=(platform==="linux"?["apt-get","dnf","pacman","zypper"]:platform==="darwin"?["brew"]:platform==="win32"?["winget"]:[]).find(program=>find(program)),sudo=find("sudo"),noninteractive=Boolean(sudo)&&spawnSync(sudo!,["-n","true"],{windowsHide:true,stdio:"ignore"}).status===0,privilege=platform==="linux"?linuxDebuggerPrivilegeV1(process.getuid?.()===0,Boolean(sudo),noninteractive):"none";
+- const execute=async(plan:DeveloperPlan,signal:AbortSignal,capture:boolean):Promise<string>=>{requireIssuedScriptInvocationV1(invocation);signal.throwIfAborted();if(signal!==invocation.control.signal)throw Error("developer.setup.original-signal-required");const chunks:string[]=[];await runOwnedCommand(plan.command,plan.args,plan.cwd,"developer-tools:setup-debugger",scriptInvocationBudget(invocation,capture?setupSchema.$defs.NativeDebuggerSetupPolicy.const.probeMilliseconds:0),{signal,env:plan.environment??environment,stdout:capture?"ignore":"inherit",output:{maximumBytes:capture?262144:16*1024*1024,maximumLines:capture?4096:200000},...(capture?{outputConsumer:(bytes:Uint8Array)=>{chunks.push(Buffer.from(bytes).toString());}}:{}),onProgress:()=>advanceScriptInvocation(invocation,"setup-debugger","running")});requireIssuedScriptInvocationV1(invocation);return chunks.join("");};
+- return{platform,environment,manager,privilege,find,run:async(plan,signal)=>{await execute(plan,signal,false);},capture:(plan,signal)=>execute(plan,signal,true)};
+-}
+-
+-async function nativeCandidates(host:NativeDebuggerSetupHostV1,cwd:string,signal:AbortSignal):Promise<string[]>{
+- const locations=nativeDebuggerLocations(host.platform,host.environment),candidates=[...locations.candidates,host.find(host.platform==="win32"?"lldb.exe":"lldb")].filter((path):path is string=>Boolean(path));
+- if(host.platform==="darwin"&&host.find("brew")){try{const prefix=(await host.capture({command:"brew",args:["--prefix","lldb"],cwd,detached:false},signal)).trim();if(isAbsolute(prefix)&&prefix.length<240&&!/[\r\n\u0000]/u.test(prefix))candidates.push(join(prefix,"bin/lldb"));}catch{signal.throwIfAborted();}}return[...new Set(candidates)].filter(path=>host.find(path)!==null);
+-}
+-
+-/** 🔬️ Proves an installed frontend can load its matching scripting runtime without installing packages. */
+-export async function probeNativeDebuggerV1(cwd:string,invocation:ScriptInvocation,host:NativeDebuggerSetupHostV1):Promise<string|undefined>{
+- requireIssuedScriptInvocationV1(invocation);const signal=invocation.control.signal,policy=setupSchema.$defs.NativeDebuggerSetupPolicy.const;for(const path of await nativeCandidates(host,cwd,signal)){signal.throwIfAborted();try{const output=await host.capture({command:path,args:[...policy.probeArguments],cwd,detached:false,environment:nativeDebuggerLocations(host.platform,host.environment).environment},signal);requireIssuedScriptInvocationV1(invocation);if(output.split(/\r?\n/u).some(line=>line.trim()===policy.probeExpectedLine))return path;}catch{requireIssuedScriptInvocationV1(invocation);signal.throwIfAborted();}}return undefined;
+-}
+-
+-/** 🩺️ Verifies full scripting startup before repairing and after each admitted installation. */
+-export async function setupNativeDebugger(cwd:string,invocation:ScriptInvocation,host:NativeDebuggerSetupHostV1=createNativeDebuggerSetupHostV1(cwd,invocation)):Promise<Readonly<{path:string;installed:boolean}>>{
+- requireIssuedScriptInvocationV1(invocation);const signal=invocation.control.signal;signal.throwIfAborted();if(!["linux","darwin","win32"].includes(host.platform))throw Error("developer.setup.platform-unsupported");
+- const probe=()=>probeNativeDebuggerV1(cwd,invocation,host),ready=await probe();if(ready)return{path:ready,installed:false};const steps=planNativeDebuggerProvisionV1(host,cwd);let installed=false;for(const step of steps){await advanceScriptInvocation(invocation,"setup-debugger","running");try{await host.run(step,signal);}catch(error){signal.throwIfAborted();if(step.id==="privilege")throw Error(developerMessageV1("setupPrivilege"),{cause:error});throw error;}requireIssuedScriptInvocationV1(invocation);signal.throwIfAborted();if(step.id!=="privilege")installed=true;if(host.platform==="win32"&&step.id==="python"){const repaired=await probe();if(repaired)return{path:repaired,installed};}}
+- const path=await probe();if(!path)throw Error(developerMessageV1("setupProbe"));return{path,installed};
+-}
+-
+-/** 🔧️ Exposes the fixed native debugger workflow under the dashboard's original operation. */
+-export class SetupDebuggerScript extends BundleScript{
+- private readonly host?:NativeDebuggerSetupHostV1;
+- constructor(root:string,repoRoot:string,invocation:ScriptInvocation,host?:NativeDebuggerSetupHostV1){super(root,repoRoot,invocation);this.host=host;}
+- async run(segments:string[]):Promise<void>{parseDeveloperArguments(["setup-debugger",...segments]);try{const result=await setupNativeDebugger(this.repoRoot,this.invocation,this.host);console.log(`[developer-tools] ${developerMessageV1("setupReady")}: ${result.path}`);}catch(error){if(error instanceof Error&&error.message==="developer.setup.privilege-required")throw Error(developerMessageV1("setupPrivilege"),{cause:error});if(error instanceof Error&&error.message==="developer.setup.manager-unavailable")throw Error(developerMessageV1("setupManager"),{cause:error});throw error;}}
+-}
+-
+-
+-/** 📡️ Scoped byte input and observation retain production command selection and budgets. */
+-export interface DeveloperProcessIOV1 {readonly input?:string|Uint8Array;readonly output?:(bytes:Uint8Array,stream:"stdout"|"stderr")=>unknown;}
+-
+-/** 🛠️ The sole production developer adapter binds actual authority and immutable request inputs. */
+-export function createDeveloperProcessV1(root:string,invocation:ScriptInvocation,request:DeveloperRequest,io:DeveloperProcessIOV1={}):DeveloperProcess{
+- requireIssuedScriptInvocationV1(invocation);if(!io||typeof io!=="object"||Array.isArray(io)||io.input!==undefined&&typeof io.input!=="string"&&!(io.input instanceof Uint8Array))throw Error("developer.process.io-invalid");const control=createIssuedResourceControlV1(invocation,"developer-tools",0),captured=readDeveloperRequest(request),policy=setupSchema.$defs.LiveProcessPolicy.const,environment={...process.env},input=io.input===undefined?undefined:typeof io.input==="string"?io.input:new Uint8Array(io.input),output=io.output;
+- if(Object.keys(io).some(key=>key!=="input"&&key!=="output")||input!==undefined&&Buffer.byteLength(input)>policy.maximumInputBytes||output!==undefined&&typeof output!=="function")throw Error("developer.process.io-invalid");
+- if(captured.command.startsWith("git-")){for(const key of Object.keys(environment))if(key.startsWith("GIT_"))delete environment[key];environment.GIT_OPTIONAL_LOCKS="0";environment.GIT_TERMINAL_PROMPT="0";}
+- return{run:async(supplied,signal)=>{
+-  requireIssuedResourceControlInvocationV1(control,invocation);if(signal!==control.signal)throw Error("developer.process.original-signal-required");signal.throwIfAborted();let plan=await planDeveloperRequest(root,captured,process.platform,environment);if(JSON.stringify(supplied)!==JSON.stringify(plan))throw Error("developer.process.plan-mismatch");
+-  if(captured.command==="debug"&&captured.profile==="lldb"){const executable=await probeNativeDebuggerV1(root,invocation,createNativeDebuggerSetupHostV1(root,invocation));if(!executable)throw Object.assign(Error("lldb"),{code:"ENOENT"});plan={...plan,command:executable,environment:nativeDebuggerLocations(process.platform,environment).environment};}
+-  if(!runtimeWhichV1(plan.command,{PATH:environment.PATH??environment.Path??""}))throw Object.assign(Error(plan.command),{code:"ENOENT"});
+-  await runOwnedCommand(plan.command,plan.args,plan.cwd,"developer-tools",scriptInvocationBudget(invocation,captured.command==="terminal"||captured.command==="debug"?0:30000),{control,signal,env:plan.environment??environment,...(input===undefined?{}:{input}),...(output===undefined?{}:{stdout:"ignore" as const,outputConsumer:output}),output:{maximumBytes:policy.maximumOutputBytes,maximumLines:policy.maximumOutputLines},onProgress:captured.command==="terminal"||captured.command==="debug"?()=>{}:undefined});requireIssuedResourceControlInvocationV1(control,invocation);
+- }};
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📋️project.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📋️project.json
+index 4184d65..a9b4707 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📋️project.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📋️project.json
+@@ -3,188 +3,273 @@
+   "projectType": "application",
+   "namedInputs": {
+     "testEnv": [
+-      { "env": "SEMIO_TEST_LEVEL" },
+-      { "env": "SEMIO_TEST_BUDGET_MS" },
+-      { "env": "SEMIO_BUILD_BUDGET_MS" }
++      {
++        "env": "SEMIO_TEST_LEVEL"
++      },
++      {
++        "env": "SEMIO_TEST_BUDGET_MS"
++      },
++      {
++        "env": "SEMIO_BUILD_BUDGET_MS"
++      }
+     ]
+   },
+   "$schema": "../../../../../../node_modules/nx/schemas/project-schema.json",
+   "targets": {
+-    "git-show": {
++    "test": {
+       "metadata": {
+         "semio": {
+           "dashboard": {
++            "verb": "test",
++            "title": {
++              "en": "Test Developer Tools",
++              "de": "Entwicklerwerkzeuge testen"
++            },
++            "parameters": [],
++            "description": {
++              "en": "Verify the shared cases against git and the fixed shell and debugger plans.",
++              "de": "Die gemeinsamen Fälle gegen git und die festen Shell- und Debugger-Pläne prüfen."
++            }
++          }
++        }
++      },
++      "cache": true,
++      "executor": "repo:script",
++      "inputs": [
++        "default",
++        "^default",
++        "testEnv",
++        "cargoToolchain"
++      ],
++      "outputs": [],
++      "options": {
++        "cwd": ".",
++        "command": "repo cargo test -p semio-framework-repo-developer-tools"
++      }
++    }
++  },
++  "metadata": {
++    "semio": {
++      "dashboard": {
++        "tools": [
++          {
++            "id": "git-status",
+             "verb": "run",
+             "title": {
+-              "en": "Inspect Git Commit",
+-              "de": "Git-Commit prüfen"
++              "en": "Git Status",
++              "de": "Git-Status"
+             },
+             "description": {
+-              "en": "Inspect one commit's author, message and change summary, with an optional patch, within the dashboard task.",
+-              "de": "Autor, Nachricht und Änderungsübersicht eines Commits mit optionalem Patch in der Dashboard-Aufgabe prüfen."
++              "en": "Stream read-only repository status without index refresh locks or external hooks.",
++              "de": "Den schreibgeschützten Repository-Status ohne Index-Aktualisierungssperren oder externe Hooks streamen."
+             },
++            "command": [
++              "repo",
++              "git",
++              "status"
++            ],
+             "parameters": [
+               {
+-                "id": "revision",
+                 "kind": "text",
+-                "valueFlag": "--revision",
+-                "default": "HEAD",
+                 "title": {
+-                  "en": "Commit Revision",
+-                  "de": "Commit-Revision"
++                  "en": "Repository Path",
++                  "de": "Repository-Pfad"
+                 },
++                "valueFlag": "--path",
+                 "description": {
+-                  "en": "One existing commit, such as HEAD~1; ranges are refused.",
+-                  "de": "Ein vorhandener Commit, etwa HEAD~1; Bereiche werden abgelehnt."
+-                }
++                  "en": "Limit output to this literal workspace-relative path.",
++                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen."
++                },
++                "default": ".",
++                "id": "path"
+               },
+               {
+-                "id": "path",
+-                "kind": "text",
+-                "valueFlag": "--path",
+-                "default": ".",
++                "description": {
++                  "en": "Choose normal, all or no untracked-file discovery.",
++                  "de": "Normale, vollständige oder keine Suche nach unversionierten Dateien wählen."
++                },
++                "kind": "choice",
+                 "title": {
+-                  "en": "Repository Path",
+-                  "de": "Repository-Pfad"
++                  "en": "Untracked Files",
++                  "de": "Unversionierte Dateien"
+                 },
+-                "description": {
+-                  "en": "Limit output to this literal workspace-relative path; historical deleted files are supported.",
+-                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen; gelöschte historische Dateien werden unterstützt."
+-                }
++                "id": "untracked",
++                "default": "normal",
++                "values": [
++                  {
++                    "id": "normal",
++                    "args": [
++                      "--untracked",
++                      "normal"
++                    ]
++                  },
++                  {
++                    "id": "all",
++                    "args": [
++                      "--untracked",
++                      "all"
++                    ]
++                  },
++                  {
++                    "id": "no",
++                    "args": [
++                      "--untracked",
++                      "no"
++                    ]
++                  }
++                ]
+               },
+               {
+-                "id": "view",
++                "id": "page",
+                 "kind": "choice",
+-                "default": "summary",
++                "default": "auto",
+                 "title": {
+-                  "en": "Commit View",
+-                  "de": "Commit-Ansicht"
++                  "en": "Paging",
++                  "de": "Seitenweise"
+                 },
+                 "description": {
+-                  "en": "Start with commit metadata and file statistics; include the patch when inspecting a selected path.",
+-                  "de": "Mit Commit-Metadaten und Dateistatistiken beginnen; beim Prüfen eines gewählten Pfads den Patch einschließen."
++                  "en": "Stop after each screen (Enter continues, q stops), or stream everything.",
++                  "de": "Nach jeder Bildschirmseite anhalten (Enter weiter, q Ende) oder alles durchlaufen lassen."
+                 },
+                 "values": [
+                   {
+-                    "id": "summary",
++                    "id": "auto",
+                     "args": [
+-                      "--view",
+-                      "summary"
++                      "--page",
++                      "auto"
+                     ]
+                   },
+                   {
+-                    "id": "patch",
++                    "id": "off",
+                     "args": [
+-                      "--view",
+-                      "patch"
++                      "--page",
++                      "off"
+                     ]
+                   }
+                 ]
+               }
+             ]
+           },
+-          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts git-show"
+-      }
+-    },
+-    "git-blame": {
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "git-diff",
+             "verb": "run",
+             "title": {
+-              "en": "Attribute Git Source Lines",
+-              "de": "Git-Quellzeilen zuordnen"
++              "en": "Git Diff",
++              "de": "Git-Unterschiede"
+             },
+             "description": {
+-              "en": "Inspect the authors and commits of a bounded source line range with text conversion disabled.",
+-              "de": "Autoren und Commits eines begrenzten Quellzeilenbereichs ohne Textkonvertierung prüfen."
++              "en": "Stream worktree or staged changes with external diff and text conversion disabled.",
++              "de": "Änderungen im Arbeitsverzeichnis oder Index ohne externe Diff-Programme und Textkonvertierung streamen."
+             },
++            "command": [
++              "repo",
++              "git",
++              "diff"
++            ],
+             "parameters": [
+               {
+-                "id": "file",
+                 "kind": "text",
+-                "valueFlag": "--file",
+-                "required": true,
+                 "title": {
+-                  "en": "Source File",
+-                  "de": "Quelldatei"
++                  "en": "Repository Path",
++                  "de": "Repository-Pfad"
+                 },
++                "valueFlag": "--path",
+                 "description": {
+-                  "en": "A literal workspace-relative source file in the selected revision.",
+-                  "de": "Eine wörtliche workspace-relative Quelldatei in der gewählten Revision."
+-                }
++                  "en": "Limit output to this literal workspace-relative path.",
++                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen."
++                },
++                "default": ".",
++                "id": "path"
+               },
+               {
+                 "id": "revision",
+-                "kind": "text",
+                 "valueFlag": "--revision",
+                 "title": {
+-                  "en": "Commit Revision",
+-                  "de": "Commit-Revision"
++                  "en": "Revision or Range",
++                  "de": "Revision oder Bereich"
+                 },
++                "kind": "text",
+                 "description": {
+-                  "en": "Optional single revision; omit to include current working-file changes.",
+-                  "de": "Optionale einzelne Revision; weglassen, um aktuelle Arbeitsdateiänderungen einzubeziehen."
++                  "en": "An existing revision or range, such as HEAD~2..HEAD. Staged changes require one base revision, such as HEAD.",
++                  "de": "Eine vorhandene Revision oder ein Bereich, etwa HEAD~2..HEAD. Vorgemerkte Änderungen erfordern eine einzelne Basisrevision, etwa HEAD."
+                 }
+               },
+               {
+-                "id": "line",
+-                "kind": "text",
+-                "valueFlag": "--line",
+-                "default": "1",
++                "description": {
++                  "en": "Inspect working files or staged changes.",
++                  "de": "Arbeitsdateien oder vorgemerkte Änderungen prüfen."
++                },
++                "kind": "choice",
+                 "title": {
+-                  "en": "Starting Line",
+-                  "de": "Startzeile"
++                  "en": "Change Area",
++                  "de": "Änderungsbereich"
+                 },
+-                "description": {
+-                  "en": "First source line to attribute, starting at 1.",
+-                  "de": "Erste zuzuordnende Quellzeile, beginnend bei 1."
+-                }
++                "id": "area",
++                "default": "worktree",
++                "values": [
++                  {
++                    "id": "worktree",
++                    "args": [
++                      "--area",
++                      "worktree"
++                    ]
++                  },
++                  {
++                    "id": "staged",
++                    "args": [
++                      "--area",
++                      "staged"
++                    ]
++                  }
++                ]
+               },
+               {
+-                "id": "count",
+-                "kind": "text",
+-                "valueFlag": "--count",
+-                "default": "50",
++                "id": "page",
++                "kind": "choice",
++                "default": "auto",
+                 "title": {
+-                  "en": "Line Count",
+-                  "de": "Zeilenanzahl"
++                  "en": "Paging",
++                  "de": "Seitenweise"
+                 },
+                 "description": {
+-                  "en": "Maximum source lines, from 1 to 500.",
+-                  "de": "Maximale Anzahl Quellzeilen zwischen 1 und 500."
+-                }
++                  "en": "Stop after each screen (Enter continues, q stops), or stream everything.",
++                  "de": "Nach jeder Bildschirmseite anhalten (Enter weiter, q Ende) oder alles durchlaufen lassen."
++                },
++                "values": [
++                  {
++                    "id": "auto",
++                    "args": [
++                      "--page",
++                      "auto"
++                    ]
++                  },
++                  {
++                    "id": "off",
++                    "args": [
++                      "--page",
++                      "off"
++                    ]
++                  }
++                ]
+               }
+             ]
+           },
+-          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts git-blame"
+-      }
+-    },
+-    "git-diff": {
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "git-history",
+             "verb": "run",
+             "title": {
+-              "en": "Git Diff",
+-              "de": "Git-Unterschiede"
++              "en": "Git History",
++              "de": "Git-Verlauf"
+             },
++            "description": {
++              "en": "Stream a bounded read-only commit history for the selected revision and path.",
++              "de": "Einen begrenzten, schreibgeschützten Commit-Verlauf für Revision und Pfad streamen."
++            },
++            "command": [
++              "repo",
++              "git",
++              "history"
++            ],
+             "parameters": [
+               {
+                 "kind": "text",
+@@ -209,134 +294,279 @@
+                 },
+                 "kind": "text",
+                 "description": {
+-                  "en": "An existing revision or range, such as HEAD~2..HEAD. Staged changes require one base revision, such as HEAD.",
+-                  "de": "Eine vorhandene Revision oder ein Bereich, etwa HEAD~2..HEAD. Vorgemerkte Änderungen erfordern eine einzelne Basisrevision, etwa HEAD."
++                  "en": "An existing revision or range, such as HEAD~2..HEAD.",
++                  "de": "Eine vorhandene Revision oder ein Bereich, etwa HEAD~2..HEAD."
+                 }
+               },
+               {
++                "kind": "text",
++                "title": {
++                  "en": "Commit Limit",
++                  "de": "Commit-Grenze"
++                },
++                "valueFlag": "--count",
+                 "description": {
+-                  "en": "Inspect working files or staged changes.",
+-                  "de": "Arbeitsdateien oder vorgemerkte Änderungen prüfen."
++                  "en": "Maximum commits, from 1 to 500.",
++                  "de": "Maximale Anzahl Commits zwischen 1 und 500."
+                 },
++                "default": "50",
++                "id": "count"
++              },
++              {
++                "id": "page",
+                 "kind": "choice",
++                "default": "auto",
+                 "title": {
+-                  "en": "Change Area",
+-                  "de": "Änderungsbereich"
++                  "en": "Paging",
++                  "de": "Seitenweise"
++                },
++                "description": {
++                  "en": "Stop after each screen (Enter continues, q stops), or stream everything.",
++                  "de": "Nach jeder Bildschirmseite anhalten (Enter weiter, q Ende) oder alles durchlaufen lassen."
++                },
++                "values": [
++                  {
++                    "id": "auto",
++                    "args": [
++                      "--page",
++                      "auto"
++                    ]
++                  },
++                  {
++                    "id": "off",
++                    "args": [
++                      "--page",
++                      "off"
++                    ]
++                  }
++                ]
++              }
++            ]
++          },
++          {
++            "id": "git-show",
++            "verb": "run",
++            "title": {
++              "en": "Inspect Git Commit",
++              "de": "Git-Commit prüfen"
++            },
++            "description": {
++              "en": "Inspect one commit's author, message and change summary, with an optional patch, within the dashboard task.",
++              "de": "Autor, Nachricht und Änderungsübersicht eines Commits mit optionalem Patch in der Dashboard-Aufgabe prüfen."
++            },
++            "command": [
++              "repo",
++              "git",
++              "show"
++            ],
++            "parameters": [
++              {
++                "id": "revision",
++                "kind": "text",
++                "valueFlag": "--revision",
++                "default": "HEAD",
++                "title": {
++                  "en": "Commit Revision",
++                  "de": "Commit-Revision"
++                },
++                "description": {
++                  "en": "One existing commit, such as HEAD~1; ranges are refused.",
++                  "de": "Ein vorhandener Commit, etwa HEAD~1; Bereiche werden abgelehnt."
++                }
++              },
++              {
++                "id": "path",
++                "kind": "text",
++                "valueFlag": "--path",
++                "default": ".",
++                "title": {
++                  "en": "Repository Path",
++                  "de": "Repository-Pfad"
++                },
++                "description": {
++                  "en": "Limit output to this literal workspace-relative path; historical deleted files are supported.",
++                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen; gelöschte historische Dateien werden unterstützt."
++                }
++              },
++              {
++                "id": "view",
++                "kind": "choice",
++                "default": "summary",
++                "title": {
++                  "en": "Commit View",
++                  "de": "Commit-Ansicht"
++                },
++                "description": {
++                  "en": "Start with commit metadata and file statistics; include the patch when inspecting a selected path.",
++                  "de": "Mit Commit-Metadaten und Dateistatistiken beginnen; beim Prüfen eines gewählten Pfads den Patch einschließen."
++                },
++                "values": [
++                  {
++                    "id": "summary",
++                    "args": [
++                      "--view",
++                      "summary"
++                    ]
++                  },
++                  {
++                    "id": "patch",
++                    "args": [
++                      "--view",
++                      "patch"
++                    ]
++                  }
++                ]
++              },
++              {
++                "id": "page",
++                "kind": "choice",
++                "default": "auto",
++                "title": {
++                  "en": "Paging",
++                  "de": "Seitenweise"
++                },
++                "description": {
++                  "en": "Stop after each screen (Enter continues, q stops), or stream everything.",
++                  "de": "Nach jeder Bildschirmseite anhalten (Enter weiter, q Ende) oder alles durchlaufen lassen."
+                 },
+-                "id": "area",
+-                "default": "worktree",
+                 "values": [
+                   {
+-                    "id": "worktree",
++                    "id": "auto",
+                     "args": [
+-                      "--area",
+-                      "worktree"
++                      "--page",
++                      "auto"
+                     ]
+                   },
+                   {
+-                    "id": "staged",
++                    "id": "off",
+                     "args": [
+-                      "--area",
+-                      "staged"
++                      "--page",
++                      "off"
+                     ]
+                   }
+                 ]
+               }
+-            ],
+-            "description": {
+-              "en": "Stream worktree or staged changes with external diff and text conversion disabled.",
+-              "de": "Änderungen im Arbeitsverzeichnis oder Index ohne externe Diff-Programme und Textkonvertierung streamen."
+-            }
++            ]
+           },
+-          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts git-diff"
+-      }
+-    },
+-    "git-history": {
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "git-blame",
+             "verb": "run",
+             "title": {
+-              "en": "Git History",
+-              "de": "Git-Verlauf"
++              "en": "Attribute Git Source Lines",
++              "de": "Git-Quellzeilen zuordnen"
++            },
++            "description": {
++              "en": "Inspect the authors and commits of a bounded source line range with text conversion disabled.",
++              "de": "Autoren und Commits eines begrenzten Quellzeilenbereichs ohne Textkonvertierung prüfen."
+             },
++            "command": [
++              "repo",
++              "git",
++              "blame"
++            ],
+             "parameters": [
+               {
++                "id": "file",
+                 "kind": "text",
++                "valueFlag": "--file",
++                "required": true,
+                 "title": {
+-                  "en": "Repository Path",
+-                  "de": "Repository-Pfad"
++                  "en": "Source File",
++                  "de": "Quelldatei"
+                 },
+-                "valueFlag": "--path",
+                 "description": {
+-                  "en": "Limit output to this literal workspace-relative path.",
+-                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen."
+-                },
+-                "default": ".",
+-                "id": "path"
++                  "en": "A literal workspace-relative source file in the selected revision.",
++                  "de": "Eine wörtliche workspace-relative Quelldatei in der gewählten Revision."
++                }
+               },
+               {
+                 "id": "revision",
++                "kind": "text",
+                 "valueFlag": "--revision",
+                 "title": {
+-                  "en": "Revision or Range",
+-                  "de": "Revision oder Bereich"
++                  "en": "Commit Revision",
++                  "de": "Commit-Revision"
+                 },
+-                "kind": "text",
+                 "description": {
+-                  "en": "An existing revision or range, such as HEAD~2..HEAD.",
+-                  "de": "Eine vorhandene Revision oder ein Bereich, etwa HEAD~2..HEAD."
++                  "en": "Optional single revision; omit to include current working-file changes.",
++                  "de": "Optionale einzelne Revision; weglassen, um aktuelle Arbeitsdateiänderungen einzubeziehen."
+                 }
+               },
+               {
++                "id": "line",
+                 "kind": "text",
++                "valueFlag": "--line",
++                "default": "1",
+                 "title": {
+-                  "en": "Commit Limit",
+-                  "de": "Commit-Grenze"
++                  "en": "Starting Line",
++                  "de": "Startzeile"
+                 },
++                "description": {
++                  "en": "First source line to attribute, starting at 1.",
++                  "de": "Erste zuzuordnende Quellzeile, beginnend bei 1."
++                }
++              },
++              {
++                "id": "count",
++                "kind": "text",
+                 "valueFlag": "--count",
++                "default": "50",
++                "title": {
++                  "en": "Line Count",
++                  "de": "Zeilenanzahl"
++                },
+                 "description": {
+-                  "en": "Maximum commits, from 1 to 500.",
+-                  "de": "Maximale Anzahl Commits zwischen 1 und 500."
++                  "en": "Maximum source lines, from 1 to 500.",
++                  "de": "Maximale Anzahl Quellzeilen zwischen 1 und 500."
++                }
++              },
++              {
++                "id": "page",
++                "kind": "choice",
++                "default": "auto",
++                "title": {
++                  "en": "Paging",
++                  "de": "Seitenweise"
+                 },
+-                "default": "50",
+-                "id": "count"
++                "description": {
++                  "en": "Stop after each screen (Enter continues, q stops), or stream everything.",
++                  "de": "Nach jeder Bildschirmseite anhalten (Enter weiter, q Ende) oder alles durchlaufen lassen."
++                },
++                "values": [
++                  {
++                    "id": "auto",
++                    "args": [
++                      "--page",
++                      "auto"
++                    ]
++                  },
++                  {
++                    "id": "off",
++                    "args": [
++                      "--page",
++                      "off"
++                    ]
++                  }
++                ]
+               }
+-            ],
+-            "description": {
+-              "en": "Stream a bounded read-only commit history for the selected revision and path.",
+-              "de": "Einen begrenzten, schreibgeschützten Commit-Verlauf für Revision und Pfad streamen."
+-            }
++            ]
+           },
+-          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts git-history"
+-      }
+-    },
+-    "terminal": {
+-      "continuous": true,
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "terminal",
+             "verb": "run",
+             "title": {
+               "en": "Workspace Terminal",
+               "de": "Workspace-Terminal"
+             },
++            "description": {
++              "en": "Start a supervised native shell for advanced commands or an already installed debugger. Input, output and cancellation stay in the dashboard task.",
++              "de": "Eine überwachte native Shell für erweiterte Befehle oder einen bereits installierten Debugger starten. Eingabe, Ausgabe und Abbruch bleiben in der Dashboard-Aufgabe."
++            },
++            "command": [
++              "repo",
++              "terminal"
++            ],
++            "continuous": true,
+             "parameters": [
+               {
+                 "kind": "text",
+@@ -402,143 +632,10 @@
+                   }
+                 ]
+               }
+-            ],
+-            "description": {
+-              "en": "Start a supervised native shell for advanced commands or an already installed debugger. Input, output and cancellation stay in the dashboard task.",
+-              "de": "Eine überwachte native Shell für erweiterte Befehle oder einen bereits installierten Debugger starten. Eingabe, Ausgabe und Abbruch bleiben in der Dashboard-Aufgabe."
+-            }
+-          },
+-          "cache": { "version": 1, "class": "continuous", "reason": "serves-until-stopped" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts terminal"
+-      }
+-    },
+-    "test": {
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
+-            "verb": "test",
+-            "title": {
+-              "en": "Test Developer Tools",
+-              "de": "Entwicklerwerkzeuge testen"
+-            },
+-            "parameters": [],
+-            "description": {
+-              "en": "Verify portable request vectors, process cancellation and workspace custody.",
+-              "de": "Portable Anfragevektoren, Prozessabbruch und Workspace-Zuständigkeit prüfen."
+-            }
+-          }
+-        }
+-      },
+-      "cache": true,
+-      "executor": "repo:script",
+-      "inputs": [
+-        "default",
+-        "^default",
+-        "testEnv"
+-      ],
+-      "outputs": [],
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts test"
+-      }
+-    },
+-    "git-status": {
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
+-            "verb": "run",
+-            "title": {
+-              "en": "Git Status",
+-              "de": "Git-Status"
+-            },
+-            "parameters": [
+-              {
+-                "kind": "text",
+-                "title": {
+-                  "en": "Repository Path",
+-                  "de": "Repository-Pfad"
+-                },
+-                "valueFlag": "--path",
+-                "description": {
+-                  "en": "Limit output to this literal workspace-relative path.",
+-                  "de": "Ausgabe auf diesen wörtlichen workspace-relativen Pfad begrenzen."
+-                },
+-                "default": ".",
+-                "id": "path"
+-              },
+-              {
+-                "description": {
+-                  "en": "Choose normal, all or no untracked-file discovery.",
+-                  "de": "Normale, vollständige oder keine Suche nach unversionierten Dateien wählen."
+-                },
+-                "kind": "choice",
+-                "title": {
+-                  "en": "Untracked Files",
+-                  "de": "Unversionierte Dateien"
+-                },
+-                "id": "untracked",
+-                "default": "normal",
+-                "values": [
+-                  {
+-                    "id": "normal",
+-                    "args": [
+-                      "--untracked",
+-                      "normal"
+-                    ]
+-                  },
+-                  {
+-                    "id": "all",
+-                    "args": [
+-                      "--untracked",
+-                      "all"
+-                    ]
+-                  },
+-                  {
+-                    "id": "no",
+-                    "args": [
+-                      "--untracked",
+-                      "no"
+-                    ]
+-                  }
+-                ]
+-              }
+-            ],
+-            "description": {
+-              "en": "Stream read-only repository status without index refresh locks or external hooks.",
+-              "de": "Den schreibgeschützten Repository-Status ohne Index-Aktualisierungssperren oder externe Hooks streamen."
+-            }
++            ]
+           },
+-          "cache": { "version": 1, "class": "diagnostic", "reason": "reads-caller-input" }
+-        }
+-      },
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "forwardAllArgs": true,
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts git-status"
+-      }
+-    },
+-    "debug": {
+-      "continuous": true,
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts debug",
+-        "forwardAllArgs": true
+-      },
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "debug",
+             "verb": "run",
+             "title": {
+               "en": "Debug a Program",
+@@ -548,6 +645,11 @@
+               "en": "Choose an installed debugger and a workspace program. Use task input for breakpoints and stepping; Stop cancels the supervised debugger and its child program. Check Debugger Availability first.",
+               "de": "Installierten Debugger und ein Workspace-Programm wählen. Aufgabeneingabe für Haltepunkte und Einzelschritte verwenden; Stop beendet den überwachten Debugger und sein Kindprogramm. Zuerst Debugger-Verfügbarkeit prüfen."
+             },
++            "command": [
++              "repo",
++              "debug"
++            ],
++            "continuous": true,
+             "parameters": [
+               {
+                 "id": "profile",
+@@ -636,21 +738,8 @@
+               }
+             ]
+           },
+-          "cache": { "version": 1, "class": "continuous", "reason": "serves-until-stopped" }
+-        }
+-      }
+-    },
+-    "debuggers": {
+-      "cache": false,
+-      "executor": "repo:script",
+-      "options": {
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts debuggers",
+-        "forwardAllArgs": true
+-      },
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "debuggers",
+             "verb": "inspect",
+             "title": {
+               "en": "Debugger Availability",
+@@ -660,41 +749,32 @@
+               "en": "Show Node.js Inspector, Python Pdb, GNU Debugger and LLVM Debugger availability and executable paths. Missing optional tools include the next action.",
+               "de": "Verfügbarkeit und Programmpfade von Node.js-Inspektor, Python-Pdb, GNU-Debugger und LLVM-Debugger anzeigen. Bei fehlenden optionalen Werkzeugen erscheint der nächste Schritt."
+             },
++            "command": [
++              "repo",
++              "debugger",
++              "list"
++            ],
+             "parameters": []
+           },
+-          "cache": { "version": 1, "class": "continuous", "reason": "serves-until-stopped" }
+-        }
+-      },
+-      "continuous": true
+-    },
+-    "setup-debugger": {
+-      "cache": false,
+-      "inputs": [
+-        "{projectRoot}/**/*"
+-      ],
+-      "outputs": [],
+-      "executor": "repo:script",
+-      "options": {
+-        "cwd": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools",
+-        "command": "repo ./📜️script.ts setup-debugger",
+-        "forwardAllArgs": true
+-      },
+-      "metadata": {
+-        "semio": {
+-          "dashboard": {
++          {
++            "id": "setup-debugger",
+             "verb": "setup",
+             "title": {
+               "en": "Set Up Native Debugger",
+               "de": "Nativen Debugger einrichten"
+             },
+             "description": {
+-              "en": "Verify full LLDB startup, or provision its fixed host packages. Linux repair requires root or noninteractive sudo; Windows machine LLVM requires an elevated host bootstrap. Existing usable LLDB installs nothing.",
+-              "de": "Vollständigen LLDB-Start prüfen oder festgelegte Host-Pakete einrichten. Linux-Reparatur erfordert root oder nichtinteraktives sudo; maschinenweites Windows-LLVM eine erhöhte Host-Einrichtung. Funktionsfähiges LLDB installiert nichts."
++              "en": "Verify full LLDB startup; when it is missing, list every download with its source and install only after you confirm. Linux needs root or noninteractive sudo; Windows machine LLVM an elevated shell.",
++              "de": "Vollständigen LLDB-Start prüfen; fehlt er, jeden Download mit Quelle nennen und erst nach Bestätigung installieren. Linux braucht root oder nichtinteraktives sudo; maschinenweites Windows-LLVM eine erhöhte Shell."
+             },
++            "command": [
++              "repo",
++              "debugger",
++              "setup"
++            ],
+             "parameters": []
+-          },
+-          "cache": { "version": 1, "class": "side-effecting", "reason": "mutates-host-store" }
+-        }
++          }
++        ]
+       }
+     }
+   }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📜️script.ts
+deleted file mode 100644
+index 6676417..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/📜️script.ts
++++ /dev/null
+@@ -1,44 +0,0 @@
+-#!/usr/bin/env repo
+-import {noticeLanguagesV1} from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+-import {mkdir} from "node:fs/promises";
+-import {join} from "node:path";
+-import {BundleScript,ScriptRouter,scriptInvocationBudget,type ScriptCommand,type ScriptInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {receiveScriptProcessInvocation} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+-import {runScriptMain} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import {runOwnedCommand} from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️owned-execution/🟦️.ts";
+-import {executeDeveloperRequest,parseDeveloperArguments,developerDebuggers} from "./🟦️.ts";
+-
+-import {createDeveloperProcessV1,developerMessageV1,probeNativeDebuggerV1,createNativeDebuggerSetupHostV1,SetupDebuggerScript} from "./🏃️process/🟦️.ts";
+-import { isMainModuleV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
+-import { runtimeWhichV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🚀️process/🟦️.ts";
+-
+-/** 🛠️ Every developer operation keeps the original task's streamed output and cancellation. */
+-function developerCommand(command:string):ScriptCommand {
+- return class extends BundleScript {
+-  async run(segments:string[]):Promise<void>{
+-   let request;try{request=parseDeveloperArguments([command,...segments]);}catch(error){throw new Error(developerMessageV1(error instanceof Error&&error.message==="developer.debug.arguments-too-large"?"argumentLimit":"invalid"));}const environment={...process.env};
+-   const port=createDeveloperProcessV1(this.repoRoot,this.invocation,request);
+-   console.log(`[developer-tools] ${developerMessageV1("running")}: ${command}`);
+-   try{await executeDeveloperRequest(this.repoRoot,request,port,this.invocation.control.signal,process.platform,environment);}catch(error){if((error as {code?:string}).code==="ENOENT"&&request.command==="debug")throw new Error(`${developerMessageV1("debugMissing")} (${request.profile}: ${(error as Error).message})`);if((error as {code?:string}).code==="ENOENT")throw new Error(`${developerMessageV1("missing")} (${request.command==="terminal"?request.shell:"git"})`);if(error instanceof Error&&error.message==="developer.debug.windows-gdb-unicode")throw new Error(developerMessageV1("nativePath"));if(error instanceof Error&&error.message.startsWith("developer.path."))throw new Error(developerMessageV1("path"));if(error instanceof Error&&error.message==="developer.git.revision-invalid")throw new Error(developerMessageV1("revision"));throw error;}
+-  }
+- };
+-}
+-
+-/** 🔎️ Lists fixed debugger profiles and their actual installed executable locations. */
+-class DebuggersScript extends BundleScript {
+- async run(segments:string[]):Promise<void>{
+-  if(segments.length)throw new Error(developerMessageV1("invalid"));console.log(`[developer-tools] ${developerMessageV1("inventory")}`);const nativePath=await probeNativeDebuggerV1(this.repoRoot,this.invocation,createNativeDebuggerSetupHostV1(this.repoRoot,this.invocation));
+-  for(const row of developerDebuggers(process.platform,program=>program.toLowerCase().includes("lldb")?nativePath??null:runtimeWhichV1(program,{PATH:process.env.PATH??process.env.Path??""}),process.env)){const title=noticeLanguagesV1(["en","de"] as const).map(language=>row.title[language]).join(" / ");console.log(`${row.profile}: ${title} — ${row.installed?developerMessageV1("available"):developerMessageV1("unavailable")} (${row.path??row.program})`);if(row.constraint&&row.installed)console.log(`  ${developerMessageV1("nativePath")}`);}
+- }
+-}
+-
+-class TestScript extends BundleScript {
+- async run():Promise<void>{const artifacts=process.env.SEMIO_TEST_ARTIFACT_DIR??join(this.repoRoot,".🧬semio/🦑️repo/⚡️cache/tests/developer-tools");await mkdir(artifacts,{recursive:true});await runOwnedCommand(process.execPath,["test",join(this.root,"🧪️tests/🟦️.ts"),"--timeout","300000"],this.repoRoot,"developer-tools:test",scriptInvocationBudget(this.invocation,300_000),{signal:this.invocation.control.signal,env:{...process.env,SEMIO_TEST_ARTIFACT_DIR:artifacts}});}
+-}
+-
+-/** 🚪️ The calling composition supplies its exact workspace and original operation authority. */
+-export async function runDeveloperTools(root:string,argv:readonly string[],invocation:ScriptInvocation):Promise<void>{
+- const router=new ScriptRouter(import.meta.dirname,root);for(const command of ["git-status","git-diff","git-history","git-show","git-blame","terminal","debug"])router.register(command,developerCommand(command));router.register("debuggers",DebuggersScript).register("setup-debugger",SetupDebuggerScript).register("test",TestScript);await runScriptMain(router,{invocation,argv});
+-}
+-if(isMainModuleV1(import.meta.url)){const root=new ScriptRouter(import.meta.dirname).repoRoot;await receiveScriptProcessInvocation(process.env,invocation=>runDeveloperTools(root,process.argv.slice(2),invocation));}
+-
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🟦️.ts
+deleted file mode 100644
+index 0525a07..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🟦️.ts
++++ /dev/null
+@@ -1,88 +0,0 @@
+-import {lstat,realpath} from "node:fs/promises";
+-import {isAbsolute,join,relative,resolve,sep,win32} from "node:path";
+-import requestSchema from "./🧬️schema/🔣️.json" with { type: "json" };
+-import {validateJsonSchemaSubset} from "@semio-tech/schema-validator-ts";
+-
+-/** 🧬️ Schema-owned requests keep debugger options fixed and program arguments literal. */
+-export type DeveloperRequest = Readonly<{command:"git-status";path?:string;untracked?:"normal"|"all"|"no"}> | Readonly<{command:"git-diff";path?:string;revision?:string;area?:"worktree"|"staged"}> | Readonly<{command:"git-history";path?:string;revision?:string;count?:number}> | Readonly<{command:"git-show";path?:string;revision?:string;view?:"summary"|"patch"}> | Readonly<{command:"git-blame";file:string;revision?:string;line?:number;count?:number}> | Readonly<{command:"terminal";directory?:string;shell:"system"|"powershell"|"bash"|"zsh"|"cmd"}> | Readonly<{command:"debug";profile:"node-inspect"|"python-pdb"|"gdb"|"lldb";program:string;directory?:string;arguments?:readonly string[]}> | Readonly<{command:"setup-debugger";profile:"lldb"}>;
+-/** 📝️ One process request contains an exact argument vector and workspace custody. */
+-export interface DeveloperPlan {readonly command:string;readonly args:string[];readonly cwd:string;readonly detached:boolean;readonly environment?:Readonly<Record<string,string|undefined>>;}
+-/** 🎛️ Adapts only the repository-owned process interface, with the original cancellation signal. */
+-export interface DeveloperProcess {run(plan:DeveloperPlan,signal:AbortSignal):Promise<void>;}
+-
+-/** 🪲️ Describes installed system debuggers without granting an arbitrary command path. */
+-export interface DeveloperDebugger {readonly profile:string;readonly program:string;readonly title:Readonly<{en:string;de:string}>;readonly installed:boolean;readonly path?:string;readonly constraint?:"windows-ascii-paths";}
+-
+-function debuggerProfile(profile:string,platform:string){
+- if(platform!=="win32"&&platform!=="darwin"&&platform!=="linux")throw Error("developer.debug.platform-unsupported");
+- const declaration=requestSchema.$defs.DebuggerProfiles.const.find(row=>row.id===profile);if(!declaration)throw Error("developer.debug.profile-invalid");return{...declaration,program:declaration.programs[platform]};
+-}
+-
+-/** 📁️ Keeps the managed Windows debugger and its Python ABI private to LLDB children. */
+-export function nativeDebuggerLocations(platform:string,environment:Readonly<Record<string,string|undefined>>):Readonly<{candidates:string[];environment:Readonly<Record<string,string|undefined>>;llvmRoot?:string;pythonRoot?:string}>{
+- const policy=requestSchema.$defs.NativeDebuggerSetupPolicy.const;
+- if(platform!=="win32")return{candidates:platform==="darwin"?policy.macPrefixes.map(prefix=>join(prefix,"bin/lldb")):[],environment};
+- const read=(name:string)=>Object.entries(environment).find(([key])=>key.toLowerCase()===name.toLowerCase())?.[1],programFiles=read("ProgramFiles"),local=read("LOCALAPPDATA");
+- if(!programFiles||!local)return{candidates:[],environment};
+- const valid=(path:string)=>win32.isAbsolute(path)&&!/["\u0000-\u001f\u007f]/u.test(path)&&!path.split(/[\\/]/u).includes("..");if(!valid(programFiles)||!valid(local))throw Error("developer.setup.location-invalid");
+- const llvmRoot=win32.join(programFiles,policy.windows.llvmDirectory),pythonRoot=win32.join(local,policy.windows.pythonDirectory),candidate=win32.join(llvmRoot,"bin/lldb.exe");if([candidate,win32.join(pythonRoot,"DLLs")].some(path=>path.length>256))throw Error("developer.setup.location-invalid");
+- const child={...environment};for(const key of Object.keys(child))if(key.toLowerCase()==="path")delete child[key];child.PATH=[win32.join(llvmRoot,"bin"),pythonRoot,win32.join(pythonRoot,"DLLs"),read("PATH")??""].join(";");return{candidates:[candidate],environment:child,llvmRoot,pythonRoot};
+-}
+-
+-/** 🔎️ Reports each fixed profile against the caller's executable discovery port. */
+-export function developerDebuggers(platform:string,find:(program:string)=>string|null,environment:Readonly<Record<string,string|undefined>>={}):DeveloperDebugger[]{
+- return requestSchema.$defs.DebuggerProfiles.const.map(row=>{const profile=debuggerProfile(row.id,platform),path=(profile.id==="lldb"?nativeDebuggerLocations(platform,environment).candidates.map(find).find(Boolean):null)??find(profile.program);return{profile:profile.id,program:profile.program,title:profile.title,installed:path!==null,...(path?{path}:{}),...(platform==="win32"&&profile.id==="gdb"?{constraint:"windows-ascii-paths" as const}:{})};});
+-}
+-
+-/** 🔐️ Refuses unknown schema fields before filesystem or process access. */
+-export function readDeveloperRequest(value:unknown):DeveloperRequest {
+- if(validateJsonSchemaSubset(requestSchema,value).length)throw Error("developer.request.invalid");const request=value as DeveloperRequest;
+- if(request.command==="debug"){const args=[...request.arguments??[]];if(args.reduce((sum,word)=>sum+word.length+1,0)>requestSchema.$defs.DebuggerLimits.const.maximumArgumentUnits)throw Error("developer.debug.arguments-too-large");return Object.freeze({...request,arguments:Object.freeze(args)});}return request;
+-}
+-
+-function workspacePath(root:string,value:string):string {
+- const normalized=value.replaceAll("\\","/");
+- if(!normalized||normalized.length>256||/[\u0000-\u001f\u007f]/u.test(normalized)||isAbsolute(normalized)||win32.isAbsolute(normalized)||normalized.includes(":"))throw Error("developer.path.relative-required");
+- const parts=normalized.split("/");if(parts.some(part=>part===".."||part===""))throw Error("developer.path.relative-required");
+- const absolute=resolve(root,normalized),distance=relative(root,absolute);if(isAbsolute(distance)||distance===".."||distance.startsWith(`..${sep}`)||absolute.length>256)throw Error("developer.path.outside-workspace");return absolute;
+-}
+-
+-async function physicalWorkspacePath(root:string,value:string,kind:"file"|"directory"):Promise<string> {
+- const absolute=workspacePath(root,value),physicalRoot=await realpath(root);let physical:string;try{physical=await realpath(absolute);}catch(error){if(["ENOENT","ENOTDIR"].includes((error as {code:string}).code))throw Error(`developer.path.${kind}-required`);throw error;}const distance=relative(physicalRoot,physical);
+- if(isAbsolute(distance)||distance===".."||distance.startsWith(`..${sep}`))throw Error("developer.path.symlink-escape");
+- const stat=await lstat(absolute);if(kind==="file"?!stat.isFile():!stat.isDirectory())throw Error(`developer.path.${kind}-required`);return absolute;
+-}
+-
+-/** 🧭️ Selects supervised debugging, a terminal or read-only Git through fixed portable argv. */
+-export async function planDeveloperRequest(root:string,value:unknown,platform:string,environment:Readonly<Record<string,string|undefined>>):Promise<DeveloperPlan> {
+- const request=readDeveloperRequest(value),cwd=resolve(root);
+- if(request.command==="setup-debugger")throw Error("developer.setup.workflow-required");
+- if(request.command==="debug"){
+-  const profile=debuggerProfile(request.profile,platform),program=await physicalWorkspacePath(cwd,request.program,"file"),directory=await physicalWorkspacePath(cwd,request.directory??".","directory"),target=relative(directory,program).replaceAll("\\","/");if(platform==="win32"&&request.profile==="gdb"&&/[^\u0020-\u007e]/u.test(program+directory))throw Error("developer.debug.windows-gdb-unicode");const native=request.profile==="lldb"?nativeDebuggerLocations(platform,environment):undefined;let command=profile.program;for(const candidate of native?.candidates??[])if((await lstat(candidate).catch(()=>undefined))?.isFile()){command=candidate;break;}return{command,args:[...profile.arguments,target.startsWith(".")?target:`./${target}`,...request.arguments??[]],cwd:directory,detached:false,...(native?{environment:native.environment}:{})};
+- }
+- if(request.command==="terminal"){
+-  const directory=await physicalWorkspacePath(cwd,request.directory??".","directory"),shell=request.shell==="system"?(platform==="win32"?"powershell":platform==="darwin"?"zsh":"sh"):request.shell;
+-  const commands:Record<string,[string,string[]]>={powershell:[platform==="win32"?"powershell.exe":"pwsh",["-NoLogo","-NoProfile","-NoExit"]],bash:["bash",["--noprofile","--norc","-i"]],zsh:["zsh",["-f","-i"]],cmd:["cmd.exe",["/D","/Q","/K"]],sh:["/bin/sh",["-i"]]};
+-  const [command,args]=commands[shell]!;return{command,args,cwd:directory,detached:false};
+- }
+- const path=request.command==="git-blame"?request.file:request.path??".";workspacePath(cwd,path);
+- const revision="revision"in request?request.revision:undefined;if(revision!==undefined&&(!revision||! /^[A-Za-z0-9_][A-Za-z0-9_./~^:@{}+-]*$/u.test(revision)))throw Error("developer.git.revision-invalid");
+- const args=["--no-pager","--no-optional-locks","-c","core.hooksPath=","-c","core.fsmonitor=false","-c","core.untrackedCache=false","-c","core.quotePath=false","-c","diff.external=","-c","pager.log=false"];
+- if(request.command==="git-status")args.push("status","--short","--branch",`--untracked-files=${request.untracked??"normal"}`);
+- if(request.command==="git-diff")args.push("diff","--no-ext-diff","--no-textconv","--color=never",...(request.area==="staged"?["--cached"]:[]),...(revision?[revision]:[]));
+- if(request.command==="git-history")args.push("log","--no-ext-diff","--no-textconv","--date=iso-strict","--format=%h %ad %an %s",`--max-count=${request.count??50}`,...(revision?[revision]:[]));
+- if(request.command==="git-show")args.push("show","--no-ext-diff","--no-textconv","--format=fuller","--stat",...(request.view==="patch"?["--patch"]:[]),"--color=never",revision??"HEAD");
+- if(request.command==="git-blame")args.push("blame","--no-textconv","--date=short","-L",`${request.line??1},+${request.count??50}`,...(revision?[revision]:[]));
+- args.push("--",`${request.command==="git-blame"?"":":(literal)"}${path.replaceAll("\\","/")}`);return{command:"git",args,cwd,detached:false};
+-}
+-
+-/** ▶️ Executes only a fully admitted plan using the supplied process and cancellation ports. */
+-export async function executeDeveloperRequest(root:string,value:unknown,process:DeveloperProcess,signal:AbortSignal,platform:string,environment:Readonly<Record<string,string|undefined>>):Promise<void> {
+- signal.throwIfAborted();const request=readDeveloperRequest(value),plan=await planDeveloperRequest(root,request,platform,environment);signal.throwIfAborted();await process.run(plan,signal);
+-}
+-
+-/** ⌨️ Parses a closed typed flag vocabulary and refuses duplicate or unowned argv. */
+-export function parseDeveloperArguments(words:readonly string[]):DeveloperRequest {
+- const command=words[0],request:Record<string,unknown>={command};for(let index=1;index<words.length;index+=2){const flag=words[index]!,value=words[index+1];if(!/^--(?:file|line|path|untracked|revision|area|view|count|directory|shell|profile|program|arguments)$/u.test(flag)||value===undefined||Object.hasOwn(request,flag.slice(2)))throw Error("developer.arguments.invalid");const key=flag.slice(2);request[key]=key==="arguments"?JSON.parse(value):key==="line"||key==="count"?(/^\d+$/u.test(value)?Number(value):NaN):value;}
+- if(command==="setup-debugger"&&request.profile===undefined)request.profile="lldb";if(command==="terminal"&&request.shell===undefined)request.shell="system";return readDeveloperRequest(request);
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧪️tests/🟦️.ts
+deleted file mode 100644
+index 82069b3..0000000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧪️tests/🟦️.ts
++++ /dev/null
+@@ -1,165 +0,0 @@
+-import {test,expect} from "bun:test";
+-import Ajv from "ajv/dist/2020";
+-import {readFileSync,mkdirSync,mkdtempSync,writeFileSync,symlinkSync} from "node:fs";
+-import {join,resolve,dirname} from "node:path";
+-import {withBuildTestInvocationV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/📥️invocation/🟦️.ts";
+-import {withScriptInvocationSignalV1,acknowledgeScriptInvocationSignalStopV1,type ScriptInvocation} from "@semio-tech/process/routing";
+-import {createDeveloperProcessV1,createNativeDebuggerSetupHostV1,linuxDebuggerPrivilegeV1,probeNativeDebuggerV1,type DeveloperProcessIOV1} from "../🏃️process/🟦️.ts";
+-import {planDeveloperRequest,parseDeveloperArguments,executeDeveloperRequest,readDeveloperRequest,developerDebuggers} from "../🟦️.ts";
+-const owner=resolve(import.meta.dir,".."),fixture=JSON.parse(readFileSync(join(owner,"🧫️fixtures/🔣️.json"),"utf8")),schema=JSON.parse(readFileSync(join(owner,"🧬️schema/🔣️.json"),"utf8"));
+-const oracle=new Ajv({strict:true}).compile(schema),generated=process.env.SEMIO_TEST_ARTIFACT_DIR!;
+-if(!generated)throw Error("Ticket-owned test artifact directory required");
+-livePath(join(generated,"dt-XXXXXX/app/debug-native-lldb.c"));livePath(join(generated,"dg-XXXXXX/foreign.ts"));
+-const root=mkdtempSync(join(generated,"dt-")),file=livePath(join(root,"app/space 🧪 file.ts"));mkdirSync(livePath(join(root,"app")));writeFileSync(file,"export const value=1;\n");
+-
+-test("linux debugger privilege is sudo only when noninteractive sudo works",async()=>{
+- const {Database}=await import("bun:sqlite"),db=new Database(":memory:");
+- try{const oracle=db.query("select case when ?1 then 'root' when ?2 and ?3 then 'sudo' else 'none' end privilege");for(const [isRoot,sudoAvailable,noninteractive,expected] of [[true,false,false,"root"],[false,true,true,"sudo"],[false,true,false,"none"],[false,false,true,"none"]] as const){expect(linuxDebuggerPrivilegeV1(isRoot,sudoAvailable,noninteractive)).toBe(expected);expect((oracle.get(Number(isRoot),Number(sudoAvailable),Number(noninteractive)) as {privilege:string}).privilege).toBe(expected);}}finally{db.close();}
+-});
+-
+-test("live protocol obligations agree with closed schema and independent SQLite",async()=>{
+- const {Database}=await import("bun:sqlite"),policy=schema.$defs.LiveProcessPolicy.const,validate=new Ajv({strict:true}).compile({$schema:schema.$schema,$defs:schema.$defs,$ref:"#/$defs/LiveProtocolFixture"}),db=new Database(":memory:");
+- try{expect(validate(fixture.liveProtocols)).toBe(true);for(const row of fixture.liveProtocols.cases){const oracle=db.query("select case when ?3='gdb' then case when ?1 and ?2 and ?4='native' then 'passed' else 'qualified' end when ?1 and ?2 and ?4=json_extract(?5,'$.'||?3) then 'passed' else 'unmet' end disposition").get(Number(row.available),Number(row.executed),row.profile,row.evidence,JSON.stringify(policy.requiredEvidence))as{disposition:string};expect(oracle.disposition,row.name).toBe(row.disposition);expect(policy.platforms).toContain(row.platform);expect(policy.requiredProfiles.includes(row.profile)).toBe(row.profile!==policy.qualifiedProfile);}for(const row of policy.shellInputs){expect(Buffer.byteLength(row.input)).toBeLessThanOrEqual(policy.maximumInputBytes);const oracle=db.query("select instr(?1,?2)>0 token").get(row.input,policy.shellToken)as{token:number};expect(oracle.token).toBe(1);}for(const row of fixture.liveProtocols.inputCases){const oracle=db.query("select length(cast(?1 as blob)) bytes").get(row.text)as{bytes:number};expect(oracle.bytes<=policy.maximumInputBytes,row.name).toBe(row.accepted);await withBuildTestInvocationV1(async original=>{const create=()=>createDeveloperProcessV1(root,original,readDeveloperRequest({command:"terminal",shell:"system"}),{input:row.text});if(row.accepted)expect(create).not.toThrow();else expect(create).toThrow("developer.process.io-invalid");});}expect(validate({...fixture.liveProtocols,extra:true})).toBe(false);}finally{db.close();}
+-});
+-
+-async function liveInvocation(milliseconds:number,body:(original:ScriptInvocation)=>Promise<void>):Promise<void>{
+- await withBuildTestInvocationV1(async parent=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(Error("Developer live protocol deadline exhausted")),milliseconds);try{await withScriptInvocationSignalV1(parent,controller.signal,async original=>{try{await body(original);}finally{if(controller.signal.aborted)acknowledgeScriptInvocationSignalStopV1(original);}});}finally{clearTimeout(timer);}});
+-}
+-
+-async function liveRequest(root:string,request:unknown,original:ScriptInvocation,io:DeveloperProcessIOV1={}):Promise<void>{
+- const captured=readDeveloperRequest(request);await executeDeveloperRequest(root,captured,createDeveloperProcessV1(root,original,captured,io),original.control.signal,process.platform,process.env);
+-}
+-
+-function livePath(value:string):string{if(value.length>256)throw Error("Developer fixture path exceeds 256 UTF-16 units");return value;}
+-
+-for(const row of fixture.gitCases)test(`read-only ${JSON.stringify(row.request)}`,async()=>{
+- expect(oracle(row.request)).toBe(true);const plan=await planDeveloperRequest(root,row.request,process.platform,{});
+- expect(plan.command).toBe("git");expect(plan.args.slice(-row.tail.length)).toEqual(row.tail);expect(plan.args).toContain("--no-optional-locks");expect(plan.args).toContain("core.hooksPath=");expect(plan.args).toContain("diff.external=");
+-});
+-for(const request of fixture.refusals)test(`refuses ${JSON.stringify(request)}`,async()=>{await expect(planDeveloperRequest(root,request,process.platform,{})).rejects.toBeDefined();});
+-test("original cancellation and recorded process port are retained",async()=>{
+- const controller=new AbortController(),records:unknown[]=[];const port={run:async(plan:unknown,signal:AbortSignal)=>{expect(signal).toBe(controller.signal);records.push(plan);}};
+- await executeDeveloperRequest(root,{command:"git-status"},port,controller.signal,process.platform,{});expect(records.length).toBe(1);controller.abort();
+- await expect(executeDeveloperRequest(root,{command:"git-status"},port,controller.signal,process.platform,{})).rejects.toBeDefined();expect(records.length).toBe(1);
+-});
+-test("typed CLI refuses duplicates, trailing arbitrary words and unsupported flags",()=>{
+- expect(parseDeveloperArguments(["git-diff","--path","space 🧪 file.ts","--revision","HEAD~1","--area","staged"])).toEqual({command:"git-diff",path:"space 🧪 file.ts",revision:"HEAD~1",area:"staged"});
+- expect(parseDeveloperArguments(["git-blame","--file","app/space 🧪 file.ts","--line","8","--count","3"])).toEqual({command:"git-blame",file:"app/space 🧪 file.ts",line:8,count:3});
+- expect(parseDeveloperArguments(["git-show","--revision","HEAD","--view","patch"])).toEqual({command:"git-show",revision:"HEAD",view:"patch"});
+- for(const args of [["git-status","--path","a","--path","b"],["git-status","reset"],["git-status","--hard"],["git-history","--count","0"]])expect(()=>parseDeveloperArguments(args)).toThrow();
+-});
+-
+-for(const row of fixture.admissionCases)test(`schema admission ${row.name}`,()=>{
+- let accepted=true;try{readDeveloperRequest(row.request);}catch{accepted=false;}
+- expect(accepted).toBe(row.accepted);expect(oracle(row.request)).toBe(row.accepted);
+-});
+-
+-for(const row of fixture.runtimeCases)test("native Git "+row.name,async()=>{
+- const workspace=resolve(owner,"../../../../../.."),output:string[]=[];await liveInvocation(30000,original=>liveRequest(workspace,row.request,original,{output:bytes=>{output.push(Buffer.from(bytes).toString());}}));for(const text of row.contains??[])expect(output.join("")).toContain(text);
+-});
+-
+-for(const row of fixture.terminalCases)test(`terminal ${row.platform} ${row.request.shell}`,async()=>{
+- expect(oracle(row.request)).toBe(true);const plan=await planDeveloperRequest(root,row.request,row.platform,{});expect(plan.command).toBe(row.command);expect(plan.args).toEqual(row.args);expect(plan.cwd).toBe(resolve(root,row.request.directory??"."));expect(plan.detached).toBe(false);
+-});
+-test("system shell uses the production owned process with bounded input output and exit",async()=>{
+- const policy=schema.$defs.LiveProcessPolicy.const,row=policy.shellInputs.find((entry:any)=>entry.platform===process.platform);expect(row,"Declared supported shell host required").toBeDefined();const output:string[]=[];await liveInvocation(15000,async original=>{const request=readDeveloperRequest({command:"terminal",shell:"system"}),input=new TextEncoder().encode(row.input),port=createDeveloperProcessV1(root,original,request,{input,output:bytes=>{output.push(Buffer.from(bytes).toString());}});input.fill(120);await executeDeveloperRequest(root,request,port,original.control.signal,process.platform,process.env);});expect(output.join("").split(/\r?\n/u)).toContain(policy.shellToken);
+-});
+-
+-test("localized owner declarations validate against the independent registry schema",()=>{
+- const registrySchema=JSON.parse(readFileSync(resolve(owner,"../../🎛️dashboard/🧬️schema/🎮️registry/🔣️.json"),"utf8")),project=JSON.parse(readFileSync(join(owner,"📋️project.json"),"utf8"));
+- const validate=new Ajv({strict:false}).compile({...registrySchema,$ref:"#/$defs/ProjectManifest"});expect(validate(project),JSON.stringify(validate.errors)).toBe(true);
+- for(const branch of schema.oneOf){const command=branch.properties.command.const;expect(project.targets[command]?.options.command).toBe(`repo ./📜️script.ts ${command}`);}
+- for(const target of Object.values(project.targets) as any[]){const dashboard=target.metadata.semio.dashboard;expect(Object.keys(dashboard.title).sort()).toEqual(["de","en"]);expect(Object.keys(dashboard.description).sort()).toEqual(["de","en"]);for(const parameter of dashboard.parameters)if(parameter.kind==="choice")for(const choice of parameter.values)expect(choice.args).toEqual([`--${parameter.id}`,choice.id]);}
+-});
+-
+-
+-for(const row of fixture.debugCases)test(`debug plan ${row.platform} ${row.request.profile}`,async()=>{
+- expect(oracle(row.request)).toBe(true);if(row.rejected){await expect(planDeveloperRequest(root,row.request,row.platform,{})).rejects.toThrow(row.rejected);return;}const plan=await planDeveloperRequest(root,row.request,row.platform,{});
+- expect(plan.command).toBe(row.command);expect(plan.args).toEqual(row.arguments.map((word:string)=>word.replace("{program}","./space 🧪 file.ts")));expect(plan.cwd).toBe(join(root,"app"));expect(plan.detached).toBe(false);
+- const {default:parse}=await import("string-argv");const args=[plan.command,...plan.args];expect(parse(args.map(word=>'"'+word+'"').join(" "))).toEqual(args);
+-});
+-for(const request of fixture.debugRefusals)test(`debug refuses ${JSON.stringify(request)}`,async()=>{await expect(planDeveloperRequest(root,request,process.platform,{})).rejects.toBeDefined();});
+-test("debug argument form admits a literal bounded list without shell parsing",()=>{
+- expect(parseDeveloperArguments(["debug","--profile","node-inspect","--program","app/space 🧪 file.ts","--arguments",'["a b","; $(literal)"]'])).toEqual({command:"debug",profile:"node-inspect",program:"app/space 🧪 file.ts",arguments:["a b","; $(literal)"]});
+- for(const value of["plain shell text","{}",'["a",1]'])expect(()=>parseDeveloperArguments(["debug","--profile","node-inspect","--program","app/space 🧪 file.ts","--arguments",value])).toThrow();
+-});
+-
+-
+-test("debug availability inventory agrees with schema and independent SQLite discovery",async()=>{
+- const {Database}=await import("bun:sqlite"),validate=new Ajv({strict:true}).compile({$schema:schema.$schema,...schema.$defs.DebuggerAvailability}),db=new Database(":memory:");
+- try{db.exec("create table installed(program text primary key,path text)");for(const row of fixture.debugAvailabilityCases){db.exec("delete from installed");for(const[program,path]of Object.entries(row.installed))db.query("insert into installed values(?,?)").run(program,path as string);const inventory=developerDebuggers(row.platform,program=>row.installed[program]??null);expect(validate(inventory)).toBe(true);expect(inventory.map(({title,...entry})=>entry)).toEqual(row.expected);for(const entry of inventory){const match=db.query("select path from installed where program=?").get(entry.program)as{path:string}|null;expect(entry.installed).toBe(match!==null);expect(entry.path??null).toBe(match?.path??null);expect(Object.keys(entry.title).sort()).toEqual(["de","en"]);}}}finally{db.close();}
+- const installed=developerDebuggers(process.platform,program=>Bun.which(program));
+-});
+-
+-test("debug custody preserves immutable arguments, cancellation and physical workspace bounds",async()=>{
+- const input={command:"debug",profile:"node-inspect",program:"app/space 🧪 file.ts",arguments:["original"]},captured=readDeveloperRequest(input);input.arguments[0]="changed";expect(captured.command==="debug"&&captured.arguments).toEqual(["original"]);
+- const foreign=mkdtempSync(join(generated,"dg-"));writeFileSync(join(foreign,"foreign.ts"),"");symlinkSync(foreign,join(root,"debug-linked"),process.platform==="win32"?"junction":"dir");await expect(planDeveloperRequest(root,{command:"debug",profile:"node-inspect",program:"debug-linked/foreign.ts"},process.platform,{})).rejects.toBeDefined();
+- await expect(planDeveloperRequest(root,{command:"debug",profile:"node-inspect",program:"app/space 🧪 file.ts",arguments:Array(5).fill("x".repeat(2048))},process.platform,{})).rejects.toBeDefined();
+- const controller=new AbortController(),records:unknown[]=[];await executeDeveloperRequest(root,captured,{run:async(plan,signal)=>{expect(signal).toBe(controller.signal);records.push(plan);}},controller.signal,process.platform,{});expect(records).toHaveLength(1);controller.abort();await expect(executeDeveloperRequest(root,captured,{run:async()=>{throw Error("Cancelled debugger executed");}},controller.signal,process.platform,{})).rejects.toBeDefined();
+-});
+-
+-
+-for(const profile of["node-inspect","python-pdb"] as const)test("debug runtime "+profile,async()=>{
+- const program=profile==="node-inspect"?"app/debug-target.js":"app/debug-target.py";writeFileSync(livePath(join(root,program)),profile==="node-inspect"?fixture.debugPrograms.node:fixture.debugPrograms.python);
+- const arguments_=["value with spaces",'quote"mark',"trailing\\","; $(literal)","🧪"],output:string[]=[];await liveInvocation(15000,async original=>{
+-  const installed=developerDebuggers(process.platform,program=>Bun.which(program),process.env).find(entry=>entry.profile===profile);expect(installed?.installed,"Required debugger prerequisite unmet: "+profile).toBe(true);
+-  const request={command:"debug",profile,program,arguments:arguments_};
+-  if(profile==="node-inspect"){const controller=new AbortController();await withScriptInvocationSignalV1(original,controller.signal,async cancelled=>{const run=liveRequest(root,request,cancelled,{input:"",output:bytes=>{output.push(Buffer.from(bytes).toString());if(output.join("").includes("Break on start"))controller.abort(Error("Observed real Node inspector pause"));}});try{await expect(run).rejects.toThrow("cancelled");expect(output.join("")).toContain("Debugger attached");expect(output.join("")).toContain("Break on start");}finally{if(controller.signal.aborted)acknowledgeScriptInvocationSignalStopV1(cancelled);}});}
+-  else{await liveRequest(root,request,original,{input:"p 6*7\nc\nq\n",output:bytes=>{output.push(Buffer.from(bytes).toString());}});expect(output.join("")).toMatch(/(?:^|\n)(?:\(Pdb\) )?42\r?(?:\n|$)/u);expect(output.join("")).not.toContain("UnicodeEncodeError");const encoded=/DEBUGGER_ARGV:([^\r\n]+)/u.exec(output.join(""));expect(encoded).not.toBeNull();expect(JSON.parse(encoded![1]!)).toEqual(arguments_);}
+- });
+-},20000);
+-
+-const gdbAvailable=Boolean(Bun.which("gdb"))&&(process.platform==="win32"||Boolean(Bun.which("gcc")));
+-
+-test.skipIf(!gdbAvailable)(process.platform==="win32"?"debug runtime gdb installed frontend":"debug runtime gdb native breakpoint and arguments",async()=>{
+- const output:string[]=[];await liveInvocation(40000,async original=>{
+-  if(process.platform==="win32"){const text=await createNativeDebuggerSetupHostV1(root,original).capture({command:"gdb",args:["--nx","--quiet","-batch","-ex","print 6*7"],cwd:root,detached:false},original.control.signal);output.push(text);expect(output.join("")).toMatch(/\$1 = 42/u);return;}
+-  const program="app/debug-native";writeFileSync(livePath(join(root,"app/debug-native.c")),fixture.debugPrograms.native);livePath(join(root,program));await createNativeDebuggerSetupHostV1(root,original).run({command:"gcc",args:["-g","-O0","app/debug-native.c","-o",program],cwd:root,detached:false},original.control.signal);
+-  await liveRequest(root,{command:"debug",profile:"gdb",program,arguments:["value with spaces"]},original,{input:"break main\nrun\nprint argc\nprint 6*7\ncontinue\nquit\n",output:bytes=>{output.push(Buffer.from(bytes).toString());}});expect(output.join("")).toMatch(/Breakpoint 1, main/u);expect(output.join("")).toMatch(/\$1 = 2/u);expect(output.join("")).toMatch(/\$2 = 42/u);expect(output.join("")).toContain("DEBUGGER_FIXTURE_OK");
+- });
+-},45000);
+-
+-test("debug runtime lldb native breakpoint and arguments",async()=>{
+- const row=fixture.lldbRuntime,output:string[]=[];expect(oracle(row.request)).toBe(true);expect(readDeveloperRequest(row.request)).toEqual(row.request);await liveInvocation(50000,async original=>{
+-  const host=createNativeDebuggerSetupHostV1(root,original),executable=await probeNativeDebuggerV1(root,original,host);expect(executable,"Required LLDB Python startup42 prerequisite unmet").toBeDefined();const sibling=join(dirname(executable!),process.platform==="win32"?"clang.exe":"clang"),compiler=host.find(sibling)??host.find("clang");expect(compiler,"Required native LLDB fixture compiler prerequisite unmet").toBeTruthy();
+-  const program=row.request.program+(process.platform==="win32"?".exe":"");writeFileSync(livePath(join(root,"app/debug-native-lldb.c")),fixture.debugPrograms.native);livePath(join(root,program));await host.run({command:compiler!,args:["-g","-O0","app/debug-native-lldb.c","-o",program],cwd:root,detached:false,environment:host.environment},original.control.signal);
+-  await liveRequest(root,{...row.request,program},original,{input:row.input,output:bytes=>{output.push(Buffer.from(bytes).toString());}});for(const pattern of row.patterns)expect(output.join("")).toMatch(new RegExp(pattern,"u"));
+- });
+-},55000);
+-
+-test.skipIf(/[^\u0020-\u007e]/u.test(process.cwd()))("debug Windows GDB keeps an ASCII workspace target and root cwd without relocation",async()=>{
+- const workspace=process.cwd(),plan=await planDeveloperRequest(workspace,{command:"debug",profile:"gdb",program:"package.json",directory:"."},"win32",{});expect(plan.args).toEqual(["--nx","--quiet","--args","./package.json"]);expect(plan.cwd).toBe(workspace);expect(plan.detached).toBe(false);
+-});
+-
+-
+-for(const row of fixture.nativeSetupCases)test(`native debugger setup plan ${row.name}`,async()=>{
+- const {planNativeDebuggerProvisionV1}=await import("../🏃️process/🟦️.ts"),{Database}=await import("bun:sqlite"),steps=planNativeDebuggerProvisionV1(row,root),db=new Database(":memory:");
+- try{const policy=schema.$defs.NativeDebuggerSetupPolicy.const,selected=policy.installers.find((entry:any)=>entry.platform===row.platform&&entry.manager===row.manager);expect(selected).toBeDefined();db.exec("create table steps(id text,command text,args text)");for(const step of steps)db.query("insert into steps values(?,?,?)").run(step.id,step.command,JSON.stringify(step.args));expect(steps.map(({cwd,detached,...step}:any)=>step)).toEqual(row.expected);const supplied=db.query("select count(*) as n from steps where command=? or command='sudo'").get(row.manager)as{n:number};expect(supplied.n).toBe(steps.length);for(const step of steps)expect(step.cwd).toBe(root);const actual=db.query("select value from steps,json_each(steps.args) where value in ('lldb','python3-lldb','Python.Python.3.11','LLVM.LLVM') order by value").all();const expected=db.query("select arg.value from json_each(?,'$.steps') as step,json_each(step.value,'$.args') as arg where arg.value in ('lldb','python3-lldb','Python.Python.3.11','LLVM.LLVM') order by arg.value").all(JSON.stringify(selected));expect(actual).toEqual(expected);for(let index=0;index<selected.steps.length;index++){const step=selected.steps[index],offset=row.platform==="linux"&&row.privilege==="sudo"?1:0,windows=policy.windows,python=(row.environment.LOCALAPPDATA??"")+"\\"+windows.pythonDirectory.replaceAll("/","\\"),llvm=(row.environment.ProgramFiles??"")+"\\"+windows.llvmDirectory.replaceAll("/","\\"),args=db.query("select replace(replace(value,'{pythonRoot}',?),'{llvmRoot}',?) as word from json_each(?) order by cast(key as integer)").all(python,llvm,JSON.stringify(step.args))as{word:string}[];const variables=db.query("select key || '=' || value as word from json_each(?) order by key").all(JSON.stringify(step.environment??{}))as{word:string}[];expect(steps[index+offset].args).toEqual([...(offset?["-n",...(variables.length?[policy.privilegeEnvironmentCommand,...variables.map(row=>row.word)]:[]),step.command]:[]),...args.map(row=>row.word)]);}}finally{db.close();}
+-});
+-for(const row of fixture.nativeSetupRefusals)test(`native debugger setup refuses ${JSON.stringify(row)}`,async()=>{const {planNativeDebuggerProvisionV1}=await import("../🏃️process/🟦️.ts");expect(()=>planNativeDebuggerProvisionV1(row,root)).toThrow();});
+-
+-test("native setup actual dispatch, lifecycle, cancellation and production no-install frontend",async()=>{
+- const {SetupDebuggerScript,setupNativeDebugger,createNativeDebuggerSetupHostV1}=await import("../🏃️process/🟦️.ts"),{receiveScriptProcessInvocation,withScriptInvocationSignalV1,acknowledgeScriptInvocationSignalStopV1}=await import("@semio-tech/process/routing");
+- await withBuildTestInvocationV1(async original=>{
+-  const records:any[]=[],host:any={platform:"linux",manager:"apt-get",privilege:"sudo",environment:{},find:(program:string)=>program==="lldb"||program==="/usr/bin/lldb"?"/usr/bin/lldb":null,run:async(plan:any,signal:AbortSignal)=>{expect(signal).toBe(original.control.signal);records.push(plan);},capture:async(plan:any,signal:AbortSignal)=>{expect(signal).toBe(original.control.signal);records.push(plan);return "(lldb) script print(6*7)\n42\n";}};
+-  await new SetupDebuggerScript(owner,root,original,host).run([]);expect(records).toHaveLength(1);expect(records[0].args).toEqual(schema.$defs.NativeDebuggerSetupPolicy.const.probeArguments);
+-  records.length=0;host.capture=async()=>{throw Error("frontend unavailable");};host.run=async(plan:any)=>{records.push(plan);throw Error("sudo requires OS authentication");};await expect(new SetupDebuggerScript(owner,root,original,host).run([])).rejects.toThrow();expect(records).toHaveLength(1);expect(records[0].command).toBe("sudo");expect(records[0].args).toEqual(["-n","true"]);
+-  records.length=0;let ready=false;host.capture=async()=>ready?"42\n":Promise.reject(Error("not installed"));host.run=async(plan:any,signal:AbortSignal)=>{expect(signal).toBe(original.control.signal);records.push(plan);if(plan.command==="sudo"&&plan.args.includes("install"))ready=true;};await new SetupDebuggerScript(owner,root,original,host).run([]);expect(records.map(row=>row.args)).toEqual(fixture.nativeSetupCases.find((row:any)=>row.name==="linux-sudo").expected.map((row:any)=>row.args));
+-  for(const row of fixture.nativeSetupLifecycleCases){
+-   const selection=fixture.nativeSetupCases.find((entry:any)=>entry.name===row.host);let ready=false;const installs:string[]=[],host={...selection,find:(program:string)=>/lldb(?:\.exe)?$/u.test(program)?program:null,capture:async(_plan:any,signal:AbortSignal)=>{expect(signal).toBe(original.control.signal);if(!ready)throw Error("scripting runtime unavailable");return "42\n";},run:async(plan:any,signal:AbortSignal)=>{expect(signal).toBe(original.control.signal);const id=plan.args.includes("Python.Python.3.11")?"python":"lldb";installs.push(id);if(id===row.readyAfter)ready=true;}};const result=await setupNativeDebugger(root,original,host);expect(result.installed,row.name).toBe(true);expect(installs,row.name).toEqual(row.expectedInstallIds);
+-  }
+-  const controller=new AbortController();await withScriptInvocationSignalV1(original,controller.signal,async cancelled=>{let effects=0;const host:any={platform:"linux",manager:"apt-get",privilege:"root",environment:{},find:(program:string)=>program==="lldb"||program==="/usr/bin/lldb"?"/usr/bin/lldb":null,capture:async()=>{controller.abort(Error("fixture native setup stop"));throw Error("probe interrupted");},run:async()=>{effects++;throw Error("Cancelled setup must never install");}};await expect(setupNativeDebugger(root,cancelled,host)).rejects.toThrow("fixture native setup stop");expect(effects).toBe(0);acknowledgeScriptInvocationSignalStopV1(cancelled);});
+-  const actualHost=createNativeDebuggerSetupHostV1(root,original),actual=await probeNativeDebuggerV1(root,original,actualHost);expect(actual,"Required real no-install LLDB Python startup42 prerequisite unmet").toBeTruthy();
+- });
+-},60_000);
+-
+-test("managed Windows LLDB preserves the default Python and supplies its private scripting runtime to children",async()=>{
+- const {nativeDebuggerLocations}=await import("../🟦️.ts"),row=fixture.nativeSetupCases.find((row:any)=>row.platform==="win32"),environment={...row.environment,Path:"C:\\Python314"},before=JSON.stringify(environment),locations=nativeDebuggerLocations("win32",environment);expect(locations.candidates).toEqual(["C:\\Program Files\\semio\\LLVM\\22.1.8\\bin\\lldb.exe"]);expect(locations.environment.PATH).toStartWith("C:\\Program Files\\semio\\LLVM\\22.1.8\\bin;C:\\Users\\Dev\\AppData\\Local\\semio\\Python\\3.11.9;");expect(JSON.stringify(environment)).toBe(before);expect(Object.keys(locations.environment).filter(key=>key.toLowerCase()==="path")).toEqual(["PATH"]);
+-});
+-
+-
+-
+-/** 🛑️ Native workspace editing has no external IDE launch request or process capability. */
+-test("external source editor delegation is absent and rejected before all effects",async()=>{
+- const {Database}=await import("bun:sqlite"),db=new Database(":memory:"),project=JSON.parse(readFileSync(join(owner,"📋️project.json"),"utf8")),script=readFileSync(join(owner,"📜️script.ts"),"utf8");try{for(const row of fixture.retiredSourceCases){let accepted=true;try{readDeveloperRequest(row.request);}catch{accepted=false;}expect(accepted).toBe(row.accepted);expect(oracle(row.request)).toBe(row.accepted);const declared=db.query("select count(*) n from json_each(?1,'$.oneOf') where json_extract(value,'$.properties.command.const')=?2").get(JSON.stringify(schema),row.request.command)as{n:number};expect(declared.n).toBe(0);let effects=0;const controller=new AbortController();await expect(executeDeveloperRequest(root,row.request,{run:async()=>{effects++;}},controller.signal,row.platform,{SEMIO_SOURCE_OPENER:'["must-never-run"]'})).rejects.toThrow("developer.request.invalid");expect(effects).toBe(0);expect(()=>parseDeveloperArguments(["open-source","--file","app/space 🧪 file.ts"])).toThrow();}expect(project.targets["open-source"]).toBeUndefined();expect(script).not.toContain('"open-source"');expect(script).not.toContain("detachedDesktop");}finally{db.close();}
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧫️fixtures/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧫️fixtures/🔣️.json
+index d19879d..c891707 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧫️fixtures/🔣️.json
+@@ -238,43 +238,6 @@
+       "accepted": false
+     }
+   ],
+-  "runtimeCases": [
+-    {
+-      "name": "inspect commit metadata and summary",
+-      "request": {
+-        "command": "git-show",
+-        "revision": "HEAD"
+-      },
+-      "contains": [
+-        "commit ",
+-        "Author:",
+-        "Commit:"
+-      ]
+-    },
+-    {
+-      "name": "attribute selected source lines",
+-      "request": {
+-        "command": "git-blame",
+-        "revision": "HEAD",
+-        "file": "AGENTS.md",
+-        "line": 1,
+-        "count": 3
+-      },
+-      "contains": [
+-        "You are a senior developer.",
+-        "You MUST follow the following rules"
+-      ]
+-    },
+-    {
+-      "name": "compare staged files against one revision",
+-      "request": {
+-        "command": "git-diff",
+-        "revision": "HEAD",
+-        "path": "AGENTS.md",
+-        "area": "staged"
+-      }
+-    }
+-  ],
+   "refusals": [
+     {
+       "command": "git-show",
+@@ -781,14 +744,6 @@
+       ]
+     },
+     "input": "breakpoint set --name main\nrun\nexpression -- argc\nexpression -- argv[1]\nexpression -- 6*7\ncontinue\nquit\n",
+-    "patterns": [
+-      "stop reason = breakpoint",
+-      "\\(int\\) \\$0 = 2",
+-      "\\$1 = [^\\r\\n]*\"value with spaces\"",
+-      "\\(int\\) \\$2 = 42",
+-      "DEBUGGER_FIXTURE_OK",
+-      "exited with status = 0"
+-    ],
+     "contains": [
+       "stop reason = breakpoint",
+       "(int) $0 = 2",
+@@ -1212,172 +1167,6 @@
+       "accepted": false
+     }
+   ],
+-  "liveProtocols": {
+-    "version": 1,
+-    "cases": [
+-      {
+-        "name": "darwin-node-inspect",
+-        "platform": "darwin",
+-        "profile": "node-inspect",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "inspector"
+-      },
+-      {
+-        "name": "darwin-python-pdb",
+-        "platform": "darwin",
+-        "profile": "python-pdb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "pdb"
+-      },
+-      {
+-        "name": "darwin-lldb",
+-        "platform": "darwin",
+-        "profile": "lldb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "native"
+-      },
+-      {
+-        "name": "darwin-gdb",
+-        "platform": "darwin",
+-        "profile": "gdb",
+-        "available": false,
+-        "executed": false,
+-        "disposition": "qualified",
+-        "evidence": "none"
+-      },
+-      {
+-        "name": "linux-node-inspect",
+-        "platform": "linux",
+-        "profile": "node-inspect",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "inspector"
+-      },
+-      {
+-        "name": "linux-python-pdb",
+-        "platform": "linux",
+-        "profile": "python-pdb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "pdb"
+-      },
+-      {
+-        "name": "linux-lldb",
+-        "platform": "linux",
+-        "profile": "lldb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "native"
+-      },
+-      {
+-        "name": "linux-gdb",
+-        "platform": "linux",
+-        "profile": "gdb",
+-        "available": false,
+-        "executed": false,
+-        "disposition": "qualified",
+-        "evidence": "none"
+-      },
+-      {
+-        "name": "win32-node-inspect",
+-        "platform": "win32",
+-        "profile": "node-inspect",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "inspector"
+-      },
+-      {
+-        "name": "win32-python-pdb",
+-        "platform": "win32",
+-        "profile": "python-pdb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "pdb"
+-      },
+-      {
+-        "name": "win32-lldb",
+-        "platform": "win32",
+-        "profile": "lldb",
+-        "available": true,
+-        "executed": true,
+-        "disposition": "passed",
+-        "evidence": "native"
+-      },
+-      {
+-        "name": "win32-gdb",
+-        "platform": "win32",
+-        "profile": "gdb",
+-        "available": false,
+-        "executed": false,
+-        "disposition": "qualified",
+-        "evidence": "none"
+-      },
+-      {
+-        "name": "missing-required-node",
+-        "platform": "linux",
+-        "profile": "node-inspect",
+-        "available": false,
+-        "executed": false,
+-        "disposition": "unmet",
+-        "evidence": "none"
+-      },
+-      {
+-        "name": "skipped-required-lldb",
+-        "platform": "win32",
+-        "profile": "lldb",
+-        "available": true,
+-        "executed": false,
+-        "disposition": "unmet",
+-        "evidence": "none"
+-      },
+-      {
+-        "name": "windows-gdb-frontend-only",
+-        "platform": "win32",
+-        "profile": "gdb",
+-        "available": true,
+-        "executed": true,
+-        "evidence": "frontend",
+-        "disposition": "qualified"
+-      },
+-      {
+-        "name": "lldb-frontend-is-not-native",
+-        "platform": "win32",
+-        "profile": "lldb",
+-        "available": true,
+-        "executed": true,
+-        "evidence": "frontend",
+-        "disposition": "unmet"
+-      }
+-    ],
+-    "inputCases": [
+-      {
+-        "name": "empty",
+-        "text": "",
+-        "accepted": true
+-      },
+-      {
+-        "name": "unicode-at-byte-limit",
+-        "text": "🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪🧪",
+-        "accepted": true
+-      },
+-      {
+-        "name": "one-byte-over-limit",
+-        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+-        "accepted": false
+-      }
+-    ]
+-  },
+   "wordCases": [
+     {
+       "words": [
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json
+index 9cc3e1d..46512b7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🛠️developer-tools/🧬️schema/🔣️.json
+@@ -646,45 +646,6 @@
+         "privilegeEnvironmentCommand": "env"
+       }
+     },
+-    "LiveProcessPolicy": {
+-      "const": {
+-        "version": 1,
+-        "platforms": [
+-          "darwin",
+-          "linux",
+-          "win32"
+-        ],
+-        "requiredProfiles": [
+-          "node-inspect",
+-          "python-pdb",
+-          "lldb"
+-        ],
+-        "qualifiedProfile": "gdb",
+-        "maximumInputBytes": 4096,
+-        "maximumOutputBytes": 16777216,
+-        "maximumOutputLines": 200000,
+-        "shellToken": "DEVELOPER_SHELL_42",
+-        "shellInputs": [
+-          {
+-            "platform": "darwin",
+-            "input": "printf 'DEVELOPER_SHELL_42\\n'\nexit 0\n"
+-          },
+-          {
+-            "platform": "linux",
+-            "input": "printf 'DEVELOPER_SHELL_42\\n'\nexit 0\n"
+-          },
+-          {
+-            "platform": "win32",
+-            "input": "[Console]::WriteLine('DEVELOPER_SHELL_42')\r\nexit 0\r\n"
+-          }
+-        ],
+-        "requiredEvidence": {
+-          "node-inspect": "inspector",
+-          "python-pdb": "pdb",
+-          "lldb": "native"
+-        }
+-      }
+-    },
+     "LiveProtocolFixture": {
+       "type": "object",
+       "additionalProperties": false,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh
+index 61bede8..c7ddccc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🐚️.sh
+@@ -156,6 +156,51 @@ log() {
+   printf '[semio] %s\n' "$*" >&2
+ }
+ 
++# 🔌️ Refuses a fetch while SEMIO_REPO_DOWNLOADS is off, naming what is missing and where it would come from.
++require_downloads() {
++  [ "$(printf '%s' "${SEMIO_REPO_DOWNLOADS:-}" | tr '[:upper:]' '[:lower:]')" = off ] || return 0
++  log "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: $1 from $2"
++  log "Downloads sind abgeschaltet (SEMIO_REPO_DOWNLOADS=off). Es fehlt: $1 von $2"
++  return 1
++}
++
++# 🙋️ Operating system packages are not locked: a person confirms them, or set SEMIO_SYSTEM_PACKAGES=confirmed beforehand.
++confirm_system_packages() {
++  require_downloads "$1" "$2" || return 1
++  [ "${SEMIO_SYSTEM_PACKAGES:-ask}" = confirmed ] && return 0
++  if [ ! -t 0 ]; then
++    log "$1 from $2 needs a person: run this in a terminal or set SEMIO_SYSTEM_PACKAGES=confirmed."
++    log "$1 von $2 braucht eine Person: in einem Terminal ausführen oder SEMIO_SYSTEM_PACKAGES=confirmed setzen."
++    return 1
++  fi
++  local answer
++  printf '[semio] Install %s from %s (size decided by the package manager)? / %s von %s installieren (Größe bestimmt der Paketmanager)? [yes/ja] ' "$1" "$2" "$1" "$2" >&2
++  read -r answer
++  case "$answer" in yes | ja) return 0 ;; *) return 1 ;; esac
++}
++
++# 🙋️ A download this repository holds no hash for is not verified: a person confirms it, or set SEMIO_UNVERIFIED_DOWNLOADS=confirmed beforehand.
++confirm_unverified() {
++  require_downloads "$1" "$2" || return 1
++  [ "${SEMIO_UNVERIFIED_DOWNLOADS:-ask}" = confirmed ] && return 0
++  if [ ! -t 0 ]; then
++    log "$1 from $2 is not verified (no hash in this repository) and needs a person: run this in a terminal or set SEMIO_UNVERIFIED_DOWNLOADS=confirmed."
++    log "$1 von $2 ist nicht verifiziert (kein Hash in diesem Repository) und braucht eine Person: in einem Terminal ausführen oder SEMIO_UNVERIFIED_DOWNLOADS=confirmed setzen."
++    return 1
++  fi
++  local answer
++  printf '[semio] %s from %s is not verified. Download it? / %s von %s ist nicht verifiziert. Herunterladen? [yes/ja] ' "$1" "$2" "$1" "$2" >&2
++  read -r answer
++  case "$answer" in yes | ja) return 0 ;; *) return 1 ;; esac
++}
++
++# 📌️ Whether the pinned nightly has no manifest hash in the tool schema.
++rustup_manifest_unpinned() {
++  local date
++  date="$(sed -n 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"nightly-\([0-9-]*\)".*//p' "$REPO_ROOT/rust-toolchain.toml" | head -n 1)"
++  [ -z "$date" ] || ! grep -qE ""$date": *"[a-f0-9]{64}"" "$REPO_ROOT/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/🛠️tools/🦀️rustup/🧬️schema/🔣️.json"
++}
++
+ # 🩹️ A TMPDIR that is not a writable directory (its volume was retired by the collector or never mounted) makes every mktemp, so every download and unpack, fail at once; the system default takes over.
+ repair_temporary_directory() {
+   [ -n "${TMPDIR:-}" ] || return 0
+@@ -238,6 +283,7 @@ PY
+ }
+ 
+ download_verified() {
++  require_downloads "$(basename "$3")" "$1" || return 1
+   if command -v curl >/dev/null 2>&1; then
+     curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --connect-timeout 30 --max-time 900 -o "$3" "$1" || return 1
+   elif command -v python3 >/dev/null 2>&1; then
+@@ -445,6 +491,7 @@ missing_linux_packages() {
+ install_linux_packages() {
+   local manager="$1"
+   shift
++  confirm_system_packages "$*" "$manager" || return 1
+   case "$manager" in
+   apt-get) run_privileged env DEBIAN_FRONTEND=noninteractive apt-get update -qq && run_privileged env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@" ;;
+   dnf) run_privileged dnf install -y "$@" ;;
+@@ -780,8 +827,10 @@ ensure_native_toolchain() {
+   Darwin)
+     xcode-select -p >/dev/null 2>&1 || log "Xcode Command Line Tools are missing; run xcode-select --install and rerun setup."
+     if command -v brew >/dev/null 2>&1; then
+-      brew install pkg-config cairo pango || log "Homebrew could not install pkg-config, Cairo and Pango."
+-      brew install --cask font-dejavu || log "Homebrew could not install DejaVu mathematical fonts."
++      if confirm_system_packages "pkg-config cairo pango font-dejavu" Homebrew; then
++        brew install pkg-config cairo pango || log "Homebrew could not install pkg-config, Cairo and Pango."
++        brew install --cask font-dejavu || log "Homebrew could not install DejaVu mathematical fonts."
++      fi
+     else
+       log "Homebrew not available; install pkg-config, Cairo, Pango and DejaVu fonts before running native C++ builds (CMake and Ninja are provisioned by the repository)."
+     fi
+@@ -964,6 +1013,8 @@ rust_toolchain_satisfied() {
+ # 🔁️ Runs the rustup toolchain install again after a failed attempt (a download that failed on a network that is down for a moment resolves by itself); the attempts and the backoff are declared in the bootstrap schema `RustupInstallation`, and rustup resumes from what it holds.
+ # @see ./🧬️schema/🔣️.json
+ rustup_install_with_retry() {
++  require_downloads "the pinned Rust toolchain" "https://static.rust-lang.org" || return 1
++  if rustup_manifest_unpinned; then confirm_unverified "the Rust toolchain" "https://static.rust-lang.org" || return 1; fi
+   local policy attempts backoff attempt=1 status=0
+   policy="$(grep -F '"RustupInstallation":' "$PINS_FILE")" || return 1
+   attempts="$(pin_field "$policy" downloadAttempts)"
+@@ -1422,6 +1473,10 @@ ensure_dotnet() {
+     return 1
+   }
+   local attempt=1
++  confirm_unverified ".NET SDK $sdk" "https://builds.dotnet.microsoft.com" || {
++    rm -f "$installer"
++    return 1
++  }
+   until bash "$installer" --version "$sdk" --install-dir "$DOTNET_ROOT" --no-path; do
+     log ".NET SDK $sdk install attempt $attempt failed (arch $(uname -m), install dir $DOTNET_ROOT)."
+     if [ "$attempt" -ge "${SEMIO_DOTNET_ATTEMPTS:-3}" ]; then
+@@ -1584,7 +1639,7 @@ repo_bootstrap() {
+   "$installed" run workspace:setup || return $?
+   log "rustc admission gate (the machine-wide compiler pool every cargo command of .cargo/config.toml runs through)…"
+   mkdir -p "$REPO_ROOT/.cache/rustc-gate" && (cd "$REPO_ROOT" && rustc --edition 2024 -O --crate-name rustc_gate -o .cache/rustc-gate/rustc-gate "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs") || log "WARNING: the rustc gate did not compile; plain cargo commands fail until: bun <repo>/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts"
+-  "$installed" run @semio-tech/repo-developer-tools:setup-debugger || log "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
++  "$installed" debugger setup || log "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
+ 
+ }
+ #endregion 🔖️RepoBootstrap
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1 b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1
+index e8cb489..57de03c 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1
+@@ -144,6 +144,7 @@ function Sync-WingetPackage {
+         "--silent"
+     ) + $AdditionalArguments
+ 
++    if (-not (Confirm-SystemPackage -What "$Label ($Id)" -Source "winget")) { return }
+     Write-Step "Installing $Label ($Id)..."
+     & winget install @baseArguments
+     if ($LASTEXITCODE -ne 0) {
+@@ -262,9 +263,40 @@ function Start-BoundedProcess {
+     return $process
+ }
+ 
++# 🔌️ Refuses a fetch while SEMIO_REPO_DOWNLOADS is off, naming what is missing and where it would come from.
++function Assert-Downloads {
++    param([string]$What, [string]$Source)
++    if ("$env:SEMIO_REPO_DOWNLOADS".Trim().ToLowerInvariant() -eq "off") {
++        throw "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: $What from $Source / Downloads sind abgeschaltet. Es fehlt: $What von $Source"
++    }
++}
++
++# 🙋️ Packages that are not locked: a person confirms them, or sets SEMIO_SYSTEM_PACKAGES=confirmed beforehand.
++function Confirm-SystemPackage {
++    param([string]$What, [string]$Source)
++    Assert-Downloads -What $What -Source $Source
++    if ($env:SEMIO_SYSTEM_PACKAGES -eq "confirmed") { return $true }
++    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
++        Write-Step "$What from $Source needs a person: run this in a terminal or set SEMIO_SYSTEM_PACKAGES=confirmed. / $What von $Source braucht eine Person."
++        return $false
++    }
++    return (Read-Host "Install $What from $Source (size decided by the source)? / $What von $Source installieren? [yes/ja]") -in @("yes", "ja")
++}
++
++# 🙋️ A download this repository holds no hash for is not verified: a person confirms it, or sets SEMIO_UNVERIFIED_DOWNLOADS=confirmed beforehand.
++function Confirm-Unverified {
++    param([string]$What, [string]$Source)
++    Assert-Downloads -What $What -Source $Source
++    if ($env:SEMIO_UNVERIFIED_DOWNLOADS -eq "confirmed") { return }
++    $refusal = "$What from $Source is not verified (no hash in this repository) and needs a person: run this in a terminal or set SEMIO_UNVERIFIED_DOWNLOADS=confirmed. / $What von $Source ist nicht verifiziert und braucht eine Person."
++    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) { throw $refusal }
++    if ((Read-Host "$What from $Source is not verified. Download it? / Nicht verifiziert. Herunterladen? [yes/ja]") -notin @("yes", "ja")) { throw $refusal }
++}
++
+ function Save-VerifiedDownload {
+     param([string]$Url, [string]$Sha256, [string]$Destination)
+ 
++    Assert-Downloads -What (Split-Path -Leaf $Destination) -Source $Url
+     $ProgressPreference = "SilentlyContinue"
+     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+     Invoke-WebRequest -Uri $Url -OutFile $Destination -UseBasicParsing -TimeoutSec $script:DownloadTimeoutSeconds
+@@ -341,6 +373,7 @@ function Install-PinnedDotnetSdk {
+         try {
+             $installer = Join-Path $scratch "dotnet-install.ps1"
+             Save-VerifiedDownload -Url $asset.url -Sha256 $asset.sha256 -Destination $installer
++            Confirm-Unverified -What ".NET SDK $sdk" -Source "https://builds.dotnet.microsoft.com"
+             Write-Step "Installing .NET SDK $sdk..."
+             for ($attempt = 1; $attempt -le 3; $attempt++) {
+                 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $installer -Version $sdk -InstallDir $dotnetRoot -NoPath | Out-Host
+@@ -428,6 +461,12 @@ function Get-RustToolchainInstallArguments {
+ function Invoke-RustupCommandUnderLock {
+     param([IO.FileStream]$Lock, [string]$FilePath, [string]$repoRoot, [switch]$Bootstrap, [string]$Retire)
+     $install = if ($Bootstrap -or $Retire) { $null } else { Get-RustToolchainInstallArguments -repoRoot $repoRoot }
++    if ($install) {
++        Assert-Downloads -What "the pinned Rust toolchain" -Source "https://static.rust-lang.org"
++        $channel = [regex]::Match((Get-Content -LiteralPath (Join-Path $repoRoot "rust-toolchain.toml") -Raw), 'channel\s*=\s*"nightly-([0-9-]+)"').Groups[1].Value
++        $schema = Get-Content -LiteralPath (Join-Path $repoRoot "🧰️framework\🛍️products\🦑️repo\🔨️modules\📚️library\⚡️caching\🚀️bootstrap\🛠️tools\🦀️rustup\🧬️schema\🔣️.json") -Raw -Encoding UTF8
++        if (-not $channel -or $schema -notmatch ('"' + $channel + '"\s*:\s*"[a-f0-9]{64}"')) { Confirm-Unverified -What "the Rust toolchain" -Source "https://static.rust-lang.org" }
++    }
+     if (-not ("Semio.Bootstrap.RustupProcess" -as [type])) {
+         $policy = (Get-Content -LiteralPath $script:PinsFile -Raw -Encoding UTF8 | ConvertFrom-Json).definitions.RustupInstallation.const
+         Add-Type -Path (Join-Path $repoRoot $policy.windowsProcess)
+@@ -774,6 +813,7 @@ function Install-UvTool {
+         $arguments = @("tool", "upgrade", $ToolName)
+     }
+ 
++    if (-not (Confirm-SystemPackage -What "$ToolName (latest version)" -Source "https://pypi.org")) { return }
+     Invoke-RepoCommand -FilePath $UvPath -ArgumentList $arguments -WorkingDirectory (Get-RepoRoot)
+ }
+ 
+@@ -1067,7 +1107,7 @@ if (-not $SkipRepoBootstrap -and $env:SKIP_REPO_BOOTSTRAP -ne "1") {
+         Write-Step "The rustc admission gate did not compile; plain cargo commands fail until: bun <repo>/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🚀️ensure/🟦️.ts"
+     }
+     try {
+-        Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("run", "@semio-tech/repo-developer-tools:setup-debugger") -WorkingDirectory $repoRoot
++        Invoke-RepoCommand -FilePath $repoPath -ArgumentList @("debugger", "setup") -WorkingDirectory $repoRoot
+     } catch {
+         Write-Step "Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues."
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🧰️toolchain/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🧰️toolchain/🟦️.ts
+index 3e4cb3b..0ccf7d6 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🧰️toolchain/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🧪️tests/🧰️toolchain/🟦️.ts
+@@ -808,7 +808,7 @@ repo() {
+ }
+ repo_bootstrap
+ `;
+-  const commands = ["dependencies ensure","run repo-mcp:install","--help","dependencies sync --all","run workspace:setup","run @semio-tech/repo-developer-tools:setup-debugger"];
++  const commands = ["dependencies ensure","run repo-mcp:install","--help","dependencies sync --all","run workspace:setup","debugger setup"];
+   writeFileSync(log,"");
+   const installOnly = execute(harness,{LOCAL_BIN:generated,REPO_ROOT:generated,SEMIO_TEST_REPO_LOG:log,SEMIO_TEST_SYNC_EXIT:"37",SKIP_REPO_BOOTSTRAP:"0",REPO_BOOTSTRAP_INSTALL_ONLY:"1"});
+   expect(installOnly.status,installOnly.stderr).toBe(0);
+@@ -833,9 +833,9 @@ test("Windows bootstrap ensures the dependencies before the first repo run and s
+ 
+ test("Windows debugger setup continues when install privileges are missing", () => {
+   const windows = readFileSync(join(root, "🧰️framework/🛍️products/🦑️repo/🔨️modules/🔩️native/🥾️bootstrap/🔵️.ps1"), "utf8");
+-  expect(windows).toContain('run", "@semio-tech/repo-developer-tools:setup-debugger"');
++  expect(windows).toContain('"debugger", "setup"');
+   expect(windows).toContain("Native debugger setup needs noninteractive install privileges or a working LLDB already on PATH. Setup continues.");
+-  expect(windows.indexOf("setup-debugger")).toBeGreaterThan(windows.indexOf('run", "workspace:setup"'));
++  expect(windows.indexOf('"debugger", "setup"')).toBeGreaterThan(windows.indexOf('run", "workspace:setup"'));
+ });
+ 
+ test("Linux lightningcss follows ldd and treats a missing glibc report as glibc", async () => {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh
+index d021af2..0c2ada9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🐚️.sh
+@@ -189,6 +189,7 @@ run_for() { local seconds=$1 pid killer; shift; "$@" & pid=$!; ( sleep "$seconds
+ install_discovery() {
+   command -v avahi-browse >/dev/null 2>&1 && return 0
+   [ "$(id -u)" = 0 ] || return 0
++  [ "${SEMIO_REPO_DOWNLOADS:-}" != off ] || fail "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: avahi from the package manager of this system / Downloads sind abgeschaltet; es fehlt: avahi"
+   say "installing avahi (service discovery of the fleet)"
+   if command -v apt-get >/dev/null 2>&1; then apt-get install -y avahi-daemon avahi-utils
+   elif command -v dnf >/dev/null 2>&1; then dnf install -y avahi avahi-tools
+@@ -457,6 +458,7 @@ load_daemon() {
+ }
+ install_nfs_server() {
+   command -v exportfs >/dev/null 2>&1 && return 0
++  [ "${SEMIO_REPO_DOWNLOADS:-}" != off ] || fail "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: the NFS server from the package manager of this system / Downloads sind abgeschaltet; es fehlt: the NFS server"
+   say "installing the NFS server"
+   if command -v apt-get >/dev/null 2>&1; then apt-get install -y nfs-kernel-server
+   elif command -v dnf >/dev/null 2>&1; then dnf install -y nfs-utils
+@@ -466,6 +468,7 @@ install_nfs_server() {
+ }
+ install_nfs_client() {
+   command -v mount.nfs >/dev/null 2>&1 && return 0
++  [ "${SEMIO_REPO_DOWNLOADS:-}" != off ] || fail "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: the NFS client from the package manager of this system / Downloads sind abgeschaltet; es fehlt: the NFS client"
+   say "installing the NFS client"
+   if command -v apt-get >/dev/null 2>&1; then apt-get install -y nfs-common
+   elif command -v dnf >/dev/null 2>&1; then dnf install -y nfs-utils
+@@ -702,6 +705,7 @@ install_ssh() {
+   [ "$PLATFORM" = linux ] || return 0
+   [ -x /usr/sbin/sshd ] || [ -x /usr/local/sbin/sshd ] || [ -x /usr/bin/sshd ] || command -v sshd >/dev/null 2>&1 && { [ -x /usr/bin/ssh-keygen ] || [ -x /usr/local/bin/ssh-keygen ]; } && return 0
+   [ "$(id -u)" = 0 ] || { say "WARNING: no OpenSSH on this machine and no root to install it: install openssh-server and openssh-client so that the fleet mesh can run its user-level sshd"; return 0; }
++  [ "${SEMIO_REPO_DOWNLOADS:-}" != off ] || fail "Downloads are off (SEMIO_REPO_DOWNLOADS=off). Missing: OpenSSH from the package manager of this system / Downloads sind abgeschaltet; es fehlt: OpenSSH"
+   say "installing OpenSSH (the fleet mesh runs its own user-level sshd from the distribution binary)"
+   if command -v apt-get >/dev/null 2>&1; then apt-get install -y openssh-server openssh-client
+   elif command -v dnf >/dev/null 2>&1; then dnf install -y openssh-server openssh-clients
+@@ -710,6 +714,14 @@ install_ssh() {
+   else say "WARNING: install OpenSSH (openssh-server, openssh-client) so that the fleet mesh can run its user-level sshd"; return 0; fi
+   if command -v systemctl >/dev/null 2>&1; then systemctl disable --now ssh sshd >/dev/null 2>&1 || true; fi
+ }
++# Provisioning a fleet machine confirms these installs for that machine:
++# apt-get: build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono
++#   fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils
++#   libvulkan1 mesa-vulkan-drivers (dnf, pacman, zypper: linux_toolchain_packages in the native bootstrap)
++# Homebrew: pkg-config cairo pango font-dejavu
++# winget: Git.Git GitHub.GitLFS GitHub.cli BurntSushi.ripgrep.MSVC jqlang.jq SQLite.SQLite Python.Python.3.14 LLDB Python and LLVM of
++#   NativeDebuggerSetupPolicy, Microsoft.DotNet.SDK.9 Microsoft.DotNet.SDK.10 f3d-app.f3d; C++ Build Tools; uv tool ruff (latest)
++# Not verified (no hash in this repository): .NET SDK archives
+ native_bootstrap() {
+   local command="bash $WORKTREE/$NATIVE_BOOTSTRAP setup" status environment="$WORKTREE/.cache/f/native-environment"
+   if [ "$NEEDS_NATIVE" = 0 ]; then say "native bootstrap complete ($BOOTSTRAP_MARKER)"; return 0; fi
+@@ -720,7 +732,7 @@ native_bootstrap() {
+   # shellcheck disable=SC2016
+   native_environment | run_as sh -c 'umask 077; cat > "$1"' sh "$environment"
+   # shellcheck disable=SC2016
+-  if run_as env "SEMIO_WORKSPACE_ROOT=$WORKTREE" sh -c 'set -a; . "$1"; set +a; exec bash "$2" setup' sh "$environment" "$WORKTREE/$NATIVE_BOOTSTRAP" 2>&1 | run_as tee "$BOOTSTRAP_LOG"; then status=0; else status=${PIPESTATUS[0]}; fi
++  if run_as env "SEMIO_WORKSPACE_ROOT=$WORKTREE" SEMIO_SYSTEM_PACKAGES=confirmed SEMIO_UNVERIFIED_DOWNLOADS=confirmed sh -c 'set -a; . "$1"; set +a; exec bash "$2" setup' sh "$environment" "$WORKTREE/$NATIVE_BOOTSTRAP" 2>&1 | run_as tee "$BOOTSTRAP_LOG"; then status=0; else status=${PIPESTATUS[0]}; fi
+   run_as rm -f "$environment"
+   [ "$status" != "$EXIT_CONSENT" ] || native_consent
+   [ "$status" = 0 ] || native_pending "$command" "it exited with code $status"
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1 b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1
+index a8ade8c..2c73335 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🥾️provision/🔵️.ps1
+@@ -616,6 +616,16 @@ if (-not $nativeNeeded) { Say "native bootstrap complete ($BootstrapMarker)" } e
+     New-Item -ItemType Directory -Force -Path (Split-Path -Parent $BootstrapLog) | Out-Null
+     Remove-Item -LiteralPath $BootstrapLog -Force -ErrorAction SilentlyContinue
+     $env:SEMIO_WORKSPACE_ROOT = $Worktree
++    # Provisioning a fleet machine confirms these installs for that machine:
++    # apt-get: build-essential pkg-config libpango1.0-dev libcairo2-dev fonts-liberation fonts-dejavu-extra fonts-noto fonts-noto-mono
++    #   fonts-noto-color-emoji uuid-dev curl ca-certificates git unzip xz-utils libicu-dev procps lldb python3-lldb lsof xdg-utils
++    #   libvulkan1 mesa-vulkan-drivers (dnf, pacman, zypper: linux_toolchain_packages in the native bootstrap)
++    # Homebrew: pkg-config cairo pango font-dejavu
++    # winget: Git.Git GitHub.GitLFS GitHub.cli BurntSushi.ripgrep.MSVC jqlang.jq SQLite.SQLite Python.Python.3.14 LLDB Python and LLVM of
++    #   NativeDebuggerSetupPolicy, Microsoft.DotNet.SDK.9 Microsoft.DotNet.SDK.10 f3d-app.f3d; C++ Build Tools; uv tool ruff (latest)
++    # Not verified (no hash in this repository): .NET SDK archives
++    $env:SEMIO_SYSTEM_PACKAGES = 'confirmed'
++    $env:SEMIO_UNVERIFIED_DOWNLOADS = 'confirmed'
+     $errorPreference = $ErrorActionPreference
+     $ErrorActionPreference = 'Continue'
+     try {

@@ -1,0 +1,9 @@
+{
+  "name": "A graph with ordered control sections",
+  "sections": [
+    { "id": "evaluation", "control": "Cancel evaluation" },
+    { "id": "connection", "control": "Connect nodes" },
+    { "id": "cluster", "control": "Show parent graph" },
+    { "id": "presence", "control": "Inspect collaborator" }
+  ]
+}

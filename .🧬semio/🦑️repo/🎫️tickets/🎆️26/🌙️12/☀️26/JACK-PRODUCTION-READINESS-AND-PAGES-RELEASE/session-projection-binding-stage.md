@@ -1,0 +1,7 @@
+# Session projection binding stage
+
+The ky stage composes kw and kt source bytes and adds a session-owned digest over a versioned variant and schema-parsed projection. LocalSiteSessionScript.produce returns it after staging and source proof completion. The normal browser-site build passes it into LocalSiteBuildScript.runWithOutput; its held local session reader checks the digest before selecting components or invoking Vite. Existing standalone run and retained-only publication do not require this evidence. This uses the already captured producer and reader data, without another artifact reader or disk read. It does not freeze unrelated live site inputs.
+
+The staged neutral fixture covers same and differing projection, variant mismatch and guard ordering, with SQLite and Ajv. The existing producer route fixture is also staged. Repo light runs 20261228T044250397Z-52249-biell5, 20261228T044312452Z-54635-3cz3pv and 20261228T044344916Z-58114-j04gxe failed before test execution: Repo startup cannot import describeHostHolderCommandV1 from host-capacity decision. Fleet blocker g1-m06-348 records this. No ky test, typecheck or integration build has passed. All staged file paths are at most 249 UTF-16 units.
+
+After the host-capacity export was restored, Repo light run 20261228T044508039Z-67828-p61mmi passed six tests and 55 assertions across the producer route and projection fixture. No stage mutation was made. Formal aggregate integration and typecheck remain pending.

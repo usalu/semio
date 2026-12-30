@@ -4,14 +4,14 @@ import {fleetCheckoutReplicaV1} from "../../🌐️remote-execution/🚀️offlo
 import type {CheckoutTestOverlayEntryV1} from "../../🌐️remote-execution/🚀️offload/🔬️checkout-test/📐️policy/🟦️.ts";
 import {readLandPolicyV1,type LandChangesetV1,type LandPolicyV1} from "../🟦️.ts";
 import {landPauseV1} from "../🪟️overlay/🟦️.ts";
-import {landTestRowsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
+import {landSumCountsV1,landTestCountsV1,landTestRowsV1,type LandTestCountsV1,type LandExpiredV1,type LandNotVerifiedV1,type LandTestFailureV1} from "../🔬️gates/🟦️.ts";
 import {landTextV1,type LandLanguageV1,type LandTextKeyV1} from "../📖️texts/🟦️.ts";
 import {LAND_FLEET_CIRCUIT_REASON_V1,landFleetCircuitV1} from "./🛑️circuit/🟦️.ts";
 
 /** 🧪️ One gate shipped to the fleet: the type check of scripts or the run of test files. */
 export type LandRemoteGateV1=Readonly<{kind:"typecheck"|"tests";paths:readonly string[]}>;
 
-type LandRemoteFieldsV1=Readonly<{worker:string;seconds:number;passed:boolean;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>;
+type LandRemoteFieldsV1=Readonly<{worker:string;seconds:number;passed:boolean;counts?:LandTestCountsV1;lines:readonly string[];tail?:string;failures?:readonly LandTestFailureV1[];notVerified?:readonly LandNotVerifiedV1[];expired?:readonly LandExpiredV1[]}>;
 
 /** 🧩️ A test file of a gate that no worker verified, with the last reason; the caller runs it here. */
 export type LandRemoteOpenV1=Readonly<{file:string;reason:string;detail:string}>;
@@ -65,7 +65,7 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
      if(done.kind==="done"){
       saturated=false;
       if(request.gate.kind==="typecheck")return {kind:"done",done};
-      const rows=landTestRowsV1(done.result,limits);
+      const rows=landTestRowsV1(done.result,limits,paths);
       if(request.measurement===true||rows.expired.length+rows.notVerified.length===0)return {kind:"done",done,rows};
       [reason,detail,worker]=rows.expired.length?["capacity-expired",rows.expired[0]!.holder,done.origin]:["not-verified",rows.notVerified[0]!.missing,done.origin];
      }else{[reason,detail,worker]=[done.reason,done.detail,done.worker];submitted=submitted===true||done.submitted;}
@@ -114,12 +114,13 @@ export function landRemoteFleetV1(root:string,environment:NodeJS.ProcessEnv,port
      if(found.kind==="open"){open.set(file,{file,reason:found.reason,detail:found.detail.slice(0,rule.detailCharacters)});here(file,found);continue;}
      const done=found.done,rows=found.rows!,silent=request.measurement!==true&&done.exitCode!==0&&rows.failures.length===0,failures=silent?[{file,names:[],detail:"exit "+done.exitCode}]:rows.failures;
      say("remote.file-ran",{file,worker:done.origin,seconds:done.seconds});
-     verdicts.set(file,{worker:done.origin,seconds:done.seconds,passed:done.exitCode===0&&failures.length===0,lines:silent?[file+": exit "+done.exitCode]:rows.lines,failures,notVerified:rows.notVerified,expired:rows.expired});
+     const counts=landTestCountsV1(done.result);
+     verdicts.set(file,{worker:done.origin,seconds:done.seconds,...counts===undefined?{}:{counts},passed:done.exitCode===0&&failures.length===0,lines:silent?[file+": exit "+done.exitCode]:rows.lines,failures,notVerified:rows.notVerified,expired:rows.expired});
     }
    }));
    const answered=paths.flatMap(file=>verdicts.get(file)??[]),left=paths.flatMap(file=>open.get(file)??[]);
    if(!answered.length&&left.length){const first=left.find(row=>row.reason!=="cancelled"&&row.reason!==LAND_FLEET_CIRCUIT_REASON_V1)??left[0]!;return unavailable(first.reason,first.detail,reached);}
-   const fields:LandRemoteFieldsV1={worker:[...new Set(answered.map(row=>row.worker))].join(", "),seconds:Math.max(0,...answered.map(row=>row.seconds)),passed:answered.every(row=>row.passed),lines:answered.flatMap(row=>row.lines),failures:answered.flatMap(row=>row.failures??[]),notVerified:answered.flatMap(row=>row.notVerified??[]),expired:answered.flatMap(row=>row.expired??[])};
+   const fields:LandRemoteFieldsV1={worker:[...new Set(answered.map(row=>row.worker))].join(", "),seconds:Math.max(0,...answered.map(row=>row.seconds)),...landSumCountsV1(answered.map(row=>row.counts))===undefined?{}:{counts:landSumCountsV1(answered.map(row=>row.counts))!},passed:answered.every(row=>row.passed),lines:answered.flatMap(row=>row.lines),failures:answered.flatMap(row=>row.failures??[]),notVerified:answered.flatMap(row=>row.notVerified??[]),expired:answered.flatMap(row=>row.expired??[])};
    return left.length?{kind:"partial",...fields,open:left}:{kind:"verdict",...fields};
   }catch(error){return unavailable("fault",String((error as Error)?.message??error));}
  };

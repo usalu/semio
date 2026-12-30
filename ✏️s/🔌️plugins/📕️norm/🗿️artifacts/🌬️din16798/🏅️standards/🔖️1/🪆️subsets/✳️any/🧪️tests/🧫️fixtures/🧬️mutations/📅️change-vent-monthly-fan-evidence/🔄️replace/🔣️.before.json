@@ -25,7 +25,13 @@
       "turbulenceIntensityPercent": 40.0,
       "ventMethod": "method_1_perceived_air_quality",
       "ventSystemId": "vent-central",
-      "unoccupiedVentilation": null
+      "unoccupiedVentilation": null,
+      "hourlyComfort": null,
+      "localThermalComfort": null,
+      "ventilationEffectiveness": null,
+      "ventilationEffectivenessReference": null,
+      "localAirTemperatureC": null,
+      "mechanicalCooling": "unknown"
     }
   ],
   "ventSystems": [
@@ -55,7 +61,7 @@
         "m01Hours": null,
         "m02Hours": null,
         "m03Hours": null,
-        "m04Hours": 360,
+        "m04Hours": 360.0,
         "m05Hours": null,
         "m06Hours": null,
         "m07Hours": null,
@@ -74,5 +80,8 @@
   "envelopeVolumeM3": 600.0,
   "cellarAreaM2": 0.0,
   "cellarVentilationM3H": 0.0,
-  "nightSetbackK": 4.0
+  "nightSetbackK": 4.0,
+  "envelopePressureTest": null,
+  "siteWind": null,
+  "steadyPressure": null
 }

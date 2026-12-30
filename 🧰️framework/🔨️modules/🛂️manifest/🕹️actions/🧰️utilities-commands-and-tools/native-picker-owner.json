@@ -1,0 +1,45 @@
+{
+  "contract": "native-picker-owner-v1",
+  "cases": [
+    {
+      "name": "matching",
+      "signed": true,
+      "generationLive": true,
+      "windowLive": true,
+      "sameOwner": true,
+      "expected": true
+    },
+    {
+      "name": "unsigned",
+      "signed": false,
+      "generationLive": true,
+      "windowLive": true,
+      "sameOwner": true,
+      "expected": false
+    },
+    {
+      "name": "stale-generation",
+      "signed": true,
+      "generationLive": false,
+      "windowLive": true,
+      "sameOwner": true,
+      "expected": false
+    },
+    {
+      "name": "revoked-window",
+      "signed": true,
+      "generationLive": true,
+      "windowLive": false,
+      "sameOwner": true,
+      "expected": false
+    },
+    {
+      "name": "sibling-window",
+      "signed": true,
+      "generationLive": true,
+      "windowLive": true,
+      "sameOwner": false,
+      "expected": false
+    }
+  ]
+}

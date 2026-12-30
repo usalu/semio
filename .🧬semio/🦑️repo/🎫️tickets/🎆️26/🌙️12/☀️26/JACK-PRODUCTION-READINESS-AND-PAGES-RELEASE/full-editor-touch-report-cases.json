@@ -1,0 +1,93 @@
+[
+  {
+    "name": "complete report",
+    "patch": {},
+    "pass": true
+  },
+  {
+    "name": "wrong site",
+    "patch": {
+      "site": "/wrong"
+    },
+    "pass": false
+  },
+  {
+    "name": "wrong build ID",
+    "patch": {
+      "siteId": "9999999999999999"
+    },
+    "pass": false
+  },
+  {
+    "name": "wrong manifest",
+    "patch": {
+      "manifestSha256": "bad"
+    },
+    "pass": false
+  },
+  {
+    "name": "wrong fixture",
+    "patch": {
+      "fixtureSha256": "bad"
+    },
+    "pass": false
+  },
+  {
+    "name": "desktop viewport",
+    "patch": {
+      "viewport": {
+        "width": 1280,
+        "height": 800
+      }
+    },
+    "pass": false
+  },
+  {
+    "name": "no touch",
+    "patch": {
+      "emulatedTouch": false
+    },
+    "pass": false
+  },
+  {
+    "name": "unfinished query",
+    "patch": {
+      "queryCompleted": false
+    },
+    "pass": false
+  },
+  {
+    "name": "no touched cell",
+    "patch": {
+      "resultCell": ""
+    },
+    "pass": false
+  },
+  {
+    "name": "unverified renderer",
+    "patch": {
+      "renderer": "gpu"
+    },
+    "pass": false
+  },
+  {
+    "name": "no selection",
+    "patch": {
+      "selected": {
+        "selectedIds": []
+      }
+    },
+    "pass": false
+  },
+  {
+    "name": "old selection",
+    "patch": {
+      "initialSelection": {
+        "selectedIds": [
+          "a"
+        ]
+      }
+    },
+    "pass": false
+  }
+]

@@ -1,0 +1,495 @@
+{
+  "version": 1,
+  "owners": {
+    "original": {
+      "controller": "controller-a",
+      "instance": 7,
+      "document": "document-a",
+      "revision": 4,
+      "generation": 1
+    },
+    "foreignWindow": {
+      "controller": "controller-a",
+      "instance": 8,
+      "document": "document-a",
+      "revision": 4,
+      "generation": 1
+    },
+    "revised": {
+      "controller": "controller-a",
+      "instance": 7,
+      "document": "document-a",
+      "revision": 5,
+      "generation": 2
+    },
+    "remounted": {
+      "controller": "controller-a",
+      "instance": 7,
+      "document": "document-a",
+      "revision": 4,
+      "generation": 2
+    }
+  },
+  "assets": {
+    "binary": {
+      "key": "asset-1",
+      "filename": "Größe 你好.bin",
+      "mime": "application/octet-stream",
+      "hex": "00017f80ff410a00",
+      "base64": "AAF/gP9BCgA=",
+      "extent": 8,
+      "sourceDataUri": "data:application/octet-stream;base64,AAF/gP9BCgA="
+    },
+    "empty": {
+      "key": "asset-empty",
+      "filename": "empty.bin",
+      "mime": "application/octet-stream",
+      "hex": "",
+      "base64": "",
+      "extent": 0,
+      "sourceDataUri": "data:application/octet-stream;base64,"
+    }
+  },
+  "cases": [
+    {
+      "id": "exact-binary-pages",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f"
+        },
+        {
+          "event": "page",
+          "offset": 3,
+          "hex": "80ff410a00"
+        },
+        {
+          "event": "terminal",
+          "offset": 8
+        }
+      ],
+      "expect": {
+        "status": "delivered",
+        "committedHex": "00017f80ff410a00",
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "empty-asset",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "empty"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "empty"
+        },
+        {
+          "event": "terminal",
+          "offset": 0
+        }
+      ],
+      "expect": {
+        "status": "delivered",
+        "committedHex": "",
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "cancel-picker",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-cancel"
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": false,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "cancel-mid-transfer",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f"
+        },
+        {
+          "event": "cancel"
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "replace-before-commit",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f80ff410a00"
+        },
+        {
+          "event": "replace",
+          "owner": "revised"
+        },
+        {
+          "event": "terminal",
+          "offset": 8
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "same-identifiers-other-window",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "foreignWindow",
+          "asset": "binary"
+        }
+      ],
+      "expect": {
+        "status": "rejected",
+        "committedHex": null,
+        "sourceClosed": false,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "stale-generation-reply",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "replace",
+          "owner": "remounted"
+        },
+        {
+          "event": "reply",
+          "generation": 1
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "short-terminal",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f"
+        },
+        {
+          "event": "terminal",
+          "offset": 3
+        }
+      ],
+      "expect": {
+        "status": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "overlong-page",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f80ff410a0000"
+        }
+      ],
+      "expect": {
+        "status": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "wrong-offset",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 1,
+          "hex": "00"
+        }
+      ],
+      "expect": {
+        "status": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "write-failure",
+      "kind": "save",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "picker-accept"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "page",
+          "offset": 0,
+          "hex": "00017f"
+        },
+        {
+          "event": "write-error"
+        }
+      ],
+      "expect": {
+        "status": "failed",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "playback-close",
+      "kind": "playback",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "play"
+        },
+        {
+          "event": "close-document"
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "unsupported-playback",
+      "kind": "playback",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "decode-unsupported"
+        }
+      ],
+      "expect": {
+        "status": "unsupported",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    },
+    {
+      "id": "replacement-stops-playback",
+      "kind": "playback",
+      "events": [
+        {
+          "event": "activate",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "open",
+          "owner": "original",
+          "asset": "binary"
+        },
+        {
+          "event": "play"
+        },
+        {
+          "event": "replace",
+          "owner": "revised"
+        }
+      ],
+      "expect": {
+        "status": "cancelled",
+        "committedHex": null,
+        "sourceClosed": true,
+        "temporaryFiles": 0,
+        "activePlayback": false
+      }
+    }
+  ]
+}

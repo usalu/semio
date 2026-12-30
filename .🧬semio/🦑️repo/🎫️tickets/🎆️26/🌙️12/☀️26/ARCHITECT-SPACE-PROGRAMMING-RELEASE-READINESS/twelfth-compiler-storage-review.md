@@ -1,0 +1,7 @@
+# Twelfth compiler storage review
+
+At 16:20 UTC the existing compiler mount measured 4,603,617,280 bytes available of 12,348,030,976 bytes (receipt 20261228T162019805Z-22880-gzbdvh); the pooled lane names were d, p4716bf and p4d6c25. Names alone establish neither sizes nor eligibility. A fresh owner-managed `repo --language=en cache gc --area=unit-cache --reclaim=1GiB --dry-run --json` returned an empty plans array (20261228T162007031Z-22321-d55ccf), so no safe unheld compiler target is identified. Its aggregate product partition eviction estimate is not a compiler-image candidate.
+
+The current lease census shows a distinct ongoing `components iterate flow-extension-brep` process holding the native fixed-image shared lease, together with other Repo holders. The documented `repo tools setup all server` rebirth route requires exclusive custody, creates a larger child only after its managed space check, and discards old child compiler cache; starting it now risks waiting on or interfering with active peers and loses warm units. Prior managed waiting timed out; no safe online expansion has been verified.
+
+The supported next attempt is the normal exact-snapshot descriptor retry once the managed owner reports enough compiler-image space or identifies eligible unheld data. The dry run demonstrates no immediately actionable eviction; do not infer reclamation from lane names or host free space. No storage mutation or signal was issued by this review.

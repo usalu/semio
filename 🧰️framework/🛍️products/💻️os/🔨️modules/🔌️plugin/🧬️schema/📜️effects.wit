@@ -462,6 +462,17 @@ interface effects {
     owner: u64,
   }
 
+  /// 📖️ One document-authorized bounded byte-file range request.
+  record current-byte-range-effect {
+    req: request-id,
+    operation: u64,
+    generation: u64,
+    revision: pack,
+    url: string,
+    offset: u64,
+    length: u32,
+  }
+
   variant effect {
     send-message(send-message-effect),
     publish-event(publish-event-effect),
@@ -522,5 +533,6 @@ interface effects {
     document-original-upload-page(document-original-upload-page-effect),
     document-original-upload-commit(document-original-upload-commit-effect),
     document-original-upload-cancel(document-original-upload-cancel-effect),
+    current-byte-range(current-byte-range-effect),
   }
 }

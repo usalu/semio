@@ -1,0 +1,48 @@
+[
+  {
+    "engine": "chromium",
+    "mobile": false,
+    "expected": {
+      "isMobile": false,
+      "hasTouch": false
+    }
+  },
+  {
+    "engine": "chromium",
+    "mobile": true,
+    "expected": {
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  {
+    "engine": "webkit",
+    "mobile": false,
+    "expected": {
+      "isMobile": false,
+      "hasTouch": false
+    }
+  },
+  {
+    "engine": "webkit",
+    "mobile": true,
+    "expected": {
+      "isMobile": true,
+      "hasTouch": true
+    }
+  },
+  {
+    "engine": "firefox",
+    "mobile": false,
+    "expected": {
+      "hasTouch": false
+    }
+  },
+  {
+    "engine": "firefox",
+    "mobile": true,
+    "expected": {
+      "hasTouch": true
+    }
+  }
+]

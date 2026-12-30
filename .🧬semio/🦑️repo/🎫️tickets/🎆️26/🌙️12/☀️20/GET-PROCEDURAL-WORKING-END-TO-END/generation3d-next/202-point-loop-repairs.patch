@@ -1,0 +1,1306 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json	2026-12-23 21:33:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/💡️inferences/📐️geometry/〰️brep-curve/🔣️.json	2026-12-23 21:35:35
+@@ -64,10 +64,12 @@
+       "refusal": "curve.spline-controls"
+     },
+     {
+-      "name": "more control points than samples is refused",
++      "name": "more control points than samples uses one per sample",
+       "points": [[0, 2, 1], [1, 2, 1], [2, 2, 1], [3, 2, 1], [4, 2, 1], [5, 2, 1], [6, 2, 1], [7, 2, 1]],
+       "degree": 7, "controlPoints": 99,
+-      "refusal": "curve.spline-controls"
++      "knots": [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1],
++      "controls": [[0, 2, 1], [1, 2, 1], [2, 2, 1], [3, 2, 1], [4, 2, 1], [5, 2, 1], [6, 2, 1], [7, 2, 1]],
++      "samples": [[0.25, [1.75, 2, 1]], [0.5, [3.5, 2, 1]]]
+     },
+     {
+       "name": "cubic least squares with fixed endpoints",
+@@ -78,10 +80,12 @@
+       "samples": [[0, [0, 0, 0]], [0.25, [1, 0.5294117647058824, 0]], [0.5, [2, 0.7058823529411765, 0]], [1, [4, 0, 0]]]
+     },
+     {
+-      "name": "a degree not below the control count is refused",
++      "name": "a degree not below the control count is lowered",
+       "points": [[0, 0, 0], [1, 1, 0], [2, 0, 0], [3, 1, 0], [4, 0, 0]],
+       "degree": 6, "controlPoints": 3,
+-      "refusal": "curve.spline-controls"
++      "knots": [0, 0, 0, 1, 1, 1],
++      "controls": [[0, 0, 0], [2, 1.411764705882353, 0], [4, 0, 0]],
++      "samples": [[0, [0, 0, 0]], [0.25, [1, 0.5294117647058824, 0]], [0.5, [2, 0.7058823529411765, 0]], [1, [4, 0, 0]]]
+     },
+     {
+       "name": "quadratic fit with an interior knot",
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🧪️tests/🔬️unit/🟦️.ts b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🧪️tests/🔬️unit/🟦️.ts
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🧪️tests/🔬️unit/🟦️.ts	2026-12-23 21:33:36
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/〰️brep-curve/🧪️tests/🔬️unit/🟦️.ts	2026-12-23 21:35:35
+@@ -136,11 +136,12 @@
+ 
+ test("Three.js evaluates the least-squares fit witnesses and fixed endpoints", () => {
+   for (const row of fixture.originalApproximation) {
+-    const refused = row.controlPoints <= row.degree || row.controlPoints > row.points.length;
++    const refused = row.controlPoints < 2;
+     expect(refused, row.name).toBe(row.refusal === "curve.spline-controls");
+     if (refused) continue;
+     const controls = row.controls!.map((point) => new Vector4(...point, 1));
+-    const degree = row.degree;
++    const degree = Math.min(row.degree, controls.length - 1);
++    expect(controls.length, row.name).toBe(Math.min(row.controlPoints, row.points.length));
+     const curve = new NURBSCurve(degree, row.knots!, controls);
+     for (const [parameter, point] of row.samples!) {
+       expect(curve.getPoint(parameter).distanceTo(new Vector3(...point)), row.name).toBeLessThan(1e-12);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🪜️stages/🔎️inputs/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🪜️stages/🔎️inputs/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🪜️stages/🔎️inputs/🦀️.rs	2026-12-23 21:33:36
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🪜️stages/🔎️inputs/🦀️.rs	2026-12-23 21:34:39
+@@ -111,7 +111,7 @@
+ pub fn spline_number(input: &Dictionary, key: &str) -> Result<usize, ValueError> {
+     let value = number(input, key, "value")?;
+     if !(0.0..=65_536.0).contains(&value) || value.fract() != 0.0 {
+-        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, if key == "degree" { "curve.spline-degree: The spline degree must be a whole number of at least 1 / Der Splinegrad muss eine ganze Zahl von mindestens 1 sein" } else { "curve.spline-controls: The control point count must exceed the degree and must not exceed the number of points / Die Anzahl der Kontrollpunkte muss größer als der Grad sein und darf die Anzahl der Punkte nicht übersteigen" }));
++        return Err(ValueError::literal(ValueRefusalKind::InvalidValue, if key == "degree" { "curve.spline-degree: The spline degree must be a whole number of at least 1 / Der Splinegrad muss eine ganze Zahl von mindestens 1 sein" } else { "curve.spline-controls: A spline needs at least 2 control points / Ein Spline braucht mindestens 2 Kontrollpunkte" }));
+     }
+     Ok(value as usize)
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 21:33:36
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🔶️primitives-curves-surfaces-and-sweeps/🦀️.rs	2026-12-23 21:34:39
+@@ -146,8 +146,8 @@
+             let points = read_point_list(input, "points")?;
+             let degree = read_channel_whole(input, "degree", 1, 65_536)?;
+             let control_points = read_channel_whole(input, "controlPoints", 2, 65_537)?;
+-            let handle = kernel.approximate_curve(&points, degree, control_points).map_err(|error| map_kernel_error(&error))?;
+-            Ok(channel_output("curve", geometry_dict(kernel, &handle)?))
++            let (handle, _, adjustments) = kernel.approximate_curve_fit_sync(&points, degree, control_points).map_err(|error| map_kernel_error(&error))?;
++            Ok(with_notices(channel_output("curve", geometry_dict(kernel, &handle)?), &adjustments.into_iter().map(|adjustment| adjustment.notice()).collect::<Vec<_>>()))
+         })
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts	2026-12-23 21:33:39
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️one-step-law.test.ts	2026-12-23 21:35:35
+@@ -1,5 +1,5 @@
+ import { expect, test } from "bun:test";
+-import { EllipseCurve, Vector3 } from "three";
++import { EllipseCurve, Triangle, Vector3 } from "three";
+ import fixture from "./🔣️one-step-law.json";
+ 
+ const distance = (points: number[][]) => points.slice(1).reduce((sum, point, index) => sum + new Vector3().fromArray(point).distanceTo(new Vector3().fromArray(points[index]!)), 0);
+@@ -13,6 +13,11 @@
+     } else if (row.operator === "brep.curve.polygon") {
+       const corners = Array.from({ length: inputs.sides! + 1 }, (_, index) => new Vector3().setFromCylindricalCoords(inputs.radius!, (index / inputs.sides!) * Math.PI * 2, 0).toArray());
+       expect(distance(corners)).toBeCloseTo(row.length, 10);
++    } else if (row.operator === "brep.surf.planarFace") {
++      const corners = inputs.points!.map((point) => new Vector3().fromArray(point));
++      const triangles = (row as { triangles?: number[][] }).triangles ?? [[0, 1, 3], [0, 3, 4]];
++      const area = triangles.reduce((sum, [a, b, c]) => sum + new Triangle(corners[a!], corners[b!], corners[c!]).getArea(), 0);
++      expect(area).toBeCloseTo(row.length, 10);
+     } else {
+       const corners = inputs.points!.filter((point, index) => index === 0 || distance([inputs.points![index - 1]!, point]) > 1e-7);
+       expect(distance(corners)).toBeCloseTo(row.length, 10);
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 21:33:36
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json	2026-12-23 21:35:35
+@@ -13,6 +13,10 @@
+     { "name": "fillet of a cylinder", "operator": "brep.solid.fillet", "output": "solid", "cylinder": [1, 2], "inputs": { "radius": 0.25 }, "codes": [] },
+     { "name": "offset of a cylinder", "operator": "brep.solid.offsetSolid", "output": "solid", "cylinder": [1, 2], "inputs": { "distance": 0.5 }, "codes": [] },
+     { "name": "draft of all four sides", "operator": "brep.solid.draft", "output": "solid", "box": [2, 3, 4], "select": { "port": "faces", "indices": [2, 3, 4, 5] }, "inputs": { "pullDirection": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1 } },
++    { "name": "approximation with as many degrees as controls", "operator": "brep.curve.approximate", "output": "curve", "inputs": { "points": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [4, 0, 0]], "degree": 3, "controlPoints": 3 }, "length": 4, "notices": { "curve.spline-degree-reduced": { "degree": "2" } } },
++    { "name": "approximation with more controls than points", "operator": "brep.curve.approximate", "output": "curve", "inputs": { "points": [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 0, 0], [4, 0, 0]], "degree": 3, "controlPoints": 6 }, "length": 4, "notices": { "curve.spline-controls-reduced": { "controls": "5" } } },
++    { "name": "face with a doubled corner", "operator": "brep.surf.planarFace", "output": "face", "kind": "face", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 0, 0], [2, 3, 0], [0, 3, 0]] }, "length": 6, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
++    { "name": "warped pentagon", "operator": "brep.surf.planarFace", "output": "face", "kind": "shell", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 2, 0], [0, 2, 1], [-1, 1, 0]] }, "length": 5.87082869338697, "notices": { "surface.face-triangulated": { "faces": "3" } }, "triangles": [[4, 0, 1], [4, 1, 2], [4, 2, 3]] },
+     { "name": "warped face loop", "operator": "brep.surf.planarFace", "output": "face", "inputs": { "points": [[0, 0, 0], [2, 0, 0], [2, 2, 1], [0, 2, 0]] }, "codes": ["surface.face-bilinear"] }
+   ]
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🦀️.rs	2026-12-23 21:34:39
+@@ -1,7 +1,7 @@
+ //! 🧱️ Primitive and curve constructors: the revision bookkeeping and the synchronous primitive, curve, wire and surface constructors of the session. See [`super`].
+ 
+ use super::*;
+-use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_polygon_sides, flat_helix_circle, PointRun, PrimitiveAdjustment, PrimitiveRefusal};
++use semio_framework_3d_brep_construction::primitives::{fit_helix_turns, fit_polygon_sides, flat_helix_circle, PointRun, PointsFace, PrimitiveAdjustment, PrimitiveRefusal};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::curve_ops::{eval_nurbs_curve3, parameterize, periodic_parameters, COINCIDENT_POINTS};
+ use semio_framework_3d_brep_curve::helix::{helix_nurbs, helix_nurbs_coarsest};
+@@ -215,12 +215,13 @@
+         Ok(self.native.register_solid(solid))
+     }
+     pub fn approximate_curve_sync(&mut self, points: &[EVec3], degree: usize, control_points: usize) -> Result<GeometryHandle, BrepError> {
+-        self.approximate_curve_fit_sync(points, degree, control_points).map(|(handle, _)| handle)
++        self.approximate_curve_fit_sync(points, degree, control_points).map(|(handle, _, _)| handle)
+     }
+-    /// 📉️ [`Self::approximate_curve_sync`] together with the fit's largest distance to the given points at their parameters.
+-    pub fn approximate_curve_fit_sync(&mut self, points: &[EVec3], degree: usize, control_points: usize) -> Result<(GeometryHandle, f64), BrepError> {
++    /// 📉️ [`Self::approximate_curve_sync`] together with the fit's largest distance to the given points at their parameters
++    /// and what was adjusted: at most one control point per point, and a degree below the control count.
++    pub fn approximate_curve_fit_sync(&mut self, points: &[EVec3], degree: usize, control_points: usize) -> Result<(GeometryHandle, f64, Vec<PrimitiveAdjustment>), BrepError> {
+         match self.approximation_fit(points, degree, control_points)?.drive()? {
+-            Fitted::Curve { curve, deviation, .. } => Ok((self.native.register_curve(curve), deviation)),
++            Fitted::Curve { curve, deviation, adjustments } => Ok((self.native.register_curve(curve), deviation, adjustments)),
+             Fitted::Surface(_) => Err(BrepError::Operation("the fit answers no curve".into())),
+         }
+     }
+@@ -231,12 +232,21 @@
+         if degree == 0 {
+             return Err(refused(PrimitiveRefusal::SplineDegree));
+         }
+-        if control_points <= degree || control_points > points.len() {
++        if control_points < 2 {
+             return Err(refused(PrimitiveRefusal::SplineControls));
+         }
++        let count = control_points.min(points.len());
++        let used = degree.min(count - 1);
++        let mut adjustments = Vec::new();
++        if used < degree {
++            adjustments.push(PrimitiveAdjustment::SplineDegreeReduced { degree: used });
++        }
++        if count < control_points {
++            adjustments.push(PrimitiveAdjustment::SplineControlsReduced { controls: count });
++        }
+         let controls: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+-        let job = ApproximationJob::new(&controls, degree, control_points).ok_or_else(|| BrepError::InvalidInput("approximate_curve: degenerate input or infeasible control-point count".into()))?;
+-        Ok(Fit::Approximate(Box::new(job)))
++        let job = ApproximationJob::new(&controls, used, count).ok_or_else(|| BrepError::InvalidInput("approximate_curve: degenerate input".into()))?;
++        Ok(Fit::Approximate { job: Box::new(job), adjustments })
+     }
+     /// 🌀️ [`Self::helix_curve_fit_sync`] without the report of what was adjusted.
+     pub fn helix_curve_sync(&mut self, origin: EVec3, axis: EVec3, radius: f64, pitch: f64, turns: f64) -> Result<GeometryHandle, BrepError> {
+@@ -276,12 +286,17 @@
+     pub fn planar_face_from_points_sync(&mut self, points: &[EVec3]) -> Result<GeometryHandle, BrepError> {
+         self.planar_face_from_points_fit_sync(points).map(|(handle, _)| handle)
+     }
+-    /// 🫓️ [`Self::planar_face_from_points_sync`] together with what was adjusted for points that leave their plane.
++    /// 🫓️ [`Self::planar_face_from_points_sync`] together with what was adjusted. Points that no single face follows answer
++    /// with a shell of triangle faces.
+     pub fn planar_face_from_points_fit_sync(&mut self, points: &[EVec3]) -> Result<(GeometryHandle, Vec<PrimitiveAdjustment>), BrepError> {
+         let pts: Vec<Pnt3> = points.iter().copied().map(pnt).collect();
+         let mut rec = OpRecorder::new();
+-        let (face, adjustment) = make_planar_face_from_points_fit(&mut self.native.body, &pts, &mut rec).map_err(|error| map_err(&error))?;
+-        Ok((self.native.register_face(face), adjustment.into_iter().collect()))
++        let (face, adjustments) = make_planar_face_from_points_fit(&mut self.native.body, &pts, &mut rec).map_err(|error| map_err(&error))?;
++        let handle = match face {
++            PointsFace::Face(face) => self.native.register_face(face),
++            PointsFace::Triangles(shell) => self.native.register_shell(shell),
++        };
++        Ok((handle, adjustments))
+     }
+     pub fn nurbs_surface_from_grid_sync(&mut self, points: &[Vec<EVec3>], degree_u: usize, degree_v: usize) -> Result<GeometryHandle, BrepError> {
+         let fitted = self.surface_grid_fit(points, degree_u, degree_v)?.drive()?;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🪢️fit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🪢️fit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🪢️fit/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🗃️session/🧱️primitive-and-curve-constructors/🪢️fit/🦀️.rs	2026-12-23 21:34:39
+@@ -13,7 +13,7 @@
+ /// 🪜️ One fit; it owns its points and changes no session.
+ pub enum Fit {
+     Interpolate { job: Box<InterpolationJob>, adjustments: Vec<PrimitiveAdjustment> },
+-    Approximate(Box<ApproximationJob>),
++    Approximate { job: Box<ApproximationJob>, adjustments: Vec<PrimitiveAdjustment> },
+     Grid(Box<SurfaceGridJob>),
+     Coons { boundaries: Vec<Vec<Pnt3>>, curves: Vec<NurbsCurve3>, job: Option<Box<InterpolationJob>> },
+ }
+@@ -27,7 +27,7 @@
+     pub fn progress(&self) -> (usize, usize) {
+         match self {
+             Self::Interpolate { job, .. } => job.progress(),
+-            Self::Approximate(job) => job.progress(),
++            Self::Approximate { job, .. } => job.progress(),
+             Self::Grid(job) => job.progress(),
+             Self::Coons { boundaries, curves, job } => {
+                 let done = boundaries.iter().take(curves.len()).map(Vec::len).sum::<usize>() + job.as_ref().map_or(0, |job| job.progress().0);
+@@ -40,7 +40,7 @@
+     pub fn step(&mut self) -> Result<Option<Fitted>, BrepError> {
+         Ok(match self {
+             Self::Interpolate { job, adjustments } => job.step().map(|nurbs| Fitted::Curve { curve: curve(nurbs), adjustments: std::mem::take(adjustments), deviation: 0.0 }),
+-            Self::Approximate(job) => job.step().map(|(nurbs, deviation)| Fitted::Curve { curve: curve(nurbs), adjustments: Vec::new(), deviation }),
++            Self::Approximate { job, adjustments } => job.step().map(|(nurbs, deviation)| Fitted::Curve { curve: curve(nurbs), adjustments: std::mem::take(adjustments), deviation }),
+             Self::Grid(job) => job.step().map(Fitted::Surface),
+             Self::Coons { boundaries, curves, job } => {
+                 if let Some(running) = job.as_mut() {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/〰️analytic-publication/🦀️.rs	2026-12-23 21:34:39
+@@ -57,7 +57,7 @@
+     handle: [u8; 64],
+     arc: Option<ArcSplineBuild>,
+     spline: Option<SplineConstruction>,
+-    adjusted: [usize; 2],
++    adjusted: [usize; 3],
+ }
+ 
+ impl AnalyticPublication {
+@@ -70,10 +70,18 @@
+         }
+     }
+ 
+-    /// 🔧️ What the finished construction adjusted: repeated points used once and a lowered degree.
++    /// 🔧️ What the finished construction adjusted: repeated points used once, a lowered degree and a lowered control count.
++    /// Only an interpolation merges points and only an approximation lowers controls, so two slots hold every case.
+     pub fn adjustments(&self) -> [Option<PrimitiveAdjustment>; 2] {
+-        let [count, degree] = self.adjusted;
+-        [(count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count }), (degree > 0).then_some(PrimitiveAdjustment::SplineDegreeReduced { degree })]
++        let [count, degree, controls] = self.adjusted;
++        let mut found = [
++            (count > 0).then_some(PrimitiveAdjustment::RepeatedPointsMerged { count }),
++            (degree > 0).then_some(PrimitiveAdjustment::SplineDegreeReduced { degree }),
++            (controls > 0).then_some(PrimitiveAdjustment::SplineControlsReduced { controls }),
++        ]
++        .into_iter()
++        .flatten();
++        [found.next(), found.next()]
+     }
+ 
+     /// 🧮️ Identifies the next point in an original curve or surface interpolation list.
+@@ -190,7 +198,7 @@
+         let label = self.body.new_label();
+         AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Curve(curve, label)),
+-            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None, adjusted: [0; 2],
++            kind: "curve", handle: primitive_handle(b"Curve:", label.0), arc:None, spline:None, adjusted: [0; 3],
+         }
+     }
+ 
+@@ -201,7 +209,7 @@
+         Ok(AnalyticPublication{
+             owner:std::ptr::from_ref(&*self) as usize,entity:None,kind:"curve",handle:primitive_handle(b"Curve:",label.0),
+             arc:Some(ArcSplineBuild::new(recipe, label)),
+-            spline:None, adjusted: [0; 2],
++            spline:None, adjusted: [0; 3],
+         })
+     }
+ 
+@@ -223,7 +231,7 @@
+         let label = curve.label();
+         AnalyticPublication {
+             owner: std::ptr::from_ref(self) as usize, entity: None, kind: "curve",
+-            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)), adjusted: [0; 2],
++            handle: primitive_handle(b"Curve:", label.0), arc: None, spline: Some(SplineConstruction::Curve(curve)), adjusted: [0; 3],
+         }
+     }
+ 
+@@ -233,7 +241,7 @@
+         let coons = CoonsSurfaceBuild::new(boundaries, label)?;
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
+-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)), adjusted: [0; 2],
++            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Coons(coons)), adjusted: [0; 3],
+         })
+     }
+ 
+@@ -243,7 +251,7 @@
+         let grid = GridSurfaceBuild::new(rows, columns, degree_u, degree_v, label)?;
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "surface",
+-            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)), adjusted: [0; 2],
++            handle: primitive_handle(b"Surface:", label.0), arc: None, spline: Some(SplineConstruction::Grid(grid)), adjusted: [0; 3],
+         })
+     }
+ 
+@@ -253,7 +261,7 @@
+         let label = self.body.new_label();
+         Ok(AnalyticPublication {
+             owner: std::ptr::from_ref(&*self) as usize, entity: Some(Entity::Surface(Surface::Plane { frame }, label)),
+-            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None, adjusted: [0; 2],
++            kind: "surface", handle: primitive_handle(b"Surface:", label.0), arc:None, spline:None, adjusted: [0; 3],
+         })
+     }
+ 
+@@ -291,7 +299,7 @@
+                 let label = self.body.new_label();
+                 return Ok(AnalyticPublication {
+                     owner: std::ptr::from_ref(&*self) as usize, entity: None, kind: "curve",
+-                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None, adjusted: [0; 2],
++                    handle: primitive_handle(b"Curve:",label.0), arc: Some(ArcSplineBuild::new(recipe, label)), spline: None, adjusted: [0; 3],
+                 });
+             }
+             Entity::Surface(plane @ Surface::Plane { .. }, _) => {
+@@ -317,7 +325,7 @@
+             }
+             _ => return Err(ValueError::literal(ValueRefusalKind::UnsupportedOwner,"this affine image requires funded topology or spline production")),
+         };
+-        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None, adjusted: [0; 2]})
++        Ok(AnalyticPublication {owner:std::ptr::from_ref(&*self) as usize,entity:Some(entity.0),kind:entity.1,handle:entity.2,arc:None,spline:None, adjusted: [0; 3]})
+     }
+ 
+     /// 📏️ Quotes one live-index insertion without expanding the rest of the session.
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧠️native-registry/🧮️spline-construction/🪡️grid-fit/➿️curve/🦀️.rs	2026-12-23 21:34:39
+@@ -34,6 +34,7 @@
+     given: usize,
+     requested: usize,
+     approximation_controls: Option<usize>,
++    asked_controls: usize,
+     samples: Line,
+     parameters: [f64; MAXIMUM_EXTENT],
+     total: f64,
+@@ -63,9 +64,11 @@
+     /// 🏷️ Returns the owning publication's reserved label.
+     pub fn label(&self) -> PersistentLabel { self.label }
+ 
+-    /// 🔧️ Repeated samples used once and the lowered degree of a finished fit, each zero where nothing was adjusted.
+-    pub fn adjusted(&self) -> [usize; 2] {
+-        [self.fit.given - self.fit.count, if self.knots.degree < self.fit.requested { self.knots.degree } else { 0 }]
++    /// 🔧️ Repeated samples used once, the lowered degree and the lowered control count of a finished fit, each zero where
++    /// nothing was adjusted.
++    pub fn adjusted(&self) -> [usize; 3] {
++        let controls = self.fit.approximation_controls.filter(|&controls| controls < self.fit.asked_controls).unwrap_or(0);
++        [self.fit.given - self.fit.count, if self.knots.degree < self.fit.requested { self.knots.degree } else { 0 }, controls]
+     }
+ 
+     pub fn interpolation(count: usize, degree: usize, label: PersistentLabel) -> Result<Self, ValueError> {
+@@ -86,18 +89,20 @@
+         if degree == 0 {
+             return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-degree: The spline degree must be a whole number of at least 1 / Der Splinegrad muss eine ganze Zahl von mindestens 1 sein"));
+         }
+-        if approximation_controls.is_some_and(|controls| controls <= degree || controls > count) {
+-            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-controls: The control point count must exceed the degree and must not exceed the number of points / Die Anzahl der Kontrollpunkte muss größer als der Grad sein und darf die Anzahl der Punkte nicht übersteigen"));
++        if approximation_controls.is_some_and(|controls| controls < 2) {
++            return Err(ValueError::literal(ValueRefusalKind::InvalidValue, "curve.spline-controls: A spline needs at least 2 control points / Ein Spline braucht mindestens 2 Kontrollpunkte"));
+         }
++        let asked_controls = approximation_controls.unwrap_or(0);
++        let approximation_controls = approximation_controls.map(|controls| controls.min(count));
+         let controls = approximation_controls.unwrap_or(count);
+         let fit = CurveFit {
+-            count, kept: 0, given: count, requested: degree, approximation_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
++            count, kept: 0, given: count, requested: degree, approximation_controls, asked_controls, samples: [ZERO; MAXIMUM_EXTENT], parameters: [0.; MAXIMUM_EXTENT], total: 0.,
+             matrix: [[0.; MAXIMUM_EXTENT]; MAXIMUM_EXTENT], permutation: std::array::from_fn(|index| index),
+             right: [[0.; 3]; MAXIMUM_EXTENT], normal_rhs: [ZERO; MAXIMUM_EXTENT],
+             basis: [0.; MAXIMUM_EXTENT], residual: [0.; 3], turn: CurveTurn::Read(0),
+         };
+         Ok(Self {
+-            label, fit, knots: KnotVector { knots: Vec::new(), degree },
++            label, fit, knots: KnotVector { knots: Vec::new(), degree: degree.min(controls - 1) },
+             controls: Vec::new(), weights: Vec::new(),
+         })
+     }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🟦️.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🟦️.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🟦️.ts	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🟦️.ts	2026-12-23 21:35:35
+@@ -59,8 +59,6 @@
+ 
+ test("three.js confirms the degenerate planar faces", () => {
+   const inputs = (code: string) => fixture.refusals.find((row) => row.code === code)!.inputs.points!.map(vector);
+-  const [a, b, c, d] = inputs("surface.face-not-planar");
+-  expect(Math.abs(new Plane().setFromCoplanarPoints(a!, b!, c!).distanceToPoint(d!))).toBeGreaterThan(1e-3);
+   const [p, q, r] = inputs("surface.face-degenerate");
+   expect(q!.clone().sub(p!).cross(r!.clone().sub(p!)).length()).toBe(0);
+ });
+@@ -78,7 +76,7 @@
+   });
+ }
+ 
+-for (const row of fixture.adjustments.filter((row) => row.operator === "planarFace")) {
++for (const row of fixture.adjustments.filter((row) => row.codes[0] === "surface.points-flattened" || row.codes[0] === "surface.face-bilinear")) {
+   test(`three.js measures the adjusted face of the ${row.name}`, () => {
+     const corners = row.inputs.points!.map(vector);
+     const [a, b, c, d] = corners as [Vector3, Vector3, Vector3, Vector3];
+@@ -117,6 +115,40 @@
+ for (const row of fixture.adjustments.filter((row) => row.operator === "helix")) {
+   test(`three.js measures the ${row.name}`, () => {
+     expect(new EllipseCurve(0, 0, row.inputs.radius!, row.inputs.radius!).getLength()).toBeCloseTo(row.length!, 3);
++  });
++}
++
++for (const row of fixture.adjustments.filter((row) => row.triangles !== undefined)) {
++  test(`three.js measures the triangle faces of the ${row.name}`, () => {
++    const corners = row.inputs.points!.map(vector);
++    const normal = corners.reduce((sum, corner, index) => sum.add(corner.clone().cross(corners[(index + 1) % corners.length]!)), new Vector3()).normalize();
++    const flat = corners.map((corner) => corner.clone().projectOnPlane(normal));
++    const triangles = row.triangles!.map(([a, b, c]) => [a!, b!, c!] as const);
++    expect(triangles.length).toBe(corners.length - 2);
++    const covered = triangles.map(([a, b, c]) => new Triangle(flat[a]!, flat[b]!, flat[c]!).getArea()).reduce((sum, area) => sum + area, 0);
++    const outline = flat.reduce((sum, corner, index) => sum.add(corner.clone().cross(flat[(index + 1) % flat.length]!)), new Vector3());
++    expect(covered).toBeCloseTo(outline.length() / 2, 9);
++    expect(triangles.reduce((sum, [a, b, c]) => sum + new Triangle(corners[a]!, corners[b]!, corners[c]!).getArea(), 0)).toBeCloseTo(row.area!, 9);
++  });
++}
++
++test("three.js measures the face with a doubled corner", () => {
++  const row = fixture.adjustments.find((row) => row.name === "face with a doubled corner")!;
++  const [a, b, , c, d] = row.inputs.points!.map(vector);
++  expect(new Triangle(a, b, c).getArea() + new Triangle(a, c, d).getArea()).toBeCloseTo(row.area!, 9);
++});
++
++for (const row of fixture.adjustments.filter((row) => row.operator === "approximate")) {
++  test(`three.js measures the ${row.name}`, () => {
++    const through = row.inputs.points!.map(vector);
++    if (row.controls === undefined) {
++      expect(through[0]!.distanceTo(through.at(-1)!)).toBeCloseTo(row.length!, 9);
++      return;
++    }
++    const controls = row.controls.map(([x, y, z]) => new Vector4(x, y, z, 1));
++    const curve = new NURBSCurve(row.knots!.length - controls.length - 1, row.knots!, controls);
++    curve.arcLengthDivisions = 20000;
++    expect(curve.getLength()).toBeCloseTo(row.length!, 6);
+   });
+ }
+ 
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🔬️unit/🦀️.rs	2026-12-23 21:35:35
+@@ -60,8 +60,8 @@
+     let case = &fixture["approximation"];
+     let (samples, degree) = (points(&case["points"]), count(&case["degree"]));
+     let mut kernel = Brep::new();
+-    let (_, exact) = kernel.approximate_curve_fit_sync(&samples, degree, count(&case["exactControlPoints"])).unwrap();
+-    let (_, reduced) = kernel.approximate_curve_fit_sync(&samples, degree, count(&case["reducedControlPoints"])).unwrap();
++    let (_, exact, _) = kernel.approximate_curve_fit_sync(&samples, degree, count(&case["exactControlPoints"])).unwrap();
++    let (_, reduced, _) = kernel.approximate_curve_fit_sync(&samples, degree, count(&case["reducedControlPoints"])).unwrap();
+     assert!(exact < 1e-9, "{exact}");
+     assert!(reduced > 1e-3, "{reduced}");
+ }
+@@ -126,6 +126,7 @@
+             "polyline" => kernel.polyline_wire_fit_sync(&points(&inputs["points"])),
+             "smooth" => kernel.smooth_curve_fit_sync(&points(&inputs["points"]), false).map(|(handle, _, adjustments)| (handle, adjustments)),
+             "polygon" => kernel.regular_polygon_wire_fit_sync(number(&inputs["radius"]), count(&inputs["sides"])),
++            "approximate" => kernel.approximate_curve_fit_sync(&points(&inputs["points"]), count(&inputs["degree"]), count(&inputs["controlPoints"])).map(|(handle, _, adjustments)| (handle, adjustments)),
+             "helix" => kernel.helix_curve_fit_sync([0.0; 3], [0.0, 0.0, 1.0], number(&inputs["radius"]), number(&inputs["pitch"]), number(&inputs["turns"])),
+             other => panic!("unknown operator {other}"),
+         }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🧫️fixtures/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🧫️fixtures/🔣️.json	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🧪️tests/🧱️primitive-and-curve-constructors/🧫️fixtures/🔣️.json	2026-12-23 21:35:35
+@@ -420,78 +420,6 @@
+    "code": "curve.spline-degree"
+   },
+   {
+-   "name": "approximation with as many controls as its degree",
+-   "operator": "approximate",
+-   "inputs": {
+-    "points": [
+-     [
+-      0,
+-      0,
+-      0
+-     ],
+-     [
+-      1,
+-      1,
+-      0
+-     ],
+-     [
+-      2,
+-      0,
+-      0
+-     ],
+-     [
+-      3,
+-      1,
+-      0
+-     ],
+-     [
+-      4,
+-      0,
+-      0
+-     ]
+-    ],
+-    "degree": 3,
+-    "controlPoints": 3
+-   },
+-   "code": "curve.spline-controls"
+-  },
+-  {
+-   "name": "approximation with more controls than points",
+-   "operator": "approximate",
+-   "inputs": {
+-    "points": [
+-     [
+-      0,
+-      0,
+-      0
+-     ],
+-     [
+-      1,
+-      1,
+-      0
+-     ],
+-     [
+-      2,
+-      0,
+-      0
+-     ],
+-     [
+-      3,
+-      1,
+-      0
+-     ],
+-     [
+-      4,
+-      0,
+-      0
+-     ]
+-    ],
+-    "degree": 3,
+-    "controlPoints": 6
+-   },
+-   "code": "curve.spline-controls"
+-  },
+-  {
+    "name": "polyline of one repeated point",
+    "operator": "polyline",
+    "inputs": {
+@@ -561,40 +489,6 @@
+    "code": "curve.size-not-positive"
+   },
+   {
+-   "name": "face from five points far off their plane",
+-   "operator": "planarFace",
+-   "inputs": {
+-    "points": [
+-     [
+-      0,
+-      0,
+-      0
+-     ],
+-     [
+-      2,
+-      0,
+-      0
+-     ],
+-     [
+-      2,
+-      2,
+-      0
+-     ],
+-     [
+-      0,
+-      2,
+-      1
+-     ],
+-     [
+-      -1,
+-      1,
+-      0
+-     ]
+-    ]
+-   },
+-   "code": "surface.face-not-planar"
+-  },
+-  {
+    "name": "face from collinear points",
+    "operator": "planarFace",
+    "inputs": {
+@@ -1003,6 +897,264 @@
+     "curve.helix-single-turn"
+    ],
+    "length": 12.566370614359172
++  },
++  {
++   "name": "approximation with as many degrees as controls",
++   "operator": "approximate",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      1,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      3,
++      1,
++      0
++     ],
++     [
++      4,
++      0,
++      0
++     ]
++    ],
++    "degree": 3,
++    "controlPoints": 3
++   },
++   "codes": [
++    "curve.spline-degree-reduced"
++   ],
++   "knots": [
++    0,
++    0,
++    0,
++    1,
++    1,
++    1
++   ],
++   "controls": [
++    [
++     0,
++     0,
++     0
++    ],
++    [
++     2,
++     1.411764705882353,
++     0
++    ],
++    [
++     4,
++     0,
++     0
++    ]
++   ],
++   "length": 4.3109336470065
++  },
++  {
++   "name": "approximation with more controls than points",
++   "operator": "approximate",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      1,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      3,
++      0,
++      0
++     ],
++     [
++      4,
++      0,
++      0
++     ]
++    ],
++    "degree": 3,
++    "controlPoints": 6
++   },
++   "codes": [
++    "curve.spline-controls-reduced"
++   ],
++   "length": 4
++  },
++  {
++   "name": "face with a doubled corner",
++   "operator": "planarFace",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      2,
++      3,
++      0
++     ],
++     [
++      0,
++      3,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "curve.repeated-points-merged"
++   ],
++   "area": 6
++  },
++  {
++   "name": "warped pentagon",
++   "operator": "planarFace",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      2,
++      2,
++      0
++     ],
++     [
++      0,
++      2,
++      1
++     ],
++     [
++      -1,
++      1,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "surface.face-triangulated"
++   ],
++   "triangles": [
++    [
++     4,
++     0,
++     1
++    ],
++    [
++     4,
++     1,
++     2
++    ],
++    [
++     4,
++     2,
++     3
++    ]
++   ],
++   "area": 5.87082869338697
++  },
++  {
++   "name": "warped concave hexagon",
++   "operator": "planarFace",
++   "inputs": {
++    "points": [
++     [
++      0,
++      0,
++      0
++     ],
++     [
++      2,
++      0,
++      0
++     ],
++     [
++      2,
++      1,
++      0
++     ],
++     [
++      1,
++      1,
++      0.5
++     ],
++     [
++      1,
++      2,
++      0
++     ],
++     [
++      0,
++      2,
++      0
++     ]
++    ]
++   },
++   "codes": [
++    "surface.face-triangulated"
++   ],
++   "triangles": [
++    [
++     5,
++     0,
++     1
++    ],
++    [
++     1,
++     2,
++     3
++    ],
++    [
++     3,
++     4,
++     5
++    ],
++    [
++     3,
++     5,
++     1
++    ]
++   ],
++   "area": 3.8251407699364424
+   }
+  ],
+  "coarseHelix": {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🚫️refusal/🦀️.rs	2026-12-23 21:34:39
+@@ -53,7 +53,7 @@
+             Self::PolygonSides => ("A regular polygon has from 3 through 65536 sides", "Ein regelmäßiges Vieleck hat 3 bis 65536 Seiten"),
+             Self::SplineDegree => ("The spline degree must be a whole number of at least 1", "Der Splinegrad muss eine ganze Zahl von mindestens 1 sein"),
+             Self::SplinePoints => ("A spline needs at least 2 different points", "Ein Spline braucht mindestens 2 verschiedene Punkte"),
+-            Self::SplineControls => ("The control point count must exceed the degree and must not exceed the number of points", "Die Anzahl der Kontrollpunkte muss größer als der Grad sein und darf die Anzahl der Punkte nicht übersteigen"),
++            Self::SplineControls => ("A spline needs at least 2 control points", "Ein Spline braucht mindestens 2 Kontrollpunkte"),
+             Self::HelixAxis => ("The helix axis must not be the zero vector", "Die Achse der Schraubenlinie darf nicht der Nullvektor sein"),
+             Self::HelixTurns => ("The number of turns must not be zero", "Die Windungszahl darf nicht null sein"),
+             Self::HelixTooLong => ("The helix has too many turns for its radius", "Die Schraubenlinie hat für ihren Radius zu viele Windungen"),
+@@ -73,6 +73,8 @@
+     PointsFlattened { deviation: f64 },
+     FaceBilinear { deviation: f64 },
+     PolygonSidesCapped { sides: usize },
++    SplineControlsReduced { controls: usize },
++    FaceTriangulated { faces: usize },
+     FlatHelixSingleTurn,
+     HelixCoarsened { tolerance: f64 },
+ }
+@@ -87,6 +89,8 @@
+             Self::PointsFlattened { .. } => "surface.points-flattened",
+             Self::FaceBilinear { .. } => "surface.face-bilinear",
+             Self::PolygonSidesCapped { .. } => "curve.polygon-sides-capped",
++            Self::SplineControlsReduced { .. } => "curve.spline-controls-reduced",
++            Self::FaceTriangulated { .. } => "surface.face-triangulated",
+             Self::FlatHelixSingleTurn => "curve.helix-single-turn",
+             Self::HelixCoarsened { .. } => "curve.helix-coarsened",
+         }
+@@ -109,6 +113,8 @@
+             Self::PointsFlattened { deviation } => if german { write!(out, "Die Punkte wurden auf ihre Ausgleichsebene verschoben, höchstens um {deviation:.3e}") } else { write!(out, "The points were moved onto their best-fit plane, by at most {deviation:.3e}") },
+             Self::FaceBilinear { deviation } => if german { write!(out, "Die vier Punkte liegen nicht in einer Ebene (größter Abstand {deviation:.3e}): Eine bilineare Fläche durch sie wurde erzeugt") } else { write!(out, "The four points are not in one plane (largest distance {deviation:.3e}): a bilinear face through them was built") },
+             Self::PolygonSidesCapped { sides } => if german { write!(out, "Zu viele Seiten: {sides} wurden verwendet") } else { write!(out, "Too many sides: {sides} were used") },
++            Self::SplineControlsReduced { controls } => if german { write!(out, "Mehr Kontrollpunkte als Punkte: {controls} Kontrollpunkte wurden verwendet") } else { write!(out, "More control points than points: {controls} control points were used") },
++            Self::FaceTriangulated { faces } => if german { write!(out, "Die Punkte liegen nicht in einer Ebene: {faces} Dreiecksflächen durch die Punkte wurden erzeugt") } else { write!(out, "The points are not in one plane: {faces} triangle faces through the points were built") },
+             Self::FlatHelixSingleTurn => if german { out.write_str("Eine Schraubenlinie ohne Steigung überdeckt sich nach einer Windung selbst: Eine volle Windung wurde erzeugt") } else { out.write_str("A helix without pitch overlaps itself after one turn: one full turn was built") },
+             Self::HelixCoarsened { tolerance } => if german { write!(out, "Die Schraubenlinie hat viele Windungen: Sie folgt der wahren Schraubenlinie auf {tolerance:.3e} genau") } else { write!(out, "The helix has many turns: it follows the true helix within {tolerance:.3e}") },
+         }
+@@ -121,6 +127,8 @@
+             Self::RepeatedPointsMerged { .. } => Some("count"),
+             Self::PointsFlattened { .. } | Self::FaceBilinear { .. } => Some("deviation"),
+             Self::PolygonSidesCapped { .. } => Some("sides"),
++            Self::SplineControlsReduced { .. } => Some("controls"),
++            Self::FaceTriangulated { .. } => Some("faces"),
+             Self::HelixCoarsened { .. } => Some("tolerance"),
+             Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => None,
+         }
+@@ -129,7 +137,7 @@
+     /// 🔢️ Writes the value named by [`Self::parameter_name`] without allocating.
+     pub fn write_parameter(self, out: &mut dyn std::fmt::Write) -> std::fmt::Result {
+         match self {
+-            Self::SplineDegreeReduced { degree: number } | Self::RepeatedPointsMerged { count: number } | Self::PolygonSidesCapped { sides: number } => write!(out, "{number}"),
++            Self::SplineDegreeReduced { degree: number } | Self::RepeatedPointsMerged { count: number } | Self::PolygonSidesCapped { sides: number } | Self::SplineControlsReduced { controls: number } | Self::FaceTriangulated { faces: number } => write!(out, "{number}"),
+             Self::PointsFlattened { deviation: value } | Self::FaceBilinear { deviation: value } | Self::HelixCoarsened { tolerance: value } => write!(out, "{value}"),
+             Self::ProfileTurnedToPath | Self::FlatHelixSingleTurn => Ok(()),
+         }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 21:33:36
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/🧱️primitives/🦀️.rs	2026-12-23 21:34:39
+@@ -18,8 +18,8 @@
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ use {crate::euler::{add_face, add_shell, add_solid, make_edge, make_vertex}, semio_framework_3d_brep_representation::topology::make_loop};
+-use crate::staged::{drive_face, drive_solid, Plan, Rung, StageDetail, StageOutput, StageProgress, StageStep, StagedOperation};
+-use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, SolidId, VertexId};
++use crate::staged::{drive, drive_solid, Piece, Plan, Rung, StageDetail, StageOutput, StageProgress, StageStep, StagedOperation};
++use semio_framework_3d_brep_representation::arena::{ArenaId, Curve2Id, EdgeId, FaceId, LoopId, ShellId, SolidId, VertexId};
+ use semio_framework_3d_brep_curve::bspline::KnotVector;
+ use semio_framework_3d_brep_curve::{Curve2, Curve3};
+ use semio_framework_3d_brep_representation::error::KernelError;
+@@ -698,9 +698,16 @@
+ 
+ // #region 🔖️WiresFaces
+ 
+-/// 🧱 Open or closed polyline wire through `points` (closed requires ≥ 3 points).
++/// 🧱 [`make_polyline_wire_fit`] without the report of what was adjusted.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn make_polyline_wire(body: &mut Body, points: &[Pnt3], closed: bool, rec: &mut OpRecorder) -> Result<Wire, KernelError> {
++    make_polyline_wire_fit(body, points, closed, rec).map(|(wire, _)| wire)
++}
++
++/// 🧵️ Open or closed polyline wire through `points` (closed requires ≥ 3 corners). Repeated neighbouring points are used
++/// once ([`PointRun`]); points that leave fewer corners than a line needs are refused.
++// 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
++pub fn make_polyline_wire_fit(body: &mut Body, points: &[Pnt3], closed: bool, rec: &mut OpRecorder) -> Result<(Wire, Option<PrimitiveAdjustment>), KernelError> {
+     if points.len() < 2 {
+         return Err(KernelError::InvalidInput("polyline needs at least 2 points".into()));
+     }
+@@ -709,24 +716,37 @@
+     }
+     let tol = Tol::DEFAULT;
+     require_finite_points(points)?;
+-    let n_edges = if closed { points.len() } else { points.len() - 1 };
+-    require_distinct_corners(points, n_edges)?;
+-    let vertices: Vec<VertexId> = points.iter().map(|&p| make_vertex(body, p, tol, rec)).collect();
++    let mut run = PointRun::default();
++    let mut corners: Vec<Pnt3> = points.iter().copied().filter(|point| run.push(point.to_array())).collect();
++    corners.truncate(run.corners(closed));
++    if corners.len() < 2 || (closed && corners.len() < 3) {
++        return Err(PrimitiveRefusal::PointsCoincide.into());
++    }
++    let n_edges = if closed { corners.len() } else { corners.len() - 1 };
++    let vertices: Vec<VertexId> = corners.iter().map(|&p| make_vertex(body, p, tol, rec)).collect();
+     let mut members = Vec::new();
+     for i in 0..n_edges {
+-        let j = (i + 1) % points.len();
+-        let eid = line_edge(body, points[i], points[j], vertices[i], vertices[j], tol, rec);
++        let j = (i + 1) % corners.len();
++        let eid = line_edge(body, corners[i], corners[j], vertices[i], vertices[j], tol, rec);
+         members.push((eid, true));
+     }
+-    Ok(Wire { members, vertices, closed })
++    Ok((Wire { members, vertices, closed }, run.adjustment(closed)))
+ }
+ 
++/// 📏️ A closed wire through corners that a size states, where a coinciding pair means the size is too small to build.
++fn make_sized_wire(body: &mut Body, corners: &[Pnt3], rec: &mut OpRecorder) -> Result<Wire, KernelError> {
++    if (0..corners.len()).any(|i| corners[i].distance(corners[(i + 1) % corners.len()]) <= Tol::DEFAULT.value()) {
++        return Err(PrimitiveRefusal::PointsCoincide.into());
++    }
++    make_polyline_wire(body, corners, true, rec)
++}
++
+ /// 🧱 Axis-aligned rectangle wire in the XY plane from the origin to `(width, height)`.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn make_rectangle_wire(body: &mut Body, width: f64, height: f64, rec: &mut OpRecorder) -> Result<Wire, KernelError> {
+     require_positive("rectangle width", width)?;
+     require_positive("rectangle height", height)?;
+-    make_polyline_wire(body, &[Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(width, 0.0, 0.0), Pnt3::new(width, height, 0.0), Pnt3::new(0.0, height, 0.0)], true, rec)
++    make_sized_wire(body, &[Pnt3::new(0.0, 0.0, 0.0), Pnt3::new(width, 0.0, 0.0), Pnt3::new(width, height, 0.0), Pnt3::new(0.0, height, 0.0)], rec)
+ }
+ 
+ /// 🧱 Regular `sides`-gon wire of given `radius` in the XY plane, centered at the origin.
+@@ -742,40 +762,130 @@
+             Pnt3::new(radius * a.cos(), radius * a.sin(), 0.0)
+         })
+         .collect();
+-    make_polyline_wire(body, &points, true, rec)
++    make_sized_wire(body, &points, rec)
+ }
+ 
+-/// 🧱 [`make_planar_face_from_points_fit`] without the report of what was adjusted.
++/// 🧱 [`make_planar_face_from_points_fit`] for a caller that needs one face: a loop that only triangle faces can follow is
++/// refused.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn make_planar_face_from_points(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
+-    make_planar_face_from_points_fit(body, points, rec).map(|(face, _)| face)
++    match make_planar_face_from_points_fit(body, points, rec)?.0 {
++        PointsFace::Face(face) => Ok(face),
++        PointsFace::Triangles(_) => Err(PrimitiveRefusal::FaceNotPlanar.into()),
++    }
+ }
+ 
+ /// 🫓️ The largest distance, relative to the loop's extent, up to which points off their best-fit plane are moved onto it.
+ pub const PLANE_SNAP: f64 = 1e-4;
+ 
+-/// 🧱 Face from a closed point loop; a repeated closing point is dropped. Points in one plane give a plane face, points within
+-/// [`PLANE_SNAP`] of their best-fit plane are moved onto it, and four points farther off span a bilinear face through them.
+-/// Collinear points, and five or more points farther off, are refused.
++/// 🔺️ What a point loop became: one face, or a shell of the triangle faces through points that no single face follows.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum PointsFace {
++    Face(FaceId),
++    Triangles(ShellId),
++}
++
++/// 🧱 Face from a closed point loop; a repeated closing point is dropped and repeated neighbouring corners are used once.
++/// Points in one plane give a plane face, points within [`PLANE_SNAP`] of their best-fit plane are moved onto it, four
++/// points farther off span a bilinear face and five or more are joined by triangle faces. Loops without area are refused.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+-pub fn make_planar_face_from_points_fit(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<(FaceId, Option<PrimitiveAdjustment>), KernelError> {
++pub fn make_planar_face_from_points_fit(body: &mut Body, points: &[Pnt3], rec: &mut OpRecorder) -> Result<(PointsFace, Vec<PrimitiveAdjustment>), KernelError> {
+     let mut job = PlanarFaceFitJob::new(points.to_vec());
+-    let face = drive_face(&mut job, body, rec)?;
+-    Ok((face, job.adjustment()))
++    let face = match drive(&mut job, body, rec)? {
++        StageOutput::Face(face) => PointsFace::Face(face),
++        StageOutput::Pieces(pieces) => match pieces.as_slice() {
++            [Piece::Shell(shell)] => PointsFace::Triangles(*shell),
++            other => return Err(KernelError::Operation(format!("point loop yielded {other:?}"))),
++        },
++        other => return Err(KernelError::Operation(format!("point loop yielded {other:?}"))),
++    };
++    Ok((face, job.adjustments().to_vec()))
+ }
+ 
+-/// 🪨️ The most corners one [`PlanarFaceFitJob`] unit builds vertices or edges for.
++/// 🪨️ The most corners, ears or triangle faces one [`PlanarFaceFitJob`] unit works on.
+ const PLANAR_FACE_UNIT_CORNERS: usize = 64;
+ 
++/// 👂️ Ear clipping of a point loop seen along its normal, one examined corner at a time.
++struct Ears {
++    flat: Vec<Vec2>,
++    before: Vec<usize>,
++    after: Vec<usize>,
++    at: usize,
++    left: usize,
++    misses: usize,
++    triangles: Vec<[usize; 3]>,
++}
++
++impl Ears {
++    fn new(points: &[Pnt3], normal: Vec3) -> Result<Self, KernelError> {
++        let frame = Frame3::from_normal(points[0], normal).ok_or(PrimitiveRefusal::FaceDegenerate)?;
++        let count = points.len();
++        let flat = points.iter().map(|&point| Vec2::new((point - frame.origin).dot(frame.x), (point - frame.origin).dot(frame.y))).collect();
++        let before = (0..count).map(|i| (i + count - 1) % count).collect();
++        let after = (0..count).map(|i| (i + 1) % count).collect();
++        Ok(Self { flat, before, after, at: 0, left: count, misses: 0, triangles: Vec::with_capacity(count - 2) })
++    }
++
++    /// 🔎️ Whether the corner `b` turns left and no other remaining corner lies in or on its triangle.
++    fn empty(&self, [a, b, c]: [usize; 3]) -> bool {
++        let tol = Tol::DEFAULT.value();
++        let [p, q, r] = [a, b, c].map(|i| self.flat[i]);
++        let side = |from: Vec2, to: Vec2, point: Vec2| Vec2::new(to.x - from.x, to.y - from.y).cross(Vec2::new(point.x - from.x, point.y - from.y));
++        if side(p, q, r) <= tol * tol {
++            return false;
++        }
++        let mut other = self.after[c];
++        while other != a {
++            let point = self.flat[other];
++            let corner = [p, q, r].iter().any(|c| Vec2::new(point.x - c.x, point.y - c.y).norm() <= tol);
++            if !corner && side(p, q, point) >= -tol * tol && side(q, r, point) >= -tol * tol && side(r, p, point) >= -tol * tol {
++                return false;
++            }
++            other = self.after[other];
++        }
++        true
++    }
++
++    /// ✂️ Clips the current corner if it is an ear. A loop that crosses itself in this view may have none: after a full round
++    /// the next corner spanning a triangle is clipped.
++    fn examine(&mut self, points: &[Pnt3]) -> Result<(), KernelError> {
++        let b = self.at;
++        let (a, c) = (self.before[b], self.after[b]);
++        let spans = |[a, b, c]: [usize; 3]| (points[b] - points[a]).cross(points[c] - points[a]).norm() > Tol::DEFAULT.value() * points[c].distance(points[a]).max(1.0);
++        if !spans([a, b, c]) || (self.misses <= self.left && !self.empty([a, b, c])) {
++            self.at = c;
++            self.misses += 1;
++            return if self.misses > 2 * self.left { Err(PrimitiveRefusal::FaceDegenerate.into()) } else { Ok(()) };
++        }
++        self.triangles.push([a, b, c]);
++        self.after[a] = c;
++        self.before[c] = a;
++        (self.at, self.left, self.misses) = (c, self.left - 1, 0);
++        if self.left == 3 {
++            let last = [self.before[c], c, self.after[c]];
++            if !spans(last) {
++                return Err(PrimitiveRefusal::FaceDegenerate.into());
++            }
++            self.triangles.push(last);
++            self.left = 0;
++        }
++        Ok(())
++    }
++}
++
+ /// 🫓️ [`make_planar_face_from_points_fit`] as a resumable operation: one unit decides what the points span, then the
+-/// vertices and the edges are built [`PLANAR_FACE_UNIT_CORNERS`] at a time, then one unit attaches the face.
++/// vertices and the edges are built [`PLANAR_FACE_UNIT_CORNERS`] at a time, then one unit attaches the face, or the ears
++/// are clipped and their triangle faces built as many at a time and one unit joins them.
+ pub struct PlanarFaceFitJob {
+     points: Vec<Pnt3>,
+     normal: Vec3,
+     bilinear: bool,
+-    adjustment: Option<PrimitiveAdjustment>,
++    adjustments: Vec<PrimitiveAdjustment>,
++    ears: Option<Ears>,
+     vertices: Vec<VertexId>,
+     members: Vec<(EdgeId, bool)>,
++    diagonals: HashMap<(usize, usize), EdgeId>,
++    faces: Vec<FaceId>,
+     fitted: bool,
+     done: usize,
+ }
+@@ -783,14 +893,26 @@
+ impl PlanarFaceFitJob {
+     /// 🫓️ Admits the points; nothing is checked or built before the first unit.
+     pub fn new(points: Vec<Pnt3>) -> Self {
+-        Self { points, normal: Vec3::ZERO, bilinear: false, adjustment: None, vertices: Vec::new(), members: Vec::new(), fitted: false, done: 0 }
++        Self { points, normal: Vec3::ZERO, bilinear: false, adjustments: Vec::new(), ears: None, vertices: Vec::new(), members: Vec::new(), diagonals: HashMap::new(), faces: Vec::new(), fitted: false, done: 0 }
+     }
+ 
+-    /// 🔧️ What was adjusted for points that leave their plane.
+-    pub fn adjustment(&self) -> Option<PrimitiveAdjustment> {
+-        self.adjustment
++    /// 🔧️ What was adjusted: repeated corners, and points that leave their plane.
++    pub fn adjustments(&self) -> &[PrimitiveAdjustment] {
++        &self.adjustments
+     }
+ 
++    /// 🪡️ Uses repeated neighbouring corners once and says how many were left out.
++    fn merge_corners(&mut self) -> Result<usize, KernelError> {
++        let given = self.points.len();
++        let mut run = PointRun::default();
++        self.points.retain(|point| run.push(point.to_array()));
++        self.points.truncate(run.corners(true));
++        if self.points.len() < 3 {
++            return Err(PrimitiveRefusal::FaceDegenerate.into());
++        }
++        Ok(given - self.points.len())
++    }
++
+     /// 🧮️ Replaces the points by the corners of the face, flattened where they are close to a plane.
+     fn fit(&mut self) -> Result<(), KernelError> {
+         if self.points.len() < 3 {
+@@ -799,10 +921,12 @@
+         require_finite_points(&self.points)?;
+         let closed = self.points.len() > 3 && self.points[0].distance(self.points[self.points.len() - 1]) <= Tol::DEFAULT.value();
+         self.points.truncate(self.points.len() - usize::from(closed));
+-        let points = &mut self.points;
+-        self.normal = newell_normal(points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
++        let mut merged = self.merge_corners()?;
++        self.normal = newell_normal(&self.points).ok_or(PrimitiveRefusal::FaceDegenerate)?;
+         let normal = self.normal;
+-        if require_coplanar(points, normal).is_err() {
++        let mut adjustment = None;
++        if require_coplanar(&self.points, normal).is_err() {
++            let points = &mut self.points;
+             let sum = points.iter().fold(Vec3::ZERO, |sum, &point| sum + (point - points[0]));
+             let centre = points[0] + sum * (1.0 / points.len() as f64);
+             let extent = points.iter().map(|&point| point.distance(centre)).fold(0.0_f64, f64::max);
+@@ -812,32 +936,71 @@
+                     let height = (*corner - centre).dot(normal);
+                     *corner = *corner - normal * height;
+                 }
+-                self.adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
++                adjustment = Some(PrimitiveAdjustment::PointsFlattened { deviation });
++                merged += self.merge_corners()?;
+             } else if points.len() == 4 {
+                 self.bilinear = true;
+-                self.adjustment = Some(PrimitiveAdjustment::FaceBilinear { deviation });
+-                return Ok(());
++                adjustment = Some(PrimitiveAdjustment::FaceBilinear { deviation });
+             } else {
+-                return Err(PrimitiveRefusal::FaceNotPlanar.into());
++                let ears = Ears::new(points, normal)?;
++                adjustment = Some(PrimitiveAdjustment::FaceTriangulated { faces: points.len() - 2 });
++                self.ears = Some(ears);
+             }
+         }
+-        if self.points.len() < 3 {
+-            return Err(KernelError::InvalidInput("closed polyline needs at least 3 points".into()));
++        if merged > 0 {
++            self.adjustments.push(PrimitiveAdjustment::RepeatedPointsMerged { count: merged });
+         }
+-        require_distinct_corners(&self.points, self.points.len())
++        self.adjustments.extend(adjustment);
++        Ok(())
+     }
++
++    /// 🔺️ The plane face of one clipped ear, sharing its boundary edges and the diagonals with its neighbours.
++    fn triangle(&mut self, corners: [usize; 3], body: &mut Body, rec: &mut OpRecorder) -> Result<FaceId, KernelError> {
++        let count = self.points.len();
++        let [a, b, c] = corners;
++        let mut members = Vec::with_capacity(3);
++        for (from, to) in [(a, b), (b, c), (c, a)] {
++            if to == (from + 1) % count {
++                members.push(self.members[from]);
++                continue;
++            }
++            let (low, high) = (from.min(to), from.max(to));
++            let (points, vertices) = (&self.points, &self.vertices);
++            let edge = *self.diagonals.entry((low, high)).or_insert_with(|| line_edge(body, points[low], points[high], vertices[low], vertices[high], Tol::DEFAULT, rec));
++            members.push((edge, from == low));
++        }
++        let normal = (self.points[b] - self.points[a]).cross(self.points[c] - self.points[a]);
++        make_planar_face_from_wire(body, &Wire { members, vertices: Vec::new(), closed: true }, self.points[a], normal, rec)
++    }
+ }
+ 
+ impl StagedOperation for PlanarFaceFitJob {
+     fn progress(&self) -> StageProgress {
+         let corners = self.points.len();
+-        let total = 2 + 2 * corners.div_ceil(PLANAR_FACE_UNIT_CORNERS);
+-        let phase = if !self.fitted { "planar-face-fit" } else if self.vertices.len() < corners { "planar-face-vertices" } else if self.members.len() < corners { "planar-face-edges" } else { "planar-face" };
++        let chunks = corners.div_ceil(PLANAR_FACE_UNIT_CORNERS);
++        let clipping = self.ears.as_ref().is_some_and(|ears| ears.left > 0);
++        let total = 2 + 2 * chunks + if self.ears.is_some() { 2 * chunks } else { 0 };
++        let phase = if !self.fitted {
++            "planar-face-fit"
++        } else if self.vertices.len() < corners {
++            "planar-face-vertices"
++        } else if self.members.len() < corners {
++            "planar-face-edges"
++        } else if clipping {
++            "planar-face-triangulation"
++        } else {
++            "planar-face"
++        };
+         StageProgress { done: self.done.min(total), total, phase, detail: None }
+     }
+ 
+     fn close(&mut self) -> bool {
+-        !(self.points.release() || self.vertices.release() || self.members.release())
++        if let Some(ears) = self.ears.as_mut() {
++            if ears.flat.release() || ears.before.release() || ears.after.release() || ears.triangles.release() {
++                return false;
++            }
++        }
++        !(self.points.release() || self.vertices.release() || self.members.release() || self.diagonals.release() || self.faces.release() || self.adjustments.release())
+     }
+ 
+     fn advance(&mut self, body: &mut Body, rec: &mut OpRecorder) -> Result<StageStep, KernelError> {
+@@ -869,22 +1032,42 @@
+             }
+             return Ok(StageStep::Working);
+         }
++        if let Some(ears) = self.ears.as_mut() {
++            if ears.left > 0 {
++                if ears.left == 3 {
++                    ears.triangles.push([0, 1, 2]);
++                    ears.left = 0;
++                }
++                for _ in 0..PLANAR_FACE_UNIT_CORNERS {
++                    if ears.left == 0 {
++                        break;
++                    }
++                    ears.examine(&self.points)?;
++                }
++                return Ok(StageStep::Working);
++            }
++            let total = ears.triangles.len();
++            let end = total.min(self.faces.len() + PLANAR_FACE_UNIT_CORNERS);
++            for index in self.faces.len()..end {
++                let corners = self.ears.as_ref().map(|ears| ears.triangles[index]).unwrap_or_default();
++                let face = self.triangle(corners, body, rec)?;
++                self.faces.push(face);
++            }
++            if self.faces.len() < total {
++                return Ok(StageStep::Working);
++            }
++            let shell = add_shell(body, std::mem::take(&mut self.faces), rec);
++            self.done = self.progress().total;
++            return Ok(StageStep::Done(StageOutput::Pieces(vec![Piece::Shell(shell)])));
++        }
+         let wire = Wire { members: std::mem::take(&mut self.members), vertices: std::mem::take(&mut self.vertices), closed: true };
+         let face = make_planar_face_from_wire(body, &wire, self.points[0], self.normal, rec)?;
+         Ok(StageStep::Done(StageOutput::Face(face)))
+     }
+ 
+     fn notices(&self) -> Vec<semio_framework_diagnostic::notice::Notice> {
+-        self.adjustment.map(|adjustment| adjustment.notice()).into_iter().collect()
++        self.adjustments.iter().map(|adjustment| adjustment.notice()).collect()
+     }
+-}
+-
+-/// 🚧️ Refuses a polyline whose consecutive corners coincide.
+-fn require_distinct_corners(points: &[Pnt3], edges: usize) -> Result<(), KernelError> {
+-    if (0..edges).any(|i| points[i].distance(points[(i + 1) % points.len()]) <= Tol::DEFAULT.value()) {
+-        return Err(PrimitiveRefusal::PointsCoincide.into());
+-    }
+-    Ok(())
+ }
+ 
+ /// 🪁️ The bilinear patch through four corners in loop order, bounded by the straight edges between them.

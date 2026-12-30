@@ -3,7 +3,7 @@
 use crate::change_load_dispersal_wheel_length::ChangeLoadDispersalWheelLength;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeLoadDispersalWheelLength, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_load_dispersal_wheel_length::ChangeLoadDispersalWheelLength> {
+pub fn inverse<Op>(payload: &ChangeLoadDispersalWheelLength, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeLoadDispersalWheelLength> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

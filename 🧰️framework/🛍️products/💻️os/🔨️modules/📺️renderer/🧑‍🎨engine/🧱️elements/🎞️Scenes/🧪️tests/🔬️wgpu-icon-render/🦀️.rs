@@ -316,3 +316,63 @@ fn icon_subject_transform_matches_neutral_fixture() {
         }
     }
 }
+
+#[test]
+fn icon_source_contract_matches_shared_assembly_vectors() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../🖼️IconRenderHost/🧪️tests/🧫️fixtures/🚚️request/🔣️.json")).unwrap();
+    for (index, case) in fixture["assemblyCases"].as_array().unwrap().iter().enumerate() {
+        let mut request = serde_json::json!({"format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0], "zoom":1}});
+        request.as_object_mut().unwrap().extend(case["input"].as_object().unwrap().clone());
+        let parsed = serde_json::from_value::<IconRenderRequestFields>(request).ok();
+        let accepted = parsed.as_ref().is_some_and(|request| request.validate_sources().is_ok());
+        assert_eq!(accepted, case["accept"].as_bool().unwrap(), "assembly case {index}");
+        if let Some(expected) = case.get("transformedBounds") {
+            let source = &parsed.as_ref().unwrap().sources.as_ref().unwrap()[0];
+            let (minimum, maximum) = super::icon_render_transform_bounds(source.transform, ([-1.0; 3], [1.0; 3]));
+            assert_eq!(serde_json::json!([minimum, maximum]), *expected);
+            let united = super::icon_render_assembly_bounds([(source.transform, ([-1.0; 3], [1.0; 3])), (None, ([-1.0; 3], [1.0; 3]))]).unwrap().unwrap();
+            assert_eq!(serde_json::json!([united.0, united.1]), serde_json::json!([[-1,-3,-4],[12,3,4]]));
+        }
+    }
+    assert!(super::icon_render_assembly_bounds([]).unwrap().is_none());
+    assert!(super::icon_render_assembly_bounds([(None, ([1.0; 3], [-1.0; 3]))]).is_err());
+    let sources: Vec<_> = (0..256).map(|id| serde_json::json!({"id":id.to_string(), "assetUrl":"/same.glb"})).collect();
+    let mut request = serde_json::json!({"sources":sources, "format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+    let parsed: IconRenderRequestFields = serde_json::from_value(request.clone()).unwrap();
+    assert!(parsed.validate_sources().is_ok());
+    assert_eq!(parsed.sources.as_ref().unwrap().iter().map(|source| source.id.clone()).collect::<Vec<_>>(), (0..256).map(|id| id.to_string()).collect::<Vec<_>>());
+    let mut invalid: IconRenderRequestFields = serde_json::from_value(request.clone()).unwrap();
+    invalid.sources.as_mut().unwrap()[0].opacity = Some(f64::NAN);
+    assert!(invalid.validate_sources().is_err());
+    invalid.sources.as_mut().unwrap()[0].opacity = None;
+    invalid.sources.as_mut().unwrap()[0].transform = Some(super::IconRenderTransformFields { position: [f32::INFINITY, 0.0, 0.0], ..Default::default() });
+    assert!(invalid.validate_sources().is_err());
+    request["sources"].as_array_mut().unwrap().push(serde_json::json!({"id":"overflow", "assetUrl":"/same.glb"}));
+    assert!(serde_json::from_value::<IconRenderRequestFields>(request).unwrap().validate_sources().is_err());
+    for asset in ["/single.glb", ""] {
+        let request = serde_json::json!({"assetUrl":asset, "format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0]}});
+        assert_eq!(serde_json::from_value::<IconRenderRequestFields>(request).unwrap().validate_sources().is_ok(), !asset.is_empty());
+    }
+}
+
+#[test]
+fn native_single_asset_transport_refuses_assembly_instead_of_dropping_sources() {
+    for sources in [serde_json::json!([]), serde_json::json!([{"id":"one", "assetUrl":"/one.glb"}, {"id":"two", "assetUrl":"/two.glb"}])] {
+        let request = serde_json::json!({"sources":sources, "format":"svg", "width":256, "height":256, "camera":{"position":[0,-10,0], "target":[0,0,0]}}).to_string();
+        let fault = semio_renderer_wgpu_icon_export::IconExportAssetInput::from_request(std::sync::Arc::new(request)).err();
+        assert_eq!(fault.as_deref(), Some("native icon assemblies are not yet supported"));
+    }
+}
+
+#[test]
+fn icon_source_roles_default_to_subject_and_refuse_unknown_values() {
+    let source = |role: Option<&str>| {
+        let mut value = serde_json::json!({"id":"one", "assetUrl":"/one.glb"});
+        if let Some(role) = role { value["role"] = role.into(); }
+        serde_json::from_value::<super::IconRenderSourceFields>(value)
+    };
+    assert!(matches!(source(None).unwrap().role, super::IconRenderSourceRole::Subject));
+    assert!(matches!(source(Some("subject")).unwrap().role, super::IconRenderSourceRole::Subject));
+    assert!(matches!(source(Some("cutter")).unwrap().role, super::IconRenderSourceRole::Cutter));
+    assert!(source(Some("other")).is_err());
+}

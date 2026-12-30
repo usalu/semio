@@ -1,0 +1,1 @@
+import {expect,test} from "bun:test";import Ajv from "ajv/dist/2020";import schema from "./ifc-earlier-quantity.schema.json";import vectors from "./ifc-earlier-quantity-cases.json";test("quantity vector has closed neutral schema",()=>{const valid=new Ajv({strict:true}).compile(schema);expect(valid(vectors)).toBe(true);expect(valid({...vectors,unknown:true})).toBe(false)});

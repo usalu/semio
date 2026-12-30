@@ -4,7 +4,7 @@ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport, CheckStatus};
 use semio_s_plugin_norm_mechanics::geotechnics::earth_pressure::{active_coefficient, thrust, Acceleration, Interface, Side, Water};
 use semio_s_artifact_norm_en1998_editor::field_meta::en1998_field_meta;
 use semio_s_artifact_norm_en1998_inferences as inferences;
-use semio_s_artifact_norm_en1998_model::En1998Snapshot;
+use semio_s_artifact_norm_en1998_model::{DeGroundCombo, En1998Snapshot};
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -48,8 +48,7 @@ async fn de_plateau_acceleration_maps_to_reference_acceleration() {
     let mut doc = semio_s_artifact_norm_en1998_model::En1998Snapshot::compliant_de_office();
     doc.site.s_ap_r = 0.0;
     doc.site.a_gr = 0.0;
-    let report = inferences::check_full_seismic(&doc);
-    assert!(report.checks.iter().any(|c| c.id.contains("zone0") && c.status == CheckStatus::NotApplicable));
+    zone_is_open(&inferences::check_full_seismic(&doc), "en1998.site.zone0", "sApR");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -65,6 +64,30 @@ async fn noncompliant_has_failures_and_remedies() {
     let fails: Vec<_> = report.checks.iter().filter(|c| c.status == CheckStatus::Fail).collect();
     assert!(fails.len() >= 2);
     assert!(fails.iter().all(|c| !c.remedies.is_empty()));
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_lighter_lowest_storey_is_offered_only_when_it_carries_the_base_shear() {
+    use semio_s_artifact_norm_en1998_model::{AnalysisMethodChoice, T1Method};
+    for method in [T1Method::Ct, T1Method::Rayleigh] {
+        let mut doc = En1998Snapshot::compliant_de_office();
+        (doc.buildings[0].t1_method, doc.buildings[0].analysis_method) = (method, AnalysisMethodChoice::Lf);
+        let id = format!(".{}.baseShear", doc.buildings[0].systems[0].id);
+        let shear = find(&inferences::evaluate(&doc), &id).utilization * doc.buildings[0].systems[0].base_shear_resistance_n;
+        let offers = |doc: &En1998Snapshot| {
+            let check = find(&inferences::evaluate(doc), &id).clone();
+            assert_eq!(check.status, CheckStatus::Fail, "{method:?}");
+            check.remedies.into_iter().find(|r| r.target.path.ends_with(".permanentGkN")).expect("load remedy")
+        };
+        doc.buildings[0].systems[0].base_shear_resistance_n = 0.98 * shear;
+        let lighter = offers(&doc);
+        assert!(lighter.applicable && lighter.required.value > 0.0 && lighter.required.value < lighter.current.value, "{method:?}");
+        let mut changed = doc.clone();
+        changed.buildings[0].storeys[0].permanent_gk_n = lighter.required.value;
+        assert!(find(&inferences::evaluate(&changed), &id).utilization <= 1.0 + 1e-9, "{method:?}: the offered load suffices");
+        doc.buildings[0].systems[0].base_shear_resistance_n = 0.05 * shear;
+        assert!(!offers(&doc).applicable, "{method:?}: one storey is not enough");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -98,18 +121,83 @@ async fn remedy_setting_detailing_flips_q_detail() {
     assert_eq!(after_check.status, CheckStatus::Pass, "qDetail must Pass after detailing; u={}", after_check.utilization);
 }
 
+/// 🏢️ EN 1998-1 4.2.3 allows an irregular building with other analysis rules: declaring it does not fail, claiming regularity against the geometry does.
 #[semio_framework_async_macros::async_test]
-async fn remedy_regularity_flips_when_both_flags_set() {
-    let mut doc = semio_s_artifact_norm_en1998_model::En1998Snapshot::noncompliant_de_office();
-    let before = inferences::evaluate(&doc);
-    let fail = before.checks.iter().find(|c| c.id.contains("regularity") && c.status == CheckStatus::Fail).expect("regularity fail");
-    assert!(fail.remedies.iter().any(|r| r.target.path.contains("planRegular")));
-    assert!(fail.remedies.iter().any(|r| r.target.path.contains("elevationRegular")));
-    doc.buildings[0].plan_regular = true;
-    doc.buildings[0].elevation_regular = true;
-    let after = inferences::evaluate(&doc);
-    let after_check = after.checks.iter().find(|c| c.id == fail.id).expect("same");
-    assert_eq!(after_check.status, CheckStatus::Pass);
+async fn a_declared_irregularity_is_open_and_only_a_false_regularity_claim_fails() {
+    let mut document = En1998Snapshot::compliant_de_office();
+    let mut claim_of = |plan: bool, elevation: bool| {
+        (document.buildings[0].plan_regular, document.buildings[0].elevation_regular) = (plan, elevation);
+        find(&inferences::evaluate(&document), &format!("{}.regularity.claim", document.buildings[0].id)).clone()
+    };
+    assert_eq!(claim_of(true, true).status, CheckStatus::Pass);
+    for (plan, elevation, needed_en, needed_de) in [(false, true, "spatial model", "räumliches Modell"), (true, false, "modal response spectrum analysis", "Modalanalyse"), (false, false, "on a spatial model", "am räumlichen Modell")] {
+        let claim = claim_of(plan, elevation);
+        assert_eq!(claim.status, CheckStatus::UnverifiedBasis, "{}", claim.explanation.en);
+        assert!(claim.explanation.en.contains(needed_en) && claim.explanation.de.contains(needed_de), "{}", claim.explanation.en);
+    }
+    let mut document = En1998Snapshot::compliant_de_office();
+    document.buildings[0].setback_ratio = 0.35;
+    let id = document.buildings[0].id.clone();
+    let false_claim = find(&inferences::evaluate(&document), &format!("{id}.regularity.derived")).clone();
+    assert_eq!(false_claim.status, CheckStatus::Fail);
+    assert!(false_claim.remedies.iter().any(|r| r.target.path.ends_with(".elevationRegular")));
+    document.buildings[0].elevation_regular = false;
+    assert_ne!(find(&inferences::evaluate(&document), &format!("{id}.regularity.derived")).status, CheckStatus::Fail);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_declared_method_or_model_the_irregularity_excludes_fails_and_an_allowed_one_stays_open() {
+    use semio_s_artifact_norm_en1998_model::{AnalysisMethodChoice, StructuralModel};
+    let mut document = En1998Snapshot::compliant_de_office();
+    let id = document.buildings[0].id.clone();
+    let mut row_of = |plan: bool, elevation: bool, method: AnalysisMethodChoice, model: StructuralModel, row: &str| {
+        let building = &mut document.buildings[0];
+        (building.plan_regular, building.elevation_regular, building.analysis_method, building.structural_model) = (plan, elevation, method, model);
+        find(&inferences::evaluate(&document), &format!("{id}.{row}")).clone()
+    };
+    for (plan, elevation, method, model, status, field) in [
+        (true, false, AnalysisMethodChoice::Lf, StructuralModel::Unstated, CheckStatus::Fail, Some(".analysisMethod")),
+        (true, false, AnalysisMethodChoice::Mrs, StructuralModel::Planar, CheckStatus::UnverifiedBasis, None),
+        (false, true, AnalysisMethodChoice::Lf, StructuralModel::Planar, CheckStatus::Fail, Some(".structuralModel")),
+        (false, true, AnalysisMethodChoice::Lf, StructuralModel::Spatial, CheckStatus::UnverifiedBasis, None),
+        (true, true, AnalysisMethodChoice::Lf, StructuralModel::Planar, CheckStatus::Pass, None),
+    ] {
+        let claim = row_of(plan, elevation, method, model, "regularity.claim");
+        assert_eq!(claim.status, status, "{}", claim.explanation.en);
+        assert_eq!(claim.remedies.first().map(|remedy| remedy.target.path.rsplit_once('.').expect("field").1.to_owned()), field.map(|field| field[1..].to_owned()));
+    }
+    assert_eq!(row_of(true, false, AnalysisMethodChoice::Lf, StructuralModel::Unstated, "lfm").status, CheckStatus::Fail);
+    assert_eq!(row_of(true, false, AnalysisMethodChoice::Derived, StructuralModel::Unstated, "lfm").status, CheckStatus::UnverifiedBasis, "a warning that rests on unverified table values is open");
+    assert_eq!(row_of(true, false, AnalysisMethodChoice::Mrs, StructuralModel::Unstated, "lfm").status, CheckStatus::NotApplicable);
+    assert_eq!(row_of(false, true, AnalysisMethodChoice::Derived, StructuralModel::Unstated, "sys-x.torsion").status, CheckStatus::Info);
+    for model in [StructuralModel::Unstated, StructuralModel::Spatial] {
+        let shear = row_of(false, true, AnalysisMethodChoice::Derived, model, "sys-x.storeyForces.s1");
+        assert_eq!(shear.status, CheckStatus::UnverifiedBasis, "{}", shear.explanation.en);
+        assert!(shear.explanation.en.contains("4.2.3.1") && shear.explanation.de.contains("räumliches Modell"), "{}", shear.explanation.en);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_capacity_after_a_retrofit_counts_only_with_its_source_and_is_never_verified() {
+    let mut document = En1998Snapshot::full_showcase();
+    let row = document.assessments.iter().position(|a| a.id == "as-2").expect("as-2");
+    let mut check_of = |demand: f64, retrofit: f64, source: &str| {
+        let a = &mut document.assessments[row];
+        (a.chord_rotation_demand_rad, a.retrofit_chord_rotation_ultimate_rad, a.retrofit_capacity_source) = (demand, retrofit, source.into());
+        find(&inferences::evaluate(&document), "as-2.chordRotation").clone()
+    };
+    let targets = |check: &semio_s_plugin_norm_compliance::CheckResult, field: &str| check.remedies.iter().any(|remedy| remedy.target.path.ends_with(field));
+    let without = check_of(0.06, 0.0, "");
+    assert!(without.status == CheckStatus::Fail && targets(&without, ".retrofitChordRotationUltimateRad"), "{}", without.explanation.en);
+    let unsourced = check_of(0.06, 0.09, "  ");
+    assert!(unsourced.status == CheckStatus::Fail && targets(&unsourced, ".retrofitCapacitySource"), "{}", unsourced.explanation.en);
+    assert!((unsourced.utilization - without.utilization).abs() < 1.0e-12);
+    let sourced = check_of(0.06, 0.09, "Test report 18/2026");
+    assert_eq!(sourced.status, CheckStatus::UnverifiedBasis, "{}", sourced.explanation.en);
+    assert!((sourced.utilization - 0.06 / 0.09).abs() < 1.0e-12);
+    assert!(sourced.explanation.en.contains("Test report 18/2026") && sourced.explanation.de.contains("Test report 18/2026"));
+    let weak = check_of(0.06, 0.05, "Test report 18/2026");
+    assert!(weak.status == CheckStatus::Fail && targets(&weak, ".retrofitChordRotationUltimateRad"), "{}", weak.explanation.en);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -427,6 +515,10 @@ fn swap_enum(s: &str) -> String {
         "d" => "e".into(),
         "e" => "d".into(),
         "f" => "a".into(),
+        "g" => "a".into(),
+        "trafficNormal" => "trafficRail".into(),
+        "trafficRail" => "trafficRoadSevere".into(),
+        "trafficRoadSevere" => "trafficRail".into(),
         "h" => "b".into(),
         "composite" => "steel".into(),
         "timber" => "rc".into(),
@@ -451,6 +543,11 @@ fn swap_enum(s: &str) -> String {
         "computed" => "declared".into(),
         "snow" => "wind".into(),
         "wind" => "snow".into(),
+        "unstated" => "planar".into(),
+        "planar" => "spatial".into(),
+        "spatial" => "planar".into(),
+        "elastomeric" | "isolator" => "sliding".into(),
+        "sliding" | "fixed" => "elastomeric".into(),
         other => format!("{other}-x"),
     }
 }
@@ -510,11 +607,17 @@ fn perturbed_variants(tree: &serde_json::Value, path: &str) -> Vec<serde_json::V
                 } else {
                     push(&|t| set_number_at_path(t, path, v * 1.10));
                     push(&|t| set_number_at_path(t, path, v * 0.90));
+                    if v == 1.0 {
+                        push(&|t| set_number_at_path(t, path, 0.0));
+                    }
                 }
             }
         }
         serde_json::Value::Bool(b) => push(&|t| set_bool_at_path(t, path, !b)),
-        serde_json::Value::String(text) => push(&|t| set_string_at_path(t, path, &swap_enum(&text))),
+        serde_json::Value::String(text) => {
+            push(&|t| set_string_at_path(t, path, &swap_enum(&text)));
+            push(&|t| set_string_at_path(t, path, ""));
+        }
         _ => {}
     }
     variants
@@ -569,12 +672,49 @@ fn scope_bases() -> Vec<(&'static str, En1998Snapshot)> {
     joint.buildings.push(next);
     joint.buildings[0].joint_gap_m = 0.05;
     let mut en_alluvium = En1998Snapshot::compliant_en_office();
-    (en_alluvium.site.alluvium_thickness_m, en_alluvium.site.alluvium_v_s_m_s, en_alluvium.site.below_alluvium_v_s_m_s, en_alluvium.site.v_s30_m_s) = (10.0, 200.0, 800.0, 285.0);
+    (en_alluvium.site.alluvium_thickness_m, en_alluvium.site.alluvium_v_s_m_s, en_alluvium.site.below_alluvium_v_s_m_s, en_alluvium.site.v_s30_m_s) = (19.0, 350.0, 850.0, 285.0);
+    en_alluvium.site.en_ground_type = semio_s_artifact_norm_en1998_model::EnGroundType::E;
     let mut en_clay = En1998Snapshot::compliant_en_office();
-    (en_clay.site.soft_clay_thickness_m, en_clay.site.soft_clay_pi, en_clay.site.v_s30_m_s) = (12.0, 50.0, 150.0);
+    (en_clay.site.soft_clay_thickness_m, en_clay.site.soft_clay_pi, en_clay.site.v_s30_m_s) = (10.5, 42.0, 150.0);
     let mut en_spt = En1998Snapshot::compliant_en_office();
     (en_spt.site.n_spt, en_spt.site.c_u_kpa, en_spt.site.v_s30_m_s) = (30.0, 80.0, 0.0);
-    vec![("walls", walls), ("details", details), ("joint", joint), ("en_alluvium", en_alluvium), ("en_soft_clay", en_clay), ("en_spt", en_spt)]
+    let mut derived = En1998Snapshot::full_showcase();
+    derived.assessments.iter_mut().for_each(|a| (a.chord_rotation_yield_rad, a.chord_rotation_ultimate_rad) = (0.0, 0.0));
+    derived.retaining_walls.iter_mut().for_each(|w| w.permeability_m_s = 5.2e-4);
+    derived.towers.iter_mut().flat_map(|t| &mut t.variables).for_each(|v| v.category = semio_s_artifact_norm_en1998_model::ImposedCategory::B);
+    let mut retrofitted = En1998Snapshot::full_showcase();
+    retrofitted.assessments.iter_mut().for_each(|a| (a.retrofit_chord_rotation_yield_rad, a.retrofit_chord_rotation_ultimate_rad, a.retrofit_capacity_source) = (0.02, 0.06, "test report 12".into()));
+    let mut rigid_bearing = En1998Snapshot::compliant_de_structures();
+    rigid_bearing.bearings[1].stiffness_n_per_m = 0.0;
+    let mut clay_slope = En1998Snapshot::compliant_de_multipart();
+    let showcase = En1998Snapshot::full_showcase();
+    clay_slope.soil_layers = vec![semio_s_artifact_norm_en1998_model::En1998SoilLayer { foundation_id: clay_slope.foundations[0].id.clone(), ..showcase.soil_layers[0].clone() }];
+    clay_slope.slopes = vec![semio_s_artifact_norm_en1998_model::En1998Slope { friction_angle: 0.0, cohesion: 6.0e4, circle_centre_x: 7.0, circle_centre_z: 16.0, circle_radius: 34.0, ..showcase.slopes[0].clone() }];
+    vec![("rigid_bearing", rigid_bearing), ("clay_slope", clay_slope), ("walls", walls), ("details", details), ("joint", joint), ("en_alluvium", en_alluvium), ("en_soft_clay", en_clay), ("en_spt", en_spt), ("derived_capacities", derived), ("retrofitted", retrofitted)]
+}
+
+/// 🖊️ The fields no check reads; the label of each says so in both languages.
+const SHOWN_ONLY: &[&str] = &[
+    "accelerograms[].label",
+    "diaphragms[].material",
+    "joints[].xM",
+    "joints[].yM",
+    "placements[].x",
+    "placements[].y",
+    "placements[].yaw",
+    "placements[].z",
+    "tanks[].contentCategory",
+    "tieBeams[].depth",
+    "tieBeams[].span",
+    "tieBeams[].width",
+];
+
+#[semio_framework_async_macros::async_test]
+async fn every_field_no_check_reads_says_so_in_both_languages() {
+    for path in SHOWN_ONLY {
+        let label = en1998_field_meta(&path.replace("[]", "[0]")).unwrap_or_else(|| panic!("{path} has no field meta")).label;
+        assert!((label.en.contains("drawing only") && label.de.contains("nur Zeichnung")) || (label.en.contains("documentation only") && label.de.contains("nur Dokumentation")), "{path}: {} / {}", label.en, label.de);
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -596,8 +736,8 @@ async fn every_editable_leaf_perturbation_changes_report() {
     for (_, base) in &bases {
         influence_of(base, &mut templates, &mut covered);
     }
-    let missing: Vec<_> = templates.difference(&covered).collect();
-    assert!(missing.is_empty(), "leaf templates that change no report in any base ({}): {missing:#?}", missing.len());
+    let missing: Vec<_> = templates.difference(&covered).map(String::as_str).collect();
+    assert_eq!(missing, SHOWN_ONLY, "exactly the fields declared as shown only change no report in any base");
 }
 
 fn assert_localized_report(snap: &En1998Snapshot, label: &str) {
@@ -717,7 +857,6 @@ async fn torsion_irregular_examples_evaluate_expected_verdicts() {
     let fails = bad.checks.iter().filter(|c| c.status == CheckStatus::Fail).count();
     assert!(fails >= 2, "torsion-irregular fail_count={fails}");
     assert!(bad.checks.iter().any(|c| c.id.contains("planRegularity") && c.status == CheckStatus::Fail)
-        || bad.checks.iter().any(|c| c.id.contains(".torsion") && c.status == CheckStatus::Fail)
         || bad.checks.iter().any(|c| c.id.contains("elevationRegularity") && c.status == CheckStatus::Fail));
 }
 
@@ -835,7 +974,8 @@ async fn python_oracle_formula_table_matches_rust_part_1() {
     for (key, t) in [("sve_t0_03", 0.03), ("sve_t0_1", 0.1), ("sve_t0_5", 0.5), ("sve_t2", 2.0)] {
         close("vertical spectrum", key, part_1::vertical_elastic_spectrum(a_g, 0.9, t));
     }
-    close("torsion", "delta_x5_le10", part_1::torsion_amplification(5.0, 10.0));
+    close("torsion", "delta_x5_le10", part_1::torsion_amplification(part_1::TORSION_FACTOR, 5.0, 10.0));
+    close("torsion", "delta_planar_x5_le10", part_1::torsion_amplification(part_1::TORSION_FACTOR_PLANAR, 5.0, 10.0));
     close("drift", "drift_util", part_1::drift_utilization(0.012, 0.5, 0.0075, 3.5));
     close("cqc", "cqc_rho_0_9", part_1::cqc_correlation(0.05, 1.0, 0.9));
     close("srss", "srss_3_4", part_1::srss_combine(&[3.0, 4.0]));
@@ -924,10 +1064,33 @@ fn status_of(report: &CheckReport, suffix: &str) -> CheckStatus {
 }
 
 #[semio_framework_async_macros::async_test]
+async fn disputed_soil_factors_are_named_with_both_values_in_both_languages() {
+    let tails = [".baseShear", "en1998.2.br-1.totalShear", "en1998.4.tk-1.shear", "en1998.5.fd-1.sliding", "en1998.6.tw-1.overturning"];
+    let report = |combo| {
+        let mut document = En1998Snapshot::compliant_de_multipart();
+        document.site.de_ground_combo = combo;
+        inferences::evaluate(&document)
+    };
+    let explanations = |report: &CheckReport| tails.map(|tail| report.checks.iter().find(|c| c.id.ends_with(tail)).unwrap_or_else(|| panic!("no check {tail}")).explanation.clone());
+    for (combo, id, used, named) in [(DeGroundCombo::BT, "ndp.en1998.na4.bt.s", "1.25", "1.00"), (DeGroundCombo::CT, "ndp.en1998.na4.ct.s", "1.50", "1.25")] {
+        let report = report(combo);
+        for copy in explanations(&report) {
+            assert!(copy.en.contains(&format!("S = {used}")) && copy.en.contains(&format!("S = {named}")), "{}", copy.en);
+            assert!(copy.de.contains(&format!("S = {}", used.replace('.', ","))) && copy.de.contains(&format!("S = {}", named.replace('.', ","))), "{}", copy.de);
+        }
+        let check = report.checks.iter().find(|c| c.id.ends_with(".baseShear")).expect("base shear check");
+        assert!(check.ndps().iter().any(|cited| cited == id), "{id}");
+    }
+    for copy in explanations(&report(DeGroundCombo::BR)) {
+        assert!(!copy.en.contains("disputed") && !copy.de.contains("strittig"), "{}", copy.en);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
 async fn geometry_derived_regularity_fails_a_false_claim_with_a_remedy() {
     let fine = details_report(|_| {});
-    assert_eq!(status_of(&fine, ".plan.slenderness"), CheckStatus::Pass);
-    assert_eq!(status_of(&fine, ".regularity.derived"), CheckStatus::Pass);
+    assert_eq!(status_of(&fine, ".plan.slenderness"), CheckStatus::UnverifiedBasis, "the slenderness limit is an unverified registry value");
+    assert_eq!(status_of(&fine, ".regularity.derived"), CheckStatus::UnverifiedBasis, "the envelope limit is an unverified registry value");
     let bad = details_report(|d| { d.buildings[0].setback_ratio = 0.3; d.buildings[0].plan_envelope_gap_ratio = 0.06; });
     assert_eq!(status_of(&bad, ".elevation.setback"), CheckStatus::Fail);
     assert_eq!(status_of(&bad, ".plan.envelope"), CheckStatus::Fail);
@@ -939,7 +1102,7 @@ async fn geometry_derived_regularity_fails_a_false_claim_with_a_remedy() {
 #[semio_framework_async_macros::async_test]
 async fn non_structural_element_and_capacity_design_checks_have_remedies() {
     let ok = details_report(|d| { let b = &mut d.buildings[0]; b.nonstructural_weight_n = 1000.0; b.nonstructural_height_m = 8.0; b.nonstructural_period_s = 0.2; b.nonstructural_resistance_n = 5000.0; b.column_moment_sum_nm = 1.0e6; b.beam_moment_sum_nm = 6.0e5; });
-    assert_eq!(status_of(&ok, ".nonstructural.force"), CheckStatus::Pass);
+    assert_eq!(status_of(&ok, ".nonstructural.force"), CheckStatus::UnverifiedBasis, "γ_I and S are unverified registry values");
     assert_eq!(status_of(&ok, ".capacityDesign.nodes"), CheckStatus::Pass);
     let bad = details_report(|d| { let b = &mut d.buildings[0]; b.nonstructural_weight_n = 1.0e6; b.nonstructural_height_m = 12.0; b.nonstructural_resistance_n = 1.0; b.column_moment_sum_nm = 5.0e5; b.beam_moment_sum_nm = 6.0e5; });
     for suffix in [".nonstructural.force", ".capacityDesign.nodes"] {
@@ -1068,9 +1231,70 @@ async fn member_and_masonry_check_ids_are_unique() {
 async fn drift_limit_multiplies_nu_on_the_demand_side() {
     assert!((part_1::drift_utilization(0.012, 0.5, 0.0075, 3.5) - 0.012 * 0.5 / (0.0075 * 3.5)).abs() < 1e-12);
     assert!(part_1::drift_utilization(0.001, 0.5, 0.0, 3.5).is_infinite());
-    assert!((part_1::torsion_amplification(5.0, 10.0) - 1.3).abs() < 1e-12);
+    assert!((part_1::torsion_amplification(part_1::TORSION_FACTOR, 5.0, 10.0) - 1.3).abs() < 1e-12);
     assert!(part_1::soft_storey_utilization(1.0e6, 2.0e6) > 1.0);
     assert!(part_1::soft_storey_utilization(2.0e6, 1.0e6) < 1.0);
+    assert_eq!((part_1::soft_storey_utilization(0.0, 1.0e6), part_1::soft_storey_utilization(1.0e6, 0.0)), (0.0, 0.0));
+}
+
+/// 📐 A missing storey stiffness leaves the plan regularity open and names storey and field; an eccentricity too large for every stiffness ratio still fails.
+#[semio_framework_async_macros::async_test]
+async fn a_missing_storey_stiffness_opens_the_plan_regularity_but_hides_no_proven_eccentricity() {
+    let floor = part_1::plan_eccentricity_floor(3.0, 4.0, 12.0, 20.0);
+    let of_ratio = |ratio: f64| {
+        let (_, _, rx, ry, _) = part_1::plan_regularity_metrics(3.0, 4.0, 0.0, 0.0, ratio * 1.0e8, 1.0e8, 12.0, 20.0);
+        part_1::plan_eccentricity_utilization(3.0, 4.0, rx, ry)
+    };
+    let least = (1..=4000).map(|step| of_ratio(f64::from(step) * 1.0e-3)).fold(f64::INFINITY, f64::min);
+    assert!((least - floor).abs() < 1.0e-3 && least >= floor - 1.0e-12, "{least} {floor}");
+    assert!((of_ratio(0.5625) - floor).abs() < 1.0e-9, "{floor}");
+    assert_eq!(part_1::plan_eccentricity_floor(3.0, 0.0, 12.0, 20.0), 0.0);
+    let mut snap = En1998Snapshot::compliant_de_multipart();
+    let (building, storey) = (snap.buildings[0].id.clone(), snap.buildings[0].storeys[0].id.clone());
+    let path = format!("buildings[id={building}].storeys[id={storey}].");
+    let check = |snap: &En1998Snapshot| inferences::evaluate(snap).checks.into_iter().find(|c| c.id == format!("en1998.1.{building}.storey.{storey}.planRegularity")).expect("plan regularity");
+    for field in ["stiffnessX", "stiffnessY"] {
+        let mut gap = snap.clone();
+        let row = &mut gap.buildings[0].storeys[0];
+        *(if field == "stiffnessX" { &mut row.stiffness_x } else { &mut row.stiffness_y }) = 0.0;
+        let open = check(&gap);
+        assert_eq!((open.status, open.utilization), (CheckStatus::UnverifiedBasis, 0.0), "{field}");
+        assert_eq!(open.remedies.iter().map(|r| r.target.path.clone()).collect::<Vec<_>>(), vec![format!("{path}{field}")]);
+    }
+    let (width, length) = (snap.buildings[0].plan_width_m, snap.buildings[0].plan_length_m);
+    let row = &mut snap.buildings[0].storeys[0];
+    row.stiffness_x = 0.0;
+    (row.centre_of_stiffness_x_m, row.centre_of_stiffness_y_m) = (row.centre_of_mass_x_m + 0.5 * width, row.centre_of_mass_y_m + 0.5 * length);
+    let eccentric = check(&snap);
+    assert_eq!(eccentric.status, CheckStatus::Fail);
+    assert!((eccentric.utilization - 1.0 / (0.30 * 2.0_f64.sqrt())).abs() < 1.0e-9, "{}", eccentric.utilization);
+    assert!(!eccentric.remedies.is_empty());
+}
+
+/// 🏚️ A missing storey stiffness leaves the elevation regularity open and names storey and field; a soft storey proven in the other direction still fails.
+#[semio_framework_async_macros::async_test]
+async fn a_missing_storey_stiffness_opens_the_elevation_regularity_but_hides_no_proven_soft_storey() {
+    let mut snap = En1998Snapshot::compliant_de_office();
+    for storey in &mut snap.buildings[0].storeys {
+        (storey.stiffness_x, storey.stiffness_y) = (2.0e8, 2.0e8);
+    }
+    let (building, lower, upper) = (snap.buildings[0].id.clone(), snap.buildings[0].storeys[0].id.clone(), snap.buildings[0].storeys[1].id.clone());
+    let check = |snap: &En1998Snapshot| inferences::evaluate(snap).checks.into_iter().find(|c| c.id == format!("en1998.1.{building}.elevationRegularity.{lower}-{upper}")).expect("elevation regularity");
+    assert_ne!(check(&snap).status, CheckStatus::Fail);
+    assert!(check(&snap).utilization > 0.0);
+    for (index, storey) in [&lower, &upper].into_iter().enumerate() {
+        let mut gap = snap.clone();
+        gap.buildings[0].storeys[index].stiffness_x = 0.0;
+        let open = check(&gap);
+        assert_eq!((open.status, open.utilization), (CheckStatus::UnverifiedBasis, 0.0), "{storey}");
+        assert!(open.explanation.en.contains(&format!("stiffness in x of storey {storey}")), "{}", open.explanation.en);
+        assert_eq!(open.remedies.iter().map(|r| r.target.path.clone()).collect::<Vec<_>>(), vec![format!("buildings[id={building}].storeys[id={storey}].stiffnessX")]);
+    }
+    snap.buildings[0].storeys[0].stiffness_x = 0.0;
+    snap.buildings[0].storeys[0].stiffness_y = 1.0e8;
+    let soft = check(&snap);
+    assert_eq!(soft.status, CheckStatus::Fail);
+    assert!((soft.utilization - 1.4).abs() < 1.0e-9, "{}", soft.utilization);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1098,6 +1322,62 @@ async fn torsion_le_is_the_plan_side_perpendicular_to_the_action() {
     let explanation = |suffix: &str| report.checks.iter().find(|c| c.id.ends_with(suffix)).unwrap_or_else(|| panic!("missing {suffix}")).explanation.en.clone();
     assert!(explanation(".sys-x.torsion").contains("L_e=10.0"), "{}", explanation(".sys-x.torsion"));
     assert!(explanation(".sys-y.torsion").contains("L_e=30.0"), "{}", explanation(".sys-y.torsion"));
+    for id in [".sys-x.torsion", ".sys-y.torsion"] {
+        let row = find(&report, id);
+        assert!((row.computed.value - 1.3).abs() < 1e-12, "δ at the edge of a symmetric plan is 1 + 0.6·0.5, without e_ai");
+        assert_eq!((row.status, row.utilization, row.limit.value, row.rated_utilisation()), (CheckStatus::Info, 0.0, 0.0, None), "δ is shown, not checked");
+        assert!(row.explanation.en.contains("storey by storey") && row.explanation.de.contains("je Geschoss"), "{}", row.explanation.en);
+    }
+    for building in &mut snap.buildings {
+        building.accidental_eccentricity_ratio = 0.1;
+    }
+    let larger = inferences::evaluate(&snap);
+    for check in larger.checks.iter().filter(|check| check.id.contains(".storeyForces.")) {
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{}: δ covers 0.05·L only", check.id);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_symmetric_plan_names_both_torsion_factors_and_stays_open_and_an_offset_takes_the_larger() {
+    let mut snap = En1998Snapshot::compliant_de_office();
+    snap.buildings.truncate(1);
+    for storey in &mut snap.buildings[0].storeys {
+        (storey.centre_of_stiffness_x_m, storey.centre_of_stiffness_y_m) = (storey.centre_of_mass_x_m, storey.centre_of_mass_y_m);
+    }
+    let id = format!(".{}.storeyForces.{}", snap.buildings[0].systems[0].id, snap.buildings[0].storeys[0].id);
+    let base = find(&inferences::evaluate(&snap), &id).computed.value;
+    let mut judged = |resistance: f64| {
+        snap.buildings[0].storeys[0].shear_resistance_n = resistance;
+        find(&inferences::evaluate(&snap), &id).clone()
+    };
+    let between = judged(base * 1.1);
+    assert_eq!(between.status, CheckStatus::UnverifiedBasis, "passes with 0.6 only");
+    assert!((between.utilization - 1.0 / 1.1).abs() < 1e-9, "{}", between.utilization);
+    let utilisation = format!("{:.3}", 1.6 / 1.3 / 1.1);
+    for (text, factor, utilisation) in [(&between.explanation.en, "1.600", utilisation.clone()), (&between.explanation.de, "1,600", utilisation.replace('.', ","))] {
+        assert!(text.contains("4.3.3.2.4(2)") && text.contains(factor) && text.contains(&utilisation), "{text}");
+    }
+    assert_eq!(judged(base * 2.0).status, CheckStatus::UnverifiedBasis, "passes with both factors");
+    assert_eq!(judged(base * 0.9).status, CheckStatus::Fail, "fails with 0.6");
+    snap.buildings[0].storeys[0].shear_resistance_n = base * 2.0;
+    snap.buildings[0].storeys[0].centre_of_stiffness_x_m += 1e-3;
+    let shifted = find(&inferences::evaluate(&snap), &id).computed.value;
+    assert!((shifted / base - 1.6 / 1.3).abs() < 1e-3, "the edge of a plan with an offset takes 1.2: {shifted} {base}");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn centres_farther_apart_than_half_the_plan_are_an_input_error() {
+    let mut snap = En1998Snapshot::compliant_de_office();
+    let (width, building, storey) = (snap.buildings[0].plan_width_m, snap.buildings[0].id.clone(), snap.buildings[0].storeys[0].id.clone());
+    let id = format!("en1998.integrity.centre.buildings[id={building}].storeys[id={storey}].centreOfMassXM");
+    for (share, reported) in [(0.0, false), (0.5, false), (0.51, true), (-0.51, true)] {
+        let row = &mut snap.buildings[0].storeys[0];
+        row.centre_of_stiffness_x_m = row.centre_of_mass_x_m + share * width;
+        let report = inferences::evaluate(&snap);
+        let found: Vec<_> = report.checks.iter().filter(|c| c.id.starts_with("en1998.integrity.centre.")).collect();
+        assert_eq!(found.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), if reported { vec![id.as_str()] } else { vec![] }, "{share}");
+        assert!(found.iter().all(|c| c.status == CheckStatus::Fail && !c.remedies.is_empty()));
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1160,9 +1440,9 @@ async fn liquefaction_stress_ratio_matches_groundhog_cyclicstressratio_youd() {
 async fn part_detail_checks_report_failures_with_remedies_and_unverified_warnings() {
     let mut snap = En1998Snapshot::compliant_de_office();
     snap.towers.push(semio_s_artifact_norm_en1998_model::En1998Tower { id: "tw-x".into(), height_m: 45.0, m_rd_nm: 1.0e12, is_chimney: false, q_nominal: 2.5, permanent_gk_n: 5.0e6, correlated_occupancy: true, variables: Vec::new(), ei_nm2: 2.0e10, base_rotational_stiffness_nm: 0.0 });
-    snap.assessments.push(semio_s_artifact_norm_en1998_model::En1998Assessment { id: "as-x".into(), knowledge_level: semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl2, limit_state: semio_s_artifact_norm_en1998_model::LimitState::Nc, supported_building_id: "bldg-office".into(), r_k_n: 1.0e9, gamma_el: 1.0, chord_rotation_demand_rad: 0.05, chord_rotation_yield_rad: 0.005, chord_rotation_ultimate_rad: 0.02, section_depth_m: 0.0, section_width_m: 0.0, effective_depth_m: 0.0, shear_span_m: 0.0, axial_force_n: 0.0, tension_steel_area_m2: 0.0, compression_steel_area_m2: 0.0, bar_diameter_mm: 0.0, steel_yield_mpa: 0.0, concrete_strength_mpa: 0.0, stirrup_leg_area_m2: 0.0, stirrup_spacing_m: 0.0, stirrup_yield_mpa: 0.0, core_width_m: 0.0, core_depth_m: 0.0, restrained_bar_count: 0.0, restrained_bar_spacing_m: 0.0, diagonal_reinforcement_ratio: 0.0, shear_cracking_before_yield: 0.0, shear_force_demand_n: 0.0, intermediate_steel_area_m2: 0.0, analysis_method: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Derived });
+    snap.assessments.push(semio_s_artifact_norm_en1998_model::En1998Assessment { id: "as-x".into(), knowledge_level: semio_s_artifact_norm_en1998_model::KnowledgeLevel::Kl2, limit_state: semio_s_artifact_norm_en1998_model::LimitState::Nc, supported_building_id: "bldg-office".into(), r_k_n: 1.0e9, gamma_el: 1.0, chord_rotation_demand_rad: 0.05, chord_rotation_yield_rad: 0.005, chord_rotation_ultimate_rad: 0.02, section_depth_m: 0.0, section_width_m: 0.0, effective_depth_m: 0.0, shear_span_m: 0.0, axial_force_n: 0.0, tension_steel_area_m2: 0.0, compression_steel_area_m2: 0.0, bar_diameter_mm: 0.0, steel_yield_mpa: 0.0, concrete_strength_mpa: 0.0, stirrup_leg_area_m2: 0.0, stirrup_spacing_m: 0.0, stirrup_yield_mpa: 0.0, core_width_m: 0.0, core_depth_m: 0.0, restrained_bar_count: 0.0, restrained_bar_spacing_m: 0.0, diagonal_reinforcement_ratio: 0.0, shear_cracking_before_yield: 0.0, shear_force_demand_n: 0.0, intermediate_steel_area_m2: 0.0, analysis_method: semio_s_artifact_norm_en1998_model::AnalysisMethodChoice::Derived, retrofit_chord_rotation_yield_rad: 0.0, retrofit_chord_rotation_ultimate_rad: 0.0, retrofit_capacity_source: String::new() });
     snap.foundations.push(semio_s_artifact_norm_en1998_model::En1998Foundation { id: "fd-x".into(), supported_building_id: "bldg-office".into(), area_m2: 100.0, p_rd_pa: 1.0e9, passive_resistance_n: 1.0e9, k_foundation: 1.0e9, k_soil: 1.0e8, liq_n1_60: 3.0, liq_fines_percent: 10.0, liq_depth_m: 6.0, liq_water_depth_m: 2.0, liq_unit_weight_n_m3: 18000.0, liq_magnitude: 7.0, liq_layer_thickness_m: 0.0, footing_width_m: 0.0, bearing_axial_n: 0.0, pile_axial_load_n: 0.0, bearing_shear_n: 0.0, bearing_moment_nm: 0.0, bearing_n_max_n: 0.0, soil_friction_angle_deg: 0.0, pile_diameter_m: 0.0, pile_length_m: 0.0, pile_modulus_pa: 0.0, pile_subgrade_modulus_n_m3: 0.0, pile_head_shear_n: 0.0, pile_head_fixed: 0.0, pile_interface_depth_m: 0.0, pile_upper_vs_m_s: 0.0, pile_lower_vs_m_s: 0.0, pile_moment_rd_nm: 0.0, base_friction_angle_deg: 0.0, base_pore_pressure_pa: 0.0 });
-    snap.bridges.push(semio_s_artifact_norm_en1998_model::En1998Bridge { id: "br-x".into(), period_ratio: 3.0, fundamental_period_s: 1.0, v_rd_n: 1.0e9, bearing_d_rd_m: 1.0, permanent_gk_n: 1.0e6, correlated_occupancy: true, variables: Vec::new(), pier_height_m: 8.0, pier_moment_rd_nm: 4.0e6, pier_shear_rd_n: 1.0e5, deck_length_m: 0.0, deck_ei_nm2: 0.0, importance_class: 2.0, vertical_period_s: 0.0, pier_cracked_inertia_ratio: 1.0 });
+    snap.bridges.push(semio_s_artifact_norm_en1998_model::En1998Bridge { id: "br-x".into(), period_ratio: 3.0, fundamental_period_s: 1.0, v_rd_n: 1.0e9, bearing_d_rd_m: 1.0, permanent_gk_n: 1.0e6, variables: Vec::new(), pier_height_m: 8.0, pier_moment_rd_nm: 4.0e6, pier_shear_rd_n: 1.0e5, deck_length_m: 0.0, deck_ei_nm2: 0.0, importance_class: 2.0, vertical_period_s: 0.0, pier_cracked_inertia_ratio: 1.0, bearing_offset_displacement_m: 0.0 });
     let members = &mut snap.buildings[0].members;
     members[0].fastener_diameter_mm = 16.0;
     members[0].timber_thickness_mm = 100.0;
@@ -1177,9 +1457,12 @@ async fn part_detail_checks_report_failures_with_remedies_and_unverified_warning
         }
     }
     let liquefaction = report.checks.iter().find(|c| c.id.ends_with(".liquefaction")).expect("liquefaction check");
-    assert!(liquefaction.ndps.iter().any(|id| id == "ndp.en1998.ref.liquefaction.youd-2001"));
+    for cited in ["ndp.en1998.en5.liquefaction.annex-b.procedure", "ndp.en1998.ref.liquefaction.youd-2001.resistance"] {
+        assert!(liquefaction.ndps().iter().any(|id| id == cited), "{cited}");
+    }
+    assert!(!liquefaction.ndps().iter().any(|id| id == "ndp.en1998.ref.liquefaction.youd-2001.depth-reduction"));
     let pier = report.checks.iter().find(|c| c.id.ends_with(".pier.shear")).expect("pier check");
-    assert!(pier.ndps.iter().any(|id| id == "ndp.en1998.en2.pier.gamma-0"));
+    assert!(pier.ndps().iter().any(|id| id == "ndp.en1998.en2.pier.gamma-0"));
 }
 
 pub(crate) fn oracle_values() -> serde_json::Value {
@@ -1206,6 +1489,7 @@ async fn the_section_response_follows_its_strain_limits_and_leaves_the_registry_
     assert!((part_3::chord_rotation_yield_rad(&strong, &k) - elastic).abs() <= 1e-15);
     let crushed = part_3::RcMember { n: 1.0e9, ..member };
     assert!(crushed.section_response(&k).is_none());
+    assert!(part_3::beyond_linear_section(&crushed, &k) && !part_3::beyond_linear_section(&strong, &k) && !part_3::beyond_linear_section(&member, &k));
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1333,6 +1617,30 @@ async fn chord_rotation_capacity_is_derived_from_the_section_and_fails_with_a_st
     let passing = inferences::evaluate(&snap);
     let ok = find(&passing, ".chordRotation");
     assert!(ok.status != CheckStatus::Fail && ok.utilization < 1.0, "{:?} {}", ok.status, ok.utilization);
+}
+
+/// ⚖️ `as-2` derives θ_um = 0.049251 rad and `as-3` θ_y = 0.008719 rad from the section (strip integration and printed Annex A expressions of the Python oracle).
+#[semio_framework_async_macros::async_test]
+async fn the_smaller_of_the_entered_and_the_derived_chord_rotation_capacity_governs() {
+    let k = part_3::AnnexA::from_registry(semio_s_plugin_norm_compliance::AnnexChoice::De);
+    let document = En1998Snapshot::full_showcase();
+    let row = |id: &str| document.assessments.iter().find(|a| a.id == id).expect("assessment").clone();
+    let of = |yield_rad: f64, ultimate_rad: f64| part_3::design_capacities(&semio_s_artifact_norm_en1998_model::En1998Assessment { chord_rotation_yield_rad: yield_rad, chord_rotation_ultimate_rad: ultimate_rad, ..row("as-2") }, &k, 1.0);
+    let derived = of(0.0, 0.0);
+    assert!((derived.ultimate_rad / 0.049251 - 1.0).abs() < 1.0e-4 && (derived.yield_rad / 0.008719 - 1.0).abs() < 1.0e-3, "{derived:?}");
+    let (small, large) = (of(0.005, 0.035), of(0.05, 0.35));
+    assert_eq!((small.yield_rad, small.ultimate_rad, small.yield_entered, small.ultimate_entered), (0.005, 0.035, true, true));
+    assert_eq!((large.yield_rad, large.ultimate_rad, large.yield_entered, large.ultimate_entered), (derived.yield_rad, derived.ultimate_rad, false, false));
+
+    let mut document = document.clone();
+    let a = document.assessments.iter_mut().find(|a| a.id == "as-2").expect("as-2");
+    (a.chord_rotation_demand_rad, a.chord_rotation_ultimate_rad) = (0.2, 0.35);
+    let report = inferences::evaluate(&document);
+    let check = find(&report, "as-2.chordRotation");
+    assert_eq!(check.status, CheckStatus::Fail, "{}", check.explanation.en);
+    assert!(check.explanation.en.contains("smaller than the entered value") && check.explanation.de.contains("kleiner als der eingegebene Wert"));
+    let remedy = check.remedies.first().expect("remedy");
+    assert!(!remedy.target.path.ends_with(".chordRotationUltimateRad"), "raising the entered capacity changes nothing");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1463,8 +1771,11 @@ async fn soil_profile_checks_fail_with_a_blow_count_remedy_and_report_the_site_r
     let report = inferences::evaluate(&snap);
     let weak = find(&report, ".layer.l2.liquefaction");
     assert_eq!(weak.status, CheckStatus::Fail);
-    assert!(weak.remedies.iter().any(|r| r.target.path.ends_with("soilLayers[id=l2].n160")));
-    assert!(!report.checks.iter().any(|c| c.id.ends_with(".layer.l1.liquefaction")), "(N1)60 = 0 is not assessed");
+    let denser = weak.remedies.iter().find(|r| r.target.path.ends_with("soilLayers[id=l2].n160")).expect("blow count remedy");
+    let mut densified = snap.clone();
+    densified.soil_layers[1].n1_60 = denser.required.value;
+    assert_ne!(find(&inferences::evaluate(&densified), ".layer.l2.liquefaction").status, CheckStatus::Fail, "the offered blow count suffices");
+    names_missing(&report, ".layer.l1.liquefaction", CheckStatus::UnverifiedBasis, &["n160"]);
     assert!(report.checks.iter().any(|c| c.id.ends_with(".profile.liquefaction")));
     let site = find(&report, ".profile.siteResponse");
     assert_eq!(site.status, CheckStatus::Fail, "v_s,30 of the profile is 189 m/s (class C) while the site declares B");
@@ -1499,15 +1810,18 @@ async fn every_sei_id_is_traced_and_the_overview_standing_aggregates_the_buildin
     let mut with_records = En1998Snapshot::compliant_de_multipart();
     with_records.accelerograms = record_rows(&with_records, 1.0, 3);
     with_records.diaphragms = vec![diaphragm_row(&with_records, 0.25)];
+    with_records.tank_shell_assessments = vec![semio_s_artifact_norm_en1998_model::En1998TankShellAssessment { id: "shell-1".into(), tank_id: with_records.tanks[0].id.clone(), scope: "cylindrical-steel".into(), height_m: with_records.tanks[0].height_m, roster_source: "drawing".into(), sections: Vec::new() }];
     let extra = inferences::evaluate(&with_records);
     let structures = inferences::evaluate(&En1998Snapshot::compliant_de_structures());
     let showcase = inferences::evaluate(&En1998Snapshot::full_showcase());
     let low = inferences::evaluate(&En1998Snapshot::low_seismicity());
-    let emitted = Emitted::default().with_checks(report.checks.iter().chain(extra.checks.iter()).chain(structures.checks.iter()).chain(showcase.checks.iter()).chain(low.checks.iter()).map(|c| c.id.clone()))
+    let retrofit = inferences::evaluate(&frp_retrofit().0);
+    let (modal, unbraced) = (inferences::evaluate(&outcome_document("seismic-declared-methods")), inferences::evaluate(&outcome_document("seismic-structure-fail")));
+    let emitted = Emitted::default().with_checks(report.checks.iter().chain(modal.checks.iter()).chain(unbraced.checks.iter()).chain(extra.checks.iter()).chain(structures.checks.iter()).chain(showcase.checks.iter()).chain(low.checks.iter()).chain(retrofit.checks.iter()).map(|c| c.id.clone()))
         .with_case_catalogue::<semio_s_artifact_norm_en1998_schema::case_catalogue::En1998Cases>(semio_s_plugin_norm_compliance::AnnexChoice::De);
     assert_traced(&inferences::spec_trace::TABLE, &emitted);
     let overview = standing(&inferences::spec_trace::TABLE, &report);
-    assert!(overview.iter().any(|row| row.id == "SEI-54" && row.checks > 0));
+    assert!(overview.iter().any(|row| row.id == "SEI-46" && row.checks > 0));
     for suffix in [".importance", ".ductility", ".diaphragm"] {
         assert!(report.checks.iter().any(|c| c.id.ends_with(suffix)), "{suffix}");
     }
@@ -1562,7 +1876,7 @@ async fn horizontal_kernels_diaphragm_overturning_accelerogram_and_surface_match
     close("th_sa_1_t1p0", time_history::pseudo_acceleration(&records[1], 0.02, 1.0, 0.05), 1e-9);
     close("th_sa_0_t0p5_xi2", time_history::pseudo_acceleration(&records[0], 0.02, 0.5, 0.02), 1e-9);
     let (a_g, s, tb, tc, td, t1) = (1.5, 1.2, 0.15, 0.5, 2.0, 0.6);
-    let periods = time_history::periods_s(t1, time_history::PERIOD_SAMPLES);
+    let periods = time_history::periods_s(t1, t1, time_history::PERIOD_SAMPLES);
     let elastic: Vec<f64> = periods.iter().map(|t| part_1::elastic_response_spectrum(a_g, s, tb, tc, td, *t)).collect();
     let set: Vec<(f64, Vec<f64>)> = records.iter().zip([1.0, 1.2, 0.8]).map(|(r, k)| (time_history::peak_acceleration(r) * k, time_history::record_spectrum(r, k, 0.02, &periods))).collect();
     let judged = time_history::judge_set(&set, &periods, &elastic, a_g * s, 1.0, 0.9);
@@ -1588,7 +1902,7 @@ async fn diaphragm_shear_and_chord_fail_with_thickness_strength_opening_and_chor
         assert!(holds(find(&roomy, suffix).status), "{suffix}");
     }
     assert!(!roomy.checks.iter().any(|c| c.id.ends_with(".diaphragm")), "the informative amplified force gives way to the modelled diaphragm");
-    snap.diaphragms[0] = semio_s_artifact_norm_en1998_model::En1998Diaphragm { thickness_m: 0.001, chord_area_m2: 1.0e-6, ..snap.diaphragms[0].clone() };
+    snap.diaphragms[0] = semio_s_artifact_norm_en1998_model::En1998Diaphragm { thickness_m: 0.0005, chord_area_m2: 1.0e-6, ..snap.diaphragms[0].clone() };
     let weak = inferences::evaluate(&snap);
     let shear = find(&weak, ".diaphragm.dia-1.shear");
     assert_eq!(shear.status, CheckStatus::Fail);
@@ -1669,25 +1983,85 @@ async fn accelerogram_set_is_judged_with_scale_factor_remedies_and_unusable_reco
 }
 
 #[semio_framework_async_macros::async_test]
+async fn the_suggested_accelerogram_id_is_unused_after_a_removal_and_in_every_building() {
+    let mut snap = En1998Snapshot::compliant_de_multipart();
+    let building = snap.buildings[0].id.clone();
+    let suggested = |snap: &En1998Snapshot| find(&inferences::evaluate(snap), &format!("en1998.1.{building}.timeHistory.records")).remedies[0].options.clone();
+    snap.accelerograms = record_rows(&snap, 5.0, 2);
+    assert_eq!(suggested(&snap), [format!("{building}-record-3")]);
+    (snap.accelerograms[0].id, snap.accelerograms[1].id) = (format!("{building}-record-1"), format!("{building}-record-3"));
+    assert_eq!(suggested(&snap), [format!("{building}-record-4")], "record 2 was removed, record 3 is still there");
+    let mut other = snap.buildings[0].clone();
+    other.id = "bldg-other".into();
+    snap.buildings.push(other);
+    let foreign = semio_s_artifact_norm_en1998_model::En1998Accelerogram { id: format!("{building}-record-4"), building_id: "bldg-other".into(), ..snap.accelerograms[0].clone() };
+    snap.accelerograms.push(foreign);
+    assert_eq!(suggested(&snap), [format!("{building}-record-5")], "the id of a record of another building is taken as well");
+}
+
+#[semio_framework_async_macros::async_test]
 async fn horizontal_constants_are_registered_unverified_and_cited_by_their_checks() {
     let mut snap = En1998Snapshot::compliant_de_multipart();
     snap.diaphragms = vec![diaphragm_row(&snap, 0.25)];
     snap.accelerograms = record_rows(&snap, 1.0, 3);
     let report = inferences::evaluate(&snap);
     for (suffix, id) in [(".overturning", "ndp.en1998.en1.overturning.stabilising-factor"), (".diaphragm.dia-1.shear", "ndp.en1998.en1.diaphragm.transfer-factor"), (".timeHistory.zeroPeriod", "ndp.en1998.en1.time-history.zero-period-ratio"), (".timeHistory.spectrum", "ndp.en1998.en1.time-history.mean-spectrum-ratio")] {
-        assert!(find(&report, suffix).ndps.iter().any(|n| n == id), "{suffix} cites {id}");
+        assert!(find(&report, suffix).ndps().iter().any(|n| n == id), "{suffix} cites {id}");
         let entry = semio_s_plugin_norm_compliance::ndp(id).expect("registered");
         assert_eq!(entry.status, semio_s_plugin_norm_compliance::NdpStatus::Unverified, "{id} stays unverified until read from the printed standard");
     }
 }
 
-const SHOWCASE_UNREACHED: &[(&str, &str)] = &[(".zone0", "the exemption of very low seismicity needs a_gR = 0, which switches off every other building check of the same document")];
+const SHOWCASE_UNREACHED: &[(&str, &str)] = &[
+    (".zone0", "the row of very low seismicity needs a_gR = 0, which switches off every other building check of the same document"),
+    (".modalMass", "the showcase buildings use the lateral force method; a building with a declared modal response spectrum analysis emits the row"),
+    (".unbraced.", "every building of the showcase has systems in both directions; a building with systems in one direction only emits the row"),
+    ("en1998.2.*.pier.shear", "the pier data of a bridge count only without pier rows, and every bridge of the showcase has pier rows; the multipart example emits the row"),
+    ("en1998.2.*.bearing", "the bearing data of a bridge count only without bearing rows, and every bridge of the showcase has bearing rows; the multipart example emits the row"),
+    ("en1998.3.*.retrofit.frp-shear.*.verification", "the row needs an FRP design case of an assessment, and the showcase holds no design cases"),
+    ("en1998.4.*.shell.*", "the shell check compares section stresses of a documented shell analysis, and the showcase tank has none"),
+];
+
+fn zone_is_open(report: &CheckReport, row: &str, field: &str) {
+    let check = find(report, row);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{row}: {}", check.explanation.en);
+    assert!(check.remedies.iter().any(|remedy| remedy.target.path == format!("site.{field}") && remedy.action.en.contains("state it with a reason") && remedy.action.de.contains("mit Begründung bestätigen")), "{row} names site.{field}");
+    assert!(!report.complies());
+}
 
 #[semio_framework_async_macros::async_test]
-async fn the_low_seismicity_example_reaches_the_zone_exemption() {
-    let report = inferences::evaluate(&En1998Snapshot::low_seismicity());
-    assert!(report.checks.iter().any(|c| c.id.ends_with(".zone0") && c.status == CheckStatus::NotApplicable));
-    assert!(report.complies());
+async fn a_site_without_seismic_action_leaves_the_zone_exemption_open() {
+    let mut document = En1998Snapshot { stated_zeros: None, ..En1998Snapshot::low_seismicity() };
+    for (annex, field) in [(semio_s_plugin_norm_compliance::AnnexChoice::De, "sApR"), (semio_s_plugin_norm_compliance::AnnexChoice::En, "aGr")] {
+        document.annex = annex;
+        let report = inferences::evaluate(&document);
+        zone_is_open(&report, "bldg-office.zone0", field);
+        zone_is_open(&report, "en1998.site.zone0", field);
+    }
+    document.buildings.clear();
+    zone_is_open(&inferences::evaluate(&document), "en1998.site.zone0", "aGr");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_stated_zero_clears_its_own_entry_only() {
+    use semio_s_artifact_norm_en1998_model::StatedZero;
+    let mut document = En1998Snapshot::low_seismicity();
+    let report = inferences::evaluate(&document);
+    for row in ["en1998.site.zone0", "bldg-office.zone0"] {
+        let check = find(&report, row);
+        assert_eq!(check.status, CheckStatus::NotApplicable);
+        assert!(check.explanation.en.contains("“Seismic zone map of DIN EN 1998-1/NA: the site lies in zone 0”") && check.explanation.de.contains("bestätigt"), "{}", check.explanation.en);
+    }
+    assert!(report.checks.iter().all(|check| !check.id.starts_with("en1998.statedZero")));
+    document.site.a_gr = 0.6;
+    assert_eq!(find(&inferences::evaluate(&document), "en1998.site.aGr.derived").status, CheckStatus::Fail);
+    document.site.a_gr = 0.0;
+    document.annex = semio_s_plugin_norm_compliance::AnnexChoice::En;
+    zone_is_open(&inferences::evaluate(&document), "en1998.site.zone0", "aGr");
+    document.stated_zeros.get_or_insert_default().insert(0, StatedZero { path: "site.aGr".into(), reason: "National zone map".into() });
+    assert_eq!(find(&inferences::evaluate(&document), "en1998.site.zone0").status, CheckStatus::NotApplicable);
+    document.site.a_gr = 0.6;
+    assert_eq!(find(&inferences::evaluate(&document), "en1998.statedZero.1").status, CheckStatus::Fail);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -1913,7 +2287,16 @@ fn sectioned_assessment() -> En1998Snapshot {
 #[semio_framework_async_macros::async_test]
 async fn the_cyclic_shear_check_verifies_the_brittle_mechanism_with_a_stirrup_remedy_that_fixes_it() {
     let mut snap = sectioned_assessment();
-    assert!(!inferences::evaluate(&snap).checks.iter().any(|c| c.id.ends_with(".cyclicShear")), "no check without a shear demand");
+    let silent = inferences::evaluate(&snap);
+    let unentered = find(&silent, ".cyclicShear");
+    assert_eq!(unentered.status, CheckStatus::UnverifiedBasis);
+    assert!(unentered.explanation.en.contains("shear demand V_Ed"), "{}", unentered.explanation.en);
+    snap.assessments[0].shear_force_demand_n = 1.0;
+    let yielding = inferences::evaluate(&snap);
+    let hinge = find(&yielding, ".cyclicShear");
+    assert!((hinge.computed.value - 229_390.0).abs() <= 5.0e-3 * hinge.computed.value, "a yielding member carries the shear of its own flexural strength: {}", hinge.computed.value);
+    assert!(hinge.explanation.en.contains("the member yields in bending") && hinge.explanation.de.contains("das Bauteil fließt auf Biegung"));
+    snap.assessments[0].chord_rotation_demand_rad = 0.004;
     let capacity = part_3_state::assessment_shear_capacity(&snap.assessments[0], AnnexChoice::De).expect("capacity").resistance_n;
     assert!(capacity > 0.0);
     snap.assessments[0].shear_force_demand_n = 0.5 * capacity;
@@ -1921,6 +2304,10 @@ async fn the_cyclic_shear_check_verifies_the_brittle_mechanism_with_a_stirrup_re
     let check = find(&ok, ".cyclicShear");
     assert!(holds(check.status));
     assert!((check.utilization - 0.5).abs() < 1e-9, "{}", check.utilization);
+    snap.assessments[0].shear_force_demand_n = -1.5 * capacity;
+    let reversed = inferences::evaluate(&snap);
+    assert_eq!(find(&reversed, ".cyclicShear").status, CheckStatus::Fail);
+    assert!((find(&reversed, ".cyclicShear").utilization - 1.5).abs() < 1e-9);
     snap.assessments[0].shear_force_demand_n = 1.5 * capacity;
     let bad = inferences::evaluate(&snap);
     let check = find(&bad, ".cyclicShear");
@@ -1995,38 +2382,46 @@ async fn under_the_german_annex_the_capacity_demand_does_not_depend_on_the_limit
     assert!(de_sd > 0.0, "the demand is evaluated");
 }
 
-fn tie_slope_document(name: &str) -> En1998Snapshot {
+/// 📄️ A committed outcome document by the name of its folder.
+pub(crate) fn outcome_document(name: &str) -> En1998Snapshot {
     let path = family_any_dir().join(format!("🧪️tests/🧫️fixtures/🚦️check-outcome/{name}/🔣️.json"));
     serde_json::from_slice(&std::fs::read(path).expect("committed document")).expect("snapshot")
 }
 
 #[semio_framework_async_macros::async_test]
 async fn the_tie_beam_force_is_the_ground_type_coefficient_times_alpha_s_and_the_larger_supported_weight() {
-    let report = inferences::evaluate(&tie_slope_document("seismic-tie-slope-pass"));
+    let report = inferences::evaluate(&outcome_document("seismic-tie-slope-pass"));
     let tie = find(&report, "tb-1.tie");
-    let doc = tie_slope_document("seismic-tie-slope-pass");
+    let doc = outcome_document("seismic-tie-slope-pass");
     let weight = |building: &str| {
         let b = doc.buildings.iter().find(|b| b.id == building).expect("building");
-        b.storeys.iter().enumerate().map(|(i, s)| part_1::storey_seismic_action_n(s, i + 1 == b.storeys.len())).sum::<f64>()
+        b.storeys.iter().map(|s| part_1::storey_gravity_n(s).1).sum::<f64>()
     };
     let (a_g, s) = (1.2 * 1.5 / 2.5, 1.25);
     let expected = 0.3 * (a_g / 9.81) * s * weight("bldg-office").max(weight("bldg-annex"));
     assert!((tie.computed.value - expected).abs() <= 1e-6 * expected, "N_tie={} expected={expected}", tie.computed.value);
     assert_eq!(tie.status, CheckStatus::UnverifiedBasis);
-    assert!((tie.utilization - 0.543353266).abs() < 1e-6, "{}", tie.utilization);
+    assert!((tie.utilization - 0.5590716996).abs() < 1e-6, "{}", tie.utilization);
     assert!((find(&report, "tb-1.displacement").utilization - 1.0 / 3.0).abs() < 1e-12);
-    let failing = inferences::evaluate(&tie_slope_document("seismic-tie-slope-fail"));
+    let failing = inferences::evaluate(&outcome_document("seismic-tie-slope-fail"));
     assert_eq!(find(&failing, "tb-1.tie").status, CheckStatus::Fail);
     assert_eq!(find(&failing, "tb-1.displacement").status, CheckStatus::Fail);
+    assert_eq!(find(&report, "tb-1.displacement").status, CheckStatus::Pass);
+    assert!(find(&report, "tb-1.displacement").explanation.en.contains(doc.tie_beams[0].displacement_limit_source.as_str()));
+    let mut unsourced = outcome_document("seismic-tie-slope-fail");
+    unsourced.tie_beams[0].displacement_limit_source = " ".into();
+    names_missing(&inferences::evaluate(&unsourced), "tb-1.displacement", CheckStatus::UnverifiedBasis, &["displacementLimitSource"]);
     assert!(find(&failing, "tb-1.tie").remedies.iter().any(|r| r.target.path.ends_with(".steelArea")));
 }
 
 #[semio_framework_async_macros::async_test]
 async fn ground_types_without_a_registered_tie_coefficient_are_not_applicable_and_dangling_ends_fail() {
-    let mut doc = tie_slope_document("seismic-tie-slope-pass");
+    let mut doc = outcome_document("seismic-tie-slope-pass");
     doc.site.en_ground_type = semio_s_artifact_norm_en1998_model::EnGroundType::A;
+    assert_eq!(find(&inferences::evaluate(&doc), "tb-1.tie").status, CheckStatus::UnverifiedBasis, "the German annex takes the ground type of the ground combination");
+    doc.site.de_ground_combo = semio_s_artifact_norm_en1998_model::DeGroundCombo::AR;
     assert_eq!(find(&inferences::evaluate(&doc), "tb-1.tie").status, CheckStatus::NotApplicable);
-    let mut dangling = tie_slope_document("seismic-tie-slope-pass");
+    let mut dangling = outcome_document("seismic-tie-slope-pass");
     dangling.tie_beams[0].foundation_b_id = "fd-9".into();
     let report = inferences::evaluate(&dangling);
     assert_eq!(find(&report, "tb-1.foundationBId").status, CheckStatus::Fail);
@@ -2035,26 +2430,194 @@ async fn ground_types_without_a_registered_tie_coefficient_are_not_applicable_an
 
 #[semio_framework_async_macros::async_test]
 async fn the_seismic_slope_factor_is_the_least_bishop_factor_of_the_given_and_the_critical_circle() {
-    let pass = inferences::evaluate(&tie_slope_document("seismic-tie-slope-pass"));
+    let pass = inferences::evaluate(&outcome_document("seismic-tie-slope-pass"));
     let slope = find(&pass, "sl-1.slope");
     assert_eq!(slope.status, CheckStatus::UnverifiedBasis);
-    assert!((slope.utilization - 0.847328895).abs() < 1e-5, "{}", slope.utilization);
+    assert!((slope.utilization - 0.866431290).abs() < 1e-5, "{}", slope.utilization);
     assert!((slope.computed.value - 1.0 / slope.utilization).abs() < 1e-9);
-    let fail = inferences::evaluate(&tie_slope_document("seismic-tie-slope-fail"));
+    let fail = inferences::evaluate(&outcome_document("seismic-tie-slope-fail"));
     let failing = find(&fail, "sl-1.slope");
     assert_eq!(failing.status, CheckStatus::Fail);
     assert!(failing.remedies.iter().any(|r| r.target.path.ends_with(".frictionAngle")) && failing.remedies.iter().any(|r| r.target.path.ends_with(".angle")));
-    let mut doc = tie_slope_document("seismic-tie-slope-pass");
+    let mut doc = outcome_document("seismic-tie-slope-pass");
     doc.slopes[0].governing_layer_id = "l9".into();
     assert_eq!(find(&inferences::evaluate(&doc), "sl-1.slope").status, CheckStatus::Fail);
 }
 
+/// 🪨️ The slope check knows one soil: a softer layer within reach of the circles leaves a passing slope open and is named, a stiffer or a deeper one does not.
+#[semio_framework_async_macros::async_test]
+async fn a_softer_layer_under_the_slope_leaves_the_single_soil_check_open() {
+    let slope = |velocity: f64, blows: f64, cover: f64| {
+        let mut document = outcome_document("seismic-tie-slope-pass");
+        let mut layer = document.soil_layers.iter().find(|layer| layer.id == document.slopes[0].governing_layer_id).expect("governing layer").clone();
+        layer.id = "l-below".into();
+        (layer.shear_wave_velocity_m_s, layer.n1_60) = (velocity, blows);
+        document.soil_layers.iter_mut().for_each(|own| own.thickness_m = cover);
+        document.soil_layers.push(layer);
+        find(&inferences::evaluate(&document), "sl-1.slope").clone()
+    };
+    for soft in [slope(150.0, 30.0, 3.0), slope(900.0, 4.0, 3.0), slope(0.0, 0.0, 3.0)] {
+        assert_eq!((soft.status, soft.utilization), (CheckStatus::UnverifiedBasis, 0.0));
+        assert!(soft.explanation.en.contains("l-below") && soft.explanation.de.contains("l-below"), "{}", soft.explanation.en);
+    }
+    assert!(slope(900.0, 50.0, 3.0).utilization > 0.5 && slope(150.0, 4.0, 40.0).utilization > 0.5);
+}
+
+/// 🌾️ A silo that holds only while it is partly filled names the full silo and the missing discharge pressure.
+#[semio_framework_async_macros::async_test]
+async fn a_partly_filled_silo_names_the_full_silo_and_the_uncovered_discharge() {
+    let mut document = En1998Snapshot::compliant_de_multipart();
+    document.silos[0].filling_ratio = 0.5;
+    let demand = find(&inferences::evaluate(&document), "si-1.wall").computed.value;
+    document.silos[0].n_rd_n = 1.01 * demand;
+    let wall = find(&inferences::evaluate(&document), "si-1.wall").clone();
+    assert_eq!(wall.status, CheckStatus::UnverifiedBasis);
+    assert!(wall.utilization < 1.0 && wall.remedies.iter().any(|remedy| remedy.target.path.ends_with(".fillingRatio") && !remedy.applicable));
+    assert!(wall.explanation.en.contains("discharge") && wall.explanation.de.contains("Entleeren"));
+}
+
+/// ⛰️ An amplification below 1 or a transfer factor below the registry value would lower the demand and hide a failure; the larger value governs.
+#[semio_framework_async_macros::async_test]
+async fn an_entered_factor_below_its_lower_limit_does_not_lower_the_demand() {
+    let slope = |amplification: f64| {
+        let mut doc = outcome_document("seismic-tie-slope-pass");
+        doc.slopes[0].topographic_amplification = amplification;
+        find(&inferences::evaluate(&doc), "sl-1.slope").utilization
+    };
+    assert_eq!(slope(0.5), slope(1.0));
+    let shear = |gamma_d: f64| {
+        let mut doc = En1998Snapshot::compliant_de_office();
+        doc.diaphragms = vec![semio_s_artifact_norm_en1998_model::En1998Diaphragm { gamma_d, ..diaphragm_row(&doc, 0.25) }];
+        find(&inferences::evaluate(&doc), ".diaphragm.dia-1.shear").utilization
+    };
+    assert_eq!(shear(0.5), shear(0.0));
+    assert!(shear(2.0) > shear(0.0));
+}
+
+/// 🏷️ The name of a committed document states its verdict: `-pass` has no failing check, `-fail` has at least one.
+#[semio_framework_async_macros::async_test]
+async fn every_outcome_document_keeps_the_promise_of_its_name() {
+    let folder = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let (mut names, mut broken) = (0, Vec::new());
+    for entry in std::fs::read_dir(folder).expect("outcome documents") {
+        let folder = entry.expect("entry").path();
+        let name = folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let expects_failure = name.ends_with("-fail");
+        if !folder.join("🔣️.json").is_file() || (!expects_failure && !name.ends_with("-pass")) {
+            continue;
+        }
+        names += 1;
+        let failing: Vec<_> = inferences::evaluate(&outcome_document(&name)).checks.into_iter().filter(|c| c.status == CheckStatus::Fail).map(|c| c.id).collect();
+        if failing.is_empty() == expects_failure {
+            broken.push(format!("{name}: {failing:?}"));
+        }
+    }
+    assert!(names >= 20 && broken.is_empty(), "{names} documents, broken:\n{}", broken.join("\n"));
+}
+
 #[semio_framework_async_macros::async_test]
 async fn a_steeper_site_amplification_lowers_the_slope_factor() {
-    let mut doc = tie_slope_document("seismic-tie-slope-pass");
+    let mut doc = outcome_document("seismic-tie-slope-pass");
     let flat = find(&inferences::evaluate(&doc), "sl-1.slope").computed.value;
     doc.slopes[0].topographic_amplification = 1.4;
     assert!(find(&inferences::evaluate(&doc), "sl-1.slope").computed.value < flat);
+}
+
+/// 🔀️ `document` once per value of every choice of the site, of the annex and of the rows, each with the path of what changed; of the buildings only the first is changed.
+fn choice_changes(document: &En1998Snapshot) -> Vec<(String, En1998Snapshot)> {
+    use semio_s_artifact_norm_en1998_model::{AnalysisDirection, AnalysisMethodChoice, BearingDevice, DiaphragmMaterial, DriftLimitClass, DuctilityClass, EnGroundType, EnSpectrumType, ImportanceClass, ImposedCategory, KnowledgeLevel, LimitState, MemberKind, PierStiffnessBasis, StiffnessBasis, StructuralMaterial, StructuralModel, SystemType, T1Method};
+    let mut changes = Vec::new();
+    let mut put = |path: String, edit: &dyn Fn(&mut En1998Snapshot)| {
+        let mut changed = document.clone();
+        edit(&mut changed);
+        changes.push((path, changed));
+    };
+    let methods = [AnalysisMethodChoice::Derived, AnalysisMethodChoice::Lf, AnalysisMethodChoice::Mrs, AnalysisMethodChoice::Pushover, AnalysisMethodChoice::Nlth];
+    let materials = [StructuralMaterial::Rc, StructuralMaterial::Steel, StructuralMaterial::Composite, StructuralMaterial::Timber, StructuralMaterial::Masonry];
+    let categories = [ImposedCategory::A, ImposedCategory::E, ImposedCategory::H, ImposedCategory::Snow, ImposedCategory::TrafficRoadSevere];
+    [AnnexChoice::De, AnnexChoice::En].into_iter().for_each(|v| put("annex".into(), &|d| d.annex = v));
+    [DeGroundCombo::AR, DeGroundCombo::BR, DeGroundCombo::CR, DeGroundCombo::BT, DeGroundCombo::CT, DeGroundCombo::CS].into_iter().for_each(|v| put("site.deGroundCombo".into(), &|d| d.site.de_ground_combo = v));
+    [EnGroundType::A, EnGroundType::B, EnGroundType::C, EnGroundType::D, EnGroundType::E].into_iter().for_each(|v| put("site.enGroundType".into(), &|d| d.site.en_ground_type = v));
+    [EnSpectrumType::Type1, EnSpectrumType::Type2].into_iter().for_each(|v| put("site.enSpectrumType".into(), &|d| d.site.en_spectrum_type = v));
+    [ImportanceClass::I, ImportanceClass::Ii, ImportanceClass::Iii, ImportanceClass::Iv].into_iter().for_each(|v| put("site.importanceClass".into(), &|d| d.site.importance_class = v));
+    [T1Method::Ct, T1Method::Rayleigh, T1Method::Given].into_iter().for_each(|v| put("buildings.0.t1Method".into(), &|d| d.buildings[0].t1_method = v));
+    [DriftLimitClass::Brittle, DriftLimitClass::Ductile, DriftLimitClass::Isolated].into_iter().for_each(|v| put("buildings.0.driftLimitClass".into(), &|d| d.buildings[0].drift_limit_class = v));
+    [StiffnessBasis::Simplified, StiffnessBasis::Declared].into_iter().for_each(|v| put("buildings.0.storeyStiffnessBasis".into(), &|d| d.buildings[0].storey_stiffness_basis = v));
+    [StructuralModel::Planar, StructuralModel::Spatial, StructuralModel::Unstated].into_iter().for_each(|v| put("buildings.0.structuralModel".into(), &|d| d.buildings[0].structural_model = v));
+    [AnalysisDirection::X, AnalysisDirection::Y].into_iter().for_each(|v| put("buildings.0.systems.0.direction".into(), &|d| d.buildings[0].systems.iter_mut().for_each(|s| s.direction = v)));
+    [SystemType::Frame, SystemType::Wall, SystemType::Dual, SystemType::Masonry].into_iter().for_each(|v| put("buildings.0.systems.0.systemType".into(), &|d| d.buildings[0].systems.iter_mut().for_each(|s| s.system_type = v)));
+    [DuctilityClass::Dcl, DuctilityClass::Dcm, DuctilityClass::Dch].into_iter().for_each(|v| put("buildings.0.systems.0.ductilityClass".into(), &|d| d.buildings[0].systems.iter_mut().for_each(|s| s.ductility_class = v)));
+    [MemberKind::Beam, MemberKind::Column, MemberKind::Wall, MemberKind::Brace].into_iter().for_each(|v| put("buildings.0.members.0.role".into(), &|d| d.buildings[0].members.iter_mut().for_each(|m| m.role = v)));
+    [KnowledgeLevel::Kl1, KnowledgeLevel::Kl2, KnowledgeLevel::Kl3].into_iter().for_each(|v| put("assessments.0.knowledgeLevel".into(), &|d| d.assessments[0].knowledge_level = v));
+    [LimitState::Nc, LimitState::Sd, LimitState::Dl].into_iter().for_each(|v| put("assessments.0.limitState".into(), &|d| d.assessments[0].limit_state = v));
+    [DiaphragmMaterial::Concrete, DiaphragmMaterial::Timber, DiaphragmMaterial::SteelDeck].into_iter().for_each(|v| put("diaphragms.0.material".into(), &|d| d.diaphragms[0].material = v));
+    [PierStiffnessBasis::Declared, PierStiffnessBasis::Computed].into_iter().for_each(|v| put("piers.0.stiffnessBasis".into(), &|d| d.piers[0].stiffness_basis = v));
+    [BearingDevice::Fixed, BearingDevice::Elastomeric, BearingDevice::Sliding, BearingDevice::Isolator].into_iter().for_each(|v| put("bearings.0.device".into(), &|d| d.bearings[0].device = v));
+    for v in methods {
+        put("buildings.0.analysisMethod".into(), &|d| d.buildings[0].analysis_method = v);
+        put("assessments.0.analysisMethod".into(), &|d| d.assessments[0].analysis_method = v);
+    }
+    for v in materials {
+        put("buildings.0.systems.0.material".into(), &|d| d.buildings[0].systems.iter_mut().for_each(|s| s.material = v));
+        put("buildings.0.members.0.material".into(), &|d| d.buildings[0].members.iter_mut().for_each(|m| m.material = v));
+    }
+    for v in categories {
+        put("silos.0.contentCategory".into(), &|d| d.silos[0].content_category = v);
+        put("tanks.0.contentCategory".into(), &|d| d.tanks[0].content_category = v);
+        put("bridges.0.variables.0.category".into(), &|d| d.bridges[0].variables.iter_mut().for_each(|a| a.category = v));
+        put("buildings.0.storeys.0.variables.0.category".into(), &|d| d.buildings[0].storeys.iter_mut().flat_map(|s| &mut s.variables).for_each(|a| a.category = v));
+    }
+    changes
+}
+
+/// 🧮️ A unit whose declared reads leave out a choice or a row keeps its old rows when that input changes: the shared law cannot see it for a choice, whose changed text is no value, nor for a number that must cross a limit. Under the EN annex the ground type follows the soil layers, so a softer layer reaches every building.
+#[test]
+fn every_unit_declares_the_choices_and_the_other_rows_it_reads() {
+    use inferences::En1998Units;
+    use semio_s_plugin_norm_compliance::incremental_evaluation::UnitSource;
+    let (mut undeclared, mut moved) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
+    for annex in [AnnexChoice::De, AnnexChoice::En] {
+        let mut document = outcome_document("isolation-pass");
+        document.annex = annex;
+        document.site.a_gr = 1.5;
+        document.site.liquefiable_layer = false;
+        (document.site.soft_clay_thickness_m, document.site.alluvium_thickness_m) = (0.0, 0.0);
+        let mut changes = choice_changes(&document);
+        let mut put = |path: &str, edit: &dyn Fn(&mut En1998Snapshot)| {
+            let mut changed = document.clone();
+            edit(&mut changed);
+            changes.push((path.to_owned(), changed));
+        };
+        for v_s in [120.0, 900.0] {
+            put("soilLayers.0.shearWaveVelocityMS", &|d| d.soil_layers.iter_mut().for_each(|l| l.shear_wave_velocity_m_s = v_s));
+        }
+        put("soilLayers.0.foundationId", &|d| d.soil_layers.iter_mut().for_each(|l| l.foundation_id.clear()));
+        put("slopes.0.angle", &|d| d.slopes[0].angle *= 0.1);
+        put("slopes.0.governingLayerId", &|d| d.slopes[0].governing_layer_id.clear());
+        put("bearings.0.stiffnessNPerM", &|d| d.bearings.iter_mut().for_each(|b| b.stiffness_n_per_m *= 0.1));
+        put("piers.0.heightM", &|d| d.piers.iter_mut().for_each(|p| p.height_m *= 1.5));
+        put("tanks.1.id", &|d| d.tanks.push(d.tanks[0].clone()));
+        put("assessments.1.id", &|d| d.assessments[1].id = d.assessments[0].id.clone());
+        let units = En1998Units::units(&document);
+        let rows: Vec<_> = units.iter().map(|unit| unit.execute(&document)).collect();
+        for (path, changed) in &changes {
+            for (unit, before) in units.iter().zip(&rows) {
+                let covered = unit.reads.covers(path);
+                let document_wide = path == "annex" || path.starts_with("site.") || path == "soilLayers.0.shearWaveVelocityMS";
+                if (covered && !(document_wide && unit.id.0.starts_with("buildings:"))) || unit.execute(changed) == *before {
+                    continue;
+                }
+                moved.insert(format!("{annex:?} {path}"));
+                if !covered {
+                    undeclared.insert(format!("{annex:?}: {:?} reads {path}", unit.id));
+                }
+            }
+        }
+    }
+    assert!(undeclared.is_empty(), "{undeclared:#?}");
+    for path in ["De annex", "De site.deGroundCombo", "De site.importanceClass", "En site.enSpectrumType", "En soilLayers.0.shearWaveVelocityMS"] {
+        assert!(moved.contains(path), "{path} moves no building: {moved:?}");
+    }
 }
 
 /// 🪨 Table 5.1 cap of the sliding demand: the design base shear of a system whose q exceeds q_max is evaluated at q_max (plateau S_d = a_g·γ_I·S·2.5/q_max, hand value), reduced by 0.8 on an irregular elevation, with λ = 0.85 for T1 ≤ 2 T_C and more than two storeys; the oracle mirror `design_base_shear` of `🔮️oracles/🚦️check-outcome/🐍️.py` computes the same.
@@ -2075,6 +2638,113 @@ async fn the_design_base_shear_caps_q_at_the_table_5_1_limit_and_reduces_it_for_
     assert!((irregular.s_d - expected_irregular).abs() < 1e-9 * expected_irregular);
 }
 
+/// 📇️ Only an irregular elevation cites the registry row of the factor on q, and the q limit never does.
+#[semio_framework_async_macros::async_test]
+async fn the_reduced_behaviour_factor_is_cited_where_it_counts() {
+    let mut doc = En1998Snapshot::compliant_de_office();
+    let cited = |doc: &En1998Snapshot, tail: &str| inferences::check_full_seismic(doc).checks.iter().any(|c| c.id.ends_with(tail) && c.ndps().iter().any(|id| id == part_1::ELEVATION_Q_FACTOR));
+    assert!(!cited(&doc, ".baseShear") && !cited(&doc, ".regularity.claim"));
+    doc.buildings[0].elevation_regular = false;
+    assert!(cited(&doc, ".baseShear") && cited(&doc, ".regularity.claim") && !cited(&doc, ".qLimit"));
+}
+
+/// 🛡️ The foundation takes 1.4 times the seismic effects of a dissipative building (EN 1998-1 4.4.2.6(8)), at most the elastic response (q = 1), and the plain effects of a low-dissipative one.
+#[semio_framework_async_macros::async_test]
+async fn the_foundation_overstrength_follows_the_dissipation_of_the_structure_and_stops_at_the_elastic_response() {
+    use semio_s_artifact_norm_en1998_model::DuctilityClass;
+    let mut system = En1998Snapshot::compliant_de_office().buildings[0].systems[0].clone();
+    (system.q0, system.alpha_u_over_alpha_1, system.k_w) = (3.0, 1.0, 1.0);
+    let factor = |system: &semio_s_artifact_norm_en1998_model::En1998System, t1: f64| part_1::foundation_overstrength(Some(system), true, t1, 1.25, 0.05, 0.25, 2.0);
+    system.ductility_class = DuctilityClass::Dcm;
+    assert!((factor(&system, 0.2) - 1.4).abs() < 1e-12);
+    assert!((factor(&system, 0.0) - 1.0).abs() < 1e-12);
+    let rising: f64 = (2.0 / 3.0 + 0.2 * (2.5 - 2.0 / 3.0)) / (2.0 / 3.0 + 0.2 * (2.5 / 3.0 - 2.0 / 3.0));
+    assert!((factor(&system, 0.01) - rising.min(1.4)).abs() < 1e-12);
+    system.q0 = 1.5;
+    assert_eq!(factor(&system, 0.2), 1.0);
+    (system.q0, system.ductility_class) = (3.0, DuctilityClass::Dcl);
+    assert_eq!(factor(&system, 0.2), 1.0);
+}
+
+/// 🌉 The bridge mass takes ψ_2,1 of railway traffic without the building factor φ: 9.81 MN + 0.3·9.81 MN give 1300 t (EN 1998-2 4.1.2).
+#[semio_framework_async_macros::async_test]
+async fn the_bridge_mass_takes_the_quasi_permanent_traffic_without_the_occupancy_factor() {
+    let traffic = semio_s_artifact_norm_en1998_model::En1998VariableAction { id: "q".into(), category: semio_s_artifact_norm_en1998_model::ImposedCategory::TrafficRail, qk_n: 9.81e6 };
+    assert!((part_2::seismic_mass_kg(9.81e6, &[traffic]) - 1.3e6).abs() < 1e-6);
+}
+
+/// 🧮️ The seismic combination gives the governing values of the shared EN 1990 vectors: the relieving variable load is left out, the seismic action acts in both directions, and an interaction is one weighted sum.
+#[semio_framework_async_macros::async_test]
+async fn the_seismic_combination_reproduces_the_shared_vectors() {
+    let document: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../📇️registry/🧮️combination-vectors/🧫️fixtures/🔣️.json")).expect("vectors");
+    let list = |value: &serde_json::Value| value.as_array().expect("list").clone();
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let near = |actual: f64, expected: f64, name: &str| assert!((actual - expected).abs() <= 1e-9 * expected.abs().max(1.0), "{name}: {actual} against {expected}");
+    let mut compared = 0;
+    for case in list(&document["cases"]) {
+        let loads = list(&case["loads"]);
+        let combined = |share: &dyn Fn(&str) -> f64| {
+            let of = |class: &str| loads.iter().filter(|load| load["class"] == class).map(|load| (share(load["id"].as_str().expect("id")), load.clone())).collect::<Vec<_>>();
+            let quasi_permanent: Vec<f64> = of("variable").iter().map(|(value, load)| value * number(&load["psi"][2])).collect();
+            part_1::seismic_combination(of("permanent").iter().map(|row| row.0).sum(), &quasi_permanent, of("seismic").iter().map(|row| row.0).sum())
+        };
+        let effects = list(&case["effects"]);
+        let share = |effect: &str, load: &str| number(&effects.iter().find(|row| row["id"] == effect).expect("effect")["characteristic"][load]);
+        for expected in list(&case["situations"]).iter().filter(|row| row["situation"] == "seismic") {
+            for (effect, governing) in expected["effects"].as_object().expect("effects") {
+                let (least, greatest) = combined(&|load| share(effect, load));
+                near(least, number(&governing["min"]["value"]), effect);
+                near(greatest, number(&governing["max"]["value"]), effect);
+                if let Some(resistance) = expected["resistances"].get(effect) {
+                    near((greatest / number(&resistance["positive"])).max(-least / number(&resistance["negative"])), number(&expected["utilisations"][effect]), effect);
+                }
+                compared += 1;
+            }
+            for interaction in list(&case["interactions"]) {
+                let weights = interaction["weights"].as_object().expect("weights").clone();
+                let (_, greatest) = combined(&|load| weights.iter().map(|(effect, weight)| number(weight) * share(effect, load)).sum());
+                near(greatest, number(&expected["interactions"][interaction["id"].as_str().expect("id")]["value"]), "interaction");
+                compared += 1;
+            }
+        }
+    }
+    assert_eq!(compared, 3);
+}
+
+/// 🏗 Table 4.2 reduces categories A–C below the roof only; vehicles, storage and snow keep φ = 1.0, and the gravity load of the P-Δ and foundation checks takes ψ₂ without φ.
+#[semio_framework_async_macros::async_test]
+async fn the_occupancy_factor_reduces_the_mass_of_categories_a_to_c_and_never_the_gravity_load() {
+    use semio_s_artifact_norm_en1998_model::ImposedCategory as C;
+    for (category, below) in [(C::A, 0.5), (C::B, 0.5), (C::C, 0.5), (C::D, 1.0), (C::E, 1.0), (C::F, 1.0), (C::G, 1.0), (C::H, 1.0), (C::Snow, 1.0), (C::Wind, 1.0)] {
+        assert_eq!((part_1::phi_table_4_2(category, false, false), part_1::phi_table_4_2(category, true, false)), (below, 1.0), "{category:?}");
+    }
+    let mut storey = En1998Snapshot::compliant_de_office().buildings[0].storeys[0].clone();
+    (storey.permanent_gk_n, storey.correlated_occupancy) = (1.0e6, true);
+    (storey.variables[0].category, storey.variables[0].qk_n) = (C::B, 1.0e6);
+    let (least, greatest) = part_1::storey_gravity_n(&storey);
+    assert!((least - 1.0e6).abs() < 1e-6 && (greatest - 1.3e6).abs() < 1e-6);
+    assert!((part_1::storey_seismic_action_n(&storey, false) - 1.24e6).abs() < 1e-6);
+}
+
+/// 🧭 The foundation and the assessment take the direction with the larger demand, not the first system; every rule of the document fails one check that the earlier rule let pass.
+#[semio_framework_async_macros::async_test]
+async fn the_foundation_and_the_assessment_follow_the_worse_direction_in_either_order() {
+    let document = outcome_document("seismic-combination-patterns-fail");
+    let mut swapped = document.clone();
+    swapped.buildings.iter_mut().for_each(|building| building.systems.reverse());
+    let (report, reversed) = (inferences::evaluate(&document), inferences::evaluate(&swapped));
+    for (id, utilisation) in [("fd-2.sliding", 1.223967697), ("fd-2.bearing", 1.145598135), ("en1998.3.as-1.capacity", 1.19942188)] {
+        assert!((find(&report, id).utilization - utilisation).abs() < 1e-6 * utilisation, "{id}: {}", find(&report, id).utilization);
+        assert!((find(&reversed, id).utilization - utilisation).abs() < 1e-6 * utilisation, "{id} reversed");
+    }
+    for id in ["bldg-office.joint.gap", "en1998.3.as-1.cyclicShear", "bldg-annex.sys-x.drift.s1", "bldg-office.nonstructural.force", "bldg-annex.nonstructural.importance", "isolation.iso-1.displacement"] {
+        assert_eq!(find(&report, id).status, CheckStatus::Fail, "{id}");
+    }
+    let category = find(&report, "bridges[id=br-1].variables[id=br-q1].category");
+    assert_eq!(category.status, CheckStatus::Fail);
+    assert!(category.remedies.iter().any(|remedy| remedy.target.path == "bridges[id=br-1].variables[id=br-q1].category"));
+}
+
 fn showcase_check(report: &CheckReport, id: &str) -> semio_s_plugin_norm_compliance::CheckResult {
     report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("{id} missing")).clone()
 }
@@ -2093,8 +2763,10 @@ async fn the_pore_pressure_ratio_follows_the_settled_factor_and_a_liquefied_slop
     assert!((spreading.computed.value - 4.0).abs() < 1e-12);
     let targets: Vec<String> = spreading.remedies.iter().map(|r| r.target.path.clone()).collect();
     assert!(targets.contains(&"soilLayers[id=l7].n160".to_owned()) && targets.contains(&"slopes[id=sl-2].angle".to_owned()), "{targets:?}");
+    assert!(spreading.remedies.iter().all(|remedy| !remedy.applicable), "no edit settles a row that stays open or goes away");
     let grading = spreading.remedies.iter().find(|r| r.target.path == "slopes[id=sl-2].angle").expect("grading");
-    assert!((grading.required.value - (0.1_f64 / 100.0).atan().to_degrees()).abs() < 1e-12);
+    let level = format!("{:.3}", (0.1_f64 / 100.0).atan().to_degrees());
+    assert!(grading.action.en.contains(&level) && grading.action.de.contains(&level.replace('.', ",")), "{}", grading.action.en);
 }
 
 /// 🏗️ The pile of the third showcase foundation buckles over the liquefied length of its layer l7 plus the depth to fixity: utilisation N_Ed/N_cr of the hand formula, and the head shear moment over the same length.
@@ -2129,7 +2801,7 @@ async fn the_showcase_isolation_system_settles_a_consistent_equivalent_linear_st
         assert!(ids.iter().all(|id| id.starts_with(own) && !id.starts_with(other)), "{trace_id}: {ids:?}");
     }
     let bridge = showcase.bridges.iter().find(|b| b.id == "br-1").expect("br-1");
-    let mass = part_1::entity_seismic_mass_kg(bridge.permanent_gk_n, &bridge.variables, false, bridge.correlated_occupancy);
+    let mass = part_2::seismic_mass_kg(bridge.permanent_gk_n, &bridge.variables);
     let d = showcase_check(&report, "en1998.2.isolation.iso-1.displacement").computed.value;
     let force = showcase_check(&report, "en1998.2.isolation.iso-1.shear").computed.value;
     let t_eff = showcase_check(&report, "en1998.2.isolation.iso-1.maxPeriod").computed.value;
@@ -2165,13 +2837,14 @@ async fn spec_rows_and_new_references_match_rust() {
     }
     close("tie_util_c", part_5::tie_force_n(0.4, 9.81, 1.2, 2.0e6) / part_5::tie_resistance_n(6.0e-4, 435.0e6));
     let mass = 1.5e6 / 9.81;
-    close("silo_n_ed", part_4::silo_axial_demand_n(mass, 0.6));
+    close("silo_n_ed", part_4::silo_axial_demand_n(mass, 0.6, 0.0));
+    close("silo_n_ed_overturning", part_4::silo_axial_demand_n(mass, 0.6, part_4::silo_overturning_axial_n(part_4::silo_overturning_moment_nm(3.0e5, 20.0), 3.0)));
     close("silo_f_h", mass * part_1::design_spectrum_horizontal(0.6, 1.25, 0.05, 0.25, 2.0, 1.5, 0.15));
-    assert_eq!(pairs.len(), 6);
+    assert_eq!(pairs.len(), 7);
 }
 
-#[semio_framework_async_macros::async_test]
-async fn frp_retrofit_case_changes_only_its_associated_assessment() {
+/// 🧵️ A sectioned assessment whose hinge is wrapped with FRP, and the design case that documents the wrap.
+pub(crate) fn frp_retrofit() -> (En1998Snapshot, semio_s_plugin_norm_compliance::design_case::DesignCase) {
     use semio_s_plugin_norm_compliance::design_case::{CaseValues, DesignCase};
     use semio_s_artifact_norm_en1998_inferences::case_catalogue::En1998Cases;
     let mut snap = sectioned_assessment();
@@ -2189,13 +2862,19 @@ async fn frp_retrofit_case_changes_only_its_associated_assessment() {
         .with_number("cyclic_frp_depth", 450.0).with_number("cyclic_frp_length", 500.0).with_number("cyclic_frp_thickness", 1.2)
         .with_number("cyclic_frp_ultimate", 2400.0).with_number("cyclic_frp_factor", 1.5) };
     snap.cases.push((&case).into());
+    (snap, case)
+}
+
+#[semio_framework_async_macros::async_test]
+async fn frp_retrofit_case_changes_only_its_associated_assessment() {
+    let (mut snap, case) = frp_retrofit();
     let report = inferences::evaluate(&snap);
-    assert_eq!(find(&report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::Pass);
+    assert_eq!(find(&report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis, "the resistance rests on unverified registry values");
     assert!(!report.checks.iter().any(|check| check.id.contains("another-assessment.retrofit.frp-shear")));
     let reopened = crate::sqlite_snapshot_tests::roundtrip(&snap);
     assert_eq!(reopened, snap);
     let reopened_report = inferences::evaluate(&reopened);
-    assert_eq!(find(&reopened_report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::Pass);
+    assert_eq!(find(&reopened_report, ".retrofit.frp-shear.jacket-1.verification").status, CheckStatus::UnverifiedBasis, "the resistance rests on unverified registry values");
     assert!(!reopened_report.checks.iter().any(|check| check.id.contains("another-assessment.retrofit.frp-shear")));
     snap = reopened;
     let mut unconfirmed = case.clone(); unconfirmed.values = unconfirmed.values.with_text("cyclic_frp_basis", "unconfirmed");
@@ -2237,4 +2916,391 @@ fn en1998_a1_caps_the_shear_span_in_the_rotation_capacity() {
         let expected = at_cap * (row["effective"].as_f64().unwrap() / 9.0).powf(k.u_shear_span);
         assert!((actual - expected).abs() <= 1.0e-12, "{row}, {actual} vs {expected}");
     }
+}
+
+/// 🧭️ Outside the range of its model a check gets no verdict, and no check that rests on the same model passes.
+#[semio_framework_async_macros::async_test]
+async fn a_check_outside_its_calculation_model_stays_open_with_every_passing_check_that_rests_on_it() {
+    let open = |report: &CheckReport, suffix: &str| {
+        let check = find(report, suffix);
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{suffix}");
+        assert!(check.explanation.en.contains("Outside the range of the calculation model") && check.explanation.de.contains("Außerhalb des Gültigkeitsbereichs des Rechenmodells"), "{suffix}: {}", check.explanation.en);
+    };
+    let mut document = outcome_document("geotechnics-fail");
+    let report = inferences::evaluate(&document);
+    open(&report, "fd-1.pile.length");
+    open(&report, "fd-1.pile.moment");
+    let pile = document.foundations.iter_mut().find(|f| f.id == "fd-1").expect("fd-1");
+    pile.pile_moment_rd_nm = 1.0;
+    assert_eq!(find(&inferences::evaluate(&document), "fd-1.pile.moment").status, CheckStatus::Fail, "a failure stays a failure");
+    let mut crushed = sectioned_assessment();
+    crushed.assessments[0].shear_force_demand_n = 1.0;
+    assert_eq!(find(&inferences::evaluate(&crushed), ".chordRotation.linearity").status, CheckStatus::Info, "the fibre section replaces the linear one");
+    (crushed.assessments[0].axial_force_n, crushed.assessments[0].limit_state) = (1.0e9, semio_s_artifact_norm_en1998_model::LimitState::Dl);
+    let report = inferences::evaluate(&crushed);
+    for suffix in [".chordRotation.linearity", ".chordRotation", ".cyclicShear"] {
+        open(&report, suffix);
+    }
+}
+
+/// ℹ️ Quantities without a known limit are shown for information, and the limits that no one has read in the standard are registry rows marked unverified.
+#[test]
+fn quantities_without_a_limit_are_information_and_the_unread_limits_are_unverified_registry_rows() {
+    let report = inferences::evaluate(&outcome_document("families-pass"));
+    for suffix in ["br-1.periodRatio", "fd-1.radiationDamping"] {
+        assert_eq!(find(&report, suffix).status, CheckStatus::Info, "{suffix}");
+    }
+    let detail = inferences::evaluate(&outcome_document("seismic-detail-fail"));
+    for suffix in ["bldg-office.t1Given", "beam-b1.rc.omegaWdBeam"] {
+        assert_eq!(find(&detail, suffix).status, CheckStatus::Info, "{suffix}");
+    }
+    assert_eq!(find(&detail, "en1998.integrity.steelClass.buildings[id=bldg-office].members[id=col-c1].steelSectionClass").status, CheckStatus::Fail);
+    for id in ["ndp.en1998.en1.plan.slenderness-max", "ndp.en1998.en1.elevation.setback-max", "ndp.en1998.en1.elevation.soft-storey-share", "ndp.en1998.en1.elevation.mass-ratio-max", "ndp.en1998.en1.p-delta.theta-max", "ndp.en1998.en1.rc.beam.compression-steel-share", "ndp.en1998.en5.slope.min-safety-factor"] {
+        assert_ne!(semio_s_plugin_norm_compliance::ndp(id).unwrap_or_else(|| panic!("registry row {id} missing")).status, semio_s_plugin_norm_compliance::NdpStatus::Verified, "{id}");
+    }
+}
+
+/// 🕳️ The check `suffix` has `status` and, unless it is not applicable, names every one of `fields` in both languages with a remedy at that field.
+fn names_missing(report: &CheckReport, suffix: &str, status: CheckStatus, fields: &[&str]) {
+    let check = find(report, suffix);
+    assert_eq!(check.status, status, "{suffix}: {}", check.explanation.en);
+    assert!(!check.explanation.en.is_empty() && !check.explanation.de.is_empty() && check.explanation.en != check.explanation.de, "{suffix}");
+    for field in fields {
+        let remedy = check.remedies.iter().find(|r| r.target.path.ends_with(field)).unwrap_or_else(|| panic!("{suffix} has no remedy at {field}"));
+        let name = &remedy.target.label;
+        assert!(check.explanation.en.to_lowercase().contains(&name.en.to_lowercase()) && check.explanation.de.contains(name.de.as_str()), "{suffix} names {}: {}", name.en, check.explanation.en);
+        assert!(!remedy.action.en.is_empty() && !remedy.action.de.is_empty(), "{suffix} {field}");
+    }
+}
+
+fn missing_inputs(edit: impl FnOnce(&mut En1998Snapshot)) -> CheckReport {
+    let mut document = outcome_document("seismic-missing-inputs");
+    edit(&mut document);
+    inferences::evaluate(&document)
+}
+
+/// 🕳️ A forgotten entry never counts as zero in favour of a check: the row stays open and names the field, unless the entered values already prove a failure.
+#[semio_framework_async_macros::async_test]
+async fn a_forgotten_entry_leaves_the_check_open_and_hides_no_proven_failure() {
+    let document = outcome_document("seismic-forgotten-entries");
+    let report = inferences::evaluate(&document);
+    for (check, field) in [
+        ("en1998.1.bldg-office.storey.s1.planRegularity", "stiffnessX"),
+        ("en1998.1.bldg-office.elevationRegularity.s1-s2", "stiffnessX"),
+        ("en1998.1.bldg-office.sys-x.drift.s1", "nu"),
+        ("en1998.1.bldg-office.nonstructural.force", "nonstructuralPeriodS"),
+        ("en1998.1.bldg-office.joint.gap", "driftXM"),
+        ("en1998.1.bldg-masonry-house.sys-x.storeyForces.m1", "accidentalEccentricityRatio"),
+        ("en1998.1.bldg-office.capacityDesign.joint.joint-1", "beamMomentRdNm"),
+        ("en1998.1.bldg-office.region.cr-1.length", "clearLengthM"),
+        ("en1998.1.bldg-office.region.cr-1.hoopDiameter", "longitudinalBarMaxDiameterM"),
+        ("en1998.4.si-1.wall", "fillingRatio"),
+        ("en1998.4.si-1.anchor", "fillingRatio"),
+        ("en1998.4.tk-1.shear", "fillingRatio"),
+        ("en1998.4.tk-1.pressure", "fillingRatio"),
+        ("en1998.4.tk-1.slosh", "fillingRatio"),
+        ("en1998.5.rw-1.thrust", "soilGamma"),
+        ("en1998.5.sl-1.slope", "frictionAngle"),
+        ("en1998.5.tb-1.displacement", "relativeDisplacement"),
+        ("en1998.2.br-1.pier.pier-1.shear", "momentRdNm"),
+    ] {
+        names_missing(&report, check, CheckStatus::UnverifiedBasis, &[field]);
+    }
+    let failing = |edit: fn(&mut En1998Snapshot), check: &str| {
+        let mut proven = document.clone();
+        edit(&mut proven);
+        assert_eq!(find(&inferences::evaluate(&proven), check).status, CheckStatus::Fail, "{check}");
+    };
+    failing(|d| d.silos[0].v_rd_n = 1.0, "en1998.4.si-1.anchor");
+    failing(|d| d.tanks[0].v_rd_n = 1.0, "en1998.4.tk-1.shear");
+    failing(|d| d.buildings[0].nonstructural_resistance_n = 1.0, "bldg-office.nonstructural.force");
+    failing(|d| d.critical_regions[0].hooped_length_m = 0.1, "region.cr-1.length");
+    failing(|d| (d.retaining_walls[0].water_height_m, d.retaining_walls[0].h_rd_n_per_m) = (2.0, 1.0), "en1998.5.rw-1.thrust");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_liquefaction_layer_without_magnitude_fails_and_an_empty_one_is_not_applicable() {
+    names_missing(&missing_inputs(|_| ()), "en1998.5.fd-1.liquefaction", CheckStatus::Fail, &["liqMagnitude"]);
+    let empty = missing_inputs(|d| { let f = &mut d.foundations[0]; (f.liq_n1_60, f.liq_depth_m, f.liq_layer_thickness_m, f.liq_fines_percent) = (0.0, 0.0, 0.0, 0.0); });
+    names_missing(&empty, "en1998.5.fd-1.liquefaction", CheckStatus::NotApplicable, &[]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_soil_profile_without_magnitude_or_unit_weight_fails_its_liquefaction_check() {
+    names_missing(&missing_inputs(|_| ()), "fd-1.profile.liquefaction", CheckStatus::Fail, &["liqMagnitude"]);
+    names_missing(&missing_inputs(|d| d.soil_layers[0].unit_weight_n_m3 = 0.0), "fd-1.profile.liquefaction", CheckStatus::Fail, &["liqMagnitude", "unitWeightNM3"]);
+    names_missing(&missing_inputs(|d| { d.soil_layers[0].n1_60 = 0.0; d.site.liquefiable_layer = true; }), "fd-1.profile.liquefaction", CheckStatus::Fail, &["n160"]);
+    names_missing(&missing_inputs(|d| { d.soil_layers[0].n1_60 = 0.0; d.site.liquefiable_layer = false; }), "fd-1.profile.liquefaction", CheckStatus::UnverifiedBasis, &["n160"]);
+    names_missing(&missing_inputs(|d| { d.soil_layers[0].n1_60 = 0.0; d.foundations[0].liq_water_depth_m = 100.0; }), "fd-1.profile.liquefaction", CheckStatus::NotApplicable, &[]);
+    let open = inferences::evaluate(&outcome_document("seismic-open-inputs"));
+    names_missing(&open, "fd-1.layer.l0.liquefaction", CheckStatus::NotApplicable, &[]);
+    names_missing(&open, "fd-1.layer.l2.liquefaction", CheckStatus::UnverifiedBasis, &["n160"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_footing_without_its_ultimate_force_fails_annex_f_and_without_a_friction_angle_is_unverified() {
+    names_missing(&missing_inputs(|_| ()), "fd-1.annexF", CheckStatus::Fail, &["bearingNMaxN"]);
+    let cohesive = missing_inputs(|d| (d.foundations[0].bearing_n_max_n, d.foundations[0].soil_friction_angle_deg) = (5.0e6, 0.0));
+    names_missing(&cohesive, "fd-1.annexF", CheckStatus::UnverifiedBasis, &["soilFrictionAngleDeg"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pile_without_a_length_fails_and_a_layer_interface_without_velocities_fails() {
+    names_missing(&missing_inputs(|_| ()), "fd-1.pile.moment", CheckStatus::Fail, &["pileLengthM"]);
+    let interface = missing_inputs(|d| { let f = &mut d.foundations[0]; (f.pile_length_m, f.pile_interface_depth_m, f.pile_upper_vs_m_s, f.pile_lower_vs_m_s) = (15.0, 5.0, 0.0, 400.0); });
+    names_missing(&interface, "fd-1.pile.kinematic", CheckStatus::Fail, &["pileUpperVsMS"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pier_without_its_hinge_moment_fails_the_capacity_design_shear() {
+    names_missing(&missing_inputs(|_| ()), "br-1.pier.shear", CheckStatus::Fail, &["pierMomentRdNm"]);
+    let none = missing_inputs(|d| { let b = &mut d.bridges[0]; (b.pier_height_m, b.pier_moment_rd_nm, b.pier_shear_rd_n) = (0.0, 0.0, 0.0); });
+    names_missing(&none, "br-1.pier.shear", CheckStatus::NotApplicable, &[]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_shear_demand_without_a_section_width_fails_the_cyclic_shear_check() {
+    names_missing(&missing_inputs(|_| ()), "as-1.cyclicShear", CheckStatus::Fail, &["sectionWidthM"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_building_beside_another_without_a_joint_gap_is_unverified() {
+    names_missing(&missing_inputs(|_| ()), "bldg-office.joint.gap", CheckStatus::UnverifiedBasis, &["jointGapM"]);
+    for gap in [0.0, 0.05] {
+        let report = missing_inputs(|d| d.buildings[0].joint_gap_m = gap);
+        let check = find(&report, "bldg-office.joint.gap");
+        assert!(check.explanation.en.contains("next building in the list") && check.explanation.de.contains("nächste") && check.explanation.de.contains("der Liste"), "{}", check.explanation.de);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_supported_building_without_permanent_load_fails_bearing_and_sliding() {
+    let report = missing_inputs(|_| ());
+    names_missing(&report, "fd-1.bearing", CheckStatus::Fail, &["storeys"]);
+    names_missing(&report, "fd-1.sliding", CheckStatus::Fail, &["storeys"]);
+    let unknown = missing_inputs(|d| d.foundations[0].supported_building_id = "bldg-gone".into());
+    names_missing(&unknown, "fd-1.sliding", CheckStatus::Fail, &["supportedBuildingId"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn structures_without_weight_or_content_fail_their_seismic_checks() {
+    let report = missing_inputs(|_| ());
+    names_missing(&report, "bldg-annex.sys-x.baseShear", CheckStatus::Fail, &["permanentGkN"]);
+    names_missing(&report, "br-1.totalShear", CheckStatus::Fail, &["permanentGkN"]);
+    names_missing(&report, "si-1.wall", CheckStatus::Fail, &["contentQkN"]);
+    names_missing(&report, "si-1.anchor", CheckStatus::Fail, &["contentQkN"]);
+    names_missing(&report, "tk-1.shear", CheckStatus::Fail, &["permanentGkN"]);
+    names_missing(&report, "tw-1.overturning", CheckStatus::Fail, &["permanentGkN"]);
+    names_missing(&missing_inputs(|d| d.tanks[0].radius_m = 0.0), "tk-1.shear", CheckStatus::Fail, &["radiusM"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_storey_without_a_drift_fails_the_drift_and_second_order_checks() {
+    let report = missing_inputs(|_| ());
+    for suffix in ["bldg-office.sys-x.drift.s1", "bldg-office.sys-x.pdelta.s1"] {
+        names_missing(&report, suffix, CheckStatus::Fail, &["driftXM"]);
+    }
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_non_structural_element_without_weight_fails_and_missing_node_sums_are_reported() {
+    let report = missing_inputs(|_| ());
+    names_missing(&report, "bldg-office.nonstructural.force", CheckStatus::Fail, &["nonstructuralWeightN"]);
+    names_missing(&report, "bldg-annex.nonstructural.force", CheckStatus::NotApplicable, &[]);
+    names_missing(&report, "bldg-office.capacityDesign.nodes", CheckStatus::NotApplicable, &[]);
+    names_missing(&report, "bldg-annex.capacityDesign.nodes", CheckStatus::UnverifiedBasis, &["beamMomentSumNm"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pushover_assessment_without_storey_strengths_or_rotation_capacity_fails() {
+    use semio_s_artifact_norm_en1998_model::AnalysisMethodChoice;
+    let evaluate = |edit: fn(&mut En1998Snapshot)| {
+        let mut document = sectioned_assessment();
+        document.assessments[0].analysis_method = AnalysisMethodChoice::Pushover;
+        edit(&mut document);
+        inferences::evaluate(&document)
+    };
+    names_missing(&evaluate(|d| d.buildings.iter_mut().for_each(|b| b.storeys[0].shear_resistance_n = 0.0)), ".n2.sd", CheckStatus::Fail, &["shearResistanceN"]);
+    names_missing(&evaluate(|d| d.assessments[0].section_width_m = 0.0), ".n2.nc", CheckStatus::Fail, &["chordRotationUltimateRad"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn members_without_their_governing_dimension_fail() {
+    use semio_s_artifact_norm_en1998_model::{MemberKind, StructuralMaterial};
+    let report = details_report(|d| {
+        let members = &mut d.buildings[0].members;
+        (members[0].timber_thickness_mm, members[0].fastener_diameter_mm) = (100.0, 0.0);
+        (members[1].material, members[1].role, members[1].wall_thickness_m) = (StructuralMaterial::Masonry, MemberKind::Wall, 0.0);
+    });
+    names_missing(&report, ".timberConnection", CheckStatus::Fail, &["fastenerDiameterMm"]);
+    names_missing(&report, ".masonryWall", CheckStatus::Fail, &["wallThicknessM"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_pile_in_liquefied_soil_without_axial_load_or_head_shear_is_unverified() {
+    let mut document = En1998Snapshot::full_showcase();
+    let pile = document.foundations.iter_mut().find(|f| f.id == "fd-3").expect("fd-3");
+    (pile.pile_axial_load_n, pile.pile_head_shear_n) = (0.0, 0.0);
+    let report = inferences::evaluate(&document);
+    names_missing(&report, "fd-3.pile.liquefiedBuckling", CheckStatus::UnverifiedBasis, &["pileAxialLoadN"]);
+    names_missing(&report, "fd-3.pile.liquefiedMoment", CheckStatus::UnverifiedBasis, &["pileHeadShearN"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_critical_region_of_a_column_or_beam_without_section_hoops_or_bars_fails() {
+    use semio_s_artifact_norm_en1998_model::{DuctilityClass, MemberKind, StructuralMaterial};
+    let role_report = |role: MemberKind, edit: fn(&mut semio_s_artifact_norm_en1998_model::En1998CriticalRegion)| {
+        let mut document = En1998Snapshot::full_showcase();
+        let mut region = document.critical_regions[0].clone();
+        region.id = "cr-x".into();
+        edit(&mut region);
+        let building = document.buildings.iter_mut().find(|b| b.id == region.building_id).expect("building of the region");
+        building.systems.iter_mut().for_each(|system| system.ductility_class = DuctilityClass::Dcm);
+        let member = building.members.iter_mut().find(|m| m.id == region.member_id).expect("member of the region");
+        (member.material, member.role) = (StructuralMaterial::Rc, role);
+        document.critical_regions = vec![region];
+        inferences::evaluate(&document)
+    };
+    let region_report = |edit| role_report(MemberKind::Column, edit);
+    names_missing(&role_report(MemberKind::Beam, |r| r.section_depth_m = 0.0), "region.cr-x.length", CheckStatus::Fail, &["sectionDepthM"]);
+    let beam = role_report(MemberKind::Beam, |r| (r.hoop_spacing_m, r.axial_force_n, r.restrained_bar_count) = (0.0, 0.0, 0.0));
+    names_missing(&beam, "region.cr-x.hoopSpacing", CheckStatus::Fail, &["hoopSpacingM"]);
+    assert!(!beam.checks.iter().any(|c| c.id.ends_with("region.cr-x.nuD") || c.id.ends_with("region.cr-x.barSpacing")), "a beam needs no axial force and no restrained bars");
+    names_missing(&region_report(|r| r.section_width_m = 0.0), "region.cr-x.length", CheckStatus::Fail, &["sectionWidthM"]);
+    let hoops = region_report(|r| r.hoop_spacing_m = 0.0);
+    names_missing(&hoops, "region.cr-x.hoopSpacing", CheckStatus::Fail, &["hoopSpacingM"]);
+    names_missing(&hoops, "region.cr-x.confinement", CheckStatus::Fail, &["hoopSpacingM"]);
+    names_missing(&region_report(|r| r.longitudinal_steel_area_m2 = 0.0), "region.cr-x.rhoTot", CheckStatus::Fail, &["longitudinalSteelAreaM2"]);
+    names_missing(&region_report(|r| (r.restrained_bar_count, r.restrained_bar_spacing_m) = (8.0, 0.0)), "region.cr-x.barSpacing", CheckStatus::Fail, &["restrainedBarSpacingM"]);
+    names_missing(&region_report(|r| r.axial_force_n = 0.0), "region.cr-x.nuD", CheckStatus::UnverifiedBasis, &["axialForceN"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn pier_rows_without_height_and_a_tower_base_without_bending_stiffness_fail() {
+    let mut document = En1998Snapshot::compliant_de_structures();
+    document.piers[0].height_m = 0.0;
+    document.towers[0].ei_nm2 = 0.0;
+    let report = inferences::evaluate(&document);
+    names_missing(&report, ".pier.pier-1.flexure", CheckStatus::Fail, &["heightM"]);
+    names_missing(&report, ".pier.pier-1.shear", CheckStatus::Fail, &["heightM"]);
+    names_missing(&report, "tw-1.interaction", CheckStatus::Fail, &["eiNm2"]);
+    names_missing(&report, "tw-1.modal.massParticipation", CheckStatus::NotApplicable, &[]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_tie_beam_without_supported_load_and_a_diaphragm_without_extent_fail() {
+    let mut document = outcome_document("seismic-tie-slope-pass");
+    document.buildings.iter_mut().flat_map(|b| b.storeys.iter_mut()).for_each(|storey| storey.permanent_gk_n = 0.0);
+    names_missing(&inferences::evaluate(&document), "tb-1.tie", CheckStatus::Fail, &["storeys"]);
+    let mut flat = En1998Snapshot::compliant_de_multipart();
+    flat.diaphragms = vec![semio_s_artifact_norm_en1998_model::En1998Diaphragm { span_m: 0.0, depth_m: 0.0, ..diaphragm_row(&flat, 0.25) }];
+    flat.buildings.iter_mut().for_each(|b| (b.plan_width_m, b.plan_length_m) = (0.0, 0.0));
+    names_missing(&inferences::evaluate(&flat), ".diaphragm.dia-1.shear", CheckStatus::Fail, &["spanM", "depthM"]);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn an_assessed_section_without_a_chord_rotation_demand_is_unverified_and_an_empty_assessment_is_not_applicable() {
+    let mut document = outcome_document("seismic-open-inputs");
+    let open = inferences::evaluate(&document);
+    names_missing(&open, "as-1.chordRotation", CheckStatus::UnverifiedBasis, &["chordRotationDemandRad"]);
+    names_missing(&open, "as-1.cyclicShear", CheckStatus::UnverifiedBasis, &["shearForceDemandN"]);
+    let a = &mut document.assessments[0];
+    (a.section_depth_m, a.section_width_m) = (0.0, 0.0);
+    names_missing(&inferences::evaluate(&document), "as-1.chordRotation", CheckStatus::UnverifiedBasis, &["chordRotationDemandRad"]);
+    let a = &mut document.assessments[0];
+    (a.effective_depth_m, a.shear_span_m, a.tension_steel_area_m2) = (0.0, 0.0, 0.0);
+    let empty = inferences::evaluate(&document);
+    names_missing(&empty, "as-1.chordRotation", CheckStatus::NotApplicable, &[]);
+    names_missing(&empty, "as-1.cyclicShear", CheckStatus::NotApplicable, &[]);
+    document.assessments[0].chord_rotation_demand_rad = 0.01;
+    assert_eq!(find(&inferences::evaluate(&document), "as-1.chordRotation").status, CheckStatus::Fail, "a demand without a capacity is not passed");
+}
+
+#[semio_framework_async_macros::async_test]
+async fn a_bridge_without_piers_and_without_a_period_fails_its_shear_check() {
+    let report = missing_inputs(|d| (d.bridges[0].permanent_gk_n, d.bridges[0].fundamental_period_s) = (5.0e6, 0.0));
+    names_missing(&report, "br-1.totalShear", CheckStatus::Fail, &["fundamentalPeriodS"]);
+    let mut rows = En1998Snapshot::compliant_de_structures();
+    rows.bridges[0].fundamental_period_s = 0.0;
+    assert_ne!(find(&inferences::evaluate(&rows), "br-1.totalShear").status, CheckStatus::Fail, "with pier rows the period follows from the model");
+}
+
+/// 🏷️ The checks call every field as the editor does, except for a closing remark such as (0 = not given), and every number that can be refused has a name.
+#[test]
+fn the_names_of_the_checks_are_the_labels_of_the_editor() {
+    use semio_s_artifact_norm_en1998_schema::inputs::{model_range, names};
+    for (path, en, de) in names::FIELDS.iter().filter(|(path, ..)| *path != "bridges[].supports") {
+        let label = en1998_field_meta(&path.replace("[]", "[0]")).unwrap_or_else(|| panic!("{path} has no field meta")).label;
+        assert!(!en.is_empty() && label.en.starts_with(en), "{path}: {en} / {}", label.en);
+        assert!(!de.is_empty() && label.de.starts_with(de), "{path}: {de} / {}", label.de);
+    }
+    model_range::numbers(&mut En1998Snapshot::full_showcase(), &mut |number| {
+        let path = format!("{}.{}", (number.row)(), model_range::camel(number.field));
+        assert_ne!(names::field(&path).en, path, "{path} has no name");
+    });
+    assert_eq!(names::field("buildings[id=b-1].storeys[id=s.2].heightM").en, "Storey height (b-1, s.2)");
+    assert_eq!(names::field("site.aGr").de, "EN-Bezugsspitzenwert a_gR");
+    assert_eq!((names::row("buildings[id=b.1].members").en.as_str(), names::row("piers").de.as_str()), ("member", "Pfeiler"));
+}
+
+/// 🔎️ What `text` shows of the inside of the document: a path, or a compound name of `names` as a whole word.
+pub(crate) fn internal_in(text: &str, names: &std::collections::BTreeSet<String>) -> Vec<String> {
+    let words = text.split(|letter: char| !letter.is_alphanumeric() && letter != '_').filter(|word| names.contains(*word));
+    words.chain(["[id=", "[]"].into_iter().filter(|mark| text.contains(mark))).map(str::to_owned).collect()
+}
+
+/// 🏷️ The compound names of the fields and lists below `value`, as stored and as the program spells them; a name that begins with a single letter, such as `k_w`, is a symbol in the second spelling.
+pub(crate) fn compound_names(value: &serde_json::Value, names: &mut std::collections::BTreeSet<String>) {
+    match value {
+        serde_json::Value::Object(entries) => entries.iter().for_each(|(name, inner)| {
+            if name.contains(char::is_uppercase) {
+                let spelled = name.chars().fold(String::new(), |out, letter| if letter.is_uppercase() { format!("{out}_{}", letter.to_lowercase()) } else { format!("{out}{letter}") });
+                names.extend(spelled.find('_').filter(|at| *at > 1).map(|_| spelled.clone()));
+                names.insert(name.clone());
+            }
+            compound_names(inner, names);
+        }),
+        serde_json::Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
+        _ => {}
+    }
+}
+
+/// 🙈️ No text of a check shows a reader the internal name of a field, a list or a document path: titles, explanations, remedies and subjects, in English and German, of complete, empty, contradictory, unlinked, doubled and senseless documents.
+#[test]
+fn no_text_of_a_check_names_an_internal_field() {
+    let base = serde_json::to_value(En1998Snapshot::full_showcase()).expect("showcase");
+    let mut names = std::collections::BTreeSet::new();
+    compound_names(&base, &mut names);
+    assert!(names.len() > 250, "{}", names.len());
+    for (text, found) in [("steelSectionClass is missing", vec!["steelSectionClass"]), ("a detailing_compatible_with_q", vec!["detailing_compatible_with_q"]), ("piers[id=p].b", vec!["[id="]), ("q = q_0 k_w, a_gR = 0.6 m/s², S_aP,R", vec![])] {
+        assert_eq!(internal_in(text, &names), found, "{text}");
+    }
+    let mut unlinked = base.clone();
+    let rows = unlinked.as_object_mut().expect("document").values_mut().filter_map(serde_json::Value::as_array_mut).flatten().filter_map(serde_json::Value::as_object_mut);
+    rows.for_each(|row| row.iter_mut().filter(|(name, value)| name.ends_with("Id") && *name != "entryId" && value.is_string()).for_each(|(_, value)| *value = "gone".into()));
+    let mut twice = En1998Snapshot::full_showcase();
+    let (building, bridge, pier) = (twice.buildings[0].clone(), twice.bridges[0].clone(), twice.piers[0].clone());
+    twice.buildings.push(building);
+    twice.bridges.push(bridge);
+    twice.piers.push(pier);
+    let changed = |value: f64| {
+        let mut document = En1998Snapshot::full_showcase();
+        semio_s_artifact_norm_en1998_schema::inputs::model_range::numbers(&mut document, &mut |number| *number.value = value);
+        document.bridges.iter_mut().for_each(|bridge| bridge.importance_class = value);
+        document
+    };
+    let mut english = En1998Snapshot::full_showcase();
+    english.annex = AnnexChoice::En;
+    let mut documents = vec![En1998Snapshot::full_showcase(), english, serde_json::from_value(unlinked).expect("the document without links decodes"), twice, changed(0.0), changed(-1.0), changed(1.0e19), frp_retrofit().0];
+    documents.extend(["families-fail", "families-en-fail", "seismic-missing-inputs", "seismic-forgotten-entries", "seismic-open-inputs", "seismic-unsafe-patterns-fail", "seismic-detail-fail", "seismic-structure-fail", "seismic-declared-methods", "seismic-zone0-unstated", "seismic-stated-nonzero-fail", "geotechnics-fail"].map(outcome_document));
+    let mut found = std::collections::BTreeSet::new();
+    for document in &documents {
+        for check in inferences::evaluate(document).checks {
+            let copies = [&check.title, &check.explanation, &check.subject.label].into_iter().chain(check.remedies.iter().flat_map(|remedy| [&remedy.action, &remedy.target.label]));
+            for text in copies.flat_map(|copy| [copy.en.as_str(), copy.de.as_str()]) {
+                found.extend(internal_in(text, &names).into_iter().map(|name| format!("{}: {name} in {text}", check.id)));
+            }
+        }
+    }
+    assert!(found.is_empty(), "{} texts:\n{}", found.len(), found.into_iter().collect::<Vec<_>>().join("\n"));
 }

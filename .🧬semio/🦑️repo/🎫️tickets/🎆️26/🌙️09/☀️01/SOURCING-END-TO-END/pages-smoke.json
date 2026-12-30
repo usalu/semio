@@ -1,0 +1,28 @@
+[
+  {
+    "locale": "en-US",
+    "pool": "Pool",
+    "curated": "Curated",
+    "preview": "Preview",
+    "increase": "Increase Curated",
+    "viewer": "Viewer",
+    "skip": "Skip",
+    "onlyCurated": "Only curated",
+    "noSelection": "No selection",
+    "editor": "Editor",
+    "copy": "Copy"
+  },
+  {
+    "locale": "de-DE",
+    "pool": "Pool",
+    "curated": "Kuratiert",
+    "preview": "Vorschau",
+    "increase": "Erhöhen Kuratiert",
+    "viewer": "Betrachter",
+    "skip": "Überspringen",
+    "onlyCurated": "Nur kuratierte",
+    "noSelection": "Keine Auswahl",
+    "editor": "Editor",
+    "copy": "Kopieren"
+  }
+]

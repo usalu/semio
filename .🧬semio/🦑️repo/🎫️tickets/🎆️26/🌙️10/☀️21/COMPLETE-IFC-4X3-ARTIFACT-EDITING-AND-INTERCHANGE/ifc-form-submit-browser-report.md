@@ -1,0 +1,5 @@
+# Post-submit selection browser regression
+
+Ticket-only ifc-form-submit-browser.test.ts uses real Playwright and the sample wall. Separate property and wall-opening cases create native data through the UI, wait for the committed property option or available undo/export, select another entity and assert no discard dialog and the requested selection. It is not in the suite manifest. An initial run 20261229T130556771Z-60324-m98cq1 failed only in test setup (required property type omitted and ambiguous opening summary); those issues were corrected and no product conclusion is drawn from it.
+
+Corrected R177 ordinary Chromium baseline 20261229T130704336Z-65096-iaug58 reached both committed states and failed both assertions: the diagnostic discard dialog remained visible after selection. Exact R178 ordinary Chromium receipt 20261229T131325332Z-90438-5xvzco passed both cases, 2 tests / 6 assertions. Concurrent edits during async staging are separate source-seam coverage. No ordinary product file was changed by this test work.

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "name",
+      "key",
+      "target",
+      "gesture",
+      "draft",
+      "prevented",
+      "stopped"
+    ],
+    "properties": {
+      "name": {
+        "type": "string"
+      },
+      "key": {
+        "type": "string"
+      },
+      "target": {
+        "enum": [
+          "shell",
+          "canvas",
+          "child",
+          "other"
+        ]
+      },
+      "gesture": {
+        "type": "boolean"
+      },
+      "draft": {
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "prevented": {
+        "enum": [
+          0,
+          1
+        ]
+      },
+      "stopped": {
+        "enum": [
+          0,
+          1
+        ]
+      }
+    }
+  }
+}

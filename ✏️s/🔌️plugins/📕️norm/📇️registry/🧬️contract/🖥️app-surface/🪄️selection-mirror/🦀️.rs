@@ -16,6 +16,9 @@ pub struct NormSelection {
     pub units: Option<UnitSystem>,
 }
 
+/// 🔍️ The granularity of an inspected address that names an entity, not a check.
+pub const INSPECTED_ENTITY: &str = "entity";
+
 fn picked_target(address: &str) -> (bool, String) {
     let base = address.split('#').next().unwrap_or(address);
     match crate::protocol::wire::decode_scoped_identity(base) {
@@ -27,14 +30,16 @@ fn picked_target(address: &str) -> (bool, String) {
     }
 }
 
-/// 🎯️ The owner of the highest utilisation among the applicable checks with a subject; a tie goes to the first such check in report order, so the choice is deterministic.
+/// 🎯️ The owner of the governing check among the applicable checks with a subject, by [`governing_check`](semio_s_plugin_norm_compliance::governing_check).
 pub fn worst_owner(report: &CheckReport) -> Option<String> {
-    report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty()).reduce(|best, check| if check.utilization.total_cmp(&best.utilization).is_gt() { check } else { best }).map(|check| check.subject.entity_id.clone())
+    semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty())).map(|check| check.subject.entity_id.clone())
 }
 
-/// 🎯️ The applicable check of an entity with the highest utilisation.
+/// 🎯️ The position of the governing applicable check of an entity.
 pub(crate) fn governing(report: &CheckReport, entity: &str) -> Option<usize> {
-    report.checks.iter().enumerate().filter(|(_, check)| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty() && semio_s_plugin_norm_structural_scene::projection_kit::base_id(&check.subject.entity_id) == semio_s_plugin_norm_structural_scene::projection_kit::base_id(entity)).max_by(|a, b| a.1.utilization.total_cmp(&b.1.utilization)).map(|(index, _)| index)
+    let base = semio_s_plugin_norm_structural_scene::projection_kit::base_id;
+    let found = semio_s_plugin_norm_compliance::governing_check(report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable && !check.subject.entity_id.is_empty() && base(&check.subject.entity_id) == base(entity)))?;
+    report.checks.iter().position(|check| std::ptr::eq(check, found))
 }
 
 /// 🔖️ The position of the check with `id` in `report`, the consumer's own order; `None` for no id or an id the report does not hold.
@@ -92,6 +97,14 @@ impl NormSelection {
     /// 🎯️ The entity every window focuses on: the selected check's entity, else the first picked one.
     pub fn primary(&self, report: &CheckReport) -> Option<String> {
         self.check.and_then(|index| report.checks.get(index)).map(|check| check.subject.entity_id.clone()).filter(|id| !id.is_empty()).or_else(|| self.entities.first().cloned())
+    }
+
+    /// 🔍️ What the inspection shows of this selection: the id of its check, else the [`INSPECTED_ENTITY`] address of the first picked entity, which no applicable check names; `None` without a selection.
+    pub fn inspected(&self, report: &CheckReport) -> Option<String> {
+        match self.check {
+            Some(index) => report.checks.get(index).map(|check| check.id.clone()),
+            None => self.entities.first().and_then(|entity| crate::protocol::wire::encode_scoped_identity(&[INSPECTED_ENTITY, entity]).ok()),
+        }
     }
 
     pub fn contains(&self, entity: &str) -> bool {
@@ -194,7 +207,8 @@ fn overlay_preview<F: NormFamily>(document: &F::Document, transient: &crate::Nor
         writes.clone()
     };
     crate::direct_manipulation::overlay_writes(&mut memo.preview_value, &patch).ok()?;
-    let typed = <F::Document as semio_framework_value::FromValue>::from_value(memo.preview_value.clone()).ok()?;
+    let mut typed = <F::Document as semio_framework_value::FromValue>::from_value(memo.preview_value.clone()).ok()?;
+    F::complete_preview(document, &mut typed);
     memo.applied = writes;
     memo.preview = Box::new(typed.clone());
     *guard = Some(memo);
@@ -290,9 +304,9 @@ impl<F: NormFamily> LiveView<F> {
         Self { host, selection, focus, worst, progress: F::live_progress(request.owner()), settled, stored_check: check_id.map(str::to_owned), selected_revision }
     }
 
-    /// 🔍️ The id the inspection shows: the resolved selection's check, else the stored id, which the report may no longer hold (the inspection then says so); `None` shows the first check.
+    /// 🔍️ The address the inspection shows: what the selection names ([`NormSelection::inspected`]), else the stored check id, which the report may no longer hold (the inspection then says so); `None` shows the first check.
     pub fn inspected_check(&self) -> Option<String> {
-        self.selection.check.and_then(|index| self.host.report().checks.get(index)).map(|check| check.id.clone()).or_else(|| self.stored_check.clone())
+        self.selection.inspected(self.host.report()).or_else(|| self.stored_check.clone())
     }
 
     /// 📈️ The entity diagrams show: the focus, else the worst entity.
@@ -311,8 +325,8 @@ impl<F: NormFamily> LiveView<F> {
     }
 
     /// ✅️ The checks window of this live view: its pending progress, its selected check and the list narrowed to the entities picked in the viewport of the interaction `domain`.
-    pub fn render_checks(&self, windows: &TreeWindows<'_>, locale: Locale, controller_id: &'static str, domain: &'static str) -> UiAssemblyResult<BuiltNode> {
-        render_checks_with(self.host.report(), &self.checks_view(ChecksViewState::default()), &ChecksWindowSpec { controller_id: Some(controller_id), interaction_domain: Some(domain), ..ChecksWindowSpec::default() }, windows, locale)
+    pub fn render_checks(&self, windows: &TreeWindows<'_>, locale: Locale, controller_id: &'static str, domain: &'static str, field_meta: crate::NormFieldMetaFn) -> UiAssemblyResult<BuiltNode> {
+        render_checks_with(self.host.report(), &self.checks_view(ChecksViewState::default()), &ChecksWindowSpec { controller_id: Some(controller_id), interaction_domain: Some(domain), field_meta: Some(field_meta), ..ChecksWindowSpec::default() }, windows, locale)
     }
 
     /// 🛑️ Supersedes the evaluation in flight (the checks window cancel action); finished units are kept, the rest re-run on the next paint.

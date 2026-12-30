@@ -22,26 +22,31 @@ fn parse_epw_field<T: std::str::FromStr>(value: &str, field: &str) -> Result<T, 
 /// `EpwRecord`s (https://bigladdersoftware.com/epx/docs/9-6/auxiliary-programs/energyplus-weather-file-epw-data-dictionary.html#field-list-locations-of-the-data-in-the-epw-file).
 /// EPW's `hour` column is 1..24 (hour-ending); converted here to a 0..23 index.
 pub fn weather_record(r: &EpwRecord) -> Result<WeatherRecord, Error> {
-    let hour_1_24: u8 = parse_epw_field(&r.hour, "hour")?;
+    weather_record_fields(r.fields())
+}
+
+/// 🌦️ Projects the standard EPW columns without allocating an owned intermediate record.
+pub fn weather_record_fields(r: [&str; 35]) -> Result<WeatherRecord, Error> {
+    let hour_1_24: u8 = parse_epw_field(r[3], "hour")?;
     if !(1..=24).contains(&hour_1_24) { return Err(Error::fatal("EPW: hour-ending source hour must be in1..24.")); }
-    let relative_humidity: f64 = parse_epw_field::<f64>(&r.relative_humidity, "relativeHumidity")? / 100.0;
+    let relative_humidity: f64 = parse_epw_field::<f64>(r[8], "relativeHumidity")? / 100.0;
     Ok(WeatherRecord {
-        year: parse_epw_field(&r.year, "year")?,
-        month: parse_epw_field(&r.month, "month")?,
-        day: parse_epw_field(&r.day, "day")?,
+        year: parse_epw_field(r[0], "year")?,
+        month: parse_epw_field(r[1], "month")?,
+        day: parse_epw_field(r[2], "day")?,
         hour: hour_1_24 - 1,
-        minute: parse_epw_field(&r.minute, "minute")?,
-        dry_bulb_c: parse_epw_field(&r.dry_bulb_temp, "dryBulbTemp")?,
-        dew_point_c: parse_epw_field(&r.dew_point_temp, "dewPointTemp")?,
+        minute: parse_epw_field(r[4], "minute")?,
+        dry_bulb_c: parse_epw_field(r[6], "dryBulbTemp")?,
+        dew_point_c: parse_epw_field(r[7], "dewPointTemp")?,
         relative_humidity,
-        atmospheric_pressure_pa: parse_epw_field(&r.atmospheric_pressure, "atmosphericPressure")?,
-        wind_speed_m_s: parse_epw_field(&r.wind_speed, "windSpeed")?,
-        wind_direction_deg: parse_epw_field(&r.wind_direction, "windDirection")?,
-        direct_normal_irradiance_w_m2: parse_epw_field(&r.direct_normal_radiation, "directNormalRadiation")?,
-        diffuse_horizontal_irradiance_w_m2: parse_epw_field(&r.diffuse_horizontal_radiation, "diffuseHorizontalRadiation")?,
-        horizontal_infrared_w_m2: parse_epw_field(&r.horizontal_infrared_radiation, "horizontalInfraredRadiation")?,
-        precipitation_mm: parse_epw_field(&r.liquid_precip_depth, "liquidPrecipDepth")?,
-        snow_depth_mm: parse_epw_field::<f64>(&r.snow_depth, "snowDepth")? * 10.0,
+        atmospheric_pressure_pa: parse_epw_field(r[9], "atmosphericPressure")?,
+        wind_speed_m_s: parse_epw_field(r[21], "windSpeed")?,
+        wind_direction_deg: parse_epw_field(r[20], "windDirection")?,
+        direct_normal_irradiance_w_m2: parse_epw_field(r[14], "directNormalRadiation")?,
+        diffuse_horizontal_irradiance_w_m2: parse_epw_field(r[15], "diffuseHorizontalRadiation")?,
+        horizontal_infrared_w_m2: parse_epw_field(r[12], "horizontalInfraredRadiation")?,
+        precipitation_mm: parse_epw_field(r[33], "liquidPrecipDepth")?,
+        snow_depth_mm: parse_epw_field::<f64>(r[30], "snowDepth")? * 10.0,
     })
 }
 

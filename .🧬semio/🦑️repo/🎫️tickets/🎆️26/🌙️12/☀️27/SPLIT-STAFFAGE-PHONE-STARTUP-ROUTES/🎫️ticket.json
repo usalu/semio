@@ -1,0 +1,96 @@
+{
+  "title": "Split Staffage phone startup routes",
+  "emoji": "📱️",
+  "status": "closed",
+  "description": "Keep the phone overview, direct addresses, and accessible navigation working while deferring desktop previews and browse route dependencies until their surfaces open. Verify the static mobile transfer and cold timing improvement and stage the release.",
+  "summary": "Split phone and desktop startup routes, deferred catalog page code and externalized responsive artwork with delegated changes. Validated 465 asset proofs, route activation and recovery on real browser engines, and 2,929 staged Pages files. Local slow-phone overview median improved from 5.085 to 4.641 seconds. Verification includes the incomplete full-suite retry and the next integration ticket.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:28:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Keep the phone overview, direct addresses, and accessible navigation working while deferring desktop previews and browse route dependencies until their surfaces open. Verify the static mobile transfer and cold timing improvement and stage the release."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:48:22",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Split phone and desktop startup routes, deferred catalog page code and externalized responsive artwork with delegated changes. Validated 465 asset proofs, route activation and recovery on real browser engines, and 2,929 staged Pages files. Local slow-phone overview median improved from 5.085 to 4.641 seconds. Verification includes the incomplete full-suite retry and the next integration ticket.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🧭️index/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🏞️still/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/📱️catalog/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🚪️routes/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🏠️overview/🖥️desktop/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🥞️levels/📏️breakpoint/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🥞️levels/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🪶️load/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🚪️gate/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/⚡️intent-preload/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🔭️viewpoints/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗂️grid-scroll/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗂️overview-layout/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚀️mount-archive/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️26/STAFFAGE-PRODUCTION-RELEASE/publish.py"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/DEFER-STAFFAGE-ASSET-DETAIL-RUNTIME/detail-recovery.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SPLIT-STAFFAGE-PHONE-STARTUP-ROUTES/attribution-release.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SPLIT-STAFFAGE-PHONE-STARTUP-ROUTES/check-entry-closure.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SPLIT-STAFFAGE-PHONE-STARTUP-ROUTES/phone-catalog-probe.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SPLIT-STAFFAGE-PHONE-STARTUP-ROUTES/📝️verification.md"
+        }
+      ]
+    }
+  ]
+}

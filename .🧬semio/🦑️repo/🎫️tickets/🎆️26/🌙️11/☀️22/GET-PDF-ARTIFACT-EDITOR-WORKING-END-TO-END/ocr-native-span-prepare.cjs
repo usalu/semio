@@ -1,0 +1,3 @@
+const fs=require("node:fs"),path=require("node:path"),base=__dirname,src="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs";
+const s=fs.readFileSync(src,"utf8"),a=s.indexOf("pub fn isolated_page_content("),b=s.indexOf("\n/// 🔤️ The font resource",a);if(a<0||b<0||s.indexOf("pub fn isolated_page_content(",a+1)!==-1)throw Error("isolation owner drift");
+const out=path.join(base,"🗑️generated","ocr-native-fixture");fs.mkdirSync(out,{recursive:true});fs.writeFileSync(path.join(out,"ocr-isolated-extracted.rs"),s.slice(a,b)+"\n");fs.copyFileSync(path.join(base,"ocr-native-span-candidate.rs"),path.join(out,"candidate.rs"));console.log(out);

@@ -1,0 +1,124 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🌗️proof/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🌗️proof/🦀️.rs	
+@@ -15,6 +15,7 @@
+ pub(super) struct MixedProof {
+     phase: u8,
+     candidate: bool,
++    original_only: bool,
+     count: usize,
+     pair_surface: usize,
+     pair_scan: usize,
+@@ -37,8 +38,10 @@
+ impl MixedProof {
+     /// 🌱️ Starts the hosted opening census before either geometry bank.
+     pub fn new() -> Self {
+-        Self { phase: 0, candidate: false, count: 0, pair_surface: 0, pair_scan: 0, pair_door: false, pair_target: None, window_area: 0.0, door_area: 0.0, walk: HostedWalk::new(false), frame_scan: planar::FrameScan::new(), original_frame: None, candidate_frame: None, outer: None, inner: None, point: 0, simple: None, contains: None, overlap: None, result: None }
++        Self { phase: 0, candidate: false, original_only: false, count: 0, pair_surface: 0, pair_scan: 0, pair_door: false, pair_target: None, window_area: 0.0, door_area: 0.0, walk: HostedWalk::new(false), frame_scan: planar::FrameScan::new(), original_frame: None, candidate_frame: None, outer: None, inner: None, point: 0, simple: None, contains: None, overlap: None, result: None }
+     }
++    /// 🌱️ Selects only the bound original geometry bank.
++    pub fn original() -> Self { let mut value = Self::new(); value.original_only = true; value }
+     /// ✅️ Returns a result only when the complete proof has finished or refused.
+     pub fn result(&self) -> Option<Option<RowOutcome>> { self.result }
+     fn refuse(&mut self) { self.result = Some(Some(if self.candidate { RowOutcome::InvalidContext } else { RowOutcome::Invalid })); }
+@@ -136,7 +139,7 @@
+                 if self.walk.ready() { let (row, _) = self.walk.take(effect)?.ok_or_else(invalid)?; self.outer = Some(row); self.phase = 14; }
+                 else if self.walk.done() {
+                     if !(self.door_area + self.window_area <= self.frame()?.host_area() + S::OPENING_AREA_TOLERANCE) { self.refuse(); }
+-                    else if self.candidate { self.result = Some(None); }
++                    else if self.candidate || self.original_only { self.result = Some(None); }
+                     else { self.candidate = true; self.window_area = 0.0; self.door_area = 0.0; self.frame_scan = planar::FrameScan::new(); self.phase = 1; }
+                 } else { self.walk.step(input.get(), original.get())?; }
+             }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
+@@ -43,6 +43,18 @@
+     else if rank < rows.fenestrations.len() { rows.fenestrations.rank_observation_work_demand(rank) } else { Ok(1) }
+ }
+ 
++/// 🏠️ A surface is a zero-replacement view of its own immutable geometry.
++impl CompoundGeometryInput for StateSurface {
++    fn host_id(&self) -> u32 { self.id.0 }
++    fn host_vertices(&self) -> &Vec<[f64; 3]> { self.vertices_m.get() }
++    fn aperture_count(&self) -> usize { 0 }
++    fn aperture_work(&self, _: usize) -> Result<u64, ValueError> { Err(invalid()) }
++    fn aperture_id(&self, _: usize) -> u32 { self.id.0 }
++    fn aperture_is_door(&self, _: usize) -> bool { false }
++    fn aperture_scalars(&self, _: usize) -> [Option<f64>; 3] { [None; 3] }
++    fn aperture_vertices(&self, _: usize) -> &Vec<[f64; 3]> { self.vertices_m.get() }
++}
++
+ /// 🛂️ One step checks one host, aperture, replacement identity or point.
+ pub struct CompoundGeometryValidation<I: CompoundGeometryInput, S: OriginalFenestrationPlane + CompoundProofGeometry> {
+     input: Bound,
+@@ -57,6 +69,7 @@
+     row: usize,
+     door: bool,
+     mixed: bool,
++    original_only: bool,
+     mixed_scan: usize,
+     proof: Option<MixedProof>,
+     identity_door: usize,
+@@ -77,10 +90,11 @@
+ impl<I: CompoundGeometryInput, S: OriginalFenestrationPlane + CompoundProofGeometry> CompoundGeometryValidation<I, S> {
+     /// 🌱️ Starts an unbound compound geometry check.
+     pub fn new() -> Self {
+-        Self { input: Default::default(), original: Default::default(), plane: None, body: None, anchor: [0.0; 3], normal: [0.0; 3], original_anchor: [0.0; 3], original_normal: [0.0; 3], host_rank: None, row: 0, door: false, mixed: false, mixed_scan: 0, proof: None, identity_door: 0, identity_scan: 0, identity_bank: 0, replacement: 0, scan: 0, point: 0, selected: None, changed: false, outcome: None, phase: 0, closing: false, flight: Default::default(), marker: Default::default() }
++        Self { input: Default::default(), original: Default::default(), plane: None, body: None, anchor: [0.0; 3], normal: [0.0; 3], original_anchor: [0.0; 3], original_normal: [0.0; 3], host_rank: None, row: 0, door: false, mixed: false, original_only: false, mixed_scan: 0, proof: None, identity_door: 0, identity_scan: 0, identity_bank: 0, replacement: 0, scan: 0, point: 0, selected: None, changed: false, outcome: None, phase: 0, closing: false, flight: Default::default(), marker: Default::default() }
+     }
+ 
+     fn check(&self, input: RetainedCloneRef<'_, I>, original: RetainedCloneRef<'_, EnergyModelSnapshot>) -> Result<(), ValueError> {
++        if self.original_only { let (source, parent, _, discriminator) = input.reference_identity(); let (original_source, _, address, _) = original.reference_identity(); if source != original_source || parent != address || self.host_rank.is_some_and(|rank| rank.checked_add(2) != Some(discriminator)) { return Err(invalid()); } }
+         input.check_binding(&self.input.0)?;
+         original.check_binding(&self.original.0)?;
+         Ok(())
+@@ -111,7 +125,7 @@
+             2 => Ok((birth::<CandidateHostPlane<S>>(), 1)),
+             3 => { let (demand, work) = self.plane.as_ref().ok_or_else(invalid)?.quote(input.project(0, |value| value.host_vertices()), body.saturating_sub(1))?; Ok((nested(demand, 1)?, work)) }
+             4 => Ok((Cursor::demand(&self.plane, body)?, Cursor::work(&self.plane, body)?)),
+-            5 => Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), self.scan_work(original, true, 1)?)),
++            5 => Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), self.scan_work(original, true, if self.original_only { 2 } else { 1 })?)),
+             6 => { let value = input.get(); let work = if self.replacement < value.aperture_count() && self.scan < self.replacement { value.aperture_work(self.scan)?.checked_add(value.aperture_work(self.replacement)?).and_then(|work| work.checked_mul(2)).ok_or_else(invalid)? } else { 0 }; Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), work.checked_add(4).ok_or_else(invalid)?)) },
+             7 => { let work = row_work(original.get(), input.get().aperture_is_door(self.replacement), self.scan)?; Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), work.checked_add(input.get().aperture_work(self.replacement)?.checked_mul(2).ok_or_else(invalid)?).and_then(|value| value.checked_add(8)).ok_or_else(invalid)?)) },
+             9 => { let extra = if self.scan < input.get().aperture_count() { input.get().aperture_work(self.scan)? } else { 0 }; Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7 + 2 * size_of::<Option<MixedProof>>()), self.scan_work(original, false, 2)?.checked_add(extra.checked_mul(2).ok_or_else(invalid)?).ok_or_else(invalid)?)) },
+@@ -126,7 +140,7 @@
+             17 => Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), self.scan_work(original, false, 1)?)),
+             18 => { let row = row_work(original.get(), self.door, self.row)?; let scan = row_work(original.get(), self.door, self.scan)?; Ok((scalar(11 * size_of::<usize>() + 4 * size_of::<[f64; 3]>() + 7), row.checked_add(scan).and_then(|value| value.checked_add(8)).ok_or_else(invalid)?)) },
+             _ => Err(invalid()),
+-        }
++        }.and_then(|(demand, work)| Ok((demand, work.checked_add(if self.original_only { 8 } else { 0 }).ok_or_else(invalid)?)))
+     }
+ 
+     /// 🪡️ Advances only after the quoted allocation and work are funded.
+@@ -157,7 +171,7 @@
+                     let value = input.get();
+                     let geometry = original.get().model.geometry.get();
+                     if self.row == geometry.surfaces.len() { if self.host_rank.is_none() { self.refuse(RowOutcome::Missing); } else { self.row = 0; self.phase = 20; } }
+-                    else if geometry.surfaces.get(self.row).ok_or_else(invalid)?.id.0 == value.host_id() { if self.host_rank.is_some() { self.refuse(RowOutcome::Duplicate); } else { self.host_rank = Some(self.row); self.row += 1; } }
++                    else if geometry.surfaces.get(self.row).ok_or_else(invalid)?.id.0 == value.host_id() { if self.host_rank.is_some() { self.refuse(RowOutcome::Duplicate); } else if self.original_only && !std::ptr::eq(value as *const I as *const (), geometry.surfaces.get(self.row).ok_or_else(invalid)? as *const StateSurface as *const ()) { self.refuse(RowOutcome::Invalid); } else { self.host_rank = Some(self.row); self.row += 1; } }
+                     else { self.row += 1; }
+                 }
+                 20 => { if self.mixed_scan == rows_len(original.get(), true) { self.phase = if self.mixed { 21 } else { 11 }; } else { let opening = row(original.get(), true, self.mixed_scan)?; self.mixed |= opening.host == input.get().host_id(); self.mixed_scan += 1; } }
+@@ -214,7 +228,7 @@
+                 9 => {
+                     let value = input.get();
+                     if self.row == rows_len(original.get(), self.door) {
+-                        if self.door { if self.mixed { self.proof = Some(MixedProof::new()); self.phase = 22; progress = receipt(scalar(2 * size_of::<Option<MixedProof>>() + 1)); } else { self.outcome = Some(None); } }
++                        if self.door { if self.mixed { self.proof = Some(if self.original_only { MixedProof::original() } else { MixedProof::new() }); self.phase = 22; progress = receipt(scalar(2 * size_of::<Option<MixedProof>>() + 1)); } else { self.outcome = Some(None); } }
+                         else { self.door = true; self.row = 0; self.scan = 0; }
+                     } else {
+                         let opening = row(original.get(), self.door, self.row)?;
+@@ -282,3 +296,12 @@
+ }
+ 
+ semio_s_artifact_energy_model_native_mutations::std_cursor!([I: CompoundGeometryInput, S: OriginalFenestrationPlane + CompoundProofGeometry] CompoundGeometryValidation<I, S>, [], |owner| owner.begin_close());
++
++impl<S: OriginalFenestrationPlane + CompoundProofGeometry> CompoundGeometryValidation<StateSurface, S> {
++    /// 🌱️ Checks only the source-bound original mixed-host bank.
++    pub fn new_original() -> Self { let mut value = Self::new(); value.original_only = true; value }
++    /// 📏️ Quotes the original rank lookup and projected reference before observing the host.
++    pub fn projection_quote(original: RetainedCloneRef<'_, EnergyModelSnapshot>, rank: usize) -> Result<(RetirementDemand, u64), ValueError> { let work = original.get().model.geometry.get().surfaces.rank_observation_work_demand(rank)?; Ok((RetainedCloneRef::<EnergyModelSnapshot>::projection_demand::<StateSurface>(), RetainedCloneRef::<EnergyModelSnapshot>::projection_work_demand(work)?)) }
++    /// 🪡️ Projects the original host only after its work and physical grant are admitted.
++    pub fn project_original<'a>(original: RetainedCloneRef<'a, EnergyModelSnapshot>, rank: usize, max: u64, grant: semio_framework_value::RetainedCloneGrant) -> semio_framework_value::RetainedWorkOutcome<Option<(RetainedCloneRef<'a, StateSurface>, RetainedCloneProgress)>> { let work = match original.get().model.geometry.get().surfaces.rank_observation_work_demand(rank) { Ok(work) => work, Err(error) => return semio_framework_value::RetainedWorkOutcome { result: Err(error), work: 0 } }; let discriminator = match rank.checked_add(2) { Some(value) => value, None => return semio_framework_value::RetainedWorkOutcome { result: Err(invalid()), work: 0 } }; original.project_paid(discriminator, work, max, grant, |source| semio_framework_value::RetainedWorkOutcome { result: source.model.geometry.get().surfaces.get(rank).ok_or_else(invalid), work: u128::from(work) }) }
++}

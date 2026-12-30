@@ -1,0 +1,53 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/⚓️anchors/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/⚓️anchors/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/⚓️anchors/🦀️.rs	2026-12-22 09:31:47
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/⚓️anchors/🦀️.rs	2026-12-22 09:31:47
+@@ -72,7 +72,7 @@
+     let cone_shape = shift_geometry(pyramid(hef, left), origin);
+     let cone_ref = entity_ref(EntityKind::Solid, &format!("{}:cone", a.id), &format!("{path}.hEf"));
+     out.push(Spec::new(EntityKind::Solid, format!("{}:cone", a.id), format!("{path}.hEf"), cone_shape, MaterialRole::Concrete, LAYER_ANCHORS, name("concrete cone", "Betonausbruchkegel"), name(&format!("concrete cone, scr,N = {} mm{}", mm(2.0 * CONE_FACTOR * hef), if a.c1 > 0.0 && a.c1 < CONE_FACTOR * hef { ", cut at the edge" } else { "" }), &format!("Betonausbruchkegel, scr,N = {} mm{}", mm(2.0 * CONE_FACTOR * hef), if a.c1 > 0.0 && a.c1 < CONE_FACTOR * hef { ", am Rand abgeschnitten" } else { "" }))).bound(cone.clone()).translucent(0.3).ghosted(), &[shift(origin, v3(-left.min(CONE_FACTOR * hef), -CONE_FACTOR * hef, -hef)), shift(origin, v3(CONE_FACTOR * hef, CONE_FACTOR * hef, 0.0))]);
+-    if cone.as_ref().is_some_and(|b| !super::scene::norm::within_limit(b.ratio)) || all.as_ref().is_some_and(|b| b.status == CheckStatus::Fail) {
++    if cone.as_ref().is_some_and(|b| b.ratio.is_some_and(|ratio| !super::scene::norm::within_limit(ratio))) || all.as_ref().is_some_and(|b| b.status == CheckStatus::Fail) {
+         out.annotate(Annotation::FailureGlyph { id: format!("{}:failure", a.id), at: cone_ref, mode: FailureMode::ShearCone, extent: None }, &shift(origin, Vec3::ZERO));
+     }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🕸️strut-and-tie/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🕸️strut-and-tie/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🕸️strut-and-tie/🦀️.rs	2026-12-22 09:31:47
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🕸️strut-and-tie/🦀️.rs	2026-12-22 09:31:47
+@@ -64,9 +64,9 @@
+         out.annotate(Annotation::Label { id: format!("{}:stm-label", m.id), anchor: apex.clone(), text, tone: Tone::Info }, &apex);
+         for (k, node) in t.nodes.iter().enumerate() {
+             let (prefix, en, de) = if k == 2 { ("en1992.6.5.node-ccc.", "CCC node", "CCC-Knoten") } else { ("en1992.6.5.node-cct.", "CCT node", "CCT-Knoten") };
+-            let Some(bound) = binding(input.report, &m.id, &[prefix]) else { continue };
++            let Some((bound, ratio)) = binding(input.report, &m.id, &[prefix]).and_then(|bound| bound.ratio.map(|ratio| (bound, ratio))) else { continue };
+             let anchor = at(f, node.0, 0.0, node.1);
+-            let text = loc(&format!("{en}: {:.0} % of the node limit", bound.ratio * 100.0), &format!("{de}: {:.0} % der Knotengrenze", bound.ratio * 100.0));
++            let text = loc(&format!("{en}: {:.0} % of the node limit", ratio * 100.0), &format!("{de}: {:.0} % der Knotengrenze", ratio * 100.0));
+             out.annotate(Annotation::Label { id: format!("{}:stm-node-{k}", m.id), anchor: anchor.clone(), text, tone: tone_of(&Some(bound)) }, &anchor);
+         }
+     }
+@@ -103,11 +103,11 @@
+         for (k, node) in t.nodes.iter().enumerate() {
+             let node_bound = node_binding(k);
+             let bound_check = node_bound.as_ref().map(|b| b.check_id.clone());
+-            g.markers.push(Marker { id: super::marker_id(&format!("node-{k}"), &bound_check), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().map(|b| b.ratio), bound_check, binding: None });
++            g.markers.push(Marker { id: super::marker_id(&format!("node-{k}"), &bound_check), at: Vec2::new(node.0, node.1), shape: MarkerShape::Diamond, tone: tone_of(&node_bound), label: loc(&format!("Node {}", k + 1), &format!("Knoten {}", k + 1)), utilisation: node_bound.as_ref().and_then(|b| b.ratio), bound_check, binding: None });
+         }
+         let (a, b) = (t.nodes[t.members[0].0], t.nodes[t.members[0].1]);
+         let bound_check = binding.as_ref().map(|b| b.check_id.clone());
+-        g.markers.push(Marker { id: super::marker_id("tie", &bound_check), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().map(|b| b.ratio), bound_check, binding: None });
++        g.markers.push(Marker { id: super::marker_id("tie", &bound_check), at: Vec2::new(0.5 * (a.0 + b.0), 0.5 * (a.1 + b.1)), shape: MarkerShape::Square, tone, label: loc("Tie", "Zugband"), utilisation: binding.as_ref().and_then(|b| b.ratio), bound_check, binding: None });
+         g.table_twin = DataTable { columns: vec![
+             column("Member", "Stab", "1", (0..3).map(|k| k as f64).collect()),
+             column("Axial force", "Normalkraft", "kN", t.forces.iter().map(|f| f / 1e3).collect()),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:47
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:47
+@@ -639,7 +639,7 @@
+         assert!(matches!(e.appearance.channel, scene::ColourChannel::Utilisation));
+     }
+     let binding = scene::projection_kit::binding_at_ratio(triangles[0].utilisation.as_ref().unwrap(), 1.2);
+-    assert_eq!((binding.ratio, binding.status), (1.2, scene::CheckStatus::Fail));
++    assert_eq!((binding.ratio, binding.status), (Some(1.2), scene::CheckStatus::Fail));
+     assert_eq!(scene::projection_kit::binding_at_ratio(&binding, 0.5).status, scene::CheckStatus::Warning, "no part of a failing check is a pass");
+     assert_eq!(scene::projection_kit::binding_at_ratio(&binding, 0.95).status, scene::CheckStatus::Warning);
+ }

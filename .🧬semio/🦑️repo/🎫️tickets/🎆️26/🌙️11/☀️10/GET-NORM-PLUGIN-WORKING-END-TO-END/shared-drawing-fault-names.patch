@@ -1,0 +1,48 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs	2026-12-28 03:28:00
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🎯️projection/🚨️refusal/🦀️.rs	2026-12-28 03:28:00
+@@ -89,8 +89,10 @@
+ 
+ fn object(entity: &EntityRef, kinds: &[KindName]) -> Words {
+     let (en, de) = kinds.iter().find(|kind| entity.path.starts_with(kind.0)).map_or(("Object", "Objekt"), |kind| (kind.1, kind.2));
+-    let named = if entity.id.trim().is_empty() { format!("({})", entity.path) } else { format!("{} ({})", entity.id, entity.path) };
+-    (format!("{en} {named}"), format!("{de} {named}"))
++    let place = entity.path.strip_suffix(']').and_then(|path| path.rsplit_once('[')).and_then(|(_, at)| at.parse::<usize>().ok()).map(|at| at + 1);
++    let id = Some(entity.id.trim()).filter(|id| !id.is_empty()).map_or_else(String::new, |id| format!(" {id}"));
++    let (at_en, at_de) = place.map_or_else(Default::default, |at| words(&format!(" (no. {at} in the list)"), &format!(" (Nr. {at} der Liste)")));
++    (format!("{en}{id}{at_en}"), format!("{de}{id}{at_de}"))
+ }
+ 
+ fn text(scene: &StructuralScene, faults: &Faults, kinds: &[KindName]) -> LocalizedCopy {
+diff -ru a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-28 03:28:00
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-28 03:28:00
+@@ -444,8 +444,8 @@
+     let scene = live_of(&document);
+     assert_eq!(scene.entities.iter().filter(|e| e.entity.id == "VLV-50-001").count(), 2);
+     let note = refusal_note(&scene);
+-    assert_eq!(note.en, "Drawing fault, the scene may be wrong or incomplete. Catalogue product VLV-50-001 (catalog.products[0]): another object has the same id; Catalogue product VLV-50-001 (catalog.products[1]): another object has the same id.");
+-    assert_eq!(note.de, "Zeichenfehler, die Darstellung kann falsch oder unvollständig sein. Katalogprodukt VLV-50-001 (catalog.products[0]): ein anderes Objekt hat dieselbe ID; Katalogprodukt VLV-50-001 (catalog.products[1]): ein anderes Objekt hat dieselbe ID.");
++    assert_eq!(note.en, "Drawing fault, the scene may be wrong or incomplete. Catalogue product VLV-50-001 (no. 1 in the list): another object has the same id; Catalogue product VLV-50-001 (no. 2 in the list): another object has the same id.");
++    assert_eq!(note.de, "Zeichenfehler, die Darstellung kann falsch oder unvollständig sein. Katalogprodukt VLV-50-001 (Nr. 1 der Liste): ein anderes Objekt hat dieselbe ID; Katalogprodukt VLV-50-001 (Nr. 2 der Liste): ein anderes Objekt hat dieselbe ID.");
+ }
+ 
+ /// 🚨️ A connection without a finite position is left out, the rest of the scene stays in sight and the note names its geometry; two connections with one id are told as well.
+@@ -460,13 +460,13 @@
+     let port = format!("geom-valve-50:port:{}", connection.id);
+     assert!(scene.annotations.iter().all(|a| a.id() != port) && scene.owners.iter().all(|o| o.id != port));
+     assert_eq!(scene.validate(), Ok(()), "what is left can be drawn");
+-    assert!(note.en.contains("Parametric geometry geom-valve-50 (geometry[id=geom-valve-50]): a label, for example of a connection, has no finite position and is not drawn."), "{}", note.en);
+-    assert!(note.de.contains("Parametrische Geometrie geom-valve-50 (geometry[id=geom-valve-50]): eine Beschriftung, zum Beispiel eines Anschlusses, hat keine endliche Lage und ist nicht gezeichnet."), "{}", note.de);
++    assert!(note.en.contains("Parametric geometry geom-valve-50: a label, for example of a connection, has no finite position and is not drawn."), "{}", note.en);
++    assert!(note.de.contains("Parametrische Geometrie geom-valve-50: eine Beschriftung, zum Beispiel eines Anschlusses, hat keine endliche Lage und ist nicht gezeichnet."), "{}", note.de);
+     let mut twice = model::conforming_valve_dataset();
+     twice.geometry.get_mut("geom-valve-50").expect("geometry").connections.push(connection);
+     let note = refusal_note(&live_of(&twice));
+-    assert!(note.en.ends_with("Parametric geometry geom-valve-50 (geometry[id=geom-valve-50]): two labels, for example two connections, have the same id."), "{}", note.en);
+-    assert!(note.de.ends_with("Parametrische Geometrie geom-valve-50 (geometry[id=geom-valve-50]): zwei Beschriftungen, zum Beispiel zwei Anschlüsse, haben dieselbe ID."), "{}", note.de);
++    assert!(note.en.ends_with("Parametric geometry geom-valve-50: two labels, for example two connections, have the same id."), "{}", note.en);
++    assert!(note.de.ends_with("Parametrische Geometrie geom-valve-50: zwei Beschriftungen, zum Beispiel zwei Anschlüsse, haben dieselbe ID."), "{}", note.de);
+ }
+ 
+ /// 🚨️ The note names the first objects and counts the rest; a refusal the plain pass does not share is told for the whole scene with its rule.

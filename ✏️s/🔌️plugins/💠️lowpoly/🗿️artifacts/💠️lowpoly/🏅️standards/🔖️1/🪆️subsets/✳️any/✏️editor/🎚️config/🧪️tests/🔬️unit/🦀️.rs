@@ -39,11 +39,9 @@ async fn every_config_mutation_satisfies_the_inverse_sum_law() {
     let base = LowpolyConfig::default();
     let mutations = vec![
         LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id: "obj-2".into() }),
-        LowpolyConfigMutation::SetPaintUtility(SetPaintUtilityEdit { value: "fill".into() }),
         LowpolyConfigMutation::SetActivePaintLayer(SetActivePaintLayerEdit { value: 2 }),
         LowpolyConfigMutation::SetUtilityParams(SetUtilityParamsEdit { json: "{}".into() }),
         LowpolyConfigMutation::SetPaintColor(SetPaintColorEdit { r: 1, g: 2, b: 3, a: 4 }),
-        LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position: [1.0, 2.0, 3.0], target: [0.0, 1.0, 0.0], fov: 60.0 }),
         LowpolyConfigMutation::SetEngagementInput(SetEngagementInputEdit { value: "extrude".into() }),
         LowpolyConfigMutation::SetShowEdges(SetShowEdgesEdit { value: false }),
         LowpolyConfigMutation::SetSun(SetSunEdit { enabled: true, azimuth: 10.0, elevation: 20.0, intensity: 0.5, color: "#000000".into() }),
@@ -58,10 +56,6 @@ async fn config_op_text_round_trip_set_active_object() {
     semio_os_store_test_support::assert_op_line_round_trip(&LowpolyConfigMutation::SetActiveObject(SetActiveObjectEdit { object_id: "obj-2".into() }));
 }
 
-#[semio_framework_async_macros::async_test]
-async fn config_op_text_round_trip_world_camera() {
-    semio_os_store_test_support::assert_op_line_round_trip(&LowpolyConfigMutation::SetWorldCamera(SetWorldCameraEdit { position: [1.0, 2.0, 3.0], target: [0.0, 0.0, 0.0], fov: 45.0 }));
-}
 
 #[semio_framework_async_macros::async_test]
 async fn config_op_binary_round_trips_and_agrees_with_text() {

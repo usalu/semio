@@ -1,0 +1,632 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,4 @@ path = "../../🧪️tests/🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-runtime-language = { path = "../../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+-
+-[dev-dependencies]
+ serde_json = { workspace = true }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🦀️.rs
+@@ -3,7 +3,9 @@
+ //! @see 🔣️.json
+ //! @see ../../../../../🔨️modules/⚙️runtime/🗣️language/🔣️.json
+ 
++use std::collections::BTreeMap;
+ use std::process::ExitStatus;
++use std::sync::OnceLock;
+ 
+ /// 📜️ The authored table this module is held equal to.
+ pub const TABLE: &str = include_str!("🔣️.json");
+@@ -91,9 +93,99 @@ const INTERNAL: [&str; 2] = ["Internal error, please report: {code} at {place}.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub struct Phrase<'a> { pub outcome: Outcome, pub en: &'a str, pub de: &'a str }
+ 
+-/// 🩹️ What a library returns instead of a sentence: a stable code and named values; the command, MCP or dashboard edge makes the sentence.
++struct Sentence { outcome: Outcome, en: String, de: String }
++
++/// 📖️ The fault table of one crate, read once from its text file: `{"version": 1, "faults": {"<code>": {"outcome", "en", "de"}}}`.
++///
++/// @see 🧬️schema/📖️faults.json
++pub struct Phrases { text: &'static str, rows: OnceLock<BTreeMap<String, Sentence>>, lines: OnceLock<serde_json::Value> }
++
++impl Phrases {
++    /// 📥️ The table in this embedded text file.
++    pub const fn new(text: &'static str) -> Self { Self { text, rows: OnceLock::new(), lines: OnceLock::new() } }
++
++    /// 🙋️ A condition a person can reach by ordinary use; its sentence stands in this table under `code`.
++    pub fn fault(&'static self, code: &'static str) -> Fault { Fault { code, values: Vec::new(), cause: Cause::Told(self), after: Vec::new() } }
++
++    /// 🗨️ A report or progress line in one language, from the `messages` catalog the same file shares with a TypeScript twin.
++    pub fn line(&self, key: &str, language: &str, values: &[(&str, &dyn std::fmt::Display)]) -> String {
++        let table = self.lines.get_or_init(|| serde_json::from_str(self.text).expect("text file"));
++        let template = table["messages"][key][if language == "de" { "de" } else { "en" }].as_str().unwrap_or_else(|| panic!("{key}: message"));
++        let shown: Vec<(&str, String)> = values.iter().map(|(name, value)| (*name, value.to_string())).collect();
++        filled(template, &shown.iter().map(|(name, value)| (*name, value.as_str())).collect::<Vec<_>>())
++    }
++
++    /// 🔎️ The sentence of a code, `None` for a code the table does not know.
++    pub fn find(&self, code: &str) -> Option<Phrase<'_>> {
++        let rows = self.rows.get_or_init(|| {
++            let table: serde_json::Value = serde_json::from_str(self.text).expect("fault table");
++            table["faults"].as_object().expect("faults").iter().map(|(code, row)| {
++                let word = |name: &str| row[name].as_str().unwrap_or_else(|| panic!("{code}: {name}"));
++                (code.clone(), Sentence { outcome: Outcome::of_key(word("outcome")).unwrap_or_else(|| panic!("{code}: outcome")), en: word("en").to_owned(), de: word("de").to_owned() })
++            }).collect()
++        });
++        rows.get(code).map(|row| Phrase { outcome: row.outcome, en: &row.en, de: &row.de })
++    }
++}
++
++impl PartialEq for Phrases { fn eq(&self, other: &Self) -> bool { std::ptr::eq(self, other) } }
++
++impl Eq for Phrases {}
++
++impl std::fmt::Debug for Phrases { fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { out.write_str("Phrases") } }
++
++/// 🧭️ Why a fault exists: a condition the crate's table has a sentence for, or a broken invariant.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct Fault { pub code: &'static str, pub values: Vec<(&'static str, String)>, pub internal: Option<Internal> }
++pub enum Cause { Told(&'static Phrases), Internal(Internal), Relayed(Relayed) }
++
++/// 📨️ A fault another process raised: its code, and its sentence in both languages as that process worded it.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Relayed { pub code: String, pub en: String, pub de: String }
++
++/// 💬️ What a caller is told when something did not work: a typed fault, or what another component said in its own words.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Message { Told(Fault), Foreign(String) }
++
++impl Message {
++    /// 🔤️ The sentence in one language.
++    pub fn text(&self, language: &str) -> String { match self { Self::Told(fault) => fault.text(language), Self::Foreign(said) => said.clone() } }
++
++    /// 🗣️ The sentence in this voice.
++    pub fn say(&self, voice: Voice) -> String { match self { Self::Told(fault) => fault.say(voice), Self::Foreign(said) => said.clone() } }
++
++    /// 📤️ The reply another process reads: `error` in this voice and, for a fault, its code, values and both sentences under `fault`.
++    pub fn reply(&self, voice: Voice) -> serde_json::Value {
++        let mut reply = serde_json::json!({ "error": self.say(voice) });
++        if let Self::Told(fault) = self {
++            let code = match &fault.cause { Cause::Relayed(found) => found.code.as_str(), _ => fault.code };
++            let values: serde_json::Map<String, serde_json::Value> = fault.values.iter().map(|(name, value)| ((*name).to_owned(), value.clone().into())).collect();
++            reply["fault"] = serde_json::json!({ "code": code, "values": values, "en": fault.text("en"), "de": fault.text("de") });
++        }
++        reply
++    }
++
++    /// 📥️ What a reply of another process says, `None` for a reply without an `error`; a relayed fault is worded in the language of this reader.
++    pub fn from_reply(reply: &serde_json::Value) -> Option<Self> {
++        let error = reply["error"].as_str()?;
++        let said = |name: &str| reply["fault"][name].as_str().map(str::to_owned);
++        Some(match (said("code"), said("en"), said("de")) {
++            (Some(code), Some(en), Some(de)) => Self::Told(Fault { code: "repo.relayed", values: Vec::new(), cause: Cause::Relayed(Relayed { code, en, de }), after: Vec::new() }),
++            _ => Self::Foreign(error.to_owned()),
++        })
++    }
++}
++
++impl std::fmt::Display for Message {
++    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { match self { Self::Told(fault) => std::fmt::Display::fmt(fault, out), Self::Foreign(said) => out.write_str(said) } }
++}
++
++impl From<Fault> for Message { fn from(fault: Fault) -> Self { Self::Told(fault) } }
++impl From<String> for Message { fn from(said: String) -> Self { Self::Foreign(said) } }
++impl From<&str> for Message { fn from(said: &str) -> Self { Self::Foreign(said.to_owned()) } }
++
++/// 🩹️ What a library returns instead of a sentence: a stable code, named values and the table that knows its sentence; the command, MCP or dashboard edge chooses the language.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Fault { pub code: &'static str, pub values: Vec<(&'static str, String)>, pub cause: Cause, pub after: Vec<Fault> }
+ 
+ /// 🐞️ A broken invariant: where it was noticed and the technical text in English.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -113,39 +205,64 @@ fn filled(template: &str, values: &[(&str, &str)]) -> String {
+ }
+ 
+ impl Fault {
+-    /// 🙋️ A condition a person can reach by ordinary use; its sentence stands in the crate's table under `code`.
+-    pub fn new(code: &'static str) -> Self { Self { code, values: Vec::new(), internal: None } }
+-
+     /// 🐞️ A condition only a defect can produce; it needs no table row.
+     #[track_caller]
+     pub fn internal(code: &'static str, detail: impl Into<String>) -> Self {
+         let caller = std::panic::Location::caller();
+-        Self { code, values: Vec::new(), internal: Some(Internal { place: format!("{}:{}", caller.file(), caller.line()), detail: detail.into() }) }
++        Self { code, values: Vec::new(), cause: Cause::Internal(Internal { place: format!("{}:{}", caller.file(), caller.line()), detail: detail.into() }), after: Vec::new() }
+     }
+ 
+     /// 🏷️ Adds one named value.
+     pub fn with(mut self, name: &'static str, value: impl std::fmt::Display) -> Self { self.values.push((name, value.to_string())); self }
+ 
++    /// 🔗️ Records what failed after this fault; its sentence follows this one, and the outcome stays the one of the first.
++    pub fn followed_by(mut self, later: Fault) -> Self { self.after.push(later); self }
++
+     /// 🚦️ How a command that stops on this fault ends; a code without a table row is a failure.
+-    pub fn outcome<'a>(&self, phrase: impl Fn(&str) -> Option<Phrase<'a>>) -> Outcome {
+-        if self.internal.is_some() { Outcome::Failed } else { phrase(self.code).map_or(Outcome::Failed, |row| row.outcome) }
++    pub fn outcome(&self) -> Outcome {
++        match &self.cause { Cause::Internal(_) | Cause::Relayed(_) => Outcome::Failed, Cause::Told(phrases) => phrases.find(self.code).map_or(Outcome::Failed, |row| row.outcome) }
++    }
++
++    /// 🔤️ The sentences in one language: this fault and what failed after it.
++    pub fn text(&self, language: &str) -> String {
++        std::iter::once(self.sentence(language)).chain(self.after.iter().map(|later| later.text(language))).collect::<Vec<_>>().join(" ")
+     }
+ 
+     /// 🔤️ The sentence in one language; a code without a table row renders as the internal error it is.
+-    pub fn text<'a>(&self, language: &str, phrase: impl Fn(&str) -> Option<Phrase<'a>>) -> String {
+-        let pick = |en: &'a str, de: &'a str| if language == "de" { de } else { en };
+-        let internal = pick(INTERNAL[0], INTERNAL[1]);
+-        match (&self.internal, phrase(self.code)) {
+-            (Some(found), _) => filled(internal, &[("code", self.code), ("place", &found.place), ("detail", &found.detail)]),
+-            (None, Some(row)) => filled(pick(row.en, row.de), &self.values.iter().map(|(name, value)| (*name, value.as_str())).collect::<Vec<_>>()),
+-            (None, None) => filled(internal, &[("code", self.code), ("place", "fault table"), ("detail", "no sentence for this code")]),
++    fn sentence(&self, language: &str) -> String {
++        let internal = INTERNAL[usize::from(language == "de")];
++        let phrases = match &self.cause {
++            Cause::Internal(found) => return filled(internal, &[("code", self.code), ("place", &found.place), ("detail", &found.detail)]),
++            Cause::Told(phrases) => phrases,
++            Cause::Relayed(found) => return if language == "de" { found.de.clone() } else { found.en.clone() },
++        };
++        match phrases.find(self.code) {
++            Some(row) => filled(if language == "de" { row.de } else { row.en }, &self.values.iter().map(|(name, value)| (*name, value.as_str())).collect::<Vec<_>>()),
++            None => filled(internal, &[("code", self.code), ("place", "fault table"), ("detail", "no sentence for this code")]),
+         }
+     }
+ 
+     /// 💬️ The sentence in this voice.
+-    pub fn say<'a>(&self, voice: Voice, phrase: impl Fn(&str) -> Option<Phrase<'a>>) -> String { voice.render(|language| self.text(language, &phrase)) }
++    pub fn say(&self, voice: Voice) -> String { voice.render(|language| self.text(language)) }
++
++    /// 📦️ The fault an I/O error carries, `None` for an error of the operating system.
++    pub fn carried(error: &std::io::Error) -> Option<&Self> { error.get_ref()?.downcast_ref() }
+ }
+ 
++impl std::fmt::Display for Fault {
++    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        let (en, de) = (self.text("en"), self.text("de"));
++        if en == de { out.write_str(&en) } else { write!(out, "{en} / {de}") }
++    }
++}
++
++impl std::error::Error for Fault {}
++
++impl From<Fault> for std::io::Error { fn from(fault: Fault) -> Self { Self::other(fault) } }
++
++/// 🔤️ An I/O error in one language: the sentence of the fault it carries, otherwise the text of the operating system.
++pub fn io_text(error: &std::io::Error, language: &str) -> String { Fault::carried(error).map_or_else(|| error.to_string(), |fault| fault.text(language)) }
++
+ /// 🧭️ Whose number an exit code is: `repo`'s own, or that of a program `repo` started and passed on.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+ pub enum Origin { Repo, Program }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🐍️.py
+@@ -110,6 +110,39 @@ def origins():
+ LAW = TABLE["law"]
+ 
+ 
++def sentences(root):
++    """📖️ Every crate's fault table and shared fault cases: both languages with the same values, one owner per code, no code without a row, no row without a use; `str.format_map` renders the cases."""
++    rows, named, cases, sources = {}, [], [], []
++    for folder, folders, files in os.walk(root):
++        here = pathlib.Path(folder)
++        if "🧪️tests" in folders and (here / "🧪️tests" / "🩹️faults.json").is_file():
++            cases += json.loads((here / "🧪️tests" / "🩹️faults.json").read_text(encoding="utf8"))["cases"]
++        folders[:] = [name for name in folders if name not in LAW["skippedFolders"]]
++        if here.name == "📖️texts" and "🔣️.json" in files:
++            for code, row in json.loads((here / "🔣️.json").read_text(encoding="utf8")).get("faults", {}).items():
++                assert re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*(\.[a-z0-9]+(-[a-z0-9]+)*)+", code) and set(row) == {"outcome", "en", "de"} and row["en"] and row["de"], (here, code)
++                assert row["outcome"] in ROWS and row["outcome"] != "done", (here, code)
++                marked = [set(re.findall(r"\{([a-z_]+)\}", row[language])) for language in ("en", "de")]
++                assert marked[0] == marked[1], (code, marked)
++                assert code not in rows, f"{code} stands in two tables"
++                rows[code] = row
++        for name in files:
++            if name.endswith(".rs"):
++                source = (here / name).read_text(encoding="utf8")
++                named += re.findall(r'\.fault\(\s*"([^"]+)"', source)
++                sources.append(source)
++    whole = "\n".join(sources)
++    missing = sorted({code for code in named if code not in rows and not code.startswith("sample.")})
++    unused = sorted(code for code in rows if f'"{code}"' not in whole)
++    assert not missing and not unused, f"without a sentence / ohne Satz: {missing}; unused / unbenutzt: {unused}"
++    for case in cases:
++        row = rows[case["code"]]
++        assert row["outcome"] == case["outcome"], case["name"]
++        for language in ("en", "de"):
++            assert row[language].format_map(case["values"]) == case[language], (case["name"], language)
++    print(f"fault tables / Fehlertabellen: {len(rows)} sentences / Sätze, {len(cases)} cases / Fälle")
++
++
+ def alternatives(words):
+     """🧩️ A pattern that matches any of the authored words."""
+     return "(?:" + "|".join(re.escape(word) for word in words) + ")"
+@@ -200,6 +233,7 @@ def main():
+     for row in CASES["law"]:
+         assert finding(row["line"], row["tryRun"]) == row["finding"], (row["line"], finding(row["line"], row["tryRun"]))
+     print("outcome contract: cases pass / Fälle bestanden")
++    sentences(HERE.parents[2])
+     if "--crates" in sys.argv[1:]:
+         crates(HERE.parents[2])
+     found = scan(HERE.parents[2])
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧪️tests/🦀️.rs
+@@ -1,4 +1,4 @@
+-use semio_framework_repo_outcome::{Exit, Fault, Origin, Outcome, Phrase, Unoffered, Voice, HOOK_BLOCK_EXIT, SUPERVISOR_WAIT_EXIT, TABLE};
++use semio_framework_repo_outcome::{io_text, Exit, Fault, Origin, Outcome, Phrases, Unoffered, Voice, HOOK_BLOCK_EXIT, SUPERVISOR_WAIT_EXIT, TABLE};
+ use serde_json::Value;
+ use std::path::{Path, PathBuf};
+ 
+@@ -30,24 +30,36 @@ fn outcomes_equal_the_authored_table() {
+ fn faults_render_the_shared_cases_in_both_languages() {
+     for row in cases()["faults"].as_array().unwrap() {
+         let code: &'static str = Box::leak(text(&row["code"]).to_owned().into_boxed_str());
+-        let fault = row["values"].as_object().unwrap().iter().fold(Fault::new(code), |fault, (name, value)| fault.with(Box::leak(name.clone().into_boxed_str()), text(value)));
+-        let phrase = |_: &str| Some(Phrase { outcome: Outcome::of_key(text(&row["table"]["outcome"])).unwrap(), en: text(&row["table"]["en"]), de: text(&row["table"]["de"]) });
+-        for language in ["en", "de"] { assert_eq!(fault.text(language, phrase), text(&row[language]), "{}", row["name"]); }
+-        assert_eq!(fault.outcome(phrase).key(), text(&row["outcome"]), "{}", row["name"]);
++        let phrases: &'static Phrases = Box::leak(Box::new(Phrases::new(Box::leak(serde_json::json!({"version": 1, "faults": {code: row["table"]}}).to_string().into_boxed_str()))));
++        let fault = row["values"].as_object().unwrap().iter().fold(phrases.fault(code), |fault, (name, value)| fault.with(Box::leak(name.clone().into_boxed_str()), text(value)));
++        for language in ["en", "de"] { assert_eq!(fault.text(language), text(&row[language]), "{}", row["name"]); }
++        assert_eq!(fault.outcome().key(), text(&row["outcome"]), "{}", row["name"]);
+     }
+ }
+ 
++static SAMPLE: Phrases = Phrases::new(r#"{"version":1,"faults":{"sample.too-large":{"outcome":"refused","en":"{path} is too large","de":"{path} ist zu groß"}}}"#);
++
++#[test]
++fn a_fault_travels_through_an_io_error_and_brings_its_sentence() {
++    let error = std::io::Error::from(SAMPLE.fault("sample.too-large").with("path", "/w/a"));
++    assert_eq!(Fault::carried(&error).unwrap().outcome(), Outcome::Refused);
++    for (language, expected) in [("en", "/w/a is too large"), ("de", "/w/a ist zu groß")] { assert_eq!(io_text(&error, language), expected); }
++    assert_eq!(error.to_string(), "/w/a is too large / /w/a ist zu groß");
++    let system = std::io::Error::from(std::io::ErrorKind::NotFound);
++    assert!(Fault::carried(&system).is_none() && SAMPLE.find("sample.other").is_none());
++    assert_eq!(io_text(&system, "de"), system.to_string());
++}
++
+ #[test]
+ fn an_internal_fault_needs_no_row_and_names_its_place() {
+     let fault = Fault::internal("sample.invariant", "two owners");
+-    let none = |_: &str| None::<Phrase<'static>>;
+     for (language, marked) in [("en", "Detail (English): two owners"), ("de", "Detail (Englisch): two owners")] {
+-        let sentence = fault.text(language, none);
++        let sentence = fault.text(language);
+         assert!(sentence.contains("sample.invariant") && sentence.contains(file!()) && sentence.ends_with(marked), "{sentence}");
+     }
+-    assert_eq!(fault.outcome(none), Outcome::Failed);
+-    assert_eq!(table()["internal"]["en"].as_str().unwrap().replace("{code}", "c").replace("{place}", "fault table").replace("{detail}", "no sentence for this code"), Fault::new("c").text("en", none));
+-    assert_eq!(table()["internal"]["de"].as_str().unwrap().replace("{code}", "c").replace("{place}", "fault table").replace("{detail}", "no sentence for this code"), Fault::new("c").text("de", none));
++    assert_eq!(fault.outcome(), Outcome::Failed);
++    assert_eq!(table()["internal"]["en"].as_str().unwrap().replace("{code}", "c").replace("{place}", "fault table").replace("{detail}", "no sentence for this code"), SAMPLE.fault("c").text("en"));
++    assert_eq!(table()["internal"]["de"].as_str().unwrap().replace("{code}", "c").replace("{place}", "fault table").replace("{detail}", "no sentence for this code"), SAMPLE.fault("c").text("de"));
+ }
+ 
+ #[test]
+@@ -165,6 +177,44 @@ fn scan(law: &Value, root: &Path, directory: &Path, found: &mut Vec<String>) {
+     }
+ }
+ 
++fn files(law: &Value, directory: &Path, inside: bool, found: &mut Vec<PathBuf>) {
++    for entry in std::fs::read_dir(directory).unwrap().flatten() {
++        let name = entry.file_name().to_string_lossy().into_owned();
++        if entry.file_type().unwrap().is_dir() {
++            if !strings(&law["skippedFolders"]).contains(&name.as_str()) { files(law, &entry.path(), name == "📖️texts", found); }
++        } else if name.ends_with(".rs") || inside && name == "🔣️.json" { found.push(entry.path()); }
++    }
++}
++
++fn markers(template: &str) -> std::collections::BTreeSet<&str> {
++    template.split('{').skip(1).filter_map(|rest| rest.split_once('}')).map(|(name, _)| name).filter(|name| !name.is_empty() && name.chars().all(|letter| letter.is_ascii_lowercase() || letter == '_')).collect()
++}
++
++#[test]
++fn every_named_fault_has_one_sentence_per_language_and_no_sentence_is_unused() {
++    let table = table();
++    let root: PathBuf = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(8).unwrap().join(text(&table["law"]["root"]));
++    let (mut found, mut rows, mut named, mut sources) = (Vec::new(), std::collections::BTreeMap::new(), Vec::new(), String::new());
++    files(&table["law"], &root, false, &mut found);
++    for path in &found {
++        let source = std::fs::read_to_string(path).unwrap();
++        if path.extension().is_some_and(|kind| kind == "rs") {
++            for rest in source.split(".fault(\"").skip(1) { named.push((rest.split('"').next().unwrap().to_owned(), path.display().to_string())); }
++            sources.push_str(&source);
++            continue;
++        }
++        let texts: Value = serde_json::from_str(&source).unwrap();
++        for (code, row) in texts["faults"].as_object().into_iter().flatten() {
++            assert!(Outcome::of_key(text(&row["outcome"])).is_some_and(|outcome| !outcome.ok()), "{code}");
++            assert!(!text(&row["en"]).is_empty() && !text(&row["de"]).is_empty() && markers(text(&row["en"])) == markers(text(&row["de"])), "{code}");
++            assert!(rows.insert(code.clone(), path.clone()).is_none(), "{code} stands in two tables");
++        }
++    }
++    let missing: Vec<_> = named.iter().filter(|(code, _)| !rows.contains_key(code) && !code.starts_with("sample.")).collect();
++    let unused: Vec<_> = rows.keys().filter(|code| !sources.contains(&format!("\"{code}\""))).collect();
++    assert!(missing.is_empty() && unused.is_empty(), "without a sentence / ohne Satz: {missing:?}\nunused / unbenutzt: {unused:?}");
++}
++
+ #[test]
+ fn the_sources_still_break_the_law_exactly_where_the_list_says() {
+     let table = table();
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚥️outcome/🧬️schema/📖️faults.json
+@@ -0,0 +1,25 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "title": "semio.repo.faults",
++  "description": "EN: The fault sentences of one crate, in its 📖️texts/🔣️.json: a stable code, the outcome a command ends with and one sentence per language; {name} marks a value. DE: Die Fehlersätze einer Crate in ihrer 📖️texts/🔣️.json: ein stabiler Code, das Ergebnis, mit dem ein Befehl endet, und ein Satz je Sprache; {name} markiert einen Wert.",
++  "type": "object",
++  "required": ["version", "faults"],
++  "properties": {
++    "version": { "const": 1 },
++    "faults": {
++      "type": "object",
++      "minProperties": 1,
++      "propertyNames": { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*(\\.[a-z0-9]+(-[a-z0-9]+)*)+$" },
++      "additionalProperties": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": ["outcome", "en", "de"],
++        "properties": {
++          "outcome": { "enum": ["failed", "usage", "refused", "needs-consent", "unproven", "unavailable", "deferred", "timed-out", "cancelled"] },
++          "en": { "type": "string", "minLength": 1 },
++          "de": { "type": "string", "minLength": 1 }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/📖️texts/🔣️.json
+@@ -0,0 +1,22 @@
++{
++  "version": 1,
++  "faults": {
++    "cargo.receipt.not-json": {"outcome": "failed", "en": "The Cargo provenance receipt is not valid JSON.", "de": "Der Cargo-Herkunftsbeleg ist kein gültiges JSON."},
++    "cargo.receipt.unknown-schema": {"outcome": "failed", "en": "The Cargo provenance receipt has an unknown schema.", "de": "Der Cargo-Herkunftsbeleg hat ein unbekanntes Schema."},
++    "cargo.receipt.not-object": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be an object.", "de": "Cargo-Herkunftsbeleg: {name} muss ein Objekt sein."},
++    "cargo.receipt.not-array": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be an array.", "de": "Cargo-Herkunftsbeleg: {name} muss eine Liste sein."},
++    "cargo.receipt.not-string": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a string.", "de": "Cargo-Herkunftsbeleg: {name} muss eine Zeichenkette sein."},
++    "cargo.receipt.not-number": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a finite number.", "de": "Cargo-Herkunftsbeleg: {name} muss eine endliche Zahl sein."},
++    "cargo.receipt.not-boolean": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be true or false.", "de": "Cargo-Herkunftsbeleg: {name} muss wahr oder falsch sein."},
++    "cargo.receipt.not-digest": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a SHA-256 digest.", "de": "Cargo-Herkunftsbeleg: {name} muss ein SHA-256-Hashwert sein."},
++    "cargo.receipt.unknown-field": {"outcome": "failed", "en": "Cargo provenance receipt: {name} carries the unknown field {field}.", "de": "Cargo-Herkunftsbeleg: {name} enthält das unbekannte Feld {field}."},
++    "cargo.receipt.unknown-reference": {"outcome": "failed", "en": "Cargo provenance receipt: {name} names no recorded entry.", "de": "Cargo-Herkunftsbeleg: {name} verweist auf keinen erfassten Eintrag."},
++    "cargo.receipt.input-row": {"outcome": "failed", "en": "Cargo provenance receipt: an input row lost its path, kind or digest.", "de": "Cargo-Herkunftsbeleg: einer Eingabezeile fehlt Pfad, Art oder Hashwert."},
++    "cargo.receipt.checksum-row": {"outcome": "failed", "en": "Cargo provenance receipt: a dep-info checksum lost its path, digest or length.", "de": "Cargo-Herkunftsbeleg: einer Dep-Info-Prüfsumme fehlt Pfad, Hashwert oder Länge."},
++    "cargo.receipt.too-large": {"outcome": "refused", "en": "The Cargo provenance receipt exceeds its limit of {limit} bytes.", "de": "Der Cargo-Herkunftsbeleg überschreitet seine Grenze von {limit} Bytes."},
++    "cargo.receipt.io": {"outcome": "failed", "en": "Cannot read or write the Cargo receipt at {path}. Detail: {detail}", "de": "Der Cargo-Beleg unter {path} lässt sich nicht lesen oder schreiben. Detail: {detail}"},
++    "cargo.receipt.unmatched": {"outcome": "failed", "en": "The child build gave no matching successful Cargo receipt.", "de": "Der Unterbau lieferte keinen passenden erfolgreichen Cargo-Beleg."},
++    "cargo.receipt.not-a-directory": {"outcome": "refused", "en": "The Cargo receipt directory {path} is not a real directory.", "de": "Das Cargo-Belegverzeichnis {path} ist kein echtes Verzeichnis."},
++    "cargo.receipt.not-bounded": {"outcome": "refused", "en": "The Cargo receipt file {path} is not a regular file within its size limit.", "de": "Die Cargo-Belegdatei {path} ist keine normale Datei innerhalb der Größengrenze."}
++  }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs
+@@ -5,7 +5,7 @@
+ use semio_framework_repo_cargo_capture::graph::resolve;
+ use semio_framework_repo_cargo_capture::Observed;
+ use semio_framework_hash::sha256_hex;
+-use semio_framework_repo_outcome::{Fault, Outcome, Phrase};
++use semio_framework_repo_outcome::{Fault, Phrases};
+ use semio_framework_io_ordered_json::Json;
+ use serde_json::Value;
+ use std::collections::{BTreeMap, BTreeSet, HashMap};
+@@ -26,13 +26,9 @@
+     values.iter().fold(constant("Messages")[language][name].as_str().unwrap_or(name).to_owned(), |text, (key, value)| text.replace(&format!("{{{key}}}"), value))
+ }
+ 
+-/// 📇️ The table row of a receipt fault.
+-pub fn phrase(code: &str) -> Option<Phrase<'static>> {
+-    let row = &constant("Faults")[code];
+-    Some(Phrase { outcome: Outcome::of_key(row["outcome"].as_str()?)?, en: row["en"].as_str()?, de: row["de"].as_str()? })
+-}
+-
+-fn io(path: &Path, error: impl std::fmt::Display) -> Fault { Fault::new("cargo.receipt.io").with("path", path.display()).with("detail", error) }
++static FAULTS: Phrases = Phrases::new(include_str!("📖️texts/🔣️.json"));
++
++fn io(path: &Path, error: impl std::fmt::Display) -> Fault { FAULTS.fault("cargo.receipt.io").with("path", path.display()).with("detail", error) }
+ 
+ /// 🔗 The sources a dep-info file names for its target, with Cargo's `\ ` space escape undone; only the first `target: deps` rule counts.
+ pub fn dep_info_sources(text: &str) -> Vec<String> {
+@@ -193,13 +189,13 @@
+     Ok(out)
+ }
+ 
+-fn refuse<T>(code: &'static str) -> Result<T, Fault> { Err(Fault::new(code)) }
+-
+-fn named<T>(code: &'static str, name: &str) -> Result<T, Fault> { Err(Fault::new(code).with("name", name)) }
++fn refuse<T>(code: &'static str) -> Result<T, Fault> { Err(FAULTS.fault(code)) }
++
++fn named<T>(code: &'static str, name: &str) -> Result<T, Fault> { Err(FAULTS.fault(code).with("name", name)) }
+ 
+ fn closed<'a>(value: &'a Json, name: &str, keys: &[&str]) -> Result<&'a Json, Fault> {
+     if !matches!(value, Json::Obj(_)) { return named("cargo.receipt.not-object", name); }
+-    match value.entries().iter().find(|(key, _)| !keys.contains(&key.as_str())) { Some((key, _)) => Err(Fault::new("cargo.receipt.unknown-field").with("name", name).with("field", key)), None => Ok(value) }
++    match value.entries().iter().find(|(key, _)| !keys.contains(&key.as_str())) { Some((key, _)) => Err(FAULTS.fault("cargo.receipt.unknown-field").with("name", name).with("field", key)), None => Ok(value) }
+ }
+ 
+ fn list<'a>(value: Option<&'a Json>, name: &str) -> Result<&'a [Json], Fault> { match value { Some(Json::Arr(items)) => Ok(items), _ => named("cargo.receipt.not-array", name) } }
+@@ -272,7 +268,7 @@
+             let artifact = closed(entry, "artifact", &["path", "sha256", "stagedPath", "stagedSha256"])?;
+             artifacts.push(Artifact { path: at(artifact.get("path"), "artifact path")?, sha256: nullable_digest(artifact.get("sha256"), "artifact digest")?, staged_path: artifact.get("stagedPath").map(|value| at(Some(value), "staged artifact path")).transpose()?, staged_sha256: artifact.get("stagedSha256").map(|value| nullable_digest(Some(value), "staged artifact digest")).transpose()? });
+         }
+-        let message = unit.get("message").filter(|message| matches!(message, Json::Obj(_))).ok_or_else(|| Fault::new("cargo.receipt.not-object").with("name", "unit message"))?.clone();
++        let message = unit.get("message").filter(|message| matches!(message, Json::Obj(_))).ok_or_else(|| FAULTS.fault("cargo.receipt.not-object").with("name", "unit message"))?.clone();
+         units.push(UnitRow { message, observed_at_ms: finite(unit.get("observedAtMs"), "unit observation time")?, dep_info, inputs: used, artifacts });
+     }
+     let unit_message = |value: Option<&Json>| -> Result<Option<Json>, Fault> { if matches!(value, Some(Json::Null)) { Ok(None) } else { Ok(Some(units[count(value, units.len(), "compiler resource unit")?].message.clone())) } };
+@@ -438,7 +434,7 @@
+ /// 💾 Writes the receipt document atomically and returns its SHA-256.
+ pub fn write(path: &Path, observation: &Provenance) -> Result<String, Fault> {
+     let text = encode(observation)?;
+-    if text.len() as u64 > limit() { return Err(Fault::new("cargo.receipt.too-large").with("limit", limit())); }
++    if text.len() as u64 > limit() { return Err(FAULTS.fault("cargo.receipt.too-large").with("limit", limit())); }
+     semio_framework_repo_cargo_capture::publish(path, text.as_bytes()).map_err(|detail| io(path, detail))?;
+     Ok(sha256(&text))
+ }
+@@ -463,7 +459,7 @@
+ 
+ /// 🔗 Accepts only the matching child receipt after its successful terminal exit.
+ pub fn reply(request: &Request, text: &str, status: i32) -> Result<Reply, Fault> {
+-    let refused = || Fault::new("cargo.receipt.unmatched");
++    let refused = || FAULTS.fault("cargo.receipt.unmatched");
+     let value = Json::parse(text).filter(|value| status == 0 && keys(value, &["receipt", "sha256", "token", "version"])).ok_or_else(refused)?;
+     match (value.get("version").and_then(Json::as_f64), value.get("token").and_then(Json::as_str), value.get("sha256").and_then(Json::as_str), value.get("receipt")) {
+         (Some(1.0), Some(token), Some(sha256), Some(receipt @ Json::Obj(_))) if token == request.token && hex(sha256, 64) => Ok(Reply { token: token.to_owned(), sha256: sha256.to_owned(), receipt: receipt.clone() }),
+@@ -475,7 +471,7 @@
+     if !Path::new(directory).is_absolute() { return Err(Fault::internal("cargo.receipt.relative-directory", "the Cargo receipt directory must be absolute")); }
+     let root = resolve(directory);
+     let meta = std::fs::symlink_metadata(&root).map_err(|error| io(&root, error))?;
+-    if meta.file_type().is_symlink() || !meta.is_dir() { return Err(Fault::new("cargo.receipt.not-a-directory").with("path", root.display())); }
++    if meta.file_type().is_symlink() || !meta.is_dir() { return Err(FAULTS.fault("cargo.receipt.not-a-directory").with("path", root.display())); }
+     Ok(root.join(format!("{}{}.json", environment("prefix"), request.token)))
+ }
+ 
+@@ -484,8 +480,8 @@
+ /// 📤 Copies the exact completed writer receipt into the requesting child channel under its nonce.
+ pub fn write_reply(request: &Request, directory: &str, receipt_path: &Path) -> Result<(), Fault> {
+     let meta = std::fs::symlink_metadata(receipt_path).map_err(|error| io(receipt_path, error))?;
+-    if !meta.is_file() || meta.len() > limit() { return Err(Fault::new("cargo.receipt.not-bounded").with("path", receipt_path.display())); }
+-    let receipt = Json::parse(&std::fs::read_to_string(receipt_path).map_err(|error| io(receipt_path, error))?).filter(|value| matches!(value, Json::Obj(_))).ok_or_else(|| Fault::new("cargo.receipt.not-object").with("name", "receipt"))?;
++    if !meta.is_file() || meta.len() > limit() { return Err(FAULTS.fault("cargo.receipt.not-bounded").with("path", receipt_path.display())); }
++    let receipt = Json::parse(&std::fs::read_to_string(receipt_path).map_err(|error| io(receipt_path, error))?).filter(|value| matches!(value, Json::Obj(_))).ok_or_else(|| FAULTS.fault("cargo.receipt.not-object").with("name", "receipt"))?;
+     let body = receipt.compact();
+     let reply = Json::obj().with("version", Json::from(1)).with("token", request.token.as_str().into()).with("sha256", sha256_hex(body.as_bytes()).into()).with("receipt", receipt);
+     let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(output(directory, request)?).map_err(|error| io(Path::new(directory), error))?;
+@@ -498,9 +494,9 @@
+ pub fn read_reply(request: &Request, directory: &str, status: i32) -> Result<Reply, Fault> {
+     let path = output(directory, request)?;
+     let read = || -> Result<Reply, Fault> {
+-        if status != 0 { return Err(Fault::new("cargo.receipt.unmatched")); }
++        if status != 0 { return Err(FAULTS.fault("cargo.receipt.unmatched")); }
+         let meta = std::fs::symlink_metadata(&path).map_err(|error| io(&path, error))?;
+-        if !meta.is_file() || meta.len() > limit() + 4096 { return Err(Fault::new("cargo.receipt.not-bounded").with("path", path.display())); }
++        if !meta.is_file() || meta.len() > limit() + 4096 { return Err(FAULTS.fault("cargo.receipt.not-bounded").with("path", path.display())); }
+         let value = reply(request, &std::fs::read_to_string(&path).map_err(|error| io(&path, error))?, status)?;
+         if sha256_hex(value.receipt.compact().as_bytes()) != value.sha256 { return Err(Fault::internal("cargo.receipt.transport-digest", "the Cargo receipt transport digest differs")); }
+         Ok(value)
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🐍️.py
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🐍️.py
++++ /dev/null
+@@ -1,37 +0,0 @@
+-"""🧾️ Independent check of the receipt fault table: `str.format_map` renders the shared cases, `json` judges the documents."""
+-
+-import json
+-import pathlib
+-import re
+-import sys
+-
+-HERE = pathlib.Path(__file__).resolve().parent
+-ROWS = json.loads((HERE.parent / "🧬️schema" / "receipt-policy.json").read_text(encoding="utf8"))["definitions"]["Faults"]["const"]
+-CASES = json.loads((HERE / "🩹️faults.json").read_text(encoding="utf8"))["cases"]
+-
+-
+-def main():
+-    """🚥️ Every case renders from the table and every code the crate names has a row in both languages."""
+-    for case in CASES:
+-        row = ROWS[case["code"]]
+-        assert row["outcome"] == case["outcome"], case["name"]
+-        for language in ("en", "de"):
+-            assert row[language].format_map(case["values"]) == case[language], (case["name"], language)
+-        if case["code"] == "cargo.receipt.not-json":
+-            try:
+-                json.loads(case["document"])
+-            except json.JSONDecodeError:
+-                pass
+-            else:
+-                raise AssertionError(case["name"])
+-        else:
+-            json.loads(case["document"])
+-    for line in (HERE.parent / "🦀️.rs").read_text(encoding="utf8").splitlines():
+-        if "Fault::internal(" not in line:
+-            for code in re.findall(r'"(cargo\.receipt\.[a-z-]+)"', line):
+-                assert code in ROWS and ROWS[code]["en"] and ROWS[code]["de"], code
+-    print("receipt faults: cases pass / Fälle bestanden")
+-
+-
+-if __name__ == "__main__":
+-    sys.exit(main())
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧪️tests/🦀️.rs
+@@ -82,15 +82,12 @@
+ }
+ 
+ #[test]
+-fn faults_render_the_shared_cases_and_every_named_code_has_a_row() {
++fn faults_render_the_shared_cases() {
+     let cases: serde_json::Value = serde_json::from_str(include_str!("🩹️faults.json")).unwrap();
+     for case in cases["cases"].as_array().unwrap() {
+         let fault = decode(case["document"].as_str().unwrap()).unwrap_err();
+         assert_eq!(fault.code, case["code"], "{}", case["name"]);
+-        for language in ["en", "de"] { assert_eq!(fault.text(language, phrase), case[language].as_str().unwrap(), "{}", case["name"]); }
+-        assert_eq!(fault.outcome(phrase).key(), case["outcome"].as_str().unwrap(), "{}", case["name"]);
+-    }
+-    for line in include_str!("../🦀️.rs").lines().filter(|line| !line.contains("Fault::internal(")) {
+-        for code in line.split('"').filter(|piece| piece.starts_with("cargo.receipt.")) { assert!(phrase(code).is_some(), "{code}"); }
++        for language in ["en", "de"] { assert_eq!(fault.text(language), case[language].as_str().unwrap(), "{}", case["name"]); }
++        assert_eq!(fault.outcome().key(), case["outcome"].as_str().unwrap(), "{}", case["name"]);
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧬️schema/receipt-policy.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧬️schema/receipt-policy.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧬️schema/receipt-policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🧬️schema/receipt-policy.json
+@@ -18,28 +18,6 @@
+         "artifacts": "SEMIO_TEST_ARTIFACT_DIR"
+       }
+     },
+-    "Faults": {
+-      "type": "object",
+-      "const": {
+-        "cargo.receipt.not-json": {"outcome": "failed", "en": "The Cargo provenance receipt is not valid JSON.", "de": "Der Cargo-Herkunftsbeleg ist kein gültiges JSON."},
+-        "cargo.receipt.unknown-schema": {"outcome": "failed", "en": "The Cargo provenance receipt has an unknown schema.", "de": "Der Cargo-Herkunftsbeleg hat ein unbekanntes Schema."},
+-        "cargo.receipt.not-object": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be an object.", "de": "Cargo-Herkunftsbeleg: {name} muss ein Objekt sein."},
+-        "cargo.receipt.not-array": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be an array.", "de": "Cargo-Herkunftsbeleg: {name} muss eine Liste sein."},
+-        "cargo.receipt.not-string": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a string.", "de": "Cargo-Herkunftsbeleg: {name} muss eine Zeichenkette sein."},
+-        "cargo.receipt.not-number": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a finite number.", "de": "Cargo-Herkunftsbeleg: {name} muss eine endliche Zahl sein."},
+-        "cargo.receipt.not-boolean": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be true or false.", "de": "Cargo-Herkunftsbeleg: {name} muss wahr oder falsch sein."},
+-        "cargo.receipt.not-digest": {"outcome": "failed", "en": "Cargo provenance receipt: {name} must be a SHA-256 digest.", "de": "Cargo-Herkunftsbeleg: {name} muss ein SHA-256-Hashwert sein."},
+-        "cargo.receipt.unknown-field": {"outcome": "failed", "en": "Cargo provenance receipt: {name} carries the unknown field {field}.", "de": "Cargo-Herkunftsbeleg: {name} enthält das unbekannte Feld {field}."},
+-        "cargo.receipt.unknown-reference": {"outcome": "failed", "en": "Cargo provenance receipt: {name} names no recorded entry.", "de": "Cargo-Herkunftsbeleg: {name} verweist auf keinen erfassten Eintrag."},
+-        "cargo.receipt.input-row": {"outcome": "failed", "en": "Cargo provenance receipt: an input row lost its path, kind or digest.", "de": "Cargo-Herkunftsbeleg: einer Eingabezeile fehlt Pfad, Art oder Hashwert."},
+-        "cargo.receipt.checksum-row": {"outcome": "failed", "en": "Cargo provenance receipt: a dep-info checksum lost its path, digest or length.", "de": "Cargo-Herkunftsbeleg: einer Dep-Info-Prüfsumme fehlt Pfad, Hashwert oder Länge."},
+-        "cargo.receipt.too-large": {"outcome": "refused", "en": "The Cargo provenance receipt exceeds its limit of {limit} bytes.", "de": "Der Cargo-Herkunftsbeleg überschreitet seine Grenze von {limit} Bytes."},
+-        "cargo.receipt.io": {"outcome": "failed", "en": "Cannot read or write the Cargo receipt at {path}. Detail: {detail}", "de": "Der Cargo-Beleg unter {path} lässt sich nicht lesen oder schreiben. Detail: {detail}"},
+-        "cargo.receipt.unmatched": {"outcome": "failed", "en": "The child build gave no matching successful Cargo receipt.", "de": "Der Unterbau lieferte keinen passenden erfolgreichen Cargo-Beleg."},
+-        "cargo.receipt.not-a-directory": {"outcome": "refused", "en": "The Cargo receipt directory {path} is not a real directory.", "de": "Das Cargo-Belegverzeichnis {path} ist kein echtes Verzeichnis."},
+-        "cargo.receipt.not-bounded": {"outcome": "refused", "en": "The Cargo receipt file {path} is not a regular file within its size limit.", "de": "Die Cargo-Belegdatei {path} ist keine normale Datei innerhalb der Größengrenze."}
+-      }
+-    },
+     "Messages": {
+       "type": "object",
+       "const": {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -521,7 +521,7 @@
+     /// 📸 Applies a requested capture or receipt to the Cargo words: its JSON stream must attest the units, so the message format is added once; a refusal comes back as the message to print.
+     pub(super) fn arguments(&mut self, words: &mut Vec<String>, options: &Options<'_>) -> Result<(), String> {
+         let variables: BTreeMap<String, String> = std::env::vars().collect();
+-        let reply = receipts::launch(&variables).map_err(|fault| Voice::of_process(&[]).render(|language| request::sentence(language, "receiptRefused", &[("reason", fault.text(language, receipts::phrase))])))?;
++        let reply = receipts::launch(&variables).map_err(|fault| Voice::of_process(&[]).render(|language| request::sentence(language, "receiptRefused", &[("reason", fault.text(language))])))?;
+         std::env::remove_var(receipts::request_variable());
+         if options.hold && !self.compile { return Err(request::message("holdNeedsCompile", &[])); }
+         if reply.is_some() && !self.compile { return Err(request::message("receiptNeedsCompile", &[])); }
+@@ -611,11 +611,11 @@
+                 match receipts::write(&path, &document) {
+                     Ok(digest) => {
+                         if let (Some((request, directory)), 0) = (&capture.reply, status) {
+-                            if let Err(fault) = receipts::write_reply(request, directory, &path) { diagnostic_line(&Voice::of_process(&[]).render(|language| request::sentence(language, "receiptRefused", &[("reason", fault.text(language, receipts::phrase))]))); }
++                            if let Err(fault) = receipts::write_reply(request, directory, &path) { diagnostic_line(&Voice::of_process(&[]).render(|language| request::sentence(language, "receiptRefused", &[("reason", fault.text(language))]))); }
+                         }
+                         receipt = Some((path.to_string_lossy().into_owned(), digest));
+                     }
+-                    Err(fault) => diagnostic_line(&Voice::of_process(&[]).render(|language| receipts::sentence(language, "receiptUnavailable", &[("path", path.display().to_string()), ("reason", fault.text(language, receipts::phrase))]))),
++                    Err(fault) => diagnostic_line(&Voice::of_process(&[]).render(|language| receipts::sentence(language, "receiptUnavailable", &[("path", path.display().to_string()), ("reason", fault.text(language))]))),
+                 }
+             }
+             Err(reason) => diagnostic_line(&capture::message("observationRefused", &[("reason", reason.clone())])),

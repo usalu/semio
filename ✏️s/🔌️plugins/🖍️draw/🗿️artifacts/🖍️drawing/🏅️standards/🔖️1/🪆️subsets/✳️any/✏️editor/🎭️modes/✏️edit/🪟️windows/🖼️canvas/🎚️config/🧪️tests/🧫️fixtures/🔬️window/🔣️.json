@@ -11,9 +11,25 @@
       "y": 3,
       "zoom": 1.25
     },
-    "outline": [2,3,7,3,7,8,2,8],
+    "outline": [
+      2,
+      3,
+      7,
+      3,
+      7,
+      8,
+      2,
+      8
+    ],
     "breaks": [],
-    "transform": [1,0,0,1,0,0]
+    "transform": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ]
   },
   "windowInstances": [
     {
@@ -88,16 +104,24 @@
     "tracePointerGeneration": 0,
     "tracePointerCompletedWork": 0,
     "tracePointerPendingWork": 0,
+    "viewportMeasurement": null,
     "styleClipboard": "",
-    "textEdit": ""
+    "textEdit": "",
+    "viewportSequence": 0
   },
   "nextTransient": {
     "engagementInput": "Layer A",
     "tracePointerGeneration": 17,
     "tracePointerCompletedWork": 8,
     "tracePointerPendingWork": 3,
+    "viewportMeasurement": {
+      "cssWidth": 800.5,
+      "cssHeight": 600,
+      "dpr": 2
+    },
     "styleClipboard": "",
-    "textEdit": ""
+    "textEdit": "",
+    "viewportSequence": 1
   },
   "configMutation": {
     "kind": "set",
@@ -134,8 +158,14 @@
       "tracePointerGeneration": 17,
       "tracePointerCompletedWork": 8,
       "tracePointerPendingWork": 3,
+      "viewportMeasurement": {
+        "cssWidth": 800.5,
+        "cssHeight": 600,
+        "dpr": 2
+      },
       "styleClipboard": "",
-      "textEdit": ""
+      "textEdit": "",
+      "viewportSequence": 1
     }
   },
   "configMutations": [
@@ -215,10 +245,42 @@
           "tracePointerGeneration": 17,
           "tracePointerCompletedWork": 8,
           "tracePointerPendingWork": 3,
+          "viewportMeasurement": {
+            "cssWidth": 800.5,
+            "cssHeight": 600,
+            "dpr": 2
+          },
           "styleClipboard": "",
           "textEdit": ""
         }
       }
+    }
+  ],
+  "viewportRejections": [
+    {
+      "cssWidth": 0,
+      "cssHeight": 600,
+      "dpr": 2
+    },
+    {
+      "cssWidth": 800,
+      "cssHeight": -1,
+      "dpr": 2
+    },
+    {
+      "cssWidth": 800,
+      "cssHeight": 600
+    },
+    {
+      "cssWidth": 800,
+      "cssHeight": 600,
+      "dpr": "2"
+    },
+    {
+      "cssWidth": 800,
+      "cssHeight": 600,
+      "dpr": 2,
+      "windowId": "other"
     }
   ],
   "rejections": [

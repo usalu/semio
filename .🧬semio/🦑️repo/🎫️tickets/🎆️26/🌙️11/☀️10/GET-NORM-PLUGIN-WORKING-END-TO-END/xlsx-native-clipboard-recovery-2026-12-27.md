@@ -1,0 +1,7 @@
+# XLSX native clipboard packet recovery
+
+The live clipboard parent declared a missing `native-packet.rs` and calls its `decode` to recover rows, origin and array formulas. The prior retained `098a7aa8b7ac` source contains the complete inline decoder and cell conversion. The restored owner follows that authored behavior: the original input byte cap, exact packet and array field counts, origin limits, JSON cell types, nonempty bounded cell count, array rectangle containment and overlap rejection. The existing base crate already depends on serde_json; no manifest or funded routing was changed.
+
+A language-neutral fixture and Rust unit test cover typed values, valid arrays, empty input, bad origin, malformed cells, out-of-bounds and overlapping arrays, blank formula and oversized packet. An independent Python JSON/SQLite oracle checked the fixture and passed in `20261227T095440115Z-93965-ayr2di`. The Rust test and XLSX editor crate were not compiled or run. The recovered path retains the earlier synchronous bounded serde parser and does not add a new funded incremental native-packet parser.
+
+A read-only seam review found no definite type, visibility, parameter or lifetime mismatch among the parent, native decoder, packet writer, TSV collector and funded TSV rows. The base crate already declares serde_json, and the funded list types are re-exported by the framework value facade. This source review does not establish compile correctness or prove funded native-paste integration.

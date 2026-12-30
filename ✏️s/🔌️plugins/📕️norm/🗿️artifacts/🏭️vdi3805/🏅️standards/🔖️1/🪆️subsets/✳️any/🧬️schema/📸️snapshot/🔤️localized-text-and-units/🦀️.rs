@@ -15,7 +15,7 @@ pub fn text_in(variants: &[LocalizedText], locale: &str) -> String {
     variants.iter().find(|t| t.locale == locale).map(|t| t.text.clone()).unwrap_or_default()
 }
 
-/// 🔒️ A `QuantityKind` tag mirroring `crate::document::QuantityKind`'s 19 variants, kept locally: the DSL
+/// 🔒️ A `QuantityKind` tag mirroring the compliance quantity kinds, kept locally: the DSL
 /// engine's `DslField` binding can only be derived for a type/trait pair with a local half (orphan
 /// rule), and `crate::document::QuantityKind` doesn't derive `dsl::DslScalar` itself. Converted at the
 /// `VdiUnit` boundary via `From`.
@@ -37,7 +37,13 @@ pub enum VdiQuantityKind {
     Stress,
     Moment,
     Energy,
+    #[dsl(key = "energyPerArea")]
+    EnergyPerArea,
+    #[dsl(key = "powerPerPerson")]
+    PowerPerPerson,
     Power,
+    #[dsl(key = "fanPower")]
+    FanPower,
     #[dsl(key = "thermalConductivity")]
     ThermalConductivity,
     #[dsl(key = "thermalResistance")]
@@ -50,6 +56,8 @@ pub enum VdiQuantityKind {
     VentilationRate,
     Acceleration,
     Velocity,
+    #[dsl(key = "massPerArea")]
+    MassPerArea,
 }
 
 impl From<QuantityKind> for VdiQuantityKind {
@@ -60,14 +68,18 @@ impl From<QuantityKind> for VdiQuantityKind {
             QuantityKind::Area => VdiQuantityKind::Area,
             QuantityKind::Volume => VdiQuantityKind::Volume,
             QuantityKind::Mass => VdiQuantityKind::Mass,
+            QuantityKind::MassPerArea => VdiQuantityKind::MassPerArea,
             QuantityKind::Time => VdiQuantityKind::Time,
-            QuantityKind::Temperature => VdiQuantityKind::Temperature,
+            QuantityKind::Temperature | QuantityKind::TemperatureDifference => VdiQuantityKind::Temperature,
             QuantityKind::Force => VdiQuantityKind::Force,
             QuantityKind::Pressure => VdiQuantityKind::Pressure,
             QuantityKind::Stress => VdiQuantityKind::Stress,
             QuantityKind::Moment => VdiQuantityKind::Moment,
             QuantityKind::Energy => VdiQuantityKind::Energy,
+            QuantityKind::EnergyPerArea => VdiQuantityKind::EnergyPerArea,
+            QuantityKind::PowerPerPerson => VdiQuantityKind::PowerPerPerson,
             QuantityKind::Power => VdiQuantityKind::Power,
+            QuantityKind::FanPower => VdiQuantityKind::FanPower,
             QuantityKind::ThermalConductivity => VdiQuantityKind::ThermalConductivity,
             QuantityKind::ThermalResistance => VdiQuantityKind::ThermalResistance,
             QuantityKind::HeatTransferCoefficient => VdiQuantityKind::HeatTransferCoefficient,
@@ -110,6 +122,7 @@ impl From<VdiQuantityKind> for QuantityKind {
             VdiQuantityKind::Area => QuantityKind::Area,
             VdiQuantityKind::Volume => QuantityKind::Volume,
             VdiQuantityKind::Mass => QuantityKind::Mass,
+            VdiQuantityKind::MassPerArea => QuantityKind::MassPerArea,
             VdiQuantityKind::Time => QuantityKind::Time,
             VdiQuantityKind::Temperature => QuantityKind::Temperature,
             VdiQuantityKind::Force => QuantityKind::Force,
@@ -117,7 +130,10 @@ impl From<VdiQuantityKind> for QuantityKind {
             VdiQuantityKind::Stress => QuantityKind::Stress,
             VdiQuantityKind::Moment => QuantityKind::Moment,
             VdiQuantityKind::Energy => QuantityKind::Energy,
+            VdiQuantityKind::EnergyPerArea => QuantityKind::EnergyPerArea,
+            VdiQuantityKind::PowerPerPerson => QuantityKind::PowerPerPerson,
             VdiQuantityKind::Power => QuantityKind::Power,
+            VdiQuantityKind::FanPower => QuantityKind::FanPower,
             VdiQuantityKind::ThermalConductivity => QuantityKind::ThermalConductivity,
             VdiQuantityKind::ThermalResistance => QuantityKind::ThermalResistance,
             VdiQuantityKind::HeatTransferCoefficient => QuantityKind::HeatTransferCoefficient,

@@ -1,0 +1,113 @@
+{
+  "before": [
+    {
+      "id": "wall-a",
+      "type": "IfcWall",
+      "properties": {
+        "Name": "Exterior",
+        "Height": 3
+      }
+    }
+  ],
+  "changed": [
+    {
+      "id": "wall-a",
+      "type": "IfcWall",
+      "properties": {
+        "Name": "Exterior",
+        "Height": 4
+      }
+    }
+  ],
+  "replaced": [
+    {
+      "id": "wall-b",
+      "type": "IfcWall",
+      "properties": {
+        "Name": "Exterior",
+        "Height": 3
+      }
+    }
+  ],
+  "progress": [
+    {
+      "name": "delayed determinate progress",
+      "samples": [
+        null,
+        "0",
+        "0",
+        "13",
+        "52"
+      ],
+      "expected": [
+        0,
+        13,
+        52
+      ]
+    },
+    {
+      "name": "an estimate changes before progress continues",
+      "samples": [
+        "12",
+        "8",
+        "3",
+        "17",
+        "41"
+      ],
+      "expected": [
+        12,
+        17,
+        41
+      ]
+    },
+    {
+      "name": "missing does not count",
+      "samples": [
+        null,
+        "0",
+        null,
+        "5",
+        null
+      ],
+      "expected": null
+    },
+    {
+      "name": "an unchanging progress bar fails",
+      "samples": [
+        "20",
+        "20",
+        "20",
+        "20"
+      ],
+      "expected": null
+    },
+    {
+      "name": "regressions alone do not count",
+      "samples": [
+        "50",
+        "40",
+        "30",
+        "20"
+      ],
+      "expected": null
+    },
+    {
+      "name": "steps outside the percent range fail",
+      "samples": [
+        "0",
+        "11",
+        "1024"
+      ],
+      "expected": null
+    },
+    {
+      "name": "non-numeric labels fail",
+      "samples": [
+        "0",
+        "11",
+        "reading"
+      ],
+      "expected": null
+    }
+  ]
+}

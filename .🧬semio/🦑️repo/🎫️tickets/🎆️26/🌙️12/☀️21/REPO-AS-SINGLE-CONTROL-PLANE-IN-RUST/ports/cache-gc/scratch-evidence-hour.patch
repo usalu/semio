@@ -1,0 +1,30 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json	2026-12-22 23:51:05
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json	2026-12-22 23:51:05
+@@ -408,7 +408,7 @@
+       },
+       "collect": {
+         "unusedAgeMs": 3600000,
+-        "quietMs": 600000,
++        "quietMs": 3600000,
+         "custody": "pid",
+         "units": "^(?<pid>[0-9]+)-[A-Za-z0-9._-]+$",
+         "guard": "mounts"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🟦️.ts	2026-12-22 23:51:05
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧪️tests/🟦️.ts	2026-12-22 23:51:06
+@@ -212,6 +212,16 @@
+  expect(pinned.map(area=>area.directory)).toContain("tools/ms-playwright");
+  const authored:CacheTargetV1[]=pinned.map(area=>({id:area.id,kind:"area",budgetBytes:null,unusedAgeMs:null,quietMs:area.collect!.quietMs,pinned:true,units:[{name:"chromium-1",bytes:1e9,recencyMs:now-1000*hour}]}));
+  for(const plan of planCacheCollectionV1(authored,now,10**12))expect(plan.removals,plan.id).toEqual([]);
++});
++
++/** 🧾️ A temporary directory of a repo tool or test is its evidence: neither the budget nor host disk pressure takes one younger than an hour, and an independent Python model agrees. */
++test("the authored scratch area leaves directories younger than an hour to neither budget nor pressure",()=>{
++ const now=fixtures.now,minute=60000,area=ledger.areas.find(row=>row.id==="scratch")!,rule=area.collect!,ages=[5,11,30,59,61,180];
++ const target:CacheTargetV1={id:area.id,kind:"area",budgetBytes:1,unusedAgeMs:rule.unusedAgeMs,quietMs:rule.quietMs,units:ages.map(age=>({name:age+"-process-a",bytes:100,recencyMs:now-age*minute}))};
++ const model=`import json
++print(json.dumps(sorted(str(a)+"-process-a" for a in ${JSON.stringify(ages)} if a>=60)))`;
++ const run=Bun.spawnSync(["python3","-I","-c",model]);expect(run.exitCode,run.stderr.toString()).toBe(0);
++ for(const reclaim of[0,10**12])expect(planCacheCollectionV1([target],now,reclaim)[0]!.removals.map(row=>row.name).sort(),String(reclaim)).toEqual(JSON.parse(run.stdout.toString()) as string[]);
+ });
+ 
+ /** 🗜️ Under host disk pressure the stale or superseded units of declared areas are eligible however young their age and however far below budget the area is: oldest first across all areas, never a held or quiet unit, exactly as an independent Python model plans it. */

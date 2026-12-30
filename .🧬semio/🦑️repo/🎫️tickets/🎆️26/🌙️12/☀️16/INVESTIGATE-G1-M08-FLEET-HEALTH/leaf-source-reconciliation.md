@@ -1,0 +1,3 @@
+# Leaf Source Scope Reconciliation
+
+At 02:48 UTC, the SHA-verified held peer version and local current version differed only by a local documentation line on `shows_inputs`; executable bytes otherwise matched. A fresh read-only g1-server request returned the held peer SHA `736e684a66a57514080fc48ffbde596ece922fd5d022dae246f06ca88395d25d`; the local SHA was `f7ff123a6cb5c39b8b4fa4d90e14d2777c94a3e0760a04242b6d7490fb6b9b7c`. Both versions were already preserved. The local form retains the peer behavior and the extra local documentation, but it is only a point-in-time comparison; the peer and local file can change. No resolution was issued because the installed conflict interface does not expose a supported resolve operation.

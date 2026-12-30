@@ -1,0 +1,5 @@
+{"cases":[
+  {"declared":3,"bytes":[0,255,42],"uri":"data:application/octet-stream;base64,AP8q"},
+  {"declared":4,"bytes":[8,9],"uri":"data:application/octet-stream;base64,CAk="},
+  {"declared":0,"bytes":[],"uri":"data:application/octet-stream;base64,"}
+]}

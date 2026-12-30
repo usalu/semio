@@ -31,6 +31,7 @@
     },
     "newLongitudinalOffset": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Longitudinal stiffener distance b_1",

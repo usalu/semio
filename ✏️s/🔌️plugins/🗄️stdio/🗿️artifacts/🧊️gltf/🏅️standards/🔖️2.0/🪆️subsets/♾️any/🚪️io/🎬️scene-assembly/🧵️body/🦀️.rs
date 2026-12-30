@@ -1,9 +1,11 @@
 //! 🧵️ Render bodies, decoded on demand: little-endian base64 vertex streams and expanded index lists of one primitive, and
 //! the bytes of one image.
 
+use std::collections::BTreeMap;
+
 use super::GltfRenderMode;
-use crate::standards::v2_0::subsets::any::io::{append_base64, decode_accessor, decode_data_uri, decode_indices, view_bytes, GltfViewBytes};
-use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, GltfDocument, GltfPrimitive};
+use crate::standards::v2_0::subsets::any::io::{append_base64, data_uri, decode_accessor_with, decode_data_uri, decode_indices_with, view_bytes, GltfReadContext, GltfViewBytes};
+use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, GltfComponentType, GltfPrimitive};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 
 pub(super) fn attribute(attributes: &[(String, usize)], semantic: &str) -> Option<usize> {
@@ -64,9 +66,10 @@ pub(super) fn expand(mode: u64, indices: &[u32], vertices: usize) -> Vec<u32> {
     out
 }
 
-fn floats(document: &GltfDocument, buffers: &[Vec<u8>], accessor: usize, shapes: &[GltfAccessorType], count: usize) -> Option<Vec<f32>> {
+fn floats(reader: &GltfReadContext<'_>, buffers: &[Vec<u8>], accessor: usize, shapes: &[GltfAccessorType], count: usize) -> Option<Vec<f32>> {
+    let document = reader.document();
     let shape = document.accessors.get(accessor).filter(|accessor| shapes.contains(&accessor.kind) && accessor.count == count)?.kind;
-    let decoded = decode_accessor(document, buffers, accessor).ok()?;
+    let decoded = decode_accessor_with(reader, buffers, accessor).ok()?;
     debug_assert_eq!(decoded.components.len(), count * shape.components());
     Some(decoded.components.iter().map(|value| Some(*value as f32).filter(|value| value.is_finite()).unwrap_or(0.0)).collect())
 }
@@ -115,39 +118,95 @@ fn append_float_member(out: &mut String, field: &str, values: &[f32]) {
 #[path = "word-base64-tests.rs"]
 mod word_base64_tests;
 
-/// 🏋️ The four strongest of the eight influences of every vertex, their weights summing to one.
-fn strongest(first: &(Vec<f32>, Vec<f32>), second: &(Vec<f32>, Vec<f32>)) -> (Vec<f32>, Vec<f32>) {
-    let (mut joints, mut weights) = (Vec::with_capacity(first.0.len()), Vec::with_capacity(first.1.len()));
-    for vertex in 0..first.0.len() / 4 {
-        let mut influences: [(f32, f32); 8] = std::array::from_fn(|slot| {
-            let (set, at) = (if slot < 4 { first } else { second }, vertex * 4 + slot % 4);
-            (set.0[at], set.1[at].max(0.0))
-        });
-        influences.sort_by(|a, b| b.1.total_cmp(&a.1));
-        let sum: f32 = influences[..4].iter().map(|influence| influence.1).sum();
-        for (joint, weight) in &influences[..4] {
-            joints.push(*joint);
-            weights.push(if sum > 0.0 { weight / sum } else { 0.0 });
+fn skin_sets(primitive: &GltfPrimitive) -> Option<Vec<[usize; 2]>> {
+    let mut sets = BTreeMap::<usize, [Option<usize>; 2]>::new();
+    for (name, accessor) in &primitive.attributes {
+        let (index, kind) = match (name.strip_prefix("JOINTS_"), name.strip_prefix("WEIGHTS_")) {
+            (Some(index), _) => (index, 0),
+            (_, Some(index)) => (index, 1),
+            _ => continue,
+        };
+        if !index.bytes().all(|byte| byte.is_ascii_digit()) || (index.len() > 1 && index.starts_with('0')) { return None; }
+        let index = index.parse().ok()?;
+        if sets.entry(index).or_default()[kind].replace(*accessor).is_some() { return None; }
+    }
+    sets.into_iter().enumerate().map(|(expected, (index, [joints, weights]))| {
+        if index != expected { return None; }
+        Some([joints?, weights?])
+    }).collect()
+}
+
+/// 🎚️ Fills the vertex-major buffers from one decoded accessor at a time.
+fn append_skin(json: &mut String, reader: &GltfReadContext<'_>, buffers: &[Vec<u8>], primitive: &GltfPrimitive, count: usize) -> Option<()> {
+    let sets = skin_sets(primitive)?;
+    if sets.is_empty() { return Some(()); }
+    let stride = sets.len().checked_mul(4)?;
+    let components = count.checked_mul(stride)?;
+    let components_per_set = count.checked_mul(4)?;
+    let (mut joints, mut weights) = (Vec::<u16>::new(), Vec::<f32>::new());
+    joints.try_reserve_exact(components).ok()?;
+    weights.try_reserve_exact(components).ok()?;
+    joints.resize(components, 0);
+    weights.resize(components, 0.0);
+
+    let document = reader.document();
+    let accessor = |index: usize| document.accessors.get(index).filter(|item| item.kind == GltfAccessorType::Vec4 && item.count == count);
+    for (set, [joint, weight]) in sets.into_iter().enumerate() {
+        let start = set * 4;
+        let joint_accessor = accessor(joint)?;
+        let weight_accessor = accessor(weight)?;
+        if joint_accessor.normalized || !matches!(joint_accessor.component_type, GltfComponentType::UnsignedByte | GltfComponentType::UnsignedShort) { return None; }
+        match (weight_accessor.component_type, weight_accessor.normalized) {
+            (GltfComponentType::Float, false) | (GltfComponentType::UnsignedByte | GltfComponentType::UnsignedShort, true) => (),
+            _ => return None,
+        }
+
+        {
+            let decoded = decode_accessor_with(reader, buffers, joint).ok()?;
+            if decoded.components.len() != components_per_set { return None; }
+            for (output, input) in joints.chunks_exact_mut(stride).zip(decoded.components.chunks_exact(4)) {
+                for (target, component) in output[start..start + 4].iter_mut().zip(input) {
+                    if !(0.0..=f64::from(u16::MAX)).contains(component) || component.fract() != 0.0 { return None; }
+                    *target = *component as u16;
+                }
+            }
+        }
+        let decoded = decode_accessor_with(reader, buffers, weight).ok()?;
+        if decoded.components.len() != components_per_set { return None; }
+        for (output, input) in weights.chunks_exact_mut(stride).zip(decoded.components.chunks_exact(4)) {
+            for (target, component) in output[start..start + 4].iter_mut().zip(input) {
+                let value = *component as f32;
+                if !value.is_finite() || value < 0.0 { return None; }
+                *target = value;
+            }
         }
     }
-    (joints, weights)
+
+    let encoded = components.checked_mul(4)?.div_ceil(3).checked_mul(8)?;
+    let fields = r#","weights":{"f32":""},"joints":{"u32":""}"#.len();
+    json.try_reserve_exact(encoded.checked_add(fields)?).ok()?;
+    append_float_member(json, "weights", &weights);
+    json.push_str(r#","joints":"#);
+    append_word_buffer(json, "u32", joints.into_iter().map(|joint| u32::from(joint).to_le_bytes()));
+    Some(())
 }
 
 /// 🕸️ The render body of one primitive as JSON; `None` when its positions or indices do not decode.
 pub fn mesh_body_json(snapshot: &GltfSnapshot, mesh: usize, primitive: usize) -> Option<String> {
     let document = &snapshot.document;
+    let reader = GltfReadContext::new(document);
     let buffers = &snapshot.buffers;
     let primitive = document.meshes.get(mesh)?.primitives.get(primitive)?;
     let mode = primitive.mode.unwrap_or(4);
     let render = render_mode(mode)?;
     let position = attribute(&primitive.attributes, "POSITION")?;
     let count = document.accessors.get(position)?.count;
-    let positions = floats(document, buffers, position, &[GltfAccessorType::Vec3], count)?;
+    let positions = floats(&reader, buffers, position, &[GltfAccessorType::Vec3], count)?;
     let indices = match primitive.indices {
-        Some(accessor) => decode_indices(document, buffers, accessor).ok()?,
+        Some(accessor) => decode_indices_with(&reader, buffers, accessor).ok()?,
         None => (0..u32::try_from(count).ok()?).collect(),
     };
-    let read = |semantic: &str, shapes: &[GltfAccessorType]| attribute(&primitive.attributes, semantic).and_then(|accessor| floats(document, buffers, accessor, shapes, count));
+    let read = |semantic: &str, shapes: &[GltfAccessorType]| attribute(&primitive.attributes, semantic).and_then(|accessor| floats(&reader, buffers, accessor, shapes, count));
     let mut json = format!(r#"{{"mode":"{}""#, render.as_str());
     append_float_member(&mut json, "positions", &positions);
     json.push_str(r#","indices":"#);
@@ -163,21 +222,7 @@ pub fn mesh_body_json(snapshot: &GltfSnapshot, mesh: usize, primitive: usize) ->
     let uv_sets = uv_sets(primitive);
     member("uvs", (uv_sets > 0).then(|| texture_coordinates(0)));
     member("colors", read("COLOR_0", &[GltfAccessorType::Vec3, GltfAccessorType::Vec4]).map(|colors| if colors.len() == count * 3 { colors.chunks_exact(3).flat_map(|rgb| [rgb[0], rgb[1], rgb[2], 1.0]).collect() } else { colors }));
-    let set = |index: u64| Some((read(&format!("JOINTS_{index}"), &[GltfAccessorType::Vec4])?, read(&format!("WEIGHTS_{index}"), &[GltfAccessorType::Vec4])?));
-    let (joints, weights) = match (set(0), set(1)) {
-        (Some(first), Some(second)) => {
-            let (joints, weights) = strongest(&first, &second);
-            (Some(joints), Some(weights))
-        }
-        _ => (read("JOINTS_0", &[GltfAccessorType::Vec4]), read("WEIGHTS_0", &[GltfAccessorType::Vec4])),
-    };
-    if let Some(weights) = weights {
-        append_float_member(&mut json, "weights", &weights);
-    }
-    if let Some(joints) = joints {
-        json.push_str(r#","joints":"#);
-        append_word_buffer(&mut json, "u32", joints.into_iter().map(|joint| (joint as u32).to_le_bytes()));
-    }
+    append_skin(&mut json, &reader, buffers, primitive, count)?;
     if uv_sets > 1 {
         json.push_str(r#","uvSets":["#);
         for set in 1..uv_sets {
@@ -191,7 +236,7 @@ pub fn mesh_body_json(snapshot: &GltfSnapshot, mesh: usize, primitive: usize) ->
         json.push_str(r#","morphs":["#);
         for (index, target) in primitive.targets.iter().enumerate() {
             if index != 0 { json.push(','); }
-            let read = |semantic: &str| attribute(&target.0, semantic).and_then(|accessor| floats(document, buffers, accessor, &[GltfAccessorType::Vec3], count));
+            let read = |semantic: &str| attribute(&target.0, semantic).and_then(|accessor| floats(&reader, buffers, accessor, &[GltfAccessorType::Vec3], count));
             let positions = read("POSITION").unwrap_or_else(|| {
                 zeros = zeros.saturating_add(count * 3);
                 if zeros <= crate::standards::v2_0::subsets::any::io::MAX_ZERO_FILLED_COMPONENTS { vec![0.0; count * 3] } else { Vec::new() }
@@ -248,7 +293,7 @@ pub(super) fn image_bytes(snapshot: &GltfSnapshot, image: usize) -> Result<(Imag
     let source = snapshot.document.images.get(image).ok_or("image index out of range")?;
     let (bytes, declared) = match (source.buffer_view, source.uri.as_deref()) {
         (Some(view), _) => (ImageBytes::View(view_bytes(&snapshot.document, &snapshot.buffers, view)?), None),
-        (None, Some(uri)) if uri.starts_with("data:") => (ImageBytes::Inline(decode_data_uri(uri)?), uri[5..].split([';', ',']).next().filter(|mime| !mime.is_empty())),
+        (None, Some(uri)) if data_uri::has_scheme(uri) => (ImageBytes::Inline(decode_data_uri(uri)?), data_uri::strip_scheme(uri).and_then(|header| header.split([';', ',']).next()).filter(|mime| !mime.is_empty())),
         (None, Some(uri)) => return Err(format!("image uri {uri:?} is external")),
         (None, None) => return Err("image has neither uri nor bufferView".into()),
     };

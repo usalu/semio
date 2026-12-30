@@ -86,7 +86,7 @@ semio-s-artifact-norm-en1999-mut-cold-formed-actions = { workspace = true }
 semio-s-artifact-norm-en1999-mut-shell = { workspace = true }
 semio-s-artifact-norm-en1999-mut-shell-action = { workspace = true }
 semio-s-artifact-norm-en1999-mut-shell-action-components = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-framework-diagnostic = { workspace = true }
 semio-framework-dsl-record = { workspace = true }

@@ -28995,7 +28995,7 @@
         "status": "authored",
         "denominator": 500,
         "validRange": {"minDenominator": 350, "maxDenominator": 1000},
-        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
         "hatches": [],
         "geometry": {
           "elevation": [
@@ -29031,9 +29031,9 @@
           "retained": {"en": "Footing, spring, both panels, seat, handle and footrest.", "de": "Fundament, Feder, beide Platten, Sitz, Griff und Fussraste."},
           "merged": {"en": "The coil is its envelope cylinder on the lowest spring bone; base plate, clamp plates and frame tubes join the footing and the seat; the animal outline loses one of its fourteen points.", "de": "Die Wendel ist ihr Hüllzylinder am untersten Federknochen; Grundplatte, Klemmplatten und Rahmenrohre gehen in Fundament und Sitz auf; der Tierumriss verliert einen seiner vierzehn Punkte."},
           "omitted": {"en": "The turns of the spring, the plates, the bolts, the eye and the tubes.", "de": "Die Windungen der Feder, die Platten, die Schrauben, das Auge und die Rohre."},
-          "thinElements": {"en": "Nothing is thickened: the 19 mm panels are 0.04 mm on paper in front view and plan and are carried by the body pen of 0.18 mm (0.22 mm with their own thickness).", "de": "Nichts ist verdickt: die 19 mm dicken Platten messen in Vorderansicht und Draufsicht 0,04 mm auf Papier und werden vom Körperstift von 0,18 mm getragen (mit ihrer eigenen Dicke 0,22 mm)."},
+          "thinElements": {"en": "Nothing is thickened: the 19 mm panels are 0.04 mm on paper in front view and plan and are carried by the body pen of 0.2 mm (0.24 mm with their own thickness).", "de": "Nichts ist verdickt: die 19 mm dicken Platten messen in Vorderansicht und Draufsicht 0,04 mm auf Papier und werden vom Körperstift von 0,2 mm getragen (mit ihrer eigenen Dicke 0,24 mm)."},
           "hatching": {"en": "None.", "de": "Keine."},
-          "styles": {"en": "Footing 0.86, spring 0.27, panels 0.56 and 0.5, seat 0.42, bars 0.32; one body pen of 0.18 mm.", "de": "Fundament 0,86, Feder 0,27, Platten 0,56 und 0,5, Sitz 0,42, Stangen 0,32; ein Körperstift von 0,18 mm."},
+          "styles": {"en": "Footing 0.86, spring 0.27, panels 0.56 and 0.5, seat 0.42, bars 0.32; one body pen of 0.2 mm.", "de": "Fundament 0,86, Feder 0,27, Platten 0,56 und 0,5, Sitz 0,42, Stangen 0,32; ein Körperstift von 0,2 mm."},
           "overlays": {"en": "Footing with plates, spring, panels, seat with tubes and grips carry the seven regions.", "de": "Fundament mit Platten, Feder, Platten, Sitz mit Rohren und Griffe tragen die sieben Regionen."}
         }
       }

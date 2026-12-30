@@ -1,0 +1,171 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🚪️doors/🦀️.rs	
+@@ -32,8 +32,18 @@
+         match family { "window" => Some(Self::Window(id)), "door" => Some(Self::Door(id)), _ => None }
+     }
+ }
+ 
++/// 🎯️ One selected geometric entity; openings carry their family.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum SelectionKey { Entity(u32), Opening(OpeningKey) }
++impl SelectionKey {
++    /// 🔎️ Parses the shared scene and tree identity.
++    pub fn parse(text: &str) -> Option<Self> {
++        if text.contains(':') { OpeningKey::parse(text).map(Self::Opening) } else { text.parse().ok().map(Self::Entity) }
++    }
++}
++
+ /// 🕳️ What an opening is; it decides which family of the document it is written to.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+ pub enum ApertureKind {
+     #[default]
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🛠️plan/🦀️.rs	
+@@ -1,8 +1,9 @@
+ //! 🛠️ The planners of the direct edits: draw a zone, place windows, set a window-to-wall ratio, move things and corners,
+ //! and match adjacent zones. Each is a pure function from one [`Building`] to the next, or a [`Refusal`].
+ 
+ use super::building::{upright, Aperture, Boundary, Building, Face, Refusal, Zone, NEW_ID};
++use super::doors::{OpeningKey, SelectionKey};
+ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use crate::model::SurfaceClass;
+ use semio_ui_locale::Locale;
+ 
+@@ -20,17 +21,22 @@
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Targets {
+     pub zones: Vec<u32>,
+     pub faces: Vec<u32>,
+-    pub windows: Vec<u32>,
++    pub windows: Vec<OpeningKey>,
+ }
+ 
+ impl Targets {
+     /// 🗂️ Sorts selected ids into the families of `building`; other ids are ignored.
+-    pub fn of(building: &Building, ids: impl IntoIterator<Item = u32>) -> Self {
++    pub fn of(building: &Building, ids: impl IntoIterator<Item = SelectionKey>) -> Self {
+         let mut targets = Self::default();
+         for id in ids {
+-            if building.zones.iter().any(|zone| zone.id == id) { targets.zones.push(id); } else if building.face(id).is_some() { targets.faces.push(id); } else if building.aperture(id).is_some() { targets.windows.push(id); }
++            match id {
++                SelectionKey::Entity(id) if building.zones.iter().any(|zone| zone.id == id) => targets.zones.push(id),
++                SelectionKey::Entity(id) if building.face(id).is_some() => targets.faces.push(id),
++                SelectionKey::Opening(key) if building.aperture_key(key).is_some() => targets.windows.push(key),
++                _ => {}
++            }
+         }
+         targets
+     }
+     /// 🈳️ Whether nothing is targeted.
+@@ -266,17 +272,17 @@
+         }
+     }
+     follow_hosts(&mut after, before);
+     for id in &targets.windows {
+-        let Some(window) = before.aperture(*id) else { continue };
++        let Some(window) = before.aperture_key(*id) else { continue };
+         let Some(host) = before.face(window.surface) else { continue };
+         if targets.faces.contains(&host.id) || targets.zones.contains(&host.zone) { continue; }
+         let frame = Frame::of(&host.ring).ok_or(Refusal::NotAWall)?;
+         let bounds = Rect::around(&frame.flatten(&host.ring));
+         let rect = Rect::around(&frame.flatten(&window.ring));
+         let step = [geometry::dot(delta, frame.u).clamp((bounds.min[0] - rect.min[0]).min(0.0), (bounds.max[0] - rect.max[0]).max(0.0)), geometry::dot(delta, frame.v).clamp((bounds.min[1] - rect.min[1]).min(0.0), (bounds.max[1] - rect.max[1]).max(0.0))];
+         let shift = geometry::add(geometry::scale(frame.u, step[0]), geometry::scale(frame.v, step[1]));
+-        if let Some(moved) = after.apertures.iter_mut().find(|entry| entry.id == *id) {
++        if let Some(moved) = after.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == *id) {
+             moved.ring = window.ring.iter().map(|point| geometry::add(*point, shift)).collect();
+             moved.sill = (window.sill + step[1]).max(0.0);
+             moved.authored = true;
+         }
+@@ -287,12 +293,13 @@
+ 
+ /// 📌️ Moves one corner of a face: sideways it takes the zone's whole vertical edge there, up or down the zone's whole
+ /// level at that height, so walls, floors and roofs stay flat. On a window the neighbouring corners follow, keeping it a
+ /// rectangle.
+-pub fn move_corner(before: &Building, element: u32, corner: usize, delta: P3) -> Result<Building, Refusal> {
++pub fn move_corner(before: &Building, element: SelectionKey, corner: usize, delta: P3) -> Result<Building, Refusal> {
+     if !geometry::finite(&[delta]) { return Err(Refusal::NotFinite); }
+     let mut after = before.clone();
+-    if let Some(window) = before.aperture(element) {
++    if let SelectionKey::Opening(key) = element {
++        let window = before.aperture_key(key).ok_or(Refusal::NothingSelected)?;
+         let host = before.face(window.surface).ok_or(Refusal::NoWall)?;
+         let frame = Frame::of(&host.ring).ok_or(Refusal::NotAWall)?;
+         let ring = frame.flatten(&window.ring);
+         let held = *ring.get(corner).ok_or(Refusal::NoSuchCorner)?;
+@@ -300,17 +307,18 @@
+         let fixed = [if (held[0] - rect.min[0]).abs() < COINCIDENCE_M { rect.max[0] } else { rect.min[0] }, if (held[1] - rect.min[1]).abs() < COINCIDENCE_M { rect.max[1] } else { rect.min[1] }];
+         let dragged = [held[0] + geometry::dot(delta, frame.u), held[1] + geometry::dot(delta, frame.v)];
+         let resized = Rect::spanning(fixed, dragged);
+         if resized.width() < MINIMUM_WINDOW_M || resized.height() < MINIMUM_WINDOW_M { return Err(Refusal::WindowTooSmall); }
+-        if let Some(entry) = after.apertures.iter_mut().find(|entry| entry.id == element) {
++        if let Some(entry) = after.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == key) {
+             entry.ring = resized.ring().iter().map(|point| frame.lift(*point)).collect();
+             entry.area = resized.width() * resized.height();
+             entry.height = resized.height();
+             entry.sill = (resized.min[1] - Rect::around(&frame.flatten(&host.ring)).min[1]).max(0.0);
+             entry.authored = true;
+         }
+         return checked(after, before);
+     }
++    let SelectionKey::Entity(element) = element else { return Err(Refusal::NothingSelected) };
+     let face = before.face(element).ok_or(Refusal::NothingSelected)?;
+     let held = *face.ring.get(corner).ok_or(Refusal::NoSuchCorner)?;
+     if delta[0].abs() > PLANARITY_M || delta[1].abs() > PLANARITY_M {
+         let moved = move |point: P3| geometry::apart([point[0], point[1]], [held[0], held[1]]) < COINCIDENCE_M;
+@@ -330,16 +338,16 @@
+ }
+ 
+ /// 📏️ The corners `move_corner` can grab on the targets: distinct plan positions of a face at its lowest level, and a
+ /// window's four.
+-pub fn corners(building: &Building, targets: &Targets) -> Vec<(u32, usize, P3)> {
++pub fn corners(building: &Building, targets: &Targets) -> Vec<(SelectionKey, usize, P3)> {
+     let mut found = Vec::new();
+-    for window in targets.windows.iter().filter_map(|id| building.aperture(*id)) {
+-        found.extend(window.ring.iter().enumerate().map(|(index, point)| (window.id, index, *point)));
++    for window in targets.windows.iter().filter_map(|id| building.aperture_key(*id)) {
++        found.extend(window.ring.iter().enumerate().map(|(index, point)| (SelectionKey::Opening(OpeningKey::of(window)), index, *point)));
+     }
+     for face in targets.faces.iter().filter_map(|id| building.face(*id)) {
+         let low = face.ring.iter().fold(f64::INFINITY, |low, point| low.min(point[2]));
+-        found.extend(face.ring.iter().enumerate().filter(|(_, point)| point[2] - low < COINCIDENCE_M).map(|(index, point)| (face.id, index, *point)));
++        found.extend(face.ring.iter().enumerate().filter(|(_, point)| point[2] - low < COINCIDENCE_M).map(|(index, point)| (SelectionKey::Entity(face.id), index, *point)));
+     }
+     found
+ }
+ 
+@@ -353,9 +361,9 @@
+ 
+ struct Split {
+     face: u32,
+     parts: Vec<Vec<P3>>,
+-    windows: Vec<(u32, usize)>,
++    windows: Vec<(OpeningKey, usize)>,
+ }
+ 
+ fn split(building: &Building, face: &Face, frame: &Frame, keep: Rect) -> Option<Split> {
+     let ring = frame.flatten(&face.ring);
+@@ -370,9 +378,9 @@
+     for window in building.apertures_of(face.id) {
+         let inner = frame.flatten(&window.ring);
+         let home = pieces.iter().position(|piece| geometry::contains(&piece.ring(), &inner))?;
+         if home == 0 || !window.authored { return None; }
+-        windows.push((window.id, home));
++        windows.push((OpeningKey::of(window), home));
+     }
+     Some(Split { face: face.id, parts: pieces.into_iter().map(lift).collect(), windows })
+ }
+ 
+@@ -386,9 +394,9 @@
+         hosts.push(id);
+         building.faces.push(Face { id, name: format!("{} {}", source.name, number + 1), ring: ring.clone(), like: Some(if source.id >= NEW_ID { source.like.unwrap_or(source.id) } else { source.id }), ..source.clone() });
+     }
+     for (window, home) in split.windows {
+-        if let Some(entry) = building.apertures.iter_mut().find(|entry| entry.id == window) { entry.surface = hosts[home]; }
++        if let Some(entry) = building.apertures.iter_mut().find(|entry| OpeningKey::of(entry) == window) { entry.surface = hosts[home]; }
+     }
+ }
+ 
+ /// 🤝️ Pairs coincident faces of different zones as interzone surfaces, splitting partly covered rectangles first, then

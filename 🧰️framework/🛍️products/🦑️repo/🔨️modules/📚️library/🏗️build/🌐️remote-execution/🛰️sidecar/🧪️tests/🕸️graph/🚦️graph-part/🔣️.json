@@ -1,0 +1,11 @@
+{
+ "minimumMilliseconds": 1800000,
+ "preparationMilliseconds": 2400000,
+ "cases": [
+  {"name": "a read that waits for its memory holds nothing and has not worked, however long", "preparingMs": null, "beganMs": null, "nowMs": 9000000, "ran": 0},
+  {"name": "a read still preparing has done no graph work that counts", "preparingMs": 720000, "beganMs": null, "nowMs": 2600000, "ran": 0},
+  {"name": "a preparation past its allowance gives way like any long read", "preparingMs": 720000, "beganMs": null, "nowMs": 4920000, "ran": 1800000},
+  {"name": "the graph part counts from its own beginning", "preparingMs": 720000, "beganMs": 1700000, "nowMs": 1889000, "ran": 189000},
+  {"name": "after thirty minutes of graph work it may give way", "preparingMs": 720000, "beganMs": 1700000, "nowMs": 3500000, "ran": 1800000}
+ ]
+}

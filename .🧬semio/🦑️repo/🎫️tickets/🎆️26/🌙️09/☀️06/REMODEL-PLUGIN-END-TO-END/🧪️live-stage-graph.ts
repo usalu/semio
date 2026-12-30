@@ -1,0 +1,11 @@
+import * as plugin from "../../../../../../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs";
+import { fileURLToPath } from "node:url";
+await plugin.libraryBootstrap;
+const api=plugin.cacheInternals, root=fileURLToPath(new URL("../../../../../../../",import.meta.url));
+const catalog=await api.workspaceCatalogBuildContributionsV1(root);
+const manifests=["🌎️hub/🧩️compositions/📸️remodel/🧩️component/📦️packages/🦀️rust/Cargo.toml"];
+const rows=api.collectPlaygroundCatalog(manifests,root,catalog);
+console.log(JSON.stringify({catalogCount:catalog.length,rows:rows.map(row=>({variant:row.variant,pluginId:row.pluginId,devContribution:row.devContribution,buildCatalog:row.buildCatalog}))}));
+const target="stage-local-site-remodel-react-release";
+const generated=await api.playgroundPreparationTargets(manifests,root,"🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/📦️packages/🟦️typescript",{},catalog,{workspaceRoot:root,preparationControl:{advance:async()=>{}}},[target]);
+console.log(JSON.stringify({names:Object.keys(generated),stage:generated[target]??null,localBundle:generated["build-local-bundle-remodel-react-release"]??null}));

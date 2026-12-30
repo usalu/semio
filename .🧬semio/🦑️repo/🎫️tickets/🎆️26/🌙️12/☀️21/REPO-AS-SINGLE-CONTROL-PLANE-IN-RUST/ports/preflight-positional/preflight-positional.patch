@@ -1,0 +1,100 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {dirname,join} from "node:path";
+ import ts from "typescript";
+ 
+-/** 📥️ One name a module takes from another: by import, re-export or a literal dynamic import whose names are read at once; `value` when the runtime needs it, false when only types use it. */
++/** 📥️ One name a module takes from another: by import, re-export or a literal dynamic import whose names are read at once, alone or by position from a `Promise.all` of such imports; `value` when the runtime needs it, false when only types use it. */
+ export type ModuleWantV1=Readonly<{from:string;name:string;line:number;value:boolean}>;
+ /** 📇️ What one source declares for others and takes from others: `stars` are `export * from` specifiers; `open` marks a source whose names cannot be listed by reading it (CommonJS, `export =`). */
+ export type ModuleNamesV1=Readonly<{names:ReadonlySet<string>;stars:readonly string[];open:boolean;wants:readonly ModuleWantV1[]}>;
+@@ -41,19 +41,34 @@
+  return{names,stars,wants:typesOnly(source,wants,imported),open};
+ }
+ 
+-/** 🛬️ The names taken straight from `await import("…")`, by destructuring or member access; a name with a default value is optional. */
++/** 🛬️ The names taken straight from `await import("…")`, by destructuring or member access, also by position from `await Promise.all([import("…"), …])`; a name with a default value is optional. */
+ function dynamicWants(source:ts.SourceFile,want:(from:string,name:string,node:ts.Node,value:boolean)=>void):void{
+- const awaited=(node:ts.Expression):string|undefined=>{
+-  while(ts.isParenthesizedExpression(node))node=node.expression;
+-  const call=ts.isAwaitExpression(node)?node.expression:undefined;
+-  return call&&ts.isCallExpression(call)&&call.expression.kind===ts.SyntaxKind.ImportKeyword&&call.arguments[0]&&ts.isStringLiteralLike(call.arguments[0])?call.arguments[0].text:undefined;
++ const unwrapped=(node:ts.Expression):ts.Expression=>{while(ts.isParenthesizedExpression(node))node=node.expression;return node;};
++ const imported=(node:ts.Expression):string|undefined=>{
++  const call=unwrapped(node);
++  return ts.isCallExpression(call)&&call.expression.kind===ts.SyntaxKind.ImportKeyword&&call.arguments[0]&&ts.isStringLiteralLike(call.arguments[0])?call.arguments[0].text:undefined;
+  };
++ const awaited=(node:ts.Expression):ts.Expression|undefined=>{const inner=unwrapped(node);return ts.isAwaitExpression(inner)?inner.expression:undefined;};
++ const together=(node:ts.Expression):readonly ts.Expression[]=>{
++  if(!ts.isCallExpression(node)||!ts.isPropertyAccessExpression(node.expression)||node.expression.name.text!=="all"||!ts.isIdentifier(node.expression.expression)||node.expression.expression.text!=="Promise")return[];
++  const list=node.arguments[0]&&unwrapped(node.arguments[0]);
++  return list&&ts.isArrayLiteralExpression(list)?list.elements:[];
++ };
++ const taken=(pattern:ts.ObjectBindingPattern,from:string):void=>{for(const element of pattern.elements){const name=element.propertyName??element.name;if(!element.dotDotDotToken&&!element.initializer&&(ts.isIdentifier(name)||ts.isStringLiteral(name)))want(from,name.text,element,true);}};
+  const visit=(node:ts.Node):void=>{
+-  if(ts.isVariableDeclaration(node)&&node.initializer&&ts.isObjectBindingPattern(node.name)){
+-   const from=awaited(node.initializer);
+-   if(from!==undefined)for(const element of node.name.elements){const name=element.propertyName??element.name;if(!element.dotDotDotToken&&!element.initializer&&(ts.isIdentifier(name)||ts.isStringLiteral(name)))want(from,name.text,element,true);}
++  if(ts.isVariableDeclaration(node)&&node.initializer){
++   const value=awaited(node.initializer);
++   if(value&&ts.isObjectBindingPattern(node.name)){const from=imported(value);if(from!==undefined)taken(node.name,from);}
++   else if(value&&ts.isArrayBindingPattern(node.name)){
++    const list=together(value),spread=list.findIndex(ts.isSpreadElement);
++    node.name.elements.forEach((element,at)=>{
++     if(ts.isOmittedExpression(element)||element.dotDotDotToken||!ts.isObjectBindingPattern(element.name)||spread!==-1&&at>=spread||at>=list.length)return;
++     const from=imported(list[at]!);
++     if(from!==undefined)taken(element.name,from);
++    });
++   }
+   }else if(ts.isPropertyAccessExpression(node)&&!node.questionDotToken){
+-   const from=awaited(node.expression);
++   const value=awaited(node.expression),from=value&&imported(value);
+    if(from!==undefined)want(from,node.name.text,node,true);
+   }
+   ts.forEachChild(node,visit);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🔣️.json
+@@ -84,7 +84,7 @@
+       "tools/hub.ts": "export * from \"./leaf.ts\";\nexport const kept=1;\n",
+       "tools/leaf.ts": "export interface Shape{a:number}\nexport const renamed=2;\n",
+       "tools/again.ts": "export {renamed as other,absent} from \"./leaf.ts\";\n",
+-      "tools/late.ts": "const {kept:again,dropped,fallback=1}=await import(\"./hub.ts\");\nconsole.log(JSON.stringify([typeof again,typeof dropped,typeof (await import(\"./leaf.ts\")).gone,fallback]));\n"
++      "tools/late.ts": "const {kept:again,dropped,fallback=1}=await import(\"./hub.ts\");\nconsole.log(JSON.stringify([typeof again,typeof dropped,typeof (await import(\"./leaf.ts\")).gone,fallback]));\nconst [{kept:third,shifted},,{misplaced}]=await Promise.all([import(\"./hub.ts\"),Promise.resolve(0),import(\"./leaf.ts\")]);\nconsole.error(JSON.stringify([typeof third,typeof shifted,typeof misplaced]));\n"
+     },
+     "gaps": [
+       [
+@@ -121,8 +121,23 @@
+         "tools/late.ts",
+         "gone (tools/leaf.ts)",
+         true
++      ],
++      [
++        "tools/late.ts",
++        "shifted (tools/hub.ts)",
++        true
++      ],
++      [
++        "tools/late.ts",
++        "misplaced (tools/leaf.ts)",
++        true
+       ]
+     ],
++    "positional": [
++      "number",
++      "undefined",
++      "undefined"
++    ],
+     "late": [
+       "number",
+       "undefined",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
+@@ -58,6 +58,7 @@
+  expect(linked.stderr).toContain("absent");
+  const taken=spawnSync(process.execPath,[join(tree,"tools/late.ts")],{encoding:"utf8"});
+  expect(JSON.parse(taken.stdout)).toEqual(cases.names.late);
++ expect(JSON.parse(taken.stderr)).toEqual(cases.names.positional);
+ });
+ 
+ test("warns, in both languages and without refusing, of a command kernel above its share of the source bound, counted as the independent reading counts it",async()=>{

@@ -50,9 +50,9 @@ pub fn rebar_fatigue(m_max_nm: f64, delta_m_nm: f64, y_na_m: f64, y_r_m: f64, i_
 /// 🔩 C-54 minimum edge distance [m] of a headed stud from the flange edge (EN 1994-2 6.6.5, recalled value, unverified `ndp.en1994.2.stud-edge-distance`).
 pub const STUD_EDGE_DISTANCE_MIN_M: f64 = 0.02;
 
-/// 🔩 C-54 minimum transverse centre-to-centre stud spacing [m]: 2.5·d, 4·d in a solid slab (unverified `ndp.en1994.2.stud-cross-spacing`).
-pub fn stud_cross_spacing_min_m(d_m: f64, solid_slab: bool) -> f64 {
-    (if solid_slab { 4.0 } else { 2.5 }) * d_m
+/// 🔩 C-54 minimum transverse centre-to-centre stud spacing [m]: 4·d. EN 1994-1-1 6.6.5.7 has 2.5·d for one kind of slab and 4·d for the other; the target specification and the recollection of the clause disagree on which is which, so the larger one counts for both until the print is read (unverified `ndp.en1994.2.stud-cross-spacing`).
+pub fn stud_cross_spacing_min_m(d_m: f64) -> f64 {
+    4.0 * d_m
 }
 
 /// 🕸️ C-19/C-54 minimum transverse reinforcement [m²/m] of a slab of concrete height `hc_m`: 0.002·h_c (EN 1994-1-1 6.6.6.3, unverified `ndp.en1994.2.min-transverse-reinforcement`).

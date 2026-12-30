@@ -1,0 +1,89 @@
+[
+  [
+    "empty",
+    [],
+    false
+  ],
+  [
+    "fragmented exact",
+    [
+      [
+        "L ",
+        1
+      ],
+      [
+        "é",
+        255
+      ]
+    ],
+    false
+  ],
+  [
+    "overflow across suffix",
+    [
+      [
+        "x",
+        509
+      ],
+      [
+        " suffix",
+        1
+      ]
+    ],
+    true
+  ],
+  [
+    "four byte boundary",
+    [
+      [
+        "x",
+        507
+      ],
+      [
+        "😀",
+        2
+      ],
+      [
+        " )",
+        1
+      ]
+    ],
+    true
+  ],
+  [
+    "overflow part",
+    [
+      [
+        "long ",
+        1
+      ],
+      [
+        "€",
+        20000
+      ],
+      [
+        " (end)",
+        1
+      ]
+    ],
+    true
+  ],
+  [
+    "boundary falls at next part",
+    [
+      [
+        "a",
+        509
+      ],
+      [
+        "€",
+        1
+      ],
+      [
+        "x",
+        1
+      ]
+    ],
+    true
+  ]
+]

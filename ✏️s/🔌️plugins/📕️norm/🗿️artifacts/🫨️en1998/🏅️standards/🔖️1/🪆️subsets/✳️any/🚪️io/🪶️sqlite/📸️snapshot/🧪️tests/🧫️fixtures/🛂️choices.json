@@ -1,1 +1,35 @@
-{"deGroundCombo":["A-R","B-R","C-R","B-T","C-T","C-S"]}
+{
+  "deGroundCombo": ["A-R", "B-R", "C-R", "B-T", "C-T", "C-S"],
+  "columns": [
+    ["en1998_document", "annex", ["En", "De"]],
+    ["en1998_site", "de_ground_combo", ["A-R", "B-R", "C-R", "B-T", "C-T", "C-S"]],
+    ["en1998_site", "en_ground_type", ["a", "b", "c", "d", "e"]],
+    ["en1998_site", "en_spectrum_type", ["type1", "type2"]],
+    ["en1998_site", "importance_class", ["i", "ii", "iii", "iv"]],
+    ["en1998_system", "direction", ["x", "y"]],
+    ["en1998_system", "system_type", ["frame", "wall", "dual", "masonry"]],
+    ["en1998_system", "material", ["rc", "steel", "composite", "timber", "masonry"]],
+    ["en1998_system", "ductility_class", ["dcl", "dcm", "dch"]],
+    ["en1998_member", "material", ["rc", "steel", "composite", "timber", "masonry"]],
+    ["en1998_member", "role", ["beam", "column", "wall", "brace"]],
+    ["en1998_member", "effective_stiffness_basis", ["simplified", "declared"]],
+    ["en1998_building", "t1_method", ["ct", "rayleigh", "given"]],
+    ["en1998_building", "drift_limit_class", ["brittle", "ductile", "isolated"]],
+    ["en1998_building", "storey_stiffness_basis", ["simplified", "declared"]],
+    ["en1998_assessment", "knowledge_level", ["kl1", "kl2", "kl3"]],
+    ["en1998_assessment", "limit_state", ["nc", "sd", "dl"]],
+    ["en1998_building", "analysis_method", ["derived", "lf", "mrs", "pushover", "nlth"]],
+    ["en1998_building", "structural_model", ["planar", "spatial", "unstated"]],
+    ["en1998_assessment", "analysis_method", ["derived", "lf", "mrs", "pushover", "nlth"]],
+    ["en1998_silo", "content_category", ["a", "b", "c", "d", "e", "f", "g", "h", "snow", "wind", "trafficNormal", "trafficRoadSevere", "trafficRail"]],
+    ["en1998_tank", "content_category", ["a", "b", "c", "d", "e", "f", "g", "h", "snow", "wind", "trafficNormal", "trafficRoadSevere", "trafficRail"]],
+    ["en1998_diaphragm", "material", ["concrete", "timber", "steelDeck"]],
+    ["en1998_pier", "stiffness_basis", ["declared", "computed"]],
+    ["en1998_bearing", "device_kind", ["fixed", "elastomeric", "sliding", "isolator"]],
+    ["en1998_storey_variable", "category", ["a", "b", "c", "d", "e", "f", "g", "h", "snow", "wind", "trafficNormal", "trafficRoadSevere", "trafficRail"]],
+    ["en1998_bridge_variable", "category", ["a", "b", "c", "d", "e", "f", "g", "h", "snow", "wind", "trafficNormal", "trafficRoadSevere", "trafficRail"]],
+    ["en1998_tower_variable", "category", ["a", "b", "c", "d", "e", "f", "g", "h", "snow", "wind", "trafficNormal", "trafficRoadSevere", "trafficRail"]],
+    ["en1998_tank_shell_section", "quality", ["unconfirmed", "normal", "quality", "very-high"]],
+    ["en1998_tank_shell_assessment", "scope", ["unconfirmed", "cylindrical-steel"]]
+  ]
+}

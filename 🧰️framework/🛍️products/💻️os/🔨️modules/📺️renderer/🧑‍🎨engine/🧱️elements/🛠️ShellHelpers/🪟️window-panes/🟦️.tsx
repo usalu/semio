@@ -15,7 +15,7 @@ import { type ShellAction } from "../../🐚️Shell/🎛️shell-actions/🟦�
 import { inputActionWithWindowV1, type ShellInputActionV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
 import { actionDescriptionText, EMPTY_APP_LABELS_OVERLAY, resolveActionArgDef, resolveAppLabel, type ResolvedActionDefinition, resolveManifestLabel, ribbonParentLabel, shellLabel } from "../🏷️labels/🟦️.tsx";
 import { FRAMEWORK_RESERVED_ACTION_IDS } from "../🔩️plumbing/🆔️action-ids/🟦️.ts";
-import { actionRequiresStagedForm, stagedArgTreeItem } from "./📝️staged-args/🟦️.tsx";
+import { actionRequiresStagedForm, stagedArgIssueRows, stagedArgTreeItem } from "./📝️staged-args/🟦️.tsx";
 
 //#region ShellHelpers
 //#region 🧰️WindowActionPane
@@ -107,7 +107,7 @@ export function buildActionCategoryTree(
         id: `action.category.${category.id}.form`,
         label: expandedAction.label,
         defaultOpen: true,
-        items: [...(request === undefined ? [] : [{ id: `action.${expandedAction.id}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...expandedAction.args.map((def, position) => {
+        items: [...(request === undefined ? [] : [{ id: `action.${expandedAction.id}.presentValues`, label: "", control: <PresentValuesNoticeV1 request={request} /> }]), ...stagedArgIssueRows(`action.${expandedAction.id}.form.issues`, expandedAction.args, waiting === undefined ? missing : []), ...expandedAction.args.filter((def) => def.presentation?.kind !== "hidden").map((def, position) => {
           const item = stagedArgTreeItem(
             `action.${expandedAction.id}.arg.${def.id}`,
             def, effective[def.id], (value) => onStageArg(expandedAction.id, def.id, value), formDisabled,
@@ -161,7 +161,7 @@ function utilityBlocksAction(disabled: boolean, action: string): boolean {
 function WindowActionTree({ sections }: { readonly sections: TreeDataSection[] }): ReactElement {
   return (
     <div data-slot="window-action-pane" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-      <Tree className="min-h-[var(--size-workbench)] flex-auto overflow-x-hidden overflow-y-auto overscroll-contain" sections={sections} showLines={false} sortableSections={false} />
+      <Tree className="shrink-0" sections={sections} showLines={false} sortableSections={false} />
     </div>
   );
 }

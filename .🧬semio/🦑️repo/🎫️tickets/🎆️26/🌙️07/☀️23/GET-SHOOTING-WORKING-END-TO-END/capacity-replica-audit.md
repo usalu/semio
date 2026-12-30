@@ -1,0 +1,7 @@
+# Capacity and replica audit
+
+At the sampled status, both tool-query processes 22643 and 26632 were live 512 MB queued requests, waiting for memory; each was approximately 2075 MB short. The machine had 4121 MB available, a 2457 MB floor and -1563 MB admission spare after charges, with 9 grants and 11 waiters. Lease status reported zero waiting leases and zero deadlock cycles. The reported active cargo artifact plan for PID 63559 was marked progressing. Long age alone does not establish a stale process.
+
+`repo session status a1pgqlzweh0` reported this chat session live with zero grants and zero leases. `a13os7buuft` was live with four grants. No stale owned capacity session was established. `repo replica status --local` reported daemon 62314 ready with a 502 ms heartbeat. No replica intervention is indicated by these observations.
+
+The documented local admission route is `repo capacity run`, subject to the capacity governor. `repo tools exec --light` is documented only for short queries; it is not a test execution or a way to alter the already-running test-file verifier. The supported alternate test routes are `repo test-file --remote-only` and `repo fleet run --on <worker|any> test-file ...`, which require an eligible verified worker. Fleet host status listed g1-m01 and g1-m12 free at the sample, but this alone does not establish test eligibility; the readiness query failed to read the fleet store, and g1-m12 lacked awake-service assurance. No processes, sessions, replica state, or shared setup were changed.

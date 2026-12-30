@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>semio · Space programming · Raumprogramm</title>
+    <meta name="description" content="Plan spaces, areas and adjacencies of a building in your browser. · Räume, Flächen und Nachbarschaften eines Gebäudes im Browser planen." />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <script>
+      (function () {
+        var preferred = navigator.languages || [];
+        for (var index = 0; index < preferred.length; index++) {
+          var language = String(preferred[index]).slice(0, 2).toLowerCase();
+          if (language === "en" || language === "de") return document.documentElement.setAttribute("lang", language);
+        }
+      })();
+    </script>
+    <style>
+      html, body, #root { height: var(--ui-available-height, 100dvh); margin: 0; }
+    </style>
+  </head>
+  <body class="w-screen overflow-hidden bg-background text-foreground">
+    <div class="h-full w-full" id="root"></div>
+    <noscript>
+      <p lang="en">This editor needs JavaScript. Switch it on and reload the page.</p>
+      <p lang="de">Dieser Editor benötigt JavaScript. Aktiviere es und lade die Seite neu.</p>
+    </noscript>
+    <script type="module" src="./entry.ts"></script>
+  </body>
+</html>

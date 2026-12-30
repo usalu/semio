@@ -1,0 +1,8 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: The record of the promotion a worker's command entry runs, read by the TypeScript of the fleet status only. DE: Der Eintrag über die Beförderung, die der Befehlseinstieg eines Workers ausführt; nur das TypeScript des Flottenstatus liest ihn.",
+ "definitions": {
+  "PromotedPolicy": {"const": {"name": "promoted.json", "maximumBytes": 1024}},
+  "Promoted": {"description": "EN: What a worker publishes beside its serve verdict: the promotion its command entry runs and since when it is behind the live tree (`null`: the newest version runs); `repo fleet status` names a worker that has been behind for long. DE: Was ein Worker neben seinem Bedienurteil veröffentlicht: die Beförderung, die sein Befehlseinstieg ausführt, und seit wann er hinter dem Arbeitsbaum liegt (`null`: die neueste Fassung läuft); `repo fleet status` nennt einen Worker, der lange zurückliegt.", "type": "object", "additionalProperties": false, "required": ["version", "origin", "updatedMs", "promotedAtMs", "digest", "behindSinceMs"], "properties": {"version": {"const": 1}, "origin": {"type": "string", "minLength": 1}, "updatedMs": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}, "promotedAtMs": {"type": "integer", "minimum": 1, "maximum": 8640000000000000}, "digest": {"type": "string", "pattern": "^[0-9a-f]{64}$"}, "behindSinceMs": {"type": ["integer", "null"], "minimum": 1, "maximum": 8640000000000000}}}
+ }
+}

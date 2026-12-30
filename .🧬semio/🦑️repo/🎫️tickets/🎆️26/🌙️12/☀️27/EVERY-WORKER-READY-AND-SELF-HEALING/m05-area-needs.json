@@ -1,0 +1,887 @@
+{
+"needs": {
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🎟️caller/🦀️.rs": {
+"verdict": "join",
+"names": [
+"advance_fixture_clock",
+"observe_turn",
+"renew_stock_at_low_water"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🫧️transient/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🏪️stores/📥️staging/🪜️maintenance-ladder/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🫧️ephemeral/🌫️transient-and-interaction-stores/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🗄️store-owners/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/🎚️config/🧭️owner-registry/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👥️presence/👥️presence-store-and-peers-publication/🦀️.rs": {
+"verdict": "join",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧱️store-components/📥️lifted/🏪️store/🏗️store-owners-retained-reads-and-retirements/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"snapshot_read_census"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/🏗️surface-builders/🦀️.rs": {
+"verdict": "join",
+"names": [
+"keybinding_invoke"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🪟️window-kinds-and-panels/🦀️.rs": {
+"verdict": "join",
+"names": [
+"keybinding_invoke"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧰️fixtures/🐚️shell/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🖥️host/🗂️registry/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🏗️builder/🧩️app/🏗️try-build-definition/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🔨️modules/🛂️manifest/🧱️app-surface/🧬️app-definition/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🖥️host/🧪️tests/🔬️app-router/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️wgpu-unit/🧰️dock-fixtures-and-sample-app/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🔨️modules/🖥️platform/🧪️tests/🔬️unit/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🖥️host/🧪️tests/🔬️host-unit/🛟️rollback-contributions-and-recovery/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🖥️host/🧪️tests/🔬️host-unit/🔌️plugin-registry-and-hot-swap/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🖥️host/🧪️tests/🔬️registry-unit/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🔬️wgpu-shell-bound/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🌉️mcp/🧪️tests/🧱️source-builders/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🧰️testkit/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🖥️host/🧪️tests/🔬️host-unit/🧰️host-fixtures/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🔬️wgpu-shell-chrome-parity/📚️fixtures-and-parity-builders/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛰️Dock/🧪️tests/🪟️app-mode-layouts/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_command_refs"
+]
+},
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/📐️annotation-codecs/🦀️.rs": {
+"verdict": "join",
+"names": [
+"World3dKey"
+]
+},
+"🧰️framework/🔨️modules/🖱️ui/🎬️scene/📏️world3d-modelling/🟦️.ts": {
+"verdict": "join",
+"names": [
+"World3dKey"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/📏️modelling/🟦️.tsx": {
+"verdict": "join",
+"names": [
+"World3dKey"
+]
+},
+"🧰️framework/🔨️modules/🌱️value/📋️registry/🎫️requests/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"is_executing"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🧩️app/🛬️lifted/⏯️tool-run/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"ToolRunSharedWorkAdmission",
+"ToolRunSharedWorkRelease"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🔭️artifact-view/🦀️.rs": {
+"verdict": "join",
+"names": [
+"linked_window_transient"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🖼️render-surface/🦀️.rs": {
+"verdict": "join",
+"names": [
+"linked_window_transient"
+]
+},
+"🧰️framework/🔨️modules/🛂️manifest/🖼️view-model/🦀️.rs": {
+"verdict": "join",
+"names": [
+"ViewWindowIncarnation",
+"window_incarnation",
+"window_incarnations"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/scene-page-owner.rs": {
+"verdict": "new",
+"names": [
+"SceneLaneIdentity"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🪟️window/world3d-borrowed.rs": {
+"verdict": "new",
+"names": [
+"world3d_surface_from_borrowed_pages"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs": {
+"verdict": "join",
+"names": [
+"world3d_surface_from_borrowed_pages"
+]
+},
+"🧰️framework/🔨️modules/🧵️job/⏱️context/📒️ledger/🦀️.rs": {
+"verdict": "join",
+"names": [
+"stock_can_ever_supply"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"advance_fixture_clock"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-laws/🦀️.rs": {
+"verdict": "join",
+"names": [
+"advance_fixture_clock"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔀️actions/📨️command-dispatch/📨️dispatch-app-switch/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_incarnations"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/📨️command-dispatch/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_incarnations"
+]
+},
+"🧰️framework/🔨️modules/🛂️manifest/🧪️tests/🔬️view-context-capacity/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_incarnations"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📃️mounted/🖼️view-retirement/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"window_incarnations"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs": {
+"verdict": "join",
+"names": [
+"window_incarnations"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👁️view/🪪️operation-contexts/🦀️.rs": {
+"verdict": "join",
+"names": [
+"AppEntityIdentityCursor",
+"AppEntityIdentityKind",
+"bytes_for_admission"
+]
+},
+"🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔖️checkpoint-and-work-contract/🦀️.rs": {
+"verdict": "join",
+"names": [
+"ReadyForOriginalEmit"
+]
+},
+"🧰️framework/🔨️modules/🧵️job/⏱️context/🛫️encoding/🦀️.rs": {
+"verdict": "clean",
+"names": [
+"resume_native_allocation"
+]
+}
+},
+"nowhere": {
+"_000_000_048": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🧪️tests/🔬️unit/🦀️.rs"
+],
+"wxEndBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"radiusBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"singularReachBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"minAngleBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"cornerAngleBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"meshFaceSizes": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"fromBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"maxSizeBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"growthRateBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"minSizeBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"meshDocument": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"wyEndBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"passGrowthBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"sizeBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"wzEndBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"sizeRatioBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"targetErrorBits": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"analysisOrder": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"_cleared": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"optCount": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts"
+],
+"ANALYSIS_ORDERS": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts"
+],
+"PRECONDITIONERS": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts"
+],
+"FORMULATIONS": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🟦️.ts"
+],
+"meshEdgeSize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🟦️.ts"
+],
+"given_supports": [
+"✏️s/🔨️modules/🏗️fem/⚙️engine/🧮️analyses/🐚️shell-regions/🦀️.rs"
+],
+"_123_456": [
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🖥️app-surface/📋️result-tables/🧪️tests/🦀️.rs"
+],
+"semio_s_artifact_fem_2d_editor_exchange": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🚀️ui-helpers-and-app-assembly/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_mesh_load_action": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🖥️play-app/🦀️.rs"
+],
+"semio_s_fem_pack_envelope": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📤️exchange/📦️packages/🦀️rust/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_exchange": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📋️manifest/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs"
+],
+"edgeregionIdrindexendNodeId": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"orderquadraticsizesingularitiesmodedetectsizesids1targetkindpointatsize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdfixedTxTyedgeregionIdrindexendNodeId": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"ordercubic": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"modalCountbucklingCountdeformationScalesolveriterativepreconditionerjacobiformulationplaneStrain": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"targetkindnodeidn1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdnfixedTx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"stress_weight": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧱️model-step/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🪜️solve-step/🍓️staged-step/🧮️solve-and-recovery-stages/🦀️.rs"
+],
+"contour_sums": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧱️model-step/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🪜️solve-step/🍓️staged-step/🧮️solve-and-recovery-stages/🦀️.rs"
+],
+"test_visibility": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧱️model-step/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_mesh_index": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🪜️solve-step/📦️packages/🦀️rust/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_visual_state": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔧️numerical-fixture/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧱️model-step/🗂️mesh-index/topology-index.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧱️model-step/🗂️mesh-index/weld-index.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🪜️solve-step/📦️packages/🦀️rust/🦀️.rs"
+],
+"releaseStartRy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"releaseStartRz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"releaseEndRx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"releaseEndRz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"releaseEndRy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"releaseStartRx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🟦️.ts"
+],
+"next_wx_end": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs"
+],
+"next_wz_end": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs"
+],
+"next_from": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs"
+],
+"next_wy_end": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🔺️diff/🦀️.rs"
+],
+"_500usize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs"
+],
+"fillcolor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs"
+],
+"fontFamilyShare": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧪️tests/🔬️unit/🦀️.rs"
+],
+"opmoveVertexentityIdbodyvertexIdv": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsup1nodeIdn1fixedTxTy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idsup3nodeIdn3fixedTxTz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindbaride2startn2endn3materialIdm1sectionIds1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idm1nameS355egnurho": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idsol1nameExpanded": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"TxTzRxRyRz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idc3nameACCtermslc1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idc1nameULStermslc1lc2": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindbaride3startn1endn3materialIdm1sectionIds1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"CoreoutlineholesbaseZheightlayersmeshSizematerialIdm1axisz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindnodalidl4nodeIdn2dofTxvalue": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindmemberLoadidl2elementIde1frameglobalwxwywzwxEndwyEndwzEndfromto": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idsol2nameAnnexoutlineholesbaseZheightlayersmeshSizematerialIdm1axisz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"ids3nameHEB200areaiyizj": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"ids1nameIPE220areaiyizj": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idn3xyz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idn4xyz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idm3nameGL24hegnurho": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idlc3namewindloadsselfWeight": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"modalCountbucklingCountdeformationScale": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_preparation": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_clipboard": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_entities": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📦️packages/🦀️rust/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_solid_commands": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/📦️packages/🦀️rust/🦀️.rs"
+],
+"mutationchangeCombinationTermidc1caseIdlc1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeCombinationTermidc1caseIdlc1factor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeElementide1patchkindbeam": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeCombinationNameidc1nameNew": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSectionidsec1patcharea": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSupportids1patchtx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeLoadcaseIdlc1idl1patchkindnodalvalue": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeNodeidn1patchx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeRegionidgeometrypatchholes": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idc1nameULS": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindnodalidl1nodeIdn3dofTyvalue": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idr2nameAnnexoutlineholesthicknessmaterialIdm1meshSize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"ids3nameHEB200areaiy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idc3nameACCtermscaseIdlc1factor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idsup3nodeIdn3fixedTx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idm1nameS355enurho": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idm3nameGL24henurho": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"SlaboutlineholesthicknessmaterialIdm1meshSize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"ids1nameIPE220areaiy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"idr1nameExpanded": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"btermscaseIdlc1factorcaseIdlc2factor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🏭️generator/🧩️json/🦀️.rs"
+],
+"kindtextidxyfillcolortextcontentsizefontFamily": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🦀️.rs"
+],
+"_000_000_091": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🧪️tests/🛑️solve-control/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_retained_contract": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📬️store-preparation/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/🦀️.rs"
+],
+"_210_000": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/⏱️command-cost/🦀️.rs"
+],
+"_420_000": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/⏱️command-cost/🦀️.rs"
+],
+"_207_500": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/⏱️command-cost/🦀️.rs"
+],
+"_473_000": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/⏱️command-cost/🦀️.rs"
+],
+"_184_600": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧪️tests/⏱️command-cost/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_geometry_import": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📥️geometry-import/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📥️geometry-import/🧵️work.rs"
+],
+"sampledAtUs": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/📊️results/🫧️transient/🧬️schema/🟦️.ts"
+],
+"semio_s_artifact_fem_3d_editor_view_commands": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/📦️packages/🦀️rust/🦀️.rs"
+],
+"semio_s_artifact_fem_3d_editor_numerical": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🧵️session/🎞️visual-job/🧪️tests/🔧️numerical-fixture/🦀️.rs"
+],
+"kindpolylineidanchorpointscolor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🏹️force-glyph/🦀️.rs"
+],
+"kindcircleidanchorxywidthheightcolor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🌡️thermal-glyph/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🏹️force-glyph/🦀️.rs"
+],
+"kindlineidanchorx0y0x1y1color": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🌡️thermal-glyph/🦀️.rs"
+],
+"kindtextidanchorxytextcontentsize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🌡️thermal-glyph/🦀️.rs"
+],
+"kindcircleidxywidthheightcolor": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/📍️field-glyph/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🧷️support-glyph/🦀️.rs"
+],
+"kindlineidx0y0x1y1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/📍️field-glyph/🦀️.rs"
+],
+"kindlineidx0y0x1y1color": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧱️model/🧵️visual-job/🧷️support-glyph/🦀️.rs"
+],
+"mutationchangeElementide1patchkindframe": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSolididgeometrypatchholes": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🚪️io/💾️binary/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs"
+],
+"alpha_ordinal": [
+"✏️s/🔌️plugins/🏗️fem/⚙️engine/🧱️material/🦀️.rs"
+],
+"sizesidptargetkindpointatsize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"kindpoint": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdfixedTxTzfacesolidIdbindex": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"facesolidIdbindex": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"sizesingularitiesmodedetectsizesids1targetkindpointatsize": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"targetkindsolidids1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"sizesidrtargetkindregionidr1size": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"orderquadratic": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"targetkindpointat": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"modalCountbucklingCountdeformationScalesolveriterativepreconditionerjacobi": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/🧪️tests/🔬️unit/🦀️.rs"
+],
+"outlinebad": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧊️add-solid/🧪️tests/🔬️unit/🦀️.rs"
+],
+"enFootprint": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"soliddeVolumenk": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"enPreparing": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"prepareddeGrundriss": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"enAssembling": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"zusammensetzen": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"footprintdeGrundriss": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🗃️retained-commands/solid-work.rs"
+],
+"solidIdsol1": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧱️add-face-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"solidIdsol1face": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🧱️add-face-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idanother": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧪️tests/diff-tests.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧪️tests/diff-tests.rs"
+],
+"idfreshx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧪️tests/diff-tests.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧪️tests/diff-tests.rs"
+],
+"idother": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSolididsteelpatchenewSolid": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-solid/🧪️tests/🔬️unit/🦀️.rs"
+],
+"kindnodePairstartNodeIdmissingendNodeIdmissing": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🩹️patch-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"destinationCaseId": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"transformFootprint": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"pointLoadIds": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"footprintVertex": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"selectedPointLoadIds": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"footprintPoint": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"openingLoop": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts",
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"kindtop": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/mesh-face-tests.rs"
+],
+"kindbase": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/mesh-face-tests.rs"
+],
+"kindsidestartVertexIdv": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/mesh-face-tests.rs"
+],
+"endVertexIdv": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🏗️structure/mesh-face-tests.rs"
+],
+"pivotXpivotYdxdyanglesxsy": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeRegionidsteelpatchenewRegion": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationmoveSelectionnodeIdsregionIds": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🕸️mesh/🧬️schema/🧬️mutations/🩹️change-region/🧪️tests/🔬️unit/🦀️.rs"
+],
+"boundaryPoint": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"boundaryVertex": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🌐️any/🧬️schema/🧬️mutations/🟦️.ts"
+],
+"solidIdsol1caseIdlivexyzfxfyfz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/🌐️any/✏️editor/🎮️commands/🔘️add-point-load/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdnfixedTxRz": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdnfixedTxTx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSupportids1patch": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"idsnodeIdnfixedRzTx": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs"
+],
+"mutationchangeSupportidsteelpatchenewSupport": [
+"✏️s/🔌️plugins/🏗️fem/🗿️artifacts/◻️2d/🏅️standards/🔖️1/🪆️subsets/🛡️boundary/🧬️schema/🧬️mutations/🩹️change-support/🧪️tests/🔬️unit/🦀️.rs"
+]
+}
+}

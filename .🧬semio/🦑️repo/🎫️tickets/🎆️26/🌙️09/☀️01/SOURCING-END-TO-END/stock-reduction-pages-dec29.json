@@ -1,0 +1,28 @@
+[
+  {
+    "case": "full reduction",
+    "chunks": [
+      "6162",
+      "6364"
+    ],
+    "cancelAfter": null,
+    "expected": "61626364"
+  },
+  {
+    "case": "cancel after first chunk",
+    "chunks": [
+      "6162",
+      "6364"
+    ],
+    "cancelAfter": 1,
+    "expected": "6162"
+  },
+  {
+    "case": "cancel before bytes",
+    "chunks": [
+      "6162"
+    ],
+    "cancelAfter": 0,
+    "expected": ""
+  }
+]

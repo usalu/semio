@@ -1,0 +1,62 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust/Cargo.toml
+@@ -37,6 +37,7 @@
+ semio-framework = { path = "../../../../../../../📦️packages/🦀️rust" }
+ semio-ui-locale = { path = "../../../../../../../🔨️modules/🖱️ui/🌐️locale/📦️packages/🦀️rust" }
+ semio-framework-async = { path = "../../../../../../../🔨️modules/⏳️async/📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ semio-framework-diagnostic = { path = "../../../../../../../🔨️modules/⚠️diagnostic/📦️packages/🦀️rust" }
+ semio-framework-dsl = { path = "../../../../../../../🔨️modules/🗣️dsl/📦️packages/🦀️rust" }
+ semio-framework-hash = { path = "../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🛬️lifted/🏃️runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/🛬️lifted/🏃️runtime/🦀️.rs
+@@ -320,7 +320,49 @@
+     if capability == semio_framework::kernel::extension_routing::EXTENSION_LANE_PROBE_CAPABILITY {
+         return extension_lane_probe(request, cx);
+     }
++    if capability == semio_framework_content_feed::CONTENT_WRITE_CAPABILITY || capability == semio_framework_content_feed::CONTENT_RELEASE_CAPABILITY {
++        return extension_content(capability, request, cx);
++    }
+     EXTENSION_BUNDLE.with(|slot| slot.try_borrow_mut().map_err(|_| plugin_internal_fault("extension invocation authority is busy"))?.invoke(capability, request, cx))
++}
++semio_plugin_abi::component_persistent_local! {
++    static CONTENT_STORE: RefCell<semio_framework_content_feed::ContentStore> = RefCell::new(Default::default());
++}
++/// 🗄️ Lends the files the host fed this extension to the operator that reads them.
++pub fn with_content_store<R>(read: impl FnOnce(&semio_framework_content_feed::ContentStore) -> R) -> R {
++    CONTENT_STORE.with(|store| read(&store.borrow()))
++}
++/// 📥️ `content.write` takes one lane frame and answers what is held; `content.release` takes `{"holder":…}`.
++fn extension_content(capability: &str, request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {
++    if cx.should_yield() || cx.is_cancelled() {
++        return Ok(ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None });
++    }
++    let refuse = |code: &'static str| Fault::new(FaultOrigin::Framework, FaultCode::new(code), format!("{capability} refused the call"));
++    let writing = capability == semio_framework_content_feed::CONTENT_WRITE_CAPABILITY;
++    let (header, body) = if writing {
++        semio_framework::kernel::extension_routing::decode_extension_lane_frame(request).ok_or_else(|| refuse("content.range"))?
++    } else {
++        (std::str::from_utf8(request).map_err(|_| refuse("content.range"))?, &[][..])
++    };
++    let header = serde_json::from_str::<Value>(header).map_err(|_| refuse("content.range"))?;
++    let holder = header["holder"].as_str().filter(|holder| !holder.is_empty()).ok_or_else(|| refuse("content.range"))?;
++    let retained_progress = RetainedCloneProgress { copied_items: 1, copied_bytes: body.len(), retained_capacity_bytes: 2 * semio_framework_content_feed::CONTENT_PAGE_BYTES as usize, ..Default::default() };
++    if !retained_progress.fits(cx.retained_grant()) {
++        return Err(refuse("content.grant"));
++    }
++    let answer = CONTENT_STORE.with(|store| {
++        let mut store = store.borrow_mut();
++        if !writing {
++            return Ok(serde_json::json!({ "$content": { "released": store.release(holder) } }));
++        }
++        let (root, byte_size, offset) = header["root"].as_str().zip(header["byteSize"].as_u64()).zip(header["offset"].as_u64()).map(|((root, byte_size), offset)| (root, byte_size, offset)).ok_or_else(|| refuse("content.range"))?;
++        let receipt = store.write(holder, root, byte_size, offset, body).map_err(|fault| refuse(fault.code()))?;
++        Ok(serde_json::json!({ "$content": { "root": root, "byteSize": receipt.byte_size, "held": receipt.held, "next": receipt.next, "complete": receipt.complete } }))
++    })?;
++    let payload = serde_json::to_vec(&answer).map_err(|_| refuse("content.range"))?;
++    cx.consume_retained(retained_progress).map_err(|error| FaultFrom::to_fault(&error))?;
++    cx.consume_fuel(1);
++    Ok(ExtensionInvokeStep { payload: Some(payload), retained_progress, refusal: None })
+ }
+ /// 📡️ One leaf per call for `{"answerBytes":n,"leaf":k}`: leaf `k` of `n` bytes, or for `n` = 0 the received body length (`u32` little endian). Charged to the turn grant; a grant that cannot carry it is named in a typed fault.
+ fn extension_lane_probe(request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<ExtensionInvokeStep, Fault> {

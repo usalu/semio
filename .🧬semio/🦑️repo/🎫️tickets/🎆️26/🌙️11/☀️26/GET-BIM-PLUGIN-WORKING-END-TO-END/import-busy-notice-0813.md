@@ -1,0 +1,5 @@
+# Busy file import notice
+
+When a selected-file import is refused because another import owns its admission slot, the live route selects `import-busy`. Its English and German runtime text incorrectly described an Open file operation. This is visible in the selected-file import flow, including weather file imports. The existing language-neutral busy fixture specifies the intended import wording, and the change restores those two translations while retaining the filename and stable notice key.
+
+The picked-file suite failed the existing fixture assertion before the change in `20261228T081253745Z-24233-eu5r8n`; afterward `20261228T081329040Z-25775-gqbblt` passed all 51 tests and 280 assertions. The selected-file admission and completion suite passed 13 tests and 42 assertions in `20261228T081329040Z-25776-te0f4m`. The package routing suite also passed 50 tests using its independent fflate reference in `20261228T081253746Z-24234-mtwaup`. These are source-level tests; the new release has not yet been exercised in a browser.

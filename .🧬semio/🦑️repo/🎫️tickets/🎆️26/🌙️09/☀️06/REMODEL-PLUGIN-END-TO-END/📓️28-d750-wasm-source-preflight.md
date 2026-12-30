@@ -1,0 +1,5 @@
+# d750 component source preflight
+
+Against retained `d75090b2fec5`, the existing Rust source resolver and active-line counter were invoked by `📜️audit-d750-wasm-source.ts` with wasm32/unknown cfg and the `🌎️hub/Cargo.lock` package-name closure rooted at `semio-hub-remodel-component`. It checked 1,031 workspace entries and reported no unresolved source modules. It reported one candidate over the default 4,000 active-line ceiling: `semio-s-artifact-stdio-dwg-read-records`, 4,540 lines.
+
+This lock-name closure deliberately over-approximates target, feature and dev-dependency selection; generated inputs and actual per-compiler-unit cfg are not established. Therefore the DWG finding is not yet a demonstrated selected unit or definite blocker. The component manifest directly declares `semio-framework-pack`, `semio-hub-remodel`, and `semio-plugin`; their scanned source entries did not report a resolver error or line breach under this simplified cfg. No Cargo graph, compile, or new build was launched. Managed run: `20261228T171543044Z-97864-72p1nq`.

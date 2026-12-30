@@ -1,0 +1,17 @@
+# GitHub Pages candidate size gate
+
+The candidate acceptance now checks verified current-candidate receipt entries and receipt bytes before Chrome. It reports total and ten largest paths, rejects any file above 100 MiB and conservatively rejects totals above 1,000,000,000 bytes. It reuses the already verified file list; it does not re-read asset bodies for this check. The standalone command takes a candidate directory and accepted receipt SHA-256, and uses the canonical candidate verifier. The check covers the current candidate only: the final Pages checkout may additionally retain old releases or unmanaged files, so its full published size must be accounted for before promotion. It does not measure Git history or browser transfer. GitHub documents the [100 MiB Git file limit](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github) and [1 GB Pages site limit](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+
+Boundary fixture: run 20261228T095659621Z-24453-eynbxt, one test and five assertions passed. No candidate or deployment was available for an actual size result.
+
+## Destination recheck, 28 December
+
+Read-only inspection run 20261228T100519922Z-43834-25ognz found the Pages checkout root contains .git, CNAME (19 bytes), and README.md (22 bytes), with no publication receipt or retained release tree. This observation is time-specific and does not pin the destination. The candidate-only check still cannot enforce the final aggregate once retained releases or unmanaged published files exist. Before promotion, account for the exact planned retained and current files plus unmanaged published files and destination receipt, excluding .git, under the same per-file and aggregate limits; recheck under the publisher destination lock to prevent a race. Actual candidate routing and browser verification remain pending. No destination changes were made.
+
+## Promotion guard
+
+The shared site publication owner now evaluates the complete projected destination under its existing publication lock before installation: incoming files, retained release assets, remaining unmanaged files and the actual final receipt. It excludes `.git` internals and removed or replaced paths; CNAME and README remain counted. Links and special files outside the excluded Git internals are refused. On a no-op, the existing receipt's actual size is used. The existing managed `files` report stays unchanged, while `totalBytes` for promotion now names the full projected destination. Other publication modes retain their existing accounting.
+
+The repository's host profile is 100,000,000 bytes per file and 1,000,000,000 bytes total. This is the project's conservative profile, distinct from the 100 MiB Git platform file limit. The ticket-only candidate checker now reads that authored profile rather than assuming 100 MiB; it still checks the candidate only.
+
+A neutral AJV-validated fixture and independent SQLite size oracle reproduced the missing final-destination check before implementation (run `20261228T100656358Z-47884-olxq5o`). The focused tests for boundary, unmanaged files, receipt and no-op existing receipt now pass 2/2; the ticket candidate profile test also passes (run `20261228T100832101Z-52388-my6bop`). The existing site suite passed 42/42 (run `20261228T100736705Z-49879-td84rp`). Tests operated only on temporary scratch destinations. No Pages destination was modified and no actual candidate size was measured in this check.

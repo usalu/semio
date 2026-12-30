@@ -1,0 +1,7 @@
+[
+  { "name": "native same publication", "worker": "/site/shards/worker.js?semio-site=0123456789abcdef", "target": "/site/core.wasm", "development": false, "direct": true },
+  { "name": "native outside publication", "worker": "/site/shards/worker.js?semio-site=0123456789abcdef", "target": "/other/core.wasm", "development": false, "direct": false },
+  { "name": "native different origin", "worker": "/site/shards/worker.js?semio-site=0123456789abcdef", "target": "/site/core.wasm", "foreign": true, "development": false, "direct": false },
+  { "name": "unmarked worker", "worker": "/site/shards/worker.js", "target": "/site/core.wasm", "development": false, "direct": false },
+  { "name": "development route", "worker": "/site/shards/worker.js", "target": "/other/core.wasm", "development": true, "direct": true }
+]

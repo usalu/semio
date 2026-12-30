@@ -23,7 +23,7 @@ pub fn fire_stops(duration_s: f64) -> Vec<f64> {
 }
 
 pub fn fire(d: &En1991Snapshot, out: &mut Out) {
-    let stops: Vec<(f64, f64)> = fire_stops(d.fire_duration).into_iter().filter_map(|m| gas_temperature_k(&En1991Snapshot { fire_duration: m * 60.0, ..d.clone() }).filter(|k| k.is_finite()).map(|k| (m, k - 273.15))).collect();
+    let stops: Vec<(f64, f64)> = fire_stops(d.fire_duration).into_iter().filter_map(|m| gas_temperature_k(&En1991Snapshot { fire_duration: m * 60.0, ..d.clone() }).filter(|k| k.is_finite()).map(|k| (m, k))).collect();
     let rows: Vec<(f64, String, String, String)> = stops.iter().map(|(m, _)| (m * 60.0, fire_field(*m), format!("{m} min"), format!("{} min", format!("{m}").replace('.', ",")))).collect();
     let borrowed: Vec<(f64, &str, &str, &str)> = rows.iter().map(|(t, f, en, de)| (*t, f.as_str(), en.as_str(), de.as_str())).collect();
     let Some(track) = tracks::timed(TRACK_FIRE, TrackKind::Time, ("Fire duration", "Branddauer"), &borrowed) else { return };

@@ -1,0 +1,502 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\227\202\357\270\217case-edits/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\227\202\357\270\217case-edits/\360\237\246\200\357\270\217.rs"
+index 6682879..45ad951 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\227\202\357\270\217case-edits/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\342\234\217\357\270\217editor/\360\237\247\252\357\270\217tests/\360\237\227\202\357\270\217case-edits/\360\237\246\200\357\270\217.rs"
+@@ -64,3 +64,60 @@ fn every_offered_choice_of_every_picker_is_stored_by_its_mutation() {
+         assert!(set(&document, "windZone", token).is_err(), "windZone refuses {token:?}");
+     }
+ }
++
++/// 🧾️ What a report says about one picked value: every row with its status, its utilisation and its explanation without the value itself.
++fn verdict(document: &En1991Snapshot, value: &str) -> Vec<(String, String, u64, String)> {
++    let strip = |text: &str| if value.is_empty() { text.to_owned() } else { text.replace(value, "·") };
++    semio_s_artifact_norm_en1991_inferences::evaluate(document).checks.into_iter().map(|check| (check.id, format!("{:?}", check.status), check.utilization.to_bits(), strip(&check.explanation.en))).collect()
++}
++
++/// 🎛️ Every choice a picker of the document offers reaches a branch of its own or is refused: a value no picker offers is refused by the mutation, reported as an input error of its field, or gives a report unlike that of every offered choice.
++#[test]
++fn every_offered_choice_of_the_document_reaches_its_own_branch_or_is_refused() {
++    use semio_s_artifact_norm_en1991_model::{FireMode, StructureKind, WindFace};
++    use semio_s_artifact_norm_en1991_mutations::{apply_en1991_mutation, resolve_edit};
++    use semio_s_plugin_norm_compliance::AnnexChoice;
++    const UNKNOWN: &str = "unheard-of";
++    let set = |document: &En1991Snapshot, path: &str, value: &str| -> Result<En1991Snapshot, String> {
++        resolve_edit(document, &NormEdit::SetField { path: path.to_owned(), value: DslValue::String(value.to_owned()) })?.iter().try_fold(document.clone(), |held, mutation| apply_en1991_mutation(&held, mutation).map(|(next, _)| next))
++    };
++    let showcase = En1991Snapshot::full_showcase();
++    let roof_face = WindFace { id: format!("{}-f", showcase.roofs[0].id), zone: "F".into(), ..showcase.wind_faces[0].clone() };
++    let showcase = En1991Snapshot { wind_faces: showcase.wind_faces.iter().cloned().chain([roof_face]).collect(), cases: Vec::new(), ..showcase };
++    let documents = [
++        En1991Snapshot { annex: AnnexChoice::De, structure_kind: StructureKind::Bridge, fire_mode: FireMode::Nominal, ..showcase.clone() },
++        En1991Snapshot { annex: AnnexChoice::En, structure_kind: StructureKind::Building, fire_mode: FireMode::Parametric, ..showcase },
++    ];
++    let (mut offered, mut read, mut faults) = (BTreeSet::new(), BTreeSet::new(), Vec::new());
++    for document in &documents {
++        let mut paths = Vec::new();
++        leaves(&document.to_value(), "", &mut paths);
++        let mut seen = BTreeSet::new();
++        for path in paths {
++            let Some(choices) = crate::field_meta::en1991_field_meta(&path).and_then(|spec| spec.choices()) else { continue };
++            let field = path.split('[').map(|part| part.split_once(']').map_or(part, |(_, rest)| rest)).collect::<Vec<_>>().join("[]");
++            if !seen.insert(field.clone()) {
++                continue;
++            }
++            offered.insert(field.clone());
++            let Ok(stranger) = set(document, &path, UNKNOWN) else {
++                read.insert(field);
++                continue;
++            };
++            let unknown = verdict(&stranger, UNKNOWN);
++            let leaf = path.rsplit('.').next().unwrap_or(&path);
++            if unknown.iter().any(|(id, ..)| id.contains(".input.") && id.ends_with(leaf)) {
++                read.insert(field);
++                continue;
++            }
++            let known: Vec<_> = choices.iter().map(|choice| (choice.value, set(document, &path, choice.value).map(|next| verdict(&next, choice.value)))).collect();
++            if known.iter().all(|(_, verdict)| verdict.as_ref() != Ok(&unknown)) {
++                read.insert(field);
++            } else if known.iter().any(|(_, verdict)| verdict.as_ref() != Ok(&unknown)) {
++                faults.extend(known.iter().filter(|(_, verdict)| verdict.as_ref() == Ok(&unknown)).map(|(value, _)| format!("{path} = {value} is calculated like a value nobody offers")));
++            }
++        }
++    }
++    assert!(faults.is_empty(), "{}", faults.join("\n"));
++    assert_eq!(offered, read, "every picker of the document is read in one of the two documents");
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene-members/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene-members/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
+index 083a0fe..11423dc 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene-members/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene-members/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
+@@ -18,10 +18,10 @@ pub fn qp_at(d: &En1991Snapshot, z: f64) -> Option<f64> {
+     part_1_4::peak_velocity_pressure_pa(d.annex, d.wind_zone, d.terrain_category, z, vb, d.air_density, d.orography_factor, d.mixed_terrain_upwind, d.mixed_terrain_distance, d.coast_or_island)
+ }
+ 
+-/// 🌬️ The tabulated (c_pe,10, c_pe,1) load cases of a wind face for the roof its id names, as the wind check reads them; empty on a hipped roof, whose table is not available.
++/// 🌬️ The tabulated (c_pe,10, c_pe,1) load cases of a wind face for the roof its id names, as the wind check reads them; empty on a roof whose table is not available.
+ pub fn face_load_cases(d: &En1991Snapshot, face: &WindFace) -> Vec<(f64, f64)> {
+     let roof = d.roofs.iter().find(|r| face.id.starts_with(&r.id)).or(d.roofs.first());
+-    if roof.is_some_and(|r| part_1_4::is_hipped_roof(&r.roof_type)) && part_1_4::is_hipped_zone(&face.zone) {
++    if roof.is_some_and(|r| part_1_4::roof_zone_gap(&r.roof_type, &face.zone).is_some()) {
+         return Vec::new();
+     }
+     let parapet_ratio = roof.filter(|r| r.has_parapet).map_or(0.0, |r| r.parapet_height / d.height.max(0.1));
+@@ -59,15 +59,21 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
+             let zone_id = face.map_or_else(|| format!("wind-zone-{letter}"), |f| format!("{}:wind-zone-{letter}", f.id));
+             let parts: Vec<Vec<Vec3>> = zone.parts.iter().map(|part| strip(&world(pose, &part.points), rank, owners.len())).collect();
+             let Some(candidates) = cpe_candidates(d, letter) else {
+-                if d.roofs.first().is_some_and(|r| part_1_4::is_hipped_roof(&r.roof_type)) && part_1_4::is_hipped_zone(&letter.to_string()) {
++                if let Some(gap) = d.roofs.first().and_then(|r| part_1_4::roof_zone_gap(&r.roof_type, &letter.to_string())) {
++                    let hipped = gap.number == "7.5";
+                     let (bound, collection) = (binding_of(report, face.map(|f| f.id.as_str()).as_slice()), face.map_or("@site".to_string(), |f| format!("@windFaces[id={}]", f.id)));
+                     for (index, points) in parts.iter().enumerate() {
+                         let id = if index == 0 { zone_id.clone() } else { format!("{zone_id}:part-{index}") };
+                         out.push(
+-                            Spec::new(EntityKind::Surface, id, collection.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: polygon3(points) } }), MaterialRole::Neutral, bi(|de| format!("{} {letter}", if de { "Winddruckzone Walmdach" } else { "Hipped-roof wind pressure zone" })), LAYER_WIND)
++                            Spec::new(EntityKind::Surface, id, collection.clone(), Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Polygon { polygon: polygon3(points) } }), MaterialRole::Neutral, bi(|de| format!("{} {letter}", match (hipped, de) { (true, true) => "Winddruckzone Walmdach", (true, false) => "Hipped-roof wind pressure zone", (false, true) => "Winddruckzone", (false, false) => "Wind pressure zone" })), LAYER_WIND)
+                                 .bound(bound.clone())
+                                 .opacity(0.35)
+-                                .detail(bi(|de| format!("{letter}: {}", if de { "Werte ausstehend (Tabelle 7.5 nicht verfügbar, Zonengeometrie nach Bild 7.9 ungeprüft)" } else { "awaiting values (Table 7.5 not available, zone geometry after Figure 7.9 unverified)" }))),
++                                .detail(bi(|de| match (hipped, de) {
++                                    (true, true) => format!("{letter}: Werte ausstehend (Tabelle 7.5 nicht verfügbar, Zonengeometrie nach Bild 7.9 ungeprüft)"),
++                                    (true, false) => format!("{letter}: awaiting values (Table 7.5 not available, zone geometry after Figure 7.9 unverified)"),
++                                    (false, true) => format!("{letter}: Werte ausstehend ({} nicht verfügbar)", gap.table_de),
++                                    (false, false) => format!("{letter}: awaiting values ({} not available)", gap.table_en),
++                                })),
+                             points,
+                         );
+                     }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+index 641fdb7..1e95f2a 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\216\254\357\270\217scene/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -135,6 +135,11 @@ fn the_wind_zone_map_follows_the_roof_form() {
+     let (monopitch_scene, _) = scene_of(&roofs_of("monopitch", 10.0), &[]);
+     assert_scene_laws(&monopitch_scene);
+     assert_eq!(letters(&monopitch_scene), "ABCDEFGH");
++    for letter in ["F", "G", "H"] {
++        let zone = entity(&monopitch_scene, &format!("wind-zone-{letter}"));
++        assert!(matches!(zone.geometry, scene::Geometry::Surface(_)), "monopitch zone {letter} draws no pressure without its own table");
++        assert!(zone.accessible_detail.en.contains("Tables 7.3a and 7.3b") && zone.accessible_detail.de.contains("Tabellen 7.3a und 7.3b"), "{letter}");
++    }
+     let (hip_scene, _) = scene_of(&roofs_of("hip", 25.0), &[]);
+     assert_scene_laws(&hip_scene);
+     assert_eq!(letters(&hip_scene), "ABCDEFGHIKL");
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\224\256\357\270\217oracles/\342\232\226\357\270\217compliance/\360\237\220\215\357\270\217.py" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\224\256\357\270\217oracles/\342\232\226\357\270\217compliance/\360\237\220\215\357\270\217.py"
+index 3133367..f1894e3 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\224\256\357\270\217oracles/\342\232\226\357\270\217compliance/\360\237\220\215\357\270\217.py"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\224\256\357\270\217oracles/\342\232\226\357\270\217compliance/\360\237\220\215\357\270\217.py"
+@@ -109,9 +109,16 @@ def pitched_cell(zone: str, series: str, angle: int):
+     return ndp(f"{prefix}.c10", "en"), ndp(f"{prefix}.c1", "en")
+ 
+ 
++def has_roof_table(shape: str) -> bool:
++    """🗺️ Whether the registry holds the pressure coefficients of a roof shape: flat (Table 7.2) and duopitch (Table 7.4a), also for the spans of multispan roofs."""
++    return any(part in shape for part in ("flat", "duo", "multi"))
++
++
+ def roof_cpe_cases(zone: str, shape: str, pitch: float, parapet_ratio: float):
+-    """🏠 The (c_pe,10, c_pe,1) load cases of a roof zone: flat roofs from the parapet ratio (Table 7.2), other roofs from the pitch, suction and pressure interpolated apart (Table 7.4a); `None` without a table."""
+-    z = zone.strip().lower()
++    """🏠 The (c_pe,10, c_pe,1) load cases of a roof zone: flat roofs from the parapet ratio (Table 7.2), duopitch roofs from the pitch, suction and pressure interpolated apart (Table 7.4a); `None` without a table."""
++    z, shape = zone.strip().lower(), shape.lower()
++    if not has_roof_table(shape):
++        return None
+     if "flat" in shape:
+         if z == "i":
+             return [(ndp(f"1-4.cpe.flat.i.{sign}", "en"),) * 2 for sign in ("minus", "plus")]
+@@ -133,7 +140,7 @@ def roof_cpe_cases(zone: str, shape: str, pitch: float, parapet_ratio: float):
+ 
+ 
+ def face_cases(doc: dict, face: dict):
+-    """🌬️ The load cases of a wind face: one pair for a wall zone, the table of the roof its id names for a roof zone, an empty list for a hipped roof (Table 7.5 is not available)."""
++    """🌬️ The load cases of a wind face: one pair for a wall zone, the table of the roof its id names for a roof zone, an empty list for a roof shape without its table here (monopitch 7.3a/7.3b, hipped 7.5, cylindrical 7.2.8)."""
+     zone, height = face["zone"].strip().upper(), max(doc.get("height", 0.0), 0.0)
+     if zone in ("A", "B", "C", "D", "E"):
+         return [wall_cpe(zone, height / max(doc.get("depth", 0.1), 0.1))]
+@@ -141,7 +148,8 @@ def face_cases(doc: dict, face: dict):
+     roof = next((r for r in roofs if face["id"].startswith(r["id"])), roofs[0] if roofs else None)
+     if roof is None:
+         return None
+-    if "hip" in roof["roofType"].lower() and zone in tuple("FGHIJKLMN"):
++    shape = roof["roofType"].lower()
++    if "hip" in shape and zone in tuple("FGHIJKLMN") or not has_roof_table(shape) and zone in tuple("FGHIJ"):
+         return []
+     ratio = roof["parapetHeight"] / max(height, 0.1) if roof.get("hasParapet") else 0.0
+     return roof_cpe_cases(zone, roof["roofType"], roof["pitchDeg"], ratio)
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
+index a983d28..1492ebd 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\214\254\357\270\217wind/\360\237\246\200\357\270\217.rs"
+@@ -88,8 +88,17 @@ fn e14_08(c: &Case) -> R {
+     let zone = c.s("zone")?;
+     let roof_type = c.text.get("roof_type").map(String::as_str);
+     let wall = matches!(zone.trim().to_ascii_uppercase().as_str(), "A" | "B" | "C" | "D" | "E");
+-    let (h_over_d, pitch, hp_over_h) = if wall { (c.pos("h_over_d")?, 0.0, 0.0) } else if c.s("roof_type")?.contains("flat") { (0.0, 0.0, c.n("hp_over_h")?) } else { (0.0, c.n("pitch")?, 0.0) };
+-    let cands = part_1_4::face_cpe_candidates(zone, h_over_d, roof_type, pitch, hp_over_h).ok_or_else(|| format!("no c_pe table for zone {zone} and roof type {}", roof_type.unwrap_or("none")))?;
++    let roof = if wall { "" } else { c.s("roof_type")? };
++    let missing = || format!("no c_pe table for zone {zone} and roof type {roof}");
++    let cands = if wall {
++        part_1_4::face_cpe_candidates(zone, c.pos("h_over_d")?, None, 0.0, 0.0).ok_or_else(missing)?
++    } else if let Some(gap) = part_1_4::roof_table_gap(roof) {
++        let registered = part_1_4::roof_zone_gap(roof, zone).filter(|_| part_1_4::is_hipped_roof(roof)).and_then(|_| part_1_4::hipped_cpe(c.annex, zone));
++        vec![registered.ok_or_else(|| format!("{} (EN 1991-1-4, {})", missing(), gap.number))?]
++    } else {
++        let (pitch, hp_over_h) = if roof.contains("flat") { (0.0, c.n("hp_over_h")?) } else { (c.n("pitch")?, 0.0) };
++        part_1_4::face_cpe_candidates(zone, 0.0, Some(roof), pitch, hp_over_h).ok_or_else(missing)?
++    };
+     let area = c.pos("area")?;
+     let mut out = Vec::new();
+     let basis: &[&'static str] = if wall { &[] } else if roof_type.map_or(false, |k| k.contains("flat")) { &["ndp.en1991.e14.cpe-flat"] } else { &["ndp.en1991.e14.cpe-pitched"] };
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\247\261\357\270\217gravity/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\247\261\357\270\217gravity/\360\237\246\200\357\270\217.rs"
+index 2f61d7d..da32b2b 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\247\261\357\270\217gravity/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\247\261\357\270\217gravity/\360\237\246\200\357\270\217.rs"
+@@ -45,6 +45,12 @@ fn category_row(c: &Case) -> Result<(String, f64, f64), String> {
+     Ok((cat, q * 1000.0, big_q * 1000.0))
+ }
+ 
++/// 🏷️ The entered use category; one that neither annex knows is refused.
++fn known_category(c: &Case) -> Result<String, String> {
++    let category = c.s("category")?.trim().to_ascii_uppercase();
++    if part_1_1::is_category(&category) { Ok(category) } else { Err(format!("unknown category {category}; admissible: {}", part_1_1::categories(c.annex).join(", "))) }
++}
++
+ fn e11_03(c: &Case) -> R {
+     let (cat, q, big_q) = category_row(c)?;
+     let mut out = vec![
+@@ -58,7 +64,7 @@ fn e11_03(c: &Case) -> R {
+ }
+ 
+ fn e11_04(c: &Case) -> R {
+-    let cat = c.s("category")?.to_string();
++    let cat = known_category(c)?;
+     let area = c.pos("area")?;
+     let n = c.n("storeys")?;
+     if !(1.0..=255.0).contains(&n) || n.fract() != 0.0 { return Err("input storeys must be a whole number from 1 to 255".into()); }
+@@ -72,7 +78,7 @@ fn e11_04(c: &Case) -> R {
+ }
+ 
+ fn e11_05(c: &Case) -> R {
+-    let cat = c.s("category")?.to_ascii_uppercase();
++    let cat = known_category(c)?;
+     let line = match (c.annex, cat.chars().next()) {
+         (_, Some('A' | 'B')) => 0.5,
+         (_, Some('C')) if cat == "C5" => 3.0,
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
+index 6b6059a..85e6441 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\261\357\270\217parts/\360\237\246\200\357\270\217.rs"
+@@ -341,6 +341,11 @@ pub mod part_1_1 {
+         };
+         rows.iter().map(|s| s.to_string()).collect()
+     }
++    /// 🏷️ Whether a use category is one of either annex or a subcategory E1.1 or E1.2 of the German reductions, which go by the main letter.
++    pub fn is_category(category: &str) -> bool {
++        let known = category.trim().to_ascii_uppercase();
++        matches!(known.as_str(), "E1.1" | "E1.2") || [AnnexChoice::De, AnnexChoice::En].iter().any(|annex| categories(*annex).contains(&known))
++    }
+     /// 🏢 Imposed q_k (Pa) of a use category, `None` for an unknown category.
+     pub fn imposed_qk_pa(category: &str, annex: AnnexChoice) -> Option<f64> { imposed_row(category, annex).map(|r| kn_m2_to_pa(r.0)) }
+     /// 📌 Concentrated Q_k (N) of a use category, `None` for an unknown category.
+@@ -707,11 +712,36 @@ pub mod part_1_4 {
+         Some((semio_s_plugin_norm_compliance::ndp_number_opt(&hipped_cpe_ndp_id("cpe10", zone), annex)?, semio_s_plugin_norm_compliance::ndp_number_opt(&hipped_cpe_ndp_id("cpe1", zone), annex)?))
+     }
+ 
+-    /// 🏠 Admissible (c_pe,10, c_pe,1) pairs of a wind face: wall zones A–E from h/d, flat roofs from the parapet ratio, pitched roofs from the pitch angle.
++    /// 🕳️ A roof shape whose pressure coefficients the program does not hold: the number and the name of the missing table of EN 1991-1-4 and the shape in both languages.
++    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
++    pub struct RoofTableGap { pub number: &'static str, pub table_en: &'static str, pub table_de: &'static str, pub shape_en: &'static str, pub shape_de: &'static str }
++
++    /// 🕳️ The table missing for a roof shape, `None` for flat and duopitch roofs and for the duopitch spans of multispan roofs; the pitched rows of the registry carry the zones F to J and the trough angles of the duopitch table, so they stand for no other shape.
++    pub fn roof_table_gap(roof_type: &str) -> Option<RoofTableGap> {
++        let kind = roof_type.trim().to_ascii_lowercase();
++        let has = |part: &str| kind.contains(part);
++        if has("flat") || has("duo") || has("multi") { return None; }
++        Some(if has("mono") {
++            RoofTableGap { number: "7.3a/7.3b", table_en: "Tables 7.3a and 7.3b", table_de: "Tabellen 7.3a und 7.3b", shape_en: "a monopitch roof", shape_de: "eines Pultdachs" }
++        } else if is_hipped_roof(&kind) {
++            RoofTableGap { number: "7.5", table_en: "Table 7.5", table_de: "Tabelle 7.5", shape_en: "a hipped roof", shape_de: "eines Walmdachs" }
++        } else if has("cylind") {
++            RoofTableGap { number: "7.2.8", table_en: "the coefficients of clause 7.2.8 for vaulted roofs", table_de: "Beiwerte des Abschnitts 7.2.8 für gewölbte Dächer", shape_en: "a cylindrical roof", shape_de: "eines zylindrischen Dachs" }
++        } else {
++            RoofTableGap { number: "7.2", table_en: "the coefficients of clause 7.2 for this shape", table_de: "Beiwerte des Abschnitts 7.2 für diese Form", shape_en: "a roof of unknown shape", shape_de: "eines Dachs unbekannter Form" }
++        })
++    }
++    /// 🕳️ The table missing for a roof zone: F to N on hipped roofs, F to J on every other shape, `None` for walls and other letters.
++    pub fn roof_zone_gap(roof_type: &str, zone: &str) -> Option<RoofTableGap> {
++        let zones = if is_hipped_roof(roof_type) { &HIPPED_ZONES[..] } else { &HIPPED_ZONES[..5] };
++        roof_table_gap(roof_type).filter(|_| zones.contains(&zone.trim().to_ascii_uppercase().as_str()))
++    }
++
++    /// 🏠 Admissible (c_pe,10, c_pe,1) pairs of a wind face: wall zones A–E from h/d, flat roofs from the parapet ratio, duopitch roofs from the pitch angle; `None` for a shape without its own table ([`roof_table_gap`]).
+     pub fn face_cpe_candidates(zone: &str, h_over_d: f64, roof_type: Option<&str>, pitch_deg: f64, hp_over_h: f64) -> Option<Vec<(f64, f64)>> {
+         let z = zone.trim().to_ascii_uppercase();
+         if matches!(z.as_str(), "A" | "B" | "C" | "D" | "E") { return wall_cpe(&z, h_over_d).map(|p| vec![p]); }
+-        let kind = roof_type?;
++        let kind = roof_type.filter(|kind| roof_table_gap(kind).is_none())?.to_ascii_lowercase();
+         if kind.contains("flat") { flat_roof_parapet_cpe(&z, hp_over_h) } else { pitched_roof_cpe(&z, pitch_deg) }
+     }
+ 
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\233\226\357\270\217hipped-checks/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\233\226\357\270\217hipped-checks/\360\237\246\200\357\270\217.rs"
+index 82fde95..21e90d0 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\233\226\357\270\217hipped-checks/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\233\226\357\270\217hipped-checks/\360\237\246\200\357\270\217.rs"
+@@ -1,12 +1,27 @@
+ //! 🛖️ Pressure coefficients of the zones F to N of a hipped roof (EN 1991-1-4 Figure 7.9, Table 7.5): the cells are unverified registry rows that stay unset until the table is supplied, so the check reports "awaiting values"
+-//! instead of a coefficient; once both cells of a zone are keyed the entered coefficient is compared with the registered one like every other zone.
++//! instead of a coefficient; once both cells of a zone are keyed the entered coefficient is compared with the registered one like every other zone. Monopitch and cylindrical roofs have no table of their own either; their rows stay open and name it.
+ 
+ use super::*;
+ use semio_s_artifact_norm_en1991_model::{RoofSurface, WindFace};
++use semio_s_artifact_norm_en1991_checks::part_1_4::RoofTableGap;
+ use semio_s_plugin_norm_compliance::{ndp_number_opt, AnnexChoice, CheckStatus};
+ 
++/// 🕳️ The open row of a coefficient whose roof shape has no table here: it names the table and compares nothing.
++fn open_check(annex: AnnexChoice, id: String, subject: SubjectRef, title: LocalizedCopy, zone: &str, gap: &RoofTableGap, user: f64) -> CheckResult {
++    CheckResult::assess(id, "DIN EN 1991-1-4", ClauseId::new("EN 1991-1-4", gap.number, "7.2"), subject, title)
++        .annex(annex)
++        .status(CheckStatus::UnverifiedBasis)
++        .explanation(copy(&format!("Awaiting values: zone {zone} of {} needs {}, which are not available. Entered {user:.3} is not compared; the coefficients of the duopitch roof do not apply.", gap.shape_en, gap.table_en), &format!("Werte ausstehend: Zone {zone} {} benötigt {}, die nicht vorliegen. Der eingegebene Wert {user:.3} wird nicht verglichen; die Beiwerte des Satteldachs gelten hier nicht.", gap.shape_de, gap.table_de)))
++        .ndp_reads()
++        .build()
++}
++
+ /// 🛖️ The check of one coefficient (`cpe10` or `cpe1`) of a wind face in a hipped-roof zone: awaiting values while the registry cell is unset, the deviation from the registered cell otherwise.
+-pub(super) fn cpe_check(annex: AnnexChoice, face: &WindFace, suffix: &str, user: f64, label: &str, leaf: &str) -> CheckResult {
++pub(super) fn cpe_check(annex: AnnexChoice, face: &WindFace, suffix: &str, user: f64, label: &str, leaf: &str, gap: &RoofTableGap) -> CheckResult {
++    if gap.number != "7.5" {
++        let subject = SubjectRef::new(&face.id, &format!("windFaces[id={}].{leaf}", face.id), copy(&format!("Face {}", face.id), &format!("Fläche {}", face.id)));
++        return open_check(annex, format!("en1991.1-4.{suffix}.{}", face.id), subject, copy(&format!("External pressure coefficient {label}"), &format!("Außendruckbeiwert {label}")), &face.zone, gap, user);
++    }
+     let id = part_1_4::hipped_cpe_ndp_id(suffix, &face.zone);
+     let path = format!("windFaces[id={}].{leaf}", face.id);
+     let subject = || SubjectRef::new(&face.id, &path, copy(&format!("Face {}", face.id), &format!("Fläche {}", face.id)));
+@@ -35,9 +50,12 @@ pub(super) fn cpe_check(annex: AnnexChoice, face: &WindFace, suffix: &str, user:
+ }
+ 
+ /// 🛖️ The coefficient check of a hipped roof surface: its wind face's c_pe,10 against the registered cell of the zone, or awaiting values while that cell is unset.
+-pub(super) fn surface_cpe(annex: AnnexChoice, surface: &RoofSurface, face: &WindFace) -> CheckResult {
+-    let id = part_1_4::hipped_cpe_ndp_id("cpe10", &face.zone);
++pub(super) fn surface_cpe(annex: AnnexChoice, surface: &RoofSurface, face: &WindFace, gap: &RoofTableGap) -> CheckResult {
+     let subject = SubjectRef::new(&surface.id, &format!("roofSurfaces[id={}].pitchDeg", surface.id), copy(&format!("Roof surface {}", surface.id), &format!("Dachfläche {}", surface.id)));
++    if gap.number != "7.5" {
++        return open_check(annex, format!("en1991.1-4.roof-surface-cpe.{}", surface.id), subject, copy("Pressure coefficient of the roof shape", "Druckbeiwert der Dachform"), &face.zone, gap, face.c_pe10);
++    }
++    let id = part_1_4::hipped_cpe_ndp_id("cpe10", &face.zone);
+     let base = CheckResult::assess(format!("en1991.1-4.roof-surface-cpe.{}", surface.id), "DIN EN 1991-1-4", ClauseId::new("EN 1991-1-4", "Figure 7.9 / Table 7.5", "7.2"), subject, copy("Pressure coefficient of the hipped roof surface", "Druckbeiwert der Walmdachfläche")).annex(annex);
+     match ndp_number_opt(&id, annex) {
+         None => base
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\246\200\357\270\217.rs"
+index e49dfa7..fa64105 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\246\200\357\270\217.rs"
+@@ -597,8 +597,8 @@ fn check_wind_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+     for (_, face) in document.wind_faces.iter().enumerate().filter(|(index, _)| scope.admits("windFaces", *index)) {
+         let roof = document.roofs.iter().find(|r| face.id.starts_with(&r.id)).or(document.roofs.first());
+         let hp_over_h = roof.filter(|r| r.has_parapet).map(|r| r.parapet_height / document.height.max(0.1)).unwrap_or(0.0);
+-        let hipped = roof.is_some_and(|r| part_1_4::is_hipped_roof(&r.roof_type)) && part_1_4::is_hipped_zone(&face.zone);
+-        let (candidates, coefficient_basis) = if hipped { (Vec::new(), Vec::new()) } else {
++        let gap = roof.and_then(|r| part_1_4::roof_zone_gap(&r.roof_type, &face.zone));
++        let (candidates, coefficient_basis) = if gap.is_some() { (Vec::new(), Vec::new()) } else {
+             let (Some(candidates), coefficient_basis) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_4::face_cpe_candidates(&face.zone, h_over_d, roof.map(|r| r.roof_type.as_str()), roof.map(|r| r.pitch_deg).unwrap_or(0.0), hp_over_h)) else {
+                 invalid(report, annex, format!("en1991.input.windFaces.{}.zone", face.id), "DIN EN 1991-1-4", ClauseId::new("EN 1991-1-4", "Tables 7.1–7.4", "7.2"), &face.id, format!("windFaces[id={}].zone", face.id), ("pressure zone (walls A–E, roofs F–J with a roof defined, hipped roofs F–N)", "Druckzone (Wände A–E, Dächer F–J mit definiertem Dach, Walmdächer F–N)"), &face.zone, ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J"].iter().map(|z| z.to_string()).collect());
+                 continue;
+@@ -606,8 +606,8 @@ fn check_wind_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+             (candidates, coefficient_basis)
+         };
+         for (suffix, user, pick, path_leaf, label) in [("cpe10", face.c_pe10, 0usize, "cPe10", "c_pe,10"), ("cpe1", face.c_pe1, 1usize, "cPe1", "c_pe,1")] {
+-            if hipped {
+-                report.push(hipped_checks::cpe_check(annex, face, suffix, user, label, path_leaf));
++            if let Some(gap) = &gap {
++                report.push(hipped_checks::cpe_check(annex, face, suffix, user, label, path_leaf, gap));
+                 continue;
+             }
+             let table: Vec<f64> = candidates.iter().map(|p| if pick == 0 { p.0 } else { p.1 }).collect();
+@@ -643,6 +643,13 @@ fn check_wind_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+                 &format!("{} Nur mit den eingegebenen Beiwerten c_s = {:.3} und c_d = {:.3} gedeckt: |w| = {:.3} kN/m²; mit 1,0 statt eines Beiwerts unter 1 sind es {:.3} kN/m². Die Abminderung hat keine berechnete Grundlage.", check.explanation.de, face.c_s, face.c_d, required / 1000.0, unreduced / 1000.0),
+             );
+         }
++        if let Some(gap) = &gap {
++            if check.status != CheckStatus::Fail { check.status = CheckStatus::UnverifiedBasis; }
++            check.explanation = copy(
++                &format!("{} The check rests on the entered coefficients alone; not available here: {} for {}.", check.explanation.en, gap.table_en, gap.shape_en),
++                &format!("{} Der Nachweis beruht allein auf den eingegebenen Beiwerten; hier nicht vorhanden: {} für die Zonen {}.", check.explanation.de, gap.table_de, gap.shape_de),
++            );
++        }
+         report.push(check);
+     }
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217compliance-report/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217compliance-report/\360\237\246\200\357\270\217.rs"
+index 8ccff17..54ed550 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217compliance-report/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217compliance-report/\360\237\246\200\357\270\217.rs"
+@@ -1162,6 +1162,32 @@ async fn hipped_roof_zones_report_awaiting_values_while_table_7_5_is_unset() {
+     assert!(report.checks.iter().any(|c| c.id == "en1991.1-4.wind.hip-f"), "the pressure check still runs on the entered coefficients");
+ }
+ 
++/// 🕳️ A monopitch or cylindrical roof never takes the coefficients of a duopitch roof: its rows stay open and name the missing table in both languages, and its pressure row stays open unless the entered coefficients alone already fail.
++#[test]
++fn roof_shapes_without_their_own_table_stay_open_and_name_it() {
++    use semio_s_artifact_norm_en1991_model::{RoofArea, RoofSurface, WindFace};
++    let document = |shape: &str, assumed_wp: f64| {
++        let base = En1991Snapshot::example(AnnexChoice::De);
++        let roof = RoofArea { id: "roof".into(), roof_type: shape.into(), ..base.roofs[0].clone() };
++        let face = |id: &str, zone: &str| WindFace { id: id.into(), zone: zone.into(), c_pe10: -0.9, c_pe1: -2.0, assumed_wp, ..base.wind_faces[0].clone() };
++        En1991Snapshot { roofs: vec![roof], wind_faces: vec![face("roof-f", "F"), face("wall-d", "D")], roof_surfaces: vec![RoofSurface { id: "slope".into(), face: "roof-f".into(), shape: shape.into(), pitch_deg: 15.0, extent: 5.0 }], ..base }
++    };
++    let find = |report: &semio_s_plugin_norm_compliance::CheckReport, id: &str| report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("missing {id}")).clone();
++    for (shape, en, de) in [("monopitch", "Tables 7.3a and 7.3b", "Tabellen 7.3a und 7.3b"), ("cylindrical", "clause 7.2.8", "Abschnitts 7.2.8"), ("sawtooth", "clause 7.2", "Abschnitts 7.2")] {
++        let report = evaluate(&document(shape, 50_000.0));
++        let surface = (shape == "monopitch").then_some("en1991.1-4.roof-surface-cpe.slope");
++        for id in ["en1991.1-4.cpe10.roof-f", "en1991.1-4.cpe1.roof-f", "en1991.1-4.wind.roof-f"].into_iter().chain(surface) {
++            let check = find(&report, id);
++            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{shape}: {id}");
++            assert!(check.explanation.en.contains(en) && check.explanation.de.contains(de), "{shape}: {:?}", check.explanation);
++        }
++        assert!(!find(&report, "en1991.1-4.cpe10.wall-d").explanation.en.starts_with("Awaiting"), "walls keep their table");
++        assert_eq!(find(&evaluate(&document(shape, 1.0)), "en1991.1-4.wind.roof-f").status, CheckStatus::Fail, "{shape}: the entered coefficients alone already fail");
++    }
++    let duopitch = evaluate(&document("duopitch", 50_000.0));
++    assert!(!find(&duopitch, "en1991.1-4.cpe10.roof-f").explanation.en.starts_with("Awaiting"), "the duopitch roof keeps its table");
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn bridge_braking_centrifugal_and_thermal_combination_checks_follow_the_registry_formulas() {
+     use semio_s_artifact_norm_en1991_checks::part_2;
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\261\357\270\217collection-checks/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\261\357\270\217collection-checks/\360\237\246\200\357\270\217.rs"
+index 384d530..def928b 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\261\357\270\217collection-checks/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\360\237\247\261\357\270\217collection-checks/\360\237\246\200\357\270\217.rs"
+@@ -140,8 +140,8 @@ fn check_roof_surface(document: &En1991Snapshot, annex: AnnexChoice, report: &mu
+     report.push(entered_row(CheckResult::assess(format!("en1991.1-4.roof-surface-extent.{}", surface.id), "DIN EN 1991-1-4", ClauseId::new("EN 1991-1-4", "§7.2.3 to §7.2.6", "7.2"), subject("extent"), copy("Entered roof extent against the building depth", "Eingegebene Dachausdehnung gegen die Gebäudetiefe")), length(surface.extent), annex, &semio_s_plugin_norm_compliance::drain_ndp_reads(), extent_remedy)
+         .explanation(copy(&format!("Extent {:.2} m against the building depth {:.2} m.", surface.extent, document.depth), &format!("Ausdehnung {:.2} m gegen die Gebäudetiefe {:.2} m.", surface.extent, document.depth)))
+         .build());
+-    if shape == "hipped" && part_1_4::is_hipped_zone(&face.zone) {
+-        report.push(hipped_checks::surface_cpe(annex, surface, face));
++    if let Some(gap) = part_1_4::roof_zone_gap(&shape, &face.zone) {
++        report.push(hipped_checks::surface_cpe(annex, surface, face, &gap));
+         push_roof_surface_mu(annex, report, surface, &shape, subject("pitchDeg"));
+         return;
+     }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\247\252\357\270\217tests/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\247\252\357\270\217tests/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
+index 02cdc34..5950d42 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\247\252\357\270\217tests/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\247\252\357\270\217tests/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
+@@ -98,6 +98,49 @@ fn no_design_case_hides_a_default() {
+     assert!(asked > 500 && removed > 800, "{asked} asked, {removed} removed");
+ }
+ 
++/// 🎛️ Every choice a design case offers reaches a branch of its own or is refused: a value the picker does not offer is refused wherever the input is read, so none falls into the calculation of another; roof shapes without their own table are refused by name.
++#[test]
++fn every_offered_choice_of_every_design_case_reaches_its_own_branch_or_is_refused() {
++    use semio_s_plugin_norm_compliance::design_case::{DesignCase, InputKind};
++    let rows = |id: &str, case: &Case| evaluate_outcomes(id, case).map(|rows| rows.into_iter().map(|row| (row.key, row.value.to_bits())).collect::<Vec<_>>());
++    let (mut offered, mut read) = (std::collections::BTreeSet::new(), std::collections::BTreeSet::new());
++    for row in catalogue_demo_cases() {
++        let entry = entry(&row.entry_id).expect("entry");
++        let alternatives = ALTERNATIVES.iter().find(|(id, _)| *id == entry.id).map_or(&[][..], |(_, keys)| *keys);
++        for annex in [AnnexChoice::En, AnnexChoice::De] {
++            let full = case_input(annex, &DesignCase::from(&row));
++            let mut cases = vec![full.clone(), without(&full, alternatives)];
++            match entry.id {
++                "E14.08" => cases.push(full.clone().with_s("zone", "F").with_s("roof_type", "duopitch")),
++                "E2.18.1" => cases.push(full.clone().with_n("rail_aero_q_other", 600.0).with_s("rail_aero_other_train", "smooth")),
++                _ => {}
++            }
++            for case in cases {
++                for (key, value) in case.text.clone() {
++                    let choices = || case_inputs::VOCABULARY.iter().filter(|input| input.kind == InputKind::Choice && input.key == key && (input.scope.is_empty() || input.scope.split(',').any(|id| id == entry.id))).flat_map(|input| input.choices);
++                    assert!(choices().any(|choice| choice.value == value), "{} {key}: {value} is not offered", entry.id);
++                    offered.insert((entry.id, key.clone()));
++                    match rows(entry.id, &case.clone().with_s(&key, "not offered")) {
++                        Err(_) => { if rows(entry.id, &case).is_ok() { read.insert((entry.id, key)); } }
++                        Ok(unread) => for choice in choices() {
++                            assert_eq!(rows(entry.id, &case.clone().with_s(&key, choice.value)).as_ref(), Ok(&unread), "{} calculates an unknown {key} like one of its choices, and {} differently", entry.id, choice.value);
++                        },
++                    }
++                }
++            }
++        }
++    }
++    assert_eq!(offered, read, "every offered choice input is read in at least one demo case");
++    let roof = |shape: &str| en("roof").with_s("zone", "F").with_s("roof_type", shape).with_n("area", 10.0).with_n("pitch", 15.0).with_n("hp_over_h", 0.0);
++    for shape in ["flat", "duopitch"] { assert!(evaluate_outcomes("E14.08", &roof(shape)).is_ok(), "{shape}"); }
++    for (shape, table) in [("monopitch", "7.3a/7.3b"), ("hipped", "7.5")] {
++        let results = evaluate_case("E14.08", &roof(shape));
++        assert_eq!((results.len(), results[0].status), (1, semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis), "{shape}");
++        for text in [&results[0].explanation.en, &results[0].explanation.de] { assert!(text.contains(table) && text.contains(shape), "{text}"); }
++    }
++    for entry in ["E11.04", "E11.05"] { assert!(evaluate_outcomes(entry, &de("use").with_s("category", "Carport").with_n("area", 40.0).with_n("storeys", 3.0)).is_err(), "{entry} takes no category by its first letter"); }
++}
++
+ /// 🧩️ The first input of an additional check asks for the others, an entered zero means none, and a layer without its material is named instead of left out.
+ #[test]
+ fn additional_checks_ask_for_their_other_inputs_and_zero_means_none() {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\224\243\357\270\217.json"
+index 8bc3735..9558c35 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\224\243\357\270\217.json"
+@@ -916,8 +916,8 @@
+     "entry": "E14.08"
+    },
+    "description": {
+-    "en": "External pressure coefficients of flat, monopitch, duopitch and hipped roofs (7.2.3, Tables 7.2-7.5), realised as a design case",
+-    "de": "Außendruckbeiwerte für Flach-, Pult-, Sattel- und Walmdächer (7.2.3, Tabellen 7.2-7.5), umgesetzt als Bemessungsfall"
++    "en": "External pressure coefficients of walls, flat and duopitch roofs (7.2.2 to 7.2.5, Tables 7.1, 7.2 and 7.4a), realised as a design case; monopitch (Tables 7.3a and 7.3b) and hipped roofs (Table 7.5) stay open until their tables are entered",
++    "de": "Außendruckbeiwerte für Wände, Flach- und Satteldächer (7.2.2 bis 7.2.5, Tabellen 7.1, 7.2 und 7.4a), umgesetzt als Bemessungsfall; Pultdächer (Tabellen 7.3a und 7.3b) und Walmdächer (Tabelle 7.5) bleiben offen, bis ihre Tabellen eingegeben sind"
+    }
+   },
+   {
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\246\200\357\270\217.rs"
+index ab27fcc..08ba54c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\213\357\270\217en1991/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\255\357\270\217spec-trace/\360\237\246\200\357\270\217.rs"
+@@ -48,7 +48,7 @@ const ITEMS: &[SpecTrace] = &[
+     SpecTrace::new("E14.05", "EN 1991-1-4 4.5", "", Realisation::Check(&["en1991.1-4.wind."]), SpecText::new("Peak velocity pressure q_p(z) = c_e(z) q_b (4.5), realised within the wind check", "Böengeschwindigkeitsdruck q_p(z) = c_e(z) q_b (4.5), umgesetzt im Windlast-Nachweis")),
+     SpecTrace::new("E14.06", "4.2(2) NOTE, 1991-1-6", "cases", Realisation::DesignCase("E14.06"), SpecText::new("Return-period factor c_prob for the basic wind velocity (4.2(2) Note, EN 1991-1-6), realised as a design case", "Wiederkehrperioden-Faktor c_prob für die Basiswindgeschwindigkeit (4.2(2) Anmerkung, EN 1991-1-6), umgesetzt als Bemessungsfall")),
+     SpecTrace::new("E14.07", "EN 1991-1-4 7.2.2", "", Realisation::Check(&["en1991.1-4.cpe10.", "en1991.1-4.cpe1."]), SpecText::new("External pressure coefficients of vertical walls (7.2.2, Table 7.1), realised as the c_pe,10 and c_pe,1 checks", "Außendruckbeiwerte lotrechter Wände (7.2.2, Tabelle 7.1), umgesetzt als c_pe,10- und c_pe,1-Nachweis")),
+-    SpecTrace::new("E14.08", "7.2.3 Tables 7.2-7.5, Fig 7.6-7.9", "cases", Realisation::DesignCase("E14.08"), SpecText::new("External pressure coefficients of flat, monopitch, duopitch and hipped roofs (7.2.3, Tables 7.2-7.5), realised as a design case", "Außendruckbeiwerte für Flach-, Pult-, Sattel- und Walmdächer (7.2.3, Tabellen 7.2-7.5), umgesetzt als Bemessungsfall")),
++    SpecTrace::new("E14.08", "7.2.3 Tables 7.2-7.5, Fig 7.6-7.9", "cases", Realisation::DesignCase("E14.08"), SpecText::new("External pressure coefficients of walls, flat and duopitch roofs (7.2.2 to 7.2.5, Tables 7.1, 7.2 and 7.4a), realised as a design case; monopitch (Tables 7.3a and 7.3b) and hipped roofs (Table 7.5) stay open until their tables are entered", "Außendruckbeiwerte für Wände, Flach- und Satteldächer (7.2.2 bis 7.2.5, Tabellen 7.1, 7.2 und 7.4a), umgesetzt als Bemessungsfall; Pultdächer (Tabellen 7.3a und 7.3b) und Walmdächer (Tabelle 7.5) bleiben offen, bis ihre Tabellen eingegeben sind")),
+     SpecTrace::new("E14.09", "EN 1991-1-4 7.2.9", "", Realisation::Check(&["en1991.1-4.wind."]), SpecText::new("Internal pressure w_i = q_p(z_i) c_pi from the opening ratio (7.2.9), realised within the wind check", "Innendruck w_i = q_p(z_i) c_pi aus dem Öffnungsverhältnis (7.2.9), umgesetzt im Windlast-Nachweis")),
+     SpecTrace::new("E14.10", "7.4-7.5", "cases", Realisation::DesignCase("E14.10"), SpecText::new("Net pressure coefficients c_p,net of canopies, free-standing walls and signboards with blockage φ (7.4-7.5, Tables 7.6-7.9), realised as a design case", "Netto-Druckbeiwerte c_p,net freistehender Dächer, Wandscheiben und Schilder mit Versperrungsgrad φ (7.4-7.5, Tabellen 7.6-7.9), umgesetzt als Bemessungsfall")),
+     SpecTrace::new("E14.11", "7.8-7.10", "cases", Realisation::DesignCase("E14.11"), SpecText::new("Wind force F_w = c_s c_d c_f q_p(z_e) A_ref with force coefficients of circular and rectangular sections c_f = c_f,0 ψ_r ψ_λ (7.8-7.10), realised as a design case", "Windkraft F_w = c_s c_d c_f q_p(z_e) A_ref mit Kraftbeiwerten für Kreis- und Rechteckquerschnitte c_f = c_f,0 ψ_r ψ_λ (7.8-7.10), umgesetzt als Bemessungsfall")),

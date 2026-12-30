@@ -1,0 +1,969 @@
+{
+ "$schema": "../../../../🧬️schema/🍂️season/🔣️.json",
+ "version": "semio.staffage-season/v1",
+ "season": {
+  "asset": "lavender-bush",
+  "provenance": {
+   "author": "semio",
+   "method": "handcrafted",
+   "created": "2026-12-30",
+   "notes": {
+    "en": "The asset draws the cushion as a dome fringed with single leafy shoots and the flowers as a fan of stalks with whorled spikes; the seasons clip the fringe, let the shoots of the year sprout pale, raise the stalks from their feet and fade the spikes, after descriptions of Lavandula angustifolia (sources in the ticket report of modeller m12).",
+    "de": "Die Pflanze zeichnet das Polster als Kuppel mit einem Saum einzelner beblätterter Triebe und die Blüten als Fächer von Stielen mit quirligen Ähren; die Jahreszeiten schneiden den Saum, lassen die Jahrestriebe hell austreiben, heben die Stiele von ihrem Fuss aus und lassen die Ähren verblassen, nach Beschreibungen von Lavandula angustifolia (Quellen im Ticketbericht von Modellierer m12)."
+   }
+  },
+  "poses": {
+   "calm": {
+    "en": "Calm",
+    "de": "Windstille"
+   },
+   "windy": {
+    "en": "Fresh breeze",
+    "de": "Frische Brise"
+   },
+   "storm": {
+    "en": "Gale",
+    "de": "Sturm"
+   }
+  },
+  "summary": {
+   "en": "A mature English lavender (Lavandula angustifolia): a dense, grey-green cushion of linear leaves 0.80 m across and 0.38 m high on a woody root crown, which in summer carries about fifty-five slender flower stalks with violet spikes up to 0.60 m; the evergreen subshrub of herb gardens, gravel beds and Mediterranean plantings.",
+   "de": "Ein ausgewachsener Echter Lavendel (Lavandula angustifolia): ein dichtes, graugrünes Polster aus linealen Blättern, 0,80 m breit und 0,38 m hoch, auf einem verholzten Wurzelhals, das im Sommer etwa fünfundfünfzig schlanke Blütenstiele mit violetten Ähren bis 0,60 m trägt; der immergrüne Halbstrauch der Kräutergärten, Kiesbeete und mediterranen Pflanzungen."
+  },
+  "materials": [
+   {
+    "id": "lavender-leaf-young",
+    "title": {
+     "en": "Silver-green young lavender shoots",
+     "de": "Silbergrüne junge Lavendeltriebe"
+    },
+    "emissivity": 0.96,
+    "colour": "#bcc9b0",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.42
+   },
+   {
+    "id": "lavender-leaf-winter",
+    "title": {
+     "en": "Dull grey winter lavender leaves",
+     "de": "Stumpfgraue winterliche Lavendelblätter"
+    },
+    "emissivity": 0.96,
+    "colour": "#8d9189",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.52
+   },
+   {
+    "id": "lavender-leaf-dry",
+    "title": {
+     "en": "Rolled grey lavender leaves in drought",
+     "de": "Eingerollte graue Lavendelblätter bei Trockenheit"
+    },
+    "emissivity": 0.96,
+    "colour": "#a3a28e",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.48
+   },
+   {
+    "id": "lavender-stalk",
+    "title": {
+     "en": "Grey-green flower stalks",
+     "de": "Graugrüne Blütenstiele"
+    },
+    "emissivity": 0.96,
+    "colour": "#7f8f76",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.55
+   },
+   {
+    "id": "lavender-straw",
+    "title": {
+     "en": "Straw-coloured dry stalks",
+     "de": "Strohfarbene trockene Stiele"
+    },
+    "emissivity": 0.96,
+    "colour": "#b3a37c",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.5
+   },
+   {
+    "id": "lavender-bud",
+    "title": {
+     "en": "Green-grey bud spikes",
+     "de": "Grüngraue Knospenähren"
+    },
+    "emissivity": 0.96,
+    "colour": "#8f9c8c",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.55
+   },
+   {
+    "id": "lavender-bud-violet",
+    "title": {
+     "en": "Bud spikes tinged violet",
+     "de": "Violett überlaufene Knospenähren"
+    },
+    "emissivity": 0.96,
+    "colour": "#857fa6",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.58
+   },
+   {
+    "id": "lavender-flower-late",
+    "title": {
+     "en": "Fading grey-violet spikes",
+     "de": "Verblassende grauviolette Ähren"
+    },
+    "emissivity": 0.96,
+    "colour": "#7f7399",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.6
+   },
+   {
+    "id": "lavender-seed",
+    "title": {
+     "en": "Grey-brown dry calyces",
+     "de": "Graubraune trockene Kelche"
+    },
+    "emissivity": 0.96,
+    "colour": "#93826f",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.6
+   },
+   {
+    "id": "lavender-snow",
+    "title": {
+     "en": "Settled snow",
+     "de": "Liegender Schnee"
+    },
+    "emissivity": 0.97,
+    "colour": "#f1f4f6",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.2
+   }
+  ],
+  "colours": {
+   "lavender-leaf": "#93a38b",
+   "lavender-flower": "#6f5cab",
+   "lavender-bark": "#7d6e5f",
+   "lavender-wood": "#a9a57e"
+  },
+  "tissues": [
+   {
+    "id": "cushion",
+    "title": {
+     "en": "Body of the leaf cushion",
+     "de": "Körper des Blattpolsters"
+    },
+    "materials": [
+     "lavender-leaf"
+    ],
+    "ids": [
+     "lobe-",
+     "cushion"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "shoots",
+    "title": {
+     "en": "Older leafy shoots",
+     "de": "Ältere beblätterte Triebe"
+    },
+    "materials": [
+     "lavender-leaf"
+    ],
+    "ids": [
+     "tuft-a-"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "young-shoots",
+    "title": {
+     "en": "Leafy shoots of the year",
+     "de": "Beblätterte Jahrestriebe"
+    },
+    "materials": [
+     "lavender-leaf"
+    ],
+    "ids": [
+     "tuft-b-"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "stalks",
+    "title": {
+     "en": "Flower stalks",
+     "de": "Blütenstiele"
+    },
+    "materials": [
+     "lavender-flower"
+    ],
+    "ids": [
+     "stalk-"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "spikes",
+    "title": {
+     "en": "Flower spikes",
+     "de": "Blütenähren"
+    },
+    "materials": [
+     "lavender-flower"
+    ],
+    "ids": [
+     "spike-"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "spike-tufts",
+    "title": {
+     "en": "Tufts of flower spikes",
+     "de": "Büschel von Blütenähren"
+    },
+    "materials": [
+     "lavender-flower"
+    ],
+    "ids": [
+     "flower-tuft-"
+    ],
+    "pivot": "base"
+   }
+  ],
+  "parts": [
+   {
+    "id": "rising-stalks",
+    "title": {
+     "en": "Rising flower stalks with bud spikes",
+     "de": "Schiebende Blütenstiele mit Knospenähren"
+    },
+    "pivot": "base",
+    "region": "flower-spikes",
+    "massKg": 0.25,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"rising-stalk-01","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.105,0,0],"p1":[0.1807,0,0],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s01"]},
+       {"id":"rising-spike-01","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0057,0.0052],[0.0127,0.0026],[0.0158,0.0029],[0.0206,0.0065],[0.0276,0.0033],[0.0307,0.0029],[0.0354,0.0065],[0.0424,0.0033],[0.0455,0.0021],[0.0502,0.0047],[0.0572,0.0023],[0.0593,0]],"axis":[1,0,0],"origin":[0.1777,0,0],"tags":["organ-s01"]},
+       {"id":"rising-stalk-02","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1063,0.0241,-0.009],"p1":[0.1359,0.0438,-0.0164],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s02"]},
+       {"id":"rising-spike-02","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0067,0.0052],[0.0149,0.0026],[0.0186,0.0029],[0.0241,0.0065],[0.0323,0.0033],[0.0359,0.0029],[0.0414,0.0065],[0.0496,0.0033],[0.0533,0.0021],[0.0588,0.0047],[0.067,0.0023],[0.0694,0]],"axis":[0.9963,0.0808,-0.0303],"origin":[0.1329,0.0435,-0.0163],"tags":["organ-s02"]},
+       {"id":"rising-stalk-03","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1075,-0.0323,-0.013],"p1":[0.1591,-0.0614,-0.0247],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s03"]},
+       {"id":"rising-spike-03","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0044,0.0052],[0.0097,0.0026],[0.0121,0.0029],[0.0157,0.0065],[0.021,0.0033],[0.0234,0.0029],[0.027,0.0065],[0.0323,0.0033],[0.0347,0.0021],[0.0383,0.0047],[0.0437,0.0023],[0.0452,0]],"axis":[0.9932,-0.1083,-0.0436],"origin":[0.1561,-0.0611,-0.0246],"tags":["organ-s03"]},
+       {"id":"rising-stalk-04","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1086,0.0181,0.0379],"p1":[0.108,0.0314,0.0656],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s04"]},
+       {"id":"rising-spike-04","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0009,0.0023],[0.005,0.0052],[0.0111,0.0026],[0.0138,0.0029],[0.0178,0.0065],[0.0239,0.0033],[0.0266,0.0029],[0.0307,0.0065],[0.0368,0.0033],[0.0395,0.0021],[0.0436,0.0047],[0.0497,0.0023],[0.0515,0]],"axis":[0.9901,0.0607,0.1269],"origin":[0.1051,0.0312,0.0652],"tags":["organ-s04"]},
+       {"id":"rising-stalk-05","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1097,0.014,-0.0459],"p1":[0.083,0.0232,-0.076],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s05"]},
+       {"id":"rising-spike-05","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0062,0.0052],[0.0138,0.0026],[0.0172,0.0029],[0.0223,0.0065],[0.0299,0.0033],[0.0333,0.0029],[0.0384,0.0065],[0.046,0.0033],[0.0494,0.0021],[0.0545,0.0047],[0.0621,0.0023],[0.0644,0]],"axis":[0.9869,0.0469,-0.1541],"origin":[0.0801,0.023,-0.0755],"tags":["organ-s05"]},
+       {"id":"rising-stalk-06","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1108,-0.0459,0.0271],"p1":[0.1391,-0.0851,0.0502],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s06"]},
+       {"id":"rising-spike-06","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0009,0.0023],[0.0049,0.0052],[0.011,0.0026],[0.0136,0.0029],[0.0177,0.0065],[0.0237,0.0033],[0.0264,0.0029],[0.0304,0.0065],[0.0364,0.0033],[0.0391,0.0021],[0.0431,0.0047],[0.0492,0.0023],[0.051,0]],"axis":[0.9838,-0.1543,0.0911],"origin":[0.1362,-0.0846,0.05],"tags":["organ-s06"]},
+       {"id":"rising-stalk-07","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1119,0.0568,0.012],"p1":[0.1156,0.1012,0.0214],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s07"]},
+       {"id":"rising-spike-07","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0057,0.0052],[0.0127,0.0026],[0.0157,0.0029],[0.0204,0.0065],[0.0274,0.0033],[0.0305,0.0029],[0.0352,0.0065],[0.0421,0.0033],[0.0452,0.0021],[0.0499,0.0047],[0.0569,0.0023],[0.0589,0]],"axis":[0.9807,0.1913,0.0404],"origin":[0.1127,0.1007,0.0213],"tags":["organ-s07"]},
+       {"id":"rising-stalk-08","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.113,-0.0364,-0.0508],"p1":[0.1395,-0.068,-0.0951],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s08"]},
+       {"id":"rising-spike-08","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0007,0.0023],[0.0042,0.0052],[0.0093,0.0026],[0.0115,0.0029],[0.015,0.0065],[0.0201,0.0033],[0.0223,0.0029],[0.0258,0.0065],[0.0309,0.0033],[0.0331,0.0021],[0.0366,0.0047],[0.0417,0.0023],[0.0432,0]],"axis":[0.9776,-0.1225,-0.1713],"origin":[0.1366,-0.0676,-0.0946],"tags":["organ-s08"]},
+       {"id":"rising-stalk-09","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0541,-0.008,-0.0939],"p1":[0.1449,-0.0135,-0.0484],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s09"]},
+       {"id":"rising-spike-09","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0056,0.0052],[0.0124,0.0026],[0.0155,0.0029],[0.0201,0.0065],[0.0269,0.0033],[0.0299,0.0029],[0.0345,0.0065],[0.0413,0.0033],[0.0444,0.0021],[0.049,0.0047],[0.0558,0.0023],[0.0578,0]],"axis":[0.9744,-0.027,0.223],"origin":[0.142,-0.0135,-0.049],"tags":["organ-s09"]},
+       {"id":"rising-stalk-10","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0783,-0.1025,-0.0458],"p1":[0.1736,-0.109,-0.0853],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s10"]},
+       {"id":"rising-spike-10","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0043,0.0052],[0.0096,0.0026],[0.0119,0.0029],[0.0155,0.0065],[0.0208,0.0033],[0.0231,0.0029],[0.0266,0.0065],[0.0319,0.0033],[0.0343,0.0021],[0.0378,0.0047],[0.0431,0.0023],[0.0446,0]],"axis":[0.9876,-0.0253,-0.1547],"origin":[0.1706,-0.1089,-0.0848],"tags":["organ-s10"]},
+       {"id":"rising-stalk-11","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0751,0.0822,-0.0024],"p1":[0.1299,0.0734,-0.0041],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s11"]},
+       {"id":"rising-spike-11","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0009,0.0023],[0.005,0.0052],[0.011,0.0026],[0.0137,0.0029],[0.0178,0.0065],[0.0238,0.0033],[0.0265,0.0029],[0.0306,0.0065],[0.0367,0.0033],[0.0393,0.0021],[0.0434,0.0047],[0.0495,0.0023],[0.0513,0]],"axis":[0.999,-0.0433,-0.0083],"origin":[0.1269,0.0735,-0.0041],"tags":["organ-s11"]},
+       {"id":"rising-stalk-12","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0801,-0.1002,0.0541],"p1":[0.1059,-0.1036,0.0888],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s12"]},
+       {"id":"rising-spike-12","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0065,0.0052],[0.0144,0.0026],[0.0179,0.0029],[0.0233,0.0065],[0.0312,0.0033],[0.0347,0.0029],[0.0401,0.0065],[0.048,0.0033],[0.0515,0.0021],[0.0569,0.0047],[0.0648,0.0023],[0.0672,0]],"axis":[0.9829,-0.0175,0.1833],"origin":[0.103,-0.1035,0.0883],"tags":["organ-s12"]},
+       {"id":"rising-stalk-13","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0586,-0.0044,0.0795],"p1":[0.1447,-0.0075,0.0218],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s13"]},
+       {"id":"rising-spike-13","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0009,0.0023],[0.0052,0.0052],[0.0116,0.0026],[0.0144,0.0029],[0.0187,0.0065],[0.0251,0.0033],[0.0279,0.0029],[0.0322,0.0065],[0.0386,0.0033],[0.0414,0.0021],[0.0457,0.0047],[0.0521,0.0023],[0.054,0]],"axis":[0.9619,-0.0149,-0.273],"origin":[0.1418,-0.0075,0.0226],"tags":["organ-s13"]},
+       {"id":"rising-stalk-14","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0597,-0.0531,-0.0953],"p1":[0.1655,-0.0954,-0.0437],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s14"]},
+       {"id":"rising-spike-14","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0061,0.0052],[0.0137,0.0026],[0.017,0.0029],[0.022,0.0065],[0.0295,0.0033],[0.0329,0.0029],[0.0379,0.0065],[0.0454,0.0033],[0.0487,0.0021],[0.0538,0.0047],[0.0613,0.0023],[0.0635,0]],"axis":[0.9588,-0.1803,0.2197],"origin":[0.1626,-0.0949,-0.0444],"tags":["organ-s14"]},
+       {"id":"rising-stalk-15","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.077,-0.0697,-0.0123],"p1":[0.144,-0.0505,-0.0215],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s15"]},
+       {"id":"rising-spike-15","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0043,0.0052],[0.0095,0.0026],[0.0119,0.0029],[0.0154,0.0065],[0.0206,0.0033],[0.023,0.0029],[0.0265,0.0065],[0.0317,0.0033],[0.034,0.0021],[0.0376,0.0047],[0.0428,0.0023],[0.0444,0]],"axis":[0.9954,0.0866,-0.0417],"origin":[0.1411,-0.0508,-0.0214],"tags":["organ-s15"]},
+       {"id":"rising-stalk-16","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0805,0.0812,-0.0505],"p1":[0.1389,0.0705,-0.0888],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s16"]},
+       {"id":"rising-spike-16","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0065,0.0052],[0.0144,0.0026],[0.0179,0.0029],[0.0232,0.0065],[0.0311,0.0033],[0.0346,0.0029],[0.0399,0.0065],[0.0478,0.0033],[0.0513,0.0021],[0.0566,0.0047],[0.0646,0.0023],[0.0669,0]],"axis":[0.9839,-0.048,-0.1719],"origin":[0.1359,0.0706,-0.0883],"tags":["organ-s16"]},
+       {"id":"rising-stalk-17","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.063,0.021,-0.0702],"p1":[0.1381,0.0361,-0.0054],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s17"]},
+       {"id":"rising-spike-17","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0007,0.0023],[0.0042,0.0052],[0.0093,0.0026],[0.0116,0.0029],[0.015,0.0065],[0.0202,0.0033],[0.0224,0.0029],[0.0259,0.0065],[0.031,0.0033],[0.0333,0.0021],[0.0367,0.0047],[0.0418,0.0023],[0.0433,0]],"axis":[0.9493,0.0715,0.3061],"origin":[0.1353,0.0359,-0.0063],"tags":["organ-s17"]},
+       {"id":"rising-stalk-18","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0641,0.0465,0.0773],"p1":[0.1397,0.0806,0.0166],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s18"]},
+       {"id":"rising-spike-18","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0068,0.0052],[0.0151,0.0026],[0.0187,0.0029],[0.0243,0.0065],[0.0326,0.0033],[0.0362,0.0029],[0.0418,0.0065],[0.0501,0.0033],[0.0538,0.0021],[0.0593,0.0047],[0.0676,0.0023],[0.0701,0]],"axis":[0.9462,0.1586,-0.2822],"origin":[0.1368,0.0802,0.0174],"tags":["organ-s18"]},
+       {"id":"rising-stalk-19","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0799,0.0622,0.0304],"p1":[0.1303,0.0381,0.0524],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s19"]},
+       {"id":"rising-spike-19","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0046,0.0052],[0.0102,0.0026],[0.0127,0.0029],[0.0165,0.0065],[0.0221,0.0033],[0.0246,0.0029],[0.0284,0.0065],[0.034,0.0033],[0.0365,0.0021],[0.0403,0.0047],[0.0459,0.0023],[0.0476,0]],"axis":[0.9881,-0.1132,0.1037],"origin":[0.1273,0.0385,0.0521],"tags":["organ-s19"]},
+       {"id":"rising-stalk-20","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0813,-0.0635,0.0411],"p1":[0.1471,-0.0382,0.0738],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s20"]},
+       {"id":"rising-spike-20","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0007,0.0023],[0.004,0.0052],[0.009,0.0026],[0.0111,0.0029],[0.0144,0.0065],[0.0194,0.0033],[0.0215,0.0029],[0.0249,0.0065],[0.0298,0.0033],[0.032,0.0021],[0.0353,0.0047],[0.0402,0.0023],[0.0417,0]],"axis":[0.984,0.1091,0.1407],"origin":[0.1442,-0.0385,0.0734],"tags":["organ-s20"]},
+       {"id":"rising-stalk-21","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0674,-0.0402,0.066],"p1":[0.1448,-0.0715,-0.0069],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s21"]},
+       {"id":"rising-spike-21","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0058,0.0052],[0.0128,0.0026],[0.016,0.0029],[0.0207,0.0065],[0.0278,0.0033],[0.0309,0.0029],[0.0357,0.0065],[0.0427,0.0033],[0.0458,0.0021],[0.0506,0.0047],[0.0577,0.0023],[0.0597,0]],"axis":[0.9367,-0.1378,-0.3219],"origin":[0.1419,-0.071,-0.0059],"tags":["organ-s21"]},
+       {"id":"rising-stalk-22","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0685,-0.0346,-0.0613],"p1":[0.1251,-0.0592,0.0088],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s22"]},
+       {"id":"rising-spike-22","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0055,0.0052],[0.0121,0.0026],[0.0151,0.0029],[0.0196,0.0065],[0.0263,0.0033],[0.0292,0.0029],[0.0337,0.0065],[0.0404,0.0033],[0.0433,0.0021],[0.0478,0.0047],[0.0545,0.0023],[0.0565,0]],"axis":[0.9335,-0.1186,0.3384],"origin":[0.1223,-0.0588,0.0078],"tags":["organ-s22"]},
+       {"id":"rising-stalk-23","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0838,-0.0598,-0.0505],"p1":[0.128,-0.0332,-0.088],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s23"]},
+       {"id":"rising-spike-23","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0065,0.0052],[0.0145,0.0026],[0.018,0.0029],[0.0234,0.0065],[0.0313,0.0033],[0.0349,0.0029],[0.0402,0.0065],[0.0482,0.0033],[0.0517,0.0021],[0.0571,0.0047],[0.065,0.0023],[0.0674,0]],"axis":[0.9772,0.1227,-0.1733],"origin":[0.125,-0.0335,-0.0875],"tags":["organ-s23"]},
+       {"id":"rising-stalk-24","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0825,0.0483,-0.0269],"p1":[0.1084,0.0168,-0.0449],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s24"]},
+       {"id":"rising-spike-24","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0055,0.0052],[0.0123,0.0026],[0.0152,0.0029],[0.0198,0.0065],[0.0265,0.0033],[0.0295,0.0029],[0.034,0.0065],[0.0408,0.0033],[0.0437,0.0021],[0.0483,0.0047],[0.055,0.0023],[0.057,0]],"axis":[0.9824,-0.1624,-0.0925],"origin":[0.1055,0.0172,-0.0446],"tags":["organ-s24"]},
+       {"id":"rising-stalk-25","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0717,0.0608,-0.0671],"p1":[0.1454,0.1101,0.0081],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s25"]},
+       {"id":"rising-spike-25","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0054,0.0052],[0.012,0.0026],[0.0149,0.0029],[0.0193,0.0065],[0.0259,0.0033],[0.0288,0.0029],[0.0332,0.0065],[0.0398,0.0033],[0.0427,0.0021],[0.0472,0.0047],[0.0538,0.0023],[0.0557,0]],"axis":[0.924,0.2095,0.32],"origin":[0.1426,0.1094,0.0072],"tags":["organ-s25"]},
+       {"id":"rising-stalk-26","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0728,0.0182,0.0483],"p1":[0.131,0.0322,-0.0369],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s26"]},
+       {"id":"rising-spike-26","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0045,0.0052],[0.01,0.0026],[0.0124,0.0029],[0.0161,0.0065],[0.0216,0.0033],[0.024,0.0029],[0.0277,0.0065],[0.0332,0.0033],[0.0356,0.0021],[0.0393,0.0047],[0.0448,0.0023],[0.0464,0]],"axis":[0.9208,0.0629,-0.3849],"origin":[0.1282,0.032,-0.0357],"tags":["organ-s26"]},
+       {"id":"rising-stalk-27","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0889,0.0624,0.0713],"p1":[0.088,0.0414,0.1164],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s27"]},
+       {"id":"rising-spike-27","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0066,0.0052],[0.0146,0.0026],[0.0182,0.0029],[0.0236,0.0065],[0.0317,0.0033],[0.0352,0.0029],[0.0406,0.0065],[0.0487,0.0033],[0.0523,0.0021],[0.0577,0.0047],[0.0657,0.0023],[0.0681,0]],"axis":[0.9625,-0.1146,0.2459],"origin":[0.0851,0.0417,0.1157],"tags":["organ-s27"]},
+       {"id":"rising-stalk-28","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0844,-0.0364,0.0087],"p1":[0.1026,0.0027,0.0145],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s28"]},
+       {"id":"rising-spike-28","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0064,0.0052],[0.0142,0.0026],[0.0177,0.0029],[0.0229,0.0065],[0.0307,0.0033],[0.0342,0.0029],[0.0394,0.0065],[0.0472,0.0033],[0.0507,0.0021],[0.056,0.0047],[0.0638,0.0023],[0.0661,0]],"axis":[0.9784,0.2047,0.0301],"origin":[0.0997,0.0021,0.0144],"tags":["organ-s28"]},
+       {"id":"rising-stalk-29","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0761,-0.0815,0.0733],"p1":[0.1177,-0.1416,0.0095],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s29"]},
+       {"id":"rising-spike-29","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0007,0.0023],[0.0041,0.0052],[0.0092,0.0026],[0.0114,0.0029],[0.0148,0.0065],[0.0199,0.0033],[0.0221,0.0029],[0.0255,0.0065],[0.0305,0.0033],[0.0328,0.0021],[0.0362,0.0047],[0.0412,0.0023],[0.0427,0]],"axis":[0.9112,-0.2822,-0.3],"origin":[0.115,-0.1407,0.0104],"tags":["organ-s29"]},
+       {"id":"rising-stalk-30","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0772,0.0016,-0.0391],"p1":[0.0965,0.0026,0.041],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s30"]},
+       {"id":"rising-spike-30","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0056,0.0052],[0.0123,0.0026],[0.0153,0.0029],[0.0199,0.0065],[0.0267,0.0033],[0.0297,0.0029],[0.0342,0.0065],[0.041,0.0033],[0.044,0.0021],[0.0486,0.0047],[0.0554,0.0023],[0.0574,0]],"axis":[0.908,0.0055,0.4188],"origin":[0.0937,0.0026,0.0397],"tags":["organ-s30"]},
+       {"id":"rising-stalk-31","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0783,0.0817,0.0684],"p1":[0.1076,0.1399,0.0032],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s31"]},
+       {"id":"rising-spike-31","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0066,0.0052],[0.0148,0.0026],[0.0184,0.0029],[0.0238,0.0065],[0.032,0.0033],[0.0355,0.0029],[0.041,0.0065],[0.0491,0.0033],[0.0527,0.0021],[0.0582,0.0047],[0.0663,0.0023],[0.0687,0]],"axis":[0.9048,0.2834,-0.3177],"origin":[0.1049,0.1391,0.0041],"tags":["organ-s31"]},
+       {"id":"rising-stalk-32","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0872,0.0286,0.0125],"p1":[0.1243,-0.0222,0.022],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s32"]},
+       {"id":"rising-spike-32","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.006,0.0052],[0.0134,0.0026],[0.0166,0.0029],[0.0216,0.0065],[0.0289,0.0033],[0.0322,0.0029],[0.0371,0.0065],[0.0445,0.0033],[0.0477,0.0021],[0.0527,0.0047],[0.06,0.0023],[0.0622,0]],"axis":[0.9714,-0.2334,0.0434],"origin":[0.1214,-0.0215,0.0218],"tags":["organ-s32"]},
+       {"id":"rising-stalk-33","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.093,-0.0506,0.0755],"p1":[0.1135,-0.0164,0.1325],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s33"]},
+       {"id":"rising-spike-33","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0064,0.0052],[0.0141,0.0026],[0.0175,0.0029],[0.0228,0.0065],[0.0305,0.0033],[0.034,0.0029],[0.0392,0.0065],[0.0469,0.0033],[0.0504,0.0021],[0.0556,0.0047],[0.0633,0.0023],[0.0656,0]],"axis":[0.952,0.1574,0.2626],"origin":[0.1107,-0.0169,0.1317],"tags":["organ-s33"]},
+       {"id":"rising-stalk-34","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0815,-0.0239,0.0343],"p1":[0.0923,-0.0401,-0.0507],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s34"]},
+       {"id":"rising-spike-34","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0063,0.0052],[0.014,0.0026],[0.0173,0.0029],[0.0225,0.0065],[0.0302,0.0033],[0.0336,0.0029],[0.0387,0.0065],[0.0464,0.0033],[0.0498,0.0021],[0.0549,0.0047],[0.0626,0.0023],[0.0649,0]],"axis":[0.8952,-0.0834,-0.4377],"origin":[0.0896,-0.0399,-0.0494],"tags":["organ-s34"]},
+       {"id":"rising-stalk-35","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0826,-0.0681,-0.0497],"p1":[0.1009,-0.117,0.0294],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s35"]},
+       {"id":"rising-spike-35","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.0023],[0.007,0.0052],[0.0157,0.0026],[0.0195,0.0029],[0.0253,0.0065],[0.0339,0.0033],[0.0377,0.0029],[0.0435,0.0065],[0.0521,0.0033],[0.0559,0.0021],[0.0617,0.0047],[0.0703,0.0023],[0.0729,0]],"axis":[0.892,-0.2376,0.3845],"origin":[0.0982,-0.1163,0.0282],"tags":["organ-s35"]},
+       {"id":"rising-stalk-36","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0909,-0.0253,-0.0357],"p1":[0.0824,0.0191,-0.0582],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s36"]},
+       {"id":"rising-spike-36","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.007,0.0052],[0.0155,0.0026],[0.0193,0.0029],[0.025,0.0065],[0.0336,0.0033],[0.0373,0.0029],[0.0431,0.0065],[0.0516,0.0033],[0.0554,0.0021],[0.0611,0.0047],[0.0697,0.0023],[0.0722,0]],"axis":[0.9611,0.2465,-0.1248],"origin":[0.0795,0.0184,-0.0579],"tags":["organ-s36"]},
+       {"id":"rising-stalk-37","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0936,0.0326,-0.0597],"p1":[0.1486,-0.0238,-0.1127],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s37"]},
+       {"id":"rising-spike-37","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0045,0.0052],[0.01,0.0026],[0.0125,0.0029],[0.0162,0.0065],[0.0217,0.0033],[0.0241,0.0029],[0.0278,0.0065],[0.0334,0.0033],[0.0358,0.0021],[0.0395,0.0047],[0.045,0.0023],[0.0466,0]],"axis":[0.9525,-0.2218,-0.2087],"origin":[0.1457,-0.0231,-0.1121],"tags":["organ-s37"]},
+       {"id":"rising-stalk-38","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0858,0.0478,-0.0343],"p1":[0.0849,0.0801,0.0508],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s38"]},
+       {"id":"rising-spike-38","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0054,0.0052],[0.0121,0.0026],[0.015,0.0029],[0.0195,0.0065],[0.0262,0.0033],[0.0291,0.0029],[0.0336,0.0065],[0.0403,0.0033],[0.0432,0.0021],[0.0477,0.0047],[0.0543,0.0023],[0.0563,0]],"axis":[0.8824,0.1672,0.4399],"origin":[0.0823,0.0796,0.0494],"tags":["organ-s38"]},
+       {"id":"rising-stalk-39","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0869,0.0502,0.0336],"p1":[0.0861,0.0849,-0.0535],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s39"]},
+       {"id":"rising-spike-39","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.0023],[0.0072,0.0052],[0.016,0.0026],[0.0199,0.0029],[0.0259,0.0065],[0.0347,0.0033],[0.0386,0.0029],[0.0445,0.0065],[0.0533,0.0033],[0.0572,0.0021],[0.0631,0.0047],[0.072,0.0023],[0.0746,0]],"axis":[0.8791,0.176,-0.4428],"origin":[0.0834,0.0843,-0.0521],"tags":["organ-s39"]},
+       {"id":"rising-stalk-40","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0957,0.027,0.0599],"p1":[0.1262,-0.0299,0.1091],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s40"]},
+       {"id":"rising-spike-40","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0066,0.0052],[0.0146,0.0026],[0.0181,0.0029],[0.0235,0.0065],[0.0316,0.0033],[0.0351,0.0029],[0.0405,0.0065],[0.0485,0.0033],[0.0521,0.0021],[0.0575,0.0047],[0.0655,0.0023],[0.0679,0]],"axis":[0.9471,-0.2427,0.2102],"origin":[0.1233,-0.0292,0.1085],"tags":["organ-s40"]},
+       {"id":"rising-stalk-41","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0948,-0.0176,0.0398],"p1":[0.1244,0.0461,0.0721],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s41"]},
+       {"id":"rising-spike-41","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0064,0.0052],[0.0143,0.0026],[0.0178,0.0029],[0.0231,0.0065],[0.031,0.0033],[0.0344,0.0029],[0.0397,0.0065],[0.0476,0.0033],[0.0511,0.0021],[0.0564,0.0047],[0.0642,0.0023],[0.0666,0]],"axis":[0.9509,0.2761,0.14],"origin":[0.1216,0.0453,0.0717],"tags":["organ-s41"]},
+       {"id":"rising-stalk-42","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0901,-0.072,0.0395],"p1":[0.1049,-0.1288,-0.0557],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s42"]},
+       {"id":"rising-spike-42","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0068,0.0052],[0.0152,0.0026],[0.0188,0.0029],[0.0244,0.0065],[0.0328,0.0033],[0.0365,0.0029],[0.0421,0.0065],[0.0504,0.0033],[0.0541,0.0021],[0.0597,0.0047],[0.068,0.0023],[0.0705,0]],"axis":[0.8695,-0.2533,-0.4241],"origin":[0.1023,-0.128,-0.0544],"tags":["organ-s42"]},
+       {"id":"rising-stalk-43","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0912,-0.0286,-0.0211],"p1":[0.0947,-0.0503,0.0839],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s43"]},
+       {"id":"rising-spike-43","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0056,0.0052],[0.0124,0.0026],[0.0154,0.0029],[0.02,0.0065],[0.0269,0.0033],[0.0299,0.0029],[0.0345,0.0065],[0.0413,0.0033],[0.0443,0.0021],[0.0489,0.0047],[0.0557,0.0023],[0.0577,0]],"axis":[0.8662,-0.1009,0.4894],"origin":[0.0921,-0.05,0.0825],"tags":["organ-s43"]},
+       {"id":"rising-stalk-44","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1014,-0.0336,-0.0839],"p1":[0.1108,0.0169,-0.1515],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s44"]},
+       {"id":"rising-spike-44","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.007,0.0052],[0.0155,0.0026],[0.0193,0.0029],[0.0251,0.0065],[0.0336,0.0033],[0.0374,0.0029],[0.0432,0.0065],[0.0517,0.0033],[0.0555,0.0021],[0.0612,0.0047],[0.0698,0.0023],[0.0723,0]],"axis":[0.9293,0.2211,-0.296],"origin":[0.108,0.0163,-0.1506],"tags":["organ-s44"]},
+       {"id":"rising-stalk-45","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0968,0.0064,-0.0167],"p1":[0.0973,-0.0587,-0.0288],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s45"]},
+       {"id":"rising-spike-45","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.0059,0.0052],[0.0132,0.0026],[0.0164,0.0029],[0.0213,0.0065],[0.0286,0.0033],[0.0318,0.0029],[0.0367,0.0065],[0.044,0.0033],[0.0472,0.0021],[0.0521,0.0047],[0.0593,0.0023],[0.0615,0]],"axis":[0.9464,-0.3175,-0.059],"origin":[0.0945,-0.0578,-0.0286],"tags":["organ-s45"]},
+       {"id":"rising-stalk-46","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0944,0.0955,-0.0496],"p1":[0.1223,0.181,0.0491],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s46"]},
+       {"id":"rising-spike-46","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0045,0.0052],[0.0101,0.0026],[0.0126,0.0029],[0.0163,0.0065],[0.0219,0.0033],[0.0243,0.0029],[0.028,0.0065],[0.0336,0.0033],[0.0361,0.0021],[0.0398,0.0047],[0.0453,0.0023],[0.047,0]],"axis":[0.8565,0.3378,0.3903],"origin":[0.1197,0.18,0.0479],"tags":["organ-s46"]},
+       {"id":"rising-stalk-47","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0954,0.0042,0.0128],"p1":[0.1213,0.0079,-0.1197],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s47"]},
+       {"id":"rising-spike-47","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0046,0.0052],[0.0102,0.0026],[0.0127,0.0029],[0.0164,0.0065],[0.022,0.0033],[0.0245,0.0029],[0.0283,0.0065],[0.0339,0.0033],[0.0363,0.0021],[0.0401,0.0047],[0.0457,0.0023],[0.0474,0]],"axis":[0.8532,0.0147,-0.5213],"origin":[0.1188,0.0079,-0.1181],"tags":["organ-s47"]},
+       {"id":"rising-stalk-48","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0965,-0.1034,-0.0533],"p1":[0.0785,-0.1789,0.0246],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s48"]},
+       {"id":"rising-spike-48","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0058,0.0052],[0.0129,0.0026],[0.016,0.0029],[0.0208,0.0065],[0.0279,0.0033],[0.031,0.0029],[0.0358,0.0065],[0.0429,0.0033],[0.046,0.0021],[0.0508,0.0047],[0.0579,0.0023],[0.06,0]],"axis":[0.85,-0.3667,0.3783],"origin":[0.076,-0.1778,0.0234],"tags":["organ-s48"]},
+       {"id":"rising-stalk-49","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0997,0.0003,-0.0089],"p1":[0.066,0.061,-0.0144],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s49"]},
+       {"id":"rising-spike-49","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0069,0.0052],[0.0154,0.0026],[0.0191,0.0029],[0.0248,0.0065],[0.0333,0.0033],[0.037,0.0029],[0.0427,0.0065],[0.0512,0.0033],[0.0549,0.0021],[0.0606,0.0047],[0.0691,0.0023],[0.0716,0]],"axis":[0.9386,0.3435,-0.0315],"origin":[0.0632,0.0599,-0.0144],"tags":["organ-s49"]},
+       {"id":"rising-stalk-50","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1074,0.0311,-0.0953],"p1":[0.1075,-0.0237,-0.1752],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s50"]},
+       {"id":"rising-spike-50","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0054,0.0052],[0.0119,0.0026],[0.0148,0.0029],[0.0192,0.0065],[0.0258,0.0033],[0.0287,0.0029],[0.0331,0.0065],[0.0397,0.0033],[0.0426,0.0021],[0.047,0.0047],[0.0536,0.0023],[0.0555,0]],"axis":[0.9117,-0.2325,-0.3388],"origin":[0.1048,-0.023,-0.1742],"tags":["organ-s50"]},
+       {"id":"rising-stalk-51","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0997,0.0223,-0.0093],"p1":[0.0617,0.0375,0.0937],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s51"]},
+       {"id":"rising-spike-51","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.0023],[0.006,0.0052],[0.0133,0.0026],[0.0166,0.0029],[0.0215,0.0065],[0.0288,0.0033],[0.032,0.0029],[0.037,0.0065],[0.0443,0.0033],[0.0475,0.0021],[0.0525,0.0047],[0.0598,0.0023],[0.062,0]],"axis":[0.8402,0.0793,0.5365],"origin":[0.0592,0.0373,0.0921],"tags":["organ-s51"]},
+       {"id":"rising-stalk-52","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1007,0.086,0.0328],"p1":[0.0796,0.1521,-0.0649],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s52"]},
+       {"id":"rising-spike-52","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.0023],[0.0054,0.0052],[0.0121,0.0026],[0.015,0.0029],[0.0195,0.0065],[0.0261,0.0033],[0.029,0.0029],[0.0335,0.0065],[0.0402,0.0033],[0.0431,0.0021],[0.0476,0.0047],[0.0542,0.0023],[0.0562,0]],"axis":[0.8369,0.3067,-0.4533],"origin":[0.0771,0.1512,-0.0635],"tags":["organ-s52"]},
+       {"id":"rising-stalk-53","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1036,-0.0021,0.0359],"p1":[0.0802,-0.0719,0.0614],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s53"]},
+       {"id":"rising-spike-53","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.0023],[0.0069,0.0052],[0.0154,0.0026],[0.0191,0.0029],[0.0248,0.0065],[0.0332,0.0033],[0.037,0.0029],[0.0426,0.0065],[0.0511,0.0033],[0.0548,0.0021],[0.0605,0.0047],[0.069,0.0023],[0.0715,0]],"axis":[0.9271,-0.3521,0.1283],"origin":[0.0774,-0.0709,0.061],"tags":["organ-s53"]},
+       {"id":"rising-stalk-54","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1076,-0.0116,0.0757],"p1":[0.0898,0.054,0.1342],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s54"]},
+       {"id":"rising-spike-54","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0043,0.0052],[0.0096,0.0026],[0.012,0.0029],[0.0155,0.0065],[0.0208,0.0033],[0.0232,0.0029],[0.0267,0.0065],[0.032,0.0033],[0.0344,0.0021],[0.0379,0.0047],[0.0432,0.0023],[0.0448,0]],"axis":[0.9135,0.3038,0.2707],"origin":[0.087,0.0531,0.1334],"tags":["organ-s54"]},
+       {"id":"rising-stalk-55","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1039,-0.0497,0.011],"p1":[0.0963,-0.0927,-0.1181],"r0":0.0015,"r1":0.0015,"slender":true,"tags":["organ-s55"]},
+       {"id":"rising-spike-55","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0008,0.0023],[0.0044,0.0052],[0.0099,0.0026],[0.0123,0.0029],[0.0159,0.0065],[0.0213,0.0033],[0.0237,0.0029],[0.0274,0.0065],[0.0328,0.0033],[0.0352,0.0021],[0.0389,0.0047],[0.0443,0.0023],[0.0459,0]],"axis":[0.8271,-0.1778,-0.5332],"origin":[0.0938,-0.0922,-0.1165],"tags":["organ-s55"]}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"rising-stalk-01","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.105,0,0],"p1":[0.1807,0,0],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s01"]},
+       {"id":"rising-spike-01","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0014,0.004],[0.0076,0.0088],[0.017,0.0044],[0.0211,0.0049],[0.0274,0.011],[0.0367,0.0055],[0.0409,0.0036],[0.0472,0.0079],[0.0565,0.004],[0.0593,0]],"axis":[1,0,0],"origin":[0.1777,0,0],"tags":["organ-s01"]},
+       {"id":"rising-stalk-02","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.108,0.0357,-0.0134],"p1":[0.1292,0.0643,-0.0241],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s02"]},
+       {"id":"rising-spike-02","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0016,0.004],[0.009,0.0088],[0.0199,0.0044],[0.0247,0.0049],[0.0321,0.011],[0.043,0.0055],[0.0479,0.0036],[0.0552,0.0079],[0.0662,0.004],[0.0694,0]],"axis":[0.9918,0.1197,-0.0448],"origin":[0.1262,0.064,-0.024],"tags":["organ-s02"]},
+       {"id":"rising-stalk-03","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1104,-0.0477,-0.0192],"p1":[0.149,-0.09,-0.0363],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s03"]},
+       {"id":"rising-spike-03","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0058,0.0088],[0.013,0.0044],[0.0161,0.0049],[0.0209,0.011],[0.028,0.0055],[0.0312,0.0036],[0.036,0.0079],[0.0431,0.004],[0.0452,0]],"axis":[0.9849,-0.1603,-0.0646],"origin":[0.1461,-0.0895,-0.0361],"tags":["organ-s03"]},
+       {"id":"rising-stalk-04","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1129,0.0267,0.0558],"p1":[0.0953,0.0458,0.0958],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s04"]},
+       {"id":"rising-spike-04","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.004],[0.0066,0.0088],[0.0148,0.0044],[0.0183,0.0049],[0.0238,0.011],[0.0319,0.0055],[0.0355,0.0036],[0.0409,0.0079],[0.0491,0.004],[0.0515,0]],"axis":[0.9781,0.0898,0.1879],"origin":[0.0924,0.0455,0.0952],"tags":["organ-s04"]},
+       {"id":"rising-stalk-05","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0553,0.0206,0.0925],"p1":[0.1281,0.0337,0.0495],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s05"]},
+       {"id":"rising-spike-05","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0015,0.004],[0.0083,0.0088],[0.0185,0.0044],[0.0229,0.0049],[0.0298,0.011],[0.0399,0.0055],[0.0444,0.0036],[0.0512,0.0079],[0.0614,0.004],[0.0644,0]],"axis":[0.9712,0.0694,-0.228],"origin":[0.1252,0.0335,0.0502],"tags":["organ-s05"]},
+       {"id":"rising-stalk-06","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0778,0.0884,0.0398],"p1":[0.1682,0.0828,0.0732],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s06"]},
+       {"id":"rising-spike-06","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.004],[0.0066,0.0088],[0.0146,0.0044],[0.0182,0.0049],[0.0236,0.011],[0.0316,0.0055],[0.0351,0.0036],[0.0405,0.0079],[0.0486,0.004],[0.051,0]],"axis":[0.9906,-0.0226,0.1347],"origin":[0.1652,0.0829,0.0728],"tags":["organ-s06"]},
+       {"id":"rising-stalk-07","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0769,-0.0724,0.0176],"p1":[0.1482,-0.0549,0.0311],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s07"]},
+       {"id":"rising-spike-07","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0014,0.004],[0.0076,0.0088],[0.0169,0.0044],[0.021,0.0049],[0.0273,0.011],[0.0365,0.0055],[0.0406,0.0036],[0.0469,0.0079],[0.0562,0.004],[0.0589,0]],"axis":[0.9952,0.0774,0.0597],"origin":[0.1452,-0.0551,0.0309],"tags":["organ-s07"]},
+       {"id":"rising-stalk-08","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0626,-0.0531,0.0858],"p1":[0.1779,-0.0989,0.0218],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s08"]},
+       {"id":"rising-spike-08","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0056,0.0088],[0.0124,0.0044],[0.0154,0.0049],[0.02,0.011],[0.0268,0.0055],[0.0298,0.0036],[0.0344,0.0079],[0.0412,0.004],[0.0432,0]],"axis":[0.9505,-0.1809,-0.2528],"origin":[0.1751,-0.0983,0.0226],"tags":["organ-s08"]},
+       {"id":"rising-stalk-09","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.065,-0.0117,-0.0637],"p1":[0.1218,-0.0196,0.0014],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s09"]},
+       {"id":"rising-spike-09","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.004],[0.0075,0.0088],[0.0166,0.0044],[0.0206,0.0049],[0.0267,0.011],[0.0359,0.0055],[0.0399,0.0036],[0.046,0.0079],[0.0551,0.004],[0.0578,0]],"axis":[0.9435,-0.0399,0.3289],"origin":[0.119,-0.0195,0.0004],"tags":["organ-s09"]},
+       {"id":"rising-stalk-10","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0852,-0.0763,-0.0666],"p1":[0.1581,-0.0598,-0.1237],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s10"]},
+       {"id":"rising-spike-10","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0058,0.0088],[0.0128,0.0044],[0.0159,0.0049],[0.0206,0.011],[0.0277,0.0055],[0.0308,0.0036],[0.0355,0.0079],[0.0426,0.004],[0.0446,0]],"axis":[0.9714,0.0656,-0.2281],"origin":[0.1552,-0.06,-0.123],"tags":["organ-s10"]},
+       {"id":"rising-stalk-11","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0814,0.0469,-0.0036],"p1":[0.1152,0.0135,-0.006],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s11"]},
+       {"id":"rising-spike-11","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.004],[0.0066,0.0088],[0.0147,0.0044],[0.0183,0.0049],[0.0237,0.011],[0.0318,0.0055],[0.0354,0.0036],[0.0408,0.0079],[0.0489,0.004],[0.0513,0]],"axis":[0.9859,-0.1671,-0.0122],"origin":[0.1122,0.014,-0.0059],"tags":["organ-s11"]},
+       {"id":"rising-stalk-12","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0894,-0.073,0.0783],"p1":[0.087,-0.0587,0.1279],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s12"]},
+       {"id":"rising-spike-12","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0015,0.004],[0.0087,0.0088],[0.0193,0.0044],[0.0239,0.0049],[0.0311,0.011],[0.0416,0.0055],[0.0463,0.0036],[0.0534,0.0079],[0.064,0.004],[0.0672,0]],"axis":[0.9597,0.0778,0.2699],"origin":[0.0841,-0.0589,0.1271],"tags":["organ-s12"]},
+       {"id":"rising-stalk-13","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0746,-0.0063,0.0438],"p1":[0.1146,-0.0109,-0.0392],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s13"]},
+       {"id":"rising-spike-13","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0012,0.004],[0.007,0.0088],[0.0155,0.0044],[0.0192,0.0049],[0.025,0.011],[0.0335,0.0055],[0.0372,0.0036],[0.043,0.0079],[0.0515,0.004],[0.054,0]],"axis":[0.9156,-0.0219,-0.4015],"origin":[0.1119,-0.0108,-0.038],"tags":["organ-s13"]},
+       {"id":"rising-stalk-14","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.077,-0.0765,-0.0668],"p1":[0.1344,-0.1382,0.0084],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s14"]},
+       {"id":"rising-spike-14","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0015,0.004],[0.0082,0.0088],[0.0182,0.0044],[0.0226,0.0049],[0.0294,0.011],[0.0394,0.0055],[0.0438,0.0036],[0.0505,0.0079],[0.0606,0.004],[0.0635,0]],"axis":[0.9086,-0.265,0.3229],"origin":[0.1316,-0.1374,0.0074],"tags":["organ-s14"]},
+       {"id":"rising-stalk-15","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0874,-0.0292,-0.0176],"p1":[0.1249,0.0215,-0.031],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s15"]},
+       {"id":"rising-spike-15","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0057,0.0088],[0.0127,0.0044],[0.0158,0.0049],[0.0205,0.011],[0.0275,0.0055],[0.0306,0.0036],[0.0353,0.0079],[0.0423,0.004],[0.0444,0]],"axis":[0.9709,0.2316,-0.0612],"origin":[0.122,0.0208,-0.0308],"tags":["organ-s15"]},
+       {"id":"rising-stalk-16","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0933,0.0456,-0.0724],"p1":[0.1177,0.0068,-0.1284],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s16"]},
+       {"id":"rising-spike-16","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0015,0.004],[0.0086,0.0088],[0.0192,0.0044],[0.0238,0.0049],[0.0309,0.011],[0.0415,0.0055],[0.0461,0.0036],[0.0532,0.0079],[0.0638,0.004],[0.0669,0]],"axis":[0.9517,-0.1751,-0.2523],"origin":[0.1149,0.0073,-0.1276],"tags":["organ-s16"]},
+       {"id":"rising-stalk-17","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0841,0.03,-0.0315],"p1":[0.1013,0.0519,0.0623],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s17"]},
+       {"id":"rising-spike-17","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0056,0.0088],[0.0124,0.0044],[0.0154,0.0049],[0.02,0.011],[0.0269,0.0055],[0.0299,0.0036],[0.0345,0.0079],[0.0413,0.004],[0.0433,0]],"axis":[0.8874,0.1049,0.4489],"origin":[0.0986,0.0516,0.061],"tags":["organ-s17"]},
+       {"id":"rising-stalk-18","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0865,0.0664,0.042],"p1":[0.1031,0.1164,-0.0471],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s18"]},
+       {"id":"rising-spike-18","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0016,0.004],[0.009,0.0088],[0.0201,0.0044],[0.025,0.0049],[0.0324,0.011],[0.0435,0.0055],[0.0483,0.0036],[0.0558,0.0079],[0.0668,0.004],[0.0701,0]],"axis":[0.8803,0.2325,-0.4135],"origin":[0.1004,0.1157,-0.0459],"tags":["organ-s18"]},
+       {"id":"rising-stalk-19","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0949,0.0189,0.0432],"p1":[0.1061,-0.0385,0.0754],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s19"]},
+       {"id":"rising-spike-19","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0011,0.004],[0.0061,0.0088],[0.0136,0.0044],[0.017,0.0049],[0.022,0.011],[0.0295,0.0055],[0.0328,0.0036],[0.0379,0.0079],[0.0454,0.004],[0.0476,0]],"axis":[0.9504,-0.2714,0.1519],"origin":[0.1033,-0.0377,0.0749],"tags":["organ-s19"]},
+       {"id":"rising-stalk-20","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0977,-0.0209,0.0585],"p1":[0.1216,0.041,0.1064],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s20"]},
+       {"id":"rising-spike-20","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.001,0.004],[0.0054,0.0088],[0.0119,0.0044],[0.0148,0.0049],[0.0193,0.011],[0.0258,0.0055],[0.0287,0.0036],[0.0331,0.0079],[0.0397,0.004],[0.0417,0]],"axis":[0.9419,0.2655,0.2059],"origin":[0.1188,0.0402,0.1058],"tags":["organ-s20"]},
+       {"id":"rising-stalk-21","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0936,-0.057,0.0268],"p1":[0.1033,-0.1032,-0.0811],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s21"]},
+       {"id":"rising-spike-21","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0014,0.004],[0.0077,0.0088],[0.0171,0.0044],[0.0213,0.0049],[0.0276,0.011],[0.037,0.0055],[0.0412,0.0036],[0.0475,0.0079],[0.057,0.004],[0.0597,0]],"axis":[0.8589,-0.2016,-0.4707],"origin":[0.1007,-0.1026,-0.0797],"tags":["organ-s21"]},
+       {"id":"rising-stalk-22","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0959,-0.0489,-0.0205],"p1":[0.082,-0.0851,0.0828],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s22"]},
+       {"id":"rising-spike-22","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.004],[0.0073,0.0088],[0.0162,0.0044],[0.0201,0.0049],[0.0261,0.011],[0.035,0.0055],[0.0389,0.0036],[0.0449,0.0079],[0.0538,0.004],[0.0565,0]],"axis":[0.8518,-0.1732,0.4944],"origin":[0.0795,-0.0846,0.0813],"tags":["organ-s22"]},
+       {"id":"rising-stalk-23","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1038,-0.016,-0.0712],"p1":[0.1006,0.0473,-0.1271],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s23"]},
+       {"id":"rising-spike-23","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0015,0.004],[0.0087,0.0088],[0.0193,0.0044],[0.024,0.0049],[0.0312,0.011],[0.0418,0.0055],[0.0465,0.0036],[0.0536,0.0079],[0.0642,0.004],[0.0674,0]],"axis":[0.9243,0.2859,-0.253],"origin":[0.0978,0.0464,-0.1264],"tags":["organ-s23"]},
+       {"id":"rising-stalk-24","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1028,0,-0.0379],"p1":[0.0795,-0.0675,-0.0644],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s24"]},
+       {"id":"rising-spike-24","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.004],[0.0074,0.0088],[0.0163,0.0044],[0.0203,0.0049],[0.0264,0.011],[0.0353,0.0055],[0.0393,0.0036],[0.0454,0.0079],[0.0543,0.004],[0.057,0]],"axis":[0.9292,-0.3439,-0.135],"origin":[0.0768,-0.0665,-0.064],"tags":["organ-s24"]},
+       {"id":"rising-stalk-25","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1029,0.0854,-0.0295],"p1":[0.0982,0.1594,0.0835],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s25"]},
+       {"id":"rising-spike-25","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0013,0.004],[0.0072,0.0088],[0.016,0.0044],[0.0198,0.0049],[0.0258,0.011],[0.0345,0.0055],[0.0384,0.0036],[0.0443,0.0079],[0.0531,0.004],[0.0557,0]],"axis":[0.8302,0.3053,0.4664],"origin":[0.0957,0.1585,0.0821],"tags":["organ-s25"]}
+      ]
+     },
+     "200": {
+      "body": [
+       {"id":"rising-stalk-01","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.105,0,0],"p1":[0.1511,0,0],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s01"]},
+       {"id":"rising-spike-01","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0031,0.0094],[0.0172,0.0208],[0.0382,0.0104],[0.0475,0.0084],[0.0617,0.0187],[0.0827,0.0094],[0.0889,0]],"axis":[1,0,0],"origin":[0.1481,0,0],"tags":["organ-s01"],"slender":true},
+       {"id":"rising-stalk-02","bone":"spikes-centre","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1099,0.046,-0.0172],"p1":[0.0884,0.077,-0.0289],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s02"]},
+       {"id":"rising-spike-02","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0036,0.0094],[0.0202,0.0208],[0.0448,0.0104],[0.0557,0.0084],[0.0722,0.0187],[0.0969,0.0094],[0.1041,0]],"axis":[0.9863,0.1544,-0.0578],"origin":[0.0855,0.0766,-0.0287],"tags":["organ-s02"],"slender":true},
+       {"id":"rising-stalk-03","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0754,0.0951,-0.0247],"p1":[0.1609,0.0953,-0.0445],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s03"]},
+       {"id":"rising-spike-03","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0023,0.0094],[0.0131,0.0208],[0.0292,0.0104],[0.0363,0.0084],[0.0471,0.0187],[0.0631,0.0094],[0.0679,0]],"axis":[0.9965,0.0006,-0.0833],"origin":[0.1579,0.0953,-0.0442],"tags":["organ-s03"],"slender":true},
+       {"id":"rising-stalk-04","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0581,0.0341,-0.0886],"p1":[0.1181,0.0553,-0.0444],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s04"]},
+       {"id":"rising-spike-04","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0027,0.0094],[0.0149,0.0208],[0.0332,0.0104],[0.0413,0.0084],[0.0535,0.0187],[0.0718,0.0094],[0.0772,0]],"axis":[0.9634,0.1157,0.2419],"origin":[0.1152,0.0549,-0.0451],"tags":["organ-s04"],"slender":true},
+       {"id":"rising-stalk-05","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0621,0.0262,0.0739],"p1":[0.0829,0.0399,0.0292],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s05"]},
+       {"id":"rising-spike-05","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0033,0.0094],[0.0187,0.0208],[0.0415,0.0104],[0.0516,0.0084],[0.067,0.0187],[0.0898,0.0094],[0.0966,0]],"axis":[0.9518,0.0894,-0.2933],"origin":[0.08,0.0396,0.0301],"tags":["organ-s05"],"slender":true},
+       {"id":"rising-stalk-06","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0822,0.0687,0.0506],"p1":[0.1336,0.0486,0.0887],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s06"]},
+       {"id":"rising-spike-06","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0026,0.0094],[0.0148,0.0208],[0.0329,0.0104],[0.0408,0.0084],[0.053,0.0187],[0.0711,0.0094],[0.0764,0]],"axis":[0.9807,-0.0912,0.1731],"origin":[0.1306,0.0489,0.0882],"tags":["organ-s06"],"slender":true},
+       {"id":"rising-stalk-07","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.082,-0.0484,0.0223],"p1":[0.109,-0.0169,0.0372],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s07"]},
+       {"id":"rising-spike-07","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.003,0.0094],[0.0171,0.0208],[0.038,0.0104],[0.0472,0.0084],[0.0613,0.0187],[0.0822,0.0094],[0.0884,0]],"axis":[0.9838,0.162,0.0767],"origin":[0.1061,-0.0174,0.037],"tags":["organ-s07"],"slender":true},
+       {"id":"rising-stalk-08","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0741,-0.0672,0.066],"p1":[0.1368,-0.1206,-0.0086],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s08"]},
+       {"id":"rising-spike-08","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0022,0.0094],[0.0125,0.0208],[0.0279,0.0104],[0.0346,0.0084],[0.0449,0.0187],[0.0603,0.0094],[0.0648,0]],"axis":[0.917,-0.2321,-0.3245],"origin":[0.134,-0.1199,-0.0076],"tags":["organ-s08"],"slender":true},
+       {"id":"rising-stalk-09","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0781,-0.0147,-0.0384],"p1":[0.073,-0.0233,0.032],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s09"]},
+       {"id":"rising-spike-09","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.003,0.0094],[0.0168,0.0208],[0.0373,0.0104],[0.0464,0.0084],[0.0602,0.0187],[0.0807,0.0094],[0.0867,0]],"axis":[0.9053,-0.0511,0.4217],"origin":[0.0703,-0.0231,0.0307],"tags":["organ-s09"],"slender":true},
+       {"id":"rising-stalk-10","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0953,-0.0535,-0.0838],"p1":[0.1207,-0.0197,-0.1506],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s10"]},
+       {"id":"rising-spike-10","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0023,0.0094],[0.013,0.0208],[0.0288,0.0104],[0.0358,0.0084],[0.0464,0.0187],[0.0623,0.0094],[0.067,0]],"axis":[0.9449,0.1477,-0.2922],"origin":[0.1179,-0.0202,-0.1498],"tags":["organ-s10"],"slender":true},
+       {"id":"rising-stalk-11","bone":"spikes-front","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0915,0.0167,-0.0045],"p1":[0.0745,-0.0314,-0.0072],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s11"]},
+       {"id":"rising-spike-11","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0026,0.0094],[0.0149,0.0208],[0.0331,0.0104],[0.0411,0.0084],[0.0533,0.0187],[0.0715,0.0094],[0.0769,0]],"axis":[0.9605,-0.2779,-0.0156],"origin":[0.0717,-0.0305,-0.0071],"tags":["organ-s11"],"slender":true},
+       {"id":"rising-stalk-12","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.1025,-0.0496,0.0981],"p1":[0.0363,-0.0249,0.1499],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s12"]},
+       {"id":"rising-spike-12","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0035,0.0094],[0.0195,0.0208],[0.0433,0.0104],[0.0538,0.0084],[0.0699,0.0187],[0.0937,0.0094],[0.1008,0]],"axis":[0.9242,0.1639,0.345],"origin":[0.0336,-0.0254,0.1489],"tags":["organ-s12"],"slender":true},
+       {"id":"rising-stalk-13","bone":"spikes-right","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0939,-0.0079,0.0149],"p1":[0.0618,-0.013,-0.0781],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s13"]},
+       {"id":"rising-spike-13","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0028,0.0094],[0.0157,0.0208],[0.0348,0.0104],[0.0433,0.0084],[0.0562,0.0187],[0.0753,0.0094],[0.081,0]],"axis":[0.858,-0.0279,-0.5129],"origin":[0.0592,-0.0129,-0.0766],"tags":["organ-s13"],"slender":true},
+       {"id":"rising-stalk-14","bone":"spikes-left","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.0978,-0.0952,-0.044],"p1":[0.0767,-0.165,0.041],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s14"]},
+       {"id":"rising-spike-14","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0033,0.0094],[0.0184,0.0208],[0.041,0.0104],[0.0509,0.0084],[0.0661,0.0187],[0.0886,0.0094],[0.0953,0]],"axis":[0.8461,-0.3382,0.4121],"origin":[0.0742,-0.164,0.0398],"tags":["organ-s14"],"slender":true},
+       {"id":"rising-stalk-15","bone":"spikes-back","material":"lavender-bud","role":"detail","tone":0.5,"kind":"capsule","p0":[-0.103,0.0045,-0.0219],"p1":[0.0834,0.0769,-0.0375],"r0":0.002,"r1":0.002,"slender":true,"tags":["organ-s15"]},
+       {"id":"rising-spike-15","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"revolve","profile":[[0,0],[0.0023,0.0094],[0.0129,0.0208],[0.0286,0.0104],[0.0356,0.0084],[0.0462,0.0187],[0.0619,0.0094],[0.0666,0]],"axis":[0.9294,0.3608,-0.0781],"origin":[0.0806,0.0758,-0.0373],"tags":["organ-s15"],"slender":true}
+      ]
+     },
+     "500": {
+      "body": [
+       {"id":"rising-flower-tuft-front","bone":"spikes-front","material":"lavender-bud","role":"body","tone":0.72,"kind":"capsule","p0":[0,0,0],"p1":[0.2317,0.0162,0],"r0":0.04,"r1":0.04,"tags":["organ-flower-tuft-front"],"slender":true},
+       {"id":"rising-flower-tuft-back","bone":"spikes-back","material":"lavender-bud","role":"body","tone":0.72,"kind":"capsule","p0":[0,0,0],"p1":[0.2317,-0.0162,0],"r0":0.04,"r1":0.04,"tags":["organ-flower-tuft-back"],"slender":true},
+       {"id":"rising-flower-tuft-left","bone":"spikes-left","material":"lavender-bud","role":"body","tone":0.72,"kind":"capsule","p0":[0,0,0],"p1":[0.23,0,0.0516],"r0":0.04,"r1":0.04,"tags":["organ-flower-tuft-left"],"slender":true},
+       {"id":"rising-flower-tuft-right","bone":"spikes-right","material":"lavender-bud","role":"body","tone":0.72,"kind":"capsule","p0":[0,0,0],"p1":[0.23,0,-0.0516],"r0":0.04,"r1":0.04,"tags":["organ-flower-tuft-right"],"slender":true},
+       {"id":"rising-flower-tuft-centre","bone":"spikes-centre","material":"lavender-bud","role":"body","tone":0.72,"kind":"capsule","p0":[0,0,0],"p1":[0.2,0,0],"r0":0.04,"r1":0.04,"tags":["organ-flower-tuft-centre"],"slender":true}
+      ]
+     }
+    },
+    "decisions": {
+     "en": "The stalks and spikes of the plant at every scale (55, 25, 15 organs and the five tufts of 1:500), each stalk with its spike one organ that rises from its foot in the cushion.",
+     "de": "Die Stiele und Ähren der Pflanze in jedem Massstab (55, 25, 15 Organe und die fünf Büschel von 1:500), jeder Stiel mit seiner Ähre ein Organ, das von seinem Fuss im Polster aus aufsteigt."
+    }
+   },
+   {
+    "id": "snow-cap",
+    "title": {
+     "en": "Snow on the cushion",
+     "de": "Schnee auf dem Polster"
+    },
+    "pivot": "base",
+    "massKg": 6,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"snow-cap-1","bone":"cushion-centre","material":"lavender-snow","role":"body","tone":0.96,"kind":"revolve","profile":[[0.1257,0],[0.1529,0.2701],[0.1838,0.2482],[0.2123,0.2221],[0.2376,0.192],[0.2595,0.1584],[0.2775,0.1218],[0.2913,0.0828],[0.3005,0.042],[0.305,0]],"axis":[1,0,0],"origin":[-0.1,0,0]}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"snow-cap-1","bone":"cushion-centre","material":"lavender-snow","role":"body","tone":0.96,"kind":"revolve","profile":[[0.1257,0],[0.1541,0.272],[0.1855,0.2502],[0.2144,0.2241],[0.2403,0.1939],[0.2627,0.1602],[0.2812,0.1233],[0.2955,0.0839],[0.3051,0.0426],[0.31,0]],"axis":[1,0,0],"origin":[-0.1,0,0]}
+      ]
+     },
+     "200": {
+      "body": [
+       {"id":"snow-cap-1","bone":"cushion-centre","material":"lavender-snow","role":"body","tone":0.96,"kind":"revolve","profile":[[0.1338,0],[0.1651,0.2696],[0.1957,0.2478],[0.224,0.2218],[0.2495,0.1919],[0.2716,0.1585],[0.2901,0.1221],[0.3045,0.0832],[0.3145,0.0423],[0.32,0]],"axis":[1,0,0],"origin":[-0.1,0,0]}
+      ]
+     },
+     "500": {
+      "body": [
+       {"id":"snow-cushion","bone":"cushion-centre","material":"lavender-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.24,0.05,0.23],"transform":{"translation":[0.19,0,0],"rotation":[0,0,-0.7071,0.7071]}}
+      ]
+     }
+    },
+    "decisions": {
+     "en": "1:50: one cap 3 cm deep over the upper cushion, thinning to its rim, through which the longer shoot ends show; 1:100: 3.5 cm; 1:200: 4.5 cm; 1:500: one cap raised to the printable 100 mm.",
+     "de": "1:50: eine Haube von 3 cm über dem oberen Polster, zum Rand hin dünner, durch die die längeren Triebenden schauen; 1:100: 3,5 cm; 1:200: 4,5 cm; 1:500: eine Haube, auf die druckbaren 100 mm angehoben."
+    }
+   }
+  ],
+  "stages": [
+   {
+    "stage": "winter-rest",
+    "title": {
+     "en": "Winter rest",
+     "de": "Winterruhe"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-leaf",
+       "lavender-leaf-winter",
+       "lavender-leaf-winter"
+      ]
+     },
+     "shoots": {
+      "share": 1,
+      "size": 0.62,
+      "material": [
+       "lavender-leaf",
+       "lavender-leaf-winter",
+       "lavender-leaf-winter"
+      ]
+     },
+     "young-shoots": {
+      "share": 0,
+      "size": 0.6,
+      "material": [
+       "lavender-leaf",
+       "lavender-leaf-winter",
+       "lavender-leaf-winter"
+      ]
+     },
+     "stalks": {
+      "share": 0,
+      "size": 1
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     },
+     "spike-tufts": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "The clipped cushion, a smooth dome with a short fringe, dulls to grey through the winter; no stalks.",
+     "de": "Das geschnittene Polster, eine glatte Kuppel mit kurzem Saum, wird über den Winter stumpfgrau; keine Stiele."
+    }
+   },
+   {
+    "stage": "new-growth",
+    "title": {
+     "en": "New growth",
+     "de": "Neuaustrieb"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-leaf-winter",
+       "lavender-leaf",
+       "lavender-leaf"
+      ]
+     },
+     "shoots": {
+      "share": 1,
+      "size": [
+       0.62,
+       0.85,
+       1
+      ],
+      "material": [
+       "lavender-leaf-winter",
+       "lavender-leaf",
+       "lavender-leaf"
+      ]
+     },
+     "young-shoots": {
+      "share": [
+       0,
+       0.6,
+       1,
+       1
+      ],
+      "size": [
+       0.6,
+       0.8,
+       1
+      ],
+      "material": "lavender-leaf-young"
+     },
+     "stalks": {
+      "share": 0,
+      "size": 1
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     },
+     "spike-tufts": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Pale silver-green shoots sprout all over the dome between the older ones, which lengthen and turn grey-green again.",
+     "de": "Helle, silbergrüne Triebe spriessen überall auf der Kuppel zwischen den älteren, die sich strecken und wieder graugrün werden."
+    }
+   },
+   {
+    "stage": "flower-stalks",
+    "title": {
+     "en": "Flower stalks rising",
+     "de": "Blütenstiele schieben"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1
+     },
+     "shoots": {
+      "share": 1,
+      "size": 1
+     },
+     "young-shoots": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-leaf-young",
+       "lavender-leaf",
+       "lavender-leaf"
+      ]
+     },
+     "stalks": {
+      "share": 0,
+      "size": 1
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     },
+     "spike-tufts": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {
+     "rising-stalks": {
+      "share": [
+       0,
+       0.7,
+       1,
+       1
+      ],
+      "size": [
+       0.62,
+       0.85,
+       1
+      ],
+      "material": [
+       "lavender-bud",
+       "lavender-bud",
+       "lavender-bud-violet",
+       "lavender-flower"
+      ]
+     }
+    },
+    "notes": {
+     "en": "Stalk after stalk rises out of the cushion and lengthens; the tight green-grey bud spikes colour violet while the young shoots take the grey-green of the cushion.",
+     "de": "Stiel um Stiel schiebt aus dem Polster und streckt sich; die dichten, grüngrauen Knospenähren färben sich violett, während die jungen Triebe das Graugrün des Polsters annehmen."
+    }
+   },
+   {
+    "stage": "flowering",
+    "title": {
+     "en": "Flowering",
+     "de": "Blüte"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1
+     },
+     "shoots": {
+      "share": 1,
+      "size": 1
+     },
+     "young-shoots": {
+      "share": 1,
+      "size": 1
+     },
+     "stalks": {
+      "share": 1,
+      "size": 1,
+      "material": "lavender-stalk"
+     },
+     "spikes": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-flower",
+       "lavender-flower",
+       "lavender-flower-late"
+      ]
+     },
+     "spike-tufts": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-flower",
+       "lavender-flower",
+       "lavender-flower-late"
+      ]
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "The authored plant: violet-blue spikes fan out over the grey-green cushion.",
+     "de": "Die gezeichnete Pflanze: violettblaue Ähren fächern über dem graugrünen Polster auf."
+    }
+   },
+   {
+    "stage": "seed-heads",
+    "title": {
+     "en": "Faded seed heads",
+     "de": "Verblühte Samenstände"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1
+     },
+     "shoots": {
+      "share": 1,
+      "size": 1
+     },
+     "young-shoots": {
+      "share": 1,
+      "size": 1
+     },
+     "stalks": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-stalk",
+       "lavender-straw",
+       "lavender-straw"
+      ]
+     },
+     "spikes": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-flower-late",
+       "lavender-seed",
+       "lavender-seed"
+      ]
+     },
+     "spike-tufts": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "lavender-flower-late",
+       "lavender-seed",
+       "lavender-seed"
+      ]
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "The corollas drop, the calyces fade to grey-brown on stalks that dry to straw.",
+     "de": "Die Kronen fallen, die Kelche verblassen graubraun auf Stielen, die strohfarben eintrocknen."
+    }
+   },
+   {
+    "stage": "pruned",
+    "title": {
+     "en": "Cut back",
+     "de": "Zurückgeschnitten"
+    },
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1
+     },
+     "shoots": {
+      "share": 1,
+      "size": 0.62
+     },
+     "young-shoots": {
+      "share": 0,
+      "size": 0.6
+     },
+     "stalks": {
+      "share": 0,
+      "size": 1
+     },
+     "spikes": {
+      "share": 0,
+      "size": 1
+     },
+     "spike-tufts": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Stalks and the shoots of the year are cut, the older ones shortened: a neat, smaller hemisphere.",
+     "de": "Stiele und Jahrestriebe sind geschnitten, die älteren gekürzt: eine ordentliche, kleinere Halbkugel."
+    }
+   }
+  ],
+  "weather": {
+   "snow": {
+    "tissues": {
+     "stalks": {
+      "share": 1,
+      "size": 1
+     },
+     "spikes": {
+      "share": 1,
+      "size": 1
+     },
+     "spike-tufts": {
+      "share": 1,
+      "size": 0.85
+     }
+    },
+    "parts": [
+     "snow-cap"
+    ],
+    "notes": {
+     "en": "Snow caps the cushion; the stalks that still stand carry it on their spikes.",
+     "de": "Schnee liegt als Haube auf dem Polster; die noch stehenden Stiele tragen ihn auf ihren Ähren."
+    }
+   },
+   "drought": {
+    "tissues": {
+     "cushion": {
+      "share": 1,
+      "size": 1,
+      "material": "lavender-leaf-dry"
+     },
+     "shoots": {
+      "share": 1,
+      "size": 0.92,
+      "material": "lavender-leaf-dry"
+     },
+     "young-shoots": {
+      "share": 1,
+      "size": 0.85,
+      "material": "lavender-leaf-dry"
+     },
+     "stalks": {
+      "share": 1,
+      "size": 1,
+      "material": "lavender-straw"
+     },
+     "spikes": {
+      "share": 1,
+      "size": 1,
+      "material": "lavender-seed"
+     },
+     "spike-tufts": {
+      "share": 1,
+      "size": 1,
+      "material": "lavender-seed"
+     }
+    },
+    "parts": [],
+    "notes": {
+     "en": "The leaves roll and grey, the spikes brown early; the plant itself endures.",
+     "de": "Die Blätter rollen sich ein und werden grau, die Ähren bräunen früh; die Pflanze selbst hält durch."
+    }
+   }
+  },
+  "swatches": {
+   "aquarell": {
+    "lavender-leaf": "sap-green",
+    "lavender-flower": "ultramarine",
+    "lavender-bark": "sepia",
+    "lavender-wood": "yellow-ochre",
+    "lavender-leaf-young": "sap-green-pale",
+    "lavender-leaf-winter": "neutral-tint-pale",
+    "lavender-leaf-dry": "yellow-ochre-pale",
+    "lavender-stalk": "sap-green-pale",
+    "lavender-straw": "yellow-ochre-pale",
+    "lavender-bud": "ultramarine-pale",
+    "lavender-bud-violet": "ultramarine-pale",
+    "lavender-flower-late": "ultramarine-pale",
+    "lavender-seed": "burnt-sienna-pale",
+    "lavender-snow": "paper"
+   },
+   "futuristic": {
+    "lavender-leaf": "visor",
+    "lavender-flower": "magenta",
+    "lavender-bark": "hull",
+    "lavender-wood": "hull-lift",
+    "lavender-leaf-young": "holo",
+    "lavender-leaf-winter": "visor",
+    "lavender-leaf-dry": "hull-lift",
+    "lavender-stalk": "hull-lift",
+    "lavender-straw": "hull-lift",
+    "lavender-bud": "hull-lift",
+    "lavender-bud-violet": "magenta",
+    "lavender-flower-late": "magenta",
+    "lavender-seed": "hull",
+    "lavender-snow": "glow"
+   },
+   "goofy": {
+    "lavender-leaf": "grass",
+    "lavender-flower": "sky",
+    "lavender-bark": "shade",
+    "lavender-wood": "shade",
+    "lavender-leaf-young": "grass",
+    "lavender-leaf-winter": "grass",
+    "lavender-leaf-dry": "sunflower",
+    "lavender-stalk": "grass",
+    "lavender-straw": "sunflower",
+    "lavender-bud": "sky",
+    "lavender-bud-violet": "sky",
+    "lavender-flower-late": "sky",
+    "lavender-seed": "shade",
+    "lavender-snow": "cream"
+   },
+   "manga": {
+    "lavender-leaf": "black",
+    "lavender-flower": "black",
+    "lavender-bark": "black",
+    "lavender-wood": "black",
+    "lavender-leaf-young": "white",
+    "lavender-leaf-winter": "tone-light",
+    "lavender-leaf-dry": "tone-light",
+    "lavender-stalk": "black",
+    "lavender-straw": "tone-light",
+    "lavender-bud": "tone-light",
+    "lavender-bud-violet": "tone-dark",
+    "lavender-flower-late": "tone-dark",
+    "lavender-seed": "tone-dark",
+    "lavender-snow": "white"
+   },
+   "retro": {
+    "lavender-leaf": "teal-flat",
+    "lavender-flower": "burnt-orange-flat",
+    "lavender-bark": "brown-black",
+    "lavender-wood": "mustard-flat",
+    "lavender-leaf-young": "mustard-flat",
+    "lavender-leaf-winter": "teal-flat",
+    "lavender-leaf-dry": "mustard-flat",
+    "lavender-stalk": "teal-flat",
+    "lavender-straw": "mustard-flat",
+    "lavender-bud": "teal-flat",
+    "lavender-bud-violet": "burnt-orange-flat",
+    "lavender-flower-late": "burnt-orange-flat",
+    "lavender-seed": "burnt-orange-flat",
+    "lavender-snow": "cream"
+   }
+  }
+ }
+}

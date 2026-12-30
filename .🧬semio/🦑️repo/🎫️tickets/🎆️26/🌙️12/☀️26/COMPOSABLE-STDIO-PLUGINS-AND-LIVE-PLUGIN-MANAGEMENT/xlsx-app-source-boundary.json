@@ -1,0 +1,57 @@
+{
+  "directory": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base",
+  "owners": [
+    {
+      "directory": "",
+      "package": "semio-s-artifact-stdio-xlsx-base"
+    },
+    {
+      "directory": "👁️viewer",
+      "package": "semio-s-artifact-stdio-xlsx-base-viewer"
+    },
+    {
+      "directory": "✏️editor/📚️worksheet-name",
+      "package": "semio-s-artifact-stdio-xlsx-base-worksheet-name"
+    },
+    {
+      "directory": "✏️editor/🔎️find",
+      "package": "semio-s-artifact-stdio-xlsx-base-find"
+    },
+    {
+      "directory": "🧬️schema",
+      "package": "semio-s-artifact-stdio-xlsx-base-model"
+    },
+    {
+      "directory": "🧬️schema/💡️inferences/🔗️hyperlink",
+      "package": "semio-s-artifact-stdio-xlsx-base-hyperlink"
+    },
+    {
+      "directory": "✏️editor/🧭️edit-rules",
+      "package": "semio-s-artifact-stdio-xlsx-base-edit-work"
+    },
+    {
+      "directory": "🧬️schema/🧬️mutations",
+      "package": "semio-s-artifact-stdio-xlsx-base-mutations"
+    },
+    {
+      "directory": "🧬️schema/🧬️dynamic-metadata",
+      "package": "semio-s-artifact-stdio-xlsx-base-dynamic-metadata"
+    },
+    {
+      "directory": "🧬️schema/🎨️style-translation",
+      "package": "semio-s-artifact-stdio-xlsx-base-style-translation"
+    },
+    {
+      "directory": "🧬️schema/🎨️array-format-custody",
+      "package": "semio-s-artifact-stdio-xlsx-base-array-format-custody"
+    },
+    {
+      "directory": "🧬️schema/🔁️calculation-properties",
+      "package": "semio-s-artifact-stdio-xlsx-base-calculation-properties"
+    },
+    {
+      "directory": "🧬️schema/🔤️shared-string-edits",
+      "package": "semio-s-artifact-stdio-xlsx-base-shared-string-edits"
+    }
+  ]
+}

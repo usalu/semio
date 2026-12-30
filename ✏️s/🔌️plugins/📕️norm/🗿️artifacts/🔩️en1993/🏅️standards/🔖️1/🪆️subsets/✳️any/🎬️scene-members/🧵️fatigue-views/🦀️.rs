@@ -91,7 +91,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let peak = classes.iter().fold(0.0_f64, |m, (_, c)| m.max(*c));
         for (k, (edge, count)) in classes.iter().enumerate().filter(|(_, (_, c))| *c > 0.0) {
             let text = format!("Δσ ≤ {edge:.0} MPa: {count:.1} cycles");
-            let text_de = format!("Δσ ≤ {edge:.0} MPa: {count:.1} Zyklen");
+            let text_de = format!("Δσ ≤ {edge:.0} MPa: {} Zyklen", semio_s_plugin_norm_compliance::german_number(format_args!("{count:.1}")));
             bar(input, format!("{}:rainflow-{}", detail.id, k + 1), loc(&format!("Rainflow class {} of {}", k + 1, detail.id), &format!("Rainflow-Klasse {} von {}", k + 1, detail.id)), loc(&text, &text_de), &base, f, k as f64 * (BAR_WIDTH + BAR_GAP), BAR_WIDTH, BAR_WIDTH, BAR_HEIGHT * count / peak, &detail.id, false, out);
         }
         let pitch = BAR_WIDTH + BAR_GAP;
@@ -99,7 +99,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         for (tag, range, en, de) in limits(detail) {
             let at = (range / width - 0.5) * pitch;
             let text = format!("{en} = {range:.1} MPa");
-            let text_de = format!("{de} = {range:.1} MPa");
+            let text_de = format!("{de} = {} MPa", semio_s_plugin_norm_compliance::german_number(format_args!("{range:.1}")));
             bar(input, format!("{}:limit-{tag}", detail.id), loc(&format!("{en} of {}", detail.id), &format!("{de} von {}", detail.id)), loc(&text, &text_de), &base, f, at, 3.0 * BAR_WIDTH, 0.004, BAR_HEIGHT * 1.15, &detail.id, false, out);
             let top = along(&along(&base, &f.y, at), &f.z, BAR_HEIGHT * 1.15 + 0.06);
             out.annotate(Annotation::Label { id: format!("{}:limit-{tag}-label", detail.id), anchor: top.clone(), text: loc(&text, &text_de), tone: Tone::Neutral }, &top);
@@ -107,16 +107,12 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let total = damage(detail, input.document.annex);
         let offset = (CLASSES as f64 + 1.0) * (BAR_WIDTH + BAR_GAP);
         let text = format!("D = {total:.3} (limit 1)");
-        let text_de = format!("D = {total:.3} (Grenze 1)");
+        let text_de = format!("D = {} (Grenze 1)", semio_s_plugin_norm_compliance::german_number(format_args!("{total:.3}")));
         bar(input, format!("{}:damage", detail.id), loc(&format!("Damage sum of {}", detail.id), &format!("Schadenssumme von {}", detail.id)), loc(&text, &text_de), &base, f, offset, 2.0 * BAR_WIDTH, BAR_WIDTH, DAMAGE_HEIGHT * total.min(DAMAGE_CAP), &detail.id, true, out);
         bar(input, format!("{}:damage-limit", detail.id), loc(&format!("Damage limit D = 1 of {}", detail.id), &format!("Schadensgrenze D = 1 von {}", detail.id)), loc("Palmgren-Miner limit D = 1", "Palmgren-Miner-Grenze D = 1"), &along(&base, &f.z, DAMAGE_HEIGHT), f, offset, 3.0 * BAR_WIDTH, BAR_WIDTH, 0.004, &detail.id, false, out);
         let at = along(&along(&base, &f.y, offset), &f.z, DAMAGE_HEIGHT * total.min(DAMAGE_CAP) + 0.1);
         out.annotate(Annotation::Label { id: format!("{}:damage-label", detail.id), anchor: at.clone(), text: loc(&text, &text_de), tone: tone_of(&binding(input.report, &[detail.id.as_str()])) }, &at);
     }
-}
-
-fn tone(ratio: f64) -> Tone {
-    super::scene::utilisation_tone(ratio)
 }
 
 fn rect(x0: f64, x1: f64, y1: f64) -> Vec<Vec2> {
@@ -130,11 +126,11 @@ fn rainflow(detail: &FatigueDetail, classes: &[(f64, f64)], total: f64, status: 
     Diagram2d {
         id: format!("rainflow:{}", detail.id),
         title: loc(&format!("Rainflow histogram – {}", detail.id), &format!("Rainflow-Histogramm – {}", detail.id)),
-        description: loc(&format!("Stress-range classes of the rainflow count (ASTM three-point, half cycles 0.5) of the stress history; damage sum D = {total:.3}."), &format!("Schwingbreitenklassen der Rainflow-Zählung (ASTM-Dreipunkt, Halbzyklen 0,5) der Spannungsgeschichte; Schadenssumme D = {total:.3}.")),
+        description: loc(&format!("Stress-range classes of the rainflow count (ASTM three-point, half cycles 0.5) of the stress history; damage sum D = {total:.3}."), &format!("Schwingbreitenklassen der Rainflow-Zählung (ASTM-Dreipunkt, Halbzyklen 0,5) der Spannungsgeschichte; Schadenssumme D = {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{total:.3}")))),
         axes: vec![axis("Stress range Δσ", "Spannungsschwingbreite Δσ", QuantityKind::Stress, "MPa", AxisScale::Linear, Some((0.0, width * classes.len() as f64))), axis("Cycles n", "Lastspiele n", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, peak * 1.15)))],
         series,
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(width * 0.5, peak * 1.05), text: loc(&format!("D = {total:.3}"), &format!("D = {total:.3}")), tone: status }],
+        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(width * 0.5, peak * 1.05), text: loc(&format!("D = {total:.3}"), &format!("D = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{total:.3}")))), tone: status }],
         focus: Some(EntityRef::new(EntityKind::Group, &detail.id, format!("fatigueDetails[id={}]", detail.id))),
         legend: false,
         table_twin: DataTable { columns: vec![column("Class upper edge Δσ", "Klassenobergrenze Δσ", "MPa", classes.iter().map(|c| c.0).collect()), column("Cycles n", "Lastspiele n", "1", classes.iter().map(|c| c.1).collect())] },
@@ -146,14 +142,14 @@ fn damage_bar(detail: &FatigueDetail, total: f64, status: Tone) -> Diagram2d {
     Diagram2d {
         id: format!("damage:{}", detail.id),
         title: loc(&format!("Damage sum – {}", detail.id), &format!("Schadenssumme – {}", detail.id)),
-        description: loc(&format!("Palmgren-Miner damage sum D = {total:.3} of detail category {} against the limit 1.", detail.category), &format!("Palmgren-Miner-Schadenssumme D = {total:.3} des Kerbfalls {} gegen die Grenze 1.", detail.category)),
+        description: loc(&format!("Palmgren-Miner damage sum D = {total:.3} of detail category {} against the limit 1.", detail.category), &format!("Palmgren-Miner-Schadenssumme D = {} des Kerbfalls {} gegen die Grenze 1.", semio_s_plugin_norm_compliance::german_number(format_args!("{total:.3}")), detail.category)),
         axes: vec![axis("Detail", "Detail", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.0))), axis("Damage sum D", "Schadenssumme D", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, top)))],
         series: vec![
             Series::Polygon { id: "damage".into(), label: loc("D", "D"), ring: rect(0.3, 0.7, total), fill: Fill { tone: status, opacity: 0.55 }, hatch: None },
             Series::Limit { id: "limit".into(), label: loc("Limit D = 1", "Grenze D = 1"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "value".into(), at: Vec2::new(0.5, total + 0.05 * top), text: loc(&format!("D = {total:.3}"), &format!("D = {total:.3}")), tone: status }],
+        annotations: vec![DiagramNote { id: "value".into(), at: Vec2::new(0.5, total + 0.05 * top), text: loc(&format!("D = {total:.3}"), &format!("D = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{total:.3}")))), tone: status }],
         focus: Some(EntityRef::new(EntityKind::Group, &detail.id, format!("fatigueDetails[id={}]", detail.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Damage sum D", "Schadenssumme D", "1", vec![total])] },
@@ -172,8 +168,7 @@ pub fn diagrams(document: &En1993Snapshot, report: &CheckReport, focus: Option<&
                 return Vec::new();
             }
             let total = damage(detail, document.annex);
-            let ratio = report.checks.iter().find(|c| c.id == format!("en1993.1-9.fat.{}", detail.id)).map_or(total, |c| c.utilization);
-            let status = tone(ratio);
+            let status = governed_tone(projection_kit::check_with(report, &format!("en1993.1-9.fat.{}", detail.id)), total);
             vec![rainflow(detail, &classes, total, status), damage_bar(detail, total, status)]
         })
         .collect()

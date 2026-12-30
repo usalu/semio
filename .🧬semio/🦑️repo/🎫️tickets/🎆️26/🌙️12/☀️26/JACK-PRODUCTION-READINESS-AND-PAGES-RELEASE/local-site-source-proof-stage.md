@@ -1,0 +1,5 @@
+# Local-site source proof stage
+
+The live local-site browser group imports a missing 📦️model/📸️local-site-proof/🟦️.ts. The ka stage adds that owner and its bounded orchestration law. It requires held release models and matching source evidence. When SEMIO_LOCAL_SITE_SOURCE_SNAPSHOT is absent it proves every component source row against the live checkout; when present it requires the full lowercase checkout digest and holds the managed verified snapshot, byte-verifying before and after the callback. Both modes recheck each model and source provenance before, during and after publication and invalidate the callback after the scope closes. The digest is the checkout digest, separate from each component source rows digest.
+
+Explicit light Repo Bun run 20261228T041216835Z-46687-117zrb passed two tests and 18 assertions; neutral cases use SQLite and Ajv, cover source/model drift and callback expiry. This test exercises the orchestration law; actual production owner integration and full verified checkout have not run. No native build or landing was started.

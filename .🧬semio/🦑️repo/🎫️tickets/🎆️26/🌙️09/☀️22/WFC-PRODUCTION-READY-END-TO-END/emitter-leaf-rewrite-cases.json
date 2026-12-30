@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "source": "semio_os_kernel::os_vcs::io::binary::entity_identity::control::OriginalOperationReceiving",
+      "expected": "semio_os_vcs_entity_identity::control::OriginalOperationReceiving"
+    },
+    {
+      "source": "semio_os_kernel::os_identity::entropy_u64()",
+      "expected": "semio_os_identity::entropy_u64()"
+    },
+    {
+      "source": "semio_os_kernel::CHANNEL_VERSION",
+      "expected": "semio_os_channel::CHANNEL_VERSION"
+    },
+    {
+      "source": "semio_os_kernel::admit_guest_channel_version(guest,host)",
+      "expected": "semio_os_channel::admit_guest_channel_version(guest,host)"
+    },
+    {
+      "source": "semio_os_kernel::CHANNEL_MISMATCH_CODE",
+      "expected": "semio_os_kernel::CHANNEL_MISMATCH_CODE"
+    }
+  ]
+}

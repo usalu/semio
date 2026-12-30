@@ -9,4 +9,4 @@ export interface ChangeConfinedDepth {
   newDepthM: number;
 }
 
-export const parseChangeConfinedDepth: NormWireReader<ChangeConfinedDepth> = normWireObject<ChangeConfinedDepth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDepthM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeConfinedDepth: NormWireReader<ChangeConfinedDepth> = normWireObject<ChangeConfinedDepth>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newDepthM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

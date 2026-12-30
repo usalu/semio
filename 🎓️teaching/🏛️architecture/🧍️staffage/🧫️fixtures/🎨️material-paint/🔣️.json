@@ -1,0 +1,34 @@
+{
+  "denominator": 100,
+  "materials": [
+    { "id": "render", "colour": "#efece4" },
+    { "id": "larch", "colour": "#c08a56" },
+    { "id": "frame", "colour": "#3a3f43" },
+    { "id": "glass", "colour": "#9fc3cc", "opacity": 0.35 },
+    { "id": "concrete", "colour": "#b9b7b0" },
+    { "id": "soil", "colour": "#8a7560" }
+  ],
+  "palette": { "colours": ["#efece4", "#3a3f43", "#058b8c", "#000000", "#4fa9bf"], "tones": [[0.9, 0.9], [0.8, 0.9], [0.2, 0.95]] },
+  "surfaces": [
+    { "id": "one-wall", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 0, "y": 1, "w": 2, "h": 1, "material": "render", "tone": 0.9 }] },
+    { "id": "overlapping-wall", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 1, "y": 0.5, "w": 2, "h": 1, "material": "render", "tone": 0.9 }] },
+    { "id": "step-in-depth", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 0, "y": 1, "w": 2, "h": 1, "material": "render", "tone": 0.7 }] },
+    { "id": "two-materials", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 2, "h": 1, "material": "render", "tone": 0.9 }, { "id": "b", "x": 0, "y": 1, "w": 2, "h": 1, "material": "larch", "tone": 0.9 }] },
+    { "id": "terrain-layers", "boxes": [{ "id": "a", "x": 0, "y": 0, "w": 3, "h": 0.5, "material": "soil", "tone": 0.6 }, { "id": "b", "x": 0, "y": 0.5, "w": 3, "h": 0.5, "material": "soil", "tone": 0.7 }] }
+  ],
+  "fills": {
+    "boxes": [
+      { "id": "wall-cut", "x": 0, "y": 0, "w": 0.3, "h": 2.5, "material": "concrete", "tone": 0.7, "cut": true },
+      { "id": "ground-cut", "x": 0, "y": -0.5, "w": 4, "h": 0.5, "material": "soil", "tone": 0.6, "cut": true },
+      { "id": "wall-beyond", "x": 0.3, "y": 0, "w": 3, "h": 2.5, "material": "render", "tone": 0.9 },
+      { "id": "pane", "x": 1, "y": 1, "w": 1, "h": 1, "material": "glass", "tone": 0.3, "role": "glazing" }
+    ]
+  },
+  "axonometric": { "widthM": 2, "heightM": 1, "depthM": 1 },
+  "validation": [
+    { "id": "coloured-house", "category": "houses", "materials": [{ "id": "render", "colour": "#efece4" }] },
+    { "id": "opacity-without-colour", "category": "vehicles", "materials": [{ "id": "glass", "opacity": 0.3 }] },
+    { "id": "grey-house", "category": "houses", "materials": [{ "id": "render" }, { "id": "glass", "opacity": 0.3 }] },
+    { "id": "grey-animal", "category": "animals", "materials": [{ "id": "fur" }] }
+  ]
+}

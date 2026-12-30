@@ -1,0 +1,25 @@
+[
+  {
+    "name": "child admission",
+    "refusal": "before",
+    "phases": [
+      "before"
+    ]
+  },
+  {
+    "name": "output publication",
+    "refusal": "after",
+    "phases": [
+      "before",
+      "after"
+    ]
+  },
+  {
+    "name": "verified completion",
+    "refusal": "never",
+    "phases": [
+      "before",
+      "after"
+    ]
+  }
+]

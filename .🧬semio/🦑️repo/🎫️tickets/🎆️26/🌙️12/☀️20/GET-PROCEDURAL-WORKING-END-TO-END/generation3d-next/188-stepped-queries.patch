@@ -1,0 +1,568 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📏️measure-utilities-and-io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📏️measure-utilities-and-io/🦀️.rs
+@@ -44,26 +44,27 @@
+     retire_geometry_capture!(0);
+ 
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-        self.0.with_kernel_read(|kernel| {
+-            let shape = read_geometry(input, "geometry")?;
+-            let measured = kernel.mass_properties(&shape).map_err(|error| map_kernel_error(&error))?;
+-            let notices = kernel.measure_notices_sync(&shape).map_err(|error| map_kernel_error(&error))?;
+-            let inertia = measured.inertia;
+-            let numbers = [
+-                ("volume", measured.volume), ("area", measured.area),
+-                ("ixx", inertia[0][0]), ("iyy", inertia[1][1]), ("izz", inertia[2][2]),
+-                ("ixy", inertia[0][1]), ("ixz", inertia[0][2]), ("iyz", inertia[1][2]),
+-                ("errorEstimate", measured.error_estimate),
+-            ];
+-            let measures = numbers.into_iter().fold(
+-                Dictionary::new().insert("centroid", Value::Dictionary(point_dictionary(measured.centroid))),
+-                |result, (port, value)| result.insert(port, Value::Dictionary(number_dictionary(value))),
+-            );
+-            Ok(with_notices(measures, &notices))
+-        })
++        direct_route::evaluate_staged("MassProperties", &self.0, input)
+     }
+ }
+ 
++/// 🏋️ The outputs of `brep.measure.massProperties`, with the inside-out notice when one applies.
++pub(super) fn mass_outputs(measured: &semio_framework_3d_brep_engine::SolidMassProperties, inside_out: bool) -> Dictionary {
++    let inertia = measured.inertia;
++    let numbers = [
++        ("volume", measured.volume), ("area", measured.area),
++        ("ixx", inertia[0][0]), ("iyy", inertia[1][1]), ("izz", inertia[2][2]),
++        ("ixy", inertia[0][1]), ("ixz", inertia[0][2]), ("iyz", inertia[1][2]),
++        ("errorEstimate", measured.error_estimate),
++    ];
++    let measures = numbers.into_iter().fold(
++        Dictionary::new().insert("centroid", Value::Dictionary(point_dictionary(measured.centroid))),
++        |result, (port, value)| result.insert(port, Value::Dictionary(number_dictionary(value))),
++    );
++    let notices = inside_out.then(|| semio_framework_3d_brep_engine::INSIDE_OUT.notice());
++    with_notices(measures, notices.as_slice())
++}
++
+ pub struct CenterOfMass(pub SessionCapture);
+ 
+ impl Operator for CenterOfMass {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/➰️curves/🦀️.rs
+@@ -1,8 +1,23 @@
+ //! ➰️ Stepped plans behind the curve, surface, intersection, evaluation and convex hull operators. Keys: Interpolate, Approximate, Polyline, Helix, NurbsGrid, Coons, ConvexHull, CurveCurve, CurveSurface, SurfaceSurface, Point, Tangent, Domain, Curvature, SurfacePoint, SurfaceNormal, CurveClosestParameter, SurfaceClosestUv.
+ 
+-use super::super::staged::Plan;
++use neural_engine::{Dictionary, EvalError};
++use semio_s_spatial_kernel_semio_session::{read_channel_number, read_geometry};
+ 
+-/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+-pub(super) fn plan(_operation: &str) -> Option<Plan> {
+-    None
++use super::super::staged::{Plan, Stages};
++use super::query::queried;
++
++/// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call. Curve/curve and curve/surface
++/// hits are closed forms of fixed size and stay one call.
++pub(super) fn plan(operation: &str) -> Option<Plan> {
++    match operation {
++        "SurfaceSurface" => Some(surface_surface as Plan),
++        _ => None,
++    }
+ }
++
++fn surface_surface(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let a = read_geometry(input, "a")?;
++    let b = read_geometry(input, "b")?;
++    let tolerance = read_channel_number(input, "tolerance")?;
++    Ok(queried("wires", move |kernel| kernel.surface_intersection_job_sync(&a, &b, tolerance)))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📏️measures/🦀️.rs
+@@ -10,6 +10,7 @@
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+     match operation {
+         "Validate" => Some(validate as Plan),
++        "MassProperties" => Some(mass_properties as Plan),
+         _ => None,
+     }
+ }
+@@ -18,3 +19,8 @@
+     let shape = read_geometry(input, "geometry")?;
+     Ok(queried("report", move |kernel| kernel.validity_job_sync(&shape)))
+ }
++
++fn mass_properties(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
++    let shape = read_geometry(input, "geometry")?;
++    Ok(queried("", move |kernel| kernel.mass_properties_job_sync(&shape)))
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/🔭️query/🦀️.rs
+@@ -2,10 +2,10 @@
+ 
+ use neural_engine::EvalError;
+ use semio_framework_3d_brep_engine::{Brep, BrepError, BrepQueryAnswer, BrepQueryJob};
+-use semio_framework_value::DslValue;
++use semio_framework_value::{DslValue, ToValue};
+ use semio_s_spatial_kernel_semio_session::map_kernel_error;
+ 
+-use super::super::staged::{object, text, Ledger, Stages};
++use super::super::staged::{listed, object, text, Ledger, Stages};
+ 
+ type Open = Box<dyn FnOnce(&Brep) -> Result<BrepQueryJob, BrepError> + Send>;
+ 
+@@ -32,6 +32,11 @@
+             None => None,
+             Some(BrepQueryAnswer::Shape(shape)) => Some(object([(self.channel, ledger.publish(kernel, shape)?)])),
+             Some(BrepQueryAnswer::Report(report)) => Some(object([(self.channel, text(report))])),
++            Some(BrepQueryAnswer::Shapes(shapes)) => {
++                let shapes = shapes.into_iter().map(|shape| ledger.publish(kernel, shape)).collect::<Result<Vec<_>, _>>()?;
++                Some(object([(self.channel, listed(shapes))]))
++            }
++            Some(BrepQueryAnswer::Mass { mass, inside_out }) => Some(super::super::measure_utilities_and_io::mass_outputs(&mass, inside_out).to_value()),
+         })
+     }
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/stepped-queries.test.ts
+@@ -0,0 +1,13 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import fixture from "./🔣️stepped-queries.json";
++
++const manifold = await loadManifold();
++manifold.setup();
++const { Manifold } = manifold;
++
++test("manifold reproduces the mass of the notched box", () => {
++  const [width, depth, height] = fixture.box as [number, number, number];
++  const notched = Manifold.cube([width, depth, height]).subtract(Manifold.cylinder(height, 1, 1, 4096));
++  expect(notched.volume()).toBeCloseTo(width * depth * height - (Math.PI * height) / 4, 4);
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-curves.json
+@@ -8,7 +8,7 @@
+  {"operator":"brep.prim3d.convexHull","key":"ConvexHull","stepped":false,"inputs":{"points":{"wavy":24,"radius":2.0}}},
+  {"operator":"brep.intersect.curveCurve","key":"CurveCurve","stepped":false,"inputs":{"a":{"shape":"spline"},"b":{"shape":"chord"},"tolerance":1e-06}},
+  {"operator":"brep.intersect.curveSurface","key":"CurveSurface","stepped":false,"inputs":{"curve":{"shape":"chord"},"surface":{"shape":"saddle"},"tolerance":1e-06}},
+- {"operator":"brep.intersect.surfaceSurface","key":"SurfaceSurface","stepped":false,"inputs":{"a":{"shape":"saddle"},"b":{"shape":"sheet"},"tolerance":1e-06}},
++ {"operator":"brep.intersect.surfaceSurface","key":"SurfaceSurface","stepped":true,"inputs":{"a":{"shape":"saddle"},"b":{"shape":"sheet"},"tolerance":1e-06}},
+  {"operator":"brep.eval.curvePoint","key":"Point","stepped":false,"inputs":{"curve":{"shape":"bent"},"parameter":0.5}},
+  {"operator":"brep.eval.curveTangent","key":"Tangent","stepped":false,"inputs":{"curve":{"shape":"bent"},"parameter":0.5}},
+  {"operator":"brep.eval.curveDomain","key":"Domain","stepped":false,"inputs":{"curve":{"shape":"bent"}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️route-measures.json
+@@ -3,7 +3,7 @@
+  {"operator":"brep.measure.area","key":"Area","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.measure.length","key":"Length","stepped":false,"inputs":{"geometry":{"shape":"spline"}}},
+  {"operator":"brep.measure.centerOfMass","key":"CenterOfMass","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+- {"operator":"brep.measure.massProperties","key":"MassProperties","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
++ {"operator":"brep.measure.massProperties","key":"MassProperties","stepped":true,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.measure.boundingBox","key":"BoundingBox","stepped":false,"inputs":{"geometry":{"shape":"turned"}}},
+  {"operator":"brep.measure.classify","key":"ClassifyPoint","stepped":false,"inputs":{"solid":{"shape":"turned"},"point":[1,4,4]}},
+  {"operator":"brep.measure.closestPoint","key":"ClosestPoint","stepped":false,"inputs":{"geometry":{"shape":"turned"},"point":[9,9,9]}},
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️stepped-queries.json
+@@ -0,0 +1,5 @@
++{"box":[4,4,2],"cases":[
++ {"name":"mass of a box","operator":"brep.measure.massProperties","key":"MassProperties","inputs":{"geometry":{"shape":"box"}}},
++ {"name":"mass of a notched box","operator":"brep.measure.massProperties","key":"MassProperties","inputs":{"geometry":{"shape":"notched"}}},
++ {"name":"saddle against a flat grid","operator":"brep.intersect.surfaceSurface","key":"SurfaceSurface","inputs":{"a":{"shape":"saddle"},"b":{"output":{"operator":"brep.surf.nurbsGrid","inputs":{"points":{"list":[[0,0,0.5],[0,1,0.5],[0,2,0.5],[0,3,0.5],[1,0,0.5],[1,1,0.5],[1,2,0.5],[1,3,0.5],[2,0,0.5],[2,1,0.5],[2,2,0.5],[2,3,0.5],[3,0,0.5],[3,1,0.5],[3,2,0.5],[3,3,0.5]]},"rows":4,"degreeU":3,"degreeV":3}}},"tolerance":1e-6}}
++]}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+@@ -514,3 +514,18 @@
+ fn utilities_run_in_stages() {
+     stepped(include_str!("🔣️stepped-utilities.json"), 97219);
+ }
++
++#[test]
++fn queries_run_in_stages() {
++    stepped(include_str!("🔣️stepped-queries.json"), 97220);
++}
++
++#[test]
++fn a_stepped_mass_is_the_analytic_mass() {
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let world = world(&session, &registry);
++    let output = registry.dispatch_cold("brep.measure.massProperties", world.input(&serde_json::json!({"geometry":{"shape":"notched"}}))).unwrap();
++    let measured = |channel: &str| semio_s_spatial_kernel_semio_session::read_channel_number(&output, channel).unwrap();
++    assert!((measured("volume") - (32.0 - std::f64::consts::PI / 2.0)).abs() < 1e-4, "{}", measured("volume"));
++}
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/⏱️operation-jobs/🔭️queries/🦀️.rs
+@@ -1,9 +1,10 @@
+-//! 🔭️ Stepped kernel queries beside the operation jobs: sewing, healing and validation. Every one-shot call here
++//! 🔭️ Stepped kernel queries beside the operation jobs: sewing, healing, validation, mass properties and surface intersection. Every one-shot call here
+ //! drains its job, so each has one implementation. A job owns copies of what it works on; the session changes only
+ //! in the step that answers, so a dropped job leaves it as it was.
+ 
+ use super::*;
+-use semio_framework_3d_brep_analysis::ValidityJob;
++use semio_framework_3d_brep_analysis::{MassPropertiesJob, ValidityJob};
++use semio_framework_3d_brep_intersect::surface_surface::SurfaceIntersection;
+ use semio_framework_3d_brep_construction::sew::{HealJob, SewJob};
+ 
+ /// 📬️ What a finished query answers.
+@@ -12,12 +13,18 @@
+     Shape(GeometryHandle),
+     /// 📄️ One report document.
+     Report(String),
++    /// 🧵️ Any number of shapes.
++    Shapes(Vec<GeometryHandle>),
++    /// 🏋️ The mass of a shape that encloses a volume.
++    Mass { mass: SolidMassProperties, inside_out: bool },
+ }
+ 
+ enum Work {
+     Sew { scratch: Box<Body>, rec: Box<OpRecorder>, base: u64, job: Box<SewJob> },
+     Heal { shape: GeometryHandle, job: Box<HealJob> },
+     Validity { body: Box<Body>, job: Box<ValidityJob> },
++    Mass { shape: GeometryHandle, body: Box<Body>, job: Box<MassPropertiesJob> },
++    Intersection(Box<SurfaceIntersection>),
+     Finished,
+ }
+ 
+@@ -44,6 +51,11 @@
+             Work::Sew { job, .. } => job.progress(),
+             Work::Heal { job, .. } => job.progress(),
+             Work::Validity { job, .. } => job.progress(),
++            Work::Mass { job, .. } => job.progress(),
++            Work::Intersection(job) => {
++                let progress = job.progress();
++                (progress.done, progress.total)
++            }
+             Work::Finished => self.last,
+         }
+     }
+@@ -72,6 +84,20 @@
+         Ok(BrepQueryJob::admit(Work::Validity { body, job: Box::new(job) }))
+     }
+ 
++    /// ⚖️ Opens the stepped form of [`BrepKernel::mass_properties`].
++    pub fn mass_properties_job_sync(&self, shape: &GeometryHandle) -> Result<BrepQueryJob, BrepError> {
++        let scope = self.shape_scope(shape)?;
++        let body = Box::new(self.native.body.clone());
++        let job = kernel(MassPropertiesJob::new(&body, &scope, 1e-6))?;
++        Ok(BrepQueryJob::admit(Work::Mass { shape: shape.clone(), body, job: Box::new(job) }))
++    }
++
++    /// ✂️ Opens the stepped form of [`Self::surface_surface_intersect_sync`].
++    pub fn surface_intersection_job_sync(&self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<BrepQueryJob, BrepError> {
++        let job = SurfaceIntersection::new(self.native.surface_ref(a)?, self.native.surface_ref(b)?, tolerance);
++        Ok(BrepQueryJob::admit(Work::Intersection(Box::new(job))))
++    }
++
+     /// 👣️ Advances `job` by one unit; the answer once, in the step that finishes it.
+     pub fn step_query_job_sync(&mut self, job: &mut BrepQueryJob) -> Result<Option<BrepQueryAnswer>, BrepError> {
+         job.last = job.progress();
+@@ -95,6 +121,21 @@
+                 }
+             }
+             Work::Validity { body, job: checking } => kernel(checking.step(body))?.map(|validity| BrepQueryAnswer::Report(validity_report(&validity))),
++            Work::Mass { shape, body, job: measuring } => match kernel(measuring.step(body))? {
++                None => None,
++                Some(measured) => {
++                    let solid = measured.volumetric.ok_or_else(|| BrepError::InvalidInput(format!("{} encloses no volume", shape.as_str())))?;
++                    let mass = SolidMassProperties { volume: solid.volume, area: measured.area, centroid: solid.centroid, inertia: solid.inertia, error_estimate: solid.error_estimate };
++                    Some(BrepQueryAnswer::Mass { mass, inside_out: solid.inside_out })
++                }
++            },
++            Work::Intersection(intersection) => match intersection.advance() {
++                None => None,
++                Some(result) => {
++                    let hits = result.map_err(|error| BrepError::Operation(error.to_string()))?;
++                    Some(BrepQueryAnswer::Shapes(hits.into_iter().map(|hit| self.native.register_curve(hit.curve3)).collect()))
++                }
++            },
+             Work::Finished => return Err(BrepError::Operation("the query already finished".into())),
+         };
+         if answer.is_some() {
+@@ -110,7 +151,7 @@
+             match self.step_query_job_sync(&mut job)? {
+                 None => {}
+                 Some(BrepQueryAnswer::Shape(shape)) => return Ok(shape),
+-                Some(BrepQueryAnswer::Report(_)) => return Err(BrepError::Operation("the query answers no shape".into())),
++                Some(_) => return Err(BrepError::Operation("the query answers no single shape".into())),
+             }
+         }
+     }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🦀️.rs
+@@ -33,7 +33,6 @@
+ pub use semio_framework_3d_brep_offset::{blend::BlendAdjustment, OffsetAdjustment};
+ pub use semio_framework_3d_brep_queries::mass_properties::INSIDE_OUT;
+ use semio_framework_3d_brep_boolean::{boolean_job, boolean_solid, BooleanAdmission, BooleanJob, BooleanOp, BooleanProgress, BooleanStep};
+-use semio_framework_3d_brep_intersect::intersect_surface_surface;
+ use {semio_framework_3d_brep_construction::primitives::make_planar_face_from_wire, semio_framework_3d_brep_representation::topology::Wire};
+ use semio_framework_3d_brep_construction::transform::{copy_solid, transform_face, transform_shell, transform_solid, transform_wire};
+ use semio_framework_3d_brep_queries::classification::point_in_solid;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/📐️solid-mass-properties/🦀️.rs
+@@ -108,6 +108,19 @@
+ /// every point on its faces), from the same single quadrature pass.
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub fn solid_mass_with_area_centroid(body: &Body, solid: SolidId, tol: f64) -> Result<(MassProperties, Pnt3), KernelError> {
++    if let Some(mp) = solid_analytic_mass(body, solid, tol)? {
++        return Ok((mp, mp.centroid));
++    }
++    let faces = body.solid_faces(solid);
++    if faces.is_empty() {
++        return Err(KernelError::MissingEntity("solid has no faces".into()));
++    }
++    let (totals, err) = faces_moments(body, &faces, tol)?;
++    Ok((mass_from_moments(&totals, err)?, area_centroid_from_moments(&totals).unwrap_or(Pnt3::new(0.0, 0.0, 0.0))))
++}
++
++/// 🎱️ The closed-form mass of a solid that is a sphere or a box, after the checks every solid measure makes; `None` needs its faces integrated.
++pub fn solid_analytic_mass(body: &Body, solid: SolidId, tol: f64) -> Result<Option<MassProperties>, KernelError> {
+     if body.solids.get(solid).is_none() {
+         return Err(KernelError::MissingEntity("solid".into()));
+     }
+@@ -115,18 +128,52 @@
+         return Err(KernelError::InvalidInput("tolerance must be positive and finite".into()));
+     }
+     if let Some(mp) = try_analytic_sphere_mass(body, solid)? {
+-        return Ok((mp, mp.centroid));
++        return Ok(Some(mp));
+     }
+     if let Some(mut mp) = try_analytic_box_properties(body, solid) {
+         mp.inside_out = points_inward(solid_signed_volume(body, solid, 1e-2)?);
+-        return Ok((mp, mp.centroid));
++        return Ok(Some(mp));
+     }
+-    let faces = body.solid_faces(solid);
+-    if faces.is_empty() {
+-        return Err(KernelError::MissingEntity("solid has no faces".into()));
++    Ok(None)
++}
++
++/// 🧺️ The moments of faces added one at a time, summed as [`faces_moments`] sums them.
++#[derive(Clone, Copy, Debug, Default)]
++pub struct FaceMoments {
++    totals: [f64; MOMENT_COMPONENTS],
++    error: f64,
++}
++
++impl FaceMoments {
++    /// ➕️ Integrates one face.
++    pub fn add(&mut self, body: &Body, face: FaceId, tol: f64) -> Result<(), KernelError> {
++        let (moments, error) = face_moments_general(body, face, tol)?;
++        for i in 0..MOMENT_COMPONENTS {
++            self.totals[i] += moments[i];
++        }
++        self.error += error;
++        Ok(())
+     }
+-    let (totals, err) = faces_moments(body, &faces, tol)?;
+-    Ok((mass_from_moments(&totals, err)?, area_centroid_from_moments(&totals).unwrap_or(Pnt3::new(0.0, 0.0, 0.0))))
++
++    /// 🏋️ The enclosed mass of the faces added so far.
++    pub fn mass(&self) -> Result<MassProperties, KernelError> {
++        mass_from_moments(&self.totals, self.error)
++    }
++
++    /// 📐️ Their total area.
++    pub fn area(&self) -> f64 {
++        area_from_moments(&self.totals)
++    }
++
++    /// 🎯️ Their area-weighted centroid, `None` for a zero area.
++    pub fn area_centroid(&self) -> Option<Pnt3> {
++        area_centroid_from_moments(&self.totals)
++    }
++
++    /// 📏️ Their propagated quadrature error.
++    pub fn error(&self) -> f64 {
++        self.error
++    }
+ }
+ 
+ /// 📏 Summed trimmed surface-integral moments of `faces` and their propagated error estimate.
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/📏mass-properties/🦀️.rs
+@@ -76,7 +76,7 @@
+ 
+ #[path = "📐️solid-mass-properties/🦀️.rs"]
+ mod solid_measures;
+-pub use solid_measures::{area_centroid_from_moments, area_from_moments, faces_moments, mass_from_moments, shell_signed_volume, solid_bounding_box, solid_center_of_mass, solid_mass_properties, solid_mass_with_area_centroid, solid_signed_volume, solid_surface_area, solid_volume, solid_volume_oriented};
++pub use solid_measures::{solid_analytic_mass, FaceMoments, area_centroid_from_moments, area_from_moments, faces_moments, mass_from_moments, shell_signed_volume, solid_bounding_box, solid_center_of_mass, solid_mass_properties, solid_mass_with_area_centroid, solid_signed_volume, solid_surface_area, solid_volume, solid_volume_oriented};
+ 
+ #[path = "📍️face-edge-and-solid-distance/🦀️.rs"]
+ mod face_edge_and_solid_distance;
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🛞️mass/🦀️.rs
+@@ -3,7 +3,8 @@
+ //! encloses volume (a solid, a compound of solids, or a closed shell).
+ 
+ use super::{manifold_report, ShapeKind, ShapeScope, Watertightness};
+-use semio_framework_3d_brep_queries::mass_properties::{area_centroid_from_moments, area_from_moments, faces_moments, mass_from_moments, solid_mass_with_area_centroid, MassProperties};
++use semio_framework_3d_brep_queries::mass_properties::{solid_analytic_mass, FaceMoments, MassProperties};
++use semio_framework_3d_brep_representation::arena::{FaceId, SolidId};
+ use semio_framework_3d_brep_representation::error::KernelError;
+ use semio_framework_3d_brep_representation::topology::Body;
+ use semio_framework_3d::inertia::{combine, principal_inertia, InertiaPiece, PrincipalInertia};
+@@ -40,33 +41,106 @@
+ /// Vertices, edges and wires have no area and are refused. A compound sums its solids (overlaps are not
+ /// merged); an open shell reports area only.
+ pub fn mass_properties(body: &Body, scope: &ShapeScope, tolerance: f64) -> Result<ShapeMassProperties, KernelError> {
+-    let members = scope.members(body)?;
+-    match scope.kind {
+-        ShapeKind::Vertex | ShapeKind::Edge | ShapeKind::Wire => Err(KernelError::InvalidInput("mass properties need a face, shell, solid or compound".into())),
+-        ShapeKind::Solid | ShapeKind::Compound => {
+-            let mut pieces = Vec::new();
+-            let (mut area, mut area_moment) = (0.0, [0.0; 3]);
+-            let mut error = 0.0;
+-            let mut inside_out = false;
+-            for &solid in &members.solids {
+-                let (mass, centroid) = solid_mass_with_area_centroid(body, solid, tolerance)?;
+-                inside_out |= mass.inside_out;
+-                area += mass.area;
+-                area_moment = [area_moment[0] + mass.area * centroid.x, area_moment[1] + mass.area * centroid.y, area_moment[2] + mass.area * centroid.z];
+-                error += mass.error_estimate * mass.volume;
+-                pieces.push(InertiaPiece { mass: mass.volume, centroid: [mass.centroid.x, mass.centroid.y, mass.centroid.z], about_centroid: mass.inertia });
++    let mut job = MassPropertiesJob::new(body, scope, tolerance)?;
++    loop {
++        if let Some(measured) = job.step(body)? {
++            return Ok(measured);
++        }
++    }
++}
++
++/// ⏲️ [`mass_properties`] one face per step; every step must see the body the job was opened on.
++pub struct MassPropertiesJob {
++    scope: ShapeScope,
++    tolerance: f64,
++    solids: Vec<SolidId>,
++    faces: Vec<FaceId>,
++    solid: usize,
++    face: usize,
++    entered: bool,
++    moments: FaceMoments,
++    pieces: Vec<InertiaPiece>,
++    area: f64,
++    area_moment: [f64; 3],
++    error: f64,
++    inside_out: bool,
++    done: usize,
++    total: usize,
++}
++
++impl MassPropertiesJob {
++    /// 🌱️ Refuses a scope without an area.
++    pub fn new(body: &Body, scope: &ShapeScope, tolerance: f64) -> Result<Self, KernelError> {
++        let members = scope.members(body)?;
++        let (solids, faces) = match scope.kind {
++            ShapeKind::Vertex | ShapeKind::Edge | ShapeKind::Wire => return Err(KernelError::InvalidInput("mass properties need a face, shell, solid or compound".into())),
++            ShapeKind::Solid | ShapeKind::Compound => (members.solids, Vec::new()),
++            ShapeKind::Shell | ShapeKind::Face => (Vec::new(), members.faces),
++        };
++        let total = solids.iter().map(|&solid| body.solid_faces(solid).len() + 1).sum::<usize>() + faces.len() + 1;
++        Ok(Self { scope: scope.clone(), tolerance, solids, faces, solid: 0, face: 0, entered: false, moments: FaceMoments::default(), pieces: Vec::new(), area: 0.0, area_moment: [0.0; 3], error: 0.0, inside_out: false, done: 0, total })
++    }
++
++    /// 📈️ Steps done and steps known so far.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.done, self.total.max(self.done + 1))
++    }
++
++    fn add(&mut self, mass: MassProperties, centroid: [f64; 3]) {
++        self.inside_out |= mass.inside_out;
++        self.area += mass.area;
++        self.area_moment = [self.area_moment[0] + mass.area * centroid[0], self.area_moment[1] + mass.area * centroid[1], self.area_moment[2] + mass.area * centroid[2]];
++        self.error += mass.error_estimate * mass.volume;
++        self.pieces.push(InertiaPiece { mass: mass.volume, centroid: [mass.centroid.x, mass.centroid.y, mass.centroid.z], about_centroid: mass.inertia });
++    }
++
++    /// 👣️ Integrates the next face; the properties once, after the last.
++    pub fn step(&mut self, body: &Body) -> Result<Option<ShapeMassProperties>, KernelError> {
++        self.done += 1;
++        match self.scope.kind {
++            ShapeKind::Solid | ShapeKind::Compound => {
++                let Some(&solid) = self.solids.get(self.solid) else { return self.whole().map(Some) };
++                if !self.entered {
++                    if let Some(mass) = solid_analytic_mass(body, solid, self.tolerance)? {
++                        self.add(mass, [mass.centroid.x, mass.centroid.y, mass.centroid.z]);
++                        self.solid += 1;
++                        return Ok(None);
++                    }
++                    self.faces = body.solid_faces(solid);
++                    if self.faces.is_empty() {
++                        return Err(KernelError::MissingEntity("solid has no faces".into()));
++                    }
++                    (self.face, self.moments, self.entered) = (0, FaceMoments::default(), true);
++                }
++                self.moments.add(body, self.faces[self.face], self.tolerance)?;
++                self.face += 1;
++                if self.face == self.faces.len() {
++                    let mass = self.moments.mass()?;
++                    let centroid = self.moments.area_centroid().map_or([0.0; 3], |c| [c.x, c.y, c.z]);
++                    self.add(mass, centroid);
++                    (self.solid, self.entered) = (self.solid + 1, false);
++                }
++                Ok(None)
+             }
+-            let whole = combine(&pieces).ok_or_else(|| KernelError::InvalidInput("shape has no volume".into()))?;
+-            let area_centroid = (area > 0.0).then(|| [area_moment[0] / area, area_moment[1] / area, area_moment[2] / area]);
+-            let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: error / whole.mass, inside_out };
+-            Ok(ShapeMassProperties { area, area_centroid, volumetric: Some(merged) })
++            _ => {
++                if let Some(&face) = self.faces.get(self.face) {
++                    self.moments.add(body, face, self.tolerance)?;
++                    self.face += 1;
++                    return Ok(None);
++                }
++                let area_centroid = self.moments.area_centroid().map(|c| [c.x, c.y, c.z]);
++                let enclosed = self.scope.kind == ShapeKind::Shell && manifold_report(body, &self.scope)?.verdict == Watertightness::Watertight;
++                let volumetric = if enclosed { self.moments.mass().ok().as_ref().map(volumetric) } else { None };
++                Ok(Some(ShapeMassProperties { area: self.moments.area(), area_centroid, volumetric }))
++            }
+         }
+-        ShapeKind::Shell | ShapeKind::Face => {
+-            let (totals, error) = faces_moments(body, &members.faces, tolerance)?;
+-            let area_centroid = area_centroid_from_moments(&totals).map(|c| [c.x, c.y, c.z]);
+-            let enclosed = scope.kind == ShapeKind::Shell && manifold_report(body, scope)?.verdict == Watertightness::Watertight;
+-            let volumetric = if enclosed { mass_from_moments(&totals, error).ok().as_ref().map(volumetric) } else { None };
+-            Ok(ShapeMassProperties { area: area_from_moments(&totals), area_centroid, volumetric })
+-        }
+     }
++
++    fn whole(&self) -> Result<ShapeMassProperties, KernelError> {
++        let area = self.area;
++        let whole = combine(&self.pieces).ok_or_else(|| KernelError::InvalidInput("shape has no volume".into()))?;
++        let area_centroid = (area > 0.0).then(|| [self.area_moment[0] / area, self.area_moment[1] / area, self.area_moment[2] / area]);
++        let merged = VolumetricMass { volume: whole.mass, centroid: whole.centroid, inertia: whole.about_centroid, principal: principal_inertia(whole.about_centroid), error_estimate: self.error / whole.mass, inside_out: self.inside_out };
++        Ok(ShapeMassProperties { area, area_centroid, volumetric: Some(merged) })
++    }
+ }
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/💡️queries/🔎️analysis/🦀️.rs
+@@ -32,7 +32,7 @@
+ 
+ #[path = "🛞️mass/🦀️.rs"]
+ mod mass;
+-pub use mass::{mass_properties, ShapeMassProperties, VolumetricMass};
++pub use mass::{mass_properties, MassPropertiesJob, ShapeMassProperties, VolumetricMass};
+ #[path = "📦️planar-volume/🦀️.rs"]
+ mod planar_volume;
+ pub use planar_volume::{PlanarMeasure, PlanarMeasureSource, advance_measure};
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/⚙️engine/🎯️one-shot-solving/🦀️.rs
+@@ -6,10 +6,14 @@
+ // #region 🔖️SyncApi
+ impl Brep {
+     pub fn surface_surface_intersect_sync(&mut self, a: &GeometryHandle, b: &GeometryHandle, tolerance: f64) -> Result<Vec<GeometryHandle>, BrepError> {
+-        let sa = self.native.surface_ref(a)?;
+-        let sb = self.native.surface_ref(b)?;
+-        let hits = intersect_surface_surface(sa, sb, tolerance).map_err(|e| BrepError::Operation(e.to_string()))?;
+-        Ok(hits.into_iter().map(|hit| self.native.register_curve(hit.curve3)).collect())
++        let mut job = self.surface_intersection_job_sync(a, b, tolerance)?;
++        loop {
++            match self.step_query_job_sync(&mut job)? {
++                None => {}
++                Some(BrepQueryAnswer::Shapes(wires)) => return Ok(wires),
++                Some(_) => return Err(BrepError::Operation("the intersection answers curves".into())),
++            }
++        }
+     }
+     pub fn length_sync(&self, shape: &GeometryHandle) -> Result<f64, BrepError> {
+         match self.native.entity(shape)? {

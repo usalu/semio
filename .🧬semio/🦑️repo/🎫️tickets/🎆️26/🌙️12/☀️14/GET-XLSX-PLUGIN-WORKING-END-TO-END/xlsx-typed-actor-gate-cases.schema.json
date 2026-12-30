@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "ready",
+              "foreign-source",
+              "foreign-decoder",
+              "missing-caller",
+              "missing-metadata",
+              "not-ready",
+              "missing-operation",
+              "occupied-recipient",
+              "foreign-actor",
+              "denied-funding"
+            ]
+          },
+          "expect": {
+            "enum": [
+              "accept",
+              "refuse",
+              "wait"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

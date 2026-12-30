@@ -1,0 +1,5 @@
+# Register authoring capability
+
+The active non-space Register window offers a localized Add button for both empty and populated registers only when the catalog's actual side-effect-free draft constructor accepts its localized default name and current document. The action passes the active register explicitly. The command uses the same constructor with a fresh identity, skipping existing identities. Approval defaults require an existing element as subject; function-to-element trace defaults require both endpoints, avoiding synthetic cross-reference IDs. Unsupported and data-incomplete scopes do not offer Add. Existing Spaces rendering remains separate.
+
+Shared neutral vectors cover empty and populated stakeholders, unsupported quantities, a switch to requirements in German, and missing approval/trace references. The independent SQLite and AJV oracle passed (1 test, 7 assertions). Native tests additionally compare rendered capability/action/localization with constructor and nonempty mutation diff, but remain unrun due to native capacity. Architect program repo limits and offline locked no-deps metadata both exit 0. No manifests or lockfiles were changed.

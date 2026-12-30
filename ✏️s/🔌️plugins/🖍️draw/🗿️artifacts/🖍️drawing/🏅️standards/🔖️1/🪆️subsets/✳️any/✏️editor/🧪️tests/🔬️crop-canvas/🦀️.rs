@@ -59,3 +59,45 @@ fn escape_and_an_untouched_crop_publish_nothing() {
     assert!(untouched.tool.at_rest(), "a press outside the frame finishes the crop");
     assert_eq!(document.layers.len(), 1);
 }
+
+#[test]
+fn capture_loss_rolls_back_only_the_current_crop_drag() {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/✂️crop-canvas/🔣️.json")).unwrap();
+    let (document, mut session) = cropping(&fixture);
+    let case = &fixture["captureLoss"];
+    let drags = fixture["drags"].as_array().unwrap();
+    for drag in drags.iter().take(case["completedDrags"].as_u64().unwrap() as usize) {
+        let from = serde_json::from_value(drag["from"].clone()).unwrap();
+        let to = serde_json::from_value(drag["to"].clone()).unwrap();
+        session.press(pointer("selectDirect", from)).unwrap();
+        session.sample(to, false, false).unwrap();
+        session.release("canvasPointerUp", pointer("selectDirect", to), base(&document)).unwrap();
+    }
+    let before = session.preview().crop.unwrap();
+    let drag = &drags[case["drag"].as_u64().unwrap() as usize];
+    let from = serde_json::from_value(drag["from"].clone()).unwrap();
+    let to = serde_json::from_value(drag["to"].clone()).unwrap();
+    session.press(pointer("selectDirect", from)).unwrap();
+    session.sample(to, false, false).unwrap();
+    assert_ne!(session.preview().crop.as_ref(), Some(&before));
+    assert!(session.cancel().artifact_mutations.is_empty());
+    assert_eq!(session.preview().crop.as_ref(), Some(&before));
+    session.sample(to, false, false).unwrap();
+    assert_eq!(session.preview().crop.as_ref(), Some(&before));
+    session.press(pointer("selectDirect", from)).unwrap();
+    session.sample(to, false, false).unwrap();
+    assert!(session.release("canvasPointerUp", pointer("selectDirect", to), base(&document)).unwrap().unwrap().artifact_mutations.is_empty());
+    let preview = session.preview().crop.unwrap();
+    assert_eq!(preview.crop, Some(serde_json::from_value(drag["crop"].clone()).unwrap()));
+    assert_eq!(preview.size, serde_json::from_value::<[f64; 2]>(drag["size"].clone()).unwrap());
+    assert!(session.cancel().artifact_mutations.is_empty());
+    assert_eq!(session.preview().crop.as_ref(), Some(&preview));
+    let outside = serde_json::from_value(case["outside"].clone()).unwrap();
+    let emit = session.press(pointer("selectDirect", outside)).unwrap();
+    let [DrawingMutation::UpdateImage(image), DrawingMutation::UpdateLayerTransform(place)] = emit.artifact_mutations.as_slice() else { panic!("one image and one placement edit") };
+    let committed = &fixture["committed"];
+    assert_eq!(image.crop.map(|crop| crop.rectangle()), Some(serde_json::from_value(committed["crop"].clone()).unwrap()));
+    assert_eq!([image.width, image.height], [committed["width"].as_f64().unwrap(), committed["height"].as_f64().unwrap()]);
+    assert_eq!([place.transform.x, place.transform.y], [committed["x"].as_f64().unwrap(), committed["y"].as_f64().unwrap()]);
+    assert!(session.tool.at_rest());
+}

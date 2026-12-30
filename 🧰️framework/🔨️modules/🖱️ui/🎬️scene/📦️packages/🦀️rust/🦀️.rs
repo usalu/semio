@@ -9,7 +9,7 @@ pub use semio_ui_scene_modelling::{
     format_world3d_legend_value, project_world3d_annotations, world3d_modelling_from_lane_text, world3d_modelling_lane_text, world3d_modelling_strings, world3d_sub_element_paint, World3dAngle, World3dAnnotation, World3dAnnotationLayer,
     World3dColorRamp, World3dDimension, World3dHighlight, World3dLabelAlign, World3dLeader, World3dLegendLine, World3dLegendLines, World3dLegendTick, World3dMarker, World3dMarkerShape, World3dModellingOptions, World3dModellingStrings,
     World3dPickGranularity, World3dPickTargets, World3dProjectedAnnotation, World3dProjectedArc, World3dProjectedArrow, World3dProjectedLabel, World3dProjectedMarker, World3dScalarDomain, World3dScalarField, World3dScalarLegend, World3dScalarRange,
-    World3dSection, World3dSectionCap, World3dSubElementDefaults, World3dSubElementPaint, World3dSubElementStyle, World3dText, World3dTone, World3dVec3, WORLD3D_ANGLE_RADIUS_PX_DEFAULT, WORLD3D_ANNOTATIONS_MAX, WORLD3D_ANNOTATION_ARROW_PX,
+    World3dSection, World3dSectionCap, World3dCapColor, World3dSubElementDefaults, World3dSubElementPaint, World3dSubElementStyle, World3dText, World3dTone, World3dVec3, WORLD3D_ANGLE_RADIUS_PX_DEFAULT, WORLD3D_ANNOTATIONS_MAX, WORLD3D_ANNOTATION_ARROW_PX,
     WORLD3D_ANNOTATION_LABEL_GAP_PX, WORLD3D_ANNOTATION_MARKER_PX, WORLD3D_ANNOTATION_STROKE_PX, WORLD3D_LEGEND_TICKS_DEFAULT, WORLD3D_SCALAR_NO_DATA_RGB, WORLD3D_SCALAR_VALUES_MAX,
 };
 pub use semio_ui_scene_node_graph::{

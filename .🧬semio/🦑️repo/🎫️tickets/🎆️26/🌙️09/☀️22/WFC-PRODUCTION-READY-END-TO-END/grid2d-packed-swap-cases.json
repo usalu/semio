@@ -1,0 +1,27 @@
+{
+  "before": {
+    "schema": "s.wfc.grid2d",
+    "seed": 7,
+    "tiles": [{"id": "swap-a"}, {"id": "swap-b"}, {"id": "other"}],
+    "rules": [
+      {"id": "swap-rule", "tileAId": "swap-a", "tileBId": "swap-b", "direction": "TOP", "allowed": false},
+      {"id": "other-rule", "tileAId": "other", "tileBId": "swap-a", "direction": "RIGHT", "allowed": true}
+    ],
+    "pinned": [{"x": 1, "y": 2, "tileId": "swap-a"}]
+  },
+  "ruleId": "swap-rule",
+  "cases": [
+    {"id": "valid", "change": "none", "accept": true},
+    {"id": "not-swapped", "change": "original", "accept": false},
+    {"id": "direction-changed", "change": "direction", "accept": false},
+    {"id": "permission-changed", "change": "permission", "accept": false},
+    {"id": "other-rule-changed", "change": "other-rule", "accept": false},
+    {"id": "pin-changed", "change": "pin", "accept": false},
+    {"id": "bad-reopen", "change": "reopen", "accept": false},
+    {"id": "bad-second-swap", "change": "restore", "accept": false},
+    {"id": "duplicate-rule-id", "change": "duplicate", "accept": false},
+    {"id": "same-endpoint", "change": "same", "accept": false},
+    {"id": "missing-tile", "change": "missing-tile", "accept": false},
+    {"id": "conflicting-reverse", "change": "conflict", "accept": false}
+  ]
+}

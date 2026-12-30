@@ -48,5 +48,54 @@
     0,
     2048,
     1048576
-  ]
+  ],
+  "residentStock": {"items": 256, "copy": 65536, "capacity": 6064, "release": 80, "work": 4096, "placementWork": 6, "bodyItems": 252, "bodyWork": 4086},
+  "exactScopeAuthority": {
+    "freshCapacity": 4688,
+    "freshRelease": 64,
+    "capacity": 6064,
+    "release": 80,
+    "cases": [
+      {
+        "name": "same held credit covers exact action",
+        "loaned": true,
+        "heldCapacity": 510732,
+        "heldRelease": 521976,
+        "issuedCapacity": 8192,
+        "outcome": "held"
+      },
+      {
+        "name": "same held credit needs a bounded top-up",
+        "loaned": true,
+        "heldCapacity": 2000,
+        "heldRelease": 16,
+        "issuedCapacity": 8192,
+        "outcome": "topup"
+      },
+      {
+        "name": "combined credit is short",
+        "loaned": true,
+        "heldCapacity": 1000,
+        "heldRelease": 16,
+        "issuedCapacity": 8192,
+        "outcome": "wait"
+      },
+      {
+        "name": "unclaimed scope has no held credit",
+        "loaned": false,
+        "heldCapacity": 510732,
+        "heldRelease": 521976,
+        "issuedCapacity": 8192,
+        "outcome": "wait"
+      },
+      {
+        "name": "issued turn ceiling still applies",
+        "loaned": true,
+        "heldCapacity": 510732,
+        "heldRelease": 521976,
+        "issuedCapacity": 6000,
+        "outcome": "refused"
+      }
+    ]
+  }
 }

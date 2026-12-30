@@ -82,10 +82,11 @@ pub fn entity_dependencies(document: &model::Din4108Snapshot, id: &str) -> Vec<S
 /// 🧭️ The check families that belong to the building as a whole (airtightness, bridge equivalence, reference integrity, missing envelope rows).
 pub const DOCUMENT_CHECKS: &[&str] = &["din4108-7.", "din4108-bb2.", "din4108.integrity.", "din4108-2.summer.none", "din4108-2.table3.none"];
 
-/// 🧭️ Where a check is drawn: on one document row, or on the global badge.
+/// 🧭️ Where a check leads: to one drawn document row, to a design case, which has no body in the scene and opens in the properties, or to the global badge.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum CheckRoute {
     Entity(String),
+    Case(String),
     Document,
 }
 
@@ -95,9 +96,10 @@ pub fn owner_entity(document: &model::Din4108Snapshot, check: &norm::CheckResult
     (!subject.is_empty() && entity_kind_of(document, subject).is_some()).then(|| subject.to_owned())
 }
 
-/// 🧭️ The route of `check`: its owner row, else the document when it sits in a document-level family; `None` is a check no entity or badge draws, which the routing law forbids.
+/// 🧭️ The route of `check`: its owner row, else its design case, else the document when it sits in a document-level family; `None` is a check that leads nowhere, which the routing law forbids.
 pub fn route_of(document: &model::Din4108Snapshot, check: &norm::CheckResult) -> Option<CheckRoute> {
-    owner_entity(document, check).map(CheckRoute::Entity).or_else(|| DOCUMENT_CHECKS.iter().any(|p| check.id.starts_with(p)).then_some(CheckRoute::Document))
+    let case = || document.cases.iter().find(|case| case.id == base_id(&check.subject.entity_id)).map(|case| CheckRoute::Case(case.id.clone()));
+    owner_entity(document, check).map(CheckRoute::Entity).or_else(case).or_else(|| DOCUMENT_CHECKS.iter().any(|p| check.id.starts_with(p)).then_some(CheckRoute::Document))
 }
 
 /// 🎯️ The row to select and frame for the check `check_id` of `report`, resolved through [`owner_entity`].

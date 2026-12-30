@@ -1,0 +1,120 @@
+{
+  "cases": [
+    {
+      "name": "native control posts while child pending",
+      "status": "pending",
+      "reported": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "raw": [
+        1,
+        584,
+        0,
+        0
+      ],
+      "reserved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expectedStatus": "pending",
+      "expected": [
+        1,
+        584,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "reserved return is excluded",
+      "status": "blocked",
+      "reported": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "raw": [
+        2,
+        600,
+        0,
+        0
+      ],
+      "reserved": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "expectedStatus": "pending",
+      "expected": [
+        1,
+        584,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "real blocked without net effects",
+      "status": "blocked",
+      "reported": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "raw": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "reserved": [
+        1,
+        16,
+        0,
+        0
+      ],
+      "expectedStatus": "blocked",
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "nonzero child remains authoritative",
+      "status": "pending",
+      "reported": [
+        1,
+        300,
+        0,
+        0
+      ],
+      "raw": [
+        1,
+        584,
+        0,
+        0
+      ],
+      "reserved": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expectedStatus": "pending",
+      "expected": [
+        1,
+        300,
+        0,
+        0
+      ]
+    }
+  ]
+}

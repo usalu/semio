@@ -1,0 +1,28 @@
+{
+  "activationSequence": [
+    "claim"
+  ],
+  "beforeRelease": [],
+  "afterRelease": [
+    "semio.rest-started",
+    "semio.rest-progress",
+    "semio.ready"
+  ],
+  "racingMiss": [
+    "semio.cache-miss",
+    "semio.ready"
+  ],
+  "coalesced": [
+    "semio.cache-miss"
+  ],
+  "twiceInvalidated": [
+    "semio.cache-miss",
+    "semio.cache-miss",
+    "semio.rest-stopped"
+  ],
+  "retryFailure": [
+    "semio.cache-miss",
+    "semio.rest-stopped"
+  ],
+  "contentCache": "semio-content-v2"
+}

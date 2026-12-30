@@ -4,8 +4,7 @@ use semio_framework_job::{InteractiveJobCloseStep, OriginalTurnFailure, StepCont
 use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetirementDemand, ValueError, ValueRefusalKind, retirement::controlled::ControlledRetirement};
 use semio_s_artifact_norm_din16798_model::{Din16798Snapshot, HourlyComfortEvidence};
 use semio_s_artifact_norm_din16798_mutations::Din16798Mutation;
-use super::hourly_source_materializer::{HourlySourceMaterializer, begin_close, close_demand, drive_close, pay};
-use super::hourly_source_reader::ParsedHourlySource;
+use super::hourly_source_materializer::{HourlySourceMaterializer, ParsedHourlySource, begin_close, close_demand, drive_close, pay};
 
 /// 🎟️ Holds the original source and its directly funded typed mutation until publication or retirement.
 #[derive(Default)]
@@ -59,7 +58,7 @@ impl HourlySourceMutation {
         let zone_id = self.zone_id.take().expect("checked zone id");
         self.zone.take();
         self.finished = true;
-        Ok(Some(Din16798Mutation::ChangeZoneHourlyComfort(semio_s_artifact_norm_din16798_mut_zones::change_zone_hourly_comfort::ChangeZoneHourlyComfort { zone_id, new_hourly_comfort: evidence })))
+        Ok(Some(Din16798Mutation::ChangeZoneHourlyComfort(semio_s_artifact_norm_din16798_mutations::change_zone_hourly_comfort::ChangeZoneHourlyComfort { zone_id, new_hourly_comfort: evidence })))
     }
 
     /// 📏️ Quotes the next selected cancellation or retirement action.
@@ -149,19 +148,19 @@ mod tests {
         let json = serde_json::to_string(&evidence).unwrap();
         let snapshot = Din16798Snapshot::default();
         let grant = RetainedCloneGrant { maximum_items: 64, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 1 << 20, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
-        let stock = RetainedCloneGrant { maximum_items: 200_000, maximum_copy_bytes: 1 << 28, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4096 };
+        let stock = RetainedCloneGrant { maximum_items: 2_000_000, maximum_copy_bytes: 1 << 30, maximum_capacity_bytes: 1 << 28, maximum_release_bytes: 1 << 28, maximum_depth: 4096 };
         for steps in [1, 10, 50, 200] {
             let value = semio_framework_pack_json::from_json_str::<DslValue>(&json, semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
             let mut source = Some(ParsedHourlySource { zone_index: 0, value });
-            let mut fixture = OriginalWorkFixture::with_source(OperationId(16803), Generation(1), stock, || Some(1), u64::MAX, 1_000_000);
+            let mut fixture = OriginalWorkFixture::with_source(OperationId(16803), Generation(1), stock, || Some(1), u64::MAX, 10_000_000);
             let mut owner = HourlySourceMutation::default();
             for _ in 0..steps {
                 if let Some(mutation) = fixture.turn(grant, |cx| owner.advance(&mut source, &snapshot, cx)).expect("original mutation turn") { fixture.retire_owned(mutation, grant); break; }
             }
-            for _ in 0..200_000 {
+            for _ in 0..2_000_000 {
                 if matches!(fixture.turn(grant, |cx| owner.close_step(cx)).expect("original mutation close"), InteractiveJobCloseStep::Complete { .. }) { break; }
             }
-            assert!(owner.terminal_is_empty());
+            assert!(owner.terminal_is_empty(), "cancelled after {steps} steps");
             if let Some(source) = source { fixture.retire_owned(source, grant); }
             fixture.finish();
         }

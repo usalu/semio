@@ -15,7 +15,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
-  useReducer,
+  useSyncExternalStore,
   useRef,
   useState
 } from "../../⚛️react-port/🟦️.ts";
@@ -77,7 +77,7 @@ import { type ActiveSession, type LoadedProgramState, localProgramsV1, type Spac
 import { EMPTY_SHELL_DEFAULTS, EMPTY_SHELL_LOCKS, type FrameworkOsDefaults, isEphemeralShellBrand, resolveBootExampleId, type ResolvedShellLocks } from "../../🐚️Shell/🔒️boot-and-locks/🟦️.ts";
 import { type ExtraWindowInstance, ownedByReplacedInstanceV1, windowKeyRetiredV1 } from "../../🐚️Shell/🗃️state-shapes/🟦️.ts";
 import { useExclusivePanelDispatchV1 } from "../🪟️panel-exclusivity/🟦️.ts";
-import { createLocalInteractionStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
+import { createLocalInteractionStoreV1, createShellStoreV1, initialShellState, shellReducer } from "../../🐚️Shell/🕹️shell-store/🟦️.ts";
 import type { ViewModel } from "../../🔌️PluginRuntime/🧷️handle-contract/🟦️.ts";
 import { leftoverOverlayCarryingSelectionV1, leftoverOverlayCarryingUtilityV1, leftoverWorldArmedWindowOverlayV1, leftoverWorldSelectionOverlayV1, leftoverWorldWindowOverlayV1, publishLeftoverWorldSelectionV1, retireWorldOverlaysV1 } from "../../🌐️World3dHost/🔗️instance-selection/🟦️.ts";
 import { clearPendingWorldProjections, World3dWindowViewRegistryV1 } from "../../🌐️World3dHost/🪟️window-view-store/🟦️.tsx";
@@ -122,7 +122,7 @@ import { type AppSurfaceSessionFactory } from "@semio-tech/framework/canvas/reac
 
 import type { BrowserActorActionResultV1, BrowserActorMountedDownloadRequestV1, BrowserActorMountedDownloadReceiptV1, SignedOriginalMediaInput, BrowserActorNaturalSourceStepV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
 
-import type { CurrentByteReferenceQuery } from "../../🔌️PluginRuntime/🛰️runtime-singletons/current-byte-files.ts";
+import type { CurrentByteReferenceQuery } from "@semio-tech/framework/browser-bundle/document-query";
 
 export type ShellEffectOwnerForward = {
   presentation: ShellDialogOriginV1 | null;
@@ -162,10 +162,10 @@ export type ShellForwardSlots = {
   documentCheckInOwnersRef: RefObject<Map<string, { readonly runtimeKey: string }>>;
   setDocumentCheckInUi: Dispatch<SetStateAction<DocumentCheckInUiForward>>;
   documentTransferRef: RefObject<{
-    exportDocumentArchive: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession }>) => Promise<SupersedeSaveV1>;
+    exportDocumentArchive: (owned?: Readonly<{ handle: PluginWasmHandle; target: ActiveSession; signal?: AbortSignal }>) => Promise<SupersedeSaveV1>;
     importDocumentArchive: () => Promise<void>;
     saveNaturalFile: () => Promise<void>;
-    newDocument: () => Promise<boolean>;
+    newDocument: (signal?: AbortSignal) => Promise<boolean>;
     saveDocument: () => Promise<string | null>;
     showDocuments: () => void;
     renameCurrentDocument: () => Promise<void>;
@@ -240,7 +240,10 @@ export function useShellCoreState({
   const locks = locksProp ?? EMPTY_SHELL_LOCKS;
   const defaults = defaultsProp ?? EMPTY_SHELL_DEFAULTS;
   const ephemeral = isEphemeralShellBrand(brand);
-  const [shellState, rawDispatch] = useReducer(shellReducer, undefined, () => initialShellState({ pluginFilter, plugins, locks, defaults, storage: scope.storage, locale: scope.i18n.language as UiLocale }));
+  const [shellStore] = useState(() => createShellStoreV1(initialShellState({ pluginFilter, plugins, locks, defaults, storage: scope.storage, locale: scope.i18n.language as UiLocale })));
+  const shellState = useSyncExternalStore(shellStore.subscribe, shellStore.getSnapshot, shellStore.getSnapshot);
+  core.shellStateRef = shellStore.ref;
+  const rawDispatch = shellStore.dispatch;
   /** 🕹️ This shell's local interaction ({@link createLocalInteractionStoreV1}) — outside `shellState`, so a hover never
    * re-renders the shell. */
   const [localInteraction] = useState(createLocalInteractionStoreV1);
@@ -249,7 +252,7 @@ export function useShellCoreState({
     if (action.type === "PROGRAM_INSTANCE_REPLACED") scope.retireSelections(id => ownedByReplacedInstanceV1(id, action));
     rawDispatch(action);
   }, [scope, rawDispatch]);
-  const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0));
+  const dispatch = useExclusivePanelDispatchV1(dispatchWithRetirement, shellState.layout.panels, () => scope.rootRef.current, () => Object.values(localInteraction.get().selection).some((entry) => entry.ids.length > 0), () => shellStore.getSnapshot().layout.panels);
   const [localSourceRevisions] = useState(() => new LocalSourceRevisionRegistryV1());
   const [stagedActions] = useState(() => new StagedActionHost());
   useEffect(() => () => { void stagedActions.close(); }, [stagedActions]);

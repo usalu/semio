@@ -1,0 +1,21 @@
+import {expect,test} from "bun:test";
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+const ifc=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/✏️editor");
+const framework=resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin");
+const inspector=readFileSync(resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/🔎️inspector/🦀️.rs"),"utf8");
+const editor=readFileSync(resolve(ifc,"🦀️.rs"),"utf8"),render=readFileSync(resolve(ifc,"render-work.rs"),"utf8"),guided=readFileSync(resolve(ifc,"guided-work.rs"),"utf8"),name=readFileSync(resolve(ifc,"name-cas.rs"),"utf8");
+const operation=readFileSync(resolve(framework,"📜️declaration/👁️view/🪪️operation-contexts/🦀️.rs"),"utf8"),artifact=readFileSync(resolve(framework,"📜️declaration/👁️view/🔭️artifact-view/🦀️.rs"),"utf8");
+const interaction=readFileSync(resolve(framework,"📜️declaration/👁️view/🔍️lane-views/🦀️.rs"),"utf8");
+const form=readFileSync(resolve("🧰️framework/🔨️modules/🛂️manifest/🧮️arg-schema/📝️staging/🦀️.rs"),"utf8");
+test("current selected Name stage lacks a resident publication route",()=>{
+ expect(editor).toContain("inspector::window_definition(false)");expect(inspector).toContain("definition.actions.clear()");
+ expect(name).toContain("command.in_palette=false");expect(inspector).toContain("interaction.selection(semantics::DOMAIN).ids.first()");
+ expect(inspector).not.toContain("committed_render_operation");expect(render).toContain("!GuidedWork::supports(&request.token.action)");
+ expect(guided).toContain("action==APPLY_TEMPLATE_ACTION");expect(guided).toContain("action==editing::SET_SNAPSHOT_VALUE_ACTION_ID");expect(guided).not.toContain("name_cas::ACTION");
+ expect(render).toContain("doc.render_operation()");expect(render).not.toContain("committed_render_operation");expect(render).not.toContain("NameStageOwner");
+ expect(artifact).toContain("self.render_operation.filter(|_| self.committed_render_snapshot)");
+ expect(operation).toContain("pub canonical_base_revision: [u8; 32]");expect(operation).toContain("canonical_base_revision[..8]");
+ const view=interaction.slice(interaction.indexOf("pub struct InteractionView"),interaction.indexOf("impl<'a> InteractionView"));expect(view).not.toContain("generation");expect(view).not.toContain("revision");
+ const req=form.slice(form.indexOf("pub struct StagedFormRequest"),form.indexOf("impl StagedFormRequest"));expect(req).toContain("pub args: DslValue");expect(req).not.toContain("publication");
+});

@@ -1,0 +1,42 @@
+{
+  "files": [
+    {
+      "path": "index.html",
+      "body": "exact landing",
+      "bytes": 13,
+      "sha256": "101ae236e08787e5b8c7c750b26d72a06fe4dc97b611f773f351c9fb766cb0c3"
+    },
+    {
+      "path": "404.html",
+      "body": "exact fallback",
+      "bytes": 14,
+      "sha256": "22dcbc67997d933a7455b76a55a44d1c94f7adbf2742035505052cc9e8115078"
+    },
+    {
+      "path": "example/index.html",
+      "body": "exact example",
+      "bytes": 13,
+      "sha256": "0e4757126243211565459db73f813b7a4f39fde0e45554c9a7ed7adaec6db7bf"
+    }
+  ],
+  "landing": {
+    "path": "/",
+    "status": 200,
+    "body": "exact landing"
+  },
+  "example": {
+    "path": "/example/",
+    "status": 200,
+    "body": "exact example"
+  },
+  "unknown": {
+    "path": "/unlisted.js",
+    "status": 404,
+    "body": "exact fallback"
+  },
+  "changed": {
+    "path": "/",
+    "status": 409,
+    "replacement": "other landing"
+  }
+}

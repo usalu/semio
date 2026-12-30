@@ -1,0 +1,14 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "88298fa1a6b27590ca36945e0c513bef91b7f54516b0e31eb34f11d3f7134b4e",
+    "after": "d0c544ccf67ee407d017dbe683f09bf606dfddb3e15d1c02e11f30ae8ecf6cd9",
+    "bytes": 15195
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "8ab979be7f6aa691ab7c17d438a27879a311e0839baec69293dd3db1f726ee93",
+    "after": "d467403e0ea5d79f8be27abd0297439e12c03a94b3cd4677b5012e3ca290bc01",
+    "bytes": 17718
+  }
+]

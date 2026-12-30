@@ -1,0 +1,5 @@
+# Download scheduling options
+
+downloadFiles now checks concurrency, retry attempts and idle timeout before progress or cache access. They must be positive safe integers; idle timeout also fits the signed 32-bit timer range. An invalid pause callback is refused. Defaults, including explicitly undefined options, remain valid, and an already-aborted caller still receives its original reason first. The default exponential pause is capped at the same timer limit so high valid retry counts cannot overflow a timer into an immediate retry loop.
+
+The neutral 17-case fixture and independent Ajv numeric schema reproduced the false stored result for zero concurrency (run 20261227T084132836Z-19203-h35cc1). The combined existing browser/download/site suite passed 91 tests after the change (run 20261227T084206430Z-20253-b1uv3l); a focused follow-up also verified undefined defaults, invalid pause and the original abort reason (run 20261227T084240158Z-21057-mo92ld). No network, browser or native build was started.

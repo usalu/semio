@@ -21,7 +21,7 @@ fn digit(byte: u8) -> Option<u8> {
 
 pub(super) fn png(uri: &str) -> Option<Metadata> {
     let (header, payload) = uri.split_once(',')?;
-    if !header.starts_with("data:") || !header.ends_with(";base64") || payload.len() % 4 != 0 {
+    if !data_uri::has_scheme(header) || data_uri::strip_base64_marker(header).is_none() || payload.len() % 4 != 0 {
         return None;
     }
     let encoded = payload.as_bytes();

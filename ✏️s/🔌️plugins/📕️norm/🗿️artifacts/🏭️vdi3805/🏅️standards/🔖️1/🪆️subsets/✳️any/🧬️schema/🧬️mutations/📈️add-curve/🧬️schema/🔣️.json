@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/add-curve/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/add-curve/schema.json",
   "title": "AddCurve",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "curve": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/CharacteristicCurve",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/CharacteristicCurve",
       "x-semio-ui": {
         "role": "value",
         "label": {

@@ -1,0 +1,20 @@
+import {readFileSync,writeFileSync} from "node:fs";
+const domain="✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🌬️air-system-design/🧬️schema/🔣️.json";
+const model="✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/⚡️model/🔣️.json";
+const schema=JSON.parse(readFileSync(domain,"utf8"));
+const ui=(en:string,de:string,extra:Record<string,unknown>={})=>({label:{en,de},...extra});
+const fields:Record<string,unknown>={id:ui("Design ID","Auslegungs-ID",{widget:"stepper"}),air_loop_id:ui("Air loop","Luftkreislauf",{widget:"reference",ref:{kind:"airLoop"}}),availability_schedule_id:ui("Availability schedule","Betriebszeitplan",{widget:"reference",ref:{kind:"schedule"}}),setpoint_manager_id:ui("Setpoint manager","Sollwertmanager",{widget:"reference",ref:{kind:"setpointManager"}}),minimum_supply_temperature_c:ui("Minimum supply temperature","Minimale Zulufttemperatur",{widget:"stepper",unit:"°C"}),maximum_supply_temperature_c:ui("Maximum supply temperature","Maximale Zulufttemperatur",{widget:"stepper",unit:"°C"}),fan_pressure_pa:ui("Fan pressure","Ventilatordruck",{widget:"stepper",unit:"Pa"}),fan_efficiency:ui("Fan efficiency","Ventilatorwirkungsgrad",{widget:"stepper"}),heating:ui("Heating coil","Heizregister"),cooling:ui("Cooling coil","Kühlregister"),economizer:ui("Economizer","Freie Kühlung"),heat_recovery_effectiveness:ui("Heat recovery effectiveness","Wärmerückgewinnungsgrad",{widget:"stepper"}),terminals:ui("Terminals","Luftauslässe")};
+for(const [key,value] of Object.entries(fields))schema.properties[key]["x-semio-ui"]=value;
+const terminal=schema.$defs.terminal.properties;
+terminal.zone_id["x-semio-ui"]=ui("Zone","Zone",{widget:"reference",ref:{kind:"zone"}});
+terminal.supply_flow_m3_s["x-semio-ui"]=ui("Supply air flow","Zuluftvolumenstrom",{widget:"stepper",unit:"m³/s",displayUnit:"m³/h",displayFactor:3600});
+terminal.reheat["x-semio-ui"]=ui("Reheat coil","Nachheizregister");
+for(const variant of schema.$defs.heating.oneOf){variant.properties.source["x-semio-ui"]=ui("Heat source","Wärmequelle");variant.properties.efficiency["x-semio-ui"]=ui("Efficiency or COP","Wirkungsgrad oder COP",{widget:"stepper"});variant.properties.capacity_w["x-semio-ui"]=ui("Heating capacity","Heizleistung",{widget:"stepper",unit:"W"});}
+const cooling=schema.properties.cooling.anyOf[0].properties;
+cooling.capacity_w["x-semio-ui"]=ui("Cooling capacity","Kühlleistung",{widget:"stepper",unit:"W"});cooling.cop["x-semio-ui"]=ui("Cooling COP","Kühlleistungszahl",{widget:"stepper"});cooling.sensible_heat_ratio["x-semio-ui"]=ui("Sensible heat ratio","Sensibler Wärmeanteil",{widget:"stepper"});
+schema.properties.economizer.anyOf[1].properties.FixedDryBulb.properties.lockout_c["x-semio-ui"]=ui("Outdoor temperature limit","Außentemperaturgrenze",{widget:"stepper",unit:"°C"});
+writeFileSync(domain,JSON.stringify(schema,null,2)+"\n");
+delete schema.$schema;
+const convert=(v:unknown):unknown=>Array.isArray(v)?v.map(convert):v&&typeof v==="object"?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,k==="$ref"&&typeof x==="string"&&x.startsWith("#/$defs/")?x.replace("#/$defs/","#/$defs/AirSystemDesign/$defs/"):convert(x)])):v;
+const replacement=JSON.stringify(convert(schema),null,2).split("\n").map((line,i)=>i?"    "+line:line).join("\n");
+let text=readFileSync(model,"utf8");const key='    "AirSystemDesign": ',start=text.indexOf(key);if(start<0)throw Error("missing design definition");let at=start+key.length,depth=0,quoted=false,escaped=false,end=at;for(;end<text.length;end++){const c=text[end];if(quoted){if(escaped)escaped=false;else if(c==="\\")escaped=true;else if(c==='"')quoted=false;}else if(c==='"')quoted=true;else if(c==="{")depth++;else if(c==="}"&&--depth===0){end++;break;}}text=text.slice(0,at)+replacement+text.slice(end);JSON.parse(text);writeFileSync(model,text);

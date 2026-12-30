@@ -1,0 +1,249 @@
+[
+  {
+    "id": "large-unchanged",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        200
+      ],
+      [
+        "capture"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 200
+  },
+  {
+    "id": "reordered-after-pick",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        200
+      ],
+      [
+        "commit",
+        "m1",
+        "r2"
+      ],
+      [
+        "capture"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "delayed-after-capture",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        200
+      ],
+      [
+        "capture"
+      ],
+      [
+        "commit",
+        "m1",
+        "r2"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "aba",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "capture"
+      ],
+      [
+        "commit",
+        "m1",
+        "r2"
+      ],
+      [
+        "commit",
+        "m1",
+        "r1"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "remount",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "capture"
+      ],
+      [
+        "mount",
+        "m2",
+        "r1"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "other-instance",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "capture",
+        "b"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "cancelled-edit",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "capture"
+      ],
+      [
+        "cancel"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 3
+  },
+  {
+    "id": "new-pick-does-not-resurrect-old-capture",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "capture"
+      ],
+      [
+        "commit",
+        "m1",
+        "r2"
+      ],
+      [
+        "pick",
+        "a",
+        "m1",
+        "r2",
+        0,
+        2
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  },
+  {
+    "id": "new-pick-after-commit",
+    "events": [
+      [
+        "pick",
+        "a",
+        "m1",
+        "r1",
+        0,
+        3
+      ],
+      [
+        "commit",
+        "m1",
+        "r2"
+      ],
+      [
+        "pick",
+        "a",
+        "m1",
+        "r2",
+        0,
+        2
+      ],
+      [
+        "capture"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 2
+  },
+  {
+    "id": "missing-binding",
+    "events": [
+      [
+        "capture"
+      ],
+      [
+        "apply"
+      ]
+    ],
+    "expected": 0
+  }
+]

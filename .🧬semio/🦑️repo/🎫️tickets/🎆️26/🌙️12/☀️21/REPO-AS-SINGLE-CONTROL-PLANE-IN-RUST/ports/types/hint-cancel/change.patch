@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🟦️.ts
+@@ -226,13 +226,14 @@
+ }
+ 
+ /** 🌳️ `publishRootHintV1` for a client and the neutral key of the unit (the upload worker publishes the hint of a unit that was compiled while the cache was unreachable). */
+-export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[]):Promise<readonly RootKindV1[]|undefined>{
++export async function publishRootHintByKeyV1(client:FleetClientV1,neutralKey:string,kinds:readonly string[],signal?:AbortSignal):Promise<readonly RootKindV1[]|undefined>{
+  try{
+-  if(!client.settings.upload||!client.usable())return undefined;
+-  const key=rootHintKeyV1(neutralKey),stored=await client.putResult(key,rootHintBytesV1(kinds),key);
+-  if(stored===true)return parseRootHintV1(rootHintBytesV1(kinds));
++  if(signal?.aborted||!client.settings.upload||!client.usable())return undefined;
++  const key=rootHintKeyV1(neutralKey),stored=await client.storeResult(key,rootHintBytesV1(kinds),key,signal);
++  if(signal?.aborted)return undefined;
++  if(stored==="stored")return parseRootHintV1(rootHintBytesV1(kinds));
+   if(stored!=="diverged")return undefined;
+-  const answer=await client.getResult(key);return typeof answer==="string"?undefined:parseRootHintV1(answer);
++  const answer=await client.getResult(key,signal);return signal?.aborted||typeof answer==="string"?undefined:parseRootHintV1(answer);
+  }catch{return undefined;}
+ }
+ 

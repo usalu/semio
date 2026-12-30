@@ -1,0 +1,7 @@
+# R280 stock Firefox grid verification
+
+The authenticated package `🗑️generated/r280-auth` has inventory SHA-256 `e350b35f8fe968be7e6e7a8feb0bfa8ae0d245da5898b86f4c96e3bb9fa432b0`. The existing isolated-profile Firefox BiDi driver verifies the package inventory before and after each run.
+
+Stock Firefox 162.0.1 passed `20261230T000233175Z-64339-9emfet` for the official mixed grid-placement fixture: all ten authored axes were painted, section activation suppressed and closing restored them, and the native download matched the original bytes. The original source SHA-256 was `b74d0d65041f5bd4d990129e31b546eddf6f722a70fd5a66ed83763a2bbecd02`. This existing helper uses scripted control activation.
+
+The separate ticket-only `ifc-firefox-grid-keyboard-run.ts` and `ifc-firefox-grid-keyboard.mjs` passed `20261230T000402121Z-66791-m4roie`. The source-derived fixture inserts the exact collinear #3000 point in #111 and removes 35 body representations to exercise the grid-only measurement target. In a 390 px viewport, Firefox drew all ten axes and exposed the new English keyboard guidance. Scripted activation of Measure was followed by trusted BiDi Shift+arrow and Enter key events on the actual canvas. Two points produced 5.05495 m, and the native download matched the derivative bytes (SHA-256 `6f82cccf9f0184cf075d58943c8240eb7cb8d23ce0e5e59c9913c1e8527694d8`). The case does not claim native button activation by key: that is a known independent headless Firefox/BiDi limitation in the earlier activation audit. Ordinary and registered test sources were not changed.

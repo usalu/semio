@@ -1,0 +1,8 @@
+# WGPU focus and close source pins
+
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧬️component/🦀️.rs: f3e42051d03417471f16f69a533392710f2d73cee167b7b70613e1226762f36d -> a959be697c641bb18a55463d616e8860b1d5366a0e6947f3c88dc1f1a6259fb2
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs: 61881c33d50f67b7a27b3e0f6a50ac2f068f72034d6f128dfbd9558071989338 -> dd838a776a5d8ffdc97bddcb7a5e42907eaac3c55e08a346795a1b25a575dbdb
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs: bb38681612962c15723d3666c759322b0b93c8b16d5f653760ecd84c4afa6e3e -> a03827f79b6d01e5c13bed69497ef47cff75b64560b03ceac51ed1a26fcc9116
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs: 565f0eaea01120f1fba237a55d92daee163ef7dbcef42bc06f1e81bd29437343 -> 1f0f2fac3b07ec1e90ff1bb6cd636fefa258b0e151606f91b35806ddfa3c8c62
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/🧪️tests/🦀️.rs: 5228c54a2883c010efb89d3238dcb5cddf8ffe77550ba7d1f20f1b894c50fdac -> 8e3041a196e48644e8062ee320d95b81bb501e597de90abd64dc2ec996a9630d
+- 🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⌨️keyboard-and-palette/🦀️.rs: c5628577112df0ed479c1df7916eec2f74e2a38a81a5894014a43f884349e0d8 -> 9f2735bbcfad65af7ec409f714a51a2e074d21144bba0c6a0bfd338041f3fb33

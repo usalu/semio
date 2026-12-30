@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧰️framework/🔨️modules/🖱️ui/🔨️modules/🪟️window-pane-exclusivity/🧪️tests/🧩️component/🟦️.ts","🧰️framework/🔨️modules/🖱️ui/🧱️elements/🐚️ShellScope/🧪️tests/🧩️component/🟦️.tsx"],"environment":"jsdom","pool":"forks","maxWorkers":1}};

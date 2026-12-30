@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "product",
+    "profile",
+    "extrusion",
+    "neighbor",
+    "radiusBefore",
+    "radiusAfter",
+    "heightBefore",
+    "heightAfter"
+  ],
+  "properties": {
+    "product": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "profile": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "extrusion": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "neighbor": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "radiusBefore": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "radiusAfter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heightBefore": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "heightAfter": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  }
+}

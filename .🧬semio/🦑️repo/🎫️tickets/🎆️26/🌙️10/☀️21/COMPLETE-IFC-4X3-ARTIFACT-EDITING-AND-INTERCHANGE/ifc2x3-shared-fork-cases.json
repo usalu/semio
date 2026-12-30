@@ -1,0 +1,18 @@
+{
+  "fixtureSha256": "727fd6bdef74a7d0a059bc21c24f3c4666b125e80bda64753f19a26b7c6df51e",
+  "product": 246,
+  "relation": 351,
+  "set": 324,
+  "property": 323,
+  "otherSets": [
+    332,
+    381,
+    386
+  ],
+  "newProperty": 9999999,
+  "before": "Generic 150mm - Filled",
+  "after": "Occurrence reference",
+  "originalSet": "#324= IFCPROPERTYSET('2RshrHwJnBogA_jSc_z5HJ',#41,'Pset_QuantityTakeOff',$,(#323));",
+  "newStatement": "#9999999= IFCPROPERTYSINGLEVALUE('Reference',$,IFCIDENTIFIER('Occurrence reference'),$);",
+  "unit": null
+}

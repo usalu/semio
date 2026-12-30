@@ -1,0 +1,311 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🟦️.ts
+@@ -439,4 +439,10 @@
+   return sum+(cacheAreaBudgetBytesV1(ledger,area!,partitions)??0);
+  },0);
+  return Math.ceil(caps*(100+need.headroomPercent)/100)+need.floorBytes;
++}
++
++/** 🏠️ The areas whose bytes live on the host volume, so removing them gives the host its blocks back: the controls and trees of the ledger, the retired roots and the undeclared entries. A nested area or a partition may lie inside a fixed-size image, which keeps its blocks whatever is deleted inside it.
++ * @see ../../../🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🔣️.json */
++export function cacheHostAreaIdsV1(ledger:CacheLedgerV1):readonly string[]{
++ return Object.freeze([...ledger.areas.filter(area=>area.kind==="control"||area.kind==="tree").map(area=>area.id),"retired","undeclared"]);
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -12,7 +12,7 @@
+ import {runCacheWithinV1} from "../🏃️runner/⏱️within/🟦️.ts";
+ import {runGlobalOrphanSweepsV1} from "./🧹️orphan-scope/🟦️.ts";
+ import {retirePublishedOutputsV1} from "../📤️published-outputs/🟦️.ts";
+-import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheSizeChargeV1,CACHE_RUNTIME_V1,cacheAreaDirectoryV1,cacheAreaImageDirectoryV1,cacheFundedImageDirectoriesV1,cacheHostAreaIdsV1,cacheLedgerV1,cacheRootDirectoryV1,cacheTextV1,formatCacheBytesV1,formatCacheReportV1,type CacheLanguageV1,type CacheLedgerV1,type CachePartitionBudgetsV1,type CacheSizeRecordV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import type {MemberScanControlV1,MemberVerifyReportV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts";
+ import {formatMachinePlanV1,machineHostReserveV1,machinePolicyV1,parseMachineBytesV1,planMachineBudgetV1,resolveMachineTotalV1,type MachinePolicyV1} from "../../../⚡️caching/💾️storage/🧾️ledger/🎚️machine/🟦️.ts";
+ import {dedupeTreeV1} from "../👯️dedupe/🟦️.ts";
+@@ -35,7 +35,7 @@
+ /** ⏱️ One bounded collection (`--within=<seconds>`): the areas best first, each its own collection with its own time share and signal, so what an area frees is gone before the next one starts and the run ends once the reclaim target is met or the time is spent; what is left waits for the next run. The merged result reads like the one of an unbounded collection.
+  * @see ../🏃️runner/⏱️within/🟦️.ts */
+ async function collectCacheWithinV1(withinMilliseconds:number,...[workspace,ledger,request,ports,output,partitions]:Parameters<typeof collectCacheV1>):Promise<Awaited<ReturnType<typeof collectCacheV1>>>{
+- const stages=[...ledger.areas.filter(area=>request.except?.has(area.id)!==true&&(area.collect!==undefined||area.managed!==undefined&&area.kind!=="partition"&&area.kind!=="control")).map(area=>({id:area.id,managed:area.managed!==undefined})),...ledger.captures&&request.except?.has("source-captures")!==true?[{id:"source-captures",managed:false}]:[],{id:"retired",managed:true},{id:"undeclared",managed:true}];
++ const stages=[...ledger.areas.filter(area=>request.except?.has(area.id)!==true&&request.only?.has(area.id)!==false&&(area.collect!==undefined||area.managed!==undefined&&area.kind!=="partition"&&area.kind!=="control")).map(area=>({id:area.id,managed:area.managed!==undefined})),...ledger.captures&&request.except?.has("source-captures")!==true&&request.only?.has("source-captures")!==false?[{id:"source-captures",managed:false}]:[],...["retired","undeclared"].filter(id=>request.only?.has(id)!==false).map(id=>({id,managed:true}))];
+  const merged={plans:[] as Awaited<ReturnType<typeof collectCacheV1>>["plans"][number][],removed:[] as Awaited<ReturnType<typeof collectCacheV1>>["removed"][number][],kept:0,failed:[] as Awaited<ReturnType<typeof collectCacheV1>>["failed"][number][],freedBytes:0,delegated:[] as Awaited<ReturnType<typeof collectCacheV1>>["delegated"][number][],machine:null as Awaited<ReturnType<typeof collectCacheV1>>["machine"],fleetStatePartial:false,sizeUpdates:{} as Record<string,never>,seconds:{} as Record<string,number>};
+  const hostFree=():number=>machineHostFreeBytesV1(workspace)??0,start=hostFree(),target=request.reclaimBytes??Number.POSITIVE_INFINITY;
+  const outcomes=await runCacheWithinV1({stages,withinMilliseconds,targetBytes:target,now:Date.now,freed:()=>Math.max(merged.freedBytes,hostFree()-start),signal:ports.signal,
+@@ -48,32 +48,33 @@
+ }
+ 
+ /** 📝️ The closed arguments of `repo cache status|gc|verify`. */
+-export type CacheArgumentsV1=Readonly<{operation:"status"|"gc"|"verify"|"dedupe";json:boolean;deep:boolean;remote:boolean;repair:boolean;dryRun:boolean;only:ReadonlySet<string>|undefined;except:ReadonlySet<string>|undefined;within?:number|undefined;language:string|undefined;budget:string|undefined;resource:"bytes"|"inodes";reclaimBytes?:number|undefined;reclaimFiles?:number|undefined}>;
++export type CacheArgumentsV1=Readonly<{operation:"status"|"gc"|"verify"|"dedupe";json:boolean;deep:boolean;remote:boolean;repair:boolean;dryRun:boolean;host?:true;only:ReadonlySet<string>|undefined;except:ReadonlySet<string>|undefined;within?:number|undefined;language:string|undefined;budget:string|undefined;resource:"bytes"|"inodes";reclaimBytes?:number|undefined;reclaimFiles?:number|undefined}>;
+ const both=(key:string,variables:Readonly<Record<string,string|number>>={}):string=>cacheTextV1("en",key,variables)+"\n"+cacheTextV1("de",key,variables);
+-const valued=Object.freeze(["--area","--except","--within","--language","--budget","--reclaim","--resource"]),plain=Object.freeze(["--json","--dry-run","--deep","--remote","--repair"]);
++const valued=Object.freeze(["--area","--except","--within","--language","--budget","--reclaim","--resource"]),plain=Object.freeze(["--json","--dry-run","--deep","--remote","--repair","--host"]);
+ 
+ /** 🧷️ Reads `status|gc|verify` with its options; every unknown or repeated option is refused in both languages. */
+ export function cacheArgumentsV1(args:readonly string[],ledger:CacheLedgerV1=cacheLedgerV1(),declared:MachinePolicyV1=machinePolicyV1()):CacheArgumentsV1{
+  const operation=args[0];if(operation!=="status"&&operation!=="gc"&&operation!=="verify"&&operation!=="dedupe")throw Error(both("error.syntax"));
+- const seen=new Set<string>(),values:Record<string,string>={};let json=false,dryRun=false,deep=false,remote=false,repair=false;
++ const seen=new Set<string>(),values:Record<string,string>={};let json=false,dryRun=false,deep=false,remote=false,repair=false,host=false;
+  for(let index=1;index<args.length;index++){
+   const argument=args[index]!,cut=argument.indexOf("="),name=cut<0?argument:argument.slice(0,cut);
+   if(seen.has(name))throw Error(both("error.repeated",{option:name}));
+   seen.add(name);
+   if(valued.includes(name)&&!(operation==="verify"&&(name==="--area"||name==="--budget"))&&!(operation==="dedupe"&&name==="--budget")&&!((name==="--except"||name==="--within")&&operation!=="gc")&&!((name==="--reclaim"||name==="--resource")&&operation!=="gc")){const value=cut<0?args[++index]:argument.slice(cut+1);if(!value||value.startsWith("--"))throw Error(both("error.value",{option:name}));values[name]=value;}
+-  else if(plain.includes(name)&&cut<0&&(name!=="--dry-run"||operation==="gc"||operation==="dedupe")&&(name!=="--deep"||operation!=="gc"&&operation!=="dedupe")&&((name!=="--remote"&&name!=="--repair")||operation==="verify")){if(name==="--json")json=true;else if(name==="--deep")deep=true;else if(name==="--remote")remote=true;else if(name==="--repair")repair=true;else dryRun=true;}
++  else if(plain.includes(name)&&cut<0&&(name!=="--dry-run"||operation==="gc"||operation==="dedupe")&&(name!=="--deep"||operation!=="gc"&&operation!=="dedupe")&&((name!=="--remote"&&name!=="--repair")||operation==="verify")&&(name!=="--host"||operation==="gc")){if(name==="--host")host=true;else if(name==="--json")json=true;else if(name==="--deep")deep=true;else if(name==="--remote")remote=true;else if(name==="--repair")repair=true;else dryRun=true;}
+   else throw Error(both("error.option",{option:argument}));
+  }
+  if(operation==="verify"&&!deep&&!remote)throw Error(both("error.verify"));
+  if(repair&&!remote)throw Error(both("error.option",{option:"--repair"}));
+- const ids=new Set(operation==="dedupe"?declared.dedupe.map(target=>target.id):[...ledger.areas.map(area=>area.id),...ledger.captures?["source-captures"]:[],"retired","undeclared"]),only=values["--area"]?new Set(values["--area"].split(",")):undefined;
+- const except=values["--except"]?new Set(values["--except"].split(",")):undefined;if(except&&only)throw Error(both("error.option",{option:"--except"}));
+- for(const id of [...only??[],...except??[]]){if(!id)throw Error(both("error.areaEmpty"));if(!ids.has(id))throw Error(both("error.area",{id}));}
+- if(values["--within"]!==undefined&&(!/^[1-9][0-9]{0,6}$/u.test(values["--within"])||only))throw Error(both("error.option",{option:"--within="+values["--within"]}));
++ const ids=new Set(operation==="dedupe"?declared.dedupe.map(target=>target.id):[...ledger.areas.map(area=>area.id),...ledger.captures?["source-captures"]:[],"retired","undeclared"]),named=values["--area"]?new Set(values["--area"].split(",")):undefined;
++ const except=values["--except"]?new Set(values["--except"].split(",")):undefined;if(named&&(except||host))throw Error(both("error.option",{option:except?"--except":"--host"}));
++ const only=host?new Set(cacheHostAreaIdsV1(ledger).filter(id=>except?.has(id)!==true)):named;
++ for(const id of [...named??[],...except??[]]){if(!id)throw Error(both("error.areaEmpty"));if(!ids.has(id))throw Error(both("error.area",{id}));}
++ if(values["--within"]!==undefined&&(!/^[1-9][0-9]{0,6}$/u.test(values["--within"])||named))throw Error(both("error.option",{option:"--within="+values["--within"]}));
+  const resource=values["--resource"]??"bytes";
+  if(resource!=="bytes"&&resource!=="inodes")throw Error(both("error.option",{option:"--resource="+resource}));
+  if(resource==="inodes"&&values["--reclaim"]!==undefined&&!/^[1-9][0-9]{0,15}$/u.test(values["--reclaim"]))throw Error(both("error.option",{option:"--reclaim="+values["--reclaim"]}));
+- return Object.freeze({operation,json,deep,remote,repair,dryRun,only,except,...values["--within"]===undefined?{}:{within:Number(values["--within"])*1000},language:values["--language"],budget:values["--budget"],resource,...values["--reclaim"]===undefined?{}:resource==="inodes"?{reclaimFiles:Number(values["--reclaim"])}:{reclaimBytes:parseMachineBytesV1(values["--reclaim"])}});
++ return Object.freeze({operation,json,deep,remote,repair,dryRun,...host?{host:true as const,except:undefined}:{except},only,...values["--within"]===undefined?{}:{within:Number(values["--within"])*1000},language:values["--language"],budget:values["--budget"],resource,...values["--reclaim"]===undefined?{}:resource==="inodes"?{reclaimFiles:Number(values["--reclaim"])}:{reclaimBytes:parseMachineBytesV1(values["--reclaim"])}});
+ }
+ 
+ /** 🎛️ What the command needs besides the runner ports: the workspace, the environment, the output and the ledger. */
+@@ -185,7 +186,7 @@
+   const pruned=parsed.resource==="inodes"&&!parsed.dryRun&&parsed.reclaimFiles!==undefined&&(parsed.only===undefined||parsed.only.has("source-snapshots"))?await pruneSnapshotLanesForInodesV1(context,ledger,parsed.reclaimFiles,ports.signal):[];
+   if(pruned.length>0&&!parsed.json)context.write(cacheTextV1(language,"gc.lanesRetired",{lanes:pruned.join(", ")}));
+   const dedupeCode=parsed.only===undefined&&context.leaseDirectory!==undefined&&cacheDedupePressedV1(result.machine,context.machinePolicy??machinePolicyV1())?await runCacheDedupePhaseV1(parsed,()=>runDedupeV1(parsed.json?{...context,write:()=>{}}:context,parsed,language,ports),result.machine?.pressureBytes):0;
+-  const host=parsed.only===undefined&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates,result.machine?.pressureBytes):undefined,bounds=parsed.only===undefined&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
++  const host=(parsed.only===undefined||parsed.host)&&parsed.within===undefined?await collectHostStoreV1(context,ledger,language,parsed,ports,result.sizeUpdates,result.machine?.pressureBytes):undefined,bounds=(parsed.only===undefined||parsed.host)&&parsed.within===undefined?await collectMachineBoundsOfCommandV1(context,language,parsed,ports):undefined;
+   if(parsed.json)context.write(JSON.stringify({version:1,dryRun:result.dryRun,freedBytes:result.freedBytes,kept:result.kept,removed:result.removed,failed:result.failed,delegated:result.delegated,machine:result.machine,...result.fleetStatePartial?{fleetStatePartial:true}:{},plans:result.plans,hostStore:host,machineBounds:bounds?.freed},null,2));
+   else{for(const failure of result.failed)context.write(failure.target+"/"+failure.name+": "+failure.message);if(host)context.write(host.line);for(const line of bounds?.lines??[])context.write(line);}
+   return result.failed.length||dedupeCode?1:0;
+@@ -361,7 +362,7 @@
+   }
+  });
+  const verify=async(control:import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts").MemberScanControlV1)=>{const scan=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts"),image=await partitions.openRepositoryCachePartitionV1(root,"graph",phaseControl,"existing").catch(error=>{if(error instanceof RepositoryCacheImageAbsentErrorV1)return undefined;throw error;});if(image===undefined)return Object.freeze({groups:0,verified:0,bytes:0,mismatched:[],mismatches:0,stale:0,unindexed:0,vanished:0,closures:0,closureMismatched:[],closureMismatches:0,cancelled:false});try{return await scan.verifyBuildGraphMembersDeepV1(image.root,control,invocation.control.signal);}finally{await image.close();}};
+- const wholeGc=args[0]==="gc"&&!args.some(arg=>arg==="--area"||arg.startsWith("--area="));
++ const wholeGc=args[0]==="gc"&&!args.some(arg=>arg==="--area"||arg==="--host"||arg.startsWith("--area="));
+  const dependencyArea=args.some(arg=>arg.startsWith("--area=")&&arg.slice(7).split(",").includes("dependencies")),purgeBunCache=async(dryRun:boolean):Promise<void>=>{
+   const{concurrentLeaseResourceV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/🟦️.ts"),{purgeJavascriptDependencyBunCacheV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts"),{concurrentStoreIdentityV1}=await import("../../../⚡️caching/🚀️bootstrap/📦️dependencies/🚦️concurrent/💾️storage/🟦️.ts"),store=join(root,...budgetPolicy.partitions.dependencies.directory.split("/"),"m");
+   if(!existsSync(join(store,"bun-cache")))return;
+@@ -405,7 +406,7 @@
+  };
+  const idleOnly=args.includes("--idle");
+  const sweepOrphanState=async(dryRun:boolean)=>{
+-  await runGlobalOrphanSweepsV1({only:wholeGc?undefined:cacheArgumentsV1(args).only,dryRun},async()=>{},async()=>{
++  await runGlobalOrphanSweepsV1({only:wholeGc||args.includes("--host")?undefined:cacheArgumentsV1(args).only,dryRun},async()=>{},async()=>{
+    const {sweepOrphanStateRootsV1,realOrphanStateRootPortsV1,orphanStateRootLineV1}=await import("../🧟️orphan-state-roots/🟦️.ts");
+    for(const row of await sweepOrphanStateRootsV1(realOrphanStateRootPortsV1({signal:invocation.control.signal,...process.env.SEMIO_MACHINE_STATE_DIRECTORY===undefined?{}:{own:process.env.SEMIO_MACHINE_STATE_DIRECTORY}}),{dryRun,signal:invocation.control.signal})){const line=orphanStateRootLineV1(row,"both");if(line!==undefined)writeResultLineV1(line);}
+   });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔣️.json
+@@ -48,9 +48,7 @@
+   "levels": {
+     "soft": {
+       "areas": [
+-        "unit-cache",
+-        "cargo-store",
+-        "source-snapshots"
++        "source-snapshots", "scratch", "test-sandbox"
+       ],
+       "excludedAreas": [],
+       "runMaximumMilliseconds": 900000,
+@@ -77,10 +75,7 @@
+   },
+   "workerBuildCaches": false,
+   "workerAreas": [
+-    "scratch",
+-    "nx-tmp",
+-    "rust-tmp",
+-    "test-sandbox"
++    "scratch", "test-sandbox"
+   ],
+   "usefulBytes": 268435456,
+   "lineMaximumCharacters": 240,
+@@ -124,9 +119,7 @@
+     "hysteresisPercentOfHard": 50,
+     "heavyNeedFiles": 40000,
+     "areas": [
+-      "unit-cache",
+-      "cargo-store",
+-      "source-snapshots"
++      "source-snapshots", "scratch", "test-sandbox"
+     ],
+     "minimumReclaimFiles": 100000,
+     "usefulFiles": 20000
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🟦️.ts
+@@ -171,12 +171,12 @@
+  return{level,driver,action:"start",start:level};
+ }
+ 
+-/** 🎯️ What a reclaim of one level asks of `repo cache gc`: the bytes up to the target (at least the level's minimum) and the exact argument vector, the areas of the level or the whole machine; driven by the inodes it asks for `--resource=inodes` and a count of file slots up to the soft inode mark plus its hysteresis (at least `minimumReclaimFiles`), on `inodes.areas`, where `repo cache gc` takes the units with the most files first. */
++/** 🎯️ What a reclaim of one level asks of `repo cache gc`: the bytes up to the target (at least the level's minimum) and the exact argument vector, the areas of the level or every area of the host volume (`--host`), never one inside a fixed image; driven by the inodes it asks for `--resource=inodes` and a count of file slots up to the soft inode mark plus its hysteresis (at least `minimumReclaimFiles`), on `inodes.areas`, where `repo cache gc` takes the units with the most files first. */
+ export function diskWatermarkReclaimV1(level:"soft"|"hard",freeBytes:number,marks:DiskWatermarkMarksV1,policy:DiskWatermarkPolicyV1=DISK_WATERMARK_POLICY_V1,driver:DiskWatermarkDriverV1="bytes",inodes?:Readonly<{freeFiles:number;marks:DiskInodeMarksV1}>,role:DiskWatermarkRoleV1="worker"):Readonly<{reclaimBytes:number;reclaimFiles?:number;arguments:readonly string[]}>{
+  const rule=policy.levels[level];
+  if(driver==="inodes"&&inodes!==undefined){const rules=policy.inodes,reclaimFiles=Math.max(rules.minimumReclaimFiles,inodes.marks.softFiles+inodes.marks.hysteresisFiles-inodes.freeFiles);return Object.freeze({reclaimBytes:0,reclaimFiles,arguments:Object.freeze(["cache","gc","--resource=inodes",`--reclaim=${reclaimFiles}`,`--area=${rules.areas.join(",")}`])});}
+  const reclaimBytes=Math.max(rule.minimumReclaimBytes,marks.targetBytes-freeBytes);
+- return Object.freeze({reclaimBytes,arguments:Object.freeze(["cache","gc",`--reclaim=${reclaimBytes}`,...rule.areas.length>0?[`--area=${rule.areas.join(",")}`]:role==="worker"&&!policy.workerBuildCaches?[`--area=${policy.workerAreas.join(",")}`]:rule.excludedAreas.length>0?[`--except=${rule.excludedAreas.join(",")}`,`--within=${Math.floor(rule.runMaximumMilliseconds/1000)}`]:[]])});
++ return Object.freeze({reclaimBytes,arguments:Object.freeze(["cache","gc",`--reclaim=${reclaimBytes}`,...rule.areas.length>0?[`--area=${rule.areas.join(",")}`]:role==="worker"&&!policy.workerBuildCaches?[`--area=${policy.workerAreas.join(",")}`]:[...rule.excludedAreas.length>0?[`--except=${rule.excludedAreas.join(",")}`]:[],`--within=${Math.floor(rule.runMaximumMilliseconds/1000)}`,"--host"]])});
+ }
+ 
+ /** 🗂️ The file of the published state below the warden directory. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🔣️.json
+@@ -1,14 +1,83 @@
+ {
+-  "version": 1,
+-  "ledger": [
+-    {"id": "rust", "kind": "partition", "partition": "rust"},
+-    {"id": "control", "kind": "control"},
+-    {"id": "unit-cache", "kind": "nested", "partition": "rust"},
+-    {"id": "cargo-store", "kind": "nested", "partition": "rust"},
+-    {"id": "graph-inference", "kind": "nested", "partition": "graph"},
+-    {"id": "source-snapshots", "kind": "tree"},
+-    {"id": "playwright", "kind": "tree"}
++ "version": 1,
++ "ledger": [
++  {
++   "id": "rust",
++   "kind": "partition",
++   "partition": "rust"
++  },
++  {
++   "id": "control",
++   "kind": "control"
++  },
++  {
++   "id": "unit-cache",
++   "kind": "nested",
++   "partition": "rust"
++  },
++  {
++   "id": "cargo-store",
++   "kind": "nested",
++   "partition": "rust"
++  },
++  {
++   "id": "graph-inference",
++   "kind": "nested",
++   "partition": "graph"
++  },
++  {
++   "id": "source-snapshots",
++   "kind": "tree"
++  },
++  {
++   "id": "playwright",
++   "kind": "tree"
++  }
++ ],
++ "hostIds": [
++  "control",
++  "source-snapshots",
++  "playwright",
++  "retired",
++  "undeclared"
++ ],
++ "imageResident": [
++  "rust",
++  "unit-cache",
++  "cargo-store",
++  "graph-inference"
++ ],
++ "plans": [
++  {
++   "level": "soft",
++   "role": "worker",
++   "areas": "--area=source-snapshots,scratch,test-sandbox"
++  },
++  {
++   "level": "soft",
++   "role": "coordinator",
++   "areas": "--area=source-snapshots,scratch,test-sandbox"
++  },
++  {
++   "level": "hard",
++   "role": "worker",
++   "areas": "--area=scratch,test-sandbox"
++  },
++  {
++   "level": "hard",
++   "role": "coordinator",
++   "areas": "--host"
++  }
++ ],
++ "refused": [
++  [
++   "gc",
++   "--host",
++   "--area=source-snapshots"
+   ],
+-  "hostIds": ["control", "source-snapshots", "playwright", "retired", "undeclared"],
+-  "imageResident": ["rust", "unit-cache", "cargo-store", "graph-inference"]
++  [
++   "status",
++   "--host"
++  ]
++ ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🟦️.test.ts
+@@ -2,6 +2,7 @@
+  * @see ./🔣️.json
+  * @see ../../🔣️.json `levels.*.areas`, `inodes.areas` */
+ import {expect,test} from "bun:test";
++import {join} from "node:path";
+ import {cacheArgumentsV1} from "../../../../🧹️cache-gc/⌨️command/🟦️.ts";
+ import {cacheHostAreaIdsV1,cacheLedgerV1,type CacheLedgerV1} from "../../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
+ import {DISK_WATERMARK_POLICY_V1,diskWatermarkReclaimV1,resolveDiskWatermarksV1} from "../../🟦️.ts";
+@@ -27,11 +28,13 @@
+   expect(parsed.only,level).toBeDefined();
+   for(const id of parsed.only!)expect(["retired","undeclared"].includes(id)||hostResident(id),`${level}:${id}`).toBe(true);
+  }
+- expect(diskWatermarkReclaimV1("hard",17<<30,marks).arguments.at(-1)).toBe("--host");
++ expect(diskWatermarkReclaimV1("hard",17<<30,marks,DISK_WATERMARK_POLICY_V1,"bytes",undefined,"coordinator").arguments.at(-1)).toBe("--host");
++ for(const row of fixture.plans)expect(diskWatermarkReclaimV1(row.level as "soft"|"hard",17<<30,marks,DISK_WATERMARK_POLICY_V1,"bytes",undefined,row.role as "worker"|"coordinator").arguments.at(-1),`${row.level}:${row.role}`).toBe(row.areas);
+ });
+ 
+ test("`--host` excludes `--area` and selects the host areas of the real ledger",()=>{
+  expect([...cacheArgumentsV1(["gc","--host"]).only!]).toEqual([...cacheHostAreaIdsV1(real)]);
+- expect(()=>cacheArgumentsV1(["gc","--host","--area=source-snapshots"])).toThrow();
+- expect(()=>cacheArgumentsV1(["status","--host"])).toThrow();
++ for(const args of fixture.refused)expect(()=>cacheArgumentsV1(args),args.join(" ")).toThrow();
++ const python=Bun.spawnSync(["python3",join(import.meta.dir,"🐍️.py")],{stdin:Buffer.from(JSON.stringify(real))});
++ expect([...cacheHostAreaIdsV1(real)]).toEqual(JSON.parse(python.stdout.toString()));
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🏠️host-areas/🐍️.py
+@@ -0,0 +1,4 @@
++import json,sys
++
++ledger=json.load(sys.stdin)
++json.dump([area["id"] for area in ledger["areas"] if area["kind"] in ("control","tree")]+["retired","undeclared"],sys.stdout)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🎭️worker-hard-run.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🎭️worker-hard-run.test.ts
+@@ -32,8 +32,8 @@
+ 
+ test("the coordinator keeps the whole-machine hard run and the soft level is the same for both roles",()=>{
+  const coordinator=diskWatermarkReclaimV1("hard",1e9,marks,DISK_WATERMARK_POLICY_V1,"bytes",undefined,"coordinator").arguments;
+- expect(coordinator.some(argument=>argument.startsWith("--except="))&&coordinator.includes("--within=180")&&!coordinator.some(argument=>argument.startsWith("--area"))).toBe(true);
++ expect(coordinator.some(argument=>argument.startsWith("--except="))&&coordinator.includes("--within=180")&&coordinator.at(-1)==="--host"&&!coordinator.some(argument=>argument.startsWith("--area"))).toBe(true);
+  const soft=(role:"worker"|"coordinator")=>diskWatermarkReclaimV1("soft",1e9,marks,DISK_WATERMARK_POLICY_V1,"bytes",undefined,role).arguments;
+  expect(soft("worker")).toEqual(soft("coordinator"));
+- expect(soft("worker").join(" ")).toContain("--area=unit-cache,cargo-store,source-snapshots");
++ expect(soft("worker").join(" ")).toContain("--area=source-snapshots,scratch,test-sandbox");
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧪️tests/🧊️collectable.test.ts
+@@ -13,7 +13,7 @@
+  const rows:Record<string,{mtimeMs:number;entries:number}|null|undefined>={scratch:{mtimeMs:1,entries:2},"nx-tmp":null,"rust-tmp":{mtimeMs:3,entries:0},"test-sandbox":{mtimeMs:4,entries:1}};
+  const ports=(table:typeof rows)=>({directory:(_root:string,id:string)=>id,stat:(directory:string)=>table[directory]});
+  const first=measureDiskCollectableV1("/w","hard","worker",policy,ports(rows));
+- expect(first).toBe("scratch:1:2|nx-tmp:-|rust-tmp:-|test-sandbox:4:1");
++ expect(first).toBe("scratch:1:2|test-sandbox:4:1");
+  expect(measureDiskCollectableV1("/w","hard","worker",policy,ports(rows))).toBe(first);
+  expect(measureDiskCollectableV1("/w","hard","worker",policy,ports({...rows,scratch:{mtimeMs:1,entries:3}}))).not.toBe(first);
+  expect(measureDiskCollectableV1("/w","hard","worker",policy,ports({...rows,scratch:undefined}))).toBeUndefined();

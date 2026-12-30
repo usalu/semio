@@ -4,7 +4,7 @@
 
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_s_plugin_norm_app_surface::blocks::{joined, mobile, one, tabs};
-use semio_s_plugin_norm_app_surface::{Workspace, WorkspaceMode};
+use semio_s_plugin_norm_app_surface::{named_entries, signature_entry, ui_error, SignatureSection, Workspace, WorkspaceMode};
 
 //#region 🔖️Ids
 pub const VARIANT: &str = "en1991";
@@ -26,6 +26,40 @@ pub const BODY_THERMAL: &str = "norm.en1991.play.thermal-accidental";
 #[path = "../../../../../../🖐️handcrafted-rows/🦀️.rs"]
 mod rows;
 pub use rows::*;
+
+/// 🧱️ One row of a list entry, built only when the window shows it.
+pub type EntryRow<'r> = Box<dyn Fn() -> UiAssemblyResult<BuiltNode> + 'r>;
+
+/// 🗂️ One entry of a document list as a disclosure over its `rows`; the first entry starts open.
+pub fn list_entry(windows: &TreeWindows<'_>, id: &str, title: String, index: usize, rows: &[EntryRow<'_>]) -> UiAssemblyResult<BuiltNode> {
+    signature_entry(windows, id, title, index == 0, rows.len(), |slot| rows[slot]())
+}
+
+/// 📜️ The scrolling list of all `total` entries of a document list, followed by the row that inserts one while the window edits.
+pub fn listing<'r>(cx: &Cx, key: &str, title: String, total: usize, entry: impl Fn(usize) -> UiAssemblyResult<BuiltNode> + 'r, add: impl Fn() -> UiAssemblyResult<Option<BuiltNode>> + 'r) -> SignatureSection<'r> {
+    let rows = total + usize::from(cx.controller.is_some());
+    SignatureSection::listed(key.to_owned(), title, rows, move |index| if index < total { entry(index) } else { present(add()?) })
+}
+
+/// ➕️ The node of a row that exists only while the window edits.
+pub fn present(row: Option<BuiltNode>) -> UiAssemblyResult<BuiltNode> {
+    row.ok_or_else(|| ui_error("ui.node.child"))
+}
+
+/// ↔️ The rows that step the text at `path` to the previous and the next value; none while the window only reads.
+pub fn step_rows<'r>(cx: &'r Cx, id: String, path: String, (before, after): (Option<String>, Option<String>)) -> Vec<EntryRow<'r>> {
+    let step = |before: Option<String>, after: Option<String>| -> EntryRow<'r> {
+        let (id, path) = (id.clone(), path.clone());
+        Box::new(move || present(action_pair(cx, &id, &path, before.clone(), after.clone())?.pop()))
+    };
+    if cx.controller.is_none() { return Vec::new(); }
+    [before.map(|value| step(Some(value), None)), after.map(|value| step(None, Some(value)))].into_iter().flatten().collect()
+}
+
+/// 📝️ The first entries of a list in words and how many more the window lists; a dash for an empty list.
+pub fn listed_words(cx: &Cx, total: usize, entry: impl Fn(usize) -> String) -> String {
+    if total == 0 { "–".to_owned() } else { named_entries(total, "; ", ("in the list below", "in der Liste unten"), cx.locale, entry) }
+}
 //#endregion 🔖️Rows
 
 //#region 🔖️Workspace

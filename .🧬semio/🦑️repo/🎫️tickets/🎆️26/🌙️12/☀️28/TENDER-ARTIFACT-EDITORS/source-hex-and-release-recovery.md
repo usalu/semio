@@ -1,0 +1,15 @@
+# Tender original source validation and release recovery
+
+Ajv on Bun rejected a legal 2 MiB retained source because the JavaScriptCore regex engine refused the original two-character repeated group at that extent. Both the Tender snapshot and editable Layout source schemas now consume 64 hexadecimal characters per main iteration and up to 31 complete pairs at the end. The upper limit remains 4,194,304 characters. The snapshot still accepts an explicitly empty source and a Layout original still requires at least one byte.
+
+The shared fixture covers twelve cases, including a full block plus a tail, the admitted limit, odd, oversized, malformed and control-character inputs. The focused case failed on the exact boundary before the change `20261229T155246406Z-4250-fr8e59`. All eight descriptor tests now pass in Bun `20261229T155258576Z-4648-j9z6p1` and Node `20261229T155258503Z-4649-aefmxi`. The independent Python byte decoder agreed with all twelve fixture decisions `20261229T155315010Z-5180-o8ciyg`.
+
+The representative 11-file suite passed all 79 tests `20261229T155315058Z-5179-dv3xbv`, including Tendering, GAEB, ÖNORM, SIA, Layout and PDF fixture exchange. The Tender Rust domain passed all 31 tests `20261229T154506107Z-88195-4n1fow`, including the new story comparison and frame membership regressions. These results validate model, descriptor and codec behavior at their respective boundaries. The native browser build remains unverified.
+
+The remote release exhausted its 90-second budget and 180-second grace while worker g1-m16 waited for the replicated `📋️build-owners.json` `20261229T154528611Z-88873-mis0kq`. The official local graph-only reset was submitted under `20261229T155105831Z-485-wy6nfz` after inspecting its recomputable-only and exclusive retirement contract. It was waiting for capacity at review. [Graph recovery details](release-graph-headroom.md).
+
+A concurrent source fix adds an admission check immediately before creating a new graph image when a second host sample produces an undersized quote. It preserves existing graph receipts and general image-budget behavior. The new admission check passed its focused suite; the existing cache still requires release recovery.
+
+The official descriptor generation moved from capacity admission into graph planning. It still has not produced refreshed Layout or Tender descriptors. The combined native codec suite for GAEB, ÖNORM and SIA was submitted as `20261229T155503241Z-8736-x736ug`; it was queued at the last observation.
+
+The strict PDF attachment proof now has an isolated canonical decoded-name arena and uniqueness index. It refuses invalid encoding, duplicate decoded text and size/work exhaustion with exact collision comparisons. The PDF FileSpec stream role proof remains under development. The Tender receiver can reuse the framework's funded `NaturalJsonOwner<LayoutSnapshot, V>`, but the existing Tender edits validator consumes dynamic JSON. It still needs a resumable typed validation path rather than reserializing the typed Layout and reparsing it synchronously. See [the PDF attachment proof report](pdf-attachment-proof.md).

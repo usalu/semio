@@ -1,10 +1,15 @@
 use super::*;
-use scene::projection_kit::test_support::{revision, entity, assert_handle_laws};
+use scene::projection_kit::test_support::{revision, entity, assert_handle_laws, assert_scene_laws};
 use scene::{canonical_json, Validate};
 use std::collections::BTreeSet;
 
+/// 🗂️ The report as editor and viewer file it, every row under its owner.
+pub(super) fn filed(document: &En1999Snapshot) -> CheckReport {
+    norm::incremental_evaluation::evaluate_units::<checks::En1999Units>(document)
+}
+
 fn scene_of(document: &En1999Snapshot, placements: &[Placement]) -> (StructuralScene, CheckReport) {
-    let report = checks::evaluate_structure(document);
+    let report = filed(document);
     let scene = project(&SceneInput { document, report: &report, placements, revision: revision() });
     (scene, report)
 }
@@ -30,6 +35,37 @@ fn the_scene_of_every_fixture_validates() {
     }
 }
 
+/// 🚢️ Every document that ships: a new one, the full showcase, both examples, an emptied one and all stored examples.
+pub(super) fn shipped() -> Vec<(String, En1999Snapshot)> {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧪️tests/🧫️fixtures/🚦️check-outcome");
+    let mut stored: Vec<_> = std::fs::read_dir(folder).expect("the stored examples").map(|entry| entry.expect("an example").path()).filter(|path| path.join("🔣️.json").is_file()).collect();
+    stored.sort();
+    assert!(stored.len() >= 21, "{} stored examples", stored.len());
+    let stored = stored.into_iter().map(|path| (path.display().to_string(), serde_json::from_slice(&std::fs::read(path.join("🔣️.json")).expect("a stored example")).expect("the stored example decodes")));
+    let named = [("new", En1999Snapshot::default()), ("showcase", En1999Snapshot::full_showcase()), ("compliant", compliant()), ("failing", failing()), ("emptied", En1999Snapshot::empty())];
+    named.into_iter().map(|(name, document)| (name.to_owned(), document)).chain(stored).collect()
+}
+
+#[test]
+fn no_shipped_document_is_drawn_with_a_refusal_note() {
+    for (name, document) in shipped() {
+        let (whole, report) = scene_of(&document, &scene::projection_kit::placements_of(&document));
+        let live = live_scene_of(&document, &report);
+        assert!(live.annotations.iter().all(|note| note.id() != scene::projection::refusal::REFUSAL_NOTE_ID), "{name}: {}", live.description.en);
+        let ids = |scene: &StructuralScene| (scene.entities.iter().map(|e| e.entity.id.clone()).collect::<Vec<_>>(), scene.annotations.iter().map(|note| note.id().to_string()).collect::<Vec<_>>());
+        assert_eq!(ids(&live), ids(&whole), "{name}");
+    }
+}
+
+#[test]
+fn a_ring_stiffener_and_its_shell_are_both_complete_in_the_live_scene() {
+    let document = En1999Snapshot::full_showcase();
+    let live = live_scene_of(&document, &filed(&document));
+    let ring = document.ring_stiffeners.first().expect("the showcase has a ring");
+    assert!(live.entities.iter().any(|e| e.entity.id == ring.id), "{} is not drawn", ring.id);
+    assert!(live.annotations.iter().any(|note| note.id() == format!("{}:label", ring.shell_id)), "{} has no label", ring.shell_id);
+}
+
 #[test]
 fn ids_are_unique_and_layers_exist() {
     let (scene, _) = scene_of(&compliant(), &[]);
@@ -39,6 +75,49 @@ fn ids_are_unique_and_layers_exist() {
     assert_eq!(annotation_ids.len(), scene.annotations.len());
     let layers: BTreeSet<_> = scene.layers.iter().map(|l| l.id.as_str()).collect();
     assert!(scene.entities.iter().all(|e| layers.contains(e.layer.as_str())));
+}
+
+#[test]
+fn german_names_and_details_show_no_wire_value_and_no_decimal_point() {
+    let wire = ["SimplySupported", "simplySupported", "cantilever", "ExtrudedI", "Longitudinal", "Transverse", "FilletWeld", "ButtWeld", "Combined-", "Interior", "(bolt ", "governing"];
+    for document in [compliant(), failing(), En1999Snapshot::full_showcase()] {
+        for entity in &scene_of(&document, &[]).0.entities {
+            for text in [&entity.accessible_name.de, &entity.accessible_detail.de] {
+                assert!(!semio_s_plugin_norm_compliance::looks_english(text) && !wire.iter().any(|value| text.contains(value)), "{}: {text}", entity.entity.id);
+                assert!(!text.split_whitespace().any(|word| word.parse::<f64>().is_ok() && word.contains('.')), "{}: {text}", entity.entity.id);
+            }
+        }
+    }
+}
+
+/// 🗣️ Every text of `value` with an English and a German side.
+fn texts_of<'a>(value: &'a serde_json::Value, found: &mut Vec<&'a str>) {
+    match value {
+        serde_json::Value::Object(fields) => {
+            if let (Some(en), Some(de)) = (fields.get("en").and_then(|text| text.as_str()), fields.get("de").and_then(|text| text.as_str())) {
+                found.extend([en, de]);
+            }
+            fields.values().for_each(|field| texts_of(field, found));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|item| texts_of(item, found)),
+        _ => {}
+    }
+}
+
+#[test]
+fn no_text_of_a_scene_or_a_diagram_shows_an_internal_name() {
+    for document in [compliant(), failing(), En1999Snapshot::full_showcase()] {
+        let (scene, report) = scene_of(&document, &[]);
+        let drawn = std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).into_iter().map(|diagram| canonical_json(&diagram)));
+        for json in drawn {
+            let value = serde_json::from_str(&json).expect("json");
+            let mut texts = Vec::new();
+            texts_of(&value, &mut texts);
+            assert!(!texts.is_empty(), "{json:.200}");
+            let shown: Vec<_> = texts.into_iter().filter(|text| !checks::internal_names(text).is_empty()).collect();
+            assert_eq!(shown, Vec::<&str>::new());
+        }
+    }
 }
 
 #[test]
@@ -101,8 +180,8 @@ fn utilisation_colouring_follows_the_governing_check() {
     let (scene, report) = scene_of(&compliant(), &[]);
     let member = entity(&scene, "purlin-1");
     let binding = member.utilisation.as_ref().expect("binding");
-    let expected = report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).filter(|c| ["purlin-1", "fat-1", "fire-1"].contains(&c.subject.entity_id.as_str())).map(|c| c.utilization).fold(0.0_f64, f64::max);
-    assert!((binding.ratio - expected).abs() < 1e-12);
+    let expected = norm::reported_utilisation(report.checks.iter().filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).filter(|c| ["purlin-1", "fat-1", "fire-1"].contains(&c.subject.entity_id.as_str()))).expect("a rated check");
+    assert!((binding.ratio.expect("rated") - expected).abs() < 1e-12);
     assert_eq!(member.appearance.channel, scene::ColourChannel::Utilisation);
 }
 
@@ -124,7 +203,7 @@ fn haz_bands_cover_exactly_the_reduced_strips_of_the_welded_plates() {
     let document = compliant();
     let (scene, _) = scene_of(&document, &[]);
     let hazs: Vec<_> = scene.entities.iter().filter(|e| e.entity.id.starts_with("purlin-1:haz-")).collect();
-    assert_eq!(hazs.len(), 5, "two sides of two flanges and the web root");
+    assert_eq!(hazs.len(), 8, "two sides of two flanges, two junctions and both ends of the web");
     let skin = 2.0 * 0.0005;
     let mut area = 0.0;
     for haz in &hazs {
@@ -136,8 +215,10 @@ fn haz_bands_cover_exactly_the_reduced_strips_of_the_welded_plates() {
     }
     let s = &document.sections[0];
     let flange = (s.width - s.web_thickness) / 2.0;
-    let web_root = checks::part_1_1::haz_width(s.web_thickness) + s.elements[2].weld_position;
-    let inflated = 4.0 * (flange + skin) * (s.flange_thickness + skin) + (s.web_thickness + skin) * (web_root + skin);
+    let reach = checks::part_1_1::haz_width(s.web_thickness);
+    let (web_top, web_bottom) = (reach + s.elements[2].weld_position, checks::part_1_1::haz_width(s.flange_thickness) - s.elements[1].weld_position);
+    let plates = 4.0 * (flange + skin) * (s.flange_thickness + skin) + 2.0 * (s.web_thickness + skin) * (s.flange_thickness + skin);
+    let inflated = plates + (s.web_thickness + skin) * (web_top + web_bottom + 2.0 * skin);
     assert!((area - inflated).abs() / inflated < 1e-6, "haz area {area} vs {inflated}");
 }
 
@@ -149,10 +230,10 @@ fn class_4_plates_get_an_effective_ghost_with_the_reported_reduction() {
     assert_eq!(ghost.appearance.style, scene::StyleState::Ghost);
     assert!(ghost.appearance.deformation.is_some());
     let reported = report.checks.iter().find(|c| c.id == "en1999.6.1.4.class.beam-fail.flange-top").expect("class check");
-    let alloy = checks::part_1_1::resolve_alloy_for_thickness("aw6060-t6", checks::part_1_1::max_thickness(&document.sections[0])).expect("alloy");
+    let alloy = checks::part_1_1::resolve_alloy_for_thickness("aw6060-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, checks::part_1_1::max_thickness(&document.sections[0])).expect("alloy");
     let element = &document.sections[0].elements[0];
     let rho = checks::part_1_1::rho_c(reported.computed.value, alloy.buckling_class_a, element.outstand, element.welded);
-    assert!(rho < 1.0 && matches!(reported.status, norm::CheckStatus::Warning | norm::CheckStatus::UnverifiedBasis));
+    assert!(rho < 1.0 && reported.status == norm::CheckStatus::Info);
     assert!(scene.annotations.iter().any(|a| matches!(a, scene::Annotation::Leader { text, .. } if text.en.contains("ρ_c"))));
 }
 
@@ -168,7 +249,8 @@ fn a_combined_connection_projects_plate_grid_weld_haz_and_group() {
     assert_eq!(weld.kind, scene::FastenerKind::Weld { throat: conn.welds.throat, weld: scene::WeldKind::Fillet });
     let scene::Geometry::Member(haz) = &entity(&scene, "support-weld:haz").geometry else { panic!("haz") };
     let scene::Path3::Polyline(axis) = &haz.axis else { panic!("axis") };
-    assert!((axis.points[0].distance(&axis.points[1]) - conn.welds.haz_extent).abs() < 1e-9);
+    let table = checks::part_1_1::haz_width(conn.bolts.plate_thickness.max(conn.welds.throat / 0.7));
+    assert!((axis.points[0].distance(&axis.points[1]) - conn.welds.haz_extent.max(table)).abs() < 1e-9);
     let scene::Geometry::Group { members } = &entity(&scene, "support-weld").geometry else { panic!("group") };
     assert_eq!(members.len(), 4);
 }
@@ -304,7 +386,7 @@ fn dependencies_name_what_a_projection_reads() {
 #[test]
 fn every_diagram_validates_and_has_a_table_twin() {
     for document in [compliant(), failing()] {
-        let report = checks::evaluate_structure(&document);
+        let report = filed(&document);
         let all = diagrams(&document, &report, None);
         let ids: BTreeSet<_> = all.iter().map(|d| d.id.clone()).collect();
         let member = &document.members[0].id;
@@ -327,11 +409,11 @@ fn every_diagram_validates_and_has_a_table_twin() {
 #[test]
 fn the_buckling_marker_sits_on_the_member_curve_and_edits_the_buckling_length() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let diagram = diagrams(&document, &report, Some("purlin-1")).into_iter().find(|d| d.id == "buckling:purlin-1").expect("buckling");
     let member = &document.members[0];
     let section = &document.sections[0];
-    let alloy = checks::part_1_1::resolve_alloy_for_thickness("aw6082-t6", checks::part_1_1::max_thickness(section)).expect("alloy");
+    let alloy = checks::part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, checks::part_1_1::max_thickness(section)).expect("alloy");
     let (_, _, i_z, ..) = checks::part_1_1::section_geometry(section);
     let a_loc = {
         let report_eta = facts::eta_of(&report, "purlin-1", section, &alloy);
@@ -348,9 +430,36 @@ fn the_buckling_marker_sits_on_the_member_curve_and_edits_the_buckling_length() 
 }
 
 #[test]
+fn the_buckling_marker_of_an_entered_length_does_not_depend_on_the_support() {
+    let marker = |support: model::SupportCondition| {
+        let mut document = compliant();
+        document.members[0].support = support;
+        let report = filed(&document);
+        diagrams(&document, &report, Some("purlin-1")).into_iter().find(|d| d.id == "buckling:purlin-1").expect("buckling").markers.into_iter().find(|m| m.id == "marker-z").expect("marker z").at.x
+    };
+    let pinned = marker(model::SupportCondition::SimplySupported);
+    assert!((marker(model::SupportCondition::Continuous) - pinned).abs() < 1e-9 && (marker(model::SupportCondition::Cantilever) - pinned).abs() < 1e-9);
+}
+
+#[test]
+fn a_diagram_marker_says_when_its_length_is_assumed() {
+    let labels = |entered: bool| {
+        let mut document = compliant();
+        let member = &mut document.members[0];
+        if !entered { (member.buckling_length_y, member.buckling_length_z, member.buckling_length_t, member.ltb_length) = (0.0, 0.0, 0.0, 0.0); }
+        let report = filed(&document);
+        let found: Vec<_> = diagrams(&document, &report, Some("purlin-1")).into_iter().filter(|d| d.id == "buckling:purlin-1" || d.id == "ltb:purlin-1" || d.id == "ltb-spacing:purlin-1").flat_map(|d| d.markers).map(|m| m.label).collect();
+        found
+    };
+    assert_eq!(labels(true).len(), 4);
+    assert!(labels(true).iter().all(|l| !l.en.contains("assumed") && !l.de.contains("angenommen")));
+    assert!(labels(false).iter().all(|l| l.en.ends_with("(length assumed)") && l.de.ends_with("(Länge angenommen)")));
+}
+
+#[test]
 fn the_interaction_demand_lies_inside_the_polygon_when_compliant() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let diagram = diagrams(&document, &report, Some("purlin-1")).into_iter().find(|d| d.id == "mn:purlin-1").expect("mn");
     let marker = diagram.markers.iter().find(|m| m.id == "demand").expect("demand");
     let scene::Series::Polygon { ring, .. } = &diagram.series[0] else { panic!("polygon first") };
@@ -362,7 +471,7 @@ fn the_interaction_demand_lies_inside_the_polygon_when_compliant() {
 #[test]
 fn the_haz_markers_edit_the_plate_thickness_in_millimetres() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let diagram = diagrams(&document, &report, Some("purlin-1")).into_iter().find(|d| d.id == "haz:purlin-1").expect("haz");
     let marker = diagram.markers.iter().find(|m| m.id == "reference:rho-flange-top").expect("marker");
     assert!((marker.at.x - 10.0).abs() < 1e-9);
@@ -374,7 +483,7 @@ fn the_haz_markers_edit_the_plate_thickness_in_millimetres() {
 #[test]
 fn focus_narrows_the_diagram_set() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     assert_eq!(diagrams(&document, &report, Some("fat-1")).iter().map(|d| d.id.as_str()).collect::<Vec<_>>(), vec!["sn:fat-1"]);
     let fire_ids: Vec<String> = diagrams(&document, &report, Some("fire-1")).into_iter().map(|d| d.id).collect();
     assert_eq!(&fire_ids[..3], ["fire:fire-1", "fire-k:fire-1", "fire-proof:fire-1"]);
@@ -385,7 +494,7 @@ fn focus_narrows_the_diagram_set() {
 #[test]
 fn the_fire_resistance_diagram_marks_the_required_duration_and_drags_it() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let all = diagrams(&document, &report, Some("fire-1"));
     let proof = all.iter().find(|d| d.id == "fire-proof:fire-1").expect("proof strength");
     assert!(proof.series.iter().any(|s| matches!(s, scene::Series::Polyline { id, points, .. } if id == "f-theta" && points.first().is_some_and(|p| p.y > points.last().map_or(0.0, |q| q.y)))));
@@ -399,12 +508,53 @@ fn the_fire_resistance_diagram_marks_the_required_duration_and_drags_it() {
 #[test]
 fn the_sn_diagram_keeps_the_detail_categories_on_log_axes() {
     let document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let diagram = diagrams(&document, &report, Some("fat-1")).remove(0);
     assert!(diagram.axes.iter().all(|a| a.scale == scene::AxisScale::Log10));
     assert!(diagram.series.iter().filter(|s| matches!(s, scene::Series::Polyline { .. })).count() >= 7);
     let marker = &diagram.markers[0];
     assert_eq!(marker.binding.as_ref().map(|b| b.path.as_str()), Some("fatigueDetails[id=fat-1].nCycles"));
+}
+
+/// 🗣️ Every English and German text below `value`.
+fn texts_of(value: &serde_json::Value, texts: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(entries) => entries.iter().for_each(|(name, inner)| match inner.as_str() {
+            Some(text) if name == "en" || name == "de" => texts.push(text.to_owned()),
+            _ => texts_of(inner, texts),
+        }),
+        serde_json::Value::Array(rows) => rows.iter().for_each(|row| texts_of(row, texts)),
+        _ => {}
+    }
+}
+
+fn compound_names(value: &serde_json::Value, names: &mut BTreeSet<String>) {
+    match value {
+        serde_json::Value::Object(entries) => entries.iter().for_each(|(name, inner)| {
+            if name.contains(char::is_uppercase) { names.insert(name.clone()); }
+            compound_names(inner, names);
+        }),
+        serde_json::Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
+        _ => {}
+    }
+}
+
+/// 🙈️ No caption, label or description of a drawing shows a document path or the stored name of a field.
+#[test]
+fn no_text_of_a_drawing_names_an_internal_field() {
+    let document = En1999Snapshot::full_showcase();
+    let (scene, report) = scene_of(&document, &[]);
+    let mut names = BTreeSet::new();
+    compound_names(&serde_json::to_value(&document).expect("document"), &mut names);
+    assert!(names.len() > 60, "{} names", names.len());
+    let mut texts = Vec::new();
+    for json in std::iter::once(canonical_json(&scene)).chain(diagrams(&document, &report, None).iter().map(canonical_json)) {
+        texts_of(&serde_json::from_str(&json).expect("the drawing is JSON"), &mut texts);
+    }
+    assert!(texts.len() > 200, "{} texts", texts.len());
+    let internal = |text: &str| ["[id=", "welds.", "bolts.", "`"].iter().any(|mark| text.contains(mark)) || text.split(|c: char| !c.is_alphanumeric()).any(|word| names.contains(word));
+    let wrong: BTreeSet<&String> = texts.iter().filter(|text| internal(text)).collect();
+    assert!(wrong.is_empty(), "{wrong:?}");
 }
 
 #[test]
@@ -422,7 +572,7 @@ fn golden_scene_matches_committed_bytes() {
 #[test]
 fn the_independent_oracle_agrees() {
     for document in [compliant(), failing(), wave3::eccentric(), wave3::instantaneous_centre()] {
-        let report = checks::evaluate_structure(&document);
+        let report = filed(&document);
         let (scene, _) = scene_of(&document, &[]);
         let diagram_json: Vec<String> = diagrams(&document, &report, None).iter().map(canonical_json).collect();
         let sections: Vec<String> = document.sections.iter().map(|s| format!("{{\"id\":\"{}\",\"kind\":\"{}\",\"h\":{},\"b\":{},\"tw\":{},\"tf\":{},\"d\":{}}}", s.id, wave3::section_token(s.kind), s.height, s.width, s.web_thickness, s.flange_thickness, s.outer_diameter)).collect();
@@ -441,21 +591,33 @@ fn the_independent_oracle_agrees() {
     }
 }
 
-#[test]
-fn projecting_a_thousand_members_stays_interactive() {
+fn thousand_members() -> En1999Snapshot {
     let mut document = compliant();
     let template = document.members[0].clone();
     document.members = (0..1000).map(|i| model::AluminiumMember { id: format!("m{i}"), actions: Vec::new(), ..template.clone() }).collect();
     document.connections.clear();
     document.fire_scenarios.clear();
     document.fatigue_details.clear();
+    document
+}
+
+#[test]
+fn a_thousand_members_project_to_a_lawful_scene() {
+    let scene = project(&SceneInput { document: &thousand_members(), report: &CheckReport::default(), placements: &[], revision: revision() });
+    assert!(scene.entities.len() >= 1000);
+    assert_scene_laws(&scene);
+}
+
+#[test]
+#[cfg_attr(debug_assertions, ignore = "latency gate: the 2.0 s budget of projecting a thousand members holds for a release build; run it there by name")]
+fn projecting_a_thousand_members_stays_interactive() {
+    let document = thousand_members();
     let report = CheckReport::default();
     let started = std::time::Instant::now();
     let scene = project(&SceneInput { document: &document, report: &report, placements: &[], revision: revision() });
     assert!(scene.entities.len() >= 1000);
-    let limit = if cfg!(debug_assertions) { 10_000 } else { 2_000 };
-    eprintln!("[latency] en1999/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", started.elapsed().as_secs_f64() * 1e3, limit as f64);
-    assert!(started.elapsed().as_millis() < limit, "projection took {:?}", started.elapsed());
+    eprintln!("[latency] en1999/scene-cold-1000 p50_ms={0:.3} p95_ms={0:.3} budget_ms={1:.1}", started.elapsed().as_secs_f64() * 1e3, 2000.0);
+    assert!(started.elapsed().as_millis() < 2000, "projection took {:?}", started.elapsed());
 }
 
 fn aluminium_parts() -> (model::AluminiumMember, model::AluminiumSection) {
@@ -633,7 +795,7 @@ fn a_patch_load_has_grips_for_bearing_position_kind_and_web_height_and_a_web_buc
 #[test]
 fn the_patch_resistance_diagram_pins_the_design_point_to_the_check_and_drags_the_bearing_length() {
     let mut document = wave5();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     let diagram = diagrams(&document, &report, Some("patch-1")).into_iter().find(|d| d.id == "patch-resistance:patch-1").expect("the resistance over the bearing length");
     assert_eq!(diagram.validate(), Ok(()));
     let marker = &diagram.markers[0];
@@ -643,7 +805,7 @@ fn the_patch_resistance_diagram_pins_the_design_point_to_the_check_and_drags_the
     let curve = &diagram.table_twin.columns[1].values;
     assert!(curve.windows(2).all(|w| w[1] >= w[0] - 1e-9), "the resistance does not fall with a longer bearing");
     document.patch_loads[0].position = semio_s_artifact_norm_en1999_model::PatchLoadPosition::End;
-    let end = diagrams(&document, &checks::evaluate_structure(&document), Some("patch-1")).into_iter().find(|d| d.id == "patch-resistance:patch-1").expect("diagram without resistance");
+    let end = diagrams(&document, &filed(&document), Some("patch-1")).into_iter().find(|d| d.id == "patch-resistance:patch-1").expect("diagram without resistance");
     assert_eq!(end.validate(), Ok(()));
     assert!(end.series.iter().all(|s| !matches!(s, scene::Series::Polyline { .. })) && end.markers[0].utilisation.is_none() && end.annotations.iter().filter(|a| a.id == "awaiting").count() == 1, "the end position stays unverified and draws no invented curve");
 }
@@ -729,13 +891,13 @@ fn a_document_with_two_combinations_offers_the_combination_track() {
 fn the_web_panel_diagram_follows_the_stiffener_rows_and_a_drag_redraws_it() {
     use super::model::TransverseStiffener;
     let mut document = compliant();
-    let report = checks::evaluate_structure(&document);
+    let report = filed(&document);
     assert!(diagrams(&document, &report, None).iter().all(|d| !d.id.starts_with("web-panels:")), "without a stiffener there are no panels");
     let third = document.members[0].length / 3.0;
     for (id, x) in [("s1", third), ("s2", 2.0 * third)] {
         document.transverse_stiffeners.push(TransverseStiffener { id: id.into(), girder_id: "purlin-1".into(), position: x, width: 0.05, thickness: 0.006, sides: semio_s_artifact_norm_en1999_model::StiffenerSides::Two });
     }
-    let panels = |document: &En1999Snapshot| diagrams(document, &checks::evaluate_structure(document), Some("s1")).into_iter().find(|d| d.id == "web-panels:purlin-1").expect("the panels of the focused stiffener's girder");
+    let panels = |document: &En1999Snapshot| diagrams(document, &filed(document), Some("s1")).into_iter().find(|d| d.id == "web-panels:purlin-1").expect("the panels of the focused stiffener's girder");
     let widths = |d: &scene::Diagram2d| d.table_twin.columns[3].values.clone();
     let before = panels(&document);
     assert_eq!(before.validate(), Ok(()));
@@ -776,7 +938,7 @@ fn the_product_form_of_the_member_material_is_a_choice_stepper_on_the_member() {
 fn the_section_outline_is_drawn_for_parametric_sections_with_width_and_web_markers_and_follows_the_edit() {
     let mut document = compliant();
     let section = document.sections[0].clone();
-    let outline = |document: &En1999Snapshot, focus: Option<&str>| diagrams(document, &checks::evaluate_structure(document), focus).into_iter().find(|d| d.id == format!("outline:{}", section.id));
+    let outline = |document: &En1999Snapshot, focus: Option<&str>| diagrams(document, &filed(document), focus).into_iter().find(|d| d.id == format!("outline:{}", section.id));
     let before = outline(&document, Some(&section.id)).expect("a parametric section has an outline diagram, found by its section id");
     assert_eq!(outline(&document, Some(&document.members[0].id)).as_ref(), Some(&before), "found by the member that uses it");
     assert_eq!(outline(&document, None).as_ref(), Some(&before));

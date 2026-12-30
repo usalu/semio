@@ -1,0 +1,63 @@
+{
+  "title": "Show movement routes in 3D playground",
+  "emoji": "🛤️",
+  "status": "closed",
+  "description": "Display selected actor's sampled movement route as a read-only non-intercepting 3D playground overlay projected with the existing camera, without changing export geometry.",
+  "summary": "Added a camera-projected, non-intercepting 3D route overlay using the existing movement samples. Three.js projection checks, 37 focused tests, React typecheck and Chromium/WebKit prototype probes pass; staged probe provided.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:36:35",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Display selected actor's sampled movement route as a read-only non-intercepting 3D playground overlay projected with the existing camera, without changing export geometry."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:49:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Added a camera-projected, non-intercepting 3D route overlay using the existing movement samples. Three.js projection checks, 37 focused tests, React typecheck and Chromium/WebKit prototype probes pass; staged probe provided.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🛤️route/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🛤️model-route/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🛤️model-route/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/📋️findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/🎚️vite.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/index.html"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/🧪️harness.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/🧪️browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/🧪️staged.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SHOW-MOVEMENT-ROUTES-IN-3D-PLAYGROUND/🧪️inspect.cjs"
+        }
+      ]
+    }
+  ]
+}

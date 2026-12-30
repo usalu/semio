@@ -430,18 +430,16 @@ export class BorderCompositor {
   private clips = new Map<Element, { readonly clipsX: boolean; readonly clipsY: boolean; readonly left: number; readonly top: number; readonly right: number; readonly bottom: number } | null>();
   private clipOf(ancestor: Element) {
     if (this.clips.has(ancestor)) return this.clips.get(ancestor)!;
-    const html = ancestor as HTMLElement;
     const style = ancestor.ownerDocument.defaultView?.getComputedStyle(ancestor);
     const clipsX = /^(hidden|clip|scroll|auto)$/.test(style?.overflowX || style?.overflow || "");
     const clipsY = /^(hidden|clip|scroll|auto)$/.test(style?.overflowY || style?.overflow || "");
     let clip = null;
     if (clipsX || clipsY) {
-      this.resize?.observe(ancestor);
-      const rect = ancestor.getBoundingClientRect();
-      const scaleX = html.offsetWidth ? rect.width / html.offsetWidth : 1;
-      const scaleY = html.offsetHeight ? rect.height / html.offsetHeight : 1;
+      const { raw: rect, offsetWidth, offsetHeight } = this.measure(ancestor);
+      const scaleX = offsetWidth ? rect.width / offsetWidth : 1;
+      const scaleY = offsetHeight ? rect.height / offsetHeight : 1;
       const left = rect.left + ancestor.clientLeft * scaleX, top = rect.top + ancestor.clientTop * scaleY;
-      clip = { clipsX, clipsY, left, top, right: left + (html.offsetWidth ? ancestor.clientWidth * scaleX : rect.width), bottom: top + (html.offsetHeight ? ancestor.clientHeight * scaleY : rect.height) };
+      clip = { clipsX, clipsY, left, top, right: left + (offsetWidth ? ancestor.clientWidth * scaleX : rect.width), bottom: top + (offsetHeight ? ancestor.clientHeight * scaleY : rect.height) };
     }
     this.clips.set(ancestor, clip);
     return clip;

@@ -7,8 +7,16 @@ pub mod diaphragm {
         (depth_m - opening_width_m.max(0.0)).max(0.0)
     }
 
-    /// 📐 Span and depth of a diaphragm: the entered values, else the plan extents along and across the action.
+    /// 🧭 Plan extents `(span, depth)` of a diaphragm for one direction of the action: it spans across the action between the systems parallel to it, and its depth runs along the action.
+    pub fn plan_extent_m(plan_x_m: f64, plan_y_m: f64, action_along_y: bool) -> (f64, f64) {
+        if action_along_y { (plan_x_m, plan_y_m) } else { (plan_y_m, plan_x_m) }
+    }
+
+    /// 📐 Span and depth of a diaphragm: the entered values, else the plan extents of [`plan_extent_m`]. An entered depth above the plan extent along the action belongs to the other direction, so the plan counts.
     pub fn extent_m(span_m: f64, depth_m: f64, plan_span_m: f64, plan_depth_m: f64) -> (f64, f64) {
+        if plan_depth_m > 0.0 && depth_m > plan_depth_m * (1.0 + 1e-9) {
+            return (plan_span_m, plan_depth_m);
+        }
         (if span_m > 0.0 { span_m } else { plan_span_m }, if depth_m > 0.0 { depth_m } else { plan_depth_m })
     }
 
@@ -136,9 +144,9 @@ pub mod time_history {
         omega * omega * peak_displacement_m(samples, dt_s, omega, xi)
     }
 
-    /// 🗓️ The `count` periods from 0.2 T1 to 2 T1, equally spaced.
-    pub fn periods_s(t1_s: f64, count: usize) -> Vec<f64> {
-        let (lo, hi) = (0.2 * t1_s, 2.0 * t1_s);
+    /// 🗓️ The `count` periods from 0.2 of the shortest to 2 times the longest fundamental period of the directions, equally spaced.
+    pub fn periods_s(shortest_s: f64, longest_s: f64, count: usize) -> Vec<f64> {
+        let (lo, hi) = (0.2 * shortest_s, 2.0 * longest_s);
         (0..count).map(|i| if count > 1 { lo + (hi - lo) * i as f64 / (count - 1) as f64 } else { lo }).collect()
     }
 

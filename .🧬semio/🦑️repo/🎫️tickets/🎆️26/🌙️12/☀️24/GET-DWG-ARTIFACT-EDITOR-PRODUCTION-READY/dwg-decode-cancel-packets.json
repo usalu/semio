@@ -1,0 +1,593 @@
+{
+  "version": 1,
+  "identity": {
+    "operation": "18446744073709551614",
+    "generation": "00000000000000a1",
+    "instance": 7,
+    "job": "420",
+    "activation": "gen-8"
+  },
+  "originalRevision": "r1",
+  "cases": [
+    {
+      "name": "physical decode cancelled",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": true
+    },
+    {
+      "name": "staging bytes only",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "intake",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "generic decoder copy",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "input-copy"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "foreign generation",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a2",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "wrong activation",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-9"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "completion before cancel",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "commit",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "no retirement",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "old document changed",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r2"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "late progress",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": false
+    },
+    {
+      "name": "foreign progress ignored",
+      "events": [
+        {
+          "kind": "begin",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "421",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "progress",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "phase": "decode",
+          "step": "page"
+        },
+        {
+          "kind": "cancel",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "cancelled",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "retired",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8"
+        },
+        {
+          "kind": "final",
+          "operation": "18446744073709551614",
+          "generation": "00000000000000a1",
+          "instance": 7,
+          "job": "420",
+          "activation": "gen-8",
+          "revision": "r1"
+        }
+      ],
+      "expected": true
+    }
+  ]
+}

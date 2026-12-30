@@ -2,8 +2,10 @@ use crate::Iso16757Family;
 use semio_s_artifact_norm_iso16757_inferences::evaluate;
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 
+include!("../../../../🧬️schema/💡️inferences/🧪️tests/🧮️unit-reads/🧾️every-list.rs");
+
 pub(super) fn documents() -> Vec<Iso16757Snapshot> {
-    vec![Iso16757Snapshot::reference_fixture(), Iso16757Snapshot::broken_fixture(), Iso16757Snapshot::default()]
+    vec![Iso16757Snapshot::reference_fixture(), Iso16757Snapshot::broken_fixture(), every_list()]
 }
 
 semio_s_plugin_norm_compliance::incremental_laws!(source = Iso16757Family, full = evaluate, live = semio_s_artifact_norm_iso16757_inferences::live::report, documents = documents());

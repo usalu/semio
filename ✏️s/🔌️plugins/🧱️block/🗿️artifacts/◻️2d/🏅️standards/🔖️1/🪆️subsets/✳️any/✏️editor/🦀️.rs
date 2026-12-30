@@ -943,18 +943,21 @@ pub mod edits;
 pub mod menu;
 #[path = "."]
 pub mod commands {
-    #[path = "🎮️commands/🔗️add-compatibility-rule/🦀️.rs"]
-    pub mod add_compatibility_rule;
+    #[path = "🎮️commands/🎯️selection/🦀️.rs"]
+    mod selection_commands;
+    pub use selection_commands::{translate_selection, rotate_selection, delete_selection, duplicate_selection};
+    #[path = "🎮️commands/🔗️compatibility-rule/🦀️.rs"]
+    mod compatibility_rule_commands;
+    pub use compatibility_rule_commands::{add_compatibility_rule, remove_compatibility_rule};
+    #[path = "🎮️commands/🔘️handle-kind/🦀️.rs"]
+    mod handle_kind_commands;
+    pub use handle_kind_commands::{add_handle_kind, patch_handle_kind, remove_handle_kind};
     #[path = "🎮️commands/🌱️add-handle/🦀️.rs"]
     pub mod add_handle;
-    #[path = "🎮️commands/🔘️add-handle-kind/🦀️.rs"]
-    pub mod add_handle_kind;
     #[path = "🎮️commands/🎨️edit/🦀️.rs"]
     pub mod edit;
     #[path = "🎮️commands/🏷️patch-node-kind/🦀️.rs"]
     pub mod patch_node_kind;
-    #[path = "🎮️commands/🚫️remove-compatibility-rule/🦀️.rs"]
-    pub mod remove_compatibility_rule;
     #[path = "🎮️commands/📤️export-snapshot/🦀️.rs"]
     pub mod export_snapshot;
     #[path = "🎮️commands/📥️import-snapshot/🦀️.rs"]
@@ -963,28 +966,16 @@ pub mod commands {
     pub mod open_import_snapshot;
     #[path = "🎮️commands/➖️remove-handle/🦀️.rs"]
     pub mod remove_handle;
-    #[path = "🎮️commands/🗑️remove-handle-kind/🦀️.rs"]
-    pub mod remove_handle_kind;
     #[path = "🎮️commands/🎬️set-active-example/🦀️.rs"]
     pub mod set_active_example;
     #[path = "🎮️commands/🩹️patch-handle/🦀️.rs"]
     pub mod patch_handle;
-    #[path = "🎮️commands/🖍️patch-handle-kind/🦀️.rs"]
-    pub mod patch_handle_kind;
     #[path = "🎮️commands/🧩️patch-attribute/🦀️.rs"]
     pub mod patch_attribute;
     #[path = "🎮️commands/👤️patch-author/🦀️.rs"]
     pub mod patch_author;
-    #[path = "🎮️commands/🚚️translate-selection/🦀️.rs"]
-    pub mod translate_selection;
-    #[path = "🎮️commands/🔄️rotate-selection/🦀️.rs"]
-    pub mod rotate_selection;
-    #[path = "🎮️commands/🧹️delete-selection/🦀️.rs"]
-    pub mod delete_selection;
     #[path = "🎮️commands/🎥️set-camera/🦀️.rs"]
     pub mod set_camera;
-    #[path = "🎮️commands/👯️duplicate-selection/🦀️.rs"]
-    pub mod duplicate_selection;
 }
 #[path = "."]
 pub mod modes {

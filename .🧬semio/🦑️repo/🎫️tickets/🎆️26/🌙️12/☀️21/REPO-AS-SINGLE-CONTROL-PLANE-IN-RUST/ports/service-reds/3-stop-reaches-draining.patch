@@ -1,0 +1,68 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🌐️host/🟨️.mjs
+@@ -271,7 +271,7 @@
+  const pool=createIndexPoolV1({maximumBytes:policy.maximumIndexBytes,maximumEntries:policy.maximumWorkspaces,now,onEvict:key=>{for(const memoKey of[...memo.keys()])if(memoKey.startsWith(key))memo.delete(memoKey);}});
+  const memo=new Map(),workspaces=new Map(),connections=new Set(),spills=join(runtime.directory,"plans-"+runtime.tag);
+  const counters={plans:0,hits:0,refused:0,evictedWorkspaces:0,jobs:0,coalesced:0,abandoned:0},jobs=new Map(),planned={budgetRefusals:0,load:undefined,computed:0,milliseconds:0,lastMilliseconds:0,captureFiles:0,captureProbes:0,unstaged:0};
+- let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,lastProgressAt=0,lastTickAt=0,stampedAt=0;
++ let standing,standingTimer,server,rootKey,keeper,closeResolve,closing=false,lastActivity=now(),idleTimer,residentTimer,cacheTimer,sweepTimer,reloadTimer,supersededSince,ending,lastProgressAt=0,lastTickAt=0,stampedAt=0;
+  const closed=new Promise(resolve=>{closeResolve=resolve;});
+  const touch=()=>{lastActivity=now();};
+ 
+@@ -624,7 +624,7 @@
+   try{ports.workers?.handover?.(error);}catch{}
+  }
+  const cacheStop=new AbortController();let cacheRunning=false;
+- /** 🔄 The reload of this service onto a newer implementation (`ports.reload` = `{identify,replace}`, see `createHostReloadV1`): the replacement starts first, then this service drains: it refuses new plans, lets every plan in flight run to completion (it is cut only after `policy.reload.drainStallMilliseconds` without an original work observation) and ends with the reason `reload`. */
++ /** 🔄 The reload of this service onto a newer implementation (`ports.reload` = `{identify,replace}`, see `createHostReloadV1`): the replacement starts first, then this service drains: it refuses new plans, lets every plan in flight run to completion while its consumer waits (a plan without progress for `policy.reload.drainStallMilliseconds` is only logged) and ends with the reason `reload`; a later explicit end (`stop`, a signal, `memory`) cuts it after the drain grace. */
+  const reload=ports.reload?createHostReloadV1({implementation,identify:ports.reload.identify,replace:ports.reload.replace,drain:()=>drainAndExit("reload"),policy:policy.reload,now,log}):undefined;
+  /** 🗄 One tick of the host cache upkeep (`ports.cache.tick`): single-flight, cancelled with the service, a failure is logged and never reaches a client. */
+  const cacheTick=()=>{
+@@ -636,14 +636,15 @@
+  /** 🚪️ Ends the service: it stops accepting, lets every plan in flight run (a reload or a superseded service until its last consumer is gone, only an explicit end such as `stop` after 5 s), then hands each plan still running over: its client gets the refusal `handover` (retry `later`) within `policy.handoverFlushMilliseconds`, asks the service that follows again, and that service continues the read from the persisted owner checkpoints and memo rows; only a service without file access ends its plans with `shutdown`.
+  * @see ../../../🧭️invocation/🛰️plan/🟦️.ts `requestInvocationPlanV1`, the client that asks again after a hand-over */
+  async function drainAndExit(reason){
+-  if(closing)return;
++  if(!["superseded","reload"].includes(reason))ending??={reason,beganMs:now()};
++  if(closing)return closed;
+   closing=true;log("shutdown",reason);
+   clearInterval(idleTimer);clearInterval(residentTimer);clearInterval(cacheTimer);clearInterval(reloadTimer);cacheStop.abort(new Error("shutdown"));
+   const heartbeat=setInterval(stampDescriptor,Math.max(50,policy.residentCheckMilliseconds));heartbeat.unref?.();
+   if(listening)writeDescriptor(true);
+   for(const connection of connections)void send(connection,{t:"notice",kind:"draining",message:text(connection,"shutdown",{})});
+   server?.close();
+-  const began=now(),awaiting=()=>[...connections].filter(c=>c.requests.size>0).length,cut=()=>drainCutDueV1({reason,nowMs:now(),beganMs:began,consumers:awaiting()});
++  const began=now(),awaiting=()=>[...connections].filter(c=>c.requests.size>0).length,cut=()=>drainCutDueV1({reason,nowMs:now(),beganMs:began,consumers:awaiting()})||ending!==undefined&&drainCutDueV1({...ending,nowMs:now(),consumers:awaiting()});
+   while((governor.inFlight>0||[...connections].some(c=>c.requests.size>0))&&!cut())await new Promise(resolve=>setTimeout(resolve,20));
+   const handover=Object.assign(new Error("handover"),{code:"handover",reason}),flushed=performance.now();
+   handOverQueued(reason);
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚰️drain-consumers/explicit-end.test.ts
+@@ -0,0 +1,27 @@
++/** 🛑️ Law: an explicit end reaches a service that already drains, so a plan without progress whose consumer still waits never keeps it alive for good.
++ * @see ../../🏛️service/🌐️host/🟨️.mjs `drainCutDueV1` */
++import {expect,test} from "bun:test";
++import {createHash} from "node:crypto";
++import {mkdtempSync,rmSync,writeFileSync,realpathSync} from "node:fs";
++import {join} from "node:path";
++import {createHostServiceV1} from "../../🏛️service/🌐️host/🟨️.mjs";
++import {createGraphPlannerPortV1} from "../../🔌️ports/🧭️plan/🟨️.mjs";
++import {requestPlanV1} from "../../🚪️client/🛰️plan/🟨️.mjs";
++import {hostEndpointsV1} from "../../📨️protocol/📍️endpoint/🏠️host/🟨️.mjs";
++
++test("a signal cuts a reload drain that waits for a stuck plan, after the drain grace",async()=>{
++ const base=realpathSync(mkdtempSync(join("/tmp","de-"))),environment={XDG_RUNTIME_DIR:base,TMPDIR:base,LOCALAPPDATA:base,SEMIO_MACHINE_STATE_DIRECTORY:join(base,"state")},implementation=createHash("sha256").update("drain-end").digest("hex"),runtime=hostEndpointsV1(implementation,environment);
++ writeFileSync(join(base,"graph.json"),"{}");
++ let wanted="",spawned=false,closed:string|undefined;const events:string[]=[];
++ const planner=createGraphPlannerPortV1({identify:async()=>"k".repeat(64),loadGraph:async()=>{wanted="n".repeat(64);await new Promise<never>(()=>{});}});
++ const service=createHostServiceV1({runtime,implementation,ports:{planner,reload:{identify:async()=>({implementation:wanted||implementation}),replace:async()=>({started:true})}},policy:{residentCheckMilliseconds:5000,reload:{checkMilliseconds:50,quietMilliseconds:0,maximumDeferralMilliseconds:0,drainStallMilliseconds:200,retryMilliseconds:100000,replacementMilliseconds:1000}},log:event=>events.push(event)});
++ try{
++  await service.start();void service.closed.then(reason=>{closed=String(reason);});
++  const plan=requestPlanV1({root:base,implementation,targets:["app:test"],agent:"a",language:"en",environment,attempts:1,spawnService:async()=>{if(!spawned){spawned=true;await service.start();}}}).then(()=>"answered",()=>"cut");
++  await new Promise(done=>setTimeout(done,800));
++  expect(events).toContain("reload-draining");expect(closed).toBeUndefined();
++  const began=Date.now();await service.stop("SIGTERM");
++  expect(closed).toBe("reload");expect(Date.now()-began).toBeGreaterThanOrEqual(4900);expect(Date.now()-began).toBeLessThan(8000);
++  expect(await plan).toBe("cut");
++ }finally{rmSync(base,{recursive:true,force:true});}
++},30000);

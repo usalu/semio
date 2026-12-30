@@ -3,6 +3,7 @@ import {closeSync,lstatSync,mkdirSync,mkdtempSync,openSync,readFileSync,readdirS
 import {basename,join,relative,resolve,sep} from "node:path";
 import {processAliveV1,tryClaimV1} from "../🔒️lock/🟦️.ts";
 import {laneHeldByBuildV1,type LaneBusyPortsV1} from "./🛡️busy/🟦️.ts";
+import {laneMessageV1} from "./💬️message/🟦️.ts";
 import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
 import {activeDescendantsV1,readProcessTableSyncV1,type ProcessRowV1} from "../🧯️stall/🟦️.ts";
 import {ownProcessIdentityV1,parseProcessIdentityV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
@@ -48,6 +49,21 @@ export type LaneRecordV1=Readonly<{version:1;id:string;createdMs:number;session?
 
 /** 📚️ Reads a lane's metadata file. */
 export function readLaneV1(root:string,id:string):LaneRecordV1|undefined{try{return JSON.parse(readFileSync(lanePathsV1(root,id).metadata,"utf8"));}catch{return undefined;}}
+
+const isLaneRecordV1=(row:unknown,id:string):row is LaneRecordV1=>{const record=row as Partial<LaneRecordV1>|null;return record?.version===1&&record.id===id&&Number.isFinite(record.createdMs)&&(record.holdUntilMs===undefined||Number.isFinite(record.holdUntilMs));};
+const toldUnreadableV1=new Set<string>();
+
+/** 🩹️ Until when a lane whose metadata file cannot be read as its record counts as held: its last write plus `restartHoldMilliseconds`, as far as any recorded hold reaches. A modification time later than `nowMs` (copied with its times, or the clock was set back) is replaced by the change time, which no copy carries over. Pure. */
+export function unreadableLaneHoldUntilMsV1(times:Readonly<{mtimeMs:number;ctimeMs:number}>,nowMs:number):number{return Math.floor(times.mtimeMs<=nowMs?times.mtimeMs:times.ctimeMs)+policy.pool.restartHoldMilliseconds;}
+
+/** ⛓️ When the restart hold of a lane ends, for every reader of it: the record's `holdUntilMs`; `undefined` without a metadata file (also when a plain file lies where the lane directory belongs); for a file that cannot be read or is no record of this lane `unreadableLaneHoldUntilMsV1` (`Infinity` while it cannot even be inspected), told once per process in both languages. */
+export function laneHoldUntilMsV1(root:string,id:string,nowMs:number,write:(line:string)=>void=line=>{process.stderr.write(line+"\n");}):number|undefined{
+ const path=lanePathsV1(root,id).metadata,missing=(error:unknown):boolean=>["ENOENT","ENOTDIR"].includes((error as NodeJS.ErrnoException)?.code??"");
+ try{const row:unknown=JSON.parse(readFileSync(path,"utf8"));if(isLaneRecordV1(row,id)){toldUnreadableV1.delete(path);return row.holdUntilMs;}}catch(error){if(missing(error))return undefined;}
+ let until=Infinity;try{until=unreadableLaneHoldUntilMsV1(statSync(path),nowMs);}catch(error){if(missing(error))return undefined;}
+ if(until>nowMs&&!toldUnreadableV1.has(path)){toldUnreadableV1.add(path);write((["en","de"] as const).map(language=>laneMessageV1("laneHoldUnreadable",{lane:id,path,until:Number.isFinite(until)?new Date(until).toISOString():"∞"},language)).join("\n"));}
+ return until;
+}
 
 /** 📏️ The size last measured for a lane by the collector, with the part its Cargo incremental sessions hold; `undefined` until it was measured. */
 export function readLaneSizeV1(root:string,id:string):Readonly<{bytes:number;incrementalBytes:number;measuredMs:number;temporariesBytes?:number}>|undefined{
@@ -249,9 +265,9 @@ export function laneIdsV1(root:string):string[]{try{return readdirSync(join(root
 export function listLanesV1(root:string,nowMs:number):{id:string;bytes:number;incrementalBytes:number;temporariesBytes:number;lastUsedMs:number;live:boolean;retained:boolean;held?:true}[]{
  const base=join(root,layout.lanes);let ids:string[];try{ids=readdirSync(base).filter(name=>idPattern.test(name)&&!policy.pool.reserved.includes(name));}catch{return[];}
  return ids.map(id=>{const paths=lanePathsV1(root,id),limit={files:2_000_000},lastUsedMs=laneUsedMsV1(root,id);
-  const{bytes,incrementalBytes,temporariesBytes}=measureLaneSizeV1(root,id),record=readLaneV1(root,id),held=(record?.holdUntilMs??0)>nowMs;
+  const{bytes,incrementalBytes,temporariesBytes}=measureLaneSizeV1(root,id),record=readLaneV1(root,id),holdUntilMs=laneHoldUntilMsV1(root,id,nowMs),held=(holdUntilMs??0)>nowMs;
   if(record!==undefined)recordLaneSizeV1(root,id,bytes,incrementalBytes,nowMs,temporariesBytes);
-  return{id,bytes,incrementalBytes,temporariesBytes,lastUsedMs,live:laneLiveV1(paths,nowMs),retained:laneRetainedV1(id,lastUsedMs,nowMs,record?.holdUntilMs)||laneRecentV1(record?.flavour,lastUsedMs,nowMs),...held?{held:true as const}:{}};});
+  return{id,bytes,incrementalBytes,temporariesBytes,lastUsedMs,live:laneLiveV1(paths,nowMs),retained:laneRetainedV1(id,lastUsedMs,nowMs,holdUntilMs)||laneRecentV1(record?.flavour,lastUsedMs,nowMs),...held?{held:true as const}:{}};});
 }
 
 /** 📏️ What a lane holds right now: its logical bytes, the part its Cargo incremental sessions hold and the part its compiler temporaries hold (counted in the bytes), measured with the bound of the collector's measurement; zeros for a lane that does not exist. */
@@ -271,7 +287,7 @@ function removeLaneTreeV1(base:string):void{
 }
 
 /** ⌛ Reports an active restart hold independently of lane liveness. */
-export function laneRestartHeldV1(root:string,id:string,nowMs:number):boolean{return (readLaneV1(root,id)?.holdUntilMs??0)>nowMs;}
+export function laneRestartHeldV1(root:string,id:string,nowMs:number):boolean{return (laneHoldUntilMsV1(root,id,nowMs)??0)>nowMs;}
 
 /** 🔏 Claims idle lane storage for collection and rechecks restart hold and liveness under the same claim as a lane acquirer. */
 export function claimLaneCollectionV1(root:string,id:string,nowMs:number,ports?:LaneBusyPortsV1):Readonly<{release():void}>|undefined{

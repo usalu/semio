@@ -1,0 +1,11 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs	2026-12-25 00:38:24
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📬️format-work.rs	2026-12-25 00:38:24
+@@ -90,7 +90,7 @@
+                 }
+             }
+             let limits = PngDecodeLimits {
+-                max_pixels: PNG_GRAPH_MAXIMUM_PIXELS, max_bytes: IMAGE_GRAPH_MAXIMUM_BYTES, max_chunks: IMAGE_GRAPH_MAXIMUM_BYTES / 12,
++                max_pixels: PNG_GRAPH_MAXIMUM_PIXELS, max_bytes: IMAGE_GRAPH_MAXIMUM_BYTES, max_chunks: 65_536,
+             };
+             let demand = self.decoder.demand()?;
+             let ceiling = cx.original_turn_ceiling().0;

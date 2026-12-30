@@ -1,0 +1,141 @@
+[
+  {
+    "name": "verified sequence",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      },
+      {
+        "event": "set-applied",
+        "id": "1798342129189-000000-g1-m10"
+      }
+    ],
+    "expected": "closed"
+  },
+  {
+    "name": "applying survives interruption",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      }
+    ],
+    "expected": "incomplete"
+  },
+  {
+    "name": "terminal requires applying",
+    "rows": [
+      {
+        "event": "set-applied",
+        "id": "1798342129189-000000-g1-m10"
+      }
+    ],
+    "expected": "unproven"
+  },
+  {
+    "name": "id cannot be reused",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      },
+      {
+        "event": "set-applied",
+        "id": "1798342129189-000000-g1-m10"
+      },
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      }
+    ],
+    "expected": "unproven"
+  },
+  {
+    "name": "rollback record lacks independent byte custody",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      },
+      {
+        "event": "set-rolled-back",
+        "id": "1798342129189-000000-g1-m10",
+        "reason": "os error"
+      }
+    ],
+    "expected": "unproven"
+  },
+  {
+    "name": "incomplete last line",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "fixture.json",
+            "delete": false
+          }
+        ]
+      },
+      {
+        "event": "set-applied",
+        "id": "1798342129189-000000-g1-m10"
+      }
+    ],
+    "truncate": true,
+    "expected": "unproven"
+  },
+  {
+    "name": "duplicate JSON object key",
+    "raw": "{\"event\":\"set-applied\",\"event\":\"set-applying\",\"id\":\"1798342129189-000000-g1-m10\"}\n",
+    "expected": "unproven"
+  },
+  {
+    "name": "targets must remain bounded",
+    "rows": [
+      {
+        "event": "set-applying",
+        "id": "1798342129189-000000-g1-m10",
+        "files": [
+          {
+            "path": "../outside",
+            "delete": false
+          }
+        ]
+      }
+    ],
+    "expected": "unproven"
+  }
+]

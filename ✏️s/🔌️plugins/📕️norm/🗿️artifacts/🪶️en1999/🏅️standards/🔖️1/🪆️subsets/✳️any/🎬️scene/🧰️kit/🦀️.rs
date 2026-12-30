@@ -66,7 +66,7 @@ pub const ENTITY_KINDS: &[EntityKindSpec] = &[
     kind("transverseStiffener", "transverseStiffeners", "Transverse stiffener", "Quersteife", "separator-vertical", EntityKind::Member),
     kind("section", "sections", "Section", "Querschnitt", "shapes", EntityKind::Group),
     kind("material", "materials", "Alloy", "Legierung", "palette", EntityKind::Group),
-    kind("outlineVertex", "outlineVertices", "Outline vertex", "Umrisspunkt", "pentagon", EntityKind::Group),
+    kind("outlineVertex", "outlineVertices", "Outline vertex", "Umrissknoten", "pentagon", EntityKind::Group),
     kind("placement", "placements", "Placement", "Platzierung", "map-pin", EntityKind::Group),
 ];
 
@@ -114,6 +114,10 @@ pub fn entity_dependencies(document: &model::En1999Snapshot, id: &str) -> Vec<St
     }
     for run in d.weld_runs.iter().filter(|e| e.id == base) {
         out.insert(run.member_id.clone());
+        for m in d.members.iter().filter(|m| m.id == run.member_id) {
+            out.extend([m.section_id.clone(), m.material_id.clone()]);
+            out.extend(d.outline_vertices.iter().filter(|v| v.section_id == m.section_id).map(|v| v.id.clone()));
+        }
     }
     for connection in d.connections.iter().filter(|e| e.id == base) {
         out.extend([connection.member_id.clone(), connection.material_id.clone()]);
@@ -146,11 +150,6 @@ pub fn entity_dependencies(document: &model::En1999Snapshot, id: &str) -> Vec<St
     }
     out.remove(base);
     out.into_iter().collect()
-}
-
-/// 🔍️ The worst applicable check of `entity` whose id starts with `prefix`.
-pub fn worst<'a>(report: &'a norm::CheckReport, entity: &str, prefix: &str) -> Option<&'a norm::CheckResult> {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.id.starts_with(prefix) && c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite()).max_by(|a, b| a.utilization.total_cmp(&b.utilization))
 }
 
 /// 🔗️ The member id plus every fire and fatigue element that verifies the same member: the subjects whose checks colour the member.
@@ -480,15 +479,17 @@ impl Router {
         Self { owned }
     }
 
-    /// 📶️ The governing binding among the applicable checks routed to any of `ids` whose id starts with any of `prefixes` (every one when empty).
+    /// 📶️ The binding of the applicable checks routed to any of `ids` whose id starts with any of `prefixes` (every one when empty): status of [`norm::governing_check`], ratio by [`norm::reported_utilisation`].
     pub fn binding(&self, report: &norm::CheckReport, ids: &[&str], prefixes: &[&str]) -> Option<UtilisationBinding> {
-        ids.iter()
+        let routed: Vec<&norm::CheckResult> = ids.iter()
             .filter_map(|id| self.owned.get(*id))
             .flatten()
             .map(|index| &report.checks[*index])
             .filter(|c| c.status != norm::CheckStatus::NotApplicable && c.utilization.is_finite() && (prefixes.is_empty() || prefixes.iter().any(|p| c.id.starts_with(p))))
-            .max_by(|a, b| a.utilization.total_cmp(&b.utilization))
-            .map(projection_kit::binding_of_check)
+            .collect();
+        let governing = norm::governing_check(routed.iter().copied())?;
+        let ratio = norm::reported_utilisation(routed.iter().copied()).map(|ratio| ratio.max(0.0));
+        Some(UtilisationBinding { ratio, ..projection_kit::binding_of_check(governing) })
     }
 }
 
@@ -552,10 +553,10 @@ pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let roles = role_legend(&scene.entities);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
     let carried: Vec<Legend> = std::mem::take(&mut scene.legends).into_iter().filter(|l| l.id == super::fire_and_fatigue::FIRE_LEGEND).collect();
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(carried);
     scene.description = description;
     super::tracks::finish(scene);

@@ -13,7 +13,7 @@
     "examples": []
   },
   "execution": "isolated",
-  "executionProtocol": { "appChannelVersion": 28 },
+  "executionProtocol": { "appChannelVersion": 29 },
   "contributions": {
     "inferenceServices": [{
       "owner": "contract-test",

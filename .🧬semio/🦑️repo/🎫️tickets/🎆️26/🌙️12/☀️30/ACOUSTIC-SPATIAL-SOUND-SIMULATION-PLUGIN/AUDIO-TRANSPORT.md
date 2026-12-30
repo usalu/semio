@@ -1,0 +1,7 @@
+# Imported audio validation
+
+The dry path now feeds the source buffer’s original channels directly into the output gain. For a simulated point source, a Web Audio channel splitter feeds the channels to one gain at 1/N weighting. This retains the previous averaging rule and avoids copying the decoded audio buffer on playback or seek. Mode changes crossfade between paths from the existing playhead. [Web Audio channel splitter](https://developer.mozilla.org/en-US/docs/Web/API/ChannelSplitterNode)
+
+The probe imports an original synthetic stereo test signal in which the left channel is silent. It measures the two output channels independently. The earlier staged build produced equal RMS in both channels (0.03365). The updated build passes when the dry left-channel RMS is below one percent of right-channel RMS, both channels receive energy in the room model, and a live switch back to dry restores the right-only signal. The probe also checks the clip timeline, pause and resume, stop, looping, and natural completion. Source runs passed Chromium and WebKit in English and German at desktop and mobile widths. [Audio transport probe](clip-transport-probe.mjs)
+
+The separate keyboard probe verifies repeated arrow-key seeks and repeated loop toggles while the clip is playing. It targets focus retention across the asynchronous playback restart and preserves the browser’s native range and checkbox events. [Keyboard regression](clip-keyboard-audit.mjs)

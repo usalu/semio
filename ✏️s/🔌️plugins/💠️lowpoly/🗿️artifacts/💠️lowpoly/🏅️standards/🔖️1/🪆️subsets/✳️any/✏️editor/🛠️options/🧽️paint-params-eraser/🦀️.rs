@@ -7,7 +7,7 @@ use semio_plugin::WindowMeasure;
 
 /// 🎛️ The live chrome measure for this option.
 pub fn measure(config: &LowpolyConfig, labels: &LowpolyLabels) -> WindowMeasure {
-    semio_s_artifact_lowpoly_lowpoly_kit::paint_utility_params_group("eraser", &utility_params_value(config), labels)
+    semio_s_artifact_lowpoly_lowpoly_kit::paint_tool_params_group("eraser", &utility_params_value(config), labels)
 }
 
 //#region 🧪️Tests

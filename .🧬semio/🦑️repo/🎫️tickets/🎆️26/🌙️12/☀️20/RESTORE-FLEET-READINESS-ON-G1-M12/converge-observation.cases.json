@@ -1,0 +1,13 @@
+{"version":1,"cases":[
+{"name":"durable hold no plan","observation":"held","unknownFields":false,"plan":"empty","healed":false,"expected":"held","previous":"converged","expectNotice":false},
+{"name":"invalid hold fails closed with remedy","observation":"held","unknownFields":true,"plan":"manual","healed":false,"expected":"held"},
+{"name":"newly held cannot clear prior ready remedy","observation":"held","unknownFields":false,"plan":"auto","healed":false,"expected":"held","previous":"converged","expectNotice":false},
+{"name":"missing stale or unavailable report","observation":"incomplete","unknownFields":false,"plan":"empty","healed":false,"expected":"incomplete"},
+{"name":"marker queue or plan unknown","observation":"incomplete","unknownFields":false,"plan":"auto","healed":false,"expected":"incomplete"},
+{"name":"unrecognized difference never green","observation":"ready","unknownFields":true,"plan":"empty","healed":false,"expected":"incomplete"},
+{"name":"fresh settled ordinary healthy","observation":"ready","unknownFields":false,"plan":"empty","healed":false,"expected":"converged","previous":"held","expectNotice":true},
+{"name":"restart with no previous status does not emit","observation":"ready","unknownFields":false,"plan":"empty","healed":false,"expected":"converged","previous":null,"expectNotice":false},
+{"name":"automatic remedy waiting","observation":"ready","unknownFields":false,"plan":"auto","healed":false,"expected":"waiting"},
+{"name":"automatic remedy applied","observation":"ready","unknownFields":false,"plan":"auto","healed":true,"expected":"healing"},
+{"name":"manual remedy remains blocked","observation":"ready","unknownFields":false,"plan":"manual","healed":false,"expected":"blocked"}
+]}

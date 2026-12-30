@@ -1,4 +1,4 @@
-//! ✏️ Composite-window option — pencil utility width, scoped to the `pencil` canvas utility.
+//! 🎛️ App-wide ink tool options.
 //! Its command handler lives in `🎮️commands/✏️drawing::set_pencil_width`.
 
 use crate::editor::note::terminology::NotePlayLabels;
@@ -8,10 +8,10 @@ use semio_plugin::WindowMeasure;
 //#region 🔖️Measure
 pub fn measure(document: &NoteSnapshot, labels: &NotePlayLabels) -> WindowMeasure {
     WindowMeasure::Group {
-        id: "note-utility-options-pencil".into(),
+        id: "note-tool-options-pencil".into(),
         label: labels.measure_pencil_width.into(),
         default_open: Some(true),
-        active_utility_id: Some("pencil".into()),
+        active_utility_id: None,
         value: None,
         min: None,
         max: None,

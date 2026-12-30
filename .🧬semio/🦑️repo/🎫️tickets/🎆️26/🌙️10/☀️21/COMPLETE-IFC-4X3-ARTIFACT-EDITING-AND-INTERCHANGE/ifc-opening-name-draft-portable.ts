@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-opening-name-draft-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-opening-name-draft";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const original=readFileSync(app,"utf8");assert.equal(hash(original),"862610c21a44fc49a4ce22520be0c09383962f17fcfed342266610f15e5a76ab");
+const updated=source(original);export const updates=new Map([[app,updated]]),plan=[{file:app,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

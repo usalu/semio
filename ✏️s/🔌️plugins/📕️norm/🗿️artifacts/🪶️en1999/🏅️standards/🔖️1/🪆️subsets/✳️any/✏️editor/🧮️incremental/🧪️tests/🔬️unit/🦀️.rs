@@ -3,7 +3,7 @@ use semio_s_artifact_norm_en1999_inferences::evaluate;
 use semio_s_artifact_norm_en1999_model::En1999Snapshot;
 
 pub(super) fn documents() -> Vec<En1999Snapshot> {
-    vec![En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail(), En1999Snapshot::empty(), En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De)]
+    vec![En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail(), En1999Snapshot::empty(), En1999Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De), En1999Snapshot::default(), En1999Snapshot::full_showcase()]
 }
 
 semio_s_plugin_norm_compliance::incremental_laws!(source = En1999Family, full = evaluate, live = semio_s_artifact_norm_en1999_inferences::live::report, documents = documents());

@@ -1,0 +1,51 @@
+{
+  "title": "Correct 3D playground JSON filename",
+  "emoji": "🏷️",
+  "status": "closed",
+  "description": "Fix stale representation leaking into composed JSON export filenames after switching from a view-specific format; verify quick and detailed downloads.",
+  "summary": "Removed stale representation names and filters from quick and detailed 3D JSON exports while retaining GLB/FBX behavior. Focused tests, React typecheck and actual staged Chromium/WebKit JSON downloads passed.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:50:16",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix stale representation leaking into composed JSON export filenames after switching from a view-specific format; verify quick and detailed downloads."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:59:03",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Removed stale representation names and filters from quick and detailed 3D JSON exports while retaining GLB/FBX behavior. Focused tests, React typecheck and actual staged Chromium/WebKit JSON downloads passed.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🏷️model-json-name/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🏷️model-json-name/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CORRECT-3D-PLAYGROUND-JSON-FILENAME/📋️findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CORRECT-3D-PLAYGROUND-JSON-FILENAME/🎚️vite.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CORRECT-3D-PLAYGROUND-JSON-FILENAME/🧪️browser.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/CORRECT-3D-PLAYGROUND-JSON-FILENAME/🧪️staged.cjs"
+        }
+      ]
+    }
+  ]
+}

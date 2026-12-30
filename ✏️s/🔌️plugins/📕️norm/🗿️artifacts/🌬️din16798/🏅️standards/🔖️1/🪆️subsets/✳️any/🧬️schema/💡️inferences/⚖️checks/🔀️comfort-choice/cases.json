@@ -1,0 +1,112 @@
+{
+  "cases": [
+    {
+      "name": "adaptive-hides-nothing",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 15,
+      "tOpSummerC": 24.5,
+      "status": { "adaptive": "unverifiedBasis", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "adaptive-exceeds-the-fixed-limits",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "unverifiedBasis", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "adaptive-exceeds-every-limit",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 15,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "unverifiedBasis", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "german-adaptive-exceeds-the-fixed-limits",
+      "annex": "de",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "temperature.hourly": "unverifiedBasis", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "uncooled-meets-the-adaptive-limits",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "absent",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "unverifiedBasis", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "uncooled-exceeds-the-adaptive-limits",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "absent",
+      "thetaRmC": 15,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "fail", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "german-uncooled-keeps-the-hourly-assessment",
+      "annex": "de",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "absent",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "temperature.hourly": "unverifiedBasis", "top.summer": "notApplicable", "pmv.summer": "notApplicable", "ppd.summer": "notApplicable", "pmv.winter": "notApplicable", "ppd.winter": "notApplicable" }
+    },
+    {
+      "name": "cooled-exceeds-the-fixed-limits",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "present",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "notApplicable", "top.summer": "fail", "pmv.summer": "fail", "ppd.summer": "fail", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+    },
+    {
+      "name": "cooled-meets-the-fixed-limits",
+      "annex": "en",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "present",
+      "thetaRmC": 10,
+      "tOpSummerC": 24.5,
+      "status": { "adaptive": "notApplicable", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+    },
+    {
+      "name": "german-cooled-is-judged-by-both",
+      "annex": "de",
+      "comfortModel": "adaptive",
+      "mechanicalCooling": "present",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "temperature.hourly": "unverifiedBasis", "top.summer": "fail", "pmv.summer": "fail", "ppd.summer": "fail", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+    },
+    {
+      "name": "fixed-fails",
+      "annex": "en",
+      "comfortModel": "fixed_hvac",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 22,
+      "tOpSummerC": 28.5,
+      "status": { "adaptive": "notApplicable", "top.summer": "fail", "pmv.summer": "fail", "ppd.summer": "fail", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+    },
+    {
+      "name": "german-fixed-meets-the-limits",
+      "annex": "de",
+      "comfortModel": "fixed_hvac",
+      "mechanicalCooling": "unknown",
+      "thetaRmC": 22,
+      "tOpSummerC": 24.5,
+      "status": { "adaptive": "notApplicable", "top.summer": "unverifiedBasis", "pmv.summer": "unverifiedBasis", "ppd.summer": "unverifiedBasis", "pmv.winter": "unverifiedBasis", "ppd.winter": "unverifiedBasis" }
+    }
+  ]
+}

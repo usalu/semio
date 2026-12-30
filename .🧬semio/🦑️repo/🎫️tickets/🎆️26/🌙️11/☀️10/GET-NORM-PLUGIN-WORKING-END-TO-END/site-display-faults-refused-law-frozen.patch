@@ -1,0 +1,82 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -148,6 +148,7 @@
+   engineSuite("🛰️framework-plugin-runtime"),
+   engineSuite("📋️renderer-types-and-forms"),
+   engineSuite("🎟️contributor-operations"),
++  engineSuite("🙅️refused-operation"),
+   elementSuite("🏛️ShellHost/📋️panel-hosting/🪪️window-identity", "🪟️forwarding", "tsx"),
+   elementSuite("✏️TextEditor", "📄️value-source"),
+   elementSuite("✏️TextEditor", "📄️value-source", "tsx"),
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-operation/🟦️.ts
+@@ -0,0 +1,59 @@
++/** 🙅️ A refused operation reaching the shell's completion subscriptions becomes a notice and never throws.
++ *
++ * 🧪️ Vectors in {@link ./🧫️fixtures/🔣️.json}. */
++import { renderHook, cleanup } from "@testing-library/react";
++import { afterEach, expect, it as test } from "vitest";
++import fixture from "./🧫️fixtures/🔣️.json";
++import { useOperationCompletionSubscriptions } from "../../🧱️elements/🏛️ShellHost/⚡️host-effects/📡️operation-subscriptions/🟦️.ts";
++
++type Completion = Parameters<ReturnType<typeof subscriber>["emit"]>[0];
++
++function subscriber(hosted: boolean) {
++  const listeners = new Map<number, (completion: any) => void>();
++  const shown: [string, string, string][] = [];
++  const settled: unknown[] = [];
++  const handle = {
++    pluginId: "plugin",
++    subscribeOperationCompletions: (instanceId: number, listener: (completion: any) => void) => {
++      listeners.set(instanceId, listener);
++      return () => { listeners.delete(instanceId); };
++    },
++    subscribeOperationDiagnostics: () => () => {},
++    subscribeOperationFaults: () => () => {},
++  };
++  const app = { id: "app", modes: [], faultNotices: [] };
++  const props = {
++    session: { pluginId: "plugin", instanceId: 1, app, viewState: {} },
++    loadedPluginsRef: { current: [{ handle, manifest: { apps: [app] } }] },
++    settleOperation: (_plugin: unknown, completion: unknown) => { settled.push(completion); },
++    applyHistoryPatch: () => {},
++    captureProgramEffectOwner: () => ({ inputSeq: null }),
++    applyLeftoverInteractionView: () => {},
++    dropForRetiredInstance: () => false,
++    isCurrentEffectOwner: () => true,
++    hostMode: hosted,
++    spawnedAppsRef: { current: hosted ? [{ pluginId: "plugin", instanceId: 2, appId: "app" }] : [] },
++    spawnedRosterKey: hosted ? "2" : "",
++    spawnedWorkspacesRef: { current: { read: () => null } },
++    showTransientNoticeRef: { current: (text: string, severity: string, code: string) => { shown.push([text, severity, code]); } },
++    uiTerminologyRef: { current: "default" },
++    contributorInstancesRef: { current: new Map() },
++    contributorRosterKey: "",
++    applyHostEffects: async () => {},
++  };
++  const rendered = renderHook(() => useOperationCompletionSubscriptions(props as never));
++  return { shown, settled, rendered, listeners, emit: (completion: unknown) => { for (const listener of listeners.values()) listener(completion); } };
++}
++
++afterEach(() => { cleanup(); document.documentElement.lang = ""; });
++
++for (const item of fixture.cases) for (const hosted of [false, true]) test(`${item.name}${hosted ? " with a spawned program" : ""}`, () => {
++  document.documentElement.lang = item.locale;
++  const shell = subscriber(hosted);
++  const completion = { operation: 1n, mutationCount: 0, requestedEffects: [], ...(item.code === null ? {} : { fault: { fault: { code: item.code } } }) } as Completion;
++  expect(() => shell.emit(completion)).not.toThrow();
++  const receivers = hosted ? 2 : 1;
++  expect(shell.listeners.size).toBe(receivers);
++  expect(shell.settled).toHaveLength(receivers);
++  expect(shell.shown).toEqual(item.text === null ? [] : Array.from({ length: receivers }, () => [item.text, "error", item.code]));
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🙅️refused-operation/🧫️fixtures/🔣️.json
+@@ -0,0 +1,7 @@
++{
++  "cases": [
++    { "name": "a refused operation is said in English", "locale": "en", "code": "test.unknown-refusal", "text": "The last change was not made (test.unknown-refusal)." },
++    { "name": "a refused operation is said in German", "locale": "de-CH", "code": "test.unknown-refusal", "text": "Die letzte Änderung wurde nicht durchgeführt (test.unknown-refusal)." },
++    { "name": "a finished operation says nothing", "locale": "en", "code": null, "text": null }
++  ]
++}

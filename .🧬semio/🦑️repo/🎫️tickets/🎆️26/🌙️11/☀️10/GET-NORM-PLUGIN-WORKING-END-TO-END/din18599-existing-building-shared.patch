@@ -1,0 +1,70 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json
+index 89fd1db..573b862 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json
+@@ -4077,6 +4077,29 @@
+       "type": "ChangeAutomationClass",
+       "verb": "change"
+     },
++    {
++      "aggregateVariant": "ChangeConstructionState",
++      "artifact": "⚡️din18599",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "constructionState",
++          "selectors": [],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newConstructionState"
++        }
++      ],
++      "entity": "construction-state",
++      "kind": "change-construction-state",
++      "module": "🏗️change-construction-state",
++      "physicalLayout": "direct",
++      "record": "ChangedConstructionState",
++      "source": "⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🏗️change-construction-state/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeConstructionState",
++      "verb": "change"
++    },
+     {
+       "aggregateVariant": "ChangeBuildingCategory",
+       "artifact": "⚡️din18599",
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json
+index 08520a1..58228c1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🧭️payload-bindings/🧫️cases/🔣️.json
+@@ -2,7 +2,7 @@
+   "schemaVersion": 1,
+   "familyCounts": {
+     "din16798": 65,
+-    "din18599": 50,
++    "din18599": 51,
+     "din4108": 49,
+     "en1990": 138,
+     "en1991": 324,
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json
+index 7bfe497..dba01ca 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/🪪️document-contract/🔣️.json
+@@ -5,8 +5,8 @@
+       "artifact": "⚡️din18599",
+       "childField": "climateTable",
+       "committed": {
+-        "snapshots": 258,
+-        "diffs": 81
++        "snapshots": 260,
++        "diffs": 82
+       },
+       "document": {
+         "buildingCategory": "Residential",
+@@ -18,6 +18,7 @@
+         "gegQpFactor": 0.55,
+         "deltaUWbWM2k": 0.03,
+         "automationClass": "B",
++        "constructionState": "NewBuilding",
+         "zones": [
+           {
+             "id": "zone-living",

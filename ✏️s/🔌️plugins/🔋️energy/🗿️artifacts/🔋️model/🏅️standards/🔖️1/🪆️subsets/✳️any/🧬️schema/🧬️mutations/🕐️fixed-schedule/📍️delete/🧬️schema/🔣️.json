@@ -212,6 +212,14 @@
           "storage": "shared-record-array",
           "nested": "schedules",
           "member": "daily_schedule_id"
+        },
+        {
+          "kind": "references",
+          "row": "StateAirSystemDesign",
+          "branch": "systems",
+          "collection": "air_system_designs",
+          "field": "availability_schedule_id",
+          "storage": "direct"
         }
       ]
     },

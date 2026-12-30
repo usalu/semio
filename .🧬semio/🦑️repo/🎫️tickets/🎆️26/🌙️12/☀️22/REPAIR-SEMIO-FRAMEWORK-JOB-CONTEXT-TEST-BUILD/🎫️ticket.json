@@ -1,0 +1,18 @@
+{
+  "title": "Repair Semio Framework Job Context Test Build",
+  "emoji": "🩹",
+  "status": "open",
+  "description": "`semio-framework-job-context` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0599 no method named `with_native_receiving_scoped_test` found for mutable reference `\u0026mut StepContext\u003c'_\u003e` in the current scope (🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust/../../🧪️tests/📊️native-progress/receiving-floor.rs:33). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-math-sampling-decoding -p semio-framework-math-sampling-vocabulary -p semio-framework-math-sampling-engine -p semio-framework-math-sampling-constraints -p semio-framework-math-sampling-testing -p semio-framework-math-sampling-workspace -p semio-framework-math-rank -p semio-framework-math-dense -p semio-framework-job-park -p semio-framework-job-context-ledger -p semio-framework-job-context -p semio-framework-job-capture -p semio-framework-job-native-encoding -p semio-framework-job-native-decode -p semio-framework-job-testing-caller -p semio-framework-job-context-step -p semio-framework-job-failure -p semio-framework-job-headless -p semio-framework-job-work-grant -p semio-framework-job-scope -p semio-framework-job-worker-authority -p semio-framework-job-worker -p semio-framework-job-owned-text -p semio-framework-job-progress`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again.",
+  "goal": "🎯runningframework",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-22 06:06:58",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "f7277870b18d964408cebef473913eea67e1f6ed",
+      "prompt": "`semio-framework-job-context` (🧰️framework/Cargo.toml) no longer compiles its tests check at revision tree-20261222T0000: E0599 no method named `with_native_receiving_scoped_test` found for mutable reference `\u0026mut StepContext\u003c'_\u003e` in the current scope (🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust/../../🧪️tests/📊️native-progress/receiving-floor.rs:33). Command: `repo cargo --store=shared --configuration=prototype -- check --keep-going --tests --message-format=json --manifest-path 🧰️framework/Cargo.toml --jobs 4 -p semio-framework-math-sampling-decoding -p semio-framework-math-sampling-vocabulary -p semio-framework-math-sampling-engine -p semio-framework-math-sampling-constraints -p semio-framework-math-sampling-testing -p semio-framework-math-sampling-workspace -p semio-framework-math-rank -p semio-framework-math-dense -p semio-framework-job-park -p semio-framework-job-context-ledger -p semio-framework-job-context -p semio-framework-job-capture -p semio-framework-job-native-encoding -p semio-framework-job-native-decode -p semio-framework-job-testing-caller -p semio-framework-job-context-step -p semio-framework-job-failure -p semio-framework-job-headless -p semio-framework-job-work-grant -p semio-framework-job-scope -p semio-framework-job-worker-authority -p semio-framework-job-worker -p semio-framework-job-owned-text -p semio-framework-job-progress`. The first errors are in first-errors.md of this ticket. Repair the crate until `repo fleet schedule --now --family=tests` reports it ok; the fleet job closes this ticket once it compiles again."
+    }
+  ]
+}

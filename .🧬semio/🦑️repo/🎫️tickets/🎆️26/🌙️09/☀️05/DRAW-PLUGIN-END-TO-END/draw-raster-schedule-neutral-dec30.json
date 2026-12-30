@@ -1,0 +1,17 @@
+{
+  "events": [
+    {"request": ["doc-a", 2048], "job": 1, "visible": null},
+    {"complete": 1, "job": null, "visible": ["doc-a", 2048]},
+    {"request": ["doc-a", 2048], "job": null, "visible": ["doc-a", 2048]},
+    {"request": ["doc-a", 4096], "job": 2, "visible": ["doc-a", 2048]},
+    {"request": ["doc-a", 2048], "job": null, "visible": ["doc-a", 2048]},
+    {"complete": 2, "job": null, "visible": ["doc-a", 2048]},
+    {"request": ["doc-a", 4096], "job": 3, "visible": ["doc-a", 2048]},
+    {"request": ["doc-b", 2048], "job": 4, "visible": ["doc-a", 2048]},
+    {"complete": 3, "job": 4, "visible": ["doc-a", 2048]},
+    {"complete": 4, "job": null, "visible": ["doc-b", 2048]},
+    {"request": ["doc-b", 4096], "job": 5, "visible": ["doc-b", 2048]},
+    {"close": true, "job": null, "visible": null},
+    {"complete": 5, "job": null, "visible": null}
+  ]
+}

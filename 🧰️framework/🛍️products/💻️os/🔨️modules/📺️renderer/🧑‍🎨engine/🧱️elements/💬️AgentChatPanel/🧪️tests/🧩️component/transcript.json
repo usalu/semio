@@ -1,0 +1,5 @@
+[
+  {"name":"reading history","position":30,"extent":200,"height":80,"next":260,"expected":30},
+  {"name":"following new messages","position":120,"extent":200,"height":80,"next":260,"expected":180},
+  {"name":"fractional bottom","position":119.5,"extent":200,"height":80,"next":260,"expected":180}
+]

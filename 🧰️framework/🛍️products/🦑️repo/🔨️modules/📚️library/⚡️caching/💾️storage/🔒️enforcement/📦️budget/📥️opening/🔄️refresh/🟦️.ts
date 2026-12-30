@@ -73,7 +73,7 @@ export async function refreshStaleImageIfQuiescentV1(options:Readonly<{directory
    const second=due();if(second!=="due")return skip(second);
    if(await busy())return skip("in-use");
    (ports.stampCycle??((target,at)=>{try{mkdirSync(tmpdir(),{recursive:true});writeFileSync(stampPath(target),JSON.stringify({at}));}catch{}}))(directory,now());
-   const port=(ports.port??((dir,file,mount)=>createNativeImageReclaimPortV1(platform,{image:file,cwd:dir,mountPoint:mount,quiescent:true,run,cleanupRun:(program,args,signal?:AbortSignal)=>captureOwnedCommandV1(program,args,dir,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768}})})))(directory,image,root);
+   const port=(ports.port??((dir,file,mount)=>createNativeImageReclaimPortV1(platform,{image:file,cwd:dir,mountPoint:mount,quiescent:true,run,cleanupRun:(program,args,signal?:AbortSignal,expected?:Readonly<{acceptedStatuses:readonly number[]}>)=>captureOwnedCommandV1(program,args,dir,{...signal===undefined?{}:{signal},output:{maximumBytes:1048576,maximumLines:32768},...expected===undefined?{}:{acceptedStatuses:expected.acceptedStatuses}})})))(directory,image,root);
    if(port===null)return skip("backing-unavailable");
    const result=await refreshNativeImageV1(port,{check:()=>checkResourceLeaseControl(control),before:()=>{(ports.releaseReserve??releaseNativeImageReserveV1)(root);},after:()=>{(ports.ensureReserve??ensureNativeImageReserveV1)(root);}});
    checkResourceLeaseControl(control);

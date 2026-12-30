@@ -1,0 +1,7 @@
+# Neutral GIS fixture regeneration
+
+`SELECTED-MEDIA-GIS-REGENERATE.mjs` derives a guarded, seven-file in-memory set for the v27 frozen binding, identity, inference job, proposal, approval mutation and canonical command. It imports the binding and WAL encoders directly from the existing TypeScript owner tests. Identity serialization and domain framing follow the Rust owner definition and its TypeScript test. Its exported `regeneratedFiles` maps each live path to exact `before` and `after` text for an atomic virtual composition. It never writes product files.
+
+The original fixture's identity digest does not match the current owner calculation; the derived identity is therefore computed from the current actual identity rather than from the stale digest. The script first verifies the old frozen binding and all downstream references that can be independently verified against the stored identity, then verifies the new chain and canonical WAL round trip. It refuses changed inputs and missing references. This is a fixture repair as well as a protocol update.
+
+From the repository root, validate with `repo tools exec --light bun -- '<ticket>/SELECTED-MEDIA-GIS-REGENERATE.mjs'`, replacing `<ticket>` with this directory. The script passed on the current source. Full Rust owner execution against the virtual seven-file set remains pending; an in-memory TypeScript oracle pass is not a Rust compile or owner-check result.

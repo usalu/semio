@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-property-noop-name-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-property-noop-name";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const original=readFileSync(app,"utf8");assert.equal(hash(original),"e07bc25dffeb038d9dc478e4e713ec64a517d3d7d9318451be343596e43cd5c4");
+const updated=source(original);export const updates=new Map([[app,updated]]),plan=[{file:app,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

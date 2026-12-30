@@ -13,7 +13,7 @@ while left:
                 for p in [p for p in left if left[p].encode() in line and json.dumps(p,ensure_ascii=False).encode() in line]:del left[p]
     if not left or time.time()-start>limit:break
     if time.time()-start>90 and not again:
-        again=True;h='.cache/f/hints/';open(h+'.main-again','w').write('\n'.join(left));os.replace(h+'.main-again',h+'main-again.hint');print(time.strftime('%T'),'written once more:',len(left),flush=True)
+        again=True;h='.cache/f/hints/';W=list(left);[(open(h+'.main-again-%02d'%i,'w').write('\n'.join(W[i*2500:(i+1)*2500])),os.replace(h+'.main-again-%02d'%i,h+'main-again-%02d.hint'%i)) for i in range((len(W)+2499)//2500)];print(time.strftime('%T'),'written once more:',len(left),flush=True)
         for p in left:
             t=p+'.tmp-main';open(t,'wb').write(open(p,'rb').read());os.chmod(t,os.stat(p).st_mode&0o777);os.replace(t,p)
     time.sleep(8)

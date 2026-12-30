@@ -1,0 +1,61 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌳️tree-walk/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌳️tree-walk/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌳️tree-walk/🟦️.ts	2026-12-24 16:24:10
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🌳️tree-walk/🟦️.ts	2026-12-24 16:24:10
+@@ -24,6 +24,24 @@
+   return out;
+ }
+ 
++const sectionRowProps = new WeakMap<object, TreeWalkNode["props"]>();
++
++/** 🗂️ The rows of a section in their order: its tree items, and each section nested in it as a disclosure row of the same label, open state and window.
++ * {@link collectTreeItems} alone dropped nested sections, and the owner's window counted only what was left. */
++export function collectTreeSectionRows(state: UiDocumentState, ids: readonly UiNodeId[]): readonly TreeWalkNode[] {
++  const out: TreeWalkNode[] = [];
++  for (const id of ids) {
++    const record = state.nodes.get(id);
++    if (record?.component.type === "treeItem") out.push({ record, props: record.component });
++    if (record?.component.type !== "treeSection") continue;
++    const { label, defaultOpen, window } = record.component;
++    const props = sectionRowProps.get(record.component) ?? { type: "treeItem" as const, label: label ?? "", defaultOpen, window } as TreeWalkNode["props"];
++    sectionRowProps.set(record.component, props);
++    out.push({ record, props });
++  }
++  return out;
++}
++
+ /** 🎛️ Non-`treeItem` children of a tree item are its inline row controls (the History panel's
+  * `framework.history.undo.run` button, the filter's select) — mounted through {@link UiNodeView}
+  * into {@link TreeDataItem.control} so their own bindings stay live; `collectTreeItems` alone
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx	2026-12-24 16:24:10
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx	2026-12-24 16:24:10
+@@ -69,6 +69,7 @@
+ import {
+   collectTreeItemControls,
+   collectTreeItems,
++  collectTreeSectionRows,
+   TREE_ROW_TONE_CLASSES,
+   treeRowStandsForControl,
+   treeStatusSection,
+@@ -198,9 +199,10 @@
+   const presenceEntry = overlay.byKey.get(record.key);
+   const presence = presenceEntry ?? NO_TREE_PRESENCE;
+   const activateBinding = rowActivationBinding(record);
+-  const childItems = collectTreeItems(state, record.children ?? []);
++  const sectionRow = record.component.type === "treeSection";
++  const childItems = sectionRow ? collectTreeSectionRows(state, record.children ?? []) : collectTreeItems(state, record.children ?? []);
+   const contentRecords: UiNodeRecord[] = [];
+-  const inlineRecords = collectTreeItemControls(state, record.children ?? []);
++  const inlineRecords = collectTreeItemControls(state, record.children ?? []).filter(child => !sectionRow || child.component.type !== "treeSection");
+   const nested = inlineRecords.some(child => child.component.type === "treeSection");
+   const controlRecords = inlineRecords.filter(child => {
+     const contained = child.component.type === "container" ? child.children : undefined;
+@@ -310,7 +312,7 @@
+     const sectionRecords = detached ? [record] : (record.children ?? []).map((id) => state.nodes.get(id)).filter((r): r is UiNodeRecord => !!r && r.component.type === "treeSection");
+     const sections = sectionRecords.map((sectionRecord) => {
+       const sectionProps = (sectionRecord.component.type === "treeSection" ? sectionRecord.component : { label: "", defaultOpen: true }) as Extract<Component, { type: "treeSection" }>;
+-      const items = sectionRecord.component.type === "treeSection" ? collectTreeItems(state, sectionRecord.children ?? []) : collectTreeItems(state, [sectionRecord.id]);
++      const items = sectionRecord.component.type === "treeSection" ? collectTreeSectionRows(state, sectionRecord.children ?? []) : collectTreeItems(state, [sectionRecord.id]);
+       const windowPath = sectionProps.window ? treeWindowPathOf(context.windowPath, sectionRecord.key) : undefined;
+       const domId = uiNodeDomId(state.surface, windowPath ?? sectionRecord.key, sectionRecord.id);
+       registerTreeWalkRow(walk, windowPath ?? sectionRecord.key, domId);

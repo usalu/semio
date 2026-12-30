@@ -1,0 +1,5 @@
+# Form refusals and generated appearance resources
+
+A generated checkbox or radio appearance could be assigned an ID already present in the PDF form resource table. The insertion then replaced the existing stream. New normal appearance IDs use the existing snapshot-aware allocator, including distinct on and off IDs when the nominal names are already occupied. The Rust regression supplies existing streams under both nominal IDs and checks the generated suffixes and preserved references. The independent pypdf and PyMuPDF control distinguishes all four stream objects and reads the original and new bytes. [Independent control](PDF-ACRO-BUTTON-RESOURCE-CONTROL.md)
+
+Form edit refusals now have registered English and German notice text for read-only fields, an invalid or stale target, an unavailable choice, and a radio group that requires a choice. The error-path changes preserve the existing notice contract. Pinned syntax and extracted type checks completed and the new gates turned green. The real package and fresh browser acceptance await candidate admission.

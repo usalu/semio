@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const _ = require("lodash");
+const fixture = JSON.parse(fs.readFileSync("✏️s/🔌️plugins/🀄️wfc/⚙️engine/💼️job/🧪️tests/🔬️unit/🔣️wide-support.json", "utf8"));
+const chunks = _.chunk(_.times(fixture.words, _.constant(1)), fixture.budget);
+const first = _.concat(chunks[0], _.times(fixture.words - chunks[0].length, _.constant(0)));
+const complete = _.flatten(chunks);
+assert.equal(chunks[0].length, fixture.first_cursor);
+assert.equal(_.last(first), fixture.first_last_word);
+assert.equal(_.last(complete), fixture.final_last_word);
+assert.equal(complete.length, fixture.words);
+assert.ok(complete.every((word) => word === 1));
+console.log("wide-support fixture matches lodash oracle");

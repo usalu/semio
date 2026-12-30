@@ -1,13 +1,14 @@
 /** 🛰️ `repo stage test` on workers: every file is offered to the fleet by itself, and this machine runs only what no worker answered. An overlay costs minutes on this machine, a worker applies the stage to its own replica and refuses when a base differs.
  * @see ../../🛰️remote/🟦️.ts `landRemoteFleetV1` */
 import type {LandChangesetV1,LandPolicyV1} from "../../🟦️.ts";
+import type {LandTestCountsV1} from "../../🔬️gates/🟦️.ts";
 import {landFleetCircuitV1} from "../../🛰️remote/🛑️circuit/🟦️.ts";
 import type {LandRemoteOutcomeV1,LandRemotePortV1} from "../../🛰️remote/🟦️.ts";
 import protocol from "./🔣️.json" with {type:"json"};
 
 type LandRemoteFieldsV1=Omit<Extract<LandRemoteOutcomeV1,Readonly<{kind:"verdict"}>>,"kind">;
 /** ✅️ What a worker found for one file: green, or red with the lines of the run. */
-export type StageFleetVerdictV1=Readonly<{file:string;worker:string;seconds:number;passed:boolean;lines:readonly string[]}>;
+export type StageFleetVerdictV1=Readonly<{file:string;worker:string;seconds:number;passed:boolean;counts?:LandTestCountsV1;lines:readonly string[]}>;
 /** 🎛️ How long this machine waits for a first and for every further answer before it starts itself, and how many files are offered at once. */
 export type StageFleetPolicyV1=Readonly<{headStartMilliseconds:number;silenceMilliseconds:number;parallel:number}>;
 export const STAGE_FLEET_POLICY_V1:StageFleetPolicyV1=Object.freeze({...protocol.policy});
@@ -19,7 +20,7 @@ export function stageFleetVerdictV1(file:string,fields:LandRemoteFieldsV1,open:r
  if([...open,...fields.notVerified??[],...fields.expired??[]].some(row=>row.file===file))return undefined;
  const red=fields.failures?.some(row=>row.file===file)===true;
  if(!red&&!fields.passed)return undefined;
- return Object.freeze({file,worker:fields.worker,seconds:fields.seconds,passed:!red,lines:fields.lines});
+ return Object.freeze({file,worker:fields.worker,seconds:fields.seconds,passed:!red,...fields.counts===undefined?{}:{counts:fields.counts},lines:fields.lines});
 }
 
 /** 📨️ Offers each file of `files` by itself, `policy.parallel` at once; after the circuit's number of refusals without a scheduler nothing more is offered. */

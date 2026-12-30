@@ -235,6 +235,7 @@ test("a class held back at the hub is told so at once, free or tied, while other
    for(const part of [`${klass} is held back from all workers at the hub until ${schedulerDrainTimeV1(START+3600_000)}: tools of test copies`,"auf der eigenen Maschine"])expect(outcome.status.message).toContain(part);
    expect(offloadRefusalOfStatusV1({details:[schedulingRefusalDetailV1(outcome.refusal!)]})).toMatchObject({predicate:"drained",momentary:false});
   }
+  expect(hubFleet.scheduler.status().counters).toMatchObject({failed:0,offloadRejected:3});
   const typecheck=hubFleet.submit(undefined,"typecheck"),unit=hubFleet.submit();await typecheck.settled();await unit.settled();
   expect([typecheck.last().stage,unit.last().stage]).toEqual(["QUEUED","QUEUED"]);
   hubFleet.scheduler.sweep();expect(running.last().stage).toBe("EXECUTING");
@@ -242,6 +243,19 @@ test("a class held back at the hub is told so at once, free or tied, while other
   await until(()=>running.last().stage==="COMPLETED","the running test finishes");expect(running.last().outcome!.status.code).toBe(0);
   hubFleet.poll("m14");await until(()=>typecheck.worker()==="m14"||unit.worker()==="m14","work of another class is placed");
   expect(hubFleet.scheduler.status().workers.map(row=>[row.origin,row.draining])).toEqual([["m14",false],["m18",true]]);
+ }finally{hubFleet.close();}
+});
+
+test("a job that a worker fails counts as failed, one tied to a closed machine as declined",async()=>{
+ const hubFleet=fleet("counted.json",["m14","m18"]);
+ try{
+  hubFleet.serves("m14");hubFleet.poll("m14");
+  const running=hubFleet.submit();await until(()=>running.worker()!==undefined,"the unit is placed");
+  hubFleet.scheduler.report(hubFleet.ids.get("m14")!,`${running.last().name.replace("operations/","")}.1`,{version:1,outcome:"failed",status:{code:3,message:"broken input"},actionResult:null});
+  await until(()=>running.last().stage==="COMPLETED","the unit has failed");
+  hubFleet.set("m18",7200,"new disk");
+  const tied=hubFleet.submit("m18");await until(()=>tied.last()?.stage==="COMPLETED","the tied job is told");
+  expect(hubFleet.scheduler.status().counters).toMatchObject({completed:0,failed:1,offloadRejected:1});
  }finally{hubFleet.close();}
 });
 

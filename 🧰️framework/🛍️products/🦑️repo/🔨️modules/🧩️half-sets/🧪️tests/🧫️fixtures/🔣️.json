@@ -1,0 +1,21 @@
+{
+ "ignore": "*.tmp\n/s/built.js\n",
+ "cases": [
+  {"name": "a new import whose file nobody sent", "path": "s/a.ts", "after": "import {b} from \"./b.ts\";\nb();\n", "before": "export {};\n", "live": [], "missing": ["s/b.ts"]},
+  {"name": "the file is there", "path": "s/a.ts", "after": "import {b} from \"./b.ts\";\nb();\n", "before": null, "live": ["s/b.ts"], "missing": []},
+  {"name": "a reference without its ending finds the folder's source", "path": "s/a.ts", "after": "import {b} from \"./b\";\nb();\n", "before": null, "live": ["s/b/🟦️.ts"], "missing": []},
+  {"name": "a type-only import counts", "path": "s/a.ts", "after": "import type {B} from \"../t/b.ts\";\nexport type A=B;\n", "before": null, "live": [], "missing": ["t/b.ts"]},
+  {"name": "a type inside a mixed import counts", "path": "s/a.ts", "after": "import {\n type B,\n} from \"./b.ts\";\nexport type A=B;\n", "before": null, "live": [], "missing": ["s/b.ts"]},
+  {"name": "a default import called type", "path": "s/a.ts", "after": "import type from \"./b.ts\";\ntype();\n", "before": null, "live": ["s/b.ts"], "missing": []},
+  {"name": "a re-export counts", "path": "s/a.ts", "after": "export * from \"./c.ts\";\n", "before": null, "live": [], "missing": ["s/c.ts"]},
+  {"name": "what was missing before is not this sender's", "path": "s/a.ts", "after": "import \"./old.ts\";\nimport \"./new.ts\";\n", "before": "import \"./old.ts\";\n", "live": [], "missing": ["s/new.ts"]},
+  {"name": "an import inside a text is only text", "path": "s/🧪️tests/a.test.ts", "after": "const text=`import {x} from \"./nowhere.ts\";`;\nexport {text};\n", "before": null, "live": [], "missing": []},
+  {"name": "an import inside a comment is only text", "path": "s/a.ts", "after": "/* import \"./nowhere.ts\"; */\nexport {};\n", "before": null, "live": [], "missing": []},
+  {"name": "built and ignored files are never missing", "path": "s/a.ts", "after": "import \"./built.js\";\nimport \"./📤️dist/x.js\";\n", "before": null, "live": [], "missing": []},
+  {"name": "a package is not a file", "path": "s/a.ts", "after": "import {join} from \"node:path\";\njoin();\n", "before": null, "live": [], "missing": []},
+  {"name": "a Rust module by path", "path": "s/🦀️.rs", "after": "#[path = \"🧮️lanes/🦀️.rs\"]\nmod lanes;\n", "before": "", "live": [], "missing": ["s/🧮️lanes/🦀️.rs"]},
+  {"name": "a Rust text by include", "path": "s/🦀️.rs", "after": "const S: &str = include_str!(\"🔣️.json\");\n", "before": "", "live": [], "missing": ["s/🔣️.json"]},
+  {"name": "a member without its manifest", "path": "hub/Cargo.toml", "after": "[workspace]\nmembers = [\"norm/rust\", \"cad/rust\"]\n", "before": "[workspace]\nmembers = [\"cad/rust\"]\n", "live": ["hub/cad/rust/Cargo.toml"], "missing": ["hub/norm/rust/Cargo.toml"]},
+  {"name": "a path dependency without its manifest", "path": "s/Cargo.toml", "after": "[package]\nname = \"s\"\n[dependencies]\nx = { path = \"../x\" }\n", "before": null, "live": [], "missing": ["x/Cargo.toml"]}
+ ]
+}

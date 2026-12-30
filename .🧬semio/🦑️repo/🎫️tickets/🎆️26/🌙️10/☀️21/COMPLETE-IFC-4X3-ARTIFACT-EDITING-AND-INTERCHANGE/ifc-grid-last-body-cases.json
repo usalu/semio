@@ -1,0 +1,74 @@
+[
+  {
+    "label": "last body hidden",
+    "meshes": 0,
+    "placed": 1,
+    "hasGrid": true,
+    "hidden": false,
+    "isolation": "",
+    "stale": false,
+    "active": true,
+    "visible": true,
+    "available": true
+  },
+  {
+    "label": "grid hidden",
+    "meshes": 0,
+    "placed": 1,
+    "hasGrid": true,
+    "hidden": true,
+    "isolation": "",
+    "stale": false,
+    "active": true,
+    "visible": false,
+    "available": true
+  },
+  {
+    "label": "body visible",
+    "meshes": 1,
+    "placed": 1,
+    "hasGrid": true,
+    "hidden": false,
+    "isolation": "",
+    "stale": false,
+    "active": true,
+    "visible": true,
+    "available": true
+  },
+  {
+    "label": "pure grid",
+    "meshes": 0,
+    "placed": 0,
+    "hasGrid": true,
+    "hidden": false,
+    "isolation": "",
+    "stale": false,
+    "active": true,
+    "visible": true,
+    "available": true
+  },
+  {
+    "label": "stale cache",
+    "meshes": 0,
+    "placed": 1,
+    "hasGrid": true,
+    "hidden": false,
+    "isolation": "",
+    "stale": true,
+    "active": false,
+    "visible": false,
+    "available": true
+  },
+  {
+    "label": "different isolated owner",
+    "meshes": 0,
+    "placed": 1,
+    "hasGrid": true,
+    "hidden": false,
+    "isolation": "293",
+    "stale": false,
+    "active": false,
+    "visible": false,
+    "available": false
+  }
+]

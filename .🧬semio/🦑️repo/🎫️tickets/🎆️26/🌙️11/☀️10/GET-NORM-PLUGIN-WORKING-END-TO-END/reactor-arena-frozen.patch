@@ -1,0 +1,176 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🎯️dirty-poll-surfaces/🦀️.rs
+@@ -86,20 +86,21 @@
+     Ok(taken)
+ }
+ 
+-/// 🎟️ One starved surface: the rows its last render left unbuilt and, once it was re-dirtied for them, the count it was re-dirtied at.
++/// 🎟️ One starved surface: the rows its last render left unbuilt and the arena room, in rows, it was last re-dirtied at (`0` while the next returned row may re-dirty it).
+ pub(super) struct StarvedSurface {
+     pub instance: u32,
+     pub surface: ui_contract::SurfaceId,
+     pub unbuilt: usize,
+-    pub retried_at: Option<usize>,
++    pub offered: usize,
+ }
+ 
+ /// 🎟️ Surfaces whose last render stopped short for want of `UiValue` arena credit, each with the rows it left unbuilt
+ /// ([`crate::app::take_arena_unbuilt_rows`]). The arena is ONE page shared by every panel and by the generations the
+ /// close ladder is still retiring, so a quick edit → undo → redo renders against whatever is left; its windows then
+ /// stamp their full extent with a shorter run, and the host — whose window request depends on geometry only — never
+-/// asks again. [`redirty_arena_starved_surfaces`] renders such a surface once more as soon as the arena can price the
+-/// rows it is missing, so the rows arrive with the returned credit and no surface re-renders while it cannot gain.
++/// asks again. [`redirty_arena_starved_surfaces`] renders such a surface again as soon as the arena can price one more
++/// row, and [`arena_starved_runnable`] keeps the turn asking for more work until it did, so credit returned at the end of
++/// a turn is not lost.
+ pub(super) struct ArenaStarvedSurfaces {
+     pub slots: [Option<StarvedSurface>; DIRTY_RENDER_CAPACITY],
+ }
+@@ -107,31 +108,37 @@
+ impl ArenaStarvedSurfaces {
+     /// 🎟️ Records `surface`'s latest render: short by `unbuilt` rows, or complete (`0`) — which forgets it.
+     ///
+-    /// 🐛️ A surface re-dirtied for its missing rows that comes back short by as many or more is one no retry can finish: its rows exceed what the arena can ever hold. It is forgotten instead of re-dirtied again, because its own retirement returns exactly the credit that triggers the next retry. FEM 3D measured the artifact panel at revision 1 704 and both canvas windows at generation 1 775 within three minutes, every turn `reconcile` or `reconcile,ui_retirement`.
++    /// 🐛️ A render that gained no row keeps the room it was offered, so only more room than that re-dirties the surface: its own retirement returns exactly what it took, and offering that again would render it for ever.
+     pub fn note(&mut self, instance: u32, surface: &str, unbuilt: usize) {
+         let Ok(surface) = ui_contract::SurfaceId::try_from(surface) else { return };
+         let previous = self.slots.iter_mut().find(|slot| slot.as_ref().is_some_and(|starved| starved.instance == instance && starved.surface == surface)).and_then(Option::take);
+-        if unbuilt == 0 || previous.as_ref().and_then(|starved| starved.retried_at).is_some_and(|retried_at| unbuilt >= retried_at) {
++        if unbuilt == 0 {
+             return;
+         }
++        let offered = previous.filter(|starved| unbuilt >= starved.unbuilt).map_or(0, |starved| starved.offered);
+         if let Some(slot) = self.slots.iter_mut().find(|slot| slot.is_none()) {
+-            *slot = Some(StarvedSurface { instance, surface, unbuilt, retried_at: None });
+-        }
+-    }
+-
+-    /// 🎟️ Hands every starved surface whose missing rows `rows` can price again to `dirty` once, remembering the count it was re-dirtied at, and answers how many.
++            *slot = Some(StarvedSurface { instance, surface, unbuilt, offered });
++        }
++    }
++
++    /// 🎟️ Whether an arena with room for `rows` rows re-dirties a surface.
++    pub fn runnable(&self, rows: usize) -> bool {
++        self.slots.iter().flatten().any(|starved| rows > starved.offered)
++    }
++
++    /// 🎟️ Hands every starved surface that `rows` offers more room than its last retry to `dirty`, remembering that room, and answers how many.
+     pub fn redirty(&mut self, rows: usize, dirty: &mut DirtyPollOwners) -> Result<usize, semio_framework::Fault> {
+         let mut taken = 0usize;
+-        for starved in self.slots.iter_mut().flatten().filter(|starved| starved.retried_at.is_none() && starved.unbuilt <= rows) {
++        for starved in self.slots.iter_mut().flatten().filter(|starved| rows > starved.offered) {
+             dirty.try_surface(starved.instance, starved.surface.clone()).map_err(|_| reactor_close_fault("fixed dirty surface authority saturated"))?;
+-            starved.retried_at = Some(starved.unbuilt);
++            starved.offered = rows;
+             taken += 1;
+         }
+         Ok(taken)
+     }
+ }
+ 
+-/// 🎟️ Re-dirties every arena-starved surface whose missing rows the `UiValue` arena can price again, and answers how many.
++/// 🎟️ Re-dirties every arena-starved surface the `UiValue` arena now offers more room, and answers how many.
+ pub(super) fn redirty_arena_starved_surfaces(dirty: &mut DirtyPollOwners) -> Result<usize, semio_framework::Fault> {
+     let rows = ui_contract::ui_value_headroom().rows();
+     let taken = ARENA_STARVED.with(|starved| starved.borrow_mut().redirty(rows, dirty))?;
+@@ -141,9 +148,11 @@
+     Ok(taken)
+ }
+ 
+-#[cfg(test)]
+-#[path = "🧪️tests/🏟️arena-starved/🦀️.rs"]
+-mod arena_starved_tests;
++/// 🎟️ Whether the next turn would re-dirty an arena-starved surface.
++pub(super) fn arena_starved_runnable() -> bool {
++    let rows = ui_contract::ui_value_headroom().rows();
++    ARENA_STARVED.with(|starved| starved.borrow().runnable(rows))
++}
+ 
+ /// 🌙️ The surfaces whose last paint read unfinished work, repainted when some of it ends and otherwise at most every [`semio_framework_job::deferred::DEFERRED_PUBLISH_EVERY`].
+ pub struct UnsettledSurfaces {
+@@ -193,6 +202,10 @@
+ #[path = "🧪️tests/🌙️unsettled/🦀️.rs"]
+ mod unsettled_tests;
+ 
++#[cfg(test)]
++#[path = "🧪️tests/🍽️arena-starved/🦀️.rs"]
++mod arena_starved_tests;
++
+ impl DirtyPollOwners {
+     pub fn new() -> Self {
+         Self { surfaces: ui_contract::UiFixedList::default(), intents: ui_contract::UiFixedList::default(), resumed_render: None }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🧯️retirement-drivers-and-turn-limits/🔦️more-work-sources/🦀️.rs
+@@ -40,6 +40,8 @@
+     pub document_load: bool,
+     /// 🧵️ A spawned job the host handed back still owes a turn.
+     pub spawned_jobs: bool,
++    /// 🎟️ Returned `UiValue` arena room has not yet been offered to a surface cut short for want of it.
++    pub arena_starved: bool,
+     /// 🌙️ Work a paint left unfinished still has slices to run.
+     pub deferred_work: bool,
+ }
+@@ -62,6 +64,7 @@
+         ui_retirement: false,
+         document_load: false,
+         spawned_jobs: false,
++        arena_starved: false,
+         deferred_work: false,
+     };
+ 
+@@ -87,6 +90,7 @@
+             (self.ui_retirement, "ui_retirement"),
+             (self.document_load, "document_load"),
+             (self.spawned_jobs, "spawned_jobs"),
++            (self.arena_starved, "arena_starved"),
+             (self.deferred_work, "deferred_work"),
+         ]
+         .into_iter()
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🔦️more-work-sources-and-tracing/🦀️.rs
+@@ -111,6 +111,7 @@
+     pub(super) resumes_remain: bool,
+     pub(super) document_load_work: bool,
+     pub(super) spawned_jobs_runnable: bool,
++    pub(super) arena_starved_runnable: bool,
+     pub(super) deferred_work: bool,
+ }
+ 
+@@ -170,7 +171,7 @@
+ /// (`resumes`), an ingress command (`command_ingress`) or a lifecycle step (`lifecycle`), each of
+ /// which already arms this turn on its own account. See `📓️idle-turns-2026-09-10.md`.
+ pub(super) fn settle_turn_work<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, state:std::pin::Pin<&ReactorTurnState>, inputs: TurnWorkInputs, effects: &[Effect]) -> Result<bool, semio_framework_job::OriginalTurnFailure> {
+-    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable, deferred_work } = inputs;
++    let TurnWorkInputs { events_pending, executors, close_cleanup_work, typed_operation_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable, arena_starved_runnable, deferred_work } = inputs;
+     let (executor_deadline_work, task_executor_work, process_pool_work) = (executors.deadline, executors.task, executors.pool);
+     let more_work = executor_deadline_work || task_executor_work || process_pool_work;
+     let executor_pending = REACTOR_EXECUTOR.with(|executor| executor.has_pending()) || TASK_EXECUTOR.with(|executor| executor.has_pending());
+@@ -178,7 +179,7 @@
+     let lifecycle_work = runtime.guest_lifetimes.borrow().has_work();
+     let ui_retirement_work = close_late_ui_retirement()?;
+     let extension_invocation_pending=RETAINED_EXTENSION_INVOCATIONS.with(|owners|owners.borrow().iter().any(Option::is_some))||original_receiving::response_pending()||original_receiving::intent_pending()||original_receiving::forms::pending();
+-    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work || spawned_jobs_runnable || deferred_work;
++    let more_work = events_pending || more_work || extension_invocation_pending || close_cleanup_work || typed_operation_runnable || pending_effects_runnable || reconcile_work || resumes_remain || executor_pending || command_ingress_pending || lifecycle_work || ui_retirement_work || document_load_work || spawned_jobs_runnable || arena_starved_runnable || deferred_work;
+     LAST_MORE_WORK_SOURCES.set(TurnMoreWorkSources {
+         executor_deadline: executor_deadline_work,
+         process_pool: process_pool_work,
+@@ -195,6 +196,7 @@
+         ui_retirement: ui_retirement_work,
+         document_load: document_load_work,
+         spawned_jobs: spawned_jobs_runnable,
++        arena_starved: arena_starved_runnable,
+         deferred_work,
+     });
+     trace_turn_phase_retention("render");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔄️turn/🌀️poll-kernel-turn/🦀️.rs
+@@ -136,7 +136,7 @@
+     let resumes_remain = drain_task_resumes(runtime, &mut effects, 64, identity, cx);
+     effects.extend(semio_plugin_runtime_ops::ops_document::plugin_drain_document_backbones(runtime)?);
+     let document_load_work = document_load_work || semio_plugin_runtime_ops::ops_document::plugin_document_archive_maintenance_is_runnable(runtime, cx.original_source_total_grant())?;
+-    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending(), deferred_work: semio_framework_job::deferred::deferred_work_pending() }, &effects)?;
++    let more_work = settle_turn_work(runtime, state, TurnWorkInputs { events_pending: events.is_some(), executors, close_cleanup_work: close_cleanup_work || deferred_retirement_runnable, typed_operation_runnable: typed_operation_scan.runnable || result_page_work || displaced_surface_work || media_format_runnable || picker_runnable, typed_operation_contended, pending_effects_runnable, reconcile_work, resumes_remain, document_load_work, spawned_jobs_runnable: spawned_jobs_pending(), arena_starved_runnable: arena_starved_runnable(), deferred_work: semio_framework_job::deferred::deferred_work_pending() }, &effects)?;
+ 
+     let lifecycle_receipt = focus.map(|instance| runtime.guest_lifetimes.borrow_mut().prepare_turn(instance, &ReactorClosePeers)).transpose()?.flatten();
+     let (ui_patches, ui_patch_receipt) = if cold_pair_loading { (semio_framework::kernel::UiTurnPatches::default(), None) } else { fill_turn_patch_page(runtime, turn_patch_budget_bytes(budget))? };

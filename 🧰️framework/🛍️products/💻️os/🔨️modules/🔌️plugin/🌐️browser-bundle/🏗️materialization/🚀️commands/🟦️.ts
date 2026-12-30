@@ -7,7 +7,7 @@ import {requirePreparedComponentCutV1,requirePreparedComponentDependencyRootV1,r
 import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
 import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
 import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
-import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
+import { stageMemoryBytesV1, type StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
 import { wasmTranspileInputIdentityV1, withDebugStrippedTranspileInputV1 } from "../🪶️strip-debug/🟦️.ts";
 import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
 import {withArtifactDescriptorSlotV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/📤️publication/📥️sources/🟦️.ts";
@@ -233,6 +233,12 @@ export async function transpileComponentModulesV1(work: ComponentModuleWorkV1): 
 
 const SHA256_V1 = /^[0-9a-f]{64}$/u;
 
+/** 🧮️ Carries the local stage admission forecast to the remote worker. */
+export function remoteStagePeakMegabytesV1(work: ComponentModuleWorkV1, stage: string, inputBytes: number): number {
+  const request = { component: work.target.packageName, stage, inputBytes };
+  return Math.ceil((work.memory?.predict(request) ?? stageMemoryBytesV1(stage, inputBytes)) / 1048576);
+}
+
 /** 🔌️ The command offload of this checkout, `undefined` when offloading is switched off (`SEMIO_OFFLOAD=never`) so the stage runs here.
  * @see ../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts */
 async function stageOffloadV1(work: ComponentModuleWorkV1) {
@@ -254,7 +260,7 @@ export function optimizeStageRemoteV1(work: ComponentModuleWorkV1, core: string,
   return async (directory, signal) => remoteStageV1(directory, async () => {
     const port = await stageOffloadV1(work);
     if (port === undefined || !SHA256_V1.test(binary)) return false;
-    const outcome = await port.offload.offloadCommandV1({ tool: { name: "wasm-opt", digest: binary }, arguments: ["@root/in/core.wasm", ...args, "-o", "@root/out/core.wasm"], inputs: new Map([["in/core.wasm", core]]), outputs: new Map([["out/core.wasm", join(directory, "core.wasm")]]), root: port.root, environment: port.environment, label: `wasm-opt ${componentBaseV1(work.target)}/${basename(core)}`, key: null, signal });
+    const outcome = await port.offload.offloadCommandV1({ tool: { name: "wasm-opt", digest: binary }, arguments: ["@root/in/core.wasm", ...args, "-o", "@root/out/core.wasm"], inputs: new Map([["in/core.wasm", core]]), outputs: new Map([["out/core.wasm", join(directory, "core.wasm")]]), peakMegabytes: remoteStagePeakMegabytesV1(work, "optimize", lstatSync(core).size), root: port.root, environment: port.environment, label: `wasm-opt ${componentBaseV1(work.target)}/${basename(core)}`, key: null, signal });
     return outcome.kind === "done";
   });
 }
@@ -268,7 +274,7 @@ export function transpileStageRemoteV1(work: ComponentModuleWorkV1, binary: stri
     mkdirSync(work.work, { recursive: true });
     const input = `in/${base}.nodebug.wasm`;
     const outcome = await withDebugStrippedTranspileInputV1(work.deliverable.wasm, work.work, component =>
-      port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/${input}`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[input, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal }));
+      port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/${input}`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[input, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), peakMegabytes: remoteStagePeakMegabytesV1(work, "transpile", lstatSync(work.deliverable.wasm).size), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal }));
     if (outcome.kind !== "done") return false;
     rewriteJcoAsyncResultLiftingAt(join(directory, `${base}.js`));
     rewriteJcoComponentFactoryAt(join(directory, `${base}.js`));

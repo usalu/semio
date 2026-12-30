@@ -1,0 +1,14 @@
+[
+  {
+    "name": "PDF loading cancelled",
+    "kind": "loading"
+  },
+  {
+    "name": "PDF rendering cancelled",
+    "kind": "rendering"
+  },
+  {
+    "name": "PDF success releases owner",
+    "kind": "success"
+  }
+]

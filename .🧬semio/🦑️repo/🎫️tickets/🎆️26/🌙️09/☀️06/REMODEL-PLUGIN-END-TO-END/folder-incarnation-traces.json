@@ -1,0 +1,263 @@
+{
+  "version": 2,
+  "lifetime": 12,
+  "cases": [
+    {
+      "name": "lost-admission-retry-is-idempotent",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "page",
+          "expect": "accepted",
+          "challenge": 9,
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "old-cancel-cannot-alias-new-intake",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "cancel",
+          "expect": "closed",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 10,
+          "seal": "b"
+        },
+        {
+          "action": "cancel",
+          "expect": "refused",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "page",
+          "expect": "accepted",
+          "challenge": 10,
+          "incarnation": 2
+        }
+      ]
+    },
+    {
+      "name": "late-begin-after-release-refused",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "cancel",
+          "expect": "closed",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "begin",
+          "expect": "refused",
+          "challenge": 9,
+          "seal": "a"
+        }
+      ]
+    },
+    {
+      "name": "mismatched-retry-does-not-gain-authority",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "begin",
+          "expect": "refused",
+          "challenge": 9,
+          "seal": "b"
+        },
+        {
+          "action": "page",
+          "expect": "refused",
+          "challenge": 9,
+          "incarnation": 2
+        }
+      ]
+    },
+    {
+      "name": "out-of-order-challenge-refused",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 10,
+          "seal": "a"
+        },
+        {
+          "action": "cancel",
+          "expect": "closed",
+          "challenge": 10,
+          "incarnation": 1
+        },
+        {
+          "action": "begin",
+          "expect": "refused",
+          "challenge": 9,
+          "seal": "b"
+        }
+      ]
+    },
+    {
+      "name": "submitted-cancel-waits-for-terminal",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "publish",
+          "expect": "submitted",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "cancel",
+          "expect": "pending",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "terminal-cancel",
+          "expect": "closed",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "cancel",
+          "expect": "closed",
+          "challenge": 9,
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "commit-beats-cancel",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "publish",
+          "expect": "submitted",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "commit",
+          "expect": "committed",
+          "challenge": 9,
+          "incarnation": 1
+        },
+        {
+          "action": "cancel",
+          "expect": "refused",
+          "challenge": 9,
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "foreign-lifetime-refused",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        },
+        {
+          "action": "page",
+          "expect": "refused",
+          "challenge": 9,
+          "incarnation": 1,
+          "lifetime": 13
+        },
+        {
+          "action": "page",
+          "expect": "accepted",
+          "challenge": 9,
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "denied-funding-does-not-advance",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "pending",
+          "challenge": 9,
+          "seal": "a",
+          "funded": false
+        },
+        {
+          "action": "begin",
+          "expect": "admitted",
+          "challenge": 9,
+          "seal": "a"
+        }
+      ]
+    },
+    {
+      "name": "serial-exhaustion-refuses",
+      "serial": 18446744073709551615,
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "challenge": 9,
+          "seal": "a"
+        }
+      ]
+    },
+    {
+      "name": "foreign-operation-collision-refuses",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "challenge": 9,
+          "seal": "a",
+          "collision": true
+        }
+      ]
+    }
+  ]
+}

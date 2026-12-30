@@ -1,0 +1,483 @@
+{
+  "version": 1,
+  "delegates": [
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreWire",
+      "field": "wire",
+      "name": "artifact_revision",
+      "dependencies": [
+        "log"
+      ],
+      "return": "ArtifactRevision"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "generation_now",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "u64"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "clock_now",
+      "dependencies": [],
+      "return": "HybridLogicalTimestamp"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "content_revision_now",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "[u8; 32]"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "projection_stamp",
+      "dependencies": [
+        "log",
+        "wire"
+      ],
+      "return": "ArtifactProjectionStamp"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "last_projection_invalidation",
+      "dependencies": [
+        "log",
+        "wire"
+      ],
+      "return": "Option<ArtifactProjectionInvalidation>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "envelope",
+      "dependencies": [],
+      "return": "&ArtifactEnvelope<P, Mutation>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "envelope_view",
+      "dependencies": [],
+      "return": "ArtifactEnvelopeView<'_, P, Mutation>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreWire",
+      "field": "wire",
+      "name": "applied_edit_ids",
+      "dependencies": [
+        "log"
+      ],
+      "return": "&semio_os_vcs::HistoryPageStack<String>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreWire",
+      "field": "wire",
+      "name": "redo_edit_ids",
+      "dependencies": [
+        "log"
+      ],
+      "return": "&semio_os_vcs::HistoryPageStack<String>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "current_checkpoint_id",
+      "dependencies": [],
+      "return": "Option<&str>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "authoring_verb",
+      "dependencies": [],
+      "return": "Option<&str>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "open_transaction",
+      "dependencies": [],
+      "return": "Option<&OpenToolTransaction>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "edit_mutations",
+      "dependencies": [],
+      "return": "Option<(&[Mutation], &semio_framework_value_persistent::list::PagedList<Mutation, {usize::MAX}>, &[MutationMeta])>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "snapshot_ref",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "&P"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "derived_snapshot_head",
+      "dependencies": [
+        "owners",
+        "wire",
+        "cursor"
+      ],
+      "return": "ArtifactDerivedSnapshot<P>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "snapshot_owner",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "Arc<P>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "snapshot_root",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "Arc<P>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "owned_snapshot_retirement_factory",
+      "dependencies": [],
+      "return": "Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<P>>,ValueError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "owned_mutation_retirement_factory",
+      "dependencies": [],
+      "return": "Result<&Arc<dyn ArtifactOwnedValueRetirementFactory<Mutation>>,ValueError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "owned_mutation_retirement_birth_bytes",
+      "dependencies": [],
+      "return": "Result<usize,ValueError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "operation_wire",
+      "dependencies": [],
+      "return": "Option<ArtifactOperationWire<Mutation>>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "owned_disposer_installed",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "maintenance_retirements_terminal_is_empty",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "maintenance_retirements_under_pressure",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "close_owned_phase_witness",
+      "dependencies": [],
+      "return": "String"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreWire",
+      "field": "wire",
+      "name": "close_displaced_witness",
+      "dependencies": [
+        "owners"
+      ],
+      "return": "String"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "snapshot_read_retirement_demand",
+      "dependencies": [],
+      "return": "semio_framework_value::RetirementDemand"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "snapshot_read_leases_terminal_is_empty",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "snapshot_read_leases_await_return",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "returned_snapshot_reads_under_pressure",
+      "dependencies": [],
+      "return": "bool"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "returned_snapshot_read_count",
+      "dependencies": [],
+      "return": "usize"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreOwners",
+      "field": "owners",
+      "name": "outstanding_snapshot_read_count",
+      "dependencies": [],
+      "return": "usize"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "conflicts",
+      "dependencies": [],
+      "return": "&[semio_os_spr::Conflict]"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "open_conflicts",
+      "dependencies": [],
+      "return": "impl Iterator<Item = &semio_os_spr::Conflict>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "merge_policy",
+      "dependencies": [],
+      "return": "semio_os_spr::MergePolicy"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "trunk_alternative_id",
+      "dependencies": [],
+      "return": "String"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "active_line_id",
+      "dependencies": [],
+      "return": "String"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "supersessions",
+      "dependencies": [],
+      "return": "&EffectiveSupersessions"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "replay_edits",
+      "dependencies": [],
+      "return": "&ArtifactHistoryLedger<Edit<Mutation>>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreWire",
+      "field": "wire",
+      "name": "ensure_durable_group_idle",
+      "dependencies": [],
+      "return": "Result<(), VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "generation",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "u64"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreCursor",
+      "field": "cursor",
+      "name": "content_revision",
+      "dependencies": [
+        "wire"
+      ],
+      "return": "[u8; 32]"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/🪞️delegating-accessors-and-reads/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "local_actor_id",
+      "dependencies": [],
+      "return": "&ActorId"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "mutation_ops",
+      "dependencies": [
+        "log",
+        "wire",
+        "cursor"
+      ],
+      "return": "Result<Vec<AppliedMutation<'_, Mutation>>, VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "mutation_outcomes",
+      "dependencies": [
+        "log",
+        "wire",
+        "cursor"
+      ],
+      "return": "Result<Vec<protocol::MutationReplayOutcome>, VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLive",
+      "field": "live",
+      "name": "refuse_blocking_history",
+      "dependencies": [
+        "log"
+      ],
+      "return": "Result<(), VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreReplay",
+      "field": "replay",
+      "name": "reprojection_progress",
+      "dependencies": [
+        "cursor"
+      ],
+      "return": "Option<ReplayProgress>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreReplay",
+      "field": "replay",
+      "name": "reprojection_operation_preparation_progress",
+      "dependencies": [
+        "cursor"
+      ],
+      "return": "Option<ArtifactReplayPreparationProgress>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "viewer_head_now",
+      "dependencies": [],
+      "return": "(Option<String>, Option<String>)"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "event_log",
+      "dependencies": [],
+      "return": "Result<Vec<semio_os_spr::MutationEnvelope>, VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "event_log_payload",
+      "dependencies": [],
+      "return": "Result<Vec<u8>, VcsError>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreLog",
+      "field": "log",
+      "name": "backbone_ref",
+      "dependencies": [],
+      "return": "Option<&ArtifactBackboneRef>"
+    },
+    {
+      "file": "🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/📥️lifted/🏪️store/📑️delegating-operations-and-publication/🦀️.rs",
+      "owner": "StoreReplay",
+      "field": "replay",
+      "name": "local_step_pending",
+      "dependencies": [],
+      "return": "bool"
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -167,6 +167,9 @@
+     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
+         if crate::standards::v1_7::subsets::base::schema::snapshot::signature::inspect(&snapshot.objects).is_some() {
+             return Err(semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), "stdio.pdf.save-declined-signed".into()));
++        }
++        if snapshot.pages.iter().flat_map(|page| &page.annotations).any(|annotation| matches!(annotation.kind, crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotationKind::Redact { .. })) {
++            return Err(semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), "stdio.pdf.save-declined-redaction".into()));
+         }
+         crate::standards::v1_7::subsets::base::io::export::encode_pdf(snapshot).map_err(|error| semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), error.to_string()))
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -123,6 +123,9 @@
+     fn encode_natural_file(snapshot: &Self::Snapshot) -> Result<Vec<u8>, semio_plugin::MediaError> {
+         if crate::standards::v1_7::subsets::base::schema::snapshot::signature::inspect(&snapshot.objects).is_some() {
+             return Err(semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), "stdio.pdf.save-declined-signed".into()));
++        }
++        if snapshot.pages.iter().flat_map(|page| &page.annotations).any(|annotation| matches!(annotation.kind, crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotationKind::Redact { .. })) {
++            return Err(semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), "stdio.pdf.save-declined-redaction".into()));
+         }
+         crate::standards::v1_7::subsets::base::io::export::encode_pdf(snapshot).map_err(|error| semio_plugin::MediaError::Payload(semio_plugin::NATURAL_FILE_PORT.into(), error.to_string()))
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -8,7 +8,7 @@
+ use crate::standards::v1_7::subsets::base::{
+     io::import::original_custody::{self, Appender, RetainedOriginal},
+     modules::{lexer::CosGrant, lift::ControlledLiftEvent},
+-    schema::snapshot::{PdfSnapshot, signature::{self, PdfSignature}},
++    schema::snapshot::{PdfAnnotationKind, PdfSnapshot, signature::{self, PdfSignature}},
+ };
+ use semio_s_artifact_stdio_pdf_native_save_graph::{graph::PinnedPdfGraph, exact_graph_proof::{COMPARE_WORK, ExactGraphProof, ExactGraphRefusal,
+     ExactGraphTurn, ProjectionTrailer, projection_trailer, projection_trailer_extent}, ordinary_graft::{GRAFT_WORK, OrdinaryGraft, OrdinaryRows}};
+@@ -188,6 +188,7 @@
+                 _ => Route::Compact,
+             } };
+         }
++        if snapshot.pages.iter().flat_map(|page| &page.annotations).any(|annotation| matches!(annotation.kind, PdfAnnotationKind::Redact { .. })) { return Ok(PlanDecision::ReferenceRequired(SaveCause::Redaction)); }
+         if self.signature.is_some() && self.route != Route::Increment { return Ok(PlanDecision::ReferenceRequired(SaveCause::Signed)); }
+         if self.route == Route::Increment && !self.entered {
+             let base = self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧭️save-cause/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧭️save-cause/🦀️.rs
+@@ -44,16 +44,19 @@
+     RewriteDocument,
+     /// ⚠️ The opened file is no longer held or readable, so saving writes a new file; saving again agrees to it.
+     RewriteOriginal,
++    /// ⬛️ Areas are marked for redaction and not applied, so a saved file would still hold their content.
++    Redaction,
+ }
+ 
+ impl SaveCause {
+     /// 🚨️ Every code a declined Save can carry, in variant order.
+-    pub const CODES: [&'static str; 20] = [
++    pub const CODES: [&'static str; 21] = [
+         "stdio.pdf.save-declined", "stdio.pdf.save-declined-control", "stdio.pdf.save-declined-original", "stdio.pdf.save-declined-encrypted",
+         "stdio.pdf.save-declined-root", "stdio.pdf.save-declined-baseline", "stdio.pdf.save-declined-retained", "stdio.pdf.save-declined-tree",
+         "stdio.pdf.save-declined-document", "stdio.pdf.save-declined-page", "stdio.pdf.save-declined-resources", "stdio.pdf.save-declined-extent", "stdio.pdf.save-declined-stream",
+         "stdio.pdf.save-declined-security", "stdio.pdf.save-declined-signed", "stdio.pdf.save-declined-signed-original",
+         "stdio.pdf.save-declined-certified", "stdio.pdf.save-rewrites-pages", "stdio.pdf.save-rewrites-document", "stdio.pdf.save-rewrites-original",
++        "stdio.pdf.save-declined-redaction",
+     ];
+ 
+     /// 🚨️ The fault code of this cause; the English developer detail never reaches the user.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -49,6 +49,7 @@
+     SaveRewritesPages,
+     SaveRewritesDocument,
+     SaveRewritesOriginal,
++    SaveDeclinedRedaction,
+     UnknownField,
+     GlyphsMissing,
+     ContentPreserved,
+@@ -74,7 +75,7 @@
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 63] = [
++    pub const ALL: [PdfFault; 64] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -116,6 +117,7 @@
+         PdfFault::SaveRewritesPages,
+         PdfFault::SaveRewritesDocument,
+         PdfFault::SaveRewritesOriginal,
++        PdfFault::SaveDeclinedRedaction,
+         PdfFault::UnknownField,
+         PdfFault::GlyphsMissing,
+         PdfFault::ContentPreserved,
+@@ -183,6 +185,7 @@
+             PdfFault::SaveRewritesPages => "stdio.pdf.save-rewrites-pages",
+             PdfFault::SaveRewritesDocument => "stdio.pdf.save-rewrites-document",
+             PdfFault::SaveRewritesOriginal => "stdio.pdf.save-rewrites-original",
++            PdfFault::SaveDeclinedRedaction => "stdio.pdf.save-declined-redaction",
+             PdfFault::UnknownField => "stdio.pdf.unknown-field",
+             PdfFault::GlyphsMissing => "stdio.pdf.glyphs-missing",
+             PdfFault::ContentPreserved => "stdio.pdf.content-preserved",
+@@ -249,6 +252,7 @@
+             PdfFault::SaveDeclinedCertified => "The certification of this document does not permit these edits, so nothing was written. Undo the edits, or choose Remove Signatures to save an unsigned copy.",
+             PdfFault::SaveRewritesPages => "Nothing was written yet. Pages were added or removed in a tagged document, whose accessibility structure cannot be appended, or the file's page tree cannot be followed. Saving rewrites the whole file instead. Save again to do that, or undo the change.",
+             PdfFault::SaveRewritesDocument => "Nothing was written yet. These edits cannot be appended to the opened file, so saving rewrites the whole file. Save again to do that, or undo the edits.",
++            PdfFault::SaveDeclinedRedaction => "Nothing was written. Areas are marked for redaction but not applied, so the marked content would still be in the file. Run “Apply Redactions”, or delete the marks, then save again.",
+             PdfFault::SaveRewritesOriginal => "Nothing was written yet. The originally opened file is no longer available, so saving writes a new file without its earlier bytes. Save again to do that, or open the original file again.",
+             PdfFault::PasswordUnusable => "This password holds characters a PDF password cannot use. Choose other characters. The protection was not changed.",
+             PdfFault::UnknownField => "The document has no field {field}.",
+@@ -317,6 +321,7 @@
+             PdfFault::SaveDeclinedCertified => "Die Zertifizierung dieses Dokuments erlaubt diese Änderungen nicht, deshalb wurde nichts geschrieben. Machen Sie die Änderungen rückgängig, oder wählen Sie „Signaturen entfernen“, um eine unsignierte Kopie zu speichern.",
+             PdfFault::SaveRewritesPages => "Es wurde noch nichts geschrieben. In einem getaggten Dokument wurden Seiten hinzugefügt oder entfernt und seine Barrierefreiheitsstruktur lässt sich nicht anhängen, oder dem Seitenbaum der Datei lässt sich nicht folgen. Deshalb schreibt das Speichern die ganze Datei neu. Speichern Sie erneut, um das zu tun, oder machen Sie die Änderung rückgängig.",
+             PdfFault::SaveRewritesDocument => "Es wurde noch nichts geschrieben. Diese Änderungen lassen sich nicht an die geöffnete Datei anhängen, deshalb schreibt das Speichern die ganze Datei neu. Speichern Sie erneut, um das zu tun, oder machen Sie die Änderungen rückgängig.",
++            PdfFault::SaveDeclinedRedaction => "Es wurde nichts geschrieben. Bereiche sind zum Schwärzen markiert, aber nicht angewendet, deshalb stünde der markierte Inhalt noch in der Datei. Führen Sie „Schwärzungen anwenden“ aus oder löschen Sie die Markierungen, und speichern Sie dann erneut.",
+             PdfFault::SaveRewritesOriginal => "Es wurde noch nichts geschrieben. Die ursprünglich geöffnete Datei ist nicht mehr verfügbar, deshalb schreibt das Speichern eine neue Datei ohne deren frühere Bytes. Speichern Sie erneut, um das zu tun, oder öffnen Sie die Originaldatei erneut.",
+             PdfFault::PasswordUnusable => "Dieses Passwort enthält Zeichen, die ein PDF-Passwort nicht verwenden kann. Wählen Sie andere Zeichen. Der Schutz wurde nicht geändert.",
+             PdfFault::UnknownField => "Das Dokument hat kein Feld {field}.",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs
+@@ -2680,6 +2680,17 @@
+     }
+ }
+ 
++/// ⬛️ A Save never writes a file that still holds content marked for redaction.
++#[test]
++fn a_save_is_declined_while_redaction_marks_are_not_applied() {
++    let snapshot = PdfSnapshot { pages: vec![crate::standards::v1_7::subsets::base::schema::snapshot::PdfPage::new(100.0, 100.0)], ..PdfSnapshot::default() };
++    assert!(<crate::editor::pdf17::Pdf17Editor as semio_plugin::ArtifactEditor>::encode_natural_file(&snapshot).is_ok());
++    let mut marked = snapshot.clone();
++    marked.pages[0].annotations.push(PdfAnnotation::new([10.0, 10.0, 50.0, 30.0], crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotationKind::Redact { quad_points: Vec::new(), interior_color: None, overlay_text: None, repeat: false, default_appearance: None, quadding: 0 }));
++    let refused = <crate::editor::pdf17::Pdf17Editor as semio_plugin::ArtifactEditor>::encode_natural_file(&marked).expect_err("marked content must not be saved");
++    assert!(refused.to_string().contains("stdio.pdf.save-declined-redaction"), "{refused}");
++}
++
+ #[path = "🔤️font-file/🦀️.rs"]
+ mod font_file;
+ 

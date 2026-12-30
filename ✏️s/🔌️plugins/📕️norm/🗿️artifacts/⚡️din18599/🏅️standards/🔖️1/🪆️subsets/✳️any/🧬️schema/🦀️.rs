@@ -8,7 +8,7 @@ extern crate semio_os_kernel as store;
 extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
-use semio_s_artifact_norm_din18599_model::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, CoolingSystem, DhwSystem, Din18599ClimateChild, EnvelopeElement, HeatingSystem, LightingSystem, MonthlyClimate, Renewables, ThermalZone, UsageProfile, UseClass, VentilationSystem, ThermalBridgeCorrectionEvidence, AirTreatmentEvidence};
+use semio_s_artifact_norm_din18599_model::{Adjacency, Attachment, AutomationClass, BuildingCategory, CalculationMethod, ConstructionState, CoolingSystem, DhwSystem, Din18599ClimateChild, EnvelopeElement, HeatingSystem, LightingSystem, MonthlyClimate, Renewables, ThermalZone, UsageProfile, UseClass, VentilationSystem, ThermalBridgeCorrectionEvidence, AirTreatmentEvidence};
 use framework_schema::ArtifactSchema;
 use semio_s_artifact_norm_din18599_model::Din18599Snapshot;
 
@@ -39,6 +39,8 @@ pub struct Din18599Artifact {
     #[state(artifact)]
     pub automation_class: AutomationClass,
     #[state(artifact)]
+    pub construction_state: ConstructionState,
+    #[state(artifact)]
     pub zones: Vec<ThermalZone>,
     #[state(artifact)]
     pub elements: Vec<EnvelopeElement>,
@@ -64,6 +66,10 @@ pub struct Din18599Artifact {
     pub thermal_bridge_correction: Option<ThermalBridgeCorrectionEvidence>,
     #[state(artifact)]
     pub air_treatment_evidence: Option<AirTreatmentEvidence>,
+    #[state(artifact)]
+    #[cfg_attr(any(test, feature = "test-support"), serde(default, skip_serializing_if = "Option::is_none"))]
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub stated_zeros: Option<Vec<semio_s_artifact_norm_din18599_model::StatedZero>>,
 }
 //#endregion 🔖️Artifact
 
@@ -83,6 +89,7 @@ impl Din18599Artifact {
             thermal_bridge_correction: self.thermal_bridge_correction.clone(),
             air_treatment_evidence: self.air_treatment_evidence.clone(),
             automation_class: self.automation_class,
+            construction_state: self.construction_state,
             zones: self.zones.clone(),
             elements: self.elements.clone(),
             heating: self.heating.clone(),
@@ -93,6 +100,7 @@ impl Din18599Artifact {
             renewables: self.renewables.clone(),
             climate: self.climate.clone(),
             climate_table: self.climate_table.clone(),
+            stated_zeros: self.stated_zeros.clone(),
         }
     }
 
@@ -110,6 +118,7 @@ impl Din18599Artifact {
             thermal_bridge_correction: snapshot.thermal_bridge_correction,
             air_treatment_evidence: snapshot.air_treatment_evidence,
             automation_class: snapshot.automation_class,
+            construction_state: snapshot.construction_state,
             zones: snapshot.zones,
             elements: snapshot.elements,
             heating: snapshot.heating,
@@ -120,6 +129,7 @@ impl Din18599Artifact {
             renewables: snapshot.renewables,
             climate: snapshot.climate,
             climate_table: snapshot.climate_table,
+            stated_zeros: snapshot.stated_zeros,
         }
     }
 

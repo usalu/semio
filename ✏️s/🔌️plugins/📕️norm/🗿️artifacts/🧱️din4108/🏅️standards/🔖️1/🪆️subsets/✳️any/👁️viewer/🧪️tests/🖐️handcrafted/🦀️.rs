@@ -93,6 +93,44 @@ fn the_shell_hook_chooses_the_layout_of_every_mode_and_device_with_the_signature
     assert_eq!(workspace_layout_choice(VARIANT, true, "unknown-mode", DeviceClass::Mobile).map(|(id, _)| id), Some(format!("{VARIANT}-{default}-mobile")));
 }
 
+/// 🏷️ The compound names of the fields and lists below `value`, such as `thermalBridges`.
+fn compound_names(value: &serde_json::Value, names: &mut std::collections::BTreeSet<String>) {
+    match value {
+        serde_json::Value::Object(entries) => entries.iter().for_each(|(name, inner)| {
+            if name.contains(char::is_uppercase) {
+                names.insert(name.clone());
+            }
+            compound_names(inner, names);
+        }),
+        serde_json::Value::Array(rows) => rows.iter().for_each(|row| compound_names(row, names)),
+        _ => {}
+    }
+}
+
+/// 📖️ The texts a reader sees in a rendered window: labels, descriptions, titles and plain text rows.
+fn shown_texts(value: &serde_json::Value, texts: &mut Vec<String>) {
+    match value {
+        serde_json::Value::Object(entries) => {
+            let plain = entries.get("type").and_then(|kind| kind.as_str()) == Some("text");
+            texts.extend(entries.iter().filter(|(key, _)| ["label", "description", "title"].contains(&key.as_str()) || plain && key.as_str() == "value").filter_map(|(_, text)| text.as_str()).map(str::to_owned));
+            entries.values().for_each(|inner| shown_texts(inner, texts));
+        }
+        serde_json::Value::Array(items) => items.iter().for_each(|item| shown_texts(item, texts)),
+        _ => {}
+    }
+}
+
+/// 🙈️ The visible texts of the window `role` name no field by its internal name.
+fn assert_no_internal_name(role: &str, rendered: &str) {
+    let mut names = std::collections::BTreeSet::new();
+    compound_names(&serde_json::from_str(include_str!("../../../🖼️assets/🎬️demo/🔣️.json")).expect("the demo document"), &mut names);
+    let mut texts = Vec::new();
+    shown_texts(&serde_json::from_str(rendered).expect("the window is JSON"), &mut texts);
+    assert!(texts.len() > 5, "{role}: {texts:?}");
+    let wrong: Vec<&String> = texts.iter().filter(|text| text.contains("[id=") || text.split(|sign: char| !sign.is_alphanumeric()).any(|word| names.contains(word))).collect();
+    assert!(wrong.is_empty(), "{role}: {wrong:?}");
+}
+
 #[test]
 fn every_signature_window_speaks_both_languages_and_raises_no_document_command() {
     let fixture = fixture();
@@ -103,6 +141,7 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
         assert!(!english.contains("Unknown body") && !german.contains("Unknown body"), "{role} renders");
         assert_ne!(english, german, "{role} differs between the locales");
         for (key, text) in [("en", &english), ("de", &german)] {
+            assert_no_internal_name(role, text);
             for word in strings(&window["vocabulary"][key]) {
                 assert!(text.contains(&word), "{role} in {key} names {word}: {text}");
             }

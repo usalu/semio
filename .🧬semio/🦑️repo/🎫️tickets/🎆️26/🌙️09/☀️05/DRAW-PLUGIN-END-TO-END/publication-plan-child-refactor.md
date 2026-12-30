@@ -1,0 +1,5 @@
+# Publication plan child refactor
+
+The mounted scene-bindings, candidate-assets, scene-json-source and candidate-json child modules now receive the parent's copyable `PublicationPlan` by value and bind candidate asset and node slice identity through `PublicationPlanBinding`. Ordinary baseline reuse remains a borrowed full `DocumentScenePlan`. Existing child unit calls use `(&plan).into()`. Parent module wiring and Publication are owned separately and must land together with this change. No compiler or browser was run in this scope.
+
+A resolved prepared plan cannot reveal authored trace nodes by matching the Trace variant: the trace job replaces them with resolved paths and the canvas view rejects unresolved algorithms. The preparation cursor records `traced` while visiting the authored tree and uses whole picture decoding whenever set. Existing mounted trace test verifies whole baseline and refuses unnecessary detail; retained policy or an authoritative bounded source traversal is needed if a raster-only job relies on that fact.

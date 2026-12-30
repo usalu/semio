@@ -1,0 +1,776 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -195,15 +195,15 @@
+ 
+     fn receive_original_command(&mut self,command:&mut Generation2dCommand,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         let Generation2dCommand::FlowEvalResolve(payload)=command else{return Ok(true)};if self.receiver.is_some(){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
+-        if payload.fault.is_some(){cx.consume_fuel(1);return Err(semio_framework_job::OriginalTurnFailure::debit_original(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"flow evaluation reported a fault"),cx))}
+         if !payload.input_valid{cx.consume_fuel(1);return Err(semio_framework_job::OriginalTurnFailure::debit_original(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation reply routing input is malformed").with_retained_progress(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()}),cx))}
++        if payload.fault.is_some(){return Ok(true)}
+         let output=std::mem::replace(&mut payload.output,semio_framework_value::DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((error,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(error)}}
+     }
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation2dPlayApp>>,body:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+         if !self.proof_captured && matches!(input.command, Generation2dCommand::FlowEvalTick(payload) if generation2d_preview_target(&payload.window_kind_id) == Some(PreviewEvalTarget::Document)) {
+             return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+         }
+-        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
++        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{if payload.fault.is_some(){return Ok(semio_os_flow::FlowEvalSession::window_evaluation_publication_demands())}let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
+             return self.instance_owner.inspect_original::<Generation2dInstanceOperationOwner,_>(|owner|match target{PreviewEvalTarget::Document=>owner.eval_session.as_ref(),PreviewEvalTarget::Generation=>owner.generation_session.as_ref()}.map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation session is closing")),|session|receiver.next_demands(session,body,&payload.window_id)))?.unwrap_or(Ok(Default::default()))
+         }command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
+     }
+@@ -214,7 +214,23 @@
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if let Generation2dCommand::FlowEvalResolve(payload)=input.command{
+-            if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;let receiver=self.receiver.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};
++            if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
++            if let Some(fault)=&payload.fault{
++                let grant=cx.retained_grant();
++                if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant,semio_os_flow::FlowEvalSession::window_evaluation_publication_demands()){return Ok(ArtifactCommandWorkStep::Pending{stage:"evaluationSettleFault",preview:b""})}
++                let settled=self.instance_owner.with_original_mut::<Generation2dInstanceOperationOwner,_>(|owner|{
++                    let(mut sessions,link)=owner.parts()?;let session=sessions.get_mut(target);
++                    if !session.preview_cancellation_terminal_is_empty(){return Ok(false)}
++                    if session.window_extensions_in_flight(&payload.window_id)!=0{
++                        let turn=session.settle_window_reply_key_original(semio_os_flow::FlowEvalWindowKey::cold(&payload.window_id),true,grant);
++                        let(_,progress)=turn.result?;cx.consume_retained(progress)?;cx.consume_fuel(u64::try_from(turn.work).unwrap_or(u64::MAX));link.wake();
++                    }
++                    Ok(true)
++                })?;
++                if settled!=Some(true){return Ok(ArtifactCommandWorkStep::Pending{stage:"evaluationSettleFault",preview:b""})}
++                self.consumed=true;return Err(semio_s_artifact_procedural_2d_preview_eval::preview_eval_operator_fault(fault).into())
++            }
++            let receiver=self.receiver.as_mut().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};
+             let received=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{let(mut sessions,link)=owner.parts()?;let result=receiver.step(sessions.get_mut(target),&address,cx);link.wake();Ok(result)})??;
+             if received{self.receiver=None;self.consumed=true;return Ok(ArtifactCommandWorkStep::Complete(Emit::default()))}return Ok(ArtifactCommandWorkStep::Progress{stage:"evaluationReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/👷️work.rs	2026-12-22 23:49:05
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/👷️work.rs	2026-12-22 23:49:05
+@@ -75,7 +75,7 @@
+         if self.consumed || self.closing { return Err(Fault::from("generation2d-view-flow-work-terminal").into()); }
+         if cx.is_cancelled() || cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: "previewEvaluate", preview: b"" }); }
+         if let Generation2dViewCommand::FlowEvalResolve(payload) = input.command {
+-            if payload.fault.is_some() {
++            if let Some(fault) = &payload.fault {
+                 let grant = cx.retained_grant();
+                 let demand = semio_os_flow::FlowEvalSession::window_evaluation_publication_demands();
+                 if !semio_framework_value::retained_clone::retained_clone_grant_admits(grant, demand) {
+@@ -100,7 +100,7 @@
+                     return Ok(ArtifactCommandWorkStep::Pending { stage: "evaluationSettleFault", preview: b"" });
+                 }
+                 self.consumed = true;
+-                return Err(Fault::from("generation2d-viewer.extension-evaluation-failed").into());
++                return Err(preview::preview_eval_operator_fault(fault).into());
+             }
+             let receiver = self.receiver.as_mut().ok_or_else(|| semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated, "preview reply was not donated"))?;
+             let received = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/🧪️tests/🏭️factory.test.ts	2026-12-22 23:49:05
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/🧪️tests/🏭️factory.test.ts	2026-12-22 23:49:05
+@@ -23,7 +23,7 @@
+   const source = await Bun.file(new URL("../👷️work.rs", import.meta.url)).text();
+   const settle = source.indexOf("settle_window_reply_key_original(key, true, grant)");
+   expect(settle).toBeGreaterThan(-1);
+-  expect(source.indexOf("generation2d-viewer.extension-evaluation-failed", settle)).toBeGreaterThan(settle);
++  expect(source.indexOf("preview_eval_operator_fault(fault)", settle)).toBeGreaterThan(settle);
+ });
+ 
+ test("busy instance ownership is retryable on every retained preview route", async () => {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-22 23:49:05
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs	2026-12-22 23:49:05
+@@ -54,7 +54,8 @@
+ impl ArtifactViewer for Generation2dViewer {
+     /// 📣️ The localized notices of the viewer's refusal codes (design §20.12): the document-level ones.
+     fn fault_notices() -> &'static [(&'static str, semio_ui_locale::LocalizedLabel)] {
+-        semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()
++        static NOTICES: std::sync::LazyLock<Vec<(&'static str, semio_ui_locale::LocalizedLabel)>> = std::sync::LazyLock::new(|| semio_s_artifact_procedural_2d_preview_eval::preview_eval_fault_notices().iter().chain(semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()).cloned().collect());
++        NOTICES.as_slice()
+     }
+ 
+     /// 🧩️ The loaded-parent child projection every archive load and maintenance swap asks for before a
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏯️tool-run/🦀️.rs	2026-12-22 23:49:05
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/⏯️tool-run/🦀️.rs	2026-12-22 23:49:05
+@@ -13,8 +13,28 @@
+ 
+ /// 📣️ The localized notices of the preview evaluation's refusals (design §20.12), declared by the editor.
+ pub fn preview_eval_fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+-    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 1]> = std::sync::LazyLock::new(|| [(PREVIEW_EVAL_SESSION_CLOSING, LocalizedLabel::native("The preview is closing; try again.", "Die Vorschau wird geschlossen; bitte erneut versuchen."))]);
++    static NOTICES: std::sync::LazyLock<[(&str, LocalizedLabel); 2]> = std::sync::LazyLock::new(|| {
++        [
++            (PREVIEW_EVAL_SESSION_CLOSING, LocalizedLabel::native("The preview is closing; try again.", "Die Vorschau wird geschlossen; bitte erneut versuchen.")),
++            (PREVIEW_EVAL_OPERATOR_FAULT, LocalizedLabel::native("An operator failed: {en}", "Ein Operator ist fehlgeschlagen: {de}")),
++        ]
++    });
+     &*NOTICES
++}
++
++/// 💥️ The refusal code of a preview evaluation that an operator answered with a fault.
++pub const PREVIEW_EVAL_OPERATOR_FAULT: &str = "generation2d.preview.operator-fault";
++
++/// 🗣️ The refusal a faulted `evaluate` reply raises: the operator's own message, its `english / german` halves filling the
++/// notice's `{en}` and `{de}`; a message in one language fills both.
++pub fn preview_eval_operator_fault(reply: &semio_framework_value::DslValue) -> Fault {
++    let message = reply.get("message").and_then(semio_framework_value::DslValue::as_str).unwrap_or_default().trim_start_matches("invalid input: ");
++    let (english, german) = match message.split(" / ").collect::<Vec<_>>()[..] {
++        [""] => ("no message", "ohne Meldung"),
++        [english, german] => (english, german),
++        _ => (message, message),
++    };
++    Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new(PREVIEW_EVAL_OPERATOR_FAULT), message).with_param("en", english).with_param("de", german)
+ }
+ 
+ fn preview_eval_session_closing() -> Fault {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs	2026-12-22 23:49:05
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs	2026-12-22 23:49:05
+@@ -359,3 +359,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "🧪️tests/🚨️operator-fault/🦀️.rs"]
++mod operator_fault_tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🚨️operator-fault/🔣️.json
+@@ -0,0 +1,27 @@
++[
++  {
++    "message": "invalid input: width must not be negative / width darf nicht negativ sein",
++    "en": "width must not be negative",
++    "de": "width darf nicht negativ sein"
++  },
++  {
++    "message": "invalid input: invalid input: a path needs a start / ein Pfad braucht einen Start",
++    "en": "a path needs a start",
++    "de": "ein Pfad braucht einen Start"
++  },
++  {
++    "message": "missing input: path",
++    "en": "missing input: path",
++    "de": "missing input: path"
++  },
++  {
++    "message": "a / b / c",
++    "en": "a / b / c",
++    "de": "a / b / c"
++  },
++  {
++    "message": "",
++    "en": "no message",
++    "de": "ohne Meldung"
++  }
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🚨️operator-fault/🟦️.test.ts
+@@ -0,0 +1,13 @@
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import rows from "./🔣️.json";
++
++test("the operator fault rows split into their two languages", () => {
++  const validate = new Ajv().compile({ type: "array", minItems: 1, items: { type: "object", additionalProperties: false, required: ["message", "en", "de"], properties: { message: { type: "string" }, en: { type: "string" }, de: { type: "string" } } } });
++  expect(validate(rows)).toBe(true);
++  for (const { message, en, de } of rows) {
++    const own = message.replace(/^(?:invalid input: )+/u, "");
++    const halves = /^((?:(?! \/ ).)*) \/ ((?:(?! \/ ).)*)$/su.exec(own);
++    expect([en, de]).toEqual(own === "" ? ["no message", "ohne Meldung"] : halves ? [halves[1]!, halves[2]!] : [own, own]);
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🚨️operator-fault/🦀️.rs
+@@ -0,0 +1,15 @@
++//! 🚨️ A faulted reply keeps the operator's own message in both languages.
++
++use super::*;
++
++#[test]
++fn operator_faults_match_the_shared_fixture() {
++    let rows: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        let reply = semio_framework_value::DslValue::object([("message".to_string(), semio_framework_value::DslValue::String(row["message"].as_str().unwrap().to_string()))]);
++        let fault = preview_eval_operator_fault(&reply);
++        assert_eq!(fault.code.0, PREVIEW_EVAL_OPERATOR_FAULT);
++        assert_eq!(fault.param("en"), row["en"].as_str(), "{row}");
++        assert_eq!(fault.param("de"), row["de"].as_str(), "{row}");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs	2026-12-22 23:49:05
+@@ -44,7 +44,7 @@
+     DrawingScene, DrawingStore, DrawingTextDecimal, DrawingTextRead, DrawingTextSource, DrawingTextTransfer,
+     DrawingTextTransferOutput, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step,
+     drawing_text_take, encode_rectangle_projection, export_pdf_json, export_svg_json, FillStyle, GradientStop,
+-    LineCap, LineJoin, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES, render_scene_json,
++    LineCap, LineJoin, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY, render_scene_json,
+     retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, SceneNode, StrokeStyle, TextSceneView, with_drawing_kernel,
+ };
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧬️schema/📡️transport.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/📝️text/🧬️schema/📡️transport.json	2026-12-22 23:49:05
+@@ -188,10 +188,18 @@
+                       "type": "number"
+                     },
+                     "cap": {
+-                      "const": "butt"
++                      "enum": ["butt", "round", "square"]
+                     },
+                     "join": {
+-                      "const": "miter"
++                      "enum": ["miter", "round", "bevel"]
++                    },
++                    "dash": {
++                      "type": "array",
++                      "maxItems": 16,
++                      "items": {
++                        "type": "number",
++                        "minimum": 0
++                      }
+                     }
+                   }
+                 },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🦀️.rs
+@@ -3,13 +3,54 @@
+ use super::*;
+ 
+ /// 📏️ Most bytes one rectangle projection wire may take.
+-pub const RECTANGLE_PROJECTION_MAX_BYTES: usize = 512;
++pub const RECTANGLE_PROJECTION_MAX_BYTES: usize = 1024;
+ 
+-/// 🖌️ Portable solid outline: butt caps, miter joins and no dashes.
++/// 📏️ Most dash and gap lengths a portable outline carries.
++pub const STROKE_DASH_CAPACITY: usize = 16;
++
++/// ➖️ Portable dash pattern of at most [`STROKE_DASH_CAPACITY`] lengths, held inline so a view stays a fixed-size value.
++#[derive(Clone, Copy, Debug, Default, PartialEq)]
++pub struct StrokeDash {
++    lengths: [f64; STROKE_DASH_CAPACITY],
++    count: usize,
++}
++semio_framework_value::artifact_retire_leaf!(StrokeDash);
++
++impl StrokeDash {
++    /// 🧵️ The pattern of `lengths`, or `None` beyond the capacity.
++    pub fn new(lengths: &[f64]) -> Option<Self> {
++        let mut dash = Self { count: lengths.len(), ..Self::default() };
++        dash.lengths.get_mut(..lengths.len())?.copy_from_slice(lengths);
++        Some(dash)
++    }
++
++    /// 🔎️ The dash and gap lengths; empty is a solid line.
++    pub fn lengths(&self) -> &[f64] {
++        &self.lengths[..self.count]
++    }
++}
++
++impl serde::Serialize for StrokeDash {
++    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
++        self.lengths().serialize(serializer)
++    }
++}
++
++impl<'de> serde::Deserialize<'de> for StrokeDash {
++    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
++        let lengths = <Vec<f64> as serde::Deserialize>::deserialize(deserializer)?;
++        Self::new(&lengths).ok_or_else(|| serde::de::Error::custom("dash pattern exceeds the portable capacity"))
++    }
++}
++
++/// 🖌️ Portable solid outline with its cap, join and dash; members are declared in the wire's ascending key order.
+ #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+ #[serde(deny_unknown_fields)]
+ pub struct RectangleStroke {
++    pub cap: LineCap,
+     pub color: [f64; 4],
++    pub dash: StrokeDash,
++    pub join: LineJoin,
+     pub width: f64,
+ }
+ semio_framework_value::artifact_retire_leaf!(RectangleStroke);
+@@ -30,7 +71,7 @@
+ 
+ impl RectangleView {
+     fn finite(&self) -> bool {
+-        [self.x, self.y, self.width, self.height].iter().chain(self.fill.iter().flatten()).chain(self.stroke.iter().flat_map(|stroke| stroke.color.iter().chain([&stroke.width]))).all(|value| value.is_finite())
++        [self.x, self.y, self.width, self.height].iter().chain(self.fill.iter().flatten()).chain(self.stroke.iter().flat_map(|stroke| stroke.color.iter().chain(stroke.dash.lengths()).chain([&stroke.width]))).all(|value| value.is_finite())
+     }
+ }
+ 
+@@ -67,8 +108,7 @@
+ pub(super) fn portable_stroke(stroke: &Option<StrokeStyle>) -> Option<Option<RectangleStroke>> {
+     match stroke {
+         None => Some(None),
+-        Some(stroke) if stroke.cap == LineCap::Butt && stroke.join == LineJoin::Miter && stroke.dash.is_empty() => Some(Some(RectangleStroke { color: stroke.color, width: stroke.width })),
+-        Some(_) => None,
++        Some(stroke) => StrokeDash::new(&stroke.dash).map(|dash| Some(RectangleStroke { cap: stroke.cap, color: stroke.color, dash, join: stroke.join, width: stroke.width })),
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.json	2026-12-22 23:49:05
+@@ -1,12 +1,17 @@
+ {
+-  "maxBytes": 512,
++  "maxBytes": 1024,
+   "cases": [
+     {
+       "name": "stroked",
+-      "view": { "x": 0.0, "y": 0.0, "width": 30.0, "height": 10.0, "fill": null, "stroke": { "color": [0.0, 0.0, 0.0, 1.0], "width": 1.0 } },
+-      "wire": "{\"height\":10.0,\"stroke\":{\"color\":[0.0,0.0,0.0,1.0],\"width\":1.0},\"width\":30.0,\"x\":0.0,\"y\":0.0}"
++      "view": { "x": 0.0, "y": 0.0, "width": 30.0, "height": 10.0, "fill": null, "stroke": { "cap": "butt", "color": [0.0, 0.0, 0.0, 1.0], "dash": [], "join": "miter", "width": 1.0 } },
++      "wire": "{\"height\":10.0,\"stroke\":{\"cap\":\"butt\",\"color\":[0.0,0.0,0.0,1.0],\"dash\":[],\"join\":\"miter\",\"width\":1.0},\"width\":30.0,\"x\":0.0,\"y\":0.0}"
+     },
+     {
++      "name": "dashed-round",
++      "view": { "x": 0.0, "y": 0.0, "width": 8.0, "height": 8.0, "fill": null, "stroke": { "cap": "round", "color": [0.0, 0.0, 0.0, 1.0], "dash": [4.0, 2.5], "join": "bevel", "width": 2.0 } },
++      "wire": "{\"height\":8.0,\"stroke\":{\"cap\":\"round\",\"color\":[0.0,0.0,0.0,1.0],\"dash\":[4.0,2.5],\"join\":\"bevel\",\"width\":2.0},\"width\":8.0,\"x\":0.0,\"y\":0.0}"
++    },
++    {
+       "name": "filled",
+       "view": { "x": -2.5, "y": 4.0, "width": 0.5, "height": 1.0, "fill": [1.0, 0.0, 0.0, 1.0], "stroke": null },
+       "wire": "{\"fill\":[1.0,0.0,0.0,1.0],\"height\":1.0,\"width\":0.5,\"x\":-2.5,\"y\":4.0}"
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.schema.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🔣️.schema.json	2026-12-22 23:49:05
+@@ -4,7 +4,7 @@
+   "additionalProperties": false,
+   "required": ["maxBytes", "cases", "refused"],
+   "properties": {
+-    "maxBytes": { "const": 512 },
++    "maxBytes": { "const": 1024 },
+     "cases": {
+       "type": "array",
+       "minItems": 2,
+@@ -27,12 +27,12 @@
+               "stroke": {
+                 "type": ["object", "null"],
+                 "additionalProperties": false,
+-                "required": ["color", "width"],
+-                "properties": { "color": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "width": { "type": "number" } }
++                "required": ["cap", "color", "dash", "join", "width"],
++                "properties": { "cap": { "enum": ["butt", "round", "square"] }, "color": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }, "dash": { "type": "array", "items": { "type": "number" }, "maxItems": 16 }, "join": { "enum": ["miter", "round", "bevel"] }, "width": { "type": "number" } }
+               }
+             }
+           },
+-          "wire": { "type": "string", "maxLength": 512 }
++          "wire": { "type": "string", "maxLength": 1024 }
+         }
+       }
+     },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧪️tests/🦀️.rs	2026-12-22 23:49:05
+@@ -3,7 +3,13 @@
+ fn view(row: &serde_json::Value) -> RectangleView {
+     let number = |value: &serde_json::Value| value.as_f64().unwrap();
+     let color = |value: &serde_json::Value| -> [f64; 4] { std::array::from_fn(|index| number(&value[index])) };
+-    let stroke = row["stroke"].as_object().map(|stroke| RectangleStroke { color: color(&stroke["color"]), width: number(&stroke["width"]) });
++    let stroke = row["stroke"].as_object().map(|stroke| RectangleStroke {
++        cap: serde_json::from_value(stroke["cap"].clone()).unwrap(),
++        color: color(&stroke["color"]),
++        dash: StrokeDash::new(&stroke["dash"].as_array().unwrap().iter().map(number).collect::<Vec<_>>()).unwrap(),
++        join: serde_json::from_value(stroke["join"].clone()).unwrap(),
++        width: number(&stroke["width"]),
++    });
+     RectangleView { x: number(&row["x"]), y: number(&row["y"]), width: number(&row["width"]), height: number(&row["height"]), fill: (!row["fill"].is_null()).then(|| color(&row["fill"])), stroke }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧬️schema/🔣️.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🔣️wire/🧬️schema/🔣️.json	2026-12-22 23:49:05
+@@ -2,7 +2,7 @@
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "$id": "semio://os/flow/drawing/rectangle-projection",
+   "title": "Portable rectangle projection",
+-  "description": "Canonical wire form of the authoritative portable rectangle of one stored drawing: members in ascending key order, finite numbers, at most 512 bytes. The empty string means the drawing has no portable rectangle.",
++  "description": "Canonical wire form of the authoritative portable rectangle of one stored drawing: members in ascending key order, finite numbers, at most 1024 bytes. The empty string means the drawing has no portable rectangle.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["height", "width", "x", "y"],
+@@ -12,8 +12,14 @@
+     "stroke": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["color", "width"],
+-      "properties": { "color": { "$ref": "#/$defs/color" }, "width": { "type": "number" } }
++      "required": ["cap", "color", "dash", "join", "width"],
++      "properties": {
++        "cap": { "enum": ["butt", "round", "square"] },
++        "color": { "$ref": "#/$defs/color" },
++        "dash": { "type": "array", "items": { "type": "number" }, "maxItems": 16 },
++        "join": { "enum": ["miter", "round", "bevel"] },
++        "width": { "type": "number" }
++      }
+     },
+     "width": { "type": "number" },
+     "x": { "type": "number" },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🦀️.rs	2026-12-22 23:49:05
+@@ -14,7 +14,7 @@
+ 
+ #[path = "🔣️wire/🦀️.rs"]
+ mod wire;
+-pub use wire::{decode_rectangle_projection, encode_rectangle_projection, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
++pub use wire::{decode_rectangle_projection, encode_rectangle_projection, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
+ pub(in crate::store_and_geometry) use wire::rectangle_view;
+ use wire::{portable_fill, portable_stroke};
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🔣️rectangle.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🔣️rectangle.json	2026-12-22 23:49:05
+@@ -30,14 +30,19 @@
+   },
+   "clip": null,
+   "opacity": 1,
+-  "refusedStrokeGeometry": [
++  "carriedStrokeGeometry": [
+     {
+       "cap": "round",
+-      "join": "miter"
++      "join": "miter",
++      "dash": [
++        3,
++        1
++      ]
+     },
+     {
+       "cap": "butt",
+-      "join": "bevel"
++      "join": "bevel",
++      "dash": []
+     }
+   ],
+   "refusedKinds": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🔣️rectangle.schema.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🔣️rectangle.schema.json	2026-12-22 23:49:05
+@@ -10,7 +10,7 @@
+     "stroke",
+     "clip",
+     "opacity",
+-    "refusedStrokeGeometry",
++    "carriedStrokeGeometry",
+     "refusedKinds"
+   ],
+   "properties": {
+@@ -71,14 +71,15 @@
+     "opacity": {
+       "type": "number"
+     },
+-    "refusedStrokeGeometry": {
++    "carriedStrokeGeometry": {
+       "type": "array",
+       "minItems": 2,
+       "items": {
+         "type": "object",
+         "required": [
+           "cap",
+-          "join"
++          "join",
++          "dash"
+         ],
+         "additionalProperties": false,
+         "properties": {
+@@ -95,6 +96,14 @@
+               "round",
+               "bevel"
+             ]
++          },
++          "dash": {
++            "type": "array",
++            "maxItems": 16,
++            "items": {
++              "type": "number",
++              "minimum": 0
++            }
+           }
+         }
+       }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🟦️rectangle.test.ts	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🟦️rectangle.test.ts	2026-12-22 23:49:05
+@@ -4,6 +4,6 @@
+ import schema from "./🔣️rectangle.schema.json";
+ test("demo rectangle carries its inline stroke",()=>{expect(new Ajv2020().compile(schema)(law)).toBe(true);const decoded=JSON.parse(JSON.stringify(law));expect(decoded.node.width).toBe(30);expect(decoded.stroke).toEqual({color:[0,0,0,1],width:1,cap:"butt",join:"miter",dash:[]});});
+ 
+-test("only SVG default stroke geometry is admitted",()=>{for(const style of law.refusedStrokeGeometry) expect(style.cap === "butt" && style.join === "miter").toBe(false);});
++test("carried stroke geometry differs from the SVG default",()=>{for(const style of law.carriedStrokeGeometry) expect(style.cap === "butt" && style.join === "miter" && style.dash.length === 0).toBe(false);});
+ 
+ test("non-rectangle shapes require another projection",()=>{for(const kind of law.refusedKinds) expect(kind).not.toBe("rect");});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️.rs	2026-12-22 23:49:05
+@@ -18,7 +18,7 @@
+     let mut store = DrawingStore::new();
+     let rect = store.rect(0.0, 0.0, 30.0, 10.0).unwrap();
+     let styled = store.set_stroke(&rect, StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: LineCap::Butt, join: LineJoin::Miter, dash: Vec::new() }).unwrap();
+-    let dashed = store.set_stroke(&rect, StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: LineCap::Butt, join: LineJoin::Miter, dash: vec![1.0] }).unwrap();
++    let dashed = store.set_stroke(&rect, StrokeStyle { color: [0.0, 0.0, 0.0, 1.0], width: 1.0, cap: LineCap::Butt, join: LineJoin::Miter, dash: vec![1.0; STROKE_DASH_CAPACITY + 1] }).unwrap();
+     let circle = store.circle(0.0, 0.0, 1.0).unwrap();
+     let mut states = Vec::new();
+     for handle in [&styled, &dashed, &circle, &DrawingHandle("0".repeat(64))] {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️rectangle.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🔐️scene-read/🧪️tests/🦀️rectangle.rs	2026-12-22 23:49:05
+@@ -55,15 +55,16 @@
+ }
+ 
+ #[test]
+-fn unrepresented_svg_stroke_geometry_is_not_projected() {
++fn cap_join_and_dash_are_projected_and_other_shapes_are_not() {
+     let fixture: serde_json::Value=serde_json::from_str(include_str!("🔣️rectangle.json")).unwrap();
+     let mut store=DrawingStore::new(); let plain=store.rect(0.0,0.0,30.0,10.0).unwrap();
+-    for style in fixture["refusedStrokeGeometry"].as_array().unwrap() {
++    for style in fixture["carriedStrokeGeometry"].as_array().unwrap() {
+         let cap=match style["cap"].as_str().unwrap() {"butt"=>LineCap::Butt,"round"=>LineCap::Round,_=>LineCap::Square};
+         let join=match style["join"].as_str().unwrap() {"miter"=>LineJoin::Miter,"round"=>LineJoin::Round,_=>LineJoin::Bevel};
+-        let handle=store.set_stroke(&plain,StrokeStyle {color:[0.0,0.0,0.0,1.0],width:1.0,cap,join,dash:Vec::new()}).unwrap();
+-        assert!(store.packs.get(handle.as_str()).unwrap().rectangle.is_none());
+-        assert_unsupported(&store,&handle);
++        let dash: Vec<f64>=style["dash"].as_array().unwrap().iter().map(|length|length.as_f64().unwrap()).collect();
++        let handle=store.set_stroke(&plain,StrokeStyle {color:[0.0,0.0,0.0,1.0],width:1.0,cap,join,dash:dash.clone()}).unwrap();
++        let stroke=store.rectangle_projection(&handle).expect("portable rectangle").stroke.expect("stroke");
++        assert_eq!((stroke.cap,stroke.join,stroke.dash.lengths()),(cap,join,dash.as_slice()));
+     }
+     for _ in fixture["refusedKinds"].as_array().unwrap() {
+         let handle=store.circle(1.0,2.0,3.0).unwrap();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🗄️store-and-geometry/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🗄️store-and-geometry/🦀️.rs	2026-12-22 23:49:05
+@@ -6,7 +6,7 @@
+ use semio_framework_replication_history_index::HistoryFoldIndex;
+ #[path = "../🔐️scene-read/🦀️.rs"]
+ mod original_pack_read;
+-pub use original_pack_read::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
++pub use original_pack_read::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
+ 
+ // #region 🔖️Store
+ /// 🧬️ What a group hands down to its descendants; `clip` is in the receiver's parent space.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🚨️refusal/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🚨️refusal/🦀️.rs	2026-12-22 23:49:05
+@@ -21,7 +21,6 @@
+     Negative(&'static str),
+     PathStart,
+     OpacityRange,
+-    ZeroScale,
+     TextOutline,
+ }
+ 
+@@ -35,7 +34,6 @@
+             Self::Negative(_) => "negative",
+             Self::PathStart => "path-start",
+             Self::OpacityRange => "opacity-range",
+-            Self::ZeroScale => "zero-scale",
+             Self::TextOutline => "text-outline",
+         }
+     }
+@@ -49,7 +47,6 @@
+             Self::Negative(field) => (format!("{field} must not be negative"), format!("{field} darf nicht negativ sein")),
+             Self::PathStart => ("a path needs a move followed by at least one segment".into(), "ein Pfad braucht einen Startpunkt und mindestens ein Segment".into()),
+             Self::OpacityRange => ("opacity must lie between 0 and 1".into(), "die Deckkraft muss zwischen 0 und 1 liegen".into()),
+-            Self::ZeroScale => ("a scale factor must not be zero".into(), "ein Skalierungsfaktor darf nicht null sein".into()),
+             Self::TextOutline => ("text has no outline and cannot be a clip or boolean operand".into(), "Text hat keine Kontur und kann weder Zuschnitt noch boolescher Operand sein".into()),
+         };
+         match language {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs	2026-12-22 23:49:05
+@@ -54,7 +54,7 @@
+ 
+ #[path = "🗄️store-and-geometry/🦀️.rs"]
+ mod store_and_geometry;
+-pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, RECTANGLE_PROJECTION_MAX_BYTES};
++pub use store_and_geometry::{decode_rectangle_projection, encode_rectangle_projection, DrawingPackRead, DrawingReadState, DrawingReadStep, DrawingTextRead, DrawingTextSource, DrawingTextDecimal, DrawingTextTransfer, DrawingTextTransferOutput, TextSceneView, DrawingStore, RectangleStroke, RectangleView, StrokeDash, RECTANGLE_PROJECTION_MAX_BYTES, STROKE_DASH_CAPACITY};
+ use store_and_geometry::{polyline_segments, rect_segments};
+ 
+ #[path = "🧾️svg-and-pdf-export/🦀️.rs"]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🧫️fixtures/geometry.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🧫️fixtures/geometry.json	2026-12-22 23:49:05
+@@ -138,6 +138,29 @@
+  ],
+  "bounds": [
+   {
++   "name": "zero-scale-flattens-to-a-line",
++   "shape": {
++    "rect": [
++     0,
++     0,
++     600,
++     10
++    ],
++    "ops": [
++     {
++      "scale": [
++       0,
++       100
++      ]
++     }
++    ]
++   },
++   "page": [
++    512,
++    1000
++   ]
++  },
++  {
+    "name": "line",
+    "shape": {
+     "line": [
+@@ -1025,28 +1048,6 @@
+    "de": "angle muss eine endliche Zahl sein"
+   },
+   {
+-   "name": "scale-zero",
+-   "shape": {
+-    "rect": [
+-     0,
+-     0,
+-     10,
+-     10
+-    ],
+-    "ops": [
+-     {
+-      "scale": [
+-       0,
+-       1
+-      ]
+-     }
+-    ]
+-   },
+-   "code": "zero-scale",
+-   "en": "a scale factor must not be zero",
+-   "de": "ein Skalierungsfaktor darf nicht null sein"
+-  },
+-  {
+    "name": "translate-out-of-range",
+    "shape": {
+     "rect": [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🧫️fixtures/geometry.schema.json	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧪️tests/🧫️fixtures/geometry.schema.json	2026-12-22 23:49:05
+@@ -37,7 +37,7 @@
+           "clip": { "$ref": "#/$defs/shape" },
+           "union": { "$ref": "#/$defs/shape" },
+           "stroke": { "$ref": "#/$defs/number" },
+-          "code": { "enum": ["non-finite", "out-of-range", "not-positive", "negative", "zero-scale", "text-outline"] },
++          "code": { "enum": ["non-finite", "out-of-range", "not-positive", "negative", "text-outline"] },
+           "en": { "type": "string", "minLength": 1 },
+           "de": { "type": "string", "minLength": 1 }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧱️kernel-impl/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🧱️kernel-impl/🦀️.rs	2026-12-22 23:49:05
+@@ -91,9 +91,6 @@
+ 
+     fn scale(&mut self, handle: &DrawingHandle, sx: f64, sy: f64) -> Result<DrawingHandle, semio_framework_2d::DrawingError> {
+         refusal::numbers(&[("sx", sx), ("sy", sy)])?;
+-        if sx == 0.0 || sy == 0.0 {
+-            return Err(DrawingRefusal::ZeroScale.into());
+-        }
+         self.transform(handle, Affine2D::scale(sx, sy))
+     }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs	2026-12-22 23:49:05
+@@ -142,7 +142,11 @@
+             let cap = stroke.get("cap")?.as_str().filter(|cap| matches!(*cap, "butt" | "round" | "square"))?;
+             let join = stroke.get("join")?.as_str().filter(|join| matches!(*join, "miter" | "round" | "bevel"))?;
+             let width = finite(stroke.get("width")?).filter(|width| *width >= 0.0)?;
+-            Value::Object([("cap".into(), cap.into()), ("join".into(), join.into()), ("color".into(), values(&rgba(stroke.get("color")?)?)), ("width".into(), width.into()), ("dash".into(), Value::from(Vec::<Value>::new()))].into_iter().collect())
++            let dash = match stroke.get("dash") {
++                Some(lengths) => lengths.as_array()?.iter().map(|length| finite(length).filter(|length| *length >= 0.0)).collect::<Option<Vec<_>>>()?,
++                None => Vec::new(),
++            };
++            Value::Object([("cap".into(), cap.into()), ("join".into(), join.into()), ("color".into(), values(&rgba(stroke.get("color")?)?)), ("width".into(), width.into()), ("dash".into(), values(&dash))].into_iter().collect())
+         }
+     };
+     let opacity = unit(field("opacity")?)?;
+@@ -260,12 +264,13 @@
+         scene.insert("fill", Value::Object(style));
+     }
+     if let Some(stroke) = rectangle.stroke {
++        use semio_os_flow::{LineCap, LineJoin};
+         let style: Object = [
+             ("color".into(), Value::from(stroke.color.into_iter().map(Value::from).collect::<Vec<_>>())),
+             ("width".into(), Value::from(stroke.width)),
+-            ("cap".into(), Value::from("butt")),
+-            ("join".into(), Value::from("miter")),
+-            ("dash".into(), Value::from(Vec::<Value>::new())),
++            ("cap".into(), Value::from(match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" })),
++            ("join".into(), Value::from(match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" })),
++            ("dash".into(), Value::from(stroke.dash.lengths().iter().copied().map(Value::from).collect::<Vec<_>>())),
+         ].into_iter().collect();
+         scene.insert("stroke", Value::Object(style));
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:49:05
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:49:05
+@@ -41,8 +41,9 @@
+     use semio_framework_value::DslValue;
+     let vector = |values: &[f64]| DslValue::Array(values.iter().copied().map(DslValue::float).collect());
+     let stroke = DslValue::object([
+-        ("cap".into(), DslValue::String("butt".into())),
+-        ("join".into(), DslValue::String("miter".into())),
++        ("cap".into(), DslValue::String("round".into())),
++        ("join".into(), DslValue::String("bevel".into())),
++        ("dash".into(), vector(&[4.0, 2.5])),
+         ("color".into(), vector(&[0.0, 0.5, 1.0, 1.0])),
+         ("width".into(), DslValue::float(1.25)),
+     ]);
+@@ -76,6 +77,9 @@
+     assert_eq!(field("text").get("fontFamily").and_then(|v| v.as_str()), Some("Noto Emoji"));
+     assert_eq!(field("transform").as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect::<Vec<_>>(), [1.0, -0.5, 2.0, 1.5, 7.0, -9.0]);
+     assert_eq!(field("stroke").get("width").and_then(|v| v.as_f64()), Some(1.25));
++    assert_eq!(field("stroke").get("cap").and_then(|v| v.as_str()), Some("round"));
++    assert_eq!(field("stroke").get("join").and_then(|v| v.as_str()), Some("bevel"));
++    assert_eq!(field("stroke").get("dash").and_then(|v| v.as_array()).map(|dash| dash.iter().filter_map(|v| v.as_f64()).collect::<Vec<_>>()), Some(vec![4.0, 2.5]));
+     assert_eq!(field("fill").get("color").unwrap().as_array().unwrap()[2].as_f64(), Some(0.25));
+ }
+ 
+@@ -103,7 +107,7 @@
+     semio_os_flow::dispose_drawing(handle.as_str());
+ 
+     use semio_framework_pack_json::{Object, Value};
+-    use semio_os_flow::{encode_rectangle_projection, RectangleStroke, RectangleView};
++    use semio_os_flow::{encode_rectangle_projection, LineCap, LineJoin, RectangleStroke, RectangleView, StrokeDash};
+     let missing_handle = "f".repeat(64);
+     assert!(scene_layers_from_drawing_handle(&missing_handle, "preview").is_empty());
+     let projection = encode_rectangle_projection(Some(RectangleView {
+@@ -111,7 +115,7 @@
+         width: row.get("bounds").unwrap().as_array().unwrap()[2].as_f64().unwrap(),
+         height: row.get("bounds").unwrap().as_array().unwrap()[3].as_f64().unwrap(),
+         fill: None,
+-        stroke: Some(RectangleStroke { color: [0.0, 0.0, 0.0, 1.0], width: 1.0 }),
++        stroke: Some(RectangleStroke { cap: LineCap::Butt, color: [0.0, 0.0, 0.0, 1.0], dash: StrokeDash::default(), join: LineJoin::Miter, width: 1.0 }),
+     }));
+     let evaluation: Object = [
+         ("$schema".into(), Value::from("draw.drawing")),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📡️text/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📡️text/🦀️.rs
+@@ -20,7 +20,7 @@
+ #[path = "🧑️owner/🦀️.rs"]
+ mod owner;
+ pub use owner::TextExtensionResources;
+-use flow_extension_sdk::{DrawingTextDecimal, DrawingTextTransferOutput};
++use flow_extension_sdk::{DrawingTextDecimal, DrawingTextTransferOutput, LineCap, LineJoin, StrokeDash};
+ use semio_framework_job::{OriginalDomainProjection, OriginalDomainView as View};
+ use semio_framework_pack_json::{ArtifactCanonicalJsonTree as Tree, ArtifactCanonicalJsonNode as Node, ArtifactCanonicalJsonText as Text};
+ use semio_framework_value::{ValueError, ValueRefusalKind, RetainedAllocationEffect, RetainedCloneProgress, RetainedWorkOutcome, RetirementDemand};
+@@ -158,11 +158,19 @@
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+-pub struct TextStroke { pub color: [f64; 4], pub width: f64 }
++pub struct TextStroke { pub cap: &'static str, pub color: [f64; 4], pub dash: TextDash, pub join: &'static str, pub width: f64 }
+ impl Tree for TextStroke {
+-    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Object(4)) }
+-    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> { ["cap", "color", "join", "width"].get(ordinal).copied().map(Text::from).ok_or_else(invalid) }
+-    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { match ordinal { 0 => Ok(&"butt"), 1 => Ok(&self.color), 2 => Ok(&"miter"), 3 => Ok(&self.width), _ => Err(invalid()) } }
++    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Object(5)) }
++    fn canonical_tree_key(&self, ordinal: usize) -> Result<Text<'_>, ValueError> { ["cap", "color", "dash", "join", "width"].get(ordinal).copied().map(Text::from).ok_or_else(invalid) }
++    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { match ordinal { 0 => Ok(&self.cap), 1 => Ok(&self.color), 2 => Ok(&self.dash), 3 => Ok(&self.join), 4 => Ok(&self.width), _ => Err(invalid()) } }
++}
++
++/// ➖️ The dash and gap lengths of a text outline, written as a JSON array.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct TextDash(pub StrokeDash);
++impl Tree for TextDash {
++    fn canonical_tree_node(&self) -> Result<Node<'_>, ValueError> { Ok(Node::Array(self.0.lengths().len())) }
++    fn canonical_tree_child(&self, ordinal: usize) -> Result<&dyn Tree, ValueError> { self.0.lengths().get(ordinal).map(|length| length as &dyn Tree).ok_or_else(invalid) }
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+@@ -205,7 +213,7 @@
+             let binding = binding.take().unwrap();
+             let source = source.take().unwrap();
+             let view = source.view;
+-            *output = Some(Self { binding, owner: Decimal(owner.take().unwrap()), epoch: Decimal(epoch.take().unwrap()), text: TextReplyBody { content: source.content, family: view.family.as_str(), x: view.x, y: view.y, size: view.size, transform: view.transform, opacity: view.opacity, fill: view.fill, stroke: view.stroke.map(|stroke| TextStroke { color: stroke.color, width: stroke.width }) } });
++            *output = Some(Self { binding, owner: Decimal(owner.take().unwrap()), epoch: Decimal(epoch.take().unwrap()), text: TextReplyBody { content: source.content, family: view.family.as_str(), x: view.x, y: view.y, size: view.size, transform: view.transform, opacity: view.opacity, fill: view.fill, stroke: view.stroke.map(|stroke| TextStroke { cap: match stroke.cap { LineCap::Butt => "butt", LineCap::Round => "round", LineCap::Square => "square" }, color: stroke.color, dash: TextDash(stroke.dash), join: match stroke.join { LineJoin::Miter => "miter", LineJoin::Round => "round", LineJoin::Bevel => "bevel" }, width: stroke.width }) } });
+             Ok(Some(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+         })();
+         RetainedWorkOutcome { result, work: effect.performed_since(before).expect("text reply admission receipt") }

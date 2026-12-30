@@ -1,0 +1,196 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts
+@@ -1,5 +1,7 @@
+ import {automaticUnusedMsV1,beginPressureRunV1,formatPressureRunV1,pressureLevelOfV1,pressureRunDirectoryV1,pressureShortfallLinesV1,type PressureLevelV1,type PressureRemovalV1,laneRemovalReasonV1,plannedLaneLinesV1} from "../🌡️pressure-run/🟦️.ts";
+ import {repositoryPartitionRowDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📂️paths/🏠️short-root.ts";
++import {compilerLeftoverHoldersV1,realHolderPortsV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/🫳️holders.ts";
++import {repositoryLeaseDirectoryV1} from "../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts";
+ import {cacheImageRemainderV1,cacheImageRemaindersV1} from "../🩹️image-remainders/🟦️.ts";
+ import {privateBytesV1} from "../🪞️private-bytes/🟦️.ts";
+ import {existsSync,lstatSync} from "node:fs";
+@@ -188,7 +190,13 @@
+   }
+   if(parsed.operation==="gc"&&!parsed.json){
+   const ledger=context.ledger??cacheLedgerV1(),partitions=context.partitions??budgetPolicy.partitions;
+-  for(const row of cacheImageRemaindersV1([...Object.values(partitions).map(row=>repositoryPartitionRowDirectoryV1(context.workspace,row,context.environment)),...ledger.areas.flatMap(area=>area.kind==="nested"?[cacheAreaImageDirectoryV1(context.workspace,area,partitions,process.platform,context.environment)]:[])],join(context.workspace,".cache","b")))context.write(cacheTextV1(language,"gc.imageRemainder."+row.missing,{path:row.directory,size:formatCacheBytesV1(row.bytes)}));
++  const unjudged=(path:string,code:string)=>context.write(cacheTextV1(language,"gc.imageRemainder.unjudged",{path,code}));
++  try{
++   let leases:string|undefined;
++   const held=(directory:string)=>compilerLeftoverHoldersV1(leases??=repositoryLeaseDirectoryV1(context.workspace),directory,{...realHolderPortsV1,open:()=>({kind:"free" as const})}).kind==="held";
++   const directories=[...Object.values(partitions).map(row=>repositoryPartitionRowDirectoryV1(context.workspace,row,context.environment)),...ledger.areas.flatMap(area=>area.kind==="nested"?[cacheAreaImageDirectoryV1(context.workspace,area,partitions,process.platform,context.environment)]:[])];
++   for(const row of cacheImageRemaindersV1(directories,join(context.workspace,".cache","b"),held))if(row.missing==="unjudged")unjudged(row.directory,row.code);else context.write(cacheTextV1(language,"gc.imageRemainder."+row.missing,{path:row.directory,size:formatCacheBytesV1(row.bytes)}));
++  }catch(error){unjudged(context.workspace,(error as NodeJS.ErrnoException).code??(error as Error).message);}
+  }
+  if(parsed.operation==="dedupe")return runDedupeV1(context,parsed,language,ports);
+   const pressureText=context.environment[INODE_PRESSURE_V1.environment],inodePressure=pressureText===undefined?undefined:parseInodePressureV1(pressureText,[machinePathV1(context.workspace,".cache"),tmpdir()].map(path=>resolve(path)));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🟦️.ts
+@@ -18,9 +18,14 @@
+  return Object.freeze({directory,missing:receipt?"image":"receipt",bytes});
+ }
+ 
+-/** 🗂️ The remainders among the declared image directories and the births beside them, in path order. */
+-export function cacheImageRemaindersV1(directories:readonly string[],births:string):readonly CacheImageRemainderV1[]{
+- const all=new Set(directories);
+- if(row(births)?.isDirectory())for(const name of names(births,false))all.add(join(births,name));
+- return [...all].sort().flatMap(directory=>cacheImageRemainderV1(directory)??[]);
++/** 🚧️ A directory that could not be read, with the code of the fault. */
++export type CacheImageUnjudgedV1=Readonly<{directory:string;missing:"unjudged";code:string}>;
++
++/** 🗂️ The remainders among the declared image directories and the births beside them, in path order. It never throws: a directory that vanishes while it is read is skipped, one that cannot be read is named with its code, and one that `held` reports in use is healthy work and left out.
++ * @see ./🧪️tests/🟦️.test.ts */
++export function cacheImageRemaindersV1(directories:readonly string[],births:string,held:(directory:string)=>boolean=()=>false,read:(directory:string)=>CacheImageRemainderV1|undefined=cacheImageRemainderV1):readonly (CacheImageRemainderV1|CacheImageUnjudgedV1)[]{
++ const all=new Set(directories),unjudged=(directory:string,error:unknown):readonly CacheImageUnjudgedV1[]=>{const code=(error as NodeJS.ErrnoException).code??"unknown";return code==="ENOENT"?[]:[Object.freeze({directory,missing:"unjudged" as const,code})];};
++ let listing:readonly CacheImageUnjudgedV1[]=[];
++ try{if(row(births)?.isDirectory())for(const name of names(births,false))all.add(join(births,name));}catch(error){listing=unjudged(births,error);}
++ return [...listing,...[...all].sort().flatMap(directory=>{try{const found=read(directory);return found&&!held(directory)?[found]:[];}catch(error){return unjudged(directory,error);}})];
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🧪️tests/🟦️.test.ts
+@@ -2,12 +2,13 @@
+ import {expect,test} from "bun:test";
+ import Ajv from "ajv";
+ import {spawnSync} from "node:child_process";
+-import {mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {chmodSync,mkdirSync,mkdtempSync,readdirSync,realpathSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {cacheImageRemainderV1,cacheImageRemaindersV1} from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import cases from "./🔣️.json" with {type:"json"};
++import faults from "./🚧️faults.json" with {type:"json"};
+ 
+ test.each(cases)("$name",row=>{
+  expect(new Ajv({strict:true}).validate(schema.definitions.Case,row)).toBe(true);
+@@ -31,3 +32,23 @@
+   expect(cacheImageRemaindersV1([declared,declared,join(root,"absent")],births).map(row=>row.directory)).toEqual([birth,declared]);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
++
++test.each(faults)("$name",row=>{
++ expect(new Ajv({strict:true}).validate(schema.definitions.Fault,row)).toBe(true);
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"image-remainder-fault-"))),births=join(root,"b"),first=join(root,"a"),second=join(root,"z");
++ try{
++  for(const directory of [first,second]){mkdirSync(directory);writeFileSync(join(directory,"image.json"),"{}");}
++  const read=(directory:string)=>{if(directory===first&&row.code!==null)throw Object.assign(Error(row.code),{code:row.code});return cacheImageRemainderV1(directory);};
++  const found=cacheImageRemaindersV1([first,second],births,directory=>row.held&&directory===first,read);
++  expect(found.map(entry=>[entry.directory===first?"first":"second",entry.missing])).toEqual(row.expected);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test.skipIf(process.platform==="win32"||process.getuid?.()===0)("an unreadable directory is named with the code a foreign reader gets",()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"image-remainder-locked-"))),locked=join(root,"locked");
++ try{
++  mkdirSync(locked);writeFileSync(join(locked,"image.json"),"{}");chmodSync(locked,0);
++  const oracle=spawnSync("python3",["-I","-c","import errno,os,sys\ntry: os.lstat(os.path.join(sys.argv[1],'image.json'))\nexcept OSError as e: print(errno.errorcode[e.errno])",locked],{encoding:"utf8"});
++  expect(cacheImageRemaindersV1([locked],join(root,"b"))).toEqual([{directory:locked,missing:"unjudged",code:oracle.stdout.trim()}]);
++ }finally{chmodSync(locked,0o700);rmSync(root,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🧬️schema/🔣️.json
+@@ -4,12 +4,82 @@
+     "Case": {
+       "type": "object",
+       "additionalProperties": false,
+-      "required": ["name", "files", "missing"],
++      "required": [
++        "name",
++        "files",
++        "missing"
++      ],
+       "properties": {
+-        "name": { "type": "string" },
+-        "files": { "type": "array", "uniqueItems": true, "items": { "enum": ["image.json", "fixed.dmg", "fixed.dir", "usage"] } },
+-        "missing": { "enum": ["image", "receipt", null] }
++        "name": {
++          "type": "string"
++        },
++        "files": {
++          "type": "array",
++          "uniqueItems": true,
++          "items": {
++            "enum": [
++              "image.json",
++              "fixed.dmg",
++              "fixed.dir",
++              "usage"
++            ]
++          }
++        },
++        "missing": {
++          "enum": [
++            "image",
++            "receipt",
++            null
++          ]
++        }
+       }
++    },
++    "Fault": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "name",
++        "code",
++        "held",
++        "expected"
++      ],
++      "properties": {
++        "name": {
++          "type": "string"
++        },
++        "code": {
++          "type": [
++            "string",
++            "null"
++          ]
++        },
++        "held": {
++          "type": "boolean"
++        },
++        "expected": {
++          "type": "array",
++          "items": {
++            "type": "array",
++            "minItems": 2,
++            "maxItems": 2,
++            "items": [
++              {
++                "enum": [
++                  "first",
++                  "second"
++                ]
++              },
++              {
++                "enum": [
++                  "image",
++                  "receipt",
++                  "unjudged"
++                ]
++              }
++            ]
++          }
++        }
++      }
+     }
+   }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -101,6 +101,7 @@
+     "gc.leasesDetached": { "en": "repo {command} stopped, nothing was read or changed: the lease partition .cache/b/l is not attached, and a lease taken now would be written below its mount point. Every cache command opens this partition before it starts, so that open did not leave it attached: run `repo doctor` to see why.", "de": "repo {command} angehalten, nichts wurde gelesen oder geändert: die Lease-Partition .cache/b/l ist nicht angehängt, und eine jetzt genommene Sperre würde unter ihren Einhängepunkt geschrieben. Jeder Cache-Befehl öffnet diese Partition vor dem Start, also hat dieses Öffnen sie nicht angehängt: `repo doctor` nennt den Grund." },
+     "gc.imageRemainder.image": { "en": "{path} has an image receipt and no image ({size}): the next exclusive opening finishes it", "de": "{path} hat einen Image-Beleg und kein Image ({size}): das nächste exklusive Öffnen räumt ihn auf" },
+     "gc.imageRemainder.receipt": { "en": "{path} has an image and no receipt ({size}): the next exclusive opening finishes it", "de": "{path} hat ein Image und keinen Beleg ({size}): das nächste exklusive Öffnen räumt es auf" },
++    "gc.imageRemainder.unjudged": {"en": "image directory {path} cannot be judged ({code})", "de": "Abbildverzeichnis {path} kann nicht beurteilt werden ({code})"},
+     "gc.imageAbsent": { "en": "Leaving {id}: its compiler image is not mounted", "de": "Überlasse {id}: das Compiler-Image ist nicht eingehängt" },
+     "gc.newest": { "en": "Keeping {path}: the newest successful build of its set", "de": "Behalte {path}: neuester erfolgreicher Build seines Satzes" },
+     "gc.quiet": { "en": "Keeping {path}: touched within the last {minutes} minutes", "de": "Behalte {path}: in den letzten {minutes} Minuten benutzt" },
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🩹️image-remainders/🧪️tests/🚧️faults.json
+@@ -0,0 +1,6 @@
++[
++ {"name":"a directory that vanishes while it is read is skipped","code":"ENOENT","held":false,"expected":[["second","image"]]},
++ {"name":"a refused read is named and the report goes on","code":"EACCES","held":false,"expected":[["first","unjudged"],["second","image"]]},
++ {"name":"a failing device is named and the report goes on","code":"EIO","held":false,"expected":[["first","unjudged"],["second","image"]]},
++ {"name":"a directory held by running work is left out","code":null,"held":true,"expected":[["second","image"]]}
++]

@@ -11,14 +11,8 @@ extern crate semio_framework_value_derive as value_derive;
 //#region 🪢️Mounts
 #[path = "🧱️add-representation/🦀️.rs"]
 pub mod add_representation;
-#[path = "🌀️add-vortex/🦀️.rs"]
-pub mod add_vortex;
-#[path = "🔘️add-vortex-kind/🦀️.rs"]
-pub mod add_vortex_kind;
 #[path = "🎨️edit/🦀️.rs"]
 pub mod edit;
-#[path = "🖌️hover-surface/🦀️.rs"]
-pub mod hover_surface;
 #[path = "📤️export-brep-source/🦀️.rs"]
 pub mod export_brep_source;
 #[path = "📤️export-puzzle-catalog/🦀️.rs"]
@@ -33,64 +27,34 @@ pub mod import_mesh;
 pub mod open_import_snapshot;
 #[path = "🗂️open-import-mesh/🦀️.rs"]
 pub mod open_import_mesh;
-#[path = "👋️leave-surface/🦀️.rs"]
-pub mod leave_surface;
 #[path = "🏷️patch-object-kind/🦀️.rs"]
 pub mod patch_object_kind;
 #[path = "🩹️patch-representation/🦀️.rs"]
 pub mod patch_representation;
-#[path = "📍️place-vortex/🦀️.rs"]
-pub mod place_vortex;
 #[path = "🚮️remove-representation/🦀️.rs"]
 pub mod remove_representation;
-#[path = "➖️remove-vortex/🦀️.rs"]
-pub mod remove_vortex;
-#[path = "🗑️remove-vortex-kind/🦀️.rs"]
-pub mod remove_vortex_kind;
 #[path = "🎬️set-active-example/🦀️.rs"]
 pub mod set_active_example;
-#[path = "🪟️set-active-representation/🦀️.rs"]
-pub mod set_active_representation;
-#[path = "🔄️set-brush-flip/🦀️.rs"]
-pub mod set_brush_flip;
-#[path = "📏️set-brush-radius/🦀️.rs"]
-pub mod set_brush_radius;
-#[path = "🧷️set-brush-vortex-kind/🦀️.rs"]
-pub mod set_brush_vortex_kind;
-#[path = "🎥️set-camera/🦀️.rs"]
-pub mod set_camera;
-#[path = "↔️set-window-arrangement/🦀️.rs"]
-pub mod set_window_arrangement;
-#[path = "🖼️set-window-representations/🦀️.rs"]
-pub mod set_window_representations;
-#[path = "📐️set-window-spacing/🦀️.rs"]
-pub mod set_window_spacing;
-#[path = "🔀️toggle-window-representation/🦀️.rs"]
-pub mod toggle_window_representation;
 #[path = "✂️selection/🦀️.rs"]
 pub mod selection;
-#[path = "🗑️delete-selection/🦀️.rs"]
-pub mod delete_selection;
-#[path = "🧬️duplicate-selection/🦀️.rs"]
-pub mod duplicate_selection;
-#[path = "🚚️translate-selection/🦀️.rs"]
-pub mod translate_selection;
-#[path = "🩺️patch-vortex/🦀️.rs"]
-pub mod patch_vortex;
 #[path = "🚨️refusal/🦀️.rs"]
 pub mod refusal;
-#[path = "🔄️rotate-selection/🦀️.rs"]
-pub mod rotate_selection;
-#[path = "🧲️drop-vortex/🦀️.rs"]
-pub mod drop_vortex;
-#[path = "🎯️focus-selection/🦀️.rs"]
-pub mod focus_selection;
-#[path = "🧭️standard-view/🦀️.rs"]
-pub mod standard_view;
 #[path = "🗃️metadata/🦀️.rs"]
 pub mod metadata;
 #[path = "🏷️patch-metadata/🦀️.rs"]
 pub mod patch_metadata;
+#[path = "selection_commands.rs"]
+mod selection_commands;
+pub use selection_commands::{delete_selection, duplicate_selection, translate_selection, rotate_selection, focus_selection};
+#[path = "brush_commands.rs"]
+mod brush_commands;
+pub use brush_commands::{hover_surface, leave_surface, place_vortex, set_brush_flip, set_brush_radius, set_brush_vortex_kind};
+#[path = "window_commands.rs"]
+mod window_commands;
+pub use window_commands::{set_active_representation, set_window_representations, set_window_arrangement, set_window_spacing, toggle_window_representation, set_camera, standard_view};
+#[path = "vortex_commands.rs"]
+mod vortex_commands;
+pub use vortex_commands::{add_vortex, add_vortex_kind, remove_vortex, remove_vortex_kind, patch_vortex, drop_vortex};
 //#endregion 🪢️Mounts
 
 #[cfg(test)]

@@ -13,5 +13,6 @@
       "text": "{\"version\":1}"
     }
   ],
-  "expectedFiles": 3
+  "expectedFiles": 3,
+  "snapshotReceiptPath": ".cache/b/p/m/package"
 }

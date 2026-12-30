@@ -71,6 +71,7 @@ pub enum OriginalReceivingOperation<'operation,T=()>{
  Receive(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant)->Result<T,ValueError>),
  ReceiveWithWork(&'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,semio_framework_value_retained_clone::RetainedCloneGrant,u64)->Result<T,ValueError>),
  ReceiveScoped {
+  scope_funded:bool,
   run: &'operation mut dyn FnMut(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>, semio_framework_value_retained_clone::RetainedCloneGrant, u64) -> Result<T, ValueError>,
   observe: Option<&'operation mut dyn FnMut(&mut T, semio_framework_value_retained_clone::RetainedCloneProgress, u64) -> Result<(), ValueError>>,
  },
@@ -86,7 +87,7 @@ mod tests {
  fn scoped_receiving_has_typed_non_retirement_ownership() {
   let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️scoped-receiving.json")).unwrap();
   let mut run = |_: &mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>, _: semio_framework_value_retained_clone::RetainedCloneGrant, _: u64| Ok::<u8, ValueError>(7);
-  let operation = OriginalReceivingOperation::ReceiveScoped { run: &mut run, observe: None };
+  let operation = OriginalReceivingOperation::ReceiveScoped { scope_funded:false, run: &mut run, observe: None };
   assert_eq!(operation.is_typed(), fixture["typed"].as_bool().unwrap());
   assert_eq!(operation.is_retirement(), fixture["retirement"].as_bool().unwrap());
  }

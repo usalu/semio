@@ -1,0 +1,5 @@
+# Eleventh Wasm scheduling
+
+Run 20261228T144514454Z-16484-xacz7m first reported no worker slot fitting a final. Its subsequent component-jobs event says release-00-lean runs alone under the warden with the available parent grant after no wider grant arrived. It reported a 1,332 MiB predicted-space shortfall and automatic ended-run and incremental relief, then admitted 968/968 source units. At 15:16:45 the coordinator observed 116 units processed, 20 fleet restores, one local and three fleet units running, with no error. Local pass placement does not preclude remote unit execution.
+
+The scheduler refreshes fleet availability every 5 seconds and waits at most 30 seconds in the compatible-fleet busy branch before considering parent-grant growth. Growth has its own configured wait; when no wider grant arrives but the parent carries some capacity, the alone path starts immediately if no other pass runs, or is bounded by 600 seconds with others. The explicit runs-alone event marks pass placement; Cargo unit events establish actual compilation. No build, configuration, or cache operation was initiated by this audit.

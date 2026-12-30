@@ -1,0 +1,11 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+@@ -93,7 +93,7 @@
+         }, || public_catalogue::storage_backend(root, env, interrupt));
+         if interrupt() { return Some(130); }
+         let (language, backend) = match admission { Ok(value) => value, Err(reason) => {
+-            if query.is_none() && project.is_none() && (task.is_some() || file.is_some()) { return None; }
++            if query.is_none() && project.is_none() && task.is_none() && file.is_some() { return None; }
+             let both = ["en","de"].map(|language| public_catalogue::native_refused(language,reason.code()).unwrap_or_default());
+             if let Ok(mut output)=WorkerOutput::stderr(interrupt) { let _=writeln!(output,"{} / {}",both[0],both[1]); }
+             return Some(1);

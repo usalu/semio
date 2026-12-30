@@ -48,9 +48,13 @@ export class ArchiveTransfer {
     this.cache.remember(root.pack, root.spr);
   }
 
-  /** 🔎️ Loads exact bytes into a disposable inspection instance. */
-  async inspect(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<void> {
-    await this.drive("inspectDocumentArchive", DocumentArchiveLoadHost.inspecting(archive), [], signal, progress);
+  /** 🔎️ Returns the inspection operation after the disposable instance acknowledges Ready. */
+  async inspect(archive: DocumentArchivePack, signal?: AbortSignal, progress?: (status: DocumentArchiveLoadStatus) => void): Promise<number> {
+    const host = DocumentArchiveLoadHost.inspecting(archive);
+    await this.drive("inspectDocumentArchive", host, [], signal, progress);
+    const operation = host.operation;
+    if (operation === null) throw new Error("Missing acknowledged inspection operation");
+    return operation;
   }
 
   /** 📋️ Copies an archive into an independently identified document. */

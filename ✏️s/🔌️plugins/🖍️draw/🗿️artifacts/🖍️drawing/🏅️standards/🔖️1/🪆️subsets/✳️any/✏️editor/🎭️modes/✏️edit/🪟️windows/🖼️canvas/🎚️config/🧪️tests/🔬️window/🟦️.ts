@@ -5,7 +5,7 @@ import Ajv from "ajv/dist/2020.js";
 import draft7 from "ajv/dist/refs/json-schema-draft-07.json" with { type: "json" };
 import { applyPatch } from "fast-json-patch";
 import { applyDrawingCanvasWindowConfigMutation, type DrawingCanvasWindowConfig, type DrawingCanvasWindowConfigMutation } from "../../🧬️schema/🟦️.ts";
-import { applyDrawingCanvasWindowTransientMutation, type DrawingCanvasWindowTransient, type DrawingCanvasWindowTransientMutation } from "../../../🫧️transient/🧬️schema/🟦️.ts";
+import { applyDrawingCanvasWindowTransientMutation, parseDrawingCanvasWindowTransient, type DrawingCanvasWindowTransient, type DrawingCanvasWindowTransientMutation } from "../../../🫧️transient/🧬️schema/🟦️.ts";
 import { parseDrawingPresence } from "../../../../../../../👥️presence/🧬️schema/🟦️.ts";
 import { frameworkSourcePath } from "@semio-tech/framework/test/source-text";
 
@@ -19,6 +19,7 @@ type Fixture = {
   configMutations: { windowId: string; windowKindId: string; mutation: DrawingCanvasWindowConfigMutation }[];
   transientMutations: { windowId: string; windowKindId: string; mutation: DrawingCanvasWindowTransientMutation }[];
   rejections: { windowId: string; claimedWindowKindId: string; code: string }[];
+  viewportRejections: unknown[];
 };
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -39,7 +40,13 @@ export function testDrawingCanvasWindowOwnershipOracle(): void {
   const ajv = new Ajv({ strict: true, allErrors: true }).addMetaSchema(draft7);
   ajv.addSchema(viewportSchema);
   assert(ajv.compile(configSchema)(fixture.baseConfig));
-  assert(ajv.compile(transientSchema)(fixture.baseTransient));
+  const validateTransient = ajv.compile(transientSchema);
+  assert(validateTransient(fixture.baseTransient), JSON.stringify(validateTransient.errors));
+  for (const viewportMeasurement of fixture.viewportRejections) {
+    const invalid = { ...fixture.baseTransient, viewportMeasurement };
+    assert.equal(validateTransient(invalid), false);
+    assert.throws(() => parseDrawingCanvasWindowTransient(invalid), /viewportMeasurement/);
+  }
   assert(ajv.compile(presenceSchema)(fixture.presence));
   assert.deepEqual(parseDrawingPresence(fixture.presence), fixture.presence);
   const documentBytes = JSON.stringify(fixture.document);
@@ -56,6 +63,7 @@ export function testDrawingCanvasWindowOwnershipOracle(): void {
   const transientOracle: Record<string, DrawingCanvasWindowTransient> = {};
   for (const row of fixture.transientMutations) {
     target(fixture.windowInstances, row.windowId, row.windowKindId);
+    assert(validateTransient(row.mutation.transient), JSON.stringify(validateTransient.errors));
     transients[row.windowId] = applyDrawingCanvasWindowTransientMutation(transients[row.windowId] ?? fixture.baseTransient, row.mutation);
     transientOracle[row.windowId] = applyPatch(structuredClone(transientOracle[row.windowId] ?? fixture.baseTransient), [{ op: "replace", path: "", value: row.mutation.transient }], false, false).newDocument;
   }

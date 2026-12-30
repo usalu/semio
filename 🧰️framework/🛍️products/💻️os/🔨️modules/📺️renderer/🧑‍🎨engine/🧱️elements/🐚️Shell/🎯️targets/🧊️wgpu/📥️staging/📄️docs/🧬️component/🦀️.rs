@@ -31,6 +31,8 @@ impl DrawRosterDocumentScope {
 pub struct DocumentState {
     pub draw_roster_documents: [Option<DrawRosterDocumentScope>; UI_DOCUMENT_LEASE_SLOTS],
     pub session: Option<ActiveSession>,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub native_window_registry: semio_renderer_wgpu_program_bridge::NativeWindowRegistry,
     pub workspace_clipboard: Option<semio_framework::kernel::ClipboardFragment>,
     #[cfg(not(target_arch = "wasm32"))]
     pub native_clipboard: NativeWorkspaceClipboard,
@@ -56,6 +58,54 @@ pub struct DocumentState {
 }
 
 impl DocumentState {
+    /// 🛑️ Revokes detached reads before a mounted session or window is replaced.
+    pub fn revoke_native_window_scopes(&self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.native_window_registry.revoke();
+    }
+
+    /// 🛑️ Revokes scopes issued to a retired logical window.
+    pub fn revoke_native_window_scope(&self, window: &str) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.native_window_registry.revoke_window(window);
+        #[cfg(target_arch = "wasm32")]
+        let _ = window;
+    }
+
+    /// 🔄️ Replaces the primary session and revokes a displaced owner.
+    pub fn replace_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(old) = self.session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) { self.native_window_registry.revoke_instance(old.instance_id); }
+        core::mem::replace(&mut self.session, next)
+    }
+
+    /// 🔄️ Replaces the spawned session and revokes a displaced owner.
+    pub fn replace_spawned_session(&mut self, next: Option<ActiveSession>) -> Option<ActiveSession> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(old) = self.spawned_session.as_ref().filter(|old| next.as_ref().is_none_or(|new| old.plugin_id != new.plugin_id || old.instance_id != new.instance_id || old.app.id != new.app.id)) { self.native_window_registry.revoke_instance(old.instance_id); }
+        core::mem::replace(&mut self.spawned_session, next)
+    }
+
+    /// 🪟️ Takes the current window body before replacing or retiring it.
+    pub fn replace_window_body(&mut self, window: String, document: Option<UiDocumentLease>) -> Option<UiDocumentLease> {
+        match document { Some(document) => self.window_ui.insert(window, document), None => self.window_ui.remove(&window) }
+    }
+
+    /// 🪟️ Replaces the spawned window body before its owner changes.
+    pub fn replace_spawned_body(&mut self, document: Option<UiDocumentLease>) -> Option<UiDocumentLease> {
+        core::mem::replace(&mut self.spawned_ui, document)
+    }
+
+    /// 🎫️ Lends a window scope only for an exact mounted session and retained body.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_native_window(&self, plugin: &str, instance: u32, app: &str, view: &semio_framework::ViewModel, window: &str) -> Option<semio_renderer_wgpu_program_bridge::NativeWindowWitness> {
+        if !view.window_instances.iter().any(|entry| entry.id == window) { return None; }
+        let primary = self.session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app);
+        let spawned = self.spawned_session.as_ref().is_some_and(|session| session.plugin_id == plugin && session.instance_id == instance && session.app.id == app && session.view_state.window_instances.iter().any(|entry| entry.id == window));
+        if !(primary && self.window_ui.contains_key(window) || spawned && self.spawned_ui.is_some()) { return None; }
+        self.native_window_registry.issue(instance, window)
+    }
+
     /// 🪪️ Records host-proven provenance on the exact retained document allocation.
     pub fn record_draw_roster_document(&mut self, document:&UiDocumentLease, surface:&str, instance:u32, component:Option<[u8;32]>) {
         let Some((slot,epoch))=document.slot_epoch() else{return};

@@ -1,0 +1,27 @@
+{
+  "cases": [
+    {
+      "locale": "en",
+      "tree": "Sheets",
+      "section": "Worksheets",
+      "sheet": "Orders",
+      "remove": "Remove",
+      "create": "New sheet",
+      "add": "Add"
+    },
+    {
+      "locale": "de",
+      "tree": "Blätter",
+      "section": "Arbeitsblätter",
+      "sheet": "Bestellungen",
+      "remove": "Entfernen",
+      "create": "Neues Blatt",
+      "add": "Hinzufügen"
+    }
+  ],
+  "rules": [
+    "aria-prohibited-attr",
+    "aria-required-children",
+    "label-content-name-mismatch"
+  ]
+}

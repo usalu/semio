@@ -8,6 +8,12 @@ pub mod solid;
 #[path = "📦️space-envelopes/🦀️.rs"]
 pub mod space_envelopes;
 
+#[path = "🗣️words/🦀️.rs"]
+pub mod words;
+
+#[path = "🔗️bound-dimensions/🦀️.rs"]
+pub mod bound_dimensions;
+
 #[path = "🔏️shape-fingerprint/🦀️.rs"]
 mod shape_identity;
 pub use shape_identity::{shape_fingerprint, ShapeFingerprintError};
@@ -90,7 +96,7 @@ pub struct PrimitiveKind {
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(any(test, feature = "test-support"), serde(tag = "node", rename_all = "camelCase", rename_all_fields = "camelCase"))]
-#[value(tag = "node", rename_all = "camelCase")]
+#[value(tag = "node", rename_all = "camelCase", rename_all_fields = "camelCase")]
 #[dsl(retire_with="crate::retire_decoded_catalogue_geometry")]
 pub enum GeometryNode {
     Primitive {
@@ -195,6 +201,19 @@ impl GeometryCatalogue {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum OccurrenceCountError { MissingGeometry(String), MissingShape(String), CyclicReference(String), WorkLimit, Cancelled }
 
+impl OccurrenceCountError {
+    /// 🗣️ The cause in English and German, as a part of a sentence.
+    pub fn words(&self) -> (String, String) {
+        match self {
+            Self::MissingGeometry(id) => (format!("the geometry object '{id}' does not exist"), format!("das Geometrieobjekt '{id}' gibt es nicht")),
+            Self::MissingShape(id) => (format!("the geometry object '{id}' has no shape"), format!("das Geometrieobjekt '{id}' hat keine Form")),
+            Self::CyclicReference(id) => (format!("the references of the geometry object '{id}' lead back to it"), format!("die Verweise des Geometrieobjekts '{id}' führen auf es zurück")),
+            Self::WorkLimit => ("more nodes than this application counts".into(), "mehr Knoten, als diese Anwendung zählt".into()),
+            Self::Cancelled => ("the count was cancelled".into(), "die Zählung wurde abgebrochen".into()),
+        }
+    }
+}
+
 /// 👁️ A referenced geometry object or one node of its expanded shape.
 pub enum ShapeVisit<'a> { Object(&'a str, &'a GeometryObject), Node(&'a GeometryNode) }
 
@@ -237,6 +256,18 @@ pub fn visit_shape<'a, E: From<OccurrenceCountError>>(
     Ok(())
 }
 
+/// 🔢️ Counts primitive occurrences, including each resolved reference, under the traversal budget.
+pub fn count_shape_occurrences(catalogue: &GeometryCatalogue, geometry_id: &str, max_nodes: usize, progress: impl FnMut(usize) -> bool) -> Result<usize, OccurrenceCountError> {
+    let mut count = 0usize;
+    visit_shape(catalogue, geometry_id, max_nodes, progress, |event| {
+        if matches!(event, ShapeVisit::Node(GeometryNode::Primitive { .. })) {
+            count = count.checked_add(1).ok_or(OccurrenceCountError::WorkLimit)?;
+        }
+        Ok(())
+    })?;
+    Ok(count)
+}
+
 /// 🔢️ A Type 5 count requires resolved supported static solids and unions.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Type5CountError { Traversal(OccurrenceCountError), Unresolved, Unsupported }
@@ -265,6 +296,27 @@ pub fn count_type5_elements(catalogue: &GeometryCatalogue, geometry_id: &str, ma
 #[cfg(test)]
 mod occurrence_tests {
     use super::*;
+
+    #[test]
+    fn primitive_occurrences_preserve_repeated_references_and_refusals() {
+        let object = |id: &str, shape| GeometryObject {
+            id: id.into(), shape, symbolic: None, spaces: vec![], surfaces: vec![], ports: vec![], parameter_bindings: IdMap::new(),
+        };
+        let mut catalogue = GeometryCatalogue::default();
+        catalogue.objects.cold_insert("leaf".into(), object("leaf", Some(GeometryNode::Primitive { kind: "box".into(), parameters: IdMap::new() })));
+        catalogue.objects.cold_insert("root".into(), object("root", Some(GeometryNode::Boolean {
+            operator: BooleanOperator::Union,
+            children: vec![GeometryNode::Reference { geometry_id: "leaf".into() }, GeometryNode::Reference { geometry_id: "leaf".into() }],
+        })));
+        assert_eq!(count_shape_occurrences(&catalogue, "root", 10, |_| true), Ok(2));
+        assert_eq!(count_shape_occurrences(&catalogue, "root", 2, |_| true), Err(OccurrenceCountError::WorkLimit));
+        assert_eq!(count_shape_occurrences(&catalogue, "root", 10, |_| false), Err(OccurrenceCountError::Cancelled));
+        assert_eq!(count_shape_occurrences(&catalogue, "missing", 10, |_| true), Err(OccurrenceCountError::MissingGeometry("missing".into())));
+        catalogue.objects.cold_insert("cycle".into(), object("cycle", Some(GeometryNode::Reference { geometry_id: "cycle".into() })));
+        assert_eq!(count_shape_occurrences(&catalogue, "cycle", 10, |_| true), Err(OccurrenceCountError::CyclicReference("cycle".into())));
+        catalogue.objects.cold_insert("empty".into(), object("empty", None));
+        assert_eq!(count_shape_occurrences(&catalogue, "empty", 10, |_| true), Err(OccurrenceCountError::MissingShape("empty".into())));
+    }
 
     #[test]
     fn refuses_missing_geometry() {

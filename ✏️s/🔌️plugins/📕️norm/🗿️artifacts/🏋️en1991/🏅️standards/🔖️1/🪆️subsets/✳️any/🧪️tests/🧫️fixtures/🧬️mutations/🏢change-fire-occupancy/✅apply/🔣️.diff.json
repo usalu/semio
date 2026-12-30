@@ -30,6 +30,7 @@
   "assumedHNet": null,
   "fireCompartmentArea": null,
   "fireCompartmentHeight": null,
+  "fireEnclosingArea": null,
   "fireOpeningFactor": null,
   "fireThermalInertia": null,
   "fireOccupancy": "shopping",

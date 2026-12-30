@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemas.assets.semio-tech.com/s/norm/compliance/design-case/schema.json",
-  "artifact": "s.norm-eurocode.en1997",
+  "artifact": "s.norm-eurocode-ground.en1997",
   "inputs": [
     {"key":"precaution_reference","scope":"GEO-F01,GEO-F02,GEO-F03","kind":"text","en":"Special precaution evidence reference","de":"Nachweisreferenz für besondere Maßnahmen","confidence":"high"},
     {"key":"precaution_assessment","scope":"GEO-F01,GEO-F02,GEO-F03","kind":"text","en":"Special precaution assessment","de":"Beurteilung der besonderen Maßnahmen","confidence":"high"},
@@ -159,6 +159,59 @@
         }
       ],
       "example": "unconfined"
+    },
+    {
+      "key": "water_table",
+      "scope": "",
+      "kind": "choice",
+      "en": "Shape of the groundwater table",
+      "de": "Form des Grundwasserspiegels",
+      "confidence": "high",
+      "note": "gwl_level is the level under the crest; standing counts free water in front of the slope",
+      "choices": [
+        {
+          "value": "standing",
+          "en": "Standing water in front of the slope",
+          "de": "Freies Wasser vor der Böschung"
+        },
+        {
+          "value": "horizontal",
+          "en": "Horizontal level that leaves the ground at the slope face",
+          "de": "Waagerechter Spiegel, der an der Böschung austritt"
+        },
+        {
+          "value": "parallel",
+          "en": "Parallel to the ground surface",
+          "de": "Parallel zur Geländeoberfläche"
+        },
+        {
+          "value": "none",
+          "en": "No groundwater",
+          "de": "Kein Grundwasser"
+        }
+      ],
+      "example": "standing"
+    },
+    {
+      "key": "water_table",
+      "scope": "G-01,RW-05,RW-12",
+      "kind": "choice",
+      "en": "Groundwater",
+      "de": "Grundwasser",
+      "confidence": "high",
+      "note": "level asks for z_w, gamma_sat and gamma_w (RW-12 also z_wf); none is the choice of the user, never assumed",
+      "choices": [
+        {
+          "value": "level",
+          "en": "Groundwater at the depth z_w",
+          "de": "Grundwasser in der Tiefe z_w"
+        },
+        {
+          "value": "none",
+          "en": "No groundwater",
+          "de": "Kein Grundwasser"
+        }
+      ]
     },
     {
       "key": "arc_deg",
@@ -344,11 +397,69 @@
       "key": "cells",
       "scope": "HYD-03",
       "kind": "number",
+      "whole": true,
       "en": "Flow net cells across the embedment",
       "de": "Strömungsnetzzellen über die Einbindung",
       "confidence": "medium",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "example": 12
+    },
+    {
+      "key": "concrete_class",
+      "scope": "",
+      "kind": "choice",
+      "en": "Concrete strength class",
+      "de": "Betonfestigkeitsklasse",
+      "confidence": "high",
+      "note": "PILE_CONCRETE_CLASSES; with the area an alternative to ea",
+      "choices": [
+        {
+          "value": "C12/15",
+          "en": "C12/15",
+          "de": "C12/15"
+        },
+        {
+          "value": "C16/20",
+          "en": "C16/20",
+          "de": "C16/20"
+        },
+        {
+          "value": "C20/25",
+          "en": "C20/25",
+          "de": "C20/25"
+        },
+        {
+          "value": "C25/30",
+          "en": "C25/30",
+          "de": "C25/30"
+        },
+        {
+          "value": "C30/37",
+          "en": "C30/37",
+          "de": "C30/37"
+        },
+        {
+          "value": "C35/45",
+          "en": "C35/45",
+          "de": "C35/45"
+        },
+        {
+          "value": "C40/50",
+          "en": "C40/50",
+          "de": "C40/50"
+        },
+        {
+          "value": "C45/55",
+          "en": "C45/55",
+          "de": "C45/55"
+        },
+        {
+          "value": "C50/60",
+          "en": "C50/60",
+          "de": "C50/60"
+        }
+      ]
     },
     {
       "key": "cr",
@@ -732,6 +843,7 @@
       "key": "empirical",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Empirical resistance (1) or not (0)",
       "de": "Erfahrungswerte (1) oder nicht (0)",
       "confidence": "high",
@@ -928,8 +1040,8 @@
       "key": "gamma_sat",
       "scope": "",
       "kind": "number",
-      "en": "Saturated unit weight γ_sat",
-      "de": "Wichte unter Auftrieb γ_sat",
+      "en": "Unit weight of the water-saturated soil γ_sat",
+      "de": "Wichte des wassergesättigten Bodens γ_sat",
       "confidence": "high",
       "unit": "N/m³",
       "unitId": "NewtonPerCubicMetre"
@@ -960,6 +1072,7 @@
       "key": "gk",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Geotechnical category",
       "de": "Geotechnische Kategorie",
       "confidence": "high",
@@ -971,8 +1084,8 @@
       "key": "gwl_level",
       "scope": "",
       "kind": "number",
-      "en": "Groundwater level",
-      "de": "Grundwasserstand",
+      "en": "Groundwater level under the crest, height above the toe",
+      "de": "Grundwasserstand unter der Böschungsschulter, Höhe über dem Böschungsfuß",
       "confidence": "medium",
       "unit": "m",
       "unitId": "Metre"
@@ -1113,8 +1226,8 @@
       "key": "head",
       "scope": "",
       "kind": "number",
-      "en": "Hydraulic head",
-      "de": "Wasserdruckhöhe",
+      "en": "Hydraulic head under the base (0 = no water pressure)",
+      "de": "Wasserdruckhöhe unter der Sohle (0 = kein Wasserdruck)",
       "confidence": "medium",
       "unit": "m",
       "unitId": "Metre"
@@ -1143,6 +1256,7 @@
       "key": "include_depth",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Include the depth factors d_q, d_c (1) or not (0); not in EN 1997-1 Annex D, Hansen/DIN 4017 convention",
       "de": "Tiefenfaktoren d_q, d_c berücksichtigen (1) oder nicht (0); nicht in EN 1997-1 Anhang D, Hansen/DIN-4017-Konvention",
       "confidence": "high",
@@ -1151,7 +1265,7 @@
     },
     {
       "key": "k",
-      "scope": "DEW-01,DEW-02,HYD-03",
+      "scope": "DEW-01,DEW-02,HYD-02,HYD-03",
       "kind": "number",
       "en": "Permeability k",
       "de": "Durchlässigkeit k",
@@ -1217,30 +1331,46 @@
       "en": "Wall type",
       "de": "Wandart",
       "confidence": "medium",
-      "note": "free_earth and cantilever read; propped assumed",
+      "note": "read by RW-07 and RW-12",
       "choices": [
         {
           "value": "free_earth",
-          "en": "Free earth support",
-          "de": "Freie Auflagerung"
-        },
-        {
-          "value": "cantilever",
-          "en": "Cantilever wall",
-          "de": "Eingespannte Wand"
-        },
-        {
-          "value": "propped",
-          "en": "Propped wall",
-          "de": "Gestützte Wand"
+          "en": "Propped wall, free earth support",
+          "de": "Gestützte Wand, freie Auflagerung"
         },
         {
           "value": "fixed_earth",
-          "en": "Fixed earth support (Blum)",
-          "de": "Volle Einspannung (Blum)"
+          "en": "Propped wall, fixed earth support (Blum)",
+          "de": "Gestützte Wand, volle Einspannung (Blum)"
+        },
+        {
+          "value": "cantilever",
+          "en": "Cantilever wall without prop",
+          "de": "Nicht gestützte, eingespannte Wand"
         }
       ],
       "example": "free_earth"
+    },
+    {
+      "key": "kind",
+      "scope": "GI-17",
+      "kind": "choice",
+      "en": "Test kind",
+      "de": "Versuchsart",
+      "confidence": "high",
+      "choices": [
+        {
+          "value": "shear",
+          "en": "Direct shear test (σ, τ)",
+          "de": "Rahmenscherversuch (σ, τ)"
+        },
+        {
+          "value": "triaxial",
+          "en": "Triaxial test (p, q)",
+          "de": "Triaxialversuch (p, q)"
+        }
+      ],
+      "example": "shear"
     },
     {
       "key": "kv",
@@ -1346,6 +1476,7 @@
       "key": "m",
       "scope": "PILE-06,PILE-12",
       "kind": "number",
+      "whole": true,
       "en": "Number of pile rows m",
       "de": "Anzahl Pfahlreihen m",
       "confidence": "high",
@@ -1452,8 +1583,8 @@
       "key": "mx",
       "scope": "",
       "kind": "number",
-      "en": "Moment M_x on the pile group",
-      "de": "Moment M_x auf die Pfahlgruppe",
+      "en": "Design moment M_x,d on the pile group",
+      "de": "Bemessungsmoment M_x,d auf die Pfahlgruppe",
       "confidence": "high",
       "unit": "N·m",
       "unitId": "NewtonMetre"
@@ -1462,8 +1593,8 @@
       "key": "my",
       "scope": "",
       "kind": "number",
-      "en": "Moment M_y on the pile group",
-      "de": "Moment M_y auf die Pfahlgruppe",
+      "en": "Design moment M_y,d on the pile group",
+      "de": "Bemessungsmoment M_y,d auf die Pfahlgruppe",
       "confidence": "high",
       "unit": "N·m",
       "unitId": "NewtonMetre"
@@ -1482,6 +1613,7 @@
       "key": "n",
       "scope": "PILE-06,PILE-12",
       "kind": "number",
+      "whole": true,
       "en": "Number of pile columns n",
       "de": "Anzahl Pfahlspalten n",
       "confidence": "high",
@@ -1593,7 +1725,7 @@
     },
     {
       "key": "p1",
-      "scope": "GI-11",
+      "scope": "GI-11,GI-17",
       "kind": "series",
       "en": "Mean stress p of test 1 (series)",
       "de": "Mittlere Spannung p des Versuchs 1 (Reihe)",
@@ -1650,6 +1782,26 @@
       "confidence": "high",
       "unit": "N",
       "unitId": "Newton"
+    },
+    {
+      "key": "e_t",
+      "scope": "ANC-04",
+      "kind": "number",
+      "en": "Elastic modulus of the tendon E_t",
+      "de": "Elastizitätsmodul des Zugglieds E_t",
+      "confidence": "high",
+      "unit": "Pa",
+      "unitId": "Pascal"
+    },
+    {
+      "key": "a_t",
+      "scope": "ANC-04",
+      "kind": "number",
+      "en": "Cross-section of the tendon A_t",
+      "de": "Querschnittsfläche des Zugglieds A_t",
+      "confidence": "high",
+      "unit": "m²",
+      "unitId": "SquareMetre"
     },
     {
       "key": "passive_share",
@@ -1746,8 +1898,8 @@
       "key": "q",
       "scope": "",
       "kind": "number",
-      "en": "Surcharge q",
-      "de": "Auflast q",
+      "en": "Surcharge q (0 = none)",
+      "de": "Auflast q (0 = keine)",
       "confidence": "high",
       "note": "10e3 in tests",
       "unit": "Pa",
@@ -1765,7 +1917,7 @@
     },
     {
       "key": "q1",
-      "scope": "GI-11",
+      "scope": "GI-11,GI-17",
       "kind": "series",
       "en": "Deviator stress q of test 1 (series)",
       "de": "Deviatorspannung q des Versuchs 1 (Reihe)",
@@ -1916,12 +2068,23 @@
     {
       "key": "radius",
       "scope": "",
-      "kind": "number",
-      "en": "Radius",
-      "de": "Radius",
-      "confidence": "medium",
-      "unit": "m",
-      "unitId": "Metre"
+      "kind": "choice",
+      "en": "Formula of the radius of influence",
+      "de": "Formel der Reichweite",
+      "confidence": "high",
+      "note": "read while r_influence is not entered",
+      "choices": [
+        {
+          "value": "sichardt",
+          "en": "Sichardt",
+          "de": "Sichardt"
+        },
+        {
+          "value": "kusakin",
+          "en": "Kusakin",
+          "de": "Kusakin"
+        }
+      ]
     },
     {
       "key": "raft_depth_factor",
@@ -1966,7 +2129,7 @@
     },
     {
       "key": "rm1",
-      "scope": "PILE-01,PILE-08",
+      "scope": "PILE-01,PILE-08,PILE-10",
       "kind": "series",
       "en": "Measured resistance of test 1 (series)",
       "de": "Gemessener Widerstand des Versuchs 1 (Reihe)",
@@ -1978,6 +2141,7 @@
       "key": "row",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Pile row number",
       "de": "Pfahlreihennummer",
       "confidence": "medium",
@@ -2028,8 +2192,8 @@
       "key": "ru",
       "scope": "",
       "kind": "number",
-      "en": "Pore pressure ratio r_u",
-      "de": "Porenwasserdruckverhältnis r_u",
+      "en": "Pore pressure ratio r_u (0 = from the water table)",
+      "de": "Porenwasserdruckverhältnis r_u (0 = aus dem Grundwasserspiegel)",
       "confidence": "high",
       "unit": "1",
       "unitId": "One"
@@ -2168,6 +2332,7 @@
       "key": "seepage",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Seepage parallel to slope (1) or not (0)",
       "de": "Hangparallele Sickerströmung (1) oder nicht (0)",
       "confidence": "high",
@@ -2182,7 +2347,7 @@
       "en": "Footing shape",
       "de": "Fundamentform",
       "confidence": "medium",
-      "note": "default rect",
+      "note": "the shapes sls_01 reads",
       "choices": [
         {
           "value": "rect",
@@ -2195,19 +2360,14 @@
           "de": "Kreisfundament"
         },
         {
-          "value": "circle_flexible",
-          "en": "Flexible circular footing",
-          "de": "Biegeweiches Kreisfundament"
+          "value": "strip",
+          "en": "Strip footing",
+          "de": "Streifenfundament"
         },
         {
-          "value": "circle_rigid",
-          "en": "Rigid circular footing",
-          "de": "Starres Kreisfundament"
-        },
-        {
-          "value": "factor",
-          "en": "Influence factor",
-          "de": "Einflussbeiwert"
+          "value": "two_to_one",
+          "en": "Rectangular footing, 2:1 load spread",
+          "de": "Rechteckfundament, Lastausbreitung 2:1"
         }
       ],
       "example": "rect"
@@ -2219,18 +2379,8 @@
       "en": "Footing shape",
       "de": "Fundamentform",
       "confidence": "high",
-      "note": "match arm values in sls_01b",
+      "note": "the shapes sls_01b reads",
       "choices": [
-        {
-          "value": "rect",
-          "en": "Rectangular footing",
-          "de": "Rechteckfundament"
-        },
-        {
-          "value": "circle",
-          "en": "Circular footing",
-          "de": "Kreisfundament"
-        },
         {
           "value": "circle_flexible",
           "en": "Flexible circular footing",
@@ -2271,7 +2421,7 @@
     },
     {
       "key": "sigma1",
-      "scope": "GI-12",
+      "scope": "GI-12,GI-17",
       "kind": "series",
       "en": "Normal stress of test 1 (series)",
       "de": "Normalspannung des Versuchs 1 (Reihe)",
@@ -2360,11 +2510,13 @@
       "key": "slices",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of slices",
       "de": "Anzahl Lamellen",
       "confidence": "high",
       "unit": "1",
-      "unitId": "One"
+      "unitId": "One",
+      "example": 60
     },
     {
       "key": "spread",
@@ -2381,6 +2533,7 @@
       "key": "stiff",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Stiff structure (1) or not (0)",
       "de": "Steifes Tragwerk (1) oder nicht (0)",
       "confidence": "high",
@@ -2580,7 +2733,7 @@
     },
     {
       "key": "tau1",
-      "scope": "GI-12",
+      "scope": "GI-12,GI-17",
       "kind": "series",
       "en": "Shear stress of test 1 (series)",
       "de": "Schubspannung des Versuchs 1 (Reihe)",
@@ -2674,8 +2827,8 @@
       "key": "v",
       "scope": "",
       "kind": "number",
-      "en": "Vertical load V",
-      "de": "Vertikallast V",
+      "en": "Design vertical load V_d on the pile group",
+      "de": "Bemessungswert der Vertikallast V_d auf die Pfahlgruppe",
       "confidence": "high",
       "unit": "N",
       "unitId": "Newton"

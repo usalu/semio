@@ -1,0 +1,20 @@
+{
+  "title": "Acoustic Spatial Sound Simulation Plugin",
+  "emoji": "🔊",
+  "status": "open",
+  "description": "Implement the Semio s acoustic plugin with room-acoustic analytics, binaural audition, interactive previews, verification and a static build for acoustic.semio-tech.com.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-30 03:03:26",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "ab842a3a5a5575944244ae06a1d4fb2ba728d84b",
+      "prompt": "Implement the Semio s acoustic plugin with room-acoustic analytics, binaural audition, interactive previews, verification and a static build for acoustic.semio-tech.com.",
+      "llm": "codex",
+      "effort": "medium"
+    }
+  ]
+}

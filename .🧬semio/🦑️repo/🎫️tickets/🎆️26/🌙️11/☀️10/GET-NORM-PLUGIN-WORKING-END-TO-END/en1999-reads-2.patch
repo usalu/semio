@@ -1,0 +1,2082 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 59a545b..49c85f6 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -202,7 +202,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("fatigueCategories[].detailType", m("Detail type", "Detailtyp", None, Some(DETAIL_TYPES))),
+     ("fatigueCategories[].locationX", m("Location x along the member", "Lage x am Bauteil", Some(UnitId::Metre), None)),
+     ("fatigueCategories[].m1", m("S-N slope m1 (0 = from first block)", "Wöhler-Neigung m1 (0 = vom ersten Block)", None, None)),
+-    ("fatigueCategories[].m2", m("S-N slope m2 (0 = m1 + 2)", "Wöhler-Neigung m2 (0 = m1 + 2)", None, None)),
++    ("fatigueCategories[].m2", m("S-N slope m2 (0 = not entered)", "Wöhler-Neigung m2 (0 = nicht eingegeben)", None, None)),
+     ("patchLoads[].id", m("Web patch load", "Stegeinzellast", None, None)),
+     ("patchLoads[].subjectId", m("Member or sheet", "Bauteil oder Blech", None, None)),
+     ("patchLoads[].position", m("Load position", "Lastlage", None, Some(PATCH_POSITIONS))),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+index 3a238cd..f784e81 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs
+@@ -29,7 +29,7 @@ pub fn reference_tables() -> Vec<CatalogueTable> {
+ }
+ 
+ pub fn alloy_table_3_2() -> CatalogueTable {
+-    use semio_s_artifact_norm_en1999_checks::part_1_1::CATALOGUE_ALLOY_ROWS;
++    use semio_s_artifact_norm_en1999_checks::part_1_1::catalogue_alloys;
+     CatalogueTable {
+         id: "table-3-2",
+         title_en: "Aluminium alloys and tempers",
+@@ -42,10 +42,10 @@ pub fn alloy_table_3_2() -> CatalogueTable {
+             CatalogueColumn { id: "rho_o", label_en: "ρ_o,haz", label_de: "ρ_o,WEZ", unit: None },
+             CatalogueColumn { id: "rho_u", label_en: "ρ_u,haz", label_de: "ρ_u,WEZ", unit: None },
+         ],
+-        rows: CATALOGUE_ALLOY_ROWS.iter().map(|(des, props)| CatalogueRow {
+-            id: (*des).into(),
++        rows: catalogue_alloys().into_iter().map(|(des, props)| CatalogueRow {
++            id: des.into(),
+             cells: vec![
+-                CatalogueCell::text(*des),
++                CatalogueCell::text(des),
+                 CatalogueCell::number(props.f_o_pa / 1e6, 0),
+                 CatalogueCell::number(props.f_u_pa / 1e6, 0),
+                 CatalogueCell::number(props.rho_o_haz, 2),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+index 5fcae5f..361cd8b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+@@ -396,7 +396,8 @@ fn fatigue(d: &En1999Snapshot, report: &CheckReport, group: &[&FatigueDetail], g
+     let detail = *group.first()?;
+     let params = na_de::AnnexParams::for_choice(d.annex);
+     let own = part_1_3::detail_category_delta_sigma_c(&detail.detail_category).unwrap_or(detail.delta_sigma_c);
+-    let (m1, m2) = (detail.m1, if detail.m2 > 0.0 { detail.m2 } else { detail.m1 + 2.0 });
++    let (m1, m2) = (detail.m1, part_1_3::second_slope(detail.m2, detail.m1));
++    let (assumed_en, assumed_de) = if detail.m2 > 0.0 { ("", "") } else { (" (not entered, our assumption)", " (nicht eingegeben, unsere Annahme)") };
+     if own <= 0.0 || m1 <= 0.0 {
+         return None;
+     }
+@@ -422,7 +423,7 @@ fn fatigue(d: &En1999Snapshot, report: &CheckReport, group: &[&FatigueDetail], g
+     Some(Diagram2d {
+         id: format!("sn:{}", detail.id),
+         title: loc(&format!("S–N curves by detail category – {}{}", detail.id, tag(true)), &format!("Wöhlerlinien nach Kerbfall – {}{}", detail.id, tag(false))),
+-        description: loc(&format!("Fatigue strength Δσ_R over the cycles N in log–log scale (EN 1999-1-3, Annex J) with slopes m₁ = {m1:.1}, m₂ = {m2:.1}; one marker per spectrum block (γ_Ff·Δσ_Ed at n), Miner damage D = {damage:.2} over {} block(s).", group.len()), &format!("Ermüdungsfestigkeit Δσ_R über den Lastspielen N doppeltlogarithmisch (EN 1999-1-3, Anhang J) mit den Neigungen m₁ = {m1:.1}, m₂ = {m2:.1}; je Kollektivblock ein Marker (γ_Ff·Δσ_Ed bei n), Miner-Schädigung D = {damage:.2} über {} Block/Blöcke.", group.len())),
++        description: loc(&format!("Fatigue strength Δσ_R over the cycles N in log–log scale (EN 1999-1-3, Annex J) with slopes m₁ = {m1:.1}, m₂ = {m2:.1}{assumed_en}; one marker per spectrum block (γ_Ff·Δσ_Ed at n), Miner damage D = {damage:.2} over {} block(s).", group.len()), &format!("Ermüdungsfestigkeit Δσ_R über den Lastspielen N doppeltlogarithmisch (EN 1999-1-3, Anhang J) mit den Neigungen m₁ = {m1:.1}, m₂ = {m2:.1}{assumed_de}; je Kollektivblock ein Marker (γ_Ff·Δσ_Ed bei n), Miner-Schädigung D = {damage:.2} über {} Block/Blöcke.", group.len())),
+         axes: vec![axis("Cycles N", "Lastspiele N", QuantityKind::Dimensionless, "1", AxisScale::Log10, Some((1.0e4, 1.0e8))), axis("Stress range Δσ", "Spannungsschwingbreite Δσ", QuantityKind::Stress, "MPa", AxisScale::Log10, Some((5.0, 300.0)))],
+         series,
+         markers,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 708b1d7..55c1e56 100755
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -51,14 +51,12 @@ K_FI = {"RC1": NDP["ndp.en1990.kfi.1"]["recommended"], "RC2": NDP["ndp.en1990.kf
+ RELIABILITY = {}
+ SB = 5.67e-8
+ 
+-BANDS = {
+-    "aw6060-t6": [(0.025, 160e6, 215e6, True, 0.48, 0.56)],
+-    "aw6061-t6": [(0.025, 240e6, 260e6, True, 0.48, 0.67)],
+-    "aw6063-t6": [(0.025, 160e6, 195e6, False, 0.41, 0.56)],
+-    "aw6082-t6": [(0.005, 250e6, 290e6, True, 0.48, 0.64), (0.025, 260e6, 310e6, True, 0.48, 0.60)],
+-    "aw5083-o": [(0.1, 125e6, 275e6, False, 1.0, 1.0)],
+-    "aw5083-h111": [(0.1, 125e6, 275e6, False, 1.0, 1.0)],
+-}
++BANDS = {}
++for _id in NDP:
++    if _id.startswith("ndp.en1999.alloy.") and _id.endswith(".t-max"):
++        _band = _id.removeprefix("ndp.en1999.").removesuffix(".t-max")
++        BANDS.setdefault(_band.split(".")[1], []).append((ndp(_band + ".t-max"), ndp(_band + ".f-o"), ndp(_band + ".f-u"), ndp(_band + ".buckling-class") == 1, ndp(_band + ".rho-o-haz"), ndp(_band + ".rho-u-haz")))
++BANDS = {key: sorted(bands) for key, bands in BANDS.items()}
+ ALIASES = {"aw6060t6": "aw6060-t6", "en-aw-6060-t6": "aw6060-t6", "aw6061t6": "aw6061-t6", "aw6063t6": "aw6063-t6",
+            "aw6082t6": "aw6082-t6", "aw5083o": "aw5083-o", "aw5083h111": "aw5083-h111"}
+ 
+@@ -206,7 +204,7 @@ def haz_width_for(el):
+ 
+ def behaves_outstand(el):
+     ts, d = el.get("edgeStiffenerThickness", 0.0), el.get("edgeStiffenerDepth", 0.0)
+-    return el["outstand"] and not (ts > 0 and ts >= el["thickness"] and d >= 5 * ts)
++    return el["outstand"] and not (ts > 0 and ts >= el["thickness"] and d >= ndp("edge-stiffener-min-depth-ratio") * ts)
+ 
+ 
+ def plate_rows(table, a, outstand, welded, columns):
+@@ -229,8 +227,20 @@ def rho_c(b_eps, a, outstand, welded):
+     return min(1.0, max(0.0, c1 / b_eps - c2 / b_eps ** 2))
+ 
+ 
++def epsilon(fo):
++    return math.sqrt(ndp("epsilon-reference") / fo)
++
++
++def web_rho_v(slenderness, fo, hw, a):
++    """🕸️ Shear buckling factor of a web panel of depth `hw` and stiffener spacing `a` (0 = none) for the slenderness h_w/t_w."""
++    flat, panel, limit = ndp("shear-buckling-k-tau"), ndp("shear-buckling.k-tau-panel"), ndp("shear-buckling.slenderness-limit")
++    k_tau = flat if a <= 0 else flat + panel * (hw / a) ** 2 if a >= hw else panel + flat * (hw / a) ** 2
++    lam = ndp("shear-buckling.slenderness-factor") * slenderness * math.sqrt(fo / E) * math.sqrt(flat / k_tau)
++    return 1.0 if lam <= limit else limit / lam
++
++
+ def eta_of(psi_):
+-    return 0.7 + 0.3 * psi_ if psi_ > -1 else 0.8 / (1 - psi_)
++    return ndp("stress-gradient.base") + ndp("stress-gradient.slope") * psi_ if psi_ > -1 else ndp("stress-gradient.reversed") / (1 - psi_)
+ 
+ 
+ def cls(b_eps, lim):
+@@ -248,13 +258,13 @@ def tube_dims(s):
+ 
+ 
+ def elem_beta_eps(el, fo, eta):
+-    return (eta if (not el["outstand"] and "web" in el["id"].lower()) else 1.0) * el["width"] / el["thickness"] / math.sqrt(250e6 / fo) if el["thickness"] > 0 else math.inf
++    return (eta if (not el["outstand"] and "web" in el["id"].lower()) else 1.0) * el["width"] / el["thickness"] / epsilon(fo) if el["thickness"] > 0 else math.inf
+ 
+ 
+ def section_class(s, fo, a, eta):
+     if is_tube(s):
+         d, t = tube_dims(s)
+-        return cls(3 * math.sqrt(d / t) / math.sqrt(250e6 / fo), limits(a, False, False))
++        return cls(3 * math.sqrt(d / t) / epsilon(fo), limits(a, False, False))
+     return max([cls(elem_beta_eps(e, fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])] or [1])
+ 
+ 
+@@ -400,7 +410,7 @@ def props(s, ctx):
+     if is_tube(s):
+         d, t = tube_dims(s)
+         di = max(d - 2 * t, 0.0)
+-        f = rho_c(3 * math.sqrt(d / t) / math.sqrt(250e6 / ctx["fo"]), ctx["a"], False, False) if ctx["local"] else 1.0
++        f = rho_c(3 * math.sqrt(d / t) / epsilon(ctx["fo"]), ctx["a"], False, False) if ctx["local"] else 1.0
+         A = math.pi / 4 * (d * d - di * di)
+         I = math.pi / 64 * (d ** 4 - di ** 4)
+         r = dict(a=A * f, iy=I * f, iz=I * f, wy=2 * I / d * f, wz=2 * I / d * f, yg=0.0, zg=0.0, av=2 * A * f / math.pi, af=2 * A * f / math.pi)
+@@ -579,7 +589,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+         wpl_y, wpl_z = plastic(s)
+         if is_tube(s):
+             d, t = tube_dims(s)
+-            gb, glim = 3 * math.sqrt(d / t) / math.sqrt(250e6 / fo), limits(a, False, False)
++            gb, glim = 3 * math.sqrt(d / t) / epsilon(fo), limits(a, False, False)
+         else:
+             cand = [(elem_beta_eps(e, fo, eta), limits(a, behaves_outstand(e), e["welded"])) for e in s.get("elements", [])]
+             gb, glim = max(cand, key=lambda x: x[0] / x[1][2]) if cand else (0.0, (math.inf,) * 3)
+@@ -599,9 +609,7 @@ def member_checks(member, s, mat, annex, out, positions=()):
+         else:
+             rvs = []
+             for a_sp in web_spacings(member["length"], positions):
+-                ktau = (5.34 + 4 * (hw / a_sp) ** 2 if a_sp >= hw else 4.0 + 5.34 * (hw / a_sp) ** 2) if a_sp > 0 else 5.34
+-                lw = 0.35 * (hw / tw) * math.sqrt(fo / E) * math.sqrt(5.34 / ktau)
+-                rvs.append(1.0 if lw <= 0.83 else 0.83 / lw)
++                rvs.append(web_rho_v(hw / tw, fo, hw, a_sp))
+             rv = min(rvs)
+         vb = rv * vpl_z
+         put("en1999.6.2.6.v", abs(vz) / vpl_z if vpl_z else 0.0)
+@@ -839,18 +847,18 @@ def free_member_checks(member, s, mat, annex, vertices, out):
+ 
+ 
+ # ---------------------------------------------------------------- joints
+-FU = {"4.6": 400e6, "5.6": 500e6, "8.8": 800e6, "10.9": 1000e6, "a2-70": 700e6, "a4-70": 700e6, "rivet-6082": 160e6}
+-AS = [(8, 36.6), (10, 58.0), (12, 84.3), (14, 115.0), (16, 157.0), (20, 245.0), (24, 353.0), (27, 459.0), (30, 561.0)]
++FU = {grade: ndp(f"fastener.{grade.replace('.', '-')}.f-u") for grade in ("4.6", "5.6", "8.8", "10.9", "a2-70", "a4-70", "rivet-6082")}
++AS = [(d, ndp(f"stress-area.m{d}")) for d in (8, 10, 12, 14, 16, 20, 24, 27, 30)]
+ 
+ 
+ def stress_area(d):
+     mm = d * 1e3
+     best = min(AS, key=lambda r: abs(r[0] - mm))
+-    return best[1] * 1e-6 if abs(best[0] - mm) < 0.5 else 0.78 * math.pi / 4 * d * d
++    return best[1] * 1e-6 if abs(best[0] - mm) < 0.5 else ndp("stress-area.shank-ratio") * math.pi / 4 * d * d
+ 
+ 
+ def d0_of(d):
+-    return d + (0.002 if d <= 0.024 else 0.003)
++    return d + ndp("hole-clearance.up-to-m24" if d <= 0.024 else "hole-clearance.above-m24")
+ 
+ 
+ def elastic_group(rows, per_row, p1, p2, V, e):
+@@ -958,7 +966,7 @@ def connection_checks(c, mat, member, annex, out):
+             fvrd = ndp("pin.shear-factor") * fup * math.pi / 4 * d * d / GM2
+             fbrd = ndp("pin.bearing-factor") * b["plateThickness"] * d * al["fo"] / GM1
+             med = fed * b["plateThickness"] / 8
+-            mrd = ndp("pin.bending-factor") * math.pi * d ** 3 / 32 * 0.8 * fup / GM2
++            mrd = ndp("pin.bending-factor") * math.pi * d ** 3 / 32 * ndp("pin.yield-ratio") * fup / GM2
+             uv, um = 0.5 * fed / max(fvrd, 1e-9), med / max(mrd, 1e-9)
+             put("en1999.8.5.pin.shear", uv)
+             put("en1999.8.5.pin.bearing", fed / max(fbrd, 1e-9))
+@@ -1183,7 +1191,7 @@ def fire_combo_checks(f, member, s, mat, out, ins, e):
+ 
+ 
+ # ---------------------------------------------------------------- fatigue
+-NC, ND, NL = 2e6, 5e6, 1e8
++NC, ND, NL = (ndp(f"fatigue.{key}") for key in ("n-c", "n-d", "n-l"))
+ 
+ 
+ def detail_dc(cat):
+@@ -1194,7 +1202,7 @@ def detail_dc(cat):
+         v = float(tok)
+     except ValueError:
+         return None
+-    return v * 1e6 if v in (14, 16, 18, 20, 22, 25, 28, 32, 36, 40, 45, 50, 56, 63, 71, 80, 90, 100, 112, 125) else None
++    return ndp(f"fatigue.category.{v:g}") if f"ndp.en1999.fatigue.category.{v:g}" in NDP else None
+ 
+ 
+ def endurance(ds, dc, m1, m2):
+@@ -1219,6 +1227,18 @@ def strength_at(dc, m1, m2, n):
+     return dd * (ND / n) ** (1 / m2)
+ 
+ 
++def open_slope(blocks, dc, m1, entered, gmf):
++    """🕳️ The status of a damage sum whose second slope is not entered: open as soon as a design range lies below the knee, a fail when the blocks above the knee alone exceed 1, and nothing special otherwise."""
++    if entered > 0:
++        return {}
++    knee = dc * (NC / ND) ** (1 / m1)
++    ranges = [(abs(ds) * GFF * gmf, n) for ds, n in blocks]
++    if not any(0 < ds < knee for ds, _ in ranges):
++        return {}
++    proven = sum(n / (NC * (dc / ds) ** m1) for ds, n in ranges if ds >= knee)
++    return {"status": "fail" if proven > 1 else "unverifiedBasis"}
++
++
+ def fatigue_checks(fd, member, annex, out):
+     dc = detail_dc(fd["detailCategory"])
+     if dc is None or fd["m1"] <= 0 or (member is None and fd["memberId"]):
+@@ -1229,8 +1249,9 @@ def fatigue_checks(fd, member, annex, out):
+     n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
+     d = 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
+     rd = strength_at(dc, m1, m2, fd["nCycles"]) / gmf
+-    out.append({"id": f"en1999.1-3.fat.{fd['id']}", "utilization": d})
+-    out.append({"id": f"en1999.1-3.fat.range.{fd['id']}", "utilization": abs(fd["deltaSigmaEd"]) * GFF / max(rd, 1e-9)})
++    out.append({"id": f"en1999.1-3.fat.{fd['id']}", "utilization": d, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"])], dc, m1, fd["m2"], gmf)})
++    beyond = {} if fd["m2"] > 0 or fd["nCycles"] <= ND else {"status": "fail" if abs(fd["deltaSigmaEd"]) * GFF * gmf > sn_corner_d(dc, m1) else "unverifiedBasis"}
++    out.append({"id": f"en1999.1-3.fat.range.{fd['id']}", "utilization": abs(fd["deltaSigmaEd"]) * GFF / max(rd, 1e-9), **beyond})
+ 
+ 
+ def fatigue_spectra(details, members, annex, out):
+@@ -1251,7 +1272,7 @@ def fatigue_spectra(details, members, annex, out):
+         for fd in rows:
+             n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
+             total += 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
+-        out.append({"id": f"en1999.1-3.fat.miner.{first['id']}", "utilization": total})
++        out.append({"id": f"en1999.1-3.fat.miner.{first['id']}", "utilization": total, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"]) for fd in rows], dc, m1, first["m2"], gmf)})
+ 
+ 
+ def category_checks(categories, details, members, annex, out):
+@@ -1265,20 +1286,21 @@ def category_checks(categories, details, members, annex, out):
+         m1 = c["m1"] if c["m1"] > 0 else rows[0]["m1"]
+         if m1 <= 0:
+             continue
+-        m2 = c["m2"] if c["m2"] > 0 else (rows[0]["m2"] if c["m1"] <= 0 and rows[0]["m2"] > 0 else m1 + 2)
++        entered = c["m2"] if c["m2"] > 0 else rows[0]["m2"] if c["m1"] <= 0 else 0.0
++        m2 = entered if entered > 0 else m1 + 2
+         total = 0.0
+         for fd in rows:
+             n_allow = endurance(abs(fd["deltaSigmaEd"]) * GFF * gmf, dc, m1, m2)
+             total += 0.0 if math.isinf(n_allow) else fd["nCycles"] / n_allow
+-        out.append({"id": f"en1999.1-3.fat.category.{c['id']}", "utilization": total})
++        out.append({"id": f"en1999.1-3.fat.category.{c['id']}", "utilization": total, **open_slope([(fd["deltaSigmaEd"], fd["nCycles"]) for fd in rows], dc, m1, entered, gmf)})
+ 
+ 
+-TRANSVERSE = (6.0, 2.0, 0.9, 0.5, 0.02)
++TRANSVERSE = tuple(ndp(f"transverse-load.{key}") for key in ("kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor", "m2-slenderness"))
+ 
+ 
+ def patch_checks(loads, members, sections, materials, out, stiffeners=()):
+     """⬇️ Transverse web load of §6.7.5 with the recalled structure constants (unverified); end loads and sheets stay unevaluated."""
+-    k0, k1, c_cr, chi0, m2f = TRANSVERSE
++    k0, k1, c_cr, chi0, m2f, m2_from = TRANSVERSE
+     for ld in loads:
+         m = members.get(ld["subjectId"])
+         s = sections.get(m["sectionId"]) if m else None
+@@ -1309,7 +1331,7 @@ def patch_checks(loads, members, sections, materials, out, stiffeners=()):
+ 
+             lam = lambda l: math.sqrt(l * tw * fo / fcr)
+             ly = reach(0.0)
+-            if lam(ly) > 0.5:
++            if lam(ly) > m2_from:
+                 ly = reach(m2f * (hw / tf) ** 2)
+             chi = min(chi0 / lam(ly), 1.0)
+             frd = min(frd, fo * chi * ly * tw / GM1)
+@@ -1347,7 +1369,7 @@ def stiffener_checks(stiffeners, members, sections, materials, out):
+         if al is None or min(tw, tf, hw) <= 0 or not 0 < x < m["length"]:
+             continue
+         fo = al["fo"]
+-        eps = math.sqrt(250e6 / fo)
++        eps = epsilon(fo)
+         others = [o["position"] for o in stiffeners if o["girderId"] == st["girderId"]]
+         before = max([v for v in others if v < x] + [0.0])
+         after = min([v for v in others if v > x] + [m["length"]])
+@@ -1356,9 +1378,7 @@ def stiffener_checks(stiffeners, members, sections, materials, out):
+         i_min = k["short"] * hw ** 3 * tw ** 3 / a_min ** 2 if a_min / hw < k["aspect"] else k["long"] * hw * tw ** 3
+         out.append({"id": f"en1999.6.7.6.web-stiffness.{st['id']}", "utilization": i_min / inertia})
+         combos = uls_combos(m)
+-        kt = 5.34 + 4 * (hw / a_max) ** 2 if a_max >= hw else 4.0 + 5.34 * (hw / a_max) ** 2
+-        lw = 0.35 * (hw / tw) * math.sqrt(fo / E) * math.sqrt(5.34 / kt)
+-        rho_v = 1.0 if lw <= 0.83 else 0.83 / lw
++        rho_v = web_rho_v(hw / tw, fo, hw, a_max)
+         n_ed = max(max(0.0, abs(e[2]) - rho_v * hw * tw * fo / (math.sqrt(3.0) * GM1)) + abs(e[6]) for _, e in combos)
+         alpha, lam0 = buckling_curve(al["a"])
+         chi = chi_ap(lam_bar(k["length"] * hw, inertia, area, fo), alpha, lam0)
+@@ -1388,7 +1408,7 @@ def rib_effective(rib, t, fo, a, welded):
+     """🪗 Effective rib under a sagging moment: fixed point of the thickness factors of the compressed flange (b/t) and the web (η·s_w/t, η from the stress ratio of its mid-line ends)."""
+     p, top, bot, h = rib
+     s_w = math.hypot(h, (p - top - bot) / 2)
+-    eps = math.sqrt(250e6 / fo)
++    eps = epsilon(fo)
+     k = [1.0, 1.0, 1.0]
+     for _ in range(60):
+         _, zc, _, _, _ = rib_sections(rib, t, k, 400)
+@@ -1405,7 +1425,7 @@ def rib_resistances(rib, t, fo, a, welded):
+     """🪗 Per pitch: M_Rd sagging and hogging, effective inertia, N_Rd and V_Rd of the rib (unverified web shear rule of the registry rows)."""
+     p, top, bot, h = rib
+     s_w = math.hypot(h, (p - top - bot) / 2)
+-    eps = math.sqrt(250e6 / fo)
++    eps = epsilon(fo)
+     out = {}
+     for sense, r in ("sag", rib), ("hog", (p, bot, top, h)):
+         _, (area, zc, inertia, wt, wb) = rib_effective(r, t, fo, a, welded)
+@@ -1441,7 +1461,7 @@ def sheet_checks(sh, mat, out, profile=None):
+         n, m, v = abs(e[0]), math.hypot(e[3], e[4]), math.hypot(e[1], e[2])
+         rh = al["rho_o"] if sh["welded"] else 1.0
+         if rib is None:
+-            be = b / t / math.sqrt(250e6 / fo)
++            be = b / t / epsilon(fo)
+             lim = limits(a, False, sh["welded"])
+             rho = rho_c(be, a, False, sh["welded"])
+             nrd = rho * b * t * rh * fo / GM1
+@@ -1449,7 +1469,7 @@ def sheet_checks(sh, mat, out, profile=None):
+             vrd = b * t * fo / (math.sqrt(3) * GM1)
+         else:
+             widest = max(rib[1], rib[2], math.hypot(rib[3], (rib[0] - rib[1] - rib[2]) / 2))
+-            be = widest / t / math.sqrt(250e6 / fo)
++            be = widest / t / epsilon(fo)
+             lim = limits(a, False, sh["welded"])
+             nrd = rr["n"] * scale * rh
+             mrd = min(rr["sag"][0], rr["hog"][0]) * scale * rh
+@@ -1489,7 +1509,7 @@ def shell_checks(sl, mat, out):
+     st_cr = 0.92 * E * (t / r) / w
+     tau_cr = 0.75 * E * (t / r) / math.sqrt(w)
+     dw = math.sqrt(r / t) * t / {"A": 40.0, "C": 16.0}.get(sl["fabricationClass"], 25.0)
+-    ax = 0.62 / (1 + 1.91 * (dw / t) ** 1.44)
++    ax = ndp("shell-alpha-x.numerator") / (1 + ndp("shell-alpha-x.factor") * (dw / t) ** ndp("shell-alpha-x.exponent"))
+ 
+     def chi(lam, alpha, lam0, beta=0.6, eta=1.0):
+         if lam <= lam0:
+@@ -1561,8 +1581,9 @@ def torsion_modulus(s):
+ def patch_rd(hw, tw, bf, tf, ss, a_sp, fo):
+     if hw <= 0 or tw <= 0:
+         return 0.0
+-    kf = 6.0 + (2.0 * (hw / a_sp) ** 2 if a_sp > 0 else 0.0)
+-    fcr = 0.9 * kf * E * tw ** 3 / hw
++    k0, k1, c_cr, chi0, m2f, m2_from = TRANSVERSE
++    kf = k0 + (k1 * (hw / a_sp) ** 2 if a_sp > 0 else 0.0)
++    fcr = c_cr * kf * E * tw ** 3 / hw
+     m1 = bf / tw
+     cap = a_sp if a_sp > 0 else math.inf
+ 
+@@ -1571,10 +1592,10 @@ def patch_rd(hw, tw, bf, tf, ss, a_sp, fo):
+ 
+     l = ly(0.0)
+     lf = math.sqrt(l * tw * fo / fcr)
+-    if lf > 0.5:
+-        l = ly(0.02 * (hw / max(tf, 1e-12)) ** 2)
++    if lf > m2_from:
++        l = ly(m2f * (hw / max(tf, 1e-12)) ** 2)
+         lf = math.sqrt(l * tw * fo / fcr)
+-    chi = min(0.5 / max(lf, 1e-9), 1.0)
++    chi = min(chi0 / max(lf, 1e-9), 1.0)
+     return fo * chi * l * tw / GM1
+ 
+ 
+@@ -1611,7 +1632,7 @@ def damage_block(ds, n, dc, m1, m2, gff, gmf):
+ 
+ def sigma_x_cr(r, t, L):
+     w = L / math.sqrt(r * t)
+-    cx = max(1.36 - 1.83 / w + 2.07 / w ** 2, 0.1) if w < ndp("shell-regime.short") else 1.0 if w <= ndp("shell-regime.long-per-r-over-t") * r / t else max(1 + 0.2 * (1 - 2 * w / (r / t)), 0.6)
++    cx = max(ndp("shell-cx.constant") - ndp("shell-cx.linear") / w + ndp("shell-cx.square") / w ** 2, ndp("shell-cx.floor")) if w < ndp("shell-regime.short") else 1.0 if w <= ndp("shell-regime.long-per-r-over-t") * r / t else max(1 + ndp("shell-cx.long-factor") * (1 - 2 * w / (r / t)), ndp("shell-cx.long-floor"))
+     return 0.605 * E * cx * t / r
+ 
+ 
+@@ -1630,7 +1651,7 @@ VECTORS = {
+     "fire_step": lambda th0, amv, dur: member_temperature(amv, dur, th0) - th0,
+     "sigma_x_rcr": sigma_x_cr,
+     "haz_width": haz_width,
+-    "shear_rho": lambda r, fo, hw, a: (lambda lw: 1.0 if lw <= 0.83 else 0.83 / lw)(0.35 * r * math.sqrt(fo / E) * math.sqrt(5.34 / ((5.34 + 4 * (hw / a) ** 2 if a >= hw else 4.0 + 5.34 * (hw / a) ** 2) if a > 0 else 5.34))),
++    "shear_rho": lambda r, fo, hw, a: web_rho_v(r, fo, hw, a),
+     "haz_width_for": lambda t, process, tj: haz_width_for({"thickness": t, "weldProcess": process, "weldTJunction": tj}),
+     "patch_rd": patch_rd,
+     "stress_area": stress_area,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index eca701d..ff4e623 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -25,57 +25,69 @@ def _limit_rule():
+ LIMIT = _limit_rule()
+ 
+ WEB_STIFFENER = tuple("web-stiffener." + key for key in ("strip-factor", "inertia-factor-short", "inertia-factor-long", "aspect-limit", "buckling-length-factor"))
+-CLASS = ("class-limit.*", "local-buckling.*")
++STRENGTH = ("alloy.*",)
++CLASS = (*STRENGTH, "epsilon-reference", "stress-gradient.*", "class-limit.*", "local-buckling.*")
+ CURVE = ("buckling-curve.*",)
+-REGIME = ("shell-regime.*",)
+-BOLT_SHEAR = ("bolt.alpha-*", "bolt.k1-*", "long-joint.*")
++REGIME = (*STRENGTH, "shell-regime.*", "shell-cx.*", "shell-alpha-x.*")
++WEB_SHEAR = (*STRENGTH, "shear-buckling-k-tau", "shear-buckling.*")
++TRANSVERSE = (*STRENGTH, *("transverse-load." + key for key in ("kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor", "m2-slenderness")))
++HOLE = ("hole-clearance.*",)
++FASTENER = ("fastener.*", "stress-area.*")
++FATIGUE = ("fatigue.*",)
++BOLT_SHEAR = (*STRENGTH, *HOLE, *FASTENER, "bolt.alpha-*", "bolt.k1-*", "long-joint.*")
+ CITES = {
+     "1-2.fire": ("gamma-m-fi", *CLASS),
+     "1-2.fire.buckling": ("gamma-m-fi", *CLASS, *CURVE),
+     "1-2.fire.ltb": ("gamma-m-fi", *CLASS, "ltb-curve.*"),
+-    "1-3.fat": ("gamma-mf", "gamma-ff"),
++    "1-3.fat": ("gamma-mf", "gamma-ff", *FATIGUE),
+     "1-4": ("gamma-m1", *CLASS),
+     "1-4.defl": ("deflection-ratio", *CLASS),
+     "1-4.local": ("gamma-m1", *CLASS),
+-    "1-4.web-crippling": ("gamma-m1",),
++    "1-4.web-crippling": ("gamma-m1", *STRENGTH),
+     "1-5.buckle": ("gamma-m1", *REGIME),
+     "1-5.int": ("gamma-m1", *REGIME),
+     "1-5.ring": ("gamma-m1", *REGIME),
+     "1-5.shear": ("gamma-m1", *REGIME),
+-    "6": ("gamma-m1", "gamma-m2"),
++    "1-5.stiffener": ("ring-stiffener.*",),
++    "6": ("gamma-m1", "gamma-m2", *STRENGTH),
+     "6.2.3.n": ("gamma-m1", "gamma-m2", *CLASS, "net-section.*"),
+     "6.2.5.m": ("gamma-m1", "gamma-m2", *CLASS),
+     "6.2.5.mz": ("gamma-m1", "gamma-m2", *CLASS),
+-    "6.2.8.mv": ("gamma-m1", "gamma-m2", *CLASS),
++    "6.2.7.vt": ("gamma-m1", "gamma-m2", *WEB_SHEAR),
++    "6.2.8.mv": ("gamma-m1", "gamma-m2", *CLASS, *WEB_SHEAR),
+     "6.2.9.nm": ("gamma-m1", "gamma-m2", *CLASS, "net-section.*"),
+     "6.3.1": ("gamma-m1", "gamma-m2", *CLASS, *CURVE),
+     "6.3.1.tb": ("gamma-m1", "gamma-m2", *CLASS, *CURVE, "torsional-curve.*"),
+     "6.3.2.ltb": ("gamma-m1", "gamma-m2", *CLASS, "ltb-curve.*"),
+     "6.3.3.int": ("gamma-m1", "gamma-m2", *CLASS, *CURVE, "torsional-curve.*", "ltb-curve.*"),
+-    "6.7.5.web": ("gamma-m1", "transverse-load.kf-base", "transverse-load.kf-slope", "transverse-load.fcr-factor", "transverse-load.chi-const", "transverse-load.m2-factor"),
+-    "6.7.6.web-stiffness": ("gamma-m1", *WEB_STIFFENER),
+-    "6.7.6.web-strength": ("gamma-m1", *WEB_STIFFENER, *CURVE),
++    "6.7.4.vb": ("gamma-m1", "gamma-m2", *WEB_SHEAR),
++    "6.7.5.patch": ("gamma-m1", "gamma-m2", *TRANSVERSE),
++    "6.7.5.web": ("gamma-m1", *TRANSVERSE),
++    "6.7.6.web-stiffness": ("gamma-m1", *WEB_STIFFENER, *STRENGTH),
++    "6.7.6.web-strength": ("gamma-m1", *WEB_STIFFENER, *CURVE, *WEB_SHEAR, "epsilon-reference"),
+     "7.2.defl": ("deflection-ratio", *CLASS),
+     "7.2.defl-qp": ("deflection-ratio", *CLASS),
+     "7.2.sls-freq": ("stress-ratio", *CLASS),
+     "7.2.stress": ("stress-ratio", *CLASS),
+     "8": ("gamma-m2",),
++    "8.5.block": ("gamma-m1", "gamma-m2", *STRENGTH, *HOLE),
+     "8.5.bolt": ("gamma-m2", *BOLT_SHEAR),
+-    "8.5.edge": ("table-8-2.e-min-over-d0",),
++    "8.5.edge": ("table-8-2.e-min-over-d0", *HOLE),
+     "8.5.emax": ("table-8-2.e-max-offset", "table-8-2.e-max-per-t"),
+-    "8.5.gauge": ("table-8-2.p2-over-d0",),
+-    "8.5.net": ("gamma-m1", "gamma-m2", "net-section.*"),
+-    "8.5.pin.bearing": ("gamma-m1", "pin.bearing-factor"),
+-    "8.5.pin.bend": ("gamma-m2", "pin.bending-factor"),
+-    "8.5.pin.int": ("gamma-m2", "pin.bending-factor", "pin.shear-factor"),
+-    "8.5.pin.shear": ("gamma-m2", "pin.shear-factor"),
+-    "8.5.pitch": ("table-8-2.p1-over-d0",),
++    "8.5.gauge": ("table-8-2.p2-over-d0", *HOLE),
++    "8.5.net": ("gamma-m1", "gamma-m2", *STRENGTH, *HOLE, "net-section.*"),
++    "8.5.pin.bearing": ("gamma-m1", *STRENGTH, "pin.bearing-factor"),
++    "8.5.pin.bend": ("gamma-m2", "fastener.*", "pin.bending-factor", "pin.yield-ratio"),
++    "8.5.pin.int": ("gamma-m2", "fastener.*", "pin.bending-factor", "pin.shear-factor", "pin.yield-ratio"),
++    "8.5.pin.shear": ("gamma-m2", "fastener.*", "pin.shear-factor"),
++    "8.5.pitch": ("table-8-2.p1-over-d0", *HOLE),
+     "8.5.pmax": ("table-8-2.p1-max", "table-8-2.p1-max-per-t"),
+-    "8.5.punch": ("gamma-m2", "bolt.punching-factor", "bolt.mean-diameter-ratio"),
+-    "8.5.tension": ("gamma-m2", "bolt.k2"),
++    "8.5.punch": ("gamma-m2", *STRENGTH, "bolt.punching-factor", "bolt.mean-diameter-ratio"),
++    "8.5.tension": ("gamma-m2", *FASTENER, "bolt.k2"),
+     "8.5.vt": ("gamma-m2", *BOLT_SHEAR, "bolt.k2", "bolt.shear-tension-factor"),
+     "8.6.length": ("weld.*",),
+-    "8.6.weld": ("gamma-m1", "gamma-m2", "gamma-mw", "filler.*"),
++    "8.6.haz": ("gamma-m1", "gamma-m2", *STRENGTH),
++    "8.6.weld": ("gamma-m1", "gamma-m2", "gamma-mw", *STRENGTH, "filler.*"),
+ }
+ UNKNOWN_ALLOY = "en1999.3.2.alloy."
+ UNCOMBINED = {"1-2.fire", "1-2.fire.buckling", "1-2.fire.ltb", "1-3.fat", "1-4.defl", "1-4.local", "1-4.web-crippling", "6.7.5.web", "6.7.6.web-stiffness", "7.2.defl", "7.2.defl-qp", "7.2.sls-freq", "7.2.stress", "8.5.edge", "8.5.emax", "8.5.gauge", "8.5.pitch", "8.5.pmax", "8.6.length"}
+@@ -328,6 +340,15 @@ def broken_promises():
+     return {name: rows for name, rows in fails.items() if (name.endswith("-pass") and rows) or (name.endswith("-fail") and not rows)}
+ 
+ 
++def uncited():
++    """🔒️ The closing law on the oracle side: the rows of the outcome documents that compare a value with a limit and whose family in `CITES` names no registry row besides partial and combination factors, without the rows on entered values and required inputs."""
++    folder = pathlib.Path(__file__).resolve().parents[2] / "🧪️tests" / "🧫️fixtures" / "🚦️check-outcome"
++    registry = base().NDP
++    inputs = ("en1999.ref.", "en1999.3.2.alloy.", "en1999.1-2.insulation", "en1999.1-3.fat.site-location.", "en1999.1-4.profile", "en1999.1-5.stiffener-position.", "en1999.6.7.6.web-position.")
++    rows = {row["id"] for path in sorted(folder.glob("*/🔣️.json")) for row in evaluate(json.loads(path.read_text(encoding="utf8")))["checks"] if row["status"] not in ("info", "notApplicable") and row["utilization"] > 0 and not row["id"].startswith(inputs)}
++    return sorted(row for row in rows if all(name.startswith("ndp.en1999.gamma-") for name in cites(row, registry)))
++
++
+ def self_check():
+     """📐 Section constants, the buckling root and the beam deflection against the libraries."""
+     from sectionproperties.analysis import Section
+@@ -337,6 +358,7 @@ def self_check():
+ 
+     broken = broken_promises()
+     assert not broken, broken
++    assert not uncited(), uncited()
+     module = base()
+     assert not mixed_tables(module.NDP), mixed_tables(module.NDP)
+     s = dict(kind="extrudedI", height=0.14, width=0.07, flangeThickness=0.01, webThickness=0.008, outerDiameter=0.0, elements=[])
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️entity-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️entity-checks/🦀️.rs
+index 89fc708..55c491c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️entity-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🎯️entity-checks/🦀️.rs
+@@ -29,8 +29,8 @@ pub fn check_fatigue_category(cat: &FatigueCategory, doc: &En1999Snapshot, annex
+         place = place.remedy(Remedy::at_most(subject("locationX"), q_length(cat.location_x), q_length(member.length), loc("Move the site onto the member.", "Stelle auf das Bauteil verschieben.")));
+     }
+     out.push(place.build());
+-    let Some(dc_category) = part_1_3::detail_category_delta_sigma_c(&cat.detail_category) else {
+-        out.push(reference_fail(format!("en1999.1-3.fat.site-category.{}", cat.id), part, cl, subject("detailCategory"), loc("Annex J detail category", "Kerbfallklasse nach Annex J"), loc(&format!("Unknown detail category '{}'.", cat.detail_category), &format!("Unbekannte Kerbfallklasse '{}'.", cat.detail_category)), part_1_3::CATEGORY_MPA.iter().map(|c| format!("{c:.0}")).collect(), annex, loc("Pick an Annex J detail category.", "Kerbfallklasse aus Annex J wählen.")));
++    let (Some(dc_category), category_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_3::detail_category_delta_sigma_c(&cat.detail_category)) else {
++        out.push(reference_fail(format!("en1999.1-3.fat.site-category.{}", cat.id), part, cl, subject("detailCategory"), loc("Annex J detail category", "Kerbfallklasse nach Annex J"), loc(&format!("Unknown detail category '{}'.", cat.detail_category), &format!("Unbekannte Kerbfallklasse '{}'.", cat.detail_category)), part_1_3::category_ids(), annex, loc("Pick an Annex J detail category.", "Kerbfallklasse aus Annex J wählen.")));
+         return out;
+     };
+     let params = na_de::AnnexParams::for_choice(annex);
+@@ -42,10 +42,14 @@ pub fn check_fatigue_category(cat: &FatigueCategory, doc: &En1999Snapshot, annex
+             &format!("Keine fatigueDetails-Zeile des Bauteils {} mit Kerbfall {} liefert einen Spannungsschwingbreiten-Block für diese Stelle (Δσ_C = {:.0} MPa).", cat.member_id, cat.detail_category, dc_category / 1e6))).build());
+         return out;
+     }
+-    let Some(d) = part_1_3::category_damage(cat, &doc.fatigue_details, params.gamma_ff, params.gamma_mf) else {
++    let (Some(d), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_3::category_damage(cat, &doc.fatigue_details, params.gamma_ff, params.gamma_mf)) else {
+         out.push(CheckResult::assess(id, part, cl, subject("m1"), loc("Fatigue damage of the site", "Ermüdungsschädigung der Stelle")).status(CheckStatus::Fail).annex(annex).explanation(loc("The first S-N slope m1 must be positive (set it on the site or on its first block).", "Die erste Wöhler-Neigung m1 muss positiv sein (an der Stelle oder am ersten Block setzen).")).remedy(Remedy::one_of(subject("m1"), vec!["3".into(), "4".into(), "5".into()], loc("Set the first S-N slope m1 to a positive value, for example 3 to 5 as in the Annex J detail categories.", "Die erste Wöhler-Neigung m1 auf einen positiven Wert setzen, zum Beispiel 3 bis 5 wie bei den Kerbfällen nach Annex J."))).build());
+         return out;
+     };
++    let entered = part_1_3::category_second_slope(cat, &blocks);
++    let ranges: Vec<(f64, f64)> = blocks.iter().map(|b| (b.delta_sigma_ed, b.n_cycles)).collect();
++    let (split, _) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_3::knee_split(&ranges, d.delta_sigma_c, d.m1, params.gamma_ff, params.gamma_mf));
++    let (note_en, note_de) = second_slope_note(entered, split.below);
+     let total = |scale: f64, dc: f64| blocks.iter().map(|b| part_1_3::damage(b.delta_sigma_ed * scale, b.n_cycles, dc, d.m1, d.m2, params.gamma_ff, params.gamma_mf)).sum::<f64>();
+     let mut remedies = Vec::new();
+     if d.total > 1.0 {
+@@ -57,7 +61,7 @@ pub fn check_fatigue_category(cat: &FatigueCategory, doc: &En1999Snapshot, annex
+         for b in &blocks {
+             remedies.push(Remedy::at_most(SubjectRef::new(&b.id, format!("fatigueDetails[id={}].deltaSigmaEd", b.id), label.clone()), q_stress(b.delta_sigma_ed), q_stress(b.delta_sigma_ed * lo), loc(&format!("Scale every block range of the site by {lo:.2}."), &format!("Alle Blockschwingbreiten der Stelle mit {lo:.2} skalieren."))));
+         }
+-        let better: Vec<String> = part_1_3::CATEGORY_MPA.iter().filter(|c| total(1.0, *c * 1.0e6) <= 0.98).map(|c| format!("{c:.0}")).collect();
++        let better = part_1_3::categories_where(|dc| total(1.0, dc) <= 0.98);
+         if !better.is_empty() {
+             remedies.push(Remedy::one_of(subject("detailCategory"), better, loc("Select a higher Annex J detail category.", "Höheren Annex-J-Kerbfall wählen.")));
+         }
+@@ -65,7 +69,7 @@ pub fn check_fatigue_category(cat: &FatigueCategory, doc: &En1999Snapshot, annex
+     let list = blocks.iter().zip(&d.shares).map(|(b, s)| format!("{}: Δσ = {:.1} MPa, n = {:.2e}, D = {s:.3}", b.id, b.delta_sigma_ed / 1e6, b.n_cycles)).collect::<Vec<_>>().join("; ");
+     let text = format!("D = Σ n/N = {:.3} over {} blocks at x = {:.2} m ({:?} detail, category {}: Δσ_C = {:.0} MPa, m1 = {:.1}, m2 = {:.1}, γ_Ff = {:.2}, γ_Mf = {:.2}); governing block {} with {:.0} % of the damage; {list}", d.total, blocks.len(), cat.location_x, cat.detail_type, cat.detail_category, d.delta_sigma_c / 1e6, d.m1, d.m2, params.gamma_ff, params.gamma_mf, blocks[d.governing].id, 100.0 * d.shares[d.governing] / d.total.max(1e-300));
+     let text_de = format!("D = Σ n/N = {:.3} über {} Blöcke bei x = {:.2} m ({:?}-Detail, Kerbfall {}: Δσ_C = {:.0} MPa, m1 = {:.1}, m2 = {:.1}, γ_Ff = {:.2}, γ_Mf = {:.2}); maßgebender Block {} mit {:.0} % der Schädigung; {list}", d.total, blocks.len(), cat.location_x, cat.detail_type, cat.detail_category, d.delta_sigma_c / 1e6, d.m1, d.m2, params.gamma_ff, params.gamma_mf, blocks[d.governing].id, 100.0 * d.shares[d.governing] / d.total.max(1e-300));
+-    out.push(utilization_check(id, part, cl, subject("detailCategory"), loc("Fatigue damage of the site D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung der Stelle D = Σ n/N (Palmgren–Miner)"), q_dim(d.total), q_dim(1.0), annex, &[], loc(&text, &text_de), remedies));
++    out.push(open_without_second_slope(utilization_builder(id, part, cl, subject("detailCategory"), loc("Fatigue damage of the site D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung der Stelle D = Σ n/N (Palmgren–Miner)"), q_dim(d.total), q_dim(1.0), annex, &[category_rows, curve_rows].concat(), loc(&format!("{text}{note_en}"), &format!("{text_de}{note_de}")), remedies), entered <= 0.0 && split.below, split.above > 1.0, subject("m2")).build());
+     out
+ }
+ 
+@@ -160,6 +164,7 @@ fn sheet_patch(load: &PatchLoad, sheet: &ColdFormedSheet, doc: &En1999Snapshot,
+     let keys: Vec<String> = thin::WEB_CRIPPLING_KEYS.iter().map(|k| format!("ndp.en1999.web-crippling.{pos}.{k}")).collect();
+     let mut ndps: Vec<&str> = keys.iter().map(String::as_str).collect();
+     ndps.push(na_de::AnnexParams::GAMMA_M1);
++    ndps.extend(alloy.rows.yielding());
+     let phi = if load.web_angle > 0.0 { load.web_angle.to_degrees() } else { 90.0 };
+     let (t, f_o) = (sheet.thickness, alloy.f_o_pa);
+     let structure = format!("R_w,Rd = α·t²·√(f_o·E)·(1 − c_r·√(r/t))·(c_a + √(c_l·s_s/t))·(c_φ + (φ/90°)²)/γ_M1 for the {pos} load position with t = {:.2} mm, r = {:.1} mm, s_s = {:.1} mm, φ = {phi:.0}°, f_o = {:.0} MPa, γ_M1 = {:.2}, F_Ed = {:.2} kN", t * 1e3, load.corner_radius * 1e3, load.bearing_length * 1e3, f_o / 1e6, params.gamma_m1, load.load / 1e3);
+@@ -204,9 +209,9 @@ fn member_patch(load: &PatchLoad, member: &AluminiumMember, doc: &En1999Snapshot
+     }
+     if load.load == 0.0 { return vec![patch_without_load(id, part, cl, subject("load"), title, annex)]; }
+     let s_s = if load.bearing_length > 0.0 { load.bearing_length } else { member.bearing_length };
+-    let keys = ["kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor"].map(|k| format!("ndp.en1999.transverse-load.{k}"));
+-    let mut ndps: Vec<&str> = keys.iter().map(String::as_str).collect();
++    let mut ndps = thin::TRANSVERSE_LOAD_ROWS.to_vec();
+     ndps.push(na_de::AnnexParams::GAMMA_M1);
++    ndps.extend(alloy.rows.yielding());
+     let f_o = alloy.f_o_pa;
+     let web_panels = web_stiffener::web_panels(member.length, &web_stiffener::positions_of(&doc.transverse_stiffeners, &member.id));
+     let spacings = web_stiffener::spacings(&web_panels);
+@@ -418,6 +423,7 @@ pub fn check_transverse_stiffener(st: &TransverseStiffener, doc: &En1999Snapshot
+     let ids: Vec<String> = web_stiffener::KEYS.iter().map(|k| format!("ndp.en1999.web-stiffener.{k}")).collect();
+     let mut ndps: Vec<&str> = ids.iter().map(String::as_str).collect();
+     ndps.push(na_de::AnnexParams::GAMMA_M1);
++    ndps.extend(alloy.rows.yielding());
+     let two = st.sides == semio_s_artifact_norm_en1999_model::StiffenerSides::Two;
+     let Some(k) = web_stiffener::constants(annex) else {
+         out.push(unverified_structure(format!("en1999.6.7.6.web-stiffness.{}", st.id), part, cl, subject("width"), title, annex, &ndps, ("Required stiffness of the transverse stiffener with its effective web strip: the structure constants ndp.en1999.web-stiffener.* are not registered as numbers.".to_owned(), "Erforderliche Steifigkeit der Quersteife mit mitwirkendem Stegstreifen: die Strukturkonstanten ndp.en1999.web-stiffener.* sind nicht als Zahlen registriert.".to_owned())));
+@@ -425,7 +431,8 @@ pub fn check_transverse_stiffener(st: &TransverseStiffener, doc: &En1999Snapshot
+     };
+     let params = na_de::AnnexParams::for_choice(annex);
+     let f_o = alloy.f_o_pa;
+-    let eps = part_1_1::epsilon(f_o);
++    let (eps, eps_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::epsilon(f_o));
++    ndps.extend(eps_rows);
+     let positions: Vec<f64> = doc.transverse_stiffeners.iter().filter(|s| s.girder_id == st.girder_id).map(|s| s.position).collect();
+     let (before, after) = if inside { web_stiffener::panels(member.length, &positions, st.position) } else { (member.length, member.length) };
+     let (a_min, a_max) = (before.min(after).max(1e-6), before.max(after).max(1e-6));
+@@ -449,7 +456,9 @@ pub fn check_transverse_stiffener(st: &TransverseStiffener, doc: &En1999Snapshot
+     for r in remedies { b = b.remedy(r); }
+     out.push(b.build());
+     let combinations = part_en1990::uls_combinations(member, &params, reliability_class);
+-    let rho_v = part_1_1::shear_buckling_rho(h_w / t_w, f_o, h_w, a_max);
++    let (rho_v, shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::shear_buckling_rho(h_w / t_w, f_o, h_w, a_max));
++    ndps.extend(shear_rows);
++    ndps.push(alloy.rows.buckling_class);
+     let (n_ed, v_ed, f_loc) = combinations
+         .iter()
+         .map(|g| (web_stiffener::axial_demand(g.v_z_ed, rho_v, h_w, t_w, f_o, g.f_loc_ed, params.gamma_m1), g.v_z_ed.abs(), g.f_loc_ed.abs()))
+@@ -514,7 +523,7 @@ pub fn check_edge_stiffeners(member: &AluminiumMember, section: &AluminiumSectio
+         let k = thin::edge_stiffener_spring(el.thickness, el.width);
+         let text = format!("Lip {:.1} × {:.1} mm on the outstand {:.1} × {:.1} mm of member {}: K = {:.3e} N/m², A_s = {:.0} mm², I_s = {:.3e} mm⁴, σ_cr,s = 2·√(K·E·I_s)/A_s = {:.1} MPa, f_o = {:.0} MPa, λ̄_s = {:.3} against λ̄_s,max = {:.2} (registry row, mechanics threshold)", el.edge_stiffener_depth * 1e3, el.edge_stiffener_thickness * 1e3, el.width * 1e3, el.thickness * 1e3, member.id, k, a_s * 1e6, i_s * 1e12, sigma_cr / 1e6, f_o / 1e6, lambda_s, limit);
+         let text_de = format!("Randsteife {:.1} × {:.1} mm am Kragarm {:.1} × {:.1} mm des Bauteils {}: K = {:.3e} N/m², A_s = {:.0} mm², I_s = {:.3e} mm⁴, σ_cr,s = 2·√(K·E·I_s)/A_s = {:.1} MPa, f_o = {:.0} MPa, λ̄_s = {:.3} gegen λ̄_s,max = {:.2} (Registerzeile, mechanische Schwelle)", el.edge_stiffener_depth * 1e3, el.edge_stiffener_thickness * 1e3, el.width * 1e3, el.thickness * 1e3, member.id, k, a_s * 1e6, i_s * 1e12, sigma_cr / 1e6, f_o / 1e6, lambda_s, limit);
+-        let mut b = CheckResult::assess(id, part, cl.clone(), subject("edgeStiffenerDepth"), title).utilization(q_dim(u), q_dim(1.0)).annex(annex).explanation(loc(&text, &text_de)).ndps(&[limit_id]);
++        let mut b = CheckResult::assess(id, part, cl.clone(), subject("edgeStiffenerDepth"), title).utilization(q_dim(u), q_dim(1.0)).annex(annex).explanation(loc(&text, &text_de)).ndps(&[limit_id]).ndps(&alloy.rows.yielding());
+         for r in remedies { b = b.remedy(r); }
+         out.push(assumed_limit(b).build());
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔄️fatigue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔄️fatigue/🦀️.rs
+index f7a9a9d..b739596 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔄️fatigue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔄️fatigue/🦀️.rs
+@@ -1,7 +1,62 @@
+-//! 🔄️ EN 1999-1-3 fatigue: the S–N math of `fatigue_math` (re-exported) and the grouping of fatigue details into spectra. See [`super`].
++//! 🔄️ EN 1999-1-3 fatigue: the S–N math of `fatigue_math` with the cycle numbers and detail categories of the registry, and the grouping of fatigue details into spectra. See [`super`].
+ 
+ use crate::*;
+-pub use semio_s_artifact_norm_en1999_fatigue_math::*;
++pub use semio_s_artifact_norm_en1999_fatigue_math::{Cycles, equivalent_range};
++
++/// 🔖️ Number of the registry row `ndp.en1999.fatigue.<key>`; the read is logged for the check that rests on it.
++fn row(key: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(&format!("ndp.en1999.fatigue.{key}")) }
++
++/// 📎️ N_C, N_D and N_L of the S–N curve from the registry (unverified rows).
++pub fn cycles() -> Cycles { Cycles { n_c: row("n-c"), n_d: row("n-d"), n_l: row("n-l") } }
++
++/// 📋 The detail categories of Annex J with a registry row, ascending; the category number is Δσ_C in MPa, the slopes m1 and m2 are inputs of each fatigue detail.
++pub const CATEGORIES: [&str; 20] = ["14", "16", "18", "20", "22", "25", "28", "32", "36", "40", "45", "50", "56", "63", "71", "80", "90", "100", "112", "125"];
++
++/// 📋 Detail category Δσ_C [Pa] from the registry (unknown categories return `None`).
++pub fn detail_category_delta_sigma_c(category: &str) -> Option<f64> {
++    let entered: f64 = category.trim().trim_end_matches("-weld").parse().ok()?;
++    CATEGORIES.iter().find(|id| id.parse::<f64>().is_ok_and(|number| (number - entered).abs() < 1e-9)).map(|id| row(&format!("category.{id}")))
++}
++
++/// 📋 The category ids (`"71"`) of every Annex J row, in ascending order.
++pub fn category_ids() -> Vec<String> { CATEGORIES.iter().map(|id| (*id).to_owned()).collect() }
++
++/// 📋 The categories whose Δσ_C meets `holds`, for a remedy; their rows are not cited by the next check.
++pub fn categories_where(holds: impl Fn(f64) -> bool) -> Vec<String> {
++    semio_s_plugin_norm_compliance::record_ndp_reads(|| CATEGORIES.iter().filter(|id| detail_category_delta_sigma_c(id).is_some_and(&holds)).map(|id| (*id).to_owned()).collect()).0
++}
++
++/// 📈 [`Cycles::delta_sigma_d`] with the registry [`cycles`].
++pub fn delta_sigma_d(delta_sigma_c: f64, m1: f64) -> f64 { cycles().delta_sigma_d(delta_sigma_c, m1) }
++
++/// 📈 [`Cycles::delta_sigma_l`] with the registry [`cycles`].
++pub fn delta_sigma_l(delta_sigma_c: f64, m1: f64, m2: f64) -> f64 { cycles().delta_sigma_l(delta_sigma_c, m1, m2) }
++
++/// 📈 [`Cycles::fatigue_strength_pa`] with the registry [`cycles`].
++pub fn fatigue_strength_pa(delta_sigma_c: f64, m1: f64, m2: f64, n_cycles: f64) -> f64 { cycles().fatigue_strength_pa(delta_sigma_c, m1, m2, n_cycles) }
++
++/// 🔁 [`Cycles::cycles_to_failure`] with the registry [`cycles`].
++pub fn cycles_to_failure(delta_sigma: f64, delta_sigma_c: f64, m1: f64, m2: f64) -> f64 { cycles().cycles_to_failure(delta_sigma, delta_sigma_c, m1, m2) }
++
++/// 🧮 [`Cycles::damage`] with the registry [`cycles`].
++pub fn damage(delta_sigma: f64, n_cycles: f64, delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 { cycles().damage(delta_sigma, n_cycles, delta_sigma_c, m1, m2, gamma_ff, gamma_mf) }
++
++/// 🧮 [`Cycles::spectrum_damage`] with the registry [`cycles`].
++pub fn spectrum_damage(blocks: &[(f64, f64)], delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 { cycles().spectrum_damage(blocks, delta_sigma_c, m1, m2, gamma_ff, gamma_mf) }
++
++/// 🤝️ The second slope used in the calculation: the entered one, else the assumption m1 + 2, which was not confirmed in the print of the standard.
++pub fn second_slope(entered: f64, m1: f64) -> f64 { if entered > 0.0 { entered } else { m1 + 2.0 } }
++
++/// 🪜️ The part of a spectrum that needs no second slope: `below` tells whether a design range lies under the knee Δσ_D, where m2 counts, and `above` is the damage of the other blocks, which holds for every m2.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct KneeSplit { pub below: bool, pub above: f64 }
++
++/// 🪜️ [`KneeSplit`] of the `blocks` `(Δσ, n)` for the first slope `m1`.
++pub fn knee_split(blocks: &[(f64, f64)], delta_sigma_c: f64, m1: f64, gamma_ff: f64, gamma_mf: f64) -> KneeSplit {
++    let knee = delta_sigma_d(delta_sigma_c, m1);
++    let over = |range: f64| range.abs() * gamma_ff * gamma_mf >= knee;
++    KneeSplit { below: blocks.iter().any(|(range, _)| *range != 0.0 && !over(*range)), above: blocks.iter().filter(|(range, _)| over(*range)).map(|(range, n)| damage(*range, *n, delta_sigma_c, m1, m1, gamma_ff, gamma_mf)).sum() }
++}
+ 
+ pub fn gamma_mf(annex: AnnexChoice) -> f64 { na_de::AnnexParams::for_choice(annex).gamma_mf }
+ 
+@@ -18,10 +73,10 @@ pub fn spectrum_groups(details: &[FatigueDetail]) -> Vec<Vec<usize>> {
+     groups
+ }
+ 
+-/// 🧮 `(Δσ_C, m1, m2)` of a spectrum from its first row (the S–N curve is the one of the first block; `m2` defaults to `m1 + 2`).
++/// 🧮 `(Δσ_C, m1, m2)` of a spectrum from its first row (the S–N curve is the one of the first block; `m2` by [`second_slope`]).
+ pub fn spectrum_curve(first: &FatigueDetail) -> Option<(f64, f64, f64)> {
+     let dc = detail_category_delta_sigma_c(&first.detail_category)?;
+-    (first.m1 > 0.0).then(|| (dc, first.m1, if first.m2 > 0.0 { first.m2 } else { first.m1 + 2.0 }))
++    (first.m1 > 0.0).then(|| (dc, first.m1, second_slope(first.m2, first.m1)))
+ }
+ 
+ /// 🎯 The stress blocks of a fatigue category: the `fatigueDetails` rows of the same member and detail category.
+@@ -29,13 +84,17 @@ pub fn category_blocks<'a>(category: &FatigueCategory, details: &'a [FatigueDeta
+     details.iter().filter(|d| d.member_id == category.member_id && d.detail_category == category.detail_category).collect()
+ }
+ 
+-/// 🧮 `(Δσ_C, m1, m2)` of a category: Δσ_C from Annex J by the detail category, the slopes from the category row when positive, else from its first block (`m2` defaults to `m1 + 2`).
++/// 🧮 `(Δσ_C, m1, m2)` of a category: Δσ_C from Annex J by the detail category, the slopes from the category row when positive, else from its first block (`m2` by [`second_slope`] of [`category_second_slope`]).
+ pub fn category_curve(category: &FatigueCategory, blocks: &[&FatigueDetail]) -> Option<(f64, f64, f64)> {
+     let dc = detail_category_delta_sigma_c(&category.detail_category)?;
+     let first = blocks.first();
+     let m1 = if category.m1 > 0.0 { category.m1 } else { first.map_or(0.0, |b| b.m1) };
+-    let m2 = if category.m2 > 0.0 { category.m2 } else if category.m1 <= 0.0 && first.is_some_and(|b| b.m2 > 0.0) { first.map_or(0.0, |b| b.m2) } else { m1 + 2.0 };
+-    (m1 > 0.0).then_some((dc, m1, m2))
++    (m1 > 0.0).then(|| (dc, m1, second_slope(category_second_slope(category, blocks), m1)))
++}
++
++/// 🪜️ The second slope entered for a category: its own, else the one of its first block while the category gives no first slope either; 0 when none is entered.
++pub fn category_second_slope(category: &FatigueCategory, blocks: &[&FatigueDetail]) -> f64 {
++    if category.m2 > 0.0 { category.m2 } else if category.m1 <= 0.0 { blocks.first().map_or(0.0, |b| b.m2.max(0.0)) } else { 0.0 }
+ }
+ 
+ /// 📊 Palmgren–Miner damage of one category over its blocks.
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
+index d0db23e..3bcfffa 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs
+@@ -16,31 +16,70 @@ pub struct AlloyProps {
+     pub rho_o_haz: f64,
+     pub rho_u_haz: f64,
+     pub t_max_m: f64,
+-}
++    pub rows: &'static AlloyRows,
++}
++
++/// 🔖️ Registry rows of one alloy temper in one thickness band of Table 3.2; the buckling class is 1 for A and 2 for B.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct AlloyRows {
++    pub key: &'static str,
++    pub t_max: &'static str,
++    pub f_o: &'static str,
++    pub f_u: &'static str,
++    pub buckling_class: &'static str,
++    pub rho_o_haz: &'static str,
++    pub rho_u_haz: &'static str,
++}
++
++impl AlloyRows {
++    fn read(&'static self) -> AlloyProps {
++        semio_s_plugin_norm_compliance::record_ndp_reads(|| AlloyProps {
++            f_o_pa: ndp_common(self.f_o),
++            f_u_pa: ndp_common(self.f_u),
++            buckling_class_a: ndp_common(self.buckling_class) == 1.0,
++            rho_o_haz: ndp_common(self.rho_o_haz),
++            rho_u_haz: ndp_common(self.rho_u_haz),
++            t_max_m: ndp_common(self.t_max),
++            rows: self,
++        }).0
++    }
++
++    /// 🔖️ The rows a check on f_o rests on: the strength and the band it holds for.
++    pub fn yielding(&self) -> Vec<&'static str> { vec![self.f_o, self.t_max] }
+ 
+-const fn row(f_o: f64, f_u: f64, class_a: bool, rho_o: f64, rho_u: f64, t_max: f64) -> AlloyProps {
+-    AlloyProps { f_o_pa: f_o * 1.0e6, f_u_pa: f_u * 1.0e6, buckling_class_a: class_a, rho_o_haz: rho_o, rho_u_haz: rho_u, t_max_m: t_max }
++    /// 🔖️ The rows a check on f_u rests on: the strength and the band it holds for.
++    pub fn ultimate(&self) -> Vec<&'static str> { vec![self.f_u, self.t_max] }
++
++    /// 🔖️ The rows of a classified section or plate: the strength, its band and the buckling class.
++    pub fn classified(&self) -> Vec<&'static str> { vec![self.f_o, self.t_max, self.buckling_class] }
++
++    /// 🔖️ The rows of a plate beside a weld: both strengths, their band and both HAZ factors.
++    pub fn welded(&self) -> Vec<&'static str> { vec![self.f_o, self.f_u, self.t_max, self.rho_o_haz, self.rho_u_haz] }
+ }
+ 
+-/// 🧱 Thickness bands per alloy key, ascending in `t_max_m`; the 6082-T6 bands follow the spec worked example E2-01, the others the repo rows (unverified).
+-pub const ALLOY_BANDS: &[(&str, AlloyProps)] = &[
+-    ("aw6060-t6", row(160.0, 215.0, true, 0.48, 0.56, 0.025)),
+-    ("aw6061-t6", row(240.0, 260.0, true, 0.48, 0.67, 0.025)),
+-    ("aw6063-t6", row(160.0, 195.0, false, 0.41, 0.56, 0.025)),
+-    ("aw6082-t6", row(250.0, 290.0, true, 0.48, 0.64, 0.005)),
+-    ("aw6082-t6", row(260.0, 310.0, true, 0.48, 0.60, 0.025)),
+-    ("aw5083-o", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
+-    ("aw5083-h111", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
+-];
++macro_rules! alloy_rows {
++    ($key:literal, $band:literal) => {
++        AlloyRows {
++            key: $key,
++            t_max: concat!("ndp.en1999.alloy.", $key, ".", $band, ".t-max"),
++            f_o: concat!("ndp.en1999.alloy.", $key, ".", $band, ".f-o"),
++            f_u: concat!("ndp.en1999.alloy.", $key, ".", $band, ".f-u"),
++            buckling_class: concat!("ndp.en1999.alloy.", $key, ".", $band, ".buckling-class"),
++            rho_o_haz: concat!("ndp.en1999.alloy.", $key, ".", $band, ".rho-o-haz"),
++            rho_u_haz: concat!("ndp.en1999.alloy.", $key, ".", $band, ".rho-u-haz"),
++        }
++    };
++}
+ 
+-/// 🔩 One catalogue row per alloy (the thickest band), shared by `resolve_alloy` and the catalogue table.
+-pub const CATALOGUE_ALLOY_ROWS: &[(&str, AlloyProps)] = &[
+-    ("aw6060-t6", row(160.0, 215.0, true, 0.48, 0.56, 0.025)),
+-    ("aw6061-t6", row(240.0, 260.0, true, 0.48, 0.67, 0.025)),
+-    ("aw6063-t6", row(160.0, 195.0, false, 0.41, 0.56, 0.025)),
+-    ("aw6082-t6", row(260.0, 310.0, true, 0.48, 0.60, 0.025)),
+-    ("aw5083-o", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
+-    ("aw5083-h111", row(125.0, 275.0, false, 1.0, 1.0, 0.1)),
++/// 🧱 Thickness bands per alloy key, ascending in thickness (unverified rows).
++pub static ALLOY_BANDS: [AlloyRows; 7] = [
++    alloy_rows!("aw6060-t6", "up-to-25"),
++    alloy_rows!("aw6061-t6", "up-to-25"),
++    alloy_rows!("aw6063-t6", "up-to-25"),
++    alloy_rows!("aw6082-t6", "up-to-5"),
++    alloy_rows!("aw6082-t6", "up-to-25"),
++    alloy_rows!("aw5083-o", "up-to-100"),
++    alloy_rows!("aw5083-h111", "up-to-100"),
+ ];
+ 
+ pub const CATALOGUE_ALLOYS: &[&str] = &["aw6060-t6", "aw6061-t6", "aw6063-t6", "aw6082-t6", "aw5083-o", "aw5083-h111"];
+@@ -60,13 +99,16 @@ fn alloy_key(designation: &str) -> String {
+ 
+ pub fn resolve_alloy(designation: &str) -> Option<AlloyProps> {
+     let key = alloy_key(designation);
+-    CATALOGUE_ALLOY_ROWS.iter().find(|(id, _)| *id == key).map(|(_, p)| *p)
++    ALLOY_BANDS.iter().rev().find(|band| band.key == key).map(AlloyRows::read)
+ }
+ 
++/// 🔩 One catalogue row per alloy (the thickest band), as [`resolve_alloy`] gives it.
++pub fn catalogue_alloys() -> Vec<(&'static str, AlloyProps)> { CATALOGUE_ALLOYS.iter().filter_map(|key| resolve_alloy(key).map(|alloy| (*key, alloy))).collect() }
++
+ /// 📏 The band whose upper thickness limit holds `t` (a thickness exactly on the limit belongs to the lower band).
+ pub fn resolve_alloy_for_thickness(designation: &str, t_m: f64) -> Option<AlloyProps> {
+     let key = alloy_key(designation);
+-    let bands: Vec<AlloyProps> = ALLOY_BANDS.iter().filter(|(id, _)| *id == key).map(|(_, p)| *p).collect();
++    let bands: Vec<AlloyProps> = ALLOY_BANDS.iter().filter(|band| band.key == key).map(AlloyRows::read).collect();
+     bands.iter().copied().find(|p| t_m <= p.t_max_m + 1e-12).or_else(|| bands.last().copied())
+ }
+ 
+@@ -86,7 +128,7 @@ pub fn max_thickness(section: &AluminiumSection) -> f64 {
+ //#endregion 🔖️Alloys
+ 
+ //#region 🔖️Classification
+-pub fn epsilon(f_o_pa: f64) -> f64 { (250.0e6 / f_o_pa).sqrt() }
++pub fn epsilon(f_o_pa: f64) -> f64 { (ndp_common("ndp.en1999.epsilon-reference") / f_o_pa).sqrt() }
+ 
+ /// 🔥 HAZ extent b_haz [m] on each side of a MIG weld (EN 1999-1-1 §6.1.6.3).
+ pub fn haz_width(t_m: f64) -> f64 {
+@@ -106,9 +148,9 @@ pub fn haz_width_for(el: &PlateElement) -> f64 {
+     haz_width(el.thickness) * haz_factor(el.weld_process, el.weld_t_junction)
+ }
+ 
+-/// 📐 An outstand with a complete edge stiffener (lip depth ≥ 5·t_s, t_s ≥ t) behaves like an internal element (unverified rule for §6.1.4.3).
++/// 📐 An outstand with a complete edge stiffener (lip depth ≥ k·t_s with k from `ndp.en1999.edge-stiffener-min-depth-ratio`, t_s ≥ t) behaves like an internal element (unverified rule for §6.1.4.3).
+ pub fn stiffened_outstand(el: &PlateElement) -> bool {
+-    el.outstand && el.edge_stiffener_thickness > 0.0 && el.edge_stiffener_thickness >= el.thickness && el.edge_stiffener_depth >= 5.0 * el.edge_stiffener_thickness
++    el.outstand && el.edge_stiffener_thickness > 0.0 && el.edge_stiffener_thickness >= el.thickness && el.edge_stiffener_depth >= ndp_common("ndp.en1999.edge-stiffener-min-depth-ratio") * el.edge_stiffener_thickness
+ }
+ 
+ /// 🧭 Whether the element is classified and reduced as an outstand.
+@@ -150,7 +192,7 @@ pub fn net_section_factor() -> f64 { ndp_common("ndp.en1999.net-section.factor")
+ 
+ /// 📈 η of an internal element under a stress gradient ψ (EN 1999-1-1 Table 6.2 note).
+ pub fn stress_gradient_eta(psi: f64) -> f64 {
+-    if psi > -1.0 { 0.70 + 0.30 * psi } else { 0.80 / (1.0 - psi) }
++    if psi > -1.0 { ndp_common("ndp.en1999.stress-gradient.base") + ndp_common("ndp.en1999.stress-gradient.slope") * psi } else { ndp_common("ndp.en1999.stress-gradient.reversed") / (1.0 - psi) }
+ }
+ 
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+@@ -755,9 +797,11 @@ pub fn member_interaction_exponents(class: SectionClass, chi_z: f64) -> (f64, f6
+ 
+ /// 🛡️ Shear buckling factor ρ_v of a web (§6.7.4): λ̄_w = 0.35·(h_w/t_w)·√(f_o/E)·√(5.34/k_τ) with k_τ = 5.34 + 4·(h_w/a)² for transverse stiffeners at spacing `a` (a = 0: none).
+ pub fn shear_buckling_rho(hw_over_tw: f64, f_o_pa: f64, hw: f64, a: f64) -> f64 {
+-    let k_tau = if a > 0.0 && a >= hw { 5.34 + 4.0 * (hw / a).powi(2) } else if a > 0.0 { 4.0 + 5.34 * (hw / a).powi(2) } else { 5.34 };
+-    let lw = 0.35 * hw_over_tw * (f_o_pa / na_de::E_PA).sqrt() * (5.34 / k_tau).sqrt();
+-    if lw <= 0.83 { 1.0 } else { 0.83 / lw }
++    let (flat, panel) = (ndp_common("ndp.en1999.shear-buckling-k-tau"), ndp_common("ndp.en1999.shear-buckling.k-tau-panel"));
++    let k_tau = if a > 0.0 && a >= hw { flat + panel * (hw / a).powi(2) } else if a > 0.0 { panel + flat * (hw / a).powi(2) } else { flat };
++    let lw = ndp_common("ndp.en1999.shear-buckling.slenderness-factor") * hw_over_tw * (f_o_pa / na_de::E_PA).sqrt() * (flat / k_tau).sqrt();
++    let limit = ndp_common("ndp.en1999.shear-buckling.slenderness-limit");
++    if lw <= limit { 1.0 } else { limit / lw }
+ }
+ 
+ /// 🌀 Torsion modulus W_t [m³]: closed sections 2·A_m·t_min (round tube 2π·r_m²·t), open sections I_t/t_max (St. Venant only, warping neglected).
+@@ -780,19 +824,8 @@ pub fn torsion_modulus(section: &AluminiumSection) -> f64 {
+ /// 📍 Patch load resistance F_Rd = χ_F·ℓ_y·t_w·f_o/γ_M1 of an unstiffened (or `a`-stiffened) web (EN 1999-1-1 §6.7.5, form of the plate-buckling patch rule; unverified coefficients).
+ pub fn patch_load_resistance(hw: f64, tw: f64, bf: f64, tf: f64, ss: f64, a: f64, f_o_pa: f64, gamma_m1: f64) -> f64 {
+     if hw <= 0.0 || tw <= 0.0 { return 0.0; }
+-    let kf = 6.0 + if a > 0.0 { 2.0 * (hw / a).powi(2) } else { 0.0 };
+-    let f_cr = 0.9 * kf * na_de::E_PA * tw.powi(3) / hw;
+-    let m1 = bf / tw;
+-    let ly = |m2: f64| (ss + 2.0 * tf * (1.0 + (m1 + m2).sqrt())).min(if a > 0.0 { a } else { f64::INFINITY });
+-    let lam = |l: f64| (l * tw * f_o_pa / f_cr).sqrt();
+-    let mut l = ly(0.0);
+-    let mut lf = lam(l);
+-    if lf > 0.5 {
+-        l = ly(0.02 * (hw / tf.max(1e-12)).powi(2));
+-        lf = lam(l);
+-    }
+-    let chi = (0.5 / lf.max(1e-9)).min(1.0);
+-    f_o_pa * chi * l * tw / gamma_m1
++    let constants = crate::part_1_4_1_5::TRANSVERSE_LOAD_ROWS.map(ndp_common);
++    crate::part_1_4_1_5::transverse_load_resistance(hw, tw, tf, bf, f_o_pa, ss, a, constants, gamma_m1).f_rd
+ }
+ //#endregion 🔖️Stability
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
+index 4b12fc5..87b4055 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs
+@@ -3,33 +3,32 @@
+ use crate::part_1_1;
+ use std::f64::consts::PI;
+ 
+-/// 🔩 Fastener material strength f_ub / f_ur [Pa]; bolts by property class and stainless grade, rivets by `rivet-<alloy>` (unverified table).
++/// 🔩 Fastener material strength f_ub / f_ur [Pa] from the registry; bolts by property class and stainless grade, rivets by `rivet-<alloy>`; 0 for an unknown grade.
+ pub fn fastener_fu_pa(grade: &str) -> f64 {
+-    match grade.to_ascii_lowercase().as_str() {
+-        "4.6" => 400.0e6,
+-        "5.6" => 500.0e6,
+-        "8.8" => 800.0e6,
+-        "10.9" => 1000.0e6,
+-        "a2-70" | "a4-70" => 700.0e6,
+-        "rivet-6082" => 160.0e6,
+-        _ => 0.0,
+-    }
++    if is_fastener_grade(grade) { row(&format!("fastener.{}.f-u", grade.to_ascii_lowercase().replace('.', "-"))) } else { 0.0 }
+ }
+ 
++/// 🔩 Whether `grade` is one of [`FASTENER_GRADES`], in any case.
++pub fn is_fastener_grade(grade: &str) -> bool { FASTENER_GRADES.contains(&grade.to_ascii_lowercase().as_str()) }
++
+ pub const FASTENER_GRADES: &[&str] = &["4.6", "5.6", "8.8", "10.9", "a2-70", "a4-70", "rivet-6082"];
+ 
+ pub fn is_rivet(grade: &str) -> bool { grade.to_ascii_lowercase().starts_with("rivet-") }
+ 
+ /// 📏 Tensile stress area A_s [m²] of the metric thread nearest to the nominal diameter.
+ pub fn stress_area(d: f64) -> f64 {
+-    const TABLE: [(f64, f64); 9] = [(8.0, 36.6), (10.0, 58.0), (12.0, 84.3), (14.0, 115.0), (16.0, 157.0), (20.0, 245.0), (24.0, 353.0), (27.0, 459.0), (30.0, 561.0)];
+     let mm = d * 1.0e3;
+-    let nearest = TABLE.iter().min_by(|a, b| (a.0 - mm).abs().partial_cmp(&(b.0 - mm).abs()).unwrap_or(std::cmp::Ordering::Equal)).copied().unwrap_or((mm, PI / 4.0 * mm * mm));
+-    if (nearest.0 - mm).abs() < 0.5 { nearest.1 * 1.0e-6 } else { 0.78 * PI / 4.0 * d * d }
++    match THREADS_MM.iter().find(|thread| (f64::from(**thread) - mm).abs() < 0.5) {
++        Some(thread) => row(&format!("stress-area.m{thread}")) * 1.0e-6,
++        None => row("stress-area.shank-ratio") * PI / 4.0 * d * d,
++    }
+ }
+ 
+-/// 🕳️ Hole diameter d0 = d + 2 mm up to M24, d + 3 mm above.
+-pub fn hole_diameter(d: f64) -> f64 { d + if d <= 0.024 { 0.002 } else { 0.003 } }
++/// 📏 Nominal diameters [mm] of the metric threads with a registry row of their tensile stress area.
++pub const THREADS_MM: [u32; 9] = [8, 10, 12, 14, 16, 20, 24, 27, 30];
++
++/// 🕳️ Hole diameter d0: d with the registry clearance up to M24 or above it.
++pub fn hole_diameter(d: f64) -> f64 { d + row(if d <= 0.024 { "hole-clearance.up-to-m24" } else { "hole-clearance.above-m24" }) }
+ 
+ /// 🔖 Registry row of the minimum spacing p2 of Table 8.2 as a multiple of d0 (unverified, see the row evidence).
+ pub const MIN_SPACING_ROW: &str = "ndp.en1999.table-8-2.p2-over-d0";
+@@ -269,8 +268,8 @@ pub fn min_weld_length(throat: f64) -> f64 { let (per_throat, least) = min_weld_
+ /// 📌 Pin shear resistance of one shear plane F_v,Rd = k·f_up·A/γ_M2 (EN 1993-1-8 Table 3.10 transferred, unverified for EN 1999-1-1 §8.5.10).
+ pub fn pin_shear_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("pin.shear-factor") * fastener_fu_pa(grade) * PI / 4.0 * d * d / gamma_m2 }
+ 
+-/// 📌 Pin bending resistance M_Rd = k·W_el·f_yp/γ_M2 with f_yp = 0.8·f_up (unverified).
+-pub fn pin_bending_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("pin.bending-factor") * PI * d.powi(3) / 32.0 * 0.8 * fastener_fu_pa(grade) / gamma_m2 }
++/// 📌 Pin bending resistance M_Rd = k·W_el·f_yp/γ_M2 with f_yp = `ndp.en1999.pin.yield-ratio`·f_up (unverified).
++pub fn pin_bending_resistance(grade: &str, d: f64, gamma_m2: f64) -> f64 { row("pin.bending-factor") * PI * d.powi(3) / 32.0 * row("pin.yield-ratio") * fastener_fu_pa(grade) / gamma_m2 }
+ 
+ /// 📌 Factor k of the plate bearing resistance at a pin.
+ pub fn pin_bearing_factor() -> f64 { row("pin.bearing-factor") }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
+index 3af0bec..5b59b4e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs
+@@ -16,7 +16,13 @@ pub fn sigma_x_rcr(radius: f64, thickness: f64, length: f64) -> f64 {
+     let w = omega(length, radius, thickness);
+     let r_t = radius / thickness;
+     let (short, long) = regime_limits();
+-    let c_x = if w < short { (1.36 - 1.83 / w + 2.07 / (w * w)).max(0.1) } else if w <= long * r_t { 1.0 } else { (1.0 + 0.2 * (1.0 - 2.0 * w / r_t)).max(0.6) };
++    let c_x = if w < short {
++        (shell_constant("cx.constant") - shell_constant("cx.linear") / w + shell_constant("cx.square") / (w * w)).max(shell_constant("cx.floor"))
++    } else if w <= long * r_t {
++        1.0
++    } else {
++        (1.0 + shell_constant("cx.long-factor") * (1.0 - 2.0 * w / r_t)).max(shell_constant("cx.long-floor"))
++    };
+     shell_constant("sigma-x-factor") * na_de::E_PA * c_x * thickness / radius
+ }
+ 
+@@ -30,10 +36,10 @@ pub fn tau_rcr(radius: f64, thickness: f64, length: f64) -> f64 {
+     shell_constant("tau-factor") * na_de::E_PA * (thickness / radius) / omega(length, radius, thickness).max(1e-6).sqrt()
+ }
+ 
+-/// 🫙 Imperfection factor α_x = 0.62/(1 + 1.91·(Δw_k/t)^1.44) with Δw_k = √(r/t)·t/Q and fabrication quality parameter Q.
++/// 🫙 Imperfection factor α_x = a/(1 + b·(Δw_k/t)^c) with a, b, c from `ndp.en1999.shell-alpha-x.*`, with Δw_k = √(r/t)·t/Q and fabrication quality parameter Q.
+ pub fn alpha_x(radius: f64, thickness: f64, q: f64) -> f64 {
+     let dw = (radius / thickness).sqrt() * thickness / q;
+-    0.62 / (1.0 + 1.91 * (dw / thickness).powf(1.44))
++    shell_constant("alpha-x.numerator") / (1.0 + shell_constant("alpha-x.factor") * (dw / thickness).powf(shell_constant("alpha-x.exponent")))
+ }
+ 
+ /// 🫙 Axial reduction χ_x of the relative slenderness `lambda_bar` with the imperfection factor `alpha` and the registry constants β_x, η_x, λ̄_x0.
+@@ -192,25 +198,28 @@ pub struct TransverseLoad {
+     pub f_rd: f64,
+ }
+ 
+-/// ⬇️ The five structure constants of the transverse web load rule from the registry (`k_F,0`, `k_F,1`, F_cr factor, χ_F constant, m_2 factor); recalled and unverified.
+-pub fn transverse_load_constants(annex: AnnexChoice) -> Option<[f64; 5]> {
+-    let mut out = [0.0; 5];
+-    for (slot, key) in out.iter_mut().zip(["kf-base", "kf-slope", "fcr-factor", "chi-const", "m2-factor"]) {
+-        *slot = semio_s_plugin_norm_compliance::ndp_number_opt(&format!("ndp.en1999.transverse-load.{key}"), annex)?;
++/// 🔖️ Registry rows of the structure constants of the transverse web load rule: `k_F,0`, `k_F,1`, F_cr factor, χ_F constant, m_2 factor and the λ̄_F above which m_2 counts; recalled and unverified.
++pub const TRANSVERSE_LOAD_ROWS: [&str; 6] = ["ndp.en1999.transverse-load.kf-base", "ndp.en1999.transverse-load.kf-slope", "ndp.en1999.transverse-load.fcr-factor", "ndp.en1999.transverse-load.chi-const", "ndp.en1999.transverse-load.m2-factor", "ndp.en1999.transverse-load.m2-slenderness"];
++
++/// ⬇️ The numbers of [`TRANSVERSE_LOAD_ROWS`] for the annex, `None` while one of them is not registered.
++pub fn transverse_load_constants(annex: AnnexChoice) -> Option<[f64; 6]> {
++    let mut out = [0.0; 6];
++    for (slot, row) in out.iter_mut().zip(TRANSVERSE_LOAD_ROWS) {
++        *slot = semio_s_plugin_norm_compliance::ndp_number_opt(row, annex)?;
+     }
+     Some(out)
+ }
+ 
+-/// ⬇️ Transverse load resistance of a web loaded through one flange over `s_s`: k_F = k0 + k1·(h_w/a)², m_1 = f_of·b_f/(f_ow·t_w), m_2 = m2·(h_w/t_f)² for λ̄_F > 0.5, l_y = s_s + 2·t_f·(1 + √(m_1 + m_2)) ≤ a, F_cr = c·k_F·E·t_w³/h_w, λ̄_F = √(l_y·t_w·f_ow/F_cr), χ_F = min(χ0/λ̄_F, 1), F_Rd = f_ow·χ_F·l_y·t_w/γ_M1 (`a` ≤ 0: no transverse stiffeners).
+-pub fn transverse_load_resistance(h_w: f64, t_w: f64, t_f: f64, b_f: f64, f_o: f64, s_s: f64, a: f64, k: [f64; 5], gamma_m1: f64) -> TransverseLoad {
+-    let [k0, k1, c_cr, chi0, m2_factor] = k;
++/// ⬇️ Transverse load resistance of a web loaded through one flange over `s_s`: k_F = k0 + k1·(h_w/a)², m_1 = f_of·b_f/(f_ow·t_w), m_2 = m2·(h_w/t_f)² for λ̄_F above the slenderness limit, l_y = s_s + 2·t_f·(1 + √(m_1 + m_2)) ≤ a, F_cr = c·k_F·E·t_w³/h_w, λ̄_F = √(l_y·t_w·f_ow/F_cr), χ_F = min(χ0/λ̄_F, 1), F_Rd = f_ow·χ_F·l_y·t_w/γ_M1 (`a` ≤ 0: no transverse stiffeners).
++pub fn transverse_load_resistance(h_w: f64, t_w: f64, t_f: f64, b_f: f64, f_o: f64, s_s: f64, a: f64, k: [f64; 6], gamma_m1: f64) -> TransverseLoad {
++    let [k0, k1, c_cr, chi0, m2_factor, m2_slenderness] = k;
+     let k_f = if a > 0.0 { k0 + k1 * (h_w / a).powi(2) } else { k0 };
+     let m1 = f_o * b_f / (f_o * t_w).max(1e-12);
+     let f_cr = c_cr * k_f * na_de::E_PA * t_w.powi(3) / h_w.max(1e-12);
+     let reach = |m2: f64| { let l = s_s + 2.0 * t_f * (1.0 + (m1 + m2).sqrt()); if a > 0.0 { l.min(a) } else { l } };
+     let lambda = |l: f64| (l * t_w * f_o / f_cr.max(1e-12)).sqrt();
+     let l0 = reach(0.0);
+-    let (l_y, lambda_f) = if lambda(l0) > 0.5 { let l = reach(m2_factor * (h_w / t_f.max(1e-12)).powi(2)); (l, lambda(l)) } else { (l0, lambda(l0)) };
++    let (l_y, lambda_f) = if lambda(l0) > m2_slenderness { let l = reach(m2_factor * (h_w / t_f.max(1e-12)).powi(2)); (l, lambda(l)) } else { (l0, lambda(l0)) };
+     let chi_f = (chi0 / lambda_f.max(1e-12)).min(1.0);
+     let l_eff = chi_f * l_y;
+     TransverseLoad { k_f, l_y, f_cr, lambda_f, chi_f, l_eff, f_rd: f_o * l_eff * t_w / gamma_m1 }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🦀️.rs
+index 5cfe071..b20dd3e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🦀️.rs
+@@ -1,58 +1,44 @@
+-//! 🔄️ EN 1999-1-3 fatigue: Annex J detail categories, bilinear S–N curve and Palmgren–Miner damage of stress-range spectra. SI units (Pa, cycles).
++//! 🔄️ EN 1999-1-3 fatigue: bilinear S–N curve and Palmgren–Miner damage of stress-range spectra. SI units (Pa, cycles).
+ //! 🔬 Independent reference: the numpy implementation of `🧰️scripts/en1999-wave4/miner_ref.py`.
+ 
+-/// 📎️ N_C = 2e6 (Δσ_C reference), N_D = 5e6 (knee), N_L = 1e8 (cut-off).
+-pub const N_C: f64 = 2.0e6;
+-pub const N_D: f64 = 5.0e6;
+-pub const N_L: f64 = 1.0e8;
+-
+-/// 📋 The detail categories of Annex J as entities: the category number is Δσ_C in MPa (unverified list; the slopes m1 and m2 are inputs of each fatigue detail).
+-pub const CATEGORY_MPA: [f64; 20] = [14.0, 16.0, 18.0, 20.0, 22.0, 25.0, 28.0, 32.0, 36.0, 40.0, 45.0, 50.0, 56.0, 63.0, 71.0, 80.0, 90.0, 100.0, 112.0, 125.0];
+-
+-/// 📋 Detail category Δσ_C [Pa] (Annex J rows; unknown categories return `None`).
+-pub fn detail_category_delta_sigma_c(category: &str) -> Option<f64> {
+-    let token = category.trim().trim_end_matches("-weld");
+-    let v: f64 = token.parse().ok()?;
+-    CATEGORY_MPA.iter().find(|r| (**r - v).abs() < 1e-9).map(|r| r * 1.0e6)
+-}
+-
+-/// 📋 The category ids (`"71"`) of every Annex J row, in ascending order.
+-pub fn category_ids() -> Vec<String> { CATEGORY_MPA.iter().map(|c| format!("{c:.0}")).collect() }
+-
+-
+-/// 📈 Knee stress Δσ_D = Δσ_C·(N_C/N_D)^(1/m1).
+-pub fn delta_sigma_d(delta_sigma_c: f64, m1: f64) -> f64 { delta_sigma_c * (N_C / N_D).powf(1.0 / m1.max(1e-6)) }
+-
+-/// 📈 Cut-off stress Δσ_L = Δσ_D·(N_D/N_L)^(1/m2).
+-pub fn delta_sigma_l(delta_sigma_c: f64, m1: f64, m2: f64) -> f64 { delta_sigma_d(delta_sigma_c, m1) * (N_D / N_L).powf(1.0 / m2.max(1e-6)) }
+-
+-/// 📈 Bi-linear S–N: Δσ_R(N) with m1 up to N_D, m2 up to N_L and the constant cut-off beyond.
+-pub fn fatigue_strength_pa(delta_sigma_c: f64, m1: f64, m2: f64, n_cycles: f64) -> f64 {
+-    if n_cycles <= 0.0 { return delta_sigma_c; }
+-    if n_cycles <= N_D { return delta_sigma_c * (N_C / n_cycles).powf(1.0 / m1.max(1e-6)); }
+-    let at_nd = delta_sigma_d(delta_sigma_c, m1);
+-    if n_cycles >= N_L { return delta_sigma_l(delta_sigma_c, m1, m2); }
+-    at_nd * (N_D / n_cycles).powf(1.0 / m2.max(1e-6))
+-}
+-
+-/// 🔁 Endurance N(Δσ) of the S–N curve; infinite below the cut-off Δσ_L.
+-pub fn cycles_to_failure(delta_sigma: f64, delta_sigma_c: f64, m1: f64, m2: f64) -> f64 {
+-    if delta_sigma <= 0.0 { return f64::INFINITY; }
+-    let d = delta_sigma_d(delta_sigma_c, m1);
+-    if delta_sigma >= d { return N_C * (delta_sigma_c / delta_sigma).powf(m1); }
+-    if delta_sigma < delta_sigma_l(delta_sigma_c, m1, m2) { return f64::INFINITY; }
+-    N_D * (d / delta_sigma).powf(m2)
+-}
+-
+-/// 🧮 Palmgren–Miner damage D = n/N of one block, evaluated at γ_Ff·γ_Mf·|Δσ|: a range is a magnitude, whatever sign was entered.
+-pub fn damage(delta_sigma: f64, n_cycles: f64, delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 {
+-    let n_allow = cycles_to_failure(delta_sigma.abs() * gamma_ff * gamma_mf, delta_sigma_c, m1, m2);
+-    if n_allow.is_infinite() { 0.0 } else { n_cycles / n_allow }
+-}
+-
+-/// 🧮 Palmgren–Miner damage D = Σ n_i/N_i of a stress-range spectrum given as `(Δσ_i, n_i)` blocks.
+-pub fn spectrum_damage(blocks: &[(f64, f64)], delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 {
+-    blocks.iter().map(|(ds, n)| damage(*ds, *n, delta_sigma_c, m1, m2, gamma_ff, gamma_mf)).sum()
++/// 📎️ The three cycle numbers of the S–N curve: `n_c` the reference of Δσ_C, `n_d` the knee and `n_l` the cut-off.
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub struct Cycles { pub n_c: f64, pub n_d: f64, pub n_l: f64 }
++
++impl Cycles {
++    /// 📈 Knee stress Δσ_D = Δσ_C·(N_C/N_D)^(1/m1).
++    pub fn delta_sigma_d(&self, delta_sigma_c: f64, m1: f64) -> f64 { delta_sigma_c * (self.n_c / self.n_d).powf(1.0 / m1.max(1e-6)) }
++
++    /// 📈 Cut-off stress Δσ_L = Δσ_D·(N_D/N_L)^(1/m2).
++    pub fn delta_sigma_l(&self, delta_sigma_c: f64, m1: f64, m2: f64) -> f64 { self.delta_sigma_d(delta_sigma_c, m1) * (self.n_d / self.n_l).powf(1.0 / m2.max(1e-6)) }
++
++    /// 📈 Bi-linear S–N: Δσ_R(N) with m1 up to N_D, m2 up to N_L and the constant cut-off beyond.
++    pub fn fatigue_strength_pa(&self, delta_sigma_c: f64, m1: f64, m2: f64, n_cycles: f64) -> f64 {
++        if n_cycles <= 0.0 { return delta_sigma_c; }
++        if n_cycles <= self.n_d { return delta_sigma_c * (self.n_c / n_cycles).powf(1.0 / m1.max(1e-6)); }
++        if n_cycles >= self.n_l { return self.delta_sigma_l(delta_sigma_c, m1, m2); }
++        self.delta_sigma_d(delta_sigma_c, m1) * (self.n_d / n_cycles).powf(1.0 / m2.max(1e-6))
++    }
++
++    /// 🔁 Endurance N(Δσ) of the S–N curve; infinite below the cut-off Δσ_L.
++    pub fn cycles_to_failure(&self, delta_sigma: f64, delta_sigma_c: f64, m1: f64, m2: f64) -> f64 {
++        if delta_sigma <= 0.0 { return f64::INFINITY; }
++        let d = self.delta_sigma_d(delta_sigma_c, m1);
++        if delta_sigma >= d { return self.n_c * (delta_sigma_c / delta_sigma).powf(m1); }
++        if delta_sigma < self.delta_sigma_l(delta_sigma_c, m1, m2) { return f64::INFINITY; }
++        self.n_d * (d / delta_sigma).powf(m2)
++    }
++
++    /// 🧮 Palmgren–Miner damage D = n/N of one block, evaluated at γ_Ff·γ_Mf·|Δσ|: a range is a magnitude, whatever sign was entered.
++    pub fn damage(&self, delta_sigma: f64, n_cycles: f64, delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 {
++        let n_allow = self.cycles_to_failure(delta_sigma.abs() * gamma_ff * gamma_mf, delta_sigma_c, m1, m2);
++        if n_allow.is_infinite() { 0.0 } else { n_cycles / n_allow }
++    }
++
++    /// 🧮 Palmgren–Miner damage D = Σ n_i/N_i of a stress-range spectrum given as `(Δσ_i, n_i)` blocks.
++    pub fn spectrum_damage(&self, blocks: &[(f64, f64)], delta_sigma_c: f64, m1: f64, m2: f64, gamma_ff: f64, gamma_mf: f64) -> f64 {
++        blocks.iter().map(|(ds, n)| self.damage(*ds, *n, delta_sigma_c, m1, m2, gamma_ff, gamma_mf)).sum()
++    }
+ }
+ 
+ /// 📊 Equivalent constant-amplitude range Δσ_eq = (Σ n_i·Δσ_i^m / Σ n_i)^(1/m) of a spectrum for the slope `m`.
+@@ -62,11 +48,6 @@ pub fn equivalent_range(blocks: &[(f64, f64)], m: f64) -> f64 {
+     (blocks.iter().map(|(ds, k)| k * ds.powf(m)).sum::<f64>() / n).powf(1.0 / m)
+ }
+ 
+-/// 📈 `(N, Δσ_R)` samples of the S–N curve, log-spaced between `n_min` and `n_max`.
+-pub fn sn_samples(delta_sigma_c: f64, m1: f64, m2: f64, n_min: f64, n_max: f64, count: usize) -> Vec<(f64, f64)> {
+-    (0..=count).map(|i| n_min * (n_max / n_min).powf(i as f64 / count.max(1) as f64)).map(|n| (n, fatigue_strength_pa(delta_sigma_c, m1, m2, n))).collect()
+-}
+-
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️unit/🦀️.rs"]
+ mod tests;
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🧪️tests/🔬️unit/🦀️.rs
+index d154af1..8202f9c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔄️fatigue-math/🧪️tests/🔬️unit/🦀️.rs
+@@ -2,21 +2,23 @@
+ 
+ use super::*;
+ 
++const CYCLES: Cycles = Cycles { n_c: 2.0e6, n_d: 5.0e6, n_l: 1.0e8 };
++
+ const BLOCKS: [(f64, f64); 4] = [(60.0e6, 2.0e5), (40.0e6, 1.0e6), (25.0e6, 5.0e6), (12.0e6, 2.0e7)];
+ 
+ fn close(a: f64, b: f64) { assert!((a / b - 1.0).abs() < 1e-9, "{a} against {b}"); }
+ 
+ #[test]
+ fn the_miner_sum_reproduces_the_numpy_blocks_and_ignores_ranges_below_the_cut_off() {
+-    close(spectrum_damage(&BLOCKS, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.09509099032433865);
+-    close(damage(60.0e6, 2.0e5, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.05642036165499026);
+-    assert_eq!(damage(25.0e6, 5.0e6, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.0);
++    close(CYCLES.spectrum_damage(&BLOCKS, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.09509099032433865);
++    close(CYCLES.damage(60.0e6, 2.0e5, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.05642036165499026);
++    assert_eq!(CYCLES.damage(25.0e6, 5.0e6, 71.0e6, 3.4, 5.4, 1.0, 1.0), 0.0);
+ }
+ 
+ #[test]
+ fn the_knee_and_the_cut_off_of_the_s_n_curve_match_the_reference() {
+-    close(delta_sigma_d(71.0e6, 3.4), 54.2271986648574e6);
+-    close(delta_sigma_l(71.0e6, 3.4, 5.4), 31.13763969961171e6);
++    close(CYCLES.delta_sigma_d(71.0e6, 3.4), 54.2271986648574e6);
++    close(CYCLES.delta_sigma_l(71.0e6, 3.4, 5.4), 31.13763969961171e6);
+ }
+ 
+ #[test]
+@@ -24,16 +26,9 @@ fn the_equivalent_range_is_the_cycle_weighted_power_mean() {
+     close(equivalent_range(&BLOCKS, 3.4), 21.430183581707396e6);
+ }
+ 
+-#[test]
+-fn the_category_entities_cover_annex_j() {
+-    assert_eq!(category_ids().len(), 20);
+-    close(detail_category_delta_sigma_c("71").unwrap(), 71.0e6);
+-    assert!(detail_category_delta_sigma_c("72").is_none());
+-}
+-
+ #[test]
+ fn the_s_n_curve_is_continuous_at_the_knee() {
+-    let at_knee = fatigue_strength_pa(71.0e6, 3.4, 5.4, N_D);
+-    close(at_knee, delta_sigma_d(71.0e6, 3.4));
+-    close(cycles_to_failure(at_knee, 71.0e6, 3.4, 5.4), N_D);
++    let at_knee = CYCLES.fatigue_strength_pa(71.0e6, 3.4, 5.4, CYCLES.n_d);
++    close(at_knee, CYCLES.delta_sigma_d(71.0e6, 3.4));
++    close(CYCLES.cycles_to_failure(at_knee, 71.0e6, 3.4, 5.4), CYCLES.n_d);
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
+index 2be2035..689a3ef 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔗️connection-checks/🦀️.rs
+@@ -28,6 +28,7 @@ struct Bolting {
+     rivet: bool,
+     shear_rows: Vec<&'static str>,
+     tension_rows: Vec<&'static str>,
++    hole_rows: Vec<&'static str>,
+ }
+ 
+ /// 🔖️ The effects `g` with the registry `rows` of the resistances a check compares them with.
+@@ -39,9 +40,9 @@ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na
+     let b = &conn.bolts;
+     let n_bolts = (f64::from(b.rows) * f64::from(b.bolts_per_row)).max(1.0);
+     let l_j = (f64::from(b.rows) - 1.0).max(0.0) * b.pitch;
+-    let f_ub = joints::fastener_fu_pa(&b.material);
+     let ((beta_lf, f_v_rd, f_b_rd, forces), shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+         let beta_lf = joints::long_joint_factor(l_j, b.diameter);
++        let f_ub = joints::fastener_fu_pa(&b.material);
+         (
+             beta_lf,
+             joints::shear_resistance(&b.material, b.diameter, params.gamma_m2) * beta_lf,
+@@ -49,6 +50,8 @@ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na
+             joints::fastener_forces(conn.force_method, b.rows, b.bolts_per_row, b.pitch, b.gauge, d.v, conn.load_eccentricity),
+         )
+     });
++    let shear_rows = [shear_rows, alloy.rows.ultimate()].concat();
++    let (d0, hole_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::hole_diameter(b.diameter));
+     let (f_t_rd, tension_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| joints::tension_resistance(&b.material, b.diameter, params.gamma_m2));
+     let (count, arm) = if b.rows > 1 { (f64::from(b.rows), b.pitch) } else { (f64::from(b.bolts_per_row), b.gauge) };
+     let per_line = n_bolts / count.max(1.0);
+@@ -58,7 +61,7 @@ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na
+     let f_m = if z2 > 0.0 { d.m * z_max / z2 } else { d.m / arm.max(1e-6) };
+     Bolting {
+         n_bolts,
+-        d0: joints::hole_diameter(b.diameter),
++        d0,
+         f_v_rd,
+         f_b_rd,
+         f_t_rd,
+@@ -69,6 +72,7 @@ fn bolting(conn: &AluminiumConnection, alloy: &part_1_1::AlloyProps, params: &na
+         rivet: joints::is_rivet(&b.material),
+         shear_rows,
+         tension_rows,
++        hole_rows,
+     }
+ }
+ 
+@@ -139,7 +143,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     let d = demand(g);
+     let bt = bolting(conn, alloy, params, &d);
+     let b = &conn.bolts;
+-    if joints::fastener_fu_pa(&b.material) <= 0.0 {
++    if !joints::is_fastener_grade(&b.material) {
+         let subject = conn_subject(conn, "bolts.material");
+         out.push(
+             CheckResult::assess(format!("en1999.8.5.grade.{}", conn.id), "DIN EN 1999-1-1", clause("8.5"), subject.clone(), loc("Fastener grade", "Verbindungsmittelgüte"))
+@@ -167,7 +171,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+             format!("F_v,Ed/F_Rd + F_t,Ed/({factor}·F_t,Rd) = {u_vt:.3}"), count_remedies(conn, u_vt));
+         let b_p = joints::punching_resistance(b.diameter, b.plate_thickness, alloy.f_u_pa, params.gamma_m2);
+         let u_p = bt.f_t_ed / b_p.max(1e-9);
+-        emit(out, conn, gaps, annex, g, "en1999.8.5.punch", "8.5", ("Punching shear B_p,Rd", "Durchstanzen B_p,Rd"), "bolts.plateThickness", q_force(bt.f_t_ed), q_force(b_p.max(1e-9)),
++        emit(out, conn, gaps, annex, &resting(g, &alloy.rows.ultimate()), "en1999.8.5.punch", "8.5", ("Punching shear B_p,Rd", "Durchstanzen B_p,Rd"), "bolts.plateThickness", q_force(bt.f_t_ed), q_force(b_p.max(1e-9)),
+             format!("B_p,Rd = {:.2} kN (d_m = {}·d)", b_p / 1e3, joints::mean_diameter_ratio()),
+             if u_p > 1.0 { vec![Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(b.plate_thickness), q_length(b.plate_thickness * u_p * 1.01), loc("Increase the plate thickness.", "Blechdicke erhöhen."))] } else { Vec::new() });
+     }
+@@ -197,7 +201,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+                 Remedy::at_most(conn_subject(conn, path), q_length(actual), q_length(bound), loc("Reduce the distance.", "Abstand verkleinern."))
+             });
+         }
+-        out.push(result.ndp_reads().build());
++        out.push(result.ndps(if is_min { &bt.hole_rows } else { &[] }).ndp_reads().build());
+     }
+     if b.rows > 1 {
+         let p_max = joints::max_pitch(b.plate_thickness);
+@@ -211,7 +215,7 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     }
+     let block = joints::block_tearing(b.rows, b.edge_distance, b.pitch, b.edge_distance, b.diameter, b.plate_thickness, alloy.f_u_pa, alloy.f_o_pa, params.gamma_m1, params.gamma_m2);
+     let u_blk = d.v / block.max(1e-9);
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.block", "8.5.2.3", ("Block tearing", "Blockversagen"), "bolts.edgeDistance", q_force(d.v), q_force(block.max(1e-9)),
++    emit(out, conn, gaps, annex, &resting(g, &[alloy.rows.yielding(), alloy.rows.ultimate()].concat()), "en1999.8.5.block", "8.5.2.3", ("Block tearing", "Blockversagen"), "bolts.edgeDistance", q_force(d.v), q_force(block.max(1e-9)),
+         format!("V_eff,Rd = {:.2} kN (single line, concentric)", block / 1e3),
+         if u_blk > 1.0 { vec![Remedy::at_least(conn_subject(conn, "bolts.edgeDistance"), q_length(b.edge_distance), q_length(b.edge_distance * u_blk * 1.1), loc("Increase the edge distance.", "Randabstand vergrößern."))] } else { Vec::new() });
+     let width = joints::plate_width(b.bolts_per_row, b.gauge, b.edge_distance);
+@@ -226,14 +230,14 @@ fn bolted_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+         net_remedies.push(Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(b.plate_thickness), q_length(b.plate_thickness * u_net * 1.01), loc("Increase the plate thickness.", "Blechdicke erhöhen.")));
+         net_remedies.push(Remedy::at_least(conn_subject(conn, "bolts.edgeDistance"), q_length(b.edge_distance), q_length(b.edge_distance + wider.max(1e-3)), loc("Increase the edge distance (wider plate).", "Randabstand vergrößern (breiteres Blech).")));
+     }
+-    emit(out, conn, gaps, annex, g, "en1999.8.5.net", "6.2.3", ("Plate tension at the bolt lines (gross yield, net section)", "Blechzug an den Schraubenlinien (Brutto-Fließen, Nettoquerschnitt)"), "bolts.plateThickness", q_force(d.v), q_force(n_rd),
++    emit(out, conn, gaps, annex, &resting(g, &[alloy.rows.yielding(), alloy.rows.ultimate(), bt.hole_rows].concat()), "en1999.8.5.net", "6.2.3", ("Plate tension at the bolt lines (gross yield, net section)", "Blechzug an den Schraubenlinien (Brutto-Fließen, Nettoquerschnitt)"), "bolts.plateThickness", q_force(d.v), q_force(n_rd),
+         format!("b = {:.1} mm, b_net = {:.2} mm (n = {} lines, d0 = {:.1} mm, s = {:.1} mm), N_o,Rd = {:.2} kN, N_u,Rd = {net_factor}·A_net·f_u/γ_M2 = {:.2} kN (A_net = {:.1} mm²)", width * 1e3, net * 1e3, b.bolts_per_row, bt.d0 * 1e3, conn.hole_stagger * 1e3, n_o_rd / 1e3, n_u_rd / 1e3, net * b.plate_thickness * 1e6), net_remedies);
+ }
+ 
+ fn pinned_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: AnnexChoice, params: &na_de::AnnexParams, alloy: &part_1_1::AlloyProps, g: &GoverningEffects, out: &mut Vec<CheckResult>) {
+     let d = demand(g);
+     let b = &conn.bolts;
+-    if joints::fastener_fu_pa(&b.material) <= 0.0 {
++    if !joints::is_fastener_grade(&b.material) {
+         let subject = conn_subject(conn, "bolts.material");
+         out.push(
+             CheckResult::assess(format!("en1999.8.5.grade.{}", conn.id), "DIN EN 1999-1-1", clause("8.5"), subject.clone(), loc("Pin grade", "Bolzengüte"))
+@@ -259,7 +263,7 @@ fn pinned_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+     let u_b = f_ed / f_b_rd.max(1e-9);
+     let mut rem_b = diameter_remedy(u_b);
+     if u_b > 1.0 { rem_b.push(Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(b.plate_thickness), q_length(b.plate_thickness * u_b * 1.01), loc("Increase the plate thickness.", "Blechdicke erhöhen."))); }
+-    emit(out, conn, gaps, annex, &resting(g, &bearing_rows), "en1999.8.5.pin.bearing", "8.5", ("Plate bearing at the pin", "Lochleibung am Bolzen"), "bolts.plateThickness", q_force(f_ed), q_force(f_b_rd.max(1e-9)),
++    emit(out, conn, gaps, annex, &resting(g, &[bearing_rows, alloy.rows.yielding()].concat()), "en1999.8.5.pin.bearing", "8.5", ("Plate bearing at the pin", "Lochleibung am Bolzen"), "bolts.plateThickness", q_force(f_ed), q_force(f_b_rd.max(1e-9)),
+         format!("F_Ed = {:.2} kN per pin, F_b,Rd = {}·t·d·f_o/γ_M1 = {:.2} kN", f_ed / 1e3, joints::pin_bearing_factor(), f_b_rd / 1e3), rem_b);
+     let u_m = m_ed / m_rd.max(1e-9);
+     emit(out, conn, gaps, annex, &resting(g, &bending_rows), "en1999.8.5.pin.bend", "8.5", ("Pin bending", "Bolzen Biegung"), "bolts.diameter", q_moment(m_ed), q_moment(m_rd.max(1e-9)),
+@@ -286,7 +290,7 @@ fn welded_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+         rem.push(Remedy::at_least(conn_subject(conn, "welds.throat"), q_length(w.throat), q_length(w.throat * u * 1.01), loc("Increase the weld throat.", "Nahtdicke erhöhen.")));
+         rem.push(Remedy::at_least(conn_subject(conn, "welds.length"), q_length(w.length), q_length(w.length * u * 1.05), loc("Increase the weld length.", "Nahtlänge erhöhen.")));
+     }
+-    emit(out, conn, gaps, annex, g, "en1999.8.6.weld", "8.6", ("Fillet weld resistance (metal and HAZ)", "Kehlnahtwiderstand (Schweißgut und WEZ)"), "welds.throat",
++    emit(out, conn, gaps, annex, &resting(g, &[band.rows.ultimate(), vec![band.rows.rho_u_haz]].concat()), "en1999.8.6.weld", "8.6", ("Fillet weld resistance (metal and HAZ)", "Kehlnahtwiderstand (Schweißgut und WEZ)"), "welds.throat",
+         Quantity::new(QuantityKind::Force, f_ed), Quantity::new(QuantityKind::Force, rd),
+         format!("f_Ed = {:.1} N/mm, weld metal {:.1} N/mm (f_w = {:.0} MPa, β_w = {:.2}, γ_Mw = {:.2}), HAZ boundary {:.1} N/mm (ρ_u,haz = {:.2}), b_haz = {:.0} mm", f_ed / 1e3, metal / 1e3, f_w / 1e6, w.beta_w, params.gamma_mw, haz / 1e3, band.rho_u_haz, b_haz * 1e3), rem);
+     let t_p = conn.bolts.plate_thickness;
+@@ -306,7 +310,7 @@ fn welded_checks(conn: &AluminiumConnection, gaps: &(String, String), annex: Ann
+         rem_haz.push(Remedy::at_least(conn_subject(conn, "bolts.plateThickness"), q_length(conn.bolts.plate_thickness), q_length(conn.bolts.plate_thickness * f_haz / n_haz.max(1e-9) * 1.01), loc("Increase the connected plate thickness.", "Dicke des angeschlossenen Blechs erhöhen.")));
+     }
+     let factors = format!("ρ_o,haz = {:.2}, ρ_u,haz = {:.2}, b = L_w", band.rho_o_haz, band.rho_u_haz);
+-    emit_in_both(out, conn, gaps, annex, g, "en1999.8.6.haz", "8.6", ("Connected plate in the heat-affected zone", "Angeschlossenes Blech in der Wärmeeinflusszone"), "bolts.plateThickness", q_force(f_haz), q_force(n_haz),
++    emit_in_both(out, conn, gaps, annex, &resting(g, &band.rows.welded()), "en1999.8.6.haz", "8.6", ("Connected plate in the heat-affected zone", "Angeschlossenes Blech in der Wärmeeinflusszone"), "bolts.plateThickness", q_force(f_haz), q_force(n_haz),
+         (format!("N_haz,Rd = min(A_o·f_o/γ_M1, A_u·f_u/γ_M2) = {:.2} kN: {haz_en}, {factors}", n_haz / 1e3),
+             format!("N_haz,Rd = min(A_o·f_o/γ_M1, A_u·f_u/γ_M2) = {:.2} kN: {haz_de}, {factors}", n_haz / 1e3)), rem_haz);
+     let l_min = joints::min_weld_length(w.throat);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+index 7a546f3..6e70156 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔥️fire-fatigue-checks/🦀️.rs
+@@ -35,6 +35,9 @@ fn fire_resistance(section: &AluminiumSection, member: &AluminiumMember, alloy:
+     let k_sup = match member.support { SupportCondition::Continuous => 0.7, SupportCondition::Cantilever => 2.0, SupportCondition::SimplySupported => 1.0 };
+     let pick = |l: f64| if l > 0.0 { l } else { k_sup * member.length };
+     let ((alpha, l0), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::buckling_curve(alloy.buckling_class_a));
++    let class_rows = alloy.rows.classified();
++    let haz_rows: Vec<&'static str> = section.elements.iter().any(|e| e.welded).then_some(alloy.rows.rho_o_haz).into_iter().collect();
++    let section_rows = [class_rows.as_slice(), haz_rows.as_slice(), section_rows.as_slice()].concat();
+     let scale = (k / k_e).sqrt();
+     let (r_n, r_my, r_mz) = field.map_or((1.0, 1.0, 1.0), |f| (f.n_ratio, f.m_y_ratio, f.m_z_ratio));
+     let chi_axis = |i: f64, l: f64| part_1_1::chi_from_lambda(part_1_1::lambda_bar(l, i, loc_p.a, fo) * scale, alpha, l0);
+@@ -46,7 +49,7 @@ fn fire_resistance(section: &AluminiumSection, member: &AluminiumMember, alloy:
+     let lam_lt = if m_cr.is_finite() && m_cr > 0.0 { (eff.wy * fo / m_cr).sqrt() * scale } else { 0.0 };
+     let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, l0_lt);
+     FireResistance {
+-        rows: FireRows { buckling: [local_rows, curve_rows].concat(), lateral: [section_rows.as_slice(), lateral_rows.as_slice()].concat(), section: section_rows },
++        rows: FireRows { buckling: [class_rows, local_rows, curve_rows].concat(), lateral: [section_rows.as_slice(), lateral_rows.as_slice()].concat(), section: section_rows },
+         n_t: k * eff.a * fo / g * r_n,
+         n_c: k * eff.a * fo / g * r_n,
+         m_y,
+@@ -237,7 +240,7 @@ pub fn check_fatigue(fat: &FatigueDetail, member: Option<&AluminiumMember>, anne
+             format!("Ermüdungsdetail '{}' verweist auf fehlendes Bauteil '{}'", fat.id, fat.member_id),
+             subject("memberId"), vec![fat.member_id.clone()], annex)];
+     }
+-    let Some(dc) = part_1_3::detail_category_delta_sigma_c(&fat.detail_category) else {
++    let (Some(dc), category_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_3::detail_category_delta_sigma_c(&fat.detail_category)) else {
+         return vec![fatigue_fail(fat, &format!("en1999.1-3.fat.{}", fat.id), ("Fatigue detail category", "Ermüdungskerbfall"),
+             format!("Unknown detail category '{}'", fat.detail_category),
+             format!("Unbekannter Kerbfall '{}'", fat.detail_category),
+@@ -250,9 +253,17 @@ pub fn check_fatigue(fat: &FatigueDetail, member: Option<&AluminiumMember>, anne
+             subject("m1"), vec!["3.4".into(), "4.3".into()], annex)];
+     }
+     let m1 = fat.m1;
+-    let m2 = if fat.m2 > 0.0 { fat.m2 } else { m1 + 2.0 };
+-    let d = part_1_3::damage(fat.delta_sigma_ed, fat.n_cycles, dc, m1, m2, params.gamma_ff, params.gamma_mf);
+-    let rd = part_1_3::fatigue_strength_pa(dc, m1, m2, fat.n_cycles) / params.gamma_mf;
++    let m2 = part_1_3::second_slope(fat.m2, m1);
++    let ((d, rd, knee, split, n_d), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++        (
++            part_1_3::damage(fat.delta_sigma_ed, fat.n_cycles, dc, m1, m2, params.gamma_ff, params.gamma_mf),
++            part_1_3::fatigue_strength_pa(dc, m1, m2, fat.n_cycles) / params.gamma_mf,
++            part_1_3::delta_sigma_d(dc, m1) / params.gamma_mf,
++            part_1_3::knee_split(&[(fat.delta_sigma_ed, fat.n_cycles)], dc, m1, params.gamma_ff, params.gamma_mf),
++            part_1_3::cycles().n_d,
++        )
++    });
++    let rows = [category_rows, curve_rows].concat();
+     let ed = fat.delta_sigma_ed.abs() * params.gamma_ff;
+     let make_remedies = |u: f64| -> Vec<Remedy> {
+         let mut rem = Vec::new();
+@@ -263,12 +274,9 @@ pub fn check_fatigue(fat: &FatigueDetail, member: Option<&AluminiumMember>, anne
+             if part_1_3::damage(mid, fat.n_cycles, dc, m1, m2, params.gamma_ff, params.gamma_mf) <= 0.98 && mid * params.gamma_ff <= rd { lo = mid; } else { hi = mid; }
+         }
+         rem.push(Remedy::at_most(subject("deltaSigmaEd"), q_stress(fat.delta_sigma_ed), q_stress(lo), loc(&format!("Reduce Δσ_Ed to at most {:.1} MPa.", lo / 1e6), &format!("Δσ_Ed auf höchstens {:.1} MPa reduzieren.", lo / 1e6))));
+-        let better: Vec<String> = ["45", "50", "56", "63", "71", "80", "90", "100", "112", "125"].iter()
+-            .filter(|c| {
+-                let v = part_1_3::detail_category_delta_sigma_c(c).unwrap_or(0.0);
+-                part_1_3::damage(fat.delta_sigma_ed, fat.n_cycles, v, m1, m2, params.gamma_ff, params.gamma_mf) <= 0.98 && ed <= part_1_3::fatigue_strength_pa(v, m1, m2, fat.n_cycles) / params.gamma_mf
+-            })
+-            .map(|c| (*c).to_string()).collect();
++        let better = part_1_3::categories_where(|v| {
++            part_1_3::damage(fat.delta_sigma_ed, fat.n_cycles, v, m1, m2, params.gamma_ff, params.gamma_mf) <= 0.98 && ed <= part_1_3::fatigue_strength_pa(v, m1, m2, fat.n_cycles) / params.gamma_mf
++        });
+         if !better.is_empty() {
+             rem.push(Remedy::one_of(subject("detailCategory"), better, loc("Select a higher Annex J detail category.", "Höheren Annex-J-Kerbfall wählen.")));
+         }
+@@ -276,25 +284,48 @@ pub fn check_fatigue(fat: &FatigueDetail, member: Option<&AluminiumMember>, anne
+     };
+     let sn_en = format!("Detail {}, Δσ_C = {:.0} MPa, m1 = {m1:.1}, m2 = {m2:.1}, Δσ_D = {:.1} MPa, Δσ_L = {:.1} MPa, γ_Ff = {:.2}, γ_Mf = {:.2}, n = {:.3e}", fat.detail_category, dc / 1e6, part_1_3::delta_sigma_d(dc, m1) / 1e6, part_1_3::delta_sigma_l(dc, m1, m2) / 1e6, params.gamma_ff, params.gamma_mf, fat.n_cycles);
+     let sn_de = sn_en.replacen("Detail", "Kerbfall", 1);
+-    let (sn_en, sn_de) = if fat.m2 > 0.0 { (sn_en, sn_de) } else { (format!("{sn_en}; m2 is not entered and taken as m1 + 2"), format!("{sn_de}; m2 ist nicht eingegeben und als m1 + 2 angesetzt")) };
++    let (range_en, range_de) = second_slope_note(fat.m2, fat.n_cycles > n_d);
++    let (damage_en, damage_de) = second_slope_note(fat.m2, split.below);
+     let cl = ClauseId::new("EN 1999-1-3", "§7.1", "7.1");
+     vec![
+-        utilization_check(format!("en1999.1-3.fat.{}", fat.id), "DIN EN 1999-1-3", cl.clone(), subject("deltaSigmaEd"),
+-            loc("Fatigue damage D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung D = Σ n/N (Palmgren–Miner)"), q_dim(d), q_dim(1.0), annex, &[],
+-            loc(&format!("D = {d:.3} ≤ 1; {sn_en}; member {}", fat.member_id), &format!("D = {d:.3} ≤ 1; {sn_de}; Bauteil {}", fat.member_id)), make_remedies(d)),
+-        utilization_check(format!("en1999.1-3.fat.range.{}", fat.id), "DIN EN 1999-1-3", cl, subject("deltaSigmaEd"),
+-            loc("Stress range γ_Ff·Δσ_Ed ≤ Δσ_R(N)/γ_Mf", "Spannungsschwingbreite γ_Ff·Δσ_Ed ≤ Δσ_R(N)/γ_Mf"), q_stress(ed), q_stress(rd.max(1e-9)), annex, &[],
+-            loc(&format!("Δσ_R(N)/γ_Mf = {:.1} MPa; {sn_en}; member {}", rd / 1e6, fat.member_id), &format!("Δσ_R(N)/γ_Mf = {:.1} MPa; {sn_de}; Bauteil {}", rd / 1e6, fat.member_id)), make_remedies(ed / rd.max(1e-9))),
++        open_without_second_slope(utilization_builder(format!("en1999.1-3.fat.{}", fat.id), "DIN EN 1999-1-3", cl.clone(), subject("deltaSigmaEd"),
++            loc("Fatigue damage D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung D = Σ n/N (Palmgren–Miner)"), q_dim(d), q_dim(1.0), annex, &rows,
++            loc(&format!("D = {d:.3} ≤ 1; {sn_en}; member {}{damage_en}", fat.member_id), &format!("D = {d:.3} ≤ 1; {sn_de}; Bauteil {}{damage_de}", fat.member_id)), make_remedies(d)), fat.m2 <= 0.0 && split.below, split.above > 1.0, subject("m2")).build(),
++        open_without_second_slope(utilization_builder(format!("en1999.1-3.fat.range.{}", fat.id), "DIN EN 1999-1-3", cl, subject("deltaSigmaEd"),
++            loc("Stress range γ_Ff·Δσ_Ed ≤ Δσ_R(N)/γ_Mf", "Spannungsschwingbreite γ_Ff·Δσ_Ed ≤ Δσ_R(N)/γ_Mf"), q_stress(ed), q_stress(rd.max(1e-9)), annex, &rows,
++            loc(&format!("Δσ_R(N)/γ_Mf = {:.1} MPa; {sn_en}; member {}{range_en}", rd / 1e6, fat.member_id), &format!("Δσ_R(N)/γ_Mf = {:.1} MPa; {sn_de}; Bauteil {}{range_de}", rd / 1e6, fat.member_id)), make_remedies(ed / rd.max(1e-9))), fat.m2 <= 0.0 && fat.n_cycles > n_d, ed > knee, subject("m2")).build(),
+     ]
+ }
++
++/// 🕳️ What a missing second slope means for a row: nothing when `entered` is positive, a note that it does not count when the row is `used` without it, else the reason why the row is open.
++pub fn second_slope_note(entered: f64, used: bool) -> (&'static str, &'static str) {
++    match (entered > 0.0, used) {
++        (true, _) => ("", ""),
++        (false, false) => ("; m2 is not entered and does not count here", "; m2 ist nicht eingegeben und zählt hier nicht"),
++        (false, true) => (
++            "; m2 is not entered: the calculation assumes m1 + 2, which was not confirmed in the print of the standard, so it proves nothing; enter m2",
++            "; m2 ist nicht eingegeben: gerechnet wird mit der Annahme m1 + 2, die am Druck der Norm nicht bestätigt ist und daher nichts nachweist; m2 eingeben",
++        ),
++    }
++}
++
++/// 🕳️ A fatigue row that rests on an assumed second slope (`assumed`) is open and names the input `m2`; a failure that needs no second slope (`proven`) stays a failure.
++pub fn open_without_second_slope(check: semio_s_plugin_norm_compliance::CheckBuilder, assumed: bool, proven: bool, m2: SubjectRef) -> semio_s_plugin_norm_compliance::CheckBuilder {
++    if !assumed { return check; }
++    let check = check.remedy(Remedy::advisory(m2, loc("Enter the second slope 'm2' of the S–N curve of the detail category.", "Zweite Neigung 'm2' der Wöhlerlinie des Kerbfalls eingeben.")));
++    if proven { check } else { check.status(semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis) }
++}
++
+ /// 📊 The Palmgren–Miner check of one stress-range spectrum (EN 1999-1-3 §7: D = Σ n_i/N_i ≤ 1): `group` holds the fatigue details of one member and one detail category, each row one block (Δσ_Ed, n); a group of one row is covered by [`check_fatigue`]. The remedies scale every block range down (all at once) or raise the category of every row.
+ pub fn check_fatigue_spectrum(group: &[&FatigueDetail], annex: AnnexChoice) -> Vec<CheckResult> {
+     let Some(first) = group.first().filter(|_| group.len() > 1) else { return Vec::new() };
+-    let Some((dc, m1, m2)) = part_1_3::spectrum_curve(first) else { return Vec::new() };
++    let (Some((dc, m1, m2)), category_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_3::spectrum_curve(first)) else { return Vec::new() };
+     let params = na_de::AnnexParams::for_choice(annex);
+     let blocks: Vec<(f64, f64)> = group.iter().map(|d| (d.delta_sigma_ed, d.n_cycles)).collect();
+     let total = |dc: f64, scale: f64| part_1_3::spectrum_damage(&blocks.iter().map(|(ds, n)| (ds * scale, *n)).collect::<Vec<_>>(), dc, m1, m2, params.gamma_ff, params.gamma_mf);
+-    let d_total = total(dc, 1.0);
++    let ((d_total, split), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (total(dc, 1.0), part_1_3::knee_split(&blocks, dc, m1, params.gamma_ff, params.gamma_mf)));
++    let rows = [category_rows, curve_rows].concat();
++    let (note_en, note_de) = second_slope_note(first.m2, split.below);
+     let shares: Vec<f64> = blocks.iter().map(|(ds, n)| part_1_3::damage(*ds, *n, dc, m1, m2, params.gamma_ff, params.gamma_mf)).collect();
+     let governing = shares.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map_or(0, |(i, _)| i);
+     let subject = |row: &FatigueDetail, path: &str| SubjectRef::new(&row.id, format!("fatigueDetails[id={}].{path}", row.id), loc(&format!("Fatigue {}", row.id), &format!("Ermüdung {}", row.id)));
+@@ -308,7 +339,7 @@ pub fn check_fatigue_spectrum(group: &[&FatigueDetail], annex: AnnexChoice) -> V
+         for row in group {
+             remedies.push(Remedy::at_most(subject(row, "deltaSigmaEd"), q_stress(row.delta_sigma_ed), q_stress(row.delta_sigma_ed * lo), loc(&format!("Scale every block range of the spectrum by {lo:.2}."), &format!("Alle Blockspannungsschwingbreiten des Kollektivs mit {lo:.2} skalieren."))));
+         }
+-        let better: Vec<String> = part_1_3::CATEGORY_MPA.iter().filter(|c| total(*c * 1.0e6, 1.0) <= 0.98).map(|c| format!("{c:.0}")).collect();
++        let better = part_1_3::categories_where(|dc| total(dc, 1.0) <= 0.98);
+         if !better.is_empty() {
+             for row in group {
+                 remedies.push(Remedy::one_of(subject(row, "detailCategory"), better.clone(), loc("Select a higher Annex J detail category for every block of the spectrum.", "Höheren Annex-J-Kerbfall für alle Blöcke des Kollektivs wählen.")));
+@@ -319,6 +350,6 @@ pub fn check_fatigue_spectrum(group: &[&FatigueDetail], annex: AnnexChoice) -> V
+     let eq = part_1_3::equivalent_range(&blocks, m1);
+     let text = format!("D = Σ n/N = {d_total:.3} over {} blocks of detail category {} (Δσ_C = {:.0} MPa, m1 = {m1:.1}, m2 = {m2:.1}, γ_Ff = {:.2}, γ_Mf = {:.2}); governing block {} with {:.0} % of the damage; Δσ_eq(m1) = {:.1} MPa; {list}", group.len(), first.detail_category, dc / 1e6, params.gamma_ff, params.gamma_mf, group[governing].id, 100.0 * shares[governing] / d_total.max(1e-300), eq / 1e6);
+     let text_de = format!("D = Σ n/N = {d_total:.3} über {} Blöcke des Kerbfalls {} (Δσ_C = {:.0} MPa, m1 = {m1:.1}, m2 = {m2:.1}, γ_Ff = {:.2}, γ_Mf = {:.2}); maßgebender Block {} mit {:.0} % der Schädigung; Δσ_eq(m1) = {:.1} MPa; {list}", group.len(), first.detail_category, dc / 1e6, params.gamma_ff, params.gamma_mf, group[governing].id, 100.0 * shares[governing] / d_total.max(1e-300), eq / 1e6);
+-    vec![utilization_check(format!("en1999.1-3.fat.miner.{}", first.id), "DIN EN 1999-1-3", ClauseId::new("EN 1999-1-3", "§7.1", "7.1"), subject(first, "deltaSigmaEd"), loc("Fatigue damage of the spectrum D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung des Kollektivs D = Σ n/N (Palmgren–Miner)"), q_dim(d_total), q_dim(1.0), annex, &[], loc(&text, &text_de), remedies)]
++    vec![open_without_second_slope(utilization_builder(format!("en1999.1-3.fat.miner.{}", first.id), "DIN EN 1999-1-3", ClauseId::new("EN 1999-1-3", "§7.1", "7.1"), subject(first, "deltaSigmaEd"), loc("Fatigue damage of the spectrum D = Σ n/N (Palmgren–Miner)", "Ermüdungsschädigung des Kollektivs D = Σ n/N (Palmgren–Miner)"), q_dim(d_total), q_dim(1.0), annex, &rows, loc(&format!("{text}{note_en}"), &format!("{text_de}{note_de}")), remedies), first.m2 <= 0.0 && split.below, split.above > 1.0, subject(first, "m2")).build()]
+ }
+ //#endregion 🔖️ComplianceHelpers
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
+index 0218535..e9d56b9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🔷️outline-checks/🦀️.rs
+@@ -291,11 +291,18 @@ fn free_uls(member: &AluminiumMember, section: &AluminiumSection, rs: &[Ring], p
+     let compression = -n / props.a.max(1e-18);
+     let (s1, s2) = (compression + my.abs() / props.wy.max(1e-18), compression - my.abs() / props.wy.max(1e-18));
+     let (s_max, s_min) = (s1.max(s2), s1.min(s2));
+-    let eta = if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 };
++    let (eta, eta_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 });
+     let (eff, section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| effective(section, props, rs, fo, class_a, eta));
+     let (n_t_rd, net_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (props.a * fo / g1).min(part_1_1::net_section_factor() * props.a * fu / g2));
+     let ((alpha, lambda_0), curve_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::buckling_curve(class_a));
+-    let rows = SharedRows { section: section_rows, net: net_rows, flexural: curve_rows, ..SharedRows::default() };
++    let weld_rows: Vec<&'static str> = member.transverse_weld.then_some(alloy.rows.rho_o_haz).into_iter().collect();
++    let rows = SharedRows {
++        strength: alloy.rows.yielding(),
++        section: [alloy.rows.classified(), eta_rows, section_rows].concat(),
++        net: [net_rows, alloy.rows.ultimate()].concat(),
++        flexural: [curve_rows, weld_rows].concat(),
++        ..SharedRows::default()
++    };
+     let tag = |lead: &str| format!(" (ULS {}, lead {}, {lead})", gov.label(), gov.action_id);
+     let label = member_label(&member.id);
+     let nc = (-n).max(0.0);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
+index 26b0e6c..01db249 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🥫️thin-wall-checks/🦀️.rs
+@@ -8,7 +8,7 @@ use super::part_en1990::GoverningEffects;
+ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexChoice, params: &na_de::AnnexParams, alloy: &part_1_1::AlloyProps, g: &GoverningEffects) -> Vec<CheckResult> {
+     let (fo, g1) = (alloy.f_o_pa, params.gamma_m1);
+     let (b, t) = (sheet.width, sheet.thickness);
+-    let eps = part_1_1::epsilon(fo);
++    let (eps, eps_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::epsilon(fo));
+     let class_a = alloy.buckling_class_a;
+     let widest = rib.map_or(b, |r| r.top.max(r.bottom).max(r.web_length()));
+     let beta_eps = widest / t.max(1e-12) / eps;
+@@ -16,7 +16,12 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+     let rho_haz = if sheet.welded { alloy.rho_o_haz } else { 1.0 };
+     let w_el = b * t * t / 6.0;
+     let (flex, rib_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| rib.map(|r| thin::rib_sheet_flexure(&r, b, t, fo, class_a, sheet.welded, rho_haz, g1)));
+-    let section_rows = [plate_rows.as_slice(), rib_rows.as_slice()].concat();
++    let strength_rows = [alloy.rows.yielding(), sheet.welded.then_some(alloy.rows.rho_o_haz).into_iter().collect()].concat();
++    let class_rows = [eps_rows, vec![alloy.rows.buckling_class], plate_rows].concat();
++    let section_rows = [strength_rows.as_slice(), class_rows.as_slice(), rib_rows.as_slice()].concat();
++    let bending_rows = [strength_rows.as_slice(), if rib.is_some() { &class_rows[..] } else { &[] }, rib_rows.as_slice()].concat();
++    let inertia_rows = if rib.is_some() { bending_rows.clone() } else { Vec::new() };
++    let shear_rows = alloy.rows.yielding();
+     let (a_eff, n_rd) = flex.map_or_else(|| { let a = rho * b * t * rho_haz; (a, a * fo / g1) }, |f| (f.a_eff, f.n_rd));
+     let m_rd = flex.map_or(rho_haz * w_el * fo / g1, |f| f.m_sag.min(f.m_hog));
+     let inertia = flex.map_or(b * t.powi(3) / 12.0, |f| f.inertia);
+@@ -35,8 +40,9 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+         let (loads, note): (&[&'static str], (&str, &str)) = if sec == "7.2" { (line_ndps.as_slice(), ASSUMED_LIMIT) } else { (g.ndps.as_slice(), ("", "")) };
+         let rows: &[&'static str] = match suffix {
+             "en1999.1-4.axial" | "en1999.1-4.nm" => &section_rows,
+-            "en1999.1-4.bend" | "en1999.1-4.defl" => &rib_rows,
+-            _ => &[],
++            "en1999.1-4.bend" => &bending_rows,
++            "en1999.1-4.defl" => &inertia_rows,
++            _ => &shear_rows,
+         };
+         let factors = [loads, rows].concat();
+         let mut rem = extra;
+@@ -77,7 +83,7 @@ fn sheet_checks(sheet: &ColdFormedSheet, rib: Option<thin::Rib>, annex: AnnexCho
+         .utilization(q_dim(beta_eps), q_dim(limits[2]))
+         .annex(annex)
+         .explanation(loc(&format!("β/ε = {beta_eps:.2} against the class 3 limit {:.1}; ρ_c = {rho:.4} {tag_en}", limits[2]), &format!("β/ε = {beta_eps:.2} gegenüber der Klasse-3-Grenze {:.1}; ρ_c = {rho:.4} {tag_de}", limits[2])));
+-    out.push(descriptive(local).ndps(&[na_de::AnnexParams::GAMMA_M1]).ndps(&plate_rows).ndp_reads().build());
++    out.push(descriptive(local).ndps(&[na_de::AnnexParams::GAMMA_M1]).ndps(&alloy.rows.yielding()).ndps(&class_rows).ndp_reads().build());
+     out
+ }
+ 
+@@ -95,6 +101,7 @@ pub fn check_cold_formed(sheet: &ColdFormedSheet, material: &AluminiumMaterial,
+ fn shell_checks(shell: &AluminiumShell, rings: &[f64], annex: AnnexChoice, params: &na_de::AnnexParams, alloy: &part_1_1::AlloyProps, g: &GoverningEffects) -> Vec<CheckResult> {
+     let g1 = params.gamma_m1;
+     let fo = if shell.welded { alloy.f_o_pa * alloy.rho_o_haz } else { alloy.f_o_pa };
++    let strength_rows = [alloy.rows.yielding(), shell.welded.then_some(alloy.rows.rho_o_haz).into_iter().collect()].concat();
+     let bays = thin::ring_bays(shell.length, rings);
+     let (r, t, l) = (shell.radius, shell.thickness, bays.iter().copied().fold(0.0, f64::max));
+     let (sx, st, tau) = (g.n_ed.abs(), g.m_y_ed.hypot(g.m_z_ed), g.v_y_ed.hypot(g.v_z_ed));
+@@ -146,7 +153,7 @@ fn shell_checks(shell: &AluminiumShell, rings: &[f64], annex: AnnexChoice, param
+             "en1999.1-5.shear" => shear_rows.clone(),
+             _ => [axial_rows.as_slice(), hoop_rows.as_slice(), shear_rows.as_slice(), interaction_rows.as_slice()].concat(),
+         };
+-        let factors = [g.ndps.as_slice(), regime_rows.as_slice(), own.as_slice()].concat();
++        let factors = [g.ndps.as_slice(), &strength_rows, regime_rows.as_slice(), own.as_slice()].concat();
+         let mut rem = Vec::new();
+         if u > 1.0 {
+             rem.push(Remedy::at_least(SubjectRef::new(&shell.id, format!("shells[id={}].thickness", shell.id), label.clone()), q_length(t), q_length(t * (u * 1.05).powf(0.8).max(1.01 * 1.0)), loc("Increase the shell thickness.", "Schalendicke erhöhen.")));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs
+index 017d399..e5daf76 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️wave5-references/🦀️.rs
+@@ -19,7 +19,7 @@ fn ring_bays_split_the_shell_at_the_rings_inside_its_length() {
+ 
+ #[test]
+ fn the_transverse_web_load_reproduces_the_scipy_reference() {
+-    let t = part_1_4_1_5::transverse_load_resistance(0.120, 0.006, 0.010, 0.080, 260.0e6, 0.05, 0.0, [6.0, 2.0, 0.9, 0.5, 0.02], 1.1);
++    let t = part_1_4_1_5::transverse_load_resistance(0.120, 0.006, 0.010, 0.080, 260.0e6, 0.05, 0.0, [6.0, 2.0, 0.9, 0.5, 0.02, 0.5], 1.1);
+     assert!(close(t.k_f, 6.0, 1e-12) && close(t.f_cr, 680_400.0, 1e-12));
+     assert!(close(t.l_y, 0.15053156730955466, 1e-9) && close(t.lambda_f, 0.5874811528402776, 1e-9) && close(t.chi_f, 0.8510911330221658, 1e-9));
+     assert!(close(t.l_eff, 0.12811608217709128, 1e-9) && close(t.f_rd, 181_691.89836023856, 1e-9), "{t:?}");
+@@ -40,7 +40,7 @@ fn the_category_damage_reproduces_the_scipy_miner_sum() {
+     assert!(close(d.total, 6.290016393079678, 1e-9) && close(d.m1, 4.3, 1e-12) && close(d.m2, 6.3, 1e-12), "{d:?}");
+     assert_eq!(d.governing, 0);
+     let steeper = part_1_3::category_damage(&site(5.0, 0.0), &details, 1.0, 1.0).expect("damage");
+-    assert!(close(steeper.m2, 7.0, 1e-12) && steeper.total != d.total, "the site slopes override the block slopes, m2 defaults to m1 + 2");
++    assert!(close(steeper.m2, 7.0, 1e-12) && steeper.total != d.total, "the site slopes override the block slopes, a missing m2 is assumed as m1 + 2");
+     assert_eq!(part_1_3::category_blocks(&site(0.0, 0.0), &details).len(), 3);
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📊️fatigue-spectrum/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📊️fatigue-spectrum/🦀️.rs
+index e769dec..26333e4 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📊️fatigue-spectrum/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/📊️fatigue-spectrum/🦀️.rs
+@@ -23,3 +23,35 @@ fn the_spectrum_check_names_the_governing_block_and_a_failing_one_offers_remedie
+     let f = &spectrum(&[row("f1", "m1", "28", 90.0e6, 2.0e6), row("f2", "m1", "28", 80.0e6, 2.0e6)])[0];
+     assert!(f.utilization > 1.0 && f.remedies.len() >= 2, "{} {}", f.utilization, f.remedies.len());
+ }
++
++/// 🧾 Whether a check asks for the second slope: its explanation says that the value is assumed and a remedy names the field.
++fn asks_for_the_second_slope(check: &CheckResult) -> bool {
++    let said = check.explanation.en.contains("not confirmed in the print of the standard") && check.explanation.de.contains("am Druck der Norm nicht bestätigt");
++    let named = check.remedies.iter().any(|remedy| remedy.target.path.ends_with(".m2"));
++    assert_eq!(said, named, "{}", check.id);
++    named
++}
++
++#[test]
++fn a_missing_second_slope_leaves_the_row_open_only_where_it_counts() {
++    use semio_s_plugin_norm_compliance::CheckStatus;
++    let of = |ds: f64, n: f64, m2: f64| check_fatigue(&FatigueDetail { m2, ..row("f1", "", "71", ds, n) }, None, AnnexChoice::En);
++    let asked = |ds: f64, n: f64, m2: f64| of(ds, n, m2).iter().map(asks_for_the_second_slope).collect::<Vec<_>>();
++    assert_eq!(asked(10.0e6, 1.0e6, 0.0), [true, false], "a range below the knee needs m2 for the damage, fewer cycles than N_D do not need it for the strength");
++    assert_eq!(asked(10.0e6, 1.0e6, 5.4), [false, false]);
++    assert_eq!(asked(100.0e6, 1.0e5, 0.0), [false, false], "a range above the knee needs no m2");
++    let over = &of(40.0e6, 5.0e7, 0.0)[0];
++    assert!(over.utilization > 1.0 && over.status == CheckStatus::UnverifiedBasis && asks_for_the_second_slope(over), "an assumed slope proves no failure either: {over:?}");
++    assert_eq!(of(40.0e6, 5.0e7, 5.4)[0].status, CheckStatus::Fail);
++    assert!(of(200.0e6, 5.0e7, 0.0).iter().all(|c| c.status == CheckStatus::Fail), "a range above the knee fails without m2");
++    let proven = &spectrum(&[FatigueDetail { m2: 0.0, ..row("f1", "m1", "71", 400.0e6, 1.0e6) }, FatigueDetail { m2: 0.0, ..row("f2", "m1", "71", 10.0e6, 1.0e6) }])[0];
++    assert!(proven.status == CheckStatus::Fail && asks_for_the_second_slope(proven), "the block above the knee alone proves the failure: {proven:?}");
++}
++
++#[test]
++fn the_strengths_of_the_curve_come_from_the_registry() {
++    assert_eq!(part_1_3::cycles(), part_1_3::Cycles { n_c: 2.0e6, n_d: 5.0e6, n_l: 1.0e8 });
++    for id in part_1_3::category_ids() { assert_eq!(part_1_3::detail_category_delta_sigma_c(&id), Some(id.parse::<f64>().expect("a number") * 1.0e6)); }
++    assert_eq!(part_1_3::detail_category_delta_sigma_c("71-weld"), Some(71.0e6));
++    assert_eq!((part_1_3::detail_category_delta_sigma_c("72"), part_1_3::detail_category_delta_sigma_c("x")), (None, None));
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+index f89812c..0796fc1 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️member-checks/🦀️.rs
+@@ -262,15 +262,18 @@ pub fn alloy_unknown(id: String, ctx_label: &str, material: &semio_s_artifact_no
+     alloy_fail(id, "DIN EN 1999-1-1", ctx_label, material, annex)
+ }
+ 
+-/// 🔖️ Registry rows behind the intermediate results that several checks of a member share: the class and effective section, the net section, the shape factors and the buckling curves.
++/// 🔖️ Registry rows behind the intermediate results that several checks of a member share: the strength, the class and effective section, the net section, the shape factors, the buckling curves, the shear buckling of the web and the patch load.
+ #[derive(Clone, Debug, Default)]
+ pub struct SharedRows {
++    pub strength: Vec<&'static str>,
+     pub section: Vec<&'static str>,
+     pub net: Vec<&'static str>,
+     pub bending: Vec<&'static str>,
+     pub flexural: Vec<&'static str>,
+     pub torsional: Vec<&'static str>,
+     pub lateral: Vec<&'static str>,
++    pub shear: Vec<&'static str>,
++    pub patch: Vec<&'static str>,
+ }
+ 
+ impl SharedRows {
+@@ -279,7 +282,10 @@ impl SharedRows {
+         let groups = match id {
+             "en1999.6.2.3.n" if tension => vec![&self.net],
+             "en1999.6.2.3.n" => vec![&self.section],
+-            "en1999.6.2.5.m" | "en1999.6.2.5.mz" | "en1999.6.2.8.mv" => vec![&self.section, &self.bending],
++            "en1999.6.2.5.m" | "en1999.6.2.5.mz" => vec![&self.section, &self.bending],
++            "en1999.6.2.8.mv" => vec![&self.section, &self.bending, &self.shear],
++            "en1999.6.2.7.vt" | "en1999.6.7.4.vb" => vec![&self.shear],
++            "en1999.6.7.5.patch" => vec![&self.patch],
+             "en1999.6.2.9.nm" if tension => vec![&self.section, &self.bending, &self.net],
+             "en1999.6.2.9.nm" => vec![&self.section, &self.bending],
+             "en1999.6.3.1.fb" | "en1999.6.3.1.fb.z" | "en1999.6.3.1.haz" => vec![&self.section, &self.flexural],
+@@ -288,7 +294,7 @@ impl SharedRows {
+             "en1999.6.3.3.int" => vec![&self.section, &self.bending, &self.flexural, &self.torsional, &self.lateral],
+             _ => Vec::new(),
+         };
+-        groups.into_iter().flatten().copied().collect()
++        std::iter::once(&self.strength).chain(groups).flatten().copied().collect()
+     }
+ }
+ 
+@@ -387,7 +393,7 @@ fn member_uls(
+     let compression = -n / gross.a.max(1e-18);
+     let (s1, s2) = (compression + my.abs() / gross.wy.max(1e-18), compression - my.abs() / gross.wy.max(1e-18));
+     let (s_max, s_min) = (s1.max(s2), s1.min(s2));
+-    let eta = if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 };
++    let (eta, eta_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if s_max > 0.0 { part_1_1::stress_gradient_eta(s_min / s_max) } else { 1.0 });
+     let base = EffCtx { f_o_pa: fo, class_a, eta_web: eta, local: true, haz_rho: None, haz_extents };
+     let ((class, loc_p, eff_o, (gov_beta, gov_limits)), section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+         (
+@@ -397,14 +403,17 @@ fn member_uls(
+             governing_plate(section, fo, class_a, eta),
+         )
+     });
+-    let ((haz_o, haz_u), haz_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
++    let section_rows = [alloy.rows.classified(), eta_rows, section_rows].concat();
++    let has_haz = section.elements.iter().any(|e| e.welded);
++    let ((haz_o, haz_u), mut haz_ndps) = semio_s_plugin_norm_compliance::record_ndp_reads(|| {
+         (
+             part_1_1::props(section, &EffCtx { local: false, haz_rho: Some(alloy.rho_o_haz), ..base }),
+             part_1_1::props(section, &EffCtx { local: false, haz_rho: Some(alloy.rho_u_haz), ..base }),
+         )
+     });
+-    let mut run = Run { member, annex, gov, haz_ndps, rows: SharedRows { section: section_rows, ..SharedRows::default() }, act_dig: actions_digest(&member.actions), sup_dig: member_support_digest(member) };
+-    let has_haz = section.elements.iter().any(|e| e.welded);
++    if has_haz { haz_ndps.push(alloy.rows.rho_o_haz); }
++    let weld_rows: Vec<&'static str> = member.transverse_weld.then_some(alloy.rows.rho_o_haz).into_iter().collect();
++    let mut run = Run { member, annex, gov, haz_ndps, rows: SharedRows { strength: alloy.rows.yielding(), section: section_rows, ..SharedRows::default() }, act_dig: actions_digest(&member.actions), sup_dig: member_support_digest(member) };
+     let path_n = format!("members[id={}].actions[id={}].nK", member.id, gov.action_id);
+     let path_m = format!("members[id={}].actions[id={}].mYK", member.id, gov.action_id);
+     let path_mz = format!("members[id={}].actions[id={}].mZK", member.id, gov.action_id);
+@@ -431,12 +440,12 @@ fn member_uls(
+             &format!("Plate {} β/ε = {b_eps:.2} (η = {eta:.2}), limits {:.1}/{:.1}/{:.1} → class {:?}, ρ_c = {rho:.4}; the class-4 effective thickness t_eff = ρ_c·t enters A_eff and W_eff{tag_en}", el.id, lim[0], lim[1], lim[2], el_class),
+             &format!("Blech {} β/ε = {b_eps:.2} (η = {eta:.2}), Grenzen {:.1}/{:.1}/{:.1} → Klasse {:?}, ρ_c = {rho:.4}; die wirksame Dicke t_eff = ρ_c·t geht in A_eff und W_eff ein{tag_de}", el.id, lim[0], lim[1], lim[2], el_class),
+         ));
+-        out.push(descriptive(c).ndps(&[na_de::AnnexParams::GAMMA_M1, na_de::AnnexParams::GAMMA_M2]).ndps(&gov.ndps).ndp_reads().build());
++        out.push(descriptive(c).ndps(&[na_de::AnnexParams::GAMMA_M1, na_de::AnnexParams::GAMMA_M2]).ndps(&gov.ndps).ndps(&run.rows.section).ndp_reads().build());
+     }
+ 
+     let n_t_yield = haz_o.a * fo / g1;
+     let (n_t_ult, net_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (if has_haz { haz_u.a } else { part_1_1::net_section_factor() * gross.a }) * fu / g2);
+-    run.rows.net = net_rows;
++    run.rows.net = [net_rows, alloy.rows.ultimate(), has_haz.then_some(alloy.rows.rho_u_haz).into_iter().collect()].concat();
+     let n_t_rd = n_t_yield.min(n_t_ult);
+     let n_c_rd = eff_o.a * fo / g1;
+     let (n_abs, n_rd, n_title) = if n >= 0.0 {
+@@ -483,7 +492,8 @@ fn member_uls(
+     let web_panels = web_stiffener::web_panels(member.length, &web_rows.iter().map(|(_, p)| *p).collect::<Vec<f64>>());
+     let spacings = web_stiffener::spacings(&web_panels);
+     let a_widest = web_stiffener::widest(&web_panels);
+-    let rho_v = if part_1_1::is_tube(section) || tw <= 0.0 || hw <= 0.0 { 1.0 } else { spacings.iter().map(|a| part_1_1::shear_buckling_rho(hw / tw, fo, hw, *a)).fold(f64::INFINITY, f64::min) };
++    let (rho_v, shear_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| if part_1_1::is_tube(section) || tw <= 0.0 || hw <= 0.0 { 1.0 } else { spacings.iter().map(|a| part_1_1::shear_buckling_rho(hw / tw, fo, hw, *a)).fold(f64::INFINITY, f64::min) });
++    run.rows.shear = shear_rows;
+     let (panels_en, panels_de) = if web_panels.is_empty() { ("web unstiffened over the member length".to_string(), "Steg über die Bauteillänge ungesteift".to_string()) } else { (format!("{} web panels between the transverse stiffeners and the supports, widest a = {:.0} mm", web_panels.len(), a_widest * 1e3), format!("{} Stegfelder zwischen den Quersteifen und den Auflagern, breitestes a = {:.0} mm", web_panels.len(), a_widest * 1e3)) };
+     let v_b_rd = rho_v * v_pl_z;
+     let rem = run.loads(vz.abs() / v_pl_z.max(1e-18), "Reduce the shear force V_z", "Querkraft V_z senken", &[("vZK", vz)]);
+@@ -531,7 +541,8 @@ fn member_uls(
+         path_vz.clone(), rem);
+     if !part_1_1::is_tube(section) {
+         let webs = if matches!(section.kind, semio_s_artifact_norm_en1999_model::SectionKind::Box | semio_s_artifact_norm_en1999_model::SectionKind::Rhs) { 2.0 } else { 1.0 };
+-        let (a_patch, f_one) = spacings.iter().map(|a| (*a, part_1_1::patch_load_resistance(hw, tw, section.width, section.flange_thickness, member.bearing_length, *a, fo, g1))).min_by(|x, y| x.1.total_cmp(&y.1)).unwrap_or((0.0, 0.0));
++        let ((a_patch, f_one), patch_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| spacings.iter().map(|a| (*a, part_1_1::patch_load_resistance(hw, tw, section.width, section.flange_thickness, member.bearing_length, *a, fo, g1))).min_by(|x, y| x.1.total_cmp(&y.1)).unwrap_or((0.0, 0.0)));
++        run.rows.patch = patch_rows;
+         let f_rd = webs * f_one;
+         let path_f = format!("members[id={}].actions[id={}].localLoadK", member.id, gov.action_id);
+         let rem = run.loads(gov.f_loc_ed.abs() / f_rd.max(1e-18), "Reduce the patch load", "Einzellast senken", &[("localLoadK", gov.f_loc_ed)]);
+@@ -600,7 +611,7 @@ fn member_uls(
+         (lam, omega(kc, l) * kc * a_loc * fo / g1)
+     };
+     let (((_, n_b_y), (lam_z, n_b_z)), axis_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (n_b(i_y, l_cr_y), n_b(i_z, l_cr_z)));
+-    run.rows.flexural = [curve_rows, axis_rows].concat();
++    run.rows.flexural = [curve_rows, axis_rows, weld_rows.clone()].concat();
+     let chi_z = part_1_1::chi_from_lambda(lam_z, alpha, lambda_0);
+     for (id, axis, i, l_cr, len_field) in [
+         ("en1999.6.3.1.fb", "y", i_y, l_cr_y, "bucklingLengthY"),
+@@ -654,7 +665,7 @@ fn member_uls(
+         let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
+         (alpha_lt, lambda_0_lt, chi_lt, omega(chi_lt, l_lt))
+     });
+-    run.rows.lateral = lateral_rows;
++    run.rows.lateral = [lateral_rows, weld_rows].concat();
+     let m_b_rd = omega_lt * chi_lt * m_rd_y;
+     let mut rem = run.loads(my.abs() / m_b_rd.max(1e-18), "Reduce the strong-axis moment (lateral-torsional buckling)", "Moment um die starke Achse senken (Biegedrillknicken)", &[("mYK", my)]);
+     if my.abs() > m_b_rd && !member.restrained_ltb {
+@@ -706,7 +717,7 @@ fn member_sls(
+     let fo = alloy.f_o_pa;
+     let base = EffCtx { f_o_pa: fo, class_a: alloy.buckling_class_a, eta_web: 1.0, local: true, haz_rho: None, haz_extents: &[] };
+     let (p, section_rows) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::props(section, &base));
+-    let factors = [gov.ndps.as_slice(), section_rows.as_slice()].concat();
++    let factors = [gov.ndps.as_slice(), &alloy.rows.classified(), section_rows.as_slice()].concat();
+     let act_dig = actions_digest(&member.actions);
+     let sup_dig = member_support_digest(member);
+     let (note_en, note_de) = effect_notes(member);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
+index 567c45f..d961299 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🪢️free-outline-torsion/🦀️.rs
+@@ -86,7 +86,8 @@ pub fn free_shear_torsion_ltb(member: &AluminiumMember, _props: &PolyProps, k: &
+         let chi_lt = part_1_1::chi_from_lambda(lam_lt, alpha_lt, lambda_0_lt);
+         (chi_lt, if member.transverse_weld { part_1_1::omega_x(chi_lt, alloy.rho_o_haz, member.transverse_weld_offset, l_lt) } else { 1.0 })
+     });
+-    let rows = SharedRows { lateral: lateral_rows, ..rows.clone() };
++    let weld_rows: Vec<&'static str> = member.transverse_weld.then_some(alloy.rows.rho_o_haz).into_iter().collect();
++    let rows = SharedRows { lateral: [lateral_rows, weld_rows].concat(), ..rows.clone() };
+     let m_b_rd = omega * chi_lt * m_rd_y;
+     let mut out = Vec::new();
+     let mut push = |id: &str, sec: &str, title: (&str, &str), computed: Quantity, limit: Quantity, expl: (String, String), p: String, rem: Vec<Remedy>| {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+index 2879f69..7decd4e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🔣️.json
+@@ -35,7 +35,7 @@
+     "OutlineRing":{"title":"OutlineRing","type":"string","enum":["outer","hole"],"x-semio-ui":{"options":{"outer":{"en":"Outer boundary","de":"Außenkontur"},"hole":{"en":"Hole","de":"Loch"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+     "SectionVertex":{"title":"SectionVertex","type":"object","additionalProperties":false,"required":["id","sectionId","ring","elementId","y","z"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Outline vertex","de":"Umrissknoten"},"ref":{"kind":"entity"}}},"sectionId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Section","de":"Querschnitt"},"ref":{"kind":"section"}},"x-semio-rust":{"doc":["📏️ Section the vertex belongs to."]}},"ring":{"$ref":"#/$defs/OutlineRing","x-semio-ui":{"label":{"en":"Ring (outer or hole name)","de":"Ring (outer oder Lochname)"}},"x-semio-rust":{"doc":["⭕️ Ring name: `outer` for the outer boundary, any other name for a hole."]}},"elementId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Plate element of the edge","de":"Blechelement der Kante"},"ref":{"kind":"element"}},"x-semio-rust":{"doc":["🪵️ Plate element carried by the edge from this vertex to the next vertex of the ring (empty = none)."]}},"y":{"type":"number","x-semio-ui":{"label":{"en":"Vertex y","de":"Knoten y"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.001},"x-semio-rust":{"doc":["↗️ Horizontal coordinate y of the vertex in the section plane [m]."]}},"z":{"type":"number","x-semio-ui":{"label":{"en":"Vertex z","de":"Knoten z"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.001},"x-semio-rust":{"doc":["🔝️ Vertical coordinate z of the vertex in the section plane [m]."]}}},"x-semio-formats":["🔣️jsonschema","🦀️rust","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🔷️ Vertex of the free section outline (EN 1999-1-1 §6.1): the vertices of a section in list order form its closed rings; ring `outer` is the outer boundary, every other ring name is a hole. A section of kind `free` takes its gross properties from the polygon."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "DetailType":{"title":"DetailType","type":"string","enum":["plain","buttWeld","filletWeld","bolted","riveted","other"],"x-semio-ui":{"options":{"plain":{"en":"Plain material","de":"Grundwerkstoff"},"buttWeld":{"en":"Butt weld","de":"Stumpfnaht"},"filletWeld":{"en":"Fillet weld","de":"Kehlnaht"},"bolted":{"en":"Bolted connection","de":"Schraubverbindung"},"riveted":{"en":"Riveted connection","de":"Nietverbindung"},"other":{"en":"Other detail","de":"Sonstiges Detail"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+-    "FatigueCategory":{"title":"FatigueCategory","type":"object","additionalProperties":false,"required":["id","memberId","elementId","detailCategory","detailType","locationX","m1","m2"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Fatigue detail site","de":"Ermüdungsdetail-Stelle"},"ref":{"kind":"entity"}}},"memberId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Member","de":"Bauteil"},"ref":{"kind":"member"}},"x-semio-rust":{"doc":["🏗️ Member carrying the detail."]}},"elementId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Plate element at the detail","de":"Blechelement am Detail"},"ref":{"kind":"element"}},"x-semio-rust":{"doc":["🪵️ Plate element of the member's section at the detail (empty = whole member)."]}},"detailCategory":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Detail category","de":"Kerbfallklasse"}},"x-semio-rust":{"doc":["🎛️ Annex J detail category id (e.g. `71`, `40-weld`)."]}},"detailType":{"$ref":"#/$defs/DetailType","x-semio-ui":{"label":{"en":"Detail type","de":"Detailtyp"}},"x-semio-rust":{"doc":["🧷️ Detail type: `plain` | `buttWeld` | `filletWeld` | `bolted` | `riveted` | `other`."]}},"locationX":{"type":"number","x-semio-ui":{"label":{"en":"Location x along the member","de":"Lage x am Bauteil"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.01},"x-semio-rust":{"doc":["📍️ Location of the detail along the member axis [m]."]}},"m1":{"type":"number","x-semio-ui":{"label":{"en":"S-N slope m1 (0 = from first block)","de":"Wöhler-Neigung m1 (0 = vom ersten Block)"},"widget":"stepper","precision":1,"step":0.5},"x-semio-rust":{"doc":["🌳️ First S-N slope m1; 0 = slope of the first stress block."]}},"m2":{"type":"number","x-semio-ui":{"label":{"en":"S-N slope m2 (0 = m1 + 2)","de":"Wöhler-Neigung m2 (0 = m1 + 2)"},"widget":"stepper","precision":1,"step":0.5},"x-semio-rust":{"doc":["📜️ Second S-N slope m2; 0 = m1 + 2."]}}},"x-semio-formats":["🔣️jsonschema","🦀️rust","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🎯️ Fatigue-critical detail of a member (EN 1999-1-3 §6, Annex J): the site on the member where one detail category governs. The `fatigueDetails` rows with the same member and detail category are its stress-range spectrum blocks; the Δσ_C of the category is derived from `detailCategory`, the slopes `m1` and `m2` override the block slopes when positive."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
++    "FatigueCategory":{"title":"FatigueCategory","type":"object","additionalProperties":false,"required":["id","memberId","elementId","detailCategory","detailType","locationX","m1","m2"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Fatigue detail site","de":"Ermüdungsdetail-Stelle"},"ref":{"kind":"entity"}}},"memberId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Member","de":"Bauteil"},"ref":{"kind":"member"}},"x-semio-rust":{"doc":["🏗️ Member carrying the detail."]}},"elementId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Plate element at the detail","de":"Blechelement am Detail"},"ref":{"kind":"element"}},"x-semio-rust":{"doc":["🪵️ Plate element of the member's section at the detail (empty = whole member)."]}},"detailCategory":{"type":"string","x-semio-ui":{"widget":"text","label":{"en":"Detail category","de":"Kerbfallklasse"}},"x-semio-rust":{"doc":["🎛️ Annex J detail category id (e.g. `71`, `40-weld`)."]}},"detailType":{"$ref":"#/$defs/DetailType","x-semio-ui":{"label":{"en":"Detail type","de":"Detailtyp"}},"x-semio-rust":{"doc":["🧷️ Detail type: `plain` | `buttWeld` | `filletWeld` | `bolted` | `riveted` | `other`."]}},"locationX":{"type":"number","x-semio-ui":{"label":{"en":"Location x along the member","de":"Lage x am Bauteil"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.01},"x-semio-rust":{"doc":["📍️ Location of the detail along the member axis [m]."]}},"m1":{"type":"number","x-semio-ui":{"label":{"en":"S-N slope m1 (0 = from first block)","de":"Wöhler-Neigung m1 (0 = vom ersten Block)"},"widget":"stepper","precision":1,"step":0.5},"x-semio-rust":{"doc":["🌳️ First S-N slope m1; 0 = slope of the first stress block."]}},"m2":{"type":"number","x-semio-ui":{"label":{"en":"S-N slope m2 (0 = not entered)","de":"Wöhler-Neigung m2 (0 = nicht eingegeben)"},"widget":"stepper","precision":1,"step":0.5},"x-semio-rust":{"doc":["📜️ Second S-N slope m2; 0 = not entered, then a row that needs it stays open."]}}},"x-semio-formats":["🔣️jsonschema","🦀️rust","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["🎯️ Fatigue-critical detail of a member (EN 1999-1-3 §6, Annex J): the site on the member where one detail category governs. The `fatigueDetails` rows with the same member and detail category are its stress-range spectrum blocks; the Δσ_C of the category is derived from `detailCategory`, the slopes `m1` and `m2` override the block slopes when positive."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "PatchLoadPosition":{"title":"PatchLoadPosition","type":"string","enum":["end","interior"],"x-semio-ui":{"options":{"end":{"en":"End (near support)","de":"Ende (nahe Auflager)"},"interior":{"en":"Interior","de":"Innen"}}},"x-semio-formats":["🔣️jsonschema","🟦️typescript"]},
+     "PatchLoad":{"title":"PatchLoad","type":"object","additionalProperties":false,"required":["id","subjectId","position","x","bearingLength","webHeight","webAngle","cornerRadius","load"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Web patch load","de":"Stegeinzellast"},"ref":{"kind":"entity"}}},"subjectId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Member or sheet","de":"Bauteil oder Blech"},"ref":{"kind":"member"}},"x-semio-rust":{"doc":["🎯️ Member or cold-formed sheet whose web carries the load."]}},"position":{"$ref":"#/$defs/PatchLoadPosition","x-semio-ui":{"label":{"en":"Load position","de":"Lastlage"}},"x-semio-rust":{"doc":["↔️ Load position `end` (one-flange, near a support) | `interior`."]}},"x":{"type":"number","x-semio-ui":{"label":{"en":"Position x","de":"Lage x"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.01},"x-semio-rust":{"doc":["📍️ Position of the load along the member or sheet [m]."]}},"bearingLength":{"type":"number","x-semio-ui":{"label":{"en":"Bearing length s_s","de":"Lasteinleitungslänge s_s"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.005},"x-semio-rust":{"doc":["📏️ Bearing length s_s of the load on the flange [m]."]}},"webHeight":{"type":"number","x-semio-ui":{"label":{"en":"Web height h_w (0 = section)","de":"Steghöhe h_w (0 = Querschnitt)"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.005},"x-semio-rust":{"doc":["↕️ Web height h_w between flange mid-lines [m]; 0 = from the section."]}},"webAngle":{"type":"number","x-semio-ui":{"label":{"en":"Web slope φ (0 = 90°)","de":"Stegneigung φ (0 = 90°)"},"widget":"stepper","unit":"rad","displayUnit":"deg","displayFactor":57.29577951308232,"precision":1,"step":0.0175},"x-semio-rust":{"doc":["📐️ Web slope φ against the flange [rad]; 0 = 90 degrees."]}},"cornerRadius":{"type":"number","x-semio-ui":{"label":{"en":"Corner radius r","de":"Eckradius r"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.001},"x-semio-rust":{"doc":["⭕️ Inner corner radius r between web and flange [m]."]}},"load":{"type":"number","x-semio-ui":{"label":{"en":"Transverse force F_Ed","de":"Querkraft F_Ed"},"widget":"stepper","unit":"N","displayUnit":"kN","displayFactor":0.001,"precision":1,"step":100},"x-semio-rust":{"doc":["⬇️ Design transverse force F_Ed on the web [N]."]}}},"x-semio-formats":["🔣️jsonschema","🦀️rust","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["⬇️ Transverse patch load on a web (EN 1999-1-1 §6.7.5 for members, EN 1999-1-4 §6.1.7 for cold-formed sheets): a force introduced through a bearing length into the web of a member or a sheet. Web height, web slope and inner corner radius of 0 are taken from the section."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+     "RingStiffener":{"title":"RingStiffener","type":"object","additionalProperties":false,"required":["id","shellId","x","depth","thickness","internal"],"properties":{"id":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Ring stiffener","de":"Ringsteife"},"ref":{"kind":"entity"}}},"shellId":{"type":"string","x-semio-ui":{"widget":"reference","label":{"en":"Shell","de":"Schale"},"ref":{"kind":"shell"}},"x-semio-rust":{"doc":["🫙 Shell the ring belongs to."]}},"x":{"type":"number","x-semio-ui":{"label":{"en":"Axial position x","de":"Axiale Lage x"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.01},"x-semio-rust":{"doc":["📍️ Axial position of the ring from the shell base [m]."]}},"depth":{"type":"number","x-semio-ui":{"label":{"en":"Ring depth","de":"Ringhöhe"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.005},"x-semio-rust":{"doc":["↕️ Radial depth of the flat-bar ring [m]."]}},"thickness":{"type":"number","x-semio-ui":{"label":{"en":"Ring thickness","de":"Ringdicke"},"widget":"stepper","unit":"m","displayUnit":"mm","displayFactor":1000,"precision":1,"step":0.001},"x-semio-rust":{"doc":["🧱️ Thickness of the flat-bar ring [m]."]}},"internal":{"type":"boolean","x-semio-ui":{"label":{"en":"Internal ring","de":"Innenliegender Ring"},"widget":"toggle"},"x-semio-rust":{"doc":["🔄️ The ring stands inside the shell (otherwise outside)."]}}},"x-semio-formats":["🔣️jsonschema","🦀️rust","🟦️typescript","🔗️graphql","🛰️protobuf"],"x-semio-rust":{"doc":["⭕️ Ring stiffener of a cylindrical shell (EN 1999-1-5 §5, §8): a flat-bar ring at axial position `x` that divides the shell into bays; its flat-bar depth and thickness give the ring section that is checked against the required stiffness."],"derive":["Clone","Debug","PartialEq","semio_framework_dsl_record_derive::DslRecord","value_derive::ToValue","value_derive::FromValue","semio_framework_value::CanonicalJsonTree","semio_framework_value::RetireOwned","semio_framework_value::RetainedClone"],"attributes":["#[canonical_json(owner = semio_framework_pack_json)]","#[cfg_attr(any(test, feature = \"test-support\"), derive(serde::Serialize, serde::Deserialize))]","#[cfg_attr(any(test, feature = \"test-support\"), serde(rename_all = \"camelCase\"))]","#[value(rename_all = \"camelCase\")]"]}},
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+index 473521a..c00ce78 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🦀️.rs
+@@ -559,7 +559,7 @@ pub struct FatigueCategory {
+     pub location_x: f64,
+     /// 🌳️ First S-N slope m1; 0 = slope of the first stress block.
+     pub m1: f64,
+-    /// 📜️ Second S-N slope m2; 0 = m1 + 2.
++    /// 📜️ Second S-N slope m2; 0 = not entered, then a row that needs it stays open.
+     pub m2: f64,
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs
+index 19e9b80..736888e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔖️table-rows/🦀️.rs
+@@ -1,19 +1,21 @@
+-//! 🔖️ The numbers of the clause tables and formulas (class limits, buckling curves, bolts, pins, welds, shell regimes) live in the registry alone: no function keeps one as a literal, and each check cites the rows it rests on. See [`super`].
++//! 🔖️ The numbers of the clause tables and formulas (alloy strengths, class limits, buckling curves, shear buckling, bolts, pins, welds, shells, fatigue) live in the registry alone: no function keeps one as a literal, and each check cites the rows it rests on. See [`super`].
+ 
+ use super::weld_runs_and_outlines::documents_of_every_family;
+ use super::*;
+ use semio_s_artifact_norm_en1999_checks::{joints, part_1_4_1_5};
+-use semio_s_plugin_norm_compliance::{annex_parameter_rows, record_ndp_reads};
++use semio_s_plugin_norm_compliance::{annex_parameter_rows, record_ndp_reads, CheckResult, ClauseId, LocalizedCopy, Quantity, QuantityKind, SubjectRef};
+ use std::collections::BTreeSet;
+ 
+ const JOINTS: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🧩️joints/🦀️.rs");
+ const SECTIONS: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🔩️alloys-and-sections/🦀️.rs");
+ const THIN_WALL: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🫙️thin-wall/🦀️.rs");
++const FATIGUE: &str = include_str!("../../../💡️inferences/⚖️checks/📏️parts/🔄️fatigue/🦀️.rs");
++const STRENGTHS: [&str; 13] = ["alloy", "edge-stiffener-min-depth-ratio", "epsilon-reference", "fastener", "fatigue", "hole-clearance", "shear-buckling", "shear-buckling-k-tau", "shell-alpha-x", "shell-cx", "stress-area", "stress-gradient", "transverse-load"];
+ const TABLES: [&str; 12] = ["bolt", "buckling-curve", "class-limit", "filler", "local-buckling", "long-joint", "ltb-curve", "net-section", "pin", "shell-regime", "torsional-curve", "weld"];
+ 
+-fn table(id: &str) -> Option<&str> {
+-    id.strip_prefix("ndp.en1999.").and_then(|key| key.split('.').next()).filter(|name| TABLES.contains(name))
+-}
++fn table(id: &str) -> Option<&str> { named(id, &TABLES) }
++
++fn named<'a>(id: &'a str, tables: &[&str]) -> Option<&'a str> { id.strip_prefix("ndp.en1999.").and_then(|key| key.split('.').next()).filter(|name| tables.contains(name)) }
+ 
+ /// 🔢 The numbers in the body of `function`, without those in its string literals.
+ fn numbers_in<'a>(source: &'a str, function: &str) -> BTreeSet<&'a str> {
+@@ -50,7 +52,7 @@ fn no_table_number_is_left_as_a_literal() {
+         (JOINTS, "min_weld_length", vec![]),
+         (JOINTS, "min_weld_length_limits", vec![]),
+         (JOINTS, "pin_shear_resistance", vec!["4.0"]),
+-        (JOINTS, "pin_bending_resistance", vec!["0.8", "3", "32.0"]),
++        (JOINTS, "pin_bending_resistance", vec!["3", "32.0"]),
+         (JOINTS, "pin_bearing_factor", vec![]),
+         (JOINTS, "pin_bearing_resistance", vec![]),
+         (SECTIONS, "class_limits", vec![]),
+@@ -61,7 +63,17 @@ fn no_table_number_is_left_as_a_literal() {
+         (SECTIONS, "torsional_curve", vec![]),
+         (SECTIONS, "ltb_curve", vec![]),
+         (THIN_WALL, "regime_limits", vec![]),
+-        (THIN_WALL, "sigma_x_rcr", vec!["0.1", "0.2", "0.6", "1.0", "1.36", "1.83", "2.0", "2.07"]),
++        (THIN_WALL, "sigma_x_rcr", vec!["1.0", "2.0"]),
++        (THIN_WALL, "alpha_x", vec!["1.0"]),
++        (THIN_WALL, "transverse_load_resistance", vec!["0.0", "1.0", "12", "1e", "2", "2.0", "3"]),
++        (JOINTS, "fastener_fu_pa", vec!["0.0"]),
++        (JOINTS, "stress_area", vec!["0.5", "1.0e", "1.0e3", "4.0", "6"]),
++        (JOINTS, "hole_diameter", vec!["0.024"]),
++        (SECTIONS, "epsilon", vec![]),
++        (SECTIONS, "stress_gradient_eta", vec!["1.0"]),
++        (SECTIONS, "shear_buckling_rho", vec!["0.0", "1.0", "2"]),
++        (SECTIONS, "patch_load_resistance", vec!["0.0"]),
++        (FATIGUE, "cycles", vec![]),
+     ] {
+         assert_eq!(numbers_in(source, function), geometry.into_iter().collect::<BTreeSet<&str>>(), "{function}");
+     }
+@@ -95,7 +107,156 @@ fn the_functions_read_every_table_row_of_the_registry() {
+     note(&|| { part_1_4_1_5::regime_limits(); });
+     let registered: BTreeSet<&str> = annex_parameter_rows("ndp.en1999.", AnnexChoice::En).iter().map(|row| row.entry.id).filter(|id| table(id).is_some()).collect();
+     assert_eq!(read, registered);
+-    assert_eq!(registered.len(), 74);
++    assert_eq!(registered.len(), 75);
++}
++
++/// 🔩 The strengths and constants of the second set: every row is read by the function that calculates with it, and an alloy carries the rows it was read from.
++#[test]
++fn the_functions_read_every_strength_row_of_the_registry() {
++    let mut read = BTreeSet::new();
++    let mut note = |run: &dyn Fn()| read.extend(record_ndp_reads(run).1.into_iter().filter(|id| named(id, &STRENGTHS).is_some()));
++    note(&|| { part_1_1::epsilon(260.0e6); });
++    for psi in [0.5, -2.0] { note(&|| { part_1_1::stress_gradient_eta(psi); }); }
++    note(&|| { part_1_1::shear_buckling_rho(60.0, 260.0e6, 0.3, 1.0); });
++    note(&|| { part_1_1::patch_load_resistance(0.12, 0.006, 0.08, 0.01, 0.05, 0.0, 260.0e6, 1.1); });
++    for grade in joints::FASTENER_GRADES { note(&|| { joints::fastener_fu_pa(grade); }); }
++    for thread in joints::THREADS_MM { note(&|| { joints::stress_area(f64::from(thread) * 1.0e-3); }); }
++    note(&|| { joints::stress_area(0.0185); });
++    for d in [0.016, 0.027] { note(&|| { joints::hole_diameter(d); }); }
++    for length in [0.05, 200.0] { note(&|| { part_1_4_1_5::sigma_x_rcr(0.5, 0.005, length); }); }
++    note(&|| { part_1_4_1_5::alpha_x(0.5, 0.005, 25.0); });
++    note(&|| { part_1_3::cycles(); });
++    for category in part_1_3::category_ids() { note(&|| { part_1_3::detail_category_delta_sigma_c(&category); }); }
++    let outstand = semio_s_artifact_norm_en1999_model::PlateElement { outstand: true, edge_stiffener_depth: 0.02, edge_stiffener_thickness: 0.004, thickness: 0.004, ..En1999Snapshot::compliant_roof_purlin().sections[0].elements[0].clone() };
++    note(&|| { part_1_1::stiffened_outstand(&outstand); });
++    for band in &part_1_1::ALLOY_BANDS { read.extend([band.t_max, band.f_o, band.f_u, band.buckling_class, band.rho_o_haz, band.rho_u_haz]); }
++    let registered: BTreeSet<&str> = annex_parameter_rows("ndp.en1999.", AnnexChoice::En).iter().map(|row| row.entry.id).filter(|id| named(id, &STRENGTHS).is_some()).collect();
++    assert_eq!(read, registered);
++    assert_eq!(registered.len(), 108);
++}
++
++#[test]
++fn an_alloy_is_read_from_its_band_and_leaves_no_read_to_the_next_check() {
++    let (alloy, leaked) = record_ndp_reads(|| part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.004).expect("alloy"));
++    assert!(leaked.is_empty(), "{leaked:?}");
++    assert_eq!((alloy.f_o_pa, alloy.f_u_pa, alloy.buckling_class_a, alloy.rho_o_haz, alloy.rho_u_haz, alloy.t_max_m), (250.0e6, 290.0e6, true, 0.48, 0.64, 0.005));
++    assert_eq!(alloy.rows.yielding(), ["ndp.en1999.alloy.aw6082-t6.up-to-5.f-o", "ndp.en1999.alloy.aw6082-t6.up-to-5.t-max"]);
++    assert_eq!(part_1_1::resolve_alloy("aw6082-t6").expect("alloy").f_o_pa, 260.0e6);
++    assert_eq!(part_1_1::catalogue_alloys().len(), part_1_1::CATALOGUE_ALLOYS.len());
++}
++
++/// 🗂️ The strengths and constants a check family must cite, by the longest matching key.
++const STRENGTH_FAMILIES: [(&str, &[&str]); 46] = [
++    ("1-2.fire", &["alloy", "epsilon-reference"]),
++    ("1-2.fire.buckling", &["alloy", "epsilon-reference"]),
++    ("1-2.fire.ltb", &["alloy", "epsilon-reference"]),
++    ("1-2.fire.theta-cr", &["alloy", "epsilon-reference"]),
++    ("1-3.fat", &["fatigue"]),
++    ("1-4.axial", &["alloy", "epsilon-reference"]),
++    ("1-4.bend", &["alloy"]),
++    ("1-4.local", &["alloy", "epsilon-reference"]),
++    ("1-4.nm", &["alloy", "epsilon-reference"]),
++    ("1-4.shear", &["alloy"]),
++    ("1-5.buckle", &["alloy", "shell-alpha-x"]),
++    ("1-5.int", &["alloy", "shell-alpha-x"]),
++    ("1-5.ring", &["alloy"]),
++    ("1-5.shear", &["alloy"]),
++    ("6.1.4.class", &["alloy", "epsilon-reference"]),
++    ("6.2.3.n", &["alloy"]),
++    ("6.2.5.m", &["alloy", "epsilon-reference"]),
++    ("6.2.5.mz", &["alloy", "epsilon-reference"]),
++    ("6.2.6.v", &["alloy"]),
++    ("6.2.6.vy", &["alloy"]),
++    ("6.2.7.t", &["alloy"]),
++    ("6.2.7.vt", &["alloy"]),
++    ("6.2.8.mv", &["alloy", "epsilon-reference"]),
++    ("6.2.9.nm", &["alloy", "epsilon-reference"]),
++    ("6.3.1.fb", &["alloy", "epsilon-reference"]),
++    ("6.3.1.haz", &["alloy", "epsilon-reference"]),
++    ("6.3.1.tb", &["alloy", "epsilon-reference"]),
++    ("6.3.2.ltb", &["alloy", "epsilon-reference"]),
++    ("6.3.3.int", &["alloy", "epsilon-reference"]),
++    ("6.7.4.vb", &["alloy"]),
++    ("6.7.5.patch", &["alloy", "transverse-load"]),
++    ("6.7.6.web-strength", &["alloy", "epsilon-reference", "shear-buckling", "shear-buckling-k-tau"]),
++    ("7.2", &["alloy", "epsilon-reference"]),
++    ("8.5.block", &["alloy", "hole-clearance"]),
++    ("8.5.bolt", &["alloy", "fastener", "hole-clearance"]),
++    ("8.5.edge", &["hole-clearance"]),
++    ("8.5.net", &["alloy", "hole-clearance"]),
++    ("8.5.pin.bearing", &["alloy"]),
++    ("8.5.pin.bend", &["fastener"]),
++    ("8.5.pin.int", &["fastener"]),
++    ("8.5.pin.shear", &["fastener"]),
++    ("8.5.pitch", &["hole-clearance"]),
++    ("8.5.punch", &["alloy"]),
++    ("8.5.tension", &["fastener", "stress-area"]),
++    ("8.6.haz", &["alloy"]),
++    ("8.6.weld", &["alloy"]),
++];
++
++#[test]
++fn each_comparison_cites_the_strengths_it_rests_on() {
++    let mut seen: BTreeSet<&str> = BTreeSet::new();
++    for check in documents_of_every_family().iter().flat_map(|document| evaluate_structure(document).checks).filter(|check| check.rated_utilisation().is_some() || check.id.starts_with("en1999.6.1.4.class.") || check.id.starts_with("en1999.1-4.local.") || check.id.starts_with("en1999.1-2.fire.theta-cr.")) {
++        if entered(&check.id) { continue; }
++        let cited: BTreeSet<&str> = check.ndps().iter().filter_map(|id| named(id, &STRENGTHS)).collect();
++        let tail = check.id.strip_prefix("en1999.").unwrap_or(&check.id);
++        let Some((key, required)) = STRENGTH_FAMILIES.iter().filter(|(key, _)| tail.strip_prefix(*key).is_some_and(|rest| rest.starts_with('.'))).max_by_key(|(key, _)| key.len()) else { continue };
++        seen.insert(*key);
++        assert!(required.iter().all(|name| cited.contains(name)), "{} cites {cited:?}, not all of {required:?}", check.id);
++    }
++    assert_eq!(seen, STRENGTH_FAMILIES.iter().map(|(key, _)| *key).collect::<BTreeSet<&str>>());
++}
++
++/// ✍️ The rows that compare two entered values with each other, so that no value of the standard takes part; they inform or fail and never pass.
++const ENTERED: [&str; 5] = ["1-2.insulation", "1-3.fat.site-location", "1-4.profile", "1-5.stiffener-position", "6.7.6.web-position"];
++
++fn entered(id: &str) -> bool { ENTERED.iter().any(|key| id.strip_prefix("en1999.").and_then(|tail| tail.strip_prefix(key)).is_some_and(|rest| rest.starts_with('.'))) }
++
++/// 🔒️ Why `check` breaks the closing law, `None` when it keeps it: a comparison with a limit, and every pass, cites a registry row of EN 1999 besides the partial factors, an entered value only fails, and a row left open says why in both languages.
++fn uncovered(check: &CheckResult) -> Option<String> {
++    let factor = |id: &str| id.starts_with("ndp.en1999.gamma-") || id == "ndp.en1999.xi" || id.starts_with("ndp.en1999.psi-default") || id.starts_with("ndp.en1999.psi-fire");
++    let reasoned = [&check.explanation.en, &check.explanation.de].iter().all(|text| !text.trim().is_empty());
++    if check.status == CheckStatus::UnverifiedBasis && !reasoned { return Some(format!("{} is open without a reason", check.id)); }
++    let compared = check.rated_utilisation().is_some() || check.status == CheckStatus::Pass;
++    if !compared || check.ndps().iter().any(|id| id.starts_with("ndp.en1999.") && !factor(id)) { return None; }
++    if entered(&check.id) && check.status == CheckStatus::Fail { return None; }
++    Some(format!("{} is {:?} at {} and cites only {:?}", check.id, check.status, check.utilization, check.ndps()))
++}
++
++/// 🗂️ Every example document: the committed examples with their variants and the documents of the outcome fixtures.
++fn example_documents() -> Vec<En1999Snapshot> {
++    let folder = family_any_dir().join("🧪️tests/🧫️fixtures/🚦️check-outcome");
++    let fixtures = std::fs::read_dir(&folder).expect("the outcome fixtures are readable").map(|entry| std::fs::read_to_string(entry.expect("directory entry").path().join("🔣️.json")).expect("the document is readable"));
++    documents_of_every_family().into_iter().chain(fixtures.map(|text| semio_s_artifact_norm_en1999_io::text::snapshot::decode_en1999_snapshot_json(&text).expect("the document decodes"))).collect()
++}
++
++#[test]
++fn every_comparison_of_every_example_cites_a_row_of_the_standard() {
++    let mut compared = 0;
++    let mut open: BTreeSet<String> = BTreeSet::new();
++    for document in example_documents() {
++        for annex in [AnnexChoice::En, AnnexChoice::De] {
++            let report = evaluate_structure(&En1999Snapshot { annex, ..document.clone() });
++            compared += report.checks.iter().filter(|check| check.rated_utilisation().is_some()).count();
++            open.extend(report.checks.iter().filter_map(uncovered));
++        }
++    }
++    assert!(compared > 500, "only {compared} comparisons");
++    assert!(open.is_empty(), "{} rows break the closing law:\n{}", open.len(), open.into_iter().collect::<Vec<_>>().join("\n"));
++}
++
++#[test]
++fn the_closing_law_finds_a_comparison_that_cites_only_a_partial_factor() {
++    let copy = || LocalizedCopy::new("a comparison", "ein Vergleich");
++    let ratio = |value: f64| Quantity::new(QuantityKind::Dimensionless, value);
++    let row = |id: &str, ndps: &[&str], value: f64| CheckResult::assess(id, "DIN EN 1999-1-1", ClauseId::new("EN 1999-1-1", "§6", "6"), SubjectRef::new("m", "members[id=m].length", copy()), copy()).utilization(ratio(value), ratio(1.0)).annex(AnnexChoice::De).explanation(copy()).ndps(ndps).build();
++    assert!(uncovered(&row("en1999.6.2.6.v.m", &[na_de::AnnexParams::GAMMA_M1], 0.5)).is_some());
++    assert!(uncovered(&row("en1999.6.2.6.v.m", &[], 0.5)).is_some());
++    assert!(uncovered(&row("en1999.6.2.6.v.m", &[na_de::AnnexParams::GAMMA_M1, "ndp.en1999.alloy.aw6082-t6.up-to-5.f-o"], 0.5)).is_none());
++    assert!(uncovered(&row("en1999.6.7.6.web-position.m", &[], 0.5)).is_some());
++    assert!(uncovered(&row("en1999.6.7.6.web-position.m", &[], 1.5)).is_none());
+ }
+ 
+ /// 🗂️ The tables a check family must cite and the ones it may cite besides, by the longest matching key; every other family cites none of them.
+@@ -164,8 +325,8 @@ fn a_joint_check_cites_exactly_its_own_rows() {
+         ("8.5.net", vec!["net-section.factor"]),
+         ("8.5.pin.shear", vec!["pin.shear-factor"]),
+         ("8.5.pin.bearing", vec!["pin.bearing-factor"]),
+-        ("8.5.pin.bend", vec!["pin.bending-factor"]),
+-        ("8.5.pin.int", vec!["pin.bending-factor", "pin.shear-factor"]),
++        ("8.5.pin.bend", vec!["pin.bending-factor", "pin.yield-ratio"]),
++        ("8.5.pin.int", vec!["pin.bending-factor", "pin.shear-factor", "pin.yield-ratio"]),
+         ("8.6.length", vec!["weld.min-length", "weld.min-length-per-throat"]),
+     ] {
+         let expected: BTreeSet<String> = rows.iter().map(|row| format!("ndp.en1999.{row}")).collect();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs
+index 472528a..f111e69 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔬️resistance-worked-examples/🦀️.rs
+@@ -775,8 +775,8 @@ fn table_8_2_limits_are_read_and_cited_from_the_registry() {
+     assert!(close(joints::max_edge(0.010), 0.080, 1e-12) && close(joints::max_pitch(0.010), 0.140, 1e-12) && close(joints::max_pitch(0.020), 0.200, 1e-12));
+     let documents = [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail()];
+     let checks: Vec<_> = documents.iter().flat_map(|d| evaluate_structure(d).checks).collect();
+-    for (family, rows) in [("pitch", vec!["p1-over-d0"]), ("edge", vec!["e-min-over-d0"]), ("gauge", vec!["p2-over-d0"]), ("emax", vec!["e-max-offset", "e-max-per-t"]), ("pmax", vec!["p1-max", "p1-max-per-t"])] {
+-        let expected: Vec<String> = rows.iter().map(|r| format!("ndp.en1999.table-8-2.{r}")).collect();
++    for (family, rows) in [("pitch", vec!["hole-clearance.up-to-m24", "table-8-2.p1-over-d0"]), ("edge", vec!["hole-clearance.up-to-m24", "table-8-2.e-min-over-d0"]), ("gauge", vec!["hole-clearance.up-to-m24", "table-8-2.p2-over-d0"]), ("emax", vec!["table-8-2.e-max-offset", "table-8-2.e-max-per-t"]), ("pmax", vec!["table-8-2.p1-max", "table-8-2.p1-max-per-t"])] {
++        let expected: Vec<String> = rows.iter().map(|r| format!("ndp.en1999.{r}")).collect();
+         let check = checks.iter().find(|c| c.id.starts_with(&format!("en1999.8.5.{family}."))).unwrap_or_else(|| panic!("no {family} check"));
+         assert_eq!(*check.ndps(), expected, "{}", check.id);
+         assert_ne!(check.status, CheckStatus::Pass, "{} rests on unverified rows", check.id);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🦀️.rs
+index 2c92cf1..2199fd9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🦀️.rs
+@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeCategoryM2 where O
+     };
+ 
+     fn label(&self) -> semio_ui_locale::LocalizedLabel {
+-        semio_ui_locale::LocalizedLabel::native("Change S-N slope m2 (0 = m1 + 2) of the fatigue detail site", "Ermüdungsdetail-Stelle: Wöhler-Neigung m2 (0 = m1 + 2) ändern")
++        semio_ui_locale::LocalizedLabel::native("Change S-N slope m2 (0 = not entered) of the fatigue detail site", "Ermüdungsdetail-Stelle: Wöhler-Neigung m2 (0 = nicht eingegeben) ändern")
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🧬️schema/🔣️.json
+index e6bc768..739dc77 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🎯️change-category-m2/🧬️schema/🔣️.json
+@@ -37,8 +37,8 @@
+       "type": "number",
+       "x-semio-ui": {
+         "label": {
+-          "en": "S-N slope m2 (0 = m1 + 2)",
+-          "de": "Wöhler-Neigung m2 (0 = m1 + 2)"
++          "en": "S-N slope m2 (0 = not entered)",
++          "de": "Wöhler-Neigung m2 (0 = nicht eingegeben)"
+         },
+         "widget": "stepper",
+         "precision": 1,

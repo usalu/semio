@@ -1,0 +1,3 @@
+# Fleet store open audit
+
+`fleet-status/⌨️command/🦀️.rs` resolves the configured store then wraps `readiness::read` in `store_gate::read_bounded`; a missing bounded result maps to `store-unavailable`. `why-not-ready/🦀️.rs` also emits that error for non-ENOENT `read_dir`, directory entry or file-type errors; a missing origins directory instead returns an empty roster. At inspection, read-only `scandir` of `/Volumes/semio-store/v1/origins` succeeded in 0.334 seconds and returned 23 directories. This confirms current root/listing access only: it does not identify whether the reported failure was a bounded timeout, an intermittent filesystem error, or a later per-origin read. No safe zero-touch repair or authority to mutate shared fleet state was established.

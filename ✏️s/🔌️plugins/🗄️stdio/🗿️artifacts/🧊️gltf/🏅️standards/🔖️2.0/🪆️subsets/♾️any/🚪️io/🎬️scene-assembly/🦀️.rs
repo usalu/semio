@@ -1,7 +1,7 @@
 //! 🎬️ Turns a [`GltfSnapshot`] into render records: mesh, image and instance records, the rig lane, bounds,
 //! statistics and findings. [`assemble`] never decodes vertex data; bodies are decoded on demand.
 
-use crate::standards::v2_0::subsets::any::io::{decode_accessor, draco_extension, draco_mesh, draco_needed, draco_source, json_index, json_member, json_text, normalize_components, view_bytes};
+use crate::standards::v2_0::subsets::any::io::{decode_accessor_with, draco_extension, draco_mesh_with, draco_needed, draco_source, json_index, json_member, json_text, normalize_components, view_bytes_with, GltfReadContext};
 use crate::standards::v2_0::subsets::any::schema::snapshot::{GltfAccessorType, GltfDocument, GltfJson, GltfPrimitive};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
@@ -36,7 +36,7 @@ pub use validate::SUPPORTED_EXTENSIONS;
 mod package;
 pub use package::import_package;
 #[cfg(feature = "testing")]
-pub use package::{SourceExclusive, SourcePreflight, StableSource, retirement_step};
+pub use package::{PackageMemberBytes, SourceArchive, SourceArchiveSet, SourceExclusive, SourcePreflight, StableSource, retirement_step};
 
 /// 🧱️ The most instances one assembly places; nodes times primitives would otherwise grow quadratically with the file.
 const MAX_INSTANCES: usize = 1 << 17;
@@ -128,6 +128,8 @@ pub use body::ImageBytes;
 
 struct Keys<'a> {
     snapshot: &'a GltfSnapshot,
+    oversized: bool,
+    meshopt_required: bool,
     views: HashMap<usize, u64>,
 }
 
@@ -135,6 +137,7 @@ impl Keys<'_> {
     /// 🧿️ The key of one bufferView, over its stored (possibly compressed) bytes.
     fn view(&mut self, view: usize) -> u64 {
         let snapshot = self.snapshot;
+        let (oversized, required) = (self.oversized, self.meshopt_required);
         *self.views.entry(view).or_insert_with(|| {
             let Some(source) = snapshot.document.buffer_views.get(view) else { return 0 };
             let compressed = json_member(source.extensions.as_ref(), "EXT_meshopt_compression");
@@ -146,7 +149,29 @@ impl Keys<'_> {
                 None => (source.buffer, source.byte_offset, source.byte_length),
             };
             let bytes = snapshot.buffers.get(buffer).and_then(|bytes| bytes.get(offset..offset.checked_add(length)?)).unwrap_or_default();
-            hash(source.byte_stride.unwrap_or(0) as u64, bytes)
+            let mut key = hash(source.byte_stride.unwrap_or(0) as u64, bytes);
+            if let Some(extension) = compressed {
+                key = hash(key, &[u8::from(oversized), u8::from(required)]);
+                for name in ["buffer", "byteOffset", "byteLength", "count", "byteStride"] {
+                    let value = json_index(json_member(Some(extension), name));
+                    key = hash(key, &[u8::from(value.is_some())]);
+                    key = hash(key, &(value.unwrap_or(0) as u64).to_le_bytes());
+                }
+                for name in ["mode", "filter"] {
+                    let value = json_text(json_member(Some(extension), name));
+                    key = hash(key, &[u8::from(value.is_some())]);
+                    let value = value.unwrap_or("");
+                    key = hash(key, &(value.len() as u64).to_le_bytes());
+                    key = hash(key, value.as_bytes());
+                }
+                if !required {
+                    let declared = snapshot.document.buffers.get(source.buffer).map_or(0, |buffer| buffer.byte_length);
+                    for value in [source.byte_offset, source.byte_length, declared] { key = hash(key, &(value as u64).to_le_bytes()); }
+                    let fallback = snapshot.buffers.get(source.buffer).and_then(|bytes| bytes.get(source.byte_offset..source.byte_offset.checked_add(source.byte_length)?)).unwrap_or_default();
+                    key = hash(key, fallback);
+                }
+            }
+            key
         })
     }
 
@@ -168,20 +193,30 @@ impl Keys<'_> {
         if let Some(indices) = primitive.indices {
             key = self.accessor(hash(key, b"indices"), indices);
         }
-        if let Some(view) = json_index(json_member(draco_extension(primitive), "bufferView")) {
+        let draco = draco_extension(primitive);
+        if let Some(view) = json_index(json_member(draco, "bufferView")) {
             key = hash(key, &self.view(view).to_le_bytes());
+        }
+        if let Some(GltfJson::Object(attributes)) = json_member(draco, "attributes") {
+            for (semantic, value) in attributes {
+                if let Some(id) = json_index(Some(value)).and_then(|value| u32::try_from(value).ok()) {
+                    key = hash(key, &(semantic.len() as u64).to_le_bytes());
+                    key = hash(key, semantic.as_bytes());
+                    key = hash(key, &id.to_le_bytes());
+                }
+            }
         }
         format!("{key:016x}")
     }
 }
 
 /// 🚦️ Whether an accessor can be decoded, decided from its declarations alone.
-fn readable(snapshot: &GltfSnapshot, index: usize) -> bool {
+fn readable(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, index: usize) -> bool {
     let document = &snapshot.document;
     let Some(accessor) = document.accessors.get(index) else { return false };
     let available = |view: usize| {
         document.buffer_views.get(view).is_some_and(|source| match json_member(source.extensions.as_ref(), "EXT_meshopt_compression") {
-            Some(_) => view_bytes(document, &snapshot.buffers, view).is_ok(),
+            Some(_) => view_bytes_with(reader, &snapshot.buffers, view).is_ok(),
             None => snapshot.buffers.get(source.buffer).is_some_and(|bytes| source.byte_offset.checked_add(source.byte_length).is_some_and(|end| end <= bytes.len())),
         })
     };
@@ -204,6 +239,10 @@ type Bounds = ([f64; 3], [f64; 3]);
 
 /// 📦️ The local bounds of a POSITION accessor: from `min` and `max`, else from one decode.
 pub fn local_bounds(snapshot: &GltfSnapshot, index: usize) -> Option<Bounds> {
+    local_bounds_with(&GltfReadContext::new(&snapshot.document), snapshot, index)
+}
+
+fn local_bounds_with(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, index: usize) -> Option<Bounds> {
     let accessor = snapshot.document.accessors.get(index)?;
     if let (Some(min), Some(max)) = (&accessor.min, &accessor.max) {
         if min.len() == 3 && max.len() == 3 {
@@ -216,7 +255,7 @@ pub fn local_bounds(snapshot: &GltfSnapshot, index: usize) -> Option<Bounds> {
             }
         }
     }
-    let decoded = decode_accessor(&snapshot.document, &snapshot.buffers, index).ok()?;
+    let decoded = decode_accessor_with(reader, &snapshot.buffers, index).ok()?;
     let mut points = decoded.components.chunks_exact(3).filter(|point| point.iter().all(|value| value.is_finite()));
     let first = points.next()?;
     let first = [first[0], first[1], first[2]];
@@ -243,11 +282,75 @@ pub fn shown_scene(document: &GltfDocument) -> Option<usize> {
     document.scene.filter(|scene| *scene < document.scenes.len()).or_else(|| (!document.scenes.is_empty()).then_some(0))
 }
 
+fn geometry(reader: &GltfReadContext<'_>, snapshot: &GltfSnapshot, primitive: &GltfPrimitive) -> Result<Option<(GltfRenderMode, usize, Option<Bounds>, bool)>, ()> {
+    let document = &snapshot.document;
+    let Some(render) = body::render_mode(primitive.mode.unwrap_or(4)) else { return Ok(None) };
+    let Some(position) = body::attribute(&primitive.attributes, "POSITION") else { return Ok(None) };
+    if draco_needed(document, primitive) && draco_mesh_with(reader, &snapshot.buffers, primitive).is_err() { return Ok(None); }
+    if !readable(reader, snapshot, position) || !document.accessors.get(position).is_some_and(|accessor| accessor.kind == GltfAccessorType::Vec3) || !primitive.indices.is_none_or(|indices| readable(reader, snapshot, indices)) { return Err(()); }
+    let skinned = body::attribute(&primitive.attributes, "JOINTS_0").is_some() && body::attribute(&primitive.attributes, "WEIGHTS_0").is_some();
+    Ok(Some((render, position, local_bounds_with(reader, snapshot, position), skinned)))
+}
+
+fn traverse(
+    snapshot: &GltfSnapshot,
+    scene: Option<usize>,
+    parents: Option<&[Option<usize>]>,
+    mut visit: impl FnMut(usize),
+    mut place: impl FnMut(usize, usize, usize, &[f64; 16]) -> bool,
+) {
+    let document = &snapshot.document;
+    let roots: Vec<usize> = match scene.filter(|scene| *scene < document.scenes.len()).or_else(|| shown_scene(document)) {
+        Some(index) => document.scenes[index].nodes.clone(),
+        None => {
+            let computed;
+            let parents = match parents {
+                Some(parents) => parents,
+                None => { computed = transform::parents(snapshot); &computed }
+            };
+            (0..document.nodes.len()).filter(|node| parents[*node].is_none()).collect()
+        }
+    };
+    let mut visited = vec![false; document.nodes.len()];
+    let mut count = 0;
+    let mut stack: Vec<(usize, transform::Matrix4)> = roots.into_iter().rev().map(|root| (root, transform::IDENTITY)).collect();
+    while let Some((index, parent)) = stack.pop() {
+        let Some(node) = document.nodes.get(index) else { continue };
+        if std::mem::replace(&mut visited[index], true) { continue; }
+        visit(index);
+        let world = transform::product(&parent, &transform::node_matrix(node));
+        stack.extend(node.children.iter().rev().map(|child| (*child, world)));
+        let Some((mesh_index, mesh)) = node.mesh.and_then(|mesh| Some((mesh, document.meshes.get(mesh)?))) else { continue };
+        let matrix = to_scene(world);
+        for primitive_index in 0..mesh.primitives.len() {
+            if count >= MAX_INSTANCES { break; }
+            count += usize::from(place(index, mesh_index, primitive_index, &matrix));
+        }
+    }
+}
+
+/// 📦️ Bounds of the visible drawable scene, without constructing render records.
+pub fn bounds(snapshot: &GltfSnapshot, scene: Option<usize>) -> Option<Bounds> {
+    let reader = GltfReadContext::new(&snapshot.document);
+    let mut records = HashMap::new();
+    let mut bounds = None;
+    traverse(snapshot, scene, None, |_| {}, |_, mesh, primitive, matrix| {
+        let local = records.entry((mesh, primitive)).or_insert_with(|| {
+            geometry(&reader, snapshot, &snapshot.document.meshes[mesh].primitives[primitive]).ok().flatten().map(|(_, _, local, _)| local)
+        });
+        let Some(local) = *local else { return false };
+        if let Some(local) = local { grow(&mut bounds, local, matrix); }
+        true
+    });
+    bounds
+}
+
 /// 🎭️ Assembles `scene` when it exists, else the [`shown_scene`].
 pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
     let document = &snapshot.document;
+    let reader = GltfReadContext::new(document);
     let mut findings = Vec::new();
-    validate::validate(snapshot, &mut findings);
+    validate::validate(&reader, snapshot, &mut findings);
     let mut out = GltfAssembly {
         statistics: GltfStatistics {
             nodes: document.nodes.len(),
@@ -288,75 +391,55 @@ pub fn assemble(snapshot: &GltfSnapshot, scene: Option<usize>) -> GltfAssembly {
     }
 
     let parents = transform::parents(snapshot);
-    let roots: Vec<usize> = match scene.filter(|scene| *scene < document.scenes.len()).or_else(|| shown_scene(document)) {
-        Some(index) => document.scenes[index].nodes.clone(),
-        None => (0..document.nodes.len()).filter(|node| parents[*node].is_none()).collect(),
-    };
-
-    let mut keys = Keys { snapshot, views: HashMap::new() };
+    let mut keys = Keys { snapshot, oversized: reader.decoded_bytes() > crate::standards::v2_0::subsets::any::io::MAX_DECODED_VIEW_BYTES, meshopt_required: document.extensions_required.iter().any(|name| name == "EXT_meshopt_compression"), views: HashMap::new() };
     let mut records: HashMap<(usize, usize), Option<(usize, Option<Bounds>, bool)>> = HashMap::new();
     let mut bindings = Vec::new();
-    let mut visited = vec![false; document.nodes.len()];
     let mut visible = Vec::new();
-    let mut stack: Vec<(usize, transform::Matrix4)> = roots.into_iter().rev().map(|root| (root, transform::IDENTITY)).collect();
-    while let Some((index, parent)) = stack.pop() {
-        let Some(node) = document.nodes.get(index) else { continue };
-        if std::mem::replace(&mut visited[index], true) {
-            continue;
-        }
-        visible.push(index);
-        let world = transform::product(&parent, &transform::node_matrix(node));
-        stack.extend(node.children.iter().rev().map(|child| (*child, world)));
-        let Some((mesh_index, mesh)) = node.mesh.and_then(|mesh| Some((mesh, document.meshes.get(mesh)?))) else { continue };
-        let matrix = to_scene(world);
-        for (primitive_index, primitive) in mesh.primitives.iter().enumerate() {
-            if out.instances.len() >= MAX_INSTANCES {
-                break;
-            }
-            let record = *records.entry((mesh_index, primitive_index)).or_insert_with(|| {
-                let mode = primitive.mode.unwrap_or(4);
-                let render = body::render_mode(mode)?;
-                let position = body::attribute(&primitive.attributes, "POSITION")?;
-                if draco_needed(document, primitive) && draco_mesh(document, &snapshot.buffers, primitive).is_err() {
-                    return None;
-                }
-                let drawable = readable(snapshot, position) && document.accessors.get(position).is_some_and(|accessor| accessor.kind == GltfAccessorType::Vec3) && primitive.indices.is_none_or(|indices| readable(snapshot, indices));
-                if !drawable {
+    traverse(snapshot, scene, Some(&parents), |node| visible.push(node), |index, mesh_index, primitive_index, matrix| {
+        let node = &document.nodes[index];
+        let mesh = &document.meshes[mesh_index];
+        let primitive = &mesh.primitives[primitive_index];
+        let record = *records.entry((mesh_index, primitive_index)).or_insert_with(|| {
+            let (render, position, local, skinned) = match geometry(&reader, snapshot, primitive) {
+                Ok(Some(value)) => value,
+                Ok(None) => return None,
+                Err(()) => {
                     findings.push(GltfFinding::new(GltfSeverity::Error, "unreadable-primitive", format!("/meshes/{mesh_index}/primitives/{primitive_index}"), "The positions or indices cannot be read; the primitive is not shown.", "Positionen oder Indizes sind nicht lesbar; das Primitiv wird nicht angezeigt."));
                     return None;
                 }
-                let vertex_count = document.accessors[position].count;
-                let index_count = primitive.indices.map_or(vertex_count, |indices| document.accessors[indices].count);
-                let pointer = format!("/materials/{}", primitive.material.unwrap_or(0));
-                out.meshes.push(GltfRenderMesh {
-                    id: format!("mesh-{mesh_index}-{primitive_index}"),
-                    mesh: mesh_index,
-                    primitive: primitive_index,
-                    name: mesh.name.clone().unwrap_or_default(),
-                    mode: render,
-                    vertex_count,
-                    element_count: body::element_count(mode, index_count),
-                    key: keys.primitive(primitive),
-                    material: material::record(document, primitive.material, body::uv_sets(primitive), &images, &pointer, &mut findings),
-                });
-                let skinned = body::attribute(&primitive.attributes, "JOINTS_0").is_some() && body::attribute(&primitive.attributes, "WEIGHTS_0").is_some();
-                Some((out.meshes.len() - 1, local_bounds(snapshot, position), skinned))
+            };
+            let mode = primitive.mode.unwrap_or(4);
+            let vertex_count = document.accessors[position].count;
+            let index_count = primitive.indices.map_or(vertex_count, |indices| document.accessors[indices].count);
+            let pointer = format!("/materials/{}", primitive.material.unwrap_or(0));
+            out.meshes.push(GltfRenderMesh {
+                id: format!("mesh-{mesh_index}-{primitive_index}"),
+                mesh: mesh_index,
+                primitive: primitive_index,
+                name: mesh.name.clone().unwrap_or_default(),
+                mode: render,
+                vertex_count,
+                element_count: body::element_count(mode, index_count),
+                key: keys.primitive(primitive),
+                material: material::record(document, primitive.material, body::uv_sets(primitive), &images, &pointer, &mut findings),
             });
-            let Some((record, local, skinned)) = record else { continue };
-            let record = &out.meshes[record];
-            out.statistics.vertices += record.vertex_count as u64;
-            if record.mode == GltfRenderMode::Triangles {
-                out.statistics.triangles += record.element_count as u64;
-            }
-            if let Some(local) = local {
-                grow(&mut out.bounds, local, &matrix);
-            }
-            if let Some(skin) = node.skin.filter(|_| skinned) {
-                bindings.push(GltfRigBinding { instance: format!("node-{index}-{primitive_index}"), node: index, skin });
-            }
-            out.instances.push(GltfRenderInstance { id: format!("node-{index}-{primitive_index}"), interaction_id: format!("node-{index}"), mesh_id: record.id.clone(), node: index, name: node.name.clone().unwrap_or_default(), matrix });
+            Some((out.meshes.len() - 1, local, skinned))
+        });
+        let Some((record, local, skinned)) = record else { return false };
+        let record = &out.meshes[record];
+        out.statistics.vertices += record.vertex_count as u64;
+        if record.mode == GltfRenderMode::Triangles {
+            out.statistics.triangles += record.element_count as u64;
         }
-    }
+        if let Some(local) = local {
+            grow(&mut out.bounds, local, matrix);
+        }
+        if let Some(skin) = node.skin.filter(|_| skinned) {
+            bindings.push(GltfRigBinding { instance: format!("node-{index}-{primitive_index}"), node: index, skin });
+        }
+        out.instances.push(GltfRenderInstance { id: format!("node-{index}-{primitive_index}"), interaction_id: format!("node-{index}"), mesh_id: record.id.clone(), node: index, name: node.name.clone().unwrap_or_default(), matrix: *matrix });
+        true
+    });
     if out.instances.len() >= MAX_INSTANCES {
         findings.push(GltfFinding::new(GltfSeverity::Warning, "too-many-instances", "/nodes", "The scene places too many primitives; the rest is not shown.", "Die Szene platziert zu viele Primitive; der Rest wird nicht angezeigt."));
     }

@@ -1,0 +1,2594 @@
+{
+  "document": "../🧬️mutations/🚦️change-script-limits/✅apply/🔣️.before.json",
+  "seconds": 60,
+  "objects": "geom-valve-50",
+  "extremes": {
+    "whole": [
+      0,
+      1,
+      1000000000,
+      9007199254740991,
+      4294967295,
+      255,
+      127
+    ],
+    "real": [
+      0.0,
+      1.0,
+      1000000000.0,
+      1.7976931348623157e+308,
+      -1.7976931348623157e+308
+    ]
+  },
+  "shape": {
+    "node": "boolean",
+    "operator": "Union",
+    "children": [
+      {
+        "node": "primitive",
+        "kind": "box",
+        "parameters": {
+          "width": 1.0,
+          "height": 1.0,
+          "depth": 1.0
+        }
+      },
+      {
+        "node": "transform",
+        "translation": [
+          3.0,
+          0.0,
+          0.0
+        ],
+        "rotationDeg": [
+          10.0,
+          20.0,
+          30.0
+        ],
+        "child": {
+          "node": "primitive",
+          "kind": "cylinder",
+          "parameters": {
+            "radius": 0.5,
+            "height": 1.0
+          }
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "id": "each-shape-twice-in-the-next",
+      "references": {
+        "count": 60,
+        "times": 2
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.2.6.2.substitute.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.5.geometry.occurrences.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [
+        "x"
+      ],
+      "edits": []
+    },
+    {
+      "id": "long-chain-of-references",
+      "references": {
+        "count": 200,
+        "times": 1
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.2.6.2.substitute.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [
+        "x"
+      ],
+      "edits": []
+    },
+    {
+      "id": "chain-of-forty-references",
+      "references": {
+        "count": 40,
+        "times": 1
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "info",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [],
+      "edits": []
+    },
+    {
+      "id": "many-overlapping-turned-bodies",
+      "shape": {
+        "node": "boolean",
+        "operator": "Union",
+        "children": [
+          {
+            "node": "transform",
+            "translation": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotationDeg": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.1,
+              0.2,
+              0.0
+            ],
+            "rotationDeg": [
+              10.0,
+              20.0,
+              30.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.2,
+              0.4,
+              0.0
+            ],
+            "rotationDeg": [
+              20.0,
+              40.0,
+              60.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.30000000000000004,
+              0.6000000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              30.0,
+              60.0,
+              90.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.4,
+              0.8,
+              0.0
+            ],
+            "rotationDeg": [
+              40.0,
+              80.0,
+              120.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.5,
+              1.0,
+              0.0
+            ],
+            "rotationDeg": [
+              50.0,
+              100.0,
+              150.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.6000000000000001,
+              1.2000000000000002,
+              0.0
+            ],
+            "rotationDeg": [
+              60.0,
+              120.0,
+              180.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.7000000000000001,
+              1.4000000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              70.0,
+              140.0,
+              210.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.8,
+              1.6,
+              0.0
+            ],
+            "rotationDeg": [
+              80.0,
+              160.0,
+              240.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              0.9,
+              1.8,
+              0.0
+            ],
+            "rotationDeg": [
+              90.0,
+              180.0,
+              270.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.0,
+              2.0,
+              0.0
+            ],
+            "rotationDeg": [
+              100.0,
+              200.0,
+              300.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.1,
+              2.2,
+              0.0
+            ],
+            "rotationDeg": [
+              110.0,
+              220.0,
+              330.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.2000000000000002,
+              2.4000000000000004,
+              0.0
+            ],
+            "rotationDeg": [
+              120.0,
+              240.0,
+              360.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.3,
+              2.6,
+              0.0
+            ],
+            "rotationDeg": [
+              130.0,
+              260.0,
+              390.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.4000000000000001,
+              2.8000000000000003,
+              0.0
+            ],
+            "rotationDeg": [
+              140.0,
+              280.0,
+              420.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.5,
+              3.0,
+              0.0
+            ],
+            "rotationDeg": [
+              150.0,
+              300.0,
+              450.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.6,
+              3.2,
+              0.0
+            ],
+            "rotationDeg": [
+              160.0,
+              320.0,
+              480.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.7000000000000002,
+              3.4000000000000004,
+              0.0
+            ],
+            "rotationDeg": [
+              170.0,
+              340.0,
+              510.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.8,
+              3.6,
+              0.0
+            ],
+            "rotationDeg": [
+              180.0,
+              360.0,
+              540.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              1.9000000000000001,
+              3.8000000000000003,
+              0.0
+            ],
+            "rotationDeg": [
+              190.0,
+              380.0,
+              570.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.0,
+              4.0,
+              0.0
+            ],
+            "rotationDeg": [
+              200.0,
+              400.0,
+              600.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.1,
+              4.2,
+              0.0
+            ],
+            "rotationDeg": [
+              210.0,
+              420.0,
+              630.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.2,
+              4.4,
+              0.0
+            ],
+            "rotationDeg": [
+              220.0,
+              440.0,
+              660.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.3000000000000003,
+              4.6000000000000005,
+              0.0
+            ],
+            "rotationDeg": [
+              230.0,
+              460.0,
+              690.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.4000000000000004,
+              4.800000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              240.0,
+              480.0,
+              720.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.5,
+              5.0,
+              0.0
+            ],
+            "rotationDeg": [
+              250.0,
+              500.0,
+              750.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.6,
+              5.2,
+              0.0
+            ],
+            "rotationDeg": [
+              260.0,
+              520.0,
+              780.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.7,
+              5.4,
+              0.0
+            ],
+            "rotationDeg": [
+              270.0,
+              540.0,
+              810.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.8000000000000003,
+              5.6000000000000005,
+              0.0
+            ],
+            "rotationDeg": [
+              280.0,
+              560.0,
+              840.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              2.9000000000000004,
+              5.800000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              290.0,
+              580.0,
+              870.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.0,
+              6.0,
+              0.0
+            ],
+            "rotationDeg": [
+              300.0,
+              600.0,
+              900.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.1,
+              6.2,
+              0.0
+            ],
+            "rotationDeg": [
+              310.0,
+              620.0,
+              930.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.2,
+              6.4,
+              0.0
+            ],
+            "rotationDeg": [
+              320.0,
+              640.0,
+              960.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.3000000000000003,
+              6.6000000000000005,
+              0.0
+            ],
+            "rotationDeg": [
+              330.0,
+              660.0,
+              990.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.4000000000000004,
+              6.800000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              340.0,
+              680.0,
+              1020.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.5,
+              7.0,
+              0.0
+            ],
+            "rotationDeg": [
+              350.0,
+              700.0,
+              1050.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.6,
+              7.2,
+              0.0
+            ],
+            "rotationDeg": [
+              360.0,
+              720.0,
+              1080.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.7,
+              7.4,
+              0.0
+            ],
+            "rotationDeg": [
+              370.0,
+              740.0,
+              1110.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.8000000000000003,
+              7.6000000000000005,
+              0.0
+            ],
+            "rotationDeg": [
+              380.0,
+              760.0,
+              1140.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              3.9000000000000004,
+              7.800000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              390.0,
+              780.0,
+              1170.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.0,
+              8.0,
+              0.0
+            ],
+            "rotationDeg": [
+              400.0,
+              800.0,
+              1200.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.1000000000000005,
+              8.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              410.0,
+              820.0,
+              1230.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.2,
+              8.4,
+              0.0
+            ],
+            "rotationDeg": [
+              420.0,
+              840.0,
+              1260.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.3,
+              8.6,
+              0.0
+            ],
+            "rotationDeg": [
+              430.0,
+              860.0,
+              1290.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.4,
+              8.8,
+              0.0
+            ],
+            "rotationDeg": [
+              440.0,
+              880.0,
+              1320.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.5,
+              9.0,
+              0.0
+            ],
+            "rotationDeg": [
+              450.0,
+              900.0,
+              1350.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.6000000000000005,
+              9.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              460.0,
+              920.0,
+              1380.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.7,
+              9.4,
+              0.0
+            ],
+            "rotationDeg": [
+              470.0,
+              940.0,
+              1410.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.800000000000001,
+              9.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              480.0,
+              960.0,
+              1440.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              4.9,
+              9.8,
+              0.0
+            ],
+            "rotationDeg": [
+              490.0,
+              980.0,
+              1470.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.0,
+              10.0,
+              0.0
+            ],
+            "rotationDeg": [
+              500.0,
+              1000.0,
+              1500.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.1000000000000005,
+              10.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              510.0,
+              1020.0,
+              1530.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.2,
+              10.4,
+              0.0
+            ],
+            "rotationDeg": [
+              520.0,
+              1040.0,
+              1560.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.300000000000001,
+              10.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              530.0,
+              1060.0,
+              1590.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.4,
+              10.8,
+              0.0
+            ],
+            "rotationDeg": [
+              540.0,
+              1080.0,
+              1620.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.5,
+              11.0,
+              0.0
+            ],
+            "rotationDeg": [
+              550.0,
+              1100.0,
+              1650.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.6000000000000005,
+              11.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              560.0,
+              1120.0,
+              1680.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.7,
+              11.4,
+              0.0
+            ],
+            "rotationDeg": [
+              570.0,
+              1140.0,
+              1710.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.800000000000001,
+              11.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              580.0,
+              1160.0,
+              1740.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              5.9,
+              11.8,
+              0.0
+            ],
+            "rotationDeg": [
+              590.0,
+              1180.0,
+              1770.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.0,
+              12.0,
+              0.0
+            ],
+            "rotationDeg": [
+              600.0,
+              1200.0,
+              1800.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.1000000000000005,
+              12.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              610.0,
+              1220.0,
+              1830.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.2,
+              12.4,
+              0.0
+            ],
+            "rotationDeg": [
+              620.0,
+              1240.0,
+              1860.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.300000000000001,
+              12.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              630.0,
+              1260.0,
+              1890.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.4,
+              12.8,
+              0.0
+            ],
+            "rotationDeg": [
+              640.0,
+              1280.0,
+              1920.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.5,
+              13.0,
+              0.0
+            ],
+            "rotationDeg": [
+              650.0,
+              1300.0,
+              1950.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.6000000000000005,
+              13.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              660.0,
+              1320.0,
+              1980.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.7,
+              13.4,
+              0.0
+            ],
+            "rotationDeg": [
+              670.0,
+              1340.0,
+              2010.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.800000000000001,
+              13.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              680.0,
+              1360.0,
+              2040.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              6.9,
+              13.8,
+              0.0
+            ],
+            "rotationDeg": [
+              690.0,
+              1380.0,
+              2070.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.0,
+              14.0,
+              0.0
+            ],
+            "rotationDeg": [
+              700.0,
+              1400.0,
+              2100.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.1000000000000005,
+              14.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              710.0,
+              1420.0,
+              2130.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.2,
+              14.4,
+              0.0
+            ],
+            "rotationDeg": [
+              720.0,
+              1440.0,
+              2160.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.300000000000001,
+              14.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              730.0,
+              1460.0,
+              2190.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.4,
+              14.8,
+              0.0
+            ],
+            "rotationDeg": [
+              740.0,
+              1480.0,
+              2220.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.5,
+              15.0,
+              0.0
+            ],
+            "rotationDeg": [
+              750.0,
+              1500.0,
+              2250.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.6000000000000005,
+              15.200000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              760.0,
+              1520.0,
+              2280.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.7,
+              15.4,
+              0.0
+            ],
+            "rotationDeg": [
+              770.0,
+              1540.0,
+              2310.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.800000000000001,
+              15.600000000000001,
+              0.0
+            ],
+            "rotationDeg": [
+              780.0,
+              1560.0,
+              2340.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              7.9,
+              15.8,
+              0.0
+            ],
+            "rotationDeg": [
+              790.0,
+              1580.0,
+              2370.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.0,
+              16.0,
+              0.0
+            ],
+            "rotationDeg": [
+              800.0,
+              1600.0,
+              2400.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.1,
+              16.2,
+              0.0
+            ],
+            "rotationDeg": [
+              810.0,
+              1620.0,
+              2430.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.200000000000001,
+              16.400000000000002,
+              0.0
+            ],
+            "rotationDeg": [
+              820.0,
+              1640.0,
+              2460.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.3,
+              16.6,
+              0.0
+            ],
+            "rotationDeg": [
+              830.0,
+              1660.0,
+              2490.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.4,
+              16.8,
+              0.0
+            ],
+            "rotationDeg": [
+              840.0,
+              1680.0,
+              2520.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.5,
+              17.0,
+              0.0
+            ],
+            "rotationDeg": [
+              850.0,
+              1700.0,
+              2550.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.6,
+              17.2,
+              0.0
+            ],
+            "rotationDeg": [
+              860.0,
+              1720.0,
+              2580.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.700000000000001,
+              17.400000000000002,
+              0.0
+            ],
+            "rotationDeg": [
+              870.0,
+              1740.0,
+              2610.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.8,
+              17.6,
+              0.0
+            ],
+            "rotationDeg": [
+              880.0,
+              1760.0,
+              2640.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              8.9,
+              17.8,
+              0.0
+            ],
+            "rotationDeg": [
+              890.0,
+              1780.0,
+              2670.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.0,
+              18.0,
+              0.0
+            ],
+            "rotationDeg": [
+              900.0,
+              1800.0,
+              2700.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.1,
+              18.2,
+              0.0
+            ],
+            "rotationDeg": [
+              910.0,
+              1820.0,
+              2730.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.200000000000001,
+              18.400000000000002,
+              0.0
+            ],
+            "rotationDeg": [
+              920.0,
+              1840.0,
+              2760.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.3,
+              18.6,
+              0.0
+            ],
+            "rotationDeg": [
+              930.0,
+              1860.0,
+              2790.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.4,
+              18.8,
+              0.0
+            ],
+            "rotationDeg": [
+              940.0,
+              1880.0,
+              2820.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.5,
+              19.0,
+              0.0
+            ],
+            "rotationDeg": [
+              950.0,
+              1900.0,
+              2850.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.600000000000001,
+              19.200000000000003,
+              0.0
+            ],
+            "rotationDeg": [
+              960.0,
+              1920.0,
+              2880.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.700000000000001,
+              19.400000000000002,
+              0.0
+            ],
+            "rotationDeg": [
+              970.0,
+              1940.0,
+              2910.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.8,
+              19.6,
+              0.0
+            ],
+            "rotationDeg": [
+              980.0,
+              1960.0,
+              2940.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          },
+          {
+            "node": "transform",
+            "translation": [
+              9.9,
+              19.8,
+              0.0
+            ],
+            "rotationDeg": [
+              990.0,
+              1980.0,
+              2970.0
+            ],
+            "child": {
+              "node": "primitive",
+              "kind": "box",
+              "parameters": {
+                "width": 1.0,
+                "height": 1.0,
+                "depth": 1.0
+              }
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [],
+      "edits": []
+    },
+    {
+      "id": "overlap-of-huge-bodies",
+      "shape": {
+        "node": "boolean",
+        "operator": "Union",
+        "children": [
+          {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 1e+200,
+              "height": 1e+200,
+              "depth": 1e+200
+            }
+          },
+          {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 2e+200,
+              "height": 2e+200,
+              "depth": 2e+200
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.2.6.2.substitute.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [
+        "x"
+      ],
+      "edits": []
+    },
+    {
+      "id": "overlap-of-the-largest-bodies",
+      "shape": {
+        "node": "boolean",
+        "operator": "Union",
+        "children": [
+          {
+            "node": "primitive",
+            "kind": "box",
+            "parameters": {
+              "width": 1.7976931348623157e+308,
+              "height": 1.7976931348623157e+308,
+              "depth": 1.7976931348623157e+308
+            }
+          },
+          {
+            "node": "primitive",
+            "kind": "sphere",
+            "parameters": {
+              "radius": 1.7976931348623157e+308
+            }
+          }
+        ]
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.2.6.2.substitute.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [
+        "x"
+      ],
+      "edits": []
+    },
+    {
+      "id": "huge-shift",
+      "shape": {
+        "node": "transform",
+        "translation": [
+          1e+300,
+          0.0,
+          0.0
+        ],
+        "rotationDeg": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "child": {
+          "node": "primitive",
+          "kind": "box",
+          "parameters": {
+            "width": 1.0,
+            "height": 1.0,
+            "depth": 1.0
+          }
+        }
+      },
+      "expect": [
+        {
+          "check": "iso16757.2.7.1.volume.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        },
+        {
+          "check": "iso16757.2.6.2.substitute.x",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.x.shape"
+        }
+      ],
+      "undrawn": [
+        "x"
+      ],
+      "edits": []
+    },
+    {
+      "id": "huge-port-position",
+      "edits": [
+        {
+          "at": "/geometry/objects/geom-valve-50/ports/0/position/0",
+          "value": 1.7976931348623157e+308
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.2.6.1.portMeta.geom-valve-50.port-in",
+          "status": "unverifiedBasis",
+          "path": "geometry.objects.geom-valve-50.ports[id=port-in].position"
+        }
+      ],
+      "undrawn": [
+        "geom-valve-50"
+      ]
+    },
+    {
+      "id": "long-script",
+      "script": {
+        "open": "1+",
+        "times": 200000,
+        "middle": "1",
+        "close": ""
+      },
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 4294967295,
+            "maxRecursion": 4294967295,
+            "timeoutMs": 9007199254740991
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        },
+        {
+          "check": "iso16757.5.8.scriptSafety",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ],
+      "undrawn": []
+    },
+    {
+      "id": "deep-script",
+      "script": {
+        "open": "(",
+        "times": 4000,
+        "middle": "1",
+        "close": ")"
+      },
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 4294967295,
+            "maxRecursion": 4294967295,
+            "timeoutMs": 9007199254740991
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ],
+      "undrawn": []
+    },
+    {
+      "id": "script-at-the-largest-nesting",
+      "script": {
+        "open": "(",
+        "times": 999,
+        "middle": "1",
+        "close": ")"
+      },
+      "edits": [
+        {
+          "at": "/scriptLimits",
+          "value": {
+            "maxSteps": 1000000,
+            "maxRecursion": 1000,
+            "timeoutMs": 10000
+          }
+        }
+      ],
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "info",
+          "path": "partNumberRule"
+        }
+      ],
+      "undrawn": []
+    },
+    {
+      "id": "script-result-too-large",
+      "script": {
+        "open": "dn*1e300*",
+        "times": 2,
+        "middle": "1",
+        "close": ""
+      },
+      "expect": [
+        {
+          "check": "iso16757.5.6.10.partNumber",
+          "status": "unverifiedBasis",
+          "path": "partNumberRule.source"
+        }
+      ],
+      "undrawn": [],
+      "edits": []
+    }
+  ]
+}

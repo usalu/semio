@@ -1,0 +1,69 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "initial",
+          "events",
+          "expected"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "initial": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "check",
+                "remove-node",
+                "delete-frame",
+                "commit"
+              ]
+            }
+          },
+          "expected": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "split",
+              "atomic"
+            ],
+            "properties": {
+              "split": {
+                "enum": [
+                  "commit",
+                  "refuse"
+                ]
+              },
+              "atomic": {
+                "enum": [
+                  "commit",
+                  "refuse"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

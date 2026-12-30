@@ -1,0 +1,78 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🦀️.rs
+@@ -26,6 +26,9 @@
+ #[path = "🔓️open-files/🦀️.rs"]
+ pub mod open_files;
+ 
++#[path = "📌️toolchains/🦀️.rs"]
++pub mod toolchains;
++
+ //#region 🔌️McpVerb
+ 
+ /// 🔌️ The production repository the repo MCP server serves: every tool reaches the domain owner the
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -7,6 +7,7 @@
+ 
+ fn main() -> std::process::ExitCode {
+     semio_framework_repo_cli::open_files::raise();
++    semio_framework_repo_cli::toolchains::pin();
+     let process: Vec<OsString> = std::env::args_os().collect();
+     #[cfg(unix)]
+     if repo_cli::compiler_wrapper(&process) { return repo_cli::run_compiler_wrapper(); }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📌️toolchains/🦀️.rs
+@@ -0,0 +1,53 @@
++//! 📌️ Pins the process to the installed toolchains, so that no child downloads one: the rustup proxy fetches the whole pinned toolchain when its home is empty, and Go fetches the version a module names.
++//!
++//! @see https://rust-lang.github.io/rustup/environment-variables.html
++//! @see https://go.dev/doc/toolchain
++//! @see 🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📌️toolchains/🔣️policy.json
++
++/// 📜️ The variables of the policy with their values.
++pub fn policy_environment() -> Vec<(String, String)> {
++    let policy: serde_json::Value = serde_json::from_str(include_str!("🔣️policy.json")).expect("toolchain policy");
++    policy["environment"].as_object().expect("toolchain environment").iter()
++        .map(|(name, value)| (name.clone(), value.as_str().expect("toolchain value").to_owned())).collect()
++}
++
++/// 📌️ Sets the variables for this process and every child, whatever the caller had set. Call it before the first thread starts.
++pub fn pin() {
++    for (name, value) in policy_environment() { std::env::set_var(name, value); }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::process::Command;
++
++    const ROLE: &str = "SEMIO_TOOLCHAINS_FIXTURE";
++
++    fn again(role: &str) -> Command {
++        let mut command = Command::new(std::env::current_exe().unwrap());
++        command.args(["--exact", "toolchains::tests::fixture", "--nocapture"]).env(ROLE, role);
++        command
++    }
++
++    #[test]
++    fn fixture() {
++        match std::env::var(ROLE).as_deref() {
++            Ok("command") => { pin(); assert!(again("task").status().unwrap().success()); }
++            Ok("task") => for (name, _) in policy_environment() { println!("<{name}={}>", std::env::var(&name).unwrap_or_default()); },
++            _ => {}
++        }
++    }
++
++    #[test]
++    fn a_task_inherits_the_pins_whatever_the_caller_had_set() {
++        let shared: serde_json::Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++        for case in shared["cases"].as_array().unwrap() {
++            let mut command = again("command");
++            for (name, _) in policy_environment() { command.env_remove(name); }
++            let output = command.envs(case["given"].as_object().unwrap().iter().map(|(name, value)| (name, value.as_str().unwrap()))).output().unwrap();
++            let text = String::from_utf8(output.stdout).unwrap();
++            assert!(output.status.success(), "{}: {text}", case["name"]);
++            for (name, value) in case["pinned"].as_object().unwrap() { assert!(text.contains(&format!("<{name}={}>", value.as_str().unwrap())), "{}: {text}", case["name"]); }
++        }
++    }
++}

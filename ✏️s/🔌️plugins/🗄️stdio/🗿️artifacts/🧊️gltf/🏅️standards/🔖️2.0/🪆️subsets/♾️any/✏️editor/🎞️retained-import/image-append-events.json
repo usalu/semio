@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "bufferLength": 4,
+      "imageLength": 8,
+      "oldView": false
+    },
+    {
+      "bufferLength": 5,
+      "imageLength": 8,
+      "oldView": true
+    },
+    {
+      "bufferLength": 6,
+      "imageLength": 9,
+      "oldView": false
+    },
+    {
+      "bufferLength": 7,
+      "imageLength": 4097,
+      "oldView": true
+    },
+    {
+      "bufferLength": 5,
+      "imageLength": 16777224,
+      "oldView": true,
+      "chunkLengths": [
+        16777216,
+        11
+      ]
+    }
+  ]
+}

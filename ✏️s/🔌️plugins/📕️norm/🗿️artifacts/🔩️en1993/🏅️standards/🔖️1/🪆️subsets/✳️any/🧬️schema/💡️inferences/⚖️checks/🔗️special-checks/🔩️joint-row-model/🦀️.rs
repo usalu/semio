@@ -8,7 +8,7 @@ use semio_s_artifact_norm_en1993_model::JointRow;
 fn e_mpa() -> f64 {
     semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-1.e-modulus")
 }
-fn psi_end_plate() -> f64 {
+pub fn psi_end_plate() -> f64 {
     semio_s_plugin_norm_compliance::ndp_common("ndp.en1993.1-8.psi-end-plate")
 }
 const CURVE_SAMPLES: usize = 40;
@@ -40,13 +40,16 @@ fn kind_of(row_type: &str) -> RowKind {
 }
 
 fn bolt_tension_rd(class: &str, a_s_mm2: f64, params: AnnexParams) -> f64 {
-    0.9 * joints::bolt_fub(class) * a_s_mm2 / params.gamma_m2
+    joints::k2() * joints::bolt_fub(class) * a_s_mm2 / params.gamma_m2
 }
 
-/// 🔩️ Rows derived from the joint's single bolt grid: the first row extended, the others directly below, all with the grid pitch.
+/// 🔩️ Rows derived from the joint's single bolt grid: the first row extended, the others directly below, all with the grid pitch; none beyond the range of the model.
 pub fn synthesized_rows(j: &SteelJoint, params: AnnexParams) -> Vec<RowGeom> {
     let a_s = j.bolt_stress_area * 1e6;
     let lever_1 = j.compression_lever * 1e3;
+    if !super::model_range::joint_holds(j) {
+        return Vec::new();
+    }
     (0..j.bolt_rows.max(1) as usize)
         .map(|r| RowGeom {
             kind: if r == 0 { RowKind::Extended } else { RowKind::FirstBelow },
@@ -56,6 +59,7 @@ pub fn synthesized_rows(j: &SteelJoint, params: AnnexParams) -> Vec<RowGeom> {
             mx: j.extension_to_flange * 1e3,
             ex: j.extension_edge * 1e3,
             alpha: j.alpha_factor,
+            column_alpha: 0.0,
             pitch: j.pitch * 1e3,
             bolts: f64::from(j.bolts_per_row),
             d: j.bolt_diameter * 1e3,
@@ -77,6 +81,7 @@ pub fn geometry_of(row: &JointRow, params: AnnexParams) -> RowGeom {
         mx: row.extension_to_flange * 1e3,
         ex: row.extension_edge * 1e3,
         alpha: row.alpha_factor,
+        column_alpha: 0.0,
         pitch: row.pitch_to_previous * 1e3,
         bolts: f64::from(row.bolts),
         d: row.bolt_diameter * 1e3,
@@ -139,6 +144,9 @@ pub fn joint_row_summary(document: &En1993Snapshot, joint_id: &str) -> Option<Jo
     let params = AnnexParams::for_choice(document.annex);
     let explicit_rows = explicit(document, j);
     let rows = rows_of(document, j, params);
+    if rows.is_empty() {
+        return None;
+    }
     let result = component_result(j, &rows, j.plate_thickness * 1e3, params);
     let m_rd = result.m_j_rd / 1e3;
     let braced = j.braced_frame == 1;

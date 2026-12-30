@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "ascii-255",
+      "emoji": false,
+      "units": 255,
+      "valid": true
+    },
+    {
+      "id": "ascii-256",
+      "emoji": false,
+      "units": 256,
+      "valid": true
+    },
+    {
+      "id": "ascii-257",
+      "emoji": false,
+      "units": 257,
+      "valid": false
+    },
+    {
+      "id": "emoji-256",
+      "emoji": true,
+      "units": 256,
+      "valid": true
+    },
+    {
+      "id": "emoji-257",
+      "emoji": true,
+      "units": 257,
+      "valid": false
+    }
+  ]
+}

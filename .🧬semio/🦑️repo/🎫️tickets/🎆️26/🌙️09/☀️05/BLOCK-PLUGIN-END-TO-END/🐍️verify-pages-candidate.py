@@ -8,7 +8,10 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import runpy
 import subprocess
+import sys
+from tempfile import TemporaryDirectory
 from threading import Event, Thread
 from urllib.parse import unquote, urlsplit
 from uuid import uuid4
@@ -21,16 +24,26 @@ SCENARIOS = {
     "world-mesh-progress": "🧪️pages-world-mesh-progress.ts",
     "pick": "🧪️pages-pick.ts",
     "linked-grip": "🧪️pages-linked-grip.ts",
+    "world-menu": "🧪️press-release-sweep.ts",
     "canvas-pan": "🧪️pages-canvas-pan.ts",
     "history": "🧪️pages-edit-history.ts",
+    "block-german-import-cancel": "🧪️block-german-import-cancel.ts",
+    "block2d-exchange": "🧪️block2d-exchange-mounted.ts",
+    "block2d-puzzle2d": "🧪️block2d-puzzle2d-mounted.ts",
     "persistence": "🧪️pages-persistence.ts",
+    "webkit-persistence": "🧪️webkit-persistence.ts",
+    "persistence-probe": "🧪️persistence-probe.ts",
     "inspection": "🧪️pages-inspection.ts",
     "roles": "🧪️pages-roles.ts",
     "folder-tabs": "🧪️pages-folder-tabs.ts",
     "mesh": "🧪️mesh-picker-smoke.ts",
+    "offline-mesh-export": "🧪️offline-mesh-export.ts",
     "stored-mesh": "🧪️pages-stored-mesh.ts",
     "stored-mesh-catalog": "🧪️pages-stored-mesh.ts",
     "brep-roundtrip": "🧪️pages-brep-roundtrip.ts",
+    "brep-3d-puzzle": "🧪️pages-brep-roundtrip.ts",
+    "brep-5d-picker": "🧪️pages-block5d-brep-picker.ts",
+    "retained-brep": "🧪️pages-retained-brep.ts",
     "puzzle-catalog": "🧪️pages-puzzle-catalog.ts",
     "puzzle-catalog-zip": "🧪️pages-puzzle-catalog.ts",
     "puzzle3d-catalog": "🧪️pages-puzzle3d-catalog.ts",
@@ -41,6 +54,9 @@ SCENARIOS = {
 }
 
 
+PUZZLE2D_SCENARIOS = {"block2d-puzzle2d"}
+PUZZLE3D_SCENARIOS = {"puzzle3d-catalog", "brep-3d-puzzle"}
+PUZZLE5D_SCENARIOS = {"puzzle-catalog-zip", "brep-5d-picker"}
 MEASUREMENT_SCENARIOS = {"performance", "interaction-performance", "startup-layout"}
 
 class PageRequests(SimpleHTTPRequestHandler):
@@ -105,7 +121,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("candidate", type=Path)
     parser.add_argument("--channel", default="chrome")
-    parser.add_argument("--puzzle-candidate", type=Path, help="Serve a managed Puzzle 5D browser build to consume the exact Block ZIP in puzzle-catalog-zip.")
+    parser.add_argument("--puzzle-candidate", type=Path, help="Serve a managed Puzzle 5D browser build to consume the exact Block catalog download.")
+    parser.add_argument("--puzzle2d-candidate", type=Path, help="Serve a Puzzle 2D browser build to consume the exact Block catalog file.")
     parser.add_argument("--puzzle3d-candidate", type=Path, help="Serve a Puzzle 3D browser build to consume the exact Block catalog file in puzzle3d-catalog.")
     parser.add_argument("--scenario", action="append", choices=SCENARIOS, help="Smoke to run. Repeat this option for multiple scenarios. The default is site.")
     arguments = parser.parse_args()
@@ -115,21 +132,27 @@ def main():
         raise ValueError("Browser measurements and diagnostics must be outside the candidate")
     run_id = uuid4().hex
     measurements = []
+    failed = []
     receipt = candidate / ".semio-site.json"
     old_digest = sha256(receipt.read_bytes()).hexdigest()
     scenarios = arguments.scenario or ["site"]
     stored_catalog = "stored-mesh-catalog" in scenarios
+    if "block2d-puzzle2d" in scenarios and arguments.puzzle2d_candidate is None:
+        parser.error("--scenario block2d-puzzle2d requires --puzzle2d-candidate")
+    if "brep-3d-puzzle" in scenarios and arguments.puzzle3d_candidate is None:
+        parser.error("--scenario brep-3d-puzzle requires --puzzle3d-candidate")
     if stored_catalog and (arguments.puzzle_candidate is None or arguments.puzzle3d_candidate is None):
         parser.error("--scenario stored-mesh-catalog requires both Puzzle consumer candidates")
     consumers = {}
-    for plugin, path, scenario, option in (
-        ("puzzle5d", arguments.puzzle_candidate, "puzzle-catalog-zip", "--puzzle-candidate"),
-        ("puzzle3d", arguments.puzzle3d_candidate, "puzzle3d-catalog", "--puzzle3d-candidate"),
+    for plugin, path, supported, option in (
+        ("puzzle2d", arguments.puzzle2d_candidate, PUZZLE2D_SCENARIOS, "--puzzle2d-candidate"),
+        ("puzzle5d", arguments.puzzle_candidate, PUZZLE5D_SCENARIOS, "--puzzle-candidate"),
+        ("puzzle3d", arguments.puzzle3d_candidate, PUZZLE3D_SCENARIOS, "--puzzle3d-candidate"),
     ):
         if path is None:
             continue
-        if scenario not in scenarios and not stored_catalog:
-            parser.error(f"{option} requires --scenario {scenario}")
+        if not supported.intersection(scenarios) and not stored_catalog:
+            parser.error(f"{option} requires a consumer scenario ({', '.join(sorted(supported))})")
         puzzle = path.resolve(strict=True)
         route = f"{plugin}/" if (puzzle / plugin / "index.html").is_file() else ""
         puzzle_receipt = puzzle / ".semio-site.json"
@@ -141,8 +164,8 @@ def main():
             if not puzzle_receipt.is_file() or json.loads(puzzle_receipt.read_bytes()).get("owner") != f"os-dev:{plugin}:react":
                 parser.error(f"{option} requires a managed {plugin} React browser build or a published site")
         consumers[plugin] = (puzzle, route, puzzle_receipt, sha256(puzzle_receipt.read_bytes()).hexdigest())
-    if arguments.channel in {"firefox", "webkit"} and any(scenario not in {"site", "route-interrupt"} for scenario in scenarios):
-        parser.error("Firefox and WebKit support the site and route-interrupt scenarios")
+    if arguments.channel in {"firefox", "webkit"} and any(scenario not in {"site", "route-interrupt", "persistence", "webkit-persistence"} for scenario in scenarios):
+        parser.error("Firefox and WebKit support the site, route-interrupt and persistence scenarios")
     smoke_scripts = [
         Path(__file__).with_name(SCENARIOS[name]).resolve(strict=True) for name in scenarios
     ]
@@ -160,6 +183,21 @@ def main():
     else:
         handler = partial(PageRequests, directory=str(candidate))
     with ExitStack() as servers:
+        browser_environment = {}
+        if arguments.channel == "firefox" and sys.platform == "darwin":
+            generated.mkdir(exist_ok=True)
+            profile = Path(servers.enter_context(TemporaryDirectory(prefix="firefox-", dir=generated)))
+            for variable, name in (("MOZ_APP_DATA", "data"), ("MOZ_LOCAL_APP_DATA", "cache")):
+                path = profile / name
+                path.mkdir()
+                browser_environment[variable] = str(path.resolve())
+        mesh_fixtures = None
+        if "mesh" in scenarios and os.environ.get("SEMIO_MESH_PICK_FORMAT", "obj") != "obj":
+            generated.mkdir(exist_ok=True)
+            folder = servers.enter_context(TemporaryDirectory(prefix="mesh-formats-", dir=generated))
+            mesh_fixtures = Path(folder).resolve()
+            prepare = runpy.run_path(str(Path(__file__).with_name("🐍️prepare-mesh-fixtures.py")))
+            prepare["prepare_mesh_fixtures"](mesh_fixtures)
         origin = servers.enter_context(serve_pages(handler))
         print(f"Testing Pages candidate at {origin}", flush=True)
         consumer_origins = {}
@@ -172,22 +210,41 @@ def main():
                 name = f"{run_id}-{ordinal}-{scenario}"
                 diagnostics = generated / "browser-failures" / name
                 metrics = generated / "browser-performance" / f"{name}.json"
-                subprocess.run(
-                    ["repo", "tools", "exec", "--light", "bun", "--", str(smoke), origin, arguments.channel],
-                    check=True,
+                smoke_arguments = [origin, arguments.channel]
+                if scenario == "block2d-puzzle2d":
+                    smoke_arguments = [origin, consumer_origins["puzzle2d"], arguments.channel]
+                if scenario == "world-menu":
+                    world_cases = (
+                        "long:block3d:marker", "long:block5d:marker",
+                        "keyboard:block3d:marker", "keyboard:block3d:selected-marker",
+                        "keyboard:block5d:marker", "keyboard:block5d:selected-marker",
+                    )
+                    smoke_arguments = [origin, str(diagnostics), ";".join(world_cases)]
+                status = subprocess.run(
+                    ["repo", "tools", "exec", "--light", "bun", "--", str(smoke), *smoke_arguments],
                     env={
                         **os.environ,
+                        **browser_environment,
+                        "PLAYWRIGHT_BROWSERS_PATH": os.environ.get("PLAYWRIGHT_BROWSERS_PATH") or str(Path(".🧬semio/🦑️repo/⚡️cache/tools/ms-playwright").resolve()),
+                        "SEMIO_MESH_PICK_FIXTURES": str(mesh_fixtures) if mesh_fixtures else "",
+                        "SEMIO_OFFLINE_MESH_EXPORT": "1" if scenario == "offline-mesh-export" else "",
                         "SEMIO_BROWSER_DIAGNOSTICS": str(diagnostics),
                         "SEMIO_BROWSER_METRICS": str(metrics),
+                        "SEMIO_ENFORCE_WORLD_MENUS": "1" if scenario == "world-menu" else "",
+                        "SEMIO_BROWSER_CHANNEL": arguments.channel,
                         "SEMIO_MESH_PROGRESS_BYTES": str(MESH_PROGRESS_BYTES),
                         "SEMIO_MESH_PROGRESS_RELEASE": MESH_PROGRESS_RELEASE,
                         "SEMIO_PUZZLE_CATALOG_BUNDLE": "1" if scenario == "puzzle-catalog-zip" else "0",
-                        "SEMIO_PUZZLE_CATALOG_CONSUMER": consumer_origins.get("puzzle5d", "") if scenario == "puzzle-catalog-zip" else "",
+                        "SEMIO_PUZZLE_CATALOG_CONSUMER": consumer_origins.get("puzzle5d", "") if scenario in PUZZLE5D_SCENARIOS else "",
+                        "SEMIO_BREP_PUZZLE3D_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "brep-3d-puzzle" else "",
                         "SEMIO_PUZZLE3D_CATALOG_CONSUMER": consumer_origins.get("puzzle3d", "") if scenario == "puzzle3d-catalog" else "",
                         "SEMIO_STORED_MESH_PUZZLE3D": consumer_origins.get("puzzle3d", "") if scenario == "stored-mesh-catalog" else "",
                         "SEMIO_STORED_MESH_PUZZLE5D": consumer_origins.get("puzzle5d", "") if scenario == "stored-mesh-catalog" else "",
                     },
-                )
+                ).returncode
+                if status != 0:
+                    failed.append({"scenario": scenario, "status": status})
+                    continue
                 if scenario in MEASUREMENT_SCENARIOS:
                     if not metrics.is_file():
                         raise RuntimeError(f"{scenario} produced no measurement report")
@@ -217,11 +274,15 @@ def main():
         "receiptSha256": old_digest,
         "channel": arguments.channel,
         "scenarios": scenarios,
+        "failedScenarios": failed,
         "puzzleReceiptSha256": consumer_digests.get("puzzle5d"),
+        "puzzle2dReceiptSha256": consumer_digests.get("puzzle2d"),
         "puzzle3dReceiptSha256": consumer_digests.get("puzzle3d"),
         "measurements": [str(path) for _, path in measurements],
-        "instrumented": bool(os.environ.get("SEMIO_DIAGNOSE_AUTHORED_PICKER_ASSET")),
-    }))
+        "instrumented": bool(os.environ.get("SEMIO_DIAGNOSE_AUTHORED_PICKER_ASSET")) or ("startup-layout" in scenarios and os.environ.get("SEMIO_STARTUP_BORDER_DIAGNOSTICS") == "1"),
+    }), flush=True)
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

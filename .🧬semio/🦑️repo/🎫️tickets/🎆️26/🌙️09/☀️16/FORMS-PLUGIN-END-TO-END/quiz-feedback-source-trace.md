@@ -1,0 +1,11 @@
+# Authored quiz feedback source trace
+
+Inspection 29 December 2026. Active WIP already implements this feature in source; the older session note saying it was left out is stale. No product edits or tests were made in this audit, and source presence does not establish a successful release build or browser pass.
+
+Let F be `✏️s/🔌️plugins/📋️forms/🗿️artifacts/📋️forms/🏅️standards/🔖️1/🪆️subsets/✳️any`.
+
+- Schema owners: shared `🧰️framework/🛍️products/💻️os/🔨️modules/📖️playbook/🗿️artifacts/📖️playbook/🦀️.rs` carries optional correct and wrong feedback in PlaybookBlockScore. Forms `F/🧬️schema/📝️definition/{🔣️.json,🔗️.graphql,🛰️.proto,🟦️.ts,🦀️.rs}` exposes and validates them; `F/🧬️schema/🧬️mutations/🎛️change-block-field` owns the change schema and TS mutation. Inspect the remaining shared playbook codecs when assessing full cross-format parity.
+- Authoring: `F/✏️editor/📌️panels/🔍️inspection/{🟦️.ts,🦀️.rs,🧱️controls/🦀️.rs}` inserts and renders long-text controls once score exists; `F/✏️editor/🗣️terminology/🦀️.rs` has localized labels. `F/✏️editor/❓️questions/{🟦️.ts,🦀️.rs}` applies both score feedback fields; shared `🧪️tests/🧫️fixtures/🔣️patches.json` includes cases.
+- Persistence: `F/🚪️io/💾️binary/📸️snapshot/📦️pack/{🧬️records,📤️projection,📥️reconstruction}/🦀️.rs` carries both strings. `F/🚪️io/🪶️sqlite/📸️snapshot` owns SQL columns, Rust and TypeScript codecs, admission and tests. The JSON snapshot TypeScript projection explicitly carries the score fields.
+- Evaluation and display: `F/🧬️schema/📨️response/📊️report/💯️scoring/{🦀️.rs,🟦️.ts}` selects feedback. The shared neutral fixture `🧪️tests/🧫️fixtures/🔣️.json` and both language tests already mention feedback. `F/✏️editor/🎭️modes/📝️blueprint/🪟️windows/▶️try/🦀️.rs` renders feedback after the verdict and accounts for its result-page row budget.
+- Browser journey `🏢️semio-tech/🎡️play/🧪️tests/🎭️acceptance/📋️forms-journeys/🟦️.ts:641` has WIP checks for the right and wrong text and hidden opposite text in both locales. It injects feedback into imported fixture data, rather than authoring it with the editor controls; extend it to edit feedback in the UI, reload, and answer correctly and incorrectly if that end-to-end coverage is needed.

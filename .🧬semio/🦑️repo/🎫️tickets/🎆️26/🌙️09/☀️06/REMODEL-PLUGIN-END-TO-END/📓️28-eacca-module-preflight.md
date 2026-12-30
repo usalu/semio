@@ -1,0 +1,5 @@
+# Eacca descriptor module preflight
+
+The terminal descriptor attempt captured `eacca16ab3293eff5dfbb62c80d0d28df9fa1623320fe12ca291f084bf21435e` and refused unit 175/550 at `semio-framework-pack-record-retained`: its document decoder declares unresolved `source_window`. The separate repair owner was notified.
+
+The ticket script `📜️audit-eacca-modules.ts` walks the captured Cargo.lock dependency-name closure for `semio-plugin-describe` and applies the repository Rust source resolver to 580 explicit library/bin entries plus any implicit lib, bin and build-script entries found under workspace manifests. The only refusal observed is the same `source_window`. This was a non-compiling scan with macOS arm64 cfg and no feature flags; lockfile reachability is an overapproximation rather than the actual 550 selected compiler units. Generated sources were deferred. The resolver stops at a crate entry’s first refusal, so this cannot reveal another issue downstream within that same entry, or in a feature-selected branch. No other concrete unconditional missing module is established.

@@ -169,3 +169,44 @@ fn shooting_semantic_panels_match_the_json_oracle() {
         assert_eq!(tree["children"][0]["component"]["label"], row["summary"]);
     }
 }
+
+#[test]
+fn assembly_inspector_binds_localized_per_model_controls() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let mut snapshot = crate::standards::v1::subsets::any::io::text::snapshot::default_snapshot();
+    let asset_id = snapshot.assets[0].id.clone();
+    let second = crate::ShootingAsset { id: "order-test".into(), name: "Second model".into(), ..snapshot.assets[0].clone() };
+    snapshot.shots[0].sources = Some(vec![
+        crate::ShootingShotSource { asset_id: asset_id.clone(), opacity: Some(0.375), role: None },
+        crate::ShootingShotSource { asset_id: second.id.clone(), opacity: None, role: Some("cutter".into()) },
+    ]);
+    snapshot.assets.push(second);
+    for (locale, title, order) in [("en", "Source models", "Drawing order"), ("de", "Quellmodelle", "Zeichnungsreihenfolge")] {
+        let labels = crate::editor::shooting::terminology::shooting_play_labels(&view_state(locale));
+        let node = render(&snapshot, &ShootingConfig::default(), labels, &semio_plugin::TreeWindows::unhosted(), &ShootingTransient::default()).expect("source inspector");
+        let tree = project(node).to_string();
+        assert!(tree.contains(title));
+        assert!(tree.contains("sourceMode"));
+        assert!(tree.contains(&format!("source:enabled:{asset_id}")));
+        assert!(tree.contains(&format!("source:opacity:{asset_id}")));
+        assert!(tree.contains(order));
+        assert!(tree.contains(&format!("source:order:{asset_id}")));
+        assert!(tree.contains("source:order:order-test"));
+        assert!(tree.contains("0.375"));
+    }
+}
+
+#[test]
+fn large_assemblies_keep_reported_bounds_when_layer_names_reach_the_budget() {
+    let mut transient = ShootingTransient::default();
+    let names = (0..256).map(|name| format!("{name:03}{}", "x".repeat(253))).collect::<Vec<_>>();
+    for index in 0..24 {
+        let token = crate::editor::shooting::transient::layers_token(&format!("{index}.glb"));
+        transient = transient.with_report(&token, &names, false, &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]);
+    }
+    assert_eq!(transient.models.len(), 24);
+    assert!(transient.models.first().unwrap().truncated);
+    assert!(transient.models.last().is_some_and(|model| !model.truncated));
+    assert!(transient.models.iter().all(|model| model.bounds == Some([0.0, 0.0, 0.0, 1.0, 1.0, 1.0])));
+    assert!(transient.models.iter().flat_map(|model| &model.layers).map(|name| name.len() + std::mem::size_of::<String>()).sum::<usize>() <= 128 * 1024);
+}

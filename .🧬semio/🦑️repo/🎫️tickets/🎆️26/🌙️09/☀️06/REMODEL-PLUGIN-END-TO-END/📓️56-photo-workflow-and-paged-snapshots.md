@@ -1,0 +1,23 @@
+# Remodel photo workflow and paged snapshots
+
+## Photo workspace
+
+The live Frames source had lost the actionable gallery route present in candidate 39. The route was restored from the corroborated release source. Browser publication now sends actionable cards first and joins separate thumbnail records by photo ID. The renderer manifest law exercised that sequence. Cold thumbnail misses still run the existing original-image fallback while the cancellable preview preparation is being connected to Frames.
+
+The selected-photo source adds explicit initialization at the document origin, clearing the pose through the existing undoable prior mutation, and starting joint camera estimation through the reconstruction job. Clearing preserves other prior facts. Native compilation and the new action laws still need to run.
+
+Keyboard navigation now examines the adjacent card or row. With 515 cards, the original handler made 516 geometry queries on one ArrowDown press. The updated production mount passed nine neutral cases in Chromium and WebKit with measurements of 13, 13, 3, 2, 6, 2, 2, 2 and 2. Cases included right-to-left layouts, incomplete last rows and the edges. Arrow navigation did not activate a photo. Lodash independently reconstructed the expected destinations. Strict targeted TypeScript checking passed, and the installed Firefox BiDi smoke passed the existing responsive navigation cases.
+
+## Saved snapshot reopening
+
+The shared scanner’s fresh library check passed. The root check compiled Store document before the older captured scanner dependency graph stopped at its newly added job import. The root lock was then reconciled incrementally. Scanner runtime laws remain queued. The archive fixture now uses the canonical DSL Pack and boxed paged-record receiver. Its large-load law requires actual saved-head admission and includes a resealed malformed Pack case that must fall back while keeping the cancellation law.
+
+The Remodel model was still using the original whole-Pack fallback for its typed snapshot. Owned receiving declarations were added for camera, media, calibration, reconstruction, durable records, placement, component and thumbnail types. The existing boxed record receiver is the composition point. The Float32Buffer now has a draft block-aware owned receiver, preserving both the Inline and Content wire shapes. Its language-neutral source and serde oracle are covered by a shared effect-accounting law. The generic retained ordered-map adapter is staged. It normalizes the original map rows with a funded bounded sort, decodes each field under its original owner, and appends entries to fresh fixed pages. The scanner test compilation reached that adapter and found an effect-borrow conflict. The code owner is repairing it before the next check.
+
+Registered test `paged-snapshot` in the model package captures the required full snapshot law. It checks cold Pack parity, a fragmented Pack larger than a page, both Float32Buffer forms, a camera prior and selected stream, keyed durable and thumbnail facts, denied birth and cancellation closure. It requires the production paged receiver to be registered and has not run. The focused model check exited before compiling any unit because of disk reservation.
+
+An exact saved-head revision compares history metadata, including genesis and the applied and redo frontiers. It does not establish that a deliberately substituted typed snapshot is the result of that history. A bounded metadata preflight can reuse the existing native effective edit digests after supersession folding and before activating the cached base. A disagreement should retire the original cached snapshot under its codec and take the ordinary replay path. The current archive still independently verifies the source-bound bytes and refuses malformed Pack payloads. The retained model path also needs the same assembly and mesh integrity protections as the existing cold codec.
+
+## Release state
+
+The Pages checkout still contains candidate 39. Its 1,208 file digests match both the original and the recent inventories. No new release was copied. The latest host reading was 8,116,973,568 bytes free. The local model lane requires an 8 GiB minimum before compilation and the canonical release requires a larger reservation. The local and worker cache dry runs offered nothing reclaimable. Exact-lane planning found old-looking records, but the newer lanes had different product identities and did not prove supersession. The alternate APFS cut-state partition remains outside the current collectors’ known custody. See [the unit lane audit](📓️unit-lane-plan-20261229.md), [the cut-state audit](📓️cut-state-disk-audit.md), and [the release placement audit](📓️release-placement-audit.md).

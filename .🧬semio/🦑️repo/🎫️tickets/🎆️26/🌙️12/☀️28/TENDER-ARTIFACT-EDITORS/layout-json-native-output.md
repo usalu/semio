@@ -1,0 +1,7 @@
+# Retained Layout JSON output
+
+The Layout editor registers an exact `export-media:artifact:native` factory and a matching output port for `s.layout.layout` and `application/json`. Its existing `layout:out` route still exports the addressed SVG projection. The new port uses the whole-document JSON encoder with paged output and an 8 MiB byte ceiling. During the existing incremental validation, it refuses a Layout whose document or pages own a Drawing. Those files require a package that can carry the Drawing content.
+
+The mounted regression submits the real media operation, drains its pages, checks the format metadata and reparses the exported snapshot with the Layout model. It also checks that the original document is unchanged and that its embedded Tendering data survives. Rustfmt parsed the edited producer and host-test sources. The independent [dictionary fixture check](verify-layout-native-dictionary.mjs) passed against Ajv and the browser Layout projection. That check does not execute the mounted Rust exporter.
+
+The real mounted test still needs the full native build because Store sources remain unresolved. The isolated Layout input harness now passes eight ownership tests, including a host-compatible typed value handoff. Its concrete `LayoutSnapshot` receiver and the paired Open and Save registration are still pending. The release process is still memory-queued and the integrated Pages output is not available.

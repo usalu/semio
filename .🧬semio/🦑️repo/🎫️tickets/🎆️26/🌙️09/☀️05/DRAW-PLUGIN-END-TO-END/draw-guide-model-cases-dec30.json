@@ -1,0 +1,195 @@
+{
+  "cases": [
+    {
+      "name": "create",
+      "before": [],
+      "operation": {
+        "kind": "create",
+        "id": "g",
+        "axis": "x",
+        "position": 12,
+        "locked": false
+      },
+      "outcome": "applied",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "move",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ],
+      "operation": {
+        "kind": "move",
+        "id": "g",
+        "axis": "x",
+        "position": 19
+      },
+      "outcome": "applied",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 19,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "turn",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ],
+      "operation": {
+        "kind": "move",
+        "id": "g",
+        "axis": "y",
+        "position": 19
+      },
+      "outcome": "applied",
+      "after": [
+        {
+          "id": "g",
+          "axis": "y",
+          "position": 19,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "no change",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ],
+      "operation": {
+        "kind": "move",
+        "id": "g",
+        "axis": "x",
+        "position": 12
+      },
+      "outcome": "unchanged",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ]
+    },
+    {
+      "name": "locked move",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": true
+        }
+      ],
+      "operation": {
+        "kind": "move",
+        "id": "g",
+        "axis": "x",
+        "position": 19
+      },
+      "outcome": "locked",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": true
+        }
+      ]
+    },
+    {
+      "name": "locked delete",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": true
+        }
+      ],
+      "operation": {
+        "kind": "delete",
+        "id": "g"
+      },
+      "outcome": "locked",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": true
+        }
+      ]
+    },
+    {
+      "name": "delete",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ],
+      "operation": {
+        "kind": "delete",
+        "id": "g"
+      },
+      "outcome": "applied",
+      "after": []
+    },
+    {
+      "name": "invalid position",
+      "before": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ],
+      "operation": {
+        "kind": "move",
+        "id": "g",
+        "axis": "x",
+        "position": 10000001
+      },
+      "outcome": "invalid",
+      "after": [
+        {
+          "id": "g",
+          "axis": "x",
+          "position": 12,
+          "locked": false
+        }
+      ]
+    }
+  ]
+}

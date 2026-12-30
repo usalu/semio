@@ -1,0 +1,507 @@
+{
+  "version": 1,
+  "kind": "proposed-model-not-wire",
+  "birth": {
+    "role": "archive-copy",
+    "source": "original-17",
+    "instance": 41,
+    "activation": 7,
+    "lifetime": 12,
+    "sequence": 19,
+    "operation": 4611686018427387923,
+    "donor": "document-A",
+    "target": "document-B",
+    "schema": "remodel.document.v1",
+    "dialect": "spr.v1",
+    "seal": "sha256:example-seal-A",
+    "members": 0,
+    "incarnation": 0,
+    "generation": 83
+  },
+  "cases": [
+    {
+      "name": "fresh-copy-and-no-reuse",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "commit",
+          "expect": "committed"
+        },
+        {
+          "action": "commit",
+          "expect": "refused"
+        },
+        {
+          "action": "begin",
+          "expect": "refused"
+        },
+        {
+          "action": "cancel",
+          "expect": "refused"
+        }
+      ]
+    },
+    {
+      "name": "two-distinct-roots-required",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "target": "document-A"
+        }
+      ]
+    },
+    {
+      "name": "foreign-role",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "role": "ordinary"
+        }
+      ]
+    },
+    {
+      "name": "foreign-role",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "role": "natural-source"
+        }
+      ]
+    },
+    {
+      "name": "foreign-role",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "role": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "foreign-source",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "source": "foreign"
+        }
+      ]
+    },
+    {
+      "name": "foreign-instance",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "instance": 42
+        }
+      ]
+    },
+    {
+      "name": "foreign-activation",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "activation": 8
+        }
+      ]
+    },
+    {
+      "name": "foreign-lifetime",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "lifetime": 13
+        }
+      ]
+    },
+    {
+      "name": "foreign-sequence",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "sequence": 20
+        }
+      ]
+    },
+    {
+      "name": "foreign-operation",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "operation": 4611686018427387924
+        }
+      ]
+    },
+    {
+      "name": "foreign-donor",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "donor": "document-C"
+        }
+      ]
+    },
+    {
+      "name": "foreign-target",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "target": "document-C"
+        }
+      ]
+    },
+    {
+      "name": "foreign-schema",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "schema": "other"
+        }
+      ]
+    },
+    {
+      "name": "foreign-dialect",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "dialect": "other"
+        }
+      ]
+    },
+    {
+      "name": "foreign-seal",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "seal": "sha256:changed"
+        }
+      ]
+    },
+    {
+      "name": "foreign-members",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "members": 1
+        }
+      ]
+    },
+    {
+      "name": "foreign-incarnation",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "foreign-generation",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "refused",
+          "generation": 84
+        }
+      ]
+    },
+    {
+      "name": "stale-donor-before-remint",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "refused",
+          "donor": "document-C"
+        }
+      ]
+    },
+    {
+      "name": "stale-target-at-verification",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "refused",
+          "generation": 84
+        }
+      ]
+    },
+    {
+      "name": "stale-target-at-submit",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "refused",
+          "incarnation": 1
+        }
+      ]
+    },
+    {
+      "name": "stale-target-at-commit",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "commit",
+          "expect": "refused",
+          "generation": 84
+        }
+      ]
+    },
+    {
+      "name": "foreign-lifecycle-at-commit",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "commit",
+          "expect": "refused",
+          "lifetime": 13
+        }
+      ]
+    },
+    {
+      "name": "denied-funding-preserves-claim",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "pending",
+          "funded": false
+        },
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "commit",
+          "expect": "committed"
+        }
+      ]
+    },
+    {
+      "name": "cancel-before-admission",
+      "events": [
+        {
+          "action": "cancel",
+          "expect": "cancelled"
+        },
+        {
+          "action": "begin",
+          "expect": "refused"
+        }
+      ]
+    },
+    {
+      "name": "cancel-intake",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "cancel",
+          "expect": "cancelled"
+        },
+        {
+          "action": "verify",
+          "expect": "refused"
+        },
+        {
+          "action": "begin",
+          "expect": "refused"
+        }
+      ]
+    },
+    {
+      "name": "cancel-verified",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "cancel",
+          "expect": "cancelled"
+        },
+        {
+          "action": "submit",
+          "expect": "refused"
+        }
+      ]
+    },
+    {
+      "name": "cancel-submitted-waits-terminal",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "cancel",
+          "expect": "pending"
+        },
+        {
+          "action": "commit",
+          "expect": "refused"
+        },
+        {
+          "action": "terminal-cancel",
+          "expect": "cancelled"
+        },
+        {
+          "action": "begin",
+          "expect": "refused"
+        },
+        {
+          "action": "terminal-cancel",
+          "expect": "refused"
+        }
+      ]
+    },
+    {
+      "name": "foreign-cancel-cannot-consume",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "cancel",
+          "expect": "refused",
+          "lifetime": 13
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "commit",
+          "expect": "committed"
+        }
+      ]
+    },
+    {
+      "name": "fault-terminal-consumes-claim",
+      "events": [
+        {
+          "action": "begin",
+          "expect": "admitted"
+        },
+        {
+          "action": "verify",
+          "expect": "verified"
+        },
+        {
+          "action": "submit",
+          "expect": "submitted"
+        },
+        {
+          "action": "terminal-fault",
+          "expect": "fault"
+        },
+        {
+          "action": "commit",
+          "expect": "refused"
+        },
+        {
+          "action": "begin",
+          "expect": "refused"
+        }
+      ]
+    }
+  ],
+  "documents": {
+    "document-A": "donor-content",
+    "document-B": "fresh-content"
+  }
+}

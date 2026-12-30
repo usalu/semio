@@ -1,4 +1,5 @@
 /** 🎬️ Node command line of the archive exports:
+ * Season: `--season-place <station | latitude,longitude,elevation> --season-day <1..365>` or `--season-place site --season-date <YYYY-MM-DD> --season-hour <0..23>` and the other `--season-*` flags of {@link ./🍂️season/🟦️.ts} export plants and houses in season. Use `--season-place site` for a house’s authored site.
  * `repo tools exec bun -- 🟦️.ts --asset slug --style realistic|goofy|aquarell|manga|futuristic|retro --clip slug [--time s]|--pose slug --view dark-line --viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] --scale 100 --fps 25 --format svg|pdf|dxf|dwg|png-sequence|mp4|webm --language en|de --out dir`
  * the architectural drawings of a house `--drawing <id>` (one) or `--drawings all` (every drawing of the scale) as svg, pdf, dxf, dwg or, with `--format sheet-svg|sheet-pdf|sheet-dxf|sheet-dwg`, laid out as the drawing set of that scale (needs `--pose`, a line or solid `--view` and `--style realistic`; no `--viewpoint`, `--projection`, `--views`, `--camera`),
  * and the aligned multiview sheet `--format sheet-svg|sheet-pdf|sheet-dxf|sheet-dwg --projection first|third [--views elevation,front,plan,axonometric]` (plan, front elevation and side elevation of one evaluated state, no `--viewpoint`; the optional fourth cell is the axonometric view in the free quadrant).
@@ -42,6 +43,8 @@ import { writeFbx } from "../🎬️fbx/🟦️.ts";
 import { fbxName, glbName, modelName, writeModel, zipName } from "../🗿️model/🟦️.ts";
 import { writeModelBundle } from "../🗜️zip/📦️models/🟦️.ts";
 import { repoToolPort, type ToolPort } from "../🔌️tools/🟦️.ts";
+import { withHouseStyle } from "../../🗂️catalog/🏠️house/🌳️context/🟦️.ts";
+import { seasonOf, splitSeasonFlags, type SeasonRequest } from "./🍂️season/🟦️.ts";
 
 
 //#region 🔖️Options
@@ -57,9 +60,9 @@ export const isModelFormat = (format: CliFormat): format is ModelFormat => (MODE
 export type CliFormat = (typeof CLI_FORMATS)[number];
 
 /** ⚙️ The parsed command line. For the 3D model formats `scale` 0 means every authored scale (a GLB, a model JSON or a ZIP then holds all of them). `flow` is set for every thermal drawing (all layers unless `--flow` says otherwise, empty for `--flow none`) and absent for the other views; `environmentOverrides` are the single values laid over the resolved environment; `durationS` is set where a pose plays its flow as a frame sequence. */
-export type CliOptions = { readonly asset: string; readonly style: StyleId; readonly clip?: string; readonly pose?: string; readonly view: View; readonly viewpoint?: Viewpoint; readonly drawing?: Slug; readonly drawings?: "all"; readonly projection?: Projection; readonly axonometric?: AxonometricSpec; readonly sheetAxonometric?: boolean; readonly time?: number; readonly environment?: Slug; readonly scale: number; readonly fps?: number; readonly format: CliFormat; readonly out: string; readonly catalog: string; readonly language: Language; readonly pxPerMm: number; readonly background: string; readonly spanK?: number; readonly flow?: readonly FlowLayer[]; readonly environmentOverrides?: Partial<Environment>; readonly flowConditions?: FlowConditions; readonly flowDetail?: FlowMarkDetail; readonly flowDevelopS?: number; readonly durationS?: number };
+export type CliOptions = { readonly asset: string; readonly style: StyleId; readonly clip?: string; readonly pose?: string; readonly view: View; readonly viewpoint?: Viewpoint; readonly drawing?: Slug; readonly drawings?: "all"; readonly projection?: Projection; readonly axonometric?: AxonometricSpec; readonly sheetAxonometric?: boolean; readonly time?: number; readonly environment?: Slug; readonly scale: number; readonly fps?: number; readonly format: CliFormat; readonly out: string; readonly catalog: string; readonly language: Language; readonly pxPerMm: number; readonly background: string; readonly spanK?: number; readonly flow?: readonly FlowLayer[]; readonly environmentOverrides?: Partial<Environment>; readonly flowConditions?: FlowConditions; readonly flowDetail?: FlowMarkDetail; readonly flowDevelopS?: number; readonly durationS?: number; readonly season?: SeasonRequest };
 
-const SYNTAX = "--asset <slug> --style <realistic|goofy|aquarell|manga|futuristic|retro> (--clip <slug> | --pose <slug>) --view <view> --scale <denominator> [--fps <n>] --format <svg|pdf|dxf|dwg|png-sequence|mp4|webm|sheet-svg|sheet-pdf|sheet-dxf|sheet-dwg|glb|fbx|model|model-zip> --out <dir> --language <en|de> (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --projection first|third [--views elevation,front,plan,axonometric] | --drawing <id> | --drawings all) [--time <s>] [--environment <preset>] [--air-temp <°C>] [--radiant-temp <°C>] [--sky-temp <°C>] [--ground-temp <°C>] [--humidity <%>] [--wind <m/s>] [--wind-direction <°>] [--sun <W/m²>] [--diffuse <0..1>] [--pressure <Pa>] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <s>] [--duration <s>] [--turbulence <%>] [--turbulence-floor <m/s>] [--turbulence-time <s>] [--wind-profile uniform|logarithmic] [--roughness <m>] [--reference-height <m>] [--flow-life <s>] [--flow-seed <n>] [--flow-spacing <mm>] [--flow-streak <mm>] [--flow-period <s>] [--flow-exposure <s>] [--flow-trail <s>] [--flow-stroke <mm>] [--catalog <dir>] [--px-per-mm <n>] [--background #rrggbb]";
+const SYNTAX = "--asset <slug> --style <realistic|goofy|aquarell|manga|futuristic|retro> (--clip <slug> | --pose <slug>) --view <view> --scale <denominator> [--fps <n>] --format <svg|pdf|dxf|dwg|png-sequence|mp4|webm|sheet-svg|sheet-pdf|sheet-dxf|sheet-dwg|glb|fbx|model|model-zip> --out <dir> --language <en|de> (--viewpoint elevation|front|plan|axonometric [--camera isometric|dimetric|<azimuth>,<elevation>] | --projection first|third [--views elevation,front,plan,axonometric] | --drawing <id> | --drawings all) [--time <s>] [--environment <preset>] [--air-temp <°C>] [--radiant-temp <°C>] [--sky-temp <°C>] [--ground-temp <°C>] [--humidity <%>] [--wind <m/s>] [--wind-direction <°>] [--sun <W/m²>] [--diffuse <0..1>] [--pressure <Pa>] [--flow all|none|streams,tracers,moisture,fog,pathlines] [--flow-develop <s>] [--duration <s>] [--turbulence <%>] [--turbulence-floor <m/s>] [--turbulence-time <s>] [--wind-profile uniform|logarithmic] [--roughness <m>] [--reference-height <m>] [--flow-life <s>] [--flow-seed <n>] [--flow-spacing <mm>] [--flow-streak <mm>] [--flow-period <s>] [--flow-exposure <s>] [--flow-trail <s>] [--flow-stroke <mm>] [--season-place <station|site|latitude,longitude,elevation>] [--season-day <1..365> | --season-date <YYYY-MM-DD> [--season-hour <0..23>]] [--season-rain <share>] [--season-rain-mm <mm>] [--catalog <dir>] [--px-per-mm <n>] [--background #rrggbb]";
 const USAGE: Text = { en: `usage: ${SYNTAX}`, de: `Aufruf: ${SYNTAX}` };
 
 const SYNTAX_MODEL = "--asset <slug> --style <realistic|goofy|aquarell|manga|futuristic|retro> --language <en|de> --out <dir> --format glb --pose <slug> [--scale <denominator>] | --format fbx --clip <slug> --scale <denominator> [--view <view>] | --format model (--pose <slug> | --clip <slug>) [--scale <denominator>] | --format model-zip [--scale <denominator>], each with [--environment <preset>] [--span-k <kelvin>] [--catalog <dir>]; without --scale a GLB, a model and a ZIP hold every authored scale and mode, with --scale only that scale";
@@ -79,6 +82,12 @@ const refuse = (en: string, de: string, usage: Text = USAGE): CliUsageError => n
 
 /** 🔧️ Parses `--key value` arguments; every refusal names the offending flag. */
 export function parseArguments(argv: readonly string[]): CliOptions {
+  const { rest, season } = splitSeasonFlags(argv);
+  return { ...parseCommand(rest), ...(season === undefined ? {} : { season }) };
+}
+
+/** 🔧️ The command without its season flags. */
+function parseCommand(argv: readonly string[]): CliOptions {
   const values = new Map<string, string>();
   for (let index = 0; index < argv.length; index += 2) {
     const key = argv[index];
@@ -339,7 +348,7 @@ async function rasterise(tools: ToolPort, scenes: readonly DrawingScene[], direc
 }
 
 /** 🌟️ Runs one 3D model command: a GLB of a static pose, an FBX of a clip at one scale, the neutral multi-scene JSON of a pose or clip, or the ZIP of all of them (`scale` 0: every authored scale); the thermal variant solves under `--environment`, else the asset's reference environment, else its own, with `--span-k` as the thermal span. Returns the files written. */
-export async function runModelExport(options: CliOptions, format: ModelFormat, asset: Asset, styling: Styling | undefined, control: JobControl = {}): Promise<readonly string[]> {
+export async function runModelExport(options: CliOptions, format: ModelFormat, asset: Asset, styling: Styling | undefined, control: JobControl = {}, seasonTag = ""): Promise<readonly string[]> {
   const presets = new Map(((await loadEnvironments(options.catalog, control.signal))?.presets ?? []).map((preset) => [preset.id, preset]));
   const environment = resolveThermalEnvironment(asset, presets, options.environment);
   const shared = { style: options.style, ...(styling === undefined ? {} : { styling }), ...(environment === undefined ? {} : { environment }), ...(options.spanK === undefined ? {} : { thermalSpanK: options.spanK }) };
@@ -357,7 +366,7 @@ export async function runModelExport(options: CliOptions, format: ModelFormat, a
         return [zipName(options.asset, options.style), await writeModelBundle(asset, { ...shared, ...scales }, control)];
     }
   })();
-  const path = join(options.out, name);
+  const path = join(options.out, seasonTag === "" ? name : name.replace(/(?:\.(?:pose|clip))?\.[a-z0-9]+$/u, (extension) => `${seasonTag}${extension}`));
   await writeFile(path, bytes);
   control.progress?.(1, 1, PROGRESS);
   return [path];
@@ -381,20 +390,22 @@ export async function stylingOf(options: Pick<CliOptions, "catalog" | "style">, 
 export async function drawingOf(options: CliOptions, signal?: AbortSignal) {
   const loaded = await assetOf(options.catalog, options.asset, signal);
   if (!loaded) throw new Error(`asset ${options.asset} is not in the catalog ${options.catalog}`);
-  const asset = loaded.asset;
-  const styling = options.style === "realistic" ? undefined : await stylingOf(options, loaded, signal);
+  const authored = options.style === "realistic" ? undefined : await stylingOf(options, loaded, signal);
+  const seasoned = options.season === undefined ? undefined : await seasonOf(options.catalog, loaded, options.season, authored?.rendition);
+  const asset = seasoned?.asset ?? loaded.asset;
+  const styling = authored === undefined ? undefined : withHouseStyle(asset, { style: authored.style, rendition: seasoned?.rendition ?? authored.rendition! });
   const presets = new Map(((options.view === "thermal" ? await loadEnvironments(options.catalog, signal) : null)?.presets ?? []).map((preset) => [preset.id, preset]));
-  const resolved = options.view === "thermal" ? resolveThermalEnvironment(asset, presets, options.environment) : undefined;
+  const resolved = options.view !== "thermal" ? undefined : options.environment === undefined && seasoned !== undefined ? seasoned.environment : resolveThermalEnvironment(asset, presets, options.environment);
   const environment = options.environmentOverrides === undefined ? resolved : { ...(resolved ?? asset.thermal.environment), ...options.environmentOverrides };
   const { view: _view, viewpoint: _viewpoint, scale: _scale, representation: _representation, ...common } = defaultDepictionOptions(options.style, options.view, options.language, options.scale, "elevation");
   const flowing = options.flow !== undefined && options.flow.length > 0;
 
   const drawing = { ...common, ...(environment === undefined ? {} : { environment }), ...(flowing ? { flow: options.flow!, flowDevelopS: options.flowDevelopS ?? CLI_FLOW_DEVELOP_S, ...(options.flowConditions === undefined ? {} : { flowConditions: options.flowConditions }), ...(options.flowDetail === undefined ? {} : { flowDetail: options.flowDetail }) } : {}) };
-  return { asset, drawing, styling };
+  return { asset, drawing, styling, seasonTag: seasoned === undefined ? "" : `-${seasoned.tag}` };
 }
 
 /** 🏛️ Runs one architectural drawing command (`--drawing <id>` or `--drawings all`): one SVG, DXF or DWG per drawing, one PDF with a page per drawing, or with a sheet format the drawing set on one sheet; returns the files written. */
-export async function runDrawingExport(options: CliOptions, asset: Asset, common: Omit<DrawingOptions, "view" | "query">, control: JobControl = {}, tools: ToolPort = repoToolPort): Promise<readonly string[]> {
+export async function runDrawingExport(options: CliOptions, asset: Asset, common: Omit<DrawingOptions, "view" | "query">, control: JobControl = {}, tools: ToolPort = repoToolPort, seasonTag = ""): Promise<readonly string[]> {
   const pose = options.pose!;
   const query = { kind: "pose", pose } as const;
   const ids = drawingIdsOf(asset, options.scale, options.drawing === undefined ? "all" : [options.drawing]);
@@ -404,7 +415,7 @@ export async function runDrawingExport(options: CliOptions, asset: Asset, common
   await mkdir(options.out, { recursive: true });
   const written: string[] = [];
   const emit = async (name: string, data: string | Uint8Array): Promise<void> => { control.signal?.throwIfAborted(); const path = join(options.out, name); await writeFile(path, data); written.push(path); };
-  const stem = (part: string): string => `${options.asset}-${pose}-${options.view}-${options.style}-${part}-1to${options.scale}`;
+  const stem = (part: string): string => `${options.asset}${seasonTag}-${pose}-${options.view}-${options.style}-${part}-1to${options.scale}`;
   const note = (part: string, scene: DrawingScene): string => `staffage ${options.asset} ${pose} ${options.view} ${part} 1:${options.scale} ${scene.metadata.fidelity}`;
   const writeCad = async (name: string, model: ReturnType<typeof modelDrawing>, text: string): Promise<void> => {
     const noted = withNote(model, text, options.scale);
@@ -438,9 +449,9 @@ export async function runDrawingExport(options: CliOptions, asset: Asset, common
 
 /** 🚀️ Runs one export command; returns the files written. */
 export async function runExport(options: CliOptions, tools: ToolPort = repoToolPort, control: JobControl = {}): Promise<readonly string[]> {
-  const { asset, drawing, styling } = await drawingOf(options, control.signal);
-  if (isModelFormat(options.format)) return runModelExport(options, options.format, asset, styling, control);
-  if (options.drawing !== undefined || options.drawings !== undefined) return runDrawingExport(options, asset, drawing, control, tools);
+  const { asset, drawing, styling, seasonTag } = await drawingOf(options, control.signal);
+  if (isModelFormat(options.format)) return runModelExport(options, options.format, asset, styling, control, seasonTag);
+  if (options.drawing !== undefined || options.drawings !== undefined) return runDrawingExport(options, asset, { ...drawing, ...(styling === undefined ? {} : { styling }) }, control, tools, seasonTag);
   const target = targetOf(options);
   if ((target.kind === "view" && target.viewpoint === "axonometric") || (target.kind === "sheet" && target.axonometric)) await loadAxonometric();
   const { schedule, queries } = frameQueries(asset, options);
@@ -465,7 +476,7 @@ export async function runExport(options: CliOptions, tools: ToolPort = repoToolP
   const scenes = frames.map((frame) => frame.scene);
   await mkdir(options.out, { recursive: true });
   const where = target.kind === "sheet" ? `sheet-${target.projection}${target.axonometric ? `-axonometric${cameraTag(options.axonometric)}` : ""}` : `${target.viewpoint}${target.viewpoint === "axonometric" ? cameraTag(options.axonometric) : ""}`;
-  const stem = `${options.asset}-${options.clip ?? options.pose}${options.time === undefined ? "" : `-t${options.time}`}-${options.view}-${options.style}-${where}-1to${options.scale}`;
+  const stem = `${options.asset}${seasonTag}-${options.clip ?? options.pose}${options.time === undefined ? "" : `-t${options.time}`}-${options.view}-${options.style}-${where}-1to${options.scale}`;
   const air = flowing ? ` flow=${options.flow!.join("+")}` : "";
   const diagrams = options.view === "forces" || options.view === "moments" ? (["axial", "shear", "moment"] as const).filter((kind) => drawing.diagrams[kind]) : [];
   const noteOf = (index: number): string => `staffage ${options.asset} ${options.clip ?? options.pose}${options.time === undefined ? "" : ` t=${options.time}`} ${options.view} ${where} 1:${options.scale} ${scenes[index]!.metadata.fidelity}${options.style === "realistic" ? "" : ` style=${options.style}`}${air}`;

@@ -21,7 +21,7 @@ vi.mock("../../🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️
 afterEach(() => { cleanup(); moduleState.candidates.clear(); });
 it("keeps request actors distinct across handle generations", async () => {
   const registry = { activate: vi.fn(async () => {}), cancel: vi.fn() };
-  const scope = () => ({ pluginId: "stdio", registry, state: { disposing: false, requestActor: null } }) as unknown as PluginHandleScope;
+  const scope = () => ({ pluginId: "stdio", registry, state: { disposing: false } }) as unknown as PluginHandleScope;
   const old = createRequestActor(scope()), next = createRequestActor(scope());
   const oldId = await old.ensureRequestActor(), nextId = await next.ensureRequestActor();
   expect(oldId).not.toBe(nextId);
@@ -30,7 +30,7 @@ it("keeps request actors distinct across handle generations", async () => {
 });
 it("does not activate a request actor before its generation is published", async () => {
   const registry = { activate: vi.fn(async () => {}), cancel: vi.fn() };
-  const scope = { pluginId: "stdio", registry, state: { disposing: false, requestActor: null } } as unknown as PluginHandleScope;
+  const scope = { pluginId: "stdio", registry, state: { disposing: false } } as unknown as PluginHandleScope;
   const actor = createRequestActor(scope, () => false);
   await expect(actor.ensureRequestActor()).rejects.toThrow("plugin-handle.unpublished");
   expect(registry.activate).not.toHaveBeenCalled();

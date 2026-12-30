@@ -21,9 +21,14 @@
         "patch": {
           "permanentStabilizing": null,
           "permanentDestabilizing": 1000000.0,
-          "variableDestabilizing": null,
           "porePressure": null,
-          "totalStress": null
+          "totalStress": null,
+          "variableActions": {
+            "removed": [],
+            "inserted": [],
+            "moved": [],
+            "modified": []
+          }
         }
       }
     ]

@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🛡️drain/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🛡️drain/🧪️tests/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 🛡️ Contract: promotion drains, it never kills. A run keeps the generation it started on, a superseded service ends only without a client and a plan in flight (a promotion mid-request, on a virtual clock), cancelling a run ends only its own tree (never the service it started or another run uses, checked against `ps`), a younger generation never ends a busy predecessor, and `repo service host stop` is the only signal to a service. The vectors are shared with the Rust twin and the Python oracle; the tests that call the live modules proved red against the code before the drain wiring.
+  * @see ../🟦️.ts, ../🦀️.rs, ./🧫️fixtures/🔣️.json, ./🐍️oracle.py */
+ import{expect,test}from"bun:test";
++import outcomeTable from "../../../../../⌨️cli/🚥️outcome/🔣️.json" with {type:"json"};
+ import Ajv from"ajv";
+ import{spawn,spawnSync}from"node:child_process";
+ import{existsSync,readFileSync}from"node:fs";
+@@ -181,10 +182,10 @@
+ 
+ test("`repo service host stop` refuses while a client uses the service, unless forced, and names the clients in both languages",async()=>{
+  const{runHostCommandV1}=await live("🏡️resident/⌨️command/🌐️host/🟨️.mjs");
+- const run=async(args:string[])=>{
++ const run=async(args:string[],languages:readonly string[]=["en","de"])=>{
+   const err:string[]=[],kills:[number,string][]=[];
+   const code=await runHostCommandV1({
+-   args,languages:["en","de"],implementation:"a".repeat(64),platform:"linux",cwd:"/drain-fixture",
++   args,languages,implementation:"a".repeat(64),platform:"linux",cwd:"/drain-fixture",
+    environment:{XDG_RUNTIME_DIR:"/drain-fixture"},requestStatus:async()=>undefined,
+    services:()=>[{pid:4242,clients:["lane-1@11"]}],aliveService:()=>false,
+    kill:(pid:number,signal:string)=>{kills.push([pid,signal]);},
+@@ -194,10 +195,14 @@
+  };
+  const refused=await run(["stop"]);
+  expect(refused.kills).toEqual([]);
+- expect(refused.code).toBe(1);
++ expect(refused.code,"refused, by the shared outcome table").toBe(outcomeTable.outcomes.find(row=>row.key==="refused")!.exit);
+  expect(refused.err).toContain("lane-1@11");
+  expect(refused.err).toContain("--force");
+- expect(refused.err).toContain("Graphdienst");
++ expect(refused.err).toContain("Not stopping the graph service");
++ expect(refused.err,"the requester's language only, like every text of the command").not.toContain("Graphdienst");
++ const german=await run(["stop"],["de","en"]);
++ expect(german.err).toContain("Der Graphdienst wird nicht beendet");
++ expect(german.err).toContain("lane-1@11");
+  const forced=await run(["stop","--force"]);
+  expect(forced.code).toBe(0);
+  expect(forced.kills).toEqual([[4242,"SIGTERM"]]);

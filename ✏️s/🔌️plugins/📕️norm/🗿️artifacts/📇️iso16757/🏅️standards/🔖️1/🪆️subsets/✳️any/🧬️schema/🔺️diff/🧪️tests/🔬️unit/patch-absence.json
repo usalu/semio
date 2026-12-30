@@ -1,0 +1,23 @@
+{
+  "unchanged": [
+    { "type": "Iso16757ProductClassesPatch", "value": {} },
+    { "type": "Iso16757ProductGroupsPatch", "value": {} },
+    { "type": "Iso16757ProductIndexesPatch", "value": {} },
+    { "type": "Iso16757ProductSeriesPatch", "value": {} },
+    { "type": "Iso16757ProductsPatch", "value": { "variantType5": [] } },
+    { "type": "Iso16757PropertyDefinitionsPatch", "value": {} },
+    { "type": "Iso16757ScriptLimitsPatch", "value": {} },
+    { "type": "Iso16757SubjectsPatch", "value": {} }
+  ],
+  "refused": [
+    { "type": "Iso16757ProductsPatch", "value": {} },
+    { "type": "Iso16757ProductClassesPatch", "value": { "parentId": {} } },
+    { "type": "Iso16757ProductIndexesPatch", "value": { "variantId": {} } },
+    { "type": "Iso16757ProductSeriesPatch", "value": { "geometryId": {} } },
+    { "type": "Iso16757ProductsPatch", "value": { "type5": {}, "variantType5": [] } },
+    { "type": "Iso16757PropertyDefinitionsPatch", "value": { "unit": {} } },
+    { "type": "Iso16757PropertyDefinitionsPatch", "value": { "dictionaryPropertyId": {} } },
+    { "type": "Iso16757SubjectsPatch", "value": { "parentId": {} } },
+    { "type": "Iso16757SelectionSeriesIdValue", "value": {} }
+  ]
+}

@@ -1,0 +1,30 @@
+[
+  {
+    "name": "terminal releases waiting import",
+    "first": "started",
+    "settle": "terminal",
+    "before": 1,
+    "after": 2
+  },
+  {
+    "name": "no operation releases immediately",
+    "first": "empty",
+    "settle": "none",
+    "before": 2,
+    "after": 2
+  },
+  {
+    "name": "null settlement also releases without proof",
+    "first": "started",
+    "settle": "null",
+    "before": 1,
+    "after": 2
+  },
+  {
+    "name": "aborted admitted operation releases without cancellation",
+    "first": "started",
+    "settle": "abort",
+    "before": 1,
+    "after": 2
+  }
+]

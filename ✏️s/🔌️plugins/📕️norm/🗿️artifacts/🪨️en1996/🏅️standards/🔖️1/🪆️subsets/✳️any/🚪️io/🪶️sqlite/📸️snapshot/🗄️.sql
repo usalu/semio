@@ -17,7 +17,7 @@ CREATE TABLE en1996_wall (
   thickness_m REAL,
   height_m REAL,
   length_m REAL,
-  support_sides INTEGER NOT NULL CHECK (support_sides BETWEEN 0 AND 255),
+  support_sides INTEGER NOT NULL CHECK (support_sides BETWEEN 0 AND 4),
   slab_bearing_depth_m REAL,
   eccentricity_top_m REAL,
   eccentricity_bottom_m REAL,
@@ -55,36 +55,36 @@ CREATE TABLE en1996_wall (
   bracing_system TEXT NOT NULL CHECK (bracing_system IN ('Unreinforced','Confined','Reinforced')),
   diaphragm_stiffness_n_per_m REAL,
   web_spacing_m REAL,
-  thickness_m_ieee754_bits INTEGER NOT NULL, thickness_m_ieee754_class TEXT NOT NULL,
-  height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL,
-  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL,
-  slab_bearing_depth_m_ieee754_bits INTEGER NOT NULL, slab_bearing_depth_m_ieee754_class TEXT NOT NULL,
-  eccentricity_top_m_ieee754_bits INTEGER NOT NULL, eccentricity_top_m_ieee754_class TEXT NOT NULL,
-  eccentricity_bottom_m_ieee754_bits INTEGER NOT NULL, eccentricity_bottom_m_ieee754_class TEXT NOT NULL,
-  f_b_pa_ieee754_bits INTEGER NOT NULL, f_b_pa_ieee754_class TEXT NOT NULL,
-  unit_length_m_ieee754_bits INTEGER NOT NULL, unit_length_m_ieee754_class TEXT NOT NULL,
-  unit_width_m_ieee754_bits INTEGER NOT NULL, unit_width_m_ieee754_class TEXT NOT NULL,
-  unit_height_m_ieee754_bits INTEGER NOT NULL, unit_height_m_ieee754_class TEXT NOT NULL,
-  mortar_strength_pa_ieee754_bits INTEGER NOT NULL, mortar_strength_pa_ieee754_class TEXT NOT NULL,
-  bed_joint_thickness_m_ieee754_bits INTEGER NOT NULL, bed_joint_thickness_m_ieee754_class TEXT NOT NULL,
-  as_vertical_m2_ieee754_bits INTEGER NOT NULL, as_vertical_m2_ieee754_class TEXT NOT NULL,
-  as_horizontal_m2_ieee754_bits INTEGER NOT NULL, as_horizontal_m2_ieee754_class TEXT NOT NULL,
-  f_yd_pa_ieee754_bits INTEGER NOT NULL, f_yd_pa_ieee754_class TEXT NOT NULL,
-  mu_ieee754_bits INTEGER NOT NULL, mu_ieee754_class TEXT NOT NULL,
-  density_kg_m3_ieee754_bits INTEGER NOT NULL, density_kg_m3_ieee754_class TEXT NOT NULL,
-  phi_infinity_ieee754_bits INTEGER NOT NULL, phi_infinity_ieee754_class TEXT NOT NULL,
-  cover_m_ieee754_bits INTEGER NOT NULL, cover_m_ieee754_class TEXT NOT NULL,
-  deflection_limit_ieee754_bits INTEGER NOT NULL, deflection_limit_ieee754_class TEXT NOT NULL,
-  soil_height_m_ieee754_bits INTEGER NOT NULL, soil_height_m_ieee754_class TEXT NOT NULL,
-  soil_density_kg_m3_ieee754_bits INTEGER NOT NULL, soil_density_kg_m3_ieee754_class TEXT NOT NULL,
-  isotherm_depth_m_ieee754_bits INTEGER NOT NULL, isotherm_depth_m_ieee754_class TEXT NOT NULL,
-  plan_x_m_ieee754_bits INTEGER NOT NULL, plan_x_m_ieee754_class TEXT NOT NULL,
-  plan_y_m_ieee754_bits INTEGER NOT NULL, plan_y_m_ieee754_class TEXT NOT NULL,
-  plan_angle_deg_ieee754_bits INTEGER NOT NULL, plan_angle_deg_ieee754_class TEXT NOT NULL,
-  in_plane_shear_n_ieee754_bits INTEGER NOT NULL, in_plane_shear_n_ieee754_class TEXT NOT NULL,
-  in_plane_moment_nm_ieee754_bits INTEGER NOT NULL, in_plane_moment_nm_ieee754_class TEXT NOT NULL,
-  diaphragm_stiffness_n_per_m_ieee754_bits INTEGER NOT NULL, diaphragm_stiffness_n_per_m_ieee754_class TEXT NOT NULL,
-  web_spacing_m_ieee754_bits INTEGER NOT NULL, web_spacing_m_ieee754_class TEXT NOT NULL
+  thickness_m_ieee754_bits INTEGER NOT NULL, thickness_m_ieee754_class TEXT NOT NULL CHECK(thickness_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL CHECK(height_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL CHECK(length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  slab_bearing_depth_m_ieee754_bits INTEGER NOT NULL, slab_bearing_depth_m_ieee754_class TEXT NOT NULL CHECK(slab_bearing_depth_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  eccentricity_top_m_ieee754_bits INTEGER NOT NULL, eccentricity_top_m_ieee754_class TEXT NOT NULL CHECK(eccentricity_top_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  eccentricity_bottom_m_ieee754_bits INTEGER NOT NULL, eccentricity_bottom_m_ieee754_class TEXT NOT NULL CHECK(eccentricity_bottom_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  f_b_pa_ieee754_bits INTEGER NOT NULL, f_b_pa_ieee754_class TEXT NOT NULL CHECK(f_b_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  unit_length_m_ieee754_bits INTEGER NOT NULL, unit_length_m_ieee754_class TEXT NOT NULL CHECK(unit_length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  unit_width_m_ieee754_bits INTEGER NOT NULL, unit_width_m_ieee754_class TEXT NOT NULL CHECK(unit_width_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  unit_height_m_ieee754_bits INTEGER NOT NULL, unit_height_m_ieee754_class TEXT NOT NULL CHECK(unit_height_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  mortar_strength_pa_ieee754_bits INTEGER NOT NULL, mortar_strength_pa_ieee754_class TEXT NOT NULL CHECK(mortar_strength_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  bed_joint_thickness_m_ieee754_bits INTEGER NOT NULL, bed_joint_thickness_m_ieee754_class TEXT NOT NULL CHECK(bed_joint_thickness_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  as_vertical_m2_ieee754_bits INTEGER NOT NULL, as_vertical_m2_ieee754_class TEXT NOT NULL CHECK(as_vertical_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  as_horizontal_m2_ieee754_bits INTEGER NOT NULL, as_horizontal_m2_ieee754_class TEXT NOT NULL CHECK(as_horizontal_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  f_yd_pa_ieee754_bits INTEGER NOT NULL, f_yd_pa_ieee754_class TEXT NOT NULL CHECK(f_yd_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  mu_ieee754_bits INTEGER NOT NULL, mu_ieee754_class TEXT NOT NULL CHECK(mu_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  density_kg_m3_ieee754_bits INTEGER NOT NULL, density_kg_m3_ieee754_class TEXT NOT NULL CHECK(density_kg_m3_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  phi_infinity_ieee754_bits INTEGER NOT NULL, phi_infinity_ieee754_class TEXT NOT NULL CHECK(phi_infinity_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  cover_m_ieee754_bits INTEGER NOT NULL, cover_m_ieee754_class TEXT NOT NULL CHECK(cover_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  deflection_limit_ieee754_bits INTEGER NOT NULL, deflection_limit_ieee754_class TEXT NOT NULL CHECK(deflection_limit_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  soil_height_m_ieee754_bits INTEGER NOT NULL, soil_height_m_ieee754_class TEXT NOT NULL CHECK(soil_height_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  soil_density_kg_m3_ieee754_bits INTEGER NOT NULL, soil_density_kg_m3_ieee754_class TEXT NOT NULL CHECK(soil_density_kg_m3_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  isotherm_depth_m_ieee754_bits INTEGER NOT NULL, isotherm_depth_m_ieee754_class TEXT NOT NULL CHECK(isotherm_depth_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  plan_x_m_ieee754_bits INTEGER NOT NULL, plan_x_m_ieee754_class TEXT NOT NULL CHECK(plan_x_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  plan_y_m_ieee754_bits INTEGER NOT NULL, plan_y_m_ieee754_class TEXT NOT NULL CHECK(plan_y_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  plan_angle_deg_ieee754_bits INTEGER NOT NULL, plan_angle_deg_ieee754_class TEXT NOT NULL CHECK(plan_angle_deg_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  in_plane_shear_n_ieee754_bits INTEGER NOT NULL, in_plane_shear_n_ieee754_class TEXT NOT NULL CHECK(in_plane_shear_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  in_plane_moment_nm_ieee754_bits INTEGER NOT NULL, in_plane_moment_nm_ieee754_class TEXT NOT NULL CHECK(in_plane_moment_nm_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  diaphragm_stiffness_n_per_m_ieee754_bits INTEGER NOT NULL, diaphragm_stiffness_n_per_m_ieee754_class TEXT NOT NULL CHECK(diaphragm_stiffness_n_per_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  web_spacing_m_ieee754_bits INTEGER NOT NULL, web_spacing_m_ieee754_class TEXT NOT NULL CHECK(web_spacing_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_opening (
   id INTEGER PRIMARY KEY,
@@ -92,38 +92,39 @@ CREATE TABLE en1996_opening (
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
   logical_id TEXT NOT NULL,
   width_m REAL, height_m REAL, sill_height_m REAL, position_m REAL,
-  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL,
-  height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL,
-  sill_height_m_ieee754_bits INTEGER NOT NULL, sill_height_m_ieee754_class TEXT NOT NULL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL
+  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL CHECK(width_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  height_m_ieee754_bits INTEGER NOT NULL, height_m_ieee754_class TEXT NOT NULL CHECK(height_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  sill_height_m_ieee754_bits INTEGER NOT NULL, sill_height_m_ieee754_class TEXT NOT NULL CHECK(sill_height_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_load_case (
   id INTEGER PRIMARY KEY,
   wall_id INTEGER NOT NULL REFERENCES en1996_wall(id),
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
-  logical_id TEXT NOT NULL, design_situation TEXT NOT NULL, imposed_category TEXT NOT NULL,
+  logical_id TEXT NOT NULL, design_situation TEXT NOT NULL CHECK (design_situation IN ('persistent','transient','accidental','seismic')),
+  imposed_category TEXT NOT NULL CHECK (imposed_category IN ('a','b','c','d','e','f','g','h')),
   g_k_slab_n REAL, q_k_imposed_pa REAL, tributary_area_m2 REAL, slab_span_m REAL,
   q_k_snow_pa REAL, q_p_wind_pa REAL, c_pe REAL, h_k_earth_n REAL,
-  g_k_slab_n_ieee754_bits INTEGER NOT NULL, g_k_slab_n_ieee754_class TEXT NOT NULL,
-  q_k_imposed_pa_ieee754_bits INTEGER NOT NULL, q_k_imposed_pa_ieee754_class TEXT NOT NULL,
-  tributary_area_m2_ieee754_bits INTEGER NOT NULL, tributary_area_m2_ieee754_class TEXT NOT NULL,
-  slab_span_m_ieee754_bits INTEGER NOT NULL, slab_span_m_ieee754_class TEXT NOT NULL,
-  q_k_snow_pa_ieee754_bits INTEGER NOT NULL, q_k_snow_pa_ieee754_class TEXT NOT NULL,
-  q_p_wind_pa_ieee754_bits INTEGER NOT NULL, q_p_wind_pa_ieee754_class TEXT NOT NULL,
-  c_pe_ieee754_bits INTEGER NOT NULL, c_pe_ieee754_class TEXT NOT NULL,
-  h_k_earth_n_ieee754_bits INTEGER NOT NULL, h_k_earth_n_ieee754_class TEXT NOT NULL
+  g_k_slab_n_ieee754_bits INTEGER NOT NULL, g_k_slab_n_ieee754_class TEXT NOT NULL CHECK(g_k_slab_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  q_k_imposed_pa_ieee754_bits INTEGER NOT NULL, q_k_imposed_pa_ieee754_class TEXT NOT NULL CHECK(q_k_imposed_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  tributary_area_m2_ieee754_bits INTEGER NOT NULL, tributary_area_m2_ieee754_class TEXT NOT NULL CHECK(tributary_area_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  slab_span_m_ieee754_bits INTEGER NOT NULL, slab_span_m_ieee754_class TEXT NOT NULL CHECK(slab_span_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  q_k_snow_pa_ieee754_bits INTEGER NOT NULL, q_k_snow_pa_ieee754_class TEXT NOT NULL CHECK(q_k_snow_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  q_p_wind_pa_ieee754_bits INTEGER NOT NULL, q_p_wind_pa_ieee754_class TEXT NOT NULL CHECK(q_p_wind_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  c_pe_ieee754_bits INTEGER NOT NULL, c_pe_ieee754_class TEXT NOT NULL CHECK(c_pe_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  h_k_earth_n_ieee754_bits INTEGER NOT NULL, h_k_earth_n_ieee754_class TEXT NOT NULL CHECK(h_k_earth_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_concentrated_load (
   id INTEGER PRIMARY KEY,
   load_case_id INTEGER NOT NULL REFERENCES en1996_load_case(id),
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
   logical_id TEXT NOT NULL,
-  force_n REAL, bearing_area_m2 REAL, bearing_length_m REAL, distance_a1_m REAL, position_m REAL,
-  force_n_ieee754_bits INTEGER NOT NULL, force_n_ieee754_class TEXT NOT NULL,
-  bearing_area_m2_ieee754_bits INTEGER NOT NULL, bearing_area_m2_ieee754_class TEXT NOT NULL,
-  bearing_length_m_ieee754_bits INTEGER NOT NULL, bearing_length_m_ieee754_class TEXT NOT NULL,
-  distance_a1_m_ieee754_bits INTEGER NOT NULL, distance_a1_m_ieee754_class TEXT NOT NULL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL
+  force_n REAL, bearing_area_m2 REAL, bearing_length_m REAL, distance_a1_m REAL, position_m REAL, action TEXT NOT NULL CHECK (action IN ('Permanent','Imposed','Snow')),
+  force_n_ieee754_bits INTEGER NOT NULL, force_n_ieee754_class TEXT NOT NULL CHECK(force_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  bearing_area_m2_ieee754_bits INTEGER NOT NULL, bearing_area_m2_ieee754_class TEXT NOT NULL CHECK(bearing_area_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  bearing_length_m_ieee754_bits INTEGER NOT NULL, bearing_length_m_ieee754_class TEXT NOT NULL CHECK(bearing_length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  distance_a1_m_ieee754_bits INTEGER NOT NULL, distance_a1_m_ieee754_class TEXT NOT NULL CHECK(distance_a1_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_pier (
   id INTEGER PRIMARY KEY,
@@ -132,8 +133,8 @@ CREATE TABLE en1996_pier (
   logical_id TEXT NOT NULL,
   position_m REAL,
   width_m REAL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL,
-  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL CHECK(width_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_lintel (
   id INTEGER PRIMARY KEY,
@@ -144,10 +145,10 @@ CREATE TABLE en1996_lintel (
   span_m REAL,
   depth_m REAL,
   bearing_length_m REAL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL,
-  span_m_ieee754_bits INTEGER NOT NULL, span_m_ieee754_class TEXT NOT NULL,
-  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL,
-  bearing_length_m_ieee754_bits INTEGER NOT NULL, bearing_length_m_ieee754_class TEXT NOT NULL
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  span_m_ieee754_bits INTEGER NOT NULL, span_m_ieee754_class TEXT NOT NULL CHECK(span_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL CHECK(depth_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  bearing_length_m_ieee754_bits INTEGER NOT NULL, bearing_length_m_ieee754_class TEXT NOT NULL CHECK(bearing_length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_tie (
   id INTEGER PRIMARY KEY,
@@ -158,9 +159,9 @@ CREATE TABLE en1996_tie (
   position_m REAL,
   level_m REAL,
   capacity_n REAL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL,
-  level_m_ieee754_bits INTEGER NOT NULL, level_m_ieee754_class TEXT NOT NULL,
-  capacity_n_ieee754_bits INTEGER NOT NULL, capacity_n_ieee754_class TEXT NOT NULL
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  level_m_ieee754_bits INTEGER NOT NULL, level_m_ieee754_class TEXT NOT NULL CHECK(level_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  capacity_n_ieee754_bits INTEGER NOT NULL, capacity_n_ieee754_class TEXT NOT NULL CHECK(capacity_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_prestress (
   id INTEGER PRIMARY KEY,
@@ -173,12 +174,12 @@ CREATE TABLE en1996_prestress (
   position_m REAL,
   eccentricity_m REAL,
   loss_ratio REAL,
-  force_n_ieee754_bits INTEGER NOT NULL, force_n_ieee754_class TEXT NOT NULL,
-  area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL,
-  f_pk_pa_ieee754_bits INTEGER NOT NULL, f_pk_pa_ieee754_class TEXT NOT NULL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL,
-  eccentricity_m_ieee754_bits INTEGER NOT NULL, eccentricity_m_ieee754_class TEXT NOT NULL,
-  loss_ratio_ieee754_bits INTEGER NOT NULL, loss_ratio_ieee754_class TEXT NOT NULL
+  force_n_ieee754_bits INTEGER NOT NULL, force_n_ieee754_class TEXT NOT NULL CHECK(force_n_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  area_m2_ieee754_bits INTEGER NOT NULL, area_m2_ieee754_class TEXT NOT NULL CHECK(area_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  f_pk_pa_ieee754_bits INTEGER NOT NULL, f_pk_pa_ieee754_class TEXT NOT NULL CHECK(f_pk_pa_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  eccentricity_m_ieee754_bits INTEGER NOT NULL, eccentricity_m_ieee754_class TEXT NOT NULL CHECK(eccentricity_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  loss_ratio_ieee754_bits INTEGER NOT NULL, loss_ratio_ieee754_class TEXT NOT NULL CHECK(loss_ratio_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_confined (
   id INTEGER PRIMARY KEY,
@@ -189,10 +190,10 @@ CREATE TABLE en1996_confined (
   width_m REAL,
   depth_m REAL,
   as_m2 REAL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL,
-  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL,
-  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL,
-  as_m2_ieee754_bits INTEGER NOT NULL, as_m2_ieee754_class TEXT NOT NULL
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL CHECK(width_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL CHECK(depth_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  as_m2_ieee754_bits INTEGER NOT NULL, as_m2_ieee754_class TEXT NOT NULL CHECK(as_m2_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_flange (
   id INTEGER PRIMARY KEY,
@@ -202,9 +203,9 @@ CREATE TABLE en1996_flange (
   length_m REAL,
   thickness_m REAL,
   position_m REAL,
-  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL,
-  thickness_m_ieee754_bits INTEGER NOT NULL, thickness_m_ieee754_class TEXT NOT NULL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL
+  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL CHECK(length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  thickness_m_ieee754_bits INTEGER NOT NULL, thickness_m_ieee754_class TEXT NOT NULL CHECK(thickness_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_bar (
   id INTEGER PRIMARY KEY,
@@ -215,9 +216,9 @@ CREATE TABLE en1996_bar (
   diameter_m REAL,
   length_m REAL,
   spacing_m REAL,
-  diameter_m_ieee754_bits INTEGER NOT NULL, diameter_m_ieee754_class TEXT NOT NULL,
-  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL,
-  spacing_m_ieee754_bits INTEGER NOT NULL, spacing_m_ieee754_class TEXT NOT NULL
+  diameter_m_ieee754_bits INTEGER NOT NULL, diameter_m_ieee754_class TEXT NOT NULL CHECK(diameter_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL CHECK(length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  spacing_m_ieee754_bits INTEGER NOT NULL, spacing_m_ieee754_class TEXT NOT NULL CHECK(spacing_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_placement (
   id INTEGER PRIMARY KEY,
@@ -228,10 +229,10 @@ CREATE TABLE en1996_placement (
   y REAL,
   z REAL,
   yaw REAL,
-  x_ieee754_bits INTEGER NOT NULL, x_ieee754_class TEXT NOT NULL,
-  y_ieee754_bits INTEGER NOT NULL, y_ieee754_class TEXT NOT NULL,
-  z_ieee754_bits INTEGER NOT NULL, z_ieee754_class TEXT NOT NULL,
-  yaw_ieee754_bits INTEGER NOT NULL, yaw_ieee754_class TEXT NOT NULL
+  x_ieee754_bits INTEGER NOT NULL, x_ieee754_class TEXT NOT NULL CHECK(x_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  y_ieee754_bits INTEGER NOT NULL, y_ieee754_class TEXT NOT NULL CHECK(y_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  z_ieee754_bits INTEGER NOT NULL, z_ieee754_class TEXT NOT NULL CHECK(z_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  yaw_ieee754_bits INTEGER NOT NULL, yaw_ieee754_class TEXT NOT NULL CHECK(yaw_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_case (
   id INTEGER PRIMARY KEY,
@@ -245,7 +246,7 @@ CREATE TABLE en1996_case_number (
   ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
   logical_id TEXT NOT NULL,
   value REAL,
-  value_ieee754_bits INTEGER NOT NULL, value_ieee754_class TEXT NOT NULL
+  value_ieee754_bits INTEGER NOT NULL, value_ieee754_class TEXT NOT NULL CHECK(value_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_case_text (
   id INTEGER PRIMARY KEY,
@@ -260,7 +261,7 @@ CREATE TABLE en1996_movement_joint (
   logical_id TEXT NOT NULL,
   wall_ref TEXT NOT NULL,
   position_m REAL,
-  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL
+  position_m_ieee754_bits INTEGER NOT NULL, position_m_ieee754_class TEXT NOT NULL CHECK(position_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );
 CREATE TABLE en1996_chase (
   id INTEGER PRIMARY KEY,
@@ -274,9 +275,9 @@ CREATE TABLE en1996_chase (
   width_m REAL,
   length_m REAL,
   depth_m REAL,
-  x_m_ieee754_bits INTEGER NOT NULL, x_m_ieee754_class TEXT NOT NULL,
-  y_m_ieee754_bits INTEGER NOT NULL, y_m_ieee754_class TEXT NOT NULL,
-  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL,
-  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL,
-  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL
+  x_m_ieee754_bits INTEGER NOT NULL, x_m_ieee754_class TEXT NOT NULL CHECK(x_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  y_m_ieee754_bits INTEGER NOT NULL, y_m_ieee754_class TEXT NOT NULL CHECK(y_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  width_m_ieee754_bits INTEGER NOT NULL, width_m_ieee754_class TEXT NOT NULL CHECK(width_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  length_m_ieee754_bits INTEGER NOT NULL, length_m_ieee754_class TEXT NOT NULL CHECK(length_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity')),
+  depth_m_ieee754_bits INTEGER NOT NULL, depth_m_ieee754_class TEXT NOT NULL CHECK(depth_m_ieee754_class IN ('finite','nan','positiveInfinity','negativeInfinity'))
 );

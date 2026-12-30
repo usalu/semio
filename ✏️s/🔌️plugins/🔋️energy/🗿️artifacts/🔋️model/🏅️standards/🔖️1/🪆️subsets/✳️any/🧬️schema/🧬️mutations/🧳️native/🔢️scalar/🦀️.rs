@@ -44,6 +44,10 @@ pub trait ScalarRowPath:Send+Sync+'static{
  fn replace(row:&mut Self::Row,value:Stored<Self>)->Stored<Self>;
  fn read(row:&Self::Row)->Self::Scalar;
  fn valid(value:Self::Scalar)->bool;
+ fn guard_air_design(_: &Self::Row)->Option<u32>{None}
+ fn guard_air_design_new(_:Self::Scalar)->Option<u32>{None}
+ fn guard_outdoor_loop(_:Self::Scalar)->Option<u32>{None}
+ fn guard_min_outdoor_flow(_:Self::Scalar)->Option<f64>{None}
  fn valid_reference(_:Self::Scalar,_:u32)->bool{true}
  fn unchanged_outcome()->ScalarOutcome{ScalarOutcome::Unchanged}
  fn has_reference(_:Self::Scalar)->bool{true}
@@ -58,11 +62,11 @@ pub struct ScalarRowPreparation<S:ScalarRowPath>{
  authored_valid:bool,body:Option<usize>,marker:std::marker::PhantomData<fn()->S>,reference:Option<Box<ReferenceLookup>>,reference_index:usize,reference_found:bool,
  original:Bound,key:Bound,authored:Bound,
  lookup:Option<Box<RetainedEntityLookup<S::Row>>>,row:Option<Box<RetainedOwnedProjection<S::Row>>>,tail:Option<Box<RowTail<ScalarBranch<S>>>>,
- value:Held<Stored<S>>,inverse:Held<Stored<S>>,raw:Option<Raw<S>>,inverse_taken:bool,rank:Option<usize>,phase:u8,outcome:Option<ScalarOutcome>,closing:bool,flight:Flight,
+ value:Held<Stored<S>>,inverse:Held<Stored<S>>,raw:Option<Raw<S>>,inverse_taken:bool,rank:Option<usize>,guard_index:usize,phase:u8,outcome:Option<ScalarOutcome>,closing:bool,flight:Flight,
 }
 impl<S:ScalarRowPath> ScalarRowPreparation<S>{
  pub fn new()->Self{Self::with_authored_validation(true)}
- pub fn with_authored_validation(authored_valid:bool)->Self{Self{authored_valid,body:None,marker:Default::default(),reference:None,reference_index:0,reference_found:false,original:Default::default(),key:Default::default(),authored:Default::default(),lookup:None,row:None,tail:None,value:Default::default(),inverse:Default::default(),raw:None,inverse_taken:false,rank:None,phase:0,outcome:None,closing:false,flight:Default::default()}}
+ pub fn with_authored_validation(authored_valid:bool)->Self{Self{authored_valid,body:None,marker:Default::default(),reference:None,reference_index:0,reference_found:false,original:Default::default(),key:Default::default(),authored:Default::default(),lookup:None,row:None,tail:None,value:Default::default(),inverse:Default::default(),raw:None,inverse_taken:false,rank:None,guard_index:0,phase:0,outcome:None,closing:false,flight:Default::default()}}
  pub fn ready(&self)->bool{!self.closing&&self.phase==99}
  pub fn outcome(&self)->Option<ScalarOutcome>{self.outcome}
  fn row(&self)->Result<RetainedCloneRef<'_,S::Row>,ValueError>{self.row.as_ref().ok_or_else(invalid)?.borrow()}
@@ -79,6 +83,9 @@ impl<S:ScalarRowPath> ScalarRowPreparation<S>{
    5=>if lookup()?.result()==Some(None){Ok((scalar(2),1))}else{let mut d=nested(lookup()?.take_demand()?,2*size_of::<RetainedOwnedProjection<S::Row>>()+2*size_of::<Option<Box<RetainedOwnedProjection<S::Row>>>>()+2*size_of::<Option<usize>>()+1)?;d.capacity_bytes=d.capacity_bytes.checked_add(size_of::<RetainedOwnedProjection<S::Row>>()).ok_or_else(invalid)?;Ok((d,1))},
    6=>Ok((Cursor::demand(&self.lookup,body)?,Cursor::work(&self.lookup,body)?)),
    7|29=>Ok((scalar(2*size_of::<S::Scalar>()+2*size_of::<Option<S::Scalar>>()+3),1)),
+   32=>{let rows=&original.get().model.systems.get().air_system_designs;if self.guard_index<rows.len(){Ok((nested(rows.rank_observation_demand(self.guard_index)?,2*size_of::<usize>()+1)?,rows.rank_observation_work_demand(self.guard_index)?))}else{Ok((scalar(2*size_of::<S::Scalar>()+3),1))}},
+   33=>{let rows=&original.get().model.systems.get().outdoor_air_systems;if self.guard_index<rows.len(){Ok((nested(rows.rank_observation_demand(self.guard_index)?,2*size_of::<usize>()+1)?,rows.rank_observation_work_demand(self.guard_index)?))}else{Ok((scalar(2*size_of::<S::Scalar>()+3),1))}},
+   34=>{let rows=&original.get().model.systems.get().air_loops;if self.guard_index<rows.len(){Ok((nested(rows.rank_observation_demand(self.guard_index)?,2*size_of::<usize>()+1)?,rows.rank_observation_work_demand(self.guard_index)?))}else{Ok((scalar(1),1))}},
    26=>Ok((birth::<ReferenceLookup>(),1)),
    27=>{let(d,w)=self.reference.as_ref().ok_or_else(invalid)?.quote(original,S::reference_key(value)?)?;Ok((nested(d,2)?,w))},
    28=>Ok((Cursor::demand(&self.reference,body)?,Cursor::work(&self.reference,body)?)),
@@ -110,7 +117,10 @@ impl<S:ScalarRowPath> ScalarRowPreparation<S>{
     26=>{self.reference=Some(Box::new(ReferenceLookup::new(*S::reference_collections().get(self.reference_index).ok_or_else(invalid)?)));self.phase=27;p=receipt(birth::<ReferenceLookup>());},
     27=>{let reference=self.reference.as_mut().ok_or_else(invalid)?;p=add(reference.advance(original,S::reference_key(value)?,&mut effect.nested(child(g,2)))?.progress(),2)?;if let Some(found)=reference.result(){self.reference_found=found;reference.begin_close();self.phase=28;}},
     28=>{let step=custody::finish(&mut self.flight,&mut self.reference,body,effect,&mut work,recover)?;p=step.progress();if self.reference.is_none(){if self.reference_found{self.phase=29;}else if self.reference_index+1<S::reference_collections().len(){self.reference_index+=1;self.phase=26;}else{self.outcome=Some(ScalarOutcome::InvalidReference);self.phase=99;}}},
-    29=>{let authored=*value.get();if S::read(self.row()?.get())==authored{self.outcome=Some(S::unchanged_outcome());self.phase=99;}else{self.raw=Some(S::Storage::raw(authored).ok_or_else(invalid)?);self.phase=25;}p=receipt(scalar(1));},
+    29=>{let authored=*value.get();if S::read(self.row()?.get())==authored{self.outcome=Some(S::unchanged_outcome());self.phase=99;}else if S::guard_air_design(self.row()?.get()).is_some(){self.phase=32;}else{self.raw=Some(S::Storage::raw(authored).ok_or_else(invalid)?);self.phase=25;}p=receipt(scalar(1));},
+    32=>{if !effect.performed(units)?{return Err(invalid().into())}let rows=&original.get().model.systems.get().air_system_designs;if self.guard_index<rows.len(){let rank=self.guard_index;let demand=rows.rank_observation_demand(rank)?;let design=rows.get(rank).ok_or_else(invalid)?;if Some(design.air_loop_id.0)==S::guard_air_design(self.row()?.get())||Some(design.air_loop_id.0)==S::guard_air_design_new(*value.get()){if S::guard_min_outdoor_flow(*value.get()).is_some(){self.guard_index=0;self.phase=34;}else{self.outcome=Some(ScalarOutcome::Referenced);self.phase=99;}}else{self.guard_index+=1;}p=receipt(nested(demand,2*size_of::<usize>()+1)?);}else{if S::guard_outdoor_loop(*value.get()).is_some(){self.guard_index=0;self.phase=33;}else{self.raw=Some(S::Storage::raw(*value.get()).ok_or_else(invalid)?);self.phase=25;}p=receipt(scalar(2*size_of::<S::Scalar>()+3));}},
+    33=>{if !effect.performed(units)?{return Err(invalid().into())}let rows=&original.get().model.systems.get().outdoor_air_systems;if self.guard_index<rows.len(){let rank=self.guard_index;let demand=rows.rank_observation_demand(rank)?;let outdoor=rows.get(rank).ok_or_else(invalid)?;if Some(outdoor.air_loop_id.0)==S::guard_outdoor_loop(*value.get())&&outdoor.id.0!=*key.get(){self.outcome=Some(ScalarOutcome::Duplicate);self.phase=99;}else{self.guard_index+=1;}p=receipt(nested(demand,2*size_of::<usize>()+1)?);}else{self.raw=Some(S::Storage::raw(*value.get()).ok_or_else(invalid)?);self.phase=25;p=receipt(scalar(2*size_of::<S::Scalar>()+3));}},
+    34=>{if !effect.performed(units)?{return Err(invalid().into())}let rows=&original.get().model.systems.get().air_loops;if self.guard_index<rows.len(){let rank=self.guard_index;let demand=rows.rank_observation_demand(rank)?;let air_loop=rows.get(rank).ok_or_else(invalid)?;if Some(air_loop.id.0)==S::guard_air_design(self.row()?.get()){let flow=S::guard_min_outdoor_flow(*value.get()).ok_or_else(invalid)?;if !air_loop.design_supply_air_flow_m3_s.is_finite()||flow>air_loop.design_supply_air_flow_m3_s{self.outcome=Some(ScalarOutcome::InvalidContext);self.phase=99;}else{self.raw=Some(S::Storage::raw(*value.get()).ok_or_else(invalid)?);self.phase=25;}}else{self.guard_index+=1;}p=receipt(nested(demand,2*size_of::<usize>()+1)?);}else{self.outcome=Some(ScalarOutcome::InvalidContext);self.phase=99;p=receipt(scalar(1));}},
     25=>{let extra=2*size_of::<Option<S::Scalar>>()+2*size_of::<Option<Stored<S>>>()+1;let turn=S::Storage::admit(&mut self.raw,self.value.slot(),&mut effect.nested(child(g,extra)));work+=turn.work;p=add(turn.result?.progress(),extra)?;if self.value.is_some(){self.phase=8;}},
     8=>{self.tail=Some(Box::new(RowTail::new(self.rank.ok_or_else(invalid)?)));self.phase=30;p=receipt(scalar(1));},
     30=>{let Self{tail,row,value:stored,inverse,..}=self;let tail=tail.as_mut().ok_or_else(invalid)?;let row=row.as_ref().ok_or_else(invalid)?.borrow()?;

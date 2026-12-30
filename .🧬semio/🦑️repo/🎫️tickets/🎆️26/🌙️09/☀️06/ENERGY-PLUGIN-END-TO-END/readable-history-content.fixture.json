@@ -1,0 +1,6 @@
+{
+  "case": "operation-binary-contains-id-like-text",
+  "text": "edit-095baeb893b7bf53#65536",
+  "forwardOperations": 1,
+  "expectedBeyond": false
+}

@@ -1,0 +1,435 @@
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts	2026-12-23 15:59:44
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🟦️.ts	2026-12-23 16:07:59
+@@ -1,58 +1,17 @@
+ import {mkdir, readdir, readFile, rename, rm, writeFile} from "node:fs/promises";
+-import {dirname, join, resolve, sep} from "node:path";
++import {dirname, join, resolve} from "node:path";
+ import schema from "./🧬️schema/🔣️.json" with {type: "json"};
+ import {refuseNativeBuildV1} from "../📖️texts/🟦️.ts";
++import {carryWitnessToSnapshotV1, type CarriedWitnessV1} from "./🤝️witness/🟦️.ts";
++import {parseDepInfoV1, under, withoutMirrorV1} from "./🧾️dep-info/🟦️.ts";
+ 
++export {parseDepInfoV1};
++
+ const policy = schema.definitions.Policy.const;
+ 
+-/** 🔀️ What one pass over a build directory did: dep-info files read, rewritten to the current root, and dropped so Cargo rebuilds their unit. */
+-export type SnapshotRebaseV1 = Readonly<{scanned: number; rewritten: number; invalidated: number; from: string | undefined}>;
++/** 🔀️ What one pass over a build directory did: dep-info files read, rewritten to the current root, and dropped so Cargo rebuilds their unit, and what became of the witness of the units the lane holds. */
++export type SnapshotRebaseV1 = Readonly<{scanned: number; rewritten: number; invalidated: number; from: string | undefined; witness?: CarriedWitnessV1}>;
+ 
+-type Entry = Readonly<{type: number; path: string; checksum: Buffer | undefined; at: number; end: number}>;
+-type Parsed = Readonly<{head: Buffer; entries: readonly Entry[]; tail: Buffer}>;
+-
+-const under = (path: string, root: string): boolean => path === root || path.startsWith(root + sep);
+-const mirrorName = new RegExp(policy.mirrorName, "u");
+-
+-/** 🪞️ A path below a snapshot root without the generated workspace mirror it was reached through: `.cache/w/<id>/<rest>` names the same file as `<rest>` (the mirror links every entry of the checkout), but `<id>` changes with every snapshot, so a recorded mirror path would name nothing below the next root.
+- * @see ../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧬️schema/🔣️.json */
+-function withoutMirror(rest: string): string {
+-  const parts = rest.split(sep), depth = policy.mirrorDirectory.split("/").length;
+-  return parts.slice(1, depth + 1).join("/") === policy.mirrorDirectory && parts.length > depth + 2 && mirrorName.test(parts[depth + 1]!) ? sep + parts.slice(depth + 2).join(sep) : rest;
+-}
+-
+-/** 🧩️ Splits Cargo's binary dep-info (`u32 version`, `0xff`, `u8 checksums`, `u32 count`, then `u8 type`, `u32 length`, path and an optional `u8 1`, `u64 size`, `u32 length`, digest per entry) into its path entries; `undefined` when it is not that format.
+- * @see https://github.com/rust-lang/cargo/blob/master/src/cargo/core/compiler/fingerprint/dep_info.rs */
+-export function parseDepInfoV1(bytes: Buffer): Parsed | undefined {
+-  if (bytes.length < 10 || bytes.readUInt32LE(0) !== policy.depInfoVersion || bytes[4] !== policy.depInfoMagic || bytes[5]! > 1) return undefined;
+-  const checksums = bytes[5] === 1, count = bytes.readUInt32LE(6), entries: Entry[] = [];
+-  let at = 10;
+-  for (let index = 0; index < count; index++) {
+-    const start = at;
+-    if (at + 5 > bytes.length) return undefined;
+-    const type = bytes[at]!, length = bytes.readUInt32LE(at + 1);
+-    at += 5;
+-    if (at + length > bytes.length) return undefined;
+-    const path = bytes.toString("utf8", at, at + length);
+-    at += length;
+-    let checksum: Buffer | undefined;
+-    if (checksums) {
+-      if (at + 1 > bytes.length) return undefined;
+-      const present = bytes[at++]!;
+-      if (present > 1) return undefined;
+-      if (present === 1) {
+-        if (at + 12 > bytes.length) return undefined;
+-        const size = bytes.readUInt32LE(at + 8);
+-        if (at + 12 + size > bytes.length) return undefined;
+-        checksum = bytes.subarray(at, at + 12 + size);
+-        at += 12 + size;
+-      }
+-    }
+-    entries.push({type, path, checksum, at: start, end: at});
+-  }
+-  return {head: bytes.subarray(0, 10), entries, tail: bytes.subarray(at)};
+-}
+-
+ /** 🧵️ The dep-info with every recorded path below `from` renamed to the same file below `to` (a path through a workspace mirror becomes the path of the file it links to): the same bytes when no path lies below `from`, `undefined` when the bytes are not dep-info. Digests and the environment tail stay as recorded, so Cargo compares them against the files of the new root. */
+ export function rebaseDepInfoV1(bytes: Buffer, from: string, to: string): Buffer | undefined {
+   const parsed = parseDepInfoV1(bytes);
+@@ -60,7 +19,7 @@
+   if (!parsed.entries.some(entry => under(entry.path, from))) return bytes;
+   const parts: Buffer[] = [parsed.head];
+   for (const entry of parsed.entries) {
+-    const path = Buffer.from(under(entry.path, from) ? to + withoutMirror(entry.path.slice(from.length)) : entry.path, "utf8"), prefix = Buffer.alloc(5);
++    const path = Buffer.from(under(entry.path, from) ? to + withoutMirrorV1(entry.path.slice(from.length)) : entry.path, "utf8"), prefix = Buffer.alloc(5);
+     prefix[0] = entry.type;
+     prefix.writeUInt32LE(path.length, 1);
+     parts.push(prefix, path, ...(entry.checksum === undefined ? (parsed.head[5] === 1 ? [Buffer.from([0])] : []) : [Buffer.from([1]), entry.checksum]));
+@@ -106,7 +65,8 @@
+  * @see ./🧬️schema/🔣️.json */
+ export async function rebaseBuildDirectoryToSnapshotV1(input: Readonly<{buildDirectory: string; root: string; check: () => void; progress?: (scanned: number) => void}>): Promise<SnapshotRebaseV1> {
+   const root = resolve(input.root), directory = resolve(input.buildDirectory), from = await readMarker(directory);
+-  if (from === root) return {scanned: 0, rewritten: 0, invalidated: 0, from};
++  const carry = async (): Promise<Pick<SnapshotRebaseV1, "witness">> => {const witness = await carryWitnessToSnapshotV1({buildDirectory: directory, root, check: input.check}); return witness === undefined ? {} : {witness};};
++  if (from === root) return {scanned: 0, rewritten: 0, invalidated: 0, from, ...await carry()};
+   let scanned = 0, rewritten = 0, invalidated = 0;
+   const state = {directories: 0};
+   for await (const fingerprint of fingerprints(directory, 0, state, input.check)) {
+@@ -130,5 +90,5 @@
+   }
+   input.check();
+   await writeMarker(directory, root);
+-  return {scanned, rewritten, invalidated, from};
++  return {scanned, rewritten, invalidated, from, ...await carry()};
+ }
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🤝️witness/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🤝️witness/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🤝️witness/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🤝️witness/🟦️.ts	2026-12-23 16:11:42
+@@ -0,0 +1,108 @@
++import {readdir, readFile, rename, stat, writeFile} from "node:fs/promises";
++import {basename, dirname, isAbsolute, join, resolve, sep} from "node:path";
++import schema from "../🧬️schema/🔣️.json" with {type: "json"};
++import {blake3Hex} from "../../../../../🔏️hash/🟦️.ts";
++import {parseDepInfoV1, under, withoutMirrorV1, type Entry} from "../🧾️dep-info/🟦️.ts";
++
++const policy = schema.definitions.Policy.const;
++
++/** 🧾️ The witness of the units a lane holds, as the storage gate records it: the snapshot digest they were built from and the output files of each. */
++type Witness = Readonly<{lane: string; source: string; toolchain: string; units: readonly Readonly<{key: string; files: readonly Readonly<{path: string}>[]}>[]}>;
++/** 🔬️ What the fingerprints of one unit directory say: its own fingerprints, those of the units it was built from, and its dep-info files. */
++type Marks = Readonly<{own: readonly bigint[]; needs: readonly bigint[]; depInfo: readonly string[]}>;
++
++/** 🤝️ What carrying a witness to another snapshot did: the units it named and the units it still names. */
++export type CarriedWitnessV1 = Readonly<{units: number; carried: number}>;
++
++const edges = /\[\d+,"(?:[^"\\]|\\.)*",(?:true|false),(\d+)\]/gu;
++
++const checksums = /^# checksum:(blake3=[0-9a-f]{64}) file_len:(\d+) (.+)$/gmu;
++
++async function marksOf(fingerprint: string): Promise<Marks> {
++  const names = await readdir(fingerprint), own: bigint[] = [], needs: bigint[] = [];
++  for (const name of names.filter(row => row.endsWith(".json"))) {
++    const mark = (await readFile(join(fingerprint, name.slice(0, -5)), "utf8")).trim();
++    if (!/^[0-9a-f]{16}$/u.test(mark)) throw Error("fingerprint");
++    own.push(Buffer.from(mark, "hex").readBigUInt64LE(0));
++    const text = await readFile(join(fingerprint, name), "utf8"), stated = (JSON.parse(text) as {deps?: unknown[]}).deps?.length ?? -1, found = [...text.matchAll(edges)].map(row => BigInt(row[1]!));
++    if (found.length !== stated) throw Error("dependencies");
++    needs.push(...found);
++  }
++  if (own.length === 0) throw Error("fingerprint");
++  return {own, needs, depInfo: names.filter(row => row.startsWith(policy.depInfoPrefix))};
++}
++
++/** 🤝️ Carries the witness of a lane over to the snapshot at `root`, for exactly the units the lane still holds as that snapshot would build them, so the storage gate does not charge them as if they had to be written again. A unit is proven when every source its dep-info records below `root` has the recorded length and BLAKE3 digest there (a path relative to its package is placed by the compiler's own dependency file, which lists the same checksum) and every unit it was built from is proven; a unit without dep-info (the run of a build script) needs a build script without sources below `root`. Whatever cannot be read, resolved or matched proves nothing and leaves the witness, and Cargo alone still decides what it compiles. The witness is replaced atomically, naming the digest of the snapshot receipt; without a witness, a receipt or a difference between them nothing happens.
++ * @see ../../🧩️component-pass/💾️storage-gate/🟦️.ts the gate that credits the witness
++ * @see https://github.com/rust-lang/cargo/blob/master/src/cargo/core/compiler/fingerprint/mod.rs */
++export async function carryWitnessToSnapshotV1(input: Readonly<{buildDirectory: string; root: string; check: () => void}>): Promise<CarriedWitnessV1 | undefined> {
++  const root = resolve(input.root), directory = resolve(input.buildDirectory), file = join(directory, policy.witness);
++  let witness: Witness, digest: unknown;
++  try {
++    witness = JSON.parse(await readFile(file, "utf8")) as Witness;
++    digest = (JSON.parse(await readFile(join(root, policy.receipt), "utf8")) as {digest?: unknown}).digest;
++  } catch {return undefined;}
++  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/u.test(digest) || witness.source === digest || witness.lane !== directory || !Array.isArray(witness.units)) return undefined;
++  const units = new Map<string, Marks>(), byMark = new Map<bigint, string>(), directoryOf = (unit: Witness["units"][number]): string | undefined => {
++    const homes = new Set(unit.files.map(row => dirname(row.path))), home = [...homes][0];
++    return homes.size === 1 && home !== undefined && basename(home) === policy.outputDirectory && home.startsWith(directory + sep) ? dirname(home) : undefined;
++  };
++  const crates = new Set(witness.units.map(directoryOf).filter((row): row is string => row !== undefined).map(row => dirname(dirname(row))));
++  for (const build of crates) for (const crate of await readdir(build)) for (const hash of await readdir(join(build, crate)).catch(() => [])) {
++    input.check();
++    const home = join(build, crate, hash);
++    try {const marks = await marksOf(join(home, policy.fingerprintDirectory)); units.set(home, marks); for (const mark of marks.own) byMark.set(mark, home);} catch {}
++  }
++  const files = new Map<string, boolean>(), rooted = new Map<string, boolean>();
++  const matches = async (path: string, checksum: Buffer | undefined): Promise<boolean> => {
++    const wanted = checksum === undefined ? undefined : checksum.subarray(12).toString("utf8"), name = path + "\n" + checksum?.toString("hex"), known = files.get(name);
++    if (known !== undefined) return known;
++    input.check();
++    let equal = false;
++    try {
++      const length = Number(checksum!.readBigUInt64LE(0));
++      if (wanted!.startsWith("blake3=") && length <= policy.maximumSourceBytes && (await stat(path)).size === length) equal = blake3Hex(await readFile(path)) === wanted!.slice(7);
++    } catch {}
++    files.set(name, equal);
++    return equal;
++  };
++  const compiled = async (home: string): Promise<readonly Readonly<{path: string; checksum: string}>[]> => {
++    const out = join(home, policy.outputDirectory), rows: {path: string; checksum: string}[] = [];
++    for (const name of (await readdir(out)).filter(row => row.endsWith(".d"))) for (const row of (await readFile(join(out, name), "utf8")).matchAll(checksums)) rows.push({path: row[3]!, checksum: `${row[1]} ${row[2]}`});
++    return rows;
++  };
++  const placeOf = (entry: Entry, listed: readonly Readonly<{path: string; checksum: string}>[]): string | undefined => {
++    if (isAbsolute(entry.path)) return entry.path;
++    if (entry.type === policy.buildRelativeType) return join(directory, entry.path);
++    if (entry.checksum === undefined) return undefined;
++    const checksum = `${entry.checksum.subarray(12).toString("utf8")} ${entry.checksum.readBigUInt64LE(0)}`, snapshots = dirname(root) + sep;
++    const places = new Set(listed.filter(row => row.checksum === checksum && row.path.startsWith(snapshots) && row.path.endsWith(sep + entry.path)).map(row => {const rest = row.path.slice(snapshots.length); return root + withoutMirrorV1(rest.slice(rest.indexOf(sep)));}));
++    return places.size === 1 ? [...places][0] : undefined;
++  };
++  const sources = async (home: string, marks: Marks): Promise<boolean> => {
++    let below = false, equal = true, listed: Awaited<ReturnType<typeof compiled>> | undefined;
++    for (const name of marks.depInfo) {
++      const parsed = parseDepInfoV1(await readFile(join(home, policy.fingerprintDirectory, name)));
++      if (parsed === undefined) throw Error("dep-info");
++      for (const entry of parsed.entries) {
++        const place = placeOf(entry, isAbsolute(entry.path) ? [] : listed ??= await compiled(home));
++        below ||= place === undefined || under(place, root);
++        equal &&= place !== undefined && await matches(place, entry.checksum);
++      }
++    }
++    rooted.set(home, below);
++    return equal;
++  };
++  const proven = new Map<string, boolean>();
++  for (const [home, marks] of units) proven.set(home, await sources(home, marks).catch(() => {rooted.set(home, true); return false;}));
++  for (const [home, marks] of units) if (marks.depInfo.length === 0 && (marks.needs.length === 0 || marks.needs.some(mark => rooted.get(byMark.get(mark) ?? "") !== false))) proven.set(home, false);
++  for (let changed = true; changed;) {
++    changed = false;
++    for (const [home, marks] of units) if (proven.get(home) === true && marks.needs.some(mark => proven.get(byMark.get(mark) ?? "") !== true)) {proven.set(home, false); changed = true;}
++  }
++  const kept = witness.units.filter(unit => {const home = directoryOf(unit); return home !== undefined && proven.get(home) === true;}), temporary = `${file}.${process.pid}.tmp`;
++  input.check();
++  await writeFile(temporary, JSON.stringify({...witness, source: digest, units: kept}));
++  await rename(temporary, file);
++  return Object.freeze({units: witness.units.length, carried: kept.length});
++}
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🟦️.ts	2026-12-23 15:59:44
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🟦️.ts	2026-12-23 16:09:07
+@@ -1,11 +1,13 @@
+ import {expect, test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync} from "node:fs";
++import {createHash} from "node:crypto";
++import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {dirname, join} from "node:path";
+ import chain from "./🧫️fixtures/🔣️chain.json" with {type: "json"};
+ import depinfo from "./🧫️fixtures/🔣️depinfo.json" with {type: "json"};
+ import scenario from "./🧫️fixtures/🔣️scenario.json" with {type: "json"};
++import {blake3Hex} from "../../../../../🔏️hash/🟦️.ts";
+ import {depInfoForeignV1, parseDepInfoV1, rebaseBuildDirectoryToSnapshotV1, rebaseDepInfoV1} from "../🟦️.ts";
+ 
+ const marker = "semio-snapshot-root.json", never = () => {};
+@@ -72,6 +74,17 @@
+   return mirror;
+ }
+ 
++const snapshotDigest = (name: string): string => createHash("sha256").update(name).digest("hex");
++
++function witnessOf(directory: string, source: string, names: readonly string[]): void {
++  const units = names.map(name => {
++    const crate = join(directory, "debug", "build", name), hash = readdirSync(crate)[0]!, out = join(crate, hash, "out");
++    return {key: name, files: readdirSync(out).map(file => {const path = join(out, file), facts = statSync(path, {bigint: true}); return {path, size: Number(facts.size), modifiedNs: String(facts.mtimeNs)};})};
++  });
++  writeFileSync(join(directory, "retained-units.json"), JSON.stringify({lane: directory, source, toolchain: "tc", units}));
++}
++const witnessed = (directory: string): {source: string; toolchain: string; units: {key: string}[]} => JSON.parse(readFileSync(join(directory, "retained-units.json"), "utf8"));
++
+ async function build(rebase: boolean, recorded: boolean, mirror = false): Promise<boolean[]> {
+   const work = mkdtempSync(join(tmpdir(), "rebase-cargo-")), parent = join(work, "c"), shared = join(work, "build");
+   const environment = {...process.env, RUSTUP_TOOLCHAIN: toolchain(), CARGO_TARGET_DIR: join(work, "target"), CARGO_BUILD_BUILD_DIR: shared, CARGO_TERM_COLOR: "never", RUSTC: "rustc", RUSTC_WRAPPER: "", CARGO_BUILD_RUSTC_WRAPPER: ""};
+@@ -119,7 +132,10 @@
+         writeFileSync(join(root, name), content);
+         utimesSync(join(root, name), chain.modifiedSeconds, chain.modifiedSeconds);
+       }
++      writeFileSync(join(root, ".snapshot.json"), JSON.stringify({digest: snapshotDigest(step.snapshot)}));
+       await rebaseBuildDirectoryToSnapshotV1({buildDirectory: shared, root, check: never});
++      if ("carried" in step) expect(witnessed(shared).units.map(unit => unit.key), step.snapshot).toEqual(step.carried!);
++      if (existsSync(join(shared, "retained-units.json"))) expect(witnessed(shared)).toMatchObject({source: snapshotDigest(step.snapshot), toolchain: "tc"});
+       const result = spawnSync("cargo", ["build", "-p", "user", "--manifest-path", join(mirrored(root, step.snapshot), "Cargo.toml"), ...scenario.cargoFlags], {env: environment, encoding: "utf8"});
+       if ("fails" in step) {
+         expect(result.status, step.snapshot).not.toBe(0);
+@@ -128,6 +144,42 @@
+       }
+       expect(result.status, result.stderr).toBe(0);
+       expect(chain.crates.filter(name => result.stderr.includes(`Compiling ${name} v`)), step.snapshot).toEqual(step.compiles!);
++      witnessOf(shared, snapshotDigest(step.snapshot), chain.crates);
+     }
+   } finally {rmSync(work, {recursive: true, force: true});}
+ }, 240000);
++
++test("a witness is carried only for units whose recorded sources match and whose dependencies are resolved, and stays as it is without a snapshot receipt", async () => {
++  const work = mkdtempSync(join(tmpdir(), "rebase-witness-")), root = join(work, "c", "new"), directory = join(work, "lane"), source = Buffer.from("pub fn f() {}\n"), digest = blake3Hex(source);
++  const hex = (mark: number): string => {const bytes = Buffer.alloc(8); bytes.writeBigUInt64LE(BigInt(mark)); return bytes.toString("hex");};
++  const record = (path: string, content: string, length = source.length): Buffer => {
++    const name = Buffer.from(path), text = Buffer.from("blake3=" + content), head = Buffer.alloc(10), entry = Buffer.alloc(5), sum = Buffer.alloc(13);
++    head.writeUInt32LE(1, 0); head[4] = 255; head[5] = 1; head.writeUInt32LE(1, 6);
++    entry[0] = 1; entry.writeUInt32LE(name.length, 1); sum[0] = 1; sum.writeBigUInt64LE(BigInt(length), 1); sum.writeUInt32LE(text.length, 9);
++    return Buffer.concat([head, entry, name, sum, text, Buffer.alloc(4)]);
++  };
++  const unit = (name: string, mark: number, needs: readonly number[], depInfo: Buffer | undefined) => {
++    const home = join(directory, "debug", "build", name, "0123456789abcdef");
++    mkdirSync(join(home, "out"), {recursive: true}); mkdirSync(join(home, "fingerprint"));
++    writeFileSync(join(home, "out", "lib.rlib"), name);
++    writeFileSync(join(home, "fingerprint", "lib-x"), hex(mark));
++    writeFileSync(join(home, "fingerprint", "lib-x.json"), `{"deps":[${needs.map(need => `[18446744073709551615,"n",false,${need}]`).join(",")}],"local":[]}`);
++    if (depInfo !== undefined) writeFileSync(join(home, "fingerprint", "dep-lib-x"), depInfo);
++    return {key: name, files: [{path: join(home, "out", "lib.rlib"), size: name.length, modifiedNs: "1"}]};
++  };
++  try {
++    mkdirSync(root, {recursive: true}); writeFileSync(join(root, "lib.rs"), source);
++    const at = (name: string) => join(root, name), units = [unit("same", 1, [], record(at("lib.rs"), digest)), unit("above", 2, [1], record(at("lib.rs"), digest)), unit("altered", 3, [], record(at("lib.rs"), "0".repeat(64))), unit("resized", 4, [], record(at("lib.rs"), digest, 3)), unit("missing", 5, [], record(at("gone.rs"), digest)), unit("stale-below", 6, [3], record(at("lib.rs"), digest)), unit("unresolved", 7, [99], record(at("lib.rs"), digest)), unit("torn", 8, [], Buffer.from("x")), unit("script-run", 9, [1], undefined)];
++    const before = JSON.stringify({lane: directory, source: "a".repeat(64), toolchain: "tc", units}), file = join(directory, "retained-units.json");
++    writeFileSync(file, before); writeFileSync(join(directory, marker), JSON.stringify({version: 1, root}));
++    expect((await rebaseBuildDirectoryToSnapshotV1({buildDirectory: directory, root, check: never})).witness).toBeUndefined();
++    expect(readFileSync(file, "utf8")).toBe(before);
++    writeFileSync(join(root, ".snapshot.json"), JSON.stringify({digest: "b".repeat(64)}));
++    const cancelled = new AbortController(); cancelled.abort();
++    await expect(rebaseBuildDirectoryToSnapshotV1({buildDirectory: directory, root, check: () => cancelled.signal.throwIfAborted()})).rejects.toThrow();
++    expect(readFileSync(file, "utf8")).toBe(before);
++    expect((await rebaseBuildDirectoryToSnapshotV1({buildDirectory: directory, root, check: never})).witness).toEqual({units: 9, carried: 2});
++    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({lane: directory, source: "b".repeat(64), toolchain: "tc", units: units.slice(0, 2)});
++    expect((await rebaseBuildDirectoryToSnapshotV1({buildDirectory: directory, root, check: never})).witness).toBeUndefined();
++  } finally {rmSync(work, {recursive: true, force: true});}
++});
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🧫️fixtures/🔣️chain.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🧫️fixtures/🔣️chain.json
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🧫️fixtures/🔣️chain.json	2026-12-23 15:59:44
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧪️tests/🧫️fixtures/🔣️chain.json	2026-12-23 16:09:07
+@@ -1,6 +1,6 @@
+ {
+   "version": 1,
+-  "description": "Two crates, the second uses the first, whose sources lie outside their package roots. Every snapshot is built through its own workspace mirror into one shared build directory, and every file of every snapshot carries the same modification time. `compiles` names the crates real Cargo has to compile.",
++  "description": "Two crates, the second uses the first, whose sources lie outside their package roots. Every snapshot is built through its own workspace mirror into one shared build directory, and every file of every snapshot carries the same modification time. `compiles` names the crates real Cargo has to compile. `carried` names the crates whose witness the rebase carries over to the snapshot: exactly those real Cargo then finds fresh.",
+   "modifiedSeconds": 1700000000,
+   "files": {
+     "Cargo.toml": "[workspace]\nmembers=[\"base/rust\",\"user/rust\"]\nresolver=\"2\"\n",
+@@ -25,7 +25,11 @@
+     {
+       "snapshot": "0000000002",
+       "edit": {},
+-      "compiles": []
++      "compiles": [],
++      "carried": [
++        "base",
++        "user"
++      ]
+     },
+     {
+       "snapshot": "0000000003",
+@@ -34,6 +38,9 @@
+       },
+       "compiles": [
+         "user"
++      ],
++      "carried": [
++        "base"
+       ]
+     },
+     {
+@@ -45,7 +52,8 @@
+       "compiles": [
+         "base",
+         "user"
+-      ]
++      ],
++      "carried": []
+     },
+     {
+       "snapshot": "0000000005",
+@@ -55,7 +63,8 @@
+       "compiles": [
+         "base",
+         "user"
+-      ]
++      ],
++      "carried": []
+     },
+     {
+       "snapshot": "0000000006",
+@@ -77,7 +86,11 @@
+     {
+       "snapshot": "0000000008",
+       "edit": {},
+-      "compiles": []
++      "compiles": [],
++      "carried": [
++        "base",
++        "user"
++      ]
+     }
+   ]
+ }
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧬️schema/🔣️.json
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧬️schema/🔣️.json	2026-12-23 15:59:44
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧬️schema/🔣️.json	2026-12-23 16:08:14
+@@ -11,6 +11,11 @@
+         "depInfoPrefix": "dep-",
+         "depInfoVersion": 1,
+         "depInfoMagic": 255,
++        "witness": "retained-units.json",
++        "receipt": ".snapshot.json",
++        "outputDirectory": "out",
++        "buildRelativeType": 1,
++        "maximumSourceBytes": 67108864,
+         "maximumDepth": 7,
+         "maximumDirectories": 100000,
+         "maximumDepInfoFiles": 200000,
+diff -ruN a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧾️dep-info/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧾️dep-info/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧾️dep-info/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🔀️snapshot-rebase/🧾️dep-info/🟦️.ts	2026-12-23 16:07:59
+@@ -0,0 +1,52 @@
++import {sep} from "node:path";
++import schema from "../🧬️schema/🔣️.json" with {type: "json"};
++
++const policy = schema.definitions.Policy.const;
++
++/** 🧾️ One path a dep-info records, with its checksum bytes (`u64` length, `u32` size, text) and its span. */
++export type Entry = Readonly<{type: number; path: string; checksum: Buffer | undefined; at: number; end: number}>;
++/** 🧾️ A dep-info split into its head, its path entries and its environment tail. */
++export type Parsed = Readonly<{head: Buffer; entries: readonly Entry[]; tail: Buffer}>;
++
++/** 🌳️ Whether a path is `root` or lies below it. */
++export const under = (path: string, root: string): boolean => path === root || path.startsWith(root + sep);
++const mirrorName = new RegExp(policy.mirrorName, "u");
++
++/** 🪞️ A path below a snapshot root without the generated workspace mirror it was reached through: `.cache/w/<id>/<rest>` names the same file as `<rest>` (the mirror links every entry of the checkout), but `<id>` changes with every snapshot, so a recorded mirror path would name nothing below the next root.
++ * @see ../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🦀️cargo-closure/🧬️schema/🔣️.json */
++export function withoutMirrorV1(rest: string): string {
++  const parts = rest.split(sep), depth = policy.mirrorDirectory.split("/").length;
++  return parts.slice(1, depth + 1).join("/") === policy.mirrorDirectory && parts.length > depth + 2 && mirrorName.test(parts[depth + 1]!) ? sep + parts.slice(depth + 2).join(sep) : rest;
++}
++
++/** 🧩️ Splits Cargo's binary dep-info (`u32 version`, `0xff`, `u8 checksums`, `u32 count`, then `u8 type`, `u32 length`, path and an optional `u8 1`, `u64 size`, `u32 length`, digest per entry) into its path entries; `undefined` when it is not that format.
++ * @see https://github.com/rust-lang/cargo/blob/master/src/cargo/core/compiler/fingerprint/dep_info.rs */
++export function parseDepInfoV1(bytes: Buffer): Parsed | undefined {
++  if (bytes.length < 10 || bytes.readUInt32LE(0) !== policy.depInfoVersion || bytes[4] !== policy.depInfoMagic || bytes[5]! > 1) return undefined;
++  const checksums = bytes[5] === 1, count = bytes.readUInt32LE(6), entries: Entry[] = [];
++  let at = 10;
++  for (let index = 0; index < count; index++) {
++    const start = at;
++    if (at + 5 > bytes.length) return undefined;
++    const type = bytes[at]!, length = bytes.readUInt32LE(at + 1);
++    at += 5;
++    if (at + length > bytes.length) return undefined;
++    const path = bytes.toString("utf8", at, at + length);
++    at += length;
++    let checksum: Buffer | undefined;
++    if (checksums) {
++      if (at + 1 > bytes.length) return undefined;
++      const present = bytes[at++]!;
++      if (present > 1) return undefined;
++      if (present === 1) {
++        if (at + 12 > bytes.length) return undefined;
++        const size = bytes.readUInt32LE(at + 8);
++        if (at + 12 + size > bytes.length) return undefined;
++        checksum = bytes.subarray(at, at + 12 + size);
++        at += 12 + size;
++      }
++    }
++    entries.push({type, path, checksum, at: start, end: at});
++  }
++  return {head: bytes.subarray(0, 10), entries, tail: bytes.subarray(at)};
++}

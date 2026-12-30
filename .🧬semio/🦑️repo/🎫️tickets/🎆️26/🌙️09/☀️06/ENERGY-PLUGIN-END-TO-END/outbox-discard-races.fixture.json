@@ -1,0 +1,38 @@
+{
+  "scope": {
+    "user": "alice",
+    "document": "drawing"
+  },
+  "otherScopes": [
+    {
+      "user": "alice",
+      "document": "other"
+    },
+    {
+      "user": "bob",
+      "document": "drawing"
+    }
+  ],
+  "lost": "replaceable",
+  "retained": [
+    "same-document-other-writer",
+    "different-document",
+    "different-user"
+  ],
+  "blob": {
+    "hash": "symbolic-blob",
+    "mediaType": "application/octet-stream"
+  },
+  "collision": [
+    {
+      "user": "a/b",
+      "document": "c",
+      "id": "edit"
+    },
+    {
+      "user": "a",
+      "document": "b/c",
+      "id": "edit"
+    }
+  ]
+}

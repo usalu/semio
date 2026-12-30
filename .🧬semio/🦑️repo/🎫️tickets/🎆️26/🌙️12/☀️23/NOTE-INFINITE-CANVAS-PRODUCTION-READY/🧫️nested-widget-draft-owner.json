@@ -1,0 +1,194 @@
+{
+  "schema": "semio.proposal.nested-widget-draft-owner/v1",
+  "cases": [
+    {
+      "name": "unchanged owner and base",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Old"
+      },
+      "draft": "Local",
+      "expected": "commit"
+    },
+    {
+      "name": "parent region replaced while field region reused",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-b",
+          "name"
+        ],
+        "region": "name",
+        "value": "Remote"
+      },
+      "draft": "Local",
+      "expected": "retire"
+    },
+    {
+      "name": "actor replacement with identical path and field",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-2",
+        "incarnation": 5,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Remote"
+      },
+      "draft": "Local",
+      "expected": "retire"
+    },
+    {
+      "name": "owner incarnation reused",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 5,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Old"
+      },
+      "draft": "Local",
+      "expected": "retire"
+    },
+    {
+      "name": "same owner concurrent value change",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Remote"
+      },
+      "draft": "Local",
+      "expected": "conflict"
+    },
+    {
+      "name": "untouched draft after remote change",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Remote"
+      },
+      "draft": "Old",
+      "expected": "no-op"
+    },
+    {
+      "name": "already converged",
+      "opened": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "base": "Old"
+      },
+      "current": {
+        "actor": "actor-1",
+        "incarnation": 4,
+        "path": [
+          "board",
+          "column-a",
+          "name"
+        ],
+        "region": "name",
+        "value": "Local"
+      },
+      "draft": "Local",
+      "expected": "no-op"
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';const d='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🩺️live-gaps/';for(const n of ['🔣️.json','🐍️.py'])console.log(n,(await readFile(d+n,'utf8')).slice(0,10000));

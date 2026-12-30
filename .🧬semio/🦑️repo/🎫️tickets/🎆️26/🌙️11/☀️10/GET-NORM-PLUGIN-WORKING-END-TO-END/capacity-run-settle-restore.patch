@@ -1,0 +1,314 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
+index a9fa941..3c6228d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
+@@ -1,3 +1,6 @@
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++
+ /** 🚦️ Observes process existence without treating an unexpected probe failure as disappearance. */
+ export function processPidLivenessV1(pid: number): "present" | "absent" | "unknown" {
+   try {
+@@ -16,3 +19,14 @@ export function processPidLivenessV1(pid: number): "present" | "absent" | "unkno
+ export function processPidExistsV1(pid: number): boolean {
+   return processPidLivenessV1(pid) === "present";
+ }
++
++/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=` (Darwin marks an exiting body `?E`), Windows has no zombies. */
++export function processZombieV1(pid:number,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{
++ const platform=world.platform??process.platform;if(platform==="win32")return false;
++ const state=world.state??(target=>{
++  if(platform==="linux"){try{const text=readFileSync("/proc/"+String(target)+"/stat","utf8");return text.slice(text.lastIndexOf(")")+2).trim().charAt(0);}catch{return undefined;}}
++  try{const run=spawnSync("ps",["-o","stat=","-p",String(target)],{encoding:"utf8",timeout:2000,windowsHide:true});return run.status===0?run.stdout.trim():undefined;}catch{return undefined;}
++ });
++ const status=state(pid)??"";
++ return status.startsWith("Z")||platform==="darwin"&&status.startsWith("?")&&status.includes("E");
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
+index 3b20953..047e539 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
+@@ -1,4 +1,3 @@
+-import {spawnSync} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+ import {closeSync,linkSync,watch,type FSWatcher,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeSync} from "node:fs";
+ import {join} from "node:path";
+@@ -7,6 +6,7 @@ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
+ import {enterScriptProcessWaitV1} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import {parseProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {processZombieV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+ import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+ 
+ const policy=UNIT_CACHE_POLICY_V1;
+@@ -36,17 +36,6 @@ export function watchChangesV1(directories:readonly string[],world:Readonly<{pla
+  });
+ }
+ 
+-/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=` (Darwin marks an exiting body `?E`), Windows has no zombies. */
+-export function processZombieV1(pid:number,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{
+- const platform=world.platform??process.platform;if(platform==="win32")return false;
+- const state=world.state??(target=>{
+-  if(platform==="linux"){try{const text=readFileSync("/proc/"+String(target)+"/stat","utf8");return text.slice(text.lastIndexOf(")")+2).trim().charAt(0);}catch{return undefined;}}
+-  try{const run=spawnSync("ps",["-o","stat=","-p",String(target)],{encoding:"utf8",timeout:2000,windowsHide:true});return run.status===0?run.stdout.trim():undefined;}catch{return undefined;}
+- });
+- const status=state(pid)??"";
+- return status.startsWith("Z")||platform==="darwin"&&status.startsWith("?")&&status.includes("E");
+-}
+-
+ /** 🫀️ Whether the holder named by pid and creation time can still act: that process exists (a reused pid is another process) and is not a zombie. */
+ export function processAliveV1(holder:Readonly<{pid:number;startMs:number}>,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{return processHolderAliveV1(holder)&&!processZombieV1(holder.pid,world);}
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
+index 8984068..4ce29a3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
+@@ -3,7 +3,8 @@ import {spawn,spawnSync} from "node:child_process";
+ import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {acquireSlotV1,processAliveV1,processZombieV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
++import {acquireSlotV1,processAliveV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
++import {processZombieV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+ import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"semio-zombie-"));roots.push(root);return root;};
+ const parents:Array<ReturnType<typeof spawn>>=[];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+index 9469194..f10616a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+@@ -1,5 +1,12 @@
+ import {spawn,type ChildProcess,type SpawnOptions} from "node:child_process";
+ import { sayBuildV1 } from "../../../📖️texts/🟦️.ts";
++import {createCliSinkV1,withProgressSinkV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
++import {processPidExistsV1,processZombieV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
++
++export {processZombieV1};
++
++/** 🫀️ Whether a process still runs: its id answers and it is not an exited body that nobody reaped. */
++export const processExistsV1=(pid:number):boolean=>processPidExistsV1(pid)&&!processZombieV1(pid);
+ 
+ /** 🌊️ Spawns a command whose stdout and stderr are blocking: Bun marks its own stdio `O_NONBLOCK` once it wrote a line, and a child that inherits such a pipe shares the flag, so a burst of output meets a slow reader with `EAGAIN` (`Resource temporarily unavailable`) that Rust and C writers do not retry. A stream that is a terminal stays inherited (the child keeps `isatty`); any other stream becomes a fresh pipe whose child end is blocking and which the parent drains with backpressure into its own stream ([[ChildProcess]], https://man7.org/linux/man-pages/man2/open.2.html). */
+ export function spawnBlockingStdioV1(program:string,args:readonly string[],options:SpawnOptions,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process):ChildProcess{
+@@ -15,21 +22,30 @@ export const RELAY_DRAIN_MILLISECONDS_V1=500;
+ /** 🧱️ Milliseconds after the direct child exited at which the relay stops draining whatever progress is made: a chatty orphan that keeps a pipe open and keeps writing would otherwise renew the progress drain for ever. */
+ export const RELAY_DRAIN_CEILING_MILLISECONDS_V1=5000;
+ 
++/** 💓️ Milliseconds between two looks at the direct child, for an exit whose event the runtime never delivers. */
++export const RELAY_POLL_MILLISECONDS_V1=5000;
++
+ /** 🏁 Resolves with the exit of the direct child as soon as it exited and the pipes are drained, no progress was made for the bounded drain or the ceiling after the exit passed; the pipes are then detached and destroyed, and a line names the orphan that still held them ([[ChildProcess]], https://nodejs.org/api/child_process.html#event-close). */
+-export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
++export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1,pollMilliseconds:number=RELAY_POLL_MILLISECONDS_V1):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
+  return new Promise((resolve,reject)=>{
+-  let finished=false,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
++  let finished=false,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined,poll:ReturnType<typeof setInterval>|undefined,unseen=0;
+   const done=(orphaned:boolean):void=>{
+    if(finished||outcome===undefined)return;
+-   finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
++   finished=true;clearTimeout(timer);clearTimeout(ceiling);clearInterval(poll);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
+    for(const pipe of [child.stdout,child.stderr])if(pipe){pipe.unpipe();pipe.destroy();}
+-   if(orphaned)sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the");
++   if(orphaned)withProgressSinkV1(createCliSinkV1(streams===process?{}:{write:line=>{streams.stderr.write(line+"\n");}}),()=>sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the"));
+    resolve(outcome);
+   };
+-  child.once("error",error=>{if(!finished){finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
++  child.once("error",error=>{if(!finished){finished=true;clearTimeout(timer);clearTimeout(ceiling);clearInterval(poll);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
+   const touch=():void=>{if(outcome!==undefined&&!finished){clearTimeout(timer);timer=setTimeout(()=>done(true),drainMilliseconds);}};
+   child.stdout?.on("data",touch);child.stderr?.on("data",touch);streams.stdout.on("drain",touch);streams.stderr.on("drain",touch);
+-  child.once("exit",(code,signal)=>{outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();});
++  const exited=(code:number|null,signal:NodeJS.Signals|null):void=>{if(outcome!==undefined)return;clearInterval(poll);outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();};
++  child.once("exit",exited);
++  poll=setInterval(()=>{
++   const known=child.exitCode??null,by=child.signalCode??null,gone=known!==null||by!==null||child.pid!==undefined&&!processExistsV1(child.pid);
++   unseen=gone?unseen+1:0;
++   if(unseen>1)exited(known,known===null?by??"SIGKILL":by);
++  },pollMilliseconds);
+   child.once("close",()=>done(false));
+  });
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
+index d8ecbee..2c46973 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
+@@ -8,14 +8,16 @@ const phases={exited:{en:"the command ended",de:"der Befehl endete"},returned:{e
+ 
+ /** ⛳️ The documented terminal path of `capacity run`: once the command's status is known an unreferenced timer starts; a wrapper that ends by itself never feels it, a wrapper that is still alive when it fires names the phase it was kept alive after in both languages and leaves with the status of its command, so the caller of a build never waits on a wrapper whose work is done. The timer never keeps the process alive and a later report only updates the status and the phase.
+  * @see https://bun.sh/docs/api/spawn */
+-export function createCapacitySettleV1(ports:Readonly<{milliseconds?:number;exit?:(status:number)=>void;write?:(line:string)=>void}>={}):CapacitySettleV1{
++export function createCapacitySettleV1(ports:Readonly<{milliseconds?:number;exit?:(status:number)=>void;write?:(line:string)=>void;held?:()=>readonly string[]}>={}):CapacitySettleV1{
++ const held=ports.held??(()=>process.getActiveResourcesInfo?.()??[]);
+  const milliseconds=ports.milliseconds??CAPACITY_SETTLE_MILLISECONDS_V1,exit=ports.exit??((status:number)=>process.exit(status)),write=ports.write??((line:string)=>{process.stderr.write(line+"\n");});
+  let timer:ReturnType<typeof setTimeout>|undefined,phase:keyof typeof phases="exited",code=0;
+  const report=(next:keyof typeof phases)=>(status:number):void=>{
+   phase=next;code=status;
+   if(timer!==undefined)return;
+   timer=setTimeout(()=>{
+-   try{write(`[capacity] still alive ${Math.round(milliseconds/1000)} s after ${phases[phase].en}; leaving with status ${code} / [capacity] noch ${Math.round(milliseconds/1000)} s nach dem Ende aktiv (${phases[phase].de}); Beendigung mit Status ${code}`);}catch{}
++   const open=held().join(", ");
++   try{write(`[capacity] still alive ${Math.round(milliseconds/1000)} s after ${phases[phase].en}; leaving with status ${code} (open: ${open}) / [capacity] noch ${Math.round(milliseconds/1000)} s nach dem Ende aktiv (${phases[phase].de}); Beendigung mit Status ${code} (offen: ${open})`);}catch{}
+    exit(code);
+   },milliseconds);
+   timer.unref();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+index f95ccae..09f9f4a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {dirname} from "node:path";
+ import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
++import type {CapacitySettleV1} from "./🏁️settle/🟦️.ts";
+ import {describeForeignHostGrantV1,formatHostCapacityV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ import {hostCapacityDirectoryV1,readHostCapacityStatusV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+@@ -17,7 +18,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import {LANGUAGE_PROTOCOL_V1,chooseLanguageV1,type OsLanguageListV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ 
+ /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
+-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
++export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;settle?:CapacitySettleV1;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
+ 
+ const flag=(head:readonly string[],name:string):string|undefined=>{
+  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
+@@ -164,7 +165,9 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
+     const {code,signal:by}=await awaitBlockingStdioExitV1(child);
+     const interrupt=by==="SIGINT"||by==="SIGKILL"&&stopping?.signal==="SIGINT";
+     if(preempted)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
+-    return preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    const status=preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    context.settle?.exited(status);
++    return status;
+    }finally{
+     try{await stopping?.done;}
+     finally{signal?.removeEventListener("abort",cancel);if(deferred!==undefined)clearImmediate(deferred);for(const [name,handler] of handlers)process.removeListener(name,handler);}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
+index b03b7ca..8cd4457 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
+@@ -98,8 +98,8 @@ test("the settle path stays silent and the timer never keeps the process alive w
+ },60000);
+ 
+ test("the settle path reports the latest status and leaves once",async()=>{
+- const lines:string[]=[],exits:number[]=[],settle=createCapacitySettleV1({milliseconds:20,write:line=>lines.push(line),exit:status=>{exits.push(status);}});
++ const lines:string[]=[],exits:number[]=[],settle=createCapacitySettleV1({milliseconds:20,write:line=>lines.push(line),exit:status=>{exits.push(status);},held:()=>["PipeWrap","Timeout"]});
+  settle.exited(5);settle.returned(7);settle.returned(8);
+  await sleep(200);
+- expect(exits).toEqual([8]);expect(lines).toHaveLength(1);expect(lines[0]).toContain("the run returned");expect(lines[0]).toContain("status 8");
++ expect(exits).toEqual([8]);expect(lines).toHaveLength(1);expect(lines[0]).toContain("the run returned");expect(lines[0]).toContain("status 8");expect(lines[0]).toContain("open: PipeWrap, Timeout");expect(lines[0]).toContain("offen: PipeWrap, Timeout");
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
+index afb838d..57cfd44 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
+@@ -10,6 +10,7 @@
+     {"name": "front door: wrapper kept alive by a leftover handle after a success", "entry": "door", "command": ["sh", "-c", "exit 0"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 0, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+     {"name": "front door: wrapper kept alive by a leftover handle after a failure", "entry": "door", "command": ["sh", "-c", "exit 101"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 101, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+     {"name": "front door: wrapper kept alive by a leftover handle after a SIGTERM", "entry": "door", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
++    {"name": "front door: the command ends while a grandchild keeps the output open", "entry": "door", "command": ["sh", "-c", "sleep 30 & echo background $!; exit 5"], "environment": {}, "exit": 5, "maximumMilliseconds": 20000, "diagnostic": "background process"},
+     {"name": "front door: a normal wrapper leaves by itself", "entry": "door", "command": ["sh", "-c", "echo done; exit 3"], "environment": {}, "exit": 3, "maximumMilliseconds": 30000, "diagnostic": null}
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
+index ff534a7..c7724b1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
+@@ -134,7 +134,7 @@ export async function runBuildCliV1(root:string,typed:readonly string[],environm
+   const prefix=args[0]==="repo"||args[0]==="build"?1:0;
+   const{parseBuildInvocationV1}=await import("./🧭️invocation/🟦️.ts"),diagnostic=parseBuildInvocationV1(args.slice(prefix),environment).args,diagnosticEnvironment={...environment,SEMIO_LANGUAGE:chosen};
+   if(diagnostic[0]==="leases"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runLeasesCliV1}=await import("./🔒️leases/⌨️command/🟦️.ts");process.exitCode=await runLeasesCliV1(root,diagnostic.slice(1),diagnosticEnvironment);return;}
+-  if(diagnostic[0]==="capacity"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runCapacityCommandV1}=await import("./🌡️host-capacity/⌨️command/🟦️.ts");process.exitCode=await runCapacityCommandV1(diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
++  if(diagnostic[0]==="capacity"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runCapacityCommandV1}=await import("./🌡️host-capacity/⌨️command/🟦️.ts"),{createCapacitySettleV1}=await import("./🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts"),settle=diagnostic[1]==="run"?createCapacitySettleV1():undefined,status=await runCapacityCommandV1(diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1,...settle===undefined?{}:{settle}});process.exitCode=status;settle?.returned(status);return;}
+   if(diagnostic[0]==="session"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runSessionCommandV1}=await import("./🪪️agent-sessions/⌨️command/🟦️.ts");process.exitCode=await runSessionCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
+   if(diagnostic[0]==="claim"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runClaimCommandV1}=await import("./🏷️claims/⌨️command/🟦️.ts");process.exitCode=await runClaimCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
+   if(diagnostic[0]==="serve"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runServeCommandV1}=await import("./🛰️serve/⌨️command/🟦️.ts");process.exitCode=await runServeCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1,progress:line=>{process.stderr.write(line+"\n");}});return;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
+index 3016f3a..7d29942 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
+@@ -6,6 +6,7 @@ import {buildOperationArgumentsV1,normalizeBuildOptionsV1} from "../⚙️operat
+ import {buildHelpForArgumentsV1,resolveBuildCliLanguageV1} from "../⚙️operations/📖️help/🟦️.ts";
+ import {profileCurrentPhaseV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
+ import {healReplicaAgentV1} from "./🩹️replica-agent/🟦️.ts";
++import {createCapacitySettleV1,type CapacitySettleV1} from "../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts";
+ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+ 
+ /** 🛃️ The part of the neutral operations catalogue the front door reads: languages, global options with their allowed values, command and subcommand names. */
+@@ -117,11 +118,11 @@ export function renderBuildDoorRefusalV1(route:Extract<BuildDoorRouteV1,{kind:"r
+ }
+ 
+ /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
+-export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
++export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;settle?:()=>CapacitySettleV1;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
+ 
+ /** 🖥️ The ports of the real process. */
+ export function buildDoorProcessPortsV1():BuildDoorPortsV1{
+- return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
++ return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},settle:createCapacitySettleV1,load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
+ }
+ 
+ /** 🤫️ Tells whether one command line keeps its stderr free of the door's own liveness lines: the queries the policy names under `quiet` (`tools exec --light`) are short, and their output is hashed as an input by the build tool (Nx hashes stdout and stderr of a `runtime` input), so a line that depends on the load, the seconds waited or the language would give every task a hash of its own on every machine and run. */
+@@ -171,12 +172,13 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
+  if(route.kind==="full")return "full";
+  if(route.kind==="dashboard"){const code=ports.dashboard?await ports.dashboard(root,route.args,localized):await (await profilePhaseV1("door.dashboard",()=>import("./🎛️control/🟦️.ts"))).runDashboardDoorV1(root,route.args,localized);ports.exit(code);return "handled";}
+  let childStarted=false;
+- const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
++ const capacityRun=route.operation==="capacity"&&route.args[1]==="run",settle=capacityRun?ports.settle?.():undefined,execute=async()=>{
+   const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
+   const code=await profilePhaseV1("tool."+route.operation,()=>row.call==="args-options"
+-   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;}}:{}})
++   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;},...settle===undefined?{}:{settle}}:{}})
+    :run(root,route.args.slice(1),localized,ports.write));
+   ports.exit(code);
++  settle?.returned(code);
+  };
+  if(capacityRun)await (ports.restart??(await import("./🔄️restart/🟦️.ts")).runBuildWithRestartV1)(execute,typed,environment,()=>!childStarted);
+  else await execute();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+index 4e7d96e..c3ac81e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🧪️tests/🚦️startup/🔣️.json
+@@ -112,6 +112,9 @@
+       "match": [
+         "/🏗️build/🌡️host-capacity/",
+         "/🏃️process/🏗️build/🌡️host-capacity/"
++      ],
++      "except": [
++        "/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts"
+       ]
+     },
+     {
+@@ -499,6 +502,34 @@
+       "maximumModules": 14,
+       "maximumBytes": 80000
+     },
++    {
++      "id": "capacity-settle-leaf",
++      "kind": "import",
++      "module": "../../../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts",
++      "forbid": [
++        "graph",
++        "native-build",
++        "test-harness",
++        "cargo",
++        "caller",
++        "invocation",
++        "selection",
++        "resident",
++        "bootstrap",
++        "store-receipt",
++        "tools",
++        "revision",
++        "routing",
++        "leases",
++        "host-capacity",
++        "sealed",
++        "remote-execution",
++        "scheduler",
++        "cache-gc"
++      ],
++      "maximumModules": 2,
++      "maximumBytes": 8000
++    },
+     {
+       "id": "learned-peaks-leaf",
+       "kind": "import",

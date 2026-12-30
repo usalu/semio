@@ -92,8 +92,9 @@ impl Run{
         step
     }
     fn invert(&mut self,diff:&FixtureSource<Puzzle3dDiff>)->usize{
-        for turns in 1..256{if matches!(self.invert_once(diff),RetainedCloneStep::Complete(_)){return turns}}
-        panic!("inverse stalled")
+        let limit=corpus()["maximumInverseTurns"].as_u64().unwrap() as usize;
+        for turns in 1..=limit{if matches!(self.invert_once(diff),RetainedCloneStep::Complete(_)){return turns}}
+        panic!("inverse exceeded {limit} funded turns")
     }
     fn close(&mut self){
         let body=self.body;let factory=factory();
@@ -180,6 +181,51 @@ fn every_frozen_case_matches_the_cold_decision_and_inverse_with_exact_quotes() {
             },
             _=>panic!("{id}: funded verdict differs from the frozen verdict"),
         }
+        run.close();
+    }
+}
+
+/// 🎯️ A cascade can list more affected targets than the original selection and retire at every sampled boundary.
+#[test]
+fn cascade_target_count_and_partial_retirement_match_cold() {
+    let case=cases().into_iter().find(|case|case["id"]=="drag-selection-chain").unwrap();
+    let mutation=mutation(&case);
+    let expected:Vec<&str>=case["diagnosticTargets"].as_array().unwrap().iter().map(|value|value.as_str().unwrap()).collect();
+    assert!(expected.len()>1);
+    let cold=<Puzzle3dMutation as ColdMutation<Puzzle3dSnapshot>>::diff(&mutation,&base());
+    assert_eq!(cold.messages()[0].target.iter().map(String::as_str).collect::<Vec<_>>(),expected);
+    let mut run=Run::new(&mutation,UNITS);
+    let turns=run.decide();
+    let RetainedMutationDecision::Admitted(diff,messages)=run.prep().take_decision() else { panic!("cascade admitted") };
+    assert_eq!(messages.len(),1);
+    assert_eq!(messages[0].target.len(),expected.len());
+    assert_eq!(messages.as_slice(),&cold.messages()[..]);
+    drain(diff);run.close();
+    for cut in [0,1,turns/2,turns.saturating_sub(1)] {
+        let mut run=Run::new(&mutation,UNITS);
+        for _ in 0..cut {run.decide_once();}
+        run.close();
+    }
+}
+
+/// 🪹️ A zero-target refusal transfers its complete empty list without trying to advance it.
+#[test]
+fn empty_selection_target_list_and_partial_retirement_match_cold() {
+    let case=cases().into_iter().find(|case|case["id"]=="drag-selection-empty").unwrap();
+    let mutation=mutation(&case);
+    let expected=case["diagnosticTargets"].as_array().unwrap();
+    assert!(expected.is_empty());
+    let cold=<Puzzle3dMutation as ColdMutation<Puzzle3dSnapshot>>::diff(&mutation,&base());
+    let mut run=Run::new(&mutation,UNITS);
+    let turns=run.decide();
+    let RetainedMutationDecision::Refused(messages)=run.prep().take_decision() else { panic!("empty selection refused") };
+    assert_eq!(messages.len(),1);
+    assert_eq!(messages[0].target.len(),expected.len());
+    assert_eq!(messages.as_slice(),&cold.messages()[..]);
+    run.close();
+    for cut in [0,1,turns/2,turns.saturating_sub(1)] {
+        let mut run=Run::new(&mutation,UNITS);
+        for _ in 0..cut {run.decide_once();}
         run.close();
     }
 }
@@ -413,6 +459,13 @@ fn agrees_on(id:&str,snapshot:Puzzle3dSnapshot,m:Puzzle3dMutation,body:usize){
         RetainedMutationDecision::Refused(messages)=>assert_eq!(messages.as_slice(),&cold.messages()[..],"{id}: refusal messages"),
     }
     run.close();
+}
+
+#[test]
+fn compatibility_identifiers_match_cold_in_both_directions() {
+    for case in cases().into_iter().filter(|case| matches!(case["id"].as_str(), Some("connect-kind-compatibility" | "disconnect-kind-compatibility"))) {
+        agrees_with_cold(&case, BODY, &|id| id.to_string());
+    }
 }
 
 fn alone(name:String,work:impl FnOnce()+Send+'static)->Option<String>{

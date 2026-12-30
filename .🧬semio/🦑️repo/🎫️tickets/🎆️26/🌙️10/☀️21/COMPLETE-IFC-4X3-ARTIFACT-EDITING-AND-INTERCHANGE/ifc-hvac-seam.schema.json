@@ -1,0 +1,63 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "file",
+    "sha256",
+    "product",
+    "item",
+    "coordinates",
+    "beforeTriangles",
+    "afterTriangles",
+    "afterNormalIndices",
+    "webIfcVolume"
+  ],
+  "properties": {
+    "file": {
+      "const": "Building-Hvac.ifc"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "product": {
+      "const": "99"
+    },
+    "item": {
+      "const": "108"
+    },
+    "coordinates": {
+      "const": "109"
+    },
+    "beforeTriangles": {
+      "$ref": "#/$defs/triangles"
+    },
+    "afterTriangles": {
+      "$ref": "#/$defs/triangles"
+    },
+    "afterNormalIndices": {
+      "$ref": "#/$defs/triangles"
+    },
+    "webIfcVolume": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    }
+  },
+  "$defs": {
+    "triangles": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

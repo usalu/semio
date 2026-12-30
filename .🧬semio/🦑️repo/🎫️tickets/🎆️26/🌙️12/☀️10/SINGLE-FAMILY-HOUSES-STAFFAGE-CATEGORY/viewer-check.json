@@ -1,0 +1,22 @@
+{
+  "extends": "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/📦️packages/🟦️typescript/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "incremental": false,
+    "composite": false
+  },
+  "files": [
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🎛️viewer/🟦️.tsx",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🏠️house-viewer/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/👁️house-outlook/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌦️house-weather/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧩️element/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🏡️house-embed/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🔬️detail/🌿️garden/🟦️.tsx",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌳️house-context/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌦️daily-climate/🟦️.ts",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🌍️conditions/🟦️.tsx",
+    "../../../../../../../🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🧰️support/suncalc.d.ts"
+  ],
+  "include": []
+}

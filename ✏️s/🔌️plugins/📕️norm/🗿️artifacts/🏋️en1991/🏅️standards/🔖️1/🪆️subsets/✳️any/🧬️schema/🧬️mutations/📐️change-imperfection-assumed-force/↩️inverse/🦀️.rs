@@ -3,7 +3,7 @@
 use crate::change_imperfection_assumed_force::ChangeImperfectionAssumedForce;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeImperfectionAssumedForce, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_imperfection_assumed_force::ChangeImperfectionAssumedForce> {
+pub fn inverse<Op>(payload: &ChangeImperfectionAssumedForce, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeImperfectionAssumedForce> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/mutation/replace-part-number-rule/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/mutation/replace-part-number-rule/schema.json",
   "title": "ReplacePartNumberRule",
   "type": "object",
   "additionalProperties": false,
@@ -9,7 +9,7 @@
   ],
   "properties": {
     "newRule": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/iso16757/snapshot.json#/$defs/PartNumberRule",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/iso16757/snapshot.json#/$defs/PartNumberRule",
       "x-semio-ui": {
         "role": "value",
         "label": {

@@ -1,0 +1,1906 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products_attach.rs
+@@ -0,0 +1,552 @@
++//! 🔗️ Attaches the born, unmounted products image for the native writer after the proof the TypeScript opening takes before it attaches, and detaches exactly what it attached when the attach does not hold. It never creates, resizes, repairs or sweeps.
++//! @see ../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++
++use super::products_writer::Unattached;
++use semio_framework_native_image_attach::{command, ensure_markers, Attempt, TIMED_OUT_TEXT};
++use semio_framework_process_lease_transaction::{LeaseTransactionError, LeaseWriteTransaction};
++use semio_framework_repo_cache_store::GraphReservationError;
++use semio_framework_schema_validator::{parse_bounded_buffer, JsonBufferBounds, JsonValue};
++use std::fs;
++use std::io::Read;
++use std::os::unix::fs::MetadataExt;
++use std::path::{Path, PathBuf};
++use std::process::{Command, Stdio};
++use std::sync::LazyLock;
++use std::time::{Duration, Instant};
++
++macro_rules! storage {
++    ($file:literal) => {
++        include_str!(concat!("../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/", $file))
++    };
++}
++
++fn declared(source: &str, definition: &str) -> JsonValue {
++    parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("attach declaration")["definitions"][definition]["const"].clone()
++}
++
++static IMAGE: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🧬️schema/🔣️.json"), "ImageProtocol"));
++static INVENTORY: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🧹️cleanup/🎛️command/🧬️schema/🔣️.json"), "Protocol"));
++static FUNDED: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🧹️cleanup/🎛️command/🧬️schema/🔣️.json"), "FundedStageReceiptProtocol"));
++static RETIREMENT: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🧹️cleanup/🎛️command/🪦️funded-retirement/🔣️schema.json"), "Protocol"));
++static MOUNT: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️.json"), "DetachedGuardProtocol"));
++static SLOT: LazyLock<JsonValue> = LazyLock::new(|| declared(storage!("🍎️image/🚪️attach-admission/🧬️schema/🔣️.json"), "Protocol"));
++static DETACH: LazyLock<JsonValue> = LazyLock::new(|| declared(include_str!("../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🧬️schema/🔣️.json"), "Protocol"));
++
++const RECEIPT_BYTES: u64 = 4096;
++const ANCESTORS: usize = 64;
++const POLL: Duration = Duration::from_millis(100);
++
++fn number(value: &JsonValue) -> u64 {
++    value.as_u64().expect("attach bound")
++}
++fn word(value: &JsonValue) -> &str {
++    value.as_str().expect("attach text")
++}
++fn words(value: &JsonValue) -> impl Iterator<Item = &str> {
++    value.as_array().expect("attach texts").iter().map(word)
++}
++fn millis(value: &JsonValue) -> Duration {
++    Duration::from_millis(number(value))
++}
++
++/// 🔌️ The host facts and tools of an attach; a test replaces them and no tool starts.
++pub(super) trait ImageHost {
++    /// 🏃️ Runs one tool, killed at `limit`, or the grace of the attach slot after `cancelled`.
++    fn run(&self, program: &str, args: &[String], limit: Duration, cancelled: &dyn Fn() -> bool) -> Attempt;
++    /// 💿️ The `images` array of the kernel image inventory as JSON.
++    fn images(&self, cancelled: &dyn Fn() -> bool) -> Option<String>;
++    /// 🗻️ The mount table as `mount` prints it.
++    fn mounts(&self) -> Option<String>;
++    /// 🩺️ Whether StorageKit does not answer.
++    fn wedged(&self) -> bool;
++    /// 🗂️ The machine-wide directory of the attach slot.
++    fn slots(&self) -> Option<PathBuf>;
++    /// ⏳️ Waits between two looks.
++    fn pause(&self, duration: Duration) {
++        std::thread::sleep(duration);
++    }
++}
++
++/// 🍎️ The system tools of macOS.
++pub(super) struct System;
++
++fn drain(stream: impl Read + Send + 'static) -> std::thread::JoinHandle<Option<Vec<u8>>> {
++    std::thread::spawn(move || {
++        let limit = number(&INVENTORY["maximumOutputBytes"]);
++        let mut bytes = Vec::new();
++        stream.take(limit + 1).read_to_end(&mut bytes).ok()?;
++        (bytes.len() as u64 <= limit).then_some(bytes)
++    })
++}
++
++fn capture(program: &str, args: &[String], input: Option<Vec<u8>>, limit: Duration, cancelled: &dyn Fn() -> bool) -> Attempt {
++    let failed = |error: std::io::Error| Attempt::Failed(error.to_string());
++    let mut child =
++        match Command::new(program).args(args).env_clear().env("LC_ALL", "C").env("PATH", "/usr/bin:/bin:/usr/sbin:/sbin").stdin(if input.is_some() { Stdio::piped() } else { Stdio::null() }).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
++            Ok(child) => child,
++            Err(error) => return failed(error),
++        };
++    let writer = input.zip(child.stdin.take()).map(|(bytes, mut stream)| std::thread::spawn(move || std::io::Write::write_all(&mut stream, &bytes)));
++    let (output, errors) = (child.stdout.take().map(drain), child.stderr.take().map(drain));
++    let mut end = Instant::now() + limit;
++    let mut stopping = false;
++    let status = loop {
++        match child.try_wait() {
++            Ok(Some(status)) => break Some(status),
++            Ok(None) => (),
++            Err(_) => break None,
++        }
++        if !stopping && cancelled() {
++            stopping = true;
++            end = end.min(Instant::now() + millis(&SLOT["graceMilliseconds"]));
++        }
++        if Instant::now() >= end {
++            break None;
++        }
++        std::thread::sleep(Duration::from_millis(5));
++    };
++    let Some(status) = status else {
++        let _ = child.kill();
++        let _ = child.wait();
++        return Attempt::TimedOut;
++    };
++    let written = writer.is_none_or(|handle| handle.join().is_ok_and(|result| result.is_ok()));
++    let text = |handle: Option<std::thread::JoinHandle<Option<Vec<u8>>>>| handle.and_then(|handle| handle.join().ok().flatten()).and_then(|bytes| String::from_utf8(bytes).ok());
++    let (output, errors) = (text(output), text(errors));
++    match (status.success() && written, output) {
++        (true, Some(output)) => Attempt::Done(output),
++        (_, output) => Attempt::Failed(format!("{}{}", errors.unwrap_or_default(), output.unwrap_or_default())),
++    }
++}
++
++impl ImageHost for System {
++    fn run(&self, program: &str, args: &[String], limit: Duration, cancelled: &dyn Fn() -> bool) -> Attempt {
++        capture(program, args, None, limit, cancelled)
++    }
++
++    fn images(&self, cancelled: &dyn Fn() -> bool) -> Option<String> {
++        let limit = millis(&INVENTORY["maximumInventoryMilliseconds"]);
++        let list: Vec<String> = words(&DETACH["listArguments"]).map(str::to_owned).collect();
++        let Attempt::Done(plist) = capture(word(&DETACH["program"]), &list, None, limit, cancelled) else { return None };
++        let extract = ["-extract", "images", "json", "-o", "-", "-"].map(str::to_owned);
++        match capture("/usr/bin/plutil", &extract, Some(plist.into_bytes()), limit, cancelled) {
++            Attempt::Done(images) => Some(images),
++            _ => None,
++        }
++    }
++
++    fn mounts(&self) -> Option<String> {
++        match capture(word(&DETACH["mountProgram"]), &[], None, millis(&INVENTORY["maximumInventoryMilliseconds"]), &|| false) {
++            Attempt::Done(table) => Some(table),
++            _ => None,
++        }
++    }
++
++    fn wedged(&self) -> bool {
++        semio_framework_native_image_attach::wedged(&|program, args, limit| capture(program, args, None, limit, &|| false))
++    }
++
++    fn slots(&self) -> Option<PathBuf> {
++        let named = |name: &str| std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from);
++        let directory = named("SEMIO_HOST_CAPACITY_DIRECTORY").or_else(|| named("HOME").map(|home| home.join("Library/Caches/semio/host-capacity")))?;
++        fs::create_dir_all(&directory).ok()?;
++        Some(directory)
++    }
++}
++
++/// 📀️ One listed image: its backing file and the device and mount point of each entity.
++pub(super) struct Image {
++    pub path: String,
++    pub entities: Vec<(Option<String>, Option<String>)>,
++}
++
++/// 📥️ Reads the `images` array of one inventory, `None` when it is not whole.
++pub(super) fn listed(text: &str) -> Option<Vec<Image>> {
++    let value = parse_bounded_buffer(text, JsonBufferBounds::for_bytes(number(&INVENTORY["maximumOutputBytes"]) as usize), &|| false).ok()?;
++    let rows = value.as_array().filter(|rows| rows.len() as u64 <= number(&INVENTORY["maximumObservedImages"]))?;
++    rows.iter()
++        .map(|row| {
++            let entities = row["system-entities"].as_array().filter(|entities| entities.len() as u64 <= number(&INVENTORY["maximumObservedEntities"]))?;
++            let owned = |value: &JsonValue| value.as_str().map(str::to_owned);
++            Some(Image { path: owned(&row["image-path"])?, entities: entities.iter().map(|entity| (owned(&entity["dev-entry"]), owned(&entity["mount-point"]))).collect() })
++        })
++        .collect()
++}
++
++fn inventory(host: &dyn ImageHost, cancelled: &dyn Fn() -> bool) -> Option<Vec<Image>> {
++    for attempt in 0..number(&IMAGE["informationAttempts"]) {
++        if attempt > 0 {
++            host.pause(millis(&IMAGE["informationBackoffMilliseconds"]) * attempt as u32);
++        }
++        if cancelled() {
++            return None;
++        }
++        if let Some(images) = host.images(cancelled).as_deref().and_then(listed) {
++            return Some(images);
++        }
++    }
++    None
++}
++
++fn whole(device: &str) -> Option<String> {
++    let parts: Vec<&str> = device.strip_prefix("/dev/disk")?.split('s').collect();
++    parts.iter().all(|part| !part.is_empty() && part.bytes().all(|byte| byte.is_ascii_digit())).then(|| format!("/dev/disk{}", parts[0]))
++}
++
++/// 🎯️ The whole device that detaches the one listed attachment of `backing`, never one that another image lists too.
++pub(super) fn own_device(images: &[Image], backing: &str) -> Option<String> {
++    let mut rows = images.iter().filter(|image| image.path == backing);
++    let (row, None) = (rows.next()?, rows.next()) else { return None };
++    let devices = || row.entities.iter().filter_map(|(device, _)| device.as_deref());
++    let device = devices().find(|device| whole(device).as_deref() == Some(*device)).map(str::to_owned).or_else(|| devices().find_map(whole))?;
++    let shared = images.iter().filter(|image| image.path != backing).flat_map(|image| &image.entities).any(|(other, _)| other.as_deref().and_then(whole).as_ref() == Some(&device));
++    (!shared).then_some(device)
++}
++
++/// 📄️ One line of the mount table: the mount point and its flags.
++fn mount_line(line: &str) -> Option<(&str, &str)> {
++    let (source, rest) = line.split_once(" on ")?;
++    if source.is_empty() || source.contains(char::is_whitespace) {
++        return None;
++    }
++    let (point, flags) = rest.strip_suffix(')')?.rsplit_once(" (")?;
++    Some((point, flags))
++}
++
++fn mounted_at(table: &str, root: &str) -> bool {
++    table.lines().filter_map(mount_line).any(|(point, _)| point == root)
++}
++
++fn owners(table: &str, path: &str) -> Option<bool> {
++    let holds = |point: &str| point == "/" || path == point || path.strip_prefix(point).is_some_and(|rest| rest.starts_with('/'));
++    let (_, flags) = table.lines().filter_map(mount_line).filter(|(point, _)| holds(point)).max_by_key(|(point, _)| point.len())?;
++    Some(flags.split(',').all(|flag| flag.trim() != word(&IMAGE["mountWithoutOwnersFlag"])))
++}
++
++/// 🧱️ The backing file as the filesystem names it.
++pub(super) struct Backing {
++    pub dev: u64,
++    pub ino: u64,
++    pub size: u64,
++    pub links: u64,
++    pub regular: bool,
++}
++
++/// 📂️ The folder the volume mounts on, while nothing is mounted there.
++pub(super) struct MountFolder {
++    pub dev: u64,
++    pub ino: u64,
++    pub mode: u64,
++    pub directory: bool,
++    pub entries: usize,
++}
++
++/// 🧾️ Everything the verdict reads about one born, unmounted image.
++pub(super) struct Facts {
++    pub image: String,
++    pub filesystem_bytes: u64,
++    pub capacity_bytes: u64,
++    pub pending: bool,
++    pub stage_file: bool,
++    pub receipt: Option<JsonValue>,
++    pub folder: Option<u64>,
++    pub backing: Option<Backing>,
++    pub mount: Option<MountFolder>,
++    pub ancestry: Vec<u64>,
++    pub images: Option<Vec<Image>>,
++    pub mounts: Option<String>,
++}
++
++fn published(facts: &Facts) -> Option<()> {
++    let receipt = facts.receipt.as_ref()?;
++    let fields = ["version", "filesystemBytes", "maximumPhysicalBytes", "dev", "ino", "size", "mountDirectory", "bootSession", "ancestry"];
++    let shaped = receipt.as_object()?.iter().count() == fields.len() && fields.iter().all(|field| !receipt[*field].is_null());
++    let count = |field: &str| receipt[field].as_u64().filter(|value| *value > 0);
++    let (backing, folder, mount) = (facts.backing.as_ref()?, facts.folder?, facts.mount.as_ref()?);
++    let ceiling = count("maximumPhysicalBytes")?;
++    let ancestry = receipt["ancestry"].as_array()?;
++    (shaped
++        && count("version") == Some(1)
++        && receipt["bootSession"].as_str().is_some()
++        && count("filesystemBytes") == Some(facts.filesystem_bytes)
++        && ceiling <= facts.capacity_bytes
++        && backing.regular
++        && backing.links == 1
++        && backing.dev == folder
++        && count("ino") == Some(backing.ino)
++        && count("size") == Some(backing.size)
++        && backing.size <= ceiling
++        && mount.directory
++        && !ancestry.is_empty()
++        && ancestry.len() == facts.ancestry.len()
++        && ancestry.iter().zip(&facts.ancestry).all(|(published, current)| published.as_str() == Some(current.to_string().as_str())))
++    .then_some(())
++}
++
++fn folder_as_published(facts: &Facts) -> Option<bool> {
++    let receipt = facts.receipt.as_ref()?;
++    let (published, mount) = (&receipt["mountDirectory"], facts.mount.as_ref()?);
++    let held = published["mode"].as_u64()?;
++    let guarded = held & !number(&MOUNT["withdrawnModeBits"]);
++    Some(published["dev"].as_str()? == receipt["dev"].as_u64()?.to_string() && published["ino"].as_str()? == mount.ino.to_string() && (mount.mode == held || mount.mode == guarded))
++}
++
++/// ⚖️ Whether the facts allow the attach, the first reason against it otherwise. Pure; `products-attach.json` holds its cases.
++pub(super) fn verdict(facts: &Facts) -> Result<(), Unattached> {
++    use Unattached::{AttachedElsewhere, HostWithoutOwners, InventoryUnavailable, Occupied, RecordMismatch, Unsettled};
++    let unit = number(&IMAGE["unitBytes"]);
++    let envelope = facts.filesystem_bytes >= number(&IMAGE["minimumFilesystemBytes"]) && facts.filesystem_bytes % unit == 0 && facts.capacity_bytes >= facts.filesystem_bytes.saturating_add(unit);
++    if !envelope {
++        return Err(RecordMismatch);
++    }
++    if facts.pending {
++        return Err(Unsettled);
++    }
++    if facts.stage_file {
++        return Err(RecordMismatch);
++    }
++    published(facts).ok_or(RecordMismatch)?;
++    let (backing, mount) = (facts.backing.as_ref().ok_or(RecordMismatch)?, facts.mount.as_ref().ok_or(RecordMismatch)?);
++    if mount.dev != backing.dev {
++        return Err(Occupied);
++    }
++    if folder_as_published(facts) != Some(true) {
++        return Err(RecordMismatch);
++    }
++    let images = facts.images.as_ref().ok_or(InventoryUnavailable)?;
++    let (file, root) = (format!("{}/fixed.dmg", facts.image), format!("{}/{}", facts.image, word(&IMAGE["mountDirectory"])));
++    if images.iter().any(|image| image.path == file) {
++        return Err(AttachedElsewhere);
++    }
++    let below = |point: &str| point.strip_prefix(root.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
++    if images.iter().flat_map(|image| &image.entities).any(|(_, point)| point.as_deref().is_some_and(below)) {
++        return Err(Occupied);
++    }
++    let table = facts.mounts.as_deref().ok_or(InventoryUnavailable)?;
++    if mounted_at(table, &root) {
++        return Err(Occupied);
++    }
++    if !owners(table, &facts.image).ok_or(InventoryUnavailable)? {
++        return Err(HostWithoutOwners);
++    }
++    if mount.entries != 0 {
++        return Err(Occupied);
++    }
++    Ok(())
++}
++
++fn present(path: &Path) -> bool {
++    !matches!(path.symlink_metadata(), Err(error) if error.kind() == std::io::ErrorKind::NotFound)
++}
++
++fn beside(image: &Path, suffix: &str) -> PathBuf {
++    let mut path = image.as_os_str().to_os_string();
++    path.push(suffix);
++    path.into()
++}
++
++fn record(path: &Path) -> Option<JsonValue> {
++    let facts = path.symlink_metadata().ok()?;
++    if !facts.is_file() || facts.nlink() != 1 || facts.len() > RECEIPT_BYTES {
++        return None;
++    }
++    let mut text = String::new();
++    fs::File::open(path).ok()?.take(RECEIPT_BYTES + 1).read_to_string(&mut text).ok()?;
++    parse_bounded_buffer(&text, JsonBufferBounds::for_bytes(RECEIPT_BYTES as usize), &|| false).ok()
++}
++
++fn observe(host: &dyn ImageHost, image: &Path, filesystem_bytes: u64, capacity_bytes: u64, cancelled: &dyn Fn() -> bool) -> Result<Facts, Unattached> {
++    let text = image.to_str().filter(|text| image.canonicalize().is_ok_and(|real| real == image) && text.encode_utf16().count() + "/fixed.dmg".len() <= 256).ok_or(Unattached::RecordMismatch)?;
++    let pending = present(&image.join(word(&IMAGE["publicationDirectory"])))
++        || [".retire.json", ".retire.json.pending", ".retired"].into_iter().chain(["recordSuffix", "pendingSuffix", "quarantineSuffix"].map(|key| word(&RETIREMENT[key]))).any(|suffix| present(&beside(image, suffix)));
++    let folder = image.symlink_metadata().ok().filter(fs::Metadata::is_dir).map(|facts| facts.dev());
++    let mut ancestry = Vec::new();
++    for path in image.ancestors().skip(1) {
++        match path.symlink_metadata() {
++            Ok(facts) if facts.is_dir() && ancestry.len() < ANCESTORS => ancestry.push(facts.ino()),
++            _ => return Err(Unattached::RecordMismatch),
++        }
++    }
++    let backing = image.join("fixed.dmg").symlink_metadata().ok().map(|facts| Backing { dev: facts.dev(), ino: facts.ino(), size: facts.len(), links: facts.nlink(), regular: facts.is_file() });
++    let root = image.join(word(&IMAGE["mountDirectory"]));
++    let mount = root.symlink_metadata().ok().map(|facts| MountFolder {
++        dev: facts.dev(),
++        ino: facts.ino(),
++        mode: u64::from(facts.mode()),
++        directory: facts.is_dir(),
++        entries: if facts.is_dir() { fs::read_dir(&root).map_or(1, |entries| entries.take(1).count()) } else { 0 },
++    });
++    Ok(Facts {
++        image: text.to_owned(),
++        filesystem_bytes,
++        capacity_bytes,
++        pending,
++        stage_file: present(&image.join(word(&FUNDED["filename"]))),
++        receipt: record(&image.join("image.json")),
++        folder,
++        backing,
++        mount,
++        ancestry,
++        images: inventory(host, cancelled),
++        mounts: host.mounts(),
++    })
++}
++
++fn attached(host: &dyn ImageHost, root: &str, backing: &str) -> bool {
++    let Some(images) = inventory(host, &|| false) else { return false };
++    let mut rows = images.iter().filter(|image| image.path == backing);
++    let (Some(row), None) = (rows.next(), rows.next()) else { return false };
++    row.entities.iter().any(|(device, point)| point.as_deref() == Some(root) && device.as_deref().is_some_and(|device| whole(device).is_some())) && host.mounts().is_some_and(|table| mounted_at(&table, root))
++}
++
++fn detach(host: &dyn ImageHost, device: &str) -> bool {
++    let program = word(&DETACH["program"]);
++    let run = |template: &str| {
++        let args: Vec<String> = words(&DETACH[template]).map(|part| part.replace("<target>", device)).collect();
++        host.run(program, &args, millis(&DETACH["commandMilliseconds"]), &|| false)
++    };
++    let busy = |text: &str| text.contains("Resource busy") || text.contains("resource busy");
++    for _ in 0..number(&DETACH["busyAttempts"]) {
++        match run("politeArguments") {
++            Attempt::Done(_) => return true,
++            Attempt::Failed(error) if busy(&error) => host.pause(millis(&DETACH["busyPauseMilliseconds"])),
++            _ => return false,
++        }
++    }
++    matches!(run("forceArguments"), Attempt::Done(_))
++}
++
++/// 🔙️ Detaches what a failed attempt left of `backing`, which was not listed before it; `false` when its absence cannot be shown afterwards. An attach that finishes late is looked for as long as the inventory policy allows.
++fn roll_back(host: &dyn ImageHost, backing: &str) -> bool {
++    let listed_now = |images: &[Image]| images.iter().any(|image| image.path == backing);
++    let mut seen = None;
++    for attempt in 0..number(&IMAGE["informationAttempts"]) {
++        if attempt > 0 {
++            host.pause(millis(&IMAGE["informationBackoffMilliseconds"]) * attempt as u32);
++        }
++        let Some(images) = inventory(host, &|| false) else { continue };
++        let found = listed_now(&images);
++        seen = Some(images);
++        if found {
++            break;
++        }
++    }
++    let Some(images) = seen else { return false };
++    if !listed_now(&images) {
++        return true;
++    }
++    let Some(device) = own_device(&images, backing) else { return false };
++    detach(host, &device) && inventory(host, &|| false).is_some_and(|images| !listed_now(&images))
++}
++
++fn slot(host: &dyn ImageHost, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str)) -> Result<LeaseWriteTransaction, Unattached> {
++    let directory = host.slots().ok_or(Unattached::AttachFailed)?;
++    exclusive(host, &directory, word(&SLOT["resource"]), millis(&SLOT["waitMilliseconds"]), cancelled, progress, &|| false)?.ok_or(Unattached::Busy)
++}
++
++/// 🔐️ Takes `resource` exclusively, asking again while it is held; `None` once `settled` says the wait is moot.
++fn exclusive(host: &dyn ImageHost, directory: &Path, resource: &str, wait: Duration, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str), settled: &dyn Fn() -> bool) -> Result<Option<LeaseWriteTransaction>, Unattached> {
++    let end = Instant::now() + wait;
++    let mut told = false;
++    loop {
++        if cancelled() {
++            return Err(Unattached::Cancelled);
++        }
++        if settled() {
++            return Ok(None);
++        }
++        match LeaseWriteTransaction::try_acquire(directory, resource, cancelled) {
++            Ok(held) => return Ok(Some(held)),
++            Err(LeaseTransactionError::Cancelled) => return Err(Unattached::Cancelled),
++            Err(LeaseTransactionError::Busy) if Instant::now() < end => {
++                if !std::mem::replace(&mut told, true) {
++                    progress(resource);
++                }
++            }
++            Err(_) => return Err(Unattached::Busy),
++        }
++        host.pause(POLL);
++    }
++}
++
++/// 🔁️ Attaches `backing` at `root` as `attachNativeImageV1` does: each attempt takes the machine slot and proves absence again (an earlier attempt that finished late is kept when whole and detached otherwise), a busy or timed-out attempt is repeated, `hdiutil` stands in for a silent StorageKit, and whatever a failed or cancelled attempt left is detached.
++pub(super) fn attach(host: &dyn ImageHost, root: &str, backing: &str, absent: &dyn Fn() -> Result<(), Unattached>, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str)) -> Result<(), Unattached> {
++    let attempts = number(&IMAGE["attachAttempts"]);
++    let backoff = IMAGE["attachBackoffMilliseconds"].as_array().expect("attach backoff");
++    let mut fallback = host.wedged();
++    let undone = |reason: Unattached| if roll_back(host, backing) { reason } else { Unattached::LeftAttached };
++    for attempt in 1.. {
++        let abandoned = |reason: Unattached| if attempt > 1 { undone(reason) } else { reason };
++        let held = slot(host, cancelled, progress).map_err(abandoned)?;
++        if attempt > 1 && inventory(host, &|| false).is_some_and(|images| images.iter().any(|image| image.path == backing)) {
++            if attached(host, root, backing) {
++                if cancelled() {
++                    return Err(undone(Unattached::Cancelled));
++                }
++                ensure_markers(Path::new(root));
++                return Ok(());
++            }
++            if !roll_back(host, backing) {
++                return Err(Unattached::LeftAttached);
++            }
++        }
++        absent().map_err(abandoned)?;
++        if cancelled() {
++            return Err(Unattached::Cancelled);
++        }
++        progress("products-image-attach");
++        let (program, args) = command(root, backing, fallback);
++        let ran = host.run(&program, &args, millis(&SLOT["holdMilliseconds"]), cancelled);
++        drop(held);
++        let timed_out = matches!(&ran, Attempt::TimedOut) || matches!(&ran, Attempt::Failed(error) if error.contains(TIMED_OUT_TEXT));
++        if attached(host, root, backing) {
++            if cancelled() {
++                return Err(undone(Unattached::Cancelled));
++            }
++            ensure_markers(Path::new(root));
++            return Ok(());
++        }
++        if cancelled() {
++            return Err(undone(Unattached::Cancelled));
++        }
++        let busy = matches!(&ran, Attempt::Failed(error) if words(&IMAGE["attachBusyTexts"]).any(|text| error.contains(text)));
++        if !roll_back(host, backing) {
++            return Err(Unattached::LeftAttached);
++        }
++        if !(busy || timed_out) || attempt >= attempts {
++            break;
++        }
++        fallback |= timed_out;
++        host.pause(millis(&backoff[(attempt as usize - 1).min(backoff.len() - 1)]));
++    }
++    Err(Unattached::AttachFailed)
++}
++
++/// 🧲️ Whether a volume is mounted on the mount folder of `image`.
++fn volume(image: &Path) -> bool {
++    let device = |path: &Path| path.symlink_metadata().ok().map(|facts| facts.dev());
++    matches!((device(image), device(&image.join(word(&IMAGE["mountDirectory"])))), (Some(folder), Some(mounted)) if folder != mounted)
++}
++
++/// 🪺️ Leaves the born products image mounted or says why not: under the exclusive image lease, prove that nothing of it is attached, then attach. The image lease is released again for the caller to take shared.
++fn born(host: &dyn ImageHost, namespace: &Path, resource: &str, image: &Path, filesystem_bytes: u64, capacity_bytes: u64, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str)) -> Result<(), Unattached> {
++    let Some(_custody) = exclusive(host, namespace, resource, millis(&SLOT["waitMilliseconds"]), cancelled, progress, &|| volume(image))? else { return Ok(()) };
++    if volume(image) {
++        return Ok(());
++    }
++    let absent = || -> Result<(), Unattached> { verdict(&observe(host, image, filesystem_bytes, capacity_bytes, cancelled)?) };
++    absent().map_err(|reason| if cancelled() { Unattached::Cancelled } else { reason })?;
++    let root = image.join(word(&IMAGE["mountDirectory"]));
++    let (root, backing) = (root.to_str().ok_or(Unattached::RecordMismatch)?, image.join("fixed.dmg"));
++    attach(host, root, backing.to_str().ok_or(Unattached::RecordMismatch)?, &absent, cancelled, progress)
++}
++
++/// 🪝️ Demands the committed boot ledger before any look at the host, then leaves the born products image mounted or says why not.
++pub(super) fn ensure(host: &dyn ImageHost, namespace: &Path, resource: &str, image: &Path, filesystem_bytes: u64, capacity_bytes: u64, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str)) -> Result<Result<(), Unattached>, GraphReservationError> {
++    crate::boot::committed_ledger(namespace, cancelled)?;
++    Ok(born(host, namespace, resource, image, filesystem_bytes, capacity_bytes, cancelled, progress))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/products_attach.rs"]
++mod tests;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products_writer.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products_writer.rs
+@@ -21,29 +21,79 @@
+     parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("products writer declaration")
+ });
+ 
++static ATTACH_TEXTS: LazyLock<JsonValue> = LazyLock::new(|| {
++    let source = include_str!("products-attach.json");
++    parse_bounded_buffer(source, JsonBufferBounds::for_bytes(source.len()), &|| false).expect("products attach declaration")
++});
++
+ /// 🫙️ Why a run has no build cache; the writer body has not run.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub enum NoBuildCache {
+     /// 🥚️ An image of the store was never born; nothing is created.
+     NotBorn,
+-    /// 🔌️ The images are born and at least one is not mounted; nothing is attached.
+-    NotMounted,
+-    /// 🪟️ This platform has no native writer yet.
++    /// 🔌️ The images are born and one stays unmounted, for this reason.
++    NotMounted(Unattached),
++    /// 🪟️ This platform has no native writer.
+     PlatformUnsupported,
+     /// 🚧️ The store is there and refused the writer.
+     Refused(GraphReservationError),
+ }
+ 
++/// 🧯️ Why a born image was not attached; `products-attach.json` authors the texts.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum Unattached {
++    /// 🪟️ The platform attaches no image.
++    Platform,
++    /// 🗝️ The lease image is not mounted.
++    LeaseNotMounted,
++    /// 🚧️ A publication or retirement is pending.
++    Unsettled,
++    /// 🧾️ The record and the image disagree.
++    RecordMismatch,
++    /// 📂️ The mount folder is in use or not empty.
++    Occupied,
++    /// 👥️ The image is already listed as attached.
++    AttachedElsewhere,
++    /// 👤️ The hosting volume ignores owners.
++    HostWithoutOwners,
++    /// 📋️ The attached images could not be read.
++    InventoryUnavailable,
++    /// ⏳️ The image lease or the attach slot stayed held.
++    Busy,
++    /// 💥️ The system refused to attach.
++    AttachFailed,
++    /// 🪤️ A failed attach could not be shown to be undone.
++    LeftAttached,
++    /// ✋️ Cancelled or out of time.
++    Cancelled,
++}
++
++impl Unattached {
++    /// 🔖️ The code of the authored text.
++    pub fn code(self) -> &'static str {
++        match self {
++            Self::Platform => "platform", Self::LeaseNotMounted => "lease-not-mounted", Self::Unsettled => "unsettled", Self::RecordMismatch => "record-mismatch",
++            Self::Occupied => "occupied", Self::AttachedElsewhere => "attached-elsewhere", Self::HostWithoutOwners => "host-without-owners",
++            Self::InventoryUnavailable => "inventory-unavailable", Self::Busy => "busy", Self::AttachFailed => "attach-failed", Self::LeftAttached => "left-attached",
++            Self::Cancelled => "cancelled",
++        }
++    }
++}
++
+ impl NoBuildCache {
+     /// 🏷️ The code of the authored message.
+     pub fn code(self) -> &'static str {
+-        match self { Self::NotBorn => "not-born", Self::NotMounted => "not-mounted", Self::PlatformUnsupported => "platform-unsupported", Self::Refused(_) => "store-refused" }
++        match self { Self::NotBorn => "not-born", Self::NotMounted(_) => "not-mounted", Self::PlatformUnsupported => "platform-unsupported", Self::Refused(_) => "store-refused" }
+     }
+ 
+     /// 🗣️ The reason in the named language, or `None` for a language without a text.
+     pub fn message(self, language: &str) -> Option<String> {
+         let text = TEXTS["messages"][self.code()][language].as_str()?;
+-        Some(match self { Self::Refused(error) => text.replace("<reason>", &error.reason()), _ => text.to_owned() })
++        Some(match self {
++            Self::Refused(error) => text.replace("<reason>", &error.reason()),
++            Self::NotMounted(reason) => text.replace("<reason>", ATTACH_TEXTS["reasons"][reason.code()][language].as_str()?),
++            _ => text.to_owned(),
++        })
+     }
+ }
+ 
+@@ -80,18 +130,19 @@
+     }
+ }
+ 
+-/// ✍️ Runs a writer body over the existing, mounted products store once boot recovery committed for this boot; it never creates, attaches, heals or charges anything of the store.
++/// ✍️ Runs a writer body over the existing products store once boot recovery committed for this boot. On macOS it attaches a born products image that is not mounted; it never creates, resizes, heals or charges anything of the store.
+ /// It demands no recent image sweep: the sweep detaches only abandoned images and none whose lease is held, and both images are observed here after their leases are taken.
+ /// `Err` says why there is no build cache and that the body did not run. Once the body ran its value is returned, and a custody that no longer verifies afterwards is only reported to `progress`.
+ /// `deadline` bounds the whole run, the body included.
+ pub fn write_existing_repository_products<R>(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool,
+     progress: &dyn Fn(&str), body: impl FnOnce(&ProductsWriter<'_>) -> R) -> Result<R, NoBuildCache> {
+-    if !cfg!(any(target_os = "macos", target_os = "linux")) { return Err(NoBuildCache::PlatformUnsupported); }
++    if !cfg!(any(target_os = "macos", target_os = "linux", windows)) { return Err(NoBuildCache::PlatformUnsupported); }
+     let cancelled = || cancelled() || Instant::now() >= deadline;
+     if cancelled() { return Err(NoBuildCache::Refused(Cancelled)); }
+     published(budget_root, backend)?;
+-    let mut outcome = None;
+-    let custody = admitted(budget_root, backend, deadline, &cancelled, progress, |writer| outcome = Some(body(writer)));
++    let (mut outcome, mut unattached) = (None, None);
++    let custody = admitted(budget_root, backend, deadline, &cancelled, progress, &mut unattached, |writer| outcome = Some(body(writer)));
++    if let Some(reason) = unattached { return Err(NoBuildCache::NotMounted(reason)); }
+     match (outcome, custody) {
+         (Some(value), custody) => {
+             if let Err(error) = custody { progress(&error.reason()); }
+@@ -111,14 +162,15 @@
+ }
+ 
+ fn published(budget_root: &Path, backend: GraphStoreBackend) -> Result<(), NoBuildCache> {
+-    let images: Vec<PathBuf> = RepositoryBudget::partition_directories().filter(|(id, _)| matches!(*id, "leases" | "products"))
+-        .filter_map(|(_, directory)| directory.strip_prefix(".cache/b/").map(|relative| budget_root.join(relative))).collect();
+-    for image in &images {
++    let images: Vec<(&str, PathBuf)> = RepositoryBudget::partition_directories().filter(|(id, _)| matches!(*id, "leases" | "products"))
++        .filter_map(|(id, directory)| directory.strip_prefix(".cache/b/").map(|relative| (id, budget_root.join(relative)))).collect();
++    for (_, image) in &images {
+         if named(&image.join("image.json"))?.is_none() { return Err(NoBuildCache::NotBorn); }
+     }
+     if backend == GraphStoreBackend::Mounted {
+-        for image in &images {
+-            if detached(image)? { return Err(NoBuildCache::NotMounted); }
++        for (id, image) in &images {
++            let reason = if !cfg!(target_os = "macos") { Unattached::Platform } else if *id == "leases" { Unattached::LeaseNotMounted } else { continue };
++            if detached(image)? { return Err(NoBuildCache::NotMounted(reason)); }
+         }
+     }
+     Ok(())
+@@ -134,7 +186,7 @@
+ }
+ 
+ #[cfg(not(unix))]
+-fn detached(_: &Path) -> Result<bool, NoBuildCache> { Ok(false) }
++fn detached(_: &Path) -> Result<bool, NoBuildCache> { Ok(true) }
+ 
+ fn observation(lifetime: Instant) -> Result<Instant, GraphReservationError> {
+     #[cfg(target_os = "macos")]
+@@ -153,7 +205,9 @@
+ }
+ 
+ fn admitted(budget_root: &Path, backend: GraphStoreBackend, deadline: Instant, cancelled: &dyn Fn() -> bool, progress: &dyn Fn(&str),
+-    body: impl FnOnce(&ProductsWriter<'_>)) -> Result<(), GraphReservationError> {
++    unattached: &mut Option<Unattached>, body: impl FnOnce(&ProductsWriter<'_>)) -> Result<(), GraphReservationError> {
++    #[cfg(not(unix))]
++    let _ = unattached;
+     let receipts = Workspace::new(budget_root).map_err(observation_error)?;
+     let (budget, _) = crate::budget::published_budget(&receipts, Charge::Products, cancelled, progress)?;
+     let partition = |id: &str| budget.partitions.get(id).ok_or(Invalid);
+@@ -169,6 +223,14 @@
+         let queue = Queue { directory: namespace, owner: format!("products-{}", SERIAL.fetch_add(1, Ordering::Relaxed)), cancelled, progress };
+         materialize(namespace, keys.image(), cancelled)?;
+         materialize(namespace, keys.mapping(), cancelled)?;
++        #[cfg(unix)]
++        if backend == GraphStoreBackend::Mounted && cfg!(target_os = "macos") {
++            if let Err(reason) = super::products_attach::ensure(&super::products_attach::System, namespace, keys.image(), &image,
++                products.filesystem_bytes, products.capacity_bytes, cancelled, progress)? {
++                *unattached = Some(reason);
++                return Ok(());
++            }
++        }
+         queue.with_read(keys.image(), |grant| {
+             let (attachment, reservation) = queue.with_read(keys.mapping(), |mapping| {
+                 let grants = keys.bind(namespace, grant.reborrow(), mapping)?;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products-attach.json
+@@ -0,0 +1,83 @@
++{
++  "reasons": {
++    "platform": {"en": "this platform attaches no image", "de": "diese Plattform hängt kein Image ein"},
++    "lease-not-mounted": {"en": "the lease image is not mounted, and it is left to the TypeScript store", "de": "das Lease-Image ist nicht eingehängt, und das bleibt dem TypeScript-Speicher überlassen"},
++    "unsettled": {"en": "an unfinished publication or retirement of the image is pending", "de": "eine unfertige Veröffentlichung oder Stilllegung des Images steht aus"},
++    "record-mismatch": {"en": "the image record does not match the image on disk", "de": "der Image-Eintrag passt nicht zum Image auf der Platte"},
++    "occupied": {"en": "the mount folder is in use or not empty", "de": "der Einhängeordner ist belegt oder nicht leer"},
++    "attached-elsewhere": {"en": "the system already lists the image as attached", "de": "das System führt das Image bereits als verbunden"},
++    "host-without-owners": {"en": "the volume that holds the image ignores file owners", "de": "das Volume mit dem Image ignoriert Dateieigentümer"},
++    "inventory-unavailable": {"en": "the attached images of the system could not be read", "de": "die verbundenen Images des Systems waren nicht lesbar"},
++    "busy": {"en": "another process is working on the image", "de": "ein anderer Prozess arbeitet an dem Image"},
++    "attach-failed": {"en": "the system refused to attach the image", "de": "das System hat das Einhängen des Images verweigert"},
++    "left-attached": {"en": "the attach failed and the image could not be verified as detached again", "de": "das Einhängen ist fehlgeschlagen und das Image ließ sich nicht nachweislich wieder trennen"},
++    "cancelled": {"en": "the attach was cancelled", "de": "das Einhängen wurde abgebrochen"}
++  },
++  "image": "/w/.cache/b/p",
++  "base": {"declared": {"filesystemBytes": 25768755200, "maximumPhysicalBytes": 25769803776}, "pending": false, "stageFile": false, "receipt": {"version": 1, "filesystemBytes": 25768755200, "maximumPhysicalBytes": 25769803776, "dev": 7, "ino": 11, "size": 4096, "mountDirectory": {"dev": "7", "ino": "12", "mode": 16877}, "bootSession": "1E4A0CBE-3710-481F-9614-F8F1FCBD61D0", "ancestry": ["2", "3", "4"]}, "folder": {"dev": 7, "ino": 10}, "backing": {"dev": 7, "ino": 11, "size": 4096, "links": 1, "regular": true}, "mount": {"dev": 7, "ino": 12, "mode": 16877, "directory": true, "entries": 0}, "ancestry": ["2", "3", "4"], "images": [{"image-path": "/other/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1", "mount-point": "/other/m"}]}], "mounts": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk3s5 on /w (apfs, local, journaled)\n"},
++  "judge": [
++    {"name": "born, detached, every fact agrees", "patch": {}, "expected": null},
++    {"name": "guarded mount folder mode", "patch": {"mount": {"mode": 16749}}, "expected": null},
++    {"name": "declared ceiling above the published one", "patch": {"declared": {"maximumPhysicalBytes": 25770852352}}, "expected": null},
++    {"name": "envelope without journal room", "patch": {"declared": {"maximumPhysicalBytes": 25768755200}}, "expected": "record-mismatch"},
++    {"name": "publication or retirement pending", "patch": {"pending": true}, "expected": "unsettled"},
++    {"name": "staged receipt file", "patch": {"stageFile": true}, "expected": "record-mismatch"},
++    {"name": "unreadable receipt", "patch": {"receipt": null}, "expected": "record-mismatch"},
++    {"name": "receipt of another size of filesystem", "patch": {"receipt": {"filesystemBytes": 25767706624}}, "expected": "record-mismatch"},
++    {"name": "receipt above the declared ceiling", "patch": {"receipt": {"maximumPhysicalBytes": 25770852352}}, "expected": "record-mismatch"},
++    {"name": "receipt without ancestry", "patch": {"receipt": {"ancestry": null}}, "expected": "record-mismatch"},
++    {"name": "no backing file", "patch": {"backing": null}, "expected": "record-mismatch"},
++    {"name": "backing replaced", "patch": {"backing": {"ino": 99}}, "expected": "record-mismatch"},
++    {"name": "backing resized", "patch": {"backing": {"size": 8192}}, "expected": "record-mismatch"},
++    {"name": "backing hard linked", "patch": {"backing": {"links": 2}}, "expected": "record-mismatch"},
++    {"name": "backing on another volume", "patch": {"backing": {"dev": 8}}, "expected": "record-mismatch"},
++    {"name": "backing not a file", "patch": {"backing": {"regular": false}}, "expected": "record-mismatch"},
++    {"name": "no mount folder", "patch": {"mount": null}, "expected": "record-mismatch"},
++    {"name": "mount folder is a link", "patch": {"mount": {"directory": false}}, "expected": "record-mismatch"},
++    {"name": "foreign volume on the mount folder", "patch": {"mount": {"dev": 31}}, "expected": "occupied"},
++    {"name": "mount folder replaced", "patch": {"mount": {"ino": 99}}, "expected": "record-mismatch"},
++    {"name": "mount folder mode widened", "patch": {"mount": {"mode": 16895}}, "expected": "record-mismatch"},
++    {"name": "published device of the folder differs", "patch": {"receipt": {"mountDirectory": {"dev": "8"}}}, "expected": "record-mismatch"},
++    {"name": "image moved to another folder", "patch": {"ancestry": ["2", "5", "4"]}, "expected": "record-mismatch"},
++    {"name": "stray entry in the mount folder", "patch": {"mount": {"entries": 1}}, "expected": "occupied", "typescript": "quarantines the entry and attaches"},
++    {"name": "inventory unreadable", "patch": {"images": null}, "expected": "inventory-unavailable"},
++    {"name": "image already listed and mounted elsewhere", "patch": {"images": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1", "mount-point": "/elsewhere"}]}]}, "expected": "attached-elsewhere"},
++    {"name": "image listed and unmounted", "patch": {"images": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9"}]}]}, "expected": "attached-elsewhere", "typescript": "treats it as inactive and detaches it as stranded"},
++    {"name": "another image mounted at the root", "patch": {"images": [{"image-path": "/other/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1", "mount-point": "/w/.cache/b/p/m"}]}]}, "expected": "occupied"},
++    {"name": "another image mounted below the root", "patch": {"images": [{"image-path": "/other/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1", "mount-point": "/w/.cache/b/p/m/x"}]}]}, "expected": "occupied"},
++    {"name": "a volume in the mount table at the root", "patch": {"mounts": "/dev/disk3s1s1 on / (apfs, sealed, local, read-only, journaled)\n/dev/disk3s5 on /w (apfs, local, journaled)\nautofs on /w/.cache/b/p/m (autofs, local)\n"}, "expected": "occupied"},
++    {"name": "mount table unreadable", "patch": {"mounts": null}, "expected": "inventory-unavailable"},
++    {"name": "hosting volume without owners", "patch": {"mounts": "/dev/disk3s1s1 on / (apfs, local)\n/dev/disk3s5 on /w (apfs, local, noowners)\n"}, "expected": "host-without-owners"}
++  ],
++  "detach": [
++    {"name": "own unmounted attachment", "rows": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9"}, {"dev-entry": "/dev/disk9s1"}]}], "expected": "/dev/disk9"},
++    {"name": "own mounted attachment named by a slice", "rows": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1", "mount-point": "/w/.cache/b/p/m"}]}], "expected": "/dev/disk9"},
++    {"name": "device reused by another image", "rows": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9"}]}, {"image-path": "/other/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9s1"}]}], "expected": null},
++    {"name": "no device listed", "rows": [{"image-path": "/w/.cache/b/p/fixed.dmg", "system-entities": []}], "expected": null},
++    {"name": "not listed", "rows": [{"image-path": "/other/fixed.dmg", "system-entities": [{"dev-entry": "/dev/disk9"}]}], "expected": null}
++  ],
++  "courses": [
++    {"name": "attaches at once", "wedged": false, "attaches": ["ok"], "expected": null, "programs": ["diskutil"], "typescript": true},
++    {"name": "StorageKit wedged uses hdiutil", "wedged": true, "attaches": ["ok"], "expected": null, "programs": ["hdiutil"], "typescript": true},
++    {"name": "busy then attaches", "wedged": false, "attaches": ["busy", "ok"], "expected": null, "programs": ["diskutil", "diskutil"], "typescript": true},
++    {"name": "hold bound then hdiutil", "wedged": false, "attaches": ["timeout", "ok"], "expected": null, "programs": ["diskutil", "hdiutil"], "typescript": true},
++    {"name": "finished after the hold bound", "wedged": false, "attaches": ["late"], "expected": null, "programs": ["diskutil"], "typescript": true},
++    {"name": "busy every time", "wedged": false, "attaches": ["busy", "busy", "busy", "busy"], "expected": "attach-failed", "programs": ["diskutil", "diskutil", "diskutil", "diskutil"], "typescript": true},
++    {"name": "refused is not repeated", "wedged": false, "attaches": ["refused"], "expected": "attach-failed", "programs": ["diskutil"], "typescript": true},
++    {"name": "half attached then refused is detached", "wedged": false, "attaches": ["half"], "expected": "attach-failed", "programs": ["diskutil"], "detaches": ["ok"], "detached": ["detach"]},
++    {"name": "reported done without a mount is detached", "wedged": false, "attaches": ["unmounted"], "expected": "attach-failed", "programs": ["diskutil"], "detaches": ["ok"], "detached": ["detach"]},
++    {"name": "busy detach is repeated and then forced", "wedged": false, "attaches": ["half"], "expected": "attach-failed", "programs": ["diskutil"], "detaches": ["busy", "busy", "busy", "busy", "busy", "ok"], "detached": ["detach", "detach", "detach", "detach", "detach", "force"]},
++    {"name": "refused detach is reported", "wedged": false, "attaches": ["half"], "expected": "left-attached", "programs": ["diskutil"], "detaches": ["refused"], "detached": ["detach"]},
++    {"name": "cancelled while attaching is detached", "wedged": false, "attaches": ["ok"], "expected": "cancelled", "programs": ["diskutil"], "cancel": true, "detaches": ["ok"], "detached": ["detach"]},
++    {"name": "a timed-out attach that shows up whole before the next attempt is kept", "wedged": false, "attaches": ["timeout"], "late": "mounted", "expected": null, "programs": ["diskutil"]},
++    {"name": "a timed-out attach that shows up without a mount is detached and repeated", "wedged": false, "attaches": ["timeout", "ok"], "late": "listed", "expected": null, "programs": ["diskutil", "hdiutil"], "detaches": ["ok"], "detached": ["detach"]},
++    {"name": "a timed-out attach that shows up and cannot be detached is reported", "wedged": false, "attaches": ["timeout"], "late": "listed", "expected": "left-attached", "programs": ["diskutil"], "detaches": ["refused"], "detached": ["detach"]}
++  ],
++  "windowsBoot": [
++    {"name": "a boot of 2026", "ticks": "134271072123456789", "session": "1A8D4263-B7CA-76B0-9EAD-520BA770F099"},
++    {"name": "sub-millisecond ticks floor", "ticks": "134271072123459999", "session": "1A8D4263-B7CA-76B0-9EAD-520BA770F099"},
++    {"name": "before the Unix epoch", "ticks": "116444735999990000", "session": null},
++    {"name": "no time", "ticks": "0", "session": null},
++    {"name": "negative time", "ticks": "-1", "session": null}
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products-attach.schema.json
+@@ -0,0 +1,288 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "semio:repo:cache:custody:products-attach",
++  "title": "Shared cases of the native attach of a born products image and of the Windows boot session.",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "reasons",
++    "image",
++    "base",
++    "judge",
++    "detach",
++    "courses",
++    "windowsBoot"
++  ],
++  "properties": {
++    "reasons": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "platform",
++        "lease-not-mounted",
++        "unsettled",
++        "record-mismatch",
++        "occupied",
++        "attached-elsewhere",
++        "host-without-owners",
++        "inventory-unavailable",
++        "busy",
++        "attach-failed",
++        "left-attached",
++        "cancelled"
++      ],
++      "properties": {
++        "platform": {
++          "$ref": "#/definitions/Text"
++        },
++        "lease-not-mounted": {
++          "$ref": "#/definitions/Text"
++        },
++        "unsettled": {
++          "$ref": "#/definitions/Text"
++        },
++        "record-mismatch": {
++          "$ref": "#/definitions/Text"
++        },
++        "occupied": {
++          "$ref": "#/definitions/Text"
++        },
++        "attached-elsewhere": {
++          "$ref": "#/definitions/Text"
++        },
++        "host-without-owners": {
++          "$ref": "#/definitions/Text"
++        },
++        "inventory-unavailable": {
++          "$ref": "#/definitions/Text"
++        },
++        "busy": {
++          "$ref": "#/definitions/Text"
++        },
++        "attach-failed": {
++          "$ref": "#/definitions/Text"
++        },
++        "left-attached": {
++          "$ref": "#/definitions/Text"
++        },
++        "cancelled": {
++          "$ref": "#/definitions/Text"
++        }
++      }
++    },
++    "image": {
++      "type": "string"
++    },
++    "base": {
++      "type": "object"
++    },
++    "judge": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "patch",
++          "expected"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "patch": {
++            "type": "object"
++          },
++          "expected": {
++            "anyOf": [
++              {
++                "$ref": "#/definitions/Reason"
++              },
++              {
++                "type": "null"
++              }
++            ]
++          },
++          "typescript": {
++            "type": "string"
++          }
++        }
++      }
++    },
++    "detach": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "rows",
++          "expected"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "rows": {
++            "type": "array"
++          },
++          "expected": {
++            "type": [
++              "string",
++              "null"
++            ]
++          }
++        }
++      }
++    },
++    "courses": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "wedged",
++          "attaches",
++          "expected",
++          "programs"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "wedged": {
++            "type": "boolean"
++          },
++          "attaches": {
++            "type": "array",
++            "items": {
++              "enum": [
++                "ok",
++                "busy",
++                "refused",
++                "timeout",
++                "late",
++                "half",
++                "unmounted"
++              ]
++            }
++          },
++          "expected": {
++            "anyOf": [
++              {
++                "$ref": "#/definitions/Reason"
++              },
++              {
++                "type": "null"
++              }
++            ]
++          },
++          "programs": {
++            "type": "array",
++            "items": {
++              "enum": [
++                "diskutil",
++                "hdiutil"
++              ]
++            }
++          },
++          "typescript": {
++            "type": "boolean"
++          },
++          "late": {
++            "enum": [
++              "mounted",
++              "listed"
++            ]
++          },
++          "cancel": {
++            "type": "boolean"
++          },
++          "detaches": {
++            "type": "array",
++            "items": {
++              "enum": [
++                "ok",
++                "busy",
++                "refused"
++              ]
++            }
++          },
++          "detached": {
++            "type": "array",
++            "items": {
++              "enum": [
++                "detach",
++                "force"
++              ]
++            }
++          }
++        }
++      }
++    },
++    "windowsBoot": {
++      "type": "array",
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "name",
++          "ticks",
++          "session"
++        ],
++        "properties": {
++          "name": {
++            "type": "string"
++          },
++          "ticks": {
++            "type": "string",
++            "pattern": "^-?[0-9]{1,19}$"
++          },
++          "session": {
++            "type": [
++              "string",
++              "null"
++            ]
++          }
++        }
++      }
++    }
++  },
++  "definitions": {
++    "Reason": {
++      "enum": [
++        "platform",
++        "lease-not-mounted",
++        "unsettled",
++        "record-mismatch",
++        "occupied",
++        "attached-elsewhere",
++        "host-without-owners",
++        "inventory-unavailable",
++        "busy",
++        "attach-failed",
++        "left-attached",
++        "cancelled"
++      ]
++    },
++    "Text": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "en",
++        "de"
++      ],
++      "properties": {
++        "en": {
++          "type": "string",
++          "minLength": 1
++        },
++        "de": {
++          "type": "string",
++          "minLength": 1
++        }
++      }
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products-writer.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products-writer.json
+@@ -5,8 +5,8 @@
+       "de": "Kein Build-Cache: Das Produkt-Image ist nicht angelegt."
+     },
+     "not-mounted": {
+-      "en": "No build cache: the products image is born but not mounted.",
+-      "de": "Kein Build-Cache: Das Produkt-Image ist angelegt, aber nicht eingehängt."
++      "en": "No build cache: the products image is born but not mounted (<reason>).",
++      "de": "Kein Build-Cache: Das Produkt-Image ist angelegt, aber nicht eingehängt (<reason>)."
+     },
+     "platform-unsupported": {
+       "en": "No build cache: this platform has no cache writer yet.",
+@@ -27,8 +27,8 @@
+     { "name": "nothing born, directory backend", "backend": "directory", "leases": "absent", "products": "absent", "fault": null, "expected": "not-born", "reason": null },
+     { "name": "folder without receipt", "backend": "mounted", "leases": "unmounted", "products": "unpublished", "fault": null, "expected": "not-born", "reason": null },
+     { "name": "lease image not born", "backend": "directory", "leases": "absent", "products": "born", "fault": null, "expected": "not-born", "reason": null },
+-    { "name": "born, not mounted", "backend": "mounted", "leases": "unmounted", "products": "unmounted", "fault": null, "expected": "not-mounted", "reason": null },
+-    { "name": "born, mount folder gone", "backend": "mounted", "leases": "unmounted", "products": "detached", "fault": null, "expected": "not-mounted", "reason": null },
++    { "name": "born, not mounted", "backend": "mounted", "leases": "unmounted", "products": "unmounted", "fault": null, "expected": "not-mounted", "reason": "lease-not-mounted" },
++    { "name": "born, mount folder gone", "backend": "mounted", "leases": "unmounted", "products": "detached", "fault": null, "expected": "not-mounted", "reason": "lease-not-mounted" },
+     { "name": "directory store", "backend": "directory", "leases": "born", "products": "born", "fault": null, "expected": "admitted", "reason": null },
+     { "name": "cancelled", "backend": "directory", "leases": "born", "products": "born", "fault": "cancelled", "expected": "store-refused", "reason": "store-Cancelled" },
+     { "name": "retired charge", "backend": "directory", "leases": "born", "products": "born", "fault": "retired-charge", "expected": "store-refused", "reason": "store-Invalid" },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/boot.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/boot.rs
+@@ -51,7 +51,7 @@
+ }
+ 
+ #[cfg(target_os = "linux")]
+-fn host_boot() -> Option<String> {
++pub(super) fn host_boot() -> Option<String> {
+     use std::{fs::File, io::Read};
+     let mut bytes = Vec::new();
+     File::open(&POLICY.boot_session_port).ok()?.take(POLICY.maximum_boot_bytes as u64 + 1).read_to_end(&mut bytes).ok()?;
+@@ -59,7 +59,7 @@
+ }
+ 
+ #[cfg(target_os = "macos")]
+-fn host_boot() -> Option<String> {
++pub(super) fn host_boot() -> Option<String> {
+     let key = std::ffi::CString::new(POLICY.boot_session_port.as_str()).ok()?;
+     let mut bytes = vec![0u8; POLICY.maximum_boot_bytes];
+     let mut length = bytes.len();
+@@ -68,9 +68,47 @@
+     canonical_boot(&bytes[..length - 1])
+ }
+ 
+-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+-fn host_boot() -> Option<String> { None }
++/// 🪟️ The system call that answers the boot time of Windows, as the recovery schema declares it.
++#[cfg(any(test, windows))]
++struct WindowsBoot { class: u32, lengths: Vec<usize>, offset: usize, epoch_offset: i64 }
+ 
++#[cfg(any(test, windows))]
++static WINDOWS: LazyLock<WindowsBoot> = LazyLock::new(|| {
++    let recovery = parse_bounded_buffer(RECOVERY, JsonBufferBounds::for_bytes(RECOVERY.len()), &|| false).expect("boot declaration");
++    let native = &recovery["definitions"]["Protocol"]["const"]["bootEpoch"]["win32"]["native"];
++    let count = |name: &str| native[name].as_u64().expect("boot declaration");
++    let lengths = native["lengths"].as_array().expect("boot declaration").iter().filter_map(|length| length.as_u64()).map(|length| length as usize).collect();
++    WindowsBoot { class: count("class") as u32, lengths, offset: count("bootTimeOffset") as usize, epoch_offset: count("fileTimeEpochOffsetMs") as i64 }
++});
++
++/// 🕰️ The boot session of Windows, which names none: derived from the boot time in 100 ns ticks since 1601, as `readNativeBootClockV1` derives it.
++/// @see ../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🕰️clock/🟦️.ts
++#[cfg(any(test, windows))]
++pub(super) fn windows_boot(ticks: i64) -> Option<String> {
++    let epoch = (ticks > 0).then(|| ticks / 10_000 - WINDOWS.epoch_offset).filter(|epoch| *epoch > 0)?;
++    let hex = sha256_hex(format!("boot:{epoch}").as_bytes()).get(..32)?.to_ascii_uppercase();
++    Some(format!("{}-{}-{}-{}-{}", &hex[..8], &hex[8..12], &hex[12..16], &hex[16..20], &hex[20..]))
++}
++
++#[cfg(windows)]
++pub(super) fn host_boot() -> Option<String> {
++    #[link(name = "ntdll")]
++    unsafe extern "system" {
++        fn NtQuerySystemInformation(class: u32, information: *mut u8, length: u32, returned: *mut u32) -> i32;
++    }
++    for &length in &WINDOWS.lengths {
++        let mut record = vec![0u8; length];
++        let mut returned = 0;
++        if unsafe { NtQuerySystemInformation(WINDOWS.class, record.as_mut_ptr(), length as u32, &mut returned) } >= 0 {
++            return windows_boot(i64::from_le_bytes(record.get(WINDOWS.offset..WINDOWS.offset + 8)?.try_into().ok()?));
++        }
++    }
++    None
++}
++
++#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
++pub(super) fn host_boot() -> Option<String> { None }
++
+ fn ends_committed(text: &str, boot: &str, cancelled: &dyn Fn()->bool) -> bool {
+     if !text.ends_with('\n') || text.len() as u64 > POLICY.maximum_ledger_bytes { return false; }
+     let mut last = None;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/request.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/request.rs
+@@ -405,8 +405,11 @@
+ 
+ #[path = "products_writer.rs"]
+ mod products_writer;
+-pub use products_writer::{write_existing_repository_products, NoBuildCache, ProductsWriter};
++pub use products_writer::{write_existing_repository_products, NoBuildCache, ProductsWriter, Unattached};
+ 
++#[cfg(unix)]
++mod products_attach;
++
+ #[cfg(test)]
+ #[path = "🧪️tests/contention.rs"]
+ mod contention;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🦀️.rs
+@@ -11,7 +11,7 @@
+ #[path = "request.rs"]
+ mod request;
+ pub use request::{GraphStoreBackend, GraphStoreRequest, JournalCustody, LeaseNamespaceRequest};
+-pub use request::{write_existing_repository_products, NoBuildCache, ProductsWriter};
++pub use request::{write_existing_repository_products, NoBuildCache, ProductsWriter, Unattached};
+ #[cfg(target_os = "macos")]
+ pub use request::{CompilerMount, with_mounted_compiler_partition};
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-native-image-attach = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/📦️packages/🦀️rust" }
+ semio-framework-native-storage-backend-selection = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧭️selection/📦️packages/🦀️rust" }
+ semio-framework-capacity-run-request = { path = "../../../../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/📦️packages/🦀️rust" }
+ semio-framework-repo-cache-budget = { path = "../../../../../📦️packages/🦀️rust" }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products_attach.rs
+@@ -0,0 +1,500 @@
++use super::*;
++use std::cell::{Cell, RefCell};
++use std::collections::VecDeque;
++
++const MOUNTS: &str = "/dev/disk1 on / (apfs, local)\n";
++
++fn table() -> serde_json::Value {
++    serde_json::from_str(include_str!("../products-attach.json")).unwrap()
++}
++
++fn text(value: &serde_json::Value) -> String {
++    value.as_str().unwrap().to_owned()
++}
++
++fn queue(value: &serde_json::Value) -> RefCell<VecDeque<String>> {
++    RefCell::new(value.as_array().into_iter().flatten().map(text).collect())
++}
++
++fn scratch(name: &str) -> PathBuf {
++    let root = std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).canonicalize().unwrap();
++    let directory = root.join(format!("pa{name}-{}", std::process::id()));
++    let _ = fs::remove_dir_all(&directory);
++    fs::create_dir(&directory).unwrap();
++    directory
++}
++
++#[derive(Clone, Copy, PartialEq)]
++enum State {
++    Absent,
++    Listed,
++    Mounted,
++}
++
++struct Fake {
++    root: String,
++    backing: String,
++    wedged: bool,
++    attaches: RefCell<VecDeque<String>>,
++    detaches: RefCell<VecDeque<String>>,
++    state: Cell<State>,
++    cancel_while_attaching: bool,
++    cancelled: Cell<bool>,
++    late: Cell<Option<State>>,
++    looks: Cell<usize>,
++    programs: RefCell<Vec<String>>,
++    detached: RefCell<Vec<String>>,
++    slots: PathBuf,
++}
++
++impl Fake {
++    fn new(name: &str, image: &str, course: &serde_json::Value) -> Self {
++        Self {
++            root: format!("{image}/m"),
++            backing: format!("{image}/fixed.dmg"),
++            wedged: course["wedged"] == true,
++            attaches: queue(&course["attaches"]),
++            detaches: queue(&course["detaches"]),
++            state: Cell::new(State::Absent),
++            cancel_while_attaching: course["cancel"] == true,
++            cancelled: Cell::new(false),
++            late: Cell::new(course["late"].as_str().map(|late| if late == "mounted" { State::Mounted } else { State::Listed })),
++            looks: Cell::new(0),
++            programs: RefCell::default(),
++            detached: RefCell::default(),
++            slots: scratch(name),
++        }
++    }
++}
++
++impl Drop for Fake {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.slots);
++    }
++}
++
++impl ImageHost for Fake {
++    fn run(&self, program: &str, args: &[String], _: Duration, _: &dyn Fn() -> bool) -> Attempt {
++        self.looks.set(self.looks.get() + 1);
++        if args[0] == "detach" {
++            self.detached.borrow_mut().push(if args[1] == "-force" { "force" } else { "detach" }.to_owned());
++            return match self.detaches.borrow_mut().pop_front().unwrap().as_str() {
++                "ok" => {
++                    self.state.set(State::Absent);
++                    Attempt::Done(String::new())
++                }
++                "busy" => Attempt::Failed("hdiutil: detach failed - Resource busy".into()),
++                _ => Attempt::Failed("hdiutil: detach failed - not permitted".into()),
++            };
++        }
++        assert_eq!(&args[args.len() - 2..], [self.root.clone(), self.backing.clone()]);
++        self.programs.borrow_mut().push(Path::new(program).file_name().unwrap().to_str().unwrap().to_owned());
++        if self.cancel_while_attaching {
++            self.cancelled.set(true);
++        }
++        let refused = || Attempt::Failed("attach failed - not permitted".into());
++        match self.attaches.borrow_mut().pop_front().unwrap().as_str() {
++            "ok" => {
++                self.state.set(State::Mounted);
++                Attempt::Done(String::new())
++            }
++            "busy" => Attempt::Failed("attach failed - Resource busy".into()),
++            "refused" => refused(),
++            "timeout" => Attempt::TimedOut,
++            "late" => {
++                self.state.set(State::Mounted);
++                Attempt::TimedOut
++            }
++            "half" => {
++                self.state.set(State::Listed);
++                refused()
++            }
++            "unmounted" => {
++                self.state.set(State::Listed);
++                Attempt::Done(String::new())
++            }
++            other => panic!("{other}"),
++        }
++    }
++
++    fn images(&self, _: &dyn Fn() -> bool) -> Option<String> {
++        self.looks.set(self.looks.get() + 1);
++        let entity = match self.state.get() {
++            State::Absent => return Some("[]".into()),
++            State::Listed => serde_json::json!({"dev-entry": "/dev/disk9"}),
++            State::Mounted => serde_json::json!({"dev-entry": "/dev/disk9s1", "mount-point": self.root}),
++        };
++        Some(serde_json::json!([{"image-path": self.backing, "system-entities": [entity]}]).to_string())
++    }
++
++    fn mounts(&self) -> Option<String> {
++        self.looks.set(self.looks.get() + 1);
++        Some(match self.state.get() {
++            State::Mounted => format!("{MOUNTS}/dev/disk9s1 on {} (apfs, local)\n", self.root),
++            _ => MOUNTS.into(),
++        })
++    }
++
++    fn wedged(&self) -> bool {
++        self.looks.set(self.looks.get() + 1);
++        self.wedged
++    }
++    fn slots(&self) -> Option<PathBuf> {
++        Some(self.slots.clone())
++    }
++    fn pause(&self, duration: Duration) {
++        if duration == millis(&IMAGE["attachBackoffMilliseconds"].as_array().unwrap()[0]) {
++            if let Some(late) = self.late.take() {
++                self.state.set(late);
++            }
++        }
++    }
++}
++
++fn merged(base: &serde_json::Value, patch: &serde_json::Value) -> serde_json::Value {
++    match (base.as_object(), patch.as_object()) {
++        (Some(base), Some(patch)) => {
++            let mut row = base.clone();
++            for (key, value) in patch {
++                row.insert(key.clone(), merged(base.get(key).unwrap_or(&serde_json::Value::Null), value));
++            }
++            row.into()
++        }
++        _ => patch.clone(),
++    }
++}
++
++fn facts(image: &str, row: &serde_json::Value) -> Facts {
++    let number = |value: &serde_json::Value| value.as_u64().unwrap();
++    let (backing, mount) = (&row["backing"], &row["mount"]);
++    let receipt = row["receipt"].to_string();
++    Facts {
++        image: image.to_owned(),
++        filesystem_bytes: number(&row["declared"]["filesystemBytes"]),
++        capacity_bytes: number(&row["declared"]["maximumPhysicalBytes"]),
++        pending: row["pending"] == true,
++        stage_file: row["stageFile"] == true,
++        receipt: (!row["receipt"].is_null()).then(|| parse_bounded_buffer(&receipt, JsonBufferBounds::for_bytes(receipt.len()), &|| false).unwrap()),
++        folder: Some(number(&row["folder"]["dev"])),
++        backing: backing.is_object().then(|| Backing { dev: number(&backing["dev"]), ino: number(&backing["ino"]), size: number(&backing["size"]), links: number(&backing["links"]), regular: backing["regular"] == true }),
++        mount: mount.is_object().then(|| MountFolder { dev: number(&mount["dev"]), ino: number(&mount["ino"]), mode: number(&mount["mode"]), directory: mount["directory"] == true, entries: number(&mount["entries"]) as usize }),
++        ancestry: row["ancestry"].as_array().unwrap().iter().map(|ino| ino.as_str().unwrap().parse().unwrap()).collect(),
++        images: (!row["images"].is_null()).then(|| listed(&row["images"].to_string()).unwrap()),
++        mounts: row["mounts"].as_str().map(str::to_owned),
++    }
++}
++
++#[test]
++fn the_authored_facts_are_judged_as_declared() {
++    let table = table();
++    for case in table["judge"].as_array().unwrap() {
++        let row = merged(&table["base"], &case["patch"]);
++        let judged = verdict(&facts(table["image"].as_str().unwrap(), &row)).err().map(Unattached::code);
++        assert_eq!(judged, case["expected"].as_str(), "{}", case["name"]);
++    }
++}
++
++#[test]
++fn only_the_device_of_the_own_attachment_is_detached() {
++    let table = table();
++    let backing = format!("{}/fixed.dmg", table["image"].as_str().unwrap());
++    for case in table["detach"].as_array().unwrap() {
++        let images = listed(&case["rows"].to_string()).unwrap();
++        assert_eq!(own_device(&images, &backing).as_deref(), case["expected"].as_str(), "{}", case["name"]);
++    }
++}
++
++#[test]
++fn an_attach_runs_its_authored_course_and_holds_nothing_afterwards() {
++    let table = table();
++    for (index, course) in table["courses"].as_array().unwrap().iter().enumerate() {
++        let fake = Fake::new(&format!("c{index}"), table["image"].as_str().unwrap(), course);
++        let result = attach(&fake, &fake.root, &fake.backing, &|| Ok(()), &|| fake.cancelled.get(), &|_| ());
++        let name = &course["name"];
++        assert_eq!(result.err().map(Unattached::code), course["expected"].as_str(), "{name}");
++        assert_eq!(*fake.programs.borrow(), course["programs"].as_array().unwrap().iter().map(text).collect::<Vec<_>>(), "{name}");
++        assert_eq!(*fake.detached.borrow(), course["detached"].as_array().into_iter().flatten().map(text).collect::<Vec<_>>(), "{name}");
++        if !matches!(course["expected"].as_str(), None | Some("left-attached")) {
++            assert!(fake.state.get() == State::Absent, "{name}");
++        }
++        assert!(LeaseWriteTransaction::try_acquire(&fake.slots, word(&SLOT["resource"]), &|| false).is_ok(), "{name}");
++    }
++}
++
++#[test]
++fn a_born_image_is_attached_under_its_lease_and_a_doubtful_one_is_left_alone() {
++    let table = table();
++    for (index, (fault, expected)) in [
++        ("none", None),
++        ("publication", Some("unsettled")),
++        ("retirement", Some("unsettled")),
++        ("stage", Some("record-mismatch")),
++        ("stray", Some("occupied")),
++        ("replaced", Some("record-mismatch")),
++        ("cancelled", Some("store-Cancelled")),
++        ("ledger-absent", Some("store-Unavailable:boot-ledger-absent")),
++        ("ledger-uncommitted", Some("store-Unavailable:boot-not-committed")),
++    ]
++    .into_iter()
++    .enumerate()
++    {
++        let home = scratch(&format!("f{index}"));
++        let (image, namespace) = (home.join("p"), home.join("l").join("m").join("data"));
++        fs::create_dir_all(home.join("l").join("m")).unwrap();
++        crate::tests::journal_custody::lease_namespace(&namespace, &[]);
++        fs::create_dir(home.join("l").join("boot-recovery")).unwrap();
++        let ledger = home.join("l").join("boot-recovery").join(format!("{}.jsonl", semio_framework_hash::sha256_hex(namespace.to_str().unwrap().as_bytes())));
++        let boot = crate::boot::host_boot().unwrap();
++        fs::write(&ledger, format!("{}\n", serde_json::json!({"v": 1, "type": "commit", "boot": boot, "at": 1, "done": 0, "skipped": 0, "retained": 0}))).unwrap();
++        fs::create_dir_all(image.join("m")).unwrap();
++        fs::write(image.join("fixed.dmg"), b"image").unwrap();
++        let (backing, mount) = (image.join("fixed.dmg").symlink_metadata().unwrap(), image.join("m").symlink_metadata().unwrap());
++        let (filesystem, capacity) = (table["base"]["declared"]["filesystemBytes"].as_u64().unwrap(), table["base"]["declared"]["maximumPhysicalBytes"].as_u64().unwrap());
++        let ancestry: Vec<String> = image.ancestors().skip(1).map(|path| path.symlink_metadata().unwrap().ino().to_string()).collect();
++        fs::write(
++            image.join("image.json"),
++            serde_json::json!({"version": 1, "filesystemBytes": filesystem, "maximumPhysicalBytes": capacity, "dev": backing.dev(), "ino": backing.ino(), "size": backing.len(),
++            "mountDirectory": {"dev": backing.dev().to_string(), "ino": mount.ino().to_string(), "mode": mount.mode()}, "bootSession": "1E4A0CBE-3710-481F-9614-F8F1FCBD61D0", "ancestry": ancestry})
++            .to_string(),
++        )
++        .unwrap();
++        match fault {
++            "none" | "cancelled" => (),
++            "ledger-absent" => fs::remove_file(&ledger).unwrap(),
++            "ledger-uncommitted" => fs::write(&ledger, format!("{}\n", serde_json::json!({"v": 1, "type": "begin", "boot": boot, "at": 1, "steps": 0, "plan": "0".repeat(64)}))).unwrap(),
++            "publication" => fs::create_dir(image.join(".publication")).unwrap(),
++            "retirement" => fs::write(beside(&image, ".retired"), b"").unwrap(),
++            "stage" => fs::write(image.join("substrate-birth.json"), b"{}").unwrap(),
++            "stray" => fs::write(image.join("m").join("left"), b"").unwrap(),
++            "replaced" => {
++                fs::rename(image.join("fixed.dmg"), image.join("old.dmg")).unwrap();
++                fs::write(image.join("fixed.dmg"), b"image").unwrap();
++            }
++            other => panic!("{other}"),
++        }
++        let course = serde_json::json!({"attaches": if expected.is_none() { vec!["ok"] } else { vec![] }});
++        let fake = Fake::new(&format!("s{index}"), image.to_str().unwrap(), &course);
++        let result = ensure(&fake, &namespace, "native-fixed-image:test", &image, filesystem, capacity, &|| fault == "cancelled", &|_| ());
++        let answer = match result {
++            Ok(attached) => attached.err().map(|why| why.code().to_owned()),
++            Err(error) => Some(error.reason()),
++        };
++        assert_eq!(answer.as_deref(), expected, "{fault}");
++        if expected.is_some_and(|code| code.starts_with("store-")) {
++            assert_eq!(fake.looks.get(), 0, "{fault}");
++        }
++        assert_eq!(fake.programs.borrow().len(), usize::from(expected.is_none()), "{fault}");
++        assert!(LeaseWriteTransaction::try_acquire(&namespace, "native-fixed-image:test", &|| false).is_ok(), "{fault}");
++        fs::remove_dir_all(home).unwrap();
++    }
++}
++
++#[test]
++fn every_attach_reason_names_itself_in_english_and_german() {
++    let table = table();
++    for why in [
++        Unattached::Platform,
++        Unattached::LeaseNotMounted,
++        Unattached::Unsettled,
++        Unattached::RecordMismatch,
++        Unattached::Occupied,
++        Unattached::AttachedElsewhere,
++        Unattached::HostWithoutOwners,
++        Unattached::InventoryUnavailable,
++        Unattached::Busy,
++        Unattached::AttachFailed,
++        Unattached::LeftAttached,
++        Unattached::Cancelled,
++    ] {
++        let reason = crate::NoBuildCache::NotMounted(why);
++        for language in ["en", "de"] {
++            assert!(reason.message(language).unwrap().contains(table["reasons"][why.code()][language].as_str().unwrap()), "{language}");
++        }
++        assert_eq!(reason.message("fr"), None);
++    }
++    assert_eq!(table["reasons"].as_object().unwrap().len(), 12);
++}
++
++#[test]
++fn windows_names_the_boot_session_from_the_boot_time() {
++    for case in table()["windowsBoot"].as_array().unwrap() {
++        let ticks = case["ticks"].as_str().unwrap().parse().unwrap();
++        assert_eq!(crate::boot::windows_boot(ticks).as_deref(), case["session"].as_str(), "{}", case["name"]);
++    }
++}
++
++/// 🧫️ A tiny image of the test's own, attached for real through the system tools of macOS.
++#[cfg(target_os = "macos")]
++mod real {
++    use super::*;
++
++    /// 🧹️ Detaches what the inventory lists for exactly this test's backing file, then removes its folder; it keeps the folder and names both when it cannot.
++    struct Own {
++        folder: PathBuf,
++        image: PathBuf,
++    }
++
++    impl Own {
++        fn new() -> Self {
++            let scratch = PathBuf::from(std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").expect("SEMIO_TEST_ARTIFACT_DIR names the scratch folder of this test")).canonicalize().unwrap();
++            assert!(!scratch.components().any(|part| matches!(part.as_os_str().to_str(), Some(".cache" | ".l"))), "refusing to attach below {}", scratch.display());
++            let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
++            let folder = scratch.join(format!("attach-{}-{stamp}", std::process::id()));
++            fs::create_dir(&folder).unwrap();
++            let image = folder.join("p");
++            fs::create_dir_all(image.join("m")).unwrap();
++            Self { folder, image }
++        }
++
++        fn backing(&self) -> String {
++            self.image.join("fixed.dmg").to_str().unwrap().to_owned()
++        }
++
++        fn root(&self) -> String {
++            self.image.join("m").to_str().unwrap().to_owned()
++        }
++
++        fn create(&self) {
++            let seed = self.folder.join("seed");
++            fs::create_dir(&seed).unwrap();
++            assert!(ensure_markers(&seed).failed.is_empty());
++            let megabytes = number(&IMAGE["minimumFilesystemBytes"]) / number(&IMAGE["unitBytes"]);
++            let args = ["create", "-size", &format!("{megabytes}m"), "-format", "UDRW", "-nospotlight", "-fs", word(&IMAGE["filesystem"]), "-volname", "semio-attach-test", "-srcfolder", seed.to_str().unwrap(), &self.backing()].map(str::to_owned);
++            let created = capture(word(&DETACH["program"]), &args, None, millis(&DETACH["commandMilliseconds"]), &|| false);
++            assert!(
++                matches!(created, Attempt::Done(_)),
++                "{}",
++                match created {
++                    Attempt::Failed(error) => error,
++                    _ => "hdiutil create did not finish".into(),
++                }
++            );
++        }
++
++        fn listed(&self) -> bool {
++            inventory(&System, &|| false).expect("readable inventory").iter().any(|image| image.path == self.backing())
++        }
++
++        fn absent(&self) -> Result<(), Unattached> {
++            if self.listed() {
++                Err(Unattached::AttachedElsewhere)
++            } else {
++                Ok(())
++            }
++        }
++    }
++
++    impl Drop for Own {
++        fn drop(&mut self) {
++            let backing = self.backing();
++            let Some(images) = inventory(&System, &|| false) else {
++                eprintln!("the inventory is unreadable; look for {backing}, its folder stays");
++                return;
++            };
++            if images.iter().any(|image| image.path == backing) {
++                let device = own_device(&images, &backing);
++                let gone = device.as_deref().is_some_and(|device| detach(&System, device)) && inventory(&System, &|| false).is_some_and(|images| images.iter().all(|image| image.path != backing));
++                if !gone {
++                    eprintln!("still attached: device {} of {backing}, its folder stays", device.as_deref().unwrap_or("unknown"));
++                    return;
++                }
++            }
++            if volume(&self.image) || System.mounts().is_none_or(|table| mounted_at(&table, &self.root())) {
++                eprintln!("a volume may still be mounted at {}, the folder stays", self.root());
++                return;
++            }
++            let _ = fs::remove_dir_all(&self.folder);
++        }
++    }
++
++    /// 🎭️ The system host with one fault: the attach really runs, and then either its end is reported as a timeout while the inventory hides the image until the check before the next attempt, or it is cancelled while it runs.
++    struct Faulty {
++        late: bool,
++        cancel: bool,
++        hidden: Cell<bool>,
++        cancelled: Cell<bool>,
++        attaches: Cell<usize>,
++    }
++
++    impl Faulty {
++        fn new(late: bool, cancel: bool) -> Self {
++            Self { late, cancel, hidden: Cell::new(false), cancelled: Cell::new(false), attaches: Cell::new(0) }
++        }
++    }
++
++    impl ImageHost for Faulty {
++        fn run(&self, program: &str, args: &[String], limit: Duration, cancelled: &dyn Fn() -> bool) -> Attempt {
++            if args[0] == "detach" {
++                return System.run(program, args, limit, cancelled);
++            }
++            self.attaches.set(self.attaches.get() + 1);
++            if self.cancel {
++                self.cancelled.set(true);
++            }
++            let ran = System.run(program, args, limit, cancelled);
++            if !self.late {
++                return ran;
++            }
++            assert!(matches!(ran, Attempt::Done(_)), "the real attach has to finish");
++            self.hidden.set(true);
++            Attempt::TimedOut
++        }
++
++        fn images(&self, cancelled: &dyn Fn() -> bool) -> Option<String> {
++            if self.hidden.get() {
++                Some("[]".into())
++            } else {
++                System.images(cancelled)
++            }
++        }
++
++        fn mounts(&self) -> Option<String> {
++            System.mounts()
++        }
++
++        fn wedged(&self) -> bool {
++            System.wedged()
++        }
++
++        fn slots(&self) -> Option<PathBuf> {
++            System.slots()
++        }
++
++        fn pause(&self, duration: Duration) {
++            if duration == millis(&IMAGE["attachBackoffMilliseconds"].as_array().unwrap()[0]) {
++                self.hidden.set(false);
++            }
++            System.pause(duration);
++        }
++    }
++
++    #[test]
++    #[ignore = "attaches a tiny image of its own in the scratch folder"]
++    fn a_tiny_image_of_its_own_is_attached_adopted_late_and_rolled_back() {
++        let own = Own::new();
++        own.create();
++        let (root, backing) = (own.root(), own.backing());
++
++        assert_eq!(attach(&System, &root, &backing, &|| own.absent(), &|| false, &|_| ()), Ok(()));
++        assert!(attached(&System, &root, &backing) && volume(&own.image));
++        let file = own.image.join("m").join("written");
++        fs::write(&file, b"attached").unwrap();
++        assert_eq!(fs::read(&file).unwrap(), b"attached");
++        let device = own_device(&inventory(&System, &|| false).unwrap(), &backing).expect("one own device");
++        assert!(detach(&System, &device), "{device} of {backing}");
++        assert!(!own.listed() && !volume(&own.image));
++
++        let late = Faulty::new(true, false);
++        assert_eq!(attach(&late, &root, &backing, &|| own.absent(), &|| false, &|_| ()), Ok(()));
++        assert_eq!(late.attaches.get(), 1);
++        assert!(attached(&System, &root, &backing));
++        assert_eq!(fs::read(&file).unwrap(), b"attached");
++        assert!(roll_back(&System, &backing));
++        assert!(!own.listed() && !volume(&own.image));
++
++        let cancelled = Faulty::new(false, true);
++        assert_eq!(attach(&cancelled, &root, &backing, &|| own.absent(), &|| cancelled.cancelled.get(), &|_| ()), Err(Unattached::Cancelled));
++        assert_eq!(cancelled.attaches.get(), 1);
++        assert!(!own.listed() && !volume(&own.image));
++    }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products_writer.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products_writer.rs
+@@ -5,17 +5,19 @@
+ #[test]
+ fn every_reason_names_itself_in_english_and_german_and_in_no_default_language() {
+     let table = table();
+-    for reason in [NoBuildCache::NotBorn, NoBuildCache::NotMounted, NoBuildCache::PlatformUnsupported, NoBuildCache::Refused(Cancelled)] {
++    let attach: serde_json::Value = serde_json::from_str(include_str!("../products-attach.json")).unwrap();
++    for reason in [NoBuildCache::NotBorn, NoBuildCache::NotMounted(Unattached::LeaseNotMounted), NoBuildCache::PlatformUnsupported, NoBuildCache::Refused(Cancelled)] {
+         for language in ["en", "de"] {
+             let authored = table["messages"][reason.code()][language].as_str().unwrap();
+-            assert_eq!(reason.message(language).unwrap(), authored.replace("<reason>", "store-Cancelled"), "{language}");
++            let detail = match reason { NoBuildCache::NotMounted(why) => attach["reasons"][why.code()][language].as_str().unwrap().to_owned(), _ => "store-Cancelled".to_owned() };
++            assert_eq!(reason.message(language).unwrap(), authored.replace("<reason>", &detail), "{language}");
+         }
+         assert_ne!(reason.message("en"), reason.message("de"));
+         assert_eq!(reason.message("fr"), None);
+     }
+ }
+ 
+-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
++#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
+ #[test]
+ fn a_platform_without_a_writer_never_runs_the_body() {
+     let result = write_existing_repository_products(&std::env::temp_dir(), GraphStoreBackend::Directory, Instant::now(), &|| false, &|_| (),
+@@ -189,7 +191,11 @@
+                 }
+                 Err(reason) => {
+                     assert_eq!(reason.code(), expected, "{case}");
+-                    let detail = match reason { NoBuildCache::Refused(error) => Some(error.reason()), _ => None };
++                    let detail = match reason {
++                        NoBuildCache::Refused(error) => Some(error.reason()),
++                        NoBuildCache::NotMounted(why) => Some(why.code().to_owned()),
++                        _ => None,
++                    };
+                     assert_eq!(detail.as_deref(), case["reason"].as_str(), "{case}");
+                 }
+             }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products-attach.test.ts
+@@ -0,0 +1,86 @@
++import{describe,expect,test}from"bun:test";
++import{createHash}from"node:crypto";
++import{mkdirSync,mkdtempSync,realpathSync,rmSync}from"node:fs";
++import{tmpdir}from"node:os";
++import{join}from"node:path";
++import{planImageDetachV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/💿️image-detach/🟦️.ts";
++import imageSchema from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json" with{type:"json"};
++import mountSchema from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️.json" with{type:"json"};
++import{requireNativeImageEnvelopeV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
++import{nativeImageMountModeAdmittedV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
++import{requireNativeImageAncestryBindingV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🟦️.ts";
++import{windowsBootEpochMsFromTimeOfDayV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🕰️clock/🪟️native/🟦️.ts";
++import{NativeImageAttachDeadlineErrorV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🚪️attach-admission/🟦️.ts";
++import{attachNativeImageV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/🟦️.ts";
++import{nativeImageHostMountOfV1}from"../../../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👤️owners/🟦️.ts";
++import{validateJsonSchemaSubset}from"../../../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
++import shared from"../products-attach.json" with{type:"json"};
++import sharedSchema from"../products-attach.schema.json" with{type:"json"};
++
++type Row=Record<string,any>;
++const table=shared as Row,below=(root:string,point:unknown)=>typeof point==="string"&&(point===root||point.startsWith(root+"/"));
++const merged=(base:any,patch:any):any=>patch!==null&&typeof patch==="object"&&!Array.isArray(patch)&&base!==null&&typeof base==="object"?Object.fromEntries([...new Set([...Object.keys(base),...Object.keys(patch)])].map(key=>[key,key in patch?merged(base[key],patch[key]):base[key]])):patch;
++const holds=(run:()=>void):boolean=>{try{run();return true;}catch{return false;}};
++
++/** ⚖️ The checks of the existing-only remounting open in their order, each decision by the TypeScript function that owns it where one exists. */
++function judge(row:Row):string|null{
++ const{declared,receipt,backing,mount}=row,image=table.image as string,file=image+"/fixed.dmg",root=image+"/m";
++ if(!holds(()=>requireNativeImageEnvelopeV1(declared)))return"record-mismatch";
++ if(row.pending)return"unsettled";
++ if(row.stageFile||receipt===null)return"record-mismatch";
++ const published=Object.fromEntries(Object.entries(receipt).filter(([,value])=>value!==null));
++ if(validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,published,imageSchema,[mountSchema]).length||receipt.filesystemBytes!==declared.filesystemBytes||receipt.maximumPhysicalBytes>declared.maximumPhysicalBytes)return"record-mismatch";
++ if(!backing||!mount||!backing.regular||backing.links!==1||backing.dev!==row.folder.dev||backing.ino!==receipt.ino||backing.size!==receipt.size||backing.size>receipt.maximumPhysicalBytes||!mount.directory)return"record-mismatch";
++ if(!holds(()=>requireNativeImageAncestryBindingV1({published:receipt.ancestry,current:row.ancestry})))return"record-mismatch";
++ if(mount.dev!==backing.dev)return"occupied";
++ if(receipt.mountDirectory.dev!==String(receipt.dev)||receipt.mountDirectory.ino!==String(mount.ino)||!nativeImageMountModeAdmittedV1(receipt.mountDirectory.mode,mount.mode))return"record-mismatch";
++ if(row.images===null)return"inventory-unavailable";
++ if(row.images.some((listed:Row)=>listed["image-path"]===file))return"attached-elsewhere";
++ if(row.images.some((listed:Row)=>listed["system-entities"].some((entity:Row)=>below(root,entity["mount-point"]))))return"occupied";
++ if(row.mounts===null)return"inventory-unavailable";
++ if(nativeImageHostMountOfV1(row.mounts,root).mountPoint===root)return"occupied";
++ if(!nativeImageHostMountOfV1(row.mounts,image).owners)return"host-without-owners";
++ return mount.entries===0?null:"occupied";
++}
++
++/** 🧪️ A kernel image inventory as `hdiutil info -plist` prints it. */
++const plist=(rows:readonly Row[])=>{const value=(item:any):string=>Array.isArray(item)?`<array>${item.map(value).join("")}</array>`:typeof item==="object"?`<dict>${Object.entries(item).map(([key,entry])=>`<key>${key}</key>${value(entry)}`).join("")}</dict>`:`<string>${item}</string>`;return`<?xml version="1.0" encoding="UTF-8"?><plist version="1.0">${value({images:rows})}</plist>`;};
++
++describe("products attach",()=>{
++ test("the shared cases follow their schema and name every reason in English and German",()=>{
++  expect(validateJsonSchemaSubset(sharedSchema,table,sharedSchema)).toEqual([]);
++  for(const text of Object.values(table.reasons) as Row[])expect(text.en).not.toBe(text.de);
++ });
++ test.each(table.judge as Row[])("judges $name",row=>{expect(judge(merged(table.base,row.patch))).toBe(row.expected);});
++ test.each(table.detach as Row[])("detaches $name",row=>{
++  const whole=(device:string)=>device.replace(/^(\/dev\/disk[0-9]+)(s[0-9]+)*$/u,"$1"),image=table.image+"/fixed.dmg";
++  const rows=(row.rows as Row[]).map(listed=>({image:listed["image-path"],devices:[...new Set<string>(listed["system-entities"].map((entity:Row)=>whole(entity["dev-entry"])))],mounts:listed["system-entities"].flatMap((entity:Row)=>entity["mount-point"]??[])}));
++  const device=rows.find(listed=>listed.image===image)?.devices[0],verdict=device===undefined?undefined:planImageDetachV1(rows,{image,device,deviceAttachedByCaller:true},undefined);
++  expect(verdict?.action==="detach"?verdict.target:null).toBe(row.expected);
++ });
++ test.each((table.courses as Row[]).filter(row=>row.typescript))("attaches: $name",async row=>{
++  const home=realpathSync(mkdtempSync(join(tmpdir(),"pa-"))),root=join(home,"m"),image=join(home,"fixed.dmg"),steps=[...row.attaches],programs:string[]=[];
++  mkdirSync(root);
++  let mounted=false;
++  const run=async(program:string,args:readonly string[]):Promise<string>=>{
++   if(args[0]==="info")return plist(mounted?[{"image-path":image,"system-entities":[{"dev-entry":"/dev/disk9s1","mount-point":root}]}]:[]);
++   if(!args.includes(root))throw Error("unexpected command");
++   programs.push(program.split("/").pop()!);
++   const step=steps.shift();
++   if(step==="ok"||step==="late")mounted=true;
++   if(step==="timeout"||step==="late")throw new NativeImageAttachDeadlineErrorV1(90000);
++   if(step==="busy")throw Error("attach failed - Resource busy");
++   if(step!=="ok")throw Error("attach failed - not permitted");
++   return"";
++  };
++  try{
++   const attached=await attachNativeImageV1(run,root,image,{sleep:async()=>{},alive:()=>true,storageKit:async()=>row.wedged?"wedged":"healthy",markers:()=>{}}).then(()=>null,()=>"attach-failed");
++   expect([attached,programs]).toEqual([row.expected,row.programs]);
++  }finally{rmSync(home,{recursive:true,force:true});}
++ });
++ test.each(table.windowsBoot as Row[])("names the Windows boot session of $name",row=>{
++  const record=Buffer.alloc(48);record.writeBigInt64LE(BigInt(row.ticks),0);
++  const epoch=windowsBootEpochMsFromTimeOfDayV1(record),hex=createHash("sha256").update("boot:"+epoch).digest("hex").slice(0,32).toUpperCase();
++  expect(epoch===null?null:`${hex.slice(0,8)}-${hex.slice(8,12)}-${hex.slice(12,16)}-${hex.slice(16,20)}-${hex.slice(20,32)}`).toBe(row.session);
++ });
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products-writer-oracle.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/🧪️tests/products-writer-oracle.py
+@@ -1,7 +1,10 @@
+-"""🔮️ Derives the outcomes of products-writer.json from the written rules and the authored budget, standard library only."""
++"""🔮️ Derives the outcomes of products-writer.json from the written rules and the authored budget, and the Windows boot sessions of products-attach.json from the FILETIME definition, standard library only."""
+ 
++import datetime
++import hashlib
+ import json
+ import pathlib
++import uuid
+ 
+ HERE = pathlib.Path(__file__).resolve().parent
+ TABLE = json.loads((HERE.parent / "products-writer.json").read_text(encoding="utf-8"))
+@@ -24,8 +27,8 @@
+     images = (case["leases"], case["products"])
+     if any(state not in BORN for state in images):
+         return "not-born", None
+-    if case["backend"] == "mounted" and any(state != "born" for state in images):
+-        return "not-mounted", None
++    if case["backend"] == "mounted" and case["leases"] != "born":
++        return "not-mounted", "lease-not-mounted"
+     if case["fault"] not in TOLERATED:
+         return "store-refused", FAULTS[case["fault"]]
+     return "admitted", None
+@@ -38,5 +41,19 @@
+ assert codes == set(TABLE["messages"])
+ for code, texts in TABLE["messages"].items():
+     assert set(texts) == {"en", "de"} and texts["en"] != texts["de"], code
+-    assert all(("<reason>" in text) == (code == "store-refused") for text in texts.values()), code
+-print(f"{len(TABLE['cases'])} cases and {len(TABLE['messages'])} messages agree")
++    assert all(("<reason>" in text) == (code in ("store-refused", "not-mounted")) for text in texts.values()), code
++
++ATTACH = json.loads((HERE.parent / "products-attach.json").read_text(encoding="utf-8"))
++for code, texts in ATTACH["reasons"].items():
++    assert set(texts) == {"en", "de"} and texts["en"] != texts["de"], code
++for row in ATTACH["judge"] + ATTACH["courses"]:
++    assert row["expected"] is None or row["expected"] in ATTACH["reasons"], row["name"]
++for row in ATTACH["windowsBoot"]:
++    ticks, session = int(row["ticks"]), None
++    if ticks > 0:
++        since = datetime.datetime(1601, 1, 1) + datetime.timedelta(milliseconds=ticks // 10_000) - datetime.datetime(1970, 1, 1)
++        epoch = since // datetime.timedelta(milliseconds=1)
++        if epoch > 0:
++            session = str(uuid.UUID(bytes=hashlib.sha256(f"boot:{epoch}".encode()).digest()[:16])).upper()
++    assert session == row["session"], row["name"]
++print(f"{len(TABLE['cases'])} cases, {len(TABLE['messages'])} messages, {len(ATTACH['reasons'])} attach reasons and {len(ATTACH['windowsBoot'])} boot sessions agree")

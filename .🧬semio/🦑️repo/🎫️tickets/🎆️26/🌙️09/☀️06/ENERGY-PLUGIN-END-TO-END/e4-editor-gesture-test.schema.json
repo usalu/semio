@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "test",
+    "assertionAnchors",
+    "paidActionAnchor",
+    "target"
+  ],
+  "properties": {
+    "test": {
+      "type": "string",
+      "minLength": 1
+    },
+    "assertionAnchors": {
+      "type": "array",
+      "minItems": 7,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "paidActionAnchor": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "const": "direct_editing_law"
+    }
+  }
+}

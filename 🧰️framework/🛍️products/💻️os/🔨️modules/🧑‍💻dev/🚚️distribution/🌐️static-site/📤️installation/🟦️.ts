@@ -158,11 +158,15 @@ export async function recoverStaticSite(target: string): Promise<boolean> {
   return true;
 }
 
-/** 📤️ Exchanges staged release entries for checkout entries, retaining the previous release until installation commits. */
+/** 📤️ Exchanges staged release entries and retains the previous release until optional verification succeeds. */
 export async function installPreparedStaticSiteV1(
   target: string,
   plan: InstallationPlan,
-  options: Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number, path: string) => void }> = {},
+  options: Readonly<{
+    signal?: AbortSignal;
+    progress?: (done: number, total: number, path: string) => void;
+    verify?: () => Promise<void>;
+  }> = {},
 ): Promise<void> {
   const paths = installPaths(target, plan);
   assertStaticSiteInstallationPathsV1(target, [...plan.remove, ...plan.add]);
@@ -211,6 +215,8 @@ export async function installPreparedStaticSiteV1(
       await rename(join(staged, path), join(root, path));
       options.progress?.(index + 1, plan.add.length, path);
     }
+    options.signal?.throwIfAborted();
+    await options.verify?.();
     options.signal?.throwIfAborted();
   } catch (error) {
     await recoverStaticSite(root);

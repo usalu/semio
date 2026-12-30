@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { buildIconCamera } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx";
 import { JSDOM } from "jsdom";
-import { drawIconSvg, type IconDrawingOptions } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
+import { drawIconSvg, type IconDrawingOptions, ICON_SOURCE_LAYER, ICON_SOURCE_NODE, ICON_SOURCE_ROOT } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🟦️.ts";
 import { bakeModel, collectPrimitives } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/🧊️model/🟦️.ts";
 import { Slices } from "../../../../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🖋️drawing/⏱️slices/🟦️.ts";
 import type { IconRenderRequest } from "@semio-tech/ui-styling";
@@ -36,6 +36,12 @@ interface Fixture {
   }[];
   frustum: { id: string; input: [ClipPoint, ClipPoint]; clipped: [ClipPoint, ClipPoint] | null }[];
   brepScene: { source: object; visible: string[]; hidden: string[] };
+  brepAssembly: {
+    parts: { layer: string; position: [number, number, number] }[];
+    curve: { origin: Point; direction: Point; range: [number, number] };
+    meshLayer: string;
+    mesh: [Point, Point, Point];
+  };
   meshScene: {
     camera: { projection: "orthographic"; position: [number, number, number]; up: [number, number, number]; target: [number, number, number]; zoom: number };
     positions: Point[];
@@ -64,8 +70,8 @@ interface Fixture {
 const fixture: Fixture = JSON.parse(readFileSync(new URL("../🧫️fixtures/🕶️line-visibility/🔣️.json", import.meta.url), "utf8"));
 
 /** 🪟️ Draws a scene and places the parsed drawing into an SVG element the assertions read. */
-async function drawInto(svg: Element, scene: Scene, camera: OrthographicCamera, request: IconRenderRequest, stroke: string | null, signal?: AbortSignal, brep?: IconDrawingOptions["brep"]): Promise<void> {
-  const markup = await drawIconSvg(scene, camera, request, { stroke, signal, brep });
+async function drawInto(svg: Element, scene: Scene, camera: OrthographicCamera, request: IconRenderRequest, stroke: string | null, signal?: AbortSignal, breps?: IconDrawingOptions["breps"]): Promise<void> {
+  const markup = await drawIconSvg(scene, camera, request, { stroke, signal, breps });
   const drawn = new new JSDOM("").window.DOMParser().parseFromString(markup, "image/svg+xml").documentElement;
   svg.replaceChildren(...[...drawn.childNodes].map((node) => svg.ownerDocument.importNode(node, true)));
 }
@@ -327,6 +333,63 @@ test("fills and lines share baked instance and morph geometry", async () => {
   }
 });
 
+test("independent BRep placements keep the boundaries of neighbouring mesh sources", async () => {
+  const { brepAssembly: example } = fixture;
+  const scene = new Scene();
+  const surrogate = new BufferGeometry();
+  surrogate.setAttribute("position", new Float32BufferAttribute([-5, 0, 0, 5, 0, 0, 0, 4, 0], 3));
+  const surface = new MeshBasicMaterial({ side: DoubleSide });
+  const breps = example.parts.map(({ layer, position }) => {
+    const source = new Scene();
+    source.position.fromArray(position);
+    source.userData[ICON_SOURCE_ROOT] = true;
+    const face = new Mesh(surrogate, surface);
+    face.userData[ICON_SOURCE_LAYER] = layer;
+    face.userData[ICON_SOURCE_NODE] = 0;
+    source.add(face);
+    scene.add(source);
+    const payload = decodePayload(new TextEncoder().encode(JSON.stringify({ version: 1, edges: [{ id: layer, layer, curve: example.curve }] })));
+    return { source, payload, matrixWorld: () => source.matrixWorld.elements };
+  });
+  const geometry = new BufferGeometry();
+  geometry.setAttribute("position", new Float32BufferAttribute(example.mesh.flat(), 3));
+  const mesh = new Mesh(geometry, surface);
+  mesh.userData[ICON_SOURCE_LAYER] = example.meshLayer;
+  mesh.userData[ICON_SOURCE_NODE] = 0;
+  const meshSource = new Scene();
+  meshSource.userData[ICON_SOURCE_ROOT] = true;
+  meshSource.add(mesh);
+  scene.add(meshSource);
+  const request: IconRenderRequest = {
+    assetUrl: "assembly.glb", width: 100, height: 100, format: "svg",
+    camera: { projection: "orthographic", position: [0, 0, 100], target: [0, 0, 0], up: [0, 1, 0], zoom: 1 },
+    drawing: { fill: false },
+  };
+  const camera = buildIconCamera(request);
+  camera.updateMatrixWorld();
+  const project = (point: Point) => {
+    const { x, y } = new Vector3(...point).project(camera);
+    return [Math.round(x * request.width / 2), Math.round(-y * request.height / 2)] as const;
+  };
+  const expected = (a: Point, b: Point) => sorted([[...project(a), ...project(b)]]);
+  async function render() {
+    const svg = await drawIconSvg(scene, camera, request, { stroke: "#000000", breps });
+    const dom = new JSDOM(svg, { contentType: "image/svg+xml" });
+    return (layer: string) => sorted([...dom.window.document.querySelectorAll(`[data-layer="${layer}"] path`)].flatMap((path) => chainSegments(path.getAttribute("d") ?? "")));
+  }
+  const paths = await render();
+  for (const { layer, position } of example.parts) {
+    const along = (parameter: number): Point => example.curve.origin.map((coordinate, axis) => coordinate + example.curve.direction[axis]! * parameter + position[axis]!) as unknown as Point;
+    expect(paths(layer)).toEqual(expected(along(example.curve.range[0]), along(example.curve.range[1])));
+  }
+  expect(paths(example.meshLayer)).toEqual(sorted(example.mesh.flatMap((point, index) => expected(point, example.mesh[(index + 1) % 3]!))));
+  breps[0]!.source.visible = false;
+  const filtered = await render();
+  expect(filtered(example.parts[0]!.layer)).toEqual([]);
+  expect(filtered(example.parts[1]!.layer)).toEqual(paths(example.parts[1]!.layer));
+  expect(filtered(example.meshLayer)).toEqual(paths(example.meshLayer));
+});
+
 test("BRep trim replaces tessellated boundaries and preserves exact hidden intervals", async () => {
   const dom = new JSDOM("");
   const previousDocument = Object.getOwnPropertyDescriptor(globalThis, "document");
@@ -346,10 +409,10 @@ test("BRep trim replaces tessellated boundaries and preserves exact hidden inter
     camera.up.set(...meshScene.camera.up);
     camera.lookAt(...meshScene.camera.target);
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    const brep = { matrixWorld: () => frame.matrixWorld.elements, payload: decodePayload(new TextEncoder().encode(JSON.stringify(brepScene.source))) };
+    const breps = [{ source: scene, matrixWorld: () => frame.matrixWorld.elements, payload: decodePayload(new TextEncoder().encode(JSON.stringify(brepScene.source))) }];
     const lights = { ambientIntensity: 1, ambientColor: "#ffffff", sunAzimuth: 0, sunElevation: 90, sunIntensity: 0, sunColor: "#ffffff" };
     const request = { assetUrl: "brep.glb", format: "svg", width, height, camera: meshScene.camera, lights, drawing: { fill: false, visibleLines: true, hiddenLines: true } } as const;
-    await drawInto(svg, scene, camera, request, "#000000", undefined, brep);
+    await drawInto(svg, scene, camera, request, "#000000", undefined, breps);
     const paths = (layer: string) => {
       const data = svg.querySelector(`#${layer}-lines path`)?.getAttribute("d");
       return data ? sorted(chainSegments(data)) : undefined;
@@ -357,7 +420,7 @@ test("BRep trim replaces tessellated boundaries and preserves exact hidden inter
     const expected = (lines: readonly string[]) => sorted(lines.flatMap(chainSegments));
     expect(paths("visible")).toEqual(expected(brepScene.visible));
     expect(paths("hidden")).toEqual(expected(brepScene.hidden));
-    await drawInto(svg, scene, camera, { ...request, drawing: { ...request.drawing, visibleLines: false } }, "#000000", undefined, brep);
+    await drawInto(svg, scene, camera, { ...request, drawing: { ...request.drawing, visibleLines: false } }, "#000000", undefined, breps);
     expect(paths("visible")).toBeUndefined();
     expect(paths("hidden")).toEqual(expected(brepScene.hidden));
   } finally {

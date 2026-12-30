@@ -1,0 +1,45 @@
+{
+  "schema": "semio.open-claim-cleanup/v1",
+  "cases": [
+    {
+      "id": "track-fails",
+      "track": "fail",
+      "outcome": "none",
+      "finish": "none",
+      "release": true,
+      "notice": "failed"
+    },
+    {
+      "id": "bad-file",
+      "track": "ok",
+      "outcome": "refused",
+      "finish": "ok",
+      "release": true,
+      "notice": "refused"
+    },
+    {
+      "id": "finish-fails",
+      "track": "ok",
+      "outcome": "refused",
+      "finish": "fail",
+      "release": true,
+      "notice": "refused"
+    },
+    {
+      "id": "cancelled",
+      "track": "ok",
+      "outcome": "cancelled",
+      "finish": "ok",
+      "release": true,
+      "notice": "cancelled"
+    },
+    {
+      "id": "opened",
+      "track": "ok",
+      "outcome": "opened",
+      "finish": "ok",
+      "release": true,
+      "notice": "opened"
+    }
+  ]
+}

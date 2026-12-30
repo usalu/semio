@@ -1,0 +1,26 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🦀️.rs
+@@ -366,7 +366,13 @@
+     }
+ }
+ 
+-/// ⚖️ The remedy law over one document: every remedy of every check of its report must (1) carry EN and DE text, (2) be an advisory (`applicable: false`, no options) or name an existing field, numeric for `AtLeast` / `AtMost` / `Exactly` and with at least one option for `OneOf`, (3) apply without a fault and yield a document that decodes (so an enum token, a count and a text field stay valid), (4) write a finite value inside the field's hard range (`limits(path)`, the field meta range; the schema types are enforced by the decode) and (5) lower the check's utilisation or its severity when the report is evaluated again (a `Remove` and the fix of an invalid-input check, id with `.input.`, may drop the check). Returns one finding per violation, empty when the law holds.
++/// 🧾️ Whether applying `remedy` settled an evidence row that stays open because its registry value is unverified: such a row has no utilisation and keeps its status, so the only visible improvement is that it no longer asks for a change of the same field.
++fn settles_open_evidence(check: &CheckResult, remedy: &Remedy, updated: &CheckResult) -> bool {
++    let open = |row: &CheckResult| row.evidence_only && row.status == CheckStatus::UnverifiedBasis;
++    open(check) && open(updated) && updated.remedies.iter().all(|left| left.target.path != remedy.target.path)
++}
++
++/// ⚖️ The remedy law over one document: every remedy of every check of its report must (1) carry EN and DE text, (2) be an advisory (`applicable: false`, no options) or name an existing field, numeric for `AtLeast` / `AtMost` / `Exactly` and with at least one option for `OneOf`, (3) apply without a fault and yield a document that decodes (so an enum token, a count and a text field stay valid), (4) write a finite value inside the field's hard range (`limits(path)`, the field meta range; the schema types are enforced by the decode) and (5) lower the check's utilisation or its severity when the report is evaluated again, or settle an evidence row that stays open on an unverified basis ([`settles_open_evidence`]) (a `Remove` and the fix of an invalid-input check, id with `.input.`, may drop the check). Returns one finding per violation, empty when the law holds.
+ pub fn remedy_law_findings<S>(label: &str, document: &S, evaluate: impl Fn(&S) -> CheckReport, limits: impl Fn(&str) -> Option<(f64, f64)>) -> Vec<String>
+ where
+     S: semio_framework_value::ToValue + semio_framework_value::FromValue,
+@@ -440,7 +446,7 @@
+                     None => findings.push(format!("{at}: the check vanished after applying option {option}")),
+                     Some(updated) => {
+                         let lowered = remedy_severity(&updated.status) < remedy_severity(&check.status) || updated.utilization < check.utilization;
+-                        if !lowered {
++                        if !lowered && !settles_open_evidence(check, remedy, updated) {
+                             findings.push(format!("{at}: option {option} does not help: {:?} u {:.4} -> {:?} u {:.4}", check.status, check.utilization, updated.status, updated.utilization));
+                         }
+                     }

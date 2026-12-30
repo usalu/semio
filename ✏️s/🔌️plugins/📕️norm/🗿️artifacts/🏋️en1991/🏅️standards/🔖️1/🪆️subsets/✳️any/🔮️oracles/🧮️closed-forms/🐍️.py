@@ -55,22 +55,22 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
     """🧪 Third-party values of one catalogue entry for the keys it can derive independently."""
     out: dict[str, float] = {}
     if entry == "E12.04":
-        av, ah, h = sp.Float(n["alpha_v"]), sp.Float(n.get("alpha_h", 0.0)), sp.Float(n["height"])
+        av, ah, h = sp.Float(n["alpha_v"]), sp.Float(n["alpha_h"]), sp.Float(n["height"])
         bv = sp.Max(10, sp.Rational(25, 2) * (1 + 10 * av - av**2))
         wf = sp.Max(sp.Rational(1, 2), (6 / h) ** sp.Float(0.3) * (sp.Float(0.62) + 90 * (sp.Float(0.4) - av) ** 4 / (1 + bv * ah)))
         out["t_ed"] = float(n["q_fd_mj"] * n["k_b"] * wf * 60)
     elif entry == "E12.07":
         g, q, psi = sp.symbols("g q psi")
-        out["eta_fi"] = float(((g + psi * q) / (sp.Float(n.get("gamma_g", 1.35)) * g + sp.Float(n.get("gamma_q", 1.5)) * q)).subs({g: n["g_k"], q: n["q_k"], psi: n["psi"]}))
+        out["eta_fi"] = float(((g + psi * q) / (sp.Float(n["gamma_g"]) * g + sp.Float(n["gamma_q"]) * q)).subs({g: n["g_k"], q: n["q_k"], psi: n["psi"]}))
     elif entry == "E13.03":
         mu1 = interpolate.interp1d([0.0, 30.0, 60.0], [0.8, 0.8, 0.0], bounds_error=False, fill_value=(0.8, 0.0))
         out["mu1"] = float(mu1(n["alpha"]))
     elif entry == "E13.05":
         out["mu3"] = float(sp.Min(2, sp.Float(0.2) + 10 * sp.Float(n["h"]) / sp.Float(n["b"])))
     elif entry == "E13.06":
-        raw = sp.Float(2000) * sp.Float(n["h"]) / sp.Float(n["s_k"])
+        raw = sp.Float(ndp("1-3.snow-density", "en")) * sp.Float(n["h"]) / sp.Float(n["s_k"])
         cap = ndp("snow.drift-mu2-cap", annex)
-        out.update({"mu2_raw": float(raw), "mu2": float(sp.Min(cap, sp.Max(sp.Rational(4, 5), raw))), "l_s": float(sp.Max(5, sp.Min(15, 2 * sp.Float(n["h"]))))})
+        out.update({"mu2_raw": float(raw), "mu2": float(sp.Min(cap, sp.Max(sp.Rational(4, 5), raw))), "l_s": float(sp.Max(ndp("1-3.drift-length-min", "en"), sp.Min(ndp("1-3.drift-length-max", "en"), 2 * sp.Float(n["h"]))))})
     elif entry == "E12.05":
         d, q, zz = sp.Float(n["d"]), sp.Float(n["q_w"]), sp.Float(n["z"])
         z_virtual = -sp.Float(1.02) * d + sp.Float(0.00524) * q ** sp.Float(0.4)
@@ -82,52 +82,52 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
     elif entry == "E13.08":
         out["F_s"] = float(sp.Float(n["s"]) * n["b"] * sp.sin(sp.rad(sp.Float(n["alpha"]))))
     elif entry in ("E13.01", "E13.12"):
-        out["s"] = float(sp.Float(n["mu"]) * n.get("c_e", 1.0) * n.get("c_t", 1.0) * n["s_k"])
+        out["s"] = float(sp.Float(n["mu"]) * n["c_e"] * n["c_t"] * n["s_k"])
     elif entry == "E13.10":
         out["factor"] = return_period(n["v"] * math.sqrt(6) / math.pi, 1.0 / n["n_years"], 1.0, EULER)
     elif entry == "E14.01":
         v0 = {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}[int(n["zone"])]
-        out.update({"v_b": v0, "q_b": float(sp.Rational(1, 2) * sp.Float(n.get("rho", 1.25)) * sp.Float(v0) ** 2)})
+        out.update({"v_b": v0, "q_b": float(sp.Rational(1, 2) * sp.Float(n["rho"]) * sp.Float(v0) ** 2)})
     elif entry == "E14.03":
         phi, sf = sp.Float(n["phi"]), sp.Float(n["s"])
         out["c_o"] = float(sp.Piecewise((1, phi < sp.Float(0.05)), (1 + 2 * sf * phi, phi <= sp.Float(0.3)), (1 + sp.Float(0.6) * sf, True)))
     elif entry in ("E14.04", "E14.05"):
-        profile = wind_profile(n["z"], int(n["terrain"]), n.get("v_b", 1.0), n.get("rho", 1.25), n.get("c_o", 1.0))
+        profile = wind_profile(n["z"], int(n["terrain"]), n["v_b"] if entry == "E14.05" else 1.0, n["rho"] if entry == "E14.05" else 1.0, n["c_o"])
         out.update(profile if entry == "E14.05" else {"I_v": profile["I_v"]})
     elif entry == "E14.06":
         p = n["p"] if "p" in n else 1.0 / n["n_years"]
-        out["c_prob"] = return_period(0.2, p, 0.5, 0.0)
+        out["c_prob"] = return_period(ndp("1-4.prob-shape", annex), p, ndp("1-4.prob-exponent", annex), 0.0)
     elif entry == "E16.01":
         days = n["duration_days"]
         years = 2.0 if days <= 3 else 5.0 if days <= 90 else 10.0 if days <= 365 else 50.0
-        out.update({"c_prob": return_period(0.2, 1 / years, 0.5, 0.0), "snow_factor": return_period(0.4 * math.sqrt(6) / math.pi, 1 / years, 1.0, EULER)})
+        out.update({"c_prob": return_period(ndp("1-4.prob-shape", annex), 1 / years, ndp("1-4.prob-exponent", annex), 0.0), "snow_factor": return_period(0.4 * math.sqrt(6) / math.pi, 1 / years, 1.0, EULER)})
     elif entry == "E14.07":
         e = sp.Min(sp.Float(n["b"]), 2 * sp.Float(n["h"]))
         out["e"] = float(e)
         out["B"] = float(sp.Piecewise((0, e >= 5 * n["d"]), (sp.Rational(4, 5) * e, e < n["d"]), (n["d"] - e / 5, True)))
     elif entry == "E14.13":
-        out["F_w"] = float(sp.Rational(1, 2) * sp.Float(n.get("rho", 1.25)) * sp.Float(n["v_b"]) ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"])
+        out["F_w"] = float(sp.Rational(1, 2) * sp.Float(n["rho"]) * sp.Float(n["v_b"]) ** 2 * n["c_e"] * n["c_fx"] * n["a_ref"])
     elif entry == "E14.14":
-        out["v_crit"] = float(sp.Float(n["b"]) * n["n"] / sp.Float(n.get("st", 0.18)))
+        out["v_crit"] = float(sp.Float(n["b"]) * n["n"] / sp.Float(n["st"]))
         if "delta_s" in n:
-            out["Sc"] = float(2 * sp.Float(n["delta_s"]) * n["m_e"] / (sp.Float(n.get("rho", 1.25)) * sp.Float(n["b"]) ** 2))
+            out["Sc"] = float(2 * sp.Float(n["delta_s"]) * n["m_e"] / (sp.Float(n["rho"]) * sp.Float(n["b"]) ** 2))
     elif entry == "E14.16" and "b" in n:
-        out["Re"] = float(sp.Float(n["b"]) * sp.sqrt(2 * sp.Float(n["q_p"]) / sp.Float(n.get("rho", 1.25))) / sp.Float(15e-6))
+        out["Re"] = float(sp.Float(n["b"]) * sp.sqrt(2 * sp.Float(n["q_p"]) / sp.Float(n["rho"])) / sp.Float(15e-6))
     elif entry in ("E14.10", "E14.11") and "c_f" in n:
-        out["F_w"] = float(sp.Float(n.get("c_s", 1.0)) * n.get("c_d", 1.0) * n["c_f"] * n["q_p"] * n["a_ref"])
+        out["F_w"] = float(sp.Float(n["c_s"]) * n["c_d"] * n["c_f"] * n["q_p"] * n["a_ref"])
         if entry == "E14.10":
-            out["z_e"] = float(sp.Float(n.get("z_g", 0.0)) + sp.Float(n["h"]) / 2)
+            out["z_e"] = float(sp.Float(n["z_g"]) + sp.Float(n["h"]) / 2)
     elif entry == "E15.03":
         out["sigma"] = float(sp.Float(n["e"]) * n["alpha"] * n["dt"])
     elif entry == "E15.06":
-        out["movement"] = float(sp.Float(n["alpha"]) * (n["dt"] + n.get("margin_k", 0.0)) * n["length"])
+        out["movement"] = float(sp.Float(n["alpha"]) * (n["dt"] + n["margin_k"]) * n["length"])
     elif entry == "E2.03":
-        axle = sp.Float(n.get("axle", 400e3))
-        out.update({"axle": float(axle), "wheel_pressure": float(axle / 2 / (sp.Float(n.get("a", 0.35)) * sp.Float(n.get("b", 0.60))))})
+        axle = sp.Float(n["axle"])
+        out.update({"axle": float(axle), "wheel_pressure": float(axle / 2 / (sp.Float(n["a"]) * sp.Float(n["b"])))})
     elif entry == "E2.04":
         out["total"] = float(sp.Float(n["axles"]) * n["axle_load"])
     elif entry == "E2.14":
-        out.update({"axle": float(sp.Float(n.get("alpha", 1.0)) * 250 * KN), "udl": float(sp.Float(n.get("alpha", 1.0)) * 80 * KN)})
+        out.update({"axle": float(sp.Float(n["alpha"]) * 250 * KN), "udl": float(sp.Float(n["alpha"]) * 80 * KN)})
     elif entry == "E2.07":
         a_q1, a_q11, q1k, q11k, w1, length = sp.symbols("aQ1 aq1 Q1k q1k w1 L")
         value = sp.Min(900 * KN, sp.Max(180 * KN * a_q1, sp.Float(0.6) * a_q1 * 2 * q1k + sp.Float(0.1) * a_q11 * q11k * w1 * length))
@@ -149,7 +149,7 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
             out.update({"traction": float(sp.Min(33 * KN * n["loaded_length"], 1000 * KN)), "braking": float(sp.Min(20 * KN * n["loaded_length"], 6000 * KN))})
     elif entry == "E3.01":
         low, slope = HOIST[s["hoist_class"]]
-        out["phi_2"] = float(sp.Float(low) + sp.Float(slope) * sp.Float(n.get("v_h", 0.0)))
+        out["phi_2"] = float(sp.Float(low) + sp.Float(slope) * sp.Float(n["v_h"]))
         if "dm_over_m" in n:
             out["phi_3"] = float(1 - sp.Float(n["dm_over_m"]) * (1 + sp.Float(n["beta_3"])))
     elif entry == "E3.04":
@@ -170,7 +170,7 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
     elif entry == "E4.08":
         out["p"] = float(sp.Float(n["gamma"]) * n["z"])
     elif entry == "E17.08":
-        out.update({"energy": float(sp.Rational(1, 2) * sp.Float(n["mass"]) * sp.Float(n["speed"]) ** 2), "F_el": float(sp.Float(n["speed"]) * sp.sqrt(sp.Float(n.get("k", 3e5)) * sp.Float(n["mass"])))})
+        out.update({"energy": float(sp.Rational(1, 2) * sp.Float(n["mass"]) * sp.Float(n["speed"]) ** 2), "F_el": float(sp.Float(n["speed"]) * sp.sqrt(sp.Float(n["k"]) * sp.Float(n["mass"])))})
     elif entry == "E17.09":
         out.update({"p_d1": float((3 + sp.Float(n["p_v"])) * KN), "p_d2": float((3 + sp.Float(n["p_v"]) / 2 + sp.Float(0.04) / sp.Float(n["av_over_v"]) ** 2) * KN)})
     return out

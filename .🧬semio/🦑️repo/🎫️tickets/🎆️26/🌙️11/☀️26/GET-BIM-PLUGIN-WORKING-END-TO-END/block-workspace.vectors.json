@@ -1,0 +1,1 @@
+{"version":1,"package":"semio-s-plugin-block-exchange","entry":"[workspace.dependencies.semio-s-plugin-block-exchange]\npath = \"exchange\"\n","expectMissing":"semio-s-plugin-block-exchange","expectMetadataDependency":"semio-s-plugin-block-exchange"}

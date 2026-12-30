@@ -4,7 +4,7 @@ name = "semio-s-plugin-norm-ndp-din4108"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
-description = "Norm NDP registry rows of the din4108 Eurocode part"
+description = "Norm NDP registry rows of the DIN 4108 part"
 
 [package.metadata.semio]
 role = "library"

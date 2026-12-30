@@ -1,0 +1,5 @@
+# Dirty upgrade acceptance audit
+
+`pages-smoke-dec28.mjs:242–272` holds a real IndexedDB meta transaction through a late edit, approves a second tab, checks that the active tab remains saving and does not navigate while storage is held, and then releases storage expecting the same update attempt to navigate. It does not force a write error, assert an initial refusal, inspect the prior on-disk revision, or save and retry an explicitly refused update. After navigation it checks release manifest version and layer count (`:276–279`), but not separately the updated shell byte/build identity. `pages-upgrade-guard-dec29.mjs:30–76` supplies the transaction gate and proves it was held.
+
+The candidate-free `📴️offline/🧪️tests/🟦️.ts:295–328,655–690` exercises worker refusal, retry and activation with mocked clients. Those unit fixtures cannot establish the real drawing's persistent revision or production shell. The actual real-browser dirty journey previously awaited suitable packages and capacity; no browser was launched during this audit.

@@ -1,0 +1,5 @@
+# ZIP stream and viewer capture leaves
+
+At the live check, `🧰️framework/🔨️modules/🗜️deflate/🎒️zip/🧵️stream/🟦️.ts` and `🧰️framework/🔨️modules/🧊️3d/🗿️model/🖥️viewer/📸️capture/🟦️.ts` were absent. Authenticated `g1-server` mesh `read` returned `error:missing` for both, with zero bytes. Both were also absent at the same paths in the four checked retained roots `~/.rb/pg`, `~/.rb/rc-bdc1`, `~/.rb/o/9832/c/9ab852a53fb6`, and `~/.l/3f08/c/bdc1dbcff86d`. No exact source was available from these checks, so no restoration or source edits were made. No build was run.
+
+Follow-up exact four-path authenticated batch: m10 and m14 returned `missing` for ZIP stream, viewer capture, World3d picture request and ShellHost editor-targets. m21 returned `missing` for the first three and supplied editor-targets, 2313 bytes, SHA-256 `2c50afe19722484d2fdd334387658444f57aee1832dd5f7cb27ba7b19c9abbb3`. Those exact bytes were validated and created exclusively at `🏛️ShellHost/🪞️agent-shell-state/🪝️port/editor-targets.ts`; a registered Bun import succeeds and exports `acceptsEditorTargetV1`. This is not a full graph or runtime test.

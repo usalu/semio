@@ -1,0 +1,130 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏗️composition/🌐️host/🟨️.mjs
+@@ -102,9 +102,9 @@
+  }
+ }
+ 
+-/** 🧷️ What belongs to the client that happened to start the service and must not follow it: its capacity grant (released when the client ends), the plan child of its own run, its lease owner token (`SEMIO_LEASE_OWNER`, which a stage runner of the readiness protocol puts into everything a try starts and reaps by: a service that kept it carried the work of every other client under the token of one stopped try, and that try then stopped it; the owner of a request travels with the request instead, see `owner` of the plan frame), the build invocation pids of its run, the authored task grant and policy, and the owner pid and admitted deadline of its Script process (the owner rule ends a process whose owner is gone, so a service that kept the starting client as its owner ended, with every slice worker it carried, the moment that client was killed).
++/** 🧷️ What belongs to the client that happened to start the service and must not follow it: its capacity grant (released when the client ends), its capacity requester (the gate refuses every request made in the name of an exited process as `abandoned`, so a service that kept it was refused for good once its starter left) and the grant handover offered to it, the plan child of its own run, its lease owner token (`SEMIO_LEASE_OWNER`, which a stage runner of the readiness protocol puts into everything a try starts and reaps by: a service that kept it carried the work of every other client under the token of one stopped try, and that try then stopped it; the owner of a request travels with the request instead, see `owner` of the plan frame), the build invocation pids of its run, the authored task grant and policy, and the owner pid and admitted deadline of its Script process (the owner rule ends a process whose owner is gone, so a service that kept the starting client as its owner ended, with every slice worker it carried, the moment that client was killed).
+  * @see ../../🧪️tests/🛡️client-kill/🟦️.ts */
+-export const CLIENT_BOUND_ENVIRONMENT_V1=Object.freeze([LEASE_OWNER_ENVIRONMENT_V1,"SEMIO_BUILD_INVOCATION_PID","SEMIO_BUILD_INVOCATION_PIDS","SEMIO_SCRIPT_PROCESS_OWNER","SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_CAPABILITIES","SEMIO_SCRIPT_POLICY","SEMIO_HOST_CAPACITY_GRANT","SEMIO_HOST_CAPACITY_PLAN","SEMIO_HOST_CAPACITY_PHASE_MARKS","SEMIO_BUILD_GRAPH_PLAN_OUT","SEMIO_BUILD_GRAPH_YIELD_TICKET","SEMIO_BUILD_REUSE_GRAPH","SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_OWNER"]);
++export const CLIENT_BOUND_ENVIRONMENT_V1=Object.freeze([LEASE_OWNER_ENVIRONMENT_V1,"SEMIO_BUILD_INVOCATION_PID","SEMIO_BUILD_INVOCATION_PIDS","SEMIO_SCRIPT_PROCESS_OWNER","SEMIO_SCRIPT_PROCESS_INVOCATION","SEMIO_SCRIPT_CAPABILITIES","SEMIO_SCRIPT_POLICY","SEMIO_HOST_CAPACITY_GRANT","SEMIO_HOST_CAPACITY_PLAN","SEMIO_HOST_CAPACITY_PHASE_MARKS","SEMIO_HOST_CAPACITY_REQUESTER","SEMIO_HOST_CAPACITY_HANDOVER","SEMIO_BUILD_GRAPH_PLAN_OUT","SEMIO_BUILD_GRAPH_YIELD_TICKET","SEMIO_BUILD_REUSE_GRAPH","SEMIO_BUILD_GRAPH_PATH","SEMIO_BUILD_GRAPH_DIGEST","SEMIO_SEALED_PARTITION_PIN","SEMIO_SEALED_PARTITION_ROOT","SEMIO_SEALED_PARTITION_DIGEST","SEMIO_SEALED_DOOR_DIGEST","SEMIO_SEALED_PARTITION_OWNER"]);
+ 
+ /** 🚫️ Why a service that a running service starts (`SEMIO_SERVICE_ROUTE_REQUIRED=launchd`, the reload) never starts directly on macOS below a protected folder: the direct child inherits the responsible app of the service that spawned it and loses the file access of the checkout the moment that one ends, so only a launchd job under the launcher may carry the service over; otherwise the next client starts it under its own access. */
+ export const REPLACEMENT_REFUSAL_V1="A graph service is not started from inside a running service unless launchd runs it under the launcher: a direct child loses the file access of the checkout when the service that started it ends, so the next client starts it under its own access / Ein Graphdienst wird nicht aus einem laufenden Dienst gestartet, wenn ihn nicht launchd unter dem Launcher ausführt: ein direktes Kind verliert den Dateizugriff auf den Checkout, sobald der startende Dienst endet; der nächste Client startet ihn mit seinem eigenen Zugriff";
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.mjs
+@@ -195,10 +195,19 @@
+  if(error.message==="Original Script process terminated"||signal!==undefined)return"the process was ended from outside"+(signal===undefined?" (SIGTERM)":" ("+signal+")");
+  return externalTerminationOfV1(error.cause,depth-1);
+ }
++/** 👻️ The words of a capacity request refused because the process it was made for has exited (in the error or its causes): an event of the machine, so it is not counted as a repeated cause; `undefined` for every other failure.
++ * @see ../../🧪️tests/👻️requester-gone/🟦️.ts */
++export function requesterGoneOfV1(error,depth=0){
++ if(error===null||typeof error!=="object"||depth>6)return undefined;
++ if(error.name==="HostCapacityRefused"&&error.refusal==="abandoned")return String(error.message??"").split("\n")[0].slice(0,300);
++ return requesterGoneOfV1(error.cause,depth+1);
++}
+ function failureRefusalCoreV1(error,{log,logPath,retry="later",root,platform,home,fullImage=fullImageOfV1,inspect,environment=process.env,pid=process.pid,ppid=process.ppid,streak,sameCauseMaximum=HOST_POLICY_V1.sliceRestartSameCauseMaximum}){
+  const handed=handoverOfV1(error);
+   if(handed!==undefined){log("graph-handover",handed);return{code:"handover",key:"host-graph-handover",fields:{message:handed},retry:"later"};}
+-  const ended=externalTerminationOfV1(error);
++  const gone=requesterGoneOfV1(error);
++ if(gone!==undefined){log("graph-requester-gone",gone);return{code:"handover",key:"host-graph-handover",fields:{message:gone},retry:"later"};}
++ const ended=externalTerminationOfV1(error);
+  if(ended!==undefined){log("graph-terminated",ended);return{code:"handover",key:"host-graph-handover",fields:{message:ended},retry:"later"};}
+   const owned=ownerSourceOfV1(error);
+  if(owned!==undefined){log(owned.unsettled?"graph-replica-unsettled":"graph-owner-source",JSON.stringify(owned.fields));return{code:owned.unsettled?"stale":"unserved",key:owned.unsettled?"host-graph-replica-unsettled":owned.fields.dependency!==undefined?"host-graph-dependency-missing":"host-graph-owner-source",fields:owned.fields,retry:"later"};}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🏛️service/🧯️failure/🟨️.d.mts
+@@ -42,3 +42,6 @@
+ 
+ /** 🪦️ The retirement intent a graph read was refused for, found through the causes of the error. */
+ export function retirementIntentOfV1(error:unknown,depth?:number):{intent:string;reason:string}|undefined;
++
++/** 👻️ The words of a capacity request refused because its requester has exited, found through the causes of the error. */
++export function requesterGoneOfV1(error:unknown,depth?:number):string|undefined;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/👻️requester-gone/🔣️.json
+@@ -0,0 +1,5 @@
++{
++ "description": "A graph service belongs to no client: what names the process that started it for the capacity gate stays behind, and a refusal because an asker exited is never counted as a repeated defect.",
++ "clientBound": ["SEMIO_HOST_CAPACITY_REQUESTER", "SEMIO_HOST_CAPACITY_HANDOVER"],
++ "refusal": {"repeats": 5, "key": "host-graph-handover", "retry": "later", "log": "graph-requester-gone"}
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/👻️requester-gone/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/👻️requester-gone/🟦️.ts
+@@ -1,41 +1,55 @@
+-/** 👻️ Contract: a resident service never asks the gate for graph-plan capacity as the client whose environment it inherited, and a refusal because the asker exited is an event, not a deterministic failure counted towards `internal-repeated`.
+- * @see ../../../🌡️host-capacity/🟦️.ts `withoutHostRequesterV1` and `reserveGraphPlanCapacityV1`
++/** 👻️ Contract: a graph service never asks the capacity gate as the client that started it, and a refusal because the asker exited is an event, not a deterministic failure counted towards `internal-repeated`.
++ * @see ../../🏗️composition/🌐️host/🟨️.mjs `CLIENT_BOUND_ENVIRONMENT_V1`
+  * @see ../../🏛️service/🧯️failure/🟨️.mjs `requesterGoneOfV1` */
+ import {afterAll,expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+-import {mkdtempSync,realpathSync,rmSync} from "node:fs";
++import {mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+ import {readHostCapacityPolicyV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+ import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
+-import {reserveGraphPlanCapacityV1,withoutHostRequesterV1} from "../../../🌡️host-capacity/🟦️.ts";
++import {reserveGraphPlanCapacityV1,reserveRootCommandCapacityV1} from "../../../🌡️host-capacity/🟦️.ts";
++import {CLIENT_BOUND_ENVIRONMENT_V1,spawnHostServiceV1} from "../../🏗️composition/🌐️host/🟨️.mjs";
+ import {failureRefusalV1} from "../../🏛️service/🧯️failure/🟨️.mjs";
++import cases from "./🔣️.json" with {type:"json"};
+ 
+ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(process.env.SEMIO_TEST_ARTIFACT_DIR??tmpdir()),"requester-gone-"));roots.push(root);return root;};
+ afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
+-const host=(over:Partial<HostSampleV1>={}):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null,...over});
++const host=():HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes:32768,availableMegabytes:30000,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
+ const fast=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,sampleMaximumAgeMilliseconds:0}});
+ const sample=async()=>({host:host(),swappedOutMegabytes:0});
+-const variable="SEMIO_HOST_CAPACITY_REQUESTER";
+-const stale=()=>{const dead=spawnSync(process.execPath,["--eval","0"]);return{LANG:"en_US.UTF-8",[variable]:`${dead.pid}:${Date.now()-60000}`};};
+-const reserve=(environment:NodeJS.ProcessEnv,directory:string)=>reserveGraphPlanCapacityV1({megabytes:1024,environment,directory,policy:fast,write:()=>undefined,sample});
++const stale=():NodeJS.ProcessEnv=>{const dead=spawnSync(process.execPath,["--eval","0"]);return{LANG:"en_US.UTF-8",[cases.clientBound[0]!]:`${dead.pid}:${Date.now()-60000}`};};
++const command=(environment:NodeJS.ProcessEnv,directory:string)=>reserveRootCommandCapacityV1({label:"graph-service",requireAdmission:true,environment,directory,policy:fast,write:()=>undefined,sample});
+ 
+-test("a plan reserved on the environment of an exited client is refused as abandoned, and the same environment without the requester is granted",async()=>{
++test("a service started directly carries neither the capacity requester nor the handover of its starter",async()=>{
++ const directory=fresh(),runtime={directory,log:join(directory,"host.log"),exits:directory,tag:"0123456789ab"};
++ const environment={...process.env,SEMIO_SERVICE_LAUNCHD:"off",SEMIO_SERVICE_ROUTE_REQUIRED:"",...Object.fromEntries(cases.clientBound.map(name=>[name,"of-the-starter"]))};
++ const handle=spawnHostServiceV1({command:[process.execPath,"-e",`for(const n of ${JSON.stringify(cases.clientBound)})console.log(n+"="+(process.env[n]??"-"))`],environment,cwd:directory})({runtime}) as{alive:()=>boolean};
++ for(let wait=0;wait<100&&handle.alive();wait++)await new Promise(resolve=>setTimeout(resolve,50));
++ const lines=readFileSync(runtime.log,"utf8").split("\n");
++ for(const name of cases.clientBound)expect(lines,name).toContain(name+"=-");
++},30000);
++
++test("the gate refuses the service's own command grant asked as the exited starter and grants it without what is bound to that client",async()=>{
+  const directory=fresh(),environment=stale();
+- await expect(reserve(environment,directory)).rejects.toMatchObject({name:"HostCapacityRefused",refusal:"abandoned"});
+- const cleaned=withoutHostRequesterV1(environment);
+- expect(cleaned[variable]).toBeUndefined();expect(cleaned.LANG).toBe("en_US.UTF-8");expect(environment[variable]).toBeDefined();
+- const reservation=await reserve(cleaned,directory);
++ await expect(command(environment,directory).granted).rejects.toMatchObject({name:"HostCapacityRefused",refusal:"abandoned"});
++ const carried=Object.fromEntries(Object.entries(environment).filter(([name])=>!CLIENT_BOUND_ENVIRONMENT_V1.includes(name)));
++ const reservation=command(carried,directory);
++ expect(await reservation.granted).toBeDefined();reservation.release();await reservation.ended();
++},30000);
++
++test("a graph plan asked on the inherited environment of an exited client is granted, because the plan request names the process that makes it",async()=>{
++ const reservation=await reserveGraphPlanCapacityV1({megabytes:1024,environment:stale(),directory:fresh(),policy:fast,write:()=>undefined,sample});
+  expect(reservation.megabytes).toBe(1024);reservation.release();
+ },30000);
+ 
+ test("a refusal because the asker exited is a handover that is never counted, however often it repeats, while a real defect still is",async()=>{
+- const refused=await reserve(stale(),fresh()).then(()=>undefined,error=>error as Error),streak={cause:"",count:0},lines:string[]=[];
++ const refused=await command(stale(),fresh()).granted.then(()=>undefined,error=>error as Error),streak={cause:"",count:0},lines:string[]=[];
+  const refuse=(error:unknown)=>failureRefusalV1(error,{log:(kind:string)=>{lines.push(kind);},logPath:"/log",root:"/w",platform:"linux",streak,sameCauseMaximum:3});
+- const rows=[1,2,3,4,5].map(()=>refuse(refused));
+- expect(rows.map(row=>[row.key,row.retry])).toEqual(Array(5).fill(["host-graph-handover","later"]));
+- expect(streak.count).toBe(0);expect(lines).toEqual(Array(5).fill("graph-requester-gone"));
+- expect(refuse(Object.assign(new Error("wrapped"),{cause:refused})).key).toBe("host-graph-handover");
++ const{repeats,key,retry,log}=cases.refusal,rows=Array.from({length:repeats},()=>refuse(refused));
++ expect(rows.map(row=>[row.key,row.retry])).toEqual(Array(repeats).fill([key,retry]));
++ expect(streak.count).toBe(0);expect(lines).toEqual(Array(repeats).fill(log));
++ expect(refuse(Object.assign(new Error("wrapped"),{cause:refused})).key).toBe(key);
+  const defect=()=>new TypeError("boom");refuse(defect());refuse(defect());
+  expect(refuse(defect())).toMatchObject({key:"internal-repeated",retry:"never"});
+ },30000);

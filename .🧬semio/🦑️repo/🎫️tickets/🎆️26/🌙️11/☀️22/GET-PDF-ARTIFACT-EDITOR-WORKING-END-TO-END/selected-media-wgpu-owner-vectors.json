@@ -1,0 +1,131 @@
+[
+  {
+    "name": "primary",
+    "owner": [
+      "pdf",
+      1
+    ],
+    "controller": "editor",
+    "sessions": [
+      [
+        "pdf",
+        1,
+        "editor"
+      ],
+      [
+        "pdf",
+        2,
+        "viewer"
+      ]
+    ],
+    "result": 1
+  },
+  {
+    "name": "secondary",
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "sessions": [
+      [
+        "pdf",
+        1,
+        "editor"
+      ],
+      [
+        "pdf",
+        2,
+        "viewer"
+      ]
+    ],
+    "result": 2
+  },
+  {
+    "name": "unattributed",
+    "owner": null,
+    "controller": "editor",
+    "sessions": [
+      [
+        "pdf",
+        1,
+        "editor"
+      ]
+    ],
+    "result": null
+  },
+  {
+    "name": "retired",
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "sessions": [
+      [
+        "pdf",
+        1,
+        "editor"
+      ]
+    ],
+    "result": null
+  },
+  {
+    "name": "controller",
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "editor",
+    "sessions": [
+      [
+        "pdf",
+        1,
+        "editor"
+      ],
+      [
+        "pdf",
+        2,
+        "viewer"
+      ]
+    ],
+    "result": null
+  },
+  {
+    "name": "ambiguous",
+    "owner": [
+      "pdf",
+      2
+    ],
+    "controller": "viewer",
+    "sessions": [
+      [
+        "pdf",
+        2,
+        "viewer"
+      ],
+      [
+        "pdf",
+        2,
+        "viewer"
+      ]
+    ],
+    "result": null
+  },
+  {
+    "name": "wrong-plugin",
+    "owner": [
+      "other",
+      2
+    ],
+    "controller": "viewer",
+    "sessions": [
+      [
+        "pdf",
+        2,
+        "viewer"
+      ]
+    ],
+    "result": null
+  }
+]

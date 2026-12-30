@@ -4,6 +4,10 @@ import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } fro
 import type { UiComponentSceneNode } from "@semio-tech/framework";
 import { geoMercator } from "d3-geo";
 import { compile } from "tailwindcss";
+import { compile as compileTheme } from "@tailwindcss/node";
+import { dirname, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { launchChromium } from "../../../../../../../../../🔨️modules/🖱️ui/🧪️tests/🌐️chromium-launch/🟦️";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TiledMapHost } from "../../🟦️.tsx";
 import { MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "../../🫵️map-input/🟦️.ts";
@@ -155,6 +159,8 @@ describe("finger and pen drawing", () => {
     tap(mounted, [200, 100], "pen");
     const group = mounted.view.container.querySelector("[data-map-overlays]")!;
     expect(group.hasAttribute(overlay.frame)).toBe(true);
+    expect(group.classList.contains(`max-h-[${overlay.map.overlayHeight}]`)).toBe(true);
+    expect(group.firstElementChild?.getAttribute("data-shared-border-scroll")).toBe(overlay.map.scrollAxis);
     expect(group.querySelector("[data-map-measure]")).toBeTruthy();
     const legend = group.querySelector("details")!;
     expect(legend.open).toBe(overlay.map.legendExpanded);
@@ -163,7 +169,8 @@ describe("finger and pen drawing", () => {
     expect(group.querySelector("[data-map-measure]")).toBeTruthy();
     const bar = mounted.view.container.querySelector("[data-map-actions]")!;
     expect(bar.hasAttribute(overlay.frame)).toBe(true);
-    expect(bar.hasAttribute("data-shared-border-wrap")).toBe(true);
+    expect(bar.firstElementChild?.getAttribute("data-shared-border-scroll")).toBe(overlay.map.scrollAxis);
+    expect(bar.firstElementChild?.hasAttribute("data-shared-border-wrap")).toBe(true);
     for (const id of overlay.map.actions) expect(bar.querySelector(`[data-map-action="${id}"]`)?.hasAttribute(overlay.cell)).toBe(true);
     fireEvent.click(button(mounted, "finishDraft")!);
     expect(button(mounted, "finishDraft")).toBeNull();
@@ -274,3 +281,63 @@ describe("contrast and motion", () => {
     for (const element of mounted.view.container.querySelectorAll("*")) expect(element.getAttribute("class") ?? "").not.toMatch(/(^|\s|:)(animate|transition|duration)(-|\s|$)/);
   });
 });
+
+it("keeps every touch action reachable between the map controls and credits", async () => {
+  const path = resolve(import.meta.dirname, "../../../../../../../../../🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css");
+  const theme = await compileTheme(readFileSync(path, "utf8"), { base: dirname(path), from: path, onDependency: () => {} });
+  const browser = await launchChromium();
+  try {
+    for (const locale of overlay.locales) {
+      const mounted = await mount(sceneNode("measure"), locale as "en" | "de");
+      tap(mounted, [100, 100], "touch");
+      tap(mounted, [200, 100], "touch");
+      vi.useRealTimers();
+      const root = mounted.view.container;
+      const css = theme.build([...new Set(Array.from(root.querySelectorAll("[class]")).flatMap(el => [...el.classList]))]);
+      const page = await browser.newPage({ hasTouch: true });
+      await page.setContent(`<div class="semio-scope">${root.innerHTML}</div>`);
+      await page.addStyleTag({ content: css });
+      for (const size of overlay.sizes) {
+        await page.setViewportSize(size);
+        const metrics = await page.evaluate(() => {
+          const actions = document.querySelector<HTMLElement>("[data-map-actions]")!;
+          const scroll = actions.querySelector<HTMLElement>("[data-shared-border-scroll]")!;
+          const before = actions.getBoundingClientRect();
+          const credits = document.querySelector("[data-map-credits]")!.getBoundingClientRect();
+          const buttons = Array.from(actions.querySelectorAll("button"));
+          const navigation = document.querySelector("[data-map-controls] [data-shared-border-scroll]")!.getBoundingClientRect();
+          const search = document.querySelector("[data-map-place-finder]")!.getBoundingClientRect();
+          const reachable = buttons.every(button => {
+            button.scrollIntoView({ block: "nearest" });
+            const rect = button.getBoundingClientRect();
+            return rect.top >= before.top - 1 && rect.bottom <= before.bottom + 1 && rect.left >= innerWidth / 2 - 1 && rect.right <= innerWidth + 1;
+          });
+          const boxes = Array.from(document.querySelectorAll("[data-map-column=end] > *, [data-map-dock] > *, [data-map-action]"), element => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return [x, y, width, height];
+          });
+          return { boxes, creditHeight: credits.height, controls: navigation.height, joined: search.top >= 0 && search.bottom <= navigation.top + 1 && navigation.bottom <= before.top + 1, count: buttons.length, reachable, fixed: before.top === actions.getBoundingClientRect().top, bounded: before.top >= 0 && before.bottom <= credits.top + 1 && credits.bottom <= innerHeight + 1 && scroll.scrollWidth <= scroll.clientWidth, height: before.height };
+        });
+        expect(metrics, JSON.stringify({ locale, size, metrics })).toMatchObject({ count: overlay.map.actions.length, joined: true, fixed: true, reachable: true, bounded: true });
+        expect(metrics.height).toBeGreaterThanOrEqual(overlay.map.touchMinimum);
+        expect(metrics.controls).toBeGreaterThanOrEqual(overlay.map.touchMinimum);
+        expect(metrics.creditHeight).toBeGreaterThan(0);
+      }
+      fireEvent.change(root.querySelector('[role="combobox"]')!, { target: { value: overlay.map.search } });
+      const expandedCss = theme.build([...new Set(Array.from(root.querySelectorAll("[class]")).flatMap(el => [...el.classList]))]);
+      await page.setContent(`<div class="semio-scope">${root.innerHTML}</div>`);
+      await page.addStyleTag({ content: expandedCss });
+      await page.setViewportSize(overlay.sizes[0]!);
+      const expanded = await page.evaluate(() => {
+        const height = (selector: string) => document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+        const frame = document.querySelector("[data-map-place-finder]")!;
+        return { list: height('[role="listbox"]'), credits: height("[data-map-credits]"), scroll: frame.firstElementChild?.getAttribute("data-shared-border-scroll") };
+      });
+      expect(expanded, JSON.stringify(expanded)).toMatchObject({ scroll: overlay.map.scrollAxis });
+      expect(expanded.list).toBeGreaterThanOrEqual(overlay.map.touchMinimum);
+      expect(expanded.credits).toBeGreaterThan(0);
+      await page.close();
+      mounted.view.unmount();
+    }
+  } finally { await browser.close(); }
+}, 90000);

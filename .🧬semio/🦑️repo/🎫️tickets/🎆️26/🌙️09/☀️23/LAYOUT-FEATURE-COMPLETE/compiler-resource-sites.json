@@ -1,0 +1,10 @@
+{
+  "file": "pes-ü.txt",
+  "contents": "Layout resource ✓",
+  "workerAlias": "/semio/module",
+  "caller": "layout_roster_probe",
+  "expectedOperations": [
+    "read",
+    "read_dir"
+  ]
+}

@@ -1,0 +1,456 @@
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/⏱️jobs/🦀️.rs	2026-12-22 23:55:57
+@@ -461,9 +461,6 @@
+                 if minor + distance <= tol {
+                     return Err(OffsetRefusal::RadiusCollapses.into());
+                 }
+-                if minor + distance >= major - tol {
+-                    return Err(OffsetRefusal::TorusSelfIntersects.into());
+-                }
+                 Ok(Self::Torus { place, major, minor: minor + distance })
+             }
+             Self::Cone { place, radius, height } => {
+@@ -481,6 +478,7 @@
+     fn build(self, body: &mut Body, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
+         let (solid, place) = match self {
+             Self::Sphere { place, radius } => (make_sphere(body, radius, rec)?, place),
++            Self::Torus { place, major, minor } if minor >= major - OFFSET_TOL => (make_spindle_torus(body, major, minor, rec)?, place),
+             Self::Torus { place, major, minor } => (make_torus(body, major, minor, rec)?, place),
+             Self::Cone { place, radius, height } => (make_cone(body, radius, height, rec)?, place),
+         };
+@@ -490,6 +488,59 @@
+     }
+ }
+ 
++/// 🍎️ The solid swept by a tube wider than its ring: the torus surface trimmed where it meets the
++/// axis, which leaves one face between two poles and no hole.
++fn make_spindle_torus(body: &mut Body, major: f64, minor: f64, rec: &mut OpRecorder) -> Result<SolidId, KernelError> {
++    let reach = (-major / minor).clamp(-1.0, 1.0).acos();
++    let pole = |v: f64| Pnt3::new(0.0, 0.0, minor * v.sin());
++    let (south, north) = (make_vertex(body, pole(-reach), Tol::DEFAULT, rec), make_vertex(body, pole(reach), Tol::DEFAULT, rec));
++    let meridian = Frame3 { origin: Pnt3::new(major, 0.0, 0.0), x: Vec3::X, y: Vec3::Z, z: -Vec3::Y };
++    let turn = (0.0, std::f64::consts::TAU);
++    let mut edge = |body: &mut Body, curve: Curve3, range: (f64, f64), from: VertexId, to: VertexId| {
++        let curve = body.curves3.insert(curve);
++        make_edge_entry(body, curve, range, from, to, Tol::DEFAULT, rec)
++    };
++    let seam = edge(body, Curve3::Circle { frame: meridian, radius: minor }, (-reach, reach), south, north);
++    let low = edge(body, Curve3::Line { origin: pole(-reach), dir: Vec3::ZERO }, turn, south, south);
++    let high = edge(body, Curve3::Line { origin: pole(reach), dir: Vec3::ZERO }, turn, north, north);
++    let surface = body.surfaces.insert(Surface::Torus { frame: Frame3::WORLD, major_radius: major, minor_radius: minor });
++    let face = attach_face(body, surface, &[(low, true), (seam, true), (high, false), (seam, false)], false, Tol::DEFAULT, rec);
++    let trims = [
++        ((0.0, -reach), (1.0, 0.0), turn),
++        ((std::f64::consts::TAU, 0.0), (0.0, 1.0), (-reach, reach)),
++        ((0.0, reach), (1.0, 0.0), turn),
++        ((0.0, 0.0), (0.0, 1.0), (-reach, reach)),
++    ];
++    let outer = body.faces.get(face).and_then(|data| data.outer).ok_or_else(|| KernelError::MissingEntity("loop".into()))?;
++    for (coedge, ((u, v), (du, dv), range)) in body.loop_coedges(outer).into_iter().zip(trims) {
++        let pcurve = body.curves2.insert(Curve2::Line { origin: Pnt2::new(u, v), dir: Vec2::new(du, dv) });
++        let coedge = body.coedges.get_mut(coedge).ok_or_else(|| KernelError::MissingEntity("coedge".into()))?;
++        coedge.pcurve = Some(pcurve);
++        coedge.prange = range;
++    }
++    Ok(finish_solid(body, vec![face], rec))
++}
++
++/// ↔️ The offset support of one face. A torus patch that stays clear of the axis may have a tube wider
++/// than its ring, which the whole surface could not.
++fn offset_support(body: &Body, face: FaceId, distance: f64) -> Result<Surface, KernelError> {
++    let data = body.faces.get(face).ok_or_else(|| KernelError::MissingEntity("face".into()))?;
++    let surface = body.surfaces.get(data.surface).ok_or_else(|| KernelError::MissingEntity("surface".into()))?;
++    let outward = outward_distance(surface, data.flipped, distance);
++    if let Surface::Torus { frame, major_radius, minor_radius } = surface {
++        let minor = minor_radius + outward;
++        let mut trims = body.face_coedges(face).into_iter().filter_map(|id| body.coedges.get(id)).peekable();
++        let clear = trims.peek().is_some()
++            && trims.all(|coedge| {
++                coedge.pcurve.and_then(|id| body.curves2.get(id)).is_some_and(|pcurve| [0.0, 0.5, 1.0].into_iter().all(|at| major_radius + minor * pcurve.eval(coedge.prange.0 + (coedge.prange.1 - coedge.prange.0) * at).y.cos() > OFFSET_TOL))
++            });
++        if minor >= major_radius - OFFSET_TOL && clear {
++            return Ok(Surface::Torus { frame: *frame, major_radius: *major_radius, minor_radius: minor });
++        }
++    }
++    offset_surface(surface, outward, OFFSET_TOL)
++}
++
+ /// ↔️ Resumable [`offset_solid_with_corner`]: one unit offsets one face's surface, the shared
+ /// [`Rebuild`] passes run one vertex, edge and face per unit, one unit closes the sharp solid, and a
+ /// `Round` corner then hands over to a nested [`BlendJob`] whose units are its own.
+@@ -520,26 +571,25 @@
+             return Err(KernelError::Operation("offset distance must be non-zero".into()));
+         }
+         let faces = body.solid_faces(solid);
+-        let round = corner == OffsetCorner::Round && distance > 0.0 && has_sharp_edge(body, &faces);
+-        let smooth = match SmoothSolid::recognize(body, &faces) {
+-            Some(SmoothSolid::Cone { .. }) if round => return Err(OffsetRefusal::ConeRoundCorner.into()),
+-            Some(smooth) => Some(smooth.offset(distance, OFFSET_TOL)?),
+-            None => {
+-                if round && faces.iter().any(|&f| body.faces.get(f).and_then(|fd| body.surfaces.get(fd.surface)).is_some_and(|s| !matches!(s, Surface::Plane { .. } | Surface::Cylinder { .. }))) {
+-                    return Err(OffsetRefusal::RoundCornerSurface.into());
+-                }
+-                None
+-            }
+-        };
++        let smooth = SmoothSolid::recognize(body, &faces).map(|smooth| smooth.offset(distance, OFFSET_TOL)).transpose()?;
+         let rebuild = Rebuild::new(body, solid, Policy::Offset { distance }, faces.iter().copied().collect(), OFFSET_TOL);
+         let [vertices, edges, rebuilt_faces] = rebuild.counts();
+-        let reshaped = ConvexPlanes::recognize(body, solid).filter(|convex| !convex.survives(&vec![distance; convex.face_count()])).map(|convex| (convex, Vec::new()));
++        let reshaped = ConvexPlanes::recognize(body, solid).filter(|convex| !convex.survives(&vec![distance; convex.face_count()])).or_else(|| ConvexPlanes::without_collapsed(body, solid, distance)).map(|convex| (convex, Vec::new()));
++        let creased = corner == OffsetCorner::Round && distance > 0.0 && has_sharp_edge(body, &faces);
++        let round = creased && smooth.is_none() && reshaped.is_none() && faces.iter().all(|&f| body.faces.get(f).and_then(|fd| body.surfaces.get(fd.surface)).is_some_and(|s| matches!(s, Surface::Plane { .. } | Surface::Cylinder { .. })));
++        let mut adjustments = Vec::new();
++        if creased && !round {
++            adjustments.push(OffsetAdjustment::CornerKeptSharp);
++        }
++        if matches!(smooth, Some(SmoothSolid::Torus { major, minor, .. }) if minor >= major - OFFSET_TOL) {
++            adjustments.push(OffsetAdjustment::SelfIntersectionTrimmed);
++        }
+         let plan = match (smooth, &reshaped) {
+             (Some(_), _) => Plan::new(&[("solid", 1)]),
+             (None, Some((convex, _))) => Plan::new(&[("surfaces", convex.face_count()), ("close", 1)]),
+             (None, None) => Plan::new(&[("surfaces", faces.len()), ("vertices", vertices), ("edges", edges), ("faces", rebuilt_faces), ("close", 1), ("blend", usize::from(round))]),
+         };
+-        Ok(Self { distance, round, smooth, reshaped, adjustments: Vec::new(), faces, rebuild, sharp: None, blend: None, ledger: ChildLedger::default(), plan })
++        Ok(Self { distance, round, smooth, reshaped, adjustments, faces, rebuild, sharp: None, blend: None, ledger: ChildLedger::default(), plan })
+     }
+ 
+     /// 🔧️ What the offset changed beyond the request; complete once the job is done.
+@@ -570,15 +620,13 @@
+                 return Ok(StageStep::Working);
+             }
+             let built = planar_solid(body, polygons, rec).ok_or_else(|| KernelError::from(OffsetRefusal::SolidVanishes))?;
+-            self.adjustments = convex.changes(&built);
++            self.adjustments.extend(convex.changes(&built));
+             return Ok(StageStep::Done(StageOutput::Solid(built.solid)));
+         }
+         match unit.phase {
+             0 => {
+                 let f = self.faces[unit.index];
+-                let fd = body.faces.get(f).unwrap().clone();
+-                let surface = body.surfaces.get(fd.surface).unwrap().clone();
+-                self.rebuild.surfaces.insert(f, offset_surface(&surface, outward_distance(&surface, fd.flipped, self.distance), OFFSET_TOL)?);
++                self.rebuild.surfaces.insert(f, offset_support(body, f, self.distance)?);
+             }
+             VERTICES => self.rebuild.vertex(body, rec, unit.index)?,
+             EDGES => self.rebuild.edge(body, rec, unit.index)?,
+@@ -602,7 +650,10 @@
+                     if edges.is_empty() {
+                         return Ok(StageStep::Done(StageOutput::Solid(sharp)));
+                     }
+-                    let job = BlendJob::fillet(body, sharp, &edges, self.distance.abs())?;
++                    let Ok(job) = BlendJob::fillet(body, sharp, &edges, self.distance.abs()) else {
++                        self.adjustments.push(OffsetAdjustment::CornerKeptSharp);
++                        return Ok(StageStep::Done(StageOutput::Solid(sharp)));
++                    };
+                     self.ledger.admit(&mut self.plan, 5, &job);
+                     self.blend = Some(job);
+                 }
+@@ -796,9 +847,7 @@
+         match unit.phase {
+             0 => {
+                 let f = self.faces[unit.index];
+-                let fd = body.faces.get(f).unwrap().clone();
+-                let s = body.surfaces.get(fd.surface).unwrap().clone();
+-                let surface = if self.open.binary_search(&f).is_ok() { s } else { offset_surface(&s, outward_distance(&s, fd.flipped, self.distance), OFFSET_TOL)? };
++                let surface = if self.open.binary_search(&f).is_ok() { face_surface(body, f, &self.rebuild.surfaces)? } else { offset_support(body, f, self.distance)? };
+                 self.rebuild.surfaces.insert(f, surface);
+             }
+             VERTICES => self.rebuild.vertex(body, rec, unit.index)?,
+@@ -977,6 +1026,10 @@
+         let keeps_a_face = faces.iter().any(|face| !open_faces.contains(face)) && open_faces.iter().all(|face| faces.contains(face));
+         if keeps_a_face && walls_fill_round_solid(body, &faces, thickness) {
+             return Ok(Self::Reshaped(Box::new(ReshapedShellJob::new(None, !open_faces.is_empty(), faces))));
++        }
++        if let Some(convex) = ConvexPlanes::without_collapsed(body, solid, -thickness).filter(|_| open_faces.is_empty()) {
++            let moves = vec![-thickness; convex.face_count()];
++            return Ok(Self::Reshaped(Box::new(ReshapedShellJob::new(Some((convex, moves)), false, faces))));
+         }
+         if let Some(convex) = ConvexPlanes::recognize(body, solid) {
+             if keeps_a_face {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🔷️convex/🦀️.rs	2026-12-22 23:55:57
+@@ -21,6 +21,8 @@
+     neighbours: BTreeSet<(usize, usize)>,
+     center: Pnt3,
+     size: f64,
++    /// 🕳️ Round faces that ran out and left only the planes.
++    collapsed: usize,
+ }
+ 
+ /// 🧱️ A solid built from planar polygons, with the pairs of source faces that now share an edge.
+@@ -91,9 +93,57 @@
+         let center = Pnt3::new(middle.x, middle.y, middle.z);
+         let size = corners.iter().fold(1.0_f64, |size, (point, _)| size.max(point.distance(center)));
+         let (normals, offsets) = planes.into_iter().unzip();
+-        Some(Self { normals, offsets, corners, edges, neighbours, center, size })
++        Some(Self { normals, offsets, corners, edges, neighbours, center, size, collapsed: 0 })
+     }
+ 
++    /// 🕳️ Reads the planes of a convex solid whose every round face runs out at `distance`: rounded
++    /// edges and corners of at most the inward distance, or holes of at most the outward one.
++    pub(super) fn without_collapsed(body: &Body, solid: SolidId, distance: f64) -> Option<Self> {
++        let faces = body.solid_faces(solid);
++        let mut planes: Vec<(Vec3, f64)> = Vec::new();
++        let mut collapsed = 0;
++        for &face in &faces {
++            let data = body.faces.get(face)?;
++            let surface = body.surfaces.get(data.surface)?;
++            match surface {
++                Surface::Plane { frame } => {
++                    let normal = if data.flipped { -frame.z } else { frame.z };
++                    let offset = normal.dot(frame.origin.to_vec());
++                    if !planes.iter().any(|&(n, d)| n.dot(normal) > 1.0 - 1e-12 && (d - offset).abs() <= WELD) {
++                        planes.push((normal, offset));
++                    }
++                }
++                Surface::Cylinder { radius, .. } | Surface::Sphere { radius, .. } => {
++                    let rounded = outward_distance(surface, data.flipped, 1.0) > 0.0;
++                    let left = radius + if rounded { distance } else { -distance };
++                    if rounded != (distance < 0.0) || left > OFFSET_TOL || (!rounded && matches!(surface, Surface::Sphere { .. })) {
++                        return None;
++                    }
++                    collapsed += 1;
++                }
++                _ => return None,
++            }
++        }
++        if collapsed == 0 || planes.len() < 4 || (distance < 0.0 && has_sharp_edge(body, &faces)) {
++            return None;
++        }
++        let scope: HashSet<FaceId> = faces.iter().copied().collect();
++        let mut listed: Vec<VertexId> = solid_vertices(body, &solid_edges(body, &scope)).into_iter().collect();
++        listed.sort_unstable();
++        let points: Vec<Pnt3> = listed.iter().filter_map(|&vertex| body.vertices.get(vertex).map(|entity| entity.position)).collect();
++        if points.iter().any(|point| planes.iter().any(|&(normal, offset)| normal.dot(point.to_vec()) > offset + WELD)) {
++            return None;
++        }
++        let middle = points.iter().fold(Vec3::ZERO, |sum, point| sum + point.to_vec()) * (1.0 / points.len() as f64);
++        let center = Pnt3::new(middle.x, middle.y, middle.z);
++        let size = points.iter().fold(1.0_f64, |size, point| size.max(point.distance(center)));
++        let (normals, offsets): (Vec<Vec3>, Vec<f64>) = planes.into_iter().unzip();
++        let read = Self { normals, offsets, corners: Vec::new(), edges: Vec::new(), neighbours: BTreeSet::new(), center, size, collapsed };
++        let still = vec![0.0; read.face_count()];
++        let bounded = (0..read.face_count()).all(|face| read.polygon(face, &still).iter().all(|point| point.distance(center) <= 1e2 * size));
++        bounded.then_some(read)
++    }
++
+     /// 🧮️ The number of faces.
+     pub(super) fn face_count(&self) -> usize {
+         self.normals.len()
+@@ -146,6 +196,9 @@
+ 
+     /// 🔧️ How the edges and faces of `built` differ from the ones read.
+     pub(super) fn changes(&self, built: &PlanarSolid) -> Vec<OffsetAdjustment> {
++        if self.collapsed > 0 {
++            return vec![OffsetAdjustment::FacesRemoved { count: self.collapsed }];
++        }
+         let added = built.neighbours.difference(&self.neighbours).count();
+         let removed = self.neighbours.difference(&built.neighbours).count();
+         let gone = self.face_count() - built.faces;
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🚫️refusal/🦀️.rs	2026-12-22 23:55:57
+@@ -10,8 +10,6 @@
+     RadiusCollapses,
+     TorusSelfIntersects,
+     NurbsNormalUndefined,
+-    ConeRoundCorner,
+-    RoundCornerSurface,
+     EdgeCollapses,
+     CornerSplits,
+     SolidVanishes,
+@@ -24,12 +22,10 @@
+ 
+ impl OffsetRefusal {
+     /// 📋️ Every refusal, in declaration order.
+-    pub const ALL: [Self; 13] = [
++    pub const ALL: [Self; 11] = [
+         Self::RadiusCollapses,
+         Self::TorusSelfIntersects,
+         Self::NurbsNormalUndefined,
+-        Self::ConeRoundCorner,
+-        Self::RoundCornerSurface,
+         Self::EdgeCollapses,
+         Self::CornerSplits,
+         Self::SolidVanishes,
+@@ -46,8 +42,6 @@
+             Self::RadiusCollapses => "offset.radius-collapses",
+             Self::TorusSelfIntersects => "offset.torus-self-intersects",
+             Self::NurbsNormalUndefined => "offset.nurbs-normal-undefined",
+-            Self::ConeRoundCorner => "offset.cone-round-corner",
+-            Self::RoundCornerSurface => "offset.round-corner-surface",
+             Self::EdgeCollapses => "offset.edge-collapses",
+             Self::CornerSplits => "offset.corner-splits",
+             Self::SolidVanishes => "offset.solid-vanishes",
+@@ -65,8 +59,6 @@
+             Self::RadiusCollapses => ("The distance reduces a radius or height to zero", "Der Abstand reduziert einen Radius oder eine Höhe auf null"),
+             Self::TorusSelfIntersects => ("The offset torus would intersect itself", "Der versetzte Torus würde sich selbst durchdringen"),
+             Self::NurbsNormalUndefined => ("The freeform surface has a point without a normal", "Die Freiformfläche hat einen Punkt ohne Normale"),
+-            Self::ConeRoundCorner => ("A rounded outward offset of a cone needs a rounded apex and rim, which is not supported", "Ein gerundeter Versatz eines Kegels nach außen braucht eine gerundete Spitze und Kante, was nicht unterstützt wird"),
+-            Self::RoundCornerSurface => ("Rounded corners are supported only between planar and cylindrical faces", "Gerundete Ecken werden nur zwischen ebenen und zylindrischen Flächen unterstützt"),
+             Self::EdgeCollapses => ("The distance or angle removes or reverses an edge", "Der Abstand oder Winkel entfernt eine Kante oder kehrt sie um"),
+             Self::CornerSplits => ("The faces at a corner no longer meet in one point", "Die Flächen an einer Ecke treffen sich nicht mehr in einem Punkt"),
+             Self::SolidVanishes => ("The distance consumes the whole solid", "Der Abstand zehrt den gesamten Körper auf"),
+@@ -89,6 +81,8 @@
+     EdgesRemoved { count: usize },
+     FacesRemoved { count: usize },
+     NoCavityLeft,
++    CornerKeptSharp,
++    SelfIntersectionTrimmed,
+ }
+ 
+ impl OffsetAdjustment {
+@@ -102,6 +96,8 @@
+             Self::EdgesRemoved { .. } => "offset.edges-removed",
+             Self::FacesRemoved { .. } => "offset.faces-removed",
+             Self::NoCavityLeft => "shell.no-cavity-left",
++            Self::CornerKeptSharp => "offset.corner-kept-sharp",
++            Self::SelfIntersectionTrimmed => "offset.self-intersection-trimmed",
+         }
+     }
+ 
+@@ -115,6 +111,8 @@
+             Self::EdgesRemoved { count } => (format!("Edges that ran out at this distance removed: {count}"), format!("Bei diesem Abstand verschwundene Kanten entfernt: {count}")),
+             Self::FacesRemoved { count } => (format!("Faces that ran out at this distance removed: {count}"), format!("Bei diesem Abstand verschwundene Flächen entfernt: {count}")),
+             Self::NoCavityLeft => ("No cavity is left at this thickness: the solid stays full".into(), "Bei dieser Wandstärke bleibt kein Hohlraum: Der Körper bleibt voll".into()),
++            Self::CornerKeptSharp => ("These corners cannot be rounded: they were kept sharp".into(), "Diese Ecken lassen sich nicht runden: Sie bleiben scharf".into()),
++            Self::SelfIntersectionTrimmed => ("The offset surface crosses itself: the part inside the solid was trimmed away".into(), "Die versetzte Fläche durchdringt sich selbst: Der Teil im Körperinneren wurde abgeschnitten".into()),
+         }
+     }
+ }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🟦️.test.ts	2026-12-22 23:55:58
+@@ -241,13 +241,30 @@
+     const all = (distance: number) => halfSpaces(vertices, faces, faces.map(() => distance));
+     return row.operation === "offset" ? all(row.distance!) : all(0) - all(-row.thickness!);
+   }
+-  if (row.solid.kind === "box") return row.solid.size!.reduce((product, size) => product * size, 1);
++  if (row.solid.kind === "cone") {
++    const { radius, height } = row.solid;
++    const grown = height! + row.distance! / Math.sin(Math.atan(radius! / height!)) + row.distance!;
++    return revolved([[0, -row.distance!], [(grown * radius!) / height!, -row.distance!], [0, grown - row.distance!]]);
++  }
++  if (row.solid.kind === "torus") {
++    const { major, minor } = row.solid;
++    const tube = minor! + row.distance!;
++    const disc = new CrossSection([circle(tube, major!)]);
++    const half = new CrossSection([[[0, -100], [100, -100], [100, 100], [0, 100]]]);
++    const side = disc.intersect(half);
++    const body = Manifold.revolve(side, SEGMENTS);
++    const volume = body.volume();
++    for (const item of [body, side, half, disc]) item.delete();
++    return volume;
++  }
++  if (row.solid.kind === "drilled-box") return row.solid.size!.reduce((product, size) => product * (size + 2 * row.distance!), 1);
++  if (row.solid.kind === "box") return row.operation === "offset" ? row.solid.size!.reduce((product, size) => product * (size + 2 * row.distance!), 1) : row.solid.size!.reduce((product, size) => product * size, 1);
+   if (row.solid.kind === "sphere") return (4 / 3) * Math.PI * row.solid.radius! ** 3;
+   return Math.PI * row.solid.radius! ** 2 * row.solid.height!;
+ }
+ 
+ test("Manifold verifies the offsets that change shape", () => {
+-  for (const row of law.reshaped as Reshaped[]) close(reshapedVolume(row), row.volume, row.solid.kind === "sphere" ? 1e-3 : 1e-6, row.id);
++  for (const row of law.reshaped as Reshaped[]) close(reshapedVolume(row), row.volume, row.solid.kind === "planar" || row.solid.kind.endsWith("box") ? 1e-6 : 1e-3, row.id);
+ });
+ 
+ test("Every refusal carries English and German text", () => {
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/⚖️law/🦀️.rs	2026-12-22 23:55:58
+@@ -21,6 +21,30 @@
+     std::array::from_fn(|i| number(&value[i]))
+ }
+ 
++/// 🕳️ A box with a round hole through its middle along `z`: inner loops on the caps and one inward
++/// cylinder face.
++fn drilled_box(body: &mut Body, [a, b, c]: [f64; 3], radius: f64, rec: &mut OpRecorder) -> SolidId {
++    let solid = make_box(body, a, b, c, rec).unwrap();
++    let frames = [0.0, c].map(|z| Frame3 { origin: Pnt3::new(0.5 * a, 0.5 * b, z), ..Frame3::WORLD });
++    let rims = frames.map(|frame| {
++        let vertex = make_vertex(body, frame.to_world(Pnt3::new(radius, 0.0, 0.0)), Tol::DEFAULT, rec);
++        let curve = body.curves3.insert(Curve3::Circle { frame, radius });
++        (vertex, semio_framework_3d_brep_construction::euler::make_edge(body, curve, (0.0, std::f64::consts::TAU), vertex, vertex, Tol::DEFAULT, rec))
++    });
++    for (normal, (_, edge)) in [-Vec3::Z, Vec3::Z].into_iter().zip(rims) {
++        let cap = face(body, solid, &serde_json::json!(normal.to_array()));
++        let hole = make_loop(body, cap, &[(edge, false)]);
++        body.faces.get_mut(cap).unwrap().inners.push(hole);
++    }
++    let [low, high] = rims;
++    let seam = line_edge(body, frames[0].to_world(Pnt3::new(radius, 0.0, 0.0)), frames[1].to_world(Pnt3::new(radius, 0.0, 0.0)), low.0, high.0, Tol::DEFAULT, rec);
++    let surface = body.surfaces.insert(Surface::Cylinder { frame: frames[0], radius });
++    let wall = attach_face(body, surface, &[(low.1, true), (seam, true), (high.1, false), (seam, false)], true, Tol::DEFAULT, rec);
++    let shell = body.solids.get(solid).unwrap().outer;
++    body.shells.get_mut(shell).unwrap().faces.push(wall);
++    solid
++}
++
+ /// 🧱️ The fixture solid in its placement.
+ fn build(body: &mut Body, row: &Value, rec: &mut OpRecorder) -> SolidId {
+     let spec = &row["solid"];
+@@ -33,6 +57,7 @@
+         "sphere" => make_sphere(body, number(&spec["radius"]), rec),
+         "torus" => make_torus(body, number(&spec["major"]), number(&spec["minor"]), rec),
+         "cone" => make_cone(body, number(&spec["radius"]), number(&spec["height"]), rec),
++        "drilled-box" => Ok(drilled_box(body, triple(&spec["size"]), number(&spec["radius"]), rec)),
+         "planar" => {
+             let polygons: Vec<Vec<Pnt3>> = spec["faces"]
+                 .as_array()
+@@ -198,10 +223,13 @@
+     for row in law()["reshaped"].as_array().unwrap() {
+         let mut body = Body::new();
+         let mut rec = OpRecorder::new();
+-        let solid = build(&mut body, row, &mut rec);
++        let solid = match row.get("blend") {
++            Some(_) => blended(&mut body, row, &mut rec),
++            None => build(&mut body, row, &mut rec),
++        };
+         let (result, reported) = match row["operation"].as_str().unwrap() {
+             "offset" => {
+-                let mut job = OffsetSolidJob::new(&body, solid, number(&row["distance"]), OffsetCorner::Sharp).unwrap();
++                let mut job = OffsetSolidJob::new(&body, solid, number(&row["distance"]), if row["corner"] == "round" { OffsetCorner::Round } else { OffsetCorner::Sharp }).unwrap();
+                 let result = drive_solid(&mut job, &mut body, &mut rec);
+                 (result, job.adjustments().iter().map(|adjustment| adjustment.code()).collect::<Vec<_>>())
+             }
+diff -ruN a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json
+--- a/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:54:19
++++ b/🧰️framework/🔨️modules/🧊️3d/📐️brep/🛠️operations/↔️offset/🧪️tests/🧫️fixtures/⚖️offset-law/🔣️.json	2026-12-22 23:55:58
+@@ -43,6 +43,10 @@
+     {"id": "box-rounded-everywhere-stays", "solid": {"kind": "box", "size": [3, 2, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "face": [1, 0, 0], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1, "adjusted": ["draft.faces-left-undrafted"], "volume": 11.124294766148417}
+   ],
+   "reshaped": [
++    {"id": "cone-grows-sharp", "operation": "offset", "solid": {"kind": "cone", "radius": 1, "height": 2}, "distance": 0.1, "corner": "round", "adjusted": ["offset.corner-kept-sharp"], "volume": 3.2844037677998292},
++    {"id": "torus-grows-past-its-ring", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "distance": 1.9, "adjusted": ["offset.self-intersection-trimmed"], "volume": 271.7787069},
++    {"id": "fillets-run-out", "operation": "offset", "solid": {"kind": "box", "size": [3, 2.5, 2]}, "blend": {"kind": "fillet", "edges": "all", "amount": 0.4}, "distance": -0.5, "adjusted": ["offset.faces-removed"], "volume": 3.0},
++    {"id": "hole-closes-up", "operation": "offset", "solid": {"kind": "drilled-box", "size": [4, 3, 2], "radius": 0.15}, "distance": 0.2, "corner": "sharp", "adjusted": ["offset.faces-removed"], "volume": 35.904},
+     {"id": "pyramid-apex-grows", "operation": "offset", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "distance": 0.3, "adjusted": ["offset.edges-added"], "volume": 21.236470370115654},
+     {"id": "pyramid-apex-shrinks", "operation": "offset", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "distance": -0.3, "adjusted": ["offset.edges-added"], "volume": 1.8572413514912494},
+     {"id": "pyramid-shell-splits-apex", "operation": "shell", "solid": {"kind": "planar", "vertices": [[0, 0, 0], [4, 0, 0], [4, 3, 0], [0, 3, 0], [1.2, 1, 2]], "faces": [[0, 3, 2, 1], [0, 1, 4], [1, 2, 4], [2, 3, 4], [3, 0, 4]]}, "thickness": 0.3, "open": [], "adjusted": ["offset.edges-added"], "volume": 6.142758648508749},
+@@ -57,8 +61,6 @@
+     {"id": "box-consumed", "operation": "offset", "solid": {"kind": "box", "size": [2, 1.5, 1]}, "refusal": "offset.solid-vanishes", "distance": -0.6},
+     {"id": "sphere-collapse", "operation": "offset", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "offset.radius-collapses", "distance": -1.6},
+     {"id": "torus-collapse", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "refusal": "offset.radius-collapses", "distance": -0.6},
+-    {"id": "torus-spindle", "operation": "offset", "solid": {"kind": "torus", "major": 2.2, "minor": 0.6}, "refusal": "offset.torus-self-intersects", "distance": 1.6},
+-    {"id": "cone-grow-round", "operation": "offset", "solid": {"kind": "cone", "radius": 1, "height": 2}, "refusal": "offset.cone-round-corner", "distance": 0.1},
+     {"id": "sphere-opened", "operation": "shell", "solid": {"kind": "sphere", "radius": 1.6}, "refusal": "shell.no-face-kept", "thickness": 0.1, "open": "all"},
+     {"id": "draft-parallel-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.face-parallel-to-neutral", "face": [0, 0, 1], "pull": [0, 0, 1], "neutralPoint": [0, 0, 0], "angle": 0.1},
+     {"id": "draft-pull-in-face", "operation": "draft", "solid": {"kind": "box", "size": [2, 2, 2]}, "refusal": "draft.pull-does-not-taper", "face": [1, 0, 0], "pull": [0, 1, 0], "neutralPoint": [0, 0, 0], "angle": 0.1},
+@@ -77,14 +79,6 @@
+     "offset.nurbs-normal-undefined": {
+         "en": "The freeform surface has a point without a normal",
+         "de": "Die Freiformfläche hat einen Punkt ohne Normale"
+-    },
+-    "offset.cone-round-corner": {
+-        "en": "A rounded outward offset of a cone needs a rounded apex and rim, which is not supported",
+-        "de": "Ein gerundeter Versatz eines Kegels nach außen braucht eine gerundete Spitze und Kante, was nicht unterstützt wird"
+-    },
+-    "offset.round-corner-surface": {
+-        "en": "Rounded corners are supported only between planar and cylindrical faces",
+-        "de": "Gerundete Ecken werden nur zwischen ebenen und zylindrischen Flächen unterstützt"
+     },
+     "offset.edge-collapses": {
+         "en": "The distance or angle removes or reverses an edge",

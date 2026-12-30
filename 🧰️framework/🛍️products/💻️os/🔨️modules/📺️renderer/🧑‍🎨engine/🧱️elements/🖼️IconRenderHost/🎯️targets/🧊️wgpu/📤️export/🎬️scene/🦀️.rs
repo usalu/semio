@@ -183,6 +183,9 @@ impl IconExportScenePreparation {
             Ok(validated) => validated,
             Err(fault) => return Err(IconExportSceneRejected { fault, asset: Some(asset) }),
         };
+        if let Err(fault) = request.single_asset_url() {
+            return Err(IconExportSceneRejected { fault: fault.to_owned(), asset: Some(asset) });
+        }
         let shadow_profile = icon_render_shadow_profile(&request);
         let plan = match (format == IconExportFormat::Png).then(|| raster_plan(&request_json)).transpose() {
             Ok(plan) => plan,

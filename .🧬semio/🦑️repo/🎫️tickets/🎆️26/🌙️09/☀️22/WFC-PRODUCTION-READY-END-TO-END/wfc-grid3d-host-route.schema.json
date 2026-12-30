@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grid3D host-routed completion acceptance",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "runs",
+    "cases"
+  ],
+  "properties": {
+    "runs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "A",
+        "B"
+      ],
+      "properties": {
+        "A": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "run",
+            "generation",
+            "revision"
+          ],
+          "properties": {
+            "instance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "run": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          }
+        },
+        "B": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instance",
+            "run",
+            "generation",
+            "revision"
+          ],
+          "properties": {
+            "instance": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "run": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            },
+            "revision": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "generation": {
+              "type": "string",
+              "pattern": "^(0|[1-9][0-9]*)$"
+            }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "events"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "events": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "op",
+                "expectActive"
+              ],
+              "properties": {
+                "op": {
+                  "enum": [
+                    "start",
+                    "queue",
+                    "deliver",
+                    "complete",
+                    "retire",
+                    "cancel",
+                    "revise"
+                  ]
+                },
+                "run": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                },
+                "part": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "expectActive": {
+                  "enum": [
+                    "old",
+                    "A",
+                    "B"
+                  ]
+                },
+                "expectOrigin": {
+                  "enum": [
+                    "A",
+                    "B"
+                  ]
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "enum": [
+                          "start",
+                          "complete",
+                          "retire",
+                          "cancel"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "op"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "run"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "part"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "revision"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "expectOrigin"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "enum": [
+                          "queue",
+                          "deliver"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "op"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "run",
+                      "part"
+                    ],
+                    "not": {
+                      "required": [
+                        "revision"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "deliver"
+                      }
+                    },
+                    "required": [
+                      "op"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "expectOrigin"
+                    ]
+                  },
+                  "else": {
+                    "not": {
+                      "required": [
+                        "expectOrigin"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "op": {
+                        "const": "revise"
+                      }
+                    },
+                    "required": [
+                      "op"
+                    ]
+                  },
+                  "then": {
+                    "required": [
+                      "revision"
+                    ],
+                    "not": {
+                      "anyOf": [
+                        {
+                          "required": [
+                            "run"
+                          ]
+                        },
+                        {
+                          "required": [
+                            "part"
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

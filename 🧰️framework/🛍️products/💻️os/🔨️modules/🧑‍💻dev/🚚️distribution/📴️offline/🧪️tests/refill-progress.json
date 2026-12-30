@@ -1,0 +1,22 @@
+{
+  "step": 1048576,
+  "ticks": 64,
+  "scenarios": [
+    {
+      "cancel": false,
+      "notices": [
+        "semio.rest-started",
+        "semio.rest-progress",
+        "semio.ready"
+      ],
+      "discoveries": 3
+    },
+    {
+      "cancel": true,
+      "notices": [
+        "semio.rest-cancelled"
+      ],
+      "discoveries": 2
+    }
+  ]
+}

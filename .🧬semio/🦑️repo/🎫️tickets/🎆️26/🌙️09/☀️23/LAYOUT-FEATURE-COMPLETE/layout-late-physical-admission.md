@@ -1,0 +1,7 @@
+# Late Layout physical admission
+
+The active admitted native run uses its broker's physical-memory gate separately from the Warden and swap gates. At 12:20 UTC the capacity report showed 3,715 MiB available against a 2,457 MiB floor and -1,097 MiB spare after commitments. The main observed reservations belonged to other live operations. The independent host-cut keeper's child remained idle, and the preopened host uses the bounded wait protocol after its overlay is ready. No cancellable competing Layout-owned memory grant was identified. File cache cleanup addresses disk capacity and does not change the active physical-memory admission law.
+
+The ordinary read-only fleet status showed five free reported workers around 12:20 UTC. The running compiler had selected three local jobs and zero remote jobs when its component pass opened. `component-pass/🟦️.ts:659–684` computes the remote worker count and creates the fleet jobserver only from that startup decision. Remote availability cannot enlarge this already active jobserver. The portable cache still reports fleet hits, which are manifest-bound cached outputs rather than remote execution slots for the current jobs.
+
+The broker admitted further work without intervention. At 12:21 UTC it reported 1,126 processed, 115 reused, two running, and zero admission waiters (`20261227T122101470Z-23186-1uxicv`). No process, grant, cache or worker was modified.

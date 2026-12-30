@@ -1,0 +1,23 @@
+# Port log (b): 3D, brep and io (release27)
+
+- 306 graph authoring and clipboard: IN (patch -p1 -F0, 12 files, no rejects). 2D agent may start. Doubts: none (text applied; nothing compiled).
+- 302 lengths (brep flow extension, 7 files), 300 3D export (16 files), 301 3D import (9 files), 303 io journeys (7 files), 304 capacity (4 files), 305 command arguments (5 files): IN with fuzz. One rejected test hunk (301) placed by hand. Doubts: fuzzed hunks, checked in the read pass.
+- 307 document picker (12 files): only the labels/descriptions; the present io already lists .step/.stp and every document row in import_accept_filter, so picker_accept_filter was dropped again.
+- 308 shared file io (13 files): IN, three rejected hunks placed by hand (flow-eval routes: stepped import now owns ImportDocument and keeps import notices; import request uses semio_plugin::file_transfer::open_request; io fixture). NEEDS b6-file-transfer (semio_plugin::file_transfer), asked in port-requests.md.
+- 308b editor instance crate split (31 files; generation2d doc link left to 2D): IN. New crate ✏️editor/🧠️instance.
+- 309 stepped file io (31 files): IN with fuzz, no rejects. Doubt: written on b7; check SteppedFileImport/FileImportWork against b6 once in.
+- 310 cluster paste: IN except 3 hunks that sit on b7 (import line, artifact-editor-impl paste_emit, unit tests); placed after b7.
+- 414 show-mode texts (4), 421 STEP law (4), 422 inspector outputs (14), 425 3MF codec (20): IN with fuzz, no rejects.
+- 415 one format list (38), 426 3MF export/import (20): IN, merged with the base's cad-exchange rows: ONE "step" row (exact B-Rep export via component, falls back to the base's faceted mesh STEP when the result has no solids; geometry:step port and composer STEP decoder kept tessellating); editor import of .step stays the exact importStep node. Fixed a broken include path in the base import-document unit test (cad-exchange).
+- 420 preview toggle (55 files): IN; preview_off threaded by hand through preview-eval tick/session. Not applied: refresh-scope file hunks (file does not exist here; see port-requests).
+- 410 replay refusals (4 files, host): IN, clean.
+- LEFT OUT: 401 (3 rejects against the present census/preview-off tick code; tried and reverted), 405 (builds on 401), 407 (tests only, for 401/405 chain behaviour), 404a/b (canonical mesh-engine decode changed in the base, rejects), 409 (os renderer, the other agent's), 423 (needs c-7/c-8 foundation patches of the other side).
+- 423 3D retained wires (26 files): IN after the other side applied c-7/c-8 (their wire laws sit on it).
+- 310 cluster paste: COMPLETE after b7 (import line, paste_emit, two unit laws placed; no .rej left).
+- e2 list dictionaries (asked by the other side): 3D param_input maps a `list` to the typed WidgetInputValue collection.
+- Fix-ups: duplicate stdio-step dependency removed from 3D io Cargo.toml; export widgets/catalogue/inspector use EXPORT_FORMATS (written_formats dropped, STEP stays selectable as in the base).
+- Import cap: not raised, see import-cap.md.
+- TS tests (bun 1.4.2, live node_modules linked for the run, then removed): node-graph-edit clipboard 4, graph-edit 11 (before b7 moved them), import-document 1, set-preview-off 10, inspector outputs 3, command-arguments 47, generation-capacity 1, host 11, piece-lengths 3, 3mf 4, solids journey 8: all pass. plugin-composition artifact-surface: not run (package subpath not resolvable there).
+- Line/byte limits: editor crate 2954/199322 after the 308b split, instance 1347, all others checked under.
+- Compile doubts: the hand merges (preview-eval preview_off, STEP export fallback in editor/viewer routes, stepped import notices, paste_emit), everything on b6/b7, two new crates (editor/instance, graph-authoring) without lock refresh.
+- Import refusal (release27, edited in place; diff `second-build/import/00-import-limit-refusal.patch`, 7 Rust files, parsed with rustfmt, not compiled): before, a 3D file over 48 KB was refused as "at most 64 KiB" (not the model limit) and shown as "The operation was refused (generation3d-import-capacity): en | de"; over 6 MB the generic framework text named 8128 KiB. Now new trait hook `import_size_code` (ArtifactApp, ArtifactEditor, EditorApp) makes the staging refusal carry the app's code; 3D `importDocument` stages at most 64 KiB (refused at the first chunk); 3D and 2D have en/de notices naming the real limits and what to do. Left as is: `framework_fault_notice("file-import.size")` in kernel `📜️history` differs from its fixture text (not from this change).

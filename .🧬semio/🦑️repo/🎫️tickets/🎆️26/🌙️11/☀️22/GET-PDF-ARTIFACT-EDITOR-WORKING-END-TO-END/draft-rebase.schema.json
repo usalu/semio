@@ -1,0 +1,66 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.draft-checkpoint-rebase/v1"
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "base",
+          "pending",
+          "draft",
+          "published",
+          "acknowledged",
+          "current",
+          "desired"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "base": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "string"
+          },
+          "draft": {
+            "type": "string"
+          },
+          "published": {
+            "type": "string"
+          },
+          "acknowledged": {
+            "type": "boolean"
+          },
+          "current": {
+            "enum": [
+              "restore",
+              "discard",
+              "conflict"
+            ]
+          },
+          "desired": {
+            "enum": [
+              "restore",
+              "discard",
+              "conflict"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

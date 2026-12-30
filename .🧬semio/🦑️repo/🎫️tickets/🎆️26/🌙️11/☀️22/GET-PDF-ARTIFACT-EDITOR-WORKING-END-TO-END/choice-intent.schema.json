@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Single choice selection command",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "object",
+    "values"
+  ],
+  "properties": {
+    "object": {
+      "type": "string",
+      "minLength": 1
+    },
+    "values": {
+      "type": "array",
+      "maxItems": 1,
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

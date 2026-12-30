@@ -1,0 +1,1 @@
+import{readFile}from'node:fs/promises';const f='🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏷️claims/⌨️command/🦀️.rs',l=(await readFile(f,'utf8')).split('\n');console.log(l.slice(190,350).map((s,i)=>`${i+191}: ${s}`).join('\n'));

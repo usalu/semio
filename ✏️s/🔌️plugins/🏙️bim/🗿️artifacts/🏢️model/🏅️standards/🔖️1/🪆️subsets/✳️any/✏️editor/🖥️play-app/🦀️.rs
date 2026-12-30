@@ -238,14 +238,15 @@ pub fn render_body(instance: semio_s_artifact_bim_model_inferences::standards::v
             use semio_s_artifact_bim_model_kit::editor::bim::modes::edit::windows::sheet;
             use semio_s_artifact_bim_model_gestures::editor::bim::gestures::{drawn_since, kept};
             let window = view_state.window_id.as_deref().unwrap_or_default();
-            let layers = || sheet::layers_json(snapshot, inference, &config, elements, utility, labels, &overlay);
-            let layers = match doc.committed_render_operation().filter(|_| !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)) {
+            let artwork = || sheet::static_artwork(layout, inference, labels);
+            let artwork = match doc.committed_render_operation().filter(|_| open.is_none() && !semio_s_artifact_bim_model_inferences::standards::v1::subsets::any::schema::inferences::model_graph::instance::faulted(inference)) {
                 Some(operation) => {
                     let since = drawn_since(instance, window, active.clone(), operation.canonical_base_revision, || sheet::drawn(snapshot, inference, &config));
-                    kept(instance, window, (since, active.clone(), elements.to_vec(), utility.to_string(), view_state.locale, view_state.terminology, overlay.clone()), layers)
+                    kept(instance, window, (since, active.clone(), view_state.locale, view_state.terminology), artwork)
                 }
-                None => layers(),
+                None => artwork(),
             };
+            let layers = sheet::compose_artwork(&artwork, layout, elements, utility, &overlay);
             sheet::surface(snapshot, inference, &config, semio_s_artifact_bim_model_plan_linework::render::plan::framing_revision(&active.unwrap_or_default()), view_state.locale, layers)
         }
         semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::BODY_KEY => semio_s_artifact_bim_model_dispatch_context::editor::bim::panels::options::render(snapshot, inference, labels, &windows()),

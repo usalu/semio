@@ -441,7 +441,7 @@ describe("root border compositor", () => {
       compositor.dispose(); Object.assign(globalThis, previous); dom.window.close();
     }
   });
-  test("measures each clipping ancestor once per commit however many frames lie beneath it, and reads each frame's rect once to size its overlay", () => {
+  test.each([false, true])("measures a clipping ancestor once per commit when it also paints a border frame: %s", (paintsFrame) => {
     const dom = new JSDOM('<div class="semio-scope"><div id="clip" style="overflow:hidden"><div class="a" data-shared-border-frame></div><div class="b" data-shared-border-frame></div><div class="c" data-shared-border-frame></div></div></div>');
     const previous = { Element: globalThis.Element, MutationObserver: globalThis.MutationObserver };
     Object.assign(globalThis, { Element: dom.window.Element, MutationObserver: dom.window.MutationObserver });
@@ -451,6 +451,7 @@ describe("root border compositor", () => {
     const clipRect = vi.fn(() => rect(0, 0, 400, 100));
     clip.getBoundingClientRect = clipRect;
     root.querySelectorAll<HTMLElement>("[data-shared-border-frame]").forEach((frame, index) => { frame.getBoundingClientRect = () => rect(index * 100, 0, 90, 90); });
+    if (paintsFrame) clip.setAttribute("data-shared-border-frame", "");
     const compositor = new BorderCompositor(root);
     try {
       compositor.schedule();

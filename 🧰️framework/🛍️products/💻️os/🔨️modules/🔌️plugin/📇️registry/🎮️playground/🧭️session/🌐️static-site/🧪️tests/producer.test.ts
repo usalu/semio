@@ -8,7 +8,7 @@ import fixture from "./selection.json" with { type: "json" };
 import { resolveLocalSiteClosureV1 } from "../🟦️.ts";
 import { playgroundClosureRootsV1, runtimeComponentClosure } from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🕸️dependencies/🧩️runtime/🟨️.mjs";
 
-async function exercise(options: { pinned?: boolean; snapshot?: boolean; failRecheck?: number; failProvenance?: boolean; staleDescriptor?: boolean; mismatchedHeld?: boolean; variant?: string; pinnedVariant?: string } = {}) {
+async function exercise(options: { pinned?: boolean; snapshot?: boolean; failRecheck?: number; failProvenance?: boolean; staleDescriptor?: boolean; mismatchedHeld?: boolean; invalidTopics?: boolean; variant?: string; pinnedVariant?: string } = {}) {
  const events: string[] = [], active = new Set<string>(), phase = { signal: new AbortController().signal }, rows = fixture.components;
  let rechecks = 0;
  class BundleScript { repoRoot = "/workspace"; invocation = { capabilities: {} }; }
@@ -19,10 +19,13 @@ async function exercise(options: { pinned?: boolean; snapshot?: boolean; failRec
   readNativeCallerAuthorityV1: () => ({ repositoryRoot: "/workspace", originalRoot: "/workspace", sourceRoot: options.snapshot ? "/snapshot" : "/workspace", original: { buildMode: "release", arguments: [] } }),
   nativeBrowserSiteSelectionV1: () => ({ variant: options.pinnedVariant ?? fixture.variant }),
   requirePinnedLocalSiteSelectionV1: (_invocation: unknown, selected: unknown) => selected === pinned ? {} : undefined,
-  registryCatalogInputView: () => ({ readText: () => "fixture", readBytes: () => new Uint8Array() }),
+  registryCatalogInputView: () => ({ readText: (path: string) => path, readBytes: () => new Uint8Array() }),
   discoverCatalogPackages: () => rows.map(row => ({ manifestPath: `${row.cratePath}/Cargo.toml` })),
   generateComponentSourceRegistry: () => rows,
-  runtimeParseTomlV1: () => ({ package: { metadata: { semio: { playground: [{ variant: fixture.variant }] } } } }),
+  runtimeParseTomlV1: (path: string) => {
+   const row = rows.find(row => path === `${row.cratePath}/Cargo.toml`)!;
+   return { package: { metadata: { semio: { playground: row.pluginId === fixture.playground.pluginId ? [{ variant: fixture.variant }] : [], contributes: options.invalidTopics && row.pluginId === "beta" ? ["topic-1", "topic-1"] : fixture.contributions[row.pluginId as keyof typeof fixture.contributions] } } } };
+  },
   parsePlaygroundsForCrate: (_path: string, id: string) => id === fixture.playground.pluginId ? [fixture.playground] : [],
   playgroundClosureRootsV1, runtimeComponentClosure,
   scriptCompilerAdmissionControlV1: () => phase,
@@ -41,7 +44,7 @@ async function exercise(options: { pinned?: boolean; snapshot?: boolean; failRec
    const recheck = async () => { expect(active.size).toBe(fixture.expected.length); events.push("provenance"); if (options.failProvenance) throw Error("provenance refused"); };
    await recheck(); await body(recheck); await recheck();
   },
-  parseCompiledComponentOwnerV1: (path: string) => { const row = rows.find(row => path.endsWith(`${row.cratePath}/Cargo.toml`))!; return { pluginId: row.pluginId, packageId: row.pluginId, contributes: fixture.contributions[row.pluginId as keyof typeof fixture.contributions] }; },
+  parseCompiledComponentOwnerV1: (path: string) => { const row = rows.find(row => path.endsWith(`${row.cratePath}/Cargo.toml`))!; return { pluginId: row.pluginId, packageId: row.pluginId, contributes: options.mismatchedHeld && row.pluginId === "beta" ? ["different-topic"] : fixture.contributions[row.pluginId as keyof typeof fixture.contributions] }; },
   validateCatalogDescriptorPair: () => { if (options.staleDescriptor) throw Error("authored descriptor refused"); return { semanticSha256: "same", jsonPath: "descriptor", jsonBytes: new TextEncoder().encode("{}") }; },
   readArtifactBytesV1: async (path: string) => { expect(path.startsWith("/models/")).toBe(true); events.push("model-descriptor"); return new TextEncoder().encode(JSON.stringify({pluginId:path.split("/")[2]})); },
   CATALOG_DESCRIPTOR_MAX_BYTES: 65536,
@@ -74,3 +77,5 @@ test("foreign source is refused before model lookup", async () => { const result
 test("unknown playground is refused before model lookup", async () => { const result = await exercise({ variant:"other" }); expect(result.error).toContain("Unique authored playground required"); expect(result.events).toEqual([]); });
 
 test("held descriptor contributions differing from authored are refused", async () => { const result = await exercise({ pinned:true, mismatchedHeld:true }); expect(result.error).toContain("Original component declaration differs"); expect(result.events).not.toContain("publish"); });
+
+test("a malformed authored topic roster is refused before model lookup", async () => { const result = await exercise({ invalidTopics:true }); expect(result.error).toContain("Invalid authored site contribution topics for beta"); expect(result.events).toEqual([]); });

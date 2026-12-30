@@ -1,0 +1,80 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "required": [
+      "id",
+      "events",
+      "query",
+      "expected"
+    ],
+    "additionalProperties": false,
+    "properties": {
+      "id": {
+        "type": "string"
+      },
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": [
+            "kind",
+            "doc",
+            "revision"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "pick",
+                "commit",
+                "undo",
+                "redo"
+              ]
+            },
+            "doc": {
+              "type": "string"
+            },
+            "instance": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "query": {
+        "type": "object",
+        "required": [
+          "doc",
+          "instance",
+          "revision"
+        ],
+        "properties": {
+          "doc": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "expected": {
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    }
+  }
+}

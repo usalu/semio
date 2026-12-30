@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import cases from "./ifc-earlier-private-label-cases.json";
+import cases from "./ifc-earlier-private-label-cases.json" with { type: "json" };
 
 export async function makeFixture(edition: "IFC4" | "IFC2X3", variant = "private"): Promise<string> {
  const fixture = cases.fixtures.find(row => row.edition === edition)!;

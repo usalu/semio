@@ -27,6 +27,7 @@ type Din4108LayerDocument {
 type Din4108ZoneWindow {
   id: String!
   orientation: String!
+  inclinationDeg: Float!
   areaM2: Float!
   gValue: Float!
   shadingFc: Float!
@@ -48,6 +49,9 @@ type Din4108EnvelopeElement {
   inclinationDeg: Float!
   adjacent: String!
   areaM2: Float!
+  deltaUG: Float!
+  deltaUF: Float!
+  deltaUR: Float!
   layers: [Din4108LayerDocument!]!
 }
 

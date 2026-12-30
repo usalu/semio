@@ -38,17 +38,19 @@ fn normalize(v: [f64; 3]) -> [f64; 3] {
 // #endregion 🔖️VecHelpers
 
 // #region 🔖️AreaNormal
-/// 📏️ Signed polygon area [m²] via cross-sum (positive for CCW when viewed along outward normal).
+/// 📏️ Sum of unsigned triangle-fan areas [m²], evaluated in f64 after translating to the first vertex.
+/// For concave or nonplanar rings this can differ from the magnitude of the polygon's cross-sum.
 pub fn surface_area_m2(vertices_m: &[[f64; 3]]) -> f64 {
     if vertices_m.len() < 3 {
         return 0.0;
     }
-    let origin = to_vec3(vertices_m[0]);
+    let origin = vertices_m[0];
     let mut area = 0.0_f64;
     for i in 1..vertices_m.len() - 1 {
-        let a = to_vec3(vertices_m[i]).sub(origin);
-        let b = to_vec3(vertices_m[i + 1]).sub(origin);
-        area += a.cross(b).length() as f64 * 0.5;
+        let a = [vertices_m[i][0] - origin[0], vertices_m[i][1] - origin[1], vertices_m[i][2] - origin[2]];
+        let b = [vertices_m[i + 1][0] - origin[0], vertices_m[i + 1][1] - origin[1], vertices_m[i + 1][2] - origin[2]];
+        let cross = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+        area += cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5;
     }
     area
 }

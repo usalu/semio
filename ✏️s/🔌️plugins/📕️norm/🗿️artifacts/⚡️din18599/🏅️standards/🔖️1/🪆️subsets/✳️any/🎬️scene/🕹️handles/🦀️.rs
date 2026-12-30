@@ -17,7 +17,7 @@ fn dot(a: &Vec3, b: &Vec3) -> f64 {
 }
 
 fn element_handles(document: &Din18599Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
-    let (Some(element), Some(panel)) = (document.elements.iter().find(|e| e.id == id), layout.panel(id)) else { return Vec::new() };
+    let (Some(element), Some(panel)) = (document.elements.iter().find(|e| e.id == id && e.u_value_w_m2k.is_finite()), layout.panel(id)) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Solid, id, "elements");
     let n = &panel.normal;
     let half = if n.z.abs() > 0.5 { panel.size.z } else { panel.size.x } / 2.0;
@@ -38,7 +38,7 @@ fn element_handles(document: &Din18599Snapshot, layout: &Layout, id: &str) -> Ve
 }
 
 fn zone_handles(document: &Din18599Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
-    let (Some(zone), Some(placed)) = (document.zones.iter().find(|z| z.id == id), layout.zone(id)) else { return Vec::new() };
+    let (Some(zone), Some(placed)) = (document.zones.iter().find(|z| z.id == id && z.area_m2.is_finite()), layout.zone(id)) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Solid, id, "zones");
     vec![handle(Spec {
         entity: &entity,

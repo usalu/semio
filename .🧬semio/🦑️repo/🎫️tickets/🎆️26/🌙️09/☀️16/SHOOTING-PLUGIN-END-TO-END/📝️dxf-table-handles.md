@@ -1,0 +1,5 @@
+# DXF table handles
+
+The editable DXF writer belongs to the TypeScript IconRenderHost exporter. It now allocates unique LTYPE and LAYER table and record handles from the same counter used by entities, emits symbol table subclasses and binds records to their table via group 330. The header HANDSEED remains beyond the allocated handles. This is a site bundle change; it does not require rebuilding the Shooting Wasm component.
+
+The neutral one-line SVG fixture failed before the change because the table heads had no handles (`20261229T120336831Z-90411-kwi4it`), then passed 12 assertions (`20261229T120359900Z-91708-b9tr47`). Independent ezdxf 1.4.3 reported zero errors and zero fixes for that generated output (`20261229T120433069Z-94573-czd8a1`). A second test used the independent reader to extract all 2,102 LINE coordinates from the prior actual Shooting export, modeled those as SVG paths, wrote them through the current TypeScript writer, then independently read and audited the new output: 2,102 lines, exact coordinates, zero errors and zero fixes (`20261229T120504441Z-97426-0c5rhj`). This modeled geometry check does not claim that a new browser bundle was run.

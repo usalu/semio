@@ -69,7 +69,9 @@ fn every_finding_code_has_english_and_german_text() {
 
 #[test]
 fn the_declaration_classifies_every_model_field_that_serde_writes() {
-    let written = serde_json::to_value(model()).expect("serialized model");
+    let mut written = serde_json::to_value(model()).expect("serialized model");
+    let air:serde_json::Value=serde_json::from_str(include_str!("../../../🌬️air-loop/🧪️tests/🧫️fixtures/🔣️.json")).unwrap();
+    written["air_system_designs"]=serde_json::json!([air["designs"][0]]);
     let unlisted = ["name", "version", "site", "ground_temperature", "run_period", "schedules"];
     let collections: BTreeSet<&str> = written.as_object().expect("model object").keys().map(String::as_str).filter(|key| !unlisted.contains(key)).collect();
     assert_eq!(collections, DECLARATION.iter().map(|row| row.collection).collect());

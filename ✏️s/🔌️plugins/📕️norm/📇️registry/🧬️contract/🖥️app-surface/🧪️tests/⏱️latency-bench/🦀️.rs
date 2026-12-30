@@ -13,6 +13,7 @@ pub const DRAG_P95_MS: f64 = 12.0;
 pub const COMMIT_P95_MS: f64 = 400.0;
 pub const COLD_MS: f64 = 1000.0;
 const TOUCH_STEPS: usize = 60;
+const DIFFERING_IDS: usize = 3;
 
 /// 🪟️ The request of the one window the bench paints in: the owner of its retained evaluation; the command lanes run on the instance owner, as in the product.
 fn window() -> LiveRequest {
@@ -64,10 +65,26 @@ pub struct LatencyReport {
     pub touch_nudge: Stats,
     pub scene_incremental: Stats,
     pub scene_full: Stats,
-    pub scenes_agree: bool,
+    pub scene_difference: Option<String>,
     pub cold_drag_ms: f64,
     pub cold_checks_ms: f64,
     pub cold_scene_ms: f64,
+}
+
+/// 🪞️ How the entities of the live scene differ from those of the full one, by kind and id whatever their order: the first ids missing from the live scene and the first ones only it holds; `None` when both hold the same.
+pub fn scene_difference(live: &StructuralScene, full: &StructuralScene) -> Option<String> {
+    let keys = |scene: &StructuralScene| {
+        let mut counts = std::collections::BTreeMap::<String, usize>::new();
+        for entity in &scene.entities {
+            *counts.entry(format!("{}:{}", crate::viewport3d::picking::granularity(entity.entity.kind), entity.entity.id)).or_default() += 1;
+        }
+        counts
+    };
+    let (live, full) = (keys(live), keys(full));
+    let beyond = |some: &std::collections::BTreeMap<String, usize>, other: &std::collections::BTreeMap<String, usize>| some.iter().filter(|(key, count)| **count > other.get(*key).copied().unwrap_or(0)).map(|(key, _)| key.clone()).collect::<Vec<_>>();
+    let (missing, extra) = (beyond(&full, &live), beyond(&live, &full));
+    let first = |ids: &[String]| if ids.is_empty() { "none".to_string() } else { format!("{} ({} in total)", ids[..ids.len().min(DIFFERING_IDS)].join(", "), ids.len()) };
+    (!missing.is_empty() || !extra.is_empty()).then(|| format!("the live scene differs from the full one: missing {}; extra {}", first(&missing), first(&extra)))
 }
 
 impl LatencyReport {
@@ -79,9 +96,9 @@ impl LatencyReport {
         self.cold_checks_ms + self.cold_scene_ms
     }
 
-    /// 🎯️ The failed gates, empty when the document meets §5.7: drag p95 under 12 ms, commit to final checks under 400 ms, incremental scene no slower than the full one.
+    /// 🎯️ The failed gates, empty when the document meets §5.7: drag p95 under 12 ms, commit to final checks under 400 ms, incremental scene no slower than the full one and holding the same entities.
     pub fn failures(&self) -> Vec<String> {
-        let mut failed = Vec::new();
+        let mut failed: Vec<String> = self.scene_difference.iter().cloned().collect();
         if !(self.drag_preview.p95 < DRAG_P95_MS) {
             failed.push(format!("drag preview p95 {:.2} ms is not under {DRAG_P95_MS} ms", self.drag_preview.p95));
         }
@@ -104,6 +121,11 @@ impl LatencyReport {
             failed.push(format!("incremental scene p95 {:.2} ms is slower than the full rebuild {:.2} ms", self.scene_incremental.p95, self.scene_full.p95));
         }
         failed
+    }
+
+    /// 🚧️ The failures that stop this build: every one in a release build, only a differing scene in a debug build, whose timings gate nothing.
+    pub fn blocking(&self) -> Vec<String> {
+        if self.release { self.failures() } else { self.scene_difference.iter().cloned().collect() }
     }
 
     fn value(&self, failures: &[String]) -> DslValue {
@@ -130,7 +152,7 @@ impl LatencyReport {
                 ("coldChecksMs", DslValue::float(self.cold_checks_ms)),
                 ("coldSceneMs", DslValue::float(self.cold_scene_ms)),
                 ("coldTargetMs", DslValue::float(COLD_MS)),
-                ("scenesAgree", DslValue::Bool(self.scenes_agree)),
+                ("scenesAgree", DslValue::Bool(self.scene_difference.is_none())),
                 ("asserted", DslValue::Bool(self.release)),
                 ("failures", DslValue::Array(failures.iter().map(|failure| text(failure)).collect())),
             ]
@@ -314,7 +336,7 @@ where
     assert!(!touch_nudge.is_empty(), "{variant}: no nudge button commit of the probe handle applied to the scaled document");
 
     let (mut resolve, mut checks, mut incremental, mut complete) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let mut agree = true;
+    let mut difference = None;
     for i in 0..COMMITS {
         let commit = gesture_json(&entity, &handle, lo + (hi - lo) * (i as f64 + 0.37) / (COMMITS as f64 + 1.0), lo, r#""phase":"commit""#);
         let gesture = Gesture::parse(&commit).expect("gesture json");
@@ -332,7 +354,7 @@ where
         let started = Instant::now();
         let cold = full(&next, &report);
         complete.push(started.elapsed().as_secs_f64() * 1000.0);
-        agree &= warm.entities.len() == cold.entities.len();
+        difference = difference.or_else(|| scene_difference(&warm, &cold));
     }
     assert!(!checks.is_empty(), "{variant}: no commit of the probe handle applied to the scaled document");
     LatencyReport {
@@ -346,7 +368,7 @@ where
         touch_nudge: Stats::of(touch_nudge),
         scene_incremental: Stats::of(incremental),
         scene_full: Stats::of(complete),
-        scenes_agree: agree,
+        scene_difference: difference,
         cold_drag_ms,
         cold_checks_ms,
         cold_scene_ms,
@@ -361,7 +383,7 @@ where
     A::Snapshot::default()
 }
 
-/// 🚦️ Measures, writes the JSON report and asserts the gates in release builds.
+/// 🚦️ Measures, writes the JSON report and asserts the time gates in release builds and the equality of the live and the full scene in every build.
 pub fn gate<A: NormLiveEditor>(variant: &str, seed: &A::Snapshot, scene: impl Fn(&A::Snapshot, &CheckReport) -> StructuralScene, full: impl Fn(&A::Snapshot, &CheckReport) -> StructuralScene)
 where
     A::Snapshot: Clone + ToValue + FromValue,
@@ -369,8 +391,8 @@ where
     let report = measure::<A>(variant, seed, scene, full);
     report.print();
     report.write();
-    let failures = report.failures();
-    assert!(!report.release || failures.is_empty(), "{variant}: {failures:?}");
+    let blocking = report.blocking();
+    assert!(blocking.is_empty(), "{variant}: {blocking:?}");
 }
 
 /// 🧪️ Declares the `latency_bench` test module of an editor (a trailing `release_only` ignores the test in debug builds, for an editor whose unoptimised projection of the scaled document takes hours): `scene` is `fn(&Snapshot, &CheckReport) -> StructuralScene` (the incremental live scene), `full` the same from scratch. Run with the `:test` filter `latency_bench` on a release build; the report lands in the ticket's `🗑️generated/realtime-qa`.
@@ -403,3 +425,7 @@ macro_rules! norm_latency_bench {
         $crate::norm_latency_bench!($app, variant = $variant, seed = $crate::latency_bench::default_seed::<$app>(), scene = $scene, full = $full);
     };
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod tests;

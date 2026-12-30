@@ -1,0 +1,7 @@
+# Flow native receiving defaults
+
+The Flow document model on the live tree matched release cut `3f4c103ca7e6` before this repair (SHA-256 `00ad6e2e3ce72876eefa4d71700f7b977f200f9b7ed44a1c70546f62f9faed2e`). The exact Wasm compiler reported three native-receiving derive failures for String function-path defaults on SynapseSpec and Widget plus five non-const scalar default calls; six downstream missing receiver and field trait bounds followed. The derive accepts `default_text` for String and const functions for bounded primitive defaults.
+
+Five scalar functions now use `const fn`; their returned values are unchanged. The synapse from/to ports and widget variable name/schema and export format use literal `default_text` values equal to their existing functions, retaining each controlled default hook. Existing serde attributes are unchanged. No native codec path or admission was bypassed.
+
+The language-neutral JSON fixture and Python source-backed check independently compared all ten values with SQLite JSON extraction: red on the prior source (`20261228T160841262Z-42898-kbc70y`), green after the repair (`20261228T160908559Z-45080-bgrtkr`). This is not a Rust type check or native receiving execution. The active release compile was not duplicated; a fresh cut and actual compiler/tests remain required. Current document-model SHA-256 `221f76e6c1d99c695d013ab9578e6fcb940942ba9fc63990bf9c280bede0afd6`.

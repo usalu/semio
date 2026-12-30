@@ -1,0 +1,11 @@
+# Scoped Bun provisioning in the derived workspace
+
+The supported narrow command, from the derived workspace root, is `repo dependencies sync --scope .` for the root owner. Additional named owner paths can be supplied by repeating `--scope <owner>`; scope selection walks the named owners and their dependency closure. The independent scope law calls `.` the root closure, not every owner. A scoped sync does not synchronize the Python environment; only `sync --all` or an ensure that detects missing Python does so.
+
+The Bun manager’s authored sync recipe uses `install --frozen-lockfile --ignore-scripts --linker=hoisted --backend=clonefile` on Darwin, under the managed dependency storage environment, with a staged generation, exact ownership and consumer bindings. It is not a raw install in the checkout. The root command dependency gate can still require an ensure/stamp and a Python environment, so successful scoped sync alone does not establish that the components command will pass its entire bootstrap gate.
+
+The important limitation is earlier than the scope walk: repository command selection sends all dependencies subcommands to `📦️dependencies/🟦️.ts`, which statically imports the sync owner, and that sealed dependency kernel must first be promoted. The supplied failure log shows promotion itself stopped on `.storybook/📖️stories/🧭️coordination/🟦️.ts`, before an owner scope was selected. Therefore `sync --scope .` cannot be asserted to avoid that missing import; it shares the same kernel. The missing path was present in the derived workspace on a later read-only recheck, while absent in the original bdc cut, so its independent provenance and complete kernel promotion should be verified by its owner.
+
+`repo tools exec --cwd=<workspace> bun -- install ...` is a supported registered-tool invocation and Bun documents `--frozen-lockfile`, `--ignore-scripts`, `--linker`, `--backend`, and workspace `--filter`. However, invoking it directly does not, by itself, create the managed generation, consumer bindings, or ensure stamp. It cannot be recommended as an equivalent authenticated provisioning route for the release producer based on this evidence.
+
+Only help, source, and the supplied failure log were inspected. No installs, edits, bootstrap, or dependency-state changes were performed.

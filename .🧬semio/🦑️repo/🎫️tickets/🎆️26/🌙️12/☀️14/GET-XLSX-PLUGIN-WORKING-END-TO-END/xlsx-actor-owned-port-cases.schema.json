@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "expect"
+        ],
+        "properties": {
+          "id": {
+            "enum": [
+              "admit",
+              "denied",
+              "foreign-source",
+              "foreign-actor",
+              "conflicting-publication",
+              "cancelled",
+              "occupied",
+              "settlement-refusal",
+              "transfer-admit",
+              "transfer-denied",
+              "transfer-foreign-actor",
+              "transfer-foreign-source",
+              "transfer-occupied",
+              "transfer-settlement-refusal"
+            ]
+          },
+          "expect": {
+            "enum": [
+              "accept",
+              "wait",
+              "refuse"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

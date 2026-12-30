@@ -1,11 +1,11 @@
-//! ⛓️ The system chain: the heating plant as the chain generation (Erzeugung) → storage (Speicherung) → distribution (Verteilung) → transfer (Übergabe) with the efficiency of each stage as an input (`setField`), the energy entering and leaving each stage, the energy carrier with its primary energy factor and the verification of the primary energy with its `applyRemedy` chips.
+//! ⛓️ The system chain: the heating plant as the chain generation (Erzeugung) → storage (Speicherung) → distribution (Verteilung) → transfer (Übergabe) with the efficiency of each stage as an input (`setField`), the energy entering and leaving each stage, the building automation class with its factor, the energy carrier with its primary energy factor and the verification of the primary energy with its `applyRemedy` chips.
 //!
 //! 🔗️ DIN V 18599-5 (Heizsysteme), DIN V 18599-8 (Trinkwarmwassersysteme), GEG Anlage 4 (Primärenergiefaktoren).
 
 use crate::handcrafted::vocabulary::{self as v, CARRIER_CHOICES};
 use crate::handcrafted::{choice_row, number_row, Ctx, INTERACTION_DOMAIN};
 use semio_plugin::{tree_group, ui_node_list, BuiltNode, TreeWindows, UiAssemblyResult};
-use semio_s_artifact_norm_din18599_scene::{flows, primary_factor};
+use semio_s_artifact_norm_din18599_scene::{automation_share, flows, primary_factor};
 use semio_s_plugin_norm_app_surface::handcrafted_panels::{info_row, status_word, Panel};
 use semio_s_plugin_norm_app_surface::{norm_ui_label, remedy_chip_rows};
 
@@ -21,24 +21,24 @@ pub struct Stage {
     pub energy_out_kwh: f64,
 }
 
-/// ⛓️ The four stages from the generator to the room with the energy entering and leaving each, derived from the useful energy of the heating: the room receives the useful energy, every stage on the way delivers what the next one needs divided by its efficiency.
+/// ⛓️ The four stages from the generator to the room with the energy entering and leaving each, derived from the final energy of the heating in the energy flow: the generator receives the final energy, every stage passes on its efficiency of it, and the room receives the useful energy times the factor of the building automation.
 pub fn stages(ctx: &Ctx<'_>) -> Vec<Stage> {
     let heating = &ctx.document.heating;
-    let useful = flows(ctx.document)[0].2[0];
-    let mut chain = [
+    let chain = [
         ("generation", v::GENERATION, "generationEfficiency", heating.generation_efficiency),
         ("storage", v::STORAGE, "storageEfficiency", heating.storage_efficiency),
         ("distribution", v::DISTRIBUTION, "distributionEfficiency", heating.distribution_efficiency),
         ("transfer", v::TRANSFER, "transferEfficiency", heating.transfer_efficiency),
-    ]
-    .map(|(key, term, field, eta)| Stage { key, term, field, eta, energy_in_kwh: 0.0, energy_out_kwh: 0.0 });
-    let mut wanted = useful;
-    for stage in chain.iter_mut().rev() {
-        stage.energy_out_kwh = wanted;
-        stage.energy_in_kwh = wanted / stage.eta.max(1e-6);
-        wanted = stage.energy_in_kwh;
-    }
-    chain.into()
+    ];
+    let mut energy = flows(ctx.document)[0].2[1];
+    chain
+        .into_iter()
+        .map(|(key, term, field, eta)| {
+            let energy_in_kwh = energy;
+            energy *= eta;
+            Stage { key, term, field, eta, energy_in_kwh, energy_out_kwh: energy }
+        })
+        .collect()
 }
 
 /// ⚙️ The system efficiency η_sys: the product of the four stage efficiencies.
@@ -98,14 +98,20 @@ fn verification_rows(ctx: &Ctx<'_>) -> UiAssemblyResult<Vec<BuiltNode>> {
         info_row("system-chain.check.explanation", check.explanation.resolve(&ctx.locale).as_ref(), None)?,
     ];
     if ctx.editor {
-        rows.extend(remedy_chip_rows("system-chain.check", check, ctx.locale, Some(ctx.controller()))?);
+        rows.extend(remedy_chip_rows("system-chain.check", check, ctx.locale, Some(ctx.controller()), Some(crate::field_meta::din18599_field_meta))?);
     }
     Ok(rows)
 }
 
+fn automation_row(ctx: &Ctx<'_>) -> UiAssemblyResult<BuiltNode> {
+    let (useful, factor) = (flows(ctx.document)[0].2[0], automation_share(ctx.document));
+    let line = format!("{} {} {} × {} = {} {}", ctx.t(v::HEATING_DEMAND), ctx.num(useful, 0), ctx.t(v::PER_YEAR), ctx.num(factor, 2), ctx.num(useful * factor, 0), ctx.t(v::PER_YEAR));
+    info_row("system-chain.heating.automation", &format!("{} {:?}", ctx.t(v::AUTOMATION), ctx.document.automation_class), Some(line))
+}
+
 /// ⛓️ The system chain window: the text alternative, the four stages of the heating chain in order, the hot water plant and the verification of the primary energy.
 pub fn render(ctx: &Ctx<'_>, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    let chain = stages(ctx).iter().enumerate().map(|(index, stage)| stage_node(ctx, index + 1, stage)).collect::<UiAssemblyResult<Vec<_>>>()?;
+    let chain = stages(ctx).iter().enumerate().map(|(index, stage)| stage_node(ctx, index + 1, stage)).chain([automation_row(ctx)]).collect::<UiAssemblyResult<Vec<_>>>()?;
     Panel::new("system-chain", windows, ctx.controller(), INTERACTION_DOMAIN)?
         .fixed("system-chain.alternative", &ctx.t(v::HEATING_CHAIN), true, vec![info_row("system-chain.alternative.text", &text_alternative(ctx), None)?])?
         .fixed("system-chain.heating", &ctx.t(v::CHAIN_ORDER), true, chain)?

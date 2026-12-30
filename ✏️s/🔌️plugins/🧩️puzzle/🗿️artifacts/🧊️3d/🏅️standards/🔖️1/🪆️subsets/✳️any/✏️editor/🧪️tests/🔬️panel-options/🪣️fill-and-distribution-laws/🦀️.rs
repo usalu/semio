@@ -1,20 +1,53 @@
 /// 🪣️ Fill and distribution laws: the fill tool run, the fill count and the kind weight distribution sliders.
 
 //#region 🔖️Fill
-/// 🛠️ Wave B14: Fill is a mode-level tool. A leftover/window `select` utility must not take the world lane —
-/// the guest world lane publishes `fill` while `active_tool_id` is fill.
+/// 🎯️ The addressed window owns its utility even while a shared tool is armed.
 #[test]
-fn fill_tool_wins_the_world_lane_over_a_select_window_utility() {
+fn gesture_scope_resolver_uses_addressed_utility() {
+    let rows: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../🧪️tests/gesture-scope.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let mut runtime = Puzzle3dRuntime::default();
+        runtime.active_tool_id = row["tool"].as_str().map(str::to_string);
+        let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+        view.active_tool_id = runtime.active_tool_id.clone();
+        for id in ["left", "right"] { view.active_utility_by_window_id.insert(id.into(), row[id].as_str().map(str::to_string)); }
+        let window = row["window"].as_str().unwrap();
+        assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some(window)), row["expected"].as_str().unwrap_or(PUZZLE3D_DEFAULT_UTILITY));
+        retire_view(view);
+    }
+}
+
+/// 🪟️ A kind shared by two panes never borrows a sibling's utility.
+#[test]
+fn gesture_scope_resolver_keeps_same_kind_windows_independent() {
     let mut runtime = Puzzle3dRuntime::default();
-    runtime.active_tool_id = Some(semio_s_artifact_puzzle_3d_editor_snapshot::PUZZLE3D_FILL_TOOL_ID.into());
+    runtime.active_tool_id = Some("fill".into());
     let mut view = semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
-    view.active_utility_id = Some("select".into());
-    view.active_utility_by_window_id.insert("pane".into(), Some("select".into()));
-    assert!(puzzle3d_fill_tool_active(&runtime), "the Fill tab arms the mode tool, not a window utility");
-    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("pane")), semio_s_artifact_puzzle_3d_editor_snapshot::PUZZLE3D_FILL_TOOL_ID, "guest world lane must stay fill while the tool is armed");
+    view.window_instances = ["left", "right"].into_iter().map(|id| semio_plugin::ViewWindowInstance { id: id.into(), window_kind_id: "board".into() }).collect();
+    view.active_utility_by_window_id.insert("left".into(), Some("brush".into()));
+    view.active_utility_by_window_id.insert("right".into(), None);
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("left")), "brush");
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("right")), "fill");
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("board")), "fill");
+    view.window_id = Some("right".into());
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("board")), "fill");
+    view.window_id = Some("left".into());
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("board")), "brush");
     runtime.active_tool_id = None;
-    assert!(!puzzle3d_fill_tool_active(&runtime));
-    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("pane")), "select");
+    view.window_id = None;
+    assert_eq!(puzzle3d_scene_active_utility(&runtime, Some(&view), Some("board")), PUZZLE3D_DEFAULT_UTILITY);
+    retire_view(view);
+}
+
+/// 🪪️ An instance named like its kind stays addressed even when another pane is focused.
+#[test]
+fn gesture_scope_address_keeps_exact_instance_equal_to_kind() {
+    let kind=semio_s_artifact_puzzle_3d_editor_config::WINDOW_KIND_ID;
+    let mut view=semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
+    view.window_instances=[kind,"other"].into_iter().map(|id|semio_plugin::ViewWindowInstance{id:id.into(),window_kind_id:kind.into()}).collect();
+    view.window_id=Some(kind.into());view.focused_window_id=Some("other".into());
+    assert_eq!(semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_addressed_window_id(Some(&view),Some(kind),None,&[]),kind);
+    assert_eq!(semio_s_artifact_puzzle_3d_editor_snapshot::puzzle3d_addressed_window_id(Some(&view),None,None,&[]),kind);
     retire_view(view);
 }
 

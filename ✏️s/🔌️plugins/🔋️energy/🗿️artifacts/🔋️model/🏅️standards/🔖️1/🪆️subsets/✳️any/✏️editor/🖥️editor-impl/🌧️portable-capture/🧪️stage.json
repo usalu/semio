@@ -1,0 +1,12 @@
+{
+  "capacity": 4096,
+  "cases": [
+    {"name":"ascii", "chunks":[[76,79,67,65,84,73,79,78,44,65,10]], "valid":true, "text":"LOCATION,A\n"},
+    {"name":"split two byte character", "chunks":[[90,195],[188,114,105,99,104]], "valid":true, "text":"Zürich"},
+    {"name":"split four byte character", "chunks":[[65,240],[159],[140],[141,66]], "valid":true, "text":"A🌍B"},
+    {"name":"invalid continuation", "chunks":[[65,195],[40,66]], "valid":false},
+    {"name":"overlong encoding", "chunks":[[192],[128]], "valid":false},
+    {"name":"surrogate scalar", "chunks":[[237,160],[128]], "valid":false},
+    {"name":"truncated input", "chunks":[[65,240,159,140]], "valid":false}
+  ]
+}

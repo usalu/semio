@@ -1,0 +1,142 @@
+{
+  "profiles": [
+    [
+      "desktop",
+      "Checking desktop"
+    ],
+    [
+      "mobile",
+      "Checking phone"
+    ],
+    [
+      "tablet",
+      "Checking tablet"
+    ],
+    [
+      "gpuUnavailable",
+      "Checking graphics fallback"
+    ]
+  ],
+  "scenarios": [
+    {
+      "name": "all verified profiles return evidence in order",
+      "failures": [],
+      "expected": [
+        "desktop",
+        "mobile",
+        "tablet",
+        "gpuUnavailable"
+      ]
+    },
+    {
+      "name": "issues in desktop and tablet do not suppress independent checks",
+      "failures": [
+        "desktop",
+        "tablet"
+      ],
+      "expected": [
+        "desktop",
+        "mobile",
+        "tablet",
+        "gpuUnavailable"
+      ]
+    },
+    {
+      "name": "cancellation supersedes collection and stops further profiles",
+      "failures": [
+        "desktop"
+      ],
+      "abort": "mobile",
+      "expected": [
+        "desktop",
+        "mobile"
+      ]
+    },
+    {
+      "name": "a failing English journey still permits German and nested fallback",
+      "checks": [
+        [
+          "en-US",
+          "English"
+        ],
+        [
+          "de-DE",
+          "German"
+        ],
+        [
+          "nestedRoute",
+          "Nested 404 entry"
+        ]
+      ],
+      "failures": [
+        "en-US"
+      ],
+      "expected": [
+        "en-US",
+        "de-DE",
+        "nestedRoute"
+      ]
+    },
+    {
+      "name": "desktop journey and independent details failures both appear in the report",
+      "checks": [
+        [
+          "en-US",
+          "English main journey"
+        ],
+        [
+          "en-US:details",
+          "English Details and transfer"
+        ],
+        [
+          "de-DE",
+          "German main journey"
+        ],
+        [
+          "de-DE:details",
+          "German Details and transfer"
+        ],
+        [
+          "nestedRoute",
+          "Nested 404 entry"
+        ]
+      ],
+      "failures": [
+        "en-US",
+        "de-DE:details"
+      ],
+      "expected": [
+        "en-US",
+        "en-US:details",
+        "de-DE",
+        "de-DE:details",
+        "nestedRoute"
+      ]
+    },
+    {
+      "name": "Viewer Copy failure does not suppress the other locale or other profiles",
+      "checks": [
+        [
+          "en-US:viewer-copy-role",
+          "English Viewer Copy"
+        ],
+        [
+          "de-DE:viewer-copy-role",
+          "German Viewer Copy"
+        ],
+        [
+          "desktop",
+          "Desktop"
+        ]
+      ],
+      "failures": [
+        "en-US:viewer-copy-role"
+      ],
+      "expected": [
+        "en-US:viewer-copy-role",
+        "de-DE:viewer-copy-role",
+        "desktop"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/semio-tech/norms/site/schema.json",
+  "definitions": {
+    "Policy": {
+      "const": {
+        "host": "norms.semio-tech.com",
+        "fileLimitBytes": 100000000,
+        "siteLimitBytes": 1000000000,
+        "requiredFiles": [
+          "index.html",
+          "404.html",
+          "CNAME",
+          ".nojekyll",
+          "LICENSE.txt",
+          "licences.txt",
+          "preview.jpg",
+          "🔌️plugin-modules/🧾️catalog.json"
+        ],
+        "minimumDeviceMemoryGiB": 4,
+        "startLimitSeconds": 180
+      }
+    },
+    "SiteConfiguration": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "imprint": { "$ref": "#/definitions/LegalEntry" },
+        "privacy": { "$ref": "#/definitions/LegalEntry" }
+      },
+      "default": {
+        "imprint": { "address": "", "text": { "en": "", "de": "" } },
+        "privacy": { "address": "", "text": { "en": "", "de": "" } }
+      }
+    },
+    "AssemblyPolicy": {
+      "description": "A complete candidate replaces only an owned generated site. A failed candidate leaves the previous site available, and a checkout is never a replacement target.",
+      "const": { "ownerFile": ".nojekyll", "domainFile": "CNAME", "checkoutMarker": ".git" }
+    },
+    "ReleaseStamp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "sourceCutDigest", "catalogOutputsDigest", "browserOutputsDigest", "projectionSha256"],
+      "properties": {
+        "version": { "const": 1 },
+        "sourceCutDigest": { "pattern": "^[a-f0-9]{64}$", "type": "string" },
+        "catalogOutputsDigest": { "pattern": "^[a-f0-9]{64}$", "type": "string" },
+        "browserOutputsDigest": { "pattern": "^[a-f0-9]{64}$", "type": "string" },
+        "projectionSha256": { "pattern": "^[a-f0-9]{64}$", "type": "string" }
+      }
+    },
+    "NpmNotices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "notices"],
+      "properties": {
+        "version": { "const": 1 },
+        "notices": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["group", "name", "version", "licence", "texts"],
+            "properties": {
+              "group": { "const": "npm" },
+              "name": { "type": "string", "minLength": 1 },
+              "version": { "type": "string", "minLength": 1 },
+              "licence": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+              "texts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["file", "text"],
+                  "properties": {
+                    "file": { "type": "string", "minLength": 1 },
+                    "text": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "LegalEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "address": { "type": "string" },
+        "text": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "en": { "type": "string" }, "de": { "type": "string" } }
+        }
+      }
+    },
+    "Catalog": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "modules"
+      ],
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "modules": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "pluginId",
+              "files"
+            ],
+            "properties": {
+              "pluginId": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "files": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "path",
+                    "bytes"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "maxLength": 256,
+                      "pattern": "^(?!\\.{1,2}/)[^/\\\\:%?#\\u0000-\\u0020\\u007f]+/[^/\\\\:%?#\\u0000-\\u0020\\u007f]+\\.wasm\\.gz\\.bin$"
+                    },
+                    "bytes": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

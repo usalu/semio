@@ -14,6 +14,10 @@ use semio_ui_layout::layout::{ContextMenuItemSpec, ContextMenuRequest, WindowEng
 use store::{MemberFactory, ReferenceSpaceMember};
 use crate::render_bundle::RenderCtx;
 
+#[path = "📌️scoped/🦀️.rs"]
+mod scoped;
+use scoped::admit_mounted_panel_refresh;
+
 fn admit_mounted_refresh(pending: bool, outbox: &mut semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue<semio_framework::kernel::UiDirtyScope>, acknowledge: impl FnOnce()) -> bool {
     if !pending { return true; }
     if outbox.items.iter().any(|scope| matches!(scope, semio_framework::kernel::UiDirtyScope::Full)) { acknowledge(); return true; }
@@ -32,6 +36,45 @@ fn mounted_preparation_retry(demand: Option<semio_framework_value::RetirementDem
 #[cfg(test)]
 mod mounted_refresh_tests {
     use super::*;
+
+    #[test]
+    fn scoped_mounted_refresh_matches_the_shared_cases() {
+        use semio_framework::kernel::UiDirtyScope;
+        for line in include_str!("🧪️tests/📌️scoped.csv").lines().skip(1) {
+            let row: Vec<_> = line.split(',').collect();
+            let pending = (row[0] == "true").then_some("raster.play.layers");
+            let acknowledgements = std::cell::Cell::new(0);
+            let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(row[2].parse().unwrap());
+            let panel = |key: &str| UiDirtyScope::Partial { window_bodies: Vec::new(), panel_bodies: vec![key.into()], utilities: false, tools: false, engagements: false, measures: false, labels: false };
+            match row[3] { "panel" => outbox.push(panel("raster.play.layers")).unwrap(), "other" => outbox.push(panel("other")).unwrap(), "full" => outbox.push(UiDirtyScope::Full).unwrap(), "empty" => {}, _ => panic!("invalid fixture") }
+            let admitted = admit_mounted_panel_refresh(pending, row[1] == "true", &mut outbox, |_| acknowledgements.set(acknowledgements.get() + 1));
+            assert_eq!(admitted, row[4] == "true", "{line}");
+            assert_eq!(acknowledgements.get(), usize::from(row[5] == "true"), "{line}");
+            let output = match outbox.pop() { None => "empty", Some(UiDirtyScope::Full) => "full", Some(UiDirtyScope::Partial { panel_bodies, .. }) if panel_bodies == ["raster.play.layers"] => "panel", Some(UiDirtyScope::Partial { .. }) => "other", _ => panic!("unexpected scope") };
+            assert_eq!(output, row[6], "{line}");
+            assert!(outbox.pop().is_none(), "{line}");
+        }
+    }
+
+    #[test]
+    fn scoped_refresh_retries_without_losing_or_reacknowledging_the_debt() {
+        use semio_framework::kernel::UiDirtyScope;
+        let pending = std::cell::Cell::new(Some("raster.play.layers"));
+        let acknowledgements = std::cell::Cell::new(0);
+        let mut outbox = semio_plugin_ownership::bounded_ownership::ArtifactFixedQueue::new(1);
+        outbox.push(UiDirtyScope::None).unwrap();
+        let acknowledge = |key| { assert_eq!(pending.replace(None), Some(key)); acknowledgements.set(acknowledgements.get() + 1); };
+        assert!(!admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
+        assert_eq!(pending.get(), Some("raster.play.layers"));
+        assert_eq!(outbox.pop(), Some(UiDirtyScope::None));
+        assert!(!admit_mounted_panel_refresh(pending.get(), true, &mut outbox, acknowledge));
+        assert!(outbox.pop().is_none());
+        assert!(admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
+        assert!(outbox.pop().unwrap().wants_panel_body("raster.play.layers"));
+        assert!(admit_mounted_panel_refresh(pending.get(), false, &mut outbox, acknowledge));
+        assert_eq!(acknowledgements.get(), 1);
+        assert!(outbox.pop().is_none());
+    }
 
     #[test]
     fn a_full_outbox_keeps_the_refresh_until_it_can_be_admitted() {
@@ -223,10 +266,13 @@ impl<'ctx, A: ArtifactApp, M: ReferenceSpaceMember + MemberFactory + Send + 'sta
         let render_operation=self.tools.live_render_operation(&self.mounted_policy, &self.stores);
         let Some(grant)=semio_plugin_decl_views::MountedSnapshotReadPreparation::grant(self.mounted_policy.preparation,cx)else{return Ok(None)};
         let (_, snapshot, _, _) = self.history.cache.as_ref().ok_or_else(|| plugin_sdk_fault("pending poll cache unavailable"))?;
-        let preparation = A::mounted_job_prepare_snapshot_read(render_operation, snapshot.as_ref(), &self.stores.window_config_store, view, grant);
+        let preparation = A::mounted_job_prepare_snapshot_read(render_operation, snapshot.as_ref(), &self.stores.window_config_store, &self.stores.window_transient_store, view, grant);
         let ready = preparation.record(grant, cx)?;
         let refresh_pending = A::mounted_ui_refresh_pending(render_operation.app_instance_id);
         if !admit_mounted_refresh(refresh_pending, &mut self.tools.typed_ui_outbox, || { A::take_mounted_ui_refresh(render_operation.app_instance_id); }) || refresh_pending { return Ok(None); }
+        let owner = &self.tools.instance_operation_owner;
+        let panel = A::mounted_ui_refresh_panel(owner, render_operation.app_instance_id);
+        if !admit_mounted_panel_refresh(panel, cx.is_cancelled(), &mut self.tools.typed_ui_outbox, |panel| { A::take_mounted_ui_refresh_panel(owner, render_operation.app_instance_id, panel); }) || panel.is_some() { return Ok(None); }
         if !ready && preparation.progress != Default::default() { return Ok(None); }
         if !ready && mounted_preparation_retry(A::mounted_job_preparation_retry_demand(render_operation, snapshot.as_ref()), grant, self.mounted_policy.preparation)? { return Ok(None); }
         if !ready { drop(self.ingest.poll_snapshot_read.take()); }

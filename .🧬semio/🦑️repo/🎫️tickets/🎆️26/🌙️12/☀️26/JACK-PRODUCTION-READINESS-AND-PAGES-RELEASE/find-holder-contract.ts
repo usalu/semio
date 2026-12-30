@@ -1,0 +1,4 @@
+import {readdir,readFile} from "node:fs/promises";
+import {join} from "node:path";
+const roots=["🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity",join(import.meta.dirname,"🗑️generated")];
+async function scan(dir:string){for(const e of await readdir(dir,{withFileTypes:true})){if(e.name.startsWith(".")||["node_modules","target"].includes(e.name))continue;const p=join(dir,e.name);if(e.isDirectory())await scan(p);else if(/\.(ts|json|py)$/u.test(e.name)){const text=await readFile(p,"utf8");if(/describeHostHolderCommandV1|"commands"\s*:\s*\[|def describe_holder/u.test(text))console.log(JSON.stringify({path:p,formatter:text.includes("describeHostHolderCommandV1"),commands:/"commands"\s*:\s*\[/u.test(text),oracle:/def describe_holder/u.test(text)}))}}}for(const root of roots)await scan(root);

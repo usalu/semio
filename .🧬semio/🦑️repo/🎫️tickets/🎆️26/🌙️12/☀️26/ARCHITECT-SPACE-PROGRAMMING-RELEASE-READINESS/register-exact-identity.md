@@ -1,0 +1,9 @@
+# Register import identity fidelity
+
+CSV and TSV both enter the register importer; typed XLSX enters the typed-table importer. The register importer previously trimmed every row ID before exact lookup, whereas typed XLSX retained it. The program schema admits IDs as strings and the `EntityId` wrapper compares them exactly. An existing pair `room` and ` room ` can therefore receive an update to the wrong entity when a register row names the latter. The register exporter writes the stored ID unchanged. Edge endpoints were also trimmed after splitting the register source column.
+
+The register importer now preserves both authored ID and endpoint strings for exact lookup, while retaining the existing refusal of whitespace-only IDs and endpoints. Header and register-name normalization are unchanged. This does not change numeric XLSX cells or invent leading zeroes for numeric input.
+
+The neutral cases cover the distinct IDs `room` / ` room ` and `001` / `1`, plus a spaced relationship endpoint. Ajv validated the actual element-ID schema and independent d3-dsv CSV/TSV round trips retained the exact strings. The source custody check and oracle passed 2 tests, 11 assertions (`20261228T170516078Z-42498-8gnc43`); before the correction the source custody assertion failed (`20261228T170431971Z-40643-v8dn3t`). These checks do not execute the Rust importer. The added mounted Rust law exercises the CSV and TSV route against two existing entities, and the CSV adjacency update with exact endpoints; native compilation and execution remain pending. A scoped repo limits check found no overages; no compiler job was started.
+
+Separate open limitation: the register source column encodes two endpoints as `from>to`, so IDs containing the delimiter are ambiguous. This change does not claim to resolve that distinct format problem.

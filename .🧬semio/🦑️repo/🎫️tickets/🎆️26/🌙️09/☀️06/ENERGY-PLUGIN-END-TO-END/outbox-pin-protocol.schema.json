@@ -1,0 +1,51 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Proposed outbox pin admission journal entry",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "holder",
+    "scope",
+    "id",
+    "phase",
+    "lease"
+  ],
+  "properties": {
+    "holder": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "user",
+        "document"
+      ],
+      "properties": {
+        "user": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "phase": {
+      "enum": [
+        "pin-intent",
+        "release-due"
+      ]
+    },
+    "lease": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

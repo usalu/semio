@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "changes": [
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+      "before": "0e7a383b3e131cad942a0a21d8bd2056663f0e1647270c4687dd75ea76fbe02a",
+      "after": "63862bcb6c0cc2c3e38b570e287858be0a6609ceb87153461f1057f14661cb5a",
+      "bytes": 257525
+    },
+    {
+      "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/earlier-property-panel.ts",
+      "before": "80e587c5224ca0b9d62977c1eccf81f054ec77c43c9b25f6a832e5cc68ba5c01",
+      "after": "0f2589cee17770766cde5d6d08b5540c74e6e02d303abe56be9a7ef5e3a2cec3",
+      "bytes": 22302
+    }
+  ],
+  "overlay": "55296dd39ee45a9cd4021e18f883a84c83a83ae556f1c11a5455fe110a7cce4e"
+}

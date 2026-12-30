@@ -1,0 +1,68 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📋️canvas-pick/🧪️tests/🏷️unlabelled-targets/🟦️.test.tsx
+@@ -0,0 +1,30 @@
++/** 🏷️ LAW: targets without a label are listed by their id, and a fault of the list dismisses it without taking its surface down.
++ * Corpus `../🧫️fixtures/unlabelled-pick.json`. */
++import { cleanup, render, screen } from "@testing-library/react";
++import { afterEach, expect, test, vi } from "vitest";
++import { CanvasPickMenu } from "../../🟦️.tsx";
++import law from "../🧫️fixtures/unlabelled-pick.json";
++
++const request = { client: { x: 10, y: 10 }, targets: law.targets } as never;
++const quiet = () => {};
++
++afterEach(cleanup);
++
++test("unlabelled targets are ordered and listed by their id", () => {
++  render(<CanvasPickMenu request={request} hoveredKey={null} onHoverKey={quiet} onPick={quiet} onDismiss={quiet} title={"Pick" as never} />);
++  expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(law.listed);
++});
++
++test("a fault of the list leaves the surface around it standing", () => {
++  const dismissed = vi.fn(), logged = vi.spyOn(console, "error").mockImplementation(quiet);
++  render(
++    <div>
++      <span>graph</span>
++      <CanvasPickMenu request={request} hoveredKey={null} onHoverKey={quiet} onPick={quiet} onDismiss={dismissed} title={"Pick" as never} renderRow={() => { throw new Error("row"); }} />
++    </div>,
++  );
++  expect(screen.getByText("graph")).toBeTruthy();
++  expect(dismissed).toHaveBeenCalled();
++  expect(screen.queryByRole("menu")).toBeNull();
++  logged.mockRestore();
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/📋️canvas-pick/🧪️tests/🧫️fixtures/unlabelled-pick.json
+@@ -0,0 +1,32 @@
++{
++  "document": "a restored flow holding an added, unwired widget over another one: the board names neither node",
++  "targets": [
++    {
++      "id": "outline",
++      "domain": "node",
++      "generality": 1
++    },
++    {
++      "id": "added-rect",
++      "domain": "node",
++      "generality": 1
++    },
++    {
++      "id": "Width · number",
++      "domain": "handle",
++      "generality": 2,
++      "label": "Width · number"
++    },
++    {
++      "id": "canvas",
++      "domain": "group",
++      "generality": 0
++    }
++  ],
++  "listed": [
++    "group canvas",
++    "node added-rect",
++    "node outline",
++    "handle Width · number"
++  ]
++}

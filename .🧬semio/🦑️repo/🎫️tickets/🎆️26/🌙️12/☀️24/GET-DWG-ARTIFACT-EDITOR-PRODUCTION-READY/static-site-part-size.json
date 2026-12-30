@@ -1,0 +1,30 @@
+[
+  {
+    "bytes": -1,
+    "valid": false
+  },
+  {
+    "bytes": 0,
+    "valid": false
+  },
+  {
+    "bytes": 1,
+    "valid": true
+  },
+  {
+    "bytes": 1.5,
+    "valid": false
+  },
+  {
+    "bytes": 20971520,
+    "valid": true
+  },
+  {
+    "bytes": 20971521,
+    "valid": false
+  },
+  {
+    "bytes": 9007199254740991,
+    "valid": false
+  }
+]

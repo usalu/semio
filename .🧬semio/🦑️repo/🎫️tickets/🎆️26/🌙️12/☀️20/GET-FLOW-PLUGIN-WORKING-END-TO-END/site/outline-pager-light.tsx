@@ -1,0 +1,40 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { JSDOM } from "jsdom";
+
+const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/" });
+for (const key of ["window", "document", "navigator", "HTMLElement", "Element", "Node", "MutationObserver", "getComputedStyle"]) Object.defineProperty(globalThis, key, { value: (dom.window as any)[key], configurable: true });
+(globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+const React = await import("react");
+const { render, within, cleanup } = await import("@testing-library/react");
+const userEvent = (await import("@testing-library/user-event")).default;
+const Ajv = (await import("ajv")).default;
+const root = resolve(process.cwd(), "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline");
+const fixture = JSON.parse(readFileSync(resolve(root, "🧪️tests/paging.cases.json"), "utf8"));
+const schema = JSON.parse(readFileSync(resolve(root, "🧪️tests/paging.schema.json"), "utf8"));
+if (!new Ajv({ strict: true }).validate(schema, fixture)) throw Error("fixture schema");
+const { GraphAccessibleOutline, OUTLINE_PAGE } = await import(resolve(root, "🟦️.tsx"));
+if (fixture.connections !== OUTLINE_PAGE + 1) throw Error("page fixture");
+for (const row of fixture.cases) {
+  const user = userEvent.setup({ document: dom.window.document });
+  const labels = { nodes: "nodes", wires: row.wires, problems: "problems", input: "input", output: "output", open: "open", value: "value", result: "result", items: "items", more: "more", previous: row.previous, next: row.next, of: row.of, all: "all", kinds: { node: "node" }, states: { ok: "ok", queued: "queued", computing: "computing", error: "error", blocked: "blocked", skipped: "skipped" } };
+  const scene = { nodes: [], edges: Array.from({ length: fixture.connections }, (_, at) => ({ id: `e${at}`, sourceNodeId: `s${at}`, sourcePortId: "out", targetNodeId: `t${at}`, targetPortId: "in" })), viewport: { x: 0, y: 0, zoom: 1 } };
+  const { container, rerender } = render(<GraphAccessibleOutline scene={scene} labels={labels} onFocusNode={() => {}} />);
+  const pager = container.querySelector("[data-graph-outline-pager]") as HTMLElement;
+  const previous = within(pager).getByRole("button", { name: row.previous }), next = within(pager).getByRole("button", { name: row.next });
+  const list = within(container).getByRole("list", { name: row.wires });
+  if (pager.getAttribute("role") !== "group" || pager.getAttribute("aria-label") !== row.wires || within(list).getAllByRole("listitem").length !== OUTLINE_PAGE) throw Error(`${row.language}: group or first page`);
+  await user.tab(); if (document.activeElement !== previous) throw Error(`${row.language}: previous is unreachable by Tab`);
+  await user.tab(); if (document.activeElement !== next) throw Error(`${row.language}: next is unreachable by Tab`);
+  await user.keyboard("{Enter}"); if (document.activeElement !== next || !pager.textContent?.includes(row.second) || next.getAttribute("aria-disabled") !== "true") throw Error(`${row.language}: next page or focus`);
+  if (within(list).getAllByRole("listitem").length !== 1) throw Error(`${row.language}: bounded final page`);
+  await user.keyboard("{Enter}"); if (!pager.textContent?.includes(row.second)) throw Error(`${row.language}: disabled next advanced`);
+  await user.tab({ shift: true }); await user.keyboard("{Enter}");
+  if (document.activeElement !== previous || !pager.textContent?.includes(row.first) || previous.getAttribute("aria-disabled") !== "true") throw Error(`${row.language}: previous page or focus`);
+  if (!pager.className.includes("focus-within:not-sr-only") || !pager.className.includes("focus-within:absolute") || pager.style.position !== "absolute") throw Error(`${row.language}: focus-visible overlay class`);
+  if (container.querySelectorAll("[data-graph-outline] button[tabindex=\"0\"]").length) throw Error(`${row.language}: hidden outline row was added to tab order`);
+  rerender(<GraphAccessibleOutline scene={{ ...scene, edges: scene.edges.slice(0, OUTLINE_PAGE) }} labels={labels} onFocusNode={() => {}} />);
+  if (container.querySelector("[data-graph-outline-pager]")) throw Error(`${row.language}: unnecessary pager`);
+  cleanup();
+}
+console.log(`Sequential Tab and paging passed for ${fixture.cases.length} locales`);

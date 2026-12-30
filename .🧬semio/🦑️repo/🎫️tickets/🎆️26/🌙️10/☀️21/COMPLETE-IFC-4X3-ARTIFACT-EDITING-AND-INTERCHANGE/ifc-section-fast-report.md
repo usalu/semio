@@ -1,0 +1,7 @@
+# Section renderer fast path
+
+The ticket-only `ifc-section-fast-overlay.ts` shares validation, scalar normalized degeneracy checking and one finite plane-distance pass. Its classifier retains wholly visible triangles without constructing clipping vertices, rejects wholly outside triangles, and preserves the existing barycentric clipping algorithm for crossings. The public clip function preserves its prior result and error contract. The renderer reuses projected vertices for retained untextured faces; textured faces retain the existing UV clipping path. `ifc-section-fast-plan.json` pins both source transformations. No ordinary source was changed.
+
+Neutral renderer parity passes 14 tests / 29 assertions (20261229T132628515Z-11570-ebvb7y), covering errors, outside, crossing, UV, coplanar, degenerate, stable paint/pick order, cancellation and projection counts. Existing Three.js section and far-origin tests pass 14 / 186 (20261229T132621138Z-11439-n3zwfb). Strict TypeScript passed (20261229T132556045Z-10510-e321yp).
+
+The reproducible no-op-canvas 20,000 retained-face probe produced identical projected-face digests and counts. Separate baseline and candidate runs reported section medians of 34.96 ms and 3.21 ms respectively (20261229T132529962Z-9071-xxrlyw; 20261229T132605478Z-11059-5qw5uc). These are local CPU samples with process variability, not browser frame-time measurements. No managed browser ran in this lane.

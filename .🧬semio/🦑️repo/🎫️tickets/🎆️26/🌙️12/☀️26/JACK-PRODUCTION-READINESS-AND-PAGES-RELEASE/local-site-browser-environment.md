@@ -1,0 +1,7 @@
+# Local site browser environment
+
+The browser-site owner validated the Jack site declaration when it built and published the site, but the distribution compiler passed only its locked preferences and separately owned configuration fields to Vite. Its site-specific environment helper had no production caller. The full editor's host-sync check treats an unset `VITE_SEMIO_STATIC_HOST` as a hosted instance. That would make a fresh standalone build eligible to connect to a backbone the Pages origin does not serve.
+
+Stage `js` makes the named local-site build read the existing registered metadata through the same reader as publication. It supplies the existing static-site environment to the Vite child, including the preview route, omitted shell surfaces, Flow selection and the prepared playground's first example when one exists. It explicitly clears the public Hub URL on this local-only route. General development and ordinary distribution continue to build with their existing environment.
+
+The language-neutral fixture covers Jack with Flow, a standalone site with omitted libraries and extensions, and a site without optional metadata. SQLite independently derives the projection. The missing public Hub override reproduced in `20261228T034047151Z-55454-7p5wcr`. The stage passed the fixture's 21 assertions in `20261228T034141695Z-58432-0tt0pa`. All write paths fit 256 characters. The stage must be composed with the preview build and Trinity entry before a fresh Vite output can establish actual browser behavior.

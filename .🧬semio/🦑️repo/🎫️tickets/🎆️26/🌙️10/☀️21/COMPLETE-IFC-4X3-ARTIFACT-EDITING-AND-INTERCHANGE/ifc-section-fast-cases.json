@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "inside",
+      "points": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "outside",
+      "points": [
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          1,
+          0,
+          -1
+        ],
+        [
+          0,
+          1,
+          -1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "crossing-uv",
+      "points": [
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": true
+    },
+    {
+      "id": "inside-uv",
+      "points": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": true
+    },
+    {
+      "id": "on-plane",
+      "points": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "degenerate",
+      "points": [
+        [
+          0,
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          2,
+          0,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "nonfinite",
+      "points": [
+        [
+          "NaN",
+          0,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "overflow",
+      "points": [
+        [
+          "-1e308",
+          0,
+          1
+        ],
+        [
+          "1e308",
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "positive",
+      "offset": 0,
+      "texture": false
+    },
+    {
+      "id": "distance-overflow",
+      "points": [
+        [
+          "-1e308",
+          0,
+          0
+        ],
+        [
+          "-1e308",
+          1,
+          0
+        ],
+        [
+          "-1e308",
+          0,
+          1
+        ]
+      ],
+      "axis": "x",
+      "side": "positive",
+      "offset": 1e+308,
+      "texture": false
+    },
+    {
+      "id": "negative-crossing",
+      "points": [
+        [
+          0,
+          0,
+          -1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          0,
+          1,
+          1
+        ]
+      ],
+      "axis": "z",
+      "side": "negative",
+      "offset": 0,
+      "texture": true
+    }
+  ]
+}

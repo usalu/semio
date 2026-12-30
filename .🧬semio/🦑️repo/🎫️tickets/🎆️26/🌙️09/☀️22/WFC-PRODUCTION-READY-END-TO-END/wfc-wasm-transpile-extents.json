@@ -1,0 +1,50 @@
+[
+  {
+    "id": "unchanged core",
+    "hex": "0061736d01000000010401600000030201000a040102000b",
+    "rawBytes": 24,
+    "strippedBytes": 24,
+    "cores": [
+      {
+        "bytes": 24,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "id": "debug removed and names preserved",
+    "hex": "0061736d01000000010401600000030201000a040102000b0009062e646562756770710006046e616d6572",
+    "rawBytes": 43,
+    "strippedBytes": 32,
+    "cores": [
+      {
+        "bytes": 32,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "id": "nested length canonically rewritten",
+    "hex": "0061736d0d00010001ab000061736d01000000010401600000030201000a040102000b0009062e646562756770710006046e616d6572",
+    "rawBytes": 54,
+    "strippedBytes": 42,
+    "cores": [
+      {
+        "bytes": 32,
+        "functions": 1
+      }
+    ]
+  },
+  {
+    "id": "component-level debug stays",
+    "hex": "0061736d0d0001000009062e6465627567707101180061736d01000000010401600000030201000a040102000b",
+    "rawBytes": 45,
+    "strippedBytes": 45,
+    "cores": [
+      {
+        "bytes": 24,
+        "functions": 1
+      }
+    ]
+  }
+]

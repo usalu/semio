@@ -66,7 +66,7 @@ test("the scheduler transport bounds heartbeat bytes before decoding or effects"
  const judge=db.query("select (?1 is null or ?1<=?2) and (select sum(value) from json_each(?3))<=?2 and ?4=200 as accepted");
  const body='{"version":1,"known":true,"cancel":[]}';
  for(const row of fixture.relay){
-  const announced="announced" in row?row.announced:null,status="status" in row?row.status:200;
+  const announced=row.announced??null,status=row.status??200;
   expect(Boolean((judge.get(announced,row.limit,JSON.stringify(row.chunks),status) as {accepted:number}).accepted),row.name).toBe(row.accepted);
   let emitted=0,offset=0,cancelled=false;
   const wire=body.padEnd(row.chunks.reduce((count,n)=>count+n,0));

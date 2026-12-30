@@ -1,0 +1,239 @@
+[
+  {
+    "name": "visible observed",
+    "value": {
+      "progress": [
+        {
+          "atMs": 1,
+          "text": [
+            "Loading"
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 2
+        },
+        {
+          "name": "download-event",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        },
+        {
+          "name": "save-verified",
+          "atMs": 5
+        }
+      ]
+    },
+    "valid": true
+  },
+  {
+    "name": "reordered clock",
+    "value": {
+      "progress": [
+        {
+          "atMs": 1,
+          "text": [
+            "Loading"
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 0
+        },
+        {
+          "name": "download-event",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        },
+        {
+          "name": "save-verified",
+          "atMs": 5
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong event",
+    "value": {
+      "progress": [
+        {
+          "atMs": 1,
+          "text": [
+            "Loading"
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 2
+        },
+        {
+          "name": "decoder-started",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        },
+        {
+          "name": "save-verified",
+          "atMs": 5
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "missing cancel or open milestone",
+    "value": {
+      "progress": [
+        {
+          "atMs": 1,
+          "text": [
+            "Loading"
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 2
+        },
+        {
+          "name": "download-event",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "invented byte counter",
+    "value": {
+      "progress": [
+        {
+          "atMs": 1,
+          "text": [
+            "Loading"
+          ],
+          "fuelBytes": 1
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 2
+        },
+        {
+          "name": "download-event",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        },
+        {
+          "name": "save-verified",
+          "atMs": 5
+        }
+      ]
+    },
+    "valid": false
+  },
+  {
+    "name": "invalid sample timestamp",
+    "value": {
+      "progress": [
+        {
+          "atMs": -1,
+          "text": [
+            "Loading"
+          ]
+        }
+      ],
+      "checkpoints": [
+        {
+          "name": "open-requested",
+          "atMs": 0
+        },
+        {
+          "name": "open-notice",
+          "atMs": 1
+        },
+        {
+          "name": "attachment-visible",
+          "atMs": 2
+        },
+        {
+          "name": "download-event",
+          "atMs": 3
+        },
+        {
+          "name": "download-saved",
+          "atMs": 4
+        },
+        {
+          "name": "save-verified",
+          "atMs": 5
+        }
+      ]
+    },
+    "valid": false
+  }
+]

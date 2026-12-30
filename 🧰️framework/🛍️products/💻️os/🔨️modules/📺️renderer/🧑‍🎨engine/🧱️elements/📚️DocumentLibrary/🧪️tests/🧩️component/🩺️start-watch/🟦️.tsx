@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { createOpeningSignalsV1, openingAfterStallV1, openingOverV1, followNewerV1, visibleWaitV1, START_WATCH_V1, takeOpeningFaultV1, watchStartV1 } from "../../../🧭️session/🟦️.ts";
+import { createOpeningSignalsV1, openingAfterStallV1, openingOverV1, visibleWaitV1, START_WATCH_V1, takeOpeningFaultV1, watchStartV1 } from "../../../🧭️session/🟦️.ts";
 import { announcePluginUiRefusedV1, pluginUiRefusedV1 } from "../../../../🔌️PluginRuntime/🧺️handle-ui-intake/rejection.ts";
 import storedLookupCases from "./stored-lookup.json" with { type: "json" };
 
@@ -322,19 +322,3 @@ describe("a second tab that only shows the document", () => {
   });
 });
 
-describe("a tab that only shows the document, while the other one edits", () => {
-  it("shows the stored drawing anew once it stops changing, and nothing after it stopped following", () => {
-    let listener!: (change: Readonly<{ id: string; revision: number | null }>) => void, pending: (() => void) | null = null, shown = 0;
-    const stop = followNewerV1({ id: "a", subscribe: (heard) => { listener = heard; return () => {}; }, show: () => { shown += 1; }, quiet: 1_500, delay: (run) => { pending = run; return () => { pending = null; }; } });
-    listener({ id: "b", revision: 2 });
-    listener({ id: "a", revision: null });
-    expect(pending).toBeNull();
-    listener({ id: "a", revision: 2 });
-    listener({ id: "a", revision: 3 });
-    (pending as unknown as () => void)();
-    expect(shown).toBe(1);
-    listener({ id: "a", revision: 4 });
-    stop();
-    expect(pending).toBeNull();
-  });
-});

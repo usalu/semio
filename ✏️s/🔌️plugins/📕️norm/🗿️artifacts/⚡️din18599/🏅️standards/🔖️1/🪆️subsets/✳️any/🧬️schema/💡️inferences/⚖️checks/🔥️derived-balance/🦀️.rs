@@ -30,25 +30,17 @@ pub fn residential_dhw_profile_kwh_a(doc: &Din18599Snapshot) -> Option<f64> {
     }
 }
 
-/// 🚿 Engineering screening threshold: useful energy with modelled storage and distribution allowances.
-pub fn dhw_limit_kwh_a(doc: &Din18599Snapshot) -> f64 {
+/// 🚿 This model's own comparison value: useful energy with assumed storage and distribution allowances.
+pub fn dhw_comparison_kwh_a(doc: &Din18599Snapshot) -> f64 {
     let q_nd = residential_dhw_profile_kwh_a(doc)
         .unwrap_or_else(|| occupants(doc) as f64 * dhw_profile_specific_kwh_person_a(doc.use_class));
-    let storage_cap = (din_v_18599_8_dhw_loss_fractions::STORAGE_OF_USEFUL * q_nd).max(din_v_18599_8_dhw_loss_fractions::STORAGE_FLOOR_KWH_A);
-    let dist_cap = (din_v_18599_8_dhw_loss_fractions::DISTRIBUTION_OF_USEFUL * q_nd).max(din_v_18599_8_dhw_loss_fractions::DISTRIBUTION_FLOOR_KWH_A);
+    let storage_cap = (own_dhw_loss_allowances::STORAGE_OF_USEFUL * q_nd).max(own_dhw_loss_allowances::STORAGE_FLOOR_KWH_A);
+    let dist_cap = (own_dhw_loss_allowances::DISTRIBUTION_OF_USEFUL * q_nd).max(own_dhw_loss_allowances::DISTRIBUTION_FLOOR_KWH_A);
     q_nd + storage_cap + dist_cap
 }
 
 pub(super) fn element_u_path(e: &EnvelopeElement) -> String {
     format!("elements[id={}].uValueWM2k", e.id)
-}
-
-pub(super) fn element_g_path(e: &EnvelopeElement) -> String {
-    format!("elements[id={}].gValue", e.id)
-}
-
-pub(super) fn element_fc_path(e: &EnvelopeElement) -> String {
-    format!("elements[id={}].fc", e.id)
 }
 
 /// 🗓️ Applicable 2018 named fan schedule in daily hours and yearly days.
@@ -92,29 +84,17 @@ pub(super) fn pv_balance_generation(area_m2: f64, efficiency: f64, horizontal_w_
         if ![area_m2, efficiency].into_iter().chain(horizontal_w_m2.iter().copied()).all(|value| value.is_finite() && value >= 0.0) {
             return (PvGenerationBasis::Unverified, [0.0; 12]);
         }
-        if area_m2 == 0.0 {
-            return (PvGenerationBasis::NoPv, [0.0; 12]);
-        }
-        let generation = std::array::from_fn(|month| {
-            area_m2 * efficiency * horizontal_w_m2[month] * 24.0 * DIN_V_18599_1_DAYS_PER_MONTH[month] / 1000.0
-        });
+        if area_m2 == 0.0 { return (PvGenerationBasis::NoPv, [0.0; 12]); }
+        let generation = std::array::from_fn(|month| area_m2 * efficiency * horizontal_w_m2[month] * 24.0 * DIN_V_18599_1_DAYS_PER_MONTH[month] / 1000.0);
         (PvGenerationBasis::HorizontalEstimate, generation)
     };
-    if generation.iter().sum::<f64>().is_finite() {
-        (basis, generation)
-    } else {
-        (PvGenerationBasis::Unverified, [0.0; 12])
-    }
+    if generation.iter().sum::<f64>().is_finite() { (basis, generation) } else { (PvGenerationBasis::Unverified, [0.0; 12]) }
 }
 
-fn balance_for(
-    doc: &Din18599Snapshot,
-    elements: &[EnvelopeElement],
-    zones: Vec<ZoneBalance>,
-    heat_eff: f64,
-    carrier: &str,
-    (pv_generation_basis, pv_generation): (PvGenerationBasis, [f64; 12]),
-) -> BalanceDerived {
+/// 🧮️ Balance of one building model. Hot water from another carrier than the heating gets no efficiency above 1, so the heat pump of the heating never heats it. The residential reference takes its hot-water carrier, automation class and missing cooling from GModG Annex 1 items 6–10; hot-water losses and fan power stay as entered.
+fn balance_for(doc: &Din18599Snapshot, elements: &[EnvelopeElement], zones: Vec<ZoneBalance>, heat_eff: f64, carrier: &str, (pv_generation_basis, pv_generation): (PvGenerationBasis, [f64; 12]), residential_reference: bool) -> BalanceDerived {
+    let dhw_carrier = if residential_reference { "natural_gas" } else { doc.dhw.energy_carrier.as_str() };
+    let cooled = doc.cooling.is_installed() && !residential_reference;
     let h_t: f64 = zones.iter().map(|z| z.h_t).sum();
     let h_v: f64 = zones.iter().map(|z| z.h_v).sum();
     let q_h: f64 = zones.iter().map(|z| z.q_h_nd_kwh).sum();
@@ -126,28 +106,29 @@ fn balance_for(
     };
     let a_env = heat_transferring_envelope_area(elements).max(1e-9);
     let v_e = doc.heated_volume_m3.max(1e-9);
-    let q_w_useful = residential_dhw_profile_kwh_a(doc).unwrap_or_else(|| occupants(doc) as f64 * doc.dhw.specific_demand_kwh_person_a);
-    let q_w = q_w_useful + doc.dhw.storage_loss_kwh_a + doc.dhw.distribution_loss_kwh_a;
-    let auto = automation_factor(doc.automation_class);
+    let q_w_useful = residential_dhw_profile_kwh_a(doc).unwrap_or_else(|| occupants(doc) as f64 * doc.dhw.specific_demand_kwh_person_a.max(0.0));
+    let q_w = q_w_useful + doc.dhw.storage_loss_kwh_a.max(0.0) + doc.dhw.distribution_loss_kwh_a.max(0.0);
+    let auto = automation_factor(if residential_reference { AutomationClass::C } else { doc.automation_class });
     let q_f_heat = q_h / heat_eff * auto;
-    let q_f_dhw = q_w / heat_eff.max(0.5) * auto;
-    let q_f_cool = if doc.cooling.is_installed() {
-        q_c / doc.cooling.eer().max(0.5) * auto
+    let dhw_eff = if dhw_carrier == carrier { heat_eff } else { heat_eff.min(1.0) };
+    let q_f_dhw = q_w / dhw_eff * auto;
+    let q_f_cool = if cooled {
+        q_c / doc.cooling.eer().max(COOLING_EER_FLOOR) * auto
     } else {
         0.0
     };
-    let q_f_light = q_l * auto;
-    let q_f_aux = doc.ventilation.fan_power_w * fan_operating_hours_weighted(doc) / 1000.0;
+    let q_f_light = q_l.max(0.0) * auto;
+    let q_f_aux = doc.ventilation.fan_power_w.max(0.0) * fan_operating_hours_weighted(doc).max(0.0) / 1000.0;
     let fixed_electricity = q_f_light + q_f_aux
-        + if uses_grid_electricity(&doc.dhw.energy_carrier) { q_f_dhw } else { 0.0 };
+        + if uses_grid_electricity(dhw_carrier) { q_f_dhw } else { 0.0 };
     let annual_days: f64 = DIN_V_18599_1_DAYS_PER_MONTH.iter().sum();
     let renewable_electricity_months = std::array::from_fn(|month| {
         let days = DIN_V_18599_1_DAYS_PER_MONTH[month];
         let heating = if uses_grid_electricity(carrier) {
             zones.iter().map(|z| z.months[month].q_h_kwh).sum::<f64>() / heat_eff * auto
         } else { 0.0 };
-        let cooling = if doc.cooling.is_installed() && uses_grid_electricity(doc.cooling.energy_carrier()) {
-            zones.iter().map(|z| z.months[month].q_c_kwh).sum::<f64>() / doc.cooling.eer().max(0.5) * auto
+        let cooling = if cooled && uses_grid_electricity(doc.cooling.energy_carrier()) {
+            zones.iter().map(|z| z.months[month].q_c_kwh).sum::<f64>() / doc.cooling.eer().max(COOLING_EER_FLOOR) * auto
         } else { 0.0 };
         let generation_kwh = pv_generation[month];
         let eligible_electricity_kwh = heating + cooling + fixed_electricity * days / annual_days;
@@ -156,7 +137,7 @@ fn balance_for(
     });
     let q_pv = renewable_electricity_months.iter().map(|month| month.credit_kwh).sum::<f64>();
     let q_p = q_f_heat * primary_energy_factor(carrier)
-        + q_f_dhw * primary_energy_factor(&doc.dhw.energy_carrier)
+        + q_f_dhw * primary_energy_factor(dhw_carrier)
         + q_f_cool * primary_energy_factor(doc.cooling.energy_carrier())
         + (q_f_light + q_f_aux) * primary_energy_factor("electricity")
         - q_pv * primary_energy_factor("electricity");
@@ -210,29 +191,29 @@ pub fn energy_reference_element(doc: &Din18599Snapshot, element: &EnvelopeElemen
     reference
 }
 
+/// ⚖️ The share of the reference primary energy that governs: in a new building a recorded project factor may tighten the statutory one, never relax it; in an existing building the recorded factor governs, as the statutory one addresses new buildings.
+pub fn governing_qp_factor(doc: &Din18599Snapshot) -> f64 {
+    match doc.construction_state {
+        ConstructionState::NewBuilding => doc.geg_qp_factor.min(GEG_SECTION10_QP_FACTOR_DEFAULT),
+        ConstructionState::ExistingBuilding => doc.geg_qp_factor,
+    }
+}
+
 /// 🧮 Full derived balance for the actual building including the modelled statutory reference envelope.
 pub fn derive_balance(doc: &Din18599Snapshot) -> BalanceDerived {
-    let actual_zones = zone_balances(doc, &doc.elements, doc.delta_u_wb_w_m2k);
-    let pv = pv_balance_generation(
-        doc.renewables.pv_area_m2,
-        doc.renewables.pv_efficiency,
-        &doc.climate.g_h_w_m2,
-        doc.renewables.pv_monthly.as_ref(),
-    );
-    let mut actual = balance_for(doc, &doc.elements, actual_zones, heating_system_efficiency(doc), &doc.heating.energy_carrier, pv);
+    let actual_zones = zone_balances(doc, &doc.elements, effective_thermal_bridge_surcharge(doc));
+    let generation = pv_balance_generation(doc.renewables.pv_area_m2, doc.renewables.pv_efficiency, &doc.climate.g_h_w_m2, doc.renewables.pv_monthly.as_ref());
+    let mut actual = balance_for(doc, &doc.elements, actual_zones, heating_system_efficiency(doc), &doc.heating.energy_carrier, generation, false);
     let ref_elements: Vec<EnvelopeElement> = doc.elements.iter().map(|element| energy_reference_element(doc, element)).collect();
     let reference_zones = match doc.building_category {
-        BuildingCategory::Residential => zone_balances(doc, &ref_elements, GEG_ANLAGE1_DELTA_U_WB_REF),
+        BuildingCategory::Residential => residential_reference_zone_balances(doc, &ref_elements),
         BuildingCategory::NonResidential => zone_balances_with_bridges(doc, &ref_elements, |zone, elements, _| {
             annex2_reference_bridge_w_k(elements, zone.theta_i_heat_c)
         }),
     };
-    let reference = balance_for(
-        doc, &ref_elements, reference_zones, geg_anlage1_tabelle1_heating_eta::SYSTEM_PRODUCT,
-        "natural_gas", (PvGenerationBasis::NoPv, [0.0; 12]),
-    );
+    let reference = balance_for(doc, &ref_elements, reference_zones, geg_anlage1_tabelle1_heating_eta::SYSTEM_PRODUCT, "natural_gas", (PvGenerationBasis::NoPv, [0.0; 12]), doc.building_category == BuildingCategory::Residential);
     actual.q_p_ref_kwh = reference.q_p_kwh;
-    actual.q_p_limit_kwh = doc.geg_qp_factor * reference.q_p_kwh;
+    actual.q_p_limit_kwh = governing_qp_factor(doc) * reference.q_p_kwh;
     actual.q_h_ref_kwh = reference.q_h_nd_kwh;
     actual
 }
@@ -276,7 +257,7 @@ pub fn required_u_for_ht_prime(doc: &Din18599Snapshot, limit: f64) -> Option<(us
         .filter(|(i, e)| *i != idx && e.adjacency != Adjacency::Heated)
         .map(|(_, e)| adjacency_factor(e.adjacency) * e.u_value_w_m2k * e.area_m2)
         .sum();
-    let bridges = doc.delta_u_wb_w_m2k * a_env;
+    let bridges = effective_thermal_bridge_surcharge(doc) * a_env;
     let need_ua = (h_t_max - others - bridges).max(0.0);
     let u_req = if f * el.area_m2 <= 1e-9 { 0.0 } else { need_ua / (f * el.area_m2) };
     Some((idx, u_req))

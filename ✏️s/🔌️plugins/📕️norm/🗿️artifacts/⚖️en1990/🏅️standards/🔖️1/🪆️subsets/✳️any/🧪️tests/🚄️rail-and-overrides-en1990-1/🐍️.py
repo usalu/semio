@@ -1,4 +1,4 @@
-"""🐍️ EN 1990 factor overrides, E90.10 to E90.12 and the Fig. 6.10 rail frequency limits, oracle role: an independent restatement of the annex policy, X_d = eta X_k / gamma_m, a_d = a_nom +- delta a, alpha_cr against the first-order limit and the closed Fig. 6.10 power laws, read from the committed documents through the shared norm step layer."""
+"""🐍️ EN 1990 factor overrides, E90.10 to E90.12 and the Fig. 6.10 rail frequency limits, oracle role: an independent restatement of the annex policy, X_d = eta X_k / gamma_m, a_d = a_nom +- delta a (met: `unverifiedBasis`, the document does not hold the unfavourable side), alpha_cr against the first-order limits 10 (elastic) and 15 (plastic, unverified registry values) and the closed Fig. 6.10 power laws, read from the committed documents through the shared norm step layer. A row that cites an unverified registry entry is `unverifiedBasis` unless it fails."""
 
 import functools
 import importlib.util
@@ -21,9 +21,19 @@ def _limit_rule():
 
 LIMIT = _limit_rule()
 
+
+def _citation():
+    spec = importlib.util.spec_from_file_location("en1990_citation", HERE.parents[1] / "🔮️oracles" / "📜️citation" / "🐍️.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CITATION = _citation()
+
 ALLOWED = {"En": {"gamma", "psi0", "psi1", "psi2", "xi"}, "De": {"psi0", "psi1", "psi2"}}
 ANNEX_VALUE = {("psi0", "wind"): 0.6, ("gamma", "office"): 1.5}
-ALPHA_CR_FIRST_ORDER = 10.0
+ALPHA_CR_ELASTIC, ALPHA_CR_PLASTIC = 10.0, 15.0
 
 
 def _layer():
@@ -49,7 +59,7 @@ def override_rows(document):
         elif not row["justification"].strip():
             status = "fail"
         elif (kind, categories.get(target)) in ANNEX_VALUE and ANNEX_VALUE[(kind, categories[target])] != value:
-            status = "warning"
+            status = "warning" if value else "unverifiedBasis"
         else:
             raise AssertionError("the restated policy has no annex value for %s on %s" % (kind, target))
         rows["en1990.override.%s" % row["id"]] = (status, 0.0)
@@ -69,14 +79,20 @@ def member_rows(document):
         if nominal > 0 and tolerance > 0 and design > 0:
             deviation = abs(design - nominal)
             utilisation = tolerance / deviation
-            rows["en1990.e11.geometry.%s" % name] = ("pass" if deviation >= tolerance else "fail", max(utilisation, 1.0) if deviation < tolerance else utilisation)
+            rows["en1990.e11.geometry.%s" % name] = ("unverifiedBasis" if deviation >= tolerance else "fail", max(utilisation, 1.0) if deviation < tolerance else utilisation)
         alpha = member["memberAlphaCr"]
         if alpha > 0:
             if member["secondOrderAnalysis"] >= 0.5:
                 rows["en1990.e12.analysis.%s" % name] = ("info", 0.0)
             else:
-                rows["en1990.e12.analysis.%s" % name] = ("pass" if alpha >= ALPHA_CR_FIRST_ORDER else "fail", max(ALPHA_CR_FIRST_ORDER / alpha, 1.0) if alpha < ALPHA_CR_FIRST_ORDER else ALPHA_CR_FIRST_ORDER / alpha)
+                rows["en1990.e12.analysis.%s" % name] = ("fail" if alpha < ALPHA_CR_ELASTIC else "warning" if alpha < ALPHA_CR_PLASTIC else "pass", ALPHA_CR_PLASTIC / alpha)
     return rows
+
+
+def settled(document):
+    """⚖️ Every restated row with the status its citations leave; the declared category is the table key in these documents."""
+    rows = {**override_rows(document), **member_rows(document)}
+    return {check: (CITATION.settle(status, CITATION.cited(document, check, lambda name, _altitude: name), document["annex"]), utilisation) for check, (status, utilisation) in rows.items()}
 
 
 def frequency_limits(span):
@@ -90,7 +106,7 @@ def adapter():
     @functools.lru_cache(maxsize=None)
     def outcome(path):
         document = json.load(open(path, encoding="utf8"))
-        return {**override_rows(document), **member_rows(document)}
+        return settled(document)
 
     def vector(name, quantity):
         return frequency_limits(float(name.rsplit("-", 1)[1]))[quantity]

@@ -1,0 +1,64 @@
+{
+  "format": "s.stdio.dwg@ac1024",
+  "source": [
+    65,
+    67,
+    49,
+    48,
+    50,
+    52,
+    1,
+    2
+  ],
+  "archive": [
+    3,
+    4,
+    5
+  ],
+  "cases": [
+    {
+      "id": "unchanged",
+      "sameOwner": true,
+      "format": "s.stdio.dwg@ac1024",
+      "archive": [
+        3,
+        4,
+        5
+      ],
+      "original": true
+    },
+    {
+      "id": "edited",
+      "sameOwner": true,
+      "format": "s.stdio.dwg@ac1024",
+      "archive": [
+        3,
+        4,
+        6
+      ],
+      "original": false
+    },
+    {
+      "id": "foreign",
+      "sameOwner": false,
+      "format": "s.stdio.dwg@ac1024",
+      "archive": [
+        3,
+        4,
+        5
+      ],
+      "original": false
+    },
+    {
+      "id": "other-version",
+      "sameOwner": true,
+      "format": "s.stdio.dwg@ac1018",
+      "archive": [
+        3,
+        4,
+        5
+      ],
+      "original": false
+    }
+  ]
+}

@@ -8,13 +8,15 @@ use crate::config::{Block5dConfig, Block5dConfigMutation};
 use semio_framework::kernel::Effect;
 use semio_framework_value_derive::{FromValue, ToValue};
 use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
-use semio_s_plugin_block_exchange::{file_stem, language, mesh_export::{mesh_parts, shown_meshes, ShownMesh, MESH_FILE_FORMATS, MESH_PARTS_FORMAT}, mesh_notice, mesh_reference::is_stored_mesh, publication, requested_format, Language, Publication, Templates};
+use semio_s_plugin_block_exchange::{file_stem, language, mesh_export::{mesh_parts_at_revision, shown_meshes, ShownMesh, MESH_FILE_FORMATS, MESH_PARTS_FORMAT}, mesh_notice, mesh_reference::is_stored_mesh, publication, requested_format, Language, Publication, Templates};
 
 #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "exportSnapshot")]
 pub struct ExportSnapshot {
     #[value(default)]
     pub format: String,
+    #[value(default)]
+    pub retained_zip_transport: Option<String>,
 }
 
 /// 👁️ Every representation with a mesh: the 5d world has no per-window visibility and no active representation.
@@ -27,9 +29,17 @@ pub fn export_publication(snapshot: &Block5dSnapshot, format: &str, locale: &str
     export_shown(snapshot, &every_mesh(snapshot), format, locale)
 }
 
+pub fn export_publication_at_revision(snapshot: &Block5dSnapshot, format: &str, locale: &str, revision: [u8; 32]) -> Result<Publication, Fault> {
+    export_shown_at_revision(snapshot, &every_mesh(snapshot), format, locale, Some(revision))
+}
+
 /// 📤️ The file of one format and how it leaves the editor, with the notice of what it does not hold in the view's language.
 /// A mesh format holds `shown`.
 pub fn export_shown(snapshot: &Block5dSnapshot, shown: &[ShownMesh<'_>], format: &str, locale: &str) -> Result<Publication, Fault> {
+    export_shown_at_revision(snapshot, shown, format, locale, None)
+}
+
+pub fn export_shown_at_revision(snapshot: &Block5dSnapshot, shown: &[ShownMesh<'_>], format: &str, locale: &str, revision: Option<[u8; 32]>) -> Result<Publication, Fault> {
     let format = requested_format(format);
     if format == "puzzle-catalog" {
         let filename = format!("{}.puzzle-catalog.json", file_stem(&snapshot.part_kind.name));
@@ -54,7 +64,7 @@ pub fn export_shown(snapshot: &Block5dSnapshot, shown: &[ShownMesh<'_>], format:
     let filename = format!("{}.{format}", file_stem(&snapshot.part_kind.name));
     if MESH_FILE_FORMATS.contains(&format.as_str()) {
         let language = language(locale);
-        return match mesh_parts(shown, &format) {
+        return match mesh_parts_at_revision(shown, &format, revision) {
             Ok(parts) => {
                 let others = snapshot.representations.len().saturating_sub(shown.len());
                 let notice = language.and_then(|language| mesh_notice(&[], others, snapshot.grips.len(), Templates::Grips, language));
@@ -82,6 +92,7 @@ pub fn export_shown(snapshot: &Block5dSnapshot, shown: &[ShownMesh<'_>], format:
 
 /// 📤️ The dispatch without a view or a streaming lane: an inline download, else a notice.
 pub fn handle(payload: &ExportSnapshot, doc: &ArtifactView<'_, Block5dSnapshot>, _cfg: &ConfigView<'_, Block5dConfig>) -> Result<Emit<Block5dMutation, Block5dConfigMutation>, Fault> {
+    if requested_format(&payload.format) == "puzzle-catalog" && payload.retained_zip_transport.is_some() { return Err(Fault::from("retained-catalog-requires-retained-work")); }
     Ok(match export_publication(doc.snapshot, &payload.format, "")? {
         Publication::Inline(effects) => Emit { effects, ..Default::default() },
         Publication::Refused(message) => Emit::effect(Effect::Notify { message }),

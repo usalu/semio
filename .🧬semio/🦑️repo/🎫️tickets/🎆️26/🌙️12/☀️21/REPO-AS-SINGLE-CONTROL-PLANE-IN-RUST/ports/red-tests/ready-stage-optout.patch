@@ -1,0 +1,227 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🟦️.ts
+@@ -410,13 +410,15 @@
+  `);
+  const run=async(growing:boolean)=>{
+   const {home,restore}=child(growing);
+-  try{return await runReadyStageV1({home,root:temp("source-progress"),environment:{},stage:stageOf("workspace",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,speed:1,tree:{...TREE,stallStopMilliseconds:5000}});}
++  try{return await runStageV1({home,root:temp("source-progress"),environment:{},stage:stageOf("workspace",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,speed:1,tree:{...TREE,stallStopMilliseconds:5000}});}
+   finally{restore();}
+  };
+  const moving=await run(true),stuck=await run(false);
+  expect(moving.exit).toBe(0);expect(moving.stalled).toBe(false);expect(moving.watchdog?.lastActivity).toEqual({resource:"source-snapshot:capture",counter:3072});
+  expect(stuck.stalled).toBe(true);expect(stuck.watchdog?.lastActivity).toEqual({resource:"source-snapshot:capture",counter:128});
+ },90000);
++/** 🔒️ Runs a stage as every test must: the stage environment is built from this one, so it carries the reinstall opt-out that the test guard asks of every `repo` a test starts. */
++const runStageV1=(input:Parameters<typeof runReadyStageV1>[0])=>runReadyStageV1({...input,environment:{SEMIO_REPO_SELF_REINSTALL:"off",...input.environment}});
+ function fakeHome(script:string):{home:string;restore:()=>void}{
+  const home=temp("home"),bin=join(home,".local","bin");mkdirSync(bin,{recursive:true});
+  const current=`#!/bin/sh\n[ "$1" = "--version" ] && { echo "repo launcher ${launcherPolicy.minimumLauncher}"; exit 0; }\n`;
+@@ -429,14 +431,14 @@
+  const {home,restore}=fakeHome('#!/bin/sh\necho "args=$*"\necho "locale=$LANG"\necho "lang=$SEMIO_LANGUAGE jobs=$CARGO_BUILD_JOBS make=$MAKEFLAGS root=$SEMIO_WORKSPACE_ROOT token=${SEMIO_REMOTE_CACHE_TOKEN:-none}"\necho "path=$PATH"\nexit 0\n');
+  try{
+   const root=temp("root");
+-  const result=await runReadyStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_REMOTE_CACHE_TOKEN:"secret",SEMIO_FLEET_GROUP:"g1"},stage:stageOf("tools"),signal:new AbortController().signal,jobs:3,onLine:()=>undefined});
++  const result=await runStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_REMOTE_CACHE_TOKEN:"secret",SEMIO_FLEET_GROUP:"g1"},stage:stageOf("tools"),signal:new AbortController().signal,jobs:3,onLine:()=>undefined});
+   expect(result.exit).toBe(0);expect(result.timedOut).toBe(false);expect(result.spawnFailed).toBe(false);
+   expect(result.tail[0]).toBe("args=tools setup all");
+   expect(result.tail[1]).toBe(`locale=${process.platform==="darwin"?"en_US.UTF-8":"C.UTF-8"}`);
+   expect(result.tail[2]).toBe(`lang=en jobs=3 make=-j3 root=${root} token=none`);
+   expect(result.tail[3]!.startsWith(`path=${join(home,".local","bin")}`)).toBe(true);
+   expect(readFileSync(join(root,...P.directory,"tools.log"),"utf8")).toContain("args=tools setup all");
+-  const german=await runReadyStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_LANGUAGE:"de"},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++  const german=await runStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_LANGUAGE:"de"},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(german.tail[2]).toContain("lang=de");
+  }finally{restore();}
+ });
+@@ -446,7 +448,7 @@
+  try{
+   const root=temp("root");
+   for(const inherited of [undefined,"interactive"]){
+-   const result=await runReadyStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_SEALED_DOOR_DIGEST:"old",SEMIO_SEALED_PARTITION_PIN:"pin",...inherited===undefined?{}:{SEMIO_HOST_CAPACITY_PRIORITY:inherited}},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++   const result=await runStageV1({home,root,environment:{PATH:"/usr/bin:/bin",SEMIO_SEALED_DOOR_DIGEST:"old",SEMIO_SEALED_PARTITION_PIN:"pin",...inherited===undefined?{}:{SEMIO_HOST_CAPACITY_PRIORITY:inherited}},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+    expect(result.tail[0]).toBe("priority=batch sealed=none");
+   }
+  }finally{restore();}
+@@ -455,10 +457,10 @@
+ posix("a real stage reports a failing exit and a missing binary, never throws",async()=>{
+  const {home,restore}=fakeHome('#!/bin/sh\necho "no network"\nexit 9\n');
+  try{
+-  const root=temp("root"),failed=await runReadyStageV1({home,root,environment:{},stage:stageOf("workspace"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++  const root=temp("root"),failed=await runStageV1({home,root,environment:{},stage:stageOf("workspace"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(failed.exit).toBe(9);expect(failed.tail).toEqual(["no network"]);
+  }finally{restore();}
+- const empty=temp("empty"),missing=await runReadyStageV1({home:empty,root:temp("root"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++ const empty=temp("empty"),missing=await runStageV1({home:empty,root:temp("root"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+  expect(missing.spawnFailed).toBe(true);expect(missing.exit).toBeNull();
+ });
+ 
+@@ -467,7 +469,7 @@
+  const {home}=fakeHome(`#!/bin/sh\nif [ "$1" = run-many ]; then echo workspace-complete; exit 0; fi\n(sleep 30 & echo $! > "${pidFile}"; wait) &\nsleep 1\necho adopted-output\nwait\n`);
+  const gone=(pid:number):boolean=>{try{process.kill(pid,0);return false;}catch{return true;}};
+  const root=temp("root"),first=new AbortController(),lines:string[]=[];
+- const run=(signal:AbortSignal,timeout?:number)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",timeout),signal,jobs:1,onLine:line=>lines.push(line)});
++ const run=(signal:AbortSignal,timeout?:number)=>runStageV1({home,root,environment:{},stage:stageOf("tools",timeout),signal,jobs:1,onLine:line=>lines.push(line)});
+  const running=run(first.signal);
+  await until(()=>existsSync(pidFile));
+  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
+@@ -478,7 +480,7 @@
+  const record=JSON.parse(readFileSync(join(root,...P.directory,P.inflightName),"utf8")) as {stage:string;pid:number};
+  expect(record.stage).toBe("tools");
+  const transitions:[string,boolean][]=[];
+- const second=run(new AbortController().signal),other=runReadyStageV1({home,root,environment:{},stage:stageOf("workspace"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,onStage:(stage,adopted)=>transitions.push([stage,adopted])});
++ const second=run(new AbortController().signal),other=runStageV1({home,root,environment:{},stage:stageOf("workspace"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,onStage:(stage,adopted)=>transitions.push([stage,adopted])});
+  await new Promise<void>(done=>setTimeout(done,800));
+  writeFileSync(join(root,...P.directory,P.cancelName),"");
+  const cancelled=await second;
+@@ -496,7 +498,7 @@
+  const gate=join(temp("gate"),"release"),busy=fakeHome(`#!/bin/sh\nwhile [ ! -f ${gate} ]; do sleep 0.1; done\nexit 0\n`),idle=fakeHome("#!/bin/sh\nexec sleep 400\n"),rootBusy=temp("root"),rootIdle=temp("root");
+  const moves:string[]=[];
+  const sampled:Record<string,number>={},world=(spend:boolean,key:string)=>{let calls=0;const base=Date.now();return{now:()=>base+calls*5000,table:async(root:number):Promise<string>=>{calls++;sampled[key]=calls;return `${root} 1 1024 0:${String((spend?calls*5:1)%60).padStart(2,"0")}.00\n`;}};};
+- const run=(home:string,root:string,spend:boolean,key:string)=>runReadyStageV1({home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onActivity:()=>moves.push(root),onLine:()=>undefined,...world(spend,key),tree:{...TREE,stallStopMilliseconds:11000}});
++ const run=(home:string,root:string,spend:boolean,key:string)=>runStageV1({home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onActivity:()=>moves.push(root),onLine:()=>undefined,...world(spend,key),tree:{...TREE,stallStopMilliseconds:11000}});
+  const working=run(busy.home,rootBusy,true,"busy"),silent=await run(idle.home,rootIdle,false,"idle");
+  for(let waited=0;(sampled.busy??0)<=(sampled.idle??0)&&waited<60000;waited+=100)await new Promise<void>(done=>setTimeout(done,100));
+  writeFileSync(gate,"");
+@@ -512,7 +514,7 @@
+ posix("a stage that runs too long is stopped as timed out, with its group",async()=>{
+  const pidFile=join(temp("pids"),"pid"),{home}=fakeHome(`#!/bin/sh\n(sleep 30 & echo $! > ${pidFile}; wait) &\nwait\n`);
+  const gone=(pid:number):boolean=>{try{process.kill(pid,0);return false;}catch{return true;}};
+- const timed=await runReadyStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools",600),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++ const timed=await runStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools",600),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+  expect(timed.timedOut).toBe(true);expect(timed.exit).not.toBe(0);
+  const sleeper=Number(readFileSync(pidFile,"utf8").trim());
+  await until(()=>gone(sleeper));
+@@ -561,7 +563,7 @@
+ posix("a real stage's output is mirrored while it runs and once more at its end, 200 lines at most",async()=>{
+  const {home}=fakeHome('#!/bin/sh\ni=0\nwhile [ $i -lt 300 ]; do echo "line $i"; i=$((i+1)); done\nsleep 1\nexit 0\n');
+  const seen:string[][]=[];
+- const result=await runReadyStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,mirror:(stage,lines)=>{expect(stage).toBe("tools");seen.push([...lines]);}});
++ const result=await runStageV1({home,root:temp("root"),environment:{},stage:stageOf("tools"),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,mirror:(stage,lines)=>{expect(stage).toBe("tools");seen.push([...lines]);}});
+  expect(result.exit).toBe(0);expect(result.startedMs).toBeGreaterThan(0);
+  expect(seen.length).toBeGreaterThan(0);expect(seen.at(-1)!.length).toBe(P.mirrorLines);expect(seen.at(-1)!.at(-1)).toBe("line 299");
+ });
+@@ -686,13 +688,13 @@
+ posix("a stage past its soft cap goes on while a counter of its log moves and is stopped as soon as the counters stand still, with every process below it",async()=>{
+  const moving=fakeHome('#!/bin/sh\nfor i in 1 2 3 4 5 6 7 8; do echo "store-ownership:frontier:$((i*64))"; sleep 0.4; done\nexit 0\n');
+  try{
+-  const root=temp("root"),result=await runReadyStageV1({home:moving.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
++  const root=temp("root"),result=await runStageV1({home:moving.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
+   expect(result.timedOut).toBe(false);expect(result.exit).toBe(0);
+  }finally{moving.restore();}
+  const pidFile=join(temp("pids"),"pid");
+  const still=fakeHome(`#!/bin/sh\necho "store-ownership:frontier:64"\n(sleep 60 & echo $! > ${pidFile}; wait) &\nwait\n`);
+  try{
+-  const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:still.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
++  const root=temp("root"),began=Date.now(),result=await runStageV1({home:still.home,root,environment:{},stage:stageOf("tools",800),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,hardCapMultiplier:10,stallMilliseconds:2500}});
+   expect(result.timedOut).toBe(true);expect(Date.now()-began).toBeGreaterThan(3500);expect(Date.now()-began).toBeLessThan(20000);
+   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
+   await until(()=>exited(sleeper));
+@@ -727,13 +729,13 @@
+ posix("a stage that only counts seconds is stopped with every process below it after the stall limit and reports stalled, one whose counter moves is not",async()=>{
+  const moving=fakeHome('#!/bin/sh\nfor i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo "Reading the project graph slice ($i s): verification $i of 50"; sleep 0.4; done\nexit 0\n');
+  try{
+-  const root=temp("root"),result=await runReadyStageV1({home:moving.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
++  const root=temp("root"),result=await runStageV1({home:moving.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
+   expect(result.stalled).toBe(false);expect(result.exit).toBe(0);
+  }finally{moving.restore();}
+  const pidFile=join(temp("pids"),"pid");
+  const counting=fakeHome(`#!/bin/sh\n(sleep 60 & echo $! > ${pidFile}; wait) &\ni=0\nwhile true; do i=$((i+1)); echo "Reading the project graph slice ($((i*2)) s): verification 3575 of 3575."; echo "[repo] still working after $((i*30)) s; last phase started: door.script"; sleep 0.3; done\n`);
+  try{
+-  const root=temp("root"),began=Date.now(),result=await runReadyStageV1({home:counting.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
++  const root=temp("root"),began=Date.now(),result=await runStageV1({home:counting.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:3000}});
+   expect(result.stalled).toBe(true);expect(result.timedOut).toBe(false);expect(Date.now()-began).toBeGreaterThan(3000);expect(Date.now()-began).toBeLessThan(25000);
+   const sleeper=Number(readFileSync(pidFile,"utf8").trim());
+   await until(()=>exited(sleeper));
+@@ -763,7 +765,7 @@
+  expect(raw.length).toBeGreaterThan(P.mirrorLineCharacters);
+  const home=fakeHome("#!/bin/sh\nprintf '%s\\n' '"+raw+"' '"+noise+"'\nexit 1\n");
+  try{
+-  const result=await runReadyStageV1({home:home.home,root:temp("binding-log"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++  const result=await runStageV1({home:home.home,root:temp("binding-log"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(result.exit).toBe(1);
+   const rows=result.failure??[],diagnostic=rows.find(line=>line.startsWith(prefix))??"";
+   const independent=spawnSync("python3",["-I","-c","import json,sys; fixture=json.load(open(sys.argv[1],encoding='utf-8')); print(json.dumps(json.loads(sys.stdin.read().removeprefix(fixture['prefix'])) == fixture['binding']))",fixturePath],{input:diagnostic,encoding:"utf8"});
+@@ -778,7 +780,7 @@
+  expect(diagnostic.length).toBeGreaterThan(P.mirrorLineCharacters);
+  const home=fakeHome("#!/bin/sh\nprintf '%s\\n' 'Internal error: first cause EPERM at start' '"+diagnostic+"'\ni=0\nwhile [ $i -lt 400 ]; do i=$((i+1)); echo \"ordinary line $i\"; done\necho 'last words'\nexit 1\n");
+  try{
+-  const result=await runReadyStageV1({home:home.home,root:temp("first-errors"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++  const result=await runStageV1({home:home.home,root:temp("first-errors"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(result.exit).toBe(1);
+   const rows=result.failure??[];
+   expect(rows).toContain("Internal error: first cause EPERM at start");
+@@ -796,7 +798,7 @@
+  expect(probe.length).toBeGreaterThan(P.mirrorLineCharacters);
+  const home=fakeHome("#!/bin/sh\nprintf '%s\\n' '"+probe+"'\nexit 1\n");
+  try{
+-  const result=await runReadyStageV1({home:home.home,root:temp("move-probe"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
++  const result=await runStageV1({home:home.home,root:temp("move-probe"),environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined});
+   expect(result.exit).toBe(1);
+   expect(result.failure??[]).toContain(probe);
+  }finally{home.restore();}
+@@ -844,10 +846,10 @@
+  const holder='#!/bin/sh\ni=0\nwhile [ $i -lt 40 ]; do i=$((i+1)); echo "Process 48352 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it ($i s of at most 21600 s)"; echo "[script] {\\"activity\\":{\\"resource\\":\\"dependencies:maintenance-parent-observation\\",\\"mode\\":\\"shared\\",\\"elapsedMs\\":1.$i}}"; sleep 0.3; done\nexit 0\n';
+  const policy={...TREE,holderWaitRestartMilliseconds:1500,codeCheckMilliseconds:300,semanticsSources:[{file:"code/semantics.json",pointer:"/revision"}],stallStopMilliseconds:600000},declareSemantics=(directory:string,revision:number)=>{mkdirSync(join(directory,"code"),{recursive:true});writeFileSync(join(directory,"code","semantics.json"),JSON.stringify({revision}));};
+  const quiet=fakeHome(holder),quietRoot=temp("root");declareSemantics(quietRoot,1);writeFileSync(join(quietRoot,"code","a.ts"),"x");
+- const unchanged=await runReadyStageV1({home:quiet.home,root:quietRoot,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
++ const unchanged=await runStageV1({home:quiet.home,root:quietRoot,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
+  expect(unchanged.stalled).toBe(false);expect(unchanged.codeChanged).toBeUndefined();expect(unchanged.exit).toBe(0);
+  const busy=fakeHome(holder),root=temp("root");declareSemantics(root,1);
+- const began=Date.now(),pending=runReadyStageV1({home:busy.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
++ const began=Date.now(),pending=runStageV1({home:busy.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
+  setTimeout(()=>{writeFileSync(join(root,"code","b.ts"),"y");declareSemantics(root,2);},700);
+  const changed=await pending;
+  expect(changed.stalled).toBe(true);expect(changed.codeChanged).toBe("code/semantics.json");expect(changed.timedOut).toBe(false);expect(Date.now()-began).toBeGreaterThan(1500);expect(Date.now()-began).toBeLessThan(25000);
+@@ -855,10 +857,10 @@
+ 
+ posix("a stage whose only moving values are elapsedMs floats is stopped as stalled after the stall limit, one whose resource counter grows is not",async()=>{
+  const flat=fakeHome('#!/bin/sh\ni=0\nwhile true; do i=$((i+1)); echo "[script] {\\"activity\\":{\\"resource\\":\\"dependencies:maintenance-parent-observation\\",\\"mode\\":\\"shared\\",\\"elapsedMs\\":1.$i}}"; sleep 0.3; done\n');
+- const began=Date.now(),stuck=await runReadyStageV1({home:flat.home,root:temp("root"),environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000}});
++ const began=Date.now(),stuck=await runStageV1({home:flat.home,root:temp("root"),environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000}});
+  expect(stuck.stalled).toBe(true);expect(Date.now()-began).toBeGreaterThan(5000);expect(Date.now()-began).toBeLessThan(60000);
+  const growing=fakeHome('#!/bin/sh\ni=48000\nwhile [ $i -lt 48040 ]; do i=$((i+1)); echo "[script] {\\"activity\\":{\\"resource\\":\\"javascript-selected-payload:$i\\",\\"mode\\":\\"shared\\",\\"elapsedMs\\":1.5}}"; sleep 0.2; done\nexit 0\n');
+- const moving=await runReadyStageV1({home:growing.home,root:temp("root"),environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000}});
++ const moving=await runStageV1({home:growing.home,root:temp("root"),environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000}});
+  expect(moving.stalled).toBe(false);expect(moving.exit).toBe(0);
+ },90000*slow);
+ 
+@@ -918,14 +920,14 @@
+  const script=`#!/bin/sh\ncase "$1" in tools) exit 0;; esac\n${launch(files.orphan)}${launch(files.agent,"claude-code:s1")}sleep 1.5\n${launch(files.person)}echo "Reading the project graph slice (1 s): verification 3575 of 3575."\nexec sleep 3600\n`;
+  const fake=fakeHome(script);
+  try{
+-  const began=Date.now(),first=await runReadyStageV1({home:fake.home,root,environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000*slow}});
++  const began=Date.now(),first=await runStageV1({home:fake.home,root,environment:{},stage:stageOf("dependencies",600000),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:{...TREE,stallStopMilliseconds:5000*slow}});
+   const ended=Date.now();
+   expect(first.stalled).toBe(true);expect(Date.now()-began).toBeLessThan(40000*slow);
+   const found=Object.values(files).map(folder=>registryEntryV1(folder)?.pid);expect(found.every(pid=>pid!==undefined),JSON.stringify(found)).toBe(true);const pids=found as number[];
+   const [orphan,agent,person]=pids as [number,number,number];
+   for(const pid of pids)expect(()=>process.kill(pid,0),`pid ${pid} survived the stop of its stage: it is a detached grandchild of an exited parent`).not.toThrow();
+   const personEntry=registryEntryV1(files.person)!;
+-  const said:string[]=[],second=await runReadyStageV1({home:fake.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:line=>said.push(line),tree:{...TREE,stallStopMilliseconds:2500},orphans:{registryRoot:registry,windows:()=>[{stage:"dependencies",startedMs:first.startedMs,endedMs:ended}],human:()=>({startedMs:personEntry.startedAtMs+1000})}});
++  const said:string[]=[],second=await runStageV1({home:fake.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:line=>said.push(line),tree:{...TREE,stallStopMilliseconds:2500},orphans:{registryRoot:registry,windows:()=>[{stage:"dependencies",startedMs:first.startedMs,endedMs:ended}],human:()=>({startedMs:personEntry.startedAtMs+1000})}});
+   expect(await gone(orphan),"the orphan is reaped before the next stage").toBe(true);
+   expect(await gone(agent),"an entry with a session address is judged like any other").toBe(true);expect(()=>process.kill(person,0),"a process that started in the working window of a person is never reaped").not.toThrow();
+   expect<unknown>(second.containment!.reaped.map(row=>[row.pid,row.kind]).sort()).toEqual([[orphan,"registry"],[agent,"registry"]].sort());
+@@ -945,7 +947,7 @@
+  const script=`#!/bin/sh\ni=0\nwhile [ $i -lt 40 ]; do i=$((i+1)); [ $i -eq 3 ] && "${process.execPath}" ${tools}/launch.js ${file} "${command}" ${lease}; echo "Process 91672 (x show projects) holds the dependency store since 2026-11-14T16:34:21.027Z; waiting for it ($i s of at most 21600 s)"; sleep 0.4; done\nexit 0\n`;
+  const fake=fakeHome(script);let orphan:number|undefined;
+  try{
+-  const began=Date.now(),said:string[]=[],result=await runReadyStageV1({home:fake.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:line=>said.push(line),tree:{...TREE,stallStopMilliseconds:600000},containment:{...CONTAIN,holderReapMilliseconds:500},orphans:{registryRoot:registry,windows:()=>{try{return[{stage:"tools",startedMs:(JSON.parse(readFileSync(join(root,".cache","f","ready","running.json"),"utf8")) as {startedMs:number}).startedMs,endedMs:began+120000}];}catch{return[];}},human:()=>null}});
++  const began=Date.now(),said:string[]=[],result=await runStageV1({home:fake.home,root,environment:{},stage:stageOf("tools",600000),signal:new AbortController().signal,jobs:1,onLine:line=>said.push(line),tree:{...TREE,stallStopMilliseconds:600000},containment:{...CONTAIN,holderReapMilliseconds:500},orphans:{registryRoot:registry,windows:()=>{try{return[{stage:"tools",startedMs:(JSON.parse(readFileSync(join(root,".cache","f","ready","running.json"),"utf8")) as {startedMs:number}).startedMs,endedMs:began+120000}];}catch{return[];}},human:()=>null}});
+   orphan=registryEntryV1(file)?.pid;expect(orphan).toBeDefined();
+   expect(result.exit).toBe(0);expect(await gone(orphan!,1000),"reaped while the stage was waiting").toBe(true);
+   expect(result.containment!.reaped).toEqual([{pid:orphan!,name:expect.any(String),kind:"holder"}]);
+@@ -963,10 +965,10 @@
+ posix("a stage past its soft cap whose log keeps showing new lines is not stopped as timed out although none of them is a declared progress counter; a standing line is (g1-m04 and g1-m05 hit their cap inside counters that the cap did not know)",async()=>{
+  const growing=fakeHome('#!/bin/sh\ni=0\nwhile [ $i -lt 24 ]; do i=$((i+1)); echo "[script] {\\"activity\\":{\\"resource\\":\\"dependencies:workspace-edges:$((i*64))\\",\\"mode\\":\\"exclusive\\",\\"elapsedMs\\":0}}"; sleep 0.3; done\nexit 0\n');
+  const policy={...TREE,stallMilliseconds:3500,stallStopMilliseconds:600000};
+- const moving=await runReadyStageV1({home:growing.home,root:temp("root"),environment:{},stage:stageOf("tools",2500),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
++ const moving=await runStageV1({home:growing.home,root:temp("root"),environment:{},stage:stageOf("tools",2500),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
+  expect(moving.timedOut).toBe(false);expect(moving.exit).toBe(0);
+  const standing=fakeHome('#!/bin/sh\nwhile true; do echo "[script] {\\"activity\\":{\\"resource\\":\\"native-artifact-input-stage\\",\\"mode\\":\\"exclusive\\",\\"elapsedMs\\":0}}"; sleep 0.3; done\n');
+- const began=Date.now(),stuck=await runReadyStageV1({home:standing.home,root:temp("root"),environment:{},stage:stageOf("tools",2500),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
++ const began=Date.now(),stuck=await runStageV1({home:standing.home,root:temp("root"),environment:{},stage:stageOf("tools",2500),signal:new AbortController().signal,jobs:1,onLine:()=>undefined,tree:policy});
+  expect(stuck.timedOut).toBe(true);expect(Date.now()-began).toBeLessThan(25000);
+ },90000);
+ 

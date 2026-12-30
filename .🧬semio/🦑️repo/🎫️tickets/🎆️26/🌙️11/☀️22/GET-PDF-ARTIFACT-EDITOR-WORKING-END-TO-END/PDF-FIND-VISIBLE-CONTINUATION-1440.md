@@ -1,0 +1,7 @@
+# Find checks update canvas as soon as visible matches arrive
+
+A retained Find continuation now advances one search slice, updates the Find controls, and dirties the canvas when the slice added a hit in the painted page window. A slice without a newly visible match updates just the controls. A completed search with no new work publishes nothing. Continuations complete without republishing the unchanged view or collaborator presence. An empty or different current query declines the queued slice.
+
+Previously intermediate steps refreshed only the controls. A match appearing in a later slice could increment the count while the visible canvas waited until the final slice to refresh. The updated path borrows only the appended interval, locates the first candidate in that interval via the ordered page index, and preserves the 32-page slice budget.
+
+Five language-neutral projection cases passed pypdf and MuPDF against a generated 96-page document. They cover a newly visible match before completion, an offscreen match, a blank slice, the final visible match and an exhausted duplicate continuation. The source characterization failed before the change and passed after it. The two live modules passed pinned Rust parsing and the exact visibility method passed type checking with code generation disabled. The authored index regression still needs normal Cargo execution and browser observation of progressive repaint.

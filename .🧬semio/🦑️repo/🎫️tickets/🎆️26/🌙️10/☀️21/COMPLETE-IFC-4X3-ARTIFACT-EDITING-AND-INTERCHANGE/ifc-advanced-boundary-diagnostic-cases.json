@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "three-dimensional-no-claim",
+      "vertexDim": 3,
+      "controlDims": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "self": "F",
+      "expected": [],
+      "complete": true
+    },
+    {
+      "id": "declared-self-intersection",
+      "vertexDim": 3,
+      "controlDims": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "self": "T",
+      "expected": [
+        "declared-self-intersection"
+      ],
+      "complete": true
+    },
+    {
+      "id": "two-dimensional-control-net",
+      "vertexDim": 3,
+      "controlDims": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "self": "F",
+      "expected": [
+        "two-dimensional-controls"
+      ],
+      "complete": true
+    },
+    {
+      "id": "both-observations",
+      "vertexDim": 3,
+      "controlDims": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "self": "T",
+      "expected": [
+        "declared-self-intersection",
+        "two-dimensional-controls"
+      ],
+      "complete": true
+    },
+    {
+      "id": "unknown-self-is-not-false",
+      "vertexDim": 3,
+      "controlDims": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "self": "U",
+      "expected": [],
+      "complete": true
+    },
+    {
+      "id": "no-three-dimensional-vertex",
+      "vertexDim": 2,
+      "controlDims": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "self": "F",
+      "expected": [],
+      "complete": false
+    },
+    {
+      "id": "mixed-control-dimensions",
+      "vertexDim": 3,
+      "controlDims": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "self": "T",
+      "expected": [],
+      "complete": false
+    }
+  ]
+}

@@ -1,0 +1,706 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -348,6 +348,15 @@
+ 
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if self.consumed || self.closing { return Err(Fault::from("generation3d-document-io-work-repeated").into()); }
++        if let Generation3dCommand::ExportDocument(payload) = input.command {
++            if payload.format == "stl" && self.stl.is_none() {
++                let stored = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| preview_eval::stored_export_effect(&input.snapshot.host_snapshot, &input.config.preview_off, session, payload.widget_id.as_deref())))?;
++                if let Some(effect) = stored {
++                    self.consumed = true;
++                    return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
++                }
++            }
++        }
+         if direct_geometry_export(input, "stl")
+             && (self.stl.is_some() || input.snapshot_read.source.is_some()) && !self.stl.as_ref().is_some_and(|stl| stl.fallback()) {
+             use crate::stl_export_source::EvaluationTurn;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+@@ -191,6 +191,13 @@
+                 return Ok(ArtifactCommandWorkStep::Complete(emit));
+             }
+         }
++        if payload.format == "stl" {
++            let stored = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| semio_s_artifact_procedural_3d_preview_eval::stored_export_effect(&viewed.snapshot().host_snapshot, &[], session, None)));
++            if let Ok(Some(effect)) = stored {
++                viewed.retire();
++                return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], ..Default::default() }));
++            }
++        }
+         let emitted = {
+             let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
+             if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { export_document::emit(payload, &doc, None) } else { self.instance_owner
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -290,6 +290,34 @@
+     Effect::Notify { message: format!("en: Export failed: {english} | de: Export fehlgeschlagen: {german}") }
+ }
+ 
++/// 🗄️ The download of an imported STL file exactly as it was picked, when that file is all the export would hold: every
++/// exported item is the reference to one stored file. `None` for anything else.
++pub fn stored_export_effect(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, preview_off: &[String], session: &FlowEvalSession, widget_id: Option<&str>) -> Option<Effect> {
++    let sources = semio_s_artifact_procedural_3d_mesh_bridge::shown_export_source_channels(snapshot, widget_id, preview_off).ok()?;
++    let eval = semio_framework_pack_json::parse(session.eval_json(), semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
++    let mut stored: Option<(String, u64, String)> = None;
++    for (source, channel) in sources {
++        for item in preview_channel_items_for_widget(&eval, &source).into_iter().filter(|item| channel.as_ref().is_none_or(|channel| *channel == item.channel)) {
++            let Some(PreviewInlineGeometry::StoredMesh { root, byte_size, media_type, format: "stl", .. }) = item.inline else { return None };
++            if stored.as_ref().is_some_and(|(held, _, _)| held != root) {
++                return None;
++            }
++            stored = Some((root.to_string(), byte_size, media_type.to_string()));
++        }
++    }
++    let (root, byte_size, media_type) = stored?;
++    let filename = snapshot.widgets.iter().find_map(|widget| match widget {
++        semio_framework_artifact_flow_flow::Widget::InputContent { file, name, .. } if file.root == root => Some(name.clone()),
++        _ => None,
++    }).unwrap_or_else(|| "mesh.stl".into());
++    let data = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([
++        ("root".to_string(), semio_framework_value::DslValue::String(root)),
++        ("byteSize".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(byte_size))),
++        ("mediaType".to_string(), semio_framework_value::DslValue::String(media_type.clone())),
++    ]));
++    Some(Effect::DownloadMediaExport { filename, mime_type: media_type, data, encoding: Some(semio_plugin::kernel::MEDIA_EXPORT_CONTENT_ENCODING.into()) })
++}
++
+ /// 🪪️ Reads exact retained channel packs without display filtering or another kernel evaluation.
+ pub fn export_meshes_from_evaluation(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, preview_off: &[String], session: &FlowEvalSession, widget_id: Option<&str>) -> Result<Vec<semio_plugin::MeshData>, semio_framework_diagnostic::TextError> {
+     use semio_s_artifact_procedural_3d_mesh_bridge::io_error;
+@@ -305,6 +333,7 @@
+             if !seen.insert(key) { continue; }
+             let mesh = match item.inline {
+                 Some(PreviewInlineGeometry::Vector { .. } | PreviewInlineGeometry::Plane { .. }) => continue,
++                Some(PreviewInlineGeometry::StoredMesh { .. }) => return Err(io_error("An imported file can be exported unchanged as STL. For another format add a modelling step such as Triangulate. | Eine importierte Datei lässt sich unverändert als STL exportieren. Für ein anderes Format füge einen Modellierschritt wie Triangulieren hinzu.")),
+                 Some(inline) => inline_preview_mesh(&inline),
+                 None => session_preview_mesh(&item.handle, session).cloned(),
+             }.ok_or_else(|| io_error(format!("generation3d export geometry '{source}@{}' is unavailable", item.channel)))?;
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+@@ -12,7 +12,7 @@
+     pub use semio_framework_kernel::{ActionContext, ActionRequest, ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt, ActorInstanceLifetime, ActorInstanceOpenRequest, ActorUiPatchReceipt, ArtifactDiff, ArtifactMergeKind, BrokerHooks, CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES, CLIPBOARD_METADATA_MAX_WIRE_BYTES, CLIPBOARD_PASTE_MAX_WIRE_BYTES, CLIPBOARD_TEXT_MAX_BYTES, COLD_PAIR_MAXIMUM_BYTES, COLD_PAIR_MAXIMUM_PAGES, COLD_PAIR_PAGE_MAXIMUM_BYTES, COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, ClipboardError, ClipboardFragment, ColdDocumentPairApplied, ColdDocumentPairCursor, ColdDocumentPairFrontier, ColdDocumentPairHeader, ColdDocumentPairPage, ColdPairIngressStatus, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandContext, PureCommandRequest, PureInvocation, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, Diagnostic, Effect, Event, ExpectedDocumentWitness, Fault, FaultCause, FaultCode, FaultFrom, FaultOrigin, FaultScope, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, InvocationResult, JobPlacement, MessageEndpoint, OriginalJobBudget, OriginalJobCallFailure, OriginalJobCancelReply, OriginalJobOutcome, OriginalJobOutputAckReply, OriginalJobOutputChunk, OriginalJobOutputReply, OriginalJobOutputState, OriginalJobSource, OriginalJobSourceCursor, OriginalJobStartReply, OriginalJobStepReply, OriginalActorTurnWork, OriginalJobTurnLoan, PagedCommand, PagedCommandReader, PasteAnchor, PastePlacement, PluginDocumentTarget, PresenceHistoryEdit, PresenceHistoryEditStage, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, RejectedCommandBuild, RejectedCommandBuildRegistry, RetainedTurnInput, RetainedTurnReceipt, Severity, TurnResult, UndoPolicy, WindowOutput, decode_presence_history_edit, decode_presence_peer, encode_presence_history_edit, encode_presence_peer, return_content, return_message, spawned_job_completed_event};
+     pub use semio_framework_kernel_history::{history_digest, RunningIds, FRAMEWORK_FAULT_NOTICE_LABELS, FaultNotice, HISTORY_NOTICE_LABELS, HISTORY_REPROJECTION_LABELS, HistoryEntry, HistoryMutationEntry, HistoryMutationMessage, HistoryPatch, HistoryReprojection, HistoryReprojectionKind, HistoryReprojectionStatus, HistoryTimeTravel, HistoryTimeTravelProblem, HistoryTimeTravelReview, HistoryTimeTravelStage, HistoryTransaction, fault_notice, framework_fault_notice, history_head_edit_id, history_notice, history_reprojection_status};
+     pub use semio_framework_kernel_identity::{ActionDef, ActionId, ActionInvocation, ActivationEvent, ActorId, AppEvent, AppInstanceId, Appearance, ArtifactHandle, ArtifactId, ArtifactKind, ArtifactVersion, AssetHandle, BrokerCapabilityGrant, Budget, Capability, CapabilityChange, CapabilityGrant, CapabilityId, CapabilityRequest, CapabilityRequirement, CapabilityToken, CommandId, CommandInvocation, EditRef, ExtensionDescriptor, FailureAction, HybridLogicalTimestamp, InverseMutation, InvocationId, KernelMutation, MutationId, OwnedCorePollLimits, PhysicalSize, PluginInstanceId, PollRequestLimits, QuotaBreach, QuotaSchema, QuotaTree, RequestId, RequestOutcome, Rights, SchemaId, SchemaVersion, Scope, TurnStatus, UndoGroup, Usage, WindowEvent, WindowHandle, WindowInput, WindowKindDef, WindowKindId, extensions_extending, scope_capabilities_to_parent};
+-    pub use semio_framework_kernel_media_jobs::{FILE_OPEN_CONTENT, FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_FILE, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, content_import_arguments, content_media_type, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
++    pub use semio_framework_kernel_media_jobs::{FILE_OPEN_CONTENT, FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_FILE, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_CONTENT_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, content_import_arguments, content_media_type, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
+     pub use semio_framework_kernel_ui::{PresenceUpdate, UI_TURN_PATCHES_MAXIMUM, UI_TURN_PATCH_BUDGET_BYTES, UI_TURN_PATCH_OP_WIRE_ENVELOPE_BYTES, UI_TURN_PATCH_OWNER_BYTES, UI_TURN_PATCH_RETIRE_SLOTS, UI_TURN_PATCH_TRANSPORT_SLOTS, UI_TURN_PATCH_WIRE_ENVELOPE_BYTES, UiDirtyScope, UiDirtySection, UiPatch, UiPatchOp, UiTurnPatchTransfer, UiTurnPatchTransportLease, UiTurnPatchTransportProducer, UiTurnPatchTransportProgress, UiTurnPatchTransportStep, UiTurnPatches, UiTurnPatchesIntoIter, close_ui_turn_patch_owner_one, close_ui_turn_patch_owner_with_grant, close_ui_turn_patch_transport_one, close_ui_turn_patch_transport_session_one, close_ui_turn_patch_transport_with_grant, ui_patch_turn_bytes};
+ }
+ 
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+@@ -108,6 +108,10 @@
+ /// ⬇️ The only `Effect::DownloadMediaExport::encoding` value that means "`data` is not text".
+ /// Declared here, beside the effect it qualifies, so no shell can invent a second spelling.
+ pub const MEDIA_EXPORT_BASE64_ENCODING: &str = "base64";
++
++/// 🗄️ The `encoding` of a download whose `data` is the `BlobReference` of a stored file, as JSON: a shell that holds the
++/// blob store hands out the stored bytes unchanged.
++pub const MEDIA_EXPORT_CONTENT_ENCODING: &str = "content";
+ 
+ /// 🔡️ The textual encoding a producer may state EXPLICITLY — `puzzle3d`'s `exportSnapshot` does
+ /// (`✏️s/🔌️plugins/🧩️puzzle/…/📤️export-snapshot/🦀️.rs`). It means exactly what an absent `encoding`
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎬️media-export/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎬️media-export/🟦️.ts
+@@ -11,6 +11,8 @@
+ /** ⬇️ The only `downloadMediaExport.encoding` value that means "`data` is not text" — the TS twin of
+  * Rust `kernel::MEDIA_EXPORT_BASE64_ENCODING`. */
+ export const MEDIA_EXPORT_BASE64_ENCODING = "base64";
++/** 🗄️ `data` is the `BlobReference` of a stored file, as JSON — the TS twin of Rust `kernel::MEDIA_EXPORT_CONTENT_ENCODING`. */
++export const MEDIA_EXPORT_CONTENT_ENCODING = "content";
+ 
+ /** 🔡️ The textual encoding a producer may state EXPLICITLY (`puzzle3d`'s `exportSnapshot` does). It
+  * means exactly what an absent `encoding` means: `data` IS the file. Twin of Rust
+--- a/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
+@@ -54,7 +54,7 @@
+ export { SemioFaultError, severityAsU8, severityFromU8 } from "../../🚨️fault/🟦️.ts";
+ export type { Diagnostic, Fault, FaultCause, FaultOrigin, FaultScope, Severity, TextSpan } from "../../🚨️fault/🟦️.ts";
+ export type { Effect, ServiceOperationPayloadV1 } from "@semio-tech/framework-effect";
+-export { MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, mediaExportBytes, MediaExportEncodingError } from "../../🎬️media-export/🟦️.ts";
++export { MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_CONTENT_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, mediaExportBytes, MediaExportEncodingError } from "../../🎬️media-export/🟦️.ts";
+ export {
+   MEDIA_VIDEO_RENDER_CAPABILITY,
+   VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎯️selection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🎯️selection/🦀️.rs
+@@ -36,7 +36,7 @@
+             Some(PreviewInlineGeometry::Point { .. }) => "point",
+             Some(PreviewInlineGeometry::Vector { .. }) => "vector",
+             Some(PreviewInlineGeometry::Plane { .. }) => "plane",
+-            Some(PreviewInlineGeometry::Mesh { .. }) => "mesh",
++            Some(PreviewInlineGeometry::Mesh { .. } | PreviewInlineGeometry::StoredMesh { .. }) => "mesh",
+             None if self.item.drawing => "drawing",
+             None => "handle",
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🗃️table/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🗃️table/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🗃️ Resident geometry lookup across the current and earlier converged evaluations, and the mesh table a 3D preview publishes from it.
+ 
+-use crate::{apply_show_mode_mesh, inline_preview_mesh, mesh_has_preview_geometry, preview_history_handle, preview_mesh_role, PreviewBounds, PreviewChannelItem, PreviewMeshBounds, PreviewMeshIds};
++use crate::{apply_show_mode_mesh, inline_preview_mesh, mesh_has_preview_geometry, preview_history_handle, preview_mesh_role, PreviewBounds, PreviewChannelItem, PreviewInlineGeometry, PreviewMeshBounds, PreviewMeshIds};
+ use semio_framework::MeshData;
+ use semio_os_flow::FlowEvalSession;
+ use std::{cell::Cell, collections::{BTreeMap, HashMap}, sync::atomic::{AtomicU64, Ordering}};
+@@ -106,6 +106,21 @@
+         let source_handle = resolution.as_ref().map(|(handle, _)| handle.as_str());
+         let mesh_id = if let Some(mesh) = mesh_ids.get(source_handle, inline) {
+             mesh.clone()
++        } else if let Some(&PreviewInlineGeometry::StoredMesh { root, byte_size, media_type, format, minimum, maximum }) = inline {
++            let mesh_id = format!("eval-{instance}");
++            let mut source = Object::new();
++            source.insert("root", Value::String(root.into()));
++            source.insert("byteSize", Value::from(byte_size));
++            source.insert("mediaType", Value::String(media_type.into()));
++            let mut mesh = Object::new();
++            mesh.insert("id", Value::String(mesh_id.clone()));
++            mesh.insert("role", Value::String("solid".into()));
++            mesh.insert("format", Value::String(format.into()));
++            mesh.insert("source", Value::Object(source));
++            bounds.include_box(minimum, maximum);
++            meshes.push(Value::Object(mesh));
++            mesh_ids.insert(source_handle, inline, mesh_id.clone());
++            mesh_id
+         } else {
+             let data = match inline {
+                 Some(inline) => inline_preview_mesh(inline),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🧊️mesh/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🧊️mesh/🦀️.rs
+@@ -49,6 +49,7 @@
+     Vector([u64; 3]),
+     Plane([u64; 3], [u64; 3]),
+     Mesh(&'eval str, &'eval str),
++    StoredMesh(&'eval str),
+ }
+ 
+ impl<'eval> PreviewInlineGeometry<'eval> {
+@@ -59,6 +60,7 @@
+             Self::Vector { x, y, z } => InlinePreviewMeshKey::Vector(coordinates([*x, *y, *z])),
+             Self::Plane { origin, normal } => InlinePreviewMeshKey::Plane(coordinates(*origin), coordinates(*normal)),
+             Self::Mesh { preview, data } => InlinePreviewMeshKey::Mesh(preview, data),
++            Self::StoredMesh { root, .. } => InlinePreviewMeshKey::StoredMesh(root),
+         }
+     }
+ }
+@@ -158,6 +160,7 @@
+         Some(PreviewInlineGeometry::Point { .. }) => "point",
+         Some(PreviewInlineGeometry::Vector { .. }) => "vector",
+         Some(PreviewInlineGeometry::Plane { .. }) => "wire",
++        Some(PreviewInlineGeometry::StoredMesh { .. }) => "solid",
+         _ if !data.indices.is_empty() => "solid",
+         _ if !data.edge_positions.is_empty() => "wire",
+         _ => "point",
+@@ -188,6 +191,14 @@
+                     self.maximum[axis] = self.maximum[axis].max(value);
+                 }
+             }
++        }
++    }
++
++    /// 📦️ Grows the box around one already measured box.
++    pub fn include_box(&mut self, minimum: [f64; 3], maximum: [f64; 3]) {
++        for axis in 0..3 {
++            self.minimum[axis] = self.minimum[axis].min(minimum[axis] as f32);
++            self.maximum[axis] = self.maximum[axis].max(maximum[axis] as f32);
+         }
+     }
+ 
+@@ -333,6 +344,7 @@
+         PreviewInlineGeometry::Vector { x, y, z } => Some(vector_marker_mesh(*x, *y, *z)),
+         PreviewInlineGeometry::Plane { origin, normal } => plane_marker_mesh(*origin, *normal),
+         PreviewInlineGeometry::Mesh { preview, .. } => decode_preview_mesh_pack(preview),
++        PreviewInlineGeometry::StoredMesh { .. } => None,
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🧩️items/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🧩️items/🦀️.rs
+@@ -28,6 +28,9 @@
+     Vector { x: f64, y: f64, z: f64 },
+     Plane { origin: [f64; 3], normal: [f64; 3] },
+     Mesh { preview: &'eval str, data: &'eval str },
++    /// 🗄️ An imported file the preview draws from the stored original: its content address, size, media type, format
++    /// and bounds.
++    StoredMesh { root: &'eval str, byte_size: u64, media_type: &'eval str, format: &'eval str, minimum: [f64; 3], maximum: [f64; 3] },
+ }
+ 
+ /// 🏆️ One spatial or drawing leaf at an evaluated channel's direction and structural position.
+@@ -109,6 +112,14 @@
+             let (Some(origin), Some(normal)) = (origin, normal) else { return Some(PreviewSpatialLeaf::Invalid); };
+             PreviewInlineGeometry::Plane { origin, normal }
+         }
++        "mesh" if value.get("source").is_some() => {
++            let source = value.get("source");
++            let text = |key| source.and_then(|source| source.get(key)).and_then(Value::as_str);
++            let bound = |key| value.get("bounds").and_then(|bounds| bounds.get(key)).and_then(preview_xyz);
++            let byte_size = source.and_then(|source| source.get("byteSize")).and_then(Value::as_f64).filter(|size| *size >= 0.0);
++            let (Some(root), Some(byte_size), Some(media_type), Some(format), Some(minimum), Some(maximum)) = (text("root"), byte_size, text("mediaType"), value.get("format").and_then(Value::as_str), bound("minimum"), bound("maximum")) else { return Some(PreviewSpatialLeaf::Invalid); };
++            PreviewInlineGeometry::StoredMesh { root, byte_size: byte_size as u64, media_type, format, minimum, maximum }
++        }
+         "mesh" => {
+             let preview = value.get("preview").and_then(Value::as_str);
+             let data = value.get("data").and_then(Value::as_str);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🌍️scene-lanes/🟦️.ts
+@@ -12,6 +12,7 @@
+ import { WORLD_VERTEX_MARK_PX } from "../🎨️mesh-render/🪟️glb-bounds-and-styling/🟦️.ts";
+ import { advanceWorldInstanceResidency, leftoverWorldOverlayCoveringSelectionV1, leftoverWorldWindowOverlayV1, mergeWorldInteractionWithLeftoverV1, mergeWorldSelectionWithLeftoverV1, parseEngagementPreview, parseInteraction, parseLod, parseSelection, subscribeLeftoverWorldSelectionV1, WORLD3D_DEFAULT_INTERACTION_GRANULARITY, world3dSelectionForDeclaredGranularity, type WorldInstanceResidencyV1 } from "../🔗️instance-selection/🟦️.ts";
+ import { useWorldMeshVisuals } from "../🧱️instance-layers/🟦️.tsx";
++import { useStoredMeshes } from "../🗄️stored-mesh/⚛️use-stored-meshes/🟦️.tsx";
+ import { peekPendingWorldProjection, type World3dRetainedViewportV1, World3dWindowViewStoreContext } from "../🪟️window-view-store/🟦️.tsx";
+ import { useTouchAddsToSelectionV1 } from "../../🎛️gesture-bar/🟦️.tsx";
+ import { parseJsonArray, WindowInstanceIdContext } from "../../🗣️Interpreter/🌉️scene-host-contract/🟦️.ts";
+@@ -179,11 +180,13 @@
+   const geometryRevisionRef = useRef({source: scene?.meshesJson, instances: scene?.instancesJson, revision: 1});
+   if (geometryRevisionRef.current.source !== scene?.meshesJson || geometryRevisionRef.current.instances !== scene?.instancesJson) geometryRevisionRef.current = {source: scene?.meshesJson, instances: scene?.instancesJson, revision: geometryRevisionRef.current.revision + 1};
+   const meshResidencyRef = useRef<WorldMeshResidencyV1 | null>(null);
+-  const meshes = useMemo(() => {
++  const residentMeshes = useMemo(() => {
+     const advanced = advanceWorldMeshResidency(meshResidencyRef.current, scene?.meshesJson ?? "[]", scene?.meshContent);
+     meshResidencyRef.current = advanced;
+     return advanced.records as WorldMeshRecord[];
+   }, [scene?.meshesJson]);
++  const storedMeshes = useStoredMeshes(residentMeshes);
++  const meshes = storedMeshes.meshes as WorldMeshRecord[];
+   const heatmap = useWorld3dScalarFieldMeshes(meshes, scalarField);
+   const meshVisuals=useWorldMeshVisuals(heatmap.records as readonly WorldMeshRecord[]);
+   const paneLeftover = useSyncExternalStore(
+@@ -213,7 +216,7 @@
+   const environment = useMemo(() => parseEnvironment(scene?.environmentJson), [scene?.environmentJson]);
+   const frame = useMemo(() => parseFrame(scene?.frameJson), [scene?.frameJson]);
+   const fit = useMemo(() => parseFit(scene?.fitJson), [scene?.fitJson]);
+-  return { annotationLayer, annotationStore, attractions, cameraNavigating, cameraSeedKey, cameraState, colors, contentBounds, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, fit, frame, geometryRevisionRef, heatmap, instances, interaction, interactionDomainId, interactionGranularity, lastDispatchedWorldCameraRef, liveFitRevisionRef, lod, meshStylePalette, meshVisuals, meshes, modellingOptions, node, noteUserMovedCamera, onAction, onTrigger, pendingProjectionSpecRef, persistentSelectionMode, projectionContentFrameSeededRef, projectionFramePending, references, requestContextMenu, retainViewport, retainedPendingProjectionSpecRef, scalarField, scene, sceneCamera, sceneCameraAttachJson, sectionCapHex, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, shellScope, subElementPaint, targetVolumes, userMovedFitRevision, viewportOwned, vortices, windowInstanceId };
++  return { annotationLayer, annotationStore, attractions, cameraNavigating, cameraSeedKey, cameraState, colors, contentBounds, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, fit, frame, geometryRevisionRef, heatmap, instances, interaction, interactionDomainId, interactionGranularity, lastDispatchedWorldCameraRef, liveFitRevisionRef, lod, meshStylePalette, meshVisuals, meshes, modellingOptions, node, noteUserMovedCamera, onAction, onTrigger, pendingProjectionSpecRef, persistentSelectionMode, projectionContentFrameSeededRef, projectionFramePending, references, requestContextMenu, retainViewport, retainedPendingProjectionSpecRef, scalarField, scene, sceneCamera, sceneCameraAttachJson, sectionCapHex, selection, setCameraNavigating, setDetachEpoch, setExternalPendingProjectionSpec, setProjectionFramePending, setViewportCamera, setViewportOwned, setWindowIcon, setWindowTitle, shellScope, storedMeshes, subElementPaint, targetVolumes, userMovedFitRevision, viewportOwned, vortices, windowInstanceId };
+ }
+ 
+ export type WorldCore1 = ReturnType<typeof useWorldSceneLanes>;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎨️mesh-render/🔺️mesh-geometry-and-appearance/🟦️.ts
+@@ -22,7 +22,7 @@
+   const corners = expanded ? mesh.indices.length : mesh.positions.length / 3;
+   const positions = expanded ? mesh.indices.flatMap(vertex=>mesh.positions.slice(vertex*3,vertex*3+3)) : mesh.positions;
+   geometry.setAttribute("position",new BufferAttribute(new Float32Array(positions),3));
+-  if (!expanded && mesh.indices.length) geometry.setIndex([...mesh.indices]);
++  if (!expanded && mesh.indices.length) geometry.setIndex(ArrayBuffer.isView(mesh.indices) ? new BufferAttribute(mesh.indices as unknown as Uint32Array, 1) : [...mesh.indices]);
+   const bind = (name:string,attribute:WorldMeshAttribute|undefined,width:number,fallback:readonly number[]|undefined)=>{
+     if (attribute) {
+       const values:number[]=[];
+@@ -158,12 +158,15 @@
+ export type MeshVisuals = { readonly record:WorldMeshRecord;readonly geometry:BufferGeometry|null;readonly border:EdgesGeometry|null;readonly vertexPick:VertexPickData|null;readonly edge:BufferGeometry|null;readonly appearance:WorldMeshAppearance|null;readonly fault?:string;closed:boolean; };
+ 
+ /** 🧊️ Builds authored visuals at the existing retained record boundary. */
++/** 📏️ A stored mesh above this many corners is drawn without its border lines, whose build would stall the page. */
++export const STORED_MESH_BORDER_LIMIT = 30_000;
++
+ export function buildMeshVisuals(record:WorldMeshRecord):MeshVisuals {
+   if(!record.data)return {record,geometry:null,border:null,vertexPick:null,edge:null,appearance:null,closed:false};
+   const geometry=geometryFromMesh(record.data);
+   if(record.data.heatmap)geometry.userData.world3dHeatmap=true;
+   let border:EdgesGeometry|null=null;let vertexPick:VertexPickData|null=null;let edge:BufferGeometry|null=null;let appearance:WorldMeshAppearance|null=null;
+-  try {appearance=buildWorldMeshAppearance(record.data,geometry);border=new EdgesGeometry(geometry);vertexPick=buildVertexPickData(record.data);edge=buildEdgeGeometry(record.data);return {record,geometry,border,vertexPick,edge,appearance,closed:false};}
++  try {appearance=buildWorldMeshAppearance(record.data,geometry);border=record.source&&record.data.indices.length>STORED_MESH_BORDER_LIMIT?null:new EdgesGeometry(geometry);vertexPick=buildVertexPickData(record.data);edge=buildEdgeGeometry(record.data);return {record,geometry,border,vertexPick,edge,appearance,closed:false};}
+   catch(error){geometry.dispose();border?.dispose();vertexPick?.geometry.dispose();edge?.dispose();if(appearance)disposeWorldMeshAppearance(appearance);throw error;}
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts
+@@ -61,6 +61,9 @@
+   readonly data?: WorldMeshData;
+   /** 🔑️ Content reference of the `data` a paged scene carries out of line (`framework.scene.content`). */
+   readonly content?: string;
++  /** 🗄️ The stored file this mesh is drawn from, in `format`; the host reads it from its blob store. */
++  readonly source?: { readonly root: string; readonly byteSize: number; readonly mediaType: string };
++  readonly format?: "stl";
+   readonly url?: string;
+   /** 🗂️ Present while the guest does not know the source layers of `url` yet: the host reports them back under this token. */
+   readonly layersToken?: string;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/⚛️use-stored-meshes/🟦️.tsx
+@@ -0,0 +1,113 @@
++/** ⚛️ The stored meshes of one scene: every mesh record naming a `source` is loaded from the blob store once, drawn when
++ * it is there, and shown with its progress, a cancel and a retry until then. */
++import { useCallback, useEffect, useMemo, useRef, useState } from "../../../⚛️react-port/🟦️.ts";
++import { loadStoredMesh } from "../🟦️.ts";
++import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
++import { type WorldMeshData, type WorldMeshRecord } from "../../🔭️scene-schema/🟦️.ts";
++
++export type StoredMeshLoad = Readonly<{ root: string; phase: "loading" | "ready" | "missing" | "damaged" | "cancelled"; done: number; total: number; data?: WorldMeshData }>;
++
++/** 🌐️ What the status says, per language. */
++export const STORED_MESH_TEXT = {
++  en: { loading: "Loading the imported mesh", missing: "Waiting for the imported file to sync", damaged: "The imported file cannot be read", cancelled: "Loading the imported mesh was cancelled", cancel: "Cancel", retry: "Try again" },
++  de: { loading: "Importiertes Netz wird geladen", missing: "Warten auf die Synchronisierung der importierten Datei", damaged: "Die importierte Datei kann nicht gelesen werden", cancelled: "Laden des importierten Netzes wurde abgebrochen", cancel: "Abbrechen", retry: "Erneut versuchen" },
++} as const;
++
++export function useStoredMeshes(records: readonly WorldMeshRecord[]): Readonly<{ meshes: readonly WorldMeshRecord[]; loads: readonly StoredMeshLoad[]; cancel: (root: string) => void; retry: (root: string) => void }> {
++  const [loads, setLoads] = useState<ReadonlyMap<string, StoredMeshLoad>>(new Map());
++  const running = useRef(new Map<string, AbortController>());
++  const drawn = useRef(new WeakMap<WorldMeshRecord, WorldMeshRecord>());
++
++  const start = useCallback((source: NonNullable<WorldMeshRecord["source"]>) => {
++    const controller = new AbortController();
++    running.current.set(source.root, controller);
++    const put = (load: StoredMeshLoad) => {
++      if (running.current.get(source.root) === controller && !controller.signal.aborted) setLoads((held) => new Map(held).set(source.root, load));
++    };
++    put({ root: source.root, phase: "loading", done: 0, total: 2 * source.byteSize });
++    void loadStoredMesh(source, async (hash) => (await guestBlobStore().get(hash))?.bytes, {
++      signal: controller.signal,
++      progress: (done, total) => put({ root: source.root, phase: "loading", done, total }),
++    }).then(
++      (mesh) => put({ root: source.root, phase: "ready", done: 2 * source.byteSize, total: 2 * source.byteSize, data: mesh as unknown as WorldMeshData }),
++      (error: unknown) => {
++        if (!controller.signal.aborted) put({ root: source.root, phase: (error as { code?: string }).code === "blob.missing" ? "missing" : "damaged", done: 0, total: 2 * source.byteSize });
++      },
++    );
++  }, []);
++
++  useEffect(() => {
++    const named = new Map(records.flatMap((record) => (record.source ? [[record.source.root, record.source] as const] : [])));
++    for (const [root, controller] of running.current) {
++      if (named.has(root)) continue;
++      controller.abort();
++      running.current.delete(root);
++      setLoads((held) => {
++        const next = new Map(held);
++        next.delete(root);
++        return next;
++      });
++    }
++    for (const [root, source] of named) if (!running.current.has(root)) start(source);
++  }, [records, start]);
++
++  useEffect(
++    () => () => {
++      for (const controller of running.current.values()) controller.abort();
++      running.current.clear();
++    },
++    [],
++  );
++
++  const cancel = useCallback((root: string) => {
++    running.current.get(root)?.abort();
++    setLoads((held) => {
++      const load = held.get(root);
++      return load ? new Map(held).set(root, { ...load, phase: "cancelled" }) : held;
++    });
++  }, []);
++
++  const retry = useCallback(
++    (root: string) => {
++      const source = records.find((record) => record.source?.root === root)?.source;
++      if (source) start(source);
++    },
++    [records, start],
++  );
++
++  const ready = [...loads.values()].filter((load) => load.data).map((load) => load.root).join(" ");
++  const meshes = useMemo(
++    () =>
++      records.map((record) => {
++        const data = record.source && loads.get(record.source.root)?.data;
++        if (!data) return record;
++        const held = drawn.current.get(record);
++        if (held?.data === data) return held;
++        const next = { ...record, data };
++        drawn.current.set(record, next);
++        return next;
++      }),
++    [records, ready],
++  );
++  return { meshes, loads: [...loads.values()].filter((load) => load.phase !== "ready"), cancel, retry };
++}
++
++/** 🚥️ One line per file that is not drawn yet. */
++export function StoredMeshStatusPane({ loads, locale, glassClass, onCancel, onRetry }: { readonly loads: readonly StoredMeshLoad[]; readonly locale: string | undefined; readonly glassClass: string; readonly onCancel: (root: string) => void; readonly onRetry: (root: string) => void }) {
++  const language = locale?.toLowerCase().split(/[-_]/)[0];
++  const text = language === "en" || language === "de" ? STORED_MESH_TEXT[language] : undefined;
++  if (!text) return null;
++  return (
++    <>
++      {loads.map((load) => (
++        <div key={load.root} className={`pointer-events-auto flex items-center gap-single px-single py-half text-xs ${glassClass}`} data-slot="world-stored-mesh" data-phase={load.phase} role="status">
++          <span>{text[load.phase === "ready" ? "loading" : load.phase]}</span>
++          {load.phase === "loading" ? <progress value={load.done} max={load.total} aria-label={text.loading} /> : null}
++          <button type="button" className="underline" onClick={() => (load.phase === "loading" ? onCancel : onRetry)(load.root)}>
++            {load.phase === "loading" ? text.cancel : text.retry}
++          </button>
++        </div>
++      ))}
++    </>
++  );
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🟦️.ts
+@@ -0,0 +1,133 @@
++/** 🗄️ A mesh drawn from the stored original of an imported file: the blobs are read from this device's blob store and the
++ * STL, binary or text, is turned into buffers in slices, so the page stays responsive and the read can be cancelled.
++ * The rules are those of the importer (`✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs`). */
++import { readByteFile, type BlobReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++
++/** 📏️ Binary facets or text lines taken between two yields, few enough for one slice to fit a frame. */
++export const STORED_MESH_SLICE = 5_000;
++
++export type StoredMeshBuffers = Readonly<{ positions: Float32Array; normals: Float32Array; indices: Uint32Array }>;
++export type StoredMeshPause = () => Promise<void>;
++export type StoredMeshOptions = Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number) => void; pause?: StoredMeshPause }>;
++
++const pauseForFrame: StoredMeshPause = () => new Promise((resolve) => setTimeout(resolve, 0));
++const broken = (): Error => Object.assign(new Error("mesh.stl-broken"), { code: "mesh.stl-broken" });
++
++const HEADER = 84;
++const FACET = 50;
++
++function isText(bytes: Uint8Array): boolean {
++  if (bytes.length >= HEADER && new DataView(bytes.buffer, bytes.byteOffset).getUint32(80, true) * FACET + HEADER <= bytes.length) return false;
++  return new TextDecoder().decode(bytes.subarray(0, HEADER)).trimStart().startsWith("solid");
++}
++
++function facetNormal(positions: Float32Array, normals: Float32Array, at: number): void {
++  const ax = positions[at + 3]! - positions[at]!, ay = positions[at + 4]! - positions[at + 1]!, az = positions[at + 5]! - positions[at + 2]!;
++  const bx = positions[at + 6]! - positions[at]!, by = positions[at + 7]! - positions[at + 1]!, bz = positions[at + 8]! - positions[at + 2]!;
++  const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
++  const length = Math.hypot(x, y, z) || 1;
++  for (let corner = at; corner < at + 9; corner += 3) {
++    normals[corner] = x / length;
++    normals[corner + 1] = y / length;
++    normals[corner + 2] = z / length;
++  }
++}
++
++function buffers(positions: Float32Array, normals: Float32Array): StoredMeshBuffers {
++  return { positions, normals, indices: new Uint32Array(positions.length / 3) };
++}
++
++function indexCorners(indices: Uint32Array, facet: number): void {
++  for (let corner = facet * 3; corner < facet * 3 + 3; corner += 1) indices[corner] = corner;
++}
++
++async function decodeBinary(bytes: Uint8Array, options: StoredMeshOptions): Promise<StoredMeshBuffers> {
++  if (bytes.length < HEADER) throw broken();
++  const view = new DataView(bytes.buffer, bytes.byteOffset);
++  const count = view.getUint32(80, true);
++  if (count === 0 || count * FACET + HEADER > bytes.length) throw broken();
++  const mesh = buffers(new Float32Array(count * 9), new Float32Array(count * 9));
++  for (let facet = 0; facet < count; facet += 1) {
++    if (facet % STORED_MESH_SLICE === 0 && facet > 0) {
++      options.progress?.(facet, count);
++      await (options.pause ?? pauseForFrame)();
++      options.signal?.throwIfAborted();
++    }
++    for (let value = 0; value < 9; value += 1) {
++      const coordinate = view.getFloat32(HEADER + facet * FACET + 12 + value * 4, true);
++      if (!Number.isFinite(coordinate)) throw broken();
++      mesh.positions[facet * 9 + value] = coordinate;
++    }
++    facetNormal(mesh.positions, mesh.normals, facet * 9);
++    indexCorners(mesh.indices, facet);
++  }
++  return mesh;
++}
++
++async function decodeText(bytes: Uint8Array, options: StoredMeshOptions): Promise<StoredMeshBuffers> {
++  const decoder = new TextDecoder();
++  let positions = new Float32Array(9 * 1024), normals = new Float32Array(9 * 1024);
++  let count = 0, corners = 0, lines = 0, open = false, closed = false;
++  for (let from = 0; from < bytes.length; ) {
++    let to = bytes.indexOf(10, from);
++    if (to < 0) to = bytes.length;
++    if (to - from > 1_024) throw broken();
++    const words = decoder.decode(bytes.subarray(from, to)).trim().split(/\s+/);
++    from = to + 1;
++    lines += 1;
++    if (lines % STORED_MESH_SLICE === 0) {
++      options.progress?.(from, bytes.length);
++      await (options.pause ?? pauseForFrame)();
++      options.signal?.throwIfAborted();
++    }
++    const word = words[0]!;
++    if (word === "" || word === "outer" || word === "endloop") continue;
++    if (word === "solid" && !open) open = true;
++    else if (word === "endsolid" && open && corners === 0) [open, closed] = [false, true];
++    else if (word === "facet" && open && corners === 0) continue;
++    else if (word === "vertex" && open && corners < 3) {
++      if (count * 9 + 9 > positions.length) {
++        const grown = new Float32Array(positions.length * 2), turned = new Float32Array(positions.length * 2);
++        grown.set(positions);
++        turned.set(normals);
++        [positions, normals] = [grown, turned];
++      }
++      for (let axis = 0; axis < 3; axis += 1) {
++        const coordinate = Number(words[axis + 1]);
++        if (!Number.isFinite(coordinate)) throw broken();
++        positions[count * 9 + corners * 3 + axis] = coordinate;
++      }
++      corners += 1;
++    } else if (word === "endfacet" && corners === 3) {
++      facetNormal(positions, normals, count * 9);
++      count += 1;
++      corners = 0;
++    } else throw broken();
++  }
++  if (open || !closed || count === 0) throw broken();
++  const mesh = buffers(positions.slice(0, count * 9), normals.slice(0, count * 9));
++  for (let facet = 0; facet < count; facet += 1) {
++    if (facet % STORED_MESH_SLICE === 0 && facet > 0) {
++      await (options.pause ?? pauseForFrame)();
++      options.signal?.throwIfAborted();
++    }
++    indexCorners(mesh.indices, facet);
++  }
++  return mesh;
++}
++
++/** 🧱️ The buffers of one STL file: three corners per facet and the facet normal at each. */
++export async function decodeStoredStl(bytes: Uint8Array, options: StoredMeshOptions = {}): Promise<StoredMeshBuffers> {
++  options.signal?.throwIfAborted();
++  const mesh = await (isText(bytes) ? decodeText(bytes, options) : decodeBinary(bytes, options));
++  options.signal?.throwIfAborted();
++  return mesh;
++}
++
++/** 📥️ Reads the stored file through `load`, then decodes it. `progress` states the first half for the blobs read and the
++ * second for the facets decoded, out of `2 * byteSize`. */
++export async function loadStoredMesh(file: BlobReference, load: (hash: string) => Promise<Uint8Array | undefined>, options: StoredMeshOptions = {}): Promise<StoredMeshBuffers> {
++  const total = 2 * file.byteSize;
++  const bytes = await readByteFile(file, load, { signal: options.signal, progress: (read) => options.progress?.(read, total) });
++  return decodeStoredStl(bytes, { ...options, progress: (done, of) => options.progress?.(file.byteSize + Math.floor((done * file.byteSize) / of), total) });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,67 @@
++/** 🧪️ The stored mesh decoder against three's `STLLoader` on the files of `🧫️fixtures/🔣️.json`, read back through a byte
++ * tree in memory. */
++import { expect, test } from "bun:test";
++import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
++import fixture from "../🧫️fixtures/🔣️.json";
++import { decodeStoredStl, loadStoredMesh } from "../🟦️.ts";
++import { byteTreeWriter } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++
++type Case = { name: string; encoding: string; header: string; newline?: string; triangles?: number[][][]; grid?: { columns: number; rows: number; step: number }; declared?: number; cut?: number };
++
++function triangles(row: Case): number[][][] {
++  if (!row.grid) return row.triangles ?? [];
++  const { columns, rows, step } = row.grid;
++  return Array.from({ length: rows * columns }, (_, index) => [(index % columns) * step, Math.floor(index / columns) * step] as const).flatMap(([x, y]) => [
++    [[x, y, 0], [x + step, y, 0], [x + step, y + step, 0]],
++    [[x, y, 0], [x + step, y + step, 0], [x, y + step, 0]],
++  ]);
++}
++
++function file(row: Case): Uint8Array {
++  const list = triangles(row);
++  if (row.encoding === "text") {
++    const lines = list.flatMap((triangle) => [" facet normal 0 0 1", "  outer loop", ...triangle.map((point) => `   vertex ${point.join(" ")}`), "  endloop", " endfacet"]);
++    const text = [`solid ${row.header}`, ...lines, `endsolid ${row.header}`].join(row.newline ?? "\n");
++    return new TextEncoder().encode(text.slice(0, text.length - (row.cut ?? 0)));
++  }
++  const bytes = new Uint8Array(84 + list.length * 50);
++  const view = new DataView(bytes.buffer);
++  bytes.set(new TextEncoder().encode(row.header));
++  view.setUint32(80, row.declared ?? list.length, true);
++  list.forEach((triangle, index) => triangle.flat().forEach((value, at) => view.setFloat32(84 + index * 50 + 12 + at * 4, value, true)));
++  return bytes;
++}
++
++async function stored(bytes: Uint8Array) {
++  const blobs = new Map<string, Uint8Array>();
++  const writer = byteTreeWriter(async (hash, blob) => void blobs.set(hash, blob.slice()));
++  await writer.push(bytes);
++  const { root, byteSize } = await writer.finish();
++  return { file: { root, byteSize, mediaType: "model/stl" }, load: async (hash: string) => blobs.get(hash) };
++}
++
++for (const row of fixture.files as Case[]) {
++  test(`the stored mesh of ${row.name} is what STLLoader reads`, async () => {
++    const bytes = file(row);
++    const geometry = new STLLoader().parse(row.encoding === "text" ? new TextDecoder().decode(bytes) : bytes.slice().buffer);
++    const held = await stored(bytes);
++    let last = 0;
++    const mesh = await loadStoredMesh(held.file, held.load, { progress: (done, total) => (expect(done >= last && done <= total).toBe(true), (last = done)) });
++    expect(Array.from(mesh.positions)).toEqual(Array.from(geometry.getAttribute("position").array));
++    expect(mesh.indices.length).toBe(mesh.positions.length / 3);
++    expect(Array.from(mesh.normals.subarray(0, 3))).toEqual([0, 0, 1]);
++  });
++}
++
++for (const row of fixture.refusals as Case[]) {
++  test(`${row.name} is refused`, async () => {
++    await expect(decodeStoredStl(file(row))).rejects.toThrow("mesh.stl-broken");
++  });
++}
++
++test("a cancelled read stops between slices and a missing blob says so", async () => {
++  const held = await stored(file((fixture.files as Case[])[2]!));
++  const controller = new AbortController();
++  await expect(loadStoredMesh(held.file, held.load, { signal: controller.signal, pause: async () => controller.abort() })).rejects.toThrow();
++  await expect(loadStoredMesh(held.file, async () => undefined)).rejects.toMatchObject({ code: "blob.missing" });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🧫️fixtures/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "files": [
++    { "name": "one triangle", "encoding": "binary", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]] },
++    { "name": "one triangle as text with carriage returns", "encoding": "text", "header": "semio", "newline": "\r\n", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]] },
++    { "name": "binary grid over several slices and pages", "encoding": "binary", "header": "solid but binary", "grid": { "columns": 160, "rows": 160, "step": 0.5 } },
++    { "name": "text grid over several slices", "encoding": "text", "header": "semio", "grid": { "columns": 80, "rows": 80, "step": 0.25 } }
++  ],
++  "refusals": [
++    { "name": "count beyond the bytes", "encoding": "binary", "header": "semio", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "declared": 2 },
++    { "name": "text cut off", "encoding": "text", "header": "cube", "triangles": [[[0, 0, 0], [1, 0, 0], [0, 1, 0]]], "cut": 20 }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🟦️.tsx
+@@ -55,6 +55,7 @@
+ import { WorldPointCloudLayer } from "./🧱️instance-layers/☁️point-cloud-layer/🟦️.tsx";
+ import { WorldVortexMarkers } from "./🧱️instance-layers/🌪️vortex-markers/🟦️.tsx";
+ import { CameraRefBridge, EngagementPreviewLayer, World3dNavigationHint, IntroductionWorldResolverBridge, RaycasterPickTuning, WorldAttractionLines, WorldComputeStatusPane, WorldConnectRubberBand, WorldGumballHitStamp, WorldSurfaceStatusPane, WorldVortexHitStamp, WorldVoxelPreviewBox } from "./🎯️marquee-and-bridges/🟦️.tsx";
++import { StoredMeshStatusPane } from "./🗄️stored-mesh/⚛️use-stored-meshes/🟦️.tsx";
+ import { CatalogueDropGhost } from "./🗂️catalogue-drop/🟦️.tsx";
+ import { WorldOrbitProjectionSwitchPane } from "./🪟️window-view-store/🟦️.tsx";
+ import { openSurfaceContextMenu } from "../🗣️Interpreter/🖱️surface-menu/🟦️.ts";
+@@ -89,7 +90,7 @@
+   Object.assign(core, useWorldPaintAndProjection(core));
+   Object.assign(core, useWorldMarqueeAndGumball(core));
+   Object.assign(core, useWorldPointerAndDrop(core));
+-  const { dispatchWorldCameraDebounced, holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
++  const { dispatchWorldCameraDebounced, holdTouchPress, activeUtility, altHeldRef, publishWorldPresenceView, annotationLayer, annotationStore, attractions, autoFitBounds, autoFitKey, autoFitUserMoved, brushMeshRevisions, brushMeshUrls, brushMode, cameraRef, cameraSeedKey, cameraState, colors, computeStatus, connectDragHoverPosition, connectDragSource, contentBounds, contextMenu, contextMenuOpenEpochRef, contextMenuTitleLabel, dismissContextMenu, dispatch, emptySceneLabel, engagementPreview, environment, externalPendingProjectionSpec, faceDragSession, fit, fitProjectionContent, frame, geometryRevisionRef, gridFactor, gridSnapEnabled, gumballDragActive, gumballLiveDispatch, gumballTransformPreviewSourceId, handleAutoFitCameraChange, handleDragActive, handleBrushPlace, handleCameraChange, handleCameraNavigate, handleComponentHover, handleConnectDragDrop, handleConnectDragHover, handleEmptyClick, handleFaceDragStart, handleInstanceClick, handleGizmoCameraChange, handleGumballDrag, handleGumballDragCancel, handleGumballDragEnd, handleGumballDragStart, handleInstancePointerMove, handlePaintAt, handlePointerDown, handlePointerMove, handlePointerUp, handleProjectionContentFrame, handleProjectionKindChange, handleReferenceHover, handleReferenceSelect, handleRegisterBrushMesh, handleSuggestionClose, handleTargetVolumeRelocate, handleTargetVolumeSelect, handleVortexHover, handleVortexPointerArm, handleVortexPointerMove, handleVortexPointerUp, handleVortexSelect, handleWorldOrbitRightPointerDown, handleWorldPick, heatmap, hostRef, hoveredVortexFullIdRef, instances, instancesGroupRef, interaction, interactionDomainId, interactionGranularity, localPresenceActor, lod, lodRef, mapWorldContextMenuSpecs, marqueeCoverage, marqueeDown, marqueeDragActive, marqueeEnd, marqueePath, marqueeStart, meshStylePalette, meshVisuals, meshes, method, modellingOptions, node, onCatalogueDragEnter, onCatalogueDragLeave, onCatalogueDragOver, onCatalogueDrop, overlayRailRef, overlayRailSafeArea, paintMode, pendingProjectionSpec, pendingProjectionSpecRef, persistentSelectionMode, presenceObjectWorldPositions, presenceWindowId, previewAttractions, previewVortices, projectionContentFrameMounted, projectionFramePending, publishHoverPaint, referenceHoveredId, referenceSelectedIds, references, releaseLocalHover, requestContextMenu, scalarField, scene, sceneCamera, sectionCapHex, sectionExtent, selection, selectionMode, setContextMenu, setExternalPendingProjectionSpec, setGumballDragActive, setPendingProjectionSpec, sharedGumballTransformPreview, shellContextMenuFallback, shellScope, storedMeshes, subElementPaint, subscribeLocalHoverRelease, suggestionFocus, suggestionMenuTitleLabel, suggestionPopupOwnsThisWindow, suggestionRows, suggestionsRightDownDispatchedAtRef, targetVolumeSelectedIds, targetVolumes, toolRunTrace, visibleSelectionPreview, volumeBrushMode, volumeGumballConfig, volumeLayersInteractive, vortices, voxelHoverOrigin, windowInstanceId, worldOrbitConstraints, worldProjectionSpec , presenceRuntimeKey } = core;
+ 
+   const viewportLabel = useLabel(shellScope ? "ui.host.viewport3d" : undefined);
+   const [suggestionsAnnouncement, setSuggestionsAnnouncement] = useState("");
+@@ -332,6 +333,7 @@
+               style={chromePanelSafeAreaStyle("top-right", overlayRailSafeArea, { block: windowChromeClearedTopOffset })}
+             >
+               <WorldSurfaceStatusPane visuals={meshVisuals} locale={shellScope?.i18n.language} glassClass={glassClass} />
++              <StoredMeshStatusPane loads={storedMeshes.loads} locale={shellScope?.i18n.language} glassClass={glassClass} onCancel={storedMeshes.cancel} onRetry={storedMeshes.retry} />
+               <WorldComputeStatusPane status={computeStatus} glassClass={glassClass} locale={shellScope?.i18n.language} onCancel={() => dispatch(computeStatus.cancelAction, computeStatus.cancelArgs)} />
+               {scene.fitJson && instances.length > 0 ? <ViewFitControlV1 locale={shellScope?.i18n.language ?? suggestionsLocale} hasSelection={(selection.ids?.length ?? 0) > 0 || instances.some((instance) => instance.selected)} onFit={(scope) => void viewFitRef.current?.(scope)} /> : null}
+             </div>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📤️export-effects/🟦️.ts
+@@ -4,6 +4,9 @@
+ import { runIconExportBatch } from "../../../🖼️IconRenderHost/📤️export/🟦️.ts";
+ import { renderIconRequest } from "../../../🖼️IconRenderHost/🚚️request/🟦️.ts";
+ import { type Effect } from "@semio-tech/framework";
++import { isBlobReference, readByteFile } from "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { MEDIA_EXPORT_CONTENT_ENCODING } from "../../../../../../../../../🔨️modules/🎠️kernel/🎬️media-export/🟦️.ts";
++import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
+ import { type ActiveSession } from "../../../🐚️Shell/📦️program-sessions/🟦️.ts";
+ import { downloadMediaExportBytes, downloadDataUrl, downloadMediaExport, mediaExportEncodingText, shellSegmentedDownloadSinkFactory } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { drainSegmentedMediaExport, SEGMENTED_DOWNLOAD_MARKER_PREFIX } from "../../../📤️SegmentedDownload/🟦️.ts";
+@@ -67,6 +70,11 @@
+         return { ...sink, close: async () => { assertCurrent(); await sink.close(); } };
+       },
+     });
++  } else if (encodingText === MEDIA_EXPORT_CONTENT_ENCODING) {
++    const file: unknown = JSON.parse(data);
++    if (!isBlobReference(file)) throw new Error("content-export.reference-invalid");
++    const bytes = await readByteFile(file, async (hash) => (await guestBlobStore().get(hash))?.bytes, { signal: segmentedDownloadAbortRef.current.signal });
++    downloadMediaExportBytes(filename, mimeType, bytes);
+   } else {
+     downloadMediaExport(filename, mimeType, data, encodingText);
+   }

@@ -31,6 +31,7 @@
     },
     "newBaseThickness": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "BaseThickness at failure",

@@ -9,4 +9,4 @@ export interface ChangeBarSpacing {
   newSpacingM: number;
 }
 
-export const parseChangeBarSpacing: NormWireReader<ChangeBarSpacing> = normWireObject<ChangeBarSpacing>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newSpacingM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeBarSpacing: NormWireReader<ChangeBarSpacing> = normWireObject<ChangeBarSpacing>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newSpacingM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

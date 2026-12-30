@@ -22,7 +22,7 @@ fn marker(id: &str, at: Xy, tone: Tone, en: String, de: String) -> Marker {
 
 /// 📉️ The diagram `stress-strain:<id>` of a material, `None` for an unknown designation.
 pub(super) fn stress_strain(material: &AluminiumMaterial) -> Option<Diagram2d> {
-    let alloy = part_1_1::resolve_alloy(&material.designation)?;
+    let alloy = part_1_1::resolve_alloy(&material.designation, material.product_form)?;
     let (f_o, f_u) = (alloy.f_o_pa, alloy.f_u_pa);
     let reduced = alloy.rho_o_haz < 1.0 || alloy.rho_u_haz < 1.0;
     let (h_o, h_u) = (f_o * alloy.rho_o_haz, f_u * alloy.rho_u_haz);

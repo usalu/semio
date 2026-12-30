@@ -1,0 +1,7 @@
+# Shared assembly scene projection
+
+The Model surfaces use a shared bounded assembly projection: each complete durable component is resolved once to one World3d mesh resource, each named occurrence references that resource, and its transform is composed with the document placement. The original result is suppressed only after every reference and transform validates and the complete projection fits the bounded publication envelope. Missing, invalid or oversized assemblies fall back to the result. Camera and photo layers continue on their existing paths.
+
+Editor and Viewer now have a per-window Geometry selector, localized in English and German, choosing reusable components or reconstruction. The empty initial choice selects components when an assembly exists; otherwise the result is shown. Alignment picking, face-selection tools, and an open mesh-edit transaction use the result. Merely opening the non-face mesh-edit panel is not yet communicated to the Model renderer, so automatic switching before a transaction remains outstanding; the explicit reconstruction choice is available. The selector does not clear either representation.
+
+A native fixture law covers one shared mesh referenced by two occurrences, placement composition, and fallback on a dangling component. A Viewer command law covers switching without changing shading. These are authored but not compiled or run. No browser proof or glTF export reuse is claimed.

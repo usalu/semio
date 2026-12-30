@@ -14,7 +14,24 @@
       "const": "changeZoneFacadeDaylight"
     },
     "zoneId": {
-      "type": "string"
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Thermal zone",
+          "de": "Thermische Zone"
+        },
+        "description": {
+          "en": "The zone this mutation addresses.",
+          "de": "Das Objekt (Zone), das diese Mutation adressiert."
+        },
+        "ref": {
+          "kind": "zone"
+        },
+        "group": "target",
+        "order": 10
+      }
     },
     "newFacadeDaylight": {
       "oneOf": [
@@ -24,7 +41,20 @@
         {
           "type": "null"
         }
-      ]
+      ],
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Façade daylight evidence",
+          "de": "Fassaden-Tageslichtnachweis"
+        },
+        "description": {
+          "en": "One rectangular calculation area with one façade opening.",
+          "de": "Ein rechteckiger Berechnungsbereich mit einer Fassadenöffnung."
+        },
+        "group": "zone",
+        "order": 20
+      }
     }
   }
 }

@@ -1,4 +1,5 @@
 /** ✂️ Solids with owned topology share draws like any other mesh; only the picked and hovered ones are split off while components are picked. */
+import { worldInstanceOpacityRequiresNodeV1 } from "../../🎨️mesh-render/🌫️instance-opacity/🟦️.ts";
 import { describe, expect, it } from "vitest";
 import { planWorldInstanceDraws, worldComponentSplitIds } from "../../🧱️instance-layers/🧩️instance-batches/🟦️.ts";
 
@@ -24,4 +25,11 @@ describe("component split", () => {
   it("splits a solid whose components are shown in any mode", () => {
     expect([...worldComponentSplitIds({ componentMode: false, held: ["a"], hovered: ["b"], shown: [new Set(["c"]), ["d"]] })]).toEqual(["c", "d"]);
   });
+});
+
+it("keeps translucent instances individually drawn without removing opaque peers", () => {
+  const instances=Array.from({length:600},(_,i)=>({id:`item-${i}`,meshId:"shared",opacity:i===3?0.35:1}));
+  const plan=planWorldInstanceDraws(instances,{structural:item=>worldInstanceOpacityRequiresNodeV1(item.opacity),transient:()=>false,bakeable:()=>true});
+  expect(plan.detailed).toEqual([3]);
+  expect(plan.batches.reduce((n,b)=>n+b.indexes.length,0)+plan.merged.length).toBe(599);
 });

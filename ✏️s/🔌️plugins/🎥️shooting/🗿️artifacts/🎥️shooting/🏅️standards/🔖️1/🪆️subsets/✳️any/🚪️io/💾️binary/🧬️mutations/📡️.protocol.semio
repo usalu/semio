@@ -83,3 +83,5 @@ record set-shot-sheet tag=34
 field payload bytes
 record set-shot-section tag=35
 field payload bytes
+record set-shot-sources tag=36
+field payload bytes

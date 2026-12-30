@@ -103,3 +103,15 @@ record change-thermal-bridge-correction tag=47
 field payload bytes
 record change-air-treatment-evidence tag=48
 field payload bytes
+record change-zone-occupancy-profile tag=49
+field payload bytes
+record change-zone-facade-daylight tag=50
+field payload bytes
+record change-zone-lighting-room-index tag=51
+field payload bytes
+record change-construction-state tag=52
+field payload bytes
+record change-stated-zero tag=53
+field payload bytes
+record remove-stated-zero tag=54
+field payload bytes

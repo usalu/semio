@@ -1,0 +1,465 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/👷️jobs/📥️staging/⏳️operation-progress/🦀️.rs
+@@ -34,7 +34,21 @@
+ use semio_plugin_window_config::WindowConfigOwner;
+ use semio_ui_contract::*;
+ 
++/// 📥️ The framework verbs whose operation publishes a picked file over the document it was mounted on.
++const DOCUMENT_IMPORT_VERBS: [&str; 2] = ["import-media", semio_plugin_decl_app::tool_contract::NATURAL_SOURCE_TOOL_ID];
++
+ impl<A: ArtifactApp> ToolOperations<A> {
++    /// 📥️ Whether a mounted import other than `except` still has to publish on the document frontier it captured; it ends with the publication, the fault or the retirement of the operation.
++    pub fn document_import_mounted(&self, except: Option<u64>) -> bool {
++        let mut mounted = false;
++        self.tool_operations.each_id(|id| {
++            mounted |= Some(id) != except && self.tool_operations.get(id).is_some_and(|operation| {
++                DOCUMENT_IMPORT_VERBS.contains(&operation.verb.as_str()) && !operation.published_artifact && operation.terminal_fault.is_none()
++            });
++        });
++        mounted
++    }
++
+     pub fn operation_progress_snapshot(&self) -> Vec<ArtifactOperationProgress> {
+         let mut result = Vec::new();
+         self.tool_operations.each_id(|id| {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧵️instance-root/🦀️.rs
+@@ -132,6 +132,11 @@
+     Fault::new(FaultOrigin::Framework, FaultCode::new("viewer.read-only"), format!("'{verb}' is not permitted on a viewer instance (contract §2.3)"))
+ }
+ 
++/// ⏳️ The retryable refusal of `verb` while a file import owns the document; its English and German notice is the kernel's `document.loading`.
++pub fn document_importing_fault(verb: &str) -> Fault {
++    Fault::new(FaultOrigin::Framework, FaultCode::new(semio_plugin_command::DOCUMENT_LOADING_CODE), format!("'{verb}' waits: a file is still being imported into this document")).with_retryable(true)
++}
++
+ /// 🛠️ A committed tool transaction is one plain edit per touched member (the parent and every owned child it carries,
+ /// all stamped with the same ref — design §12); a streamed one is one open edit of the app's own document that its ticks
+ /// grow (design §15). Refused instead of silently losing a stamp or a trace: a stream or abort naming no transaction, a
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧱️components/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧱️components/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧱️components/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧱️components/🦀️.rs
+@@ -25,6 +25,10 @@
+ pub struct MediaTransfers<A: ArtifactApp> {
+     pub original_picker: Option<Box<semio_plugin_instance_natural_publication::picker::PickerPublication>>,
+     pub natural_source: Option<Box<semio_plugin_instance_natural_publication::NaturalFilePublication>>,
++    /// 📨️ A paged file was announced to this instance and its pages are still arriving.
++    pub natural_source_awaited: bool,
++    /// 🎟️ A file import is preparing its reserved mount.
++    pub import_reserving: bool,
+     pub pending_reserved_producer_permit:ManuallyDrop<Option<(FrameworkReservedCommitPermit,(semio_framework_job::OperationId,semio_framework_job::Generation,usize))>>,
+     pub reserved_mount:ManuallyDrop<Option<Box<semio_plugin_retained_command_operation::typed_operation::original_emission::OriginalEmissionAdmission<A>>>>,
+     pub reserved_mounted_construction:semio_framework::action_bus::ResidentConstruction<Box<semio_plugin_retained_command_operation::typed_operation::MountedTypedCommandFullOperation<A>>>,
+@@ -62,6 +66,8 @@
+             pending_reserved_producer_permit: ManuallyDrop::new(None),
+             original_picker:None,
+             natural_source:None,
++            natural_source_awaited:false,
++            import_reserving:false,
+             reserved_mount:ManuallyDrop::new(None),
+             reserved_mount_construction:Default::default(),
+             reserved_mounted_construction:Default::default(),
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/📥️staging/🧾️typed-operations/🦀️.rs
+@@ -77,6 +77,18 @@
+         occupied.count_ones() as usize
+     }
+ 
++    /// 📥️ Whether a file import owns the document: from the announcement of its pages through its reserved mount until its operation published or ended.
++    pub fn document_importing(&self, pending: &PendingReserved<A>, tools: &ToolOperations<A>) -> bool {
++        let reserved = pending.reserved_preparation.is_some() || self.reserved_mount.is_some() || self.reserved_receipt.is_some();
++        self.natural_source_awaited || self.import_reserving && reserved
++            || self.natural_source.as_ref().is_some_and(|owner| !owner.committed) || tools.document_import_mounted(None)
++    }
++
++    /// ⏳️ The refusal every read for saving and every write from outside answers while [`Self::document_importing`].
++    pub fn importing_refusal(&self, pending: &PendingReserved<A>, tools: &ToolOperations<A>, verb: &str) -> Option<semio_framework::Fault> {
++        self.document_importing(pending, tools).then(|| crate::docs_instance_root::document_importing_fault(verb))
++    }
++
+     /// 🎫️ Pre-admits the exact operation slot BEFORE an operation id exists. Every typed authority is a
+     /// direct-mapped table addressed by `id % ARTIFACT_LIVE_OUTPUT_SLOTS`, so minting a shared-counter id
+     /// first and then testing its one residue class refuses an action whenever an unrelated live
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📄️docs/🦠️envelope/📥️staging/🧷️command-routes/🦀️.rs
+@@ -21,9 +21,9 @@
+     /// ⏳️ The `document.loading` refusal of `verb` while a whole-document load still runs (`📓️api-stepped-document-load.md`
+     /// §3, gap N17): every verb but a view or interaction verb waits — nothing reads or edits the document being replaced;
+     /// hover and pick read only the selection (audit W2A-13) — except `historyEditCancelReplay`, which cancels the load;
+-    /// `None` while no load runs.
+-    pub fn document_loading_refusal(&self, tools: &ToolOperations<A>, verb: &str, admitted_by_extension: bool) -> Option<Fault> {
+-        let mut loading = false;
++    /// `None` while no load runs. A file import, `importing`, counts as a load.
++    pub fn document_loading_refusal(&self, tools: &ToolOperations<A>, importing: bool, verb: &str, admitted_by_extension: bool) -> Option<Fault> {
++        let mut loading = importing;
+         self.document_archive_loads.each_id(|operation| loading |= self.document_archive_loads.get(operation).is_some_and(ActiveDocumentArchiveLoad::loading));
+         let exempt = matches!(tools.declared_action_kind(verb), Some(ActionKind::View | ActionKind::Interaction)) || INTERACTION_ACTION_IDS.contains(&verb) || admitted_by_extension;
+         (loading && !exempt).then(|| Fault::new(FaultOrigin::Framework, FaultCode::new(DOCUMENT_LOADING_CODE), format!("'{verb}' waits: the document is still loading")).with_retryable(true))
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/⌨️typed-command/🦀️.rs
+@@ -52,7 +52,7 @@
+         let command=source.command.as_ref().ok_or_else(||plugin_sdk_fault("typed source has no original command"))?;
+         let verb=A::command_id(command).await;
+         if admission.verb!=verb{return Err(plugin_sdk_fault("typed source changed its admitted command identity").into())}
+-        if let Some(fault)=self.ingest.document_loading_refusal(&*self.tools,verb,X::admitted_while_loading(verb)){return Err(fault.into())}
++        if let Some(fault)=self.ingest.document_loading_refusal(&*self.tools,self.media.document_importing(&*self.pending,&*self.tools),verb,X::admitted_while_loading(verb)){return Err(fault.into())}
+         let QualifiedToolProof::AppOwned(registration)=&admission.proof else{return Err(plugin_sdk_fault("typed admission requires its registered original application producer").into())};
+         let ordinary=(registration.latest_wins_target)(command.as_ref()).is_none();
+         if source.operation.is_none(){
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs
+@@ -240,7 +240,7 @@
+             return self.tools.dispatch_operation_cancellation(args, meta).await.map(Some).map_err(semio_framework_job::OriginalTurnFailure::from);
+         }
+         self.as_time_travel().dismiss_refused_reprojection(action);
+-        if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, action, X::admitted_while_loading(action)) {
++        if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, self.media.document_importing(&*self.pending, &*self.tools), action, X::admitted_while_loading(action)) {
+             return Err((fault).into());
+         }
+         if self.time_travel.history_unavailable() && (HISTORY_ACTION_IDS.contains(&action) || action == REVERT_TO_COMMAND_ACTION_ID || X::reads_history(action)) {
+@@ -351,7 +351,7 @@
+             return Err((viewer_read_only_fault(command_id)).into());
+         }
+         self.as_time_travel().dismiss_refused_reprojection(command_id);
+-        if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, command_id, X::admitted_while_loading(command_id)) {
++        if let Some(fault) = self.ingest.document_loading_refusal(&*self.tools, self.media.document_importing(&*self.pending, &*self.tools), command_id, X::admitted_while_loading(command_id)) {
+             return Err((fault).into());
+         }
+         if self.time_travel.history_unavailable() && (HISTORY_ACTION_IDS.contains(&command_id) || command_id == REVERT_TO_COMMAND_ACTION_ID || X::reads_history(command_id)) {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/📤️emit/🦀️.rs
+@@ -168,6 +168,9 @@
+         }
+ 
+         if !artifact_mutations.is_empty() {
++            if let Some(fault) = self.media.importing_refusal(&*self.pending, &*self.tools, verb) {
++                return Err(fault);
++            }
+             if let Some(fault) = X::mutation_refusal(&*self.time_travel, &*self.tool_runs, verb) {
+                 return Err(fault);
+             }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🧾️typed-operations/📥️staging/📬️publication/📬️typed-operation-unit/🦀️.rs
+@@ -424,6 +424,9 @@
+                     if A::ROLE == AppRole::Viewer {
+                         return Err(viewer_read_only_fault(&mounted.verb).into());
+                     }
++                    if self.tools.document_import_mounted(Some(mounted.operation.operation.0)) {
++                        return Err(semio_plugin_instance_docs::docs_instance_root::document_importing_fault(&mounted.verb).into());
++                    }
+                     if let Some(fault) = X::mutation_refusal(&*self.time_travel, &*self.tool_runs, &mounted.verb) {
+                         return Err(fault.into());
+                     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/📨️dispatch/📥️staging/🎟️producers/🦀️.rs
+@@ -61,6 +61,12 @@
+     /// 🎞️ Prepares the original media request, then mounts its producer through the stepped reserved mount until the receipt settles.
+     pub async fn advance_original_reserved_media(&mut self,port:&str,media:&mut Option<semio_framework::Media>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
++        self.begin_import_reservation()?;
++        let settled=self.settle_reserved_media(port,media,meta,finished,cx).await;
++        self.media.import_reserving=matches!(settled,Ok(false));
++        settled
++    }
++    async fn settle_reserved_media(&mut self,port:&str,media:&mut Option<semio_framework::Media>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if self.original_reserved_prepares() {
+             let mut render = self.as_render();
+             if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_media(port, media, meta, cx)? {
+@@ -72,6 +78,12 @@
+     /// 🪝️ Mounts the Original picker through the checked import route and retains its exact operation.
+     pub async fn advance_original_reserved_picker(&mut self,input:&mut Option<Box<semio_plugin_decl_media::original_media::RawMediaInput>>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
++        self.begin_import_reservation()?;
++        let settled=self.settle_reserved_picker(input,meta,finished,cx).await;
++        self.media.import_reserving=matches!(settled,Ok(false));
++        settled
++    }
++    async fn settle_reserved_picker(&mut self,input:&mut Option<Box<semio_plugin_decl_media::original_media::RawMediaInput>>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if self.original_reserved_prepares() {
+             let mut render = self.as_render();
+             if !render.prepare_reserved_media_cache(cx).await? { return Ok(false); }
+@@ -111,6 +123,12 @@
+     /// 🌐 Mounts the sealed natural file source through the reserved natural import route and retains its exact operation.
+     pub async fn advance_original_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if finished.is_some(){return Ok(true)}
++        self.begin_import_reservation()?;
++        let settled=self.settle_reserved_natural_source(source,meta,finished,cx).await;
++        self.media.import_reserving=matches!(settled,Ok(false));
++        settled
++    }
++    async fn settle_reserved_natural_source(&mut self,source:&mut Option<semio_plugin_decl_media::original_media::natural_source::NaturalFilePagedSource>,meta:&ActionMeta,finished:&mut Option<semio_framework_job::Operation>,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+         if self.original_reserved_prepares() {
+             let mut render = self.as_render();
+             if !render.prepare_reserved_media_cache(cx).await? || !render.advance_reserved_natural_source(source, meta, cx)? {
+@@ -130,6 +148,11 @@
+         let mut result=ToolOperations::<A>::empty_result(verb,meta,Vec::new(),Vec::new(),UiDirtyScope::None).await;
+         result.output=DslValue::Object(vec![("operationId".into(),DslValue::String(operation.operation.0.to_string())),("generation".into(),DslValue::String(operation.generation.0.to_string()))]);
+         result
++    }
++    /// 🎟️ Marks a file import as reserving its mount, and refuses a second one while the first still has to publish.
++    fn begin_import_reservation(&mut self)->Result<(),semio_framework::Fault>{
++        if !self.media.import_reserving&&self.tools.document_import_mounted(None){return Err(semio_plugin_instance_docs::docs_instance_root::document_importing_fault("import"))}
++        self.media.import_reserving=true;Ok(())
+     }
+     fn original_reserved_prepares(&self)->bool{self.media.reserved_mount.is_none()&&self.media.reserved_receipt.is_none()}
+     /// 🎞️ Retains the issued producer through mounted publication and paid source return.
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -816,7 +816,7 @@
+ 
+     async fn transaction_prepare(&mut self, txn_id: &str, _mutation_id: &str, payload: &[u8], prepared_ops: &[Vec<u8>], prepared_child_ops: &[u8], origin: Option<protocol::MutationOrigin>) -> TransactionPrepareOutcome { self.members_ctx().transaction_prepare(txn_id, _mutation_id, payload, prepared_ops, prepared_child_ops, origin).await }
+ 
+-    async fn transaction_commit(&mut self, txn_id: &str, meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, Fault> { self.members_ctx().transaction_commit(txn_id, meta, identity).await }
++    async fn transaction_commit(&mut self, txn_id: &str, meta: &ActionMeta, identity: &mut EntityIdentityAuthority<'_>) -> Result<String, Fault> { if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "edit") { return Err(fault); } self.members_ctx().transaction_commit(txn_id, meta, identity).await }
+ 
+     async fn transaction_rollback(&mut self, txn_id: &str) -> Result<(), Fault> {
+         match &self.txn.pending_transaction {
+@@ -983,6 +983,7 @@
+     }
+ 
+     async fn load_child_pack(&mut self, slot: &str, child_id: &str, dialect: ArtifactDialect, envelope_pack: &[u8], identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "edit") { return Err(fault.into()); }
+         self.child_composition.open_child(&mut self.stores, slot, child_id, dialect, envelope_pack, identity).await?;
+         self.history.invalidate_cache();
+         Ok(())
+@@ -991,9 +992,15 @@
+     /// 🔢️ Sorted by `(slot, child_id)`: the map's iteration order is not stable, and a
+     /// persisted child list that reshuffles between reads would make every save look like a
+     /// change to anything diffing it.
+-    async fn child_packs(&self) -> Result<Vec<protocol::ChildPackEntry>, Fault> { self.child_composition.child_packs().await }
+-
+-    async fn child_head_packs(&self) -> Result<Vec<protocol::ChildHeadPackEntry>, Fault> { self.child_composition.child_head_packs().await }
++    async fn child_packs(&self) -> Result<Vec<protocol::ChildPackEntry>, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
++        self.child_composition.child_packs().await
++    }
++
++    async fn child_head_packs(&self) -> Result<Vec<protocol::ChildHeadPackEntry>, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
++        self.child_composition.child_head_packs().await
++    }
+ 
+     fn validate_folder_archive_target(&self, document: &str, schema: &str) -> bool {
+         !document.is_empty() && A::DOCUMENT_SCHEMA == schema
+@@ -1004,6 +1011,7 @@
+         archive: &mut Option<protocol::channel::archive_ingress::VerifiedDocumentArchiveParent>,
+         cx: &mut StepContext<'_>,
+     ) -> Result<bool, OriginalTurnFailure> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "load") { return Err(fault.into()); }
+         if !self.ingest.document_archive_loads.can_insert(operation) {
+             return Err(plugin_sdk_fault("paged archive operation is already live or its registry slot is busy").into());
+         }
+@@ -1025,9 +1033,18 @@
+         Ok(true)
+     }
+ 
+-    fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,false,cx)}
+-    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,false,cx)}
+-    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{self.members_ctx().begin_document_archive_load(operation,archive,None,admission,true,cx)}
++    fn begin_command_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,pages:&mut protocol::channel::archive_ingress::DocumentArchiveParentPages,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "load") { return Err(fault.into()); }
++        self.members_ctx().begin_document_archive_load(operation,archive,Some(pages),admission,false,cx)
++    }
++    fn begin_document_archive_load(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "load") { return Err(fault.into()); }
++        self.members_ctx().begin_document_archive_load(operation,archive,None,admission,false,cx)
++    }
++    fn begin_document_archive_merge(&mut self,operation:u64,archive:&mut protocol::DocumentArchivePack,admission:&mut semio_plugin_document_media::OriginalDocumentArchiveAdmission,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "load") { return Err(fault.into()); }
++        self.members_ctx().begin_document_archive_load(operation,archive,None,admission,true,cx)
++    }
+ 
+     fn document_archive_maintenance_is_runnable(&self, stock: RetainedCloneGrant) -> Result<bool, ValueError> {
+         self.ladder_ref().document_archive_maintenance_is_runnable(stock)
+@@ -1099,9 +1116,15 @@
+         Ok(u64::from_be_bytes(self.stores.store.content_revision_now()[..8].try_into().expect("revision lane width")))
+     }
+ 
+-    async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> { semio_plugin_instance_members::document_archive(&self.stores, &self.child_composition).await }
+-
+-    async fn document_archive_window(&self, range: protocol::DocumentArchiveRange) -> Result<protocol::DocumentArchiveWindow, Fault> { semio_plugin_instance_members::document_archive_window(&self.stores, &self.child_composition, range).await }
++    async fn document_archive(&self) -> Result<protocol::DocumentArchivePack, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
++        semio_plugin_instance_members::document_archive(&self.stores, &self.child_composition).await
++    }
++
++    async fn document_archive_window(&self, range: protocol::DocumentArchiveRange) -> Result<protocol::DocumentArchiveWindow, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
++        semio_plugin_instance_members::document_archive_window(&self.stores, &self.child_composition, range).await
++    }
+ 
+     async fn load_config_pack(&mut self, files: &ArtifactPackFiles) -> Result<(), Fault> {
+         let parsed: store::os_store::text_format::ParsedDocumentText<A::Config, A::ConfigMutation> = store::os_store::text_format::parse_document_pack(&files.pack, &files.spr, &::semio_os_kernel::os_vcs::io::binary::genesis::ArtifactPackGenesisProducer).await.map_err(|error| error.into_fault())?;
+@@ -1117,6 +1140,7 @@
+     }
+ 
+     async fn ingest_operations(&mut self, mutations: &[u8], identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "edit") { return Err(fault.into()); }
+         let envelopes = protocol::decode_envelopes(mutations).map_err(|error| error.into_fault())?;
+         let mut reports = Vec::with_capacity(envelopes.len());
+         let generation = self.stores.store.generation();
+@@ -1135,6 +1159,7 @@
+     }
+ 
+     async fn ingest_operations_text(&mut self, operations_text: &str, identity: &mut EntityIdentityAuthority<'_>) -> Result<(), Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "edit") { return Err(fault.into()); }
+         let mut mutations: Vec<A::Mutation> = Vec::new();
+         for line in operations_text.lines().map(str::trim).filter(|line| !line.is_empty()) {
+             mutations.push(A::Mutation::parse_op(line).map_err(|error| error.into_fault())?);
+@@ -1148,11 +1173,13 @@
+     }
+ 
+     async fn document_text(&self) -> Result<store::os_store::text_format::ArtifactTextFiles, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
+         let print = <A::Snapshot as store::os_store::serialization::ArtifactStoreSnapshot>::reference_snapshot_codec().and_then(|codec| codec.print_dsl).ok_or_else(|| plugin_sdk_fault("the snapshot owner declares no reference DSL printer"))?;
+         store::os_store::text_format::print_document_text_with(self.stores.store.envelope(), print).await.map_err(|error| error.into_fault())
+     }
+ 
+     async fn document_pack(&self) -> Result<ArtifactPackFiles, Fault> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "save") { return Err(fault.into()); }
+         store::os_store::text_format::print_document_pack(self.stores.store.envelope()).await.map_err(|error| error.into_fault())
+     }
+ 
+@@ -1170,6 +1197,7 @@
+     }
+ 
+     async fn tick_backbone(&mut self, identity: &mut EntityIdentityAuthority<'_>, cx:&mut StepContext<'_>) -> Result<Vec<protocol::MergeReport>, Fault> {
++        if self.media.document_importing(&self.pending, &self.tools) { return Ok(Vec::new()); }
+         let generation = self.stores.store.generation();
+         let reports = self.stores.store.tick_backbone_reports().await.map_err(|error| error.into_fault())?;
+         if self.stores.store.generation() != generation {
+@@ -1187,6 +1215,7 @@
+         &mut self, inbox: &mut store::os_store::backbone::atomic_transport::AtomicBackboneInbox,
+         original: &mut Option<Vec<u8>>, binding: [u8; 32], cx: &mut StepContext<'_>,
+     ) -> Result<Option<protocol::MergeReport>, OriginalTurnFailure> {
++        if self.media.document_importing(&self.pending, &self.tools) { return Ok(None); }
+         let before = self.stores.store.generation();
+         let report = semio_plugin_reactor_app::atomic_document::fold_atomic_inbox(&mut self.stores.store, inbox, original, binding, cx).await?;
+         if self.stores.store.generation() != before {
+@@ -1234,13 +1263,16 @@
+ 
+     fn pending_effects_waits_for_document(&self) -> bool { self.ingest.document_blocks_pending_effects() }
+ 
+-    fn input_refusal(&self, verb: &str) -> Option<Fault> { self.ingest.document_loading_refusal(&*self.tools, verb, InstanceExtensions::admitted_while_loading(verb)) }
++    fn input_refusal(&self, verb: &str) -> Option<Fault> { self.ingest.document_loading_refusal(&*self.tools, self.media.document_importing(&self.pending, &self.tools), verb, InstanceExtensions::admitted_while_loading(verb)) }
+ 
+     async fn pending_effects(&mut self, view: Option<&ViewModel>, cx: &mut StepContext<'_>) -> Result<Option<Vec<Effect>>, OriginalTurnFailure> { self.render_ctx().pending_effects(view, cx).await }
+ 
+     async fn context_menu(&mut self, request: &ContextMenuRequest, view_state: &ViewModel) -> Vec<ContextMenuItemSpec> { self.render_ctx().context_menu(request, view_state).await }
+ 
+-    async fn produce_media(&mut self, port: &str, owner: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,cx:&mut StepContext<'_>) -> Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure> { self.members_ctx().produce_media(port, owner, cx).await }
++    async fn produce_media(&mut self, port: &str, owner: &mut semio_os_kernel::io::control::NativeSnapshotEncodeOwner<'_,'_>,cx:&mut StepContext<'_>) -> Result<Option<MediaArtifact>,semio_plugin_decl_app::MediaArtifactOperationFailure> {
++        if let Some(fault) = self.media.importing_refusal(&self.pending, &self.tools, "export") { return Err(fault.into()); }
++        self.members_ctx().produce_media(port, owner, cx).await
++    }
+ 
+     fn mounted_download_step(&mut self,operation:u64,generation:u64,offset:u64,length:u32,action:u8,cx:&mut StepContext<'_>)->Result<(Option<(u64,Option<Vec<u8>>,bool)>,bool,bool),OriginalTurnFailure>{
+         self.media.mounted_download_step(operation,generation,offset,length,action,cx)
+@@ -1255,11 +1287,17 @@
+     }
+ 
+     fn natural_source_format_closed(&self) -> bool { self.media.natural_source.is_none() }
++
++    fn await_natural_source(&mut self, awaited: bool) { self.media.natural_source_awaited = awaited; }
++
++    fn document_importing(&self) -> bool { self.media.document_importing(&self.pending, &self.tools) }
+ 
+     async fn advance_natural_source_format(
+         &mut self, source: &mut semio_plugin_decl_media::original_media::natural_source::NaturalFileSourceGuest, cx: &mut StepContext<'_>,
+     ) -> Result<(), OriginalTurnFailure> {
+-        semio_plugin_instance_natural_publication::advance_natural_publication(self, source, cx).await
++        let settled = semio_plugin_instance_natural_publication::advance_natural_publication(self, source, cx).await;
++        if self.media.natural_source.is_some() { self.media.natural_source_awaited = false; }
++        settled
+     }
+ 
+     fn original_media_format_closed(&self) -> bool {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🔀️transactions/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🔀️transactions/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🔀️transactions/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🪢️members/📥️staging/🔀️transactions/🦀️.rs
+@@ -15,6 +15,9 @@
+     /// preferring the pre-planned form, which does carry `origin`).
+     pub async fn transaction_prepare(&mut self, txn_id: &str, _mutation_id: &str, payload: &[u8], prepared_ops: &[Vec<u8>], prepared_child_ops: &[u8], origin: Option<protocol::MutationOrigin>) -> TransactionPrepareOutcome {
+         if let Some(rejection) = X::transaction_refusal(&self.time_travel, &self.tool_runs, txn_id) {
++            return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(rejection) };
++        }
++        if let Some(rejection) = self.media.importing_refusal(&*self.pending, &*self.tools, "edit") {
+             return TransactionPrepareOutcome { foreign: Vec::new(), rejection: Some(rejection) };
+         }
+         if self.txn.pending_transaction.is_some() {
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -735,6 +735,12 @@
+     /// 🕊️ Reports whether the mounted natural format owner has reached terminal retirement.
+     fn natural_source_format_closed(&self) -> bool { true }
+ 
++    /// 📨️ Learns that a paged natural source was announced to this instance, or that its loan ended before the import took it over.
++    fn await_natural_source(&mut self, _awaited: bool) {}
++
++    /// 📥️ Whether a file import still owns this document, so what it holds must not be saved.
++    fn document_importing(&self) -> bool { false }
++
+     /// 💾 Advances the registered paged decoder, Store publication and Original source retirement.
+     async fn advance_natural_source_format(
+         &mut self, _source: &mut semio_plugin_decl_media::original_media::natural_source::NaturalFileSourceGuest,
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/🎞️raw-media/📥️natural-source.rs
+@@ -62,6 +62,7 @@
+                 if complete && !app.natural_source_format_closed() { return Ok(None); }
+                 let source = slot.natural_source.as_mut().expect("selected natural source");
+                 if cancel && !source.retire(app.natural_source_format_closed(), cx)? { return Ok(None); }
++                app.await_natural_source(false);
+                 Ok(source.terminal_receipt(cx)?.map(|result| fields(u64::from(instance), seq, loan.extent,
+                     if cancel { Phase::Cancel } else { Phase::Complete }, None, result)))
+             } else {
+@@ -113,6 +114,7 @@
+                     let reserve = NaturalSourceLoan { operation: NaturalSourceOperation { operation: 1, generation: key.lifetime.guest_lifetime, instance }, declaration: shape.0, extent: offer.extent };
+                     funded_ack(Some(reserve), release, cx, |cx| {
+                         let (result, loan) = slot.prepare_natural_source(key, offer.seq, request, cx)?;
++                        if result == NaturalSourceStatus::Accepted { app.await_natural_source(true); }
+                         let mut receipt = fields(owner, offer.seq, offer.extent, Phase::Prepare, None, result);
+                         receipt.loan = loan.map(wire_loan).transpose()?;
+                         Ok(Some(receipt))
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/📸️checkpoint/🦀️.rs
+@@ -79,8 +79,10 @@
+ pub async fn checkpoint<PA: semio_plugin_reactor_app::PluginApp>(runtime: &semio_plugin_reactor_lifecycle::life_instance_registry::PluginRuntime<PA>, instance_ids: &[(u32, String)], timers: Vec<u64>, pending_requests: Vec<u64>, task_restarts: Vec<TaskRestart>) -> Result<Vec<u8>, Fault> {
+     let mut instances = Vec::with_capacity(instance_ids.len());
+     for (id, app_id) in instance_ids {
+-        let files = semio_plugin_runtime_ops::ops_document::plugin_document_pack(runtime, *id).await?;
+-        let document_pack = store::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await;
++        let document_pack = match semio_plugin_runtime_ops::ops_document::plugin_settled_document_pack(runtime, *id).await? {
++            Some(files) => store::os_store::serialization::encode_document_pack_bytes(&files.pack, &files.spr).await,
++            None => Vec::new(),
++        };
+         let actor = semio_plugin_runtime_instances::inst_wire_frames::instance_actor(runtime, *id).await?;
+         instances.push(InstanceCheckpoint { id: *id, app_id: app_id.clone(), actor, document_pack });
+     }
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🧰️ops/📄️document/🦀️.rs
+@@ -174,6 +174,11 @@
+         ::semio_framework_async::poll::resolve_ready(instance.app.document_pack())
+     })
+     .await
++}
++/// 📸️ [`plugin_document_pack`] for a checkpoint of every open instance: `None` for a document a file import still owns, so one running import neither stops the checkpoint of the others nor records its placeholder as a document.
++pub async fn plugin_settled_document_pack<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<Option<store::os_store::serialization::ArtifactPackFiles>, Fault> {
++    if with_instances_mut(runtime, |list| Ok(find_instance(list, instance_id)?.app.document_importing())).await? { return Ok(None); }
++    plugin_document_pack(runtime, instance_id).await.map(Some)
+ }
+ /// 🏗️ Whether instance `instance_id` still owes store constructor turns the reactor drives before any command.
+ pub async fn plugin_store_constructor_pending<PA: PluginApp>(runtime: &PluginRuntime<PA>, instance_id: u32) -> Result<bool, Fault> {

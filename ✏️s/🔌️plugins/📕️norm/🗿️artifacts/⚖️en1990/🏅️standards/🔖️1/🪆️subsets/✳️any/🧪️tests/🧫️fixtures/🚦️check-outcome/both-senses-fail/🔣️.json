@@ -1,0 +1,173 @@
+{
+  "annex": "De",
+  "projectId": "both-senses",
+  "structureKind": "building",
+  "altitudeM": 120.0,
+  "consequenceClass": 1,
+  "reliabilityClass": "RC1",
+  "designWorkingLifeCategory": 2,
+  "designWorkingLifeYears": 20.0,
+  "referencePeriodYears": 50.0,
+  "supervisionLevel": "dsl3",
+  "inspectionLevel": "il3",
+  "betaComputed": 4.3,
+  "permanents": [
+    {
+      "id": "G-sup",
+      "kind": "gSup",
+      "gk": 50000.0
+    }
+  ],
+  "variables": [
+    {
+      "id": "Q-office",
+      "category": "office",
+      "qk": 100000.0,
+      "group": ""
+    }
+  ],
+  "accidentals": [
+    {
+      "id": "A-uplift",
+      "ad": 100000.0
+    }
+  ],
+  "seismics": [],
+  "members": [
+    {
+      "id": "beam-B1",
+      "labelEn": "Office beam B1",
+      "labelDe": "Büroträger B1",
+      "rdStr": 210000.0,
+      "rdGeo": 210000.0,
+      "rdStrAccidental": 180000.0,
+      "rdGeoAccidental": 250000.0,
+      "rdStrSeismic": 0.0,
+      "rdGeoSeismic": 0.0,
+      "rdEquStab": 250000.0,
+      "rdEquDestab": 250000.0,
+      "rdFat": 60000.0,
+      "span": 4.5,
+      "precamber": 0.04,
+      "deflectionW1": 0.01,
+      "deflectionW2": 0.01,
+      "deflectionW3": 0.015,
+      "deflectionLimitRatio": 250.0,
+      "deflectionLimitRatioW3": 300.0,
+      "slsLimitChar": 250000.0,
+      "slsLimitFreq": 250000.0,
+      "slsLimitQp": 250000.0,
+      "vibrationFrequency": 5.5,
+      "vibrationFrequencyMin": 3.0,
+      "frameHeight": 0.0,
+      "frameDrift": 0.0,
+      "storeyHeight": 0.0,
+      "storeyDrift": 0.0,
+      "materialStrengthK": 30000000.0,
+      "materialConversionFactor": 0.0,
+      "materialPartialFactor": 1.5,
+      "materialDesignStrength": 14000000.0,
+      "nominalDimension": 0.5,
+      "dimensionTolerance": 0.01,
+      "designDimension": 0.52,
+      "memberAlphaCr": 16.0,
+      "secondOrderAnalysis": 0.0
+    }
+  ],
+  "bridgeSls": [
+    {
+      "id": "bri-1",
+      "memberId": "beam-B1",
+      "deckAcceleration": 1.0,
+      "deckAccelerationLimit": 1.0,
+      "deckTwist": 1.0,
+      "deckTwistLimit": 1.0,
+      "bridgeDeflection": 1.0,
+      "bridgeDeflectionLimit": 1.0,
+      "trackGauge": 0.0,
+      "lineSpeed": 0.0,
+      "ballastDepth": 0.0,
+      "deckMass": 0.0,
+      "naturalFrequency": 0.0,
+      "endRotation": 0.0,
+      "basicWindSpeed": 0.0,
+      "dampingRatio": 0.0
+    }
+  ],
+  "effects": [
+    {
+      "memberId": "beam-B1",
+      "actionId": "G-sup",
+      "influence": 1.0
+    },
+    {
+      "memberId": "beam-B1",
+      "actionId": "Q-office",
+      "influence": 1.0
+    },
+    {
+      "memberId": "beam-B1",
+      "actionId": "A-uplift",
+      "influence": -1.0
+    }
+  ],
+  "fatigueSpectra": [
+    {
+      "id": "fat-1",
+      "memberId": "beam-B1",
+      "detailCategory": 71000000.0,
+      "stressRange": 60000000.0,
+      "cycles": 1000000.0
+    },
+    {
+      "id": "fat-2",
+      "memberId": "beam-B1",
+      "detailCategory": 71000000.0,
+      "stressRange": 40000000.0,
+      "cycles": 2000000.0
+    }
+  ],
+  "reliabilityAnalyses": [
+    {
+      "id": "rel-1",
+      "resistanceDistribution": "normal",
+      "resistanceMean": 330000.0,
+      "resistanceSd": 30000.0,
+      "actionDistribution": "normal",
+      "actionMean": 150000.0,
+      "actionSd": 30000.0,
+      "secondActionDistribution": "normal",
+      "secondActionMean": 0.0,
+      "secondActionSd": 0.0,
+      "memberId": ""
+    }
+  ],
+  "testSeries": [
+    {
+      "id": "tes-1",
+      "quantity": "strength",
+      "distribution": "normal",
+      "sampleSize": 10,
+      "mean": 40.0,
+      "stdDev": 4.0,
+      "variationKnown": 0.0,
+      "conversionFactor": 0.9,
+      "required": 25.0,
+      "pairs": "",
+      "theoryVariation": 0.0,
+      "theoryMean": 0.0
+    }
+  ],
+  "placements": [
+    {
+      "id": "pla-1",
+      "x": 1.0,
+      "y": 1.0,
+      "z": 1.0,
+      "yaw": 1.0
+    }
+  ],
+  "cases": [],
+  "factorOverrides": [],
+  "trafficGroups": []
+}

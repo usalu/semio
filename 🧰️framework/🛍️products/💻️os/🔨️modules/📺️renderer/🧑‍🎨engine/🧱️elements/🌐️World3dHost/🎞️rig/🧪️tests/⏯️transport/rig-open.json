@@ -1,0 +1,8 @@
+{
+  "clipId": "animation-0",
+  "cameraId": "camera-0",
+  "before": { "name": "First motion", "camera": "First lens", "duration": 3 },
+  "updated": { "name": "Revised motion", "camera": "First lens", "duration": 4 },
+  "after": { "name": "Opened motion", "camera": "Opened lens", "duration": 5 },
+  "seek": 2.966666666666667
+}

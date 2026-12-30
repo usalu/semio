@@ -1,6 +1,7 @@
 //! 🔬️ Operation laws over the language-neutral fixture: topology, measures, faults, untouched base and preserved channels.
 
-use semio_framework_3d_mesh_document::{EdgeId, FaceId, HalfedgeMesh, VertexId};
+use semio_framework_3d_mesh_document::{FaceId, HalfedgeMesh, VertexId};
+use super::{primitive, PrimitiveKind, PrimitiveParams};
 use semio_framework_3d_mesh_operations::*;
 use semio_framework_value::DslValue;
 
@@ -37,8 +38,7 @@ mod polygon {
 }
 
 fn fixture() -> serde_json::Value {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../🧪️tests/🧫️fixtures/operations.json");
-    serde_json::from_str(&std::fs::read_to_string(path).expect("operation fixture")).expect("operation fixture json")
+    serde_json::from_str(include_str!("🧫️fixtures/operations.json")).expect("operation fixture json")
 }
 
 struct Measure {
@@ -133,6 +133,13 @@ fn base(case: &serde_json::Value) -> HalfedgeMesh {
     let mesh = primitive(&params).expect("primitive");
     let top = |mesh: &HalfedgeMesh| selection(mesh, &serde_json::json!({ "faces": [[0, 1, 0]] }));
     match case["prepare"].as_str() {
+        Some("close-ring") => {
+            let mut faces = mesh.polygons();
+            for face in &mut faces {
+                face.push(face[0]);
+            }
+            HalfedgeMesh::from_faces(&mesh.positions(), &faces).expect("explicitly closed rings")
+        }
         Some("triangulate") => triangulate(&mesh, &MeshSelection::All).expect("prepare").mesh,
         Some("delete-top") => delete(&mesh, &top(&mesh)).expect("prepare").mesh,
         Some("flip-top") => flip_faces(&mesh, &top(&mesh)).expect("prepare").mesh,

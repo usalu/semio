@@ -94,6 +94,7 @@ import { type ChangeDeckWheelLoad, parseChangeDeckWheelLoad } from "./🌉️cha
 import { type ChangeMemberBridgeA, parseChangeMemberBridgeA } from "./🌉️change-member-bridge-a/🧬️schema/🟦️.ts";
 import { type ChangeMemberBridgeB, parseChangeMemberBridgeB } from "./🌉️change-member-bridge-b/🧬️schema/🟦️.ts";
 import { type ChangeMemberBridgeBeta, parseChangeMemberBridgeBeta } from "./🌉️change-member-bridge-beta/🧬️schema/🟦️.ts";
+import { type ChangeMemberBridgeDeckWidth, parseChangeMemberBridgeDeckWidth } from "./🌉️change-member-bridge-deck-width/🧬️schema/🟦️.ts";
 import { type ChangeMemberBridgeNObs, parseChangeMemberBridgeNObs } from "./🌉️change-member-bridge-n-obs/🧬️schema/🟦️.ts";
 import { type ChangeMemberBridgeTLYears, parseChangeMemberBridgeTLYears } from "./🌉️change-member-bridge-tl-years/🧬️schema/🟦️.ts";
 import { type ChangeMemberDampingXi, parseChangeMemberDampingXi } from "./🌊️change-member-damping-xi/🧬️schema/🟦️.ts";
@@ -116,6 +117,7 @@ import { type ChangeFloorPermanentLoad, parseChangeFloorPermanentLoad } from "./
 import { type ChangeFloorPsi2, parseChangeFloorPsi2 } from "./🏠️change-floor-psi2/🧬️schema/🟦️.ts";
 import { type ChangeFloorSpan, parseChangeFloorSpan } from "./🏠️change-floor-span/🧬️schema/🟦️.ts";
 import { type ChangeFloorWidth, parseChangeFloorWidth } from "./🏠️change-floor-width/🧬️schema/🟦️.ts";
+import { type ChangeConnectionActionCategory, parseChangeConnectionActionCategory } from "./🏢️change-connection-action-category/🧬️schema/🟦️.ts";
 import { type ChangeMemberActionCategory, parseChangeMemberActionCategory } from "./🏢️change-member-action-category/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelDe, parseChangeCaseLabelDe } from "./🏷️change-case-label-de/🧬️schema/🟦️.ts";
 import { type ChangeCaseLabelEn, parseChangeCaseLabelEn } from "./🏷️change-case-label-en/🧬️schema/🟦️.ts";
@@ -131,6 +133,7 @@ import { type ChangePlacementX, parseChangePlacementX } from "./📍️change-pl
 import { type ChangePlacementY, parseChangePlacementY } from "./📍️change-placement-y/🧬️schema/🟦️.ts";
 import { type ChangePlacementYaw, parseChangePlacementYaw } from "./📍️change-placement-yaw/🧬️schema/🟦️.ts";
 import { type ChangePlacementZ, parseChangePlacementZ } from "./📍️change-placement-z/🧬️schema/🟦️.ts";
+import { type ChangeConnectionLoadAngle, parseChangeConnectionLoadAngle } from "./📐️change-connection-load-angle/🧬️schema/🟦️.ts";
 import { type ChangeTaperApexAngle, parseChangeTaperApexAngle } from "./📐️change-taper-apex-angle/🧬️schema/🟦️.ts";
 import { type ChangeTaperApexDepth, parseChangeTaperApexDepth } from "./📐️change-taper-apex-depth/🧬️schema/🟦️.ts";
 import { type ChangeTaperInnerRadius, parseChangeTaperInnerRadius } from "./📐️change-taper-inner-radius/🧬️schema/🟦️.ts";
@@ -199,12 +202,15 @@ import { type ChangeDiaphragmShearEd, parseChangeDiaphragmShearEd } from "./🛡
 import { type ChangeDiaphragmShearResistance, parseChangeDiaphragmShearResistance } from "./🛡️change-diaphragm-shear-resistance/🧬️schema/🟦️.ts";
 import { type ChangeDiaphragmWallHeight, parseChangeDiaphragmWallHeight } from "./🛡️change-diaphragm-wall-height/🧬️schema/🟦️.ts";
 import { type ChangeMemberStrengthClass, parseChangeMemberStrengthClass } from "./🛡️change-member-strength-class/🧬️schema/🟦️.ts";
+import { type ChangeConnectionLoadDirection, parseChangeConnectionLoadDirection } from "./🧭️change-connection-load-direction/🧬️schema/🟦️.ts";
 import { type ChangeUlsEquation, parseChangeUlsEquation } from "./🧮️change-uls-equation/🧬️schema/🟦️.ts";
 import { type ChangePanelFireDuration, parseChangePanelFireDuration } from "./🧱️change-panel-fire-duration/🧬️schema/🟦️.ts";
 import { type ChangePanelLayerGrade, parseChangePanelLayerGrade } from "./🧱️change-panel-layer-grade/🧬️schema/🟦️.ts";
 import { type ChangePanelLayerOrientation, parseChangePanelLayerOrientation } from "./🧱️change-panel-layer-orientation/🧬️schema/🟦️.ts";
 import { type ChangePanelLayerThickness, parseChangePanelLayerThickness } from "./🧱️change-panel-layer-thickness/🧬️schema/🟦️.ts";
+import { type ChangePanelLoadDuration, parseChangePanelLoadDuration } from "./🧱️change-panel-load-duration/🧬️schema/🟦️.ts";
 import { type ChangePanelLoad, parseChangePanelLoad } from "./🧱️change-panel-load/🧬️schema/🟦️.ts";
+import { type ChangePanelServiceClass, parseChangePanelServiceClass } from "./🧱️change-panel-service-class/🧬️schema/🟦️.ts";
 import { type ChangePanelSpan, parseChangePanelSpan } from "./🧱️change-panel-span/🧬️schema/🟦️.ts";
 import { type ChangePanelStrengthClass, parseChangePanelStrengthClass } from "./🧱️change-panel-strength-class/🧬️schema/🟦️.ts";
 import { type ChangePanelWidth, parseChangePanelWidth } from "./🧱️change-panel-width/🧬️schema/🟦️.ts";
@@ -240,6 +246,7 @@ export type En1995Mutation =
   | { ChangeMemberBridgeA: ChangeMemberBridgeA }
   | { ChangeMemberBridgeB: ChangeMemberBridgeB }
   | { ChangeMemberBridgeCrowd: ChangeMemberBridgeCrowd }
+  | { ChangeMemberBridgeDeckWidth: ChangeMemberBridgeDeckWidth }
   | { InsertMemberAction: InsertMemberAction }
   | { RemoveMemberAction: RemoveMemberAction }
   | { ChangeMemberActionKind: ChangeMemberActionKind }
@@ -271,9 +278,12 @@ export type En1995Mutation =
   | { ChangeConnectionPlateThickness: ChangeConnectionPlateThickness }
   | { ChangeConnectionShearPlanes: ChangeConnectionShearPlanes }
   | { ChangeConnectionFUK: ChangeConnectionFUK }
+  | { ChangeConnectionLoadDirection: ChangeConnectionLoadDirection }
+  | { ChangeConnectionLoadAngle: ChangeConnectionLoadAngle }
   | { InsertConnectionAction: InsertConnectionAction }
   | { RemoveConnectionAction: RemoveConnectionAction }
   | { ChangeConnectionActionKind: ChangeConnectionActionKind }
+  | { ChangeConnectionActionCategory: ChangeConnectionActionCategory }
   | { ChangeConnectionLoadDuration: ChangeConnectionLoadDuration }
   | { ChangeConnectionActionFK: ChangeConnectionActionFK }
   | { ChangeUlsEquation: ChangeUlsEquation }
@@ -330,6 +340,8 @@ export type En1995Mutation =
   | { InsertPanel: InsertPanel }
   | { RemovePanel: RemovePanel }
   | { ChangePanelStrengthClass: ChangePanelStrengthClass }
+  | { ChangePanelServiceClass: ChangePanelServiceClass }
+  | { ChangePanelLoadDuration: ChangePanelLoadDuration }
   | { ChangePanelSpan: ChangePanelSpan }
   | { ChangePanelWidth: ChangePanelWidth }
   | { ChangePanelLoad: ChangePanelLoad }
@@ -448,6 +460,7 @@ export const parseEn1995Mutation: NormWireReader<En1995Mutation> = normWireExter
   ChangeMemberBridgeA: parseChangeMemberBridgeA,
   ChangeMemberBridgeB: parseChangeMemberBridgeB,
   ChangeMemberBridgeCrowd: parseChangeMemberBridgeCrowd,
+  ChangeMemberBridgeDeckWidth: parseChangeMemberBridgeDeckWidth,
   InsertMemberAction: parseInsertMemberAction,
   RemoveMemberAction: parseRemoveMemberAction,
   ChangeMemberActionKind: parseChangeMemberActionKind,
@@ -479,9 +492,12 @@ export const parseEn1995Mutation: NormWireReader<En1995Mutation> = normWireExter
   ChangeConnectionPlateThickness: parseChangeConnectionPlateThickness,
   ChangeConnectionShearPlanes: parseChangeConnectionShearPlanes,
   ChangeConnectionFUK: parseChangeConnectionFUK,
+  ChangeConnectionLoadDirection: parseChangeConnectionLoadDirection,
+  ChangeConnectionLoadAngle: parseChangeConnectionLoadAngle,
   InsertConnectionAction: parseInsertConnectionAction,
   RemoveConnectionAction: parseRemoveConnectionAction,
   ChangeConnectionActionKind: parseChangeConnectionActionKind,
+  ChangeConnectionActionCategory: parseChangeConnectionActionCategory,
   ChangeConnectionLoadDuration: parseChangeConnectionLoadDuration,
   ChangeConnectionActionFK: parseChangeConnectionActionFK,
   ChangeUlsEquation: parseChangeUlsEquation,
@@ -538,6 +554,8 @@ export const parseEn1995Mutation: NormWireReader<En1995Mutation> = normWireExter
   InsertPanel: parseInsertPanel,
   RemovePanel: parseRemovePanel,
   ChangePanelStrengthClass: parseChangePanelStrengthClass,
+  ChangePanelServiceClass: parseChangePanelServiceClass,
+  ChangePanelLoadDuration: parseChangePanelLoadDuration,
   ChangePanelSpan: parseChangePanelSpan,
   ChangePanelWidth: parseChangePanelWidth,
   ChangePanelLoad: parseChangePanelLoad,

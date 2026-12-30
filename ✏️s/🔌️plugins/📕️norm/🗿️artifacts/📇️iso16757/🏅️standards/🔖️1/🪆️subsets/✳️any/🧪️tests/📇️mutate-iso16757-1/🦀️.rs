@@ -1,4 +1,4 @@
-//! 🦀️ ISO 16757 exhaustive mutation case — the Rust SUBJECT adapter over the current 29-kind `Iso16757Mutation`
+//! 🦀️ ISO 16757 exhaustive mutation case — the Rust SUBJECT adapter over the current 31-kind `Iso16757Mutation`
 //! vocabulary. Every kind applies its committed vector (`../../🧫️fixtures/🧬️mutations/<leaf>/<scenario>`) through the
 //! subset's production bridges and asserts, in role, the committed after-snapshot, that the document moved and that
 //! its own inverse restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL,
@@ -26,6 +26,7 @@ const KINDS: &[&str] = &[
     "remove-selection-constraint",
     "rename-catalogue",
     "rename-manufacturer",
+    "change-manufacturer-id",
     "introduce-product-group",
     "retire-product-group",
     "rename-product-group",
@@ -47,8 +48,8 @@ const KINDS: &[&str] = &[
     "retire-geometry-object",
 ];
 
-/// ⛔️ The refusal witnesses — `<kind>-<slug>` rows whose committed `🎯️outcome` declares the refusal and its code.
-/// Registered for `mutate-` only: a refused mutation leaves nothing to undo.
+/// 🧭️ The second vectors of a kind, as `<kind>-<slug>` rows: a target in the middle of its list, or a change of every member.
+/// Registered for `mutate-` only: `🧬️schema/🧬️mutations/🧪️tests/🔬️vectors` undoes every committed vector.
 #[cfg(feature = "sut")]
 const ROWS: &[&str] = &[
     "retire-subject-middle",
@@ -59,6 +60,7 @@ const ROWS: &[&str] = &[
     "retire-product-middle",
     "retire-product-group-middle",
     "retire-property-definition-middle",
+    "change-script-limits-every",
 ];
 
 /// 🗣️ The real committed ISO 16757 document, read where the domain already keeps it.
@@ -125,6 +127,12 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🧽️retire-property-definition/🧭️middle/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🧽️retire-property-definition/🧭️middle/🔣️.outcome.json"),
         ),
+        "change-script-limits-every" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🚦️change-script-limits/🎚️every/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🚦️change-script-limits/🎚️every/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🚦️change-script-limits/🎚️every/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🚦️change-script-limits/🎚️every/🔣️.outcome.json"),
+        ),
         "change-exchange-process" => (
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-exchange-process/✅apply/🔣️.before.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🔄️change-exchange-process/✅apply/🔣️.mutation.json"),
@@ -190,6 +198,12 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/🏭️rename-manufacturer/✅apply/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏭️rename-manufacturer/✅apply/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/🏭️rename-manufacturer/✅apply/🔣️.outcome.json"),
+        ),
+        "change-manufacturer-id" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🏭️change-manufacturer-id/✅apply/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏭️change-manufacturer-id/✅apply/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏭️change-manufacturer-id/✅apply/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🏭️change-manufacturer-id/✅apply/🔣️.outcome.json"),
         ),
         "introduce-product-group" => (
             include_str!("../🧫️fixtures/🧬️mutations/🧺️introduce-product-group/✅apply/🔣️.before.json"),
@@ -513,7 +527,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

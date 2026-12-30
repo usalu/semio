@@ -31,6 +31,7 @@
     },
     "newWheelContactLength": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Wheel contact length",

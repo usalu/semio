@@ -1,4 +1,8 @@
 {
+  "documentSetLimit": [
+    { "name": "accepts the exact combined limit", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 4 }], "maximumBytes": 10, "accepted": true },
+    { "name": "rejects one byte over before reading either file", "files": [{ "name": "scene.gltf", "bytes": 6 }, { "name": "scene.bin", "bytes": 5 }], "maximumBytes": 10, "accepted": false }
+  ],
   "pendingRead": {
     "previews": [{ "ready": true, "control": "picture" }, { "ready": false, "control": "progress notice" }], "bytes": [137, 80, 78, 71, 13, 10, 26, 10], "action": "importPngFile", "maximumPixels": 16, "maximumBytes": 1024 },
   "pluginId": "raster",
@@ -101,6 +105,11 @@
     { "id": "empty-notice", "changes": false, "effects": [{ "notify": { "message": "" } }], "fallback": true },
     { "id": "archive-load", "changes": false, "effects": [{ "loadDocument": { "pack": [1], "spr": [2] } }], "fallback": false },
     { "id": "archive-load-missing-bytes", "changes": false, "effects": [{ "loadDocument": { "pack": [1] } }], "fallback": true }
+  ],
+  "directImportFifo": { "files": ["first.block3d.zip", "second.block3d.zip"], "operations": ["50", "51"] },
+  "importDelayedAnswers": [
+    { "answer": "refusal", "file": "bad-crc.block3d.zip", "delayMs": 51, "message": "The file could not be read; the document is unchanged." },
+    { "answer": "load", "file": "authored.block3d.zip", "delayMs": 95, "message": "" }
   ],
   "importTurns": {
     "files": [

@@ -84,8 +84,8 @@ pub struct Puzzle3dApp {
 
 /// 🧰️ `resolveUtilityActivation` (`🛠️ShellHelpers/🟦️.tsx`), verbatim: an empty request — or
 /// re-requesting what is already active — deactivates; anything else activates.
-fn resolve_activation(current: Option<&str>, requested: &str) -> Option<String> {
-    (!requested.is_empty() && current != Some(requested)).then(|| requested.to_string())
+fn resolve_activation(requested: &str) -> Option<String> {
+    (!requested.is_empty()).then(|| requested.to_string())
 }
 
 impl std::ops::Deref for Puzzle3dApp {
@@ -185,18 +185,13 @@ impl Puzzle3dApp {
     fn activate(&mut self, action: &str, args: Option<&Value>, window_id: &str) {
         let requested = |key: &str| args.and_then(|value| value.get(key)).and_then(Value::as_str).unwrap_or_default();
         if action == SET_ACTIVE_TOOL_ACTION_ID {
-            let next = resolve_activation(self.view.active_tool_id.as_deref(), requested("toolId"));
-            self.view.active_tool_id = next.clone();
-            if next.is_some() {
-                std::mem::take(&mut self.view.active_utility_by_window_id).retire_cold();
-            }
+            self.view.active_tool_id = resolve_activation(requested("toolId"));
             return;
         }
         let window = args.and_then(|value| value.get("windowId")).and_then(Value::as_str).filter(|id| !id.is_empty()).unwrap_or(window_id).to_string();
-        match resolve_activation(self.view.active_utility_by_window_id.get(&window).and_then(Option::as_deref), requested("utilityId")) {
+        match resolve_activation(requested("utilityId")) {
             Some(utility) => {
                 self.view.active_utility_by_window_id.insert(window, Some(utility));
-                self.view.active_tool_id = None;
             }
             None => {
                 self.view.active_utility_by_window_id.remove(&window);

@@ -36,12 +36,12 @@ pub fn evaluate(q: &Inputs<'_>) -> Outcome {
         Row::evidence("soil-strain", "Peak longitudinal soil strain", "Maximale Längsdehnung des Bodens",
             CheckStatus::Info, LocalizedCopy::new(
                 format!("εₘₐₓ = v/cₗ = {axial_strain:.8e} (B.3). Geophysical basis {reference}."),
-                format!("εₘₐₓ = v/cₗ = {axial_strain:.8e} (B.3). Geophysikalische Grundlage {reference}."),
+                format!("εₘₐₓ = v/cₗ = {} (B.3). Geophysikalische Grundlage {reference}.", semio_s_plugin_norm_compliance::german_number(format_args!("{axial_strain:.8e}"))),
             )),
         Row::evidence("soil-curvature", "Peak curvature from transverse ground motion", "Maximale Krümmung aus Bodenquerbewegung",
             CheckStatus::Info, LocalizedCopy::new(
                 format!("χₘₐₓ = a/cₜ² = {curvature_per_m:.8e} m⁻¹ (B.5). Geophysical basis {reference}."),
-                format!("χₘₐₓ = a/cₜ² = {curvature_per_m:.8e} m⁻¹ (B.5). Geophysikalische Grundlage {reference}."),
+                format!("χₘₐₓ = a/cₜ² = {} m⁻¹ (B.5). Geophysikalische Grundlage {reference}.", semio_s_plugin_norm_compliance::german_number(format_args!("{curvature_per_m:.8e}"))),
             )),
     ])
 }

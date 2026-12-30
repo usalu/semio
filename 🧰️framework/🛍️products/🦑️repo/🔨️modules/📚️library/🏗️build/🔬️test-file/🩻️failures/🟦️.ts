@@ -8,6 +8,16 @@ const ANSI=/\u001b\[[0-9;]*m/gu;
 const fit=(text:string,limit:number)=>text.length<=limit?text:text.slice(0,limit-1)+"…";
 const joined=(lines:readonly string[])=>fit(lines.slice(0,TEST_FILE_FAILURE_LIMITS_V1.detailLines).map(line=>line.trim().replace(/\s+/gu," ")).join(" | "),TEST_FILE_FAILURE_LIMITS_V1.detailCharacters);
 
+/** 💥️ An error outside every test: Bun prints it without the name of a test, so a comparison of names never sees it. When no test ran at all the file does not load. */
+export const TEST_FILE_LOAD_FAILURE_V1="(the file does not load)",TEST_FILE_LOOSE_FAILURE_V1="(an error outside every test)";
+/** 💥️ The name and first line of the errors outside every test in the output of a Bun run, `undefined` when there is none. */
+export function testFileLooseFailureV1(output:string):TestFileFailureV1|undefined{
+ const found=/^# Unhandled error between tests\r?\n-+\r?\n([\s\S]*?)^-+\s*$/mu.exec(output.replace(ANSI,""));
+ if(found===null)return undefined;
+ const body=found[1]!.split("\n").filter(line=>line.trim()!==""),start=body.findIndex(row=>/^\s*(?:\w*[Ee]rror)\b[^\n]*:/u.test(row));
+ return Object.freeze({name:/^\s*[1-9]\d* pass\s*$/mu.test(output)?TEST_FILE_LOOSE_FAILURE_V1:TEST_FILE_LOAD_FAILURE_V1,detail:joined(start<0?body:body.slice(start,start+1))});
+}
+
 function bunV1(lines:readonly string[]):Map<string,string>{
  const found=new Map<string,string>();let block:string[]=[];
  for(const line of lines){
@@ -16,6 +26,8 @@ function bunV1(lines:readonly string[]):Map<string,string>{
   if(/^\((?:pass|skip|todo)\) /u.test(line)){block=[];continue;}
   block.push(line);
  }
+ const loose=testFileLooseFailureV1(lines.join("\n"));
+ if(loose!==undefined)found.set(loose.name,loose.detail);
  return found;
 }
 

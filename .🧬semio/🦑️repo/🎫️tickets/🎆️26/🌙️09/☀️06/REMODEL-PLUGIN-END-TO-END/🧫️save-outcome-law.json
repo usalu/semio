@@ -1,0 +1,12 @@
+{"version":1,"cases":[
+{"name":"matching settled write","current":[1,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":true},
+{"name":"new capture supersedes","current":[1,1,2,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"session replaced","current":[2,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"readback changed","current":[1,2,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"revision changed","current":[1,1,1,2],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"suspended","current":[1,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":false,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"retired","current":[1,1,1,1],"outcome":[1,1,1,1],"active":false,"writable":true,"persisted":true,"pending":0,"failure":null,"accept":false},
+{"name":"later change pending","current":[1,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":false,"pending":1,"failure":null,"accept":false},
+{"name":"quota refused","current":[1,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":false,"pending":0,"failure":"quota-exceeded","accept":false},
+{"name":"unknown error stays visible","current":[1,1,1,1],"outcome":[1,1,1,1],"active":true,"writable":true,"persisted":true,"pending":0,"failure":"unknown","accept":false}
+]}

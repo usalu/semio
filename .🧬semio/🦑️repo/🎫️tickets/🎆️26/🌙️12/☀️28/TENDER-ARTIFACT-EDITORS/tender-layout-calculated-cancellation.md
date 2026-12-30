@@ -1,0 +1,5 @@
+# Cancellation in the calculated Layout field scan
+
+The final validation pass previously filtered stories before the next checkpoint. An unchanged Layout could scan every expected story without offering any cancellation checkpoint in that pass. Native Tender now checks cancellation before each batch of 64 expected stories, including unchanged stories. It still rebuilds derived text only once and only when a protected field changes. Snapshot application occurs only after the complete scan.
+
+The regression failed against the original behavior in `20261229T182654611Z-29577-4hxdln`, which accepted the unchanged input after the requested second checkpoint. All 53 feature-enabled Tender tests passed after the repair in `20261229T182711964Z-30187-nyqb76`. The neutral cases cover unchanged acceptance, mid-scan cancellation and protected-field refusal. All three passed an independent SQLite window-query oracle in `20261229T182726264Z-30746-k13l9g`. The source gate reported zero overages and 3,468/4,000 active lines for the Tender domain test unit.

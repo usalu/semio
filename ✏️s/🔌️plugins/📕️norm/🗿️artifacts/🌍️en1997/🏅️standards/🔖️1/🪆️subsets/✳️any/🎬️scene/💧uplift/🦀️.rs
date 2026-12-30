@@ -8,6 +8,11 @@ use super::Ctx;
 pub const SLAB_THICKNESS: f64 = 0.5;
 pub const SLAB_DEPTH: f64 = 2.0;
 
+/// 🏷️ The tag of the load arrow of the variable action at `index`, shared by the arrow and its grip.
+pub fn action_tag(index: usize, id: &str) -> String {
+    if index == 0 { "destabilising-q".to_string() } else { format!("destabilising-q:{id}") }
+}
+
 pub fn project(ctx: &Ctx, out: &mut Out) {
     let (layout, d, report) = (ctx.layout, ctx.input.document, ctx.input.report);
     for u in &d.uplift_cases {
@@ -30,7 +35,7 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
             )
             .bound(overall.clone())
             .handles(ctx.handles_of(&u.id))
-            .detail(format!("pore pressure {:.1} kPa", u.pore_pressure / 1000.0), format!("Porenwasserdruck {:.1} kPa", u.pore_pressure / 1000.0)),
+            .detail(format!("pore pressure {:.1} kPa", u.pore_pressure / 1000.0), format!("Porenwasserdruck {} kPa", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", u.pore_pressure / 1000.0)))),
             &[pose.at(-h, -h, z), pose.at(h, h, z + SLAB_THICKNESS)],
         );
         if u.pore_pressure > 1.0 {
@@ -42,15 +47,19 @@ pub fn project(ctx: &Ctx, out: &mut Out) {
         }
         let top = pose.at(0.0, 0.0, z + SLAB_THICKNESS);
         let below = pose.at(0.0, 0.0, z);
-        for (tag, value, up, kind, en, de) in [
-            ("stabilising", u.permanent_stabilizing, false, LoadKind::Permanent, "Stabilising permanent action", "Stabilisierende ständige Einwirkung"),
-            ("destabilising-g", u.permanent_destabilizing, true, LoadKind::Permanent, "Destabilising permanent action", "Destabilisierende ständige Einwirkung"),
-            ("destabilising-q", u.variable_destabilizing, true, LoadKind::Variable, "Destabilising variable action", "Destabilisierende veränderliche Einwirkung"),
-        ] {
+        let mut loads = vec![
+            ("stabilising".to_string(), u.permanent_stabilizing, false, LoadKind::Permanent, "Stabilising permanent action".to_string(), "Stabilisierende ständige Einwirkung".to_string()),
+            ("destabilising-g".to_string(), u.permanent_destabilizing, true, LoadKind::Permanent, "Destabilising permanent action".to_string(), "Destabilisierende ständige Einwirkung".to_string()),
+        ];
+        loads.extend(u.variable_actions.iter().enumerate().map(|(index, action)| {
+            let tag = action_tag(index, &action.id);
+            (tag, action.destabilizing, true, LoadKind::Variable, format!("Destabilising variable action {}", action.id), format!("Destabilisierende veränderliche Einwirkung {}", action.id))
+        }));
+        for (tag, value, up, kind, en, de) in loads {
             if value > 1.0 {
                 let at = if up { below.clone() } else { top.clone() };
                 out.push(
-                    Spec::new(EntityKind::Load, format!("{}:{tag}", u.id), "upliftCases", Geometry::Load(LoadGlyph::Point { at: at.clone(), direction: Vec3::new(0.0, 0.0, if up { 1.0 } else { -1.0 }), magnitude: force(value), case: load_case(tag, kind) }), MaterialRole::Load { kind }, loc(&format!("{en} on {}", u.id), &format!("{de} auf {}", u.id)), LAYER_LOADS),
+                    Spec::new(EntityKind::Load, format!("{}:{tag}", u.id), "upliftCases", Geometry::Load(LoadGlyph::Point { at: at.clone(), direction: Vec3::new(0.0, 0.0, if up { 1.0 } else { -1.0 }), magnitude: force(value), case: load_case(&tag, kind) }), MaterialRole::Load { kind }, loc(&format!("{en} on {}", u.id), &format!("{de} auf {}", u.id)), LAYER_LOADS),
                     &[at],
                 );
             }

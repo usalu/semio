@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "structure": { "windowId": "fixture-window", "viewport": { "w": 1280, "h": 900, "dpr": 1 }, "nodes": [{ "path": "/fixture/scene", "kind": "componentScene", "visible": true, "rect": [10, 20, 200, 150] }] },
+  "accessibility": { "windows": [{ "windowId": "fixture-window", "windowGeneration": 7, "nodes": [{ "nodeId": 42, "key": "fixture-node", "role": "group" }] }] },
+  "canvas": { "x": 5, "y": 10, "width": 600, "height": 500 },
+  "binding": { "windowId": "fixture-window", "windowGeneration": 7, "nodeId": 42, "nodeKey": "fixture-node", "scenePath": "/fixture/scene", "documentId": "fixture-document", "imageKeys": ["old"], "point": { "x": 100, "y": 100 } }
+}

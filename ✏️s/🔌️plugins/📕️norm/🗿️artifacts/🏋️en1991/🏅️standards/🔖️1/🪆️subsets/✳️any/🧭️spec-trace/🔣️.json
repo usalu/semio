@@ -89,7 +89,8 @@
     "E14.13",
     "E14.14",
     "E14.15",
-    "E14.16"
+    "E14.16",
+    "E14.17"
    ]
   },
   {
@@ -106,7 +107,8 @@
     "E15.04",
     "E15.05",
     "E15.06",
-    "E15.07"
+    "E15.07",
+    "E15.09"
    ]
   },
   {
@@ -264,6 +266,7 @@
   "E14.14",
   "E14.15",
   "E14.16",
+  "E14.17",
   "E15.01",
   "E15.02",
   "E15.03",
@@ -271,6 +274,7 @@
   "E15.05",
   "E15.06",
   "E15.07",
+  "E15.09",
   "E16.01",
   "E16.02",
   "E16.03",
@@ -539,12 +543,13 @@
     "kind": "check",
     "checks": [
      "en1991.1-2.local-flame.",
-     "en1991.1-2.local-flux."
+     "en1991.1-2.local-flux.",
+     "en1991.1-2.local-plume."
     ]
    },
    "description": {
-    "en": "Localised fire per localFires row (Annex C): flame length L_f = −1.02 D + 0.0148 Q^(2/5), plume temperature θ(z) ≤ 900 °C below a ceiling the flame does not reach and the Hasemi heat flux ĥ under a ceiling it reaches against the assumed flux (constants of the horizontal flame length and the flux branches from registry rows, unverified)",
-    "de": "Örtlich begrenzter Brand je Zeile von localFires (Anhang C): Flammenlänge L_f = −1,02 D + 0,0148 Q^(2/5), Plumetemperatur θ(z) ≤ 900 °C unter einer nicht erreichten Decke und Hasemi-Wärmestrom ĥ unter einer erreichten Decke gegen den angesetzten Wärmestrom (Konstanten der horizontalen Flammenlänge und der Wärmestromäste aus Registerzeilen, ungeprüft)"
+    "en": "Localised fire per row of “Localised fires” (Annex C): flame length L_f = −1.02 D + 0.0148 Q^(2/5), plume temperature θ(z) ≤ 900 °C below a ceiling the flame does not reach and the Hasemi heat flux ĥ under a ceiling it reaches against the assumed flux (constants of the horizontal flame length and the flux branches from registry rows, unverified)",
+    "de": "Örtlich begrenzter Brand je Zeile von „Lokale Brände“ (Anhang C): Flammenlänge L_f = −1,02 D + 0,0148 Q^(2/5), Plumetemperatur θ(z) ≤ 900 °C unter einer nicht erreichten Decke und Hasemi-Wärmestrom ĥ unter einer erreichten Decke gegen den angesetzten Wärmestrom (Konstanten der horizontalen Flammenlänge und der Wärmestromäste aus Registerzeilen, ungeprüft)"
    }
   },
   {
@@ -729,8 +734,8 @@
     ]
    },
    "description": {
-    "en": "Snow guard force F_s = s b sin α per snowGuards row (5.3.8, 6.3): the snow load s of the roof the guard stands on, the slope length b behind the guard and the roof pitch against the assumed line force",
-    "de": "Schneefanggitterkraft F_s = s b sin α je Zeile von snowGuards (5.3.8, 6.3): Schneelast s des Daches, auf dem das Gitter steht, Dachflächenlänge b hinter dem Gitter und Dachneigung gegen die angesetzte Linienkraft"
+    "en": "Snow guard force F_s = s b sin α per row of “Snow guards” (5.3.8, 6.3): the snow load s of the roof the guard stands on, the slope length b behind the guard and the roof pitch against the assumed line force",
+    "de": "Schneefanggitterkraft F_s = s b sin α je Zeile von „Schneefanggitter“ (5.3.8, 6.3): Schneelast s des Daches, auf dem das Gitter steht, Dachflächenlänge b hinter dem Gitter und Dachneigung gegen die angesetzte Linienkraft"
    }
   },
   {
@@ -893,12 +898,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E14.07"
+     "en1991.1-4.cpe10.",
+     "en1991.1-4.cpe1."
     ]
    },
    "description": {
-    "en": "External pressure coefficients of vertical walls (7.2.2, Table 7.1), realised as the c_pe,10 check",
-    "de": "Außendruckbeiwerte lotrechter Wände (7.2.2, Tabelle 7.1), umgesetzt als c_pe,10-Nachweis"
+    "en": "External pressure coefficients of vertical walls (7.2.2, Table 7.1), realised as the c_pe,10 and c_pe,1 checks",
+    "de": "Außendruckbeiwerte lotrechter Wände (7.2.2, Tabelle 7.1), umgesetzt als c_pe,10- und c_pe,1-Nachweis"
    }
   },
   {
@@ -910,8 +916,8 @@
     "entry": "E14.08"
    },
    "description": {
-    "en": "External pressure coefficients of flat, monopitch, duopitch and hipped roofs (7.2.3, Tables 7.2-7.5), realised as a design case",
-    "de": "Außendruckbeiwerte für Flach-, Pult-, Sattel- und Walmdächer (7.2.3, Tabellen 7.2-7.5), umgesetzt als Bemessungsfall"
+    "en": "External pressure coefficients of walls, flat and duopitch roofs (7.2.2 to 7.2.5, Tables 7.1, 7.2 and 7.4a), realised as a design case; monopitch (Tables 7.3a and 7.3b) and hipped roofs (Table 7.5) stay open until their tables are entered",
+    "de": "Außendruckbeiwerte für Wände, Flach- und Satteldächer (7.2.2 bis 7.2.5, Tabellen 7.1, 7.2 und 7.4a), umgesetzt als Bemessungsfall; Pultdächer (Tabellen 7.3a und 7.3b) und Walmdächer (Tabelle 7.5) bleiben offen, bis ihre Tabellen eingegeben sind"
    }
   },
   {
@@ -962,7 +968,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E14.12"
+     "en1991.1-4.dyn-cscd."
     ]
    },
    "description": {
@@ -977,12 +983,15 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.1-4.bridge-wind."
+     "en1991.1-4.bridge-wind.",
+     "en1991.1-4.bridge-wind-vertical.",
+     "en1991.1-4.bridge-wind-longitudinal.",
+     "en1991.1-4.bridge-wind-reaction."
     ]
    },
    "description": {
-    "en": "Wind actions on bridges F_W = ½ ρ v_b² C A_ref,x (Section 8), realised as the bridge-wind check",
-    "de": "Windwirkungen auf Brücken F_W = ½ ρ v_b² C A_ref,x (Abschnitt 8), umgesetzt als Brückenwind-Nachweis"
+    "en": "Wind actions on bridges F_W = ½ ρ v_b² C A_ref,x (Section 8), realised as the bridge-wind check with the vertical and longitudinal forces and the reactions",
+    "de": "Windwirkungen auf Brücken F_W = ½ ρ v_b² C A_ref,x (Abschnitt 8), umgesetzt als Brückenwind-Nachweis mit Vertikal- und Längskraft und Auflagerkräften"
    }
   },
   {
@@ -992,12 +1001,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E14.14"
+     "en1991.1-4.vortex-shedding.",
+     "en1991.1-4.vortex-scruton.",
+     "en1991.1-4.vortex-reynolds."
     ]
    },
    "description": {
-    "en": "Vortex shedding, galloping, interference and ovalling (Annex E), realised as the vortex-shedding check",
-    "de": "Wirbelerregung, Galloping, Interferenz und Ovalling (Anhang E), umgesetzt als Wirbelerregungs-Nachweis"
+    "en": "Vortex shedding, galloping, interference and ovalling (Annex E), realised as the vortex-shedding check with the Scruton and Reynolds numbers",
+    "de": "Wirbelerregung, Galloping, Interferenz und Ovalling (Anhang E), umgesetzt als Wirbelerregungs-Nachweis mit Scruton- und Reynolds-Zahl"
    }
   },
   {
@@ -1007,7 +1018,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E14.15"
+     "en1991.1-4.dyn-frequency."
     ]
    },
    "description": {
@@ -1026,6 +1037,22 @@
    "description": {
     "en": "Further force coefficients including frictional drag F_fr = c_fr q_p A_fr (7.6-7.13), realised as a design case",
     "de": "Weitere Kraftbeiwerte einschließlich Reibungskraft F_fr = c_fr q_p A_fr (7.6-7.13), umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "E14.17",
+   "clause": "EN 1991-1-4 7.2.3-7.2.6",
+   "entity": "roofSurfaces",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1991.1-4.roof-surface-cpe.",
+     "en1991.1-4.roof-surface-extent."
+    ]
+   },
+   "description": {
+    "en": "Roof surfaces of the building model per row of “Roof surfaces” (7.2.3 to 7.2.6, Tables 7.2 to 7.5): c_pe,10 of the wind face a surface names against the tabulated load case of its shape and pitch, and its extent inside the building depth (clause not compared with the printed standard, unverified)",
+    "de": "Dachflächen des Gebäudemodells je Zeile von „Dachflächen (je Fassade)“ (7.2.3 bis 7.2.6, Tabellen 7.2 bis 7.5): c_pe,10 der von der Dachfläche benannten Windfläche gegen den tabellierten Lastfall ihrer Form und Neigung sowie ihre Ausdehnung innerhalb der Gebäudetiefe (Abschnitt nicht mit der gedruckten Norm verglichen, ungeprüft)"
    }
   },
   {
@@ -1050,12 +1077,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E15.02"
+     "en1991.1-5.section-gradient.",
+     "en1991.1-5.section-curvature.",
+     "en1991.1-5.section-rotation."
     ]
    },
    "description": {
-    "en": "Vertical linear temperature difference of bridge decks (6.1.4, Table 6.1), realised as the section-gradient check",
-    "de": "Linearer vertikaler Temperaturunterschied von Brückenüberbauten (6.1.4, Tabelle 6.1), umgesetzt als Temperaturgradienten-Nachweis"
+    "en": "Vertical linear temperature difference of bridge decks (6.1.4, Table 6.1), realised as the section-gradient check with the curvature and the end rotation it causes",
+    "de": "Linearer vertikaler Temperaturunterschied von Brückenüberbauten (6.1.4, Tabelle 6.1), umgesetzt als Temperaturgradienten-Nachweis mit der daraus folgenden Krümmung und Endverdrehung"
    }
   },
   {
@@ -1094,7 +1123,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "E15.05"
+     "en1991.1-5.section-expansion."
     ]
    },
    "description": {
@@ -1128,6 +1157,21 @@
    "description": {
     "en": "Temperature gradient through the shell of industrial structures such as chimneys and silos (A.1), realised as a design case",
     "de": "Temperaturgradient durch die Schale von Industriebauwerken wie Schornsteinen und Silos (A.1), umgesetzt als Bemessungsfall"
+   }
+  },
+  {
+   "id": "E15.09",
+   "clause": "EN 1991-1-5 6.1.5",
+   "entity": "thermalSections",
+   "realisation": {
+    "kind": "check",
+    "checks": [
+     "en1991.1-5.section-combination."
+    ]
+   },
+   "description": {
+    "en": "Simultaneity of the uniform and the linear temperature component of bridge decks per row of “Thermal sections” (6.1.5): the larger of dT_N + omega_M dT_M and omega_N dT_N + dT_M (clause and factors not compared with the printed standard, unverified)",
+    "de": "Gleichzeitigkeit des konstanten und des linearen Temperaturanteils von Brückenüberbauten je Zeile von „Temperaturquerschnitte“ (6.1.5): der größere Wert aus dT_N + omega_M dT_M und omega_N dT_N + dT_M (Abschnitt und Beiwerte nicht mit der gedruckten Norm verglichen, ungeprüft)"
    }
   },
   {
@@ -1228,7 +1272,8 @@
     "kind": "check",
     "checks": [
      "en1991.1-7.impact-force.",
-     "en1991.1-7.accidental.none"
+     "en1991.1-7.accidental.none",
+     "en1991.1-7.impact-lateral."
     ]
    },
    "description": {
@@ -1262,8 +1307,8 @@
     ]
    },
    "description": {
-    "en": "Tables 4.4-4.5 are not reproduced: the design forces F_dx, F_dy are entered and flagged unverified (ndp.en1991.1-7.derailment-table)",
-    "de": "Die Tabellen 4.4-4.5 sind nicht abgebildet: die Bemessungskräfte F_dx, F_dy werden eingegeben und als ungeprüft gekennzeichnet (ndp.en1991.1-7.derailment-table)"
+    "en": "Tables 4.4-4.5 are not reproduced: the design forces F_dx, F_dy are entered and flagged unverified",
+    "de": "Die Tabellen 4.4-4.5 sind nicht abgebildet: die Bemessungskräfte F_dx, F_dy werden eingegeben und als ungeprüft gekennzeichnet"
    }
   },
   {
@@ -1307,8 +1352,8 @@
     ]
    },
    "description": {
-    "en": "T = factor (g + psi q) s L limited to 75 kN, lesser value governs; factors and cap from the registry (unverified); notional removal and key elements stay catalogue entries",
-    "de": "T = Faktor (g + psi q) s L begrenzt auf 75 kN, der kleinere Wert maßgebend; Faktoren und Grenzwert aus dem Register (ungeprüft); gedachter Wegfall und Schlüsselelemente bleiben Katalogeinträge"
+    "en": "T = factor (g + psi q) s L, at least 75 kN, the greater value governs; factors and minimum from the registry (unverified); notional removal and key elements stay catalogue entries",
+    "de": "T = Faktor (g + psi q) s L, mindestens 75 kN, der größere Wert maßgebend; Faktoren und Mindestwert aus dem Register (ungeprüft); gedachter Wegfall und Schlüsselelemente bleiben Katalogeinträge"
    }
   },
   {
@@ -1332,12 +1377,13 @@
     "kind": "check",
     "checks": [
      "en1991.1-7.impact-force.",
-     "en1991.1-7.impact."
+     "en1991.1-7.impact.",
+     "en1991.1-7.impact-energy."
     ]
    },
    "description": {
-    "en": "elastic force F = v sqrt(k m) per impact action; the energy method stays a catalogue entry",
-    "de": "elastische Kraft F = v sqrt(k m) je Anpralleinwirkung; das Energieverfahren bleibt ein Katalogeintrag"
+    "en": "elastic force F = v sqrt(k m) per impact action; the kinetic energy is reported, the energy method stays a catalogue entry",
+    "de": "elastische Kraft F = v sqrt(k m) je Anpralleinwirkung; die kinetische Energie wird ausgewiesen, das Energieverfahren bleibt ein Katalogeintrag"
    }
   },
   {
@@ -1348,7 +1394,8 @@
     "kind": "check",
     "checks": [
      "en1991.1-7.gas-explosion.",
-     "en1991.1-7.explosion."
+     "en1991.1-7.explosion.",
+     "en1991.1-7.gas-explosion-domain."
     ]
    },
    "description": {
@@ -1358,18 +1405,20 @@
   },
   {
    "id": "E17.10",
-   "clause": "EN 1991-1-7 Annex E",
+   "clause": "EN 1991-1-7:2006 Scope",
    "entity": "",
    "realisation": {
-    "kind": "not-modelled",
+    "kind": "out-of-scope",
+    "edition": "EN 1991-1-7:2006 + AC:2010",
+    "source": "https://www.dinmedia.de/en/standard/din-en-1991-1-7/134861761",
     "reason": {
-     "en": "The spec states that Annex E is not used; the catalogue id E17.10 (external explosion overpressure) drifted from the spec and is a different quantity.",
-     "de": "Die Spezifikation besagt, dass Anhang E nicht verwendet wird; die Katalogkennung E17.10 (Überdruck aus Außenexplosion) ist von der Spezifikation abgewichen und bezeichnet eine andere Größe."
+     "en": "The project excludes external explosions from this edition's scope. Its annexes run from A to D. The catalogue entry for external overpressure is a separate quantity.",
+     "de": "Das Projekt schließt Außenexplosionen für diese Ausgabe aus. Die Ausgabe enthält die Anhänge A bis D. Der Katalogeintrag zum Überdruck aus Außenexplosion bezeichnet eine eigenständige Größe."
     }
    },
    "description": {
-    "en": "Annex E external explosions are not used by the spec and not modelled",
-    "de": "Außenexplosionen (Anhang E) werden von der Spezifikation nicht verwendet und sind nicht modelliert"
+    "en": "External explosions fall outside this project’s accidental-action scope.",
+    "de": "Außenexplosionen liegen außerhalb des Projektumfangs für außergewöhnliche Einwirkungen."
    }
   },
   {
@@ -1465,7 +1514,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.2.dispersal-footprint."
+     "en1991.2.dispersal-footprint"
     ]
    },
    "description": {
@@ -1527,12 +1576,13 @@
     "kind": "check",
     "checks": [
      "en1991.2.fatigue-axle.",
-     "en1991.2.fatigue-udl."
+     "en1991.2.fatigue-udl.",
+     "en1991.2.fatigue-vehicle."
     ]
    },
    "description": {
-    "en": "Road fatigue load models per fatigueModels row (4.6): FLM1 axle load 0.7 Q_ik and distributed load 0.3 q_ik of the lane, FLM3 single vehicle of four 120 kN axles (axle spacings 1.2, 6.0, 1.2 m) against the assumed loads (registry factors, unverified); FLM2, FLM4, FLM5 (Table 4.7 and traffic records) and the damage-equivalence method of Annex B are not modelled",
-    "de": "Straßenverkehrs-Ermüdungslastmodelle je Zeile von fatigueModels (4.6): FLM1-Achslast 0,7 Q_ik und Flächenlast 0,3 q_ik des Fahrstreifens, FLM3-Einzelfahrzeug mit vier Achsen zu 120 kN (Achsabstände 1,2, 6,0, 1,2 m) gegen die angesetzten Lasten (Registerfaktoren, ungeprüft); FLM2, FLM4, FLM5 (Tabelle 4.7 und Verkehrsaufzeichnungen) und das Schädigungsäquivalenzverfahren von Anhang B sind nicht modelliert"
+    "en": "Road fatigue load models per row of “Fatigue load models” (4.6): FLM1 axle load 0.7 Q_ik and distributed load 0.3 q_ik of the lane, FLM3 single vehicle of four 120 kN axles (axle spacings 1.2, 6.0, 1.2 m) against the assumed loads (registry factors, unverified); FLM2, FLM4, FLM5 (Table 4.7 and traffic records) and the damage-equivalence method of Annex B are not modelled",
+    "de": "Straßenverkehrs-Ermüdungslastmodelle je Zeile von „Ermüdungslastmodelle“ (4.6): FLM1-Achslast 0,7 Q_ik und Flächenlast 0,3 q_ik des Fahrstreifens, FLM3-Einzelfahrzeug mit vier Achsen zu 120 kN (Achsabstände 1,2; 6,0; 1,2 m) gegen die angesetzten Lasten (Registerfaktoren, ungeprüft); FLM2, FLM4, FLM5 (Tabelle 4.7 und Verkehrsaufzeichnungen) und das Schädigungsäquivalenzverfahren von Anhang B sind nicht modelliert"
    }
   },
   {
@@ -1543,12 +1593,13 @@
     "kind": "check",
     "checks": [
      "en1991.2.collision-x.",
-     "en1991.2.collision-y."
+     "en1991.2.collision-y.",
+     "en1991.2.collision-height."
     ]
    },
    "description": {
-    "en": "Vehicle collision on a support at deck level or on the soffit per supportCollisions row (4.7): force in driving direction F_dx and across it F_dy (deck level only) against the assumed forces, position on the bridge and height of the line of action (registry forces, the spec marks the values [V], unverified)",
-    "de": "Fahrzeuganprall an eine Stütze auf Deckebene oder an die Unterseite je Zeile von supportCollisions (4.7): Kraft in Fahrtrichtung F_dx und quer dazu F_dy (nur Deckebene) gegen die angesetzten Kräfte, Lage auf der Brücke und Höhe der Wirkungslinie (Registerkräfte, die Spezifikation markiert die Werte mit [V], ungeprüft)"
+    "en": "Vehicle collision on a support at deck level or on the soffit per row of “Support collisions” (4.7): force in driving direction F_dx and across it F_dy (deck level only) against the assumed forces, position on the bridge and height of the line of action (registry forces, the spec marks the values [V], unverified)",
+    "de": "Fahrzeuganprall an eine Stütze auf Deckebene oder an die Unterseite je Zeile von „Anpralle an Stützen“ (4.7): Kraft in Fahrtrichtung F_dx und quer dazu F_dy (nur Deckebene) gegen die angesetzten Kräfte, Lage auf der Brücke und Höhe der Wirkungslinie (Registerkräfte, die Spezifikation markiert die Werte mit [V], ungeprüft)"
    }
   },
   {
@@ -1575,7 +1626,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.2.footbridge-walking."
+     "en1991.2.footbridge-walking"
     ]
    },
    "description": {
@@ -1622,7 +1673,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.2.rail-dynamic."
+     "en1991.2.rail-dynamic"
     ]
    },
    "description": {
@@ -1639,8 +1690,8 @@
     "entry": "E2.17"
    },
    "description": {
-    "en": "Rail centrifugal force Q_tk with the factor f; traction (33 kN/m, at most 1000 kN) and braking (20 kN/m, at most 6000 kN) of 6.5.3 are outputs of the same catalogue entry via the optional input loaded_length, realised as a design case",
-    "de": "Fliehkraft Q_tk der Eisenbahn mit dem Faktor f; Anfahr- (33 kN/m, höchstens 1000 kN) und Bremskraft (20 kN/m, höchstens 6000 kN) nach 6.5.3 sind über die optionale Eingabe loaded_length Ausgaben desselben Katalogeintrags, umgesetzt als Bemessungsfall"
+    "en": "Rail centrifugal force Q_tk with the factor f; traction (33 kN/m, at most 1000 kN) and braking (20 kN/m, at most 6000 kN) of 6.5.3 are outputs of the same catalogue entry via the optional input “Loaded length”, realised as a design case",
+    "de": "Fliehkraft Q_tk der Eisenbahn mit dem Faktor f; Anfahr- (33 kN/m, höchstens 1000 kN) und Bremskraft (20 kN/m, höchstens 6000 kN) nach 6.5.3 sind über die optionale Eingabe „Belastete Länge“ Ausgaben desselben Katalogeintrags, umgesetzt als Bemessungsfall"
    }
   },
   {
@@ -1669,8 +1720,8 @@
     ]
    },
    "description": {
-    "en": "Derailment actions on a railway bridge per railDerailments row (6.7.1): design situation I (45 kN/m, spec value) or II (1.4 alpha q_vk of the LM71, recalled), the loaded length of 20 m and the offset from the track axis within 1.5 times the track gauge against the assumed line load, length and offset (every value an unverified registry row); the derailment cases of EN 1991-1-7 stay with E17.03",
-    "de": "Entgleisungseinwirkungen auf einer Eisenbahnbrücke je Zeile von railDerailments (6.7.1): Bemessungssituation I (45 kN/m, Spezifikationswert) oder II (1,4 alpha q_vk des LM71, erinnert), belastete Länge von 20 m und Abstand von der Gleisachse innerhalb des 1,5-fachen der Spurweite gegen die angesetzte Linienlast, Länge und Abstand (jeder Wert eine ungeprüfte Registerzeile); die Entgleisungsfälle nach EN 1991-1-7 bleiben bei E17.03"
+    "en": "Derailment actions on a railway bridge per row of “Rail derailments” (6.7.1): design situation I or II (1.4 alpha q_vk of the LM71, read in print; in I the axle loads act in addition), the loaded length of 20 m and the offset from the track axis within 1.5 times the track gauge against the assumed line load, length and offset (every value an unverified registry row); the derailment cases of EN 1991-1-7 stay with E17.03",
+    "de": "Entgleisungseinwirkungen auf einer Eisenbahnbrücke je Zeile von „Eisenbahn-Entgleisungen“ (6.7.1): Bemessungssituation I oder II (1,4 alpha q_vk des LM71, im Druck gelesen; in I wirken zusätzlich die Achslasten), belastete Länge von 20 m und Abstand von der Gleisachse innerhalb des 1,5-fachen der Spurweite gegen die angesetzte Linienlast, Länge und Abstand (jeder Wert eine ungeprüfte Registerzeile); die Entgleisungsfälle nach EN 1991-1-7 bleiben bei E17.03"
    }
   },
   {
@@ -1688,8 +1739,8 @@
     ]
    },
    "description": {
-    "en": "Rail load groups gr11 to gr31 per railLoadGroups row (Table 6.11): the component factors entered from the table (the table values are not in the repository, the factors are inputs in 0 to 1), the group axle load, distributed load, longitudinal force (larger of traction and braking) and lateral force (nosing) against the factored characteristic bases, and the combination values psi_0, psi_1, psi_2 of the group axle load from EN 1990 Table A2.3 (registry rows, unverified)",
-    "de": "Eisenbahn-Lastgruppen gr11 bis gr31 je Zeile von railLoadGroups (Tabelle 6.11): die aus der Tabelle eingegebenen Komponentenfaktoren (die Tabellenwerte liegen nicht im Repository, die Faktoren sind Eingaben von 0 bis 1), Gruppen-Achslast, -Streckenlast, -Längskraft (größere aus Anfahren und Bremsen) und -Querkraft (Schlingern) gegen die gewichteten charakteristischen Grundwerte sowie die Kombinationswerte psi_0, psi_1, psi_2 der Gruppen-Achslast nach EN 1990 Tabelle A2.3 (Registerzeilen, ungeprüft)"
+    "en": "Rail load groups gr11 to gr31 per row of “Rail load groups” (Table 6.11): the component factors entered from the table (the table values are not in the repository, the factors are inputs in 0 to 1), the group axle load, distributed load, longitudinal force (larger of traction and braking) and lateral force (nosing) against the factored characteristic bases, and the combination values psi_0, psi_1, psi_2 of the group axle load from EN 1990 Table A2.3 (registry rows, unverified)",
+    "de": "Eisenbahn-Lastgruppen gr11 bis gr31 je Zeile von „Eisenbahn-Lastgruppen“ (Tabelle 6.11): die aus der Tabelle eingegebenen Komponentenfaktoren (die Tabellenwerte liegen nicht im Repository, die Faktoren sind Eingaben von 0 bis 1), Gruppen-Achslast, -Streckenlast, -Längskraft (größere aus Anfahren und Bremsen) und -Querkraft (Schlingern) gegen die gewichteten charakteristischen Grundwerte sowie die Kombinationswerte psi_0, psi_1, psi_2 der Gruppen-Achslast nach EN 1990 Tabelle A2.3 (Registerzeilen, ungeprüft)"
    }
   },
   {
@@ -1729,8 +1780,8 @@
     ]
    },
    "description": {
-    "en": "Dynamic factor phi_3 = 1 - dm/m (1 + beta_3) of a suddenly released payload fraction per crane hoist row (2.5, beta_3 grab 0.5 and magnet 1.0 from registry rows, unverified); phi_2 from the hoisting class and speed is realised by the crane wheel checks, phi_1 and phi_4 to phi_7 stay in the design case E3.01",
-    "de": "Dynamischer Beiwert phi_3 = 1 - dm/m (1 + beta_3) eines plötzlich abgeworfenen Lastanteils je Hubwerkszeile (2.5, beta_3 Greifer 0,5 und Magnet 1,0 aus Registerzeilen, ungeprüft); phi_2 aus Hubklasse und Geschwindigkeit steckt in den Kranradlast-Prüfungen, phi_1 und phi_4 bis phi_7 bleiben im Bemessungsfall E3.01"
+    "en": "Dynamic factor phi_3 = 1 - dm/m (1 + β₃) of a suddenly released payload fraction per crane hoist row (2.5, β₃ grab 0.5 and magnet 1.0 from registry rows, unverified); phi_2 from the hoisting class and speed is realised by the crane wheel checks, phi_1 and phi_4 to phi_7 stay in the design case E3.01",
+    "de": "Dynamischer Beiwert phi_3 = 1 - dm/m (1 + β₃) eines plötzlich abgeworfenen Lastanteils je Hubwerkszeile (2.5, β₃ Greifer 0,5 und Magnet 1,0 aus Registerzeilen, ungeprüft); phi_2 aus Hubklasse und Geschwindigkeit steckt in den Kranradlast-Prüfungen, phi_1 und phi_4 bis phi_7 bleiben im Bemessungsfall E3.01"
    }
   },
   {
@@ -1814,7 +1865,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.3.machine-force."
+     "en1991.3.machine-force"
     ]
    },
    "description": {
@@ -1844,7 +1895,7 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1991.4.bulk-k-mean."
+     "en1991.4.bulk-k-mean"
     ]
    },
    "description": {
@@ -1927,8 +1978,8 @@
     ]
    },
    "description": {
-    "en": "Dust explosion of a silo per dustExplosions row: the vent area against the area the reduced explosion pressure requires after Bartknecht A = [3.264e-5 p_max K_St p_red^-0.569 + 0.27 (p_stat - 0.1) p_red^-0.5] V^0.753 (pressures in bar, validity range of the formula checked, every constant an unverified registry row) and the ratio p_red / p_max; the spec line states no value",
-    "de": "Staubexplosion eines Silos je Zeile von dustExplosions: die Entlastungsfläche gegen die nach Bartknecht erforderliche Fläche A = [3,264e-5 p_max K_St p_red^-0,569 + 0,27 (p_stat - 0,1) p_red^-0,5] V^0,753 (Drücke in bar, Gültigkeitsbereich der Formel geprüft, jede Konstante eine ungeprüfte Registerzeile) und das Verhältnis p_red / p_max; die Spezifikationszeile nennt keinen Wert"
+    "en": "Dust explosion of a silo per row of “Dust explosions”: the vent area against the area the reduced explosion pressure requires after Bartknecht A = [3.264e-5 p_max K_St p_red^-0.569 + 0.27 (p_stat - 0.1) p_red^-0.5] V^0.753 (pressures in bar, validity range of the formula checked, every constant an unverified registry row) and the ratio p_red / p_max; the spec line states no value",
+    "de": "Staubexplosion eines Silos je Zeile von „Staubexplosionen“: die Entlastungsfläche gegen die nach Bartknecht erforderliche Fläche A = [3,264e-5 p_max K_St p_red^-0,569 + 0,27 (p_stat - 0,1) p_red^-0,5] V^0,753 (Drücke in bar, Gültigkeitsbereich der Formel geprüft, jede Konstante eine ungeprüfte Registerzeile) und das Verhältnis p_red / p_max; die Spezifikationszeile nennt keinen Wert"
    }
   },
   {

@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "PDF editor OCR command extension draft",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "page",
+        "language"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ocr-begin"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "language": {
+          "enum": [
+            "en",
+            "de"
+          ]
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "custody",
+        "proposal"
+      ],
+      "properties": {
+        "kind": {
+          "const": "ocr-apply"
+        },
+        "custody": {
+          "$ref": "urn:semio:ticket:ocr-custody"
+        },
+        "proposal": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]{0,19}$"
+        }
+      }
+    }
+  ]
+}

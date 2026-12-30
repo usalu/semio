@@ -148,14 +148,14 @@ impl Sec {
         self.strip((0.0, 1.0), g.z_bot, g.zc).0 / (g.zc - g.z_bot)
     }
 
-    /// 🌀 Equivalent thin-walled section of the outer loop with the wall at least `t_min`; with holes the wall is limited to the wall of the hollow section (6.3.1(1)).
+    /// 🌀 Equivalent thin-walled section of the outer loop with the wall at least `t_min`; with holes the wall is limited to the wall of the hollow section (6.3.1(1)); `None` when no closed ring of that wall fits into the section.
     pub fn torsion_section(&self, t_min: f64) -> Option<Torsion> {
         let outer = self.loops.iter().find(|l| !l.hole)?;
         let (a, u) = (moments(&outer.pts).a, perimeter(&outer.pts));
         if a <= 0.0 || u <= 0.0 { return None; }
         let holes: Vec<&[(f64, f64)]> = self.loops.iter().filter(|l| l.hole).map(|l| l.pts.as_slice()).collect();
-        let (a, u, t_ef, a_k, u_k) = shear_torsion::thin_walled_t(&outer.pts, (a / u).min(shear_torsion::hollow_wall(&outer.pts, &holes)).max(t_min));
-        Some(Torsion { a, u, t_ef, a_k, u_k })
+        let (a, u, t_ef, a_k, u_k) = shear_torsion::thin_walled_t(&outer.pts, (a / u).max(t_min).min(shear_torsion::hollow_wall(&outer.pts, &holes)));
+        shear_torsion::closes(a_k, u_k).then_some(Torsion { a, u, t_ef, a_k, u_k })
     }
 
     /// 🧲 Concrete area within `hc` of the tension face (bottom for sagging), the A_c,eff of 7.3.2(3).
@@ -173,12 +173,40 @@ impl Sec {
         (hc, self.tension_face_area(hc))
     }
 
+    /// 🔩 The tension bars within `hc` of the tension face, the A_s of ρ_p,eff in A_c,eff (7.3.2(3)); every tension bar where none lies that low.
+    pub fn crack_bars(&self, hc: f64) -> Vec<Bar> {
+        let (lo, zc) = (self.extent((0.0, 1.0)).0, self.gross_props().zc);
+        let tension: Vec<Bar> = self.bars.iter().filter(|b| b.z < zc).copied().collect();
+        let near: Vec<Bar> = tension.iter().filter(|b| b.z <= lo + hc + 1e-6).copied().collect();
+        if near.is_empty() { tension } else { near }
+    }
+
+    /// ⚖️ Equivalent diameter φ_eq = Σφ² / Σφ of the tension bars (Eq. 7.12), `None` without such bars.
+    pub fn equivalent_diameter(&self) -> Option<f64> {
+        let (squares, sum) = self.tension_diameters().fold((0.0, 0.0), |t, phi| (t.0 + phi * phi, t.1 + phi));
+        (sum > 0.0).then(|| squares / sum)
+    }
+
+    fn tension_diameters(&self) -> impl Iterator<Item = f64> + '_ {
+        let zc = self.gross_props().zc;
+        self.bars.iter().filter(move |b| b.z < zc).map(|b| (4.0 * b.a / std::f64::consts::PI).sqrt())
+    }
+
+    /// ↔️ Widest distance between neighbouring tension bars across the section (7.3.4(3)), `None` with fewer than two positions.
+    pub fn widest_spacing(&self) -> Option<f64> {
+        let zc = self.gross_props().zc;
+        let mut ys: Vec<f64> = self.bars.iter().filter(|b| b.z < zc).map(|b| b.y).collect();
+        ys.sort_by(f64::total_cmp);
+        ys.windows(2).map(|y| y[1] - y[0]).filter(|gap| *gap > 1e-6).reduce(f64::max)
+    }
+
     /// 🎨 The solid outline between the heights `z_lo` and `z_hi` as polygons (mm) for drawing, such as the effective tension area A_c,eff.
     pub fn band(&self, z_lo: f64, z_hi: f64) -> Vec<Vec<(f64, f64)>> {
         self.loops.iter().filter(|l| !l.hole).map(|l| clip(&clip(&l.pts, (0.0, 1.0), z_lo, true), (0.0, 1.0), z_hi, false)).filter(|p| p.len() >= 3).collect()
     }
 
     fn elastic_forces(&self, eps0: f64, kappa: f64, uncracked: bool) -> (f64, f64) {
+        effort::add((self.loops.iter().map(|l| 2 * l.pts.len()).sum::<usize>() + self.bars.len()) as u64);
         let mut q = Moments::default();
         for l in &self.loops {
             let kept = if uncracked || (kappa == 0.0 && eps0 > 0.0) {
@@ -205,30 +233,23 @@ impl Sec {
     }
 
     fn elastic_strain(&self, kappa: f64, n_ed: f64, uncracked: bool) -> Option<f64> {
-        let (mut lo, mut hi) = (-0.5, 0.5);
-        if self.elastic_forces(lo, kappa, uncracked).0 > n_ed || self.elastic_forces(hi, kappa, uncracked).0 < n_ed { return None; }
-        for _ in 0..60 {
-            let mid = 0.5 * (lo + hi);
-            if self.elastic_forces(mid, kappa, uncracked).0 < n_ed { lo = mid } else { hi = mid }
-        }
-        Some(0.5 * (lo + hi))
+        let excess = |eps0: f64| self.elastic_forces(eps0, kappa, uncracked).0 - n_ed;
+        let (low, high) = ((-0.5, excess(-0.5)), (0.5, excess(0.5)));
+        if low.1 > 0.0 || high.1 < 0.0 { return None; }
+        Some(rising_root(excess, low, high, 1e-18))
     }
 
     /// 🧊 Linear-elastic state under `m_ed` (N·mm, compression at +z positive) and `n_ed` (N, compression positive): concrete in tension is zero (state II) or linear (`uncracked`, state I), bars and tendons are linear with E_s and E_p and carry their pre-strain; `None` when the loads cannot be balanced.
     pub fn elastic(&self, m_ed: f64, n_ed: f64, uncracked: bool) -> Option<Elastic> {
         let g = self.gross_props();
         let depth = g.z_top - g.z_bot;
-        if depth <= 0.0 || g.area <= 0.0 { return None; }
-        let moment = |k: f64| self.elastic_strain(k, n_ed, uncracked).map(|e| self.elastic_forces(e, k, uncracked).1);
-        let (mut lo, mut hi) = (-0.05 / depth, 0.05 / depth);
-        if m_ed < moment(lo)? || m_ed > moment(hi)? { return None; }
-        for _ in 0..70 {
-            let mid = 0.5 * (lo + hi);
-            if moment(mid)? < m_ed { lo = mid } else { hi = mid }
-        }
-        let kappa = 0.5 * (lo + hi);
+        if !(depth > 0.0 && g.area > 0.0) { return None; }
+        let excess = |bend: f64| self.elastic_strain(bend / depth, n_ed, uncracked).map(|e| self.elastic_forces(e, bend / depth, uncracked).1 - m_ed);
+        let (low, high) = ((-0.05, excess(-0.05)?), (0.05, excess(0.05)?));
+        if low.1 > 0.0 || high.1 < 0.0 { return None; }
+        let kappa = rising_root(|bend| excess(bend).unwrap_or(f64::NAN), low, high, 1e-18) / depth;
         let eps0 = self.elastic_strain(kappa, n_ed, uncracked)?;
-        let x = if kappa.abs() < 1e-15 { depth } else if kappa > 0.0 { (g.z_top + eps0 / kappa).clamp(0.0, depth) } else { (-eps0 / kappa - g.z_bot).clamp(0.0, depth) };
+        let x = if kappa.abs() < 1e-15 { if eps0 < 0.0 { 0.0 } else { depth } } else if kappa > 0.0 { (g.z_top + eps0 / kappa).clamp(0.0, depth) } else { (-eps0 / kappa - g.z_bot).clamp(0.0, depth) };
         let z_face = if kappa >= 0.0 { g.z_top } else { g.z_bot };
         let stress: Vec<f64> = self.bars.iter().map(|b| self.es * (eps0 + kappa * b.z)).collect();
         let largest = |pick: fn(f64) -> f64| Some(stress.iter().map(|s| pick(*s)).fold(0.0, f64::max)).filter(|v| v.is_finite()).unwrap_or(0.0);
@@ -251,7 +272,6 @@ pub struct Geo {
     pub area: f64,
     pub h: f64,
     pub i_y: f64,
-    pub i_min: f64,
     pub zc_top: f64,
     pub zc_bot: f64,
     pub b_w: f64,
@@ -272,7 +292,6 @@ impl Geo {
             area: g.area * 1e-6,
             h: (g.z_top - g.z_bot) * 1e-3,
             i_y: g.i_y * 1e-12,
-            i_min: g.i_y.min(g.i_z) * 1e-12,
             zc_top: (g.z_top - g.zc) * 1e-3,
             zc_bot: (g.zc - g.z_bot) * 1e-3,
             b_w: sec.web_width() * 1e-3,
@@ -295,11 +314,6 @@ impl Geo {
         if self.b_w * self.d > 0.0 { self.a_s / (self.b_w * self.d) } else { 0.0 }
     }
 
-    /// 📐️ Radius of gyration about the weak axis, i = √(I_min / A).
-    pub fn radius(&self) -> f64 {
-        if self.area > 0.0 { (self.i_min / self.area).sqrt() } else { 0.0 }
-    }
-
     /// 📏 Smallest overall dimension for the fire tables (5.6): the web width of beams and bridges, the smaller side of columns, walls and tension members, the depth of slabs.
     pub fn fire_dimension(&self, kind: MemberKind) -> f64 {
         match kind {
@@ -315,21 +329,21 @@ pub fn sg01(c: &Case) -> R {
     let s = section_of(c)?;
     let g = s.gross_props();
     let mut v = vec![
-        Outcome::mm2("area", "Gross area A_c", "Bruttofläche A_c", g.area, "polygon, holes subtract".into()),
-        Outcome::info("i_y", "Second moment I_y (mm⁴)", "Flächenmoment I_y (mm⁴)", QuantityKind::Dimensionless, g.i_y, "about the centroidal y axis".into()),
-        Outcome::info("i_z", "Second moment I_z (mm⁴)", "Flächenmoment I_z (mm⁴)", QuantityKind::Dimensionless, g.i_z, "about the centroidal z axis".into()),
+        Outcome::mm2("area", "Gross area A_c", "Bruttofläche A_c", g.area, Steps::new("polygon, holes subtract", "Vieleck, Löcher abgezogen")),
+        Outcome::info("i_y", "Second moment I_y (mm⁴)", "Flächenmoment I_y (mm⁴)", QuantityKind::Dimensionless, g.i_y, Steps::new("about the centroidal y axis", "um die y-Achse im Schwerpunkt")),
+        Outcome::info("i_z", "Second moment I_z (mm⁴)", "Flächenmoment I_z (mm⁴)", QuantityKind::Dimensionless, g.i_z, Steps::new("about the centroidal z axis", "um die z-Achse im Schwerpunkt")),
         Outcome::mm("z_bot", "Centroid above the bottom fibre", "Schwerpunkt über der Unterkante", g.zc - g.z_bot, "∫z dA / A".into()),
-        Outcome::mm("b_w", "Web width b_w", "Stegbreite b_w", s.web_width(), "least net width between the tension steel and the centroid".into()),
-        Outcome::mm("b_t", "Tension zone width b_t", "Zugzonenbreite b_t", s.tension_zone_width(), "area below the centroid over its height".into()),
-        Outcome::mm2("a_s", "Tension steel area A_s", "Zugbewehrung A_s", s.tension_area(), "bars below the centroid".into()),
+        Outcome::mm("b_w", "Web width b_w", "Stegbreite b_w", s.web_width(), Steps::new("least net width between the tension steel and the centroid", "kleinste Nettobreite zwischen Zugbewehrung und Schwerpunkt")),
+        Outcome::mm("b_t", "Tension zone width b_t", "Zugzonenbreite b_t", s.tension_zone_width(), Steps::new("area below the centroid over its height", "Fläche unter dem Schwerpunkt durch ihre Höhe")),
+        Outcome::mm2("a_s", "Tension steel area A_s", "Zugbewehrung A_s", s.tension_area(), Steps::new("bars below the centroid", "Stäbe unter dem Schwerpunkt")),
     ];
     if let Some(d) = s.effective_depth() {
-        v.push(Outcome::mm("d", "Effective depth d", "Nutzhöhe d", d, "top fibre to the tension steel centroid".into()));
+        v.push(Outcome::mm("d", "Effective depth d", "Nutzhöhe d", d, Steps::new("top fibre to the tension steel centroid", "oberer Rand bis Schwerpunkt der Zugbewehrung")));
     }
     if let Some(t) = s.torsion_section(2.0 * c.o("c", 0.0) + c.o("phi_l", 0.0)) {
-        v.push(Outcome::mm("t_ef", "Effective wall t_ef", "Wirksame Wanddicke t_ef", t.t_ef, "max(A/u, 2 c + φ_l), at most the wall of a hollow section".into()));
-        v.push(Outcome::mm2("a_k", "Enclosed area A_k", "Eingeschlossene Fläche A_k", t.a_k, "outline moved in by t_ef/2".into()));
-        v.push(Outcome::mm("u_k", "Perimeter u_k", "Umfang u_k", t.u_k, "centre line".into()));
+        v.push(Outcome::mm("t_ef", "Effective wall t_ef", "Wirksame Wanddicke t_ef", t.t_ef, Steps::new("max(A/u, 2 c + φ_l), at most the wall of a hollow section", "max(A/u; 2 c + φ_l), höchstens die Wand eines Hohlquerschnitts")));
+        v.push(Outcome::mm2("a_k", "Enclosed area A_k", "Eingeschlossene Fläche A_k", t.a_k, Steps::new("outline moved in by t_ef/2", "Umriss um t_ef/2 nach innen versetzt")));
+        v.push(Outcome::mm("u_k", "Perimeter u_k", "Umfang u_k", t.u_k, Steps::new("centre line", "Mittellinie")));
     }
     Ok(v)
 }
@@ -338,18 +352,18 @@ pub fn sg01(c: &Case) -> R {
 pub fn sg02(c: &Case) -> R {
     let mut s = section_of(c)?;
     let g = conc(c.pos("fck")?);
-    s.c.ecm = c.opt("phi_inf").map_or(g.ecm, |p| g.ecm / (1.0 + p));
+    s.c.ecm = g.ecm / (1.0 + c.o("phi_inf", 0.0));
     s.es = c.o("es", 200000.0);
-    let e = s.elastic(c.n("m_ed")?, c.o("n_ed", 0.0), c.so("state", "cracked") == "uncracked").ok_or("the loads cannot be balanced by the section")?;
+    let e = s.elastic(c.n("m_ed")?, c.o("n_ed", 0.0), c.so("state", "cracked") == "uncracked").ok_or_else(|| Refusal::exceeded("resistance.equilibrium", &["m_ed", "n_ed"], "The section cannot balance the moment and the normal force", "Der Querschnitt kann Moment und Normalkraft nicht ins Gleichgewicht setzen"))?;
     let (hc, ac) = s.crack_zone(e.x);
     Ok(vec![
-        Outcome::mm("x", "Neutral axis depth x", "Nulllinientiefe x", e.x, "from the compressed face".into()),
-        Outcome::mpa("sigma_c", "Concrete stress σ_c", "Betonspannung σ_c", e.sigma_c, "E_cm ε at the compressed face".into()),
-        Outcome::mpa("sigma_s", "Tension steel stress σ_s", "Zugstahlspannung σ_s", e.sigma_s, "largest bar stress".into()),
-        Outcome::mpa("sigma_s2", "Compression steel stress σ_s2", "Druckstahlspannung σ_s2", e.sigma_s2, "largest compressed bar".into()),
-        Outcome::info("i_ii", "Second moment I_II (mm⁴)", "Flächenmoment I_II (mm⁴)", QuantityKind::Dimensionless, e.i_ii, "(M − z₀ N) / (E_cm κ) about the neutral axis".into()),
-        Outcome::mm("hc_eff", "Effective tension height h_c,eff", "Wirksame Zugzonenhöhe h_c,eff", hc, "min(2.5 (h − d), (h − x)/3, h/2)".into()),
-        Outcome::mm2("ac_eff", "Effective tension area A_c,eff", "Wirksame Zugfläche A_c,eff", ac, "concrete within h_c,eff of the tension face".into()),
+        Outcome::mm("x", "Neutral axis depth x", "Nulllinientiefe x", e.x, Steps::new("from the compressed face", "vom gedrückten Rand")),
+        Outcome::mpa("sigma_c", "Concrete stress σ_c", "Betonspannung σ_c", e.sigma_c, Steps::new("E_cm ε at the compressed face", "E_cm ε am gedrückten Rand")),
+        Outcome::mpa("sigma_s", "Tension steel stress σ_s", "Zugstahlspannung σ_s", e.sigma_s, Steps::new("largest bar stress", "größte Stabspannung")),
+        Outcome::mpa("sigma_s2", "Compression steel stress σ_s2", "Druckstahlspannung σ_s2", e.sigma_s2, Steps::new("largest compressed bar", "am stärksten gedrückter Stab")),
+        Outcome::info("i_ii", "Second moment I_II (mm⁴)", "Flächenmoment I_II (mm⁴)", QuantityKind::Dimensionless, e.i_ii, Steps::new("(M − z₀ N) / (E_cm κ) about the neutral axis", "(M − z₀ N) / (E_cm κ) um die Nulllinie")),
+        Outcome::mm("hc_eff", "Effective tension height h_c,eff", "Wirksame Zugzonenhöhe h_c,eff", hc, Steps::new("min(2.5 (h − d), (h − x)/3, h/2)", "min(2,5 (h − d); (h − x)/3; h/2)")),
+        Outcome::mm2("ac_eff", "Effective tension area A_c,eff", "Wirksame Zugfläche A_c,eff", ac, Steps::new("concrete within h_c,eff of the tension face", "Beton innerhalb von h_c,eff am Zugrand")),
     ])
 }
 

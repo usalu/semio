@@ -20,7 +20,11 @@ test("a large viewport renders every face and accepts controls during frame prep
       const targets = new WeakMap<object, Target>();
       Object.assign(window, { ifcFrameEvidence: state });
       const context = CanvasRenderingContext2D.prototype;
-      const fill = context.fill, drawImage = context.drawImage, moveTo = context.moveTo, lineTo = context.lineTo;
+      const fill = context.fill, drawImage = context.drawImage, moveTo = context.moveTo, lineTo = context.lineTo, clearRect = context.clearRect;
+      context.clearRect = function (x, y, width, height) {
+        if(x===0&&y===0&&width===this.canvas.width&&height===this.canvas.height){state.fills.delete(this.canvas);targets.delete(this.canvas);}
+        return clearRect.call(this,x,y,width,height);
+      };
       context.moveTo = function (x, y) {
         let path = points.get(this);
         if (!path) { path = []; points.set(this, path); }
@@ -66,13 +70,23 @@ test("a large viewport renders every face and accepts controls during frame prep
     await progress.waitFor({ state: "visible", timeout: 15000 });
     await stop.click();
     expect(await progress.isVisible()).toBe(false);
+    await page.evaluate(() => { (window as unknown as { ifcFrameEvidence: { publications: number[] } }).ifcFrameEvidence.publications.length = 0; });
+    await page.locator("#left").click();
+    await page.waitForFunction(() => (window as unknown as { ifcFrameEvidence: { publications: number[] } }).ifcFrameEvidence.publications.length > 0, undefined, { timeout: 90000 });
+    await progress.waitFor({ state: "hidden", timeout: 90000 });
+    await page.locator("#download-preview:enabled").waitFor({ timeout: 90000 });
+    const baseline = await canvas.evaluate((surface: HTMLCanvasElement) => surface.toDataURL());
+    const previousPublications = await page.evaluate(() => (window as unknown as { ifcFrameEvidence: { publications: number[] } }).ifcFrameEvidence.publications.length);
     await page.locator("#right").click();
     await progress.waitFor({ state: "visible" });
     await page.locator("#left").click();
-    await progress.waitFor({ state: "hidden" });
+    await page.waitForFunction(count => (window as unknown as { ifcFrameEvidence: { publications: number[] } }).ifcFrameEvidence.publications.length > count, previousPublications, { timeout: 90000 });
+    await progress.waitFor({ state: "hidden", timeout: 90000 });
+    await page.locator("#download-preview:enabled").waitFor({ timeout: 90000 });
     const publish = await page.evaluate(() => (window as unknown as { ifcFrameEvidence: { publications: number[] } }).ifcFrameEvidence.publications);
-    expect(publish.length).toBeGreaterThan(0);
+    expect(publish.length).toBeGreaterThan(previousPublications);
     expect(publish.at(-1)).toBe(total);
+    expect(await canvas.evaluate((surface: HTMLCanvasElement) => surface.toDataURL())).toBe(baseline);
     const opaquePixels = await canvas.evaluate((surface: HTMLCanvasElement) => {
       const pixels = surface.getContext("2d")!.getImageData(0, 0, surface.width, surface.height).data;
       return pixels.reduce((count, channel, index) => count + (index % 4 === 3 && channel !== 0 ? 1 : 0), 0);

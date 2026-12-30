@@ -1,0 +1,29 @@
+{
+  "field": "productStandard",
+  "labels": {
+    "en": "Product standard",
+    "de": "Produktnorm"
+  },
+  "values": [
+    "en14080",
+    "en14081"
+  ],
+  "pageSize": 9,
+  "actions": [
+    {
+      "id": "showDetailsSection",
+      "wire": "show-details-section",
+      "lane": "Config"
+    },
+    {
+      "id": "changeObjectValue",
+      "wire": "change-object-value",
+      "lane": "Artifact"
+    },
+    {
+      "id": "changeObjectAvailability",
+      "wire": "change-object-availability",
+      "lane": "Artifact"
+    }
+  ]
+}

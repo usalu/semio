@@ -44,6 +44,18 @@
             {
               "id": "area",
               "value": 25.0
+            },
+            {
+              "id": "gamma_w",
+              "value": 10000.0
+            },
+            {
+              "id": "q_dst",
+              "value": 0.0
+            },
+            {
+              "id": "r_d",
+              "value": 0.0
             }
           ],
           "texts": [

@@ -15,7 +15,7 @@ export type PackedLoaderPolicyV1 = { readonly manifestFile: string; readonly man
  * `collected` gets the whole core as one buffer, filled by a second pass over the parts (from the cache where there is one).
  * Self-contained on purpose: the generated shard worker embeds this function's source text. */
 export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: string, assetRoot = "/") {
-  const running = new Set<AbortController>();
+  const running = new Map<string, { controller: AbortController; attempt: number; previousRetry?: number; decide?: (action: "retry" | "cancel") => void }>();
   let channel: BroadcastChannel | undefined, writes = 0, pruning = false;
   const manifests = new Map<string, ReturnType<typeof readManifest>>();
 
@@ -60,14 +60,23 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
   function listen() {
     if (channel || !scope || typeof BroadcastChannel !== "function") return;
     channel = new BroadcastChannel(policy.channel + ":" + scope);
-    channel.onmessage = (event: MessageEvent) => { if (event.data?.kind === "cancel") for (const controller of running) controller.abort(); };
+    channel.onmessage = (event: MessageEvent) => {
+      const message = event.data;
+      if (!message || typeof message !== "object" || Array.isArray(message) || Object.keys(message).sort().join(",") !== "action,attempt,kind,operationId" || message.kind !== "deferred-load-command" || typeof message.operationId !== "string" || !Number.isSafeInteger(message.attempt) || message.attempt < 0 || !["retry", "cancel"].includes(message.action)) return;
+      const current = running.get(message.operationId);
+      if (!current) return;
+      const same = current.attempt === message.attempt, racingCancel = message.action === "cancel" && current.previousRetry === message.attempt && current.attempt === message.attempt + 1;
+      if (!same && !racingCancel) return;
+      if (message.action === "cancel") { current.previousRetry = undefined; current.decide?.("cancel"); current.controller.abort(); }
+      else if (current.decide) { current.previousRetry = current.attempt; current.decide("retry"); }
+    };
   }
 
-  async function compileEntry<Module>(base: URL, entry: PackedFileV1, controller: AbortController, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module> {
+  async function compileEntry<Module>(base: URL, entry: PackedFileV1, controller: AbortController, compile: (response: Response) => Promise<Module>, collected: ((bytes: Uint8Array) => Promise<Module>) | undefined, emit: (row: Omit<PackedLoadEvent, "kind">) => void): Promise<Module> {
     const { signal } = controller;
     let cacheUsable = true;
-    const optional = async <T>(work: Promise<T>): Promise<T | undefined> => {
-      try { return await interruptible(work, signal, Math.min(policy.stallMs, policy.cacheReadMs)); }
+    const optional = async <T>(work: () => Promise<T>): Promise<T | undefined> => {
+      try { signal.throwIfAborted(); return await interruptible(work(), signal, Math.min(policy.stallMs, policy.cacheReadMs)); }
       catch (error) { signal.throwIfAborted(); cacheUsable = false; return undefined; }
     };
     let cache: Cache | undefined;
@@ -75,7 +84,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
     const report = (force: boolean, code?: PackedLoadCode, part?: string) => {
       if ((signal.aborted && stage !== "cancelled") || (!force && Date.now() - reportedAt < 100)) return;
       reportedAt = Date.now();
-      channel?.postMessage({ kind: "load", file: entry.path, stage, loadedBytes, totalBytes: entry.encodedBytes, unpackedBytes, sizeBytes: entry.bytes, code, part } satisfies PackedLoadEvent);
+      if (stage !== "failed" && stage !== "cancelled") emit({ file: entry.path, stage, loadedBytes, totalBytes: entry.encodedBytes, unpackedBytes, sizeBytes: entry.bytes, ...(code ? { code } : {}), ...(part ? { part } : {}) });
     };
     const unpack = async <Result>(use: (unpacked: ReadableStream<Uint8Array>) => Promise<Result>): Promise<Result> => {
       const halt = new AbortController(), stopped = halt.signal, drop = () => halt.abort();
@@ -92,9 +101,9 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
         const url = new URL(part.path.split("/").map(encodeURIComponent).join("/"), base);
         url.searchParams.set("h", part.sha256.slice(0, 32));
         const cacheKey = new URL("/" + policy.cachePrefix + encodeURIComponent(part.sha256), base).href;
-        const hit = cache && cacheUsable ? await optional(cache.match(cacheKey)) : undefined;
+        const hit = cache && cacheUsable ? await optional(() => cache!.match(cacheKey)) : undefined;
         if (hit) {
-          const held = await optional(hit.arrayBuffer());
+          const held = await optional(() => hit.arrayBuffer());
           if (held?.byteLength === part.bytes) {
             const kept = new Uint8Array(held);
             if (await verified(kept, part)) { loadedBytes += kept.length; report(false); return kept; }
@@ -137,7 +146,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
             if (!overflow && await verified(bytes, part)) {
               if (cache && cacheUsable && writes < policy.parallelParts) {
                 writes += 1;
-                void cache.put(cacheKey, new Response(bytes)).catch(() => undefined).finally(() => { writes -= 1; });
+                void Promise.resolve().then(() => cache!.put(cacheKey, new Response(bytes))).catch(() => undefined).finally(() => { writes -= 1; });
               }
               return bytes;
             }
@@ -203,7 +212,7 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
       return bytes;
     };
     try {
-      cache = typeof caches === "undefined" ? undefined : await optional(caches.open(policy.cachePrefix + entry.sha256));
+      cache = await optional(() => typeof caches === "undefined" ? Promise.resolve(undefined) : caches.open(policy.cachePrefix + entry.sha256));
       let module: Module;
       try {
         module = await unpack((unpacked) => compile(new Response(unpacked, { headers: { "Content-Type": "application/wasm" } })));
@@ -231,49 +240,67 @@ export function createPackedCoreLoaderV1(policy: PackedLoaderPolicyV1, scope?: s
   }
 
   return {
-    async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>): Promise<Module | null> {
+    async load<Module>(coreUrl: string, compile: (response: Response) => Promise<Module>, collected?: (bytes: Uint8Array) => Promise<Module>, owner?: AbortSignal, progress?: (event: PackedLoadEvent) => void): Promise<Module | null> {
       const core = new URL(coreUrl), base = new URL(assetRoot, core);
       const directory = decodeURIComponent(base.pathname), path = decodeURIComponent(core.pathname);
       if (!path.startsWith(directory)) return null;
       const relativePath = path.slice(directory.length);
-      listen();
-      const controller = new AbortController();
-      running.add(controller);
-      let started = false, entry: PackedFileV1 | undefined;
+      if (!progress) listen();
+      const controller = new AbortController(), operationId = globalThis.crypto.randomUUID();
+      const operation: { controller: AbortController; attempt: number; previousRetry?: number; decide?: (action: "retry" | "cancel") => void } = { controller, attempt: 0, decide: undefined as ((action: "retry" | "cancel") => void) | undefined };
+      let revision = 0, entry: PackedFileV1 | undefined, latest = { file: relativePath, loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0 };
+      const emit = (row: Omit<PackedLoadEvent, "kind"> | { file: string; stage: "paused"; loadedBytes: number; totalBytes: number; unpackedBytes: number; sizeBytes: number; code: Exclude<PackedLoadCode, "cancelled">; part?: string }) => {
+        latest = { file: row.file, loadedBytes: row.loadedBytes, totalBytes: row.totalBytes, unpackedBytes: row.unpackedBytes, sizeBytes: row.sizeBytes };
+        if (progress) progress({ kind: "load", ...row } as PackedLoadEvent);
+        else channel?.postMessage({ kind: "deferred-load", operationId, attempt: operation.attempt, revision: revision++, ...row });
+      };
+      const abort = () => controller.abort();
+      owner?.addEventListener("abort", abort, { once: true });
+      if (owner?.aborted) abort();
+      if (!progress) running.set(operationId, operation);
+      emit({ file: relativePath, stage: "loading", loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0 });
       try {
-        const url = new URL(policy.manifestFile, base), key = url.href;
-        let manifest = manifests.get(key);
-        if (!manifest) {
-          manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; });
-          manifests.set(key, manifest);
+        for (;;) {
+          try {
+            controller.signal.throwIfAborted();
+            const url = new URL(policy.manifestFile, base), key = url.href;
+            let manifest = manifests.get(key);
+            if (!manifest) { manifest = readManifest(url).catch((error) => { manifests.delete(key); throw error; }); manifests.set(key, manifest); }
+            const files = await interruptible(manifest, controller.signal);
+            if (!files) { emit({ file: relativePath, stage: "ready", loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0 }); return null; }
+            entry = files.find((file) => file.path === relativePath);
+            if (!entry) { emit({ file: relativePath, stage: "ready", loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0 }); return null; }
+            const found = entry;
+            const run = () => compileEntry(url, found, controller, compile, collected, emit);
+            const unguarded = (refusal: unknown) => (!controller.signal.aborted && (refusal as { name?: string }).name === "SecurityError" ? run() : Promise.reject(refusal));
+            emit({ file: entry.path, stage: "loading", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes });
+            const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, { signal: controller.signal }, run) as Promise<Module>).catch(unguarded) : await run();
+            if (!pruning) { pruning = true; void prune(files).catch(() => undefined).finally(() => { pruning = false; }); }
+            return module;
+          } catch (error) {
+            const found = error && typeof error === "object" && "code" in error ? error as ReturnType<typeof fault> : undefined;
+            const typed = controller.signal.aborted ? fault("cancelled") : found && ["missing", "corrupt", "incomplete", "network", "insecure", "compile"].includes(found.code) ? found : fault("compile", undefined, error);
+            const common = { ...latest, ...(typed.part ? { part: typed.part } : {}) };
+            if (progress || !channel || !["network", "incomplete"].includes(typed.code)) {
+              emit({ ...common, stage: typed.code === "cancelled" ? "cancelled" : "failed", ...(typed.code === "cancelled" ? {} : { code: typed.code as Exclude<PackedLoadCode, "cancelled"> }) });
+              throw typed;
+            }
+            const choice = new Promise<"retry" | "cancel">((resolve) => {
+              const finish = (action: "retry" | "cancel") => { controller.signal.removeEventListener("abort", aborted); operation.decide = undefined; resolve(action); };
+              const aborted = () => finish("cancel");
+              operation.decide = finish; controller.signal.addEventListener("abort", aborted, { once: true });
+              if (controller.signal.aborted) aborted();
+            });
+            emit({ ...common, stage: "paused", code: typed.code as Exclude<PackedLoadCode, "cancelled"> });
+            if (await choice === "cancel") { emit({ ...common, stage: "cancelled" }); throw fault("cancelled"); }
+            operation.attempt++; revision = 0;
+          }
         }
-        const files = await interruptible(manifest, controller.signal);
-        if (!files) return null;
-        entry = files.find((file) => file.path === relativePath);
-        if (!entry) return null;
-        const found = entry;
-        const run = () => { started = true; return compileEntry(url, found, controller, compile, collected); };
-        const unguarded = (refusal: unknown) => (!controller.signal.aborted && (refusal as { name?: string }).name === "SecurityError" ? run() : Promise.reject(refusal));
-        channel?.postMessage({ kind: "load", file: entry.path, stage: "loading", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes } satisfies PackedLoadEvent);
-        const module = typeof navigator !== "undefined" && navigator.locks ? await (navigator.locks.request(policy.cachePrefix + entry.sha256, { signal: controller.signal }, run) as Promise<Module>).catch(unguarded) : await run();
-        if (!pruning) {
-          pruning = true;
-          void prune(files).catch(() => undefined).finally(() => { pruning = false; });
-        }
-        return module;
-      } catch (error) {
-        if (!started && controller.signal.aborted) {
-          if (entry) channel?.postMessage({ kind: "load", file: entry.path, stage: "cancelled", loadedBytes: 0, totalBytes: entry.encodedBytes, unpackedBytes: 0, sizeBytes: entry.bytes, code: "cancelled" } satisfies PackedLoadEvent);
-          throw fault("cancelled");
-        }
-        if (!entry && error instanceof Error && "code" in error && (error.code === "network" || error.code === "corrupt")) {
-          channel?.postMessage({ kind: "load", file: relativePath, stage: "failed", loadedBytes: 0, totalBytes: 0, unpackedBytes: 0, sizeBytes: 0, code: error.code, part: policy.manifestFile } satisfies PackedLoadEvent);
-        }
-        throw error;
       } finally {
-        running.delete(controller);
+        owner?.removeEventListener("abort", abort);
+        running.delete(operationId);
       }
     },
-    close(): void { channel?.close(); },
+    close(): void { for (const operation of running.values()) operation.controller.abort(); channel?.close(); },
   };
 }

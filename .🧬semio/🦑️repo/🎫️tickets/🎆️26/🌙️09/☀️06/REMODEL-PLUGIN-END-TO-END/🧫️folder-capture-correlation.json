@@ -1,0 +1,139 @@
+{
+  "cases": [
+    {
+      "name": "overlap",
+      "steps": [
+        [
+          "prepare",
+          "A"
+        ],
+        [
+          "prepare",
+          "B"
+        ],
+        [
+          "submit",
+          "A"
+        ],
+        [
+          "submit",
+          "B"
+        ]
+      ],
+      "outcomes": [
+        "ack:A",
+        "ack:B",
+        "submit:A",
+        "submit:B"
+      ]
+    },
+    {
+      "name": "cancel-replay",
+      "steps": [
+        [
+          "prepare",
+          "A"
+        ],
+        [
+          "cancel",
+          "A"
+        ],
+        [
+          "submit",
+          "A"
+        ],
+        [
+          "cancel",
+          "A"
+        ]
+      ],
+      "outcomes": [
+        "ack:A",
+        "cancel:A",
+        "refuse:A",
+        "refuse:A"
+      ]
+    },
+    {
+      "name": "superseded",
+      "steps": [
+        [
+          "prepare",
+          "A"
+        ],
+        [
+          "prepare",
+          "B"
+        ],
+        [
+          "cancel",
+          "A"
+        ],
+        [
+          "submit",
+          "B"
+        ],
+        [
+          "submit",
+          "A"
+        ]
+      ],
+      "outcomes": [
+        "ack:A",
+        "ack:B",
+        "cancel:A",
+        "submit:B",
+        "refuse:A"
+      ]
+    },
+    {
+      "name": "duplicate-submit",
+      "steps": [
+        [
+          "prepare",
+          "A"
+        ],
+        [
+          "submit",
+          "A"
+        ],
+        [
+          "submit",
+          "A"
+        ]
+      ],
+      "outcomes": [
+        "ack:A",
+        "submit:A",
+        "refuse:A"
+      ]
+    },
+    {
+      "name": "late older submission",
+      "steps": [
+        [
+          "prepare",
+          "A"
+        ],
+        [
+          "prepare",
+          "B"
+        ],
+        [
+          "submit",
+          "B"
+        ],
+        [
+          "submit",
+          "A"
+        ]
+      ],
+      "outcomes": [
+        "ack:A",
+        "ack:B",
+        "submit:B",
+        "refuse:A"
+      ]
+    }
+  ]
+}

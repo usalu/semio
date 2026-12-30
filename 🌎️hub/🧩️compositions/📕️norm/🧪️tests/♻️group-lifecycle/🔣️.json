@@ -1,0 +1,36 @@
+{
+ "tag": "norm",
+ "documentOwner": "norm-eurocode",
+ "members": [
+  {
+   "pluginId": "norm-eurocode-ground",
+   "component": "semio_hub_norm_eurocode_ground_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component"
+  },
+  {
+   "pluginId": "norm-product-data",
+   "component": "semio_hub_norm_product_data_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component"
+  },
+  {
+   "pluginId": "norm-energy",
+   "component": "semio_hub_norm_energy_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component"
+  },
+  {
+   "pluginId": "norm-eurocode-structural",
+   "component": "semio_hub_norm_eurocode_structural_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component"
+  },
+  {
+   "pluginId": "norm-eurocode",
+   "component": "semio_hub_norm_eurocode_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component"
+  },
+  {
+   "pluginId": "norm-eurocode-materials",
+   "component": "semio_hub_norm_eurocode_materials_component.wasm",
+   "descriptor": "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component"
+  }
+ ]
+}

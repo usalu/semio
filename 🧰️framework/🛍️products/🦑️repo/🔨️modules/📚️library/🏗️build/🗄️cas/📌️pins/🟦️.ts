@@ -1,4 +1,5 @@
 import {casStoredV1} from "../🗜️packed/🟦️.ts";
+import {casSpaceTakenV1} from "../📏️space/🟦️.ts";
 import {appendFile,lstat,mkdir,open,readdir,rename,unlink,writeFile} from "node:fs/promises";
 import {readFile} from "node:fs/promises";
 import {join} from "node:path";
@@ -59,7 +60,7 @@ export async function stampCasPinsV1(root:string):Promise<string>{
  return rows.join("|");
 }
 
-/** 📏️ Counts bytes newly protected since a census, conservatively including renewed holders and stopping at the offered amount. */
+/** 📏️ Counts bytes taken (the measure of the evictable bytes they are taken from) newly protected since a census, conservatively including renewed holders and stopping at the offered amount. */
 export async function casPinnedBytesSinceV1(root:string,policy:Pick<CasPolicyV1,"fanOutHexLength">,sinceMs:number,knownHolders:ReadonlySet<string>,nowMs:number,limit:number):Promise<number>{
  const directory=casPinDirectoryV1(root),digests=new Set<string>();let names:string[];
  try{names=await readdir(directory);}catch(error){if((error as NodeJS.ErrnoException).code==="ENOENT")return 0;return limit;}
@@ -76,7 +77,7 @@ export async function casPinnedBytesSinceV1(root:string,policy:Pick<CasPolicyV1,
  }
  let bytes=0;
  for(const digest of digests){
-  try{bytes+=(await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength))))?.size??0;}catch{return limit;}
+  try{const found=await casStoredV1(join(root,"v1","o",digest.slice(0,policy.fanOutHexLength),digest.slice(policy.fanOutHexLength)));if(found!==undefined)bytes+=casSpaceTakenV1(found);}catch{return limit;}
   if(bytes>=limit)return limit;
  }
  return bytes;

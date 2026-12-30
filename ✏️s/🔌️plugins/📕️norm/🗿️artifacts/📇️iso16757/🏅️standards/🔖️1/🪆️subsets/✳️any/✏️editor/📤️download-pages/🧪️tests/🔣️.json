@@ -1,0 +1,11 @@
+[
+  { "id": "one byte", "size": 1, "maximum": 8192, "pages": 1 },
+  { "id": "one byte short of a page", "size": 4095, "maximum": 8192, "pages": 1 },
+  { "id": "exactly one page", "size": 4096, "maximum": 8192, "pages": 1 },
+  { "id": "one byte past a page", "size": 4097, "maximum": 8192, "pages": 2 },
+  { "id": "the whole bound", "size": 8192, "maximum": 8192, "pages": 2 },
+  { "id": "one byte past the bound", "size": 8193, "maximum": 8192, "result": "norm.iso16757.export-size" },
+  { "id": "stopped before the first page", "size": 4097, "maximum": 8192, "stopAfterTurns": 0, "result": "stopped" },
+  { "id": "stopped with a page in work", "size": 4097, "maximum": 8192, "stopAfterTurns": 2, "result": "stopped" },
+  { "id": "stopped after a pushed page", "size": 4097, "maximum": 8192, "stopAfterTurns": 5, "result": "stopped" }
+]

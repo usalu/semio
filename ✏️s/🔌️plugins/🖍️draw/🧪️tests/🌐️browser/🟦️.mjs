@@ -156,11 +156,54 @@ const exportPdf = async name => {
   await form.arg("format").click({ timeout: 15000 });
   await page.getByRole("option", { name: "PDF", exact: true }).click({ timeout: 15000 });
   console.log("[draw-browser] waiting for PDF export");
-  const [download] = await Promise.all([
-    page.waitForEvent("download", { timeout: 120000 }),
-    form.execute.click({ timeout: 15000 }).then(() => { attempt.clickMs = Math.round(performance.now() - started); }),
-  ]);
-  attempt.downloadMs = Math.round(performance.now() - started);
+  await form.execute.evaluate(button => {
+    const sample = { frames: 0, maxFrameGapMs: null, progress: [] };
+    let last, nextProgress = 0, frame;
+    const tick = () => {
+      const time = performance.now();
+      sample.frames++;
+      sample.maxFrameGapMs = Math.max(sample.maxFrameGapMs ?? 0, time - last);
+      last = time;
+      if (time >= nextProgress) {
+        nextProgress = time + 250;
+        const bars = [...document.querySelectorAll('progress, [role="progressbar"]')].map(bar => ({
+          label: bar.getAttribute("aria-label") ?? bar.getAttribute("aria-labelledby"),
+          value: bar.getAttribute("aria-valuenow") ?? bar.getAttribute("value"),
+          maximum: bar.getAttribute("aria-valuemax") ?? bar.getAttribute("max"),
+        }));
+        const previous = sample.progress.at(-1);
+        if ((!previous || JSON.stringify(previous.bars) !== JSON.stringify(bars)) && sample.progress.length < 100)
+          sample.progress.push({ elapsedMs: Math.round(time - sample.started), bars });
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const start = () => {
+      sample.started = last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+    button.addEventListener("click", start, { once: true, capture: true });
+    window.__semioExportObservation = () => {
+      button.removeEventListener("click", start, { capture: true });
+      cancelAnimationFrame(frame);
+      if (sample.started === undefined) return { frames: 0, maxFrameGapMs: null, progress: [] };
+      const stopped = performance.now();
+      return { frames: sample.frames, maxFrameGapMs: sample.maxFrameGapMs, tailGapMs: stopped - last, observedMs: stopped - sample.started, progress: sample.progress };
+    };
+  });
+  let download;
+  try {
+    [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: 120000 }),
+      form.execute.click({ timeout: 15000 }).then(() => { attempt.clickMs = Math.round(performance.now() - started); }),
+    ]);
+    attempt.downloadMs = Math.round(performance.now() - started);
+  } finally {
+    attempt.responsiveness = await page.evaluate(() => {
+      const stop = window.__semioExportObservation;
+      delete window.__semioExportObservation;
+      return stop?.();
+    }).catch(() => undefined);
+  }
   const pdfPath = join(output, name);
   await download.saveAs(pdfPath);
   assert.equal(await download.failure(), null);

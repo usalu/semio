@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "name": "comsol-reference",
+      "dimensions": [
+        5,
+        4,
+        2.6
+      ],
+      "temperature": 20,
+      "ceilingHz": 100,
+      "first": [
+        1,
+        0,
+        0
+      ],
+      "roundedHz": 34.3,
+      "truncated": false
+    },
+    {
+      "name": "cube-ties",
+      "dimensions": [
+        4,
+        4,
+        4
+      ],
+      "temperature": 20,
+      "ceilingHz": 100,
+      "first": [
+        0,
+        0,
+        1
+      ],
+      "roundedHz": 42.9,
+      "truncated": false
+    },
+    {
+      "name": "empty-band",
+      "dimensions": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "temperature": 20,
+      "ceilingHz": 100,
+      "first": null,
+      "roundedHz": null,
+      "truncated": false
+    },
+    {
+      "name": "large-room",
+      "dimensions": [
+        100,
+        100,
+        100
+      ],
+      "temperature": 20,
+      "ceilingHz": 500,
+      "oracleCeilingHz": 20,
+      "first": [
+        0,
+        0,
+        1
+      ],
+      "roundedHz": 1.7,
+      "truncated": true
+    },
+    {
+      "name": "warm-asymmetric-room",
+      "dimensions": [
+        8.4,
+        6.1,
+        3.8
+      ],
+      "temperature": 39,
+      "ceilingHz": 200,
+      "first": [
+        1,
+        0,
+        0
+      ],
+      "roundedHz": 21.1,
+      "truncated": true
+    }
+  ]
+}

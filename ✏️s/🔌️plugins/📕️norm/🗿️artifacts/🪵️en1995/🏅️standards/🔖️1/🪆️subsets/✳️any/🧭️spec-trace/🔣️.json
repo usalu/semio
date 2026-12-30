@@ -125,7 +125,9 @@
     "T-102",
     "T-103",
     "T-104",
-    "T-105"
+    "T-105",
+    "T-106",
+    "T-107"
    ]
   },
   {
@@ -208,6 +210,8 @@
   "T-103",
   "T-104",
   "T-105",
+  "T-106",
+  "T-107",
   "T-120",
   "T-121",
   "T-122",
@@ -220,14 +224,12 @@
    "clause": "EN 338:2016, EN 14080:2013/2023, EN 14374 LVL, EN 12369/EN 13986 panels",
    "entity": "members",
    "realisation": {
-    "kind": "check",
-    "checks": [
-     "en1995.material"
-    ]
+    "kind": "design-case",
+    "entry": "T-01"
    },
    "description": {
-    "en": "Looks up the strength class (C14 to C50, D18 to D70, GL20 to GL32, LVL) of solid timber, glulam, LVL, plywood, OSB, particleboard, fibreboard and CLT and returns fm,k, ft,0,k, ft,90,k, fc,0,k, fc,90,k, fv,k, fr,k, E0,mean, E0,05, E90,mean, Gmean, Gr,mean, rho,k and rho,mean with their table source and edition; an unknown class is input_missing; realised by the material check",
-    "de": "Schlägt die Festigkeitsklasse (C14 bis C50, D18 bis D70, GL20 bis GL32, LVL) von Vollholz, Brettschichtholz, Furnierschichtholz, Sperrholz, OSB, Spanplatte, Faserplatte und BSP nach und liefert fm,k, ft,0,k, ft,90,k, fc,0,k, fc,90,k, fv,k, fr,k, E0,mean, E0,05, E90,mean, Gmean, Gr,mean, rho,k und rho,mean mit Tabellenquelle und Ausgabe; eine unbekannte Klasse ist input_missing; umgesetzt durch den Werkstoffnachweis"
+    "en": "Looks up the strength class (C14 to C50, D18 to D70, GL20 to GL32, LVL) of solid timber, glulam, LVL, plywood, OSB, particleboard, fibreboard and CLT and returns fm,k, ft,0,k, ft,90,k, fc,0,k, fc,90,k, fv,k, fr,k, E0,mean, E0,05, E90,mean, Gmean, Gr,mean, rho,k and rho,mean with their table source and edition; an unknown class is input_missing; covered as a design case",
+    "de": "Schlägt die Festigkeitsklasse (C14 bis C50, D18 bis D70, GL20 bis GL32, LVL) von Vollholz, Brettschichtholz, Furnierschichtholz, Sperrholz, OSB, Spanplatte, Faserplatte und BSP nach und liefert fm,k, ft,0,k, ft,90,k, fc,0,k, fc,90,k, fv,k, fr,k, E0,mean, E0,05, E90,mean, Gmean, Gr,mean, rho,k und rho,mean mit Tabellenquelle und Ausgabe; eine unbekannte Klasse ist input_missing; als Bemessungsfall abgedeckt"
    }
   },
   {
@@ -351,12 +353,14 @@
    "clause": "6.1.5",
    "entity": "members",
    "realisation": {
-    "kind": "design-case",
-    "entry": "T-13"
+    "kind": "check",
+    "checks": [
+     "en1995.6.1.5.c90"
+    ]
    },
    "description": {
-    "en": "Checks compression perpendicular to the grain and bearing sigma c,90,d = Fc,90,d / Aef <= kc,90 fc,90,d with the effective contact length lef = l + 2 min(30 mm, a, l, l1/2), single-sided at member ends, and kc,90 by support type and product (NA-DE limits); covered as a design case",
-    "de": "Weist die Querdruckspannung und Auflagerpressung sigma c,90,d = Fc,90,d / Aef <= kc,90 fc,90,d nach mit wirksamer Kontaktlänge lef = l + 2 min(30 mm, a, l, l1/2), einseitig am Bauteilende, und kc,90 nach Auflagerart und Produkt (Grenzen nach NA-DE); als Bemessungsfall abgedeckt"
+    "en": "Checks compression perpendicular to the grain and bearing sigma c,90,d = Fc,90,d / Aef <= kc,90 fc,90,d with the effective contact length lef = l + 2 min(30 mm, a, l, l1/2), single-sided at member ends, and kc,90 by support type and product (NA-DE limits); realised by the compression perpendicular check",
+    "de": "Weist die Querdruckspannung und Auflagerpressung sigma c,90,d = Fc,90,d / Aef <= kc,90 fc,90,d nach mit wirksamer Kontaktlänge lef = l + 2 min(30 mm, a, l, l1/2), einseitig am Bauteilende, und kc,90 nach Auflagerart und Produkt (Grenzen nach NA-DE); umgesetzt durch den Nachweis der Querdruckspannung"
    }
   },
   {
@@ -366,12 +370,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1995.6.1.6.bending"
+     "en1995.6.1.6.bending",
+     "en1995.2.uls.bending"
     ]
    },
    "description": {
-    "en": "Checks bending about both axes sigma m,y,d / fm,y,d + km sigma m,z,d / fm,z,d <= 1 and the symmetric form with fm,d = kh kmod fm,k / gammaM, km = 0.7 for rectangular solid, glulam and LVL sections and 1.0 otherwise, using the larger utilisation; realised by the bending check",
-    "de": "Weist die Biegung um beide Achsen sigma m,y,d / fm,y,d + km sigma m,z,d / fm,z,d <= 1 und die symmetrische Form mit fm,d = kh kmod fm,k / gammaM nach, km = 0,7 für Rechteckquerschnitte aus Vollholz, Brettschichtholz und Furnierschichtholz sonst 1,0, maßgebend ist die größere Ausnutzung; umgesetzt durch den Biegenachweis"
+    "en": "Checks bending about both axes sigma m,y,d / fm,y,d + km sigma m,z,d / fm,z,d <= 1 and the symmetric form with fm,d = kh kmod fm,k / gammaM, km = 0.7 for rectangular solid, glulam and LVL sections and 1.0 otherwise, using the larger utilisation; realised by the bending check and the bending check of a bridge girder",
+    "de": "Weist die Biegung um beide Achsen sigma m,y,d / fm,y,d + km sigma m,z,d / fm,z,d <= 1 und die symmetrische Form mit fm,d = kh kmod fm,k / gammaM nach, km = 0,7 für Rechteckquerschnitte aus Vollholz, Brettschichtholz und Furnierschichtholz sonst 1,0, maßgebend ist die größere Ausnutzung; umgesetzt durch den Biegenachweis und den Biegenachweis des Brückenträgers"
    }
   },
   {
@@ -407,12 +412,15 @@
    "clause": "6.2.3, 6.2.4",
    "entity": "members",
    "realisation": {
-    "kind": "design-case",
-    "entry": "T-17"
+    "kind": "check",
+    "checks": [
+     "en1995.6.2.3.tension",
+     "en1995.6.3.2.c.combined"
+    ]
    },
    "description": {
-    "en": "Checks axial force with bending, tension plus bending in the linear and compression plus bending in the squared (sigma c,0,d / fc,0,d)2 form, for both axes with km; covered as a design case",
-    "de": "Weist Normalkraft mit Biegung nach, Zug mit Biegung in linearer und Druck mit Biegung in quadratischer Form (sigma c,0,d / fc,0,d)2, für beide Achsen mit km; als Bemessungsfall abgedeckt"
+    "en": "Checks axial force with bending, tension plus bending in the linear and compression plus bending in the squared (sigma c,0,d / fc,0,d)2 form, for both axes with km; realised by the tension with bending check and the combined compression and bending check",
+    "de": "Weist Normalkraft mit Biegung nach, Zug mit Biegung in linearer und Druck mit Biegung in quadratischer Form (sigma c,0,d / fc,0,d)2, für beide Achsen mit km; umgesetzt durch den Nachweis Zug mit Biegung und den kombinierten Nachweis Druck mit Biegung"
    }
   },
   {
@@ -450,12 +458,14 @@
    "clause": "6.3.2, general",
    "entity": "cases",
    "realisation": {
-    "kind": "design-case",
-    "entry": "T-21"
+    "kind": "check",
+    "checks": [
+     "en1995.6.3.2.c.combined"
+    ]
    },
    "description": {
-    "en": "Combines compression with slender bending using kc for each axis and reports both utilisations and the governing axis; covered as a design case",
-    "de": "Kombiniert Druck mit schlanker Biegung mit kc je Achse und gibt beide Ausnutzungen und die maßgebende Achse an; als Bemessungsfall abgedeckt"
+    "en": "Combines compression with slender bending using kc for each axis and reports both utilisations and the governing axis; realised by the combined compression and bending check",
+    "de": "Kombiniert Druck mit schlanker Biegung mit kc je Achse und gibt beide Ausnutzungen und die maßgebende Achse an; umgesetzt durch den kombinierten Nachweis Druck mit Biegung"
    }
   },
   {
@@ -564,12 +574,15 @@
    "clause": "6.5.2",
    "entity": "cutouts",
    "realisation": {
-    "kind": "design-case",
-    "entry": "T-45"
+    "kind": "check",
+    "checks": [
+     "en1995.6.1.7.shear",
+     "en1995.6.5.2.notch-na"
+    ]
    },
    "description": {
-    "en": "Checks the notch at the support tau d = 1.5 Vd / (b hef) <= kv fv,d with kv from alpha = hef / h, the distance x, the taper i and kn by product (NA-DE limits notch depth and distance and requires reinforcement for deeper notches); covered as a design case",
-    "de": "Weist die Ausklinkung am Auflager tau d = 1,5 Vd / (b hef) <= kv fv,d nach mit kv aus alpha = hef / h, Abstand x, Neigung i und kn je Produkt (NA-DE begrenzt Tiefe und Abstand der Ausklinkung und verlangt bei tieferen Ausklinkungen eine Verstärkung); als Bemessungsfall abgedeckt"
+    "en": "Checks the notch at the support tau d = 1.5 Vd / (b hef) <= kv fv,d with kv from alpha = hef / h, the distance x, the taper i and kn by product (NA-DE limits notch depth and distance and requires reinforcement for deeper notches); realised by the shear check with kv and the NA-DE notch depth check",
+    "de": "Weist die Ausklinkung am Auflager tau d = 1,5 Vd / (b hef) <= kv fv,d nach mit kv aus alpha = hef / h, Abstand x, Neigung i und kn je Produkt (NA-DE begrenzt Tiefe und Abstand der Ausklinkung und verlangt bei tieferen Ausklinkungen eine Verstärkung); umgesetzt durch den Schubnachweis mit kv und den Nachweis der Ausklinkungstiefe nach NA-DE"
    }
   },
   {
@@ -607,12 +620,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1995.7.2.winst"
+     "en1995.7.2.winst",
+     "en1995.7.2.wfreq",
+     "en1995.2.sls.deflection"
     ]
    },
    "description": {
-    "en": "Computes the instantaneous deflection winst from the bending part (E0,mean) and the shear part (Gmean, kappa 1.2) separately for permanent, leading and accompanying variable actions; realised by the instantaneous deflection check",
-    "de": "Berechnet die Anfangsdurchbiegung winst aus Biegeanteil (E0,mean) und Schubanteil (Gmean, kappa 1,2) getrennt für ständige, führende und begleitende veränderliche Einwirkungen; umgesetzt durch den Nachweis der Anfangsdurchbiegung"
+    "en": "Computes the instantaneous deflection winst from the bending part (E0,mean) and the shear part (Gmean, kappa 1.2) separately for permanent, leading and accompanying variable actions; realised by the instantaneous and the frequent deflection check and the crowd deflection check of a bridge girder",
+    "de": "Berechnet die Anfangsdurchbiegung winst aus Biegeanteil (E0,mean) und Schubanteil (Gmean, kappa 1,2) getrennt für ständige, führende und begleitende veränderliche Einwirkungen; umgesetzt durch die Nachweise der Anfangsdurchbiegung und der häufigen Durchbiegung und den Nachweis der Durchbiegung des Brückenträgers unter Personenlast"
    }
   },
   {
@@ -622,12 +637,13 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1995.7.2.wfin"
+     "en1995.7.2.wfin",
+     "en1995.7.2.floor-creep"
     ]
    },
    "description": {
-    "en": "Computes the final deflection wfin = winst (1 + kdef) and the net final deflection wnet,fin = wfin - wc with the precamber, compared with the recommended or NA-DE span limits (cantilevers with twice the length); realised by the final deflection check",
-    "de": "Berechnet die Enddurchbiegung wfin = winst (1 + kdef) und die Enddurchbiegung unter Berücksichtigung der Überhöhung wnet,fin = wfin - wc, verglichen mit den empfohlenen oder NA-DE-Grenzwerten der Stützweite (Kragarme mit doppelter Länge); umgesetzt durch den Nachweis der Enddurchbiegung"
+    "en": "Computes the final deflection wfin = winst (1 + kdef) and the net final deflection wnet,fin = wfin - wc with the precamber, compared with the recommended or NA-DE span limits (cantilevers with twice the length); realised by the final deflection check of members and of floors",
+    "de": "Berechnet die Enddurchbiegung wfin = winst (1 + kdef) und die Enddurchbiegung unter Berücksichtigung der Überhöhung wnet,fin = wfin - wc, verglichen mit den empfohlenen oder NA-DE-Grenzwerten der Stützweite (Kragarme mit doppelter Länge); umgesetzt durch den Nachweis der Enddurchbiegung von Bauteilen und Decken"
    }
   },
   {
@@ -766,12 +782,14 @@
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1995.8.spacing.a1"
+     "en1995.8.spacing.a1",
+     "en1995.8.spacing.a3t",
+     "en1995.8.spacing.a4t"
     ]
    },
    "description": {
-    "en": "Checks the minimum spacings and edge and end distances a1, a2, a3,t, a3,c, a4,t and a4,c of nails (with and without pre-drilling), bolts, dowels and screws as functions of the load angle and diameter; realised by the spacing check",
-    "de": "Prüft die Mindestabstände und Rand- und Hirnholzabstände a1, a2, a3,t, a3,c, a4,t und a4,c von Nägeln (mit und ohne Vorbohren), Bolzen, Stabdübeln und Schrauben in Abhängigkeit von Kraftwinkel und Durchmesser; umgesetzt durch den Abstandsnachweis"
+    "en": "Checks the minimum spacings and edge and end distances a1, a2, a3,t, a3,c, a4,t and a4,c of nails (with and without pre-drilling), bolts, dowels and screws as functions of the load angle and diameter; realised by the checks of a1, a3,t and a4,t",
+    "de": "Prüft die Mindestabstände und Rand- und Hirnholzabstände a1, a2, a3,t, a3,c, a4,t und a4,c von Nägeln (mit und ohne Vorbohren), Bolzen, Stabdübeln und Schrauben in Abhängigkeit von Kraftwinkel und Durchmesser; umgesetzt durch die Nachweise von a1, a3,t und a4,t"
    }
   },
   {
@@ -1097,18 +1115,45 @@
    }
   },
   {
+   "id": "T-106",
+   "clause": "EN 1995-1-2 4.2.3",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "T-106"
+   },
+   "description": {
+    "en": "Verifies the reduced properties method for fire: residual section after notional charring, the reduction factors kmod,fi for bending, compression and tension from the ratio p / Ar of heated perimeter and residual area, the utilisation at the required time, the achievable time and the comparison with the reduced cross-section method; covered as a design case",
+    "de": "Weist das Verfahren mit reduzierten Eigenschaften im Brandfall nach: Restquerschnitt nach ideellem Abbrand, die Abminderungsbeiwerte kmod,fi für Biegung, Druck und Zug aus dem Verhältnis p / Ar von beflammtem Umfang und Restfläche, die Ausnutzung zur geforderten Zeit, die erreichbare Dauer und den Vergleich mit dem Verfahren mit reduziertem Querschnitt; als Bemessungsfall abgedeckt"
+   }
+  },
+  {
+   "id": "T-107",
+   "clause": "prEN 1995-1-2:2025 CLT",
+   "entity": "cases",
+   "realisation": {
+    "kind": "design-case",
+    "entry": "T-107"
+   },
+   "description": {
+    "en": "Computes the charring of cross-laminated timber layer by layer: with fall-off the next layer chars faster by a factor until a protective char depth has formed, gives the time each glue line is reached, the depth without fall-off, def = dchar + k0 d0 and the bending utilisation of the residual longitudinal layers; covered as a design case",
+    "de": "Berechnet den Abbrand von Brettsperrholz Lage für Lage: beim Abfallen brennt die nächste Lage um einen Faktor schneller, bis sich eine schützende Kohleschicht gebildet hat, mit dem Zeitpunkt je erreichter Klebfuge, der Tiefe ohne Abfallen, def = dchar + k0 d0 und der Biegeausnutzung der verbleibenden Längslagen; als Bemessungsfall abgedeckt"
+   }
+  },
+  {
    "id": "T-120",
    "clause": "EN 1995-2 7.2, 7.3, DIN EN 1995-2/NA",
    "entity": "members",
    "realisation": {
     "kind": "check",
     "checks": [
-     "en1995.2.b.avert"
+     "en1995.2.b.avert",
+     "en1995.2.b.ahor"
     ]
    },
    "description": {
-    "en": "Checks the pedestrian dynamic response of timber bridges: first vertical natural frequency f1 = pi / (2 l2) sqrt(EI / m) with no check above 5 Hz vertical and 2.5 Hz horizontal, otherwise the acceleration against the comfort limits (0.7 m/s2 vertical) for the crowd density and damping; realised by the vertical acceleration check",
-    "de": "Prüft die Fußgängerdynamik von Holzbrücken: erste vertikale Eigenfrequenz f1 = pi / (2 l2) sqrt(EI / m), kein Nachweis über 5 Hz vertikal und 2,5 Hz horizontal, sonst die Beschleunigung gegen die Komfortgrenzen (0,7 m/s2 vertikal) für Personendichte und Dämpfung; umgesetzt durch den Nachweis der vertikalen Beschleunigung"
+    "en": "Checks the pedestrian dynamic response of timber bridges: first vertical natural frequency f1 = pi / (2 l2) sqrt(EI / m) with no check above 5 Hz vertical and 2.5 Hz horizontal, otherwise the acceleration against the comfort limits (0.7 m/s2 vertical, 0.2 m/s2 horizontal) for the crowd density and damping; realised by the vertical and the horizontal acceleration check",
+    "de": "Prüft die Fußgängerdynamik von Holzbrücken: erste vertikale Eigenfrequenz f1 = pi / (2 l2) sqrt(EI / m), kein Nachweis über 5 Hz vertikal und 2,5 Hz horizontal, sonst die Beschleunigung gegen die Komfortgrenzen (0,7 m/s2 vertikal, 0,2 m/s2 horizontal) für Personendichte und Dämpfung; umgesetzt durch die Nachweise der vertikalen und der horizontalen Beschleunigung"
    }
   },
   {

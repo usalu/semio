@@ -1,0 +1,34 @@
+import {expect,test} from "bun:test";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {recoveryIndexedDbV1} from "./recovery-idb-fixture.ts";
+import fixture from "./outbox-v1-sentinel.fixture.json";
+
+test("verified predecessor ignores an unindexed typed sentinel but can write after the fence",async()=>{
+ const source=await readFile("/Users/ueli/Documents/bem.semio-tech.com/🧶️bundles.2f285309ad4194da/🧵️backbone-worker-D7bFC-Eg.js","utf8");
+ expect(createHash("sha256").update(source).digest("hex")).toBe("e929278f2c3accf43d726f96fd5c9ed4c701aedddc6ced920075c9b94366cbd0");
+ const start=source.indexOf('const E6="semio-outbox"'),end=source.indexOf("let O6;const ap=",start);
+ if(start<0||end<0)throw Error("predecessor fragment changed");
+ const legacy=new Function(source.slice(start,end)+";return R6;")();
+ const {IDBFactory}=await recoveryIndexedDbV1(),factory=new IDBFactory(),held=new Set<string>();
+ const locks={async request(name:string,body:()=>Promise<unknown>){held.add(name);try{return await body();}finally{held.delete(name);}},async query(){return {held:[...held].map(name=>({name}))};}};
+ const box=legacy({factory,locks}),writer=box.writer(fixture.scope);
+ writer.append([{id:fixture.before,dependencies:[],payload:1}]);await writer.settled();
+ const request=factory.open("semio-outbox",1),db=await new Promise<IDBDatabase>((resolve,reject)=>{request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+ const marker=JSON.stringify([fixture.marker,fixture.scope.user,fixture.scope.document]);
+ const tx=db.transaction("entries","readwrite");tx.objectStore("entries").put({sequence:marker,kind:"scope-fence",generation:1});
+ await new Promise<void>((resolve,reject)=>{tx.oncomplete=()=>resolve();tx.onabort=()=>reject(tx.error);});
+ expect(await box.count(fixture.scope.user)).toBe(1);
+ const observer=box.writer(fixture.scope);expect(await observer.adopt()).toEqual([]);
+ expect(await box.clear(fixture.scope.user)).toBe(1);
+ const check=db.transaction("entries","readonly").objectStore("entries").get(marker);
+ const record=await new Promise<any>((resolve,reject)=>{check.onsuccess=()=>resolve(check.result);check.onerror=()=>reject(check.error);});
+ expect(record).toEqual({sequence:marker,kind:"scope-fence",generation:1});
+ writer.append([{id:fixture.after,dependencies:[],payload:2}]);await writer.settled();
+ expect(await box.count(fixture.scope.user)).toBe(1);
+ const all=db.transaction("entries","readonly").objectStore("entries").getAll();
+ const rows=await new Promise<any[]>((resolve,reject)=>{all.onsuccess=()=>resolve(all.result);all.onerror=()=>reject(all.error);});
+ expect(rows.filter(row=>row.id).map(row=>row.id)).toEqual([fixture.after]);
+ expect(rows.find(row=>row.id===fixture.after)?.sequence).toBe(2);
+ await observer.close();await writer.close();db.close();
+});

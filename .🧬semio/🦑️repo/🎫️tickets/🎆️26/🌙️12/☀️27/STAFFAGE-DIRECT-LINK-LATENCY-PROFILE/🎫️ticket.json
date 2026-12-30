@@ -1,0 +1,39 @@
+{
+  "title": "Staffage direct link latency profile",
+  "emoji": "🔎",
+  "status": "closed",
+  "description": "Read-only profile of the parallel direct link candidate to identify any remaining independently worthwhile route-specific optimization.",
+  "summary": "Profiled real parallel direct route and compared pure/parallel waterfalls. Manifest and index overlap; remaining gap plausibly reflects bandwidth sharing and rendering work, with no established safe optimization. No source or build changes.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2882"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:15:07",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Read-only profile of the parallel direct link candidate to identify any remaining independently worthwhile route-specific optimization."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:18:01",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Profiled real parallel direct route and compared pure/parallel waterfalls. Manifest and index overlap; remaining gap plausibly reflects bandwidth sharing and rendering work, with no established safe optimization. No source or build changes.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-LINK-LATENCY-PROFILE/profile.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DIRECT-LINK-LATENCY-PROFILE/profile.md"
+        }
+      ]
+    }
+  ]
+}

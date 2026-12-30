@@ -2,12 +2,22 @@
   "catalogue": [
     "ISO-01",
     "ISO-02",
-    "ISO-03"
+    "ISO-03",
+    "ISO-26",
+    "ISO-27",
+    "ISO-28",
+    "ISO-29",
+    "ISO-30",
+    "ISO-31",
+    "ISO-32"
   ],
   "geometry": [
     "ISO-04",
     "ISO-05",
-    "ISO-11"
+    "ISO-11",
+    "ISO-33",
+    "ISO-34",
+    "ISO-35"
   ],
   "exchange-geometry": [
     "ISO-13",
@@ -24,7 +34,9 @@
     "ISO-21",
     "ISO-22",
     "ISO-23",
-    "ISO-24"
+    "ISO-24",
+    "ISO-36",
+    "ISO-37"
   ],
   "exchange": [
     "ISO-08",
@@ -32,6 +44,8 @@
     "ISO-10",
     "ISO-12",
     "ISO-17",
-    "ISO-25"
+    "ISO-25",
+    "ISO-38",
+    "ISO-39"
   ]
 }

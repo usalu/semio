@@ -1,0 +1,33 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📐️geometry/💾️brep-interchange/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 00:02:39
+@@ -186,3 +186,16 @@
+     let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
+     assert_eq!(codes, ["step.import.solids-combined"], "{:?}", evaluation.fault);
+ }
++
++#[test]
++fn an_export_that_misses_its_deflection_reports_it() {
++    let mut session = KernelSession::new();
++    let handle = session.brep().sphere_prim_sync(1.0).expect("sphere");
++    let sphere = Arc::new(session.export(&handle).expect("export"));
++    for (id, port) in [("brep.interchange.exportStl", "stl"), ("brep.interchange.exportObj", "obj"), ("brep.interchange.exportDwg", "dwg")] {
++        let (_, evaluation) = run(id, vec![("shape", GeometryValue::Shape(sphere.clone())), ("deflection", GeometryValue::Number(1e-12))], usize::MAX);
++        assert!(!text_of(&evaluation, port).is_empty());
++        let codes: Vec<&str> = evaluation.notices.0.iter().map(|notice| notice.code.as_str()).collect();
++        assert_eq!(codes, ["tessellation.deflection-not-reached"], "{id}");
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⏱️phased-job/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⏱️phased-job/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⏱️phased-job/🦀️.rs	2026-12-23 00:02:39
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📐️geometry/⏱️phased-job/🦀️.rs	2026-12-23 00:02:39
+@@ -198,7 +198,8 @@
+             match step {
+                 TessellationStep::Working(progress) => Ok(Flow::Working(fraction(progress.units_done, progress.units_total))),
+                 TessellationStep::Done(_) => {
+-                    let (mesh, _) = running.take().and_then(ShapeTessellationJob::into_mesh).ok_or_else(pipeline_fault)?;
++                    let (mesh, report) = running.take().and_then(ShapeTessellationJob::into_mesh).ok_or_else(pipeline_fault)?;
++                    work.notices.extend(report.adjustments().into_iter().map(|adjustment| adjustment.notice()));
+                     work.meshes.push(mesh);
+                     Ok(Flow::Next)
+                 }

@@ -3,7 +3,7 @@ import {spawnSync} from "node:child_process";
 import {mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-import {createUnitRetirementScheduleV1,type UnitRetirementFactsV1} from "../🟦️.ts";
+import {createUnitRetirementScheduleV1,squeezedUnusedMillisecondsV1,type UnitRetirementFactsV1} from "../🟦️.ts";
 import {boundedUnitsV1} from "../../🪢️supersession/🟦️.ts";
 
 const G=1073741824,directories:string[]=[],root=()=>{const directory=mkdtempSync(join(tmpdir(),"unit-retirement-schedule-"));directories.push(directory);return directory;};
@@ -127,3 +127,13 @@ print(json.dumps([len(aged),len(surplus),aged[0][0],surplus[0][0] if surplus els
  expect([result.aged.length,result.surplus.length,result.aged[0]!.key,result.surplus[0]?.key??null,result.surplus.at(-1)?.key??null]).toEqual(expected);
  expect(result.aged.length+result.surplus.length).toBeGreaterThan(0);
 },120_000);
+
+test("only a store that serves the fleet and whose cap lies below the need of its role shortens the life of unused units, and the pass is told so",async()=>{
+ expect(squeezedUnusedMillisecondsV1({capBytes:59*G,roleFloorBytes:60*G})).toBe(12*3_600_000);
+ expect(squeezedUnusedMillisecondsV1({capBytes:60*G,roleFloorBytes:60*G})).toBeUndefined();
+ expect(squeezedUnusedMillisecondsV1({capBytes:1*G}),"a worker serves nobody: its units keep the periods of the policy").toBeUndefined();
+ for(const [roleFloorBytes,expected] of [[101*G,43_200_000],[100*G,undefined]] as const){
+  const told:(number|undefined)[]=[],schedule=createUnitRetirementScheduleV1({root:root(),workspace:"/workspace",say:()=>{},now:()=>1_000_000,facts:async()=>({...calm,roleFloorBytes}),retire:async(_root,_nowMs,_signal,options)=>{told.push(options.unusedMilliseconds);return 0;}});
+  await schedule.tick();await schedule.settle();expect(told).toEqual([expected]);
+ }
+});

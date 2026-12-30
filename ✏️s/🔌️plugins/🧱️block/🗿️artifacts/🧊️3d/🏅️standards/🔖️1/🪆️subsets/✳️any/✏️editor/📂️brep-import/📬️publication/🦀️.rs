@@ -32,7 +32,7 @@ impl Block3dPickedBrepWork {
             self.source.prepare_mutation(request, &mut self.mutation, cx)?;
             return JobOutcomeBorrow::admit_yield(cx).map_err(Into::into);
         }
-        if !self.source.step_request(request, cx)? { return Ok(None); }
+        if !self.source.step_request(request, cx, false)? { return Ok(None); }
         cx.set_stage("brep-publish");
         if self.rows.is_none() {
             original_effect(cx, |effect| {

@@ -1,0 +1,5 @@
+# DWG alternate component precompile inspection
+
+Read-only source inspection; no Cargo or tests were run. Both alternate Cargo manifests and their Rust lib paths exist. Every explicit `path` dependency in those two manifests resolves. Both exact package names exist in `🌎️hub/Cargo.lock`, and their listed direct dependencies match the manifests by name. This does not establish full lock freshness or compile success.
+
+The CAD alternate imports all four AC1018/AC1024 editor/viewer creation symbols; each name is present in its corresponding own source module. Its mounted dispatch registers those four variants and its builder registers the matching four app constructors, declares the stdio dependency and host artifact, then calls `try_build`. The stdio owner declares the artifact, uses `NoPluginApp`, and calls `try_build`; both use the interactive component export policy. These checks do not prove macro expansion or builder lifecycle correctness. No additional definite stale path, missing symbol, or lifecycle failure was established.

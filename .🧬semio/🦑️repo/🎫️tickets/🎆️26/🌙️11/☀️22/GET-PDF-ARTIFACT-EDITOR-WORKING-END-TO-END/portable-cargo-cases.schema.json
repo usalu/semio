@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.portable-cargo-cases/v1"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "mutation",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "mutation": {
+            "enum": [
+              "none",
+              "siteName",
+              "siteSha256",
+              "captureSha256",
+              "receiptSha256",
+              "receiptBytes",
+              "profile",
+              "sourceTreeSha256",
+              "provenanceSha256",
+              "componentSha256",
+              "receiptFile",
+              "symlink"
+            ]
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

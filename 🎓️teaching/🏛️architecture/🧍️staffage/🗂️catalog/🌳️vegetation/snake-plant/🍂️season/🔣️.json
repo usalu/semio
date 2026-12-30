@@ -1,0 +1,566 @@
+{
+ "$schema": "../../../../🧬️schema/🍂️season/🔣️.json",
+ "version": "semio.staffage-season/v1",
+ "season": {
+  "asset": "snake-plant",
+  "provenance": {
+   "author": "semio",
+   "method": "handcrafted",
+   "created": "2026-12-30",
+   "notes": {
+    "en": "Handcrafted from the habitat calendar; habit after the species description in the references of the habitat file.",
+    "de": "Von Hand nach dem Standortkalender gebaut; Wuchs nach der Artbeschreibung in den Quellen der Standortdatei."
+   }
+  },
+  "poses": {
+   "still-air": {
+    "en": "Still air",
+    "de": "Ruhende Luft"
+   },
+   "ventilation-draught": {
+    "en": "Draught from a tilted window",
+    "de": "Luftzug aus einem gekippten Fenster"
+   },
+   "freshly-watered": {
+    "en": "Freshly watered",
+    "de": "Frisch gegossen"
+   },
+   "night-stomata-open": {
+    "en": "Night, stomata open (CAM)",
+    "de": "Nacht, Spaltöffnungen offen (CAM)"
+   }
+  },
+  "materials": [
+   {
+    "id": "sansevieria-winter",
+    "title": {
+     "en": "Sword leaf in winter rest (dull dark green)",
+     "de": "Schwertblatt in Winterruhe (stumpfes Dunkelgrün)"
+    },
+    "emissivity": 0.96,
+    "colour": "#46553f",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "sansevieria-young",
+    "title": {
+     "en": "Young sword leaf (light green)",
+     "de": "Junges Schwertblatt (hellgrün)"
+    },
+    "emissivity": 0.96,
+    "colour": "#86a468",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "sansevieria-bud",
+    "title": {
+     "en": "Offset bud (pale green)",
+     "de": "Ausläuferknospe (blassgrün)"
+    },
+    "emissivity": 0.96,
+    "colour": "#b3c492",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "sansevieria-dry",
+    "title": {
+     "en": "Sword leaf after drought (grey olive, wrinkled)",
+     "de": "Schwertblatt nach Trockenheit (grauoliv, runzelig)"
+    },
+    "emissivity": 0.96,
+    "colour": "#6f7453",
+    "source": "authored-estimate"
+   },
+   {
+    "id": "compost-dry",
+    "title": {
+     "en": "Dry potting compost",
+     "de": "Trockene Topferde"
+    },
+    "emissivity": 0.95,
+    "colour": "#77634e",
+    "source": "authored-estimate"
+   }
+  ],
+  "colours": {
+   "sansevieria-leaf": "#3f5c3d",
+   "glazed-stoneware": "#4b4e51",
+   "potting-compost": "#3d2f25"
+  },
+  "tissues": [
+   {
+    "id": "leaves",
+    "title": {
+     "en": "Sword leaves",
+     "de": "Schwertblätter"
+    },
+    "materials": [
+     "sansevieria-leaf"
+    ],
+    "ids": [
+     "band-1-1$",
+     "band-1-2$",
+     "band-1-3$",
+     "band-1-4$",
+     "band-10-1$",
+     "band-10-2$",
+     "band-10-3$",
+     "band-10-4$",
+     "band-2-1$",
+     "band-2-2$",
+     "band-2-3$",
+     "band-2-4$",
+     "band-3-1$",
+     "band-3-2$",
+     "band-3-3$",
+     "band-3-4$",
+     "band-4-1$",
+     "band-4-2$",
+     "band-4-3$",
+     "band-4-4$",
+     "band-5-1$",
+     "band-5-2$",
+     "band-5-3$",
+     "band-5-4$",
+     "band-6-1$",
+     "band-6-2$",
+     "band-6-3$",
+     "band-6-4$",
+     "band-7-1$",
+     "band-7-2$",
+     "band-7-3$",
+     "band-7-4$",
+     "band-8-1$",
+     "band-8-2$",
+     "band-8-3$",
+     "band-8-4$",
+     "band-9-1$",
+     "band-9-2$",
+     "band-9-3$",
+     "band-9-4$",
+     "east-sword$",
+     "front-sword$",
+     "gold-edge-1$",
+     "gold-edge-10$",
+     "gold-edge-2$",
+     "gold-edge-3$",
+     "gold-edge-4$",
+     "gold-edge-5$",
+     "gold-edge-6$",
+     "gold-edge-7$",
+     "gold-edge-8$",
+     "gold-edge-9$",
+     "inner-sword$",
+     "leaf-01$",
+     "leaf-01-hem$",
+     "leaf-02$",
+     "leaf-02-hem$",
+     "leaf-03$",
+     "leaf-04$",
+     "leaf-05$",
+     "leaf-05-hem$",
+     "leaf-06$",
+     "leaf-06-hem$",
+     "leaf-07$",
+     "leaf-08$",
+     "leaf-09$",
+     "leaf-09-hem$",
+     "leaf-10$",
+     "left-sword$",
+     "mottle-1-0$",
+     "mottle-1-1$",
+     "mottle-1-2$",
+     "mottle-1-3$",
+     "mottle-1-4$",
+     "mottle-10-0$",
+     "mottle-10-1$",
+     "mottle-10-2$",
+     "mottle-10-3$",
+     "mottle-10-4$",
+     "mottle-2-0$",
+     "mottle-2-1$",
+     "mottle-2-2$",
+     "mottle-2-3$",
+     "mottle-2-4$",
+     "mottle-3-0$",
+     "mottle-3-1$",
+     "mottle-3-2$",
+     "mottle-3-3$",
+     "mottle-3-4$",
+     "mottle-4-0$",
+     "mottle-4-1$",
+     "mottle-4-2$",
+     "mottle-4-3$",
+     "mottle-4-4$",
+     "mottle-5-0$",
+     "mottle-5-1$",
+     "mottle-5-2$",
+     "mottle-5-3$",
+     "mottle-5-4$",
+     "mottle-6-0$",
+     "mottle-6-1$",
+     "mottle-6-2$",
+     "mottle-6-3$",
+     "mottle-6-4$",
+     "mottle-7-0$",
+     "mottle-7-1$",
+     "mottle-7-2$",
+     "mottle-7-3$",
+     "mottle-7-4$",
+     "mottle-8-0$",
+     "mottle-8-1$",
+     "mottle-8-2$",
+     "mottle-8-3$",
+     "mottle-8-4$",
+     "mottle-9-0$",
+     "mottle-9-1$",
+     "mottle-9-2$",
+     "mottle-9-3$",
+     "mottle-9-4$",
+     "rear-sword$",
+     "short-left$",
+     "sword-1$",
+     "sword-10$",
+     "sword-2$",
+     "sword-3$",
+     "sword-4$",
+     "sword-5$",
+     "sword-6$",
+     "sword-7$",
+     "sword-8$",
+     "sword-9$",
+     "tallest$"
+    ],
+    "strokes": [
+     "leaf-"
+    ],
+    "pivot": "centre"
+   },
+   {
+    "id": "compost",
+    "title": {
+     "en": "Compost",
+     "de": "Topferde"
+    },
+    "materials": [
+     "potting-compost"
+    ],
+    "pivot": "centre"
+   }
+  ],
+  "parts": [
+   {
+    "id": "pup-buds",
+    "title": {
+     "en": "Buds of the rhizome offsets",
+     "de": "Knospen der Rhizomausläufer"
+    },
+    "pivot": "base",
+    "massKg": 0.01,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"pup-bud-01","bone":"pot","material":"sansevieria-bud","role":"body","tone":0.74,"kind":"capsule","p0":[0.228,0.05,-0.054],"p1":[0.2728,0.0532,-0.0575],"r0":0.007,"r1":0.0015},
+       {"id":"pup-bud-02","bone":"pot","material":"sansevieria-bud","role":"body","tone":0.74,"kind":"capsule","p0":[0.228,-0.06,0.027],"p1":[0.2611,-0.0659,0.0296],"r0":0.007,"r1":0.0015}
+      ]
+     },
+     "100": {
+      "body": []
+     },
+     "200": {
+      "body": []
+     },
+     "500": {
+      "body": []
+     }
+    },
+    "decisions": {
+     "en": "1:50: two pointed buds of 3 to 4.5 cm by 14 mm where the rhizome breaks the compost; 1:100, 1:200 and 1:500: below the printable feature.",
+     "de": "1:50: zwei spitze Knospen von 3 bis 4,5 cm auf 14 mm, wo das Rhizom die Erde durchbricht; 1:100, 1:200 und 1:500: unter der druckbaren Größe."
+    }
+   },
+   {
+    "id": "pup-leaves",
+    "title": {
+     "en": "Young leaves of the offsets",
+     "de": "Jungblätter der Ausläufer"
+    },
+    "pivot": "base",
+    "region": "leaf-blades",
+    "massKg": 0.12,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"pup-leaf-01","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0048],[0.09,-0.0144],[0.165,-0.016],[0.24,-0.0099],[0.3,0],[0.24,0.0099],[0.165,0.016],[0.09,0.0144],[0,0.0048]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.05,-0.054],"rotation":[0.1961,0.0521,0.0319,0.9787]}},
+       {"id":"pup-leaf-02","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0045],[0.066,-0.0136],[0.121,-0.0151],[0.176,-0.0094],[0.22,0],[0.176,0.0094],[0.121,0.0151],[0.066,0.0136],[0,0.0045]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.0595,-0.0643],"rotation":[-0.2786,0.0582,0.0971,0.9537]}},
+       {"id":"pup-leaf-03","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0047],[0.081,-0.0141],[0.1485,-0.0157],[0.216,-0.0097],[0.27,0],[0.216,0.0097],[0.1485,0.0157],[0.081,0.0141],[0,0.0047]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,-0.06,0.027],"rotation":[0.9596,-0.0876,0.0716,-0.2577]}}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"pup-leaf-01","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0048],[0.09,-0.0144],[0.165,-0.016],[0.24,-0.0099],[0.3,0],[0.24,0.0099],[0.165,0.016],[0.09,0.0144],[0,0.0048]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.05,-0.054],"rotation":[0.1961,0.0521,0.0319,0.9787]}},
+       {"id":"pup-leaf-02","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0045],[0.066,-0.0136],[0.121,-0.0151],[0.176,-0.0094],[0.22,0],[0.176,0.0094],[0.121,0.0151],[0.066,0.0136],[0,0.0045]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.0595,-0.0643],"rotation":[-0.2786,0.0582,0.0971,0.9537]}},
+       {"id":"pup-leaf-03","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0047],[0.081,-0.0141],[0.1485,-0.0157],[0.216,-0.0097],[0.27,0],[0.216,0.0097],[0.1485,0.0157],[0.081,0.0141],[0,0.0047]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,-0.06,0.027],"rotation":[0.9596,-0.0876,0.0716,-0.2577]}}
+      ]
+     },
+     "200": {
+      "body": [
+       {"id":"pup-leaf-01","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0066],[0.09,-0.0198],[0.165,-0.022],[0.24,-0.0136],[0.3,0],[0.24,0.0136],[0.165,0.022],[0.09,0.0198],[0,0.0066]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.05,-0.054],"rotation":[0.1961,0.0521,0.0319,0.9787]}},
+       {"id":"pup-leaf-02","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0062],[0.066,-0.0187],[0.121,-0.0208],[0.176,-0.0129],[0.22,0],[0.176,0.0129],[0.121,0.0208],[0.066,0.0187],[0,0.0062]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,0.0595,-0.0643],"rotation":[-0.2786,0.0582,0.0971,0.9537]}},
+       {"id":"pup-leaf-03","bone":"pot","material":"sansevieria-young","role":"body","tone":0.62,"kind":"extrude","plane":"xy","profile":[[0,0],[0,-0.0065],[0.081,-0.0194],[0.1485,-0.0216],[0.216,-0.0134],[0.27,0],[0.216,0.0134],[0.1485,0.0216],[0.081,0.0194],[0,0.0065]],"from":-0.003,"to":0.003,"transform":{"translation":[0.226,-0.06,0.027],"rotation":[0.9596,-0.0876,0.0716,-0.2577]}}
+      ]
+     },
+     "500": {
+      "body": []
+     }
+    },
+    "decisions": {
+     "en": "1:50 and 1:100: three narrow young blades of 22 to 30 cm by 3 cm in two offsets, each one plate that grows about its foot in the compost; their cross bands lie below the line width on a blade 0.6 mm wide on paper and are left out; 1:200: the same blades 4.4 cm wide; 1:500: below the printable feature.",
+     "de": "1:50 und 1:100: drei schmale Jungblätter von 22 bis 30 cm auf 3 cm in zwei Ausläufern, jedes eine Platte, die um ihren Fuß in der Erde wächst; ihre Querbänder liegen auf einem Blatt von 0,6 mm Papierbreite unter der Strichstärke und entfallen; 1:200: dieselben Blätter 4,4 cm breit; 1:500: unter der druckbaren Größe."
+    }
+   }
+  ],
+  "stages": [
+   {
+    "stage": "winter-rest",
+    "title": {
+     "en": "Winter rest",
+     "de": "Winterruhe"
+    },
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1,
+      "material": "sansevieria-winter"
+     },
+     "compost": {
+      "share": 1,
+      "size": 1,
+      "material": "compost-dry"
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Ten dull dark blades in dry compost, no young shoots.",
+     "de": "Zehn stumpf dunkelgrüne Blätter in trockener Erde, keine Jungtriebe."
+    }
+   },
+   {
+    "stage": "growth-resumes",
+    "title": {
+     "en": "Growth resumes",
+     "de": "Wachstumsbeginn"
+    },
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "sansevieria-winter",
+       "sansevieria-leaf"
+      ]
+     },
+     "compost": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "compost-dry",
+       "potting-compost"
+      ]
+     }
+    },
+    "parts": {
+     "pup-buds": {
+      "share": 1,
+      "size": [
+       0.4,
+       1
+      ]
+     }
+    },
+    "notes": {
+     "en": "The blades fill and freshen; two pale buds break the compost.",
+     "de": "Die Blätter werden prall und frischer; zwei blasse Knospen durchbrechen die Erde."
+    }
+   },
+   {
+    "stage": "pup-growth",
+    "title": {
+     "en": "Young shoots",
+     "de": "Jungtriebe"
+    },
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1
+     },
+     "compost": {
+      "share": 1,
+      "size": 1
+     }
+    },
+    "parts": {
+     "pup-leaves": {
+      "share": 1,
+      "size": [
+       0.3,
+       0.67
+      ],
+      "material": [
+       "sansevieria-bud",
+       "sansevieria-young"
+      ]
+     }
+    },
+    "notes": {
+     "en": "Narrow light-green young leaves of 8 to 20 cm stand among the old blades.",
+     "de": "Schmale hellgrüne Jungblätter von 8 bis 20 cm stehen zwischen den alten Blättern."
+    }
+   },
+   {
+    "stage": "active-growth",
+    "title": {
+     "en": "Active growth",
+     "de": "Hauptwachstum"
+    },
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1
+     },
+     "compost": {
+      "share": 1,
+      "size": 1
+     }
+    },
+    "parts": {
+     "pup-leaves": {
+      "share": 1,
+      "size": [
+       0.67,
+       1
+      ],
+      "material": "sansevieria-young"
+     }
+    },
+    "notes": {
+     "en": "The authored plant, the young leaves reaching half the length of the old ones.",
+     "de": "Die gezeichnete Pflanze, die Jungblätter erreichen die halbe Länge der alten."
+    }
+   },
+   {
+    "stage": "autumn-slowdown",
+    "title": {
+     "en": "Autumn slowdown",
+     "de": "Herbstliche Wachstumspause"
+    },
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "sansevieria-leaf",
+       "sansevieria-winter"
+      ]
+     },
+     "compost": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "potting-compost",
+       "compost-dry"
+      ]
+     }
+    },
+    "parts": {
+     "pup-leaves": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "sansevieria-young",
+       "sansevieria-winter"
+      ]
+     }
+    },
+    "notes": {
+     "en": "Growth stops, the young leaves darken to the tone of the old ones, the compost dries.",
+     "de": "Das Wachstum ruht, die Jungblätter dunkeln auf den Ton der alten nach, die Erde trocknet ab."
+    }
+   }
+  ],
+  "weather": {
+   "drought": {
+    "tissues": {
+     "leaves": {
+      "share": 1,
+      "size": 1,
+      "material": "sansevieria-dry"
+     },
+     "compost": {
+      "share": 1,
+      "size": 1,
+      "material": "compost-dry"
+     }
+    },
+    "parts": [],
+    "pose": "drought-stressed",
+    "notes": {
+     "en": "After weeks without water the blades splay outwards and turn grey olive, the compost pales; nothing is shed.",
+     "de": "Nach Wochen ohne Wasser spreizen sich die Blätter nach außen und werden grauoliv, die Erde wird hell; nichts fällt ab."
+    }
+   }
+  },
+  "swatches": {
+   "goofy": {
+    "sansevieria-leaf": "grass",
+    "glazed-stoneware": "sky",
+    "potting-compost": "shade",
+    "sansevieria-winter": "grass",
+    "sansevieria-young": "grass",
+    "sansevieria-bud": "grass",
+    "sansevieria-dry": "shade",
+    "compost-dry": "shade"
+   },
+   "aquarell": {
+    "sansevieria-leaf": "sap-green",
+    "glazed-stoneware": "yellow-ochre-pale",
+    "potting-compost": "sepia",
+    "sansevieria-winter": "sap-green",
+    "sansevieria-young": "sap-green-pale",
+    "sansevieria-bud": "sap-green-pale",
+    "sansevieria-dry": "yellow-ochre-pale",
+    "compost-dry": "burnt-sienna-pale"
+   },
+   "manga": {
+    "sansevieria-leaf": "tone-light",
+    "glazed-stoneware": "white",
+    "potting-compost": "tone-dark",
+    "sansevieria-winter": "tone-light",
+    "sansevieria-young": "white",
+    "sansevieria-bud": "white",
+    "sansevieria-dry": "tone-light",
+    "compost-dry": "tone-light"
+   },
+   "futuristic": {
+    "sansevieria-leaf": "holo",
+    "glazed-stoneware": "hull",
+    "potting-compost": "hull-deep",
+    "sansevieria-winter": "holo",
+    "sansevieria-young": "cyan",
+    "sansevieria-bud": "cyan",
+    "sansevieria-dry": "visor",
+    "compost-dry": "hull"
+   },
+   "retro": {
+    "sansevieria-leaf": "teal-flat",
+    "glazed-stoneware": "burnt-orange-flat",
+    "potting-compost": "brown-black",
+    "sansevieria-winter": "teal-flat",
+    "sansevieria-young": "mustard-flat",
+    "sansevieria-bud": "mustard-flat",
+    "sansevieria-dry": "cream",
+    "compost-dry": "brown-black"
+   }
+  }
+ }
+}

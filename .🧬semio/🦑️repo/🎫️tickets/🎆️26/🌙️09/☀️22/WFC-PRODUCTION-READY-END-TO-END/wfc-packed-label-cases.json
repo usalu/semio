@@ -1,0 +1,106 @@
+{
+  "descriptor": {
+    "manifest": {
+      "examples": [
+        {
+          "id": "shared",
+          "dialect": {
+            "artifactKind": "s.wfc.wfc2d",
+            "standard": "1",
+            "subset": "*"
+          },
+          "label": {
+            "native": {
+              "en": "Two",
+              "de": "Zwei"
+            }
+          }
+        },
+        {
+          "id": "shared",
+          "dialect": {
+            "artifactKind": "s.wfc.wfc3d",
+            "standard": "1",
+            "subset": "*"
+          },
+          "label": {
+            "native": {
+              "en": "Three",
+              "de": "Drei"
+            }
+          }
+        }
+      ],
+      "apps": [
+        {
+          "id": "s.wfc.wfc2d@1/*#editor",
+          "tools": [
+            {
+              "id": "fill",
+              "label": {
+                "native": {
+                  "en": "Fill two",
+                  "de": "Füllen zwei"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "s.wfc.wfc3d@1/*#editor",
+          "tools": [
+            {
+              "id": "fill",
+              "label": {
+                "native": {
+                  "en": "Fill three",
+                  "de": "Füllen drei"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "queries": [
+    {
+      "variant": "wfc2d",
+      "example": "shared",
+      "expected": {
+        "example": {
+          "en": "Two",
+          "de": "Zwei"
+        },
+        "fill": {
+          "en": "Fill two",
+          "de": "Füllen zwei"
+        }
+      }
+    },
+    {
+      "variant": "wfc3d",
+      "example": "shared",
+      "expected": {
+        "example": {
+          "en": "Three",
+          "de": "Drei"
+        },
+        "fill": {
+          "en": "Fill three",
+          "de": "Füllen drei"
+        }
+      }
+    }
+  ],
+  "paths": [
+    {
+      "release": null,
+      "expected": "🔌️plugin-modules/🀄️wfc/🔣️.json"
+    },
+    {
+      "release": "012345abcdef",
+      "expected": "r/012345abcdef/🔌️plugin-modules/🀄️wfc/🔣️.json"
+    }
+  ]
+}

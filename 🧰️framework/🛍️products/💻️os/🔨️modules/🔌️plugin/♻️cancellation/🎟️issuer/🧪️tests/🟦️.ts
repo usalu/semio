@@ -46,3 +46,14 @@ test("live lease custody parks cleanup until the original source returns",()=>{
    .get(row.active,Number(row.detached),Number(row.sourceHoldsRegistry))).toEqual({work:Number(row.work),awaitsCustody:Number(row.awaitsCustody)});
  } finally {database.close()}
 });
+
+test("the retained custody reading identifies the first actual owner",()=>{
+ const cases=JSON.parse(readFileSync(resolve(import.meta.dir,"🧫️fixtures/custody-reason.json"),"utf8")) as {work:boolean;pending:boolean;renew:boolean;detached:boolean;aliased:boolean;reason:string|null}[];
+ const db=new Database(":memory:");
+ try{const classify=db.query("SELECT CASE WHEN NOT ?1 THEN NULL WHEN ?2 THEN 'cancellation cleanup awaits its pending lease birth source' WHEN ?3 THEN 'cancellation cleanup awaits its renewal source' WHEN NOT ?4 AND ?5 THEN 'cancellation cleanup awaits its aliased registry owner' ELSE NULL END AS reason");for(const row of cases)expect(classify.get(Number(row.work),Number(row.pending),Number(row.renew),Number(row.detached),Number(row.aliased))).toEqual({reason:row.reason});}finally{db.close();}
+});
+
+test("an abandoned keyed birth blocks competing admission until whole-owner retirement",()=>{
+ const law=JSON.parse(readFileSync(resolve(import.meta.dir,"🧫️fixtures/pending-close.json"),"utf8"));const db=new Database(":memory:");
+ try{for(const turns of law.pendingTurns){const row=db.query("SELECT ?1 BETWEEN 1 AND 7 AS pending, 0 AS activeOperations, 0 AS liveCleanupWork, 0 AS competingAdmission, 1 AS wholeIssuerRetires").get(turns);expect(row).toEqual({pending:1,activeOperations:law.activeOperations,liveCleanupWork:Number(law.liveCleanupWork),competingAdmission:Number(law.competingAdmission),wholeIssuerRetires:Number(law.wholeIssuerRetires)});}}finally{db.close();}
+});

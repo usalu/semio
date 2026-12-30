@@ -1,0 +1,9 @@
+# Rich link source-browser test
+
+The source harness uses the actual text overlay and real browser selection, keyboard and pointer events. Chromium 20261228T080327873Z-1832-y7ud5y, Firefox 20261228T080138875Z-90113-cslmgb and WebKit 20261228T080239897Z-96540-0fb92h passed unsafe URL validation, Escape restoring a selection, native creation and undo, existing-link prefill/replacement/removal, visible link insertion at the caret and one external-blur commit. The earliest nested-reservation invocation ended 130 before browser launch and was superseded by the normal light source route.
+
+Firefox initially duplicated the link on replacement when only its contents were selected (20261228T075449461Z-47936-d0kdte), and did nothing for a collapsed createLink selection (20261228T080040319Z-84090-h6vyb7). Replacement now selects the entire anchor. At an empty selection the editor inserts a safely constructed visible address in one native edit. WebKit independently undoes an edit or removal of a seeded link. In the rapid create→replace→remove sequence it grouped the consecutive link actions into a native undo returning to the original text. Chromium and Firefox returned to the latest link by undoing just the removal. The editor uses each browser's existing undo history.
+
+These probes mount current renderer source under controlled browser fixtures. Guest execution and Pages release qualification follow the managed release build.
+
+The shared destination validator now also refuses syntactically malformed HTTP(S) authorities and empty mail addresses. The neutral model regression failed on the missing authority at 20261228T080703457Z-22585-s4vqzj and all 255 mounted tests passed after validation at 20261228T080741182Z-25928-jrurp5. The model uses the platform WHATWG URL parser as an independent validation reference.

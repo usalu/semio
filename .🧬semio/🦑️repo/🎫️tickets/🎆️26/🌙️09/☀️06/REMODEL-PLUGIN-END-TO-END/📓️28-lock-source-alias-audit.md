@@ -1,0 +1,7 @@
+# Dependency lock Source alias refusal
+
+`🗑️generated/28/pointplot-lock-root-0904.log` stops before publication with `Foreign Source alias relation retained` (reference 6270bdaf). Its data states zero completed locks or retentions and `sourceBindingsChanged:false`. This is a source ownership refusal, not evidence of a conflicting dependency version.
+
+`🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts:476` accepts a direct Source `node_modules` link only when its canonical target is under the currently selected store root and its exact `j/<20-hex-generation>/node_modules` or `j/<generation>/w/<index>/node_modules` role. Current checkout root points to `/Users/ueli/Documents/semio/.cache/b/d/m/j/f4eb3a16090845f019ef/node_modules`. A time-limited, read-only traversal observed 326 such links before stopping; the listed examples all point to that same checkout-local generation. The log does not identify the selected store root, so a mismatch with external state is a supported hypothesis rather than a verified fact.
+
+A supported existing path is to use the current owning store for the governed dependency operation, subject to resource admission. No documented cross-store ownership transfer was established in this audit. Repointing or deleting a root alias is insufficient and would bypass custody for the many workspace links. No aliases, locks, source or dependency versions were changed.

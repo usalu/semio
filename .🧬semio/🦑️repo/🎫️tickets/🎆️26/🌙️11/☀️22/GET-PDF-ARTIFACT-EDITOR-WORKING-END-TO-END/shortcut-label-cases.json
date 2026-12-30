@@ -1,0 +1,22 @@
+[
+  {
+    "keys": "mod+=",
+    "en": "Control (Windows/Linux) or Command (Apple) + =",
+    "de": "Strg (Windows/Linux) oder Befehl (Apple) + ="
+  },
+  {
+    "keys": "shift+arrowleft",
+    "en": "Shift + Left arrow",
+    "de": "Umschalt + Pfeil links"
+  },
+  {
+    "keys": "delete,backspace",
+    "en": "Delete or Backspace",
+    "de": "Entf oder Rücktaste"
+  },
+  {
+    "keys": "mod+shift+]",
+    "en": "Control (Windows/Linux) or Command (Apple) + Shift + ]",
+    "de": "Strg (Windows/Linux) oder Befehl (Apple) + Umschalt + ]"
+  }
+]

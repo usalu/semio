@@ -1,0 +1,86 @@
+{
+  "title": "Staffage durable multi-tab events",
+  "emoji": "💾",
+  "status": "closed",
+  "description": "Audit and fix browser persistence lost updates and volatile edits through a durable local-first event mechanism across tabs.",
+  "summary": "Replaced unbounded browser event keys with an IndexedDB transactional checkpoint and a 128-record event tail, preserving optimistic pending edits and cross-tab commit ordering. Chromium and WebKit verified concurrent commits, atomic rollback, compaction, delayed volatile retry and reload; 23 focused tests pass. Documented startup and storage limits; static app integration is with the coordinator.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:48:49",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Audit and fix browser persistence lost updates and volatile edits through a durable local-first event mechanism across tabs."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:00:43",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Reproduced multi-tab snapshot lost updates and implemented uniquely keyed durable ordered events with incremental projection, cross-tab reconciliation, and volatile-event retry. Twenty-five focused tests pass including Ajv schema and interleaving. Journal growth, quota exhaustion, and logical reset retention are documented; real browser check coordinated with integrator.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️multi-tab-events/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️multi-tab-events/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DURABLE-MULTI-TAB-EVENTS/📝️summary.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 02:05:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Implement failure-safe bounded event history and compaction preserving multi-tab ordering, pending edits and reload."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 02:23:53",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Replaced unbounded browser event keys with an IndexedDB transactional checkpoint and a 128-record event tail, preserving optimistic pending edits and cross-tab commit ordering. Chromium and WebKit verified concurrent commits, atomic rollback, compaction, delayed volatile retry and reload; 23 focused tests pass. Documented startup and storage limits; static app integration is with the coordinator.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🗄️journal/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🧬️schema/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️multi-tab-events/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/💾️multi-tab-events/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DURABLE-MULTI-TAB-EVENTS/🧪️indexed-journal.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-DURABLE-MULTI-TAB-EVENTS/📝️summary.md"
+        }
+      ]
+    }
+  ]
+}

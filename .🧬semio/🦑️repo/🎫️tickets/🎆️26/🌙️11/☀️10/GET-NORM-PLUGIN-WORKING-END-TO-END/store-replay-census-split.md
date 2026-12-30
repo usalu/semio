@@ -1,0 +1,5 @@
+# Store replay census owner split
+
+Moved the complete `replay-census.rs` to `⚙️engine/🔭️derived-replay`, moved the batched replay method unchanged beside its single-step derived implementation, and left the composer as a delegate and public census re-export. The composer feature forwards `replay-census` to the derived crate; the derived crate declares that feature without adding a dependency. The thread-local scope remains one definition, and the same before/after hooks run around the same step. Its `pub(super)` hooks are visible from the derived history-preview sibling through the crate root.
+
+The managed source reader with wasm32-wasip2 and replay-census reports composer 259,100 bytes, 3,548 active lines and 11 files; derived reports 109,704 bytes, 757 lines and 7 files. Both fit 262,144-byte, 4,000-line and 32-file limits. Composer headroom is 3,044 bytes. These are source closure checks, not Rust type checking or executed behavior tests; no Cargo build was run. Existing replay census neutral vectors remain the behavioral regression source and should be run when the relevant compiler slot is available.

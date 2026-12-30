@@ -1,0 +1,1633 @@
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -9244,6 +9244,7 @@
+  "semio-framework-repo-codebase",
+  "semio-framework-repo-events",
+  "semio-framework-repo-graphql",
++ "semio-framework-repo-graphql-fs",
+  "semio-framework-repo-identity",
+  "semio-framework-repo-languages",
+  "semio-framework-repo-model",
+@@ -9283,6 +9284,7 @@
+  "semio-framework-repo-contributors",
+  "semio-framework-repo-events",
+  "semio-framework-repo-graphql",
++ "semio-framework-repo-graphql-fs",
+  "semio-framework-repo-hooks",
+  "semio-framework-repo-identity",
+  "semio-framework-repo-languages",
+@@ -9310,6 +9312,7 @@
+  "semio-framework-repo-identity",
+  "semio-framework-repo-languages",
+  "semio-framework-repo-model",
++ "semio-framework-repo-tree-index",
+  "semio-framework-repo-workspace",
+  "semio-framework-repo-yaml",
+  "semio-framework-test-fixtures",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+index dd16502..3748bf4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -167,6 +167,10 @@ fn front(original: &[OsString], executable: PathBuf) -> Option<i32> {
+ }
+ 
+ fn dispatch_private_worker(original: &[OsString]) {
++    if original.len() == 2 && original[0] == semio_framework_repo_cli_command_framework::REFRESH_INDEX_ARGUMENT {
++        semio_framework_repo_cli_command_framework::refresh_index(std::path::Path::new(&original[1]));
++        finish(semio_framework_repo_outcome::Outcome::Done.exit());
++    }
+     if original.len() == 2 && original[0] == semio_framework_repo_cli_mesh_ensure::REFRESH_ARGUMENT {
+         let _ = semio_framework_repo_cli_mesh_ensure::ensure(std::path::Path::new(&original[1]));
+         std::process::exit(semio_framework_repo_outcome::Outcome::Done.exit());
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
+index 3354658..a325bf4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🎮️command-framework/🦀️.rs
+@@ -576,10 +576,10 @@ impl<'a> Invocation<'a> {
+     /// 🗄️ The production repository context of the invocation's root.
+     pub fn context(&self) -> FsRepoContext {
+         let context = FsRepoContext::open(&self.root()).with_confirmation(self.text("confirm"));
+-        match self.control() {
+-            Some(control) => context.with_cancellation(move || (control.cancelled)()),
+-            None => context,
+-        }
++        let Some(control) = self.control() else { return context };
++        let language = control.language;
++        let context = context.with_cancellation(move || (control.cancelled)()).with_refresh(spawn_refresh);
++        if self.is_tty { context.with_progress(indexing(language)) } else { context }
+     }
+ 
+     /// ✍️ Writes text to standard output.
+@@ -629,5 +629,43 @@ impl<'a> Invocation<'a> {
+     }
+ }
+ 
++/// 🔁️ The private argument of the detached process that refreshes the tree index; the checkout root follows it.
++pub const REFRESH_INDEX_ARGUMENT: &str = "--refresh-codebase-index-v1";
++
++/// 🔄️ What the detached process does.
++pub fn refresh_index(root: &std::path::Path) {
++    let _ = FsRepoContext::open(root).codebase().refresh_index();
++}
++
++fn spawn_refresh(root: &std::path::Path) {
++    let Ok(program) = std::env::current_exe() else { return };
++    let mut command = std::process::Command::new(program);
++    command.arg(REFRESH_INDEX_ARGUMENT).arg(root).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
++    #[cfg(unix)]
++    std::os::unix::process::CommandExt::process_group(&mut command, 0);
++    #[cfg(windows)]
++    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0208);
++    let _ = command.spawn();
++}
++
++/// 📈️ The progress line, on the error stream, of a listing that takes longer than half a second; an unknown language reads both.
++fn indexing(language: &'static str) -> impl Fn(Option<&str>) + Send + Sync {
++    let state = std::sync::Mutex::new((std::time::Instant::now() + std::time::Duration::from_millis(500), 0usize, false));
++    move |folder| {
++        let Ok(mut state) = state.lock() else { return };
++        let Some(folder) = folder else {
++            if std::mem::take(&mut state.2) { eprint!("\r\x1b[K"); }
++            return;
++        };
++        state.1 += 1;
++        let now = std::time::Instant::now();
++        if now < state.0 { return; }
++        (state.0, state.2) = (now + std::time::Duration::from_millis(200), true);
++        let (english, german) = (format!("Indexing {} folders", state.1), format!("Indiziere {} Ordner", state.1));
++        let text = match language { "en" => english, "de" => german, _ => format!("{english} / {german}") };
++        eprint!("\r\x1b[K{text}: {folder}");
++    }
++}
++
+ //#endregion 🎮️CommandFramework
+ //#endregion 🧭️RepoCli
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust/Cargo.toml
+index 9fb08be..87f7264 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/📦️packages/🦀️rust/Cargo.toml
+@@ -38,3 +38,4 @@ semio-framework-repo-workspace = { path = "../../../../../🏠️workspace/📦
+ serde_json = { workspace = true }
+ 
+ [dev-dependencies]
++semio-framework-repo-graphql-fs = { path = "../../../../../🔗️graphql/🗄️fs-context/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+index f083e48..66f4146 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🦀️.rs
+@@ -2,14 +2,14 @@
+ 
+ use semio_framework_repo_cli_command_framework::{CliError, Invocation};
+ use semio_framework_repo_cli_event_stream::Format;
+-use semio_framework_repo_codebase::Codebase;
++use semio_framework_repo_codebase::{Codebase, IndexError, ParsedFile};
+ use semio_framework_repo_graphql::RepoContext;
+ pub use semio_framework_repo_graphql::tree_path_within_scope as path_within_scope;
+ use semio_framework_repo_identity::{emoji_text, entity as identity_entity, flat};
+ use semio_framework_repo_model::{TreeFilter, TreeNode, TreeNodeKind};
+ use semio_framework_repo_model_entity::entity;
+ use serde_json::{Map, Value as Json};
+-use std::collections::BTreeMap;
++use std::collections::{BTreeMap, HashMap, HashSet};
+ 
+ //#region 🧭️RepoCli
+ //#region 🗂️TreeSource
+@@ -40,45 +40,55 @@ pub struct FsTreeSource {
+     pub policies: Vec<semio_framework_repo_tree::PolicyRecord>,
+     pub contributors: Vec<semio_framework_repo_tree::ContributorRecord>,
+     pub checkpoints: Vec<semio_framework_repo_tree::CheckpointRecord>,
++    pub structures: HashMap<String, ParsedFile>,
+ }
+ 
+ impl FsTreeSource {
+     /// 📥️ Reads the records of one repository-relative subtree; an empty scope is the whole
+     /// repository and also loads the aggregates that have no place in the codebase.
+     pub fn load(context: &dyn RepoContext, include_sections: bool, scope: &str, filter: Option<&TreeFilter>) -> FsTreeSource {
++        FsTreeSource::load_observed(context, include_sections, scope, filter, &|| false, None).unwrap_or_default()
++    }
++
++    /// 🌊️ [`Self::load`] that hands `seen` each part of the records as soon as it is read, then each parsed file, and stops when `cancelled` says so.
++    pub fn load_observed(context: &dyn RepoContext, include_sections: bool, scope: &str, filter: Option<&TreeFilter>, cancelled: &(dyn Fn() -> bool + Sync), mut seen: Option<&mut dyn FnMut(&FsTreeSource)>) -> Result<FsTreeSource, IndexError> {
+         let _source = semio_framework_repo_profile::enter("tree.source", None);
+         let scope = normalize_tree_scope(scope);
+         let mut source = FsTreeSource { root: context.root_dir(), include_sections, ..FsTreeSource::default() };
+         use TreeNodeKind::{Bundle, Checkpoint, Contributor, Definition, Draft, File, Folder, Goal, Policy, Section, Technology, Ticket};
+         let visible = |kind| filter.is_none_or(|filter| !filter.query.is_empty() || filter.is_kind_visible(kind));
+         let paths = [Folder, File, Section, Definition].into_iter().any(visible);
+-        if paths || visible(Technology) || visible(Bundle) {
+-            let _technologies = semio_framework_repo_profile::enter("tree.technologies", None);
+-            source.load_technologies(context, &scope);
+-        }
++        let mut read = |source: &mut FsTreeSource, phase: &str, fill: &dyn Fn(&mut FsTreeSource)| {
++            if cancelled() { return Err(IndexError::Cancelled); }
++            let mut part = FsTreeSource { root: source.root.clone(), ..FsTreeSource::default() };
++            {
++                let _phase = semio_framework_repo_profile::enter(phase, None);
++                fill(&mut part);
++            }
++            if cancelled() { return Err(IndexError::Cancelled); }
++            if let Some(seen) = seen.as_mut() { seen(&part); }
++            source.absorb(part);
++            Ok(())
++        };
+         if paths {
+-            let _paths = semio_framework_repo_profile::enter("tree.paths", None);
+-            source.load_paths(context, &scope, [File, Section, Definition].into_iter().any(visible));
++            read(&mut source, "tree.paths", &|part| part.load_paths(context, &scope, [File, Section, Definition].into_iter().any(visible)))?;
+         }
+-        if !scope.is_empty() {
+-            return source;
++        if scope.is_empty() && (visible(Goal) || visible(Ticket)) {
++            read(&mut source, "tree.goals", &|part| (part.goals, part.tickets) = goal_tree_records(context))?;
+         }
+-        if visible(Goal) || visible(Ticket) {
+-            (source.goals, source.tickets) = goal_tree_records(context);
++        if scope.is_empty() && visible(Draft) {
++            read(&mut source, "tree.drafts", &|part| for draft in context.drafts().unwrap_or_default() {
++                part.drafts.push(semio_framework_repo_tree::DraftRecord { uri: format!("repo://draft/{}", draft.id), id: draft.id, ..Default::default() });
++            })?;
+         }
+-        if visible(Draft) {
+-            for draft in context.drafts().unwrap_or_default() {
+-                source.drafts.push(semio_framework_repo_tree::DraftRecord { uri: format!("repo://draft/{}", draft.id), id: draft.id, ..Default::default() });
+-            }
++        if scope.is_empty() && visible(Policy) {
++            read(&mut source, "tree.policies", &|part| for policy in context.policies() {
++                part.policies.push(semio_framework_repo_tree::PolicyRecord { id: policy.id, name: policy.name, description: policy.description.unwrap_or_default(), groups: policy.groups.unwrap_or_default() });
++            })?;
+         }
+-        if visible(Policy) {
+-            for policy in context.policies() {
+-                source.policies.push(semio_framework_repo_tree::PolicyRecord { id: policy.id, name: policy.name, description: policy.description.unwrap_or_default(), groups: policy.groups.unwrap_or_default() });
+-            }
+-        }
+-        if visible(Contributor) {
+-            for contributor in context.contributors().unwrap_or_default() {
+-                source.contributors.push(semio_framework_repo_tree::ContributorRecord {
++        if scope.is_empty() && visible(Contributor) {
++            read(&mut source, "tree.contributors", &|part| for contributor in context.contributors().unwrap_or_default() {
++                part.contributors.push(semio_framework_repo_tree::ContributorRecord {
+                     id: contributor.alias.clone(),
+                     uri: format!("repo://contributor/{}", contributor.alias),
+                     alias: contributor.alias,
+@@ -88,14 +98,70 @@ impl FsTreeSource {
+                     emails: contributor.emails,
+                     ..Default::default()
+                 });
+-            }
++            })?;
++        }
++        if scope.is_empty() && visible(Checkpoint) {
++            read(&mut source, "tree.checkpoints", &|part| for checkpoint in context.checkpoints(Some(100)).unwrap_or_default() {
++                part.checkpoints.push(semio_framework_repo_tree::CheckpointRecord { id: checkpoint.id, uri: format!("repo://checkpoint/{}", checkpoint.sha), sha: checkpoint.sha, title: checkpoint.title, author_id: checkpoint.author_id.unwrap_or_default(), ..Default::default() });
++            })?;
++        }
++        if paths || visible(Technology) || visible(Bundle) {
++            read(&mut source, "tree.technologies", &|part| part.load_technologies(context, &scope))?;
++        }
++        if include_sections && scope.is_empty() && !source.files.is_empty() {
++            let _structures = semio_framework_repo_profile::enter("tree.structures", None);
++            source.load_structures(cancelled, seen)?;
+         }
+-        if visible(Checkpoint) {
+-            for checkpoint in context.checkpoints(Some(100)).unwrap_or_default() {
+-                source.checkpoints.push(semio_framework_repo_tree::CheckpointRecord { id: checkpoint.id, uri: format!("repo://checkpoint/{}", checkpoint.sha), sha: checkpoint.sha, title: checkpoint.title, author_id: checkpoint.author_id.unwrap_or_default(), ..Default::default() });
++        Ok(source)
++    }
++
++    /// 🧺️ Appends the records of one part.
++    fn absorb(&mut self, part: FsTreeSource) {
++        self.technologies.extend(part.technologies);
++        self.folders.extend(part.folders);
++        self.files.extend(part.files);
++        self.goals.extend(part.goals);
++        self.tickets.extend(part.tickets);
++        self.drafts.extend(part.drafts);
++        self.policies.extend(part.policies);
++        self.contributors.extend(part.contributors);
++        self.checkpoints.extend(part.checkpoints);
++    }
++
++    /// 📑️ Takes the sections of every loaded file from the parsed source cache, handing out each file as it arrives.
++    fn load_structures(&mut self, cancelled: &(dyn Fn() -> bool + Sync), seen: Option<&mut dyn FnMut(&FsTreeSource)>) -> Result<(), IndexError> {
++        let codebase = Codebase::new(&self.root);
++        let observe = |_: &str| !cancelled();
++        let parsed = match seen {
++            None => codebase.parsed_sources(&observe, &|_, _| {}),
++            Some(seen) => {
++                let files: HashMap<&str, &semio_framework_repo_tree::FileRecord> = self.files.iter().map(|file| (file.path.as_str(), file)).collect();
++                let root = &self.root;
++                let mut sent = HashSet::new();
++                let mut hand = |path: &str, parsed: &ParsedFile| if let Some(file) = files.get(path) {
++                    if sent.insert(path.to_string()) {
++                        seen(&FsTreeSource { root: root.clone(), include_sections: true, files: vec![(*file).clone()], structures: HashMap::from([(path.to_string(), parsed.clone())]), ..FsTreeSource::default() });
++                    }
++                };
++                let parsed = std::thread::scope(|scope| {
++                    let (send, receive) = std::sync::mpsc::channel();
++                    let (codebase, observe) = (&codebase, &observe);
++                    let run = scope.spawn(move || codebase.parsed_sources(observe, &move |path, parsed| { let _ = send.send((path.to_string(), parsed.clone())); }));
++                    for (path, parsed) in receive { hand(&path, &parsed); }
++                    run.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
++                });
++                if let Ok(parsed) = &parsed {
++                    for (path, file) in &parsed.files { hand(path, file); }
++                }
++                parsed
+             }
++        };
++        match parsed {
++            Ok(parsed) => self.structures = parsed.files,
++            Err(IndexError::Cancelled) => return Err(IndexError::Cancelled),
++            Err(_) => {}
+         }
+-        source
++        Ok(())
+     }
+ 
+     fn load_technologies(&mut self, context: &dyn RepoContext, scope: &str) {
+@@ -225,14 +291,16 @@ impl semio_framework_repo_tree::TreeSource for FsTreeSource {
+         if !self.include_sections {
+             return Default::default();
+         }
+-        let Ok(content) = std::fs::read_to_string(std::path::Path::new(&self.root).join(&file.path)) else { return Default::default() };
+-        let sections = semio_framework_repo_languages::parse_sections(&content, &file.path);
+-        let definitions = semio_framework_repo_languages::parse_definitions(&content, &file.path);
+-        let hydrated = semio_framework_repo_languages::hydrate_sections_with_definitions(&sections, &definitions);
++        let parsed = match self.structures.get(&file.path) {
++            Some(parsed) => std::borrow::Cow::Borrowed(parsed),
++            None => {
++                let Ok(content) = std::fs::read(std::path::Path::new(&self.root).join(&file.path)) else { return Default::default() };
++                std::borrow::Cow::Owned(ParsedFile::of(&file.path, &content))
++            }
++        };
+         semio_framework_repo_tree::FileStructure {
+-            sections: hydrated.iter().map(|section| section_record(section, file, &mut Vec::new())).collect(),
+-            definitions: definitions.iter().filter(|definition| !sections.iter().any(|section| definition.start_line >= section.start_line && definition.end_line <= section.end_line))
+-                .map(|definition| definition_record(definition, file, &[])).collect(),
++            sections: parsed.sections.iter().map(|section| section_record(section, file, &mut Vec::new())).collect(),
++            definitions: parsed.definitions.iter().map(|definition| definition_record(definition, file, &[])).collect(),
+         }
+     }
+ }
+@@ -540,13 +608,26 @@ pub fn searched_tree(invocation: &Invocation<'_>, positional: usize) -> (TreeNod
+ 
+ /// 🌳️ Reads and projects a public tree through the same phases for every tree and list verb.
+ pub fn projected_tree(context: &dyn RepoContext, filter: &TreeFilter, scope: &str) -> TreeNode {
+-    let include_sections = needs_file_structure(filter);
+-    let source = FsTreeSource::load(context, include_sections, scope, Some(filter));
+-    let mut node = {
+-        let _assemble = semio_framework_repo_profile::enter("tree.assemble", None);
+-        semio_framework_repo_tree::build_monorepo_tree(&source, semio_framework_repo_tree::TreeBuildOptions { include_sections })
+-    };
++    projected_tree_observed(context, filter, scope, &|| false, None).unwrap_or_else(|_| semio_framework_repo_tree::tree_node(TreeNodeKind::Category, "", ".", ""))
++}
++
++/// 🛑️ [`projected_tree`] that hands `seen` the records as they are read and stops when `cancelled` says so.
++pub fn projected_tree_observed(context: &dyn RepoContext, filter: &TreeFilter, scope: &str, cancelled: &(dyn Fn() -> bool + Sync), seen: Option<&mut dyn FnMut(&FsTreeSource)>) -> Result<TreeNode, IndexError> {
++    let source = FsTreeSource::load_observed(context, needs_file_structure(filter), scope, Some(filter), cancelled, seen)?;
++    let node = assembled(&source);
+     drop(source);
++    if cancelled() { return Err(IndexError::Cancelled); }
++    Ok(shaped(node, filter))
++}
++
++/// 🏗️ The monorepo tree of the loaded records.
++fn assembled(source: &FsTreeSource) -> TreeNode {
++    let _assemble = semio_framework_repo_profile::enter("tree.assemble", None);
++    semio_framework_repo_tree::build_monorepo_tree(source, semio_framework_repo_tree::TreeBuildOptions { include_sections: source.include_sections })
++}
++
++/// ✂️ Searches and filters an assembled tree.
++fn shaped(mut node: TreeNode, filter: &TreeFilter) -> TreeNode {
+     if !filter.query.is_empty() {
+         let _search = semio_framework_repo_profile::enter("tree.search", None);
+         node = semio_framework_repo_tree::search_tree_in_memory(node, &filter.query);
+@@ -580,6 +661,83 @@ pub fn write_tree_node(invocation: &mut Invocation<'_>, node: &TreeNode) -> Resu
+     }
+ }
+ 
++const HIT_LINES: usize = 40;
++
++/// 🗣️ One count in English, German or, for any other language, both.
++fn counted(language: &str, count: usize, english: &str, german: &str) -> String {
++    let (english, german) = (format!("{count} {english}"), format!("{count} {german}"));
++    match language { "en" => english, "de" => german, _ => format!("{english} / {german}") }
++}
++
++/// 🔢️ The hit count line of a streamed search.
++pub fn hit_status(language: &str, hits: usize) -> String {
++    counted(language, hits, "hits", "Treffer")
++}
++
++/// 🌊️ Prints each node a query matches once, while the records are still being read; the tree written afterwards stays the answer.
++pub struct HitStream<'a> {
++    filter: TreeFilter,
++    language: &'a str,
++    out: &'a mut dyn std::io::Write,
++    seen: HashSet<String>,
++}
++
++impl<'a> HitStream<'a> {
++    /// 🌱️ A stream of the hits of `filter` written to `out`.
++    pub fn new(filter: TreeFilter, language: &'a str, out: &'a mut dyn std::io::Write) -> Self {
++        Self { filter, language, out, seen: HashSet::new() }
++    }
++
++    /// 📥️ Prints what a part of the records adds, the first hits by name and the rest by count.
++    pub fn take(&mut self, part: &FsTreeSource) {
++        let tree = shaped(assembled(part), &self.filter);
++        for node in semio_framework_repo_tree::search_tree_hits(&tree, &self.filter.query) {
++            if !self.filter.is_kind_visible(node.kind) || !self.seen.insert(if node.id.is_empty() { node.label.clone() } else { node.id.clone() }) { continue; }
++            if self.seen.len() <= HIT_LINES {
++                let path = node.data.as_ref().and_then(|data| data.get("path")).and_then(Json::as_str).unwrap_or_default();
++                let _ = writeln!(self.out, "\r\x1b[K{} {}  {path}", node.kind.as_str(), node.label);
++            }
++        }
++        if self.seen.len() > HIT_LINES { let _ = write!(self.out, "\r\x1b[K{}", hit_status(self.language, self.seen.len())); }
++    }
++
++    /// 🏁️ Closes the stream with the final count.
++    pub fn finish(self) {
++        if !self.seen.is_empty() { let _ = writeln!(self.out, "\r\x1b[K{}", hit_status(self.language, self.seen.len())); }
++    }
++}
++
++/// 📈️ The count of parsed files, shown once reading takes longer than half a second.
++pub struct ReadProgress<'a> {
++    language: &'a str,
++    out: &'a mut dyn std::io::Write,
++    files: usize,
++    next: std::time::Instant,
++    shown: bool,
++}
++
++impl<'a> ReadProgress<'a> {
++    /// 🌱️ A progress line written to `out`.
++    pub fn new(language: &'a str, out: &'a mut dyn std::io::Write) -> Self {
++        Self { language, out, files: 0, next: std::time::Instant::now() + std::time::Duration::from_millis(500), shown: false }
++    }
++
++    /// 📥️ Counts one parsed file.
++    pub fn take(&mut self, part: &FsTreeSource) {
++        if !part.include_sections { return; }
++        self.files += 1;
++        let now = std::time::Instant::now();
++        if now < self.next { return; }
++        (self.next, self.shown) = (now + std::time::Duration::from_millis(200), true);
++        let _ = write!(self.out, "\r\x1b[K{}", counted(self.language, self.files, "files read", "Dateien gelesen"));
++    }
++
++    /// 🧹️ Removes the line.
++    pub fn finish(self) {
++        if self.shown { let _ = write!(self.out, "\r\x1b[K"); }
++    }
++}
++
+ /// 🌲️ A forest under the anonymous category root the monorepo tree carries.
+ pub fn write_tree_forest(invocation: &mut Invocation<'_>, roots: Vec<TreeNode>) -> Result<(), CliError> {
+     let mut node = semio_framework_repo_tree::tree_node(TreeNodeKind::Category, "", ".", "");
+@@ -604,3 +762,7 @@ pub fn text_tree_lines(nodes: &[TreeNode], prefix: &str, lines: &mut Vec<String>
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
++
++#[cfg(test)]
++#[path = "🧪️tests/🌊️search-stream/🦀️.rs"]
++mod search_stream_tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🔣️.json
+new file mode 100644
+index 0000000..d60cbd9
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🔣️.json
+@@ -0,0 +1,17 @@
++{
++  "files": {
++    "notes/alpha.md": "# quokka\n\ntext\n",
++    "notes/zebrafish.md": "# other\n",
++    "notes/plain.md": "# nothing\n\n## quokka\n"
++  },
++  "queries": [
++    { "query": "quokka", "files": [], "sections": ["quokka", "quokka"] },
++    { "query": "zebrafish", "files": ["notes/zebrafish.md"], "sections": [] },
++    { "query": "axolotl", "files": [], "sections": [] }
++  ],
++  "status": [
++    { "language": "en", "hits": 3, "text": "3 hits" },
++    { "language": "de", "hits": 3, "text": "3 Treffer" },
++    { "language": "", "hits": 3, "text": "3 hits / 3 Treffer" }
++  ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🦀️.rs
+new file mode 100644
+index 0000000..c61793f
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🗂️tree-source-and-search/🧪️tests/🌊️search-stream/🦀️.rs
+@@ -0,0 +1,79 @@
++//! 🧪️ Streamed search: the same tree as the direct projection, hits before it, en and de, stoppable.
++
++use super::*;
++
++fn case() -> Json { serde_json::from_str(include_str!("🔣️.json")).expect("case") }
++
++fn texts(value: &Json) -> Vec<String> {
++    value.as_array().expect("array").iter().map(|item| item.as_str().expect("text").to_owned()).collect()
++}
++
++fn checkout(tag: &str) -> std::path::PathBuf {
++    let root = std::env::temp_dir().canonicalize().expect("temporary folder").join(format!("semio-search-stream-{tag}-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&root);
++    for (path, content) in case()["files"].as_object().expect("files") {
++        let file = root.join(path);
++        std::fs::create_dir_all(file.parent().expect("parent")).expect("folder");
++        std::fs::write(file, content.as_str().expect("text")).expect("content");
++    }
++    root
++}
++
++#[test]
++fn streamed_search_answers_what_the_direct_parse_answers() {
++    let root = checkout("same");
++    let context = semio_framework_repo_graphql_fs::FsRepoContext::open(&root);
++    for row in case()["queries"].as_array().expect("queries") {
++        let only_kinds = BTreeMap::from([(TreeNodeKind::File, true), (TreeNodeKind::Section, true)]);
++        let filter = TreeFilter { query: row["query"].as_str().expect("query").to_owned(), only_kinds: Some(only_kinds), ..TreeFilter::default() };
++        let mut direct = FsTreeSource::load(&context, false, "", Some(&filter));
++        direct.include_sections = true;
++        let expected = shaped(assembled(&direct), &filter);
++        let mut hits = Vec::new();
++        let mut seen = |part: &FsTreeSource| {
++            let tree = shaped(assembled(part), &filter);
++            hits.extend(semio_framework_repo_tree::search_tree_hits(&tree, &filter.query).into_iter().map(|node| (node.kind, node.label.clone(), node.id.clone())));
++        };
++        let streamed = projected_tree_observed(&context, &filter, "", &|| false, Some(&mut seen)).expect("tree");
++        assert_eq!(streamed, expected, "{}", filter.query);
++        let mut all = Vec::new();
++        flatten_tree(&expected, &mut all);
++        assert!(hits.iter().all(|(_, _, id)| all.iter().any(|node| &node.id == id)), "{hits:?}");
++        for path in texts(&row["files"]) {
++            let name = path.rsplit('/').next().expect("name");
++            assert!(hits.iter().any(|(kind, label, _)| *kind == TreeNodeKind::File && label == name), "{path}: {hits:?}");
++        }
++        let mut sections: Vec<&str> = hits.iter().filter(|(kind, _, _)| *kind == TreeNodeKind::Section).map(|(_, label, _)| label.as_str()).collect();
++        sections.sort_unstable();
++        sections.dedup();
++        let mut wanted = texts(&row["sections"]);
++        wanted.dedup();
++        assert_eq!(sections, wanted, "{}", filter.query);
++    }
++    let _ = std::fs::remove_dir_all(root);
++}
++
++#[test]
++fn a_hit_line_is_printed_once_and_the_count_speaks_both_languages() {
++    for row in case()["status"].as_array().expect("status") {
++        assert_eq!(hit_status(row["language"].as_str().expect("language"), row["hits"].as_u64().expect("hits") as usize), row["text"].as_str().expect("text"));
++    }
++    let part = FsTreeSource { files: vec![semio_framework_repo_tree::FileRecord { id: "one".into(), path: "notes/quokka.md".into(), name: "quokka.md".into(), ..Default::default() }], ..FsTreeSource::default() };
++    let mut out = Vec::new();
++    let mut stream = HitStream::new(TreeFilter { query: "quokka".into(), ..TreeFilter::default() }, "de", &mut out);
++    stream.take(&part);
++    stream.take(&part);
++    stream.finish();
++    let text = String::from_utf8(out).expect("utf-8");
++    assert_eq!(text.matches("notes/quokka.md").count(), 1, "{text}");
++    assert!(text.ends_with("1 Treffer\n"), "{text}");
++}
++
++#[test]
++fn a_stopped_search_is_cancelled() {
++    let root = checkout("stopped");
++    let context = semio_framework_repo_graphql_fs::FsRepoContext::open(&root);
++    let answer = projected_tree_observed(&context, &TreeFilter { query: "quokka".into(), ..TreeFilter::default() }, "", &|| true, None);
++    assert_eq!(answer.err(), Some(semio_framework_repo_codebase::IndexError::Cancelled));
++    let _ = std::fs::remove_dir_all(root);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
+index 54c1861..d277976 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚀️run-and-projection/🦀️.rs
+@@ -268,9 +268,11 @@ fn run_on_root(argv: &[String], out: &mut dyn Write, err: &mut dyn Write, is_tty
+     let repo_root = match semio_framework_repo_workspace::select_repo_root(&current, selection) { Ok(path) => path, Err(error) => { let _ = writeln!(err, "{error}"); return Outcome::Usage.exit(); } };
+     let repo_root = if selection.is_some() { InvocationRoot::Selected(repo_root) } else { InvocationRoot::Discovered(repo_root) };
+     let blocker_table = process && parsed.chain.len() == 3 && parsed.chain[1].name() == "blocker" && !matches!(config.format, Format::Json);
+-    let control = if attached.is_some() { attached } else if blocker_table || process && parsed.chain.len() == 2 && matches!(selected.name(), "export" | "os" | "semio" | "cpp" | "stdio" | "examples" | "generate" | "scale-fixture" | "setup" | "new" | "build" | "lint" | "format" | "schema" | "publish" | "components" | "release") {
++    let listing = process && (parsed.chain.len() == 2 && matches!(selected.name(), "search" | "query") || parsed.chain.len() == 3 && matches!(parsed.chain[1].name(), "file" | "folder") && selected.name() == "list");
++    let control = if attached.is_some() { attached } else if listing || blocker_table || process && parsed.chain.len() == 2 && matches!(selected.name(), "export" | "os" | "semio" | "cpp" | "stdio" | "examples" | "generate" | "scale-fixture" | "setup" | "new" | "build" | "lint" | "format" | "schema" | "publish" | "components" | "release") {
+         let language = match super::help::domain_language(parsed.explicit_language()) {
+             Ok(language) => language,
++            Err(_) if listing => "",
+             Err(error) => { let _ = writeln!(err, "{error}"); return Outcome::Usage.exit(); }
+         };
+         let Some(cancelled) = super::script_runtime::observe_cancellation() else {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs
+index c3c4730..532e4ef 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📁️artifact-verbs/🦀️.rs
+@@ -2,6 +2,11 @@
+ 
+ use super::{flag_or_arg, print_lines, resolve_section_name};
+ use semio_framework_repo_cli_command_framework::{CliError, Invocation};
++use semio_framework_repo_cli_event_stream::{go_json, Event, Format};
++use semio_framework_repo_codebase::{Found, IndexError};
++use semio_framework_repo_graphql_fs::FsRepoContext;
++use semio_framework_repo_outcome::Outcome;
++use std::collections::BTreeSet;
+ use semio_framework_repo_graphql::RepoContext;
+ use serde_json::json;
+ 
+@@ -35,7 +40,7 @@ pub fn folder_delete(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+ }
+ 
+ pub fn folder_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+-    invocation.graphql("query Folders { repo { folders { id path name kind } } }", json!({}))
++    list_paths(invocation, true)
+ }
+ 
+ pub fn file_create(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+@@ -51,7 +56,71 @@ pub fn file_delete(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+ }
+ 
+ pub fn file_list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+-    invocation.graphql("query Files { repo { files { id path name kind extension } } }", json!({}))
++    list_paths(invocation, false)
++}
++
++fn listed_row(context: &FsRepoContext, path: &str, folders: bool) -> serde_json::Value {
++    if folders {
++        let folder = context.listed_folder(path);
++        json!({ "id": folder.id, "path": folder.path, "name": folder.name, "kind": folder.kind.as_str() })
++    } else {
++        let file = context.listed_file(path);
++        json!({ "id": file.id, "path": file.path, "name": file.name, "kind": file.kind, "extension": file.extension })
++    }
++}
++
++/// 📇️ Writes one row per considered file or folder as soon as it is known, in the component order of the walk. Machine output holds only current rows; a terminal may first read the last listing, named as such with its age, then `+` and `-` lines that correct it.
++fn list_paths(invocation: &mut Invocation<'_>, folders: bool) -> Result<(), CliError> {
++    let started = std::time::Instant::now();
++    let context = invocation.context();
++    let language = invocation.control().map_or("", |control| control.language);
++    let say = |english: String, german: String| match language { "en" => english, "de" => german, _ => format!("{english} / {german}") };
++    let key = if folders { "folders" } else { "files" };
++    let json = invocation.config.format == Format::Json;
++    let interim = invocation.is_tty && !json;
++    if json { invocation.print(&format!("{{\"repo\":{{\"{key}\":[")); }
++    let (mut separator, mut old, mut added) = ("", None::<BTreeSet<String>>, 0usize);
++    let answered = context.visit_current(!folders, folders, true, interim, &mut |found| {
++        let path = match found {
++            Found::Stale(age) => {
++                let minutes = age.as_secs() / 60;
++                invocation.println(&say(format!("Last listing, {minutes} min old and not current; checking"), format!("Letzte Auflistung, {minutes} min alt und nicht aktuell; wird geprüft")));
++                old = Some(BTreeSet::new());
++                return true;
++            }
++            Found::Old(path, _) => {
++                if let Some(old) = &mut old { old.insert(path.to_owned()); }
++                path
++            }
++            Found::Row(path, _) => match &mut old {
++                Some(old) => {
++                    if !old.remove(path) {
++                        invocation.println(&format!("+ {path}"));
++                        added += 1;
++                    }
++                    return true;
++                }
++                None => path,
++            },
++        };
++        let row = listed_row(&context, path, folders);
++        if json {
++            invocation.print(&format!("{separator}{}", go_json(&row)));
++            separator = ",";
++            return true;
++        }
++        invocation.render(&[Event::result("graphql", json!({ "repo": { key: [row] } }))], started).is_ok()
++    });
++    answered.map_err(|error| if error == IndexError::Cancelled { CliError::Exit(Outcome::Cancelled.exit()) } else { CliError::Message(error.to_string()) })?;
++    if json {
++        invocation.print("]}}\n");
++        return Ok(());
++    }
++    if let Some(old) = old {
++        for path in &old { invocation.println(&format!("- {path}")); }
++        invocation.println(&say(format!("Checked: {added} added, {} removed", old.len()), format!("Geprüft: {added} neu, {} entfernt", old.len())));
++    }
++    invocation.render(&[Event::finish(Outcome::Done.exit(), "ok")], started)
+ }
+ 
+ pub fn section_create(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
+index 189ab9c..58c72cc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@ path = "../../🦀️.rs"
+ 
+ [dependencies]
+ semio-framework-repo-outcome = { path = "../../../../🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-repo-graphql-fs = { path = "../../../../../🔗️graphql/🗄️fs-context/📦️packages/🦀️rust" }
+ semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-repo-todos = { path = "../../../../../📝️todos/📦️packages/🦀️rust" }
+ semio-framework-repo-cli-command-framework = { path = "../../../🎮️command-framework/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs
+index 63701f7..bd9785f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🚦️verbs/🔎️query-verbs/🦀️.rs
+@@ -2,12 +2,26 @@
+ 
+ use semio_framework_repo_cli_command_framework::{CliError, Invocation};
+ use semio_framework_repo_cli_event_stream::{go_json, Format};
+-use semio_framework_repo_cli_tree_source_and_search::{flatten_tree, goal_tree_records, projected_tree, searched_tree, tree_filter, write_tree_forest, write_tree_node, FsTreeSource};
++use semio_framework_repo_outcome::Outcome;
++use semio_framework_repo_cli_tree_source_and_search::{flatten_tree, goal_tree_records, projected_tree, projected_tree_observed, searched_tree, tree_filter, write_tree_forest, write_tree_node, FsTreeSource, HitStream, ReadProgress};
+ use semio_framework_repo_model_entity::entity;
+ use serde_json::{Map, Value as Json};
+ 
++/// 🔎️ Writes the matching tree; a terminal hears the hits on the error stream while the records are read.
+ pub fn search(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+-    let (node, _) = searched_tree(invocation, 0);
++    let mut filter = tree_filter(invocation);
++    if !invocation.args().is_empty() { filter.query = invocation.arg(0); }
++    let context = invocation.context();
++    let control = invocation.control();
++    let cancelled = || control.as_ref().is_some_and(|control| (control.cancelled)());
++    let language = control.as_ref().map_or("", |control| control.language);
++    let mut hits = (invocation.is_tty && !filter.query.is_empty()).then(|| HitStream::new(filter.clone(), language, &mut *invocation.err));
++    let node = {
++        let mut seen = hits.as_mut().map(|hits| move |part: &FsTreeSource| hits.take(part));
++        projected_tree_observed(&context, &filter, "", &cancelled, seen.as_mut().map(|seen| seen as &mut dyn FnMut(&FsTreeSource)))
++    };
++    if let Some(hits) = hits { hits.finish(); }
++    let node = node.map_err(|_| CliError::Exit(Outcome::Cancelled.exit()))?;
+     write_tree_node(invocation, &node)
+ }
+ 
+@@ -46,8 +60,18 @@ pub fn list(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+ 
+ pub fn query(invocation: &mut Invocation<'_>) -> Result<(), CliError> {
+     let context = invocation.context();
+-    let source = FsTreeSource::load(&context, true, "", None);
++    let control = invocation.control();
++    let cancelled = || control.as_ref().is_some_and(|control| (control.cancelled)());
++    let language = control.as_ref().map_or("", |control| control.language);
++    let mut progress = invocation.is_tty.then(|| ReadProgress::new(language, &mut *invocation.err));
++    let source = {
++        let mut seen = progress.as_mut().map(|progress| move |part: &FsTreeSource| progress.take(part));
++        FsTreeSource::load_observed(&context, true, "", None, &cancelled, seen.as_mut().map(|seen| seen as &mut dyn FnMut(&FsTreeSource)))
++    };
++    if let Some(progress) = progress { progress.finish(); }
++    let source = source.map_err(|_| CliError::Exit(Outcome::Cancelled.exit()))?;
+     let node = semio_framework_repo_tree::build_monorepo_tree(&source, semio_framework_repo_tree::TreeBuildOptions { include_sections: true, ..Default::default() });
++    if cancelled() { return Err(CliError::Exit(Outcome::Cancelled.exit())); }
+     let matched = semio_framework_repo_tree::search_tree_in_memory(node, &invocation.args().join(" "));
+     let mut nodes = Vec::new();
+     flatten_tree(&matched, &mut nodes);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧹️sort-filter-search/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧹️sort-filter-search/🦀️.rs
+index f26b31b..8892001 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧹️sort-filter-search/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🌳️tree/🧹️sort-filter-search/🦀️.rs
+@@ -262,6 +262,22 @@ pub fn search_tree_in_memory(root: TreeNode, query: &str) -> TreeNode {
+     }
+ }
+ 
++/// 🌊️ Every non-category node the query matches by its own search document, depth first.
++pub fn search_tree_hits<'a>(root: &'a TreeNode, query: &str) -> Vec<&'a TreeNode> {
++    fn visit<'a>(node: &'a TreeNode, terms: &[SearchTerm<'_>], hits: &mut Vec<&'a TreeNode>) {
++        if node.kind != TreeNodeKind::Category {
++            let document = build_search_document_text(node).to_lowercase();
++            if terms.iter().all(|term| term.matches(&document)) { hits.push(node); }
++        }
++        for child in children_of(node) { visit(child, terms, hits); }
++    }
++    let normalized = query.to_lowercase();
++    let terms: Vec<_> = normalized.split_whitespace().map(SearchTerm::new).collect();
++    let mut hits = Vec::new();
++    if !terms.is_empty() { visit(root, &terms, &mut hits); }
++    hits
++}
++
+ /// 🎯️ Records the document ids of every matching non-category node.
+ fn collect_matches(node: &TreeNode, terms: &[SearchTerm<'_>], matched: &mut BTreeSet<String>) {
+     if node.kind != TreeNodeKind::Category {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs
+index d83b676..ab4eb5a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🏠️context-core/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🏛️ Context core of the production context: the filesystem repo context, its construction, accessors, wiring of the ticket, goal and todo aggregates and its readers. See [`super`].
+ 
+ use super::*;
++use semio_framework_repo_codebase::{Current, Found, IndexError, Route};
+ use semio_framework_repo_tickets::NullIssueTracker;
+ 
+ //#region 🗄️FsRepoContext
+@@ -10,6 +11,8 @@ pub struct FsRepoContext {
+     pub(super) root: std::path::PathBuf,
+     pub(super) codebase: Codebase,
+     cancelled: Option<Box<dyn Fn() -> bool + Send + Sync>>,
++    progress: Option<Box<dyn Fn(Option<&str>) + Send + Sync>>,
++    refresh: Option<fn(&std::path::Path)>,
+     confirmation: String,
+     reviewed: std::sync::Mutex<Vec<String>>,
+ }
+@@ -17,7 +20,7 @@ pub struct FsRepoContext {
+ impl FsRepoContext {
+     /// 🆕️ Opens the context of one repository root.
+     pub fn open(root: &std::path::Path) -> FsRepoContext {
+-        FsRepoContext { root: root.to_path_buf(), codebase: Codebase::new(root), cancelled: None, confirmation: String::new(), reviewed: Default::default() }
++        FsRepoContext { root: root.to_path_buf(), codebase: Codebase::new(root), cancelled: None, progress: None, refresh: None, confirmation: String::new(), reviewed: Default::default() }
+     }
+ 
+     /// 🛑️ Observes transport cancellation between records in a collection read.
+@@ -50,6 +53,41 @@ impl FsRepoContext {
+         Ok(())
+     }
+ 
++    /// 📈️ Hears every folder the tree index visits for the current rows, then `None` once they are answered.
++    pub fn with_progress(mut self, progress: impl Fn(Option<&str>) + Send + Sync + 'static) -> Self {
++        self.progress = Some(Box::new(progress));
++        self
++    }
++
++    /// 🔄️ Takes how a detached process brings the index up to date after the walk had to answer.
++    pub fn with_refresh(mut self, refresh: fn(&std::path::Path)) -> Self {
++        self.refresh = Some(refresh);
++        self
++    }
++
++    /// 📇️ The current rows of the checkout, never slower than the walk, observed and cancellable; see [`Codebase::visit_current`].
++    pub fn visit_current(&self, files: bool, folders: bool, ordered: bool, interim: bool, visit: &mut dyn FnMut(Found<'_>) -> bool) -> Result<Current, IndexError> {
++        let say = |folder: Option<&str>| if let Some(progress) = &self.progress { progress(folder) };
++        let current = self.codebase.visit_current(files, folders, ordered, interim, &|| self.may_read(), &|folder| { say(Some(folder)); true }, visit);
++        say(None);
++        if let Ok(current) = &current {
++            if let Some(refresh) = self.refresh.filter(|_| current.route == Route::Walk && self.codebase.claim_refresh()) { refresh(&self.root); }
++            if !current.unchecked.is_empty() {
++                let (count, named) = (current.unchecked.len(), current.unchecked.iter().take(5).cloned().collect::<Vec<_>>().join(", "));
++                eprintln!("{count} unreadable, not listed completely: {named}\n{count} unlesbar, nicht vollständig aufgeführt: {named}");
++            }
++        }
++        current
++    }
++
++    pub(super) fn with_current(&self, files: bool, folders: bool, ordered: bool, mut visit: impl FnMut(&str, bool)) {
++        let answered = self.visit_current(files, folders, ordered, false, &mut |found| {
++            if let Found::Row(path, folder) = found { visit(path, folder); }
++            true
++        });
++        if let Err(error @ IndexError::Unreadable(_)) = answered { eprintln!("{error}"); }
++    }
++
+     pub(super) fn may_read(&self) -> bool {
+         self.cancelled.as_ref().is_none_or(|cancelled| !cancelled())
+     }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs
+index 715ced8..7324e64 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🔗️graphql/🗄️fs-context/🔌️repo-context-port/🦀️.rs
+@@ -50,14 +50,14 @@ impl RepoContext for FsRepoContext {
+ 
+     fn folders(&self) -> Vec<Folder> {
+         let mut result = Vec::new();
+-        self.codebase.visit_scope_folders_after("", "", &mut || true, &mut |path| { result.push(self.listed_folder(path)); true });
++        self.with_current(false, true, true, |path, _| result.push(self.listed_folder(path)));
+         result.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+         result
+     }
+ 
+     fn files(&self) -> Vec<File> {
+         let mut result = Vec::new();
+-        self.codebase.visit_scope_files_after("", "", &mut || true, &mut |path| { result.push(self.listed_file(path)); true });
++        self.with_current(true, false, true, |path, _| result.push(self.listed_file(path)));
+         result.sort_unstable_by(|a, b| a.path.cmp(&b.path));
+         result
+     }
+@@ -95,7 +95,7 @@ impl RepoContext for FsRepoContext {
+             true
+         };
+         if scope.is_empty() {
+-            self.codebase.visit_whole_tree_paths(include_files, &mut check, &mut visit);
++            self.with_current(include_files, true, false, |path, folder| if folder { folders.push(self.listed_folder(path)) } else { files.push(self.listed_file(path)) });
+         } else {
+             self.codebase.visit_tree_paths(scope, include_files, &mut check, &mut visit);
+         }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/📦️packages/🦀️rust/Cargo.toml
+index 90684e8..0537e89 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@ serde_json = { workspace = true }
+ semio-framework-repo-workspace = { path = "../../../🏠️workspace/📦️packages/🦀️rust" }
+ semio-framework-repo-identity = { path = "../../../🪪️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-model = { path = "../../../📐️model/📦️packages/🦀️rust" }
++semio-framework-repo-tree-index = { path = "../../../📇️tree-index/📦️packages/🦀️rust" }
+ semio-framework-repo-languages = { path = "../../../🗣️languages/📦️packages/🦀️rust" }
+ semio-framework-repo-yaml = { path = "../../../🧾️yaml/📦️packages/🦀️rust" }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/⏱️current/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/⏱️current/🦀️.rs
+new file mode 100644
+index 0000000..9578337
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/⏱️current/🦀️.rs
+@@ -0,0 +1,154 @@
++//! ⏱️ The rows of the checkout, never slower than the walk: from the index when it answers in time, else from the walk, which alone answers for a small tree; a reader at a terminal may have the last listing at once while the index checks it. See [`super`].
++
++use super::*;
++use semio_framework_repo_tree_index::{read_proven, write_proven};
++use serde::{Deserialize, Serialize};
++use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::mpsc;
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
++
++const PATIENCE: Duration = Duration::from_secs(2);
++const TRUSTED_SECONDS: u64 = 3600;
++const REFRESHING: Duration = Duration::from_secs(120);
++const INDEXED_FOLDERS: usize = 1000;
++const LAST: [&str; 5] = [".🧬semio", "🦑️repo", "⚡️cache", "codebase-index", "last-listing"];
++
++/// 🧭️ Which source answered.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Route {
++    /// 📇️ The tree index.
++    Index(Mode),
++    /// 🚶️ The walk.
++    Walk,
++}
++
++/// 📨️ What a reader of the current rows hears; a row is a path and whether it is a folder.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Found<'a> {
++    /// ⏳️ The rows of a listing of this age follow as [`Found::Old`]; the current rows come after the check.
++    Stale(Duration),
++    /// 🕰️ A row of the last listing, not current.
++    Old(&'a str, bool),
++    /// ✅️ A current row.
++    Row(&'a str, bool),
++}
++
++/// 🧾️ How the current rows were answered.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Current {
++    pub route: Route,
++    pub unchecked: Vec<String>,
++}
++
++#[derive(Serialize, Deserialize)]
++struct Last {
++    fingerprint: String,
++    at: u64,
++    folders: usize,
++    rows: Vec<(String, bool)>,
++}
++
++fn now() -> u64 {
++    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |span| span.as_secs())
++}
++
++impl Codebase {
++    /// ⏱️ Visits the current rows. `ordered` takes the component order of the walk for files or folders, else the whole-tree walk; `interim` allows the last listing before the check.
++    #[allow(clippy::too_many_arguments)]
++    pub fn visit_current(&self, files: bool, folders: bool, ordered: bool, interim: bool, check: &(dyn Fn() -> bool + Sync), observe: &(dyn Fn(&str) -> bool + Sync), visit: &mut dyn FnMut(Found<'_>) -> bool) -> Result<Current, IndexError> {
++        let walked = Current { route: Route::Walk, unchecked: Vec::new() };
++        let usable = |last: &Last| last.folders >= INDEXED_FOLDERS && (interim || now().saturating_sub(last.at) < TRUSTED_SECONDS);
++        let Some(last) = self.last_listing().filter(usable) else {
++            return if self.walk_rows(files, folders, ordered, &mut || check(), &mut |path, folder| visit(Found::Row(path, folder))) { Ok(walked) } else { Err(IndexError::Cancelled) };
++        };
++        let age = now().saturating_sub(last.at);
++        let abandoned = AtomicBool::new(false);
++        std::thread::scope(|scope| -> Result<Current, IndexError> {
++            let (send, receive) = mpsc::sync_channel(1);
++            let abandoned = &abandoned;
++            scope.spawn(move || {
++                let listen = |folder: &str| !abandoned.load(Ordering::Relaxed) && check() && observe(folder);
++                let _ = send.send(self.listed(Some(PATIENCE), &listen));
++            });
++            let answered = if interim {
++                let early = if age < TRUSTED_SECONDS { receive.recv_timeout(PATIENCE).ok() } else { None };
++                if early.is_none() {
++                    let shown = visit(Found::Stale(Duration::from_secs(age)))
++                        && last.rows.iter().filter(|row| if row.1 { folders } else { files }).all(|(path, folder)| check() && visit(Found::Old(path, *folder)));
++                    if !shown {
++                        abandoned.store(true, Ordering::Relaxed);
++                        return Err(IndexError::Cancelled);
++                    }
++                }
++                Some(match early {
++                    Some(listed) => listed?,
++                    None => receive.recv().map_err(|_| IndexError::Cancelled)??,
++                })
++            } else {
++                let started = Instant::now();
++                let mut held = Some(Vec::<(String, bool)>::new());
++                let mut answer = None;
++                let complete = self.walk_rows(files, folders, ordered, &mut || check(), &mut |path, folder| {
++                    let Some(rows) = &mut held else { return visit(Found::Row(path, folder)) };
++                    if let Ok(Ok(listed)) = receive.try_recv() {
++                        answer = Some(listed);
++                        return false;
++                    }
++                    rows.push((path.to_owned(), folder));
++                    if started.elapsed() < PATIENCE { return true; }
++                    abandoned.store(true, Ordering::Relaxed);
++                    held.take().unwrap_or_default().iter().all(|(path, folder)| visit(Found::Row(path, *folder)))
++                });
++                if answer.is_none() {
++                    abandoned.store(true, Ordering::Relaxed);
++                    let flushed = complete && held.take().unwrap_or_default().iter().all(|(path, folder)| visit(Found::Row(path, *folder)));
++                    return if flushed { Ok(Current { route: Route::Walk, unchecked: Vec::new() }) } else { Err(IndexError::Cancelled) };
++                }
++                answer
++            };
++            let Some(listed) = answered else { return Err(IndexError::Cancelled) };
++            self.emit(&listed, files, folders, check, visit)
++        })
++    }
++
++    /// 🔄️ Brings the index and the last listing up to date; what the detached refresh runs.
++    pub fn refresh_index(&self) -> Result<(), IndexError> {
++        let listed = self.listing(&|_| true)?;
++        self.emit(&listed, false, false, &|| true, &mut |_| true).map(|_| ())
++    }
++
++    /// 🎟️ Whether this process should start a refresh: none was started in the last two minutes.
++    pub fn claim_refresh(&self) -> bool {
++        let marker = self.cached(&LAST).with_extension("refreshing");
++        let recent = marker.metadata().and_then(|metadata| metadata.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < REFRESHING));
++        !recent && marker.parent().is_some_and(|folder| std::fs::create_dir_all(folder).is_ok()) && std::fs::write(&marker, []).is_ok()
++    }
++
++    fn walk_rows(&self, files: bool, folders: bool, ordered: bool, mut check: &mut dyn FnMut() -> bool, visit: &mut dyn FnMut(&str, bool) -> bool) -> bool {
++        if !ordered { return self.visit_whole_tree_paths(files, &mut check, &mut |path, folder| visit(path, folder)); }
++        if folders { return self.visit_scope_folders_after("", "", &mut check, &mut |path| visit(path, true)); }
++        self.visit_scope_files_after("", "", &mut check, &mut |path| visit(path, false))
++    }
++
++    fn emit(&self, listed: &Listed<'_>, files: bool, folders: bool, check: &(dyn Fn() -> bool + Sync), visit: &mut dyn FnMut(Found<'_>) -> bool) -> Result<Current, IndexError> {
++        let mut rows = Vec::new();
++        let complete = listed.visit_after("", "", true, true, &mut || check(), &mut |path, folder| {
++            rows.push((path.to_owned(), folder));
++            !(if folder { folders } else { files }) || visit(Found::Row(path, folder))
++        });
++        if !complete { return Err(IndexError::Cancelled); }
++        let last = Last { fingerprint: listed.source.fingerprint(), at: now(), folders: listed.listing.folders.len(), rows };
++        if let Ok(body) = serde_json::to_vec(&last) { write_proven(&self.cached(&LAST), &body); }
++        Ok(Current { route: Route::Index(listed.mode()), unchecked: listed.unchecked() })
++    }
++
++    fn last_listing(&self) -> Option<Last> {
++        read_proven(&self.cached(&STORE))?;
++        let last: Last = serde_json::from_slice(&read_proven(&self.cached(&LAST))?).ok()?;
++        (last.fingerprint == self.considered().fingerprint()).then_some(last)
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../🧪️tests/⏱️current-rows/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/📑️parsed/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/📑️parsed/🦀️.rs
+new file mode 100644
+index 0000000..fa96ad1
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/📑️parsed/🦀️.rs
+@@ -0,0 +1,99 @@
++//! 📑️ The sections and definitions of every source file, kept in a tree index of their own, so a later run parses only what moved. Which folders and names count is the [`Considered`] listing's. See [`super`].
++
++use super::*;
++use std::collections::HashMap;
++use std::sync::atomic::{AtomicUsize, Ordering};
++
++const PARSED_STORE: [&str; 5] = [".🧬semio", "🦑️repo", "⚡️cache", "codebase-index", "parsed"];
++
++/// 📄️ What one source file declares: its sections with their definitions, and the definitions outside every section.
++#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
++pub struct ParsedFile {
++    pub digest: u64,
++    pub sections: Vec<semio_framework_repo_model::Section>,
++    pub definitions: Vec<semio_framework_repo_model::Definition>,
++}
++
++fn digest(content: &[u8]) -> u64 {
++    let mut hasher = DefaultHasher::new();
++    content.hash(&mut hasher);
++    hasher.finish()
++}
++
++impl ParsedFile {
++    /// 🔎️ Parses one file; content that is no UTF-8 declares nothing.
++    pub fn of(path: &str, content: &[u8]) -> Self {
++        let digest = digest(content);
++        let Ok(content) = std::str::from_utf8(content) else { return Self { digest, ..Self::default() } };
++        let sections = semio_framework_repo_languages::parse_sections(content, path);
++        let definitions = semio_framework_repo_languages::parse_definitions(content, path);
++        let hydrated = semio_framework_repo_languages::hydrate_sections_with_definitions(&sections, &definitions);
++        let outside = definitions.into_iter().filter(|definition| !sections.iter().any(|section| definition.start_line >= section.start_line && definition.end_line <= section.end_line)).collect();
++        Self { digest, sections: hydrated, definitions: outside }
++    }
++}
++
++/// 🧾️ Every parsed file by its path, with how many of them this run had to parse.
++#[derive(Debug, Default)]
++pub struct ParsedSources {
++    pub files: HashMap<String, ParsedFile>,
++    pub parsed: usize,
++}
++
++/// 🧲️ The listing of the walk, with every listed file read and parsed.
++struct Parsing<'a> {
++    names: Considered<'a>,
++    parsed: AtomicUsize,
++}
++
++impl Source for Parsing<'_> {
++    type Item = ParsedFile;
++
++    fn fingerprint(&self) -> String {
++        let build = std::env::current_exe().and_then(std::fs::metadata).ok().map(|metadata| (metadata.len(), metadata.modified().ok()));
++        let mut hasher = DefaultHasher::new();
++        build.hash(&mut hasher);
++        format!("parsed-1-{}-{:x}", self.names.fingerprint(), hasher.finish())
++    }
++
++    fn walks(&self, folder: &str) -> bool { self.names.walks(folder) }
++
++    fn lists(&self, name: &str) -> bool { self.names.lists(name) }
++
++    fn reads(&self, name: &str) -> bool { self.names.lists(name) }
++
++    fn items(&self, path: &str, content: &[u8]) -> Vec<ParsedFile> {
++        self.parsed.fetch_add(1, Ordering::Relaxed);
++        vec![ParsedFile::of(path, content)]
++    }
++
++    fn reread(&self, path: &str, content: &[u8], known: &[ParsedFile]) -> Vec<ParsedFile> {
++        match known.first().filter(|known| known.digest == digest(content)) {
++            Some(known) => vec![known.clone()],
++            None => self.items(path, content),
++        }
++    }
++
++    fn ignores_in(&self, folder: &str) -> bool { self.names.ignores_in(folder) }
++}
++
++impl Codebase {
++    /// 🌊️ The parsed sources of the checkout. `found` hears each file as soon as the index has it, from its worker threads; `observe` hears every visited folder and stops the run on `false`.
++    pub fn parsed_sources(&self, observe: &(dyn Fn(&str) -> bool + Sync), found: &(dyn Fn(&str, &ParsedFile) + Sync)) -> Result<ParsedSources, IndexError> {
++        let extensions = SOURCE_EXTENSIONS.iter().map(|value| (*value).to_owned()).collect();
++        let source = Parsing { names: Considered { codebase: self, rules: Codebase::inventory_rules(), extensions }, parsed: AtomicUsize::new(0) };
++        let store = PARSED_STORE.iter().fold(self.root_dir.clone(), |path, part| path.join(part));
++        let each = |path: &str, items: &[ParsedFile]| if let Some(file) = items.first() { found(path, file) };
++        let listing = Index::new(&self.root_dir, &source, store).with_observer(observe).with_found(&each).list().map_err(|_| IndexError::Cancelled)?;
++        if listing.folders.get("").is_none_or(|root| root.unread) { return Err(IndexError::Unreadable(self.root_dir.display().to_string())); }
++        let files = listing.folders.into_iter().flat_map(|(folder, held)| held.files.into_iter().filter_map(move |mut file| {
++            let path = if folder.is_empty() { file.name } else { format!("{folder}/{}", file.name) };
++            file.items.pop().map(|parsed| (path, parsed))
++        })).collect();
++        Ok(ParsedSources { files, parsed: source.parsed.into_inner() })
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../../🧪️tests/📑️parsed-sources/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/🦀️.rs
+new file mode 100644
+index 0000000..d1f0cc8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/📇️indexed/🦀️.rs
+@@ -0,0 +1,142 @@
++//! 📇️ The considered files and folders of the whole checkout, answered from the persisted tree index instead of a walk. The index obeys no ignore file of its own: what is listed follows the rules of the walk alone, so both sources give the same set. See [`super`].
++
++use super::*;
++use semio_framework_repo_tree_index::{Index, Listing, Source};
++use std::collections::hash_map::DefaultHasher;
++use std::hash::{Hash, Hasher};
++use std::path::PathBuf;
++use std::time::Duration;
++
++pub use semio_framework_repo_tree_index::Mode;
++
++#[path = "📑️parsed/🦀️.rs"]
++mod parsed;
++pub use parsed::{ParsedFile, ParsedSources};
++
++#[path = "⏱️current/🦀️.rs"]
++mod current;
++pub use current::{Current, Found, Route};
++
++const STORE: [&str; 5] = [".🧬semio", "🦑️repo", "⚡️cache", "codebase-index", "index"];
++
++/// 🧲️ What the codebase asks of the tree index: the folders and names of the walk, no file contents.
++struct Considered<'a> {
++    codebase: &'a Codebase,
++    rules: Rules,
++    extensions: BTreeSet<String>,
++}
++
++impl Considered<'_> {
++    fn walk<'a>(&'a self, files: bool, folders: bool, after: &'a Path) -> Walk<'a> {
++        Walk { codebase: self.codebase, rules: &self.rules, extensions: &self.extensions, visibility: Visibility::Considered, files, folders, after, folder_epoch: None }
++    }
++}
++
++impl Source for Considered<'_> {
++    type Item = ();
++
++    fn fingerprint(&self) -> String {
++        let mut hasher = DefaultHasher::new();
++        std::fs::read(self.codebase.root_dir.join(".gitignore")).ok().hash(&mut hasher);
++        format!("considered-2-{:x}", hasher.finish())
++    }
++
++    fn walks(&self, folder: &str) -> bool {
++        !self.walk(true, true, Path::new("")).ignored_directory(folder, folder.rsplit('/').next().unwrap_or(folder))
++    }
++
++    fn lists(&self, name: &str) -> bool {
++        name != "LICENSE.md" && !name.ends_with(".Designer.cs")
++            && Path::new(name).extension().and_then(|value| value.to_str()).is_some_and(|value| self.extensions.contains(&value.to_ascii_lowercase()))
++    }
++
++    fn reads(&self, _name: &str) -> bool { false }
++
++    fn items(&self, _path: &str, _content: &[u8]) -> Vec<()> { Vec::new() }
++
++    fn ignores_in(&self, _folder: &str) -> bool { false }
++}
++
++/// 🛑️ Why no listing exists.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum IndexError {
++    /// ✋️ The observer stopped it.
++    Cancelled,
++    /// 🚧️ The checkout root cannot be read.
++    Unreadable(String),
++}
++
++impl std::fmt::Display for IndexError {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        match self {
++            IndexError::Cancelled => formatter.write_str("listing cancelled / Auflistung abgebrochen"),
++            IndexError::Unreadable(root) => write!(formatter, "tree index: cannot read {root} / Verzeichnisindex: {root} nicht lesbar"),
++        }
++    }
++}
++
++impl std::error::Error for IndexError {}
++
++/// 📋️ One current listing of the checkout, read through the rules of the walk.
++pub struct Listed<'a> {
++    source: Considered<'a>,
++    listing: Listing<()>,
++}
++
++impl Codebase {
++    /// 📇️ The current listing from the tree index; `observe` hears every folder the index visits and stops it on `false`.
++    pub fn listing(&self, observe: &(dyn Fn(&str) -> bool + Sync)) -> Result<Listed<'_>, IndexError> {
++        self.listed(None, observe)
++    }
++
++    fn considered(&self) -> Considered<'_> {
++        Considered { codebase: self, rules: Codebase::inventory_rules(), extensions: SOURCE_EXTENSIONS.iter().map(|value| (*value).to_owned()).collect() }
++    }
++
++    fn cached(&self, parts: &[&str]) -> PathBuf {
++        parts.iter().fold(self.root_dir.clone(), |path, part| path.join(part))
++    }
++
++    fn listed(&self, patience: Option<Duration>, observe: &(dyn Fn(&str) -> bool + Sync)) -> Result<Listed<'_>, IndexError> {
++        let source = self.considered();
++        let mut index = Index::new(&self.root_dir, &source, self.cached(&STORE)).with_observer(observe);
++        if let Some(patience) = patience { index = index.with_patience(patience); }
++        let listing = index.list().map_err(|_| IndexError::Cancelled)?;
++        if listing.folders.get("").is_none_or(|root| root.unread) { return Err(IndexError::Unreadable(self.root_dir.display().to_string())); }
++        Ok(Listed { source, listing })
++    }
++}
++
++impl Listed<'_> {
++    /// 🧭️ How the index answered.
++    pub fn mode(&self) -> Mode { self.listing.mode }
++
++    /// 🔢️ How many folders the index looked at to answer.
++    pub fn visited(&self) -> usize { self.listing.visited }
++
++    /// 🚧️ What could not be read and is therefore not known.
++    pub fn unchecked(&self) -> Vec<String> { self.listing.unchecked() }
++
++    /// 📄️ Visits files, folders with direct files, or both below `directory` in the component order of the walk, after the exclusive cursor `after`.
++    pub fn visit_after(&self, directory: &str, after: &str, files: bool, folders: bool, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
++        check() && self.directory(&self.source.walk(files, folders, Path::new(after)), if directory == "." { "" } else { directory }, check, visit)
++    }
++
++    fn directory(&self, walk: &Walk<'_>, directory: &str, check: &mut impl FnMut() -> bool, visit: &mut impl FnMut(&str, bool) -> bool) -> bool {
++        let Some(folder) = self.listing.folders.get(directory) else { return true; };
++        let below = |name: &str| if directory.is_empty() { name.to_owned() } else { format!("{directory}/{name}") };
++        let mut children: Vec<(String, bool)> = folder.files.iter().filter(|file| !file.hidden && !file.link).map(|file| below(&file.name))
++            .filter(|path| (walk.folders || Path::new(path) > walk.after) && walk.included_file(path)).map(|path| (path, false)).collect();
++        let contains_file = !children.is_empty();
++        if !walk.files { children.clear(); }
++        children.extend(folder.folders.iter().map(|name| below(name))
++            .filter(|path| Path::new(path) >= walk.after || walk.after.starts_with(path)).map(|path| (path, true)));
++        if walk.folders && contains_file && !directory.is_empty() && Path::new(directory) > walk.after && !visit(directory, true) { return false; }
++        children.sort_unstable();
++        children.iter().all(|(path, is_folder)| check() && if *is_folder { self.directory(walk, path, check, visit) } else { visit(path, false) })
++    }
++}
++
++#[cfg(test)]
++#[path = "../../../🧪️tests/📇️indexed-listing/🦀️.rs"]
++mod tests;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs
+index d0b7217..b1b024b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/📋️inventory/🦀️.rs
+@@ -7,6 +7,12 @@ use std::fs::DirEntry;
+ #[path = "parallel.rs"]
+ mod parallel;
+ 
++#[path = "📇️indexed/🦀️.rs"]
++mod indexed;
++pub use indexed::{Current, Found, Route};
++pub use indexed::{IndexError, Listed, Mode};
++pub use indexed::{ParsedFile, ParsedSources};
++
+ pub(super) struct Rules(PatternSet);
+ 
+ impl Rules {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs
+index a9abcfa..2418158 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🚶️walk/🦀️.rs
+@@ -9,6 +9,10 @@ mod inventory;
+ #[path = "../🧪️tests/📍️point-lookup/🦀️.rs"]
+ mod point_lookup;
+ 
++pub use inventory::{Current, Found, Route};
++pub use inventory::{IndexError, Listed, Mode};
++pub use inventory::{ParsedFile, ParsedSources};
++
+ const SOURCE_EXTENSIONS: &[&str] = &["ts", "tsx", "py", "cs", "go", "rs"];
+ 
+ //#region 🗂️Codebase
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🦀️.rs
+index baafe65..bedfd91 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🦀️.rs
+@@ -54,6 +54,9 @@ mod ignore_rules;
+ 
+ #[path = "🚶️walk/🦀️.rs"]
+ mod walk;
++pub use walk::{Current, Found, Route};
++pub use walk::{IndexError, Listed, Mode};
++pub use walk::{ParsedFile, ParsedSources};
+ 
+ #[path = "🪪️artifact-ids/🦀️.rs"]
+ mod artifact_ids;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs
+new file mode 100644
+index 0000000..dbf4441
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/⏱️current-rows/🦀️.rs
+@@ -0,0 +1,117 @@
++//! 🧪️ Which source answers, and that rows reach the reader before the source is done.
++
++use super::*;
++
++fn write(root: &Path, path: &str) {
++    let path = root.join(path);
++    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++    std::fs::write(path, "x").unwrap();
++}
++
++fn rows(codebase: &Codebase, interim: bool, mut also: impl FnMut()) -> (Route, Vec<String>, Vec<String>, bool) {
++    let (mut old, mut current, mut stale) = (Vec::new(), Vec::new(), false);
++    let answered = codebase.visit_current(true, false, true, interim, &|| true, &|_| true, &mut |found| {
++        match found {
++            Found::Stale(_) => stale = true,
++            Found::Old(path, _) if !path.starts_with("fill/") => old.push(path.to_owned()),
++            Found::Row(path, _) if !path.starts_with("fill/") => current.push(path.to_owned()),
++            Found::Old(..) | Found::Row(..) => {}
++        }
++        also();
++        true
++    });
++    (answered.unwrap().route, old, current, stale)
++}
++
++fn age(codebase: &Codebase, seconds: u64) {
++    let mut last = codebase.last_listing().unwrap();
++    last.at = last.at.saturating_sub(seconds);
++    write_proven(&codebase.cached(&LAST), &serde_json::to_vec(&last).unwrap());
++}
++
++#[test]
++fn the_route_follows_the_state_of_the_index_and_rows_arrive_before_the_walk_ends() {
++    let root = std::env::temp_dir().canonicalize().expect("temporary folder").join(format!("semio-repo-current-rows-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&root);
++    for path in ["a.ts", "m.ts", "zzz/early.ts"] { write(&root, path); }
++    let codebase = Codebase::new(&root);
++    let mut once = false;
++    let (route, _, current, _) = rows(&codebase, false, || if !std::mem::replace(&mut once, true) { write(&root, "zzz/late.ts") });
++    assert_eq!(route, Route::Walk, "no index yet");
++    assert_eq!(current, ["a.ts", "m.ts", "zzz/early.ts", "zzz/late.ts"], "a file made at the first row is still found");
++    assert!(codebase.claim_refresh() && !codebase.claim_refresh());
++    codebase.refresh_index().unwrap();
++    let (_, old, piped, stale) = rows(&codebase, false, || {});
++    assert!(old.is_empty() && !stale, "machine output holds only current rows");
++    assert_eq!(piped, current, "whichever source answered first");
++    for seconds in [0, 2 * TRUSTED_SECONDS] {
++        age(&codebase, seconds);
++        let (route, _, small, stale) = rows(&codebase, true, || {});
++        assert!(route == Route::Walk && !stale, "a small tree is walked: {route:?}");
++        assert_eq!(small, current);
++    }
++    for folder in 0..INDEXED_FOLDERS { write(&root, &format!("fill/{folder}/x.ts")); }
++    codebase.refresh_index().unwrap();
++    let (route, _, indexed, _) = rows(&codebase, true, || {});
++    assert!(matches!(route, Route::Index(_)), "a large tree is answered by the index: {route:?}");
++    assert_eq!(indexed, current);
++    age(&codebase, 2 * TRUSTED_SECONDS);
++    assert_eq!(rows(&codebase, false, || {}).0, Route::Walk, "a reader that cannot take corrections gets the walk");
++    std::fs::remove_file(root.join("m.ts")).unwrap();
++    write(&root, "n.ts");
++    let (route, old, current, stale) = rows(&codebase, true, || {});
++    assert!(matches!(route, Route::Index(_)) && stale, "{route:?}");
++    assert_eq!(old, ["a.ts", "m.ts", "zzz/early.ts", "zzz/late.ts"]);
++    assert_eq!(current, ["a.ts", "n.ts", "zzz/early.ts", "zzz/late.ts"]);
++    std::fs::write(root.join(".gitignore"), "n.ts\n").unwrap();
++    let (route, _, current, _) = rows(&codebase, false, || {});
++    assert_eq!((route, current.len()), (Route::Walk, 3), "other rules, no usable index");
++    let _ = std::fs::remove_dir_all(&root);
++}
++
++fn median(mut run: impl FnMut() -> usize) -> (u128, usize) {
++    let mut rows = 0;
++    let mut times: Vec<u128> = (0..5).map(|_| { let start = Instant::now(); rows = run(); start.elapsed().as_micros() }).collect();
++    times.sort_unstable();
++    (times[2], rows)
++}
++
++#[test]
++#[ignore = "measurement: ports/command-speed/measure-index.sh"]
++fn walk_against_index() {
++    let started = Instant::now();
++    let base = std::env::temp_dir().canonicalize().expect("temporary folder").join(format!("semio-walk-against-index-{}", std::process::id()));
++    println!("folders files walk_us ordered_walk_us index_cold_us index_warm_us mode");
++    for folders in [200usize, 1000, 5000] {
++        assert!(started.elapsed() < Duration::from_secs(45), "stopped before {folders} folders: the minute is nearly used up");
++        let root = base.join(folders.to_string());
++        let groups = folders / 20;
++        for group in 0..groups { std::fs::create_dir_all(root.join(format!("g{group}"))).unwrap(); }
++        for folder in 0..folders - groups {
++            for file in 0..4 { write(&root, &format!("g{}/f{folder}/{file}.ts", folder % groups)); }
++        }
++        std::thread::sleep(Duration::from_secs(2));
++        let codebase = Codebase::new(&root);
++        let walk = |ordered: bool| {
++            let mut rows = 0;
++            assert!(codebase.walk_rows(true, false, ordered, &mut || true, &mut |_, _| { rows += 1; true }));
++            rows
++        };
++        let mut mode = None;
++        let mut indexed = || {
++            let mut rows = 0;
++            let listed = codebase.listing(&|_| true).unwrap();
++            mode = Some(listed.mode());
++            codebase.emit(&listed, true, false, &|| true, &mut |_| { rows += 1; true }).unwrap();
++            rows
++        };
++        let (walked, files) = median(|| walk(false));
++        let (ordered, _) = median(|| walk(true));
++        let start = Instant::now();
++        assert_eq!(indexed(), files, "both list the same files");
++        let cold = start.elapsed().as_micros();
++        let (warm, _) = median(&mut indexed);
++        println!("{folders} {files} {walked} {ordered} {cold} {warm} {:?}", mode.unwrap());
++    }
++    let _ = std::fs::remove_dir_all(&base);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🔣️.json
+new file mode 100644
+index 0000000..6efe1f2
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "version": 1,
++  "gitignore": "ignored/\n*.gen.ts\n!keep.gen.ts\n",
++  "nested": { "src/.gitignore": "b.rs\n" },
++  "files": ["a.ts", "a-b/x.go", "a/y.py", "UPPER.TS", "a.gen.ts", "keep.gen.ts", "notes.txt", "LICENSE.md", "Form.Designer.cs", "src/b.rs", "src/deep/c.py", "src/empty/readme.txt", "src/dist/d.ts", "src/codegen/e.ts", "assets/repo/f.ts", "ignored/g.ts", "node_modules/h.ts", ".hidden/i.ts", "only/below/j.cs"],
++  "rootOnly": ["src/b.rs"],
++  "excluded": [".gitignore", "src/.gitignore", "notes.txt", "LICENSE.md", "Form.Designer.cs", "src/empty/readme.txt", "src/dist/d.ts", "src/codegen/e.ts", "assets/repo/f.ts", "node_modules/h.ts", ".hidden/i.ts"],
++  "added": "src/deep/new.rs",
++  "scopes": ["", "src", "src/deep", "ignored", "missing"],
++  "cursors": ["", "a-b/x.go", "a/y.py", "src", "src/b.rs", "zzz"]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🦀️.rs
+new file mode 100644
+index 0000000..63a8de5
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📇️indexed-listing/🦀️.rs
+@@ -0,0 +1,61 @@
++//! 🧪️ The indexed listing answers what the walk answers and what git lists, for the shared case, and a second run does not walk the tree again.
++
++use super::*;
++
++fn texts(value: &serde_json::Value) -> Vec<&str> {
++    value.as_array().unwrap().iter().map(|item| item.as_str().unwrap()).collect()
++}
++
++fn write(root: &Path, path: &str, content: &str) {
++    let path = root.join(path);
++    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++    std::fs::write(path, content).unwrap();
++}
++
++fn git(root: &Path, arguments: &[&str]) -> String {
++    let output = std::process::Command::new("git").args(["-c", "core.excludesFile=absent-excludes", "-c", "core.quotepath=false"]).args(arguments).current_dir(root).env_remove("GIT_DIR").env_remove("GIT_WORK_TREE").output().unwrap();
++    assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
++    String::from_utf8(output.stdout).unwrap()
++}
++
++#[test]
++fn the_indexed_listing_agrees_with_the_walk_and_git() {
++    let case: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let root = std::env::temp_dir().canonicalize().expect("temporary folder").join(format!("semio-repo-indexed-listing-{}", std::process::id()));
++    let _ = std::fs::remove_dir_all(&root);
++    write(&root, ".gitignore", case["gitignore"].as_str().unwrap());
++    for (path, content) in case["nested"].as_object().unwrap() { write(&root, path, content.as_str().unwrap()); }
++    for path in texts(&case["files"]) { write(&root, path, "x"); }
++    git(&root, &["init", "-q"]);
++    let excluded = texts(&case["excluded"]);
++    let expected: BTreeSet<PathBuf> = git(&root, &["ls-files", "--others", "--exclude-standard"]).lines().filter(|path| !excluded.contains(path)).chain(texts(&case["rootOnly"])).map(PathBuf::from).collect();
++    let parents: BTreeSet<PathBuf> = expected.iter().filter_map(|path| path.parent()).filter(|path| !path.as_os_str().is_empty()).map(Path::to_path_buf).collect();
++    let codebase = Codebase::new(&root);
++    assert!(matches!(codebase.listing(&|_| false), Err(IndexError::Cancelled)));
++    let first = codebase.listing(&|_| true).unwrap();
++    assert_eq!(first.mode(), Mode::Cold);
++    let rows = |listed: &Listed<'_>, scope: &str, after: &str, folders: bool| {
++        let mut rows = Vec::new();
++        listed.visit_after(scope, after, !folders, folders, &mut || true, &mut |path, _| { rows.push(path.to_owned()); true });
++        rows
++    };
++    for (folders, oracle) in [(false, &expected), (true, &parents)] {
++        assert_eq!(rows(&first, "", "", folders).iter().map(PathBuf::from).collect::<Vec<_>>(), oracle.iter().cloned().collect::<Vec<_>>(), "git, folders {folders}");
++        for scope in texts(&case["scopes"]) {
++            for after in texts(&case["cursors"]) {
++                let mut walked = Vec::new();
++                let visit = &mut |path: &str| { walked.push(path.to_owned()); true };
++                if folders { codebase.visit_scope_folders_after(scope, after, &mut || true, visit); } else { codebase.visit_scope_files_after(scope, after, &mut || true, visit); }
++                assert_eq!(rows(&first, scope, after, folders), walked, "scope {scope:?} after {after:?} folders {folders}");
++            }
++        }
++    }
++    let again = codebase.listing(&|_| true).unwrap();
++    assert_ne!(again.mode(), Mode::Cold);
++    assert!(again.mode() != Mode::Journal || again.visited() < first.visited(), "{} of {} folders", again.visited(), first.visited());
++    assert_eq!(rows(&again, "", "", false), rows(&first, "", "", false));
++    let added = case["added"].as_str().unwrap();
++    write(&root, added, "x");
++    assert!(rows(&codebase.listing(&|_| true).unwrap(), "", "", false).iter().any(|path| path == added), "a listing is current");
++    let _ = std::fs::remove_dir_all(&root);
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json
+new file mode 100644
+index 0000000..7b4cf2d
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🔣️.json
+@@ -0,0 +1,10 @@
++{
++  "files": {
++    "src/a.md": "# quokka\n\ntext\n",
++    "src/b.md": "# wombat\n\n## numbat\n",
++    "src/c.rs": "//#region Bilby\npub fn dibbler() {}\n//#endregion Bilby\npub struct Potoroo;\n"
++  },
++  "changed": { "path": "src/b.md", "content": "# wombat\n\n## bandicoot\n" },
++  "lateContent": "# cassowary\n",
++  "many": 40
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs
+new file mode 100644
+index 0000000..2295135
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🗂️codebase/🧪️tests/📑️parsed-sources/🦀️.rs
+@@ -0,0 +1,78 @@
++//! 🧪️ The parsed source cache: it says what a direct parse says, parses only what moved and hands out files while later ones are unread.
++
++use super::*;
++use std::path::PathBuf;
++use std::sync::Mutex;
++use std::time::{Duration, SystemTime};
++
++struct Checkout(PathBuf);
++
++impl Checkout {
++    fn new(tag: &str) -> Self {
++        let root = std::env::temp_dir().canonicalize().expect("temporary folder").join(format!("semio-parsed-sources-{tag}-{}", std::process::id()));
++        let _ = std::fs::remove_dir_all(&root);
++        std::fs::create_dir_all(&root).expect("checkout");
++        Self(root)
++    }
++
++    fn write(&self, path: &str, content: &str, age: u64) {
++        let file = self.0.join(path);
++        std::fs::create_dir_all(file.parent().expect("parent")).expect("folder");
++        std::fs::write(&file, content).expect("content");
++        std::fs::File::options().write(true).open(&file).expect("file").set_modified(SystemTime::now() - Duration::from_secs(age)).expect("stamp");
++    }
++
++    fn parse(&self) -> ParsedSources {
++        Codebase::new(self.0.clone()).parsed_sources(&|_| true, &|_, _| {}).expect("parsed")
++    }
++}
++
++impl Drop for Checkout {
++    fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.0); }
++}
++
++fn case() -> serde_json::Value { serde_json::from_str(include_str!("🔣️.json")).expect("case") }
++
++#[test]
++fn a_second_run_parses_only_the_changed_file_and_matches_a_direct_parse() {
++    let (case, checkout) = (case(), Checkout::new("moved"));
++    let files = case["files"].as_object().expect("files");
++    for (path, content) in files { checkout.write(path, content.as_str().expect("text"), 60); }
++    let first = checkout.parse();
++    assert_eq!(first.parsed, files.len());
++    for (path, content) in files {
++        assert_eq!(first.files[path], ParsedFile::of(path, content.as_str().expect("text").as_bytes()), "{path}");
++    }
++    assert_eq!(checkout.parse().parsed, 0);
++    for (path, content) in files { checkout.write(path, content.as_str().expect("text"), 45); }
++    assert_eq!(checkout.parse().parsed, 0);
++    let (path, content) = (case["changed"]["path"].as_str().expect("path"), case["changed"]["content"].as_str().expect("content"));
++    checkout.write(path, content, 30);
++    let third = checkout.parse();
++    assert_eq!(third.parsed, 1);
++    assert_eq!(third.files[path], ParsedFile::of(path, content.as_bytes()));
++}
++
++#[test]
++fn the_first_file_is_handed_out_before_the_last_one_is_read() {
++    let (case, checkout) = (case(), Checkout::new("stream"));
++    let count = case["many"].as_u64().expect("count");
++    for index in 0..count { checkout.write(&format!("src/f{index:03}.md"), "# early\n", 60); }
++    let last = format!("src/f{:03}.md", count - 1);
++    let late = case["lateContent"].as_str().expect("late");
++    let order = Mutex::new(Vec::new());
++    let parsed = Codebase::new(checkout.0.clone()).parsed_sources(&|_| true, &|path, _| {
++        let mut order = order.lock().expect("order");
++        if order.is_empty() { checkout.write(&last, late, 30); }
++        order.push(path.to_owned());
++    }).expect("parsed");
++    assert_ne!(order.lock().expect("order")[0], last);
++    assert_eq!(parsed.files[&last], ParsedFile::of(&last, late.as_bytes()));
++}
++
++#[test]
++fn a_stopped_run_is_cancelled() {
++    let checkout = Checkout::new("stopped");
++    checkout.write("src/a.md", "# a\n", 60);
++    assert_eq!(Codebase::new(checkout.0.clone()).parsed_sources(&|_| false, &|_, _| {}).err(), Some(IndexError::Cancelled));
++}

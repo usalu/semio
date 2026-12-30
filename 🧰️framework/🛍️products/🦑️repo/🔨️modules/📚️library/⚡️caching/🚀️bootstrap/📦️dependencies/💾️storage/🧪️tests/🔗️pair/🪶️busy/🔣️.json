@@ -1,0 +1,18 @@
+[
+  {
+    "name": "nobody writes",
+    "busyTries": 0
+  },
+  {
+    "name": "one change while the way is captured",
+    "busyTries": 1
+  },
+  {
+    "name": "seven tries disturbed",
+    "busyTries": 7
+  },
+  {
+    "name": "never quiet",
+    "busyTries": 100
+  }
+]

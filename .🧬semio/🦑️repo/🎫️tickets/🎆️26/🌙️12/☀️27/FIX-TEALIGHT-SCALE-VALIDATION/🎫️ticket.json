@@ -1,0 +1,36 @@
+{
+  "title": "Fix tealight scale validation",
+  "emoji": "🕯️",
+  "status": "closed",
+  "description": "Fix tealight authored coarse-scale validation while retaining true physical geometry.",
+  "summary": "Preserved true digital dimensions and added physical wax and wick elevation geometry plus wax body; authored validator returns zero findings.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:31:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix tealight authored coarse-scale validation while retaining true physical geometry."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:34:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Preserved true digital dimensions and added physical wax and wick elevation geometry plus wax body; authored validator returns zero findings.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/tealight/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIX-TEALIGHT-SCALE-VALIDATION/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

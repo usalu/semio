@@ -1,0 +1,7 @@
+{
+  "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io/type-preview.ts",
+  "preimageSha256": "7764c3d69daa3ec83fbe3758e1ac1cef4fa911bc00a5dc6e646f38b2223d099e",
+  "postimageSha256": "509ce158035b27025ff30c9a4aa30a9967592d50563e28f565fc819ddcae5e4c",
+  "transformer": "ifc-boolean-type-overlay.ts",
+  "export": "booleanTypeSource"
+}

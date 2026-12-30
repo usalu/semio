@@ -1,0 +1,239 @@
+# 🗑️ Functions that delete, end or restart something and have no test of their own
+
+State: 23 December 2026. Found by name: a function counts as untested when no test file names it, so a test through its caller does not show. Scope: repo, process and filesystem modules (TypeScript, mjs, Rust). `R/` = repo modules, `M/` = framework modules.
+
+## Tested first (most dangerous)
+
+1. `killJobTreeV1`, `terminateServeTreeV1`, `killProcessTreeV1`: a wrong pid ends far more than the tree (`kill(-1)` ends every process of the user).
+2. `removeBoundEntriesV1`: recursive delete of the machine's disk recovery.
+3. `discardRelocatedJavascriptDependencyGenerationV1`: unseals and deletes a whole store generation.
+
+## Call a delete or kill themselves (91)
+
+- `stopRefusalV1` (M/🏃️process/🎛️owned-execution/🟦️.ts:126) — SIGTERM: 🛑️ The typed refusal of a stop the owner decided: cancellation, termination, a timeout or an output limit, each with its exit class.
+- `remove_if_present` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs:92) — remove_file: no docstring
+- `sweep_strays` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️rows/🦀️.rs:254) — remove_dir_all, remove_file: 🧹 Removes the stray files beside grants that are gone and returns how many were removed.
+- `remove_sidecars` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs:585) — remove_file: no docstring
+- `remove_empty` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔒️writer/🦀️.rs:90) — remove_dir: no docstring
+- `removeLock` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts:381) — rmSync: 🔂️ Retry only a known busy lock removal and recheck its exact owner before every attempt.
+- `removeEmptyWriter` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts:394) — rmdirSync: no docstring
+- `reclaimDeadWriter` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts:397) — unlinkSync: no docstring
+- `retireWardenPauseV1` (M/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⏸️pause/🟦️.ts:115) — unlinkSync: 🧹️ Retires expired completed receipts without disturbing a live suspension.
+- `removeMetricsRingsV1` (M/🏃️process/🏗️build/📈️metrics/🟦️.ts:319) — unlinkSync: 🧹️ Deletes the ring files of `directory` (used by tests and by a machine that leaves the fleet).
+- `retireUnpublishedRunV1` (M/🏃️process/🏗️build/📜️run-record/🟦️.ts:141) — unlinkSync: no docstring
+- `retireCheckoutSnapshotInV1` (M/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:1256) — rm(: no docstring
+- `pruneCheckoutBaseV1` (M/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:1361) — rm(: no docstring
+- `removeDirectory` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🩹️recovery/🧯️act/🟦️.ts:31) — rmdirSync: no docstring
+- `removeReclaimScratchV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/♻️reclaim/🟦️.ts:105) — hdiutil, rmdirSync: 🧹️ Removes only the empty private mount directory after the image is detached.
+- `detachStrandedNativeImageV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔗️attach/🟦️.ts:39) — process.kill: 🏚️ Detaches the half-attached image that an attach left behind when it hit its hold bound: the kernel inventory names its devices, a plain detach rele
+- `retireArtifactPayloadOwnedV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🌐️platform/🟦️.ts:96) — rmdir(, unlink(: no docstring
+- `removeEmptyNativeArtifactCacheProducerDirectoryV1` (M/🏃️process/📦️artifacts/💾️cache/📍️layout/🟦️.ts:12) — rmdirSync: 🚮️ Removes exactly one empty hash-bound producer directory and refuses any content.
+- `retireUnmarkedLeftoverV1` (M/🏃️process/📦️artifacts/📤️publication/🟦️.ts:169) — rmSync: ♻️ Retires such a leftover under the exclusive lease the publisher holds: an atomic rename into the retire area beside it (the same volume), then the 
+- `retireResources` (M/🏃️process/🔒️leases/🟦️.ts:659) — rmdirSync, unlink(: no docstring
+- `reapQueueTickets` (M/🏃️process/🔒️leases/🟦️.ts:735) — rmSync: 🪦️ Retires abandoned predecessor tickets in one bounded slice under a single shared catalog admission.
+- `sweep_temporaries` (R/🎛️dashboard/📚️inventory/🦀️.rs:103) — remove_file: 🧹️ Removes snapshot temporaries a killed writer left behind: any `*.tmp` beside the snapshot whose modification instant is more than ten minutes away 
+- `remove_obsolete` (R/💻️client/🔌️mcp/📥️installation/🧬️generation/🦀️.rs:442) — remove_file: 🧹️ Removes the obsolete record files of earlier installers
+- `sweep_staging` (R/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs:114) — remove_dir_all, remove_file: 🧽️ Removes the staging leftovers of installers that died before publishing
+- `retire_held` (R/💻️client/🔌️mcp/📥️installation/🧬️generation/🧹️retirement/🦀️.rs:124) — remove_dir_all: no docstring
+- `retireSelectionUnitV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🗂️members/🔎️scan/🟦️.ts:582) — rmdirSync, unlinkSync: 🗑️ Removes one selection under its writer: the leaves of the optional classes first, then the source analysis store, the owner checkpoint packs, the r
+- `removeEmptyToolkitDirectoryV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/🔌️nx/📦️graph/🟦️.ts:229) — rmdirSync: 🧹️ Removes a toolkit directory once its last namespace is gone
+- `removeNext` (R/📚️library/⚡️caching/🕸️graph/📤️publication/📦️transaction/🟦️.ts:23) — unlinkSync: no docstring
+- `removeQuietly` (R/📚️library/⚡️caching/🗃️records/🟦️.ts:98) — rmSync: 🧹️ Removes one file, tolerating it being gone or held open (a later compaction retries).
+- `pruneRecordStoreNamespaces` (R/📚️library/⚡️caching/🗃️records/🟦️.ts:265) — rmSync: 🧺️ Removes sibling store namespaces of `root` other than `keep` that nobody touched for an hour (older code revisions).
+- `removeTreePagedV1` (R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts:280) — rmdirSync, unlinkSync: 🧺️ Removes one directory tree in batches of `batch` entries: after every batch it lets the process breathe, reports the entries removed so far and che
+- `discardRelocatedJavascriptDependencyGenerationV1` (R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts:318) — rmSync: 🚚️ Removes one exact ready store generation whose receipt is bound to a former state root, so the next staging rebuilds it below the current root.
+- `sweepRetiredBusyFilesV1` (R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts:336) — rmdirSync, unlink(, unlinkSync: 🧹️ Unlinks what earlier removals moved aside, best effort: a file still mapped stays for the next removal, an emptied aside directory goes.
+- `removeInactiveNode` (R/📚️library/⚡️caching/🦀️cargo/📦️units/📥️descriptor/💾️cache/📂️files/🟦️.ts:35) — rmdir(, unlink(: no docstring
+- `killProcessTreeV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts:108) — SIGKILL, process.kill, taskkill: 🔪️ Kills the tree, descendants first, so no orphan keeps the build directory locked
+- `removeInImageV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts:61) — rmSync: 🧯️ Runs a removal inside a lane image and answers whether the image still answered: an error of `imageFaultV1` ends it quietly with `false` (the image
+- `removeLaneTreeV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🟦️.ts:267) — rmSync: 🧩️ Removes the files of a lane base
+- `pruneEmptyDirectories` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🗑️temporaries/🟦️.ts:64) — rmdirSync: no docstring
+- `removeGitDirPrefixed` (R/📚️library/🎛️commands/📝️commit/📄️prepared-message/🟦️.ts:83) — rmSync: no docstring
+- `removeGitKrakenTemplateFiles` (R/📚️library/🎛️commands/📝️commit/📄️prepared-message/🟦️.ts:96) — rmSync: no docstring
+- `remove_prefixed` (R/📚️library/🎛️commands/📝️commit/📄️prepared-message/🦀️.rs:60) — remove_file: no docstring
+- `reclaim_within` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🌱️incremental/🦀️.rs:98) — remove_dir, remove_dir_all, remove_file: 🌱️ [`reclaim`] with the lane budget named by the caller.
+- `reclaim_observed` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🏜️idle-targets/🦀️.rs:88) — remove_dir_all: 🏜️ [`reclaim`] judging idleness by an earlier [`observe`] instead of the directories as the stages before it left them.
+- `prune_empty` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🦀️.rs:533) — remove_dir: no docstring
+- `remove_lane_tree` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs:111) — remove_dir_all, remove_file: no docstring
+- `remove_idle_lane_if` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🛤️lanes/🦀️.rs:739) — remove_dir_all: 🔐️ Removes one lane only while holding its exclusive lane claim (one non-blocking try, skipped when held) and only when `still` confirms, under that c
+- `discard_reply` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🧾️receipts/🦀️.rs:510) — remove_file: 🗑 Retires an unconsumed reply after a failed or cancelled child.
+- `pruneNonBaseFiles` (R/📚️library/🏗️authoring/📦️crate-tree/🧫️sandbox/🟦️.ts:347) — rmSync: 🧼️ Removes from `sandbox` the files of `artifactDir` that the pre-carve tree of `baseRef` does not have and that git does not ignore: the sandbox star
+- `removeRemoteCacheMetaV1` (R/📚️library/🏗️build/🌐️remote-cache/🏷️retention/🟦️.ts:62) — unlink(: 🗑️ Removes one sidecar
+- `wipeScratchNxCacheV1` (R/📚️library/🏗️build/🌐️remote-cache/🧶️nx/🧰️scratch/🟦️.ts:48) — rmSync: 🧹️ Forgets the local Nx cache and outputs of a scratch workspace so the next run can only be served by the remote cache.
+- `removeRemoteCacheEntryV1` (R/📚️library/🏗️build/🌐️remote-cache/🧹️collector/🟦️.ts:232) — unlink(: 🗡️ Removes one planned value safely: a stale or budget value with a sidecar is re-checked right before it goes (its sidecar is unchanged, so no store 
+- `removeTreeInStepsV1` (R/📚️library/🏗️build/🌐️remote-execution/👷️worker/🟦️.ts:310) — rm(: 🧺️ Removes one folder tree in short steps (one listing, one batch of files, one emptied directory), each under the shared lease of its image through `
+- `removeBoundEntriesV1` (R/📚️library/🏗️build/🌡️host-capacity/🧹️disk-recovery/🧺️bounds/🟦️.ts:91) — rm(: 🗑️ Removes the named entries of a directory
+- `sweepView` (R/📚️library/🏗️build/🏞️task-view/🧱️hermetic/🟦️.ts:135) — rm(: no docstring
+- `discardSnapshotChildV1` (R/📚️library/🏗️build/📸️snapshot/🧾️terminal/🟦️.ts:71) — rm(: 🗑️ Removes an unconsumed child acknowledgment after any terminal failure.
+- `discardSnapshotProvisionalV1` (R/📚️library/🏗️build/📸️snapshot/🧾️terminal/🟦️.ts:74) — rm(: 🧹️ Retires only provisional files belonging to a refused snapshot request.
+- `removeBazelPlanRecordV1` (R/📚️library/🏗️build/🔧️tools/🏗️bazel/♻️plan-reuse/🟦️.ts:101) — rm(: 🧹️ Forgets the record and the witness of the last plan of a workspace, before anything in it changes, so that an interrupted plan never leaves a recor
+- `removeEntryV1` (R/📚️library/🏗️build/🔧️tools/🏗️bazel/📸️snapshot/🟦️.ts:26) — rm(, rmdir(, unlink(: no docstring
+- `discardCargoReceiptReplyV1` (R/📚️library/🏗️build/🔬️test-file/🧾️provisional/📮️transport/🟦️.ts:46) — rm(: 🗑️ Retires an unconsumed reply after a failed or cancelled child.
+- `stopProducerChildV1` (R/📚️library/🏗️build/🔬️typecheck/⌨️command/🟦️.ts:35) — .kill(, SIGKILL, SIGTERM: 🛑️ Ends a producer child that shows no progress: asks it to stop, then kills it after a grace period.
+- `retireHubV1` (R/📚️library/🏗️build/🕸️graph/📥️inference/📦️project-nodes/🏊️project-farm/🟨️.mjs:97) — rmSync: 🧹️ Ends one hub: stops its pools, gives its capacity back and removes what the workers staged
+- `sweepStaleLogsV1` (R/📚️library/🏗️build/🕸️graph/🕰️generations/🗃️row-log/🟨️.mjs:19) — rmSync: 🧹️ Removes the logs of dead or long-gone processes next to `directory`, so a killed build leaves nothing behind for long.
+- `evictHolders` (R/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts:155) — rmdir(, unlink(: 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recen
+- `sweepTemporary` (R/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts:181) — unlink(: no docstring
+- `drop_keepers` (R/📚️library/🏗️build/🗄️cas/🪦️reclaim/🦀️.rs:155) — remove_file: 🔗️ Releases every keeper link of one object
+- `dropCasKeepersSyncV1` (R/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts:204) — unlinkSync: 🔗️ Releases every keeper link of one object (its holder no longer names it)
+- `removeQueueRecord` (R/📚️library/🏗️build/🗓️scheduler/🚦️queue/🟦️.ts:114) — unlinkSync: 🧹️ Removes only the named record, treating an already-removed file as settled.
+- `terminateServeTreeV1` (R/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts:27) — SIGKILL, process.kill, taskkill: 🪓️ Ends a process tree without any repo module (the child is a process group leader on POSIX
+- `pruneTypeScriptSessionsV1` (R/📚️library/🏗️build/🟦️typescript/🧩️units/🟦️.ts:279) — rmSync: 🧹️ Removes session compiler state not touched for `maximumAgeMilliseconds`.
+- `killJobTreeV1` (R/📚️library/🏗️build/🧱️job-limits/🟦️.ts:69) — SIGKILL, process.kill, taskkill: 🔪️ Kills a process tree: the process group on POSIX, the whole tree through `taskkill` on Windows.
+- `unlinkPath` (R/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts:369) — unlink(: no docstring
+- `remove_pair` (R/📚️library/🏗️build/🩺️doctor/🔎️probes/💾️storage/🕸️retirement/🦀️.rs:112) — remove_dir_all, remove_file: no docstring
+- `removeParityOutputsV1` (R/📚️library/🏗️build/🪞️parity/🏃️collect/🟦️.ts:74) — rm(: 🧹️ Removes what a run produced under the declared roots while the set-aside copies stay untouched.
+- `retirePrivatePartitionV1` (R/📚️library/🧪️testing/🧫️private-repository/🪦️retirement/🟦️.ts:17) — rm(: 🪦️ Retires one private partition image with the genuine protocol: its allocations are recovered and retired, its content removed, then the backing.
+- `retirePrivateRepositoryRootV1` (R/📚️library/🧪️testing/🧫️private-repository/🪦️retirement/🟦️.ts:27) — rm(: 🪦️ Retires a private repository through its actual caller and live control, keeping the lease image last.
+- `pruneEmptySourceParents` (R/📚️library/🧹️normalization/⏪️rollback-reconciliation/🟦️.ts:65) — rmdirSync: no docstring
+- `remove_durably` (R/🖥️server/🎛️coordinator/🛡️durability/🦀️.rs:49) — remove_file: no docstring
+- `discardStaleMultiPackIndex` (R/🤝️shared-worktree/🌿️git/🟦️.ts:437) — unlink(: 📚️ Discards the local multi-pack index if it still routes objects to a retired pack.
+- `discard_stale_pack_index` (R/🤝️shared-worktree/🌿️git/🧹️sweep/🦀️.rs:55) — remove_file: no docstring
+- `stop_holder` (R/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs:145) — taskkill: no docstring
+- `retire_previous` (R/🤝️shared-worktree/🔁️replica/💽️engine-persist/🦀️.rs:54) — remove_file: 🧹️ Drops the rollback copy of the state once the present checkpoint is a full interval old and reads back whole (the twin of `retirePreviousCheckpoint
+- `drop_row` (R/🤝️shared-worktree/🔁️replica/📥️staged-put/🦀️.rs:57) — remove_file: no docstring
+- `retire_blockers` (R/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs:202) — remove_file: ⚔️ Removes the older files and links that stand where the directories of an incoming path must be: the newest entry of a file/directory clash wins on 
+- `removeTarget` (R/🤝️shared-worktree/🔁️replica/🛬️materialise/🟦️.ts:118) — unlink(: 🗑️ Removes `target` and clears the read-only attribute that the held metadata `here` reports when the removal is refused, putting the attribute back w
+- `remove_old` (R/🤝️shared-worktree/🔁️replica/🧮️operations/🦀️.rs:103) — remove_file: no docstring
+- `pruneSnapshotsV1` (R/🤝️shared-worktree/🗜️compaction/🟦️.ts:200) — unlink(: 🗑️ Removes snapshots beyond the newest `keep` of the whole store that are older than the safety age
+- `prune_snapshots` (R/🤝️shared-worktree/🗜️compaction/🦀️.rs:247) — remove_file: 🗑️ Removes snapshots beyond the newest `keep` of the whole store that are older than the safety age
+- `pruneLagRecordsV1` (R/🤝️shared-worktree/🗜️compaction/🧲️lag-snapshot/🟦️.ts:146) — rmSync: 🧹️ Removes the records of the claims older than the newest `keepClaims` numbers.
+- `pruneKitLitterV1` (R/🤝️shared-worktree/🗺️topology/🥾️provision/🟦️.ts:119) — rm(: ✂️ Removes the unfinished `.tmp-kit-` and `.old-kit-` directories that a dead writer left in the bootstrap directory (silent for an hour).
+- `remove_git_hooks` (R/🧩️providers/🎖️registry-and-git-hooks/🦀️.rs:71) — remove_file: 🧹️ Deletes the repo-managed git hooks so commits, rebases and squashes stay unblocked, and answers the names it actually removed in [`REPO_MANAGED_GIT
+- `terminateGroup` (R/🧪️test/🎯️acceptance/📋️orchestration/🚦️goal-gate/🟦️.ts:69) — .kill(, SIGTERM, process.kill: no docstring
+
+## Delete, end or restart through another function, or only data (129)
+
+- `reclaimStale` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts:69): 🧹️ Reclaims a still-stale ledger record.
+- `retire_after` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📜️receipt/🦀️.rs:560): no docstring
+- `reclaim_dead` (M/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🔒️writer/🦀️.rs:52): no docstring
+- `discard_spike` (M/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📈️forecast/🦀️.rs:73): no docstring
+- `retire_unpublished` (M/🏃️process/🏗️build/📜️run-record/active.rs:77): 🧹️ Retires an interrupted registration only when its unpublished record and its owner are absent.
+- `reap_abandoned` (M/🏃️process/🏗️build/📜️run-record/🦀️.rs:659): 🧹️ Recovers tracked running records at startup and audits the full ledger when forced.
+- `removeAbandonedCheckoutStageV1` (M/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts:1348): no docstring
+- `detachSteps` (M/🏃️process/💿️image-detach/🟦️.ts:177): no docstring
+- `detachSteps` (M/🏃️process/💿️image-detach/🟨️.mjs:733): no docstring
+- `sweep_before` (M/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🦀️.rs:25): no docstring
+- `detach_politely` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪜️growth/🦀️.rs:265): no docstring
+- `retireNativeFundingUnpreparedMetadataV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/💰️funding/🧾️metadata/🎛️owner/🟦️.ts:22): 🧹️ Uses current code-owned metadata authority beneath genuine settled funding and the original retained Native writer.
+- `retireNativeDirectoryImageStorageV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️image/🟦️.ts:10): ♻️ Retires only through the first-party directory-partition backend and exact retained writer protocol.
+- `removeCurrentMetadata` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📤️publication/🎛️owner/⚓️envelope/🟦️.ts:111): no docstring
+- `retireDirectoryPartitionStorageV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/📁️directory-partition/🟦️.ts:18): ♻️ Retires only through the first-party directory-partition backend and exact retained writer protocol.
+- `retireNativeStorageUncommittedReservationV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🟦️.ts:231): 🪦️ Retires the journal charge of one crashed uncommitted compiler-state reservation whose physical child never existed
+- `retireOrphanChildOfRosterV1` (M/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts:458): 🧹️ Retires an orphaned funded child of the roster through the kernel image listing and the guarded image detach
+- `dropOrphan` (M/🏃️process/📦️artifacts/💾️cache/💾️volume/🟦️.ts:43): 🧟️ Finishes the retirement of a dirty slot whose writer died before it bound its charge: the empty producer directory goes, then the slot.
+- `sweepAsideFilesV1` (M/🏃️process/📦️artifacts/📤️publication/⚛️replace/🟦️.ts:31): 🧹️ Removes `<name>.<pid>.old` leftovers of the destination whose process is gone
+- `retireNestedLeaseStoresV1` (M/🏃️process/🔒️leases/♻️retirement/🧱️nested/🟦️.ts:64): ♻️ Retires abandoned nested lease stores of a lease directory (test runs that were killed leave them behind, each with its own preallocated headroom f
+- `abortLeaseRootV1` (M/🏃️process/🔒️leases/📈️standing/🟦️.ts:182): ⛔️ Aborts the root invocation of this process with the reason
+- `detachDiskImagesUnderV1` (M/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts:43): 💿️ Detaches every disk image whose backing file lives under the root, nested images first.
+- `detachStrandedDiskImagesV1` (M/🏃️process/🧪️testing/🏖️sandbox/🖼️images/🟦️.ts:72): 💿️ Detaches the images that a crashed or killed run left attached below `root` (a sandbox parent or checkout scratch directory), never forcing a busy 
+- `sweep_before` (M/🏃️process/🪓️termination/🧹️session/🦀️.rs:162): 🚦️ Runs the throttled sweep before an owned swept program (cargo, rustc, ...) starts and says on standard error what it ended
+- `retire_original` (M/📁️filesystem/📝️workspace/🦀️.rs:867): no docstring
+- `remove_owned_stage` (M/📁️filesystem/📝️workspace/🦀️.rs:929): no docstring
+- `retire_at` (M/📁️filesystem/🔐️private-directory/🪟️windows/🦀️.rs:249): no docstring
+- `prune_unmatched` (R/🌳️tree/🧹️sort-filter-search/🦀️.rs:304): ✂️ Keeps every matched node, its ancestors and, once matched, its whole subtree.
+- `stop_persisting` (R/🎛️dashboard/🌀️daemon/📼️replay/🦀️.rs:603): no docstring
+- `shutdown_due` (R/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs:92): no docstring
+- `retire_workspace` (R/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs:536): 🌇️ Ends the workspace's lifetime while allowing attached views to drain their tasks.
+- `drop_group_if_done` (R/🎛️dashboard/🌀️daemon/🧠️supervisor/🦀️.rs:1416): no docstring
+- `drop_word` (R/🎛️dashboard/🖥️terminal/🚀️launcher/🦀️.rs:85): ✂️ The text without its last word.
+- `stop_selected_overview_task` (R/🎛️dashboard/🤖️journey-driver/🧭️journeys/🦀️.rs:305): no docstring
+- `remove_labels` (R/🎫️tickets/⏰️ports/🦀️.rs:170): no docstring
+- `remove_labels` (R/🎫️tickets/🐙️issue-sync/🦀️.rs:224): no docstring
+- `delete_milestone` (R/🎯️goals/🧩️management-and-emission/🦀️.rs:13): 🗑️ Deletes a milestone.
+- `delete_milestone` (R/🎯️goals/🧩️management-and-emission/🦀️.rs:41): no docstring
+- `delete_milestone` (R/🎯️goals/🧩️management-and-emission/🦀️.rs:110): no docstring
+- `detachCompilerImageV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/🍎️substrate/🌱️birth/♻️retire/💀️birth.ts:51): ⏏️ Detaches the image mounted at the image root of the directory and tells whether nothing stays mounted there
+- `retire_products_files` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🔒️custody/products_retirement.rs:59): 📦️ Retires a finite chunk of already-admitted same-device regular files and returns the exact count.
+- `discardDefectiveRepositoryDependencyGenerationsV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/📤️publication/🟦️.ts:766): 🪤️ Discards whole every generation that a ready receipt vouches for but whose tree lacks the provider link of a member or fails the declared provider 
+- `retireRepositoryCachePartitionFundedChildStorageV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🟦️.ts:229): ♻️ Retires one persisted parent-funded child and discharges its charge under the privately retained actual partition image.
+- `retireSelectionsHeadroomV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts:200): 🗓️ Retires whole unreferenced selections, least recently written first, under the genuine namespace writer of each and the image exclusive owner: down
+- `retireOptionalGroupsAndSelectionsV1` (R/📚️library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/🕸️graph/📏️headroom/🧾️closures/🟦️.ts:216): no docstring
+- `retireBusyFileV1` (R/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/💾️storage/🟦️.ts:334): 🪟️ Moves a file that cannot be unlinked because a running program maps it (Windows refuses EPERM/EBUSY/EACCES on a mapped executable such as esbuild.e
+- `retireRustUnitDescriptorCatalogV3` (R/📚️library/⚡️caching/🦀️cargo/📦️units/📥️descriptor/💾️cache/📂️files/🗄️catalog/🟦️.ts:69): 🗳️ Retires only the minimum oldest unprotected entries, deleting their files before committing metadata removal.
+- `pruneSpillObjectsV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/💾️store/🟦️.ts:200): 🧽️ Bounds the spill folder of a cache root to what its volume can spare, least recently used entries first, keeping whatever a build or upload used la
+- `removeStale` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts:73): no docstring
+- `reclaimIdleLaneImagesForHostFreeV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/🧩️image/🟦️.ts:217): 🧹️ Frees host bytes before a birth is refused because the host keeps less than its volume-scaled floor beside the image: the idle lane images that not
+- `reclaimUnitStorageNativeV1` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🚰️single-flight/🟦️.ts:13): 🛟️ Frees at least `needBytes` of the volume of `store` before a build's storage reservation would refuse, through the native single flight
+- `pruneEvents` (R/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts:164): no docstring
+- `wipe_after_commit` (R/📚️library/🎛️commands/📝️commit/📄️prepared-message/🦀️.rs:119): 🪦️ Clears everything after a commit.
+- `wipe_full` (R/📚️library/🎛️commands/📝️commit/🪝️hooks/🦀️.rs:41): no docstring
+- `dropDuplicateType` (R/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/✍️leaf-writer/🟦️.ts:71): no docstring
+- `drop_duplicate_type` (R/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/✍️leaf-writer/🦀️.rs:103): no docstring
+- `pruneImports` (R/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/📍️parser-files/🟦️.ts:203): 🧹️ `source` without the imported `candidates` that nothing in the file mentions any more.
+- `prune_imports` (R/📚️library/🎛️commands/🧬️schema/🪞️parser-projection/📍️parser-files/🦀️.rs:244): 🧹️ `source` without the imported `candidates` that nothing in the file mentions any more.
+- `killBudgetTree` (R/📚️library/🏃️process/👹️daemon/🟦️.ts:10): ⏱️SIGKILLs `pid`'s whole process tree, not just `pid` — a timed-out `spawnSync`/`execFileSync` only signals the direct child, leaking forked worker po
+- `detach_layout` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🖼️image-shards/🦀️.rs:740): 🛡️ Detaches the image of `layout` through the one guarded detach port: the listing is re-read first and the image must still be the one mounted at the
+- `prune_events` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🗑️unit-hashes/🧹️apply/🦀️.rs:178): ✂️ Bounds every event log of a cache root: a log above its bound keeps its newest half, from the next whole line.
+- `abort_local_pipe` (R/📚️library/🏃️process/🦀️cargo/🛤️native/🛰️broker/🔗️peer/🦀️.rs:35): no docstring
+- `dropArrayEntries` (R/📚️library/🏗️authoring/📦️crate-tree/📝️render/🟦️.ts:266): 🗑️ Removes from an array literal under `[workspace]` or its repository metadata every entry the predicate rejects, keeping the rest of the text untouc
+- `removeWorkspaceMembers` (R/📚️library/🏗️authoring/📦️crate-tree/📝️render/🟦️.ts:295): 🗑️ Removes members from the `[workspace] members` array, keeping the order and the rest of the manifest untouched.
+- `pruneRootUses` (R/📚️library/🏗️authoring/📦️crate-tree/🟦️.ts:66): no docstring
+- `pruneUseTree` (R/📚️library/🏗️authoring/📦️crate-tree/🧬️mutation-families/🌳️use-tree/🟦️.ts:36): no docstring
+- `dropEmptyRegions` (R/📚️library/🏗️authoring/📦️crate-tree/🧬️mutation-families/🧰️support-hoist/🟦️.ts:57): no docstring
+- `reclaim_hashes` (R/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs:378): 🪓️ Collects the stale unit hashes of every idle lane and says in both languages what it reclaimed.
+- `reclaim_lanes` (R/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🪝️hooks/🦀️.rs:384): 🧵️ Removes the lanes idle for over half an hour, oldest first, until the volume holds `gate` free bytes, and says in both languages what went.
+- `drop_prefix` (R/📚️library/🏗️build/🏡️resident/🔭️watch/🦀️rust/🦀️.rs:1026): no docstring
+- `removeEntry` (R/📚️library/🏗️build/🔧️tools/🏗️bazel/⚙️operations/🟦️.ts:65): no docstring
+- `stopBazelServers` (R/📚️library/🏗️build/🔧️tools/🏗️bazel/⚙️operations/🟦️.ts:110): 🛑️ Stops the persistent servers of the given output bases the way Bazel itself notices a shutdown request: by removing their pid file.
+- `retireOriginalProductsFilesV1` (R/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🗑️reset/retire-files.ts:16): 📦️ Borrows the live Original writer for a bounded chunk of portable ordinary leaves.
+- `retireClosureRepairReceiptsV1` (R/📚️library/🏗️build/🕸️graph/🕰️generations/🩹️closure-repair/🟨️.mjs:27): 🧹️ Removes aged receipt records under the caller's retirement custody for one exact pointer.
+- `dropCasTransientsCacheV1` (R/📚️library/🏗️build/🗄️cas/📌️pins/🟦️.ts:193): 🧽️ Forgets what the process holds of the lease segments of one root (the next read reads them again): the memory a cache server gives back under press
+- `stop_requested` (R/📚️library/🏗️build/🛰️serve/🥾️supervisor/📓️journal/🦀️.rs:98): no docstring
+- `stop_intent` (R/📚️library/🏗️build/🛰️serve/🥾️supervisor/📓️journal/🦀️.rs:106): no docstring
+- `restartProgressV1` (R/📚️library/🏗️build/🧷️format-stamps/🔄️reexec/📈️progress/🟨️.mjs:5): 🔢️ Counts the publications this process made so far: a run that waited minutes and published nothing made no progress however long it ran.
+- `restartCauseV1` (R/📚️library/🏗️build/🧷️format-stamps/🔄️reexec/🟨️.mjs:27): 🧭️ Names what asked for a restart: the path and reason of a concurrent edit, the declared stamps that moved, or the half-edited module
+- `pruneSnapshotLanesForInodesV1` (R/📚️library/🏗️build/🧹️cache-gc/⌨️command/🟦️.ts:225): 📇️ `--resource=inodes`: retires idle source snapshot lanes, oldest first and never a held one, until the volume of the snapshot folder has `reclaimFil
+- `reclaimDeadSourceCutProductsV1` (R/📚️library/🏗️build/🧹️cache-gc/🪦️source-cut-products/🟦️.ts:90): 🪦️ Retires the products of every dead source cut inside the whole-image maintenance scope of the products image, never the cuts in `protect` (digests)
+- `reclaimDeadSourceCutProductsForWriterV1` (R/📚️library/🏗️build/🧹️cache-gc/🪦️source-cut-products/🟦️.ts:109): 🚀️ Reclaims dead-cut products where a launch is about to write (`launch`: its cut was just created, `admission`: the products storage admission would 
+- `reclaimSourceCutProductsV1` (R/📚️library/🏗️build/🧹️cache-gc/🪦️source-cut-products/🟦️.ts:123): 🧹️ Retires the products of every source cut that is gone: the dead cuts of the products image inside the whole-image maintenance scope (a dry run only
+- `remove_all` (R/📚️library/🔍️discovery/🏷️package-source-classification/🦀️.rs:217): no docstring
+- `retirePattern` (R/📚️library/🗂️workspaces/🦀️cargo/🔎️pattern/🟦️.ts:6): no docstring
+- `retirePrivateRootV1` (R/📚️library/🧪️testing/🧫️private-repository/🟦️.ts:27): 🪦️ Retires the private root from the caller’s working directory through its declared unit-test invocation.
+- `reapStalePrivateRootsV1` (R/📚️library/🧪️testing/🧫️private-repository/🟦️.ts:31): 🧹️ Sweeps the private repositories a killed test process left behind: images of dead owners (identity by pid and start time) are detached nested first
+- `retirePrivateWorkspaceV1` (R/📚️library/🧪️testing/🧫️private-repository/🟦️.ts:71): 👶️ Retires the owned private repository after the last test of the file that created it, so the next test file of the same process creates its own
+- `drop_where` (R/📝️todos/📇️index/🦀️.rs:386): no docstring
+- `drop_session` (R/🔌️mcp/🔐️session/🦀️.rs:351): 🛑️ Cancels every in-flight request and refuses new ones.
+- `stop_task_work` (R/🔌️mcp/🔐️session/🦀️.rs:365): no docstring
+- `delete_milestone` (R/🔗️graphql/🗄️fs-context/📡️emitter-and-management/🦀️.rs:36): no docstring
+- `prune_labels` (R/🔗️graphql/🗄️fs-context/🔄️management-sync/🦀️.rs:13): 🏷️ Removes every technology label an issue carries that the catalog no longer declares.
+- `removeContributorWork` (R/🖥️server/📚️library/🗄️persistence/🟦️.ts:375): no docstring
+- `removeContributorWorkForCheckpoint` (R/🖥️server/📚️library/🗄️persistence/🟦️.ts:388): no docstring
+- `stopFsmonitorV1` (R/🤝️shared-worktree/🌿️git/🟦️.ts:383): ✋️ Stops the fsmonitor daemon of a worktree (`git fsmonitor--daemon stop`
+- `sweepFleet` (R/🤝️shared-worktree/🔁️replica/⌨️command/🟦️.ts:342): 🛰️ Sweeps the fleet and, when `say` is given, prints one line for every machine as its answer arrives.
+- `stop_repair` (R/🤝️shared-worktree/🔁️replica/⚙️engine/🦀️.rs:816): ⛔️ Stops the drift repair until a person asks for it again: the stop is saved, the attempt that found it is not counted, and nothing is published.
+- `drop_for_refold` (R/🤝️shared-worktree/🔁️replica/⚙️engine/🧾️proof/🦀️.rs:236): no docstring
+- `reap_daemons` (R/🤝️shared-worktree/🔁️replica/🏃️daemon/🌿️git-glue/🦀️.rs:51): 🧹️ Every minute, on a thread of its own so the loop never waits for `ps`, `lsof` or git: ends the git file system monitor daemons of the machine that 
+- `stop_holder` (R/🤝️shared-worktree/🔁️replica/🏃️daemon/🦀️.rs:143): no docstring
+- `detachEditHealthV1` (R/🤝️shared-worktree/🔁️replica/🚒️edit-health/🔗️replica/🟦️.ts:23): 🧴 Stops the checker of a replica and cancels the check in flight.
+- `reclaimIndexLock` (R/🤝️shared-worktree/🔁️replica/🛟️supervisor/🟦️.ts:618): 🔓️ Starts the reclaimer of a stale `.git/index.lock` from the module of the worktree (a dynamic import, so a missing or broken module only means no re
+- `delete_loss` (R/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🦀️.rs:320): 🗑️ Records that an inbound edit meets a local delete of the content it was based on: the edit is newer and wins, the deleted bytes are the loser and t
+- `delete_state` (R/🤝️shared-worktree/🔁️replica/🛬️engine-follow/🧳️sets/🦀️.rs:16): no docstring
+- `dropMachineLocalV1` (R/🤝️shared-worktree/🔁️replica/🟦️.ts:792): 🚧️ The state-load door of the boundary rule (`machineLocalV1`): no row of a machine-local path stays in memory.
+- `stopDriftV1` (R/🤝️shared-worktree/🔁️replica/🟦️.ts:1210): no docstring
+- `deleteKindV1` (R/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🔗️replica/🟦️.ts:58): 🧷️ The entry kind a delete carries: the executable mode of a regular file or the target of a symbolic link, so a restore is exact
+- `deleteAncestorsV1` (R/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🟦️.ts:48): 🌳️ The directories a deleted path lies in, from the top down to `depth` segments (the path itself is no directory).
+- `deleteBreakerTextV1` (R/🤝️shared-worktree/🔁️replica/🧯️delete-breaker/🟦️.ts:139): 💬️ Renders one catalogue message in one language.
+- `deleteStateOf` (R/🤝️shared-worktree/🔁️replica/🧳️change-sets/🚦️gate/🟦️.ts:50): 🗑️ The state of a delete member: ready when the file is gone or is the bytes this replica applied or published, a conflict when the local file is an e
+- `delete_blocks` (R/🤝️shared-worktree/🔁️replica/🧵️engine-modules/🦀️.rs:34): 🗑️ Tells whether the delete of a module is held back this turn: a module that still exists on disk imports it and the hold bound has not passed
+- `reclaimPutDigestsV1` (R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs:99): 🔑️ The digests of `wanted` (a set of sha256) that a chunk of journal bytes publishes: a digest is published only as the `sha256` of an event whose ope
+- `reclaimPublishedV1` (R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs:115): 📚️ Which of the digests `wanted` (a set of sha256) the fleet journal of the store of the worktree publishes as the content of a `put` event, read only
+- `reclaimLostProofsV1` (R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs:152): 🧾️ What the emergency cleanup knows about each old round of the lost-and-found `root` before it removes one: for every child older than `limit` (by it
+- `detachSteps` (R/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🛡️detach/🟨️.mjs:733): no docstring
+- `detachSteps` (R/🤝️shared-worktree/🖼️fixed-images/🛡️detach/🟨️.mjs:733): no docstring
+- `restartPathV1` (R/🤝️shared-worktree/🩺️attest/🟦️.ts:380): 📍️ The path of the restart directive of an origin.
+- `remove_labels` (R/🧩️providers/🐙️github-management/🦀️.rs:175): no docstring
+- `delete_milestone` (R/🧩️providers/🐙️github-management/🦀️.rs:273): no docstring
+- `delete_repo_label` (R/🧩️providers/🐙️github-management/🦀️.rs:331): no docstring
+- `remove_labels` (R/🧩️providers/🐙️github-management/🦀️.rs:434): no docstring
+- `delete_milestone` (R/🧩️providers/🐙️github-management/🦀️.rs:454): no docstring
+- `delete_repo_label` (R/🧩️providers/🐙️github-management/🦀️.rs:478): no docstring
+- `remove_labels` (R/🧩️providers/🔭️provider-interfaces/🦀️.rs:73): no docstring
+- `delete_milestone` (R/🧩️providers/🔭️provider-interfaces/🦀️.rs:81): no docstring
+- `delete_repo_label` (R/🧩️providers/🔭️provider-interfaces/🦀️.rs:89): no docstring
+- `remove_labels` (R/🧩️providers/🔭️provider-interfaces/🦀️.rs:158): no docstring
+- `remove_labels` (R/🧩️providers/🔭️provider-interfaces/🦀️.rs:184): no docstring
+
+## Open
+
+Reporting-only readers and the Windows recording are not covered.

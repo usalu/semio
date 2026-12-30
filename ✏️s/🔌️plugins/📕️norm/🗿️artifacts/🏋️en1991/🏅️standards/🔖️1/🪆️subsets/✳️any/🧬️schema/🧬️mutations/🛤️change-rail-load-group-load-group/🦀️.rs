@@ -13,7 +13,7 @@ pub struct ChangeRailLoadGroupLoadGroup {
     pub new_load_group: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRailLoadGroupLoadGroup where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_rail_load_group_load_group::ChangeRailLoadGroupLoadGroup> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRailLoadGroupLoadGroup where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeRailLoadGroupLoadGroup> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "rail-load-group-load-group",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeRailLoadGroupLoadG
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeRailLoadGroupLoadGroup where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_rail_load_group_load_group::ChangeRailLoadGroupLoadGroup> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeRailLoadGroupLoadGroup where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeRailLoadGroupLoadGroup> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_rail_load_group_load_group::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_rail_load_group_load_group::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

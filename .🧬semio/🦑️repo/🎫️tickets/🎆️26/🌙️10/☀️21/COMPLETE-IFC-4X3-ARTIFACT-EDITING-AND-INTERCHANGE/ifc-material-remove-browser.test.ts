@@ -1,3 +1,4 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
 /** 🧹 Checks direct assignment removal and preservation of the reusable material. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -23,16 +24,17 @@ test("removes one direct material association while preserving exact IFC source,
       const [file] = await Promise.all([page.waitForEvent("download"), page.locator("#export").click()]);
       return readFile((await file.path())!);
     };
-    const load = (text: string) => page.locator("#file").setInputFiles({
-      name: "material-removal.ifc", mimeType: "application/x-ifc", buffer: Buffer.from(text),
-    });
+    const load = async (text: string, name: string, replace = false) => {
+      await page.locator("#file").setInputFiles({name, mimeType:"application/x-ifc", buffer:Buffer.from(text)});
+      await awaitIfcBrowserOpen(page,name,replace);
+    };
     const formTitle = page.locator("#material-create-title");
     const remove = page.getByRole("button", { name: "Remove material assignment", exact: true });
     const inspect = page.locator("#inspect-materials");
     await page.goto(origin);
     await page.locator("#language").selectOption("en");
     await page.locator("#file").waitFor({ state: "visible" });
-    await load(source);
+    await load(source,"material-removal.ifc");
     await page.locator("#entity").selectOption(String(plan.product));
     await inspect.click();
     const previous = await captureIfcViewport(page.locator("#view"));
@@ -51,7 +53,7 @@ test("removes one direct material association while preserving exact IFC source,
       await writeFile(join(import.meta.dirname, "🗑️generated/ifc-material-remove-browser.ifc"), actual);
     }
     const shared = source.replace(plan.associationRecord, plan.associationRecord.replace("(#" + plan.product + ")", "(#" + plan.product + ",#" + plan.adjacentProduct + ")"));
-    await load(shared);
+    await load(shared,"material-shared.ifc",true);
     await page.locator("#entity").selectOption(String(plan.product));
     await inspect.click();
     await page.locator("#material-rows button").first().waitFor({ state: "visible" });

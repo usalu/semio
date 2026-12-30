@@ -167,6 +167,7 @@ fn drive_retained(work: &mut EquationRetainedCommandWork, command: &EquationComm
                 return semio_framework_value::ToValue::to_value(&emit.artifact_mutations);
             }
             ArtifactCommandWorkStep::CompleteWithEphemeral { .. } => panic!("Equation commands do not publish ephemeral state"),
+            ArtifactCommandWorkStep::CompleteGenesis => panic!("edit unexpectedly replaced the document genesis"),
             ArtifactCommandWorkStep::CompleteDownload { .. } => panic!("Equation commands do not publish downloads"),
         }
     }

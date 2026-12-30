@@ -1,0 +1,4 @@
+import {createHash} from "node:crypto";import {readFileSync,existsSync} from "node:fs";import {lengthIntegrationUpdates} from "./ifc4-length-integration-overlay.ts";import plan from "./ifc4-length-release-plan.json";
+const hash=(s:string)=>createHash("sha256").update(s).digest("hex");
+/** 📏 Return only the exact independently reviewed IFC4 length changes. */
+export function lengthReleaseUpdates(){const all=lengthIntegrationUpdates(),updates=new Map<string,string>();for(const entry of plan){const value=all.get(entry.path);if(value===undefined||hash(value)!==entry.after||Buffer.byteLength(value)!==entry.bytes)throw Error("length postimage changed: "+entry.path);const present=existsSync(entry.path);if(entry.before===null?present:!present||hash(readFileSync(entry.path,"utf8"))!==entry.before)throw Error("length preimage changed: "+entry.path);updates.set(entry.path,value)}if(updates.size!==all.size)throw Error("length release scope changed");return updates}

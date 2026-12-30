@@ -1,0 +1,391 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -386,7 +386,37 @@
+         let bundle = ExtensionBundle::new("flow-extension-draw", semio_plugin::LocalizedLabel::native("Draw", "Zeichnen"), env!("CARGO_PKG_VERSION")).extends("flow").depends_on("flow", semio_framework::tree_pin!());
+         let bundle = bundle.mode(ExecutionMode::Linked);
+         let bundle = bundle.contributes_topic(topic.topic, topic.payload);
+-        bundle.resource_owner(super::text_scene_wire::TextExtensionResources::new(module_registry())).owned_handler("evaluate").owned_handler("evaluateCancel").owned_handler("readText").owned_handler("readTextCancel")
++        bundle.resource_owner(super::text_scene_wire::TextExtensionResources::new(module_registry())).owned_handler("evaluate").owned_handler("evaluateCancel").owned_handler("readText").owned_handler("readTextCancel").handler("readScene", read_scene)
++    }
++
++    /// 📨️ Answers one page of a drawing this component owns; a turn whose grant cannot carry the answer waits.
++    pub(super) fn read_scene(request: &[u8], cx: &mut semio_framework_job::StepContext<'_>) -> Result<semio_plugin::ExtensionInvokeStep, Fault> {
++        use semio_framework_value::{DslValue, RetainedCloneProgress};
++        let pending = semio_plugin::ExtensionInvokeStep { payload: None, retained_progress: Default::default(), refusal: None };
++        if cx.should_yield() {
++            return Ok(pending);
++        }
++        let fault = |message: String| Fault::new(FaultOrigin::Plugin, FaultCode::new("draw.scene-read"), message);
++        let text = std::str::from_utf8(request).map_err(|error| fault(error.to_string()))?;
++        let value = semio_framework_pack_json::from_json_str::<DslValue>(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| fault(error.to_string()))?;
++        let handle = value.get("drawScene").and_then(DslValue::as_str).ok_or_else(|| fault("drawing scene read names no drawing".into()))?;
++        let from = value.get("from").and_then(DslValue::as_u64).and_then(|from| usize::try_from(from).ok()).unwrap_or(0);
++        let page = flow_extension_sdk::drawing_scene_page(handle, from).map_err(fault)?;
++        let number = |number: usize| semio_framework_value::ToValue::to_value(&(number as u64));
++        let bytes = semio_plugin::plugin_app_close_prelude::store::pack_rt::encode_wire_value(&DslValue::object([
++            ("handle".to_string(), DslValue::String(page.handle)),
++            ("from".to_string(), number(page.from)),
++            ("total".to_string(), number(page.total)),
++            ("omitted".to_string(), number(page.omitted)),
++            ("page".to_string(), DslValue::String(page.page)),
++        ]));
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: bytes.len(), retained_capacity_bytes: bytes.capacity(), ..Default::default() };
++        if !progress.fits(cx.retained_grant()) {
++            return Ok(pending);
++        }
++        cx.consume_fuel(1);
++        cx.consume_retained(progress).map_err(|error| fault(error.to_string()))?;
++        Ok(semio_plugin::ExtensionInvokeStep { payload: Some(bytes), retained_progress: progress, refusal: None })
+     }
+ 
+     #[cfg(test)]
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -196,7 +196,52 @@
+     assert!(failures.is_empty(), "{} failing cases:\n{}", failures.len(), failures.join("\n"));
+ }
+ 
++fn handles_of(value: &Value, handles: &mut Vec<String>) {
++    let Some(dictionary) = value.as_dictionary() else { return };
++    match dictionary.schema() {
++        Some("draw.drawing") => handles.extend(dictionary.get("handle").and_then(Value::as_atom).and_then(|atom| atom.as_str()).map(str::to_string)),
++        Some("list") => flow_extension_sdk::authoring::read_items(&Dictionary::new().insert("list", value.clone()), "list").expect("list").into_iter().for_each(|item| handles_of(item, handles)),
++        _ => {}
++    }
++}
++
+ #[test]
++fn every_drawing_an_operator_produces_crosses_to_a_reader_without_the_store() {
++    let _guard = kernel_write_guard();
++    let cases = json(CASES);
++    let mut covered = std::collections::BTreeSet::new();
++    for case in cases.as_array().expect("cases") {
++        if case.get("refuses").is_some() {
++            continue;
++        }
++        let op = case["op"].as_str().expect("op");
++        let Ok(outputs) = evaluate(op, case.get("input")) else { continue };
++        let mut handles = Vec::new();
++        for (name, _) in case.get("expect").and_then(Json::as_object).into_iter().flat_map(|expect| expect.iter()) {
++            if let Some(value) = outputs.get(name) {
++                handles_of(value, &mut handles);
++            }
++        }
++        for handle in handles {
++            let owner = json(&render_scene_json(&handle));
++            let mut from = 0;
++            loop {
++                let page = flow_extension_sdk::drawing_scene_page(&handle, from).expect("the owner holds its drawing");
++                match flow_extension_sdk::accept_drawing_scene_page(&page) {
++                    Some(next) => from = next,
++                    None => break,
++                }
++            }
++            dispose_drawing(&handle);
++            let reader = json(&flow_extension_sdk::drawing_scene_json(&handle).expect("complete read"));
++            assert_eq!(reader["nodes"], owner["nodes"], "{op}");
++            covered.insert(op.to_string());
++        }
++    }
++    assert!(covered.len() >= 50, "operators whose drawings crossed: {covered:?}");
++}
++
++#[test]
+ fn every_operator_is_described_translated_and_covered() {
+     let cases = json(CASES);
+     let cases = cases.as_array().expect("cases");
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust/🦀️.rs
+@@ -39,6 +39,7 @@
+ }
+ 
+ pub use semio_os_flow_drawing::{
++    accept_drawing_scene_page, begin_drawing_scene_read, drawing_scene_json, drawing_scene_page, drawing_scene_read, evaluated_drawing_handles, forget_drawing_scene_read, refuse_drawing_scene, DrawingScenePage, DrawingSceneRead, DRAWING_SCENE_PAGE_BYTES,
+     Affine2D, boolean_segments_json, decode_rectangle_projection, dispose_drawing, DrawingEngine, drawing_node_segments_json, DrawingFontFamily,
+     DrawingHandle, DrawingKernel, DrawingKind, DrawingNode, DrawingPackRead, DrawingReadState, DrawingReadStep,
+     DrawingScene, DrawingStore, DrawingTextDecimal, DrawingTextRead, DrawingTextSource, DrawingTextTransfer,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🌉️json-bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🌉️json-bridge/🦀️.rs
+@@ -120,6 +120,12 @@
+     }
+ }
+ 
++/// 🏠️ The flattened scene of a handle in the store of this component, for its own page reads.
++pub(super) fn owner_scene(handle: &DrawingHandle) -> Result<DrawingScene, String> {
++    let store = drawing_kernel().lock().map_err(|_| "draw kernel unavailable".to_string())?;
++    store.flatten_scene(handle).map_err(|error| error.to_string())
++}
++
+ /// 🎬️ Flattens a drawing handle to JSON scene payload.
+ pub fn render_scene_json(handle: &str) -> String {
+     drawing_kernel()
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📨️scene-pages/🦀️.rs
+@@ -0,0 +1,207 @@
++//! 📨️ Drawing content leaves the component that owns the drawing store in bounded pages: the owner answers
++//! [`drawing_scene_page`], the reader keeps the pages in a cache of its own, addressed by the handle, which is the
++//! content hash of the drawing. A complete entry is never read again, a page that does not continue its entry is
++//! dropped, and a reader cancels by asking for no further page.
++
++use super::{claim_free_scene, DrawingHandle};
++use semio_framework_pack_json::{JsonMemberPolicy, Value};
++use std::collections::{BTreeMap, VecDeque};
++use std::sync::{LazyLock, Mutex, MutexGuard, PoisonError};
++
++/// 📏️ The most scene text one answer carries: below the copy and capacity grant of one extension turn.
++pub const DRAWING_SCENE_PAGE_BYTES: usize = 16 * 1024;
++/// 🧱️ The most scene text one drawing may cross with; later nodes are counted as omitted.
++pub const DRAWING_SCENE_MAXIMUM_BYTES: usize = 4 * 1024 * 1024;
++/// 🗄️ The most scene text the reader keeps; the oldest drawings are read again when they return.
++pub const DRAWING_SCENE_CACHE_BYTES: usize = 64 * 1024 * 1024;
++
++/// 📄️ One page of the flattened scene of a drawing: one JSON node per line.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct DrawingScenePage {
++    pub handle: String,
++    pub from: usize,
++    pub total: usize,
++    pub omitted: usize,
++    pub page: String,
++}
++
++struct SceneText {
++    handle: String,
++    text: String,
++    omitted: usize,
++}
++
++static PAGED: LazyLock<Mutex<Option<SceneText>>> = LazyLock::new(|| Mutex::new(None));
++
++fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
++    mutex.lock().unwrap_or_else(PoisonError::into_inner)
++}
++
++fn scene_text(handle: &str) -> Result<SceneText, String> {
++    let scene = claim_free_scene(&DrawingHandle(handle.to_string()))?;
++    let mut text = String::new();
++    let mut omitted = 0;
++    for node in &scene.nodes {
++        let row = serde_json::to_string(node).map_err(|error| error.to_string())?;
++        if omitted > 0 || text.len() + row.len() + 1 > DRAWING_SCENE_MAXIMUM_BYTES {
++            omitted += 1;
++            continue;
++        }
++        text.push_str(&row);
++        text.push('\n');
++    }
++    Ok(SceneText { handle: handle.to_string(), text, omitted })
++}
++
++/// 📤️ The owner's answer to one page request, from byte `from` of the scene text of `handle`.
++pub fn drawing_scene_page(handle: &str, from: usize) -> Result<DrawingScenePage, String> {
++    let mut paged = held(&PAGED);
++    if from == 0 || paged.as_ref().is_none_or(|scene| scene.handle != handle) {
++        *paged = Some(scene_text(handle)?);
++    }
++    let Some(scene) = paged.as_ref() else { return Err("drawing scene is unavailable".into()) };
++    if from > scene.text.len() || !scene.text.is_char_boundary(from) {
++        return Err("drawing scene page is outside the scene".into());
++    }
++    let mut to = scene.text.len().min(from + DRAWING_SCENE_PAGE_BYTES);
++    while !scene.text.is_char_boundary(to) {
++        to -= 1;
++    }
++    Ok(DrawingScenePage { handle: handle.to_string(), from, total: scene.text.len(), omitted: scene.omitted, page: scene.text[from..to].to_string() })
++}
++
++/// 🚦️ What the reader holds of one drawing.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct DrawingSceneRead {
++    pub text: String,
++    pub total: Option<usize>,
++    pub omitted: usize,
++    pub error: Option<String>,
++}
++
++impl DrawingSceneRead {
++    pub fn complete(&self) -> bool {
++        self.total == Some(self.text.len())
++    }
++    /// 🔚️ Nothing more will be asked for: every page arrived or the owner refused.
++    pub fn settled(&self) -> bool {
++        self.complete() || self.error.is_some()
++    }
++    /// 🧱️ The nodes that have arrived whole, as JSON texts in paint order.
++    pub fn nodes(&self) -> impl Iterator<Item = &str> {
++        self.text.split_inclusive('\n').filter_map(|row| row.strip_suffix('\n'))
++    }
++}
++
++#[derive(Default)]
++struct Cache {
++    reads: BTreeMap<String, DrawingSceneRead>,
++    order: VecDeque<String>,
++    bytes: usize,
++}
++
++impl Cache {
++    fn entry(&mut self, handle: &str) -> &mut DrawingSceneRead {
++        if !self.reads.contains_key(handle) {
++            self.order.push_back(handle.to_string());
++        }
++        self.reads.entry(handle.to_string()).or_default()
++    }
++    fn evict(&mut self, keep: &str) {
++        while self.bytes > DRAWING_SCENE_CACHE_BYTES {
++            let Some(oldest) = self.order.pop_front() else { return };
++            if oldest == keep {
++                self.order.push_back(oldest);
++                continue;
++            }
++            if let Some(read) = self.reads.remove(&oldest) {
++                self.bytes -= read.text.len();
++            }
++        }
++    }
++}
++
++static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(|| Mutex::new(Cache::default()));
++
++/// 🔎️ What the reader holds of `handle`, `None` before the first request.
++pub fn drawing_scene_read(handle: &str) -> Option<DrawingSceneRead> {
++    held(&CACHE).reads.get(handle).cloned()
++}
++
++/// 🎟️ Marks the first request of `handle`; `false` when it was asked for before.
++pub fn begin_drawing_scene_read(handle: &str) -> bool {
++    let mut cache = held(&CACHE);
++    if cache.reads.contains_key(handle) {
++        return false;
++    }
++    cache.entry(handle);
++    true
++}
++
++/// 📥️ Keeps a page that continues what is held; answers the byte to ask for next, `None` once complete or when the
++/// page continues nothing.
++pub fn accept_drawing_scene_page(page: &DrawingScenePage) -> Option<usize> {
++    let mut cache = held(&CACHE);
++    let read = cache.entry(&page.handle);
++    if read.settled() || page.from != read.text.len() || page.total > DRAWING_SCENE_MAXIMUM_BYTES || page.from + page.page.len() > page.total {
++        return None;
++    }
++    read.text.push_str(&page.page);
++    read.total = Some(page.total);
++    read.omitted = page.omitted;
++    let next = (!read.complete() && !page.page.is_empty()).then_some(read.text.len());
++    if next.is_none() && !read.complete() {
++        read.error = Some("drawing scene stopped before its end".into());
++    }
++    cache.bytes += page.page.len();
++    cache.evict(&page.handle);
++    next
++}
++
++/// 🧽️ Drops what is held of `handle`, so that a drawing whose read failed is asked for again when it returns.
++pub fn forget_drawing_scene_read(handle: &str) {
++    let mut cache = held(&CACHE);
++    if let Some(read) = cache.reads.remove(handle) {
++        cache.bytes -= read.text.len();
++        cache.order.retain(|held| held != handle);
++    }
++}
++
++/// 🚨️ Keeps the owner's refusal, shown in the preview and in the export.
++pub fn refuse_drawing_scene(handle: &str, message: &str) {
++    held(&CACHE).entry(handle).error = Some(message.to_string());
++}
++
++/// 🎬️ The scene of a completely read drawing, in the shape the preview and the export writers consume.
++pub fn drawing_scene_json(handle: &str) -> Option<String> {
++    let read = drawing_scene_read(handle).filter(DrawingSceneRead::complete)?;
++    let nodes: Vec<&str> = read.nodes().collect();
++    Some(format!("{{\"width\":0.0,\"height\":0.0,\"nodes\":[{}]}}", nodes.join(",")))
++}
++
++/// 🔎️ The handles of every `draw.drawing` value of an evaluation, ascending and without repeats.
++pub fn evaluated_drawing_handles(eval_json: &str) -> Vec<String> {
++    fn visit(value: &Value, handles: &mut std::collections::BTreeSet<String>) {
++        match value {
++            Value::Object(map) => {
++                if map.get("$schema").and_then(|entry| entry.as_str()) == Some("draw.drawing") {
++                    if let Some(handle) = map.get("handle").and_then(|entry| entry.as_str()) {
++                        handles.insert(handle.to_string());
++                    }
++                }
++                map.iter().for_each(|(_, entry)| visit(entry, handles));
++            }
++            Value::Array(items) => items.iter().for_each(|item| visit(item, handles)),
++            _ => {}
++        }
++    }
++    let mut handles = std::collections::BTreeSet::new();
++    if let Ok(value) = semio_framework_pack_json::parse(eval_json, JsonMemberPolicy::Reject) {
++        visit(&value, &mut handles);
++    }
++    handles.into_iter().collect()
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/📨️scene-pages/🧪️tests/🦀️.rs
+@@ -0,0 +1,41 @@
++//! 🧪️ Pages of the owner's store reassemble into the owner's scene in the reader's cache, which outlives the handle.
++
++use super::*;
++use crate::*;
++
++fn read_all(handle: &str) -> usize {
++    assert!(begin_drawing_scene_read(handle));
++    let (mut from, mut pages) = (0, 0);
++    loop {
++        let page = drawing_scene_page(handle, from).expect("owned drawing");
++        assert!(page.page.len() <= DRAWING_SCENE_PAGE_BYTES);
++        pages += 1;
++        match accept_drawing_scene_page(&page) {
++            Some(next) => from = next,
++            None => return pages,
++        }
++    }
++}
++
++#[test]
++fn a_scene_crosses_in_pages_and_stays_after_the_owner_drops_it() {
++    let points: Vec<[f64; 2]> = (0..4000).map(|index| [f64::from(index), f64::from(index % 7)]).collect();
++    let handle = with_drawing_kernel(|store| store.polygon(&points).map_err(|error| neural_engine::EvalError::InvalidInput(error.to_string()))).expect("polygon").0;
++    let owner: serde_json::Value = serde_json::from_str(&render_scene_json(&handle)).expect("owner scene");
++    assert!(read_all(&handle) > 1, "the fixture spans several pages");
++    dispose_drawing(&handle);
++    let reader: serde_json::Value = serde_json::from_str(&drawing_scene_json(&handle).expect("complete read")).expect("reader scene");
++    assert_eq!(reader["nodes"], owner["nodes"]);
++    assert!(!begin_drawing_scene_read(&handle), "an unchanged drawing is never asked for again");
++}
++
++#[test]
++fn a_page_that_continues_nothing_is_dropped_and_an_unknown_handle_is_refused() {
++    let handle = "0".repeat(64);
++    assert!(drawing_scene_page(&handle, 0).is_err());
++    let stale = DrawingScenePage { handle: "1".repeat(64), from: 7, total: 20, omitted: 0, page: "x".into() };
++    assert_eq!(accept_drawing_scene_page(&stale), None);
++    assert!(drawing_scene_read(&stale.handle).is_some_and(|read| read.text.is_empty()));
++    refuse_drawing_scene(&handle, "gone");
++    assert!(drawing_scene_read(&handle).is_some_and(|read| read.settled() && !read.complete()));
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖍️drawing/🦀️.rs
+@@ -72,8 +72,13 @@
+ mod boolean;
+ pub use boolean::{DrawingBoolean, DrawingBooleanProgress};
+ 
++#[path = "📨️scene-pages/🦀️.rs"]
++mod scene_pages;
++pub use scene_pages::{accept_drawing_scene_page, begin_drawing_scene_read, drawing_scene_json, drawing_scene_page, drawing_scene_read, evaluated_drawing_handles, forget_drawing_scene_read, refuse_drawing_scene, DrawingScenePage, DrawingSceneRead, DRAWING_SCENE_CACHE_BYTES, DRAWING_SCENE_MAXIMUM_BYTES, DRAWING_SCENE_PAGE_BYTES};
++
+ #[path = "🌉️json-bridge/🦀️.rs"]
+ mod json_bridge;
++use json_bridge::owner_scene as claim_free_scene;
+ pub use json_bridge::{
+     boolean_segments_json, dispose_drawing, drawing_node_segments_json, export_pdf_json, export_svg_json, render_scene_json,
+     retain_drawing_handles, begin_drawing_claim, claim_drawing_handles, with_drawing_kernel, drawing_pack_quote, drawing_pack_step, drawing_text_quote, drawing_text_step, drawing_text_take,

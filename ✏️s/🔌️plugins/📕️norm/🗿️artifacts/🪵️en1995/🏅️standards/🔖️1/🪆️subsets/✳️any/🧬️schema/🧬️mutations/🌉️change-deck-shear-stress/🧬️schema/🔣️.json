@@ -31,12 +31,13 @@
     },
     "newValue": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Shear stress to transfer τ_h",
-          "de": "Zu übertragende Schubspannung τ_h"
+          "en": "Design shear stress to transfer τ_h",
+          "de": "Zu übertragende Bemessungsschubspannung τ_h"
         },
         "unit": "Pa",
         "displayUnit": "N/mm²",

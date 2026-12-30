@@ -1,0 +1,7 @@
+# Ordinal descriptor retirement successor pf
+
+The isolated `🗑️generated/pf` stage preserves `pe` and adds a paid close frontier for its retained descriptor. Once the actual Pack cursor closes, `encoder_close_demand` quotes the descriptor slot clear. `close_encoder` reports incomplete until that clear is paid, `close_binding` refuses while it remains, and `terminal_is_empty` requires it absent. The staged law tests zero-copy denial, the still-held descriptor, refusal to close the binding prematurely, and completion after the paid clear.
+
+The exact law is `🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧵️operation-wire/🧾️ordinal/🧪️tests.rs:28`, mounted from the staged ordinal module under `#[cfg(test)]`. Its language-neutral `drift.json` cases change keyword, layout and field table between the first and second advance. Later in the same law, an actual empty Pack is advanced to completion and its witness comparison is checked before and after a keyword change (lines 43–44). These are staged assertions, not observed test results. The source fixture and actual retirement path require compilation and runtime validation.
+
+The single live ordinal base matched when checked. No Cargo job ran. The focused managed route is `repo stage cargo <ticket>/🗑️generated/pf --language en -- test -p semio-os-store-operation-wire exact_original_descriptor_cannot_drift_between_paid_turns`, followed by appropriate gates. Existing unmetered source/factory selection and conservative keyword-pointer matching are not fixed here.

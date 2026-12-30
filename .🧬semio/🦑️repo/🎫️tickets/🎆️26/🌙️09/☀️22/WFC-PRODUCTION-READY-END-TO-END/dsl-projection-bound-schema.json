@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "wordBits",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "wordBits": {
+      "enum": [
+        32,
+        64
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "operation"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "map-view",
+              "map-key",
+              "list-view",
+              "option-view",
+              "ordinal"
+            ]
+          },
+          "path": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unit": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "expected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "error": {
+            "const": "path"
+          }
+        }
+      }
+    }
+  }
+}

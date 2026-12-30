@@ -1,6 +1,7 @@
 import type {IfcSnapshot, IfcEntity, IfcValue} from "../🧬️schema/📸️snapshot/🟦️.ts";
-import {IfcStepError, ifcNumber, ifcCheckpoint, type IfcIoControl} from "./step.ts";
-import {captureIfcIoControl,captureIfcIoControlScope,drainIfcIoSteps,runIfcIoSteps,type IfcIoSteps} from "./control.ts";
+import {IfcStepError, ifcNumber, ifcCheckpoint, parseIfc4x3Step, parseOwnedGeometrySource, type IfcIoControl} from "./step.ts";
+import {IfcEditError,runIfcEditAsync,validateIfcNativeShapeSteps,type IfcApplyOptions} from "../🧬️schema/🔺️diff/🟦️.ts";
+import {captureIfcIoControl,captureIfcIoControlScope,drainIfcIoSteps,runIfcIoSteps,type IfcIoSteps,type IfcIoControlScope} from "./control.ts";
 import {ifcIsSubtype,ifc4x3Catalog} from "../🧬️schema/📚️catalog/🟦️.ts";
 import {captureIfcExchangeGraph} from "./exchange-source.ts";
 import {IfcDirectStyleIndex,type IfcRgba} from "./geometry/style.ts";
@@ -10,20 +11,24 @@ import {ifcPolylineExtrusionSteps} from "./geometry/polyline.ts";
 import {ifcIProfileExtrusionSteps} from "./geometry/i-profile.ts";
 import {ifcRevolvedAreaSteps} from "./geometry/revolve.ts";
 import {ifcGridPlacementSteps} from "./geometry/grid-placement.ts";
+import {ifcFixedReferenceSteps,ifcHorizontalSectionedSolidSteps} from "./geometry/sectioned-solid.ts";
 import {ifcCircleExtrusionSteps} from "./geometry/circle.ts";
 import {ifcRoundedRectangleExtrusionSteps} from "./geometry/rounded.ts";
 import {ifcBooleanItem,IfcBooleanWork} from "./geometry/boolean.ts";
 import {ifcFacetedBrepSteps} from "./geometry/faceted-brep.ts";
 import {ifcPolygonalFaceSetSteps} from "./geometry/polygonal.ts";
-import {ifcCsgSolidSteps} from "./geometry/csg.ts";
-import {ifcFaceBasedSurfaceSteps} from "./geometry/surface.ts";
+import {ifcCsgSolidSteps,ifcStraightSweptDiskSteps} from "./geometry/csg.ts";
+import {ifcIndexedBentSweepSteps} from "./geometry/swept-indexed.ts";
+import {ifcFaceBasedSurfaceSteps,ifcShellBasedSurfaceSteps} from "./geometry/surface.ts";
 import {IfcTriangulatedFaceWork} from "./geometry/triangulated.ts";
+import {inspectAdvancedBoundarySteps} from "./geometry/advanced-boundary.ts";
 import {ifcArrayMeshWriterFactory} from "./geometry/mesh-writer.ts";
 import {IfcRepresentationCursor} from "./geometry/mapping.ts";
 import {ifcMatrixOrientation} from "./orientation.ts";
-import {captureIfcGeometryControl,type IfcGeometryControl} from "./geometry/control.ts";
+import {captureIfcGeometryControl,type IfcCurveSampling,type IfcGeometryControl} from "./geometry/control.ts";
 import type {IfcIndexedQueryEntity} from "../../../../../📚️catalog/🔎️query/🟦️.ts";
 import {ifcGeometryVectorSteps} from './geometry/vector.ts';
+import {ifcGeometryEntity,ifcGeometryFieldSteps} from "./geometry/source.ts";
 export type {IfcGeometryControl,IfcCurveSampling} from "./geometry/control.ts";
 
 /** ⚠️ A conversion explicitly identifies omitted semantics and unsupported geometry. */
@@ -37,7 +42,34 @@ export interface IfcUnitMeasure {scale:number;dimensions:IfcDimensions}
 const dimensions=(length=0,mass=0,time=0):IfcDimensions=>[length,mass,time,0,0,0,0];
 const unitDimensions:Record<string,IfcDimensions>={LENGTHUNIT:dimensions(1),AREAUNIT:dimensions(2),VOLUMEUNIT:dimensions(3),MASSUNIT:dimensions(0,1),TIMEUNIT:dimensions(0,0,1),PLANEANGLEUNIT:dimensions(),FORCEUNIT:dimensions(1,1,-2),PRESSUREUNIT:dimensions(-1,1,-2),MASSDENSITYUNIT:dimensions(-3,1),MOMENTOFINERTIAUNIT:dimensions(4),MODULUSOFELASTICITYUNIT:dimensions(-1,1,-2),SHEARMODULUSUNIT:dimensions(-1,1,-2),LINEARFORCEUNIT:dimensions(0,1,-2),TORQUEUNIT:dimensions(2,1,-2)};
 const measureDimensions:Record<string,IfcDimensions>={IFCLENGTHMEASURE:dimensions(1),IFCAREAMEASURE:dimensions(2),IFCVOLUMEMEASURE:dimensions(3),IFCMASSMEASURE:dimensions(0,1),IFCTIMEMEASURE:dimensions(0,0,1),IFCPLANEANGLEMEASURE:dimensions(),IFCFORCEMEASURE:dimensions(1,1,-2),IFCPRESSUREMEASURE:dimensions(-1,1,-2),IFCMODULUSOFELASTICITYMEASURE:dimensions(-1,1,-2),IFCMASSDENSITYMEASURE:dimensions(-3,1),IFCMOMENTOFINERTIAMEASURE:dimensions(4),IFCLINEARFORCEMEASURE:dimensions(0,1,-2),IFCTORQUEMEASURE:dimensions(2,1,-2)};
-const geometryItemNames=new Set(['IFCTRIANGULATEDFACESET','IFCPOLYGONALFACESET','IFCFACETEDBREP','IFCFACETEDBREPWITHVOIDS','IFCCSGSOLID','IFCBOOLEANRESULT','IFCBOOLEANCLIPPINGRESULT','IFCFACEBASEDSURFACEMODEL','IFCEXTRUDEDAREASOLID','IFCREVOLVEDAREASOLID']);
+/** 🧰 Evaluate supported swept profiles with the same admission and sampling for placed and type geometry. */
+export function ifcExtrudedAreaSteps(graph:IfcGeometryGraph,item:IfcEntity,frame:IfcMatrix,scale:number,policy:IfcCurveSampling,maxValues:number,composite?:{angleScale:number;precision:number;allowRecovery?:boolean;recovery?:{trim:bigint;segment:bigint}}):IfcIoSteps<Pick<IfcTriangleMesh,"positions"|"indices">>{
+  switch(graph.ref(item.args[0]).name){
+    case "IFCISHAPEPROFILEDEF": return ifcIProfileExtrusionSteps(graph,item,frame,scale,policy,maxValues);
+    case "IFCRECTANGLEPROFILEDEF": return ifcRectangleExtrusionSteps(graph,item,frame,scale,maxValues);
+    case "IFCCIRCLEPROFILEDEF":
+    case "IFCCIRCLEHOLLOWPROFILEDEF":
+    case "IFCELLIPSEPROFILEDEF": return ifcCircleExtrusionSteps(graph,item,frame,scale,policy,maxValues);
+    case "IFCROUNDEDRECTANGLEPROFILEDEF": return ifcRoundedRectangleExtrusionSteps(graph,item,frame,scale,policy,maxValues);
+    default: return ifcPolylineExtrusionSteps(graph,item,frame,scale,policy,maxValues,composite);
+  }
+}
+
+/** 📐 Resolve the single declared project plane angle unit used by revolved solids. */
+export async function ifcPlaneAngleScale(graph:IfcGeometryGraph,control:IfcIoControl):Promise<number>{
+  const units=await graph.projectUnitsAsync(control),batch=control.batchSize??1024;
+  let angular:IfcEntity|undefined;
+  for(const [index,unit] of units.entries()){
+    if(index%batch===0)await ifcCheckpoint(control,"revolution-units",index,units.length);
+    if(!ifcIsSubtype(unit.name,"IFCNAMEDUNIT")||unit.args[1]?.kind!=="enum"||unit.args[1].value!=="PLANEANGLEUNIT")continue;
+    if(angular)throw new IfcStepError("geometry.units","Exactly one declared project plane angle unit is required");
+    angular=unit;
+  }
+  if(!angular)throw new IfcStepError("geometry.units","Exactly one declared project plane angle unit is required");
+  return (await graph.unitMeasureAsync(angular,control)).scale;
+}
+
+const geometryItemNames=new Set(['IFCTRIANGULATEDFACESET','IFCPOLYGONALFACESET','IFCFACETEDBREP','IFCFACETEDBREPWITHVOIDS','IFCCSGSOLID','IFCBOOLEANRESULT','IFCBOOLEANCLIPPINGRESULT','IFCFACEBASEDSURFACEMODEL','IFCSHELLBASEDSURFACEMODEL','IFCEXTRUDEDAREASOLID','IFCREVOLVEDAREASOLID','IFCSWEPTDISKSOLID','IFCSECTIONEDSOLIDHORIZONTAL','IFCFIXEDREFERENCESWEPTAREASOLID']);
 export const ifcEqualDimensions=(a:IfcDimensions,b:IfcDimensions):boolean=>a.every((n,i)=>n===b[i]);
 type Vec = [number, number, number];
 export type IfcMatrix = [number,number,number,number,number,number,number,number,number,number,number,number,number,number,number,number];
@@ -56,6 +88,10 @@ export const ifcText = (v: IfcValue|undefined): string => v?.kind==="string"?v.v
 export class IfcGeometryGraph {
   readonly #index = new Map<bigint,IfcIndexedQueryEntity<IfcValue>&{readonly entity:IfcEntity}>();
   private readonly projects:IfcEntity[]=[];
+  #ownedHasCoordinates:((id:bigint)=>boolean)|undefined;
+  hasOwnedCoordinates(id:bigint){return this.#ownedHasCoordinates?.(id)===true;}
+  #ownedCollinear:((id:bigint,ordinals:readonly number[])=>IfcIoSteps<boolean|undefined>)|undefined;
+  *ownedCollinear(id:bigint,ordinals:readonly number[]):IfcIoSteps<boolean|undefined>{if(this.#ownedCollinear)return yield* this.#ownedCollinear(id,ordinals);}
   readonly #textureMaps=new Map<bigint,IfcEntity[]>();
   readonly #gridOwners=new Map<bigint,{grid:IfcEntity;group:number}[]>();
   private readonly styles=new IfcDirectStyleIndex();
@@ -65,13 +101,65 @@ export class IfcGeometryGraph {
   static async capture(source:IfcSnapshot,control:IfcIoControl={}):Promise<IfcExchangeOutcome<IfcGeometryGraph>> {
     control=captureIfcIoControl(control);
     const admitted=await captureIfcExchangeGraph(source,control);if(!admitted.artifact)return{fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};
-    const graph=new IfcGeometryGraph(admitted.artifact),batch=control.batchSize!,total=graph.snapshot.entities.length;
+    return {artifact:await IfcGeometryGraph.#indexOwned(admitted.artifact,control),fidelity:"lossless",diagnostics:[]};
+  }
+  /** 📥 Reads native STEP inside the owning worker, with progress sent across the message boundary. */
+  static async readWorkerStep(source:string):Promise<{snapshot:IfcSnapshot;geometry:IfcExchangeOutcome<IfcTriangleMesh[]>}> {
+    if(typeof source!=="string")throw new IfcStepError("step.input","Native STEP text is required");
+    const worker=globalThis as unknown as {
+      WorkerGlobalScope?:new (...args:never[])=>object;
+      postMessage?:(message:{kind:"progress";phase:string;completed:number;total:number})=>void;
+    };
+    if(!worker.WorkerGlobalScope||!(worker instanceof worker.WorkerGlobalScope)||typeof worker.postMessage!=="function"){
+      throw new IfcStepError("io.worker","An IFC STEP worker is required");
+    }
+    const post=worker.postMessage.bind(worker);
+    let latest=-Infinity,admitted=false;
+    const progress:NonNullable<IfcIoControl["progress"]>=event=>{
+      const phase=event.phase,now=performance.now(),entering=!admitted&&phase==="native-shape";
+      if(!entering&&now-latest<50)return;
+      if(entering)admitted=true;
+      latest=now;
+      post({kind:"progress",phase,completed:event.completed,total:event.total});
+    };
+    const captured=captureIfcGeometryControl({progress});
+    const scope=captureIfcIoControlScope(captured);
+    const control=scope.control;
+    return scope.run(async()=>{
+      const {snapshot,collinear,hasCoordinates}=await parseOwnedGeometrySource(source,control);
+      await ifcCheckpoint(control,"native-shape",0,snapshot.entities.length);
+      const options:IfcApplyOptions={signal:control.signal,maxEntities:control.maxEntities,maxValues:control.maxValues,maxDepth:control.maxDepth,yieldEvery:control.batchSize,
+        onProgress:progress=>control.progress?.({...progress,phase:"native-shape"})};
+      try {
+        await runIfcEditAsync(validateIfcNativeShapeSteps(snapshot,"snapshot",options),options);
+      } catch(error) {
+        scope.rethrowCallerFailure();
+        if(!(error instanceof IfcEditError))throw error;
+        if(error.code==="cancelled")throw new IfcStepError("io.cancelled",error.message);
+        return {snapshot,geometry:{fidelity:"unsupported",diagnostics:[{code:"exchange.graph",severity:"error",message:error.message,entityIds:[]}]}};
+      }
+      const graph=await IfcGeometryGraph.#indexOwned(snapshot,control);graph.#ownedCollinear=collinear;graph.#ownedHasCoordinates=hasCoordinates;
+      return {snapshot,geometry:await extractIfcGraphTriangles(graph,captured,scope)};
+    });
+  }
+  static async #indexOwned(snapshot:IfcSnapshot,control:IfcIoControl):Promise<IfcGeometryGraph> {
+    const graph=new IfcGeometryGraph(snapshot),batch=control.batchSize!,total=snapshot.entities.length;
     for(let index=0;index<total;index++){
       if(index%batch===0)await ifcCheckpoint(control,'index-entities',index,total);
       const entity=graph.snapshot.entities[index]!;if(entity.name==="IFCGRID"){for(let group=0;group<3;group++){const roster=entity.args[7+group];if(roster?.kind!=="aggregate")continue;for(let n=0;n<roster.value.length;n++){if(n%batch===0)await ifcCheckpoint(control,"index-grid-axes",n,roster.value.length);const member=roster.value[n];if(member?.kind==="reference"){const rows=graph.#gridOwners.get(member.value),entry={grid:entity,group};if(rows)rows.push(entry);else graph.#gridOwners.set(member.value,[entry]);}}}}graph.styles.observe(entity);if(entity.name==="IFCINDEXEDTRIANGLETEXTUREMAP"&&entity.args[1]?.kind==="reference"){const id=entity.args[1].value,rows=graph.#textureMaps.get(id);if(rows)rows.push(entity);else graph.#textureMaps.set(id,[entity]);}graph.#index.set(entity.id,Object.freeze({entity,ordinal:index}));if(entity.name==="IFCPROJECT"&&graph.projects.length<2)graph.projects.push(entity);
     }
     await ifcCheckpoint(control,'index-entities',total,total);
-    return{artifact:graph,fidelity:'lossless',diagnostics:[]};
+    return graph;
+  }
+  /** 🗺️ Matches a representation context against the single captured project's declared context roster. */
+  async hasProjectContext(id:bigint,control:IfcIoControl):Promise<boolean>{
+    const contexts=this.projects.length===1?this.projects[0]!.args[7]:undefined;
+    if(contexts?.kind!=="aggregate")return false;
+    for(const [index,context] of contexts.value.entries()){
+      if(index% (control.batchSize!) ===0)await ifcCheckpoint(control,"project-contexts",index,contexts.value.length);
+      if(context.kind==="reference"&&context.value===id)return true;
+    }
+    return false;
   }
   /** 🗺️ Borrow source-indexed grid owners for one axis. */
   *gridOwnersFor(id:bigint):IterableIterator<{grid:IfcEntity;group:number}>{yield* this.#gridOwners.get(id)??[];}
@@ -208,13 +296,23 @@ export class IfcGeometryGraph {
 /** 🔍 Extract represented triangulations; unsupported representation items are never hidden. */
 export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcGeometryControl={}): Promise<IfcExchangeOutcome<IfcTriangleMesh[]>> {
   const captured=captureIfcGeometryControl(control),scope=captureIfcIoControlScope(captured);control=scope.control;
-  const admitted=await scope.run(()=>IfcGeometryGraph.capture(snapshot,control));if(!admitted.artifact)return{fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};const graph=admitted.artifact;snapshot=graph.snapshot;
+  const admitted=await scope.run(()=>IfcGeometryGraph.capture(snapshot,control));
+  if(!admitted.artifact)return {fidelity:admitted.fidelity,diagnostics:admitted.diagnostics};
+  return scope.run(()=>extractIfcGraphTriangles(admitted.artifact!,captured,scope));
+}
+
+/** 📐 Projects privately parsed STEP and retains the native snapshot with exactly one graph admission. */
+export const readIfc4x3StepWorkerPreview=IfcGeometryGraph.readWorkerStep;
+
+async function extractIfcGraphTriangles(graph:IfcGeometryGraph,captured:ReturnType<typeof captureIfcGeometryControl>,scope:IfcIoControlScope):Promise<IfcExchangeOutcome<IfcTriangleMesh[]>> {
+  const control=scope.control,snapshot=graph.snapshot;
   await ifcCheckpoint(control,"geometry",0,snapshot.entities.length);
   const diagnostics:IfcExchangeDiagnostic[]=[],meshes:IfcTriangleMesh[]=[];
   let remainingValues=control.maxValues!;
+  let remainingAdvancedNodes=Math.min(4096,control.maxValues!);
   let currentStyle:IfcRgba|undefined;
   const publish=async(mesh:IfcTriangleMesh,frame:IfcMatrix,winding:'represented'|'outward')=>{const values=mesh.positions.length*3+mesh.indices.length+(mesh.normals?.length??0)*3+(mesh.normalIndices?.length??0)+(mesh.faceRgba?.length??0)*4;if(!Number.isSafeInteger(values)||values>remainingValues)throw new IfcStepError('geometry.limit','Geometry coordinates and indices exceed the original value grant');const sign=ifcMatrixOrientation(frame);if(!sign)throw new IfcStepError('geometry.placement','Finite nonsingular geometry frame required');if(sign<0&&winding==='represented'){function* reverse():IfcIoSteps<void>{for(let at=0;at<mesh.indices.length;at+=3){yield;[mesh.indices[at+1],mesh.indices[at+2]]=[mesh.indices[at+2]!,mesh.indices[at+1]!];if(mesh.normalIndices)[mesh.normalIndices[at+1],mesh.normalIndices[at+2]]=[mesh.normalIndices[at+2]!,mesh.normalIndices[at+1]!];}}await runIfcIoSteps(reverse(),control,'mesh-orientation');}remainingValues-=values;meshes.push(currentStyle?{...mesh,rgba:currentStyle}:mesh);};
-  let scale:number;
+  let scale:number,angleScale:number|undefined;
   try {scale=await graph.lengthScaleAsync(control);} catch(error) {scope.rethrowCallerFailure();if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;return {fidelity:"unsupported",diagnostics:[{code:"exchange.units",severity:"error",message:String(error),entityIds:[]}]};}
   const visitedItems=new Set<bigint>(),validatedTriangulatedSources=new Set<bigint>();
   const relations=new Map<bigint,IfcEntity[]>(),openingRelations=new Map<bigint,IfcEntity[]>(),successfulRelations=new Set<bigint>(),cutHosts=new Set<bigint>(),openingFailures=new Map<bigint,string>();
@@ -273,7 +371,24 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
     const uses=openingRelations.get(product.id);if(uses?.length&&uses.every(row=>successfulRelations.has(row.id)))continue;
     if(definition?.kind!=="reference"||graph.lookup(definition.value)?.name!=="IFCPRODUCTDEFINITIONSHAPE")continue;
     try {
-      const world=await graph.placementAsync(product.args[5],control);
+      let world:IfcMatrix;
+      const placement=product.args[5]?.kind==="reference"?graph.ref(product.args[5]):undefined;
+      if(placement?.name==="IFCLINEARPLACEMENT"){
+        if(placement.args.length!==3||placement.complex?.length||placement.args[0]?.kind!=="reference")throw new IfcStepError("exchange.placement","An explicit parent and simple linear placement are required");
+        const relative=graph.ref(placement.args[1]),fallback=graph.ref(placement.args[2]);
+        if(relative.name!=="IFCAXIS2PLACEMENTLINEAR"||relative.args.length!==3||relative.complex?.length||fallback.name!=="IFCAXIS2PLACEMENT3D")throw new IfcStepError("exchange.placement","Declared linear and Cartesian placement axes are required");
+        const location=graph.ref(relative.args[0]);
+        if(location.name!=="IFCPOINTBYDISTANCEEXPRESSION"||location.args.length!==5||location.complex?.length)throw new IfcStepError("exchange.placement","A declared point by distance is required");
+        if(fallback.args[1]?.kind==="reference"&&fallback.args[2]?.kind==="reference"){
+          const z=ifcNormalizeDirection(graph.vector(fallback.args[1])),x=ifcNormalizeDirection(graph.vector(fallback.args[2]));
+          if(Math.hypot(...cross(z,x))<=1e-12)throw new IfcStepError("exchange.placement","Stable nonparallel Cartesian fallback axes are required");
+        }
+        const parent=await graph.placementAsync(placement.args[0],control);
+        await ifcCheckpoint(control,"placements",0,1);
+        world=ifcMultiply(parent,graph.axis(placement.args[2]));
+        if(!world.every(Number.isFinite)||!ifcMatrixOrientation(world))throw new IfcStepError("exchange.placement","A finite nonsingular authored Cartesian fallback is required");
+        diagnostics.push({code:"geometry.linear-placement-fallback",severity:"warning",message:"Preview uses the authored Cartesian fallback for linear placement; it is not independently verified.",entityIds:[product.id,placement.id,fallback.id]});
+      }else world=await graph.placementAsync(product.args[5],control);
       const shape=graph.ref(definition);
       const representations=ifcAggregate(shape.args[2]);
       for(let ri=0;ri<representations.length;ri++) {
@@ -299,11 +414,73 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
           if(item.name==='IFCFACETEDBREP'||item.name==='IFCFACETEDBREPWITHVOIDS'){const mesh=await runIfcIoSteps(ifcFacetedBrepSteps(graph,item,frame,scale,remainingValues),control,'facets');await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
           if(item.name==='IFCPOLYGONALFACESET'){const mesh=await runIfcIoSteps(ifcPolygonalFaceSetSteps(graph,item,frame,scale,remainingValues),control,'polygonal');await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
           if(ifcBooleanItem(graph,item)){if(!booleanWork)throw new IfcStepError("geometry.limit","The shared Boolean work grant is exhausted");const result=await booleanWork.evaluate(graph,item,frame,scale,remainingValues,visitedItems);if(result.kind==='empty')diagnostics.push({code:'geometry.empty-boolean',severity:'warning',message:'The regularized Boolean expression is explicitly empty',entityIds:[product.id,item.id]});else await publish({...result.mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'outward');continue;}
+          if(item.name==='IFCSWEPTDISKSOLID'){
+            try{
+              const bent=await runIfcIoSteps(ifcIndexedBentSweepSteps(graph,item,frame,scale,captured.curveSampling,remainingValues),control,'swept-indexed');
+              const mesh=bent??await runIfcIoSteps(ifcStraightSweptDiskSteps(graph,item,frame,scale,captured.curveSampling,remainingValues),control,'swept-disk');
+              await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');
+              if(bent)diagnostics.push({code:'geometry.swept-preview',severity:'warning',message:'Bent swept disk is displayed as a sampled surface preview',entityIds:[product.id,item.id]});
+            }catch(error){
+              scope.rethrowCallerFailure();
+              if(!(error instanceof IfcStepError)||error.code==='io.cancelled')throw error;
+              diagnostics.push({code:error.code,severity:'warning',message:error.message,entityIds:[product.id,item.id]});
+            }
+            continue;
+          }
           if(item.name==='IFCCSGSOLID'){const mesh=await runIfcIoSteps(ifcCsgSolidSteps(graph,item,frame,scale,captured.curveSampling,remainingValues),control,'csg');await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
-          if(item.name==='IFCFACEBASEDSURFACEMODEL'){const mesh=await runIfcIoSteps(ifcFaceBasedSurfaceSteps(graph,item,frame,scale,remainingValues),control,'surfaces');await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
-          if(item.name==="IFCREVOLVEDAREASOLID"){const units=await graph.projectUnitsAsync(control);let angular:IfcEntity|undefined;for(let unitIndex=0;unitIndex<units.length;unitIndex++){if(unitIndex % control.batchSize! === 0)await ifcCheckpoint(control,"revolution-units",unitIndex,units.length);const unit=units[unitIndex]!;if(ifcIsSubtype(unit.name,"IFCNAMEDUNIT")&&unit.args[1]?.kind==="enum"&&unit.args[1].value==="PLANEANGLEUNIT"){if(angular)throw new IfcStepError("geometry.units","Exactly one declared project plane angle unit is required");angular=unit;}}if(!angular)throw new IfcStepError("geometry.units","Exactly one declared project plane angle unit is required");const angleScale=(await graph.unitMeasureAsync(angular,control)).scale,mesh=await runIfcIoSteps(ifcRevolvedAreaSteps(graph,item,frame,scale,angleScale,captured.curveSampling,remainingValues),control,"revolution");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,"outward");continue;}
-          if(item.name==="IFCEXTRUDEDAREASOLID"){const profile=graph.ref(item.args[0]),steps=profile.name==="IFCISHAPEPROFILEDEF"?ifcIProfileExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):profile.name==="IFCRECTANGLEPROFILEDEF"?ifcRectangleExtrusionSteps(graph,item,frame,scale,remainingValues):profile.name==="IFCCIRCLEPROFILEDEF"?ifcCircleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):profile.name==="IFCROUNDEDRECTANGLEPROFILEDEF"?ifcRoundedRectangleExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues):ifcPolylineExtrusionSteps(graph,item,frame,scale,captured.curveSampling,remainingValues),mesh=await runIfcIoSteps(steps,control,"extrusions");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
-          if(item.name!=="IFCTRIANGULATEDFACESET") {diagnostics.push({code:"geometry.unsupported-item",severity:"warning",message:`${item.name} requires an explicit evaluator`,entityIds:[product.id,item.id]});continue;}
+          if(item.name==='IFCFACEBASEDSURFACEMODEL'||item.name==='IFCSHELLBASEDSURFACEMODEL'){const steps=item.name==='IFCFACEBASEDSURFACEMODEL'?ifcFaceBasedSurfaceSteps(graph,item,frame,scale,remainingValues):ifcShellBasedSurfaceSteps(graph,item,frame,scale,remainingValues);const mesh=await runIfcIoSteps(steps,control,'surfaces');await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');continue;}
+          if(item.name==="IFCREVOLVEDAREASOLID"){angleScale??=await ifcPlaneAngleScale(graph,control);const mesh=await runIfcIoSteps(ifcRevolvedAreaSteps(graph,item,frame,scale,angleScale,captured.curveSampling,remainingValues),control,"revolution");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,"outward");continue;}
+          if(item.name==="IFCFIXEDREFERENCESWEPTAREASOLID"){
+            try{
+              const mesh=await runIfcIoSteps(ifcFixedReferenceSteps(graph,item,frame,scale,captured.curveSampling,remainingValues,top.id===item.id?representation:undefined),control,"fixed-reference");
+              await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,"represented");
+            }catch(error){
+              scope.rethrowCallerFailure();
+              if(!(error instanceof IfcStepError)||error.code==="io.cancelled")throw error;
+              diagnostics.push({code:error.code,severity:"warning",message:error.message,entityIds:[product.id,item.id]});
+            }
+            continue;
+          }
+          if(item.name==="IFCSECTIONEDSOLIDHORIZONTAL"){
+            try{
+              const mesh=await runIfcIoSteps(ifcHorizontalSectionedSolidSteps(graph,item,frame,scale,captured.curveSampling,remainingValues,top.id===item.id?representation:undefined),control,"sectioned-solid");
+              await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,"represented");
+            }catch(error){
+              scope.rethrowCallerFailure();
+              if(!(error instanceof IfcStepError)||error.code==="io.cancelled")throw error;
+              diagnostics.push({code:error.code,severity:"warning",message:error.message,entityIds:[product.id,item.id]});
+            }
+            continue;
+          }
+          if(item.name==="IFCEXTRUDEDAREASOLID"){
+            let composite:{angleScale:number;precision:number;allowRecovery?:boolean;recovery?:{trim:bigint;segment:bigint}}|undefined;
+            const profile=graph.ref(item.args[0]);
+            if(profile.name==='IFCARBITRARYCLOSEDPROFILEDEF'&&graph.ref(profile.args[2]).name==='IFCCOMPOSITECURVE'){
+              if(top.id!==item.id)throw new IfcStepError('geometry.profile-curve','Mapped composite profile precision is not yet resolved');
+              ifcGeometryEntity(parent,['IFCGEOMETRICREPRESENTATIONCONTEXT']);
+              const precisionValue=await runIfcIoSteps(ifcGeometryFieldSteps(graph,parent,'IFCGEOMETRICREPRESENTATIONCONTEXT','Precision'),control,'profile-precision');
+              const precision=ifcNumber(precisionValue);
+              if(!(precision>0)||!Number.isFinite(precision))throw new IfcStepError('geometry.profile-precision','Positive declared context precision required');
+              angleScale??=await ifcPlaneAngleScale(graph,control);
+              composite={angleScale,precision,allowRecovery:true};
+            }
+            const mesh=await runIfcIoSteps(ifcExtrudedAreaSteps(graph,item,frame,scale,captured.curveSampling,remainingValues,composite),control,"extrusions");await publish({...mesh,entityId:item.id,productId:product.id,name:ifcText(product.args[2])},frame,'represented');
+            if(composite?.recovery)diagnostics.push({code:'geometry.profile-orientation-recovered',severity:'warning',message:'Preview uses the unique closed traversal for conflicting authored trim and segment directions.',entityIds:[product.id,composite.recovery.trim,composite.recovery.segment]});
+            continue;}
+          if(item.name!=="IFCTRIANGULATEDFACESET") {
+            if(item.name==="IFCADVANCEDBREP"&&remainingAdvancedNodes>0){
+              const result=await runIfcIoSteps(inspectAdvancedBoundarySteps(id=>graph.lookup(id),item.id,{maxNodes:remainingAdvancedNodes,signal:control.signal}),control,'advanced-boundary-inspection');
+              remainingAdvancedNodes-=result.visited;
+              if(result.complete){
+                const declared=result.findings.filter(f=>f.kind==='declared-self-intersection'),dimensional=result.findings.filter(f=>f.kind==='two-dimensional-controls');
+                if(declared.length)diagnostics.push({code:'geometry.advanced-declared-self-intersection',severity:'warning',message:'A B-spline boundary is declared self-intersecting; its shape has not been validated.',entityIds:[product.id,item.id,...declared.flatMap(f=>[f.edgeId,f.curveId])]});
+                if(dimensional.length)diagnostics.push({code:'geometry.advanced-2d-control-boundary',severity:'warning',message:'A B-spline boundary uses 2D control points with 3D edge vertices; a validated mapping is required.',entityIds:[product.id,item.id,...dimensional.flatMap(f=>[f.edgeId,f.curveId])]});
+                const polylines=result.findings.filter(f=>f.kind==='two-dimensional-polyline');
+                if(polylines.length)diagnostics.push({code:'geometry.advanced-2d-polyline-boundary',severity:'warning',message:"A boundary polyline uses 2D points with 3D edge vertices. The preview needs a verified mapping between them.",entityIds:[product.id,item.id,...polylines.flatMap(f=>[f.edgeId,f.curveId])]});
+              }
+            }
+            diagnostics.push({code:"geometry.unsupported-item",severity:"warning",message:`${item.name} requires an explicit evaluator`,entityIds:[product.id,item.id]});continue;
+          }
           const work=await runIfcIoSteps(IfcTriangulatedFaceWork.captureSteps(graph,item,frame,scale,remainingValues),control,'triangulation-source');
           const requireSolid = !validatedTriangulatedSources.has(item.id);
           let mesh:Pick<IfcTriangleMesh,'positions'|'indices'|'normals'|'normalIndices'>;
@@ -322,7 +499,11 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
             await runIfcIoSteps(work.normalsSteps(),control,'triangulation-normals');
             await runIfcIoSteps(work.pnSteps(),control,'pn-indices');
             await runIfcIoSteps(work.trianglesSteps(),control,'triangles');
-            await runIfcIoSteps(work.validationSteps(requireSolid),control,'triangulation-validation');
+            try{await runIfcIoSteps(work.validationSteps(requireSolid),control,'triangulation-validation');}catch(error){
+              scope.rethrowCallerFailure();if(!(error instanceof Error)||error.message!=='boolean-degenerate-triangle'||graph.textureMapsFor(item.id).next().value||graph.indexedColoursFor(item.id).next().value)throw error;
+              let repaired=await runIfcIoSteps(work.repairExactSeamsSteps(),control,'triangulation-repair');if(!repaired&&item.args[0]?.kind==='reference'&&graph.hasOwnedCoordinates(item.args[0].value))repaired=await runIfcIoSteps(work.repairExactSeamsSteps(true),control,'triangulation-repair');if(!repaired)throw error;
+              diagnostics.push({code:'geometry.repaired-triangulation',severity:'warning',message:`Preview omitted ${repaired.removed} exact zero-area faces and split ${repaired.split} adjacent faces after manifold verification`,entityIds:[product.id,item.id]});
+            }
             mesh=work.mesh();
           }
           validatedTriangulatedSources.add(item.id);
@@ -336,6 +517,7 @@ export async function extractIfc4x3Triangles(snapshot: IfcSnapshot,control: IfcG
     } catch(error) {
       scope.rethrowCallerFailure();
       if(error instanceof IfcStepError&&error.code==="io.cancelled")throw error;
+      if(product.name==='IFCSPACE'&&error instanceof IfcStepError&&error.code==='geometry.profile-closure')diagnostics.push({code:'geometry.open-space-profile',severity:'warning',message:'An open space profile polyline prevents this geometry from being previewed.',entityIds:[product.id]});
       diagnostics.push({code:"geometry.unsupported-product",severity:"error",message:String(error),entityIds:[product.id]});
     }
   }

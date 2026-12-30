@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "name": "default optional linker map",
+      "request": "map",
+      "unit": "thin",
+      "receipt": "map",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "final-only off",
+      "request": "off",
+      "unit": "off",
+      "receipt": "off",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": true
+    },
+    {
+      "name": "default ThinLTO",
+      "request": "build",
+      "unit": "thin",
+      "receipt": "build",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "wrong Cargo verb",
+      "request": "build-off",
+      "unit": "off",
+      "receipt": "build-off",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "conflicting tail",
+      "request": "conflict",
+      "unit": "off",
+      "receipt": "conflict",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "missing planned flag",
+      "request": "off",
+      "unit": "thin",
+      "receipt": "off",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "overwritten planned flag",
+      "request": "off",
+      "unit": "conflict",
+      "receipt": "off",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "receipt differs",
+      "request": "off",
+      "unit": "off",
+      "receipt": "build",
+      "unitCount": 1,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "duplicate primary units",
+      "request": "off",
+      "unit": "off",
+      "receipt": "off",
+      "unitCount": 2,
+      "thinDependencyProfile": true,
+      "expected": false
+    },
+    {
+      "name": "different graph profile",
+      "request": "off",
+      "unit": "off",
+      "receipt": "off",
+      "unitCount": 1,
+      "thinDependencyProfile": false,
+      "expected": false
+    }
+  ]
+}

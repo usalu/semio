@@ -43,16 +43,16 @@ export function LocalFilesV1(props: Readonly<{
     }
   };
   if (documents.length === 0) return null;
-  return <SharedBorderRow as="section" orientation="vertical" aria-label={text("title")} tabIndex={0} data-semio-local-files-bounded="true" className={"pointer-events-auto max-h-[30vh] shrink-0 overflow-y-auto px-double py-double text-sm"}>
-    <h2 className="font-semibold">{text("title")}</h2>
-    <ul>{documents.map(document => <li key={document.documentId}>
-      <button type="button" {...sharedBorderlessBoxProps} className="px-single py-single"
+  return <SharedBorderRow as="section" orientation="vertical" aria-label={text("title")} data-semio-local-files-bounded="true" scrollable={{ frameClassName: "pointer-events-auto max-h-[30vh] shrink-0" }} className="text-sm">
+    <h2 data-shared-border-cell="" className="px-single py-single font-semibold">{text("title")}</h2>
+    <SharedBorderRow as="ul" framed={false} data-shared-border-cell="" orientation="vertical">{documents.map(document => <li key={document.documentId} data-shared-border-cell="">
+      <button type="button" {...sharedBorderlessBoxProps} className="min-h-6 w-full px-single py-single text-start pointer-coarse:min-h-11"
         data-semio-local-document-id={document.documentId}
         data-semio-local-persisted={props.persisted.has(document.documentId) ? "true" : "false"}
         aria-current={props.activeDocumentId === document.documentId ? "true" : undefined}
         disabled={pending !== null}
         onClick={() => { void open(document); }}>{document.name}</button>
-    </li>)}</ul>
+    </li>)}</SharedBorderRow>
     {pending === null ? null : <div>
       <p role="status" aria-live="polite" aria-busy="true">{text("opening").replaceAll("{name}", pending.name)}</p>
       <button {...sharedBorderlessBoxProps} type="button" onClick={() => request.current?.abort()}>{text("cancel")}</button>

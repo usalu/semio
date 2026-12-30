@@ -1,0 +1,37 @@
+[
+  {
+    "phase": "genesis",
+    "before": 0,
+    "after": 0,
+    "previous": null,
+    "allowed": true
+  },
+  {
+    "phase": "genesis",
+    "before": 1,
+    "after": 1,
+    "previous": null,
+    "allowed": false
+  },
+  {
+    "phase": "seed",
+    "before": 2,
+    "after": 2,
+    "previous": 1,
+    "allowed": true
+  },
+  {
+    "phase": "seed",
+    "before": 2,
+    "after": 3,
+    "previous": 1,
+    "allowed": false
+  },
+  {
+    "phase": "seed",
+    "before": 2,
+    "after": 2,
+    "previous": 2,
+    "allowed": false
+  }
+]

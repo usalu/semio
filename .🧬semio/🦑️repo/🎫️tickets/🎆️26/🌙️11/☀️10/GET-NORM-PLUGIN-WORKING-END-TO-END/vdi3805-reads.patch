@@ -1,0 +1,506 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 0b3b944..9819efd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env python3
+ """Independent VDI 3805 Part 1 + Blatt 2/3/4/6 oracle.
+ 
+-`pass` says that the entries meet the values of this program. Most of these values have no read source, so the report leaves such a row open either way. `fails` says that the entries are wrong whatever the printed sheet allows: they contradict each other, or no physical quantity can take the value.
++`pass` says that the entries meet the values of this program. Most of these values have no read source, so the report leaves such a row open either way. The least kvs per size and the limits of the heat exponent stand in the registry of normative values; `--self-check` compares the tables here with them. `fails` says that the entries are wrong whatever the printed sheet allows: they contradict each other, or no physical quantity can take the value.
+ """
+ 
+ from __future__ import annotations
+@@ -173,7 +173,19 @@ def compare_report(oracle: list[dict], report: dict | None) -> list[dict]:
+     return out
+ 
+ 
++def self_check() -> None:
++    """📇️ The tables of this oracle beside the registry rows the program reads."""
++    registry = next(path for parent in Path(__file__).resolve().parents if (path := parent / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json").is_file())
++    rows = {entry["id"]: entry for entry in json.loads(registry.read_text(encoding="utf8"))["entries"]}
++    own = {f"ndp.vdi3805-2.kvs-min.dn{dn}": valve_min_kvs_m3_h(dn) for dn in VALVE_DN_SERIES} | {"ndp.vdi3805-6.heat-exponent-min": RADIATOR_N_MIN, "ndp.vdi3805-6.heat-exponent-max": RADIATOR_N_MAX}
++    for name, value in own.items():
++        assert rows[name]["recommended"] == rows[name]["naDe"] == value, name
++
++
+ def main() -> int:
++    if sys.argv[1:] == ["--self-check"]:
++        self_check()
++        return 0
+     if len(sys.argv) == 3 and sys.argv[1] == "--synced-records":
+         request = json.loads(Path(sys.argv[2]).read_text())
+         print(json.dumps(synced_records(request["product"], request.get("configuration")), ensure_ascii=False))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index d582124..0d0372e 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -1,6 +1,6 @@
+ """🚦️ Independent VDI 3805 document oracle: a committed snapshot (JSON on stdin or a path) to the status and utilisation of the size, authority and curve checks per heating valve, the Q-H curve checks per pump and the extent of the referenced geometry, `{"checks":[{"id","status","utilization"}]}`.
+ 
+-Written from the check descriptions in exact fractions; imports nothing from the Rust it judges. The least kvs per size, the 5 % band between the kvs value and its curve and the course a curve must take are the project's own values; no source for them has been read, so such a check stays open with its utilisation, whether the entry meets the value or not. A negative kvs, stroke or flow fails, because no source could allow it. An entry of 0 that cannot be told from a forgotten one leaves its check open, unless the other entries already break the rule or the document states that the 0 is meant.
++Written from the check descriptions in exact fractions; imports nothing from the Rust it judges. The least kvs per size and the 5 % band between the kvs value and its curve stand in the registry of normative values as unverified rows, and `--self-check` compares this table with them; the course a curve must take is the project's own rule. No source for any of them has been read, so such a check stays open with its utilisation, whether the entry meets the value or not. A negative kvs, stroke or flow fails, because no source could allow it. An entry of 0 that cannot be told from a forgotten one leaves its check open, unless the other entries already break the rule or the document states that the 0 is meant.
+ """
+ 
+ import importlib.util
+@@ -135,6 +135,18 @@ def evaluate(document):
+     return {"checks": checks}
+ 
+ 
++def self_check():
++    """📇️ The tables of this oracle beside the registry rows the program reads."""
++    registry = next(parent / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json" for parent in pathlib.Path(__file__).resolve().parents if (parent / "⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json").is_file())
++    rows = {entry["id"]: entry for entry in json.loads(registry.read_text(encoding="utf8"))["entries"] if entry["id"].startswith("ndp.vdi3805-2.")}
++    own = {f"ndp.vdi3805-2.kvs-min.dn{size}": Fraction(least) for size, least in LEAST_KVS_M3_H.items()} | {"ndp.vdi3805-2.kvs-curve-tolerance": BAND}
++    assert rows.keys() == own.keys(), rows.keys() ^ own.keys()
++    for name, value in own.items():
++        assert exact(rows[name]["recommended"]) == exact(rows[name]["naDe"]) == value, name
++
++
+ if __name__ == "__main__":
++    if "--self-check" in sys.argv:
++        sys.exit(self_check())
+     paths = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
+     print(json.dumps(evaluate(json.load(open(paths[0], encoding="utf8") if paths else sys.stdin))))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-vdi3805-1/🥒️.feature b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-vdi3805-1/🥒️.feature
+index 420ddce..9b09d2c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-vdi3805-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🚦️check-outcome-vdi3805-1/🥒️.feature
+@@ -3,7 +3,7 @@
+ @comparison-numerical-v1
+ Feature: VDI 3805 check outcome of committed documents
+   The demo document of the route is evaluated before and after its valve gets twice the kvs, by the production report and by the exact-fraction oracle `../../🔮️oracles/🚦️check-outcome/🐍️.py`.
+-  The kvs curve still ends at 4.5 m3/h, so the utilisation of the endpoint check doubles to 1.9 while every check of the valve keeps its status. The 5 % band, the least kvs per size and the course of a curve are values of this project without a read source: a check against them stays open, whether the entry meets them or not.
++  The kvs curve still ends at 4.5 m3/h, so the utilisation of the endpoint check doubles to 1.9 while every check of the valve keeps its status. The 5 % band and the least kvs per size are unverified rows of the registry of normative values, the course of a curve is a rule of this project; no source has been read for any of them, so a check against them stays open, whether the entry meets them or not.
+   The document `📄️forgotten-entries` holds a pump, a valve and a second valve whose size, lower authority limit, curve points and box extent are 0 as if forgotten: every check that would pass only for that reason stays open, and an authority range outside 0 to 1 still fails.
+   The document `📄️stated-zeros` states of the same entries that their 0 is meant: the authority limit and the pump head count, the stroke of 0 in the kvs curve cannot be meant and stays open, a broken authority range still fails, and a statement about a curve that does not exist fails.
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+index 1164b69..0842548 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -19,7 +19,7 @@ mod part29_function_contracts;
+ pub use part29_function_contracts::{PART29_FUNCTIONS, Part29Function, Part29Parameter, part29_function_scope};
+ 
+ //#region 🔖️ComplianceHelpers
+-use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, LocalizedCopy, SubjectRef};
++use semio_s_plugin_norm_compliance::{ndp_number, record_ndp_reads, AnnexChoice, ClauseId, LocalizedCopy, SubjectRef};
+ #[cfg(test)] use semio_s_plugin_norm_compliance::NormError;
+ /// 📐️ Pure VDI 3805 compliance helpers — native-text parsing with typed record families,
+ /// Part 1 structural validation, and sheet attribute catalogues.
+@@ -48,32 +48,30 @@ pub fn subject_dataset() -> SubjectRef {
+ /// 🎛 Nominal diameters this program knows; no source for the series has been read.
+ pub const VALVE_DN_SERIES: &[u16] = &[10, 15, 20, 25, 32, 40, 50, 65, 80, 100, 125, 150, 200, 250, 300];
+ 
+-/// 📊️ Smallest plausible kvs [m³/h] per nominal diameter, a value of this program; no source has been read.
+-pub fn valve_min_kvs_m3_h(dn: u16) -> f64 {
+-    match dn {
+-        10 => 0.16,
+-        15 => 0.25,
+-        20 => 0.40,
+-        25 => 0.63,
+-        32 => 1.00,
+-        40 => 1.60,
+-        50 => 2.50,
+-        65 => 4.00,
+-        80 => 6.30,
+-        100 => 10.0,
+-        125 => 16.0,
+-        150 => 25.0,
+-        200 => 40.0,
+-        250 => 63.0,
+-        300 => 100.0,
+-        _ => 0.63,
+-    }
++/// 📇️ Registry row of the share by which a kvs curve may leave kvs.
++pub const KVS_BAND: &str = "ndp.vdi3805-2.kvs-curve-tolerance";
++/// 📇️ Registry row of the lowest maximum flow temperature [°C] of a heat generator.
++pub const FLOW_TEMPERATURE_MIN: &str = "ndp.vdi3805-3.flow-temperature-min";
++/// 📇️ Registry row of the highest maximum flow temperature [°C] of a heat generator.
++pub const FLOW_TEMPERATURE_MAX: &str = "ndp.vdi3805-3.flow-temperature-max";
++/// 📇️ Registry row of the lowest minimum return temperature [°C] of a heat generator.
++pub const RETURN_TEMPERATURE_MIN: &str = "ndp.vdi3805-3.return-temperature-min";
++/// 📇️ Registry row of the smallest heat exponent n of a radiator.
++pub const HEAT_EXPONENT_MIN: &str = "ndp.vdi3805-6.heat-exponent-min";
++/// 📇️ Registry row of the largest heat exponent n of a radiator.
++pub const HEAT_EXPONENT_MAX: &str = "ndp.vdi3805-6.heat-exponent-max";
++/// 📇️ Registry row of the deviation of the length of a connection direction from 1.
++pub const DIRECTION_TOLERANCE: &str = "ndp.vdi3805-1.connection-direction-tolerance";
++
++/// 📇️ Registry row of the smallest kvs [m³/h] of a nominal diameter of [`VALVE_DN_SERIES`].
++pub fn kvs_min_row(dn: u16) -> String {
++    format!("ndp.vdi3805-2.kvs-min.dn{dn}")
+ }
+ 
+-/// 📐️ Smallest plausible radiator heat exponent n, a value of this program; no source has been read.
+-pub const RADIATOR_N_MIN: f64 = 1.1;
+-/// 📐️ Largest plausible radiator heat exponent n, a value of this program; no source has been read.
+-pub const RADIATOR_N_MAX: f64 = 1.5;
++/// 🔢️ The number a registry row holds; a row without one refuses the check that is built next.
++pub fn registry_limit(row: &str) -> f64 {
++    record_ndp_reads(|| ndp_number(row, ANNEX)).0
++}
+ 
+ /// 📔️ Fewest fields per record family, its code included, that this program needs; the field tables of sheet 1 have not been read.
+ pub fn record_min_fields(family: &str) -> Option<usize> {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/🗃️product-index/🔗️links/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/🗃️product-index/🔗️links/🦀️.rs
+index 673cf7a..6f22d2b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/🗃️product-index/🔗️links/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/📚️document-checks/🗃️catalog/🗃️product-index/🔗️links/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🔗️ Product link and geometry checks: the dangling accessory and component links, the link quantities and the geometry reference of one catalogue product. See [`super`].
+ 
+ use super::*;
++use semio_s_artifact_norm_vdi3805_checks::{registry_limit, DIRECTION_TOLERANCE};
+ 
+ /// 🔗 Checks that every accessory and component link points at a declared product.
+ pub(super) fn check_dangling_links(
+@@ -336,7 +337,8 @@ pub(super) fn check_product_geometry(
+                     out.push(pos.build());
+                 }
+                 let dir_norm = (conn.direction[0].powi(2) + conn.direction[1].powi(2) + conn.direction[2].powi(2)).sqrt();
+-                let dir_ok = (dir_norm - 1.0).abs() < 0.05;
++                let tolerance = registry_limit(DIRECTION_TOLERANCE);
++                let dir_ok = (dir_norm - 1.0).abs() < tolerance;
+                 let mut cp = CheckResult::assess(
+                     format!("vdi3805.1.geometry.connection.direction.{article}.{ci}"),
+                     part_label(1),
+@@ -345,7 +347,7 @@ pub(super) fn check_product_geometry(
+                     copy("Connection direction unit vector", "Anschlussrichtungs-Einheitsvektor"),
+                 )
+                 .annex(ANNEX)
+-                .minimum(Quantity::new(QuantityKind::Dimensionless, dir_norm), Quantity::new(QuantityKind::Dimensionless, 0.95))
++                .minimum(Quantity::new(QuantityKind::Dimensionless, dir_norm), Quantity::new(QuantityKind::Dimensionless, 1.0 - tolerance))
+                 .status(if dir_ok { CheckStatus::Pass } else { CheckStatus::Fail });
+                 if dir_ok {
+                     cp = cp.explanation(copy(format!("The direction of the connection `{}` has the length {dir_norm:.3}.", conn.id), format!("Die Richtung des Anschlusses `{}` hat die Länge {dir_norm:.3}.", conn.id)));
+@@ -364,7 +366,7 @@ pub(super) fn check_product_geometry(
+                         .collect();
+                     cp = remedied(cp, joint(SubjectRef::new(gref, path("direction"), copy("Connection direction", "Anschlussrichtung")), writes, copy("Scale the direction to the length 1.", "Richtung auf die Länge 1 skalieren.")));
+                 }
+-                out.push(unsourced(cp.build(), "the tolerance of 0.05 for the length of the direction", "die Toleranz von 0,05 für die Länge der Richtung"));
++                out.push(rests_on_rows(false, cp.build(), &[DIRECTION_TOLERANCE]));
+             }
+         }
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+index 31ad59b..74a39bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️compliance-report/🦀️.rs
+@@ -781,7 +781,8 @@ fn assert_waits_for_a_source(doc: &Vdi3805Snapshot, id: &str) {
+     let report = evaluate(doc);
+     let check = report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("no check {id}"));
+     assert_eq!((check.status, check.remedies.len()), (CheckStatus::UnverifiedBasis, 0), "{id}");
+-    assert!(check.explanation.en.contains("No source read so far gives") && check.explanation.de.contains("Keine bisher gelesene Quelle nennt"), "{id}: {}", check.explanation.en);
++    let (en, de) = if check.ndps().is_empty() { ("No source read so far gives", "Keine bisher gelesene Quelle nennt") } else { ("Unverified basis, not a compliant verdict: ndp.vdi3805-", "Ungeprüfte Grundlage, kein Konformitätsnachweis: ndp.vdi3805-") };
++    assert!(check.explanation.en.contains(en) && check.explanation.de.contains(de), "{id}: {}", check.explanation.en);
+ }
+ 
+ fn valve_mut(doc: &mut Vdi3805Snapshot) -> &mut semio_s_artifact_norm_vdi3805_model::ValveHeatingAttributes {
+@@ -935,6 +936,82 @@ fn a_check_against_a_value_without_a_source_never_passes() {
+     assert!((ratio("vdi3805.2.curve.kvsMatch.VLV-50-001.curve-kvs") - 0.95).abs() < 1e-12);
+ }
+ 
++/// 📇️ Every check that compares with one of the 22 registry rows of this norm cites it, met or not, and reads its number there.
++#[test]
++fn every_limit_of_the_registry_is_read_and_cited() {
++    use semio_s_plugin_norm_compliance::{ndp_number, AnnexChoice, NDP_TABLE};
++    let mut cited = BTreeSet::new();
++    let mut expect = |doc: &Vdi3805Snapshot, id: String, rows: &[&str]| {
++        let report = evaluate(doc);
++        let check = report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("no check {id}"));
++        assert_eq!(check.ndps(), rows, "{id}");
++        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
++        assert!(rows.iter().all(|row| check.explanation.en.contains(row) && check.explanation.de.contains(row)), "{id}: {}", check.explanation.en);
++        cited.extend(rows.iter().map(|row| (*row).to_owned()));
++        check.limit.value
++    };
++    let value = |row: &str| ndp_number(row, AnnexChoice::De);
++    let mut doc = conforming_valve_dataset();
++    for (row, dn) in NDP_TABLE.iter().filter_map(|entry| Some((entry.id, entry.id.strip_prefix("ndp.vdi3805-2.kvs-min.dn")?))) {
++        valve_mut(&mut doc).dn = dn.parse().expect("nominal diameter");
++        let limit = expect(&doc, "vdi3805.2.kvs.VLV-50-001".into(), &[row]);
++        assert!((limit * 3600.0 - value(row)).abs() < 1e-9, "{row}");
++    }
++    let band = "ndp.vdi3805-2.kvs-curve-tolerance";
++    for kvs in [4.5, 9.0] {
++        valve_mut(&mut doc).kvs_m3_s = kvs / 3600.0;
++        let limit = expect(&doc, "vdi3805.2.curve.kvsMatch.VLV-50-001.curve-kvs".into(), &[band]);
++        assert!((limit * 3600.0 - kvs * (1.0 - value(band))).abs() < 1e-9);
++        let limit = expect(&doc, "vdi3805.2.curve.point.VLV-50-001.curve-kvs.1".into(), &[band]);
++        assert!((limit - kvs * (1.0 + value(band))).abs() < 1e-6);
++    }
++    let tolerance = "ndp.vdi3805-1.connection-direction-tolerance";
++    for length in [1.0, 0.5] {
++        doc.geometry.get_mut("geom-valve-50").expect("geometry").connections[0].direction = [length, 0.0, 0.0];
++        let limit = expect(&doc, "vdi3805.1.geometry.connection.direction.VLV-50-001.0".into(), &[tolerance]);
++        assert_eq!(limit, 1.0 - value(tolerance));
++    }
++    let (low, high, back) = ("ndp.vdi3805-3.flow-temperature-min", "ndp.vdi3805-3.flow-temperature-max", "ndp.vdi3805-3.return-temperature-min");
++    for (flow, reverse) in [(80.0, 50.0), (115.0, 3.0)] {
++        let mut doc = conforming_blatt_dataset(3);
++        let article = doc.catalog.products[0].id.clone();
++        let SheetAttributes::HeatGenerator(attributes) = &mut doc.catalog.products[0].configuration.attributes else { panic!("heat generator") };
++        (attributes.flow_temp_max_c, attributes.return_temp_min_c) = (flow, reverse);
++        expect(&doc, format!("vdi3805.3.flowTempMaxC.{article}"), &[low, high]);
++        expect(&doc, format!("vdi3805.3.returnTempMinC.{article}"), &[back, low]);
++    }
++    let (least, most) = ("ndp.vdi3805-6.heat-exponent-min", "ndp.vdi3805-6.heat-exponent-max");
++    for exponent in [1.3, 1.8] {
++        let mut doc = conforming_blatt_dataset(6);
++        let article = doc.catalog.products[0].id.clone();
++        let SheetAttributes::Radiator(attributes) = &mut doc.catalog.products[0].configuration.attributes else { panic!("radiator") };
++        attributes.heat_exponent_n = exponent;
++        assert_eq!(expect(&doc, format!("vdi3805.6.n.{article}"), &[least, most]), value(most));
++    }
++    let registered: BTreeSet<String> = NDP_TABLE.iter().map(|entry| entry.id.to_owned()).filter(|id| id.starts_with("ndp.vdi3805-")).collect();
++    assert_eq!((cited.len(), cited), (22, registered));
++}
++
++/// 🔢️ No check source holds a number of a registry row, as code or in a text; only [`semio_s_artifact_norm_vdi3805_checks::registry_limit`] gives it.
++#[test]
++fn no_check_source_holds_a_number_of_the_registry() {
++    let sources = [
++        (include_str!("../../⚖️checks/🦀️.rs"), &["0.16", "0.25", "0.4", "0.40", "0.63", "1.6", "1.60", "2.5", "2.50", "6.3", "6.30", "1.1", "1.5"][..]),
++        (include_str!("../../🧱️sheet-checks/🚰️valve-radiator-and-pump-checks/🦀️.rs"), &["0.05", "0.95", "1.05", "5 %", "1.1", "1.5"]),
++        (include_str!("../../🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs"), &["5.0", "30.0", "110.0", "5 °C", "30 ", "110 "]),
++        (include_str!("../../📚️document-checks/🗃️catalog/🗃️product-index/🔗️links/🦀️.rs"), &["0.05", "0.95", "0,05"]),
++    ];
++    for (source, numbers) in sources {
++        for number in numbers {
++            let held = source.match_indices(number).any(|(at, _)| {
++                let edge = |other: Option<char>| !other.is_some_and(|other| other.is_ascii_digit() || other == '.');
++                edge(source[..at].chars().next_back()) && edge(source[at + number.len()..].chars().next())
++            });
++            assert!(!held, "a check source still holds {number}");
++        }
++    }
++}
++
+ /// 📖️ An entry outside a limit without a source stays open and still shows the limit; one that contradicts physics or another entry fails.
+ #[test]
+ fn an_entry_outside_a_limit_without_a_source_stays_open() {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust/🦀️.rs
+index e90ede7..8089d9a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/📦️packages/🦀️rust/🦀️.rs
+@@ -1,9 +1,9 @@
+ //! 🧰️ VDI 3805 compliance helpers carved from the inference root: the root namespace the helpers read through `super` is rebuilt here.
+ 
+ #[allow(unused_imports)]
+-use semio_s_plugin_norm_compliance::{rests_on_zeros, CheckBuilder, CheckReport, CheckResult, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
++use semio_s_plugin_norm_compliance::{ndp_is_verified_for, rests_on_zeros, CheckBuilder, CheckReport, CheckResult, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+ #[allow(unused_imports)]
+-use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, validate_structure, valve_min_kvs_m3_h, ANNEX, RADIATOR_N_MAX, RADIATOR_N_MIN, VALVE_DN_SERIES};
++use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, validate_structure, ANNEX, VALVE_DN_SERIES};
+ #[allow(unused_imports)]
+ use semio_s_artifact_norm_vdi3805_model::attributes_from_records;
+ #[allow(unused_imports)]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
+index ee7b47d..ee10829 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧰️check-evidence/🦀️.rs
+@@ -662,6 +662,14 @@ pub fn unsourced_unless(proven: bool, check: CheckResult, en: &str, de: &str) ->
+     if proven { check } else { unsourced(check, en, de) }
+ }
+ 
++/// 📇️ Judges a check by the registry rows that hold its limits and cites them: while one is unverified the check stays open, whether the entry meets the limit or not. `proven` keeps a failure that the entries prove themselves.
++pub fn rests_on_rows(proven: bool, mut check: CheckResult, rows: &[&str]) -> CheckResult {
++    if check.status == CheckStatus::Fail && !proven && !rows.iter().all(|row| ndp_is_verified_for(row, check.annex)) {
++        check.status = CheckStatus::UnverifiedBasis;
++    }
++    check.citing(rows)
++}
++
+ /// 🕳️ Leaves a check open that rests on missing entries and names each of them; 0 is never a true value there, so no statement clears it.
+ pub fn left_open(check: CheckBuilder, entries: Vec<SubjectRef>) -> CheckBuilder {
+     if entries.is_empty() {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust/🦀️.rs
+index 1a4e9cb..87e0c8f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/📦️packages/🦀️rust/🦀️.rs
+@@ -3,7 +3,7 @@
+ #[allow(unused_imports)]
+ use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, CheckStatus, LocalizedCopy, Quantity, QuantityKind, Remedy, SubjectRef};
+ #[allow(unused_imports)]
+-use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, validate_structure, valve_min_kvs_m3_h, ANNEX, RADIATOR_N_MAX, RADIATOR_N_MIN, VALVE_DN_SERIES};
++use semio_s_artifact_norm_vdi3805_checks::{clause, subject_dataset, subject_product, validate_structure, kvs_min_row, registry_limit, ANNEX, FLOW_TEMPERATURE_MAX, FLOW_TEMPERATURE_MIN, HEAT_EXPONENT_MAX, HEAT_EXPONENT_MIN, KVS_BAND, RETURN_TEMPERATURE_MIN, VALVE_DN_SERIES};
+ #[allow(unused_imports)]
+ use semio_s_artifact_norm_vdi3805_model::attributes_from_records;
+ #[allow(unused_imports)]
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
+index dfd3ff7..3b84b91 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🔥️heat-generator-and-operative-sheet-checks/🦀️.rs
+@@ -41,7 +41,8 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
+     }
+     out.push(unsourced(fuel.build(), "the energy carrier as a mandatory entry", "den Energieträger als Pflichtangabe"));
+ 
+-    let flow_ok = attrs.flow_temp_max_c >= 30.0 && attrs.flow_temp_max_c <= 110.0;
++    let (flow_min, flow_max) = (registry_limit(FLOW_TEMPERATURE_MIN), registry_limit(FLOW_TEMPERATURE_MAX));
++    let flow_ok = attrs.flow_temp_max_c >= flow_min && attrs.flow_temp_max_c <= flow_max;
+     let mut flow = CheckResult::assess(
+         format!("vdi3805.3.flowTempMaxC.{article}"),
+         part.clone(),
+@@ -55,17 +56,18 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
+         flow = flow.explanation(copy(format!("t_flow,max = {:.1} °C.", attrs.flow_temp_max_c), format!("t_VL,max = {:.1} °C.", attrs.flow_temp_max_c)));
+     } else {
+         flow = flow
+-            .explanation(copy("The maximum flow temperature must lie between 30 and 110 °C.", "Die maximale Vorlauftemperatur muss zwischen 30 und 110 °C liegen."))
++            .explanation(copy(format!("The maximum flow temperature must lie between {flow_min} and {flow_max} °C."), format!("Die maximale Vorlauftemperatur muss zwischen {flow_min} und {flow_max} °C liegen.")))
+             .remedy(Remedy::exactly(
+                 SubjectRef::new(article, attr_leaf_path(article, "flowTempMaxC"), copy("Flow temperature max", "Vorlauftemperatur max")),
+                 Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c),
+-                Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c.clamp(30.0, 110.0)),
+-                copy("Move the maximum flow temperature into 30 to 110 °C.", "Maximale Vorlauftemperatur in den Bereich 30 bis 110 °C bringen."),
++                Quantity::new(QuantityKind::Temperature, attrs.flow_temp_max_c.max(flow_min).min(flow_max)),
++                copy(format!("Move the maximum flow temperature into {flow_min} to {flow_max} °C."), format!("Maximale Vorlauftemperatur in den Bereich {flow_min} bis {flow_max} °C bringen.")),
+             ));
+     }
+-    out.push(unsourced(flow.build(), "the limits of the flow temperature", "die Grenzen der Vorlauftemperatur"));
++    out.push(rests_on_rows(false, flow.build(), &[FLOW_TEMPERATURE_MIN, FLOW_TEMPERATURE_MAX]));
+ 
+-    let ret_ok = attrs.return_temp_min_c >= 5.0 && attrs.return_temp_min_c < attrs.flow_temp_max_c.max(30.0);
++    let return_min = registry_limit(RETURN_TEMPERATURE_MIN);
++    let ret_ok = attrs.return_temp_min_c >= return_min && attrs.return_temp_min_c < attrs.flow_temp_max_c.max(flow_min);
+     let mut ret = CheckResult::assess(
+         format!("vdi3805.3.returnTempMinC.{article}"),
+         part,
+@@ -78,9 +80,9 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
+     if ret_ok {
+         ret = ret.explanation(copy(format!("t_return,min = {:.1} °C.", attrs.return_temp_min_c), format!("t_RL,min = {:.1} °C.", attrs.return_temp_min_c)));
+     } else {
+-        let required = if attrs.return_temp_min_c < 5.0 { 5.0 } else { (attrs.flow_temp_max_c - 20.0).clamp(20.0, 70.0) };
++        let required = if attrs.return_temp_min_c < return_min { return_min } else { (attrs.flow_temp_max_c - 20.0).clamp(20.0, 70.0) };
+         ret = ret
+-            .explanation(copy("The minimum return temperature must be at least 5 °C and lie below the maximum flow temperature.", "Die minimale Rücklauftemperatur muss mindestens 5 °C betragen und unter der maximalen Vorlauftemperatur liegen."))
++            .explanation(copy(format!("The minimum return temperature must be at least {return_min} °C and lie below the maximum flow temperature."), format!("Die minimale Rücklauftemperatur muss mindestens {return_min} °C betragen und unter der maximalen Vorlauftemperatur liegen.")))
+             .remedy(Remedy::exactly(
+                 SubjectRef::new(article, attr_leaf_path(article, "returnTempMinC"), copy("Return temperature min", "Rücklauftemperatur min")),
+                 Quantity::new(QuantityKind::Temperature, attrs.return_temp_min_c),
+@@ -89,7 +91,7 @@ pub(super) fn check_heat_generator(product: &CatalogueProduct, attrs: &HeatGener
+             ));
+     }
+     let reversed = attrs.flow_temp_max_c > 0.0 && attrs.return_temp_min_c >= attrs.flow_temp_max_c;
+-    out.push(unsourced_unless(reversed, ret.build(), "the limits of the return temperature", "die Grenzen der Rücklauftemperatur"));
++    out.push(rests_on_rows(reversed, ret.build(), &[RETURN_TEMPERATURE_MIN, FLOW_TEMPERATURE_MIN]));
+     out
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🚰️valve-radiator-and-pump-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🚰️valve-radiator-and-pump-checks/🦀️.rs
+index 4e6f22a..d362815 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🚰️valve-radiator-and-pump-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️sheet-checks/🚰️valve-radiator-and-pump-checks/🦀️.rs
+@@ -87,7 +87,8 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
+     }
+     out.push(unsourced(dn_builder.build(), "the series of nominal diameters", "die Reihe der Nennweiten"));
+ 
+-    let min_kvs = valve_min_kvs_m3_h(if dn_ok { attrs.dn } else { nearest });
++    let kvs_row = kvs_min_row(if dn_ok { attrs.dn } else { nearest });
++    let min_kvs = registry_limit(&kvs_row);
+     let kvs_h = attrs.kvs_m3_h();
+     let mut kvs_builder = CheckResult::assess(format!("vdi3805.2.kvs.{article}"), part.clone(), clause("2", "4.2.2"), subject.clone(), copy("Flow coefficient kvs", "Durchflusskoeffizient kvs"))
+         .annex(ANNEX)
+@@ -107,7 +108,7 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
+     if attrs.dn == 0 && kvs_h + 1e-12 >= min_kvs {
+         kvs_builder = left_open(kvs_builder, vec![SubjectRef::new(article, attr_leaf_path(article, "dn"), copy("Nominal diameter", "Nennweite"))]);
+     }
+-    out.push(unsourced_unless(kvs_h < 0.0, kvs_builder.build(), "a smallest kvs per nominal diameter", "einen kleinsten kvs-Wert je Nennweite"));
++    out.push(rests_on_rows(kvs_h < 0.0, kvs_builder.build(), &[&kvs_row]));
+ 
+     let pc_ok = !attrs.pressure_class.is_empty();
+     let mut pc = CheckResult::assess(format!("vdi3805.2.pn.{article}"), part.clone(), clause("2", "4.2.3"), subject.clone(), copy("Pressure class", "Druckstufe"))
+@@ -200,12 +201,13 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
+             out.push(unsourced(c.build(), "a rule for the course of the curve", "eine Regel für den Verlauf der Kennlinie"));
+             if is_kvs_curve(curve_id, curve) {
+                 let ymax = curve.points.iter().map(|p| p.y).fold(0.0_f64, f64::max);
+-                let span_ok = (ymax - attrs.kvs_m3_h()).abs() <= attrs.kvs_m3_h().max(1.0) * 0.05 + 1e-9;
++                let band = registry_limit(KVS_BAND);
++                let span_ok = (ymax - attrs.kvs_m3_h()).abs() <= attrs.kvs_m3_h().max(1.0) * band + 1e-9;
+                 let mut ks = CheckResult::assess(format!("vdi3805.2.curve.kvsMatch.{article}.{curve_id}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("kvs curve endpoint", "kvs-Kennlinienendpunkt"))
+                     .annex(ANNEX)
+-                    .minimum(Quantity::new(QuantityKind::Volume, ymax / 3600.0), Quantity::new(QuantityKind::Volume, attrs.kvs_m3_s * 0.95))
++                    .minimum(Quantity::new(QuantityKind::Volume, ymax / 3600.0), Quantity::new(QuantityKind::Volume, attrs.kvs_m3_s * (1.0 - band)))
+                     .status(if span_ok { CheckStatus::Pass } else { CheckStatus::Fail });
+-                let ceiling = attrs.kvs_m3_h() + attrs.kvs_m3_h().max(1.0) * 0.05;
++                let ceiling = attrs.kvs_m3_h() + attrs.kvs_m3_h().max(1.0) * band;
+                 if !span_ok && ymax > ceiling {
+                     ks = ks.utilization(Quantity::new(QuantityKind::Volume, ymax / 3600.0), Quantity::new(QuantityKind::Volume, ceiling / 3600.0));
+                 }
+@@ -216,9 +218,9 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
+                         .explanation(copy(format!("Curve max y={ymax:.3} disagrees with kvs={:.3} m³/h.", attrs.kvs_m3_h()), format!("Kennlinien-Max y={ymax:.3} weicht von kvs={:.3} m³/h ab.", attrs.kvs_m3_h())));
+                     ks = remedied(ks, kvs_curve_remedies(curve_id, curve, attrs.kvs_m3_h()));
+                 }
+-                out.push(unsourced(ks.build(), "the tolerance of 5 % between the curve and kvs", "die Toleranz von 5 % zwischen Kennlinie und kvs"));
++                out.push(rests_on_rows(false, ks.build(), &[KVS_BAND]));
+                 for (pi, pt) in curve.points.iter().enumerate() {
+-                    let upper = attrs.kvs_m3_h() * 1.05 + 1e-9;
++                    let upper = attrs.kvs_m3_h() * (1.0 + registry_limit(KVS_BAND)) + 1e-9;
+                     let in_band = pt.y >= -1e-12 && pt.y <= upper && pt.x >= -1e-12;
+                     let mut pb = CheckResult::assess(format!("vdi3805.2.curve.point.{article}.{curve_id}.{pi}"), part.clone(), clause("2", "5.1"), subject.clone(), copy("Curve point envelope", "Kennlinienpunkt-Hüllkurve"))
+                         .annex(ANNEX)
+@@ -235,7 +237,7 @@ pub(super) fn check_valve(document: &Vdi3805Snapshot, product: &CatalogueProduct
+                     if in_band {
+                         pb = open_unless_stated(pb, document, blank_axes(curve_id, pi, pt, true));
+                     }
+-                    out.push(unsourced_unless(pt.x < -1e-12 || pt.y < -1e-12, pb.build(), "the tolerance of 5 % around kvs", "die Toleranz von 5 % um kvs"));
++                    out.push(rests_on_rows(pt.x < -1e-12 || pt.y < -1e-12, pb.build(), &[KVS_BAND]));
+                 }
+                 let (x_met, mut repairs) = unit_conditions(curve_id, "x", &curve.x_unit, &[("%", true, 0.01)]);
+                 let (y_met, y_repairs) = unit_conditions(curve_id, "y", &curve.y_unit, &[("m3/h", false, 1.0 / 3600.0)]);
+@@ -297,28 +299,29 @@ pub(super) fn check_radiator(product: &CatalogueProduct, attrs: &RadiatorAttribu
+     }
+     out.push(unsourced_unless(attrs.standard_output_w < 0.0, phi.build(), "a smallest standard output", "eine kleinste Normwärmeleistung"));
+ 
+-    let n_ok = attrs.heat_exponent_n >= RADIATOR_N_MIN && attrs.heat_exponent_n <= RADIATOR_N_MAX;
++    let (n_min, n_max) = (registry_limit(HEAT_EXPONENT_MIN), registry_limit(HEAT_EXPONENT_MAX));
++    let n_ok = attrs.heat_exponent_n >= n_min && attrs.heat_exponent_n <= n_max;
+     let mut n = CheckResult::assess(format!("vdi3805.6.n.{article}"), part.clone(), clause("6", "4.2"), subject.clone(), copy("Heat exponent n", "Heizexponent n"))
+         .annex(ANNEX)
+         .utilization(
+             Quantity::new(QuantityKind::Dimensionless, attrs.heat_exponent_n),
+-            Quantity::new(QuantityKind::Dimensionless, RADIATOR_N_MAX),
++            Quantity::new(QuantityKind::Dimensionless, n_max),
+         )
+         .status(if n_ok { CheckStatus::Pass } else { CheckStatus::Fail });
+     if n_ok {
+-        n = n.explanation(copy(format!("n = {:.3} within [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}].", attrs.heat_exponent_n), format!("n = {:.3} im Bereich [{RADIATOR_N_MIN}, {RADIATOR_N_MAX}].", attrs.heat_exponent_n)));
++        n = n.explanation(copy(format!("n = {:.3} within [{n_min}, {n_max}].", attrs.heat_exponent_n), format!("n = {:.3} im Bereich [{n_min}, {n_max}].", attrs.heat_exponent_n)));
+     } else {
+-        let required = attrs.heat_exponent_n.clamp(RADIATOR_N_MIN, RADIATOR_N_MAX);
++        let required = attrs.heat_exponent_n.clamp(n_min, n_max);
+         n = n
+-            .explanation(copy(format!("n = {:.3} lies outside {RADIATOR_N_MIN} to {RADIATOR_N_MAX}.", attrs.heat_exponent_n), format!("n = {:.3} liegt außerhalb von {RADIATOR_N_MIN} bis {RADIATOR_N_MAX}.", attrs.heat_exponent_n)))
++            .explanation(copy(format!("n = {:.3} lies outside {n_min} to {n_max}.", attrs.heat_exponent_n), format!("n = {:.3} liegt außerhalb von {n_min} bis {n_max}.", attrs.heat_exponent_n)))
+             .remedy(Remedy::exactly(
+                 SubjectRef::new(article, product_path(article, "configuration.attributes.heatExponentN"), copy("Heat exponent", "Heizexponent")),
+                 Quantity::new(QuantityKind::Dimensionless, attrs.heat_exponent_n),
+                 Quantity::new(QuantityKind::Dimensionless, required),
+-                copy(format!("Set the heat exponent n within {RADIATOR_N_MIN} to {RADIATOR_N_MAX} (typically 1.3)."), format!("Heizexponent n zwischen {RADIATOR_N_MIN} und {RADIATOR_N_MAX} setzen (typisch 1,3).")),
++                copy(format!("Set the heat exponent n within {n_min} to {n_max} (typically 1.3)."), format!("Heizexponent n zwischen {n_min} und {n_max} setzen (typisch 1,3).")),
+             ));
+     }
+-    out.push(unsourced_unless(attrs.heat_exponent_n < 0.0, n.build(), "the limits of the heat exponent", "die Grenzen des Heizexponenten"));
++    out.push(rests_on_rows(attrs.heat_exponent_n < 0.0, n.build(), &[HEAT_EXPONENT_MIN, HEAT_EXPONENT_MAX]));
+ 
+     for (leaf, en, de, value, min_v) in [
+         ("lengthM", "Radiator length", "Heizkörperlänge", attrs.length_m, 0.1),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️oracle/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️oracle/🦀️.rs
+index 21a6d03..f24a539 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️oracle/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/🔬️oracle/🦀️.rs
+@@ -41,6 +41,14 @@ mod tests {
+         serde_json::from_slice(&out.stdout).expect("oracle json")
+     }
+ 
++    #[test]
++    fn the_tables_of_both_oracles_equal_the_registry_rows() {
++        for script in [oracle_dir().join("🐍️.py"), oracle_dir().join("../🚦️check-outcome/🐍️.py")] {
++            let out = semio_s_plugin_norm_compliance::python_oracle::command().arg(&script).arg("--self-check").output().expect("spawn python oracle");
++            assert!(out.status.success(), "{}: {}", script.display(), String::from_utf8_lossy(&out.stderr));
++        }
++    }
++
+     #[test]
+     fn python_oracle_agrees_with_evaluate_on_conforming_and_nonconforming() {
+         let dir = std::env::temp_dir().join("vdi3805-oracle");

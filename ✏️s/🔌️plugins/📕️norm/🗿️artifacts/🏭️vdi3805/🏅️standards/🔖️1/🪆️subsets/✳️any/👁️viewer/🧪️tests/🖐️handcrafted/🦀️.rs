@@ -80,3 +80,8 @@ fn the_viewer_renders_every_signature_window_by_its_body_key() {
         assert!(!json.contains("Unknown body") && json.contains(&Surface::View.body_key(role)), "{role} renders: {json}");
     }
 }
+
+#[test]
+fn the_viewer_keeps_the_selection_of_every_sheet() {
+    handcrafted::sheet_selection::assert_every_row_is_kept(|snapshot| <Vdi3805Viewer as ArtifactViewer>::interaction_topology(&ArtifactView::new(snapshot, &semio_plugin::HistoryView::empty()), &ConfigView { snapshot: &NoConfig::default(), window: None }).expect("topology"));
+}

@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import vectors from "./📋️path-vectors.json";
+import queueVector from "./📋️queue-vectors.json";
 import { RELEASE_MARK_V1 } from "../../🏛️ShellHost/🧰️tool-choice/🟦️.ts";
 import { GESTURE_WATCH_V1 } from "../🫥️lost-gesture/🟦️.ts";
 import { GESTURE_LANE_MAX_BATCH_V1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
@@ -95,4 +96,44 @@ test("release metadata stays in the host action and off the guest wire", () => {
   expect(args[RELEASE_MARK_V1]).toBe(7);
   expect(args[GESTURE_WATCH_V1]).toBe(watch);
   expect(JSON.stringify(args)).not.toContain("gesture-watch");
+});
+
+test("a long stalled path drains ordered batches before one release", async () => {
+  const events: { name: string; args: Record<string, unknown> }[] = [];
+  let release!: () => void;
+  const held = new Promise<void>(resolve => { release = resolve; });
+  const lane = createCanvasPointerGestureLane((name, args) => {
+    events.push({ name, args: args ?? {} });
+    return events.length === 1 ? held : undefined;
+  }, () => ({ width: queueVector.width, height: queueVector.height }), () => true);
+  const sample = (x: number) => pointerSample(x, 0, undefined, { x, y: 0 });
+  const extra = { shift: false, ctrl: false, meta: false, alt: false, width: queueVector.width, height: queueVector.height };
+  lane.begin(1, sample(0), extra);
+  for (let x = 1; x <= queueVector.samples; x++) lane.offer(sample(x));
+  lane.end(sample(queueVector.samples + 1), extra);
+  release();
+  await held;
+  for (let i = 0; i < 10 && lane.pending(); i++) await Promise.resolve();
+  const moves = events.filter(event => event.name === "canvasPointerMove");
+  expect(moves.flatMap(event => event.args.samples as number[][]).map(point => point[0])).toEqual(Array.from({ length: queueVector.samples }, (_, i) => i + 1));
+  expect(moves.every(event => (event.args.samples as number[][]).length <= GESTURE_LANE_MAX_BATCH_V1)).toBe(true);
+  expect(events.filter(event => event.name === "canvasPointerUp")).toHaveLength(1);
+  expect(events.at(-1)?.name).toBe("canvasPointerUp");
+  expect(lane.pending()).toBe(false);
+  expect(lane.owed()).toBe(0);
+});
+
+test("one delivered pointer batch is one move even if the guest is idle", () => {
+  const events: { name: string; args: Record<string, unknown> }[] = [];
+  const lane = createCanvasPointerGestureLane((name, args) => { events.push({ name, args: args ?? {} }); }, () => ({ width: 100, height: 100 }), () => true);
+  const sample = (x: number, y: number, pressure: number) => pointerSample(x, y, { shift: false, ctrl: false, alt: false, meta: false, pressure }, { x: x - 50, y: y - 50 });
+  const extra = { shift: false, ctrl: false, meta: false, alt: false, width: 100, height: 100 };
+  lane.begin(1, sample(35, 37, 0.1), extra);
+  lane.offerBatch([sample(40, 38, 0.2), sample(45, 37, 0.7), sample(47, 42, 0.55)]);
+  lane.end(sample(48, 41, 0.55), extra);
+  expect(events.map(event => event.name)).toEqual(["canvasPointerDown", "canvasPointerMove", "canvasPointerUp"]);
+  expect(events[1]!.args).toMatchObject({
+    x: 47, y: 42, worldX: -3, worldY: -8,
+    samples: [[40, 38], [45, 37], [47, 42]], worldSamples: [[-10, -12], [-5, -13], [-3, -8]], pressures: [0.2, 0.7, 0.55],
+  });
 });

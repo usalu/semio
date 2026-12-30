@@ -1,23 +1,432 @@
 syntax = "proto3";
-package semio.s.norm.iso16757.snapshot;
+package semio.s.norm_product_data.iso16757.snapshot;
 
 message Iso16757Snapshot {
   // @state artifact
-  string catalogue = 1;
+  Iso16757Catalogue catalogue = 1;
   // @state artifact
-  string dictionary = 2;
+  Iso16757Dictionary dictionary = 2;
   // @state artifact
-  string geometry = 3;
+  Iso16757GeometryCatalogue geometry = 3;
   // @state artifact
-  string selection = 4;
+  Iso16757SelectionRequest selection = 4;
   // @state artifact
-  string part_number_rule = 5;
+  Iso16757PartNumberRule part_number_rule = 5;
   // @state artifact
-  map<string, string> part_number_inputs = 6;
+  map<string, Iso16757CatalogueValue> part_number_inputs = 6;
   // @state artifact
-  string script_limits = 7;
+  Iso16757ScriptLimits script_limits = 7;
   // @state artifact
-  string exchange_process = 8;
+  Iso16757ExchangeProcess exchange_process = 8;
+}
+
+enum Iso16757ConstraintOperator {
+  ISO16757_CONSTRAINT_OPERATOR_UNSPECIFIED = 0;
+  ISO16757_CONSTRAINT_OPERATOR_EQUAL = 1;
+  ISO16757_CONSTRAINT_OPERATOR_NOT_EQUAL = 2;
+  ISO16757_CONSTRAINT_OPERATOR_LESS_THAN = 3;
+  ISO16757_CONSTRAINT_OPERATOR_GREATER_THAN = 4;
+  ISO16757_CONSTRAINT_OPERATOR_IN_RANGE = 5;
+}
+
+enum Iso16757NullState {
+  ISO16757_NULL_STATE_UNSPECIFIED = 0;
+  ISO16757_NULL_STATE_UNAVAILABLE = 1;
+  ISO16757_NULL_STATE_UNKNOWN = 2;
+  ISO16757_NULL_STATE_NOT_APPLICABLE = 3;
+}
+
+enum Iso16757PropertyKind {
+  ISO16757_PROPERTY_KIND_UNSPECIFIED = 0;
+  ISO16757_PROPERTY_KIND_STATIC = 1;
+  ISO16757_PROPERTY_KIND_DYNAMIC = 2;
+  ISO16757_PROPERTY_KIND_SELECTION = 3;
+  ISO16757_PROPERTY_KIND_EXTERNAL = 4;
+}
+
+enum Iso16757SubjectKind {
+  ISO16757_SUBJECT_KIND_UNSPECIFIED = 0;
+  ISO16757_SUBJECT_KIND_PRODUCT_GROUP = 1;
+  ISO16757_SUBJECT_KIND_PRODUCT_CLASS = 2;
+  ISO16757_SUBJECT_KIND_PRODUCT_SPECIALIZATION = 3;
+  ISO16757_SUBJECT_KIND_CATALOGUE_METADATA = 4;
+  ISO16757_SUBJECT_KIND_MANUFACTURER_METADATA = 5;
+  ISO16757_SUBJECT_KIND_PROPERTY_BLOCK = 6;
+  ISO16757_SUBJECT_KIND_PORT = 7;
+  ISO16757_SUBJECT_KIND_INLET = 8;
+  ISO16757_SUBJECT_KIND_OUTLET = 9;
+  ISO16757_SUBJECT_KIND_IN_OUTLET = 10;
+}
+
+enum Iso16757BooleanOperator {
+  ISO16757_BOOLEAN_OPERATOR_UNSPECIFIED = 0;
+  ISO16757_BOOLEAN_OPERATOR_UNION = 1;
+  ISO16757_BOOLEAN_OPERATOR_INTERSECTION = 2;
+  ISO16757_BOOLEAN_OPERATOR_DIFFERENCE = 3;
+}
+
+enum Iso16757SpaceKind {
+  ISO16757_SPACE_KIND_UNSPECIFIED = 0;
+  ISO16757_SPACE_KIND_OVERALL = 1;
+  ISO16757_SPACE_KIND_OPERATION = 2;
+  ISO16757_SPACE_KIND_ACCESS = 3;
+  ISO16757_SPACE_KIND_PLACEMENT_TRANSPORTATION = 4;
+  ISO16757_SPACE_KIND_INSTALLATION = 5;
+}
+
+enum Iso16757ExchangeProcess {
+  ISO16757_EXCHANGE_PROCESS_UNSPECIFIED = 0;
+  ISO16757_EXCHANGE_PROCESS_CREATE_FROM_DICTIONARY = 1;
+  ISO16757_EXCHANGE_PROCESS_PROVIDE_CATALOGUE = 2;
+  ISO16757_EXCHANGE_PROCESS_DETERMINE_PRODUCT = 3;
+  ISO16757_EXCHANGE_PROCESS_INTEGRATE_INTO_SYSTEM = 4;
+  ISO16757_EXCHANGE_PROCESS_EXCHANGE_SYSTEM_MODEL = 5;
+}
+
+enum Iso16757EditionProfile {
+  ISO16757_EDITION_PROFILE_UNSPECIFIED = 0;
+  ISO16757_EDITION_PROFILE_PART1_2015 = 1;
+  ISO16757_EDITION_PROFILE_PART2_2016 = 2;
+  ISO16757_EDITION_PROFILE_PART4_2025 = 3;
+  ISO16757_EDITION_PROFILE_PART5_2025 = 4;
+  ISO16757_EDITION_PROFILE_FULL_PUBLISHED = 5;
+}
+
+enum Iso16757RelationshipKind {
+  ISO16757_RELATIONSHIP_KIND_UNSPECIFIED = 0;
+  ISO16757_RELATIONSHIP_KIND_IS_SUBTYPE_OF = 1;
+  ISO16757_RELATIONSHIP_KIND_HAS_PART = 2;
+  ISO16757_RELATIONSHIP_KIND_HAS_BLOCK = 3;
+  ISO16757_RELATIONSHIP_KIND_IS_DEPENDENT_ON = 4;
+  ISO16757_RELATIONSHIP_KIND_IS_SUBKIND_OF = 5;
+}
+
+message Iso16757LocalizedText {
+  string locale = 1;
+  string text = 2;
+}
+
+message Iso16757Names {
+  Iso16757LocalizedText preferred = 1;
+  optional string short_name = 2;
+  repeated Iso16757LocalizedText alternatives = 3;
+}
+
+message Iso16757DimensionSignature {
+  sint32 length = 1;
+  sint32 mass = 2;
+  sint32 time = 3;
+  sint32 temperature = 4;
+}
+
+message Iso16757CatalogueUnit {
+  string symbol = 1;
+  Iso16757DimensionSignature dimension = 2;
+  double si_factor = 3;
+}
+
+message Iso16757Cardinality {
+  uint32 min = 1;
+  optional uint32 max = 2;
+}
+
+message Iso16757CatalogueValue {
+  message Controlled { string value = 1; string list_id = 2; }
+  message Quantity { double value = 1; Iso16757CatalogueUnit unit = 2; }
+  message Range { double min = 1; double max = 2; optional Iso16757CatalogueUnit unit = 3; }
+  message List { repeated Iso16757CatalogueValue items = 1; }
+  oneof kind {
+    bool boolean = 1;
+    sint64 integer = 2;
+    double decimal = 3;
+    string text = 4;
+    string identifier = 5;
+    string enumeration = 6;
+    Controlled controlled = 7;
+    Quantity quantity = 8;
+    Range range = 9;
+    Iso16757NullState null_state = 10;
+    string reference = 11;
+    List list = 12;
+  }
+}
+
+message Iso16757ProductGroup {
+  string id = 1;
+  Iso16757Names names = 2;
+  optional string dictionary_subject_id = 3;
+}
+
+message Iso16757ProductClass {
+  string id = 1;
+  string group_id = 2;
+  optional string parent_id = 3;
+  Iso16757Names names = 4;
+  repeated string required_property_ids = 5;
+  repeated string optional_property_ids = 6;
+}
+
+message Iso16757ProductSeries {
+  string id = 1;
+  string class_id = 2;
+  Iso16757Names names = 3;
+  map<string, Iso16757CatalogueValue> shared_property_values = 4;
+  optional string geometry_id = 5;
+}
+
+message Iso16757PropertyValue {
+  string definition_id = 1;
+  Iso16757CatalogueValue value = 2;
+  optional string function_id = 3;
+}
+
+message Iso16757ParameterDomain {
+  string parameter_id = 1;
+  repeated Iso16757CatalogueValue allowed_values = 2;
+  optional Iso16757CatalogueValue default_value = 3;
+}
+
+message Iso16757ProductVariant {
+  string id = 1;
+  map<string, Iso16757CatalogueValue> parameter_values = 2;
+  repeated Iso16757PropertyValue property_values = 3;
+  optional string article_number = 4;
+  optional string geometry_id = 5;
+  optional Iso16757Type5Evidence type5 = 6;
+}
+
+message Iso16757Product {
+  string id = 1;
+  string series_id = 2;
+  Iso16757Names names = 3;
+  repeated Iso16757ParameterDomain parameter_domains = 4;
+  repeated Iso16757ProductVariant variants = 5;
+  repeated Iso16757PropertyValue static_properties = 6;
+  optional Iso16757Type5Evidence type5 = 7;
+}
+
+message Iso16757ProductIndex {
+  string id = 1;
+  string product_id = 2;
+  optional string variant_id = 3;
+  repeated string search_tags = 4;
+}
+
+message Iso16757PropertyDefinition {
+  string id = 1;
+  Iso16757Names names = 2;
+  string data_type = 3;
+  optional Iso16757CatalogueUnit unit = 4;
+  Iso16757Cardinality cardinality = 5;
+  Iso16757PropertyKind kind = 6;
+  optional string dictionary_property_id = 7;
+}
+
+message Iso16757Subject {
+  string id = 1;
+  Iso16757SubjectKind kind = 2;
+  Iso16757Names names = 3;
+  Iso16757LocalizedText definition = 4;
+  optional string parent_id = 5;
+}
+
+message Iso16757BoundingBox {
+  repeated double min = 1;
+  repeated double max = 2;
+}
+
+message Iso16757SpaceEnvelope {
+  string id = 1;
+  Iso16757SpaceKind kind = 2;
+  Iso16757BoundingBox bounds = 3;
+}
+
+message Iso16757SurfaceDefinition {
+  string id = 1;
+  string purpose = 2;
+  Iso16757BoundingBox bounds = 3;
+}
+
+message Iso16757PortDefinition {
+  string id = 1;
+  string medium = 2;
+  repeated double position = 3;
+  repeated double direction = 4;
+  string port_type = 5;
+}
+
+message Iso16757GeometryNode {
+  message Primitive { string kind = 1; map<string, double> parameters = 2; }
+  message Transform { repeated double translation = 1; repeated double rotation_deg = 2; Iso16757GeometryNode child = 3; }
+  message Boolean { Iso16757BooleanOperator operator = 1; repeated Iso16757GeometryNode children = 2; }
+  message Reference { string geometry_id = 1; }
+  oneof node {
+    Primitive primitive = 1;
+    Transform transform = 2;
+    Boolean boolean = 3;
+    Reference reference = 4;
+  }
+}
+
+message Iso16757GeometryObject {
+  string id = 1;
+  optional Iso16757GeometryNode shape = 2;
+  optional Iso16757GeometryNode symbolic = 3;
+  repeated Iso16757SpaceEnvelope spaces = 4;
+  repeated Iso16757SurfaceDefinition surfaces = 5;
+  repeated Iso16757PortDefinition ports = 6;
+  map<string, string> parameter_bindings = 7;
+}
+
+message Iso16757SelectionConstraint {
+  string id = 1;
+  string property_id = 2;
+  Iso16757ConstraintOperator operator = 3;
+  Iso16757CatalogueValue value = 4;
+}
+
+message Iso16757PartNumberRule {
+  message Row { map<string, string> cells = 1; }
+  message Table { repeated Row rows = 1; string output_column = 2; }
+  message Script { string function_id = 1; string source = 2; }
+  oneof rule {
+    string literal = 1;
+    Table table = 2;
+    Script script = 3;
+  }
+}
+
+message Iso16757DictionaryRef {
+  string id = 1;
+  string version = 2;
+}
+
+message Iso16757Lifecycle {
+  string revision = 1;
+  string status = 2;
+  optional string valid_from = 3;
+  optional string valid_to = 4;
+}
+
+message Iso16757CatalogueMetadata {
+  Iso16757Names names = 1;
+  Iso16757Lifecycle lifecycle = 2;
+  Iso16757EditionProfile edition_profile = 3;
+}
+
+message Iso16757Manufacturer {
+  string id = 1;
+  Iso16757Names names = 2;
+}
+
+message Iso16757AccessoryRelationship {
+  string accessory_product_id = 1;
+  bool required = 2;
+  Iso16757Cardinality quantity = 3;
+  optional string compatibility_condition = 4;
+}
+
+message Iso16757AccessoryRelationshipRows {
+  repeated Iso16757AccessoryRelationship rows = 1;
+}
+
+message Iso16757CompositionRelationship {
+  string component_product_id = 1;
+  uint32 quantity = 2;
+}
+
+message Iso16757CompositionRelationshipRows {
+  repeated Iso16757CompositionRelationship rows = 1;
+}
+
+message Iso16757DescriptiveObject {
+  string id = 1;
+  string media_type = 2;
+  string uri = 3;
+  optional string language = 4;
+  optional string checksum = 5;
+}
+
+message Iso16757ExtensionBag {
+  map<string, string> fields = 1;
+}
+
+message Iso16757Catalogue {
+  string id = 1;
+  Iso16757CatalogueMetadata metadata = 2;
+  Iso16757Manufacturer manufacturer = 3;
+  Iso16757DictionaryRef dictionary = 4;
+  repeated Iso16757ProductGroup product_groups = 5;
+  repeated Iso16757ProductClass product_classes = 6;
+  repeated Iso16757ProductSeries product_series = 7;
+  repeated Iso16757Product products = 8;
+  repeated Iso16757ProductIndex product_indexes = 9;
+  repeated Iso16757PropertyDefinition property_definitions = 10;
+  map<string, Iso16757AccessoryRelationshipRows> accessories = 11;
+  map<string, Iso16757CompositionRelationshipRows> compositions = 12;
+  repeated Iso16757DescriptiveObject descriptive_objects = 13;
+  Iso16757ExtensionBag extensions = 14;
+}
+
+message Iso16757Relationship {
+  string id = 1;
+  Iso16757RelationshipKind kind = 2;
+  string source_id = 3;
+  string target_id = 4;
+  Iso16757Cardinality cardinality = 5;
+}
+
+message Iso16757ValueConstraint {
+  optional double min = 1;
+  optional double max = 2;
+  repeated string allowed_values = 3;
+}
+
+message Iso16757DictionaryProperty {
+  string id = 1;
+  Iso16757Names names = 2;
+  Iso16757PropertyKind kind = 3;
+  string data_type = 4;
+  optional Iso16757CatalogueUnit unit = 5;
+  repeated string applicable_subject_ids = 6;
+  repeated Iso16757ValueConstraint value_constraints = 7;
+}
+
+message Iso16757ControlledValueList {
+  string id = 1;
+  repeated string values = 2;
+  repeated string context_subject_ids = 3;
+}
+
+message Iso16757Dictionary {
+  Iso16757DictionaryRef reference = 1;
+  repeated Iso16757Subject subjects = 2;
+  repeated Iso16757Relationship relationships = 3;
+  repeated Iso16757DictionaryProperty properties = 4;
+  repeated Iso16757ControlledValueList controlled_lists = 5;
+  repeated Iso16757Subject meta_subjects = 6;
+}
+
+message Iso16757PrimitiveKind {
+  string id = 1;
+  repeated string parameters = 2;
+}
+
+message Iso16757GeometryCatalogue {
+  map<string, Iso16757GeometryObject> objects = 1;
+  repeated Iso16757PrimitiveKind primitive_registry = 2;
+}
+
+message Iso16757SelectionRequest {
+  string class_id = 1;
+  repeated Iso16757SelectionConstraint constraints = 2;
+  optional string series_id = 3;
+}
+
+message Iso16757ScriptLimits {
+  uint32 max_steps = 1;
+  uint32 max_recursion = 2;
+  uint64 timeout_ms = 3;
 }
 
 enum Iso16757RecognitionResult {
@@ -36,5 +445,5 @@ message Iso16757RecognitionAssessment {
 
 message Iso16757Type5Evidence {
   string geometry_id = 1;
-  Iso16757RecognitionAssessment recognition = 2;
+  optional Iso16757RecognitionAssessment recognition = 2;
 }

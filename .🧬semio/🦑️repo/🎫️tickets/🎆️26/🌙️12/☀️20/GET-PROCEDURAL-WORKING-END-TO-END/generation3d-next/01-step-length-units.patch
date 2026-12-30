@@ -1,0 +1,508 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/📏️measure-utilities-and-io/🦀️.rs	2026-12-22 23:44:58
+@@ -187,7 +187,7 @@
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         self.0.with_kernel(|kernel| {
+             let data = read_text(input, "data")?;
+-            let handle = semio_s_artifact_stdio_step::geometry::import_step_solid(kernel, &data).map_err(|error| map_kernel_error(&error))?;
++            let (handle, _adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(kernel, &data).map_err(|error| map_kernel_error(&error))?;
+             Ok(channel_output("geometry", geometry_dict(kernel, &handle)?))
+         })
+     }
+diff -ruN a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs
+--- a/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/📐️cad/🗿️artifacts/📐️cad/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs	2026-12-22 23:44:58
+@@ -390,7 +390,7 @@
+ /// 🧊️ Imports actual STEP topology and transfers its owned snapshot with the model element.
+ pub fn import_step_object(text: &str) -> Option<CadImportedObject> {
+     let mut kernel = semio_s_artifact_cad_cad_inferences::cad_brep_kernel();
+-    let handle = semio_s_artifact_stdio_step::geometry::import_step_solid(&mut kernel, text).ok()?;
++    let (handle, _adjustments) = semio_s_artifact_stdio_step::geometry::import_step_solid(&mut kernel, text).ok()?;
+     Some(model_element_from_solid_handle(&kernel, "object-step", handle))
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🏗️solid-builder/🦀️.rs	2026-12-22 23:44:48
+@@ -8,6 +8,13 @@
+     ArenaId::from_raw(0, 0)
+ }
+ 
++/// 🧊️ The solid instances of a document in the order they are built.
++pub(super) fn solid_ids(entities: &HashMap<u64, StepEntity>) -> Vec<u64> {
++    let mut ids: Vec<u64> = entities.iter().filter(|(_, entity)| matches!(entity.entity_type.as_str(), "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS")).map(|(&id, _)| id).collect();
++    ids.sort_unstable();
++    ids
++}
++
+ pub(super) struct StepBuilder<'a> {
+     pub(super) body: &'a mut Body,
+     pub(super) entities: &'a HashMap<u64, StepEntity>,
+@@ -23,8 +30,7 @@
+     }
+ 
+     pub(super) fn build_all_solids(&mut self) -> Result<(), StepError> {
+-        let brep_ids: Vec<u64> = self.entities.iter().filter(|(_, e)| matches!(e.entity_type.as_str(), "MANIFOLD_SOLID_BREP" | "BREP_WITH_VOIDS")).map(|(&id, _)| id).collect();
+-        for brep_id in brep_ids {
++        for brep_id in solid_ids(self.entities) {
+             self.build_solid(brep_id)?;
+         }
+         Ok(())
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📏️import-contract/🦀️.rs	2026-12-22 23:44:48
+@@ -1,41 +1,105 @@
+-//! 📏️ Import contract: the declared length unit of a STEP document and the typed refusals of its readers. See [`super`].
++//! 📏️ Import contract: the declared length units of a STEP document, what a reader adjusted and the typed refusals of its readers. See [`super`].
+ 
+ /// 🚫️ The document holds more than one solid.
+ pub const MULTIPLE_SOLIDS: &str = "step.import.multiple-solids: the document holds several solids, only a single solid can be imported / das Dokument enthält mehrere Körper, nur ein einzelner Körper kann importiert werden";
+-/// 🚫️ The document declares a length unit other than an SI metre multiple.
+-pub const UNSUPPORTED_LENGTH_UNIT: &str = "step.import.length-unit: the length unit of the document is not a supported SI metre unit / die Längeneinheit des Dokuments ist keine unterstützte SI-Meter-Einheit";
+-/// 🚫️ The document declares two different length units.
++/// 🚫️ A declared length unit has no readable factor and the reader has no way to report an assumed one.
++pub const UNSUPPORTED_LENGTH_UNIT: &str = "step.import.length-unit: a length unit of the document has no readable factor and this import cannot report an assumed one / eine Längeneinheit des Dokuments hat keinen lesbaren Faktor, und dieser Import kann keinen angenommenen melden";
++/// 🚫️ The document declares two different length units and the reader cannot assign them to solids.
+ pub const MIXED_LENGTH_UNITS: &str = "step.import.mixed-length-units: the document declares different length units / das Dokument vereinbart verschiedene Längeneinheiten";
+ 
+-/// 📏️ Millimetres per coordinate unit declared by one complex instance, `None` for an instance that declares no length unit.
+-///
+-/// 🔗️ [ISO 10303-41 `si_unit`](https://www.iso.org/standard/78579.html)
+-pub fn declared_millimetres(instance: &str) -> Option<Result<f64, &'static str>> {
+-    if !instance.contains("LENGTH_UNIT") {
+-        return None;
++/// 🔧️ What a STEP reader adjusted so that the document still has a result.
++#[derive(Clone, Debug, PartialEq)]
++pub enum StepAdjustment {
++    LengthUnitConverted { unit: String, millimetres: f64 },
++    LengthUnitAssumed,
++}
++
++impl StepAdjustment {
++    /// 🔖️ Stable language-neutral identifier.
++    pub const fn code(&self) -> &'static str {
++        match self {
++            Self::LengthUnitConverted { .. } => "step.import.length-unit-converted",
++            Self::LengthUnitAssumed => "step.import.length-unit-assumed",
++        }
+     }
+-    let arguments = instance.split_once("SI_UNIT").and_then(|(_, rest)| rest.trim_start().strip_prefix('(')).and_then(|rest| rest.split_once(')')).and_then(|(arguments, _)| arguments.split_once(','));
+-    let factor = match arguments {
+-        Some((prefix, name)) if !instance.contains("CONVERSION_BASED_UNIT") && name.trim() == ".METRE." => match prefix.trim() {
+-            "$" => Some(1000.0),
+-            ".MICRO." => Some(0.001),
+-            ".MILLI." => Some(1.0),
+-            ".CENTI." => Some(10.0),
+-            ".DECI." => Some(100.0),
+-            ".KILO." => Some(1_000_000.0),
+-            _ => None,
+-        },
+-        _ => None,
+-    };
+-    Some(factor.ok_or(UNSUPPORTED_LENGTH_UNIT))
++
++    /// 🌍️ What was adjusted, in English and German.
++    pub fn text(&self) -> (String, String) {
++        match self {
++            Self::LengthUnitConverted { unit, millimetres } => (format!("Lengths converted from the unit {unit} (1 {unit} = {millimetres} mm)"), format!("Längen aus der Einheit {unit} umgerechnet (1 {unit} = {millimetres} mm)")),
++            Self::LengthUnitAssumed => ("A length unit of the file has no readable factor: its numbers were read as millimetres".into(), "Eine Längeneinheit der Datei hat keinen lesbaren Faktor: ihre Zahlen wurden als Millimeter gelesen".into()),
++        }
++    }
+ }
+ 
+-/// 📏️ Folds one more declaration into the document unit, refusing a disagreement.
+-pub(super) fn merge_millimetres(known: Option<f64>, instance: &str) -> Result<Option<f64>, &'static str> {
+-    match declared_millimetres(instance) {
+-        None => Ok(known),
+-        Some(Err(refusal)) => Err(refusal),
+-        Some(Ok(factor)) if known.is_some_and(|previous| previous != factor) => Err(MIXED_LENGTH_UNITS),
+-        Some(Ok(factor)) => Ok(Some(factor)),
++impl std::fmt::Display for StepAdjustment {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        let (english, german) = self.text();
++        write!(formatter, "{}: {english} / {german}", self.code())
+     }
++}
++
++/// 🔎️ Whether a complex instance is a length unit.
++pub(super) fn is_length_unit(instance: &str) -> bool {
++    instance.contains("LENGTH_UNIT")
++}
++
++/// 🔗️ The first instance reference in `text`.
++pub(super) fn first_reference(text: &str) -> Option<u64> {
++    let digits = text.split_once('#')?.1;
++    digits[..digits.find(|next: char| !next.is_ascii_digit()).unwrap_or(digits.len())].parse().ok()
++}
++
++fn conversion(instance: &str) -> Option<(&str, u64)> {
++    let arguments = instance.split_once("CONVERSION_BASED_UNIT")?.1.trim_start().strip_prefix('(')?.trim_start().strip_prefix('\'')?;
++    let (name, rest) = arguments.split_once('\'')?;
++    Some((name, first_reference(rest)?))
++}
++
++fn measured(measure: &str) -> Option<(f64, u64)> {
++    let (value, rest) = measure.split_once("LENGTH_MEASURE(")?.1.split_once(')')?;
++    Some((value.trim().parse().ok()?, first_reference(rest)?))
++}
++
++/// ⚓️ The unit a conversion-based unit is defined in, which declares nothing by itself.
++pub(super) fn conversion_base<'a>(instance: &str, lookup: &dyn Fn(u64) -> Option<&'a str>) -> Option<u64> {
++    measured(lookup(conversion(instance)?.1)?).map(|(_, base)| base)
++}
++
++/// 📏️ Name and millimetres of the length unit a complex instance declares, `None` when no factor can be read.
++///
++/// 🔗️ [ISO 10303-41 `si_unit`, `conversion_based_unit`](https://www.iso.org/standard/78579.html)
++pub(super) fn length_unit<'a>(instance: &str, lookup: &dyn Fn(u64) -> Option<&'a str>, depth: u8) -> Option<(String, f64)> {
++    if instance.contains("CONVERSION_BASED_UNIT") {
++        let (name, measure) = conversion(instance)?;
++        let (value, base) = measured(lookup(measure)?)?;
++        let factor = value * length_unit(lookup(base)?, lookup, depth.checked_sub(1)?)?.1;
++        return (factor.is_finite() && factor > 0.0).then(|| (name.to_string(), factor));
++    }
++    let (prefix, name) = instance.split_once("SI_UNIT")?.1.trim_start().strip_prefix('(')?.split_once(')')?.0.split_once(',')?;
++    if name.trim() != ".METRE." {
++        return None;
++    }
++    let prefix = prefix.trim();
++    let millimetres = match prefix {
++        "$" => 1e3,
++        ".EXA." => 1e21,
++        ".PETA." => 1e18,
++        ".TERA." => 1e15,
++        ".GIGA." => 1e12,
++        ".MEGA." => 1e9,
++        ".KILO." => 1e6,
++        ".HECTO." => 1e5,
++        ".DECA." => 1e4,
++        ".DECI." => 1e2,
++        ".CENTI." => 1e1,
++        ".MILLI." => 1.0,
++        ".MICRO." => 1e-3,
++        ".NANO." => 1e-6,
++        ".PICO." => 1e-9,
++        ".FEMTO." => 1e-12,
++        ".ATTO." => 1e-15,
++        _ => return None,
++    };
++    Some((format!("{}metre", prefix.trim_matches(['.', '$']).to_ascii_lowercase()), millimetres))
+ }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/📥️retained-read/🦀️.rs	2026-12-22 23:44:48
+@@ -25,6 +25,7 @@
+ const MAX_ROW: usize = 1024;
+ const MAX_PROBES: usize = 32;
+ const MAX_FACES: usize = 64;
++const MAX_UNITS: usize = 8;
+ 
+ #[derive(Clone, Copy, Default)]
+ struct Span { id: u64, start: usize, end: usize }
+@@ -125,14 +126,15 @@
+     spline: bool,
+     charts: [Chart; 6],
+     face: usize,
+-    millimetres: Option<f64>,
++    units: [u64; MAX_UNITS],
++    unit_count: usize,
+     result: Option<StepSolid>,
+ }
+ 
+ impl StepSolidDecode {
+     /// 📎 Binds the decoder to the immutable original text.
+     pub fn new(source: &str) -> Self {
+-        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solid: 0, shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, millimetres: None, result: None }
++        Self { source: source_key(source), stage: Stage::Count, input: 0, statement: 0, quoted: false, comment: false, section: 0, count: 0, table: Vec::new(), solid: 0, shell: [0; MAX_FACES], face_count: 0, faces: [Face::default(); MAX_FACES], orthogonal: OrthogonalProof::new(), rounded: None, cylinder: [CylinderFace::Empty; 3], spline: false, charts: [Chart::default(); 6], face: 0, units: [0; MAX_UNITS], unit_count: 0, result: None }
+     }
+ 
+     /// 🪙 Quotes the next bounded read, index transition, or release.
+@@ -307,8 +309,9 @@
+             }
+             Stage::Release => {
+                 receipt.released_bytes = self.retained_bytes();
++                let millimetres = self.millimetres(source)?;
+                 self.table = Vec::new();
+-                self.result = self.result.map(|solid| solid.scaled(self.millimetres.unwrap_or(1.0)));
++                self.result = self.result.map(|solid| solid.scaled(millimetres));
+                 self.stage = Stage::Ready;
+             }
+             Stage::Ready => return Err(invalid("STEP decoder is already complete")),
+@@ -365,8 +368,10 @@
+                     let (id, body) = row.split_once('=').ok_or_else(|| invalid("STEP instance has no definition"))?;
+                     let id = reference(id)?;
+                     let body = trivia(body)?;
+-                    if body.starts_with('(') {
+-                        self.millimetres = super::import_contract::merge_millimetres(self.millimetres, body).map_err(unsupported)?;
++                    if body.starts_with('(') && super::import_contract::is_length_unit(body) {
++                        if self.unit_count == MAX_UNITS { return Err(unsupported("STEP length unit count exceeds the retained parser limit")); }
++                        self.units[self.unit_count] = id;
++                        self.unit_count += 1;
+                     }
+                     if let Some((kind, _)) = body.split_once('(') {
+                         let kind = kind.trim();
+@@ -386,6 +391,22 @@
+             }
+             _ => Err(invalid("unexpected STEP exchange statement")),
+         }
++    }
++
++    fn millimetres(&self, source: &str) -> Result<f64, ValueError> {
++        let lookup = |id: u64| {
++            let span = self.table[self.slot(id).ok()?];
++            (span.id == id && id != 0).then(|| &source[span.start..span.end])
++        };
++        let units = &self.units[..self.unit_count];
++        let mut known = None;
++        for &id in units {
++            if units.iter().any(|&other| lookup(other).and_then(|instance| super::import_contract::conversion_base(instance, &lookup)) == Some(id)) { continue; }
++            let (_, millimetres) = lookup(id).and_then(|instance| super::import_contract::length_unit(instance, &lookup, 8)).ok_or_else(|| unsupported(super::UNSUPPORTED_LENGTH_UNIT))?;
++            if known.is_some_and(|previous| previous != millimetres) { return Err(unsupported(super::MIXED_LENGTH_UNITS)); }
++            known = Some(millimetres);
++        }
++        Ok(known.unwrap_or(1.0))
+     }
+ 
+     fn table_len(&self) -> usize { (self.count * 2).next_power_of_two() }
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🦀️.rs	2026-12-22 23:44:48
+@@ -93,7 +93,7 @@
+ 
+ #[path = "📏️import-contract/🦀️.rs"]
+ mod import_contract;
+-pub use import_contract::{declared_millimetres, MIXED_LENGTH_UNITS, MULTIPLE_SOLIDS, UNSUPPORTED_LENGTH_UNIT};
++pub use import_contract::{StepAdjustment, MIXED_LENGTH_UNITS, MULTIPLE_SOLIDS, UNSUPPORTED_LENGTH_UNIT};
+ 
+ #[path = "✍️writer/🦀️.rs"]
+ mod writer;
+@@ -147,28 +147,37 @@
+     import_step_in(kernel, text, StepLengthUnit::Millimetres)
+ }
+ 
+-/// 📏️ [`import_step`] into a model in `unit`: coordinates follow the length unit the document declares, or are kept when it declares none.
++/// 📥️ The registered shapes of a STEP document and what was adjusted to read them.
++#[derive(Debug)]
++pub struct StepImport {
++    pub shapes: Vec<semio_framework_3d_brep_engine::GeometryHandle>,
++    pub adjustments: Vec<StepAdjustment>,
++}
++
++/// 📏️ [`import_step`] into a model in `unit`: coordinates follow the length unit each solid's representation context declares, or are kept when the document declares none. A unit without a readable factor is refused here, because nothing can be reported; see [`import_step_reported`].
+ pub fn import_step_in(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str, unit: StepLengthUnit) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+-    let refused = |refusal: &str| semio_framework_3d_brep_engine::BrepError::InvalidInput(refusal.to_string());
+-    let declared = document_millimetres(text).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))?.map_err(refused)?;
+-    let scale = declared.map_or(1.0, |millimetres| millimetres / unit.millimetres());
+-    if scale == 1.0 {
+-        return import_step_document(kernel, text);
++    let document = read_document(text)?;
++    if document.units.iter().any(|declared| matches!(declared, Some(None))) {
++        return Err(semio_framework_3d_brep_engine::BrepError::InvalidInput(UNSUPPORTED_LENGTH_UNIT.to_string()));
+     }
+-    let mut staging = semio_framework_3d_brep_engine::Brep::new();
+-    import_step_document(&mut staging, text)?.iter().map(|handle| {
+-        let scaled = staging.scale_sync(handle, scale, [0.0; 3])?;
+-        kernel.import_shape(&staging.export_shape(&scaled)?)
+-    }).collect()
++    merge_document(kernel, document, unit).map(|imported| imported.shapes)
+ }
+ 
++/// 🧾️ [`import_step_in`] together with what was adjusted; a unit without a readable factor is read as millimetres.
++pub fn import_step_reported(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str, unit: StepLengthUnit) -> Result<StepImport,semio_framework_3d_brep_engine::BrepError> {
++    let document = read_document(text)?;
++    merge_document(kernel, document, unit)
++}
++
+ /// 🧊️ The single solid of a document in a millimetre model; a document with several solids is refused before the session changes.
+-pub fn import_step_solid(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<semio_framework_3d_brep_engine::GeometryHandle,semio_framework_3d_brep_engine::BrepError> {
+-    let solids = read_step(text).map_err(|error| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string()))?.solids.iter().count();
+-    if solids > 1 {
++pub fn import_step_solid(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<(semio_framework_3d_brep_engine::GeometryHandle,Vec<StepAdjustment>),semio_framework_3d_brep_engine::BrepError> {
++    let document = read_document(text)?;
++    if document.units.len() > 1 {
+         return Err(semio_framework_3d_brep_engine::BrepError::InvalidInput(MULTIPLE_SOLIDS.to_string()));
+     }
+-    import_step(kernel, text)?.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)
++    let mut imported = merge_document(kernel, document, StepLengthUnit::Millimetres)?;
++    let solid = imported.shapes.pop().ok_or(semio_framework_3d_brep_engine::BrepError::EmptyResult)?;
++    Ok((solid, imported.adjustments))
+ }
+ 
+ fn import_step_document(kernel: &mut semio_framework_3d_brep_engine::Brep, text: &str) -> Result<Vec<semio_framework_3d_brep_engine::GeometryHandle>,semio_framework_3d_brep_engine::BrepError> {
+@@ -176,9 +185,69 @@
+     Ok(kernel.merge_representation(body))
+ }
+ 
+-fn document_millimetres(text: &str) -> Result<Result<Option<f64>, &'static str>, StepError> {
+-    let entities = parse_step_entities(text)?;
+-    Ok(entities.values().filter(|entity| entity.entity_type.is_empty()).try_fold(None, |known, entity| import_contract::merge_millimetres(known, &entity.attrs)))
++/// 📐️ What the length unit of one solid says: nothing, an unreadable unit, or its name and millimetres.
++type DeclaredUnit = Option<Option<(String, f64)>>;
++
++struct StepDocument {
++    body: Body,
++    units: Vec<DeclaredUnit>,
++}
++
++fn read_document(text: &str) -> Result<StepDocument, semio_framework_3d_brep_engine::BrepError> {
++    let operation = |error: StepError| semio_framework_3d_brep_engine::BrepError::Operation(error.to_string());
++    let entities = parse_step_entities(text).map_err(operation)?;
++    let mut body = Body::new();
++    let mut rec = OpRecorder::new();
++    StepBuilder::new(&mut body, &entities, &mut rec).build_all_solids().map_err(operation)?;
++    Ok(StepDocument { body, units: solid_units(&entities) })
++}
++
++/// 📏️ The length unit of every solid in build order: the one its representation context assigns, else the first unit the document declares for itself.
++fn solid_units(entities: &HashMap<u64, StepEntity>) -> Vec<DeclaredUnit> {
++    let lookup = |id: u64| entities.get(&id).map(|entity| entity.attrs.as_str());
++    let declarations: Vec<(u64, &str)> = entities.iter().filter(|(_, entity)| entity.entity_type.is_empty() && import_contract::is_length_unit(&entity.attrs)).map(|(&id, entity)| (id, entity.attrs.as_str())).collect();
++    let bases: std::collections::HashSet<u64> = declarations.iter().filter_map(|(_, instance)| import_contract::conversion_base(instance, &lookup)).collect();
++    let fallback = declarations.iter().filter(|(id, _)| !bases.contains(id)).min_by_key(|(id, _)| *id).map(|(_, instance)| *instance);
++    let mut assigned: HashMap<u64, &str> = HashMap::new();
++    let mut representations: Vec<(u64, &StepEntity)> = entities.iter().filter(|(_, entity)| entity.entity_type.ends_with("SHAPE_REPRESENTATION")).map(|(&id, entity)| (id, entity)).collect();
++    representations.sort_unstable_by_key(|(id, _)| *id);
++    for (_, representation) in representations {
++        let mut items = parse_refs(&representation.attrs);
++        let Some(context) = items.pop().and_then(lookup) else { continue };
++        let Some((_, units)) = context.split_once("GLOBAL_UNIT_ASSIGNED_CONTEXT") else { continue };
++        let units = units.split_once(')').map_or(units, |(units, _)| units);
++        let Some(instance) = parse_refs(units).into_iter().filter_map(lookup).find(|instance| import_contract::is_length_unit(instance)) else { continue };
++        for item in items {
++            assigned.entry(item).or_insert(instance);
++        }
++    }
++    solid_ids(entities).iter().map(|id| assigned.get(id).copied().or(fallback).map(|instance| import_contract::length_unit(instance, &lookup, 8))).collect()
++}
++
++fn merge_document(kernel: &mut semio_framework_3d_brep_engine::Brep, document: StepDocument, unit: StepLengthUnit) -> Result<StepImport, semio_framework_3d_brep_engine::BrepError> {
++    let mut adjustments = Vec::new();
++    let factors: Vec<f64> = document.units.iter().map(|declared| {
++        let Some(declared) = declared else { return 1.0 };
++        let millimetres = declared.as_ref().map_or(1.0, |(_, millimetres)| *millimetres);
++        let factor = millimetres / unit.millimetres();
++        let adjustment = match declared {
++            None => Some(StepAdjustment::LengthUnitAssumed),
++            Some((name, _)) => (factor != 1.0).then(|| StepAdjustment::LengthUnitConverted { unit: name.clone(), millimetres }),
++        };
++        if let Some(adjustment) = adjustment.filter(|adjustment| !adjustments.contains(adjustment)) {
++            adjustments.push(adjustment);
++        }
++        factor
++    }).collect();
++    if factors.iter().all(|factor| *factor == 1.0) {
++        return Ok(StepImport { shapes: kernel.merge_representation(document.body), adjustments });
++    }
++    let mut staging = semio_framework_3d_brep_engine::Brep::new();
++    let shapes = staging.merge_representation(document.body).iter().zip(factors).map(|(handle, factor)| {
++        let scaled = if factor == 1.0 { handle.clone() } else { staging.scale_sync(handle, factor, [0.0; 3])? };
++        kernel.import_shape(&staging.export_shape(&scaled)?)
++    }).collect::<Result<_, _>>()?;
++    Ok(StepImport { shapes, adjustments })
+ }
+ /// 📤️ Owner-supplied STEP solid export codec.
+ pub struct StepSolidExporter;
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.test.ts b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.test.ts
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.test.ts	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.test.ts	2026-12-22 23:44:48
+@@ -0,0 +1,37 @@
++import { expect, test } from "bun:test";
++import loadManifold from "manifold-3d";
++import { Box3, BoxGeometry, Vector3 } from "three";
++import rows from "./import-adjustments.tsv" with { type: "text" };
++
++const wasm = await loadManifold();
++wasm.setup();
++
++const si: Record<string, number> = { $: 1e3, ".HECTO.": 1e5, ".MILLI.": 1 };
++
++function millimetres(declaration: string): number | undefined {
++  const instances = new Map<string, string>([["0", declaration.split(";")[0]!]]);
++  for (const [, id, body] of declaration.matchAll(/#(\d+) = ([^;]+);/g)) instances.set(id!, body!);
++  const read = (id: string): number | undefined => {
++    const body = instances.get(id);
++    if (body === undefined) return undefined;
++    const conversion = body.match(/CONVERSION_BASED_UNIT\('[^']*',#(\d+)\)/);
++    if (!conversion) return si[body.match(/SI_UNIT\(([^,]+),/)![1]!];
++    const measure = instances.get(conversion[1]!)?.match(/LENGTH_MEASURE\(([^)]+)\),#(\d+)/);
++    const base = measure && read(measure[2]!);
++    return base === undefined || base === null ? undefined : Number(measure![1]) * base;
++  };
++  return read("0");
++}
++
++test("the unit chain and the box measures agree with the fixture", () => {
++  for (const row of rows.trim().split("\n")) {
++    const [name, declaration, expected, code] = row.split("\t");
++    const factor = Number(expected);
++    const read = millimetres(declaration!);
++    expect(read === undefined, name).toBe(code === "step.import.length-unit-assumed");
++    expect((read ?? 1) / factor, name).toBeCloseTo(1, 12);
++    expect(wasm.Manifold.cube([2, 3, 4]).scale([factor, factor, factor]).volume() / (24 * factor ** 3), name).toBeCloseTo(1, 9);
++    const region = new Box3().setFromBufferAttribute(new BoxGeometry(2, 3, 4).scale(factor, factor, factor).getAttribute("position") as never);
++    expect(region.getSize(new Vector3()).z / factor, name).toBeCloseTo(4, 6);
++  }
++});
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/import-adjustments.tsv	2026-12-22 23:44:48
+@@ -0,0 +1,5 @@
++inch	( CONVERSION_BASED_UNIT('INCH',#900001) LENGTH_UNIT() NAMED_UNIT(*) ); #900001 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#900002); #900002 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );	25.4	step.import.length-unit-converted
++foot	( CONVERSION_BASED_UNIT('FOOT',#900003) LENGTH_UNIT() NAMED_UNIT(*) ); #900003 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(0.3048),#900004); #900004 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT($,.METRE.) );	304.8	step.import.length-unit-converted
++foot-of-inches	( CONVERSION_BASED_UNIT('FOOT',#900006) LENGTH_UNIT() NAMED_UNIT(*) ); #900006 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(12.),#900005); #900005 = ( CONVERSION_BASED_UNIT('INCH',#900008) LENGTH_UNIT() NAMED_UNIT(*) ); #900008 = LENGTH_MEASURE_WITH_UNIT(LENGTH_MEASURE(25.4),#900007); #900007 = ( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );	304.8	step.import.length-unit-converted
++hectometre	( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.HECTO.,.METRE.) );	100000	step.import.length-unit-converted
++no-measure	( CONVERSION_BASED_UNIT('PARSEC',#900009) LENGTH_UNIT() NAMED_UNIT(*) );	1	step.import.length-unit-assumed
+diff -ruN a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:48
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📐️step/🏅️standards/🔖️ap214/🪆️subsets/🧱️base/🚪️io/📐️geometry/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 23:44:48
+@@ -70,9 +70,47 @@
+             assert!((volume - expected).abs() < 1e-6 * expected, "{prefix} {unit:?}: {volume} != {expected}");
+         }
+     }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn conversion_and_prefixed_units_scale_and_are_reported() {
++    let mut source = semio_framework_3d_brep_engine::Brep::new();
++    let solid = source.box_prim_sync(2.0, 3.0, 4.0).unwrap();
++    let text = export_step(&source, std::slice::from_ref(&solid)).unwrap();
++    for row in include_str!("import-adjustments.tsv").lines() {
++        let [name, declaration, millimetres, code] = row.split('\t').collect::<Vec<_>>()[..] else { panic!("malformed fixture row") };
++        let millimetres: f64 = millimetres.parse().unwrap();
++        let declared = text.replace("( LENGTH_UNIT() NAMED_UNIT(*) SI_UNIT(.MILLI.,.METRE.) );", declaration);
++        assert_ne!(declared, text, "{name}");
++        let mut target = semio_framework_3d_brep_engine::Brep::new();
++        let imported = import_step_reported(&mut target, &declared, StepLengthUnit::Millimetres).unwrap();
++        let expected = 24.0 * millimetres.powi(3);
++        let volume = target.volume(&imported.shapes[0]).unwrap();
++        assert!((volume - expected).abs() < 1e-6 * expected, "{name}: {volume} != {expected}");
++        assert_eq!(imported.adjustments.iter().map(StepAdjustment::code).collect::<Vec<_>>(), [code], "{name}");
++        let unreported = import_step(&mut target, &declared);
++        assert_eq!(unreported.is_err(), code == "step.import.length-unit-assumed", "{name}");
++    }
++}
++
++#[semio_framework_async_macros::async_test]
++async fn each_solid_follows_the_unit_of_its_representation_context() {
++    let mut source = semio_framework_3d_brep_engine::Brep::new();
++    let first = source.box_prim_sync(2.0, 3.0, 4.0).unwrap();
++    let second = source.box_prim_sync(2.0, 2.0, 2.0).unwrap();
++    let text = export_step(&source, &[first, second]).unwrap();
++    let line = text.lines().find(|line| line.contains("ADVANCED_BREP_SHAPE_REPRESENTATION")).unwrap();
++    let references = parse_refs(line);
++    let [representation, a, b, context] = references[..] else { panic!("unexpected writer layout: {line}") };
++    let inch = include_str!("import-adjustments.tsv").lines().next().unwrap().split('\t').nth(1).unwrap();
++    let split = format!("#{representation} = ADVANCED_BREP_SHAPE_REPRESENTATION('mm', (#{a}), #{context});\n#900010 = ADVANCED_BREP_SHAPE_REPRESENTATION('inch', (#{b}), #900011);\n#900011 = ( GEOMETRIC_REPRESENTATION_CONTEXT(3) GLOBAL_UNIT_ASSIGNED_CONTEXT((#900012)) REPRESENTATION_CONTEXT('','') );\n#900012 = {inch}");
+     let mut target = semio_framework_3d_brep_engine::Brep::new();
+-    let refused = import_step(&mut target, &text.replace("SI_UNIT(.MILLI.,.METRE.)", "SI_UNIT(.NANO.,.METRE.)")).unwrap_err();
+-    assert!(refused.to_string().contains(UNSUPPORTED_LENGTH_UNIT), "{refused}");
++    let imported = import_step_reported(&mut target, &text.replace(line, &split), StepLengthUnit::Millimetres).unwrap();
++    for (shape, expected) in imported.shapes.iter().zip([24.0, 8.0 * 25.4_f64.powi(3)]) {
++        let volume = target.volume(shape).unwrap();
++        assert!((volume - expected).abs() < 1e-6 * expected, "{volume} != {expected}");
++    }
++    assert_eq!(imported.adjustments, [StepAdjustment::LengthUnitConverted { unit: "INCH".into(), millimetres: 25.4 }]);
+ }
+ 
+ #[semio_framework_async_macros::async_test]

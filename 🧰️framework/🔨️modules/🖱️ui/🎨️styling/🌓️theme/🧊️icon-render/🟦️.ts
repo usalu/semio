@@ -61,6 +61,7 @@ export interface IconRenderLayerMapping {
   readonly color?: string;
   readonly width?: number;
   readonly fillColor?: string;
+  readonly opacity?: number;
   readonly visible?: boolean;
 }
 
@@ -101,9 +102,20 @@ export interface IconRenderSection {
   readonly fill?: string;
 }
 
-export interface IconRenderRequest {
+/** 🧩️ One placed source with its own face opacity multiplier. */
+export interface IconRenderInstance {
+  readonly id: string;
   readonly assetUrl: string;
-  readonly transform?:IconRenderTransform;
+  readonly transform?: IconRenderTransform;
+  readonly opacity?: number;
+  readonly role?: "subject" | "cutter";
+}
+
+/** 🎞️ One model or an ordered assembly, with shared projection and output settings. */
+export type IconRenderRequest = (
+  | { readonly assetUrl: string; readonly transform?: IconRenderTransform; readonly sources?: never }
+  | { readonly sources: readonly IconRenderInstance[]; readonly assetUrl?: never; readonly transform?: never }
+) & {
   readonly camera: IconRenderCamera;
   readonly fit?: IconRenderFit;
   /** 💡️ Absent: {@link ICON_RENDER_DEFAULT_LIGHTS}. */
@@ -121,7 +133,7 @@ export interface IconRenderRequest {
   readonly drawing?: IconRenderDrawing;
   readonly section?: IconRenderSection;
   readonly material?: IconRenderMaterial;
-}
+};
 
 export interface IconRenderResult {
   readonly dataUrl: string;

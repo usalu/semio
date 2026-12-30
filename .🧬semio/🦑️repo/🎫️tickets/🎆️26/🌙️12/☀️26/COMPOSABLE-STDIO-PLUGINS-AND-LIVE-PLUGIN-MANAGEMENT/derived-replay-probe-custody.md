@@ -1,0 +1,14 @@
+# Derived replay probe custody
+
+The derived replay root mounts 🔏️replay-probe/🦀️.rs and exports its factory, owner, birth and refusal contracts. The lifted store delegates admission and stepping through the derived view. The parent test separately requires parent-replay-probe.json and backbone replay-ordinary.rs.
+
+The GET-XLSX-PLUGIN-WORKING-END-TO-END/xlsx-replay-source-custody.md audit records a claim on the adjacent probe and a shared owner publication at 13:21 UTC changing the test and lifted API to factory/trait dispatch. Its 13:25 peer scan found the matching new 19,718-byte derived implementation only on m18 and no validated complete build. The current local test matches that changed interface. The available older probes and fixture are not sufficient to establish compatibility with the current source. No probe or fixture was written, preserving the active owner publication.
+
+## 13:34 UTC checkpoint
+
+Local ordinary source is present (11,815 bytes, SHA-256 1f32be3a06efb6a71fd9c31b9f75eb5dc1130e96c20b5405503a87ef0d8fbd65); the derived probe and parent fixture remain absent. A read-only m18 checkpoint returned the derived probe (19,718 bytes, d90932f152f9431940dcd5194ac69820798ed53ef019c67a5bbd8a9926362634), fixture (170 bytes, a01bca13bb1bd1e61482d980c1eea5ec3b05115fce095b2c4572e4202101bdde), and a different ordinary source (11,803 bytes, 8a44a7dce923a6a93847df7b02ca365ffcc108d5000371f4b4597eccf67a97e7). Claim lookup reports the fixture held by parent-replay-probe and ordinary source by codex-dwg-replay-module. Existence and hashes do not establish a compatible or tested peer cut.
+
+The registered browser publisher was progressing in native-host-commitment; admission reported negative 2,211 MB headroom. The first responsible owned native retry is after the owner publishes the missing production module, the fixture is present for the unit test, a fresh complete source capture is verified, and the active publisher releases its registered work and capacity. No exact time is established; no build was started.
+
+
+The descriptor emitter failed with two unresolved `semio_os_spr::ids::EDIT_MAXIMUM_BYTES` references in run `20261229T135911516Z-87298-055x6n`. Both payload admission and comparison now use the existing SPR facade `DOCUMENT_BACKBONE_OPERATION_MAXIMUM_PAYLOAD_BYTES`, whose defining constant delegates to the same replication IDs edit bound. The guarded local two-site edit produced SHA-256 `a6fd100202fb1222580919ca2b56a8fc7da538e5001fad6de024ec2b4179a54d`, matching prior m17/m20; m18 has a separate newer in-progress file with the same two fixes. The non-build `replay-probe-bound-proof.ts` passed in `20261229T143647823Z-50245-wbik63`, checking facade wiring and the existing cancellation fixture, with SQLite boundary cases. Rust compilation and the existing Rust test remain unrun.

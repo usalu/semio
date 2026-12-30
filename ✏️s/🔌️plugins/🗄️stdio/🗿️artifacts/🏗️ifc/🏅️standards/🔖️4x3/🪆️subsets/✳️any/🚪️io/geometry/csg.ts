@@ -6,8 +6,10 @@ import {ifcIdentity,ifcMultiply,ifcTransform,type IfcGeometryGraph,type IfcMatri
 import {ifcMatrixOrientation} from '../orientation.ts';
 import {blockPoint,BLOCK_TRIANGLES} from '../../../../../../📐️geometry/🧱️primitive/🟦️.ts';
 import {ifcGeometryEntity as exact,ifcGeometryFieldSteps} from './source.ts';
+import {ifcGeometryVectorSteps} from './vector.ts';
+import {ifcAggregate,ifcNormalizeDirection} from '../geometry.ts';
 import {ifcArrayMeshWriterFactory,type IfcMeshWriterFactory} from './mesh-writer.ts';
-import {ifcCircularSolidWriteSteps} from './circular-solid.ts';
+import {ifcCircularSolidWriteSteps,ifcHollowCircularSolidWriteSteps} from './circular-solid.ts';
 import type {IfcCurveSampling} from './control.ts';
 
 /** 📐️ Required primitive Position precedes represented frames; outward indices reach the central reflection owner. */
@@ -37,4 +39,37 @@ export function* ifcCsgPrimitiveWriteSteps<T>(graph:IfcGeometryGraph,primitive:I
  for(let at=0;at<8;at++){yield;const point=ifcTransform(frame,blockPoint(lengths,at));for(let axis=0;axis<3;axis++){point[axis]=point[axis]!*scale;if(!Number.isFinite(point[axis]))throw new IfcStepError('geometry.csg','Block coordinates exceed finite SI range');}const key=point.join(',');if(seen.has(key))throw new IfcStepError('geometry.csg','Block placement collapses distinct geometric corners');seen.add(key);writer.point(at,point[0],point[1],point[2]);}
  for(let at=0;at<BLOCK_TRIANGLES.length;at++){yield;const triangle=BLOCK_TRIANGLES[at]!;writer.triangle(at,triangle[0],triangle[1],triangle[2]);}yield;return writer.finish();
  }catch(error){failed=true;throw error;}finally{try{writer.close();}catch(error){if(!failed)throw error;}}
+}
+
+/** 🧵️ Bounded straight swept disks share the represented frame and one mesh grant. */
+export function* ifcStraightSweptDiskSteps(graph:IfcGeometryGraph,solid:IfcEntity,world:IfcMatrix,scale:number,policy:IfcCurveSampling,maxValues:number):IfcIoSteps<Pick<IfcTriangleMesh,'positions'|'indices'>>{
+ yield;exact(solid,['IFCSWEPTDISKSOLID']);const field=(name:string)=>ifcGeometryFieldSteps(graph,solid,'IFCSWEPTDISKSOLID',name);
+ const path=graph.ref(yield* field('Directrix'));
+ const unsupported=():never=>{throw new IfcStepError('geometry.swept-path','Only a straight two-point 3D polyline or indexed line directrix is supported');};
+ let start:[number,number,number],end:[number,number,number];
+ if(path.name==='IFCPOLYLINE'){
+  exact(path,['IFCPOLYLINE']);const points=ifcAggregate(yield* ifcGeometryFieldSteps(graph,path,'IFCPOLYLINE','Points'));if(points.length!==2)return unsupported();
+  start=yield* ifcGeometryVectorSteps(graph,points[0],'IFCCARTESIANPOINT',3);end=yield* ifcGeometryVectorSteps(graph,points[1],'IFCCARTESIANPOINT',3);
+ }else if(path.name==='IFCINDEXEDPOLYCURVE'){
+  exact(path,['IFCINDEXEDPOLYCURVE']);const points=graph.ref(yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','Points'));exact(points,['IFCCARTESIANPOINTLIST3D']);
+  const rows=ifcAggregate(yield* ifcGeometryFieldSteps(graph,points,'IFCCARTESIANPOINTLIST3D','CoordList'));if(rows.length!==2)return unsupported();
+  const coordinates:[number,number,number][]=[];for(const row of rows){yield;const components=ifcAggregate(row);if(components.length!==3)return unsupported();coordinates.push(components.map(ifcNumber) as [number,number,number]);}
+  const self=yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','SelfIntersect');if(self.kind!=='unset'&&(self.kind!=='enum'||self.value!=='F'))return unsupported();
+  const segments=yield* ifcGeometryFieldSteps(graph,path,'IFCINDEXEDPOLYCURVE','Segments');let first=0,second=1;
+  if(segments.kind!=='unset'){
+   const list=ifcAggregate(segments);if(list.length!==1)return unsupported();const item=list[0]!;if(item.kind!=='typedValue'||item.value.name!=='IFCLINEINDEX'||item.value.items.length!==1)return unsupported();
+   const indices=ifcAggregate(item.value.items[0]);if(indices.length!==2||indices.some(index=>index.kind!=='integer'||index.value<1n||index.value>2n))return unsupported();
+   first=Number((indices[0] as {kind:'integer';value:bigint}).value)-1;second=Number((indices[1] as {kind:'integer';value:bigint}).value)-1;if(first===second)return unsupported();
+  }
+  start=coordinates[first]!;end=coordinates[second]!;
+ }else return unsupported();
+ const radius=ifcNumber(yield* field('Radius')),innerValue=yield* field('InnerRadius'),startParam=yield* field('StartParam'),endParam=yield* field('EndParam');
+ if(startParam.kind!=='unset'||endParam.kind!=='unset')throw new IfcStepError('geometry.swept-parameters','Explicit swept disk parameters are not supported');
+ const inner=innerValue.kind==='unset'?undefined:ifcNumber(innerValue),delta=end.map((n,i)=>n-start[i]!) as [number,number,number],length=Math.hypot(...delta);
+ if(!(scale>0)||!Number.isFinite(scale)||!(radius>0)||!Number.isFinite(radius*scale)||radius*scale<2**-1022||!(length>0)||!Number.isFinite(length*scale)||length*scale<2**-1022||inner!==undefined&&(!(inner>0)||!(inner<radius)||!Number.isFinite(inner*scale)||inner*scale<2**-1022))throw new IfcStepError('geometry.swept-disk','Finite positive normal dimensions and a smaller positive bore are required');
+ const z=ifcNormalizeDirection(delta),ref:[number,number,number]=Math.abs(z[2])<0.9?[0,0,1]:[0,1,0],cross=(a:readonly number[],b:readonly number[]):[number,number,number]=>[a[1]!*b[2]!-a[2]!*b[1]!,a[2]!*b[0]!-a[0]!*b[2]!,a[0]!*b[1]!-a[1]!*b[0]!],x=ifcNormalizeDirection(cross(ref,z)),y=cross(z,x);
+ const local:IfcMatrix=[...x,0,...y,0,...z,0,...start,1],frame=ifcMultiply(world,local);
+ if(!ifcMatrixOrientation(frame))throw new IfcStepError('geometry.placement','Finite nonsingular geometry frame required');
+ if(inner===undefined)return yield* ifcCircularSolidWriteSteps({shape:'cylinder',radius,displacement:[0,0,length],profile:ifcIdentity(),frame,scale},policy,ifcArrayMeshWriterFactory(maxValues));
+ return yield* ifcHollowCircularSolidWriteSteps({radius,inner,displacement:[0,0,length],profile:ifcIdentity(),frame,scale},policy,ifcArrayMeshWriterFactory(maxValues));
 }

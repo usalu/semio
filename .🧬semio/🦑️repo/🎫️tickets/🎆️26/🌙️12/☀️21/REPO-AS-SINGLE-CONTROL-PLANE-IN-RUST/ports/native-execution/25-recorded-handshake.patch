@@ -1,0 +1,78 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🧫️fixtures/🔌️mcp-verb-handshake/🤝️handshake.json
+@@ -13,7 +13,7 @@
+     "serverName": "repo",
+     "serverVersion": "1.0.0",
+     "capabilities": ["prompts", "resources", "tools"],
+-    "tools": ["analyze", "auth_status", "auth_whoami", "autofix", "blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_show", "blocker_triage", "bundle_list", "bundle_tree", "checkpoint_list", "contributor_list", "debugger_list", "definition_list", "draft_create", "draft_delete", "draft_list", "entity_emojis", "export", "extract", "file_create", "file_delete", "file_integrate", "file_list", "file_move", "folder_create", "folder_delete", "folder_list", "folder_move", "git_blame", "git_diff", "git_history", "git_show", "git_status", "goal_change", "goal_close", "goal_list", "goal_open", "goal_reopen", "goal_tree", "integrate", "interaction_list", "interaction_tree", "list", "loc", "mermaid_loc_by_contributors", "mermaid_loc_by_language", "mermaid_loc_by_technologies_bundles_folders_files", "move", "query", "rename", "replica_compaction", "replica_conflicts", "replica_quarantine", "replica_restore", "replica_status", "replica_undo", "replica_verify", "search", "section_create", "section_delete", "section_extract"],
++    "tools": ["analyze", "auth_status", "auth_whoami", "autofix", "blocker_confirm", "blocker_list", "blocker_report", "blocker_resolve", "blocker_show", "blocker_triage", "bundle_list", "bundle_tree", "checkpoint_list", "contributor_list", "debugger_list", "definition_list", "draft_create", "draft_delete", "draft_list", "entity_emojis", "export", "extract", "file_create", "file_delete", "file_integrate", "file_list", "file_move", "folder_create", "folder_delete", "folder_list", "folder_move", "git_blame", "git_diff", "git_history", "git_show", "git_status", "goal_change", "goal_close", "goal_list", "goal_open", "goal_reopen", "goal_tree", "integrate", "interaction_list", "interaction_tree", "list", "loc", "mermaid_loc_by_contributors", "mermaid_loc_by_language", "mermaid_loc_by_technologies_bundles_folders_files", "move", "query", "rename", "replica_compaction", "replica_conflicts", "replica_quarantine", "replica_restore", "replica_status", "replica_undo", "replica_verify", "search", "section_create", "section_delete", "section_extract", "section_list", "section_move", "statute_list", "statute_tree", "technology_generate", "technology_list", "technology_tree", "ticket_change", "ticket_close", "ticket_files", "ticket_list", "ticket_open", "ticket_page", "ticket_purge_artifacts", "ticket_reopen", "ticket_show", "todo_change", "todo_create", "todo_delete", "todo_list", "todo_search", "tree_goal", "tree_monorepo", "tree_statute", "tree_territory", "update"],
+     "resources": ["repo://", "repo://blockers", "repo://bundles", "repo://checkpoints", "repo://contributors", "repo://files", "repo://folders", "repo://goals", "repo://policies", "repo://statutes", "repo://tickets"]
+   }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🤝️handshake-replay/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🤝️handshake-replay/🦀️.rs
+@@ -15,6 +15,9 @@
+     let strings = |key: &str| expected[key].as_array().expect("expected list").iter().map(&text).collect::<Vec<_>>();
+     assert_eq!(result(1)["protocolVersion"], expected["protocolVersion"]);
+     assert_eq!(result(1)["serverInfo"]["name"], expected["serverName"]);
++    for id in [2, 3] {
++        assert_eq!(result(id).get("nextCursor"), None, "the recorded list {id} must be the whole one");
++    }
+     assert_eq!(listed(2, "tools", "name"), strings("tools"));
+     assert_eq!(listed(3, "resources", "uri"), strings("resources"));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🦀️.rs
+@@ -73,11 +73,18 @@
+             return Err(format!("capabilities {sorted:?} != {:?}", strings(&expect, "capabilities")));
+         }
+ 
+-        let tools = names(&response(&responses, 2.0).ok_or("no tools/list response")?.get("result").cloned().ok_or("tools/list failed")?, "tools");
++        let listed = response(&responses, 2.0).ok_or("no tools/list response")?.get("result").cloned().ok_or("tools/list failed")?;
++        if listed.get("nextCursor").is_some() {
++            return Err("tools/list answered only a first page".to_string());
++        }
++        let tools = names(&listed, "tools");
+         if tools != strings(&expect, "tools") {
+             return Err(format!("tools {tools:?} != {:?}", strings(&expect, "tools")));
+         }
+         let listed = response(&responses, 3.0).ok_or("no resources/list response")?.get("result").cloned().ok_or("resources/list failed")?;
++        if listed.get("nextCursor").is_some() {
++            return Err("resources/list answered only a first page".to_string());
++        }
+         let resources: Vec<String> = listed.array("resources").iter().map(|entry| entry.str("uri")).collect();
+         if resources != strings(&expect, "resources") {
+             return Err(format!("resources {resources:?} != {:?}", strings(&expect, "resources")));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🐹️.go
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🐹️.go
+@@ -165,6 +165,9 @@
+ 	if !ok {
+ 		return host.Outcome{}, fmt.Errorf("tools/list failed")
+ 	}
++	if _, more := toolsResult["nextCursor"]; more {
++		return host.Outcome{}, fmt.Errorf("tools/list answered only a first page")
++	}
+ 	tools := names(toolsResult, "tools")
+ 	if !same(tools, list(expect, "tools")) {
+ 		return host.Outcome{}, fmt.Errorf("tools %v != %v", tools, list(expect, "tools"))
+@@ -177,6 +180,9 @@
+ 	resourcesResult, ok := result(listedResources)
+ 	if !ok {
+ 		return host.Outcome{}, fmt.Errorf("resources/list failed")
++	}
++	if _, more := resourcesResult["nextCursor"]; more {
++		return host.Outcome{}, fmt.Errorf("resources/list answered only a first page")
+ 	}
+ 	items, _ := resourcesResult["resources"].([]interface{})
+ 	resources := make([]string, 0, len(items))
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🥒️.feature
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧪️tests/🔌️mcp-verb-handshake/🥒️.feature
+@@ -14,7 +14,7 @@
+   Scenario: The repository server answers initialize, tools/list and resources/list
+     Given the conversation shared://🔌️mcp-verb-handshake/🤝️handshake.json
+     When the host serves the conversation through the in-process repository server
+-    Then the initialize result carries the stated protocol version, server name, server version and capabilities, and the declared tool and resource names equal the stated ones
++    Then the initialize result carries the stated protocol version, server name, server version and capabilities, and the declared tool and resource names equal the stated ones, each on one page without a further cursor
+ 
+   @id-initialize-ignores-unknown-members
+   @level-fundamental

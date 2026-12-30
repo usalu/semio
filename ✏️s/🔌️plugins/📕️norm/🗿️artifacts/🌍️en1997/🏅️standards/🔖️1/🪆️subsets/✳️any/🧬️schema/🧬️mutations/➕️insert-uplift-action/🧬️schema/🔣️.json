@@ -1,0 +1,77 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/insert-uplift-action/schema.json",
+  "title": "InsertUpliftAction",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "upliftCaseId",
+    "index",
+    "upliftAction"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "insertUpliftAction"
+    },
+    "upliftCaseId": {
+      "type": "string",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Uplift case",
+          "de": "Auftriebsfall"
+        },
+        "description": {
+          "en": "The uplift case that owns the row, by id.",
+          "de": "Das Elternelement (Auftriebsfall), per Kennung."
+        },
+        "group": "target",
+        "order": 10,
+        "widget": "reference",
+        "ref": {
+          "kind": "uplift-case"
+        }
+      }
+    },
+    "index": {
+      "type": "integer",
+      "minimum": 0,
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Position",
+          "de": "Position"
+        },
+        "description": {
+          "en": "Zero-based list position of the row.",
+          "de": "Nullbasierte Listenposition der Zeile."
+        },
+        "group": "target",
+        "order": 20,
+        "widget": "stepper",
+        "step": 1,
+        "precision": 0
+      }
+    },
+    "upliftAction": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/snapshot.json#/$defs/UpliftVariableAction",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Variable action of the uplift case",
+          "de": "Veränderliche Einwirkung des Auftriebsfalls"
+        },
+        "description": {
+          "en": "The complete record to insert (variable action of the uplift case).",
+          "de": "Der vollständige einzufügende Datensatz (Veränderliche Einwirkung des Auftriebsfalls)."
+        },
+        "group": "record",
+        "order": 30
+      },
+      "x-semio-rust": {
+        "type": "semio_s_artifact_norm_en1997_model::UpliftVariableAction"
+      }
+    }
+  }
+}

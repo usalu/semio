@@ -1,0 +1,8 @@
+{
+  "parts": [
+    { "name": "Copper", "instances": [[0, 0, 0], [1, 0, 0]], "intensity": 2, "wrap": 33071, "offset": [0.25, 0.5], "variant": "Oxide", "metadataIndex": 58 },
+    { "name": "Steel", "instances": [[0, 4, 0], [0, 7, 0]], "intensity": 8, "wrap": 33648, "offset": [0.5, 0.25], "variant": "Brushed", "metadataIndex": 62 }
+  ],
+  "primaryUv": [0, 0, 1, 0, 0, 1],
+  "materialUv": [0.25, 0.25, 0.75, 0.25, 0.25, 0.75]
+}

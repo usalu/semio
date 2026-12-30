@@ -242,10 +242,21 @@ impl FieldSpec {
         }
     }
 
-    /// 🖥️ Unit the field shows under `system`, if it is a quantity.
+    /// 📌️ Shows the field in the first of `units` and offers only those: cross-section areas in mm², loads in kN/m², terrain heights in m.
+    pub const fn shown_in(self, units: &'static [UnitId]) -> Self {
+        match self.kind {
+            FieldKind::Quantity { stored, .. } => Self { kind: FieldKind::Quantity { stored, display: units[0], units }, ..self },
+            _ => self,
+        }
+    }
+
+    /// 🖥️ Unit the field shows under `system`: the system's preset for the family where it differs from the stored unit and the field offers it, else the declared display unit.
     pub fn display_unit(&self, system: UnitSystem) -> Option<UnitId> {
         match self.kind {
-            FieldKind::Quantity { stored, display, .. } => Some(if system == UnitSystem::Si { display } else { stored.in_system(system) }),
+            FieldKind::Quantity { stored, display, units } => {
+                let preset = stored.in_system(system);
+                Some(if system == UnitSystem::Si || preset == stored || (!units.is_empty() && !units.contains(&preset)) { display } else { preset })
+            }
             FieldKind::Angle => Some(UnitId::Degree),
             _ => None,
         }
@@ -313,6 +324,7 @@ pub fn empty_field_meta(_path: &str) -> Option<FieldSpec> {
 /// - Exact keys: `annex`, `site.sApR`
 /// - List wildcards: replace every `[index]` with `[]`, e.g. `buildings[].storeys[].massKg`
 /// - Nested list keys may nest wildcards: `footings[].loadCases[].verticalPermanent`
+/// - Rows that name themselves by a `key`: `attributes[key=filter_class].value`, found through [`resolve_row_meta`]
 ///
 /// `FieldKind::Choice` holds a slice of [`NormFieldChoice`]: wire `value` plus `label_en`/`label_de`.
 /// Families MUST supply localized choice labels — raw codes (or humanized codes) as the select label
@@ -320,7 +332,7 @@ pub fn empty_field_meta(_path: &str) -> Option<FieldSpec> {
 ///
 /// Lookup order for a concrete path such as `buildings[0].storeys[id=S2].massKg`:
 /// 1. Exact key match on the concrete path
-/// 2. Exact key match on the `[]`-normalized template (`[index]` and `[id=…]` both become `[]`)
+/// 2. Exact key match on the `[]`-normalized template (`[index]` and `[id=…]` both become `[]`), first with `[key=…]` kept, then without
 /// 3. Longest prefix at a `.` segment boundary (trying template form, then concrete), so a table
 ///    entry `buildings[].storeys[]` still labels `buildings[0].storeys[id=S2].massKg` when the leaf
 ///    key is absent
@@ -328,24 +340,22 @@ pub fn lookup_norm_field_meta(table: &[(&str, FieldSpec)], path: &str) -> Option
     if let Some((_, meta)) = table.iter().find(|(key, _)| *key == path) {
         return Some(*meta);
     }
-    let templated = index_wildcards(path);
-    if let Some((_, meta)) = table.iter().find(|(key, _)| *key == templated.as_str()) {
+    let templated = index_wildcards(path, false);
+    let keyed = path.contains("[key=").then(|| index_wildcards(path, true));
+    if let Some((_, meta)) = keyed.iter().chain([&templated]).find_map(|template| table.iter().find(|(key, _)| *key == template.as_str())) {
         return Some(*meta);
     }
     longest_prefix_meta(table, &templated).or_else(|| longest_prefix_meta(table, path))
 }
 
-fn index_wildcards(path: &str) -> String {
+/// 🃏️ `path` with `[]` for every list selector; `keep_keys` leaves `[key=…]` as it is.
+fn index_wildcards(path: &str, keep_keys: bool) -> String {
     let mut out = String::with_capacity(path.len());
     let mut chars = path.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '[' {
-            out.push_str("[]");
-            for x in chars.by_ref() {
-                if x == ']' {
-                    break;
-                }
-            }
+            let selector: String = chars.by_ref().take_while(|x| *x != ']').collect();
+            out.push_str(&if keep_keys && selector.starts_with("key=") { format!("[{selector}]") } else { "[]".into() });
         } else {
             out.push(c);
         }
@@ -372,7 +382,7 @@ pub fn resolve_field_meta(path: &str, meta_fn: Option<NormFieldMetaFn>) -> Optio
     if let Some(meta) = lookup(path) {
         return Some(meta);
     }
-    let templated = index_wildcards(path);
+    let templated = index_wildcards(path, false);
     if templated != path {
         if let Some(meta) = lookup(&templated) {
             return Some(meta);
@@ -389,6 +399,16 @@ pub fn resolve_field_meta(path: &str, meta_fn: Option<NormFieldMetaFn>) -> Optio
         }
     }
     None
+}
+
+/// 🔑️ [`resolve_field_meta`] for a field of the document tree `root`: an entry for the `key` of its row describes the field before the entry for every row. Whether it can be edited is asked at the stored `path`.
+pub fn resolve_row_meta(path: &str, root: &semio_framework_value::DslValue, meta_fn: Option<NormFieldMetaFn>) -> Option<FieldSpec> {
+    let stored = resolve_field_meta(path, meta_fn)?;
+    let described = described_path(root, path);
+    if described == path {
+        return Some(stored);
+    }
+    Some(FieldSpec { read_only: stored.read_only, can_insert: stored.can_insert, can_remove: stored.can_remove, ..resolve_field_meta(&described, meta_fn)? })
 }
 
 pub fn field_label(path: &str, meta: Option<FieldSpec>, locale: Locale) -> String {

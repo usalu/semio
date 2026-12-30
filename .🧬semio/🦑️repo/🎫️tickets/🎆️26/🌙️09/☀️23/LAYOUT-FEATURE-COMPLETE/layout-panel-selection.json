@@ -1,0 +1,12 @@
+{
+  "frameCount": 640,
+  "secondPageCount": 80,
+  "groupRoot": "group-root",
+  "groupChild": "group-child",
+  "disconnectedGroup": "group-other",
+  "link": "linked-asset",
+  "firstPage": "page-a",
+  "secondPage": "page-b",
+  "expectedGroupCount": 512,
+  "expectedLinkCount": 360
+}

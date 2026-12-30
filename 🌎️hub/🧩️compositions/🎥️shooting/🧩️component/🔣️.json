@@ -95,12 +95,12 @@
             "id": "shooting-icon",
             "label": {
               "native": {
-                "en": "Icon",
-                "de": "Symbol"
+                "en": "Drawing",
+                "de": "Zeichnung"
               },
               "reuse": {
-                "en": "Icon",
-                "de": "Symbol"
+                "en": "Drawing",
+                "de": "Zeichnung"
               }
             },
             "bodyKey": "shooting.play.icon",
@@ -177,9 +177,10 @@
               }
             },
             "kind": "mutation",
-            "iconId": "sparkles",
+            "iconId": "save",
             "args": [],
             "inPalette": true,
+            "category": "camera",
             "semantics": {
               "effects": {
                 "writes": [
@@ -233,7 +234,7 @@
             "kind": "view",
             "iconId": "eye",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "reads": [
@@ -288,7 +289,7 @@
             "kind": "view",
             "iconId": "eye",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "reads": [
@@ -341,7 +342,7 @@
               }
             },
             "kind": "view",
-            "iconId": "eye",
+            "iconId": "projection-orthographic",
             "args": [
               {
                 "id": "view",
@@ -468,6 +469,7 @@
               }
             ],
             "inPalette": true,
+            "category": "camera",
             "semantics": {
               "effects": {
                 "reads": [
@@ -520,9 +522,10 @@
               }
             },
             "kind": "view",
-            "iconId": "eye",
+            "iconId": "focus",
             "args": [],
             "inPalette": true,
+            "category": "camera",
             "semantics": {
               "effects": {
                 "reads": [
@@ -577,7 +580,7 @@
             "kind": "view",
             "iconId": "eye",
             "args": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "reads": [
@@ -630,9 +633,10 @@
               }
             },
             "kind": "view",
-            "iconId": "eye",
+            "iconId": "crosshair",
             "args": [],
             "inPalette": true,
+            "category": "camera",
             "semantics": {
               "effects": {
                 "reads": [
@@ -3376,7 +3380,7 @@
                 "required": true
               }
             ],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "reads": [
@@ -3456,7 +3460,7 @@
                 "required": true
               }
             ],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "reads": [
@@ -4168,12 +4172,12 @@
                       "value": "base-icon",
                       "label": {
                         "native": {
-                          "en": "Default Base Icon",
-                          "de": "Standard-Basissymbol"
+                          "en": "Base model",
+                          "de": "Basismodell"
                         },
                         "reuse": {
-                          "en": "Default Base Icon",
-                          "de": "Standard-Basissymbol"
+                          "en": "Base model",
+                          "de": "Basismodell"
                         }
                       }
                     },
@@ -4196,7 +4200,7 @@
               }
             ],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4252,7 +4256,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4308,7 +4312,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4364,7 +4368,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4420,7 +4424,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4476,7 +4480,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4532,7 +4536,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4588,7 +4592,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4644,7 +4648,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4700,7 +4704,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4756,7 +4760,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4812,7 +4816,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4868,7 +4872,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4924,7 +4928,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -4953,12 +4957,12 @@
               },
               "description": {
                 "native": {
-                  "en": "Sets the crop shape of the active shot, rectangle or ellipse, which the rendered icon is cut to.",
-                  "de": "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die das gerenderte Icon zugeschnitten wird."
+                  "en": "Sets the crop shape of the active shot, rectangle or ellipse, which its drawing is cut to.",
+                  "de": "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die ihre Zeichnung zugeschnitten wird."
                 },
                 "reuse": {
-                  "en": "Sets the crop shape of the active shot, rectangle or ellipse, which the rendered icon is cut to.",
-                  "de": "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die das gerenderte Icon zugeschnitten wird."
+                  "en": "Sets the crop shape of the active shot, rectangle or ellipse, which its drawing is cut to.",
+                  "de": "Legt die Zuschnittform der aktiven Aufnahme fest, Rechteck oder Ellipse, auf die ihre Zeichnung zugeschnitten wird."
                 }
               }
             }
@@ -4980,7 +4984,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -5036,7 +5040,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -5087,8 +5091,8 @@
                 "de": "Aufnahme hinzufügen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "shots",
+            "iconId": "image-plus",
             "kind": "mutation",
             "args": [
               {
@@ -5182,6 +5186,221 @@
                 },
                 "required": false,
                 "default": "rectangle"
+              },
+              {
+                "id": "sheet",
+                "label": {
+                  "native": {
+                    "en": "Sheet size",
+                    "de": "Blattgröße"
+                  },
+                  "reuse": {
+                    "en": "Sheet size",
+                    "de": "Blattgröße"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "custom",
+                      "label": {
+                        "native": {
+                          "en": "1200 × 900 px",
+                          "de": "1200 × 900 px"
+                        },
+                        "reuse": {
+                          "en": "1200 × 900 px",
+                          "de": "1200 × 900 px"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a0-portrait",
+                      "label": {
+                        "native": {
+                          "en": "A0 portrait",
+                          "de": "A0 Hochformat"
+                        },
+                        "reuse": {
+                          "en": "A0 portrait",
+                          "de": "A0 Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a0-landscape",
+                      "label": {
+                        "native": {
+                          "en": "A0 landscape",
+                          "de": "A0 Querformat"
+                        },
+                        "reuse": {
+                          "en": "A0 landscape",
+                          "de": "A0 Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a1-portrait",
+                      "label": {
+                        "native": {
+                          "en": "A1 portrait",
+                          "de": "A1 Hochformat"
+                        },
+                        "reuse": {
+                          "en": "A1 portrait",
+                          "de": "A1 Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a1-landscape",
+                      "label": {
+                        "native": {
+                          "en": "A1 landscape",
+                          "de": "A1 Querformat"
+                        },
+                        "reuse": {
+                          "en": "A1 landscape",
+                          "de": "A1 Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a2-portrait",
+                      "label": {
+                        "native": {
+                          "en": "A2 portrait",
+                          "de": "A2 Hochformat"
+                        },
+                        "reuse": {
+                          "en": "A2 portrait",
+                          "de": "A2 Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a2-landscape",
+                      "label": {
+                        "native": {
+                          "en": "A2 landscape",
+                          "de": "A2 Querformat"
+                        },
+                        "reuse": {
+                          "en": "A2 landscape",
+                          "de": "A2 Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a3-portrait",
+                      "label": {
+                        "native": {
+                          "en": "A3 portrait",
+                          "de": "A3 Hochformat"
+                        },
+                        "reuse": {
+                          "en": "A3 portrait",
+                          "de": "A3 Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a3-landscape",
+                      "label": {
+                        "native": {
+                          "en": "A3 landscape",
+                          "de": "A3 Querformat"
+                        },
+                        "reuse": {
+                          "en": "A3 landscape",
+                          "de": "A3 Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a4-portrait",
+                      "label": {
+                        "native": {
+                          "en": "A4 portrait",
+                          "de": "A4 Hochformat"
+                        },
+                        "reuse": {
+                          "en": "A4 portrait",
+                          "de": "A4 Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "a4-landscape",
+                      "label": {
+                        "native": {
+                          "en": "A4 landscape",
+                          "de": "A4 Querformat"
+                        },
+                        "reuse": {
+                          "en": "A4 landscape",
+                          "de": "A4 Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "letter-portrait",
+                      "label": {
+                        "native": {
+                          "en": "Letter portrait",
+                          "de": "Letter Hochformat"
+                        },
+                        "reuse": {
+                          "en": "Letter portrait",
+                          "de": "Letter Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "letter-landscape",
+                      "label": {
+                        "native": {
+                          "en": "Letter landscape",
+                          "de": "Letter Querformat"
+                        },
+                        "reuse": {
+                          "en": "Letter landscape",
+                          "de": "Letter Querformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "tabloid-portrait",
+                      "label": {
+                        "native": {
+                          "en": "Tabloid portrait",
+                          "de": "Tabloid Hochformat"
+                        },
+                        "reuse": {
+                          "en": "Tabloid portrait",
+                          "de": "Tabloid Hochformat"
+                        }
+                      }
+                    },
+                    {
+                      "value": "tabloid-landscape",
+                      "label": {
+                        "native": {
+                          "en": "Tabloid landscape",
+                          "de": "Tabloid Querformat"
+                        },
+                        "reuse": {
+                          "en": "Tabloid landscape",
+                          "de": "Tabloid Querformat"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": false,
+                "default": "custom"
               }
             ],
             "keybindings": [],
@@ -5241,7 +5460,7 @@
             "kind": "shell",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "external": false,
@@ -5511,7 +5730,7 @@
               }
             ],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -5562,8 +5781,8 @@
                 "de": "Aufnahmeansicht festlegen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "camera",
+            "iconId": "projection-isometric",
             "kind": "mutation",
             "args": [
               {
@@ -5729,8 +5948,8 @@
                 "de": "Aktuelle Ansicht übernehmen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "camera",
+            "iconId": "camera",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -5833,7 +6052,7 @@
               }
             ],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -5884,8 +6103,8 @@
                 "de": "Objekt löschen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "models",
+            "iconId": "trash",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -5940,8 +6159,8 @@
                 "de": "Aufnahmen duplizieren"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "shots",
+            "iconId": "layers",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -5996,8 +6215,8 @@
                 "de": "Aufnahmen löschen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "shots",
+            "iconId": "trash-2",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -6052,8 +6271,8 @@
                 "de": "Aufnahmen verschieben"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "shots",
+            "iconId": "arrow-up",
             "kind": "mutation",
             "args": [
               {
@@ -6154,8 +6373,8 @@
                 "de": "Zeichenstil anwenden"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "style",
+            "iconId": "palette",
             "kind": "mutation",
             "args": [
               {
@@ -6187,15 +6406,28 @@
                       }
                     },
                     {
+                      "value": "dashedHidden",
+                      "label": {
+                        "native": {
+                          "en": "Hidden lines dashed",
+                          "de": "Verdeckte Kanten gestrichelt"
+                        },
+                        "reuse": {
+                          "en": "Hidden lines dashed",
+                          "de": "Verdeckte Kanten gestrichelt"
+                        }
+                      }
+                    },
+                    {
                       "value": "hiddenLine",
                       "label": {
                         "native": {
-                          "en": "Hidden line",
-                          "de": "Verdeckte Kanten"
+                          "en": "Hidden lines removed",
+                          "de": "Ohne verdeckte Kanten"
                         },
                         "reuse": {
-                          "en": "Hidden line",
-                          "de": "Verdeckte Kanten"
+                          "en": "Hidden lines removed",
+                          "de": "Ohne verdeckte Kanten"
                         }
                       }
                     },
@@ -6287,7 +6519,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -6338,8 +6570,8 @@
                 "de": "Schnitt festlegen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "section",
+            "iconId": "scissors",
             "kind": "mutation",
             "args": [
               {
@@ -6471,8 +6703,8 @@
                 "de": "Schnitt entfernen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "section",
+            "iconId": "eraser",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -6527,8 +6759,8 @@
                 "de": "Dokument zurücksetzen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "artifact",
+            "iconId": "rotate-ccw",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -6588,7 +6820,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -6644,7 +6876,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -6700,7 +6932,7 @@
             "kind": "mutation",
             "args": [],
             "keybindings": [],
-            "inPalette": true,
+            "inPalette": false,
             "semantics": {
               "effects": {
                 "writes": [
@@ -6743,16 +6975,16 @@
             "id": "saveDownload",
             "label": {
               "native": {
-                "en": "Export Snapshot JSON",
-                "de": "Momentaufnahme als JSON exportieren"
+                "en": "Export Document as JSON",
+                "de": "Dokument als JSON exportieren"
               },
               "reuse": {
-                "en": "Export Snapshot JSON",
-                "de": "Momentaufnahme als JSON exportieren"
+                "en": "Export Document as JSON",
+                "de": "Dokument als JSON exportieren"
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "file-json",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -6805,7 +7037,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "hard-drive",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -6858,7 +7090,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "rotate-cw",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -6911,7 +7143,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "download",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -6964,7 +7196,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "archive",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -7017,7 +7249,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "file-text",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -7070,7 +7302,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "document-report",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -7111,6 +7343,112 @@
             }
           },
           {
+            "id": "exportActiveShotDxf",
+            "label": {
+              "native": {
+                "en": "Export Active Shot as DXF",
+                "de": "Aktive Aufnahme als DXF exportieren"
+              },
+              "reuse": {
+                "en": "Export Active Shot as DXF",
+                "de": "Aktive Aufnahme als DXF exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "cad-shape",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Draws the active shot as vectors and writes a DXF CAD drawing in the millimetres of its sheet, with one layer per line class and source layer, to the user's machine.",
+                  "de": "Zeichnet die aktive Aufnahme als Vektoren und schreibt eine DXF-CAD-Zeichnung in den Millimetern ihres Blatts, mit einer Ebene je Linienart und Quellebene, auf den Rechner des Nutzers."
+                },
+                "reuse": {
+                  "en": "Draws the active shot as vectors and writes a DXF CAD drawing in the millimetres of its sheet, with one layer per line class and source layer, to the user's machine.",
+                  "de": "Zeichnet die aktive Aufnahme als Vektoren und schreibt eine DXF-CAD-Zeichnung in den Millimetern ihres Blatts, mit einer Ebene je Linienart und Quellebene, auf den Rechner des Nutzers."
+                }
+              }
+            }
+          },
+          {
+            "id": "exportAllShotsDxf",
+            "label": {
+              "native": {
+                "en": "Export All Shots as DXF",
+                "de": "Alle Aufnahmen als DXF exportieren"
+              },
+              "reuse": {
+                "en": "Export All Shots as DXF",
+                "de": "Alle Aufnahmen als DXF exportieren"
+              }
+            },
+            "category": "transfer",
+            "iconId": "ruler",
+            "kind": "shell",
+            "args": [],
+            "keybindings": [],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "shell.navigate"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": true,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              },
+              "description": {
+                "native": {
+                  "en": "Draws every shot as vectors and writes each as a DXF CAD drawing named after its shot, several as one ZIP, to the user's machine.",
+                  "de": "Zeichnet alle Aufnahmen als Vektoren und schreibt jede als DXF-CAD-Zeichnung mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."
+                },
+                "reuse": {
+                  "en": "Draws every shot as vectors and writes each as a DXF CAD drawing named after its shot, several as one ZIP, to the user's machine.",
+                  "de": "Zeichnet alle Aufnahmen als Vektoren und schreibt jede als DXF-CAD-Zeichnung mit dem Namen ihrer Aufnahme, mehrere als ein ZIP, auf den Rechner des Nutzers."
+                }
+              }
+            }
+          },
+          {
             "id": "copyActiveShot",
             "label": {
               "native": {
@@ -7123,7 +7461,7 @@
               }
             },
             "category": "transfer",
-            "iconId": "code",
+            "iconId": "clipboard",
             "kind": "shell",
             "args": [],
             "keybindings": [],
@@ -7175,8 +7513,8 @@
                 "de": "Auswahl entfernen"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "selection",
+            "iconId": "x",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -7231,8 +7569,8 @@
                 "de": "Auswahl duplizieren"
               }
             },
-            "category": "document",
-            "iconId": "sparkles",
+            "category": "selection",
+            "iconId": "copy",
             "kind": "mutation",
             "args": [],
             "keybindings": [],
@@ -7932,7 +8270,7 @@
                   {
                     "kind": "window",
                     "windowKindId": "shooting-icon",
-                    "title": "Icon"
+                    "title": "Drawing"
                   }
                 ]
               }
@@ -8403,6 +8741,33 @@
             "utilities": [],
             "interactions": [],
             "capabilities": []
+          },
+          {
+            "id": "shooting-view-drawing",
+            "label": {
+              "native": {
+                "en": "Drawing",
+                "de": "Zeichnung"
+              },
+              "reuse": {
+                "en": "Drawing",
+                "de": "Zeichnung"
+              }
+            },
+            "bodyKey": "shooting.view.drawing",
+            "surfaceKind": "icon-render",
+            "iconId": "image",
+            "options": {
+              "engagement": {
+                "kind": "none"
+              }
+            },
+            "actions": [],
+            "utilities": [],
+            "interactions": [
+              "shots"
+            ],
+            "capabilities": []
           }
         ],
         "actions": [
@@ -8688,6 +9053,641 @@
                 }
               },
               "audience": "chrome"
+            }
+          },
+          {
+            "id": "interactionSelect",
+            "label": {
+              "native": {
+                "en": "Select",
+                "de": "Auswählen"
+              },
+              "reuse": {
+                "en": "Select",
+                "de": "Auswählen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "mouse-pointer",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  },
+                  "reuse": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "merge",
+                "label": {
+                  "native": {
+                    "en": "Merge",
+                    "de": "Zusammenführen"
+                  },
+                  "reuse": {
+                    "en": "Merge",
+                    "de": "Zusammenführen"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "replace",
+                      "label": {
+                        "native": {
+                          "en": "Replace",
+                          "de": "Ersetzen"
+                        },
+                        "reuse": {
+                          "en": "Replace",
+                          "de": "Ersetzen"
+                        }
+                      }
+                    },
+                    {
+                      "value": "additive",
+                      "label": {
+                        "native": {
+                          "en": "Additive",
+                          "de": "Additiv"
+                        },
+                        "reuse": {
+                          "en": "Additive",
+                          "de": "Additiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "subtractive",
+                      "label": {
+                        "native": {
+                          "en": "Subtractive",
+                          "de": "Subtraktiv"
+                        },
+                        "reuse": {
+                          "en": "Subtractive",
+                          "de": "Subtraktiv"
+                        }
+                      }
+                    },
+                    {
+                      "value": "invertive",
+                      "label": {
+                        "native": {
+                          "en": "Invertive",
+                          "de": "Invertierend"
+                        },
+                        "reuse": {
+                          "en": "Invertive",
+                          "de": "Invertierend"
+                        }
+                      }
+                    },
+                    {
+                      "value": "range",
+                      "label": {
+                        "native": {
+                          "en": "Range",
+                          "de": "Bereich"
+                        },
+                        "reuse": {
+                          "en": "Range",
+                          "de": "Bereich"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              },
+              {
+                "id": "method",
+                "label": {
+                  "native": {
+                    "en": "Method",
+                    "de": "Methode"
+                  },
+                  "reuse": {
+                    "en": "Method",
+                    "de": "Methode"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "pick",
+                      "label": {
+                        "native": {
+                          "en": "Pick",
+                          "de": "Auswahl"
+                        },
+                        "reuse": {
+                          "en": "Pick",
+                          "de": "Auswahl"
+                        }
+                      }
+                    },
+                    {
+                      "value": "rectangle",
+                      "label": {
+                        "native": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        },
+                        "reuse": {
+                          "en": "Rectangle",
+                          "de": "Rechteck"
+                        }
+                      }
+                    },
+                    {
+                      "value": "lasso",
+                      "label": {
+                        "native": {
+                          "en": "Lasso",
+                          "de": "Lasso"
+                        },
+                        "reuse": {
+                          "en": "Lasso",
+                          "de": "Lasso"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "interactionHover",
+            "label": {
+              "native": {
+                "en": "Hover",
+                "de": "Darüberfahren"
+              },
+              "reuse": {
+                "en": "Hover",
+                "de": "Darüberfahren"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "eye",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "channel",
+                "label": {
+                  "native": {
+                    "en": "Channel",
+                    "de": "Kanal"
+                  },
+                  "reuse": {
+                    "en": "Channel",
+                    "de": "Kanal"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "targets",
+                "label": {
+                  "native": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  },
+                  "reuse": {
+                    "en": "Targets",
+                    "de": "Ziele"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              },
+              {
+                "id": "targetId",
+                "label": {
+                  "native": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  },
+                  "reuse": {
+                    "en": "Target",
+                    "de": "Ziel"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  },
+                  "reuse": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": false
+              }
+            ],
+            "inPalette": false,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "selectAll",
+            "label": {
+              "native": {
+                "en": "Select All",
+                "de": "Alles auswählen"
+              },
+              "reuse": {
+                "en": "Select All",
+                "de": "Alles auswählen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "maximize-2",
+            "args": [],
+            "keys": "mod+a",
+            "inPalette": true,
+            "category": "selection",
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "clearSelection",
+            "label": {
+              "native": {
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
+              },
+              "reuse": {
+                "en": "Clear Selection",
+                "de": "Auswahl aufheben"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "mouse-pointer-2",
+            "args": [],
+            "keys": "escape",
+            "inPalette": true,
+            "category": "selection",
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setSelectionMode",
+            "label": {
+              "native": {
+                "en": "Set Selection Mode",
+                "de": "Auswahlmodus festlegen"
+              },
+              "reuse": {
+                "en": "Set Selection Mode",
+                "de": "Auswahlmodus festlegen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "sliders-horizontal",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "mode",
+                "label": {
+                  "native": {
+                    "en": "Mode",
+                    "de": "Modus"
+                  },
+                  "reuse": {
+                    "en": "Mode",
+                    "de": "Modus"
+                  }
+                },
+                "schema": {
+                  "kind": "string",
+                  "options": [
+                    {
+                      "value": "single",
+                      "label": {
+                        "native": {
+                          "en": "Single",
+                          "de": "Einzeln"
+                        },
+                        "reuse": {
+                          "en": "Single",
+                          "de": "Einzeln"
+                        }
+                      }
+                    },
+                    {
+                      "value": "multiple",
+                      "label": {
+                        "native": {
+                          "en": "Multiple",
+                          "de": "Mehrfach"
+                        },
+                        "reuse": {
+                          "en": "Multiple",
+                          "de": "Mehrfach"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "required": true
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
+            }
+          },
+          {
+            "id": "setInteractionGranularity",
+            "label": {
+              "native": {
+                "en": "Set Granularity",
+                "de": "Granularität festlegen"
+              },
+              "reuse": {
+                "en": "Set Granularity",
+                "de": "Granularität festlegen"
+              }
+            },
+            "kind": "interaction",
+            "iconId": "layers",
+            "args": [
+              {
+                "id": "domainId",
+                "label": {
+                  "native": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  },
+                  "reuse": {
+                    "en": "Domain",
+                    "de": "Domäne"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              },
+              {
+                "id": "granularityId",
+                "label": {
+                  "native": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  },
+                  "reuse": {
+                    "en": "Granularity",
+                    "de": "Granularität"
+                  }
+                },
+                "schema": {
+                  "kind": "string"
+                },
+                "required": true
+              }
+            ],
+            "inPalette": true,
+            "semantics": {
+              "effects": {
+                "reads": [
+                  "config:{self}"
+                ],
+                "external": false,
+                "destructive": false,
+                "reversible": false
+              },
+              "policy": {
+                "scopes": [
+                  "artifacts.read",
+                  "shell.observe"
+                ],
+                "approval": "never"
+              },
+              "execution": {
+                "preview": "none",
+                "undo": {
+                  "kind": "none"
+                },
+                "idempotency": "none",
+                "expectedRevision": false,
+                "cancellable": false,
+                "class": "interactive",
+                "interactiveJob": "migrated"
+              }
             }
           },
           {
@@ -8985,6 +9985,20 @@
               "controllerId": "s.shooting.shooting@1/*#viewer",
               "action": "copy"
             }
+          },
+          {
+            "keys": "mod+a",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#viewer",
+              "action": "selectAll"
+            }
+          },
+          {
+            "keys": "escape",
+            "action": {
+              "controllerId": "s.shooting.shooting@1/*#viewer",
+              "action": "clearSelection"
+            }
           }
         ],
         "utilities": [],
@@ -9136,16 +10150,88 @@
             }
           }
         ],
-        "interactions": [],
+        "interactions": [
+          {
+            "id": "shots",
+            "label": {
+              "native": {
+                "en": "Shots",
+                "de": "Aufnahmen"
+              },
+              "reuse": {
+                "en": "Shots",
+                "de": "Aufnahmen"
+              }
+            },
+            "granularities": [
+              {
+                "id": "shot",
+                "label": {
+                  "native": {
+                    "en": "Shot",
+                    "de": "Aufnahme"
+                  },
+                  "reuse": {
+                    "en": "Shot",
+                    "de": "Aufnahme"
+                  }
+                },
+                "iconId": "image"
+              }
+            ],
+            "hierarchy": {
+              "kind": "flat"
+            },
+            "hover": {
+              "enabled": true,
+              "transitive": false,
+              "channels": [
+                "pointer"
+              ],
+              "broadcast": true
+            },
+            "selection": {
+              "modes": [
+                "single"
+              ],
+              "methods": [
+                "pick"
+              ],
+              "merges": [
+                "replace"
+              ],
+              "transitive": false,
+              "broadcast": false
+            }
+          }
+        ],
         "namedLayouts": [],
         "defaultLayout": {
           "root": {
-            "kind": "stack",
+            "kind": "split",
+            "axis": "horizontal",
             "children": [
               {
-                "kind": "window",
-                "windowKindId": "shooting-view-scene",
-                "title": "Scene"
+                "kind": "stack",
+                "size": 0.5,
+                "children": [
+                  {
+                    "kind": "window",
+                    "windowKindId": "shooting-view-scene",
+                    "title": "Scene"
+                  }
+                ]
+              },
+              {
+                "kind": "stack",
+                "size": 0.5,
+                "children": [
+                  {
+                    "kind": "window",
+                    "windowKindId": "shooting-view-drawing",
+                    "title": "Drawing"
+                  }
+                ]
               }
             ]
           }
@@ -9188,16 +10274,16 @@
         "id": "base-icon",
         "label": {
           "native": {
-            "en": "Default Base Icon",
-            "de": "Standard-Basissymbol"
+            "en": "Base model",
+            "de": "Basismodell"
           },
           "reuse": {
-            "en": "Default Base Icon",
-            "de": "Standard-Basissymbol"
+            "en": "Base model",
+            "de": "Basismodell"
           }
         },
         "iconId": "file",
-        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=base\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  base Base \"/mesh/🧊️base.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
+        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=base\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  base Base \"/mesh/🧊️base.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview SVG\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview PNG\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
         "dialect": {
           "artifactKind": "s.shooting.shooting",
           "standard": "1",
@@ -9217,7 +10303,7 @@
           }
         },
         "iconId": "list-tree",
-        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=forest-left\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  forest-left \"Hexagonal Cut Concrete Forest Left\" \"/mesh/🧊️hexagonal-cut-concrete-forest-left.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview Svg\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview Png\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
+        "artifactJson": "semio shooting.shooting.dsl v1\nschema=shooting.shooting active-shot-id=overview-svg active-asset-id=forest-left\nscene {\n  background=\"\"\n  sun {\n    enabled=false azimuth=45deg elevation=35deg intensity=2.4 color=\"#ffffff\"\n  }\n  ambient {\n    intensity=1.15 color=\"#ffffff\"\n  }\n  shadow {\n    enabled=true opacity=0.35 softness=1\n  }\n  material {\n    color=\"#9aa0ab\" metalness=0 roughness=1 emissive=\"#000000\" emissive-intensity=0 stroke=\"#000000\"\n  }\n}\nassets [id:TEXT name:TEXT url:TEXT format:TEXT origin:CRD orientation:TUPLE scale:TUPLE] {\n  forest-left \"Hexagonal Cut Concrete Forest Left\" \"/mesh/🧊️hexagonal-cut-concrete-forest-left.glb\" glb @0,0,0 _ _\n}\nsaved-cameras [id:TEXT label:TEXT camera:BLOCK] {\n}\nshots [id:TEXT label:TEXT width:UINT height:UINT format:TEXT shape:TEXT background:TEXT camera-id:REF drawing:BLOCK auto-fit:BOOL resolution:NUM scale:NUM section:BLOCK] {\n  overview-svg \"Overview SVG\" 256 256 svg rectangle _ _ _ _ _ _ _\n  overview-png \"Overview PNG\" 256 256 png rectangle _ _ _ _ _ _ _\n}\n",
         "dialect": {
           "artifactKind": "s.shooting.shooting",
           "standard": "1",
@@ -9258,7 +10344,7 @@
   ],
   "execution": "isolated",
   "executionProtocol": {
-    "appChannelVersion": 28
+    "appChannelVersion": 29
   },
   "quotas": {},
   "contributions": {

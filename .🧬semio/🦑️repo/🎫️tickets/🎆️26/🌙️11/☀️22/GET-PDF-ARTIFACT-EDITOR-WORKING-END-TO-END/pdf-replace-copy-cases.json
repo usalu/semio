@@ -1,0 +1,60 @@
+[
+  {
+    "name": "untouched",
+    "operatorCount": 8,
+    "edits": [],
+    "accepted": 0,
+    "expectedCopies": 0
+  },
+  {
+    "name": "all-refused-before-content",
+    "operatorCount": 8,
+    "edits": [
+      "font"
+    ],
+    "accepted": 0,
+    "expectedCopies": 0
+  },
+  {
+    "name": "all-refused-at-content",
+    "operatorCount": 8,
+    "edits": [
+      "layout",
+      "layout"
+    ],
+    "accepted": 0,
+    "expectedCopies": 0
+  },
+  {
+    "name": "good-refused-good",
+    "operatorCount": 8,
+    "edits": [
+      "ok",
+      "layout",
+      "ok"
+    ],
+    "accepted": 2,
+    "expectedCopies": 1
+  },
+  {
+    "name": "refused-before-good",
+    "operatorCount": 8,
+    "edits": [
+      "font",
+      "layout",
+      "ok"
+    ],
+    "accepted": 1,
+    "expectedCopies": 1
+  },
+  {
+    "name": "many-accepted",
+    "operatorCount": 4096,
+    "repeat": {
+      "status": "ok",
+      "count": 2048
+    },
+    "accepted": 2048,
+    "expectedCopies": 1
+  }
+]

@@ -282,8 +282,7 @@ semio_plugin::derive_artifact_facets!(
     composer: Puzzle2dComposer,
 );
 
-#[path="📤️export/📦️owned/🦀️.rs"]
-pub mod owned;
+pub use semio_s_artifact_puzzle_2d_owned_json as owned;
 
 #[path="📇️routes/🦀️.rs"]
 pub mod routes;

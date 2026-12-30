@@ -1,0 +1,185 @@
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📥️dependencies.json	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧬️schema/📥️dependencies.json	
+@@ -1,5 +1,5 @@
+ {
+   "$schema": "http://json-schema.org/draft-07/schema#",
+-  "title": "Original Direct JavaScript Dependency Invocation",
++  "title": "Original Direct Dependency Invocation",
+   "type": "object",
+   "additionalProperties": false,
+@@ -81,7 +81,23 @@
+     "Usage": {
+       "const": {
+-        "en": "Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure",
+-        "de": "Erwartet: repo dependencies sync|lock --all|--scope <Verantwortlicher>, sync mit wiederholtem --scope <Verantwortlicher> oder repo dependencies ensure"
++        "en": "Expected repo dependencies sync|lock --all|--scope <owner>, sync with repeated --scope <owner>, or repo dependencies ensure or repo dependencies sync --cargo-manifest <workspace Cargo.toml>",
++        "de": "Erwartet: repo dependencies sync|lock --all|--scope <Verantwortlicher>, sync mit wiederholtem --scope <Verantwortlicher> oder repo dependencies ensure oder repo dependencies sync --cargo-manifest <Workspace-Cargo.toml>"
+       }
++    },
++    "CargoManifest": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "kind",
++        "manifest"
++      ],
++      "properties": {
++        "kind": {
++          "const": "cargo-manifest"
++        },
++        "manifest": {
++          "$ref": "#/definitions/Owner"
++        }
++      }
+     }
+   },
+@@ -129,4 +145,7 @@
+             {
+               "$ref": "#/definitions/Scopes"
++            },
++            {
++              "$ref": "#/definitions/CargoManifest"
+             }
+           ]
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🟦️.ts	
+@@ -243,10 +243,10 @@
+ 
+ /** 📥️ An explicit dependency selection enters its original owner before any installed graph tool. */
+-export type BuildDependencyInvocationV1=Readonly<{mode:"sync"|"lock"|"ensure";selection:Readonly<{kind:"all"}>|Readonly<{kind:"scope";owner:string}>|Readonly<{kind:"scopes";owners:readonly string[]}>}>;
++export type BuildDependencyInvocationV1=Readonly<{mode:"sync"|"lock"|"ensure";selection:Readonly<{kind:"all"}>|Readonly<{kind:"scope";owner:string}>|Readonly<{kind:"scopes";owners:readonly string[]}>|Readonly<{kind:"cargo-manifest";manifest:string}>}>;
+ 
+ /** 🗝️ Admits only the schema-defined whole or scoped installer operation, or the selection-free ensure request. */
+ export function readBuildDependencyInvocationV1(args:readonly string[]):BuildDependencyInvocationV1 {
+   const [command,mode,selection,owner]=args,owners=args.length>=4&&args.length%2===0&&args.slice(2).every((value,index)=>index%2===0?value==="--scope":true)?args.filter((_,index)=>index>=3&&index%2===1):[],
+-    value=mode==="ensure"?(args.length===2?{mode,selection:{kind:"all"}}:undefined):selection==="--all"&&args.length===3?{mode,selection:{kind:"all"}}:selection==="--scope"&&args.length===4?{mode,selection:{kind:"scope",owner}}:selection==="--scope"&&owners.length>=2&&mode==="sync"?{mode,selection:{kind:"scopes",owners}}:undefined;
++    value=mode==="ensure"?(args.length===2?{mode,selection:{kind:"all"}}:undefined):selection==="--cargo-manifest"&&mode==="sync"&&args.length===4?{mode,selection:{kind:"cargo-manifest",manifest:owner}}:selection==="--all"&&args.length===3?{mode,selection:{kind:"all"}}:selection==="--scope"&&args.length===4?{mode,selection:{kind:"scope",owner}}:selection==="--scope"&&owners.length>=2&&mode==="sync"?{mode,selection:{kind:"scopes",owners}}:undefined;
+   if(command!=="dependencies"||value===undefined||validateJsonSchemaSubset(dependencySchema,value).length)throw refuseBuildV1("invalid","invocation.expected-repo-dependencies-sync-lock-all-scope");
+   return value as BuildDependencyInvocationV1;
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/📥️dependencies/🦀️.rs	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/📥️dependencies/🦀️.rs	
+@@ -14,5 +14,5 @@
+ 
+ #[derive(Debug, Eq, PartialEq)]
+-pub enum Selection<'a> { All, Scope(&'a str), Scopes(Vec<&'a str>) }
++pub enum Selection<'a> { All, Scope(&'a str), Scopes(Vec<&'a str>), CargoManifest(&'a str) }
+ 
+ #[derive(Debug, Eq, PartialEq)]
+@@ -29,4 +29,5 @@
+             Selection::Scope(owner) => json!({"kind":"scope","owner":owner}),
+             Selection::Scopes(owners) => json!({"kind":"scopes","owners":owners}),
++            Selection::CargoManifest(manifest) => json!({"kind":"cargo-manifest","manifest":manifest}),
+         };
+         json!({"mode":mode,"selection":selection})
+@@ -42,4 +43,5 @@
+         ["--all"] if mode != Mode::Ensure => Selection::All,
+         ["--scope", owner] => Selection::Scope(owner),
++        ["--cargo-manifest", manifest] if mode == Mode::Sync => Selection::CargoManifest(manifest),
+         words if words.len() >= 4 && words.len() % 2 == 0 => {
+             let maximum = LAW["definitions"]["Scopes"]["properties"]["owners"]["maxItems"].as_u64()?;
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🦀️.rs	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🦀️.rs	
+@@ -5,5 +5,5 @@
+ use serde_json::Value;
+ use std::sync::LazyLock;
+-use semio_framework_repo_build_catalogue::dependencies::{read_request, usage, CONTRACT};
++use semio_framework_repo_build_catalogue::dependencies::{read_request, usage, Selection, CONTRACT};
+ 
+ static TEXT: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(CONTRACT).expect("dependency admission contract"));
+@@ -18,7 +18,8 @@
+ pub(super) fn try_run(args: &[String]) -> Option<i32> {
+     let (tail, root) = build_request::read(args, "dependencies", LIVE_CONTRACT, CONTRACT)?;
+-    if read_request(&tail).is_some() {
++    if let Some(request) = read_request(&tail) {
+         semio_framework_repo_profile::mark("dependencies.ingress.checked", None);
+-        if let Some(partition) = ["leases", "dependencies"].into_iter()
++        let partitions: &[&str] = if matches!(request.selection, Selection::CargoManifest(_)) { &["leases"] } else { &["leases", "dependencies"] };
++        if let Some(partition) = partitions.iter().copied()
+             .find(|id| probes::partition_blocks_opening(&root, id)) {
+             semio_framework_repo_profile::mark("dependencies.ingress.blocked", Some(partition));
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/📦️dependencies/🟦️.ts	
+@@ -60,4 +60,8 @@
+   await retryDependencyCommandV1(()=>withCommand(async({resolved,invocation},actual)=>{
+    const{mode,selection}=readBuildDependencyInvocationV1(resolved.args);
++   if(selection.kind==="cargo-manifest"){
++    await new NativeDependenciesScript(root,root,invocation).runWithControl(["cargo","--cargo-manifest",selection.manifest],actual);
++    return;
++   }
+    if(mode==="ensure"){
+     const{ensureBuildEnvironmentV1,capacityBuildEnvironmentInstallerV1}=await import("../../🚀️bootstrap/🟦️.ts");
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/📥️dependencies/🧪️tests/🔣️.json	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/📥️dependencies/🧪️tests/🔣️.json	
+@@ -115,4 +115,24 @@
+         }
+       }
++    },
++    {
++      "name": "one locked Cargo owner",
++      "args": [
++        "dependencies",
++        "sync",
++        "--cargo-manifest",
++        "owner/Cargo.toml"
++      ],
++      "value": {
++        "mode": "sync",
++        "selection": {
++          "kind": "cargo-manifest",
++          "manifest": "owner/Cargo.toml"
++        }
++      },
++      "forwarded": [
++        "--cargo-manifest",
++        "owner/Cargo.toml"
++      ]
+     }
+   ],
+@@ -215,4 +235,25 @@
+     [
+       "dependencies"
++    ],
++    [
++      "dependencies",
++      "lock",
++      "--cargo-manifest",
++      "owner/Cargo.toml"
++    ],
++    [
++      "dependencies",
++      "sync",
++      "--cargo-manifest",
++      "owner/Cargo.toml",
++      "--scope",
++      "."
++    ],
++    [
++      "dependencies",
++      "sync",
++      "--all",
++      "--cargo-manifest",
++      "owner/Cargo.toml"
+     ]
+   ],
+
+===================================================================
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🚀️dependency-bootstrap/🟦️.ts	
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧪️tests/🕸️graph/🚀️dependency-bootstrap/🟦️.ts	
+@@ -32,5 +32,5 @@
+ test("original direct dependency CLI admits explicit whole or scoped selections and refuses installer overrides",()=>{
+   const oracle=new(require("ajv"))({strict:true}).compile(dependencyInvocationSchema);
+-  for(const row of dependencyInvocations.cases){const selected=readBuildDependencyInvocationV1(row.args);assert.deepEqual(selected,row.value);expect(oracle(selected),row.name).toBe(true);expect(selected.mode==="ensure"?[]:selected.selection.kind==="all"?["--all"]:selected.selection.kind==="scope"?["--scope",selected.selection.owner]:selected.selection.owners.flatMap(owner=>["--scope",owner])).toEqual(row.forwarded);}
++  for(const row of dependencyInvocations.cases){const selected=readBuildDependencyInvocationV1(row.args);assert.deepEqual(selected,row.value);expect(oracle(selected),row.name).toBe(true);expect(selected.mode==="ensure"?[]:selected.selection.kind==="all"?["--all"]:selected.selection.kind==="scope"?["--scope",selected.selection.owner]:selected.selection.kind==="cargo-manifest"?["--cargo-manifest",selected.selection.manifest]:selected.selection.owners.flatMap(owner=>["--scope",owner])).toEqual(row.forwarded);}
+   for(const args of [["dependencies","lock","--scope",".","--scope","x"],["dependencies","sync","--scope",".","--scope","."],["dependencies","sync","--scope",".","--scope"],["dependencies","sync","--scope",".","--all"],["dependencies","ensure","--scope",".","--scope","x"]])expect(()=>readBuildDependencyInvocationV1(args)).toThrow("expected-repo-dependencies-sync-lock-all-scope");
+   for(const args of dependencyInvocations.refused)expect(()=>readBuildDependencyInvocationV1(args)).toThrow("expected-repo-dependencies-sync-lock-all-scope");

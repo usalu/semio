@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Conceptual house plant phenology",
+  "$defs": {
+    "sample": {
+      "type": "object",
+      "required": [
+        "meanC"
+      ],
+      "properties": {
+        "meanC": {
+          "type": "number"
+        }
+      }
+    },
+    "climate": {
+      "description": "Normal and selected-weather daily means at the fixed site, in non-leap ordinal order.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "normal",
+        "actual"
+      ],
+      "properties": {
+        "normal": {
+          "type": "array",
+          "minItems": 365,
+          "maxItems": 365,
+          "items": {
+            "$ref": "#/$defs/sample"
+          }
+        },
+        "actual": {
+          "type": "array",
+          "minItems": 365,
+          "maxItems": 365,
+          "items": {
+            "$ref": "#/$defs/sample"
+          }
+        }
+      }
+    },
+    "state": {
+      "description": "Quantized visual estimates, not measured plant states.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "color",
+        "foliage",
+        "flowering",
+        "flowerProgress"
+      ],
+      "properties": {
+        "color": {
+          "type": "string",
+          "pattern": "^#[0-9a-f]{6}$"
+        },
+        "foliage": {
+          "enum": [
+            0,
+            0.25,
+            0.5,
+            0.75,
+            1
+          ]
+        },
+        "flowering": {
+          "type": "boolean"
+        },
+        "flowerProgress": {
+          "enum": [
+            0,
+            0.25,
+            0.5,
+            0.75,
+            1
+          ]
+        }
+      }
+    }
+  }
+}

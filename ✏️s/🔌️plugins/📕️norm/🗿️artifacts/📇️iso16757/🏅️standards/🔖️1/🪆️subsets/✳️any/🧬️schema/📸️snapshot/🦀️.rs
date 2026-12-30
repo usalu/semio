@@ -19,7 +19,7 @@ use semio_s_plugin_norm_compliance::LocalizedText;
 #[cfg_attr(any(test, feature = "test-support"), serde(rename_all = "camelCase"))]
 #[value(rename_all = "camelCase")]
 #[dsl(id = "norm.iso16757", layout = "lines")]
-#[artifact_schema(id = "s.norm.iso16757")]
+#[artifact_schema(id = "s.norm-product-data.iso16757")]
 pub struct Iso16757Snapshot {
     #[state(artifact)]
     pub catalogue: crate::part_1::Catalogue,
@@ -78,6 +78,14 @@ impl Iso16757Snapshot {
                 unit: Some(CatalogueUnit { symbol: "mm".into(), dimension: DimensionSignature::LENGTH, si_factor: 0.001 }),
                 applicable_subject_ids: vec!["subject-valve".into()],
                 value_constraints: vec![crate::part_4::ValueConstraint { min: Some(15.0), max: Some(300.0), allowed_values: Vec::new() }],
+            }, crate::part_4::DictionaryProperty {
+                id: "prop-width".into(),
+                names: Names { preferred: LocalizedText { locale: "en".into(), text: "Width".into() }, short_name: None, alternatives: vec![LocalizedText { locale: "de".into(), text: "Breite".into() }] },
+                kind: crate::part_1::PropertyKind::Static,
+                data_type: "decimal".into(),
+                unit: Some(CatalogueUnit { symbol: "mm".into(), dimension: DimensionSignature::LENGTH, si_factor: 0.001 }),
+                applicable_subject_ids: vec!["subject-valve".into()],
+                value_constraints: Vec::new(),
             }],
             controlled_lists: vec![crate::part_4::ControlledValueList { id: "dn-list".into(), values: vec!["50".into(), "80".into(), "100".into()], context_subject_ids: vec!["subject-valve".into()] }],
             meta_subjects: Vec::new(),
@@ -93,7 +101,7 @@ impl Iso16757Snapshot {
                 spaces: vec![crate::part_2::SpaceEnvelope { id: "installation".into(), kind: crate::part_2::SpaceKind::Installation, bounds: crate::part_2::BoundingBox { min: [-0.05, -0.05, -0.05], max: [0.20, 0.25, 0.15] } }],
                 surfaces: Vec::new(),
                 ports: vec![crate::part_2::PortDefinition { id: "port-in".into(), medium: "water".into(), position: [0.0, 0.1, 0.05], direction: [1.0, 0.0, 0.0], port_type: "inlet".into() }],
-                parameter_bindings: IdMap::from([("width".into(), "prop-dn".into())]),
+                parameter_bindings: IdMap::from([("width".into(), "prop-width".into())]),
             },
         );
         let catalogue = crate::part_1::Catalogue {
@@ -136,7 +144,7 @@ impl Iso16757Snapshot {
                 variants: vec![crate::part_1::ProductVariant {
                     id: "variant-50".into(),
                     parameter_values: IdMap::from([("dn".into(), CatalogueValue::Decimal { value: 50.0 })]),
-                    property_values: vec![crate::part_1::PropertyValue { definition_id: "prop-dn".into(), value: CatalogueValue::Decimal { value: 50.0 }, function_id: None }],
+                    property_values: vec![crate::part_1::PropertyValue { definition_id: "prop-dn".into(), value: CatalogueValue::Decimal { value: 50.0 }, function_id: None }, crate::part_1::PropertyValue { definition_id: "prop-width".into(), value: CatalogueValue::Decimal { value: 150.0 }, function_id: None }],
                     article_number: Some("CV-50".into()),
                     geometry_id: Some(geometry_id),
                     type5: None,
@@ -153,6 +161,14 @@ impl Iso16757Snapshot {
                 cardinality: Cardinality::required(),
                 kind: crate::part_1::PropertyKind::Static,
                 dictionary_property_id: Some("prop-dn".into()),
+            }, crate::part_1::PropertyDefinition {
+                id: "prop-width".into(),
+                names: Names { preferred: LocalizedText { locale: "en".into(), text: "Width".into() }, short_name: None, alternatives: vec![LocalizedText { locale: "de".into(), text: "Breite".into() }] },
+                data_type: "decimal".into(),
+                unit: Some(CatalogueUnit { symbol: "mm".into(), dimension: DimensionSignature::LENGTH, si_factor: 0.001 }),
+                cardinality: Cardinality::required(),
+                kind: crate::part_1::PropertyKind::Static,
+                dictionary_property_id: Some("prop-width".into()),
             }],
             accessories: IdMap::new(),
             compositions: IdMap::new(),

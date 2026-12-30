@@ -1,0 +1,592 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌉️bridge/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌉️bridge/🦀️.rs
+@@ -163,6 +163,7 @@
+         Widget::InputSlider { id, label, value, min, max, step } => Some(Neuron::with_kind(id, "primitive.number", Dictionary::new().insert("label", NeuralValue::Atom(Atom::String(label.clone()))).insert("value", NeuralValue::Atom(Atom::Decimal(*value))).insert("min", NeuralValue::Atom(Atom::Decimal(*min))).insert("max", NeuralValue::Atom(Atom::Decimal(*max))).insert("step", NeuralValue::Atom(Atom::Decimal(*step))))),
+         Widget::InputNote { id, text } => Some(Neuron::with_kind(id, "primitive.text", Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))))),
+         Widget::InputImage { id, src } => Some(Neuron::with_kind(id, "primitive.image", Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))))),
++        Widget::InputContent { id, file, name } => Some(Neuron::with_kind(id, "primitive.content", semio_framework_artifact_flow_flow::content_file_params(file).insert("name", NeuralValue::Atom(Atom::String(name.clone()))))),
+         Widget::Variable { id, name, schema } => Some(Neuron::with_kind(id, "primitive.variable", Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))))),
+         _ => None,
+     }
+@@ -247,6 +248,7 @@
+     Number,
+     Text,
+     Image,
++    Content,
+     Variable,
+ }
+ 
+@@ -256,6 +258,7 @@
+             "primitive.number" => Some(Self::Number),
+             "primitive.text" => Some(Self::Text),
+             "primitive.image" => Some(Self::Image),
++            "primitive.content" => Some(Self::Content),
+             "primitive.variable" => Some(Self::Variable),
+             _ => None,
+         }
+@@ -282,6 +285,11 @@
+             }
+             Some(CoreNeuronKind::Text) => Widget::InputNote { id: neuron.id.clone(), text: neuron.params.get("value").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or("").into() },
+             Some(CoreNeuronKind::Image) => Widget::InputImage { id: neuron.id.clone(), src: neuron.params.get("dataUrl").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or("").into() },
++            Some(CoreNeuronKind::Content) => {
++                let text = |key: &str| neuron.params.get(key).and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or("").to_string();
++                let byte_size = neuron.params.get("byteSize").and_then(|value| value.as_atom()).and_then(|atom| atom.as_f64()).unwrap_or(0.0) as u64;
++                Widget::InputContent { id: neuron.id.clone(), file: semio_framework_artifact_flow_flow::BlobReference { root: text("root"), byte_size, media_type: text("mediaType") }, name: text("name") }
++            }
+             Some(CoreNeuronKind::Variable) => Widget::Variable {
+                 id: neuron.id.clone(),
+                 name: neuron.params.get("name").and_then(|value| value.as_atom()).and_then(|atom| atom.as_str()).unwrap_or("value").into(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/🔤️vocabulary-census-and-digest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🌿️vcs/🔤️vocabulary-census-and-digest/🦀️.rs
+@@ -220,6 +220,7 @@
+         }
+         Widget::InputNote { text, .. } => text.len(),
+         Widget::InputImage { src, .. } => src.len(),
++        Widget::InputContent { file, name, .. } => name.len().saturating_add(file.root.len()).saturating_add(file.media_type.len()),
+         Widget::Variable { name, schema, .. } => name.len().saturating_add(schema.len()),
+         Widget::OutputPreview { expanded, .. } => expanded.len().saturating_mul(size_of::<String>()),
+         Widget::OutputAction { action, .. } => action.len(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🔄️seeds-outputs-and-dag-sync/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🔄️seeds-outputs-and-dag-sync/🦀️.rs
+@@ -30,6 +30,10 @@
+                 Widget::InputNote { id, text } => {
+                     seeds.insert(id.clone(), channel_output("text", Dictionary::with_schema("text").insert("value", NeuralValue::Atom(Atom::String(text.clone())))));
+                 }
++                Widget::InputContent { id, file, .. } => {
++                    let params = semio_framework_artifact_flow_flow::content_file_params(file);
++                    seeds.insert(id.clone(), channel_output("content", Dictionary::with_schema("content").merge(&params)));
++                }
+                 Widget::InputImage { id, src } => {
+                     seeds.insert(id.clone(), channel_output("image", Dictionary::with_schema("image").insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone())))));
+                 }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🗜️clusters/🦀️.rs
+@@ -228,7 +228,7 @@
+             }
+             let mut widget = neuron_to_exploded_widget(neuron);
+             match &mut widget {
+-                Widget::Neuron { id, .. } | Widget::InputSlider { id, .. } | Widget::InputNote { id, .. } | Widget::InputImage { id, .. } | Widget::Variable { id, .. } => *id = namespaced_id.clone(),
++                Widget::Neuron { id, .. } | Widget::InputSlider { id, .. } | Widget::InputNote { id, .. } | Widget::InputImage { id, .. } | Widget::InputContent { id, .. } | Widget::Variable { id, .. } => *id = namespaced_id.clone(),
+                 _ => {}
+             }
+             let layout = flow.nodes.get(&neuron.id).map_or(WidgetLayout { x: 0.0, y: 0.0 }, |node| node.layout.clone());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🌳️host-evaluation-history/🧮️evaluation-steps-and-tree-building/🦀️.rs
+@@ -36,7 +36,7 @@
+                 if channel.name=="*"||channel.cardinality!=neural::Cardinality::ExactlyOne||channel.default.is_some(){continue;}
+                 let mut wired=wires.iter().map(|&at|&tree.synapses[at]).filter(|syn|syn.to_port==channel.name).peekable();
+                 if wired.peek().is_none(){continue;}
+-                let ready=wired.all(|syn|self.channels.is_some_and(|channels|channels.outputs.contains_key(&syn.from))||matches!(self.graph.widget(&syn.from),Some(Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..})));
++                let ready=wired.all(|syn|self.channels.is_some_and(|channels|channels.outputs.contains_key(&syn.from))||matches!(self.graph.widget(&syn.from),Some(Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..}|Widget::InputContent{..})));
+                 if !ready{missing.push(channel.name.clone());}
+             }
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📐️widget-size/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📐️widget-size/🦀️.rs
+@@ -10,7 +10,7 @@
+             (dag::slider_widget_width(&label, &output), dag::slider_widget_height())
+         }
+         Widget::InputNote { text, .. } => dag::note_widget_size(text),
+-        Widget::OutputAction { .. } | Widget::OutputExport { .. } => (dag::io_widget_width(&label), dag::io_widget_height(&label)),
++        Widget::OutputAction { .. } | Widget::OutputExport { .. } | Widget::InputContent { .. } => (dag::io_widget_width(&label), dag::io_widget_height(&label)),
+         Widget::InputImage { src, .. } => dag::image_widget_size(src),
+         Widget::Variable { name, schema, .. } => {
+             let (inputs, outputs) = variable_io_ports(name, schema);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📤️publication/📡️invocation/🌳️dependency-work/🪞️view/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📤️publication/📡️invocation/🌳️dependency-work/🪞️view/🦀️.rs
+@@ -8,13 +8,16 @@
+ fn key(keys:&[&'static str],index:usize)->Result<&'static str,ValueError>{keys.get(index).copied().ok_or_else(absent)}
+ fn widget_node<'a>(widget:&'a Widget,path:&[usize])->Result<Node<'a>,ValueError>{
+  if let Widget::Cluster{tree,params,..}=widget{if params.is_empty(){return tree_node(tree,path)}return match path.first(){None=>Ok(Node::Object(2)),Some(0)=>params.node_at_path(&path[1..]),Some(1)=>tree_node(tree,&path[1..]),_=>Err(absent())}}
+- if path.is_empty(){return Ok(match widget{Widget::Neuron{..}|Widget::Variable{..}=>Node::Object(2),Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..}=>Node::Object(1),_=>Node::Null})}
++ if path.is_empty(){return Ok(match widget{Widget::Neuron{..}|Widget::Variable{..}=>Node::Object(2),Widget::InputSlider{..}|Widget::InputNote{..}|Widget::InputImage{..}=>Node::Object(1),Widget::InputContent{..}=>Node::Object(3),_=>Node::Null})}
+  match(widget,path[0]){
+   (Widget::Neuron{neuron_kind,..},0)=>scalar(neuron_kind,&path[1..]),
+   (Widget::Neuron{params,..},1)=>params.node_at_path(&path[1..]),
+   (Widget::InputSlider{value,..},0)if path.len()==1=>Ok(Node::Number(Number::Float(*value))),
+   (Widget::InputNote{text,..},0)=>scalar(text,&path[1..]),
+   (Widget::InputImage{src,..},0)=>scalar(src,&path[1..]),
++  (Widget::InputContent{file,..},0)=>scalar(&file.root,&path[1..]),
++  (Widget::InputContent{file,..},1)if path.len()==1=>Ok(Node::Number(Number::Float(file.byte_size as f64))),
++  (Widget::InputContent{file,..},2)=>scalar(&file.media_type,&path[1..]),
+   (Widget::Variable{name,..},0)=>scalar(name,&path[1..]),
+   (Widget::Variable{schema,..},1)=>scalar(schema,&path[1..]),
+   _=>Err(absent()),
+@@ -24,7 +27,7 @@
+  if let Widget::Cluster{tree,params,..}=widget{if params.is_empty(){return tree_key(tree,path,index)}return match path.first(){None=>key(&["params","tree"],index),Some(0)=>params.object_key_at_path(&path[1..],index),Some(1)=>tree_key(tree,&path[1..],index),_=>Err(absent())}}
+  if let Widget::Neuron{params,..}=widget{if path.first()==Some(&1){return params.object_key_at_path(&path[1..],index)}}
+  if !path.is_empty(){return Err(absent())}
+- match widget{Widget::Neuron{..}=>key(&["operatorId","params"],index),Widget::InputSlider{..}=>key(&["number"],index),Widget::InputNote{..}=>key(&["text"],index),Widget::InputImage{..}=>key(&["source"],index),Widget::Variable{..}=>key(&["name","schema"],index),_=>Err(absent())}
++ match widget{Widget::Neuron{..}=>key(&["operatorId","params"],index),Widget::InputSlider{..}=>key(&["number"],index),Widget::InputNote{..}=>key(&["text"],index),Widget::InputImage{..}=>key(&["source"],index),Widget::InputContent{..}=>key(&["root","byteSize","mediaType"],index),Widget::Variable{..}=>key(&["name","schema"],index),_=>Err(absent())}
+ }
+ fn neuron_node<'a>(neuron:&'a Neuron,path:&[usize])->Result<Node<'a>,ValueError>{
+  if path.is_empty(){return Ok(Node::Object(4))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🌱️seeds/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🌱️seeds/🦀️.rs
+@@ -8,12 +8,12 @@
+ #[value(send_only)]
+ struct SeedOwners{output:Option<HistoryFoldIndex<String,Dictionary>>,inner:Option<Dictionary>,outer:Option<Dictionary>,key:Option<String>,value:Option<NeuralValue>,shared:Option<SharedOwner<NeuralValue>>,entry:Option<BudgetedOwnedEntry>,buffer:Vec<u8>,displaced:Option<ControlledRetirement<SeedDisplaced>>}
+ /// 🌱️ Advances the original projected tree's builtin values under each incoming full grant.
+-pub struct FlowEvaluationSeeds{owners:ManuallyDrop<Option<SeedOwners>>,retirement:Option<ControlledRetirement<SeedOwners>>,source:usize,node:usize,param:usize,offset:usize,kind:u8,pub(super) phase:u8,closing:bool,progress:RetainedCloneProgress}
++pub struct FlowEvaluationSeeds{owners:ManuallyDrop<Option<SeedOwners>>,retirement:Option<ControlledRetirement<SeedOwners>>,source:usize,node:usize,param:usize,offset:usize,kind:u8,field:u8,pub(super) phase:u8,closing:bool,progress:RetainedCloneProgress}
+ impl FlowEvaluationSeeds{
+- pub fn new()->Self{Self{owners:ManuallyDrop::new(Some(SeedOwners{output:Some(HistoryFoldIndex::new()),inner:None,outer:None,key:None,value:None,shared:None,entry:None,buffer:Vec::new(),displaced:None})),retirement:None,source:0,node:0,param:0,offset:0,kind:0,phase:0,closing:false,progress:Default::default()}}
++ pub fn new()->Self{Self{owners:ManuallyDrop::new(Some(SeedOwners{output:Some(HistoryFoldIndex::new()),inner:None,outer:None,key:None,value:None,shared:None,entry:None,buffer:Vec::new(),displaced:None})),retirement:None,source:0,node:0,param:0,offset:0,kind:0,field:0,phase:0,closing:false,progress:Default::default()}}
+  pub fn step_progress(&self)->RetainedCloneProgress{self.progress}
+- fn kind(&self)->&'static str{match self.kind{0=>"number",1=>"text",2=>"image",_=>unreachable!()}}
+- fn value_key(&self)->&'static str{if self.kind==2{"dataUrl"}else{"value"}}
++ fn kind(&self)->&'static str{match self.kind{0=>"number",1=>"text",2=>"image",3=>"content",_=>unreachable!()}}
++ fn value_key(&self)->&'static str{match self.kind{2=>"dataUrl",3=>["root","byteSize","mediaType"][usize::from(self.field)],_=>"value"}}
+  fn check(&self,tree:&Tree)->Result<(),ValueError>{if self.closing{return Err(ValueError::literal(ValueRefusalKind::Canceled,"original builtin seed source is closing"))}if self.source!=0&&self.source!=tree.neurons.as_ptr()as usize{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original builtin seed tree owner changed"))}Ok(())}
+  fn text<'a>(&'a self,tree:&'a Tree)->Option<&'a str>{match self.phase{2=>Some("schema"),3|11=>Some(self.kind()),7=>Some(self.value_key()),15=>Some(&tree.neurons[self.node].id),_=>None}}
+  pub fn next_demands(&self,tree:&Tree,copy:usize)->Result<RetirementDemand,ValueError>{self.check(tree)?;let owners=self.owners.as_ref().unwrap();if let Some(owner)=owners.displaced.as_ref(){return FlowEvaluationSource::demand(owner,copy)}if matches!(self.phase,5|9|13){let mut d=owners.entry.as_ref().unwrap().next_demands(copy)?;d.depth+=1;return Ok(d)}if matches!(self.phase,6|10|14){let mut d=owners.entry.as_ref().unwrap().next_close_demands(copy)?;d.depth+=1;return Ok(d)}let mut d=RetirementDemand{depth:1,..Default::default()};if let Some(text)=self.text(tree){d.copy_bytes=if owners.buffer.capacity()>=text.len(){text.len().saturating_sub(owners.buffer.len()).min(copy)}else{0};d.capacity_bytes=if owners.buffer.capacity()<text.len(){text.len()}else{0};}if self.phase==1{d.copy_bytes=tree.neurons[self.node].params.entry_at_rank(self.param).map_or(0,|(key,_)|usize::from(self.offset<key.len().min(self.value_key().len())));}if self.phase==16{let index=owners.output.as_ref().unwrap();let key=owners.key.as_ref().unwrap();d=RetirementDemand{copy_bytes:index.next_insert_copy_byte_demand(key)?,capacity_bytes:index.next_insert_capacity_byte_demand(key,copy)?,release_bytes:index.next_insert_release_byte_demand(key)?,depth:index.next_insert_depth_demand(key)?};}Ok(d)}
+@@ -22,11 +22,11 @@
+   if let Some(owner)=self.owners.as_mut().unwrap().displaced.as_mut(){let poll=owner.step(grant.maximum_copy_bytes,effect);self.progress=owner.step_progress();if let RetainedWorkPoll::Complete(turn)=poll{turn.result.map_err(|failure|failure.into_value_error())?;}else{return Ok(None)}if owner.terminal_is_empty(){self.owners.as_mut().unwrap().displaced=None}return Ok(None)}
+   if let Some(text)=self.text(tree){let len=text.len();let raw=text.as_ptr();let owners=self.owners.as_mut().unwrap();if owners.buffer.capacity()<len{owners.buffer.try_reserve_exact(len).map_err(|_|ValueError::literal(ValueRefusalKind::AllocationFailed,"original builtin seed string reservation refused"))?;self.progress=RetainedCloneProgress{copied_items:1,retained_capacity_bytes:owners.buffer.capacity(),..Default::default()};}else if owners.buffer.len()<len{let offset=owners.buffer.len();let count=(len-offset).min(grant.maximum_copy_bytes);unsafe{owners.buffer.extend_from_slice(std::slice::from_raw_parts(raw.add(offset),count))}self.progress=RetainedCloneProgress{copied_items:1,copied_bytes:count,..Default::default()};}else{let text=unsafe{String::from_utf8_unchecked(std::mem::take(&mut owners.buffer))};self.progress.copied_items=1;if self.phase==3{owners.value=Some(NeuralValue::Atom(Atom::String(text)))}else{owners.key=Some(text)}self.phase+=1;}return Ok(None)}
+   self.progress.copied_items=1;match self.phase{
+-   0=>{if self.node==tree.neurons.len(){self.phase=255}else{self.kind=match tree.neurons[self.node].kind.as_str(){"primitive.number"=>0,"primitive.text"=>1,"primitive.image"=>2,_=>{self.node+=1;return Ok(None)}};self.param=0;self.offset=0;self.phase=1}},
+-   1=>{let Some((key,_))=tree.neurons[self.node].params.entry_at_rank(self.param)else{self.node+=1;self.phase=0;return Ok(None)};let expected=self.value_key();let length=key.len().min(expected.len());let count=(length-self.offset).min(grant.maximum_copy_bytes);let same=key.as_bytes()[self.offset..self.offset+count]==expected.as_bytes()[self.offset..self.offset+count];self.offset+=count;self.progress.copied_bytes=count;if !same||self.offset==length{if same&&key.len()==expected.len(){self.owners.as_mut().unwrap().shared=tree.neurons[self.node].params.value_shared_at_rank(self.param);self.phase=2;}else{self.param+=1;}self.offset=0;}},
++   0=>{if self.node==tree.neurons.len(){self.phase=255}else{self.kind=match tree.neurons[self.node].kind.as_str(){"primitive.number"=>0,"primitive.text"=>1,"primitive.image"=>2,"primitive.content"=>3,_=>{self.node+=1;return Ok(None)}};self.param=0;self.offset=0;self.field=0;self.phase=1}},
++   1=>{let Some((key,_))=tree.neurons[self.node].params.entry_at_rank(self.param)else{self.node+=1;self.phase=0;return Ok(None)};let expected=self.value_key();let length=key.len().min(expected.len());let count=(length-self.offset).min(grant.maximum_copy_bytes);let same=key.as_bytes()[self.offset..self.offset+count]==expected.as_bytes()[self.offset..self.offset+count];self.offset+=count;self.progress.copied_bytes=count;if !same||self.offset==length{if same&&key.len()==expected.len(){self.owners.as_mut().unwrap().shared=tree.neurons[self.node].params.value_shared_at_rank(self.param);self.phase=if self.field==0{2}else{7};}else{self.param+=1;}self.offset=0;}},
+    4=>{let owners=self.owners.as_mut().unwrap();owners.entry=Some(BudgetedOwnedEntry::new(Dictionary::new(),owners.key.take().unwrap(),owners.value.take().unwrap()));self.phase=5},
+    5|9|13=>{let owners=self.owners.as_mut().unwrap();let child=owners.entry.as_mut().unwrap();let poll=child.step(grant.maximum_copy_bytes,&mut effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant}));self.progress=child.step_progress();let result=match poll{RetainedWorkPoll::Pending{..}=>return Ok(None),RetainedWorkPoll::Complete(turn)=>turn.result.map_err(|failure|failure.into_value_error())?};if let Some(output)=result{if self.phase==13{owners.outer=Some(output)}else{owners.inner=Some(output)}self.phase+=1;}},
+-   6|10|14=>{let owners=self.owners.as_mut().unwrap();let child=owners.entry.as_mut().unwrap();let poll=child.close_step(grant.maximum_copy_bytes,&mut effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant}));self.progress=child.step_progress();if let RetainedWorkPoll::Complete(turn)=poll{turn.result.map_err(|failure|failure.into_value_error())?;}else{return Ok(None)}if child.terminal_is_empty(){owners.entry=None;self.phase+=1;}},
++   6|10|14=>{let owners=self.owners.as_mut().unwrap();let child=owners.entry.as_mut().unwrap();let poll=child.close_step(grant.maximum_copy_bytes,&mut effect.nested(RetainedCloneGrant{maximum_depth:grant.maximum_depth-1,..grant}));self.progress=child.step_progress();if let RetainedWorkPoll::Complete(turn)=poll{turn.result.map_err(|failure|failure.into_value_error())?;}else{return Ok(None)}if child.terminal_is_empty(){owners.entry=None;self.phase+=1;if self.phase==11&&self.kind==3&&self.field<2{self.field+=1;self.param=0;self.offset=0;self.phase=1}}},
+    8=>{let owners=self.owners.as_mut().unwrap();owners.entry=Some(BudgetedOwnedEntry::from_shared_value(owners.inner.take().unwrap(),owners.key.take().unwrap(),owners.shared.take().unwrap()));self.phase=9},
+    12=>{let owners=self.owners.as_mut().unwrap();owners.entry=Some(BudgetedOwnedEntry::new(Dictionary::new(),owners.key.take().unwrap(),NeuralValue::Dictionary(owners.inner.take().unwrap())));self.phase=13},
+    16=>{let owners=self.owners.as_mut().unwrap();let index=owners.output.as_mut().unwrap();let key=owners.key.as_ref().unwrap();if index.next_insert_capacity_byte_demand(key,grant.maximum_copy_bytes)?!=0{match index.reserve_insert_step(key,grant){Ok(p)=>self.progress=p,Err((error,p))=>{self.progress=p;return Err(error)}}}else{match index.insert_reserved(owners.key.take().unwrap(),owners.outer.take().unwrap(),grant){Ok((previous,p))=>{self.progress=p;if let Some(previous)=previous{owners.displaced=Some(ControlledRetirement::retain(SeedDisplaced::Dictionary(previous)))}self.node+=1;self.phase=0},Err((error,key,value))=>{owners.key=Some(key);owners.outer=Some(value);return Err(error)}}}},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/✏️authoring/🔌️ports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🔎️read/✏️authoring/🔌️ports/🦀️.rs
+@@ -30,6 +30,7 @@
+   Widget::InputSlider{..}=>if input{(true,None)}else{single("number",PortTypes::Single(neural_engine::VALUE_TYPE_NUMBER))},
+   Widget::InputNote{..}=>if input{(true,None)}else{single("text",PortTypes::Single(neural_engine::VALUE_TYPE_TEXT))},
+   Widget::InputImage{..}=>if input{(true,None)}else{single("image",PortTypes::Empty)},
++  Widget::InputContent{..}=>if input{(true,None)}else{single("content",PortTypes::Single("content"))},
+   Widget::Variable{name,schema,..}=>single(name,PortTypes::Single(schema)),
+   Widget::OutputPreview{..}|Widget::OutputAction{..}|Widget::OutputExport{..}=>if input{single("",PortTypes::Empty)}else{(true,None)},
+   Widget::Cluster{tree,..}=>{let Some(neuron)=tree.neurons.get(index)else{return(true,None)};let kind=if input{neural_engine::INPUT_KIND}else{neural_engine::OUTPUT_KIND};if neuron.kind!=kind{return(false,None)}let name=neuron.params.get("channel").and_then(|v|v.as_atom()).and_then(|v|v.as_str()).unwrap_or(&neuron.id);(false,Some(text(name,PortTypes::Empty)))},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/📥️evaluation-source/🦀️.rs
+@@ -28,13 +28,13 @@
+  pub fn new()->Self{Self{owners:ManuallyDrop::new(Some(SourceOwners{tree:Some(Tree::default()),neuron:None,synapse:None,buffer:Vec::new(),key:None,value:None,entry:None,nested:None,nested_result:None,visited:Vec::new()})),retirement:None,binding:None,infos:0,phase:0,widget:0,prefix:0,offset:0,info_scan:0,info:None,param:0,edge:0,scan:0,visit:0,clear:0,from:0,to:0,side:false,port_rank:0,port_choice:None,from_choice:None,to_choice:None,field:0,number:[0;32],number_len:0,closing:false,progress:Default::default()}}
+  pub fn step_progress(&self)->RetainedCloneProgress{self.progress}
+  fn check(&self,source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Result<(),ValueError>{if self.closing{return Err(ValueError::literal(ValueRefusalKind::Canceled,"original Flow source projection is closing"))}if self.binding.is_some_and(|binding|binding!=source.source_identity())||(self.infos!=0&&self.infos!=infos as *const _ as usize){return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original Flow source owner changed"))}Ok(())}
+- fn kind(widget:&Widget)->Option<&str>{match widget{Widget::Neuron{neuron_kind,..}=>Some(neuron_kind),Widget::InputSlider{..}=>Some("primitive.number"),Widget::InputNote{..}=>Some("primitive.text"),Widget::InputImage{..}=>Some("primitive.image"),Widget::Variable{..}=>Some("primitive.variable"),Widget::Cluster{..}=>Some(CLUSTER_KIND),_=>None}}
++ fn kind(widget:&Widget)->Option<&str>{match widget{Widget::Neuron{neuron_kind,..}=>Some(neuron_kind),Widget::InputSlider{..}=>Some("primitive.number"),Widget::InputNote{..}=>Some("primitive.text"),Widget::InputImage{..}=>Some("primitive.image"),Widget::InputContent{..}=>Some("primitive.content"),Widget::Variable{..}=>Some("primitive.variable"),Widget::Cluster{..}=>Some(CLUSTER_KIND),_=>None}}
+  fn info<'a>(&self,infos:&'a HistoryFoldIndex<String,OperatorInfo>)->Option<&'a OperatorInfo>{self.info.and_then(|slot|infos.slot_entry(slot).map(|(_,value)|value))}
+- fn param<'a>(&self,source:&'a dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<(&'static str,Option<&'a str>,Option<f64>)>{match &source.widgets()[self.widget]{Widget::Neuron{output_ports,..} if self.param==0=>{let count=self.info(infos).and_then(|info|info.variadic_output.as_ref()).map(|spec|if output_ports.is_empty(){spec.min}else{output_ports.len()});count.map(|count|("count",None,Some(count as f64)))},Widget::InputSlider{label,value,..}=>match self.param{0=>Some(("label",Some(label),None)),1=>Some(("value",None,Some(*value))),_=>None},Widget::InputNote{text,..} if self.param==0=>Some(("value",Some(text),None)),Widget::InputImage{src,..} if self.param==0=>Some(("dataUrl",Some(src),None)),Widget::Variable{name,schema,..}=>match self.param{0=>Some(("name",Some(name),None)),1=>Some(("schema",Some(schema),None)),_=>None},Widget::Cluster{name,..} if self.param==0=>Some(("name",Some(name),None)),_=>None}}
++ fn param<'a>(&self,source:&'a dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->Option<(&'static str,Option<&'a str>,Option<f64>)>{match &source.widgets()[self.widget]{Widget::Neuron{output_ports,..} if self.param==0=>{let count=self.info(infos).and_then(|info|info.variadic_output.as_ref()).map(|spec|if output_ports.is_empty(){spec.min}else{output_ports.len()});count.map(|count|("count",None,Some(count as f64)))},Widget::InputSlider{label,value,..}=>match self.param{0=>Some(("label",Some(label),None)),1=>Some(("value",None,Some(*value))),_=>None},Widget::InputNote{text,..} if self.param==0=>Some(("value",Some(text),None)),Widget::InputImage{src,..} if self.param==0=>Some(("dataUrl",Some(src),None)),Widget::InputContent{file,..}=>match self.param{0=>Some(("root",Some(&file.root),None)),1=>Some(("byteSize",None,Some(file.byte_size as f64))),2=>Some(("mediaType",Some(&file.media_type),None)),_=>None},Widget::Variable{name,schema,..}=>match self.param{0=>Some(("name",Some(name),None)),1=>Some(("schema",Some(schema),None)),_=>None},Widget::Cluster{name,..} if self.param==0=>Some(("name",Some(name),None)),_=>None}}
+  fn endpoint(source:&dyn FlowSnapshotSource,index:usize)->&str{let edge=&source.synapses()[index/2];if index%2==0{&edge.from}else{&edge.to}}
+  fn number(&mut self,prefix:&[u8],mut value:usize){let mut digits=[0u8;20];let mut len=0;loop{digits[len]=b'0'+(value%10)as u8;len+=1;value/=10;if value==0{break}}self.number[..prefix.len()].copy_from_slice(prefix);for index in 0..len{self.number[prefix.len()+index]=digits[len-index-1]}self.number_len=prefix.len()+len;}
+  fn numeric_port(&self,source:&dyn FlowSnapshotSource,infos:&HistoryFoldIndex<String,OperatorInfo>)->bool{let widget=&source.widgets()[if self.side{self.to}else{self.from}];if let Widget::Neuron{input_ports,output_ports,..}=widget{let explicit=if self.side{input_ports}else{output_ports};let spec=self.info(infos).and_then(|info|if self.side{info.variadic_input.as_ref()}else{info.variadic_output.as_ref()});return spec.is_some()&&explicit.is_empty()}false}
+- pub fn port<'a>(&'a self,source:&'a dyn FlowSnapshotSource,infos:&'a HistoryFoldIndex<String,OperatorInfo>,rank:usize)->Option<&'a str>{let widget=&source.widgets()[if self.side{self.to}else{self.from}];match widget{Widget::Neuron{input_ports,output_ports,..}=>{let explicit=if self.side{input_ports}else{output_ports};if let Some(info)=self.info(infos){let spec=if self.side{info.variadic_input.as_ref()}else{info.variadic_output.as_ref()};if let Some(spec)=spec{return if explicit.is_empty(){(rank<spec.min).then(||unsafe{std::str::from_utf8_unchecked(&self.number[..self.number_len])})}else{explicit.get(rank).map(String::as_str)}}let ports=if self.side{&info.inputs}else{&info.outputs};if !self.side||ports.first().is_some_and(|port|port.name!="*"){return ports.get(rank).map(|port|port.name.as_str())}}if self.side{explicit.get(rank).map(String::as_str)}else{None}},Widget::InputSlider{..} if !self.side&&rank==0=>Some("number"),Widget::InputNote{..} if !self.side&&rank==0=>Some("text"),Widget::InputImage{..} if !self.side&&rank==0=>Some("image"),Widget::Variable{name,..} if rank==0=>Some(name),_=>None}}
++ pub fn port<'a>(&'a self,source:&'a dyn FlowSnapshotSource,infos:&'a HistoryFoldIndex<String,OperatorInfo>,rank:usize)->Option<&'a str>{let widget=&source.widgets()[if self.side{self.to}else{self.from}];match widget{Widget::Neuron{input_ports,output_ports,..}=>{let explicit=if self.side{input_ports}else{output_ports};if let Some(info)=self.info(infos){let spec=if self.side{info.variadic_input.as_ref()}else{info.variadic_output.as_ref()};if let Some(spec)=spec{return if explicit.is_empty(){(rank<spec.min).then(||unsafe{std::str::from_utf8_unchecked(&self.number[..self.number_len])})}else{explicit.get(rank).map(String::as_str)}}let ports=if self.side{&info.inputs}else{&info.outputs};if !self.side||ports.first().is_some_and(|port|port.name!="*"){return ports.get(rank).map(|port|port.name.as_str())}}if self.side{explicit.get(rank).map(String::as_str)}else{None}},Widget::InputSlider{..} if !self.side&&rank==0=>Some("number"),Widget::InputNote{..} if !self.side&&rank==0=>Some("text"),Widget::InputImage{..} if !self.side&&rank==0=>Some("image"),Widget::InputContent{..} if !self.side&&rank==0=>Some("content"),Widget::Variable{name,..} if rank==0=>Some(name),_=>None}}
+  fn text<'a>(&'a self,source:&'a dyn FlowSnapshotSource,infos:&'a HistoryFoldIndex<String,OperatorInfo>)->Option<&'a str>{match self.phase{5=>Some(widget_id_for(&source.widgets()[self.widget])),6=>Self::kind(&source.widgets()[self.widget]),8=>self.param(source,infos).map(|row|row.0),9=>self.param(source,infos).and_then(|row|row.1),37=>{let edge=&source.synapses()[self.edge];Some(match self.field{0=>unsafe{std::str::from_utf8_unchecked(&self.number[..self.number_len])},1=>&edge.from,2=>&edge.to,3=>self.from_choice.and_then(|rank|self.port(source,infos,rank)).unwrap_or(&edge.from_port),4=>self.to_choice.and_then(|rank|self.port(source,infos,rank)).unwrap_or(&edge.to_port),_=>unreachable!()})},_=>None}}
+  pub fn demand<T:RetireOwned>(owner:&ControlledRetirement<T>,copy:usize)->Result<RetirementDemand,ValueError>{owner.selected_demand(copy)}
+  /// 🪙️ Quotes only the next original source comparison, destination birth, or retained child event.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🚦️eval-status/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🚦️eval-status/🦀️.rs
+@@ -176,7 +176,7 @@
+     let mut widgets = semio_framework_pack_json::Object::new();
+     for widget in host_snapshot.widgets() {
+         let id = widget_id_for(widget);
+-        if matches!(widget, Widget::InputSlider { .. } | Widget::InputNote { .. } | Widget::InputImage { .. } | Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. }) {
++        if matches!(widget, Widget::InputSlider { .. } | Widget::InputNote { .. } | Widget::InputImage { .. } | Widget::InputContent { .. } | Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. }) {
+             widgets.insert(id.to_string(), node_eval_status_json(&NodeEvalStatus::Ok));
+             continue;
+         }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🧾️node-facts/🦀️.rs
+@@ -223,6 +223,7 @@
+                 Widget::InputSlider { label, .. } => ("slider".into(), Some(label.as_str())),
+                 Widget::InputNote { .. } => ("note".into(), None),
+                 Widget::InputImage { .. } => ("image".into(), None),
++                Widget::InputContent { name, .. } => ("file".into(), Some(name.as_str())),
+                 Widget::Variable { name, .. } => ("variable".into(), Some(name.as_str())),
+                 Widget::OutputPreview { .. } => ("preview".into(), None),
+                 Widget::OutputAction { .. } => ("action".into(), None),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔏️canonical/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🌿️vcs/🧬️schema/🧬️mutations/🔏️canonical/🦀️.rs
+@@ -13,7 +13,7 @@
+     Entries(&'a [FlowLayoutEntry]), Entry(&'a FlowLayoutEntry), Strings(&'a [String]), Set(&'a OrderedSet), Dictionary(&'a Dictionary), Value(&'a NeuralValue),
+     Tree(&'a Tree), Neurons(&'a [Neuron]), Neuron(&'a Neuron), Edges(&'a [neural::Synapse]), Edge(&'a neural::Synapse),
+     Flow(&'a FlowGui), Camera(&'a CameraJson), Nodes(&'a OrderedMap<FlowNodeGui>), NodeGui(&'a FlowNodeGui), Chrome(&'a NodeChrome),
+-    Previews(&'a [FlowPreviewGui]), Preview(&'a FlowPreviewGui), Channel(&'a FlowChannelRef),
++    Previews(&'a [FlowPreviewGui]), Preview(&'a FlowPreviewGui), Channel(&'a FlowChannelRef), File(&'a BlobReference),
+ }
+ 
+ fn invalid() -> ValueError { ValueError::literal(ValueRefusalKind::InvariantViolated, "canonical-edit.invalid-typed-path") }
+@@ -36,6 +36,7 @@
+             },
+             Self::Widget(widget) => match widget {
+                 Widget::Neuron { .. } => &["id", "inputPorts", "kind", "neuronKind", "outputPorts", "params", "preview"], Widget::InputSlider { .. } => &["id", "kind", "label", "max", "min", "step", "value"],
++                Widget::InputContent { .. } => &["file", "id", "kind", "name"],
+                 Widget::InputNote { .. } => &["id", "kind", "text"], Widget::InputImage { .. } => &["id", "kind", "src"], Widget::Variable { .. } => &["id", "kind", "name", "schema"],
+                 Widget::OutputPreview { .. } => &["expanded", "id", "kind", "preview"], Widget::OutputAction { .. } => &["action", "id", "kind"], Widget::OutputExport { .. } => &["format", "id", "kind"], Widget::Cluster { .. } => &["flow", "id", "kind", "name", "params", "tree"],
+             },
+@@ -45,7 +46,7 @@
+                 NodeChrome::Plain { .. } => &["kind", "preview"], NodeChrome::Slider { .. } => &["kind", "label", "max", "min", "step", "value"], NodeChrome::Note { .. } => &["kind", "text"],
+                 NodeChrome::Image { .. } => &["kind", "src"], NodeChrome::Variable { .. } => &["kind", "name", "schema"],
+             },
+-            Self::Preview(_) => &["expanded", "id", "layout", "mode", "preview", "source"], Self::Channel(_) => &["channel", "neuron"],
++            Self::Preview(_) => &["expanded", "id", "layout", "mode", "preview", "source"], Self::Channel(_) => &["channel", "neuron"], Self::File(_) => &["byteSize", "mediaType", "root"],
+             _ => return None,
+         })
+     }
+@@ -111,6 +112,7 @@
+             (Self::Preview(value), "expanded") => Self::Set(&value.expanded), (Self::Preview(value), "id") => Self::Text(&value.id), (Self::Preview(value), "layout") => layout(&value.layout), (Self::Preview(value), "mode") => Self::Text(&value.mode),
+             (Self::Preview(value), "preview") => Self::Dictionary(&value.preview), (Self::Preview(value), "source") => value.source.as_ref().map_or(Self::Null, Self::Channel),
+             (Self::Channel(value), "channel") => Self::Text(&value.channel), (Self::Channel(value), "neuron") => Self::Text(&value.neuron),
++            (Self::File(value), "byteSize") => Self::UInt(value.byte_size), (Self::File(value), "mediaType") => Self::Text(&value.media_type), (Self::File(value), "root") => Self::Text(&value.root),
+             (Self::Chrome(chrome), key) => Self::chrome_field(chrome, key)?,
+             (Self::Widget(widget), key) => Self::widget_field(widget, key)?,
+             _ => return Err(invalid()),
+@@ -135,6 +137,7 @@
+             (Widget::Neuron { id, .. }, "id") | (Widget::InputSlider { id, .. }, "id") | (Widget::InputNote { id, .. }, "id") | (Widget::InputImage { id, .. }, "id") | (Widget::Variable { id, .. }, "id") | (Widget::OutputPreview { id, .. }, "id") | (Widget::OutputAction { id, .. }, "id") | (Widget::OutputExport { id, .. }, "id") | (Widget::Cluster { id, .. }, "id") => Self::Text(id),
+             (Widget::Neuron { input_ports, .. }, "inputPorts") => Self::Strings(input_ports), (Widget::Neuron { neuron_kind, .. }, "neuronKind") => Self::Text(neuron_kind), (Widget::Neuron { output_ports, .. }, "outputPorts") => Self::Strings(output_ports), (Widget::Neuron { params, .. }, "params") => Self::Dictionary(params), (Widget::Neuron { preview, .. }, "preview") => Self::Bool(*preview),
+             (Widget::InputSlider { label, .. }, "label") => Self::Text(label), (Widget::InputSlider { max, .. }, "max") => Self::Float(*max), (Widget::InputSlider { min, .. }, "min") => Self::Float(*min), (Widget::InputSlider { step, .. }, "step") => Self::Float(*step), (Widget::InputSlider { value, .. }, "value") => Self::Float(*value),
++            (Widget::InputContent { .. }, "kind") => Self::Text("inputContent"), (Widget::InputContent { id, .. }, "id") => Self::Text(id), (Widget::InputContent { file, .. }, "file") => Self::File(file), (Widget::InputContent { name, .. }, "name") => Self::Text(name),
+             (Widget::InputNote { text, .. }, "text") => Self::Text(text), (Widget::InputImage { src, .. }, "src") => Self::Text(src),
+             (Widget::Variable { name, .. }, "name") => Self::Text(name), (Widget::Variable { schema, .. }, "schema") => Self::Text(schema),
+             (Widget::OutputPreview { expanded, .. }, "expanded") => Self::Set(expanded), (Widget::OutputPreview { preview, .. }, "preview") => Self::Dictionary(preview),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -5,6 +5,7 @@
+ CREATE TABLE flow_slider_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), label TEXT NOT NULL, value REAL, minimum REAL, maximum REAL, step REAL, value_ieee754_bits INTEGER NOT NULL, value_numeric_class TEXT NOT NULL, minimum_ieee754_bits INTEGER NOT NULL, minimum_numeric_class TEXT NOT NULL, maximum_ieee754_bits INTEGER NOT NULL, maximum_numeric_class TEXT NOT NULL, step_ieee754_bits INTEGER NOT NULL, step_numeric_class TEXT NOT NULL);
+ CREATE TABLE flow_note_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), text TEXT NOT NULL);
+ CREATE TABLE flow_image_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), source TEXT NOT NULL);
++CREATE TABLE flow_content_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), root TEXT NOT NULL, byte_size INTEGER NOT NULL, media_type TEXT NOT NULL, name TEXT NOT NULL);
+ CREATE TABLE flow_variable_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), name TEXT NOT NULL, schema TEXT NOT NULL);
+ CREATE TABLE flow_preview_widget (id INTEGER PRIMARY KEY, widget_id INTEGER NOT NULL REFERENCES flow_widget(id), preview_id INTEGER NOT NULL REFERENCES flow_dictionary(id));
+ CREATE TABLE flow_widget_expanded (id INTEGER PRIMARY KEY, preview_widget_id INTEGER NOT NULL REFERENCES flow_preview_widget(id), ordinal INTEGER NOT NULL, path TEXT NOT NULL);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/📏️bound/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/📏️bound/🦀️.rs
+@@ -22,6 +22,7 @@
+     Widget::InputSlider{id,label,..}=>{text(id,&mut bound)?;text(label,&mut bound)?;bound.add(4*128)?;},
+     Widget::InputNote{id,text:value}=>{text(id,&mut bound)?;text(value,&mut bound)?;},
+     Widget::InputImage{id,src}=>{text(id,&mut bound)?;text(src,&mut bound)?;},
++    Widget::InputContent{id,file,name}=>{text(id,&mut bound)?;text(&file.root,&mut bound)?;bound.add(128)?;text(&file.media_type,&mut bound)?;text(name,&mut bound)?;},
+     Widget::Variable{id,name,schema}=>{text(id,&mut bound)?;text(name,&mut bound)?;text(schema,&mut bound)?;},
+     Widget::OutputPreview{id,preview,expanded}=>{text(id,&mut bound)?;for path in expanded{text(path,&mut bound)?;}bound.push_frontier(&mut frontier,Item::Dictionary(preview))?;},
+     Widget::OutputAction{id,action}=>{text(id,&mut bound)?;text(action,&mut bound)?;},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/🛫️encoding/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/🛫️encoding/🦀️.rs
+@@ -16,11 +16,12 @@
+ fn optional_dictionary(value:&Dictionary,control:&mut NativeEncodeControl<'_>)->Result<FieldValue>{if value.is_empty(){control.step()?;Ok(FieldValue::Absent)}else{ToValue::to_value_controlled(value,control).map(FieldValue::Value)}}
+ fn strings<'a>(values:impl ExactSizeIterator<Item=&'a String>,control:&mut NativeEncodeControl<'_>)->Result<FieldValue>{control.scoped_stage(|control|{control.begin_stage(values.len())?;let mut output=DecodedFieldOwner::new(control.allocate_vec(values.len())?,|items:Vec<FieldValue>|{for item in items{retire_field(item);}});for value in values{output.as_mut().push(FieldValue::Text(control.copy_text(value)?));control.step()?;}Ok(FieldValue::List(output.take()))})}
+ fn tree(value:&Tree,control:&mut NativeEncodeControl<'_>)->Result<RecordValue>{control.scoped_depth(64,|control|value.__dsl_to_record_controlled(control))}
+-fn widget(value:&Widget,control:&mut NativeEncodeControl<'_>)->Result<(String,RecordValue)>{control.scoped_depth(64,|control|control.scoped_stage(|control|{control.begin_stage(0)?;let count=match value{Widget::Neuron{..}|Widget::InputSlider{..}=>6,Widget::Variable{..}|Widget::OutputPreview{..}=>3,Widget::Cluster{..}=>5,_=>2};let mut record=EncodedRecord::new(count,control)?;let keyword=match value{
++fn widget(value:&Widget,control:&mut NativeEncodeControl<'_>)->Result<(String,RecordValue)>{control.scoped_depth(64,|control|control.scoped_stage(|control|{control.begin_stage(0)?;let count=match value{Widget::Neuron{..}|Widget::InputSlider{..}=>6,Widget::Variable{..}|Widget::OutputPreview{..}|Widget::InputContent{..}=>3,Widget::Cluster{..}=>5,_=>2};let mut record=EncodedRecord::new(count,control)?;let keyword=match value{
+  Widget::Neuron{id,neuron_kind,params,input_ports,output_ports,preview}=>{field(&mut record,0,id,control)?;field(&mut record,1,neuron_kind,control)?;record.insert(2,optional_dictionary(params,control)?)?;record.insert(3,strings(input_ports.iter(),control)?)?;record.insert(4,strings(output_ports.iter(),control)?)?;field(&mut record,5,preview,control)?;"neuron"},
+  Widget::InputSlider{id,label,value,min,max,step}=>{field(&mut record,0,id,control)?;field(&mut record,1,label,control)?;field(&mut record,2,value,control)?;field(&mut record,3,min,control)?;field(&mut record,4,max,control)?;field(&mut record,5,step,control)?;"inputSlider"},
+  Widget::InputNote{id,text}=>{field(&mut record,0,id,control)?;field(&mut record,1,text,control)?;"inputNote"},
+  Widget::InputImage{id,src}=>{field(&mut record,0,id,control)?;field(&mut record,1,src,control)?;"inputImage"},
++ Widget::InputContent{id,file,name}=>{field(&mut record,0,id,control)?;field(&mut record,1,file,control)?;field(&mut record,2,name,control)?;"inputContent"},
+  Widget::Variable{id,name,schema}=>{field(&mut record,0,id,control)?;field(&mut record,1,name,control)?;field(&mut record,2,schema,control)?;"variable"},
+  Widget::OutputPreview{id,preview,expanded}=>{field(&mut record,0,id,control)?;record.insert(1,optional_dictionary(preview,control)?)?;record.insert(2,strings(expanded.iter(),control)?)?;"outputPreview"},
+  Widget::OutputAction{id,action}=>{field(&mut record,0,id,control)?;field(&mut record,1,action,control)?;"outputAction"},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/🛬️decoding/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🚦️native/🛬️decoding/🦀️.rs
+@@ -29,6 +29,7 @@
+  "inputSlider"=>Widget::InputSlider{id,label:read(value,1,control)?,value:read(value,2,control)?,min:read(value,3,control)?,max:read(value,4,control)?,step:read(value,5,control)?},
+  "inputNote"=>Widget::InputNote{id,text:read(value,1,control)?},
+  "inputImage"=>Widget::InputImage{id,src:read(value,1,control)?},
++ "inputContent"=>Widget::InputContent{id,file:read(value,1,control)?,name:read(value,2,control)?},
+  "variable"=>Widget::Variable{id,name:read(value,1,control)?,schema:read(value,2,control)?},
+  "outputPreview"=>{let preview=ColdOwner::new(dictionary(field(value,1),control)?);let expanded=set(field(value,2),control)?;Widget::OutputPreview{id,preview:preview.into_inner(),expanded}},
+  "outputAction"=>Widget::OutputAction{id,action:read(value,1,control)?},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🛫️projection/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🛫️projection/🦀️.rs
+@@ -229,6 +229,7 @@
+             Widget::InputSlider { .. } => "inputSlider",
+             Widget::InputNote { .. } => "inputNote",
+             Widget::InputImage { .. } => "inputImage",
++            Widget::InputContent { .. } => "inputContent",
+             Widget::Variable { .. } => "variable",
+             Widget::OutputPreview { .. } => "outputPreview",
+             Widget::OutputAction { .. } => "outputAction",
+@@ -255,6 +256,10 @@
+             Widget::InputImage { src, .. } => {
+                 p.insert("flow_image_widget", &[Cell::Integer(id), Cell::Text(src)])?;
+             }
++            Widget::InputContent { file, name, .. } => {
++                let byte_size = i64::try_from(file.byte_size).map_err(|_| ValueError::new(ValueRefusalKind::InvalidValue, "Flow content length exceeds a signed word"))?;
++                p.insert("flow_content_widget", &[Cell::Integer(id), Cell::Text(&file.root), Cell::Integer(byte_size), Cell::Text(&file.media_type), Cell::Text(name)])?;
++            }
+             Widget::Variable { name, schema, .. } => {
+                 p.insert("flow_variable_widget", &[Cell::Integer(id), Cell::Text(name), Cell::Text(schema)])?;
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🛬️reconstruction/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🛬️reconstruction/🦀️.rs
+@@ -17,6 +17,7 @@
+     ("flow_slider_widget", 15),
+     ("flow_note_widget", 3),
+     ("flow_image_widget", 3),
++    ("flow_content_widget", 6),
+     ("flow_variable_widget", 4),
+     ("flow_preview_widget", 3),
+     ("flow_widget_expanded", 4),
+@@ -459,6 +460,11 @@
+             "inputImage" => {
+                 let body = self.child("flow_image_widget", row.rowid)?;
+                 Widget::InputImage { id, src: self.text(body, 2)? }
++            }
++            "inputContent" => {
++                let body = self.child("flow_content_widget", row.rowid)?;
++                let byte_size = u64::try_from(body.integer(3)?).map_err(|_| ValueError::new(ValueRefusalKind::InvalidValue, "Flow content length is negative"))?;
++                Widget::InputContent { id, file: BlobReference { root: self.text(body, 2)?, byte_size, media_type: self.text(body, 4)? }, name: self.text(body, 5)? }
+             }
+             "variable" => {
+                 let body = self.child("flow_variable_widget", row.rowid)?;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs
+@@ -66,6 +66,7 @@
+         Widget::InputSlider { id: text.clone(), label: text.clone(), value: f, min: f, max: f, step: f },
+         Widget::InputNote { id: String::new(), text: text.clone() },
+         Widget::InputImage { id: text.clone(), src: String::new() },
++        Widget::InputContent { id: text.clone(), file: BlobReference { root: "ab".repeat(32), byte_size: 1 << 29, media_type: text.clone() }, name: text.clone() },
+         Widget::Variable { id: text.clone(), name: String::new(), schema: text.clone() },
+         Widget::OutputPreview { id: text.clone(), preview: dictionary(word), expanded: expanded() },
+         Widget::OutputAction { id: text.clone(), action: String::new() },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🦀️.rs
+@@ -3,7 +3,7 @@
+ pub use semio_framework_artifact_flow_flow_model::{neural, os_dsl, os_pack, os_spr, os_store, widget_id_for, OrderedMap, OrderedSet};
+ 
+ pub use semio_framework_artifact_flow_flow_model::{
+-    call_port_names, call_widget, cluster_io_layout, derive_call_contracts, derive_call_contracts_from, document_functions, function_mode, cluster_tree_from_property, cluster_tree_property, dag_preview_content_from_dict, FlowGraphIndex, default_neuron_input_ports, default_neuron_output_ports, default_neuron_params_from_info, publish_list_type, runs_over_list, selects_default_port, descriptor_explicit_id, generated_widget_id, neuron_io_layout, parse_port_endpoint, preview_content_summary, resolve_input_slider_fields, sensible_slider_range, set_widget_slider_value, variable_io_ports, widget_display_meta, widget_from_descriptor, widget_from_descriptor_with_info, widget_io_ports, widget_label, widget_to_dag_node, node_extension, with_node_extension, NodeExtension, NODE_EXTENSION_PARAM,
++    call_port_names, call_widget, cluster_io_layout, derive_call_contracts, derive_call_contracts_from, document_functions, function_mode, cluster_tree_from_property, cluster_tree_property, dag_preview_content_from_dict, FlowGraphIndex, default_neuron_input_ports, default_neuron_output_ports, default_neuron_params_from_info, publish_list_type, runs_over_list, selects_default_port, descriptor_explicit_id, generated_widget_id, neuron_io_layout, parse_port_endpoint, preview_content_summary, resolve_input_slider_fields, sensible_slider_range, set_widget_slider_value, variable_io_ports, widget_display_meta, widget_from_descriptor, widget_from_descriptor_with_info, content_file_params, BlobReference, widget_io_ports, widget_label, widget_to_dag_node, node_extension, with_node_extension, NodeExtension, NODE_EXTENSION_PARAM,
+     CameraJson, FlowArtifact, FlowChannelRef, FlowGui, FlowHostComponents, FlowLayoutEntry, FlowNodeGui, FlowPreviewGui, FlowUi, NodeChrome, SynapseSpec, Widget, WidgetDescriptor, WidgetLayout, FLOW_SLIDER_MAX, FLOW_SLIDER_MIN, FLOW_SLIDER_STEP,
+ };
+ 
+@@ -14,7 +14,7 @@
+ 
+ pub mod artifact {
+     pub use super::{
+-        call_port_names, call_widget, cluster_io_layout, derive_call_contracts, derive_call_contracts_from, document_functions, function_mode, cluster_tree_from_property, cluster_tree_property, dag_preview_content_from_dict, FlowGraphIndex, default_neuron_input_ports, default_neuron_output_ports, default_neuron_params_from_info, publish_list_type, runs_over_list, selects_default_port, descriptor_explicit_id, generated_widget_id, neuron_io_layout, parse_port_endpoint, preview_content_summary, resolve_input_slider_fields, sensible_slider_range, set_widget_slider_value, variable_io_ports, widget_display_meta, widget_from_descriptor, widget_from_descriptor_with_info, widget_io_ports, widget_label, widget_to_dag_node, node_extension, with_node_extension, NodeExtension, NODE_EXTENSION_PARAM,
++        call_port_names, call_widget, cluster_io_layout, derive_call_contracts, derive_call_contracts_from, document_functions, function_mode, cluster_tree_from_property, cluster_tree_property, dag_preview_content_from_dict, FlowGraphIndex, default_neuron_input_ports, default_neuron_output_ports, default_neuron_params_from_info, publish_list_type, runs_over_list, selects_default_port, descriptor_explicit_id, generated_widget_id, neuron_io_layout, parse_port_endpoint, preview_content_summary, resolve_input_slider_fields, sensible_slider_range, set_widget_slider_value, variable_io_ports, widget_display_meta, widget_from_descriptor, widget_from_descriptor_with_info, content_file_params, BlobReference, widget_io_ports, widget_label, widget_to_dag_node, node_extension, with_node_extension, NodeExtension, NODE_EXTENSION_PARAM,
+         CameraJson, FlowArtifact, FlowChannelRef, FlowGui, FlowHostComponents, FlowLayoutEntry, FlowNodeGui, FlowPreviewGui, FlowUi, NodeChrome, SynapseSpec, Widget, WidgetDescriptor, WidgetLayout, FLOW_SLIDER_MAX, FLOW_SLIDER_MIN, FLOW_SLIDER_STEP,
+         FlowGraphStep, FlowHostSnapshot, FlowSourceIdentity, FlowSnapshotSource, FlowSnapshotView, keyboard_order, keyboard_step, tree_from_host_snapshot,
+     };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧪️tests/🧫️fixtures/🪶️sqlite/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧪️tests/🧫️fixtures/🪶️sqlite/🔣️.json
+@@ -8,6 +8,7 @@
+     "inputSlider",
+     "inputNote",
+     "inputImage",
++    "inputContent",
+     "variable",
+     "outputPreview",
+     "outputAction",
+@@ -61,6 +62,7 @@
+     "flow_slider_widget": 15,
+     "flow_note_widget": 3,
+     "flow_image_widget": 3,
++    "flow_content_widget": 6,
+     "flow_variable_widget": 4,
+     "flow_preview_widget": 3,
+     "flow_widget_expanded": 4,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🏷️widget-labels-and-io-ports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🏷️widget-labels-and-io-ports/🦀️.rs
+@@ -9,6 +9,7 @@
+         Widget::InputSlider { label, .. } => label.clone(),
+         Widget::InputNote { .. } => "Note".into(),
+         Widget::InputImage { .. } => "Image".into(),
++        Widget::InputContent { name, .. } => name.clone(),
+         Widget::Variable { name, .. } => name.clone(),
+         Widget::OutputPreview { .. } => "Preview".into(),
+         Widget::OutputAction { action, .. } => action.clone(),
+@@ -40,6 +41,7 @@
+         Widget::InputSlider { label, .. } => (label.clone(), label.clone(), "emoji:🎚️".into()),
+         Widget::InputNote { .. } => ("Note".into(), "Note".into(), "emoji:📝️".into()),
+         Widget::InputImage { .. } => ("Image".into(), "Image".into(), "emoji:🖼️".into()),
++        Widget::InputContent { name, .. } => (name.clone(), name.chars().take(3).collect::<String>(), "emoji:🗄️".into()),
+         Widget::Variable { name, .. } => (name.clone(), name.chars().take(3).collect::<String>(), "emoji:🔣️".into()),
+         Widget::OutputPreview { .. } => ("Preview".into(), "Preview".into(), "emoji:👁️".into()),
+         Widget::OutputAction { action, .. } => {
+@@ -485,6 +487,7 @@
+         Widget::InputSlider { .. } => (vec![], vec![io_port_typed(IoPortSpec::named("N", "Num", "number", "Number"), neural::VALUE_TYPE_NUMBER)], false, false),
+         Widget::InputNote { .. } => (vec![], vec![io_port_typed(IoPortSpec::named("T", "Txt", "text", "Text"), neural::VALUE_TYPE_TEXT)], false, false),
+         Widget::InputImage { .. } => (vec![], vec![IoPortSpec::named("I", "Img", "image", "Image")], false, false),
++        Widget::InputContent { .. } => (vec![], vec![io_port_typed(IoPortSpec::named("F", "File", "content", "Content"), "content")], false, false),
+         Widget::Variable { name, schema, .. } => {
+             let (inputs, outputs) = variable_io_ports(name, schema);
+             (inputs, outputs, false, false)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🗺️dag-node-conversion/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🗺️dag-node-conversion/🦀️.rs
+@@ -31,6 +31,7 @@
+         Widget::InputNote { .. } => Some("primitive.text".into()),
+         Widget::InputImage { .. } => Some("primitive.image".into()),
+         Widget::Variable { .. } => Some("primitive.variable".into()),
++        Widget::InputContent { .. } => Some("primitive.content".into()),
+         Widget::Cluster { .. } => Some(CLUSTER_KIND.into()),
+         _ => None,
+     }
+@@ -68,6 +69,11 @@
+             bag.insert("schema".into(), PropertyValue::String(schema.clone()));
+             bag
+         }
++        Widget::InputContent { name, file, .. } => {
++            let mut bag = property_bag_from_dictionary(&content_file_params(file));
++            bag.insert("name".into(), PropertyValue::String(name.clone()));
++            bag
++        }
+         Widget::Cluster { name, tree, params, .. } => {
+             let mut bag = property_bag_from_dictionary(params);
+             bag.insert("name".into(), PropertyValue::String(name.clone()));
+@@ -84,6 +90,7 @@
+         | Widget::InputSlider { id, .. }
+         | Widget::InputNote { id, .. }
+         | Widget::InputImage { id, .. }
++        | Widget::InputContent { id, .. }
+         | Widget::Variable { id, .. }
+         | Widget::OutputPreview { id, .. }
+         | Widget::OutputAction { id, .. }
+@@ -153,6 +160,9 @@
+             let (inputs, outputs) = variable_io_ports(name, schema);
+             DagNodeSpec::computation(id, name, &abbreviation, icon, inputs, outputs, false, false, x, y, width, height)
+         }
++        Widget::InputContent { .. } => {
++            DagNodeSpec::computation(id, &name, &abbreviation, icon, vec![], vec![io_port_typed(IoPortSpec::named("F", "File", "content", "Content"), "content")], false, false, x, y, width, height)
++        }
+         Widget::Cluster { id: cluster_id, name: cluster_name, tree, params, .. } => {
+             let (inputs, outputs) = cluster_io_layout(cluster_id, cluster_name, tree, params, synapses);
+             DagNodeSpec::cluster(id, &name, &abbreviation, icon, inputs, outputs, x, y, width, height)
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🦀️.rs
+@@ -37,7 +37,8 @@
+ 
+ #[path = "🪪️collection-identity-and-widget-chrome/🦀️.rs"]
+ mod collection_identity_and_widget_chrome;
+-pub use collection_identity_and_widget_chrome::widget_chrome;
++pub use collection_identity_and_widget_chrome::{content_file_params, widget_chrome};
++pub use semio_framework_replication_mutation::BlobReference;
+ 
+ #[path = "🏷️widget-labels-and-io-ports/🦀️.rs"]
+ mod widget_labels_and_io_ports;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧱️document-model/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧱️document-model/🦀️.rs
+@@ -285,6 +285,12 @@
+         id: String,
+         #[value(default)]
+         src: String,
++    },
++    #[dsl(key = "inputContent")]
++    InputContent {
++        id: String,
++        file: crate::BlobReference,
++        name: String,
+     },
+     #[dsl(key = "variable")]
+     Variable {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧾️host/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🧾️host/🦀️.rs
+@@ -78,6 +78,7 @@
+             }
+             Widget::InputNote { id, text } => Some(Neuron { id: id.clone(), kind: "primitive.text".into(), params: Dictionary::new().insert("value", NeuralValue::Atom(Atom::String(text.clone()))), tree: None }),
+             Widget::InputImage { id, src } => Some(Neuron { id: id.clone(), kind: "primitive.image".into(), params: Dictionary::new().insert("dataUrl", NeuralValue::Atom(Atom::String(src.clone()))), tree: None }),
++            Widget::InputContent { id, file, .. } => Some(Neuron { id: id.clone(), kind: "primitive.content".into(), params: crate::content_file_params(file), tree: None }),
+             Widget::Variable { id, name, schema } => {
+                 Some(Neuron { id: id.clone(), kind: "primitive.variable".into(), params: Dictionary::new().insert("name", NeuralValue::Atom(Atom::String(name.clone()))).insert("schema", NeuralValue::Atom(Atom::String(schema.clone()))), tree: None })
+             }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🪪️collection-identity-and-widget-chrome/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🪪️collection-identity-and-widget-chrome/🦀️.rs
+@@ -11,6 +11,7 @@
+             | Widget::InputSlider { id, .. }
+             | Widget::InputNote { id, .. }
+             | Widget::InputImage { id, .. }
++            | Widget::InputContent { id, .. }
+             | Widget::Variable { id, .. }
+             | Widget::OutputPreview { id, .. }
+             | Widget::OutputAction { id, .. }
+@@ -49,10 +50,17 @@
+         Widget::Variable { name, schema, .. } => NodeChrome::Variable { name: name.clone(), schema: schema.clone() },
+         Widget::Neuron { preview, .. } => NodeChrome::Plain { preview: *preview },
+         Widget::Cluster { .. } => NodeChrome::Plain { preview: true },
++        Widget::InputContent { .. } => NodeChrome::Plain { preview: false },
+         Widget::OutputPreview { .. } | Widget::OutputAction { .. } | Widget::OutputExport { .. } => NodeChrome::Plain { preview: false },
+     }
+ }
+ 
++/// 🧾️ The parameters of the `primitive.content` neuron, which are also the fields of its `content` value: the file, never its
++/// name, so a rename evaluates nothing again.
++pub fn content_file_params(file: &crate::BlobReference) -> Dictionary {
++    Dictionary::new().insert("root", NeuralValue::Atom(Atom::String(file.root.clone()))).insert("byteSize", NeuralValue::Atom(Atom::Decimal(file.byte_size as f64))).insert("mediaType", NeuralValue::Atom(Atom::String(file.media_type.clone())))
++}
++
+ impl Default for FlowArtifact {
+     fn default() -> Self {
+         Self {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧱️model/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧱️model/📦️packages/🦀️rust/Cargo.toml
+@@ -34,6 +34,7 @@
+ semio-os-kernel = { workspace = true }
+ semio-framework-value-derive = { workspace = true }
+ semio-framework-replication = { workspace = true }
++semio-framework-replication-mutation = { path = "../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+ serde = { version = "1", features = ["derive"] }
+ neural_engine = { path = "../../../../../../🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+ semio-framework-graph-manifest = { path = "../../../../../../../../../🔨️modules/🕸️graph/🛂️manifest/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧱️model/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧱️model/🦀️.rs
+@@ -19,6 +19,7 @@
+         | Widget::InputSlider { id, .. }
+         | Widget::InputNote { id, .. }
+         | Widget::InputImage { id, .. }
++        | Widget::InputContent { id, .. }
+         | Widget::Variable { id, .. }
+         | Widget::OutputPreview { id, .. }
+         | Widget::OutputAction { id, .. }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/📑️copy/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧵️retained/📑️copy/🦀️.rs
+@@ -10,7 +10,7 @@
+ use crate::os_store::{ErasedSnapshotRetirement, SnapshotRetirementFactory};
+ use std::mem::{ManuallyDrop,size_of,size_of_val};
+ use semio_framework_value::{ValueError,ValueRefusalKind,retained_clone::{RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,admit_retained_clone_close}};
+-use crate::{FlowHostComponents, FlowHostSnapshot, neural, FlowChannelRef, FlowGui, FlowNodeGui, FlowPreviewGui, NodeChrome, SynapseSpec, Widget, WidgetLayout};
++use crate::{FlowHostComponents, FlowHostSnapshot, neural, FlowChannelRef, FlowGui, FlowNodeGui, FlowPreviewGui, NodeChrome, SynapseSpec, Widget, WidgetLayout, BlobReference};
+ use std::any::Any;
+ use semio_framework_value::retained_clone::{RetainedCloneSource,RetainedCloneSourceAdmission};
+ use semio_framework_value::{FactoryAuthority,FactoryRetirement,OriginalRetirementPoll,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,RetirementDemand,factory_retire_snapshot,retirement::arc_custody::original::SharedOriginalStorage};
+@@ -255,6 +255,7 @@
+ retire_owner!(FlowPreviewGui, Preview);
+ impl Retire for FlowNodeGui { fn retire(self, retirement: &mut Retirement) { self.chrome.retire(retirement); } }
+ retire_owner!(FlowChannelRef, Channel);
++impl Retire for BlobReference { fn retire(self, retirement: &mut Retirement) { vec![self.root, self.media_type].retire(retirement); } }
+ impl Retire for WidgetLayout { fn retire(self, _: &mut Retirement) {} }
+ impl Copy for WidgetLayout {
+     fn task_copy_bytes(_: &Self)->usize {size_of::<Self>()}
+@@ -269,6 +270,7 @@
+ record!(FlowGui,|source:&FlowGui|size_of_val(&source.camera), |source: &FlowGui| FlowGui { camera: source.camera.clone(), nodes: crate::OrderedMap::new(), previews: Vec::new() }, { 0 => nodes: crate::OrderedMap<FlowNodeGui>, 1 => previews: Vec<FlowPreviewGui> });
+ record!(FlowNodeGui,|source:&FlowNodeGui|size_of_val(&source.layout), |source: &FlowNodeGui| FlowNodeGui { layout: source.layout.clone(), chrome: NodeChrome::Plain { preview: false } }, { 0 => chrome: NodeChrome });
+ record!(FlowPreviewGui,|source:&FlowPreviewGui|size_of_val(&source.layout), |source: &FlowPreviewGui| FlowPreviewGui { id: String::new(), source: None, mode: String::new(), preview: neural::Dictionary::new(), expanded: crate::OrderedSet::new(), layout: source.layout.clone() }, { 0 => id: String, 1 => source: Option<FlowChannelRef>, 2 => mode: String, 3 => preview: neural::Dictionary, 4 => expanded: crate::OrderedSet });
++record!(BlobReference,|_:&BlobReference|size_of::<u64>(), |source: &BlobReference| BlobReference { root: String::new(), byte_size: source.byte_size, media_type: String::new() }, { 0 => root: String, 1 => media_type: String });
+ record!(FlowChannelRef,|_:&FlowChannelRef|0, |_: &FlowChannelRef| FlowChannelRef { neuron: String::new(), channel: String::new() }, { 0 => neuron: String, 1 => channel: String });
+ 
+ macro_rules! variants {
+@@ -302,6 +304,7 @@
+         Widget::InputSlider { value, min, max, step, .. } => Widget::InputSlider { id: String::new(), label: String::new(), value: *value, min: *min, max: *max, step: *step },
+         Widget::InputNote { .. } => Widget::InputNote { id: String::new(), text: String::new() },
+         Widget::InputImage { .. } => Widget::InputImage { id: String::new(), src: String::new() },
++        Widget::InputContent { file, .. } => Widget::InputContent { id: String::new(), file: BlobReference { root: String::new(), byte_size: file.byte_size, media_type: String::new() }, name: String::new() },
+         Widget::Variable { .. } => Widget::Variable { id: String::new(), name: String::new(), schema: String::new() },
+         Widget::OutputPreview { .. } => Widget::OutputPreview { id: String::new(), preview: neural::Dictionary::new(), expanded: crate::OrderedSet::new() },
+         Widget::OutputAction { .. } => Widget::OutputAction { id: String::new(), action: String::new() },
+@@ -314,6 +317,7 @@
+     Widget::InputSlider => { 0 => id: String, 1 => label: String },
+     Widget::InputNote => { 0 => id: String, 1 => text: String },
+     Widget::InputImage => { 0 => id: String, 1 => src: String },
++    Widget::InputContent => { 0 => id: String, 1 => file: BlobReference, 2 => name: String },
+     Widget::Variable => { 0 => id: String, 1 => name: String, 2 => schema: String },
+     Widget::OutputPreview => { 0 => id: String, 1 => preview: neural::Dictionary, 2 => expanded: crate::OrderedSet },
+     Widget::OutputAction => { 0 => id: String, 1 => action: String },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🔎️inference-dependency-and-evaluate-json/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧩️extensions/🕸️wasm/🔎️inference-dependency-and-evaluate-json/🦀️.rs
+@@ -18,6 +18,7 @@
+             Widget::InputSlider { value, .. } => DslValue::object([("number".into(), value.to_value())]),
+             Widget::InputNote { text, .. } => DslValue::object([("text".into(), text.to_value())]),
+             Widget::InputImage { src, .. } => DslValue::object([("source".into(), src.to_value())]),
++            Widget::InputContent { file, .. } => DslValue::object([("root".into(), file.root.to_value()), ("byteSize".into(), file.byte_size.to_value()), ("mediaType".into(), file.media_type.to_value())]),
+             Widget::Variable { name, schema, .. } => DslValue::object([("name".into(), name.to_value()), ("schema".into(), schema.to_value())]),
+             Widget::Cluster { tree, params, .. } if params.is_empty() => tree.to_value(),
+             Widget::Cluster { tree, params, .. } => DslValue::object([("params".into(), params.to_value()), ("tree".into(), tree.to_value())]),

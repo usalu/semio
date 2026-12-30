@@ -1,0 +1,94 @@
+{
+  "archives": [
+    {
+      "name": "raw donor",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010001000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e65b4cd5d802c000000",
+      "expected": "donor-source"
+    },
+    {
+      "name": "portable copy",
+      "wrapper": "portable",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000022010001000b64657374696e6174696f6e001072656d6f64656c696e672e7363656e65088885a82b000000",
+      "expected": "destination"
+    },
+    {
+      "name": "browser dictionary and UUID",
+      "wrapper": "browser",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a00000000000000002103000100020a72656d6f64656c446f631072656d6f64656c696e672e7363656e659cbdfd602a00000017010001020000112233445566778899aabbccddeeff0101d68bd4cf20000000",
+      "expected": "remodelDoc-00112233-4455-6677-8899-aabbccddeeff"
+    },
+    {
+      "name": "duplicate DOC",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010001000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e65b4cd5d802c00000022010001000b64657374696e6174696f6e001072656d6f64656c696e672e7363656e65088885a82b000000",
+      "expected": null
+    },
+    {
+      "name": "bad CRC",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010001000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e65b5cd5d802c000000",
+      "expected": null
+    },
+    {
+      "name": "bad back length",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010001000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e65b4cd5d802c000001",
+      "expected": null
+    },
+    {
+      "name": "truncated frame",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010001000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e65b4cd5d802c00",
+      "expected": null
+    },
+    {
+      "name": "wrong document schema",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000020010001000c646f6e6f722d736f75726365000d64726177696e672e7363656e65295c016229000000",
+      "expected": null
+    },
+    {
+      "name": "compressed document",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a000000000000000023010101000c646f6e6f722d736f75726365001072656d6f64656c696e672e7363656e656546a9fe2c000000",
+      "expected": null
+    },
+    {
+      "name": "missing DOC",
+      "wrapper": "canonical",
+      "spr": "895350520d0a1a0a000000000000000000000000c0dded6a00000000000000002103000100020a72656d6f64656c446f631072656d6f64656c696e672e7363656e659cbdfd602a000000",
+      "expected": null
+    }
+  ],
+  "copyRoots": [
+    {
+      "original": "donor-source",
+      "copy": "destination",
+      "retained": "donor-source",
+      "schema": "remodeling.scene",
+      "accepted": true
+    },
+    {
+      "original": "donor-source",
+      "copy": "donor-source",
+      "retained": "donor-source",
+      "schema": "remodeling.scene",
+      "accepted": false
+    },
+    {
+      "original": "donor-source",
+      "copy": "destination",
+      "retained": "destination",
+      "schema": "remodeling.scene",
+      "accepted": false
+    },
+    {
+      "original": "donor-source",
+      "copy": "destination",
+      "retained": "donor-source",
+      "schema": "drawing.scene",
+      "accepted": false
+    }
+  ]
+}

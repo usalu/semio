@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "zone": { "x": "42", "y": "20", "width": "4", "depth": "4", "height": "3", "name": "Arrangement acceptance" },
+  "window": { "width": "0.6", "height": "1", "sill": "1" },
+  "copy": { "dx": "10", "dy": "0", "dz": "0", "offset": [10, 0, 0] },
+  "stack": { "count": "1", "height": "4", "offset": [0, 0, 4] },
+  "tolerance": 0.001,
+  "polygon": [[42, 20, 0], [46, 20, 0], [46, 20, 3], [42, 20, 3]],
+  "copyPolygon": [[52, 20, 0], [56, 20, 0], [56, 20, 3], [52, 20, 3]],
+  "stackPolygon": [[42, 20, 4], [46, 20, 4], [46, 20, 7], [42, 20, 7]]
+}

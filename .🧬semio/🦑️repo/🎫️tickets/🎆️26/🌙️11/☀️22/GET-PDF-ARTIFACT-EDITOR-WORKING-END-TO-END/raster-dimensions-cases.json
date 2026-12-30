@@ -1,0 +1,135 @@
+{
+  "cases": [
+    {
+      "name": "ordinary",
+      "frame": [
+        0,
+        0,
+        612,
+        792
+      ],
+      "edge": 1650,
+      "dimensions": [
+        1275,
+        1650
+      ],
+      "pixels": 2103750
+    },
+    {
+      "name": "below half",
+      "frame": [
+        0,
+        0,
+        6324.499999999999,
+        6324.499999999999
+      ],
+      "edge": 6324.499999999999,
+      "dimensions": [
+        6324,
+        6324
+      ],
+      "pixels": 39992976
+    },
+    {
+      "name": "half rounds up",
+      "frame": [
+        0,
+        0,
+        6324.5,
+        6324.5
+      ],
+      "edge": 6324.5,
+      "dimensions": [
+        6325,
+        6325
+      ],
+      "pixels": 40005625
+    },
+    {
+      "name": "thin huge",
+      "frame": [
+        0,
+        0,
+        0.001,
+        100000000
+      ],
+      "edge": 100000000,
+      "dimensions": [
+        1,
+        100000000
+      ],
+      "pixels": 100000000,
+      "dimensions32": null,
+      "dimensions64": [
+        1,
+        100000000
+      ]
+    },
+    {
+      "name": "zero width",
+      "frame": [
+        0,
+        0,
+        0,
+        100
+      ],
+      "edge": 100,
+      "dimensions": null
+    },
+    {
+      "name": "negative height",
+      "frame": [
+        0,
+        0,
+        100,
+        -1
+      ],
+      "edge": 100,
+      "dimensions": null
+    },
+    {
+      "name": "nonfinite width",
+      "frame": [
+        0,
+        0,
+        "NaN",
+        100
+      ],
+      "edge": 100,
+      "dimensions": null
+    },
+    {
+      "name": "infinite edge",
+      "frame": [
+        0,
+        0,
+        100,
+        100
+      ],
+      "edge": "Infinity",
+      "dimensions": null
+    },
+    {
+      "name": "nonfinite origin",
+      "frame": [
+        "NaN",
+        0,
+        100,
+        100
+      ],
+      "edge": 100,
+      "dimensions": null
+    },
+    {
+      "name": "overflow extent",
+      "frame": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "edge": 1e+300,
+      "dimensions": null
+    }
+  ]
+}

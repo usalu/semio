@@ -3,7 +3,7 @@
 @comparison-ordered-json-v1
 @mutations-en1998-1-any
 Feature: Apply every typed EN 1998 mutation against an independent Python implementation
-  `s.norm-eurocode.en1998` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
+  `s.norm-eurocode-ground.en1998` is a semio-NATIVE artifact and no third party reads or writes it, so the second producer a
   differential comparison needs is a second IMPLEMENTATION: the shared norm reference engine
   (`✏️s/🔌️plugins/📕️norm/🔮️oracles/🏃️execution/🐍️.py`), which `🐍️.py` beside this file feeds with this subset's
   kind list, vectors and carrier. It is written from the repository's own specification of what a semantic
@@ -11,17 +11,17 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
   rules) and imports nothing from the Rust it judges.
 
   Both implementations read the SAME committed bytes: every `(before, mutation, after, outcome)` path below is a
-  declared `shared://` fixture, so neither side holds a transcription that could drift. The 29 `✅apply` vectors
-  cover every kind of the current vocabulary (12 `change`, 8 `insert`, 8 `remove`, 1 `update`) on a seismic reinforced-concrete frame, bridges, silos, tanks, foundations, walls and towers; each vector's after-snapshot and
+  declared `shared://` fixture, so neither side holds a transcription that could drift. The `✅apply` vectors
+  cover every kind of the current vocabulary on a seismic reinforced-concrete frame, bridges, silos, tanks, foundations, walls and towers; each vector's after-snapshot and
   diff were written by production dispatch and its mutation is the canonical Rust wire. Each side asserts the same
   laws in role — the applied document must BE the committed after-snapshot, an `applied` vector must move the
   document, and the mutation followed by its OWN computed inverse must restore the before-snapshot exactly, list
   position included. `parity` adds that two implementations, in two languages, reach the same document.
 
-  The 9 refusal rows (`⛔dupe`, `🟰noop`) re-apply a kind's applied mutation to the
-  after-snapshot it produced: re-inserting an id the collection now holds must be refused `mutation.duplicate-id`
-  (Fatal), re-removing a member that is gone `mutation.target-missing` (Error) and re-setting a value the document
-  already has must report `mutation.no-op` (Warning). Both sides must refuse under the committed code and leave the
+  The refusal rows name what the document must not accept: inserting an id the collection already holds (`⛔dupe`)
+  is refused `mutation.duplicate-id` (Fatal), addressing a member that is not there (`❓gone`)
+  `mutation.target-missing` (Error) and recording tank shell evidence outside its documented scopes (`🚫rule`)
+  `mutation.invariant` (Fatal). Both sides must refuse under the committed code and leave the
   document bit-identical; a refusal has nothing to undo, so these rows are `mutate-` only.
 
   `inverse-` projects BOTH the mutated and the restored document, so the mutated half distinguishes the rows.
@@ -102,6 +102,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-retaining-wall-permeability-ms | ✏️change-retaining-wall-permeability-ms | ✅apply  |
       | change-seismic-slope-governing-layer-id | ✏️change-seismic-slope-governing-layer-id | ✅apply  |
       | change-tie-beam-foundation-a-id | ✏️change-tie-beam-foundation-a-id | ✅apply  |
+      | change-tie-beam-displacement-limit-source | ✏️change-tie-beam-displacement-limit-source | ✅apply  |
       | change-tie-beam-foundation-b-id | ✏️change-tie-beam-foundation-b-id | ✅apply  |
       | insert-seismic-slope | ➕️insert-seismic-slope | ✅apply  |
       | insert-tie-beam | ➕️insert-tie-beam | ✅apply  |
@@ -130,6 +131,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-isolation-system-stiffness-n-per-m | 📍️change-isolation-system-stiffness | ✅apply  |
       | change-isolation-system-yield-displacement-m | 📍️change-isolation-system-yield-disp-m | ✅apply  |
       | change-isolation-system-capacity-m | 📍️change-isolation-system-capacity-m | ✅apply  |
+      | change-isolation-system-offset-m | 📍️change-isolation-system-offset-m | ✅apply  |
       | insert-pier-base | ➕️insert-pier-base | ✅apply  |
       | remove-pier-base | ➖️remove-pier-base | ✅apply  |
       | change-pier-base-bridge-id | ✏️change-pier-base-bridge-id | ✅apply  |
@@ -164,6 +166,19 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-tower-base-rot-stiff-nm | ✏️change-tower-base-rot-stiff-nm | ✅apply  |
       | change-tank-shell-tm | ✏️change-tank-shell-tm | ✅apply  |
       | change-tank-shell-str-mpa | ✏️change-tank-shell-str-mpa | ✅apply  |
+      | open-tank-shell-assessment | 🛢️open-tank-shell-assessment | ✅apply  |
+      | open-tank-shell-assessment-dupe | 🛢️open-tank-shell-assessment | ⛔dupe   |
+      | withdraw-tank-shell-assessment | 🛢️withdraw-tank-shell-assessment | ✅apply  |
+      | withdraw-tank-shell-assessment-gone | 🛢️withdraw-tank-shell-assessment | ❓gone   |
+      | document-tank-shell-section | 🛢️document-tank-shell-section | ✅apply  |
+      | document-tank-shell-section-gone | 🛢️document-tank-shell-section | ❓gone   |
+      | withdraw-tank-shell-section | 🛢️withdraw-tank-shell-section | ✅apply  |
+      | withdraw-tank-shell-section-gone | 🛢️withdraw-tank-shell-section | ❓gone   |
+      | record-tank-shell-basis | 🛢️record-tank-shell-basis | ✅apply  |
+      | record-tank-shell-basis-gone | 🛢️record-tank-shell-basis | ❓gone   |
+      | record-tank-shell-basis-rule | 🛢️record-tank-shell-basis | 🚫rule   |
+      | record-tank-shell-roster-evidence | 🛢️record-tank-shell-roster-evidence | ✅apply  |
+      | record-tank-shell-roster-evidence-gone | 🛢️record-tank-shell-roster-evidence | ❓gone   |
       | change-pier-bridge-id | ✏️change-pier-bridge-id | ✅apply  |
       | change-pier-xm | ✏️change-pier-xm | ✅apply  |
       | change-pier-height-m | ✏️change-pier-height-m | ✅apply  |
@@ -190,6 +205,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-joint-ym | ✏️change-joint-ym | ✅apply  |
       | change-bearing-stiffness-n-per-m | ✏️change-bearing-stiffness-n-per-m | ✅apply  |
       | change-bearing-d-rd-m | ✏️change-bearing-d-rd-m | ✅apply  |
+      | change-bearing-offset-m | ✏️change-bearing-offset-m | ✅apply  |
       | change-bearing-seat-length-m | ✏️change-bearing-seat-length-m | ✅apply  |
       | change-joint-column-moment-rd-nm | ✏️change-joint-column-moment-rd-nm | ✅apply  |
       | change-joint-beam-moment-rd-nm | ✏️change-joint-beam-moment-rd-nm | ✅apply  |
@@ -300,12 +316,15 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-building-setback-ratio | ✏️change-building-setback-ratio | ✅apply  |
       | change-building-storey-stiffness-ratio | ✏️change-building-storey-stiffness-ratio | ✅apply  |
       | change-building-storey-stiffness-basis | ✏️change-building-storey-stiffness-basis | ✅apply  |
+      | change-building-analysis-method | ✏️change-building-analysis-method | ✅apply  |
+      | change-building-structural-model | ✏️change-building-structural-model | ✅apply  |
       | change-building-plan-env-gap-ratio | ✏️change-building-plan-env-gap-ratio | ✅apply  |
       | change-building-joint-gap-m | ✏️change-building-joint-gap-m | ✅apply  |
       | change-building-ns-weight-n | ✏️change-building-ns-weight-n | ✅apply  |
       | change-building-ns-height-m | ✏️change-building-ns-height-m | ✅apply  |
       | change-building-ns-period-s | ✏️change-building-ns-period-s | ✅apply  |
       | change-building-ns-q | ✏️change-building-ns-q | ✅apply  |
+      | change-building-ns-gamma-a | ✏️change-building-ns-gamma-a | ✅apply  |
       | change-building-ns-resistance-n | ✏️change-building-ns-resistance-n | ✅apply  |
       | change-building-col-moment-sum-nm | ✏️change-building-col-moment-sum-nm | ✅apply  |
       | change-building-beam-moment-sum-nm | ✏️change-building-beam-moment-sum-nm | ✅apply  |
@@ -331,7 +350,9 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-bridge-deck-ei-nm2 | ✏️change-bridge-deck-ei-nm2 | ✅apply  |
       | change-assessment-chord-demand-rad | ✏️change-assessment-chord-demand-rad | ✅apply  |
       | change-assessment-chord-yield-rad | ✏️change-assessment-chord-yield-rad | ✅apply  |
+      | change-assessment-retrofit-yield-rad | ✏️change-assessment-retrofit-yield-rad | ✅apply  |
       | change-assessment-chord-ult-rad | ✏️change-assessment-chord-ult-rad | ✅apply  |
+      | change-assessment-retrofit-ult-rad | ✏️change-assessment-retrofit-ult-rad | ✅apply  |
       | change-tower-ei-nm2 | ✏️change-tower-ei-nm2 | ✅apply  |
       | change-foundation-liq-n160 | ✏️change-foundation-liq-n160 | ✅apply  |
       | change-foundation-liq-fines-percent | ✏️change-foundation-liq-fines-percent | ✅apply  |
@@ -340,11 +361,14 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-foundation-liq-unit-wt-nm3 | ✏️change-foundation-liq-unit-wt-nm3 | ✅apply  |
       | change-foundation-liq-magnitude | ✏️change-foundation-liq-magnitude | ✅apply  |
       | change-site-s-ap-r | ✏️change-site-s-ap-r | ✅apply  |
+      | change-site-s-ap-r-stated-zero | ✏️change-site-s-ap-r | 0️⃣️stated-zero |
       | change-site-a-gr | ✏️change-site-a-gr | ✅apply  |
       | change-site-de-ground-combo | ✏️change-site-de-ground-combo | ✅apply  |
       | change-site-en-ground-type | ✏️change-site-en-ground-type | ✅apply  |
       | change-site-en-spectrum-type | ✏️change-site-en-spectrum-type | ✅apply  |
       | change-site-importance-class | ✏️change-site-importance-class | ✅apply  |
+      | change-stated-zero | 0️⃣️change-stated-zero | ✅apply  |
+      | remove-stated-zero | 🕳️remove-stated-zero | ✅apply  |
       | change-building-name | ✏️change-building-name | ✅apply  |
       | change-building-plan-width-m | ✏️change-building-plan-width-m | ✅apply  |
       | change-building-plan-length-m | ✏️change-building-plan-length-m | ✅apply  |
@@ -382,12 +406,13 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-bridge-period-ratio | ✏️change-bridge-period-ratio | ✅apply  |
       | change-bridge-fundamental-period-s | ✏️change-bridge-fundamental-period-s | ✅apply  |
       | change-bridge-bearing-d-rd-m | ✏️change-bridge-bearing-d-rd-m | ✅apply  |
+      | change-bridge-bearing-offset-m | ✏️change-bridge-bearing-offset-m | ✅apply  |
       | change-bridge-permanent-gk-n | ✏️change-bridge-permanent-gk-n | ✅apply  |
-      | change-bridge-correlated-occupancy | ✏️change-bridge-correlated-occupancy | ✅apply  |
       | change-assessment-knowledge-level | ✏️change-assessment-knowledge-level | ✅apply  |
       | change-assessment-limit-state | ✏️change-assessment-limit-state | ✅apply  |
       | change-assessment-analysis-method | ✏️change-assessment-analysis-method | ✅apply  |
       | change-assessment-supported-building-id | ✏️change-assessment-supported-building-id | ✅apply  |
+      | change-assessment-retrofit-source | ✏️change-assessment-retrofit-source | ✅apply  |
       | change-assessment-gamma-el | ✏️change-assessment-gamma-el | ✅apply  |
       | change-tower-height-m | ✏️change-tower-height-m | ✅apply  |
       | change-tower-is-chimney | ✏️change-tower-is-chimney | ✅apply  |
@@ -483,6 +508,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-retaining-wall-permeability-ms | ✏️change-retaining-wall-permeability-ms | ✅apply  |
       | change-seismic-slope-governing-layer-id | ✏️change-seismic-slope-governing-layer-id | ✅apply  |
       | change-tie-beam-foundation-a-id | ✏️change-tie-beam-foundation-a-id | ✅apply  |
+      | change-tie-beam-displacement-limit-source | ✏️change-tie-beam-displacement-limit-source | ✅apply  |
       | change-tie-beam-foundation-b-id | ✏️change-tie-beam-foundation-b-id | ✅apply  |
       | insert-seismic-slope | ➕️insert-seismic-slope | ✅apply  |
       | insert-tie-beam | ➕️insert-tie-beam | ✅apply  |
@@ -511,6 +537,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-isolation-system-stiffness-n-per-m | 📍️change-isolation-system-stiffness | ✅apply  |
       | change-isolation-system-yield-displacement-m | 📍️change-isolation-system-yield-disp-m | ✅apply  |
       | change-isolation-system-capacity-m | 📍️change-isolation-system-capacity-m | ✅apply  |
+      | change-isolation-system-offset-m | 📍️change-isolation-system-offset-m | ✅apply  |
       | insert-pier-base | ➕️insert-pier-base | ✅apply  |
       | remove-pier-base | ➖️remove-pier-base | ✅apply  |
       | change-pier-base-bridge-id | ✏️change-pier-base-bridge-id | ✅apply  |
@@ -545,6 +572,12 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-tower-base-rot-stiff-nm | ✏️change-tower-base-rot-stiff-nm | ✅apply  |
       | change-tank-shell-tm | ✏️change-tank-shell-tm | ✅apply  |
       | change-tank-shell-str-mpa | ✏️change-tank-shell-str-mpa | ✅apply  |
+      | open-tank-shell-assessment | 🛢️open-tank-shell-assessment | ✅apply  |
+      | withdraw-tank-shell-assessment | 🛢️withdraw-tank-shell-assessment | ✅apply  |
+      | document-tank-shell-section | 🛢️document-tank-shell-section | ✅apply  |
+      | withdraw-tank-shell-section | 🛢️withdraw-tank-shell-section | ✅apply  |
+      | record-tank-shell-basis | 🛢️record-tank-shell-basis | ✅apply  |
+      | record-tank-shell-roster-evidence | 🛢️record-tank-shell-roster-evidence | ✅apply  |
       | change-pier-bridge-id | ✏️change-pier-bridge-id | ✅apply  |
       | change-pier-xm | ✏️change-pier-xm | ✅apply  |
       | change-pier-height-m | ✏️change-pier-height-m | ✅apply  |
@@ -571,6 +604,7 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-joint-ym | ✏️change-joint-ym | ✅apply  |
       | change-bearing-stiffness-n-per-m | ✏️change-bearing-stiffness-n-per-m | ✅apply  |
       | change-bearing-d-rd-m | ✏️change-bearing-d-rd-m | ✅apply  |
+      | change-bearing-offset-m | ✏️change-bearing-offset-m | ✅apply  |
       | change-bearing-seat-length-m | ✏️change-bearing-seat-length-m | ✅apply  |
       | change-joint-column-moment-rd-nm | ✏️change-joint-column-moment-rd-nm | ✅apply  |
       | change-joint-beam-moment-rd-nm | ✏️change-joint-beam-moment-rd-nm | ✅apply  |
@@ -681,12 +715,15 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-building-setback-ratio | ✏️change-building-setback-ratio | ✅apply  |
       | change-building-storey-stiffness-ratio | ✏️change-building-storey-stiffness-ratio | ✅apply  |
       | change-building-storey-stiffness-basis | ✏️change-building-storey-stiffness-basis | ✅apply  |
+      | change-building-analysis-method | ✏️change-building-analysis-method | ✅apply  |
+      | change-building-structural-model | ✏️change-building-structural-model | ✅apply  |
       | change-building-plan-env-gap-ratio | ✏️change-building-plan-env-gap-ratio | ✅apply  |
       | change-building-joint-gap-m | ✏️change-building-joint-gap-m | ✅apply  |
       | change-building-ns-weight-n | ✏️change-building-ns-weight-n | ✅apply  |
       | change-building-ns-height-m | ✏️change-building-ns-height-m | ✅apply  |
       | change-building-ns-period-s | ✏️change-building-ns-period-s | ✅apply  |
       | change-building-ns-q | ✏️change-building-ns-q | ✅apply  |
+      | change-building-ns-gamma-a | ✏️change-building-ns-gamma-a | ✅apply  |
       | change-building-ns-resistance-n | ✏️change-building-ns-resistance-n | ✅apply  |
       | change-building-col-moment-sum-nm | ✏️change-building-col-moment-sum-nm | ✅apply  |
       | change-building-beam-moment-sum-nm | ✏️change-building-beam-moment-sum-nm | ✅apply  |
@@ -712,7 +749,9 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-bridge-deck-ei-nm2 | ✏️change-bridge-deck-ei-nm2 | ✅apply  |
       | change-assessment-chord-demand-rad | ✏️change-assessment-chord-demand-rad | ✅apply  |
       | change-assessment-chord-yield-rad | ✏️change-assessment-chord-yield-rad | ✅apply  |
+      | change-assessment-retrofit-yield-rad | ✏️change-assessment-retrofit-yield-rad | ✅apply  |
       | change-assessment-chord-ult-rad | ✏️change-assessment-chord-ult-rad | ✅apply  |
+      | change-assessment-retrofit-ult-rad | ✏️change-assessment-retrofit-ult-rad | ✅apply  |
       | change-tower-ei-nm2 | ✏️change-tower-ei-nm2 | ✅apply  |
       | change-foundation-liq-n160 | ✏️change-foundation-liq-n160 | ✅apply  |
       | change-foundation-liq-fines-percent | ✏️change-foundation-liq-fines-percent | ✅apply  |
@@ -721,11 +760,14 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-foundation-liq-unit-wt-nm3 | ✏️change-foundation-liq-unit-wt-nm3 | ✅apply  |
       | change-foundation-liq-magnitude | ✏️change-foundation-liq-magnitude | ✅apply  |
       | change-site-s-ap-r | ✏️change-site-s-ap-r | ✅apply  |
+      | change-site-s-ap-r-stated-zero | ✏️change-site-s-ap-r | 0️⃣️stated-zero |
       | change-site-a-gr | ✏️change-site-a-gr | ✅apply  |
       | change-site-de-ground-combo | ✏️change-site-de-ground-combo | ✅apply  |
       | change-site-en-ground-type | ✏️change-site-en-ground-type | ✅apply  |
       | change-site-en-spectrum-type | ✏️change-site-en-spectrum-type | ✅apply  |
       | change-site-importance-class | ✏️change-site-importance-class | ✅apply  |
+      | change-stated-zero | 0️⃣️change-stated-zero | ✅apply  |
+      | remove-stated-zero | 🕳️remove-stated-zero | ✅apply  |
       | change-building-name | ✏️change-building-name | ✅apply  |
       | change-building-plan-width-m | ✏️change-building-plan-width-m | ✅apply  |
       | change-building-plan-length-m | ✏️change-building-plan-length-m | ✅apply  |
@@ -763,12 +805,13 @@ Feature: Apply every typed EN 1998 mutation against an independent Python implem
       | change-bridge-period-ratio | ✏️change-bridge-period-ratio | ✅apply  |
       | change-bridge-fundamental-period-s | ✏️change-bridge-fundamental-period-s | ✅apply  |
       | change-bridge-bearing-d-rd-m | ✏️change-bridge-bearing-d-rd-m | ✅apply  |
+      | change-bridge-bearing-offset-m | ✏️change-bridge-bearing-offset-m | ✅apply  |
       | change-bridge-permanent-gk-n | ✏️change-bridge-permanent-gk-n | ✅apply  |
-      | change-bridge-correlated-occupancy | ✏️change-bridge-correlated-occupancy | ✅apply  |
       | change-assessment-knowledge-level | ✏️change-assessment-knowledge-level | ✅apply  |
       | change-assessment-limit-state | ✏️change-assessment-limit-state | ✅apply  |
       | change-assessment-analysis-method | ✏️change-assessment-analysis-method | ✅apply  |
       | change-assessment-supported-building-id | ✏️change-assessment-supported-building-id | ✅apply  |
+      | change-assessment-retrofit-source | ✏️change-assessment-retrofit-source | ✅apply  |
       | change-assessment-gamma-el | ✏️change-assessment-gamma-el | ✅apply  |
       | change-tower-height-m | ✏️change-tower-height-m | ✅apply  |
       | change-tower-is-chimney | ✏️change-tower-is-chimney | ✅apply  |

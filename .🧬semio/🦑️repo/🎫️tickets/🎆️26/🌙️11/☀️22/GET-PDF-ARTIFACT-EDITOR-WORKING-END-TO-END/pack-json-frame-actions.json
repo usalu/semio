@@ -1,0 +1,67 @@
+{
+  "states": [
+    {
+      "object": true,
+      "state": 0,
+      "otherwise": "Error",
+      "bytes": {
+        "34": "Key",
+        "125": "Close"
+      }
+    },
+    {
+      "object": true,
+      "state": 2,
+      "otherwise": "Error",
+      "bytes": {
+        "34": "Key"
+      }
+    },
+    {
+      "object": true,
+      "state": 3,
+      "otherwise": "Error",
+      "bytes": {
+        "58": "Colon"
+      }
+    },
+    {
+      "object": true,
+      "state": 4,
+      "otherwise": "Value",
+      "bytes": {}
+    },
+    {
+      "object": true,
+      "state": 5,
+      "otherwise": "Error",
+      "bytes": {
+        "44": "Comma",
+        "125": "Close"
+      }
+    },
+    {
+      "object": false,
+      "state": 0,
+      "otherwise": "Value",
+      "bytes": {
+        "93": "Close"
+      }
+    },
+    {
+      "object": false,
+      "state": 1,
+      "otherwise": "Error",
+      "bytes": {
+        "44": "Comma",
+        "93": "Close"
+      }
+    },
+    {
+      "object": false,
+      "state": 2,
+      "otherwise": "Value",
+      "bytes": {}
+    }
+  ]
+}

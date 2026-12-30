@@ -23,9 +23,15 @@
           "unitShaftResistance": 90000.0,
           "unitBaseResistance": 3000000.0,
           "compressionPermanent": 500000.0,
-          "compressionVariable": 100000.0,
           "tensionPermanent": 0.0,
-          "tensionVariable": 0.0,
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "compression": 100000.0,
+              "tension": 0.0
+            }
+          ],
           "bendingStiffnessEi": 0.0,
           "horizontalSubgradeModulus": 0.0,
           "lateralHeadLoad": 0.0,
@@ -57,7 +63,8 @@
               "shaftResistance": 1650000.0,
               "baseResistance": 880000.0
             }
-          ]
+          ],
+          "shaftMobilisationSettlement": null
         }
       }
     ],

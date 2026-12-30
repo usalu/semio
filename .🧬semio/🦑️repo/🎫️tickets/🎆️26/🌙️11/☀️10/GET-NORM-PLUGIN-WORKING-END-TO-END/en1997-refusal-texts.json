@@ -1,0 +1,1106 @@
+[
+ {
+  "old": "missing input {key}",
+  "code": "input.missing",
+  "keys": [
+   "{key}"
+  ],
+  "en": "The input “{label}” is missing",
+  "de": "Die Eingabe „{label}“ fehlt",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 56
+   },
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 63
+   }
+  ],
+  "note": "same as Refusal::missing(key)"
+ },
+ {
+  "old": "input {key} must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 110
+   }
+  ]
+ },
+ {
+  "old": "input {key} must be positive",
+  "code": "input.out-of-range",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be greater than 0{unit}",
+  "de": "„{label}“ muss größer als 0{unit} sein",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 105
+   }
+  ],
+  "note": "same as Refusal::out_of_range(key, (Excluded(0.0), Unbounded))"
+ },
+ {
+  "old": "input {key} must lie within {} to {}",
+  "code": "input.out-of-range",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” lies outside its limits",
+  "de": "„{label}“ liegt außerhalb seiner Grenzen",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 111
+   }
+  ],
+  "note": "by hand: Refusal::out_of_range(key, f64::from(range.0)..=f64::from(range.1))"
+ },
+ {
+  "old": "unknown catalogue entry {entry_id}",
+  "code": "catalogue.unknown-entry",
+  "keys": [],
+  "en": "The check {entry_id} does not exist",
+  "de": "Den Nachweis {entry_id} gibt es nicht",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🦀️.rs",
+    "line": 296
+   }
+  ]
+ },
+ {
+  "old": "no equilibrium embedment found",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "h",
+   "gamma",
+   "phi_deg",
+   "q"
+  ],
+  "en": "No embedment gives equilibrium with these inputs: {label}",
+  "de": "Mit diesen Eingaben hält keine Einbindetiefe das Gleichgewicht: {label}",
+  "entries": [
+   "RW-07"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 52
+   }
+  ]
+ },
+ {
+  "old": "prop depth must lie above the dredge level",
+  "code": "geometry.prop-depth",
+  "keys": [
+   "prop_depth",
+   "h"
+  ],
+  "en": "The support must lie above the dredge level; check {label}",
+  "de": "Die Stützung muss über der Baugrubensohle liegen; zu prüfen: {label}",
+  "entries": [
+   "RW-07"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 79
+   }
+  ]
+ },
+ {
+  "old": "series ra1…ran of suitability test pull-out resistances required",
+  "code": "input.missing",
+  "keys": [
+   "ra1"
+  ],
+  "en": "Enter at least one pull-out resistance from the suitability tests: {label}",
+  "de": "Mindestens einen Herausziehwiderstand aus den Eignungsprüfungen angeben: {label}",
+  "entries": [
+   "ANC-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 134
+   }
+  ]
+ },
+ {
+  "old": "degenerate Kranz geometry",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "theta_deg",
+   "phi_deg",
+   "x_m",
+   "z_m",
+   "t_w"
+  ],
+  "en": "The forces on the lower slip plane have no common solution with these inputs: {label}",
+  "de": "Die Kräfte an der tiefen Gleitfuge haben mit diesen Eingaben keine gemeinsame Lösung: {label}",
+  "entries": [
+   "ANC-03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 171
+   }
+  ]
+ },
+ {
+  "old": "tendon modulus and area must be positive",
+  "code": "input.out-of-range",
+  "keys": [
+   "e_t",
+   "a_t"
+  ],
+  "en": "Both must be greater than 0: {label}",
+  "de": "Beide müssen größer als 0 sein: {label}",
+  "entries": [
+   "ANC-04"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 191
+   }
+  ],
+  "note": "group() may already name the missing one"
+ },
+ {
+  "old": "water level in the well must be below the undisturbed head",
+  "code": "geometry.well-level",
+  "keys": [
+   "h_well",
+   "h_aquifer"
+  ],
+  "en": "The water level in the well must be below the undisturbed level; check {label}",
+  "de": "Der Wasserstand im Brunnen muss unter dem ungestörten Wasserstand liegen; zu prüfen: {label}",
+  "entries": [
+   "DEW-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 207
+   }
+  ]
+ },
+ {
+  "old": "water level in the pit must be below the undisturbed head",
+  "code": "geometry.pit-level",
+  "keys": [
+   "h_well",
+   "h_aquifer"
+  ],
+  "en": "The water level in the pit must be below the undisturbed level; check {label}",
+  "de": "Der Wasserstand in der Baugrube muss unter dem ungestörten Wasserstand liegen; zu prüfen: {label}",
+  "entries": [
+   "DEW-02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⚓️walls-and-anchors/🦀️.rs",
+    "line": 224
+   }
+  ]
+ },
+ {
+  "old": "slip circle does not cut the slope",
+  "code": "geometry.slip-circle",
+  "keys": [
+   "xc",
+   "yc",
+   "r"
+  ],
+  "en": "The slip circle does not cut the slope, or no factor of safety exists for it; check {label}",
+  "de": "Der Gleitkreis schneidet die Böschung nicht, oder es gibt für ihn keinen Sicherheitsbeiwert; zu prüfen: {label}",
+  "entries": [
+   "SLOPE-01",
+   "SLOPE-01B",
+   "SLOPE-02",
+   "SLOPE-05"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⛰️slopes/🦀️.rs",
+    "line": 148
+   },
+   {
+    "file": "📇️catalogue/⛰️slopes/🦀️.rs",
+    "line": 373
+   }
+  ],
+  "note": "two places"
+ },
+ {
+  "old": "no interslice inclination closes moment and force equilibrium for this circle",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "xc",
+   "yc",
+   "r"
+  ],
+  "en": "For this slip circle no inclination of the interslice forces satisfies both moment and force equilibrium; check {label}",
+  "de": "Für diesen Gleitkreis erfüllt keine Neigung der Lamellenkräfte zugleich das Momenten- und das Kräftegleichgewicht; zu prüfen: {label}",
+  "entries": [
+   "SLOPE-06"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/⛰️slopes/🦀️.rs",
+    "line": 361
+   }
+  ]
+ },
+ {
+  "old": "flow net needs ΔH > 0 and a layer thicker than the embedment",
+  "code": "geometry.flow-net",
+  "keys": [
+   "delta_h",
+   "d_embed",
+   "t_layer"
+  ],
+  "en": "The flow net needs a water level difference above 0 and a layer thicker than the embedment; check {label}",
+  "de": "Das Strömungsnetz braucht einen Wasserstandsunterschied über 0 und eine Schicht, die dicker als die Einbindetiefe ist; zu prüfen: {label}",
+  "entries": [
+   "HYD-03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🌊️seepage/🦀️.rs",
+    "line": 27
+   }
+  ]
+ },
+ {
+  "old": "drained bearing needs φ′ > 0.5° (use the undrained entry)",
+  "code": "input.out-of-range",
+  "keys": [
+   "phi_k_deg"
+  ],
+  "en": "“{label}” is too small for the drained bearing resistance; use the undrained check GEO-F02 instead",
+  "de": "„{label}“ ist für den dränierten Grundbruchwiderstand zu klein; stattdessen den undränierten Nachweis GEO-F02 verwenden",
+  "entries": [
+   "GEO-F01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🏛️foundations/🦀️.rs",
+    "line": 72
+   }
+  ],
+  "note": "limit 0.5 applies to the design angle"
+ },
+ {
+  "old": "horizontal action exceeds V + A′c′cot φ′",
+  "code": "resistance.horizontal-exceeds",
+  "keys": [
+   "hb_d",
+   "hl_d",
+   "v_d"
+  ],
+  "en": "The horizontal load is larger than the base can take together with the vertical load; check {label}",
+  "de": "Die Horizontallast ist größer, als die Sohle zusammen mit der Vertikallast aufnehmen kann; zu prüfen: {label}",
+  "entries": [
+   "GEO-F01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🏛️foundations/🦀️.rs",
+    "line": 92
+   }
+  ]
+ },
+ {
+  "old": "horizontal action exceeds A′·c_u",
+  "code": "resistance.horizontal-exceeds",
+  "keys": [
+   "hb_d",
+   "hl_d",
+   "cu_k"
+  ],
+  "en": "The horizontal load is larger than the undrained strength of the ground allows; check {label}",
+  "de": "Die Horizontallast ist größer, als die undränierte Scherfestigkeit zulässt; zu prüfen: {label}",
+  "entries": [
+   "GEO-F02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🏛️foundations/🦀️.rs",
+    "line": 111
+   }
+  ]
+ },
+ {
+  "old": "DIN 4017 entry needs φ′ > 0.5°",
+  "code": "input.out-of-range",
+  "keys": [
+   "phi_k_deg"
+  ],
+  "en": "“{label}” is too small for the method of DIN 4017",
+  "de": "„{label}“ ist für das Verfahren nach DIN 4017 zu klein",
+  "entries": [
+   "GEO-F03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🏛️foundations/🦀️.rs",
+    "line": 121
+   }
+  ],
+  "note": "limit 0.5 applies to the design angle"
+ },
+ {
+  "old": "H/V must stay below 1 for DIN 4017",
+  "code": "input.inconsistent",
+  "keys": [
+   "hb_d",
+   "hl_d",
+   "v_d"
+  ],
+  "en": "In DIN 4017 the horizontal load must stay smaller than the vertical load; check {label}",
+  "de": "Nach DIN 4017 muss die Horizontallast kleiner als die Vertikallast bleiben; zu prüfen: {label}",
+  "entries": [
+   "GEO-F03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🏛️foundations/🦀️.rs",
+    "line": 134
+   }
+  ]
+ },
+ {
+  "old": "creep segments lv1…, lh1… or i_exit or d_embed required",
+  "code": "input.missing-any",
+  "keys": [
+   "lv1",
+   "lh1",
+   "i_exit",
+   "d_embed"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "entries": [
+   "HYD-02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/💧hydraulics/🦀️.rs",
+    "line": 22
+   }
+  ],
+  "note": "same as Refusal::missing_any"
+ },
+ {
+  "old": "the exit gradient must be positive",
+  "code": "input.out-of-range",
+  "keys": [
+   "i_exit"
+  ],
+  "en": "The exit gradient must be greater than 0; check {label}",
+  "de": "Das Austrittsgefälle muss größer als 0 sein; zu prüfen: {label}",
+  "entries": [
+   "HYD-02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/💧hydraulics/🦀️.rs",
+    "line": 26
+   }
+  ],
+  "note": "name delta_h or d_embed instead when i_exit is calculated"
+ },
+ {
+  "old": "layer series h1…hn and e1…en required",
+  "code": "series.lengths",
+  "keys": [
+   "h1",
+   "e1"
+  ],
+  "en": "Enter at least one layer, each with both values: {label}",
+  "de": "Mindestens eine Schicht angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "SLS-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/📉️settlement/🦀️.rs",
+    "line": 88
+   }
+  ]
+ },
+ {
+  "old": "t2 must exceed t1",
+  "code": "input.order",
+  "keys": [
+   "t1",
+   "t2"
+  ],
+  "en": "The second time must be later than the first; check {label}",
+  "de": "Der zweite Zeitpunkt muss nach dem ersten liegen; zu prüfen: {label}",
+  "entries": [
+   "SLS-03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/📉️settlement/🦀️.rs",
+    "line": 155
+   }
+  ]
+ },
+ {
+  "old": "series h1…hn and gamma1…gamma_n required",
+  "code": "series.lengths",
+  "keys": [
+   "h1",
+   "gamma1"
+  ],
+  "en": "Enter at least one layer, each with both values: {label}",
+  "de": "Mindestens eine Schicht angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "G-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 44
+   }
+  ]
+ },
+ {
+  "old": "evaluation depth exceeds the layer series",
+  "code": "geometry.depth",
+  "keys": [
+   "z",
+   "h1"
+  ],
+  "en": "The depth lies below the last entered layer; check {label}",
+  "de": "Die Tiefe liegt unter der letzten eingegebenen Schicht; zu prüfen: {label}",
+  "entries": [
+   "G-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 68
+   }
+  ]
+ },
+ {
+  "old": "series x1…xn of samples required",
+  "code": "input.missing",
+  "keys": [
+   "x1"
+  ],
+  "en": "Enter at least one sample value: {label}",
+  "de": "Mindestens einen Probenwert angeben: {label}",
+  "entries": [
+   "G-02",
+   "GI-13"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 79
+   }
+  ]
+ },
+ {
+  "old": "net cone resistance must be positive",
+  "code": "input.inconsistent",
+  "keys": [
+   "qc",
+   "sigma_v0",
+   "fs"
+  ],
+  "en": "The cone resistance must be larger than the overburden stress and the sleeve friction above 0; check {label}",
+  "de": "Der Spitzenwiderstand muss größer als die Überlagerungsspannung sein und die Mantelreibung größer als 0; zu prüfen: {label}",
+  "entries": [
+   "GI-02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 160
+   }
+  ]
+ },
+ {
+  "old": "series e1…en and sigma1…sigman (n ≥ 3) required",
+  "code": "series.lengths",
+  "keys": [
+   "e1",
+   "sigma1"
+  ],
+  "en": "Enter at least three load steps, each with both values: {label}",
+  "de": "Mindestens drei Laststufen angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "GI-10"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 219
+   }
+  ]
+ },
+ {
+  "old": "series p1…pn and q1…qn (n ≥ 2) required",
+  "code": "series.lengths",
+  "keys": [
+   "p1",
+   "q1"
+  ],
+  "en": "Enter at least two points, each with both values: {label}",
+  "de": "Mindestens zwei Punkte angeben, jeden mit beiden Werten: {label}",
+  "entries": [
+   "GI-11"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 262
+   }
+  ]
+ },
+ {
+  "old": "series sigma1…sigman and tau1…taun (n ≥ 3) required",
+  "code": "series.lengths",
+  "keys": [
+   "sigma1",
+   "tau1"
+  ],
+  "en": "Enter at least three points, each with both values: {label}",
+  "de": "Mindestens drei Punkte angeben, jeden mit beiden Werten: {label}",
+  "entries": [
+   "GI-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 271
+   }
+  ]
+ },
+ {
+  "old": "series p1…pn and q1…qn (triaxial) or sigma1…sigman and tau1…taun (shear), n ≥ 3, required",
+  "code": "series.lengths",
+  "keys": [
+   "p1",
+   "q1",
+   "sigma1",
+   "tau1"
+  ],
+  "en": "Enter at least three points, each with both values: {label}",
+  "de": "Mindestens drei Punkte angeben, jeden mit beiden Werten: {label}",
+  "entries": [
+   "GI-17"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 295
+   }
+  ],
+  "note": "by hand: p1 and q1 when triaxial, else sigma1 and tau1"
+ },
+ {
+  "old": "regression needs three points",
+  "code": "series.regression",
+  "keys": [
+   "p1",
+   "q1",
+   "sigma1",
+   "tau1"
+  ],
+  "en": "The regression needs at least three points at different stresses: {label}",
+  "de": "Die Regression braucht mindestens drei Punkte bei verschiedenen Spannungen: {label}",
+  "entries": [
+   "GI-17"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 296
+   }
+  ],
+  "note": "by hand: keys as in the line above"
+ },
+ {
+  "old": "the lower confidence slope must stay positive (and below 1 for sin φ′)",
+  "code": "series.regression-scatter",
+  "keys": [
+   "p1",
+   "q1",
+   "sigma1",
+   "tau1"
+  ],
+  "en": "The points scatter too much for a cautious estimate; check or add points: {label}",
+  "de": "Die Punkte streuen für eine vorsichtige Schätzung zu stark; Punkte prüfen oder ergänzen: {label}",
+  "entries": [
+   "GI-17"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 297
+   }
+  ],
+  "note": "by hand: keys as above"
+ },
+ {
+  "old": "observation wells must satisfy r2 > r1 and h2 > h1",
+  "code": "input.order",
+  "keys": [
+   "r1",
+   "r2",
+   "h1",
+   "h2"
+  ],
+  "en": "The second observation well must be farther away and show a higher water level than the first; check {label}",
+  "de": "Die zweite Messstelle muss weiter entfernt sein und einen höheren Wasserstand zeigen als die erste; zu prüfen: {label}",
+  "entries": [
+   "GI-16"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🔬️investigation/🦀️.rs",
+    "line": 331
+   }
+  ]
+ },
+ {
+  "old": "base width must exceed toe length plus stem thickness",
+  "code": "geometry.base-width",
+  "keys": [
+   "b",
+   "a_toe",
+   "t_stem"
+  ],
+  "en": "The base must be wider than the toe and the stem together; check {label}",
+  "de": "Die Sohle muss breiter sein als Sporn und Wandstiel zusammen; zu prüfen: {label}",
+  "entries": [
+   "RW-11"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 24
+   }
+  ]
+ },
+ {
+  "old": "input h must lie within 0 to {HIGHEST_SCANNED_WALL_M}",
+  "code": "input.out-of-range",
+  "keys": [
+   "h"
+  ],
+  "en": "“{label}” must be at most {HIGHEST_SCANNED_WALL_M}{unit}",
+  "de": "„{label}“ darf höchstens {HIGHEST_SCANNED_WALL_M}{unit} betragen",
+  "entries": [
+   "RW-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 121
+   }
+  ]
+ },
+ {
+  "old": "no depth of zero net pressure found below the dredge level",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "h",
+   "gamma",
+   "phi_deg",
+   "q"
+  ],
+  "en": "Below the dredge level the passive pressure never reaches the active pressure with these inputs: {label}",
+  "de": "Unter der Baugrubensohle erreicht der Erdwiderstand mit diesen Eingaben nirgends den aktiven Erddruck: {label}",
+  "entries": [
+   "RW-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 136
+   }
+  ]
+ },
+ {
+  "old": "no equilibrium embedment found",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "h",
+   "gamma",
+   "phi_deg",
+   "q"
+  ],
+  "en": "No embedment gives equilibrium with these inputs: {label}",
+  "de": "Mit diesen Eingaben hält keine Einbindetiefe das Gleichgewicht: {label}",
+  "entries": [
+   "RW-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 144
+   }
+  ]
+ },
+ {
+  "old": "γ_sat must exceed γ_w",
+  "code": "input.order",
+  "keys": [
+   "gamma_sat",
+   "gamma_w"
+  ],
+  "en": "The saturated soil must be heavier than water; check {label}",
+  "de": "Der gesättigte Boden muss schwerer als Wasser sein; zu prüfen: {label}",
+  "entries": [
+   "RW-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 225
+   }
+  ]
+ },
+ {
+  "old": "prop depth must lie above the dredge level",
+  "code": "geometry.prop-depth",
+  "keys": [
+   "prop_depth",
+   "h"
+  ],
+  "en": "The support must lie above the dredge level; check {label}",
+  "de": "Die Stützung muss über der Baugrubensohle liegen; zu prüfen: {label}",
+  "entries": [
+   "RW-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 239
+   },
+   {
+    "file": "📇️catalogue/🧗️wall-sections/🦀️.rs",
+    "line": 247
+   }
+  ],
+  "note": "two places"
+ },
+ {
+  "old": "no limit equilibrium: φ − θ − β < 0",
+  "code": "geometry.no-equilibrium",
+  "keys": [
+   "phi_deg",
+   "beta_deg",
+   "kh",
+   "kv"
+  ],
+  "en": "With this earthquake load and ground slope the backfill has no limit equilibrium; check {label}",
+  "de": "Bei dieser Erdbebeneinwirkung und Geländeneigung hat die Hinterfüllung kein Grenzgleichgewicht; zu prüfen: {label}",
+  "entries": [
+   "RW-08"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🧱️earth-pressure/🦀️.rs",
+    "line": 273
+   }
+  ]
+ },
+ {
+  "old": "series rm1…rmn of measured resistances required",
+  "code": "input.missing",
+  "keys": [
+   "rm1"
+  ],
+  "en": "Enter at least one measured resistance: {label}",
+  "de": "Mindestens einen gemessenen Widerstand angeben: {label}",
+  "entries": [
+   "PILE-01"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 56
+   }
+  ]
+ },
+ {
+  "old": "series rb1…rbn and rs1…rsn of equal length required",
+  "code": "series.lengths",
+  "keys": [
+   "rb1",
+   "rs1"
+  ],
+  "en": "Enter at least one profile, each with both values: {label}",
+  "de": "Mindestens ein Profil angeben, jedes mit beiden Werten: {label}",
+  "entries": [
+   "PILE-02"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 78
+   }
+  ]
+ },
+ {
+  "old": "rt_k or series rt1…rtn required",
+  "code": "input.missing-any",
+  "keys": [
+   "rt_k",
+   "rt1"
+  ],
+  "en": "Enter at least one of these: {label}",
+  "de": "Mindestens eine dieser Eingaben angeben: {label}",
+  "entries": [
+   "PILE-03"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 104
+   }
+  ],
+  "note": "same as Refusal::missing_any"
+ },
+ {
+  "old": "k_s with ei, or gamma with l and phi_deg required",
+  "code": "input.missing-any",
+  "keys": [
+   "k_s",
+   "ei",
+   "gamma",
+   "l",
+   "phi_deg"
+  ],
+  "en": "Enter the bedding with the bending stiffness, or the soil weight with length and friction angle: {label}",
+  "de": "Bettung mit Biegesteifigkeit oder Bodenwichte mit Länge und Reibungswinkel angeben: {label}",
+  "entries": [
+   "PILE-04"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 189
+   }
+  ],
+  "note": "the second group also needs e, see group()"
+ },
+ {
+  "old": "series h1…hn and sv1…svn required",
+  "code": "series.lengths",
+  "keys": [
+   "h1",
+   "sv1"
+  ],
+  "en": "Enter at least one layer, each with both values: {label}",
+  "de": "Mindestens eine Schicht angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "PILE-05"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 201
+   }
+  ]
+ },
+ {
+  "old": "input {key} must be a whole number",
+  "code": "input.whole-number",
+  "keys": [
+   "{key}"
+  ],
+  "en": "“{label}” must be a whole number",
+  "de": "„{label}“ muss eine ganze Zahl sein",
+  "entries": [],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 215
+   }
+  ]
+ },
+ {
+  "old": "series rm1…rmn of dynamic test resistances required",
+  "code": "input.missing",
+  "keys": [
+   "rm1"
+  ],
+  "en": "Enter at least one resistance from the dynamic tests: {label}",
+  "de": "Mindestens einen Widerstand aus den dynamischen Prüfungen angeben: {label}",
+  "entries": [
+   "PILE-08"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 255
+   }
+  ]
+ },
+ {
+  "old": "pile concrete class without a registry modulus",
+  "code": "input.no-table-value",
+  "keys": [
+   "concrete_class"
+  ],
+  "en": "No elastic modulus is on record for this choice of “{label}”; enter the axial stiffness instead",
+  "de": "Für diese Auswahl von „{label}“ ist kein Elastizitätsmodul hinterlegt; stattdessen die Dehnsteifigkeit angeben",
+  "entries": [
+   "PILE-09"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 290
+   }
+  ]
+ },
+ {
+  "old": "load exceeds the sum of shaft and base capacity",
+  "code": "resistance.load-exceeds",
+  "keys": [
+   "n",
+   "rs_max",
+   "rb_max"
+  ],
+  "en": "The load is larger than shaft and base resistance together, so no settlement exists; check {label}",
+  "de": "Die Last ist größer als Mantel- und Fußwiderstand zusammen, daher gibt es keine Setzung; zu prüfen: {label}",
+  "entries": [
+   "PILE-09"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 295
+   },
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 296
+   }
+  ],
+  "note": "two places"
+ },
+ {
+  "old": "series ts1…tsn (strictly increasing settlement) and tq1…tqn of equal length (n ≥ 2) required",
+  "code": "series.lengths",
+  "keys": [
+   "ts1",
+   "tq1"
+  ],
+  "en": "Enter at least two load steps with increasing settlement, each with both values: {label}",
+  "de": "Mindestens zwei Laststufen mit zunehmender Setzung angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "PILE-10"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 313
+   }
+  ]
+ },
+ {
+  "old": "each profile needs equally long series pJ_h1…, pJ_qs1…",
+  "code": "series.lengths",
+  "keys": [
+   "p{j}_h1",
+   "p{j}_qs1"
+  ],
+  "en": "Every layer of a profile needs both values: {label}",
+  "de": "Jede Schicht eines Profils braucht beide Werte: {label}",
+  "entries": [
+   "PILE-11"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 351
+   }
+  ]
+ },
+ {
+  "old": "at least one profile pointer p1_h1, p1_qs1, p1_qb required",
+  "code": "input.missing",
+  "keys": [
+   "p1_h1",
+   "p1_qs1",
+   "p1_qb"
+  ],
+  "en": "Enter at least one profile with these values: {label}",
+  "de": "Mindestens ein Profil mit diesen Werten angeben: {label}",
+  "entries": [
+   "PILE-11"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 359
+   }
+  ]
+ },
+ {
+  "old": "raft_depth_factor must be below 1",
+  "code": "input.out-of-range",
+  "keys": [
+   "raft_depth_factor"
+  ],
+  "en": "“{label}” must be less than 1",
+  "de": "„{label}“ muss kleiner als 1 sein",
+  "entries": [
+   "PILE-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 368
+   }
+  ]
+ },
+ {
+  "old": "layer series h1…hn and e1…en below the equivalent raft required",
+  "code": "series.lengths",
+  "keys": [
+   "h1",
+   "e1"
+  ],
+  "en": "Enter at least one layer below the equivalent raft, each with both values: {label}",
+  "de": "Mindestens eine Schicht unter dem Ersatzfundament angeben, jede mit beiden Werten: {label}",
+  "entries": [
+   "PILE-12"
+  ],
+  "sites": [
+   {
+    "file": "📇️catalogue/🪵️piles/🦀️.rs",
+    "line": 370
+   }
+  ]
+ }
+]

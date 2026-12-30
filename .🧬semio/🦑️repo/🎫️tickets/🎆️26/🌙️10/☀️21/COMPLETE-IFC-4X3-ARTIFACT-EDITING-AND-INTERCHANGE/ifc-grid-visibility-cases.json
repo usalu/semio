@@ -1,0 +1,58 @@
+[
+  {
+    "label": "grid only hidden",
+    "requested": [
+      "283"
+    ],
+    "gridExists": true,
+    "expectedHidden": [
+      "283"
+    ],
+    "visibleMeshes": [
+      "16",
+      "17"
+    ]
+  },
+  {
+    "label": "grid and mesh hidden",
+    "requested": [
+      "283",
+      "16"
+    ],
+    "gridExists": true,
+    "expectedHidden": [
+      "283",
+      "16"
+    ],
+    "visibleMeshes": [
+      "17"
+    ]
+  },
+  {
+    "label": "removed grid pruned",
+    "requested": [
+      "283",
+      "16",
+      "unknown"
+    ],
+    "gridExists": false,
+    "expectedHidden": [
+      "16"
+    ],
+    "visibleMeshes": [
+      "17"
+    ]
+  },
+  {
+    "label": "unknown only is clean",
+    "requested": [
+      "283"
+    ],
+    "gridExists": false,
+    "expectedHidden": [],
+    "visibleMeshes": [
+      "16",
+      "17"
+    ]
+  }
+]

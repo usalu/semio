@@ -1,0 +1,3 @@
+# Specialized slab selection regression
+
+The JSDOM harness reads the unchanged official slab-openings.ifc, selects slab #303, and follows opening #325 and its inspected host. Neutral input is in ifc-specialized-slab-cases.json. R166 baseline receipt 20261229T113803457Z-5971-oyk8vs failed at Keep focus: entity select took focus after the dirty dialog opened. The candidate overlay receipt 20261229T113847817Z-6964-6cxp5d passed row and host dirty Keep/Discard, draft and focus assertions. The host branch was reached only on the candidate. JSDOM is a third-party simulated DOM, not a browser or independent IFC parser. Stale-intent and real-browser coverage remain outside this harness.

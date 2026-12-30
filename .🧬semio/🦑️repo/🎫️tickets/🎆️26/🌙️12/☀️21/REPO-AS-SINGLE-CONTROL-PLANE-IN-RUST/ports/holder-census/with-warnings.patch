@@ -1,0 +1,310 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🟦️.ts
+@@ -10,10 +10,10 @@
+  * @see ./🧬️schema/🔣️.json */
+ export const NATIVE_IMAGE_DETACH_POLICY_V1=policy;
+ /** 🎯️ The exit statuses a command run declares as normal answers (the schema's `holderAcceptedStatuses`: `lsof` exits 1 for no holder): the runner returns the output of such a run as a result, it neither throws nor counts as a failure. */
+-export type NativeImageExpectedExitV1=Readonly<{acceptedStatuses:readonly number[];holderCensus?:true}>;
++export type NativeImageExpectedExitV1=Readonly<{acceptedStatuses:readonly number[];holderCensus?:true;milliseconds?:number}>;
+ /** 🏃️ One command run to completion that answers its output; `signal` cancels it, `expected` declares its normal exit statuses. */
+ export type NativeImageCommandRunnerV1=(program:string,args:readonly string[],signal?:AbortSignal,expected?:NativeImageExpectedExitV1)=>Promise<string>;
+-const holdersExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.holderAcceptedStatuses,holderCensus:true}),backingExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.backingHolderAcceptedStatuses,holderCensus:true});
++const holdersExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.holderAcceptedStatuses,holderCensus:true,milliseconds:policy.holderCensusMilliseconds}),backingExpected:NativeImageExpectedExitV1=Object.freeze({acceptedStatuses:policy.backingHolderAcceptedStatuses,holderCensus:true,milliseconds:policy.holderCensusMilliseconds});
+ /** 🔖️ One process that keeps files open on a mounted image: the shared process identity (pid and creation time, 0 when unknown) and its command name. */
+ export type NativeImageHolderV1=Readonly<{pid:number;startMs:number;command:string}>;
+ /** 🔌️ The effects of one polite detach: the detach itself (never forced), the mounts nested strictly inside a mount (deepest first), the holder census and a cancellable wait. */
+@@ -93,6 +93,17 @@
+  const head=fill(policy.exitedTemplate,{command,status:typeof failure.code==="number"?String(failure.code):"null",signal:signal??"null"}),tail=(failure.stderr??"").trim().slice(-policy.maximumDiagnosticCharacters);
+  return tail===""?head:head+"\n"+tail;
+ }
++/** 🔇️ The stderr of a holder census without the warnings about mounts that hold none of the asked paths: `lsof` warns about every mount it cannot read, such as a network share that went away, and that says nothing about who uses an image elsewhere. A warning about a mount above an asked path stays. Pure and language-agnostic. */
++export function nativeImageCensusStderrV1(stderr:string,args:readonly string[]):string{
++ const warning=new RegExp(policy.foreignMountWarningPattern,"u"),paths=args.filter(argument=>argument.startsWith("/")),kept:string[]=[];let foreign=false;
++ for(const line of stderr.split("\n")){
++  const mount=warning.exec(line)?.[1];
++  if(mount!==undefined)foreign=!paths.some(path=>path===mount||path.startsWith(mount.endsWith("/")?mount:mount+"/"));
++  else if(!/^\s/u.test(line))foreign=false;
++  if(!foreign&&line!=="")kept.push(line);
++ }
++ return kept.join("\n");
++}
+ /** 🔬️ Accepts only complete holder records or an empty status-one census from the exact process; the `f` file-set lines of newer `lsof` (one per open file, emitted although only `p` and `c` were asked for) are ignored, they carry no record. */
+ export function requireNativeImageCensusV1(program:string,args:readonly string[],result:Readonly<{status:number|null;signal:string|null;stdout:string;stderr:string}>,expected:NativeImageExpectedExitV1):string {
+  const records=result.stdout.endsWith("\n")?result.stdout.slice(0,-1).split("\n").filter(line=>!/^f/u.test(line)):[];
+@@ -101,18 +112,22 @@
+   const pid=Number(line.slice(1));
+   return /^p[1-9][0-9]*$/u.test(line)&&Number.isSafeInteger(pid);
+  });
+- if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&result.stderr===""){
++ if(result.signal===null&&result.status!==null&&expected.acceptedStatuses.includes(result.status)&&nativeImageCensusStderrV1(result.stderr,args)===""){
+   if(result.status===1&&result.stdout===""||result.status===0&&complete)return result.stdout;
+  }
+  throw Error(nativeImageExitMessageV1(program,args,{code:result.status,signal:result.signal,message:"Incomplete holder census",stderr:result.stderr}));
+ }
+ 
++/** 🤫️ The refusal of a holder census that did not answer within its own limit, in both languages. */
++export function nativeImageCensusSilentTextV1(program:string,args:readonly string[],milliseconds:number):string{return both(texts.censusSilent,{command:[program,...args].join(" "),seconds:String(Math.round(milliseconds/1000))});}
++
+ /** 🏃️ Builds the system runner of the image rules: `execFile` bounded by `timeout` and `maxBuffer`, cancellable by `signal`, answering stdout and failing with the message of {@link nativeImageExitMessageV1}, so that a busy detach (status 16) and an empty holder census (status 1) are told apart exactly as on every other runner. */
+ export function createNativeImageExecRunnerV1(options:Readonly<{timeout?:number;maxBuffer?:number;signal?:AbortSignal}>={}):NativeImageCommandRunnerV1{
+- return(program,args,_signal,expected)=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",...options.maxBuffer===undefined?{}:{maxBuffer:options.maxBuffer},...options.timeout===undefined?{}:{timeout:options.timeout},...options.signal===undefined?{}:{signal:options.signal}},(error,stdout,stderr)=>{
++ return(program,args,_signal,expected)=>new Promise<string>((done,fail)=>execFile(program,[...args],{encoding:"utf8",...options.maxBuffer===undefined?{}:{maxBuffer:options.maxBuffer},...(expected?.milliseconds??options.timeout)===undefined?{}:{timeout:expected?.milliseconds??options.timeout},...options.signal===undefined?{}:{signal:options.signal}},(error,stdout,stderr)=>{
+   if(expected?.holderCensus){
+    const code=(error as (Error&{code?:unknown})|null)?.code,signal=(error as (Error&{signal?:unknown})|null)?.signal;
+    if(error!==null&&typeof code!=="number"&&typeof signal!=="string"){fail(error);return;}
++   if((error as (Error&{killed?:unknown})|null)?.killed===true&&expected.milliseconds!==undefined){fail(new Error(nativeImageCensusSilentTextV1(program,args,expected.milliseconds),{cause:error}));return;}
+    try{done(requireNativeImageCensusV1(program,args,{status:error===null?0:typeof code==="number"?code:null,signal:typeof signal==="string"?signal:null,stdout,stderr},expected));}catch(refusal){fail(refusal);}
+    return;
+   }
+@@ -127,15 +142,19 @@
+ export type NativeImageBackingWaitPortV1=Readonly<{held():Promise<boolean>;now():number;sleep(milliseconds:number):Promise<void>;release?():Promise<boolean>;diagnostic?():string|undefined}>;
+ /** 🕰️ Waits until the backing file of an image has no attachment and no open handle (polled every `backingPollMilliseconds`, bounded by `backingDeadlineMilliseconds` on the injected clock), so a resize never runs against a held backing (`hdiutil` status 35 `EAGAIN`). `check` throws on cancellation and is polled before every probe and sleep. A backing that stays held for `backingStaleMilliseconds` is offered to `release` (once per such window): the stale attachment of an earlier, ended attempt is detached politely, so the wait ends at once instead of running out its deadline. See https://ss64.com/mac/hdiutil.html */
+ export async function waitNativeImageBackingFreeV1(given:Readonly<{port:NativeImageBackingWaitPortV1;check:()=>void;image?:string}>):Promise<void>{
+- const start=given.port.now();let released=0;
+- for(;;){
++ const start=given.port.now();let released=0,busy=false,exhausted=false;
++ try{for(;;){
+   given.check();
+   if(!await given.port.held())return;
++  busy=true;
+   const spent=given.port.now()-start;
+   if(given.port.release!==undefined&&spent>=policy.backingStaleMilliseconds*(released+1)){released++;given.check();if(await given.port.release())continue;}
+-  if(spent>=policy.backingDeadlineMilliseconds){const diagnostic=given.port.diagnostic?.();throw new Error(fill(texts.backingHeld.en,{image:given.image??"",seconds:String(Math.round(spent/1000))})+" / "+fill(texts.backingHeld.de,{image:given.image??"",seconds:String(Math.round(spent/1000))})+(diagnostic?"\n"+diagnostic:""));}
++  if(spent>=policy.backingDeadlineMilliseconds){exhausted=true;const diagnostic=given.port.diagnostic?.();throw new Error(fill(texts.backingHeld.en,{image:given.image??"",seconds:String(Math.round(spent/1000))})+" / "+fill(texts.backingHeld.de,{image:given.image??"",seconds:String(Math.round(spent/1000))})+(diagnostic?"\n"+diagnostic:""));}
+   given.check();
+   await given.port.sleep(policy.backingPollMilliseconds);
++ }}catch(error){
++  if(busy&&!exhausted&&error instanceof Error&&/deadline/iu.test(error.name+" "+error.message)){const diagnostic=given.port.diagnostic?.();error.message+="\n"+both(texts.backingWaited,{image:given.image??"",seconds:String(Math.round((given.port.now()-start)/1000))})+(diagnostic?"\n"+diagnostic:"");}
++  throw error;
+  }
+ }
+ /** 🔭️ Builds the system probe of a backing file: held when `hdiutil info` lists the image as attached or `lsof` shows a process other than `ownPid` with the file open (the declared accepted lsof status 1 is its answer for none; any other failure counts as held, failing closed). `release` detaches the exact image politely (never forced; a busy image refuses) when the inventory lists it attached, and tells whether it is gone. */
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧬️schema/🔣️.json
+@@ -9,7 +9,9 @@
+         "maximumAttempts": 24,
+         "backoffMilliseconds": [500, 1000, 2000, 4000, 8000, 15000],
+         "holderProgram": "lsof",
+-        "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
++        "holderArguments": ["-F", "pc", "+f", "--", "<mountPoint>"],
++        "holderCensusMilliseconds": 10000,
++        "foreignMountWarningPattern": "^lsof: WARNING: can't stat\\(\\) \\S+ file system (.+)$",
+         "holderAcceptedStatuses": [0, 1],
+         "holderMaximumBytes": 65536,
+         "holderMaximumLines": 4096,
+@@ -17,7 +19,7 @@
+         "backingPollMilliseconds": 250,
+         "backingDeadlineMilliseconds": 120000,
+         "backingStaleMilliseconds": 15000,
+-        "backingHolderArguments": ["-F", "pc", "--", "<image>"],
++        "backingHolderArguments": ["-F", "pc", "--", "<image>"],
+         "backingHolderAcceptedStatuses": [0, 1],
+         "exitedTemplate": "<command> exited with status <status> signal <signal>",
+         "maximumDiagnosticCharacters": 2048
+@@ -41,6 +43,14 @@
+           "en": "nested mount <mountPoint>",
+           "de": "verschachtelter Mount <mountPoint>"
+         },
++        "backingWaited": {
++          "en": "Stopped while waiting <seconds> s for the disk image <image> to be unused",
++          "de": "Abgebrochen, während <seconds> s darauf gewartet wurde, dass das Abbild <image> frei wird"
++        },
++        "censusSilent": {
++          "en": "<command> did not answer within <seconds> s",
++          "de": "<command> hat nicht innerhalb von <seconds> s geantwortet"
++        },
+         "backingHeld": {
+           "en": "Image <image> is still attached or held by another process after <seconds> s; it was not resized / Image file is busy",
+           "de": "Abbild <image> ist nach <seconds> s noch angehängt oder von einem anderen Prozess gehalten; es wurde nicht vergrößert"
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🟦️.ts
+@@ -81,7 +81,7 @@
+  await port.detach("/x/m");
+  expect(calls).toEqual([["/usr/bin/hdiutil","info","-plist"],["/usr/bin/hdiutil","detach","/x/m"]]);
+  expect(await port.holders("/x/m")).toEqual([{pid:10,command:"node",startMs:10000},{pid:11,command:"bun",startMs:11000}]);
+- expect(calls[2]).toEqual(["lsof","-F","pc","+f","--","/x/m"]);
++ expect(calls[2]).toEqual(["lsof","-F","pc","+f","--","/x/m"]);
+  const other=createNativeImageDetachPortV1({cwd:"/x",image:"/x/other.dmg",run:async(program,args)=>{calls.push([program,...args]);return args[0]==="info"?listing:"";},sleep:async()=>{}});
+  const before=calls.length;await expect(other.detach("/x/m")).rejects.toThrow(/another image/u);
+  expect(calls.slice(before).some(call=>call[1]==="detach")).toBe(false);
+@@ -196,7 +196,7 @@
+  const seen:unknown[]=[];
+  const none=await nativeImageHolderCountV1(async(program,args,signal,expected)=>{seen.push([program,signal,expected]);return"";},"/x/m");
+  expect(none).toBe(0);
+- expect(seen).toEqual([["lsof",undefined,{acceptedStatuses:NATIVE_IMAGE_DETACH_POLICY_V1.holderAcceptedStatuses,holderCensus:true}]]);
++ expect(seen).toEqual([["lsof",undefined,{acceptedStatuses:NATIVE_IMAGE_DETACH_POLICY_V1.holderAcceptedStatuses,holderCensus:true,milliseconds:NATIVE_IMAGE_DETACH_POLICY_V1.holderCensusMilliseconds}]]);
+  expect(NATIVE_IMAGE_DETACH_POLICY_V1.holderAcceptedStatuses).toEqual([0,1]);
+  expect(await nativeImageHolderCountV1(async()=>"p1\ncself\np42\ncnode\n","/x/m",1)).toBe(1);
+  await expect(nativeImageHolderCountV1(async()=>{throw new Error("lsof exited with status 1 signal null");},"/x/m")).rejects.toThrow(/status 1/u);
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -395,7 +395,7 @@
+   if(observed===undefined)return;
+   const census=createNativeImageExecRunnerV1({timeout:10000,signal:control.signal});
+   const verify=async()=>{
+-    const visible=await census(NATIVE_IMAGE_DETACH_POLICY_V1.holderProgram,["-nP","-Fpc",image,...observed.devices],control.signal,{acceptedStatuses:[0,1],holderCensus:true});
++    const visible=await census(NATIVE_IMAGE_DETACH_POLICY_V1.holderProgram,["-nP","-Fpc",image,...observed.devices],control.signal,{acceptedStatuses:[0,1],holderCensus:true,milliseconds:NATIVE_IMAGE_DETACH_POLICY_V1.holderCensusMilliseconds});
+     if(visible!=="")throw new NativeUnpublishedRecoveryBusyV1("Native image backing or device is held");
+     const fresh=await observe();
+     if(fresh?.device!==observed.device||fresh.devices.length!==observed.devices.length||!fresh.devices.every(device=>observed.devices.includes(device)))throw Error("Native image topology changed during recovery");
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🔭️probe.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🔭️probe.ts
+@@ -1,12 +1,19 @@
+ import{captureOwnedCommandV1,captureOwnedCommandResultV1}from"../../../../../🎛️owned-execution/🟦️.ts";
+-import{requireNativeImageCensusV1,type NativeImageCommandRunnerV1}from"../../🍎️image/🔁️detach/🟦️.ts";
++import{nativeImageCensusSilentTextV1,requireNativeImageCensusV1,type NativeImageCommandRunnerV1}from"../../🍎️image/🔁️detach/🟦️.ts";
+ import type{ResourceLeaseControl}from"../../../../../🔒️leases/🟦️.ts";
+ 
++/** ⏳️ Stops waiting for a census that stays silent; the owner of the run still ends its process. */
++async function within<R>(answer:Promise<R>,program:string,args:readonly string[],milliseconds:number|undefined):Promise<R>{
++ if(milliseconds===undefined)return answer;
++ let timer:ReturnType<typeof setTimeout>|undefined;
++ try{return await Promise.race([answer,new Promise<never>((_,fail)=>{timer=setTimeout(()=>fail(new Error(nativeImageCensusSilentTextV1(program,args,milliseconds))),milliseconds);})]);}finally{clearTimeout(timer);}
++}
++
+ /** 🔭️ Runs the backing probe under its original owner, retaining complete census streams and terminal status. */
+ export function nativeImageOwnedProbeRunnerV1(cwd:string,control:ResourceLeaseControl,output:Readonly<{maximumBytes:number;maximumLines:number}>):NativeImageCommandRunnerV1{
+  return async(program,args,signal,expected)=>{
+   if(signal!==undefined&&signal!==control.signal)throw Error("Original Native probe signal required");
+-  if(expected?.holderCensus){const result=await captureOwnedCommandResultV1(program,args,cwd,{control,output:{...output,overflow:"refuse"}});return requireNativeImageCensusV1(program,args,result,expected);}
++  if(expected?.holderCensus){const answer=captureOwnedCommandResultV1(program,args,cwd,{control,output:{...output,overflow:"refuse"}});return requireNativeImageCensusV1(program,args,await within(answer,program,args,expected.milliseconds),expected);}
+   if(expected!==undefined)throw Error("Only the typed Native holder census has alternate exit statuses");
+   return captureOwnedCommandV1(program,args,cwd,{control,output});
+  };
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/backing-probe.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/backing-probe.test.ts
+@@ -3,15 +3,16 @@
+ import{readFileSync}from"node:fs";
+ import ts from"typescript";
+ import cases from"./backing-probe.json";
++import detach from"../../🍎️image/🔁️detach/🧬️schema/🔣️.json";
+ import {hermeticInvocationEnvironmentV1} from "../../../../../🧪️testing/🧰️toolchain/🧼️hermetic/🟦️.ts";
+ 
+ function declaration(path:string,name:string):string{const source=ts.createSourceFile(path,readFileSync(new URL(path,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(value=>ts.isFunctionDeclaration(value)&&value.name?.text===name);if(!node)throw Error(name+" missing");return node.getText(source).replace(/^export /u,"");}
+-const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
++const text=declaration("../../🍎️image/🔁️detach/🟦️.ts","nativeImageCensusStderrV1")+"\n"+declaration("../../🍎️image/🔁️detach/🟦️.ts","requireNativeImageCensusV1")+"\n"+declaration("./🔭️probe.ts","within")+"\n"+declaration("./🔭️probe.ts","nativeImageOwnedProbeRunnerV1");
+ const js=ts.transpileModule(text+";return nativeImageOwnedProbeRunnerV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+ test.each(cases)("owned backing census: $name",async row=>{
+  using db=new Database(":memory:");const oracle=db.query("select (?1 is null and ?2='' and ((?3=1 and ?4='') or (?3=0 and ?4='p123\ncworker\n'))) as accepted").get(row.signal,row.stderr,row.status,row.stdout) as {accepted:number};expect(Boolean(oracle.accepted)).toBe(row.accept);
+  let captured=0;const actual={version:1,...row},control={signal:new AbortController().signal};
+- const make=new Function("captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1",js)(()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused");
++ const make=new Function("policy","captureOwnedCommandV1","captureOwnedCommandResultV1","nativeImageExitMessageV1",js)(detach.definitions.Policy.const,()=>{throw Error("census used tail capture");},async(_p:string,_a:unknown,_c:string,options:any)=>{captured++;expect(options.output.overflow).toBe("refuse");expect(options.control).toBe(control);return actual;},()=>"census refused");
+  const run=make("/test",control,{maximumBytes:1024,maximumLines:20}),result=run("lsof",["-F","pc","--","/test/image"],undefined,{holderCensus:true,acceptedStatuses:[0,1]});
+  if(row.accept)expect(await result).toBe(row.stdout);else await expect(result).rejects.toThrow();expect(captured).toBe(1);
+ });
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🔣️.json
+@@ -0,0 +1,45 @@
++{
++ "$comment": "What a holder census keeps of the stderr of lsof: warnings about mounts that are not above an asked path are dropped, everything else stays. The first row is the text lsof printed while a network share could not be read.",
++ "cases": [
++  {
++   "name": "a share that went away elsewhere says nothing about the image",
++   "paths": [
++    "/private/tmp/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "two shares elsewhere",
++   "paths": [
++    "/private/tmp/a/m"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: WARNING: can't stat() nfs file system /Volumes/other disk\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "a warning about the mount that holds the image stays",
++   "paths": [
++    "/Volumes/semio-store/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table"
++  },
++  {
++   "name": "a mount that only shares a name prefix is foreign",
++   "paths": [
++    "/Volumes/semio-store-2/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\n",
++   "kept": ""
++  },
++  {
++   "name": "any other message stays beside a foreign warning",
++   "paths": [
++    "/private/tmp/a/fixed.dmg"
++   ],
++   "stderr": "lsof: WARNING: can't stat() nfs file system /Volumes/semio-store\n      Output information may be incomplete.\n      assuming \"dev=1a000003\" from mount table\nlsof: status error on /private/tmp/a/fixed.dmg: No such file or directory\n",
++   "kept": "lsof: status error on /private/tmp/a/fixed.dmg: No such file or directory"
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🐍️.py
+@@ -0,0 +1,21 @@
++"""Independent answer for the holder census stderr rows: drop each warning block of a mount that is not above an asked path."""
++import json
++import posixpath
++import re
++import sys
++
++
++def kept(stderr, paths):
++    blocks = [block for block in re.split(r"\n(?=\S)", stderr.rstrip("\n")) if block]
++    result = []
++    for block in blocks:
++        head = block.split("\n", 1)[0]
++        if head.startswith("lsof: WARNING: can't stat() ") and " file system " in head:
++            mount = head.split(" file system ", 1)[1]
++            if all(posixpath.commonpath([mount, path]) != mount for path in paths):
++                continue
++        result.append(block)
++    return "\n".join(result)
++
++
++print(json.dumps([kept(row["stderr"], row["paths"]) for row in json.load(sys.stdin)["cases"]]))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🔁️detach/🧪️tests/🕳️foreign-mounts/🟦️.ts
+@@ -0,0 +1,41 @@
++/** 🧪️ Contract: a holder census ignores what `lsof` says about mounts that hold none of the asked paths, ends within its own limit and names what it waited for. The stderr rows equal an independent answer.
++ * @see ./🔣️.json */
++import {afterAll,expect,test} from "bun:test";
++import {chmodSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
++import {spawnSync} from "node:child_process";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {fileURLToPath} from "node:url";
++import {createNativeImageExecRunnerV1,nativeImageCensusSilentTextV1,nativeImageCensusStderrV1,waitNativeImageBackingFreeV1,NATIVE_IMAGE_DETACH_POLICY_V1 as policy} from "../../🟦️.ts";
++import {testPythonV1} from "../../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++
++const path=fileURLToPath(new URL("./🔣️.json",import.meta.url)),vectors=JSON.parse(readFileSync(path,"utf8")) as {cases:{name:string;paths:string[];stderr:string;kept:string}[]};
++const scratch=mkdtempSync(join(tmpdir(),"semio-census-"));
++afterAll(()=>rmSync(scratch,{recursive:true,force:true}));
++const fake=(name:string,body:string)=>{const file=join(scratch,name);writeFileSync(file,"#!/bin/sh\n"+body+"\n");chmodSync(file,0o755);return file;};
++const census={acceptedStatuses:policy.backingHolderAcceptedStatuses,holderCensus:true,milliseconds:500} as const;
++
++test("the kept stderr of every row equals the independent answer and the frozen value",()=>{
++ const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))],{input:readFileSync(path),encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(vectors.cases.map(row=>row.kept));
++ for(const row of vectors.cases)expect(nativeImageCensusStderrV1(row.stderr,["-F","pc","--",...row.paths]),row.name).toBe(row.kept);
++});
++
++test.skipIf(process.platform==="win32")("an lsof that warns about an unreadable share and exits 1 reports no holder",async()=>{
++ const warned=vectors.cases[0]!,program=fake("warns","cat >&2 <<'END'\n"+warned.stderr+"END\nexit 1");
++ expect(await createNativeImageExecRunnerV1()(program,["--",...warned.paths],undefined,census)).toBe("");
++ await expect(createNativeImageExecRunnerV1()(program,["--",...vectors.cases[2]!.paths],undefined,census)).rejects.toThrow("/Volumes/semio-store");
++});
++
++test.skipIf(process.platform==="win32")("an lsof that hangs is ended after its own limit and named",async()=>{
++ const program=fake("hangs","exec sleep 30"),started=Date.now();
++ await expect(createNativeImageExecRunnerV1()(program,["--","/x"],undefined,census)).rejects.toThrow(nativeImageCensusSilentTextV1(program,["--","/x"],census.milliseconds));
++ expect(Date.now()-started).toBeLessThan(10000);
++});
++
++test("a wait that the caller's deadline ends names the image and the last answer in both languages",async()=>{
++ let checks=0;
++ const wait=waitNativeImageBackingFreeV1({image:"/x/fixed.dmg",check:()=>{if(++checks>2)throw new Error("deadline");},port:{held:async()=>true,now:()=>checks*1000,sleep:async()=>{},diagnostic:()=>"lsof did not answer"}});
++ const message=await wait.then(()=>"",error=>(error as Error).message);
++ for(const part of ["deadline","/x/fixed.dmg","unused","frei","lsof did not answer"])expect(message).toContain(part);
++});

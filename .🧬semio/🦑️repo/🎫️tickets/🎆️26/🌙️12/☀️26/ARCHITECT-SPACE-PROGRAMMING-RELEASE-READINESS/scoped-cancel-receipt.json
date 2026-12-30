@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "slot": "busy",
+      "receipt": "pending",
+      "copy": 0,
+      "released": 0
+    },
+    {
+      "slot": "absent",
+      "receipt": "ok",
+      "copy": 0,
+      "released": 0
+    },
+    {
+      "slot": "owned",
+      "receipt": "ok",
+      "copy": 72,
+      "released": 19
+    },
+    {
+      "slot": "owned",
+      "receipt": "outer-error",
+      "copy": 72,
+      "released": 19
+    }
+  ]
+}

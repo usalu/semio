@@ -1,0 +1,178 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/🦀️.rs
+index 68e79fe..1c2c5db 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-client/🦀️.rs
+@@ -58,7 +58,9 @@ pub enum Refusal { Cancelled, Timeout, Authentication }
+ pub enum Failure { Refused(Refusal), Invalid(String), Exited(String) }
+ 
+ fn invalid_text() -> String { "Invalid native capacity growth response. / Ungültige Antwort zur nativen Wachstumskapazität.".into() }
+-fn exit_message(status: &str) -> String { format!("Native capacity growth worker exited ({status}). / Nativer Prozess für Wachstumskapazität wurde beendet ({status}).") }
++/// 🚪️ How the line for a worker that ended without a booking begins.
++pub const WORKER_EXITED: &str = "Native capacity growth worker exited";
++fn exit_message(status: &str) -> String { format!("{WORKER_EXITED} ({status}). / Nativer Prozess für Wachstumskapazität wurde beendet ({status}).") }
+ 
+ enum Frame { Ready(String, u64), Invalid, Closed }
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/growth.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/growth.rs
+index de4530e..29c65b2 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/growth.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/growth.rs
+@@ -1,6 +1,6 @@
+ //! 🌱 Owns one supplemental compiler reservation for the lifetime of its caller’s input stream.
+ use super::{inheritance::with_growth_parent, CommandScope, GatePolicy, Prepared, ScopedOutcome, Session};
+-use semio_framework_capacity_ledger::{BorrowedAdmission, Stop};
++use semio_framework_capacity_ledger::{BorrowedAdmission, LedgerTransaction, Stop};
+ use semio_framework_capacity_run_request::Request;
+ use std::ffi::OsString;
+ use std::io::{Read, Write};
+@@ -72,7 +72,7 @@ pub fn serve(
+         let prepared = prepared.as_ref().ok_or("missing supplemental request")?;
+         acquire(prepared, session.as_ref(), parent, &stop, &|scope| hold(scope, ancestor))
+     };
+-    if let Some(parent) = parent {
++    if let Some(parent) = parent.filter(|parent| extra == 0 || !LedgerTransaction::has_lent(directory, parent)) {
+         let stop = || (interrupted() || withdrawn()).then_some(Stop::Interrupt);
+         match with_growth_parent(directory, gate, parent, plan, &stop, |parent, scope| {
+             if extra != 0 { return run(Some(parent), Some(scope)); }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/inherited.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/inherited.rs
+index 6522788..dcdd73d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/inherited.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/inherited.rs
+@@ -139,3 +139,22 @@ fn older_nonretained_booking_has_no_authority_for_borrowed_policy_plan() {
+     assert_eq!(fs::read(root.0.join("grants/borrow-1234.json")).unwrap(),row);
+     assert!(root.0.join("queue").read_dir().unwrap().next().is_none());
+ }
++
++/// 🔙️ A run that asks for its lent memory back books beside its grant: a lent grant is refused as a parent.
++#[test]
++fn a_lent_grant_is_known_as_lent_and_refused_as_a_parent() {
++    let root=Scratch::new("lent");
++    let owner=observe_holder(u64::from(std::process::id())).unwrap();
++    let mut row=json!({"revision":1,"id":"borrow-1234","operation":"command","jobs":1,"cpu":1,
++        "reservedMegabytes":1700,"retainReservation":true,"priority":"batch","observedMegabytes":null,
++        "admittedAtMs":owner.now_ms,"pid":owner.pid,"startMs":owner.start_ms,"bootAtMs":owner.boot_at_ms});
++    acquire(&root.0).write_grant("borrow-1234",&serde_json::to_vec(&row).unwrap()).unwrap();
++    assert!(!LedgerTransaction::has_lent(&root.0,"borrow-1234"));
++    assert!(!LedgerTransaction::has_lent(&root.0,"absent-1234"));
++    row["lentSinceMs"]=owner.now_ms.into();
++    fs::write(root.0.join("grants/borrow-1234.json"),serde_json::to_vec(&row).unwrap()).unwrap();
++    assert!(LedgerTransaction::has_lent(&root.0,"borrow-1234"));
++    let (gate,_)=setup();
++    let refused=BorrowedAdmission::open(&root.0,"borrow-1234",None,BorrowPurpose::Policy{parallel:false},&gate.monitor().unwrap(),&|_|None,&||None);
++    assert!(matches!(refused,Err(error) if error.kind()==io::ErrorKind::InvalidData));
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs
+index 4957e93..b816a4d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🦀️.rs
+@@ -124,6 +124,8 @@ pub struct LedgerTransaction { root: PathBuf, lock: writer::Writer }
+ impl LedgerTransaction {
+     /// 📣 Returns the private command for publishing a grant's memory requirement.
+     pub fn growth_worker()->&'static str{&LAYOUT.growth_worker}
++    /// 🤲️ Whether the grant `id` has lent its memory: it gives no authority to borrow, so a booking under its name stands for itself.
++    pub fn has_lent(root:&Path,id:&str)->bool{std::fs::read(root.join(&LAYOUT.grants).join(format!("{id}.json"))).ok().and_then(|bytes|serde_json::from_slice::<serde_json::Value>(&bytes).ok()).is_some_and(|row|row.get("lentSinceMs").is_some())}
+     pub fn need_worker()->&'static str{&LAYOUT.need_worker}
+ 
+     /// 🚏 Returns the private command for publishing a grant phase.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+index 0e9a206..b0b54e2 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+@@ -9,7 +9,7 @@ pub mod native;
+ #[path = "🔐️pending/🦀️.rs"]
+ pub mod pending;
+ 
+-pub use semio_framework_capacity_growth_client::{Ask, Refusal};
++pub use semio_framework_capacity_growth_client::{Ask, Refusal, WORKER_EXITED};
+ 
+ use serde::{Deserialize, Serialize};
+ use serde_json::Value;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+index 58c1571..4c8e6b5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/🛤️session/🦀️.rs
+@@ -430,6 +430,8 @@ fn lent_megabytes(grant: &Path) -> Option<u64> {
+     row["reservedMegabytes"].as_u64()
+ }
+ 
++const SAME_FAILURES: u32 = 3;
++
+ /// 🔙️ Takes lent memory back through the ledger: the lent amount is booked as a queued growth of the grant, the declaration ends once that booking stands, and the booking is released once the holder has resumed the grant. The declaration comes back when the ledger booked nothing within `patience` or the command was cancelled, so the caller gives its lane back.
+ /// @see ../../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🫳️holder-lend/🧫️fixtures/🔣️.json
+ fn reclaim(mut declared: WaitDeclaration, port: &dyn Fn() -> Option<Arc<dyn broker::growth::Port>>, unit: &str, patience: std::time::Duration, cancelled: &dyn Fn() -> bool) -> Result<(), WaitDeclaration> {
+@@ -439,7 +441,18 @@ fn reclaim(mut declared: WaitDeclaration, port: &dyn Fn() -> Option<Arc<dyn brok
+     let pause = std::time::Duration::from_millis(50);
+     let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+     let asked = stop.clone();
+-    let ask = broker::growth::Ask { unit: unit.to_owned(), extra_megabytes: megabytes, floor_megabytes: None, wait: patience, cancelled: Arc::new(move || asked.load(std::sync::atomic::Ordering::Acquire)), write: Arc::new(|line| eprintln!("{line}")) };
++    let failures = Arc::new(Mutex::new((String::new(), 0)));
++    let ask = broker::growth::Ask { unit: unit.to_owned(), extra_megabytes: megabytes, floor_megabytes: None, wait: patience, cancelled: Arc::new(move || asked.load(std::sync::atomic::Ordering::Acquire)), write: Arc::new({
++        let (failures, stop) = (failures.clone(), stop.clone());
++        move |line| {
++            eprintln!("{line}");
++            if !line.starts_with(broker::growth::WORKER_EXITED) { return; }
++            let mut last = failures.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
++            last.1 = if last.0 == line { last.1 + 1 } else { 1 };
++            last.0 = line.to_owned();
++            if last.1 >= SAME_FAILURES { stop.store(true, std::sync::atomic::Ordering::Release); }
++        }
++    }) };
+     let booked = std::thread::scope(|scope| {
+         let worker = scope.spawn(|| port.acquire(&ask));
+         while !worker.is_finished() {
+@@ -448,7 +461,11 @@ fn reclaim(mut declared: WaitDeclaration, port: &dyn Fn() -> Option<Arc<dyn brok
+         }
+         worker.join()
+     });
+-    let Ok(Ok(booking)) = booked else { return Err(declared) };
++    let Ok(Ok(booking)) = booked else {
++        if failures.lock().unwrap_or_else(std::sync::PoisonError::into_inner).1 < SAME_FAILURES { return Err(declared); }
++        eprintln!("[capacity] the lent {megabytes} MB could not be booked back: the same failure {SAME_FAILURES} times; the run goes on and its reservation counts again / [capacity] Die verliehenen {megabytes} MB ließen sich nicht zurückbuchen: {SAME_FAILURES}-mal derselbe Fehler; der Lauf geht weiter und seine Reservierung zählt wieder");
++        return Ok(());
++    };
+     drop(declared);
+     while lent_megabytes(&grant).is_some() && !cancelled() { std::thread::sleep(pause); }
+     (booking.release)();
+@@ -1047,6 +1064,42 @@ impl broker::growth::Port for Ledgered {
+     }
+ }
+ 
++#[cfg(test)]
++struct Failing;
++
++#[cfg(test)]
++impl broker::growth::Port for Failing {
++    fn local(&self) -> Option<broker::growth::Host> { None }
++    fn fleet(&self) -> Option<Vec<broker::growth::Host>> { None }
++    fn acquire(&self, ask: &broker::growth::Ask) -> Result<broker::growth::Booking, broker::growth::Refusal> {
++        let end = Instant::now() + std::time::Duration::from_secs(5);
++        while !(ask.cancelled)() && Instant::now() < end {
++            (ask.write)(&format!("{} (exit status: 2).", broker::growth::WORKER_EXITED));
++            std::thread::sleep(std::time::Duration::from_millis(10));
++        }
++        Err(broker::growth::Refusal::Cancelled)
++    }
++}
++
++#[test]
++fn a_return_that_fails_the_same_way_three_times_ends_the_declaration_and_goes_on() {
++    let directory = std::env::temp_dir().join(format!("semio-lane-failing-{}", std::process::id()));
++    let grants = directory.join("grants");
++    std::fs::create_dir_all(&grants).unwrap();
++    let protocol = &crate::repo_cli::host_capacity::SCHEMA["definitions"]["Protocol"]["const"];
++    let (grant, at) = (protocol["grantEnvironment"].as_str().unwrap(), protocol["directoryEnvironment"].as_str().unwrap());
++    let environment = |name: &str| if name == grant { Some("grant0000001".to_owned()) } else if name == at { Some(directory.to_string_lossy().into_owned()) } else { None };
++    let marker = grants.join(format!("grant0000001{}200", protocol["waitSuffix"].as_str().unwrap()));
++    std::fs::write(grants.join("grant0000001.json"), r#"{"lentSinceMs":1,"reservedMegabytes":1700}"#).unwrap();
++    let declared = WaitDeclaration::open(&environment, 200, 5, 70, "x");
++    let port: Arc<dyn broker::growth::Port> = Arc::new(Failing);
++    let began = Instant::now();
++    assert!(reclaim(declared, &|| Some(port.clone()), "lane-wait", std::time::Duration::from_secs(600), &|| false).is_ok());
++    assert!(began.elapsed() < std::time::Duration::from_secs(4));
++    assert!(!marker.exists(), "without the declaration the holder resumes the grant");
++    std::fs::remove_dir_all(&directory).unwrap();
++}
++
+ #[test]
+ fn lent_memory_comes_back_only_as_a_booking_and_the_lane_is_given_up_without_one() {
+     let directory = std::env::temp_dir().join(format!("semio-lane-return-{}", std::process::id()));

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "$comment": "EN: The files of the graph service that decide how a read ends; what they import inside the folder of the service counts with them. DE: Die Dateien des Graph-Dienstes, die entscheiden, wie ein Lesen endet; was sie innerhalb seines Ordners laden, zählt mit.",
+  "entries": [
+    "🔭️read/🟦️.ts",
+    "🔬️stall/🟦️.ts",
+    "🔬️stall/🌳️tree/🟦️.ts"
+  ]
+}

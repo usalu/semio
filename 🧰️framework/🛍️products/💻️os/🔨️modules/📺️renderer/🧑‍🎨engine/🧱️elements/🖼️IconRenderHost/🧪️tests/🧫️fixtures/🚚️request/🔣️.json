@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "byteLease": { "content": "replicated model bytes", "sources": ["first", "second"], "outcomes": ["rendered", "failed"] },
   "cases": [
     {
       "url": "/mesh/🧊️base.glb",
@@ -208,5 +209,17 @@
       },
       "accept": false
     }
+  ],
+  "assemblyCases": [
+    { "input": { "sources": [] }, "accept": true },
+    { "input": { "sources": [{ "id": "one", "assetUrl": "/mesh/🧊️base.glb", "opacity": 0.25 }, { "id": "two", "assetUrl": "/mesh/🧊️base.glb" }] }, "accept": true },
+    { "input": { "sources": [{ "id": "placed", "assetUrl": "/mesh/🧊️base.glb", "transform": { "position": [10,0,0], "rotation": [0,0,0,1], "scale": [2,3,4] }, "opacity": 0.5 }] }, "accept": true, "transformedBounds": [[8,-3,-4],[12,3,4]] },
+    { "input": { "sources": [{ "id": "tool", "assetUrl": "/tool.glb", "role": "cutter" }] }, "accept": true },
+    { "input": { "sources": [{ "id": "tool", "assetUrl": "/tool.glb", "role": "difference" }] }, "accept": false },
+    { "input": { "sources": [{ "id": "one", "assetUrl": "/a.glb" }, { "id": "one", "assetUrl": "/b.glb" }] }, "schemaAccepts": true, "accept": false },
+    { "input": { "assetUrl": "/a.glb", "sources": [] }, "accept": false },
+    { "input": { "transform": { "position": [0,0,0], "rotation": [0,0,0,1], "scale": [1,1,1] }, "sources": [] }, "accept": false },
+    { "input": { "sources": [{ "id": "one", "assetUrl": "/a.glb", "opacity": 1.01 }] }, "accept": false },
+    { "input": { "sources": [{ "id": "", "assetUrl": "/a.glb" }] }, "accept": false }
   ]
 }

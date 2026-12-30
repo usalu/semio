@@ -1,0 +1,23 @@
+{
+  "product": "16",
+  "existing": {
+    "id": "17",
+    "typed": "0,375",
+    "value": 0.375,
+    "refused": [
+      "0,5",
+      "1,2.3"
+    ]
+  },
+  "unset": {
+    "id": "18",
+    "typed": "-1,25",
+    "value": -1.25
+  },
+  "create": {
+    "set": "Draft Language",
+    "name": "New real",
+    "typed": "2,75",
+    "value": 2.75
+  }
+}

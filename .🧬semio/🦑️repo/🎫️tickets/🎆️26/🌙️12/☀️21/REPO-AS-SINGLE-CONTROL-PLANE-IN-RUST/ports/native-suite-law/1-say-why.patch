@@ -1,0 +1,17 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/⌨️command/🧪️tests/🦀️.rs
+@@ -286,7 +286,13 @@
+         .find(|path| path.join("MODULE.bazel").is_file()).unwrap().canonicalize().unwrap();
+     let law: Value = serde_json::from_str(include_str!("../../🧪️tests/native-suite-overlap.json")).unwrap();
+     let args = ["test-file", "--dry-run", "--json", "--", law["file"].as_str().unwrap()].map(str::to_owned);
+-    let Some(Outcome::Output(output)) = direct_plan(&root, &root, &args, "en", &|| false) else { panic!("native Cargo route") };
++    let mut reads = Vec::new();
++    let output = match direct_plan_with_table_reads(&root, &root, &args, "en", &|| false, &mut |path| reads.push(path.to_owned())) {
++        Some(Outcome::Output(output)) => output,
++        Some(Outcome::RefusedPlan { notices, .. }) => panic!("native Cargo route refused: {notices:?}; tables {reads:?}"),
++        Some(Outcome::Refused(message)) => panic!("native Cargo route refused: {message}"),
++        other => panic!("native Cargo route missing: declined {}; tables {reads:?}", other.is_none()),
++    };
+     let plan: Value = serde_json::from_str(&output).unwrap();
+     let row = &plan["files"][0];
+     assert_eq!(row["mode"], law["mode"]);

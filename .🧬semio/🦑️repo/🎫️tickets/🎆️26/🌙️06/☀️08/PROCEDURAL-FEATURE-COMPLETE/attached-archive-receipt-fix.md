@@ -1,0 +1,7 @@
+# Attached archive replacement receipt
+
+The attached archive path previously returned the latest-replacement queue's internal identity as success, even when the external instance owner retired while the port was closing and the attachment lane skipped loading. A real hook regression paused port retirement, retired the owner, and observed no load or bind while the returned value was true. The focused run failed at that exact assertion, receipt `20261228T032029765Z-14727-oirzkz`.
+
+`replaceAttachedDocumentV1` now reports whether its load, bind and optional commit completed while its exact owner remained current. The archive hook requires this witness, the latest replacement and the still-current attached entry before returning true. Existing throw-and-rebind behavior for refused loads stays intact. The actual hook tests cover the stale owner, successful load/bind/commit, and a load refusal; together with the existing opening suite, 14 Vitest tests passed (`20261228T032306593Z-19526-1uoaf5`). The selected-file suite passed 13 Bun tests and 44 assertions, including committed true, superseded false and refusal (`20261228T032241045Z-18673-vpmghw`). An initial attempt incorrectly passed the Bun-only suite to Vitest; it is superseded by the successful proper runner.
+
+This proves a source-level stale-owner false receipt. The final7 browser log lacks an attached-branch or owner-retirement witness, so the repair is not proof of the 3D failure's cause. No deployed Pages artifact was changed. A targeted type check was requested and has not returned yet.

@@ -1,0 +1,7 @@
+# Stale completion owner and retry
+
+The real TypeScript program dispatch retried a returned started operation after its deferred stale completion even when the captured effect owner had ceased to be current. The focused real-dispatch deferred-settlement fixture reproduced the second invocation for a retired owner: `20261228T182744147Z-51225-wtnsg2` (current-owner control passed; retired-owner expected one invocation, observed two).
+
+Dispatch now checks the existing owner predicate before retrying stale invocation or completion, after the serialized retry lane, and again after any awaited commit hold. The original overtaken refusal and bounded current-owner retry remain in use. Undo/redo stale history reconciliation is not replayed and was kept unchanged. The existing relative-input retry fixture was updated to describe a current owner and supply its effect path, matching its assertions.
+
+Neutral owner/expected-outcome rows are independently validated with Ajv. The actual dispatch entry and deferred settlement fixture cover a current owner, retirement before a stale terminal receipt, retirement while waiting for the retry lane, and retirement on stale admission refusal. The broader two focused suites passed 49 tests and 141 assertions in `20261228T183017472Z-58993-b1eb25`, including cancellation, bounded retry, ordered inputs and history. Tests supply deferred completion at the host settlement seam; they do not establish native Rust wake/latch behavior, real Wasm guest behavior or browser interaction. No native build or browser was run.

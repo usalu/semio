@@ -1,0 +1,820 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🧱️collections/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🧱️collections/🦀️.rs
+index 891ea50..4720e63 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🧱️collections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene-members/🧱️collections/🦀️.rs
+@@ -97,7 +97,7 @@ pub fn surfaces(ctx: &Ctx<'_>, out: &mut Out) {
+         let sk = part_1_3::design_ground_snow_pa(d.annex, &d.snow_zone, d.altitude, d.en_sk);
+         if let (Some(h), Some(sk), Some(prev)) = (step, sk, d.roof_surfaces[..index].iter().rev().find(|o| o.face == surface.face)) {
+             let mu = (part_1_3::sliding_mu_s(prev.pitch_deg) + part_1_3::drift_mu_w(h, prev.extent, surface.extent, sk, d.annex)).max(part_1_3::mu_1(surface.pitch_deg));
+-            let end = (x0 + (2.0 * h).clamp(5.0, 15.0)).min(x1);
++            let end = (x0 + part_1_3::drift_length_m(h)).min(x1);
+             let wedge: Vec<Vec3> = [(x0, 0.0), (end, 0.0), (end, d.width), (x0, d.width)].iter().map(|(x, y)| pose.at(*x, *y, surface_z(d, index, *x) + SURFACE_LIFT)).collect();
+             let (id, check) = (format!("{}:drift", surface.id), format!("en1991.1-3.roof-step-drift.{}", surface.id));
+             out.push(Spec::new(EntityKind::Load, id.clone(), "roofSurfaces", Geometry::Load(LoadGlyph::Area { polygon: polygon3(&wedge), direction: mul(&Vec3::Z, -1.0), intensity: pressure(mu * sk), case: case(&id, LoadKind::Variable) }), load(LoadKind::Variable), loc("Snow drift at the roof step", "Schneeverwehung am Dachsprung"), LAYER_SNOW).bound(binding_where(report, |c| c.id == check)).channel(ColourChannel::Role).opacity(0.7).handles(handles::ids(d, layout, &surface.id)), &wedge);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+index 4b94f0f..5acec61 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -37,6 +37,16 @@ def ndp(row: str, annex: str) -> float:
+     return float(entry["naDe"] if annex == "de" else entry["recommended"])
+ 
+ 
++def drift_length(h: float) -> float:
++    """📏 Drift length 2h within the registry bounds."""
++    return max(ndp("1-3.drift-length-min", "en"), min(ndp("1-3.drift-length-max", "en"), 2 * h))
++
++
++def wind_probability_factor(p: float) -> float:
++    """📆 Factor c_prob from the Gumbel quantiles of scipy with K and n of the registry."""
++    return gumbel_ratio(ndp("1-4.prob-shape", "en"), p, "wind") ** ndp("1-4.prob-exponent", "en")
++
++
+ def interp(x: float, xs, ys) -> float:
+     return float(np.interp(x, xs, ys))
+ 
+@@ -297,9 +307,9 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+     elif entry == "E13.05":
+         out["mu3"] = min(2.0, 0.2 + 10 * n["h"] / n["b"])
+     elif entry == "E13.06":
+-        raw = 2000.0 * n["h"] / n["s_k"]
++        raw = ndp("1-3.snow-density", "en") * n["h"] / n["s_k"]
+         cap = ndp("snow.drift-mu2-cap", annex)
+-        out.update({"mu2_raw": raw, "mu2": min(cap, max(0.8, raw)), "l_s": max(5.0, min(15.0, 2 * n["h"]))})
++        out.update({"mu2_raw": raw, "mu2": min(cap, max(0.8, raw)), "l_s": drift_length(n["h"])})
+         if "b1" in n and "b2" in n:
+             geometric = (n["b1"] + n["b2"]) / (2 * n["h"])
+             out["mu_w"] = max(0.8, min(cap, geometric, raw)) if ndp("1-3.drift-mu-w-reading", annex) < 0.5 else min(cap, raw, max(0.8, geometric))
+@@ -331,7 +341,7 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+         out.update({"k_r": kr, "c_r": cr, "v_m": vm, "I_v": iv, "q_p": qp})
+     elif entry == "E14.06":
+         p = n["p"] if "p" in n else 1.0 / n["n_years"]
+-        out["c_prob"] = gumbel_ratio(0.2, p, "wind") ** 0.5
++        out["c_prob"] = wind_probability_factor(p)
+     elif entry == "E14.07":
+         e = min(n["b"], 2 * n["h"])
+         d = n["d"]
+@@ -371,13 +381,13 @@ def ev(entry: str, annex: str, n: dict, s: dict, v: dict):
+     elif entry == "E16.01":
+         days = n["duration_days"]
+         years = 2.0 if days <= 3 else 5.0 if days <= 90 else 10.0 if days <= 365 else 50.0
+-        out["c_prob"] = gumbel_ratio(0.2, 1 / years, "wind") ** 0.5
++        out["c_prob"] = wind_probability_factor(1 / years)
+         if years >= 5:
+             out["snow_factor"] = gumbel_ratio(0.4, 1 / years, "snow")
+         else:
+             out["snow_probability"] = 1 / years
+     elif entry == "E16.03":
+-        cp = gumbel_ratio(0.2, n["p"], "wind") ** 0.5
++        cp = wind_probability_factor(n["p"])
+         out.update({"c_prob": cp, "v_b": n["v_b"] * cp, "q_b": 0.5 * n.get("rho", 1.25) * (n["v_b"] * cp) ** 2})
+     elif entry == "E17.06":
+         g, q, psi, sp, l = n["g_k"], n["q_k"], n["psi"], n["s"], n["l"]
+@@ -697,7 +707,7 @@ def snapshot_checks(doc: dict) -> list[dict]:
+             mu = max(mu, min(1.6, 0.8 + 0.8 * roof.get("pitchDeg", 0.0) / 30))
+         hobs = max(roof.get("parapetHeight", 0.0) if roof.get("hasParapet") else 0.0, roof.get("driftObstructionHeight", 0.0))
+         if hobs > 0:
+-            mu = max(mu, min(2.0, max(0.8, 2000.0 * hobs / sk)))
++            mu = max(mu, min(2.0, max(0.8, ndp("1-3.snow-density", "en") * hobs / sk)))
+         out.append({"id": f"en1991.1-3.snow.{roof['id']}", "required": mu * roof.get("cE", 1.0) * roof.get("cT", 1.0) * sk, "assumed": roof["assumedSk"]})
+     zone = int(doc.get("windZone", 2))
+     terrain = int(doc.get("terrainCategory", 2))
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌪️hazard-families/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌪️hazard-families/🐍️.py
+index 833693d..0d2501a 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌪️hazard-families/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🌪️hazard-families/🐍️.py
+@@ -17,7 +17,6 @@ CRANE_PHI2 = {"HC1": (1.05, 0.17), "HC2": (1.10, 0.34), "HC3": (1.15, 0.51), "HC
+ PHI5, MU_DRIVE = 1.5, 0.2
+ VORTEX_ONSET, NU_AIR, VEHICLE_K = 1.25, 15.0e-6, 300e3
+ G = 9.81
+-RETAINING_SILO = 0.4
+ GAS_VOLUME = (5.0, 1000.0)
+ SV_SPACING, SV_WIDTH = 1.5, 3.0
+ BRIDGE_CFX0 = (2.4, 1.3, 0.5, 4.0)
+@@ -238,7 +237,7 @@ def janssen_hf(gamma, mu, k, a, z):
+     return k * sol.y[0][-1]
+ 
+ 
+-def silo(doc, out):
++def silo(doc, out, comp):
+     if not doc.get("siloClaimed"):
+         out.na("en1991.4.silo.none")
+         return
+@@ -264,7 +263,7 @@ def silo(doc, out):
+     out.info("en1991.4.silo-class", h / d)
+     out.covers("en1991.4.silo-discharge", 1.15 * p_h, doc["assumedSiloPressure"], registry=True)
+     out.covers("en1991.4.silo-discharge-friction", 1.1 * p_w, doc["assumedSiloWallFriction"], registry=True)
+-    if h / d <= RETAINING_SILO:
++    if h / d <= comp.ndp("4.slenderness-retaining-max", "en"):
+         out.outside(*(f"en1991.4.silo-{row}" for row in ("pressure", "patch", "wall-friction", "discharge", "discharge-friction")))
+ 
+ 
+@@ -451,11 +450,11 @@ def snow(doc, out, comp):
+         if later and height > 1e-6:
+             nxt = later[0]
+             mu_s = 0.5 * mu1(alpha) if alpha > 15.0 else 0.0
+-            mu_w = min(max(min((s["extent"] + nxt["extent"]) / (2.0 * height), 2000.0 * height / sk), 0.8), cap)
++            mu_w = min(max(min((s["extent"] + nxt["extent"]) / (2.0 * height), comp.ndp("1-3.snow-density", "en") * height / sk), 0.8), cap)
+             out.info(f"en1991.1-3.roof-step-drift.{nxt['id']}", max(mu_s + mu_w, mu1(nxt["pitchDeg"])))
+         roof = next((r for r in doc.get("roofs", []) if s["face"].startswith(r["id"])), (doc.get("roofs") or [None])[0])
+         if roof and not later and roof.get("hasParapet") and roof.get("parapetHeight", 0.0) > 0:
+-            out.info(f"en1991.1-3.roof-parapet-drift.{s['id']}", min(max(2000.0 * roof["parapetHeight"] / sk, 0.8), cap))
++            out.info(f"en1991.1-3.roof-parapet-drift.{s['id']}", min(max(comp.ndp("1-3.snow-density", "en") * roof["parapetHeight"] / sk, 0.8), cap))
+ 
+ 
+ CONSTRUCTION_QK = {"storage": 200.0, "scaffolding": 1000.0, "formwork": 1000.0, "personnel": 1000.0}
+@@ -466,12 +465,12 @@ def stage_return_years(days):
+     return 2.0 if days <= 3.0 else 5.0 if days <= 90.0 else 10.0 if days <= 365.0 else 50.0
+ 
+ 
+-def c_prob(p):
+-    """📆 EN 1991-1-4 Eq. (4.2) with K = 0.2 and n = 0.5."""
+-    return ((1.0 - 0.2 * math.log(-math.log(1.0 - p))) / (1.0 - 0.2 * math.log(-math.log(0.98)))) ** 0.5
++def c_prob(p, k, n):
++    """📆 EN 1991-1-4 Eq. (4.2)."""
++    return ((1.0 - k * math.log(-math.log(1.0 - p))) / (1.0 - k * math.log(-math.log(0.98)))) ** n
+ 
+ 
+-def stages(doc, out):
++def stages(doc, out, comp):
+     de = str(doc.get("annex", "de")).lower() == "de"
+     for r in doc.get("constructionStages", []):
+         if r["activity"] not in CONSTRUCTION_QK and r["activity"] not in ("machinery", "concreting"):
+@@ -486,7 +485,7 @@ def stages(doc, out):
+             out.put(f"en1991.1-6.stage-return-period.{r['id']}", 0.0, "unverifiedBasis")
+         else:
+             out.covers(f"en1991.1-6.stage-return-period.{r['id']}", stage_return_years(r["durationDays"]), r["returnYears"], registry=True)
+-        out.info(f"en1991.1-6.stage-wind.{r['id']}", c_prob(1.0 / max(r["returnYears"], 1.01)) ** 2)
++        out.info(f"en1991.1-6.stage-wind.{r['id']}", c_prob(1.0 / max(r["returnYears"], 1.01), comp.ndp("1-4.prob-shape", "en"), comp.ndp("1-4.prob-exponent", "en")) ** 2)
+ 
+ 
+ def walls(doc, out, comp):
+@@ -518,18 +517,23 @@ def hazards(doc, rows, status, values, comp):
+     out = Emit(rows, status, values)
+     traffic(doc, out)
+     crane(doc, out)
+-    silo(doc, out)
++    silo(doc, out, comp)
+     wind(doc, out, comp)
+     accidental(doc, out)
+     thermal(doc, out)
+     snow(doc, out, comp)
+-    stages(doc, out)
++    stages(doc, out, comp)
+     walls(doc, out, comp)
+     isotherm(doc, out)
+ 
+ 
+ def self_check():
++    import importlib.util
++    import pathlib
+     from math import isclose
++    spec = importlib.util.spec_from_file_location("en1991_compliance", pathlib.Path(__file__).resolve().parent.parent / "⚖️compliance" / "🐍️.py")
++    comp = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(comp)
+     for span in (2.0, 5.0, 12.0, 30.0, 60.0):
+         closed = max((span - AXLE_SPACING / 2.0) ** 2 / (2.0 * span), span / 4.0) if span > AXLE_SPACING else span / 4.0
+         brute = max(max(f * (2 * span - 2 * f - AXLE_SPACING) / span for f in np.linspace(0.0, span - AXLE_SPACING, 40001)) if span > AXLE_SPACING else 0.0, span / 4.0)
+@@ -543,7 +547,7 @@ def self_check():
+     silo_doc = {"siloClaimed": True, "siloKind": "silo", "siloBulkDensity": 8000.0, "siloHydraulicRadius": 2.5, "siloMu": 0.4, "siloK": 0.5, "siloDiameter": 10.0, "siloEccentricity": 0.0, "siloHopperAngleDeg": 60.0, "assumedSiloPressure": 1.0, "assumedSiloPatch": 1.0, "assumedSiloWallFriction": 1.0}
+     for height, expected in ((4.0, "unverifiedBasis"), (4.1, "fail")):
+         out = Emit({}, {}, {})
+-        silo({**silo_doc, "siloHeight": height}, out)
++        silo({**silo_doc, "siloHeight": height}, out, comp)
+         assert out.status["en1991.4.silo-pressure"] == out.status["en1991.4.silo-discharge"] == expected, height
+     for volume, expected in ((4.9, "unverifiedBasis"), (5.0, "fail"), (1000.0, "fail"), (1000.1, "unverifiedBasis")):
+         out = Emit({}, {}, {})
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+index 334b9d8..7d6e39b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🚦️check-outcome/🐍️.py
+@@ -28,8 +28,19 @@ VEHICLE_STIFFNESS = 300e3
+ COMBUSTION = 0.8
+ VB0_DE = {1: 22.5, 2: 25.0, 3: 27.5, 4: 30.0}
+ CSCD_SIMPLE_HEIGHT = 15.0
+-FIRE_RANGE = {"O": (0.02, 0.20), "qtd": (50.0, 1000.0), "Af": (0.0, 500.0), "H": (0.0, 4.0), "b": (100.0, 2200.0)}
+-LOCAL_FIRE_MAX = (10.0, 50.0e6)
++
++
++def fire_range():
++    """🚧 Range of the parametric fire of Annex A, from the registry."""
++    row = lambda name: comp.ndp(f"1-2.parametric-{name}", "en")
++    return {"O": (row("o-min"), row("o-max")), "qtd": (row("qtd-min"), row("qtd-max")), "Af": (0.0, row("area-max")), "H": (0.0, row("height-max")), "b": (row("b-min"), row("b-max"))}
++
++
++def local_fire_max():
++    """🚧 Largest diameter (m) and heat release rate (W) of a localised fire, from the registry."""
++    return comp.ndp("1-2.local-diameter-max", "en"), comp.ndp("1-2.local-power-max", "en") * 1e6
++
++
+ T_LIM_H = 20.0 / 60.0
+ FRACTILE_MJ = {"dwelling": 948.0, "residential": 948.0, "office": 511.0, "hospital": 280.0, "school": 347.0, "hotel": 377.0, "library": 1824.0, "shopping": 730.0, "mall": 730.0, "theatre": 365.0, "transport": 122.0}
+ 
+@@ -105,7 +116,7 @@ def parametric_fire_rows(doc, rows, status, values):
+     theta, theta_max = parametric_gas_c(doc["fireDuration"] / 3600.0, area, at, o_in * at / math.sqrt(heq), heq, doc["fireThermalInertia"], qfd / 1e6)
+     required_k = max(theta, theta_max) + 273.15
+     given = {"O": o_in, "qtd": qfd / 1e6 * area / at, "Af": doc["fireCompartmentArea"], "H": doc["fireCompartmentHeight"], "b": doc["fireThermalInertia"]}
+-    inside = all(low - 1e-9 <= given[name] <= high + 1e-9 for name, (low, high) in FIRE_RANGE.items())
++    inside = all(low - 1e-9 <= given[name] <= high + 1e-9 for name, (low, high) in fire_range().items())
+     rows["en1991.1-2.opening-factor"], status["en1991.1-2.opening-factor"], values["en1991.1-2.opening-factor"] = 0.0, "info", o_in
+     rows["en1991.1-2.validity"], status["en1991.1-2.validity"] = 0.0, "unverifiedBasis"
+     for key, required, assumed in (("en1991.1-2.gas-temperature", required_k, doc["assumedGasTemperature"]), ("en1991.1-2.h-net", h_net(required_k, 35.0), doc["assumedHNet"])):
+@@ -461,7 +472,7 @@ def wave3_rows(doc, rows, status, values):
+         if flame >= ceiling:
+             key = f"en1991.1-2.local-flux.{r['id']}"
+             covers(key, hasemi_flux(diameter, power, ceiling, r["horizontalDistance"]), r["assumedFlux"])
+-            if diameter > LOCAL_FIRE_MAX[0] or power > LOCAL_FIRE_MAX[1]:
++            if diameter > local_fire_max()[0] or power > local_fire_max()[1]:
+                 rows[key], status[key] = 0.0, "unverifiedBasis"
+         elif ceiling > origin:
+             key = f"en1991.1-2.local-plume.{r['id']}"
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
+index c9c7e73..ebd4cae 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🧮️closed-forms/🐍️.py
+@@ -68,9 +68,9 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+     elif entry == "E13.05":
+         out["mu3"] = float(sp.Min(2, sp.Float(0.2) + 10 * sp.Float(n["h"]) / sp.Float(n["b"])))
+     elif entry == "E13.06":
+-        raw = sp.Float(2000) * sp.Float(n["h"]) / sp.Float(n["s_k"])
++        raw = sp.Float(ndp("1-3.snow-density", "en")) * sp.Float(n["h"]) / sp.Float(n["s_k"])
+         cap = ndp("snow.drift-mu2-cap", annex)
+-        out.update({"mu2_raw": float(raw), "mu2": float(sp.Min(cap, sp.Max(sp.Rational(4, 5), raw))), "l_s": float(sp.Max(5, sp.Min(15, 2 * sp.Float(n["h"]))))})
++        out.update({"mu2_raw": float(raw), "mu2": float(sp.Min(cap, sp.Max(sp.Rational(4, 5), raw))), "l_s": float(sp.Max(ndp("1-3.drift-length-min", "en"), sp.Min(ndp("1-3.drift-length-max", "en"), 2 * sp.Float(n["h"]))))})
+     elif entry == "E12.05":
+         d, q, zz = sp.Float(n["d"]), sp.Float(n["q_w"]), sp.Float(n["z"])
+         z_virtual = -sp.Float(1.02) * d + sp.Float(0.00524) * q ** sp.Float(0.4)
+@@ -96,11 +96,11 @@ def derive(entry: str, annex: str, n: dict, s: dict, ndp) -> dict:
+         out.update(profile if entry == "E14.05" else {"I_v": profile["I_v"]})
+     elif entry == "E14.06":
+         p = n["p"] if "p" in n else 1.0 / n["n_years"]
+-        out["c_prob"] = return_period(0.2, p, 0.5, 0.0)
++        out["c_prob"] = return_period(ndp("1-4.prob-shape", "en"), p, ndp("1-4.prob-exponent", "en"), 0.0)
+     elif entry == "E16.01":
+         days = n["duration_days"]
+         years = 2.0 if days <= 3 else 5.0 if days <= 90 else 10.0 if days <= 365 else 50.0
+-        out.update({"c_prob": return_period(0.2, 1 / years, 0.5, 0.0), "snow_factor": return_period(0.4 * math.sqrt(6) / math.pi, 1 / years, 1.0, EULER)})
++        out.update({"c_prob": return_period(ndp("1-4.prob-shape", "en"), 1 / years, ndp("1-4.prob-exponent", "en"), 0.0), "snow_factor": return_period(0.4 * math.sqrt(6) / math.pi, 1 / years, 1.0, EULER)})
+     elif entry == "E14.07":
+         e = sp.Min(sp.Float(n["b"]), 2 * sp.Float(n["h"]))
+         out["e"] = float(e)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+index fd3d65c..4fd4c99 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/❄️snow/🦀️.rs
+@@ -72,10 +72,11 @@ fn e13_05(c: &Case) -> R {
+ fn e13_06(c: &Case) -> R {
+     let (h, sk) = (c.pos("h")?, c.pos("s_k")?);
+     let (raw, capped, ls) = part_1_3::obstruction_drift(h, sk, c.annex);
++    let (density, (shortest, longest)) = (part_1_3::drift_density_n_m3() / 1000.0, part_1_3::drift_length_bounds_m());
+     let mut out = vec![
+-        Outcome::info("mu2_raw", "Drift coefficient γh/s_k", "Verwehungsbeiwert γh/s_k", QuantityKind::Dimensionless, raw).steps(format!("γh/s_k = 2·{h}/{:.3} = {raw:.5}.", sk / 1000.0)).basis(&["ndp.en1991.e13.drift"]),
++        Outcome::info("mu2_raw", "Drift coefficient γh/s_k", "Verwehungsbeiwert γh/s_k", QuantityKind::Dimensionless, raw).steps(format!("γh/s_k = {density}·{h}/{:.3} = {raw:.5}.", sk / 1000.0)).basis(&["ndp.en1991.e13.drift"]),
+         Outcome::info("mu2", "Drift coefficient μ₂ (0.8 ≤ μ₂ ≤ 2.0)", "Verwehungsbeiwert μ₂ (0,8 ≤ μ₂ ≤ 2,0)", QuantityKind::Dimensionless, capped).steps(format!("μ₂ = {capped:.4}.")).basis(&["ndp.en1991.e13.drift"]),
+-        Outcome::info("l_s", "Drift length l_s", "Verwehungslänge l_s", QuantityKind::Length, ls).steps(format!("l_s = 2h within 5 to 15 m = {ls:.2} m.")).steps_de(format!("l_s = 2h innerhalb 5 bis 15 m = {ls:.2} m.")).basis(&["ndp.en1991.e13.drift"]),
++        Outcome::info("l_s", "Drift length l_s", "Verwehungslänge l_s", QuantityKind::Length, ls).steps(format!("l_s = 2h within {shortest} to {longest} m = {ls:.2} m.")).steps_de(format!("l_s = 2h innerhalb {shortest} bis {longest} m = {ls:.2} m.")).basis(&["ndp.en1991.e13.drift"]),
+     ];
+     if let (Some(b1), Some(b2)) = (c.opt("b1"), c.opt("b2")) {
+         let mu_w = part_1_3::drift_mu_w(h, b1, b2, sk, c.annex);
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+index 38a66c1..f80ad34 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌉️structures/🦀️.rs
+@@ -251,8 +251,8 @@ fn e4_01(c: &Case) -> R {
+     if let Some(cap) = c.opt("capacity_t") { out.push(Outcome::info("aac", "Action assessment class", "Auswirkungsklasse", QuantityKind::Dimensionless, f64::from(part_4::action_assessment_class(cap))).steps(format!("{cap} t → AAC {}.", part_4::action_assessment_class(cap))).basis(&["ndp.en1991.e4.silo", "ndp.en1991.4.aac-class1-below", "ndp.en1991.4.aac-class3-above"])); }
+     if let (Some(hc), Some(dc)) = (c.opt("hc"), c.opt("dc")) {
+         let r = hc / dc;
+-        let class = part_4::slenderness_class(r);
+-        out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&["ndp.en1991.e4.silo"]));
++        let (class, bounds) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_4::slenderness_class(r));
++        out.push(Outcome::info("slenderness", "Slenderness h_c/d_c", "Schlankheit h_c/d_c", QuantityKind::Dimensionless, r).steps(format!("h_c/d_c = {r:.4}: {class}.")).basis(&[&["ndp.en1991.e4.silo"][..], &bounds[..]].concat()));
+         if let Some(g) = c.opt("gamma") { let mass = part_4::silo_mass_t(g, dc, hc); out.push(Outcome::info("mass", "Mass held", "Gelagerte Masse", QuantityKind::Mass, mass * 1000.0).steps(format!("m = π/4 d² h γ/g = {mass:.2} t."))); }
+     }
+     if out.is_empty() { return Err("missing input capacity_t or hc and dc".into()); }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+index 055376b..33dbf91 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🌡️actions/🦀️.rs
+@@ -98,9 +98,10 @@ fn e16_01(c: &Case) -> R {
+         out.push(Outcome::info("snow_factor", "Snow factor s_n/s_k (V = 0.4)", "Schneefaktor s_n/s_k (V = 0,4)", QuantityKind::Dimensionless, factor)
+             .steps("Annex D with V = 0.4.").steps_de("Anhang D mit V = 0,4.").basis(&["ndp.en1991.e16.returns"]));
+     } else {
+-        out.push(Outcome::model("snow_probability", "Snow return period needs a project assessment", "Wiederkehrperiode für Schneelasten projektspezifisch ermitteln", QuantityKind::Dimensionless, p, 0.20)
+-            .steps("EN 1991-1-3 Annex D is applicable only for annual exceedance probabilities up to 0.20.")
+-            .steps_de("EN 1991-1-3 Anhang D gilt nur für jährliche Überschreitungswahrscheinlichkeiten bis 0,20."));
++        let limit = part_1_3::return_period_probability_max();
++        out.push(Outcome::model("snow_probability", "Snow return period needs a project assessment", "Wiederkehrperiode für Schneelasten projektspezifisch ermitteln", QuantityKind::Dimensionless, p, limit)
++            .steps(format!("EN 1991-1-3 Annex D is applicable only for annual exceedance probabilities up to {limit:.2}."))
++            .steps_de(format!("EN 1991-1-3 Anhang D gilt nur für jährliche Überschreitungswahrscheinlichkeiten bis {}.", format!("{limit:.2}").replace('.', ","))));
+     }
+     if v > 0.0 { out.push(Outcome::info("v_b", "Scaled basic velocity", "Skalierte Basisgeschwindigkeit", QuantityKind::Dimensionless, v * cp).steps(format!("v_b = {:.4} m/s.", v * cp))); out.push(Outcome::info("q_b", "Scaled basic velocity pressure", "Skalierter Basisgeschwindigkeitsdruck", QuantityKind::Pressure, part_1_4::basic_velocity_pressure_pa(c.o("rho", 1.25), v * cp)).steps("q_b = ½ρ(c_prob v_b)².")); }
+     Ok(out)
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+index 127a114..0839175 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🔥️fire/🦀️.rs
+@@ -20,24 +20,26 @@ fn e12_02(c: &Case) -> R {
+     if c.de() { return Err("The German National Annex uses Annex AA for a fully developed compartment fire".into()); }
+     let (af, at, av, heq) = (c.pos("a_f")?, c.pos("a_t")?, c.pos("a_v")?, c.pos("h_eq")?);
+     let b = c.n("b")?;
+-    if !(100.0..=2200.0).contains(&b) { return Err("input b must lie within 100 to 2200 J/m²s^½K".into()); }
++    let bounds = part_1_2::parametric_bounds();
++    let ((load_min, load_max), (opening_min, opening_max), (b_min, b_max)) = (bounds.fire_load_mj, bounds.opening, bounds.absorptivity);
++    if !(b_min..=b_max).contains(&b) { return Err(format!("input b must lie within {b_min} to {b_max} J/m²s^½K")); }
+     let qfd = c.pos("q_fd_mj")?;
+     let t_lim = c.o("t_lim_min", 20.0) / 60.0;
+     let p = part_1_2::parametric_fire(af, at, av, heq, b, qfd, t_lim);
+     let mut out = vec![
+-        Outcome::info("O", "Opening factor O", "Öffnungsfaktor O", QuantityKind::Dimensionless, p.o).steps(format!("O = A_v√h_eq/A_t = {:.5} m^½.", p.o)).basis(&["ndp.en1991.e12.annex-a"]),
+-        Outcome::info("gamma", "Γ of the heating phase", "Γ der Erwärmungsphase", QuantityKind::Dimensionless, p.gamma_heating).steps(format!("Γ = {:.5}.", p.gamma_heating)).basis(&["ndp.en1991.e12.annex-a"]),
+-        Outcome::info("q_td", "Design fire load q_t,d", "Bemessungsbrandlast q_t,d", QuantityKind::Dimensionless, p.q_td_mj).steps(format!("q_t,d = q_f,d·A_f/A_t = {:.3} MJ/m².", p.q_td_mj)).basis(&["ndp.en1991.e12.annex-a"]),
+-        Outcome::info("t_max", "Time of maximum temperature t_max", "Zeitpunkt der Maximaltemperatur t_max", QuantityKind::Time, p.t_max_h * 3600.0).steps(format!("t_max = {:.4} h ({}).", p.t_max_h, if p.fuel_controlled { "fuel controlled" } else { "ventilation controlled" })).basis(&["ndp.en1991.e12.annex-a"]),
+-        Outcome::info("theta_max", "Maximum gas temperature θ_max", "Maximale Gastemperatur θ_max", QuantityKind::Temperature, kelvin(p.theta_max_c)).steps(format!("θ_max = {:.2} °C.", p.theta_max_c)).basis(&["ndp.en1991.e12.annex-a"]),
++        Outcome::info("O", "Opening factor O", "Öffnungsfaktor O", QuantityKind::Dimensionless, p.o).steps(format!("O = A_v√h_eq/A_t = {:.5} m^½.", p.o)).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
++        Outcome::info("gamma", "Γ of the heating phase", "Γ der Erwärmungsphase", QuantityKind::Dimensionless, p.gamma_heating).steps(format!("Γ = {:.5}.", p.gamma_heating)).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
++        Outcome::info("q_td", "Design fire load q_t,d", "Bemessungsbrandlast q_t,d", QuantityKind::Dimensionless, p.q_td_mj).steps(format!("q_t,d = q_f,d·A_f/A_t = {:.3} MJ/m².", p.q_td_mj)).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
++        Outcome::info("t_max", "Time of maximum temperature t_max", "Zeitpunkt der Maximaltemperatur t_max", QuantityKind::Time, p.t_max_h * 3600.0).steps(format!("t_max = {:.4} h ({}).", p.t_max_h, if p.fuel_controlled { "fuel controlled" } else { "ventilation controlled" })).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
++        Outcome::info("theta_max", "Maximum gas temperature θ_max", "Maximale Gastemperatur θ_max", QuantityKind::Temperature, kelvin(p.theta_max_c)).steps(format!("θ_max = {:.2} °C.", p.theta_max_c)).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]),
+     ];
+     if let Some(t) = c.opt("t_min") {
+         let th = part_1_2::parametric_theta_c(&p, t / 60.0);
+-        out.push(Outcome::info("theta_g", "Gas temperature θ_g(t)", "Gastemperatur θ_g(t)", QuantityKind::Temperature, kelvin(th)).steps(format!("θ_g({t:.1} min) = {th:.2} °C.")).basis(&["ndp.en1991.e12.annex-a"]));
++        out.push(Outcome::info("theta_g", "Gas temperature θ_g(t)", "Gastemperatur θ_g(t)", QuantityKind::Temperature, kelvin(th)).steps(format!("θ_g({t:.1} min) = {th:.2} °C.")).basis(&["ndp.en1991.e12.annex-a", part_1_2::PARAMETRIC_CURVE_NDP]));
+     }
+-    out.push(Outcome::model("validity_q", "q_t,d within 50 to 1000 MJ/m²", "q_t,d innerhalb 50 bis 1000 MJ/m²", QuantityKind::Dimensionless, if p.q_td_mj < 50.0 { 50.0 / p.q_td_mj } else { p.q_td_mj / 1000.0 }, 1.0).steps(format!("q_t,d = {:.2} MJ/m².", p.q_td_mj)));
+-    out.push(Outcome::model("validity_o", "O within 0.02 to 0.20", "O innerhalb 0,02 bis 0,20", QuantityKind::Dimensionless, if p.o < 0.02 { 0.02 / p.o } else { p.o / 0.20 }, 1.0).steps(format!("O = {:.4}.", p.o)));
+-    out.push(Outcome::model("validity_geometry", "A_f ≤ 500 m², h ≤ 4 m", "A_f ≤ 500 m², h ≤ 4 m", QuantityKind::Dimensionless, (af / 500.0).max(heq / 4.0), 1.0).steps(format!("A_f = {af:.1} m², h_eq = {heq:.2} m.")));
++    out.push(Outcome::model("validity_q", &format!("q_t,d within {load_min} to {load_max} MJ/m²"), &format!("q_t,d innerhalb {load_min} bis {load_max} MJ/m²"), QuantityKind::Dimensionless, if p.q_td_mj < load_min { load_min / p.q_td_mj } else { p.q_td_mj / load_max }, 1.0).steps(format!("q_t,d = {:.2} MJ/m².", p.q_td_mj)));
++    out.push(Outcome::model("validity_o", &format!("O within {opening_min:.2} to {opening_max:.2}"), &format!("O innerhalb {opening_min:.2} bis {opening_max:.2}").replace('.', ","), QuantityKind::Dimensionless, if p.o < opening_min { opening_min / p.o } else { p.o / opening_max }, 1.0).steps(format!("O = {:.4}.", p.o)));
++    out.push(Outcome::model("validity_geometry", &format!("A_f ≤ {} m², h ≤ {} m", bounds.area, bounds.height), &format!("A_f ≤ {} m², h ≤ {} m", bounds.area, bounds.height), QuantityKind::Dimensionless, (af / bounds.area).max(heq / bounds.height), 1.0).steps(format!("A_f = {af:.1} m², h_eq = {heq:.2} m.")));
+     Ok(out)
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+index b3e3fe4..7a6d615 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -128,7 +128,7 @@ pub fn evaluate_case(entry_id: &str, case: &Case) -> Vec<CheckResult> {
+     let base = |key: &str, en: &str, de: &str| CheckResult::assess(format!("en1991.{id_base}.{key}.{}", case.id), e.standard, ClauseId::new(e.standard, &format!("§{}", e.clause), e.clause), subject(case, "inputs"), copy(en, de)).annex(case.annex);
+     let (evaluated, read) = semio_s_plugin_norm_compliance::record_ndp_reads(|| (e.eval)(case));
+     match evaluated {
+-        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1991Cases>(base("input", e.en, e.de), e.id, Some(&case.id), &reason)],
++        Err(reason) => vec![semio_s_plugin_norm_compliance::refused::<En1991Cases>(base("input", e.en, e.de).ndps(&read), e.id, Some(&case.id), &reason)],
+         Ok(outcomes) => outcomes
+             .into_iter()
+             .map(|o| {
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
+index 5dd4248..5789ced 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️parts/🦀️.rs
+@@ -15,6 +15,8 @@ pub fn kn_m2_to_pa(kn_m2: f64) -> f64 { kn_m2 * 1000.0 }
+ pub fn pa_to_kn_m2(pa: f64) -> f64 { pa / 1000.0 }
+ pub fn kn_to_n(kn: f64) -> f64 { kn * 1000.0 }
+ pub fn ndp(id: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_common(id) }
++/// 📖 Recommended value of a registry row that holds no German value: it counts for both annexes, and the row stays unverified for either.
++pub fn ndp_recommended(id: &str) -> f64 { semio_s_plugin_norm_compliance::ndp_number(id, AnnexChoice::En) }
+ pub fn copy(en: &str, de: &str) -> LocalizedCopy { LocalizedCopy::new(en, de) }
+ pub fn ratio(required: f64, assumed: f64) -> f64 { if required <= 0.0 { 0.0 } else { required / assumed.max(1e-9) } }
+ 
+@@ -461,11 +463,21 @@ pub mod part_1_3 {
+     }
+     /// 🛢️ Shape coefficient μ₃ = 0.2 + 10 h/b ≤ 2.0 of cylindrical roofs.
+     pub fn mu_3(h_m: f64, b_m: f64) -> f64 { (ndp("ndp.en1991.1-3.mu3.base") + ndp("ndp.en1991.1-3.mu3.slope") * h_m / b_m.max(1e-9)).min(cylindrical_mu_3_cap()) }
+-    /// 🧱 Drift behind an obstruction: (raw γh/s_k, capped μ₂, drift length l_s) with γ = 2 kN/m³, 0.8 ≤ μ₂ ≤ cap (2.0 NA-DE, 4.0 EN) and 5 m ≤ l_s ≤ 15 m.
++    /// 🧱 Weight density γ of drifted snow (N/m³), registry row, unverified.
++    pub fn drift_density_n_m3() -> f64 { ndp_recommended("ndp.en1991.1-3.snow-density") }
++    /// 📏 Shortest and longest drift length l_s (m), registry rows, unverified.
++    pub fn drift_length_bounds_m() -> (f64, f64) { (ndp_recommended("ndp.en1991.1-3.drift-length-min"), ndp_recommended("ndp.en1991.1-3.drift-length-max")) }
++    /// 📏 Drift length l_s = 2h within its bounds (m).
++    pub fn drift_length_m(h_m: f64) -> f64 { let (shortest, longest) = drift_length_bounds_m(); (2.0 * h_m).max(shortest).min(longest) }
++    /// 🧱 Drift coefficients behind an obstruction: (raw γh/s_k, capped μ₂) with 0.8 ≤ μ₂ ≤ cap (2.0 NA-DE, 4.0 EN).
++    pub fn obstruction_mu(h_m: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64) {
++        let raw = drift_density_n_m3() * h_m / sk_pa.max(1e-9);
++        (raw, raw.max(0.8).min(ndp_number("ndp.en1991.snow.drift-mu2-cap", annex)))
++    }
++    /// 🧱 Drift behind an obstruction: (raw γh/s_k, capped μ₂, drift length l_s).
+     pub fn obstruction_drift(h_m: f64, sk_pa: f64, annex: AnnexChoice) -> (f64, f64, f64) {
+-        let raw = 2000.0 * h_m / sk_pa.max(1e-9);
+-        let cap = ndp_number("ndp.en1991.snow.drift-mu2-cap", annex);
+-        (raw, raw.clamp(0.8, cap), (2.0 * h_m).clamp(5.0, 15.0))
++        let (raw, mu) = obstruction_mu(h_m, sk_pa, annex);
++        (raw, mu, drift_length_m(h_m))
+     }
+     /// 🧱 Wind-induced drift coefficient μ_w = (b₁ + b₂)/(2h) of a roof step (EN 1991-1-3, 5.3.6), limited by γh/s_k and to 0.8 ≤ μ_w ≤ cap (2.0 NA-DE, 4.0 EN); the NDP `drift-mu-w-reading` selects whether the 0.8 floor (0, conservative, default) or γh/s_k (1) wins when γh/s_k < 0.8 (unverified standard reading).
+     pub fn drift_mu_w(h_m: f64, b1_m: f64, b2_m: f64, sk_pa: f64, annex: AnnexChoice) -> f64 {
+@@ -473,7 +485,7 @@ pub mod part_1_3 {
+     }
+     /// 🔀 μ_w for an explicit reading of the 0.8 floor: below 0.5 the floor wins over γh/s_k, from 0.5 γh/s_k caps μ_w when it is below 0.8.
+     pub fn drift_mu_w_reading(h_m: f64, b1_m: f64, b2_m: f64, sk_pa: f64, cap: f64, reading: f64) -> f64 {
+-        let (geometric, weight_limit) = ((b1_m + b2_m) / (2.0 * h_m.max(1e-9)), 2000.0 * h_m / sk_pa.max(1e-9));
++        let (geometric, weight_limit) = ((b1_m + b2_m) / (2.0 * h_m.max(1e-9)), drift_density_n_m3() * h_m / sk_pa.max(1e-9));
+         if reading < 0.5 { geometric.min(weight_limit).clamp(0.8, cap) } else { geometric.max(0.8).min(cap).min(weight_limit) }
+     }
+     /// 📈 Shape coefficient at a plan position along a drift triangle: linear between `base` and `peak` over `length` from `start` (rising towards an obstruction behind the drift, falling away from one), `base` outside (third-party oracle `en1991.snow.profile-mu`).
+@@ -496,9 +508,11 @@ pub mod part_1_3 {
+     }
+     /// 🥅 Snow guard force F_s = s·b·sin α (N/m).
+     pub fn snow_guard_force_n_m(s_pa: f64, b_m: f64, alpha_deg: f64) -> f64 { s_pa * b_m * alpha_deg.to_radians().sin() }
++    /// 📆 Largest annual exceedance probability the return-period formula of Annex D is used for, registry row, unverified.
++    pub fn return_period_probability_max() -> f64 { ndp_recommended("ndp.en1991.1-3.snow-probability-max") }
+     /// 📆 Return-period factor s_n/s_k (EN 1991-1-3 Eq. D.1) for the coefficient of variation V and annual exceedance probability P.
+     pub fn return_period_factor(v: f64, p: f64) -> Option<f64> {
+-        if !v.is_finite() || v < 0.0 || p <= 0.0 || !(p <= 0.20) {
++        if !v.is_finite() || v < 0.0 || p <= 0.0 || !(p <= return_period_probability_max()) {
+             return None;
+         }
+         let quantile = (-(-p).ln_1p()).ln() + 0.57722;
+@@ -509,7 +523,7 @@ pub mod part_1_3 {
+         let mut mu = if roof_type.contains("cylind") { cylindrical_mu_3_cap() } else { mu_1(pitch_deg) };
+         if multi_span || roof_type.contains("multi") { mu = mu.max(mu_2(pitch_deg).min(ndp("ndp.en1991.1-3.mu2.multi-span-cap"))); }
+         let h = if has_parapet { parapet_height.max(drift_obstruction_height) } else { drift_obstruction_height };
+-        if h > 0.0 { mu = mu.max(obstruction_drift(h, sk_pa, annex).1); }
++        if h > 0.0 { mu = mu.max(obstruction_mu(h, sk_pa, annex).1); }
+         mu
+     }
+     /// 🏠 Roof snow load s = μ·C_e·C_t·s_k (Pa).
+@@ -784,6 +798,8 @@ pub mod part_1_2 {
+     pub const LOCAL_FIRE_NDP: &str = "ndp.en1991.e12.annex-c";
+     /// 🔖 Registry entry of the nominal fire curves behind [`nominal_gas_temp_k`].
+     pub const NOMINAL_CURVES_NDP: &str = "ndp.en1991.e12.firecurves";
++    /// 🔖 Registry entry of the heating and cooling formulas behind [`parametric_fire`] and [`parametric_theta_c`]; it holds text, no single number.
++    pub const PARAMETRIC_CURVE_NDP: &str = "ndp.en1991.1-2.parametric-curve";
+     use semio_s_artifact_norm_en1991_model::part_1_2::FireCurve;
+     use semio_s_artifact_norm_en1991_model::FireLoadBasis;
+ 
+@@ -828,6 +844,23 @@ pub mod part_1_2 {
+     #[derive(Clone, Copy, Debug, PartialEq)]
+     pub struct ParametricFire { pub o: f64, pub gamma_heating: f64, pub gamma_vent: f64, pub q_td_mj: f64, pub t_max_h: f64, pub t_lim_h: f64, pub fuel_controlled: bool, pub theta_max_c: f64, pub t_star_max_cooling: f64, pub x: f64 }
+ 
++    /// 🚧 Range the parametric fire of Annex A applies in: opening factor O (m½), fire load q_t,d (MJ/m²), largest floor area (m²) and height (m), thermal absorptivity b (J/m²s½K).
++    #[derive(Clone, Copy, Debug, PartialEq)]
++    pub struct ParametricBounds { pub opening: (f64, f64), pub fire_load_mj: (f64, f64), pub area: f64, pub height: f64, pub absorptivity: (f64, f64) }
++
++    /// 🚧 [`ParametricBounds`] of the registry, unverified rows.
++    pub fn parametric_bounds() -> ParametricBounds {
++        ParametricBounds {
++            opening: (ndp_recommended("ndp.en1991.1-2.parametric-o-min"), ndp_recommended("ndp.en1991.1-2.parametric-o-max")),
++            fire_load_mj: (ndp_recommended("ndp.en1991.1-2.parametric-qtd-min"), ndp_recommended("ndp.en1991.1-2.parametric-qtd-max")),
++            area: ndp_recommended("ndp.en1991.1-2.parametric-area-max"),
++            height: ndp_recommended("ndp.en1991.1-2.parametric-height-max"),
++            absorptivity: (ndp_recommended("ndp.en1991.1-2.parametric-b-min"), ndp_recommended("ndp.en1991.1-2.parametric-b-max")),
++        }
++    }
++    /// 🚧 Largest diameter D (m) and heat release rate Q (W) of a localised fire Annex C covers; the registry holds Q in MW, unverified rows.
++    pub fn local_fire_bounds() -> (f64, f64) { (ndp_recommended("ndp.en1991.1-2.local-diameter-max"), ndp_recommended("ndp.en1991.1-2.local-power-max") * 1e6) }
++
+     fn heating_c(t_star: f64) -> f64 { 20.0 + 1325.0 * (1.0 - 0.324 * (-0.2 * t_star).exp() - 0.204 * (-1.7 * t_star).exp() - 0.472 * (-19.0 * t_star).exp()) }
+ 
+     /// 🚪 Annex A parameters from A_f, A_t, A_v, h_eq (m², m), thermal absorptivity b (J/m²s^½K), q_f,d (MJ/m²) and t_lim (h).
+@@ -1059,8 +1092,10 @@ pub mod part_1_6 {
+     }
+     /// 🏷️ Admissible construction activities.
+     pub const ACTIVITIES: [&str; 6] = ["storage", "machinery", "concreting", "scaffolding", "formwork", "personnel"];
++    /// 📆 Shape parameter K and exponent n of [`c_prob`], registry rows, unverified.
++    pub fn c_prob_parameters() -> (f64, f64) { (ndp_recommended("ndp.en1991.1-4.prob-shape"), ndp_recommended("ndp.en1991.1-4.prob-exponent")) }
+     /// 📆 Return-period factor c_prob of the wind velocity for the annual probability p — EN 1991-1-6 / EN 1991-1-4 (4.2).
+-    pub fn c_prob(p: f64) -> f64 { ((1.0 - 0.2 * (-(1.0 - p).ln()).ln()) / (1.0 - 0.2 * (-(0.98_f64).ln()).ln())).powf(0.5) }
++    pub fn c_prob(p: f64) -> f64 { let (k, n) = c_prob_parameters(); ((1.0 - k * (-(1.0 - p).ln()).ln()) / (1.0 - k * (-(0.98_f64).ln()).ln())).powf(n) }
+     /// 🗓️ Registry row of the duration class of a construction stage in EN 1991-1-6 Table 3.1: up to 3 days, up to 3 months (90 days), up to 1 year (365 days), longer.
+     pub fn stage_return_period_ndp_id(duration_days: f64) -> &'static str {
+         if duration_days <= 3.0 { "ndp.en1991.1-6.stage-return.days3" } else if duration_days <= 90.0 { "ndp.en1991.1-6.stage-return.months3" } else if duration_days <= 365.0 { "ndp.en1991.1-6.stage-return.year1" } else { "ndp.en1991.1-6.stage-return.longer" }
+@@ -1427,8 +1462,12 @@ pub mod part_4 {
+     pub fn discharge_wall_friction_max_pa(bulk_n_m3: f64, a_m: f64, mu: f64, k: f64, depth_m: f64) -> f64 { discharge_c_w() * wall_friction_max_pa(bulk_n_m3, a_m, mu, k, depth_m) }
+     /// ⚖️ Mass held (t) by a cylinder of diameter `dc_m` and height `hc_m` filled with bulk solid of unit weight `bulk_n_m3`.
+     pub fn silo_mass_t(bulk_n_m3: f64, dc_m: f64, hc_m: f64) -> f64 { std::f64::consts::PI / 4.0 * dc_m * dc_m * hc_m * bulk_n_m3 / 9.80665 / 1000.0 }
+-    /// 📏 Slenderness class of EN 1991-4 §2.2 by h_c/d_c: retaining (≤ 0.4), squat (≤ 1.0), intermediate (< 2.0), slender.
+-    pub fn slenderness_class(ratio: f64) -> &'static str { if ratio <= 0.4 { "retaining" } else if ratio <= 1.0 { "squat" } else if ratio < 2.0 { "intermediate" } else { "slender" } }
++    /// 🔖 Registry entry of the largest h_c/d_c of a retaining silo.
++    pub const RETAINING_NDP: &str = "ndp.en1991.4.slenderness-retaining-max";
++    /// 📏 Whether h_c/d_c makes a retaining silo, to which the Janssen pressures do not apply.
++    pub fn is_retaining(ratio: f64) -> bool { ratio <= ndp_recommended(RETAINING_NDP) }
++    /// 📏 Slenderness class of EN 1991-4 §2.2 by h_c/d_c: retaining, squat, intermediate or slender; bounds from the registry, unverified.
++    pub fn slenderness_class(ratio: f64) -> &'static str { if is_retaining(ratio) { "retaining" } else if ratio <= ndp_recommended("ndp.en1991.4.slenderness-squat-max") { "squat" } else if ratio < ndp_recommended("ndp.en1991.4.slenderness-slender-min") { "intermediate" } else { "slender" } }
+     /// 🛢️ Tank hydrostatic pressure γ z (Pa).
+     pub fn tank_hydrostatic_pa(bulk_n_m3: f64, depth_m: f64) -> f64 { bulk_n_m3 * depth_m }
+     /// 🌾 Mean lateral pressure ratio K_m = 1.1 (1 − sin φ_i) of a bulk solid with the angle of internal friction φ_i (rad); the factor from the registry (EN 1991-4, Annex E, unverified).
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏭️crane-silo-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏭️crane-silo-checks/🦀️.rs
+index ecfe750..dc52df3 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏭️crane-silo-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🏭️crane-silo-checks/🦀️.rs
+@@ -56,10 +56,11 @@ pub fn check_silo_class(document: &En1991Snapshot, annex: AnnexChoice, report: &
+     ));
+ }
+ 
+-/// 🚧 The reason the Janssen pressures do not apply to a retaining silo, `None` for every other slenderness.
++/// 🚧 The reason the Janssen pressures do not apply to a retaining silo, `None` for every other slenderness; every row it decides cites [`part_4::RETAINING_NDP`].
+ pub fn retaining_silo(document: &En1991Snapshot) -> Option<LocalizedCopy> {
+     let ratio = document.silo_height / document.silo_diameter;
+-    (part_4::slenderness_class(ratio) == "retaining").then(|| copy(&format!("Not verified here: h_c/d_c = {ratio:.2} is a retaining silo, to which the Janssen pressures do not apply; it needs the pressures of EN 1991-4 for retaining silos."), &format!("Hier nicht nachgewiesen: h_c/d_c = {ratio:.2} ist ein Stützsilo, für das die Janssen-Drücke nicht gelten; es braucht die Drücke nach EN 1991-4 für Stützsilos.")))
++    let (retaining, _) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_4::is_retaining(ratio));
++    retaining.then(|| copy(&format!("Not verified here: h_c/d_c = {ratio:.2} is a retaining silo, to which the Janssen pressures do not apply; it needs the pressures of EN 1991-4 for retaining silos."), &format!("Hier nicht nachgewiesen: h_c/d_c = {ratio:.2} ist ein Stützsilo, für das die Janssen-Drücke nicht gelten; es braucht die Drücke nach EN 1991-4 für Stützsilos.")))
+ }
+ 
+ /// ⏬ Discharge pressures p_he = C_h p_hf,max and p_we = C_w p_wf,max (5.3) against the assumed silo pressure and wall friction of the same fields as the filling checks.
+@@ -85,7 +86,7 @@ pub fn check_silo_discharge(document: &En1991Snapshot, annex: AnnexChoice, repor
+             copy(&format!("C_h = {:.2}, C_w = {:.2} (simplified factors, unverified): required {:.1} kN/m²; assumed {:.1} kN/m².", part_4::discharge_c_h(), part_4::discharge_c_w(), required / 1000.0, assumed / 1000.0), &format!("C_h = {:.2}, C_w = {:.2} (vereinfachte Beiwerte, ungeprüft): erforderlich {:.1} kN/m²; angenommen {:.1} kN/m².", part_4::discharge_c_h(), part_4::discharge_c_w(), required / 1000.0, assumed / 1000.0)),
+             annex,
+             remedy,
+-            &["ndp.en1991.4.discharge-c-h", "ndp.en1991.4.discharge-c-w", "ndp.en1991.4.a-mu", "ndp.en1991.4.a-k"],
++            &["ndp.en1991.4.discharge-c-h", "ndp.en1991.4.discharge-c-w", "ndp.en1991.4.a-mu", "ndp.en1991.4.a-k", part_4::RETAINING_NDP],
+         ), retaining.as_ref()));
+     }
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+index 41ac3d1..1ea8ba0 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🦀️.rs
+@@ -404,15 +404,16 @@ fn check_fire_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+             report.push(value_row(CheckResult::assess("en1991.1-2.opening-factor", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex A", "A.2"), SubjectRef::new("", path_o, copy("Opening factor", "Öffnungsfaktor")), copy("Entered opening factor O of the compartment", "Eingegebener Öffnungsfaktor O des Brandabschnitts")), Quantity::new(QuantityKind::Dimensionless, document.fire_opening_factor), annex, &semio_s_plugin_norm_compliance::drain_ndp_reads())
+                 .explanation(copy(&format!("O = {:.4} m½ is entered. The enclosing area A_t is not entered: the fire rows take a square plan (A_f = {:.1} m², H = {:.2} m), for which openings in 20 % of the walls would give O = {o_geom:.4} m½. This is a comparison value, no limit of the standard.", document.fire_opening_factor, document.fire_compartment_area, document.fire_compartment_height), &format!("O = {:.4} m½ ist eingegeben. Die Hüllfläche A_t ist nicht eingegeben: die Brandzeilen nehmen einen quadratischen Grundriss an (A_f = {:.1} m², H = {:.2} m), für den Öffnungen in 20 % der Wände O = {o_geom:.4} m½ ergäben. Das ist ein Vergleichswert, keine Grenze der Norm.", document.fire_opening_factor, document.fire_compartment_area, document.fire_compartment_height)))
+                 .build());
+-            let ranges = parametric_fire_ranges(document, &fire);
++            let (ranges, range_basis) = semio_s_plugin_norm_compliance::record_ndp_reads(|| parametric_fire_ranges(document, &fire));
++            let fire_basis = [&load_basis[..], &range_basis[..], &[part_1_2::PARAMETRIC_CURVE_NDP]].concat();
+             let outside: Vec<&ModelRange> = ranges.iter().filter(|range| !range.holds()).collect();
+             let named = |german: bool| outside.iter().map(|range| range.text(german)).collect::<Vec<_>>().join("; ");
+             let breach = (!outside.is_empty()).then(|| copy(&format!("Not verified here: the parametric fire of Annex A does not apply ({}).", named(false)), &format!("Hier nicht nachgewiesen: die parametrische Brandkurve nach Anhang A gilt nicht ({}).", named(true))));
+             let required_theta = theta_k.max(fire.theta_max_c + 273.15);
+             let path_g = "assumedGasTemperature";
+             let remedy_g = if document.assumed_gas_temperature + 1e-9 < required_theta { Some(raise_temp_remedy(path_g, "", "gas temperature", "Gastemperatur", document.assumed_gas_temperature, required_theta)) } else { None };
+-            report.push(within_model(assess_covers_on("en1991.1-2.gas-temperature", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex A", "A.2"), SubjectRef::new("", path_g, copy("Fire gas temperature", "Brandgastemperatur")), copy("Parametric fire gas temperature θ_g / θ_max", "Parametrische Brandgastemperatur θ_g / θ_max"), temp(document.assumed_gas_temperature), temp(required_theta), copy(&format!("Required θ = {:.1} K (t={:.0} s, O={:.4}, t_max={:.3} h {}, q_t,d={:.0} MJ/m²); assumed {:.1} K.", required_theta, document.fire_duration, fire.o, fire.t_max_h, if fire.fuel_controlled { "fuel controlled" } else { "ventilation controlled" }, fire.q_td_mj, document.assumed_gas_temperature), &format!("Erforderliches θ = {:.1} K (t={:.0} s, O={:.4}, t_max={:.3} h {}, q_t,d={:.0} MJ/m²); angenommen {:.1} K.", required_theta, document.fire_duration, fire.o, fire.t_max_h, if fire.fuel_controlled { "brennstoffkontrolliert" } else { "ventilationskontrolliert" }, fire.q_td_mj, document.assumed_gas_temperature)), annex, remedy_g, &load_basis), breach.as_ref()));
+-            push_h_net(document, annex, report, required_theta, part_1_2::alpha_c_for_curve(semio_s_artifact_norm_en1991_model::part_1_2::FireCurve::Parametric), &load_basis, breach.as_ref());
++            report.push(within_model(assess_covers_on("en1991.1-2.gas-temperature", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex A", "A.2"), SubjectRef::new("", path_g, copy("Fire gas temperature", "Brandgastemperatur")), copy("Parametric fire gas temperature θ_g / θ_max", "Parametrische Brandgastemperatur θ_g / θ_max"), temp(document.assumed_gas_temperature), temp(required_theta), copy(&format!("Required θ = {:.1} K (t={:.0} s, O={:.4}, t_max={:.3} h {}, q_t,d={:.0} MJ/m²); assumed {:.1} K.", required_theta, document.fire_duration, fire.o, fire.t_max_h, if fire.fuel_controlled { "fuel controlled" } else { "ventilation controlled" }, fire.q_td_mj, document.assumed_gas_temperature), &format!("Erforderliches θ = {:.1} K (t={:.0} s, O={:.4}, t_max={:.3} h {}, q_t,d={:.0} MJ/m²); angenommen {:.1} K.", required_theta, document.fire_duration, fire.o, fire.t_max_h, if fire.fuel_controlled { "brennstoffkontrolliert" } else { "ventilationskontrolliert" }, fire.q_td_mj, document.assumed_gas_temperature)), annex, remedy_g, &fire_basis), breach.as_ref()));
++            push_h_net(document, annex, report, required_theta, part_1_2::alpha_c_for_curve(semio_s_artifact_norm_en1991_model::part_1_2::FireCurve::Parametric), &fire_basis, breach.as_ref());
+             push_fire_load(document, annex, report, qfd, Some(fire.q_td_mj), &load_basis);
+             let texts = |german: bool| ranges.iter().map(|range| range.text(german)).collect::<Vec<_>>().join("; ");
+             let validity_check = CheckResult::assess("en1991.1-2.validity", "DIN EN 1991-1-2", ClauseId::new("EN 1991-1-2", "Annex A", "A.1"), SubjectRef::new("", path_o, copy("Parametric fire validity", "Gültigkeit der parametrischen Brandkurve")), copy("Validity range of the parametric fire of Annex A", "Gültigkeitsbereich der parametrischen Brandkurve nach Anhang A"))
+@@ -420,7 +421,7 @@ fn check_fire_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+                 .status(CheckStatus::UnverifiedBasis)
+                 .annex(annex)
+                 .explanation(copy(&format!("{} The range limits the calculation model, not the structure: {}. A_t rests on an assumed square plan.", if breach.is_some() { "Outside the range, the parametric fire rows stay open." } else { "Inside the range." }, texts(false)), &format!("{} Der Bereich begrenzt das Rechenmodell, nicht das Tragwerk: {}. A_t beruht auf einem angenommenen quadratischen Grundriss.", if breach.is_some() { "Außerhalb des Bereichs, die Zeilen der parametrischen Brandkurve bleiben offen." } else { "Innerhalb des Bereichs." }, texts(true))));
+-            report.push(outside.iter().fold(validity_check, |check, range| check.remedy(range.remedy())).ndps(&load_basis).build());
++            report.push(outside.iter().fold(validity_check, |check, range| check.remedy(range.remedy())).ndps(&load_basis).ndps(&range_basis).build());
+         }
+     }
+ }
+@@ -454,13 +455,14 @@ impl ModelRange {
+ 
+ /// 🚧 The ranges of Annex A of EN 1991-1-2 (A.1, A.2, A.7) for the entered compartment.
+ fn parametric_fire_ranges(document: &En1991Snapshot, fire: &part_1_2::ParametricFire) -> [ModelRange; 5] {
++    let bounds = part_1_2::parametric_bounds();
+     let range = |path, label, unit, kind, entered, value, bounds| ModelRange { path, label, unit, kind, entered, value, bounds };
+     [
+-        range("fireOpeningFactor", ("opening factor O", "Öffnungsfaktor O"), "m½", QuantityKind::Dimensionless, document.fire_opening_factor, fire.o, (0.02, 0.20)),
+-        range("fireLoadDensityQf", ("design fire load q_t,d", "Bemessungsbrandlast q_t,d"), "MJ/m²", QuantityKind::EnergyPerArea, document.fire_load_density_qf, fire.q_td_mj, (50.0, 1000.0)),
+-        range("fireCompartmentArea", ("floor area A_f", "Grundfläche A_f"), "m²", QuantityKind::Area, document.fire_compartment_area, document.fire_compartment_area, (0.0, 500.0)),
+-        range("fireCompartmentHeight", ("compartment height H", "Höhe des Brandabschnitts H"), "m", QuantityKind::Length, document.fire_compartment_height, document.fire_compartment_height, (0.0, 4.0)),
+-        range("fireThermalInertia", ("thermal absorptivity b", "Wärmeeindringkoeffizient b"), "J/(m²s½K)", QuantityKind::Dimensionless, document.fire_thermal_inertia, document.fire_thermal_inertia, (100.0, 2200.0)),
++        range("fireOpeningFactor", ("opening factor O", "Öffnungsfaktor O"), "m½", QuantityKind::Dimensionless, document.fire_opening_factor, fire.o, bounds.opening),
++        range("fireLoadDensityQf", ("design fire load q_t,d", "Bemessungsbrandlast q_t,d"), "MJ/m²", QuantityKind::EnergyPerArea, document.fire_load_density_qf, fire.q_td_mj, bounds.fire_load_mj),
++        range("fireCompartmentArea", ("floor area A_f", "Grundfläche A_f"), "m²", QuantityKind::Area, document.fire_compartment_area, document.fire_compartment_area, (0.0, bounds.area)),
++        range("fireCompartmentHeight", ("compartment height H", "Höhe des Brandabschnitts H"), "m", QuantityKind::Length, document.fire_compartment_height, document.fire_compartment_height, (0.0, bounds.height)),
++        range("fireThermalInertia", ("thermal absorptivity b", "Wärmeeindringkoeffizient b"), "J/(m²s½K)", QuantityKind::Dimensionless, document.fire_thermal_inertia, document.fire_thermal_inertia, bounds.absorptivity),
+     ]
+ }
+ 
+@@ -850,19 +852,20 @@ fn check_silo_actions(document: &En1991Snapshot, annex: semio_s_plugin_norm_comp
+         let hopper_angle = Entry::new("", "siloHopperAngleDeg", ("Hopper wall angle", "Trichterneigung"), angle, Zero::Doubtful);
+         report.push(judge_entries(hopper_check, copy("Hopper pressures (steep or shallow hopper) are not evaluated; only the geometry is read (unverified).", "Trichterdrücke (steiler oder flacher Trichter) werden nicht ausgewertet; nur die Geometrie wird gelesen (ungeprüft)."), true, &[hopper_angle]).build());
+         let retaining = crane_silo::retaining_silo(document);
++        let pressure_basis = |basis: &[&'static str]| [basis, &[part_4::RETAINING_NDP]].concat();
+         let hydraulic_radius = part_4::governing_hydraulic_radius_m(document.silo_hydraulic_radius, diameter);
+         let (required, extreme_basis) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_4::horizontal_max_pa(document.silo_bulk_density, hydraulic_radius, document.silo_mu, document.silo_k, document.silo_height));
+         let path = "assumedSiloPressure";
+         let remedy = if document.assumed_silo_pressure + 1e-9 < required { Some(raise_pressure_remedy(path, "", "silo pressure", "Silodruck", document.assumed_silo_pressure, required)) } else { None };
+-        report.push(within_model(assess_covers_on("en1991.4.silo-pressure", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "Eq. (5.1)", "5.2"), SubjectRef::new("", path, copy("Silo", "Silo")), copy("Janssen horizontal pressure", "Janssen-Horizontaldruck"), pressure(document.assumed_silo_pressure), pressure(required), copy(&format!("Required p_h = {:.1} kN/m²; assumed {:.1} kN/m².", required / 1000.0, document.assumed_silo_pressure / 1000.0), &format!("Erforderliches p_h = {:.1} kN/m²; angenommen {:.1} kN/m².", required / 1000.0, document.assumed_silo_pressure / 1000.0)), annex, remedy, &extreme_basis), retaining.as_ref()));
++        report.push(within_model(assess_covers_on("en1991.4.silo-pressure", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "Eq. (5.1)", "5.2"), SubjectRef::new("", path, copy("Silo", "Silo")), copy("Janssen horizontal pressure", "Janssen-Horizontaldruck"), pressure(document.assumed_silo_pressure), pressure(required), copy(&format!("Required p_h = {:.1} kN/m²; assumed {:.1} kN/m².", required / 1000.0, document.assumed_silo_pressure / 1000.0), &format!("Erforderliches p_h = {:.1} kN/m²; angenommen {:.1} kN/m².", required / 1000.0, document.assumed_silo_pressure / 1000.0)), annex, remedy, &pressure_basis(&extreme_basis)), retaining.as_ref()));
+         let req_p = part_4::patch_factor() * required;
+         let path_p = "assumedSiloPatch";
+         let remedy_p = if document.assumed_silo_patch + 1e-9 < req_p { Some(raise_pressure_remedy(path_p, "", "silo patch", "Silo-Patch", document.assumed_silo_patch, req_p)) } else { None };
+-        report.push(within_model(assess_covers_on("en1991.4.silo-patch", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "§5.2.4", "5.2.4"), SubjectRef::new("", path_p, copy("Silo patch", "Silo Patch")), copy("Patch pressure", "Patchdruck"), pressure(document.assumed_silo_patch), pressure(req_p), copy(&format!("Required p_patch = {:.1} kN/m²; assumed {:.1} kN/m².", req_p / 1000.0, document.assumed_silo_patch / 1000.0), &format!("Erforderliches p_patch = {:.1} kN/m²; angenommen {:.1} kN/m².", req_p / 1000.0, document.assumed_silo_patch / 1000.0)), annex, remedy_p, &extreme_basis), retaining.as_ref()));
++        report.push(within_model(assess_covers_on("en1991.4.silo-patch", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "§5.2.4", "5.2.4"), SubjectRef::new("", path_p, copy("Silo patch", "Silo Patch")), copy("Patch pressure", "Patchdruck"), pressure(document.assumed_silo_patch), pressure(req_p), copy(&format!("Required p_patch = {:.1} kN/m²; assumed {:.1} kN/m².", req_p / 1000.0, document.assumed_silo_patch / 1000.0), &format!("Erforderliches p_patch = {:.1} kN/m²; angenommen {:.1} kN/m².", req_p / 1000.0, document.assumed_silo_patch / 1000.0)), annex, remedy_p, &pressure_basis(&extreme_basis)), retaining.as_ref()));
+         let req_w = part_4::wall_friction_max_pa(document.silo_bulk_density, hydraulic_radius, document.silo_mu, document.silo_k, document.silo_height);
+         let path_w = "assumedSiloWallFriction";
+         let remedy_w = if document.assumed_silo_wall_friction + 1e-9 < req_w { Some(raise_pressure_remedy(path_w, "", "wall friction", "Wandreibung", document.assumed_silo_wall_friction, req_w)) } else { None };
+-        report.push(within_model(assess_covers("en1991.4.silo-wall-friction", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "Eq. (5.3)", "5.2"), SubjectRef::new("", path_w, copy("Silo wall friction", "Silowandreibung")), copy("Wall friction traction", "Wandreibungstraktion"), pressure(document.assumed_silo_wall_friction), pressure(req_w), copy(&format!("Required p_w = {:.1} kN/m²; assumed {:.1} kN/m².", req_w / 1000.0, document.assumed_silo_wall_friction / 1000.0), &format!("Erforderliches p_w = {:.1} kN/m²; angenommen {:.1} kN/m².", req_w / 1000.0, document.assumed_silo_wall_friction / 1000.0)), annex, remedy_w), retaining.as_ref()));
++        report.push(within_model(assess_covers_on("en1991.4.silo-wall-friction", "DIN EN 1991-4", ClauseId::new("EN 1991-4", "Eq. (5.3)", "5.2"), SubjectRef::new("", path_w, copy("Silo wall friction", "Silowandreibung")), copy("Wall friction traction", "Wandreibungstraktion"), pressure(document.assumed_silo_wall_friction), pressure(req_w), copy(&format!("Required p_w = {:.1} kN/m²; assumed {:.1} kN/m².", req_w / 1000.0, document.assumed_silo_wall_friction / 1000.0), &format!("Erforderliches p_w = {:.1} kN/m²; angenommen {:.1} kN/m².", req_w / 1000.0, document.assumed_silo_wall_friction / 1000.0)), annex, remedy_w, &pressure_basis(&[])), retaining.as_ref()));
+         crane_silo::check_silo_class(document, annex, report);
+         crane_silo::check_silo_discharge(document, annex, report);
+     }
+@@ -914,7 +917,7 @@ fn with_stations(mut check: CheckResult, stations: Vec<semio_s_plugin_norm_compl
+ fn snow_profile_stations(roof: &semio_s_artifact_norm_en1991_model::RoofArea, depth: f64, mu_peak: f64, sk: f64, annex: semio_s_plugin_norm_compliance::AnnexChoice) -> Vec<semio_s_plugin_norm_compliance::Station> {
+     let h = if roof.has_parapet { roof.parapet_height.max(roof.drift_obstruction_height) } else { roof.drift_obstruction_height };
+     let base = part_1_3::mu_1(roof.pitch_deg).min(mu_peak);
+-    let length = part_1_3::obstruction_drift(h, sk, annex).2;
++    let length = if h > 0.0 { part_1_3::drift_length_m(h) } else { f64::INFINITY };
+     let util = if roof.assumed_sk > 0.0 { part_1_3::roof_snow_pa(sk, mu_peak, roof.c_e, roof.c_t) / roof.assumed_sk } else { return Vec::new() };
+     if mu_peak <= 1e-12 {
+         return Vec::new();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs
+index 151531a..72b04eb 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧪️tests/🔬️completion/🦀️.rs
+@@ -1,5 +1,5 @@
+ use semio_framework_test_fixtures::fixture_path;
+-use semio_s_artifact_norm_en1991_checks::{part_1_4, part_2};
++use semio_s_artifact_norm_en1991_checks::{part_1_2, part_1_4, part_2};
+ use semio_s_artifact_norm_en1991_examples::example_subjects::{de_accidental_variants, de_bridge_compliant, en_fire_parametric_compliant, de_office_compliant, multi_fail_noncompliant};
+ use semio_s_artifact_norm_en1991_inferences::evaluate;
+ use semio_s_artifact_norm_en1991_model::{AccidentalCase, AccidentalImpact, En1991Snapshot, FireMode, WindFace};
+@@ -270,6 +270,91 @@ fn rows_of_a_model_outside_its_range_stay_open() {
+     }
+ }
+ 
++/// 📖 Every number of these registry rows is read where it is used: the functions name no literal of the same value, and a German value would need the annex choice.
++#[test]
++fn limits_of_the_models_are_read_from_the_registry() {
++    const PARTS: &str = include_str!("../../⚖️checks/🧱️parts/🦀️.rs");
++    const FIRE: &str = include_str!("../../⚖️checks/📇️catalogue/🔥️fire/🦀️.rs");
++    const SNOW: &str = include_str!("../../⚖️checks/📇️catalogue/❄️snow/🦀️.rs");
++    const ACTIONS: &str = include_str!("../../⚖️checks/📇️catalogue/🌡️actions/🦀️.rs");
++    let value = |id: &str| {
++        let entry = semio_s_plugin_norm_compliance::ndp(&format!("ndp.en1991.{id}")).unwrap_or_else(|| panic!("{id} is registered"));
++        assert!(matches!(entry.na_de, semio_s_plugin_norm_compliance::NdpValue::Unset), "{id} has a German value: read it with the annex");
++        let semio_s_plugin_norm_compliance::NdpValue::Number(number) = entry.recommended else { panic!("{id} holds a number") };
++        number
++    };
++    let parametric = ["1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"];
++    let (length, wind) = (["1-3.drift-length-min", "1-3.drift-length-max"], ["1-4.prob-shape", "1-4.prob-exponent"]);
++    let slenderness = ["4.slenderness-retaining-max", "4.slenderness-squat-max", "4.slenderness-slender-min"];
++    let reads: [(&str, &str, &[&str]); 20] = [
++        (PARTS, "parametric_bounds", &parametric),
++        (include_str!("../../🦀️.rs"), "parametric_fire_ranges", &parametric),
++        (FIRE, "e12_02", &parametric),
++        (PARTS, "local_fire_bounds", &["1-2.local-diameter-max", "1-2.local-power-max"]),
++        (include_str!("../../🧷️wave3-rows/🦀️.rs"), "check_local_fire", &["1-2.local-diameter-max", "1-2.local-power-max"]),
++        (PARTS, "drift_density_n_m3", &["1-3.snow-density"]),
++        (PARTS, "obstruction_mu", &["1-3.snow-density"]),
++        (PARTS, "drift_mu_w_reading", &["1-3.snow-density"]),
++        (PARTS, "drift_length_bounds_m", &length),
++        (PARTS, "drift_length_m", &length),
++        (include_str!("../../🦀️.rs"), "snow_profile_stations", &length),
++        (include_str!("../../🧱️collection-checks/🦀️.rs"), "check_roof_drift", &length),
++        (SNOW, "e13_06", &length),
++        (PARTS, "return_period_probability_max", &["1-3.snow-probability-max"]),
++        (PARTS, "return_period_factor", &["1-3.snow-probability-max"]),
++        (ACTIONS, "e16_01", &["1-3.snow-probability-max"]),
++        (PARTS, "c_prob_parameters", &wind),
++        (PARTS, "c_prob", &wind),
++        (PARTS, "is_retaining", &["4.slenderness-retaining-max"]),
++        (PARTS, "slenderness_class", &slenderness),
++    ];
++    for (source, function, ids) in reads {
++        let start = source.find(&format!("fn {function}(")).unwrap_or_else(|| panic!("{function} exists"));
++        let body = &source[start..];
++        let end = ["\n\n", "\n    ///", "\n///"].iter().filter_map(|mark| body.find(mark)).min().unwrap_or(body.len());
++        let code: String = body[..end].split('"').step_by(2).collect::<Vec<_>>().join(" ");
++        let literals: Vec<f64> = code.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.')).filter(|word| word.starts_with(|c: char| c.is_ascii_digit())).map(|word| word.trim_end_matches("_f64").replace('_', "")).filter_map(|word| word.parse().ok()).collect();
++        for id in ids {
++            assert!(!literals.contains(&value(id)), "{function} names the number of {id} as a literal: {literals:?}");
++        }
++    }
++    let curve = semio_s_plugin_norm_compliance::ndp(part_1_2::PARAMETRIC_CURVE_NDP).expect("curve row");
++    let semio_s_plugin_norm_compliance::NdpValue::Text(formula) = curve.recommended else { panic!("the curve row holds its formula as text") };
++    for number in ["1325", "0.324", "0.2t", "0.204", "1.7t", "0.472", "19t", "0.2e-3", "625", "250"] {
++        assert!(formula.contains(number), "the formula of the registry holds {number}");
++    }
++}
++
++/// 🔖 Every row a registry limit decides cites that limit, whether the model applies or not.
++#[test]
++fn rows_cite_the_registry_limits_of_their_model() {
++    use semio_s_artifact_norm_en1991_io::text::snapshot::decode_en1991_snapshot_json;
++    let report = |name: &str| {
++        let path = fixture_path!("../..").join(format!("🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🚦️check-outcome/{name}/🔣️.json"));
++        evaluate(&decode_en1991_snapshot_json(&std::fs::read_to_string(path).expect("document")).expect("snapshot"))
++    };
++    let ranges = ["1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"];
++    let curve = [&ranges[..], &["1-2.parametric-curve"]].concat();
++    let local = ["1-2.local-diameter-max", "1-2.local-power-max"];
++    let drift = ["1-3.snow-density", "1-3.drift-length-min", "1-3.drift-length-max"];
++    let wind = ["1-4.prob-shape", "1-4.prob-exponent"];
++    let retaining = ["4.slenderness-retaining-max"];
++    let janssen: Vec<(&str, &[&str])> = ["4.silo-pressure", "4.silo-patch", "4.silo-wall-friction", "4.silo-discharge", "4.silo-discharge-friction", "4.silo-class"].map(|row| (row, &retaining[..])).to_vec();
++    let fire: Vec<(&str, &[&str])> = vec![("1-2.gas-temperature", &curve[..]), ("1-2.h-net", &curve[..]), ("1-2.validity", &ranges[..])];
++    let families: Vec<(&str, &[&str])> = vec![("1-2.local-flux.fire-1", &local[..]), ("1-3.snow.roof-main", &drift[..]), ("1-3.snow-guard.guard-1", &drift[..1]), ("1-3.roof-step-drift.rs-2", &drift[..]), ("1-3.roof-parapet-drift.rs-2", &drift[..]), ("1-6.stage-wind.short", &wind[..]), ("1-6.stage-wind.long", &wind[..])];
++    for (name, rows) in [("families-pass", [families, janssen.clone()].concat()), ("parametric-fire-pass", fire.clone()), ("outside-models", [fire, janssen, vec![("1-2.local-flux.lf-wide", &local[..])]].concat())] {
++        let report = report(name);
++        for (row, ids) in rows {
++            let check = find(&report, &format!("en1991.{row}"));
++            for id in ids {
++                assert!(check.ndps().iter().any(|cited| *cited == format!("ndp.en1991.{id}")), "{name}: {row} cites {id}: {:?}", check.ndps());
++            }
++        }
++        let tank = report.checks.iter().find(|check| check.id == "en1991.4.tank");
++        assert!(tank.is_none_or(|check| check.ndps().is_empty()), "a tank rests on no slenderness");
++    }
++}
++
+ /// 🕳️ Changes the full showcase, whose collections all hold rows, and returns the reports before and after with `*` in the ids replaced by the changed row.
+ fn emptied(change: impl Fn(&mut En1991Snapshot) -> String, input: &str, demand: &str) -> (CheckReport, CheckReport, String, String) {
+     let mut document = En1991Snapshot::full_showcase();
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️collection-checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️collection-checks/🦀️.rs
+index 7898301..384d530 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️collection-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧱️collection-checks/🦀️.rs
+@@ -111,10 +111,11 @@ fn check_stage(annex: AnnexChoice, report: &mut CheckReport, stage: &Constructio
+             .ndp_reads()
+             .build());
+     }
+-    let ratio = part_1_6::wind_pressure_ratio(stage.return_years);
++    let (ratio, (shape, exponent)) = (part_1_6::wind_pressure_ratio(stage.return_years), part_1_6::c_prob_parameters());
++    let german = |value: f64| value.to_string().replace('.', ",");
+     let cited = [&[NDP_STAGE_RETURN][..], &semio_s_plugin_norm_compliance::drain_ndp_reads()[..]].concat();
+     report.push(value_row(CheckResult::assess(format!("en1991.1-6.stage-wind.{}", stage.id), "DIN EN 1991-1-6", clause("§3.3"), subject("returnYears"), copy("Reduced wind pressure of the stage", "Reduzierter Winddruck des Bauzustands")), number(ratio), annex, &cited)
+-        .explanation(copy(&format!("q_p(T = {:.1} a) / q_p(50 a) = c_prob² = {ratio:.3} (EN 1991-1-4 Eq. 4.2, K = 0.2, n = 0.5).", stage.return_years), &format!("q_p(T = {:.1} a) / q_p(50 a) = c_prob² = {ratio:.3} (EN 1991-1-4 Gl. 4.2, K = 0,2, n = 0,5).", stage.return_years)))
++        .explanation(copy(&format!("q_p(T = {:.1} a) / q_p(50 a) = c_prob² = {ratio:.3} (EN 1991-1-4 Eq. 4.2, K = {shape}, n = {exponent}).", stage.return_years), &format!("q_p(T = {:.1} a) / q_p(50 a) = c_prob² = {ratio:.3} (EN 1991-1-4 Gl. 4.2, K = {}, n = {}).", stage.return_years, german(shape), german(exponent))))
+         .build());
+ }
+ 
+@@ -185,7 +186,7 @@ fn check_roof_drift(document: &En1991Snapshot, annex: AnnexChoice, report: &mut
+     let height = part_1_3::roof_step_height_m(&shape, surface.pitch_deg, surface.extent);
+     if let Some(next) = document.roof_surfaces[index + 1..].iter().find(|o| o.face == surface.face).filter(|_| height > 1e-6) {
+         let (mu_s, mu_w) = (part_1_3::sliding_mu_s(surface.pitch_deg), part_1_3::drift_mu_w(height, surface.extent, next.extent, sk, annex));
+-        let drift_length = (2.0 * height).clamp(5.0, 15.0);
++        let drift_length = part_1_3::drift_length_m(height);
+         let mu = (mu_s + mu_w).max(part_1_3::mu_1(next.pitch_deg));
+         let reads = semio_s_plugin_norm_compliance::drain_ndp_reads();
+         report.push(value_row(CheckResult::assess(format!("en1991.1-3.roof-step-drift.{}", next.id), "DIN EN 1991-1-3", clause.clone(), subject(&next.id, "pitchDeg"), copy("Snow drift behind the roof step", "Schneeverwehung hinter dem Dachsprung")), number(mu), annex, &[&ground_basis[..], &reads[..]].concat())
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧷️wave3-rows/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧷️wave3-rows/🦀️.rs
+index b79fa93..884ab27 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧷️wave3-rows/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧷️wave3-rows/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🧷 Checks of the four wave 3 collections: road fatigue load models (EN 1991-2, 4.6), vehicle collision on supports (EN 1991-2, 4.7), localised fires (EN 1991-1-2, Annex C) and snow guards (EN 1991-1-3, 6.3).
+ //! Registry values are unverified and cited by every covering check; a row with an input outside the domain is an invalid input without a fallback.
+ 
+-use semio_s_artifact_norm_en1991_checks::{assess_covers, assess_covers_with, copy, open_row, Entry, Zero, force_n as force, part_1_2, part_1_3, part_2, pressure_pa as pressure, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, temp_k as temp, within_model};
++use semio_s_artifact_norm_en1991_checks::{assess_covers, assess_covers_on, assess_covers_with, copy, open_row, Entry, Zero, force_n as force, part_1_2, part_1_3, part_2, pressure_pa as pressure, raise_force_remedy, raise_power_remedy, raise_pressure_remedy, temp_k as temp, within_model};
+ use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, ClauseId, Quantity, QuantityKind, Remedy, SubjectRef};
+ use semio_s_plugin_norm_compliance::incremental_evaluation::Scope;
+ use semio_s_artifact_norm_en1991_model::En1991Snapshot;
+@@ -97,10 +97,6 @@ fn check_support_collision(document: &En1991Snapshot, annex: AnnexChoice, report
+     report.push(info_check(format!("en1991.2.collision-height.{}", row.id), "DIN EN 1991-2", clause(), subject("height"), copy("Height of the line of action", "Höhe der Wirkungslinie"), length(row.height), copy(&format!("The line of action at {:.2} m is {} the range {low:.1} to {high:.1} m.", row.height, if inside { "inside" } else { "outside" }), &format!("Die Wirkungslinie auf {:.2} m liegt {} des Bereichs {low:.1} bis {high:.1} m.", row.height, if inside { "innerhalb" } else { "außerhalb" })), annex));
+ }
+ 
+-/// 🔥 Largest fire diameter D and heat release rate Q Annex C of EN 1991-1-2 covers.
+-const LOCAL_FIRE_DIAMETER_MAX_M: f64 = 10.0;
+-const LOCAL_FIRE_POWER_MAX_W: f64 = 50.0e6;
+-
+ /// 🔥 One localised fire (Annex C): the flame length L_f is always reported; with a ceiling the Hasemi heat flux is checked against the assumed flux when the flame reaches the ceiling, and the plume temperature at the ceiling is reported when it does not.
+ fn check_local_fire(annex: AnnexChoice, report: &mut CheckReport, row: &LocalFire) {
+     let base = format!("localFires[id={}]", row.id);
+@@ -116,7 +112,8 @@ fn check_local_fire(annex: AnnexChoice, report: &mut CheckReport, row: &LocalFir
+             return;
+         }
+     }
+-    let breach = (row.fire_diameter > LOCAL_FIRE_DIAMETER_MAX_M || row.heat_release_rate > LOCAL_FIRE_POWER_MAX_W).then(|| copy(&format!("Annex C covers a fire of at most D = {LOCAL_FIRE_DIAMETER_MAX_M:.0} m and Q = {:.0} MW; D = {:.2} m and Q = {:.2} MW are outside, so the heat flux is not verified here.", LOCAL_FIRE_POWER_MAX_W / 1e6, row.fire_diameter, row.heat_release_rate / 1e6), &format!("Anhang C gilt für einen Brand mit höchstens D = {LOCAL_FIRE_DIAMETER_MAX_M:.0} m und Q = {:.0} MW; D = {:.2} m und Q = {:.2} MW liegen außerhalb, der Wärmestrom ist hier nicht nachgewiesen.", LOCAL_FIRE_POWER_MAX_W / 1e6, row.fire_diameter, row.heat_release_rate / 1e6)));
++    let ((diameter_max, power_max), bounds_basis) = semio_s_plugin_norm_compliance::record_ndp_reads(part_1_2::local_fire_bounds);
++    let breach = (row.fire_diameter > diameter_max || row.heat_release_rate > power_max).then(|| copy(&format!("Annex C covers a fire of at most D = {diameter_max:.0} m and Q = {:.0} MW; D = {:.2} m and Q = {:.2} MW are outside, so the heat flux is not verified here.", power_max / 1e6, row.fire_diameter, row.heat_release_rate / 1e6), &format!("Anhang C gilt für einen Brand mit höchstens D = {diameter_max:.0} m und Q = {:.0} MW; D = {:.2} m und Q = {:.2} MW liegen außerhalb, der Wärmestrom ist hier nicht nachgewiesen.", power_max / 1e6, row.fire_diameter, row.heat_release_rate / 1e6)));
+     let (lf, z0, _) = part_1_2::local_fire(row.fire_diameter, row.heat_release_rate, 1.0);
+     report.push(info_check_on(format!("en1991.1-2.local-flame.{}", row.id), "DIN EN 1991-1-2", clause(), subject("heatReleaseRate"), copy("Flame length L_f", "Flammenlänge L_f"), length(lf.max(0.0)), copy(&format!("L_f = −1.02 D + 0.0148 Q^0.4 = {lf:.2} m for D = {:.2} m and Q = {:.2} MW; the virtual origin is z₀ = {z0:.2} m.", row.fire_diameter, row.heat_release_rate / 1e6), &format!("L_f = −1,02 D + 0,0148 Q^0,4 = {lf:.2} m für D = {:.2} m und Q = {:.2} MW; der virtuelle Ursprung liegt bei z₀ = {z0:.2} m.", row.fire_diameter, row.heat_release_rate / 1e6)), annex, &[part_1_2::LOCAL_FIRE_NDP]));
+     if row.ceiling_height == 0.0 {
+@@ -130,7 +127,7 @@ fn check_local_fire(annex: AnnexChoice, report: &mut CheckReport, row: &LocalFir
+         let y = part_1_2::hasemi_y(row.horizontal_distance, row.ceiling_height, z_prime, l_h);
+         let flux = part_1_2::hasemi_flux_w_m2(y);
+         let remedy = (row.assumed_flux + 1e-9 < flux).then(|| raise_power_remedy(&format!("{base}.assumedFlux"), &row.id, "heat flux", "Wärmestrom", row.assumed_flux, flux));
+-        report.push(within_model(assess_covers(&format!("en1991.1-2.local-flux.{}", row.id), "DIN EN 1991-1-2", clause(), subject("assumedFlux"), copy("Heat flux ĥ of the flame below the ceiling", "Wärmestrom ĥ der Flamme unter der Decke"), Quantity::new(QuantityKind::Power, row.assumed_flux), Quantity::new(QuantityKind::Power, flux), copy(&format!("L_h = {l_h:.2} m, z' = {z_prime:.2} m, y = {y:.3}: ĥ = {:.1} kW/m²; the assumed flux is {:.1} kW/m².", flux / 1000.0, row.assumed_flux / 1000.0), &format!("L_h = {l_h:.2} m, z' = {z_prime:.2} m, y = {y:.3}: ĥ = {:.1} kW/m²; angesetzt sind {:.1} kW/m².", flux / 1000.0, row.assumed_flux / 1000.0)), annex, remedy), breach.as_ref()));
++        report.push(within_model(assess_covers_on(&format!("en1991.1-2.local-flux.{}", row.id), "DIN EN 1991-1-2", clause(), subject("assumedFlux"), copy("Heat flux ĥ of the flame below the ceiling", "Wärmestrom ĥ der Flamme unter der Decke"), Quantity::new(QuantityKind::Power, row.assumed_flux), Quantity::new(QuantityKind::Power, flux), copy(&format!("L_h = {l_h:.2} m, z' = {z_prime:.2} m, y = {y:.3}: ĥ = {:.1} kW/m²; the assumed flux is {:.1} kW/m².", flux / 1000.0, row.assumed_flux / 1000.0), &format!("L_h = {l_h:.2} m, z' = {z_prime:.2} m, y = {y:.3}: ĥ = {:.1} kW/m²; angesetzt sind {:.1} kW/m².", flux / 1000.0, row.assumed_flux / 1000.0)), annex, remedy, &bounds_basis), breach.as_ref()));
+     } else if row.ceiling_height > z0 {
+         let (_, _, theta) = part_1_2::local_fire(row.fire_diameter, row.heat_release_rate, row.ceiling_height);
+         report.push(info_check_on(format!("en1991.1-2.local-plume.{}", row.id), "DIN EN 1991-1-2", clause(), subject("ceilingHeight"), copy("Plume temperature at the ceiling", "Plumetemperatur an der Decke"), temp(theta + 273.15), copy(&format!("The flame (L_f = {lf:.2} m) does not reach the ceiling at {:.2} m: θ(H) = {theta:.0} °C (at most 900 °C).", row.ceiling_height), &format!("Die Flamme (L_f = {lf:.2} m) erreicht die Decke auf {:.2} m nicht: θ(H) = {theta:.0} °C (höchstens 900 °C).", row.ceiling_height)), annex, &[part_1_2::LOCAL_FIRE_NDP]));
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+index 04d684d..0445c9d 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/📇️catalogue/🦀️.rs
+@@ -311,6 +311,35 @@ async fn validity_ranges_stay_open_and_limits_fail_with_remedies() {
+     assert!(fail.utilization > 1.0);
+ }
+ 
++/// 🔖 A design case cites every registry limit its result rests on, so it is open while the row is unverified, and a plain geometric result does not.
++#[test]
++fn design_cases_cite_the_limits_they_read() {
++    use semio_s_plugin_norm_compliance::CheckStatus;
++    let fire = en("fire").with_n("a_f", 50.0).with_n("a_t", 184.84).with_n("a_v", 5.0).with_n("h_eq", 2.0).with_n("b", 1160.0).with_n("q_fd_mj", 336.0);
++    let silo = en("silo").with_n("hc", 20.0).with_n("dc", 10.0).with_n("gamma", 9000.0);
++    let cases: [(&str, Case, &[&str], &[&str]); 7] = [
++        ("E12.02", fire, &["theta_max", "validity_q", "validity_o", "validity_geometry"][..], &["1-2.parametric-curve", "1-2.parametric-o-min", "1-2.parametric-o-max", "1-2.parametric-qtd-min", "1-2.parametric-qtd-max", "1-2.parametric-area-max", "1-2.parametric-height-max", "1-2.parametric-b-min", "1-2.parametric-b-max"][..]),
++        ("E13.06", en("drift").with_n("h", 1.5).with_n("s_k", 1100.0), &["mu2_raw", "mu2", "l_s"], &["1-3.snow-density", "1-3.drift-length-min", "1-3.drift-length-max"]),
++        ("E13.10", en("period").with_n("v", 0.4).with_n("n_years", 50.0), &["factor"], &["1-3.snow-probability-max"]),
++        ("E14.06", en("wind").with_n("p", 0.02), &["c_prob"], &["1-4.prob-shape", "1-4.prob-exponent"]),
++        ("E16.01", en("stage").with_n("duration_days", 2.0).with_n("v_b", 25.0), &["c_prob", "snow_probability", "v_b", "q_b"], &["1-3.snow-probability-max", "1-4.prob-shape", "1-4.prob-exponent"]),
++        ("E16.03", en("short").with_n("p", 0.2).with_n("v_b", 25.0), &["c_prob", "v_b", "q_b"], &["1-4.prob-shape", "1-4.prob-exponent"]),
++        ("E4.01", silo.clone(), &["slenderness"], &["4.slenderness-retaining-max", "4.slenderness-squat-max", "4.slenderness-slender-min"]),
++    ];
++    for (entry, case, keys, ids) in cases {
++        let results = evaluate_case(entry, &case);
++        for key in keys {
++            let check = results.iter().find(|check| check.id.contains(&format!(".{key}."))).unwrap_or_else(|| panic!("{entry} yields {key}"));
++            assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{}", check.id);
++            for id in ids {
++                assert!(check.ndps().iter().any(|cited| *cited == format!("ndp.en1991.{id}")), "{} cites {id}: {:?}", check.id, check.ndps());
++            }
++        }
++    }
++    let mass = evaluate_case("E4.01", &silo).into_iter().find(|check| check.id.contains(".mass.")).expect("mass");
++    assert_eq!((mass.status, mass.ndps().len()), (CheckStatus::Info, 0));
++}
++
+ #[semio_framework_async_macros::async_test]
+ async fn german_natural_fire_uses_annex_bb_and_excludes_en_annexes_a_and_f() {
+     use semio_s_plugin_norm_compliance::CheckStatus;

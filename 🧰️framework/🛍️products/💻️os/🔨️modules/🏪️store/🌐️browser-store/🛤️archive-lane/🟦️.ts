@@ -1,4 +1,6 @@
-import {browserStoreRefusalV1,createBrowserStoreV1,BROWSER_STORE_POLICY_V1,type BrowserStoreChannelV1,type BrowserStoreNoticeV1,type BrowserStoreV1} from "../🟦️.ts";
+import {browserStoreRefusalV1,createBrowserStoreV1,BROWSER_STORE_POLICY_V1,type BrowserStoreChannelV1,type BrowserStoreNoticeV1,type BrowserStoreV1,type BrowserCustodyAuthorityV1} from "../🟦️.ts";
+import {browserCustodyHolderV1,withBrowserCustodyV1} from "../🔒️custody/🟦️.ts";
+import {withActiveBrowserCustodyV1} from "../🔒️custody/🧱️active/🟦️.ts";
 import {openIndexedRecordStoreV1} from "../🗄️indexed-db/🟦️.ts";
 
 export type ArchiveResponseV1=Readonly<{ok:boolean;status:number;statusText:string;headers:Readonly<{get(name:string):string|null}>;json():Promise<unknown>;text():Promise<string>;arrayBuffer():Promise<ArrayBuffer>}>;
@@ -9,13 +11,15 @@ const respond=(status:number,body:Uint8Array=new Uint8Array(),headers:Readonly<R
 
 /** 🛤️ The browser store behind the four things the folder lane asks of its transport: read the archive, write it whole, hear of another writer, and learn when a write is confirmed. A write carries the epoch its tab claimed; a tab without one, or whose claim another tab replaced, writes nothing. */
 export type BrowserArchiveLaneV1=Readonly<{
- request(documentId:string,init?:Readonly<{method?:"GET"|"PUT";body?:ArrayBuffer|Uint8Array;schema?:string;references?:readonly string[];epoch?:number}>):Promise<ArchiveResponseV1>;
+ request(documentId:string,init?:Readonly<{method?:"GET"|"PUT";body?:ArrayBuffer|Uint8Array;schema?:string;references?:readonly string[];epoch?:number;custody?:BrowserCustodyAuthorityV1}>):Promise<ArchiveResponseV1>;
+ withWriterCustody<T>(documentId:string,epoch:number,run:(scope:Readonly<{custody:BrowserCustodyAuthorityV1;holder:string}>)=>Promise<T>):Promise<T>;
+ withCustody<T>(documentId:string,run:(scope:Readonly<{custody:BrowserCustodyAuthorityV1;holder:string}>)=>Promise<T>):Promise<T>;
  watch(documentId:string,changed:()=>void,signal:AbortSignal):void;
  release(documentId:string):void;
  announce(documentId:string,references:readonly string[]):void;
 }>;
 
-export function createBrowserArchiveLaneV1(open:()=>Promise<BrowserStoreV1>,channel?:Pick<BrowserStoreChannelV1,"postMessage">):BrowserArchiveLaneV1{
+export function createBrowserArchiveLaneV1(open:()=>Promise<BrowserStoreV1>,channel?:Pick<BrowserStoreChannelV1,"postMessage">,locks:Pick<LockManager,"request">|undefined=typeof navigator==="undefined"?undefined:navigator.locks):BrowserArchiveLaneV1{
  let opened:Promise<BrowserStoreV1>|undefined;
  const revisions=new Map<string,number>();
  const store=():Promise<BrowserStoreV1>=>opened??=open().catch(error=>{opened=undefined;throw error;});
@@ -31,13 +35,18 @@ export function createBrowserArchiveLaneV1(open:()=>Promise<BrowserStoreV1>,chan
      revisions.set(id,found.revision);
      return respond(200,found.bytes,found.recovered?{[ARCHIVE_REFUSAL_HEADER_V1]:"recovered"}:{});
     }
-    if(init.epoch===undefined)return refused("follower");
-    const body=init.body instanceof Uint8Array?init.body:new Uint8Array(init.body!),written=await records.write(id,body,revisions.get(id)??null,{epoch:init.epoch,...init.schema===undefined?{}:{schema:init.schema},...init.references===undefined?{}:{references:init.references}});
+    if(init.epoch===undefined||init.custody===undefined)return refused("follower");
+    const archive=init.body;
+    if(archive===undefined||archive.byteLength===0)return refused("failed");
+    const body=archive instanceof Uint8Array?archive:new Uint8Array(archive);
+    const written=await records.write(id,body,revisions.get(id)??null,{epoch:init.epoch,custody:init.custody,...init.schema===undefined?{}:{schema:init.schema},...init.references===undefined?{}:{references:init.references}});
     if(!written.ok)return refused(written.reason);
     revisions.set(id,written.revision);
     return respond(200);
    }catch(error){return refused(browserStoreRefusalV1(error));}
   },
+  async withWriterCustody(id,epoch,run){const records=await store();return withBrowserCustodyV1(locks,id,async permit=>{const current=await records.authorizeWriterCustody(id,epoch,permit);return run({custody:{generation:current.generation,permit},holder:browserCustodyHolderV1(id,current.generation)});});},
+  async withCustody(id,run){return withActiveBrowserCustodyV1(await store(),locks,id,run);},
   watch(id,changed,signal){
    if(signal.aborted)return;
    void store().then(records=>{if(signal.aborted)return;const stop=records.subscribe(change=>{if(change.id===id&&change.revision!==null&&change.revision!==revisions.get(id))changed();});signal.addEventListener("abort",()=>{stop();release(id);},{once:true});},()=>undefined);

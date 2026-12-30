@@ -51,8 +51,7 @@ fn rebar_range_is_the_cracked_section_stress_plus_the_tension_stiffening_increme
 
 #[test]
 fn girder_detailing_limits_follow_the_catalogue_rules() {
-    assert!(rel(stud_cross_spacing_min_m(0.022, false), 0.055) < 1e-12);
-    assert!(rel(stud_cross_spacing_min_m(0.022, true), 0.088) < 1e-12);
+    assert!(rel(stud_cross_spacing_min_m(0.022), 0.088) < 1e-12);
     assert!(rel(min_transverse_reinforcement_m2_per_m(0.25), 5.0e-4) < 1e-12);
 }
 

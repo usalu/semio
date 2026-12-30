@@ -1,0 +1,699 @@
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 06:13:55
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/✅️check-results/🦀️.rs	2026-12-22 06:15:13
+@@ -631,6 +631,11 @@
+                 }
+             }
+         }
++        let cited = if self.not_applicable { &[][..] } else { &self.ndps[..] };
++        for entry in cited.iter().filter_map(|id| ndp(id)).filter(|entry| matches!(entry.source, NdpSource::OwnAssumption { .. })) {
++            let (en, de) = (source_text(&entry.source, &semio_ui_locale::Locale::En), source_text(&entry.source, &semio_ui_locale::Locale::De));
++            explanation = LocalizedCopy::new(format!("{} {en} ({})", explanation.en, entry.id).trim().to_owned(), format!("{} {de} ({})", explanation.de, entry.id).trim().to_owned());
++        }
+         let utilization = if status == CheckStatus::Fail { ratio(governing, 1.0).max(1.0) } else if governing.is_nan() { UTILIZATION_CAP } else { governing };
+         let missing = (status == CheckStatus::Fail && self.remedies.is_empty() && self.remedies_attached_by.is_none()).then(|| MissingRemedy { check_id: self.id.clone() });
+         let check = CheckResult {
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs	2026-12-17 18:40:13
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🦀️.rs	2026-12-22 06:15:13
+@@ -159,9 +159,13 @@
+     }
+ }
+ 
+-/// 📍️ The source locator of an NDP row in a locale: `Annex B` as `Anhang B`, `EN 772-1 Table A.1` as `EN 772-1 Tabelle A.1`.
+-pub fn locator_text(source: &NdpSource, locale: &semio_ui_locale::Locale) -> String {
+-    designator(source.locator, locale)
++/// 📍️ The source of an NDP row as one line in a locale: document, locator (`Annex B` as `Anhang B`) and edition, or the own assumption with its reason.
++pub fn source_text(source: &NdpSource, locale: &semio_ui_locale::Locale) -> String {
++    match (source, locale) {
++        (NdpSource::Norm { document, edition, locator }, _) => format!("{document} · {} · {edition}", designator(locator, locale)),
++        (NdpSource::OwnAssumption { reason }, semio_ui_locale::Locale::En) => format!("Own assumption, no norm value: {}", reason.en),
++        (NdpSource::OwnAssumption { reason }, semio_ui_locale::Locale::De) => format!("Eigene Annahme, kein Normwert: {}", reason.de),
++    }
+ }
+ 
+ impl fmt::Display for ClauseId {
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py	2026-12-22 06:13:55
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🏭️codegen/🐍️.py	2026-12-22 06:15:13
+@@ -33,6 +33,13 @@
+ def s(x): return json.dumps(x, ensure_ascii=False)
+ def v(x): return "Unset" if x is None else f"Number({float(x)!r})" if isinstance(x, (int, float)) else f"Text({s(x)})"
+ 
++def assumed(entry):
++    """✋️ Whether the row is an own assumption; refuses a source that is neither that nor a norm source."""
++    keys = set(entry["source"])
++    if keys == {"basis", "reason"} and entry["source"]["basis"] == "ownAssumption" and all(entry["source"]["reason"].get(language, "").strip() for language in ("en", "de")): return True
++    if keys == {"document", "edition", "locator"}: return False
++    sys.exit(f"{entry['id']}: the source is either a norm source (document, edition, locator) or an own assumption with a reason in English and German")
++
+ def tables(entries):
+     """🗂️ The rows of each table crate, in id order; refuses a code that no crate or two crates hold."""
+     owners = defaultdict(list)
+@@ -51,14 +58,19 @@
+     folder = out.with_suffix("")
+     files = {}
+     for key, es in sorted(parts.items()):
+-        count = Counter(t for e in es for t in (e["code"], e["source"]["document"], e["unit"], e["symbol"]) + (() if e["source"]["edition"] == PEND else (e["source"]["edition"],)) if len(t) > 2)
++        count = Counter(t for e in es for t in (e["code"], e["source"].get("document", ""), e["unit"], e["symbol"]) + (() if e["source"].get("edition", PEND) == PEND else (e["source"]["edition"],)) if len(t) > 2)
+         pool = {t: f"S{i}" for i, (t, n) in enumerate(count.most_common()) if n >= 4}
+         r = lambda x: pool.get(x) or s(x)
+-        L = [f"//! 🗃️ Static NDP rows of {key} generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.", "", "use semio_s_plugin_norm_ndp_model::NdpValue::*;", "use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};", ""]
++        constructors = "c, d, own" if any(assumed(e) for e in es) else "c, d"
++        L = [f"//! 🗃️ Static NDP rows of {key} generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.", "", "use semio_s_plugin_norm_ndp_model::NdpValue::*;", f"use semio_s_plugin_norm_ndp_model::{{{constructors}, NdpEntry}};", ""]
+         L += [f"const {n}: &str = {s(t)};" for t, n in pool.items()]
+         L += ["", f"/// 📊️ Registered NDPs and table cells of {key}.", "pub const ROWS: &[NdpEntry] = &["]
+         for e in es:
+             so = e["source"]
++            if assumed(e):
++                if "verified" in [e["status"], *(side["status"] for side in e.get("annexStatus", {}).values())]: sys.exit(f"{e['id']}: an own assumption can never be verified")
++                L.append(f'    own({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {v(e["naDe"])}, {r(e["unit"])}, {s(so["reason"]["en"])}, {s(so["reason"]["de"])}),')
++                continue
+             if e["recommended"] == e["naDe"]:
+                 head = f'c({s(e["id"])}, {r(e["code"])}, {s(e["clause"])}, {r(e["symbol"])}, {v(e["recommended"])}, {r(e["unit"])}, {r(so["document"])})'
+             else:
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-22 06:13:19
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json	2026-12-22 06:15:13
+@@ -75221,9 +75221,11 @@
+    "naDe": 200.0,
+    "unit": "",
+    "source": {
+-    "document": "semio assumption, no norm value",
+-    "edition": "none",
+-    "locator": "project limit (not in EN 1999-1-1 §7.2)"
++    "basis": "ownAssumption",
++    "reason": {
++     "en": "EN 1999-1-1 7.2.1(1) and its German annex leave the limit of vertical deflections to an agreement for each project; this repository assumes span/200, span/100 for a cantilever.",
++     "de": "EN 1999-1-1 7.2.1(1) und der deutsche Anhang überlassen die Grenze der vertikalen Durchbiegungen der Vereinbarung je Projekt; dieses Repository nimmt Stützweite/200 an, beim Kragarm Stützweite/100."
++    }
+    },
+    "status": "unverified",
+    "specRef": "assumption used by the artifact",
+@@ -76999,9 +77001,11 @@
+    "naDe": 0.8,
+    "unit": "",
+    "source": {
+-    "document": "semio assumption, no norm value",
+-    "edition": "none",
+-    "locator": "project limit (not in EN 1999-1-1 §7.2)"
++    "basis": "ownAssumption",
++    "reason": {
++     "en": "EN 1999-1-1 section 7 and its German annex set no stress limit for service loads; this repository assumes 0.8 f_o for the elastic stress.",
++     "de": "EN 1999-1-1 Abschnitt 7 und der deutsche Anhang nennen keine Spannungsgrenze für Gebrauchslasten; dieses Repository nimmt 0,8 f_o für die elastische Spannung an."
++    }
+    },
+    "status": "unverified",
+    "specRef": "assumption used by the artifact",
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs	2026-12-22 06:13:55
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1999/🦀️.rs	2026-12-22 06:15:22
+@@ -1,7 +1,7 @@
+ //! 🗃️ Static NDP rows of en1999 generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.
+ 
+ use semio_s_plugin_norm_ndp_model::NdpValue::*;
+-use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};
++use semio_s_plugin_norm_ndp_model::{c, d, own, NdpEntry};
+ 
+ const S0: &str = "EN 1999";
+ const S1: &str = "DIN EN 1999-1-1/NA";
+@@ -76,7 +76,7 @@
+     c("ndp.en1999.a-80.1", S0, "7.2", "?", Unset, "", S1).ed(S2),
+     c("ndp.en1999.a-81.1", S0, "2.3.5", "?", Unset, "", S1).ed(S2),
+     c("ndp.en1999.alpha-max", S0, "EN 1999-1-1 Table 6.4", "alpha_max", Number(1.25), "", S1),
+-    c("ndp.en1999.deflection-ratio", S0, "project limit (not in EN 1999-1-1 §7.2)", "deflection_ratio", Number(200.0), "", "semio assumption, no norm value").ed("none"),
++    own("ndp.en1999.deflection-ratio", S0, "project limit (not in EN 1999-1-1 §7.2)", "deflection_ratio", Number(200.0), Number(200.0), "", "EN 1999-1-1 7.2.1(1) and its German annex leave the limit of vertical deflections to an agreement for each project; this repository assumes span/200, span/100 for a cantilever.", "EN 1999-1-1 7.2.1(1) und der deutsche Anhang überlassen die Grenze der vertikalen Durchbiegungen der Vereinbarung je Projekt; dieses Repository nimmt Stützweite/200 an, beim Kragarm Stützweite/100."),
+     c("ndp.en1999.e2-10.1", S0, "8. Worked Examples EN 1999 (hand-checked)", "?", Unset, "", S1).ed(S2),
+     c("ndp.en1999.e2-11.1", S0, "8. Worked Examples EN 1999 (hand-checked)", "?", Unset, "", S1).ed(S2),
+     c("ndp.en1999.e2-12.1", S0, "8. Worked Examples EN 1999 (hand-checked)", "?", Unset, "", S1).ed(S2),
+@@ -168,7 +168,7 @@
+     c("ndp.en1999.shell-sigma-x-factor", S0, "EN 1999-1-5 §6 (axial, medium cylinder)", "0.605", Number(0.605), "", S4),
+     c("ndp.en1999.shell-tau-factor", S0, "EN 1999-1-5 §8 (shear, medium cylinder)", "0.75", Number(0.75), "", S4),
+     c("ndp.en1999.stiffener.edge-slenderness-limit", S0, "6.7.7 (longitudinal stiffeners, edge stiffener flexure)", "λ̄_s,max", Number(1.0), "", S1),
+-    c("ndp.en1999.stress-ratio", S0, "project limit (not in EN 1999-1-1 §7.2)", "stress_ratio", Number(0.8), "", "semio assumption, no norm value").ed("none"),
++    own("ndp.en1999.stress-ratio", S0, "project limit (not in EN 1999-1-1 §7.2)", "stress_ratio", Number(0.8), Number(0.8), "", "EN 1999-1-1 section 7 and its German annex set no stress limit for service loads; this repository assumes 0.8 f_o for the elastic stress.", "EN 1999-1-1 Abschnitt 7 und der deutsche Anhang nennen keine Spannungsgrenze für Gebrauchslasten; dieses Repository nimmt 0,8 f_o für die elastische Spannung an."),
+     c("ndp.en1999.table-8-2.e-max-offset", S0, "EN 1999-1-1 Table 8.2 (constant term of the maximum end and edge distance 4t + 40 mm)", "e_max offset", Number(0.04), "m", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
+     c("ndp.en1999.table-8-2.e-max-per-t", S0, "EN 1999-1-1 Table 8.2 (thickness factor of the maximum end and edge distance 4t + 40 mm)", "e_max/t", Number(4.0), "", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 4"),
+     c("ndp.en1999.table-8-2.e-min-over-d0", S0, "EN 1999-1-1 Table 8.2 (minimum end distance e1 and edge distance e2)", "e/d0", Number(1.2), "", S8).ed(S9).at("8.5.1(4), Table 8.2, e1 and e2, column 2"),
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🦀️.rs	2026-12-20 21:28:20
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🦀️.rs	2026-12-22 06:15:13
+@@ -2,7 +2,7 @@
+ 
+ #[path = "🗃️table.rs"]
+ mod table;
+-pub use semio_s_plugin_norm_ndp_model::{NdpEntry, NdpSource, NdpStatus, NdpValue};
++pub use semio_s_plugin_norm_ndp_model::{NdpEntry, NdpReason, NdpSource, NdpStatus, NdpValue};
+ pub use table::NDP_TABLE;
+ 
+ /// 🔍️ Binary-search lookup in the static, id-sorted table; no allocation.
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/🦀️.rs	2026-12-20 21:26:46
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🧱️model/🦀️.rs	2026-12-22 06:15:13
+@@ -1,4 +1,4 @@
+-//! 🧱️ Row model of the NDP registry: the value, source, status and row types plus the compact constructors the per-Eurocode table crates use. Leaf of the registry; lookups live in `semio-s-plugin-norm-ndp`.
++//! 🧱️ Row model of the NDP registry: the value, source (norm or own assumption), status and row types plus the compact constructors the per-Eurocode table crates use. Leaf of the registry; lookups live in `semio-s-plugin-norm-ndp`.
+ 
+ /// 🛡️ Whether an NDP value was double-keyed from the printed standard; only `Verified` may support a compliant verdict.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+@@ -15,14 +15,20 @@
+     Text(&'static str),
+ }
+ 
+-/// 📚️ Where a value comes from: standard, print edition and table or clause.
++/// 📚️ Where a value comes from: a norm (standard, print edition and table or clause), or no norm at all, then an own assumption with its reason.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+-pub struct NdpSource {
+-    pub document: &'static str,
+-    pub edition: &'static str,
+-    pub locator: &'static str,
++pub enum NdpSource {
++    Norm { document: &'static str, edition: &'static str, locator: &'static str },
++    OwnAssumption { reason: NdpReason },
+ }
+ 
++/// 🗣️ Why a value is assumed, in both languages.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct NdpReason {
++    pub en: &'static str,
++    pub de: &'static str,
++}
++
+ /// 🧾️ One NDP or table cell; `status` is `Verified` only when `status_en` and `status_de` are, because the value of each annex is double-keyed on its own; `id` is the stable key checks cite via [`CheckBuilder::ndp`]. The audit provenance (`specRef`, `asWritten`, `evidence`) lives in `🔣️.json` only, which keeps this runtime table compact.
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ pub struct NdpEntry {
+@@ -49,19 +55,33 @@
+ /// 🧱️ Builds a row with distinct EN-recommended and NA-DE values; same defaults as [`c`].
+ #[allow(clippy::too_many_arguments)]
+ pub const fn d(id: &'static str, code: &'static str, clause: &'static str, symbol: &'static str, recommended: NdpValue, na_de: NdpValue, unit: &'static str, document: &'static str) -> NdpEntry {
+-    NdpEntry { id, code, clause, symbol, recommended, na_de, unit, source: NdpSource { document, edition: PENDING, locator: clause }, status: NdpStatus::Unverified, status_en: NdpStatus::Unverified, status_de: NdpStatus::Unverified }
++    NdpEntry { id, code, clause, symbol, recommended, na_de, unit, source: NdpSource::Norm { document, edition: PENDING, locator: clause }, status: NdpStatus::Unverified, status_en: NdpStatus::Unverified, status_de: NdpStatus::Unverified }
+ }
+ 
++/// ✋️ Builds a row no norm gives a value for: an own assumption with its reason, unverified for good.
++#[allow(clippy::too_many_arguments)]
++pub const fn own(id: &'static str, code: &'static str, clause: &'static str, symbol: &'static str, recommended: NdpValue, na_de: NdpValue, unit: &'static str, en: &'static str, de: &'static str) -> NdpEntry {
++    let mut entry = d(id, code, clause, symbol, recommended, na_de, unit, "");
++    entry.source = NdpSource::OwnAssumption { reason: NdpReason { en, de } };
++    entry
++}
++
+ impl NdpEntry {
+     /// 📍️ Replaces the locator.
+     pub const fn at(mut self, locator: &'static str) -> Self {
+-        self.source.locator = locator;
++        self.source = match self.source {
++            NdpSource::Norm { document, edition, .. } => NdpSource::Norm { document, edition, locator },
++            NdpSource::OwnAssumption { .. } => panic!("an own assumption has no locator"),
++        };
+         self
+     }
+ 
+     /// 📅️ Records the print edition.
+     pub const fn ed(mut self, edition: &'static str) -> Self {
+-        self.source.edition = edition;
++        self.source = match self.source {
++            NdpSource::Norm { document, locator, .. } => NdpSource::Norm { document, edition, locator },
++            NdpSource::OwnAssumption { .. } => panic!("an own assumption has no print edition"),
++        };
+         self
+     }
+ 
+@@ -72,6 +92,7 @@
+ 
+     /// ✅️ Marks the EN-recommended value as verified; the row status follows once the NA-DE value is verified too.
+     pub const fn ver_en(mut self) -> Self {
++        assert!(matches!(self.source, NdpSource::Norm { .. }), "an own assumption can never be verified");
+         if !matches!(self.recommended, NdpValue::Unset) {
+             self.status_en = NdpStatus::Verified;
+         }
+@@ -81,6 +102,7 @@
+ 
+     /// ✅️ Marks the NA-DE value as verified; the row status follows once the EN-recommended value is verified too.
+     pub const fn ver_de(mut self) -> Self {
++        assert!(matches!(self.source, NdpSource::Norm { .. }), "an own assumption can never be verified");
+         if !matches!(self.na_de, NdpValue::Unset) {
+             self.status_de = NdpStatus::Verified;
+         }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry/🐍️.py	2026-12-20 21:28:21
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry/🐍️.py	2026-12-22 06:15:13
+@@ -49,7 +49,7 @@
+     rows = {}
+     for crate in sorted(TABLE.glob("*/🦀️.rs")):
+         for line in crate.read_text(encoding="utf-8").splitlines():
+-            m = re.match(r'    ([cd])\("([^"]+)",', line)
++            m = re.match(r'    (c|d|own)\("([^"]+)",', line)
+             if m:
+                 tokens = [(a and float(a), b) if a or b is not None else None for a, b in TOKEN.findall(line)] if False else [x for x in TOKEN.finditer(line)]
+                 values = [float(x.group(1)) if x.group(1) is not None else x.group(2) if x.group(0).startswith("Text") else None for x in tokens]
+@@ -70,7 +70,7 @@
+         kind, values, verified = rows[x["id"]]
+         assert verified == annex_verified(x), x["id"]
+         assert (x["status"] == "verified") == all(verified), x["id"]
+-        want = [x["recommended"], x["naDe"]] if kind == "d" else [x["recommended"]]
++        want = [x["recommended"], x["naDe"]] if kind != "c" else [x["recommended"]]
+         assert values[:len(want)] == [float(v) if isinstance(v, (int, float)) else v for v in want], (x["id"], values, want)
+ 
+ def evidence_invariants(e):
+@@ -162,7 +162,7 @@
+     ids = [x["id"] for x in e]
+     assert ids == sorted(ids) and len(set(ids)) == len(ids)
+     for x in e:
+-        assert x["code"] and x["clause"].strip() not in ("", "?") and x["source"]["document"] and x["status"] in ("verified", "unverified")
++        assert x["code"] and x["clause"].strip() not in ("", "?") and ("basis" in x["source"] or x["source"]["document"]) and x["status"] in ("verified", "unverified")
+     evidence_invariants(e)
+ 
+ 
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py	2026-12-22 06:13:55
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔖️ndp-registry-law/🐍️.py	2026-12-22 06:15:13
+@@ -21,9 +21,27 @@
+             bad.append((x["id"], "asWritten value"))
+     return bad
+ 
++ADMISSION = re.compile(r"assum|no norm value|semio", re.IGNORECASE)
++SOURCES = HERE.parent / "🧫️fixtures" / "🔖️ndp-source" / "🔣️.json"
++
++def unsourced(rows):
++    """📚️ The rows whose source is not exactly one of a norm source and an own assumption, whose norm source admits it is none, or whose assumption is verified."""
++    bad = []
++    for x in rows:
++        source = x["source"]
++        verified = "verified" in [x["status"], *(side["status"] for side in x.get("annexStatus", {}).values())]
++        if set(source) == {"basis", "reason"}:
++            if source["basis"] != "ownAssumption" or set(source["reason"]) != {"en", "de"} or not all(t.strip() for t in source["reason"].values()) or verified:
++                bad.append(x["id"])
++        elif set(source) != {"document", "edition", "locator"} or not source["document"].strip() or ADMISSION.search(source["document"]):
++            bad.append(x["id"])
++    return bad
++
+ def foreign_sources(rows):
+     bad = []
+     for x in rows:
++        if "document" not in x["source"]:
++            continue
+         number = x["code"].replace("EN ", "", 1) if re.fullmatch(r"EN \d+", x["code"]) else x["code"]
+         document = x["source"]["document"]
+         own = re.search(rf"(?<!\d){re.escape(number)}(?!\d)", document) or document.startswith(PRODUCT_STANDARDS.get(x["code"], ("\0",)))
+@@ -43,6 +61,10 @@
+ 
+ def sources(ctx):
+     rows = entries()
++    assert not unsourced(rows), f"rows without exactly one of a norm source and an own assumption: {unsourced(rows)[:10]}"
++    for case in json.loads(SOURCES.read_text(encoding="utf-8"))["cases"]:
++        row = dict(rows[0], id="ndp.en1990.case", code="EN 1990", **case["row"])
++        assert bool(unsourced([row]) or foreign_sources([row])) != case["valid"], case["id"]
+     foreign = foreign_sources(rows)
+     assert not foreign, f"rows citing a document outside their code family: {foreign[:10]} ({len(foreign)})"
+     wrong = [dict(rows[0], code="EN 1998", id="ndp.en1998.x", source={"document": "DIN EN 1997-1/NA:2023-11"})]
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts	2026-12-20 21:28:21
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️check-report-fixture/🟦️.ts	2026-12-22 06:15:13
+@@ -49,4 +49,11 @@
+     expect(new Set(ids).size).toBe(ids.length);
+     expect(validate({ entries: [{ ...registry.entries[0], status: "maybe" }] })).toBe(false);
+   });
++
++  test("an NDP row has exactly one of a norm source and an own assumption", () => {
++    const vectors = JSON.parse(readFileSync(join(here, "../🧫️fixtures/🔖️ndp-source/🔣️.json"), "utf8")) as { cases: { id: string; valid: boolean; row: { source: unknown; status: string } }[] };
++    const registry = JSON.parse(readFileSync(join(here, "../../📜️annex-and-tables/🔖️ndp/🔣️.json"), "utf8"));
++    const validate = semioSchemaAjvV1({ strict: true }).compile({ ...schema, $ref: "#/definitions/NdpEntry", required: undefined, properties: undefined, additionalProperties: undefined, type: undefined });
++    for (const item of vectors.cases) expect([item.id, validate({ ...registry.entries[0], ...item.row })]).toEqual([item.id, item.valid]);
++  });
+ });
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:13:55
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 06:15:13
+@@ -331,7 +331,7 @@
+     assert!(std::ptr::eq(ndp(first.id).expect("first"), first));
+     assert!(ndp("ndp.does.not.exist").is_none());
+     assert!(!ndp_is_verified("ndp.does.not.exist"));
+-    assert!(NDP_TABLE.iter().all(|entry| entry.status == NdpStatus::Unverified || (!entry.source.edition.is_empty() && !entry.source.document.is_empty())));
++    assert!(NDP_TABLE.iter().all(|entry| entry.status == NdpStatus::Unverified || matches!(entry.source, NdpSource::Norm { document, edition, .. } if !edition.is_empty() && !document.is_empty())));
+     assert_eq!(unverified_ndp_entries().count(), NDP_TABLE.iter().filter(|entry| entry.status == NdpStatus::Unverified).count());
+     assert!(NDP_TABLE.iter().any(|entry| entry.status == NdpStatus::Verified) && unverified_ndp_entries().next().is_some());
+     assert!(NDP_TABLE.iter().all(|entry| ndp_is_verified(entry.id) == (entry.status == NdpStatus::Verified)));
+@@ -351,8 +351,10 @@
+         assert_eq!(json["code"], entry.code);
+         assert_eq!(json["clause"], entry.clause);
+         assert_eq!(json["symbol"], entry.symbol);
+-        assert_eq!(json["source"]["edition"], entry.source.edition);
+-        assert_eq!(json["source"]["document"], entry.source.document);
++        match entry.source {
++            NdpSource::Norm { document, edition, .. } => assert_eq!((json["source"]["document"].as_str(), json["source"]["edition"].as_str()), (Some(document), Some(edition)), "{}", entry.id),
++            NdpSource::OwnAssumption { reason } => assert_eq!((json["source"]["basis"].as_str(), json["source"]["reason"]["en"].as_str(), json["source"]["reason"]["de"].as_str()), (Some("ownAssumption"), Some(reason.en), Some(reason.de)), "{}", entry.id),
++        }
+         assert_eq!(json["status"] == "verified", entry.status == NdpStatus::Verified);
+         let annex_side = |key: &str| json.get("annexStatus").map_or(json["status"] == "verified", |per| per[key]["status"] == "verified");
+         assert_eq!(annex_side("en"), entry.status_en == NdpStatus::Verified, "{} EN", entry.id);
+@@ -765,4 +767,12 @@
+         }).collect();
+         assert_eq!(governing_check(&checks).map(|check| check.id.as_str()), case["governing"].as_str(), "{}", case["id"]);
+     }
++}
++
++#[test]
++fn a_check_on_an_own_assumption_is_unverified_and_names_it() {
++    let check = pass_with(&["ndp.en1999.deflection-ratio"]);
++    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
++    assert!(check.explanation.en.contains("Own assumption, no norm value: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.en);
++    assert!(check.explanation.de.contains("Eigene Annahme, kein Normwert: EN 1999-1-1 7.2.1(1)"), "{}", check.explanation.de);
+ }
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-source/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-source/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-source/🔣️.json	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧪️tests/🧫️fixtures/🔖️ndp-source/🔣️.json	2026-12-22 06:15:13
+@@ -0,0 +1,133 @@
++{
++  "description": "📚️ Language-neutral vectors of an NDP row's source: exactly one of a norm source and an own assumption with a bilingual reason; an assumption is never verified.",
++  "cases": [
++    {
++      "id": "norm-source",
++      "valid": true,
++      "row": {
++        "source": {
++          "document": "DIN EN 1990:2021-10",
++          "edition": "2021-10",
++          "locator": "A1.1"
++        },
++        "status": "verified"
++      }
++    },
++    {
++      "id": "source-not-yet-found",
++      "valid": true,
++      "row": {
++        "source": {
++          "document": "EN 1990",
++          "edition": "to be recorded at verification",
++          "locator": "A1.1"
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "own-assumption",
++      "valid": true,
++      "row": {
++        "source": {
++          "basis": "ownAssumption",
++          "reason": {
++            "en": "No norm gives a value.",
++            "de": "Keine Norm nennt einen Wert."
++          }
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "assumption-verified",
++      "valid": false,
++      "row": {
++        "source": {
++          "basis": "ownAssumption",
++          "reason": {
++            "en": "No norm gives a value.",
++            "de": "Keine Norm nennt einen Wert."
++          }
++        },
++        "status": "verified"
++      }
++    },
++    {
++      "id": "assumption-without-german",
++      "valid": false,
++      "row": {
++        "source": {
++          "basis": "ownAssumption",
++          "reason": {
++            "en": "Assumed."
++          }
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "both",
++      "valid": false,
++      "row": {
++        "source": {
++          "document": "DIN EN 1990:2021-10",
++          "edition": "2021-10",
++          "locator": "A1.1",
++          "basis": "ownAssumption",
++          "reason": {
++            "en": "No norm gives a value.",
++            "de": "Keine Norm nennt einen Wert."
++          }
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "neither",
++      "valid": false,
++      "row": {
++        "source": {},
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "free-text-as-source",
++      "valid": false,
++      "row": {
++        "source": {
++          "document": "DIN EN 1990, semio assumption",
++          "edition": "2021-10",
++          "locator": "A1.1"
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "admission-as-source",
++      "valid": false,
++      "row": {
++        "source": {
++          "document": "EN 1990: no norm value",
++          "edition": "2021-10",
++          "locator": "A1.1"
++        },
++        "status": "unverified"
++      }
++    },
++    {
++      "id": "unknown-basis",
++      "valid": false,
++      "row": {
++        "source": {
++          "basis": "guess",
++          "reason": {
++            "en": "No norm gives a value.",
++            "de": "Keine Norm nennt einen Wert."
++          }
++        },
++        "status": "unverified"
++      }
++    }
++  ]
++}
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql	2026-12-13 20:29:03
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔗️.graphql	2026-12-22 06:15:55
+@@ -121,11 +121,7 @@
+   unverified
+ }
+ scalar NdpValue
+-type NdpSource {
+-  document: String!
+-  edition: String!
+-  locator: String!
+-}
++scalar NdpSource
+ type NdpAnnexVerification {
+   status: NdpStatus!
+   evidence: String!
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json	2026-12-13 20:29:26
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🔣️.json	2026-12-22 06:15:13
+@@ -410,24 +410,49 @@
+       ]
+     },
+     "NdpSource": {
+-      "type": "object",
+-      "additionalProperties": false,
+-      "required": [
+-        "document",
+-        "edition",
+-        "locator"
+-      ],
+-      "properties": {
+-        "document": {
+-          "type": "string"
++      "oneOf": [
++        {
++          "title": "NdpNormSource",
++          "description": "📚️ A norm source: the document, its print edition and the table or clause.",
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "document",
++            "edition",
++            "locator"
++          ],
++          "properties": {
++            "document": {
++              "type": "string",
++              "pattern": "^(?![\\s\\S]*([Aa]ssum|[Nn]o norm value|[Ss]emio))[\\s\\S]+$"
++            },
++            "edition": {
++              "type": "string"
++            },
++            "locator": {
++              "type": "string"
++            }
++          }
+         },
+-        "edition": {
+-          "type": "string"
+-        },
+-        "locator": {
+-          "type": "string"
++        {
++          "title": "NdpOwnAssumption",
++          "description": "✋️ No norm value exists: a value this repository assumes, with the reason. It is never verified.",
++          "type": "object",
++          "additionalProperties": false,
++          "required": [
++            "basis",
++            "reason"
++          ],
++          "properties": {
++            "basis": {
++              "const": "ownAssumption"
++            },
++            "reason": {
++              "$ref": "#/definitions/LocalizedCopy"
++            }
++          }
+         }
+-      }
++      ]
+     },
+     "NdpAnnexVerification": {
+       "type": "object",
+@@ -463,6 +488,54 @@
+     },
+     "NdpEntry": {
+       "type": "object",
++      "if": {
++        "type": "object",
++        "properties": {
++          "source": {
++            "type": "object",
++            "required": [
++              "basis"
++            ],
++            "properties": {
++              "basis": {
++                "const": "ownAssumption"
++              }
++            }
++          }
++        },
++        "required": [
++          "source"
++        ]
++      },
++      "then": {
++        "type": "object",
++        "properties": {
++          "status": {
++            "const": "unverified"
++          },
++          "annexStatus": {
++            "type": "object",
++            "properties": {
++              "en": {
++                "type": "object",
++                "properties": {
++                  "status": {
++                    "const": "unverified"
++                  }
++                }
++              },
++              "naDe": {
++                "type": "object",
++                "properties": {
++                  "status": {
++                    "const": "unverified"
++                  }
++                }
++              }
++            }
++          }
++        }
++      },
+       "additionalProperties": false,
+       "required": [
+         "id",
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto	2026-12-13 20:29:03
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🛰️.proto	2026-12-22 06:15:55
+@@ -126,9 +126,7 @@
+   bytes value = 1;
+ }
+ message NdpSource {
+-  string document = 1;
+-  string edition = 2;
+-  string locator = 3;
++  bytes value = 1;
+ }
+ message NdpAnnexVerification {
+   NdpStatus status = 1;
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts	2026-12-13 20:29:36
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🧬️schema/🟦️.ts	2026-12-22 06:15:55
+@@ -1,7 +1,7 @@
+ /** ⚖️ `CheckReport` wire twin: the compliance report every norm artifact's checks produce, exactly as `./🦀️.rs` writes it. Generated from `./🔣️.json`
+  * by `repo schema twins generate`; readers judge structure, the schema's bounds stay Ajv's.
+  * @see ./🔣️.json */
+-import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLiteral, normWireNumber, normWireObject, normWireOptional, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
++import { normWireAny, normWireArray, normWireBoolean, normWireInteger, normWireLiteral, normWireNumber, normWireObject, normWireOptional, normWirePattern, normWireRange, normWireRef, normWireRequired, normWireString, type NormWireReader } from "../../📇️registry/🧬️contract/🟦️.ts";
+ 
+ export interface CheckReport {
+   summary: CheckReportSummary;
+@@ -101,11 +101,7 @@
+ 
+ export type NdpValue = null | number | string;
+ 
+-export interface NdpSource {
+-  document: string;
+-  edition: string;
+-  locator: string;
+-}
++export type NdpSource = { document: string; edition: string; locator: string; } | { basis: "ownAssumption"; reason: LocalizedCopy; };
+ 
+ export interface NdpAnnexVerification {
+   status: NdpStatus;
+@@ -154,7 +150,7 @@
+ export const parseCheckReportSummary: NormWireReader<CheckReportSummary> = normWireObject<CheckReportSummary>({ total: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), pass: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), warning: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), fail: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), notApplicable: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), unverified: normWireRequired(normWireRange(normWireInteger, {"minimum":0})), worstUtilization: normWireRequired(normWireNumber), complies: normWireRequired(normWireBoolean), parts: normWireRequired(normWireArray(normWireRef(() => parsePartVerdict))), info: normWireRequired(normWireRange(normWireInteger, {"minimum":0})) });
+ export const parseNdpStatus: NormWireReader<NdpStatus> = normWireLiteral("verified", "unverified");
+ export const parseNdpValue: NormWireReader<NdpValue> = normWireAny<[null, number, string]>(normWireLiteral(null), normWireNumber, normWireString);
+-export const parseNdpSource: NormWireReader<NdpSource> = normWireObject<NdpSource>({ document: normWireRequired(normWireString), edition: normWireRequired(normWireString), locator: normWireRequired(normWireString) });
++export const parseNdpSource: NormWireReader<NdpSource> = normWireAny<[{ document: string; edition: string; locator: string; }, { basis: "ownAssumption"; reason: LocalizedCopy; }]>(normWireObject<{ document: string; edition: string; locator: string; }>({ document: normWireRequired(normWirePattern(normWireString, "^(?![\\s\\S]*([Aa]ssum|[Nn]o norm value|[Ss]emio))[\\s\\S]+$")), edition: normWireRequired(normWireString), locator: normWireRequired(normWireString) }), normWireObject<{ basis: "ownAssumption"; reason: LocalizedCopy; }>({ basis: normWireRequired(normWireLiteral("ownAssumption")), reason: normWireRequired(normWireRef(() => parseLocalizedCopy)) }));
+ export const parseNdpAnnexVerification: NormWireReader<NdpAnnexVerification> = normWireObject<NdpAnnexVerification>({ status: normWireRequired(normWireRef(() => parseNdpStatus)), evidence: normWireRequired(normWireString) });
+ export const parseNdpAnnexStatus: NormWireReader<NdpAnnexStatus> = normWireObject<NdpAnnexStatus>({ en: normWireRequired(normWireRef(() => parseNdpAnnexVerification)), naDe: normWireRequired(normWireRef(() => parseNdpAnnexVerification)) });
+ export const parseNdpEntry: NormWireReader<NdpEntry> = normWireObject<NdpEntry>({ id: normWireRequired(normWireString), code: normWireRequired(normWireString), part: normWireRequired(normWireString), clause: normWireRequired(normWireString), symbol: normWireRequired(normWireString), unit: normWireRequired(normWireString), specRef: normWireRequired(normWireString), asWritten: normWireRequired(normWireString), recommended: normWireRequired(normWireRef(() => parseNdpValue)), naDe: normWireRequired(normWireRef(() => parseNdpValue)), source: normWireRequired(normWireRef(() => parseNdpSource)), status: normWireRequired(normWireRef(() => parseNdpStatus)), evidence: normWireRequired(normWireString), annexStatus: normWireOptional(normWireRef(() => parseNdpAnnexStatus)) });
+diff -ruN -x __pycache__ a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs	2026-12-20 21:31:51
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs	2026-12-22 06:15:13
+@@ -447,7 +447,7 @@
+                 ndp_value_text(de, entry.unit, locale),
+             );
+             let mut item = ui::tree_item(norm_ui_label(format!("{} · {} [{badge}]", entry.symbol, semio_s_plugin_norm_compliance::designator(entry.clause, &locale)))?).try_id(&row_id).map_err(|_| ui_error("ui.node.id"))?.description(ui_text(description)?);
+-            item = item.try_child(tree_item_desc(format!("{row_id}.source"), norm_ui_label(chrome("Source", "Quelle", locale))?, Some(format!("{} · {} · {}", entry.source.document, semio_s_plugin_norm_compliance::locator_text(&entry.source, &locale), entry.source.edition)))?).map_err(|_| ui_error("ui.node.child"))?;
++            item = item.try_child(tree_item_desc(format!("{row_id}.source"), norm_ui_label(chrome("Source", "Quelle", locale))?, Some(semio_s_plugin_norm_compliance::source_text(&entry.source, &locale)))?).map_err(|_| ui_error("ui.node.child"))?;
+             if let NdpValue::Number(active) = row.active {
+                 for (index, (_, path, value)) in bound.iter().filter(|(id, _, value)| *id == entry.id && (value - active).abs() > f64::EPSILON).enumerate() {
+                     let args = action_args_map(vec![("path", ui_value_text(path)?), ("value", UiValue::Number(active))])?;

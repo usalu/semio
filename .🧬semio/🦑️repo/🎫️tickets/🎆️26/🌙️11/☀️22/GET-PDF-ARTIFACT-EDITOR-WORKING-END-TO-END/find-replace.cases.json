@@ -1,0 +1,45 @@
+{
+  "query": "target",
+  "replacement": "beacon",
+  "original": [
+    "First target",
+    "Second target",
+    "Third TARGET"
+  ],
+  "single": [
+    "First target",
+    "Second beacon",
+    "Third TARGET"
+  ],
+  "all": [
+    "First beacon",
+    "Second beacon",
+    "Third TARGET"
+  ],
+  "labels": {
+    "en": {
+      "family": "Find and replace",
+      "allMatches": "3 matches",
+      "caseMatches": "2 matches",
+      "first": "1 of 2",
+      "second": "2 of 2",
+      "remaining": [
+        "1 match",
+        "1 of 1"
+      ],
+      "none": "No matches"
+    },
+    "de": {
+      "family": "Suchen und ersetzen",
+      "allMatches": "3 Treffer",
+      "caseMatches": "2 Treffer",
+      "first": "1 von 2",
+      "second": "2 von 2",
+      "remaining": [
+        "1 Treffer",
+        "1 von 1"
+      ],
+      "none": "Keine Treffer"
+    }
+  }
+}

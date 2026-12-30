@@ -1,0 +1,5 @@
+# Keyboard editing of linear vertices
+
+The linear target inspector now has a labelled English/German text control for one-based point number and x,y coordinates. It uses the existing change-rules command, validates finite coordinates and the entire resulting curve, and emits the existing guarded ChangeLinear mutation so a running solver can retarget. This single field supports all points without creating a control per vertex. The existing whole-curve field remains available.
+
+A neutral fixture covers a middle point and malformed, out-of-range, non-finite and degenerate entries; Rust tests check the mutation route and bilingual inspector assembly. An isolated stable-Rust harness ran the actual extracted parser branch with typed stand-ins and a simplified degenerate-curve validator; the valid and invalid inputs passed. Full framework validation, mounted keyboard navigation, solver retarget and native crate tests were not run. Harness inputs remain in the ticket and the generated binary was removed.

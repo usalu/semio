@@ -1,0 +1,8 @@
+{
+  "command": "os.print-document",
+  "pages": [
+    "<svg><text>First</text></svg>",
+    "<svg>Second &amp; café</svg>",
+    "<svg><text>First</text></svg>"
+  ]
+}

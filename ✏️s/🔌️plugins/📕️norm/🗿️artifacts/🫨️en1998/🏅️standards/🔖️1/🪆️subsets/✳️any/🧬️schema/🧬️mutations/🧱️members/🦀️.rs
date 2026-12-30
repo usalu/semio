@@ -27,11 +27,11 @@ pub mod change_member_omega_wd;
 
 pub use semio_s_artifact_norm_en1998_mut_members_masonry_member::{change_masonry_wall_ratio, change_member_steel_section_class};
 
-pub use semio_s_artifact_norm_en1998_mut_members_assessment::{change_assessment_gamma_el, change_assessment_knowledge_level, change_assessment_limit_state, change_assessment_rkn, change_assessment_supported_building_id, insert_assessment, remove_assessment, change_assessment_analysis_method};
+pub use semio_s_artifact_norm_en1998_mut_members_assessment::{change_assessment_gamma_el, change_assessment_knowledge_level, change_assessment_limit_state, change_assessment_rkn, change_assessment_supported_building_id, change_assessment_retrofit_source, insert_assessment, remove_assessment, change_assessment_analysis_method};
 
 pub use semio_s_artifact_norm_en1998_mut_members_wall_rows::{change_member_effective_stiffness_basis, change_member_effective_stiffness_ratio, change_member_wall_poisson_ratio, change_member_wall_start_x_m, change_member_wall_start_y_m, change_member_wall_length_m, change_member_wall_direction_rad, change_member_wall_storey_id};
 
-pub use semio_s_artifact_norm_en1998_mut_members_wall::{change_member_fastener_diameter_mm, change_member_timber_thickness_mm, change_member_wall_thickness_m, change_member_wall_eff_height_m, change_assessment_chord_demand_rad, change_assessment_chord_yield_rad, change_assessment_chord_ult_rad};
+pub use semio_s_artifact_norm_en1998_mut_members_wall::{change_member_fastener_diameter_mm, change_member_timber_thickness_mm, change_member_wall_thickness_m, change_member_wall_eff_height_m, change_assessment_chord_demand_rad, change_assessment_chord_yield_rad, change_assessment_retrofit_yield_rad, change_assessment_chord_ult_rad, change_assessment_retrofit_ult_rad};
 
 pub use semio_s_artifact_norm_en1998_mut_assess_section::{change_assessment_shear_force_demand_n, change_assessment_section_depth_m, change_assessment_section_width_m, change_assessment_eff_depth_m, change_assessment_shear_span_m, change_assessment_axial_force_n, change_assessment_diag_reinf_ratio, change_assessment_shear_crack};
 
@@ -50,7 +50,7 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(tag = "mutation", rename_all = "camelCase"))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, group)]
 #[value(wire_variants, tag = "mutation", rename_all = "camelCase")]
 pub enum MembersMutation {
     ChangeMemberDetailing(change_member_detailing::ChangeMemberDetailing),

@@ -1,0 +1,6 @@
+{
+  "cases":[
+    {"file":"energy-4.ifc","edition":"IFC4","product":3289,"name":"Current selected space","triangles":3624},
+    {"file":"energy-2x3.ifc","edition":"IFC2X3","product":16515,"name":"Current selected space","triangles":3624}
+  ]
+}

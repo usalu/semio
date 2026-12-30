@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json",
   "title": "Vdi3805Snapshot",
   "type": "object",
   "additionalProperties": false,
@@ -52,7 +52,16 @@
       "x-semio-state": "artifact"
     },
     "limits": {
-      "$ref": "#/$defs/SecurityLimits"
+      "$ref": "#/$defs/SecurityLimits",
+      "x-semio-state": "artifact"
+    },
+    "statedZeros": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/StatedZero"
+      },
+      "x-semio-state": "artifact"
     }
   },
   "$defs": {
@@ -133,27 +142,6 @@
             "precision": 0
           },
           "maximum": 4294967295
-        }
-      },
-      "x-semio-formats": [
-        "🔣️jsonschema",
-        "🟦️typescript",
-        "🔗️graphql",
-        "🛰️protobuf"
-      ]
-    },
-    "ExtensionFields": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "fields"
-      ],
-      "properties": {
-        "fields": {
-          "type": "object",
-          "additionalProperties": {
-            "type": "string"
-          }
         }
       },
       "x-semio-formats": [
@@ -480,7 +468,8 @@
               "type": "array",
               "items": {
                 "$ref": "#/$defs/GenericAttribute"
-              }
+              },
+              "default": []
             }
           }
         }
@@ -604,70 +593,6 @@
         "🛰️protobuf"
       ]
     },
-    "Product": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "identity",
-        "title",
-        "sheet",
-        "records",
-        "configuration",
-        "accessories",
-        "components",
-        "extensions"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "identity": {
-          "$ref": "#/$defs/ProductIdentity"
-        },
-        "title": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/LocalizedText"
-          }
-        },
-        "sheet": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 65535
-        },
-        "records": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/NativeRecord"
-          }
-        },
-        "configuration": {
-          "$ref": "#/$defs/Configuration"
-        },
-        "accessories": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/AccessoryLink"
-          }
-        },
-        "components": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/CompositionLink"
-          }
-        },
-        "extensions": {
-          "$ref": "#/$defs/ExtensionFields"
-        }
-      },
-      "x-semio-formats": [
-        "🔣️jsonschema",
-        "🟦️typescript",
-        "🔗️graphql",
-        "🛰️protobuf"
-      ]
-    },
     "ManufacturerCatalog": {
       "type": "object",
       "additionalProperties": false,
@@ -683,11 +608,11 @@
         "products": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/Product"
+            "$ref": "#/$defs/CatalogueProduct"
           }
         },
         "extensions": {
-          "$ref": "#/$defs/ExtensionFields"
+          "$ref": "#/$defs/ExtensionBag"
         }
       },
       "x-semio-formats": [
@@ -853,52 +778,6 @@
         "🛰️protobuf"
       ]
     },
-    "GeometryConnection": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "medium",
-        "position",
-        "direction"
-      ],
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "medium": {
-          "type": "string"
-        },
-        "position": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3
-        },
-        "direction": {
-          "type": "array",
-          "items": {
-            "type": "number"
-          },
-          "minItems": 3,
-          "maxItems": 3
-        },
-        "diameterMm": {
-          "type": [
-            "number",
-            "null"
-          ]
-        }
-      },
-      "x-semio-formats": [
-        "🔣️jsonschema",
-        "🟦️typescript",
-        "🔗️graphql",
-        "🛰️protobuf"
-      ]
-    },
     "ParametricGeometry": {
       "title": "ParametricGeometry",
       "type": "object",
@@ -911,7 +790,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[^.\\]=]+$"
         },
         "bbox": {
           "$ref": "#/$defs/BoundingBox",
@@ -1007,7 +887,8 @@
       ],
       "properties": {
         "id": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[^.\\]=]+$"
         },
         "xUnit": {
           "$ref": "#/$defs/VdiUnit",
@@ -1443,7 +1324,9 @@
         }
       },
       "x-semio-formats": [
-        "🔣️jsonschema"
+        "🔣️jsonschema",
+        "🔗️graphql",
+        "🛰️protobuf"
       ]
     },
     "ConnectionPoint": {
@@ -1527,7 +1410,9 @@
         }
       },
       "x-semio-formats": [
-        "🔣️jsonschema"
+        "🔣️jsonschema",
+        "🔗️graphql",
+        "🛰️protobuf"
       ]
     },
     "EditionProfileChoice": {
@@ -1576,7 +1461,9 @@
         }
       },
       "x-semio-formats": [
-        "🔣️jsonschema"
+        "🔣️jsonschema",
+        "🔗️graphql",
+        "🛰️protobuf"
       ]
     },
     "VdiQuantityKind": {
@@ -1707,6 +1594,51 @@
           }
         }
       }
+    },
+    "StatedZero": {
+      "title": "StatedZero",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "reason"
+      ],
+      "properties": {
+        "path": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "label": {
+              "en": "Entry",
+              "de": "Eintrag"
+            },
+            "description": {
+              "en": "Value path of the entry whose 0 is meant, e.g. curves[id=curve-kvs].points.",
+              "de": "Wertpfad des Eintrags, dessen 0 gemeint ist, z. B. curves[id=curve-kvs].points."
+            }
+          }
+        },
+        "reason": {
+          "type": "string",
+          "x-semio-ui": {
+            "widget": "text",
+            "label": {
+              "en": "Reason",
+              "de": "Begründung"
+            },
+            "description": {
+              "en": "Where the 0 comes from, e.g. a data sheet or a test report.",
+              "de": "Woher die 0 kommt, z. B. ein Datenblatt oder ein Prüfbericht."
+            }
+          }
+        }
+      },
+      "x-semio-formats": [
+        "🔣️jsonschema",
+        "🟦️typescript",
+        "🔗️graphql",
+        "🛰️protobuf"
+      ]
     }
   }
 }

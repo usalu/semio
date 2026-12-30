@@ -13,7 +13,7 @@ pub struct ChangeCraneHoistReleaseDevice {
     pub new_release_device: String,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneHoistReleaseDevice where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_crane_hoist_release_device::ChangeCraneHoistReleaseDevice> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneHoistReleaseDevice where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCraneHoistReleaseDevice> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "crane-hoist-release-device",
@@ -29,12 +29,12 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeCraneHoistReleaseD
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCraneHoistReleaseDevice where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_crane_hoist_release_device::ChangeCraneHoistReleaseDevice> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeCraneHoistReleaseDevice where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeCraneHoistReleaseDevice> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::change_crane_hoist_release_device::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::change_crane_hoist_release_device::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

@@ -305,6 +305,7 @@ where
     Mutation: ::semio_os_kernel::StoreMutationFor<P>,
 {
     pub operation: u64,
+    pub inspection_epoch: u64,
     pub picker_authority: Option<(semio_framework_job::OperationId,u64,[u8;32],semio_framework_job::OriginalSourceBinding)>,
     pub archive: Option<Box<protocol::DocumentArchivePack>>,
     pub paged_parent: Option<super::paged_parent::PagedArchiveParent<P>>,
@@ -416,6 +417,7 @@ where
         let total = archive.members.len() as u64 + 1;
         Self {
             operation,
+            inspection_epoch: 0,
             picker_authority: None,
             archive: Some(Box::new(archive)),
             paged_parent: None,

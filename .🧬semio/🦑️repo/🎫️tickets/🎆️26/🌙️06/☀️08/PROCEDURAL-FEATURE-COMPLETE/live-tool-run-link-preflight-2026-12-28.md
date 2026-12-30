@@ -1,0 +1,5 @@
+# Live tool-run link preflight
+
+The frozen FCD host had a missing `TOOL_RUN_START_ACTION_ID`. Current live `framework/📦️packages/🟦️typescript/⏯️tool-run/🟦️.ts` reexports it from `@semio-tech/framework-tool-run-ts`, resolving to the live framework tool-run TypeScript owner. Both the owner and facade yield `toolRunStart` in Bun: `20261228T194157579Z-28771-5z76s4`. No claim on these paths appeared at inspection.
+
+The actual live `ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts` and package facade import together successfully: `20261228T194224550Z-30027-si9ux3`. A bounded real Vite/Rollup in-memory package import, with unrelated dependencies externalized, resolves and bundles the live value: `20261228T194403107Z-33843-kxhv0l`. A focused Vitest invocation with the renderer test path reported four files and four tests passed: `20261228T194242686Z-30750-xmgdog`; its terse output did not identify individual files. No whole-site build, native compiler, product edit or frozen source change was made. This is a preflight of the named seam, not a proof of the complete captured site closure.

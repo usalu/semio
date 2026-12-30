@@ -20,7 +20,11 @@ impl<Op> protocol::MutationKind<Vdi3805Snapshot, Op> for ChangeEditionProfile wh
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "edition-profile", kind: "change-edition-profile", record: "ChangedEditionProfile" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change edition profile for sheet {} to {:?}", self.sheet, self.new_choice), &format!("Ausgabeprofil für Blatt {} auf {:?} ändern", self.sheet, self.new_choice))
+        let (en, de) = match self.new_choice {
+            semio_s_artifact_norm_vdi3805_model::EditionProfileChoice::Current => ("current edition", "aktuelle Ausgabe"),
+            semio_s_artifact_norm_vdi3805_model::EditionProfileChoice::Legacy => ("previous edition", "vorherige Ausgabe"),
+        };
+        semio_ui_locale::LocalizedLabel::native(&format!("Check sheet {} against the {en}", self.sheet), &format!("Blatt {} gegen die {de} prüfen", self.sheet))
     }
     fn target(&self) -> Vec<String> {
         vec![self.sheet.clone()]

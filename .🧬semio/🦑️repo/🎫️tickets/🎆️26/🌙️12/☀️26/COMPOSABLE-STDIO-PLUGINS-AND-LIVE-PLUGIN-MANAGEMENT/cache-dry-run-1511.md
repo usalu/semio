@@ -1,0 +1,5 @@
+# Cache dry-run at 15:11 UTC
+
+`repo cache gc --dry-run --reclaim=8GiB --within=20 --language=en --json` (run 20261229T151140698Z-93540-4sbmh0) reported 249 stale compiler unit hashes in idle lane p821a6, displayed as 1.1 GiB, and 44 compiler temporary files displayed as 0.0 MiB. It explicitly retained p07f39 and p45d21 because compilers hold them. It reported no stale ticket target directories or idle lanes. The overall preview did not complete after its 20-second requested bound; its own process was cancelled, exit 130. Therefore this is partial, rounded evidence; exact bytes and physical space reclaimed remain unknown. No collection was performed.
+
+Cache status reported projected budget excess, including 2,503,368,704 loose-store evict bytes and 765,079,552 blocked bytes. These are quota projections, not a lease-verified physical-reclaim estimate. A fresh completed official dry run and lease check are required before considering any collection; no deletion was authorized by this audit.

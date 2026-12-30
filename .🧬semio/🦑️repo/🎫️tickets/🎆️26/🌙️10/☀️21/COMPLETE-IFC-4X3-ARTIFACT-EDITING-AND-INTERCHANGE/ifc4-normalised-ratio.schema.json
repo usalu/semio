@@ -1,0 +1,25 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "input",
+      "inRange",
+      "editable"
+    ],
+    "properties": {
+      "input": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "inRange": {
+        "type": "boolean"
+      },
+      "editable": {
+        "type": "boolean"
+      }
+    }
+  }
+}

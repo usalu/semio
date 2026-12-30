@@ -4,7 +4,7 @@ use crate::remove_load_dispersal::RemoveLoadDispersal;
 use crate::insert_load_dispersal::InsertLoadDispersal;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &RemoveLoadDispersal, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::insert_load_dispersal::InsertLoadDispersal> {
+pub fn inverse<Op>(payload: &RemoveLoadDispersal, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<InsertLoadDispersal> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

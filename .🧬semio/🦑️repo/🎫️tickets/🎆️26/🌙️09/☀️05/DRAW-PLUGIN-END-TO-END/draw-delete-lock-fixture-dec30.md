@@ -1,0 +1,5 @@
+# Delete lock fixture convergence
+
+The language-neutral delete-lock fixture now expects the current `complete` mutation result and its test peers exchange asynchronous BroadcastChannel messages. This verifies the active guard answers takeover as busy instead of simulating a silent peer and then expecting its answer. The current two-file Bun run `20261230T031710983Z-65434-gm4cu0` has 12 passes and one failure: a Web Lock request throwing `SecurityError` before entering its callback propagates instead of returning `unavailable`. The product owner was notified; no production files were changed here. The initially attempted command omitted `./` and the repo test guard refused it before running tests.
+
+After the shared handover owner landed its lock guard, its success contract became `done`. The fixture now matches that live contract. Focused run `20261230T032015581Z-63998-fpe3mn` passed 7/7, including lock refusal. The Draw DocumentLibrary caller still checked `complete` at audit time, and that production mismatch was reported to its owner.

@@ -226,12 +226,12 @@ test("loose areas count against the host cap: optional files age out and are cap
 
 test("loose files a live process pins survive an aged-out collection of their area, and fall to it once the pin is released",async()=>{
  const root=scratch("pinned-closures"),closures=scratch("pinned-closure-files"),home=scratch("pinned-home"),day=86_400_000,environment={HOME:home,SEMIO_CAS_ROOT:root};
- const digests=["a","b","c"].map(name=>sha("closure-"+name)),paths=digests.map(digest=>{const path=join(closures,digest+".json");writeFileSync(path,Buffer.alloc(1024,1));const at=new Date(Date.now()-9*day);utimesSync(path,at,at);return path;});
+ const digests=["a","b","c"].map(name=>sha("closure-"+name)),paths=digests.map(digest=>{const path=join(closures,digest+".json");writeFileSync(path,Buffer.alloc(4096,1));const at=new Date(Date.now()-9*day);utimesSync(path,at,at);return path;});
  const policy:CasPolicyV1={...CAS_POLICY_V1,capBytes:100*MIB,minAgeMs:30_000,areas:[{id:"optional-files",capBytes:null,maxAgeMs:7*day}]},areas=[{id:"optional-files",directory:closures}];
  const alive=()=>paths.map(path=>existsSync(path));
  await casPinClosuresV1([digests[0]!],environment);
  const pinned=await collectCasV1({root,policy,areas});
- expect(alive()).toEqual([true,false,false]);expect(pinned.byReason.age).toBe(2);expect(pinned.totals.protectedBytes).toBe(1024);
+ expect(alive()).toEqual([true,false,false]);expect(pinned.byReason.age).toBe(2);expect(pinned.totals.protectedBytes).toBe(4096);
  await releaseCasPinsV1(root,"graph-closures."+process.pid);
  const released=await collectCasV1({root,policy,areas});
  expect(alive()).toEqual([false,false,false]);expect(released.byReason.age).toBe(1);
@@ -438,7 +438,7 @@ test("a finished collection leaves a usage hint of what the store and its areas 
  for(let index=0;index<24;index++)await put(index);
  await collectCasV1({root,policy:small,now:()=>clock.value,dryRun:true});expect(await readCasUsageHintV1(root)).toBeUndefined();
  const result=await collectCasV1({root,policy:small,now:()=>clock.value}),hint=await readCasUsageHintV1(root);
- expect(hint).toEqual({bytes:(await casUsageV1(root)).bytes,atMs:clock.value});expect(result.totals.keptBytes).toBe(hint!.bytes);
+ const usage=await casUsageV1(root);expect(hint).toEqual({bytes:usage.bytes,contentBytes:usage.contentBytes,atMs:clock.value});expect(result.totals.keptBytes).toBe(hint!.bytes);
  writeFileSync(casUsageHintPathV1(root),"{broken");expect(await readCasUsageHintV1(root)).toBeUndefined();
 });
 
@@ -1020,7 +1020,7 @@ test("the unreferenced sweep runs while another collector holds the lock, frees 
  expect(census!.holders[0]).toMatchObject({kind:"pin",holder:"keeper",objects:1,bytes:MIB});
 });
 
-test("below the hard reserve a transient input is admitted only after the sweep freed enough unreferenced data to keep the reserve; with only pinned data it is refused and nothing held is touched",async()=>{
+test("below the part of the hard reserve that a transient input may use it is admitted only after the sweep freed enough unreferenced data to keep the rest; with only pinned data it is refused and nothing held is touched",async()=>{
  const stored=(root:string):number=>{let bytes=0;const base=join(root,"v1","o");for(const shard of existsSync(base)?readdirSync(base):[])for(const name of readdirSync(join(base,shard)))bytes+=statSync(join(base,shard,name)).size;return bytes;};
  const policy:CasPolicyV1={...small,capBytes:100*MIB},present=(root:string,hash:string):boolean=>existsSync(join(root,"v1","o",hash.slice(0,2),hash.slice(2)));
  const scenario=async(name:string,pinned:number,freeAt:(root:string)=>number)=>{
@@ -1031,7 +1031,7 @@ test("below the hard reserve a transient input is admitted only after the sweep 
   const guard=createCasGuardV1({root,policy,refuseOverCap:true,partition:path=>({partition:"/v",totalBytes:100000*MIB,freeBytes:freeAt(path),role:"worker"}),usage:async()=>stored(root)});
   return{root,hashes,admitted:guard.admit(MIB,undefined,true)};
  };
- const reserve=casReserveBytesV1(policy,{totalBytes:100000*MIB,role:"worker"});
+ const {casWriteReserveBytesV1}=await import("../⚖️budget/🟦️.ts"),reserve=casWriteReserveBytesV1(casReserveBytesV1(policy,{totalBytes:100000*MIB,role:"worker"}),true);
  const roomy=await scenario("reserve-sweep",2,root=>reserve-2*MIB+(8*MIB-stored(root)));
  await expect(roomy.admitted).resolves.toBeDefined();
  expect(roomy.hashes.map(hash=>present(roomy.root,hash))).toEqual([true,true,false,false,false,false,false,false]);
@@ -1054,7 +1054,7 @@ test("the status answers from the census without walking the store, in both lang
 test("a removed object leaves the census under the class and size the scan counted it with; one the scan never counted, or one removed twice, changes nothing, so no class goes below zero",async()=>{
  const {forgetCensusV1}=await import("../🧹️collector/🟦️.ts");
  const zero=()=>({objects:0,bytes:0}),census={version:1 as const,atMs:0,objects:2,bytes:3*MIB,classes:{pinned:zero(),held:zero(),leased:zero(),linked:zero(),expired:zero(),young:{objects:1,bytes:MIB},unreferenced:{objects:1,bytes:2*MIB}},holders:[]};
- const counted=new Map([["a".repeat(64),{hash:"a".repeat(64),size:MIB,kind:"young" as const}],["b".repeat(64),{hash:"b".repeat(64),size:2*MIB,kind:"unreferenced" as const}]]);
+ const counted=new Map([["a".repeat(64),{hash:"a".repeat(64),size:MIB,content:MIB,kind:"young" as const}],["b".repeat(64),{hash:"b".repeat(64),size:2*MIB,content:2*MIB,kind:"unreferenced" as const}]]);
  forgetCensusV1(census,counted,"a".repeat(64));
  expect(census.classes.young,"counted young, removed after it turned unreferenced: leaves young").toEqual({objects:0,bytes:0});
  expect(census.classes.unreferenced).toEqual({objects:1,bytes:2*MIB});

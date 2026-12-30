@@ -1,0 +1,88 @@
+//! 📋 Paid option discovery against an issued worksheet and its original Store read.
+use crate::{effect, OriginalWorksheetRead};
+use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
+use semio_plugin::retained_command::__job::{close_original_source_effect_step, InteractiveJobCloseStep, OriginalTurnFailure, StepContext};
+use semio_s_artifact_stdio_xlsx_base_model::standards::v_ecma_376::subsets::base::schema::inferences::workbook::{ValidationOptionsCursor, ValidationOptionsStep, ValidationScanSource};
+use semio_s_artifact_stdio_xlsx_base_mutations::standards::v_ecma_376::subsets::base::schema::mutations::cell_address::XlsxWorksheetAuthority;
+use std::mem::size_of;
+
+/// 🧺 Owns a fixed-size choice cursor bound to its issuing Store lease.
+#[derive(Default)]
+pub struct WorksheetValidationOptions {
+    cursor: Option<ValidationOptionsCursor>,
+    source: Option<ValidationScanSource>,
+    part: Option<usize>,
+    lease: Option<(usize, u16, u64)>,
+}
+
+impl WorksheetValidationOptions {
+    /// 📏 Quotes fixed-state and output transfers for one original-source turn.
+    pub fn demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: 2 * size_of::<Self>() + 2 * size_of::<Option<ValidationOptionsStep>>(), depth: 1, ..Default::default() }
+    }
+
+    /// 🎟 Starts on a current issued worksheet and bounded target without taking either owner.
+    pub fn begin(&mut self, read: &OriginalWorksheetRead, worksheet: &XlsxWorksheetAuthority, target: &str, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if self.cursor.is_some() || !read.current() || !read.matches_turn(cx) { return Err(ValueError::invariant("option discovery requires a vacant owner and its current original read").into()); }
+        let (_, generation, revision) = read.scratch_issuer(cx)?;
+        let snapshot = read.snapshot();
+        let part = worksheet.part_index_for(snapshot).ok_or_else(|| ValueError::invariant("option discovery requires the issued worksheet"))?;
+        let root = snapshot.xml_parts.get(part).and_then(|part| part.document.root.as_ref()).ok_or_else(|| ValueError::invariant("option discovery worksheet root missing"))?;
+        let lease = read.lease().ok_or_else(|| ValueError::invariant("option discovery read lease missing"))?;
+        let source = ValidationScanSource { snapshot: std::ptr::from_ref(snapshot) as usize, generation, revision };
+        let demand = Self::demand();
+        effect::run_work(cx, demand, |effect| {
+            let result = (|| {
+                if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                let cursor = ValidationOptionsCursor::new(root, target, source).ok_or_else(|| ValueError::invariant("invalid option discovery target"))?;
+                self.cursor = Some(cursor); self.source = Some(source); self.part = Some(part); self.lease = Some(lease);
+                Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+            })();
+            RetainedWorkOutcome { result, work: effect.performed_work() }
+        })
+    }
+
+    /// ⏭ Pays one node of the original worksheet; results confer no edit authority.
+    pub fn advance(&mut self, read: &OriginalWorksheetRead, worksheet: &XlsxWorksheetAuthority, output: &mut Option<ValidationOptionsStep>, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+        if output.is_some() || !read.current() || !read.matches_turn(cx) || read.lease() != self.lease { return Err(ValueError::invariant("option discovery requires its current original read and empty output").into()); }
+        let (_, generation, revision) = read.scratch_issuer(cx)?;
+        let snapshot = read.snapshot();
+        let part = worksheet.part_index_for(snapshot).ok_or_else(|| ValueError::invariant("option discovery worksheet authority changed"))?;
+        let source = ValidationScanSource { snapshot: std::ptr::from_ref(snapshot) as usize, generation, revision };
+        if self.part != Some(part) || self.source != Some(source) { return Err(ValueError::invariant("option discovery source changed").into()); }
+        let root = snapshot.xml_parts.get(part).and_then(|part| part.document.root.as_ref()).ok_or_else(|| ValueError::invariant("option discovery worksheet root missing"))?;
+        let mut cursor = self.cursor.ok_or_else(|| ValueError::invariant("option discovery cursor missing"))?;
+        let demand = Self::demand();
+        effect::run_work(cx, demand, |effect| {
+            let result = (|| {
+                if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                let step = cursor.advance(root, source, true);
+                self.cursor = Some(cursor);
+                *output = Some(step);
+                Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+            })();
+            RetainedWorkOutcome { result, work: effect.performed_work() }
+        })
+    }
+
+    /// ♻ Retires the fixed state on its original source, including cancellation or stale reads.
+    pub fn close(&mut self, read: &OriginalWorksheetRead, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+        if self.cursor.is_none() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
+        if !read.has_read() || !cx.original_retirement_active() || !read.matches_turn(cx) || read.lease() != self.lease || self.source.is_none_or(|source| source.snapshot != std::ptr::from_ref(read.snapshot()) as usize) {
+            return Err(ValueError::invariant("option discovery requires its original retirement source").into());
+        }
+        let demand = Self::demand();
+        close_original_source_effect_step(cx, demand, |effect| {
+            let result = (|| {
+                if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+                self.cursor = None; self.source = None; self.part = None; self.lease = None;
+                Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, ..Default::default() }))
+            })();
+            RetainedWorkPoll::Complete(RetainedWorkOutcome { result, work: effect.performed_work() })
+        })
+    }
+}
+
+impl Drop for WorksheetValidationOptions {
+    fn drop(&mut self) { assert!(std::thread::panicking() || self.cursor.is_none(), "option discovery requires original retirement"); }
+}

@@ -1,0 +1,25 @@
+# PNG 4096-byte cursor audit
+
+Read-only source audit and a small independent JavaScript algorithm translation. No product file was changed, no Rust binary or browser was built, and the numbers below are not a mounted Rust measurement.
+
+## Call path and safety
+
+pixels/📷️png/✍️encode/🦀️.rs::PngEncodeJob is the only Rust caller of pixels/🗜️deflate/🦀️.rs::ZlibEncodeCursor. Its advance fills a stack [u8; 4096] with at most ZLIB_ENCODE_BLOCK=4096 filtered input bytes: every row filter byte is zero and pixel bytes are unchanged. Each advance calls cursor.push once and emits a separate IDAT chunk. The cursor carries zlib bit alignment and Adler across those blocks, with each fixed-Huffman block resetting match history, and only the last has BFINAL. This is actual compressed fixed-Huffman DEFLATE, not stored blocks. PngEncodeJob has complete RasterImage custody and one preallocated contiguous output Vec; it is not a borrowed-row or bounded paged-output interface.
+
+The PDF editor's browser-retained ExportWork still reaches PngExport::advance → PageRaster::finish(1.0) → semio_framework_pixels::encode_png → pixels/📤️png-encoding-core::pack_idat and pixels/🗜️deflate::write_zlib. It does not consume PngEncodeJob or this cursor. Its one-block encoder adaptively chooses filters. Thus the current cursor's 64 MiB image-edit birth bound does not change the PDF's 40M-pixel gate, but using it as a replacement would. This is a source route finding, not a browser run. Rust PngEncodeJob is used by draw's owned document PNG and drawing image emission; WGPU clipboard and IconRenderHost export also call it. Draw's browser TypeScript PngEncodeJob is a separate implementation and is not evidence that the Rust cursor runs in that route. Actual WASM profile composition and runtime usage require a mounted profile test.
+
+write_fixed_block's previous lookup and insertion index position & 32767, but cursor.push passes a [i32; 4096] previous table. The current single caller bounds its input to 4096, so each actual index is 0..4095; a future 4097-byte push can index beyond the table when a match search or insertion reaches position 4096. push itself has no length guard. Either enforce a checked <=4096 precondition before any state/output mutation or make indexing/table capacity valid for every accepted length. Also make finalization single-use and reject calls after final, because push itself does not encode lifecycle guards. These are API boundary risks; no current out-of-bounds execution was observed.
+
+Each push creates a 32768-i32 head and 4096-i32 previous on the stack, plus caller's 4096-byte input block, in addition to the complete raster and output Vec; the batch path uses 32768 for each matcher table. birth_demand reserves a worst-case estimate (9 bits per byte plus block and framing allowance), rejects capacity above the configured maximum (hard maximum 67,108,864), even if the actual compressed result would fit, and preserves input on admission failure. For example, 40M RGBA input cannot satisfy that worst-case 64 MiB test. Drawing owned export sets its own 25,165,824-byte raw output ceiling. next_copy_byte_demand quotes input and output copies but write_fixed_block's per-block 128-candidate lazy search can do substantially more comparison work than those byte counts; work/cancellation checkpoints happen between advance calls, not inside a block. This is bounded by the fixed 4096-byte block but its physical work and stack need measurement on each target, especially WASM. Cancellation after a block leaves private bytes for controlled retirement; it cannot interrupt a running block.
+
+## Small compression comparison
+
+[png-block-loss-model.cjs](png-block-loss-model.cjs) independently translates the current pixels matcher, adaptive filter scoring, and block framing into JavaScript. Node's zlib independently inflates each modeled zlib stream and checks exact filtered bytes. Each sample is 512×512 RGBA. PNG totals include signature, IHDR, IEND and actual 12-byte overhead per IDAT; modeled block route uses filter 0, as PngEncodeJob does. It does not execute Rust, test allocation/cancellation, or independently prove that the translation is identical to Rust.
+
+| Sample | Batch PNG bytes | Block PNG bytes | Ratio |
+| --- | ---: | ---: | ---: |
+| White page | 7,685 | 12,043 | 1.57× |
+| Text-like page | 8,146 | 12,872 | 1.58× |
+| Repeated colour tile | 18,356 | 206,151 | 11.23× |
+
+To isolate contributions for the tile, adaptive batch zlib was 18,299 bytes; filter-0 one-block was 149,866; adaptive 4096-block was 25,807; filter-0 4096-block was 203,022. Thus both filter policy and reset dictionaries matter; these examples are not a universal bound. A source-mounted test should compare actual batch and cursor bytes, verify with an independent PNG decoder, record valid/denied maximum boundaries, cancellation and measured per-turn cost on supported profiles. For PDF acceptance, retain the batch output-size behavior or establish an explicit replacement policy tested on 40M sparse and incompressible cases, rather than assuming format validity establishes size compatibility.

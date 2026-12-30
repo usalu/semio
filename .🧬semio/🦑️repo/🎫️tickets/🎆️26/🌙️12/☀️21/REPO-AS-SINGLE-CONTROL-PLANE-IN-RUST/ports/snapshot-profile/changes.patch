@@ -1,0 +1,72 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+index 8006681..319ecee 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🟦️.ts
+@@ -1,4 +1,4 @@
+-import {profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
++import {profileMarkV1,profilePhaseV1} from "../../⏱️profile/🟨️.mjs";
+ import {snapshotFillHashesV1} from "../🧮️digest/📁️files/🟦️.ts";
+ import {createHash,randomBytes} from "node:crypto";
+ import {appendFileSync,constants,copyFileSync,existsSync,lstatSync,mkdirSync,readFileSync,readdirSync,realpathSync,renameSync,rmSync,statSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+@@ -264,7 +264,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+  const heard=ports.store===undefined?undefined:await profilePhaseV1("snapshot.feed.ask",()=>(ports.feed??((where,token,signal)=>snapshotFeedAskV1(where,token,signal,declared.feed as never)))(root,state?.feed??"",ports.signal)),
+   viaFeed=heard?.paths!==undefined&&state?.feed!==undefined&&ports.fresh!==true&&state.updating!==true,feed=heard===undefined?{}:{feed:heard.token};
+  const stale=ports.store===undefined||state===undefined||state.updating===true||ports.fresh===true||!existsSync(paths.directory)||!viaFeed&&began-state.verifiedAtMs>declared.incremental.fullVerifySeconds*1000||!existsSync(paths.manifest),
+-  limits=stale||state?.workspaceRoots===undefined?snapshotEffectiveLimitsV1(root,declared):snapshotLimitsWithRootsV1(declared,state.workspaceRoots),workspaceRoots=limits.roots.filter(name=>!declared.roots.includes(name)),dueFull=stale||state?.closure!==closureKey(limits,heavy);
++  limits=stale||state?.workspaceRoots===undefined?profilePhaseV1("snapshot.base.workspace-roots",()=>snapshotEffectiveLimitsV1(root,declared)):snapshotLimitsWithRootsV1(declared,state.workspaceRoots),workspaceRoots=limits.roots.filter(name=>!declared.roots.includes(name)),dueFull=stale||state?.closure!==closureKey(limits,heavy);
+  let updating=false;
+  const beginUpdate=()=>{
+   if(updating)return;
+@@ -305,7 +305,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+  }
+  const pending=new Map<string,{operation:string;sha256?:string}>(Object.entries(state.pending??{}));
+  const manifest=():ManifestV1=>loaded??=profilePhaseV1("snapshot.base.manifest.load",()=>snapshotRequireManifestV1(paths.manifest));
+- snapshotThawLinksV1(paths.directory,heavy,limits,path=>Object.hasOwn(manifest().entries,path));
++ profilePhaseV1("snapshot.base.thaw-links",()=>snapshotThawLinksV1(paths.directory,heavy,limits,path=>Object.hasOwn(manifest().entries,path)));
+  const settled=(path:string,row:{operation:string;sha256?:string}):boolean=>pendingSettledV1(root,path,row);
+  const cargoRoster=(path:string):boolean=>{
+   const parts=path.split("/");
+@@ -315,7 +315,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+  for(let round=1;round<=limits.incremental.maximumRounds;round++){
+   ports.signal?.throwIfAborted();rounds=round;
+   ports.beforeRound?.(round);
+-  const journal=read(ports.store!,cursor);cursor=journal.cursor;
++  const journal=profilePhaseV1("snapshot.base.journal",()=>read(ports.store!,cursor));cursor=journal.cursor;
+   const batch=new Set<string>(round===1?[...extra,...pending.keys(),...redo]:unstable);
+   for(const event of journal.events)if(snapshotInClosureV1(event.path,heavy,limits)||cargoRoster(event.path)){batch.add(event.path);newest=Math.max(newest,event.atMs);pending.set(event.path,{operation:event.operation,...event.sha256===undefined?{}:{sha256:event.sha256}});}
+   if(round===1&&viaFeed){
+@@ -335,7 +335,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+   (intentStarted?appendFileSync:writeFileSync)(paths.intent,JSON.stringify({g:state.generation,paths:[...batch]})+"\n");
+   intentStarted=true;
+   phase("intent");
+-  const entries=manifest().entries;
++  const entries=manifest().entries,copying=performance.now();
+   for(const path of batch){
+    ports.signal?.throwIfAborted();
+    const known=entries[path];
+@@ -367,6 +367,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+    }else unstable.delete(path);
+    ports.signal?.throwIfAborted();ports.progress?.(1);
+   }
++  profileMarkV1("snapshot.base.batch",JSON.stringify({paths:batch.size,milliseconds:Math.round(performance.now()-copying)}));
+   if(round===limits.incremental.maximumRounds)consistent=false;
+  }
+  for(const path of unstable)pending.set(path,{operation:"retry"});
+@@ -375,7 +376,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+  let generation=state.generation,digest=state.digest,files=state.files;
+  if(total>0){
+   const entries=manifest().entries;
+-  await snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress);
++  await profilePhaseV1("snapshot.base.fill-hashes",()=>snapshotFillHashesV1(paths.directory,root,entries,changed,ports.signal,ports.progress));
+   phase("hashed");
+   generation=state.generation+1;
+   profilePhaseV1("snapshot.base.manifest.write",()=>snapshotWriteAtomicV1(paths.manifest,JSON.stringify({version:1,open:false,entries})));
+@@ -391,7 +392,7 @@ export async function snapshotAdvanceV1(request:Readonly<{root:string;base:strin
+   snapshotWriteAtomicV1(paths.state,JSON.stringify({...state,cursor,...viaFeed?{verifiedAtMs:began}:{},...consistent?{advancedAtMs:began}:{},feed:heard?.token,pending:pending.size?Object.fromEntries(pending):undefined} satisfies SnapshotBaseStateV1));
+  }
+  settle();
+- if(relist&&closureKey(snapshotEffectiveLimitsV1(root,declared),heavy)!==state.closure)return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
++ if(relist&&closureKey(profilePhaseV1("snapshot.base.relist-roots",()=>snapshotEffectiveLimitsV1(root,declared)),heavy)!==state.closure)return snapshotAdvanceV1(request,{...ports,fresh:true},declared);
+  return {generation,digest,files,via:"journal",changed:total,rounds,consistent,...consistent?{}:{moved:[...unstable].slice(0,limits.capture.movedExamples)},seconds:Math.round((now()-began)/10)/100,lagSeconds:newest===0?0:Math.max(0,Math.round((now()-newest)/1000)),pending:pending.size,witnessed:true,witness:viaFeed?"feed":"scan",missed};
+ }
+ 

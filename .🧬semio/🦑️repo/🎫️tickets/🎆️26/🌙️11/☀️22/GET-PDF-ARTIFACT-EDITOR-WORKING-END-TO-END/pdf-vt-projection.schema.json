@@ -1,0 +1,106 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "semio.test.pdf-vt-projection/v1"
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "selected",
+          "composers",
+          "validators",
+          "codecs",
+          "deps",
+          "valid"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "selected": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "*",
+                "a",
+                "x",
+                "e",
+                "ua",
+                "vt",
+                "h"
+              ]
+            }
+          },
+          "composers": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "*",
+                "a",
+                "x",
+                "e",
+                "ua",
+                "vt",
+                "h"
+              ]
+            }
+          },
+          "validators": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "a",
+                "x",
+                "e",
+                "ua",
+                "vt",
+                "h"
+              ]
+            }
+          },
+          "codecs": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "*",
+                "a",
+                "x",
+                "e",
+                "ua",
+                "vt",
+                "h"
+              ]
+            }
+          },
+          "deps": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "binary",
+                "deflate"
+              ]
+            }
+          },
+          "valid": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

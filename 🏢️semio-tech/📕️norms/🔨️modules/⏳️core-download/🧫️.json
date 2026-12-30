@@ -1,0 +1,131 @@
+{
+  "catalog": {
+    "version": 1,
+    "modules": [
+      {
+        "pluginId": "example",
+        "files": [
+          {
+            "path": "example/core.wasm.gz.bin",
+            "bytes": 3
+          }
+        ]
+      }
+    ]
+  },
+  "progress": [
+    {
+      "loaded": 0,
+      "total": 3
+    },
+    {
+      "loaded": 3,
+      "total": 3
+    }
+  ],
+  "manifestReuse": [
+    {
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "online": true,
+      "result": "ready",
+      "catalogRequests": 1,
+      "coreRequests": 1
+    },
+    {
+      "version": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "online": false,
+      "result": "ready",
+      "catalogRequests": 1,
+      "coreRequests": 1
+    },
+    {
+      "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "online": false,
+      "result": "offline",
+      "catalogRequests": 2,
+      "coreRequests": 1
+    },
+    {
+      "version": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "online": true,
+      "result": "ready",
+      "catalogRequests": 3,
+      "coreRequests": 2
+    }
+  ],
+  "transfers": [
+    {
+      "name": "complete",
+      "chunks": [
+        1,
+        2
+      ],
+      "valid": true
+    },
+    {
+      "name": "truncated",
+      "chunks": [
+        1,
+        1
+      ],
+      "valid": false
+    },
+    {
+      "name": "excess",
+      "chunks": [
+        2,
+        2
+      ],
+      "valid": false
+    },
+    {
+      "name": "empty",
+      "chunks": [],
+      "valid": false
+    }
+  ],
+  "group": {
+    "catalog": {
+      "version": 1,
+      "modules": [
+        {
+          "pluginId": "a",
+          "files": [
+            {
+              "path": "a/core.wasm.gz.bin",
+              "bytes": 3
+            }
+          ]
+        },
+        {
+          "pluginId": "b",
+          "files": [
+            {
+              "path": "b/core.wasm.gz.bin",
+              "bytes": 2
+            }
+          ]
+        }
+      ]
+    },
+    "selection": [
+      "a",
+      "b",
+      "a"
+    ],
+    "progress": [
+      {
+        "loaded": 0,
+        "total": 5
+      },
+      {
+        "loaded": 3,
+        "total": 5
+      },
+      {
+        "loaded": 5,
+        "total": 5
+      }
+    ]
+  }
+}

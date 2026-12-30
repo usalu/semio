@@ -34,7 +34,7 @@ test("a detached promotion (the environment of the group promoter and the refres
 test("the size follows the stored peaks of the machine under the cap of its memory and a stopped run teaches its own class",async()=>{
  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},policy=BUILD_HOST_CAPACITY_POLICY_V1;let at=Date.now();
  const teach=async(name:string,peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command",name),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:5120,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
- expect(sizedPublicationV1(directory,environment,5120)).toMatchObject({megabytes:2048,basis:"capped"});
+ expect(sizedPublicationV1(directory,environment,1024)).toMatchObject({megabytes:1024,basis:"flat",sections:true});
  for(const peak of[3754,3942,3962,4031])await teach("tooling-publication",peak);
  expect(sizedPublicationV1(directory,environment,1536)).toMatchObject({megabytes:2048,basis:"capped"});
  await teach("tooling-publication-stopped",6555);
@@ -92,7 +92,7 @@ test("a phased promotion whose upgrade never fits ends with the typed refusal af
  const events:string[]=[];
  const outcome=withSealedPromotionCapacityV1({},()=>{},undefined,async(_admitted,_stop,due)=>{await due();},{rules,phased:true,check:()=>256,read:()=>undefined,size:()=>size(4435),reserve:reachable(events,()=>true) as never,declare:()=>true,upgrade:async(signal)=>{await new Promise((_resolve,reject)=>(signal as AbortSignal).addEventListener("abort",()=>reject((signal as AbortSignal).reason),{once:true}));return"upgraded";}});
  await expect(outcome).rejects.toMatchObject({code:"SEMIO_PUBLICATION_DEFERRED"});
- expect(events).toEqual(["release:4435:tooling"]);
+ expect(events).toEqual(["release:4435:tooling","release:2048:tooling"]);
 });
 
 test("cancelling the start while a publication waits ends the wait without a deferral",async()=>{
@@ -136,13 +136,15 @@ test("a publication whose queue stands still is deferred at the deferral time, a
 test("the segmented reservation is right-sized from the segmented peaks the machine stored, between the floor and the first size",async()=>{
  const directory=fresh(),environment={SEMIO_HOST_CAPACITY_DIRECTORY:directory,SEMIO_HOST_CAPACITY_TOTAL_MEGABYTES:"16384"},policy=BUILD_HOST_CAPACITY_POLICY_V1;let at=Date.now();
  const teach=async(peak:number)=>updateHostEstimateStoreV1(directory,policy,store=>recordHostOutcomeV1(policy,store,hostEstimateLineageV1("command","tooling-publication-segmented"),{operation:"command",jobs:1,peakMegabytes:peak,defaultMegabytes:2048,activeMilliseconds:1000,peakAtMilliseconds:1000,endedAtMs:at++,keepPeak:true}),{now:Date.now});
- expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
+ expect(sizedPublicationV1(directory,environment,1024).segmentMegabytes).toBe(1024);
  await teach(800);
  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);
  await teach(300);
  expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(880);
+ await teach(1300);
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1430);
  await teach(2600);
- expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(1024);
+ expect(sizedPublicationV1(directory,environment,5120).segmentMegabytes).toBe(2048);
 });
 
 test.each(growthCases)("phased tooling growth preserves its funded queue only on scoped progress %#",async row=>{

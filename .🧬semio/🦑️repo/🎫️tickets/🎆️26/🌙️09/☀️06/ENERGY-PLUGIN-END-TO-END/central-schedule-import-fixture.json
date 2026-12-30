@@ -1,0 +1,265 @@
+{
+  "cases": [
+    {
+      "name": "zero valid and missing isolated",
+      "document": {
+        "Building": {
+          "Fixture": {}
+        },
+        "Zone": {
+          "Zone A": {}
+        },
+        "Schedule:Constant": {
+          "Schedule 0": {
+            "hourly_value": 0.75
+          }
+        },
+        "Schedule:Compact": {},
+        "Lights": {
+          "valid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "sChEdUlE 0",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "missing": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "not found",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          }
+        }
+      },
+      "constantIds": [
+        0
+      ],
+      "lightScheduleIds": [
+        0
+      ],
+      "missing": 1,
+      "ambiguous": 0
+    },
+    {
+      "name": "fold duplicate does not capture",
+      "document": {
+        "Building": {
+          "Fixture": {}
+        },
+        "Zone": {
+          "Zone A": {}
+        },
+        "Schedule:Constant": {
+          "Schedule 0": {
+            "hourly_value": 0.75
+          },
+          "Duplicate": {
+            "hourly_value": 1
+          },
+          "DUPLICATE": {
+            "hourly_value": 0
+          }
+        },
+        "Schedule:Compact": {},
+        "Lights": {
+          "valid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "schedule 0",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "invalid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "duplicate",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          }
+        }
+      },
+      "constantIds": [
+        0
+      ],
+      "lightScheduleIds": [
+        0
+      ],
+      "missing": 1,
+      "ambiguous": 2
+    },
+    {
+      "name": "cross kind duplicate",
+      "document": {
+        "Building": {
+          "Fixture": {}
+        },
+        "Zone": {
+          "Zone A": {}
+        },
+        "Schedule:Constant": {
+          "Schedule 0": {
+            "hourly_value": 0.75
+          },
+          "Shared": {
+            "hourly_value": 1
+          }
+        },
+        "Schedule:Compact": {
+          "SHARED": {
+            "data": []
+          }
+        },
+        "Lights": {
+          "valid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "schedule 0",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "invalid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "shared",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          }
+        }
+      },
+      "constantIds": [
+        0
+      ],
+      "lightScheduleIds": [
+        0
+      ],
+      "missing": 1,
+      "ambiguous": 2
+    },
+    {
+      "name": "numeric collision isolated",
+      "document": {
+        "Building": {
+          "Fixture": {}
+        },
+        "Zone": {
+          "Zone A": {}
+        },
+        "Schedule:Constant": {
+          "Schedule 0": {
+            "hourly_value": 1
+          },
+          "Schedule 00": {
+            "hourly_value": 0
+          },
+          "Schedule 1": {
+            "hourly_value": 0.5
+          }
+        },
+        "Schedule:Compact": {},
+        "Lights": {
+          "invalid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "schedule 0",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "valid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "ZONE A",
+            "schedule_name": "sChedule 1",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          }
+        }
+      },
+      "constantIds": [
+        1
+      ],
+      "lightScheduleIds": [
+        1
+      ],
+      "missing": 1,
+      "ambiguous": 2
+    },
+    {
+      "name": "multi-zone paired missing",
+      "document": {
+        "Building": {
+          "Fixture": {}
+        },
+        "Zone": {
+          "Zone A": {},
+          "Zone B": {}
+        },
+        "ZoneList": {
+          "Both": {
+            "zones": [
+              {
+                "zone_name": "Zone A"
+              },
+              {
+                "zone_name": "Zone B"
+              }
+            ]
+          }
+        },
+        "Schedule:Constant": {
+          "Schedule 0": {
+            "hourly_value": 1
+          }
+        },
+        "Schedule:Compact": {},
+        "Lights": {
+          "valid": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "Both",
+            "schedule_name": "schedule 0",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "missing": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "Both",
+            "schedule_name": "missing",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          },
+          "malformed": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "Both",
+            "schedule_name": "Bad",
+            "design_level_calculation_method": "Watts/Area",
+            "watts_per_floor_area": 8.0
+          }
+        },
+        "People": {
+          "missing both": {
+            "zone_or_zonelist_or_space_or_spacelist_name": "Both",
+            "number_of_people_schedule_name": "missing occupancy",
+            "activity_level_schedule_name": "missing activity",
+            "number_of_people_calculation_method": "People/Area",
+            "people_per_floor_area": 1
+          }
+        },
+        "ThermostatSetpoint:DualSetpoint": {
+          "Control": {
+            "heating_setpoint_temperature_schedule_name": "missing heat",
+            "cooling_setpoint_temperature_schedule_name": "missing cool"
+          }
+        },
+        "ZoneControl:Thermostat": {
+          "Thermostat": {
+            "zone_or_zonelist_name": "Both",
+            "control_1_name": "Control"
+          },
+          "Second": {
+            "zone_or_zonelist_name": "Zone B",
+            "control_1_name": "CONTROL"
+          }
+        }
+      },
+      "constantIds": [
+        0
+      ],
+      "lightScheduleIds": [
+        0,
+        0
+      ],
+      "missing": 6,
+      "ambiguous": 0,
+      "peopleCount": 0,
+      "thermostatCount": 0
+    }
+  ]
+}

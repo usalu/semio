@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "initialPage": [1, 2],
+  "candidate": [3, 4],
+  "quote": { "copyBytes": 2, "work": 3 },
+  "cases": [
+    { "name": "unfunded quote is inert", "events": ["begin-denied"], "state": "idle", "page": [1, 2], "cursor": 0, "paidCopy": 0, "paidWork": 0 },
+    { "name": "pending is not a commit", "events": ["begin", "settle-pending"], "state": "pending", "page": [1, 2], "cursor": 0, "paidCopy": 0, "paidWork": 0 },
+    { "name": "success commits once", "events": ["begin", "settle-pending", "settle-ok", "commit"], "state": "idle", "page": [1, 2, 3, 4], "cursor": 2, "paidCopy": 2, "paidWork": 3 },
+    { "name": "cancel retains pending receipt", "events": ["begin", "cancel", "settle-pending"], "state": "pending", "page": [1, 2], "cursor": 0, "paidCopy": 0, "paidWork": 0 },
+    { "name": "cancel pays then discards", "events": ["begin", "cancel", "settle-ok", "close"], "state": "closed", "page": [1, 2], "cursor": 0, "paidCopy": 2, "paidWork": 3 },
+    { "name": "fault after copying still settles", "events": ["begin-fault", "settle-pending", "settle-ok"], "state": "failed", "page": [1, 2], "cursor": 0, "paidCopy": 2, "paidWork": 3 },
+    { "name": "stale source discards after settlement", "events": ["begin", "settle-ok", "stale"], "state": "cancelled", "page": [1, 2], "cursor": 0, "paidCopy": 2, "paidWork": 3 }
+  ]
+}

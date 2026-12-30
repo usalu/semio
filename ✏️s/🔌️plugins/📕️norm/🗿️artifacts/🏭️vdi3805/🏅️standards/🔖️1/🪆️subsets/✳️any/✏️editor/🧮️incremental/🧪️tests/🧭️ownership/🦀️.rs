@@ -9,6 +9,7 @@ fn every_check_is_drawn_on_its_row_or_the_badge_and_a_failure_colours_its_entity
     for document in documents() {
         let report = evaluate_units::<Vdi3805Family>(&document);
         let drawn = scene::live_scene_of(&document, &report);
+        assert!(drawn.annotations.iter().all(|a| a.id() != semio_s_plugin_norm_structural_scene::projection::refusal::REFUSAL_NOTE_ID), "{}", drawn.description.en);
         for check in &report.checks {
             assert!(scene::route_of(&document, check).is_some(), "{} has no route", check.id);
             if check.status == CheckStatus::Fail {

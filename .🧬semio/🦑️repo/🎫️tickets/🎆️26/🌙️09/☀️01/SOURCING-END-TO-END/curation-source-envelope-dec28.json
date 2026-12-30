@@ -1,0 +1,9 @@
+{
+  "manifest": "✏️s/🔌️plugins/🪵️sourcing/🗿️artifacts/🗂️curation/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧾️domain/📦️packages/🦀️rust/Cargo.toml",
+  "packageName": "semio-s-artifact-sourcing-curation-domain",
+  "target": "semio_s_artifact_sourcing_curation_domain",
+  "kind": "library",
+  "maxSourceBytes": 286720,
+  "maxSourceFiles": 34,
+  "maxActiveLines": 4352
+}

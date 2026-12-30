@@ -1,0 +1,11 @@
+# Cancellable offline refill audit
+
+At 02:42 UTC the managed Vite output `.cache/b/p/m/vite/release/a278957b8eb9dca2/out` still had no `.semio-vite-sources.json`. The managed browser component receipt remained dated Dec 28 09:26:28 UTC. Neither establishes current-source release custody.
+
+The active worker in `🧑‍💻dev/🚚️distribution/📴️offline/🟨️.js` coalesces all tabs into one `resting` operation and broadcasts progress, stopped and ready to scoped windows. Cancellation therefore affects all tabs unless demand is tracked per client. Guard asynchronous queued notices and final ready by the current refill generation so an old cancelled run cannot report success or interfere with a new run. Explicit cancellation must not inherit `resumeOnReconnect` from a prior coalesced request.
+
+`🪣️fill/🟨️.js` shares transfers through `flights` with foreground requests and aborts the underlying transfer only when its final listener leaves. Pass a refill signal to this existing subscriber mechanism rather than aborting shared flights directly. Cache operations already started can settle after their bounded wait or cancellation: verified, content-addressed partial entries can remain and be reused. Cancellation cannot promise immediate rollback or absence of late writes. No test or build was started.
+
+At 02:48 UTC, managed native describe `20261229T171758936Z-54141-8mzj14`, Vite `20261229T165236508Z-93370-7llnjn` and Chromium BrowserStore `20261230T023602119Z-24388-0egd4p` remained running/unverified; their existing ticket logs ended in host recovery or capacity waiting. The Vite source witness was still absent and both existing artifact metadata and native receipt remained Dec 28. No new source-bound artifact was found in the checked managed paths.
+
+At 02:51 UTC all three recorded runs remained running/unverified with capacity or host-recovery log tails; managed witness and receipt timestamps were unchanged. In `📴️offline/🟨️.js`, a throwing `WindowClient.postMessage` in the shared `tell` loop prevents later deliveries; a throw during install progress can fail installation, and stale notification can prevent the subsequent `registration.update()`. This is a conditional source finding, not evidence that closing a client itself throws. The update preparation port deliberately rejects on send failure or lack of acknowledgment after 30 seconds.

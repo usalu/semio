@@ -1,0 +1,145 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🐢️drain-pace/🔣️.json
+@@ -0,0 +1 @@
++{ "burstMs": 15000, "pauseMs": 25, "doubleEveryMs": 5000, "maximumPauseMs": 1000 }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🐢️drain-pace/🟦️.ts
+@@ -0,0 +1,38 @@
++import contract from "./🔣️.json" with { type: "json" };
++
++export type TypedOperationDrainPolicyV1 = Readonly<typeof contract>;
++
++/** 🐢️ How long the standing drain rests after `quietMs` without anything observable: not at all during the burst, then doubling up to the maximum. */
++export function typedOperationDrainPauseMsV1(quietMs: number, policy: TypedOperationDrainPolicyV1 = contract): number {
++  if (quietMs < policy.burstMs) return 0;
++  return Math.min(policy.maximumPauseMs, policy.pauseMs * 2 ** Math.floor((quietMs - policy.burstMs) / policy.doubleEveryMs));
++}
++
++/** 🪫️ Paces one instance's standing drain so a guest that keeps answering `more-work` without output does not hold a core. It only delays the next poll and `wake` ends a rest at once, so no wake-up can be lost.
++ * @see ./🔣️.json */
++export function createTypedOperationDrainPaceV1(now: () => number, macrotask: () => Promise<void>, policy: TypedOperationDrainPolicyV1 = contract) {
++  let observedAt = now();
++  let release: (() => void) | undefined;
++  return Object.freeze({
++    observe(observable: boolean): void {
++      if (observable) observedAt = now();
++    },
++    wake(): void {
++      observedAt = now();
++      release?.();
++    },
++    rest(): Promise<void> {
++      const milliseconds = typedOperationDrainPauseMsV1(now() - observedAt, policy);
++      if (milliseconds === 0) return macrotask();
++      return new Promise<void>((resolve) => {
++        const finish = (): void => {
++          clearTimeout(timer);
++          release = undefined;
++          resolve();
++        };
++        const timer = setTimeout(finish, milliseconds);
++        release = finish;
++      });
++    },
++  });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🐢️drain-pace/🧪️tests/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "pauses": [
++    { "quietMs": 0, "pauseMs": 0 },
++    { "quietMs": 14999, "pauseMs": 0 },
++    { "quietMs": 15000, "pauseMs": 25 },
++    { "quietMs": 20000, "pauseMs": 50 },
++    { "quietMs": 35000, "pauseMs": 400 },
++    { "quietMs": 45000, "pauseMs": 1000 },
++    { "quietMs": 3600000, "pauseMs": 1000 }
++  ],
++  "rest": { "burstMs": 0, "pauseMs": 60000, "doubleEveryMs": 1000, "maximumPauseMs": 60000 }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🏁️operation-completion/🐢️drain-pace/🧪️tests/🟦️.ts
+@@ -0,0 +1,33 @@
++import { strict as assert } from "node:assert";
++import { test } from "bun:test";
++import { clamp } from "lodash";
++import fixture from "./🔣️.json" with { type: "json" };
++import policy from "../🔣️.json" with { type: "json" };
++import { createTypedOperationDrainPaceV1, typedOperationDrainPauseMsV1 } from "../🟦️.ts";
++
++test("a quiet drain rests longer and longer, up to the maximum", () => {
++  for (const { quietMs, pauseMs } of fixture.pauses) {
++    assert.equal(typedOperationDrainPauseMsV1(quietMs), pauseMs, String(quietMs));
++    const oracle = quietMs < policy.burstMs ? 0 : clamp(policy.pauseMs * Math.pow(2, Math.floor((quietMs - policy.burstMs) / policy.doubleEveryMs)), 0, policy.maximumPauseMs);
++    assert.equal(oracle, pauseMs);
++  }
++});
++
++test("a wake ends a rest at once and reopens the burst", async () => {
++  let clock = 0, macrotasks = 0;
++  const pace = createTypedOperationDrainPaceV1(() => clock, async () => { macrotasks += 1; }, { ...fixture.rest, burstMs: 1 });
++  await pace.rest();
++  assert.equal(macrotasks, 1);
++  clock = 10;
++  const resting = pace.rest();
++  pace.wake();
++  await resting;
++  await pace.rest();
++  assert.equal(macrotasks, 2);
++  clock = 20;
++  pace.observe(false);
++  const quiet = pace.rest();
++  pace.wake();
++  await quiet;
++  assert.equal(macrotasks, 2);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -41,6 +41,7 @@
+ import type { NaturalSourceLaneV1 } from "../📚️natural-source/🚪️runtime/🟦️.ts";
+ import { commandIngressContinuationCeilingV1, commandIngressDrainContinuesV1, COMMAND_INGRESS_IDLE_WALL_MS, commandIngressNeedsReplyStampV1, commandIngressUnownedV1, PLUGIN_UI_CONTINUATION_LIMIT, settleAcknowledgedPluginTurns, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+ import { yieldPluginUiContinuation } from "../⏩️continuation-yield/🟦️.ts";
++import { createTypedOperationDrainPaceV1 } from "../🏁️operation-completion/🐢️drain-pace/🟦️.ts";
+ import {
+   partitionChannelHostEffectsV1,
+   pendingCompletionEffects,
+@@ -657,13 +658,15 @@
+    * stopping the instant the actor reports anything other than `more-work`, and re-armed by the next
+    * command turn that ends `more-work` again. It shares `serializeCommandIngressForActor` with every
+    * other caller, so a real command always wins the actor and this poll waits behind it. */
+-  const drainingInstances = new Set<number>();
++  const drainingInstances = new Map<number, ReturnType<typeof createTypedOperationDrainPaceV1>>();
+   const rearmedDrains = new Set<number>();
+   const drainTypedOperations = async (instanceId: number): Promise<void> => {
+     const live = (): boolean => !state.disposing && !closingInstances.has(instanceId) && actorIdByInstance.has(instanceId);
+     if (!live()) return;
+-    if (drainingInstances.has(instanceId)) { rearmedDrains.add(instanceId); return; }
+-    drainingInstances.add(instanceId);
++    const draining = drainingInstances.get(instanceId);
++    if (draining) { rearmedDrains.add(instanceId); draining.wake(); return; }
++    const pace = createTypedOperationDrainPaceV1(() => performance.now(), yieldPluginUiContinuation);
++    drainingInstances.set(instanceId, pace);
+     let pollActivation: ReturnType<typeof shardClient.captureActorActivation> | undefined;
+     try {
+       do {
+@@ -676,7 +679,7 @@
+           const settled = await withTypedOperationCall(actorId, `operation-drain#${instanceId}`, (call) =>
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+-              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => acceptUiPatches(instanceId, turn), false, activation, call);
++              return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => { pace.observe(turn.uiPatches.length > 0); return acceptUiPatches(instanceId, turn); }, false, activation, call);
+             }, "UserVisible"), false,
+           );
+           const frames: Uint8Array[] = [];
+@@ -689,8 +692,9 @@
+           if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
+         pendingCompletionEffects.set(instanceId, leftover);
+           if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
++          pace.observe(settled.effects.length > 0);
+           return { status: settled.status, nextWake: settled.nextWake };
+-        }, yieldPluginUiContinuation);
++        }, pace.rest);
+       } while (rearmedDrains.has(instanceId) && live());
+     } catch (error) {
+       if (error instanceof SemioFaultError) publishOperationFault(instanceId, error);

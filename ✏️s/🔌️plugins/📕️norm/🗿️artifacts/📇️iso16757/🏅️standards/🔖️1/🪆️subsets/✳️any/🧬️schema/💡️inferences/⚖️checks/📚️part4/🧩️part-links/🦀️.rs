@@ -21,12 +21,11 @@ pub(super) fn check_part_links(doc: &Iso16757Snapshot, report: &mut CheckReport)
         if relation.kind != RelationshipKind::HasPart { continue; }
         let verdict = part_link(&doc.dictionary, relation, &mut budget);
         let (status, explanation) = match verdict {
-            Verdict::Valid => (CheckStatus::Pass, copy("The recorded hasPart endpoints have the same explicitly mapped subject kind. Other dictionary requirements are assessed separately.", "Die erfassten hasPart-Endpunkte haben dieselbe ausdrücklich zugeordnete Subjektart. Weitere Wörterbuchanforderungen werden gesondert beurteilt.")),
-            Verdict::Invalid => (CheckStatus::Fail, copy("The recorded hasPart endpoints have different explicitly mapped subject kinds; the relationship requires the same kind.", "Die erfassten hasPart-Endpunkte haben unterschiedliche ausdrücklich zugeordnete Subjektarten; die Beziehung erfordert dieselbe Art.")),
-            Verdict::Unknown => (CheckStatus::UnverifiedBasis, copy("The hasPart endpoint kinds cannot be established from unique, explicitly mapped subjects within the review budget.", "Die Arten der hasPart-Endpunkte lassen sich nicht anhand eindeutiger, ausdrücklich zugeordneter Subjekte innerhalb des Prüfbudgets bestimmen.")),
+            Verdict::Valid => (CheckStatus::Pass, copy("The endpoints of the recorded 'Has part' relationship have the same explicitly mapped subject kind. Other dictionary requirements are assessed separately.", "Die Endpunkte der erfassten Beziehung 'Hat Teil' haben dieselbe ausdrücklich zugeordnete Subjektart. Weitere Wörterbuchanforderungen werden gesondert beurteilt.")),
+            Verdict::Invalid => (CheckStatus::Fail, copy("The endpoints of the recorded 'Has part' relationship have different explicitly mapped subject kinds; the relationship requires the same kind.", "Die Endpunkte der erfassten Beziehung 'Hat Teil' haben unterschiedliche ausdrücklich zugeordnete Subjektarten; die Beziehung erfordert dieselbe Art.")),
+            Verdict::Unknown => (CheckStatus::UnverifiedBasis, copy("The kinds of the endpoints of the 'Has part' relationship cannot be established from unique, explicitly mapped subjects within the review budget.", "Die Arten der Endpunkte der Beziehung 'Hat Teil' lassen sich nicht anhand eindeutiger, ausdrücklich zugeordneter Subjekte innerhalb des Prüfbudgets bestimmen.")),
         };
         report.push(assess(format!("iso16757.4.4.2.partLink.{}", relation.id), "4", "4.4.2", subject(&relation.id, format!("dictionary.relationships[id={}]", relation.id), &relation.id, &relation.id), copy("Dictionary part relationship", "Wörterbuch-Teilbeziehung"), explanation, status, q_dim(0.0), q_dim(0.0), Vec::new()));
-        if budget == 0 { break; }
     }
 }
 

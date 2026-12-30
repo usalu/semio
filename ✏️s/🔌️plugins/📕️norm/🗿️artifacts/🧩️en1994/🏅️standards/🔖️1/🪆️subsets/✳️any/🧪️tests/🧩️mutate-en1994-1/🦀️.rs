@@ -1,7 +1,7 @@
-//! 🦀️ EN 1994 exhaustive mutation case — the Rust SUBJECT adapter over the current 31-kind `En1994Mutation`
+//! 🦀️ EN 1994 exhaustive mutation case — the Rust SUBJECT adapter over the closed `En1994Mutation`
 //! vocabulary. Every kind applies its committed vector (`../../🧫️fixtures/🧬️mutations/<leaf>/<scenario>`) through the
 //! subset's production bridges and asserts, in role, the committed after-snapshot, that the document moved and that
-//! its own inverse restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL,
+//! its own inverse, applied from its last step to its first as the store does, restores the before-snapshot; `identity-round-trip` re-emits the committed carrier through the DSL,
 //! pack and JSON codecs. The reference answer is the shared Python norm engine (`../🐍️.py`).
 
 use semio_repo_test_host::Adapter;
@@ -147,13 +147,15 @@ const KINDS: &[&str] = &[
     "change-slab-action-ym",
 ];
 
-/// ⛔️ The refusal witnesses — `<kind>-<slug>` rows whose committed `🎯️outcome` declares the refusal and its code.
-/// Registered for `mutate-` only: a refused mutation leaves nothing to undo.
+/// 🧭️ The further vectors `<kind>-<slug>`: a row in the middle of its collection, a custom section and studs between those of
+/// another beam. Registered for `mutate-` only, like the shared reference engine; `committed_vectors_hold` undoes every one.
 #[cfg(feature = "sut")]
 const ROWS: &[&str] = &[
     "remove-column-middle",
     "remove-slab-middle",
     "remove-beam-middle",
+    "change-beam-steel-designation-custom",
+    "remove-beam-interleaved",
 ];
 
 /// 🗣️ The real committed EN 1994 document, read where the domain already keeps it.
@@ -183,6 +185,18 @@ fn fixture_text(kind: &str) -> (&'static str, &'static str, &'static str, &'stat
             include_str!("../🧫️fixtures/🧬️mutations/➖remove-slab/🧭️middle/🔣️.mutation.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➖remove-slab/🧭️middle/🔣️.after.json"),
             include_str!("../🧫️fixtures/🧬️mutations/➖remove-slab/🧭️middle/🔣️.outcome.json"),
+        ),
+        "change-beam-steel-designation-custom" => (
+            include_str!("../🧫️fixtures/🧬️mutations/🔩️change-beam-steel-designation/📐️custom/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔩️change-beam-steel-designation/📐️custom/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔩️change-beam-steel-designation/📐️custom/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/🔩️change-beam-steel-designation/📐️custom/🔣️.outcome.json"),
+        ),
+        "remove-beam-interleaved" => (
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-beam/🔀️interleaved/🔣️.before.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-beam/🔀️interleaved/🔣️.mutation.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-beam/🔀️interleaved/🔣️.after.json"),
+            include_str!("../🧫️fixtures/🧬️mutations/➖️remove-beam/🔀️interleaved/🔣️.outcome.json"),
         ),
         "remove-beam-middle" => (
             include_str!("../🧫️fixtures/🧬️mutations/➖️remove-beam/🧭️middle/🔣️.before.json"),
@@ -1094,7 +1108,7 @@ mod subject {
     }
 
     /// ↩️ The metamorphic inverse law, asserted in role through `law::inverse_restores`: applying the
-    /// kind and then its OWN computed inverse must restore the committed before-snapshot exactly —
+    /// kind and then its OWN computed inverse, last step first as the store does, must restore the committed before-snapshot exactly —
     /// collection POSITION included, not merely membership. A kind the committed outcome declares
     /// `applied` must additionally produce a non-empty inverse, because a mutation that changes the
     /// document and reports nothing to undo silently breaks the event-sourced undo history.
@@ -1115,7 +1129,7 @@ mod subject {
             if super::committed_status(kind) == "applied" && steps.is_empty() {
                 return Err(format!("inverse-{kind}: this kind changes the document, so its computed inverse must not be empty"));
             }
-            for step in &steps {
+            for step in steps.iter().rev() {
                 current = apply_en1994_mutation(&current, step).map_err(|error| format!("inverse-{kind}: an inverse step was rejected: {error}"))?.0;
             }
             let restored = projection(&current)?;
@@ -1174,7 +1188,7 @@ pub fn adapter() -> Adapter {
     #[cfg(feature = "sut")]
     {
         for kind in KINDS {
-            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind).expect("valid retained mutation inverse fixture"));
+            built = built.subject(&format!("mutate-{kind}"), subject::mutate(kind)).subject(&format!("inverse-{kind}"), subject::inverse(kind));
         }
         for row in ROWS {
             built = built.subject(&format!("mutate-{row}"), subject::mutate(row));

@@ -1,0 +1,412 @@
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json	2026-12-23 16:32:50
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🧫️fixtures/📇️mutation-leaf-taxonomy-v2/🔣️.json	2026-12-23 16:32:50
+@@ -78396,6 +78396,409 @@
+       "subset": "✳️any",
+       "type": "InsertSilo",
+       "verb": "insert"
++    },
++    {
++      "aggregateVariant": "ChangeAssessmentRetrofitSource",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "assessments[].retrofitCapacitySource",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newRetrofitCapacitySource"
++        }
++      ],
++      "entity": "assessment-retrofit-source",
++      "kind": "change-assessment-retrofit-source",
++      "module": "✏️change-assessment-retrofit-source",
++      "physicalLayout": "direct",
++      "record": "ChangeAssessmentRetrofitSource",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-assessment-retrofit-source/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeAssessmentRetrofitSource",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "ChangeAssessmentRetrofitUltRad",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "assessments[].retrofitChordRotationUltimateRad",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newRetrofitChordRotationUltimateRad"
++        }
++      ],
++      "entity": "assessment-retrofit-chord-rotation-ultimate-rad",
++      "kind": "change-assessment-retrofit-ult-rad",
++      "module": "✏️change-assessment-retrofit-ult-rad",
++      "physicalLayout": "direct",
++      "record": "ChangeAssessmentRetrofitUltRad",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-assessment-retrofit-ult-rad/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeAssessmentRetrofitUltRad",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "ChangeAssessmentRetrofitYieldRad",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "assessments[].retrofitChordRotationYieldRad",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newRetrofitChordRotationYieldRad"
++        }
++      ],
++      "entity": "assessment-retrofit-chord-rotation-yield-rad",
++      "kind": "change-assessment-retrofit-yield-rad",
++      "module": "✏️change-assessment-retrofit-yield-rad",
++      "physicalLayout": "direct",
++      "record": "ChangeAssessmentRetrofitYieldRad",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-assessment-retrofit-yield-rad/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeAssessmentRetrofitYieldRad",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "ChangeBuildingAnalysisMethod",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "buildings[].analysisMethod",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newAnalysisMethod"
++        }
++      ],
++      "entity": "building-analysis-method",
++      "kind": "change-building-analysis-method",
++      "module": "✏️change-building-analysis-method",
++      "physicalLayout": "direct",
++      "record": "ChangeBuildingAnalysisMethod",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-building-analysis-method/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeBuildingAnalysisMethod",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "ChangeBuildingStructuralModel",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "buildings[].structuralModel",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newStructuralModel"
++        }
++      ],
++      "entity": "building-structural-model",
++      "kind": "change-building-structural-model",
++      "module": "✏️change-building-structural-model",
++      "physicalLayout": "direct",
++      "record": "ChangeBuildingStructuralModel",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-building-structural-model/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeBuildingStructuralModel",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "ChangeTieBeamDisplacementLimitSource",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "tieBeams[].displacementLimitSource",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "id"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "newDisplacementLimitSource"
++        }
++      ],
++      "entity": "tie-beam-displacement-limit-source",
++      "kind": "change-tie-beam-displacement-limit-source",
++      "module": "✏️change-tie-beam-displacement-limit-source",
++      "physicalLayout": "direct",
++      "record": "ChangeTieBeamDisplacementLimitSource",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/✏️change-tie-beam-displacement-limit-source/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "ChangeTieBeamDisplacementLimitSource",
++      "verb": "change"
++    },
++    {
++      "aggregateVariant": "DocumentTankShellSection",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "tankShellAssessments[].sections[]",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            },
++            {
++              "kind": "implied"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "section"
++        },
++        {
++          "rule": "insert-item",
++          "path": "tankShellAssessments[].sections",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "index": "index",
++          "item": "section"
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "document-tank-shell-section",
++      "module": "🛢️document-tank-shell-section",
++      "physicalLayout": "direct",
++      "record": "DocumentTankShellSection",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️document-tank-shell-section/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "DocumentTankShellSection",
++      "verb": "add"
++    },
++    {
++      "aggregateVariant": "OpenTankShellAssessment",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "insert-item",
++          "path": "tankShellAssessments",
++          "selectors": [],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "index": "index",
++          "item": "assessment"
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "open-tank-shell-assessment",
++      "module": "🛢️open-tank-shell-assessment",
++      "physicalLayout": "direct",
++      "record": "OpenTankShellAssessment",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️open-tank-shell-assessment/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "OpenTankShellAssessment",
++      "verb": "create"
++    },
++    {
++      "aggregateVariant": "RecordTankShellBasis",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "tankShellAssessments[].tankId",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "tankId",
++          "arguments": [
++            {
++              "argument": "scope",
++              "kind": "sibling",
++              "value": "scope"
++            },
++            {
++              "argument": "heightM",
++              "kind": "sibling",
++              "value": "heightM"
++            }
++          ]
++        },
++        {
++          "rule": "set-field",
++          "path": "tankShellAssessments[].scope",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "scope",
++          "arguments": [
++            {
++              "argument": "tankId",
++              "kind": "sibling",
++              "value": "tankId"
++            },
++            {
++              "argument": "heightM",
++              "kind": "sibling",
++              "value": "heightM"
++            }
++          ]
++        },
++        {
++          "rule": "set-field",
++          "path": "tankShellAssessments[].heightM",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "heightM",
++          "arguments": [
++            {
++              "argument": "tankId",
++              "kind": "sibling",
++              "value": "tankId"
++            },
++            {
++              "argument": "scope",
++              "kind": "sibling",
++              "value": "scope"
++            }
++          ]
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "record-tank-shell-basis",
++      "module": "🛢️record-tank-shell-basis",
++      "physicalLayout": "direct",
++      "record": "RecordTankShellBasis",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️record-tank-shell-basis/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "RecordTankShellBasis",
++      "verb": "set"
++    },
++    {
++      "aggregateVariant": "RecordTankShellRosterEvidence",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "set-field",
++          "path": "tankShellAssessments[].rosterSource",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "value": "source"
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "record-tank-shell-roster-evidence",
++      "module": "🛢️record-tank-shell-roster-evidence",
++      "physicalLayout": "direct",
++      "record": "RecordTankShellRosterEvidence",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️record-tank-shell-roster-evidence/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "RecordTankShellRosterEvidence",
++      "verb": "set"
++    },
++    {
++      "aggregateVariant": "WithdrawTankShellAssessment",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "id-removal",
++          "path": "tankShellAssessments",
++          "selectors": [],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "id": "assessmentId"
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "withdraw-tank-shell-assessment",
++      "module": "🛢️withdraw-tank-shell-assessment",
++      "physicalLayout": "direct",
++      "record": "WithdrawTankShellAssessment",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️withdraw-tank-shell-assessment/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "WithdrawTankShellAssessment",
++      "verb": "remove"
++    },
++    {
++      "aggregateVariant": "WithdrawTankShellSection",
++      "artifact": "🫨️en1998",
++      "edits": [
++        {
++          "rule": "id-removal",
++          "path": "tankShellAssessments[].sections",
++          "selectors": [
++            {
++              "kind": "id",
++              "key": "assessmentId"
++            }
++          ],
++          "source": "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧭️edit-rules/🦀️.rs",
++          "id": "sectionId"
++        }
++      ],
++      "entity": "tank-shell-assessment",
++      "kind": "withdraw-tank-shell-section",
++      "module": "🛢️withdraw-tank-shell-section",
++      "physicalLayout": "direct",
++      "record": "WithdrawTankShellSection",
++      "source": "🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🛢️withdraw-tank-shell-section/🦀️.rs",
++      "standard": "🔖️1",
++      "subset": "✳️any",
++      "type": "WithdrawTankShellSection",
++      "verb": "remove"
+     }
+   ],
+   "schemaVersion": 2

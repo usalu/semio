@@ -1,0 +1,74 @@
+[
+  {
+    "name": "inset",
+    "style": "solid",
+    "width": 2,
+    "offset": -2,
+    "color": "rgb(255, 0, 0)",
+    "rect": {
+      "left": 0,
+      "top": 50,
+      "right": 320,
+      "bottom": 800
+    },
+    "viewport": {
+      "width": 320,
+      "height": 844
+    },
+    "valid": true
+  },
+  {
+    "name": "outset",
+    "style": "solid",
+    "width": 2,
+    "offset": 0,
+    "color": "rgb(255, 0, 0)",
+    "rect": {
+      "left": 0,
+      "top": 50,
+      "right": 320,
+      "bottom": 800
+    },
+    "viewport": {
+      "width": 320,
+      "height": 844
+    },
+    "valid": false
+  },
+  {
+    "name": "clipped",
+    "style": "solid",
+    "width": 2,
+    "offset": -2,
+    "color": "rgb(255, 0, 0)",
+    "rect": {
+      "left": -1,
+      "top": 50,
+      "right": 320,
+      "bottom": 800
+    },
+    "viewport": {
+      "width": 320,
+      "height": 844
+    },
+    "valid": false
+  },
+  {
+    "name": "hidden",
+    "style": "none",
+    "width": 2,
+    "offset": -2,
+    "color": "rgb(255, 0, 0)",
+    "rect": {
+      "left": 0,
+      "top": 50,
+      "right": 320,
+      "bottom": 800
+    },
+    "viewport": {
+      "width": 320,
+      "height": 844
+    },
+    "valid": false
+  }
+]

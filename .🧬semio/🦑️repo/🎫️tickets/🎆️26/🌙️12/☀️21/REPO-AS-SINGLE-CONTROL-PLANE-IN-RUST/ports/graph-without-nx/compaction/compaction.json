@@ -1,0 +1,104 @@
+{
+  "globs": [
+    [
+      "a/**/*",
+      "a/b/c",
+      true
+    ],
+    [
+      "a/**/*.{ts,tsx}",
+      "a/x.tsx",
+      true
+    ],
+    [
+      "a/*",
+      "a/b/c",
+      false
+    ],
+    [
+      "a/**/x-[a-f0-9]",
+      "a/d/x-f",
+      true
+    ],
+    [
+      "a/**/x-[a-f0-9]",
+      "a/x-g",
+      false
+    ],
+    [
+      "a/**/!(m)/e/**/*",
+      "a/n/e/f",
+      true
+    ],
+    [
+      "a/**/!(m)/e/**/*",
+      "a/m/e/f",
+      false
+    ]
+  ],
+  "cases": [
+    {
+      "name": "exact files outside an exclusion become one token; an exclusion without a positive input is dropped",
+      "policy": {
+        "root": "a",
+        "helpers": [
+          "h"
+        ],
+        "digestFiles": [
+          "d"
+        ],
+        "chunkMinimum": 16,
+        "chunkModulus": 128
+      },
+      "inputs": [
+        "{workspaceRoot}/b",
+        "{workspaceRoot}/a/out/x",
+        "!{projectRoot}/out/**/*"
+      ],
+      "expected": [
+        "{workspaceRoot}/d",
+        "token"
+      ],
+      "contracts": [
+        "{\"version\":1,\"files\":[\"b\",\"h\"]}"
+      ]
+    },
+    {
+      "name": "the producer's own helpers and digest files join a closure of this checkout",
+      "policy": {
+        "root": ".",
+        "helpers": [
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🧬️schema/🔣️.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🧬️schema/🔣️.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🧬️schema/🔣️.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🔣️schema.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🔣️schema.json",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/📥️read/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🟨️.mjs"
+        ],
+        "digestFiles": [
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🟨️.mjs",
+          "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🔣️schema.json"
+        ],
+        "chunkMinimum": 16,
+        "chunkModulus": 128
+      },
+      "inputs": [
+        "{workspaceRoot}/bunfig.toml"
+      ],
+      "expected": [
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🟨️.mjs",
+        "{workspaceRoot}/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🔣️schema.json",
+        "token"
+      ],
+      "contracts": [
+        "{\"version\":1,\"files\":[\"bunfig.toml\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/📥️load/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/📋️data/🧬️schema/🔣️.json\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔏️revision/🧬️schema/🔣️.json\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/📥️read/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🔣️schema.json\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🔒️lock/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🟨️.mjs\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/📥️read/🧬️schema/🔣️.json\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🔣️schema.json\",\"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️inputs/🧮️digest/🟨️.mjs\"]}"
+      ]
+    }
+  ]
+}

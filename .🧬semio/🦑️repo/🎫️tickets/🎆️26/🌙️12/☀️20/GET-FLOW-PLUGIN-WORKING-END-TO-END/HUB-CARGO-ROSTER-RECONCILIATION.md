@@ -1,0 +1,5 @@
+# Hub Cargo roster reconciliation
+
+The descriptor fetch failed because the Hub workspace listed two absent member manifests: `🧩️compositions/🗄️stdio/🧩️extensions/🔺️mesh/🧩️gltf-prototype/📦️packages/🦀️rust` and `🧩️compositions/🗄️stdio/🧩️gltf-owner/📦️packages/🦀️rust`. Tracked path listing found neither subtree; a live Hub source scan found these identifiers only in the workspace manifest. Five accessible local immutable cuts lacked the prototype manifest; peer reads were unavailable. The lockfile has no exact gltf-prototype or gltf-owner identifier. Existing independent glTF packages and unrelated lock entries remain.
+
+The two explicit stale lines were removed under presence and uniqueness guards. Bun TOML parsing verified the 382-to-380 membership change and unchanged order of every remaining entry; all 380 remaining member manifests existed at verification. The Hub lockfile remained byte-identical (SHA-256 `f596ee85353a369455484793e014036d365fb92c49a7d1b5a62450df750722af`); the updated manifest SHA-256 was `7daad00d7fc4084087cce81b7e7a2fc47130534c492239ee16ea390e59e819dc`. Actual descriptor retry is owned by the coordinator and remains pending.

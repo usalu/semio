@@ -1,0 +1,137 @@
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/🦀️.rs
+@@ -164,6 +164,24 @@
+     Ok((directed, EdgeLabel { id, kind }))
+ }
+ 
++/// 🏷️ Whether a label can be written byte-adjacent as `-id:kind>`. Only such a label lexes back as one [`TokenKind::EdgeArrow`]; every other one is written as `-[id:kind]->`, whose parts may be quoted.
++pub fn fused_label(id: Option<&str>, kind: Option<&str>) -> bool {
++    id.into_iter().chain(kind).all(|part| !part.is_empty() && !part.starts_with("inf") && part.chars().enumerate().all(|(index, c)| if index == 0 { c.is_alphabetic() || c == '_' } else { c.is_alphanumeric() || matches!(c, '_' | '.' | '/') }))
++}
++
++fn print_bracket_edge_arrow(label: &EdgeLabel, directed: bool) -> String {
++    let mut out = String::from("-[");
++    if let Some(id) = &label.id {
++        edge_text_output(id, &mut out);
++    }
++    if let Some(kind) = &label.kind {
++        out.push(':');
++        edge_text_output(kind, &mut out);
++    }
++    out.push_str(if directed { "]->" } else { "]--" });
++    out
++}
++
+ fn print_fused_edge_arrow(label: &EdgeLabel, directed: bool) -> String {
+     let mut out = String::from('-');
+     if let Some(id) = &label.id {
+@@ -179,10 +197,10 @@
+ 
+ fn parse_edge_label(cursor: &mut Cursor) -> Result<EdgeLabel, TextError> {
+     cursor.expect(TokenKind::LBracket)?;
+-    let id = if cursor.peek().kind == TokenKind::Ident { Some(cursor.advance().text.as_str().to_string()) } else { None };
++    let id = if matches!(cursor.peek().kind, TokenKind::Ident | TokenKind::Text) { Some(edge_text(cursor)?) } else { None };
+     let kind = if cursor.peek().kind == TokenKind::Colon {
+         cursor.advance();
+-        Some(cursor.expect(TokenKind::Ident)?.text.as_str().to_string())
++        Some(edge_text(cursor)?)
+     } else {
+         None
+     };
+@@ -296,7 +314,8 @@
+             out.push_str(if link.directed { "->" } else { "--" });
+         } else {
+             out.push(' ');
+-            out.push_str(&print_fused_edge_arrow(&link.label, link.directed));
++            let print = if fused_label(link.label.id.as_deref(), link.label.kind.as_deref()) { print_fused_edge_arrow } else { print_bracket_edge_arrow };
++            out.push_str(&print(&link.label, link.directed));
+         }
+         print_edge_node(&link.to, &mut out);
+     }
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🖋️notation/🧪️tests/🔬️unit/🦀️.rs
+@@ -163,3 +163,20 @@
+     let value = parse_angle_text("3.14159265358979rad").expect("parse_angle_text");
+     assert!((value - 180.0).abs() < 1e-6, "got {value}");
+ }
++
++/// 🔁️ Every edge label reads back as written: fused where the lexer keeps it one token, quoted in brackets otherwise, and always on one line.
++#[semio_framework_async_macros::async_test]
++async fn every_edge_label_round_trips_through_the_grammar() {
++    let controls = (0u32..32).chain([127, 0x85, 0x2028]).map(|code| format!("a{}b", char::from_u32(code).unwrap()));
++    let others = ["e1", "_", "a.b/c", "Verbindung_Ä", "Größe", "😀", "a b", "a-b", "a-", "-a", "a>b", "a]b", "a[b", "a:b", "a@b", "\"", "say \"hi\"", "back\\slash", "", "1", "true", "null", "inf", "infx", "-inf", "nan"].map(str::to_owned);
++    for text in controls.chain(others) {
++        for (id, kind) in [(Some(text.clone()), None), (None, Some(text.clone())), (Some(text.clone()), Some(text.clone())), (Some("e1".to_owned()), Some(text.clone()))] {
++            for directed in [true, false] {
++                let edge = EdgeValue { from: node("a"), link: Some(EdgeLink { directed, label: EdgeLabel { id: id.clone(), kind: kind.clone() }, to: node("b") }) };
++                let printed = print_edge(&edge);
++                assert!(!printed.contains('\n'), "{printed:?}");
++                assert_eq!(parse_edge_text(&printed).unwrap_or_else(|error| panic!("{printed:?}: {error:?}")), edge, "{printed:?}");
++            }
++        }
++    }
++}
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛫️encoding/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛫️encoding/🦀️.rs
+@@ -250,21 +250,22 @@
+     fn wire_text_at(wire:&WireValue,part:u8)->Result<&str,ValueError>{let text=match part{0=>Some(wire.from.id.as_str()),1=>wire.from.kind.as_deref(),2=>wire.from.port.as_deref(),3=>wire.edge_label.id.as_deref(),4=>wire.edge_label.kind.as_deref(),5=>wire.edge.as_ref().map(|(_,to)|to.id.as_str()),6=>wire.edge.as_ref().and_then(|(_,to)|to.kind.as_deref()),7=>wire.edge.as_ref().and_then(|(_,to)|to.port.as_deref()),_=>None};text.ok_or_else(||ValueError::new(ValueRefusalKind::InvariantViolated,"retained Wire text piece is absent"))}
+     fn advance_wire(&mut self,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{
+         let mut step=self.wire.unwrap();let Some(FieldValue::Wire(wire))=self.source.as_ref().unwrap().get(self.spec.as_ref().unwrap().fields[step.field].id)else{return Err(ValueError::new(ValueRefusalKind::InvalidValue,"retained Wire source is absent"))};let mut part=None;
++        let fused=semio_framework_dsl_notation::fused_label(wire.edge_label.id.as_deref(),wire.edge_label.kind.as_deref());
+         match step.state {
+             0=>{self.emitter.begin_atom(control)?;part=Some(0);step.state=1;},
+             1=>{if wire.from.kind.is_some(){self.emitter.raw(":",control)?;part=Some(1);}step.state=2;},
+             2=>{if wire.from.port.is_some(){self.emitter.raw("@",control)?;part=Some(2);}step.state=3;},
+-            3=>{if let Some((directed,_))=wire.edge.as_ref(){if wire.edge_label.is_empty(){self.emitter.raw(if *directed{"->"}else{"--"},control)?;step.state=6;}else{self.emitter.raw(" -",control)?;step.state=4;}}else{step.state=9;}},
++            3=>{if let Some((directed,_))=wire.edge.as_ref(){if wire.edge_label.is_empty(){self.emitter.raw(if *directed{"->"}else{"--"},control)?;step.state=6;}else{self.emitter.raw(if fused{" -"}else{" -["},control)?;step.state=4;}}else{step.state=9;}},
+             4=>{if wire.edge_label.id.is_some(){part=Some(3);}step.state=5;},
+             5=>{if wire.edge_label.kind.is_some(){self.emitter.raw(":",control)?;part=Some(4);}step.state=51;},
+-            51=>{self.emitter.raw(if wire.edge.as_ref().unwrap().0{">"}else{"-"},control)?;step.state=6;},
++            51=>{self.emitter.raw(match(fused,wire.edge.as_ref().unwrap().0){(true,true)=>">",(true,false)=>"-",(false,true)=>"]->",(false,false)=>"]--"},control)?;step.state=6;},
+             6=>{part=Some(5);step.state=7;},
+             7=>{if wire.edge.as_ref().unwrap().1.kind.is_some(){self.emitter.raw(":",control)?;part=Some(6);}step.state=8;},
+             8=>{if wire.edge.as_ref().unwrap().1.port.is_some(){self.emitter.raw("@",control)?;part=Some(7);}step.state=9;},
+             9=>{if !matches!(&wire.properties,DslValue::Object(items)if items.is_empty()){self.start_intrinsic(step.field,Some((3,0,0)),control)?;}step.state=10;},
+             10=>{self.wire=None;return Ok(())},_=>unreachable!(),
+         }
+-        if let Some(part)=part{step.part=part;self.text=Some(RecordTextStep{kind:if matches!(part,3|4){10}else{9},field:step.field,state:0,position:0,quoted:false});}self.wire=Some(step);Ok(())
++        if let Some(part)=part{step.part=part;self.text=Some(RecordTextStep{kind:if fused&&matches!(part,3|4){10}else{9},field:step.field,state:0,position:0,quoted:false});}self.wire=Some(step);Ok(())
+     }
+     fn advance_record(&mut self,control:&mut NativeEncodeControl<'_>)->Result<bool,ValueError>{
+         if self.text.is_some(){self.advance_text(control)?;return Ok(false)}
+@@ -425,7 +426,7 @@
+     fn expression(&mut self,value:&ExprValue,minimum:u8,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{control.scoped_depth(64,|control|->Result<_,ValueError>{control.checkpoint()?;let precedence=match value{ExprValue::Num(value)if value.is_sign_negative()&&!value.is_nan()=>3,ExprValue::Neg(_)=>3,ExprValue::Binary(operator,_,_)=>operator.precedence(),_=>255};let bracket=precedence<minimum;if bracket{self.raw("(",control)?;}match value{ExprValue::Num(value)=>{let mut scalar=[0;384];let length=semio_framework_dsl::format_f64_into(*value,&mut scalar).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"expression scalar formatting failed"))?;self.raw(std::str::from_utf8(&scalar[..length]).map_err(|_|ValueError::literal(ValueRefusalKind::InvariantViolated,"expression scalar UTF8 failed"))?,control)?;},ExprValue::Var(name)=>{self.text(name,false,control)?;},ExprValue::Neg(value)=>{self.raw("-",control)?;self.expression(value,4,control)?;},ExprValue::Binary(operator,left,right)=>{self.expression(left,precedence,control)?;self.raw(" ",control)?;self.raw(operator.symbol(),control)?;self.raw(" ",control)?;self.expression(right,precedence+1,control)?;},ExprValue::Call(name,items)=>{self.text(name,false,control)?;self.raw("(",control)?;control.scoped_stage(|control|->Result<_,ValueError>{control.begin_stage(items.len())?;for(index,item)in items.iter().enumerate(){if index>0{self.raw(", ",control)?;}control.scoped_stage(|control|self.expression(item,0,control))?;control.step()?;}Ok(())})?;self.raw(")",control)?;}}if bracket{self.raw(")",control)?;}Ok(())})}
+     fn wire_text(&mut self,value:&str,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{if bare_ident(value,control)?{self.raw(value,control)}else{self.quoted(value,control)}}
+     fn wire_node(&mut self,value:&WireNode,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{self.wire_text(&value.id,control)?;if let Some(kind)=value.kind.as_deref(){self.raw(":",control)?;self.wire_text(kind,control)?;}if let Some(port)=value.port.as_deref(){self.raw("@",control)?;self.wire_text(port,control)?;}Ok(())}
+-    fn wire(&mut self,value:&WireValue,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{self.begin_atom(control)?;self.wire_node(&value.from,control)?;if let Some((directed,to))=value.edge.as_ref(){if value.edge_label.is_empty(){self.raw(if *directed{"->"}else{"--"},control)?;}else{self.raw(" -",control)?;if let Some(id)=value.edge_label.id.as_deref(){self.raw(id,control)?;}if let Some(kind)=value.edge_label.kind.as_deref(){self.raw(":",control)?;self.raw(kind,control)?;}self.raw(if *directed{">"}else{"-"},control)?;}self.wire_node(to,control)?;}if !matches!(&value.properties,DslValue::Object(items)if items.is_empty()){self.intrinsic(&value.properties,control)?;}Ok(())}
++    fn wire(&mut self,value:&WireValue,control:&mut NativeEncodeControl<'_>)->Result<(),ValueError>{self.begin_atom(control)?;self.wire_node(&value.from,control)?;if let Some((directed,to))=value.edge.as_ref(){if value.edge_label.is_empty(){self.raw(if *directed{"->"}else{"--"},control)?;}else{let fused=semio_framework_dsl_notation::fused_label(value.edge_label.id.as_deref(),value.edge_label.kind.as_deref());self.raw(if fused{" -"}else{" -["},control)?;if let Some(id)=value.edge_label.id.as_deref(){if fused{self.raw(id,control)?;}else{self.wire_text(id,control)?;}}if let Some(kind)=value.edge_label.kind.as_deref(){self.raw(":",control)?;if fused{self.raw(kind,control)?;}else{self.wire_text(kind,control)?;}}self.raw(match(fused,*directed){(true,true)=>">",(true,false)=>"-",(false,true)=>"]->",(false,false)=>"]--"},control)?;}self.wire_node(to,control)?;}if !matches!(&value.properties,DslValue::Object(items)if items.is_empty()){self.intrinsic(&value.properties,control)?;}Ok(())}
+ }
+ 
+ struct StackText { bytes:[u8;1088], length:usize }
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️decoding/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/🛬️decoding/🦀️.rs
+@@ -235,7 +235,7 @@
+     }
+     fn wire_text(&mut self)->Result<String,TextError>{let token=self.take()?;self.text(token)}
+     fn wire_node(&mut self)->Result<WireNode,TextError>{let id=self.wire_text()?;let kind=if self.kind()?==TokenKind::Colon{self.take()?;Some(self.wire_text()?)}else{None};let port=if self.kind()?==TokenKind::At{self.take()?;Some(self.wire_text()?)}else{None};Ok(WireNode{id,kind,port})}
+-    fn wire_label(&mut self)->Result<WireEdgeLabel,TextError>{self.expect(TokenKind::LBracket)?;let id=if self.kind()?==TokenKind::Ident{let token=self.take()?;Some(self.copy(token.text)?)}else{None};let kind=if self.kind()?==TokenKind::Colon{self.take()?;let token=self.expect(TokenKind::Ident)?;Some(self.copy(token.text)?)}else{None};if id.is_none()&&kind.is_none(){return Err(self.error(ValueRefusalKind::InvalidValue,"native wire label requires an identity or kind"));}self.expect(TokenKind::RBracket)?;Ok(WireEdgeLabel{id,kind})}
++    fn wire_label(&mut self)->Result<WireEdgeLabel,TextError>{self.expect(TokenKind::LBracket)?;let id=if matches!(self.kind()?,TokenKind::Ident|TokenKind::Text){Some(self.wire_text()?)}else{None};let kind=if self.kind()?==TokenKind::Colon{self.take()?;Some(self.wire_text()?)}else{None};if id.is_none()&&kind.is_none(){return Err(self.error(ValueRefusalKind::InvalidValue,"native wire label requires an identity or kind"));}self.expect(TokenKind::RBracket)?;Ok(WireEdgeLabel{id,kind})}
+     fn wire(&mut self,depth:usize)->Result<WireValue,TextError>{
+         let mut from=self.wire_node()?;let mut edge_label=WireEdgeLabel::default();let token=self.peek(0)?;
+         let edge=match token.kind{
+--- a/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📜️dsl-value-and-wire/🦀️.rs
++++ b/🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📜️dsl-value-and-wire/🦀️.rs
+@@ -78,10 +78,11 @@
+ pub(super) fn parse_wire(cursor: &mut Cursor) -> Result<WireValue, TextError> {
+     fn parse_wire_label(cursor: &mut Cursor) -> Result<WireEdgeLabel, TextError> {
+         cursor.expect(TokenKind::LBracket)?;
+-        let id = if cursor.peek().kind == TokenKind::Ident { Some(ident_like_text(&cursor.advance())) } else { None };
++        let text = |cursor: &mut Cursor| parse_scalar_text(cursor).map(|value| match value { FieldValue::Text(value) => value, _ => unreachable!() });
++        let id = if matches!(cursor.peek().kind, TokenKind::Ident | TokenKind::Text) { Some(text(cursor)?) } else { None };
+         let kind = if cursor.peek().kind == TokenKind::Colon {
+             cursor.advance();
+-            Some(ident_like_text(&cursor.expect(TokenKind::Ident)?))
++            Some(text(cursor)?)
+         } else {
+             None
+         };

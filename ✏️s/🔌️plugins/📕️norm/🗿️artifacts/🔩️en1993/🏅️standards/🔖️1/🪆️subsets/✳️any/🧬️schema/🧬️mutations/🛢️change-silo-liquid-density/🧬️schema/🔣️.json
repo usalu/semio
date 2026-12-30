@@ -31,6 +31,7 @@
     },
     "newLiquidDensity": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Liquid density ρ (tank)",

@@ -1,0 +1,26 @@
+{
+  "cases": [
+    {
+      "fixture": "beam-revolved-solid.ifc",
+      "product": 70,
+      "item": 77,
+      "end": [
+        0,
+        10,
+        0
+      ],
+      "precision": 0.00001
+    },
+    {
+      "fixture": "beam-varying-extrusion-paths.ifc",
+      "product": 227,
+      "item": 233,
+      "end": [
+        0,
+        1,
+        0.4
+      ],
+      "precision": 1e-7
+    }
+  ]
+}

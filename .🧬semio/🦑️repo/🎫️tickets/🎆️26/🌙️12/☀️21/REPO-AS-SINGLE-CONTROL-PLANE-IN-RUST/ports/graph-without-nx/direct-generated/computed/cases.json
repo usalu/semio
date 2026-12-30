@@ -1,0 +1,164 @@
+{
+ "outputs": [
+  {
+   "path": "made",
+   "task": "app:generate"
+  }
+ ],
+ "sites": [
+  {
+   "source": "await import(name);",
+   "sites": 1
+  },
+  {
+   "source": "await import('./a.ts'); require();",
+   "sites": 0
+  },
+  {
+   "source": "require(a); await import(`./${b}.ts`);",
+   "sites": 2
+  },
+  {
+   "source": "const text = 'import(name)'; host.require(name);",
+   "sites": 0
+  }
+ ],
+ "reach": [
+  {
+   "id": "static chain",
+   "files": {
+    "main.ts": "import './a.ts';",
+    "a.ts": "import { x } from './made/x.ts'; x();"
+   },
+   "words": [],
+   "generated": [
+    "app:generate"
+   ],
+   "static": [
+    "app:generate"
+   ],
+   "undeclared": []
+  },
+  {
+   "id": "type only",
+   "files": {
+    "main.ts": "import type { X } from './made/x.ts'; export const y = 1;"
+   },
+   "words": [],
+   "generated": [],
+   "static": [],
+   "undeclared": []
+  },
+  {
+   "id": "literal dynamic",
+   "files": {
+    "main.ts": "export const load = () => import('./made/x.ts');"
+   },
+   "words": [],
+   "generated": [
+    "app:generate"
+   ],
+   "static": [],
+   "undeclared": []
+  },
+  {
+   "id": "computed without declaration",
+   "files": {
+    "main.ts": "export const load = (name: string) => import(name);"
+   },
+   "words": [],
+   "generated": [],
+   "static": [],
+   "undeclared": [
+    "main.ts"
+   ]
+  },
+  {
+   "id": "declared paths are followed",
+   "files": {
+    "main.ts": "export const load = (name: string) => import(name);",
+    "b.ts": "import './made/x.ts';",
+    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"path\": \"b*.ts\"}], \"generated\": [\"app:generate\"]}}"
+   },
+   "words": [],
+   "generated": [
+    "app:generate"
+   ],
+   "static": [],
+   "undeclared": []
+  },
+  {
+   "id": "site count moved",
+   "files": {
+    "main.ts": "export const load = (name: string) => [import(name), import(name)];",
+    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": [\"00000000000000000000000000000000\"], \"loads\": [{\"builtin\": \"node:fs\"}], \"generated\": []}}"
+   },
+   "words": [],
+   "generated": [],
+   "static": [],
+   "undeclared": [
+    "main.ts"
+   ]
+  },
+  {
+   "id": "argument not passed",
+   "files": {
+    "main.ts": "export const load = (name: string) => import(name);",
+    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"argument\": \"--module\"}], \"generated\": []}}"
+   },
+   "words": [
+    "check"
+   ],
+   "generated": [],
+   "static": [],
+   "undeclared": []
+  },
+  {
+   "id": "argument passed",
+   "files": {
+    "main.ts": "export const load = (name: string) => import(name);",
+    "🎲️computed-imports/🔣️.json": "{\"main.ts\": {\"sites\": \"SITES\", \"loads\": [{\"argument\": \"--module\"}], \"generated\": []}}"
+   },
+   "words": [
+    "--module"
+   ],
+   "generated": [],
+   "static": [],
+   "undeclared": [
+    "main.ts"
+   ]
+  }
+ ],
+ "digests": [
+  {
+   "id": "unrelated edit",
+   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "after": "const base = './a';\nexport const other = () => 2;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "same": true
+  },
+  {
+   "id": "comment and white space only",
+   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "after": "const base = './a';\nexport const other = () => 1;\n/** another text */\n// and more\n\nexport const load = ()   =>\n  import(base + '.ts');\n",
+   "same": true
+  },
+  {
+   "id": "changed loader, same number of sites",
+   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "after": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.mjs');\n",
+   "same": false
+  },
+  {
+   "id": "changed declaration the argument comes from",
+   "before": "const base = './a';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "after": "const base = './b';\nexport const other = () => 1;\n/** holds the loader */\nexport const load = () => import(base + '.ts');\n",
+   "same": false
+  },
+  {
+   "id": "changed caller of a parameter",
+   "before": "const load = (name: string) => import(name);\nexport const run = () => load('./a');\n",
+   "after": "const load = (name: string) => import(name);\nexport const run = () => load('./b');\n",
+   "same": false
+  }
+ ]
+}

@@ -1,0 +1,5 @@
+# Current local-site surface preflight
+
+After the b3fcc1d94a58 governed bundle stopped on stale PointPlot lock scopes, a bounded live scan of 49 recently changed renderer and static-site TypeScript files found a missing `📋️clipboard-activation/📊️table-paste/🟦️.ts` imported by multiple real ShellHost paths. It subsequently appeared in the shared tree with neutral fixtures and a DOM test; no replacement was authored here. Its own Bun suite passed (1 test, 5 assertions), and the actual `🧪️tests/🪪️window-action-panel` consumer suite passed 33 tests. These results concern live source, not a previously captured immutable source cut.
+
+The same scan found `🕸️NodeGraph/📦️packages/🦀️rust/📜️script.ts` importing a currently missing `🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️static-dispatch/🟦️.ts`. Whether the selected Remodel graph reaches this owner has not been established. The parent owns that independent investigation. Escaped Unicode module paths in Canvas2dHost were scanner artifacts, not established missing files. No build, lock or production source was changed in this preflight.

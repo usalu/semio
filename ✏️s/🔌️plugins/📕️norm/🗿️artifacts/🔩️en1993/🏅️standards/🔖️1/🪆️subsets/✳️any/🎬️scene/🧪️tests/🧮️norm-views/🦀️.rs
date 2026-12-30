@@ -1,5 +1,6 @@
 //! 🧮️ Scene tests of the wave 3 norm entities: every new row is drawn in 3D with its owner, the instantaneous centre plate draws one force per bolt and the centre, and every new family has its diagram with a table twin; the numbers of the diagrams are those of the checks.
 
+use super::unit::report_of;
 use super::*;
 use scene::projection_kit::test_support::{entity, revision};
 use scene::Validate;
@@ -10,7 +11,7 @@ fn showcase() -> En1993Snapshot {
 }
 
 fn scene_of(document: &En1993Snapshot) -> (StructuralScene, CheckReport) {
-    let report = checks::check_full_steel_structure(document);
+    let report = report_of(document);
     let scene = project(&SceneInput { document, report: &report, placements: &[], revision: revision() });
     (scene, report)
 }
@@ -72,7 +73,7 @@ fn the_screwed_joint_draws_two_sheets_and_one_screw_per_fastener() {
 #[test]
 fn every_new_family_has_a_diagram_with_a_table_twin_and_the_number_of_its_check() {
     let document = showcase();
-    let report = checks::check_full_steel_structure(&document);
+    let report = report_of(&document);
     let list = diagrams(&document, &report, None);
     for id in ["bolt-group:plate-ic", "bolt-group:plate-fin", "fatigue-range:fstress-1", "nomogram:buckling-1", "forming-gain:gain-1", "fastener:fastened-1", "ductility:ductility-1"] {
         let diagram = list.iter().find(|d| d.id == id).unwrap_or_else(|| panic!("missing diagram {id}"));

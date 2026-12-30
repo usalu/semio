@@ -28,7 +28,7 @@ pub fn sheet_resistances(width: f64, thickness: f64, welded: bool, alloy: &Alloy
 /// 🥫️ The diagram `sheet-local:<id>`: ρ_c(β/ε) of the flat element with the three class limits, `None` without an alloy.
 pub(super) fn sheet_local(d: &En1999Snapshot, report: &CheckReport, sheet: &ColdFormedSheet) -> Option<Diagram2d> {
     let material = d.materials.iter().find(|m| m.id == sheet.material_id)?;
-    let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, sheet.thickness)?;
+    let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, sheet.thickness)?;
     let eps = part_1_1::epsilon(alloy.f_o_pa);
     let limits = part_1_1::class_limits(alloy.buckling_class_a, false, sheet.welded);
     let beta_eps = sheet.width / sheet.thickness.max(1e-12) / eps;
@@ -36,17 +36,17 @@ pub(super) fn sheet_local(d: &En1999Snapshot, report: &CheckReport, sheet: &Cold
     let xs: Vec<f64> = (0..=SAMPLES).map(|i| BETA_MAX * i as f64 / SAMPLES as f64).collect();
     let ys: Vec<f64> = xs.iter().map(|x| part_1_1::rho_c(*x, alloy.buckling_class_a, false, sheet.welded)).collect();
     let check = exact(report, &format!("en1999.1-4.local.{}", sheet.id));
-    let tone = if beta_eps > limits[2] { Tone::Warning } else { Tone::Info };
+    let tone = check_tone(check);
     let mut series = vec![Series::Polyline { id: "rho-c".into(), label: loc(&format!("ρ_c ({} flat element)", if sheet.welded { "welded" } else { "unwelded" }), &format!("ρ_c (ebenes Element, {})", if sheet.welded { "geschweißt" } else { "ungeschweißt" })), points: xs.iter().zip(&ys).map(|(x, y)| Vec2::new(*x, *y)).collect(), style: stroke(Tone::Info, 2.5, Dash::Solid) }];
     for (k, limit) in limits.iter().enumerate() {
-        series.push(Series::Limit { id: format!("limit-class-{}", k + 1), label: loc(&format!("Class {} limit β{} = {limit:.1}", k + 1, k + 1), &format!("Grenze Klasse {} β{} = {limit:.1}", k + 1, k + 1)), axis: AxisRef::X, value: *limit, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
+        series.push(Series::Limit { id: format!("limit-class-{}", k + 1), label: loc(&format!("Class {} limit β{} = {limit:.1}", k + 1, k + 1), &format!("Grenze Klasse {} β{} = {}", k + 1, k + 1, semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.1}")))), axis: AxisRef::X, value: *limit, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) });
     }
     let marker = Marker {
         id: "width".into(),
         at: Vec2::new(beta_eps.min(BETA_MAX), rho),
         shape: MarkerShape::Diamond,
         tone,
-        label: loc(&format!("b = {:.0} mm, t = {:.2} mm: β/ε = {beta_eps:.2}, ρ_c = {rho:.3}", sheet.width * 1e3, sheet.thickness * 1e3), &format!("b = {:.0} mm, t = {:.2} mm: β/ε = {beta_eps:.2}, ρ_c = {rho:.3}", sheet.width * 1e3, sheet.thickness * 1e3)),
+        label: loc(&format!("b = {:.0} mm, t = {:.2} mm: β/ε = {beta_eps:.2}, ρ_c = {rho:.3}", sheet.width * 1e3, sheet.thickness * 1e3), &format!("b = {:.0} mm, t = {} mm: β/ε = {}, ρ_c = {}", sheet.width * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sheet.thickness * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{beta_eps:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{rho:.3}")))),
         utilisation: Some(beta_eps / limits[2]),
         bound_check: check.map(|c| c.id.clone()),
         binding: Some(field_binding(format!("coldFormed[id={}].width", sheet.id), Affine { base: 0.0, k: eps * sheet.thickness }, "m", round(0.001))),
@@ -81,7 +81,7 @@ pub(super) fn sheet_resistance(d: &En1999Snapshot, report: &CheckReport, sheet: 
     let rows: Option<Vec<[f64; 4]>> = ts
         .iter()
         .map(|t| {
-            let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, *t)?;
+            let alloy = part_1_1::resolve_alloy_for_thickness(&material.designation, material.product_form, *t)?;
             let (n_rd, m_rd, v_rd) = rib.map_or_else(|| sheet_resistances(sheet.width, *t, sheet.welded, &alloy, params.gamma_m1), |r| {
                 let f = part_1_4_1_5::rib_sheet_flexure(&r, sheet.width, *t, alloy.f_o_pa, alloy.buckling_class_a, sheet.welded, if sheet.welded { alloy.rho_o_haz } else { 1.0 }, params.gamma_m1);
                 (f.n_rd, f.m_sag.min(f.m_hog), part_1_4_1_5::rib_sheet_shear(&r, sheet.width, *t, alloy.f_o_pa, shear_constants, params.gamma_m1))
@@ -99,8 +99,8 @@ pub(super) fn sheet_resistance(d: &En1999Snapshot, report: &CheckReport, sheet: 
         id: "thickness".into(),
         at: Vec2::new(sheet.thickness.clamp(THICKNESS_MIN, top_t), nm.utilization.min(UTILISATION_CAP)),
         shape: MarkerShape::Diamond,
-        tone: utilisation_tone(nm.utilization),
-        label: loc(&format!("t = {:.2} mm: N + M utilisation {:.2}", sheet.thickness * 1e3, nm.utilization), &format!("t = {:.2} mm: Ausnutzung N + M {:.2}", sheet.thickness * 1e3, nm.utilization)),
+        tone: check_tone(Some(nm)),
+        label: { let ratio = crate::scene::projection_kit::compared_text([nm], nm.utilization, |u| format!("{u:.2}")); let ratio_de = semio_s_plugin_norm_compliance::german_number(&ratio); loc(&format!("t = {:.2} mm: N + M utilisation {ratio}", sheet.thickness * 1e3), &format!("t = {} mm: Ausnutzung N + M {ratio_de}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sheet.thickness * 1e3)))) },
         utilisation: Some(nm.utilization),
         bound_check: Some(nm.id.clone()),
         binding: Some(field_binding(format!("coldFormed[id={}].thickness", sheet.id), Affine::IDENTITY, "m", round(0.0005))),
@@ -111,7 +111,7 @@ pub(super) fn sheet_resistance(d: &En1999Snapshot, report: &CheckReport, sheet: 
         id: format!("sheet-resistance:{}", sheet.id),
         title: loc(&format!("Sheet utilisation over the thickness – {}", sheet.id), &format!("Blechausnutzung über der Dicke – {}", sheet.id)),
         description: loc(
-            "Utilisation of the flat strip against N, M and V (EN 1999-1-4, effective width and HAZ) and of N + M together over the sheet thickness at the governing demands of each check; values above 3 are cut off. The diamond is the current thickness, dragging it edits coldFormed thickness.",
+            "Utilisation of the flat strip against N, M and V (EN 1999-1-4, effective width and HAZ) and of N + M together over the sheet thickness at the governing demands of each check; values above 3 are cut off. The diamond is the current thickness, dragging it edits the sheet thickness.",
             "Ausnutzung des ebenen Streifens für N, M und V (EN 1999-1-4, wirksame Breite und WEZ) und für N + M zusammen über der Blechdicke bei den maßgebenden Einwirkungen jeder Prüfung; Werte über 3 sind abgeschnitten. Die Raute ist die aktuelle Dicke, Ziehen ändert die Blechdicke.",
         ),
         axes: vec![axis("Thickness t", "Dicke t", QuantityKind::Length, "m", AxisScale::Linear, Some((THICKNESS_MIN, top_t))), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, UTILISATION_CAP)))],
@@ -128,13 +128,13 @@ pub(super) fn sheet_resistance(d: &En1999Snapshot, report: &CheckReport, sheet: 
 pub(super) fn sheet_profile(d: &En1999Snapshot, report: &CheckReport, sheet: &ColdFormedSheet) -> Option<Diagram2d> {
     let rib = rib_of(d, sheet)?;
     let profile = d.sheet_profiles.iter().find(|p| p.sheet_id == sheet.id)?;
-    let alloy = part_1_1::resolve_alloy_for_thickness(&d.materials.iter().find(|m| m.id == sheet.material_id)?.designation, sheet.thickness)?;
+    let alloy = d.materials.iter().find(|m| m.id == sheet.material_id).and_then(|m| part_1_1::resolve_alloy_for_thickness(&m.designation, m.product_form, sheet.thickness))?;
     let (k, effective) = part_1_4_1_5::rib_effective(&rib, sheet.thickness, alloy.f_o_pa, alloy.buckling_class_a, sheet.welded);
     let gross = part_1_4_1_5::rib_props(&rib, sheet.thickness, [1.0; 3]);
     let (e, h) = (rib.projection(), rib.height);
     let outline = [(0.0, 0.0), (rib.bottom, 0.0), (rib.bottom + e, h), (rib.bottom + e + rib.top, h), (rib.pitch, 0.0)];
     let check = exact(report, &format!("en1999.1-4.bend.{}", sheet.id));
-    let tone = check.map_or(Tone::Info, |c| utilisation_tone(c.utilization));
+    let tone = check_tone(check);
     let marker = |id: &str, at: (f64, f64), field: &str, base: f64, en: String, de: String| Marker { id: id.into(), at: Vec2::new(at.0, at.1), shape: MarkerShape::Diamond, tone, label: loc(&en, &de), utilisation: check.map(|c| c.utilization), bound_check: check.map(|c| c.id.clone()), binding: Some(field_binding(format!("sheetProfiles[id={}].{field}", profile.id), Affine { base, k: 1.0 }, "m", round(0.001))) };
     let (xs, zs): (Vec<f64>, Vec<f64>) = outline.iter().copied().unzip();
     Some(Diagram2d {
@@ -142,13 +142,13 @@ pub(super) fn sheet_profile(d: &En1999Snapshot, report: &CheckReport, sheet: &Co
         title: loc(&format!("Rib of the profiled sheet – {}", sheet.id), &format!("Rippe des Profilblechs – {}", sheet.id)),
         description: loc(
             &format!("Mid-line of one trapezoidal rib (p = {:.0} mm, h = {:.0} mm, φ = {:.1}°) with the neutral axis of the gross section at {:.1} mm and of the effective section at {:.1} mm (thickness factors: compressed flange {:.3}, webs {:.3}); the diamonds drag the pitch and the flange widths.", rib.pitch * 1e3, h * 1e3, rib.web_angle().to_degrees(), gross.z_c * 1e3, effective.z_c * 1e3, k[0], k[1]),
-            &format!("Mittellinie einer Trapezrippe (p = {:.0} mm, h = {:.0} mm, φ = {:.1}°) mit der Nulllinie des Bruttoquerschnitts bei {:.1} mm und des wirksamen Querschnitts bei {:.1} mm (Dickenfaktoren: gedrückter Gurt {:.3}, Stege {:.3}); die Rauten ziehen den Rippenabstand und die Gurtbreiten.", rib.pitch * 1e3, h * 1e3, rib.web_angle().to_degrees(), gross.z_c * 1e3, effective.z_c * 1e3, k[0], k[1]),
+            &format!("Mittellinie einer Trapezrippe (p = {:.0} mm, h = {:.0} mm, φ = {}°) mit der Nulllinie des Bruttoquerschnitts bei {} mm und des wirksamen Querschnitts bei {} mm (Dickenfaktoren: gedrückter Gurt {}, Stege {}); die Rauten ziehen den Rippenabstand und die Gurtbreiten.", rib.pitch * 1e3, h * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", rib.web_angle().to_degrees())), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", gross.z_c * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", effective.z_c * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k[0])), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", k[1]))),
         ),
         axes: vec![axis("Across the rib", "Quer zur Rippe", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, rib.pitch))), axis("Height above the bottom flange", "Höhe über dem Untergurt", QuantityKind::Length, "m", AxisScale::Linear, Some((0.0, h * 1.1)))],
         series: vec![
             Series::Polyline { id: "midline".into(), label: loc("Mid-line of the rib", "Mittellinie der Rippe"), points: outline.iter().map(|(x, z)| Vec2::new(*x, *z)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
-            Series::Limit { id: "axis-gross".into(), label: loc(&format!("Neutral axis, gross: {:.1} mm", gross.z_c * 1e3), &format!("Nulllinie, brutto: {:.1} mm", gross.z_c * 1e3)), axis: AxisRef::Y, value: gross.z_c, style: stroke(Tone::Neutral, 1.0, Dash::Dashed) },
-            Series::Limit { id: "axis-effective".into(), label: loc(&format!("Neutral axis, effective: {:.1} mm", effective.z_c * 1e3), &format!("Nulllinie, wirksam: {:.1} mm", effective.z_c * 1e3)), axis: AxisRef::Y, value: effective.z_c, style: stroke(Tone::Warning, 1.5, Dash::Dotted) },
+            Series::Limit { id: "axis-gross".into(), label: loc(&format!("Neutral axis, gross: {:.1} mm", gross.z_c * 1e3), &format!("Nulllinie, brutto: {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", gross.z_c * 1e3)))), axis: AxisRef::Y, value: gross.z_c, style: stroke(Tone::Neutral, 1.0, Dash::Dashed) },
+            Series::Limit { id: "axis-effective".into(), label: loc(&format!("Neutral axis, effective: {:.1} mm", effective.z_c * 1e3), &format!("Nulllinie, wirksam: {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", effective.z_c * 1e3)))), axis: AxisRef::Y, value: effective.z_c, style: stroke(Tone::Warning, 1.5, Dash::Dotted) },
         ],
         markers: vec![
             marker("pitch", (rib.pitch, 0.0), "pitch", 0.0, format!("p = {:.0} mm (drag: rib pitch)", rib.pitch * 1e3), format!("p = {:.0} mm (ziehen: Rippenabstand)", rib.pitch * 1e3)),

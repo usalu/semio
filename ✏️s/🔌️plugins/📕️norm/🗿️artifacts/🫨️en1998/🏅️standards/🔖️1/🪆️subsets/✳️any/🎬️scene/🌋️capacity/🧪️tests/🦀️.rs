@@ -1,9 +1,10 @@
 use super::*;
-use semio_s_artifact_norm_en1998_inferences::check_full_seismic;
+use semio_s_artifact_norm_en1998_inferences::En1998Units;
+use semio_s_plugin_norm_compliance::incremental_evaluation::evaluate_units;
 
 fn fixture() -> (En1998Snapshot, CheckReport) {
     let document = En1998Snapshot::compliant_de_multipart();
-    let report = check_full_seismic(&document);
+    let report = evaluate_units::<En1998Units>(&document);
     (document, report)
 }
 

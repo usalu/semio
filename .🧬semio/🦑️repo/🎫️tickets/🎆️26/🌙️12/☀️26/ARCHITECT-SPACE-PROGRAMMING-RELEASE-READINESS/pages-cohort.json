@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {
+      "id": "expected",
+      "modifier": "keep",
+      "accept": true
+    },
+    {
+      "id": "replaced",
+      "modifier": "change",
+      "accept": false
+    },
+    {
+      "id": "invalid",
+      "modifier": "invalid",
+      "accept": false
+    }
+  ]
+}

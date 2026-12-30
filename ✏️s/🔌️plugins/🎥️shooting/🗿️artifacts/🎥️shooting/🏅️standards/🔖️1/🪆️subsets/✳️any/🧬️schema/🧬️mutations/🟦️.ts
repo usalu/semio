@@ -1,6 +1,6 @@
 import type { ShootingDrawingPatch } from "../🟦️.ts";
 /** 🎥️ Shooting direct-mutation discriminated union. */
-import type { ShootingAsset, ShootingCamera, ShootingSavedCamera, ShootingSection, ShootingShot } from "../📸️snapshot/🟦️.ts";
+import type { ShootingAsset, ShootingCamera, ShootingSavedCamera, ShootingSection, ShootingShot, ShootingShotSource } from "../📸️snapshot/🟦️.ts";
 
 /** 🌱 Brings a new asset into existence (append-only apply). */
 export interface CreateAsset {
@@ -190,6 +190,11 @@ export interface SetShotSheet {
   scale: number | null;
 }
 
+export interface SetShotSources {
+  id: string;
+  sources: ShootingShotSource[] | null;
+}
+
 export interface SetShotSection {
   id: string;
   section: ShootingSection | null;
@@ -248,4 +253,5 @@ export type ShootingMutation =
   | ({ mutation: "patchShotCamera" } & PatchShotCamera)
   | ({ mutation: "setShotAutoFit" } & SetShotAutoFit)
   | ({ mutation: "setShotSheet" } & SetShotSheet)
-  | ({ mutation: "setShotSection" } & SetShotSection);
+  | ({ mutation: "setShotSection" } & SetShotSection)
+  | ({ mutation: "setShotSources" } & SetShotSources);

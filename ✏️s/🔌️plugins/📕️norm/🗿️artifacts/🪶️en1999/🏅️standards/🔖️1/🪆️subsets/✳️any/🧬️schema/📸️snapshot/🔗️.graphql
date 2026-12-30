@@ -143,7 +143,13 @@ type WeldGroup {
   throat: Float!
   length: Float!
   betaW: Float!
+  direction: WeldDirection!
   hazExtent: Float!
+}
+enum SupportCondition {
+  simplySupported
+  continuous
+  cantilever
 }
 type Placement {
   id: String!

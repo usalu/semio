@@ -1,0 +1,13 @@
+# Programming Pages host contract
+
+Play page publication writes each selected page CNAME and .nojekyll (📦️site/📄pages/🟦️.ts:84–105). The ticket publisher checks the exported CNAME, and the generic installer requires a checkout with .git and matching host CNAME, protects .git/CNAME/README, stages a generated .nojekyll, verifies the staged site, and installs index last (🌐️static-site/🟦️.ts:163–224, 338). At 14:33 the target checkout had .git, the correct programming.semio-tech.com CNAME and README but no index.html or .nojekyll (receipt 20261228T143348674Z-84305-6wtfdp). This is an unpublished checkout, not proof of a later install.
+
+The installer requires a root index, validates packed module entries and parts, refuses paths over 256 units, files at or above 100,000,000 bytes and total at or above 1,000,000,000 bytes, and scans decoded compressed cores within the total bound. Actual final cohort sizes, paths and staged verification remain unknown. Play publication independently enforces its per-page budget.
+
+The local static host selects the final .bin extension as application/octet-stream and serves it uncompressed and without Content-Encoding; therefore raw .wasm.gz.bin payload bytes reach the browser just as stored in this simulator. The published-core helper detects gzip magic and can also accept a server-inflated body; a separate generated core loader instead always gunzips its gzip payload. This distinction is not evidence that the actual Pages host adds Content-Encoding or that the selected bundle fails. No mismatch between the simulator and currently inspected packaging contract was established. No browser, build, install or deployment was run.
+
+## Current standalone Programming selection
+
+The current Programming site definition names programming.semio-tech.com and one Architect pane. Play standalone selects no satellite families, so playPageHost keeps that apex, and publication writes it into CNAME. Play refuses a page at or above 1,000,000,000 bytes; the subsequent generic installer separately refuses any file at or above 100,000,000 bytes, total at or above 1,000,000,000 bytes, and target paths above 256 units. Actual produced sizes and admission are not yet observed.
+
+The current Play runtime asset owner selects the Architect component closure, browser preview2 and shard, fonts and Canvas runtime assets. Its bundle selects the renderer engines Surface, Editor and NodeGraph, excluding Flow and Puzzle for this site. Asset inclusion is not evidence that a cold browser fetches each asset. The old typst-marker heuristic in Play’s separate static-site exporter is not evidence for the Programming Play page publication route. No artifact build or browser was run.

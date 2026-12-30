@@ -1,0 +1,716 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🗃️lost-layout/🧬️schema/🔣️.json
+@@ -84,9 +84,11 @@
+     "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$|^$"
+-    }
++    },
++    "aside": {"description": "EN: The other files of the folder, by name: bytes that moved aside when another content came under the name of the entry, or under `<name>~<n>` when both sides of a save were kept. Absent when there is none. Every reader of lost/ sees them, and a cleanup takes the folder only when the named file and every one of these is proven published. DE: Die übrigen Dateien des Ordners.", "type": "array", "items": {"$ref": "#/definitions/AsideFile"}}
+    }
+   },
++  "AsideFile": {"type": "object", "additionalProperties": false, "required": ["name", "bytes", "sha256"], "properties": {"name": {"type": "string", "minLength": 1}, "bytes": {"type": "integer", "minimum": 0}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}}},
+   "SafeCopyCase": {
+    "type": "object",
+    "additionalProperties": false,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.d.mts
+@@ -4,7 +4,7 @@
+ export type ReclaimRustContentsPolicyV1 = Readonly<{ partition: readonly string[]; mounted: string; trees: readonly Readonly<{ id: string; directory: readonly string[] }>[]; idleMilliseconds: number; scanMilliseconds: number }>;
+ export type ReclaimLostProofPolicyV1 = Readonly<{ machine: string; manifest: string; maximumManifestBytes: number; root: string; origins: string; segments: string; segmentPattern: string; chunkBytes: number; milliseconds: number; maximumCandidates: number }>;
+ export type ReclaimLostProofV1 = "published" | "unpublished" | "store-unreadable" | "timed-out";
+-export type ReclaimLostFactV1 = Readonly<{ whole: boolean; digest?: string; bytes?: number; fileBytes?: number; proof?: ReclaimLostProofV1 }>;
++export type ReclaimLostFactV1 = Readonly<{ whole: boolean; digest?: string; bytes?: number; fileBytes?: number; unlisted?: boolean; aside?: readonly Readonly<{ name: string; digest: string; bytes: number | null; fileBytes: number | null }>[]; proof?: ReclaimLostProofV1 }>;
+ export type ReclaimPublishedV1 = Readonly<{ state: "complete" | "store-unreadable" | "timed-out"; found: ReadonlySet<string> }>;
+ export type ReclaimPolicyV1 = Readonly<{ nativeRoot: string; leaseResourcePrefix: string; rustContents: ReclaimRustContentsPolicyV1; snapshots: ReclaimSnapshotsPolicyV1; overlayVolume: ReclaimOverlayVolumePolicyV1; caches: readonly Readonly<{ id: string; path: readonly string[]; platforms?: readonly string[]; en: string; de: string }>[]; cacheAgeMilliseconds: number; reclaimMilliseconds: number; sizeMilliseconds: number; sizeKeptMilliseconds: number; setup?: Readonly<{ name: string; origin: string; days: number; keep: readonly string[] }>; lost: Readonly<{ directory: string; days: number }>; lostProof: ReclaimLostProofPolicyV1; runs: Readonly<{ directory: string; days: number }> }>;
+ export type ReclaimRowV1 = Readonly<{ id: string; kind: "snapshots" | "cache" | "lost" | "runs" | "setup" | "overlay-volume" | "rust-contents"; state: "removed" | "thinned" | "would-remove" | "kept" | "failed" | "timed-out" | "absent"; bytes: number; freedBytes: number; key: string; params: Readonly<Record<string, string>> }>;
+@@ -16,6 +16,7 @@
+   thin(args: readonly string[]): Readonly<{ status: number | null; error: string }>;
+   dates(): readonly string[] | null;
+   mountsOf(): readonly Readonly<{ device: string; path: string }>[] | null;
++  digest(path: string): string;
+   allocated(path: string): number;
+   lockPid(path: string): number;
+   unlink(path: string): void;
+@@ -47,7 +48,7 @@
+ /** 💽️ Unmounts and removes the retired overlay volume and its backing images. */
+ export function reclaimOverlayVolumeV1(request: Pick<ReclaimRequestV1, "policy" | "home" | "platform" | "dryRun" | "deadline" | "cancelled">, ports: ReclaimPortsV1, say?: (row: ReclaimRowV1) => void): ReclaimResultV1;
+ /** 🔏️ Whether a round of the lost-and-found goes, else why it stays. */
+-export function reclaimLostVerdictV1(input: Readonly<{ nowMs: number; writtenMs: number; whole: boolean; digest?: string; bytes?: number; fileBytes?: number; proof?: ReclaimLostProofV1 }>, limitMs: number): "take" | "young" | "no-manifest" | "unproven" | "store-unreadable" | "scan-timed-out" | "unpublished";
++export function reclaimLostVerdictV1(input: Readonly<{ nowMs: number; writtenMs: number; whole: boolean; digest?: string; bytes?: number; fileBytes?: number; unlisted?: boolean; aside?: readonly Readonly<{ digest: string; bytes: number | null; fileBytes: number | null }>[]; proof?: ReclaimLostProofV1 }>, limitMs: number): "take" | "young" | "no-manifest" | "unlisted" | "unproven" | "store-unreadable" | "scan-timed-out" | "unpublished";
+ /** 📚️ Which digests the store of the worktree publishes. */
+ export function reclaimPublishedV1(worktree: string, wanted: ReadonlySet<string>, rule: ReclaimLostProofPolicyV1, deadline: number, io?: Record<string, unknown>): ReclaimPublishedV1;
+ /** 🧾️ What is known about each old round before the cleanup removes one. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🟨️.mjs
+@@ -3,6 +3,7 @@
+  * @see ../🟨️.mjs
+  * @see ./🧪️tests/🟦️.ts */
+ import {meshCommandV1,meshMountTableV1} from "../../🔌️commands/🟨️.mjs";
++import {createHash} from "node:crypto";
+ import {chmodSync,closeSync,lstatSync,openSync,readFileSync,readSync,readdirSync,statSync,unlinkSync} from "node:fs";
+ import {join} from "node:path";
+ import {emergencyCoveredV1,emergencyHoldersV1,emergencyLeaseLiveV1,emergencyLeasesV1,emergencyParseOpenV1} from "../🟨️.mjs";
+@@ -43,6 +44,7 @@
+  mountsOf:()=>{const table=meshMountTableV1(policy.overlayVolume.milliseconds);return table.kind==="read"?table.rows.map(({device,path})=>({device,path})):null;},
+  unlink:path=>unlinkSync(path),
+  published:(worktree,wanted,deadline)=>reclaimPublishedV1(worktree,wanted,policy.lostProof,deadline),
++ digest:path=>{const hash=createHash("sha256"),buffer=Buffer.alloc(1<<20),handle=openSync(path,"r");try{for(let count=readSync(handle,buffer,0,buffer.length,null);count>0;count=readSync(handle,buffer,0,buffer.length,null))hash.update(buffer.subarray(0,count));}finally{closeSync(handle);}return hash.digest("hex");},
+  allocated:path=>{try{const info=lstatSync(path);return info.blocks===undefined?info.size:info.blocks*512;}catch{return 0;}},
+  lockPid:path=>{try{return Number(readFileSync(join(path,"pid"),"utf8"));}catch{return 0;}},
+  dates:()=>{const ran=meshCommandV1(policy.snapshots.command,["listlocalsnapshotdates",policy.snapshots.mount],{encoding:"utf8",timeout:policy.snapshots.milliseconds,windowsHide:true});return ran.status===0?String(ran.stdout).split("\n").filter(line=>/^\d{4}-\d{2}-\d{2}-\d{6}$/u.test(line.trim())):null;}
+@@ -89,9 +91,21 @@
+  return {active:true,rows,bytes,files,...note===undefined?{}:{note}};
+ }
+ 
+-/** 🔏️ Whether a round of the replica lost-and-found goes: `take` or why it stays (`young` by the write time of the round, `no-manifest` without a whole manifest and kept file, `unproven` when the manifest names no digest or the kept file is not the size it names, `store-unreadable`, `scan-timed-out`, `unpublished`). A round goes only when it is old enough and its bytes are proven to be published: `proof` is `published` (the sha256 is a blob of the store or named by the fleet journal), `unpublished` (the store was read to its end and does not know it), `store-unreadable` or `timed-out`. Twin of `lostRoundVerdictV1` of `🛡️resilience`, played by the same vectors.
++/** 🔏️ Whether a round of the replica lost-and-found goes: `take` or why it stays (`young` by the write time of the round, `no-manifest` without a whole manifest and kept file, `unlisted` when the folder holds a file the manifest does not list, `unproven` when the manifest names no digest, a kept or listed file is missing or not the size it names, or its bytes are not those of the digest, `store-unreadable`, `scan-timed-out`, `unpublished`). A round goes only when it is old enough and the bytes of every file in its folder are proven to be published: `proof` is `published` (the sha256 is a blob of the store or named by the fleet journal), `unpublished` (the store was read to its end and does not know it), `store-unreadable` or `timed-out`. Twin of `lostRoundVerdictV1` of `🛡️resilience`, played by the same vectors.
+  * @see ./🧪️tests/🧫️fixtures/🔣️.json */
+-export const reclaimLostVerdictV1=(input,limitMs)=>input.nowMs-input.writtenMs<limitMs?"young":input.whole!==true?"no-manifest":input.digest===""||input.fileBytes!==input.bytes?"unproven":input.proof==="published"?"take":input.proof==="store-unreadable"?"store-unreadable":input.proof==="timed-out"?"scan-timed-out":"unpublished";
++export const reclaimLostVerdictV1=(input,limitMs)=>input.nowMs-input.writtenMs<limitMs?"young":input.whole!==true?"no-manifest":input.unlisted===true?"unlisted":[input,...input.aside??[]].some(file=>file.digest===""||file.fileBytes!==file.bytes)?"unproven":input.proof==="published"?"take":input.proof==="store-unreadable"?"store-unreadable":input.proof==="timed-out"?"scan-timed-out":"unpublished";
++
++/** 🗂️ Every file of a whole round with the digest and size the manifest names for it: the named one and those beside it (`digest` `""` for one the manifest does not list). */
++const reclaimLostFilesV1=check=>[{name:check.record.name,digest:check.record.sha256,bytes:check.record.bytes,fileBytes:check.bytes},...(check.extra??[]).map(item=>({name:item.name,digest:item.sha256??"",bytes:item.listedBytes,fileBytes:item.bytes}))];
++
++/** 🔒️ Whether the folder of a round still holds only files whose bytes hash to one of the digests `proven`, asked right before it is removed. */
++const reclaimLostHoldsV1=(root,name,proven,ports,shape)=>{
++ const check=lostRoundCheckV1(root,name,shape);
++ if(check.record===undefined||check.error!==undefined)return false;
++ try{return reclaimLostFilesV1(check).every(file=>proven.has(file.digest)&&ports.digest(join(root,name,file.name))===file.digest);}catch{return false;}
++};
++
++const reclaimLostShapeV1=rule=>({layout:{manifestName:rule.manifest},rounds:{maximumManifestBytes:rule.maximumManifestBytes}});
+ 
+ /** 🔑️ The digests of `wanted` (a set of sha256) that a chunk of journal bytes publishes: a digest is published only as the `sha256` of an event whose operation is `put` (the content that event set), never as `base` (the content it replaced) and never because a blob of that name exists. `chunk` holds whole lines. Returns the digests found, added to `found`.
+  * @see ../../../../📒️journal/🟦️.ts `FleetEventV1` */
+@@ -146,22 +160,23 @@
+  }catch{return result("store-unreadable");}
+ }
+ 
+-/** 🧾️ What the emergency cleanup knows about each old round of the lost-and-found `root` before it removes one: for every child older than `limit` (by its write time, at most `lostProof.maximumCandidates`, oldest first) the whole manifest (`whole`), the digest and size it names, the size of the kept file and whether the store publishes the digest (`proof`: `published`, `unpublished`, `store-unreadable`, `timed-out`), asked in one bounded call of `ports.published` that stops after `lostProof.milliseconds` or at the deadline of the request, so the scan never holds up the tiers after it; a child beyond the bound is `timed-out`. Nothing is written.
++/** 🧾️ What the emergency cleanup knows about each old round of the lost-and-found `root` before it removes one: for every child older than `limit` (by its write time, at most `lostProof.maximumCandidates`, oldest first) the whole manifest (`whole`), the digest and size it names, the size of the kept file, the same of every file beside it (`aside`, `unlisted`) and whether the store publishes all those digests (`proof`: `published`, `unpublished`, `store-unreadable`, `timed-out`), asked in one bounded call of `ports.published` that stops after `lostProof.milliseconds` or at the deadline of the request, so the scan never holds up the tiers after it; a child beyond the bound is `timed-out`. Nothing is written.
+  * @see ../../🧬️schema/🔣️.json `Policy.disk.emergency.lostProof` */
+ export function reclaimLostProofsV1(root,children,request,ports,limit){
+- const rule=request.policy.lostProof,facts=new Map(),wanted=new Set(),shape={layout:{manifestName:rule.manifest},rounds:{maximumManifestBytes:rule.maximumManifestBytes}};
++ const rule=request.policy.lostProof,facts=new Map(),wanted=new Set(),shape=reclaimLostShapeV1(rule);
+  const old=children.filter(child=>request.nowMs-child.mtimeMs>=limit&&!ports.isLink(join(root,child.name)));
+  for(const [index,child] of old.entries()){
+   if(index>=rule.maximumCandidates){facts.set(child.name,{whole:false,overflow:true});continue;}
+   const check=lostRoundCheckV1(root,child.name,shape);
+   if(check.record===undefined||check.error!==undefined){facts.set(child.name,{whole:false});continue;}
+-  facts.set(child.name,{whole:true,digest:check.record.sha256,bytes:check.record.bytes,fileBytes:check.bytes});
+-  if(check.record.sha256!==""&&check.record.bytes===check.bytes)wanted.add(check.record.sha256);
++  const [named,...aside]=reclaimLostFilesV1(check),unlisted=(check.extra??[]).some(item=>item.sha256===null);
++  facts.set(child.name,{whole:true,digest:named.digest,bytes:named.bytes,fileBytes:named.fileBytes,...aside.length===0?{}:{aside,unlisted}});
++  if(!unlisted&&[named,...aside].every(file=>file.digest!==""&&file.bytes===file.fileBytes))for(const file of [named,...aside])wanted.add(file.digest);
+  }
+  const answer=wanted.size===0?{state:"complete",found:new Set()}:ports.published(request.worktree,wanted,Math.min(request.deadline,Date.now()+rule.milliseconds));
+  for(const [name,fact] of facts){
+   if(fact.overflow===true){facts.set(name,{whole:true,digest:"0".repeat(64),bytes:0,fileBytes:0,proof:"timed-out"});continue;}
+-  if(fact.whole)fact.proof=answer.found.has(fact.digest)?"published":answer.state==="complete"?"unpublished":answer.state;
++  if(fact.whole)fact.proof=[fact,...fact.aside??[]].every(file=>answer.found.has(file.digest))?"published":answer.state==="complete"?"unpublished":answer.state;
+  }
+  return facts;
+ }
+@@ -184,7 +199,9 @@
+    const found=holders!==null&&holders.length===0?ports.newest(path,Math.min(request.deadline,Date.now()+policy.sizeKeptMilliseconds),request.nowMs-limit):{newestMs:0,partial:false};
+    if(reclaimVerdictV1({holders,partial:found.partial,newestMs:found.newestMs,nowMs:request.nowMs},limit)!=="take"){kept++;continue;}
+    if(proofs!==null){
+-    const why=reclaimLostVerdictV1({nowMs:request.nowMs,writtenMs:child.mtimeMs,...proofs.get(child.name)??{whole:false}},limit);
++    const fact=proofs.get(child.name)??{whole:false};
++    let why=reclaimLostVerdictV1({nowMs:request.nowMs,writtenMs:child.mtimeMs,...fact},limit);
++    if(why==="take"&&!reclaimLostHoldsV1(root,child.name,new Set([fact,...fact.aside??[]].map(file=>file.digest)),ports,reclaimLostShapeV1(policy.lostProof)))why="unproven";
+     if(why!=="take"){kept++;const row=spared.get(why)??{count:0,bytes:0,names:[]};row.count++;row.bytes+=proofs.get(child.name)?.fileBytes??0;if(row.names.length<3)row.names.push(child.name);spared.set(why,row);continue;}
+    }
+    if(request.dryRun===true){removed++;continue;}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🟨️.mjs
+@@ -211,7 +211,7 @@
+  try{writeFileSync(temporary,text,mode===undefined?undefined:{mode});renameSync(temporary,file);}catch(error){rmSync(temporary,{force:true});throw error;}
+ };
+ /** 🔢️ The version of the gate program (the `mesh.mjs` copy of the mesh directory): the provisioning of an older program never replaces a newer installed one, and the boot program restores the gate it was installed with. */
+-export const meshGateVersionV1=44;
++export const meshGateVersionV1=45;
+ 
+ /** 🔢️ The `meshGateVersionV1` of an installed gate text; 0 for a gate without one (older than this rule). */
+ export const meshGateVersionOfV1=text=>{const match=/export const meshGateVersionV1=(\d+);/u.exec(typeof text==="string"?text:"");return match===null?0:Number(match[1]);};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json
+@@ -49,7 +49,7 @@
+   "Policy": {
+    "description": "EN: The mesh policy. `signals` the rule of every signal the gate sends: no pid below `minimumPid` (0, 1 and negative numbers: `kill(-1)` is every process of the user), never the gate itself or its parent except to continue them, a whole group only for a pid that leads it and never the gate's own group; `port` of the user-level sshd; keys rotate after `rotateDays`, a rotated user key stays accepted and a rotated host key stays known for `overlapDays`; a next host key becomes active `hostActivationMilliseconds` after it was published; roster entries not refreshed for `rosterStaleDays` are ignored; `provisionMilliseconds` is the round of the sidecar; `log` bounds the read-only verb `log` (the last `tailLines` whole lines, at most `tailBytes` bytes and `lineCharacters` characters a line, of the service log of the platform, the files of the entry directory and the small state files of `.cache/f` of the worktree, a closed list of names); `verbs` is the closed set of the gate with the kind of arguments each takes (`none`, `pids`, `cancel-word`, `digest`) and whether it is allowed (`enabled: false` is the kill switch that turns one verb off, refused as `verb-refused`, without a new gate); a word outside the set is an unknown verb and there is no shell verb; `input: json` marks the verbs whose request is one JSON object on stdin (`listing`, `sweep-lost`, `read`, `lost`): the client of `repo fleet mesh call --input` and the launch script stream it to the gate; `serviceReport` names everything the read-only verb `service` reads, which takes no argument and no request; `agentNames` are the process names (basename, exact) the gate may resume; `resumeAfterSeconds` is how long a process must be stopped before it counts as paused; `reapParentNames` are the names of the parents the gate may end after SIGCHLD left their zombies; candidate binaries per platform (`binaries`, the system ones first) and the pinned user-level OpenSSH of the repo tool system as the last candidate (`managed`: the `tool` id, the `executables` below its directory per kind and platform, the repo commands that list and set it up, the `repoCandidates` where the repo command lives, how often (`retryMilliseconds`) the setup is started again while no sshd exists and the `stamp` file that records it); the per-account directory and the service name. DE: Die Netzrichtlinie: Port, Rotation, Überlappung, Verbmenge des Tors (keine Shell), `serviceReport` alles, was das lesende Verb `service` liest (ohne Argument und ohne Anfrage), wiederaufnehmbare Prozessnamen, Binärkandidaten, Verzeichnis und Dienstname. EN: `reach` holds the rules of the reach matrix (`entryStaleMilliseconds`: a roster entry its own sidecar did not refresh for that long is `stale-entry` unless the peer answered a probe within it; `entryRefreshMilliseconds`: how often a live sidecar rewrites its entry, well below the stale limit so replication lag never makes a live peer stale; `fix` maps every cause to the fix the product orders), the addresses tried per peer (`addressLimit`), the back-off of a failed probe (`backoffBaseMilliseconds`, doubling up to the probe period) and the connect timeout that doubles per round (`rounds`, up to `connectTimeoutMaxSeconds`); `selfCheck` the loopback handshake of the own listener (every `intervalMilliseconds`, `failuresToRestart` bad ones restart the sshd child, `restartsToEscalate` restarts within `windowMilliseconds` restart the service) and the interval of the closure check of the serve loop; `priority` the scheduling class of the service and the nice value of builds; a roster entry without a valid signature of its origin key is always ignored. DE: `reach` die Regeln der Erreichbarkeitsmatrix, `selfCheck` der Selbsttest des eigenen Listeners, `priority` die Planungsklasse des Dienstes, Einträge ohne gültige Signatur ihrer Herkunft werden immer ignoriert.",
+    "const": {
+-    "gateVersion": 44,
++    "gateVersion": 45,
+     "signals": {"minimumPid": 2},
+     "adoptLease": {
+      "prefix": ".lease-",
+@@ -2599,6 +2599,10 @@
+      "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: the check against the store ran out of time or candidates (e.g. {samples}).",
+      "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: die Prüfung gegen den Store ging die Zeit oder die Kandidatenzahl aus (z. B. {samples})."
+     },
++    "mesh.emergency-lost-unlisted": {
++      "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: the folder holds a file its manifest does not list, so nothing proves that file published (e.g. {samples}).",
++      "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: der Ordner enthält eine Datei, die sein Manifest nicht nennt, ihre Veröffentlichung ist also nicht bewiesen (z. B. {samples})."
++    },
+     "mesh.emergency-lost-no-manifest": {
+      "en": "Emergency reclaim kept {count} rounds ({size}) of {name}: no whole manifest and kept file, so the content cannot be identified (e.g. {samples}).",
+      "de": "Notfall-Rückgewinnung behielt {count} Runden ({size}) von {name}: kein vollständiges Manifest samt Datei, der Inhalt lässt sich nicht bestimmen (z. B. {samples})."
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.d.mts
+@@ -29,10 +29,11 @@
+ export function lostReadJsonV1(stream: AsyncIterable<Buffer>, maximumBytes: number): Promise<Record<string, unknown>>;
+ export type LostRoundErrorV1 = "not-directory" | "manifest-missing" | "manifest-invalid" | "not-file";
+ export type LostManifestV1 = Readonly<{ version: 1; path: string; hlc: string; origin: string; name: string; bytes: number; sha256: string }>;
+-export type LostRoundCheckV1 = Readonly<{ writtenMs?: number; record?: LostManifestV1; bytes?: number; error?: LostRoundErrorV1 }>;
+-export type LostRoundRowV1 = Readonly<{ round: string; eventMs: number; writtenMs: number | null; path: string; reason: "sweep" | "set-aside"; origin: string; name: string; bytes: number; sha256: string }> | Readonly<{ round: string; eventMs: number; writtenMs: number | null; error: LostRoundErrorV1; path?: string }>;
++export type LostExtraV1 = Readonly<{ name: string; bytes: number | null; listedBytes: number | null; sha256: string | null }>;
++export type LostRoundCheckV1 = Readonly<{ writtenMs?: number; record?: LostManifestV1; bytes?: number; error?: LostRoundErrorV1 | "error"; extra?: readonly LostExtraV1[] }>;
++export type LostRoundRowV1 = Readonly<{ round: string; eventMs: number; writtenMs: number | null; path: string; reason: "sweep" | "set-aside"; origin: string; name: string; bytes: number; sha256: string; extra?: readonly LostExtraV1[] }> | Readonly<{ round: string; eventMs: number; writtenMs: number | null; error: LostRoundErrorV1 | "error"; path?: string; extra?: readonly LostExtraV1[] }>;
+ export type LostRoundsV1 = Readonly<{ version: 1; rows: readonly LostRoundRowV1[]; next: string | null; error?: string }>;
+-export type LostRoundReadRowV1 = Readonly<{ round: string; path: string; name: string; bytes: number; mtimeMs: number; sha256: string; verified: boolean; base64: string }> | Readonly<{ round: string; error: string }>;
++export type LostRoundReadRowV1 = Readonly<{ round: string; path: string; name: string; bytes: number; mtimeMs: number; sha256: string; verified: boolean; base64: string; extra?: readonly LostExtraV1[] }> | Readonly<{ round: string; error: string }>;
+ export type LostRoundReadV1 = Readonly<{ version: 1; rows: readonly LostRoundReadRowV1[]; rest: readonly string[]; bytes: number }>;
+ /** 🗂️ Why a round folder is unusable, else its manifest and the size of the kept file. */
+ export function lostRoundCheckV1(base: string, name: string, policy: Pick<LostPolicyV1, "rounds"> & { layout: Pick<LostLayoutV1, "manifestName"> }, ports?: LostPortsV1): LostRoundCheckV1;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🟨️.mjs
+@@ -124,7 +124,7 @@
+  return {version:1,rows,rest,bytes:total};
+ }
+ 
+-/** 🗂️ Why a round folder of the lost directory is unusable (`not-directory` for a link or a file in its place, `manifest-missing`, `manifest-invalid` for a manifest that is a link, too large, not JSON or not the closed record of `🗃️lost-layout` with a plain file name, `not-file` for kept bytes that are missing, a link or not a file), `null` when the round is whole. Reads the manifest and looks at the kept file, nothing else; nothing is followed through a link.
++/** 🗂️ Why a round folder of the lost directory is unusable (`not-directory` for a link or a file in its place, `manifest-missing`, `manifest-invalid` for a manifest that is a link, too large, not JSON or not the closed record of `🗃️lost-layout` with plain file names, `not-file` for kept bytes that are missing, a link or not a file, `error` for a folder that cannot be listed), `null` when the round is whole. `extra` (absent without any) names every other file of the folder and every one the manifest lists in `aside`: `{name,bytes,listedBytes,sha256}`, `bytes` `null` when it is not there as a plain file, `listedBytes` and `sha256` `null` when the manifest does not list it. Reads the manifest and looks at names and sizes; nothing is followed through a link.
+  * @see ../../../🗃️lost-layout/🧬️schema/🔣️.json `Manifest` */
+ export function lostRoundCheckV1(base,name,policy,ports=portsV1){
+  const folder=join(base,name);let info;
+@@ -135,15 +135,19 @@
+  if(!stat.isFile()||stat.size>policy.rounds.maximumManifestBytes)return {...common,error:"manifest-invalid"};
+  let record;try{record=JSON.parse(ports.read(manifestFile).toString("utf8"));}catch{return {...common,error:"manifest-invalid"};}
+  const plain=value=>typeof value==="string"&&value!==""&&value!=="."&&value!==".."&&value!==policy.layout.manifestName&&!/[\\/\u0000]/u.test(value);
+- if(record===null||typeof record!=="object"||Array.isArray(record)||record.version!==1||typeof record.path!=="string"||record.path===""||typeof record.hlc!=="string"||typeof record.origin!=="string"||!plain(record.name)||!Number.isSafeInteger(record.bytes)||record.bytes<0||typeof record.sha256!=="string"||!/^(?:[0-9a-f]{64})?$/u.test(record.sha256))return {...common,error:"manifest-invalid"};
+- let kept;try{kept=ports.lstat(join(folder,record.name));}catch{return {...common,record,error:"not-file"};}
+- if(!kept.isFile())return {...common,record,error:"not-file"};
+- return {...common,record,bytes:kept.size};
++ const aside=record?.aside??[],listed=item=>plain(item?.name)&&item.name!==record.name&&Number.isSafeInteger(item.bytes)&&item.bytes>=0&&typeof item.sha256==="string"&&/^[0-9a-f]{64}$/u.test(item.sha256);
++ if(record===null||typeof record!=="object"||Array.isArray(record)||record.version!==1||typeof record.path!=="string"||record.path===""||typeof record.hlc!=="string"||typeof record.origin!=="string"||!plain(record.name)||!Number.isSafeInteger(record.bytes)||record.bytes<0||typeof record.sha256!=="string"||!/^(?:[0-9a-f]{64})?$/u.test(record.sha256)||!Array.isArray(aside)||!aside.every(listed)||new Set(aside.map(item=>item.name)).size!==aside.length)return {...common,error:"manifest-invalid"};
++ let items;try{items=ports.readdir(folder);}catch{return {...common,record,error:"error"};}
++ const lists=new Map(aside.map(item=>[item.name,item])),others=[...new Set([...items.map(item=>item.name),...lists.keys()])].filter(other=>other!==policy.layout.manifestName&&other!==record.name).sort();
++ const extra=others.map(other=>{let found;try{found=ports.lstat(join(folder,other));}catch{}return {name:other,bytes:found?.isFile()?found.size:null,listedBytes:lists.get(other)?.bytes??null,sha256:lists.get(other)?.sha256??null};}),beside=extra.length===0?{}:{extra};
++ let kept;try{kept=ports.lstat(join(folder,record.name));}catch{return {...common,...beside,record,error:"not-file"};}
++ if(!kept.isFile())return {...common,...beside,record,error:"not-file"};
++ return {...common,...beside,record,bytes:kept.size};
+ }
+ 
+ const lostRoundNameV1=(name,policy)=>typeof name==="string"&&new RegExp(policy.rounds.folderPattern,"u").test(name);
+ 
+-/** 🗃️ The rounds below the lost directory of the replica, read-only (`lost` verb, request `{sinceMs,after,limit}`): `{round,eventMs,writtenMs,path,reason,origin,name,bytes,sha256}` per round in the order of the round name, only those written at or after `sinceMs` and after the round name `after`, at most `limit` (bounded by `rounds.maximumPage`), `next` is the cursor for the following page or `null`. A round that is not whole carries `error` of `lostRoundCheckV1` instead of the record. `reason` is `sweep` for the rounds of the gate and `set-aside` for those the replica kept. The lost directory and every part of its path must be plain directories, a folder whose name is not a round name is not listed, and nothing outside it is read.
++/** 🗃️ The rounds below the lost directory of the replica, read-only (`lost` verb, request `{sinceMs,after,limit}`): `{round,eventMs,writtenMs,path,reason,origin,name,bytes,sha256}` per round in the order of the round name, only those written at or after `sinceMs` and after the round name `after`, at most `limit` (bounded by `rounds.maximumPage`), `next` is the cursor for the following page or `null`. A round that is not whole carries `error` of `lostRoundCheckV1` instead of the record. `extra` of `lostRoundCheckV1` shows the further files of the folder. `reason` is `sweep` for the rounds of the gate and `set-aside` for those the replica kept. The lost directory and every part of its path must be plain directories, a folder whose name is not a round name is not listed, and nothing outside it is read.
+  * @see ../🧬️schema/🔣️.json `Policy.lost.rounds` */
+ export function lostRoundsV1(worktree,request,policy,ports=portsV1){
+  const parts=policy.directory.split("/"),walked=lostWalkV1(worktree,parts,ports);
+@@ -155,8 +159,8 @@
+   const check=lostRoundCheckV1(base,name,policy,ports);
+   if(check.writtenMs!==undefined&&check.writtenMs<since)continue;
+   if(rows.length>=limit){next=rows.at(-1).round;break;}
+-  const head={round:name,eventMs:Number(name.slice(0,13)),writtenMs:check.writtenMs??null};
+-  rows.push(check.record===undefined||check.error==="not-file"?{...head,error:check.error,...check.record===undefined?{}:{path:check.record.path}}:{...head,path:check.record.path,reason:check.record.origin===policy.layout.origin?"sweep":"set-aside",origin:check.record.origin,name:check.record.name,bytes:check.bytes,sha256:check.record.sha256});
++  const head={round:name,eventMs:Number(name.slice(0,13)),writtenMs:check.writtenMs??null,...check.extra===undefined?{}:{extra:check.extra}};
++  rows.push(check.record===undefined||check.error!==undefined?{...head,error:check.error,...check.record===undefined?{}:{path:check.record.path}}:{...head,path:check.record.path,reason:check.record.origin===policy.layout.origin?"sweep":"set-aside",origin:check.record.origin,name:check.record.name,bytes:check.bytes,sha256:check.record.sha256});
+  }
+  return {version:1,rows,next};
+ }
+@@ -180,7 +184,7 @@
+    if(real===null||ports.real(file)!==join(real,round,check.record.name)){rows.push({round,error:"escape"});continue;}
+    const data=ports.read(file),sha256=createHash("sha256").update(data).digest("hex");
+    total+=data.length;
+-   rows.push({round,path:check.record.path,name:check.record.name,bytes:data.length,mtimeMs:check.writtenMs,sha256,verified:check.record.sha256===sha256,base64:data.toString("base64")});
++   rows.push({round,path:check.record.path,name:check.record.name,bytes:data.length,mtimeMs:check.writtenMs,sha256,verified:check.record.sha256===sha256,base64:data.toString("base64"),...check.extra===undefined?{}:{extra:check.extra}});
+   }catch{rows.push({round,error:"error"});}
+  }
+  return {version:1,rows,rest,bytes:total};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🐍️oracle/🗃️rounds.py
+@@ -90,7 +90,8 @@
+ def verdict(v):
+     if v["nowMs"]-v["writtenMs"]<v["limitMs"]: return "young"
+     if not v["whole"]: return "no-manifest"
+-    if v["digest"]=="" or v["fileBytes"]!=v["bytes"]: return "unproven"
++    if v.get("unlisted"): return "unlisted"
++    if any(f["digest"]=="" or f["fileBytes"]!=f["bytes"] for f in [v]+v.get("aside",[])): return "unproven"
+     return {"published":"take","store-unreadable":"store-unreadable","timed-out":"scan-timed-out"}.get(v["proof"],"unpublished")
+ for v in F["cleanup"]["verdicts"]: check("verdict "+v["id"],verdict(v),v["expect"])
+ C=F["cleanup"];store=tempfile.mkdtemp(prefix="oracle-store-")
+@@ -115,11 +116,22 @@
+                 e=json.loads(line)
+                 if e.get("operation")=="put" and e.get("sha256")==sha: return "published"
+     return "unpublished"
++sha=lambda t:hashlib.sha256(t.encode()).hexdigest()
++def judged(r,reachable):
++    whole=r["kind"]!="no-manifest";extra=r.get("extra",[])
++    named={"digest":r["sha256"],"bytes":r["bytes"],"fileBytes":len(r["content"].encode())}
++    beside=[{"digest":e.get("listed",{}).get("sha256",""),"bytes":e.get("listed",{}).get("bytes"),"fileBytes":len(e["content"].encode()) if "content" in e else None} for e in extra]
++    proofs=[proven(f["digest"],reachable) if f["digest"] else "unpublished" for f in [named]+beside]
++    v=dict(named,nowMs=C["nowMs"],writtenMs=r["written"],limitMs=C["limitMs"],whole=whole,aside=beside,unlisted=any("listed" not in e for e in extra),proof=next((p for p in proofs if p!="published"),"published"))
++    out=verdict(v)
++    contents=[r["content"]]+[e.get("content","") for e in extra]
++    return "unproven" if out=="take" and [sha(t) for t in contents]!=[f["digest"] for f in [named]+beside] else out
+ for scen in("ok","unreachable"):
+     for r in C["rounds"]:
+-        whole=r["kind"]!="no-manifest";fb=len(r["content"].encode())
+-        v={"nowMs":C["nowMs"],"writtenMs":r["written"],"limitMs":C["limitMs"],"whole":whole,"digest":r["sha256"],"bytes":r["bytes"],"fileBytes":fb,"proof":proven(r["sha256"],scen=="ok") if r["sha256"] else "unpublished"}
+-        check("cleanup %s %s"%(scen,r["name"]),verdict(v),C["scenarios"][scen][r["name"]])
++        check("cleanup %s %s"%(scen,r["name"]),judged(r,scen=="ok"),C["scenarios"][scen][r["name"]])
++for name,rows in C["shown"].items():
++    r=[r for r in C["rounds"] if r["name"]==name][0]
++    check("shown "+name,[{"name":e["name"],"bytes":len(e["content"].encode()) if "content" in e else None,"listedBytes":e.get("listed",{}).get("bytes"),"sha256":e.get("listed",{}).get("sha256")} for e in sorted(r["extra"],key=lambda e:e["name"])],rows)
+ shutil.rmtree(root);shutil.rmtree(store)
+ print("%d checks, %d failures"%(checks,len(bad)))
+ for b in bad: print(" ",b)
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🗃️rounds.test.ts
+@@ -57,7 +57,7 @@
+  expect(meshPolicyV1.lost.layout.manifestName).toBe(LOST_LAYOUT_POLICY_V1.manifestName);
+  expect(meshPolicyV1.lost.directory).toBe(LOST_LAYOUT_POLICY_V1.directory);
+  expect(meshPolicyV1.disk.emergency.lost.directory).toBe(LOST_LAYOUT_POLICY_V1.directory);
+- for(const key of ["lost.rounds-listed","lost.rounds-read","mesh.emergency-lost-unpublished","mesh.emergency-lost-store-unreadable","mesh.emergency-lost-scan-timed-out","mesh.emergency-lost-no-manifest","mesh.emergency-lost-unproven"]){
++ for(const key of ["lost.rounds-listed","lost.rounds-read","mesh.emergency-lost-unpublished","mesh.emergency-lost-store-unreadable","mesh.emergency-lost-scan-timed-out","mesh.emergency-lost-no-manifest","mesh.emergency-lost-unlisted","mesh.emergency-lost-unproven"]){
+   const notice=meshNoticeV1(key,{rounds:1,directory:"d",files:1,bytes:2,refused:0,rest:0,count:"3",size:"1 MiB",name:".cache/f/lost",samples:"a, b"});
+   expect(notice.en,key).not.toContain("{");expect(notice.de,key).not.toContain("{");expect(notice.en).not.toBe(notice.de);
+  }
+@@ -113,7 +113,8 @@
+ 
+ test("the verdict on a round plays the shared vectors in both implementations",()=>{
+  for(const row of vectors.cleanup.verdicts){
+-  const input={nowMs:row.nowMs,writtenMs:row.writtenMs,whole:row.whole,digest:row.digest,bytes:row.bytes,fileBytes:row.fileBytes,proof:row.proof as never};
++  const {aside,unlisted}=row as {aside?:{digest:string;bytes:number|null;fileBytes:number|null}[];unlisted?:boolean};
++  const input={nowMs:row.nowMs,writtenMs:row.writtenMs,whole:row.whole,digest:row.digest,bytes:row.bytes,fileBytes:row.fileBytes,proof:row.proof as never,...aside===undefined?{}:{aside},...unlisted===undefined?{}:{unlisted}};
+   expect(reclaimLostVerdictV1(input,row.limitMs),row.id).toBe(row.expect);
+   expect(lostRoundVerdictV1(input,row.limitMs),row.id).toBe(row.expect);
+  }
+@@ -134,6 +135,9 @@
+   const folder=join(base,round.name),file=join(folder,round.file);
+   put(file,round.content);
+   if(round.kind!=="no-manifest")put(join(folder,".lost.json"),manifestOf(round));
++  const extra=(round as {extra?:{name:string;content?:string;listed?:{bytes:number;sha256:string}}[]}).extra??[],listed=extra.flatMap(item=>item.listed===undefined?[]:[{name:item.name,...item.listed}]);
++  for(const item of extra)if(item.content!==undefined){put(join(folder,item.name),item.content);stamp(join(folder,item.name),round.written);}
++  if(listed.length>0)put(join(folder,".lost.json"),JSON.stringify({...JSON.parse(manifestOf(round)),aside:listed}));
+   if(round.kind!=="no-manifest")stamp(join(folder,".lost.json"),round.written);
+   stamp(file,round.written);stamp(folder,round.written);
+  }
+@@ -162,6 +166,12 @@
+  }
+ });
+ 
++test("the listing and the read show every further file of a round folder, listed by its manifest or not",()=>{
++ const root=cleanup(true),shown=(vectors.cleanup as unknown as {shown:Record<string,unknown[]>}).shown,rows=lostRoundsV1(root,{limit:100},meshPolicyV1.lost as never).rows as {round:string;extra?:unknown[]}[];
++ expect(Object.fromEntries(rows.filter(row=>row.extra!==undefined).map(row=>[row.round,row.extra]))).toEqual(shown);
++ for(const row of lostRoundReadV1(root,Object.keys(shown),meshPolicyV1.lost as never).rows as {round:string;extra?:unknown[]}[])expect(row.extra).toEqual(shown[row.round]);
++});
++
+ test("the emergency cleanup does nothing to the rounds of a dry run and a floor that is met",()=>{
+  const root=cleanup(true),used=emergency,ports={...reclaimPortsV1(emergencyPortsV1(used,()=>200*GIB),used),open:()=>listedV1([]),free:()=>200*GIB} as ReclaimPortsV1;
+  const before=readdirSync(lostOf(root)).sort(),rows:ReclaimRowV1[]=[];
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🕸️mesh/🧺️lost/🧪️tests/🧫️fixtures/🗃️rounds.json
+@@ -876,6 +876,129 @@
+     "where": "both",
+     "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42",
+     "bytes": 24
++   },
++   {
++    "name": "1699000000000-0000000000ab",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-content",
++    "path": "w/1699000000000-0000000000ab.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15,
++    "extra": [
++     {
++      "name": "0123456789ab-x.dat",
++      "content": "blob-and-journal-content",
++      "listed": {
++       "bytes": 24,
++       "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++      }
++     }
++    ]
++   },
++   {
++    "name": "1699000000000-0000000000ac",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-content",
++    "path": "w/1699000000000-0000000000ac.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15,
++    "extra": [
++     {
++      "name": "0123456789ab-x.dat",
++      "content": "never-published",
++      "listed": {
++       "bytes": 15,
++       "sha256": "f80983633e1dfc13f13c6e7a1c7912c98112ca0855a71d46e3208871c9e12b1e"
++      }
++     }
++    ]
++   },
++   {
++    "name": "1699000000000-0000000000ad",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-content",
++    "path": "w/1699000000000-0000000000ad.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15,
++    "extra": [
++     {
++      "name": "0123456789ab-x.dat",
++      "content": "blob-and-journal-content"
++     }
++    ]
++   },
++   {
++    "name": "1699000000000-0000000000ae",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-content",
++    "path": "w/1699000000000-0000000000ae.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15,
++    "extra": [
++     {
++      "name": "0123456789ab-x.dat",
++      "listed": {
++       "bytes": 24,
++       "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++      }
++     }
++    ]
++   },
++   {
++    "name": "1699000000000-0000000000af",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-content",
++    "path": "w/1699000000000-0000000000af.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15,
++    "extra": [
++     {
++      "name": "0123456789ab-x.dat",
++      "content": "blob-and-journal-CONTENT",
++      "listed": {
++       "bytes": 24,
++       "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++      }
++     }
++    ]
++   },
++   {
++    "name": "1699000000000-0000000000b0",
++    "kind": "valid",
++    "file": "x.dat",
++    "content": "journal-CONTENT",
++    "path": "w/1699000000000-0000000000b0.dat",
++    "origin": "g1-m06",
++    "hlc": "1699000000000-000000-g1-m06",
++    "written": 1699840800000,
++    "where": "journal",
++    "sha256": "5e3f862b9f4fab30e3c4f05a2b90d51bd2d9b53418bfd9784d904225891b18af",
++    "bytes": 15
+    }
+   ],
+   "store": {
+@@ -1082,6 +1205,83 @@
+     "fileBytes": 4,
+     "proof": "published",
+     "expect": "young"
++   },
++   {
++    "id": "published-with-published-files-beside",
++    "nowMs": 1700100000000,
++    "writtenMs": 1699840800000,
++    "limitMs": 172800000,
++    "whole": true,
++    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "bytes": 4,
++    "fileBytes": 4,
++    "proof": "published",
++    "expect": "take",
++    "aside": [
++     {
++      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "bytes": 4,
++      "fileBytes": 4
++     }
++    ]
++   },
++   {
++    "id": "a-file-beside-that-the-manifest-does-not-list",
++    "nowMs": 1700100000000,
++    "writtenMs": 1699840800000,
++    "limitMs": 172800000,
++    "whole": true,
++    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "bytes": 4,
++    "fileBytes": 4,
++    "proof": "published",
++    "expect": "unlisted",
++    "aside": [
++     {
++      "digest": "",
++      "bytes": null,
++      "fileBytes": 4
++     }
++    ],
++    "unlisted": true
++   },
++   {
++    "id": "a-listed-file-that-is-gone",
++    "nowMs": 1700100000000,
++    "writtenMs": 1699840800000,
++    "limitMs": 172800000,
++    "whole": true,
++    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "bytes": 4,
++    "fileBytes": 4,
++    "proof": "published",
++    "expect": "unproven",
++    "aside": [
++     {
++      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "bytes": 4,
++      "fileBytes": null
++     }
++    ]
++   },
++   {
++    "id": "a-file-beside-that-is-not-published",
++    "nowMs": 1700100000000,
++    "writtenMs": 1699840800000,
++    "limitMs": 172800000,
++    "whole": true,
++    "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++    "bytes": 4,
++    "fileBytes": 4,
++    "proof": "unpublished",
++    "expect": "unpublished",
++    "aside": [
++     {
++      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
++      "bytes": 4,
++      "fileBytes": 4
++     }
++    ]
+    }
+   ],
+   "scenarios": {
+@@ -1095,7 +1295,13 @@
+     "1699000000000-0000000000a7": "no-manifest",
+     "1699000000000-0000000000a8": "take",
+     "1699000000000-0000000000a9": "unpublished",
+-    "1699000000000-0000000000aa": "take"
++    "1699000000000-0000000000aa": "take",
++    "1699000000000-0000000000ab": "take",
++    "1699000000000-0000000000ac": "unpublished",
++    "1699000000000-0000000000ad": "unlisted",
++    "1699000000000-0000000000ae": "unproven",
++    "1699000000000-0000000000af": "unproven",
++    "1699000000000-0000000000b0": "unproven"
+    },
+    "unreachable": {
+     "1699000000000-0000000000a1": "store-unreadable",
+@@ -1107,7 +1313,13 @@
+     "1699000000000-0000000000a7": "no-manifest",
+     "1699000000000-0000000000a8": "store-unreadable",
+     "1699000000000-0000000000a9": "store-unreadable",
+-    "1699000000000-0000000000aa": "store-unreadable"
++    "1699000000000-0000000000aa": "store-unreadable",
++    "1699000000000-0000000000ab": "store-unreadable",
++    "1699000000000-0000000000ac": "store-unreadable",
++    "1699000000000-0000000000ad": "unlisted",
++    "1699000000000-0000000000ae": "unproven",
++    "1699000000000-0000000000af": "store-unreadable",
++    "1699000000000-0000000000b0": "store-unreadable"
+    },
+    "timeout": {
+     "1699000000000-0000000000a1": "scan-timed-out",
+@@ -1119,8 +1331,56 @@
+     "1699000000000-0000000000a7": "no-manifest",
+     "1699000000000-0000000000a8": "scan-timed-out",
+     "1699000000000-0000000000a9": "scan-timed-out",
+-    "1699000000000-0000000000aa": "scan-timed-out"
+-   }
++    "1699000000000-0000000000aa": "scan-timed-out",
++    "1699000000000-0000000000ab": "scan-timed-out",
++    "1699000000000-0000000000ac": "scan-timed-out",
++    "1699000000000-0000000000ad": "unlisted",
++    "1699000000000-0000000000ae": "unproven",
++    "1699000000000-0000000000af": "scan-timed-out",
++    "1699000000000-0000000000b0": "scan-timed-out"
++   }
++  },
++  "shown": {
++   "1699000000000-0000000000ab": [
++    {
++     "name": "0123456789ab-x.dat",
++     "bytes": 24,
++     "listedBytes": 24,
++     "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++    }
++   ],
++   "1699000000000-0000000000ac": [
++    {
++     "name": "0123456789ab-x.dat",
++     "bytes": 15,
++     "listedBytes": 15,
++     "sha256": "f80983633e1dfc13f13c6e7a1c7912c98112ca0855a71d46e3208871c9e12b1e"
++    }
++   ],
++   "1699000000000-0000000000ad": [
++    {
++     "name": "0123456789ab-x.dat",
++     "bytes": 24,
++     "listedBytes": null,
++     "sha256": null
++    }
++   ],
++   "1699000000000-0000000000ae": [
++    {
++     "name": "0123456789ab-x.dat",
++     "bytes": null,
++     "listedBytes": 24,
++     "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++    }
++   ],
++   "1699000000000-0000000000af": [
++    {
++     "name": "0123456789ab-x.dat",
++     "bytes": 24,
++     "listedBytes": 24,
++     "sha256": "5e44d2cb117aef4fc06919dd6b19795e20eddddec8c60ea6a330d3827527df42"
++    }
++   ]
+   }
+  }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -534,23 +534,26 @@
+  * @see ../🔁️replica/🧷️sidecars/🕸️mesh/🧬️schema/🔣️.json */
+ export const LOST_PROOF_POLICY_V1=Object.freeze({machine:".cache/f/machine.json",manifest:".lost.json",maximumManifestBytes:16384,root:"v1",origins:"v1/origins",segments:"segments",segmentPattern:"^[0-9]{12}\\.jsonl$",chunkBytes:1048576,milliseconds:4000,maximumCandidates:2000});
+ 
+-/** 🔏️ Why a round of the lost-and-found stays (or `take`): `young`, `no-manifest`, `unproven` (no digest, or the kept file is not the size the manifest names), `store-unreadable`, `scan-timed-out` or `unpublished`. */
+-export type LostRoundVerdictV1="take"|"young"|"no-manifest"|"unproven"|"store-unreadable"|"scan-timed-out"|"unpublished";
++/** 🔏️ Why a round of the lost-and-found stays (or `take`): `young`, `no-manifest`, `unlisted` (the folder holds a file the manifest does not list), `unproven` (no digest, or a kept or listed file is missing, not the size the manifest names or not its bytes), `store-unreadable`, `scan-timed-out` or `unpublished`. */
++export type LostRoundVerdictV1="take"|"young"|"no-manifest"|"unlisted"|"unproven"|"store-unreadable"|"scan-timed-out"|"unpublished";
+ /** 🔏️ Whether the store publishes the digest of a round. */
+ export type LostProofV1="published"|"unpublished"|"store-unreadable"|"timed-out";
+-/** 🧾️ What is known of one round: the manifest was whole, the digest and size it names, the size of the kept file. */
+-export type LostRoundFactsV1=Readonly<{whole:false}|{whole:true;digest:string;bytes:number;fileBytes:number}>;
+-
+-/** 🔏️ Whether a round goes: only when it is old enough (`nowMs-writtenMs` at least `limitMs`) and its bytes are proven published. Twin of `reclaimLostVerdictV1` of the emergency cleanup of the gate, played by the same vectors.
++/** 🗂️ One file of a round folder: the digest and size the manifest names for it (`""` and `null` when it does not list it) and the size it has (`null` when it is not a plain file). */
++export type LostRoundFileV1=Readonly<{name?:string;digest:string;bytes:number|null;fileBytes:number|null}>;
++/** 🧾️ What is known of one round: the manifest was whole, the digest and size it names, the size of the kept file, the same of every file beside it. */
++export type LostRoundFactsV1=Readonly<{whole:false}|{whole:true;name:string;digest:string;bytes:number;fileBytes:number;aside:readonly LostRoundFileV1[];unlisted:boolean}>;
++
++/** 🔏️ Whether a round goes: only when it is old enough (`nowMs-writtenMs` at least `limitMs`) and the bytes of every file in its folder are proven published. Twin of `reclaimLostVerdictV1` of the emergency cleanup of the gate, played by the same vectors.
+  * @see ../🔁️replica/🧷️sidecars/🕸️mesh/🚨️emergency/🧽️reclaim/🧪️tests/🧫️fixtures/🔣️.json */
+-export function lostRoundVerdictV1(input:Readonly<{nowMs:number;writtenMs:number;whole:boolean;digest?:string;bytes?:number;fileBytes?:number;proof?:LostProofV1}>,limitMs:number):LostRoundVerdictV1{
++export function lostRoundVerdictV1(input:Readonly<{nowMs:number;writtenMs:number;whole:boolean;digest?:string;bytes?:number;fileBytes?:number;unlisted?:boolean;aside?:readonly LostRoundFileV1[];proof?:LostProofV1}>,limitMs:number):LostRoundVerdictV1{
+  if(input.nowMs-input.writtenMs<limitMs)return "young";
+  if(input.whole!==true)return "no-manifest";
+- if(input.digest===undefined||input.digest===""||input.fileBytes!==input.bytes)return "unproven";
++ if(input.unlisted===true)return "unlisted";
++ if(input.digest===undefined||input.digest===""||input.fileBytes!==input.bytes||(input.aside??[]).some(file=>file.digest===""||file.fileBytes!==file.bytes))return "unproven";
+  return input.proof==="published"?"take":input.proof==="store-unreadable"?"store-unreadable":input.proof==="timed-out"?"scan-timed-out":"unpublished";
+ }
+ 
+-/** 🧾️ Reads the manifest of a round folder and looks at the kept file (no link is followed): `whole:false` for anything but the closed manifest of the layout with a plain file name and a plain kept file. */
++/** 🧾️ Reads the manifest of a round folder and looks at every file in it (no link is followed): `whole:false` for anything but the closed manifest of the layout with plain file names and a plain kept file. */
+ export async function lostRoundFactsV1(directory:string,name:string):Promise<LostRoundFactsV1>{
+  const policy=LOST_PROOF_POLICY_V1,folder=join(directory,name);
+  try{
+@@ -559,9 +562,28 @@
+   const record=JSON.parse(await readFile(join(folder,policy.manifest),"utf8")) as Record<string,unknown>;
+   const plain=(value:unknown):value is string=>typeof value==="string"&&value!==""&&value!=="."&&value!==".."&&value!==policy.manifest&&!/[\\/\u0000]/u.test(value);
+   if(record===null||typeof record!=="object"||Array.isArray(record)||record.version!==1||typeof record.path!=="string"||record.path===""||typeof record.hlc!=="string"||typeof record.origin!=="string"||!plain(record.name)||!Number.isSafeInteger(record.bytes)||(record.bytes as number)<0||typeof record.sha256!=="string"||!/^(?:[0-9a-f]{64})?$/u.test(record.sha256))return {whole:false};
+-  const kept=await lstat(join(folder,record.name));
+-  return kept.isFile()?{whole:true,digest:record.sha256,bytes:record.bytes as number,fileBytes:kept.size}:{whole:false};
++  const listed=(record.aside??[]) as {name?:unknown;bytes?:unknown;sha256?:unknown}[];
++  if(!Array.isArray(listed)||!listed.every(item=>plain(item?.name)&&item.name!==record.name&&Number.isSafeInteger(item.bytes)&&(item.bytes as number)>=0&&typeof item.sha256==="string"&&/^[0-9a-f]{64}$/u.test(item.sha256))||new Set(listed.map(item=>item.name)).size!==listed.length)return {whole:false};
++  const lists=new Map(listed.map(item=>[item.name as string,item as {bytes:number;sha256:string}])),kept=await lstat(join(folder,record.name));
++  if(!kept.isFile())return {whole:false};
++  const others=[...new Set([...await readdir(folder),...lists.keys()])].filter(other=>other!==policy.manifest&&other!==record.name).sort();
++  const aside=await Promise.all(others.map(async other=>{const found=await lstat(join(folder,other)).catch(()=>undefined);return {name:other,digest:lists.get(other)?.sha256??"",bytes:lists.get(other)?.bytes??null,fileBytes:found?.isFile()?found.size:null};}));
++  return {whole:true,name:record.name,digest:record.sha256,bytes:record.bytes as number,fileBytes:kept.size,aside,unlisted:others.some(other=>!lists.has(other))};
+  }catch{return {whole:false};}
++}
++
++/** 🔒️ Whether the folder of a round still holds only files whose bytes hash to one of the digests `proven`, asked right before it is removed. */
++async function lostRoundHoldsV1(directory:string,name:string,proven:ReadonlySet<string>):Promise<boolean>{
++ const fact=await lostRoundFactsV1(directory,name);
++ if(!fact.whole||fact.unlisted)return false;
++ try{
++  for(const file of [{name:fact.name,digest:fact.digest},...fact.aside]){
++   const hash=createHash("sha256"),handle=await open(join(directory,name,file.name!),"r");
++   try{for await(const chunk of handle.createReadStream({autoClose:false}))hash.update(chunk as Buffer);}finally{await handle.close();}
++   if(!proven.has(file.digest)||hash.digest("hex")!==file.digest)return false;
++  }
++  return true;
++ }catch{return false;}
+ }
+ 
+ /** 🔑️ The digests of `wanted` that a chunk of journal bytes (whole lines) publishes: only as the `sha256` of a `put` event, never as `base` and never because a blob exists. Twin of `reclaimPutDigestsV1` of the gate. */
+@@ -614,7 +636,7 @@
+  }catch{return result("store-unreadable");}
+ }
+ 
+-/** 🧹️ Removes preserved overwritten files, the rounds `<13-digit ms>-…` of the lost-and-found, that are older than `retainMs` by the later of the time in their name (the fleet event, not the write) and the write time of the folder, and only when their content is proven published (`lostRoundVerdictV1`: the sha256 of the manifest is the content of a `put` event of the journal of the store); oldest first, at most `maxEntries` a pass. A round that is not proven stays, so an unreadable store or a check that ran out of time (`LOST_PROOF_POLICY_V1.milliseconds`) removes nothing. `storeRoot` defaults to the one of the `machine.json` beside `directory`. Returns how many directories were removed. */
++/** 🧹️ Removes preserved overwritten files, the rounds `<13-digit ms>-…` of the lost-and-found, that are older than `retainMs` by the later of the time in their name (the fleet event, not the write) and the write time of the folder, and only when the content of every file in them is proven published (`lostRoundVerdictV1`: each sha256 the manifest names is the content of a `put` event of the journal of the store, and the bytes hash to it); oldest first, at most `maxEntries` a pass. A round that is not proven stays, so an unreadable store or a check that ran out of time (`LOST_PROOF_POLICY_V1.milliseconds`) removes nothing. `storeRoot` defaults to the one of the `machine.json` beside `directory`. Returns how many directories were removed. */
+ export async function pruneLostV1(directory:string,options:Readonly<{now:number;retainMs:number;maxEntries:number;storeRoot?:string}>):Promise<number>{
+  const policy=LOST_PROOF_POLICY_V1,names=(await readdir(directory).catch(()=>[] as string[])).filter(name=>/^[0-9]{13}-/u.test(name)).sort();
+  const old:string[]=[],written=new Map<string,number>();
+@@ -628,15 +650,15 @@
+  const facts=new Map<string,LostRoundFactsV1>(),wanted=new Set<string>();
+  for(const name of old.slice(0,policy.maximumCandidates)){
+   const fact=await lostRoundFactsV1(directory,name);facts.set(name,fact);
+-  if(fact.whole&&fact.digest!==""&&fact.bytes===fact.fileBytes)wanted.add(fact.digest);
++  if(fact.whole&&!fact.unlisted&&[fact,...fact.aside].every(file=>file.digest!==""&&file.bytes===file.fileBytes))for(const file of [fact,...fact.aside])wanted.add(file.digest);
+  }
+  const answer=wanted.size===0?{state:"complete" as const,found:new Set<string>()}:typeof storeRoot==="string"&&storeRoot!==""?await publishedDigestsV1(storeRoot,wanted,Date.now()+policy.milliseconds):{state:"store-unreadable" as const,found:new Set<string>()};
+  let removed=0;
+  for(const name of old){
+   if(removed>=options.maxEntries)break;
+-  const fact=facts.get(name),proof:LostProofV1|undefined=fact===undefined?"timed-out":fact.whole?answer.found.has(fact.digest)?"published":answer.state==="complete"?"unpublished":answer.state==="timed-out"?"timed-out":"store-unreadable":undefined;
+-  const verdict=lostRoundVerdictV1({nowMs:options.now,writtenMs:written.get(name)!,whole:fact?.whole===true,...fact?.whole===true?{digest:fact.digest,bytes:fact.bytes,fileBytes:fact.fileBytes}:{},...proof===undefined?{}:{proof}},options.retainMs);
+-  if(verdict==="take"){await rm(join(directory,name),{recursive:true,force:true});removed++;}
++  const fact=facts.get(name),proof:LostProofV1|undefined=fact===undefined?"timed-out":fact.whole?[fact,...fact.aside].every(file=>answer.found.has(file.digest))?"published":answer.state==="complete"?"unpublished":answer.state==="timed-out"?"timed-out":"store-unreadable":undefined;
++  const verdict=lostRoundVerdictV1({nowMs:options.now,writtenMs:written.get(name)!,whole:fact?.whole===true,...fact?.whole===true?{digest:fact.digest,bytes:fact.bytes,fileBytes:fact.fileBytes,unlisted:fact.unlisted,aside:fact.aside}:{},...proof===undefined?{}:{proof}},options.retainMs);
++  if(verdict==="take"&&fact?.whole===true&&await lostRoundHoldsV1(directory,name,new Set([fact,...fact.aside].map(file=>file.digest)))){await rm(join(directory,name),{recursive:true,force:true});removed++;}
+  }
+  return removed;
+ }

@@ -10,7 +10,6 @@ const REACTION: [&str; 4] = ["R_0", "R_1", "R_2", "R_3"];
 const SAGGING: [&str; 3] = ["M_sag_0", "M_sag_1", "M_sag_2"];
 const HOGGING: [&str; 3] = ["M_hog_0", "M_hog_1", "M_hog_2"];
 const DEFLECTION: [&str; 3] = ["delta_0", "delta_1", "delta_2"];
-const SHEETING_THICKNESS_M: f64 = 1.0e-3;
 const IPE300: cat::ISection = cat::ISection { h: 0.300, b: 0.150, tf: 0.0107, tw: 0.0071, a: 5381e-6, i_y: 83.56e-6 };
 
 /// 📐️ The plate model of a doubly symmetric I-section with web thickness `tw`; area and second moment follow from the three plates.
@@ -76,11 +75,11 @@ fn mkappa_elastic(inputs: &Inputs) -> Outputs {
     Outputs::default().with("M", cat::constants::E_A * elastic.i * inputs.num("kappa"))
 }
 
-/// 🔩️ Headed stud resistance, α and the sheeting reduction through `cat::stud_resistance_n`, `part_1_1::stud_alpha` and `cat::sheeting_reduction` (transverse ribs, sheeting of at most 1 mm).
+/// 🔩️ Headed stud resistance, α and the sheeting reduction through `cat::stud_resistance_n`, `part_1_1::stud_alpha` and `cat::sheeting_reduction` (transverse ribs, the upper bound k_t,max of the case).
 fn stud_resistance(inputs: &Inputs) -> Outputs {
     let (d, h_sc) = (inputs.num("d"), inputs.num("h_sc"));
     let (steel, concrete, resistance) = cat::stud_resistance_n(d, h_sc, inputs.num("f_u"), inputs.num("f_ck"), inputs.num("E_cm"), inputs.num("gamma_V"));
-    let k_t = cat::sheeting_reduction(inputs.num("h_p"), inputs.num("b_0"), h_sc, d, SHEETING_THICKNESS_M, inputs.count("n_r") as u32, false).expect("at most two studs per rib");
+    let k_t = cat::sheeting_reduction(inputs.num("h_p"), inputs.num("b_0"), h_sc, inputs.count("n_r") as u32, false, inputs.num("k_t_max")).expect("at most two studs per rib");
     Outputs::default()
         .with("alpha", part_1_1::stud_alpha(h_sc, d))
         .with("P_Rd_steel", steel)
@@ -90,16 +89,17 @@ fn stud_resistance(inputs: &Inputs) -> Outputs {
         .with("P_Rd_sheeting", k_t * resistance)
 }
 
-/// 🦋️ Lateral-torsional buckling of the steel beam: the inverted U-frame `cat::mcr_uframe` when the case restrains the compression flange (k_s > 0), else the bare `cat::mcr_bare`; λ_LT and χ_LT through `cat::chi_lt` (curve of the welded branch for α_LT ≥ 0.49); I_w has no entry point.
+/// 🦋️ Lateral-torsional buckling of the steel beam: `cat::mcr_restrained` of the whole section with warping, the kernel of both `cat::mcr_uframe` (free flange, no warping) and `cat::mcr_bare` (no restraint); λ_LT and χ_LT through `cat::chi_lt` (curve of the welded branch for α_LT ≥ 0.49).
 fn ltb_restrained(inputs: &Inputs) -> Outputs {
     let section = plate_section(inputs.num("h"), inputs.num("b"), inputs.num("tf"), inputs.num("tw"));
     let (length, spring, f_o) = (inputs.num("L"), inputs.num("k_s"), inputs.num("f_o"));
-    let m_cr = if spring > 0.0 { cat::mcr_uframe(&section, length, spring) } else { cat::mcr_bare(&section, length) };
+    let m_cr = cat::mcr_restrained(section.iz(), section.it(), section.iw(), length, spring);
     let modulus = section.w_el();
     let (lambda, chi) = cat::chi_lt(modulus * f_o, m_cr, section.h / section.b, inputs.num("alpha_LT") >= 0.49);
     Outputs::default()
         .with("Iz", section.iz())
         .with("It", section.it())
+        .with("Iw", section.iw())
         .with("M_cr", m_cr)
         .with("lambda_LT", lambda)
         .with("chi_LT", chi)
@@ -181,7 +181,7 @@ static ADAPTERS: [Adapter; 8] = [
     Adapter { check: "en1994.6.2.1.4.composite-ultimate", evaluator: "crate::catalogue::{ultimate_curvature, moment_at_curvature}", run: composite_ultimate },
     Adapter { check: "en1994.6.2.1.4.mkappa-elastic", evaluator: "crate::catalogue::{transformed, modular_ratio}", run: mkappa_elastic },
     Adapter { check: "en1994.6.6.3.stud-resistance", evaluator: "crate::catalogue::{stud_resistance_n, sheeting_reduction}, crate::part_1_1::stud_alpha", run: stud_resistance },
-    Adapter { check: "en1994.6.4.ltb-restrained", evaluator: "crate::catalogue::{mcr_uframe, mcr_bare, chi_lt}", run: ltb_restrained },
+    Adapter { check: "en1994.6.4.ltb-restrained", evaluator: "crate::catalogue::{mcr_restrained, chi_lt}", run: ltb_restrained },
     Adapter { check: "mechanics.beam-continuous", evaluator: "semio_s_plugin_norm_mechanics::Analysis::solve_case", run: beam_continuous },
     mechanics_wiring::SPAN_ENVELOPE,
 ];

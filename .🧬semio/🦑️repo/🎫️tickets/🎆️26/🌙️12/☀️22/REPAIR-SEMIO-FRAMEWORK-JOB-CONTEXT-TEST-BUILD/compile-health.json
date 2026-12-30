@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-job-context",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919618518,
+ "digest": "66380d47e81a2bad",
+ "firstError": {
+  "code": "E0599",
+  "target": "test:original-native-progress",
+  "message": "no method named `with_native_receiving_scoped_test` found for mutable reference `&mut StepContext<'_>` in the current scope",
+  "file": "🔨️modules/🧵️job/⏱️context/📦️packages/🦀️rust/../../🧪️tests/📊️native-progress/receiving-floor.rs",
+  "line": 33
+ }
+}

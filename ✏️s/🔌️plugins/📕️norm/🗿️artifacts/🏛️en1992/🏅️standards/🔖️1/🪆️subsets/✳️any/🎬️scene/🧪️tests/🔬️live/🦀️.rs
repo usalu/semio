@@ -1,6 +1,8 @@
 use super::*;
+use super::test_report::report_of;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::tessellation::Lod;
+use norm::incremental_evaluation::{CancelToken, SharedEvaluation};
 use std::time::Instant;
 
 struct Rng(u64);
@@ -12,18 +14,6 @@ impl Rng {
         self.0 ^= self.0 << 17;
         (self.0 % n as u64) as usize
     }
-}
-extern crate semio_s_artifact_norm_en1992_checks as checks;
-
-fn report_of_document(document: &En1992Snapshot) -> CheckReport {
-    let mut report = CheckReport::default();
-    for member in &document.members {
-        report.extend(checks::evaluate_member(document, member));
-    }
-    for anchor in &document.anchors {
-        report.extend(checks::evaluate_anchor(document, anchor));
-    }
-    report
 }
 
 fn full(document: &En1992Snapshot, report: &CheckReport) -> StructuralScene {
@@ -55,10 +45,6 @@ mod norm_index {
             Evaluation { report_seq: self.1, reports: self.0.clone(), ..Evaluation::default() }
         }
     }
-}
-
-fn report_of(document: &En1992Snapshot) -> CheckReport {
-    report_of_document(document)
 }
 
 fn start() -> En1992Snapshot {
@@ -130,6 +116,23 @@ fn incremental_equals_full_on_random_edit_sequences() {
     }
 }
 
+/// 🧭️ An annotation belongs to the entity its id names, also where that entity draws no solid beside it: here a column so narrow that its bars have no anchorage row and no zone.
+#[test]
+fn every_annotation_belongs_to_the_entity_it_names() {
+    let narrow = |id: &str| {
+        let mut document = start();
+        document.members.iter_mut().filter(|member| member.id == id).for_each(|member| (member.width, member.height) = (0.15, 0.22));
+        document
+    };
+    for document in [start(), narrow("col-C1"), narrow("slab-S1"), En1992Snapshot::liquid_retaining_fem_anchor()] {
+        let report = report_of(&document);
+        let want = full(&document, &report);
+        let strange: Vec<_> = want.owners.iter().filter(|owned| owned.id.split_once(':').is_some_and(|(entity, _)| entity != owned.owner.id)).collect();
+        assert!(strange.is_empty(), "{strange:?}");
+        assert_eq!(incremental(&mut SceneProjector::new(Kit::<En1992Kit>::default()), &mut norm_index::Held::default(), &document, &report), want);
+    }
+}
+
 #[test]
 fn an_unrelated_edit_rebuilds_only_the_edited_fragment() {
     let mut document = start();
@@ -176,11 +179,13 @@ fn a_drag_preview_stays_within_the_budget_on_a_large_document() {
         .collect();
     gate_scenario("en1992", "drag", samples, 12.0);
     let (mut rng, mut counter) = (Rng(0x9e37_79b9_7f4a_7c15), 0);
+    let session = SharedEvaluation::<semio_s_artifact_norm_en1992_inferences::En1992Units>::new(document.clone());
+    session.report_for(&document, &CancelToken::never());
     let commits: Vec<f64> = (0..12)
         .map(|_| {
             edit(&mut document, &mut rng, &mut counter);
             let started = Instant::now();
-            let report = report_of(&document);
+            let report = session.report_for(&document, &CancelToken::never());
             incremental(&mut projector, &mut held, &document, &report);
             started.elapsed().as_secs_f64() * 1e3
         })

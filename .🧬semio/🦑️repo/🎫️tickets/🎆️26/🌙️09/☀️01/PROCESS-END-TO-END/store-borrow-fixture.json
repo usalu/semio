@@ -1,0 +1,32 @@
+[
+  {
+    "id": "same type",
+    "owner": "string",
+    "requested": "string",
+    "retainedBefore": 2,
+    "result": {
+      "sameOwner": true,
+      "retainedAfter": 2
+    }
+  },
+  {
+    "id": "different type",
+    "owner": "string",
+    "requested": "u32",
+    "retainedBefore": 2,
+    "result": {
+      "sameOwner": false,
+      "retainedAfter": 2
+    }
+  },
+  {
+    "id": "absent owner",
+    "owner": null,
+    "requested": "string",
+    "retainedBefore": 0,
+    "result": {
+      "sameOwner": false,
+      "retainedAfter": 0
+    }
+  }
+]

@@ -63,7 +63,7 @@ fixture("the targeted quota fault aborts a previously queued checkpoint", async 
   } finally { await context.close(); await browser.close(); }
 }, 60_000);
 
-smoke("a quota failure preserves the saved document and exports the unsaved edit", async () => {
+smoke("a quota failure blocks import after a failed retry and preserves the unsaved backup", async () => {
   const browser = await launch();
   const context = await browser.newContext({ locale: "en-US", acceptDownloads: true });
   const imported = await browser.newContext({ locale: "en-US" });
@@ -105,18 +105,60 @@ smoke("a quota failure preserves the saved document and exports the unsaved edit
     for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk));
     const bytes = Buffer.concat(chunks);
     expect(bytes.length).toBeGreaterThan(0);
+    const archive = { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: bytes };
+    expect(await page.evaluate(durableBrowserDocumentRevision)).toBe(saved);
+
+    const chooseArchive = async () => {
+      await page.getByRole("menuitem", { name: "File", exact: true }).click();
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("menuitem", { name: "Import Document…", exact: true }).click()]);
+      await chooser.setFiles(archive);
+    };
+    const guard = page.getByRole("alertdialog", { name: "Unsaved changes", exact: true });
+    const retry = guard.getByRole("button", { name: "Try again", exact: true });
+    const saving = guard.locator('[aria-busy="true"]');
+    const retryFailure = guard.getByRole("alert").filter({ hasText: "Saving did not succeed." });
+    await chooseArchive();
+    await expect(retry).toBeVisible({ timeout: 120_000 });
+    await retry.click();
+    await expect(saving).toBeVisible();
+    const cancel = guard.getByRole("button", { name: "Cancel", exact: true });
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(cancel).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(guard).toHaveCount(0);
+    await expect(added).toBeVisible();
+    expect(await page.evaluate(durableBrowserDocumentRevision)).toBe(saved);
+
+    await chooseArchive();
+    await expect(retry).toBeVisible({ timeout: 120_000 });
+    await expect(retryFailure).toHaveCount(0);
+    await retry.click();
+    await expect(saving).toBeVisible();
+    await expect(retryFailure).toBeVisible({ timeout: 120_000 });
+    await expect(guard.getByRole("button", { name: "Discard and continue", exact: true })).toHaveCount(0);
+    await guard.getByRole("button", { name: "Stay here", exact: true }).click();
+    await expect(guard).toHaveCount(0);
+    await expect(added).toBeVisible();
+    await expect(failure).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("semio-local-documents:last"))).toBe(id);
     expect(await page.evaluate(durableBrowserDocumentRevision)).toBe(saved);
     await page.close();
     const reopened = await context.newPage();
     await reopened.goto(address!, { waitUntil: "domcontentloaded" });
     await expect(reopened.getByText("Finished after 0 steps.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await expect(reopened.getByRole("button", { name: /^n: any kind, node/ })).toHaveCount(0);
+    await reopened.getByRole("menuitem", { name: "File", exact: true }).click();
+    await reopened.getByRole("menuitem", { name: "Documents in this browser…", exact: true }).click();
+    const rows = reopened.locator("[data-semio-document-library] li[data-semio-document-id]");
+    await expect(rows).toHaveCount(1, { timeout: 120_000 });
+    await expect(rows.first()).toHaveAttribute("data-semio-document-id", id);
     const copy = await imported.newPage();
     await copy.goto(address!, { waitUntil: "domcontentloaded" });
     await expect(copy.getByText("Finished after 1 step.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await copy.getByRole("menuitem", { name: "File", exact: true }).click();
     const [chooser] = await Promise.all([copy.waitForEvent("filechooser"), copy.getByRole("menuitem", { name: "Open file…", exact: true }).click()]);
-    await chooser.setFiles({ name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: bytes });
+    await chooser.setFiles(archive);
     await expect(copy.getByText("Finished after 0 steps.", { exact: true })).toBeVisible({ timeout: 120_000 });
     await expect(copy.getByRole("button", { name: /^n: any kind, node/ }).first()).toBeVisible({ timeout: 120_000 });
   } finally { await imported.close(); await context.close(); await browser.close(); }

@@ -14,6 +14,8 @@ const WIDTHS:&[(&str,usize)]=&[
 ("energy_zones_child",6),
 ("energy_referenced_model_link",12),
 ("energy_weather_link",12),
+("energy_portable_weather_link",12),
+("energy_portable_weather_chunk",4),
 ("energy_ground_month",9),
 ("energy_zone",11),
 ("energy_space",9),
@@ -37,6 +39,12 @@ const WIDTHS:&[(&str,usize)]=&[
 ("energy_zone_equipment",13),
 ("energy_air_loop",10),
 ("energy_air_loop_terminal",4),
+("energy_air_system_design",22),
+("energy_air_system_heating",8),
+("energy_air_system_cooling",10),
+("energy_air_system_economizer",5),
+("energy_air_system_terminal",7),
+("energy_air_system_terminal_reheat",8),
 ("energy_plant_loop",15),
 ("energy_plant_loop_equipment",4),
 ("energy_outdoor_air_system",9),
@@ -120,6 +128,25 @@ fn link(value:Option<&F>,table:&str,c:&mut Census,n:&mut N<'_>)->Result<()>{
  match kind{0=>{},1=>bytes=add(bytes,record_text(pin.get(1))?.len())?,2=>{let F::UInt(_)=required(pin.get(3))? else{return Err(invalid("Energy link blob size requires unsigned64"))};bytes=add(bytes,add(16,add(record_text(pin.get(2))?.len(),record_text(pin.get(4))?.len())?)?)?;},_=>unreachable!()}
  c.row(table,bytes,n)
 }
+fn portable_weather(value:Option<&F>,c:&mut Census,n:&mut N<'_>)->Result<()>{
+ let F::Value(value)=required(value)? else{return Err(invalid("Energy portable weather requires a value"))};
+ if matches!(value,D::Null){return n.checkpoint()}
+ let link=member(value,"link",n)?;let target=member(link,"target",n)?;let dialect=member(target,"dialect",n)?;let pin=member(link,"pin",n)?;
+ let artifact=text(member(target,"artifactId",n)?)?;let kind=text(member(dialect,"artifactKind",n)?)?;let standard=text(member(dialect,"standard",n)?)?;let subset=text(member(dialect,"subset",n)?)?;let role=text(member(link,"role",n)?)?;
+ if artifact.is_empty()||kind!="s.stdio.epw"||standard!="energyplus"||subset!="*"||role!="weather"{return Err(invalid("Energy portable weather requires an exact EPW link"))}
+ let mut bytes=add(8,add(artifact.len(),add(kind.len(),add(standard.len(),add(subset.len(),role.len())?)?)?)?)?;
+ match text(member(pin,"kind",n)?)?{
+  "checkpoint"=>{let id=text(member(pin,"id",n)?)?;if id.is_empty(){return Err(invalid("Energy portable weather checkpoint is empty"))}bytes=add(bytes,add("checkpoint".len(),id.len())?)?;},
+  "snapshot"=>{let blob=member(pin,"blob",n)?;let hash=text(member(blob,"hash",n)?)?;let media=text(member(blob,"mediaType",n)?)?;let _:u64=scalar(member(blob,"size",n)?,n)?;if hash.is_empty()||media.is_empty(){return Err(invalid("Energy portable weather blob identity is empty"))}bytes=add(bytes,add("snapshot".len(),add(16,add(hash.len(),media.len())?)?)?)?;},
+  _=>return Err(invalid("Energy portable weather link is not pinned")),
+ }
+ c.row("energy_portable_weather_link",bytes,n)?;
+ let source=text(member(value,"source",n)?)?;
+ if source.len()>8*1024*1024{return Err(invalid("Energy portable weather exceeds its UTF-8 bound"))}
+ let mut start=0;
+ while start<source.len(){let mut end=(start+1024).min(source.len());while !source.is_char_boundary(end){end-=1;}c.row("energy_portable_weather_chunk",add(24,end-start)?,n)?;start=end;}
+ Ok(())
+}
 fn envelope(m:&D,c:&mut Census,n:&mut N<'_>)->Result<()>{
  collection(m,"zones","energy_zone",&[("id",U32),("name",Text),("volume_m3",Float),("multiplier",U32),("conditioned",Bool),("part_of_total_floor_area",Bool)],c,n)?;
  collection(m,"spaces","energy_space",&[("id",U32),("name",Text),("zone_id",U32),("floor_area_m2",Float)],c,n)?;
@@ -149,6 +176,13 @@ fn systems(m:&D,c:&mut Census,n:&mut N<'_>)->Result<()>{
  collection(m,"ideal_loads","energy_ideal_loads",&[("id",U32),("zone_id",U32),("max_heating_supply_air_temp_c",Float),("min_cooling_supply_air_temp_c",Float),("max_heating_capacity_w",OptionalFloat),("max_cooling_capacity_w",OptionalFloat),("outdoor_air_per_person_m3_s",Float),("outdoor_air_per_area_m3_s_m2",Float)],c,n)?;
  collection(m,"zone_equipment","energy_zone_equipment",&[("id",U32),("zone_id",U32),("equipment_type",Enum(&["Baseboard","Radiant","FanCoil","Ptac","VrfTerminal","Erv","UnitHeater","WaterToAirHp"])),("priority",U8),("heating_capacity_w",Float),("cooling_capacity_w",Float)],c,n)?;
  for v in items(member(m,"air_loops",n)?)?{entity("energy_air_loop",v,&[("id",U32),("name",Text),("supply_node_id",U32),("return_node_id",U32),("design_supply_air_flow_m3_s",Float)],c,n)?;ids(member(v,"terminal_zone_ids",n)?,"energy_air_loop_terminal",c,n)?;}
+ for v in items(member(m,"air_system_designs",n)?)?{
+  entity("energy_air_system_design",v,&[("id",U32),("air_loop_id",U32),("availability_schedule_id",U32),("setpoint_manager_id",U32),("minimum_supply_temperature_c",Float),("maximum_supply_temperature_c",Float),("fan_pressure_pa",Float),("fan_efficiency",Float),("heat_recovery_effectiveness",OptionalFloat)],c,n)?;
+  let heating=member(v,"heating",n)?;if !matches!(heating,D::Null){c.row("energy_air_system_heating",add(8,fields(heating,&[("source",Enum(&["Electricity","NaturalGas","HeatPump"])),("efficiency",Float),("capacity_w",Float)],n)?)?,n)?;}
+  let cooling=member(v,"cooling",n)?;if !matches!(cooling,D::Null){c.row("energy_air_system_cooling",add(8,fields(cooling,&[("capacity_w",Float),("cop",Float),("sensible_heat_ratio",Float)],n)?)?,n)?;}
+  let economizer=member(v,"economizer",n)?;match economizer{D::Null=>{},D::String(tag)if ["DifferentialDryBulb","DifferentialEnthalpy"].contains(&tag.as_str())=>c.row("energy_air_system_economizer",add(8,tag.len())?,n)?,D::Object(values)if values.len()==1&&values[0].0=="FixedDryBulb"=>c.row("energy_air_system_economizer",add(8,add("FixedDryBulb".len(),fields(&values[0].1,&[("lockout_c",Float)],n)?)?)?,n)?,_=>return Err(invalid("Energy economizer payload differs"))}
+  for terminal in items(member(v,"terminals",n)?)?{entity("energy_air_system_terminal",terminal,&[("zone_id",U32),("supply_flow_m3_s",Float)],c,n)?;let reheat=member(terminal,"reheat",n)?;if !matches!(reheat,D::Null){c.row("energy_air_system_terminal_reheat",add(8,fields(reheat,&[("source",Enum(&["Electricity","NaturalGas","HeatPump"])),("efficiency",Float),("capacity_w",Float)],n)?)?,n)?;}}
+ }
  for v in items(member(m,"plant_loops",n)?)?{entity("energy_plant_loop",v,&[("id",U32),("name",Text),("loop_type",Enum(&["Heating","Cooling","Condenser"])),("supply_temperature_c",Float),("return_temperature_c",Float),("design_flow_kg_s",Float)],c,n)?;ids(member(v,"equipment_ids",n)?,"energy_plant_loop_equipment",c,n)?;}
  collection(m,"outdoor_air_systems","energy_outdoor_air_system",&[("id",U32),("air_loop_id",U32),("min_oa_flow_m3_s",Float),("economizer_enabled",Bool)],c,n)?;
  collection(m,"infiltrations","energy_infiltration",&[("id",U32),("zone_id",U32),("schedule_id",U32),("method",Enum(&["ScheduledAch","PerExteriorArea","EffectiveLeakageArea","WindAndStack"])),("design_flow_ach",Float),("flow_per_exterior_area_m3_s_m2",Float),("effective_leakage_area_m2",Float),("discharge_coefficient",Float),("stack_height_m",Float),("constant_term_coefficient",Float),("temperature_term_coefficient",Float),("velocity_term_coefficient",Float),("velocity_squared_term_coefficient",Float)],c,n)?;
@@ -181,7 +215,7 @@ pub fn admit_record(source:&R,n:&mut N<'_>,limits:SqliteDatabaseLimits,schema_by
  n.scoped_stage(|n|{n.begin_stage(0)?;admit_extent(limits,schema_bytes)?;let mut c=Census{limits,rows:0,bytes:0};let F::Value(model)=required(source.get(1))? else{return Err(invalid("Energy native model field differs"))};
  let site=member(model,"site",n)?;let ground=member(model,"ground_temperature",n)?;let period=member(model,"run_period",n)?;
  let bytes=add(8,add(record_text(source.get(0))?.len(),add(fields(model,&[("name",Text),("version",Text)],n)?,add(fields(site,&[("latitude_deg",Float),("longitude_deg",Float),("elevation_m",Float),("time_zone_hours",Float),("north_axis_deg",Float)],n)?,add(fields(ground,&[("deep_c",Float)],n)?,fields(period,&[("start_month",U8),("start_day",U8),("end_month",U8),("end_day",U8),("year",U16)],n)?)?)?)?)?)?;
- c.row("energy_document",bytes,n)?;child(source.get(2),"energy_structure_child",&mut c,n)?;child(source.get(3),"energy_zones_child",&mut c,n)?;link(source.get(4),"energy_referenced_model_link",&mut c,n)?;link(source.get(5),"energy_weather_link",&mut c,n)?;
+ c.row("energy_document",bytes,n)?;child(source.get(2),"energy_structure_child",&mut c,n)?;child(source.get(3),"energy_zones_child",&mut c,n)?;link(source.get(4),"energy_referenced_model_link",&mut c,n)?;link(source.get(5),"energy_weather_link",&mut c,n)?;portable_weather(source.get(6),&mut c,n)?;
  let surface=fixed(member(ground,"building_surface_c",n)?,12)?;let shallow=fixed(member(ground,"shallow_c",n)?,12)?;for (left,right)in surface.iter().zip(shallow){c.row("energy_ground_month",add(24,add(cost(left,Float,n)?,cost(right,Float,n)?)?)?,n)?;}
  envelope(model,&mut c,n)?;systems(model,&mut c,n)?;schedules(member(model,"schedules",n)?,&mut c,n)?;n.checkpoint()
  })

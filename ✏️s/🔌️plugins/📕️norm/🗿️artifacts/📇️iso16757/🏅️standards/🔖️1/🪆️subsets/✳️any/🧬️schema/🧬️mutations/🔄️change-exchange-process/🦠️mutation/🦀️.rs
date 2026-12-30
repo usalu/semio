@@ -18,7 +18,8 @@ impl<Op> protocol::MutationKind<Iso16757Snapshot, Op> for ChangeExchangeProcess 
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor { verb: "change", entity: "exchange-process", kind: "change-exchange-process", record: "ChangedExchangeProcess" };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native(&format!("Change exchange process to {:?}", self.new_exchange_process), &format!("Austauschprozess auf {:?} ändern", self.new_exchange_process))
+        let (en, de) = self.new_exchange_process.words();
+        semio_ui_locale::LocalizedLabel::native(&format!("Change exchange process to \"{en}\""), &format!("Austauschprozess auf \"{de}\" ändern"))
     }
 }
 

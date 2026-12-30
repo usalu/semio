@@ -101,6 +101,28 @@
       "controller": "raster",
       "bindings": [],
       "expected": null
+    },
+    {
+      "name": "two competing activation bindings",
+      "controller": "raster",
+      "bindings": [
+        {"trigger": "activate", "action": {"scope": "raster", "name": "undo", "version": 1}, "args": null},
+        {"trigger": "activate", "action": {"scope": "raster", "name": "redo", "version": 1}, "args": null}
+      ],
+      "expected": null
+    },
+    {
+      "name": "unsupported version",
+      "controller": "raster",
+      "bindings": [{"trigger": "activate", "action": {"scope": "raster", "name": "undo", "version": 2}, "args": null}],
+      "expected": null
+    },
+    {
+      "name": "non-button with history binding",
+      "component": "treeItem",
+      "controller": "raster",
+      "bindings": [{"trigger": "activate", "action": {"scope": "raster", "name": "undo", "version": 1}, "args": null}],
+      "expected": null
     }
   ]
 }

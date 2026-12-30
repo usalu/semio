@@ -82,11 +82,9 @@ pub fn instance_source() -> String {
     /// 🧭️ The bijection has exactly two named residues, and both are asserted as exact sets so a
     /// drift in either direction fails on the clause that names its cause.
     ///
-    /// 1. Framework-reserved SURFACE verbs the framework registers a factory for unconditionally
-    ///    (`register_framework_reserved_tool_factories`) while this fixture's manifest declares
-    ///    none of them — it has no interaction topology and no window kit to mint them. A verb
-    ///    here is registered but undeclared, so `require_ui_safe_declaration` refuses it by name
-    ///    before its factory is ever reached.
+    /// 1. Framework-reserved factories registered without a fixture declaration. Surface verbs
+    ///    are refused by `require_ui_safe_declaration`; projection capture instead has its own
+    ///    source-bound internal producer and a host-only publication lane.
     /// 2. Migrated verbs the framework serves without a tool factory, so a missing registration
     ///    is not the dead-action defect it would be for any other migrated verb: `setActiveUtility`
     ///    (injected whenever the app declares utilities; `handle_action_invocation` routes it
@@ -132,15 +130,18 @@ pub fn instance_source() -> String {
             let lanes: Vec<_> = registration.publication_lanes.iter().map(|lane| format!("{lane:?}")).collect();
             assert_eq!(serde_json::json!(lanes), route["lanes"]);
         }
+        let projection = app.tools.framework_registration(semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID).expect("reserved projection capture factory");
+        assert_eq!(projection.schema_id, semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_SCHEMA);
+        assert_eq!(projection.publication_lanes.iter().map(|lane| format!("{lane:?}")).collect::<Vec<_>>(), ["HostOnly"]);
         let framework_registered_without_declaration: std::collections::BTreeSet<String> =
-            ["clearSelection", "configuration-binary", "import-media", "interactionHover", "interactionSelect", "selectAll", "setInteractionGranularity", "setSelectionMode"]
+            ["clearSelection", "configuration-binary", "import-media", "interactionHover", "interactionSelect", "selectAll", "setInteractionGranularity", "setSelectionMode", semio_plugin_decl_app::tool_contract::PROJECTION_CAPTURE_TOOL_ID]
             .into_iter().chain(tool_switches.iter().map(|row| row["action"].as_str().unwrap()).filter(|action| !declared.contains(*action))).map(String::from).collect();
         let framework_directly_routed_migrated: std::collections::BTreeSet<String> = ["cancelTypedOperation", semio_framework::EXPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::IMPORT_ARTIFACT_DOCUMENT_ACTION_ID, semio_framework::HOST_EVENT_ACTION_ID]
             .into_iter()
             .chain(semio_framework::history_edit::HISTORY_EDIT_ACTION_IDS)
             .map(String::from)
             .collect();
-        assert_eq!(registered.difference(&declared).cloned().collect::<std::collections::BTreeSet<_>>(), framework_registered_without_declaration, "an activated factory without a manifest declaration must be one of the framework's own reserved surface verbs");
+        assert_eq!(registered.difference(&declared).cloned().collect::<std::collections::BTreeSet<_>>(), framework_registered_without_declaration, "an activated factory without a manifest declaration must be one of the framework's own reserved factories");
         assert_eq!(declared.difference(&registered).cloned().collect::<std::collections::BTreeSet<_>>(), framework_directly_routed_migrated, "a migrated declaration with no activated factory is a dead action unless the framework routes it directly");
         assert!(
             instance_source().split_whitespace().collect::<String>().contains("ifaction==CANCEL_TYPED_OPERATION_ACTION_ID{returnself.tools.dispatch_operation_cancellation(args,meta)"),

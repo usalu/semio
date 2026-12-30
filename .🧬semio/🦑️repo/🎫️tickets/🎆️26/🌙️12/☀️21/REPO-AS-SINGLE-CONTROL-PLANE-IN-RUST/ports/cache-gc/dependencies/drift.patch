@@ -1,0 +1,129 @@
+diff -ruN -x node_modules drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts
+--- drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts	2026-12-22 03:43:43
++++ drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🟦️.ts	2026-12-22 09:56:34
+@@ -5,7 +5,7 @@
+ import {processTableSnapshot} from "../../../../🏃️process/📋️process-table/🟦️.ts";
+ import {readConcurrentPointersV1,writeConcurrentPointerV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
+ import {sealConcurrentPointerV1} from "../🚦️concurrent/🟦️.ts";
+-import {dependencyBindingsNeutralV1,dependencyGenerationProvidersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumerV1,repairDanglingDependencyLinksV1,resolveDependencyBindingsV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
++import {dependencyBindingsNeutralV1,dependencyGenerationProvidersV1,observeDependencyConsumerV1,readDependencyConsumersV1,pruneDeadDependencyConsumersV1,readDependencyConsumerPinsV1,readDependencyConsumerV1,repairDanglingDependencyLinksV1,resolveDependencyBindingsV1,unbindDependencyLinksV1,type DependencyBindingV1} from "../🔗️consumers/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+ /** ♻️ The closed rules of the collection: where holds and generations live, how long a superseded, retained or unfinished generation rests before it may go, the free fraction of the image below which the rest shrinks to nothing, and how many entries one removal batch deletes. */
+@@ -271,6 +271,7 @@
+ 
+ /** 📌️ Collects like `collectDependencyGenerationsV1` but only what it can pin exclusively: every candidate is first claimed through the shared pin leases that readers and producers of any binary hold, a candidate that a live pin holds is kept, and an unreadable lease registry (the claim throws) releases everything and retires nothing (the tombstones are still finished: nobody can pin what is already retired). `acquire` returns the exclusive pin, or `null` while a reader holds it. The pins stay held during the removal and are released afterwards. */
+ export async function collectUnpinnedDependencyGenerationsV1(storeRoot:string,options:DependencyGenerationCollectionOptionsV1&Readonly<{acquire:(key:string)=>Promise<DependencyGenerationPinV1|null>}>):Promise<DependencyGenerationCollectionResultV1>{
++ settleDependencyOwnerDriftV1(storeRoot,options);
+  const base=planDependencyGenerationCollectionV1(storeRoot,{...options,readOnly:options.dryRun});
+  if(base.refused!==undefined||options.dryRun)return collectDependencyGenerationsV1(storeRoot,options);
+  const pins=new Map<string,DependencyGenerationPinV1>(),release=()=>{for(const pin of pins.values())try{pin.release();}catch{}pins.clear();};
+@@ -304,6 +305,38 @@
+  * @see ./🧪️tests/🔗️relink.py */
+ export function decideDependencyOwnerLinkV1(link:DependencyOwnerLinkStateV1,partition:DependencyOwnerPartitionStateV1):DependencyOwnerLinkVerdictV1{
+  return link==="correct"||link==="foreign"?"keep":partition==="ready"?"relink":"install";
++}
++
++export type DependencyOwnerDriftV1=Readonly<{linkedIsCurrent:boolean;linkedHeld:boolean;linkedInUse:boolean|null;linkAgeSeconds:number}>;
++
++/** 🧲️ What happens to owner links that resolve into another generation than the consumer record names: they are set back to the recorded one, so the linked one stops being bound, unless a pointer names it, a process holds it or runs from it (or that cannot be told), or the links are younger than the superseded grace (a synchronization switches links before it publishes). Pure; the Python oracle of the tests agrees.
++ * @see ./🧪️tests/🧲️drift.py */
++export function decideDependencyOwnerDriftV1(drift:DependencyOwnerDriftV1):"keep"|"relink"{
++ return drift.linkedIsCurrent||drift.linkedHeld||drift.linkedInUse!==false||drift.linkAgeSeconds<policy.supersededGraceSeconds?"keep":"relink";
++}
++
++export type DependencyOwnerDriftRowV1=Readonly<{root:string;scope:string;recorded:string;linked:string;verdict:"keep"|"relink"}>;
++
++/** 🧲️ Finds every scope of every consumer whose links drifted from its record and, unless this is a dry run, relinks the checkouts whose drifted scopes may all be relinked. */
++export function settleDependencyOwnerDriftV1(storeRoot:string,options:DependencyGenerationPlanOptionsV1&Readonly<{dryRun:boolean}>):readonly DependencyOwnerDriftRowV1[]{
++ const now=(options.now??Date.now)(),registry=readDependencyConsumersV1(storeRoot),pointers=readDependencyPointersV1(storeRoot,now);
++ if(registry.status!=="ok"||pointers===undefined)return[];
++ const current=new Set(pointers.current),held=new Set(readHeldDependencyGenerationsV1(storeRoot,options.alive,true)),found:DependencyOwnerDriftRowV1[]=[];
++ for(const consumer of registry.consumers){
++  const observed=observeDependencyConsumerV1(storeRoot,consumer.id,consumer.value);
++  if(observed.root!=="present")continue;
++  const rows=observed.rows.flatMap((row,index)=>{
++   const recorded=row.generation.slice(0,20),links=consumer.value.rows[index]!.links;
++   return[...new Set(row.targets)].flatMap(linked=>{
++    if(linked===null||linked===recorded)return[];
++    const used=dependencyGenerationsInUseV1([linked],options.commands),changed=Math.max(...links.filter((_,at)=>row.targets[at]===linked).map(link=>lstatSync(join(consumer.value.root,...link.split("/"))).mtimeMs));
++    return[{root:consumer.value.root,scope:row.scope,recorded,linked,verdict:decideDependencyOwnerDriftV1({linkedIsCurrent:current.has(linked),linkedHeld:held.has(linked),linkedInUse:used===undefined?null:used.has(linked),linkAgeSeconds:Math.floor((now-changed)/1000)})}];
++   });
++  });
++  if(!options.dryRun&&rows.length>0&&rows.every(row=>row.verdict==="relink"))relinkDependencyOwnerLinksV1(storeRoot,consumer.value.root);
++  found.push(...rows);
++ }
++ return found;
+ }
+ 
+ const samePath=(left:string,right:string):boolean=>{try{return realpathSync(left)===realpathSync(right);}catch{return false;}};
+diff -ruN -x node_modules drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.json drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.json
+--- drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.json	1970-01-01 01:00:00
++++ drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.json	2026-12-22 09:56:34
+@@ -0,0 +1,12 @@
++{
++ "graceSeconds": 3600,
++ "decisions": [
++  {"name": "links nobody uses return to the record", "linkedIsCurrent": false, "linkedHeld": false, "linkedInUse": false, "linkAgeSeconds": 90000, "verdict": "relink"},
++  {"name": "links into a generation a pointer names stay", "linkedIsCurrent": true, "linkedHeld": false, "linkedInUse": false, "linkAgeSeconds": 90000, "verdict": "keep"},
++  {"name": "links into a held generation stay", "linkedIsCurrent": false, "linkedHeld": true, "linkedInUse": false, "linkAgeSeconds": 90000, "verdict": "keep"},
++  {"name": "links into a generation a process runs from stay", "linkedIsCurrent": false, "linkedHeld": false, "linkedInUse": true, "linkAgeSeconds": 90000, "verdict": "keep"},
++  {"name": "links stay when the process table cannot be read", "linkedIsCurrent": false, "linkedHeld": false, "linkedInUse": null, "linkAgeSeconds": 90000, "verdict": "keep"},
++  {"name": "links a running synchronization just switched stay", "linkedIsCurrent": false, "linkedHeld": false, "linkedInUse": false, "linkAgeSeconds": 60, "verdict": "keep"},
++  {"name": "links at the end of the grace return", "linkedIsCurrent": false, "linkedHeld": false, "linkedInUse": false, "linkAgeSeconds": 3600, "verdict": "relink"}
++ ]
++}
+diff -ruN -x node_modules drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.py drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.py
+--- drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.py	1970-01-01 01:00:00
++++ drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.py	2026-12-22 09:56:34
+@@ -0,0 +1,9 @@
++import json
++import sys
++
++rows = json.load(sys.stdin)
++out = []
++for case in rows["decisions"]:
++    unused = case["linkedInUse"] is False and not case["linkedHeld"] and not case["linkedIsCurrent"]
++    out.append("relink" if unused and case["linkAgeSeconds"] >= rows["graceSeconds"] else "keep")
++print(json.dumps(out))
+diff -ruN -x node_modules drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.ts drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.ts
+--- drift-a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.ts	1970-01-01 01:00:00
++++ drift-b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/♻️collection/🧪️tests/🧲️drift.ts	2026-12-22 09:56:40
+@@ -0,0 +1,37 @@
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdirSync,mkdtempSync,readlinkSync,realpathSync,rmSync,symlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import fixture from "./🧲️drift.json";
++import {decideDependencyOwnerDriftV1,settleDependencyOwnerDriftV1} from "../🟦️.ts";
++import {readDependencyConsumerPinsV1,registerDependencyConsumerV1} from "../../🔗️consumers/🟦️.ts";
++import {writeConcurrentPointerV1} from "../../🚦️concurrent/💾️storage/🟦️.ts";
++import {sealConcurrentPointerV1} from "../../🚦️concurrent/🟦️.ts";
++
++const G=(c:string)=>c.repeat(64),scope="🌎️hub";
++
++test("drift decisions equal the python oracle on every fixture row",()=>{
++ const oracle=spawnSync("python3",["-I",join(import.meta.dirname,"🧲️drift.py")],{input:JSON.stringify(fixture),encoding:"utf8"});expect(oracle.status,oracle.stderr).toBe(0);
++ const expected=JSON.parse(oracle.stdout) as string[];
++ fixture.decisions.forEach((row,index)=>{expect(decideDependencyOwnerDriftV1(row),row.name).toBe(row.verdict as "keep"|"relink");expect(row.verdict,row.name).toBe(expected[index]!);});
++});
++
++test.skipIf(process.platform==="win32")("a drifted checkout returns to its record and unbinds the other generation; a dry run changes nothing",()=>{
++ const base=realpathSync(mkdtempSync(join(tmpdir(),"adep-drift-"))),store=join(base,"store"),workspace=join(base,"checkout"),link=join(workspace,scope,"node_modules"),recorded=G("a"),linked=G("b"),directory=(generation:string)=>join(store,"j",generation.slice(0,20));
++ try{
++  mkdirSync(join(workspace,scope),{recursive:true});
++  for(const generation of[recorded,linked]){mkdirSync(join(directory(generation),"node_modules"),{recursive:true});writeFileSync(join(directory(generation),"bindings.json"),JSON.stringify({version:4,purpose:"current-dependency-source-owner-ready",scope,generation,bindings:[{sourceDirectory:join(store,"consumer","neutral",scope,"node_modules"),targetDirectory:join(directory(generation),"node_modules")}]}));}
++  writeConcurrentPointerV1(store,sealConcurrentPointerV1(null,scope,recorded,Date.now(),0));
++  registerDependencyConsumerV1(store,workspace,[{scope,generation:recorded,links:[scope+"/node_modules"]}]);
++  symlinkSync(join(directory(linked),"node_modules"),link,"dir");
++  const later={now:()=>Date.now()+7200000,commands:()=>[]as string[]};
++  expect(settleDependencyOwnerDriftV1(store,{...later,dryRun:true}).map(row=>row.verdict)).toEqual(["relink"]);
++  expect(readlinkSync(link)).toBe(join(directory(linked),"node_modules"));
++  expect(readDependencyConsumerPinsV1(store)!.bound).toContain(linked.slice(0,20));
++  expect(settleDependencyOwnerDriftV1(store,{...later,commands:()=>["node "+join(directory(linked),"node_modules","vite")],dryRun:false}).map(row=>row.verdict)).toEqual(["keep"]);
++  settleDependencyOwnerDriftV1(store,{...later,dryRun:false});
++  expect(realpathSync(link)).toBe(join(directory(recorded),"node_modules"));
++  expect(readDependencyConsumerPinsV1(store)!.bound).toEqual([recorded.slice(0,20)]);
++ }finally{rmSync(base,{recursive:true,force:true});}
++});

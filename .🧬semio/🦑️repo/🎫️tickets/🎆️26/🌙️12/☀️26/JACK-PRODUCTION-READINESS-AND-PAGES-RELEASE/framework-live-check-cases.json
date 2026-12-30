@@ -1,0 +1,34 @@
+[
+  {
+    "kind": "valid",
+    "allowed": true
+  },
+  {
+    "kind": "finding",
+    "allowed": false
+  },
+  {
+    "kind": "framework-lock-drift",
+    "allowed": false
+  },
+  {
+    "kind": "root-lock-drift",
+    "allowed": false
+  },
+  {
+    "kind": "manifest-drift",
+    "allowed": false
+  },
+  {
+    "kind": "membership-drift",
+    "allowed": false
+  },
+  {
+    "kind": "checker-drift",
+    "allowed": false
+  },
+  {
+    "kind": "empty-members",
+    "allowed": false
+  }
+]

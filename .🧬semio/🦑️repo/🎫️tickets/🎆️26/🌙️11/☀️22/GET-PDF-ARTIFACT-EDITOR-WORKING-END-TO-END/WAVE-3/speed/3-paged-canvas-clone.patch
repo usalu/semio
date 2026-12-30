@@ -1,0 +1,94 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -548,7 +548,6 @@
+ 
+ /// 🎨️ One paint of the shown pages and the exact inputs it came from; view changes within the page window, overlay and window changes reuse it.
+ struct PaintedCanvas {
+-    snapshot: PdfSnapshot,
+     shown: std::ops::Range<usize>,
+     selected: Vec<String>,
+     locale: Locale,
+@@ -558,6 +557,7 @@
+ 
+ /// 🧊️ The last paged canvas: the paint and the pages split and hashed for one view and overlay over it.
+ struct PagedCanvasMemo {
++    snapshot: std::rc::Rc<PdfSnapshot>,
+     painted: std::rc::Rc<PaintedCanvas>,
+     view: ViewState,
+     viewport: (f64, f64),
+@@ -595,16 +595,17 @@
+     let shown = shown_pages(snapshot, view);
+     let arranged = ToolSettings { spread: settings.spread, cover: settings.cover, presenting: settings.presenting, ..Default::default() }.encode();
+     let still = ViewState { gesture: String::new(), editing: String::new(), tools: arranged, ..view.clone() };
+-    let painted = PAGED_CANVAS.with(|slot| slot.borrow().as_ref().filter(|memo| memo.painted.shown == shown && memo.painted.locale == locale && memo.painted.selected == selected && memo.view.layers == view.layers && PageLayout::of(&memo.view) == PageLayout::of(view) && memo.painted.snapshot == *snapshot)
+-        .map(|memo| (memo.painted.clone(), (memo.pages.window_id() == requests.window_id && memo.viewport == viewport && memo.view == still && memo.overlay == overlay).then(|| memo.pages.clone()))));
++    let painted = PAGED_CANVAS.with(|slot| slot.borrow().as_ref().filter(|memo| memo.painted.shown == shown && memo.painted.locale == locale && memo.painted.selected == selected && memo.view.layers == view.layers && PageLayout::of(&memo.view) == PageLayout::of(view) && *memo.snapshot == *snapshot)
++        .map(|memo| (memo.painted.clone(), memo.snapshot.clone(), (memo.pages.window_id() == requests.window_id && memo.viewport == viewport && memo.view == still && memo.overlay == overlay).then(|| memo.pages.clone()))));
+     let (painted, pages) = match painted {
+-        Some((painted, Some(pages))) => (painted, pages),
++        Some((painted, _, Some(pages))) => (painted, pages),
+         retained => {
+-            let painted = retained.map(|(painted, _)| painted).unwrap_or_else(|| {
++            let held = retained.as_ref().map(|(_, held, _)| held.clone());
++            let painted = retained.map(|(painted, ..)| painted).unwrap_or_else(|| {
+                 CANVAS_PAINTS.with(|count| count.set(count.get() + 1));
+                 let paint = canvas_paint_layers(snapshot, &PageSheet::of(snapshot, view), shown.clone(), selected.iter().map(String::as_str), locale, &view.layers);
+                 let description = paint.description(locale);
+-                std::rc::Rc::new(PaintedCanvas { snapshot: snapshot.clone(), shown, selected: selected.to_vec(), locale, layers: paint.layers, description })
++                std::rc::Rc::new(PaintedCanvas { shown, selected: selected.to_vec(), locale, layers: paint.layers, description })
+             });
+             let mut layers = painted.layers.clone();
+             layers.extend(media_intake_layer(&PageSheet::of(snapshot, view), painted.shown.clone(), view));
+@@ -612,7 +613,7 @@
+             layers.extend(presentation_layer(view, locale));
+             let scene = scene_for_view(snapshot, layers, view, viewport, overlay.clone());
+             let pages = std::rc::Rc::new(semio_plugin::prepare_scene_pages(BODY_KEY, &scene, requests.window_id)?);
+-            let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
++            let memo = (pages.payload_bytes() >= min_bytes).then(|| PagedCanvasMemo { snapshot: held.unwrap_or_else(|| std::rc::Rc::new(snapshot.clone())), painted: painted.clone(), view: still, viewport, overlay, pages: pages.clone() });
+             PAGED_CANVAS.with(|slot| *slot.borrow_mut() = memo);
+             (painted, pages)
+         }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📚️long-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/📚️long-document/🦀️.rs
+@@ -180,3 +180,41 @@
+         assert!(mean <= fixture["meanTolerance"].as_f64().unwrap(), "{}: mean difference {mean}", case["name"]);
+     }
+ }
++
++/// ⏱️ A document whose size grows in pages and in retained graph objects, with the pages the canvas shows staying the same.
++fn weighted(pages: usize, objects: usize, shared: bool) -> PdfSnapshot {
++    use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{stream_bytes, ObjRef, PdfDictEntry, PdfIndirectObject, PdfObject};
++    let mut snapshot = document(pages);
++    let body = vec![0x20_u8; 4096];
++    snapshot.objects = (0..objects).map(|index| {
++        let mut data = stream_bytes(&body);
++        if shared { data.share(); }
++        PdfIndirectObject { id: ObjRef { num: index as u32 + 1, gen: 0 }, value: PdfObject::Stream { dict: vec![PdfDictEntry::new("Length", PdfObject::Int(4096))], data, filters: Vec::new() } }
++    }).collect();
++    snapshot
++}
++
++fn microseconds(rounds: u32, mut work: impl FnMut()) -> f64 {
++    let started = std::time::Instant::now();
++    for _ in 0..rounds { work(); }
++    started.elapsed().as_secs_f64() * 1e6 / f64::from(rounds)
++}
++
++#[test]
++fn interaction_cost_by_document_size() {
++    for (pages, objects, shared) in [(10, 100, true), (100, 1000, true), (1000, 10_000, true), (10, 100, false), (100, 1000, false)] {
++        let snapshot = weighted(pages, objects, shared);
++        let sheet = in_column(&snapshot);
++        reset_paint_cache();
++        let paint = || { canvas_paint_range(&snapshot, &sheet, 0..3, None, Locale::En); };
++        paint();
++        let warm = microseconds(20, paint);
++        let press = microseconds(20, || { painted_pages(&snapshot, &sheet, &[0], ""); });
++        let text = microseconds(20, || { page_text(&snapshot, &sheet, 0, ""); });
++        let arranged = microseconds(20, || { PageSheet::of(&snapshot, &ViewState::default()); });
++        let requests = semio_plugin::WindowResourceRequests { window_id: "window", body_key: BODY_KEY, requests: &[] };
++        let unretained = microseconds(20, || { render_view_retaining(usize::MAX, &snapshot, &[], &ViewState::default(), (1024.0, 768.0), Vec::new(), Locale::En, &requests).unwrap(); });
++        let cloned = microseconds(20, || { std::hint::black_box(snapshot.clone()); });
++        println!("interaction pages={pages} objects={objects} shared={shared} warmPaintUs={warm:.0} pressUs={press:.0} pageTextUs={text:.1} sheetUs={arranged:.1} pageRequestUs={unretained:.0} documentCloneUs={cloned:.0}");
++    }
++}

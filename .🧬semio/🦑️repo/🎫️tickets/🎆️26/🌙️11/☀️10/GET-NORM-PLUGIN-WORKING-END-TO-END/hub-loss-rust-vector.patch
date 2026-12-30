@@ -1,0 +1,34 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/batch.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪟️copy/batch.rs
+@@ -179,3 +179,31 @@
+         }
+     }
+ }
++
++#[cfg(test)]
++mod linked_parent_tests {
++    use super::{copy,scope};
++
++    #[cfg(unix)]
++    #[test]
++    fn a_batch_copy_never_writes_through_a_linked_parent() {
++        let fixture:serde_json::Value=serde_json::from_str(include_str!("../🧪️tests/🔗️linked-parent/🔣️.json")).expect("linked parent fixture");
++        let home=std::env::temp_dir().join(format!("linked-parent-{}",std::process::id()));
++        let (live,lane)=(home.join("live"),home.join("lane"));
++        let linked=fixture["linked"].as_str().unwrap();
++        for (path,text) in fixture["live"].as_object().unwrap() {
++            std::fs::create_dir_all(live.join(path).parent().unwrap()).unwrap();
++            std::fs::write(live.join(path),text.as_str().unwrap()).unwrap();
++        }
++        std::fs::create_dir_all(&lane).unwrap();
++        std::os::unix::fs::symlink(live.join(linked),lane.join(linked)).unwrap();
++        let held:Vec<String>=fixture["live"].as_object().unwrap().keys().filter(|path|path.starts_with(&format!("{linked}/"))).cloned().collect();
++        let inode=|path:&String|std::os::unix::fs::MetadataExt::ino(&std::fs::metadata(live.join(path)).unwrap());
++        let before:Vec<u64>=held.iter().map(inode).collect();
++        if let Ok((source,target))=scope(&live,&lane,&held) {
++            for path in &held { assert_eq!(copy(&source,&target,path,1,&||false),serde_json::Value::Bool(false),"{path}"); }
++        }
++        assert_eq!(held.iter().map(inode).collect::<Vec<_>>(),before);
++        std::fs::remove_dir_all(&home).unwrap();
++    }
++}

@@ -1,0 +1,9 @@
+# Attachment name-tree allocation admission
+
+The mounted controlled listed_attachment now borrows the name-tree pair, quotes the direct metadata and scans its object reach, then clones the pair only after the combined allocation grant succeeds. A full-size denial leaves the pair cursor, cold builder and allocations untouched. On success it still clones both entries and executes the same lifter and role merge. The initial measure and granted clone re-inspect the same retained name-tree node in one synchronous call.
+
+Before this change the exact method cloned the name and file reference during the first inspect. It then returned NeedsAllocation with no work or allocation receipt when the combined quote was denied. The 786,469-byte case observed both clones despite zero acknowledged allocation in run `20261228T062415108Z-65012-pb9fq8`. The updated method, reach traversal and grant helpers compiled in the detached Rust witness and passed seven neutral vectors checked by SQLite in `20261228T062449927Z-68216-0rlig0`. The scoped diff check passed in `20261228T062454519Z-68489-g2lrk5`.
+
+The synthetic retained graph uses stand-ins for the lifter, object layouts and source. Its exact intermediate quote of 3,146,345 bytes is witness-specific. The current checked quote still includes four times the decoded stream length when reached, making 3,145,876 bytes a lower bound before metadata for that case. The decoder deducts per-work copy from the grant and a repeated demand against an unspent peak may return an explicit failure. This does not identify which phase the deployed browser reached before cancellation. It also does not reduce the indivisible stream quote. Full package and sealed browser work remain queued.
+
+[Neutral cases](pdf-attachment-pair-grant-cases.json), [controlled regression](pdf-attachment-pair-grant-check.cjs), [actual browser observation](PUBLIC-ATTACHMENT-PROOF-0423.md).

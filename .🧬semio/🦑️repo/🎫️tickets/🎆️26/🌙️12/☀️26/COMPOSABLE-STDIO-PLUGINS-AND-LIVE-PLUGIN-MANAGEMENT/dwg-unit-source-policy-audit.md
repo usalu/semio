@@ -1,0 +1,7 @@
+# DWG selected source unit policy
+
+The authored stdio CAD component declares both DWG editor app variants and is marked `component-kind = "plugin"`; the separate DWG prototype manifest does not declare that component kind. The earlier dependency graph intersection alone does not establish that the prototype root is selected. Actual producer run 20261229T145006428Z-59363-e2y1oo gives stronger selection evidence: its guest source-admission unit 977 was `semio-s-artifact-stdio-dwg-read-records`, which emitted a 243,289-byte warning and proceeded to unit 994.
+
+The conservative WASI source scan measured 4,540 active lines and 243,289 bytes for the DWG records library. The repository caching policy already declares an exact library-unit identity for that package, manifest and target with a 5,248-line ceiling, 262,144-byte ceiling and 32-file ceiling. The measured 4,540 is below that existing bound and its 90 percent warning threshold, explaining why the actual producer warned only on bytes. No policy or DWG source was changed; the scan is not a substitute for the actual selected Cargo unit and does not include deferred generated source.
+
+The same policy inventory shows the XLSX commands library has an existing identity-specific 294,912-byte and 4,096-line limit; the reference-work, workbook-formulas and worksheet-source libraries have no matching identity-specific limit. No limits were modified.

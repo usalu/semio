@@ -1,0 +1,53 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: How long the store waits after a pass over a short volume that freed nothing. The bounded pass of every minute goes on meanwhile, so whatever can go is found by the collector itself. DE: Wie lange der Speicher nach einem Durchgang wartet, der auf einem knappen Datenträger nichts freigab. Der begrenzte Durchgang jeder Minute läuft weiter, also findet der Sammler selbst, was gehen kann.",
+ "definitions": {
+  "Policy": {
+   "const": {
+    "waitMilliseconds": [
+     60000,
+     120000,
+     300000,
+     900000,
+     1800000
+    ],
+    "fruitfulBytes": 67108864,
+    "fallBytes": 1073741824,
+    "fallBasisPoints": 1000,
+    "shortest": [
+     {
+      "belowReserveBasisPoints": 1250,
+      "maximumMilliseconds": 60000
+     },
+     {
+      "belowReserveBasisPoints": 5000,
+      "maximumMilliseconds": 300000
+     }
+    ]
+   }
+  },
+  "Rest": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "step",
+    "sinceMs",
+    "freeBytes"
+   ],
+   "properties": {
+    "step": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "sinceMs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "freeBytes": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

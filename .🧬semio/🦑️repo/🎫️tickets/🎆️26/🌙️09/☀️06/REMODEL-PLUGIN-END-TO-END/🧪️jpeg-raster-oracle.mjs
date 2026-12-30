@@ -1,0 +1,13 @@
+import {readFile} from "node:fs/promises";
+import {dirname,join} from "node:path";
+import {fileURLToPath} from "node:url";
+import assert from "node:assert/strict";
+import sharp from "sharp";
+const root=dirname(fileURLToPath(import.meta.url));
+const fixture=JSON.parse(await readFile(join(root,"🧪️jpeg-raster-turn.json"),"utf8"));
+const actual=await readFile(join(root,"🗑️generated/28/jpeg-raster-rgba.bin"));
+const rgb=Buffer.from(fixture.grayValues.flatMap(v=>[v,v,v,255]));
+const png=await sharp(rgb,{raw:{width:fixture.cases[0].width,height:fixture.cases[0].height,channels:4}}).png().toBuffer();
+const {data,info}=await sharp(png).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+assert.equal(info.width,fixture.cases[0].width);assert.equal(info.height,fixture.cases[0].height);assert.deepEqual(actual,data);
+console.log(`sharp independently round-tripped ${data.length} exact RGBA bytes`);

@@ -1,0 +1,17 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🚫️refusal/🦀️.rs
+@@ -121,12 +121,12 @@
+ 
+ impl Fenestration {
+     pub fn has_valid_properties(&self) -> bool {
+-        positive(self.area_m2) && positive(self.height_m) && positive(self.u_value_w_m2k) && fraction(self.shgc)
++        positive(self.area_m2) && positive(self.height_m) && positive(self.u_value_w_m2k) && fraction(self.shgc) && [self.overhang_depth_m, self.overhang_offset_m, self.fin_depth_m, self.fin_offset_m].into_iter().all(|value| value.is_finite() && value >= 0.0)
+     }
+ 
+     /// 🔶️ An authored polygon must be a polygon in the plane of its host; no polygon is no constraint.
+     pub fn polygon_fits(&self, host: &Surface) -> bool {
+-        self.vertices_m.is_empty() || (self.vertices_m.len() >= 3 && geometry::polygon_lies_on_plane(&self.vertices_m, &host.vertices_m, FENESTRATION_PLANE_TOLERANCE_M))
++        self.vertices_m.is_empty() || (self.vertices_m.len() >= 3 && self.vertices_m.iter().flatten().all(|value| value.is_finite()) && positive(geometry::surface_area_m2(&self.vertices_m)) && geometry::polygon_lies_on_plane(&self.vertices_m, &host.vertices_m, FENESTRATION_PLANE_TOLERANCE_M))
+     }
+ }
+ 

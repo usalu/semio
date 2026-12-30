@@ -21,7 +21,7 @@ path = "../../🧪️tests/⚖️retirement-law/🦀️.rs"
 
 [dependencies]
 semio-s-artifact-block-3d-mut-representations = { workspace = true }
-semio-s-plugin-block-hubs = { path = "../../../../../../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep"] }
+semio-s-plugin-block-hubs = { path = "../../../../../../../../../🌉️hubs/📦️packages/🦀️rust", features = ["brep-picker"] }
 semio-s-artifact-stdio-semio-kit-member = { workspace = true }
 semio-s-plugin-block-exchange = { workspace = true }
 semio-framework-value-native-decoding = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/🛬️decode/📦️packages/🦀️rust" }

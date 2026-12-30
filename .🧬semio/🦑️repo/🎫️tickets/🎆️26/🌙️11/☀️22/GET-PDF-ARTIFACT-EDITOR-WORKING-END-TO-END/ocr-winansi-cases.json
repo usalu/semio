@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "language": "en",
+      "text": "Hello world 2026",
+      "winAnsiHex": "48656c6c6f20776f726c642032303236"
+    },
+    {
+      "language": "de",
+      "text": "Über Größe 42",
+      "winAnsiHex": "dc626572204772f6df65203432"
+    }
+  ]
+}

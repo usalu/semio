@@ -70,13 +70,18 @@ _TEMPERATURE_OUTPUT = "Zone Mean Air Temperature"
 _SOLAR_OUTPUT = "Surface Window Transmitted Solar Radiation Energy"
 
 
+def _energyplus_binary(root: Path, os_name: str = os.name) -> Path:
+    """🧭️ Resolves the installed EnergyPlus executable name for this platform."""
+    return root / "EnergyPlus" / ("energyplus.exe" if os_name == "nt" else "energyplus")
+
+
 def _oracle_root() -> Path:
     """🗂️ The extracted, sha256-verified OpenStudio tree `📜️script.ts setup` provisioned."""
     root = os.environ.get("SEMIO_ORACLE_OPENSTUDIO_ROOT")
     if not root:
         raise SystemExit("SEMIO_ORACLE_OPENSTUDIO_ROOT is unset — run the oracle-setup target first")
     path = Path(root)
-    if not (path / "EnergyPlus" / "energyplus").exists():
+    if not _energyplus_binary(path).is_file():
         raise SystemExit(f"no EnergyPlus binary under {path} — run the oracle-setup target first")
     return path
 
@@ -742,7 +747,7 @@ def _run_energyplus_epjson(epjson_path, epw, work_dir):
     """
     import subprocess
 
-    binary = _oracle_root() / "EnergyPlus" / "energyplus"
+    binary = _energyplus_binary(_oracle_root())
     shutil.rmtree(work_dir, ignore_errors=True)
     work_dir.mkdir(parents=True, exist_ok=True)
     completed = subprocess.run([str(binary), "-a", "-w", str(epw), "-d", str(work_dir), str(epjson_path)], capture_output=True, text=True)

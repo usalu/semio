@@ -1,0 +1,57 @@
+{
+  "document": "local-drawing",
+  "epoch": 17,
+  "generation": 4,
+  "reference": "raster-image",
+  "cases": [
+    {
+      "id": "current-writer",
+      "mode": "allow",
+      "events": [
+        "lock",
+        "authorize",
+        "pin",
+        "announce",
+        "write",
+        "response",
+        "unlock",
+        "ack"
+      ],
+      "saved": true
+    },
+    {
+      "id": "stale-writer",
+      "mode": "stale",
+      "events": [
+        "lock",
+        "refuse",
+        "unlock"
+      ],
+      "saved": false,
+      "error": "stale writer"
+    },
+    {
+      "id": "pin-failure",
+      "mode": "pin-failure",
+      "events": [
+        "lock",
+        "authorize",
+        "pin",
+        "unlock"
+      ],
+      "saved": false,
+      "error": "pin failure"
+    },
+    {
+      "id": "aborted-after-authorization",
+      "mode": "aborted",
+      "events": [
+        "lock",
+        "authorize",
+        "unlock"
+      ],
+      "saved": false,
+      "error": "archive cancelled"
+    }
+  ]
+}

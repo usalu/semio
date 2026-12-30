@@ -1,0 +1,33 @@
+[
+  {
+    "name": "small canonical",
+    "size": 7,
+    "yields": 0
+  },
+  {
+    "name": "large resumes",
+    "size": 1048576,
+    "minYields": 1
+  },
+  {
+    "name": "large cancellation",
+    "size": 1048576,
+    "cancel": true,
+    "minYields": 1
+  },
+  {
+    "name": "unpadded",
+    "text": "/w",
+    "invalid": true
+  },
+  {
+    "name": "misplaced padding",
+    "text": "/w==AAAA",
+    "invalid": true
+  },
+  {
+    "name": "noncanonical bits",
+    "text": "/x==",
+    "invalid": true
+  }
+]

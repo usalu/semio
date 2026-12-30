@@ -1,0 +1,53 @@
+{
+  "description": "A later foreign folder archive merges into the attached document; refusal preserves both inputs.",
+  "cases": [
+    {
+      "name": "small-memberless",
+      "bytes": 4096,
+      "members": 0,
+      "merge": "accepted",
+      "merged": 1,
+      "ahead": 1,
+      "outcome": "held",
+      "loads": 0,
+      "writes": 1,
+      "detaches": 0
+    },
+    {
+      "name": "large-memberless",
+      "bytes": 8388609,
+      "members": 0,
+      "merge": "accepted",
+      "merged": 1,
+      "ahead": 1,
+      "outcome": "held",
+      "loads": 0,
+      "writes": 1,
+      "detaches": 0
+    },
+    {
+      "name": "large-member-bearing",
+      "bytes": 8388609,
+      "members": 1,
+      "merge": "accepted",
+      "merged": 1,
+      "ahead": 1,
+      "outcome": "held",
+      "loads": 0,
+      "writes": 1,
+      "detaches": 0
+    },
+    {
+      "name": "large-refused",
+      "bytes": 8388609,
+      "members": 0,
+      "merge": "refused",
+      "merged": 0,
+      "ahead": 0,
+      "outcome": "detached",
+      "loads": 0,
+      "writes": 0,
+      "detaches": 1
+    }
+  ]
+}

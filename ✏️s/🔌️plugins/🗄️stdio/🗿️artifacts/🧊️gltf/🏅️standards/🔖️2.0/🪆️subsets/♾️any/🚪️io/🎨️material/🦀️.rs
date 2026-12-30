@@ -1,6 +1,6 @@
 //! 🎨️ Materials of glTF 2.0 resolved for consumers: metallic-roughness factors with spec defaults and base color image bytes.
 
-use crate::standards::v2_0::subsets::any::io::{decode_data_uri, resolve_relative_uri, GltfResourceResolver};
+use crate::standards::v2_0::subsets::any::io::{data_uri, decode_data_uri, resolve_relative_uri, GltfResourceResolver};
 use crate::standards::v2_0::subsets::any::schema::snapshot::GltfDocument;
 
 /// 🖼️ The encoded bytes of one image and its media type (empty when neither declared nor recognized).
@@ -30,11 +30,11 @@ pub fn gltf_image_bytes(document: &GltfDocument, buffers: &[Vec<u8>], image: usi
             let buffer = buffers.get(view.buffer).filter(|buffer| !buffer.is_empty()).ok_or_else(|| format!("image {image}: {}", unavailable_buffer(document, view.buffer)))?;
             view.byte_offset.checked_add(view.byte_length).and_then(|end| buffer.get(view.byte_offset..end)).ok_or_else(|| format!("image {image}: bufferView {index} exceeds its buffer"))?.to_vec()
         }
-        (None, Some(uri)) if uri.starts_with("data:") => decode_data_uri(uri)?,
+        (None, Some(uri)) if data_uri::has_scheme(uri) => decode_data_uri(uri)?,
         (None, Some(uri)) => resolve(&resolve_relative_uri(uri)?).ok_or_else(|| format!("image {image} needs external uri {uri:?}, which was not supplied"))?,
         (None, None) => return Err(format!("image {image} has neither uri nor bufferView")),
     };
-    let declared = source.mime_type.clone().or_else(|| source.uri.as_deref().and_then(|uri| uri.strip_prefix("data:")).and_then(|rest| rest.split_once(';')).map(|(mime, _)| mime.to_owned()));
+    let declared = source.mime_type.clone().or_else(|| source.uri.as_deref().and_then(data_uri::strip_scheme).and_then(|rest| rest.split_once(';')).map(|(mime, _)| mime.to_owned()));
     let mime = declared.unwrap_or_else(|| match bytes.as_slice() {
         [0x89, b'P', b'N', b'G', ..] => "image/png".into(),
         [0xFF, 0xD8, 0xFF, ..] => "image/jpeg".into(),
@@ -63,7 +63,7 @@ pub fn gltf_material(document: &GltfDocument, buffers: &[Vec<u8>], material: usi
 
 /// 🚱️ Why `buffers[buffer]` holds no bytes, naming its external URI when it has one.
 pub fn unavailable_buffer(document: &GltfDocument, buffer: usize) -> String {
-    match document.buffers.get(buffer).and_then(|entry| entry.uri.as_deref()).filter(|uri| !uri.starts_with("data:")) {
+    match document.buffers.get(buffer).and_then(|entry| entry.uri.as_deref()).filter(|uri| !data_uri::has_scheme(uri)) {
         Some(uri) => format!("buffer {buffer} needs external uri {uri:?}, which was not supplied"),
         None => format!("buffer {buffer} bytes unavailable (empty or undecodable embedded buffer)"),
     }

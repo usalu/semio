@@ -57,7 +57,8 @@
               "bearingAreaM2": 0.01,
               "bearingLengthM": 0.1,
               "distanceA1M": 0.0,
-              "positionM": 1.0
+              "positionM": 1.0,
+              "action": "Permanent"
             }
           ]
         }

@@ -1,0 +1,12 @@
+/** 🛁 Verify authentic selected IFC4 type material in stock Firefox. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFile} from "node:fs/promises";
+import {resolve} from "node:path";
+import {captureExactIfc} from "./ifc-firefox-native-download.mjs";
+export async function checkTypeMaterial(c){
+ const {context,command,evaluate,until,set,click}=c,path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/📐️geometry/🧊️boolean/🧪️tests/official-bath.ifc"),source=await readFile(path),edited=Buffer.from(source.toString().replace("#212= IFCMATERIAL('Ceramic',$,$);","#212= IFCMATERIAL('Porcelain',$,$);"));assert.notDeepEqual(edited,source);
+ await set("language","de");const {nodes}=await command("browsingContext.locateNodes",{context,locator:{type:"css",value:"#file"}});assert.equal(nodes.length,1);await command("input.setFiles",{context,element:{sharedId:nodes[0].sharedId},files:[path]});await until('!document.querySelector("#entity-search")?.disabled');await set("entity-search","214");await until('!!document.querySelector(\'#entity option[value="214"]\')');await set("entity","214");await until('document.querySelector("#download-preview")?.matches(":enabled")');const originalView=await evaluate('document.querySelector("#view").toDataURL()');await captureExactIfc({...c,input:source});
+ await click("inspect-materials");await until('!!document.querySelector(\'#material-rows button[data-material-id="212"]\')');assert.ok((await evaluate('document.querySelector("#material-status").textContent')).includes("1 Vorkommen"));await click("material-create-title");assert.equal(await evaluate('document.querySelector("#material-create-name").value'),"Ceramic");await set("material-create-name","Porcelain");await click("material-create-apply");await until('document.querySelector("#undo")?.matches(":enabled")');await captureExactIfc({...c,input:edited});await until('document.querySelector("#download-preview")?.matches(":enabled")');assert.equal(await evaluate('document.querySelector("#view").toDataURL()'),originalView);
+ await click("undo");await until('document.querySelector("#redo")?.matches(":enabled")');await captureExactIfc({...c,input:source});await click("redo");await until('document.querySelector("#redo")?.matches(":disabled")');await captureExactIfc({...c,input:edited});return{type:214,relation:213,material:212,occurrences:1,language:"de",exactHistory:true,rasterUnchanged:true,sha256:createHash("sha256").update(edited).digest("hex")};
+}

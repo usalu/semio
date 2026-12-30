@@ -1,0 +1,10 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📤️producer.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📤️producer.rs
+@@ -130,6 +130,7 @@
+                     schema,
+                     mime_type,
+                     chunks: request.output_chunks.clone(),
++                    attachment: None,
+                 };
+                 Ok((Ok(result), RetainedCloneProgress {
+                     copied_items: 1, copied_bytes: bytes, retained_capacity_bytes, ..Default::default()

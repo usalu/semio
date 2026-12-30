@@ -1,9 +1,12 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/mutation/change-product-configuration/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/mutation/change-product-configuration/schema.json",
   "title": "ChangeProductConfiguration",
   "type": "object",
   "additionalProperties": false,
+  "x-semio-inverse-rows": {
+    "bounded": 64
+  },
   "required": [
     "id",
     "newConfiguration"
@@ -30,7 +33,7 @@
       }
     },
     "newConfiguration": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm/vdi3805/snapshot.json#/$defs/Configuration",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-product-data/vdi3805/snapshot.json#/$defs/Configuration",
       "x-semio-ui": {
         "role": "value",
         "label": {

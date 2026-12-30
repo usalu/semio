@@ -660,6 +660,7 @@ fn kernel_effect_to_wit(effect: Effect) -> Result<semio_plugin_abi::wasip2::expo
         Effect::DocumentRead { req, doc, lane } => wit::Effect::ArtifactRead(wit_effects::ArtifactReadEffect { req: req.0, params: wit_effects::ArtifactReadParams { doc: doc.0.to_string(), lane } }),
         Effect::DocumentWrite { req, doc, lane, ops } => wit::Effect::ArtifactWrite(wit_effects::ArtifactWriteEffect { req: req.0, params: wit_effects::ArtifactWriteParams { doc: doc.0.to_string(), lane, ops } }),
         Effect::LinkResolve { req, link } => wit::Effect::LinkResolve(wit_effects::LinkResolveEffect { req: req.0, link: link.into_bytes() }),
+        Effect::CurrentByteRange { req, operation, generation, revision, url, offset, length } => wit::Effect::CurrentByteRange(wit_effects::CurrentByteRangeEffect { req: req.0, operation, generation, revision: revision.to_vec(), url, offset, length }),
         Effect::HostRequestCompletionAck { req, accepted } => wit::Effect::HostRequestCompletionAck(wit_effects::HostRequestCompletionAckEffect { req: req.0, accepted }),
         Effect::DocumentOriginalOpen { req, document_id, link, expected_hash } => wit::Effect::DocumentOriginalOpen(wit_effects::DocumentOriginalOpenEffect {req:req.0,document_id,link,expected_hash}),
         Effect::DocumentOriginalPoll { req, owner } => wit::Effect::DocumentOriginalPoll(wit_effects::DocumentOriginalPollEffect {req:req.0,owner}),

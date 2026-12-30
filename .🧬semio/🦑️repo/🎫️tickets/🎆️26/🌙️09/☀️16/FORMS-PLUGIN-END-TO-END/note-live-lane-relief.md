@@ -1,0 +1,5 @@
+# Note live lane relief
+
+The component driver has an internal post-provenance reclaim stage in `🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🟦️.ts:1115`: it computes the remaining-pass unit graph and, under the live session, reclaims only outputs no remaining pass needs when storage is demanded. No external trigger or evidence that this stage has reached the waiting Note operation was found. It cannot be assumed to provide the missing pre-acquisition headroom.
+
+The owner `collectIdleLanesV1` in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🧵️lanes/🟦️.ts` excludes live, restart-held, compiler-active and unresolved lanes and rechecks custody. With the reported owner dry run finding no idle entries, no eligible external lane was identified. The global scheduler controls memory admission and order, not compiler-image free space; reprioritizing cannot itself provide the missing disk bytes. These observations do not predict when other owners may release eligible space. No live job or storage was changed.

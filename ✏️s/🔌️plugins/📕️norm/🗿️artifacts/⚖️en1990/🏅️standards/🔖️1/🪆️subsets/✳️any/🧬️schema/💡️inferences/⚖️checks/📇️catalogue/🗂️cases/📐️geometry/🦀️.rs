@@ -31,7 +31,7 @@ pub static GEOMETRY: &[GeometryRow] = &[
     row("E90.19", CaseForm::Gauge, "", "", "", "cd_char", &[("dim_z", "altitude"), ("dim_x", "cd_freq"), ("dim_x2", "cd_qp")]),
     row("E90.23", CaseForm::Symbol, "", "", "", "", &[]),
     row("E90.22", CaseForm::Symbol, "", "", "", "", &[("dim_z", "altitude")]),
-    row("E90.24", CaseForm::Block, "span", "", "height", "w_c", &[("dim_z", "h_storey")]),
+    row("E90.24", CaseForm::Block, "span", "", "h_total", "w_c", &[("dim_z", "h_storey")]),
     row("E90.25", CaseForm::Symbol, "", "", "", "", &[]),
     row("E90.26", CaseForm::Gauge, "", "", "", "r_d", &[]),
     row("E90.27", CaseForm::Member, "", "span", "", "acc_v", &[]),

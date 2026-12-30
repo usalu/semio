@@ -1,0 +1,1 @@
+{"dryRun":["stage","checkCandidate","smoke","stop","recheckCandidate","checkTarget"],"install":["stage","checkCandidate","smoke","stop","recheckCandidate","checkTarget","install"]}

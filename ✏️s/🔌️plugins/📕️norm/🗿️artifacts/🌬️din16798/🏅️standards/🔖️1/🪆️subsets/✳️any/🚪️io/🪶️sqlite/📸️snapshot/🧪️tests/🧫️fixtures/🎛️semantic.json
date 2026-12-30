@@ -1,5 +1,5 @@
 {
-  "schemaBytes": 12995,
+  "schemaBytes": 23066,
   "tableWidths": {
     "din16798_document": 23,
     "din16798_envelope_pressure_test": 14,
@@ -12,8 +12,11 @@
     "din16798_local_thermal_measurement": 6,
     "din16798_unoccupied_ventilation": 17,
     "din16798_vent_system": 38,
-    "din16798_zone": 48,
-    "din16798_inspection_evidence": 16,
+    "din16798_zone": 49,
+    "din16798_zone_effectiveness": 4,
+    "din16798_zone_effectiveness_reference": 2,
+    "din16798_zone_local_air_temperature": 4,
+    "din16798_inspection_evidence": 17,
     "din16798_inspection_airflow": 6,
     "din16798_inspection_optional_text": 4,
     "din16798_monthly_fan_evidence": 4,
@@ -23,7 +26,7 @@
     {
       "id": "full",
       "rows": 5,
-      "valueBytes": 1499
+      "valueBytes": 1512
     },
     {
       "id": "emptyCollections",

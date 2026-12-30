@@ -1,0 +1,7 @@
+[
+  {"name":"ignore another request and wait for committed close","replies":["foreign-ready","ready","closed"],"requests":["prepareClose","commitClose"],"result":"closed"},
+  {"name":"a refused preparation keeps the folder owner","replies":["unsaved"],"requests":["prepareClose","cancelClose"],"result":"unsaved"},
+  {"name":"a refused commit keeps the folder owner","replies":["ready","unsaved"],"requests":["prepareClose","commitClose","cancelClose"],"result":"unsaved"},
+  {"name":"cancel while preparation is pending","replies":["abort"],"requests":["prepareClose","cancelClose"],"result":"cancelled"},
+  {"name":"a commit reply wins a simultaneous cancel","replies":["ready","abort","closed"],"requests":["prepareClose","commitClose","cancelClose"],"result":"closed"}
+]

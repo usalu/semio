@@ -103,10 +103,11 @@ fn fire_compartment(basis: semio_s_artifact_norm_en1991_model::FireLoadBasis, qf
     s.fire_load_density_qf = qf_k;
     s.fire_load_basis = basis;
     use semio_s_artifact_norm_en1991_checks::part_1_2 as fire;
+    s.fire_enclosing_area = fire::compartment_geometry(s.fire_compartment_area, s.fire_compartment_height).0;
     let o = fire::compartment_opening_factor(s.fire_compartment_area, s.fire_compartment_height);
     s.fire_opening_factor = o;
     let qfd = fire::design_fire_load_j_m2(s.fire_load_basis, s.fire_load_density_qf, s.annex, s.fire_occupancy, s.fire_compartment_area, 1.0).expect("the basis is satisfiable");
-    let (theta, parametric) = fire::parametric_gas_temp_k(s.fire_duration, s.fire_compartment_area, s.fire_compartment_height, s.fire_thermal_inertia, qfd, Some(o), 20.0 / 60.0);
+    let (theta, parametric) = fire::parametric_gas_temp_k(s.fire_duration, s.fire_compartment_area, s.fire_enclosing_area, s.fire_thermal_inertia, qfd, o, 20.0 / 60.0);
     let theta_required = theta.max(parametric.theta_max_c + 273.15);
     s.assumed_gas_temperature = theta_required + 50.0;
     let alpha_c = fire::alpha_c_for_curve(semio_s_artifact_norm_en1991_model::part_1_2::FireCurve::Parametric);
@@ -225,7 +226,7 @@ pub fn de_hazard_collections() -> En1991Snapshot {
     s.helicopter_landings = vec![HelicopterLanding { id: "heli-roof".into(), mass: 3_000.0, x: 5.0, y: 5.0, height: 20.0, assumed_force: 200_000.0 }];
     s.tie_runs = vec![
         TieRun { id: "tie-peripheral".into(), kind: 0, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 0.0, provided_force: 80_000.0 },
-        TieRun { id: "tie-internal".into(), kind: 1, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 3.0, provided_force: 80_000.0 },
+        TieRun { id: "tie-internal".into(), kind: 1, spacing: 5.0, span: 6.0, dead_load: 5_000.0, imposed_load: 3_000.0, psi: 0.3, x: 0.0, y: 3.0, provided_force: 160_000.0 },
     ];
     s.construction_stages = vec![ConstructionStage { id: "short".into(), activity: "personnel".into(), duration_days: 30.0, return_years: 2.0, assumed_qk: 1_500.0 }];
     s.construction_loads = vec![

@@ -1,0 +1,18 @@
+--- a/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/📋️project.json	2026-12-22 15:57:44
++++ b/🧰️framework/🛍️products/📓️print/🧬️schema/💡️inferences/📦️packages/🟦️typescript/📋️project.json	2026-12-22 15:57:44
+@@ -20,6 +20,7 @@
+   "targets": {
+     "build": {
+       "executor": "repo:script",
++      "dependsOn": ["@semio-tech/ui-styling-tokens:generate"],
+       "cache": true,
+       "inputs": [
+         "production",
+@@ -36,6 +37,7 @@
+     },
+     "test": {
+       "executor": "repo:script",
++      "dependsOn": ["@semio-tech/ui-styling-tokens:generate"],
+       "inputs": [
+         "default",
+         "^default",

@@ -29,7 +29,7 @@ import { FlowStage, paperProjection, type FlowStageOptions } from "../🌊️flo
 import { ViewpointGate } from "../🧮️pipeline/🦥️lazy/⚛️hook/🟦️.tsx";
 import { SpatialFigure } from "../🧊️spatial/🚪️gate/🟦️.tsx";
 import type { CameraPresetName } from "../🧊️spatial/🟦️.ts";
-import type { ViewportCapture } from "../🧊️spatial/🖥️stage/🟦️.ts";
+import type { StageOptions, ViewportCapture } from "../🧊️spatial/🖥️stage/🟦️.ts";
 import { DEFAULT_CAMERA } from "../🧊️spatial/🟦️.ts";
 import { AssetVolumesGate } from "../📚️catalog/🧩️parts/⚛️gate/🟦️.tsx";
 import { isIndexedAsset } from "../📚️catalog/🧩️parts/🧱️asset.ts";
@@ -38,6 +38,8 @@ import { refusalOf, type ViewpointKey } from "../🔭️viewpoints/🟦️.ts";
 /** ⚙️ The props of {@link StaffageFigure}. */
 export type StaffageFigureProps = {
   asset: Asset;
+  outlook?: StageOptions["outlook"];
+  lighting?: import("../../../../🔨️modules/🌍️climate/☀️solar/🟦️.ts").HouseLighting;
   query?: EvaluationQuery;
   clock?: StaffageClock;
   view: View;
@@ -181,6 +183,8 @@ function ModelFace(props: StaffageFigureProps): ReactElement {
     <div className={className} lang={language} data-staffage-figure="" data-fit={fit} data-asset={asset.id} data-view={props.view} data-viewpoint="model" style={{ display: "block", minInlineSize: 0, ...sized }}>
       <SpatialFigure
         asset={asset}
+        lighting={props.lighting}
+        outlook={props.outlook}
         query={query}
         clock={clock ?? null}
         view={props.view}

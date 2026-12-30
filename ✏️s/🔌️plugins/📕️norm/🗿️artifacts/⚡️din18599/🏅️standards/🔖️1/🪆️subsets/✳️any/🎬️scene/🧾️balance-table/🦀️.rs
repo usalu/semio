@@ -1,6 +1,6 @@
 //! 🧾️ DIN V 18599 balance table: the monthly net heating and cooling demand of each zone and the primary energy factor of a carrier as plain numbers, the one source the handcrafted balance and system windows of the editor and the viewer read; the monthly bars and the table twin of the diagrams are the same numbers.
 
-use super::checks::{primary_energy_factor, zone_heating_months};
+use super::checks::{automation_factor, primary_energy_factor, zone_heating_months};
 use super::model::Din18599Snapshot;
 
 //#region 🔖️Table
@@ -41,6 +41,11 @@ pub fn zone_balances(document: &Din18599Snapshot) -> Vec<ZoneBalance> {
 /// ⚡️ Non-renewable primary energy factor f_P of an energy carrier (GEG Annex 4).
 pub fn primary_factor(carrier: &str) -> f64 {
     primary_energy_factor(carrier)
+}
+
+/// 🤖️ The factor of the building automation class on the final energy of the building (DIN V 18599-11).
+pub fn automation_share(document: &Din18599Snapshot) -> f64 {
+    automation_factor(document.automation_class)
 }
 //#endregion 🔖️Table
 

@@ -1,0 +1,7 @@
+# Retained command nested close receipt
+
+Actual DIN dexfte captured a successful retained command close producer with a zero whole receipt but a same-context non-reserved child debit of one item and 584 copy bytes. The exact branch is within ArtifactRetainedCommandJob close_one_original, whose two delegated work.close_step routes used to forward a zero Pending or Blocked result even when the child already posted original control effects.
+
+The producer now measures its own Work callback before/after raw and reserved receipts and, only when that callback returns successful zero Pending or Blocked with a nonzero posted net delta, forwards the genuine already-paid delta as Pending. Nonzero child reports and failures are unchanged. The enclosing lifecycle keeps checked accounting and debits only unposted effects; this does not change the generic comparator.
+
+The source-owned neutral fixture and private Rust vectors cover the measured 1/584 case, reserved exclusion, genuinely blocked zero, and preserving an independently reported nonzero receipt for strict comparison. The SQLite fixture oracle failed before the adapter in 20261221T023610284Z-44493-h7vzvk and passed after it in 20261221T023702408Z-46665-lluuiw. This is a structural and independent-vector check, not an executed Rust law. Pinned rustfmt parse succeeded in 20261221T023702408Z-46666-jb7758. Native DIN recapture remains required.

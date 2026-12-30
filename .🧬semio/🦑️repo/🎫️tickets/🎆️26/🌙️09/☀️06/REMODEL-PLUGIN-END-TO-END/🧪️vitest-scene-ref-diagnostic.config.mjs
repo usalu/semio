@@ -1,0 +1,2 @@
+import { resolve } from "node:path";
+export default { plugins:[{name:"diagnostic-missing-scene-refs",enforce:"pre",resolveId(id){if(id.includes("🧊️scene-refs/🟦️.ts"))return "\0scene-refs-diagnostic"},load(id){if(id==="\0scene-refs-diagnostic")return ""}}], cacheDir:resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🗑️generated/vitest-scene-ref-diagnostic"),test:{environment:"jsdom",include:[resolve("🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🧩️component/🟦️.tsx")],maxWorkers:1} };

@@ -1,0 +1,14 @@
+{
+  "file": "fixed-reference-swept-area-solid.ifc",
+  "product": "107",
+  "item": "113",
+  "before": [
+    300,
+    600
+  ],
+  "after": [
+    325,
+    575
+  ],
+  "curveLength": 950.000277057236
+}

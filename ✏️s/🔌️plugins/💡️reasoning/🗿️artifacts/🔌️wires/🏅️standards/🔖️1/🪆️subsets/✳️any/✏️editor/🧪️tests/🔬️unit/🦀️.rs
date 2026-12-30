@@ -499,8 +499,8 @@ fn debug_child_seed_settles() {
         let receiver = semio_plugin::artifact_app_laws::meta("acceptance").instance_id;
         app.bind_instance_id(receiver).await;
         let args = semio_framework_value::DslValue::Object(vec![("kind".into(), semio_framework_value::DslValue::String("identity".into()))]);
-        let meta = semio_plugin::ActionMeta { view_state: Some(semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native)), ..semio_plugin::artifact_app_laws::meta("acceptance") };
-        let result = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app, "addNode", Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await;
+        let meta = semio_plugin::ActionMeta { view_state: Some(semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native).into()), ..semio_plugin::artifact_app_laws::meta("acceptance") };
+        let result = semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app, "addNode", Some(args.clone()), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await;
         for turn in 0..4000 {
             if !app.has_pending_typed_operations() {
                 break;

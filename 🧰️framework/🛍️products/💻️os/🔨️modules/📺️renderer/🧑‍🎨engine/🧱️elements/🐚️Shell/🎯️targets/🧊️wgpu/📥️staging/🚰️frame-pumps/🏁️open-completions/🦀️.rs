@@ -55,7 +55,7 @@ impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
             seed: None, plugin: imported.program.clone(), session,
         };
         if let Err(error) = self.finish_document_open(prepared, None).await {
-            self.docs.session = Some(previous.clone());
+            let _ = self.docs.replace_session(Some(previous.clone()));
             self.windows.active_window_id = previous_window;
             self.settle.owe_refresh(UiDirtyScope::Full);
             if let Some((document_id, uri, path)) = previous_folder {
@@ -77,6 +77,7 @@ impl<'ctx> ActionsOpenCompletion for ActionsCtx<'ctx> {
             app_id: app.id.clone(), folder: LocalFolderRef::Path { path: folder.display().to_string() },
         });
         self.history.record_local_document(&imported.document_id, &app.io.artifact_schema, &imported.name, &folder.display().to_string(), &imported.program.plugin_id, &app.id, semio_renderer_wgpu_shell_async::chrome_now_ms() as u64);
+        self.opening.rebind_native_drops((&previous.plugin_id, previous.instance_id), (&imported.program.plugin_id, imported.instance));
         previous_program.destroy_app(previous.instance_id);
         imported.publish();
         self.settle.owe_refresh(UiDirtyScope::Full);

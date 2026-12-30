@@ -1,0 +1,23 @@
+{
+  "frame": 300,
+  "cap": 100,
+  "initial": 120,
+  "steps": [
+    {
+      "height": 14,
+      "reserve": 134
+    },
+    {
+      "height": 45,
+      "reserve": 150
+    },
+    {
+      "height": 6,
+      "reserve": 126
+    },
+    {
+      "height": 0,
+      "reserve": 120
+    }
+  ]
+}

@@ -8,4 +8,4 @@ export interface ChangeBeamConcreteFCkPa {
   newConcreteFCkPa: number;
 }
 
-export const parseChangeBeamConcreteFCkPa: NormWireReader<ChangeBeamConcreteFCkPa> = normWireObject<ChangeBeamConcreteFCkPa>({ id: normWireRequired(normWireString), newConcreteFCkPa: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamConcreteFCkPa: NormWireReader<ChangeBeamConcreteFCkPa> = normWireObject<ChangeBeamConcreteFCkPa>({ id: normWireRequired(normWireString), newConcreteFCkPa: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

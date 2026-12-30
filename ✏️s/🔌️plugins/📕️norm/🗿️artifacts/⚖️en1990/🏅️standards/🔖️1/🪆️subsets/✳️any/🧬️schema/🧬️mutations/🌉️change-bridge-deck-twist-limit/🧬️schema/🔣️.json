@@ -35,6 +35,7 @@
     },
     "newDeckTwistLimit": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Admissible deck twist t_max",

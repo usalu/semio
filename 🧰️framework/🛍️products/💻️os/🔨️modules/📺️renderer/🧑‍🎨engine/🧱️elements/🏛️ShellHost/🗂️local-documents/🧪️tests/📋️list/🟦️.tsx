@@ -92,7 +92,7 @@ it("renames when asked again while the list is already open, also after the fiel
 it("offers the open document's name as the way to rename it", async () => {
   const onRename = vi.fn();
   const view = render(<CurrentDocumentNameV1 name="House" locale="en" onRename={onRename} />);
-  await userEvent.setup().click(view.getByRole("button", { name: "Rename House" }));
+  await userEvent.setup().click(view.getByRole("button", { name: "House, Rename" }));
   expect(onRename).toHaveBeenCalledOnce();
 });
 

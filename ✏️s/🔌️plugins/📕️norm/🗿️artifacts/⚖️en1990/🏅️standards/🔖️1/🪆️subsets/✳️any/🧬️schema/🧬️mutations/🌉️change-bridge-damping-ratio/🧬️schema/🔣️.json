@@ -35,6 +35,7 @@
     },
     "newDampingRatio": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Deck damping ratio ζ (0 = registry default)",

@@ -1,0 +1,94 @@
+[
+  {
+    "command": "repo --tool=semio --workers=off run workspace:components:release --exclude-dependencies --parallel=1 --language=en -- describe architect --profile release --facet browser",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/da1347aa9359",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=C:\\compiler\\c\\da1347aa9359",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=compiler/c/da1347aa9359",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/da1347aa9359 --help",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect procedural",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --help",
+    "admitted": false
+  },
+  {
+    "command": "repo --tool=semio dev browser-describe architect",
+    "admitted": false
+  },
+  {
+    "command": "repo --tool=semio run workspace:components:release -- describe architect --profile prototype --facet browser",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light bun -- -e 'repo run workspace:components:release -- describe architect --profile release --facet browser'",
+    "admitted": false
+  },
+  {
+    "command": "repo --tool=semio run workspace:components:release -- describe architect --profile release --facet model",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root /compiler/c/a2701e2ee44b --minimum-lane-free 5554647975",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root C:\\compiler\\c\\a2701e2ee44b --minimum-lane-free 5554647975",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root /compiler/c/a2701e2ee44b --minimum-lane-free 137438953473",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root /compiler/c/a2701e2ee44b --minimum-lane-free 0",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root /compiler/c/a2701e2ee44b --minimum-lane-free 5554647975 --help",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet model --snapshot-root /compiler/c/a2701e2ee44b --minimum-lane-free 5554647975",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- components describe architect --profile release --facet browser --snapshot-root compiler/c/a2701e2ee44b --minimum-lane-free 5554647975",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/a2701e2ee44b --minimum-lane-free=5554647975",
+    "admitted": true
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/a2701e2ee44b --minimum-lane-free=0",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/a2701e2ee44b --minimum-lane-free=137438953473",
+    "admitted": false
+  },
+  {
+    "command": "repo tools exec --light repo -- dev browser-describe architect --snapshot-root=/compiler/c/a2701e2ee44b --minimum-lane-free=5554647975 --help",
+    "admitted": false
+  }
+]

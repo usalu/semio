@@ -620,6 +620,7 @@ pub struct En1999ConnectionsPatch {
     pub welds_throat: Option<f64>,
     pub welds_length: Option<f64>,
     pub welds_beta_w: Option<f64>,
+    pub welds_direction: Option<semio_s_artifact_norm_en1999_model::WeldDirection>,
     pub welds_haz_extent: Option<f64>,
     pub actions: Option<En1999ConnectionsActionsRows>,
     pub load_eccentricity: Option<f64>,
@@ -644,6 +645,7 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_en1999_model::Aluminiu
         if let Some(value) = &self.welds_throat { row.welds.throat = value.clone(); }
         if let Some(value) = &self.welds_length { row.welds.length = value.clone(); }
         if let Some(value) = &self.welds_beta_w { row.welds.beta_w = value.clone(); }
+        if let Some(value) = &self.welds_direction { row.welds.direction = value.clone(); }
         if let Some(value) = &self.welds_haz_extent { row.welds.haz_extent = value.clone(); }
         if let Some(value) = &self.load_eccentricity { row.load_eccentricity = value.clone(); }
         if let Some(value) = &self.hole_stagger { row.hole_stagger = value.clone(); }
@@ -670,6 +672,7 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_en1999_model::Aluminiu
         if later.welds_throat.is_some() { self.welds_throat = later.welds_throat; }
         if later.welds_length.is_some() { self.welds_length = later.welds_length; }
         if later.welds_beta_w.is_some() { self.welds_beta_w = later.welds_beta_w; }
+        if later.welds_direction.is_some() { self.welds_direction = later.welds_direction; }
         if later.welds_haz_extent.is_some() { self.welds_haz_extent = later.welds_haz_extent; }
         if later.load_eccentricity.is_some() { self.load_eccentricity = later.load_eccentricity; }
         if later.hole_stagger.is_some() { self.hole_stagger = later.hole_stagger; }
@@ -700,6 +703,7 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_en1999_model::Aluminiu
             welds_throat: self.welds_throat.as_ref().map(|_| row.welds.throat.clone()),
             welds_length: self.welds_length.as_ref().map(|_| row.welds.length.clone()),
             welds_beta_w: self.welds_beta_w.as_ref().map(|_| row.welds.beta_w.clone()),
+            welds_direction: self.welds_direction.as_ref().map(|_| row.welds.direction.clone()),
             welds_haz_extent: self.welds_haz_extent.as_ref().map(|_| row.welds.haz_extent.clone()),
             actions: self.actions.as_ref().map(|rows| rows.inverse(&row.actions)).filter(|rows| !rows.is_empty()),
             load_eccentricity: self.load_eccentricity.as_ref().map(|_| row.load_eccentricity.clone()),
@@ -709,7 +713,7 @@ impl protocol::list_delta::RowPatch<semio_s_artifact_norm_en1999_model::Aluminiu
     }
 
     fn is_empty(&self) -> bool {
-        self.member_id.is_none() && self.material_id.is_none() && self.kind.is_none() && self.bolts_material.is_none() && self.bolts_diameter.is_none() && self.bolts_rows.is_none() && self.bolts_bolts_per_row.is_none() && self.bolts_edge_distance.is_none() && self.bolts_pitch.is_none() && self.bolts_gauge.is_none() && self.bolts_plate_thickness.is_none() && self.welds_filler_alloy.is_none() && self.welds_throat.is_none() && self.welds_length.is_none() && self.welds_beta_w.is_none() && self.welds_haz_extent.is_none() && self.actions.as_ref().map_or(true, |rows| rows.is_empty()) && self.load_eccentricity.is_none() && self.hole_stagger.is_none() && self.force_method.is_none()
+        self.member_id.is_none() && self.material_id.is_none() && self.kind.is_none() && self.bolts_material.is_none() && self.bolts_diameter.is_none() && self.bolts_rows.is_none() && self.bolts_bolts_per_row.is_none() && self.bolts_edge_distance.is_none() && self.bolts_pitch.is_none() && self.bolts_gauge.is_none() && self.bolts_plate_thickness.is_none() && self.welds_filler_alloy.is_none() && self.welds_throat.is_none() && self.welds_length.is_none() && self.welds_beta_w.is_none() && self.welds_direction.is_none() && self.welds_haz_extent.is_none() && self.actions.as_ref().map_or(true, |rows| rows.is_empty()) && self.load_eccentricity.is_none() && self.hole_stagger.is_none() && self.force_method.is_none()
     }
 }
 

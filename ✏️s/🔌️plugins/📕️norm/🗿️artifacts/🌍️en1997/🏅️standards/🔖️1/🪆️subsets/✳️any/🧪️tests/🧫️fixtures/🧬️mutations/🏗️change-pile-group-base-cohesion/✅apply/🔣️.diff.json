@@ -31,7 +31,9 @@
           "capMomentY": null,
           "singleResistance": null,
           "shaftCohesionSum": null,
-          "baseCohesion": 240000.0
+          "baseCohesion": 240000.0,
+          "blockBearingFactor": null,
+          "clearBlockBearingFactor": null
         }
       }
     ]

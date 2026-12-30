@@ -1,0 +1,23 @@
+{
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "start": [
+    0.31,
+    0.27
+  ],
+  "end": [
+    0.39,
+    0.35
+  ],
+  "steps": 8,
+  "expectedStart": {
+    "x": 72,
+    "y": 104
+  },
+  "expectedEnd": {
+    "x": 88,
+    "y": 128
+  }
+}

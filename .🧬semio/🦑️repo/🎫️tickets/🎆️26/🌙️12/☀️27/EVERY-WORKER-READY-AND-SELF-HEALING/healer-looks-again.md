@@ -43,3 +43,15 @@ Six existing tests (5 healer, 1 held-release) let a server healer without an att
 Rust (not compiled), type check, loop, disk-sweep and heads tests, any hub or worker run. The second look of `direct-restart` and of the loop restart has no test of its own.
 
 Scripts: `healer-looks-again-{fixture,code,mirror,merge}.py`.
+
+
+## Added on 30 December: no order for a machine that only receives
+
+**For the user:** a healer never restarts or resets a machine that only receives, because its unsent files are at risk; it writes that a person has to decide. PREPARED, waits for the user's yes like the rest of the stage.
+
+- **Rule:** `Policy.look.receiveOnlyGrounds` = `["unsealed"]`. Before each of the five orders above, and before the reset of an offender in the restore round, the healer reads the peer's attested publish ground. For `unsealed` it gives no order. `basis` and `register` are not spared: there a restart can be the repair.
+- **Said once per cool-down** (outcome `refused`, `heal.receive-only`), not every round. `escalate` still tells the operators.
+- **Not covered:** the boot watchdog (300 s), the sync's own end when the store is stuck, a person's own command, and healers still running the old program.
+- **A dead sync on such a machine stays dead** until a person acts. That is the price.
+- **Files:** `🟨️.mjs`, `🟨️.d.mts`, `🦀️.rs`, schema, fixture (4 cases more), Python oracle, `👁️look-again.test.ts` (2 tests more).
+- **Added later on 30 December: an unfinished reset.** m08 attests `ok`, so the rule above does not cover it. A peer whose status shows a reset order (`boot.facts.resync.rebaseline`) gets no order either (`heal.resetting`). For the restore round and for machines the mesh cannot reach there is no status: this rule does not act there. Price: a reset that really hangs needs a person.

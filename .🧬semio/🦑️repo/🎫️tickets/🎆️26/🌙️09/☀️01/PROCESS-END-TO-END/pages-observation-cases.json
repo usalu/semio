@@ -1,0 +1,17 @@
+{
+  "before": {
+    "requests": 3,
+    "transferBytes": 100,
+    "time": 20
+  },
+  "after": {
+    "requests": 5,
+    "transferBytes": 145,
+    "time": 32
+  },
+  "expected": {
+    "requests": 2,
+    "transferBytes": 45,
+    "visibleMs": 12
+  }
+}

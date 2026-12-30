@@ -23,7 +23,7 @@ records! {
     /// 🌡️ Per-entity result colouring input: the governing ratio, not a colour.
     pub struct UtilisationBinding {
         pub check_id: String,
-        pub ratio: f64,
+        pub ratio: Option<f64>,
         pub status: CheckStatus,
         pub per_station: Option<Vec<StationValue>>,
         pub stale: bool,
@@ -191,6 +191,19 @@ choices! {
     }
 }
 
+impl CheckStatus {
+    /// 🚦️ The verdict rank of the compliance status this scene status stands for.
+    pub const fn severity(self) -> u8 {
+        match self {
+            Self::Fail => norm::CheckStatus::Fail,
+            Self::Warning => norm::CheckStatus::Warning,
+            Self::Pass => norm::CheckStatus::Pass,
+            Self::NotApplicable => norm::CheckStatus::NotApplicable,
+        }
+        .severity()
+    }
+}
+
 impl Appearance {
     pub fn role(role: MaterialRole) -> Self {
         Self { role, channel: ColourChannel::Role, style: StyleState::Normal, opacity: 1.0, hatch: None, deformation: None }
@@ -267,7 +280,9 @@ impl Validate for StationValue {
 impl Validate for UtilisationBinding {
     fn check(&self, path: &str, out: &mut Vec<Violation>) {
         non_empty(out, &at(path, "checkId"), &self.check_id);
-        non_negative(out, &at(path, "ratio"), self.ratio);
+        if let Some(ratio) = self.ratio {
+            non_negative(out, &at(path, "ratio"), ratio);
+        }
         if let Some(stations) = &self.per_station {
             each(stations, path, "perStation", out);
             expect(out, &at(path, "perStation"), stations.windows(2).all(|w| w[0].at < w[1].at), "strictly-ascending");

@@ -1,0 +1,75 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "edges",
+    "ambiguousFaces",
+    "admittedFace"
+  ],
+  "properties": {
+    "source": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "edges": {
+      "type": "array",
+      "minItems": 12,
+      "items": {
+        "type": "array",
+        "minItems": 3,
+        "maxItems": 3,
+        "items": [
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "integer",
+            "minimum": 1
+          },
+          {
+            "type": "boolean"
+          }
+        ],
+        "additionalItems": false
+      }
+    },
+    "ambiguousFaces": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      }
+    },
+    "admittedFace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "face",
+        "surface",
+        "order"
+      ],
+      "properties": {
+        "face": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "surface": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "order": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      }
+    }
+  }
+}

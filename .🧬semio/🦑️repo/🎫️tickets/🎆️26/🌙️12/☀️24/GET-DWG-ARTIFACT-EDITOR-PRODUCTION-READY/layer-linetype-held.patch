@@ -1,0 +1,159 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs	
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🧠️session/🦀️.rs	
+@@ -34,8 +34,9 @@
+     /// 🎡️ Degrees a polar array fills.
+     pub angle: f64,
+     pub layer_filter: String,
+     pub layer_page: u32,
++    pub layer_linetype_page: u32,
+     pub layer_open: u64,
+     pub block_filter: String,
+     pub block_page: u32,
+     pub layout_filter: String,
+@@ -43,9 +44,9 @@
+ }
+ 
+ impl Default for DwgToolOptions {
+     fn default() -> Self {
+-        Self { sides: 6, radius: 0.0, distance: 10.0, height: 2.5, text: String::new(), block: 0, distance2: 0.0, hatch_patterned: false, hatch_angle: 0.0, hatch_spacing: 5.0, erase_source: false, circle_mode: String::new(), circle_radius: 10.0, arc_mode: String::new(), ellipse_arc: false, insert_scale: 1.0, insert_rotation: 0.0, rows: 2, columns: 2, row_spacing: 10.0, column_spacing: 10.0, count: 6, angle: 360.0, layer_filter: String::new(), layer_page: 0, layer_open: 0, block_filter: String::new(), block_page: 0, layout_filter: String::new(), layout_page: 0 }
++        Self { sides: 6, radius: 0.0, distance: 10.0, height: 2.5, text: String::new(), block: 0, distance2: 0.0, hatch_patterned: false, hatch_angle: 0.0, hatch_spacing: 5.0, erase_source: false, circle_mode: String::new(), circle_radius: 10.0, arc_mode: String::new(), ellipse_arc: false, insert_scale: 1.0, insert_rotation: 0.0, rows: 2, columns: 2, row_spacing: 10.0, column_spacing: 10.0, count: 6, angle: 360.0, layer_filter: String::new(), layer_page: 0, layer_linetype_page: 0, layer_open: 0, block_filter: String::new(), block_page: 0, layout_filter: String::new(), layout_page: 0 }
+     }
+ }
+ 
+ /// 🧠️ One window's session.
+@@ -199,8 +200,9 @@
+         self.options.block_page = 0;
+         self.options.layout_filter.clear();
+         self.options.layout_page = 0;
+         self.options.layer_page = 0;
++        self.options.layer_linetype_page = 0;
+         self.options.layer_open = 0;
+         self.document = document;
+         self.epoch = self.epoch.wrapping_add(1);
+     }
+===================================================================
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🕹️interaction/🎬️commands/🦀️.rs	
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/🕹️interaction/🎬️commands/🦀️.rs	
+@@ -110,13 +110,14 @@
+         "count" => options.count = numeric()?.max(2.0) as u32,
+         "angle" => options.angle = numeric()?,
+         "layerFilter" => { options.layer_filter = text.ok_or(DwgEditorFault::Input)?.trim().into(); options.layer_page = 0; }
+         "layerPage" => options.layer_page = numeric()?.max(0.0) as u32,
++        "layerLinetypePage" => options.layer_linetype_page = numeric()?.max(0.0) as u32,
+         "blockFilter" => { options.block_filter = text.ok_or(DwgEditorFault::Input)?.trim().into(); options.block_page = 0; }
+         "blockPage" => options.block_page = numeric()?.max(0.0) as u32,
+         "layoutFilter" => { options.layout_filter = text.ok_or(DwgEditorFault::Input)?.trim().into(); options.layout_page = 0; }
+         "layoutPage" => options.layout_page = numeric()?.max(0.0) as u32,
+-        "layerOpen" => { let layer = args.handle("value").ok_or(DwgEditorFault::Input)?; options.layer_open = if options.layer_open == layer { 0 } else { layer }; }
++        "layerOpen" => { let layer = args.handle("value").ok_or(DwgEditorFault::Input)?; options.layer_open = if options.layer_open == layer { 0 } else { layer }; options.layer_linetype_page = 0; }
+         _ => return Err(DwgEditorFault::Input),
+     }
+     if name == "distance" { options.distance2 = 0.0; }
+     Ok(())
+@@ -267,9 +268,31 @@
+             let shown = panels::layer_records(context.snapshot).find(|(handle, _)| *handle == target).map(|(_, record)| panels::layer_hex(record));
+             if untouched(value) || value.is_some_and(|value| shown.is_some_and(|shown| shown.eq_ignore_ascii_case(value))) { return Ok(DwgOutcome::default()); }
+             return keep(set_layer_color(drawing, header, target, parse_color(value.ok_or(DwgEditorFault::Input)?)?)?);
+         }
+-        "set-layer-linetype" => return keep(set_layer_linetype(drawing, header, layer()?, args.handle("linetype").ok_or(DwgEditorFault::Input)?)?),
++
++        "set-layer-linetype" => {
++            let explicit = match args.value("linetype") {
++                Some(_) => Some(args.handle("linetype").ok_or(DwgEditorFault::Input)?),
++                None => None,
++            };
++            let choice = match args.value("value") {
++                Some(value) => {
++                    let text = value.as_str().ok_or(DwgEditorFault::Input)?;
++                    let handle = text.parse::<u64>().map_err(|_| DwgEditorFault::Input)?;
++                    if handle.to_string() != text { return Err(DwgEditorFault::Input); }
++                    Some(handle)
++                }
++                None => None,
++            };
++            if explicit.zip(choice).is_some_and(|(a, b)| a != b) { return Err(DwgEditorFault::Input); }
++            let target = layer()?;
++            let chosen = explicit.or(choice).ok_or(DwgEditorFault::Input)?;
++            let index = panels::index(context.snapshot);
++            let valid = index.object(context.snapshot, chosen).is_some_and(|object| matches!(object.body.as_ref(), Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::Linetype(_)))));
++            if valid && index.layer(context.snapshot, target).is_some_and(|record| record.linetype_handle == Some(chosen)) { return Ok(DwgOutcome::default()); }
++            return keep(set_layer_linetype(drawing, header, target, chosen)?);
++        }
+         "set-layer-lineweight" => {
+             let value = args.text("lineweight");
+             let target = layer()?;
+             if untouched(value) || panels::layer_records(context.snapshot).any(|(handle, record)| handle == target && value.is_some_and(|value| lineweight_text(record.lineweight) == value.trim())) { return Ok(DwgOutcome::default()); }
+===================================================================
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🦀️.rs	
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🖊️dwg/🏅️standards/🔟ac1024/🪆️subsets/✳️any/✏️editor/📌️panels/🦀️.rs	
+@@ -232,8 +232,9 @@
+ /// to the drawing.
+ pub struct DwgIndex {
+     rows: HashMap<u64, u32>,
+     layers: Vec<u32>,
++    linetypes: Vec<(u64, String)>,
+     pub layouts: Vec<(u64, String)>,
+     pub blocks: Vec<(u64, String, usize)>,
+     pub opaque: Vec<(u64, String, DwgOpaqueReason)>,
+ }
+@@ -243,8 +244,12 @@
+         let objects = &snapshot.drawing.objects;
+         Self {
+             rows: objects.iter().enumerate().map(|(row, object)| (object.handle, row as u32)).collect(),
+             layers: objects.iter().enumerate().filter(|(_, object)| matches!(object.body, Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::Layer(_))))).map(|(row, _)| row as u32).collect(),
++            linetypes: objects.iter().filter_map(|object| match object.body.as_ref() {
++                Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::Linetype(record))) => Some((object.handle, record.common.name.clone())),
++                _ => None,
++            }).collect(),
+             layouts: layouts(snapshot),
+             blocks: blocks(snapshot),
+             opaque: dwg_notices(objects).into_iter().map(|notice| (notice.handle, notice.class_name, notice.reason)).collect(),
+         }
+@@ -292,8 +297,31 @@
+     };
+     format!("#{red:02x}{green:02x}{blue:02x}")
+ }
+ 
++
++fn layer_linetype_page(index: &DwgIndex, snapshot: &DwgSnapshot, current: Option<u64>, requested: usize) -> (Vec<(String, String)>, usize, usize, bool) {
++    let rows = &index.linetypes;
++    let stride = CHOICE_LIMIT - 1;
++    let pages = rows.len().div_ceil(stride).max(1);
++    let page = requested.min(pages - 1);
++    let first = page * stride;
++    let mut choices: Vec<(String, String)> = rows.iter().skip(first).take(stride).map(|(handle, name)| (handle.to_string(), name.clone())).collect();
++    let known = current.and_then(|handle| index.object(snapshot, handle)).and_then(|object| match object.body.as_ref() {
++        Some(DwgLogicalObjectBody::TableRecord(DwgTableRecordBody::Linetype(record))) => Some((object.handle.to_string(), record.common.name.clone())),
++        _ => None,
++    });
++    if let Some(selected) = known.as_ref() {
++        if !choices.iter().any(|(value, _)| value == &selected.0) {
++            choices.push(selected.clone());
++        } else if let Some((handle, name)) = rows.get(first + choices.len()) {
++            let value = handle.to_string();
++            if !choices.iter().any(|(choice, _)| choice == &value) { choices.push((value, name.clone())); }
++        }
++    }
++    (choices, page, pages, known.is_some())
++}
++
+ /// 🗂️ The layer list: filter, pages, one row of swatch and icon switches per layer, and the fields of the opened layer.
+ pub fn layers(controller: &'static str, snapshot: &DwgSnapshot, session: &DwgSession, selection: &[u64], locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let mut column = Column::new(controller, "dwg-layers")?;
+     column.heading(pick(locale, "Layers", "Layer"))?;
+@@ -332,8 +360,14 @@
+         if session.options.layer_open == handle {
+             column.input(&named("Name of", "Name von"), name, "rename-layer", &[("layer", id)])?;
+             column.input(&named("Colour (ACI, #rrggbb) of", "Farbe (ACI, #rrggbb) von"), &layer_hex(layer), "set-layer-color", &[("layer", id)])?;
+             column.input(&named("Lineweight (mm) of", "Linienstärke (mm) von"), &lineweight_text(layer.lineweight), "set-layer-lineweight", &[("layer", id)])?;
++            let (types, type_page, type_pages, known) = layer_linetype_page(&index, snapshot, layer.linetype_handle, session.options.layer_linetype_page as usize);
++            column.page_arrows(type_page, type_pages, "layerLinetypePage", pick(locale, "Previous linetypes", "Vorherige Linientypen"), pick(locale, "Next linetypes", "Nächste Linientypen"))?;
++            let value = layer.linetype_handle.map(|handle| handle.to_string()).unwrap_or_default();
++            if !known { column.note(&format!("{}: {}", pick(locale, "Unknown linetype", "Unbekannter Linientyp"), value))?; }
++            column.choice(&named("Layer linetype of", "Layer-Linientyp von"), if known { &value } else { "" }, &types, "set-layer-linetype", &[("layer", id)], locale)?;
++
+             if !selection.is_empty() { column.button(pick(locale, "Move selection here", "Auswahl hierher legen"), "set-selection-layer", &[("layer", id)])?; }
+             if name != "0" && handle != current { column.button(pick(locale, "Delete layer", "Layer löschen"), "delete-layer", &[("layer", id), ("moveTo", zero.as_str())])?; }
+         }
+     }

@@ -3,6 +3,31 @@ import{nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,NATIVE_IMA
 /** 🏚️ An image of the repository that the kernel lists as attached somewhere other than its canonical mount point: the whole-disk device to detach and the mount points it holds (none when it is attached without a mount). */
 export type NativeImageStrandedV1=Readonly<{device:string;mountPoints:readonly string[]}>;
 const record=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+export type NativeOwnedApfsVolumesV1=Readonly<{container:string;main:Readonly<{device:string;uuid:string}>;scratch:Readonly<{device:string;uuid:string}>|null;state:"unmounted"|"main-mounted"|"scratch-mounted"}>;
+/** 🪪️ Recognizes the exact two-volume owned image topology; this observation grants no mutation authority. */
+export function nativeOwnedApfsVolumesV1(information:unknown,apfs:unknown,image:string,root:string):NativeOwnedApfsVolumesV1|undefined{
+ if(!record(information)||!Array.isArray(information.images)||information.images.length>256||!record(apfs)||!Array.isArray(apfs.Containers)||apfs.Containers.length!==1||!record(apfs.Containers[0]))return;
+ const rows=information.images;if(rows.some(row=>!record(row)||!Array.isArray(row["system-entities"])||row["system-entities"].length>256))return;
+ const matches=rows.filter(row=>row["image-path"]===image);if(matches.length!==1)return;
+ const entities=matches[0]["system-entities"] as unknown[];if(entities.some(entity=>!record(entity)||typeof entity["dev-entry"]!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(entity["dev-entry"])||"mount-point" in entity&&typeof entity["mount-point"]!=="string"))return;
+ const entries=entities as Record<string,unknown>[],names=entries.map(e=>e["dev-entry"] as string);if(new Set(names).size!==names.length)return;
+ const physical=entries.filter(e=>e["content-hint"]==="GUID_partition_scheme"),c=apfs.Containers[0],container=c.ContainerReference,stores=c.PhysicalStores,volumes=c.Volumes;
+ if(physical.length!==1||!/^\/dev\/disk[0-9]+$/u.test(physical[0]!["dev-entry"] as string)||typeof container!=="string"||!/^disk[0-9]+$/u.test(container)||!names.includes("/dev/"+container)||!Array.isArray(stores)||stores.length!==1||!record(stores[0])||typeof stores[0].DeviceIdentifier!=="string"||!new RegExp("^"+(physical[0]!["dev-entry"] as string).slice(5)+"s[0-9]+$","u").test(stores[0].DeviceIdentifier)||!names.includes("/dev/"+stores[0].DeviceIdentifier)||!Array.isArray(volumes)||volumes.length<1||volumes.length>2||volumes.some(v=>!record(v)))return;
+ const identified=new Map<string,{device:string;uuid:string}>();
+ for(const v of volumes as Record<string,unknown>[]){const name=v.Name,dev=v.DeviceIdentifier,uuid=v.APFSVolumeUUID;if((name!=="semio"&&name!=="semio-trim")||identified.has(name)||typeof dev!=="string"||!new RegExp("^"+container+"s[0-9]+$","u").test(dev)||!names.includes("/dev/"+dev)||typeof uuid!=="string"||!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/iu.test(uuid))return;identified.set(name,{device:"/dev/"+dev,uuid});}
+ const main=identified.get("semio"),scratch=identified.get("semio-trim")??null;if(!main||scratch&&(main.device===scratch.device||main.uuid.toLowerCase()===scratch.uuid.toLowerCase()))return;
+ if(names.length!==4+(scratch?1:0)||![physical[0]!["dev-entry"],"/dev/"+stores[0].DeviceIdentifier,"/dev/"+container,main.device,...scratch?[scratch.device]:[]].every(name=>names.includes(name as string)))return;
+ const disks=new Set(names.map(name=>name.replace(/(?:s[0-9]+)+$/u,"")));if(rows.some(row=>row!==matches[0]&&(row["system-entities"] as unknown[]).some(e=>!record(e)||typeof e["dev-entry"]!=="string"||disks.has(e["dev-entry"].replace(/(?:s[0-9]+)+$/u,""))||typeof e["mount-point"]==="string"&&(e["mount-point"]===root||e["mount-point"].startsWith(root+"/")))))return;
+ const mounts=entries.filter(e=>e["mount-point"]!==undefined&&e["mount-point"]!=="");if(mounts.length>1||mounts.some(e=>e["mount-point"]!==root))return;
+ const device=mounts[0]?.["dev-entry"],state=device===undefined?"unmounted":device===main.device?"main-mounted":device===scratch?.device?"scratch-mounted":undefined;
+ return state?Object.freeze({container,main:Object.freeze(main),scratch:scratch?Object.freeze(scratch):null,state}):undefined;
+}
+/** 🔒️ Rechecks the same container and both volume UUIDs around a non-force scratch unmount and primary mount. The caller owns the exclusive writer and validates the bare root. */
+export async function restoreNativeOwnedApfsVolumeV1(expected:NativeOwnedApfsVolumesV1,port:Readonly<{check():void;observe():Promise<NativeOwnedApfsVolumesV1|undefined>;unmount(device:string):Promise<void>;requireBare():void;mount(device:string):Promise<void>}>):Promise<void>{
+ if(expected.state!=="scratch-mounted"||!expected.scratch)throw Error("Mounted owned scratch required");
+ const verify=async(state:NativeOwnedApfsVolumesV1["state"])=>{port.check();const current=await port.observe();port.check();if(!current||current.state!==state||current.container!==expected.container||current.main.device!==expected.main.device||current.main.uuid!==expected.main.uuid||current.scratch?.device!==expected.scratch?.device||current.scratch?.uuid!==expected.scratch?.uuid)throw Error("Original owned APFS volume topology changed");};
+ await verify("scratch-mounted");await port.unmount(expected.scratch.device);port.check();await verify("unmounted");port.requireBare();port.check();await port.mount(expected.main.device);port.check();await verify("main-mounted");
+}
 /** 🔎️ Finds the image in one kernel inventory (`hdiutil info -plist`) by its exact path and tells whether it is attached at a foreign mount point: the image path ties the row to the image, its entities tie it to a mount. `undefined` when the image is not attached, is mounted at `root` or names no whole-disk device. Pure and language-agnostic.
  * @see ./🧪️tests/🟦️.ts */
 export function nativeImageStrandedMountV1(information:Record<string,unknown>,image:string,root:string):NativeImageStrandedV1|undefined{
@@ -14,7 +39,7 @@ export function nativeImageStrandedMountV1(information:Record<string,unknown>,im
  return Object.freeze({device,mountPoints:Object.freeze(mountPoints)});
 }
 /** 🔌️ The effects of one recovery: the whole kernel inventory, the detach of one whole-disk device without force (a busy device refuses) and, where the platform can, the remount of one volume device at the canonical mount point (`true` only when the kernel really mounted it there). */
-export type NativeImageStrandedPortV1=Readonly<{inventory():Promise<Record<string,unknown>>;detach(device:string):Promise<void>;remount?(volume:string,root:string):Promise<boolean>;sleep(milliseconds:number):Promise<void>}>;
+export type NativeImageStrandedPortV1=Readonly<{inventory():Promise<Record<string,unknown>>;detach(device:string):Promise<void>;remount?(volume:string,root:string):Promise<boolean>;selectVolume?(information:Record<string,unknown>):Promise<string>;sleep(milliseconds:number):Promise<void>}>;
 /** 🔩️ The volume devices of the image in one kernel inventory (`/dev/diskNsM`), innermost first (the synthesized APFS volume before its physical store), so a remount tries the volume the filesystem lives on first. Pure and language-agnostic. */
 export function nativeImageStrandedVolumesV1(information:Record<string,unknown>,image:string):readonly string[]{
  const images=Array.isArray(information.images)?information.images:[],rows=images.filter(row=>record(row)&&row["image-path"]===image) as Record<string,unknown>[];
@@ -28,7 +53,11 @@ export async function recoverNativeImageStrandedV1(port:NativeImageStrandedPortV
  for(let attempt=0;;attempt++){
   const information=await port.inventory(),stranded=nativeImageStrandedMountV1(information,image,root);
   if(stranded===undefined)return undefined;
-  if(stranded.mountPoints.length===0&&port.remount!==undefined)for(const volume of nativeImageStrandedVolumesV1(information,image))if(await port.remount(volume,root).catch(()=>false))return Object.freeze({...stranded,remounted:true as const});
+  if(stranded.mountPoints.length===0&&port.remount!==undefined){
+   const volumes=port.selectVolume?[await port.selectVolume(information)]:nativeImageStrandedVolumesV1(information,image);
+   for(const volume of volumes)if(await port.remount(volume,root).catch(()=>false))return Object.freeze({...stranded,remounted:true as const});
+   if(port.selectVolume)throw Error("Exact owned primary volume could not be mounted");
+  }
   try{await port.detach(stranded.device);return stranded;}
   catch(error){
    if(nativeImageDetachBusyV1(error)&&attempt+1<NATIVE_IMAGE_DETACH_POLICY_V1.maximumAttempts){await port.sleep(nativeImageDetachBackoffMillisecondsV1(attempt));continue;}

@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import { generatedOutputHasLiveLease } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🦀️laws/🟦️.ts";
 import { existsSync, lstatSync, readdirSync, realpathSync, type Dirent } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -211,7 +212,7 @@ function cleanGitPaths(root: string, selection: readonly string[], timeout: numb
   env["GIT_OPTIONAL_LOCKS"] = "0";
   env["GIT_CEILING_DIRECTORIES"] = dirname(resolve(root));
   try {
-    const result = spawnCapturedSync("git", ["ls-files", "-z", ...selection], {cwd:root, env, timeout, killSignal:"SIGKILL"});
+    const result = spawnCapturedSync("git", ["ls-files", "-z", ...selection], {cwd:root, env:gitQuietEnvironmentV1(env), timeout, killSignal:"SIGKILL"});
     if (result.status !== 0 || result.error) return undefined;
     const paths = new TextDecoder("utf-8", {fatal:true, ignoreBOM:true}).decode(result.stdout);
     return paths.split("\0").filter(Boolean);

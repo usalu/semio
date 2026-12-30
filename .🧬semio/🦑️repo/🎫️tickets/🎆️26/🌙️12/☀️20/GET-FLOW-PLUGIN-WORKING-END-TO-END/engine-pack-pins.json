@@ -1,0 +1,8 @@
+{
+  "origins": ["http://127.0.0.1:1234/proof/engines/", "http://127.0.0.1:1234/alternate/nested/"],
+  "fixture": "{\"ok\":true}",
+  "graph": "export const value = 7;",
+  "wasmHex": "0061736d01000000",
+  "helper": "export const helper = true;",
+  "jsonAssets": ["fixture.json", "graph/framework_os_node_graph.js", "graph/framework_os_node_graph_bg.wasm"]
+}

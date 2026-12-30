@@ -1,0 +1,5 @@
+# Flow light release preflight
+
+No independently executable genuine Vite release preflight was established: the normal repo dev browser-build flow release prepares a descriptor-derived session and catalog, then the managed Vite owner acquires selected component, engine, font and asset artifacts before building. Missing component packages remain a hard boundary; bypassing those inputs would not validate the actual release. See browser-build-session-audit.md and browser-build-post-session-audit.md.
+
+The bounded independent source check ran repo tools exec --light bun -- test ./<ticket>/site/release-source.test.ts (exact path is this ticket). Run 20261228T024853466Z-22415-kaivb7 passed 3 tests and 11 assertions in 179 ms: it reads the current Flow contribution, validates site and factory-free release source entries, and checks its metadata against the project schema using Ajv. This does not compile Vite, resolve all imports or establish browser delivery. The initial command omitted ./ and was safely rejected before testing (20261228T024847319Z-22138-564xxk); the corrected command passed. No Cargo, package publication or source edits were run.

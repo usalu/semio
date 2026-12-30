@@ -1,0 +1,4 @@
+import { webkit } from "playwright";
+const server=Bun.serve({port:0,fetch:()=>new Response("ok")});
+const browser=await webkit.launch({headless:true});const page=await browser.newPage();await page.goto(`http://127.0.0.1:${server.port}`);
+console.log(await page.evaluate(async()=>{try{const db=await new Promise<IDBDatabase>((resolve,reject)=>{const r=indexedDB.open("diagnostic",1);r.onupgradeneeded=()=>r.result.createObjectStore("rows");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});const tx=db.transaction(["rows"],"readwrite",{durability:"strict"});tx.objectStore("rows").put(new Uint8Array([1,2]),"key");await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)});return {ok:true,durability:tx.durability}}catch(e){return {ok:false,name:(e as Error).name,message:(e as Error).message}}}));await browser.close();server.stop();

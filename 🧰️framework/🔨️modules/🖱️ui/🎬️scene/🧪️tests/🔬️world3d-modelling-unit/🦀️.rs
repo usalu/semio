@@ -346,3 +346,17 @@ fn a_section_unit_normal_points_to_the_removed_side() {
 }
 //#endregion 🔖️Overlay
 
+
+#[test]
+fn section_cap_color_serde_and_lane_preserve_valid_rgb_and_reject_invalid() {
+    for row in fixture()["valid"].as_array().unwrap().iter().filter(|row| row["name"].as_str().unwrap_or_default().starts_with("options-section-cap-#")) {
+        let options: World3dModellingOptions = serde_json::from_value(row["value"].clone()).unwrap();
+        assert_eq!(serde_json::to_value(options).unwrap(), row["normalized"]);
+        let lane: World3dModellingOptions = decode(&row["value"]).unwrap();
+        assert_eq!(serde_json::to_value(lane).unwrap(), row["normalized"]);
+    }
+    for row in fixture()["invalid"].as_array().unwrap().iter().filter(|row| row["name"].as_str().unwrap_or_default().starts_with("options-section-cap-invalid-")) {
+        assert!(serde_json::from_value::<World3dModellingOptions>(row["value"].clone()).is_err());
+        assert!(decode::<World3dModellingOptions>(&row["value"]).is_err());
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Architect space programming release readiness",
+  "emoji": "🏛️",
+  "status": "open",
+  "description": "Verify and improve the architectural space programming plugin editor, analysis and previews, tests, performance, and stage a verified static production build in the existing local GitHub Pages checkout for the owner to commit and push.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-26 17:50:32",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Verify and improve the architectural space programming plugin editor, analysis and previews, tests, performance, and stage a verified static production build in the existing local GitHub Pages checkout for the owner to commit and push.",
+      "llm": "codex",
+      "effort": "medium"
+    }
+  ]
+}

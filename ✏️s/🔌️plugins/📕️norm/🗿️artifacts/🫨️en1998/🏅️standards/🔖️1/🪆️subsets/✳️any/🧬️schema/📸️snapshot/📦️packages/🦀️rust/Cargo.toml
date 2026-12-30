@@ -32,7 +32,7 @@ semio-framework-schema-registry = { workspace = true }
 semio-framework-schema-state = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🧬️schema/📶️state/📦️packages/🦀️rust" }
 semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
-semio-s-plugin-norm-app-surface = { workspace = true }
+semio-s-plugin-norm-app-surface-live-core = { path = "../../../../../../../../../../📇️registry/🧬️contract/🖥️app-surface/🧲️live-core/📦️packages/🦀️rust" }
 pack = { workspace = true }
 semio-s-plugin-norm-compliance = { workspace = true }
 semio-framework-value-native-owned = { workspace = true }

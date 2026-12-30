@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "profile",
+    "vectors"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "profile": {
+      "const": {
+        "width": 1,
+        "depth": 2,
+        "centroidRadius": 2
+      }
+    },
+    "vectors": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "angle",
+          "unit",
+          "extent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "angle": {
+            "type": "string",
+            "pattern": "^[0-9]+[.][0-9]*$"
+          },
+          "unit": {
+            "enum": [
+              "radian",
+              "degree"
+            ]
+          },
+          "extent": {
+            "enum": [
+              "closed",
+              "refused"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

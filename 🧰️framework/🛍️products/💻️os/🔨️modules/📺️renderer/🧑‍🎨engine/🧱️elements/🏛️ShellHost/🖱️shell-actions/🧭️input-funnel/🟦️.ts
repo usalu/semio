@@ -33,7 +33,7 @@ import { checkinSubmitMessageV1 } from "../../../🛠️ShellHelpers/🧾️tran
 import { documentTooLargeLabelV1, isViewOnlyV1 } from "../../../🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
 import { FRAMEWORK_CHECKIN_CONTROLLER_ID, viewerReadOnlyNoticeText } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
 import { externalTextFragment, fragmentTextLane, isWorkspaceClipboardAction, pasteActionWithRetainedFragment, readOwnedSystemClipboardText, settledSystemClipboardPublication } from "../../../🛠️ShellHelpers/🪟️window-panes/📋️clipboard-activation/🟦️.ts";
-import { DROPPED_FILE_ARG, droppedFileImportEffectV1, fileDropPortV1, withDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
+import { acceptsDroppedSetMemberV1, DROPPED_FILE_ARG, droppedFileImportEffectV1, droppedSetMaximumV1, fileDropPortV1, withDroppedPickV1 } from "../../../🛠️ShellHelpers/🛬️file-drop-port/🟦️.ts";
 import { MEDIA_SIZE_REFUSED_CODE_V1, mediaClipboardNoticeCodeV1, mediaClipboardNoticeTextV1, mediaClipboardPortsV1, pastedMediaImportEffectV1, readClipboardMediaV1, routeMediaFilesV1, SYSTEM_MEDIA_ARG, SYSTEM_MEDIA_PLACE_ARG, takePastedMediaV1, type MediaClipboardNoticeV1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🟦️.ts";
 import { mediaPasteTakesTextV1, SVG_MEDIA_TYPE_V1 } from "../../../🛠️ShellHelpers/🖼️media-clipboard/🧭️route/🟦️.ts";
 import { pasteSurfacePointV1 } from "../../../🛠️ShellHelpers/📍️surface-point/🟦️.ts";
@@ -132,8 +132,9 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
   if (firstDropped !== undefined) {
     const port = fileDropPortV1(dispatchTarget.targetSession.app, firstDropped);
     if (port?.action !== addressed.action) return refuse("undeclared-action", `${addressed.action}: takes no dropped ${firstDropped.name}`);
-    if (dropped.some(file => fileDropPortV1(dispatchTarget.targetSession.app, file)?.action !== port.action)) return refuse("undeclared-action", `${addressed.action}: mixed dropped file types`);
-    if ((dropped.length > 1 && port.maximumSetBytes === undefined) || (port.maximumSetBytes !== undefined && dropped.reduce((sum, file) => sum + file.size, 0) > port.maximumSetBytes)) return refuse("not-applied", `${addressed.action}: dropped file set exceeds its declared limit`);
+    if (dropped.some(file => !acceptsDroppedSetMemberV1(dispatchTarget.targetSession.app, port, firstDropped, file))) return refuse("undeclared-action", `${addressed.action}: mixed dropped file types`);
+    const maximumSetBytes = droppedSetMaximumV1(dispatchTarget.targetSession.app, port, dropped);
+    if ((dropped.length > 1 && maximumSetBytes === undefined) || (maximumSetBytes !== undefined && dropped.reduce((sum, file) => sum + file.size, 0) > maximumSetBytes)) return refuse("not-applied", `${addressed.action}: dropped file set exceeds its declared limit`);
     if (port.picked) {
       if (!windowIsCurrent()) return refuse("owner-mismatch", "dropped file window was replaced");
       const { [DROPPED_FILE_ARG]: _file, ...args } = addressed.args as Record<string, unknown>;
@@ -446,9 +447,11 @@ export async function runShellInput({ clipboardFragmentRef, primaryPluginId, dis
     if (stagedSignal?.aborted) throw stagedSignal.reason??new Error("staging.cancelled");
     const actionLifecycle: ActionDispatchLifecycleV1 | undefined = droppedPick === undefined ? lifecycle : {
       taskTitle: lifecycle?.taskTitle ?? droppedPick.name,
+      ...(lifecycle?.awaitCompletion === true ? { awaitCompletion: true as const } : {}),
+      ...(lifecycle?.isCurrent === undefined ? {} : { isCurrent: lifecycle.isCurrent }),
       started: (operation) => lifecycle?.started(operation),
     };
-    const stagedLifecycle=stagedSignal?{...(actionLifecycle?.taskTitle === undefined ? {} : {taskTitle:actionLifecycle.taskTitle}),started:(operation:import("@semio-tech/framework").ActionOperationControlV1)=>{actionLifecycle?.started(operation);if(stagedSignal.aborted)void operation.cancel();else stagedSignal.addEventListener("abort",()=>{void operation.cancel();},{once:true});}}:actionLifecycle;
+    const stagedLifecycle=stagedSignal?{...(actionLifecycle?.taskTitle === undefined ? {} : {taskTitle:actionLifecycle.taskTitle}),...(actionLifecycle?.awaitCompletion === true ? {awaitCompletion:true as const} : {}),...(actionLifecycle?.isCurrent === undefined ? {} : {isCurrent:actionLifecycle.isCurrent}),started:(operation:import("@semio-tech/framework").ActionOperationControlV1)=>{actionLifecycle?.started(operation);if(stagedSignal.aborted)void operation.cancel();else stagedSignal.addEventListener("abort",()=>{void operation.cancel();},{once:true});}}:actionLifecycle;
     const loadOperation = operationDocumentCancellationTargetV1(action, targetSession.instanceId);
     if (loadOperation !== undefined) {
       const result = await core.operationDocumentLoads.cancel(targetSession.pluginId, loadOperation, () => isCurrentEffectOwner(actionOwner));

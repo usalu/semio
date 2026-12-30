@@ -1,0 +1,118 @@
+{
+  "rows": [
+    {
+      "key": [
+        "catalogue",
+        "private"
+      ],
+      "value": "outside"
+    },
+    {
+      "key": [
+        "custody-journal",
+        "a"
+      ],
+      "value": "a"
+    },
+    {
+      "key": [
+        "custody-journal",
+        "b"
+      ],
+      "value": "b"
+    },
+    {
+      "key": [
+        "custody-journal",
+        "c"
+      ],
+      "value": "c"
+    },
+    {
+      "key": [
+        "metrics",
+        "private"
+      ],
+      "value": "outside"
+    }
+  ],
+  "pages": [
+    {
+      "name": "initial page",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": null,
+      "limit": 2,
+      "values": [
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "continuation excludes the last row",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": [
+        "custody-journal",
+        "b"
+      ],
+      "limit": 2,
+      "values": [
+        "c"
+      ]
+    },
+    {
+      "name": "terminal page",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": [
+        "custody-journal",
+        "c"
+      ],
+      "limit": 2,
+      "values": []
+    },
+    {
+      "name": "foreign cursor",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": [
+        "catalogue",
+        "0"
+      ],
+      "limit": 2,
+      "error": "browser-store.record-page-cursor"
+    },
+    {
+      "name": "zero does not become unlimited",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": null,
+      "limit": 0,
+      "error": "browser-store.record-page-limit"
+    },
+    {
+      "name": "fractional limit",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": null,
+      "limit": 1.5,
+      "error": "browser-store.record-page-limit"
+    },
+    {
+      "name": "oversized limit",
+      "prefix": [
+        "custody-journal"
+      ],
+      "after": null,
+      "limit": 4294967296,
+      "error": "browser-store.record-page-limit"
+    }
+  ]
+}

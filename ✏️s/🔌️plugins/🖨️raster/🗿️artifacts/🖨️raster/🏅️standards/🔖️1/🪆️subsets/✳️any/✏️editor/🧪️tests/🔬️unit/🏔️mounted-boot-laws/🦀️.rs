@@ -608,7 +608,7 @@ async fn a_refused_action_leaves_nothing_for_the_next_one() {
     let mut app = mounted::mounted_app();
     let window = "raster-composite";
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let args = |value: serde_json::Value| Some(DslValue::from(&value));
     let refusals = [
@@ -620,10 +620,10 @@ async fn a_refused_action_leaves_nothing_for_the_next_one() {
     for first in &refusals {
         for second in [None, Some(&refusals[0])] {
             for (kind, action, given) in [Some(first), second].into_iter().flatten() {
-                let refused = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, action, given.clone(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
+                let refused = semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, action, given.clone(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
                 assert!(refused.is_err(), "{kind} is refused");
             }
-            semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", args(serde_json::json!({ "kind": "pixel" })), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap_or_else(|failure| panic!("the action after {} runs: {failure:?}", first.0));
+            semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "addLayer", args(serde_json::json!({ "kind": "pixel" })), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap_or_else(|failure| panic!("the action after {} runs: {failure:?}", first.0));
             semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the layer is added");
             layers += 1;
             assert_eq!(app.snapshot().expect("snapshot").layers.len(), layers, "after {}", first.0);
@@ -638,16 +638,16 @@ async fn a_stale_action_leaves_nothing_for_the_next_one() {
     let mut app = mounted::mounted_app();
     let window = "raster-composite";
     let mut meta = semio_plugin::artifact_app_laws::meta("local");
-    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) });
+    meta.view_state = Some(semio_plugin::ViewModel { window_id: Some(window.into()), window_instances: vec![semio_plugin::ViewWindowInstance { id: window.into(), window_kind_id: semio_s_artifact_raster_raster_editor::modes::edit::windows::composite::RASTER_PLAY_WINDOW_COMPOSITE.into() }], ..semio_plugin::ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) }.into());
     let mut stale = meta.clone();
     stale.expected_document_revision = Some("a revision this document never had".into());
     let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
     let pixel = || Some(DslValue::from(&serde_json::json!({ "kind": "pixel" })));
     let before = app.snapshot().expect("snapshot").layers.len();
-    let refused = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", pixel(), &stale, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
+    let refused = semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "addLayer", pixel(), &stale, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await;
     assert!(refused.is_err(), "a stale action is refused");
     for added in 1..=2 {
-        semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, "addLayer", pixel(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("the next action runs");
+        semio_plugin::artifact_app_laws::dispatch_fixture_app_command(&mut app.0, "addLayer", pixel(), &meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("the next action runs");
         semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, mounted::RASTER_TEST_INSTANCE, policy, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("the layer is added");
         assert_eq!(app.snapshot().expect("snapshot").layers.len(), before + added);
     }

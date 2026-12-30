@@ -80,6 +80,7 @@ function* selfIntersectionsSteps(mesh:SolidMesh,control?:Control):SolidSteps{
  const within=(p:SolidPoint,t:SolidPoint[],normal:SolidPoint):boolean=>[0,1,2].every(i=>dot(cross(sub(t[(i+1)%3],t[i]),sub(p,t[i])),normal)>=-EPS);
  for(let i=0;i<rows.length;i++){yield;for(let j=i+1;j<rows.length&&rows[j].low[0]<=rows[i].high[0]+EPS;j++){
   yield;const a=rows[i],b=rows[j];if([1,2].some(axis=>a.high[axis]<b.low[axis]-EPS||b.high[axis]<a.low[axis]-EPS))continue;const common=row(control,()=>a.ids.filter(id=>b.ids.includes(id)) as SolidPoint) as number[],ad=b.p.map(p=>dot(a.normal,sub(p,a.p[0]))),bd=a.p.map(p=>dot(b.normal,sub(p,b.p[0])));if(ad.every(v=>v>EPS)||ad.every(v=>v< -EPS)||bd.every(v=>v>EPS)||bd.every(v=>v< -EPS))continue;
+  if(common.length===1){const other=b.p.filter((_,k)=>b.ids[k]!==common[0]),distance=ad.filter((_,k)=>b.ids[k]!==common[0]);if(other.length===2&&(distance.every(v=>v>0)||distance.every(v=>v<0))&&Math.min(...distance.map(Math.abs))<32*EPS&&exactSharedVertexSeparation(a.p,other))continue;}
   if(ad.every(v=>Math.abs(v)<=EPS)&&bd.every(v=>Math.abs(v)<=EPS)){
    let axis=0;for(let k=1;k<3;k++)if(Math.abs(a.normal[k])>Math.abs(a.normal[axis]))axis=k;const uv=(p:SolidPoint):[number,number]=>[p[(axis+1)%3],p[(axis+2)%3]],side=(u:number[],v:number[],p:number[]):number=>(v[0]-u[0])*(p[1]-u[1])-(v[1]-u[1])*(p[0]-u[0]),inside=(p:SolidPoint,t:SolidPoint[]):boolean=>{const q=uv(p),s=t.map((v,k)=>side(uv(v),uv(t[(k+1)%3]),q));return s.every(v=>v>EPS*EPS)||s.every(v=>v< -EPS*EPS);};
    const ca=mul(add(add(a.p[0],a.p[1]),a.p[2]),1/3),cb=mul(add(add(b.p[0],b.p[1]),b.p[2]),1/3);if(a.p.some(p=>inside(p,b.p))||b.p.some(p=>inside(p,a.p))||inside(ca,b.p)||inside(cb,a.p))fail("self-intersecting-solid");
@@ -210,3 +211,13 @@ function asyncPolicy(options:SolidBooleanAsyncOptions):{yieldEvery:number;cooper
 export async function booleanSolidAsync(operation:SolidBooleanOperation,left:SolidMesh,right:SolidMesh,options:SolidBooleanAsyncOptions={}):Promise<SolidMesh>{const policy=asyncPolicy(options),steps=booleanSolidSteps(operation,left,right,options);return drainSolidAsync(steps,policy.yieldEvery,policy.cooperate);}
 /** 🌗️ Yield halfspace construction and subtraction under one cumulative captured evaluation. */
 export async function subtractHalfSpaceAsync(left:SolidMesh,plane:SolidPlane,options:SolidBooleanAsyncOptions={}):Promise<SolidMesh>{const policy=asyncPolicy(options),steps=subtractHalfSpaceSteps(left,plane,options);return drainSolidAsync(steps,policy.yieldEvery,policy.cooperate);}
+
+/** 📐 Proves strict plane separation for represented finite binary64 vertices. */
+function exactSharedVertexSeparation(triangle:readonly (readonly number[])[],other:readonly (readonly number[])[]):boolean {
+ if(triangle.length!==3||other.length!==2||[...triangle,...other].some(p=>p.length!==3||p.some(x=>!Number.isFinite(x))))return false;
+ const view=new DataView(new ArrayBuffer(8));
+ const parts=[...triangle,...other].flat().map(x=>{view.setFloat64(0,x);const bits=view.getBigUint64(0),exp=Number((bits>>52n)&2047n),mantissa=bits&((1n<<52n)-1n),n=(bits>>63n?-1n:1n)*(exp?mantissa+(1n<<52n):mantissa);return {n,e:(exp||1)-1075};});
+ const min=Math.min(...parts.filter(x=>x.n!==0n).map(x=>x.e),0),v=parts.map(x=>x.n<<BigInt(x.e-min)),p=Array.from({length:5},(_,i)=>v.slice(i*3,i*3+3));
+ const sub=(a:bigint[],b:bigint[])=>a.map((x,i)=>x-b[i]!);const u=sub(p[1]!,p[0]!),w=sub(p[2]!,p[0]!),n=[u[1]!*w[2]!-u[2]!*w[1]!,u[2]!*w[0]!-u[0]!*w[2]!,u[0]!*w[1]!-u[1]!*w[0]!];
+ const side=(q:bigint[])=>sub(q,p[0]!).reduce((sum,x,i)=>sum+x*n[i]!,0n),a=side(p[3]!),b=side(p[4]!);return a>0n&&b>0n||a<0n&&b<0n;
+}

@@ -1,0 +1,7 @@
+{"steps":[
+{"goto":"http://127.0.0.1:6199/#/generation2d"},
+{"waitFor":"[data-semio-os-ready]","timeout":120000},
+{"wait":20},
+{"eval":"({title:document.title,lang:document.documentElement.lang,ready:!!document.querySelector('[data-semio-os-ready]'),text:document.body.innerText.slice(0,1500)})"},
+{"shot":"/Users/ueli/Documents/semio/.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️20/GET-PROCEDURAL-WORKING-END-TO-END/🗑️generated/shots/host-consistency-2d.png"}
+]}

@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["name","interference","accepted"],"properties":{"name":{"type":"string","minLength":1},"interference":{"enum":["none","replace-before-final","modify-before-final","revoke-before-final","replace-after-final"]},"accepted":{"type":"boolean"}}}}

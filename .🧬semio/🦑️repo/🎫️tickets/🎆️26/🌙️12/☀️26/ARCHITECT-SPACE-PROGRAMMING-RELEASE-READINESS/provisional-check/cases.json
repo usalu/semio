@@ -1,0 +1,38 @@
+[
+  {
+    "ids": [],
+    "id": "a",
+    "interactionId": "",
+    "expected": false
+  },
+  {
+    "ids": [
+      "a"
+    ],
+    "id": "a",
+    "interactionId": "",
+    "expected": true
+  },
+  {
+    "ids": [
+      "group"
+    ],
+    "id": "a",
+    "interactionId": "group",
+    "expected": true
+  },
+  {
+    "ids": [
+      "other"
+    ],
+    "id": "a",
+    "interactionId": "group",
+    "expected": false
+  },
+  {
+    "ids": [],
+    "id": "a",
+    "interactionId": "group",
+    "expected": false
+  }
+]

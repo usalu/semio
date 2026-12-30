@@ -16,6 +16,7 @@ role = "framework"
 path = "../../🦀️.rs"
 
 [dependencies]
+semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 semio-framework-3d-brep-arena.workspace = true
 semio-framework-3d-brep-contract.workspace = true
 semio-framework-3d-brep-vector.workspace = true
@@ -33,7 +34,6 @@ semio-framework-value-control-contract = { path = "../../../../../🌱️value/�
 semio-os-store-test-support = { path = "../../../../../../🛍️products/💻️os/🔨️modules/🏪️store/🧰️test-support/📦️packages/🦀️rust" }
 semio-framework-async-macros.workspace = true
 semio-framework-geometry.workspace = true
-semio-framework-pack-json = { path = "../../../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
 num-rational = "0.4"
 pack.workspace = true
 serde.workspace = true

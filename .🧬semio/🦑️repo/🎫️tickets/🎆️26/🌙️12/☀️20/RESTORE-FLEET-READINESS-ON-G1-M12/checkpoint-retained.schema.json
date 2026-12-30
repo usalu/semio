@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Checkpoint earlier retained segment evidence v1",
+  "type": "object", "additionalProperties": false,
+  "required": ["version", "checkpointSha256", "origins"],
+  "properties": {
+    "version": {"const": 1},
+    "checkpointSha256": {"$ref": "#/definitions/digest"},
+    "origins": {
+      "type": "object", "minProperties": 1, "maxProperties": 32,
+      "propertyNames": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,39}(?![\\s\\S])"},
+      "additionalProperties": {"oneOf": [{"$ref": "#/definitions/empty"}, {"$ref": "#/definitions/absent"}, {"$ref": "#/definitions/retained"}, {"$ref": "#/definitions/unknown"}]}
+    }
+  },
+  "definitions": {
+    "digest": {"type": "string", "pattern": "^[a-f0-9]{64}(?![\\s\\S])"},
+    "number": {"type": "integer", "minimum": 0, "maximum": 999999999999},
+    "segment": {
+      "type": "object", "additionalProperties": false, "required": ["number", "bytes", "sha256"],
+      "properties": {"number": {"$ref": "#/definitions/number"}, "bytes": {"type": "integer", "minimum": 1, "maximum": 8388608}, "sha256": {"$ref": "#/definitions/digest"}}
+    },
+    "empty": {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "empty"}}},
+    "unknown": {"type": "object", "additionalProperties": false, "required": ["kind"], "properties": {"kind": {"const": "unknown"}}},
+    "absent": {"type": "object", "additionalProperties": false, "required": ["kind", "floor"], "properties": {"kind": {"const": "absent"}, "floor": {"$ref": "#/definitions/number"}}},
+    "retained": {
+      "type": "object", "additionalProperties": false, "required": ["kind", "floor", "segments"],
+      "properties": {"kind": {"const": "retained"}, "floor": {"$ref": "#/definitions/number"}, "segments": {"type": "array", "minItems": 1, "maxItems": 128, "items": {"$ref": "#/definitions/segment"}}}
+    }
+  }
+}

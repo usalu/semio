@@ -1,0 +1,23 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💤️idle-grant/🟦️.ts
+@@ -2,6 +2,7 @@
+  * @see ./🔣️.json
+  * @see ./🐍️oracle/🐍️.py
+  * @see ../../📏️decision/🟦️.ts `idleHostMegabytesV1` */
++import {spanV1} from "../../../../../⚙️runtime/🗣️language/🔢️quantity/🟦️.ts";
+ import {afterAll,expect,test} from "bun:test";
+ import {existsSync,mkdtempSync,readFileSync,rmSync} from "node:fs";
+ import {tmpdir} from "node:os";
+@@ -68,9 +69,9 @@
+  const settled={...idle,retainReservation:false,observedMegabytes:0};
+  expect(idleHostGrantReportV1(policy,settled,now)?.chargedMegabytes).toBe(0);
+  expect(idleHostGrantReportV1(policy,{...settled,admittedAtMs:now-700000,rampMilliseconds:1200000,lowSinceMs:now-650000},now)?.chargedMegabytes).toBeGreaterThan(0);
+- const values={id:"gggggggg1",operation:"run",reserved:5382,observed:284,idle:1800,charged:540,pid:74501,seconds:18000};
+- expect(formatHostCapacityV1("en","grantOrphaned",values)).toBe("[capacity]   orphaned gggggggg1 run: 5382 MB reserved but only 284 MB observed and no job or compiler under it for 1800s, so 540 MB are charged, pid 74501, since 18000s");
+- expect(formatHostCapacityV1("de","grantIdle",values)).toBe("[capacity]   untätig gggggggg1 run: 5382 MB reserviert, aber seit 1800 s nur 284 MB beobachtet, darum werden 540 MB angerechnet, pid 74501, seit 18000 s");
++ const values=(language:"en"|"de")=>({id:"gggggggg1",operation:"run",reserved:5382,observed:284,idle:spanV1(language,1800),charged:540,pid:74501,seconds:spanV1(language,18000)});
++ expect(formatHostCapacityV1("en","grantOrphaned",values("en"))).toBe("[capacity]   orphaned gggggggg1 run: 5382 MB reserved but only 284 MB observed and no job or compiler under it for 30 min, so 540 MB are charged, pid 74501, for 5 h in all");
++ expect(formatHostCapacityV1("de","grantIdle",values("de"))).toBe("[capacity]   untätig gggggggg1 run: 5382 MB reserviert, aber seit 30 min nur 284 MB beobachtet, darum werden 540 MB angerechnet, pid 74501, insgesamt seit 5 h");
+ });
+ 
+ test("idle reports equal the committed budget in admission for each shared case",()=>{

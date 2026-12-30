@@ -1,0 +1,5 @@
+# DWG canvas text and open audit
+
+The historical inline JSON finding is fixed in current source: Canvas2dHost/🔤️text-edit/🟦️.tsx calls canvas2dLayerRecords(layersJson), and Canvas2dHost/🧪️tests/🔤️text-edit/🟦️.tsx tests a chunk-backed picture containing textEntry. This is source evidence, not a browser run. Add a real DWG browser regression with a picture over 256 KB: wait for chunks, invoke TEXT, assert the focused textarea appears, submit text, save and reopen, then verify the text via an independent reader. The existing unit test exercises a synthetic chunk cache rather than DWG publication and interaction.
+
+A separate live gap remains: AC1024 editor/🦀️.rs implements synchronous ArtifactEditor::decode_natural_file; no progress or cancellation channel is exposed by that method. Add a large-file browser regression asserting visible incremental open progress and cancellation that returns control without committing a partial document; implementing it requires a cancellable incremental decode path through the host and codec. No builds or tests were run in this audit.

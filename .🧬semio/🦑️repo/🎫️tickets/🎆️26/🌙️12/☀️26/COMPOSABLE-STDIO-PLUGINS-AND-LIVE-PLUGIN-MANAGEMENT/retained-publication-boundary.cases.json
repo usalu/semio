@@ -1,0 +1,13 @@
+{
+  "directory": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation",
+  "owners": [
+    {
+      "directory": "🧱️owner",
+      "package": "semio-plugin-retained-command-operation"
+    },
+    {
+      "directory": "🩺️diagnostics",
+      "package": "semio-plugin-retained-publication-diagnostics"
+    }
+  ]
+}

@@ -2,7 +2,8 @@ import { describe, expect, it } from "bun:test";
 import { calmByPollingV1, COMMIT_CALM_TURNS_V1 } from "../../../../🔌️PluginRuntime/🤫️commit-order/🟦️.ts";
 import contract from "../../🔣️.json" with { type: "json" };
 import { readFileSync } from "node:fs";
-import { createHeldReportsV1, createOpeningInputGateV1, documentStateReportV1, quietAfterLoadV1 } from "../../🟦️.ts";
+import { createHeldReportsV1, createOpeningInputGateV1, documentStateReportV1, documentWaitingReportV1, quietAfterLoadV1 } from "../../🟦️.ts";
+import viewportReport from "./viewport-report.json" with { type: "json" };
 
 const person = (action: string, origin = "user") => ({ action, origin, cancellation: false });
 const everything = ["canvasPointerDown", "canvasPointerUp", "canvasPointerMove", "setCamera", "nudgeSelectionRight", "undo", "paste", "addLayer", "commitCheckpoint"];
@@ -45,6 +46,11 @@ describe("a view's state report while the shown document opens", () => {
     expect(sent.filter((action) => !documentStateReportV1(action!))).toEqual([]);
     expect(contract.stateReports).toContain("setCamera");
   });
+});
+
+it("holds viewport observations without confirming the opening camera", () => {
+  expect(documentWaitingReportV1(viewportReport.action)).toBe(viewportReport.waits);
+  expect(documentStateReportV1(viewportReport.action)).toBe(viewportReport.confirmsCamera);
 });
 
 describe("a program that stays busy after its load", () => {

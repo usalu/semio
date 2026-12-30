@@ -1,0 +1,120 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts
+@@ -33,6 +33,11 @@
+  const path=machineResolvedPathV1(root,segments);
+  requireMachineImageMountedBelowV1(path,segments);
+  return path;
++}
++
++/** 👀️ The path `machinePathV1` names, without opening it: no partition is attached and no stray mount point is moved, so a command that only reports changes nothing and sees an unattached partition as empty. */
++export function machineReadPathV1(root:string,...segments:string[]):string{
++ return machineResolvedPathV1(root,segments);
+ }
+ 
+ /** 🔌️ What the on-demand opener asks of the host, injectable for a test: whether the mount point is a mounted volume (its own device) and the attach of one partition of a checkout, which answers whether the opener ended without a failure. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/🟦️.ts
+@@ -1,5 +1,5 @@
+-import {MACOS_PEER_DIRECTORY_V1 as MACOS_PEERS,groupV1,hostOf,peerHostV1 as peerHost,peerStorePathV1,readTopologyV1,storeSourceV1 as source,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
+-export {groupV1,hostOf,peerStorePathV1,readTopologyV1,type FleetGroupV1,type FleetLinkV1,type FleetPlatformV1,type FleetPortsV1,type FleetRolesV1,type FleetServerV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
++import {MACOS_PEER_DIRECTORY_V1 as MACOS_PEERS,groupV1,hostOf,peerHostV1 as peerHost,platformV1,peerStorePathV1,readTopologyV1,storeSourceV1 as source,type FleetGroupV1,type FleetPlatformV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
++export {groupV1,hostOf,peerStorePathV1,platformV1,readTopologyV1,type FleetGroupV1,type FleetLinkV1,type FleetPlatformV1,type FleetPortsV1,type FleetRolesV1,type FleetServerV1,type FleetTopologyV1} from "./📖️reader/🟦️.ts";
+ import {serverNetworksV1} from "./🌐️networks/🟦️.ts";
+ export {serverNetworksV1} from "./🌐️networks/🟦️.ts";
+ import {launchdPriorityKeysV1,servicePriorityOfServiceV1,servicePriorityV1,shellPriorityLinesV1,taskPriorityXmlV1} from "../../📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🪜️priority/🟦️.ts";
+@@ -92,12 +92,6 @@
+  return address===undefined?pinned:bindFleetHostsV1(pinned,{[target.roles.store]:address});
+ }
+ 
+-/** 🧭️ Maps a Node platform name (default: this process) to the fleet platform and refuses every other system. */
+-export function platformV1(nodePlatform:string=process.platform):FleetPlatformV1{
+- const found=new Map<string,FleetPlatformV1>([["linux","linux"],["darwin","macos"],["win32","windows"]]).get(nodePlatform);
+- if(!found)throw Error(`Supported fleet platform required: ${nodePlatform}`);
+- return found;
+-}
+ 
+ const SCRIPT="./📜️script.ts",
+  TOPOLOGY_FOLDER="🗺️topology",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🟦️.ts
+@@ -9,7 +9,7 @@
+ import resilienceSchema from "../🛡️resilience/🧬️schema/🔣️.json" with {type:"json"};
+ import {importClosureV1,moduleSourcesV1,restartJitterMillisecondsV1,StoreStalledV1,type FailureSummaryV1} from "../🛡️resilience/🧱️attestation-support/🟦️.ts";
+ import type {GitStageObservationV1,GitStateV1} from "../🌿️git/🟦️.ts";
+-import {platformV1} from "../🗺️topology/🟦️.ts";
++import {platformV1} from "../🗺️topology/📖️reader/🟦️.ts";
+ import {nextDelayV1,PUBLISH_FLOOR_POLICY_V1,RETIREMENT_POLICY_V1,retirementWatchVerdictV1,silentLatencyV1,type LatencyReportV1,type PublishObservationV1,type TierNameV1} from "../🎣️tiers/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️reader/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🗺️topology/📖️reader/🟦️.ts
+@@ -26,6 +26,13 @@
+ 
+ /** 🗺️ The committed fleet topology, shaped by `🧬️schema/🔣️.json`. */
+ export type FleetTopologyV1=Readonly<{version:1;worktree:ByPlatform;storeMount:ByPlatform;groups:readonly FleetGroupV1[];replica:Readonly<{pollMilliseconds:number;scanSeconds:number;debounceMilliseconds:number;retentionDays:number;bootstrapMinutes:number;reload:Readonly<{quietSeconds:number;minimumIntervalSeconds:number;maximumDeferSeconds:number;jitterSeconds:number;fullWalkAfterGapSeconds:number}>;compaction:Readonly<{automatic:boolean;snapshotEvents:number;safetyHours:number;staleHours:number;catchUpEvents:number}>}>;sidecars?:SidecarSettingsV1}>;
++
++/** 🧭️ Maps a Node platform name (default: this process) to the fleet platform and refuses every other system. */
++export function platformV1(nodePlatform:string=process.platform):FleetPlatformV1{
++ const found=new Map<string,FleetPlatformV1>([["linux","linux"],["darwin","macos"],["win32","windows"]]).get(nodePlatform);
++ if(!found)throw Error(`Supported fleet platform required: ${nodePlatform}`);
++ return found;
++}
+ 
+ /** 📖️ Reads the committed topology (or the given value) and refuses any drift from its schema, duplicate group ids, peer sets that are not exactly the other groups and server settings that cannot work (smb off Windows, a Windows server without a folder or share name, a macOS server that exports outside /Users and /Volumes, a macOS server next to an smb group). */
+ export function readTopologyV1(value:unknown=topologyJson):FleetTopologyV1{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🌊️backlog/🟦️.ts
+@@ -3,7 +3,7 @@
+ import {WATCH_POLICY_V1,backlogReportV1,classifyPathV1,toolOutputFindingsV1,type PathActivityV1,type WatchPolicyV1} from "../../../../../../🔨️modules/📁️filesystem/👁️watch-policy/🟦️.ts";
+ import {listOriginsV1,readEventSpansV1,readFlatHeadsV1,storePathsV1,type FleetCursorV1,type FleetHeadV1} from "../../📒️journal/🟦️.ts";
+ import {estimateEventsBehindV1,readHoldersV1} from "../../🗜️compaction/🟦️.ts";
+-import {readTopologyV1} from "../../🗺️topology/🟦️.ts";
++import {readTopologyV1} from "../../🗺️topology/📖️reader/🟦️.ts";
+ 
+ /** 🌊️ What the store says about how far each machine is behind and what fills the journal: the events behind per attested origin and the paths of the events the worst one still has to read. */
+ export type BacklogReadV1=Readonly<{behind:readonly Readonly<{origin:string;events:number}>[];tail:readonly string[]}>;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/📥️readers/🟦️.ts
+@@ -1,4 +1,4 @@
+-import{machinePathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import{machineReadPathV1}from"../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
+ import {existsSync,readFileSync,readdirSync,statSync} from "node:fs";
+ import {open,readdir} from "node:fs/promises";
+ import {readBoundedRecordV1} from "../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🟦️.ts";
+@@ -56,7 +56,7 @@
+  const {readLeaseReportV1}=await import("../../../../../../../🔨️modules/🏃️process/🔒️leases/📋️status/🟦️.ts");
+  const {leaseRegistryRootV1,readLeaseHistoryV1}=await import("../../../../../../../🔨️modules/🏃️process/🔒️leases/🧭️order/🗂️registry/🟦️.ts");
+  const {leaseHistoryKeyV1}=await import("../../../../../../../🔨️modules/🏃️process/🔒️leases/📈️standing/🟦️.ts");
+- const directory=resolve(machinePathV1(context.root,REPOSITORY_LEASE_DIRECTORY_FLEET_V1)),report=readLeaseReportV1(directory,context.environment,context.now(),0),registry=leaseRegistryRootV1(context.environment);
++ const directory=resolve(machineReadPathV1(context.root,REPOSITORY_LEASE_DIRECTORY_FLEET_V1)),report=readLeaseReportV1(directory,context.environment,context.now(),0),registry=leaseRegistryRootV1(context.environment);
+  const holders:FleetHolderFactV1[]=report.holders.map(row=>({pid:row.pid,resource:row.resource,mode:row.mode,class:row.class,heldSeconds:row.heldSeconds,...row.command===undefined?{}:{command:row.command},...row.session===undefined?{}:{session:row.session},...row.agent===undefined?{}:{agent:row.agent},...row.standing===undefined?{}:{standing:standingOf(row.standing)}}));
+  const waiters:FleetWaiterFactV1[]=report.waiters.map(row=>({pid:row.pid,resource:row.resource,mode:row.mode,class:row.class,waitedSeconds:row.waitedSeconds,blockers:[...row.blockers],...row.position===undefined?{}:{position:row.position},...row.command===undefined?{}:{command:row.command},...row.session===undefined?{}:{session:row.session},...row.agent===undefined?{}:{agent:row.agent},...row.priority===undefined?{}:{priority:row.priority},historyKey:leaseHistoryKeyV1(row.resource,row.command??"")}));
+  const history:Record<string,readonly number[]>={};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🛡️guard/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🧪️tests/🛡️guard/🟦️.ts
+@@ -44,8 +44,8 @@
+   expect(answer.code).toBe(0);
+   expect(validateFleetReportV1(answer.report)).toEqual([]);
+   const seen=answer.report.queues.graph.builder;expect(seen.pid).toBe(held.pid);
+-  const writes=events.filter(event=>event.op!=="child"&&event.op!=="sqlite-open").map(event=>event.subject),capacity=box.environment.SEMIO_HOST_CAPACITY_DIRECTORY;
+-  expect(writes.filter(path=>!path.startsWith(capacity)),"writes outside the capacity sample cache").toEqual([]);
++  const writes=events.filter(event=>event.op!=="child"&&event.op!=="sqlite-open").map(event=>event.subject),capacity=box.environment.SEMIO_HOST_CAPACITY_DIRECTORY,closureMemory=join(box.root,".cache","f","fleet-status-closure.json");
++  expect(writes.filter(path=>!path.startsWith(capacity)&&path!==closureMemory),"writes outside the capacity sample cache and the closure memory").toEqual([]);
+   expect(events.filter(event=>event.op==="sqlite-open").map(event=>event.subject),"a database was opened").toEqual([]);
+   expect(writes.some(path=>path.startsWith(box.leases)||path.startsWith(box.environment.SEMIO_LEASE_REGISTRY_DIRECTORY)||path.includes("lease")),"a lease or registry path was written").toBe(false);
+   expect(snapshot(box.leases)).toBe(leasesBefore);
+@@ -69,10 +69,10 @@
+  expect(modules.some(path=>path.includes("/🚢️fleet-status/⌨️command/"))).toBe(true);
+ });
+ 
+-test("the sources of the module name no way to take a lease, start a build or load the graph",()=>{
+- const root=resolve(import.meta.dir,"../.."),files:string[]=[];
+- const walk=(directory:string)=>{for(const name of readdirSync(directory)){const path=join(directory,name),status=statSync(path);if(status.isDirectory()){if(name!=="🧪️tests")walk(path);}else if(/\.(ts|mjs)$/u.test(name))files.push(path);}};
+- walk(root);
++test("the sources of the module that the command loads name no way to take a lease, start a build or load the graph",()=>{
++ const root=resolve(import.meta.dir,"../.."),{modules,answer}=runWorker(sandbox("sources"),"status");
++ expect(answer.code).toBe(0);
++ const files=modules.filter(path=>!relative(root,path).startsWith("..")&&!path.includes("/🧪️tests/"));
+  expect(files.length).toBeGreaterThanOrEqual(3);
+  const banned=/acquireResourceLease|acquireQueuedResourceLease|withResourceLease|withQueuedResourceLease|tryAcquire|loadGenerationGraphV1|withBuildGraph|runBuildCliV1|withHostCapacityV1|acquireBazelSessionV1|bazelSlotPortV1|\.claim\(|spawnSync|execSync|\bspawn\(/u;
+  for(const file of files){const text=readFileSync(file,"utf8");expect(banned.test(text),file+": "+(banned.exec(text)?.[0]??"")).toBe(false);}

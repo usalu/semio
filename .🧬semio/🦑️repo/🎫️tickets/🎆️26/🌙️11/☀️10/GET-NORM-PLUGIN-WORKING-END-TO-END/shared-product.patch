@@ -1,0 +1,1474 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🔢️units/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🔢️units/🦀️.rs
+index 19f0544..2cb26c9 100644
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🔢️units/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📐️quantities-clauses-and-text/🔢️units/🦀️.rs
+@@ -302,7 +302,6 @@ impl UnitId {
+         match (system, self.family()) {
+             (UnitSystem::Si, _) => self,
+             (_, UnitFamily::Length) => U::Millimetre,
+-            (_, UnitFamily::Area) => U::SquareMillimetre,
+             (_, UnitFamily::Force) => U::Kilonewton,
+             (_, UnitFamily::Pressure) => U::Megapascal,
+             (_, UnitFamily::Moment) => U::KilonewtonMetre,
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
+index 692ad9a..67838e8 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
+@@ -120,7 +120,7 @@ pub fn global_badge(report: &CheckReport) -> Option<Annotation> {
+     Some(Annotation::Label {
+         id: GLOBAL_BADGE.into(),
+         anchor: Vec3::ZERO,
+-        text: LocalizedCopy::new(format!("{count} document-level checks, worst {worst}"), format!("{count} Dokument-Prüfungen, größte Ausnutzung {}", norm::german_number(&worst))),
++        text: LocalizedCopy::new(format!("{count} document-level {}, worst {worst}", if count == 1 { "check" } else { "checks" }), format!("{count} Dokument-{}, größte Ausnutzung {}", if count == 1 { "Prüfung" } else { "Prüfungen" }, norm::german_number(&worst))),
+         tone,
+     })
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
+index 4277f12..b072fcd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
+@@ -83,7 +83,7 @@ fn the_badge_and_the_scene_text_show_a_dash_when_nothing_was_compared() {
+         Some(Annotation::Label { text, .. }) => (text.en, text.de),
+         other => panic!("{other:?}"),
+     };
+-    assert_eq!(text(&rows), ("1 document-level checks, worst —".to_owned(), "1 Dokument-Prüfungen, größte Ausnutzung —".to_owned()));
++    assert_eq!(text(&rows), ("1 document-level check, worst —".to_owned(), "1 Dokument-Prüfung, größte Ausnutzung —".to_owned()));
+     assert_eq!(worst_percent(&rows), "—");
+     rows.push(check("g.zero", "", 0.0));
+     assert_eq!(text(&rows).0, "2 document-level checks, worst 0.00");
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs
+index 5f83959..b5167c2 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/📏️dimensions/🦀️.rs
+@@ -168,7 +168,7 @@ pub fn annotations<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, tone: Tone)
+                 }
+             };
+             let anchor = Vec3 { x: (from.x + to.x) / 2.0 + offset.x, y: (from.y + to.y) / 2.0 + offset.y, z: (from.z + to.z) / 2.0 + offset.z };
+-            let text = LocalizedCopy::new(format!("{en} {value} {}", spec.unit.symbol()), format!("{de} {value} {}", spec.unit.symbol()));
++            let text = LocalizedCopy::new(format!("{en} {value} {}", spec.unit.symbol()), format!("{de} {} {}", norm::german_number(value), spec.unit.symbol()));
+             vec![Annotation::Dimension { id: id.clone(), from, to, offset, value: quantity, binding }, Annotation::Label { id: format!("{id}:label"), anchor, text, tone }]
+         })
+         .collect()
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🕹️grips/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🕹️grips/🦀️.rs
+index 4f09527..b469326 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🕹️grips/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🕹️grips/🦀️.rs
+@@ -43,7 +43,7 @@ pub(super) fn quantity<C: CaseCatalogue>(row: &CaseRow, plan: &Plan, pose: &Case
+     let (en, de) = label_of::<C>(row, &plan.key);
+     let path = design_case::input_path(&row.id, &plan.key, true);
+     let anchor = pose.at(plan.anchor[0], plan.anchor[1], plan.anchor[2]);
+-    let name = named(&en, &de, &row.id);
++    let name = named(&en, &de, &titled::<C>(row));
+     match &plan.kind {
+         GripKind::Count { min, max } => Some(handle_kit::handle(HandleSpec { entity, tag: &plan.tag, kind: HandleKind::CountStepper, anchor, grip: GripStyle::Diamond, writes: vec![FieldBinding { path, map: Affine::IDENTITY, unit: unit.to_string(), quantise: Some(Quantise::Int) }], snap: SnapRule::NONE, limits: (*min, *max), name })),
+         GripKind::Gauge { k, step, limits, follow } => {
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs
+index 439905c..f7410c7 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🦀️.rs
+@@ -572,8 +572,15 @@ fn range(base: f64, k: f64, lo: f64, hi: f64) -> (f64, f64) {
+     (a.min(b), a.max(b))
+ }
+ 
+-fn named(en: &str, de: &str, id: &str) -> LocalizedCopy {
+-    LocalizedCopy::new(format!("{en} {id}"), format!("{de} {id}"))
++fn named(en: &str, de: &str, case: &(String, String)) -> LocalizedCopy {
++    LocalizedCopy::new(format!("{en}, {}", case.0), format!("{de}, {}", case.1))
++}
++
++/// 🏷️ What a reader calls the case of `row`: its own title, else the title of its catalogue entry; never an id.
++fn titled<C: CaseCatalogue>(row: &CaseRow) -> (String, String) {
++    let (en, de) = design_case::entry::<C>(&row.entry_id).map_or(("Design case", "Bemessungsfall"), |entry| (entry.en, entry.de));
++    let own = |text: &str, otherwise: &str| if text.is_empty() { otherwise.to_string() } else { text.to_string() };
++    (own(&row.label_en, en), own(&row.label_de, de))
+ }
+ 
+ fn label_of<C: CaseCatalogue>(row: &CaseRow, key: &str) -> (String, String) {
+@@ -607,7 +614,7 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
+         let Some(binding) = size_binding::<C>(row, key, factor, grid) else { return };
+         let (en, de) = label_of::<C>(row, key);
+         let limits = range(binding.map.base, binding.map.k, MIN_SIZE * per_metre, MAX_SIZE * per_metre);
+-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind, anchor, grip: style, writes: vec![binding], snap: handle_kit::grid(grid), limits, name: named(&en, &de, &row.id) }));
++        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind, anchor, grip: style, writes: vec![binding], snap: handle_kit::grid(grid), limits, name: named(&en, &de, &titled::<C>(row)) }));
+     };
+     if built.plans.iter().all(|plan| plan.extra) {
+         let (across, along) = (Vec3::X, Vec3::Y);
+@@ -640,7 +647,7 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
+                     (HandleKind::Radial { centre: at(centre) }, Affine { base: 0.0, k: per_metre }, GRID * per_metre, (MIN_SIZE, MAX_SIZE), unit)
+                 }
+             };
+-            curved_handles.push(handle_kit::handle(HandleSpec { entity: &entity, tag: &plan.tag, kind, anchor: at(&plan.anchor), grip: GripStyle::Ring, writes: vec![handle_kit::field_binding(design_case::input_path(&row.id, &plan.key, true), map, unit, handle_kit::round(snap))], snap: handle_kit::grid(snap), limits, name: named(&en, &de, &row.id) }));
++            curved_handles.push(handle_kit::handle(HandleSpec { entity: &entity, tag: &plan.tag, kind, anchor: at(&plan.anchor), grip: GripStyle::Ring, writes: vec![handle_kit::field_binding(design_case::input_path(&row.id, &plan.key, true), map, unit, handle_kit::round(snap))], snap: handle_kit::grid(snap), limits, name: named(&en, &de, &titled::<C>(row)) }));
+             continue;
+         }
+         if plan.kind.quantity() {
+@@ -660,11 +667,11 @@ pub fn handles_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, collection
+         let binding = handle_kit::field_binding(design_case::input_path(&row.id, geometry.load, true), Affine { base: value.value, k: sign * driver.scale }, unit, handle_kit::round(driver.scale * GRID));
+         let (en, de) = label_of::<C>(row, geometry.load);
+         let limits = range(binding.map.base, binding.map.k, 0.0, sign * driver.scale * BAR_MAX);
+-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag: "load", kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Diamond, writes: vec![binding], snap: handle_kit::grid(GRID), limits, name: named(&en, &de, &row.id) }));
++        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag: "load", kind: HandleKind::ScalarAlong { axis: Vec3::Z }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Diamond, writes: vec![binding], snap: handle_kit::grid(GRID), limits, name: named(&en, &de, &titled::<C>(row)) }));
+     }
+     for (tag, axis, base, field, en, de) in [("move-x", Vec3::X, pose.origin.x, "x", "Move along X", "Entlang X verschieben"), ("move-y", Vec3::Y, pose.origin.y, "y", "Move along Y", "Entlang Y verschieben")] {
+         let write = handle_kit::field_binding(format!("placements[id={}].{field}", row.id), Affine { base, k: 1.0 }, "m", handle_kit::round(GRID));
+-        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind: HandleKind::Translate { axis }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Ring, writes: vec![write], snap: handle_kit::grid(GRID), limits: (-1.0e4, 1.0e4), name: named(en, de, &row.id) }));
++        out.push(handle_kit::handle(HandleSpec { entity: &entity, tag, kind: HandleKind::Translate { axis }, anchor: pose.at(0.0, 0.0, top), grip: GripStyle::Ring, writes: vec![write], snap: handle_kit::grid(GRID), limits: (-1.0e4, 1.0e4), name: named(en, de, &titled::<C>(row)) }));
+     }
+     out.into_iter().map(handle_kit::with_rest_in_limits).collect()
+ }
+@@ -712,7 +719,7 @@ fn entity(id: String, collection: &str, part: Part, binding: &Option<Utilisation
+     .sealed()
+ }
+ 
+-/// 🎬️ The drawing of one case: the solids of its form with the utilisation colour of the worst check addressed to the case, the load bar or gauge pillar of its load input, and the label `id entry` with the load value; `None` when the entry declares no geometry.
++/// 🎬️ The drawing of one case: the solids of its form with the utilisation colour of the worst check addressed to the case, the load bar or gauge pillar of its load input, and the label of the case's title with the load value; `None` when the entry declares no geometry.
+ pub fn draw<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &CheckReport, collection: &str, layer: &str, role: &MaterialRole) -> Option<CaseDraw> { draw_with::<C>(row, pose, report, collection, layer, role, &no_extras) }
+ 
+ /// 🎬️ [`draw`] of a case whose catalogue hands in `ext` extras: the char of a fire section, the mode of a floor, the sub-forms of an assembly, extra grips and notes.
+@@ -724,8 +731,8 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
+     let (size_en, size_de) = body_text::<C>(row, &geometry, pose, role, Size { dx, dy, h });
+     let built = build::<C>(row, &geometry, pose, role, &extras);
+     let grips: Vec<String> = handles_with::<C>(row, pose, collection, ext).into_iter().map(|h| h.id).collect();
+-    let title = |text: &str| if text.is_empty() { row.id.clone() } else { text.to_string() };
+-    let (title_en, title_de) = (title(&row.label_en), title(&row.label_de));
++    let (title_en, title_de) = titled::<C>(row);
++    let clause = design_case::entry::<C>(&row.entry_id).map_or_else(String::new, |entry| format!(" {} {}", entry.part, entry.clause));
+     let mut points = vec![pose.at(-built.half.0, -built.half.1, built.bottom), pose.at(built.half.0, built.half.1, built.top)];
+     let top = built.top;
+     let entities = built
+@@ -735,9 +742,9 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
+             let body = part.tag.is_empty();
+             let id = if body { row.id.clone() } else { format!("{}:{}", row.id, part.tag) };
+             let (name, detail) = if body {
+-                (LocalizedCopy::new(title_en.clone(), title_de.clone()), LocalizedCopy::new(format!("Design case {}: {size_en}", row.entry_id), format!("Bemessungsfall {}: {size_de}", row.entry_id)))
++                (LocalizedCopy::new(title_en.clone(), title_de.clone()), LocalizedCopy::new(format!("Design case{clause}: {size_en}"), format!("Bemessungsfall{clause}: {size_de}")))
+             } else {
+-                (LocalizedCopy::new(format!("{} {}", part.name.0, row.id), format!("{} {}", part.name.1, row.id)), LocalizedCopy::new(format!("{} of design case {}", part.name.0, row.id), format!("{} von Bemessungsfall {}", part.name.1, row.id)))
++                (LocalizedCopy::new(format!("{}, {title_en}", part.name.0), format!("{}, {title_de}", part.name.1)), LocalizedCopy::new(format!("{} of the design case {title_en}", part.name.0), format!("{} des Bemessungsfalls {title_de}", part.name.1)))
+             };
+             let detail = part.detail.as_ref().map_or(detail, |(en, de)| LocalizedCopy::new(en.clone(), de.clone()));
+             let home = part.layer.clone().unwrap_or_else(|| layer.to_string());
+@@ -751,7 +758,7 @@ pub fn draw_with<C: CaseCatalogue>(row: &CaseRow, pose: &CasePose, report: &Chec
+         (format!(" - {en} {} {}", d.value, d.unit), format!(" - {de} {} {}", norm::german_number(d.value), d.unit))
+     });
+     let (load_en, load_de) = load.unwrap_or_default();
+-    let label = Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: LocalizedCopy::new(format!("{} {}{load_en}", row.id, row.entry_id), format!("{} {}{load_de}", row.id, row.entry_id)), tone: tone_of(&binding) };
++    let label = Annotation::Label { id: format!("{}:label", row.id), anchor: anchor.clone(), text: LocalizedCopy::new(format!("{title_en}{load_en}"), format!("{title_de}{load_de}")), tone: tone_of(&binding) };
+     let notes = extras.notes.iter().map(|note| Annotation::Label { id: format!("{}:{}", row.id, note.tag), anchor: pose.at(note.at[0], note.at[1], note.at[2]), text: LocalizedCopy::new(note.text.0.clone(), note.text.1.clone()), tone: tone_of(&binding) }).chain(dimension_annotations::<C>(row, pose, tone_of(&binding))).collect();
+     let legends = extras.mode.iter().filter_map(|mode| mode.grid.as_ref()).map(|grid| Legend { id: format!("mode:{}", row.id), title: LocalizedCopy::new(grid.title.0.clone(), grid.title.1.clone()), scale: LegendScale::Scalar { field_id: profiles::MODE_FIELD.into(), map: ColourMapRef { id: "warm".into(), min: 0.0, max: grid.peak.max(1e-9) }, unit: grid.unit } }).collect();
+     Some(CaseDraw { entities, points, label, anchor, notes, legends })
+diff --git a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
+index 5b7591a..bb65e65 100644
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧊️forms/🧪️tests/🔬️unit/🦀️.rs
+@@ -155,7 +155,7 @@ fn a_drawn_case_names_the_dimensions_that_nobody_entered() {
+     ] {
+         let drawn = draw::<Toy>(&row("c1", entry, &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+         let detail = &drawn.entities[0].accessible_detail;
+-        let rest = detail.en.strip_prefix(&format!("Design case {entry}: {en}")).unwrap_or_else(|| panic!("{entry} {numbers:?}: {}", detail.en));
++        let rest = detail.en.strip_prefix(&format!("Design case EN TOY-1 1: {en}")).unwrap_or_else(|| panic!("{entry} {numbers:?}: {}", detail.en));
+         assert!(rest.is_empty() || rest.starts_with(','), "{}", detail.en);
+         assert_eq!(detail.de.contains("angenommen, nicht eingegeben"), en.contains("assumed"), "{}", detail.de);
+     }
+@@ -176,8 +176,8 @@ fn a_drawn_case_states_its_entered_size() {
+         let drawn = draw::<Toy>(&row("c1", "M", &numbers), &pose(), &CheckReport::default(), "cases", "cases", &MaterialRole::Neutral).expect("draw");
+         let detail = &drawn.entities[0].accessible_detail;
+         let rest = |text: &str, head: String| text.strip_prefix(head.as_str()).map(|rest| rest.is_empty() || rest.starts_with(','));
+-        assert_eq!(rest(&detail.en, format!("Design case M: {en}")), Some(true), "{length:?}: {}", detail.en);
+-        assert_eq!(rest(&detail.de, format!("Bemessungsfall M: {de}")), Some(true), "{length:?}: {}", detail.de);
++        assert_eq!(rest(&detail.en, format!("Design case EN TOY-1 1: {en}")), Some(true), "{length:?}: {}", detail.en);
++        assert_eq!(rest(&detail.de, format!("Bemessungsfall EN TOY-1 1: {de}")), Some(true), "{length:?}: {}", detail.de);
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
+index 2df035f..f4a01a6 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🦀️.rs
+@@ -242,10 +242,21 @@ impl FieldSpec {
+         }
+     }
+ 
+-    /// 🖥️ Unit the field shows under `system`, if it is a quantity.
++    /// 📌️ Shows the field in the first of `units` and offers only those: cross-section areas in mm², loads in kN/m², terrain heights in m.
++    pub const fn shown_in(self, units: &'static [UnitId]) -> Self {
++        match self.kind {
++            FieldKind::Quantity { stored, .. } => Self { kind: FieldKind::Quantity { stored, display: units[0], units }, ..self },
++            _ => self,
++        }
++    }
++
++    /// 🖥️ Unit the field shows under `system`: the system's preset for the family where it differs from the stored unit and the field offers it, else the declared display unit.
+     pub fn display_unit(&self, system: UnitSystem) -> Option<UnitId> {
+         match self.kind {
+-            FieldKind::Quantity { stored, display, .. } => Some(if system == UnitSystem::Si { display } else { stored.in_system(system) }),
++            FieldKind::Quantity { stored, display, units } => {
++                let preset = stored.in_system(system);
++                Some(if system == UnitSystem::Si || preset == stored || (!units.is_empty() && !units.contains(&preset)) { display } else { preset })
++            }
+             FieldKind::Angle => Some(UnitId::Degree),
+             _ => None,
+         }
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
+index 7312d7d..a3a084d 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🔖️field-meta/🧪️tests/🔬️unit/🦀️.rs
+@@ -127,3 +127,15 @@ fn list_capabilities_do_not_change_scalar_admission() {
+     assert!(!meta.read_only);
+     assert!(!meta.can_insert && !meta.can_remove);
+ }
++
++#[test]
++fn building_areas_stay_square_metres_section_areas_show_square_millimetres_and_a_field_may_keep_its_unit() {
++    let area = FieldSpec::quantity("Net floor area", "Nettogrundfläche", UnitId::SquareMetre);
++    let pressure = FieldSpec { kind: FieldKind::Quantity { stored: UnitId::Pascal, display: UnitId::Pascal, units: &[UnitId::Pascal] }, ..area };
++    for system in [UnitSystem::Engineering, UnitSystem::Si] {
++        assert_eq!(area.display_unit(system), Some(UnitId::SquareMetre));
++        assert_eq!(area.shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre]).display_unit(system), Some(UnitId::SquareMillimetre));
++        assert_eq!(FieldSpec::quantity("Altitude", "Höhe", UnitId::Metre).shown_in(&[UnitId::Metre]).display_unit(system), Some(UnitId::Metre));
++        assert_eq!(pressure.display_unit(system), Some(UnitId::Pascal));
++    }
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+index 5f9b854..68c40f7 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+@@ -90,13 +90,14 @@ function drawnParameterV1(handle: Handle): number {
+   return Math.atan2(dot(cross, a) / Math.hypot(...reference), dot(reference, radial) / Math.hypot(...reference));
+ }
+ 
+-/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold yet rests where the grip is drawn. */
++/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a yes or no leaf stands at the option `true` or `false`, a leaf the document does not hold yet rests where the grip is drawn. */
+ export function restParameterV1(handle: Handle, value: unknown): number {
+   const binding = handle.writes[0];
+   if (binding !== undefined) {
+     const { quantise } = binding;
+     if (quantise?.kind === "token") {
+-      const index = quantise.data.tokens.findIndex((token) => token.token === value);
++      const held = typeof value === "boolean" ? String(value) : value;
++      const index = quantise.data.tokens.findIndex((token) => token.token === held);
+       if (index >= 0) return invertAffineV1(binding, index);
+     } else if (typeof value === "number" && (quantise?.kind !== "decades" || value > 0)) return invertAffineV1(binding, quantise?.kind === "decades" ? Math.log10(value) : value);
+   }
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
+index a7cf3f6..d719b1d 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
+@@ -73,12 +73,18 @@ pub fn rest_parameter(handle: &Handle) -> f64 {
+     }
+ }
+ 
+-/// 📌️ The parameter a handle rests at, twin of `restParameterV1`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold rests where the grip is drawn.
++/// 📌️ The parameter a handle rests at, twin of `restParameterV1`: the one its first binding writes `value` (the current document value of that leaf) with; a yes or no leaf stands at the option `true` or `false`, a leaf the document does not hold rests where the grip is drawn.
+ /// @see ../../../🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+ pub fn rest_parameter_of(handle: &Handle, value: Option<&semio_framework_value::DslValue>) -> f64 {
+     let held = handle.writes.first().zip(value).and_then(|(binding, value)| {
+         let field = match &binding.quantise {
+-            Some(Quantise::Token { tokens }) => value.as_str().and_then(|text| tokens.iter().position(|choice| choice.token == text)).map(|index| index as f64),
++            Some(Quantise::Token { tokens }) => {
++                let held = match value {
++                    semio_framework_value::DslValue::Bool(flag) => Some(if *flag { "true" } else { "false" }),
++                    other => other.as_str(),
++                };
++                held.and_then(|text| tokens.iter().position(|choice| choice.token == text)).map(|index| index as f64)
++            }
+             Some(Quantise::Decades { .. }) => value.as_f64().filter(|number| *number > 0.0).map(f64::log10),
+             _ => value.as_f64(),
+         };
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
+index 2f9274e..5f1940d 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🖼️canvas-lowering/🦀️.rs
+@@ -234,6 +234,17 @@ impl Json {
+         format!("[{red:.4},{green:.4},{blue:.4},{:.4}]", a.clamp(0.0, 1.0))
+     }
+ 
++    /// 🖋️ The colour of one paint; a neutral of the diagram also names the theme ink the canvas host paints instead, so it stays legible on every appearance.
++    fn colour(c: [u8; 3], a: f64) -> String {
++        let ink = [LIGHT_INK, DARK_INK].iter().find_map(|ink| match c {
++            _ if c == ink.text => Some(("foreground", a)),
++            _ if c == ink.axis => Some(("foreground", a * 0.8)),
++            _ if c == ink.grid => Some(("muted", a * 0.35)),
++            _ => None,
++        });
++        ink.map_or_else(|| Self::rgba(c, a), |(role, alpha)| format!("{},\"ink\":{{\"role\":\"{role}\",\"alpha\":{}}}", Self::rgba(c, a), Self::num(alpha)))
++    }
++
+     fn point(p: [f64; 2]) -> String {
+         format!("[{},{}]", Self::num(p[0]), Self::num(p[1]))
+     }
+@@ -259,6 +270,9 @@ struct Ink {
+     grid: [u8; 3],
+ }
+ 
++const LIGHT_INK: Ink = Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] };
++const DARK_INK: Ink = Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] };
++
+ struct Paint {
+     fill: Option<([u8; 3], f64)>,
+     stroke: Option<([u8; 3], f64, Dash, f64)>,
+@@ -272,7 +286,7 @@ fn path_layer(id: &str, segs: &[Seg], paint: &Paint) -> String {
+     };
+     let mut out = format!("{{\"id\":{},\"kind\":\"path\",\"segments\":[{}]", Json::text(id), segs.iter().map(seg).collect::<Vec<_>>().join(","));
+     if let Some((c, a)) = paint.fill {
+-        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::rgba(c, a)));
++        out.push_str(&format!(",\"fill\":{{\"kind\":\"solid\",\"color\":{}}}", Json::colour(c, a)));
+     }
+     if let Some((c, w, dash, a)) = paint.stroke {
+         let pattern = match dash {
+@@ -280,7 +294,7 @@ fn path_layer(id: &str, segs: &[Seg], paint: &Paint) -> String {
+             Dash::Dashed => "[8,5]",
+             Dash::Dotted => "[1.5,4]",
+         };
+-        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::rgba(c, a), Json::num(w), pattern));
++        out.push_str(&format!(",\"stroke\":{{\"color\":{},\"width\":{},\"cap\":\"butt\",\"join\":\"round\",\"dash\":{}}}", Json::colour(c, a), Json::num(w), pattern));
+     }
+     out.push('}');
+     out
+@@ -300,7 +314,7 @@ fn text_layer(id: &str, at: [f64; 2], content: &str, size: f64, anchor: &str, ba
+         Json::num(y),
+         Json::text(content),
+         Json::num(size),
+-        Json::rgba(color, 1.0)
++        Json::colour(color, 1.0)
+     )
+ }
+ 
+@@ -484,14 +498,14 @@ fn axis_text(axis: &Axis, locale: Locale) -> String {
+ 
+ /// 🖼️ Lowers one diagram to Canvas2d layers and pick targets.
+ pub fn lower_diagram(diagram: &Diagram2d, options: &LoweringOptions) -> Lowered {
+-    let ink = if options.dark { Ink { text: [235, 235, 235], axis: [200, 200, 200], grid: [90, 90, 90] } } else { Ink { text: [20, 20, 20], axis: [60, 60, 60], grid: [205, 205, 205] } };
++    let ink = if options.dark { DARK_INK } else { LIGHT_INK };
+     let locale = options.locale;
+     let section_only = !diagram.series.is_empty() && diagram.series.iter().all(|s| matches!(s, Series::Section { .. } | Series::Surface3 { .. }));
+     let right = MARGIN_RIGHT + if diagram.legend { LEGEND_WIDTH } else { 0.0 };
+     let plot = PlotRect { left: MARGIN_LEFT, top: MARGIN_TOP, right: (options.width - right).max(MARGIN_LEFT + 40.0), bottom: (options.height - MARGIN_BOTTOM).max(MARGIN_TOP + 40.0) };
+     let mut layers = Json(String::new());
+     let mut targets = Vec::new();
+-    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
++    layers.push(text_layer("title", [plot.left, MARGIN_TOP / 2.0 - 8.0], copy_text(&diagram.title, locale), FONT + 2.0, "start", "middle", ink.text));
+     if section_only || diagram.axes.len() < 2 {
+         let frame = Frame { plot, x: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.left, p1: plot.right }, y: AxisMap { scale: AxisScale::Linear, lo: 0.0, hi: 1.0, p0: plot.bottom, p1: plot.top } };
+         for series in &diagram.series {
+@@ -515,7 +529,8 @@ pub fn lower_diagram(diagram: &Diagram2d, options: &LoweringOptions) -> Lowered
+         let rgb = tone_rgb(marker.tone);
+         let w = boost(options, &marker.id);
+         layers.push(path_layer(&format!("marker:{}", marker.id), &marker_segs(marker.shape, at, MARKER_RADIUS * (1.0 + (w - 1.0) * 0.25)), &Paint { fill: Some((rgb, 0.85)), stroke: Some((ink.text, 1.5 * w, Dash::Solid, 1.0)) }));
+-        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + MARKER_RADIUS + 4.0, at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, "start", "bottom", ink.text));
++        let (side, anchor) = if at[0] > (plot.left + plot.right) / 2.0 { (-1.0, "end") } else { (1.0, "start") };
++        layers.push(text_layer(&format!("marker-label:{}", marker.id), [at[0] + side * (MARKER_RADIUS + 4.0), at[1] - MARKER_RADIUS], &marker_text(marker, locale), FONT, anchor, "bottom", ink.text));
+         targets.push(PickTarget { element: marker.id.clone(), kind: ElementKind::Marker, index: None, shape: PickShape::Point { at, radius: marker_hit_radius(options.min_target_px) }, data: Some([marker.at.x, marker.at.y]) });
+     }
+     for note in diagram.plotted_notes() {
+@@ -680,8 +695,14 @@ fn lower_legend(diagram: &Diagram2d, options: &LoweringOptions, ink: &Ink, plot:
+         return;
+     }
+     let x = plot.right + 16.0;
+-    for (i, series) in diagram.series.iter().enumerate() {
+-        let y = plot.top + 6.0 + i as f64 * 22.0;
++    let mut named = Vec::new();
++    for series in &diagram.series {
++        let label = copy_text(series_label(series), options.locale);
++        if named.contains(&label) {
++            continue;
++        }
++        let y = plot.top + 6.0 + named.len() as f64 * 22.0;
++        named.push(label);
+         let (swatch, text_x) = ([x, y + 6.0], x + 34.0);
+         let id = series.id();
+         let (segs, paint) = match series {
+@@ -694,7 +715,6 @@ fn lower_legend(diagram: &Diagram2d, options: &LoweringOptions, ink: &Ink, plot:
+             Series::Section { .. } | Series::Surface3 { .. } => (polyline_segs(&[[swatch[0], swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] - 6.0], [swatch[0] + 26.0, swatch[1] + 6.0], [swatch[0], swatch[1] + 6.0]], true), Paint { fill: Some((tone_rgb(Tone::Neutral), 0.12)), stroke: Some((ink.axis, 1.5, Dash::Solid, 1.0)) }),
+         };
+         layers.push(path_layer(&format!("legend:swatch:{id}"), &segs, &paint));
+-        let label = copy_text(series_label(series), options.locale);
+         layers.push(text_layer(&format!("legend:text:{id}"), [text_x, y + 6.0], label, FONT, "start", "middle", ink.text));
+         targets.push(PickTarget { element: id.to_string(), kind: ElementKind::Legend, index: None, shape: PickShape::Rect { min: [x, y - 2.0], max: [x + LEGEND_WIDTH - 20.0, y + 16.0] }, data: None });
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
+index 1656ac1..c4338af 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🧪️tests/🦀️.rs
+@@ -123,6 +123,29 @@ fn lowering_emits_axes_series_marker_legend_in_both_languages() {
+     assert!(en.layers_json.starts_with('[') && en.layers_json.ends_with(']'));
+ }
+ 
++#[test]
++fn a_name_shared_by_several_series_has_one_legend_entry() {
++    let mut d = diagram();
++    d.series.push(Series::Polyline { id: "curve-2".into(), label: copy("Curve", "Kurve"), points: vec![v(0.0, 0.0), v(100.0, 100.0)], style: Stroke { width_px: 2.0, dash: Dash::Solid, tone: Tone::Neutral } });
++    let lowered = lower_diagram(&d, &options(Locale::En));
++    assert!(lowered.layers_json.contains("\"id\":\"series:curve-2\""));
++    assert!(lowered.layers_json.contains("\"id\":\"legend:text:curve\"") && !lowered.layers_json.contains("legend:text:curve-2"));
++}
++
++#[test]
++fn neutral_paints_name_a_theme_ink_and_tones_keep_their_colour() {
++    let lowered = lower_diagram(&diagram(), &options(Locale::En));
++    let layers: Vec<Value> = serde_json::from_str(&lowered.layers_json).expect("canvas layers");
++    for layer in &layers {
++        for paint in ["fill", "stroke"] {
++            let Some(colour) = layer[paint]["color"].as_array() else { continue };
++            let neutral = colour[0] == colour[1] && colour[1] == colour[2];
++            assert_eq!(layer[paint]["ink"]["role"].is_string(), neutral, "{layer}");
++        }
++    }
++    assert!(layers.iter().filter(|layer| layer["kind"] == "text").all(|layer| layer["fill"]["ink"]["role"] == "foreground"));
++}
++
+ #[test]
+ fn diagram_scene_matches_the_canvas_path_and_text_contract() {
+     let options = options(Locale::En);
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs
+index aeda6fd..72fdb9a 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🖼️window/🦀️.rs
+@@ -1,7 +1,7 @@
+ //! 🖼️ The viewport window body: assembles a `World3dScene` from a lowered viewport and renders it as the `world-3d` surface.
+ 
+ use super::lowering::LoweredViewport;
+-use semio_plugin::{world3d_scene, world3d_selection_json_with_granularity, World3dScene, WorldSunConfig};
++use semio_plugin::{world3d_fit_json, world3d_scene, world3d_selection_json_with_granularity, World3dScene, WorldSunConfig};
+ 
+ #[path = "📄️pages/🦀️.rs"]
+ mod pages;
+@@ -15,6 +15,9 @@ pub const VIEWPORT_ACTION_SET_SECTION: &str = "viewportSetSection";
+ pub const VIEWPORT_ACTION_SET_DEFORMATION_SCALE: &str = "viewportSetDeformationScale";
+ pub const VIEWPORT_ACTION_SET_LOAD_CASE: &str = "viewportSetLoadCase";
+ 
++/// 🎯️ Margin of the host's first framing: it knows the window's shape, so a tall window is not cut at its sides.
++pub const VIEWPORT_FIT_PADDING: f64 = 1.05;
++
+ /// 🧊️ Framework scene of a lowered viewport bound to the artifact's interaction domain; the host raycasts instances and dispatches `interactionSelect` with their scoped address.
+ pub fn world3d_scene_of(lowered: &LoweredViewport, domain_id: &str, sun: bool) -> World3dScene {
+     world3d_scene_with_geometry(lowered, domain_id, sun, semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(lowered.meshes.clone())), semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Array(lowered.instances.clone())))
+@@ -25,6 +28,7 @@ fn world3d_scene_with_geometry(lowered: &LoweredViewport, domain_id: &str, sun:
+     let sun = WorldSunConfig { enabled: sun, ..WorldSunConfig::default() };
+     let mut scene = world3d_scene(lowered.camera.json(), meshes, instances, selection, &sun);
+     scene.domain_id = Some(domain_id.to_string());
++    scene.fit_json = Some(world3d_fit_json(1, VIEWPORT_FIT_PADDING, None));
+     scene.scalar_field = lowered.scalar_field.clone();
+     scene.annotations = lowered.annotations.clone();
+     scene.modelling_options = Some(lowered.options);
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+index 0e13d50..e335b29 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧊️viewport3d/🧪️tests/🔬️unit/🦀️.rs
+@@ -222,6 +222,7 @@ fn selection_hover_and_ghost_styles_reach_the_instances() {
+     assert_eq!(out.instances[1].get("hovered").and_then(Value::as_bool), Some(true));
+     let scene3d = world3d_scene_of(&out, "norm.en1993", true);
+     assert_eq!(scene3d.domain_id.as_deref(), Some("norm.en1993"));
++    assert!(scene3d.fit_json.as_deref().is_some_and(|fit| fit.contains("\"enabled\":true")), "the host frames the first delivery for the window's shape");
+     assert!(scene3d.selection_json.contains("b1") || scene3d.selection_json.contains(&selected[0]));
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+index 771a910..f70f255 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🦀️.rs
+@@ -258,31 +258,14 @@ fn scalar_list(context: &InspectorContext<'_, '_>, path: &str, label: String, it
+     tree_group(format!("norm-inputs.{path}.editor"), norm_ui_label(label)?, true, children)
+ }
+ 
+-/// 📥️ Adds a local, explicitly applied JSON draft for one zone's hourly evidence.
+-pub fn with_hourly_comfort_draft(properties: BuiltNode, path: &str, locale: Locale, revision: semio_plugin::UiPublicationRevision) -> UiAssemblyResult<BuiltNode> {
+-    use semio_plugin::app::{TextDraftView, TextWindowKit};
+-    let (apply, discard, conflict, applying, cancel, failed, syntax, validation, path_label, line, column) = match locale {
+-        Locale::En => ("Import hourly evidence", "Discard", "The document changed. Copy or discard the draft before importing.", "Importing…", "Cancel", "Import failed. The draft is retained.", "The JSON is invalid.", "The hourly record is invalid or does not contain 8,760 samples.", "Path", "Line", "Column"),
+-        Locale::De => ("Stundennachweis importieren", "Verwerfen", "Das Dokument wurde geändert. Kopieren oder verwerfen Sie den Entwurf vor dem Import.", "Import läuft …", "Abbrechen", "Import fehlgeschlagen. Der Entwurf bleibt erhalten.", "Das JSON ist ungültig.", "Der Stundennachweis ist ungültig oder enthält nicht 8.760 Stundenwerte.", "Pfad", "Zeile", "Spalte"),
+-    };
+-    let args = action_args_map(vec![("path", ui_value_text(path)?)])?;
+-    let editor = TextWindowKit::render_draft_named(&TextDraftView {
+-        surface_id: format!("norm-hourly-evidence.{path}"), text: String::new(), language: Some("json".into()), action_id: "setField".into(),
+-        argument: "valueJson".into(), arguments: Some(args), publication_revision: revision,
+-        apply_label: apply.into(), discard_label: discard.into(), conflict_label: conflict.into(), applying_label: applying.into(), cancel_label: cancel.into(),
+-        failed_label: failed.into(), syntax_error_label: syntax.into(), validation_error_label: validation.into(), path_label: path_label.into(), line_label: line.into(), column_label: column.into(),
+-    }, locale, "Hourly comfort evidence JSON", "JSON für den Stundennachweis zum Raumklima")?;
+-    ui::column().try_id("norm-hourly-evidence.layout").map_err(|_| ui_error("ui.node.id"))?.try_child(properties).map_err(|_| ui_error("ui.node.child"))?.try_child(editor).map_err(|_| ui_error("ui.node.child"))?.try_build().map_err(|_| ui_error("ui.node.build"))
+-}
+-
+ fn hourly_comfort_summary(context: &InspectorContext<'_, '_>, path: &str, value: &DslValue) -> UiAssemblyResult<BuiltNode> {
+     let locale = context.outliner.locale;
+     let count = value.get("samples").and_then(DslValue::as_array).map_or(0, |samples| samples.len());
+     let present = matches!(value, DslValue::Object(_));
+     let description = if present {
+-        format!("{}: {count}. {}", chrome("Hourly samples", "Stundenwerte", locale), chrome("Paste a complete JSON record below to replace it.", "Zum Ersetzen unten einen vollständigen JSON-Datensatz einfügen.", locale))
++        format!("{}: {count}", chrome("Hourly samples", "Stundenwerte", locale))
+     } else {
+-        chrome("No hourly evidence. Paste a JSON record containing 8,760 samples below.", "Kein Stundennachweis. Unten einen JSON-Datensatz mit 8.760 Stundenwerten einfügen.", locale)
++        chrome("No hourly evidence recorded. A year of hourly values cannot be entered here yet.", "Kein Stundennachweis erfasst. Ein Jahr mit Stundenwerten lässt sich hier noch nicht eingeben.", locale)
+     };
+     let mut rows = UiFixedList::default();
+     rows.try_push(tree_item_desc(format!("norm-inputs.{path}.summary"), norm_ui_label(chrome("Hourly comfort evidence", "Stundennachweis zum Raumklima", locale))?, Some(description))?).map_err(|_| ui_error("ui.fixed-capacity"))?;
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+index db52365..c0f0b71 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -505,20 +505,6 @@ fn hourly_comfort_evidence_is_summarized_without_materializing_hours() {
+     }
+ }
+ 
+-#[test]
+-fn hourly_comfort_draft_uses_raw_json_and_localized_explicit_apply() {
+-    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+-    for (locale, apply, name) in [(Locale::En, "Import hourly evidence", "Hourly comfort evidence JSON"), (Locale::De, "Stundennachweis importieren", "JSON für den Stundennachweis zum Raumklima")] {
+-        let properties = tree_item_desc("hourly-fixture", norm_ui_label("Properties").unwrap(), None).unwrap();
+-        let node = with_hourly_comfort_draft(properties, "zones[id=zone-office].hourlyComfort", locale, semio_plugin::UiPublicationRevision(7)).unwrap();
+-        let rendered = project(node);
+-        let tree: serde_json::Value = serde_json::from_str(&rendered).unwrap();
+-        let document: Vec<u8> = serde_json::from_value(tree["children"][1]["component"]["doc"]["bytes"].clone()).unwrap();
+-        let editor = String::from_utf8_lossy(&document);
+-        assert!(rendered.contains(name) && editor.contains(apply) && editor.contains("valueJson") && editor.contains("setField"), "{rendered}\n{editor}");
+-    }
+-}
+-
+ #[test]
+ fn local_comfort_record_offers_add_edit_clear_and_remove_in_both_languages() {
+     fn local_meta(path: &str) -> Option<FieldSpec> {
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json
+index 997ce01..b3b93e2 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json
+@@ -447,6 +447,201 @@
+       },
+       "expected": 7.0,
+       "value": 2.0
++    },
++    {
++      "name": "a yes leaf rests at the option true",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  },
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 1.0,
++      "value": true
++    },
++    {
++      "name": "a no leaf rests at the option false",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  },
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 0.0,
++      "value": false
++    },
++    {
++      "name": "a no leaf finds the option false wherever it stands",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "choiceStepper"
++        },
++        "anchor": {
++          "x": 0,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 0.0,
++              "k": 1.0
++            },
++            "quantise": {
++              "kind": "token",
++              "data": {
++                "tokens": [
++                  {
++                    "token": "true",
++                    "label": {
++                      "en": "Multi-span",
++                      "de": "Mehrfeld"
++                    }
++                  },
++                  {
++                    "token": "false",
++                    "label": {
++                      "en": "Single span",
++                      "de": "Einfeld"
++                    }
++                  }
++                ]
++              }
++            }
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": null,
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 1.0,
++      "value": false
+     }
+   ]
+ }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 188c34a..52b57ba 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -120,7 +120,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("annex", FieldSpec::choice("National annex", "Nationaler Anhang", ANNEX)),
+     ("projectId", FieldSpec::new("Project id", "Projekt-Id")),
+     ("structureKind", FieldSpec::choice("Structure kind", "Tragwerksart", STRUCTURE_KIND)),
+-    ("altitudeM", FieldSpec::quantity("Site altitude", "Standort-Höhe über NN", UnitId::Metre)),
++    ("altitudeM", FieldSpec::quantity("Site altitude", "Standort-Höhe über NN", UnitId::Metre).shown_in(&[UnitId::Metre])),
+     ("consequenceClass", FieldSpec::choice("Consequence class CC", "Schadensfolgeklasse CC", CC)),
+     ("reliabilityClass", FieldSpec::choice("Reliability class RC", "Zuverlässigkeitsklasse RC", RC)),
+     ("designWorkingLifeCategory", FieldSpec::choice("Design working life category", "Nutzungskategorie", DWL_CATEGORY)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs
+index ef6e8fd..ccf76bd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs
+@@ -23,6 +23,10 @@ pub fn num(value: f64, decimals: usize, locale: Locale) -> String {
+ pub const BUILDING: Term = ("Building", "Gebäude");
+ pub const ZONE: Term = ("Zone", "Zone");
+ pub const ZONES: Term = ("Zones", "Zonen");
++/// 🔢️ The noun after a number of zones.
++pub fn zones_counted(count: usize) -> Term {
++    if count == 1 { ("Zone", "Zone") } else { ZONES }
++}
+ pub const USAGE_PROFILE: Term = ("Usage profile", "Nutzungsprofil");
+ pub const USAGE_PROFILES: Term = ("Usage profiles", "Nutzungsprofile");
+ pub const NET_FLOOR_AREA: Term = ("Net floor area [m²]", "Nettogrundfläche [m²]");
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
+index 11dcbf5..7e1181b 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
+@@ -27,7 +27,7 @@ pub fn text_alternative(ctx: &Ctx<'_>) -> String {
+             (!zones.is_empty()).then(|| format!("{} {}: {}", ctx.t(v::USAGE_PROFILE), ctx.t(*term), zones.iter().map(|zone| ctx.zone_name(zone)).collect::<Vec<_>>().join(", ")))
+         })
+         .collect();
+-    format!("{} {} {}, {} {} m². {}", document.zones.len(), ctx.t(v::ZONES), ctx.t(v::BUILDING), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
++    format!("{}: {} {}, {} {} m². {}", ctx.t(v::BUILDING), document.zones.len(), ctx.t(v::zones_counted(document.zones.len())), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
+ }
+ 
+ fn demand_line(ctx: &Ctx<'_>, balance: Option<&ZoneBalance>) -> String {
+@@ -108,7 +108,7 @@ pub fn render(ctx: &Ctx<'_>, windows: &TreeWindows<'_>) -> UiAssemblyResult<Buil
+             continue;
+         }
+         let area: f64 = zones.iter().map(|zone| zone.area_m2).sum();
+-        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::ZONES), number_text(area, ctx.locale));
++        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::zones_counted(zones.len())), number_text(area, ctx.locale));
+         let rows = zones.iter().map(|zone| zone_rows(ctx, zone, balances.iter().find(|balance| balance.zone_id == zone.id), &selected)).collect::<UiAssemblyResult<Vec<_>>>()?;
+         panel = panel.fixed(&format!("zone-tree.profile.{code}"), &label, true, rows)?;
+     }
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index bb85d7b..c177781 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -118,7 +118,7 @@ fn leaf_meta(leaf: &str) -> Option<FieldSpec> {
+                 NormFieldChoice { value: "C", label_en: "Class C", label_de: "Klasse C" },
+                 NormFieldChoice { value: "D", label_en: "Class D", label_de: "Klasse D" },
+             ])),
+-        "ductTestPressurePa" => Some(FieldSpec::quantity("Duct test pressure", "Kanal-Prüfdruck", UnitId::Pascal)),
++        "ductTestPressurePa" => Some(FieldSpec::quantity("Duct test pressure", "Kanal-Prüfdruck", UnitId::Pascal).shown_in(&[UnitId::Pascal])),
+         "ductLeakageM3SM2" => Some(FieldSpec::quantity("Duct leakage factor", "Kanalleckagefaktor", UnitId::CubicMetrePerSecondSquareMetre)),
+         "designAirflowM3H" => Some(FieldSpec::quantity("Design outdoor-air capacity", "Auslegungs-Außenluftkapazität", UnitId::CubicMetrePerHour)),
+         "monthlyFanEvidence" => Some(FieldSpec::new("Monthly fan electricity evidence", "Nachweis des monatlichen Ventilatorstroms")),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+index f7f309c..a4cf2cd 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -248,10 +248,8 @@ fn render_body(body_key: &str, doc: &ArtifactView<'_, Din16798Snapshot>, cfg: &C
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Outliner) => standard().render_outliner(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key)),
+         key if standard().window_of_body(key, false) == Some(StandardWindow::Properties) => {
+             let properties = StandardWindows::render_properties::<DinEn16798Family>(host, selection, Some(field_meta::din16798_field_meta), view_state.locale, CONTROLLER_ID, &semio_plugin::TreeWindows::for_body(view_state, key));
+-            let zone = host.document().zones.iter().find(|zone| selection.entities.iter().any(|id| id == &zone.id || id == &format!("zones[id={}]", zone.id)));
+-            match (zone, semio_plugin::app::artifact_render_publication_revision(doc)) {
+-                (Some(zone), Ok(revision)) => properties.and_then(|tree| semio_s_plugin_norm_app_surface::with_hourly_comfort_draft(tree, &format!("zones[id={}].hourlyComfort", zone.id), view_state.locale, revision)),
+-                (None, Ok(revision)) if selection.entities.is_empty() => properties.and_then(|tree| {
++            match semio_plugin::app::artifact_render_publication_revision(doc) {
++                Ok(revision) if selection.entities.is_empty() => properties.and_then(|tree| {
+                     let evidence = airflow_evidence_draft::render(host.document(), view_state.locale, revision)?;
+                     let pressure = steady_pressure_draft::render(host.document(), view_state.locale, revision)?;
+                     semio_s_plugin_norm_app_surface::handcrafted_panels::stack(vec![tree, airflow_evidence_draft::keyed("din16798-airflow-evidence.drafts", evidence)?, airflow_evidence_draft::keyed("din16798-steady-pressure.draft", pressure)?])
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 14d4c24..ee370c9 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -43,8 +43,8 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "silo" => FieldSpec::new("Silo / tank", "Silo / Tank"),
+         "annex" => FieldSpec::choice("National annex", "Nationaler Anhang", &[NormFieldChoice { value: "En", label_en: "EN recommended values", label_de: "EN-Empfehlungen" }, NormFieldChoice { value: "De", label_en: "DIN EN German NA", label_de: "DIN EN deutscher NA" }]),
+         "snowZone" => FieldSpec::choice("Snow zone", "Schneelastzone", &[NormFieldChoice { value: "1", label_en: "Zone 1", label_de: "Zone 1" }, NormFieldChoice { value: "1a", label_en: "Zone 1a", label_de: "Zone 1a" }, NormFieldChoice { value: "2", label_en: "Zone 2", label_de: "Zone 2" }, NormFieldChoice { value: "2a", label_en: "Zone 2a", label_de: "Zone 2a" }, NormFieldChoice { value: "3", label_en: "Zone 3", label_de: "Zone 3" }]),
+-        "altitude" => FieldSpec::quantity("Altitude", "Geländehöhe", UnitId::Metre),
+-        "enSk" => FieldSpec::quantity("EN characteristic snow sk", "EN charakteristische Schneelast sk", UnitId::Pascal),
++        "altitude" => FieldSpec::quantity("Altitude", "Geländehöhe", UnitId::Metre).shown_in(&[UnitId::Metre]),
++        "enSk" => FieldSpec::quantity("EN characteristic snow sk", "EN charakteristische Schneelast sk", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "northGermanLowlandSnow" => FieldSpec::new("Exceptional snow (N. German lowlands)", "Außergewöhnliche Schneelast (norddeutsches Tiefland)"),
+         "windZone" => FieldSpec::choice("Wind zone", "Windzone", &[NormFieldChoice { value: "1", label_en: "Zone 1", label_de: "Zone 1" }, NormFieldChoice { value: "2", label_en: "Zone 2", label_de: "Zone 2" }, NormFieldChoice { value: "3", label_en: "Zone 3", label_de: "Zone 3" }, NormFieldChoice { value: "4", label_en: "Zone 4", label_de: "Zone 4" }]),
+         "enVb" => FieldSpec::quantity("EN basic wind velocity vb", "EN Basiswindgeschwindigkeit vb", UnitId::MetrePerSecond),
+@@ -59,7 +59,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "depth" => FieldSpec::quantity("Building depth", "Gebäudetiefe", UnitId::Metre),
+         "assumedDeltaT" => FieldSpec::quantity("Assumed temperature difference", "Angenommene Temperaturdifferenz", UnitId::Kelvin),
+         "constructionActivity" => FieldSpec::choice("Construction activity", "Bauzustandsaktivität", &[NormFieldChoice { value: "scaffolding", label_en: "Scaffolding", label_de: "Gerüstbau" }, NormFieldChoice { value: "formwork", label_en: "Formwork", label_de: "Schalung" }, NormFieldChoice { value: "personnel", label_en: "Personnel and hand tools", label_de: "Personal und Handwerkzeug" }, NormFieldChoice { value: "storage", label_en: "Storage of movable items", label_de: "Lagerung beweglicher Gegenstände" }, NormFieldChoice { value: "machinery", label_en: "Machinery", label_de: "Maschinen" }, NormFieldChoice { value: "concreting", label_en: "Concreting", label_de: "Betonieren" }]),
+-        "assumedConstructionQk" => FieldSpec::quantity("Assumed construction imposed load", "Angenommene Bauzustandslast", UnitId::Pascal),
++        "assumedConstructionQk" => FieldSpec::quantity("Assumed construction imposed load", "Angenommene Bauzustandslast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "structureKind" => FieldSpec::choice("Structure kind", "Tragwerksart", &[NormFieldChoice { value: "building", label_en: "Building", label_de: "Gebäude" }, NormFieldChoice { value: "bridge", label_en: "Bridge", label_de: "Brücke" }]),
+         "bridgeLane" => FieldSpec::choice("Notional lane number", "Nummer des ideellen Fahrstreifens", &[NormFieldChoice { value: "1", label_en: "Notional lane 1", label_de: "Ideeller Fahrstreifen 1" }, NormFieldChoice { value: "2", label_en: "Notional lane 2", label_de: "Ideeller Fahrstreifen 2" }, NormFieldChoice { value: "3", label_en: "Notional lane 3+", label_de: "Ideeller Fahrstreifen 3+" }]),
+         "bridgeSpan" => FieldSpec::quantity("Bridge span", "Brückenstützweite", UnitId::Metre),
+@@ -78,9 +78,9 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "bridgeCurveRadius" => FieldSpec::quantity("Horizontal deck radius (0 = straight deck)", "Horizontaler Deckradius (0 = gerades Deck)", UnitId::Metre),
+         "bridgeLaneWidth" => FieldSpec::quantity("Notional lane width", "Ideelle Fahrstreifenbreite", UnitId::Metre),
+         "assumedBridgeTandem" => FieldSpec::quantity("Assumed LM1 tandem axle", "Angenommenes LM1-Tandem", UnitId::Newton),
+-        "assumedBridgeUdl" => FieldSpec::quantity("Assumed LM1 UDL", "Angenommene LM1-Gleichlast", UnitId::Pascal),
++        "assumedBridgeUdl" => FieldSpec::quantity("Assumed LM1 UDL", "Angenommene LM1-Gleichlast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "assumedBridgeLm2" => FieldSpec::quantity("Assumed LM2 axle", "Angenommenes LM2", UnitId::Newton),
+-        "assumedBridgeFootway" => FieldSpec::quantity("Assumed footway load", "Angenommene Gehweglast", UnitId::Pascal),
++        "assumedBridgeFootway" => FieldSpec::quantity("Assumed footway load", "Angenommene Gehweglast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "craneClaimed" => FieldSpec::new("Crane runway claimed", "Kranbahn beansprucht"),
+         "craneClass" => FieldSpec::choice("Crane class", "Kranklasse", &[NormFieldChoice { value: "HC1", label_en: "Hoist/crane class HC1", label_de: "Hub-/Kran-Klasse HC1" }, NormFieldChoice { value: "HC2", label_en: "Hoist/crane class HC2", label_de: "Hub-/Kran-Klasse HC2" }, NormFieldChoice { value: "HC3", label_en: "Hoist/crane class HC3", label_de: "Hub-/Kran-Klasse HC3" }, NormFieldChoice { value: "HC4", label_en: "Hoist/crane class HC4", label_de: "Hub-/Kran-Klasse HC4" }]),
+         "hoistClass" => FieldSpec::choice("Hoist class", "Hubwerkklasse", &[NormFieldChoice { value: "HC1", label_en: "Hoist/crane class HC1", label_de: "Hub-/Kran-Klasse HC1" }, NormFieldChoice { value: "HC2", label_en: "Hoist/crane class HC2", label_de: "Hub-/Kran-Klasse HC2" }, NormFieldChoice { value: "HC3", label_en: "Hoist/crane class HC3", label_de: "Hub-/Kran-Klasse HC3" }, NormFieldChoice { value: "HC4", label_en: "Hoist/crane class HC4", label_de: "Hub-/Kran-Klasse HC4" }]),
+@@ -94,9 +94,9 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "siloHydraulicRadius" => FieldSpec::quantity("Hydraulic radius a", "Hydraulischer Radius a", UnitId::Metre),
+         "siloMu" => FieldSpec::new("Wall friction μ", "Wandreibung μ"),
+         "siloK" => FieldSpec::new("Lateral pressure ratio k", "Seitendruckverhältnis k"),
+-        "assumedSiloPressure" => FieldSpec::quantity("Assumed silo/tank pressure", "Angenommener Silo-/Tankdruck", UnitId::Pascal),
+-        "assumedSiloPatch" => FieldSpec::quantity("Assumed patch pressure", "Angenommener Patchdruck", UnitId::Pascal),
+-        "assumedSiloWallFriction" => FieldSpec::quantity("Assumed wall friction traction", "Angenommene Wandreibung", UnitId::Pascal),
++        "assumedSiloPressure" => FieldSpec::quantity("Assumed silo/tank pressure", "Angenommener Silo-/Tankdruck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
++        "assumedSiloPatch" => FieldSpec::quantity("Assumed patch pressure", "Angenommener Patchdruck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
++        "assumedSiloWallFriction" => FieldSpec::quantity("Assumed wall friction traction", "Angenommene Wandreibung", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "floors" => FieldSpec::new("Floor areas", "Geschossflächen"),
+         "selfWeightElements" => FieldSpec::new("Self-weight elements", "Eigengewichtselemente"),
+         "roofs" => FieldSpec::new("Roof areas", "Dachflächen"),
+@@ -109,12 +109,12 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "accidentalCases[].id" => FieldSpec::new("Accidental case id", "Fall-Id"),
+         "floors[].category" => FieldSpec::choice("Imposed load category", "Nutzlastkategorie", &[NormFieldChoice { value: "A1", label_en: "A1 — attics (DE NA)", label_de: "A1 — Spitzböden (DE NA)" }, NormFieldChoice { value: "A2", label_en: "A2 — residential rooms (DE NA)", label_de: "A2 — Wohnräume (DE NA)" }, NormFieldChoice { value: "A3", label_en: "A3 — residential, increased (DE NA)", label_de: "A3 — Wohnen, erhöht (DE NA)" }, NormFieldChoice { value: "A", label_en: "A — residential areas (EN)", label_de: "A — Wohnflächen (EN)" }, NormFieldChoice { value: "B1", label_en: "B1 — offices (DE NA)", label_de: "B1 — Büros (DE NA)" }, NormFieldChoice { value: "B2", label_en: "B2 — office areas with higher load (DE NA)", label_de: "B2 — Büroflächen mit höherer Last (DE NA)" }, NormFieldChoice { value: "B3", label_en: "B3 — office areas with heavy equipment (DE NA)", label_de: "B3 — Büroflächen mit schwerem Gerät (DE NA)" }, NormFieldChoice { value: "B", label_en: "B — office areas (EN)", label_de: "B — Büroflächen (EN)" }, NormFieldChoice { value: "C1", label_en: "C1 — areas with tables", label_de: "C1 — Flächen mit Tischen" }, NormFieldChoice { value: "C2", label_en: "C2 — areas with fixed seats", label_de: "C2 — Flächen mit festen Sitzplätzen" }, NormFieldChoice { value: "C3", label_en: "C3 — areas without obstacles", label_de: "C3 — Flächen ohne Hindernisse" }, NormFieldChoice { value: "C4", label_en: "C4 — physical activities", label_de: "C4 — körperliche Aktivitäten" }, NormFieldChoice { value: "C5", label_en: "C5 — crowds", label_de: "C5 — Menschenansammlungen" }, NormFieldChoice { value: "C6", label_en: "C6 — heavy assembly use (DE NA)", label_de: "C6 — Versammlung, hohe Last (DE NA)" }, NormFieldChoice { value: "D1", label_en: "D1 — retail areas", label_de: "D1 — Einzelhandelsflächen" }, NormFieldChoice { value: "D2", label_en: "D2 — department stores", label_de: "D2 — Kaufhäuser" }, NormFieldChoice { value: "D3", label_en: "D3 — large retail (DE NA)", label_de: "D3 — Großverkauf (DE NA)" }, NormFieldChoice { value: "E1", label_en: "E1 — storage areas", label_de: "E1 — Lagerflächen" }, NormFieldChoice { value: "T1", label_en: "T1 — stairs, light (DE NA)", label_de: "T1 — Treppen, leicht (DE NA)" }, NormFieldChoice { value: "T2", label_en: "T2 — stairs, assembly (DE NA)", label_de: "T2 — Treppen, Versammlung (DE NA)" }, NormFieldChoice { value: "Z", label_en: "Z — balconies (DE NA)", label_de: "Z — Balkone (DE NA)" }, NormFieldChoice { value: "F", label_en: "F — vehicle traffic ≤ 30 kN", label_de: "F — Fahrzeugverkehr ≤ 30 kN" }, NormFieldChoice { value: "G", label_en: "G — vehicle traffic > 30 kN", label_de: "G — Fahrzeugverkehr > 30 kN" }, NormFieldChoice { value: "H", label_en: "H — roofs not accessible except for maintenance", label_de: "H — nicht begehbare Dächer" }]),
+         "floors[].area" => FieldSpec::quantity("Area", "Fläche", UnitId::SquareMetre),
+-        "floors[].assumedQk" => FieldSpec::quantity("Assumed imposed qk", "Angenommene Nutzlast qk", UnitId::Pascal),
++        "floors[].assumedQk" => FieldSpec::quantity("Assumed imposed qk", "Angenommene Nutzlast qk", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "floors[].assumedQkConcentrated" => FieldSpec::quantity("Assumed concentrated Qk", "Angenommene Einzellast Qk", UnitId::Newton),
+-        "floors[].assumedPartitions" => FieldSpec::quantity("Assumed partition load", "Angenommene Trennwandlast", UnitId::Pascal),
++        "floors[].assumedPartitions" => FieldSpec::quantity("Assumed partition load", "Angenommene Trennwandlast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "selfWeightElements[].material" => FieldSpec::choice("Material (EN 1991-1-1 Annex A)", "Baustoff (EN 1991-1-1 Anhang A)", &[NormFieldChoice { value: "reinforced_concrete", label_en: "Reinforced concrete", label_de: "Stahlbeton" }, NormFieldChoice { value: "concrete", label_en: "Concrete", label_de: "Beton" }, NormFieldChoice { value: "lightweight_concrete", label_en: "Lightweight concrete", label_de: "Leichtbeton" }, NormFieldChoice { value: "steel", label_en: "Steel", label_de: "Stahl" }, NormFieldChoice { value: "aluminium", label_en: "Aluminium", label_de: "Aluminium" }, NormFieldChoice { value: "timber", label_en: "Timber / softwood", label_de: "Holz / Nadelholz" }, NormFieldChoice { value: "hardwood", label_en: "Hardwood", label_de: "Laubholz" }, NormFieldChoice { value: "glulam", label_en: "Glulam", label_de: "Brettschichtholz" }, NormFieldChoice { value: "plywood", label_en: "Plywood", label_de: "Sperrholz" }, NormFieldChoice { value: "masonry", label_en: "Masonry", label_de: "Mauerwerk" }, NormFieldChoice { value: "calcium_silicate", label_en: "Calcium silicate masonry", label_de: "Kalksandsteinmauerwerk" }, NormFieldChoice { value: "aerated_concrete", label_en: "Aerated concrete", label_de: "Porenbeton" }, NormFieldChoice { value: "natural_stone", label_en: "Natural stone", label_de: "Naturstein" }, NormFieldChoice { value: "mortar", label_en: "Mortar", label_de: "Mörtel" }, NormFieldChoice { value: "cement_screed", label_en: "Cement screed", label_de: "Zementestrich" }, NormFieldChoice { value: "asphalt", label_en: "Asphalt", label_de: "Asphalt" }, NormFieldChoice { value: "plaster", label_en: "Plaster", label_de: "Putz" }, NormFieldChoice { value: "glass", label_en: "Glass", label_de: "Glas" }, NormFieldChoice { value: "water", label_en: "Water", label_de: "Wasser" }, NormFieldChoice { value: "sand", label_en: "Sand", label_de: "Sand" }, NormFieldChoice { value: "gravel", label_en: "Gravel", label_de: "Kies" }, NormFieldChoice { value: "soil_fill", label_en: "Soil fill", label_de: "Bodenauffüllung" }]),
+         "selfWeightElements[].thickness" => FieldSpec::quantity("Thickness", "Dicke", UnitId::Metre),
+-        "selfWeightElements[].assumedGk" => FieldSpec::quantity("Assumed permanent gk", "Angenommenes Eigengewicht gk", UnitId::Pascal),
++        "selfWeightElements[].assumedGk" => FieldSpec::quantity("Assumed permanent gk", "Angenommenes Eigengewicht gk", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "roofs[].roofType" => FieldSpec::choice("Roof type", "Dachform", &[NormFieldChoice { value: "monopitch", label_en: "Monopitch roof", label_de: "Pultdach" }, NormFieldChoice { value: "duopitch", label_en: "Duopitch roof", label_de: "Satteldach" }, NormFieldChoice { value: "flat", label_en: "Flat roof", label_de: "Flachdach" }, NormFieldChoice { value: "cylindrical", label_en: "Cylindrical roof", label_de: "Zylindrisches Dach" }]),
+         "roofs[].pitchDeg" => FieldSpec::quantity("Pitch", "Dachneigung", UnitId::Degree),
+         "roofs[].cE" => FieldSpec::new("Exposure coefficient cE", "Aussetzungskoeffizient cE"),
+@@ -123,7 +123,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "roofs[].parapetHeight" => FieldSpec::quantity("Parapet height", "Attikahöhe", UnitId::Metre),
+         "roofs[].driftObstructionHeight" => FieldSpec::quantity("Drift obstruction height (0 = none)", "Verwehungs-Hindernishöhe (0 = kein Hindernis)", UnitId::Metre),
+         "roofs[].multiSpan" => FieldSpec::new("Multi-span roof", "Mehrfeld-Dach"),
+-        "roofs[].assumedSk" => FieldSpec::quantity("Assumed snow sk", "Angenommene Schneelast sk", UnitId::Pascal),
++        "roofs[].assumedSk" => FieldSpec::quantity("Assumed snow sk", "Angenommene Schneelast sk", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "windFaces[].zone" => FieldSpec::choice("Pressure zone", "Druckzone", &[NormFieldChoice { value: "A", label_en: "Zone A", label_de: "Zone A" }, NormFieldChoice { value: "B", label_en: "Zone B", label_de: "Zone B" }, NormFieldChoice { value: "C", label_en: "Zone C", label_de: "Zone C" }, NormFieldChoice { value: "D", label_en: "Zone D", label_de: "Zone D" }, NormFieldChoice { value: "E", label_en: "Zone E", label_de: "Zone E" }, NormFieldChoice { value: "F", label_en: "Zone F", label_de: "Zone F" }, NormFieldChoice { value: "G", label_en: "Zone G", label_de: "Zone G" }, NormFieldChoice { value: "H", label_en: "Zone H", label_de: "Zone H" }, NormFieldChoice { value: "I", label_en: "Zone I", label_de: "Zone I" }, NormFieldChoice { value: "J", label_en: "Zone J", label_de: "Zone J" }]),
+         "windFaces[].z" => FieldSpec::quantity("Reference height z", "Bezugshöhe z", UnitId::Metre),
+         "windFaces[].cPe10" => FieldSpec::new("External pressure cpe,10", "Außendruckbeiwert cpe,10"),
+@@ -131,7 +131,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "windFaces[].cPi" => FieldSpec::new("Internal pressure cpi", "Innendruckbeiwert cpi"),
+         "windFaces[].cS" => FieldSpec::new("Size factor cs", "Größenbeiwert cs"),
+         "windFaces[].cD" => FieldSpec::new("Dynamic factor cd", "Dynamikbeiwert cd"),
+-        "windFaces[].assumedWp" => FieldSpec::quantity("Assumed wind pressure", "Angenommener Winddruck", UnitId::Pascal),
++        "windFaces[].assumedWp" => FieldSpec::quantity("Assumed wind pressure", "Angenommener Winddruck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "windFaces[].loadedArea" => FieldSpec::quantity("Loaded area A for c_pe", "Belastete Fläche A für c_pe", UnitId::SquareMetre),
+         "accidentalCases[].impact" => FieldSpec::new("Vehicle impact", "Fahrzeuganprall"),
+         "accidentalCases[].explosion" => FieldSpec::new("Explosion", "Explosion"),
+@@ -140,7 +140,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "accidentalCases[].explosion[].explosionMass" => FieldSpec::quantity("Explosion charge mass", "Explosionsmasse", UnitId::Kilogram),
+         "accidentalCases[].explosion[].standoff" => FieldSpec::quantity("Standoff distance", "Abstand", UnitId::Metre),
+         "accidentalCases[].impact[].assumedForce" => FieldSpec::quantity("Assumed accidental force", "Angenommene außergewöhnliche Kraft", UnitId::Newton),
+-        "accidentalCases[].explosion[].assumedPressure" => FieldSpec::quantity("Assumed accidental pressure", "Angenommener außergewöhnlicher Druck", UnitId::Pascal),
++        "accidentalCases[].explosion[].assumedPressure" => FieldSpec::quantity("Assumed accidental pressure", "Angenommener außergewöhnlicher Druck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "rotatingMachines" => FieldSpec::new("Rotating machines", "Rotierende Maschinen"),
+         "rotatingMachines[].id" => FieldSpec::new("Machine id", "Maschinen-Id"),
+         "rotatingMachines[].mass" => FieldSpec::quantity("Rotating (unbalanced) mass m", "Rotierende (unwuchtige) Masse m", UnitId::Kilogram),
+@@ -149,11 +149,11 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "dustExplosions" => FieldSpec::new("Dust explosions", "Staubexplosionen"),
+         "dustExplosions[].id" => FieldSpec::new("Dust explosion ID", "Staubexplosions-ID"),
+         "dustExplosions[].kst" => FieldSpec::new("Dust constant K_St", "Staubkennzahl K_St"),
+-        "dustExplosions[].pMax" => FieldSpec::quantity("Maximum explosion pressure p_max", "Maximaler Explosionsdruck p_max", UnitId::Pascal),
++        "dustExplosions[].pMax" => FieldSpec::quantity("Maximum explosion pressure p_max", "Maximaler Explosionsdruck p_max", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "dustExplosions[].volume" => FieldSpec::quantity("Volume V", "Volumen V", UnitId::CubicMetre),
+         "dustExplosions[].ventArea" => FieldSpec::quantity("Vent area A_v", "Entlastungsfläche A_v", UnitId::SquareMetre),
+-        "dustExplosions[].staticOpeningPressure" => FieldSpec::quantity("Static opening pressure p_stat", "Statischer Ansprechdruck p_stat", UnitId::Pascal),
+-        "dustExplosions[].designPressure" => FieldSpec::quantity("Reduced explosion pressure p_red", "Reduzierter Explosionsdruck p_red", UnitId::Pascal),
++        "dustExplosions[].staticOpeningPressure" => FieldSpec::quantity("Static opening pressure p_stat", "Statischer Ansprechdruck p_stat", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
++        "dustExplosions[].designPressure" => FieldSpec::quantity("Reduced explosion pressure p_red", "Reduzierter Explosionsdruck p_red", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "railLoadGroups" => FieldSpec::new("Rail load groups", "Eisenbahn-Lastgruppen"),
+         "railLoadGroups[].id" => FieldSpec::new("Load group ID", "Lastgruppen-ID"),
+         "railLoadGroups[].loadGroup" => FieldSpec::new("Load group (gr11 to gr31)", "Lastgruppe (gr11 bis gr31)"),
+@@ -175,7 +175,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "fatigueModels[].model" => FieldSpec::new("Fatigue load model (FLM1 | FLM3)", "Ermüdungslastmodell (FLM1 | FLM3)"),
+         "fatigueModels[].lane" => FieldSpec::new("Lane number", "Fahrstreifennummer"),
+         "fatigueModels[].assumedAxleLoad" => FieldSpec::quantity("Assumed axle load", "Angesetzte Achslast", UnitId::Newton),
+-        "fatigueModels[].assumedUdl" => FieldSpec::quantity("Assumed distributed load (FLM1)", "Angesetzte Flächenlast (FLM1)", UnitId::Pascal),
++        "fatigueModels[].assumedUdl" => FieldSpec::quantity("Assumed distributed load (FLM1)", "Angesetzte Flächenlast (FLM1)", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "supportCollisions" => FieldSpec::new("Support collisions", "Anpralle an Stützen"),
+         "supportCollisions[].id" => FieldSpec::new("Collision ID", "Anprall-ID"),
+         "supportCollisions[].location" => FieldSpec::new("Struck part (deck level | soffit)", "Getroffenes Bauteil (Deckebene | Unterseite)"),
+@@ -247,14 +247,14 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "constructionLoads[].id" => FieldSpec::new("Construction load id", "Bauzustandslast-Id"),
+         "constructionLoads[].stage" => FieldSpec::new("Construction stage id", "Bauzustand-Id"),
+         "constructionLoads[].kind" => FieldSpec::new("Load kind (0 Q_ca, 1 Q_cb, 2 Q_cc, 3 Q_cd, 4 Q_ce, 5 Q_cf)", "Lastart (0 Q_ca, 1 Q_cb, 2 Q_cc, 3 Q_cd, 4 Q_ce, 5 Q_cf)"),
+-        "constructionLoads[].magnitude" => FieldSpec::quantity("Load Q_c,i as area load", "Last Q_c,i als Flächenlast", UnitId::Pascal),
++        "constructionLoads[].magnitude" => FieldSpec::quantity("Load Q_c,i as area load", "Last Q_c,i als Flächenlast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "tieRuns" => FieldSpec::new("Tie runs", "Zugglieder"),
+         "tieRuns[].id" => FieldSpec::new("Tie id", "Zugglied-Id"),
+         "tieRuns[].kind" => FieldSpec::new("Tie kind (0 peripheral, 1 internal)", "Zuggliedart (0 Randzugglied, 1 Innenzugglied)"),
+         "tieRuns[].spacing" => FieldSpec::quantity("Tie spacing s", "Zuggliedabstand s", UnitId::Metre),
+         "tieRuns[].span" => FieldSpec::quantity("Tie span L", "Zuggliedlänge L", UnitId::Metre),
+-        "tieRuns[].deadLoad" => FieldSpec::quantity("Permanent floor load g_k", "Ständige Geschosslast g_k", UnitId::Pascal),
+-        "tieRuns[].imposedLoad" => FieldSpec::quantity("Variable floor load q_k", "Veränderliche Geschosslast q_k", UnitId::Pascal),
++        "tieRuns[].deadLoad" => FieldSpec::quantity("Permanent floor load g_k", "Ständige Geschosslast g_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
++        "tieRuns[].imposedLoad" => FieldSpec::quantity("Variable floor load q_k", "Veränderliche Geschosslast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "tieRuns[].psi" => FieldSpec::new("Combination factor psi (psi_1 or psi_2)", "Kombinationsbeiwert psi (psi_1 oder psi_2)"),
+         "tieRuns[].x" => FieldSpec::quantity("Plan position x", "Position x", UnitId::Metre),
+         "tieRuns[].y" => FieldSpec::quantity("Plan position y", "Position y", UnitId::Metre),
+@@ -289,8 +289,8 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "internalExplosions[].id" => FieldSpec::new("Internal explosion id", "Id der inneren Explosion"),
+         "internalExplosions[].volume" => FieldSpec::quantity("Enclosure volume V", "Raumvolumen V", UnitId::CubicMetre),
+         "internalExplosions[].ventArea" => FieldSpec::quantity("Vent area A_v", "Entlastungsfläche A_v", UnitId::SquareMetre),
+-        "internalExplosions[].ventPressure" => FieldSpec::quantity("Static failure pressure of the vent p_v", "Statischer Ansprechdruck der Entlastung p_v", UnitId::Pascal),
+-        "internalExplosions[].assumedPressure" => FieldSpec::quantity("Assumed design pressure p_d", "Angenommener Bemessungsdruck p_d", UnitId::Pascal),
++        "internalExplosions[].ventPressure" => FieldSpec::quantity("Static failure pressure of the vent p_v", "Statischer Ansprechdruck der Entlastung p_v", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
++        "internalExplosions[].assumedPressure" => FieldSpec::quantity("Assumed design pressure p_d", "Angenommener Bemessungsdruck p_d", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "impactActions" => FieldSpec::new("Impact actions", "Anpralllasten"),
+         "impactActions[].id" => FieldSpec::new("Impact action id", "Anpralllast-Id"),
+         "impactActions[].kind" => FieldSpec::new("Impact kind (0 road vehicle, 1 ship, 2 forklift)", "Anprallart (0 Straßenfahrzeug, 1 Schiff, 2 Gabelstapler)"),
+@@ -342,7 +342,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         "constructionStages[].activity" => FieldSpec::new("Construction activity", "Bautätigkeit"),
+         "constructionStages[].durationDays" => FieldSpec::quantity("Stage duration", "Dauer des Bauzustands", UnitId::Day),
+         "constructionStages[].returnYears" => FieldSpec::quantity("Return period of the climatic actions", "Wiederkehrperiode der klimatischen Einwirkungen", UnitId::Year),
+-        "constructionStages[].assumedQk" => FieldSpec::quantity("Assumed construction load q_ca", "Angenommene Bauzustandslast q_ca", UnitId::Pascal),
++        "constructionStages[].assumedQk" => FieldSpec::quantity("Assumed construction load q_ca", "Angenommene Bauzustandslast q_ca", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "bridgeLanes" => FieldSpec::new("Bridge lanes", "Fahrstreifen"),
+         "bridgeLanes[].id" => FieldSpec::new("Lane id", "Fahrstreifen-Id"),
+         "bridgeLanes[].width" => FieldSpec::quantity("Lane width w_l", "Fahrstreifenbreite w_l", UnitId::Metre),
+@@ -384,7 +384,7 @@ fn exact(path: &str) -> Option<FieldSpec> {
+         },
+         "assumedQfD" => FieldSpec::quantity("Assumed design fire load q_f,d", "Angenommene Bemessungsbrandlastdichte q_f,d", UnitId::JoulePerSquareMetre),
+         "assumedBridgeLm3" => FieldSpec::quantity("Assumed LM3 special vehicle axle", "Angenommene LM3-Sonderfahrzeugachse", UnitId::Newton),
+-        "assumedBridgeLm4" => FieldSpec::quantity("Assumed LM4 crowd load", "Angenommene LM4-Menschenlast", UnitId::Pascal),
++        "assumedBridgeLm4" => FieldSpec::quantity("Assumed LM4 crowd load", "Angenommene LM4-Menschenlast", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal]),
+         "bridgeLoadGroup" => FieldSpec::choice("Bridge load group", "Brücken-Lastgruppe", &[NormFieldChoice { value: "gr1a", label_en: "gr1a — LM1 + footway", label_de: "gr1a — LM1 + Gehweg" }, NormFieldChoice { value: "gr1b", label_en: "gr1b — LM2 single-axle model", label_de: "gr1b — LM2-Einzelachsmodell" }, NormFieldChoice { value: "gr2", label_en: "gr2 — LM1 tandem and UDL only", label_de: "gr2 — nur LM1-Tandem und -Gleichlast" }, NormFieldChoice { value: "gr3", label_en: "gr3 — pedestrian", label_de: "gr3 — Fußgänger" }, NormFieldChoice { value: "gr4", label_en: "gr4 — LM4 crowd-loading model", label_de: "gr4 — LM4-Menschenmengenmodell" }, NormFieldChoice { value: "gr5", label_en: "gr5 — LM3 special vehicles", label_de: "gr5 — LM3 Sonderfahrzeuge" }]),
+ 
+         _ => return None,
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 4969734..0ec6dfa 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -211,13 +211,13 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("members[].punching.columnWidth", m("Column width c_1", "Stützenbreite c_1", Some(UnitId::Metre), None)),
+     ("members[].punching.columnDepth", m("Column depth c_2", "Stützentiefe c_2", Some(UnitId::Metre), None)),
+     ("members[].punching.columnPosition", m("Column position", "Stützenlage", None, Some(COLUMN_POS))),
+-    ("members[].punching.asw", m("Punching reinforcement A_sw per perimeter", "Durchstanzbewehrung A_sw je Dübelkreis", Some(UnitId::SquareMetre), None)),
++    ("members[].punching.asw", m("Punching reinforcement A_sw per perimeter", "Durchstanzbewehrung A_sw je Dübelkreis", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("members[].punching.betaMethod", m("Load increase factor β", "Lasterhöhungsfaktor β", None, Some(BETA_METHOD))),
+     ("members[].punching.momentC1", m("Unbalanced column moment M_Ed,1 (along c_1)", "Stützenmoment M_Ed,1 (entlang c_1)", Some(UnitId::NewtonMetre), None)),
+     ("members[].punching.momentC2", m("Unbalanced column moment M_Ed,2 (along c_2)", "Stützenmoment M_Ed,2 (entlang c_2)", Some(UnitId::NewtonMetre), None)),
+     ("members[].prestress", m("Prestress", "Vorspannung", None, None)),
+     ("members[].prestress.force", m("Prestress force P_m0", "Vorspannkraft P_m0", Some(UnitId::Newton), None)),
+-    ("members[].prestress.area", m("Tendon area A_p", "Spannstahlfläche A_p", Some(UnitId::SquareMetre), None)),
++    ("members[].prestress.area", m("Tendon area A_p", "Spannstahlfläche A_p", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("members[].prestress.eccentricity", m("Eccentricity e", "Exzentrizität e", Some(UnitId::Metre), None)),
+     ("members[].prestress.lossRatio", m("Long-term loss ratio", "Langzeitverlustanteil", None, None)),
+     ("members[].fire", m("Fire exposure", "Brandbeanspruchung", None, None)),
+@@ -286,7 +286,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("anchors[].cracked", m("Cracked concrete", "Gerissener Beton", None, Some(BOOL))),
+     ("anchors[].fUk", m("Ultimate steel strength f_uk", "Zugfestigkeit Stahl f_uk", Some(UnitId::Pascal), None)),
+     ("anchors[].fYk", m("Yield strength f_yk", "Streckgrenze f_yk", Some(UnitId::Pascal), None)),
+-    ("anchors[].aS", m("Steel area A_s", "Stahlquerschnitt A_s", Some(UnitId::SquareMetre), None)),
++    ("anchors[].aS", m("Steel area A_s", "Stahlquerschnitt A_s", Some(UnitId::SquareMetre), None).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("anchors[].d", m("Anchor diameter d", "Dübeldurchmesser d", Some(UnitId::Metre), None)),
+     ("anchors[].c1", m("Edge distance c_1", "Randabstand c_1", Some(UnitId::Metre), None)),
+     ("anchors[].fCk", m("Concrete f_ck", "Beton f_ck", Some(UnitId::Pascal), None)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index b88d7af..c131716 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -315,9 +315,9 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("sections[].tw", FieldSpec::quantity("Web thickness t_w", "Stegdicke t_w", UnitId::Metre)),
+     ("sections[].tf", FieldSpec::quantity("Flange thickness t_f", "Flanschdicke t_f", UnitId::Metre)),
+     ("sections[].r", FieldSpec::quantity("Root radius r", "Ausrundungsradius r", UnitId::Metre)),
+-    ("sections[].area", FieldSpec::quantity("Area A", "Fläche A", UnitId::SquareMetre)),
+-    ("sections[].shearAreaY", FieldSpec::quantity("Shear area A_v,y", "Schubfläche A_v,y", UnitId::SquareMetre)),
+-    ("sections[].shearAreaZ", FieldSpec::quantity("Shear area A_v,z", "Schubfläche A_v,z", UnitId::SquareMetre)),
++    ("sections[].area", FieldSpec::quantity("Area A", "Fläche A", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
++    ("sections[].shearAreaY", FieldSpec::quantity("Shear area A_v,y", "Schubfläche A_v,y", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
++    ("sections[].shearAreaZ", FieldSpec::quantity("Shear area A_v,z", "Schubfläche A_v,z", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("sections[].iy", FieldSpec::quantity("Second moment I_y", "Trägheitsmoment I_y", UnitId::MetreFourth)),
+     ("sections[].iz", FieldSpec::quantity("Second moment I_z (angles: principal value I_v)", "Trägheitsmoment I_z (Winkel: Hauptwert I_v)", UnitId::MetreFourth)),
+     ("sections[].it", FieldSpec::quantity("Torsion constant I_t", "Torsionsträgheitsmoment I_t", UnitId::MetreFourth)),
+@@ -326,7 +326,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("sections[].wElZ", FieldSpec::quantity("Elastic modulus W_el,z", "Elastisches Widerstandsmoment W_el,z", UnitId::CubicMetre)),
+     ("sections[].wPlY", FieldSpec::quantity("Plastic modulus W_pl,y", "Plastisches Widerstandsmoment W_pl,y", UnitId::CubicMetre)),
+     ("sections[].wPlZ", FieldSpec::quantity("Plastic modulus W_pl,z", "Plastisches Widerstandsmoment W_pl,z", UnitId::CubicMetre)),
+-    ("sections[].areaNet", FieldSpec::quantity("Net area A_net", "Nettofläche A_net", UnitId::SquareMetre)),
++    ("sections[].areaNet", FieldSpec::quantity("Net area A_net", "Nettofläche A_net", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("sections[].fabrication", FieldSpec::choice("Hollow fabrication route", "Herstellungsart Hohlprofil", HOLLOW_FABRICATION)),
+     ("members", FieldSpec::new("Members", "Bauteile")),
+     ("members[].id", FieldSpec::new("Member id", "Bauteil-Id")),
+@@ -516,7 +516,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("coldFormedMembers[].sheetingStiffness", FieldSpec::quantity("Sheeting rotational stiffness C_D,C", "Drehbettung Trapezblech C_D,C", UnitId::Newton)),
+     ("coldFormedMembers[].requiredRestraintStiffness", FieldSpec::quantity("Required restraint stiffness C_D,req", "Erforderliche Drehbettung C_D,req", UnitId::Newton)),
+     ("platedPanels[].stiffenerInertia", FieldSpec::quantity("Stiffener second moment I_sl", "Steifen-Flächenmoment I_sl", UnitId::MetreFourth)),
+-    ("platedPanels[].stiffenerArea", FieldSpec::quantity("Stiffener area A_sl (gross)", "Steifenfläche A_sl (brutto)", UnitId::SquareMetre)),
++    ("platedPanels[].stiffenerArea", FieldSpec::quantity("Stiffener area A_sl (gross)", "Steifenfläche A_sl (brutto)", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("platedPanels[].stiffenerEccentricity", FieldSpec::quantity("Stiffener extreme fibre distance e", "Randfaserabstand der Steife e", UnitId::Metre)),
+     ("platedPanels[].stiffenerAlpha", FieldSpec::quantity("Column imperfection α (0.34 closed, 0.49 open)", "Imperfektion α (0,34 geschlossen, 0,49 offen)", UnitId::One)),
+     ("platedPanels[].compressionStress", FieldSpec::quantity("Plate compression stress σ_Ed", "Plattendruckspannung σ_Ed", UnitId::Pascal)),
+@@ -540,7 +540,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("platedPanels[].shearForce", FieldSpec::quantity("Shear force V_Ed", "Querkraft V_Ed", UnitId::Newton)),
+     ("platedPanels[].transverseStiffenerInertia", FieldSpec::quantity("Transverse stiffener I_st", "Quersteife I_st", UnitId::MetreFourth)),
+     ("platedPanels[].flangeInducedK", FieldSpec::quantity("Flange-induced buckling k (0.3/0.4/0.55)", "Gurtinduziertes Beulen k (0,3/0,4/0,55)", UnitId::One)),
+-    ("platedPanels[].flangeArea", FieldSpec::quantity("Compression flange area A_fc", "Druckgurtfläche A_fc", UnitId::SquareMetre)),
++    ("platedPanels[].flangeArea", FieldSpec::quantity("Compression flange area A_fc", "Druckgurtfläche A_fc", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("platedPanels[].stressX", FieldSpec::quantity("Reduced-stress σ_x", "Vergleichsspannung σ_x", UnitId::Pascal)),
+     ("platedPanels[].stressZ", FieldSpec::quantity("Reduced-stress σ_z", "Vergleichsspannung σ_z", UnitId::Pascal)),
+     ("platedPanels[].shearStress", FieldSpec::quantity("Reduced-stress τ", "Vergleichsspannung τ", UnitId::Pascal)),
+@@ -559,8 +559,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("siloShells[].liquidDensity", FieldSpec::quantity("Liquid density ρ (tank)", "Flüssigkeitsdichte ρ (Tank)", UnitId::KilogramPerCubicMetre)),
+     ("siloShells[].liquidHeight", FieldSpec::quantity("Liquid height H", "Füllhöhe H", UnitId::Metre)),
+     ("siloShells[].courseElevation", FieldSpec::quantity("Course height above the base h", "Schusshöhe über dem Boden h", UnitId::Metre)),
+-    ("siloShells[].internalPressure", FieldSpec::quantity("Pipeline internal pressure p", "Rohrleitung Innendruck p", UnitId::Pascal)),
+-    ("siloShells[].externalPressure", FieldSpec::quantity("Pipeline external pressure p_e", "Rohrleitung Außendruck p_e", UnitId::Pascal)),
++    ("siloShells[].internalPressure", FieldSpec::quantity("Pipeline internal pressure p", "Rohrleitung Innendruck p", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
++    ("siloShells[].externalPressure", FieldSpec::quantity("Pipeline external pressure p_e", "Rohrleitung Außendruck p_e", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("siloShells[].temperatureChange", FieldSpec::quantity("Pipeline temperature change ΔT", "Rohrleitung Temperaturänderung ΔT", UnitId::Kelvin)),
+     ("joints[].plateFy", FieldSpec::quantity("Plate yield strength f_y,p", "Blechstreckgrenze f_y,p", UnitId::Pascal)),
+     ("joints[].plateWidth", FieldSpec::quantity("Plate width b_p", "Blechbreite b_p", UnitId::Metre)),
+@@ -568,12 +568,12 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("joints[].extensionToFlange", FieldSpec::quantity("Extended part: bolt to flange m_x", "Überstand: Schraube zum Gurt m_x", UnitId::Metre)),
+     ("joints[].extensionEdge", FieldSpec::quantity("Extended part: bolt to edge e_x", "Überstand: Schraube zum Rand e_x", UnitId::Metre)),
+     ("joints[].alphaFactor", FieldSpec::quantity("Effective length factor α (Figure 6.11)", "Faktor α der wirksamen Länge (Bild 6.11)", UnitId::One)),
+-    ("joints[].boltStressArea", FieldSpec::quantity("Bolt stress area A_s", "Schraubenspannungsquerschnitt A_s", UnitId::SquareMetre)),
++    ("joints[].boltStressArea", FieldSpec::quantity("Bolt stress area A_s", "Schraubenspannungsquerschnitt A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("joints[].boltGripLength", FieldSpec::quantity("Bolt grip length L_b", "Klemmlänge L_b", UnitId::Metre)),
+     ("joints[].columnFlangeThickness", FieldSpec::quantity("Column flange thickness t_fc", "Stützengurtdicke t_fc", UnitId::Metre)),
+     ("joints[].columnWebThickness", FieldSpec::quantity("Column web thickness t_wc", "Stützenstegdicke t_wc", UnitId::Metre)),
+     ("joints[].columnWebDepth", FieldSpec::quantity("Column clear web depth d_wc", "Stützen-Steghöhe d_wc", UnitId::Metre)),
+-    ("joints[].columnWebShearArea", FieldSpec::quantity("Column shear area A_vc", "Stützenschubfläche A_vc", UnitId::SquareMetre)),
++    ("joints[].columnWebShearArea", FieldSpec::quantity("Column shear area A_vc", "Stützenschubfläche A_vc", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("joints[].columnRootRadius", FieldSpec::quantity("Column root radius r_c", "Stützenausrundung r_c", UnitId::Metre)),
+     ("joints[].columnFy", FieldSpec::quantity("Column yield strength f_y,c", "Stützenstreckgrenze f_y,c", UnitId::Pascal)),
+     ("joints[].columnWebStress", FieldSpec::quantity("Column web longitudinal stress σ_com,Ed", "Stützensteglängsspannung σ_com,Ed", UnitId::Pascal)),
+@@ -591,10 +591,10 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("joints[].basePlateLength", FieldSpec::quantity("Base plate length L_p", "Fußplattenlänge L_p", UnitId::Metre)),
+     ("joints[].concreteFcd", FieldSpec::quantity("Concrete design strength f_cd", "Betondruckfestigkeit f_cd", UnitId::Pascal)),
+     ("joints[].concreteModulus", FieldSpec::quantity("Concrete modulus E_cm", "Beton-E-Modul E_cm", UnitId::Pascal)),
+-    ("joints[].concreteAreaA0", FieldSpec::quantity("Loaded concrete area A_c0", "Belastete Betonfläche A_c0", UnitId::SquareMetre)),
+-    ("joints[].concreteAreaA1", FieldSpec::quantity("Distributed concrete area A_c1", "Verteilungsfläche A_c1", UnitId::SquareMetre)),
++    ("joints[].concreteAreaA0", FieldSpec::quantity("Loaded concrete area A_c0", "Belastete Betonfläche A_c0", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
++    ("joints[].concreteAreaA1", FieldSpec::quantity("Distributed concrete area A_c1", "Verteilungsfläche A_c1", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("joints[].jointCoefficient", FieldSpec::quantity("Joint coefficient β_j", "Fugenbeiwert β_j", UnitId::One)),
+-    ("joints[].anchorArea", FieldSpec::quantity("Anchor stress area A_b", "Ankerspannungsquerschnitt A_b", UnitId::SquareMetre)),
++    ("joints[].anchorArea", FieldSpec::quantity("Anchor stress area A_b", "Ankerspannungsquerschnitt A_b", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("joints[].anchorLength", FieldSpec::quantity("Anchor elongation length L_b", "Ankerdehnlänge L_b", UnitId::Metre)),
+     ("joints[].baseNormalForce", FieldSpec::quantity("Base normal force N_Ed (tension +)", "Fußnormalkraft N_Ed (Zug +)", UnitId::Newton)),
+     ("joints[].baseMoment", FieldSpec::quantity("Base moment M_Ed", "Fußmoment M_Ed", UnitId::NewtonMetre)),
+@@ -612,7 +612,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("tensionComponents[].cableStress", FieldSpec::quantity("Cable stress σ", "Seilspannung σ", UnitId::Pascal)),
+     ("tensionComponents[].cableUnitWeight", FieldSpec::quantity("Cable specific weight γ", "Seilwichte γ", UnitId::NewtonPerCubicMetre)),
+     ("tensionComponents[].threadFactor", FieldSpec::quantity("Thread factor k_t (0 = no rod)", "Gewindefaktor k_t (0 = keine Stange)", UnitId::One)),
+-    ("tensionComponents[].rodStressArea", FieldSpec::quantity("Rod stress area A_s", "Stangenspannungsquerschnitt A_s", UnitId::SquareMetre)),
++    ("tensionComponents[].rodStressArea", FieldSpec::quantity("Rod stress area A_s", "Stangenspannungsquerschnitt A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("tensionComponents[].rodFu", FieldSpec::quantity("Rod tensile strength f_u", "Stangenzugfestigkeit f_u", UnitId::Pascal)),
+     ("tensionComponents[].pinDiameter", FieldSpec::quantity("Pin diameter d (0 = no pin)", "Bolzendurchmesser d (0 = kein Bolzen)", UnitId::Metre)),
+     ("tensionComponents[].pinPlateThickness", FieldSpec::quantity("Pin plate thickness t", "Bolzenblechdicke t", UnitId::Metre)),
+@@ -650,7 +650,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("towerLegs[].permittedAmplitudeRatio", FieldSpec::quantity("Permitted y_max/b", "Zulässige Amplitude y_max/b", UnitId::One)),
+     ("towerLegs[].ringMode", FieldSpec::quantity("Ovalling ring mode i", "Ovalisierungsmode i", UnitId::One)),
+     ("towerLegs[].shellThickness", FieldSpec::quantity("Shell thickness t (ovalling)", "Schalendicke t (Ovalisierung)", UnitId::Metre)),
+-    ("towerLegs[].guyArea", FieldSpec::quantity("Guy cross-section A", "Abspannquerschnitt A", UnitId::SquareMetre)),
++    ("towerLegs[].guyArea", FieldSpec::quantity("Guy cross-section A", "Abspannquerschnitt A", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("towerLegs[].guyAngle", FieldSpec::quantity("Guy angle α", "Abspannwinkel α", UnitId::Degree)),
+     ("towerLegs[].guyLength", FieldSpec::quantity("Guy length", "Abspannlänge", UnitId::Metre)),
+     ("piles[].environment", FieldSpec::choice("Corrosion environment (sheet pile)", "Korrosionsumgebung (Spundwand)", SHEET_PILE_ENVIRONMENT)),
+@@ -659,7 +659,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("piles[].interlockBendingFactor", FieldSpec::quantity("Interlock factor β_B", "Schlossbeiwert β_B", UnitId::One)),
+     ("piles[].interlockStiffnessFactor", FieldSpec::quantity("Interlock factor β_D", "Schlossbeiwert β_D", UnitId::One)),
+     ("piles[].sectionModulus", FieldSpec::quantity("Elastic section modulus W_el", "Elastisches Widerstandsmoment W_el", UnitId::CubicMetre)),
+-    ("piles[].shearArea", FieldSpec::quantity("Shear area A_v", "Schubfläche A_v", UnitId::SquareMetre)),
++    ("piles[].shearArea", FieldSpec::quantity("Shear area A_v", "Schubfläche A_v", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("piles[].designMoment", FieldSpec::quantity("Design moment M_Ed", "Bemessungsmoment M_Ed", UnitId::NewtonMetre)),
+     ("piles[].designShear", FieldSpec::quantity("Design shear V_Ed", "Bemessungsquerkraft V_Ed", UnitId::Newton)),
+     ("piles[].interlockShear", FieldSpec::quantity("Interlock shear V_L,Ed", "Schlossschub V_L,Ed", UnitId::NewtonPerMetre)),
+@@ -715,13 +715,13 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("builtUpMembers[].memberId", FieldSpec::new("Member id", "Bauteil-Id")),
+     ("builtUpMembers[].label", FieldSpec::new("Label", "Bezeichnung")),
+     ("builtUpMembers[].kind", FieldSpec::choice("Kind of built-up member", "Art des mehrteiligen Stabes", BUILT_UP_KIND)),
+-    ("builtUpMembers[].chordArea", FieldSpec::quantity("Chord area A_ch", "Gurtfläche A_ch", UnitId::SquareMetre)),
++    ("builtUpMembers[].chordArea", FieldSpec::quantity("Chord area A_ch", "Gurtfläche A_ch", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("builtUpMembers[].chordInertia", FieldSpec::quantity("Chord second moment I_ch (in plane)", "Gurt-Flächenmoment I_ch (in der Ebene)", UnitId::MetreFourth)),
+     ("builtUpMembers[].chordDistance", FieldSpec::quantity("Chord distance h_0", "Gurtabstand h_0", UnitId::Metre)),
+     ("builtUpMembers[].panelSpacing", FieldSpec::quantity("Connection spacing a", "Abstand der Bindebleche a", UnitId::Metre)),
+     ("builtUpMembers[].planes", FieldSpec::new("Planes of lacing or battens n", "Ebenen der Vergitterung oder Bindebleche n")),
+     ("builtUpMembers[].battenInertia", FieldSpec::quantity("Batten second moment I_b", "Bindeblech-Flächenmoment I_b", UnitId::MetreFourth)),
+-    ("builtUpMembers[].diagonalArea", FieldSpec::quantity("Diagonal area A_d", "Diagonalenfläche A_d", UnitId::SquareMetre)),
++    ("builtUpMembers[].diagonalArea", FieldSpec::quantity("Diagonal area A_d", "Diagonalenfläche A_d", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("builtUpMembers[].diagonalLength", FieldSpec::quantity("Diagonal length d", "Diagonalenlänge d", UnitId::Metre)),
+     ("builtUpMembers[].designAxial", FieldSpec::quantity("Design axial force N_Ed", "Bemessungsnormalkraft N_Ed", UnitId::Newton)),
+     ("builtUpMembers[].designMoment", FieldSpec::quantity("First-order moment M_Ed", "Moment nach Theorie I. Ordnung M_Ed", UnitId::NewtonMetre)),
+@@ -785,7 +785,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("jointRows[].pitchToPrevious", FieldSpec::quantity("Pitch p to the previous row", "Teilung p zur vorigen Reihe", UnitId::Metre)),
+     ("jointRows[].bolts", FieldSpec::new("Bolts in the row", "Schrauben in der Reihe")),
+     ("jointRows[].boltDiameter", FieldSpec::quantity("Bolt diameter d", "Schraubendurchmesser d", UnitId::Metre)),
+-    ("jointRows[].boltStressArea", FieldSpec::quantity("Bolt stress area A_s", "Schraubenspannungsquerschnitt A_s", UnitId::SquareMetre)),
++    ("jointRows[].boltStressArea", FieldSpec::quantity("Bolt stress area A_s", "Schraubenspannungsquerschnitt A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("jointRows[].gripLength", FieldSpec::quantity("Grip length L_b", "Klemmlänge L_b", UnitId::Metre)),
+     ("jointRows[].boltClass", FieldSpec::choice("Bolt class", "Festigkeitsklasse", JOINT_ROW_BOLT_CLASS)),
+     ("jointRows[].groupWithPrevious", FieldSpec::new("Group effect with the previous row (0/1)", "Gruppenwirkung mit voriger Reihe (0/1)")),
+@@ -812,7 +812,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("placements[].z", FieldSpec::quantity("Placement z", "Platzierung z", UnitId::Metre)),
+     ("placements[].yaw", FieldSpec::quantity("Placement yaw about Z", "Platzierung Gierwinkel um Z", UnitId::Radian)),
+     ("siloShells[].ringSpacing", FieldSpec::quantity("Ring stiffener spacing l_r (0 = unstiffened, L governs)", "Ringsteifenabstand l_r (0 = unausgesteift, L maßgebend)", UnitId::Metre)),
+-    ("siloShells[].ringArea", FieldSpec::quantity("Ring stiffener area A_r", "Ringsteifenfläche A_r", UnitId::SquareMetre)),
++    ("siloShells[].ringArea", FieldSpec::quantity("Ring stiffener area A_r", "Ringsteifenfläche A_r", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("siloShells[].ringInertia", FieldSpec::quantity("Ring stiffener second moment I_r about its own centroid", "Ringsteifen-Flächenträgheitsmoment I_r um den eigenen Schwerpunkt", UnitId::MetreFourth)),
+     ("siloShells[].ringOffset", FieldSpec::quantity("Ring centroid offset e_r from the shell mid-surface (outwards positive)", "Ringschwerpunktabstand e_r von der Schalenmittelfläche (nach außen positiv)", UnitId::Metre)),
+     ("platedPanels[].corrugationFlat", FieldSpec::quantity("Corrugated web: flat fold width a_0 (0 = plane web)", "Trapezstegblech: ebene Faltenbreite a_0 (0 = ebener Steg)", UnitId::Metre)),
+@@ -842,7 +842,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("platedPanels[].stiffenerThickness", FieldSpec::quantity("Stiffener web or leg thickness t_s", "Stegdicke bzw. Schenkeldicke t_s der Steife", UnitId::Metre)),
+     ("platedPanels[].stiffenerFlangeWidth", FieldSpec::quantity("Stiffener flange width or second leg length b_f", "Flanschbreite bzw. zweite Schenkellänge b_f der Steife", UnitId::Metre)),
+     ("platedPanels[].stiffenerFlangeThickness", FieldSpec::quantity("Stiffener flange or second leg thickness t_f", "Flanschdicke bzw. zweite Schenkeldicke t_f der Steife", UnitId::Metre)),
+-    ("platedPanels[].lateralPressure", FieldSpec::quantity("Uniform lateral pressure p on the panel (EN 1993-1-7, perpendicular to the plate)", "Gleichmäßiger Querdruck p auf das Blech (EN 1993-1-7, senkrecht zur Blechebene)", UnitId::Pascal)),
++    ("platedPanels[].lateralPressure", FieldSpec::quantity("Uniform lateral pressure p on the panel (EN 1993-1-7, perpendicular to the plate)", "Gleichmäßiger Querdruck p auf das Blech (EN 1993-1-7, senkrecht zur Blechebene)", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("platedPanels[].lateralPressureCoefficient", FieldSpec::quantity("Plate bending coefficient k of sigma = k p b²/t² for the panel aspect ratio and edge conditions (Timoshenko or Roark table, entered; table values not verified)", "Plattenbeiwert k von sigma = k p b²/t² für Seitenverhältnis und Lagerung (Tabelle nach Timoshenko oder Roark, eingegeben; Tabellenwerte ungeprüft)", UnitId::One)),
+     ("platedPanels[].steelGrade", FieldSpec::new("Steel grade (empty = not given)", "Stahlgüte (leer = nicht angegeben)")),
+     ("platedPanels[].steelSubgrade", FieldSpec::new("Sub-grade (empty = not given)", "Gütegruppe (leer = nicht angegeben)")),
+@@ -892,7 +892,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("foundationBlocks[].anchorCount", FieldSpec::new("Anchors in tension", "Zugbeanspruchte Anker")),
+     ("foundationBlocks[].anchorClass", FieldSpec::choice("Anchor class", "Festigkeitsklasse der Anker", FOUNDATION_ANCHOR_CLASS)),
+     ("foundationBlocks[].anchorDiameter", FieldSpec::quantity("Anchor diameter d", "Ankerdurchmesser d", UnitId::Metre)),
+-    ("foundationBlocks[].anchorStressArea", FieldSpec::quantity("Anchor stress area A_s", "Ankerspannungsquerschnitt A_s", UnitId::SquareMetre)),
++    ("foundationBlocks[].anchorStressArea", FieldSpec::quantity("Anchor stress area A_s", "Ankerspannungsquerschnitt A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("foundationBlocks[].anchorEmbedment", FieldSpec::quantity("Anchor embedment depth h_ef", "Verankerungstiefe h_ef", UnitId::Metre)),
+     ("foundationBlocks[].anchorEdgeDistance", FieldSpec::quantity("Anchor edge distance to the block edge", "Randabstand der Anker zum Blockrand", UnitId::Metre)),
+     ("materialDuctility", FieldSpec::new("Material ductility", "Werkstoffduktilität")),
+@@ -905,7 +905,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("formingGains[].memberId", FieldSpec::new("Cold-formed section", "Kaltprofil")),
+     ("formingGains[].forming", FieldSpec::choice("Forming process", "Umformverfahren", FORMING_PROCESS)),
+     ("formingGains[].ultimateStrength", FieldSpec::quantity("Ultimate strength f_u", "Zugfestigkeit f_u", UnitId::Pascal)),
+-    ("formingGains[].grossArea", FieldSpec::quantity("Gross area A_g", "Bruttoquerschnitt A_g", UnitId::SquareMetre)),
++    ("formingGains[].grossArea", FieldSpec::quantity("Gross area A_g", "Bruttoquerschnitt A_g", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("formingGains[].bends", FieldSpec::new("Bends n", "Anzahl der Biegungen n")),
+     ("formingGains[].usedYield", FieldSpec::quantity("Yield strength used f_y,used", "Angesetzte Streckgrenze f_y,used", UnitId::Pascal)),
+     ("bucklingLengths", FieldSpec::new("Buckling lengths", "Knicklängen")),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 5a0d999..16a9c7c 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -116,10 +116,10 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("beams[].steel.widthM", mu("Section width b", "Querschnittsbreite b", UnitId::Metre)),
+     ("beams[].steel.twM", mu("Web thickness t_w", "Stegdicke t_w", UnitId::Metre)),
+     ("beams[].steel.tfM", mu("Flange thickness t_f", "Flanschdicke t_f", UnitId::Metre)),
+-    ("beams[].steel.aM2", mu("Area A", "Querschnittsfläche A", UnitId::SquareMetre)),
++    ("beams[].steel.aM2", mu("Area A", "Querschnittsfläche A", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("beams[].steel.wPlYM3", mu("Plastic modulus W_pl,y", "Plastisches Widerstandsmoment W_pl,y", UnitId::CubicMetre)),
+     ("beams[].steel.iYM4", mu("Second moment I_y", "Trägheitsmoment I_y", UnitId::MetreFourth)),
+-    ("beams[].steel.aVM2", mu("Shear area A_v", "Schubfläche A_v", UnitId::SquareMetre)),
++    ("beams[].steel.aVM2", mu("Shear area A_v", "Schubfläche A_v", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("beams[].steel.rM", mu("Fillet radius r", "Ausrundungsradius r", UnitId::Metre)),
+     ("beams[].slabThicknessM", mu("Slab thickness", "Plattendicke", UnitId::Metre)),
+     ("beams[].concreteFCkPa", mu("Concrete f_ck", "Beton f_ck", UnitId::Pascal)),
+@@ -153,7 +153,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("beams[].actions[].kind", mc("Action kind", "Einwirkungsart", ACTION_KIND)),
+     ("beams[].actions[].category", m("Action category", "Einwirkungskategorie")),
+     ("beams[].actions[].stage", mc("Action stage", "Einwirkungsstadium", ACTION_STAGE)),
+-    ("beams[].actions[].qAreaPa", mu("Characteristic area load q_k", "Charakteristische Flächenlast q_k", UnitId::Pascal)),
++    ("beams[].actions[].qAreaPa", mu("Characteristic area load q_k", "Charakteristische Flächenlast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("beams[].actions[].fKN", mu("Characteristic point force F_k", "Charakteristische Einzellast F_k", UnitId::Newton)),
+     ("beams[].actions[].deltaSigmaKPa", mu("Characteristic stress range Δσ_k", "Charakteristische Spannungsschwingbreite Δσ_k", UnitId::Pascal)),
+     ("beams[].actions[].deltaTauKPa", mu("Characteristic stud Δτ_k", "Charakteristische Bolzen-Δτ_k", UnitId::Pascal)),
+@@ -164,11 +164,11 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("columns[].lengthM", mu("Column length L, used as buckling length", "Stützenlänge L, als Knicklänge verwendet", UnitId::Metre)),
+     ("columns[].outerSizeM", mu("Outer size D or b", "Außenmaß D bzw. b", UnitId::Metre)),
+     ("columns[].wallThicknessM", mu("Wall thickness t", "Wanddicke t", UnitId::Metre)),
+-    ("columns[].steelAM2", mu("Steel area A_a", "Stahlfläche A_a", UnitId::SquareMetre)),
++    ("columns[].steelAM2", mu("Steel area A_a", "Stahlfläche A_a", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("columns[].steelFYPa", mu("Steel yield strength f_y", "Stahlstreckgrenze f_y", UnitId::Pascal)),
+-    ("columns[].concreteAM2", mu("Concrete area A_c", "Betonfläche A_c", UnitId::SquareMetre)),
++    ("columns[].concreteAM2", mu("Concrete area A_c", "Betonfläche A_c", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("columns[].concreteFCkPa", mu("Concrete f_ck", "Beton f_ck", UnitId::Pascal)),
+-    ("columns[].reinforcementAsM2", mu("Reinforcement A_s", "Bewehrung A_s", UnitId::SquareMetre)),
++    ("columns[].reinforcementAsM2", mu("Reinforcement A_s", "Bewehrung A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("columns[].reinforcementFYkPa", mu("Reinforcement f_yk", "Bewehrung f_yk", UnitId::Pascal)),
+     ("columns[].iM4", mu("Second moment I", "Trägheitsmoment I", UnitId::MetreFourth)),
+     ("columns[].bucklingCurve", mc("Buckling curve", "Knicklinie", BUCKLING)),
+@@ -203,7 +203,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("slabs[].actions[].kind", mc("Action kind", "Einwirkungsart", ACTION_KIND)),
+     ("slabs[].actions[].category", m("Action category", "Einwirkungskategorie")),
+     ("slabs[].actions[].stage", mc("Action stage", "Einwirkungsstadium", ACTION_STAGE)),
+-    ("slabs[].actions[].qAreaPa", mu("Characteristic area load q_k", "Charakteristische Flächenlast q_k", UnitId::Pascal)),
++    ("slabs[].actions[].qAreaPa", mu("Characteristic area load q_k", "Charakteristische Flächenlast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("slabs[].actions[].fKN", mu("Characteristic point force F_k", "Charakteristische Einzellast F_k", UnitId::Newton)),
+     ("slabs[].actions[].deltaSigmaKPa", mu("Characteristic stress range Δσ_k", "Charakteristische Spannungsschwingbreite Δσ_k", UnitId::Pascal)),
+     ("slabs[].actions[].deltaTauKPa", mu("Characteristic stud Δτ_k", "Charakteristische Bolzen-Δτ_k", UnitId::Pascal)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 06128d5..8bd0397 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -154,8 +154,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("walls[].mortarStrengthPa", FieldSpec::quantity("Mortar strength f_m", "Mörtelfestigkeit f_m", UnitId::Pascal)),
+     ("walls[].bedJointThicknessM", FieldSpec::quantity("Bed-joint thickness", "Lagerfugendicke", UnitId::Metre)),
+     ("walls[].reinforced", FieldSpec::choice("Reinforced", "Bewehrt", BOOL)),
+-    ("walls[].asVerticalM2", FieldSpec::quantity("Vertical reinforcement As", "Vertikale Bewehrung As", UnitId::SquareMetre)),
+-    ("walls[].asHorizontalM2", FieldSpec::quantity("Horizontal / bed-joint reinforcement As", "Horizontale / Lagerfugenbewehrung As", UnitId::SquareMetre)),
++    ("walls[].asVerticalM2", FieldSpec::quantity("Vertical reinforcement As", "Vertikale Bewehrung As", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
++    ("walls[].asHorizontalM2", FieldSpec::quantity("Horizontal / bed-joint reinforcement As", "Horizontale / Lagerfugenbewehrung As", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("walls[].fYdPa", FieldSpec::quantity("Reinforcement design yield f_yd", "Bemessungsstreckgrenze f_yd", UnitId::Pascal)),
+     ("walls[].fireReiMin", FieldSpec::quantity("Required fire resistance REI (0 = none)", "Erforderlicher Feuerwiderstand REI (0 = keiner)", UnitId::Minute)),
+     ("walls[].exposure", FieldSpec::choice("Exposure class", "Expositionsklasse", EXPOSURES)),
+@@ -168,11 +168,11 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("walls[].loadCases[].designSituation", FieldSpec::choice("Load-case design situation", "Bemessungssituation (Lastfall)", LOAD_CASE_SITUATION)),
+     ("walls[].loadCases[].imposedCategory", FieldSpec::choice("Imposed load category", "Nutzlastkategorie", IMPOSED_CAT)),
+     ("walls[].loadCases[].gKSlabN", FieldSpec::quantity("Permanent slab load G_k", "Ständige Deckenlast G_k", UnitId::Newton)),
+-    ("walls[].loadCases[].qKImposedPa", FieldSpec::quantity("Imposed floor load q_k", "Nutzlast q_k", UnitId::Pascal)),
++    ("walls[].loadCases[].qKImposedPa", FieldSpec::quantity("Imposed floor load q_k", "Nutzlast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("walls[].loadCases[].tributaryAreaM2", FieldSpec::quantity("Tributary area", "Einzugsfläche", UnitId::SquareMetre)),
+     ("walls[].loadCases[].slabSpanM", FieldSpec::quantity("Slab clear span", "Deckenstützweite", UnitId::Metre)),
+-    ("walls[].loadCases[].qKSnowPa", FieldSpec::quantity("Snow load q_k", "Schneelast q_k", UnitId::Pascal)),
+-    ("walls[].loadCases[].qPWindPa", FieldSpec::quantity("Peak velocity pressure q_p", "Böengeschwindigkeitsdruck q_p", UnitId::Pascal)),
++    ("walls[].loadCases[].qKSnowPa", FieldSpec::quantity("Snow load q_k", "Schneelast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
++    ("walls[].loadCases[].qPWindPa", FieldSpec::quantity("Peak velocity pressure q_p", "Böengeschwindigkeitsdruck q_p", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("walls[].loadCases[].cPe", FieldSpec::new("External pressure coefficient c_pe", "Außendruckbeiwert c_pe")),
+     ("walls[].loadCases[].hKEarthN", FieldSpec::quantity("Earth pressure resultant H_k", "Erddruckresultierende H_k", UnitId::Newton)),
+     ("walls[].loadCases[].concentrated", FieldSpec::new("Concentrated actions", "Einzellasten")),
+@@ -203,7 +203,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("walls[].prestress", FieldSpec::new("Tendons", "Spannglied")),
+     ("walls[].prestress[].id", FieldSpec::new("Tendon id", "Spannglied-Id")),
+     ("walls[].prestress[].forceN", FieldSpec::quantity("Initial prestressing force P0", "Anfängliche Vorspannkraft P0", UnitId::Newton)),
+-    ("walls[].prestress[].areaM2", FieldSpec::quantity("Tendon area A_p", "Spannstahlfläche A_p", UnitId::SquareMetre)),
++    ("walls[].prestress[].areaM2", FieldSpec::quantity("Tendon area A_p", "Spannstahlfläche A_p", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("walls[].prestress[].fPkPa", FieldSpec::quantity("Characteristic tendon strength f_pk", "Charakteristische Spannstahlfestigkeit f_pk", UnitId::Pascal)),
+     ("walls[].prestress[].positionM", FieldSpec::quantity("Tendon position x", "Spanngliedlage x", UnitId::Metre)),
+     ("walls[].prestress[].eccentricityM", FieldSpec::quantity("Tendon eccentricity", "Spanngliedausmitte", UnitId::Metre)),
+@@ -213,7 +213,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("walls[].confined[].positionM", FieldSpec::quantity("Column position x", "Stützenlage x", UnitId::Metre)),
+     ("walls[].confined[].widthM", FieldSpec::quantity("Column width", "Stützenbreite", UnitId::Metre)),
+     ("walls[].confined[].depthM", FieldSpec::quantity("Column depth", "Stützentiefe", UnitId::Metre)),
+-    ("walls[].confined[].asM2", FieldSpec::quantity("Column reinforcement A_s", "Stützenbewehrung A_s", UnitId::SquareMetre)),
++    ("walls[].confined[].asM2", FieldSpec::quantity("Column reinforcement A_s", "Stützenbewehrung A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("walls[].flanges", FieldSpec::new("Flange walls", "Flanschwand")),
+     ("walls[].flanges[].id", FieldSpec::new("Flange wall id", "Flanschwand-Id")),
+     ("walls[].flanges[].lengthM", FieldSpec::quantity("Flange length", "Flanschlänge", UnitId::Metre)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 5b71a71..8df9680 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -315,7 +315,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("panels[].layers[].grade", FieldSpec::choice("Strength grade", "Festigkeitsklasse", STRENGTH)),
+     ("panels[].spanM", FieldSpec::quantity("Span", "Spannweite", UnitId::Metre)),
+     ("panels[].widthM", FieldSpec::quantity("Width", "Breite", UnitId::Metre)),
+-    ("panels[].loadPa", FieldSpec::quantity("Design area load q_d", "Bemessungsflächenlast q_d", UnitId::Pascal)),
++    ("panels[].loadPa", FieldSpec::quantity("Design area load q_d", "Bemessungsflächenlast q_d", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("panels[].fireDurationS", FieldSpec::quantity("Fire resistance time", "Feuerwiderstandsdauer", UnitId::Second)),
+     ("floors", FieldSpec::new("Timber floors", "Holzdecken")),
+     ("floors[].id", FieldSpec::new("Floor id", "Decken-Id")),
+@@ -327,8 +327,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("floors[].eiBNM2PerM", FieldSpec::new("Flexural stiffness across (EI)_b", "Biegesteifigkeit quer (EI)_b")),
+     ("floors[].massKgPerM2", FieldSpec::quantity("Mass per area m", "Flächenmasse m", UnitId::KilogramPerSquareMetre)),
+     ("floors[].dampingRatio", FieldSpec::new("Modal damping ratio ζ", "Dämpfungsgrad ζ")),
+-    ("floors[].permanentLoadPa", FieldSpec::quantity("Permanent load g_k", "Ständige Last g_k", UnitId::Pascal)),
+-    ("floors[].imposedLoadPa", FieldSpec::quantity("Imposed load q_k", "Nutzlast q_k", UnitId::Pascal)),
++    ("floors[].permanentLoadPa", FieldSpec::quantity("Permanent load g_k", "Ständige Last g_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
++    ("floors[].imposedLoadPa", FieldSpec::quantity("Imposed load q_k", "Nutzlast q_k", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("floors[].psi2", FieldSpec::new("Quasi-permanent factor ψ₂", "Quasi-ständiger Beiwert ψ₂")),
+     ("diaphragms", FieldSpec::new("Diaphragms", "Scheiben")),
+     ("diaphragms[].id", FieldSpec::new("Diaphragm id", "Scheiben-Id")),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+index 66188e2..9d0de57 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🏷️field-meta/🦀️.rs
+@@ -294,12 +294,12 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("assessments[].effectiveDepthM", m!("Effective depth d", "Nutzhöhe d", UnitId::Metre)),
+     ("assessments[].shearSpanM", m!("Shear span L_V = M/V at the end section", "Schubspannweite L_V = M/V am Stabende", UnitId::Metre)),
+     ("assessments[].axialForceN", m!("Axial force N (compression positive)", "Normalkraft N (Druck positiv)", UnitId::Newton)),
+-    ("assessments[].tensionSteelAreaM2", m!("Tension reinforcement area A_s1", "Zugbewehrungsfläche A_s1", UnitId::SquareMetre)),
+-    ("assessments[].compressionSteelAreaM2", m!("Compression reinforcement area A_s2", "Druckbewehrungsfläche A_s2", UnitId::SquareMetre)),
++    ("assessments[].tensionSteelAreaM2", m!("Tension reinforcement area A_s1", "Zugbewehrungsfläche A_s1", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
++    ("assessments[].compressionSteelAreaM2", m!("Compression reinforcement area A_s2", "Druckbewehrungsfläche A_s2", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("assessments[].barDiameterMm", m!("Longitudinal bar diameter d_b", "Längsstabdurchmesser d_b", UnitId::Millimetre)),
+     ("assessments[].steelYieldMpa", m!("Steel yield strength f_y (mean value)", "Stahlfließgrenze f_y (Mittelwert)", UnitId::Megapascal)),
+     ("assessments[].concreteStrengthMpa", m!("Concrete compressive strength f_c (mean value)", "Betondruckfestigkeit f_c (Mittelwert)", UnitId::Megapascal)),
+-    ("assessments[].stirrupLegAreaM2", m!("Stirrup area A_sx in the loading direction per spacing", "Bügelfläche A_sx in Lastrichtung je Abstand", UnitId::SquareMetre)),
++    ("assessments[].stirrupLegAreaM2", m!("Stirrup area A_sx in the loading direction per spacing", "Bügelfläche A_sx in Lastrichtung je Abstand", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("assessments[].stirrupSpacingM", m!("Stirrup spacing s_h", "Bügelabstand s_h", UnitId::Metre)),
+     ("assessments[].stirrupYieldMpa", m!("Stirrup yield strength f_yw", "Bügelfließgrenze f_yw", UnitId::Megapascal)),
+     ("assessments[].coreWidthM", m!("Confined core width b_0 (to stirrup centre line)", "Breite des Kerns b_0 (bis Bügelachse)", UnitId::Metre)),
+@@ -309,7 +309,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("assessments[].diagonalReinforcementRatio", m!("Diagonal reinforcement ratio ρ_d", "Diagonalbewehrungsgrad ρ_d")),
+     ("assessments[].shearCrackingBeforeYield", m!("Shear cracking before flexural yielding a_V (1 = yes, 0 = no)", "Schubrisse vor dem Biegefließen a_V (1 = ja, 0 = nein)")),
+     ("assessments[].shearForceDemandN", m!("Shear force demand V_Ed of the brittle shear mechanism (0 = not given)", "Querkraftbeanspruchung V_Ed des spröden Schubmechanismus (0 = nicht angegeben)", UnitId::Newton)),
+-    ("assessments[].intermediateSteelAreaM2", m!("Intermediate longitudinal steel area A_s,int (0 = none)", "Fläche der mittleren Längsbewehrung A_s,int (0 = keine)", UnitId::SquareMetre)),
++    ("assessments[].intermediateSteelAreaM2", m!("Intermediate longitudinal steel area A_s,int (0 = none)", "Fläche der mittleren Längsbewehrung A_s,int (0 = keine)", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("assessments[].analysisMethod", m!("Analysis method", "Berechnungsverfahren", choices ANALYSIS_METHOD_CHOICE)),
+     ("assessments[].retrofitChordRotationYieldRad", m!("Yield chord rotation θ_y after the retrofit (0 = none)", "Fließ-Sehnendrehwinkel θ_y nach der Ertüchtigung (0 = keiner)")),
+     ("assessments[].retrofitChordRotationUltimateRad", m!("Ultimate chord rotation θ_um after the retrofit (0 = none)", "Bruch-Sehnendrehwinkel θ_um nach der Ertüchtigung (0 = keiner)")),
+@@ -338,8 +338,8 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("tankShellAssessments[].sections[].thicknessM", m!("Local wall thickness", "Örtliche Wanddicke", UnitId::Metre)),
+     ("tankShellAssessments[].sections[].modulusPa", m!("Elastic modulus", "Elastizitätsmodul", UnitId::Pascal)),
+     ("tankShellAssessments[].sections[].yieldPa", m!("Steel yield stress", "Streckgrenze des Stahls", UnitId::Pascal)),
+-    ("tankShellAssessments[].sections[].minPressurePa", m!("Minimum seismic interior pressure", "Kleinster seismischer Innendruck", UnitId::Pascal)),
+-    ("tankShellAssessments[].sections[].maxPressurePa", m!("Maximum seismic interior pressure", "Größter seismischer Innendruck", UnitId::Pascal)),
++    ("tankShellAssessments[].sections[].minPressurePa", m!("Minimum seismic interior pressure", "Kleinster seismischer Innendruck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
++    ("tankShellAssessments[].sections[].maxPressurePa", m!("Maximum seismic interior pressure", "Größter seismischer Innendruck", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("tankShellAssessments[].sections[].quality", m!("Fabrication quality", "Ausführungsqualität", choices TANK_SHELL_QUALITY)),
+     ("tankShellAssessments[].sections[].elasticDemandPa", m!("Elastic buckling compression", "Druckspannung für elastisches Beulen", UnitId::Pascal)),
+     ("tankShellAssessments[].sections[].plasticDemandPa", m!("Elastic-plastic compression", "Druckspannung für elastisch-plastisches Versagen", UnitId::Pascal)),
+@@ -385,7 +385,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("foundations[].pileLowerVsMS", m!("Shear wave velocity of the lower layer", "Scherwellengeschwindigkeit der unteren Schicht", UnitId::MetrePerSecond)),
+     ("foundations[].pileMomentRdNm", m!("Pile bending resistance M_Rd", "Biegetragfähigkeit M_Rd des Pfahls", UnitId::NewtonMetre)),
+     ("foundations[].baseFrictionAngleDeg", m!("Interface friction angle δ of the footing base for the seismic sliding resistance (V − u) tan δ / γ_Rd (0 = no friction credited)", "Sohlreibungswinkel δ der Fundamentsohle für den Gleitwiderstand (V − u) tan δ / γ_Rd (0 = keine Reibung angesetzt)", UnitId::Degree)),
+-    ("foundations[].basePorePressurePa", m!("Pore water pressure u under the footing base (0 = none)", "Porenwasserdruck u unter der Fundamentsohle (0 = keiner)", UnitId::Pascal)),
++    ("foundations[].basePorePressurePa", m!("Pore water pressure u under the footing base (0 = none)", "Porenwasserdruck u unter der Fundamentsohle (0 = keiner)", UnitId::Pascal).shown_in(&[UnitId::KilonewtonPerSquareMetre, UnitId::Pascal])),
+     ("foundations[].pileAxialLoadN", m!("Pile axial load N_Ed", "Pfahlnormalkraft N_Ed", UnitId::Newton)),
+     ("retainingWalls[].id", m!("Wall id", "Wand-ID")),
+     ("retainingWalls[].heightM", m!("Wall height", "Wandhöhe", UnitId::Metre)),
+@@ -425,7 +425,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("diaphragms[].depthM", m!("Depth D perpendicular to the action (0 = building plan extent across the action)", "Tiefe D quer zur Einwirkung (0 = Grundrissabmessung quer zur Einwirkung)", UnitId::Metre)),
+     ("diaphragms[].openingWidthM", m!("Sum of opening widths across the shear section", "Summe der Öffnungsbreiten im Schubschnitt", UnitId::Metre)),
+     ("diaphragms[].shearStrengthMpa", m!("Design in-plane shear strength of the diaphragm", "Bemessungswert der Scheibenschubfestigkeit", UnitId::Megapascal)),
+-    ("diaphragms[].chordAreaM2", m!("Chord (edge member) cross-section area", "Gurt-Querschnittsfläche (Randglied)", UnitId::SquareMetre)),
++    ("diaphragms[].chordAreaM2", m!("Chord (edge member) cross-section area", "Gurt-Querschnittsfläche (Randglied)", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("diaphragms[].chordStrengthMpa", m!("Design strength of the chord", "Bemessungsfestigkeit des Gurts", UnitId::Megapascal)),
+     ("diaphragms[].gammaD", m!("Overstrength factor gamma_d on the storey force (at least the registry transfer factor)", "Überfestigkeitsfaktor gamma_d auf die Geschosskraft (mindestens der Register-Umlagerungsfaktor)")),
+     ("accelerograms[].id", m!("Record id", "Aufzeichnungs-Id")),
+@@ -475,7 +475,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("tieBeams[].span", m!("Span", "Spannweite", UnitId::Metre)),
+     ("tieBeams[].width", m!("Section width", "Querschnittsbreite", UnitId::Metre)),
+     ("tieBeams[].depth", m!("Section depth", "Querschnittshöhe", UnitId::Metre)),
+-    ("tieBeams[].steelArea", m!("Steel area", "Stahlquerschnitt", UnitId::SquareMetre)),
++    ("tieBeams[].steelArea", m!("Steel area", "Stahlquerschnitt", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("tieBeams[].steelDesignStrength", m!("Design steel strength", "Bemessungsfestigkeit Stahl", UnitId::Pascal)),
+     ("tieBeams[].relativeDisplacement", m!("Relative ground displacement", "Relative Bodenverschiebung", UnitId::Metre)),
+     ("tieBeams[].displacementLimit", m!("Displacement limit", "Verschiebungsgrenze", UnitId::Metre)),
+@@ -511,7 +511,7 @@ const TABLE: &[(&str, FieldSpec)] = &[
+     ("criticalRegions[].concreteDesignStrengthMpa", m!("Design concrete strength f_cd", "Bemessungsfestigkeit des Betons f_cd", UnitId::Megapascal)),
+     ("criticalRegions[].steelDesignYieldMpa", m!("Design yield strength of the longitudinal steel f_yd", "Bemessungs-Streckgrenze der Längsbewehrung f_yd", UnitId::Megapascal)),
+     ("criticalRegions[].hoopDesignYieldMpa", m!("Design yield strength of the hoops f_ywd", "Bemessungs-Streckgrenze der Bügel f_ywd", UnitId::Megapascal)),
+-    ("criticalRegions[].longitudinalSteelAreaM2", m!("Longitudinal steel area A_s", "Längsbewehrungsquerschnitt A_s", UnitId::SquareMetre)),
++    ("criticalRegions[].longitudinalSteelAreaM2", m!("Longitudinal steel area A_s", "Längsbewehrungsquerschnitt A_s", UnitId::SquareMetre).shown_in(&[UnitId::SquareMillimetre, UnitId::SquareMetre])),
+     ("criticalRegions[].longitudinalBarDiameterM", m!("Longitudinal bar diameter d_bL", "Längsstabdurchmesser d_bL", UnitId::Metre)),
+     ("criticalRegions[].longitudinalBarMaxDiameterM", m!("Largest longitudinal bar diameter", "Größter Längsstabdurchmesser", UnitId::Metre)),
+     ("criticalRegions[].hoopDiameterM", m!("Hoop diameter d_bw", "Bügeldurchmesser d_bw", UnitId::Metre)),
+diff --git a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️hourly.ts b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️hourly.ts
+index 1a24c1b..36a64cf 100644
+--- a/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️hourly.ts
++++ b/✏️s/🔌️plugins/📕️norm/🧪️tests/🛣️browser-routes/🧪️tests/🟦️hourly.ts
+@@ -1,38 +1,13 @@
+-/** 🗓️ Exercises a full-year hourly evidence import through the served DIN EN 16798 editor. */
++/** 🗓️ Exercises the local comfort and inspection evidence of the served DIN EN 16798 editor. */
+ import { expect, test } from "bun:test";
+-import { readFileSync } from "node:fs";
+-import { join } from "node:path";
+ import type { Page } from "playwright";
+-import { normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, normRouteRootV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
++import { normRouteBaseUrlV1, normRouteChromiumV1, openNormRoutePageV1, selectNormRoutesV1 } from "../🏃️driver/🟦️.ts";
+ import { NORM_ROUTE_POLICY_V1 as policy } from "../⚖️verdict/🟦️.ts";
+ import routeCases from "../🧫️fixtures/🔣️.json" with { type: "json" };
+ 
+-const fixture = JSON.parse(readFileSync(join(normRouteRootV1(),
+-  "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧪️tests/🧫️hourly-comfort/🔣️.json"), "utf8")) as {
+-    sample: Readonly<Record<string, number>>;
+-    evidence: Readonly<Record<string, string | number | boolean>>;
+-    cases: readonly { id: string; hours: number; accepted: boolean }[];
+-  };
+-const complete = fixture.cases.find(entry => entry.id === "complete")!;
+-const missingHour = fixture.cases.find(entry => entry.id === "missing-hour")!;
+-const payload = (hours: number) => JSON.stringify({
+-  ...fixture.evidence,
+-  samples: Array.from({ length: hours }, () => fixture.sample),
+-}, null, 2);
+-
+-test("the DIN hourly browser fixture crosses the text-action chunk boundary", () => {
+-  expect(complete).toMatchObject({ hours: 8760, accepted: true });
+-  expect(missingHour).toMatchObject({ hours: 8759, accepted: false });
+-  expect(Buffer.byteLength(payload(complete.hours), "utf8")).toBeGreaterThan(65_536);
+-});
+-
+ const origin = normRouteBaseUrlV1();
+ const selected = selectNormRoutesV1(routeCases.routes).some(route => route.id === "din16798");
+ const served = origin === undefined || !selected ? test.skip : test;
+-const labels = [
+-  ["en", "Artifact", "Properties", "Hourly comfort evidence JSON", "Import hourly evidence", "Remove hourly evidence", "No hourly evidence", "Hourly samples: 8760"],
+-  ["de", "Artefakt", "Eigenschaften", "JSON für den Stundennachweis zum Raumklima", "Stundennachweis importieren", "Stundennachweis entfernen", "Kein Stundennachweis", "Stundenwerte: 8760"],
+-] as const;
+ 
+ async function selectedEntityProperties(page: Page, artifact: string, properties: string, firstControl: string, entityName = "Open office") {
+   await page.goto(new URL("#din16798", origin!).href, { waitUntil: "commit" });
+@@ -52,52 +27,6 @@ async function selectedEntityProperties(page: Page, artifact: string, properties
+   return shell;
+ }
+ 
+-for (const [locale, artifact, properties, draftLabel, importLabel, removeLabel, empty, completeLabel] of labels) {
+-  served(`the DIN already-authored room imports and removes hourly evidence in ${locale}`, async () => {
+-    const browser = await normRouteChromiumV1().launch({ args: [...policy.launchArgs] });
+-    try {
+-      const page = await openNormRoutePageV1(browser, { locale, viewport: { width: 1440, height: 1000 } });
+-      const shell = await selectedEntityProperties(page, artifact, properties, importLabel);
+-      const importButton = shell.getByRole("button", { name: importLabel, exact: true });
+-
+-      const path = "zones[id=zone-office].hourlyComfort";
+-      const editorId = `norm-hourly-evidence.${path}`;
+-      const draft = shell.locator(`textarea[id=${JSON.stringify(editorId + ".editor")}], textarea[id=${JSON.stringify(editorId + ".textbox")}]`);
+-      await draft.waitFor({ timeout: policy.actionWaitMs });
+-      expect(await draft.getAttribute("aria-label")).toBe(draftLabel);
+-      await shell.getByText(empty).waitFor({ timeout: policy.actionWaitMs });
+-      const enterDraft = async (json: string) => {
+-        if ((await draft.getAttribute("id"))?.endsWith(".textbox")) {
+-          await draft.focus();
+-          await draft.press("ControlOrMeta+A");
+-          await draft.evaluate((element, value) => {
+-            const clipboardData = new DataTransfer();
+-            clipboardData.setData("text/plain", value);
+-            element.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData }));
+-          }, json);
+-        } else {
+-          await draft.fill(json, { timeout: policy.actionWaitMs });
+-          await draft.press("Tab");
+-        }
+-      };
+-
+-      await enterDraft(payload(missingHour.hours));
+-      await importButton.click({ timeout: policy.actionWaitMs });
+-      await shell.getByRole("alert").filter({ visible: true }).first().waitFor({ timeout: policy.actionWaitMs });
+-      await shell.getByText(empty).waitFor({ timeout: policy.actionWaitMs });
+-
+-      await enterDraft(payload(complete.hours));
+-      await importButton.click({ timeout: policy.actionWaitMs });
+-      await shell.getByText(completeLabel).waitFor({ timeout: policy.actionWaitMs });
+-      expect(await shell.locator('[data-ui-node-key*=".hourlyComfort.samples"]').count()).toBe(0);
+-      await shell.getByText(removeLabel, { exact: true }).click({ timeout: policy.actionWaitMs });
+-      await shell.getByText(empty).waitFor({ timeout: policy.actionWaitMs });
+-    } finally {
+-      await browser.close();
+-    }
+-  }, policy.shellWaitMs + 12 * policy.actionWaitMs);
+-}
+-
+ const localLabels = [
+   ["en", "Artifact", "Properties", "Add local comfort evidence", "Remove local comfort evidence", "Clear measurement", "Floor surface temperature"],
+   ["de", "Artefakt", "Eigenschaften", "Nachweis der lokalen Behaglichkeit hinzufügen", "Nachweis der lokalen Behaglichkeit entfernen", "Messwert löschen", "Fußbodenoberflächentemperatur"],

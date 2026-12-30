@@ -6,10 +6,11 @@ import { ifcReal } from "../../🚪️io/step.ts";
 import type { IfcIoSteps } from "../../🚪️io/control.ts";
 
 export type Ifc4x3PropertyValue =
-  | {type:"IFCLABEL";value:string}
+  | {type:"IFCLABEL"|"IFCIDENTIFIER"|"IFCTEXT";value:string}
   | {type:"IFCINTEGER";value:bigint}
   | {type:"IFCREAL";value:number}
-  | {type:"IFCBOOLEAN";value:boolean};
+  | {type:"IFCBOOLEAN";value:boolean}
+  | {type:"IFCLOGICAL";value:"T"|"F"|"U"};
 export interface Ifc4x3PropertyAuthoring {
   objectId:bigint;
   setName:string;
@@ -33,14 +34,28 @@ const attribute=(entity:IfcEntity,name:string):IfcValue|undefined=>{
 };
 const idOf=(value:IfcValue|undefined)=>value?.kind==="reference"?value.value:undefined;
 const textOf=(value:IfcValue|undefined)=>value?.kind==="string"?value.value:undefined;
-function scalar(value:Ifc4x3PropertyValue):IfcValue {
+function* scalar(value:Ifc4x3PropertyValue):IfcIoSteps<IfcValue> {
   if(!plain(value,["type","value"]))throw Error("property.value");
   let inner:IfcValue;
   switch(value.type){
     case "IFCLABEL":if(!label(value.value))throw Error("property.value");inner=string(value.value);break;
+    case "IFCIDENTIFIER":
+    case "IFCTEXT": {
+      if(typeof value.value!=="string")throw Error("property.value");
+      let length=0;
+      for(const character of value.value){
+        yield;
+        const code=character.codePointAt(0)!;
+        if(code>=0xd800&&code<=0xdfff)throw Error("property.text-unicode");
+        if(value.type==="IFCIDENTIFIER"&&++length>255)throw Error("property.identifier-width");
+      }
+      inner=string(value.value);
+      break;
+    }
     case "IFCINTEGER":if(typeof value.value!=="bigint"||value.value< -9223372036854775808n||value.value>9223372036854775807n)throw Error("property.value");inner={kind:"integer",value:value.value};break;
     case "IFCREAL":if(typeof value.value!=="number"||!Number.isFinite(value.value))throw Error("property.value");inner=ifcReal(value.value);break;
     case "IFCBOOLEAN":if(typeof value.value!=="boolean")throw Error("property.value");inner={kind:"enum",value:value.value?"T":"F"};break;
+    case "IFCLOGICAL":if(value.value!=="T"&&value.value!=="F"&&value.value!=="U")throw Error("property.value");inner={kind:"enum",value:value.value};break;
     default:throw Error("property.value");
   }
   return {kind:"typedValue",value:{name:value.type,items:[inner]}};
@@ -73,7 +88,7 @@ export function* createIfc4x3PropertyDiffSteps(snapshot:IfcSnapshot,input:Ifc4x3
   if(schema.length!==1||schema[0]?.kind!=="aggregate"||schema[0].value.length!==1||schema[0].value[0]?.kind!=="string"||schema[0].value[0].value!=="IFC4X3_ADD2")throw Error("property.schema");
   if(!plain(input,["objectId","setName","propertyName","value","guids"])||typeof input.objectId!=="bigint"||input.objectId<1n||!label(input.setName,true)||!label(input.propertyName,true)||!plain(input.guids,["set","relation"])||typeof input.guids.set!=="string"||typeof input.guids.relation!=="string"||!guidShape.test(input.guids.set)||!guidShape.test(input.guids.relation)||input.guids.set===input.guids.relation)throw Error("property.input");
   if(input.setName.startsWith("Pset_")||input.setName.startsWith("Qto_"))throw Error("property.reserved-set");
-  const objectId=input.objectId,setName=input.setName,propertyName=input.propertyName,guids={...input.guids},nominal=scalar(input.value);
+  const objectId=input.objectId,setName=input.setName,propertyName=input.propertyName,guids={...input.guids},nominal=yield* scalar(input.value);
   const records=new Map<bigint,IfcEntity>(),relations:IfcEntity[]=[],types:IfcEntity[]=[];let maximum=0n;
   for(const row of snapshot.entities){yield;
     if(records.has(row.id))throw Error("property.identity");

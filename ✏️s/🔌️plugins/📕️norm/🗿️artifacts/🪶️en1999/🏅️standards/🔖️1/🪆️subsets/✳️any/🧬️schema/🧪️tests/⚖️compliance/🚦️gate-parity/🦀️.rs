@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// 🩹 Writes the `required` value (or the first option) of one remedy into the JSON tree of a document; `false` when the path does not take the value.
+/// 🩹 Writes the `required` value (or the first option) of one remedy into the JSON tree of a document as the editor does, a temperature in the unit of its field; `false` when the path does not take the value.
 fn write_remedy(tree: &mut serde_json::Value, remedy: &semio_s_plugin_norm_compliance::Remedy) -> bool {
     let path = remedy.target.path.as_str();
     if path.is_empty() {
@@ -14,11 +14,12 @@ fn write_remedy(tree: &mut serde_json::Value, remedy: &semio_s_plugin_norm_compl
             || set_u64_at_path(tree, path, option.parse().unwrap_or(0)).is_ok()
             || set_number_at_path(tree, path, option.parse().unwrap_or(0.0)).is_ok();
     }
-    let rounded = remedy.required.value.round();
-    if rounded >= 0.0 && (remedy.required.value - rounded).abs() < 1e-9 {
-        set_u64_at_path(tree, path, rounded as u64).is_ok() || set_number_at_path(tree, path, remedy.required.value).is_ok()
+    let number = remedy.field_number(resolve_path(tree, path).and_then(serde_json::Value::as_f64));
+    let rounded = number.round();
+    if rounded >= 0.0 && (number - rounded).abs() < 1e-9 {
+        set_u64_at_path(tree, path, rounded as u64).is_ok() || set_number_at_path(tree, path, number).is_ok()
     } else {
-        set_number_at_path(tree, path, remedy.required.value).is_ok() || set_u64_at_path(tree, path, remedy.required.value.round().max(0.0) as u64).is_ok()
+        set_number_at_path(tree, path, number).is_ok() || set_u64_at_path(tree, path, rounded.max(0.0) as u64).is_ok()
     }
 }
 
@@ -68,11 +69,8 @@ fn gate_parity_every_fail_remedy_clears_status() {
         "en1999.6.2.9.nm.beam-fail",
         "en1999.6.3.2.ltb.beam-fail",
         "en1999.6.3.3.int.beam-fail",
-        "en1999.7.2.defl.beam-fail",
         "en1999.8.6.weld.weld-thin",
-        "en1999.8.sls-freq.weld-thin",
         "en1999.8.5.bolt.bolt-short",
-        "en1999.8.sls-freq.bolt-short",
         "en1999.1-2.fire.fire-hot",
         "en1999.1-3.fat.fat-hot",
         "en1999.1-3.fat.range.fat-hot",

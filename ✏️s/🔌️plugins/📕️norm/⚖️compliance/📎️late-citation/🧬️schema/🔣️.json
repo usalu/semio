@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "lateCitation",
+  "description": "📎️ A built check that cites further registry rows: verdict and reason follow the cited rows again. A pass or warning resting on an unverified row or an own assumption becomes unverifiedBasis, a fail stays a fail, one sentence lists the unverified rows in citation order, and each own assumption is named once.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "row": {
+      "enum": [
+        "verified",
+        "open",
+        "open2",
+        "own"
+      ]
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/row"
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "built",
+        "builtOn",
+        "citing",
+        "status",
+        "listed",
+        "named"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "built": {
+          "enum": [
+            "pass",
+            "warning",
+            "fail"
+          ]
+        },
+        "builtOn": {
+          "$ref": "#/$defs/rows"
+        },
+        "citing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/rows"
+          }
+        },
+        "status": {
+          "enum": [
+            "fail",
+            "warning",
+            "unverifiedBasis",
+            "pass"
+          ]
+        },
+        "listed": {
+          "$ref": "#/$defs/rows"
+        },
+        "named": {
+          "$ref": "#/$defs/rows"
+        }
+      }
+    }
+  }
+}

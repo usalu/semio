@@ -19,6 +19,14 @@ path = "../../🦀️.rs"
 name = "authoring_law"
 path = "../../🧪️tests/⚖️authoring-law/🦀️.rs"
 
+[[test]]
+name = "portable_weather_law"
+path = "../../🧪️tests/🌦️portable-weather-law/🦀️.rs"
+
+[[test]]
+name = "natural_file_law"
+path = "../../🧪️tests/🚪️natural-file-law/🦀️.rs"
+
 [dependencies]
 semio-framework-diagnostic = { workspace = true }
 semio-s-artifact-energy-model-export = { workspace = true }
@@ -34,7 +42,6 @@ pack = { workspace = true }
 semio-framework = { workspace = true }
 semio-framework-2d-compute = { workspace = true }
 semio-framework-artifact-reference = { workspace = true }
-semio-framework-io-base64 = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }
 semio-framework-job = { workspace = true }
 semio-os-kernel = { workspace = true }
 semio-framework-pack-json = { workspace = true }
@@ -46,6 +53,7 @@ semio-framework-value-derive = { workspace = true }
 semio-s-artifact-energy-model-editor-commands = { workspace = true }
 semio-s-artifact-energy-model-editor-config = { workspace = true }
 semio-s-artifact-energy-model-editor-edit = { workspace = true }
+semio-s-artifact-energy-model-editor-file-transfer = { workspace = true }
 semio-s-artifact-energy-model-editor-interaction = { workspace = true }
 semio-s-artifact-energy-model-editor-panels = { workspace = true }
 semio-s-artifact-energy-model-editor-results = { workspace = true }
@@ -98,8 +106,6 @@ semio-plugin-retained-command = { path = "../../../../../../../../../../../../�
 semio-plugin-instance-initialization = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🌱️initialization/📦️packages/🦀️rust" }
 
 [dev-dependencies]
-quick-xml = "0.41"
-zip = { version = "6", default-features = false, features = ["deflate"] }
 semio-s-plugin-energy-engine-bestest = { workspace = true }
 semio-framework-trace = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/⏱️trace/📦️packages/🦀️rust" }
 semio-framework-tool-run = { workspace = true }

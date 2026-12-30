@@ -8,7 +8,7 @@ const ddl=readFileSync(new URL("../🗄️.sql",import.meta.url),"utf8");
 test("Energy handcrafted SQL has exact relational IEEE and structural foreign-key domains",()=>{
  const db=new Database(":memory:");try{db.exec("PRAGMA foreign_keys=ON");db.exec(ddl);
  const tables=db.query("SELECT name FROM sqlite_schema WHERE type='table' ORDER BY name").all() as {name:string}[];
- expect(tables.length).toBe(69);
+ expect(tables.length).toBe(77);
  for(const {name} of tables){const columns=db.query(`PRAGMA table_info(${name})`).all() as {name:string,type:string}[];const names=columns.map(column=>column.name);for(const column of columns.filter(column=>column.type==="REAL")){expect(names).toContain(`${column.name}_ieee754_bits`);expect(names).toContain(`${column.name}_ieee754_class`);}expect(names.some(name=>name==="json"||name==="payload")).toBe(false);}
  expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);
  }finally{db.close();}
@@ -26,8 +26,20 @@ import {fixture} from "./🧫️corpus/🟦️.ts";
 import { energyModelToSqliteDatabase, energyModelFromSqliteDatabase } from "../🟦️.ts";
 import type {EnergyModelSnapshot,EnergyModelArtifact,EnergyModelDiff} from "../../../../../../../../🟦️.ts";
 import {exportSqliteDatabase,importSqliteDatabase} from "@semio-tech/framework/io/sqlite-snapshot";
+import {binary64} from "@semio-tech/framework/value/ieee754";
 import {writeFileSync,mkdtempSync,rmSync} from "node:fs";
 import {join} from "node:path";
+test("Central air designs round trip through independent physical SQLite",async()=>{
+ const source=fixture(),f=binary64;
+ source.model.air_system_designs=[{id:90,air_loop_id:70,availability_schedule_id:1,setpoint_manager_id:80,minimum_supply_temperature_c:f(13),maximum_supply_temperature_c:f(35),fan_pressure_pa:f(600),fan_efficiency:f(.6),heat_recovery_effectiveness:f(.7),heating:{source:"NaturalGas",efficiency:f(.9),capacity_w:f(20000)},cooling:{capacity_w:f(15000),cop:f(3.2),sensible_heat_ratio:f(.75)},economizer:{FixedDryBulb:{lockout_c:f(19)}},terminals:[{zone_id:1,supply_flow_m3_s:f(.2),reheat:{source:"Electricity",efficiency:f(1),capacity_w:f(1500)}},{zone_id:2,supply_flow_m3_s:f(.3),reheat:null}]},{id:91,air_loop_id:71,availability_schedule_id:2,setpoint_manager_id:81,minimum_supply_temperature_c:f(12),maximum_supply_temperature_c:f(40),fan_pressure_pa:f(0),fan_efficiency:f(1),heat_recovery_effectiveness:null,heating:null,cooling:null,economizer:"DifferentialEnthalpy",terminals:[]}];
+ const database=await energyModelToSqliteDatabase(source),bytes=await exportSqliteDatabase(database),db=Database.deserialize(bytes,{safeIntegers:true});let changed:Uint8Array;
+ try{db.exec("PRAGMA foreign_keys=ON");expect(db.query("PRAGMA foreign_key_check").all()).toEqual([]);expect(db.query("SELECT COUNT(*) AS count FROM energy_air_system_terminal").get()).toEqual({count:2n});expect(db.query("SELECT kind FROM energy_air_system_economizer ORDER BY design_id").all()).toEqual([{kind:"FixedDryBulb"},{kind:"DifferentialEnthalpy"}]);db.query("UPDATE energy_air_system_design SET fan_pressure_pa=NULL,fan_pressure_pa_ieee754_bits=?,fan_pressure_pa_ieee754_class='nan' WHERE ordinal=0").run(0x7ff8000000000042n);changed=db.serialize()}finally{db.close()}
+ const restored=await energyModelFromSqliteDatabase(await importSqliteDatabase(changed));expect(restored.model.air_system_designs[0]!.fan_pressure_pa).toEqual({bits:0x7ff8000000000042n});source.model.air_system_designs[0]!.fan_pressure_pa={bits:0x7ff8000000000042n};expect(restored.model.air_system_designs).toEqual(source.model.air_system_designs);
+ const all=Database.deserialize(bytes,{safeIntegers:true}),tables=["energy_air_system_design","energy_air_system_heating","energy_air_system_cooling","energy_air_system_economizer","energy_air_system_terminal","energy_air_system_terminal_reheat"];let edited:Uint8Array,count=0;
+ try{for(const table of tables){for(const column of all.query(`PRAGMA table_info(${table})`).all() as {name:string;type:string}[]){if(column.type!=="REAL")continue;count+=Number((all.query(`SELECT COUNT(*) AS n FROM ${table} WHERE ${column.name}_ieee754_bits IS NOT NULL`).get() as {n:bigint}).n);all.query(`UPDATE ${table} SET ${column.name}=NULL,${column.name}_ieee754_bits=?,${column.name}_ieee754_class='nan' WHERE ${column.name}_ieee754_bits IS NOT NULL`).run(0x7ff8000000000042n)}}expect(count).toBe(19);edited=all.serialize()}finally{all.close()}
+ const allRestored=await energyModelFromSqliteDatabase(await importSqliteDatabase(edited)),check=Database.deserialize(await exportSqliteDatabase(await energyModelToSqliteDatabase(allRestored)),{safeIntegers:true});
+ try{let seen=0;for(const table of tables)for(const column of check.query(`PRAGMA table_info(${table})`).all() as {name:string}[]){if(!column.name.endsWith("_ieee754_bits"))continue;for(const row of check.query(`SELECT ${column.name} AS bits FROM ${table} WHERE ${column.name} IS NOT NULL`).all() as {bits:bigint}[]){expect(row.bits).toBe(0x7ff8000000000042n);seen++}}expect(seen).toBe(count)}finally{check.close()}
+});
 test("Energy artifact and sparse diff consume the same exact typed persisted owner",async()=>{
  const snapshot=fixture();const artifact:EnergyModelArtifact={...snapshot,resultsJson:corpus.artifactPreview};const diff:EnergyModelDiff={model:{schedules:{time_series:{inserted:[{index:0,row:snapshot.model.schedules.time_series[0]!}]}}},referencedModel:{kind:"detached"},weatherLink:{kind:"attached",link:snapshot.weatherLink!}};
  const restored:EnergyModelSnapshot={schema:artifact.schema,model:artifact.model,structure:artifact.structure,zones:artifact.zones,referencedModel:artifact.referencedModel,weatherLink:artifact.weatherLink};
@@ -68,7 +80,7 @@ function energyPhysicalCensus(db:Database){
   const extent=db.query("SELECT COUNT(*) AS rows,COALESCE(SUM("+expression+"),0) AS bytes FROM "+name).get() as {rows:bigint;bytes:bigint};
   return {table:name,rows:Number(extent.rows),semanticBytes:Number(extent.bytes)};
  });
- expect(tables.length).toBe(69);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
+ expect(tables.length).toBe(77);return{tables,rows:tables.reduce((n,t)=>n+t.rows,0),semanticBytes:tables.reduce((n,t)=>n+t.semanticBytes,0)};
 }
 test("Energy independent complete physical semantic census authority",async()=>{
  const seed=await exportSqliteDatabase(await energyModelToSqliteDatabase(fixture())),cases=[];

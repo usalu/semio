@@ -1,0 +1,1215 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 09:42:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/selected_source.rs	2026-12-23 09:42:49
+@@ -372,7 +372,7 @@
+ }
+ 
+ /// 🛫️ Plans the runnable closure of one task from the live declarations of exactly its own projects, so no other project is read and no sealed generation is needed; anything those declarations alone do not decide is declined by name.
+-pub(crate) fn execution(root: &Path, request: &Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<String, &'static str> {
++pub(crate) fn execution(root: &Path, request: &Plan, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(String, Held), &'static str> {
+     if request.dry_run || request.report.is_some() || request.git.is_some() { return Err("selection"); }
+     if request.request["args"] != json!([]) { return Err("arguments"); }
+     let single = request.single.as_ref().ok_or("selection")?;
+@@ -443,9 +443,30 @@
+     let pinned = Plan::parse_current(&arguments, Some(mode), cancelled).map_err(|_| "selection")?.ok_or("selection")?;
+     let digest = sources_digest(&registry, &taxonomy, &sources).map_err(declined)?;
+     let (authority, bundle) = overlay(&registry, digest, &pinned.admission, owners, cancelled).map_err(declined)?;
+-    Prepared { request, pinned: Some(pinned), registry, workspace, sources, taxonomy: Some(taxonomy), authority, bundle }.run_form(cancelled).map_err(declined)
++    let prepared = Prepared { request, pinned: Some(pinned), registry, workspace, sources, taxonomy: Some(taxonomy), authority, bundle };
++    let document = prepared.run_form(cancelled).map_err(declined)?;
++    Ok((document, prepared.held()))
+ }
+ 
++/// 🔍️ Whether every registry row, declaration, module and absence a plan was read from is still the same.
++fn unchanged(registry: &RegistryAuthority, workspace: &Workspace, sources: &BTreeMap<String, Vec<Source>>, taxonomy: &Option<Option<Source>>, cancelled: &dyn Fn() -> bool) -> bool {
++    registry.recheck(cancelled).is_ok()
++        && taxonomy.as_ref().is_none_or(|held| held.as_ref().map_or_else(
++            || matches!(workspace.entry_facts(native::taxonomy_path(), cancelled), Ok(None)),
++            |source| source.matches(workspace, cancelled),
++        ))
++        && sources.values().flatten().all(|source| source.matches(workspace, cancelled))
++        && registry.recheck(cancelled).is_ok()
++}
++
++/// 🔏️ What a run form was read from, kept until its first task starts.
++pub(crate) struct Held { registry: RegistryAuthority, workspace: Workspace, sources: BTreeMap<String, Vec<Source>>, taxonomy: Option<Option<Source>> }
++
++impl Held {
++    /// 🔁️ Whether nothing changed since the plan was read.
++    pub(crate) fn holds(&self, cancelled: &dyn Fn() -> bool) -> bool { unchanged(&self.registry, &self.workspace, &self.sources, &self.taxonomy, cancelled) }
++}
++
+ type Reader = fn(&[u8], &str, &[u8], &Plan, &dyn Fn(&[u8]) -> bool, &dyn Fn() -> bool) -> Result<String, HeadError>;
+ 
+ impl Prepared<'_> {
+@@ -453,17 +474,12 @@
+ 
+     fn run_form(&self, cancelled: &dyn Fn() -> bool) -> Result<String, HeadError> { self.read(task_overlay::read_run_plan, cancelled) }
+ 
++    fn held(self) -> Held { Held { registry: self.registry, workspace: self.workspace, sources: self.sources, taxonomy: self.taxonomy } }
++
+     fn read(&self, reader: Reader, cancelled: &dyn Fn() -> bool) -> Result<String, HeadError> {
+         let plan = self.pinned.as_ref().unwrap_or(self.request);
+         let authority = self.authority.to_string();
+-        let matches = |bytes: &[u8]| bytes == authority.as_bytes()
+-            && self.registry.recheck(cancelled).is_ok()
+-            && self.taxonomy.as_ref().is_none_or(|held| held.as_ref().map_or_else(
+-                || matches!(self.workspace.entry_facts(native::taxonomy_path(), cancelled), Ok(None)),
+-                |source| source.matches(&self.workspace, cancelled),
+-            ))
+-            && self.sources.values().flatten().all(|source| source.matches(&self.workspace, cancelled))
+-            && self.registry.recheck(cancelled).is_ok();
++        let matches = |bytes: &[u8]| bytes == authority.as_bytes() && unchanged(&self.registry, &self.workspace, &self.sources, &self.taxonomy, cancelled);
+         reader(&self.bundle.manifest, &self.bundle.manifest_digest, &self.bundle.frames, plan, &matches, cancelled)
+     }
+ }
+@@ -1109,6 +1125,44 @@
+     }
+ 
+     #[test]
++    fn a_direct_run_executes_the_definitions_typescript_infers_and_rechecks_what_it_read() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-run.json")).unwrap();
++        for case in data["cases"].as_array().unwrap() {
++            let name = case["name"].as_str().unwrap();
++            let workspace = Sandbox::create();
++            let write = |path: &str, content: &Value| {
++                let path = workspace.0.join(path);
++                fs::create_dir_all(path.parent().unwrap()).unwrap();
++                fs::write(path, content.as_str().map_or_else(|| content.to_string(), str::to_owned)).unwrap();
++            };
++            for (path, content) in data["workspace"].as_object().unwrap() { write(path, content); }
++            let args: Vec<&str> = case["arguments"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
++            let request = Plan::parse_current(&args, None, &|| false).unwrap().unwrap();
++            let (document, held) = match execution(&workspace.0, &request, &|| false) {
++                Ok(found) => found,
++                Err(reason) => { assert_eq!(Some(reason), case["declined"].as_str(), "{name}"); continue; }
++            };
++            assert_eq!(case["declined"], Value::Null, "{name}");
++            let document: Value = serde_json::from_str(&document).unwrap();
++            assert_eq!(document["plan"]["tasks"]["dependencies"], case["expected"]["dependencies"], "{name}");
++            let tasks = document["tasks"].as_array().unwrap();
++            assert_eq!(tasks.len(), case["expected"]["definitions"].as_object().unwrap().len(), "{name}");
++            for (id, expected) in case["expected"]["definitions"].as_object().unwrap() {
++                let task = tasks.iter().find(|task| task["id"] == id.as_str()).unwrap_or_else(|| panic!("{name}: {id}"));
++                for field in data["compared"].as_array().unwrap().iter().map(|field| field.as_str().unwrap()) {
++                    let held = if field == "inputs" { &document["graph"]["projects"][task["project"].as_str().unwrap()]["targets"][task["target"].as_str().unwrap()] } else { &task["definition"] };
++                    assert_eq!(held.get(field), expected.get(field), "{name} {id} {field}");
++                }
++            }
++            assert!(held.holds(&|| false), "{name}");
++            if let Some(change) = case["change"].as_object() {
++                for (path, content) in change { write(path, content); }
++                assert!(!held.holds(&|| false), "{name}");
++            }
++        }
++    }
++
++    #[test]
+     fn a_command_binds_its_script_as_typescript_binds_it() {
+         let data: Value = serde_json::from_str(include_str!("🧪️tests/declared-dependencies.json")).unwrap();
+         for row in data["bindings"].as_array().unwrap() {
+@@ -1223,7 +1277,7 @@
+         let args: Vec<&str> = first["arguments"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
+         let root = Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().find(|path| path.join("🧰️framework").is_dir()).unwrap();
+         let plan = Plan::parse_current(&args, None, &|| false).unwrap().unwrap();
+-        let document: Value = serde_json::from_str(&execution(root, &plan, &|| false).unwrap()).unwrap();
++        let document: Value = serde_json::from_str(&execution(root, &plan, &|| false).unwrap().0).unwrap();
+         let order: Vec<String> = crate::repo_cli::build_queries::current_plan::order(&document["plan"]).into_iter()
+             .map(|id| id.rsplit_once(':').filter(|(_, suffix)| matches!(*suffix, "prototype" | "release")).map_or(id.clone(), |(task, _)| task.to_owned())).collect();
+         assert_eq!(json!(order), first["order"]);
+@@ -1242,7 +1296,7 @@
+             }
+             let args: Vec<&str> = case["arguments"].as_array().unwrap().iter().map(|word| word.as_str().unwrap()).collect();
+             let request = Plan::parse_current(&args, None, &|| false).unwrap().unwrap();
+-            let outcome = execution(&workspace.0, &request, &|| false);
++            let outcome = execution(&workspace.0, &request, &|| false).map(|(document, _)| document);
+             if let Some(reason) = case["declined"].as_str() {
+                 assert_eq!(outcome, Err(reason), "{name}");
+                 continue;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.json	2026-12-23 09:42:49
+@@ -0,0 +1,935 @@
++{
++ "workspace": {
++  "📋️build-owners.json": {
++   "version": 1,
++   "owners": [
++    {
++     "name": "app",
++     "root": "crates/app",
++     "manifest": "crates/app/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "extra",
++     "root": "apps/extra",
++     "manifest": "apps/extra/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "local",
++     "root": "apps/local",
++     "manifest": "apps/local/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "notes",
++     "root": "libs/notes",
++     "manifest": "libs/notes/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "tokens",
++     "root": "libs/tokens",
++     "manifest": "libs/tokens/📋️project.json",
++     "packages": []
++    },
++    {
++     "name": "viewer",
++     "root": "apps/viewer",
++     "manifest": "apps/viewer/📋️project.json",
++     "packages": []
++    }
++   ],
++   "catalogProviders": []
++  },
++  "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️taxonomy.json": {
++   "generatorContracts": {
++    "tokens": {
++     "ownership": "owned",
++     "ownerPath": "libs/tokens",
++     "target": "tokens:generate",
++     "checkTarget": "tokens:check",
++     "nativeConsumers": [],
++     "inputPatterns": [],
++     "outputRoots": [
++      {
++       "path": "libs/tokens/generated"
++      }
++     ]
++    }
++   }
++  },
++  "apps/viewer/📋️project.json": {
++   "name": "viewer",
++   "targets": {
++    "show": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts show"
++     },
++     "dependsOn": [
++      "prepare",
++      "notes:report"
++     ]
++    },
++    "prepare": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts prepare"
++     }
++    },
++    "test": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts test"
++     }
++    },
++    "configured": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts configured"
++     },
++     "configurations": {
++      "release": {
++       "env": {
++        "MADE_UP": "release"
++       }
++      }
++     }
++    },
++    "pinned": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts pinned"
++     },
++     "defaultConfiguration": "release"
++    },
++    "context": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./context/📜️script.ts"
++     }
++    },
++    "native": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/viewer",
++      "command": "repo ./📜️script.ts native"
++     },
++     "dependsOn": [
++      "app:report"
++     ]
++    }
++   }
++  },
++  "apps/viewer/📜️script.ts": "export {};\n",
++  "apps/viewer/context/📜️script.ts": "import {held} from \"../../../made-up/🏃️process/📋️context/🟦️.ts\";\nexport const used=held;\n",
++  "made-up/🏃️process/📋️context/🟦️.ts": "export const held=true;\n",
++  "libs/notes/📋️project.json": {
++   "name": "notes",
++   "targets": {
++    "report": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "libs/notes",
++      "command": "repo ./📜️script.ts report"
++     }
++    }
++   }
++  },
++  "libs/notes/📜️script.ts": "export {};\n",
++  "libs/tokens/📋️project.json": {
++   "name": "tokens",
++   "targets": {
++    "generate": {
++     "executor": "repo:script",
++     "options": {
++      "cwd": "libs/tokens",
++      "command": "repo ./📜️script.ts generate"
++     }
++    }
++   }
++  },
++  "libs/tokens/📜️script.ts": "export {};\n",
++  "crates/app/Cargo.toml": "[package]\nname = \"app\"\nversion = \"0.0.0\"\n",
++  "crates/app/📋️project.json": {
++   "name": "app",
++   "targets": {
++    "report": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "crates/app",
++      "command": "repo ./📜️script.ts report"
++     }
++    }
++   }
++  },
++  "crates/app/📜️script.ts": "export {};\n",
++  "apps/extra/📋️project.json": {
++   "name": "extra",
++   "targets": {
++    "report": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/extra",
++      "command": "repo ./📜️script.ts report"
++     }
++    }
++   },
++   "metadata": {}
++  },
++  "apps/extra/📜️script.ts": "export {};\n",
++  "apps/local/📋️project.json": {
++   "name": "local",
++   "targets": {
++    "report": {
++     "executor": "repo:script",
++     "cache": false,
++     "options": {
++      "cwd": "apps/local",
++      "command": "repo ./📜️script.ts report"
++     }
++    }
++   }
++  },
++  "apps/local/📜️script.ts": "export {};\n",
++  "apps/local/.env.local": "MADE_UP=1\n"
++ },
++ "compared": [
++  "execution",
++  "cache",
++  "continuous",
++  "inputs",
++  "configurations",
++  "defaultConfiguration",
++  "metadata",
++  "outputs",
++  "parallelism"
++ ],
++ "wrapper": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🧭️routing/📥️owner-command/📜️script.ts",
++ "cases": [
++  {
++   "name": "closureAcrossProjects",
++   "arguments": [
++    "run",
++    "viewer:show"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:prepare:prototype": [],
++     "notes:report:prototype": [],
++     "viewer:show:prototype": [
++      "notes:report:prototype",
++      "viewer:prepare:prototype"
++     ]
++    },
++    "definitions": {
++     "notes:report:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "libs/notes",
++       "command": "repo ./📜️script.ts report"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     },
++     "viewer:prepare:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts prepare"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     },
++     "viewer:show:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts show"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "oneTask",
++   "arguments": [
++    "run",
++    "viewer:prepare"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:prepare:prototype": []
++    },
++    "definitions": {
++     "viewer:prepare:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts prepare"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "targetWithPolicyDefaults",
++   "arguments": [
++    "run",
++    "viewer:test"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:test:prototype": []
++    },
++    "definitions": {
++     "viewer:test:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts test"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "configurationEnvironment",
++   "arguments": [
++    "run",
++    "viewer:configured:release"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:configured:release": []
++    },
++    "definitions": {
++     "viewer:configured:release": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts configured"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "release": {
++        "execution": {
++         "env": {
++          "MADE_UP": "release",
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       },
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "declaredDefaultMode",
++   "arguments": [
++    "run",
++    "viewer:pinned"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:pinned:release": []
++    },
++    "definitions": {
++     "viewer:pinned:release": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts pinned"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "release",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "scriptTypeScriptWraps",
++   "arguments": [
++    "run",
++    "viewer:context"
++   ],
++   "expected": {
++    "dependencies": {
++     "viewer:context:prototype": []
++    },
++    "definitions": {
++     "viewer:context:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./context/📜️script.ts"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": [
++     "viewer:context:prototype"
++    ]
++   }
++  },
++  {
++   "name": "crateOwner",
++   "arguments": [
++    "run",
++    "app:report"
++   ],
++   "declined": "sidecar"
++  },
++  {
++   "name": "crateDependency",
++   "arguments": [
++    "run",
++    "viewer:native"
++   ],
++   "declined": "sidecar"
++  },
++  {
++   "name": "generatorOwner",
++   "arguments": [
++    "run",
++    "tokens:generate"
++   ],
++   "declined": "generator"
++  },
++  {
++   "name": "unknownProjectField",
++   "arguments": [
++    "run",
++    "extra:report"
++   ],
++   "declined": "project-field"
++  },
++  {
++   "name": "environmentFile",
++   "arguments": [
++    "run",
++    "local:report"
++   ],
++   "declined": "environment-file"
++  },
++  {
++   "name": "editedWhileWaiting",
++   "arguments": [
++    "run",
++    "viewer:show"
++   ],
++   "change": {
++    "libs/notes/📜️script.ts": "export const later=true;\n"
++   },
++   "expected": {
++    "dependencies": {
++     "viewer:prepare:prototype": [],
++     "notes:report:prototype": [],
++     "viewer:show:prototype": [
++      "notes:report:prototype",
++      "viewer:prepare:prototype"
++     ]
++    },
++    "definitions": {
++     "notes:report:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "libs/notes",
++       "command": "repo ./📜️script.ts report"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     },
++     "viewer:prepare:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts prepare"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     },
++     "viewer:show:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts show"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "declarationEditedWhileWaiting",
++   "arguments": [
++    "run",
++    "viewer:prepare"
++   ],
++   "change": {
++    "apps/viewer/📋️project.json": {
++     "name": "viewer",
++     "targets": {}
++    }
++   },
++   "expected": {
++    "dependencies": {
++     "viewer:prepare:prototype": []
++    },
++    "definitions": {
++     "viewer:prepare:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts prepare"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  },
++  {
++   "name": "environmentFileAddedWhileWaiting",
++   "arguments": [
++    "run",
++    "viewer:prepare"
++   ],
++   "change": {
++    "apps/viewer/.env": "MADE_UP=2\n"
++   },
++   "expected": {
++    "dependencies": {
++     "viewer:prepare:prototype": []
++    },
++    "definitions": {
++     "viewer:prepare:prototype": {
++      "execution": {
++       "kind": "command",
++       "cwd": "apps/viewer",
++       "command": "repo ./📜️script.ts prepare"
++      },
++      "cache": false,
++      "inputs": [
++       "default"
++      ],
++      "configurations": {
++       "prototype": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "prototype"
++         }
++        }
++       },
++       "release": {
++        "execution": {
++         "env": {
++          "SEMIO_BUILD_MODE": "release"
++         }
++        }
++       }
++      },
++      "defaultConfiguration": "prototype",
++      "metadata": {
++       "semio": {
++        "buildMode": {
++         "modes": [
++          "prototype",
++          "release"
++         ]
++        }
++       }
++      },
++      "outputs": []
++     }
++    },
++    "wraps": []
++   }
++  }
++ ]
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.test.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🧪️tests/declared-run.test.ts	2026-12-23 09:42:49
+@@ -0,0 +1,70 @@
++/** 🪞️ Holds the task definitions a run from live declarations executes against the ones TypeScript's own inference gives the same declarations. */
++import {test,expect} from "bun:test";
++import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import data from "./declared-run.json" with {type:"json"};
++import {buildDryRunPlanV1,planBuildTasksV1} from "../../../../📚️library/🏗️build/🧮️task-model/🟦️.ts";
++import {neutralBuildTargetV1} from "../../../../📚️library/🏗️build/🕸️graph/📜️contract/🟦️.ts";
++import {inferReadOnlyBuildProjectSourcesV1} from "../../../../📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs";
++import {readRunRequestV1} from "../../../../📚️library/🏗️build/🧭️selection/🏃️run-many/🟦️.ts";
++import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++
++type Row=Record<string,any>;
++const files=data.workspace as unknown as Record<string,any>;
++
++function workspace():string{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"declared-run-")));
++ for(const[path,content] of Object.entries(files)){
++  mkdirSync(dirname(join(root,path)),{recursive:true});
++  writeFileSync(join(root,path),typeof content==="string"?content:JSON.stringify(content));
++ }
++ return root;
++}
++
++/** 🎁️ The definition without the owner-command wrapper, whose process envelope a direct run issues itself. */
++function unwrapped(definition:Row,root:string):{definition:Row;wrapped:boolean}{
++ const command=definition.execution?.command as string|undefined,found=command?.match(/^repo ("[^"]+") owner-command --cwd ("[^"]+") -- repo ("[^"]+")(.*)$/u);
++ if(!found)return{definition,wrapped:false};
++ const[,wrapper,cwd,script,rest]=found,directory=JSON.parse(cwd!) as string;
++ expect((JSON.parse(wrapper!) as string).endsWith(data.wrapper)).toBe(true);
++ const {ownerArguments,...execution}=definition.execution;
++ expect(ownerArguments).toBe(true);
++ expect(execution.cwd).toBe(".");
++ return{definition:{...definition,execution:{...execution,cwd:directory,command:"repo ./"+(JSON.parse(script!) as string).slice(join(root,directory).length+1)+rest}},wrapped:true};
++}
++
++async function answered(root:string,task:string,invocation:Parameters<typeof inferReadOnlyBuildProjectSourcesV1>[3]):Promise<Row>{
++ const projects:Row={};
++ for(const owner of files["📋️build-owners.json"].owners as {name:string;root:string}[]){
++  if(owner.name!=="viewer"&&owner.name!=="notes")continue;
++  const found:Row=await inferReadOnlyBuildProjectSourcesV1(files[owner.root+"/📋️project.json"],owner.root,root,invocation,createIssuedResourceControlV1(invocation,"graph:project-source",0));
++  projects[owner.name]={name:owner.name,root:owner.root,targets:Object.fromEntries(Object.entries(found.targets as Record<string,Row>).map(([name,target])=>[name,neutralBuildTargetV1(target)]))};
++ }
++ const request=readRunRequestV1(["run",task]);
++ const wanted=task.split(":").slice(0,2).join(":");
++ const demanded=new Set<string>(),pending=[wanted];
++ while(pending.length){
++  const id=pending.pop()!;
++  if(demanded.has(id))continue;
++  demanded.add(id);
++  const[project,target]=id.split(":") as [string,string];
++  for(const entry of projects[project].targets[target].dependsOn??[])pending.push((entry as string).includes(":")?entry:project+":"+entry);
++ }
++ for(const[name,project] of Object.entries(projects))(project as Row).targets=Object.fromEntries(Object.entries((project as Row).targets).filter(([target])=>demanded.has(name+":"+target)));
++ const graph={version:1,projects:Object.fromEntries(Object.entries(projects).filter(([,project])=>Object.keys((project as Row).targets).length)),dependencies:[]} as never;
++ const plan=buildDryRunPlanV1(planBuildTasksV1(graph,{tasks:[request.task!],configuration:request.configuration,excludeDependencies:false})) as Row;
++ const definitions:Row={},wraps:string[]=[];
++ for(const id of Object.keys(plan.tasks.dependencies).sort()){
++  const[project,target]=id.split(":") as [string,string],held=unwrapped(projects[project].targets[target],root);
++  if(held.wrapped)wraps.push(id);
++  definitions[id]=Object.fromEntries(data.compared.filter(field=>held.definition[field]!==undefined).map(field=>[field,held.definition[field]]));
++ }
++ return{dependencies:plan.tasks.dependencies,definitions,wraps};
++}
++
++test("every definition a live run executes is the one TypeScript infers",()=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"declared-run",maximumElapsedMilliseconds:120000},{},Date.now()),async invocation=>{
++ const root=workspace();
++ try{for(const row of data.cases as Row[])if("expected" in row)expect(await answered(root,row.arguments[1],invocation),row.name).toEqual(row.expected);}
++ finally{rmSync(root,{recursive:true,force:true});}
++}),120000);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 09:42:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json	2026-12-23 09:42:49
+@@ -13,6 +13,7 @@
+     "marker",
+     "messages",
+     "waiting",
++    "superseded",
+     "capacityWaiting",
+     "sharing",
+     "envelope",
+@@ -790,6 +791,24 @@
+      }
+     },
+     "waiting": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "en",
++      "de"
++     ],
++     "properties": {
++      "en": {
++       "type": "string",
++       "minLength": 1
++      },
++      "de": {
++       "type": "string",
++       "minLength": 1
++      }
++     }
++    },
++    "superseded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 09:42:49
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json	2026-12-23 09:42:49
+@@ -182,6 +182,10 @@
+     "waiting": {
+       "en": "[repo-tool] waiting: {run} is already running for {holder}; queue position {position}",
+       "de": "[repo-tool] wartet: {run} läuft bereits für {holder}; Position {position} in der Warteschlange"
++    },
++    "superseded": {
++      "en": "[repo-tool] semio: a declaration or script changed while the run waited; nothing was started, run it again",
++      "de": "[repo-tool] semio: eine Deklaration oder ein Skript hat sich geändert, während der Lauf wartete; nichts wurde gestartet, bitte erneut ausführen"
+     }
+   },
+   "remoteCache": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 07:11:42
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs	2026-12-23 09:42:49
+@@ -507,8 +507,8 @@
+     ].iter().all(|(path, contract)| bounded_file(&root.join(GRAPH).join(path), contract.len() as u64).is_some_and(|bytes| bytes == contract.as_bytes())) && direct_envelope::current(root);
+     let ruled = bounded_file(&root.join(POLICY), DIRECT_LIMIT).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).is_some_and(|policy| policy["directRun"] == *DIRECT);
+     if !current || !ruled { step_aside(phase, language, "contract", noted); return None; }
+-    let document = match semio_framework_repo_profile::phase(phase, None, || script_runtime::selected_source::execution(root, plan, stop)) {
+-        Ok(document) => document,
++    let (document, held) = match semio_framework_repo_profile::phase(phase, None, || script_runtime::selected_source::execution(root, plan, stop)) {
++        Ok(found) => found,
+         Err(_) if stop() => return finish(run, 130),
+         Err(reason) => { step_aside(phase, language, reason, noted); return None; }
+     };
+@@ -537,7 +537,14 @@
+         }
+     };
+     let site = Site { root, language, env, words, stop, phase, named };
+-    scheduled(&site, phase, &document, steps, None, run, noted, |steps, run, cancelled, prepare| execute(steps, language, run, cancelled, prepare, caller.as_ref()))
++    scheduled(&site, phase, &document, steps, None, run, noted, |steps, run, cancelled, prepare| {
++        if !held.holds(cancelled) {
++            if cancelled() { return 130; }
++            if let Ok(mut output) = WorkerOutput::stderr(cancelled) { let _ = writeln!(output, "{}", DIRECT["superseded"][language].as_str().unwrap_or_default()); }
++            return 1;
++        }
++        execute(steps, language, run, cancelled, prepare, caller.as_ref())
++    })
+ }
+ 
+ /// 🚑️ Whether the repository's own recovery route owns a command: it builds, installs and repairs the repository tool without a project graph, so no other route may start it.

@@ -167,3 +167,11 @@ fn characteristics_are_memoised_per_normal_force() {
     let first = section.characteristics(n_ed, &LIMITS);
     assert_eq!(first, section.characteristics(n_ed, &LIMITS));
 }
+
+#[test]
+fn a_negative_or_undefined_yield_strength_has_no_stress() {
+    assert_eq!(elastic_plastic(235.0, 200000.0, 10.0), 235.0);
+    for yield_stress in [-235.0, f64::NAN] {
+        assert!(elastic_plastic(yield_stress, 200000.0, 1.0).is_nan(), "{yield_stress}");
+    }
+}

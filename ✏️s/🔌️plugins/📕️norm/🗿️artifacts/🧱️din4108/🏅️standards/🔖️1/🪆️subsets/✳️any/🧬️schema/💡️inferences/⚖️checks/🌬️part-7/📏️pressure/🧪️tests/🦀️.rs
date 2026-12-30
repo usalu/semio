@@ -92,3 +92,16 @@ fn gmodg_pressure_test_fixtures() {
             assert_eq!(results[0].status, CheckStatus::UnverifiedBasis);
         }
     }
+
+#[test]
+fn pressure_test_wire_form_matches_the_shared_cases() {
+    use semio_os_kernel::{DslValue, FromValue, ToValue};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("pressure-wire.json")).unwrap();
+    for case in cases["valid"].as_array().unwrap() {
+        let test = PressureTest::from_value(DslValue::from(&case["value"])).unwrap_or_else(|error| panic!("{}: {error:?}", case["id"]));
+        assert_eq!(serde_json::Value::from(&test.to_value()), case["value"], "{}", case["id"]);
+    }
+    for case in cases["invalid"].as_array().unwrap() {
+        assert!(PressureTest::from_value(DslValue::from(&case["value"])).is_err(), "{}", case["id"]);
+    }
+}

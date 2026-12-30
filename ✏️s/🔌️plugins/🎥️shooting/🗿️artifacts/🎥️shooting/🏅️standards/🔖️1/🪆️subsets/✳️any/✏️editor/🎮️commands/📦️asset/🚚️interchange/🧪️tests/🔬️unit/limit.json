@@ -1,0 +1,37 @@
+[
+  {
+    "limit": 0,
+    "bytes": 0,
+    "tooLarge": false
+  },
+  {
+    "limit": 0,
+    "bytes": 1,
+    "tooLarge": true
+  },
+  {
+    "limit": 1,
+    "bytes": 1,
+    "tooLarge": false
+  },
+  {
+    "limit": 1,
+    "bytes": 2,
+    "tooLarge": true
+  },
+  {
+    "limit": 3,
+    "bytes": 4,
+    "tooLarge": true
+  },
+  {
+    "limit": 4,
+    "bytes": 4,
+    "tooLarge": false
+  },
+  {
+    "limit": 4,
+    "bytes": 5,
+    "tooLarge": true
+  }
+]

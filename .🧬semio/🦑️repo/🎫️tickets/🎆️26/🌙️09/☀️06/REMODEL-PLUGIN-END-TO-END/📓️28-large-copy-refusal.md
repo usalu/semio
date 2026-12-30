@@ -1,0 +1,5 @@
+# Large Copy refusal custody
+
+Two new neutral regressions exercise the real browser store and native-copy opening helpers with an 8 MiB + 1 byte source and a native-program double that refuses Copy. The saved-file route and retained-source route both keep the original bytes unchanged (independent SHA-256), create no new entry, and retire only the provisional program. The retained route also preserves the original references and releases temporary holds. The opening suite passes 7/7.
+
+Two DOM tests click the real lost-writer Open as a copy button, execute the real retained-copy helper against a browser store and a refusing program double, and verify the English/German copy-failed alert, original entry and provisional retirement. The notice suite passes 13/13. The small test wrapper applies the same kept/failed notice decision as the Shell hook; this is not a full Shell-hook test. The generated source bytes are deliberately neutral rather than valid native archive bytes, and these tests do not establish native large Copy admission or replace the live `shell-large-archive-copy` gate. No production code, native build or locks were changed.

@@ -1,0 +1,31 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/✋️presence-peers/🧪️tests/🟦️.test.tsx
+@@ -0,0 +1,24 @@
++// @vitest-environment jsdom
++/** 🧪️ The peer selection counts of the graph in English and German, read through testing-library. */
++
++import { cleanup, render } from "@testing-library/react";
++import { afterEach, expect, it } from "vitest";
++import { createShellI18nInstance, disposeShellI18nInstance, UiI18nProvider } from "@semio-tech/ui-react";
++import fixture from "../🧫️fixtures/🔣️.json";
++import { PresencePeersOverlay } from "../../🟦️.tsx";
++
++afterEach(cleanup);
++
++it.each(fixture.locales)("$locale: $text", ({ locale, count, text }) => {
++  const instance = createShellI18nInstance(locale as "en" | "de");
++  try {
++    const view = render(
++      <UiI18nProvider instance={instance}>
++        <PresencePeersOverlay peers={[{ clientId: "b", name: "Ada", selectionCount: count } as never]} />
++      </UiI18nProvider>,
++    );
++    expect(view.getByText(text)).toBeTruthy();
++  } finally {
++    disposeShellI18nInstance(instance);
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/✋️presence-peers/🧫️fixtures/🔣️.json
+@@ -0,0 +1 @@
++{ "locales": [{ "locale": "en", "count": 2, "text": "2 selected" }, { "locale": "de", "count": 2, "text": "2 ausgewählt" }] }

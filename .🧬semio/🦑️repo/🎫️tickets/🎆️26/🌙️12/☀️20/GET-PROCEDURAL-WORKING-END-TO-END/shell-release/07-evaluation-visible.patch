@@ -1,0 +1,119 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🔁️dispatch-media-and-extension-effects/🟦️.ts
+@@ -12,7 +12,7 @@
+ import { parsePanelState } from "../../../🛠️ShellHelpers/📌️panel/🟦️.ts";
+ import { isPluginInstanceRetiredV1 } from "../../../🔌️PluginRuntime/🟦️.tsx";
+ import { dispatchInvokeExtensionEffect } from "../../🔌️extension-runtime/🟦️.ts";
+-import { reportGraphFailure } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
++import { beginGraphWork, reportGraphFailure } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
+ import type { ShellCoreAfterSpawnedSession } from "../../🛫️spawned-session/🟦️.ts";
+ import { TOOL_RUN_START_ACTION_ID } from "@semio-tech/framework/tool-run";
+ import { toolRunStartWindowV1, toolRunWindowsOfV1 } from "../../../🛠️ShellHelpers/⏯️tool-run-window/🟦️.ts";
+@@ -115,6 +115,7 @@
+   const requester = requesterId && pluginsNow.some((entry) => entry.handle.pluginId === requesterId) ? { pluginId: requesterId, instanceId: baseSession.instanceId } : baseSession;
+   const requesterHandle = pluginsNow.find(entry => entry.handle.pluginId === requester.pluginId)?.handle ?? null;
+   const releaseExtensionWork = sessionWorkRef.current.begin(requester.pluginId, requester.instanceId, "extension-invocation");
++  const endGraphWork = beginGraphWork();
+   void dispatchInvokeExtensionEffect(pluginsNow, requester, effect.invokeExtension, async (requestingPlugin, response) => {
+     if (dropForSealedInstance(requestingPlugin.handle, requester, "extension answer", effect.invokeExtension.extensionId)) throw new Error("extension.requester-retired");
+     if (!isCurrentEffectOwner(effectOwner)) throw new Error("extension.requester-retired");
+@@ -131,6 +132,6 @@
+     if (isPluginInstanceRetiredV1(error)) return;
+     console.error(`[os-shell] extension ${extensionId}.${capability} request ${req} failed after its dispatch`, error);
+     reportGraphFailure({ kind: "extension", id: extensionId, code: "extension.invoke-failed" });
+-  }).finally(releaseExtensionWork);
++  }).finally(releaseExtensionWork).finally(endGraphWork);
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⏳️evaluation/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⏳️evaluation/🟦️.tsx
+@@ -36,7 +36,7 @@
+   const running = evaluation.phase === "running";
+   const text = running ? `${labels.computing} ${evaluation.done} ${labels.of} ${evaluation.total}` : `${evaluation.total - evaluation.done} ${labels.skipped}`;
+   return (
+-    <div data-graph-evaluation={evaluation.phase} className="absolute top-2 left-1/2 z-45 flex -translate-x-1/2 items-center gap-2 rounded bg-background px-2 py-1 text-xs text-foreground shadow">
++    <div data-graph-evaluation={evaluation.phase} style={{ top: "6.5rem" }} className="absolute left-1/2 z-45 flex -translate-x-1/2 items-center gap-2 rounded bg-background px-2 py-1 text-xs text-foreground shadow">
+       {running ? <progress aria-label={text} value={evaluation.done} max={evaluation.total} className="h-1 w-16" /> : null}
+       <span>{text}</span>
+       <button type="button" aria-keyshortcuts={running ? EVALUATION_CANCEL_KEYS : undefined} className="rounded px-2 py-0.5 hover:bg-active-base" onClick={() => onAction(running ? evaluation.cancel : evaluation.run)}>
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.ts
+@@ -4,9 +4,9 @@
+  */
+ 
+ export type GraphFailure = { readonly kind: "extension" | "surface"; readonly id: string; readonly code: string };
+-export type GraphFailures = { readonly failures: readonly GraphFailure[]; readonly epoch: number };
++export type GraphFailures = { readonly failures: readonly GraphFailure[]; readonly epoch: number; readonly working: number };
+ 
+-let state: GraphFailures = { failures: [], epoch: 0 };
++let state: GraphFailures = { failures: [], epoch: 0, working: 0 };
+ const listeners = new Set<() => void>();
+ 
+ function publish(next: GraphFailures): void {
+@@ -32,7 +32,18 @@
+ 
+ /** 🔁️ Forgets every failure and asks the failed windows to open again. */
+ export function retryGraphFailures(): void {
+-  publish({ failures: [], epoch: state.epoch + 1 });
++  publish({ ...state, failures: [], epoch: state.epoch + 1 });
++}
++
++/** ⏳️ Counts one evaluation request the host is serving; call the answer when it ends. */
++export function beginGraphWork(): () => void {
++  let open = true;
++  publish({ ...state, working: state.working + 1 });
++  return () => {
++    if (!open) return;
++    open = false;
++    publish({ ...state, working: state.working - 1 });
++  };
+ }
+ 
+ /** 🛑️ The node statuses with every node still waiting marked as failed; `null` when none waits. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🟦️.tsx
+@@ -3,7 +3,9 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
+  */
+ 
+-import type { GraphFailure } from "./🟦️.ts";
++import { useLabel } from "@semio-tech/ui-react";
++import { useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
++import { graphFailures, subscribeGraphFailures, type GraphFailure } from "./🟦️.ts";
+ 
+ export type GraphFailureLabels = { readonly surface: string; readonly extension: string; readonly retry: string; readonly reload: string };
+ 
+@@ -24,3 +26,15 @@
+   );
+ }
+ 
++/** ⏳️ Says in a window without the graph, such as a preview on a phone, that the graph is being evaluated. */
++export function GraphWorkBadge() {
++  const label = useLabel("ui.nodeGraph.state.computing");
++  const { working } = useSyncExternalStore(subscribeGraphFailures, graphFailures, graphFailures);
++  if (!working) return null;
++  return (
++    <div role="status" data-compute-phase="computing" className="pointer-events-none rounded border border-border bg-background p-2 text-xs text-foreground shadow" style={{ position: "absolute", right: "0.5rem", bottom: "calc(var(--window-frame-bottom-clearance, 0px) + var(--chip-row-height) + 0.5rem)", zIndex: 40 }}>
++      {label}
++    </div>
++  );
++}
++
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟦️.tsx
+@@ -22,6 +22,7 @@
+ import { SurfaceEmptyStateOverlayV1 } from "../🈳️empty-state/🟦️.tsx";
+ import { usePublishCatalogueDragState } from "./🔸️publish-catalogue-drag/🟦️.tsx";
+ import { useContextMenu } from "./🟠️context-menu/🟦️.tsx";
++import { GraphWorkBadge } from "../🕸️NodeGraph/🧯️failure/🟦️.tsx";
+ 
+ export function Canvas2dHost({ node, onAction, requestContextMenu }: ComponentSceneHostProps) {
+   const { sessionRef, windowInstanceId, containerRef, cameraRef, readLayers, dragOverStateRef, dispatch, mapContextMenu, shellContextMenuFallback, setContextMenu, setViewportSize, scene, emptySceneLabel, onPresencePointerMove, onPresencePointerLeave, sessionFactory, onSessionReady, activeUtility, viewportSize, presenceRuntimeKey, presenceWindowId, localPresenceActor, presenceCamera, contextMenuTitleLabel, contextMenu } = useSceneState({ node, onAction });
+@@ -81,6 +82,7 @@
+       {scene.framing ? <ViewFitControlV1 locale={typeof document !== "undefined" ? document.documentElement.lang : ""} hasSelection={canvasSelectedIdsV1(readLayers()).size > 0} onFit={(scope) => void sessionRef.current?.fit(scope)} className="absolute bottom-2 left-2" /> : null}
+       <CanvasOutlineV1 layersJson={scene.layersJson} onSelect={(args) => dispatch("interactionSelect", args)} onLeave={() => containerRef.current && focusDrawingSurfaceV1(containerRef.current)} />
+       {keyboardCursor.crosshair}
++      <GraphWorkBadge />
+       {emptyState && <SurfaceEmptyStateOverlayV1 key={emptyState.message} state={emptyState} run={(action, args) => void dispatch(action, args)} />}
+       {textEdit && <CanvasTextEditV1Field key={`${textEdit.name} ${textEdit.text}`} edit={textEdit} camera={cameraRef} surface={containerRef} onAction={onTextEditAction} />}
+       <GestureBarV1 windowId={windowInstanceId} running={gestureFlags.running} cycle={gestureFlags.cycle} clear={gestureFlags.selected ? () => void dispatch("clearSelection") : undefined} surface={containerRef} />

@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-replication-edit",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919472111,
+ "digest": "45a3d44a4f9f2126",
+ "firstError": {
+  "code": "E0277",
+  "target": "lib:semio_framework_replication_edit",
+  "message": "the trait bound `E: From<JsonBorrowError>` is not satisfied",
+  "file": "🔨️modules/📡️replication/🎮️mutation/✏️edit/📦️packages/🦀️rust/../../🧪️testing/🧬️retained-sources/🦀️.rs",
+  "line": 39
+ }
+}

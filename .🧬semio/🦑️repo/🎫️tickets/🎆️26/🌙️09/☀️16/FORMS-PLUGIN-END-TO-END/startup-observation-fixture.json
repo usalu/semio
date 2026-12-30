@@ -1,0 +1,117 @@
+{
+  "release": "candidate-1",
+  "manifest": {
+    "release": "candidate-1",
+    "files": [
+      {
+        "path": "/r/candidate-1/semio_hub_forms_component.core.wasm.gz.bin",
+        "load": "startup",
+        "bytes": 8,
+        "encoding": "identity",
+        "sha256": "example",
+        "parts": [
+          {
+            "path": "/r/candidate-1/semio-parts/a",
+            "bytes": 5
+          },
+          {
+            "path": "/r/candidate-1/semio-parts/b",
+            "bytes": 3
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "kind": "request",
+      "id": "one",
+      "url": "/old",
+      "at": 0
+    },
+    {
+      "kind": "response",
+      "id": "one",
+      "status": 302
+    },
+    {
+      "kind": "request",
+      "id": "one",
+      "url": "/new",
+      "at": 3,
+      "redirect": true
+    },
+    {
+      "kind": "response",
+      "id": "one",
+      "status": 200,
+      "diskCache": true,
+      "contentEncoding": "gzip",
+      "contentLength": "42",
+      "protocol": "h2"
+    },
+    {
+      "kind": "complete",
+      "id": "one",
+      "bytes": 80
+    },
+    {
+      "kind": "request",
+      "id": "two",
+      "url": "/sw",
+      "at": 4
+    },
+    {
+      "kind": "response",
+      "id": "two",
+      "status": 200,
+      "serviceWorker": true
+    },
+    {
+      "kind": "complete",
+      "id": "two",
+      "bytes": 0
+    },
+    {
+      "kind": "request",
+      "id": "three",
+      "url": "/error",
+      "at": 5
+    },
+    {
+      "kind": "failed",
+      "id": "three",
+      "failure": "aborted"
+    },
+    {
+      "kind": "request",
+      "id": "four",
+      "url": "/pending",
+      "at": 6
+    }
+  ],
+  "expected": {
+    "counts": {
+      "total": 5,
+      "completed": 2,
+      "failed": 1,
+      "incomplete": 1,
+      "redirected": 1
+    },
+    "encodedBytesCompleted": 80,
+    "states": [
+      "redirected",
+      "completed",
+      "completed",
+      "failed",
+      "pending"
+    ],
+    "sources": [
+      "network-or-unknown",
+      "disk-cache",
+      "service-worker",
+      "network-or-unknown",
+      "network-or-unknown"
+    ]
+  }
+}

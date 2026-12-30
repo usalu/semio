@@ -1,0 +1,28 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧬️schema/🔣️.json
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🪟️compound-vertices/🧬️schema/🔣️.json
+@@ -14,10 +14,14 @@
+       "items": {
+         "type": "object",
+         "additionalProperties": false,
+-        "required": ["id", "newVerticesM"],
++        "required": ["kind", "id", "newVerticesM", "newAreaM2", "newHeightM", "newSillHeightM"],
+         "properties": {
++          "kind": { "enum": ["window", "door"] },
+           "id": { "type": "integer", "minimum": 0 },
+-          "newVerticesM": { "$ref": "#/definitions/apertureRing" }
++          "newVerticesM": { "$ref": "#/definitions/apertureRing" },
++          "newAreaM2": { "type": ["number", "null"] },
++          "newHeightM": { "type": ["number", "null"] },
++          "newSillHeightM": { "type": ["number", "null"] }
+         }
+       }
+     }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🟦️.ts
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧱️surface/🟦️.ts
+@@ -69,5 +69,5 @@
+   readonly mutation: "replaceSurfaceWithApertures";
+   readonly id: number;
+   readonly newVerticesM: readonly (readonly [number, number, number])[];
+-  readonly apertures: readonly { readonly id: number; readonly newVerticesM: readonly (readonly [number, number, number])[] }[];
++  readonly apertures: readonly { readonly kind: "window" | "door"; readonly id: number; readonly newVerticesM: readonly (readonly [number, number, number])[]; readonly newAreaM2: number | null; readonly newHeightM: number | null; readonly newSillHeightM: number | null }[];
+ }

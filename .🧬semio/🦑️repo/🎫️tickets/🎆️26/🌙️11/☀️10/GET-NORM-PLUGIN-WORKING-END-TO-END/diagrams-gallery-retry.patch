@@ -1,0 +1,69 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🪟️window/🦀️.rs
+@@ -143,11 +143,7 @@
+     Ok(())
+ }
+ 
+-fn diagram_node_count(node: &BuiltNode) -> usize {
+-    1 + node.children.iter().map(diagram_node_count).sum::<usize>()
+-}
+-
+-/// 📈️ The diagrams window body for `body_key`; an empty set shows a hint instead of an empty canvas. Every diagram is published for the screen reader as an image node described by the table node of its twin.
++/// 📈️ The diagrams window body for `body_key`; an empty set shows a hint instead of an empty canvas. The ledger of `windows` alone prices the cards: it may build a card several times with fewer nested rows, so a count kept here would charge every attempt. Every diagram is published for the screen reader as an image node described by the table node of its twin.
+ pub fn render_diagrams(body_key: &str, diagrams: &[Diagram2d], spec: &DiagramsWindowSpec, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let lang = crate::viewport3d::config::Lang::of(locale);
+     crate::accessibility::published_nodes::publish("diagrams", &crate::accessibility::published_nodes::domain_of_body(body_key), crate::accessibility::published_nodes::diagram_window_nodes(diagrams, lang));
+@@ -155,7 +151,6 @@
+         return render_text(chrome("Select a member, joint or check to see its diagrams.", "Bauteil, Anschluss oder Nachweis wählen, um dessen Diagramme zu sehen.", locale));
+     }
+     if diagrams.len() > 1 {
+-        let mut remaining = semio_ui_contract::UI_DOCUMENT_NODES - semio_ui_contract::TREE_WINDOW_FIXED_NODE_HEADROOM;
+         return PanelTreeBuilder::indexed_body(&format!("{body_key}.gallery"), windows, &format!("{body_key}.cards"), norm_ui_label(chrome("Diagrams", "Diagramme", locale))?, diagrams.len(), |index| {
+             let diagram = &diagrams[index];
+             let base = surface_id(body_key, diagram);
+@@ -179,13 +174,7 @@
+                 return refuse(row, ui_error("ui.node.child"));
+             };
+             semio_plugin::retire_unplaced(std::mem::replace(slot, table));
+-            match remaining.checked_sub(diagram_node_count(&row)) {
+-                Some(left) => {
+-                    remaining = left;
+-                    Ok(row)
+-                }
+-                None => refuse(row, ui_error("ui.fixed-capacity")),
+-            }
++            Ok(row)
+         });
+     }
+     let diagram = &diagrams[0];
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🔬️unit/🦀️.rs
+@@ -1028,6 +1028,28 @@
+     }
+ 
+     #[test]
++    fn a_gallery_with_many_editable_markers_shows_its_first_diagram_within_the_node_budget() {
++        let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
++        fn count(node: &semio_plugin::BuiltNode) -> usize {
++            1 + node.children.iter().map(count).sum::<usize>()
++        }
++        let crowded = |id: &str| {
++            let mut diagram = diagram();
++            let marker = diagram.markers[0].clone();
++            diagram.id = id.into();
++            diagram.markers = (0..60).map(|index| Marker { id: format!("p{index}"), ..marker.clone() }).collect();
++            diagram
++        };
++        let view = ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native);
++        let spec = DiagramsWindowSpec { controller_id: Some("s.norm.x@1/*#editor"), ..DiagramsWindowSpec::default() };
++        let node = render_diagrams("norm.x.play.diagrams", &[crowded("first"), crowded("second")], &spec, &TreeWindows::for_body(&view, "norm.x.play.diagrams"), Locale::En).expect("diagrams body");
++        let nodes = count(&node);
++        let shown = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the diagrams body");
++        assert!(nodes <= semio_ui_contract::UI_DOCUMENT_NODES, "{nodes}");
++        assert!(shown.contains("norm.x.play.diagrams.first.item") && shown.contains("norm.x.play.diagrams.first.marker.m0.input"), "{shown}");
++    }
++
++    #[test]
+     fn without_a_controller_every_marker_row_is_read_only() {
+     let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+         assert!(!body(None, Locale::En).contains(".marker.m0.input"));

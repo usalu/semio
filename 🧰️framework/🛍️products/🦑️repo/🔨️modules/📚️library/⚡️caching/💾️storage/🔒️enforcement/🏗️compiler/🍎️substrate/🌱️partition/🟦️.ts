@@ -1,4 +1,4 @@
-import {dirname} from "node:path";
+import {dirname,join} from "node:path";
 import {existsSync,lstatSync,mkdirSync,statfsSync} from "node:fs";
 import {isRustPartitionSetupV1} from "../../../../../../🏗️build/🧰️tool-setup/🎯️role-scope/🟦️.ts";
 import {readNativeCallerAuthorityV1} from "../../../../../📦️artifacts/📋️native-orchestration/📥️invocation/🟦️.ts";
@@ -9,7 +9,20 @@ import {DARWIN_RUST_COMPILER_SUBSTRATE_V1,requireDarwinRustCompilerSubstrateV1} 
 import {readIssuedScriptProcessEnvelopeV1,requireIssuedResourceControlInvocationV1,requireIssuedResourceControlRefinementV1,withRequestedIssuedResourceControlV1,type ScriptInvocation} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import {checkResourceLeaseControl,type ResourceLeaseControl} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
 import {openNativeImageStorageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🟦️.ts";
-import {openPersistentNativeExistingImageV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
+import {openPersistentNativeExistingImageV1,observePersistentOwnedApfsV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
+import {nativeImageInformationV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/📥️information/🟦️.ts";
+import {nativeImageAttachProgramV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/👤️owners/🟦️.ts";
+import {nativeImageHdiutilProgramV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🛠️hdiutil/🟦️.ts";
+import {nativeImageBackingAllocatedBytesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🪶️extent/🟦️.ts";
+import {requireNativeImagePublicationSettledV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+import {readNativeImageRetirementFileV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📄️retirement-file/🟦️.ts";
+import {readNativeImageAncestryV1,requireNativeImageAncestryBindingV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/🥾️boot/🟦️.ts";
+import {bindPublishedNativeImageMountDirectoryV1,requireEmptyNativeImageMountDirectoryV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🟦️.ts";
+import {readPublishedNativeFundedStageReceiptV1,requireNativeFundedStageReceiptUnchangedV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧾️funded-receipt/🟦️.ts";
+import {captureOwnedCommandV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+import {validateJsonSchemaSubset} from "../../../../../../../../../../🔨️modules/🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts";
+import imageSchema from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json" with {type:"json"};
+import mountSchema from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/📂️mount/🧬️schema/🔣️.json" with {type:"json"};
 import * as persistentNativeOwner from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts";
 import {nativeDirectoryCaseModeV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
 import {nativeImageSparseAdmissionBytesV1} from "../../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🪶️sparse/🟦️.ts";
@@ -33,6 +46,19 @@ function parentOptionsV1(workspace:string,control:ResourceLeaseControl,capacity?
 export function recoverDarwinRustCapacityV1(parent:number|null|"missing",child:number|null|"missing",declared:number,minimum:number):number{const {allocationUnitBytes:unit,parentOverheadUnits}=DARWIN_RUST_COMPILER_SUBSTRATE_V1,capacity=typeof parent==="number"?parent-parentOverheadUnits*unit:NaN;if(!Number.isSafeInteger(capacity)||capacity%unit!==0||capacity<minimum||capacity>declared||child===null||typeof child==="number"&&child!==capacity)throw Error("Exact bounded Rust receipt geometry required");return capacity;}
 
 function existingOptionsV1(workspace:string,control:ResourceLeaseControl){const initial=parentOptionsV1(workspace,control),d=initial.declaration,capacity=recoverDarwinRustCapacityV1(readPartitionReceiptBytesV1(initial.options.directory),"missing",d.capacityBytes,d.maximumWorkspaceBytes+d.maximumArtifactBytes+DARWIN_RUST_COMPILER_SUBSTRATE_V1.allocationUnitBytes);return parentOptionsV1(workspace,control,capacity);}
+
+/** 🪪️ Captures the published parent and exact APFS identities under the caller's retained writer. */
+export async function captureDarwinRustRepairEvidenceV1(options:ReturnType<typeof parentOptionsV1>["options"],control:ResourceLeaseControl,writer:()=>void){
+ const directory=options.directory,image=join(directory,"fixed.dmg"),root=join(directory,"m"),receipt=join(directory,"image.json"),folder=lstatSync(directory),backing=lstatSync(image),record=readNativeImageRetirementFileV1(receipt,4096),authored=JSON.parse(record.bytes.toString());
+ requireNativeImagePublicationSettledV1(directory);
+ if(!folder.isDirectory()||folder.isSymbolicLink()||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==folder.dev||validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountSchema]).length||authored.filesystemBytes!==options.filesystemBytes||authored.maximumPhysicalBytes>options.maximumPhysicalBytes||authored.ino!==backing.ino||authored.size!==backing.size||nativeImageBackingAllocatedBytesV1(backing)>authored.maximumPhysicalBytes)throw Error("Exact published Rust parent required");
+ const ancestry=readNativeImageAncestryV1(directory),underlying=bindPublishedNativeImageMountDirectoryV1({published:authored.mountDirectory,publishedBackingDevice:String(authored.dev),currentBackingDevice:String(backing.dev)}),stage=await readPublishedNativeFundedStageReceiptV1(directory,image,authored,control);
+ const check=()=>{writer();const currentFolder=lstatSync(directory),currentBacking=lstatSync(image);if(!currentFolder.isDirectory()||currentFolder.isSymbolicLink()||currentFolder.dev!==folder.dev||currentFolder.ino!==folder.ino||!currentBacking.isFile()||currentBacking.isSymbolicLink()||currentBacking.nlink!==1||currentBacking.dev!==backing.dev||currentBacking.ino!==backing.ino||currentBacking.size!==backing.size||nativeImageBackingAllocatedBytesV1(currentBacking)>authored.maximumPhysicalBytes||readNativeImageRetirementFileV1(receipt,4096).stamp!==record.stamp)throw Error("Original Rust parent changed");requireNativeImageAncestryBindingV1({published:authored.ancestry,current:readNativeImageAncestryV1(directory)});requireNativeImageAncestryBindingV1({published:ancestry,current:readNativeImageAncestryV1(directory)});if(stage)requireNativeFundedStageReceiptUnchangedV1(stage);};
+ const run=(program:string,args:readonly string[])=>captureOwnedCommandV1(program,args,directory,{control,output:{maximumBytes:imageSchema.definitions.ImageProtocol.const.informationMaximumBytes,maximumLines:imageSchema.definitions.ImageProtocol.const.informationMaximumLines}});
+ const observe=async()=>{check();const information=nativeImageInformationV1(await run(nativeImageHdiutilProgramV1,["info","-plist"])),topology=await observePersistentOwnedApfsV1(information,image,root,directory,control);check();if(topology.state!=="unmounted"){const info=nativeImageInformationV1(await run(nativeImageAttachProgramV1,["info","-plist",root])),expected=topology.state==="main-mounted"?topology.main:topology.scratch,rootStat=lstatSync(root),space=statfsSync(root);if(!expected||info.DeviceIdentifier!==expected.device.slice(5)||info.VolumeUUID!==expected.uuid||info.MountPoint!==root||!rootStat.isDirectory()||rootStat.isSymbolicLink()||rootStat.dev===backing.dev||space.blocks*space.bsize>options.filesystemBytes)throw Error("Exact mounted Rust volume required");}check();return topology;};
+ check();const topology=await observe();return{topology,check,observe,requireBare:()=>requireEmptyNativeImageMountDirectoryV1(root,underlying,check),run,root};
+}
+
 
 function openExistingParentV1(options:ReturnType<typeof parentOptionsV1>["options"]){return openPersistentNativeExistingImageV1(options,"remounting");}
 

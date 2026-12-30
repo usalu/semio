@@ -1,0 +1,9 @@
+# Portverbindungen, WFC und Nest
+
+Der Build vom 28. Dezember läuft lokal auf Port 4380 und bündelt die Materiallager auf den Ports 4381 bis 4383. Er nutzt die bestehenden SQLite-Dateien unter `~/.mit-bestand/studio`. Das eigenständige macOS-Paket liegt in `~/.mit-bestand/releases/2026-12-28`. Ein Durchlauf gegen die laufende Plattform bestätigte 36 Bestandspositionen, sechs vorberechnete Entwürfe für drei Profile, die aktualisierte Oberfläche und den Netz-Packvorgang. Alle drei Materiallager verweigern unberechtigte Abfragen. Die DNS-Abfrage für entwerfen.mit-bestand.de lieferte ENODATA.
+
+Im Folgestand lassen sich beide Anschlusspunkte eines Bauteilpaars wählen. WFC kann bei der Nachbarschaft zulässige Kombinationen über die beiden quer zur Rasterachse liegenden Außenmaße bestimmen. Es zeigt Vorschläge im Entwurfsfenster, bis die Entwerfenden die Variante übernehmen. Übernommene Vorschläge können Puzzle-3D-Verbindungen erzeugen. Das Lagerkontingent wird für Varianten desselben Bestands geteilt. Nest erhält die triangulierten OpenCascade-Körper für die Kollisionsprüfung und gibt die Transformation ihres ursprünglichen Koordinatensystems zurück.
+
+GIS-Projektion, die STEP-Umläufe aller sechs Typologien und der unabhängige Vergleich der Transformationsdaten mit Three.js bestanden. Der native Build gelang nach wiederholten Wartezeiten auf Speicher. Solver-, Föderations- und Chromium-Tests sind grün. Der Föderationstest packt alle sechs Typologien und prüft die Lage aller Netzpunkte. Im separaten Paketlauf griffen zwei Plattformen auf dasselbe Lager zu und prüften Buchungskonflikt, Entwurf, FEM, Energie, STEP und Netzpacken in getrennten Prozessen. Die Chromium-Abnahme des installierten Pakets bestätigte alle vier Live-Dienste.
+
+Öffentliches Hosting und DNS bleiben offen. Die Abnahme dieses Pakets lief auf macOS. Die Rechenannahmen und Grenzen der Vorprüfungen stehen in [Ergebnis.md](Ergebnis.md).

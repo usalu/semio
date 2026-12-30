@@ -1,0 +1,7 @@
+# Imported document lookup cancellation
+
+After a browser document file is committed, the library resolves the new id through a list read before opening it. Previously that read did not observe the action's cancellation: if it stalled, Cancel left the library busy indefinitely. If the returned list lacked the imported id, the action returned silently without opening or reporting failure.
+
+The read now uses the existing abortable wait; cancellation releases the UI without removing a committed copy, and a missing row reports the existing file-open failure. A successful lookup still opens the returned entry. The language-neutral mounted tests failed both cancellation and missing-row cases before the fix (20261230T045728399Z-29654-oddt2b), then passed four cases after it (20261230T045909210Z-82855-71v9i4). One case uses the actual memory-backed BrowserStore and library to confirm the imported copy and exact archive bytes remain after cancellation. UI primitives are explicit test doubles; this is not browser end-to-end coverage.
+
+The unmocked component test did not collect: current 🧰️framework/🔨️modules/🖱️ui/🎯️targets/⚛️react/🔌️host-ports/🟦️.tsx line 1 imports ./🔪️solid-cut/🧩️placed/🟦️.ts, while the 🔪️solid-cut directory is absent (ENOENT). Vite import analysis failed on that path (20261230T045642724Z-6182-15tlz6). This blocks that actual UI module graph at the observed source state; no full production build was launched.

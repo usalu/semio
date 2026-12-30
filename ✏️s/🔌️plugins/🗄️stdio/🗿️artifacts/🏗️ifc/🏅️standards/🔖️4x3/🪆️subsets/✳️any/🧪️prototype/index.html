@@ -25,48 +25,66 @@
       h2 { margin: .4rem 0; font-size: 1.05rem; }
       button, input, select, textarea { font: inherit; max-width: 100%; }
       button, select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
-        min-height: 2.35rem; padding: .38rem .63rem; border: 1px solid var(--edge); border-radius: .35rem; color: var(--text); background: var(--background);
+        min-height: 2.35rem; padding: .38rem .63rem; border: 1px solid var(--edge); color: var(--text); background: var(--background);
       }
       textarea { vertical-align: middle; resize: vertical; }
       button { background: var(--surface); cursor: pointer; }
       button:enabled:hover, summary:hover { background: #2b4353; }
       button:disabled { color: #a4b0ba; cursor: default; }
-      :is(button, input, select, textarea, summary, canvas):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+      #station-start, #disk-radius { scroll-margin-block: .5rem; }
+      :is(button, input, select, textarea, summary, canvas):focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
       button[aria-pressed="true"], #spatial-rows button[aria-current="true"] { border-color: var(--accent); color: var(--accent); }
       label { display: inline-flex; align-items: center; gap: .4rem; max-width: 100%; min-width: 0; }
-      fieldset { margin: 0; min-width: 0; padding: .65rem; border: 1px solid var(--edge); border-radius: .55rem; }
+      fieldset { margin: 0; min-width: 0; padding: .65rem; border: 1px solid var(--edge); }
       legend { padding-inline: .35rem; font-weight: 650; }
-      details > summary { cursor: pointer; padding: .38rem; border-radius: .3rem; overflow-wrap: anywhere; }
-      .language-control, .document-actions, .file-actions, .camera-tools, .camera-movement, .inspector-actions {
-        display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .55rem; min-width: 0;
+      details > summary { cursor: pointer; padding: .38rem; overflow-wrap: anywhere; }
+      .language-control, .camera-tools { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; }
+      .language-control > label, #loader-status:not(:empty) { padding-inline: .5rem; }
+      .document-actions, .file-actions, .camera-movement, .inspector-actions {
+        display: flex; min-width: 0; max-width: 100%; overflow-x: auto; align-items: stretch;
       }
+      :is(.document-actions, .file-actions, .camera-movement, .inspector-actions) > :not([hidden]) {
+        flex: none; border: 0; padding-inline: .65rem;
+      }
+      :is(.document-actions, .file-actions, .camera-movement, .inspector-actions) > :not([hidden]) ~ :not([hidden]) {
+        border-inline-start: 1px solid var(--edge);
+      }
+      .camera-movement, .inspector-actions { border: 1px solid var(--edge); }
+      .document-actions > label.file-input, .document-actions > label:has(select) { padding-inline: 0; }
+      #new-edition-label { padding-inline-start: .65rem; }
+      #new-edition, #filelabel { border: 0; }
+      #filelabel { display: flex; align-items: center; align-self: stretch; }
+      #draft-status { align-content: center; overflow-wrap: anywhere; }
+      #draft-status:empty { display: none; }
       .language-control, #status, #note, #search-result { color: var(--secondary); }
-      .document-toolbar { display: grid; gap: .55rem; padding: .7rem; border: 1px solid var(--edge); border-radius: .6rem; background: var(--panel); }
-      .file-actions { padding-block-start: .55rem; border-block-start: 1px solid var(--edge); }
+      .document-toolbar { display: grid; grid-template-columns: minmax(0, 1fr); border: 1px solid var(--edge); background: var(--panel); }
+      .file-actions { border-block-start: 1px solid var(--edge); }
       .file-input { position: relative; }
       #file { position: absolute; inset-inline-start: 0; inset-block-start: 50%; width: 1px; height: 1px; margin: 0; clip-path: inset(50%); }
-      #filelabel { min-height: 2.35rem; padding: .38rem .63rem; color: #102623; background: var(--accent); border: 1px solid transparent; border-radius: .35rem; cursor: pointer; }
-      #file:focus-visible + #filelabel { outline: 2px solid var(--focus); outline-offset: 3px; }
+      #filelabel { min-height: 2.35rem; padding: .38rem .63rem; color: #102623; background: var(--accent); cursor: pointer; }
+      #file:focus-visible + #filelabel { outline: 2px solid var(--focus); outline-offset: -3px; }
       #file:disabled + #filelabel { color: #a4b0ba; background: var(--surface); border-color: var(--edge); cursor: default; }
       #cancel:disabled { display: none; }
       .document-status { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; margin: .55rem 0 .7rem; }
       #document-filename { color: var(--accent); font-weight: 650; overflow-wrap: anywhere; max-width: 100%; }
       #status { margin: 0; min-height: 1.45em; overflow-wrap: anywhere; }
-      .workspace { display: grid; gap: .8rem; align-items: start; }
-      .viewport-column, .inspector { min-width: 0; display: grid; gap: .65rem; }
+      .workspace { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+      .viewport-column, .inspector { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
       .viewport { position: relative; }
-      canvas { display: block; width: 100%; height: clamp(16rem, 49vh, 35rem); background: #203044; touch-action: none; border: 1px solid var(--edge); border-radius: .6rem; }
+      canvas { display: block; width: 100%; height: clamp(16rem, 49vh, 35rem); background: #203044; touch-action: none; border: 1px solid var(--edge); }
       canvas[data-measure="true"] { cursor: crosshair; }
       canvas[data-pan="true"] { cursor: grab; }
       canvas[data-pan="true"]:active { cursor: grabbing; }
-      #drop-overlay:not([hidden]) { display: grid; place-items: center; position: absolute; inset: 0; border: 2px dashed var(--focus); border-radius: .6rem; background: #182b3fe8; pointer-events: none; }
+      #drop-overlay:not([hidden]) { display: grid; place-items: center; position: absolute; inset: 0; border: 2px dashed var(--focus); background: #182b3fe8; pointer-events: none; }
       #diagnostic-rows { max-height: 16rem; overflow: auto; overflow-wrap: anywhere; }
       #note { margin: 0; font-size: .88rem; }
       .camera-tools > label, #measure-controls { margin-inline-end: .15rem; }
       .camera-movement button { min-width: 2.25rem; }
       #section-controls label { margin: .2rem .4rem .2rem 0; }
       .inspector > :is(fieldset, div, details) { background: var(--panel); }
-      .inspector > :is(div, details) { padding: .55rem .65rem; border: 1px solid var(--edge); border-radius: .55rem; }
+      .inspector { border: 1px solid var(--edge); }
+      .inspector > :is(div, details) { padding: .55rem .65rem; }
+      .inspector > :not([hidden]) ~ :not([hidden]) { border-block-start: 1px solid var(--edge); }
       .inspector form, #entity-inspector { display: grid; gap: .45rem; }
       .inspector form { margin-block-start: .5rem; }
       .inspector form fieldset { display: grid; gap: .45rem; }
@@ -82,27 +100,29 @@
       #spatial-rows li { margin-block: .25rem; overflow-wrap: anywhere; }
       #inspect-geometry, #inspect-properties { margin-inline-end: .4rem; }
       #delete-occurrence-apply { border-color: #b16a70; background: #502930; }
+      #inspector-size { display: none; }
       @media (min-width: 1000px) {
-        .workspace { grid-template-columns: minmax(0, 1fr) minmax(17rem, 28%); gap: 1rem; }
-        .inspector { max-block-size: max(26rem, calc(100dvh - 16rem)); overflow: auto; padding: 3px; margin: -3px; }
+        #inspector-size { display: flex; flex-direction: row; align-items: center; color: var(--secondary); }
+        #inspector-width { min-block-size: 1.75rem; accent-color: var(--accent); }
+        .workspace { grid-template-columns: minmax(0, 1fr) minmax(17rem, var(--inspector-width, 28%)); }
+        .inspector { max-block-size: max(26rem, calc(100dvh - 16rem)); overflow: auto; overscroll-behavior: contain; }
         canvas { height: clamp(25rem, 60vh, 50rem); }
       }
       @media (max-width: 600px) {
         header, main { padding-block: .65rem; }
-        .document-toolbar { padding: .5rem; }
-        .language-control { font-size: .85rem; }
-        .document-actions, .file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: .35rem; }
-        .document-actions :is(.file-input, #sample), .file-actions :is(#draft-status, #cancel) { grid-column: 1 / -1; }
-        .document-actions :is(.file-input, #sample), .file-actions #cancel { justify-self: start; }
-        .document-actions select { width: 100%; }
-        .document-toolbar button { min-width: 0; overflow-wrap: anywhere; }
-        #draft-status:empty { display: none; }
+          .language-control { font-size: .85rem; }
+        .document-actions, .file-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        :is(.document-actions, .file-actions) > :not([hidden]) { min-width: 0; overflow-wrap: anywhere; }
+        :is(.document-actions, .file-actions) > :nth-child(odd):not([hidden]) { border-inline-start: 0; }
+        :is(.document-actions, .file-actions) > :nth-child(n + 3):not([hidden]) { border-block-start: 1px solid var(--edge); }
+        .file-actions #draft-status { grid-column: 1 / -1; }
+        .document-actions select, #filelabel { width: 100%; }
         #draft-chooser { box-sizing: border-box; width: min(36rem, calc(100vw - 2rem)); max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }
         #draft-chooser label, #draft-chooser select { display: block; width: 100%; min-width: 0; max-width: 100%; }
         #draft-chooser option { overflow: hidden; text-overflow: ellipsis; }
         .language-control label, #new-edition-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-        .camera-tools, .camera-movement { gap: .35rem; }
       }
+      #advanced-cap-canvas { width: min(100%, 15rem); height: auto; aspect-ratio: 1; touch-action: auto; }
     </style>
   </head>
   <body>
@@ -117,6 +137,7 @@
         </select>
         <span id="loader-status" role="status"></span>
         <button id="loader-retry" type="button" hidden></button>
+        <span id="offline-update-status" role="status" hidden></span>
       </div>
     </header>
     <main>
@@ -159,7 +180,7 @@
           <bdi id="document-filename" hidden></bdi>
           <p id="status" role="status" aria-live="polite"></p>
         </div>
-        <div class="workspace">
+        <div class="workspace" id="workspace">
           <div class="viewport-column">
             <div class="viewport">
               <canvas id="view" role="img" tabindex="0" aria-describedby="note measure-status"></canvas>
@@ -176,6 +197,7 @@
               <progress id="frame-progress" max="1" value="0"></progress>
               <button id="frame-stop"></button>
             </div>
+            <p id="preview-frame-error" role="status" hidden></p>
             <div class="camera-tools">
               <div class="camera-movement">
                 <button id="left">←</button>
@@ -190,20 +212,30 @@
               <label><span id="direction-label"></span> <select id="view-direction" disabled>
                 <option id="direction-orbit" value="orbit" selected></option>
                 <option id="direction-top" value="top"></option>
+                <option id="direction-bottom" value="bottom"></option>
                 <option id="direction-front" value="front"></option>
+                <option id="direction-back" value="back"></option>
                 <option id="direction-side" value="side"></option>
+                <option id="direction-left" value="left"></option>
               </select></label>
               <button type="button" id="focus-selection" disabled></button>
+              <button type="button" id="reference-axes" aria-pressed="false" aria-describedby="reference-axes-info" disabled></button><span id="reference-axes-info"></span>
+              <button type="button" id="swept-directrix" aria-pressed="false" aria-describedby="swept-directrix-info" disabled></button><span id="swept-directrix-info"></span>
               <button type="button" id="wireframe" aria-pressed="false" disabled></button>
+              <button type="button" id="surface-edges" aria-pressed="true" disabled></button>
               <button type="button" id="isolate" aria-pressed="false" disabled></button>
               <button type="button" id="hide-selection" aria-pressed="false" disabled></button>
               <button type="button" id="show-hidden" hidden></button>
               <button type="button" id="measure" aria-pressed="false" disabled></button>
               <span id="measure-controls" hidden>
+                <label id="measure-target-control" hidden><span id="measure-target-label"></span> <select id="measure-target"><option id="measure-target-surface" value="surface"></option><option id="measure-target-grid" value="grid"></option></select></label>
+                <button type="button" id="measure-snap" aria-pressed="false" disabled></button>
                 <button type="button" id="measure-center"></button>
                 <button type="button" id="measure-clear"></button>
                 <output id="measure-status" role="status"></output>
+                <small id="measure-keyboard"></small>
               </span>
+              <button type="button" id="download-preview" disabled></button>
             </div>
             <fieldset id="section-controls" hidden>
               <legend id="section-title"></legend>
@@ -222,6 +254,7 @@
               <span id="search-result" role="status"></span>
               <span id="search-pages" hidden><button id="search-previous" type="button"></button> <button id="search-next" type="button"></button></span>
               <label><span id="entitylabel"></span> <select id="entity"></select></label>
+              <div id="advanced-cap-panel" hidden><button type="button" id="advanced-cap-show"></button> <button type="button" id="advanced-cap-stop" hidden></button><p id="advanced-cap-status" role="status" aria-live="polite"></p><canvas id="advanced-cap-canvas" width="240" height="240" role="img" hidden></canvas></div>
               <label><span id="global-id-label"></span> <input id="global-id-value" type="text" readonly aria-describedby="global-id-status"></label>
               <button id="global-id-copy" type="button"></button> <span id="global-id-status" role="status" aria-live="polite"></span>
               <label><span id="fieldlabel"></span> <select id="field"></select></label>
@@ -234,6 +267,7 @@
                 <button id="type-preview" hidden disabled></button>
               </div>
             </fieldset>
+            <label id="inspector-size"><span id="inspector-width-label"></span> <input type="range" id="inspector-width" min="24" max="48" value="28" aria-valuetext="28%"></label>
             <div id="spatial-browser" hidden>
               <button type="button" id="spatial-open" aria-controls="spatial-navigation" aria-expanded="false"></button>
               <nav id="spatial-navigation" aria-labelledby="spatial-title" hidden>
@@ -257,7 +291,17 @@
                   <label><span id="beam-section-width-label"></span> <input id="beam-section-width" type="number" step="any" min="0" aria-describedby="beam-section-origin" required></label>
                   <label><span id="beam-section-height-label"></span> <input id="beam-section-height" type="number" step="any" min="0" aria-describedby="beam-section-origin" required></label>
                 </div>
+                <label id="round-radius-field" hidden><span id="round-radius-label"></span> <input id="round-radius" type="number" step="any" min="0" required disabled></label>
                 <button type="submit" id="extrusion-apply"></button>
+              </form>
+              <form id="station-form" hidden>
+                <label><span id="station-start-label"></span> <input id="station-start" type="number" min="0" step="any" required></label>
+                <label><span id="station-end-label"></span> <input id="station-end" type="number" min="0" step="any" required></label>
+                <button id="station-apply" type="submit"></button>
+              </form>
+              <form id="disk-radius-form" hidden>
+                <label><span id="disk-radius-label"></span> <input id="disk-radius" type="number" min="0" step="any" required></label>
+                <button id="disk-radius-apply" type="submit"></button>
               </form>
               <span id="placement-result" role="status" hidden></span>
               <form id="placement-form" hidden>
@@ -383,15 +427,33 @@
               </nav>
             </div>
             <div id="property-edit" hidden>
+              <button type="button" id="grid-axis-inspect" hidden></button>
+              <output id="grid-axis-status" role="status" hidden></output>
+              <form id="grid-axis-tag-form" hidden>
+                <label><span id="grid-axis-select-label"></span><select id="grid-axis-select"></select></label>
+                <div id="grid-axis-pages" class="inspector-actions" hidden>
+                  <button type="button" id="grid-axis-previous"></button>
+                  <button type="button" id="grid-axis-next"></button>
+                </div>
+                <label><span id="grid-axis-tag-label"></span><input id="grid-axis-tag" type="text" maxlength="510" autocomplete="off" aria-describedby="grid-axis-status"></label>
+                <div class="inspector-actions">
+                  <button type="submit" id="grid-axis-apply"></button>
+                  <button type="button" id="grid-axis-unset"></button>
+                  <button type="button" id="grid-axis-reset"></button>
+                </div>
+              </form>
               <button type="button" id="inspect-properties"></button>
               <span id="property-status" role="status"></span>
               <form id="property-form" hidden>
                 <label><span id="property-label"></span> <select id="property-selector"></select></label>
                 <span id="property-pages" hidden><button type="button" id="property-previous"></button> <button type="button" id="property-next"></button></span>
                 <span id="property-type"></span>
+                <label id="property-set-type-field" hidden><span id="property-set-type-label"></span> <select id="property-set-type"><option id="property-set-type-prompt" value="" selected></option><option value="IFCLABEL">IFCLABEL</option><option value="IFCIDENTIFIER">IFCIDENTIFIER</option><option value="IFCTEXT">IFCTEXT</option><option value="IFCINTEGER">IFCINTEGER</option><option value="IFCREAL">IFCREAL</option><option value="IFCBOOLEAN">IFCBOOLEAN</option><option value="IFCLOGICAL">IFCLOGICAL</option></select></label>
+                <button type="button" id="property-unset" hidden></button>
+                <button id="property-type-open" type="button" hidden></button>
                 <label id="property-text-field" hidden><span id="property-value-label"></span> <textarea id="property-value" rows="2" aria-describedby="property-type"></textarea></label>
                 <label id="property-number-field" hidden><span id="property-number-label"></span> <input id="property-number" inputmode="decimal" maxlength="128" aria-describedby="property-type"></label>
-                <label id="property-boolean-field" hidden><span id="property-boolean-label"></span> <select id="property-boolean" aria-describedby="property-type"><option id="property-true" value="T"></option><option id="property-false" value="F"></option></select></label>
+                <label id="property-boolean-field" hidden><span id="property-boolean-label"></span> <select id="property-boolean" aria-describedby="property-type"><option id="property-true" value="T"></option><option id="property-false" value="F"></option><option id="property-unknown" value="U" hidden disabled></option></select></label>
                 <button type="submit" id="property-apply"></button>
               </form>
               <details id="create-property" hidden>
@@ -404,16 +466,21 @@
                       <select id="create-property-type" required>
                         <option id="create-property-type-empty" value="" selected disabled></option>
                         <option id="create-property-type-text" value="IFCLABEL"></option>
+                         <option id="create-property-type-identifier" value="IFCIDENTIFIER"></option>
+                         <option id="create-property-type-multiline" value="IFCTEXT"></option>
                         <option id="create-property-type-integer" value="IFCINTEGER"></option>
                         <option id="create-property-type-real" value="IFCREAL"></option>
                         <option id="create-property-type-boolean" value="IFCBOOLEAN"></option>
+                         <option id="create-property-type-logical" value="IFCLOGICAL"></option>
                       </select>
                     </label>
                     <label id="create-property-value-field"><span id="create-property-value-label"></span> <input id="create-property-value" maxlength="255"></label>
+                    <label id="create-property-text-field" hidden><span id="create-property-text-label"></span> <textarea id="create-property-text" rows="3" disabled></textarea></label>
                     <label id="create-property-boolean-field" hidden><span id="create-property-boolean-label"></span>
                       <select id="create-property-boolean" disabled>
                         <option id="create-property-boolean-true" value="T"></option>
                         <option id="create-property-boolean-false" value="F"></option>
+                        <option id="create-property-boolean-unknown" value="U" hidden disabled></option>
                       </select>
                     </label>
                     <button type="submit" id="create-property-apply"></button>
@@ -435,6 +502,7 @@
                   <option value="wall" id="prism-wall" selected></option>
                   <option value="slab" id="prism-slab"></option>
                   <option value="column" id="prism-column"></option>
+                  <option value="round-column" id="prism-round-column"></option>
                   <option value="beam" id="prism-beam"></option>
                 </select></label>
                 <p id="prism-beam-note" hidden></p>

@@ -1,0 +1,5 @@
+# Cargo member authority repair
+
+Preflight receipt 20261229T195609902Z-46852-mbdsqx refused original-media because its explicit package workspace selected the framework workspace, which excludes that package. Adjacent declaration media is owned by the repository-root workspace. The original-media package selector now points to that same root and the root workspace contains the exact original-media member; the framework exclusion remains. The existing root lock row names precisely the six declared dependencies and version 0.1.0; no lock edit was needed.
+
+The ticket script cargo-member-authority.ts calls the repository's own workspace-selection and declared-member planning functions. Receipt 20261229T200121327Z-56585-xyjtzc also checked the scoped physical member inventory and accepted original-media under the root and validation arena, owned index and pair index under the Architect program workspace. This checks the selected authored authority, not the entire transitive native preparation. Native preflight/compilation were not rerun here.

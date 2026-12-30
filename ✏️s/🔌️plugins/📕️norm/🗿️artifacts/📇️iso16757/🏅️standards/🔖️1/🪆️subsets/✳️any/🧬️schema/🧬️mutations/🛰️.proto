@@ -1,5 +1,5 @@
 syntax = "proto3";
-package semio.s.norm.iso16757.mutation;
+package semio.s.norm_product_data.iso16757.mutation;
 
 message Iso16757Mutation {
   // @state artifact

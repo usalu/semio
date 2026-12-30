@@ -1,0 +1,8 @@
+[
+  {"name":"browser seconds","style":{"animationDuration":"1e-05s","animationIterationCount":"1","transitionDuration":"1e-05s","scrollBehavior":"auto"},"valid":true},
+  {"name":"milliseconds and lists","style":{"animationDuration":"0.01ms, 0s","animationIterationCount":"1, 1","transitionDuration":"0.01ms","scrollBehavior":"auto"},"valid":true},
+  {"name":"slow animation","style":{"animationDuration":"0.5s","animationIterationCount":"1","transitionDuration":"0s","scrollBehavior":"auto"},"valid":false},
+  {"name":"infinite iteration","style":{"animationDuration":"0s","animationIterationCount":"infinite","transitionDuration":"0s","scrollBehavior":"auto"},"valid":false},
+  {"name":"smooth scrolling","style":{"animationDuration":"0s","animationIterationCount":"1","transitionDuration":"0s","scrollBehavior":"smooth"},"valid":false},
+  {"name":"invalid time","style":{"animationDuration":"NaNs","animationIterationCount":"1","transitionDuration":"0s","scrollBehavior":"auto"},"valid":false}
+]

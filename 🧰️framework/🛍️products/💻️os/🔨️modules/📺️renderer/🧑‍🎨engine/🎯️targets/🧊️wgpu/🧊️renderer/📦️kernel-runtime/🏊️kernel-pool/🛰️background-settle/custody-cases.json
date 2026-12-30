@@ -1,0 +1,22 @@
+[
+  {
+    "id": "same-turn-terminal",
+    "terminal": "before",
+    "expected": false
+  },
+  {
+    "id": "late-terminal",
+    "terminal": "after",
+    "expected": false
+  },
+  {
+    "id": "foreign-instance",
+    "terminal": "foreign",
+    "expected": true
+  },
+  {
+    "id": "retired-activation",
+    "terminal": "retire",
+    "expected": false
+  }
+]

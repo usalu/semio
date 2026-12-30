@@ -1,0 +1,113 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index 03974c7..20af26e 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -3844,20 +3844,24 @@ fn authorise(root: &Path, publish: &[&str], retire: &[&str]) {
+ 
+ fn turn<'a>(paths: usize, stop: &'a dyn Fn() -> bool, room: &'a dyn Fn(u64) -> bool) -> Budget<'a> { Budget { paths, slice: Some(std::time::Duration::from_secs(60)), stop, room } }
+ 
++fn large_file(root: &Path, path: &str, bytes: &[u8], seconds: u64) {
++    fs::write(root.join(path), bytes).unwrap();
++    stamp(&root.join(path), seconds);
++}
++
+ fn partial_files(worktree: &Path) -> Vec<u64> { fs::read_dir(worktree.join(".cache").join("f").join("partial")).into_iter().flatten().flatten().map(|item| item.metadata().unwrap().len()).collect() }
+ 
+ #[test]
+-fn a_pack_bigger_than_the_chunk_is_copied_in_bounded_chunks_and_resumes_after_a_restart() {
++fn a_file_bigger_than_the_chunk_is_copied_in_bounded_chunks_and_resumes_after_a_restart() {
+     let store = temp("cstore");
+     let (sa, sb) = (settings_of("chunk-a", &store), settings_of("chunk-b", &store));
+     let content = sealed(&pattern(10 << 20, 7));
+-    authorise(&sa.worktree, &["pack-1"], &[]);
+-    pack_file(&sa.worktree, "pack-1.pack", &content, 1_700_000_000);
++    large_file(&sa.worktree, "large.bin", &content, 1_700_000_000);
+     let mut a = Replica::open(sa.clone()).unwrap();
+     assert_eq!(a.publish_all().unwrap().published, 1);
+     let open = || { let mut replica = Replica::open(sb.clone()).unwrap(); replica.apply_state.limits.chunk_bytes = 2 << 20; replica };
+     let mut b = open();
+-    let target = sb.worktree.join(".git/objects/pack/pack-1.pack");
++    let target = sb.worktree.join("large.bin");
+     let (stop, room) = (|| false, |_: u64| true);
+     let mut calls = 0;
+     while !target.exists() && calls < 40 {
+@@ -3866,7 +3870,7 @@ fn a_pack_bigger_than_the_chunk_is_copied_in_bounded_chunks_and_resumes_after_a_
+         assert!(partial_files(&sb.worktree).iter().all(|length| *length <= 10 << 20));
+         if calls == 2 { assert!(!target.exists()); assert!(partial_files(&sb.worktree).iter().all(|length| *length <= 4 << 20)); drop(b); b = open(); }
+     }
+-    assert!(calls >= 5, "a 10 MiB pack in 2 MiB chunks takes at least 5 calls, took {calls}");
++    assert!(calls >= 5, "a 10 MiB file in 2 MiB chunks takes at least 5 calls, took {calls}");
+     assert_eq!(fs::read(&target).unwrap(), content);
+     assert!(partial_files(&sb.worktree).is_empty());
+ }
+@@ -3875,8 +3879,7 @@ fn a_pack_bigger_than_the_chunk_is_copied_in_bounded_chunks_and_resumes_after_a_
+ fn a_blob_without_room_is_skipped_with_no_room_and_every_other_path_goes_on() {
+     let store = temp("nstore");
+     let (sa, sb) = (settings_of("room-a", &store), settings_of("room-b", &store));
+-    authorise(&sa.worktree, &["pack-1"], &[]);
+-    pack_file(&sa.worktree, "pack-1.pack", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
++    large_file(&sa.worktree, "large.bin", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
+     put(&sa.worktree, "a.txt", "small", 1_700_000_000);
+     let mut a = Replica::open(sa.clone()).unwrap();
+     assert_eq!(a.publish_all().unwrap().published, 2);
+@@ -3886,10 +3889,10 @@ fn a_blob_without_room_is_skipped_with_no_room_and_every_other_path_goes_on() {
+     let mut held = 0;
+     for _ in 0..4 { held += b.follow_within(&turn(10, &stop, &room)).unwrap().held; }
+     assert_eq!(fs::read_to_string(sb.worktree.join("a.txt")).unwrap(), "small");
+-    assert!(!sb.worktree.join(".git/objects/pack/pack-1.pack").exists());
++    assert!(!sb.worktree.join("large.bin").exists());
+     assert!(partial_files(&sb.worktree).is_empty());
+     assert!(held >= 1);
+-    assert_eq!(b.stuck_reason(".git/objects/pack/pack-1.pack"), Some("no-room"));
++    assert_eq!(b.stuck_reason("large.bin"), Some("no-room"));
+ }
+ 
+ #[test]
+@@ -3948,23 +3951,22 @@ fn a_present_file_of_the_right_length_is_verified_in_slices_that_count_as_progre
+     let store = temp("vstore");
+     let (sa, sb) = (settings_of("slice-a", &store), settings_of("slice-b", &store));
+     let content = sealed(&pattern(5 << 20, 6));
+-    authorise(&sa.worktree, &["pack-1"], &[]);
+-    pack_file(&sa.worktree, "pack-1.pack", &content, 1_700_000_000);
++    large_file(&sa.worktree, "large.bin", &content, 1_700_000_000);
+     let mut a = Replica::open(sa.clone()).unwrap();
+     a.publish_all().unwrap();
+     let mut b = Replica::open(sb.clone()).unwrap();
+-    pack_file(&sb.worktree, "pack-1.pack", &content, 1_700_000_500);
++    large_file(&sb.worktree, "large.bin", &content, 1_700_000_500);
+     b.apply_state.limits.chunk_bytes = 1 << 20;
+     let (stop, room) = (|| false, |_: u64| true);
+     let (mut calls, mut last) = (0, b.work_done());
+-    while b.queue.contains(".git/objects/pack/pack-1.pack") && calls < 20 {
++    while b.queue.contains("large.bin") && calls < 20 {
+         b.follow_within(&turn(10, &stop, &room)).unwrap();
+         calls += 1;
+-        if b.queue.contains(".git/objects/pack/pack-1.pack") { assert!(b.work_done() > last, "every slice is progress"); assert_eq!(b.stuck_reason(".git/objects/pack/pack-1.pack"), Some("verifying")); }
++        if b.queue.contains("large.bin") { assert!(b.work_done() > last, "every slice is progress"); assert_eq!(b.stuck_reason("large.bin"), Some("verifying")); }
+         last = b.work_done();
+     }
+     assert!(calls >= 5, "5 MiB in 1 MiB slices takes at least 5 calls, took {calls}");
+-    assert_eq!(fs::read(sb.worktree.join(".git/objects/pack/pack-1.pack")).unwrap(), content);
++    assert_eq!(fs::read(sb.worktree.join("large.bin")).unwrap(), content);
+ }
+ 
+ #[test]
+@@ -4233,8 +4235,7 @@ fn the_own_sha1_and_inflate_agree_with_git_on_its_own_loose_objects() {
+ fn a_worker_without_room_reports_no_room_as_unappliable_and_is_not_in_sync() {
+     let store = temp("astore");
+     let (sa, sb) = (settings_of("attest-a", &store), settings_of("attest-b", &store));
+-    authorise(&sa.worktree, &["pack-1"], &[]);
+-    pack_file(&sa.worktree, "pack-1.pack", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
++    large_file(&sa.worktree, "large.bin", &sealed(&pattern(6 << 20, 3)), 1_700_000_000);
+     let mut a = Replica::open(sa.clone()).unwrap();
+     assert_eq!(a.publish_all().unwrap().published, 1);
+     let mut b = Replica::open(sb.clone()).unwrap();
+@@ -4242,7 +4243,7 @@ fn a_worker_without_room_reports_no_room_as_unappliable_and_is_not_in_sync() {
+     for _ in 0..3 { b.follow_within(&turn(10, &|| false, &|_| false)).unwrap(); }
+     let (count, examples) = b.unappliable_report();
+     assert_eq!(count, 1);
+-    assert_eq!(examples, vec![(".git/objects/pack/pack-1.pack".to_owned(), "no-room")]);
++    assert_eq!(examples, vec![("large.bin".to_owned(), "no-room")]);
+     assert!(!b.sync_complete());
+ }
+ 

@@ -41,7 +41,7 @@ fn stored(station: &Station) -> EnergySimulationWindowTransient {
 }
 
 fn lines(weather: Option<&store::ArtifactLink>, station: Option<&Station>, locale: Locale) -> String {
-    station_controls(weather, station, locale).unwrap().into_iter().map(text).collect()
+    station_controls(weather, station, false, locale).unwrap().into_iter().map(text).collect()
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn binding_a_linked_artifact_starts_one_read_for_each_simulation_window() {
 fn the_station_entries_follow_the_read() {
     let link = linked();
     let address = semio_framework_pack_json::to_json_string(&link);
-    assert!(station_controls(None, None, Locale::En).unwrap().is_empty());
+    assert!(station_controls(None, None, false, Locale::En).unwrap().is_empty());
     let fixture: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();
     let ready = Station::ready(&address, crate::session::denver_summary().unwrap());
     for (locale, tag) in [(Locale::En, "en"), (Locale::De, "de")] {

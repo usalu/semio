@@ -1,0 +1,6 @@
+{
+  "root": [[["root-end"], 12], false],
+  "indices": [0, 0, 0],
+  "selected": "root-end",
+  "replacement": "different-root"
+}

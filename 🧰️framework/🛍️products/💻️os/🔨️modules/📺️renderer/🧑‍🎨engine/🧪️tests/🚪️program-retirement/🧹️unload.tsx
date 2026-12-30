@@ -2,10 +2,11 @@
 import * as React from "react";
 import { createShellScope, ShellScopeProvider } from "@semio-tech/ui-react";
 import { createMemoryStoragePort } from "@semio-tech/framework";
-import { cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import Ajv from "ajv";
 import fixture from "./🧹️unload.json";
+import updateHolds from "./update-hold.json";
 import { useShellProgramUnloadGuardV1 } from "../../🧱️elements/🏛️ShellHost/🚪️program-retirement/🧹️unload/🟦️.tsx";
 import { panelJsonFromState } from "../../🧱️elements/🛠️ShellHelpers/📌️panel/🟦️.ts";
 function mountGuard(read: () => boolean) {
@@ -40,4 +41,42 @@ it("does not mistake the same numeric instance on another handle for an attachme
   const app = { id: "txt", io: { artifactSchema: "stdio.txt" } }, handle = { pluginId: "stdio" }, other = { pluginId: "stdio" }, session = { pluginId: "stdio", instanceId: 7, app, viewState: {} };
   mountGuard(() => useShellProgramUnloadGuardV1({ loaded: [{ handle, manifest: { apps: [app] } }], session, attachments: new Map([["document", { plugin: other, session }]]), statuses: { document: { persisted: true, pendingMutations: 0 } } } as unknown as Parameters<typeof useShellProgramUnloadGuardV1>[0]));
   const event = new Event("beforeunload", { cancelable: true }); window.dispatchEvent(event); expect(event.defaultPrevented).toBe(true);
+});
+
+it("validates neutral update hold scenarios", () => expect(new Ajv().validate({ type: "array", items: { type: "object", required: ["id", "next", "result"], properties: { id: { type: "string" }, next: { enum: ["failed", "saved", "unmounted"] }, result: { enum: ["rejected", "resolved"] } }, additionalProperties: false } }, updateHolds)).toBe(true));
+for (const row of updateHolds) it(`holds update when ${row.id}`, async () => {
+  const app = { id: "txt", io: { artifactSchema: "stdio.txt" } }, handle = { pluginId: "stdio" }, session = { pluginId: "stdio", instanceId: 7, app, viewState: {} };
+  const statuses: Record<string, unknown> = { document: { persisted: false, pendingMutations: 1 } };
+  const options = { loaded: [{ handle, manifest: { apps: [app] } }], session, attachments: new Map([["document", { plugin: handle, session }]]), statuses };
+  const view = mountGuard(() => useShellProgramUnloadGuardV1(options as unknown as Parameters<typeof useShellProgramUnloadGuardV1>[0]));
+  const prepare = () => {
+    const pending: Promise<unknown>[] = [];
+    window.dispatchEvent(new CustomEvent("semio:before-update", { detail: { waitUntil: (promise: Promise<unknown>) => pending.push(promise) } }));
+    expect(pending).toHaveLength(1);
+    return Promise.all(pending);
+  };
+  vi.useFakeTimers();
+  try {
+    const first = prepare();
+    const outcome = first.then(() => "resolved", () => "rejected");
+    if (row.next === "unmounted") view.unmount();
+    else {
+      statuses.document = row.next === "failed" ? { persisted: false, pendingMutations: 1, writeFailure: { code: "write-not-confirmed" } } : { persisted: true, pendingMutations: 0 };
+      view.rerender();
+    }
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(await Promise.race([outcome, Promise.resolve("pending")])).toBe(row.result);
+    if (row.next === "failed") {
+      statuses.document = { persisted: false, pendingMutations: 1 };
+      view.rerender();
+      const retried = prepare();
+      const retryOutcome = retried.then(() => "resolved", () => "rejected");
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      expect(await Promise.race([retryOutcome, Promise.resolve("pending")])).toBe("pending");
+      statuses.document = { persisted: true, pendingMutations: 0 };
+      view.rerender();
+      await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+      await expect(retried).resolves.toEqual([undefined]);
+    }
+  } finally { vi.useRealTimers(); }
 });

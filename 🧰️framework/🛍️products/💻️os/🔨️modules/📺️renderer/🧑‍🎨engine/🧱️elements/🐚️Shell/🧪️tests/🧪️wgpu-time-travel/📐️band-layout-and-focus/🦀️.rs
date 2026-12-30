@@ -14,7 +14,7 @@ fn the_band_lays_out_above_the_footer_with_its_buttons_in_stage_order() {
     assert!((plan.band.y + plan.band.h - 720.0).abs() < 0.001, "the band is the shell's last row, under the footer");
     assert!((plan.band.x + plan.band.w * 0.5 - 640.0).abs() < 0.001, "horizontally centred");
     assert_eq!(plan.buttons.iter().map(|button| button.control.verb).collect::<Vec<_>>(), [TimeTravelVerb::Rerun, TimeTravelVerb::Finalize, TimeTravelVerb::Exit]);
-    assert!(plan.buttons.windows(2).all(|pair| pair[0].rect.x + pair[0].rect.w <= pair[1].rect.x));
+    assert!(plan.buttons.windows(2).all(|pair| (pair[0].rect.x + pair[0].rect.w - pair[1].rect.x).abs() <= 0.01), "adjacent history controls share one edge");
     assert!(plan.buttons[2].rect.x + plan.buttons[2].rect.w <= plan.band.x + plan.band.w);
     assert_eq!(plan.lines.len(), 1, "a desktop band is one row");
     assert!(plan.buttons.iter().all(|button| button.rect.w >= theme.size_large() && button.rect.h >= theme.size_large()), "every control is a `size-large` target: {:?}", plan.buttons);

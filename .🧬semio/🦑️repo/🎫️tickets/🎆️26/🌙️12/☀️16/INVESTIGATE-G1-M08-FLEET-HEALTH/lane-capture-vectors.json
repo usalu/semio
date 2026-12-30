@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "path": "captured",
+      "receipt": "valid",
+      "expected": "live"
+    },
+    {
+      "path": "unlisted",
+      "receipt": "valid",
+      "expected": "unchanged"
+    },
+    {
+      "path": "outside",
+      "receipt": "valid",
+      "expected": "unchanged"
+    },
+    {
+      "path": "captured",
+      "receipt": "wrong-root",
+      "expected": "unchanged"
+    }
+  ]
+}

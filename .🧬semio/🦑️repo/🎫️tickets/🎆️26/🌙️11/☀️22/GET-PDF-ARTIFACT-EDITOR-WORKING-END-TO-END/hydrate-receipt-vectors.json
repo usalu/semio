@@ -1,0 +1,286 @@
+{
+  "axes": [
+    "items",
+    "copyBytes",
+    "capacityBytes",
+    "releaseBytes"
+  ],
+  "cases": [
+    {
+      "id": "fresh-source-four-axes",
+      "source": "fresh",
+      "outcome": "success",
+      "before": [
+        4,
+        40,
+        400,
+        4000
+      ],
+      "after": [
+        6,
+        47,
+        411,
+        4013
+      ],
+      "child": [
+        2,
+        7,
+        11,
+        13
+      ],
+      "expected": [
+        2,
+        7,
+        11,
+        13
+      ]
+    },
+    {
+      "id": "held-source-four-axes",
+      "source": "held",
+      "outcome": "success",
+      "before": [
+        13,
+        71,
+        120,
+        501
+      ],
+      "after": [
+        14,
+        74,
+        125,
+        508
+      ],
+      "child": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "expected": [
+        1,
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "zero-child",
+      "source": "held",
+      "outcome": "success",
+      "before": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "after": [
+        2,
+        3,
+        5,
+        7
+      ],
+      "child": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "child-failure-retains-paid",
+      "source": "fresh",
+      "outcome": "failure",
+      "before": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "after": [
+        3,
+        7,
+        11,
+        15
+      ],
+      "child": [
+        1,
+        3,
+        5,
+        7
+      ],
+      "expected": [
+        1,
+        3,
+        5,
+        7
+      ]
+    },
+    {
+      "id": "no-paid-work-on-refusal",
+      "source": "held",
+      "outcome": "failure",
+      "before": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "after": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "child": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "regression-invalid",
+      "source": "fresh",
+      "outcome": "invalid",
+      "before": [
+        2,
+        4,
+        6,
+        8
+      ],
+      "after": [
+        2,
+        3,
+        6,
+        8
+      ],
+      "child": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "expected": null
+    }
+  ],
+  "compositionCases": [
+    {
+      "id": "fresh-child-and-reserved",
+      "source": "fresh",
+      "before": [
+        10,
+        20,
+        30,
+        40
+      ],
+      "child": [
+        4,
+        8,
+        12,
+        16
+      ],
+      "reserved": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "setup": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "after": [
+        15,
+        30,
+        45,
+        60
+      ],
+      "oldFailure": "already-posted"
+    },
+    {
+      "id": "held-child-reserved-and-setup",
+      "source": "held",
+      "before": [
+        9,
+        17,
+        25,
+        33
+      ],
+      "child": [
+        5,
+        9,
+        13,
+        17
+      ],
+      "reserved": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "setup": [
+        2,
+        3,
+        4,
+        5
+      ],
+      "after": [
+        17,
+        31,
+        45,
+        59
+      ],
+      "oldFailure": "already-posted"
+    },
+    {
+      "id": "reserved-only-no-semantic-progress",
+      "source": "held",
+      "before": [
+        7,
+        11,
+        13,
+        17
+      ],
+      "child": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "reserved": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "setup": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "after": [
+        8,
+        13,
+        16,
+        21
+      ],
+      "oldFailure": "subtract-reserved"
+    }
+  ]
+}

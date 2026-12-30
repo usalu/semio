@@ -1,0 +1,56 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧺️batch/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧺️batch/🟦️.ts
+@@ -11,7 +11,7 @@
+ /** 🏃️ One gate run of the judging: the stages of the cumulative overlay it held (in landing order) and whether it was green. */
+ export type LandBatchRunV1=Readonly<{ids:readonly string[];passed:boolean}>;
+ /** 🧺️ The result of one batch: one result per staged folder in the given order (the stages that landed or would land share the verdicts of the last green cumulative run), which of them landed together (each with its own rollback point in its result), which were left out and why, and the gate runs the judging took. */
+-export type LandBatchResultV1=Readonly<{version:1;status:"landed"|"failed"|"refused"|"queued";results:readonly LandResultV1[];landed:readonly string[];left:readonly LandBatchLeftV1[];runs:readonly LandBatchRunV1[];admission:LandAdmissionInfoV1;reason?:string}>;
++export type LandBatchResultV1=Readonly<{version:1;status:"landed"|"checked"|"failed"|"refused"|"queued";results:readonly LandResultV1[];landed:readonly string[];left:readonly LandBatchLeftV1[];runs:readonly LandBatchRunV1[];admission:LandAdmissionInfoV1;reason?:string}>;
+ /** 🎬️ A batch: the stage directories, in landing order, with the options of the command (`rebase` merges stale bases like a single landing). */
+ export type LandBatchRequestV1=Readonly<{directories:readonly string[];template:Omit<LandRequestV1,"mode"|"directory"|"paths"|"changeset"|"id">}>;
+ 
+@@ -193,6 +193,7 @@
+  paths=landCadencePathsV1(accepted.flatMap(row=>row.changeset.entries.map(entry=>entry.path)),limits);
+  const id=accepted.map(row=>row.changeset.stage.id).join("+");
+  const judgeAdmission=async():Promise<LandVerdictV1>=>{const at=now();verdict=landAdmitV1({paths,nowMs:at,beginMs:begin,waitedMs:waitStart===undefined?0:at-waitStart,offsetMinutes:-new Date(at).getTimezoneOffset(),running:paths.closure.length?await (ports.running??(()=>landRunningReadsV1(root)))():[]},limits);return verdict;};
++ if(options.dryRun){if(paths.closure.length+paths.fixed.length>0)await judgeAdmission();return done("checked");}
+  if(!options.outage&&paths.closure.length+paths.fixed.length>0){
+   const admitted=await landAwaitAdmissionV1({judge:judgeAdmission,now,sleep,signal:ports.signal,noWait:options.noWait,guard,begin:()=>{waitStart=now();},report:row=>notice(text("progress.admission-waiting",{what:landWaitingTextV1(row,language),seconds:Math.max(1,Math.round((row.nextMs!-now())/1000))}))});
+   if(!admitted.open){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧪️tests/🟦️.ts
+@@ -995,7 +995,34 @@
+  for(const words of [["--outage",stage],["batch",stage,"--outage"]])expect(await runLandCliV1(env.root,words,{},()=>{},base),words[0]).toBe(3);
+ }));
+ 
++const traces=(directory:string,skip:string):Record<string,string>=>Object.fromEntries(readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
++ const path=join(directory,entry.name);
++ if(path===skip)return [];
++ return entry.isDirectory()?[[path,"directory"],...Object.entries(traces(path,skip))]:[[path,entry.isSymbolicLink()?readlinkSync(path):landHashV1(readFileSync(path))]];
++}));
+ 
++test("a dry run of a batch, a landing, a rollback and a verification leaves nothing outside the cache: no live file, stage change, rollback point or admission record",scratch(async directory=>{
++ const env=mini(directory);
++ write(env.root,"lib/a.ts","export const a=1;\n");
++ const stage=sibling(env,directory,"s-one",{"lib/a.ts":"export const a=2;\n"}),ports={...stub,cacheDirectory:env.cache,now:inSlot},busy={...ports,running:async()=>[readOf(["lib/a.ts"])]};
++ const points=()=>existsSync(join(env.cache,"rollback"))?readdirSync(join(env.cache,"rollback")).sort():[];
++ const dry=async(words:readonly string[],run:LandFlowPortsV1)=>{
++  const before=traces(directory,env.cache),recorded=points();
++  expect(await runLandCliV1(env.root,[...words,"--dry-run","--no-wait"],{},()=>{},{directory:env.root,policy:env.limits,notice:()=>{},run}),words.join(" ")).toBe(0);
++  expect(traces(directory,env.cache),words.join(" ")).toEqual(before);
++  expect(points(),words.join(" ")).toEqual(recorded);
++ };
++ const batch=await landBatchV1(env.root,batchOf([stage],{dryRun:true}),busy,env.limits);
++ expect([batch.status,batch.landed,batch.results.map(row=>row.status)],batch.reason).toEqual(["checked",[],["checked"]]);
++ expect(validator("BatchResult")(batch),JSON.stringify(validator("BatchResult").errors?.[0])).toBe(true);
++ for(const run of [ports,busy])for(const words of [["batch",stage],[stage],["verify","lib/a.ts"]])await dry(words,run);
++ const landed=await landRunV1(env.root,request(stage,{outage:true}),ports,env.limits);
++ expect(landed.status,landed.reason).toBe("landed");
++ for(const run of [ports,busy])await dry(["rollback",landed.rollback],run);
++ expect(read(env.root,"lib/a.ts")).toBe("export const a=2;\n");
++}));
++
++
+ const needs=(stage:string,after:readonly string[])=>{const file=join(stage,"stage.json");writeFileSync(file,JSON.stringify({...JSON.parse(readFileSync(file,"utf8")),after}));};
+ const danglingImport="import {m} from \"./missing.ts\";\nexport const m2=m;\n";
+ 

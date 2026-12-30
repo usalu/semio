@@ -1,0 +1,1 @@
+export default {"test":{"include":["🧱️elements/🗣️Interpreter/🧪️tests/♿️surface-focus/🟦️.tsx","🧱️elements/🗣️Interpreter/🧪️tests/📊️table/🟦️.tsx","🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️type-ahead/🟦️.tsx","🧪️tests/⏱️command-stall/🟦️.ts","🧪️tests/⏱️hop-trace/🟦️.ts"],"environment":"jsdom","maxWorkers":1}};

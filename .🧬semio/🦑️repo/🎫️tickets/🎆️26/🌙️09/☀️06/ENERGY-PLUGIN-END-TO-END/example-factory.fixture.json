@@ -1,0 +1,11 @@
+{
+  "order": ["demo", "bestest_600", "bestest_600ff", "bestest_610", "bestest_620", "bestest_630", "bestest_640", "bestest_650", "bestest_900", "bestest_900ff", "bestest_910", "bestest_920", "bestest_930", "bestest_940", "bestest_950"],
+  "cases": [
+    {"request": "options", "id": null, "calls": 0},
+    {"request": "model", "id": "", "calls": 0},
+    {"request": "model", "id": "demo", "calls": 1},
+    {"request": "model", "id": "bestest_950", "calls": 1},
+    {"request": "model", "id": "unknown", "calls": 0},
+    {"request": "documents", "id": null, "calls": 15}
+  ]
+}

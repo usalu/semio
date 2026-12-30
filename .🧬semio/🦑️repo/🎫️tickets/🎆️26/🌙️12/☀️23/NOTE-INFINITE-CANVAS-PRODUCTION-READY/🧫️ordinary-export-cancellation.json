@@ -1,0 +1,7 @@
+{
+  "owner": { "actorId": "note", "instanceId": 3, "operationId": "19" },
+  "foreignOperationId": "20",
+  "reads": ["first-read", "held-read"],
+  "retirement": "retire-original",
+  "foreignReceipt": "retire-other"
+}

@@ -1,0 +1,5 @@
+# Typed STEP line vector
+
+The typed BRep line direction is passed into kernel `Curve3::Line.dir`, so it carries the derivative in the line parameter. The STEP importer now normalizes arbitrary direction ratios and multiplies by `VECTOR.magnitude`; the exporter writes the direction ratios and the actual vector length as the magnitude. Zero or non-finite line directions are refused on export, and zero/non-finite magnitude or zero/non-finite direction is refused on import. This preserves the represented line vector and parameter scaling, not original textual bytes or STEP edge trimming and sense.
+
+The language-neutral `line-vector.json` case `(3,4,0), magnitude 10 -> (6,8,0), t=2 -> (12,16,0)` passed independent Three.js normalization and point evaluation (`20261230T074358165Z-21321-zpue1c`). Actual source unit tests cover import, paired serialize/reimport and zero refusal, but were not run because no heavy Cargo was launched. The STEP adapter remains lossy for documented curve/surface and placement semantics.

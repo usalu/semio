@@ -1,0 +1,5 @@
+# Thumbnail staging test admission
+
+The repository Cargo ingress successfully ran single-job generate-lockfile for the remodeling workspace on 2026-12-29 (run 20261229T152119497Z-70133-6l8z9r, exit 0); Cargo reported resolving 963 packages. The exact tool output and run records are in the ticket generated folder. Earlier offline metadata could not resolve uncached bitvec, and ordinary metadata was passed a locked policy.
+
+The focused thumbnail-staging library test was requested via repository Cargo with --parallelism=1. It reached the compiler capacity gate but did not start a compiler: the host reported a 2,112 MB request, 714 MB spare, and at most 1,559 MB available even if managed runs ended, short by 1,398 MB. The queued request was cancelled to avoid contending with the release (run 20261229T152159968Z-70992-72h3pd, exit 130). The persisted Cargo tool output contains only the initial capacity wait; the detailed gate sample was emitted by the launcher and is transcribed here. There are no compiler diagnostics or test results to interpret.

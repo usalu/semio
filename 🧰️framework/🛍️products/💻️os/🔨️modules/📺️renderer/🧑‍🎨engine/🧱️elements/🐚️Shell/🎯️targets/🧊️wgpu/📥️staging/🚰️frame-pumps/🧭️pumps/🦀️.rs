@@ -592,18 +592,42 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         }
     }
 
-    /// 📨 Applies a query turn only when every non-effect field has no outstanding work.
+    /// ✅️ Releases older drains only after their deferred Shell work has settled.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn finish_native_background_checkouts(&mut self) {
+        let settled = self.settle.deferred_document_load.is_none()
+            && self.settle.held_host_continuation.is_none()
+            && self.settle.held_host_effects.is_empty()
+            && self.settle.shell_io_pending.is_empty()
+            && self.settle.deferred_actions.iter().next().is_none()
+            && self.settle.document_load_operations.active.is_empty()
+            && self.settle.owed_refresh_scope.asks_for_nothing()
+            && !self.docs.native_clipboard.pending()
+            && !self.opening.pending_shell_uri_apply
+            && self.opening.native_original_media.is_empty()
+            && self.opening.document_opening.is_none()
+            && self.opening.import_transfers.is_empty()
+            && self.opening.pending_guarded_file_opens.is_empty()
+            && self.opening.pending_guarded_drops.is_empty()
+            && self.plugins.pending_extension_invocations.is_empty()
+            && self.plugins.draining_native_extension_invocations.is_empty();
+        if settled {
+            for checkout in core::mem::take(&mut self.settle.background_checkouts) { checkout.finish(); }
+        }
+    }
+
+    /// 📨 Applies an exact live query response only when the rest of its turn can settle.
     #[cfg(not(target_arch = "wasm32"))]
     fn drain_native_query_publications(&mut self) -> bool {
-        use semio_framework::kernel::{CommandIngressStatus, Effect};
+        use semio_framework::kernel::CommandIngressStatus;
         use semio_renderer_wgpu_program_bridge::native_query_replies;
-        let sessions: Vec<_> = [self.docs.session.as_ref(), self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode)].into_iter().flatten().map(|session| (session.plugin_id.clone(), session.instance_id, session.app.controller_id.clone())).collect();
+        let sessions: Vec<_> = [self.docs.session.as_ref(), self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode)].into_iter().flatten().map(|session| (session.plugin_id.clone(), session.instance_id)).collect();
         let mut applied = false;
-        for (plugin_id, instance, controller) in sessions {
+        for (plugin_id, instance) in sessions {
             let Some(program) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == plugin_id).cloned() else { continue };
             let Some(mut lease) = program.take_native_query_publication(instance) else { continue };
             if let Some(before) = lease.before_mut() {
-                if !before.frames.is_empty() || !before.typed_results.is_empty() || !before.effects.is_empty() || before.fault.is_some() || before.resync {
+                if !before.frames.is_empty() || !before.typed_results.is_empty() || !before.retained_handoffs.is_empty() || !before.effects.is_empty() || before.fault.is_some() || before.resync {
                     lease.suspend();
                     native_query_replies::fail_owner(&plugin_id, instance);
                     continue;
@@ -623,22 +647,25 @@ impl<'ctx> FramePumpsCtx<'ctx> {
                     continue;
                 }
             };
-            if !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !matches!(outcome.command_ingress, CommandIngressStatus::Idle) || !native_query_replies::responses_owned(&plugin_id, instance, &outcome.effects) || !program.settle_native_query_typed(instance, outcome) {
+            let retained = native_query_replies::exact_retained_response(&plugin_id, instance, &outcome.effects, &program);
+            if !outcome.frames.is_empty() || !outcome.surfaces.is_empty() || !matches!(outcome.command_ingress, CommandIngressStatus::Idle) || !(retained || native_query_replies::exact_response(&plugin_id, instance, &outcome.effects)) || !program.accepts_native_query_typed(instance, outcome) {
                 lease.suspend();
                 native_query_replies::fail_owner(&plugin_id, instance);
                 continue;
             }
             let mut effects = core::mem::take(&mut outcome.effects);
+            let typed_results = core::mem::take(&mut outcome.typed_results);
             if let Err(mut lease) = lease.commit() {
-                if let Some(Ok(outcome)) = lease.outcome_mut() { outcome.effects = effects; }
+                if let Some(Ok(outcome)) = lease.outcome_mut() { outcome.effects = effects; outcome.typed_results = typed_results; }
                 lease.suspend();
                 continue;
             }
-            let (mut responses, other): (Vec<_>, Vec<_>) = effects.drain(..).partition(|effect| matches!(effect, Effect::Respond { .. }));
-            let owner = (plugin_id.clone(), instance);
-            if !other.is_empty() { self.as_window_actions().queue_operation_host_effects(&controller, other, Some(owner.clone()), None); }
-            native_query_replies::route(&plugin_id, instance, &mut responses);
-            if !responses.is_empty() { self.as_window_actions().queue_operation_host_effects(&controller, responses, Some(owner), None); }
+            program.observe_native_query_typed(instance, &typed_results);
+            if retained {
+                if !native_query_replies::route_retained(&plugin_id, instance, &mut effects, &program) { native_query_replies::fail_owner(&plugin_id, instance); }
+            } else {
+                native_query_replies::route(&plugin_id, instance, &mut effects);
+            }
             applied = true;
         }
         applied
@@ -655,6 +682,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
     /// `true` when the session, the rows or the owed refresh changed, or a fault was told.
     pub async fn drain_operation_publications(&mut self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
+        self.finish_native_background_checkouts();
+        #[cfg(not(target_arch = "wasm32"))]
         let query_applied = self.drain_native_query_publications();
         #[cfg(target_arch = "wasm32")]
         let query_applied = false;
@@ -667,12 +696,22 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         self.opening.native_drop_loans.retain(|(owner, _, _, _)| [primary, spawned].into_iter().flatten().any(|session| session.plugin_id == owner.0 && session.instance_id == owner.1));
         let mut publications = Vec::new();
         let mut landed = Vec::new();
+        #[cfg(not(target_arch = "wasm32"))]
+        let mut background_checkouts = Vec::new();
         for (spawned, session) in [(false, primary), (true, spawned)] {
             let Some(session) = session else { continue };
             if spawned && primary.is_some_and(|active| active.plugin_id == session.plugin_id && active.instance_id == session.instance_id) { continue; }
             if let Some(plugin) = self.plugins.plugins.iter().find(|entry| entry.plugin_id == session.plugin_id) {
                 let controller_id = session.app.controller_id.clone();
                 let owner = (session.plugin_id.clone(), session.instance_id);
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(checkout) = self.settle.background_checkouts.iter().find(|checkout| checkout.owns_instance(session.instance_id)) {
+                    publications.extend(plugin.take_native_operation_publications(session.instance_id, checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+                } else if let Some(checkout) = plugin.begin_native_background_checkout(session.instance_id) {
+                    publications.extend(plugin.take_native_operation_publications(session.instance_id, &checkout).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
+                    background_checkouts.push(checkout);
+                }
+                #[cfg(target_arch = "wasm32")]
                 publications.extend(plugin.take_operation_publications(session.instance_id).into_iter().map(|publication| (spawned, controller_id.clone(), owner.clone(), publication)));
                 if self.opening.pick_schedule.busy(&owner) {
                     let batch = plugin.take_landed_receipts(session.instance_id);
@@ -683,12 +722,26 @@ impl<'ctx> FramePumpsCtx<'ctx> {
             }
         }
         if publications.is_empty() && landed.is_empty() {
+            #[cfg(not(target_arch = "wasm32"))]
+            { self.settle.background_checkouts.extend(background_checkouts); self.finish_native_background_checkouts(); }
             return query_applied;
         }
         let before = (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len());
         let mut owed = UiDirtyScope::None;
         let mut told = false;
         for (spawned, controller_id, owner, mut publication) in publications {
+            #[cfg(not(target_arch = "wasm32"))]
+            if !publication.retained_handoffs.is_empty() {
+                for handoff in core::mem::take(&mut publication.retained_handoffs) {
+                    let current = self.plugins.plugins.iter().find(|entry| entry.plugin_id == owner.0)
+                        .is_some_and(|entry| entry.owns_native_retained_handoff(owner.1, &handoff));
+                    let fault = if !current { "retained-byte-range.owner-changed" }
+                        else if semio_renderer_wgpu_shell_doc_open::retained_byte_plan::RetainedBytePlan::parse(handoff.page().bytes()).is_err() { "retained-byte-range.invalid-plan" }
+                        else { "retained-byte-range.native-delivery-unavailable" };
+                    self.prefs.note_dispatch_fault(fault, &mut self.chrome);
+                    told = true;
+                }
+            }
             #[cfg(not(target_arch = "wasm32"))]
             if publication.fault.is_some() { if let Some(operation) = publication.operation { self.opening.cancel_native_drop_operation(&owner, operation); } }
             #[cfg(not(target_arch = "wasm32"))]
@@ -743,6 +796,8 @@ impl<'ctx> FramePumpsCtx<'ctx> {
         }
         let owes = !owed.asks_for_nothing();
         self.settle.owe_refresh(owed);
+        #[cfg(not(target_arch = "wasm32"))]
+        { self.settle.background_checkouts.extend(background_checkouts); self.finish_native_background_checkouts(); }
         query_applied || told || owes || before != (self.history.history_time_travel.clone(), self.history.history_reprojection.clone(), self.history.history_cursor, self.history.history_entries.len())
     }
 

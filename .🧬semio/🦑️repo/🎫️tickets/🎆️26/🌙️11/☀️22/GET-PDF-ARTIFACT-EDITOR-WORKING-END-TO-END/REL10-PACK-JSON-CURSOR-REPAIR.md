@@ -1,0 +1,19 @@
+# Shared pack JSON cursor repair during the PDF build
+
+Rel10's second PDF snapshot admission wait again expired at 120 seconds. Cargo held the lane, resumed through the same warm cache, and at 22:08 UTC reported a concrete compiler error from the live pack JSON grammar cursor: an unclosed block in `JsonGrammarCursor::advance`. The process ended with Cargo status 101 and no successful observation or output site. The broken file had been modified shortly before the restart.
+
+The newly authored normal-cursor call to `frame_action` had landed inside the pending-value block, before the next byte and its error closure existed. Comparing with the prior recorded normal cursor identified the exact missing span. I restored the pending-value committed transfer, string/number step, object key search, trailing-data handling, byte fetch and the outer frame guard, then kept the new `frame_action` match at the appropriate grammar frontier. The new paid Source/cursor methods and frame classification were preserved, along with the rest of the shared file. Only that malformed transition was edited.
+
+The pinned nightly Rust parser and scoped `git diff --check` passed. The lightweight harness compiles the actual extracted frame classifier, checks the restored order of the normal cursor stages, and verifies all 256 bytes across eight object/array states. All 2,048 actual Rust comparisons and the independent SQLite grammar model passed. This checks structural action equivalence. The native package build and whole product are separate gates.
+
+Rel11 reserved 2,304 MB but the plain host Cargo store refused before spawning a child at 2.9 GiB available versus its 8 GiB gate. The supported bounded repository collector recovered 112.83 MiB. The CAS unreferenced-only preview reported zero eligible objects. The normal CAS owner budget preview found capacity eviction candidates, then its actual collection reported 18,272.9 MiB reclaimed from 13,771 objects. It reported protected holder entries kept, and a separate filesystem query measured 20.14 GiB available. No cache limit, host floor, image lease or credential was changed.
+
+Rel12 is the fresh exact candidate, with a carried 2,304 MB grant, `out9` output and the `r12` seal-aware browser watcher. Its package/profile and browser acceptance requirements match the earlier candidate. The owner graph still matched the pre-split baseline at 22:14 UTC. No Pages installation has been made.
+
+## Subsequent ownership repair
+
+Rel12 passed the original parser correction and reached snapshot-2 at 22:41 UTC. The snapshot's 4,294 MB supplemental wait timed out after 120 seconds. Upon warm retry, Rust then rejected an independently changed shared JSON owner: the new grammar method still requires `crate::JsonNumberArraySpan`, while the numeric decoder and span had just moved out of the core and into its dependent façade. The new dependency direction cannot supply a type to the lower grammar crate.
+
+I restored the numeric decoder and its validated span to the grammar core's explicit exports and removed only the duplicate owner declarations from the façade, which already re-exports the core. The separately moved native writer remains in the façade. Existing span construction, source-pointer identity checks and grammar frontier accounting remain intact. The repaired roots parse in the pinned nightly, the module file resolves and the scoped diff passes whitespace checks. The exact rebuild must confirm type checking and the ordinary runtime behavior.
+
+Rel13 started at 22:45 UTC with the same one-job optimized prototype, a 2,304 MB carried reservation, fresh `rel13` capture and `out10` site, and the `r13` seal-aware browser watcher. Its memory booking was granted. The previous Rel12 failed capture and bounded logs remain for diagnosis. No Pages installation was made.

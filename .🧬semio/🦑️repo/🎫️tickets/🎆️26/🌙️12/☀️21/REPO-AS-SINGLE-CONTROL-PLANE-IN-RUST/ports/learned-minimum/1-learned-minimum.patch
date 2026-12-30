@@ -1,0 +1,1702 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+index bfa26956ecd152fb202c222093c7d925d7aac46d..0b34c9379e56b4b60b5a6d79b804147818300271 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📋️contract/🟦️.ts
+@@ -13,11 +13,11 @@ import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+ export type HostProcessIdentityV1=Readonly<{pid:number;started:string}>;
+ /** ⏳️ The bounded wait facts from this request's actual host gate decision. */
+ export type HostCapacityWaitV1=Readonly<{reason:Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent">;waitedSeconds:number;active:number;queued:number;spareMegabytes:number;floorMegabytes:number;minimumMegabytes:number}>;
+-/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, the identity of its parent and the start time of itself; tests replace them. */
++/** 🔌️ The ports of one gate: time, process identity, host samples, process-tree observation, how long the process has only been waiting in queues, which child processes it has, how long the caller is willing to wait for its admission (`waitBoundMilliseconds`; without it a wait for memory that others hold never ends in a refusal), the identity of its parent and the start time of itself; tests replace them. */
+ /** ⏱️ The clock and timers of the gate: `now` is the time, `every` repeats `run` each `milliseconds`, `after` runs it once (both return the function that stops the timer) and `delay` resolves after `milliseconds` or rejects with the signal. Holder and requester take them from one port so one manual schedule steps both. */
+ export type HostScheduleV1=Readonly<{now:()=>number;delay:(milliseconds:number,signal:AbortSignal)=>Promise<void>;every:(run:()=>void,milliseconds:number)=>()=>void;after:(run:()=>void,milliseconds:number)=>()=>void}>;
+ 
+-export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
++export type HostCapacityPortsV1=Readonly<{schedule?:HostScheduleV1;waitBoundMilliseconds?:number;beforeAdmissionRosterRead?:()=>void;onWait?:(facts:HostCapacityWaitV1)=>void;warden?:()=>HostWardenStateV1|null;now?:()=>number;pid?:number;ppid?:number;ancestryOf?:(pid:number)=>ReadonlySet<number>;parent?:()=>Promise<HostProcessIdentityV1|undefined>;self?:()=>Promise<string|undefined>;sample?:(previous?:Readonly<{atMs:number;swappedOutMegabytes:number|null}>)=>Promise<HostSampleRecordV1>;observe?:(pid:number)=>Promise<number|null>;markers?:(directory:string,id:string)=>ReadonlyMap<number,number>;tree?:(pid:number)=>ReadonlyMap<number,readonly number[]>|undefined;waited?:(nowMs:number)=>number;children?:(pid:number)=>readonly number[]|undefined;cpuMicroseconds?:()=>number;descends?:(pid:number,startMs:number|undefined)=>boolean;resident?:(root:number,except:number)=>Promise<number|null>}>;
+ /** 🏁️ What the gate saw of one finished grant: the jobs it ran, the highest megabytes its process tree held at a heartbeat, how long it was actively working (not lent to a queue wait), after how much of that time the tree first came within 5 % of its peak, when it ended and whether its body completed, failed or was cancelled; `phases` are the segments of a run that marked its phases; `executed` says, for a forecast-aware run, whether work had to run (its grant was upgraded or a process of the run asked to start work). */
+ export type HostRunV1=Readonly<{jobs:number;peakMegabytes:number;activeMilliseconds:number;peakAtMilliseconds:number;endedAtMs:number;status:HostRunStatusV1;phases?:readonly HostPhaseSegmentV1[];executed?:boolean;pressured?:boolean;limited?:boolean;needMegabytes?:number}>;
+ /** ⚙️ Everything one admission needs. */
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
+index f7177bf2704cdb1019362d3bba5b6e21f5fd564f..fe54a53bbe0f1432073887d1fc36e9358f223193 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/bound.rs
+@@ -28,8 +28,13 @@ impl Bound {
+         self.services.advance(false, now, heartbeat(policy));
+     }
+ 
+-    /// 🧑‍⚖️ Judges one wait of a request that cannot be served at `now`: refuses it when the unreachable time or the service limit is spent, else keeps it waiting with the services named in its progress lines.
+-    pub(super) fn judge(&mut self, policy: &Value, operation: &str, mut capacity: Capacity, unreachable: Option<notice::Unreachable>, holders: &str, services: Option<Services>, now: u64) -> Result<Wait, Error> {
++    /// 🧑‍⚖️ Judges one wait of a request that cannot be served at `now`: a `patient` one, whose need is measured, waits as long as others hold the memory, names them and keeps its place (only the deadline of its caller ends it); any other is refused when the unreachable time or the service limit is spent, else keeps it waiting with the services named in its progress lines.
++    pub(super) fn judge(&mut self, policy: &Value, operation: &str, mut capacity: Capacity, unreachable: Option<notice::Unreachable>, holders: &str, services: Option<Services>, now: u64, patient: bool) -> Result<Wait, Error> {
++        if patient {
++            if let Some(facts) = unreachable { capacity.behind_programs(facts, holders); }
++            if let Some(services) = services { capacity.behind_services(services); }
++            return Ok(Wait::Capacity(capacity));
++        }
+         let wait = &policy["wait"];
+         self.reach = self.reach.step(unreachable.is_some(), now, policy);
+         if let (Some(facts), Some(since)) = (&unreachable, self.reach.since) {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+index 5daa4f785b405f2395c6341058a3d033748ff076..1f5abc398c0df73a661e758cca92733904223064 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/learning.rs
+@@ -69,6 +69,14 @@ impl GatePolicy {
+         outcome::update(directory,document,&event).ok_or(None)
+     }
+ 
++    /// 🎓️ What the smallest useful form of a policy-sized request measurably needs by the history of its class. A cargo build has none, because its units take their own grants, nor has the class that pools unrelated commands.
++    pub fn learned_minimum(&self,directory:&Path,request:&semio_framework_capacity_run_request::Request,now:u64)->Option<u64>{
++        if matches!(request.operation.as_str(),"cargo"|"command") {return None;}
++        let store=semio_framework_capacity_estimates::history(&semio_framework_capacity_estimates::read_history(directory).ok()?)?;
++        let smallest=if request.per_job_megabytes>0 {Some(request.booking(request.minimum_jobs).ok()?)} else {None};
++        ClassPolicy::from_host(self.plan.document())?.learned_minimum(&store,&request.operation,smallest,now)
++    }
++
+     /// 📈️ The highest peak recorded for a class plus the authored margin, so a request never asks for less than was measured.
+     pub fn learned_peak(&self,directory:&Path,class:&str)->Option<u64>{
+         let rules=&self.plan.document()["estimates"];
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+index 94b659b5d7189363e7bfe040cd58500704c316ae..46dbe1b963f1d4f081f2964a6b4793e06afc04bf 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/notice.rs
+@@ -66,6 +66,7 @@ pub struct Facts {
+     blockers: Vec<Blocker>,
+     limit_seconds: Option<u64>,
+     services: Option<Services>,
++    programs: Option<(Unreachable, String)>,
+ }
+ 
+ /// 💡️ A capacity wait: its reason and, for an ordinary request, the facts of the tick; equality is the reason alone.
+@@ -93,6 +94,10 @@ impl Services {
+ 
+     fn line(&self, language: &str) -> String {
+         let mut values = self.values(language).to_vec();
++        if self.limit == 0 {
++            values.push(("need", number(self.need)));
++            return fill(&text(language, "waitingServicesKept"), &values);
++        }
+         values.extend([("need", number(self.need)), ("left", self.limit.saturating_sub(self.spent).div_ceil(1000).to_string())]);
+         fill(&text(language, "waitingServices"), &values)
+     }
+@@ -118,6 +123,9 @@ pub fn services(policy: &Value, host: &Value, grants: &[Value], full: &Value, le
+ impl Capacity {
+     /// 🛎️ Names `services` in the progress lines of this wait.
+     pub fn behind_services(&mut self, services: Services) { if let Some(facts) = &mut self.facts { facts.services = Some(services); } }
++
++    /// 🖥️ Names in the progress lines of this wait what other programs hold, `holders` first, and that the request keeps its place.
++    pub fn behind_programs(&mut self, facts: Unreachable, holders: &str) { if let Some(own) = &mut self.facts { own.programs = Some((facts, holders.to_owned())); } }
+ }
+ impl PartialEq for Capacity { fn eq(&self, other: &Self) -> bool { self.reason == other.reason } }
+ impl Eq for Capacity {}
+@@ -155,11 +163,11 @@ pub fn measure(policy: &Value, request: &Value, arrived_at: u64, host: &Value, r
+         need, spare, available, floor, held, taken, lane: number(full, "laneMegabytes"), charge: number(full, "chargedMegabytes"),
+         budget: (full["binding"] == "budget").then(|| available - number(full, "laneMegabytes") - number(full, "chargedMegabytes") - floor - held - number(full, "headroomMegabytes")),
+         shortfall: (memory && need > spare).then(|| need - spare),
+-        unreachable: (memory && least > reachable).then(|| reachable.floor().max(0.)),
++        unreachable: (memory && request.get("learnedMegabytes").is_none() && least > reachable).then(|| reachable.floor().max(0.)),
+         load: host["load"].as_f64(), running: roster.grants.len(), ahead: position,
+         blockers: decision::blockers(policy, &roster.grants, &roster.waiters, full, id, now as f64, 3),
+         limit_seconds: limit.filter(|limit| waited >= *limit).map(|limit| (limit as f64 / 1000.).round() as u64),
+-        services: None,
++        services: None, programs: None,
+     }))
+ }
+ 
+@@ -169,7 +177,11 @@ impl Facts {
+         described(language, self.blockers.iter().map(|row| (row.label.clone(), row.state, row.jobs as u64, row.megabytes)))
+     }
+ 
+-    fn services_text(&self, language: &str) -> String { self.services.as_ref().map_or_else(String::new, |services| services.line(language)) }
++    fn services_text(&self, language: &str) -> String {
++        let programs = self.programs.as_ref().map_or_else(String::new, |(facts, holders)| fill(&text(language, "waitingHeld"), &[("foreign", number(facts.foreign)),
++            ("holders", if holders.is_empty() { text(language, "holdersUnnamed") } else { holders.clone() }), ("free", number(facts.possible)), ("need", number(facts.least))]));
++        programs + &self.services.as_ref().map_or_else(String::new, |services| services.line(language))
++    }
+ 
+     /// 🔑️ The identity of what the request stands behind: state and label of each blocker and whether it is past its wait limit.
+     pub fn key(&self) -> (String, bool) {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
+index 35aa38e24b5befc42dcbcc9fd7d1ccc1b29d1b20..5d2133220a080a42522d39c9142baf69e7965738 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🦀️.rs
+@@ -412,8 +412,8 @@ impl<'a> Pending<'a> {
+         let (jobs, memory, reason, admission) = match policy::pick(policy, self, &held_host, &roster, at, ports.cancelled)? {
+             policy::Choice::Admit {jobs,memory,reason,admission} => { self.bound.clear(policy.plan.document(), at); (jobs,memory,reason,admission) }
+             policy::Choice::Wait(reason) => { self.bound.clear(policy.plan.document(), at); return Ok(Err(reason)); }
+-            policy::Choice::Unreachable {capacity,facts,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, Some(facts), &notice::holders(warden.as_ref()), services, at).map(Err),
+-            policy::Choice::Held {capacity,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, None, "", Some(services), at).map(Err),
++            policy::Choice::Unreachable {capacity,facts,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, Some(facts), &notice::holders(warden.as_ref()), services, at, self.waiter["request"].get("learnedMegabytes").is_some()).map(Err),
++            policy::Choice::Held {capacity,services} => return self.bound.judge(policy.plan.document(), &self.prepared.request.operation, capacity, None, "", Some(services), at, self.waiter["request"].get("learnedMegabytes").is_some()).map(Err),
+         };
+         let current = (ports.now)();
+         if !self.fresh(host, current, policy) { return Ok(Err(Wait::FreshSample)); }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
+index 91b93488673a80b6f0c22cba2b3e6f7af185f2ce..0661ecf42cfdcb6e45f63b3d03645a0cc2cae933 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🚪️selection/🧪️tests/held.rs
+@@ -40,8 +40,8 @@ fn play(gate: &GatePolicy, policy: &Policy, scenario: &Value) -> Played {
+         let judged = match policy::pick(gate, &pending, &host, &roster, now, &|| false).unwrap() {
+             policy::Choice::Admit { .. } => { played.admitted = Some(second); return played; }
+             policy::Choice::Wait(_) => { bound.clear(document, now); continue; }
+-            policy::Choice::Unreachable { capacity, facts, services } => bound.judge(document, "cargo", capacity, Some(facts), "", services, now),
+-            policy::Choice::Held { capacity, services } => bound.judge(document, "cargo", capacity, None, "", Some(services), now),
++            policy::Choice::Unreachable { capacity, facts, services } => bound.judge(document, "cargo", capacity, Some(facts), "", services, now, false),
++            policy::Choice::Held { capacity, services } => bound.judge(document, "cargo", capacity, None, "", Some(services), now, false),
+         };
+         match judged {
+             Err(Error::Refused(text) | Error::Unreachable { text, .. }) => { played.refused = Some((second, text)); return played; }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+index 308f2c2c895e734fd7eb8b13ed1c345c2d0cb238..5990c7862374442aa697ea7b87eecfbf109be22d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -20,7 +20,7 @@ import {currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,type HostSamp
+ import {blockerKeyV1,describeForeignHostGrantV1,hostAdmissionOfV1,hostHeavyWaiterV1,hostQueueWaitedLineV1,hostRegrowMegabytesV1,hostWaitNoticeV1,retainsHostReservationV1,type HostWaitNoticeStateV1} from "../📏️decision/🟦️.ts";
+ import {hostLeastMegabytesV1,hostPossibleMegabytesV1,hostRequestUnreachableV1,hostServiceBlockedV1,hostServiceClockV1,hostServiceHeldExceededV1,hostServiceHoldV1,hostUnreachableClockV1,type HostServiceClockV1,resolveHostHoldAndWaitV1} from "../⛓️hold-and-wait/🟦️.ts";
+ import type {HostReasonV1} from "../📏️decision/🟦️.ts";
+-import {hostShapeLimitMegabytesV1,reshapeHostRequestV1} from "../🧶️reshape/🟦️.ts";
++import {hostLearnedStartV1,hostShapeLimitMegabytesV1,reshapeHostRequestV1} from "../🧶️reshape/🟦️.ts";
+ import {defaultCurrentDecisionPortsV1,evaluateCurrentHostCapacityV1} from "./🔁️current-decision/🟦️.ts";
+ import {hostGrantMayServeV1,hostGrantStandingV1,type HostGrantStandingV1,hostLadderClassV1,planHostClassPreemptionV1,requireHostGrantV1,resumeHostClassPauseV1,splitHostGrantLadderV1,type HostLadderGrantV1} from "../🧗️ladder/🟦️.ts";
+ import {committedHostMegabytesV1,hostChargeViewV1,hostFloorMegabytesV1} from "../📏️decision/🟦️.ts";
+@@ -456,7 +456,7 @@ export function hostWaitingLineV1(language:"en"|"de",request:HostRequestV1,host:
+  if(["fits","reduced","override","shrunk","lent","backfilled"].includes(reason))throw refuseProcessV1("failed","build.waiting-line-requires-a-wait-reason");
+  const budget=evaluation.binding==="budget"?formatHostCapacityV1(language,"waitingBudget",{megabytes:host.availableMegabytes-(evaluation.laneMegabytes??0)-(evaluation.chargedMegabytes??0)-evaluation.floorMegabytes-evaluation.unrealizedMegabytes-evaluation.headroomMegabytes}):"";
+  capture?.(Object.freeze({reason,waitedSeconds:Math.max(0,seconds),active:running,queued:waiters.length,spareMegabytes:Math.max(0,Math.floor(spare)),floorMegabytes:evaluation.floorMegabytes,minimumMegabytes:need}));
+- return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),need,spare:hostSpareWordsV1(language,spare),available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,lane:evaluation.laneMegabytes?formatHostCapacityV1(language,"waitingLane",{megabytes:evaluation.laneMegabytes}):"",charge:evaluation.chargedMegabytes?formatHostCapacityV1(language,"waitingCharge",{megabytes:evaluation.chargedMegabytes}):"",budget,short:(mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"")+(mine.reason==="memory"&&least>evaluation.reachableMegabytes?formatHostCapacityV1(language,"waitingUnreachable",{reachable:Math.max(0,Math.floor(evaluation.reachableMegabytes))}):""),floor:evaluation.floorMegabytes,load:host.load===null?formatHostCapacityV1(language,"unknown",{}):decimalV1(language,String(host.load)),running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
++ return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),need,spare:hostSpareWordsV1(language,spare),available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,lane:evaluation.laneMegabytes?formatHostCapacityV1(language,"waitingLane",{megabytes:evaluation.laneMegabytes}):"",charge:evaluation.chargedMegabytes?formatHostCapacityV1(language,"waitingCharge",{megabytes:evaluation.chargedMegabytes}):"",budget,short:(mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"")+(mine.reason==="memory"&&request.learnedMegabytes===undefined&&least>evaluation.reachableMegabytes?formatHostCapacityV1(language,"waitingUnreachable",{reachable:Math.max(0,Math.floor(evaluation.reachableMegabytes))}):""),floor:evaluation.floorMegabytes,load:host.load===null?formatHostCapacityV1(language,"unknown",{}):decimalV1(language,String(host.load)),running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
+ }
+ 
+ let wardenUnsaid="";
+@@ -503,8 +503,8 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+  if(options.session!==undefined&&readWaiters(directory,now(),policy,options.control.signal,false).filter(row=>row.session===options.session!.address).length>=policy.wait.maximumWaitersPerSession)throw hostCapacityErrorV1("queueSessionFull",{limit:policy.wait.maximumWaitersPerSession},environment);
+   const queuedAtMs=now(),arrivedAtMs=request.queuedSinceMs!==undefined&&request.queuedSinceMs<=queuedAtMs?Math.max(request.queuedSinceMs,queuedAtMs-protocol.queuedSinceMaximumMilliseconds):queuedAtMs,waiterPath=queuePath(directory,arrivedAtMs,request.id),inheritedToken=environment[protocol.inheritEnvironment],recorded=hostStageRequestV1(request,{descends:(options.descends??descendsFromStageV1)(pid,holderStartV1(pid).startMs),explicit:hostEnvironmentPriorityV1(environment)}),inheritedRequest:HostRequestV1=inheritedToken!==undefined&&/^[A-Za-z0-9._:-]{1,128}$/u.test(inheritedToken)?Object.freeze({...recorded,inherit:inheritedToken}):recorded,record:HostWaiterV1={request:inheritedRequest,arrivedAtMs,pid,...holderStartV1(pid),...options.session===undefined?{}:{session:options.session.address,weight:options.session.weight},...requester===undefined?{}:{requester}};
+  writeJson(waiterPath,record);
+- const original=request,originalAsked=record.request,hardMegabytes=policy.estimates.minimumMegabytes,reshapes=options.upgrade===undefined&&original.quiet!==true&&original.elastic!==true;
+- let degradedMegabytes:number|undefined,shapeKey="";
++ const original=request,patient=original.learnedMegabytes!==undefined,originalAsked=record.request,hardMegabytes=policy.estimates.minimumMegabytes,reshapes=options.upgrade===undefined&&original.quiet!==true&&original.elastic!==true;
++ let degradedMegabytes:number|undefined,shapeKey="",leastStart=hardMegabytes;
+  let noticed:HostWaitNoticeStateV1|undefined,grant:HostGrantV1|undefined,admittedHost:HostSampleV1|undefined,lastProgress=-Infinity,continuation:(()=>Promise<T>)|undefined,lastWait:HostDecisionV1["reason"]|undefined;
+  let serviceClock:HostServiceClockV1|undefined,unreachableSince:number|undefined,reachableSince:number|undefined,preemptNoticeAt=-Infinity,laneSaidAt=-Infinity;
+  const pausedForMe=new Set<string>();
+@@ -521,10 +521,11 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+    if(requesterGone())throw hostCapacityErrorV1("abandoned",{},environment);
+    const host=await currentSample(directory,policy,options.control,options,environment);
+    if(reshapes){
+-    const limit=hostShapeLimitMegabytesV1(policy,host),bound=degradedMegabytes===undefined?limit:Math.min(limit,degradedMegabytes),shaped=reshapeHostRequestV1(original,bound,hardMegabytes);
+-    if(shaped===undefined&&degradedMegabytes===undefined){const minimum=hostLeastMegabytesV1(policy,original),floor=hostFloorMegabytesV1(policy,host);throw hostCapacityErrorV1("memoryNeverFits",{operation:request.operation,minimum,total:host.totalMegabytes,floor,capacity:limit,needed:hardMegabytes+floor},environment);}
++    const limit=hostShapeLimitMegabytesV1(policy,host),capacity=Math.max(0,host.totalMegabytes-hostFloorMegabytesV1(policy,host)),start=hostLearnedStartV1(original.learnedMegabytes,{hard:hardMegabytes,limit,capacity}),bound=degradedMegabytes===undefined?limit:Math.min(limit,degradedMegabytes),shaped=start===undefined?undefined:reshapeHostRequestV1(original,bound,start);
++    if(start===undefined||shaped===undefined&&degradedMegabytes===undefined){const minimum=hostLeastMegabytesV1(policy,original),floor=hostFloorMegabytesV1(policy,host);throw hostCapacityErrorV1("memoryNeverFits",{operation:request.operation,minimum,total:host.totalMegabytes,floor,capacity:start===undefined?capacity:limit,needed:(start===undefined?minimum:start)+floor},environment);}
++    leastStart=start;
+     const key=JSON.stringify(shaped??null);
+-    if(shaped!==undefined&&key!==shapeKey){shapeKey=key;request=shaped;(record as {request:HostRequestV1}).request=reshapeHostRequestV1(originalAsked,bound,hardMegabytes)??originalAsked;writeJson(waiterPath,record);}
++    if(shaped!==undefined&&key!==shapeKey){shapeKey=key;request=shaped;(record as {request:HostRequestV1}).request=reshapeHostRequestV1(originalAsked,bound,start)??originalAsked;writeJson(waiterPath,record);}
+    }
+    try{utimesSync(waiterPath,new Date(),new Date());}catch{}
+    let progressAt:number|undefined,waitFacts:HostCapacityWaitV1|undefined;
+@@ -553,7 +554,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+      if(!waiters.some(row=>row.request.id===request.id)){writeJson(waiterPath,record);waiters.push(record);}
+      const frozen=ledger.map(row=>readPreemptMarkV1(directory,row.id)?.action==="pause"?{...row,cpu:0}:row),evaluation=await evaluateCurrentHostCapacityV1({policy,host:withUnmanagedHostV1(host,frozen),ledger:frozen,waiters,nowMs:at},options.decision??decisionPorts),found=evaluation.decisions.find(row=>row.id===request.id)!;
+      const drained=Math.min(host.availableMegabytes+observedTreeTotalsV1(ledger.filter(row=>row.lentSinceMs===undefined&&row.nestedIn===undefined),row=>row.reservedMegabytes),host.totalMegabytes)-evaluation.floorMegabytes,asked=Math.min(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes,Math.max(0,host.totalMegabytes-evaluation.floorMegabytes));
+-     const lone=found.verdict==="wait"&&found.reason==="memory"&&evaluation.decisions.every(row=>row.verdict==="wait")&&evaluation.decisions[0]!.id===request.id&&unsatisfiableHostRequestV1(policy,{waitedMilliseconds:at-arrivedAtMs,roomMegabytes:evaluation.headroomMegabytes,drainedMegabytes:drained,needMegabytes:asked,minimumMegabytes:request.minimumMegabytes??0,admitted:0,replaced:false,quiet:request.quiet===true,elastic:request.elastic===true,pause:softHostReasonV1(policy,host)});
++     const lone=found.verdict==="wait"&&found.reason==="memory"&&evaluation.decisions.every(row=>row.verdict==="wait")&&evaluation.decisions[0]!.id===request.id&&unsatisfiableHostRequestV1(policy,{waitedMilliseconds:at-arrivedAtMs,roomMegabytes:evaluation.headroomMegabytes,drainedMegabytes:drained,needMegabytes:asked,minimumMegabytes:Math.max(request.minimumMegabytes??0,leastStart),admitted:0,replaced:false,quiet:request.quiet===true,elastic:request.elastic===true,pause:softHostReasonV1(policy,host)});
+      const stall=host.pressure==="critical"&&host.counters==="partial"?{kind:"none" as const}:resolveHostHoldAndWaitV1(policy,{ledger,waiters,decisions:evaluation.decisions,spareMegabytes:evaluation.headroomMegabytes,nowMs:at});
+      let mine:HostDecisionV1=lone?Object.freeze({id:request.id,verdict:"admit",jobs:request.minimumJobs,reservedMegabytes:Math.min(asked,Math.floor(evaluation.headroomMegabytes)),reason:"reduced"}):found;
+      if(stall.kind==="preempt"&&mine.verdict==="wait"){
+@@ -579,8 +580,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+      if(record.unreachableSinceMs!==unreachableSince){const mutable=record as {unreachableSinceMs?:number};if(unreachableSince===undefined)delete mutable.unreachableSinceMs;else mutable.unreachableSinceMs=unreachableSince;writeJson(waiterPath,record);}
+      const wanted=Math.max(hostLeastMegabytesV1(policy,original),original.fixedMegabytes+original.preferredJobs*original.perJobMegabytes);
+      if(degradedMegabytes!==undefined&&reach.possibleMegabytes>=wanted)degradedMegabytes=undefined;
+-     if(reshapes&&reachableSince===undefined&&mine.verdict==="wait"&&hostRequestUnreachableV1(policy,unreachableSince,at)&&reach.possibleMegabytes>=hardMegabytes&&degradedMegabytes!==reach.possibleMegabytes){degradedMegabytes=reach.possibleMegabytes;unreachableSince=undefined;write(formatHostCapacityV1(language,"unsatisfiable",{operation:request.operation,seconds:Math.round((at-arrivedAtMs)/1000),reserved:reach.possibleMegabytes,asked:wanted,available:reach.possibleMegabytes,floor:reach.floorMegabytes}));{const mutable=record as {unreachableSinceMs?:number};delete mutable.unreachableSinceMs;writeJson(waiterPath,record);}}
+-     else if(!reshapes&&reachableSince===undefined&&mine.verdict==="wait"&&hostRequestUnreachableV1(policy,unreachableSince,at)){const names=formatHostWardenHoldersV1(wardenState?.()??null);throw hostCapacityErrorV1(names===""?"memoryUnreachable":"memoryUnreachableNamed",{holders:names,operation:request.operation,minimum:least,possible:reach.possibleMegabytes,floor:reach.floorMegabytes,total:host.totalMegabytes,foreign:reach.foreignMegabytes,needed:least+reach.floorMegabytes,seconds:Math.round((at-unreachableSince!)/1000)},environment);}
++     if(reshapes&&reachableSince===undefined&&mine.verdict==="wait"&&hostRequestUnreachableV1(policy,unreachableSince,at)&&reach.possibleMegabytes>=leastStart&&degradedMegabytes!==reach.possibleMegabytes){degradedMegabytes=reach.possibleMegabytes;unreachableSince=undefined;write(formatHostCapacityV1(language,"unsatisfiable",{operation:request.operation,seconds:Math.round((at-arrivedAtMs)/1000),reserved:reach.possibleMegabytes,asked:wanted,available:reach.possibleMegabytes,floor:reach.floorMegabytes}));{const mutable=record as {unreachableSinceMs?:number};delete mutable.unreachableSinceMs;writeJson(waiterPath,record);}}
+      if(mine.verdict==="wait"&&(mine.reason==="never"||mine.reason==="starved"||hostRequestNeverFitsV1(policy,host,request))){
+       const total=host.totalMegabytes,floor=evaluation.floorMegabytes,minimum=request.minimumMegabytes??request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes;
+       const held=mine.reason==="starved"&&ledger.some(row=>row.id!==request.id&&row.lentSinceMs===undefined);
+@@ -593,11 +593,11 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+      }
+      const hold=mine.verdict!=="wait"||request.quiet===true||request.elastic===true||options.upgrade!==undefined?undefined:hostServiceHoldV1(policy,host,ledger),blocked=hold!==undefined&&hostServiceBlockedV1(hold,least);
+      serviceClock=hostServiceClockV1(serviceClock,{blocked,nowMs:at,capMilliseconds:policy.wait.heartbeatMilliseconds});
+-     let services="";
++     let services=patient&&mine.verdict==="wait"&&least>reach.possibleMegabytes?formatHostCapacityV1(language,"waitingHeld",{foreign:reach.foreignMegabytes,holders:formatHostWardenHoldersV1(wardenState?.()??null)||formatHostCapacityV1(language,"holdersUnnamed",{}),free:reach.possibleMegabytes,need:least}):"";
+      if(hold!==undefined&&blocked&&policy.wait.serviceHeldMilliseconds!==undefined){
+       const values={held:hold.heldMegabytes,holders:describeHostBlockersV1(language,hold.holders.map(row=>({...row,state:"running" as const}))),soon:hold.soonMegabytes},limit=Math.round(policy.wait.serviceHeldMilliseconds/1000);
+-      if(hostServiceHeldExceededV1(policy,blocked,serviceClock))throw hostCapacityErrorV1("memoryHeldByServices",{...values,operation:request.operation,minimum:least,floor:evaluation.floorMegabytes,total:host.totalMegabytes,seconds:Math.round(serviceClock.milliseconds/1000),limit},environment);
+-      services=formatHostCapacityV1(language,"waitingServices",{...values,need:least,left:Math.ceil((policy.wait.serviceHeldMilliseconds-serviceClock.milliseconds)/1000)});
++      if(!patient&&hostServiceHeldExceededV1(policy,blocked,serviceClock))throw hostCapacityErrorV1("memoryHeldByServices",{...values,operation:request.operation,minimum:least,floor:evaluation.floorMegabytes,total:host.totalMegabytes,seconds:Math.round(serviceClock.milliseconds/1000),limit},environment);
++      services+=patient?formatHostCapacityV1(language,"waitingServicesKept",{...values,need:least}):formatHostCapacityV1(language,"waitingServices",{...values,need:least,left:Math.ceil((policy.wait.serviceHeldMilliseconds-serviceClock.milliseconds)/1000)});
+      }
+      if(mine.verdict==="wait"){
+       const limit=hostWaitDeadlineMillisecondsV1(policy,request.priority);
+@@ -666,6 +666,7 @@ export async function withHostCapacityV1<T>(options:HostCapacityOptionsV1,body:(
+     }finally{fence.release();}
+    }
+    if(grant)break;
++   if(options.waitBoundMilliseconds!==undefined&&now()-arrivedAtMs>=options.waitBoundMilliseconds){const holders=formatHostWardenHoldersV1(wardenState?.()??null);throw hostCapacityErrorV1(holders===""?"waitBoundReached":"waitBoundReachedNamed",{operation:request.operation,limit:Math.max(1,Math.round(options.waitBoundMilliseconds/1000)),minimum:hostLeastMegabytesV1(policy,request),free:Math.max(0,host.availableMegabytes-hostFloorMegabytesV1(policy,host)),holders},environment);}
+    if(progressAt!==undefined){
+     if(waitFacts!==undefined&&!options.control.signal.aborted)try{options.onWait?.(waitFacts);}catch{}
+     await options.control.publish({resource:protocol.resource,mode:"shared",elapsedMs:progressAt-arrivedAtMs});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+index 991e7725f1c3f9c1244e72102e41b3d63a1759fb..a15e1682d2354835e366eb84d2df8db1b97cba69 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -37,7 +37,7 @@ export type HostCapacityPolicyV1=Readonly<{version:1;enabled:boolean;memory:Read
+ /** 🖥️ One sample of the host (`Host` of the schema); every platform reduces to these fields, `null` marking a counter the platform does not offer, `counters:"partial"` marking a sample whose platform probe failed (pressure and swap unknown; unknown is never read as pressure, the free memory of the operating system decides; a Linux sample without `MemAvailable` has no such reading, so admission holds it softly): the machine-wide open file table (used and maximum) joins memory, swap and load. */
+ export type HostSampleV1=Readonly<{version:1;atMs:number;platform:"darwin"|"linux"|"win32";cores:number;totalMegabytes:number;availableMegabytes:number;pressure:"normal"|"warn"|"critical";swapUsedMegabytes:number|null;swapOutMegabytesPerSecond:number|null;load:number|null;openFiles:number|null;openFilesMaximum:number|null;attachedImages:number|null;compressedMegabytes?:number|null;wardenHeldSubjects?:number;unmanagedMegabytes?:number;counters?:"partial"}>;
+ /** 🎫️ What one operation asks for (`Request` of the schema); `label` names what it builds (the target of `repo run`), so the progress lines of others can say whom they stand behind; `minimumMegabytes` is the least memory a request that can run smaller still starts with: when its full reservation does not fit but the free memory covers this minimum it is admitted with what is free (`shrunk`), when this minimum can never fit the machine it is refused at once (`never`), and when nothing of ours runs and not even the minimum is free after `load.overrideAfterMilliseconds` it is refused (`starved`), because waiting for memory that no run of ours holds cannot help; `essential` (with `elastic`) marks the FIRST worker of a farm: it is admitted with its minimum jobs whatever the free memory and any soft stop say, as long as no grant of the same label, holder and session runs and no hard memory stop holds, because a farm without a child makes its parent run every owner itself, which is the largest process doing the slowest work; the floor applies to the additional children; `elastic` marks a supplementary request of a run that already holds a grant and goes on without it (the project farm): it is decided after every other request and never makes one wait; `envelopePerJobMegabytes` is the per-job memory a tool may use when it differs from the reserved `perJobMegabytes`; `rampMilliseconds` is how long the run needs to reach its peak (what its class learned, else the policy ramp) and `rampSlot` marks a reservation sized below the default, which may only ramp in a bounded number of slots at once; `quiet` marks the small forecast request of a run expected to execute nothing, which passes the queue barrier (within `memory.maximumQuiet` such grants) because it can starve nobody and is upgraded to its full request if work has to run. */
+-export type HostRequestV1=Readonly<{id:string;exclusiveKey?:string;operation:string;priority:"background"|"batch"|"interactive"|"lent"|"top"|"speculative"|"tooling";minimumJobs:number;preferredJobs:number;fixedMegabytes:number;perJobMegabytes:number;cpuPerJob:number;envelopePerJobMegabytes?:number;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;elastic?:boolean;light?:boolean;essential?:boolean;prerequisite?:boolean;install?:boolean;minimumMegabytes?:number;floorMegabytes?:number;offloadable?:boolean;curveMegabytes?:number;unitPeakMegabytes?:number;queuedSinceMs?:number;expectedMilliseconds?:number;durationMilliseconds?:number;priorDurationMilliseconds?:number;label?:string;holder?:string;inherit?:string;pausable?:boolean;mandatoryPlan?:boolean}>;
++export type HostRequestV1=Readonly<{id:string;exclusiveKey?:string;operation:string;priority:"background"|"batch"|"interactive"|"lent"|"top"|"speculative"|"tooling";minimumJobs:number;preferredJobs:number;fixedMegabytes:number;perJobMegabytes:number;cpuPerJob:number;envelopePerJobMegabytes?:number;rampMilliseconds?:number;rampSlot?:boolean;quiet?:boolean;retainReservation?:boolean;elastic?:boolean;light?:boolean;essential?:boolean;prerequisite?:boolean;install?:boolean;minimumMegabytes?:number;learnedMegabytes?:number;floorMegabytes?:number;offloadable?:boolean;curveMegabytes?:number;unitPeakMegabytes?:number;queuedSinceMs?:number;expectedMilliseconds?:number;durationMilliseconds?:number;priorDurationMilliseconds?:number;label?:string;holder?:string;inherit?:string;pausable?:boolean;mandatoryPlan?:boolean}>;
+ /** ⏳️ A request in the queue (`Waiter` of the schema); `upgrade` marks the request of a held quiet grant to grow into its full request: it replaces the grant of the same id and keeps the queue position the run arrived with; `grow` (with `upgrade`) marks the request of a running grant admitted with fewer jobs than it asked for to grow its jobs now that memory freed up. */
+ export type HostWaiterV1=Readonly<{request:HostRequestV1;arrivedAtMs:number;pid:number;startMs:number;session?:string;weight?:number;upgrade?:boolean;grow?:boolean;rebuild?:string;unreachableSinceMs?:number;requester?:Readonly<{pid:number;startMs:number}>}>;
+ /** 🔐️ A live admission (`Grant` of the schema); `phase` is the phase the run is in once it reports phases; `quiet` marks a forecast grant that holds only the small reservation of a run expected to execute nothing, `arrivedAtMs` is the queue position it keeps for its upgrade and `upgradedAtMs` when it grew into its full request; `observedMegabytes` is what its process tree holds right now; `lentSinceMs` marks a grant whose process only waits in a queue (its reservation and cores are lent back to the ledger); `resumedAtMs` restarts the ramp when that process continues; `rampMilliseconds` is the time the grant counts its full reservation (the time its class needs to reach its peak) and `rampSlot` marks a shrunk reservation that occupies a ramp slot while it ramps; `grownAtMs` is when a grant admitted with fewer jobs than it asked for last grew its jobs; `wantedMegabytes` is what a graph plan asked for and was admitted below (its learned peak): the ledger books it in full so that nothing else is admitted into the gap while the plan grows. */
+@@ -1226,7 +1226,7 @@ export function resolveHostCapacityLanguageV1(environment:Readonly<Record<string
+ }
+ 
+ /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
+-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
++export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"waitingServicesKept"|"waitingHeld"|"holdersUnnamed"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
+  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
+ }
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+index 5b3daafe6b5940c77c251c3c9342fe0151d11042..56cb41c0eac266a65237086e00447d93242a0006 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/policy.rs
+@@ -150,7 +150,7 @@ impl Policy {
+         let mut request = Request { id: id.into(), operation: operation.into(), priority, minimum_jobs: fixed_jobs,
+             preferred_jobs: fixed_jobs, fixed_megabytes: unsigned(row, "fixedMegabytes"), per_job_megabytes: 0,
+             cpu_per_job: unsigned(row, "cpu"), minimum_megabytes: row["minimumMegabytes"].as_u64(),
+-            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None };
++            prerequisite: row["prerequisite"] == true, retain_reservation: false, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None, learned_megabytes:None };
+         if row["shape"] == "fixed" { return Ok(request); }
+         let base = &self.0["kinds"]["build"];
+         let kind = row["kind"].as_str().map_or(base, |kind| &self.0["kinds"][kind]);
+@@ -180,8 +180,18 @@ impl Policy {
+ 
+     /// 🧶️ Shapes a request to a host of `total_megabytes` so it never asks for more than the host can give out; a request that fits is returned as it is, one whose hard floor exceeds the host as well (the decision then refuses it by name).
+     pub fn shaped(&self, request: Request, total_megabytes: u64) -> Request {
+-        let (limit, hard) = (self.limit(total_megabytes), self.hard_floor());
+-        request.reshaped(limit, hard).unwrap_or(request)
++        let hard = self.hard_floor();
++        self.shaped_above(request, total_megabytes, hard)
++    }
++
++    /// 🧶️ Shapes a request like `shaped`, but never below `least`.
++    pub fn shaped_above(&self, request: Request, total_megabytes: u64, least: u64) -> Request {
++        request.reshaped(self.limit(total_megabytes), least).unwrap_or(request)
++    }
++
++    /// 🎓️ The least memory a request may start with on a host of `total_megabytes`: what its smallest form measurably needs, at most the largest booking of one request, never below the hard floor; `None` when the need exceeds all memory above the floor, so that no wait can ever serve it.
++    pub fn learned_start(&self, learned: Option<u64>, total_megabytes: u64) -> Option<u64> {
++        learned_start(learned, self.hard_floor(), self.limit(total_megabytes), total_megabytes.saturating_sub(self.floor(total_megabytes)))
+     }
+ 
+     fn floor(&self, total: u64) -> u64 {
+@@ -191,6 +201,13 @@ impl Policy {
+     }
+ }
+ 
++/// 🎓️ The pure rule of `Policy::learned_start`, the twin of `hostLearnedStartV1`.
++/// @see ../../🧪️tests/🎓️learned-minimum/🐍️.py
++pub(super) fn learned_start(learned: Option<u64>, hard: u64, limit: u64, capacity: u64) -> Option<u64> {
++    let need = learned.unwrap_or(0);
++    (need <= capacity).then(|| need.min(limit).max(hard))
++}
++
+ /// 🛰 What a Cargo booking of an offloaded build is made of: the orchestrator and the wrapper footprint of every job. It is not part of the wire; the launch derives its jobs from the memory it was granted.
+ #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+ pub struct Offload { pub orchestration_megabytes: u64, pub wrapper_megabytes: u64 }
+@@ -226,9 +243,20 @@ pub struct Request {
+     pausable:bool,
+     elastic:bool,
+     offload:Option<Offload>,
++    learned_megabytes:Option<u64>,
+ }
+ 
+ impl Request {
++    /// 🎓️ Holds the request to what its smallest useful form measurably needs: the declared least rises to it, an ask below it rises in the fixed block, and the wire names it. A need below the declared least lowers nothing. The twin of `withLearnedHostMinimumV1`.
++    /// @see ../../🧪️tests/🎓️learned-minimum/🐍️.py
++    pub fn learned(mut self, need: u64) -> Self {
++        let whole = self.fixed_megabytes.saturating_add(self.minimum_jobs.saturating_mul(self.per_job_megabytes));
++        self.fixed_megabytes = self.fixed_megabytes.saturating_add(need.saturating_sub(whole));
++        self.minimum_megabytes = self.minimum_megabytes.map(|minimum| minimum.max(need));
++        self.learned_megabytes = Some(need);
++        self
++    }
++
+     /// 🧶️ Reshapes the request to the memory `limit` that its host can give out: memory per job and the fixed block scale down together, never below `hard`, the preferred jobs shrink to what fits, the declared minimum and the reduced-start floor never exceed the new least need. `None` only when `hard` itself exceeds `limit`. The twin of `reshapeHostRequestV1`; both read the vectors of the oracle.
+     /// @see ../../../🧶️reshape/🧪️tests/🧬️vectors.json
+     pub fn reshaped(&self, limit: u64, hard: u64) -> Option<Self> {
+@@ -270,7 +298,7 @@ impl Request {
+         let request = Self { id:id.into(), operation:"cargo-growth".into(), priority:Priority::Batch,
+             minimum_jobs:1, preferred_jobs:1, fixed_megabytes:extra, per_job_megabytes:0, cpu_per_job:1,
+             minimum_megabytes:floor.map(|_| extra), prerequisite:false, retain_reservation:false,
+-            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None };
++            envelope_per_job_megabytes:None, ramp:None, supplemental:Some((label,floor)), queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None, learned_megabytes:None };
+         request.verify()?;
+         Ok(request)
+     }
+@@ -284,7 +312,7 @@ impl Request {
+         let jobs = number("fixedJobs");
+         let request = Self { id: id.into(), operation: "graph-plan".into(), priority: Priority::Interactive, minimum_jobs: jobs, preferred_jobs: jobs,
+             fixed_megabytes: wanted_megabytes, per_job_megabytes: 0, cpu_per_job: 1, minimum_megabytes, prerequisite: false, retain_reservation: true,
+-            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, offloadable:false, unit_peak_megabytes: None, pausable: false, elastic: false, offload:None };
++            envelope_per_job_megabytes: None, ramp: None, supplemental: None, queued_since: queued_since_ms, graph_plan: Some(sizing), floor: None, offloadable:false, unit_peak_megabytes: None, pausable: false, elastic: false, offload:None, learned_megabytes:None };
+         request.verify()?;
+         Ok(request)
+     }
+@@ -318,7 +346,7 @@ impl Request {
+         let jobs = number("fixedJobs");
+         Self { id: id.into(), operation: operation.into(), priority, minimum_jobs: jobs, preferred_jobs: jobs,
+             fixed_megabytes: 0, per_job_megabytes: memory, cpu_per_job: cpu, minimum_megabytes: Some(memory),
+-            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None }
++            prerequisite: false, retain_reservation: true, envelope_per_job_megabytes:None, ramp:None, supplemental:None, queued_since:None, graph_plan:None, floor:None, offloadable:false, unit_peak_megabytes:None, pausable:false, elastic:false, offload:None, learned_megabytes:None }
+     }
+ 
+     fn document(&self) -> Value {
+@@ -339,6 +367,7 @@ impl Request {
+             if let Some(expected)=ramp.expected {wire["expectedMilliseconds"]=expected.into();}
+         }
+         if let Some(minimum) = self.minimum_megabytes { wire["minimumMegabytes"] = minimum.into(); }
++        if let Some(learned) = self.learned_megabytes { wire["learnedMegabytes"] = learned.into(); }
+         if self.prerequisite { wire["prerequisite"] = true.into(); }
+         if self.retain_reservation { wire["retainReservation"] = true.into(); }
+         if let Some(since) = self.queued_since { wire["queuedSinceMs"] = since.into(); }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
+index 7ea079722c4957848143b7c6d0954ab9a284e7a5..e0239592f49bf8ccd3c53a0c0f07c9ea4ed8c347 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🧭️run/🧪️tests/🦀️.rs
+@@ -338,6 +338,35 @@ fn reshaped_requests_equal_the_vectors_of_the_python_oracle() {
+     }
+ }
+ 
++#[test]
++fn a_learned_need_raises_a_request_and_bounds_its_start_like_the_shared_table() {
++    let table: Value = serde_json::from_str(include_str!("../../../🧪️tests/🎓️learned-minimum/🔣️.json")).unwrap();
++    for case in table["raises"].as_array().unwrap() {
++        let name = case["name"].as_str().unwrap();
++        let shape = |value: &Value| {
++            let field = |key: &str| value[key].as_u64();
++            let mut request = Request::supplemental("learnedtable1", None, 1, 1).unwrap();
++            request.minimum_jobs = field("minimumJobs").unwrap();
++            request.preferred_jobs = field("preferredJobs").unwrap();
++            request.fixed_megabytes = field("fixedMegabytes").unwrap();
++            request.per_job_megabytes = field("perJobMegabytes").unwrap();
++            request.minimum_megabytes = field("minimumMegabytes");
++            request
++        };
++        let request = shape(&case["request"]);
++        let actual = match case["learned"].as_u64() { Some(need) => request.learned(need), None => request };
++        let expected = shape(&case["expected"]);
++        assert_eq!((actual.minimum_jobs, actual.preferred_jobs, actual.fixed_megabytes, actual.per_job_megabytes, actual.minimum_megabytes),
++            (expected.minimum_jobs, expected.preferred_jobs, expected.fixed_megabytes, expected.per_job_megabytes, expected.minimum_megabytes), "{name}");
++        let wire: Value = serde_json::from_str(&actual.wire().unwrap()).unwrap();
++        assert_eq!(wire["learnedMegabytes"].as_u64(), case["expected"]["learnedMegabytes"].as_u64(), "{name}");
++    }
++    for case in table["starts"].as_array().unwrap() {
++        let field = |key: &str| case[key].as_u64().unwrap();
++        assert_eq!(super::policy::learned_start(case["learned"].as_u64(), field("hard"), field("limit"), field("capacity")), case["expected"].as_u64(), "{}", case["name"]);
++    }
++}
++
+ #[test]
+ fn a_cargo_request_larger_than_the_host_is_shaped_to_it_and_never_refused() {
+     let policy = policy();
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📈️forecast/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📈️forecast/🦀️.rs
+index 41ca9b02ef6c2c7a70110dfa150edb6e8609911a..ddebfba307c6149b82c0ced999040125616ae91f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📈️forecast/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/📈️forecast/🦀️.rs
+@@ -57,6 +57,7 @@ struct Sample {
+     active:u64,
+     weight:u64,
+     measured:bool,
++    at_least:bool,
+ }
+ 
+ impl Sample {
+@@ -64,7 +65,7 @@ impl Sample {
+         let at=integer(&row["atMs"])?;
+         let near_peak=row.get("peakAtMilliseconds").map_or_else(||integer(&row["activeMilliseconds"]),integer)?;
+         Some(Self{at,ratio:integer(&row["ratioBasisPoints"])?,near_peak,active:integer(&row["activeMilliseconds"])?,weight:sample_weight(at,now,half_life),
+-            measured:integer(&row["peakMegabytes"]).is_some()})
++            measured:integer(&row["peakMegabytes"]).is_some(),at_least:row["atLeast"]==true})
+     }
+ }
+ 
+@@ -107,6 +108,8 @@ pub fn forecast(policy:&Value,history:&Value,lineage:&[String],now_ms:u64)->Opti
+         let mut samples=class_samples(history,key).iter().map(|row|Sample::observed(row,now_ms,rules.half_life)).collect::<Option<Vec<_>>>()?;
+         let measured_weight=samples.iter().filter(|sample|sample.measured).map(|sample|sample.weight).sum::<u64>();
+         measured=measured_weight>=rules.minimum_samples.saturating_mul(UNIT);
++        let known=samples.iter().filter(|sample|!sample.at_least).map(|sample|sample.ratio).max().unwrap_or(BASIS_POINTS);
++        samples.retain(|sample|!sample.at_least || sample.ratio>=known);
+         discard_spike(&mut samples,spike);
+         let total=samples.iter().map(|sample|sample.weight).sum::<u64>();
+         ratio=ratio.min(BASIS_POINTS);
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts
+index c4fd228dd6e91379f4987e08afd53e8764032c98..11583fdbfcee3b991059fff8431ed4b8c78959de 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🟦️.ts
+@@ -91,6 +91,31 @@ export function measuredHostPeakV1(policy:HostCapacityPolicyV1,store:HostEstimat
+  return weight.reduce((sum,row)=>sum+row,0)/UNIT<rules.minimumSamples?undefined:round(quantile(rows,weight,"peakMegabytes",rules.quantileBasisPoints)*(DEFAULT_BASIS_POINTS+rules.marginBasisPoints)/DEFAULT_BASIS_POINTS);
+ }
+ 
++/** 🎓️ What the smallest useful form of a run measurably needs, `undefined` while that is not known: every measured sample says how much the form with the fewest jobs (`smallestMegabytes`, its declared default) would have held, its share of the default it was admitted at and never more than its measured peak (the peak itself for a request with one form, `undefined`); of those the decayed quantile counts, without a margin because it is a floor and no forecast, once `minimumSamples` fresh runs back it and without one lone outlier. A run that was cut held at least what it held: within one half-life it raises the need by its peak plus the margin and never lowers it. A pure function that every language ports as written.
++ * @see ../🧪️tests/🎓️learned-minimum/🐍️.py */
++export function learnedHostMinimumV1(policy:HostCapacityPolicyV1,samples:readonly HostEstimateSampleV1[],smallestMegabytes:number|undefined,nowMs:number):number|undefined{
++ const rules=policy.estimates,rows=samples.filter(sample=>sample.peakMegabytes!==undefined).map(sample=>({cut:sample.atLeast===true,atMs:sample.atMs,weight:weights(policy,[sample],nowMs)[0]!,need:smallestMegabytes===undefined?sample.peakMegabytes!:Math.min(sample.peakMegabytes!,Math.max(1,round(sample.ratioBasisPoints*smallestMegabytes/DEFAULT_BASIS_POINTS)))}));
++ const measured=rows.filter(row=>!row.cut&&row.weight>0).sort((left,right)=>left.need-right.need||left.atMs-right.atMs),top=measured[measured.length-1],next=measured[measured.length-2];
++ if(top!==undefined&&next!==undefined&&top.need*DEFAULT_BASIS_POINTS>next.need*schema.definitions.Protocol.const.outlierBasisPoints)measured.pop();
++ const total=measured.reduce((sum,row)=>sum+row.weight,0),target=Math.ceil(total*rules.quantileBasisPoints/DEFAULT_BASIS_POINTS);
++ let cumulative=0;
++ const known=total>0&&total>=rules.minimumSamples*UNIT?measured.find(row=>(cumulative+=row.weight)>=target)!.need:0,held=rows.filter(row=>row.cut&&row.weight>=UNIT/2).map(row=>round(row.need*(DEFAULT_BASIS_POINTS+rules.marginBasisPoints)/DEFAULT_BASIS_POINTS)),need=Math.max(known,...held);
++ return need>0?need:undefined;
++}
++
++/** 🎓️ Holds a sized request to its learned need: the declared least rises to it, an ask below it rises in the fixed block (fewer jobs then come before waiting), and `learnedMegabytes` tells the gate below what it must never shrink the request. A need below the declared least lowers nothing. */
++export function withLearnedHostMinimumV1(request:HostRequestV1,learnedMegabytes:number|undefined):HostRequestV1{
++ if(learnedMegabytes===undefined)return request;
++ return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...request,fixedMegabytes:request.fixedMegabytes+Math.max(0,learnedMegabytes-(request.fixedMegabytes+request.minimumJobs*request.perJobMegabytes)),...request.minimumMegabytes===undefined?{}:{minimumMegabytes:Math.max(request.minimumMegabytes,learnedMegabytes)},learnedMegabytes}));
++}
++
++/** 🎓️ The learned need of a declared request by its own class, the last of its lineage. A cargo build has none, because its units take their own grants and its orchestration alone is a useful start; a mandatory plan is declared, never learned; the class `command` pools commands that have nothing in common. */
++export function learnedHostNeedV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,declared:HostRequestV1,lineage:readonly string[],nowMs:number):number|undefined{
++ const leaf=lineage[lineage.length-1]!;
++ if(declared.operation==="cargo"||declared.mandatoryPlan===true||leaf==="command")return undefined;
++ return learnedHostMinimumV1(policy,store.classes[leaf]?.samples??[],declared.perJobMegabytes===0?undefined:declared.fixedMegabytes+declared.minimumJobs*declared.perJobMegabytes,nowMs);
++}
++
+ /** 🪜️ The least a class may be asked at: the largest peak a cancelled run of it held within the last half-life, plus the margin, whatever the runs that succeeded measured (the same rule as `ClassPolicy::at_least` of the Rust owner).
+  * @see ../🧪️tests/🦀️cargo-grant/🧫️fixtures/selection-peak.json */
+ export function hostAtLeastPeakV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,lineage:readonly string[],nowMs:number):number|undefined{
+@@ -264,13 +289,14 @@ export function sizeGateRequestV1(policy:HostCapacityPolicyV1,store:HostEstimate
+  return sizeHostNeedV1(policy,store,declared,sizing.lineage??hostGateLineageV1(gate),capacityMegabytes,nowMs,sizing);
+ }
+ 
+-/** 🚉️ The one need function under every sizing of the build (the land gates and the operations of the run path): the `declared` request scaled by the ratio its class learned (or `peak`: by the most it measurably needed), ramped by when the class peaks, never under the policy minimum nor over the maximum share of the capacity.
++/** 🚉️ The one need function under every sizing of the build (the land gates and the operations of the run path): the `declared` request scaled by the ratio its class learned (or `peak`: by the most it measurably needed), ramped by when the class peaks, never under the policy minimum nor over the maximum share of the capacity, and held to what its class measurably needs (`learnedHostNeedV1`).
+  * @see ../🧪️tests/🚉️gate-need/🟦️.test.ts */
+ export function sizeHostNeedV1(policy:HostCapacityPolicyV1,store:HostEstimateStoreV1,declared:HostRequestV1,lineage:readonly string[],capacityMegabytes:number,nowMs:number,sizing:HostNeedSizingV1={}):HostRequestV1{
++ const learned=learnedHostNeedV1(policy,store,declared,lineage,nowMs);
+  if(sizing.strategy==="peak"){
+   const minimum=declared.minimumMegabytes??declared.fixedMegabytes,bound=hostClassBoundV1(policy,store,lineage,nowMs),share=Math.max(minimum,Math.floor(capacityMegabytes*policy.estimates.maximumShareBasisPoints/10000));
+-  return requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...declared,fixedMegabytes:Math.min(share,bound.source==="measured"?Math.max(minimum,bound.megabytes):declared.fixedMegabytes)}));
++  return withLearnedHostMinimumV1(requireHostCapacityV1<HostRequestV1>("Request",Object.freeze({...declared,fixedMegabytes:Math.min(share,bound.source==="measured"?Math.max(minimum,bound.megabytes):declared.fixedMegabytes)})),learned);
+  }
+  const estimate=sizing.estimate??estimateHostRatioV1(policy,store,lineage,nowMs);
+- return rampHostRequestV1(sizing.rampFrom??declared,scaleHostRequestV1(policy,declared,sizing.ratioBasisPoints??estimate.ratioBasisPoints,capacityMegabytes,sizing.floorMegabytes,sizing.planFloorMegabytes),estimate,hostClassBoundV1(policy,store,lineage,nowMs).source==="measured");
++ return withLearnedHostMinimumV1(rampHostRequestV1(sizing.rampFrom??declared,scaleHostRequestV1(policy,declared,sizing.ratioBasisPoints??estimate.ratioBasisPoints,capacityMegabytes,sizing.floorMegabytes,sizing.planFloorMegabytes),estimate,hostClassBoundV1(policy,store,lineage,nowMs).source==="measured"),learned);
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🦀️.rs
+index 846d7bb3b6b2f375bae68a7fd04e7ea23762da8f..df996ee8ca2048e78a95551dc7f11a91ae2a0ad9 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🦀️.rs
+@@ -73,6 +73,37 @@ impl ClassPolicy{
+         Some(rounded_basis_points(peak,10_000+self.margin))
+     }
+ 
++    /// 🎓️ What the smallest useful form of a run measurably needs, `None` while that is not known: every measured sample says how much the form with the fewest jobs (`smallest`, its declared default) would have held, never more than its measured peak (the peak itself for a request with one form); of those the decayed quantile counts, without a margin and without one lone outlier, once the minimum samples back it. A run that was cut raises the need, within one half-life, by its peak plus the margin and never lowers it. The twin of `learnedHostMinimumV1`.
++    /// @see ../🧪️tests/🎓️learned-minimum/🐍️.py
++    pub fn learned_minimum(&self,history:&Value,class:&str,smallest:Option<u64>,now:u64)->Option<u64>{
++        let samples=history["classes"][class]["samples"].as_array()?;
++        let row=|sample:&Value|{
++            let peak=integer(&sample["peakMegabytes"])?;
++            let need=match smallest{
++                Some(size)=>peak.min(rounded_basis_points(size,integer(&sample["ratioBasisPoints"])?).max(1)),
++                None=>peak,
++            };
++            let at=integer(&sample["atMs"])?;
++            Some((need,at,sample_weight(at,now,self.half_life)))
++        };
++        let mut measured:Vec<(u64,u64,u64)>=samples.iter().filter(|sample|sample["atLeast"]!=true).filter_map(row).filter(|row|row.2>0).collect();
++        measured.sort_unstable();
++        let lone=match measured.as_slice(){
++            [..,next,top]=>u128::from(top.0)*10_000>u128::from(next.0)*u128::from(protocol("outlierBasisPoints").as_u64()?),
++            _=>false,
++        };
++        if lone {measured.pop();}
++        let total=measured.iter().map(|row|row.2).sum::<u64>();
++        let target=(u128::from(total)*u128::from(self.quantile)).div_ceil(10_000);
++        let mut cumulative=0u128;
++        let known=if total>0 && total>=self.minimum_samples.saturating_mul(UNIT) {
++            measured.iter().find(|row|{cumulative+=u128::from(row.2);cumulative>=target}).map(|row|row.0)
++        } else {None};
++        let held=samples.iter().filter(|sample|sample["atLeast"]==true).filter_map(row).filter(|row|row.2>=UNIT/2)
++            .map(|row|rounded_basis_points(row.0,10_000+self.margin)).max();
++        known.max(held)
++    }
++
+     /// 📏️ The decayed quantile of the absolute peaks of the exact class's own runs plus the margin, once the minimum samples back it.
+     pub fn measured(&self,history:&Value,class:&str,now:u64)->Option<u64>{
+         self.weighed(history,class,now).map(|row|row.0)
+@@ -184,3 +215,7 @@ fn bounded(directory:&Path,file_key:&str)->io::Result<Vec<u8>>{
+ #[cfg(test)]
+ #[path="🧪️tests/🎓️learned-record/🦀️.rs"]
+ mod learned_record_tests;
++
++#[cfg(test)]
++#[path="🧪️tests/🎓️learned-minimum/🦀️.rs"]
++mod learned_minimum_tests;
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🧪️tests/🎓️learned-minimum/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🧪️tests/🎓️learned-minimum/🦀️.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..f578bb50510ffa4e039d4fa76f7bf360bbf4c7d5
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📐️estimates/🧪️tests/🎓️learned-minimum/🦀️.rs
+@@ -0,0 +1,25 @@
++//! 🎓️ The learned minimum of a class equals the shared table, whose answers the Python oracle computes.
++use super::*;
++
++#[test]
++fn a_learned_minimum_equals_the_shared_table() {
++    let table:Value=serde_json::from_str(include_str!("../../../🧪️tests/🎓️learned-minimum/🔣️.json")).unwrap();
++    assert_eq!(protocol("outlierBasisPoints"),&table["policy"]["outlierBasisPoints"]);
++    let mut rules=table["policy"].clone();
++    rules["fallbackCeilingMegabytes"]=8192.into();
++    let policy=ClassPolicy::from_host(&json!({"estimates":rules,"classCeilings":[]})).unwrap();
++    for case in table["needs"].as_array().unwrap() {
++        let history=json!({"classes":{"run":{"samples":case["samples"]}}});
++        assert_eq!(policy.learned_minimum(&history,"run",case["smallest"].as_u64(),case["nowMs"].as_u64().unwrap()),case["expected"].as_u64(),"{}",case["name"]);
++    }
++}
++
++#[test]
++fn a_cut_run_never_lowers_a_forecast() {
++    let case:Value=serde_json::from_str(include_str!("../../../🧪️tests/📐️estimates/🧫️fixtures/🔣️.json")).unwrap();
++    let policy=json!({"memory":{"rampMilliseconds":60000},"estimates":case["policy"]});
++    for row in case["bounds"].as_array().unwrap() {
++        let lineage:Vec<String>=serde_json::from_value(row["lineage"].clone()).unwrap();
++        assert_eq!(forecast(&policy,&row["store"],&lineage,row["nowMs"].as_u64().unwrap()).map(|found|found.ratio_basis_points),row["expect"]["ratioBasisPoints"].as_u64(),"{}",row["name"]);
++    }
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🐍️.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🐍️.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..06871e25d240e4eaa36f156e9fccfcfea533b4d2
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🐍️.py
+@@ -0,0 +1,81 @@
++#!/usr/bin/env python3
++"""Independent oracle of the learned minimum: what a run measurably needs in its smallest useful form, and the least it may start with.
++
++usage: 🐍️.py            every answer of the table 🔣️.json as JSON
++       🐍️.py --write    writes the answers into the table
++It shares no code with the TypeScript and the Rust owner; it computes with exact fractions.
++"""
++import json
++import os
++import sys
++from fractions import Fraction
++
++TABLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "🔣️.json")
++
++
++def half_up(value):
++    return (Fraction(value) + Fraction(1, 2)).__floor__()
++
++
++def weight(policy, now, at):
++    return half_up(1_000_000 * 2.0 ** (-max(0, now - at) / policy["halfLifeMilliseconds"]))
++
++
++def need(policy, case):
++    rows = []
++    for sample in case["samples"]:
++        if "peakMegabytes" not in sample:
++            continue
++        peak = sample["peakMegabytes"]
++        if case["smallest"] is not None:
++            peak = min(peak, max(1, half_up(Fraction(sample["ratioBasisPoints"] * case["smallest"], 10_000))))
++        rows.append((peak, sample["atMs"], weight(policy, case["nowMs"], sample["atMs"]), sample.get("atLeast") is True))
++    measured = sorted(row[:3] for row in rows if not row[3] and row[2] > 0)
++    if len(measured) > 1 and measured[-1][0] * 10_000 > measured[-2][0] * policy["outlierBasisPoints"]:
++        measured.pop()
++    found, total = [], sum(row[2] for row in measured)
++    if measured and total >= policy["minimumSamples"] * 1_000_000:
++        reached = 0
++        for peak, _at, share in measured:
++            reached += share
++            if reached * 10_000 >= total * policy["quantileBasisPoints"]:
++                found.append(peak)
++                break
++    held = [row[0] for row in rows if row[3] and row[2] >= 500_000]
++    if held:
++        found.append(half_up(Fraction(max(held) * (10_000 + policy["marginBasisPoints"]), 10_000)))
++    return max(found) if found else None
++
++
++def raised(case):
++    request, learned = dict(case["request"]), case["learned"]
++    if learned is not None:
++        whole = request["fixedMegabytes"] + request["minimumJobs"] * request["perJobMegabytes"]
++        request["fixedMegabytes"] += max(0, learned - whole)
++        if "minimumMegabytes" in request:
++            request["minimumMegabytes"] = max(request["minimumMegabytes"], learned)
++        request["learnedMegabytes"] = learned
++    return request
++
++
++def start(case):
++    learned = case["learned"] or 0
++    return None if learned > case["capacity"] else max(case["hard"], min(learned, case["limit"]))
++
++
++def answers(table):
++    return {"needs": [need(table["policy"], case) for case in table["needs"]], "raises": [raised(case) for case in table["raises"]], "starts": [start(case) for case in table["starts"]]}
++
++
++if __name__ == "__main__":
++    with open(TABLE, encoding="utf-8") as handle:
++        table = json.load(handle)
++    found = answers(table)
++    if sys.argv[1:] == ["--write"]:
++        for name in found:
++            for case, answer in zip(table[name], found[name]):
++                case["expected"] = answer
++        with open(TABLE, "w", encoding="utf-8") as handle:
++            handle.write(json.dumps(table, ensure_ascii=False, indent=1) + "\n")
++    else:
++        print(json.dumps(found, ensure_ascii=False))
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🔣️.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..ec892953b6c818519df5f2505ccab2b02ab4667e
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🔣️.json
+@@ -0,0 +1,682 @@
++{
++ "version": 1,
++ "policy": {
++  "halfLifeMilliseconds": 259200000,
++  "quantileBasisPoints": 9000,
++  "marginBasisPoints": 2500,
++  "minimumSamples": 3,
++  "outlierBasisPoints": 40000
++ },
++ "needs": [
++  {
++   "name": "nothing was measured",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [],
++   "expected": null
++  },
++  {
++   "name": "two fresh runs are not enough to know a need",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 13951,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5000
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 14230,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5100
++    }
++   ],
++   "expected": null
++  },
++  {
++   "name": "three fresh runs are known, without a safety margin",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 13951,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5000
++    },
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 14230,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5100
++    },
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 14509,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5200
++    }
++   ],
++   "expected": 5200
++  },
++  {
++   "name": "old runs no longer raise anything",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 1222400000,
++     "ratioBasisPoints": 13951,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5000
++    },
++    {
++     "atMs": 1222400000,
++     "ratioBasisPoints": 14230,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5100
++    },
++    {
++     "atMs": 1222400000,
++     "ratioBasisPoints": 14509,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5200
++    },
++    {
++     "atMs": 1222400000,
++     "ratioBasisPoints": 14509,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5200
++    }
++   ],
++   "expected": null
++  },
++  {
++   "name": "the smallest form counts, not the widest run: runs with four jobs held 7168 MB of a default of 9728 MB",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 7368,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7168
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 7368,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7168
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 7368,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7168
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 7368,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7168
++    }
++   ],
++   "expected": 2641
++  },
++  {
++   "name": "the measured peak bounds a share that was taken of a smaller default",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 49000,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7600
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 49000,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7600
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 49000,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7600
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 49000,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 7600
++    }
++   ],
++   "expected": 7600
++  },
++  {
++   "name": "a request with one form needs the measured peak itself",
++   "nowMs": 2000000000,
++   "smallest": null,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 38990,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2849
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 38990,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2849
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 38990,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2849
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 38990,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2849
++    }
++   ],
++   "expected": 2849
++  },
++  {
++   "name": "a cut run raises the need by what it held plus the margin",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 11161,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 4000,
++     "atLeast": true
++    }
++   ],
++   "expected": 5000
++  },
++  {
++   "name": "a cut run that held less changes nothing",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 1674,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 600,
++     "atLeast": true
++    }
++   ],
++   "expected": 3000
++  },
++  {
++   "name": "a cut run counts even before enough runs were measured",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 8371,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3000
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 11161,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 4000,
++     "atLeast": true
++    }
++   ],
++   "expected": 5000
++  },
++  {
++   "name": "a cut run older than a half-life is forgotten",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 1740799000,
++     "ratioBasisPoints": 11161,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 4000,
++     "atLeast": true
++    }
++   ],
++   "expected": null
++  },
++  {
++   "name": "a cut run exactly one half-life old still counts",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 1740800000,
++     "ratioBasisPoints": 11161,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 4000,
++     "atLeast": true
++    }
++   ],
++   "expected": 5000
++  },
++  {
++   "name": "one run far above all others is an outlier",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 1953,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 700
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 1981,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 710
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 2009,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 720
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 2037,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 730
++    },
++    {
++     "atMs": 1999999996,
++     "ratioBasisPoints": 18136,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 6500
++    }
++   ],
++   "expected": 730
++  },
++  {
++   "name": "two runs far above the others are a heavy tail",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 1953,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 700
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 1981,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 710
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 2009,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 720
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 17857,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 6400
++    },
++    {
++     "atMs": 1999999996,
++     "ratioBasisPoints": 18136,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 6500
++    }
++   ],
++   "expected": 6500
++  },
++  {
++   "name": "samples without a measured peak do not count",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 16741,
++     "activeMilliseconds": 60000
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 16741,
++     "activeMilliseconds": 60000
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 16741,
++     "activeMilliseconds": 60000
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 16741,
++     "activeMilliseconds": 60000
++    },
++    {
++     "atMs": 1999999996,
++     "ratioBasisPoints": 16741,
++     "activeMilliseconds": 60000
++    }
++   ],
++   "expected": null
++  },
++  {
++   "name": "the recorded runs of a 16 GB Mac",
++   "nowMs": 2000000000,
++   "smallest": 3584,
++   "samples": [
++    {
++     "atMs": 2000000000,
++     "ratioBasisPoints": 4501,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 1613
++    },
++    {
++     "atMs": 1999999999,
++     "ratioBasisPoints": 4778,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 1712
++    },
++    {
++     "atMs": 1999999998,
++     "ratioBasisPoints": 4816,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 1726
++    },
++    {
++     "atMs": 1999999997,
++     "ratioBasisPoints": 5324,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 1908
++    },
++    {
++     "atMs": 1999999996,
++     "ratioBasisPoints": 6168,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2211
++    },
++    {
++     "atMs": 1999999995,
++     "ratioBasisPoints": 6177,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2214
++    },
++    {
++     "atMs": 1999999994,
++     "ratioBasisPoints": 6392,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2291
++    },
++    {
++     "atMs": 1999999993,
++     "ratioBasisPoints": 6537,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2343
++    },
++    {
++     "atMs": 1999999992,
++     "ratioBasisPoints": 6540,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2344
++    },
++    {
++     "atMs": 1999999991,
++     "ratioBasisPoints": 7352,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 2635
++    },
++    {
++     "atMs": 1999999990,
++     "ratioBasisPoints": 8984,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3220
++    },
++    {
++     "atMs": 1999999989,
++     "ratioBasisPoints": 9595,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 3439
++    },
++    {
++     "atMs": 1999999988,
++     "ratioBasisPoints": 16398,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5877
++    },
++    {
++     "atMs": 1999999987,
++     "ratioBasisPoints": 16657,
++     "activeMilliseconds": 60000,
++     "peakMegabytes": 5970
++    }
++   ],
++   "expected": 5877
++  }
++ ],
++ "raises": [
++  {
++   "name": "nothing learned changes nothing",
++   "request": {
++    "minimumJobs": 1,
++    "preferredJobs": 4,
++    "fixedMegabytes": 1536,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 2304
++   },
++   "learned": null,
++   "expected": {
++    "minimumJobs": 1,
++    "preferredJobs": 4,
++    "fixedMegabytes": 1536,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 2304
++   }
++  },
++  {
++   "name": "the least rises to the learned need, the ask stays",
++   "request": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 3072,
++    "perJobMegabytes": 4096,
++    "minimumMegabytes": 2304
++   },
++   "learned": 5877,
++   "expected": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 3072,
++    "perJobMegabytes": 4096,
++    "minimumMegabytes": 5877,
++    "learnedMegabytes": 5877
++   }
++  },
++  {
++   "name": "a need below the declared least lowers nothing",
++   "request": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 1536,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 2304
++   },
++   "learned": 1200,
++   "expected": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 1536,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 2304,
++    "learnedMegabytes": 1200
++   }
++  },
++  {
++   "name": "an ask below the need rises to it in the fixed block, the jobs stay",
++   "request": {
++    "minimumJobs": 1,
++    "preferredJobs": 4,
++    "fixedMegabytes": 1536,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 2304
++   },
++   "learned": 5877,
++   "expected": {
++    "minimumJobs": 1,
++    "preferredJobs": 4,
++    "fixedMegabytes": 3829,
++    "perJobMegabytes": 2048,
++    "minimumMegabytes": 5877,
++    "learnedMegabytes": 5877
++   }
++  },
++  {
++   "name": "a request without a declared least starts whole anyway, but never below the need",
++   "request": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 2048,
++    "perJobMegabytes": 0
++   },
++   "learned": 5000,
++   "expected": {
++    "minimumJobs": 1,
++    "preferredJobs": 1,
++    "fixedMegabytes": 5000,
++    "perJobMegabytes": 0,
++    "learnedMegabytes": 5000
++   }
++  },
++  {
++   "name": "the least jobs count, not the preferred ones",
++   "request": {
++    "minimumJobs": 2,
++    "preferredJobs": 8,
++    "fixedMegabytes": 1000,
++    "perJobMegabytes": 1000,
++    "minimumMegabytes": 1500
++   },
++   "learned": 2600,
++   "expected": {
++    "minimumJobs": 2,
++    "preferredJobs": 8,
++    "fixedMegabytes": 1000,
++    "perJobMegabytes": 1000,
++    "minimumMegabytes": 2600,
++    "learnedMegabytes": 2600
++   }
++  }
++ ],
++ "starts": [
++  {
++   "name": "without a learned need the policy minimum holds",
++   "learned": null,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": 512
++  },
++  {
++   "name": "a known need holds",
++   "learned": 5877,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": 5877
++  },
++  {
++   "name": "a tiny need never goes below the policy minimum",
++   "learned": 300,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": 512
++  },
++  {
++   "name": "a need above what one request may book takes all of that",
++   "learned": 10000,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": 9012
++  },
++  {
++   "name": "a need of exactly the memory above the floor still starts",
++   "learned": 13108,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": 9012
++  },
++  {
++   "name": "a need above the memory above the floor never fits",
++   "learned": 13109,
++   "hard": 512,
++   "limit": 9012,
++   "capacity": 13108,
++   "expected": null
++  },
++  {
++   "name": "a small machine",
++   "learned": 3000,
++   "hard": 512,
++   "limit": 1024,
++   "capacity": 2560,
++   "expected": null
++  }
++ ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🟦️.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..fe226917481f1f33f8c20d42eef887f4edfbe89a
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🎓️learned-minimum/🟦️.ts
+@@ -0,0 +1,111 @@
++/** 🎓️ Contract: a run starts with no less than what its smallest useful form measurably needs. The need is computed the same way in TypeScript and Rust over one table (`🔣️.json`, answers of `🐍️.py`); the gate never shrinks a request below it. Memory that others hold is a wait: named in the reader's language with the need, what can be free and who holds most, cancellable, with its place in the queue kept, and ended only by a bound the caller passed. A need above what the machine can ever give is refused at once; a large run is not starved by a stream of small ones.
++ * @see ../../📐️estimates/🟦️.ts `learnedHostMinimumV1`
++ * @see ../../🧶️reshape/🟦️.ts `hostLearnedStartV1` */
++import {afterAll,expect,test} from "bun:test";
++import {mkdtempSync,readdirSync,realpathSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
++import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
++import {evaluateHostCapacityV1,HostCapacityRefusedV1,readHostCapacityPolicyV1,type HostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1,type HostWaiterV1} from "../../📏️decision/🟦️.ts";
++import {emptyHostEstimateStoreV1,learnedHostMinimumV1,recordHostOutcomeV1,sizeHostNeedV1,withLearnedHostMinimumV1,type HostEstimateSampleV1} from "../../📐️estimates/🟦️.ts";
++import {withHostCapacityV1} from "../../🎫️gate/🟦️.ts";
++import {hostLearnedStartV1} from "../../🧶️reshape/🟦️.ts";
++import table from "./🔣️.json" with {type:"json"};
++
++const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(realpathSync(tmpdir()),"learned-minimum-"));roots.push(root);return root;};
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++const real=readHostCapacityPolicyV1(buildPolicy.hostCapacity),estimates={...real,estimates:{...real.estimates,...table.policy}} as HostCapacityPolicyV1;
++const base={id:"learned0001",operation:"run",priority:"batch" as const,cpuPerJob:1};
++
++test("the table holds the answers of the independent oracle",()=>{
++ const run=Bun.spawnSync([testPythonV1()??"python3","-I",join(dirname(fileURLToPath(import.meta.url)),"🐍️.py")]);
++ expect(run.exitCode,run.stderr.toString()).toBe(0);
++ expect(JSON.parse(run.stdout.toString())).toEqual({needs:table.needs.map(row=>row.expected),raises:table.raises.map(row=>row.expected),starts:table.starts.map(row=>row.expected)});
++});
++
++for(const row of table.needs)test("need: "+row.name,()=>{expect(learnedHostMinimumV1(estimates,row.samples as readonly HostEstimateSampleV1[],row.smallest??undefined,row.nowMs)??null).toBe(row.expected);});
++for(const row of table.raises)test("request: "+row.name,()=>{expect(withLearnedHostMinimumV1({...base,...row.request} as HostRequestV1,row.learned??undefined)).toEqual({...base,...row.expected} as HostRequestV1);});
++for(const row of table.starts)test("start: "+row.name,()=>{expect(hostLearnedStartV1(row.learned??undefined,row)??null).toBe(row.expected);});
++
++test("a class that was measured raises the least of its next run and of no other class, and a build with cargo keeps its own unit grants",()=>{
++ const now=2_000_000_000,lineage=["run","run:test"],declared={...base,minimumJobs:1,preferredJobs:2,fixedMegabytes:1536,perJobMegabytes:2048,minimumMegabytes:2304} as HostRequestV1;
++ const store=Array.from({length:4}).reduce<ReturnType<typeof emptyHostEstimateStoreV1>>((held,_,index)=>recordHostOutcomeV1(real,held,lineage,{operation:"run",jobs:1,peakMegabytes:5000,defaultMegabytes:3584,activeMilliseconds:1000,peakAtMilliseconds:500,endedAtMs:now-index,keepPeak:true}),emptyHostEstimateStoreV1());
++ const sized=sizeHostNeedV1(real,store,declared,lineage,13108,now),other=sizeHostNeedV1(real,store,declared,["run","run:build"],13108,now),cargo=sizeHostNeedV1(real,store,{...declared,operation:"cargo"},lineage,13108,now);
++ expect([sized.minimumMegabytes,sized.learnedMegabytes]).toEqual([5000,5000]);expect(sized.fixedMegabytes+sized.perJobMegabytes).toBeGreaterThanOrEqual(5000);
++ expect([other.minimumMegabytes,other.learnedMegabytes]).toEqual([2304,undefined]);expect(cargo.learnedMegabytes).toBeUndefined();
++});
++
++const quick=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,pollMilliseconds:10,progressMilliseconds:20,bypassMilliseconds:50,unreachableMilliseconds:300,reachableHoldMilliseconds:50,sampleMaximumAgeMilliseconds:0}});
++const sample=(availableMegabytes:number,totalMegabytes=16384):HostSampleV1=>({version:1,atMs:Date.now(),platform:"darwin",cores:10,totalMegabytes,availableMegabytes,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:1,openFiles:8000,openFilesMaximum:245760,attachedImages:null});
++const ask=(learned:number|undefined,fixedMegabytes=3584):HostRequestV1=>withLearnedHostMinimumV1({...base,id:"learned"+Math.random().toString(36).slice(2,8),minimumJobs:1,preferredJobs:1,fixedMegabytes,perJobMegabytes:0,minimumMegabytes:2304} as HostRequestV1,learned);
++const admit=(request:HostRequestV1,available:number,language="en_US.UTF-8",signal=new AbortController().signal,total?:number,waitBoundMilliseconds?:number)=>{
++ const lines:string[]=[];
++ return{lines,settled:withHostCapacityV1({directory:fresh(),policy:quick,request,control:{signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},environment:{LANG:language},write:line=>lines.push(line),...waitBoundMilliseconds===undefined?{}:{waitBoundMilliseconds},sample:async()=>({host:sample(available,total),swappedOutMegabytes:0})},async granted=>granted.reservedMegabytes).then(megabytes=>({megabytes}),(error:unknown)=>({error}))};
++};
++
++test("the same free memory starts a run nobody measured with less, while a run that is known to need more waits",async()=>{
++ const {megabytes}=await admit(ask(undefined),3276+3000).settled as {megabytes:number};
++ expect(megabytes).toBeGreaterThanOrEqual(2304);expect(megabytes).toBeLessThan(3584);
++ const {error}=await admit(ask(5000),3276+3000,"en_US.UTF-8",AbortSignal.timeout(700)).settled as {error:Error};
++ expect(error).not.toBeInstanceOf(HostCapacityRefusedV1);
++},20000);
++
++for(const [locale,parts] of [["en_US.UTF-8",["other programs hold","Editor 9000 MB","needs 5000 MB","keeps its place"]],["de_DE.UTF-8",["andere Programme belegen","Editor 9000 MB","braucht 5000 MB","behält seinen Platz"]]] as const)test("memory that other programs hold for ever is a wait and never a refusal: after a hundred rounds the run still waits in its place, names need, free memory and holder, and starts once the memory is free ("+locale.slice(0,2)+")",async()=>{
++ const directory=fresh(),lines:string[]=[],queue=()=>readdirSync(join(directory,"queue")).filter(name=>name.endsWith(".json"));
++ let available=3276+3000,rounds=0,outcome:unknown;
++ const running=withHostCapacityV1({directory,policy:quick,request:ask(5000),control:{signal:AbortSignal.timeout(15000),remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined},environment:{LANG:locale},write:line=>lines.push(line),warden:()=>({atMs:0,hold:false,suspended:[],others:[{command:"Editor",megabytes:9000}]} as never),sample:async()=>{rounds++;return{host:sample(available),swappedOutMegabytes:0};}},async granted=>granted.reservedMegabytes).then(value=>{outcome=value;},error=>{outcome=error;});
++ const until=async(done:()=>boolean)=>{for(const end=Date.now()+10000;!done()&&Date.now()<end;)await new Promise(next=>setTimeout(next,10));return done();};
++ expect(await until(()=>queue().length===1)).toBe(true);
++ const place=queue();expect(await until(()=>rounds>=100)).toBe(true);await new Promise(next=>setTimeout(next,3*quick.wait.unreachableMilliseconds!));
++ expect(outcome,"still waiting").toBeUndefined();expect(queue(),"the same place in the line").toEqual(place);
++ for(const part of parts)expect(lines.join("\n")).toContain(part);
++ expect(lines.length,"the line is not repeated on every round").toBeLessThan(10);
++ available=3276+9000;await running;
++ expect(outcome).toBeGreaterThanOrEqual(5000);expect(queue()).toEqual([]);
++},30000);
++
++test("a caller that wants a bound passes it, and the refusal names that bound and the need",async()=>{
++ const {error}=await admit(ask(5000),3276+3000,"en_US.UTF-8",undefined,undefined,1000).settled as {error:unknown};
++ expect((error as HostCapacityRefusedV1).refusal).toMatch(/^waitBoundReached/u);
++ for(const [language,bound] of [["en","1 s"],["de","1 s"]] as const)for(const part of [bound,"5000 MB"])expect((error as HostCapacityRefusedV1).texts[language]).toContain(part);
++},20000);
++
++test("a waiting run names the reason and the need in the reader's language and ends at once when it is cancelled",async()=>{
++ for(const [locale,word] of [["en_US.UTF-8","need 5000 MB"],["de_DE.UTF-8","benötigt 5000 MB"]] as const){
++  const controller=new AbortController(),{lines,settled}=admit(ask(5000),3276+3000,locale,controller.signal);
++  setTimeout(()=>controller.abort(new Error("stop")),150);
++  expect((await settled as {error:Error}).error.message).toBe("stop");expect(lines.join("\n")).toContain(word);
++ }
++},20000);
++
++test("a need above everything the machine has is refused at once with the need and the most the machine gives",async()=>{
++ const started=Date.now(),{error}=await admit(ask(14000),16000).settled as {error:unknown};
++ expect((error as HostCapacityRefusedV1).refusal).toBe("memoryNeverFits");expect(Date.now()-started).toBeLessThan(5000);
++ for(const language of ["en","de"] as const)for(const part of ["14000","13108"])expect((error as HostCapacityRefusedV1).texts[language]).toContain(part);
++},20000);
++
++test("fewer jobs come before waiting: a wide run whose smallest form fits starts with fewer jobs",()=>{
++ const request={...withLearnedHostMinimumV1({...base,minimumJobs:1,preferredJobs:4,fixedMegabytes:1536,perJobMegabytes:2048,minimumMegabytes:2304} as HostRequestV1,3500)};
++ const decision=evaluateHostCapacityV1(real,sample(3276+6000),[],[{request,arrivedAtMs:0,pid:1,startMs:1}],1000).decisions[0]!;
++ expect(decision.verdict).toBe("admit");expect(decision.jobs).toBeLessThan(4);expect(decision.reservedMegabytes).toBeGreaterThanOrEqual(3500);
++});
++
++test("a large run is not starved: while a new small run arrives every ten seconds it starts within the ageing bound of the line",()=>{
++ const total=16384,duration=60_000,bound=real.wait.headOfLineMilliseconds!+real.wait.agingMilliseconds+4*duration;
++ const small=(id:number):HostRequestV1=>({...base,id:"small"+String(id).padStart(5,"0"),minimumJobs:1,preferredJobs:1,fixedMegabytes:3000,perJobMegabytes:0,minimumMegabytes:2304} as HostRequestV1),large=withLearnedHostMinimumV1({...base,id:"large00001",minimumJobs:1,preferredJobs:1,fixedMegabytes:7168,perJobMegabytes:0,minimumMegabytes:2304} as HostRequestV1,6000);
++ let grants:HostGrantV1[]=[],waiters:HostWaiterV1[]=[],startedAt:number|undefined;
++ for(let now=0,count=0;now<=bound&&startedAt===undefined;now+=5000){
++  if(now%10_000===0)waiters.push({request:small(count++),arrivedAtMs:now,pid:1,startMs:1});
++  if(now===60_000)waiters.push({request:large,arrivedAtMs:now,pid:1,startMs:1});
++  grants=grants.filter(grant=>now-grant.admittedAtMs<duration).map(grant=>({...grant,observedMegabytes:2800}));
++  const host={...sample(total-1000-grants.length*2800),atMs:now};
++  for(const decision of evaluateHostCapacityV1(real,host,grants,waiters,now).decisions)if(decision.verdict==="admit"){
++   const waiter=waiters.find(row=>row.request.id===decision.id)!;waiters=waiters.filter(row=>row!==waiter);
++   if(waiter.request.id===large.id){startedAt=now;expect(decision.reservedMegabytes).toBeGreaterThanOrEqual(6000);}
++   grants.push({id:decision.id,operation:"run",jobs:1,cpu:1,reservedMegabytes:decision.reservedMegabytes,admittedAtMs:now,observedMegabytes:null,pid:1,startMs:1,bootAtMs:0} as HostGrantV1);
++  }
++ }
++ expect(startedAt,"the large run started").toBeDefined();
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
+index 39bfa856b7a13ecbf038cb11c6dbb76626cdd61e..6b778303abb9904e3246cfeafc6899e59530ae14 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/🕰️unreachable-clock/🦀️.rs
+@@ -1,5 +1,19 @@
+ use super::*;
+-use serde_json::Value;
++use serde_json::{json, Value};
++
++#[test]
++fn a_run_with_a_measured_need_waits_for_memory_that_others_hold_and_any_other_is_refused_after_the_policy_limit() {
++    let policy = json!({"wait":{"unreachableMilliseconds":180_000,"reachableHoldMilliseconds":10_000,"serviceHeldMilliseconds":1_800_000,"heartbeatMilliseconds":15_000}});
++    let (full, host) = (json!({"reachableMegabytes":3000.0,"floorMegabytes":3276}), json!({"totalMegabytes":16384}));
++    for patient in [true, false] {
++        let mut bound = Bound::default();
++        let refused = (0..720_u64).find(|round| {
++            let facts = notice::unreachable(&full, &host, 5000, 0.).unwrap();
++            bound.judge(&policy, "run", Capacity::new("memory"), Some(facts), "Editor 9000 MB", None, 1_000_000 + round * 30_000, patient).is_err()
++        });
++        assert_eq!(refused, (!patient).then_some(6), "patient={patient}");
++    }
++}
+ 
+ #[test]
+ fn the_clock_of_an_unreachable_request_follows_the_shared_scenarios() {
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+index c77157f996ae0cab5f1caf5138a9805ceae34910..fd18ca0137e79abaea5741ed3da534a2992f59cf 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -1533,6 +1533,12 @@
+           "minimum": 0,
+           "maximum": 1048576
+         },
++        "learnedMegabytes": {
++          "type": "integer",
++          "minimum": 1,
++          "maximum": 1048576,
++          "description": "EN: What the smallest useful form of this request (its fewest jobs) measurably needs: the peak its own class held, raised by what a cut run already held. The request never starts with less, whatever is free; a need above the memory of the machine is refused by name. Absent while the class has too few fresh measured runs. DE: Was die kleinste sinnvolle Form dieser Anfrage (ihre wenigsten Jobs) gemessen braucht: der Spitzenwert ihrer eigenen Klasse, angehoben um das, was ein abgebrochener Lauf schon belegte. Die Anfrage startet nie mit weniger, egal was frei ist; ein Bedarf über dem Speicher des Rechners wird mit Namen abgelehnt. Fehlt, solange die Klasse zu wenige frische gemessene Läufe hat."
++        },
+         "offloadable": {
+           "type": "boolean",
+           "description": "EN: Optional: the units of this build may leave the host, so it accepts its reduced start (floorMegabytes) at once. DE: Optional: die Einheiten dieses Builds dürfen den Rechner verlassen, deshalb nimmt er seinen reduzierten Start (floorMegabytes) sofort an."
+@@ -2555,6 +2561,9 @@
+         "shrunkStopped",
+         "waitingAgain",
+         "pastDeadline",
++        "waitingHeld",
++        "holdersUnnamed",
++        "waitingServicesKept",
+         "waitingServices",
+         "blockerSelf",
+         "lent",
+@@ -2812,6 +2821,8 @@
+             "ancestorHolds",
+             "memoryUnreachable",
+             "memoryUnreachableNamed",
++            "waitBoundReached",
++            "waitBoundReachedNamed",
+             "memoryHeldByServices",
+             "binaryOutdated",
+             "capacityPreempted",
+@@ -2894,6 +2905,12 @@
+             "memoryUnreachableNamed": {
+               "type": "string"
+             },
++            "waitBoundReached": {
++              "type": "string"
++            },
++            "waitBoundReachedNamed": {
++              "type": "string"
++            },
+             "memoryHeldByServices": {
+               "type": "string"
+             },
+@@ -3035,6 +3052,15 @@
+         "pastDeadline": {
+           "type": "string"
+         },
++        "waitingHeld": {
++          "type": "string"
++        },
++        "holdersUnnamed": {
++          "type": "string"
++        },
++        "waitingServicesKept": {
++          "type": "string"
++        },
+         "waitingServices": {
+           "type": "string"
+         },
+@@ -3236,6 +3262,8 @@
+             "binaryOutdated": "{operation} met a capacity ledger row of the newer format {format} (this repo executable reads {current}): it is outdated. Run the command again; it then starts under the installed generation ({command}).",
+             "memoryUnreachable": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications), and that did not change for {seconds} s, so waiting longer cannot help. Close other applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
+             "memoryUnreachableNamed": "{operation} needs at least {minimum} MB of free memory, but even if every run of ours ended this machine could give out only {possible} MB above its {floor} MB floor ({total} MB, {foreign} MB of it held by other applications, mainly {holders}), and that did not change for {seconds} s, so waiting longer cannot help. Close those applications until {needed} MB are free, or run it on a machine with more memory, then run the command again.",
++            "waitBoundReached": "{operation} got no memory within the {limit} s its caller allows: it needs at least {minimum} MB, and {free} MB are free now. Run it again later or allow a longer wait.",
++            "waitBoundReachedNamed": "{operation} got no memory within the {limit} s its caller allows: it needs at least {minimum} MB, and {free} MB are free now. Most is held by {holders}. Run it again later, close programs or allow a longer wait.",
+             "memoryHeldByServices": "{operation} needs at least {minimum} MB of free memory, but long-running services hold {held} MB and do not end on their own ({holders}): without them only {soon} MB can free up above the {floor} MB floor of this {total} MB machine, and they blocked this wait for {seconds}s of at most {limit}s. Stop those services or lower --memory to at most {soon} MB",
+             "capacityPreempted": "{operation} was preempted to break a memory hold-and-wait between running grants: its memory is released and its finished units stay cached. Run the same command again to continue where it stopped.",
+             "ancestorHolds": "{operation} needs at least {minimum} MB, but the enclosing command {holders} holds {held} MB of this machine and itself waits for this command, so after {seconds} s no wait can ever give more than {possible} MB: it would wait for itself for ever. Start the outer command with at least {needed} MB (for example `repo capacity run --memory={needed}`) or without an enclosing capacity command.",
+@@ -3281,6 +3309,9 @@
+           "shrunkStopped": "[capacity] admitted {operation} with {reserved} of {wanted} MB after waiting {seconds}s (limit {limit}s): {reason}, but {spare} MB are free above the {floor} MB floor and {minimum} MB are enough to start",
+           "waitingAgain": "[capacity] waiting {seconds}s for {operation}: {reason}, nothing changed since the last line",
+           "pastDeadline": "; past the wait limit of {limit}s: {holders}",
++          "waitingHeld": "; other programs hold {foreign} MB, most of it {holders}: at most {free} MB can be free for this run now and it needs {need} MB. It keeps its place and starts by itself once the memory is free; closing programs speeds that up",
++          "holdersUnnamed": "programs that could not be named",
++          "waitingServicesKept": "; long-running services hold {held} MB and do not end soon ({holders}): the request needs {need} MB but only {soon} MB can free up without them. It keeps its place and starts once they release enough",
+           "waitingServices": "; long-running services hold {held} MB and do not end soon ({holders}): the request needs {need} MB but only {soon} MB can free up without them, so this wait ends in {left}s unless they stop",
+           "blockerSelf": "this very run ({megabytes} MB, its own grant)",
+           "lent": "[capacity] admitted {operation} inside the reservation of {holder}: {jobs} {jobs|job|jobs}, {reserved} MB lent from its unused part, the parent keeps what it needs",
+@@ -3403,6 +3434,8 @@
+             "binaryOutdated": "{operation} traf eine Kapazitätszeile des neueren Formats {format} (dieses repo liest {current}): die ausführbare Datei ist veraltet. Den Befehl erneut ausführen; er startet dann unter der installierten Generation ({command}).",
+             "memoryUnreachable": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Andere Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
+             "memoryUnreachableNamed": "{operation} braucht mindestens {minimum} MB freien Speicher, aber selbst wenn jeder Lauf von uns endete, könnte dieser Rechner nur {possible} MB über seiner Untergrenze von {floor} MB vergeben ({total} MB, davon {foreign} MB von anderen Anwendungen belegt, vor allem von {holders}), und das änderte sich {seconds} s lang nicht; längeres Warten hilft nicht. Diese Anwendungen schließen, bis {needed} MB frei sind, oder auf einem Rechner mit mehr Speicher ausführen, und den Befehl dann erneut ausführen.",
++            "waitBoundReached": "{operation} hat innerhalb der {limit} s, die der Aufrufer erlaubt, keinen Speicher bekommen: es braucht mindestens {minimum} MB, frei sind jetzt {free} MB. Später erneut ausführen oder ein längeres Warten erlauben.",
++            "waitBoundReachedNamed": "{operation} hat innerhalb der {limit} s, die der Aufrufer erlaubt, keinen Speicher bekommen: es braucht mindestens {minimum} MB, frei sind jetzt {free} MB. Das meiste belegen {holders}. Später erneut ausführen, Programme schließen oder ein längeres Warten erlauben.",
+             "memoryHeldByServices": "{operation} braucht mindestens {minimum} MB freien Speicher, aber langlaufende Dienste belegen {held} MB und enden nicht von selbst ({holders}): ohne sie können nur {soon} MB über der Untergrenze von {floor} MB dieses Rechners mit {total} MB frei werden, und sie blockierten dieses Warten {seconds} s von höchstens {limit} s. Diese Dienste beenden oder --memory auf höchstens {soon} MB senken",
+             "capacityPreempted": "{operation} wurde verdrängt, um ein Speicher-Warten-aufeinander zwischen laufenden Zusagen aufzulösen: sein Speicher ist freigegeben, seine fertigen Einheiten bleiben im Cache. Denselben Befehl erneut ausführen, dann geht es dort weiter, wo er stoppte.",
+             "ancestorHolds": "{operation} braucht mindestens {minimum} MB, aber der umgebende Befehl {holders} hält {held} MB dieses Rechners und wartet selbst auf diesen Befehl, sodass nach {seconds} s kein Warten je mehr als {possible} MB geben kann: er würde ewig auf sich selbst warten. Den äußeren Befehl mit mindestens {needed} MB starten (zum Beispiel `repo capacity run --memory={needed}`) oder ohne umgebenden Kapazitätsbefehl.",
+@@ -3448,6 +3481,9 @@
+           "shrunkStopped": "[capacity] {operation} mit {reserved} von {wanted} MB nach {seconds}s Wartezeit (Grenze {limit}s) zugelassen: {reason}, aber {spare} MB über der Untergrenze von {floor} MB sind frei und {minimum} MB genügen zum Start",
+           "waitingAgain": "[capacity] wartet seit {seconds} s auf {operation}: {reason}, seit der letzten Zeile unverändert",
+           "pastDeadline": "; über der Wartegrenze von {limit}s: {holders}",
++          "waitingHeld": "; andere Programme belegen {foreign} MB, das meiste davon {holders}: für diesen Lauf können jetzt höchstens {free} MB frei sein, er braucht {need} MB. Er behält seinen Platz und startet von selbst, sobald der Speicher frei ist; Programme zu schließen beschleunigt das",
++          "holdersUnnamed": "Programme, die sich nicht benennen ließen",
++          "waitingServicesKept": "; langlaufende Dienste belegen {held} MB und enden nicht bald ({holders}): die Anfrage braucht {need} MB, aber ohne sie können nur {soon} MB frei werden. Sie behält ihren Platz und startet, sobald sie genug freigeben",
+           "waitingServices": "; langlaufende Dienste belegen {held} MB und enden nicht bald ({holders}): die Anfrage braucht {need} MB, aber ohne sie können nur {soon} MB frei werden, daher endet dieses Warten in {left} s, wenn sie nicht stoppen",
+           "blockerSelf": "dieser Lauf selbst ({megabytes} MB, seine eigene Zusage)",
+           "lent": "[capacity] {operation} innerhalb der Reservierung von {holder} zugelassen: {jobs} {jobs|Job|Jobs}, {reserved} MB aus dem ungenutzten Teil geliehen, der Elternprozess behält, was er braucht",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧶️reshape/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧶️reshape/🟦️.ts
+index a4fe94878df1e93d1f492413b31ba7c608d37343..1dd72f960d9874c323f8006b90a52aebe921c076 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧶️reshape/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧶️reshape/🟦️.ts
+@@ -10,6 +10,13 @@ export function hostShapeLimitMegabytesV1(policy:HostCapacityPolicyV1,host:Pick<
+  return Math.floor(Math.max(0,cap-hostInteractiveReserveMegabytesV1(policy,host))*policy.memory.budgetBasisPoints/10000);
+ }
+ 
++/** 🎓️ The least memory a request may start with on this host: what its smallest form measurably needs (`learned`), at most the largest booking of one request (`limit`), never below the policy minimum (`hard`); `undefined` when the need exceeds all memory above the floor (`capacity`), so that no wait can ever serve it. Between the limit and the capacity the request takes the largest booking there is. A pure function that every language ports as written.
++ * @see ../🧪️tests/🎓️learned-minimum/🐍️.py */
++export function hostLearnedStartV1(learnedMegabytes:number|undefined,facts:Readonly<{hard:number;limit:number;capacity:number}>):number|undefined{
++ const learned=learnedMegabytes??0;
++ return learned>facts.capacity?undefined:Math.max(facts.hard,Math.min(learned,facts.limit));
++}
++
+ /** 🧶️ Reshapes a request to the memory `limitMegabytes` that this host can give out (its structural limit, or what is free of foreign holders for a while): memory per job and the fixed block scale down together, never below `hardMegabytes` (the one true hard floor, `estimates.minimumMegabytes`), the preferred jobs shrink to what fits, a declared minimum or reduced-start floor never exceeds the new least need. A request that fits is returned unchanged; `undefined` only when the hard floor itself exceeds the limit. A pure function that every language ports as written.
+  * @see ./🐍️.py
+  * @see ./🧪️tests/🧬️vectors.json */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+index c95eca69edd05820ef44ded31116febb2c580a8d..897a3fc4bbb1ec9c1f632b4f323cadfeac888106 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏃️run/🦀️.rs
+@@ -666,7 +666,14 @@ pub(super) fn owned(directory:&Path,prepared:&request::Prepared,gate:&GatePolicy
+     let deadline=bound.map(|limit|std::time::Instant::now()+limit);
+     let mut shaped=prepared.clone();
+     let reshapes=matches!(prepared.reservation,request::ReservationMode::Policy)&&!matches!(launch,Launch::Capture{..});
+-    if let (true,Some(total))=(reshapes,total){shaped.request=gate.request_policy().shaped(shaped.request,total);}
++    let learned=if reshapes{gate.learned_minimum(directory,&prepared.request,session_store::now())}else{None};
++    if let Some(need)=learned{shaped.request=shaped.request.learned(need);}
++    if let Some(size)=total.or_else(||learned.and_then(|_|crate::host_profile::memory()).map(|memory|memory.0>>20)).filter(|_|reshapes){
++        match gate.request_policy().learned_start(learned,size){
++            Some(least)=>shaped.request=gate.request_policy().shaped_above(shaped.request,size,least),
++            None=>shaped.request.minimum_megabytes=learned,
++        }
++    }
+     let mut granted=loop{let prepared=&shaped;match profile::phase("capacity.native.admission",None,||{
+         let ports=Ports{session,sample:&mut sample,holder:&admission::observe_holder,now:&session_store::now,
+             warden:&||Ok(host_capacity::warden_state(directory,session_store::now())),cancelled:&cancelled,progress:&mut progress,deadline};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+index d502a06569637e6df8dea9141fdf7c85d594a628..7b6793e085379b8a0112cb625b75a596f640f17f 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🟦️.ts
+@@ -4,7 +4,7 @@ import {systemAncestryV1} from "../../../../../../🔨️modules/🏃️process/
+ import type {HostGrantStandingV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧗️ladder/🟦️.ts";
+ import {growthParentBorrowableV1,holdPhysicalGrowthV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🌱️growth-worker/🟦️.ts";
+ import buildPolicy from "../🔣️policy.json" with {type:"json"};
+-import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,hostAtLeastPeakV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
++import {type HostScheduleV1,realHostScheduleV1,measuredHostPeakV1,hostAtLeastPeakV1,learnedHostNeedV1,withLearnedHostMinimumV1,recordHostOutcomeV1,hostGrowthLabelV1,hostRunAfterNeedV1,declareHostCapacityNeedV1,hostCapacityErrorV1,readLiveHostGrantV1,adoptUpgradedHostPlanV1,attachHostCapacityProcessV1,currentHostProbeV1,observeTreeMegabytesV1,readHostSampleV1,wholeHostProbeV1,hostClassBoundV1,hostTaughtFixedMegabytesV1,hostOutgrownPeakV1,hostClassCeilingV1,hostLearnCeilingV1,hostProfileV1,createHostPhaseResizerV1,estimateHostPhasesV1,forecastHostQuietV1,formatHostCapacityV1,hostCapacityDirectoryV1,hostEstimateLineageV1,hostFloorMegabytesV1,hostRebuildSlotsV1,hostRequestPriorityV1,hostEnvironmentPriorityV1,learnableHostRunV1,newHostCapacityIdV1,quietHostRequestV1,sizeHostNeedV1,readHostEstimateStoreV1,recordHostForecastV1,recordHostPhasesV1,requestHostCapacityUpgradeV1,requestHostRebuildCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,updateHostEstimateStoreV1,withHostCapacityV1,type HostActionKindV1,type HostRunV1,type HostCapacityHandleV1,type HostCapacityPolicyV1,type HostCapacityPortsV1,type HostRequestV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+ import {SCHEDULER_POLICY_V1,schedulerTextV1} from "../🗓️scheduler/🟦️.ts";
+ import {ownedRequesterEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+ import type {ResourceLeaseControl} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🔒️leases/🟦️.ts";
+@@ -492,7 +492,7 @@ async function admitBuildCapacityV1<T>(args:readonly string[],environment:NodeJS
+  const total=hostProfileV1(environment).totalMegabytes,capacity=Math.max(0,total-hostFloorMegabytesV1(policy,{totalMegabytes:total})),priority=base.priority!=="lent"&&hostEnvironmentPriorityV1(environment)==="speculative"?"speculative":ports.background===true&&base.priority!=="lent"?"batch":hostRequestPriorityV1(base.priority,leasePriorityClassV1(environment,{agentSession:session.agent.client!=="human",interactiveTerminal:session.agent.client==="human"}),estimate),prioritized={...base,priority};
+  const cargoHint=ask.operation==="cargo"?await cargoPricedPeakHintV1(directory,ask.lineage,ports.cwd??process.cwd(),ports.control?.signal,ports.write):undefined;
+  const planFloor=Math.max(policy.operations.find(row=>row.name===ask.operation)?.shape==="tasks"?policy.estimates.nestedPlanFloorMegabytes??0:0,installFlight?policy.estimates.installFloorMegabytes??0:0),floor=estimate.floorMegabytes,sized=(ratioBasisPoints:number)=>sizeHostNeedV1(policy,learned,prioritized,ask.lineage,capacity,now(),{estimate,ratioBasisPoints,floorMegabytes:floor,planFloorMegabytes:planFloor,rampFrom:base}),bound=<R extends HostRequestV1>(row:R):R=>ask.operation==="cargo"?boundCargoRequestV1(row,Math.floor(capacity*policy.estimates.maximumShareBasisPoints/10000),cargoSelectionPeakHintV1(cargoHint,measuredHostPeakV1(policy,learned,ask.lineage,now()),hostAtLeastPeakV1(policy,learned,ask.lineage,now())),ask.lineage[1]?.split(":")[1],cargoOffloadAllowedV1(fleetEnvironment)):row;
+- const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized:bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
++ const taught=fixed&&!light&&observed===undefined?hostTaughtFixedMegabytesV1(policy,learned,ask.lineage,prioritized.fixedMegabytes,now()):prioritized.fixedMegabytes,request=fixed?withLearnedHostMinimumV1(taught>prioritized.fixedMegabytes?{...prioritized,fixedMegabytes:taught,minimumMegabytes:taught}:prioritized,light||observed!==undefined?undefined:learnedHostNeedV1(policy,learned,prioritized,ask.lineage,now())):bound(sized(estimate.ratioBasisPoints)),growth=!fixed&&estimate.growRatioBasisPoints<estimate.ratioBasisPoints?bound(sized(estimate.growRatioBasisPoints)):request;
+  if(!fixed&&estimate.floorMegabytes>estimate.phases.execution!.megabytes)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"phased",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples,floor:estimate.floorMegabytes,phase:(estimate.phases.plan?.megabytes??0)>=(estimate.phases.assembly?.megabytes??0)?"plan":"assembly"}));
+  else if(!fixed&&estimate.samples>0)write(formatHostCapacityV1(resolveHostCapacityLanguageV1(environment),"estimated",{operation:ask.operation,percent:Math.round(estimate.ratioBasisPoints/100),samples:estimate.samples}));
+  const leaf=ask.lineage[ask.lineage.length-1]!,forecastable=ports.forecast!==false&&tool==="bazel"&&policy.operations.find(row=>row.name===ask.operation)?.forecast===true,forecast=forecastable||client?forecastHostQuietV1(policy,learned,leaf,now()):undefined,small=forecast!==undefined&&forecast.megabytes<growth.fixedMegabytes+growth.preferredJobs*growth.perJobMegabytes,planReservation=!nativeMaintenanceRecovery&&projection!==undefined&&projection<request.fixedMegabytes+request.preferredJobs*request.perJobMegabytes,quiet=small&&(client||forecast!.quiet),admission=planReservation?quietHostRequestV1({...request,operation:"task-plan"},{quiet:true,megabytes:projection,rampMilliseconds:0,samples:0,shareBasisPoints:0}):quiet?quietHostRequestV1(growth,forecast!):request;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/📈️memory-fit/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/📈️memory-fit/🟦️.ts
+index 5a8559ccfecd2aa50b140dc09024b8502d1820b2..1b4e853c9a7766d83a728d5f326e3d7ecfd6befd 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/📈️memory-fit/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/📈️memory-fit/🟦️.ts
+@@ -1,6 +1,6 @@
+ /** 📈️ Tests for build host-capacity memory-fit. */
+ import {expect,test} from "bun:test";
+-import {emptyHostEstimateStoreV1,estimateHostRatioV1,evaluateHostCapacityV1,rampHostRequestV1,readHostCapacityPolicyV1,recordHostOutcomeV1,scaleHostRequestV1,sizeHostRequestV1,type HostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
++import {emptyHostEstimateStoreV1,estimateHostRatioV1,evaluateHostCapacityV1,learnedHostNeedV1,rampHostRequestV1,withLearnedHostMinimumV1,readHostCapacityPolicyV1,recordHostOutcomeV1,scaleHostRequestV1,sizeHostRequestV1,type HostCapacityPolicyV1,type HostGrantV1,type HostRequestV1,type HostSampleV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🌡️host-capacity/🟦️.ts";
+ import buildPolicy from "../../../🔣️policy.json" with {type:"json"};
+ import {BUILD_HOST_CAPACITY_POLICY_V1} from "../../🟦️.ts";
+ import recorded from "./🧫️fixtures/🔣️.json";
+@@ -9,15 +9,16 @@ type Trace=Readonly<{ratio:number;active:number}>;
+ type Result=Readonly<{minFree:number;ramping:number;concurrent:number;finished:boolean}>;
+ 
+ const TOTAL=16384,FOREIGN=6000,DEFAULT=3584,STEP=1000,HORIZON=4*3600_000;
+-const previous:HostCapacityPolicyV1=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,memory:{...buildPolicy.hostCapacity.memory,maximumRamping:64}});
++/** 🕰️ The configuration before the ramp slots and the run slots: every run of a burst that fits its reservation starts at once. */
++const previous:HostCapacityPolicyV1=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,operations:buildPolicy.hostCapacity.operations.map(row=>Object.fromEntries(Object.entries(row).filter(([name])=>name!=="slotMegabytes"))),memory:{...buildPolicy.hostCapacity.memory,maximumRamping:64}});
+ const traces:readonly Trace[]=recorded.classes.run.map(sample=>({ratio:sample.ratioBasisPoints,active:sample.activeMilliseconds}));
+ const hot=traces.filter(row=>row.ratio<8000),cold=traces.filter(row=>row.ratio>=8000);
+-const train=(policy:HostCapacityPolicyV1,rows:readonly Trace[])=>rows.reduce((store,row,index)=>recordHostOutcomeV1(policy,store,["run","run:test"],{operation:"run",jobs:1,peakMegabytes:Math.round(row.ratio*DEFAULT/10000),defaultMegabytes:DEFAULT,activeMilliseconds:row.active,peakAtMilliseconds:row.active,endedAtMs:1_000_000+index}),emptyHostEstimateStoreV1());
++const train=(policy:HostCapacityPolicyV1,rows:readonly Trace[])=>rows.reduce((store,row,index)=>recordHostOutcomeV1(policy,store,["run","run:test"],{operation:"run",jobs:1,peakMegabytes:Math.round(row.ratio*DEFAULT/10000),defaultMegabytes:DEFAULT,activeMilliseconds:row.active,peakAtMilliseconds:row.active,endedAtMs:1_000_000+index,keepPeak:true}),emptyHostEstimateStoreV1());
+ 
+ /** 🧮️ Simulates a burst of identical `run` requests on a 16 GB host that holds 6 GB for foreign processes: every second the gate decides, a run's memory grows linearly from 20 % to its recorded peak at the end of its recorded active time (the latest peak the estimator can assume), grants see their own memory at the 15 s heartbeat only, and the host reports pressure from the memory that is really free. `learned` is the shape of the reservation: the production sizing with a store trained on `rows`, or `previous` (60 s ramp for everything, no ramp slots). */
+ function simulate(policy:HostCapacityPolicyV1,learned:boolean,rows:readonly Trace[],draw:readonly Trace[],seed:number,count=8):Result{
+  const store=train(BUILD_HOST_CAPACITY_POLICY_V1,rows),estimate=estimateHostRatioV1(policy,store,["run","run:test"],2_000_000),base=sizeHostRequestV1(policy,{id:"base00001",operation:"run",preferredJobs:1,kinds:["test"]})!;
+- const scaled=scaleHostRequestV1(policy,base,estimate.ratioBasisPoints,TOTAL-2048),request:HostRequestV1=learned?rampHostRequestV1(base,scaled,estimate):scaled;
++ const scaled=scaleHostRequestV1(policy,base,estimate.ratioBasisPoints,TOTAL-2048),request:HostRequestV1=learned?withLearnedHostMinimumV1(rampHostRequestV1(base,scaled,estimate),learnedHostNeedV1(policy,store,base,["run","run:test"],2_000_000)):scaled;
+  let state=seed;const random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const runs=Array.from({length:count},()=>{const row=draw[Math.floor(random()*draw.length)]!;return {peak:row.ratio*DEFAULT/10000,ttp:row.active,duration:row.active+30000};});
+  const waiters=runs.map((_,index)=>({request:{...request,id:`req${String(index).padStart(6,"0")}`},arrivedAtMs:index,pid:1,startMs:1}));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts
+index b628b4f0042594bf5cf7bd634ce26cc57cc0fc15..9dcc32de0e2bb822bf6eef694cd8a70d40ecab72 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔬️test-file/🛂️capacity/🟦️.ts
+@@ -41,7 +41,7 @@ export function prepareTestFileCapacityV1(suite:string,environment:NodeJS.Proces
+  const policy=ports.policy??BUILD_HOST_CAPACITY_POLICY_V1,host=hostProfileV1(environment),sized=sizeHostRequestV1(policy,{id:newHostCapacityIdV1(),operation:"test-file",host,environment});if(sized===undefined)return undefined;
+  const directory=ports.directory??hostCapacityDirectoryV1(environment),now=ports.now??Date.now,lineage=["test-file","test-file:"+suite];
+  const capacity=Math.max(0,(ports.totalMegabytes??host.totalMegabytes)-hostFloorMegabytesV1(policy,host)),minimum=sized.minimumMegabytes??sized.fixedMegabytes;
+- const megabytes=sizeGateRequestV1(policy,readHostEstimateStoreV1(directory),"tests",{id:sized.id,operation:sized.operation,priority:sized.priority},capacity,now(),{declared:sized,lineage,strategy:"peak"}).fixedMegabytes;
++ const need=sizeGateRequestV1(policy,readHostEstimateStoreV1(directory),"tests",{id:sized.id,operation:sized.operation,priority:sized.priority},capacity,now(),{declared:sized,lineage,strategy:"peak"}),megabytes=need.fixedMegabytes;
+  let fixedMegabytes=megabytes,minimumMegabytes=minimum;
+  if(nestedArguments?.[0]==="run"){
+   const {minimumMegabytes:graphFloor,hostCapBasisPoints,maximumMegabytes}=HOST_POLICY_V1.sliceHostElasticity;
+@@ -54,7 +54,7 @@ export function prepareTestFileCapacityV1(suite:string,environment:NodeJS.Proces
+   minimumMegabytes=Math.max(minimum,cargoFloor);
+   fixedMegabytes=Math.max(megabytes,cargoFloor);
+  }
+- const request={...sized,fixedMegabytes,minimumMegabytes,retainReservation:true,label:"test-file "+suite.slice(0,100)};
++ const request={...sized,...need.learnedMegabytes===undefined?{}:{learnedMegabytes:need.learnedMegabytes},fixedMegabytes,minimumMegabytes:Math.max(minimumMegabytes,need.learnedMegabytes??0),retainReservation:true,label:"test-file "+suite.slice(0,100)};
+  return{policy,directory,now,lineage,capacity,megabytes,request};
+ }
+ 

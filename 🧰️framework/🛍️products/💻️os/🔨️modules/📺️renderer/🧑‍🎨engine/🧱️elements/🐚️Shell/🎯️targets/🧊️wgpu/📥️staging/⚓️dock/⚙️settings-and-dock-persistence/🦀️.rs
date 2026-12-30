@@ -333,6 +333,7 @@ impl ShellDockState {
             tab_index: 0,
             ghost_label: window_kind_id.to_string(),
         };
+        docs.revoke_native_window_scopes();
         if !self.dock.apply_drop(&payload, &zone) {
             return false;
         }

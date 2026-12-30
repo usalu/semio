@@ -1,0 +1,32 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\223\234\357\270\217annex-and-tables/\360\237\224\226\357\270\217ndp/\360\237\224\243\357\270\217.json" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\223\234\357\270\217annex-and-tables/\360\237\224\226\357\270\217ndp/\360\237\224\243\357\270\217.json"
+index f1e025b..2a7a9b9 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\223\234\357\270\217annex-and-tables/\360\237\224\226\357\270\217ndp/\360\237\224\243\357\270\217.json"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\342\232\226\357\270\217compliance/\360\237\223\234\357\270\217annex-and-tables/\360\237\224\226\357\270\217ndp/\360\237\224\243\357\270\217.json"
+@@ -75891,20 +75891,20 @@
+    "id": "ndp.en1999.a-40.1",
+    "code": "EN 1999",
+    "part": "1-3",
+-   "clause": "3.4",
+-   "symbol": "?",
++   "clause": "6.2.1",
++   "symbol": "m2, second slope of the S–N curve",
+    "recommended": null,
+    "naDe": null,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1999-1-1/NA",
+-    "edition": "2013-05 and 2017-05 are marked withdrawn; current edition to be checked",
+-    "locator": "3.4"
++    "document": "EN 1999-1-3",
++    "edition": "to be recorded at verification",
++    "locator": "6.2.1"
+    },
+    "status": "unverified",
+    "specRef": "en1994-en1999-target.md:397",
+-   "asWritten": "N Δσ^{m2} = ND ΔσD^{m2} for ΔσL <= Δσ < ΔσD, m2 = m1 + 2 (stated )",
+-   "evidence": ""
++   "asWritten": "question: does the standard state m2 = m1 + 2 between Δσ_D and Δσ_L, or give m2 for each detail? N Δσ^m2 = N_D Δσ_D^m2",
++   "evidence": "UNVERIFIED: rule and clause are recollections and were not read in the print. The checks do not rest on it: a fatigue row stays open until m2 is entered, wherever m2 counts."
+   },
+   {
+    "id": "ndp.en1999.a-41.1",

@@ -841,6 +841,17 @@
           ]
         },
         {
+          "mutationId": "change-fire-enclosing-area",
+          "sourceMutationDirectoryName": "🧮change-fire-enclosing-area",
+          "mutationDirectoryName": "🧮change-fire-enclosing-area",
+          "scenarios": [
+            {
+              "id": "apply",
+              "directoryName": "✅apply"
+            }
+          ]
+        },
+        {
           "mutationId": "change-fire-opening-factor",
           "sourceMutationDirectoryName": "🪟change-fire-opening-factor",
           "mutationDirectoryName": "🪟change-fire-opening-factor",
@@ -3856,6 +3867,7 @@
         "change-assumed-h-net",
         "change-fire-compartment-area",
         "change-fire-compartment-height",
+        "change-fire-enclosing-area",
         "change-fire-opening-factor",
         "change-fire-thermal-inertia",
         "change-fire-occupancy",
@@ -4203,7 +4215,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-en-sk",
@@ -4243,7 +4256,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-wind-zone",
@@ -4263,7 +4277,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-en-vb",
@@ -4283,7 +4298,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-terrain-category",
@@ -4303,7 +4319,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-mixed-terrain-upwind",
@@ -4323,7 +4340,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-mixed-terrain-distance",
@@ -4343,7 +4361,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-orography-factor",
@@ -4383,7 +4402,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-air-density",
@@ -4403,7 +4423,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-height",
@@ -4423,7 +4444,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-width",
@@ -4443,7 +4465,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-depth",
@@ -4463,7 +4486,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-delta-t",
@@ -4503,7 +4527,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-construction-qk",
@@ -4563,7 +4588,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-bridge-span",
@@ -4583,7 +4609,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-bridge-tandem-x",
@@ -4603,7 +4630,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-bridge-curve-radius",
@@ -4623,7 +4651,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-rail-alpha",
@@ -4643,7 +4672,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-rail-lm71",
@@ -4663,7 +4693,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-rail-lm71-udl",
@@ -4683,7 +4714,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-rail-sw0",
@@ -4703,7 +4735,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-rail-sw2",
@@ -4723,7 +4756,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-crane-x",
@@ -4743,7 +4777,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-crane-runway-length",
@@ -4763,7 +4798,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-crane-wheel-base",
@@ -4783,7 +4819,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-diameter",
@@ -4803,7 +4840,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-eccentricity",
@@ -4823,7 +4861,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-hopper-angle-deg",
@@ -4843,7 +4882,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-bridge-lane-width",
@@ -4863,7 +4903,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-tandem",
@@ -4883,7 +4924,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-udl",
@@ -4903,7 +4945,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-lm2",
@@ -4923,7 +4966,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-footway",
@@ -5043,7 +5087,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-thermal-bridge-type",
@@ -5063,7 +5108,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-linear-temperature-gradient",
@@ -5143,7 +5189,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-duration",
@@ -5163,7 +5210,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-gas-temperature",
@@ -5183,7 +5231,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-h-net",
@@ -5203,7 +5252,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-compartment-area",
@@ -5223,7 +5273,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-compartment-height",
@@ -5238,12 +5289,34 @@
           ]
         },
         {
+          "id": "change-fire-enclosing-area",
+          "capability": "en1991-1-mutate",
+          "payloadSchema": "🧬️schema/🔣️.json",
+          "outcomes": [
+            "applied",
+            "no-op",
+            "rejected"
+          ],
+          "productionDispatch": {
+            "operation": "change-fire-enclosing-area",
+            "bridgeVersion": 1,
+            "variant": "ChangeFireEnclosingArea"
+          },
+          "oracleRequirements": [
+            {
+              "capability": "en1991-1-mutate",
+              "qualifyingKind": "verified-native-second-implementation"
+            }
+          ]
+        },
+        {
           "id": "change-fire-opening-factor",
           "capability": "en1991-1-mutate",
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-opening-factor",
@@ -5263,7 +5336,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-thermal-inertia",
@@ -5303,7 +5377,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-fire-load-density-qf",
@@ -5323,7 +5398,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-qf-d",
@@ -5343,7 +5419,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-lm3",
@@ -5363,7 +5440,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-bridge-lm4",
@@ -5463,7 +5541,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-hoisting-speed",
@@ -5483,7 +5562,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-crane-wheel",
@@ -5503,7 +5583,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-crane-horizontal",
@@ -5563,7 +5644,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-bulk-density",
@@ -5583,7 +5665,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-height",
@@ -5603,7 +5686,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-hydraulic-radius",
@@ -5623,7 +5707,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-mu",
@@ -5643,7 +5728,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-silo-k",
@@ -5663,7 +5749,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-silo-pressure",
@@ -5683,7 +5770,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-silo-patch",
@@ -5703,7 +5791,8 @@
           "payloadSchema": "🧬️schema/🔣️.json",
           "outcomes": [
             "applied",
-            "no-op"
+            "no-op",
+            "rejected"
           ],
           "productionDispatch": {
             "operation": "change-assumed-silo-wall-friction",

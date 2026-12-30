@@ -10,7 +10,7 @@ use semio_s_artifact_norm_en1997_scene_core::{kit, mechanics, layout, slopes, se
 
 #[path = "📈️diagrams/🦀️.rs"]
 pub mod diagrams;
-pub use diagrams::diagrams;
+pub use diagrams::{diagrams, earth_pressure_diagrams};
 
 #[cfg(test)]
 #[path = "🧪️tests/🔬️unit/🦀️.rs"]
@@ -19,3 +19,7 @@ mod unit;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️live/🦀️.rs"]
 mod live_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-edits/🦀️.rs"]
+mod web_edits;

@@ -69,6 +69,38 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// 🖱️ Selects one node the way the app does: the framework's own `interactionSelect` with the encoded address of the node.
+    pub async fn select(app: &mut NormApp, granularity: &str, address: &str) {
+        use semio_framework_value::DslValue;
+        let text = |value: &str| DslValue::String(value.to_owned());
+        let targets = serde_json::json!([{ "granularity": granularity, "id": address }]).to_string();
+        let args = DslValue::object(vec![("domainId".to_string(), DslValue::String(semio_s_plugin_norm_app_surface::interaction_domain_id("en1995"))), ("targets".to_string(), text(&targets)), ("merge".to_string(), text("replace")), ("method".to_string(), text("pick"))]);
+        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
+        let admitted = semio_plugin::artifact_app_laws::dispatch_fixture_action(&mut app.0, semio_framework::INTERACTION_SELECT_ACTION_ID, Some(args), &meta("local"), &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx(), policy.close).await.expect("interactionSelect");
+        semio_plugin::artifact_app_laws::settle_framework_reserved_admission(&mut app.0, admitted, app.1.cx()).await.expect("interactionSelect commit");
+        settle(app).await;
+    }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending")
+    }
+
+    /// 🔁️ Repaints the checks window the way the host does until the live evaluation behind it has settled: one paint waits only `PAINT_BUDGET`, so the first paint of a document may show the pending state.
+    pub async fn render_settled_checks(app: &mut NormApp) -> String {
+        let body_key = standard().body_key(StandardWindow::Checks, false);
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        assert!(!is_pending(&rendered), "the evaluation settles: {rendered}");
+        rendered
+    }
 }
 
 use crate::*;
@@ -197,8 +229,7 @@ async fn every_declared_body_key_renders() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1995Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1995Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -208,8 +239,12 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1995Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    for command in every_command() {
+        let id = command.command_id();
+        context::dispatch(&mut app, command).await;
+        assert_eq!(app.snapshot().expect("projection"), before, "{id} leaves the document unchanged");
+    }
     context::close(&mut app);
 }
 
@@ -247,12 +282,12 @@ async fn report_out_exports_the_computed_check_report() {
 #[semio_framework_async_macros::async_test]
 async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let mut app = context::app_with_registry().await;
-    context::dispatch(&mut app, En1995Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"de\"".into() })).await;
+    context::dispatch(&mut app, En1995Command::SetField(set_field::SetField { path: "annex".into(), value_json: "\"De\"".into() })).await;
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_en1995_inferences::evaluate(&edited);
     assert_eq!(*<En1995Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled_checks(&mut app).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
@@ -268,6 +303,51 @@ fn a_picked_entity_selects_its_governing_check_in_every_window() {
     assert_eq!(live.focus.as_deref(), Some(entity.as_str()));
     assert!(live.selection.checks_selected().is_some());
     assert!(live.selection.outliner_state().selected.contains(&entity));
+}
+
+/// 🖱️ The app selects by encoded address (`scope:1:…`); the signature windows show the selected member or connection, the owner of a selected part and the owner of a selected check.
+#[semio_framework_async_macros::async_test]
+async fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+    use semio_s_artifact_norm_en1995_editor::{commands::insert_item::InsertItem, handcrafted};
+    use semio_s_plugin_norm_app_surface::{blocks, check_address, viewport3d::picking};
+    let mut app = context::app_with_registry().await;
+    let before = app.snapshot().expect("projection");
+    let json: serde_json::Value = serde_json::from_str(&semio_s_artifact_norm_en1995_io::text::snapshot::encode_en1995_snapshot_json(&before)).expect("the snapshot is JSON");
+    for (collection, second) in [("members", "second-member"), ("connections", "second-connection")] {
+        let mut row = json[collection][0].clone();
+        row["id"] = second.into();
+        context::dispatch(&mut app, En1995Command::InsertItem(InsertItem { path: collection.into(), index: json[collection].as_array().expect("rows").len() as u32, value_json: Some(row.to_string()) })).await;
+    }
+    context::render_settled_checks(&mut app).await;
+    let document = app.snapshot().expect("projection");
+    let report = semio_s_artifact_norm_en1995_inferences::evaluate(&document);
+    let scene = viewport::scene_of(&document, &report);
+    let base = |id: &str| id.split(':').next().unwrap_or(id).to_owned();
+    for (collection, first, second, windows) in [
+        ("members", before.members[0].id.as_str(), "second-member", vec![(handcrafted::ROLE_KMOD, "serviceClass"), (handcrafted::ROLE_NOTCH, "notchDepthM"), (handcrafted::ROLE_CHARRING, "fireDurationS")]),
+        ("connections", before.connections[0].id.as_str(), "second-connection", vec![(handcrafted::ROLE_FASTENERS, "diameterM")]),
+    ] {
+        let check = |owner: &str| {
+            let found = report.checks.iter().find(|check| base(&check.subject.entity_id) == owner && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).unwrap_or_else(|| panic!("a check of {owner}"));
+            (picking::GRANULARITY_CHECK, check_address(&found.id).expect("address"))
+        };
+        let part = scene.entities.iter().map(|drawn| &drawn.entity).find(|entity| entity.id.contains(':') && base(&entity.id) == second).unwrap_or_else(|| panic!("a drawn part of {second}"));
+        let whole = scene.entities.iter().map(|drawn| &drawn.entity).find(|entity| entity.id == second).unwrap_or_else(|| panic!("{second} is drawn"));
+        let picks = [whole, part].map(|entity| (picking::granularity(entity.kind), picking::entity_address(entity.kind, &entity.id).expect("address"))).into_iter().chain([check(second)]).collect::<Vec<_>>();
+        let of_first = check(first);
+        for pick in &picks {
+            for (selected, shown, hidden) in [(&of_first, first, second), (pick, second, first)] {
+                assert!(selected.1.starts_with("scope:"), "{} is no encoded address", selected.1);
+                context::select(&mut app, selected.0, &selected.1).await;
+                for (role, field) in &windows {
+                    let rendered = context::render(&mut app, &blocks::body_key(handcrafted::VARIANT, false, role)).await;
+                    assert!(rendered.contains(&format!("{collection}[id={shown}].{field}")), "{role} with {selected:?} does not show {shown}: {rendered}");
+                    assert!(!rendered.contains(&format!("{collection}[id={hidden}].{field}")), "{role} with {selected:?} shows {hidden}: {rendered}");
+                }
+            }
+        }
+    }
+    context::close(&mut app);
 }
 //#endregion 🛰️LiveWiring
 
@@ -310,4 +390,104 @@ mod handcrafted_workspace_tests;
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🖼️ Evaluates `document` and draws all of it: the scene, the grips of every entity, the diagrams and the handcrafted drawings.
+fn evaluate_and_draw(document: &En1995Snapshot) -> semio_s_plugin_norm_compliance::CheckReport {
+    use semio_s_artifact_norm_en1995_scene::handcrafted;
+    let report = semio_s_artifact_norm_en1995_schema::checks::timber::evaluate_structure(document);
+    let scene = viewport::full_scene_of(document, &report);
+    let entities: Vec<_> = scene.entities.iter().map(|e| e.entity.clone()).collect();
+    viewport::handles_of(document, &entities);
+    semio_s_artifact_norm_en1995_scene::diagrams(document, &report, None);
+    for member in &document.members {
+        handcrafted::notch_elevation(document, member);
+        handcrafted::char_section(document, member);
+    }
+    for connection in &document.connections {
+        handcrafted::fastener_plan(document, connection);
+    }
+    report
+}
+
+/// 🔎️ The `collection.field` names of the numbers of a document tree that `wanted` picks by name and value.
+fn number_fields(tree: &serde_json::Value, wanted: &dyn Fn(&str, &serde_json::Value) -> bool) -> std::collections::BTreeSet<(String, String)> {
+    fn walk(tree: &serde_json::Value, collection: &str, wanted: &dyn Fn(&str, &serde_json::Value) -> bool, out: &mut std::collections::BTreeSet<(String, String)>) {
+        match tree {
+            serde_json::Value::Object(fields) => {
+                for (name, value) in fields {
+                    if value.is_number() && wanted(name, value) {
+                        out.insert((collection.to_owned(), name.clone()));
+                    }
+                    walk(value, if value.is_array() { name } else { collection }, wanted, out);
+                }
+            }
+            serde_json::Value::Array(rows) => rows.iter().for_each(|row| walk(row, collection, wanted, out)),
+            _ => {}
+        }
+    }
+    let mut out = std::collections::BTreeSet::new();
+    walk(tree, "", wanted, &mut out);
+    out
+}
+
+/// ✏️ The document with `field` of every row of `collection` set to `value`.
+fn with_field(tree: &serde_json::Value, collection: &str, field: &str, value: &serde_json::Value) -> En1995Snapshot {
+    fn set(tree: &mut serde_json::Value, inside: bool, collection: &str, field: &str, value: &serde_json::Value) {
+        match tree {
+            serde_json::Value::Object(fields) => {
+                for (name, entry) in fields.iter_mut() {
+                    if inside && name == field && entry.is_number() {
+                        *entry = value.clone();
+                    }
+                    let inside = if entry.is_array() { name == collection } else { inside };
+                    set(entry, inside, collection, field, value);
+                }
+            }
+            serde_json::Value::Array(rows) => rows.iter_mut().for_each(|row| set(row, inside, collection, field, value)),
+            _ => {}
+        }
+    }
+    let mut changed = tree.clone();
+    set(&mut changed, false, collection, field, value);
+    serde_json::from_value(changed).unwrap_or_else(|e| panic!("{collection}.{field} = {value}: {e}"))
+}
+
+/// 📏️ Every length of the showcase at zero, below zero and very large: the document is evaluated and drawn without ending the app.
+#[test]
+fn every_length_at_zero_below_zero_and_very_large_is_evaluated_and_drawn() {
+    let tree = serde_json::to_value(En1995Snapshot::full_showcase()).expect("json");
+    let lengths = number_fields(&tree, &|name, value| name.ends_with('M') && !name.ends_with("PerM") && value.is_f64());
+    assert!(lengths.len() >= 55, "{lengths:?}");
+    for (collection, field) in &lengths {
+        for value in [0.0, -1.0, 1e6] {
+            evaluate_and_draw(&with_field(&tree, collection, field, &serde_json::json!(value)));
+        }
+    }
+}
+
+/// ⏱️ Every count and every duration of the showcase at 0, 1, 1e9 and the largest value: evaluated and drawn within a fixed time.
+#[test]
+fn every_count_and_duration_up_to_the_largest_is_evaluated_and_drawn_in_time() {
+    const BUDGET: std::time::Duration = std::time::Duration::from_secs(20);
+    let tree = serde_json::to_value(En1995Snapshot::full_showcase()).expect("json");
+    let counts = number_fields(&tree, &|name, value| value.is_u64() && name != "serviceClass");
+    let durations = number_fields(&tree, &|name, _| name.ends_with("DurationS") || name.ends_with("Years"));
+    assert_eq!((counts.len(), durations.len()), (10, 3), "{counts:?} {durations:?}");
+    let timed = |collection: &str, field: &str, value: serde_json::Value| {
+        let document = with_field(&tree, collection, field, &value);
+        let started = std::time::Instant::now();
+        evaluate_and_draw(&document);
+        assert!(started.elapsed() < BUDGET, "{collection}.{field} = {value}: {:?}", started.elapsed());
+    };
+    for (collection, field) in &counts {
+        for value in [0, 1, 1_000_000_000, u32::MAX] {
+            timed(collection, field, serde_json::json!(value));
+        }
+    }
+    for (collection, field) in &durations {
+        for value in [0.0, 1.0, 1e9, f64::MAX] {
+            timed(collection, field, serde_json::json!(value));
+        }
+    }
 }

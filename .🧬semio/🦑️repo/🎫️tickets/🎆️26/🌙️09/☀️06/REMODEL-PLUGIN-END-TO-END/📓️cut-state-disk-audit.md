@@ -1,0 +1,9 @@
+# SemioBuild cut-state audit
+
+The two candidates are /Volumes/SemioBuild/cut-state/b/birth-12e19d5115530ad3386a4c13 and /Volumes/SemioBuild/cut-state/b/p-stranded-1797991107592. Read-only du -sk measured 12,791,812 KiB and 1,836,840 KiB, respectively, approximately 14.95 GB total allocated by this accounting. The birth directory's m subtree contains Bun/dependency generations and an image.json Darwin image receipt; the stranded subtree contains browser/Vite/product state. Their names and age do not alone prove safe orphanhood.
+
+The mount table showed no mounted cut-state child. A whole-process lsof sample found no currently open matching path. The cut-state lease query reported zero holders and waiters, but its lease image /Volumes/SemioBuild/cut-state/b/l/m was not mounted; this cannot establish that all custodians or pins were inspected. Cache status under that state failed closed, refusing a write below the unmounted lease image, and produced no eligibility plan. No cleanup command was run.
+
+repo cache gc --dry-run is the documented lease-aware plan for managed cache areas, but no successful cut-state custody/eligibility plan was obtained. No supported command proved these two exact roots removable. du block accounting does not prove their incremental reclaim: APFS clones or snapshots may share extents. A reclaim figure must await the storage owner's exclusive custody, mount/pin proofs and physical accounting. No deletion, unmount or reference change was made.
+
+The fleet repository-partitions collector calls the emergency owner with context.root as worktree and nativeRoot .cache, so it scans <worktree>/.cache/b rather than SEMIO_MACHINE_STATE_DIRECTORY. Its aside scan uses only the birth- prefix. The mesh retained-birth census has the broader birth-/torn-/-stranded- pattern but is also rooted at <worktree>/.cache/b. Neither establishes an authorized path to this alternate state root; no collection was attempted.

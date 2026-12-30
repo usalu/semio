@@ -23,7 +23,7 @@ pub fn definition() -> PanelTabDefinition {
 
 /// 📚️ Normative reference tables (γ_G/γ_Q, ψ factors, stud spacing limits) shared with `evaluate()`.
 pub fn reference_tables() -> Vec<CatalogueTable> {
-    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS);
+    let mut tables = spec_trace_section_tables(&SPEC_TRACE, SECTIONS, Some(crate::field_meta::en1994_field_meta));
     tables.extend([partial_factors_gamma(), psi_factors_table(), stud_spacing_limits_table()]);
     tables
 }
@@ -104,6 +104,7 @@ fn psi_factors_table() -> CatalogueTable {
 
 fn stud_spacing_limits_table() -> CatalogueTable {
     let beam = CompositeBeam::default_example();
+    let (factor, limit) = semio_s_artifact_norm_en1994_checks::catalogue::stud_spacing_maximum();
     let (s_min, s_max) = part_1_1::stud_spacing_limits_m(&beam, Stud::typical("", "", 0.0).diameter_m);
     CatalogueTable {
         id: "en1994-stud-spacing-limits",
@@ -129,7 +130,7 @@ fn stud_spacing_limits_table() -> CatalogueTable {
                 cells: vec![
                     CatalogueCell::text("s_max"),
                     CatalogueCell::number(s_max, 4),
-                    CatalogueCell::text(format!("min({} × h_c, {} m)", part_1_1::STUD_SPACING_MAX_HC_FACTOR, part_1_1::STUD_SPACING_MAX_ABS_M)),
+                    CatalogueCell::text(format!("min({factor} × h_c, {limit} m)")),
                 ],
             },
         ],

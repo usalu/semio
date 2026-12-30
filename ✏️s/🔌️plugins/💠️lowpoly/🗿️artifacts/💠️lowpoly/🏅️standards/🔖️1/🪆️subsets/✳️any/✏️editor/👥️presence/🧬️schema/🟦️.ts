@@ -6,8 +6,6 @@ export interface LowpolyPresence {
   worldCameraTarget: [number, number, number];
   /** 🏔️ @state presence */
   worldCameraFov: number;
-  /** 🎨️ @state presence */
-  paintUtility: string;
 }
 
 //#region 🚪️Parsers
@@ -65,11 +63,10 @@ export const lowpolyLowpolyPresenceGuardConstant = <T extends string | number | 
 //#endregion 🚪️Parsers
 
 export function parseLowpolyPresence(value: unknown, at = "$"): LowpolyPresence {
-  const row = lowpolyLowpolyPresenceGuardClosed(lowpolyLowpolyPresenceGuardObject(value, at), at, ["worldCameraPosition", "worldCameraTarget", "worldCameraFov", "paintUtility"]);
+  const row = lowpolyLowpolyPresenceGuardClosed(lowpolyLowpolyPresenceGuardObject(value, at), at, ["worldCameraPosition", "worldCameraTarget", "worldCameraFov"]);
   return {
     worldCameraPosition: ((items0): [number, number, number] => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraPosition[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraPosition[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraPosition[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraPosition"], `${at}.worldCameraPosition`, {"minItems": 3, "maxItems": 3})),
     worldCameraTarget: ((items0): [number, number, number] => [lowpolyLowpolyPresenceGuardNumber(items0[0], `${at}.worldCameraTarget[0]`), lowpolyLowpolyPresenceGuardNumber(items0[1], `${at}.worldCameraTarget[1]`), lowpolyLowpolyPresenceGuardNumber(items0[2], `${at}.worldCameraTarget[2]`)])(lowpolyLowpolyPresenceGuardArray(row["worldCameraTarget"], `${at}.worldCameraTarget`, {"minItems": 3, "maxItems": 3})),
     worldCameraFov: lowpolyLowpolyPresenceGuardNumber(row["worldCameraFov"], `${at}.worldCameraFov`),
-    paintUtility: lowpolyLowpolyPresenceGuardString(row["paintUtility"], `${at}.paintUtility`),
   };
 }

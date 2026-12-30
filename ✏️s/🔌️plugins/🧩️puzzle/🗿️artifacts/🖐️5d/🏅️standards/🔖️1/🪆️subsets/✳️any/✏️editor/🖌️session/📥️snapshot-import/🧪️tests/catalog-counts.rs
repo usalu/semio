@@ -14,3 +14,30 @@ fn typed_counts_match_language_neutral_vectors() {
   assert_eq!(puzzle5d_kind_catalog_counts(row["hasCatalog"].as_bool().unwrap(), extra.as_ref(), row["compatibility"].as_u64().unwrap() as usize).as_slice(), expected.as_slice());
  }
 }
+
+#[test]
+fn rope_admission_matches_language_neutral_vectors() {
+ let fixture: serde_json::Value = serde_json::from_str(include_str!("rope-admission.json")).unwrap();
+ for row in fixture["cases"].as_array().unwrap() {
+  use crate::standards::v1::subsets::any::schema::document_records::{Puzzle5dCatalogFastenerKind, Puzzle5dCatalogRopeKind};
+  let ropes: Vec<_> = row["ropes"].as_array().unwrap().iter().map(|value| Puzzle5dCatalogRopeKind { id: value["id"].as_str().unwrap().into(), name: value["name"].as_str().unwrap_or_default().into(), default_fastener_kind: value["defaultFastenerKind"].as_str().unwrap().into(), ..Default::default() }).collect();
+  let fasteners: Vec<_> = row["fasteners"].as_array().unwrap().iter().map(|value| Puzzle5dCatalogFastenerKind { id: value["id"].as_str().unwrap().into(), ..Default::default() }).collect();
+  let result = super::block5d_rope_reference(row["reference"].as_str().unwrap(), &ropes).and_then(|index| {
+   let Some(rope) = index.map(|i| &ropes[i]) else { return Ok(()); };
+   let reference = &rope.default_fastener_kind;
+   if reference.is_empty() { return Ok(()); }
+   let mut count = 0;
+   for fastener in &fasteners {
+    let mut offset = 0;
+    loop {
+     match super::block5d_fastener_chunk(reference, &fastener.id, offset) {
+      None => offset += 1024,
+      Some(matched) => { count += usize::from(matched); break; }
+     }
+    }
+   }
+   if count == 1 { Ok(()) } else { Err("unresolved or ambiguous") }
+  });
+  assert_eq!(result.is_ok(), row["accepted"].as_bool().unwrap(), "{row}");
+ }
+}

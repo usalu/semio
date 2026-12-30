@@ -1,8 +1,8 @@
 //! 💾 Owns one detached native Save, its progress and local cancellation.
 use super::*;
-use semio_renderer_wgpu_program_bridge::{NativeMediaDeclaration, NativeSaveOutcome};
+use semio_renderer_wgpu_program_bridge::{NativeDownloadSink, NativeMediaDeclaration, NativeSaveOutcome};
 use semio_renderer_wgpu_shell_prefs::ActiveSession;
-use std::sync::{Arc, atomic::{AtomicU64, Ordering}};
+use std::{future::Future, path::PathBuf, sync::{Arc, atomic::{AtomicU64, Ordering}}};
 
 pub struct NativeMediaSaveTask {
     pub id: u64,
@@ -38,30 +38,50 @@ impl OpeningState {
     pub fn start_media_save(
         &mut self, program: ProgramBridgeEntry, app: String, instance: u32, declaration: NativeMediaDeclaration, natural_save: bool,
     ) -> bool {
+        let filename = declaration.filename().to_owned();
+        let extension = declaration.extension().unwrap_or("dat").to_owned();
+        self.start_native_save(program, app, instance, (filename, extension), natural_save, move |program, owner, path, cancel, progress| async move {
+            program.save_native_media(&owner, &declaration, &path, || cancel.is_cancelled_now(),
+                |done| progress.store(done, Ordering::Release)).await
+        })
+    }
+
+    /// 📦️ Saves the exact document and its retained byte files under the same cancellable shell transfer.
+    pub fn start_archive_save(&mut self, program: ProgramBridgeEntry, app: String, instance: u32) -> bool {
+        let owner_app = app.clone();
+        self.start_native_save(program, app, instance, ("document.semio-archive".into(), "semio-archive".into()), false,
+            move |program, owner, path, cancel, progress| save_portable_document(program, owner_app, owner, path, cancel, progress))
+    }
+
+    fn start_native_save<F, Work>(
+        &mut self, program: ProgramBridgeEntry, app: String, instance: u32, (file, extension): (String, String), natural_save: bool, save: F,
+    ) -> bool
+    where
+        F: FnOnce(ProgramBridgeEntry, protocol::AppDocumentIdentity, PathBuf, CancelToken, Arc<AtomicU64>) -> Work + Send + 'static,
+        Work: Future<Output = Result<NativeSaveOutcome, String>> + Send + 'static,
+    {
         if self.native_media_save.is_some() { return false; }
         let id = self.import_transfer_next;
         self.import_transfer_next = id.wrapping_add(1).max(1);
-        let file = declaration.filename().to_owned();
         let (plugin_id, package, component) = (program.plugin_id.clone(), program.package_id.clone(), program.component_sha256.clone());
         let cancel = CancelToken::root_now();
         let progress = Arc::new(AtomicU64::new(0));
         let worker_cancel = cancel.clone();
         let worker_progress = Arc::clone(&progress);
-        let answer = ShellDetached::spawn(async move {
+        let filename = file.clone();
+        let answer = ShellDetached::spawn_io_waking(async move {
             if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
             ensure_save_history_inactive(&program, instance, natural_save).await?;
             let owner = program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
             if owner.parent_document_id.is_none() { return Err("save.requires-attached-document".into()); }
             if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
-            let extension = declaration.extension().unwrap_or("dat");
-            let request = ui_host::NativeFileDialogRequest::save(declaration.filename(), [extension]);
+            let request = ui_host::NativeFileDialogRequest::save(&filename, [extension]);
             let Some(path) = ui_host::select_native_paths(request).await.into_iter().next() else {
                 return Ok(NativeSaveOutcome::Cancelled);
             };
             if worker_cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
             ensure_save_history_inactive(&program, instance, natural_save).await?;
-            program.save_native_media(&owner, &declaration, &path, || worker_cancel.is_cancelled_now(),
-                |done| worker_progress.store(done, Ordering::Release)).await
+            save(program, owner, path, worker_cancel, worker_progress).await
         });
         self.native_media_save = Some(NativeMediaSaveTask { id, file, plugin_id, app, instance, package, component, natural_save,
             cancel, progress, observed: 0, answer });
@@ -94,4 +114,47 @@ impl OpeningState {
         task.cancel.cancel_now();
         true
     }
+}
+
+
+async fn save_portable_document(
+    program: ProgramBridgeEntry, app: String, owner: protocol::AppDocumentIdentity, destination: PathBuf,
+    cancel: CancelToken, progress: Arc<AtomicU64>,
+) -> Result<NativeSaveOutcome, String> {
+    let instance = owner.app_instance_id;
+    let archive = program.read_app_document_archive(instance).await;
+    if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+    let archive = archive.map_err(|error| error.to_string())?;
+    let references = crate::native_archive_roots::read_archive_roots(&program, &app, &owner, &archive, &cancel).await;
+    if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+    let references = references?;
+    let canonical = protocol::encode_document_archive_bytes(&archive).map_err(|error| error.to_string())?;
+    let size = canonical.len() as u64;
+    let mut sink = if references.is_empty() {
+        NativeDownloadSink::create(&destination, size)
+    } else {
+        let maximum = size + 16 + 4 * references.len() as u64 + 2 * crate::native_archive_roots::MAX_ARCHIVE_CONTENT_BYTES;
+        NativeDownloadSink::create_bounded(&destination, maximum)
+    }.map_err(|error| error.to_string())?;
+    if references.is_empty() {
+        for page in canonical.chunks(65_536) {
+            if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+            sink.write_page(page).map_err(|error| error.to_string())?;
+            progress.fetch_add(page.len() as u64, Ordering::Release);
+        }
+    } else {
+        let result = protocol::os_spr::portable::write_portable_archive(
+            &mut sink, &canonical, &references,
+            &mut |hash| semio_framework_blob_folder::guest_read_bounded(&hash).map(Some).map_err(|error| std::io::Error::other(error.to_string())),
+            &|| cancel.is_cancelled_now(), &mut |_, bytes| progress.store(size + bytes, Ordering::Release),
+        );
+        if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+        result.map_err(|error| error.to_string())?;
+    }
+    let prepared = sink.prepare().map_err(|error| error.to_string())?;
+    let current = program.read_app_document_identity(instance).await;
+    if cancel.is_cancelled_now() { return Ok(NativeSaveOutcome::Cancelled); }
+    if current.map_err(|error| error.to_string())? != owner { return Err("archive-file.owner-changed".into()); }
+    prepared.commit().map_err(|error| error.to_string())?;
+    Ok(NativeSaveOutcome::Delivered)
 }

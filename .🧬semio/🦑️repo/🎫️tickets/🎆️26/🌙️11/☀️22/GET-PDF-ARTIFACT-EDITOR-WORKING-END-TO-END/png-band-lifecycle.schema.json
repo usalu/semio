@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "sinkLimit",
+    "cases"
+  ],
+  "properties": {
+    "sinkLimit": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "events",
+          "expected"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "enum": [
+                    "offer",
+                    "filter",
+                    "accept",
+                    "emit",
+                    "drain",
+                    "finish",
+                    "retire",
+                    "complete",
+                    "publish",
+                    "cancel",
+                    "close"
+                  ]
+                },
+                {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                {
+                  "enum": [
+                    0,
+                    1
+                  ]
+                }
+              ],
+              "minItems": 3,
+              "maxItems": 3
+            }
+          },
+          "expected": {
+            "type": "string",
+            "pattern": "^[ob]+$"
+          }
+        }
+      }
+    }
+  }
+}

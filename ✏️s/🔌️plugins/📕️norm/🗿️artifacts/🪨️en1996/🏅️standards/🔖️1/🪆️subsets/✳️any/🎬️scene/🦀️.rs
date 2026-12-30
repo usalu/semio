@@ -58,17 +58,18 @@ pub mod cases;
 
 #[path = "🕹️handles/🦀️.rs"]
 pub mod handles;
-pub use handles::handles;
+pub use handles::{handles, shown_handles};
 
 #[path = "../🖐️handcrafted/📐️drawings/🦀️.rs"]
 pub mod handcrafted;
 
 use kit::{entities_of, entity_dependencies, Out};
+pub use kit::{load_case_text, pick_load_case};
 use layout::Layout;
 use scene::projection_kit::Placement;
 use model::En1996Snapshot;
 use norm::CheckReport;
-use scene::projection::{project_whole, Fragment, Kit, KitDoc, Part, ProjectionContext, SceneKit};
+use scene::projection::{project_whole, Fragment, Kit, KitDoc, Part, ProjectionContext, SceneKit, ViewKey, ViewOptions, ViewValue};
 use scene::projection_kit;
 use scene::tessellation::Lod;
 use scene::{live_scene, EntityRef, LocalizedCopy, SceneRevision, StructuralScene};
@@ -81,6 +82,7 @@ pub struct SceneInput<'a> {
     pub report: &'a CheckReport,
     pub placements: &'a [Placement],
     pub revision: SceneRevision,
+    pub load_case: Option<&'a str>,
 }
 
 /// 🧱️ Number of bond units in the projected document before further walls use joint lines only.
@@ -89,14 +91,21 @@ pub const UNIT_BUDGET: usize = 3_000;
 /// 🧱️ Number of bed-joint lines, besides those of the walls with bond units, before further walls carry no bond entity.
 pub const JOINT_BUDGET: usize = 3_000;
 
-/// 🎬️ The complete scene of one document revision: deterministic, locale-free, validated by the golden and law tests; the same fragments the live scene assembles per wall.
-pub fn project(input: &SceneInput) -> StructuralScene {
-    project_whole::<En1996Kit>(&KitDoc { snapshot: input.document, placements: input.placements, view: scene::projection::ViewOptions::none() }, input.report, input.revision.clone())
+/// 👁️ The view options that show the load case `load_case`; without one every wall shows its first load case.
+pub fn view_showing(load_case: Option<&str>) -> ViewOptions {
+    ViewOptions::default().with_some(ViewKey::Combination, load_case.map(|id| ViewValue::Id(id.to_owned())))
 }
 
-/// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads.
+/// 🎬️ The complete scene of one document revision: deterministic, locale-free, validated by the golden and law tests; the same fragments the live scene assembles per wall.
+pub fn project(input: &SceneInput) -> StructuralScene {
+    project_whole::<En1996Kit>(&KitDoc { snapshot: input.document, placements: input.placements, view: &view_showing(input.load_case) }, input.report, input.revision.clone())
+}
+
+/// 🧩️ The part of the scene of `input` that belongs to `part`; `input.report` may be restricted to the rows the part reads. A wall or chase with a number outside its schema bound keeps its place in the layout but is not drawn.
 pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
     let layout = Layout::of(input.document, input.placements);
+    let drawn = kit::drawable(input.document);
+    let input = &SceneInput { document: &drawn, report: input.report, placements: input.placements, revision: input.revision, load_case: input.load_case };
     let mut out = Out::scoped(part);
     walls::project(input, &layout, &mut out);
     bond::project(input, &layout, &mut out);
@@ -121,7 +130,7 @@ pub fn fragment(input: &SceneInput, part: Part<'_>) -> Fragment {
 pub struct En1996Kit;
 
 fn input_of<'a>(doc: &KitDoc<'a, En1996Snapshot>, report: &'a CheckReport) -> SceneInput<'a> {
-    SceneInput { document: doc.snapshot, report, placements: doc.placements, revision: SceneRevision { document_seq: 0, report_seq: 0 } }
+    SceneInput { document: doc.snapshot, report, placements: doc.placements, revision: SceneRevision { document_seq: 0, report_seq: 0 }, load_case: doc.view.combination() }
 }
 
 impl SceneKit for En1996Kit {
@@ -166,19 +175,33 @@ live_scene!(pub mod live = Kit<En1996Kit>);
 
 /// ⚡️ The scene editor and viewer paint: per-wall fragments from the retained live scene, so an edit re-projects only the walls it touches; a projection the validator refuses falls back to the plain pass.
 pub fn live_scene_of(document: &En1996Snapshot, report: &CheckReport) -> StructuralScene {
+    live_scene_showing(document, report, None)
+}
+
+/// 🏋️ [`live_scene_of`] with the load case the selection names: its floor span is drawn on every wall that has it.
+pub fn live_scene_showing(document: &En1996Snapshot, report: &CheckReport, load_case: Option<&str>) -> StructuralScene {
     let placements = projection_kit::placements_of(document);
     let revision = projection_kit::revision_of(document, &placements, report);
     let ctx = ProjectionContext::new(revision.document_seq, Lod::Lod1);
-    live::scene(&KitDoc { snapshot: document, placements: &placements, view: scene::projection::ViewOptions::none() }, report, &ctx).unwrap_or_else(|_| project(&SceneInput { document, report, placements: &placements, revision }))
+    live::scene(&KitDoc { snapshot: document, placements: &placements, view: &view_showing(load_case) }, report, &ctx).unwrap_or_else(|refused| scene::projection::refusal::noted(project(&SceneInput { document, report, placements: &placements, revision, load_case }), &refused, &[]))
+}
+
+/// 🏋️ The wall and the id of the load case the selection names; a selected wall is asked before the others, because load case ids repeat from wall to wall.
+pub fn chosen_load_case<'a>(document: &'a En1996Snapshot, selected: &[String]) -> Option<(&'a str, &'a str)> {
+    let picked = |wall: &model::MasonryWall| selected.iter().any(|id| projection_kit::base_id(id) == wall.id);
+    let chosen = |wall: &'a model::MasonryWall| kit::selected_load_case(wall, selected).map(|(_, case)| (wall.id.as_str(), case.id.as_str()));
+    document.walls.iter().filter(|wall| picked(wall)).find_map(chosen).or_else(|| document.walls.iter().find_map(chosen))
 }
 
 fn summary(input: &SceneInput) -> LocalizedCopy {
     let d = input.document;
-    let worst = input.report.summary.worst_utilization;
+    let worst = projection_kit::worst_percent(input.report);
     let openings: usize = d.walls.iter().map(|w| w.openings.len()).sum();
+    let count = |n: usize, one: &str, many: &str| format!("{n} {}", if n == 1 { one } else { many });
+    let (walls, storeys) = (d.walls.len(), d.storeys as usize);
     LocalizedCopy::new(
-        format!("EN 1996 masonry model with {} walls, {} openings and {} storeys; worst utilisation {:.0} %.", d.walls.len(), openings, d.storeys, worst * 100.0),
-        format!("EN-1996-Mauerwerksmodell mit {} Wänden, {} Öffnungen und {} Geschossen; größte Ausnutzung {:.0} %.", d.walls.len(), openings, d.storeys, worst * 100.0),
+        format!("EN 1996 masonry model with {}, {} and {}; worst utilisation {worst}.", count(walls, "wall", "walls"), count(openings, "opening", "openings"), count(storeys, "storey", "storeys")),
+        format!("EN-1996-Mauerwerksmodell mit {}, {} und {}; größte Ausnutzung {worst}.", count(walls, "Wand", "Wänden"), count(openings, "Öffnung", "Öffnungen"), count(storeys, "Geschoss", "Geschossen")),
     )
 }
 
@@ -192,6 +215,10 @@ mod unit;
 #[cfg(test)]
 #[path = "🧪️tests/🔬️live/🦀️.rs"]
 mod live_law;
+
+#[cfg(test)]
+#[path = "🧪️tests/🌍️web-page/🦀️.rs"]
+mod web_page_law;
 
 #[cfg(test)]
 #[path = "🧪️tests/🗂️cases/🦀️.rs"]

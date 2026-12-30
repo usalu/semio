@@ -1,0 +1,20 @@
+# Recursive projection quote audit
+
+Read-only live-source audit, 2026-12-28. No production source changed or build run.
+
+The Note release dependency closure includes `semio-s-artifact-stdio-semio-document-snapshot` (lock traversal run 20261228T161425973Z-85540-6wzbtt). Its authored `DocBlock` in `✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/📑️document/🧬️schema/📸️snapshot/🦀️.rs:86` and :110 has two recursive alternatives with matching ordinal-zero prefixes:
+
+- `Quote.blocks: Vec<DocBlock>` through a block and statement index.
+- `Table.rows: Vec<DocTableRow>`, first row's `cells: Vec<DocTableCell>`, first cell's block of `Vec<DocBlock>`.
+
+Both derive `DslEnum` or `DslRecord` as appropriate. The generated `DslVariants::projected_variant_work_bound` in `🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/🚦️emitters/🦀️.rs:291` eagerly computes the array element for each variant before taking the maximum. The field-bound generator in `…/🧹️lifecycle-codegen/🦀️.rs:140` and :185–212 consumes three all-zero indices for a Quote recursion and seven for a Table recursion. `…/🏗️record-field-codegen/🦀️.rs:55` avoids a duplicate block wrapper for block statements. Thus a direct quote on an all-zero path satisfies at least T(n) = 1 + T(n−3) + T(n−7), with absent terms at short paths, despite following only one actual value branch. Simple independent recurrence evaluation (run 20261228T161958613Z-96563-hpl8da) gives 55 calls at n=24, 1,909 at n=48 and 20,229 at n=64. These are counts from a mathematical model, not benchmark measurements, and exclude other per-variant work. A document consisting of recursively nested first-child Quote blocks supplies a valid all-zero relative value path; the existing SQLite native test constructs nested Quote values at `…/📑️document/🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs:45`.
+
+## Reachability boundary
+
+Note's registered `NoteIntoDocument` at `✏️s/🔌️plugins/🗒️note/🗿️artifacts/🗒️note/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🦀️.rs:299` converts and invokes `ArtifactPack::encode_pack` (`…/🚪️io/🧿️semio-hubs/🦀️.rs:752`). The implementation is supplied by `semio_snapshot_record_pack!` (`…/📑️document/🚪️io/💾️binary/📸️snapshot/🦀️.rs:21`); the macro in `…/✉️base/🦀️.rs:159` first materializes `__dsl_to_record()`, then calls `encode_document`. Its controlled `record_binary` also materializes the record. The document's SQLite native binary encoder calls that `record_binary`. These paths do not establish use of the borrowed funded projection cursor. The defect is therefore demonstrated for a real release schema's generated static quotation, but an interactive Note or Flow operation reaching that particular quote remains unproven.
+
+## Possible bounded context
+
+A context owned by each top-level quotation could memoize a complete typed query: authenticated concrete authored type identity, remaining suffix offset in the original path, view versus key, and key index when relevant. Entries must store success or the exact refusal; unknown owners must remain fail-closed. Same type and suffix can be reused across variant alternatives. In-progress reentry for the same query must refuse a non-progress cycle. A bounded table requires an explicit funded/caller-owned capacity and a defined overflow refusal or resumable continuation; it must not silently fall back to exponential recomputation. Avoid heap allocation inside an unfunded quote, raw pointer identity, and treating a bare type-name string as unique; generic instantiations and lifetimes need a sound identity contract. Memoization alone does not fund or yield the work of filling the table; a production design must account for quotation progress and cancellation as well as value access.
+
+Before changing that API, a focused Rust test should call the real generated `DocBlock` quote on zero suffixes and instrument its variant evaluations, verify exact bounds and path/unsupported error equivalence, and compare growth against a neutral dynamic-programming oracle. Add a separate actual funded-cursor test only after a release-reachable caller is identified. No such compiled or runtime witness was run in this audit.

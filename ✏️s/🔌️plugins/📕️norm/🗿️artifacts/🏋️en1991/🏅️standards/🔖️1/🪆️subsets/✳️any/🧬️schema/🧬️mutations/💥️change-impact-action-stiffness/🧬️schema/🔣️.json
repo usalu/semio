@@ -31,6 +31,7 @@
     },
     "newStiffness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Equivalent stiffness k (0 = registry value)",

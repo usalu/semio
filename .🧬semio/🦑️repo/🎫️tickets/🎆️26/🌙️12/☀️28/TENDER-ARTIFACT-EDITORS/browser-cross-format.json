@@ -1,0 +1,50 @@
+{
+  "title": "Werkhof Zürich",
+  "number": "ZH-018",
+  "client": "Stadt Zürich",
+  "currency": "CHF",
+  "date": "2026-03-05",
+  "tax": 8.1,
+  "items": [
+    {
+      "id": "section",
+      "code": "999",
+      "title": "Werkhof",
+      "description": "",
+      "unit": "",
+      "kind": "section",
+      "quantity": 0,
+      "price": 0
+    },
+    {
+      "id": "group",
+      "code": "999.199",
+      "title": "Rückbau und Kontrolle",
+      "description": "",
+      "unit": "",
+      "kind": "section",
+      "quantity": 0,
+      "price": 0
+    },
+    {
+      "id": "work",
+      "code": "999.199.901",
+      "title": "Rückbau",
+      "description": "Rückbau.\nMaterial trennen.",
+      "unit": "kg",
+      "kind": "item",
+      "quantity": 12.34,
+      "price": 19.85
+    },
+    {
+      "id": "inspection",
+      "code": "999.199.902",
+      "title": "Kontrolle",
+      "description": "Mass prüfen.",
+      "unit": "h",
+      "kind": "item",
+      "quantity": 2,
+      "price": 100
+    }
+  ]
+}

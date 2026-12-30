@@ -1,0 +1,7 @@
+# Playground model export geometry quality
+
+Detailed GLB and FBX exports will expose the existing authored and fine model geometry presets. Quick exports and the interactive viewer retain authored geometry. JSON continues to export the full neutral document without a geometry selector. Fine exports must rebuild the selected composition from authored assets: the viewer document contains resolved meshes and cannot be retessellated faithfully.
+
+The shared composition preparation must reproduce the viewer's selected placements, style, scene, timeline, route playback, clip windows, floor and all model modes. Share that preparation with the viewer so that the two paths cannot drift. Apply the existing `exportQuality` function at scene resolution and include the preset in the preparation cache key. Preserve explicitly authored segment counts. The fine export prepares and encodes in a worker; terminate the worker on cancellation, and report preparation and encoding progress as a single monotonic operation. Authored exports can continue encoding the viewer document.
+
+Validation compares authored and fine exports from a composition containing adaptive and extruded geometry. An independent Three.js GLB and FBX reader must see increased adaptive mesh triangles, unchanged extruded mesh triangles, and equivalent transforms and animation. Verify defaults, language labels, JSON and quick export behavior, progress, and cancellation separately.

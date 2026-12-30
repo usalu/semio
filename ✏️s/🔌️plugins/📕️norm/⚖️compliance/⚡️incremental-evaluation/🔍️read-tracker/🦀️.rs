@@ -170,19 +170,31 @@ fn perturb(value: &DslValue, path: &[String]) -> DslValue {
 
 /// 🕵️ Perturbs every document leaf outside the unit's declared read set and returns the paths whose change altered the unit's output (undeclared reads).
 pub fn audit_reads<D: ToValue + FromValue>(unit: &CheckUnit<D>, document: &D) -> Vec<String> {
+    audit_unit_reads(std::slice::from_ref(unit), document).pop().unwrap_or_default()
+}
+
+/// 🗂️ [`audit_reads`] of every unit of one document, one row per unit: each changed document is built once and shared by all units that do not declare the changed leaf.
+pub fn audit_unit_reads<D: ToValue + FromValue>(units: &[CheckUnit<D>], document: &D) -> Vec<Vec<String>> {
     let value = document.to_value();
-    let baseline = unit.execute(document);
+    let baselines: Vec<_> = units.iter().map(|unit| unit.execute(document)).collect();
+    let mut undeclared = vec![Vec::new(); units.len()];
     let mut leaves = Vec::new();
     leaf_paths(&value, &mut Vec::new(), &mut leaves);
-    leaves
-        .into_iter()
-        .map(|leaf| leaf.join("."))
-        .filter(|path| !unit.reads.covers(path))
-        .filter(|path| {
-            let segments: Vec<String> = path.split('.').map(str::to_owned).collect();
-            D::from_value(perturb(&value, &segments)).map(|changed| unit.execute(&changed) != baseline).unwrap_or(false)
-        })
-        .collect()
+    for leaf in leaves {
+        let path = leaf.join(".");
+        let outside: Vec<usize> = (0..units.len()).filter(|&index| !units[index].reads.covers(&path)).collect();
+        if outside.is_empty() {
+            continue;
+        }
+        let segments: Vec<String> = path.split('.').map(str::to_owned).collect();
+        let Ok(changed) = D::from_value(perturb(&value, &segments)) else { continue };
+        for index in outside {
+            if units[index].execute(&changed) != baselines[index] {
+                undeclared[index].push(path.clone());
+            }
+        }
+    }
+    undeclared
 }
 
 /// 🎲️ Deterministic single-leaf edit of `document` chosen by `seed` (numbers shift, flags flip, text changes); `None` when the edited value is not a valid document.

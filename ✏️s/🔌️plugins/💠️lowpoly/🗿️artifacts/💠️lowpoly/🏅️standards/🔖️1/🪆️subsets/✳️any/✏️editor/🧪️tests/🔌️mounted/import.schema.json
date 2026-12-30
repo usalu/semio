@@ -4,7 +4,8 @@
   "additionalProperties": false,
   "required": [
     "version",
-    "action",
+    "command",
+    "importCommands",
     "name",
     "source",
     "paddingLine",
@@ -17,8 +18,11 @@
     "version": {
       "const": 1
     },
-    "action": {
+    "command": {
       "const": "importMeshFile"
+    },
+    "importCommands": {
+      "const": ["importMeshFile", "importPaintTexture", "importSnapshotJson", "replaceSnapshotJson"]
     },
     "name": {
       "type": "string",

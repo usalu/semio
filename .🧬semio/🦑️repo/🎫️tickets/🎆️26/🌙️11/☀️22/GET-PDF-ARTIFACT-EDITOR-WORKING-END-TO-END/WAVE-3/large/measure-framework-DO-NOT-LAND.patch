@@ -1,0 +1,24 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
+@@ -51,7 +51,10 @@
+         Self { copied_items: self.copied_items.saturating_add(other.copied_items), copied_bytes: self.copied_bytes.saturating_add(other.copied_bytes), retained_capacity_bytes: self.retained_capacity_bytes.saturating_add(other.retained_capacity_bytes), released_bytes: self.released_bytes.saturating_add(other.released_bytes) }
+     }
+ 
++    #[track_caller]
+     pub fn checked_add(self, other: Self) -> Result<Self, ValueError> {
++        let total = self.copied_bytes as u64 + other.copied_bytes as u64;
++        if total >> 26 != self.copied_bytes as u64 >> 26 { eprintln!("ACCUMULATOR {} copy {total} (+{}) past_u32 {}", std::panic::Location::caller(), other.copied_bytes, total > u64::from(u32::MAX)); }
+         Ok(Self {
+             copied_items: self.copied_items.checked_add(other.copied_items).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone item progress overflow"))?,
+             copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone byte progress overflow"))?,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs
+@@ -310,6 +310,8 @@
+             self.fail("natural-file import completion remains rejected");
+             return Ok(None);
+         }
++        static REPORTED: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(u8::MAX);
++        if REPORTED.swap(self.stage as u8, std::sync::atomic::Ordering::Relaxed) != self.stage as u8 && std::env::var_os("SEMIO_PDF_OPEN_FILE").is_some() { eprintln!("STAGE {} begins", self.stage as u8); }
+         match self.stage {
+             NaturalFileImportStage::Account => {
+                 cx.set_stage("natural-file-import-account");

@@ -46,7 +46,24 @@
         "properties": {
           "vertex": {
             "type": "integer",
-            "minimum": 0
+            "minimum": 0,
+            "x-semio-ui": {
+              "widget": "reference",
+              "role": "target",
+              "label": {
+                "en": "Vertex",
+                "de": "Eckpunkt"
+              },
+              "description": {
+                "en": "The vertex whose position is set.",
+                "de": "Der Eckpunkt, dessen Position gesetzt wird."
+              },
+              "ref": {
+                "kind": "vertex",
+                "domain": "mesh",
+                "granularity": "vertex"
+              }
+            }
           },
           "position": {
             "type": "array",
@@ -59,7 +76,6 @@
         }
       },
       "x-semio-ui": {
-        "widget": "list",
         "role": "value",
         "label": {
           "en": "Positions",
@@ -79,7 +95,7 @@
         "$ref": "https://json.schemas.assets.semio-tech.com/s/lowpoly/lowpoly/mesh/schema.json#/properties/attributes/items"
       },
       "x-semio-ui": {
-        "widget": "list",
+        "widget": "hidden",
         "role": "value",
         "label": {
           "en": "Normal channels",
@@ -97,7 +113,7 @@
       "type": "string",
       "x-semio-ui": {
         "widget": "hidden",
-        "role": "target",
+        "role": "value",
         "label": {
           "en": "Topology",
           "de": "Topologie"

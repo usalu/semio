@@ -1,0 +1,127 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/📐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/📐️geometry/🦀️.rs
+@@ -66,6 +66,33 @@
+     let top = vertices.iter().map(|vertex| dot(*vertex, v)).fold(f64::NEG_INFINITY, f64::max);
+     let start = (0..vertices.len()).filter(|index| top - dot(vertices[*index], v) <= VERTEX_HEIGHT_TIE_M).min_by(|a, b| dot(vertices[*a], u).total_cmp(&dot(vertices[*b], u))).unwrap_or(0);
+     vertices[start..].iter().chain(&vertices[..start]).copied().collect()
++}
++
++
++/// 📐️ Width of a planar, upright, host-aligned rectangular aperture in the host basis.
++pub fn rectangular_aperture_width(host: &[Vec3], corners: &[Vec3]) -> Option<f64> {
++    if corners.len() != 4 || host.iter().chain(corners).flatten().any(|value| !value.is_finite()) { return None; }
++    let normal = surface_normal(host)?;
++    if norm(cross([0.0, 0.0, 1.0], normal)) <= 1e-12 { return None; }
++    let (u, v) = surface_basis(normal);
++    let origin = *host.first()?;
++    let projected: [(f64, f64); 4] = std::array::from_fn(|index| {
++        let p = sub(corners[index], origin);
++        (dot(p, u), dot(p, v))
++    });
++    let tolerance = 1e-8;
++    if corners.iter().any(|point| dot(sub(*point, origin), normal).abs() > tolerance) || projected.iter().any(|(x, y)| !x.is_finite() || !y.is_finite()) { return None; }
++    let (xmin, xmax, ymin, ymax) = projected.iter().fold((f64::INFINITY, f64::NEG_INFINITY, f64::INFINITY, f64::NEG_INFINITY), |(xmin, xmax, ymin, ymax), (x, y)| (xmin.min(*x), xmax.max(*x), ymin.min(*y), ymax.max(*y)));
++    let (width, height) = (xmax - xmin, ymax - ymin);
++    if !width.is_finite() || !height.is_finite() || width <= tolerance || height <= tolerance { return None; }
++    let mut labels = [0u8; 4];
++    for (index, (x, y)) in projected.into_iter().enumerate() {
++        let horizontal = if (x - xmin).abs() <= tolerance { 0u8 } else if (x - xmax).abs() <= tolerance { 1u8 } else { return None };
++        let vertical = if (y - ymin).abs() <= tolerance { 0u8 } else if (y - ymax).abs() <= tolerance { 2u8 } else { return None };
++        labels[index] = horizontal | vertical;
++    }
++    if (0..4).any(|i| (labels[i] ^ labels[(i + 1) % 4]).count_ones() != 1) || (0..4).any(|i| (i + 1..4).any(|j| labels[i] == labels[j])) { return None; }
++    Some(width)
+ }
+ 
+ /// 🪟️ Declared convention #2 — the polygon of window `index` of `count` on `host`: the aperture's
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -509,8 +509,11 @@
+                     ],
+                 ));
+             }
+-            if window.fin_depth_m > 0.0 {
+-                let height = if window.height_m > 0.0 { window.height_m } else { (window.area_m2 / APERTURE_ASPECT).sqrt() };
++            if window.fin_depth_m != 0.0 {
++                let Some(width) = rectangular_aperture_width(&surface.vertices_m, &rectangle).filter(|width| window.fin_depth_m.is_finite() && window.fin_depth_m > 0.0 && window.fin_offset_m.is_finite() && (window.fin_depth_m / width).is_finite()) else {
++                    diagnostics.push(notice("epjson.shading.fin-unsupported", "Shading:Fin:Projection", &name, "a rectangular planar aperture is required for fin projection", "für die Projektion der Seitenlamellen ist ein rechteckiges ebenes Fenster erforderlich"));
++                    continue;
++                };
+                 fins.push(entry(
+                     format!("{name} Fins"),
+                     [
+@@ -519,12 +522,12 @@
+                         field("left_distance_above_top_of_window", 0.0),
+                         field("left_distance_below_bottom_of_window", 0.0),
+                         field("left_tilt_angle_from_window_door", 90.0),
+-                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
++                        field("left_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
+                         field("right_extension_from_window_door", window.fin_offset_m),
+                         field("right_distance_above_top_of_window", 0.0),
+                         field("right_distance_below_bottom_of_window", 0.0),
+                         field("right_tilt_angle_from_window_door", 90.0),
+-                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / height),
++                        field("right_depth_as_fraction_of_window_door_width", window.fin_depth_m / width),
+                     ],
+                 ));
+             }
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs
+@@ -22,7 +22,7 @@
+ //! @see https://energyplus.readthedocs.io/en/latest/schema.html
+ //! @see ../../../../../../../../../../../../.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/ENERGY-PLUGIN-END-TO-END/📓️w6-epjson-io.md
+ use crate::air_exchange::InfiltrationMethod;
+-use crate::export::epjson::{glazing_material_name, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, CONTRACT_OUTPUT_VARIABLES, DUAL_SETPOINT_CONTROL_SCHEDULE};
++use crate::export::epjson::{glazing_material_name, rectangular_aperture_width, surface_basis, surface_normal, CONSTANT_DESIGN_FLOW_COEFFICIENTS, CONTRACT_OUTPUT_METERS, CONTRACT_OUTPUT_VARIABLES, DUAL_SETPOINT_CONTROL_SCHEDULE};
+ use crate::export::report::notice;
+ use semio_framework_diagnostic::notice::{Notice, Noticed};
+ use crate::model::{
+@@ -551,7 +551,28 @@
+         };
+         let area = if corners.len() == 4 { distance(corners[0], corners[1]) * distance(corners[1], corners[2]) } else { crate::geometry::surface_area_m2(&corners) };
+         let overhang = overhangs.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
+-        let fin = fins.iter().find(|(_, shade)| text(shade, "window_or_door_name") == Some(name));
++        let mut matching_fins = fins.iter().filter(|(_, shade)| name_matches(name, text(shade, "window_or_door_name")));
++        let fin_shape = matching_fins.next();
++        let duplicate_fin = matching_fins.next().is_some();
++        let fin_width = fin_shape.and_then(|_| rectangular_aperture_width(&host.vertices_m, &corners));
++        let fin = fin_shape.filter(|(_, shade)| {
++            let Some(left) = number(shade, "left_depth_as_fraction_of_window_door_width") else { return false };
++            let Some(right) = number(shade, "right_depth_as_fraction_of_window_door_width") else { return false };
++            let Some(left_offset) = number(shade, "left_extension_from_window_door") else { return false };
++            let Some(right_offset) = number(shade, "right_extension_from_window_door") else { return false };
++            let Some(above_left) = number(shade, "left_distance_above_top_of_window") else { return false };
++            let Some(below_left) = number(shade, "left_distance_below_bottom_of_window") else { return false };
++            let Some(above_right) = number(shade, "right_distance_above_top_of_window") else { return false };
++            let Some(below_right) = number(shade, "right_distance_below_bottom_of_window") else { return false };
++            let tilt = |key| match shade.get(key) { Some(value) => value.as_f64(), None => Some(90.0) };
++            [left, right, left_offset, right_offset, above_left, below_left, above_right, below_right].iter().all(|value| value.is_finite())
++                && left >= 0.0 && left == right && left_offset == right_offset && [above_left, below_left, above_right, below_right].iter().all(|value| *value == 0.0)
++                && tilt("left_tilt_angle_from_window_door") == Some(90.0) && tilt("right_tilt_angle_from_window_door") == Some(90.0)
++                && fin_width.is_some_and(|width| (left * width).is_finite()) && !duplicate_fin
++        });
++        if fin_shape.is_some() && fin.is_none() {
++            diagnostics.push(notice("epjson.shading.fin-unsupported", "Shading:Fin:Projection", name, "fin projection skipped because its geometry or fields are unsupported", "Seitenlamellen wurden wegen nicht unterstützter Geometrie oder Felder übersprungen"));
++        }
+         model.fenestrations.push(Fenestration {
+             id: EntityId(FENESTRATION_BASE + index as u32),
+             name: name.to_string(),
+@@ -566,15 +587,15 @@
+             divider_conductance_w_k: 0.0,
+             overhang_depth_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "depth_as_fraction_of_window_door_height", 0.0) * height),
+             overhang_offset_m: overhang.map_or(0.0, |(_, shade)| number_or(shade, "height_above_window_or_door", 0.0)),
+-            fin_depth_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * height),
+-            fin_offset_m: fin.map_or(0.0, |(_, shade)| number_or(shade, "left_extension_from_window_door", 0.0)),
++            fin_depth_m: fin.zip(fin_width).map_or(0.0, |((_, shade), width)| number_or(shade, "left_depth_as_fraction_of_window_door_width", 0.0) * width),
++            fin_offset_m: fin.filter(|_| fin_width.is_some()).map_or(0.0, |(_, shade)| number_or(shade, "left_extension_from_window_door", 0.0)),
+             glazing_construction_id,
+             vertices_m: corners,
+         });
+     }
+     for kind in ["Shading:Overhang:Projection", "Shading:Fin:Projection"] {
+         for (name, fields) in objects(root, kind) {
+-            if !model.fenestrations.iter().any(|window| text(fields, "window_or_door_name") == Some(window.name.as_str())) {
++            if !model.fenestrations.iter().any(|window| name_matches(&window.name, text(fields, "window_or_door_name"))) {
+                 diagnostics.push(notice("epjson.shading.unknown-window", kind, name, "skipped, its window is not imported", "übersprungen, sein Fenster wurde nicht übernommen"));
+             }
+         }

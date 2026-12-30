@@ -1,0 +1,5 @@
+# Current release provenance timing
+
+At 19:47 UTC Block run 20261229T185840925Z-18285-i7qcdi had 294 provenance lines and advanced to the exclusive descriptor emitter activity. Puzzle run 20261229T185901224Z-23157-nnhijp had 315 such lines. Recent rows each report one file operation and current bytes, not a global done/total count, so they cannot estimate completion percentage.
+
+The observed invocation attestation owner uses per-invocation observations, resource lease cancellation and deadline, physical ownership, generated-source verification and source recheck before receipt consumption. Native receipt retention batches 32 retained files per storage recheck window; that is not proof of a global scan lease. A future optimization could batch independent record reads within the same invocation custody window, retaining per-file identity and final rechecks. Cross-invocation reuse requires proven identical immutable inputs, directory rosters and ownership; separate current snapshots do not establish that. No tooling or builds changed.

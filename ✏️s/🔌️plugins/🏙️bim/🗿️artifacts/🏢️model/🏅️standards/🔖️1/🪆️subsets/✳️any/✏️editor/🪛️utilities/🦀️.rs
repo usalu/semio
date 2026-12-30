@@ -148,7 +148,7 @@ pub fn initial() -> Option<UtilityRef> {
 
 /// 🪛️ The utility a view has armed, else the default.
 pub fn active(view_state: &semio_plugin::ViewModel) -> &str {
-    view_state.active_utility_id.as_deref().unwrap_or(DEFAULT_UTILITY)
+    view_state.window_utility(None).unwrap_or(DEFAULT_UTILITY)
 }
 
 /// 🖱️ Whether a utility starts a drawing session that needs the 3D window's ground picks (everything but plain selection).

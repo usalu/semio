@@ -40,3 +40,17 @@ The runner uses the repository's existing site promotion verifier both before br
 The runner also requires the served candidate to have exactly the files covered by its publication inventory. An otherwise matching synthetic inventory with an extra served JavaScript file was rejected before browser launch (`20261227T075825136Z-37282-jocp12`). The latest standalone Pages directory still correctly fails the native-only gate (`20261227T075825126Z-37283-26pr1e`).
 
 After recovery of the capability JSON, a read-only scan of 12,673 TypeScript sources checked 3,356 literal relative JSON imports across the framework plugin and artifact roots (`20261227T081529073Z-2839-t5l6vr`). The five outstanding matches were generated-code strings or actual imports in two Forms test suites. The two Flow matches were inside the output template (`20261227T081635087Z-4507-7whdyl`). The Forms fixture imports are being checked for exact recovered bytes independently of the IFC descriptor run.
+
+R174 staged and locally authenticated on December 29 at 12:38 UTC. The mapped CSG primitive type preview, targeted browser export, and preserved open gates are documented in the [R174 release record](ifc-r174-release.md).
+
+R175 staged at 12:46 UTC December 29. Mapped Boolean type previews and independent type section controls passed focused verification. The broad browser sweep is open after the first slice found failures. See the [R175 release record](ifc-r175-release.md).
+
+R176 staged at 12:56 UTC December 29. Type geometry supports distance measurement with section and view reset verified in Chromium. The broader regression sweep remains open. See the [R176 release record](ifc-r176-release.md).
+
+R177 staged at 13:02 UTC December 29. The full standalone inventory passed 71 checks across 57 files and 716 assertions; the duplicate-draft fix passed browser and focused checks. Owner-native acceptance and shared multi-user evidence remain open. See the [R177 release record](ifc-r177-release.md).
+
+R178 staged at 13:11 UTC December 29. Native custom-property and wall-opening creation consume their submitted drafts and pass the actual browser navigation and export check. See the [R178 release record](ifc-r178-release.md).
+
+R179 staged at 13:18 UTC December 29. Straight swept disks and hollow pipes are verified in placed and mapped type previews. See the [R179 release record](ifc-r179-release.md).
+
+R180 staged at 13:30 UTC December 29. Optimized section visibility and projection preserve both directions and the native download. See the [R180 release record](ifc-r180-release.md).

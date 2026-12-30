@@ -1,0 +1,50 @@
+{
+  "cases": [
+    {
+      "name": "first header backward",
+      "at": {
+        "row": -1,
+        "col": 0
+      },
+      "shift": true,
+      "prevented": false,
+      "next": null
+    },
+    {
+      "name": "last cell forward",
+      "at": {
+        "row": 1,
+        "col": 1
+      },
+      "shift": false,
+      "prevented": false,
+      "next": null
+    },
+    {
+      "name": "interior forward",
+      "at": {
+        "row": 0,
+        "col": 0
+      },
+      "shift": false,
+      "prevented": true,
+      "next": {
+        "row": 0,
+        "col": 1
+      }
+    },
+    {
+      "name": "row transition backward",
+      "at": {
+        "row": 0,
+        "col": 0
+      },
+      "shift": true,
+      "prevented": true,
+      "next": {
+        "row": -1,
+        "col": 1
+      }
+    }
+  ]
+}

@@ -3,6 +3,19 @@
 use super::*;
 
 #[cfg(not(target_arch = "wasm32"))]
+fn mounted_export_command(owner: &semio_framework::manifest::CommandOwnerAddress, command: &str, plugin: &str, app: &str) -> bool {
+    use semio_framework::manifest::CommandOwnerAddress;
+    (command == "exportBrepSource" || command == "openImportBrep" && plugin == "block" && app == "s.block.block3d@1/*#editor") && match owner {
+        CommandOwnerAddress::App { plugin_id, app_id } | CommandOwnerAddress::Mode { plugin_id, app_id, .. } => plugin_id == plugin && app_id == app,
+        _ => false,
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[path = "mounted-command-tests.rs"]
+mod mounted_command_tests;
+
+#[cfg(not(target_arch = "wasm32"))]
 #[path = "🎛️handle-doors.rs"]
 mod handle_doors;
 
@@ -70,6 +83,35 @@ pub struct ProgramBridgeEntry {
     fixture_publications: Option<fn(u32) -> Vec<OperationPublication>>,
     #[cfg(any(test, feature = "testkit"))]
     fixture_document: Option<ProgramFixtureDocument>,
+}
+
+/// 🪪️ A mounted operation witness tied to its bridge generation.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativeOperationWitness { program: ProgramBridgeEntry, operation: semio_renderer_wgpu_kernel_pool::OperationWitness }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativeOperationWitness {
+    /// 🔎️ Rechecks the component generation and the original operation custody.
+    pub fn is_live(&self) -> bool { self.program.native_generation_is_active() && self.operation.is_live() }
+
+    pub(crate) fn into_custody(self) -> semio_renderer_wgpu_kernel_pool::OperationWitness { self.operation }
+}
+
+/// 🪟️ A locally admitted native component and its exact mounted window.
+#[cfg(not(target_arch = "wasm32"))]
+pub struct NativePickerOwner { program: ProgramBridgeEntry, instance: u32, window: String, witness: crate::NativeWindowWitness }
+
+#[cfg(not(target_arch = "wasm32"))]
+impl NativePickerOwner {
+    /// 🔎️ Rechecks generation, mounted actor and the original window scope.
+    pub fn is_live(&self) -> bool {
+        self.program.has_native_generation_lease() && self.program.native_generation_is_active()
+            && semio_renderer_wgpu_kernel_pool::owns_operation_activation(self.instance, &self.program.native_identity)
+            && self.witness.matches(self.instance, &self.window)
+    }
+
+    /// 🎯️ Checks that the live owner belongs to the exact actor instance.
+    pub fn owns_instance(&self, instance: u32) -> bool { self.instance == instance && self.is_live() }
 }
 
 /// 🧪️ A law's stand-in for a program's document doors: loading an archive and answering the history snapshot.
@@ -322,7 +364,14 @@ impl ProgramBridgeEntry {
                 Ok(instance_id)
             }
             #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { client, wasm_path } => client.create_app_with_purpose_and_generation(wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id), self.component_sha256.as_deref(), semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, self.native_generation_lease.clone()).await.map_err(ProgramFault::from),
+            ProgramBridgeBackend::Wasm { client, wasm_path } => {
+                let instance = client.create_app_with_purpose_and_generation(wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id), self.component_sha256.as_deref(), semio_framework::kernel::ActorInstanceOpenPurpose::Ordinary, self.native_generation_lease.clone()).await.map_err(ProgramFault::from)?;
+                if !semio_renderer_wgpu_kernel_pool::activate_operation_custody(instance, &self.native_identity, app_id) {
+                    client.destroy_app(instance);
+                    return Err(ProgramFault::from("native operation activation is already owned"));
+                }
+                Ok(instance)
+            },
         }
     }
 
@@ -335,6 +384,7 @@ impl ProgramBridgeEntry {
             }
             #[cfg(not(target_arch = "wasm32"))]
             ProgramBridgeBackend::Wasm { client, .. } => {
+                semio_renderer_wgpu_kernel_pool::retire_operation_custody(instance_id, &self.native_identity);
                 wasm_program_exchange::forget_ephemeral_snapshot(instance_id);
                 native_handle_doors::forget_document_pack(instance_id);
                 crate::native_query_replies::retire_owner(&self.plugin_id, instance_id);
@@ -357,7 +407,21 @@ impl ProgramBridgeEntry {
                 result
             }
             #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::handle_action(client, instance_id, action_json, view_state).await,
+            ProgramBridgeBackend::Wasm { client, .. } => {
+                let action: semio_framework::manifest::ActionInvocation = semio_framework_pack_json::from_json_str(action_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| ProgramFault::from(error.to_string()))?;
+                let owned = action.address.plugin_id == self.plugin_id && self.native_generation_is_active();
+                if owned && action.address.action_id == "cancelTypedOperation" {
+                    let read = |key| {
+                        let text = action.arguments.get(key)?.as_str()?;
+                        (text.len() == 16 && text.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))).then(|| u64::from_str_radix(text, 16).ok()).flatten()
+                    };
+                    if let Some((operation, generation)) = read("operationId").zip(read("generation")) {
+                        semio_renderer_wgpu_kernel_pool::cancel_operation_custody(instance_id, &self.native_identity, &action.address.app_id, operation, generation);
+                    }
+                }
+                let result = wasm_program_exchange::handle_action(client, instance_id, action_json, view_state).await?;
+                Ok(result)
+            },
         }
     }
 
@@ -420,6 +484,26 @@ impl ProgramBridgeEntry {
         match &self.backend {
             ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::handle_invocation(client, instance_id, invocation, view_state).await,
         }
+    }
+
+    /// 🌱️ Records an export birth only from the Shell's exact mounted command route.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub async fn handle_mounted_command(&self, instance_id: u32, app_id: &str, invocation: &semio_framework::manifest::CommandInvocation, view_state: &ViewModel, window: Option<crate::NativeWindowWitness>) -> Result<semio_framework::kernel::InvocationResult, ProgramFault> {
+        let eligible = self.native_generation_is_active() && mounted_export_command(&invocation.address.owner, &invocation.address.command_id, &self.plugin_id, app_id);
+        let result = self.handle_command_invocation(instance_id, invocation, view_state).await?;
+        if eligible && self.native_generation_is_active() {
+            let decimal = |key| {
+                let text = result.output.get(key)?.as_str()?;
+                let value: u64 = text.parse().ok()?;
+                (text == value.to_string()).then_some(value)
+            };
+            if let Some((operation, generation)) = decimal("operationId").zip(decimal("generation")) {
+                if semio_renderer_wgpu_kernel_pool::record_operation_birth(instance_id, &self.native_identity, app_id, operation, generation) {
+                    if let Some(window) = window { semio_renderer_wgpu_kernel_pool::bind_operation_window(instance_id, &self.native_identity, app_id, operation, generation, window); }
+                }
+            }
+        }
+        Ok(result)
     }
 
     /// 🖱️ On-demand context menu rows for the given surface hit and selection snapshot, asked of the guest through `AppCommand::ContextMenu`.
@@ -560,6 +644,10 @@ impl ProgramBridgeEntry {
             wasm_path, &self.plugin_id, app_id, self.app_document_schema(app_id), self.component_sha256.as_deref(),
             ActorInstanceOpenPurpose::NaturalSource { declaration: declaration.clone(), extent }, self.native_generation_lease.clone(),
         ).await.map_err(|error| error.to_string())?;
+        if !semio_renderer_wgpu_kernel_pool::activate_operation_custody(instance, &self.native_identity, app_id) {
+            client.destroy_app(instance);
+            return Err("native operation activation is already owned".into());
+        }
         retain_instance(instance);
         let prepare = NaturalSourcePrepare { instance_id: instance, seq: sequence, declaration, extent, action: None };
         super::native_natural_source::stream(prepare, source, |event, closing| async move {
@@ -892,18 +980,47 @@ impl ProgramBridgeEntry {
         let (req, wait) = crate::native_query_replies::reserve(&self.plugin_id, instance_id).map_err(ProgramFault::from)?;
         let event = semio_framework::kernel::Event::Request { req, from: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_id.to_string()) }, capability: "current-byte-reference-v1".into(), payload: payload.as_bytes().to_vec() };
         let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
-        let mut outcome = client.exchange_current_byte_query_published(instance_id, event).await?;
-        crate::native_query_replies::route(&self.plugin_id, instance_id, &mut outcome.effects);
-        Ok((wait, outcome))
+        match client.exchange_current_byte_query_published(instance_id, event).await? {
+            Some(outcome) => Ok((wait, outcome)),
+            None => {
+                crate::native_query_replies::discard_declined(&self.plugin_id, instance_id, req, &wait);
+                Err("kernel: query publication was not admitted".into())
+            }
+        }
     }
 
-    /// 🧾 Applies only typed result pages owned and understood by the native settlement route.
+    /// 📥️ Submits a current-byte query only after binding its reserved request to the exact retained terminal.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn settle_native_query_typed(&self, instance_id: u32, outcome: &mut ExchangeOutcome) -> bool {
-        if !semio_renderer_wgpu_program_exchange::native_settlements::accepts(instance_id, &outcome.typed_results) { return false; }
-        semio_renderer_wgpu_program_exchange::native_settlements::observe(instance_id, &outcome.typed_results);
-        outcome.typed_results.clear();
-        true
+    pub async fn begin_native_retained_byte_query(&self, instance_id: u32, payload: &str, handoff: &std::sync::Arc<semio_renderer_wgpu_kernel_pool::RetainedTerminalPage>) -> Result<(crate::native_query_replies::NativeQueryWait, ExchangeOutcome), ProgramFault> {
+        if !self.owns_native_retained_handoff(instance_id, handoff) { return Err("native-query.invalid-owner".into()); }
+        let plan = semio_renderer_wgpu_native_archive::retained_byte_plan::RetainedBytePlan::parse(handoff.page().bytes()).map_err(ProgramFault::from)?;
+        if payload != "identity" && payload != plan.url() { return Err("native-query.invalid-payload".into()); }
+        let (req, wait) = crate::native_query_replies::reserve(&self.plugin_id, instance_id).map_err(ProgramFault::from)?;
+        if !crate::native_query_replies::bind_retained_scope(&self.plugin_id, instance_id, req, &wait, self, std::sync::Arc::clone(handoff)) {
+            crate::native_query_replies::discard_declined(&self.plugin_id, instance_id, req, &wait);
+            return Err("native-query.invalid-owner".into());
+        }
+        let event = semio_framework::kernel::Event::Request { req, from: semio_framework::kernel::MessageEndpoint::Shell { instance: semio_framework::kernel::PluginInstanceId(instance_id.to_string()) }, capability: "current-byte-reference-v1".into(), payload: payload.as_bytes().to_vec() };
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        match client.exchange_current_byte_query_published(instance_id, event).await? {
+            Some(outcome) => Ok((wait, outcome)),
+            None => {
+                crate::native_query_replies::discard_declined(&self.plugin_id, instance_id, req, &wait);
+                Err("kernel: query publication was not admitted".into())
+            }
+        }
+    }
+
+    /// 🧾 Checks typed result pages before releasing their ordered publication.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn accepts_native_query_typed(&self, instance_id: u32, outcome: &ExchangeOutcome) -> bool {
+        semio_renderer_wgpu_program_exchange::native_settlements::accepts(instance_id, &outcome.typed_results)
+    }
+
+    /// 📬 Applies checked result pages after their publication commits.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn observe_native_query_typed(&self, instance_id: u32, pages: &[semio_renderer_wgpu_kernel_protocol::TypedOperationResultPage]) {
+        semio_renderer_wgpu_program_exchange::native_settlements::observe(instance_id, pages);
     }
 
     /// 📬 Takes the pool-owned query outcome without releasing subsequent publications.
@@ -913,28 +1030,83 @@ impl ProgramBridgeEntry {
         client.take_current_byte_query_publication(instance_id)
     }
 
+    /// 🎫️ Returns an intact query lease only when its answer belongs to the bound live operation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn authenticate_native_query_publication(&self, mut lease: crate::NativeQueryPublication, instance: u32, operation: u64, generation: u64) -> Result<crate::NativeQueryPublication, crate::NativeQueryPublication> {
+        let allowed = lease.owns_instance(instance) && self.native_generation_is_active() && lease.outcome_mut().is_some_and(|result| result.as_ref().is_ok_and(|outcome| outcome.frames.is_empty() && outcome.surfaces.is_empty() && matches!(outcome.command_ingress, semio_framework::kernel::CommandIngressStatus::Idle) && self.accepts_native_query_typed(instance, outcome) && crate::native_query_replies::exact_owned_response(&self.plugin_id, instance, &outcome.effects, self, operation, generation)));
+        if allowed { Ok(lease) } else { Err(lease) }
+    }
+
+    /// 🪪️ Captures only an issued operation on this exact mounted bridge and app.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_native_operation(&self, instance_id: u32, app_id: &str, operation: u64, generation: u64) -> Option<NativeOperationWitness> {
+        if !self.native_generation_is_active() { return None; }
+        let captured = semio_renderer_wgpu_kernel_pool::capture_operation_witness(instance_id, &self.native_identity, app_id, operation, generation)?;
+        let witness = NativeOperationWitness { program: self.clone(), operation: captured };
+        self.owns_native_operation_witness(&witness, instance_id, operation, generation).then_some(witness)
+    }
+
+    /// 🎯️ Revalidates a captured operation against this exact mounted bridge.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn owns_native_operation_witness(&self, witness: &NativeOperationWitness, instance: u32, operation: u64, generation: u64) -> bool {
+        self.native_generation_is_active() && witness.program.native_generation_is_active() && witness.operation.matches(instance, &self.native_identity, operation, generation)
+    }
+
+    /// 🎫️ Rechecks an exact retained terminal page against this mounted activation.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn owns_native_retained_handoff(&self, instance: u32, handoff: &semio_renderer_wgpu_kernel_pool::RetainedTerminalPage) -> bool {
+        handoff.page().lane == 9 && handoff.page().token.receiver == instance && self.has_native_generation_lease() && self.native_generation_is_active()
+            && handoff.matches(&self.native_identity)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn owns_native_custody_witness(&self, witness: &semio_renderer_wgpu_kernel_pool::OperationWitness, instance: u32, operation: u64, generation: u64) -> bool {
+        self.native_generation_is_active() && witness.matches(instance, &self.native_identity, operation, generation)
+    }
+
+    /// 🪟️ Binds native picker eligibility to an admitted component and mounted window.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn capture_native_picker_owner(&self, instance: u32, window: &str, witness: crate::NativeWindowWitness) -> Option<NativePickerOwner> {
+        let owner = NativePickerOwner { program: self.clone(), instance, window: window.to_owned(), witness };
+        owner.is_live().then_some(owner)
+    }
+
+    /// 🎫️ Keeps the native Shell drain ahead of a current-document query.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn begin_native_background_checkout(&self, instance_id: u32) -> Option<semio_renderer_wgpu_kernel_pool::BackgroundCheckout> {
+        #[cfg(any(test, feature = "testkit"))]
+        if self.fixture_publications.is_some() { return semio_renderer_wgpu_kernel_pool::begin_background_checkout(instance_id); }
+        if !semio_renderer_wgpu_kernel_pool::owns_operation_activation(instance_id, &self.native_identity) { return None; }
+        semio_renderer_wgpu_kernel_pool::begin_background_checkout(instance_id)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take_native_operation_publications(&self, instance_id: u32, checkout: &semio_renderer_wgpu_kernel_pool::BackgroundCheckout) -> Vec<OperationPublication> {
+        #[cfg(any(test, feature = "testkit"))]
+        if let Some(publications) = self.fixture_publications { return publications(instance_id); }
+        if !semio_renderer_wgpu_kernel_pool::owns_operation_activation(instance_id, &self.native_identity) { return Vec::new(); }
+        let ProgramBridgeBackend::Wasm { client, .. } = &self.backend;
+        wasm_program_exchange::take_published_operations(client, instance_id, checkout)
+            .into_iter()
+            .map(|mut operation| {
+                if operation.resync || operation.fault.is_some() { crate::native_query_replies::fail_owner(&self.plugin_id, instance_id); }
+                crate::native_query_replies::route(&self.plugin_id, instance_id, &mut operation.requested_effects);
+                OperationPublication {
+                    completed: operation.completed, operation: operation.operation, ui_scope: operation.ui_scope,
+                    history_patch: operation.history_patch, fault: operation.fault, resync: operation.resync,
+                    requested_effects: operation.requested_effects,
+                    retained_handoffs: operation.retained_handoffs.into_iter().filter(|handoff| self.owns_native_retained_handoff(instance_id, handoff)).collect(),
+                }
+            })
+            .collect()
+    }
+
+    #[cfg(target_arch = "wasm32")]
     pub fn take_operation_publications(&self, instance_id: u32) -> Vec<OperationPublication> {
         #[cfg(any(test, feature = "testkit"))]
-        if let Some(publications) = self.fixture_publications {
-            return publications(instance_id);
-        }
-        match &self.backend {
-            #[cfg(not(target_arch = "wasm32"))]
-            ProgramBridgeBackend::Wasm { client, .. } => wasm_program_exchange::take_published_operations(client, instance_id)
-                .into_iter()
-                .map(|mut operation| {
-                    if operation.resync || operation.fault.is_some() { crate::native_query_replies::fail_owner(&self.plugin_id, instance_id); }
-                    crate::native_query_replies::route(&self.plugin_id, instance_id, &mut operation.requested_effects);
-                    OperationPublication {
-                        completed: operation.completed, operation: operation.operation, ui_scope: operation.ui_scope,
-                        history_patch: operation.history_patch, fault: operation.fault, resync: operation.resync,
-                        requested_effects: operation.requested_effects,
-                    }
-                })
-                .collect(),
-            #[cfg(target_arch = "wasm32")]
-            ProgramBridgeBackend::Js(handle) => take_operation_publications_js(handle, instance_id),
-        }
+        if let Some(publications) = self.fixture_publications { return publications(instance_id); }
+        let ProgramBridgeBackend::Js(handle) = &self.backend;
+        take_operation_publications_js(handle, instance_id)
     }
 
     pub async fn apply_mutations(&self, instance_id: u32, operations: &[u8]) -> Result<(), ProgramFault> {

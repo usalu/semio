@@ -1,0 +1,32 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🦀️.rs
+@@ -183,7 +183,7 @@
+     }
+ 
+     pub fn committed_with(&self,grant:&Value,held:Option<Number>)->Number{
+-        if grant.yes("footprintUnknown"){return reserved(grant);}
++        if grant.yes("footprintUnknown"){return reserved(grant).max(held.unwrap_or(0.));}
+         if retains(grant)||ramping(self.memory,grant,self.now){self.reservation(grant).max(held.unwrap_or(0.))}
+         else{held.unwrap_or_else(||unobserved(self.memory,grant,self.now).unwrap_or_else(||reserved(grant))).max(unit_peak(self.memory,grant))}
+     }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/💳️charge/🧪️tests/🦀️.rs
+@@ -48,3 +48,18 @@
+         assert_eq!(committed_megabytes(&policy, 4096., &grant, at), case["committed"].as_f64().unwrap(), "{}", case["case"]);
+     }
+ }
++
++#[test]
++fn an_unadmitted_claim_is_charged_in_full_only_while_it_ramps_or_cannot_be_read() {
++    let fixture: Value = serde_json::from_str(include_str!("../../../🧪️tests/🎈️unadmitted-charge/🔣️.json")).unwrap();
++    let policy = fixture["memory"].clone();
++    let now = 1_000_000_000.;
++    for case in fixture["cases"].as_array().unwrap() {
++        let mut grant = case["grant"].clone();
++        grant["admittedAtMs"] = json!(now - case["ageMilliseconds"].as_f64().unwrap());
++        if let Some(low) = case["lowAgeMilliseconds"].as_f64() { grant["lowSinceMs"] = json!(now - low); }
++        let held = grant["observedMegabytes"].as_f64().unwrap_or(0.);
++        assert_eq!(committed_megabytes(&policy, 4096., &grant, now), case["committed"].as_f64().unwrap(), "{}", case["name"]);
++        assert_eq!(unrealized_megabytes(&policy, 4096., &grant, held, now), case["unrealized"].as_f64().unwrap(), "{}", case["name"]);
++    }
++}

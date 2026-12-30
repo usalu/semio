@@ -1,0 +1,109 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🧱️row/🌐️geometry/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native/🧱️row/🌐️geometry/🦀️.rs
+@@ -1,32 +1,53 @@
+ //! 🌐️ Builds one unpublished geometry branch from prepared surface and aperture rows.
+ use super::*;
+-use crate::snapshot::state::{ModelGeometryState, StateFenestration, StateSurface, fields::RetainedSealedField};
++use crate::snapshot::state::{ModelGeometryState, StateDoor, StateFenestration, StateSurface, fields::RetainedSealedField};
+ 
+ type SurfaceRow<'a> = RetainedCloneRef<'a, SealedShared<StateSurface>>;
+ type ApertureRow<'a> = RetainedCloneRef<'a, SealedShared<StateFenestration>>;
+ type Aperture<'a> = Option<(ApertureRow<'a>, usize)>;
+ type RowIdentity = (u64, usize, usize, usize);
+ 
+-/// 🧱️ A geometry row exposes the one immutable vertex owner replaced by a compound edit.
++/// 🧱️ The staged vertex authority and optional aperture scalar replacements.
++pub type GeometryVertexUpdate = (SealedShared<Vec<[f64; 3]>>, Option<f64>, Option<f64>, Option<f64>);
++
++/// 🧱️ A geometry row exchanges its staged geometry in one paid action.
+ pub trait GeometryVertexRow: SnapshotProjection<Output=Box<Self>> + RetireOwned + Send + Sync + Sized + 'static {
+-    fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>>;
+-}
+-impl GeometryVertexRow for StateSurface { fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>> { &mut row.vertices_m } }
+-impl GeometryVertexRow for StateFenestration { fn vertices(row: &mut Self) -> &mut SealedShared<Vec<[f64; 3]>> { &mut row.vertices_m } }
++    fn replace(row: &mut Self, update: GeometryVertexUpdate) -> GeometryVertexUpdate;
++}
++/// 🚪️ Only aperture rows accept area, height and sill replacements.
++pub trait GeometryApertureRow: GeometryVertexRow {}
++impl GeometryVertexRow for StateSurface {
++    fn replace(row: &mut Self, (vertices, _, _, _): GeometryVertexUpdate) -> GeometryVertexUpdate {
++        (std::mem::replace(&mut row.vertices_m, vertices), None, None, None)
++    }
++}
++macro_rules! aperture_row {
++    ($row:ty) => {
++        impl GeometryVertexRow for $row {
++            fn replace(row: &mut Self, (vertices, area, height, sill): GeometryVertexUpdate) -> GeometryVertexUpdate {
++                (std::mem::replace(&mut row.vertices_m, vertices), area.map(|v| std::mem::replace(&mut row.area_m2, v)), height.map(|v| std::mem::replace(&mut row.height_m, v)), sill.map(|v| std::mem::replace(&mut row.sill_height_m, v)))
++            }
++        }
++        impl GeometryApertureRow for $row {}
++    };
++}
++aperture_row!(StateFenestration);
++aperture_row!(StateDoor);
+ 
+ /// 🧳️ Prepares one same-id row and lends its sealed result as a retained source.
+ pub struct GeometryVertexRowPreparation<R: GeometryVertexRow> {
+     vertices: RetainedSealedField<Vec<[f64; 3]>>,
+     row: RowSourcePreparation<R>,
+-    value: Held<SealedShared<Vec<[f64; 3]>>>,
+-    displaced: Held<SealedShared<Vec<[f64; 3]>>>,
++    value: Held<GeometryVertexUpdate>,
++    displaced: Held<GeometryVertexUpdate>,
++    scalars: (Option<f64>, Option<f64>, Option<f64>),
+     phase: u8,
+     closing: bool,
+     flight: Flight,
+ }
+ impl<R: GeometryVertexRow> GeometryVertexRowPreparation<R> {
+     /// 🌱️ Starts an empty row preparation.
+-    pub fn new() -> Self { Self { vertices: Default::default(), row: Default::default(), value: Default::default(), displaced: Default::default(), phase: 0, closing: false, flight: Default::default() } }
++    pub fn new() -> Self { Self { vertices: Default::default(), row: Default::default(), value: Default::default(), displaced: Default::default(), scalars: (None, None, None), phase: 0, closing: false, flight: Default::default() } }
+     /// ✅️ The replacement is ready for its caller's retained row source.
+     pub fn ready(&self) -> bool { !self.closing && self.phase == 3 && self.row.ready() }
+     /// 📏️ Quotes the next bounded vertex clone or row exchange.
+@@ -35,8 +56,8 @@
+         let nb = body.saturating_sub(1);
+         match self.phase {
+             0 => Ok((nested(self.vertices.demand(vertices, nb, max)?, 1)?, self.vertices.advance_work_demand(vertices, nb, max)?)),
+-            1 => Ok((nested(self.vertices.take_demand()?, 2 * size_of::<Option<SealedShared<Vec<[f64; 3]>>>>() + 1)?, 1)),
+-            2 => self.row.quote::<SealedShared<Vec<[f64; 3]>>>(row, body, max),
++            1 => Ok((nested(self.vertices.take_demand()?, 2 * size_of::<Option<GeometryVertexUpdate>>() + 1)?, 1)),
++            2 => self.row.quote::<GeometryVertexUpdate>(row, body, max),
+             _ => Err(invalid()),
+         }
+     }
+@@ -55,15 +76,15 @@
+                     progress
+                 }
+                 1 => {
+-                    let extra = 2 * size_of::<Option<SealedShared<Vec<[f64; 3]>>>>() + 1;
++                    let extra = 2 * size_of::<Option<GeometryVertexUpdate>>() + 1;
+                     let (value, progress) = self.vertices.take(&mut effect.nested(child(grant, extra)))?.ok_or_else(invalid)?;
+-                    self.value.set(value); self.phase = 2; add(progress, extra)?
++                    self.value.set((value, self.scalars.0, self.scalars.1, self.scalars.2)); self.phase = 2; add(progress, extra)?
+                 }
+                 2 => {
+                     let Self { row: preparation, value, displaced, .. } = self;
+-                    let mut exchange = |stage: &mut RetainedBranchProjection<R>, effect: &mut RetainedAllocationEffect<'_>| stage.exchange(R::vertices, value.slot(), displaced.slot(), effect);
++                    let mut exchange = |stage: &mut RetainedBranchProjection<R>, effect: &mut RetainedAllocationEffect<'_>| stage.exchange_with(R::replace, value.slot(), displaced.slot(), effect);
+                     let mut units = 0;
+-                    let step = preparation.advance::<SealedShared<Vec<[f64; 3]>>>(row, body, max, effect, work, recover, &mut exchange, &mut units)?;
++                    let step = preparation.advance::<GeometryVertexUpdate>(row, body, max, effect, work, recover, &mut exchange, &mut units)?;
+                     if preparation.ready() { self.phase = 3; }
+                     step.progress()
+                 }
+@@ -81,6 +102,12 @@
+     /// 🧹️ Retires partial vertex and row owners under the original source.
+     pub fn begin_close(&mut self) { self.closing = true; self.mark_close(); }
+     custody_impl!(vertices, row, value, displaced);
++}
++impl<R: GeometryApertureRow> GeometryVertexRowPreparation<R> {
++    /// 🌱️ Binds optional aperture scalar replacements at paid preparation birth.
++    pub fn new_with_scalars(area: Option<f64>, height: Option<f64>, sill: Option<f64>) -> Self {
++        let mut value = Self::new(); value.scalars = (area, height, sill); value
++    }
+ }
+ crate::custody::std_cursor!([R: GeometryVertexRow] GeometryVertexRowPreparation<R>, [], |owner| owner.begin_close());
+ 

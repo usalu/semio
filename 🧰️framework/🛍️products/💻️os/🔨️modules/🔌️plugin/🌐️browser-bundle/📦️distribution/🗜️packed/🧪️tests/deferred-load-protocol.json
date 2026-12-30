@@ -1,0 +1,312 @@
+{
+  "event": {
+    "kind": "deferred-load",
+    "operationId": "draw:native",
+    "attempt": 1,
+    "revision": 8,
+    "file": "core.wasm",
+    "stage": "loading",
+    "loadedBytes": 2,
+    "totalBytes": 8,
+    "unpackedBytes": 0,
+    "sizeBytes": 16
+  },
+  "cases": [
+    {
+      "name": "progress",
+      "fields": {},
+      "valid": true
+    },
+    {
+      "name": "retryable network pause",
+      "fields": {
+        "stage": "paused",
+        "code": "network",
+        "part": "part-0"
+      },
+      "valid": true
+    },
+    {
+      "name": "terminal compilation failure",
+      "fields": {
+        "stage": "failed",
+        "code": "compile"
+      },
+      "valid": true
+    },
+    {
+      "name": "terminal failure without reason",
+      "fields": {
+        "stage": "failed"
+      },
+      "valid": false
+    },
+    {
+      "name": "verified completion",
+      "fields": {
+        "stage": "ready",
+        "loadedBytes": 8,
+        "unpackedBytes": 16
+      },
+      "valid": true
+    },
+    {
+      "name": "pause without reason",
+      "fields": {
+        "stage": "paused"
+      },
+      "valid": false
+    },
+    {
+      "name": "pause with terminal code",
+      "fields": {
+        "stage": "paused",
+        "code": "cancelled"
+      },
+      "valid": false
+    },
+    {
+      "name": "ready with error",
+      "fields": {
+        "stage": "ready",
+        "code": "network"
+      },
+      "valid": false
+    },
+    {
+      "name": "unsafe revision",
+      "fields": {
+        "revision": 9007199254740992
+      },
+      "valid": false
+    },
+    {
+      "name": "bogus operation identifier",
+      "fields": {
+        "operationId": ""
+      },
+      "valid": false
+    },
+    {
+      "name": "unexpected wire property",
+      "fields": {
+        "irrelevant": true
+      },
+      "valid": false
+    }
+  ],
+  "commandCases": [
+    {
+      "name": "retry",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": true
+    },
+    {
+      "name": "cancel",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": 9007199254740991,
+        "action": "cancel"
+      },
+      "valid": true
+    },
+    {
+      "name": "missing attempt",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "unknown action",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": 0,
+        "action": "restart"
+      },
+      "valid": false
+    },
+    {
+      "name": "unexpected property",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": 0,
+        "action": "retry",
+        "revision": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "unsafe attempt",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": 9007199254740992,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "negative attempt",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "raster:native",
+        "attempt": -1,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "empty operation",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "maximum length of astral ID",
+      "codePoints": 128,
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "🖨",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": true
+    },
+    {
+      "name": "overlength astral ID",
+      "codePoints": 129,
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "🖨",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "array instead of command",
+      "value": [],
+      "valid": false
+    },
+    {
+      "name": "null instead of command",
+      "value": null,
+      "valid": false
+    }
+  ],
+  "recoveryCases": [
+    {
+      "name": "ignores a future-attempt cancel and retries the current attempt",
+      "send": [
+        {
+          "attempt": 1,
+          "action": "cancel"
+        },
+        {
+          "action": "retry"
+        }
+      ],
+      "stages": [
+        [
+          0,
+          0,
+          "loading"
+        ],
+        [
+          0,
+          1,
+          "paused"
+        ],
+        [
+          1,
+          0,
+          "loading"
+        ],
+        [
+          1,
+          1,
+          "ready"
+        ]
+      ],
+      "loads": 2,
+      "cancelled": false
+    },
+    {
+      "name": "ignores a malformed retry and cancels the current attempt",
+      "send": [
+        {
+          "action": "retry",
+          "irrelevant": true
+        },
+        {
+          "action": "cancel"
+        }
+      ],
+      "stages": [
+        [
+          0,
+          0,
+          "loading"
+        ],
+        [
+          0,
+          1,
+          "paused"
+        ],
+        [
+          0,
+          2,
+          "cancelled"
+        ]
+      ],
+      "loads": 1,
+      "cancelled": true
+    }
+  ],
+  "ownerCancellationCases": [
+    {
+      "name": "ends a pre-aborted load before calling the transfer",
+      "abortBeforeLoad": true,
+      "stages": [
+        [
+          0,
+          0,
+          "cancelled"
+        ]
+      ],
+      "loads": 0
+    },
+    {
+      "name": "discards a late successful transfer after abort",
+      "abortBeforeLoad": false,
+      "stages": [
+        [
+          0,
+          0,
+          "loading"
+        ],
+        [
+          0,
+          1,
+          "cancelled"
+        ]
+      ],
+      "loads": 1
+    }
+  ]
+}

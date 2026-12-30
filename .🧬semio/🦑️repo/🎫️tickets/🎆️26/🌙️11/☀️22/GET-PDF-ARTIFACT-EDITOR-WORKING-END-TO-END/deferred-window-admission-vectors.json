@@ -1,0 +1,465 @@
+{
+  "owner": {
+    "instance": "7",
+    "mount": "m1",
+    "document": "d1",
+    "window": "pdf.view",
+    "kind": "pdf.view",
+    "life": "w1"
+  },
+  "cases": [
+    {
+      "name": "background window",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "closed before callback",
+      "before": null,
+      "guest": null,
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "same-id reopen before callback",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w2"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w2"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "reopen after send",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w2"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "mount replaced",
+      "before": {
+        "instance": "7",
+        "mount": "m2",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m2",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "instance replaced",
+      "before": {
+        "instance": "8",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "8",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "document replaced after send",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d2",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "window no longer present",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "wrong window kind",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "other"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "duplicate window identity",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          }
+        ]
+      },
+      "expected": false
+    },
+    {
+      "name": "cleared target utility",
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": null
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": true
+    },
+    {
+      "name": "no captured lifetime",
+      "owner": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": ""
+      },
+      "before": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "guest": {
+        "instance": "7",
+        "mount": "m1",
+        "document": "d1",
+        "window": "pdf.view",
+        "kind": "pdf.view",
+        "life": "w1"
+      },
+      "view": {
+        "windowId": "other",
+        "activeWindowKindId": "tool",
+        "activeUtilityId": "wrong",
+        "activeUtilityByWindowId": {
+          "pdf.view": "find",
+          "other": "wrong"
+        },
+        "windowInstances": [
+          {
+            "id": "pdf.view",
+            "windowKindId": "pdf.view"
+          },
+          {
+            "id": "other",
+            "windowKindId": "tool"
+          }
+        ]
+      },
+      "expected": false
+    }
+  ]
+}

@@ -10,12 +10,13 @@
   "properties": {
     "newDeltaTM": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "widget": "stepper",
         "role": "value",
         "label": {
-          "en": "Linear temperature difference ΔT_M",
-          "de": "Linear veränderlicher Temperaturanteil ΔT_M"
+          "en": "Linear temperature difference ΔT_M (0 = none)",
+          "de": "Linear veränderlicher Temperaturanteil ΔT_M (0 = keiner)"
         },
         "unit": "K",
         "step": 1,

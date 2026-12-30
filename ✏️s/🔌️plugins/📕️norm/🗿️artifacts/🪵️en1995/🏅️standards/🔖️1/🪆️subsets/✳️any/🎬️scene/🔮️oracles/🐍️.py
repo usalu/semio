@@ -126,7 +126,7 @@ def main():
                         check(abs(q["y"] - kc(q["x"], beta)) < 1e-9, f"{diagram['id']}: {sid} at {q['x']}")
                 own = 0.2 if m["betaC"] > 0.15 else 0.1
                 for marker in diagram["markers"]:
-                    rel = m["relY"] if marker["id"] == "marker-y" else m["relZ"]
+                    rel = m["relY"] if marker["id"].rpartition(":")[2] == "marker-y" else m["relZ"]
                     check(abs(marker["at"]["y"] - kc(rel, own)) < 1e-9 and abs(marker["at"]["x"] - min(rel, 3.0)) < 1e-9, f"{diagram['id']}: {marker['id']}")
             if kind == "kcrit":
                 for q in series["kcrit"]["points"]:

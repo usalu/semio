@@ -1,0 +1,433 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🏁️operation-settle/🟦️.ts
+@@ -61,6 +61,11 @@
+  * rerun by its own dispatch. Such work is logged and never told as a problem. */
+ export function backgroundWorkOvertakenV1(code: string): boolean {
+   return code === "interactive-job.stale";
++}
++
++/** 🔁️ A start refused because its run is already live changes nothing: the live run goes on, so the person is not told. */
++export function redundantRunStartV1(action: string, code: string): boolean {
++  return action === "toolRunStart" && code === "toolRun.busy";
+ }
+ 
+ export const OPERATION_ALREADY_FINISHED_CODE_V1 = "interactive-job.cancellation-already-finished";
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🚀️program-dispatch/🟦️.ts
+@@ -17,6 +17,7 @@
+ import type { BrowserActorOperationCompletionV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { browserActorActionRefusalReasonV1, browserActorAuthenticatedRejectionV1 } from "@semio-tech/framework/browser-bundle/action-handoff/requests";
+ import { startedTypedOperationV1, typedOperationCancellationActionV1, OPERATION_SETTLE_WATCHDOG_MS, type StartedTypedOperationV1 } from "../../../🏁️operation-settle/🟦️.ts";
++import { redundantRunStartV1 } from "../../../🏁️operation-settle/🟦️.ts";
+ import { beginDispatchedOperationTaskV1 } from "../../../🏁️operation-settle/🧵️tasks/🟦️.ts";
+ import { documentLoadRefusalDetailV1 } from "../../../⏳️document-load-gate/🟦️.ts";
+ import { encodeWindowActionInvocation, windowActionInvocation } from "../../../📨️window-invocation/🟦️.ts";
+@@ -136,7 +137,7 @@
+       const { reason, detail, diagnostic, draftDisposition } = mailboxReason === null ? mapped : { ...mapped, reason: mailboxReason, detail: String(actionError instanceof Error ? actionError.message : actionError) };
+       if (reason === "mutation-rejected") core.showMutationRejectedNotice((actionError as SemioFaultError).fault);
+       const appNotice = reason === "dispatch-failed" && actionError instanceof SemioFaultError ? dispatchFaultNoticeV1(actionError.fault, targetSession.app, uiTerminologyRef.current, isTypedOperationFault(actionError)) : null;
+-      if (appNotice !== null && inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
++      if (appNotice !== null && !redundantRunStartV1(action.action, appNotice.code) && inputOriginNotifiesV1(inputOrigin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
+       const outcome = refuse(reason, appNotice === null ? detail : faultRefusalDetailV1(appNotice.code, detail), reason === "mutation-rejected" || appNotice !== null, diagnostic, draftDisposition);
+       if (propagateFailure) throw actionError;
+       return outcome;
+@@ -274,7 +275,7 @@
+       core.showTransientNotice(historyNotice.text, historyNotice.kind, historyNotice.code);
+       outcome = refuse("dispatch-failed", faultRefusalDetailV1(historyNotice.code, (actionError as SemioFaultError).fault.message), true, diagnostic, draftDisposition);
+     } else if (appNotice !== null) {
+-      if (inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
++      if (!redundantRunStartV1(action.action, appNotice.code) && inputOriginNotifiesV1(entry.provenance.origin)) core.showTransientNotice(appNotice.text, appNotice.kind, appNotice.code);
+       outcome = refuse("dispatch-failed", faultRefusalDetailV1(appNotice.code, (actionError as SemioFaultError).fault.message), true, diagnostic);
+     } else if (dropForSealedInstance(plugin, targetSession, "action failure", action.action)) {
+       outcome = refuse("instance-sealed", `${targetSession.pluginId}#${targetSession.instanceId}`);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/📬️typed-result/🟦️.ts
+@@ -198,7 +198,10 @@
+   constructor(router: TypedOperationRouter, label: string, adopts: boolean = true) {this.router=router;this.label=label;this.adopts=adopts;}
+   observe(token: TypedOperationToken): boolean { return this.router.observe(this, token); }
+   fault(token: TypedOperationToken, message: string): boolean { return this.router.fault(this, token, message); }
+-  accept(effects: readonly WireVariant[]): Promise<void> { return this.router.accept(this, effects); }
++  readonly held = new Set<WireVariant>();
++  /** 🧳️ Takes custody of one turn's host effects the moment the turn arrives; typed-operation pages are not host effects. */
++  hold(effects: readonly WireVariant[]): void { for (const effect of effects) if (!typedOperationResult(effect)) this.held.add(effect); }
++  accept(effects: readonly WireVariant[]): Promise<void> { this.hold(effects); return this.router.accept(this, effects); }
+   takeDiagnosticEffects(): WireVariant[] { return this.diagnostics.splice(0).map(val => ({ tag: TYPED_OPERATION_DIAGNOSTIC, val })); }
+   takeFault(): string | null { return this.router.takeFault(this); }
+   close(): void { this.router.close(this); }
+@@ -227,6 +230,23 @@
+   private readonly downloads = new Map<string, RetainedDownload>();
+   private readonly claimedDownloadOwners = new Map<number, (effect: WireVariant) => void>();
+   private closed = false;
++  releaseSink: ((effects: readonly WireVariant[]) => void) | undefined;
++  /** 🧳️ Hands every held, unpublished host effect of `call` to the actor's sink, once, in the order the turns carried them. */
++  release(call: TypedOperationCall): void {
++    this.releaseEffects([...call.held], call.label);
++    call.held.clear();
++  }
++  /** 🚚️ Hands the unpublished host effects among `effects` to the actor's sink, or names in the log what nobody can take. */
++  releaseEffects(effects: readonly WireVariant[], owner: string): void {
++    const kept = effects.filter((effect) => effect.tag !== "respond" && !takenHostEffects.has(effect) && !typedOperationResult(effect));
++    if (kept.length === 0) return;
++    markHostEffectsPublishedV1(kept);
++    try {
++      if (!this.releaseSink) throw new Error("no sink for this actor");
++      this.releaseSink(kept);
++      console.warn(`[os-shell] ${kept.length} host effect(s) left over by ${owner} were published: ${kept.map((effect) => effect.tag).join(", ")}`);
++    } catch (failure) { console.warn(`[os-shell] ${kept.length} host effect(s) of ${owner} discarded: ${kept.map((effect) => effect.tag).join(", ")}`, failure); }
++  }
+   private readonly diagnosticInbox = new OperationDiagnosticInbox(32, token => {
+     const original = this.owners.get(typedOperationOwnerKey(token));
+     const ownership = new NativeDecodeControl(GUEST_HOST_ANSWER_CEILING_BYTES, event => { if (original) original.diagnosticOwnedBytes = event.ownedBytes; return !this.closed; });
+@@ -370,7 +390,19 @@
+  * operation (a window refresh): it never becomes the owner of an operation whose first page it happens to observe, so a refusal
+  * of an action that settles while a refresh drains reaches the shell's localized notice instead of failing that refresh
+  * (round 4 of ticket 26/11/22/GET-PDF-ARTIFACT-EDITOR-WORKING-END-TO-END: `tree window refresh failed SemioFaultError: pdf page 99 does not exist`). */
+-export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true): Promise<T> {
++const takenHostEffects = new WeakMap<WireVariant, string>();
++
++/** 🧳️ Names who took host effects out of a call's custody; the guard at the end of the call leaves them alone. */
++export function markHostEffectsConsumedV1(effects: readonly WireVariant[], consumer: string): void {
++  for (const effect of effects) takenHostEffects.set(effect, consumer);
++}
++
++/** 🧳️ Marks host effects as handed to their one router. */
++export function markHostEffectsPublishedV1(effects: readonly WireVariant[]): void {
++  markHostEffectsConsumedV1(effects, "router");
++}
++
++export async function withTypedOperationCall<T>(actorId: string, label: string, body: (call: TypedOperationCall) => Promise<T>, adopts = true, publish?: (value: T) => void | Promise<void>): Promise<T> {
+   const router = typedOperationRouterForActor(actorId);
+   const call = router.open(`${actorId}:${label}`, adopts);
+   try {
+@@ -378,8 +410,10 @@
+     if (!router.isLive(call)) throw Error(`typed-operation owner cancelled: ${call.label}`);
+     const fault = call.takeFault();
+     if (fault !== null) throw typedOperationFaultError(fault);
++    await publish?.(value);
+     return value;
+   } finally {
++    router.release(call);
+     call.close();
+   }
+ }
+@@ -388,6 +422,7 @@
+   const consumed: WireVariant[] = call?.takeDiagnosticEffects() ?? [];
+   let terminal = false;
+   let terminalOutput: unknown = undefined;
++  let ownedFault: TypedOperationFaultError | undefined;
+   for (const effect of effects) {
+     if (effect.tag === TYPED_OPERATION_PENDING_OUTPUT) {
+       if (terminalOutput !== undefined) throw new Error("typed-operation emitted more than one directory projection receipt");
+@@ -411,7 +446,8 @@
+     }
+     if (page.lane === TYPED_OPERATION_LANE_FAULT) {
+       const message = new TextDecoder().decode(page.payload);
+-      if (!call || call.fault(page.token, message)) throw typedOperationFaultError(message);
++      if (!call) throw typedOperationFaultError(message);
++      if (call.fault(page.token, message)) ownedFault ??= typedOperationFaultError(message);
+       continue;
+     }
+     call?.observe(page.token);
+@@ -434,6 +470,7 @@
+       consumed.push(download.effect);
+     }
+   }
++  if (ownedFault) throw ownedFault;
+   if (terminalOutput !== undefined) {
+     consumed.push({ tag: terminal ? TYPED_OPERATION_TERMINAL_OUTPUT : TYPED_OPERATION_PENDING_OUTPUT, val: terminalOutput });
+   } else if (terminal) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/🟦️.ts
+@@ -24,7 +24,7 @@
+ } from "../🪝️wire-codec/🟦️.ts";
+ import { createOriginalMediaExchange, withOriginalMediaDocumentTurnV1 } from "./original-media-exchange.ts";
+ import { originalMediaRequest } from "./original-media-wire.ts";
+-import { commandIngressFaultError, consumeTypedOperationEffects, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
++import { commandIngressFaultError, consumeTypedOperationEffects, markHostEffectsPublishedV1, publishOperationFault, registerHostCancellation as registerCancellationOwner, settleOperationFault, typedOperationAcknowledgements, typedOperationFaultError, withTypedOperationCall, type TypedOperationCall } from "../📬️typed-result/🟦️.ts";
+ import {
+   beginIsolatedJobDrive,
+   DEFAULT_SHARD_BUDGET,
+@@ -171,8 +171,7 @@
+       activation.assertActive();
+       const port = documentBindings.get(instanceId)?.port.acquireTurn();
+       try {
+-        const settled = await withTypedOperationCall(actorId, `timer#${instanceId}`, async call => settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call));
+-        publishBackgroundTurn(instanceId, settled.effects, port ?? undefined, "timer", false, activation);
++        const settled = await withTypedOperationCall(actorId, `timer#${instanceId}`, async call => settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "timer", payload: { id } }], { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call), true, (turn) => publishBackgroundTurn(instanceId, turn.effects, port ?? undefined, "timer", false, activation));
+         if (wireTurnStatusTag(settled.status) === "more-work") void turns.drainTypedOperations(instanceId);
+       } finally { port?.release(); }
+     });
+@@ -229,8 +228,7 @@
+       activation.assertActive();
+       noteGuestIngressV1(instanceId);
+       return settlePluginTurn(actorId, await submitTurn(actorId, [{ kind: "job-completed", payload }], { lane: "Background", activation }), "Background", new Set(), (turn) => acceptUiPatches(instanceId, turn), true, activation, call);
+-    });
+-    publishBackgroundTurn(instanceId, settled.effects, port, "job-completion", invocation, activation, reserved ? job : undefined);
++    }, true, (turn) => publishBackgroundTurn(instanceId, turn.effects, port, "job-completion", invocation, activation, reserved ? job : undefined));
+     if (wireTurnStatusTag(settled.status) === "more-work") hostContinuations.schedule(() => void turns.drainTypedOperations(instanceId), 0, `operation-wake#${instanceId}`);
+   };
+   const deliverJobCompletion = async (instanceId: number, actorId: string, activation:JobActivation, job: bigint, outcome: ShardJobStep): Promise<void> => {
+@@ -386,6 +384,7 @@
+    * (they are host WORK, never a `requestedEffects` entry for `applyHostEffects` to branch on), and
+    * everything else is returned for the caller's own shell-frame/leftover split. */
+   const routeHostEffects = (instanceId: number, effects: readonly WireVariant[], port: EffectDocumentPort | undefined, route = "other", activation?:JobActivation): WireVariant[] => effects.filter(effect => {
++    markHostEffectsPublishedV1([effect]);
+     if(effect.tag==="load-operation-document"){
+       const observed=wireHostEffect(effect),token=observed.operationOrigin;if(!token||token.receiver!==instanceId)throw Error("host-effect.foreign-receiver");
+       const friendly=wireEffectToFriendly(effect);if(friendly===null)throw Error("host-effect.unsupported");const owner=hostOwner(instanceId);if(owner.ledger.claim(hostEffectKey(token)))scope.unsolicitedHostEffects.publish(instanceId,[friendly]);return false;
+@@ -445,6 +444,7 @@
+       let next:readonly ShardEventEnvelope[]=[event],receiptAckPending=false,matched=false;
+       for(let step=0;step<PLUGIN_UI_CONTINUATION_LIMIT;step++){
+         const delivered=await submitTurn(owner.actorId,next,{activation:owner.activation});owner.activation.assertActive();
++        call.hold(delivered.effects);
+         const accepted=await acceptUiPatches(instanceId,delivered),observed=[delivered,...accepted.turns];
+         for(const turn of observed)await call.accept(turn.effects);
+         const pages=observed.flatMap(turn=>turn.effects.flatMap(effect=>{const page=typedOperationResult(effect);return page?.lane===TYPED_OPERATION_LANE_HOST_CANCEL&&hostReceiptMatchesV1(bytes,page.payload)?[page]:[]}));
+@@ -483,6 +483,7 @@
+       let stage = "queued behind the actor's ingress lane";
+       let progress: CommandStallProgressV1 | undefined;
+       let workUnits = 0;
++      const outFrames: Uint8Array[] = [];
+       const result = await withTypedOperationCall(actorId, `command#${instanceId}`, (call) => runCommandIngress(actorId, () => commandStallWatch.watch({ actorId, programId: pluginId, commandId: inspected.actionId, operation: inspected.operation, stage: () => stage, progress: () => progress }, async (): Promise<WireTurnResult> => {
+         if (exportTiming) exportTiming.admitted = performance.now();
+         activation.assertActive();
+@@ -492,8 +493,10 @@
+         let acknowledgements: readonly ShardEventEnvelope[] = [];
+         const acceptTurn = async (turn: WireTurnResult): Promise<void> => {
+           results.push(turn);
++          call.hold(turn.effects);
+           const accepted = await acceptUiPatches(instanceId, turn);
+           results.push(...accepted.turns);
++          call.hold(accepted.turns.flatMap((carried) => carried.effects));
+           acknowledgements = [...accepted.acknowledgements, ...typedOperationAcknowledgements(turn), ...accepted.turns.flatMap(typedOperationAcknowledgements)];
+         };
+         const cancelImportAtBoundary = async (): Promise<void> => {
+@@ -611,21 +614,21 @@
+         await commitReservedToolSpawnsWhileSerialized(instanceId, actorId, settled.effects, documentTurn.port ?? undefined, activation);
+         if (exportTiming) exportTiming.settled = performance.now();
+         return settled;
+-      }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId)), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation);
+-      requireActorId(instanceId);
+-      activation.assertActive();
+-      const outFrames: Uint8Array[] = [];
+-      const leftover: WireVariant[] = [...(pendingTurnEffects.get(instanceId) ?? [])];
+-      for (const effect of routeHostEffects(instanceId, result.effects, documentTurn.port ?? undefined, "command", activation)) {
+-        const frame = shellFrameBytes(effect, instanceId);
+-        if (frame) outFrames.push(frame);
+-        else leftover.push(effect);
+-      }
+-      const promoted = promoteShellSendMessages(instanceId, leftover, outFrames);
+-      const partition = partitionChannelHostEffectsV1(promoted, inspected.actionId !== null, inspected.mediaIn === true);
+-      if (partition.reply.length > 0) pendingTurnEffects.set(instanceId, [...partition.reply]);
+-      else pendingTurnEffects.delete(instanceId);
+-      scope.unsolicitedHostEffects.publish(instanceId, partition.unsolicited.map(wireEffectToFriendly).filter((effect) => effect !== null));
++      }), inspected.lane, dispatch?.order, cancelsRunningOperation(inspected.actionId)), cancelsRunningOperation(inspected.actionId) ? false : inspected.adoptsTypedOperation, (result) => {
++        requireActorId(instanceId);
++        activation.assertActive();
++        const leftover: WireVariant[] = [...(pendingTurnEffects.get(instanceId) ?? [])];
++        for (const effect of routeHostEffects(instanceId, result.effects, documentTurn.port ?? undefined, "command", activation)) {
++          const frame = shellFrameBytes(effect, instanceId);
++          if (frame) outFrames.push(frame);
++          else leftover.push(effect);
++        }
++        const promoted = promoteShellSendMessages(instanceId, leftover, outFrames);
++        const partition = partitionChannelHostEffectsV1(promoted, inspected.actionId !== null, inspected.mediaIn === true);
++        if (partition.reply.length > 0) pendingTurnEffects.set(instanceId, [...partition.reply]);
++        else pendingTurnEffects.delete(instanceId);
++        scope.unsolicitedHostEffects.publish(instanceId, partition.unsolicited.map(wireEffectToFriendly).filter((effect) => effect !== null));
++      });
+       documentTurn.port?.release();
+       await flushReservedJobDrives();
+       if (commandIngressNeedsReplyStampV1(outFrames.map(encodedFrameReplySequence), inspected.seq)) {
+@@ -683,18 +686,19 @@
+             serializeCommandIngressForActor(actorId, async () => {
+               activation.assertActive();
+               return settlePluginTurn(actorId, await submitTurn(actorId, [], { lane: "UserVisible", activation }), "UserVisible", new Set(), (turn) => { patched ||= turn.uiPatches.length > 0; return acceptUiPatches(instanceId, turn); }, false, activation, call);
+-            }, "UserVisible"), false,
++            }, "UserVisible"), false, async (settled) => {
++            const frames: Uint8Array[] = [];
++            const leftover = pendingCompletionEffects.get(instanceId) ?? [];
++            for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
++              const frame = shellFrameBytes(effect, instanceId);
++              if (frame) frames.push(frame);
++              else leftover.push(effect);
++            }
++            if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
++          pendingCompletionEffects.set(instanceId, leftover);
++            if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
++            },
+           );
+-          const frames: Uint8Array[] = [];
+-          const leftover = pendingCompletionEffects.get(instanceId) ?? [];
+-          for (const effect of routeHostEffects(instanceId, settled.effects, documentPort, "other", activation)) {
+-            const frame = shellFrameBytes(effect, instanceId);
+-            if (frame) frames.push(frame);
+-            else leftover.push(effect);
+-          }
+-          if (leftover.length > PLUGIN_OPERATION_EFFECT_CAPACITY) throw new Error(`typed-operation host effects for instance ${instanceId} exceeded their ${PLUGIN_OPERATION_EFFECT_CAPACITY}-entry authority`);
+-        pendingCompletionEffects.set(instanceId, leftover);
+-          if (frames.length > 0) turnOutcomes.push({ instanceId, frames });
+           polls += 1;
+           const quietBoundReached = noProgress.observe(patched || settled.effects.length > 0);
+           patched = false;
+@@ -746,8 +750,10 @@
+       watch: (observe) => watchPluginTurnIngressV1(actorId, observe),
+       turn: async (events, commandPage) => {
+         const turn = await submitTurn(actorId, events, { commandPage, activation, lane: "UserVisible" });
++        call?.hold(turn.effects);
+         const accepted = await acceptUiPatches(instanceId, turn);
+         const observed = [turn, ...accepted.turns];
++        call?.hold(observed.flatMap((carried) => carried.effects));
+         const failure = observed.find((value) => value.commandIngress?.tag === "fault");
+         if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
+         return { observed, acknowledgements: [...accepted.acknowledgements, ...observed.flatMap(typedOperationAcknowledgements)] };
+@@ -799,12 +805,14 @@
+         }))).then(async (answer) => { await flushReservedJobDrives(); return answer; }),
+       turn: async (crossing) => {
+         const turn = await submitTurn(actorId, [...acknowledgements, ...(crossing?.events ?? [])], { commandPage: crossing?.page, activation });
++        call?.hold(turn.effects);
+         const accepted = await acceptUiPatches(instanceId, turn);
+         const observations = [turn, ...accepted.turns];
+         const failure = observations.find((value) => value.commandIngress?.tag === "fault");
+         const ingress = observations.findLast((value) => value.commandIngress?.tag === "original-media-ack" || value.commandIngress?.tag === "backpressure")?.commandIngress;
+         const collected = results.length;
+         results.push(...observations);
++        call?.hold(observations.flatMap((carried) => carried.effects));
+         compactAcknowledgedTurns(results, collected);
+         acknowledgements = [...accepted.acknowledgements, ...observations.flatMap(typedOperationAcknowledgements)];
+         if (failure) throw new Error(commandIngressFaultDisplay(failure.commandIngress));
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/document-port-effects.ts
+@@ -0,0 +1,13 @@
++import { shellFrameBytes, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
++
++/** 📤️ Splits one document-port turn: what the port itself consumes (shell frames and backbone messages) and the host effects the
++ * turn carried besides, which the port must hand on; an answer to the port's own request is neither. */
++export function splitDocumentPortEffectsV1(effects: readonly WireVariant[], instanceId: number): { readonly port: WireVariant[]; readonly host: WireVariant[] } {
++  const port: WireVariant[] = [], host: WireVariant[] = [];
++  for (const effect of effects) {
++    if (effect.tag === "respond") continue;
++    const message = effect.tag === "send-message" ? effect.val as { readonly target?: WireVariant } | undefined : undefined;
++    (shellFrameBytes(effect, instanceId) || message?.target?.tag === "backbone" ? port : host).push(effect);
++  }
++  return { port, host };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧩️module-loader/🟦️.ts
+@@ -59,8 +59,9 @@
+ } from "@semio-tech/framework/backbone/binding";
+ import { notePluginLoadProgress, notePluginLoadProgressForInFlightV1, sharedDescriptorManifestV1, withPluginLoadInFlightV1 } from "../🫀️load-progress/🟦️.ts";
+ import { type PluginDocumentBindingV1, type PluginExtensionCompletion, type PluginExtensionInvokeContext, type PluginWasmHandle } from "../🧷️handle-contract/🟦️.ts";
+-import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
+-import { withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
++import { coerceTurnResult, documentPortHotBytes, retainedSurfaceId, shellFrameBytes, wirePatchSurfaceId, type WireTurnResult, type WireVariant } from "../🪝️wire-codec/🟦️.ts";
++import { splitDocumentPortEffectsV1 } from "./document-port-effects.ts";
++import { markHostEffectsConsumedV1, typedOperationRouterForActor, withTypedOperationCall } from "../📬️typed-result/🟦️.ts";
+ import { getActivationRegistry, rememberInstanceForRecovery, registerOpeningLoss } from "../🛰️runtime-singletons/🟦️.ts";
+ import { serializeCommandIngressForActor, serializeUiRefreshForActor, submitPluginLifecycleTurn } from "../🧵️turn-dispatch/🟦️.ts";
+ import { SurfaceRenderRefusedError, effectsRequestOperationProgressV1, PLUGIN_UI_CONTINUATION_LIMIT, settlePluginTurn } from "../🔁️turn-settle/🟦️.ts";
+@@ -165,6 +166,14 @@
+         rememberInstanceForRecovery({ pluginId, instanceId, actorId, release: () => { disposeActorTimers(instanceId, actorId); jobs.retireHostDocumentEffects(instanceId); releaseInstanceMaps(instanceId, actorId); } });
+         unregisterOpeningLoss();
+         requireOpening();
++        typedOperationRouterForActor(actorId).releaseSink = (kept) => {
++          const current = shardClient.captureActorActivation(actorId);
++          current.assertActive();
++          const port = documentBindings.get(instanceId)?.port.acquireTurn();
++          try { jobs.publishBackgroundTurn(instanceId, kept.filter((effect) => effect.tag !== "respond"), port ?? undefined, "job-completion", false, current); }
++          finally { port?.release(); }
++          void jobs.flushReservedJobDrives();
++        };
+         await withTypedOperationCall(actorId, `open#${instanceId}`, async (call) => {
+           for (const turn of openingTurns) jobs.publishOpeningTurn(instanceId, await settlePluginTurn(actorId, turn, "Interactive", new Set(), next => acceptUiPatches(instanceId, next), false, activation, call), activation);
+           requireOpening();
+@@ -331,7 +340,11 @@
+             if (++handoffs + continuations >= PLUGIN_UI_CONTINUATION_LIMIT) throw new Error(`PluginRuntime: actor ${actorId} exhausted surface refresh handoffs (pending=${JSON.stringify([...pending])})`);
+             ingress = [];
+           }
+-        }, false);
++        }, false, (value) => {
++          requireActorId(instanceId);
++          activation.assertActive();
++          value.effects = routeHostEffects(instanceId, value.effects, documentPort, "other", activation);
++        });
+       } catch (error) {
+         const explained = explainUiIntakeFailure(instanceId, requestedSurfaceIds, error);
+         if (explained instanceof SurfaceRenderRefusedError) turnFault = explained;
+@@ -346,7 +359,7 @@
+     requireActorId(instanceId);
+     activation.assertActive();
+     const response = await hopTrace.timeAsync("refresh.project", { instanceId, windows: (request.windows ?? []).length, panels: (request.panels ?? []).length }, () =>
+-      ownedUiRefreshResponse(instanceId, actorId, request, routeHostEffects(instanceId, effects, documentPort, "other", activation), turnFault),
++      ownedUiRefreshResponse(instanceId, actorId, request, effects, turnFault),
+     );
+     if (unfinished) void drainTypedOperations(instanceId);
+     return response;
+@@ -540,10 +553,22 @@
+     activation.assertActive();
+     const bindingGeneration = (documentBindingGenerations.get(instanceId) ?? 0n) + 1n;
+     const current = () => !closingInstances.has(instanceId) && actorIdByInstance.get(instanceId) === actorId && sourceCurrent();
+-    const settle = (events: readonly ShardEventEnvelope[]) => withTypedOperationCall(actorId, `document-port#${instanceId}`, (call) => serializeCommandIngressForActor(actorId, async () => {
++    const turn = (events: readonly ShardEventEnvelope[], publish: (result: WireTurnResult) => void) => withTypedOperationCall(actorId, `document-port#${instanceId}`, (call) => serializeCommandIngressForActor(actorId, async () => {
+       activation.assertActive();
+       return settlePluginTurn(actorId, await submitTurn(actorId, events, { activation }), "Interactive", new Set(), turn => acceptUiPatches(instanceId, turn), true, activation, call);
+-    }), false);
++    }), false, publish);
++    const settle = async (events: readonly ShardEventEnvelope[]) => {
++      let consumed: WireVariant[] = [];
++      const result = await turn(events, (settled) => {
++        const { port, host } = splitDocumentPortEffectsV1(settled.effects, instanceId);
++        consumed = port;
++        markHostEffectsConsumedV1(port, "document-port");
++        if (host.length === 0) return;
++        jobs.publishBackgroundTurn(instanceId, host, binding.port, "job-completion", false, activation);
++        void jobs.flushReservedJobDrives();
++      });
++      return { ...result, effects: consumed };
++    };
+     const controlOutbound: Uint8Array[] = [];
+     const binding = new ActorDocumentBindingV1({ ...identity, actorId, activationGeneration: activation.activationGeneration, instanceId }, bindingGeneration, {
+       current,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🧺️handle-ui-intake/🟦️.ts
+@@ -26,6 +26,7 @@
+ import { renderFaultNodeV1, renderFaultOfV1, takeSurfaceAnewV1 } from "./render-fault.ts";
+ import { createPluginUiIntakeRejectionLedgerV1, pluginUiIntakeRejectionV1 } from './rejection.ts';
+ import { collectUiAcknowledgementTurnsV1 } from "./acknowledgement-order.ts";
++import { typedOperationRouterForActor } from "../📬️typed-result/🟦️.ts";
+ 
+ const UI_INTAKE_GRANT=Object.freeze({maxItems:256,maxBytes:65536});
+ 
+@@ -146,13 +147,19 @@
+   };
+   const acceptUiPatches = async (instanceId: number, turn: WireTurnResult): Promise<PluginPatchAcceptance> => {
+     if (turn.uiPatches.length === 0) return { acknowledgements: [], turns: [] };
+-    return serializeInstanceUiIntake(instanceId, async () => ({
+-      acknowledgements: [],
+-      turns: await collectUiAcknowledgementTurnsV1(turn, PLUGIN_UI_CONTINUATION_LIMIT, next => installOwnedUiPatchTurn(instanceId, next)),
+-    }));
++    return serializeInstanceUiIntake(instanceId, async () => {
++      const arrived: WireTurnResult[] = [];
++      try {
++        return { acknowledgements: [], turns: await collectUiAcknowledgementTurnsV1(turn, PLUGIN_UI_CONTINUATION_LIMIT, next => installOwnedUiPatchTurn(instanceId, next, arrived)) };
++      } catch (error) {
++        const actorId = scope.actorIdByInstance.get(instanceId);
++        if (actorId !== undefined) typedOperationRouterForActor(actorId).releaseEffects(arrived.flatMap((carried) => carried.effects), `ui-intake#${instanceId}`);
++        throw error;
++      }
++    });
+   };
+   /** 📥️ Installs one whole patch page inside the per-instance intake and returns its issued acknowledgements in order. */
+-  const installOwnedUiPatchTurn = async (instanceId: number, turn: WireTurnResult): Promise<readonly WireTurnResult[]> => {
++  const installOwnedUiPatchTurn = async (instanceId: number, turn: WireTurnResult, arrived: WireTurnResult[] = []): Promise<readonly WireTurnResult[]> => {
+     if (turn.uiPatches.length === 0) return [];
+     requireActorId(instanceId);
+     const lease = lifecycleByInstance.get(instanceId);
+@@ -193,6 +200,7 @@
+       }
+       const acknowledgedTurns = await installUiPatchRound(instanceId, lease, owner, admitted);
+       supplemental.push(...acknowledgedTurns);
++      arrived.push(...acknowledgedTurns);
+     }
+     return supplemental;
+   };

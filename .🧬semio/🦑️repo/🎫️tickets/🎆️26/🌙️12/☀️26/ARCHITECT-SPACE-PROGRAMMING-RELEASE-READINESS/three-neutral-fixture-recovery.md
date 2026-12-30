@@ -1,0 +1,7 @@
+# Three neutral fixture recovery
+
+Preflight 20261228T085855445Z-30186-2cjwuz found missing Paint navigator held-owner, block-list viewport, and Layout mobile-overflow JSON fixtures. No exact copies existed in accessible retained cuts. Each was created with exclusive writes and reconstructed from consumer branches, not represented as original bytes.
+
+Layout focused Chromium receipt 20261228T090036504Z-35351-0k7k43 passed in English and German at all widths. Renderer jsdom receipt 20261228T090030150Z-35009-tdg0ol collected both suites: 22 passed and 14 failed. Block-list fixture cases passed; its separate empty-block hint failed. Paint had eight changed-owner failures and five invalid component failures. Test assertions and cases were retained.
+
+Paint uses its own held-press owner. Paint2dHost/🟦️.tsx:253–259 copies the event and keeps a DOM target but does not capture or revalidate window, document, app, session, surface, controller, recipient or focus identity before replay; its newest React handler routes to the current composite at 789–795. The changed recipient case sent to composite-other. The invalid component is a separate mismatch: Paint2dHost imports PendingPaintPictureV1 at line 32 and renders it at 931, but ShellHelpers/🫥️pending-picture/🟦️.tsx exports PendingPictureV1 and showPendingImportV1, with a different owner/shell contract. The tests mock the raster loader, not that component, and navigator cases render; this is a live export mismatch rather than a demonstrated jsdom-only failure. No runtime edits were made.

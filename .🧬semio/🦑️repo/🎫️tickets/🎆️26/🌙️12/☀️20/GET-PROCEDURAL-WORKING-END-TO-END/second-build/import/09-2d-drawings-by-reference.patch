@@ -1,0 +1,2300 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🦀️.rs
+@@ -28,3 +28,7 @@
+ #[path = "📥️tessellation/🦀️.rs"]
+ mod tessellation;
+ pub use tessellation::*;
++
++#[path = "🚚️content-feed/🦀️.rs"]
++mod content_feed;
++pub use content_feed::*;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🚚️content-feed/🦀️.rs
+@@ -0,0 +1,132 @@
++//! 🚚️ The feed of imported files through a preview evaluation: an evaluation waits until its extension holds the file, one
++//! `content.write` per file is under way, its receipt releases the next in the same turn, and a waiting node says why.
++
++use super::*;
++use semio_framework_content_feed::{pending_downstream, ContentStatus, ContentStep, CONTENT_RELEASE_CAPABILITY, CONTENT_WRITE_CAPABILITY};
++use semio_framework_value::{retained_clone::RetainedCloneGrant, DslValue, ValueError};
++use semio_os_flow::FlowEvalSession;
++use semio_plugin::ExtensionInvocation;
++use std::collections::{BTreeMap, BTreeSet};
++
++fn content_waiter(window_id: &str, window_kind_id: &str) -> semio_framework_blob_port::BlobWaiter {
++    semio_framework_blob_port::BlobWaiter::Resume { action: "flowEvalTick".into(), args_json: semio_framework_pack_json::to_json_string(&DslValue::object([("windowId".to_string(), DslValue::String(window_id.into())), ("windowKindId".to_string(), DslValue::String(window_kind_id.into()))])) }
++}
++
++/// 🗂️ The roots of the files the graph itself names.
++pub fn declared_content(host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> BTreeSet<String> {
++    host_snapshot.widgets.iter().filter_map(|widget| match widget {
++        semio_framework_artifact_flow_flow::Widget::InputContent { file, .. } => Some(file.root.clone()),
++        _ => None,
++    }).collect()
++}
++
++/// 📤️ The calls a step owes, and the releases, which nobody answers.
++pub fn content_invocations(window_id: &str, window_kind_id: &str, step: ContentStep) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
++    let calls = step.calls.into_iter().map(|call| {
++        let request = call.request_json(window_id, window_kind_id);
++        ExtensionInvocation::new(call.extension_id, CONTENT_WRITE_CAPABILITY, request, "flowEvalResolve")
++    }).collect();
++    let releases = step.releases.into_iter().map(|(extension_id, holder)| {
++        let request = semio_framework_pack_json::to_json_string(&DslValue::object([("holder".to_string(), DslValue::String(holder))]));
++        ExtensionInvocation::notify(extension_id, CONTENT_RELEASE_CAPABILITY, request)
++    }).collect();
++    (calls, releases)
++}
++
++/// 👣️ The next step of one window's feeds after a walk.
++pub fn feed_window(session: &mut FlowEvalSession, window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
++    let waiter = content_waiter(window_id, window_kind_id);
++    let step = session.content.step(window_id, &declared_content(host_snapshot), Some(&waiter));
++    content_invocations(window_id, window_kind_id, step)
++}
++
++/// 📬️ Whether an extension answer belongs to a `content.write`: it echoes the holder and carries no node hash.
++pub fn is_content_answer(input_valid: bool, node_hash: u64, original_input: Option<&DslValue>) -> bool {
++    input_valid && node_hash == 0 && original_input.is_some_and(|input| input.get("holder").is_some())
++}
++
++/// 📨️ One answered `content.write` as the evaluation's response route carries it.
++pub struct ContentAnswer<'a> {
++    pub window_id: &'a str,
++    pub window_kind_id: &'a str,
++    pub extension_id: &'a str,
++    pub output: &'a DslValue,
++    pub fault: Option<&'a DslValue>,
++    pub original_input: Option<&'a DslValue>,
++}
++
++fn loading_percents(session: &FlowEvalSession) -> Vec<(String, Option<u64>)> {
++    session.content.statuses().into_iter().map(|(root, status)| (root, status.percent().map(|percent| percent / 5))).collect()
++}
++
++/// 🧾️ Folds one receipt or fault into the gate and names the next call at once, so a file does not cost an evaluation hop per
++/// chunk. The window's answer is settled only when no further call follows. The scope asks for a repaint when a file moved by a
++/// twentieth or changed state, and when the feed stops.
++pub fn fold_content_answer(answer: ContentAnswer<'_>, session: &mut FlowEvalSession, grant: RetainedCloneGrant) -> Result<(Vec<ExtensionInvocation>, bool), ValueError> {
++    let before = loading_percents(session);
++    let root = answer.original_input.and_then(|input| input.get("root")).and_then(DslValue::as_str).unwrap_or_default();
++    match answer.fault {
++        Some(fault) => {
++            let fault = echoed_fault(fault.clone());
++            session.content.fail(answer.window_id, answer.extension_id, root, &fault.code.0);
++        }
++        None => {
++            if !session.content.answer(answer.window_id, answer.extension_id, answer.output) {
++                session.content.fail(answer.window_id, answer.extension_id, root, "content.unsupported");
++            }
++        }
++    }
++    let waiter = content_waiter(answer.window_id, answer.window_kind_id);
++    let step = session.content.advance(answer.window_id, Some(&waiter));
++    let (mut invocations, releases) = content_invocations(answer.window_id, answer.window_kind_id, step);
++    match invocations.len() {
++        0 => {
++            session.settle_window_extension(answer.window_id, grant)?;
++        }
++        1 => {}
++        more => {
++            session.note_window_extensions_in_flight(answer.window_id, more - 1, grant)?;
++        }
++    }
++    let repaint = invocations.is_empty() || loading_percents(session) != before;
++    invocations.extend(releases);
++    Ok((invocations, repaint))
++}
++
++/// 🚥️ `status_json` with every node that waits for a file saying so in `language`: the content node and everything wired
++/// after it.
++pub fn content_status_json(status_json: Option<String>, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession, language: &str) -> Option<String> {
++    let statuses = session.content.statuses();
++    let mut blocked = BTreeMap::new();
++    let mut names = BTreeMap::new();
++    for widget in &host_snapshot.widgets {
++        let semio_framework_artifact_flow_flow::Widget::InputContent { id, file, name } = widget else { continue };
++        let Some(status) = statuses.get(&file.root).filter(|status| **status != ContentStatus::Ready) else { continue };
++        blocked.insert(id.clone(), *status);
++        names.insert(id.clone(), name.clone());
++    }
++    if blocked.is_empty() {
++        return status_json;
++    }
++    let pending = pending_downstream(host_snapshot.synapses.iter().map(|synapse| (synapse.from.as_str(), synapse.to.as_str())), &blocked);
++    let mut object = status_json.as_deref().and_then(|text| semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_else(semio_framework_pack_json::Object::new);
++    for (node, waiting) in pending {
++        let Some(labels) = names.get(&waiting.cause).and_then(|name| waiting.status.labels(name)) else { continue };
++        let Some((_, label)) = labels.into_iter().find(|(tag, _)| *tag == language) else { continue };
++        let mut entry = semio_framework_pack_json::Object::new();
++        entry.insert("status", semio_framework_pack_json::Value::String(if matches!(waiting.status, ContentStatus::Loading { .. }) { "computing" } else { "blocked" }.to_string()));
++        entry.insert("message", semio_framework_pack_json::Value::String(label));
++        object.insert(node, semio_framework_pack_json::Value::Object(entry));
++    }
++    Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(object)))
++}
++
++/// 💾️ The download of one stored file as it is: the shell reads it from the blob store under `filename`.
++pub fn content_download(file: &semio_framework_artifact_flow_flow::BlobReference, filename: String) -> semio_plugin::Effect {
++    let data = semio_framework_pack_json::to_json_string(&DslValue::object([
++        ("root".to_string(), DslValue::String(file.root.clone())),
++        ("byteSize".to_string(), DslValue::Number(semio_framework_value::Number::UInt(file.byte_size))),
++        ("mediaType".to_string(), DslValue::String(file.media_type.clone())),
++    ]));
++    semio_plugin::Effect::DownloadMediaExport { filename, mime_type: file.media_type.clone(), data, encoding: Some(semio_plugin::kernel::MEDIA_EXPORT_CONTENT_ENCODING.into()) }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,8 @@
+ semio-os-flow = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-artifact-flow-flow = { workspace = true }
++semio-framework-blob-port = { path = "../../../../../../../🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-framework-value-derive = { workspace = true }
+ semio-framework-value = { path = "../../../../../../../🔨️modules/🌱️value/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -57,6 +57,7 @@
+         "c2y" => ("BY", "C2Y", "SecondControlY"),
+         "points" => ("PS", "Pts", "Points"),
+         "data" => ("DA", "Data", "PathData"),
++        "decoderVersion" => ("DV", "DecV", "DecoderVersion"),
+         "closed" => ("CL", "Clsd", "Closed"),
+         "drawing" => ("D", "Drw", "Drawing"),
+         "drawings" => ("DS", "Drws", "Drawings"),
+@@ -306,7 +307,7 @@
+         row(InspectPoints, ["draw.inspect.points", "Path Points", "Pts", "emoji:🟣️", "Inspect", "Corner and end points of the outlines"], vec![drawing("drawing")], vec![list_result("points", "point"), result("count", &["number"])]),
+         row(InspectCount, ["draw.inspect.count", "Shape Count", "Num", "emoji:🧾️", "Inspect", "Number of shapes and contours"], vec![drawing("drawing")], vec![result("shapes", &["number"]), result("contours", &["number"])]),
+         row(InspectName, ["draw.inspect.name", "Group Name", "GNam", "emoji:🪪️", "Inspect", "Name of a named group"], vec![drawing("drawing")], vec![result("name", &["text"])]),
+-        row(ImportScene, ["draw.io.scene", "Imported Drawing", "Impt", "emoji:📥️", "Import", "Drawing read from an imported file"], vec![word("scene", DEFAULT_SCENE)], made("ImportedDrawing")),
++        row(ImportScene, ["draw.io.scene", "Imported Drawing", "Impt", "emoji:📥️", "Import", "Drawing read from an imported file"], vec![word("scene", DEFAULT_SCENE).with_value_types(&["text", "content"]), number(semio_framework_content_feed::DECODER_VERSION_CHANNEL, DRAWING_DECODER_VERSION)], made("ImportedDrawing")),
+         row(ExportSvg, ["draw.export.svg", "Export SVG", "Svg", "emoji:📄️", "Export", "Drawing as SVG text"], vec![drawing("drawing")], vec![result("svg", &["text"])]),
+         row(ExportPdf, ["draw.export.pdf", "Export PDF", "Pdf", "emoji:📕️", "Export", "Drawing as a PDF file in base64"], vec![drawing("drawing")], vec![result("pdf", &["text"])]),
+     ]
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🌐️translations/🔣️.json
+@@ -2548,6 +2548,10 @@
+       "scene": {
+         "en": "Scene",
+         "de": "Szene"
++      },
++      "decoderVersion": {
++        "en": "Reader version",
++        "de": "Leserversion"
+       },
+       "draw.drawing": {
+         "en": "Drawing",
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📥️import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📥️import/🦀️.rs
+@@ -1,19 +1,32 @@
+-//! 📥️ The operator that paints a drawing read from a file: its `scene` input holds the nodes the importing editor wrote. It runs as a staged job, one node per step.
++//! 📥️ The operator that paints a drawing read from a file: its `scene` input holds either the scene text of a document or a
++//! `content` value naming a stored SVG, DXF, DWG or PDF file, which is read page by page from the files the host fed this
++//! extension, decoded once and painted part by part. It runs as a staged job.
+ //!
+ //! @see 🧬️schema/🔣️.json
++//! @see ../../../../../../../🧰️framework/🔨️modules/🚚️content-feed
+ 
+ use super::staged::{staged_operator, Tick, Work};
+ use super::geometry;
+ use super::values::*;
+ use flow_extension_sdk::authoring::read_text;
+-use neural_engine::{Dictionary, EvalError};
++use neural_engine::{with_notices, Atom, Dictionary, EvalError, Value, Noticed};
+ use flow_extension_sdk::{Affine2D, DrawingFontFamily, DrawingHandle, DrawingKernel, DrawingStore, FillRule, FillStyle, GradientStop, LineCap, LineJoin, StrokeStyle};
+ use semio_framework_pack_json::{JsonMemberPolicy, Value as Json};
++use semio_plugin_extension::extension_runtime_lift::with_content_store;
++use semio_s_artifact_stdio_semio_drawing_import::scene::{decode_page_drawing, drawing_format, is_cad, SceneWriter};
+ 
+ /// 🪆️ Deepest group nesting a scene may hold.
+ const MAXIMUM_DEPTH: usize = 64;
+ /// 👣️ Nodes one turn paints.
+ const STRIDE: usize = 8;
++/// 🔢️ Version of the stored file readers, part of the evaluation cache key.
++pub const DRAWING_DECODER_VERSION: f64 = 1.0;
++/// 📏️ Largest drawing file read: the component holds the file and its decoded tree whole within its 512 MiB of memory.
++pub const DRAWING_FILE_LIMIT: u64 = 32 << 20;
++/// 📏️ Scene text painted at a time.
++const PART_BYTES: usize = 262_144;
++/// 🎯️ Significant digits of a coordinate.
++const DIGITS: i32 = 7;
+ 
+ fn invalid() -> EvalError {
+     refuse("this is no imported drawing", "dies ist keine importierte Zeichnung")
+@@ -154,27 +167,91 @@
+     Ok(handles)
+ }
+ 
+-fn imported(input: &Dictionary, tick: Tick) -> Result<Work, EvalError> {
+-    let source = read_text(input, "scene")?.to_string();
+-    Ok(Box::pin(async move {
+-        let scene = semio_framework_pack_json::parse(&source, JsonMemberPolicy::Reject).map_err(|_| invalid())?;
+-        if scene.get("drawing").and_then(Json::as_f64) != Some(1.0) {
+-            return Err(invalid());
++/// 🌳️ Paints the nodes of one scene text.
++async fn painted_scene(source: &str, tick: &Tick) -> Result<Vec<DrawingHandle>, EvalError> {
++    let scene = semio_framework_pack_json::parse(source, JsonMemberPolicy::Reject).map_err(|_| invalid())?;
++    if scene.get("drawing").and_then(Json::as_f64) != Some(1.0) {
++        return Err(invalid());
++    }
++    let nodes = scene.get("nodes").and_then(Json::as_array).ok_or_else(invalid)?;
++    tick.turn().await;
++    painted(nodes.iter().collect(), tick).await
++}
++
++/// 🫂️ The one drawing of all painted nodes.
++fn grouped(handles: &[DrawingHandle]) -> Result<Dictionary, EvalError> {
++    with_kernel(|store| {
++        let handle = match handles {
++            [] => return Err(refuse("the imported drawing is empty", "die importierte Zeichnung ist leer")),
++            [only] => only.clone(),
++            _ => store.group(handles).map_err(kernel)?,
++        };
++        emit(store, &handle, None)
++    })
++}
++
++/// 🗂️ The root and size of the file a `content` value names.
++fn stored_file(value: Option<&Value>) -> Option<(String, u64)> {
++    let value = value.and_then(Value::as_dictionary).filter(|value| value.schema() == Some("content"))?;
++    let atom = |key: &str| value.get(key).and_then(Value::as_atom);
++    Some((atom("root").and_then(Atom::as_str)?.to_string(), atom("byteSize").and_then(Atom::as_f64)? as u64))
++}
++
++/// 🚫️ The refusal of a file past what is read.
++pub fn size_refusal(bytes: u64) -> EvalError {
++    let (size, most) = (bytes.div_ceil(1 << 20), DRAWING_FILE_LIMIT >> 20);
++    refuse(format!("the drawing file has {size} MB; drawing import takes at most {most} MB. Reduce or split the file."), format!("die Zeichnungsdatei hat {size} MB; der Zeichnungsimport nimmt höchstens {most} MB an. Verkleinere oder teile die Datei."))
++}
++
++/// 📚️ The drawing of a whole file: decoded in one turn, then written and painted part by part.
++pub(crate) async fn painted_file(bytes: Vec<u8>, tick: &Tick) -> Result<Dictionary, EvalError> {
++    let format = drawing_format(None, &bytes).ok_or_else(|| refuse("this is no SVG, DXF, DWG or PDF file", "dies ist keine SVG-, DXF-, DWG- oder PDF-Datei"))?;
++    let Noticed { value, mut notices } = decode_page_drawing(&bytes, format).map_err(|reason| refuse(format!("the file cannot be read: {reason}"), format!("die Datei kann nicht gelesen werden: {reason}")))?;
++    drop(bytes);
++    tick.turn().await;
++    let mut writer = SceneWriter::new(value, is_cad(format), DIGITS, PART_BYTES, &mut notices);
++    let mut handles = Vec::new();
++    loop {
++        let done = writer.step(&mut notices);
++        for part in writer.take_parts() {
++            handles.extend(painted_scene(&part, tick).await?);
+         }
+-        let nodes = scene.get("nodes").and_then(Json::as_array).ok_or_else(invalid)?;
++        if done {
++            break;
++        }
+         tick.turn().await;
+-        let handles = painted(nodes.iter().collect(), &tick).await?;
+-        with_kernel(|store| {
+-            let handle = match handles.as_slice() {
+-                [] => return Err(refuse("the imported drawing is empty", "die importierte Zeichnung ist leer")),
+-                [only] => only.clone(),
+-                _ => store.group(&handles).map_err(kernel)?,
+-            };
+-            emit(store, &handle, None)
+-        })
++    }
++    if let Some(part) = writer.take_last() {
++        handles.extend(painted_scene(&part, tick).await?);
++    }
++    grouped(&handles).map(|output| with_notices(output, &notices))
++}
++
++/// 📄️ Collects the stored pages of a file, one per turn, and paints it.
++fn filed(root: String, byte_size: u64, tick: Tick) -> Result<Work, EvalError> {
++    if byte_size > DRAWING_FILE_LIMIT {
++        return Err(size_refusal(byte_size));
++    }
++    Ok(Box::pin(async move {
++        tick.plan(byte_size.div_ceil(65_536) as usize);
++        let mut bytes = Vec::new();
++        bytes.try_reserve_exact(byte_size as usize).map_err(|_| size_refusal(byte_size))?;
++        while (bytes.len() as u64) < byte_size {
++            with_content_store(|store| store.read(&root, bytes.len() as u64).map(|page| bytes.extend_from_slice(page))).ok_or_else(|| refuse("the file is not held yet", "die Datei liegt noch nicht vor"))?;
++            tick.turn().await;
++        }
++        painted_file(bytes, &tick).await
+     }))
+ }
+ 
++fn imported(input: &Dictionary, tick: Tick) -> Result<Work, EvalError> {
++    if let Some((root, byte_size)) = stored_file(input.get("scene")) {
++        return filed(root, byte_size, tick);
++    }
++    let source = read_text(input, "scene")?.to_string();
++    Ok(Box::pin(async move { grouped(&painted_scene(&source, &tick).await?) }))
++}
++
+ staged_operator!(
+     /// 📥️ Drawing read from an imported file.
+     ImportScene, imported
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -8,6 +8,7 @@
+ const CASES: &str = include_str!("../🧫️fixtures/🔣️.json");
+ const DIRECT: &str = include_str!("../🧫️fixtures/☝️direct/🔣️.json");
+ const TRANSLATIONS: &str = include_str!("../../🌐️translations/🔣️.json");
++const FILES: &str = include_str!("../🧫️fixtures/📥️files/🔣️.json");
+ 
+ impl ColdRetire for Row {
+     fn retire_cold(self) {
+@@ -209,6 +210,36 @@
+     assert!(failures.is_empty(), "{} failing cases:\n{}", failures.len(), failures.join("\n"));
+ }
+ 
++#[test]
++fn stored_drawing_files_are_painted_like_the_shared_cases() {
++    let _guard = kernel_read_guard();
++    for case in json(FILES).as_array().expect("cases") {
++        let name = case.get("name").and_then(Json::as_str).expect("name");
++        let tick = staged::Tick::default();
++        let mut work = Box::pin(import::painted_file(case.get("file").and_then(Json::as_str).expect("file").as_bytes().to_vec(), &tick));
++        let mut context = std::task::Context::from_waker(std::task::Waker::noop());
++        let output = loop {
++            if let std::task::Poll::Ready(output) = work.as_mut().poll(&mut context) {
++                break output;
++            }
++        };
++        match (output.map(ColdOwner::new), case.get("refuses").and_then(Json::as_str)) {
++            (Err(error), Some(needle)) => {
++                let german = case.get("refusesDe").and_then(Json::as_str).expect("refusesDe");
++                assert!(error.to_string().contains(needle) && error.to_string().contains(german), "{name}: {error}");
++            }
++            (Ok(_), Some(needle)) => panic!("{name}: should refuse with {needle}"),
++            (Err(error), None) => panic!("{name}: {error}"),
++            (Ok(output), None) => {
++                let drawing = output.get("draw.drawing").map_or(Json::Null, plain);
++                matches(case.get("expect").expect("expect"), &drawing, name).unwrap_or_else(|failure| panic!("{failure}"));
++                let noticed = Json::Array(output_notices(&output).into_iter().map(|found| Json::from(found.notice.code.as_str())).collect());
++                matches(case.get("notices").expect("notices"), &noticed, name).unwrap_or_else(|failure| panic!("{failure}"));
++            }
++        }
++    }
++}
++
+ fn handles_of(value: &Value, handles: &mut Vec<String>) {
+     let Some(dictionary) = value.as_dictionary() else { return };
+     match dictionary.schema() {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/🔣️.json
+@@ -236,6 +236,8 @@
+ {"op": "draw.io.scene", "input": {"scene": "{\"drawing\":1,\"nodes\":[{\"group\":[]},{\"path\":\"M 1 1 L 3 1\",\"stroke\":{\"color\":[0,0,0,1],\"width\":1}}]}"}, "expect": {"draw.drawing": {"shapes": 1, "bounds": [1, 1, 2, 0], "length": 2, "area": 0}}},
+ {"op": "draw.io.scene", "input": {"scene": "<svg/>"}, "refuses": "no imported drawing", "refusesDe": "keine importierte Zeichnung"},
+ {"op": "draw.io.scene", "input": {"scene": "{\"drawing\":1,\"nodes\":[]}"}, "refuses": "drawing is empty", "refusesDe": "Zeichnung ist leer"},
++{"op": "draw.io.scene", "input": {"scene": {"$schema": "content", "root": "0000000000000000000000000000000000000000000000000000000000000000", "byteSize": 40000000, "mediaType": "image/svg+xml"}}, "refuses": "at most 32 MB", "refusesDe": "höchstens 32 MB"},
++{"op": "draw.io.scene", "input": {"scene": {"$schema": "content", "root": "0000000000000000000000000000000000000000000000000000000000000000", "byteSize": 64, "mediaType": "image/svg+xml"}}, "refuses": "not held yet", "refusesDe": "liegt noch nicht vor"},
+ {"op": "draw.inspect.area", "input": {"drawing": {"$draw": "draw.path.svg", "input": {"data": "M 0 0 L 4 0 L 4 4 L 0 4 Z M 2 0 L 6 0 L 6 4 L 2 4 Z"}}}, "expect": {"area": 24}},
+ {"op": "draw.path.divide", "input": {"drawing": {"$draw": "draw.group.merge", "input": {"a": {"$draw": "draw.shape.line", "input": {"x2": 10, "y2": 0}}, "b": {"$draw": "draw.shape.line", "input": {"x1": 20, "y1": 0, "x2": 30, "y2": 0}}}}, "count": 4}, "expect": {"points": [{"x": 0, "y": 0}, {"x": 5, "y": 0}, {"x": 10, "y": 0}, {"x": 25, "y": 0}, {"x": 30, "y": 0}], "spacing": 5}}
+ ]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/📥️files/🔣️.json
+@@ -0,0 +1,8 @@
++[
++{"name": "a rectangle and a translated path", "file": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"10\" y=\"10\" width=\"30\" height=\"20\" fill=\"#f00\"/><g transform=\"translate(50 10)\"><path d=\"M0 0L40 0L40 40Z\" fill=\"#00f\"/></g></svg>", "expect": {"shapes": 2, "bounds": [10, 10, 80, 40], "area": 1400}, "notices": []},
++{"name": "an XML declaration and a long comment before the root", "file": "<?xml version=\"1.0\"?><!--xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx--><svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"><rect x=\"1\" y=\"2\" width=\"3\" height=\"4\" fill=\"#000\"/></svg>", "expect": {"shapes": 1, "bounds": [1, 2, 3, 4], "area": 12}, "notices": []},
++{"name": "a DXF line and circle with a block reference", "file": "0\nSECTION\n2\nENTITIES\n0\nLINE\n8\n0\n10\n0\n20\n0\n11\n10\n21\n10\n0\nCIRCLE\n8\n0\n10\n5\n20\n5\n40\n2\n0\nINSERT\n8\n0\n2\nblock\n10\n0\n20\n0\n0\nENDSEC\n0\nEOF\n", "expect": {"shapes": 2, "bounds": [0, 0, 10, 10]}, "notices": ["import.drawing.dxf-entities-left-out", "import.drawing.default-outline"]},
++{"name": "text that is no drawing", "file": "hello", "refuses": "no SVG, DXF", "refusesDe": "keine SVG-"},
++{"name": "a drawing without shapes", "file": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"100\" height=\"100\" viewBox=\"0 0 100 100\"></svg>", "refuses": "drawing is empty", "refusesDe": "Zeichnung ist leer"},
++{"name": "a truncated SVG", "file": "<svg", "refuses": "cannot be read", "refusesDe": "kann nicht gelesen werden"}
++]
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🧫️fixtures/📥️files/🟦️.test.ts
+@@ -0,0 +1,23 @@
++/** 📥️ Law: the shapes and bounds the draw operator must give for a stored SVG are what three's SVGLoader reads from the same
++ * file.
++ * @see ./🔣️.json */
++import { expect, test } from "bun:test";
++import { JSDOM } from "jsdom";
++import { Box2, Vector2 } from "three";
++import { SVGLoader } from "three/examples/jsm/loaders/SVGLoader.js";
++import cases from "./🔣️.json" with { type: "json" };
++
++globalThis.DOMParser = new JSDOM("").window.DOMParser;
++
++test("three reads the same shapes and bounds from every stored SVG", () => {
++  const read = cases.filter((entry) => entry.expect && entry.file.includes("<svg"));
++  expect(read.length).toBeGreaterThan(0);
++  for (const entry of read) {
++    const { paths } = new SVGLoader().parse(entry.file);
++    const box = new Box2();
++    for (const path of paths) for (const subPath of path.subPaths) for (const point of subPath.getPoints()) box.expandByPoint(point);
++    const size = box.getSize(new Vector2());
++    expect(paths.length, entry.name).toBe(entry.expect!.shapes);
++    expect([box.min.x, box.min.y, size.x, size.y], entry.name).toEqual(entry.expect!.bounds);
++  }
++});
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
+@@ -25,6 +25,9 @@
+ semio-framework-2d = { path = "../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
+ semio-plugin = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+ semio-framework = { path = "../../../../../../../🧰️framework/📦️packages/🦀️rust" }
++semio-framework-content-feed = { path = "../../../../../../../🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
++semio-plugin-extension = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = "1"
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🦀️.rs
+@@ -84,6 +84,9 @@
+         }
+     }
+ 
++#[path = "🎬️scene/🦀️.rs"]
++pub mod scene;
++
+ use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+ use semio_s_artifact_stdio_semio_drawing::io::refusal::Noticed;
+ use semio_s_artifact_stdio_semio_base::SemioConversion;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🎬️scene/🦀️.rs
+@@ -0,0 +1,414 @@
++//! 🎬️ A drawing file as the scene `draw.io.scene` paints: the format the bytes show, the drawing they decode to with what
++//! had to be adjusted, and a writer that emits the scene node by node in parts.
++//!
++//! @see ../../../../../../../../../🌊️flow/🧩️extensions/🖍️draw/📥️import/🧬️schema/🔣️.json
++
++use semio_framework_diagnostic::notice::{Notice, Noticed};
++use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioRgba, SemioTransform};
++use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
++use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, DrawingSourceTextMetadata, DrawingTextAffine, PathSegment, SemioDrawingSnapshot};
++use std::collections::BTreeMap;
++use std::fmt::Write;
++
++const GROUP_OPEN: &str = "{\"group\":[";
++const SCENE_OPEN: &str = "{\"drawing\":1,\"nodes\":[";
++/// 🪜️ Nodes written per step.
++const STEP_NODES: usize = 128;
++const FAMILIES: [&str; 4] = ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"];
++
++/// 📝️ Adds one adjustment, each code once.
++pub fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
++    let code = format!("import.drawing.{key}");
++    if !notices.iter().any(|held| held.code.0 == code) {
++        notices.push(Notice::new(&code, &[], en, de));
++    }
++}
++
++/// 🔎️ The format the file name states, else the one the bytes show.
++pub fn drawing_format(extension: Option<&str>, bytes: &[u8]) -> Option<SemioDrawingFormat> {
++    const NAMED: [(&str, SemioDrawingFormat); 4] = [("svg", SemioDrawingFormat::Svg), ("dxf", SemioDrawingFormat::Dxf), ("dwg", SemioDrawingFormat::Dwg), ("pdf", SemioDrawingFormat::Pdf)];
++    if let Some((_, format)) = extension.and_then(|extension| NAMED.into_iter().find(|(name, _)| extension.eq_ignore_ascii_case(name))) {
++        return Some(format);
++    }
++    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]);
++    let start = head.trim_start_matches('\u{feff}').trim_start();
++    if head.starts_with("%PDF") {
++        Some(SemioDrawingFormat::Pdf)
++    } else if head.starts_with("AC10") {
++        Some(SemioDrawingFormat::Dwg)
++    } else if head.contains("<svg") || start.starts_with("<?xml") || start.starts_with("<!--") {
++        Some(SemioDrawingFormat::Svg)
++    } else if head.contains("SECTION") {
++        Some(SemioDrawingFormat::Dxf)
++    } else {
++        None
++    }
++}
++
++/// 📏️ Whether a format states no paint, so that its lines are drawn thin and black.
++pub const fn is_cad(format: SemioDrawingFormat) -> bool {
++    matches!(format, SemioDrawingFormat::Dxf | SemioDrawingFormat::Dwg)
++}
++
++/// 🧊️ `bytes` read as a drawing on a page, with what had to be left out.
++pub fn decode_page_drawing(bytes: &[u8], format: SemioDrawingFormat) -> Result<Noticed<SemioDrawingSnapshot>, String> {
++    match format {
++        SemioDrawingFormat::Dxf => {
++            let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&String::from_utf8_lossy(bytes))?;
++            let drawing = crate::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&document, DrawingAxis::Page);
++            let drawn: usize = drawing.layers.iter().map(|layer| count(&layer.root) - 1).sum();
++            let mut notices = Vec::new();
++            if drawn < document.entities.len() {
++                note(&mut notices, "dxf-entities-left-out", "Block references and unsupported DXF entities are left out.", "Blockreferenzen und nicht unterstützte DXF-Elemente werden weggelassen.");
++            }
++            Ok(Noticed { value: drawing, notices })
++        }
++        SemioDrawingFormat::Pdf => {
++            let value = semio_s_artifact_stdio_semio_drawing_pdf_import::decode_drawing_pdf(bytes)?;
++            let mut notices = Vec::new();
++            note(&mut notices, "pdf-text-only", "Only the text of a PDF page is read.", "Von einer PDF-Seite wird nur der Text gelesen.");
++            Ok(Noticed { value, notices })
++        }
++        other => crate::decode_drawing(bytes, other),
++    }
++}
++
++fn number(value: f64, digits: i32) -> String {
++    if value == 0.0 || !value.is_finite() {
++        return "0".into();
++    }
++    let shift = digits - 1 - value.abs().log10().floor() as i32;
++    let factor = 10f64.powi(shift.abs());
++    let rounded = if shift >= 0 { (value * factor).round() / factor } else { (value / factor).round() * factor };
++    format!("{}", rounded + 0.0)
++}
++
++fn numbers(values: &[f64], digits: i32) -> String {
++    let mut out = String::from("[");
++    for (index, value) in values.iter().enumerate() {
++        if index > 0 {
++            out.push(',');
++        }
++        out.push_str(&number(*value, digits));
++    }
++    out.push(']');
++    out
++}
++
++fn quoted(text: &str) -> String {
++    semio_framework_pack_json::to_json_string(&text.to_string())
++}
++
++/// ✏️ SVG path data of `segments`; `None` when nothing would be drawn.
++fn path_data(segments: &[PathSegment], digits: i32) -> Option<String> {
++    let mut data = String::new();
++    let mut drawn = 0;
++    let mut open = false;
++    let n = |value: f64| number(value, digits);
++    for segment in segments {
++        let end = match segment {
++            PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::CubicTo { to, .. } | PathSegment::QuadTo { to, .. } | PathSegment::ArcTo { to, .. } => Some(to),
++            PathSegment::Close => None,
++        };
++        if end.is_some_and(|to| !to.x.is_finite() || !to.y.is_finite()) || (!open && end.is_none()) {
++            continue;
++        }
++        if !open {
++            let to = end?;
++            let _ = write!(data, "M{} {}", n(to.x), n(to.y));
++            open = true;
++            if matches!(segment, PathSegment::MoveTo { .. }) {
++                continue;
++            }
++        }
++        drawn += 1;
++        let _ = match segment {
++            PathSegment::MoveTo { to } => write!(data, "M{} {}", n(to.x), n(to.y)),
++            PathSegment::LineTo { to } => write!(data, "L{} {}", n(to.x), n(to.y)),
++            PathSegment::CubicTo { c1, c2, to } => write!(data, "C{} {} {} {} {} {}", n(c1.x), n(c1.y), n(c2.x), n(c2.y), n(to.x), n(to.y)),
++            PathSegment::QuadTo { c, to } => write!(data, "Q{} {} {} {}", n(c.x), n(c.y), n(to.x), n(to.y)),
++            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => write!(data, "A{} {} {} {} {} {} {}", n(*rx), n(*ry), n(*x_rotation), u8::from(*large_arc), u8::from(*sweep), n(to.x), n(to.y)),
++            PathSegment::Close => write!(data, "Z"),
++        };
++    }
++    (drawn > 0).then_some(data)
++}
++
++fn matrix_of(transform: &SemioTransform) -> [f64; 6] {
++    let angle = 2.0 * transform.rotation.z.atan2(transform.rotation.w);
++    let (sin, cos) = angle.sin_cos();
++    [cos * transform.scale.x, sin * transform.scale.x, -sin * transform.scale.y, cos * transform.scale.y, transform.translation.x, transform.translation.y]
++}
++
++fn rgba(color: SemioRgba) -> [f64; 4] {
++    [color.r, color.g, color.b, color.a].map(|channel| f64::from(channel).clamp(0.0, 1.0))
++}
++
++fn gradient_of(gradient: &DrawGradient, digits: i32, notices: &mut Vec<Notice>) -> String {
++    let DrawingTextAffine { a, b, c, d, e, f } = gradient.transform.unwrap_or(DrawingTextAffine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 });
++    let similar = |x: f64, y: f64| (x - y).abs() <= 1e-6 * (x.abs() + y.abs()).max(1.0);
++    if !((similar(a, d) && similar(b, -c)) || (similar(a, -d) && similar(b, c))) {
++        note(notices, "gradient-approximated", "A skewed or unevenly scaled gradient is approximated.", "Ein geneigter oder ungleich skalierter Verlauf wird angenähert.");
++    }
++    let at = |x: f64, y: f64| [a * x + c * y + e, b * x + d * y + f];
++    let [x1, y1] = at(gradient.start.x, gradient.start.y);
++    let geometry = match gradient.kind {
++        DrawGradientKind::Linear => {
++            let [x2, y2] = at(gradient.end.x, gradient.end.y);
++            format!("\"linear\":{}", numbers(&[x1, y1, x2, y2], digits))
++        }
++        DrawGradientKind::Radial => format!("\"radial\":{}", numbers(&[x1, y1, gradient.radius * (a * d - b * c).abs().sqrt()], digits)),
++    };
++    let stops: Vec<String> = gradient.stops.iter().map(|stop| { let [r, g, b, alpha] = rgba(stop.color); numbers(&[stop.offset, r, g, b, alpha], digits) }).collect();
++    format!("{{{geometry},\"stops\":[{}]}}", stops.join(","))
++}
++
++/// 🖌️ The paint members of one path or text node, each with its leading comma.
++fn paint_of(style: Option<&DrawStyle>, text: bool, outline: Option<f64>, digits: i32, notices: &mut Vec<Notice>) -> String {
++    let mut out = String::new();
++    let Some(style) = style else {
++        match outline.filter(|_| !text) {
++            Some(width) => {
++                note(notices, "default-outline", "The file states no paint: lines are drawn thin and black.", "Die Datei nennt keine Darstellung: Linien werden dünn und schwarz gezeichnet.");
++                let _ = write!(out, ",\"stroke\":{{\"color\":[0,0,0,1],\"width\":{}}}", number(width, digits));
++            }
++            None => out.push_str(",\"fill\":{\"color\":[0,0,0,1]}"),
++        }
++        return out;
++    };
++    let paint = style.paint.clone().unwrap_or_default();
++    if let Some(gradient) = &paint.gradient {
++        let _ = write!(out, ",\"fill\":{}", gradient_of(gradient, digits, notices));
++    } else if let Some(fill) = style.fill {
++        let _ = write!(out, ",\"fill\":{{\"color\":{}}}", numbers(&rgba(fill), digits));
++    }
++    match paint.fill_rule {
++        Some(DrawFillRule::Evenodd) => out.push_str(",\"rule\":\"evenodd\""),
++        Some(DrawFillRule::Nonzero) => out.push_str(",\"rule\":\"nonzero\""),
++        None => {}
++    }
++    if let Some(color) = style.stroke {
++        let width = style.stroke_width.unwrap_or(1.0).max(0.0);
++        let _ = write!(out, ",\"stroke\":{{\"color\":{},\"width\":{}", numbers(&rgba(color), digits), number(width, digits));
++        match paint.cap {
++            Some(DrawLineCap::Round) => out.push_str(",\"cap\":\"round\""),
++            Some(DrawLineCap::Square) => out.push_str(",\"cap\":\"square\""),
++            _ => {}
++        }
++        match paint.join {
++            Some(DrawLineJoin::Round) => out.push_str(",\"join\":\"round\""),
++            Some(DrawLineJoin::Bevel) => out.push_str(",\"join\":\"bevel\""),
++            _ => {}
++        }
++        if let Some(miter) = paint.miter_limit.filter(|miter| *miter != 4.0) {
++            let _ = write!(out, ",\"miter\":{}", number(miter.max(1.0), digits));
++        }
++        if paint.dash.iter().any(|length| *length > 0.0) {
++            let _ = write!(out, ",\"dash\":{}", numbers(&paint.dash.iter().map(|length| length.max(0.0)).collect::<Vec<_>>(), digits));
++        }
++        out.push('}');
++    }
++    if let Some(opacity) = style.opacity {
++        let _ = write!(out, ",\"opacity\":{}", number(f64::from(opacity).clamp(0.0, 1.0), digits));
++    }
++    if let Some(data) = path_data(&paint.clip, digits) {
++        let _ = write!(out, ",\"clip\":{}", quoted(&data));
++    }
++    out
++}
++
++/// 🔠️ The size and family a text is painted with.
++fn lettering(metadata: Option<&DrawingSourceTextMetadata>, notices: &mut Vec<Notice>) -> (f64, &'static str) {
++    let stated = metadata.and_then(|metadata| metadata.family.as_ref());
++    let family = stated.and_then(|stated| FAMILIES.into_iter().find(|family| *family == stated.as_str()));
++    if stated.is_some() && family.is_none() {
++        note(notices, "font-substituted", "A font is replaced by Anta.", "Eine Schrift wird durch Anta ersetzt.");
++    }
++    let size = metadata.and_then(|metadata| metadata.size.as_ref()).map(|size| {
++        size.as_unitless().or_else(|| size.as_expression().and_then(|text| text.trim().trim_end_matches("px").parse().ok())).unwrap_or_else(|| {
++            note(notices, "text-size-defaulted", "A text size that is no number is read as 16.", "Eine Schriftgröße, die keine Zahl ist, wird als 16 gelesen.");
++            16.0
++        })
++    });
++    (size.unwrap_or(16.0), family.unwrap_or("Anta"))
++}
++
++/// 🧭️ The longest prefix of `line` within `bytes` bytes.
++fn clipped(line: &str, bytes: usize) -> &str {
++    let mut end = line.len().min(bytes);
++    while !line.is_char_boundary(end) {
++        end -= 1;
++    }
++    &line[..end]
++}
++
++/// 📐️ The bytes `text` takes in an evaluation request.
++fn wire(text: &str) -> usize {
++    text.len() + 3 * text.bytes().filter(|byte| matches!(byte, b'"' | b'\\')).count()
++}
++
++/// 📤️ The scene of one drawing, written node by node into parts.
++pub struct SceneWriter {
++    out: String,
++    parts: Vec<String>,
++    wire: usize,
++    painted: bool,
++    oversized: usize,
++    part_bytes: usize,
++    taken: usize,
++    stack: Vec<(std::vec::IntoIter<DrawNode>, String)>,
++    styles: BTreeMap<String, DrawStyle>,
++    outline: Option<f64>,
++    digits: i32,
++    total: usize,
++    written: usize,
++}
++
++fn count(node: &DrawNode) -> usize {
++    match node {
++        DrawNode::Group { children, .. } => 1 + children.iter().map(count).sum::<usize>(),
++        _ => 1,
++    }
++}
++
++impl SceneWriter {
++    /// 🌱️ A writer of `drawing` that starts a new part past `part_bytes` of request size; a `cad` drawing states no paint.
++    pub fn new(drawing: SemioDrawingSnapshot, cad: bool, digits: i32, part_bytes: usize, notices: &mut Vec<Notice>) -> Self {
++        let mut roots = Vec::new();
++        for layer in drawing.layers {
++            if layer.visible {
++                roots.push(layer.root);
++            } else {
++                note(notices, "hidden-layer", "Hidden layers are left out.", "Ausgeblendete Ebenen werden weggelassen.");
++            }
++        }
++        let extent = drawing.canvas.width.max(drawing.canvas.height);
++        let outline = cad.then(|| if extent.is_finite() && extent > 0.0 { extent / 500.0 } else { 1.0 });
++        let total = roots.iter().map(count).sum();
++        let styles = drawing.styles.into_iter().map(|style| (style.name.clone(), style)).collect();
++        let mut writer = Self { out: SCENE_OPEN.into(), parts: Vec::new(), wire: wire(SCENE_OPEN), painted: false, oversized: 0, part_bytes, taken: 0, stack: vec![(roots.into_iter(), "]}".into())], styles, outline, digits, total, written: 0 };
++        if let Some(background) = drawing.canvas.background {
++            let (w, h) = (number(drawing.canvas.width, digits), number(drawing.canvas.height, digits));
++            writer.shape(&format!("{{\"path\":\"M0 0L{w} 0L{w} {h}L0 {h}Z\",\"fill\":{{\"color\":{}}}}}", numbers(&rgba(background), digits)));
++        }
++        writer
++    }
++
++    fn append(&mut self, item: &str) {
++        if !self.out.ends_with('[') {
++            self.out.push(',');
++            self.wire += 1;
++        }
++        self.out.push_str(item);
++        self.wire += wire(item);
++    }
++
++    fn closing(&self) -> usize {
++        self.stack.iter().map(|(_, close)| wire(close)).sum()
++    }
++
++    /// ✂️ Appends one shape, first starting a new part when this one is full.
++    fn shape(&mut self, item: &str) {
++        let needed = wire(item) + 1 + self.closing();
++        if self.painted && self.wire + needed > self.part_bytes {
++            let mut full = std::mem::replace(&mut self.out, SCENE_OPEN.into());
++            self.stack.iter().rev().for_each(|(_, close)| full.push_str(close));
++            self.parts.push(full);
++            (1..self.stack.len()).for_each(|_| self.out.push_str(GROUP_OPEN));
++            self.wire = wire(&self.out);
++        }
++        self.append(item);
++        self.painted = true;
++        let taken = self.wire + self.closing();
++        if taken > self.part_bytes {
++            self.oversized = self.oversized.max(taken);
++        }
++    }
++
++    /// 📏️ Bytes of the scene text written so far and not taken.
++    pub fn bytes(&self) -> usize {
++        self.parts.iter().map(String::len).sum::<usize>() + self.out.len()
++    }
++
++    /// ✂️ Parts finished so far, the one still open not counted.
++    pub fn finished_parts(&self) -> usize {
++        self.taken + self.parts.len()
++    }
++
++    /// 📏️ The largest request size a single shape needed past a part; zero while every shape fits.
++    pub fn oversized(&self) -> usize {
++        self.oversized
++    }
++
++    /// 📊️ Nodes written and nodes of the drawing.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.written, self.total)
++    }
++
++    /// 📤️ Hands over the finished parts, so that a reader keeps only one at a time.
++    pub fn take_parts(&mut self) -> Vec<String> {
++        self.taken += self.parts.len();
++        std::mem::take(&mut self.parts)
++    }
++
++    /// 🏁️ The last part of a closed scene; `None` when nothing was drawn into it.
++    pub fn take_last(&mut self) -> Option<String> {
++        std::mem::take(&mut self.painted).then(|| std::mem::take(&mut self.out))
++    }
++
++    fn write(&mut self, node: DrawNode, notices: &mut Vec<Notice>) {
++        let digits = self.digits;
++        match node {
++            DrawNode::Group { transform, children } => {
++                self.append(GROUP_OPEN);
++                let matrix = matrix_of(&transform);
++                let close = if matrix == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] { "]}".to_string() } else { format!("],\"matrix\":{}}}", numbers(&matrix, digits)) };
++                self.stack.push((children.into_iter(), close));
++            }
++            DrawNode::Path { segments, style } => {
++                let Some(data) = path_data(&segments, digits) else { return };
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), false, self.outline, digits, notices);
++                self.shape(&format!("{{\"path\":{}{paint}}}", quoted(&data)));
++            }
++            DrawNode::Text { value, at, style, metadata } => {
++                let (size, family) = lettering(metadata.as_ref(), notices);
++                if !(size > 0.0 && size.is_finite() && at.x.is_finite() && at.y.is_finite()) {
++                    note(notices, "text-left-out", "A text without a position or size is left out.", "Ein Text ohne Position oder Größe wird weggelassen.");
++                    return;
++                }
++                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), true, self.outline, digits, notices);
++                let matrix = metadata.and_then(|metadata| metadata.transform).map_or_else(String::new, |m| format!(",\"matrix\":{}", numbers(&[m.a, m.b, m.c, m.d, m.e, m.f], digits)));
++                for (index, line) in value.lines().enumerate().filter(|(_, line)| !line.is_empty()) {
++                    let content = clipped(line, 4096);
++                    if content.len() < line.len() {
++                        note(notices, "text-shortened", "A very long line of text is shortened.", "Eine sehr lange Textzeile wird gekürzt.");
++                    }
++                    let y = at.y + index as f64 * size * 1.2;
++                    self.shape(&format!("{{\"text\":{},\"at\":{},\"size\":{},\"family\":{}{paint}{matrix}}}", quoted(content), numbers(&[at.x, y], digits), number(size, digits), quoted(family)));
++                }
++            }
++            DrawNode::Image { .. } => note(notices, "image-left-out", "Raster images are left out.", "Rasterbilder werden weggelassen."),
++        }
++    }
++
++    /// 🪜️ Writes at most [`STEP_NODES`] nodes; `true` once the scene is closed.
++    pub fn step(&mut self, notices: &mut Vec<Notice>) -> bool {
++        for _ in 0..STEP_NODES {
++            let Some((nodes, _)) = self.stack.last_mut() else { return true };
++            match nodes.next() {
++                Some(node) => {
++                    self.written += 1;
++                    self.write(node, notices);
++                }
++                None => {
++                    if let Some((_, close)) = self.stack.pop() {
++                        self.out.push_str(&close);
++                        self.wire += wire(&close);
++                    }
++                }
++            }
++        }
++        self.stack.is_empty()
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ semio-s-artifact-stdio-semio-drawing-pdf-import = { workspace = true }
+ semio-framework-pack = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true }
++semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-dsl-record = { workspace = true }
+ semio-os-kernel = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -336,12 +336,7 @@
+         Widget::InputContent { file, name, .. } if file.root == root => Some((file, name.clone())),
+         _ => None,
+     })?;
+-    let data = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([
+-        ("root".to_string(), semio_framework_value::DslValue::String(root)),
+-        ("byteSize".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(file.byte_size))),
+-        ("mediaType".to_string(), semio_framework_value::DslValue::String(file.media_type.clone())),
+-    ]));
+-    Some(Effect::DownloadMediaExport { filename, mime_type: file.media_type.clone(), data, encoding: Some(semio_plugin::kernel::MEDIA_EXPORT_CONTENT_ENCODING.into()) })
++    Some(semio_os_flow_preview::content_download(file, filename))
+ }
+ 
+ /// 🪪️ Reads exact retained channel packs without display filtering or another kernel evaluation.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🚚️content-feed/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🚚️content-feed/🦀️.rs
+@@ -1,110 +1,17 @@
+-//! 🚚️ The feed of imported files through the preview evaluation: an evaluation waits until its extension holds the file, one
+-//! `content.write` per file is under way, its receipt releases the next in the same turn, and a waiting node says why.
++//! 🚚️ The answers of the imported file feed as this editor's response route receives them.
++//!
++//! @see ../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🚚️content-feed/🦀️.rs
+ 
+ use super::*;
+-use semio_framework_content_feed::{pending_downstream, ContentStatus, ContentStep, CONTENT_RELEASE_CAPABILITY, CONTENT_WRITE_CAPABILITY};
+-use semio_framework_value::{DslValue, ValueError, retained_clone::RetainedCloneGrant};
+-use std::collections::BTreeSet;
++use semio_framework_value::{retained_clone::RetainedCloneGrant, ValueError};
++pub use semio_os_flow_preview::{content_status_json, declared_content, feed_window};
+ 
+-fn content_waiter(window_id: &str, window_kind_id: &str) -> semio_framework_blob_port::BlobWaiter {
+-    semio_framework_blob_port::BlobWaiter::Resume { action: "flowEvalTick".into(), args_json: semio_framework_pack_json::to_json_string(&window_args(window_id, window_kind_id)) }
+-}
+-
+-/// 🗂️ The roots of the files the graph itself names.
+-pub fn declared_content(host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> BTreeSet<String> {
+-    host_snapshot.widgets.iter().filter_map(|widget| match widget {
+-        semio_framework_artifact_flow_flow::Widget::InputContent { file, .. } => Some(file.root.clone()),
+-        _ => None,
+-    }).collect()
+-}
+-
+-/// 📤️ The calls a step owes, and the releases, which nobody answers.
+-pub fn content_invocations(window_id: &str, window_kind_id: &str, step: ContentStep) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
+-    let calls = step.calls.into_iter().map(|call| {
+-        let request = call.request_json(window_id, window_kind_id);
+-        ExtensionInvocation::new(call.extension_id, CONTENT_WRITE_CAPABILITY, request, "flowEvalResolve")
+-    }).collect();
+-    let releases = step.releases.into_iter().map(|(extension_id, holder)| {
+-        let request = semio_framework_pack_json::to_json_string(&DslValue::object([("holder".to_string(), DslValue::String(holder))]));
+-        ExtensionInvocation::notify(extension_id, CONTENT_RELEASE_CAPABILITY, request)
+-    }).collect();
+-    (calls, releases)
+-}
+-
+-/// 👣️ The next step of one window's feeds after a walk.
+-pub fn feed_window(session: &mut FlowEvalSession, window_id: &str, window_kind_id: &str, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot) -> (Vec<ExtensionInvocation>, Vec<ExtensionInvocation>) {
+-    let waiter = content_waiter(window_id, window_kind_id);
+-    let step = session.content.step(window_id, &declared_content(host_snapshot), Some(&waiter));
+-    content_invocations(window_id, window_kind_id, step)
+-}
+-
+-/// 📬️ Whether an extension answer belongs to a `content.write`: it echoes the holder and carries no node hash.
++/// 📬️ Whether an extension answer belongs to a `content.write`.
+ pub fn is_content_reply(payload: &FlowEvalResolve) -> bool {
+-    payload.input_valid && payload.node_hash == 0 && payload.original_input.as_ref().is_some_and(|input| input.get("holder").is_some())
++    semio_os_flow_preview::is_content_answer(payload.input_valid, payload.node_hash, payload.original_input.as_ref())
+ }
+ 
+-fn loading_percents(session: &FlowEvalSession) -> Vec<(String, Option<u64>)> {
+-    session.content.statuses().into_iter().map(|(root, status)| (root, status.percent().map(|percent| percent / 5))).collect()
+-}
+-
+-/// 🧾️ Folds one receipt or fault into the gate and names the next call at once, so a file does not cost an evaluation hop per
+-/// chunk. The window's answer is settled only when no further call follows. The scope asks for a repaint when a file moved by a
+-/// twentieth or changed state, and when the feed stops.
++/// 🧾️ Folds one receipt or fault of the feed; answers the next calls and whether to repaint.
+ pub fn fold_content_reply(payload: &FlowEvalResolve, session: &mut FlowEvalSession, grant: RetainedCloneGrant) -> Result<(Vec<ExtensionInvocation>, bool), ValueError> {
+-    let before = loading_percents(session);
+-    let root = payload.original_input.as_ref().and_then(|input| input.get("root")).and_then(DslValue::as_str).unwrap_or_default();
+-    match &payload.fault {
+-        Some(fault) => {
+-            let fault = semio_os_flow_preview::echoed_fault(fault.clone());
+-            session.content.fail(&payload.window_id, &payload.extension_id, root, &fault.code.0);
+-        }
+-        None => {
+-            if !session.content.answer(&payload.window_id, &payload.extension_id, &payload.output) {
+-                session.content.fail(&payload.window_id, &payload.extension_id, root, "content.unsupported");
+-            }
+-        }
+-    }
+-    let waiter = content_waiter(&payload.window_id, &payload.window_kind_id);
+-    let step = session.content.advance(&payload.window_id, Some(&waiter));
+-    let (mut invocations, releases) = content_invocations(&payload.window_id, &payload.window_kind_id, step);
+-    match invocations.len() {
+-        0 => {
+-            session.settle_window_extension(&payload.window_id, grant)?;
+-        }
+-        1 => {}
+-        more => {
+-            session.note_window_extensions_in_flight(&payload.window_id, more - 1, grant)?;
+-        }
+-    }
+-    let repaint = invocations.is_empty() || loading_percents(session) != before;
+-    invocations.extend(releases);
+-    Ok((invocations, repaint))
++    semio_os_flow_preview::fold_content_answer(semio_os_flow_preview::ContentAnswer { window_id: &payload.window_id, window_kind_id: &payload.window_kind_id, extension_id: &payload.extension_id, output: &payload.output, fault: payload.fault.as_ref(), original_input: payload.original_input.as_ref() }, session, grant)
+ }
+-
+-/// 🚥️ `status_json` with every node that waits for a file saying so in `language`: the content node and everything wired
+-/// after it.
+-pub fn content_status_json(status_json: Option<String>, host_snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, session: &FlowEvalSession, language: &str) -> Option<String> {
+-    let statuses = session.content.statuses();
+-    let mut blocked = BTreeMap::new();
+-    let mut names = BTreeMap::new();
+-    for widget in &host_snapshot.widgets {
+-        let semio_framework_artifact_flow_flow::Widget::InputContent { id, file, name } = widget else { continue };
+-        let Some(status) = statuses.get(&file.root).filter(|status| **status != ContentStatus::Ready) else { continue };
+-        blocked.insert(id.clone(), *status);
+-        names.insert(id.clone(), name.clone());
+-    }
+-    if blocked.is_empty() {
+-        return status_json;
+-    }
+-    let pending = pending_downstream(host_snapshot.synapses.iter().map(|synapse| (synapse.from.as_str(), synapse.to.as_str())), &blocked);
+-    let mut object = status_json.as_deref().and_then(|text| semio_framework_pack_json::parse(text, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()).and_then(|value| value.as_object().cloned()).unwrap_or_else(semio_framework_pack_json::Object::new);
+-    for (node, waiting) in pending {
+-        let Some(labels) = names.get(&waiting.cause).and_then(|name| waiting.status.labels(name)) else { continue };
+-        let Some((_, label)) = labels.into_iter().find(|(tag, _)| *tag == language) else { continue };
+-        let mut entry = semio_framework_pack_json::Object::new();
+-        entry.insert("status", semio_framework_pack_json::Value::String(if matches!(waiting.status, ContentStatus::Loading { .. }) { "computing" } else { "blocked" }.to_string()));
+-        entry.insert("message", semio_framework_pack_json::Value::String(label));
+-        object.insert(node, semio_framework_pack_json::Value::Object(entry));
+-    }
+-    Some(semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::Object(object)))
+-}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🖊️drawing/🦀️.rs
+@@ -5,8 +5,8 @@
+ //!
+ //! @see ../../../../../../../../../🌊️flow/🧩️extensions/🖍️draw/📥️import/🧬️schema/🔣️.json
+ 
+-use semio_framework_artifact_flow_flow::{FlowHostSnapshot, SynapseSpec, Widget, WidgetLayout};
+-use crate::import::deserializers::artifacts::{dwg::v_ac1018::any as dwg, dxf::v_r12::any as dxf, pdf::v1_4::any as pdf, svg::v1_1::any as svg};
++use semio_framework_artifact_flow_flow::{BlobReference, FlowHostSnapshot, SynapseSpec, Widget, WidgetLayout};
++use semio_s_artifact_stdio_semio_drawing_import::scene::{decode_page_drawing, drawing_format, is_cad, note, SceneWriter};
+ use semio_framework_diagnostic::notice::{Notice, Noticed};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_s_artifact_procedural_2d_model::widget_id;
+@@ -14,10 +14,7 @@
+ use semio_s_artifact_procedural_2d_mut_synapses::connect_synapse;
+ use semio_s_artifact_procedural_2d_mut_widgets::{create_widget, move_widget};
+ use semio_s_artifact_procedural_2d_mutations::Generation2dMutation;
+-use semio_s_artifact_stdio_semio_base::schema::geometry::{SemioRgba, SemioTransform};
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::{DrawFillRule, DrawGradient, DrawGradientKind, DrawLineCap, DrawLineJoin, DrawNode, DrawStyle, DrawingSourceTextMetadata, DrawingTextAffine, PathSegment, SemioDrawingSnapshot};
+-use std::collections::BTreeMap;
+-use std::fmt::Write;
++use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+ 
+ /// 📏️ Largest scene of one part as an evaluation request carries it, quotes and backslashes four bytes each. The request
+ /// holds the part twice (input and dependency) and may hold 65 536 bytes.
+@@ -27,13 +24,8 @@
+ pub const PARTS_MAXIMUM: usize = 4;
+ /// 📏️ Largest scene text of all parts, within one edit and a document that still opens.
+ pub const SCENE_MAXIMUM_BYTES: usize = 98_304;
+-const GROUP_OPEN: &str = "{\"group\":[";
+-const SCENE_OPEN: &str = "{\"drawing\":1,\"nodes\":[";
+-/// 🪜️ Nodes written per step.
+-const STEP_NODES: usize = 128;
+ /// 🎯️ Significant digits tried until the scene fits.
+ const DIGITS: [i32; 3] = [7, 5, 3];
+-const FAMILIES: [&str; 4] = ["Anta", "Kelly Slab", "Share Tech Mono", "Noto Emoji"];
+ 
+ /// 🚫️ Why a file gives no drawing.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+@@ -77,14 +69,6 @@
+     }
+ }
+ 
+-/// 📝️ Adds one adjustment, each code once.
+-pub(crate) fn note(notices: &mut Vec<Notice>, key: &str, en: &str, de: &str) {
+-    let code = format!("import.drawing.{key}");
+-    if !notices.iter().any(|held| held.code.0 == code) {
+-        notices.push(Notice::new(&code, &[], en, de));
+-    }
+-}
+-
+ /// 📦️ The bytes of a transferred payload: a data URL or the text itself.
+ pub fn bytes_of(payload: &str) -> Result<Vec<u8>, DrawingImportRefusal> {
+     let Some((header, body)) = payload.strip_prefix("data:").and_then(|url| url.split_once(',')) else { return Ok(payload.as_bytes().to_vec()) };
+@@ -96,353 +80,19 @@
+     semio_framework_io_base64::base64_standard_decode_controlled(body.as_bytes(), &mut control).map_err(|error| DrawingImportRefusal::Unreadable(error.to_string()))
+ }
+ 
+-/// 🔎️ The format the file name states, else the one the bytes show.
+-pub fn format_of(name: &str, bytes: &[u8]) -> Option<&'static str> {
+-    let extension = name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase());
+-    if let Some(format) = extension.and_then(|extension| ["svg", "dxf", "dwg", "pdf"].into_iter().find(|format| *format == extension)) {
+-        return Some(format);
+-    }
+-    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]);
+-    if head.starts_with("%PDF") {
+-        Some("pdf")
+-    } else if head.starts_with("AC10") {
+-        Some("dwg")
+-    } else if head.contains("<svg") {
+-        Some("svg")
+-    } else if head.contains("SECTION") {
+-        Some("dxf")
+-    } else {
+-        None
+-    }
+-}
+-
+ /// 🧊️ The drawing of the file, what had to be adjusted, and whether its format states no paint.
+ fn read(name: &str, payload: &str) -> Result<(SemioDrawingSnapshot, Vec<Notice>, bool), DrawingImportRefusal> {
+     let bytes = bytes_of(payload)?;
+-    let format = format_of(name, &bytes).ok_or(DrawingImportRefusal::UnknownFormat)?;
+-    let decode = match format {
+-        "svg" => svg::decode_bytes,
+-        "dwg" => dwg::decode_bytes,
+-        "dxf" => dxf::decode_bytes,
+-        _ => pdf::decode_bytes,
+-    };
+-    let Noticed { value, notices } = decode(&bytes).map_err(DrawingImportRefusal::Unreadable)?;
+-    Ok((value, notices, matches!(format, "dxf" | "dwg")))
+-}
+-
+-fn number(value: f64, digits: i32) -> String {
+-    if value == 0.0 || !value.is_finite() {
+-        return "0".into();
+-    }
+-    let shift = digits - 1 - value.abs().log10().floor() as i32;
+-    let factor = 10f64.powi(shift.abs());
+-    let rounded = if shift >= 0 { (value * factor).round() / factor } else { (value / factor).round() * factor };
+-    format!("{}", rounded + 0.0)
+-}
+-
+-fn numbers(values: &[f64], digits: i32) -> String {
+-    let mut out = String::from("[");
+-    for (index, value) in values.iter().enumerate() {
+-        if index > 0 {
+-            out.push(',');
+-        }
+-        out.push_str(&number(*value, digits));
+-    }
+-    out.push(']');
+-    out
+-}
+-
+-fn quoted(text: &str) -> String {
+-    semio_framework_pack_json::to_json_string(&text.to_string())
+-}
+-
+-/// ✏️ SVG path data of `segments`; `None` when nothing would be drawn.
+-fn path_data(segments: &[PathSegment], digits: i32) -> Option<String> {
+-    let mut data = String::new();
+-    let mut drawn = 0;
+-    let mut open = false;
+-    let n = |value: f64| number(value, digits);
+-    for segment in segments {
+-        let end = match segment {
+-            PathSegment::MoveTo { to } | PathSegment::LineTo { to } | PathSegment::CubicTo { to, .. } | PathSegment::QuadTo { to, .. } | PathSegment::ArcTo { to, .. } => Some(to),
+-            PathSegment::Close => None,
+-        };
+-        if end.is_some_and(|to| !to.x.is_finite() || !to.y.is_finite()) || (!open && end.is_none()) {
+-            continue;
+-        }
+-        if !open {
+-            let to = end?;
+-            let _ = write!(data, "M{} {}", n(to.x), n(to.y));
+-            open = true;
+-            if matches!(segment, PathSegment::MoveTo { .. }) {
+-                continue;
+-            }
+-        }
+-        drawn += 1;
+-        let _ = match segment {
+-            PathSegment::MoveTo { to } => write!(data, "M{} {}", n(to.x), n(to.y)),
+-            PathSegment::LineTo { to } => write!(data, "L{} {}", n(to.x), n(to.y)),
+-            PathSegment::CubicTo { c1, c2, to } => write!(data, "C{} {} {} {} {} {}", n(c1.x), n(c1.y), n(c2.x), n(c2.y), n(to.x), n(to.y)),
+-            PathSegment::QuadTo { c, to } => write!(data, "Q{} {} {} {}", n(c.x), n(c.y), n(to.x), n(to.y)),
+-            PathSegment::ArcTo { rx, ry, x_rotation, large_arc, sweep, to } => write!(data, "A{} {} {} {} {} {} {}", n(*rx), n(*ry), n(*x_rotation), u8::from(*large_arc), u8::from(*sweep), n(to.x), n(to.y)),
+-            PathSegment::Close => write!(data, "Z"),
+-        };
+-    }
+-    (drawn > 0).then_some(data)
+-}
+-
+-fn matrix_of(transform: &SemioTransform) -> [f64; 6] {
+-    let angle = 2.0 * transform.rotation.z.atan2(transform.rotation.w);
+-    let (sin, cos) = angle.sin_cos();
+-    [cos * transform.scale.x, sin * transform.scale.x, -sin * transform.scale.y, cos * transform.scale.y, transform.translation.x, transform.translation.y]
+-}
+-
+-fn rgba(color: SemioRgba) -> [f64; 4] {
+-    [color.r, color.g, color.b, color.a].map(|channel| f64::from(channel).clamp(0.0, 1.0))
+-}
+-
+-fn gradient_of(gradient: &DrawGradient, digits: i32, notices: &mut Vec<Notice>) -> String {
+-    let DrawingTextAffine { a, b, c, d, e, f } = gradient.transform.unwrap_or(DrawingTextAffine { a: 1.0, b: 0.0, c: 0.0, d: 1.0, e: 0.0, f: 0.0 });
+-    let similar = |x: f64, y: f64| (x - y).abs() <= 1e-6 * (x.abs() + y.abs()).max(1.0);
+-    if !((similar(a, d) && similar(b, -c)) || (similar(a, -d) && similar(b, c))) {
+-        note(notices, "gradient-approximated", "A skewed or unevenly scaled gradient is approximated.", "Ein geneigter oder ungleich skalierter Verlauf wird angenähert.");
+-    }
+-    let at = |x: f64, y: f64| [a * x + c * y + e, b * x + d * y + f];
+-    let [x1, y1] = at(gradient.start.x, gradient.start.y);
+-    let geometry = match gradient.kind {
+-        DrawGradientKind::Linear => {
+-            let [x2, y2] = at(gradient.end.x, gradient.end.y);
+-            format!("\"linear\":{}", numbers(&[x1, y1, x2, y2], digits))
+-        }
+-        DrawGradientKind::Radial => format!("\"radial\":{}", numbers(&[x1, y1, gradient.radius * (a * d - b * c).abs().sqrt()], digits)),
+-    };
+-    let stops: Vec<String> = gradient.stops.iter().map(|stop| { let [r, g, b, alpha] = rgba(stop.color); numbers(&[stop.offset, r, g, b, alpha], digits) }).collect();
+-    format!("{{{geometry},\"stops\":[{}]}}", stops.join(","))
+-}
+-
+-/// 🖌️ The paint members of one path or text node, each with its leading comma.
+-fn paint_of(style: Option<&DrawStyle>, text: bool, outline: Option<f64>, digits: i32, notices: &mut Vec<Notice>) -> String {
+-    let mut out = String::new();
+-    let Some(style) = style else {
+-        match outline.filter(|_| !text) {
+-            Some(width) => {
+-                note(notices, "default-outline", "The file states no paint: lines are drawn thin and black.", "Die Datei nennt keine Darstellung: Linien werden dünn und schwarz gezeichnet.");
+-                let _ = write!(out, ",\"stroke\":{{\"color\":[0,0,0,1],\"width\":{}}}", number(width, digits));
+-            }
+-            None => out.push_str(",\"fill\":{\"color\":[0,0,0,1]}"),
+-        }
+-        return out;
+-    };
+-    let paint = style.paint.clone().unwrap_or_default();
+-    if let Some(gradient) = &paint.gradient {
+-        let _ = write!(out, ",\"fill\":{}", gradient_of(gradient, digits, notices));
+-    } else if let Some(fill) = style.fill {
+-        let _ = write!(out, ",\"fill\":{{\"color\":{}}}", numbers(&rgba(fill), digits));
+-    }
+-    match paint.fill_rule {
+-        Some(DrawFillRule::Evenodd) => out.push_str(",\"rule\":\"evenodd\""),
+-        Some(DrawFillRule::Nonzero) => out.push_str(",\"rule\":\"nonzero\""),
+-        None => {}
+-    }
+-    if let Some(color) = style.stroke {
+-        let width = style.stroke_width.unwrap_or(1.0).max(0.0);
+-        let _ = write!(out, ",\"stroke\":{{\"color\":{},\"width\":{}", numbers(&rgba(color), digits), number(width, digits));
+-        match paint.cap {
+-            Some(DrawLineCap::Round) => out.push_str(",\"cap\":\"round\""),
+-            Some(DrawLineCap::Square) => out.push_str(",\"cap\":\"square\""),
+-            _ => {}
+-        }
+-        match paint.join {
+-            Some(DrawLineJoin::Round) => out.push_str(",\"join\":\"round\""),
+-            Some(DrawLineJoin::Bevel) => out.push_str(",\"join\":\"bevel\""),
+-            _ => {}
+-        }
+-        if let Some(miter) = paint.miter_limit.filter(|miter| *miter != 4.0) {
+-            let _ = write!(out, ",\"miter\":{}", number(miter.max(1.0), digits));
+-        }
+-        if paint.dash.iter().any(|length| *length > 0.0) {
+-            let _ = write!(out, ",\"dash\":{}", numbers(&paint.dash.iter().map(|length| length.max(0.0)).collect::<Vec<_>>(), digits));
+-        }
+-        out.push('}');
+-    }
+-    if let Some(opacity) = style.opacity {
+-        let _ = write!(out, ",\"opacity\":{}", number(f64::from(opacity).clamp(0.0, 1.0), digits));
+-    }
+-    if let Some(data) = path_data(&paint.clip, digits) {
+-        let _ = write!(out, ",\"clip\":{}", quoted(&data));
+-    }
+-    out
+-}
+-
+-/// 🔠️ The size and family a text is painted with.
+-fn lettering(metadata: Option<&DrawingSourceTextMetadata>, notices: &mut Vec<Notice>) -> (f64, &'static str) {
+-    let stated = metadata.and_then(|metadata| metadata.family.as_ref());
+-    let family = stated.and_then(|stated| FAMILIES.into_iter().find(|family| *family == stated.as_str()));
+-    if stated.is_some() && family.is_none() {
+-        note(notices, "font-substituted", "A font is replaced by Anta.", "Eine Schrift wird durch Anta ersetzt.");
+-    }
+-    let size = metadata.and_then(|metadata| metadata.size.as_ref()).map(|size| {
+-        size.as_unitless().or_else(|| size.as_expression().and_then(|text| text.trim().trim_end_matches("px").parse().ok())).unwrap_or_else(|| {
+-            note(notices, "text-size-defaulted", "A text size that is no number is read as 16.", "Eine Schriftgröße, die keine Zahl ist, wird als 16 gelesen.");
+-            16.0
+-        })
+-    });
+-    (size.unwrap_or(16.0), family.unwrap_or("Anta"))
+-}
+-
+-/// 🧭️ The longest prefix of `line` within `bytes` bytes.
+-fn clipped(line: &str, bytes: usize) -> &str {
+-    let mut end = line.len().min(bytes);
+-    while !line.is_char_boundary(end) {
+-        end -= 1;
+-    }
+-    &line[..end]
++    let format = drawing_format(name.rsplit_once('.').map(|(_, extension)| extension), &bytes).ok_or(DrawingImportRefusal::UnknownFormat)?;
++    let Noticed { value, notices } = decode_page_drawing(&bytes, format).map_err(DrawingImportRefusal::Unreadable)?;
++    Ok((value, notices, is_cad(format)))
+ }
+ 
+-/// 📐️ The bytes `text` takes in an evaluation request.
+-fn wire(text: &str) -> usize {
+-    text.len() + 3 * text.bytes().filter(|byte| matches!(byte, b'"' | b'\\')).count()
++/// 🚧️ Whether what is written is past what one import adds to a document.
++fn overflows(writer: &SceneWriter) -> bool {
++    writer.oversized() > 0 || writer.finished_parts() >= PARTS_MAXIMUM || writer.bytes() > SCENE_MAXIMUM_BYTES
+ }
+ 
+-/// 📤️ The scene of one drawing, written node by node into parts.
+-struct SceneWriter {
+-    out: String,
+-    parts: Vec<String>,
+-    wire: usize,
+-    painted: bool,
+-    oversized: usize,
+-    stack: Vec<(std::vec::IntoIter<DrawNode>, String)>,
+-    styles: BTreeMap<String, DrawStyle>,
+-    outline: Option<f64>,
+-    digits: i32,
+-    total: usize,
+-    written: usize,
+-}
+-
+-fn count(node: &DrawNode) -> usize {
+-    match node {
+-        DrawNode::Group { children, .. } => 1 + children.iter().map(count).sum::<usize>(),
+-        _ => 1,
+-    }
+-}
+-
+-impl SceneWriter {
+-    fn new(drawing: SemioDrawingSnapshot, cad: bool, digits: i32, notices: &mut Vec<Notice>) -> Self {
+-        let mut roots = Vec::new();
+-        for layer in drawing.layers {
+-            if layer.visible {
+-                roots.push(layer.root);
+-            } else {
+-                note(notices, "hidden-layer", "Hidden layers are left out.", "Ausgeblendete Ebenen werden weggelassen.");
+-            }
+-        }
+-        let extent = drawing.canvas.width.max(drawing.canvas.height);
+-        let outline = cad.then(|| if extent.is_finite() && extent > 0.0 { extent / 500.0 } else { 1.0 });
+-        let total = roots.iter().map(count).sum();
+-        let styles = drawing.styles.into_iter().map(|style| (style.name.clone(), style)).collect();
+-        let mut writer = Self { out: SCENE_OPEN.into(), parts: Vec::new(), wire: wire(SCENE_OPEN), painted: false, oversized: 0, stack: vec![(roots.into_iter(), "]}".into())], styles, outline, digits, total, written: 0 };
+-        if let Some(background) = drawing.canvas.background {
+-            let (w, h) = (number(drawing.canvas.width, digits), number(drawing.canvas.height, digits));
+-            writer.shape(&format!("{{\"path\":\"M0 0L{w} 0L{w} {h}L0 {h}Z\",\"fill\":{{\"color\":{}}}}}", numbers(&rgba(background), digits)));
+-        }
+-        writer
+-    }
+-
+-    fn append(&mut self, item: &str) {
+-        if !self.out.ends_with('[') {
+-            self.out.push(',');
+-            self.wire += 1;
+-        }
+-        self.out.push_str(item);
+-        self.wire += wire(item);
+-    }
+-
+-    fn closing(&self) -> usize {
+-        self.stack.iter().map(|(_, close)| wire(close)).sum()
+-    }
+-
+-    /// ✂️ Appends one shape, first starting a new part when this one is full.
+-    fn shape(&mut self, item: &str) {
+-        let needed = wire(item) + 1 + self.closing();
+-        if self.painted && self.wire + needed > PART_MAXIMUM_WIRE_BYTES {
+-            let mut full = std::mem::replace(&mut self.out, SCENE_OPEN.into());
+-            self.stack.iter().rev().for_each(|(_, close)| full.push_str(close));
+-            self.parts.push(full);
+-            (1..self.stack.len()).for_each(|_| self.out.push_str(GROUP_OPEN));
+-            self.wire = wire(&self.out);
+-        }
+-        self.append(item);
+-        self.painted = true;
+-        let taken = self.wire + self.closing();
+-        if taken > PART_MAXIMUM_WIRE_BYTES {
+-            self.oversized = self.oversized.max(taken);
+-        }
+-    }
+-
+-    fn bytes(&self) -> usize {
+-        self.parts.iter().map(String::len).sum::<usize>() + self.out.len()
+-    }
+-
+-    fn overflows(&self) -> bool {
+-        self.oversized > 0 || self.parts.len() >= PARTS_MAXIMUM || self.bytes() > SCENE_MAXIMUM_BYTES
+-    }
+-
+-    fn write(&mut self, node: DrawNode, notices: &mut Vec<Notice>) {
+-        let digits = self.digits;
+-        match node {
+-            DrawNode::Group { transform, children } => {
+-                self.append(GROUP_OPEN);
+-                let matrix = matrix_of(&transform);
+-                let close = if matrix == [1.0, 0.0, 0.0, 1.0, 0.0, 0.0] { "]}".to_string() } else { format!("],\"matrix\":{}}}", numbers(&matrix, digits)) };
+-                self.stack.push((children.into_iter(), close));
+-            }
+-            DrawNode::Path { segments, style } => {
+-                let Some(data) = path_data(&segments, digits) else { return };
+-                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), false, self.outline, digits, notices);
+-                self.shape(&format!("{{\"path\":{}{paint}}}", quoted(&data)));
+-            }
+-            DrawNode::Text { value, at, style, metadata } => {
+-                let (size, family) = lettering(metadata.as_ref(), notices);
+-                if !(size > 0.0 && size.is_finite() && at.x.is_finite() && at.y.is_finite()) {
+-                    note(notices, "text-left-out", "A text without a position or size is left out.", "Ein Text ohne Position oder Größe wird weggelassen.");
+-                    return;
+-                }
+-                let paint = paint_of(style.as_ref().and_then(|name| self.styles.get(name)), true, self.outline, digits, notices);
+-                let matrix = metadata.and_then(|metadata| metadata.transform).map_or_else(String::new, |m| format!(",\"matrix\":{}", numbers(&[m.a, m.b, m.c, m.d, m.e, m.f], digits)));
+-                for (index, line) in value.lines().enumerate().filter(|(_, line)| !line.is_empty()) {
+-                    let content = clipped(line, 4096);
+-                    if content.len() < line.len() {
+-                        note(notices, "text-shortened", "A very long line of text is shortened.", "Eine sehr lange Textzeile wird gekürzt.");
+-                    }
+-                    let y = at.y + index as f64 * size * 1.2;
+-                    self.shape(&format!("{{\"text\":{},\"at\":{},\"size\":{},\"family\":{}{paint}{matrix}}}", quoted(content), numbers(&[at.x, y], digits), number(size, digits), quoted(family)));
+-                }
+-            }
+-            DrawNode::Image { .. } => note(notices, "image-left-out", "Raster images are left out.", "Rasterbilder werden weggelassen."),
+-        }
+-    }
+-
+-    /// 🪜️ Writes at most [`STEP_NODES`] nodes; `true` once the scene is closed.
+-    fn step(&mut self, notices: &mut Vec<Notice>) -> bool {
+-        for _ in 0..STEP_NODES {
+-            let Some((nodes, _)) = self.stack.last_mut() else { return true };
+-            match nodes.next() {
+-                Some(node) => {
+-                    self.written += 1;
+-                    self.write(node, notices);
+-                }
+-                None => {
+-                    if let Some((_, close)) = self.stack.pop() {
+-                        self.out.push_str(&close);
+-                        self.wire += wire(&close);
+-                    }
+-                }
+-            }
+-        }
+-        self.stack.is_empty()
+-    }
+-}
+-
+ /// 🚶️ One import, advanced step by step; dropping it cancels it.
+ pub struct DrawingImport {
+     name: String,
+@@ -459,7 +109,7 @@
+ 
+     /// 📊️ Nodes written and nodes of the drawing; both zero while the file is being read.
+     pub fn progress(&self) -> (usize, usize) {
+-        self.writer.as_ref().map_or((0, 0), |writer| (writer.written, writer.total))
++        self.writer.as_ref().map_or((0, 0), SceneWriter::progress)
+     }
+ 
+     /// 🪜️ One step: reads the file whole, or writes some nodes; the scene parts and their adjustments once complete.
+@@ -470,11 +120,11 @@
+             if self.attempt > 0 {
+                 note(&mut self.notices, "precision-reduced", "Coordinates are rounded so the drawing fits into the document.", "Koordinaten werden gerundet, damit die Zeichnung in das Dokument passt.");
+             }
+-            self.writer = Some(SceneWriter::new(drawing, cad, DIGITS[self.attempt], &mut self.notices));
++            self.writer = Some(SceneWriter::new(drawing, cad, DIGITS[self.attempt], PART_MAXIMUM_WIRE_BYTES, &mut self.notices));
+             return Ok(None);
+         };
+         let done = writer.step(&mut self.notices);
+-        if self.attempt + 1 < DIGITS.len() && writer.overflows() {
++        if self.attempt + 1 < DIGITS.len() && overflows(writer) {
+             self.writer = None;
+             self.attempt += 1;
+             return Ok(None);
+@@ -482,15 +132,13 @@
+         if !done {
+             return Ok(None);
+         }
+-        let mut parts = std::mem::take(&mut writer.parts);
+-        if writer.painted {
+-            parts.push(std::mem::take(&mut writer.out));
+-        }
++        let mut parts = writer.take_parts();
++        parts.extend(writer.take_last());
+         if parts.is_empty() {
+             return Err(DrawingImportRefusal::Empty);
+         }
+-        if writer.oversized > 0 {
+-            return Err(DrawingImportRefusal::ShapeTooLarge { shape_bytes: writer.oversized });
++        if writer.oversized() > 0 {
++            return Err(DrawingImportRefusal::ShapeTooLarge { shape_bytes: writer.oversized() });
+         }
+         let scene_bytes = parts.iter().map(String::len).sum();
+         if parts.len() > PARTS_MAXIMUM || scene_bytes > SCENE_MAXIMUM_BYTES {
+@@ -524,23 +172,53 @@
+ /// 🌱️ The leaves that add `scenes` to the graph as sources below what is there: per part the note, the node painting it and
+ /// the preview output, their places and the two wires.
+ pub fn drawing_source_leaves(graph: &FlowHostSnapshot, scenes: Vec<String>) -> Vec<Generation2dMutation> {
++    source_leaves(graph, scenes, "text", |id, text| Widget::InputNote { id, text })
++}
++
++/// 🌱️ The leaves that add one stored drawing file to the graph by reference: its content, the node painting it and the
++/// preview output. No byte of the file is read.
++pub fn drawing_content_leaves(graph: &FlowHostSnapshot, file: &BlobReference, name: &str) -> Vec<Generation2dMutation> {
++    source_leaves(graph, vec![file.clone()], "content", |id, file| Widget::InputContent { id, file, name: name.into() })
++}
++
++/// 🗄️ The stored file the whole drawing of a graph is, when it is one unmodified import: one preview output, fed by the
++/// paint node of one content.
++pub fn unmodified_import(graph: &FlowHostSnapshot) -> Option<(&BlobReference, &str)> {
++    let mut outputs = graph.widgets.iter().filter_map(|widget| match widget {
++        Widget::OutputPreview { id, .. } => Some(id),
++        _ => None,
++    });
++    let (output, None) = (outputs.next()?, outputs.next()) else { return None };
++    let into = |id: &str| {
++        let mut wires = graph.synapses.iter().filter(|synapse| synapse.to == id);
++        let (wire, None) = (wires.next()?, wires.next()) else { return None };
++        graph.widgets.iter().find(|widget| widget_id(widget) == wire.from)
++    };
++    let Widget::Neuron { id, neuron_kind, .. } = into(output)? else { return None };
++    match into(id)? {
++        Widget::InputContent { file, name, .. } if neuron_kind == "draw.io.scene" => Some((file, name)),
++        _ => None,
++    }
++}
++
++fn source_leaves<S>(graph: &FlowHostSnapshot, sources: Vec<S>, port: &str, widget: impl Fn(String, S) -> Widget) -> Vec<Generation2dMutation> {
+     let taken = |id: &str| graph.widgets.iter().any(|widget| widget_id(widget) == id);
+     let top = graph.layout.iter().map(|(_, layout)| layout.y + 160.0).fold(120.0, f64::max);
+-    let mut leaves = Vec::with_capacity(scenes.len() * 8);
++    let mut leaves = Vec::with_capacity(sources.len() * 8);
+     let mut index = 0usize;
+-    for (part, scene) in scenes.into_iter().enumerate() {
++    for (part, source) in sources.into_iter().enumerate() {
+         index += 1;
+         while taken(&format!("drawing-file-{index}")) || taken(&format!("drawing-{index}")) || taken(&format!("drawing-preview-{index}")) {
+             index += 1;
+         }
+         let (file, painted, shown) = (format!("drawing-file-{index}"), format!("drawing-{index}"), format!("drawing-preview-{index}"));
+         let (at, wired, y) = (graph.widgets.len() + 3 * part, graph.synapses.len() + 2 * part, top + 160.0 * part as f64);
+-        let note = Widget::InputNote { id: file.clone(), text: scene };
++        let held = widget(file.clone(), source);
+         let node = Widget::Neuron { id: painted.clone(), neuron_kind: "draw.io.scene".into(), params: semio_os_flow::neural::Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true };
+-        let wire = SynapseSpec { id: format!("{file}-{painted}"), from: file.clone(), to: painted.clone(), from_port: "text".into(), to_port: "scene".into() };
++        let wire = SynapseSpec { id: format!("{file}-{painted}"), from: file.clone(), to: painted.clone(), from_port: port.into(), to_port: "scene".into() };
+         let output = Widget::OutputPreview { id: shown.clone(), preview: Default::default(), expanded: Default::default() };
+         let shows = SynapseSpec { id: format!("{painted}-{shown}"), from: painted.clone(), to: shown.clone(), from_port: "draw.drawing".into(), to_port: String::new() };
+-        leaves.extend([create_widget(at, note), create_widget(at + 1, node), create_widget(at + 2, output), move_widget(file, WidgetLayout { x: 120.0, y }), move_widget(painted, WidgetLayout { x: 420.0, y }), move_widget(shown, WidgetLayout { x: 720.0, y }), connect_synapse(wired, wire), connect_synapse(wired + 1, shows)]);
++        leaves.extend([create_widget(at, held), create_widget(at + 1, node), create_widget(at + 2, output), move_widget(file, WidgetLayout { x: 120.0, y }), move_widget(painted, WidgetLayout { x: 420.0, y }), move_widget(shown, WidgetLayout { x: 720.0, y }), connect_synapse(wired, wire), connect_synapse(wired + 1, shows)]);
+     }
+     leaves
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📐️dxf/🔖️r12/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📐️dxf/🔖️r12/✳️any/🦀️.rs
+@@ -1,25 +1,10 @@
+-//! 🪄️ generation2d ← dxf — parsed by stdio dxf, placed on a page by `s.stdio.semio/v1/drawing`'s import leaf.
++//! 🪄️ generation2d ← dxf — read by the page decoder of `s.stdio.semio/v1/drawing`'s import leaf.
+ 
+ use semio_framework_diagnostic::notice::Noticed;
+-use semio_s_artifact_stdio_semio_drawing::schema::geometry::DrawingAxis;
+-use semio_s_artifact_stdio_semio_drawing::schema::snapshot::DrawNode;
++use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+ 
+ /// 🧊️ The drawing of the file and what it cannot carry.
+ pub fn decode_bytes(bytes: &[u8]) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+-    let document = semio_s_artifact_stdio_dxf::standards::v_r12::subsets::any::io::text::snapshot::parse_dxf_document(&String::from_utf8_lossy(bytes))?;
+-    let drawing = semio_s_artifact_stdio_semio_drawing_import::deserializers::artifacts::dxf::v_r12::any::drawing_from_dxf(&document, DrawingAxis::Page);
+-    let drawn: usize = drawing.layers.iter().map(|layer| count(&layer.root) - 1).sum();
+-    let mut notices = Vec::new();
+-    if drawn < document.entities.len() {
+-        crate::import::drawing::note(&mut notices, "dxf-entities-left-out", "Block references and unsupported DXF entities are left out.", "Blockreferenzen und nicht unterstützte DXF-Elemente werden weggelassen.");
+-    }
+-    Ok(Noticed { value: drawing, notices })
++    semio_s_artifact_stdio_semio_drawing_import::scene::decode_page_drawing(bytes, SemioDrawingFormat::Dxf)
+ }
+-
+-fn count(node: &DrawNode) -> usize {
+-    match node {
+-        DrawNode::Group { children, .. } => 1 + children.iter().map(count).sum::<usize>(),
+-        _ => 1,
+-    }
+-}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🎨️svg/🔖️1.1/✳️any/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🪄️ generation2d ← svg — read by `s.stdio.semio/v1/drawing`'s import leaf.
++//! 🪄️ generation2d ← svg — read by the page decoder of `s.stdio.semio/v1/drawing`'s import leaf.
+ 
+ use semio_framework_diagnostic::notice::Noticed;
+ use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+@@ -6,5 +6,5 @@
+ 
+ /// 🧊️ The drawing of the file and what it cannot carry.
+ pub fn decode_bytes(bytes: &[u8]) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+-    semio_s_artifact_stdio_semio_drawing_import::decode_drawing(bytes, SemioDrawingFormat::Svg)
++    semio_s_artifact_stdio_semio_drawing_import::scene::decode_page_drawing(bytes, SemioDrawingFormat::Svg)
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖊️dwg/🔖️ac1018/✳️any/🦀️.rs
+@@ -1,4 +1,4 @@
+-//! 🪄️ generation2d ← dwg — read by `s.stdio.semio/v1/drawing`'s import leaf.
++//! 🪄️ generation2d ← dwg — read by the page decoder of `s.stdio.semio/v1/drawing`'s import leaf.
+ 
+ use semio_framework_diagnostic::notice::Noticed;
+ use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+@@ -6,5 +6,5 @@
+ 
+ /// 🧊️ The drawing of the file and what it cannot carry.
+ pub fn decode_bytes(bytes: &[u8]) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+-    semio_s_artifact_stdio_semio_drawing_import::decode_drawing(bytes, SemioDrawingFormat::Dwg)
++    semio_s_artifact_stdio_semio_drawing_import::scene::decode_page_drawing(bytes, SemioDrawingFormat::Dwg)
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/🔖️1.4/✳️any/🦀️.rs
+@@ -1,12 +1,10 @@
+-//! 🪄️ generation2d ← pdf — the text of the page, read by `s.stdio.semio/v1/drawing`'s pdf leaf.
++//! 🪄️ generation2d ← pdf — read by the page decoder of `s.stdio.semio/v1/drawing`'s import leaf.
+ 
+ use semio_framework_diagnostic::notice::Noticed;
++use semio_s_artifact_stdio_semio_drawing::io::SemioDrawingFormat;
+ use semio_s_artifact_stdio_semio_drawing::schema::snapshot::SemioDrawingSnapshot;
+ 
+ /// 🧊️ The drawing of the file and what it cannot carry.
+ pub fn decode_bytes(bytes: &[u8]) -> Result<Noticed<SemioDrawingSnapshot>, String> {
+-    let value = semio_s_artifact_stdio_semio_drawing_pdf_import::decode_drawing_pdf(bytes)?;
+-    let mut notices = Vec::new();
+-    crate::import::drawing::note(&mut notices, "pdf-text-only", "Only the text of a PDF page is read.", "Von einer PDF-Seite wird nur der Text gelesen.");
+-    Ok(Noticed { value, notices })
++    semio_s_artifact_stdio_semio_drawing_import::scene::decode_page_drawing(bytes, SemioDrawingFormat::Pdf)
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🔣️.json
+@@ -1,5 +1,5 @@
+ {
+-  "note": "What importing a drawing of `parts` scene parts adds to a graph in one undoable edit: per part a note holding the scene, the draw.io.scene node painting it and the preview output the node is wired into, so the export finds every imported drawing without any window. A base widget is a note placed at its `y`.",
++  "note": "What importing a drawing of `parts` scene parts adds to a graph in one undoable edit: per part a note holding the scene (or, for a `stored` file picked by a person, the one content naming it), the draw.io.scene node painting it and the preview output the node is wired into, so the export finds every imported drawing without any window. A base widget is a note placed at its `y`.",
+   "gestureItems": 32,
+   "partsMaximum": 4,
+   "cases": [
+@@ -235,6 +235,51 @@
+           "toPort": ""
+         }
+       ]
++    },
++    {
++      "name": "a stored file joins by reference",
++      "base": {
++        "widgets": [],
++        "synapses": []
++      },
++      "parts": 1,
++      "widgets": [
++        {
++          "id": "drawing-file-1",
++          "kind": "inputContent",
++          "x": 120,
++          "y": 120
++        },
++        {
++          "id": "drawing-1",
++          "kind": "neuron",
++          "x": 420,
++          "y": 120
++        },
++        {
++          "id": "drawing-preview-1",
++          "kind": "outputPreview",
++          "x": 720,
++          "y": 120
++        }
++      ],
++      "synapses": [
++        {
++          "id": "drawing-file-1-drawing-1",
++          "from": "drawing-file-1",
++          "fromPort": "content",
++          "to": "drawing-1",
++          "toPort": "scene"
++        },
++        {
++          "id": "drawing-1-drawing-preview-1",
++          "from": "drawing-1",
++          "fromPort": "draw.drawing",
++          "to": "drawing-preview-1",
++          "toPort": ""
++        }
++      ],
++      "stored": true
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🧬️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/🔌️import-wiring/🧬️.json
+@@ -69,6 +69,9 @@
+               }
+             }
+           },
++          "stored": {
++            "type": "boolean"
++          },
+           "parts": {
+             "type": "integer",
+             "minimum": 1
+@@ -90,6 +93,7 @@
+                 },
+                 "kind": {
+                   "enum": [
++                    "inputContent",
+                     "inputNote",
+                     "neuron",
+                     "outputPreview"
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/🧪️tests/📥️drawing-import/🦀️.rs
+@@ -7,7 +7,7 @@
+ use neural_engine::{Atom, ColdOwner, Dictionary, Value};
+ use resvg::{tiny_skia, usvg};
+ use semio_framework_pack_json::{parse, JsonMemberPolicy, Value as Json};
+-use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_source_leaves, DrawingImport, DrawingImportRefusal, PARTS_MAXIMUM, PART_MAXIMUM_WIRE_BYTES};
++use semio_s_artifact_procedural_2d_io::import::drawing::{drawing_content_leaves, drawing_source_leaves, unmodified_import, DrawingImport, DrawingImportRefusal, PARTS_MAXIMUM, PART_MAXIMUM_WIRE_BYTES};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_s_artifact_procedural_2d_mutations::central_apply::apply_generation2d_mutation;
+ use semio_s_artifact_procedural_2d_mutations::inverse_generation2d_mutation;
+@@ -222,7 +222,12 @@
+         }
+         let (held, wired) = (document.host_snapshot.widgets.len(), document.host_snapshot.synapses.len());
+         let parts = case.get("parts").and_then(Json::as_f64).expect("parts") as usize;
+-        let leaves = drawing_source_leaves(&document.host_snapshot, vec![String::from("{\"drawing\":1,\"nodes\":[]}"); parts]);
++        let leaves = if case.get("stored").and_then(Json::as_bool) == Some(true) {
++            let file = semio_framework_artifact_flow_flow::BlobReference { root: "0".repeat(64), byte_size: 40_000_000, media_type: "image/svg+xml".into() };
++            drawing_content_leaves(&document.host_snapshot, &file, "plan.svg")
++        } else {
++            drawing_source_leaves(&document.host_snapshot, vec![String::from("{\"drawing\":1,\"nodes\":[]}"); parts])
++        };
+         assert_eq!(leaves.len(), 8 * parts, "{name}");
+         for leaf in leaves {
+             apply_generation2d_mutation(&mut document, &leaf).unwrap_or_else(|refused| panic!("{name}: {refused:?}"));
+@@ -232,6 +237,7 @@
+         for (widget, expected) in document.host_snapshot.widgets[held..].iter().zip(widgets) {
+             let id = semio_s_artifact_procedural_2d_model::widget_id(widget);
+             let kind = match widget {
++                Widget::InputContent { .. } => "inputContent",
+                 Widget::InputNote { .. } => "inputNote",
+                 Widget::Neuron { .. } => "neuron",
+                 Widget::OutputPreview { .. } => "outputPreview",
+@@ -248,6 +254,7 @@
+             let wanted = ["id", "from", "fromPort", "to", "toPort"].map(|key| text(expected, key).expect("wire field"));
+             assert!(found.iter().map(|value| value.as_str()).eq(wanted), "{name}: {found:?}");
+         }
++        assert_eq!(unmodified_import(&document.host_snapshot).map(|(_, name)| name), (held == 0 && case.get("stored").and_then(Json::as_bool) == Some(true)).then_some("plan.svg"), "{name}");
+         document.retire_cold();
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -40,7 +40,6 @@
+ semio-framework-artifact-flow-flow = { workspace = true }
+ semio-s-artifact-stdio-dxf = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🖋️dxf/📦️packages/🦀️rust" }
+ semio-s-artifact-stdio-semio-drawing-import = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/📦️packages/🦀️rust" }
+-semio-s-artifact-stdio-semio-drawing-pdf-import = { path = "../../../../../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/📖️pdf/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -47,7 +47,8 @@
+ }
+ 
+ /// ✅️ One `evaluate` answer, echoed back onto the response action by `reactor::extension_response_args`
+-/// together with the window address the request carried.
++/// together with the window address the request carried. An answer of the imported file feed carries its holder in place of
++/// a node hash.
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "flow-eval-resolve")]
+ pub struct FlowEvalResolve {
+@@ -92,7 +93,8 @@
+             };
+             let window_valid = ["windowId", "windowKindId"].iter().all(|key| unique(*key).and_then(DslValue::as_str).is_some_and(|text| !text.is_empty()));
+             let extension_valid = !rows.iter().any(|(key, _)| key == "extensionId") || unique("extensionId").and_then(DslValue::as_str).is_some();
+-            if let Some(node_hash) = unique("nodeHash").and_then(DslValue::as_u64).filter(|_| window_valid && extension_valid && unique("output").is_some()) {
++            let node_hash = unique("nodeHash").and_then(DslValue::as_u64).or_else(|| unique("holder").map(|_| 0));
++            if let Some(node_hash) = node_hash.filter(|_| window_valid && extension_valid && unique("output").is_some()) {
+                 let mut take = |key| rows.iter_mut().find(|(name, _)| name == key).map_or(DslValue::Null, |(_, value)| std::mem::replace(value, DslValue::Null));
+                 let string = |value| if let DslValue::String(text) = value { text } else { String::new() };
+                 reply.window_id = string(take("windowId"));
+@@ -262,11 +264,13 @@
+     let (more, changed) = session.tick_cold_with_paint_change(&mut host, None, project);
+     let pending_extension_evals = host.take_pending_extension_evals();
+     semio_s_artifact_procedural_2d_model::close_host(host)?;
+-    let mut extension_invocations: Vec<ExtensionInvocation> = pending_extension_evals.into_iter().map(|pending| {
++    let mut extension_invocations: Vec<ExtensionInvocation> = pending_extension_evals.into_iter().filter(|pending| session.content.admit(window_id, &pending.extension_id, &pending.input_json)).collect::<Vec<_>>().into_iter().map(|pending| {
+         let resume=session.has_evaluation_progress(pending.node_hash);
+         let dependency=if resume{String::new()}else{semio_os_flow::flow_inference_dependency_json(host_snapshot,&pending.neuron_id)};
+         extension_invocation(pending,resume,dependency,window_id,window_kind_id)
+     }).collect();
++    let (content_calls, content_releases) = feed_window(session, window_id, window_kind_id, host_snapshot);
++    extension_invocations.extend(content_calls);
+     session.note_window_tick_outcome(window_id, tick_is_unfinished(more, extension_invocations.len()), retained_grant)?;
+     if !extension_invocations.is_empty() {
+         session.note_window_extensions_in_flight(window_id, extension_invocations.len(), retained_grant)?;
+@@ -278,6 +282,7 @@
+         semio_os_flow::retry_refused_drawing_scenes(session.eval_json());
+         extension_invocations.extend(semio_os_flow::next_drawing_scene_request(session.eval_json(), true).map(|(handle, from)| scene_read_invocation(window_id, window_kind_id, &handle, from)));
+     }
++    extension_invocations.extend(content_releases);
+     Ok((extension_invocations, changed))
+ }
+ 
+@@ -351,6 +356,10 @@
+ }
+ //#endregion ⏱️Tick
+ 
++#[path = "🚚️content-feed/🦀️.rs"]
++mod content_feed;
++pub use content_feed::*;
++
+ #[path = "🏠️instance-owner/🦀️.rs"]
+ mod instance_owner;
+ pub use instance_owner::PreviewEvalInstanceOwner;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🚚️content-feed/🦀️.rs
+@@ -0,0 +1,17 @@
++//! 🚚️ The answers of the imported file feed as this editor's response route receives them.
++//!
++//! @see ../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/🚚️content-feed/🦀️.rs
++
++use super::*;
++use semio_framework_value::{retained_clone::RetainedCloneGrant, ValueError};
++pub use semio_os_flow_preview::{content_status_json, declared_content, feed_window};
++
++/// 📬️ Whether an extension answer belongs to a `content.write`.
++pub fn is_content_reply(payload: &FlowEvalResolve) -> bool {
++    semio_os_flow_preview::is_content_answer(payload.input_valid, payload.node_hash, payload.original_input.as_ref())
++}
++
++/// 🧾️ Folds one receipt or fault of the feed; answers the next calls and whether to repaint.
++pub fn fold_content_reply(payload: &FlowEvalResolve, session: &mut FlowEvalSession, grant: RetainedCloneGrant) -> Result<(Vec<ExtensionInvocation>, bool), ValueError> {
++    semio_os_flow_preview::fold_content_answer(semio_os_flow_preview::ContentAnswer { window_id: &payload.window_id, window_kind_id: &payload.window_kind_id, extension_id: &payload.extension_id, output: &payload.output, fault: payload.fault.as_ref(), original_input: payload.original_input.as_ref() }, session, grant)
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-framework-job = { workspace = true }
+ semio-os-flow = { workspace = true }
++semio-os-flow-preview = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/📦️packages/🦀️rust" }
+ semio-os-infinite-directed-presentation = { path = "../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/🔌️ports/➡️directed/🧬️schema/🖼️presentation/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/👷️work.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval/👷️work.rs
+@@ -37,7 +37,7 @@
+ 
+     fn receive_original_command(&mut self, command: &mut Generation2dViewCommand, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
+         let Generation2dViewCommand::FlowEvalResolve(payload) = command else { return Ok(true) };
+-        if self.receiver.is_some() || preview::is_scene_reply(payload) { return Ok(true); }
++        if self.receiver.is_some() || preview::is_scene_reply(payload) || preview::is_content_reply(payload) { return Ok(true); }
+         let grant = cx.retained_grant();
+         if cx.is_cancelled() || cx.should_yield() || grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(false); }
+         if !payload.input_valid {
+@@ -60,7 +60,7 @@
+ 
+     fn work_demands(&self, input: &ArtifactCommandInputs<'_, Owner>, body: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+         if let Generation2dViewCommand::FlowEvalResolve(payload) = input.command {
+-            if preview::is_scene_reply(payload) {
++            if preview::is_scene_reply(payload) || preview::is_content_reply(payload) {
+                 return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<Emit<<Owner as semio_plugin::ArtifactApp>::Mutation, <Owner as semio_plugin::ArtifactApp>::ConfigMutation, <Owner as semio_plugin::ArtifactApp>::DraftMutation>>(), depth: 1, ..Default::default() });
+             }
+             if payload.fault.is_some() {
+@@ -78,6 +78,23 @@
+         if self.consumed || self.closing { return Err(Fault::from("generation2d-view-flow-work-terminal").into()); }
+         if cx.is_cancelled() || cx.should_yield() { return Ok(ArtifactCommandWorkStep::Pending { stage: "previewEvaluate", preview: b"" }); }
+         if let Generation2dViewCommand::FlowEvalResolve(payload) = input.command {
++            if preview::is_content_reply(payload) {
++                let grant = cx.retained_grant();
++                if grant.maximum_items == 0 || grant.maximum_depth == 0 { return Ok(ArtifactCommandWorkStep::Pending { stage: "previewReceive", preview: br#"{"en":"Receiving an imported file","de":"Importierte Datei wird empfangen"}"# }); }
++                let instance = input.operation.app_instance_id;
++                let folded = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
++                    let (sessions, link) = owner.parts().ok_or_else(|| Fault::from("generation2d-preview-owner-closing"))?;
++                    sessions.document.content.attach(instance);
++                    let folded = preview::fold_content_reply(payload, sessions.document, grant).map_err(|error| Fault::from(error.to_string()))?;
++                    link.wake();
++                    Ok(folded)
++                })?;
++                let Some((extension_invocations, repaint)) = folded else { return Ok(ArtifactCommandWorkStep::Pending { stage: "previewReceive", preview: b"" }) };
++                cx.consume_fuel(1);
++                self.consumed = true;
++                let ui_scope = if repaint { dirty_preview() } else { semio_framework::kernel::UiDirtyScope::None };
++                return Ok(ArtifactCommandWorkStep::Complete(Emit { extension_invocations, ui_scope, ..Default::default() }));
++            }
+             if preview::is_scene_reply(payload) {
+                 let turn = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
+                     let (sessions, _) = owner.parts().ok_or_else(|| Fault::from("generation2d-preview-owner-closing"))?;
+@@ -133,6 +150,7 @@
+             let grant = cx.retained_grant();
+             let outcome = self.owner.with_original_mut::<preview::PreviewEvalInstanceOwner, _>(|owner| {
+                 let (sessions, link) = owner.parts().ok_or_else(|| Fault::from("generation2d-preview-owner-closing"))?;
++                sessions.document.content.attach(input.operation.app_instance_id);
+                 let Some((result, performed)) = cx.with_original_effect(grant, |_, _effect| preview::evaluate_session_tick(&payload.window_id, &payload.window_kind_id, &input.snapshot.host_snapshot, sessions.document, grant))? else { return Ok(None) };
+                 cx.consume_work(performed);
+                 let result = result?;
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs
+@@ -228,7 +228,6 @@
+         .action_describe("importDrawingRequest", LocalizedLabel::native("Asks for a file: an SVG, DXF, DWG or PDF drawing is added to the generator graph, a JSON or text document replaces the generator.", "Fragt nach einer Datei: eine SVG-, DXF-, DWG- oder PDF-Zeichnung wird in den Generatorgraphen eingefügt, ein JSON- oder Textdokument ersetzt den Generator."))
+         .command(migrated_command(CommandDefinition { in_palette: false, ..CommandDefinition::bounded_catalog("importDrawing", LocalizedLabel::native("Import Picked File", "Gewählte Datei importieren"), "transfer", ActionKind::Mutation).with_args([
+             ActionArgDef::text("name", LocalizedLabel::native("File name", "Dateiname")),
+-            ActionArgDef::text("payload", LocalizedLabel::native("File content", "Dateiinhalt")),
+         ]) }))
+         .action_interactive_job("importDrawing", InteractiveJobClassification::Migrated)
+         .action_describe("importDrawing", LocalizedLabel::native("Adds the drawing of the given SVG, DXF, DWG or PDF file to the generator graph as a new source, or replaces the generator with the given JSON or text document.", "Fügt die Zeichnung der angegebenen SVG-, DXF-, DWG- oder PDF-Datei als neue Quelle in den Generatorgraphen ein oder ersetzt den Generator durch das angegebene JSON- oder Textdokument."))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -44,8 +44,8 @@
+     /// ones.
+     fn fault_notices() -> &'static [(&'static str, LocalizedLabel)] {
+         static NOTICES: std::sync::LazyLock<Vec<(&'static str, LocalizedLabel)>> = std::sync::LazyLock::new(|| semio_s_artifact_procedural_2d_preview_eval::preview_eval_fault_notices().iter().chain(semio_s_artifact_procedural_2d_model::generation2d_document_fault_notices()).cloned().chain([("generation2d.import.size", LocalizedLabel::native(
+-            "This drawing is too large to import. The file may be at most about 6 MB, and one import holds at most 96 KiB of drawing data, 30 KiB for a single shape. Simplify paths, remove detail or split the drawing into several files and import them one after another.",
+-            "Diese Zeichnung ist zu groß für den Import. Die Datei darf höchstens etwa 6 MB groß sein, und ein Import fasst höchstens 96 KiB Zeichnungsdaten, davon 30 KiB für eine einzelne Form. Vereinfache Pfade, entferne Details oder teile die Zeichnung in mehrere Dateien und importiere sie nacheinander.",
++            "This file is too large to import. A drawing may be at most 32 MB, a JSON or text document at most 8 MB. Reduce or split the file.",
++            "Diese Datei ist zu groß für den Import. Eine Zeichnung darf höchstens 32 MB groß sein, ein JSON- oder Textdokument höchstens 8 MB. Verkleinere oder teile die Datei.",
+         ))]).collect());
+         NOTICES.as_slice()
+     }
+@@ -175,7 +175,7 @@
+         }
+         let tool_id = original.command.command_id();
+         let contributions = GENERATION2D_CONTRIBUTIONS_TOOL_IDS.contains(&tool_id);
+-        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&tool_id) { GENERATION2D_DRAWING_IMPORT_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
++        semio_plugin::retained_command::producer::admit_retained_tool_producer(request, output, cx, Generation2dCommand::command_id, if contributions { GENERATION2D_CONTRIBUTIONS_RAW_BYTES } else if GENERATION2D_FLOW_EVAL_TOOL_IDS.contains(&tool_id) { GENERATION2D_FLOW_EVAL_RAW_BYTES } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) { GENERATION2D_GRAPH_EDIT_RAW_BYTES } else { GENERATION2D_RETAINED_RAW_BYTES }, GENERATION2D_RETAINED_WORK_ITEMS, false, |request| -> Box<dyn ArtifactCommandWork<EditorApp<Generation2dPlayApp>>> { if contributions {
+             Box::new(Generation2dContributionsWork { instance_owner: request.instance_operation_owner.clone(), consumed: false, proof_invalidated: false, registered: false, invalidation: Default::default() })
+         } else if GENERATION2D_GRAPH_EDIT_TOOL_IDS.contains(&tool_id) {
+             Box::new(Generation2dGraphEditWork { session: Generation2dSessionCommandWork::new(tool_id, request.instance_operation_owner.clone()), paste: None })
+@@ -210,21 +210,12 @@
+             <Self as ArtifactEditor>::command_from_action,
+             |command| match command {
+                 Generation2dCommand::SetContributions(_) => GENERATION2D_CONTRIBUTIONS_RAW_BYTES,
+-                Generation2dCommand::ImportDrawing(_) => GENERATION2D_DRAWING_IMPORT_RAW_BYTES,
+                 Generation2dCommand::NodeGraphEdit(_) => GENERATION2D_GRAPH_EDIT_RAW_BYTES,
+                 _ => semio_plugin::RUNTIME_COMMAND_WIRE_MAXIMUM,
+             },
+         ))
+     }
+ 
+-    fn import_maximum_bytes(action: &str) -> usize {
+-        if GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action) { GENERATION2D_DRAWING_IMPORT_STAGING_BYTES } else { semio_framework::kernel::IMPORT_STAGING_MAXIMUM_BYTES }
+-    }
+-
+-    fn import_size_code(action: &str) -> Option<&'static str> {
+-        GENERATION2D_DRAWING_IMPORT_TOOL_IDS.contains(&action).then_some("generation2d.import.size")
+-    }
+-
+     fn command_id(command: &Generation2dCommand) -> &'static str {
+         command.command_id()
+     }
+@@ -316,7 +307,11 @@
+             "flowEvalCancel" => Ok(Generation2dCommand::FlowEvalCancel(semio_s_artifact_procedural_2d_editor_commands::flow_eval_cancel::FlowEvalCancel {})),
+             "evaluate" => Ok(Generation2dCommand::Evaluate(semio_s_artifact_procedural_2d_editor_commands::evaluate::Evaluate {})),
+             "importDrawingRequest" => Ok(Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {})),
+-            "importDrawing" => Ok(Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: str_arg(&["name"]).unwrap_or_default(), payload: str_arg(&["payload"]).unwrap_or_default() })),
++            "importDrawing" => {
++                let file = args.get("file").cloned().ok_or_else(|| Fault::from("importDrawing names no stored file"))?;
++                let file = <semio_framework_artifact_flow_flow::BlobReference as semio_framework_value::FromValue>::from_value(file).map_err(|error| Fault::from(format!("invalid importDrawing file: {error}")))?;
++                Ok(Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: str_arg(&["name"]).unwrap_or_default(), file }))
++            }
+             "setContributions" => Ok(Generation2dCommand::SetContributions(set_contributions::SetContributions {
+                 json: str_arg(&["json"]).unwrap_or_default(),
+                 page: u64_arg(&["page"]).unwrap_or_default(),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📥️drawing-import/🦀️.rs
+@@ -1,35 +1,32 @@
+-//! 📥️ The retained `importDrawing` route: one file is read in steps with progress and cancellation between steps. A drawing
+-//! lands as one source of the graph in one undoable edit; a `.json` or `.txt` document replaces the whole generator.
++//! 📥️ The retained `importDrawing` route. A drawing joins the graph by reference in one undoable edit: the draw extension is
++//! fed the file, with progress and cancel, and paints it. A `.json` or `.txt` document is read from the blob store and
++//! replaces the whole generator; while its blobs are on their way the command answers nothing and is dispatched again.
+ //!
+ //! @see ../../🚪️io/📥️import/🖊️drawing/🦀️.rs
+ 
+ use super::*;
+-use semio_framework_diagnostic::notice::{notice_line, ItemNotice};
+ use semio_s_artifact_procedural_2d_io::import::deserializers::artifacts::{json::v_rfc8259::any as json_in, txt::v_utf_8::any as txt_in};
+-use semio_s_artifact_procedural_2d_io::import::drawing::{bytes_of, drawing_source_leaves, DrawingImport};
++use semio_s_artifact_procedural_2d_io::import::drawing::drawing_content_leaves;
+ 
+ //#region 📥️DrawingImportRoute
+ pub(super) const GENERATION2D_DRAWING_IMPORT_TOOL_IDS: &[&str] = &["importDrawing"];
+ 
+-/// 🎒️ One whole picked file with its envelope: what the paged command ingress can assemble.
+-pub(super) const GENERATION2D_DRAWING_IMPORT_RAW_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES;
++/// 📏️ Largest JSON or text document read: it replaces the generator as one load effect.
++pub(super) const GENERATION2D_DOCUMENT_IMPORT_BYTES: u64 = semio_plugin::file_transfer::ONE_REQUEST_IMPORT_BYTES as u64;
+ 
+-/// 📏️ The most transferred bytes the framework reassembles for one import, leaving the envelope its room. The shell sends
+-/// the file in chunks, with progress and cancel; the drawing it yields is bounded by the document, not the file.
+-pub(super) const GENERATION2D_DRAWING_IMPORT_STAGING_BYTES: usize = semio_framework::kernel::COMMAND_MAXIMUM_BYTES - 65_536;
++/// 📏️ Largest drawing file taken by reference, the bound the picker states.
++pub(super) const GENERATION2D_DRAWING_FILE_BYTES: u64 = semio_s_artifact_procedural_2d_editor_commands::import_drawing_request::GENERATION2D_IMPORT_FILE_BYTES as u64;
+ 
++/// 🚫️ The refusal of a file past `limit`, naming the file, its size and the limit.
++fn size_refusal(name: &str, bytes: u64, limit: u64) -> Fault {
++    let (size, most) = (bytes.div_ceil(1 << 20), limit >> 20);
++    Fault::new(FaultOrigin::App, FaultCode::new("generation2d.import.size"), format!("“{name}” is {size} MB; this import takes at most {most} MB. Reduce or split the file. | „{name}“ hat {size} MB; dieser Import nimmt höchstens {most} MB an. Verkleinere oder teile die Datei."))
++}
++
+ pub(super) fn generation2d_drawing_import_contract() -> ToolExecutionContract {
+-    ToolExecutionContract::bounded_first_step(GENERATION2D_DRAWING_IMPORT_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
++    ToolExecutionContract::bounded_first_step(GENERATION2D_RETAINED_RAW_BYTES, GENERATION2D_RETAINED_DECODED_ITEMS, GENERATION2D_RETAINED_WORK_ITEMS as u64, 16_384, 7_500)
+ }
+ 
+-const PROGRESS: [&str; 5] = [
+-    r#"{"en":"Reading the drawing file","de":"Zeichnungsdatei wird gelesen"}"#,
+-    r#"{"en":"Importing the drawing","de":"Zeichnung wird importiert"}"#,
+-    r#"{"en":"Importing the drawing: a quarter done","de":"Zeichnung wird importiert: ein Viertel fertig"}"#,
+-    r#"{"en":"Importing the drawing: half done","de":"Zeichnung wird importiert: zur Hälfte fertig"}"#,
+-    r#"{"en":"Importing the drawing: almost done","de":"Zeichnung wird importiert: fast fertig"}"#,
+-];
+-
+ /// 📄️ The reader of a whole document, where the file name states one.
+ fn document_reader(name: &str) -> Option<fn(&[u8]) -> Result<Generation2dSnapshot, semio_framework_diagnostic::TextError>> {
+     match name.rsplit_once('.')?.1.to_ascii_lowercase().as_str() {
+@@ -41,13 +38,12 @@
+ 
+ pub(super) struct Generation2dDrawingImportWork {
+     instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle,
+-    import: Option<DrawingImport>,
+     consumed: bool,
+ }
+ 
+ impl Generation2dDrawingImportWork {
+     pub(super) fn new(instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { instance_owner, import: None, consumed: false }
++        Self { instance_owner, consumed: false }
+     }
+ }
+ 
+@@ -79,9 +75,22 @@
+             if cx.is_cancelled() || cx.should_yield() {
+                 return Ok(ArtifactCommandWorkStep::Pending { stage: "drawingImport", preview: b"" });
+             }
++            let refused = |message: String| Fault::new(FaultOrigin::App, FaultCode::new("generation2d.import.unreadable"), message);
+             if let Some(read) = document_reader(&payload.name) {
+-                let refused = |message: String| Fault::new(FaultOrigin::App, FaultCode::new("generation2d.import.unreadable"), message);
+-                let bytes = bytes_of(&payload.payload).map_err(|refusal| refused(refusal.to_string()))?;
++                if payload.file.byte_size > GENERATION2D_DOCUMENT_IMPORT_BYTES {
++                    return Err(size_refusal(&payload.name, payload.file.byte_size, GENERATION2D_DOCUMENT_IMPORT_BYTES));
++                }
++                let reference = payload.file.file().ok_or_else(|| refused("the file reference cannot be read | der Dateiverweis ist nicht lesbar".into()))?;
++                let waiter = semio_framework_blob_port::BlobWaiter::Resume { action: "importDrawing".into(), args_json: semio_framework_pack_json::to_json_string(&semio_framework_value::ToValue::to_value(payload)) };
++                let mut file = semio_framework_blob_port::BlobFileRead::new(&reference).map_err(|error| refused(error.to_string()))?;
++                let bytes = match file.step(&semio_framework_blob_port::BlobMailbox::of_instance(input.operation.app_instance_id), Some(&waiter), usize::MAX) {
++                    semio_framework_blob_port::BlobFileState::Pending(_) => {
++                        self.consumed = true;
++                        return Ok(ArtifactCommandWorkStep::Complete(Emit::default()));
++                    }
++                    semio_framework_blob_port::BlobFileState::Missing => return Err(refused("the file is not on this device yet | die Datei ist noch nicht auf diesem Gerät".into())),
++                    semio_framework_blob_port::BlobFileState::Ready(bytes) => bytes,
++                };
+                 let document = read(&bytes).map_err(|error| refused(format!("the document cannot be read: {error} | das Dokument kann nicht gelesen werden: {error}")))?;
+                 self.consumed = true;
+                 let effect = semio_s_artifact_procedural_2d_editor_commands::set_active_example::reset_generation2d_document_effect(&document);
+@@ -90,20 +99,11 @@
+                 let config_mutations = if input.config.selected_generation_id == selected { Vec::new() } else { vec![Generation2dConfigMutation::SetSelectedGeneration(semio_s_artifact_procedural_2d_editor_config::SetSelectedGenerationSetting { selected_generation_id: selected })] };
+                 return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], config_mutations, ..Default::default() }));
+             }
+-            let import = self.import.get_or_insert_with(|| DrawingImport::new(&payload.name, &payload.payload));
+-            let step = import.step().map_err(|refusal| Fault::new(FaultOrigin::App, FaultCode::new(refusal.code()), refusal.to_string()))?;
+-            let Some(scene) = step else {
+-                let (written, total) = import.progress();
+-                let phase = if total == 0 { 0 } else { 1 + (written * 4 / total).min(3) };
+-                return Ok(ArtifactCommandWorkStep::Progress { stage: "drawingImport", preview: PROGRESS[phase].as_bytes() });
+-            };
+-            self.consumed = true;
+-            self.import = None;
+-            let found: Vec<ItemNotice> = scene.notices.iter().map(|notice| ItemNotice { item: Vec::new(), notice: notice.clone() }).collect();
+-            let mut emit = Emit { artifact_mutations: drawing_source_leaves(&input.snapshot.host_snapshot, scene.value), ..Default::default() };
+-            if let (Some(en), Some(de)) = (notice_line(&found, "en"), notice_line(&found, "de")) {
+-                emit.effects.push(Effect::Notify { message: format!("en: {en} | de: {de}") });
++            if payload.file.byte_size > GENERATION2D_DRAWING_FILE_BYTES {
++                return Err(size_refusal(&payload.name, payload.file.byte_size, GENERATION2D_DRAWING_FILE_BYTES));
+             }
++            self.consumed = true;
++            let mut emit = Emit { artifact_mutations: drawing_content_leaves(&input.snapshot.host_snapshot, &payload.file, &payload.name), ..Default::default() };
+             let windows = generation2d_preview_windows(input.context.and_then(|context| context.view_state.as_deref()));
+             let unserved = semio_s_artifact_procedural_2d_preview_eval::unserved_kinds(&input.snapshot.host_snapshot);
+             self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
+@@ -114,10 +114,6 @@
+         })();
+         original.map_err(semio_framework_job::OriginalTurnFailure::from)
+     }
+-
+-    fn begin_close(&mut self) {
+-        self.import = None;
+-    }
+ }
+ 
+ pub struct Generation2dDrawingImportJobFactory {
+@@ -150,7 +146,7 @@
+         generation2d_drawing_import_contract()
+     }
+ 
+-    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_DRAWING_IMPORT_RAW_BYTES, checkpoint_resume: false);
++    semio_plugin::retained_command::retained_command_factory_admission!(maximum_raw_bytes: GENERATION2D_RETAINED_RAW_BYTES, checkpoint_resume: false);
+ }
+ 
+ impl semio_plugin::ArtifactOwnedToolJobFactory for Generation2dDrawingImportJobFactory {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
+@@ -115,7 +115,7 @@
+         }
+         document_panel::GENERATION2D_PLAY_BODY_ARTIFACT => document_panel::render(document, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GENERATION2D_PLAY_BODY_ARTIFACT)),
+         catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE), view_state.locale),
+-        inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION => inspection_panel::render(document, config, labels, &marks.graph_selection_ids(), session.eval_json(), &session.status_json_for_snapshot(&document.host_snapshot), view_state.locale),
++        inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION => inspection_panel::render(document, config, labels, &marks.graph_selection_ids(), session.eval_json(), &semio_s_artifact_procedural_2d_preview_eval::content_status_json(Some(session.status_json_for_snapshot(&document.host_snapshot)), &document.host_snapshot, session, match view_state.locale { semio_plugin::Locale::En => "en", semio_plugin::Locale::De => "de" }).unwrap_or_default(), view_state.locale),
+         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.unknown-body", "fixed UI unknown-body admission failed")),
+     };
+     Ok(semio_plugin::built_to_component_tree(rendered?))
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🎛️command-surface-laws/🦀️.rs
+@@ -441,7 +441,7 @@
+         Generation2dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: semio_s_artifact_procedural_2d_examples::demo::ID.into() }),
+         Generation2dCommand::ExportDocument(export_document::ExportDocument { format: GENERATION2D_SVG_FORMAT.into() }),
+         Generation2dCommand::ImportDrawingRequest(import_drawing_request::ImportDrawingRequest {}),
+-        Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), payload: "<svg/>".into() }),
++        Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "a.svg".into(), file: stored(b"<svg/>") }),
+         Generation2dCommand::SetClusterView(set_cluster_view::SetClusterView { view_json: r#"{"path":["c"]}"#.into() }),
+         Generation2dCommand::FlowEvalCancel(flow_eval_cancel::FlowEvalCancel {}),
+         Generation2dCommand::Evaluate(evaluate::Evaluate {}),
+@@ -457,6 +457,15 @@
+ }
+ //#endregion 🔖️CommandSurface
+ 
++/// 🗄️ One small file in the blob store of the fixture instance, named as the shell names a picked file.
++fn stored(bytes: &[u8]) -> semio_framework_artifact_flow_flow::BlobReference {
++    let mut write = semio_framework_blob_port::BlobFileWrite::default();
++    let mailbox = semio_framework_blob_port::BlobMailbox::of_instance(1);
++    write.push(&mailbox, bytes).expect("stored piece");
++    let file = write.finish(&mailbox).expect("stored file").file;
++    semio_framework_artifact_flow_flow::BlobReference::new(&file, "application/octet-stream")
++}
++
+ /// 📥️ LAW: the picker offers every declared import kind; a picked drawing becomes a source of the graph, a picked document
+ /// replaces the generator by its load effect, and a document format downloads without an open preview.
+ #[semio_framework_async_macros::async_test]
+@@ -476,8 +485,8 @@
+         example.retire_cold();
+         let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><path d="M0 0L10 10" stroke="#000"/></svg>"#;
+         let commands = [
+-            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "line.svg".into(), payload: svg.into() }),
+-            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "document.json".into(), payload: json }),
++            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "line.svg".into(), file: stored(svg.as_bytes()) }),
++            Generation2dCommand::ImportDrawing(import_drawing::ImportDrawing { name: "document.json".into(), file: stored(json.as_bytes()) }),
+             Generation2dCommand::ExportDocument(export_document::ExportDocument { format: "json".into() }),
+         ];
+         let mut receipts = Vec::new();
+@@ -485,8 +494,8 @@
+             semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, command, &meta, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?;
+             receipts.push(semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, 1, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.map_err(|error| format!("{error:?}"))?);
+         }
+-        if snapshot_read(&app).host_snapshot.widgets.len() != before + 2 {
+-            return Err("the drawing adds its note and node".into());
++        if snapshot_read(&app).host_snapshot.widgets.len() != before + 3 {
++            return Err("the drawing adds its content, node and preview output".into());
+         }
+         if !receipts[1].effects.iter().any(|effect| matches!(effect, semio_plugin::Effect::LoadDocument { .. })) {
+             return Err(format!("the document is loaded: {:?}", receipts[1].effects));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️retained-commands/🦀️.rs
+@@ -278,7 +278,7 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation2dCommand,cx:&mut StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        let Generation2dCommand::FlowEvalResolve(payload)=command else{return Ok(true)};if self.receiver.is_some()||semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
++        let Generation2dCommand::FlowEvalResolve(payload)=command else{return Ok(true)};if self.receiver.is_some()||semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload)||semio_s_artifact_procedural_2d_preview_eval::is_content_reply(payload){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
+         if !payload.input_valid{cx.consume_fuel(1);return Err(semio_framework_job::OriginalTurnFailure::debit_original(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation reply routing input is malformed").with_retained_progress(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()}),cx))}
+         if payload.fault.is_some(){return Ok(true)}
+         let output=std::mem::replace(&mut payload.output,semio_framework_value::DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((error,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(error)}}
+@@ -287,7 +287,7 @@
+         if !self.proof_captured && matches!(input.command, Generation2dCommand::FlowEvalTick(payload) if generation2d_preview_target(&payload.window_kind_id) == Some(PreviewEvalTarget::Document)) {
+             return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<export_input::ExportHopToken>>() + std::mem::size_of::<bool>(), depth: 1, ..Default::default() });
+         }
+-        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){return command_work_step_demands::<EditorApp<Generation2dPlayApp>>()}if payload.fault.is_some(){return Ok(semio_os_flow::FlowEvalSession::window_evaluation_publication_demands())}let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
++        if let Generation2dCommand::FlowEvalResolve(payload)=input.command{if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload)||semio_s_artifact_procedural_2d_preview_eval::is_content_reply(payload){return command_work_step_demands::<EditorApp<Generation2dPlayApp>>()}if payload.fault.is_some(){return Ok(semio_os_flow::FlowEvalSession::window_evaluation_publication_demands())}let receiver=self.receiver.as_ref().ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
+             return self.instance_owner.inspect_original::<Generation2dInstanceOperationOwner,_>(|owner|match target{PreviewEvalTarget::Document=>owner.eval_session.as_ref(),PreviewEvalTarget::Generation=>owner.generation_session.as_ref()}.map_or_else(||Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation session is closing")),|session|receiver.next_demands(session,body,&payload.window_id)))?.unwrap_or(Ok(Default::default()))
+         }command_work_step_demands::<EditorApp<Generation2dPlayApp>>()
+     }
+@@ -299,6 +299,21 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation2dPlayApp>>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation2dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if let Generation2dCommand::FlowEvalResolve(payload)=input.command{
+             if self.consumed||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original evaluation command work is terminal").into())}let target=generation2d_preview_target(&payload.window_kind_id).ok_or_else(||semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::InvalidValue,"original evaluation window kind is unknown"))?;
++            if semio_s_artifact_procedural_2d_preview_eval::is_content_reply(payload){
++                let grant=cx.retained_grant();
++                if cx.is_cancelled()||cx.should_yield()||grant.maximum_items==0||grant.maximum_depth==0{return Ok(ArtifactCommandWorkStep::Pending{stage:"previewReceive",preview:br#"{"en":"Receiving an imported file","de":"Importierte Datei wird empfangen"}"#})}
++                let (extension_invocations,repaint)=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{
++                    let(mut sessions,link)=owner.parts()?;let session=sessions.get_mut(target);
++                    session.content.attach(input.operation.app_instance_id);
++                    let folded=semio_s_artifact_procedural_2d_preview_eval::fold_content_reply(payload,session,grant).map_err(|error|Fault::from(error.to_string()))?;
++                    link.wake();
++                    Ok(folded)
++                })?;
++                cx.consume_fuel(1);
++                self.consumed=true;
++                let ui_scope=if repaint{Default::default()}else{semio_framework::kernel::UiDirtyScope::None};
++                return Ok(ArtifactCommandWorkStep::Complete(Emit{extension_invocations,ui_scope,..Default::default()}))
++            }
+             if semio_s_artifact_procedural_2d_preview_eval::is_scene_reply(payload){
+                 let turn=self.instance_owner.with_mut::<Generation2dInstanceOperationOwner,_>(|owner|{let(mut sessions,_)=owner.parts()?;Ok(semio_s_artifact_procedural_2d_preview_eval::resolve_scene_read(payload,sessions.get_mut(target).eval_json()))})?;
+                 self.consumed=true;
+@@ -372,7 +387,13 @@
+         let provisional_generation = input.context.map_or(0, |context| context.provisional_generation());
+         let hop = {
+             let doc = ArtifactView::with_operation(overlay.as_ref().unwrap_or(input.snapshot), input.history, input.operation.clone());
+-            self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| generation2d_flow_eval_hop(owner, input.command, &doc, &committed, &cfg, provisional_generation, cx))
++            let instance = input.operation.app_instance_id;
++            self.instance_owner.with_mut::<Generation2dInstanceOperationOwner, _>(|owner| {
++                let (mut sessions, _) = owner.parts()?;
++                sessions.get_mut(PreviewEvalTarget::Document).content.attach(instance);
++                sessions.get_mut(PreviewEvalTarget::Generation).content.attach(instance);
++                generation2d_flow_eval_hop(owner, input.command, &doc, &committed, &cfg, provisional_generation, cx)
++            })
+         };
+         if let Some(overlay) = overlay {
+             overlay.retire_cold();
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📤️svg-file/🦀️.rs
+@@ -74,6 +74,10 @@
+             Generation2dCommand::ExportDocument(ExportDocument { format }) => EXPORT_FORMATS.iter().find(|row| row.id == format.as_str()).ok_or_else(|| Fault::from("generation2d-export-format-unsupported"))?,
+             _ => return Err(Fault::from("generation2d-document-io-route-rejected").into()),
+         };
++        if let Some((file, name)) = semio_s_artifact_procedural_2d_io::import::drawing::unmodified_import(&input.snapshot.host_snapshot).filter(|(_, name)| name.rsplit_once('.').is_some_and(|(_, extension)| extension.eq_ignore_ascii_case(format.id))) {
++            self.consumed = true;
++            return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(semio_os_flow_preview::content_download(file, name.to_string()))));
++        }
+         if self.instance_owner.with_mut::<super::Generation2dInstanceOperationOwner, _>(|owner| owner.with_session(|session| session.evaluation_halted()))? {
+             return Err(Fault::from("the evaluation was cancelled, evaluate again to export / die Auswertung wurde abgebrochen, zum Exportieren erneut auswerten").into());
+         }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -180,7 +180,7 @@
+             lod_json: flow_extras.lod_json,
+             host_snapshot_json: flow_extras.host_snapshot_json,
+             eval_json: flow_extras.eval_json,
+-            status_json: flow_extras.status_json,
++            status_json: semio_s_artifact_procedural_2d_preview_eval::content_status_json(flow_extras.status_json, host_snapshot, session, language),
+             operators,
+             selection: selection.to_vec(),
+             hover,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-drawing-request/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📂️import-drawing-request/🦀️.rs
+@@ -1,4 +1,5 @@
+-//! 📂️ Generation2d editor command — `import-drawing-request`: opens the file picker for one drawing or document file.
++//! 📂️ Generation2d editor command — `import-drawing-request`: opens the file picker for one drawing or document file,
++//! which the shell stores and names by reference.
+ //!
+ //! @see ../📥️import-drawing/🦀️.rs — the verb the shell dispatches with the picked file.
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+@@ -13,6 +14,8 @@
+ pub const GENERATION2D_IMPORT_REQUEST_ID: u64 = 132;
+ /// 📂️ The file types the picker offers.
+ pub const GENERATION2D_IMPORT_ACCEPT: &str = ".svg,.dxf,.dwg,.pdf,.json,.txt";
++/// 📏️ Most bytes of a file the picker stores for this import: the largest drawing the draw extension reads.
++pub const GENERATION2D_IMPORT_FILE_BYTES: u32 = 32 << 20;
+ 
+ #[derive(Clone, Debug, PartialEq, ToValue, FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+ #[dsl(keyword = "import-drawing-request")]
+@@ -22,10 +25,10 @@
+     Ok(Emit::effect(Effect::RequestFileOpen {
+         req: semio_plugin::RequestId(GENERATION2D_IMPORT_REQUEST_ID),
+         accept: GENERATION2D_IMPORT_ACCEPT.into(),
+-        read_as: Some("dataUrl".into()),
++        read_as: Some(semio_plugin::kernel::FILE_OPEN_CONTENT.into()),
+         import_action: "importDrawing".into(),
+         multiple: false,
+-        max_file_bytes: None,
++        max_file_bytes: Some(GENERATION2D_IMPORT_FILE_BYTES),
+         args: None,
+     }))
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-drawing/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-drawing/🦀️.rs
+@@ -1,5 +1,6 @@
+-//! 📥️ Generation2d editor command — `import-drawing`: receives the picked file, which the framework has reassembled from its
+-//! transfer chunks.
++//! 📥️ Generation2d editor command — `import-drawing`: receives the picked file as `{ name, file }`: the shell has stored
++//! the bytes and names them by reference. An SVG, DXF, DWG or PDF drawing joins the graph by that reference and is never
++//! read here; a JSON or text document is read from the blob store and replaces the generator.
+ //!
+ //! @see ../../📥️drawing-import/🦀️.rs — the retained work that reads the file in steps.
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+@@ -14,7 +15,8 @@
+ #[dsl(keyword = "import-drawing")]
+ pub struct ImportDrawing {
+     pub name: String,
+-    pub payload: String,
++    #[dsl(block)]
++    pub file: semio_framework_artifact_flow_flow::BlobReference,
+ }
+ 
+ /// 🪪️ A direct synchronous dispatch has no steps to report or cancel.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📦️packages/🦀️rust/Cargo.toml
+@@ -21,6 +21,7 @@
+ semio-framework-dsl-record = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/📦️packages/🦀️rust" }
+ semio-framework-dsl-record-derive = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🗣️dsl/🧬️schema/✨️derive/📦️packages/🦀️rust" }
+ semio-os-flow = { workspace = true }
++semio-framework-artifact-flow-flow = { workspace = true }
+ semio-os-kernel = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📦️packages/🦀️rust/Cargo.toml
+@@ -27,6 +27,7 @@
+ semio-framework-action-bus = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🎯️action-bus/📦️packages/🦀️rust" }
+ semio-framework-2d-compute = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/◻️2d/🧮️compute/📦️packages/🦀️rust" }
+ semio-framework-artifact-flow-flow = { workspace = true }
++semio-framework-blob-port = { path = "../../../../../../../../../../../../🧰️framework/🔨️modules/🫙️blob-port/📦️packages/🦀️rust" }
+ semio-framework-artifact-playbook-playbook = { workspace = true }
+ semio-framework-artifact-reference = { workspace = true }
+ semio-framework-job = { workspace = true }

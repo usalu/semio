@@ -6,7 +6,7 @@ use super::kit::*;
 use super::layout::{Class, Layout};
 use super::mechanics;
 use super::model::{En1992Snapshot, MemberKind, RcMember};
-use super::reinforcement::bar_layout;
+use super::reinforcement::{bar_layout, BARS_DRAWN};
 use super::scene::projection_kit::diagram_parts::column;
 use super::scene::*;
 use super::SceneInput;
@@ -71,7 +71,7 @@ fn tube(c: &Frame, m: &RcMember, spec_id: &str, path: &str, bar: &BarRange, diam
 /// 🎬️ Adds a tinted shell around every longitudinal bar of the beams and slabs whose bars show a stress range; the tint is `Δσ_s / (Δσ_Rsk / γ_s,fat)`.
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     for m in &input.document.members {
-        if !out.wants(&m.id) || m.span <= 1e-6 || m.height <= 1e-6 || m.width <= 1e-6 {
+        if !out.enter("members", &m.id) || m.span <= 1e-6 || m.height <= 1e-6 || m.width <= 1e-6 {
             continue;
         }
         let Some(pose) = layout.member(&m.id).filter(|p| p.class != Class::Upright) else { continue };
@@ -80,6 +80,9 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         field_legend(&mut out.legends, FIELD, loc("Fatigue stress range over the resistance", "Ermüdungsschwingbreite zur Beanspruchbarkeit"));
         for bar in &ranges.bars {
             let layer = &m.longitudinal[bar.layer];
+            if bar.index >= BARS_DRAWN && !m.bars.iter().any(|b| b.layer_id == layer.id) {
+                continue;
+            }
             let path = format!("members[id={}].longitudinal[id={}]", m.id, layer.id);
             let (from_s, to_s) = if m.span - 2.0 * m.cover > 0.1 { (m.cover, m.span - m.cover) } else { (0.0, m.span) };
             let spec = tube(&pose.frame, m, &layer.id, &path, bar, layer.diameter, bar.range_mpa / ranges.limit_mpa);
@@ -94,7 +97,6 @@ pub fn diagram(document: &En1992Snapshot, m: &RcMember, width: f64, kind: Entity
     let points: Vec<[f64; 2]> = ranges.bars.iter().enumerate().map(|(i, b)| [(i + 1) as f64, b.range_mpa]).collect();
     let peak = ranges.bars.iter().map(|b| b.range_mpa).fold(0.0, f64::max);
     let at_peak = ranges.bars.iter().position(|b| b.range_mpa == peak).map_or(1.0, |i| (i + 1) as f64);
-    let tone = if ranges.limit_mpa > 0.0 { super::scene::utilisation_tone(peak / ranges.limit_mpa) } else { Tone::Neutral };
     let mut g = base(
         m,
         "fatigue-range",
@@ -105,8 +107,8 @@ pub fn diagram(document: &En1992Snapshot, m: &RcMember, width: f64, kind: Entity
         path,
     );
     g.series.push(Series::Limit { id: "resistance".into(), label: loc("Δσ_Rsk / γ_s,fat", "Δσ_Rsk / γ_s,fat"), axis: AxisRef::Y, value: ranges.limit_mpa, style: stroke(1.0, Dash::Dashed, Tone::Warning) });
-    g.series.push(Series::Polyline { id: "range".into(), label: loc("Δσs per bar", "Δσs je Stab"), points: xy(&points), style: stroke(2.0, Dash::Solid, tone) });
-    g.markers.push(Marker { id: "reference:peak".into(), at: Vec2::new(at_peak, peak), shape: MarkerShape::Triangle, tone, label: loc(&format!("Δσs,max = {peak:.0} MPa"), &format!("Δσs,max = {peak:.0} MPa")), utilisation: Some(peak / ranges.limit_mpa), bound_check: None, binding: None });
+    g.series.push(Series::Polyline { id: "range".into(), label: loc("Δσs per bar", "Δσs je Stab"), points: xy(&points), style: stroke(2.0, Dash::Solid, Tone::Neutral) });
+    g.markers.push(Marker { id: "reference:peak".into(), at: Vec2::new(at_peak, peak), shape: MarkerShape::Triangle, tone: Tone::Neutral, label: loc(&format!("Δσs,max = {peak:.0} MPa"), &format!("Δσs,max = {peak:.0} MPa")), utilisation: None, bound_check: None, binding: None });
     g.table_twin = DataTable { columns: vec![column("Bar", "Stab", "1", points.iter().map(|p| p[0]).collect()), column("Stress range", "Schwingbreite", "MPa", points.iter().map(|p| p[1]).collect()), column("Height z", "Höhe z", "mm", ranges.bars.iter().map(|b| b.z * 1000.0).collect())] };
     Some(g)
 }

@@ -35,6 +35,10 @@ use semio_renderer_wgpu_kernel_pool::KernelClient;
 #[cfg(not(target_arch = "wasm32"))]
 pub type NativeQueryPublication = semio_renderer_wgpu_kernel_pool::PublicationLease<semio_renderer_wgpu_kernel_pool::BackgroundPublication, Result<semio_renderer_wgpu_kernel_protocol::ExchangeOutcome, semio_renderer_wgpu_contracts::ProgramFault>>;
 #[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_kernel_pool::BackgroundCheckout as NativeBackgroundCheckout;
+#[cfg(not(target_arch = "wasm32"))]
+pub use semio_renderer_wgpu_kernel_pool::{WindowRegistry as NativeWindowRegistry, WindowWitness as NativeWindowWitness};
+#[cfg(not(target_arch = "wasm32"))]
 use semio_renderer_wgpu_kernel_protocol::{ExchangeOutcome, MountedProductReplayAdmission};
 
 pub use semio_renderer_wgpu_contracts::ProgramFault;
@@ -44,7 +48,7 @@ use semio_renderer_wgpu_program_exchange::{native_handle_doors, native_save, was
 #[cfg(not(target_arch = "wasm32"))]
 pub use semio_renderer_wgpu_program_exchange::native_transaction::{TransactionPhase, TransactionTurn};
 #[cfg(not(target_arch = "wasm32"))]
-pub use native_save::{NativeMediaDeclaration, NativeSaveOutcome};
+pub use native_save::{NativeDownloadSink, PreparedNativeDownload, NativeMediaDeclaration, NativeSaveOutcome};
 #[cfg(not(target_arch = "wasm32"))]
 pub use native_handle_doors::{
     collect_media_export,
@@ -66,6 +70,8 @@ pub use landed::{LandedReceipt, LandedReceiptBatch};
 
 #[path = "🌉️program-bridge-entry/🦀️.rs"]
 mod program_bridge_entry;
+#[cfg(not(target_arch = "wasm32"))]
+pub use program_bridge_entry::{NativeOperationWitness, NativePickerOwner};
 pub use program_bridge_entry::{
     tool_measures_from_section, window_engagements_from_section, window_measures_from_section,
     ProgramBridgeEntry,

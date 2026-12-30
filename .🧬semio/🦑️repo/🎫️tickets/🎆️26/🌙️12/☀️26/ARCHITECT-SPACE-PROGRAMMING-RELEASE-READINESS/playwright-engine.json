@@ -1,0 +1,79 @@
+[
+  {
+    "selection": null,
+    "platform": "darwin",
+    "available": false,
+    "chrome": true,
+    "expected": "chrome"
+  },
+  {
+    "selection": null,
+    "platform": "linux",
+    "available": false,
+    "chrome": true,
+    "expected": "chromium"
+  },
+  {
+    "selection": null,
+    "platform": "darwin",
+    "available": true,
+    "chrome": true,
+    "expected": "chromium"
+  },
+  {
+    "selection": "chromium",
+    "platform": "darwin",
+    "available": false,
+    "chrome": true,
+    "expected": "missing"
+  },
+  {
+    "selection": "chromium",
+    "platform": "darwin",
+    "available": true,
+    "chrome": true,
+    "expected": "chromium"
+  },
+  {
+    "selection": "webkit",
+    "platform": "darwin",
+    "available": true,
+    "chrome": true,
+    "expected": "webkit"
+  },
+  {
+    "selection": "firefox",
+    "platform": "linux",
+    "available": true,
+    "chrome": false,
+    "expected": "firefox"
+  },
+  {
+    "selection": "webkit",
+    "platform": "darwin",
+    "available": false,
+    "chrome": true,
+    "expected": "missing"
+  },
+  {
+    "selection": "firefox",
+    "platform": "linux",
+    "available": false,
+    "chrome": false,
+    "expected": "missing"
+  },
+  {
+    "selection": "",
+    "platform": "linux",
+    "available": true,
+    "chrome": false,
+    "expected": "invalid"
+  },
+  {
+    "selection": "safari",
+    "platform": "linux",
+    "available": true,
+    "chrome": true,
+    "expected": "invalid"
+  }
+]

@@ -1,0 +1,140 @@
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🎬️actions/🦀️.rs
+@@ -11,6 +11,9 @@
+ 
+ /// ⌨️ The keyboard chords of the view tools; `mod+f` stays the shell's own find surface. [aria-keyshortcuts](https://www.w3.org/TR/wai-aria-1.2/#aria-keyshortcuts)
+ pub const VIEW_KEYBINDINGS: [(&str, &str); 23] = [("mod+=", "zoom-in"), ("mod+-", "zoom-out"), ("mod+0", "fit-page"), ("pageup", "previous-page"), ("pagedown", "next-page"), ("mod+g", "next-hit"), ("mod+shift+g", "previous-hit"), ("escape", "cancel-placement"), ("delete,backspace", "delete-selection"), ("enter", "edit-text"), ("arrowleft", "nudge-left"), ("arrowright", "nudge-right"), ("arrowup", "nudge-up"), ("arrowdown", "nudge-down"), ("shift+arrowleft", "nudge-left-far"), ("shift+arrowright", "nudge-right-far"), ("shift+arrowup", "nudge-up-far"), ("shift+arrowdown", "nudge-down-far"), ("mod+shift+]", "bring-to-front"), ("mod+shift+[", "send-to-back"), ("mod+]", "bring-forward"), ("mod+[", "send-backward"), ("mod+d", "duplicate-selection")];
++
++/// 👓️ The view actions that only change what is shown; a file import does not hold them back. Every other one edits, prepares an edit or, like following a target, may open an address.
++const VIEW_ONLY_ACTION_IDS: [&str; 14] = ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "toggle-layer", SHOW_PAGE_RANGE];
+ 
+ pub fn is_view_action(action: &str) -> bool {
+     VIEW_ACTION_IDS.contains(&action)
+@@ -84,6 +87,7 @@
+         };
+         let mut definition = ActionDefinition::bounded_catalog(*id, LocalizedLabel::native(en, de), ActionKind::View).with_args(args);
+         definition.semantics.execution.interactive_job = semio_plugin::InteractiveJobClassification::Migrated;
++        definition.semantics.execution.view_only = VIEW_ONLY_ACTION_IDS.contains(id);
+         definition.in_palette = ![SHOW_PAGE_RANGE, "commit-text-edit", "cancel-text-edit"].contains(id);
+         definition.keys = VIEW_KEYBINDINGS.iter().find(|(_, action)| action == id).map(|(keys, _)| (*keys).to_string());
+         definition
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+@@ -860,6 +860,75 @@
+     }
+ }
+ 
++/// 👓️ LAW: over every declared PDF verb, only the recorded view-only ones are marked and while an import runs exactly those pass; a view-only verb may forward only another view-only verb.
++#[semio_framework_async_macros::async_test]
++async fn natural_file_route_admits_only_view_only_verbs_during_an_import() {
++    use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp};
++    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/👓️view-only/🔣️.json")).unwrap();
++    let definition = create_pdf17_editor();
++    let verbs: std::collections::BTreeMap<String, bool> = definition.commands.iter().map(|command| (command.id.to_string(), command.semantics.execution.view_only))
++        .chain(definition.actions.iter().chain(definition.window_kinds.iter().flat_map(|window| window.actions.iter())).map(|action| (action.id.to_string(), action.semantics.execution.view_only)))
++        .collect();
++    let marked: std::collections::BTreeSet<&str> = verbs.iter().filter(|(_, view_only)| **view_only).map(|(verb, _)| verb.as_str()).collect();
++    assert_eq!(marked, law["viewOnly"].as_array().unwrap().iter().map(|verb| verb.as_str().unwrap()).collect());
++    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
++    let mut scope = laws::OriginalFixtureScope::admit();
++    let meta = laws::meta("local");
++    semio_plugin::with_authoring_identity!(|identity| async {
++        let mut app = laws::new_registered_app::<EditorApp<Pdf17Editor>, _>(
++            async { semio_plugin::App { definition: create_pdf17_editor(), examples: Vec::new() } },
++            semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut identity,
++        ).await;
++        laws::ensure_fixture_cancellation_issuer(&mut app, scope.cx()).expect("the instance is born");
++        app.render_ctx().refresh_cache().await.expect("the head is projected");
++        let mut source = Some(semio_plugin::NaturalFilePagedSource::retain(semio_framework_value::paged::PagedBytes::try_from_slice(fixture_bytes!("../../../../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf")).unwrap()));
++        let mut started = None;
++        for _ in 0..laws::OriginalFixtureCaller::maximum_turns() {
++            if started.is_some() { break; }
++            laws::fixture_next_host_turn(scope.cx()).expect("the intake turn is funded");
++            app.dispatch_ctx().advance_original_reserved_natural_source(&mut source, &meta, &mut started, scope.cx()).await.expect("the import is admitted");
++        }
++        assert!(started.is_some(), "the import mounts");
++        let wrong: Vec<&String> = verbs.iter().filter(|(verb, view_only)| app.input_refusal(verb).is_none() != **view_only).map(|(verb, _)| verb).collect();
++        assert!(wrong.is_empty(), "admitted or refused against the declaration: {wrong:?}");
++        assert!(app.input_refusal("a-verb-nobody-declares").is_some(), "an unknown verb is refused");
++        drop(laws::settle_registered_typed_operation_within(&mut app, meta.instance_id, policy, &mut identity, scope.cx(), LARGE_DOCUMENT_TURN_LIMIT).await);
++        if laws::close_registered_fixture_app(&mut app, policy, scope.cx()).is_err() { std::mem::forget(app); }
++    }.await);
++}
++
++/// 🫥️ LAW: run through the registered route, a view-only verb changes no artifact, config, draft or child lane and forwards nothing but another view-only verb.
++#[semio_framework_async_macros::async_test]
++async fn natural_file_route_view_only_verbs_emit_nothing_but_view_only_verbs() {
++    use semio_plugin::{artifact_app_laws as laws, EditorApp, PluginApp, Effect};
++    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/👓️view-only/🔣️.json")).unwrap();
++    let view_only: Vec<&str> = law["viewOnly"].as_array().unwrap().iter().map(|verb| verb.as_str().unwrap()).collect();
++    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
++    let meta = laws::meta("local");
++    let mut scope = laws::OriginalFixtureScope::admit();
++    semio_plugin::with_authoring_identity!(|identity| async {
++        let mut app = laws::new_registered_app::<EditorApp<Pdf17Editor>, _>(
++            async { semio_plugin::App { definition: create_pdf17_editor(), examples: Vec::new() } },
++            semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut identity,
++        ).await;
++        for verb in &view_only {
++            let revision = app.stores.store.content_revision_now();
++            let arguments = law["arguments"].get(*verb).map(|arguments| semio_framework_value::DslValue::from(arguments.clone()));
++            let result = laws::dispatch_fixture_action(&mut app, verb, arguments, &meta, &mut identity, scope.cx(), policy.close).await.unwrap_or_else(|fault| panic!("{verb} dispatch refused: {fault:?}"));
++            let (receipt, _) = laws::settle_registered_typed_operation_within(&mut app, meta.instance_id, policy, &mut identity, scope.cx(), LARGE_DOCUMENT_TURN_LIMIT).await.unwrap_or_else(|fault| panic!("{verb} settlement refused: {fault:?}"));
++            for effect in result.requested_effects.iter().chain(receipt.effects.iter()) {
++                assert!(matches!(effect, Effect::DispatchAction { action, .. } if view_only.contains(&action.as_str())), "{verb} has an effect beyond a view-only dispatch: {effect:?}");
++            }
++            for lane in &receipt.lanes {
++                let lane = format!("{lane:?}");
++                assert!(!["Artifact", "Config", "Draft", "WindowConfig", "Child", "Download"].contains(&lane.as_str()), "{verb} publishes on {lane}");
++            }
++            assert_eq!(app.stores.store.content_revision_now(), revision, "{verb} edits the document");
++        }
++        if laws::close_registered_fixture_app(&mut app, policy, scope.cx()).is_err() { std::mem::forget(app); }
++    }.await);
++}
++
+ /// 🖼️ LAW: an image exports to exactly the recorded file, whose sample streams an independent reader returns unchanged, so a change in how samples are held can never reach the written bytes.
+ #[test]
+ fn natural_file_route_exports_images_to_the_recorded_bytes() {
+diff --git a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/👓️view-only/🔣️.json b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/👓️view-only/🔣️.json
+new file mode 100644
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/👓️view-only/🔣️.json
+@@ -0,0 +1,35 @@
++{
++ "law": "While a file import runs only verbs declared view-only pass; these are the PDF verbs that only change what is shown, and the one action each may forward is another of them.",
++ "viewOnly": [
++  "actual-size",
++  "fit-page",
++  "fit-width",
++  "go-to-page",
++  "next-hit",
++  "next-page",
++  "previous-hit",
++  "previous-page",
++  "set-query",
++  "show-page-range",
++  "toggle-layer",
++  "toggle-match-case",
++  "zoom-in",
++  "zoom-out"
++ ],
++ "arguments": {
++  "go-to-page": {
++   "page": 1
++  },
++  "set-query": {
++   "text": "a"
++  },
++  "toggle-layer": {
++   "text": "layer"
++  },
++  "show-page-range": {
++   "y": 0,
++   "height": 600,
++   "revision": 3
++  }
++ }
++}

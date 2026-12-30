@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "firstId",
+    "secondId",
+    "first",
+    "second",
+    "shift",
+    "keyboardEnd",
+    "ups",
+    "pinchSteps",
+    "deliveredTravel",
+    "cancelAfterDelivered"
+  ],
+  "properties": {
+    "firstId": {
+      "type": "integer"
+    },
+    "secondId": {
+      "type": "integer"
+    },
+    "first": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "second": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "shift": {
+      "type": "number",
+      "minimum": 1
+    },
+    "keyboardEnd": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number"
+      }
+    },
+    "ups": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "pinchSteps": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deliveredTravel": {
+      "type": "number",
+      "minimum": 8
+    },
+    "cancelAfterDelivered": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

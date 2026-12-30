@@ -1,0 +1,12 @@
+# Curated A Pages smoke audit
+
+No existing assertion was shown inapplicable solely because the requested artifact is a curated trial. `pages-smoke.mjs` requires both editor links, actual 2D paint/edit/undo/redo/SVG export and 3D evaluated mesh/fillet edit; the five requested IDs include the declared startup components for both. In the retained A Procedural descriptor, Demo uses `draw.shape.rect` and `draw.style.stroke`; Mesh Workbench uses `brep.mesh.*`; Box Fillet uses `brep.prim3d.box` and `brep.solid.fillet` (`20261227T084805867Z-31670-cgrjy2`). This establishes authored operator namespaces, not successful execution or every transitive export dependency. Curated omission of other topic contributors can still limit untested functionality and must not be presented as a full closure.
+
+The strict `keepsDocuments === true` assertion is appropriate for this exact judged cut: the browser-documents file checked by `hostKeepsDocuments` exists in A (`20261227T084739947Z-30674-omryzk`), and the site owner derives the listing flag from that judged source. Presence does not prove persistence; the saved-state and offline assertions must still pass. The offline portion reopens edited 2D at width 32, then only checks the 3D landing link: it does not prove reopening 3D offline. The separate 3D harness is also a separate origin and context.
+
+The latest live bilingual status addition is absent from the frozen A site input (`20261227T084836591Z-32717-1jsrrn`), and the smoke does not use a status-text selector, so no collision with its locators is established. That later accessibility change is not evidence about the pinned artifact. The smoke hardcodes both editors and is unsuitable for a single-variant or preview-only trial, but is appropriate for the intended two-editor trial. No browser, build, source or artifact was changed in this audit.
+
+
+## Offline 3D proof added
+
+The broader `pages-smoke.mjs` now follows the offline 3D link, selects Mesh Workbench, requires seven evaluated and zero queued/computing/blocked/error nodes, a visible 3D preview, and an instantiated solid mesh with positions and triangle indices. It retains the edited 2D offline width-32 proof and all online checks. The case uses the selected brep component and does not add an optional-extension dependency. Syntax check passed through registered Node `20261227T084937358Z-34654-wut6gz`. The real native trial and its offline browser proof remain pending; neither browser nor native build ran for this edit. The focused 2D/3D smoke scripts were not changed.

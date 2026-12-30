@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+import {register} from "./ifc-axis-circle-overlay.ts";
+import cases from "./ifc-axis-circle-cases.json";
+register();
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof"),web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js"));
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any"),{parseIfc4x3Step}=await import(root+"/🚪️io/step.ts"),{inspectAxisLines}=await import(root+"/🧪️prototype/axis-preview.ts");
+type V=[number,number,number];
+const vec=(items:any[]):V=>items.map(x=>Number(x.value)) as V,add=(a:V,b:V):V=>a.map((v,i)=>v+b[i]!) as V,sub=(a:V,b:V):V=>a.map((v,i)=>v-b[i]!) as V,scale=(a:V,k:number):V=>a.map(v=>v*k) as V,dot=(a:V,b:V)=>a.reduce((x,v,i)=>x+v*b[i]!,0),cross=(a:V,b:V):V=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],unit=(a:V):V=>scale(a,1/Math.hypot(...a));
+function basis(p:any){const origin=vec(p.Location.Coordinates),z=p.Axis?unit(vec(p.Axis.DirectionRatios)):[0,0,1] as V,x=p.RefDirection?unit(vec(p.RefDirection.DirectionRatios)):[1,0,0] as V;assert.ok(Math.abs(dot(z,x))<1e-10);return{origin,x,y:unit(cross(z,x)),z}}
+const transform=(b:ReturnType<typeof basis>,p:V):V=>add(b.origin,add(scale(b.x,p[0]),add(scale(b.y,p[1]),scale(b.z,p[2]))));
+const api=new web.IfcAPI();await api.Init();
+try{for(const c of cases.cases){for(const perturb of c.item===233?[false,true]:[false]){let source=await Bun.file(root+"/🧪️fixtures/official/"+c.fixture).text();if(perturb)source=source.replace("-384.615384615385,0.0,923.076923076923","-384.615334615385,0.0,923.076923076923");const model=api.OpenModel(new TextEncoder().encode(source));try{const product=api.GetLine(model,c.product,true),curve=api.GetLine(model,c.item,true),rep=api.GetLine(model,c.item===77?84:241,true),angular=api.GetLine(model,c.item===77?22:103),length=api.GetLine(model,c.item===77?19:102);assert.equal(angular.Name.value,"RADIAN");assert.equal(length.Name.value,"METRE");assert.equal(length.Prefix?.value??null,c.item===77?null:"MILLI");assert.equal(product.ObjectPlacement.PlacementRelTo,null);
+ const circle=basis(curve.BasisCurve.Position),world=basis(product.ObjectPlacement.RelativePlacement),context=basis(rep.ContextOfItems.ParentContext.WorldCoordinateSystem),radius=Number(curve.BasisCurve.Radius.value),metres=c.item===77?1:.001;
+ const angle=(trim:any[])=>{const param=Number(trim.find(x=>x.name==="IFCPARAMETERVALUE").value);if(curve.MasterRepresentation.value!=="CARTESIAN")return param;const ref=trim.find(x=>x.type===5),p=vec(api.GetLine(model,ref.value).Coordinates),o=sub(p,circle.origin),a=Math.atan2(dot(o,circle.y),dot(o,circle.x));return a+2*Math.PI*Math.round((param-a)/(2*Math.PI))};const begin=angle(curve.Trim1),end=angle(curve.Trim2);
+ const snapshot=await parseIfc4x3Step(source),out=await inspectAxisLines(snapshot,{}),lines=out.lines.filter((x:any)=>x.itemId===BigInt(c.item));assert.ok(lines.length>1);let max=0;for(let i=0;i<=lines.length;i++){const t=begin+(end-begin)*i/lines.length,expected=scale(transform(context,transform(world,transform(circle,[radius*Math.cos(t),radius*Math.sin(t),0]))),metres),actual=i===0?lines[0].points[0]:lines[i-1].points[1],distance=Math.hypot(...sub(actual,expected));max=Math.max(max,distance);assert.ok(distance<1e-9)}
+ const chord=radius*metres*(1-Math.cos((end-begin)/lines.length/2));assert.ok(chord<=radius*metres*.001);console.log(JSON.stringify({fixture:c.fixture,item:c.item,perturb,segments:lines.length,maxDistanceMetres:max,maxChordMetres:chord}));}finally{api.CloseModel(model)}}}}finally{api.Dispose()}

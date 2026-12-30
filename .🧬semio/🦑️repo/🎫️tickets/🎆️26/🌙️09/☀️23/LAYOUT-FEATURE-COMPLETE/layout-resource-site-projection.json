@@ -1,0 +1,32 @@
+[
+  {
+    "path": "🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📥️resources/🧮️compiler/🦀️.rs",
+    "before": "6e8f78234c9e28c3b8b5401477f9d213c2c7939b7a008a5755f221f49eb80e30",
+    "after": "afdb89a6b13d49f6672c6285327af7a0a6a4b93a13bac70531c8ff5873624ab8"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔁️mutations-expansion/🦀️.rs",
+    "before": "e95c2d7f6002f07cacd55b16f41dcea19269666832f2c1c94250612226834215",
+    "after": "c4eea816bba54527e5b3c7d414aa8065f0d0458b97ad36dd704e8935581858bc"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🔖️mutation-source-authority/🦀️.rs",
+    "before": "a62f0ae28399da895a6ea7bd199bb1713ea2717674d97646baf0d36f20127aff",
+    "after": "eec06a76cca51ddb20c9e38b81bb467b4fc845189b4d9342a085832637deb34f"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🪪️mutation-leaf-attrs-and-schema-index/🦀️.rs",
+    "before": "36fd520340674cfb291ba7bcd5da77da9d4ad04c7bc8cb5e7fb110edb1ceab69",
+    "after": "4bb065d7e91839852ec8398b507cd1bedcd51549046b8c55e9d2b88b28600caf"
+  },
+  {
+    "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🪪️mutation-leaf-attrs-and-schema-index/🧮️inputs.rs",
+    "before": "732c4e4d4b08ff9c569518d04f10246e4f8e9fe11a451180b0befd4b983dcd10",
+    "after": "025bafe1cedf9072d8e50c4956750153d04dc2e48e27c1f6ef3097e85a6e18ab"
+  },
+  {
+    "path": "🧰️framework/🔨️modules/🌱️value/✨️derive/🚪️io/📝️text/📸️snapshot/🦀️.rs",
+    "before": "1fde24ab258b9a0f9e00cf63484d168a03247652eeffa2dcc90df15ee0979f78",
+    "after": "385724e9e9b8cb0c9608e212e77d5835286ec9a161e4bc25a7881b93a352bb09"
+  }
+]

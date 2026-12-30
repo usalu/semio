@@ -21,17 +21,28 @@ fn require_prefix<'a>(line: &'a str, prefix: &str) -> Result<&'a str, String> {
         Err(format!("epw: expected a line starting with {prefix:?}, got {line:?}"))
     }
 }
+
+fn fields<const N: usize>(line: &str) -> Option<[&str; N]> {
+    let mut parts = line.split(',');
+    let mut fields = [""; N];
+    for field in &mut fields { *field = parts.next()?; }
+    parts.next().is_none().then_some(fields)
+}
 //#endregion 🔖️LineSplit
 
 //#region 🔖️Location
+/// 🧭️ Borrows the exact ten fields of an EPW location line.
+pub fn parse_location_fields(line: &str) -> Option<[&str; 10]> {
+    fields::<10>(line).filter(|fields| fields[0] == "LOCATION")
+}
+
 /// 📐️ EPW LOCATION line: `LOCATION,City,StateProvince,Country,Source,WMO,Latitude,Longitude,
 /// TimeZone,Elevation` — 10 comma-separated tokens (`LOCATION` keyword + 9 data fields).
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn parse_location_line(line: &str) -> Result<EpwLocation, String> {
-    let fields: Vec<&str> = line.split(',').collect();
-    if fields.len() != 10 || fields[0] != "LOCATION" {
-        return Err(format!("epw: LOCATION line must have exactly 10 fields, got {}: {line:?}", fields.len()));
-    }
+    let fields = parse_location_fields(line).ok_or_else(|| {
+        format!("epw: LOCATION line must have exactly 10 fields, got {}: {line:?}", line.split(',').count())
+    })?;
     Ok(EpwLocation {
         city: fields[1].to_string(),
         state_province: fields[2].to_string(),
@@ -81,17 +92,19 @@ fn encode_data_periods_line(d: &EpwDataPeriods) -> String {
 //#endregion 🔖️DataPeriods
 
 //#region 🔖️Record
+/// 🧾️ Borrows the exact hourly EPW columns without constructing an owned record.
+pub fn parse_record_fields(line: &str) -> Option<[&str; EPW_RECORD_FIELD_COUNT]> {
+    fields(line)
+}
+
 /// 📐️ One data record: exactly 35 comma-separated columns, spec order — no defaults, no
 /// coercion; a wrong column count is a hard decode error.
 // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
 pub fn parse_record_line(line: &str) -> Result<EpwRecord, String> {
-    let mut parts = line.split(',');
-    let fields: [Option<&str>; EPW_RECORD_FIELD_COUNT] = std::array::from_fn(|_| parts.next());
-    let count = fields.iter().take_while(|field| field.is_some()).count() + parts.count();
-    if count != EPW_RECORD_FIELD_COUNT {
-        return Err(format!("expected {EPW_RECORD_FIELD_COUNT} columns, got {count}: {line:?}"));
-    }
-    Ok(EpwRecord::from_fields(fields.map(|field| field.expect("the field count was checked").to_owned())))
+    let fields = parse_record_fields(line).ok_or_else(|| {
+        format!("expected {EPW_RECORD_FIELD_COUNT} columns, got {}: {line:?}", line.split(',').count())
+    })?;
+    Ok(EpwRecord::from_fields(fields.map(str::to_owned)))
 }
 //#endregion 🔖️Record
 

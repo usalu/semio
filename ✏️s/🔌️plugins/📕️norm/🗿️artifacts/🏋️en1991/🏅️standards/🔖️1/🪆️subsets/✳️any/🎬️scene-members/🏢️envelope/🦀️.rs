@@ -259,6 +259,32 @@ impl RoofShape {
     }
 }
 
+fn kept(points: &[Vec3], depth: impl Fn(&Vec3) -> f64) -> Vec<Vec3> {
+    let mut out = Vec::new();
+    for (a, b) in points.iter().zip(points.iter().cycle().skip(1)) {
+        let (da, db) = (depth(a), depth(b));
+        if da >= 0.0 {
+            out.push(a.clone());
+        }
+        if da * db < 0.0 {
+            out.push(add(a, &mul(&sub(b, a), da / (da - db))));
+        }
+    }
+    out
+}
+
+/// 🍰 Strip `rank` of `count` equal strips across the longest edge of a convex zone polygon: the drawn share of one of several wind faces in the same zone. The document gives a face no place inside its zone, so the strip is a drawing convention and not the loaded area.
+pub fn strip(points: &[Vec3], rank: usize, count: usize) -> Vec<Vec3> {
+    if count < 2 || points.len() < 3 {
+        return points.to_vec();
+    }
+    let longest = points.iter().zip(points.iter().cycle().skip(1)).map(|(a, b)| sub(b, a)).fold(Vec3::ZERO, |best, edge| if edge.length() > best.length() + 1e-9 { edge } else { best });
+    let axis = unit(&if longest.x + longest.y + longest.z < 0.0 { mul(&longest, -1.0) } else { longest });
+    let (low, high) = points.iter().map(|p| p.dot(&axis)).fold((f64::MAX, f64::MIN), |(low, high), s| (low.min(s), high.max(s)));
+    let at = |index: usize| low + (high - low) * index as f64 / count as f64;
+    kept(&kept(points, |p| p.dot(&axis) - at(rank)), |p| at(rank + 1) - p.dot(&axis))
+}
+
 pub fn sub(a: &Vec3, b: &Vec3) -> Vec3 {
     v3(a.x - b.x, a.y - b.y, a.z - b.z)
 }
@@ -331,7 +357,7 @@ fn roofs(ctx: &Ctx, out: &mut Out) {
         let roof_pose = layout.roof(index);
         let ids = handles::ids(d, layout, &roof.id);
         let name = bi(|de| format!("{} {}", if de { "Dach" } else { "Roof" }, roof.id));
-        let detail = bi(|de| format!("{}, {} {}°", roof.roof_type, if de { "Neigung" } else { "pitch" }, num(roof.pitch_deg, 1, de)));
+        let detail = bi(|de| format!("{}, {} {}°", checks::catalogue::form_word("roofType", &roof.roof_type, de), if de { "Neigung" } else { "pitch" }, num(roof.pitch_deg, 1, de)));
         if index == 0 {
             if let Some((vertices, triangles)) = shape.body() {
                 let world_vertices = world(roof_pose, &vertices);

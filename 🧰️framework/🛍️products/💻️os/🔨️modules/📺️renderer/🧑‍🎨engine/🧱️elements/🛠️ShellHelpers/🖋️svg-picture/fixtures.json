@@ -1,0 +1,160 @@
+{
+  "cases": [
+    {
+      "id": "rectangle",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"2\"><rect width=\"4\" height=\"2\" fill=\"#ff0000\"/></svg>",
+      "accepted": true,
+      "width": 4,
+      "height": 2
+    },
+    {
+      "id": "viewbox",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 8 4\"><circle cx=\"2\" cy=\"2\" r=\"1\"/></svg>",
+      "accepted": true,
+      "width": 8,
+      "height": 4
+    },
+    {
+      "id": "linear-gradient",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"4\" height=\"1\"><defs><linearGradient id=\"fade\"><stop offset=\"0\" stop-color=\"#ff0000\"/><stop offset=\"1\" stop-color=\"#0000ff\"/></linearGradient></defs><rect width=\"4\" height=\"1\" fill=\"url(#fade)\"/></svg>",
+      "accepted": true,
+      "width": 4,
+      "height": 1,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "rgba": [
+            223,
+            0,
+            32,
+            255
+          ]
+        },
+        {
+          "x": 2,
+          "y": 0,
+          "rgba": [
+            96,
+            0,
+            159,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radial-gradient",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"5\" height=\"5\"><defs><radialGradient id=\"spot\"><stop offset=\"0\" stop-color=\"#ffffff\"/><stop offset=\"1\" stop-color=\"#000000\"/></radialGradient></defs><rect width=\"5\" height=\"5\" fill=\"url(#spot)\"/></svg>",
+      "accepted": true,
+      "width": 5,
+      "height": 5,
+      "samples": [
+        {
+          "x": 0,
+          "y": 0,
+          "rgba": [
+            0,
+            0,
+            0,
+            255
+          ]
+        },
+        {
+          "x": 2,
+          "y": 2,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ]
+        }
+      ]
+    },
+    {
+      "id": "missing-gradient",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"url(#missing)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "duplicate-gradient",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\"/><radialGradient id=\"a\"/></defs><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "gradient-chain",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\" href=\"#b\"/></defs><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "external-paint",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"url(https://example.invalid/a#b)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "wrong-target",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><g id=\"a\"/><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "stop-outside-gradient",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><stop offset=\"0\"/></defs></svg>",
+      "accepted": false
+    },
+    {
+      "id": "network",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><image href=\"https://example.invalid/a.png\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "css",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><style>@import url(https://example.invalid/a)</style></svg>",
+      "accepted": false
+    },
+    {
+      "id": "reference",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "entity",
+      "svg": "<!DOCTYPE svg [<!ENTITY x SYSTEM \"https://example.invalid/a\">]><svg xmlns=\"http://www.w3.org/2000/svg\"/>",
+      "accepted": false
+    },
+    {
+      "id": "too-wide",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20000\" height=\"1\"/>",
+      "accepted": false
+    },
+    {
+      "id": "excess-stops",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\"><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/><stop offset=\"0\"/></linearGradient></defs><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "max-stops",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1\" height=\"1\"><defs><linearGradient id=\"a\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"0\" stop-color=\"red\"/></linearGradient></defs><rect width=\"1\" height=\"1\" fill=\"url(#a)\"/></svg>",
+      "accepted": true,
+      "width": 1,
+      "height": 1
+    },
+    {
+      "id": "gradient-stroke",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"2\" height=\"2\"><defs><linearGradient id=\"a\" gradientUnits=\"userSpaceOnUse\"><stop offset=\"0\" stop-color=\"red\"/><stop offset=\"1\" stop-color=\"blue\"/></linearGradient></defs><path d=\"M0 1 L2 1\" stroke=\"url(#a)\"/></svg>",
+      "accepted": true,
+      "width": 2,
+      "height": 2
+    },
+    {
+      "id": "xlink-chain",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"><defs><linearGradient id=\"a\" xlink:href=\"#b\"/></defs><rect fill=\"url(#a)\"/></svg>",
+      "accepted": false
+    },
+    {
+      "id": "fallback-paint",
+      "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\"><defs><linearGradient id=\"a\"/></defs><rect fill=\"url(#a) red\"/></svg>",
+      "accepted": false
+    }
+  ]
+}

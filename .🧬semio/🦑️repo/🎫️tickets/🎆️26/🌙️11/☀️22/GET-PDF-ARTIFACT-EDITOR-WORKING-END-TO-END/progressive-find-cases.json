@@ -1,0 +1,296 @@
+{
+  "base": {
+    "locale": "en",
+    "fixtureVerified": true,
+    "ownerWitnessAvailable": true,
+    "supersede": {
+      "old": {
+        "query": "AlphaNeedle",
+        "epoch": "a",
+        "document": "doc",
+        "scanned": 8,
+        "total": 640,
+        "hits": 1,
+        "complete": false,
+        "active": null,
+        "text": "1 match – searching, page 8 of 640",
+        "visible": true,
+        "live": "polite",
+        "role": null,
+        "trusted": true,
+        "enabled": true,
+        "source": "source",
+        "instance": "instance",
+        "revision": "revision"
+      },
+      "latest": {
+        "query": "BetaNeedle",
+        "epoch": "b",
+        "document": "doc",
+        "acceptedWhileOldPending": true,
+        "source": "source",
+        "instance": "instance",
+        "revision": "revision",
+        "supersededPendingEpoch": "a"
+      },
+      "samples": [
+        {
+          "query": "BetaNeedle",
+          "epoch": "b",
+          "document": "doc",
+          "scanned": 8,
+          "total": 640,
+          "hits": 1,
+          "complete": false,
+          "active": null,
+          "text": "1 match – searching, page 8 of 640",
+          "visible": true,
+          "live": "polite",
+          "role": null,
+          "input": "BetaNeedle",
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        {
+          "query": "BetaNeedle",
+          "epoch": "b",
+          "document": "doc",
+          "scanned": 500,
+          "total": 640,
+          "hits": 2,
+          "complete": false,
+          "active": null,
+          "text": "2 matches – searching, page 500 of 640",
+          "visible": true,
+          "live": "polite",
+          "role": null,
+          "input": "BetaNeedle",
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        {
+          "query": "BetaNeedle",
+          "epoch": "b",
+          "document": "doc",
+          "scanned": 640,
+          "total": 640,
+          "hits": 3,
+          "complete": true,
+          "active": null,
+          "text": "3 matches",
+          "visible": true,
+          "live": "polite",
+          "role": null,
+          "input": "BetaNeedle",
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        }
+      ]
+    },
+    "actions": {
+      "next": {
+        "pointerDown": {
+          "query": "BetaNeedle",
+          "epoch": "b",
+          "document": "doc",
+          "scanned": 8,
+          "total": 640,
+          "hits": 1,
+          "complete": false,
+          "active": null,
+          "text": "1 match – searching, page 8 of 640",
+          "visible": true,
+          "live": "polite",
+          "role": null,
+          "trusted": true,
+          "enabled": true,
+          "input": "BetaNeedle",
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        "result": {
+          "query": "BetaNeedle",
+          "epoch": "b",
+          "document": "doc",
+          "page": 3,
+          "complete": true,
+          "hits": 3,
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        "elapsedMs": 500,
+        "maxHeartbeatGapMs": 200,
+        "dropped": 0
+      },
+      "previous": {
+        "pointerDown": {
+          "query": "AlphaNeedle",
+          "epoch": "a",
+          "document": "doc",
+          "scanned": 8,
+          "total": 640,
+          "hits": 1,
+          "complete": false,
+          "active": null,
+          "text": "1 match – searching, page 8 of 640",
+          "visible": true,
+          "live": "polite",
+          "role": null,
+          "trusted": true,
+          "enabled": true,
+          "input": "AlphaNeedle",
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        "result": {
+          "query": "AlphaNeedle",
+          "epoch": "a",
+          "document": "doc",
+          "page": 600,
+          "complete": true,
+          "hits": 2,
+          "source": "source",
+          "instance": "instance",
+          "revision": "revision"
+        },
+        "elapsedMs": 600,
+        "maxHeartbeatGapMs": 200,
+        "dropped": 0
+      }
+    },
+    "faults": 0,
+    "droppedEvidence": 0
+  },
+  "cases": [
+    {
+      "name": "good",
+      "path": null,
+      "value": null,
+      "expect": "pass"
+    },
+    {
+      "name": "missing witness",
+      "path": "ownerWitnessAvailable",
+      "value": false,
+      "expect": "search-owner-witness-unavailable"
+    },
+    {
+      "name": "no old pending",
+      "path": "supersede.latest.acceptedWhileOldPending",
+      "value": false,
+      "expect": "query-overlap-not-observed"
+    },
+    {
+      "name": "stale owner",
+      "path": "supersede.samples.1.epoch",
+      "value": "a",
+      "expect": "superseded-query-published"
+    },
+    {
+      "name": "wrong prefix count",
+      "path": "supersede.samples.1.hits",
+      "value": 3,
+      "expect": "dishonest-or-regressing-progress"
+    },
+    {
+      "name": "false final",
+      "path": "supersede.samples.1.text",
+      "value": "2 matches",
+      "expect": "dishonest-or-regressing-progress"
+    },
+    {
+      "name": "not live",
+      "path": "supersede.samples.0.live",
+      "value": "off",
+      "expect": "dishonest-or-regressing-progress"
+    },
+    {
+      "name": "no pending hit",
+      "path": "actions.next.pointerDown.hits",
+      "value": 0,
+      "expect": "next-pending-gesture-not-observed"
+    },
+    {
+      "name": "click after completion",
+      "path": "actions.next.pointerDown.complete",
+      "value": true,
+      "expect": "next-pending-gesture-not-observed"
+    },
+    {
+      "name": "synthetic click",
+      "path": "actions.previous.pointerDown.trusted",
+      "value": false,
+      "expect": "previous-pending-gesture-not-observed"
+    },
+    {
+      "name": "wrong next page",
+      "path": "actions.next.result.page",
+      "value": 500,
+      "expect": "next-wrong-result"
+    },
+    {
+      "name": "wrong previous page",
+      "path": "actions.previous.result.page",
+      "value": 2,
+      "expect": "previous-wrong-result"
+    },
+    {
+      "name": "blocked next",
+      "path": "actions.next.maxHeartbeatGapMs",
+      "value": 1500,
+      "expect": "next-unresponsive-or-unbounded-evidence"
+    },
+    {
+      "name": "dropped samples",
+      "path": "actions.previous.dropped",
+      "value": 1,
+      "expect": "previous-unresponsive-or-unbounded-evidence"
+    },
+    {
+      "name": "browser fault",
+      "path": "faults",
+      "value": 1,
+      "expect": "browser-or-evidence-fault"
+    },
+    {
+      "name": "caught error",
+      "path": "errors",
+      "value": [
+        {
+          "phase": "next"
+        }
+      ],
+      "expect": "browser-or-evidence-fault"
+    },
+    {
+      "name": "input owner mismatch",
+      "path": "supersede.samples.0.input",
+      "value": "AlphaNeedle",
+      "expect": "dishonest-or-regressing-progress"
+    },
+    {
+      "name": "old revision published",
+      "path": "supersede.samples.1.revision",
+      "value": "old-revision",
+      "expect": "superseded-query-published"
+    },
+    {
+      "name": "gesture owner changed",
+      "path": "actions.next.result.instance",
+      "value": "other-instance",
+      "expect": "next-wrong-result"
+    },
+    {
+      "name": "unproven live overlap",
+      "path": "supersede.latest.supersededPendingEpoch",
+      "value": "different",
+      "expect": "query-overlap-not-observed"
+    }
+  ]
+}

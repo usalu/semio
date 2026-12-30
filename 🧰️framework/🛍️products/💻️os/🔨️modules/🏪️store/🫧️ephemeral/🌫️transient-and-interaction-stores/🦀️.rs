@@ -40,6 +40,11 @@ impl<P, Mutation: super::Mutation<P>> TransientStore<P, Mutation> {
         Self { current: Some(Arc::new(current)), reads: Some(SnapshotReadRegistryHandle::new()), close_started: false, active_returned_read: None, generation: 0, published_keys: [None; 16], _mutation: PhantomData }
     }
 
+    /// 🪞️ Borrows the committed root while it remains present, without retaining it.
+    pub fn current_ref(&self) -> Option<&P> {
+        self.current.as_deref()
+    }
+
     pub async fn current(&self) -> &P {
         self.current.as_ref().expect("live transient root remains").as_ref()
     }

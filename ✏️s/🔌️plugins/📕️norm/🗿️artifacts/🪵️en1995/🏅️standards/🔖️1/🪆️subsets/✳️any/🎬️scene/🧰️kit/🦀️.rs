@@ -253,21 +253,31 @@ const fn bound(check: &'static str, collection: &'static str, diagram: &'static 
 
 /// 🔗️ The single registry of the checks of the EN 1995 spec trace and where each shows up: its owning entity collection and diagram. Every check id of the trace has a row (law test), and the diagram of a row is offered for every entity of its collection that carries the check.
 pub const CHECK_BINDINGS: &[CheckBinding] = &[
-    bound("en1995.material", "members", "kmod"),
     bound("en1995.6.1.6.bending", "members", "kcrit"),
     bound("en1995.6.1.7.shear", "members", "member-results"),
+    bound("en1995.6.1.5.c90", "members", "member-results"),
+    bound("en1995.6.2.3.tension", "members", "member-results"),
+    bound("en1995.6.3.2.c.combined", "members", "member-results"),
+    bound("en1995.6.5.2.notch-na", "members", "member-results"),
     bound("en1995.6.3.2.compression", "members", "kc"),
     bound("en1995.7.2.winst", "members", "deflection"),
     bound("en1995.7.2.wfin", "members", "deflection"),
+    bound("en1995.7.2.wfreq", "members", "member-results"),
+    bound("en1995.7.2.floor-creep", "floors", "creep-time"),
     bound("en1995.7.3.f1", "members", "frequency"),
     bound("en1995.7.3.stiffness", "members", "member-results"),
     bound("en1995.7.3.velocity", "members", "velocity"),
     bound("en1995.1-2.4.fire", "members", "fire"),
     bound("en1995.2.a.fatigue", "members", "fatigue"),
     bound("en1995.2.b.avert", "members", "frequency"),
+    bound("en1995.2.b.ahor", "members", "member-results"),
+    bound("en1995.2.uls.bending", "members", "member-results"),
+    bound("en1995.2.sls.deflection", "members", "member-results"),
     bound("en1995.8.2.2.johansen", "connections", "johansen"),
     bound("en1995.8.2.3.johansen", "connections", "johansen"),
     bound("en1995.8.spacing.a1", "connections", "spacing"),
+    bound("en1995.8.spacing.a3t", "connections", "spacing"),
+    bound("en1995.8.spacing.a4t", "connections", "spacing"),
     bound("en1995.t-18.net_section", "cutouts", "case-hole-net"),
     bound("en1995.t-30.", "tapers", "case-taper-length"),
     bound("en1995.t-31.apex_bending", "tapers", "case-apex"),
@@ -293,16 +303,16 @@ pub fn entities_of(document: &model::En1995Snapshot) -> Vec<EntityRef> {
     [of("members", document.members.iter().map(|e| e.id.as_str()).collect()), of("connections", document.connections.iter().map(|e| e.id.as_str()).collect()), cases, of("tapers", document.tapers.iter().map(|e| e.id.as_str()).collect()), of("cutouts", document.cutouts.iter().map(|e| e.id.as_str()).collect()), of("fasteners", document.fasteners.iter().map(|e| e.id.as_str()).collect()), of("panels", document.panels.iter().map(|e| e.id.as_str()).collect()), of("floors", document.floors.iter().map(|e| e.id.as_str()).collect()), of("diaphragms", document.diaphragms.iter().map(|e| e.id.as_str()).collect()), of("trusses", document.trusses.iter().map(|e| e.id.as_str()).collect()), of("bracings", document.bracings.iter().map(|e| e.id.as_str()).collect()), of("decks", document.decks.iter().map(|e| e.id.as_str()).collect())].concat()
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends in front of the field legends of the fragments, the description and the fire track.
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation legend and, once a material is drawn, the role legend in front of the field legends of the fragments, the description and the fire track.
 pub(crate) fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     let fields = std::mem::take(&mut scene.legends);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(fields);
     scene.description = description;
     super::tracks::finish(scene);

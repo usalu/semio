@@ -1,6 +1,7 @@
 /** 🏗️ IFC4-specific STEP boundary, retaining the subset's owned snapshot types. */
 import type {IfcSnapshot, IfcValue} from "../🧬️schema/📸️snapshot/🟦️.ts";
 import {binary64, binary64Value} from "@semio-tech/framework/value/ieee754";
+import {beginOwnedMaterialTokens,captureOwnedMaterialInstance,finishOwnedMaterialTokens} from "./owned-material-tokens.ts";
 import {Part21Control, parsePart21, writePart21, type Part21Document, type Part21Options, type Part21Value} from "../../../../../../../📇️registry/🧬️contract/📐️part21/🟦️.ts";
 
 export type Ifc4IoOptions = Part21Options;
@@ -33,7 +34,7 @@ function validate(document: Part21Document, control: Part21Control): void {
   }
 }
 
-function snapshotFromDocument(document: Part21Document, control: Part21Control): IfcSnapshot {
+function snapshotFromDocument(document: Part21Document, control: Part21Control, capture?:ReturnType<typeof beginOwnedMaterialTokens>): IfcSnapshot {
   const tick = (depth = 0) => control.checkDepth(depth);
   const value = (item: Part21Value, depth = 0): IfcValue => {
     tick(depth);
@@ -54,7 +55,7 @@ function snapshotFromDocument(document: Part21Document, control: Part21Control):
     entities: document.instances.map(instance => {
       tick(); const [primary, ...complex] = instance.entities;
       if (!primary) throw new Error("ifc4: empty complex instance");
-      return {id: instance.id, name: primary.name, args: primary.args.map(item => value(item)), complex: complex.map(record => ({name: record.name, args: record.args.map(item => value(item))}))};
+      const entity={id: instance.id, name: primary.name, args: primary.args.map(item => value(item)), complex: complex.map(record => ({name: record.name, args: record.args.map(item => value(item))}))};if(capture)captureOwnedMaterialInstance(capture,instance,entity);return entity;
     }),
   };
 }
@@ -90,8 +91,9 @@ export function decodeIfc4(bytes: Uint8Array | string, options: Ifc4IoOptions = 
   const control = new Part21Control(options);
   if (bytes.length > (options.maxInputLength ?? 16_000_000)) throw new Error("ifc4: input length limit");
   const text = typeof bytes === "string" ? bytes : new TextDecoder("utf-8", {fatal: true}).decode(bytes);
+  const capture=beginOwnedMaterialTokens(options,text);
   const document = parsePart21(text, options, control); validate(document, control);
-  const snapshot = snapshotFromDocument(document, control); control.finish(); return snapshot;
+  const snapshot = snapshotFromDocument(document, control, capture); control.finish(); finishOwnedMaterialTokens(capture); return snapshot;
 }
 
 /** 📤️ Rebuilds IFC4 SPF bytes from the snapshot alone; malformed or unsupported values are refused. */

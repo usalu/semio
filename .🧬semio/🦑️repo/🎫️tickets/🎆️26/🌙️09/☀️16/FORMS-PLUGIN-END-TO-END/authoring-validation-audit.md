@@ -1,0 +1,5 @@
+# Forms authoring validation audit
+
+- The current `optionLines` edit calls `retain_default` before replacing options and removes scoring references for deleted values. A stale default on bulk option removal is therefore not established. Evidence: repo run 20261227T063313326Z-4577-i3pvrn.
+- The option rename command iterates `question_ids` and calculates dependent condition mutations against the original snapshot on each iteration. A condition referencing two renamed questions may receive competing updates. The current inspector constructs a one-question ID list for option value edits, so a user-facing multi-question trigger and actual mutation outcome remain unproven. Evidence: runs 20261227T063320057Z-5007-r90h4w, 20261227T063349091Z-6465-jladfy and 20261227T063403415Z-7106-jrl9w5.
+- Coverage gap: exercise a multi-question command with a compound dependent condition through the real mutation application and verify that both references survive; separately establish whether any supported authoring surface can emit that payload. This audit did not change production code or run a native build.

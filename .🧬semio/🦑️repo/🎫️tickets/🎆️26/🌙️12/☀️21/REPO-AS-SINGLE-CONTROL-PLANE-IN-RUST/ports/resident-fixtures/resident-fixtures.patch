@@ -1,0 +1,40 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪤️grant-livelock/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪤️grant-livelock/🟦️.ts
+@@ -7,6 +7,7 @@
+ 
+ const elasticity=HOST_POLICY_V1.sliceHostElasticity as {maximumMegabytes:number;hostCapBasisPoints:number;minimumMegabytes:number},guard=HOST_POLICY_V1.slicePlanGuard as {reserveMegabytes:number;ceilingBasisPoints:number;settleWaitMilliseconds:number},MiB=1048576;
+ const wait=(milliseconds:number)=>new Promise<void>(resolve=>setTimeout(resolve,milliseconds));
++const unownable={pid:2147483646,suspend:()=>undefined,resume:()=>undefined};
+ type Fake={emit:(event:string,value:unknown)=>void;env:Record<string,string|undefined>};
+ type Ask={megabytes:number;minimumMegabytes:number};
+ 
+@@ -24,7 +25,7 @@
+   },
+   observe:async()=>typeof options.peakMegabytes==="function"?options.peakMegabytes(workers.length):options.peakMegabytes,
+   createWorker:(_url:unknown,_data:unknown,env:Record<string,string|undefined>)=>{const listeners:Record<string,(value:unknown)=>void>={},fake:Fake={emit:(event,value)=>listeners[event]?.(value),env};workers.push(fake);current=fake;
+-   return{pid:4242,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},terminate:async()=>0};}});
++   return{...unownable,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:(message:{type:string})=>{if(message.type==="settle")queueMicrotask(()=>fake.emit("message",{type:"settled"}));return true;},terminate:async()=>0};}});
+  const next=async(count:number)=>{for(let tries=0;workers.length<count&&tries<300;tries++)await wait(10);return workers[count-1]!;};
+  return{pool,workers,asks,next,current:()=>current};
+ };
+@@ -62,7 +63,7 @@
+  const written:number[]=[],{pool,next}=harness({peakMegabytes:started=>started<=1?3471:1800,capacity:()=>2574});
+  const again=createSlicePoolV1({workerUrl:new URL("file:///unused.mjs"),maximum:1,graceMilliseconds:50,sampleMilliseconds:10,heartbeatMilliseconds:30,hostMegabytes:16384,elasticity,unlearnedMegabytes:2048,planGuard:{...guard,settleWaitMilliseconds:20},hostPressure:()=>"normal",wardenHold:()=>undefined,report:()=>undefined,headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:8000*MiB}),learned:{read:()=>0,write:(megabytes:number)=>{written.push(megabytes);}},
+   reserve:async({megabytes}:Ask)=>({megabytes:Math.min(megabytes,2574),attach:()=>undefined,release:()=>undefined,grow:async()=>{throw new Error("denied");}}),observe:async()=>3471,
+-  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={};return{pid:1,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
++  createWorker:()=>{const listeners:Record<string,(value:unknown)=>void>={};return{...unownable,on:(event:string,listener:(value:unknown)=>void)=>{listeners[event]=listener;},send:()=>true,terminate:async()=>0};}});
+  const run=again.run({root:"/tmp/no-stale-peak"},{});await wait(400);
+  expect(written).toEqual([]);await again.close();await run.catch(()=>undefined);await pool.close();void next;
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔏️identity/isolation.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🔏️identity/isolation.test.ts
+@@ -7,7 +7,8 @@
+  const db=new Database(":memory:");let calls=0;
+  try{
+   expect(classifyRequirementV1('designated => identifier "semio.repo"')).toBe("unknown");
+-  expect(()=>requirementV1("repo","a".repeat(40))).toThrow("Complete machine signing policy required");
++  expect(requirementV1("repo","a".repeat(40))).toBe(`designated => identifier "tech.semio.repo" and certificate leaf = H"${"a".repeat(40)}"`);
++  expect(()=>requirementV1("repo","a".repeat(39))).toThrow("40 hex digits required");
+   expect(classifyRequirementV1('designated => identifier "semio.repo" and certificate leaf = H"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"')).toBe("certificate");
+   expect(signatureClassV1(process.execPath,{platform:"darwin",run:(_file:string,args:string[])=>{calls++;expect(args).toEqual(["-d","-r-",process.execPath]);return {status:0,output:'designated => cdhash H"aa"'};}})).toBe("cdhash");
+   for(const row of rows){const result=await signStableIdentityV1("/not-used",{platform:row.platform,environment:{SEMIO_REPO_SIGNING:row.mode},run:()=>{throw Error("unexpected system call")}});const oracle=db.query("SELECT CASE WHEN ?1<>'darwin' OR ?2='off' THEN 'unsupported' ELSE 'failed' END AS state").get(row.platform,row.mode) as {state:string};expect(result.state,row.id).toBe(row.state);expect(result.state,row.id).toBe(oracle.state);}

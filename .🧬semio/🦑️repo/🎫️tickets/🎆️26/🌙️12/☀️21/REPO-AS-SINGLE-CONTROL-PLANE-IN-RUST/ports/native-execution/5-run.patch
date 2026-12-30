@@ -1,0 +1,1489 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/current_plan.rs
+@@ -16,6 +16,9 @@
+ #[path = "direct_inputs.rs"]
+ mod direct_inputs;
+ 
++#[path = "direct_engine.rs"]
++mod direct_engine;
++
+ #[path = "direct_envelope.rs"]
+ mod direct_envelope;
+ 
+@@ -265,8 +268,24 @@
+     0
+ }
+ 
+-/// 🚀️ Plans from the sealed generation within one second of start; a dry run prints the plan, a run executes it natively or names the executor that keeps it on the TypeScript door.
+-pub(crate) fn serve(root: &Path, args: &[String], registry: &Value, env: version::Environment<'_>, run: &mut Option<Run>, (plan, tool): (Plan, String)) -> Option<i32> {
++/// 🚀️ Answers one request and, when it goes on to the TypeScript route, says why the native routes stepped aside.
++pub(crate) fn serve(root: &Path, args: &[String], registry: &Value, env: version::Environment<'_>, run: &mut Option<Run>, request: ReadOnlyPlan) -> Option<i32> {
++    let mut noted = None;
++    let code = answer(root, args, registry, env, run, request, &mut noted);
++    if let (None, Some(line)) = (code, noted) {
++        if let Ok(mut output) = WorkerOutput::stderr(&|| false) { let _ = writeln!(output, "{line}"); }
++    }
++    code
++}
++
++/// 🚪️ Leaves the request to the next route: the profile mark now, the line once no native route served it.
++fn step_aside(phase: &str, language: &str, reason: &str, noted: &mut Option<String>) {
++    semio_framework_repo_profile::mark(&format!("{phase}.declined"), Some(reason));
++    *noted = Some(aside(language, reason));
++}
++
++/// 🗓️ Plans from the sealed generation within one second of start; a dry run prints the plan, a run executes it natively or names the executor that keeps it on the TypeScript door.
++fn answer(root: &Path, args: &[String], registry: &Value, env: version::Environment<'_>, run: &mut Option<Run>, (plan, tool): (Plan, String), noted: &mut Option<String>) -> Option<i32> {
+     let phase = rule("Policy")["phase"].as_str()?;
+     let unavailable = format!("{phase}.unavailable");
+     let skip = |reason: &str| semio_framework_repo_profile::mark(&unavailable, Some(reason));
+@@ -284,7 +303,7 @@
+     }
+     if executing {
+         let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+-        if let Some(code) = direct(root, language, named, env, run, &plan, &words, &stop) { return Some(code); }
++        if let Some(code) = direct(root, language, named, env, run, &plan, &words, &stop, noted) { return Some(code); }
+     }
+     let Some(backend) = public_catalogue::storage_backend(root, env, &stop) else { skip("storage-backend"); return None; };
+     let budget = machine_state::path(root, [".cache/b"], env);
+@@ -327,32 +346,9 @@
+         return finish(run, code);
+     }
+     let document: Value = serde_json::from_str(&answer.document).ok()?;
+-    match admit(&document, &plan.request, root, &env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default()) {
+-        Ok(steps) => {
+-            let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
+-            let caller = match issuer(root, &words, &steps, env) {
+-                Ok(caller) => caller,
+-                Err(reason) => {
+-                    if let Ok(mut output) = WorkerOutput::stderr(&stop) { let _ = writeln!(output, "{}", aside(language, reason)); }
+-                    return decline_envelope(phase, reason);
+-                }
+-            };
+-            semio_framework_repo_profile::mark(&format!("{phase}.executing"), Some(&steps.len().to_string()));
+-            let code = execute(steps, language, run, &stop, &|_| Ok(()), caller.as_ref());
+-            Some(code)
+-        }
+-        Err(refusals) => {
+-            let reasons = rule("Reasons")[language].clone();
+-            if let Ok(mut output) = WorkerOutput::stderr(&stop) {
+-                for refusal in refusals {
+-                    let reason = reasons[refusal.reason].as_str().unwrap_or(refusal.reason);
+-                    let _ = writeln!(output, "{}", say(language, "refused", &[("task", &refusal.task), ("executor", &refusal.executor), ("reason", reason)]));
+-                }
+-            }
+-            semio_framework_repo_profile::mark(&format!("{phase}.refused"), None);
+-            None
+-        }
+-    }
++    let words = super::pinned_inputs::plan_words(args, env).map(|row| row.0).unwrap_or_default();
++    let site = Site { root, language, env, words: &words, stop: &stop, phase, named };
++    direct_engine::serve(&site, args, &plan, &document, answer.generation, backend, &budget, deadline, run, noted)
+ }
+ 
+ /// ✉️ The authority the steps of one run are started with.
+@@ -361,64 +357,28 @@
+     direct_envelope::caller(root, words, &tasks, env)
+ }
+ 
+-/// 🚪️ Leaves the request to the planned routes because no envelope can be issued.
+-fn decline_envelope(phase: &str, reason: &str) -> Option<i32> {
+-    semio_framework_repo_profile::mark(&format!("{phase}.declined"), Some(reason));
+-    None
+-}
++/// 📍️ The invocation a run is served for.
++struct Site<'a> { root: &'a Path, language: &'a str, env: version::Environment<'a>, words: &'a [&'a str], stop: &'a (dyn Fn() -> bool + Sync), phase: &'a str, named: bool }
+ 
+-/// 🪧️ The one line that says why the direct route leaves a task to the planned routes.
+-fn aside(language: &str, reason: &str) -> String {
+-    let text = DIRECT["declined"][language][reason].as_str().unwrap_or(reason);
+-    DIRECT["stepsAside"][language].as_str().unwrap_or_default().replace("{reason}", text)
+-}
+-
+-/// 🏁️ Starts a task whose whole closure its own live declarations decide, without the sealed generation, a graph worker or a source snapshot; `None` leaves the request to the planned routes.
+-fn direct(root: &Path, language: &str, named: bool, env: version::Environment<'_>, run: &mut Option<Run>, plan: &Plan, words: &[&str], stop: &(dyn Fn() -> bool + Sync)) -> Option<i32> {
+-    let phase = rule("Policy")["directPhase"].as_str()?;
+-    let declined = |reason: &str| {
+-        semio_framework_repo_profile::mark(&format!("{phase}.declined"), Some(reason));
+-        if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{}", aside(language, reason)); }
+-    };
+-    if recovery(words) { declined("recovery"); return None; }
+-    let current = [
+-        ("🏭️native-producer/🧬️schema/task-overlay.json", script_runtime::selected_source::SCHEMA),
+-        ("🏭️native-producer/🧬️schema/🔣️.json", include_str!("../🕸️graph/🏭️native-producer/🧬️schema/🔣️.json")),
+-    ].iter().all(|(path, contract)| bounded_file(&root.join(GRAPH).join(path), contract.len() as u64).is_some_and(|bytes| bytes == contract.as_bytes())) && direct_envelope::current(root);
+-    let ruled = bounded_file(&root.join(POLICY), DIRECT_LIMIT).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).is_some_and(|policy| policy["directRun"] == *DIRECT);
+-    if !current || !ruled { declined("contract"); return None; }
+-    let document = match semio_framework_repo_profile::phase(phase, None, || script_runtime::selected_source::execution(root, plan, stop)) {
+-        Ok(document) => document,
+-        Err(_) if stop() => return finish(run, 130),
+-        Err(reason) => { declined(reason); return None; }
+-    };
+-    let Ok(document) = serde_json::from_str::<Value>(&document) else { declined("document"); return None; };
+-    if let Some(reason) = kept(&document) { declined(reason); return None; }
+-    let Ok(steps) = admit(&document, &plan.request, root, &env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default()) else { declined("executor"); return None; };
+-    let Ok(executable) = std::env::current_exe() else { declined("executable"); return None; };
+-    let Some(executable) = executable.to_str() else { declined("executable"); return None; };
+-    let steps: Vec<_> = steps.into_iter().map(|step| stepped(step, executable, language, named)).collect();
+-    let caller = match issuer(root, words, &steps, env) {
+-        Ok(caller) => caller,
+-        Err(reason) => {
+-            declined(reason);
+-            return None;
+-        }
+-    };
+-    let announce = || {
+-        semio_framework_repo_profile::mark(&format!("{phase}.executing"), Some(&steps.len().to_string()));
++/// 🚥️ Runs `work` under the one machine grant of the steps and the lane of the command words, as every native run does; `None` leaves the request to the planned routes.
++fn scheduled(site: &Site<'_>, phase: &str, document: &Value, steps: Vec<Step>, parallel: Option<u64>, run: &mut Option<Run>, noted: &mut Option<String>,
++    work: impl FnOnce(Vec<Step>, &mut Option<Run>, &(dyn Fn() -> bool + Sync), &direct_grant::Prepare<'_>) -> i32) -> Option<i32> {
++    let &Site { root, language, env, words, stop, .. } = site;
++    let announce = |count: usize| {
++        semio_framework_repo_profile::mark(&format!("{phase}.executing"), Some(&count.to_string()));
+         if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{}", DIRECT["messages"][language].as_str().unwrap_or_default()); }
+     };
+     if env(SCHEDULED_JOB).is_some() {
+-        announce();
+-        return Some(execute(steps, language, run, stop, &|_| Ok(()), caller.as_ref()));
++        announce(steps.len());
++        let code = work(steps, run, stop, &|_| Ok(()));
++        return finish(run, code);
+     }
+     let lookup = |name: &str| std::env::var(name).ok();
+-    let (class, estimate_class, floor) = direct_lane::work_class(&document);
++    let (class, estimate_class, floor) = direct_lane::work_class(document);
+     let Some(estimate) = semio_framework_repo_profile::phase(&format!("{phase}.estimate"), None, || crate::repo_cli::host_capacity::directory(env).and_then(|capacity| direct_lane::estimate(&capacity, estimate_class, floor, stop)))
+-        else { declined("scheduler"); return None; };
+-    let Ok(session) = semio_framework_repo_profile::phase(&format!("{phase}.session"), None, || semio_framework_agent_sessions::scheduled_session(root, env, semio_framework_repo_workspace::spawn_command)) else { declined("session"); return None; };
+-    let Some(workspace) = root.to_str() else { declined("workspace"); return None; };
++        else { step_aside(phase, language, "scheduler", noted); return None; };
++    let Ok(session) = semio_framework_repo_profile::phase(&format!("{phase}.session"), None, || semio_framework_agent_sessions::scheduled_session(root, env, semio_framework_repo_workspace::spawn_command)) else { step_aside(phase, language, "session", noted); return None; };
++    let Some(workspace) = root.to_str() else { step_aside(phase, language, "workspace", noted); return None; };
+     let run_directory = run.as_ref().and_then(|record| {
+         let mut carrier = Command::new("repo");
+         record.command_environment(&mut carrier);
+@@ -427,9 +387,9 @@
+     let messages = DIRECT["sharing"][language].clone();
+     let claim = direct_lane::Claim { workspace: workspace.to_owned(), agent: session.agent_id.clone(), weight: session.weight, class, estimate, fingerprint: None, why: String::new(), steps: steps.len(), messages, run_directory };
+     let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{text}"); };
+-    let Some(policy) = semio_framework_repo_capacity_command::checkout::served(root) else { declined("capacity-policy"); return None; };
+-    let Some(directory) = crate::repo_cli::host_capacity::directory(env) else { declined("capacity-directory"); return None; };
+-    let jobs = env("SEMIO_BUILD_PARALLEL").and_then(|value| value.parse().ok()).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64).min(WORKERS["localJobs"]["maximum"].as_u64().unwrap_or(1)));
++    let Some(policy) = semio_framework_repo_capacity_command::checkout::served(root) else { step_aside(phase, language, "capacity-policy", noted); return None; };
++    let Some(directory) = crate::repo_cli::host_capacity::directory(env) else { step_aside(phase, language, "capacity-directory", noted); return None; };
++    let jobs = parallel.or_else(|| env("SEMIO_BUILD_PARALLEL").and_then(|value| value.parse().ok())).unwrap_or_else(|| std::thread::available_parallelism().map_or(1, |cores| cores.get() as u64).min(WORKERS["localJobs"]["maximum"].as_u64().unwrap_or(1)));
+     let ask = direct_grant::Ask { policy: policy.as_ref().clone(), directory: &directory, session: &session.address, weight: session.weight, cwd: root, words, jobs, language,
+         waiting: DIRECT["capacityWaiting"][language].as_str().unwrap_or_default(), workers: &WORKERS, deadline: None, learned: Some(learned_class(&steps, jobs)), shape: None };
+     let mut pending = Some(steps);
+@@ -451,18 +411,56 @@
+         direct_lane::hold(&lookup, words, &claim, language, DIRECT["waiting"][language].as_str().unwrap_or_default(), stopped, &write, |job, cancelled| {
+             let Some(mut steps) = pending.take() else { return 1 };
+             for step in &mut steps { step.env.push((SCHEDULED_JOB.to_owned(), job.to_owned())); }
+-            semio_framework_repo_profile::mark(&format!("{phase}.executing"), Some(&steps.len().to_string()));
+-            write(DIRECT["messages"][language].as_str().unwrap_or_default());
+-            execute(steps, language, run, cancelled, prepare, caller.as_ref())
++            announce(steps.len());
++            work(steps, run, cancelled, prepare)
+         })
+     });
+     match held {
+         Ok(code) => finish(run, code),
+-        Err(error) if pending.is_some() => { declined(&error.to_string()); None }
++        Err(error) if pending.is_some() => { step_aside(phase, language, &error.to_string(), noted); None }
+         Err(error) => { write(&error.to_string()); finish(run, 2) }
+     }
+ }
+ 
++/// 🪧️ The one line that says why the direct route leaves a task to the planned routes.
++fn aside(language: &str, reason: &str) -> String {
++    let text = DIRECT["declined"][language][reason].as_str().unwrap_or(reason);
++    DIRECT["stepsAside"][language].as_str().unwrap_or_default().replace("{reason}", text)
++}
++
++/// 🏁️ Starts a task whose whole closure its own live declarations decide, without the sealed generation, a graph worker or a source snapshot; `None` leaves the request to the planned routes.
++fn direct(root: &Path, language: &str, named: bool, env: version::Environment<'_>, run: &mut Option<Run>, plan: &Plan, words: &[&str], stop: &(dyn Fn() -> bool + Sync), noted: &mut Option<String>) -> Option<i32> {
++    let phase = rule("Policy")["directPhase"].as_str()?;
++    if recovery(words) { step_aside(phase, language, "recovery", noted); return None; }
++    if !plan.execution.is_empty() { step_aside(phase, language, "flags", noted); return None; }
++    let current = [
++        ("🏭️native-producer/🧬️schema/task-overlay.json", script_runtime::selected_source::SCHEMA),
++        ("🏭️native-producer/🧬️schema/🔣️.json", include_str!("../🕸️graph/🏭️native-producer/🧬️schema/🔣️.json")),
++    ].iter().all(|(path, contract)| bounded_file(&root.join(GRAPH).join(path), contract.len() as u64).is_some_and(|bytes| bytes == contract.as_bytes())) && direct_envelope::current(root);
++    let ruled = bounded_file(&root.join(POLICY), DIRECT_LIMIT).and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok()).is_some_and(|policy| policy["directRun"] == *DIRECT);
++    if !current || !ruled { step_aside(phase, language, "contract", noted); return None; }
++    let document = match semio_framework_repo_profile::phase(phase, None, || script_runtime::selected_source::execution(root, plan, stop)) {
++        Ok(document) => document,
++        Err(_) if stop() => return finish(run, 130),
++        Err(reason) => { step_aside(phase, language, reason, noted); return None; }
++    };
++    let Ok(document) = serde_json::from_str::<Value>(&document) else { step_aside(phase, language, "document", noted); return None; };
++    if let Some(reason) = kept(&document) { step_aside(phase, language, reason, noted); return None; }
++    let Ok(steps) = admit(&document, &plan.request, root, &env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default()) else { step_aside(phase, language, "executor", noted); return None; };
++    let Ok(executable) = std::env::current_exe() else { step_aside(phase, language, "executable", noted); return None; };
++    let Some(executable) = executable.to_str() else { step_aside(phase, language, "executable", noted); return None; };
++    let steps: Vec<_> = steps.into_iter().map(|step| stepped(step, executable, language, named)).collect();
++    let caller = match issuer(root, words, &steps, env) {
++        Ok(caller) => caller,
++        Err(reason) => {
++            step_aside(phase, language, reason, noted);
++            return None;
++        }
++    };
++    let site = Site { root, language, env, words, stop, phase, named };
++    scheduled(&site, phase, &document, steps, None, run, noted, |steps, run, cancelled, prepare| execute(steps, language, run, cancelled, prepare, caller.as_ref()))
++}
++
+ /// 🚑️ Whether the repository's own recovery route owns a command: it builds, installs and repairs the repository tool without a project graph, so no other route may start it.
+ /// @see ../🚀️bootstrap/⌨️cli/🟦️.ts `readNativeRepoRecoveryPlanV1`
+ fn recovery(words: &[&str]) -> bool {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/direct_engine.rs
+@@ -0,0 +1,455 @@
++//! ⚙️ Runs a sealed task closure with the native semio engine: every refusal is decided before the first task starts, then one grant, one lane and one custody of the products store hold the whole run.
++//! @see ../🔧️tools/🐙️semio/🔌️backend/🟦️.ts
++
++use super::{chain, direct_envelope, direct_grant, issuer, kept, namespace, recovery, rule, say, scheduled, step_aside, Refusal, Site, Step};
++use crate::repo_cli::{run_record::Run, version};
++use semio_framework_process_stdio::WorkerOutput;
++use semio_framework_repo_cache_custody::{write_existing_repository_products, NoBuildCache};
++use semio_framework_repo_library_build_graph::{projection, public_catalogue, run_many_request::pinned_plan::Plan};
++use semio_framework_repo_semio_engine::{self as engine, command, decision, inputs::{self, Input}, key, output, store::Store};
++use serde_json::{json, Value};
++use std::{collections::{BTreeMap, BTreeSet, HashMap, HashSet}, io::Write, path::{Path, PathBuf}, process::Command, sync::{LazyLock, Mutex, PoisonError}, time::{Duration, Instant}};
++
++static BUILD: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔣️policy.json")).expect("build policy"));
++
++static ENGINE: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../🔧️tools/🐙️semio/🧬️schema/🔣️.json")).expect("engine schema"));
++
++const EXCLUDED: [&str; 12] = [".git", ".🧬semio", ".cache", ".r", ".nx", "node_modules", "target", "dist", "build", "coverage", ".venv", "__pycache__"];
++
++const CUSTODY_LIFETIME: Duration = Duration::from_secs(24 * 60 * 60);
++
++/// 🎛️ The execution flags of an invocation, read from the words before `--` as the TypeScript door reads them.
++/// @see ../🧭️selection/📥️options/🟦️.ts
++#[derive(Debug, Default, PartialEq)]
++struct Flags { bail: bool, verbose: bool, skip_cache: bool, skip_remote_cache: bool, watch: bool, style: Option<String>, parallel: Option<u64> }
++
++fn switch(head: &[&str], name: &str) -> Result<Option<bool>, ()> {
++    let flag = format!("--{name}");
++    let (mut selected, mut index) = (None, 0);
++    while index < head.len() {
++        if head[index] == flag {
++            let next = head.get(index + 1).copied();
++            selected = Some(next != Some("false"));
++            if matches!(next, Some("true" | "false")) { index += 1; }
++        } else if let Some(value) = head[index].strip_prefix(&flag).and_then(|rest| rest.strip_prefix('=')) {
++            selected = Some(match value { "true" => true, "false" => false, _ => return Err(()) });
++        }
++        index += 1;
++    }
++    Ok(selected)
++}
++
++fn option<'a>(head: &[&'a str], name: &str) -> Option<&'a str> {
++    let (long, short) = (format!("--{name}"), format!("-{name}"));
++    let (mut selected, mut index) = (None, 0);
++    while index < head.len() {
++        if head[index] == long || head[index] == short {
++            if let Some(value) = head.get(index + 1).copied().filter(|value| !value.starts_with('-')) { selected = Some(value); index += 1; }
++        } else if let Some(value) = head[index].strip_prefix(&long).or_else(|| head[index].strip_prefix(&short)).and_then(|rest| rest.strip_prefix('=')) {
++            selected = Some(value);
++        }
++        index += 1;
++    }
++    selected
++}
++
++fn flags(args: &[String], env: &dyn Fn(&str) -> Option<String>) -> Result<Flags, ()> {
++    let head: Vec<&str> = args.iter().map(String::as_str).take_while(|word| *word != "--").collect();
++    let parallel = match option(&head, "parallel").map(str::to_owned).or_else(|| env("SEMIO_BUILD_PARALLEL")) {
++        Some(text) => Some(text.parse::<u64>().ok().filter(|count| *count > 0).ok_or(())?),
++        None => None,
++    };
++    Ok(Flags {
++        bail: switch(&head, "bail")?.unwrap_or(false),
++        verbose: switch(&head, "verbose")?.unwrap_or_else(|| env("SEMIO_BUILD_VERBOSE").as_deref() == Some("true")),
++        skip_cache: switch(&head, "skip-cache")?.unwrap_or(false),
++        skip_remote_cache: switch(&head, "skip-remote-cache")?.unwrap_or(false),
++        watch: switch(&head, "watch")?.unwrap_or(false),
++        style: option(&head, "output").or_else(|| option(&head, "output-style")).map(str::to_owned),
++        parallel,
++    })
++}
++
++/// 📇️ The source files of a `git ls-files -co -d -t -z` listing: present, outside the excluded folders, in the order JavaScript sorts.
++/// @see ../🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts
++fn listed(listing: &str) -> Vec<String> {
++    let (mut present, mut removed) = (BTreeSet::new(), HashSet::new());
++    for row in listing.split('\0') {
++        let mut letters = row.chars();
++        let (Some(status), Some(' ')) = (letters.next(), letters.next()) else { continue };
++        let path = letters.as_str();
++        if !"HSMRCK?U".contains(status) || path.is_empty() || path.split('/').any(|part| EXCLUDED.contains(&part)) { continue; }
++        if status == 'R' { removed.insert(path); } else { present.insert(path); }
++    }
++    let mut files: Vec<String> = present.into_iter().filter(|path| !removed.contains(path)).map(str::to_owned).collect();
++    files.sort_by(|left, right| left.encode_utf16().cmp(right.encode_utf16()));
++    files
++}
++
++/// 🧭️ The literal pathspecs under which every include pattern finds its files; `None` when a pattern can match anywhere.
++fn pathspecs(include: &[String]) -> Option<Vec<String>> {
++    let mut prefixes = include.iter().map(|pattern| {
++        let prefix = pattern.find(['?', '*', '{', '[', '(']).map_or(pattern.as_str(), |wildcard| pattern[..wildcard].rfind('/').map_or("", |at| &pattern[..at]));
++        (!prefix.is_empty()).then_some(prefix)
++    }).collect::<Option<Vec<_>>>()?;
++    prefixes.sort_unstable();
++    prefixes.dedup();
++    let mut kept: Vec<&str> = Vec::new();
++    for prefix in prefixes {
++        if !kept.iter().any(|known| prefix.strip_prefix(known).is_some_and(|rest| rest.starts_with('/'))) { kept.push(prefix); }
++    }
++    Some(kept.into_iter().map(|prefix| format!(":(literal){prefix}")).collect())
++}
++
++/// 📇️ The source files the include patterns can choose from, relative to the workspace; the whole listing when a pattern has no literal folder or Git refuses the pathspecs.
++fn inventory(root: &Path, include: &[String]) -> Option<Vec<String>> {
++    if !root.ancestors().any(|folder| folder.join(".git").exists()) { return None; }
++    let list = |specs: &[String]| {
++        let mut command = Command::new("git");
++        command.args(["-c", "core.fsmonitor=false", "ls-files", "-co", "-d", "-t", "--exclude-standard", "-z", "--"]).args(specs).current_dir(root);
++        for name in ["GIT_LITERAL_PATHSPECS", "GIT_GLOB_PATHSPECS", "GIT_NOGLOB_PATHSPECS", "GIT_ICASE_PATHSPECS"] { command.env_remove(name); }
++        let output = command.output().ok()?;
++        if !output.status.success() { return None; }
++        Some(listed(&String::from_utf8(output.stdout).ok()?))
++    };
++    match pathspecs(include) {
++        Some(specs) => list(&specs).or_else(|| list(&[])),
++        None => list(&[]),
++    }
++}
++
++/// 📥️ The expanded declared inputs as the sealed generation answers them; `None` for a row this build does not know.
++/// @see ../🧮️task-model/📥️declared-inputs/🦀️.rs
++fn declared(document: &str) -> Option<Vec<Input>> {
++    let text = |row: &Value, field: &str| row[field].as_str().map(str::to_owned);
++    serde_json::from_str::<Value>(document).ok()?.as_array()?.iter().map(|row| Some(match row["kind"].as_str()? {
++        "file" => Input::File { pattern: text(row, "pattern")?, exclude: row["exclude"].as_bool()? },
++        "environment" => Input::Environment(text(row, "name")?),
++        "runtime" => Input::Runtime(text(row, "command")?),
++        "external" => Input::External(row["names"].as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect::<Option<_>>()?),
++        "dependency-outputs" => Input::DependencyOutputs,
++        "unsupported" => Input::Unsupported(text(row, "description")?),
++        _ => return None,
++    })).collect()
++}
++
++/// 🎚️ The definition of a target for one configuration; `None` for a configuration it does not have.
++/// @see ../🧮️task-model/🟦️.ts `buildTargetForConfigurationV1`
++fn resolved(definition: &Value, configuration: Option<&str>) -> Option<Value> {
++    let mut resolved = definition.clone();
++    let Some(configuration) = configuration else { return Some(resolved) };
++    let mode_only = definition["configurations"].as_object().is_none_or(|rows| rows.is_empty());
++    let overrides = if mode_only && matches!(configuration, "prototype" | "release") { json!({"env": {"SEMIO_BUILD_MODE": configuration}}) }
++        else { definition["configurations"].get(configuration)?.get("execution")?.clone() };
++    let execution = resolved["execution"].as_object_mut()?;
++    let mut env = execution.get("env").and_then(Value::as_object).cloned().unwrap_or_default();
++    for (name, value) in overrides["env"].as_object().into_iter().flatten() { env.insert(name.clone(), value.clone()); }
++    for (name, value) in overrides.as_object()? { execution.insert(name.clone(), value.clone()); }
++    execution.insert("env".to_owned(), Value::Object(env));
++    Some(resolved)
++}
++
++/// 🕸️ The closure the engine runs, or every task it must leave to the TypeScript route.
++fn closure(document: &Value, request: &Value) -> Result<engine::Closure, Vec<Refusal>> {
++    let strings = |value: &Value| value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
++    let arguments = strings(&request["args"]);
++    let selected = strings(&document["plan"]["selected"]);
++    let edges = &document["plan"]["tasks"];
++    let (mut tasks, mut refusals) = (BTreeMap::new(), Vec::new());
++    for row in document["tasks"].as_array().into_iter().flatten() {
++        let word = |field: &str| row[field].as_str().unwrap_or_default().to_owned();
++        let (id, project, target) = (word("id"), word("project"), word("target"));
++        let configuration = row["configuration"].as_str();
++        let refuse = |executor: &str, reason| Refusal { task: id.clone(), executor: executor.to_owned(), reason };
++        let Some(definition) = resolved(&row["definition"], configuration) else { refusals.push(refuse("configuration", "configuration")); continue };
++        let execution = &definition["execution"];
++        let semio = &definition["metadata"]["semio"];
++        let unserved = [
++            ("orchestration", semio["execution"]["kind"] == "orchestration"),
++            ("rustUnit", !semio["rustUnit"].is_null()),
++            ("nativeOwnerCommand", !execution["nativeOwnerCommand"].is_null()),
++            ("ownerArguments", !execution["ownerArguments"].is_null()),
++            ("repo-exec", target == "repo-exec"),
++            ("env", execution["env"].as_object().is_some_and(|rows| rows.values().any(|value| !value.is_string()))),
++        ];
++        if let Some((executor, _)) = unserved.iter().find(|(_, holds)| *holds) {
++            refusals.push(refuse(rule("Executors")["refused"][*executor].as_str().unwrap_or(executor), "executor"));
++            continue;
++        }
++        if !arguments.is_empty() && definition["dependsOn"].as_array().into_iter().flatten().any(|entry| entry["params"] == "forward") {
++            refusals.push(refuse(execution["kind"].as_str().unwrap_or_default(), "forwarded"));
++            continue;
++        }
++        let dependencies: BTreeSet<String> = strings(&edges["dependencies"][&id]).into_iter().chain(strings(&edges["continuousDependencies"][&id])).collect();
++        let args = if selected.contains(&id) { arguments.clone() } else { Vec::new() };
++        let task = engine::Task { id: id.clone(), project, target, configuration: configuration.map(str::to_owned), root: word("root"), dependencies: dependencies.into_iter().collect(), args, definition };
++        tasks.insert(id.clone(), task);
++    }
++    if refusals.is_empty() { Ok(engine::Closure { tasks, selected }) } else { Err(refusals) }
++}
++
++/// 🃏️ Whether the engine can compile every output and input pattern of a cached task, so none fails the task after it started.
++fn readable(task: &engine::Task, rows: &[Input]) -> bool {
++    let (mut include, mut exclude) = (Vec::new(), Vec::new());
++    for row in rows {
++        match row {
++            Input::File { pattern, exclude: false } => include.push(pattern.clone()),
++            Input::File { pattern, exclude: true } => exclude.push(pattern.clone()),
++            _ => {}
++        }
++    }
++    exclude.extend(inputs::output_patterns(task).patterns.into_iter().flat_map(|pattern| [format!("{pattern}/**"), pattern]));
++    inputs::select(&[], &include, &exclude, &|| false).is_ok()
++}
++
++/// 🥟️ The pinned runtime in the declared stores of this machine; `SEMIO_RUNTIME_CACHE` moves them.
++pub(super) fn runtime_executable(root: &Path) -> Option<PathBuf> {
++    let env = |name: &str| std::env::var(name).ok();
++    let registry = version::native_registry(root)?;
++    let selection = &registry["cache"];
++    if !version::runtime_environment_supported(selection) { return None; }
++    let found = version::runtime_stores(root, selection, "bun", &registry["runtimes"]["bun"], &env).ok()?.locate(true, None).ok()?;
++    found
++}
++
++/// 🚀️ The processes of one task: a literal Repo script command runs this executable, any other command text the runtime's portable shell.
++fn steps(root: &Path, task: &engine::Task, mode: &str, chain: &str, site: &Site<'_>, executable: &Path, runtime: Option<&Path>) -> Result<Vec<Step>, &'static str> {
++    if task.definition["execution"]["kind"] == "noop" { return Ok(Vec::new()); }
++    let texts = command::texts(root, task).map_err(|_| "executor")?;
++    let cwd = command::directory(root, task).map_err(|_| "executor")?;
++    let base = root.canonicalize().map_err(|_| "workspace")?;
++    if !cwd.canonicalize().is_ok_and(|directory| directory.starts_with(&base) && directory.is_dir()) { return Err("workspace"); }
++    let workspace = root.to_str().ok_or("workspace")?;
++    let mut env: Vec<(String, String)> = task.definition["execution"]["env"].as_object().into_iter().flatten()
++        .filter_map(|(name, value)| value.as_str().map(|value| (name.clone(), value.to_owned()))).collect();
++    env.extend([("SEMIO_WORKSPACE_ROOT", workspace), ("SEMIO_TASK_PROJECT", task.project.as_str()), ("SEMIO_TASK_TARGET", task.target.as_str()), ("SEMIO_BUILD_MODE", mode), ("SEMIO_BUILD_SELECTION_CHAIN", chain), ("SEMIO_LANGUAGE", site.language)]
++        .map(|(name, value)| (name.to_owned(), value.to_owned())));
++    if site.named { env.push(("SEMIO_BUILD_TOOL".to_owned(), "semio".to_owned())); }
++    if let Some(configuration) = &task.configuration { env.push(("SEMIO_TASK_CONFIGURATION".to_owned(), configuration.clone())); }
++    texts.into_iter().map(|text| {
++        let (program, argv) = match text {
++            command::Text::Program { program, args } => (program, args),
++            command::Text::Shell(line) => match super::literal(&line) {
++                Some(argv) => (executable.to_str().ok_or("executable")?.to_owned(), argv),
++                None => (runtime.and_then(Path::to_str).ok_or("executable")?.to_owned(), vec!["exec".to_owned(), line]),
++            },
++        };
++        Ok(Step { id: task.id.clone(), program: Some(program), argv, cwd: cwd.clone(), env: env.clone() })
++    }).collect()
++}
++
++/// 🌿️ The complete environment of one process: the step, the envelope, the declared Cargo directories, the run record and the held grant.
++fn process(root: &Path, step: &Step, caller: Option<&direct_envelope::Caller>, record: Option<&Run>, prepare: &direct_grant::Prepare<'_>) -> Result<command::Process, i32> {
++    let program = PathBuf::from(step.program.as_deref().unwrap_or_default());
++    let cargo = |name: &str| rule("Policy")["cargoDirectories"].as_array().into_iter().flatten().any(|directory| directory == name);
++    let mut command = Command::new(&program);
++    command.env_remove("SEMIO_TASK_RECEIPT");
++    command.envs(step.env.iter().filter(|(name, _)| !cargo(name)).map(|(name, value)| (name, value)));
++    if let Some(caller) = caller { caller.apply(&mut command, step.env.iter().rev().find(|(name, _)| name == "SEMIO_BUILD_MODE").map_or("prototype", |(_, value)| value)); }
++    command.envs(step.env.iter().filter(|(name, _)| cargo(name)).map(|(name, value)| (name, root.join(value))));
++    if let Some(record) = record { record.command_environment(&mut command); }
++    if let Ok(own) = std::env::current_exe() { command.env("SEMIO_TOOL_REPO", own); }
++    prepare(&mut command)?;
++    let env = command.get_envs().map(|(name, value)| (name.to_string_lossy().into_owned(), value.map(|value| value.to_string_lossy().into_owned()))).collect();
++    Ok(command::Process { program, argv: step.argv.clone(), cwd: step.cwd.clone(), env })
++}
++
++/// 🔌️ What the engine asks of this command: keys from the declared inputs, the held store, the prepared processes and this process's streams.
++struct Ports<'a> {
++    root: &'a Path,
++    store: Option<Store>,
++    inputs: &'a BTreeMap<String, Vec<Input>>,
++    launches: &'a BTreeMap<String, command::Launch>,
++    runtime: Option<&'a Path>,
++    environment: &'a (dyn Fn(&str) -> Option<String> + Sync),
++    asked: Mutex<HashSet<String>>,
++    answers: Mutex<HashMap<String, String>>,
++    record: Mutex<&'a mut Option<Run>>,
++    stop: engine::Stop<'a>,
++}
++
++impl Ports<'_> {
++    /// 🏃️ The trimmed output of one runtime input; `fresh` runs it again instead of answering from an earlier task.
++    fn answer(&self, line: &str, fresh: bool) -> Result<String, engine::Failure> {
++        if let Some(known) = self.answers.lock().unwrap_or_else(PoisonError::into_inner).get(line).filter(|_| !fresh) { return Ok(known.clone()); }
++        let failed = |detail: String| engine::Failure::Io { path: line.to_owned(), detail };
++        let runtime = self.runtime.ok_or_else(|| failed("bun".to_owned()))?;
++        let output = Command::new(runtime).args(["exec", line]).current_dir(self.root).output().map_err(|error| failed(error.to_string()))?;
++        if !output.status.success() { return Err(failed(output.status.to_string())); }
++        let answer = String::from_utf8_lossy(&output.stdout).trim().to_owned();
++        self.answers.lock().unwrap_or_else(PoisonError::into_inner).insert(line.to_owned(), answer.clone());
++        Ok(answer)
++    }
++}
++
++impl engine::run::Ports for Ports<'_> {
++    fn key(&self, task: &engine::Task, dependencies: &[(String, String)], stop: engine::Stop<'_>) -> Result<engine::run::Keyed, engine::Failure> {
++        let uncached = || Ok(engine::run::Keyed::Uncached { reason: "unsupported-input".to_owned() });
++        let Some(rows) = self.inputs.get(&task.id) else { return uncached() };
++        let again = !self.asked.lock().unwrap_or_else(PoisonError::into_inner).insert(task.id.clone());
++        let (mut include, mut exclude, mut variables, mut runtime) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
++        for row in rows {
++            match row {
++                Input::File { pattern, exclude: false } => include.push(pattern.clone()),
++                Input::File { pattern, exclude: true } => exclude.push(pattern.clone()),
++                Input::Environment(name) => variables.push((name.clone(), (self.environment)(name).unwrap_or_default())),
++                Input::Runtime(line) => runtime.push(line),
++                Input::DependencyOutputs => {}
++                Input::External(_) | Input::Unsupported(_) => return uncached(),
++            }
++        }
++        for line in runtime { variables.push((format!("runtime:{line}"), self.answer(line, again)?)); }
++        let mut files = Vec::new();
++        if !include.is_empty() {
++            exclude.extend(inputs::output_patterns(task).patterns.into_iter().flat_map(|pattern| [format!("{pattern}/**"), pattern]));
++            let listing = inventory(self.root, &include).ok_or_else(|| engine::Failure::Io { path: self.root.display().to_string(), detail: "git ls-files".to_owned() })?;
++            let chosen = inputs::select(&listing, &include, &exclude, stop)?;
++            let digests = inputs::digests(self.root, &chosen, stop)?;
++            files = chosen.into_iter().zip(digests).collect();
++        }
++        let outputs = inputs::key_outputs(task);
++        Ok(engine::run::Keyed::Key { key: key::action_key(key::Parts { task: &task.id, execution: &task.definition["execution"], args: &task.args, outputs: &outputs, files, environment: variables, dependencies: dependencies.to_vec() }) })
++    }
++
++    fn store(&self) -> Option<&Store> { self.store.as_ref() }
++
++    fn launches(&self, task: &engine::Task) -> Result<command::Launch, String> {
++        self.launches.get(&task.id).cloned().ok_or_else(|| task.id.clone())
++    }
++
++    fn write(&self, bytes: &[u8]) {
++        let mut record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
++        if let Ok(mut output) = WorkerOutput::stdout(&self.stop) { let _ = output.write_all(bytes); }
++        if let Some(record) = record.as_mut() { record.copy(bytes); }
++    }
++
++    fn event(&self, event: engine::run::Event) {
++        let Some(line) = event.line else { return };
++        let _record = self.record.lock().unwrap_or_else(PoisonError::into_inner);
++        if let Ok(mut output) = WorkerOutput::stderr(&self.stop) { let _ = writeln!(output, "{line}"); }
++    }
++}
++
++/// 🩹️ One line for every failed task that has a reason, as the TypeScript backend prints it.
++/// @see ../🔧️tools/🐙️semio/🔌️backend/🟦️.ts `semioFailureDetailsV1`
++fn failures(record: &engine::run::Record) -> Vec<String> {
++    record.tasks.iter().filter(|task| task.status == engine::run::Status::Failed)
++        .filter_map(|task| task.reason.as_ref().map(|reason| format!("[semio] {}: {reason}", task.id))).collect()
++}
++
++/// 🏁️ Serves one executing request from the sealed generation; `None` leaves it, untouched, to the TypeScript route with its reason named.
++#[allow(clippy::too_many_arguments)]
++pub(super) fn serve(site: &Site<'_>, args: &[String], plan: &Plan, document: &Value, generation: u64, backend: public_catalogue::GraphStoreBackend, budget: &Path, deadline: Instant, run: &mut Option<Run>, noted: &mut Option<String>) -> Option<i32> {
++    let &Site { root, language, env, words, stop, phase, .. } = site;
++    *noted = None;
++    let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(stop) { let _ = writeln!(output, "{text}"); };
++    let mut declined = |reason: &str| -> Option<i32> {
++        step_aside(phase, language, reason, noted);
++        None
++    };
++    if recovery(words) { return declined("recovery"); }
++    if let Some(reason) = kept(document) { return declined(reason); }
++    let Ok(flags) = flags(args, env) else { return declined("flags") };
++    if flags.watch { return declined("watch"); }
++    let closure = match closure(document, &plan.request) {
++        Ok(closure) => closure,
++        Err(refusals) => {
++            for refusal in refusals {
++                let reason = rule("Reasons")[language][refusal.reason].as_str().unwrap_or(refusal.reason);
++                write(&say(language, "refused", &[("task", &refusal.task), ("executor", &refusal.executor), ("reason", reason)]));
++            }
++            semio_framework_repo_profile::mark(&format!("{phase}.refused"), None);
++            return None;
++        }
++    };
++    let selected: Vec<&str> = closure.selected.iter().map(String::as_str).collect();
++    let arguments: Vec<String> = plan.request["args"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect();
++    let chain = chain(&env("SEMIO_BUILD_SELECTION_CHAIN").unwrap_or_default(), &namespace(&selected, &arguments, plan.request["configuration"].as_str()))?;
++    let progress = |detail: &str| semio_framework_repo_profile::mark(&format!("{phase}.resource"), Some(detail));
++    let mut cacheable = BTreeMap::new();
++    for (id, task) in &closure.tasks {
++        let Ok(decision) = decision::decide(task, flags.skip_cache) else { return declined("executor") };
++        if !decision.cache { continue; }
++        let Ok(answer) = projection::current::read_task_inputs(root, budget, backend, id, deadline, stop, &progress) else { return declined("inputs") };
++        if answer.stale || answer.generation != generation { return declined("inputs"); }
++        let Some(rows) = declared(&answer.document) else { return declined("inputs") };
++        if rows.iter().any(|row| matches!(row, Input::External(_))) { return declined("external-input"); }
++        if !readable(task, &rows) { return declined("pattern"); }
++        cacheable.insert(id.clone(), rows);
++    }
++    let endpoint = BUILD["remoteCache"]["environment"]["endpoint"].as_str().and_then(env).is_some_and(|value| !value.is_empty());
++    if !cacheable.is_empty() && !flags.skip_remote_cache && (endpoint || machine_state::path(root, [".cache", "f", "cache-facts.json"], env).exists()) { return declined("remote-cache"); }
++    let included: Vec<String> = cacheable.values().flatten().filter_map(|row| match row { Input::File { pattern, exclude: false } => Some(pattern.clone()), _ => None }).collect();
++    if !included.is_empty() && inventory(root, &included).is_none() { return declined("inventory"); }
++    let Ok(executable) = std::env::current_exe() else { return declined("executable") };
++    let shells = closure.tasks.values().any(|task| command::texts(root, task).is_ok_and(|texts| texts.iter().any(|text| matches!(text, command::Text::Shell(line) if super::literal(line).is_none()))))
++        || cacheable.values().flatten().any(|row| matches!(row, Input::Runtime(_)));
++    let runtime = if shells { match runtime_executable(root) { Some(path) => Some(path), None => return declined("executable") } } else { None };
++    let mode = document["mode"].as_str().or_else(|| plan.request["authority"].as_str()).unwrap_or_default();
++    let mut planned = Vec::new();
++    for task in closure.tasks.values() {
++        match steps(root, task, mode, &chain, site, &executable, runtime.as_deref()) {
++            Ok(rows) => planned.extend(rows),
++            Err(reason) => return declined(reason),
++        }
++    }
++    let caller = match issuer(root, words, &planned, env) { Ok(caller) => caller, Err(reason) => return declined(reason) };
++    let style = flags.style.as_deref().and_then(output::Style::named);
++    let spoken = if language == "de" { output::Language::De } else { output::Language::En };
++    scheduled(site, phase, document, planned, flags.parallel, run, noted, |planned, run, cancelled, prepare| {
++        let write = |text: &str| if let Ok(mut output) = WorkerOutput::stderr(cancelled) { let _ = writeln!(output, "{text}"); };
++        let mut launches: BTreeMap<String, command::Launch> = closure.tasks.keys().map(|id| (id.clone(), command::Launch { processes: Vec::new(), parallel: false })).collect();
++        for step in &planned {
++            let prepared = match process(root, step, caller.as_ref(), run.as_ref(), prepare) { Ok(prepared) => prepared, Err(code) => return code };
++            if let Some(launch) = launches.get_mut(&step.id) { launch.processes.push(prepared); }
++        }
++        for (id, launch) in &mut launches { launch.parallel = closure.tasks.get(id).is_some_and(|task| command::together(task, launch.processes.len())); }
++        let mut probe = Command::new(&executable);
++        if let Err(code) = prepare(&mut probe) { return code; }
++        let slots = probe.get_envs().find(|(name, _)| *name == "SEMIO_BUILD_PARALLEL").and_then(|(_, value)| value?.to_str()?.parse::<usize>().ok())
++            .or_else(|| env("SEMIO_BUILD_PARALLEL")?.parse().ok()).unwrap_or(1).max(1);
++        let parallel = flags.parallel.and_then(|count| usize::try_from(count).ok()).map_or(slots, |count| count.min(slots));
++        let options = engine::run::Options { parallel, bail: flags.bail, skip_cache: flags.skip_cache, style, verbose: flags.verbose, language: spoken };
++        let mut body = Some(|store: Option<Store>| {
++            let ports = Ports { root, store, inputs: &cacheable, launches: &launches, runtime: runtime.as_deref(), environment: &|name| std::env::var(name).ok(), asked: Mutex::new(HashSet::new()), answers: Mutex::new(HashMap::new()), record: Mutex::new(run), stop: cancelled };
++            engine::run::run(root, &closure, &options, &ports, cancelled)
++        });
++        let unstored = |error: NoBuildCache| if let Some(message) = error.message(language) { write(&message) };
++        let ran = if cacheable.is_empty() { body.take().map(|mut body| body(None)) } else {
++            let held = write_existing_repository_products(budget, backend, Instant::now() + CUSTODY_LIFETIME, cancelled, &progress, |writer| {
++                let store = match writer.recheck(cancelled) {
++                    Ok(()) => {
++                        let ledger = ENGINE["definitions"]["Policy"]["const"]["ledgerDirectory"].as_str().unwrap_or_default();
++                        Some(Store::new(ledger.split('/').fold(writer.root().to_path_buf(), |path, part| path.join(part)), Default::default()))
++                    }
++                    Err(error) => { unstored(NoBuildCache::Refused(error)); None }
++                };
++                body.take().map(|mut body| body(store))
++            });
++            match held {
++                Ok(ran) => ran,
++                Err(error) => { unstored(error); body.take().map(|mut body| body(None)) }
++            }
++        };
++        match ran {
++            Some(Ok(record)) => {
++                for line in failures(&record) { write(&line); }
++                record.exit_code
++            }
++            Some(Err(failure)) => {
++                match &failure {
++                    engine::Failure::Cancelled => {}
++                    engine::Failure::Lost { en, de } => write(if language == "de" { de } else { en }),
++                    engine::Failure::Io { path, detail } => write(&format!("{path}: {detail}")),
++                    engine::Failure::Invalid(text) => write(text),
++                }
++                failure.outcome().exit()
++            }
++            None => semio_framework_repo_outcome::Outcome::Failed.exit(),
++        }
++    })
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/direct-engine.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-engine.rs
+@@ -0,0 +1,174 @@
++use super::*;
++
++static CASES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("direct-engine.json")).expect("native engine route cases"));
++
++fn words(value: &Value) -> Vec<String> {
++    value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect()
++}
++
++fn rows(name: &str) -> &'static Vec<Value> {
++    CASES[name].as_array().expect("case table")
++}
++
++#[test]
++fn flags_are_read_before_the_task_arguments() {
++    for case in rows("flags") {
++        let env = |name: &str| case["environment"][name].as_str().map(str::to_owned);
++        let read = flags(&words(&case["args"]), &env).expect("valid flags");
++        assert_eq!((read.bail, read.verbose, read.skip_cache, read.skip_remote_cache), (case["bail"] == true, case["verbose"] == true, case["skipCache"] == true, case["skipRemoteCache"] == true), "{case}");
++        assert_eq!((read.parallel, read.style.as_deref()), (case["parallel"].as_u64(), case["output"].as_str()), "{case}");
++    }
++    for case in rows("invalidFlags") {
++        assert!(flags(&words(case), &|_| None).is_err(), "{case}");
++    }
++}
++
++#[test]
++fn the_listing_keeps_present_source_files() {
++    let listing: String = words(&CASES["listing"]["rows"]).iter().map(|row| format!("{row}\0")).collect();
++    assert_eq!(listed(&listing), words(&CASES["listing"]["files"]));
++}
++
++#[test]
++fn a_configuration_merges_into_the_execution() {
++    for case in rows("configurations") {
++        let resolved = resolved(&case["definition"], case["configuration"].as_str()).expect("known configuration");
++        let mut expected = case["execution"].clone();
++        if !case["configuration"].is_null() && expected.get("env").is_none() { expected["env"] = json!({}); }
++        assert_eq!(resolved["execution"], expected, "{case}");
++    }
++    assert!(resolved(&json!({"execution": {}}), Some("unknown")).is_none());
++}
++
++#[test]
++fn a_sealed_plan_becomes_a_closure_or_names_every_refusal() {
++    for case in rows("closures") {
++        let refused = words(&case["refused"]);
++        match closure(&case["document"], &case["request"]) {
++            Ok(closure) => {
++                assert!(refused.is_empty(), "{case}");
++                for (id, task) in &closure.tasks {
++                    assert_eq!(task.dependencies, words(&case["dependencies"][id]), "{case}");
++                    assert_eq!(task.args, words(&case["arguments"][id]), "{case}");
++                }
++                assert_eq!(closure.tasks.len(), case["document"]["tasks"].as_array().map_or(0, Vec::len));
++            }
++            Err(refusals) => assert_eq!(refusals.iter().map(|refusal| refusal.task.clone()).collect::<Vec<_>>(), refused, "{case}"),
++        }
++    }
++}
++
++#[test]
++fn an_unreadable_pattern_is_found_before_the_first_task() {
++    for case in rows("patterns") {
++        let definition = json!({"outputs": case["outputs"], "execution": {"kind": "command", "command": "x"}});
++        let task = engine::Task { id: "app:t".into(), project: "app".into(), target: "t".into(), configuration: None, root: "app".into(), dependencies: Vec::new(), args: Vec::new(), definition };
++        let declared: Vec<Input> = words(&case["inputs"]).into_iter().map(|pattern| Input::File { pattern, exclude: false }).collect();
++        assert_eq!(readable(&task, &declared), case["readable"] == true, "{case}");
++    }
++}
++
++#[test]
++fn every_failed_task_with_a_reason_has_one_line() {
++    let tasks = rows("failures").iter().map(|case| engine::run::TaskRecord {
++        id: case["id"].as_str().unwrap_or_default().to_owned(),
++        status: if case["status"] == "failed" { engine::run::Status::Failed } else { engine::run::Status::Skipped },
++        source: None, key: None, started_ms: 0, ended_ms: 0, exit_code: None,
++        reason: case["reason"].as_str().map(str::to_owned),
++    }).collect();
++    let expected: Vec<String> = rows("failures").iter().filter_map(|case| case["line"].as_str().map(str::to_owned)).collect();
++    assert_eq!(failures(&engine::run::Record { exit_code: 1, cancelled: false, tasks }), expected);
++}
++
++#[test]
++fn execution_flags_are_admitted_without_changing_the_plan() {
++    for case in rows("admitted") {
++        let argv = words(&case["argv"]);
++        let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
++        let flagged = Plan::parse_current(&argv, None, &|| false).unwrap().expect("admitted");
++        assert_eq!(flagged.execution, words(&case["execution"]), "{case}");
++        let mut plain: Vec<&str> = argv[..2].to_vec();
++        plain.extend(argv.iter().skip_while(|word| **word != "--"));
++        let plain = Plan::parse_current(&plain, None, &|| false).unwrap().expect("plain");
++        assert_eq!((&flagged.admission, &flagged.request), (&plain.admission, &plain.request), "{case}");
++        assert!(Plan::parse(&argv, None, &|| false).unwrap().is_none(), "{case}");
++    }
++    for case in rows("notAdmitted") {
++        let argv = words(case);
++        let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
++        assert!(Plan::parse_current(&argv, None, &|| false).unwrap().is_none(), "{case}");
++    }
++}
++
++struct Scratch(PathBuf);
++
++impl Scratch {
++    fn new(name: &str) -> Self {
++        let directory = std::env::temp_dir().join(format!("semio-direct-engine-{}-{name}", std::process::id()));
++        std::fs::create_dir_all(&directory).expect("scratch directory");
++        Self(directory)
++    }
++}
++
++impl Drop for Scratch {
++    fn drop(&mut self) {
++        let _ = std::fs::remove_dir_all(&self.0);
++    }
++}
++
++fn write(root: &Path, path: &str, body: &str) {
++    let path = path.split('/').fold(root.to_path_buf(), |joined, part| joined.join(part));
++    std::fs::create_dir_all(path.parent().expect("parent")).expect("folders");
++    std::fs::write(path, body).expect("file");
++}
++
++fn git(directory: &Path, args: &[&str]) {
++    let mut command = Command::new("git");
++    command.arg("-C").arg(directory).args(args).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", directory.join("no-global-config"));
++    for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY"] { command.env_remove(name); }
++    assert!(command.status().expect("git").success(), "{args:?}");
++}
++
++#[test]
++fn a_limited_listing_selects_the_same_files_as_the_whole_one() {
++    let case = &CASES["listings"];
++    let scratch = Scratch::new("listing");
++    git(&scratch.0, &["init", "--quiet"]);
++    let root = case["workspace"].as_str().unwrap().split('/').fold(scratch.0.clone(), |joined, part| joined.join(part));
++    write(&root, ".gitignore", case["ignore"].as_str().unwrap());
++    for path in words(&case["enclosing"]) { write(&scratch.0, &path, &path); }
++    for path in words(&case["tracked"]) { write(&root, &path, &path); }
++    git(&scratch.0, &["add", "--all"]);
++    for path in words(&case["removed"]) { std::fs::remove_file(root.join(path)).expect("removed"); }
++    for path in words(&case["untracked"]).into_iter().chain(words(&case["ignored"])) { write(&root, &path, &path); }
++    let whole = inventory(&root, &["*".to_owned()]).expect("whole listing");
++    for selection in case["selections"].as_array().unwrap() {
++        let include = words(&selection["include"]);
++        let expected = (!selection["pathspecs"].is_null()).then(|| words(&selection["pathspecs"]).iter().map(|prefix| format!(":(literal){prefix}")).collect::<Vec<_>>());
++        assert_eq!(pathspecs(&include), expected, "{selection}");
++        for listing in [&whole, &inventory(&root, &include).expect("listing")] {
++            assert_eq!(inputs::select(listing, &include, &[], &|| false).expect("selection"), words(&selection["files"]), "{selection}");
++        }
++    }
++}
++
++#[test]
++fn the_key_is_the_one_the_typescript_engine_computes() {
++    let case = &CASES["parity"];
++    let scratch = Scratch::new("parity");
++    git(&scratch.0, &["init", "--quiet"]);
++    for files in ["files", "made"] {
++        for (path, body) in case[files].as_object().unwrap() { write(&scratch.0, path, body.as_str().unwrap()); }
++    }
++    let closure = closure(&case["document"], &json!({"args": case["request"]["args"]})).unwrap_or_else(|_| panic!("closure"));
++    let task = &closure.tasks[case["task"].as_str().unwrap()];
++    let declared = BTreeMap::from([(task.id.clone(), declared(&case["declared"].to_string()).expect("declared rows"))]);
++    let launches = BTreeMap::new();
++    let environment = |name: &str| case["environment"][name].as_str().map(str::to_owned);
++    let answers = case["answers"].as_object().unwrap().iter().map(|(line, answer)| (line.clone(), answer.as_str().unwrap().to_owned())).collect();
++    let mut record = None;
++    let ports = Ports { root: &scratch.0, store: None, inputs: &declared, launches: &launches, runtime: None, environment: &environment, asked: Mutex::new(HashSet::new()), answers: Mutex::new(answers), record: Mutex::new(&mut record), stop: &|| false };
++    let dependencies: Vec<(String, String)> = case["dependencies"].as_array().unwrap().iter().map(|row| (row[0].as_str().unwrap().to_owned(), row[1].as_str().unwrap().to_owned())).collect();
++    let keyed = engine::run::Ports::key(&ports, task, &dependencies, &|| false).expect("key");
++    assert_eq!(keyed, engine::run::Keyed::Key { key: case["key"].as_str().unwrap().to_owned() });
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-engine.json
+@@ -0,0 +1,277 @@
++{
++ "title": "Native engine route",
++ "description": "⚙️ What the sealed route reads from an invocation, a source listing, the declared inputs and a sealed plan before the first task starts.",
++ "flags": [
++  { "args": ["run", "a:b"], "environment": {}, "bail": false, "verbose": false, "skipCache": false, "skipRemoteCache": false },
++  { "args": ["run", "a:b", "--bail", "--skip-cache"], "environment": {}, "bail": true, "verbose": false, "skipCache": true, "skipRemoteCache": false },
++  { "args": ["run", "a:b", "--bail", "false", "--verbose=true", "--skip-remote-cache"], "environment": {}, "bail": false, "verbose": true, "skipCache": false, "skipRemoteCache": true },
++  { "args": ["run", "a:b", "--skip-cache=false", "--skip-cache"], "environment": {}, "bail": false, "verbose": false, "skipCache": true, "skipRemoteCache": false },
++  { "args": ["run", "a:b", "--", "--bail", "--parallel=9"], "environment": { "SEMIO_BUILD_VERBOSE": "true" }, "bail": false, "verbose": true, "skipCache": false, "skipRemoteCache": false },
++  { "args": ["run", "a:b", "--parallel", "3", "--output=static"], "environment": {}, "bail": false, "verbose": false, "skipCache": false, "skipRemoteCache": false, "parallel": 3, "output": "static" },
++  { "args": ["run", "a:b", "--output-style", "stream"], "environment": { "SEMIO_BUILD_PARALLEL": "2" }, "bail": false, "verbose": false, "skipCache": false, "skipRemoteCache": false, "parallel": 2, "output": "stream" }
++ ],
++ "invalidFlags": [
++  ["run", "a:b", "--bail=yes"],
++  ["run", "a:b", "--parallel=0"],
++  ["run", "a:b", "--parallel", "many"]
++ ],
++ "listing": {
++  "rows": ["H src/b.rs", "H src/a.rs", "C src/a.rs", "? src/new.rs", "H src/gone.rs", "R src/gone.rs", "H dist/out.js", "H web/node_modules/x.js", "H .🧬semio/note.md", "K kept.txt", "! ignored.txt"],
++  "files": ["kept.txt", "src/a.rs", "src/b.rs", "src/new.rs"]
++ },
++ "configurations": [
++  { "name": "none", "definition": { "execution": { "kind": "command", "command": "x" } }, "configuration": null, "execution": { "kind": "command", "command": "x" } },
++  { "name": "mode of a target without configurations", "definition": { "execution": { "kind": "command", "command": "x", "env": { "A": "1" } } }, "configuration": "release", "execution": { "kind": "command", "command": "x", "env": { "A": "1", "SEMIO_BUILD_MODE": "release" } } },
++  { "name": "declared configuration", "definition": { "execution": { "kind": "command", "command": "x", "env": { "A": "1", "B": "2" } }, "configurations": { "fast": { "execution": { "command": "y", "env": { "B": "3" } } } } }, "configuration": "fast", "execution": { "kind": "command", "command": "y", "env": { "A": "1", "B": "3" } } }
++ ],
++ "closures": [
++  {
++   "name": "dependencies, forwarded arguments of the selected task and a continuous service",
++   "request": { "args": ["--x"] },
++   "document": {
++    "plan": { "selected": ["app:test"], "tasks": { "dependencies": { "app:test": ["app:build"], "app:build": [] }, "continuousDependencies": { "app:test": ["app:serve"] } } },
++    "tasks": [
++     { "id": "app:test", "project": "app", "target": "test", "root": "app", "definition": { "execution": { "kind": "command", "command": "t" } } },
++     { "id": "app:build", "project": "app", "target": "build", "root": "app", "definition": { "cache": true, "execution": { "kind": "command", "command": "b" } } },
++     { "id": "app:serve", "project": "app", "target": "serve", "root": "app", "definition": { "continuous": true, "execution": { "kind": "command", "command": "s" } } }
++    ]
++   },
++   "dependencies": { "app:test": ["app:build", "app:serve"], "app:build": [], "app:serve": [] },
++   "arguments": { "app:test": ["--x"], "app:build": [], "app:serve": [] },
++   "refused": []
++  },
++  {
++   "name": "executors this route leaves alone",
++   "request": { "args": [] },
++   "document": {
++    "plan": { "selected": ["a:all"], "tasks": { "dependencies": {}, "continuousDependencies": {} } },
++    "tasks": [
++     { "id": "a:all", "project": "a", "target": "all", "root": "a", "definition": { "metadata": { "semio": { "execution": { "kind": "orchestration" } } }, "execution": { "kind": "command", "command": "x" } } },
++     { "id": "a:unit", "project": "a", "target": "unit", "root": "a", "definition": { "metadata": { "semio": { "rustUnit": {} } }, "execution": { "kind": "command", "command": "x" } } },
++     { "id": "a:repo-exec", "project": "a", "target": "repo-exec", "root": "a", "definition": { "execution": { "kind": "command", "command": "x" } } }
++    ]
++   },
++   "refused": ["a:all", "a:unit", "a:repo-exec"]
++  },
++  {
++   "name": "forwarding dependency parameters",
++   "request": { "args": ["--x"] },
++   "document": {
++    "plan": { "selected": ["a:t"], "tasks": { "dependencies": {}, "continuousDependencies": {} } },
++    "tasks": [{ "id": "a:t", "project": "a", "target": "t", "root": "a", "definition": { "dependsOn": [{ "target": "b", "params": "forward" }], "execution": { "kind": "command", "command": "x" } } }]
++   },
++   "refused": ["a:t"]
++  }
++ ],
++ "patterns": [
++  { "outputs": ["{projectRoot}/out", "{workspaceRoot}/generated/**/*.ts"], "inputs": ["{a,b}/*.rs"], "readable": true },
++  { "outputs": ["{projectRoot}/../out"], "inputs": [], "readable": false },
++  { "outputs": [], "inputs": ["app/[!/*.rs"], "readable": false }
++ ],
++ "failures": [
++  { "id": "a:b", "status": "failed", "reason": "missing output", "line": "[semio] a:b: missing output" },
++  { "id": "a:c", "status": "failed", "reason": null, "line": null },
++  { "id": "a:d", "status": "skipped", "reason": "dependency", "line": null }
++ ],
++ "admitted": [
++  { "argv": ["run", "app:test", "--bail", "--skip-cache", "--verbose", "--parallel", "3", "--output=static", "--skip-remote-cache"], "execution": ["bail", "skip-cache", "verbose", "parallel", "output", "skip-remote-cache"] },
++  { "argv": ["run", "app:test", "--output-style", "stream", "--", "--bail"], "execution": ["output-style"] }
++ ],
++ "notAdmitted": [
++  ["run", "app:test", "--dry-run", "--bail"],
++  ["run", "app:test", "--include-global-files"],
++  ["run-many", "--targets=test", "--bail"]
++ ],
++ "listings": {
++  "workspace": "outer/workspace",
++  "ignore": "*.log\n",
++  "tracked": ["app/src/a.txt", "app/src/gone.txt", "app/readme.md", "lib/x/y.rs", "lib/xz/other.rs", "top.json", "node_modules/m/i.js"],
++  "removed": ["app/src/gone.txt"],
++  "untracked": ["app/src/new.txt", "docs/note.md"],
++  "ignored": ["app/src/skip.log"],
++  "enclosing": ["app/src/outside.txt"],
++  "selections": [
++   { "include": ["app/src/**/*"], "pathspecs": ["app/src"], "files": ["app/src/a.txt", "app/src/new.txt"] },
++   { "include": ["app/**/*.txt", "app/src/a.txt"], "pathspecs": ["app"], "files": ["app/src/a.txt", "app/src/new.txt"] },
++   { "include": ["lib/x/*.rs", "lib/xz/other.rs"], "pathspecs": ["lib/x", "lib/xz/other.rs"], "files": ["lib/x/y.rs", "lib/xz/other.rs"] },
++   { "include": ["*.json", "app/src/**/*"], "pathspecs": null, "files": ["app/src/a.txt", "app/src/new.txt", "top.json"] },
++   { "include": ["absent/**/*", "top.json"], "pathspecs": ["absent", "top.json"], "files": ["top.json"] }
++  ]
++ },
++ "parity": {
++  "files": {
++   "app/seed.txt": "seed\n",
++   "app/src/a.txt": "alpha\n",
++   "app/src/deep/b.txt": "beta\n",
++   "app/src/notes.md": "excluded\n"
++  },
++  "made": {
++   "app/built.txt": "built\n"
++  },
++  "graph": {
++   "version": 1,
++   "dependencies": [],
++   "projects": {
++    "app": {
++     "root": "app",
++     "targets": {
++      "build": {
++       "cache": true,
++       "inputs": [
++        "{projectRoot}/seed.txt"
++       ],
++       "outputs": [
++        "{projectRoot}/built.txt"
++       ],
++       "execution": {
++        "kind": "command",
++        "command": "make"
++       }
++      },
++      "test": {
++       "cache": true,
++       "outputs": [],
++       "dependsOn": [
++        "build"
++       ],
++       "inputs": [
++        "{projectRoot}/src/**/*",
++        "!{projectRoot}/src/**/*.md",
++        {
++         "env": "PARITY_MODE"
++        },
++        {
++         "runtime": "tool --version"
++        }
++       ],
++       "execution": {
++        "kind": "command",
++        "command": "check",
++        "env": {
++         "A": "1"
++        }
++       },
++       "configurations": {
++        "ci": {
++         "execution": {
++          "env": {
++           "CI": "1"
++          }
++         }
++        }
++       }
++      }
++     }
++    }
++   }
++  },
++  "request": {
++   "tasks": [
++    "app:test"
++   ],
++   "configuration": "ci",
++   "args": [
++    "two words",
++    "--x"
++   ]
++  },
++  "task": "app:test:ci",
++  "environment": {
++   "PARITY_MODE": "fast"
++  },
++  "answers": {
++   "tool --version": "tool 1.2.3"
++  },
++  "declared": [
++   {
++    "kind": "file",
++    "exclude": false,
++    "pattern": "app/src/**/*"
++   },
++   {
++    "kind": "file",
++    "exclude": true,
++    "pattern": "app/src/**/*.md"
++   },
++   {
++    "kind": "environment",
++    "name": "PARITY_MODE"
++   },
++   {
++    "kind": "runtime",
++    "command": "tool --version"
++   }
++  ],
++  "document": {
++   "plan": {
++    "selected": [
++     "app:test:ci"
++    ],
++    "tasks": {
++     "dependencies": {
++      "app:test:ci": [
++       "app:build"
++      ],
++      "app:build": []
++     },
++     "continuousDependencies": {}
++    }
++   },
++   "tasks": [
++    {
++     "id": "app:test:ci",
++     "project": "app",
++     "target": "test",
++     "configuration": "ci",
++     "root": "app",
++     "definition": {
++      "cache": true,
++      "outputs": [],
++      "dependsOn": [
++       "build"
++      ],
++      "execution": {
++       "kind": "command",
++       "command": "check",
++       "env": {
++        "A": "1"
++       }
++      },
++      "configurations": {
++       "ci": {
++        "execution": {
++         "env": {
++          "CI": "1"
++         }
++        }
++       }
++      }
++     }
++    },
++    {
++     "id": "app:build",
++     "project": "app",
++     "target": "build",
++     "root": "app",
++     "definition": {
++      "cache": true,
++      "outputs": [
++       "{projectRoot}/built.txt"
++      ],
++      "execution": {
++       "kind": "command",
++       "command": "make"
++      }
++     }
++    }
++   ]
++  },
++  "dependencies": [
++   [
++    "app:build",
++    "b4cceca93952431f108e51ae1c1b87f343abdc958fb438993f7b4d5375604427"
++   ]
++  ],
++  "key": "d0c6c043e2a951ac4a07f75839f10893bd6a8da22840eed0a4356f4e0fda8b9e"
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-engine.test.ts
+@@ -0,0 +1,75 @@
++/** ⚖️ Oracle of the native engine route cases: the TypeScript option readers, configuration resolver and failure lines answer the same rows. */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {mkdirSync,mkdtempSync,rmSync,unlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join} from "node:path";
++import cases from "./direct-engine.json" with {type:"json"};
++import {buildTaskInputsV1,planBuildTasksV1} from "../../🧮️task-model/🟦️.ts";
++import {semioActionKeyV1,semioSelectFilesV1,type SemioActionPartsV1} from "../../🔧️tools/🐙️semio/🟦️.ts";
++import {SemioStoreV1} from "../../🔧️tools/🐙️semio/🗄️store/🟦️.ts";
++import {runSemioTasksV1,semioInventoryV1} from "../../🔧️tools/🐙️semio/🏁️scheduler/🟦️.ts";
++import {buildBooleanOptionV1,buildOptionV1} from "../../🧭️selection/📥️options/🟦️.ts";
++import {buildTargetForConfigurationV1} from "../../🧮️task-model/🟦️.ts";
++import {semioFailureDetailsV1} from "../../🔧️tools/🐙️semio/🔌️backend/🟦️.ts";
++
++const head=(args:readonly string[]):string[]=>{const end=args.indexOf("--");return args.slice(0,end<0?args.length:end);};
++
++test("flags are read as the TypeScript door reads them",()=>{
++ for(const row of cases.flags){
++  const words=head(row.args),environment=row.environment as Record<string,string|undefined>,parallel=buildOptionV1(words,"parallel")??environment.SEMIO_BUILD_PARALLEL;
++  expect(buildBooleanOptionV1(words,"bail")??false,row.args.join(" ")).toBe(row.bail);
++  expect(buildBooleanOptionV1(words,"verbose")??environment.SEMIO_BUILD_VERBOSE==="true").toBe(row.verbose);
++  expect(buildBooleanOptionV1(words,"skip-cache")??false).toBe(row.skipCache);
++  expect(buildBooleanOptionV1(words,"skip-remote-cache")??false).toBe(row.skipRemoteCache);
++  expect(parallel===undefined?undefined:Number(parallel)).toBe((row as {parallel?:number}).parallel);
++  expect(buildOptionV1(words,"output")??buildOptionV1(words,"output-style")).toBe((row as {output?:string}).output);
++ }
++});
++
++test("a configuration merges into the execution as the TypeScript resolver merges it",()=>{
++ for(const row of cases.configurations){
++  const execution=buildTargetForConfigurationV1(row.definition as never,row.configuration??undefined).execution as Record<string,unknown>;
++  expect(execution,row.name).toEqual(row.execution as never);
++ }
++});
++
++test("every failed task with a reason has one line",()=>{
++ expect(semioFailureDetailsV1({tasks:cases.failures.map(row=>({id:row.id,status:row.status,reason:row.reason??undefined}))})).toEqual(cases.failures.flatMap(row=>row.line?[row.line]:[]));
++});
++
++const gitEnvironment=(directory:string):NodeJS.ProcessEnv=>({...Object.fromEntries(Object.entries(process.env).filter(([name])=>!name.startsWith("GIT_"))),GIT_CONFIG_NOSYSTEM:"1",GIT_CONFIG_GLOBAL:join(directory,"no-global-config")});
++const git=(directory:string,args:readonly string[]):string=>{const result=spawnSync("git",["-C",directory,...args],{env:gitEnvironment(directory),encoding:"utf8"});expect(result.status,result.stderr).toBe(0);return result.stdout;};
++const put=(root:string,path:string,body:string):void=>{mkdirSync(dirname(join(root,path)),{recursive:true});writeFileSync(join(root,path),body);};
++const scratch=async(body:(directory:string)=>Promise<void>|void):Promise<void>=>{const directory=mkdtempSync(join(tmpdir(),"semio-direct-engine-"));try{git(directory,["init","--quiet"]);await body(directory);}finally{rmSync(directory,{recursive:true,force:true});}};
++
++test("the pathspecs of a selection list every file it chooses from the whole listing",()=>scratch(async directory=>{
++ const row=cases.listings,root=join(directory,row.workspace);
++ put(root,".gitignore",row.ignore);
++ for(const path of row.enclosing)put(directory,path,path);
++ for(const path of row.tracked)put(root,path,path);
++ git(directory,["add","--all"]);
++ for(const path of row.removed)unlinkSync(join(root,path));
++ for(const path of [...row.untracked,...row.ignored])put(root,path,path);
++ const whole=await semioInventoryV1(root);
++ for(const selection of row.selections){
++  expect(semioSelectFilesV1(whole,selection.include,[]),selection.include.join(" ")).toEqual(selection.files);
++  if(selection.pathspecs){
++   const listed=git(root,["ls-files","-co","--exclude-standard","-z","--",...selection.pathspecs.map(prefix=>":(literal)"+prefix)]).split("\0").filter(path=>path&&whole.includes(path)).sort();
++   expect(semioSelectFilesV1(listed,selection.include,[])).toEqual(selection.files);
++  }
++ }
++}));
++
++test("the key of the parity workspace is the one the engine computes",()=>scratch(async directory=>{
++ const row=cases.parity,graph=row.graph as never,work=join(directory,"work"),parts=new Map<string,SemioActionPartsV1>();
++ for(const [path,body] of Object.entries(row.files))put(work,path,body);
++ const planned=planBuildTasksV1(graph,row.request).tasks[row.task]!;
++ expect(buildTaskInputsV1(graph,planned)).toEqual(row.declared as never);
++ const record=await runSemioTasksV1(graph,row.request,{workspace:work,store:new SemioStoreV1(join(directory,"store")),inventory:signal=>semioInventoryV1(work,signal),
++  execute:async task=>{if(task.id==="app:build")for(const [path,body] of Object.entries(row.made))put(work,path,body);return {exitCode:0};},
++  environment:row.environment,runtime:async command=>(row.answers as Record<string,string>)[command]!,now:Date.now,write:()=>{},
++  actionKey:observed=>{parts.set(observed.task,observed);return semioActionKeyV1(observed);}},{signal:new AbortController().signal});
++ expect(parts.get(row.task)!.dependencies).toEqual(row.dependencies as never);
++ expect(record.tasks.find(task=>task.id===row.task)!.key).toBe(row.key);
++}));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-declined.json
+@@ -20,12 +20,18 @@
+   "environment-file",
+   "executable",
+   "executor",
++  "external-input",
++  "flags",
+   "generator",
++  "inputs",
++  "inventory",
+   "machine-wide",
+   "network",
++  "pattern",
+   "project-field",
+   "recovery",
+   "registry",
++  "remote-cache",
+   "scheduler",
+   "selection",
+   "session",
+@@ -33,6 +39,7 @@
+   "target-absent",
+   "unregistered",
+   "unsupported",
++  "watch",
+   "workspace"
+  ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json
+@@ -78,6 +78,13 @@
+         "document": "the planned closure cannot be read",
+         "machine-wide": "a task replaces the machine's installed command",
+         "executor": "a task needs another executor",
++        "flags": "a command-line flag is served elsewhere",
++        "watch": "watching is served elsewhere",
++        "inputs": "the sealed generation cannot answer the declared inputs of a task",
++        "external-input": "a task declares an external dependency as input",
++        "pattern": "a file pattern of a task cannot be read by this engine",
++        "remote-cache": "a remote cache is configured",
++        "inventory": "the source files cannot be listed",
+         "executable": "the path of this binary is unknown",
+         "scheduler": "the machine's scheduler cannot be used",
+         "session": "no session address can be made",
+@@ -112,6 +119,13 @@
+         "document": "der geplante Abschluss ist nicht lesbar",
+         "machine-wide": "eine Aufgabe ersetzt den auf dem Rechner installierten Befehl",
+         "executor": "eine Aufgabe braucht einen anderen Ausführer",
++        "flags": "eine Befehlszeilenoption wird anderswo ausgeführt",
++        "watch": "das Beobachten wird anderswo ausgeführt",
++        "inputs": "die versiegelte Generation beantwortet die erklärten Eingaben einer Aufgabe nicht",
++        "external-input": "eine Aufgabe erklärt eine externe Abhängigkeit als Eingabe",
++        "pattern": "diese Engine kann ein Dateimuster einer Aufgabe nicht lesen",
++        "remote-cache": "ein entfernter Cache ist eingerichtet",
++        "inventory": "die Quelldateien lassen sich nicht auflisten",
+         "executable": "der Pfad dieses Programms ist unbekannt",
+         "scheduler": "der Planer des Rechners ist nicht nutzbar",
+         "session": "es lässt sich keine Sitzungsadresse bilden",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏃️execution/🧬️schema/🚀️direct-run.json
+@@ -199,6 +199,13 @@
+         "document",
+         "machine-wide",
+         "executor",
++        "flags",
++        "watch",
++        "inputs",
++        "external-input",
++        "pattern",
++        "remote-cache",
++        "inventory",
+         "executable",
+         "scheduler",
+         "session",
+@@ -245,6 +252,34 @@
+          "minLength": 1
+         },
+         "executor": {
++         "type": "string",
++         "minLength": 1
++        },
++        "flags": {
++         "type": "string",
++         "minLength": 1
++        },
++        "watch": {
++         "type": "string",
++         "minLength": 1
++        },
++        "inputs": {
++         "type": "string",
++         "minLength": 1
++        },
++        "external-input": {
++         "type": "string",
++         "minLength": 1
++        },
++        "pattern": {
++         "type": "string",
++         "minLength": 1
++        },
++        "remote-cache": {
++         "type": "string",
++         "minLength": 1
++        },
++        "inventory": {
+          "type": "string",
+          "minLength": 1
+         },
+@@ -367,6 +402,13 @@
+         "document",
+         "machine-wide",
+         "executor",
++        "flags",
++        "watch",
++        "inputs",
++        "external-input",
++        "pattern",
++        "remote-cache",
++        "inventory",
+         "executable",
+         "scheduler",
+         "session",
+@@ -416,6 +458,34 @@
+          "type": "string",
+          "minLength": 1
+         },
++        "flags": {
++         "type": "string",
++         "minLength": 1
++        },
++        "watch": {
++         "type": "string",
++         "minLength": 1
++        },
++        "inputs": {
++         "type": "string",
++         "minLength": 1
++        },
++        "external-input": {
++         "type": "string",
++         "minLength": 1
++        },
++        "pattern": {
++         "type": "string",
++         "minLength": 1
++        },
++        "remote-cache": {
++         "type": "string",
++         "minLength": 1
++        },
++        "inventory": {
++         "type": "string",
++         "minLength": 1
++        },
+         "executable": {
+          "type": "string",
+          "minLength": 1
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -144,6 +144,7 @@
+ semio-framework-repo-outcome = { path = "../../🚥️outcome/📦️packages/🦀️rust" }
+ semio-framework-repo-library-build-unit-exec = { path = "../../../📚️library/🏗️build/🧩️units/🏃️exec/📦️packages/🦀️rust" }
+ semio-framework-repo-library-build-unit-planner = { path = "../../../📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust" }
++semio-framework-repo-semio-engine = { path = "../../../📚️library/🏗️build/🔧️tools/🐙️semio/📦️packages/🦀️rust" }
+ semio-framework-repo-snapshot-lane = { path = "../../../📚️library/🏗️build/📸️snapshot/📦️packages/🦀️rust" }
+ semio-framework-repo-source-inventory = { path = "../../../📚️library/🏗️build/📸️snapshot/📋️inventory/📦️packages/🦀️rust" }
+ semio-framework-runtime-language = { path = "../../../../../../🔨️modules/⚙️runtime/🗣️language/📦️packages/🦀️rust" }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🏃️run-many/pinned_plan.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🏃️run-many/pinned_plan.rs
+@@ -17,6 +17,8 @@
+     pub request: Value,
+     pub report: Option<String>,
+     pub dry_run: bool,
++    /// 🎛️ The execution flags of the invocation; they are no part of the plan's identity, and a route that does not honor them declines.
++    pub execution: Vec<String>,
+     pub single: Option<SinglePlan>,
+     pub git: Option<GitObservation>,
+ }
+@@ -102,12 +104,14 @@
+             Some((*task,project,target,requested))
+         } else { None };
+         let options = task_options(if single.is_some() { &arguments[1..] } else { arguments }, cancelled)?;
+-        if options.rows.iter().any(|row| !rows("dispatchOptions").any(|option| option == row.name)
++        let flag = |name: &str, long: bool| executing && single.is_some() && long && rows("executionOptions").any(|option| option == name);
++        if options.rows.iter().filter(|row| !flag(row.name, row.long)).any(|row| !rows("dispatchOptions").any(|option| option == row.name)
+             && !(affected && rows("affectedOptions").any(|option| option == row.name))
+             || single.is_some() && matches!(row.name,"projects"|"p"|"exclude"|"targets"|"target"|"t"|"all")
+             || matches!(row.name, "dry-run" | "all" | "graph" | "exclude-dependencies" | "exclude-task-dependencies") && !row.long
+             || matches!(row.name, "configuration" | "c") && !matches!(row.value, Some("prototype" | "release")))
+         { return Ok(None); }
++        let execution: Vec<String> = options.rows.iter().filter(|row| flag(row.name, row.long)).map(|row| row.name.to_owned()).collect();
+         let all = options.rows.iter().any(|row| row.long && row.name == "all");
+         let all_affected = affected && options.enabled(&["all"]);
+         let files = if affected && !all_affected { options.list(&["files"]) } else { Vec::new() };
+@@ -123,7 +127,7 @@
+             .filter(|value| !rows("stdout").any(|allowed| value == &allowed)).map(str::to_owned);
+         let request = options.request();
+         let target_names = single.map_or_else(||request.targets.clone(),|entry|vec![entry.2]);
+-        if !request.dry_run && !executing || target_names.is_empty()
++        if !request.dry_run && !executing || request.dry_run && !execution.is_empty() || target_names.is_empty()
+             || target_names.iter().any(|target| rows("deferredTargetNames").any(|name| target == &name)
+                 || rows("deferredTargetSuffixes").any(|suffix| target.ends_with(suffix)))
+             || request.args.iter().any(|argument| rows("deferredArgumentFlags").any(|flag| argument.split('=').next() == Some(flag)))
+@@ -171,7 +175,7 @@
+             project:project.to_owned(),target:target.to_owned(),
+             requested_mode:explicit.map(|mode| if mode=="release" { "release" } else { "prototype" }),
+         });
+-        Ok(Some(Self { operation, admission, report, dry_run: request.dry_run, single, git, request: json!({
++        Ok(Some(Self { operation, admission, report, dry_run: request.dry_run, execution, single, git, request: json!({
+             "selection":selection,
+             "authority":mode,"args":request.args,"excludeDependencies":request.exclude_dependencies,
+             "configuration":request.configuration,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🏃️run-many/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️selection/🏃️run-many/🧬️schema/🔣️.json
+@@ -53,6 +53,7 @@
+         "operations": ["run-many", "affected", "run"],
+         "stdout": ["", "stdout", "true"],
+         "dispatchOptions": ["projects", "p", "exclude", "targets", "target", "t", "configuration", "c", "exclude-dependencies", "exclude-task-dependencies", "all", "dry-run", "graph"],
++        "executionOptions": ["bail", "skip-cache", "skip-remote-cache", "verbose", "parallel", "output", "output-style"],
+         "affectedOptions": ["files", "base", "head", "uncommitted", "untracked"],
+         "singleDeferredProjects": ["workspace", "@semio-tech/print", "@semio-tech/mit-bestand-bericht", "@semio-tech/mit-bestand-demonstrator", "@semio-tech/framework-os-dev", "@semio-tech/repo-lib"],
+         "maximumProjectManifestBytes": 1048576,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-envelope.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🧪️tests/direct-envelope.rs
+@@ -44,18 +44,13 @@
+     }
+ }
+ 
+-fn bun() -> PathBuf {
+-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("LOCALAPPDATA")).map(PathBuf::from).unwrap_or_default();
+-    let name = if cfg!(windows) { "bun.exe" } else { "bun" };
+-    ["Library/Caches/semio", ".cache/semio", "semio"].iter()
+-        .filter_map(|cache| std::fs::read_dir(home.join(cache).join("runtimes").join("bun")).ok())
+-        .flatten().flatten().map(|entry| entry.path().join(name)).find(|path| path.is_file())
+-        .expect("the installed Bun runtime of this machine")
+-}
+-
+ #[test]
+ fn a_real_script_started_as_the_last_step_accepts_the_envelope() {
+     let root = workspace();
++    let Some(runtime) = super::super::direct_engine::runtime_executable(&root) else {
++        eprintln!("SKIPPED: the pinned runtime is not in the declared store (SEMIO_RUNTIME_CACHE). / ÜBERSPRUNGEN: Die festgelegte Laufzeit liegt nicht im angegebenen Speicher (SEMIO_RUNTIME_CACHE).");
++        return;
++    };
+     let folder = std::env::temp_dir().join(format!("direct-envelope-{}", std::process::id()));
+     std::fs::create_dir_all(&folder).unwrap();
+     let routing = root.join("🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts");
+@@ -65,7 +60,7 @@
+     let case = &cases()["cases"][0];
+     let words: Vec<&str> = case["words"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+     let authority = caller(&root, &words, &[], &|_| None).unwrap().unwrap();
+-    let step = super::super::Step { id: "example:check".to_owned(), program: Some(bun().to_str().unwrap().to_owned()), argv: vec![script.to_str().unwrap().to_owned(), received.to_str().unwrap().to_owned()], cwd: folder.clone(), env: vec![("SEMIO_BUILD_MODE".to_owned(), "prototype".to_owned())] };
++    let step = super::super::Step { id: "example:check".to_owned(), program: Some(runtime.to_str().unwrap().to_owned()), argv: vec![script.to_str().unwrap().to_owned(), received.to_str().unwrap().to_owned()], cwd: folder.clone(), env: vec![("SEMIO_BUILD_MODE".to_owned(), "prototype".to_owned())] };
+     let code = super::super::execute(vec![step], "en", &mut None, &|| false, &|_| Ok(()), Some(&authority));
+     assert_eq!(code, 0);
+     let capabilities: Value = serde_json::from_str(&std::fs::read_to_string(&received).unwrap()).unwrap();

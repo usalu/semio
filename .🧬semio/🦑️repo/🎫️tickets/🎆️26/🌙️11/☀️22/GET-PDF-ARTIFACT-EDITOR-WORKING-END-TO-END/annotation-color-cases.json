@@ -1,0 +1,46 @@
+{
+  "cases": [
+    {
+      "name": "gray annotation, no-op green edit",
+      "pdfColor": [
+        0.5
+      ],
+      "expectedDisplayedRGB": [
+        0.5,
+        0.5,
+        0.5
+      ],
+      "edit": {
+        "channel": "green",
+        "value": 0.5
+      },
+      "expectedRGB": [
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "rgb annotation, blue edit",
+      "pdfColor": [
+        0.2,
+        0.4,
+        0.6
+      ],
+      "expectedDisplayedRGB": [
+        0.2,
+        0.4,
+        0.6
+      ],
+      "edit": {
+        "channel": "blue",
+        "value": 0.8
+      },
+      "expectedRGB": [
+        0.2,
+        0.4,
+        0.8
+      ]
+    }
+  ]
+}

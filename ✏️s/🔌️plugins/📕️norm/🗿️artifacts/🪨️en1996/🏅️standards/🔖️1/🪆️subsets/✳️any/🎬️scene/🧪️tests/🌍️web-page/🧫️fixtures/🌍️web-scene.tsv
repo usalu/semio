@@ -1,0 +1,80 @@
+edit	part	change	utilisation	style
+	project-site	opened	-	Normal
+	wall-north	opened	0.80	Normal
+	wall-north:annex-e	opened	0.16	Normal
+	wall-north:arch-thrust	opened	0.01	Normal
+	wall-north:chase-chase-1	opened	0.67	Normal
+	wall-north:cracked-mid	opened	0.07	Normal
+	wall-north:cracked-top	opened	0.08	Normal
+	wall-north:fire-field	opened	-	Normal
+	wall-north:lateral-strip	opened	0.16	Normal
+	wall-north:mortar	opened	-	Normal
+	wall-north:phi-field	opened	0.08	Normal
+	wall-north:resultant-bottom	opened	0.06	Normal
+	wall-north:resultant-top	opened	0.08	Normal
+	wall-north:slab-top	opened	0.27	Normal
+	wall-north:support-base	opened	-	Normal
+	wall-north:support-left	opened	-	Normal
+	wall-north:support-right	opened	-	Normal
+	wall-north:units	opened	0.38	Normal
+	wall-north:wind-ulsinz	opened	-	Normal
+	wall-north:yield-1	opened	0.16	Normal
+	wall-north:yield-2	opened	0.16	Normal
+	wall-north:yield-3	opened	0.16	Normal
+	wall-north:yield-4	opened	0.16	Normal
+	wall-north:yield-lines	opened	0.16	Normal
+	wall-north:zone-bottom	opened	0.06	Normal
+	wall-north:zone-mid	opened	0.07	Normal
+	wall-north:zone-top	opened	0.08	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north	utilisation style	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:annex-e	utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:arch-thrust	geometry utilisation	0.15	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:cracked-bottom	new	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:cracked-mid	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:cracked-top	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:lateral-strip	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:mortar	geometry	-	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:phi-field	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:resultant-bottom	geometry utilisation	0.12	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:resultant-top	geometry utilisation	0.14	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:slab-top	geometry utilisation	0.87	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:support-base	geometry	-	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:support-left	geometry	-	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:support-right	geometry	-	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:units	geometry	0.38	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:yield-1	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:yield-2	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:yield-3	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:yield-4	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:yield-lines	geometry utilisation	0.91	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:zone-bottom	geometry utilisation	0.12	Normal
+walls[id=wall-north].thicknessM = 0.115	wall-north:zone-mid	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].thicknessM = 0.115	wall-north:zone-top	geometry utilisation	0.14	Normal
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north	utilisation style	1000000.00	Error
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:cracked-mid	geometry utilisation	0.25	Normal
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:cracked-top	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:phi-field	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:resultant-top	geometry utilisation style	1000000.00	Error
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:slab-top	utilisation style	2.05	Error
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:zone-mid	utilisation	0.25	Normal
+walls[id=wall-north].eccentricityTopM = 0.15	wall-north:zone-top	utilisation style	1000000.00	Error
+walls[id=wall-north].openings + o1	wall-north	geometry	0.80	Normal
+walls[id=wall-north].openings + o1	wall-north:annex-e	utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:arch-thrust	utilisation	0.03	Normal
+walls[id=wall-north].openings + o1	wall-north:cracked-mid	geometry utilisation	0.14	Normal
+walls[id=wall-north].openings + o1	wall-north:cracked-top	geometry utilisation	0.16	Normal
+walls[id=wall-north].openings + o1	wall-north:lateral-strip	utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:mortar	geometry	-	Normal
+walls[id=wall-north].openings + o1	wall-north:opening-o1	new	-	Normal
+walls[id=wall-north].openings + o1	wall-north:phi-field	geometry utilisation	0.16	Normal
+walls[id=wall-north].openings + o1	wall-north:resultant-bottom	geometry utilisation	0.11	Normal
+walls[id=wall-north].openings + o1	wall-north:resultant-top	geometry utilisation	0.16	Normal
+walls[id=wall-north].openings + o1	wall-north:units	geometry	0.38	Normal
+walls[id=wall-north].openings + o1	wall-north:yield-1	geometry utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:yield-2	geometry utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:yield-3	geometry utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:yield-4	geometry utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:yield-lines	geometry utilisation	0.28	Normal
+walls[id=wall-north].openings + o1	wall-north:zone-bottom	geometry utilisation	0.11	Normal
+walls[id=wall-north].openings + o1	wall-north:zone-mid	geometry utilisation	0.14	Normal
+walls[id=wall-north].openings + o1	wall-north:zone-top	geometry utilisation	0.16	Normal

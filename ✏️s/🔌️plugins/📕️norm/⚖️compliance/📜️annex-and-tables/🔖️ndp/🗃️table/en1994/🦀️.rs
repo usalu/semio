@@ -1,20 +1,38 @@
 //! 🗃️ Static NDP rows of en1994 generated from `🔣️.json` by the ticket codegen; sorted by id. Edit the JSON, not this file.
 
 use semio_s_plugin_norm_ndp_model::NdpValue::*;
-use semio_s_plugin_norm_ndp_model::{c, d, NdpEntry};
+use semio_s_plugin_norm_ndp_model::{c, d, own, NdpEntry};
 
 const S0: &str = "EN 1994";
 const S1: &str = "DIN EN 1994/NA";
 const S2: &str = "DIN EN 1994-1-1/NA";
 const S3: &str = "DIN EN 1994-1-2/NA";
-const S4: &str = "DIN EN 1994-2/NA";
+const S4: &str = "EN 1994-1-1";
+const S5: &str = "DIN EN 1994-2/NA";
 
 /// 📊️ Registered NDPs and table cells of en1994.
 pub const ROWS: &[NdpEntry] = &[
-    c("ndp.en1994.1-1.tension-stiffening", S0, "7.4.3 Eq. (7.5)", "factor of the tension-stiffening increment Δσ_s = k f_ctm / (α_st ρ_s) in crack control", Number(0.4), "", "EN 1994-1-1"),
+    c("ndp.en1994.1-1.connection.min-degree", S0, "EN 1994-1-1 6.6.1.2", "least degree of shear connection of equal flanges: max(1 - f_ref/f_y (constant - slope L), floor) up to the span limit [m], 1 above; f_ref [MPa]", Text("floor 0.4; span-limit 25; constant 0.75; slope 0.03; reference-strength 355"), "", S4),
+    c("ndp.en1994.1-1.crack.bar-spacing", S0, "EN 1994-1-1 7.4.3, Table 7.2", "largest bar spacing [mm] per steel stress [MPa] in the columns of w_k [mm], linear between the rows (coded from EN 1992-1-1 Table 7.3N)", Text("wk 0.4 0.3 0.2; 160 300 300 200; 200 300 250 150; 240 250 200 100; 280 200 150 50; 320 150 100 0; 360 100 50 0"), "", S4),
+    c("ndp.en1994.1-1.deflection.variable-divisor", S0, "EN 1990 A1.4.3", "span over the deflection from variable loads", Number(300.0), "", "EN 1990"),
+    c("ndp.en1994.1-1.local-buckling.column", S0, "EN 1994-1-1 6.7.1, Table 6.3", "largest slenderness of the steel wall over ε", Text("filled 52; partially-encased 44; otherwise 40"), "", S4),
+    c("ndp.en1994.1-1.ltb.imperfection", S0, "EN 1993-1-1 6.3.2.2, Tables 6.3 and 6.4", "imperfection factor α_LT up to and above the limit of h/b, and the slenderness of the plateau", Text("rolled 0.21 0.34; welded 0.49 0.76; depth-limit 2; plateau 0.2"), "", "EN 1993-1-1"),
+    c("ndp.en1994.1-1.materials.stud-fu-max", S0, "EN 1994-1-1 6.6.3.1", "largest f_u of a stud in P_Rd [MPa]", Number(500.0), "", S4),
+    c("ndp.en1994.1-1.patch.resistance", S0, "EN 1993-1-5 6 and 7.2", "resistance of the web to transverse forces: k_F = a + b (h_w/a)², F_cr factor, m_2 factor, slenderness from which m_2 counts, χ_F = c/λ_F, interaction factor and limit with bending", Text("buckling 6 2; critical 0.9; stretch 0.02; slenderness 0.5; reduction 0.5; interaction 0.8 1.4"), "", "EN 1993-1-5"),
+    c("ndp.en1994.1-1.rebar.stress-share", S0, "EN 1992-1-1 7.2(5)", "largest steel stress over f_yk under the characteristic combination", Number(0.8), "", "EN 1992-1-1"),
+    c("ndp.en1994.1-1.shear-buckling.eta", S0, "EN 1993-1-5 5.1(2)", "η up to and above the strength limit [MPa] and the factor of ε/η in the slenderness limit of the web", Text("eta 1.2 1; strength-limit 460; slenderness 72"), "", "EN 1993-1-5"),
+    c("ndp.en1994.1-1.sheeting.deflection-divisor", S0, "EN 1994-1-1 9.6", "span over the deflection of the sheeting as formwork", Number(180.0), "", S4),
+    c("ndp.en1994.1-1.slab.min-thickness", S0, "EN 1994-1-1 9.2.1", "least overall and concrete thickness of a composite slab [mm]", Text("overall 80; concrete 50"), "", S4),
+    c("ndp.en1994.1-1.slab.min-top-reinforcement", S0, "EN 1994-1-1 9.8.1(2)", "least top reinforcement over a support of a slab over the concrete area above the ribs", Number(0.002), "", S4),
+    c("ndp.en1994.1-1.slab.punching", S0, "EN 1994-1-1 9.7.5 and 9.7.6 with EN 1992-1-1 6.2.2 and 6.4.4", "shear resistance of the slab: C_Rd,c γ_C, factor of v_min, size [mm] and limit of k, limit of ρ, distance of the critical perimeter over d_p", Text("strength 0.18; minimum 0.035; size 200; size-limit 2; ratio-limit 0.02; perimeter 2"), "", S4),
+    c("ndp.en1994.1-1.strain.limits", S0, "EN 1994-1-1 6.2.1.4", "strains of the moment-curvature calculation [‰]: end of the concrete parabola, concrete, steel", Text("parabola 2; concrete 3.5; steel 20"), "", S4),
+    c("ndp.en1994.1-1.stud.max-spacing", S0, "EN 1994-1-1 6.6.5.5", "largest longitudinal stud spacing: factor of h_c and limit [mm]", Text("slab-factor 6; limit 800"), "", S4),
+    c("ndp.en1994.1-1.tension-stiffening", S0, "7.4.3 Eq. (7.5)", "factor of the tension-stiffening increment Δσ_s = k f_ctm / (α_st ρ_s) in crack control", Number(0.4), "", S4),
     c("ndp.en1994.1-2.alpha-unexposed", S0, "EN 1991-1-2 3.2", "alpha_c,unexposed", Number(9.0), "W/m2K", S2),
+    own("ndp.en1994.1-2.assumed-fire-load-ratio", S0, "own assumption, no clause", "eta_fi", Number(0.65), Number(0.65), "", "Load ratio used only when the beam has no demand at ambient temperature, so that the critical temperature can still be shown; the check is never a proof.", "Lastausnutzungsgrad nur für Träger ohne Beanspruchung bei Normaltemperatur, damit die kritische Temperatur gezeigt werden kann; der Nachweis gilt damit nie als erbracht."),
     c("ndp.en1994.1-2.buckling-curve", S0, "EN 1994-1-2", "1-2.buckling-curve", Unset, "", S3),
     c("ndp.en1994.1-2.concrete-conduction", S0, "EN 1994-1-2", "1-2.concrete-conduction", Unset, "", S3),
+    c("ndp.en1994.1-2.critical-temperature", S0, "EN 1993-1-2 4.2.4", "critical temperature θ_cr = factor ln(1/(scale μ_0^exponent) - 1) + offset, μ_0 at least the minimum", Text("factor 39.19; scale 0.9674; exponent 3.833; offset 482; minimum 0.013"), "", "EN 1993-1-2"),
     c("ndp.en1994.1-2.eps-c1-theta", S0, "EN 1994-1-2", "1-2.eps-c1-theta", Unset, "", S3),
     c("ndp.en1994.1-2.heff", S0, "EN 1994-1-2 4.3.2", "h_eff", Unset, "m", S3).at("4.3.2"),
     c("ndp.en1994.1-2.interaction", S0, "EN 1994-1-2", "1-2.interaction", Unset, "", S3),
@@ -47,14 +65,19 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1994.1-2.ks.hot.800", S0, "EN 1992-1-2 Table 3.2a", "k_s,theta hot rolled 800 C", Number(0.11), "", S2).at("Table 3.2a"),
     c("ndp.en1994.1-2.ks.hot.900", S0, "EN 1992-1-2 Table 3.2a", "k_s,theta hot rolled 900 C", Number(0.06), "", S2).at("Table 3.2a"),
     c("ndp.en1994.1-2.rho-concrete", S0, "EN 1994-1-2 3.3.2", "rho_c", Number(2300.0), "kg/m3", S3).at("3.3.2"),
+    c("ndp.en1994.1-2.slab.insulation-thickness", S0, "EN 1994-1-2 D.4", "least effective slab thickness of the insulation criterion [mm]", Text("R30 60; R60 80; R90 100; R120 120"), "", "EN 1994-1-2"),
     c("ndp.en1994.1-2.stiffness-phi", S0, "EN 1994-1-2", "1-2.stiffness-phi", Unset, "", S3),
     c("ndp.en1994.1-2.surface-exchange", S0, "EN 1994-1-2", "1-2.surface-exchange", Unset, "", S3),
     c("ndp.en1994.1-2.tables", S0, "EN 1994-1-2", "1-2.tables", Unset, "", S3),
     c("ndp.en1994.2.end-plate-bearing", S0, "6.6.5", "F_Rdu", Unset, "", S2),
     c("ndp.en1994.2.fatigue-tension-stiffening", S0, "6.8.5.4", "factor of the tension-stiffening increment Δσ_s in the reinforcement fatigue stress range of a bridge", Number(0.2), "", "EN 1994-2"),
+    c("ndp.en1994.2.fatigue.damage-equivalence", S0, "EN 1994-2 6.8 with EN 1993-2 9.5.2", "damage equivalence factors of fatigue load model 3: spans [m] of the first and last value; λ_1 and λ_max in the span (λ_max falls up to its own span) and beside a support (with a middle value at the turning span); λ_v,1 of studs; lorries [10⁶] of the design life for which λ_2 λ_3 = 1; slopes of steel and studs; share of the span that counts as beside a support", Text("span 10 80; midspan 2.55 1.85; midspan-limit 2.5 2; midspan-limit-span 25; support 2 1.7 2.2; support-limit 1.8 2.7; support-turn 30; stud 1.55; crossings 50; steel-slope 5; stud-slope 8; zone 0.15"), "", "EN 1994-2"),
+    c("ndp.en1994.2.fatigue.detail-categories", S0, "EN 1993-1-9 Tables 8.1 to 8.5", "detail category Δσ_C [MPa], its cycles [10⁶] and the slope of the curve", Text("stud-welded 80; shear-connector 71; reinforcement 90; flange-butt-weld 71; cycles 2; slope 3"), "", "EN 1993-1-9"),
+    c("ndp.en1994.2.fatigue.stud-curve", S0, "EN 1994-2 6.8.3", "fatigue strength curve of a stud: Δτ_C [MPa], its cycles [10⁶] and the slope", Text("category 90; cycles 2; slope 8"), "", "EN 1994-2"),
+    d("ndp.en1994.2.lm1.lanes", S0, "EN 1991-2 4.2.3 and 4.3.2, Table 4.2", "characteristic axle load [kN] and area load [kN/m²] of lanes 1 to 3 and the lane width [m]", Text("axle 300 200 100; area 9 2.5 2.5; width 3"), Text("axle 240 160 80; area 9 2.5 2.5; width 3"), "", "EN 1991-2"),
     d("ndp.en1994.2.min-transverse-reinforcement", S0, "6.6.6.3", "rho_t", Number(0.002), Unset, "", S2),
-    c("ndp.en1994.2.rebar-fatigue-range", S0, "EN 1994-2", "2.rebar-fatigue-range", Unset, "", S4),
-    c("ndp.en1994.2.shear-lag", S0, "EN 1994-2", "2.shear-lag", Unset, "", S4),
+    c("ndp.en1994.2.rebar-fatigue-range", S0, "EN 1994-2", "2.rebar-fatigue-range", Unset, "", S5),
+    c("ndp.en1994.2.shear-lag", S0, "EN 1994-2", "2.shear-lag", Unset, "", S5),
     d("ndp.en1994.2.stud-cross-spacing", S0, "6.6.5", "e_t/d", Number(2.5), Unset, "", S2),
     d("ndp.en1994.2.stud-edge-distance", S0, "6.6.5", "e_D", Number(0.02), Unset, "m", S2),
     c("ndp.en1994.c-01.1", S0, "1.1", "?", Unset, "", S1),
@@ -94,12 +117,12 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1994.c-42.1", S0, "7.4.2", "?", Unset, "", S1),
     c("ndp.en1994.c-45.1", S0, "3.2", "?", Unset, "", S3),
     c("ndp.en1994.c-46.1", S0, "Table 4.1", "ηfi", Unset, "", S3),
-    c("ndp.en1994.c-49.1", S0, "5.4", "?", Unset, "", S4),
-    c("ndp.en1994.c-50.1", S0, "6.2", "?", Unset, "", S4),
-    c("ndp.en1994.c-51.1", S0, "6.4", "?", Unset, "", S4),
-    c("ndp.en1994.c-53.1", S0, "6.6.2", "?", Unset, "", S4),
-    c("ndp.en1994.c-53.2", S0, "6.6.2", "?", Unset, "", S4),
-    c("ndp.en1994.c-54.1", S0, "6.6.5", "?", Unset, "", S4),
+    c("ndp.en1994.c-49.1", S0, "5.4", "?", Unset, "", S5),
+    c("ndp.en1994.c-50.1", S0, "6.2", "?", Unset, "", S5),
+    c("ndp.en1994.c-51.1", S0, "6.4", "?", Unset, "", S5),
+    c("ndp.en1994.c-53.1", S0, "6.6.2", "?", Unset, "", S5),
+    c("ndp.en1994.c-53.2", S0, "6.6.2", "?", Unset, "", S5),
+    c("ndp.en1994.c-54.1", S0, "6.6.5", "?", Unset, "", S5),
     d("ndp.en1994.deflection-divisor", S0, "EN 1990 A1.4", "deflection span divisor", Number(250.0), Number(300.0), "", S2),
     c("ndp.en1994.e1-12.1", S0, "7. Worked Examples EN 1994 (hand-checked)", "?", Unset, "", S1),
     c("ndp.en1994.e1-13.1", S0, "7. Worked Examples EN 1994 (hand-checked)", "?", Unset, "", S1),
@@ -107,7 +130,7 @@ pub const ROWS: &[NdpEntry] = &[
     c("ndp.en1994.e2-12.3", S0, "8. Worked Examples EN 1999 (hand-checked)", "?", Unset, "", S1),
     c("ndp.en1994.gamma-ap", S0, "EN 1994-1-1 9.7.2 / EN 1993-1-3", "γ_ap", Number(1.0), "", S2),
     c("ndp.en1994.gamma-c", S0, "EN 1994-1-1 2.4.1.2", "γ_C", Number(1.5), "", S2),
-    d("ndp.en1994.gamma-mf", S0, "EN 1994-2 6.8.2", "γ_Mf bridge steel fatigue", Number(1.15), Number(1.35), "", S4),
+    d("ndp.en1994.gamma-mf", S0, "EN 1994-2 6.8.2", "γ_Mf bridge steel fatigue", Number(1.15), Number(1.35), "", S5),
     c("ndp.en1994.gamma-s", S0, "EN 1994-1-1 2.4.1.2", "γ_S", Number(1.15), "", S2),
     c("ndp.en1994.gamma-v", S0, "EN 1994-1-1 2.4.1.2", "γ_V", Number(1.25), "", S2),
     c("ndp.en1994.gamma-vs", S0, "EN 1994-1-1 9.7.3(4)", "γ_VS", Number(1.25), "", S2),

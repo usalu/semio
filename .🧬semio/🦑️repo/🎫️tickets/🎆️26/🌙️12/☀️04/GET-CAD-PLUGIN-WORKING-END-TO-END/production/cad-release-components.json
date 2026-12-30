@@ -1,0 +1,36 @@
+{
+  "cad": {
+    "package": "semio-hub-cad-component",
+    "packageId": "semio:cad",
+    "owner": "🌎️hub/🧩️compositions/📐️cad/🧩️component",
+    "directory": "📐️cad"
+  },
+  "cad-extension-aec-building": {
+    "package": "semio-s-plugin-cad-aec-building-component",
+    "packageId": "semio:cad-extension-aec-building",
+    "owner": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏢️aec-building/🧩️component",
+    "directory": "🏢️cad-extension-aec-building",
+    "extends": "cad"
+  },
+  "cad-extension-aec-building-energy": {
+    "package": "semio-s-plugin-cad-aec-energy-component",
+    "packageId": "semio:cad-extension-aec-building-energy",
+    "owner": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🔥️aec-building-energy/🧩️component",
+    "directory": "🔥️cad-extension-aec-building-energy",
+    "extends": "cad"
+  },
+  "cad-extension-aec-building-structure": {
+    "package": "semio-s-plugin-cad-aec-structure-component",
+    "packageId": "semio:cad-extension-aec-building-structure",
+    "owner": "✏️s/🔌️plugins/📐️cad/🧩️extensions/🏛️aec-building-structure/🧩️component",
+    "directory": "🏟️cad-extension-aec-building-structure",
+    "extends": "cad"
+  },
+  "cad-extension-spatial-shape": {
+    "package": "semio-s-plugin-cad-spatial-shape-component",
+    "packageId": "semio:cad-extension-spatial-shape",
+    "owner": "✏️s/🔌️plugins/📐️cad/🧩️extensions/📐️spatial-shape/🧩️component",
+    "directory": "🔷️cad-extension-spatial-shape",
+    "extends": "cad"
+  }
+}

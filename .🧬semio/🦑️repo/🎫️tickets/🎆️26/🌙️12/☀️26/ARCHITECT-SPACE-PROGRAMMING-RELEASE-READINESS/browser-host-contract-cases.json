@@ -1,0 +1,1 @@
+{"required":["programs","primaryApp","instance","beforeReplace","attach","publish","close","destroy","transfer"],"removed":["currentProgram","activeKey","activeWriter","captureRevision"]}

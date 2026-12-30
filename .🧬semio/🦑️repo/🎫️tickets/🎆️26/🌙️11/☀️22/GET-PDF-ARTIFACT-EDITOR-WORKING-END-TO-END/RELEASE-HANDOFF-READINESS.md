@@ -1,0 +1,9 @@
+# Release handoff readiness receipt
+
+The optional ticket-only command is:
+
+`repo tools exec --light node -- <ticket>/release-handoff-readiness.mjs <capture-name> <site-name> <run-prefix>`
+
+It calls the existing actual `reconcile-pages-acceptance.mjs` implementation, whose watcher plan includes all default groups and whose job evidence checks are local. It independently verifies the captured compiler result, core component, full sealed static site and capture digest using `readStaticRelease`. It repeats both operations, compares the complete outcomes and identities, and only then calls `publishVerifiedReceipt`. The output is the deterministic `🗑️generated/<capture>-<prefix>-handoff.json`, with site, capture, component, site hash and each group and evidence; atomic hard-link publication permits an identical retry and refuses different existing content. The generated directory must be physical. The command does not write the site or deployment checkout or touch the active watcher. The reconciler gained only an export; its CLI and watcher are unchanged.
+
+Validation: combined Node tests passed 31/31 (run 20261228T060634562Z-70576-o6b1bi), including drift, incomplete/failed groups, receipt conflicts, and custody negative controls. Four neutral cases also passed an independent Python standard-library oracle (run 20261228T060634560Z-70577-8uwnmj). The first focused test was red before implementation (run 20261228T060523137Z-64367-piym9s). This is a detached test with injected phase controls; no real candidate receipt has been issued, and the Python oracle is independent but not a third-party library. Reconciliation and authority checks are sequential, not a filesystem-wide transaction: a later edit after the last check is outside the receipt's snapshot claim. Consumers must revalidate before a deployment action.

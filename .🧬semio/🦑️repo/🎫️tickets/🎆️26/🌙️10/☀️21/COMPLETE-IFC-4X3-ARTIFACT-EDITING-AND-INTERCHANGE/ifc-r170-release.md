@@ -1,0 +1,9 @@
+# R170 standalone IFC release
+
+The Pages checkout at /Users/ueli/Documents/ifc.semio-tech.com contains R170. Manifest `878c72ec8bda6ac503d7fd94b7bf4b03c2d20cc65cf7847289db38e06d5acaf2` covers eight files and 6,460,764 bytes. Staging and independent checkout verification passed in 20261229T121118781Z-88073-n09mey and 20261229T121124587Z-88205-zffi94.
+
+Unapplied inspector changes now participate in browser unload protection. The capture listener can arm protection synchronously for relevant input and reconciles after the target handler or default reset. Deliberately cancelled resets and edits made after a reset keep their protection. Reverted or discarded drafts detach the handler once no accepted edits or other drafts remain. Unrelated search input does not arm it. [Source tests and audit](ifc-unload-inspector-report.md)
+
+The exact package reproduced the R169 IFC2X3 failure and passed the replacement regression in R170 (20261229T120525746Z-78799-rn8zh9 and 20261229T120926450Z-85010-8ye1bq). This uses the real packaged earlier-edition Worker plus JSDOM unload event dispatch. It covers IFC2X3 and IFC4.3 properties, reverting, Keep, Discard and authoring reset. Chromium retained the prior IFC2X3 model and its unapplied property through an attempted reload. The automation did not expose a JavaScript dialog. After the property was reverted to its original value, Chromium reloaded immediately to the start screen. Back-forward cache hit rate was not measured.
+
+The two candidate packages matched the ordinary build (20261229T120911345Z-84650-h8s2bv, 20261229T120911344Z-84652-075u7v, 20261229T120926449Z-85009-53l0dd and 20261229T121118674Z-88062-lfjjvy). Ordinary TypeScript passed (20261229T121051008Z-87341-d0rr9z). The property option stability regression still passed (20261229T121050996Z-87340-zt6wcu). The exact two-source plan `09ee4f34721beedd1914a399cfcbb6456e4f54920611d23020d2790dd34d8315` was applied in 20261229T121050722Z-87306-uknc4d.

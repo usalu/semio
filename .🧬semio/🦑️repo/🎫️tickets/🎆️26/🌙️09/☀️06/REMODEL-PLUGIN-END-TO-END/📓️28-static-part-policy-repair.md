@@ -1,0 +1,5 @@
+# Static-site part policy repair
+
+Restored `🌐️static-site/📐️policy/🟦️.ts`, which both the packer and browser routes import. It reads the browser-safe authored packed JSON directly: the default part extent is 8,388,608 bytes, and valid part sizes are positive safe integers no greater than the existing 100,000,000-byte host-file limit. The current packed producer permits the same bound and the packed loader rejects parts above it. This adds no new host limit or runtime dependency.
+
+The neutral boundary corpus and independent SQLite oracle cover the minimum, default, maximum, over-maximum, fractional, unsafe and nonnumeric values, and exercise refusal through both route reader and packer. The new focused test passed with 36 assertions. The real pack and cache/routes suites passed 28 tests and 135 assertions; a long temporary prefix in the pre-existing gzip-scan fixture was shortened to stay within the repository path boundary when run inside the ticket. The actual candidate module now imports successfully via managed Bun, and strict standalone TypeScript checking of the policy passes. No site publication or native build was run.

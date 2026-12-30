@@ -1,0 +1,20 @@
+{
+  "first": {
+    "surfaceId": "lowpoly.play.uv",
+    "windowId": "lowpoly-uv",
+    "camera": {
+      "x": 12,
+      "y": -8,
+      "zoom": 1.75
+    }
+  },
+  "second": {
+    "surfaceId": "lowpoly.play.uv",
+    "windowId": "uv-second",
+    "camera": {
+      "x": -3,
+      "y": 6,
+      "zoom": 2.5
+    }
+  }
+}

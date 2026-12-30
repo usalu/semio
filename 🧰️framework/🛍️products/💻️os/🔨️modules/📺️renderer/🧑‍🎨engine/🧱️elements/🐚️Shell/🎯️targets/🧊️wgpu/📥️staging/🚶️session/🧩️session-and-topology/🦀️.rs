@@ -198,6 +198,25 @@ impl<'ctx> SessionCtx<'ctx> {
         Some(Ok(()))
     }
 
+    /// 🗄️ Reconciles the visible command draft with focus and the mounted app roster.
+    pub fn sync_command_drafts(&mut self) {
+        use semio_renderer_wgpu_shell_commands::CommandDraftOwner;
+        let mut live: Vec<_> = self.docs.session.iter().map(CommandDraftOwner::from).collect();
+        if self.plugins.space_mode {
+            let panel = self.docs.session.as_ref().and_then(|session| panel_state_from_view(&session.view_state).ok().flatten());
+            if let Some(panel) = panel {
+                live.extend(panel.spawned_apps.into_iter().map(|app| CommandDraftOwner {
+                    plugin_id: app.plugin_id, app_id: app.app_id, instance_id: app.instance_id,
+                }));
+            } else {
+                live.extend(self.docs.spawned_session.iter().map(CommandDraftOwner::from));
+            }
+        }
+        let owner = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins)
+            .map(CommandDraftOwner::from).filter(|owner| live.contains(owner));
+        self.commands.parked_command_drafts.reconcile(owner, &live, &mut self.commands.expanded_command_id, &mut self.commands.staged_command_args);
+    }
+
     pub fn sync_dock(&mut self) {
         if let Some(session) = &self.docs.session {
             let owner=(session.plugin_id.clone(),session.instance_id,session.app.id.clone());
@@ -208,7 +227,9 @@ impl<'ctx> SessionCtx<'ctx> {
             let mode_layout = incoming_layout.map(dock_mode_layout_identity);
             let input_changed = owner_changed || self.dock.dock_input_identity.as_ref().is_none_or(|input| input.mode_layout != mode_layout || input.roster != roster);
             let before = self.dock.dock.collect_window_ids();
+            let previous_kinds = (source_changed || input_changed).then(|| self.dock.dock.window_instances());
             let rebuilt = source_changed || (incoming_layout.is_none() && input_changed);
+            if source_changed || input_changed { self.docs.revoke_native_window_scopes(); }
             if rebuilt {
                 for id in &before { self.chrome.chrome_build.agent.retire_window_reads(id); }
                 let maximized = self.dock.dock.maximized_stack.clone();
@@ -265,12 +286,21 @@ impl<'ctx> SessionCtx<'ctx> {
             self.windows.window_title_overrides.retain(|window_id, title| title.plugin_id == owner.0 && title.app_id == owner.2 && title.app_instance_id == owner.1 && live.contains(window_id));
             if owner_changed { self.dock.tree_windows.reset_table_viewports(); }
             self.dock.dock_instance_owner = Some(owner);
-            if source_changed || input_changed {
-                for id in before {
-                    if replaced || !live.contains(&id) { self.retire_window_controls(&id); }
+            if let Some(previous_kinds) = previous_kinds {
+                for (id, kind) in previous_kinds {
+                    if replaced || self.dock.dock.window_kind_id(&id) != Some(kind.as_str()) {
+                        self.retire_window_controls(&id);
+                    }
                 }
             }
             for window_id in live {
+                self.windows.window_control_mounts.admit(&window_id);
+                if let Some(session) = self.docs.session.as_ref() {
+                    let kind = self.dock.dock.window_kind_id(&window_id).and_then(|id| session.app.window_kinds.iter().find(|kind| kind.id == id));
+                    if let Some(kind) = kind {
+                        self.windows.admit_window_utility(&window_id, || WindowState::initial_utility(&window_id, kind, session.view_state.active_tool_id.as_deref()));
+                    }
+                }
                 if let Some(template_id) = self.dock.dock.window_template_id(&window_id) {
                     self.windows.world_projection_template.entry(window_id).or_insert_with(|| template_id.to_string());
                 }
@@ -289,6 +319,7 @@ impl<'ctx> SessionCtx<'ctx> {
             self.dock.agent_window_owners.clear();
             self.dock.dock_input_identity = None;
         }
+        self.sync_command_drafts();
     }
 
     /// 🪟️ The host-owned fields every refresh restamps onto the session's view state — including the tree windows this shell's

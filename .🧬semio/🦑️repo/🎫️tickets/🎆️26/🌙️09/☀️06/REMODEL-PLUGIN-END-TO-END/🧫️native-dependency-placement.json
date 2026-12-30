@@ -1,0 +1,5 @@
+[
+  {"sent":["browser-site", "remodel", "release"],"parent":"registered","child":"registered"},
+  {"sent":["browser-site", "remodel", "release", "--compiler-placement=repository"],"parent":"repository","child":"repository"},
+  {"sent":["browser-site", "remodel", "release", "--compiler-placement=repository"],"parent":"registered","child":null}
+]

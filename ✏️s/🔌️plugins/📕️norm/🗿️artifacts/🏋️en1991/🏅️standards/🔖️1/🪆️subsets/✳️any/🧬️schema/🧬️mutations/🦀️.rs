@@ -5,7 +5,6 @@
 extern crate semio_os_kernel as dsl;
 extern crate semio_os_kernel as protocol;
 extern crate semio_os_kernel as store;
-extern crate semio_framework_schema as framework_schema;
 extern crate semio_framework_value_derive as value_derive;
 
 use semio_s_artifact_norm_en1991_diff::En1991Diff;
@@ -147,6 +146,7 @@ pub const KINDS: &[&str] = &[
     "change-assumed-h-net",
     "change-fire-compartment-area",
     "change-fire-compartment-height",
+    "change-fire-enclosing-area",
     "change-fire-opening-factor",
     "change-fire-thermal-inertia",
     "change-fire-occupancy",

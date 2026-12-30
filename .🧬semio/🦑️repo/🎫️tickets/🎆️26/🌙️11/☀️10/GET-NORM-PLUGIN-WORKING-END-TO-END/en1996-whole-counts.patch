@@ -1,0 +1,180 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
+index f11c4be..1bcab20 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🔣️.json
+@@ -280,7 +280,9 @@
+       "confidence": "medium",
+       "note": "dimensionless by name",
+       "unit": "1",
+-      "unitId": "One"
++      "unitId": "One",
++      "min": 1.0,
++      "max": 5.0
+     },
+     {
+       "key": "col_a_m2",
+@@ -651,7 +653,9 @@
+       "confidence": "medium",
+       "note": "dimensionless by name",
+       "unit": "1",
+-      "unitId": "One"
++      "unitId": "One",
++      "min": 0.0,
++      "max": 2.0
+     },
+     {
+       "key": "fvk0_pa",
+@@ -753,7 +757,9 @@
+       "confidence": "high",
+       "note": "dimensionless by name",
+       "unit": "1",
+-      "unitId": "One"
++      "unitId": "One",
++      "min": 1.0,
++      "max": 4.0
+     },
+     {
+       "key": "h_m",
+@@ -1535,7 +1541,9 @@
+       "confidence": "high",
+       "note": "dimensionless by name",
+       "unit": "1",
+-      "unitId": "One"
++      "unitId": "One",
++      "min": 0.0,
++      "max": 4.0
+     },
+     {
+       "key": "sigma_d_pa",
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
+index 35c2bf0..3827c59 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/📚️inputs/🦀️.rs
+@@ -26,7 +26,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("chase_depth_m", "Chase depth", "Schlitztiefe", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("chase_length_m", "Chase or recess length", "Schlitz- oder Aussparungslänge", UnitId::Metre).range(0.0, 10000.0),
+     InputSpec::number("chase_width_m", "Chase or recess width", "Schlitz- oder Aussparungsbreite", UnitId::Metre).range(0.0, 10000.0),
+-    InputSpec::number("class", "Execution class", "Ausführungsklasse", UnitId::One),
++    InputSpec::number("class", "Execution class", "Ausführungsklasse", UnitId::One).range(1.0, 5.0),
+     InputSpec::number("col_a_m2", "Confining column cross-section area", "Querschnittsfläche der Einfassungsstütze", UnitId::SquareMetre).range(1e-06, 1000000.0),
+     InputSpec::number("col_as_m2", "Confining column reinforcement area", "Bewehrungsfläche der Einfassungsstütze", UnitId::SquareMetre).range(0.0, 1000000.0),
+     InputSpec::number("col_min_m", "Minimum column dimension", "Kleinstes Stützenmaß", UnitId::Metre).range(0.001, 10000.0),
+@@ -54,7 +54,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("flanges", "Number of flanges", "Anzahl der Flansche", UnitId::One).range(0.0, 100.0),
+     InputSpec::number("fm_pa", "Mortar compressive strength f_m", "Mörteldruckfestigkeit f_m", UnitId::Pascal).range(1.0, 1000000000000.0),
+     InputSpec::number("fpk_pa", "Characteristic prestressing steel strength f_pk", "Charakteristische Spannstahlfestigkeit f_pk", UnitId::Pascal).range(1.0, 1000000000000.0),
+-    InputSpec::number("frost_class", "Frost resistance class", "Frostwiderstandsklasse", UnitId::One),
++    InputSpec::number("frost_class", "Frost resistance class", "Frostwiderstandsklasse", UnitId::One).range(0.0, 2.0),
+     InputSpec::number("fvk0_pa", "Initial shear strength f_vk0", "Haftscherfestigkeit f_vk0", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("fvk_pa", "Characteristic shear strength f_vk", "Charakteristische Schubfestigkeit f_vk", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("fxk1_pa", "Flexural strength f_xk1 (parallel to bed joints)", "Biegezugfestigkeit f_xk1 (parallel zur Lagerfuge)", UnitId::Pascal).range(0.0, 1000000000000.0),
+@@ -62,7 +62,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("fyd_pa", "Design yield strength f_yd", "Bemessungsstreckgrenze f_yd", UnitId::Pascal).range(0.0, 1000000000000.0),
+     InputSpec::number("gamma_m", "Partial factor γ_M", "Teilsicherheitsbeiwert γ_M", UnitId::One).range(0.001, 100.0),
+     InputSpec::number("gamma_soil_n_m3", "Unit weight of the soil γ", "Wichte des Bodens γ", UnitId::NewtonPerCubicMetre).range(0.0, 1000000.0),
+-    InputSpec::number("group", "Masonry unit group", "Steingruppe", UnitId::One),
++    InputSpec::number("group", "Masonry unit group", "Steingruppe", UnitId::One).range(1.0, 4.0),
+     InputSpec::number("h_m", "Wall height h", "Wandhöhe h", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("h_trib_m", "Tributary height", "Einflusshöhe", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("h_wall_m", "Wall height", "Wandhöhe", UnitId::Metre).range(0.001, 10000.0),
+@@ -122,7 +122,7 @@ pub static VOCABULARY: &[InputSpec] = &[
+     InputSpec::number("ring_tie_n", "Ring beam tie force", "Zugkraft des Ringbalkens", UnitId::Newton).range(0.0, 1000000000000.0),
+     InputSpec::number("s_anchor_m", "Anchor spacing", "Ankerabstand", UnitId::Metre).range(0.001, 10000.0),
+     InputSpec::number("s_m", "Spacing s", "Abstand s", UnitId::Metre).range(0.001, 10000.0),
+-    InputSpec::number("sides", "Number of supported sides", "Anzahl der gehaltenen Ränder", UnitId::One),
++    InputSpec::number("sides", "Number of supported sides", "Anzahl der gehaltenen Ränder", UnitId::One).range(0.0, 4.0),
+     InputSpec::number("sigma_d_pa", "Design compressive stress σ_d", "Bemessungsdruckspannung σ_d", UnitId::Pascal),
+     InputSpec::number("sigma_pa", "Compressive stress σ", "Druckspannung σ", UnitId::Pascal),
+     InputSpec::number("sigma_s_pa", "Reinforcement stress σ_s", "Bewehrungsspannung σ_s", UnitId::Pascal),
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🦀️.rs
+index 2f683dc..ce6c91f 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🦀️.rs
+@@ -3,6 +3,25 @@
+ use super::*;
+ use semio_s_plugin_norm_compliance::design_case::{self, CaseCatalogue, CaseEntry, CaseIssue, DesignCase, InputSpec};
+ 
++/// 🔢️ The inputs that are counts, classes or minutes: only a whole number has a meaning, and a fraction is refused instead of rounded.
++pub const WHOLE_INPUTS: &[&str] = &["class", "flanges", "frost_class", "group", "rei", "sides", "storeys"];
++
++/// 🔢️ One failing row per input of [`WHOLE_INPUTS`] that holds a fraction.
++fn fractions(entry: &CaseEntry, annex: AnnexChoice, case: &DesignCase) -> Vec<CheckResult> {
++    let fractional = case.values.numbers.iter().filter(|(key, value)| WHOLE_INPUTS.contains(&key.as_str()) && value.fract() != 0.0);
++    fractional
++        .map(|(key, value)| {
++            let label = super::case_inputs::VOCABULARY.iter().find(|spec| spec.key == key).map_or_else(|| loc(key, key), |spec| loc(spec.en, spec.de));
++            CheckResult::assess(format!("case.{}.input.{}.{key}", entry.id.to_ascii_lowercase(), case.id), entry.part, clause(entry.part, &format!("§{}", entry.clause), entry.clause), case.subject(), loc(&format!("{} – input {key}", entry.en), &format!("{} – Eingabe {key}", entry.de)))
++                .annex(annex)
++                .status(CheckStatus::Fail)
++                .explanation(loc(&format!("Input {key} = {value} is not a whole number; the case is not calculated."), &format!("Die Eingabe {key} = {value} ist keine ganze Zahl; der Fall wird nicht berechnet.")))
++                .remedy(Remedy::advisory(SubjectRef::new(&case.id, design_case::input_path(&case.id, key, true), label), loc(&format!("Enter a whole number for {key}."), &format!("Für {key} eine ganze Zahl eingeben."))))
++                .build()
++        })
++        .collect()
++}
++
+ /// 📚️ The catalogue as a [`CaseCatalogue`].
+ pub struct En1996Cases;
+ 
+@@ -38,7 +57,8 @@ impl CaseCatalogue for En1996Cases {
+         if design_case::issues::<Self>(entry, &case.values).iter().any(|issue| matches!(issue, CaseIssue::OutOfRange { .. })) {
+             return Vec::new();
+         }
+-        evaluate_case(entry.id, &case_input(annex, case))
++        let refused = fractions(entry, annex, case);
++        if refused.is_empty() { evaluate_case(entry.id, &case_input(annex, case)) } else { refused }
+     }
+ }
+ 
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
+index 9f62385..3b5b2e0 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🗂️cases/🧪️tests/🔬️unit/🦀️.rs
+@@ -100,3 +100,34 @@ fn every_range_and_every_bed_joint_band_is_ordered() {
+         assert!(0.0 < min && min < max, "{min} {max}");
+     }
+ }
++
++/// 🔢️ Every count, class and duration of a design case is a whole number within its range: a value outside it or a fraction names the input in both languages and calculates nothing, however large it is.
++#[test]
++fn a_count_or_class_outside_its_range_or_with_a_fraction_is_refused_by_name() {
++    let shear = [("l_m", 5.0), ("t_m", 0.365), ("n_ed_n", 300_000.0), ("v_ed_n", 40_000.0), ("fb_pa", 12e6), ("fm_pa", 10e6), ("flange_t_m", 0.24), ("web_spacing_m", 4.0), ("height_total_m", 9.0)];
++    let rows: [(&str, &str, &[(&str, f64)], &[f64], &[f64]); 5] = [
++        ("M-20", "flanges", &shear, &[0.0, 1.0, 100.0], &[-1.0, 2.5, 101.0, 1e9, f64::MAX]),
++        ("M-02", "group", &[("fb_pa", 12e6), ("fm_pa", 10e6)], &[1.0, 4.0], &[0.0, 1.5, 7.0, 1e9, f64::MAX]),
++        ("M-07", "class", &[], &[1.0, 5.0], &[0.0, 1.5, 9.0, 1e9, f64::MAX]),
++        ("M-10", "sides", &[("h_m", 2.75), ("t_m", 0.24), ("l_m", 5.0)], &[0.0, 1.0, 4.0], &[-1.0, 2.5, 7.0, 1e9, f64::MAX]),
++        ("M-90", "rei", &[("t_m", 0.24)], &[0.0, 1.0, 240.0], &[-1.0, 90.5, 241.0, 1e9, f64::MAX]),
++    ];
++    let started = std::time::Instant::now();
++    for (entry, key, numbers, accepted, refused) in rows {
++        assert!(WHOLE_INPUTS.contains(&key), "{key}");
++        for value in accepted.iter().chain(refused) {
++            let values = numbers.iter().fold(design_case::CaseValues::default(), |values, (name, number)| values.with_number(name, *number)).with_number(key, *value);
++            let case = DesignCase { id: "c".into(), label_en: "Case".into(), label_de: "Fall".into(), entry_id: entry.into(), values };
++            let results = evaluate_design_case(&case, AnnexChoice::De);
++            let named = results.iter().find(|result| result.id == format!("case.{}.input.c.{key}", entry.to_ascii_lowercase()));
++            assert_eq!(named.is_some(), refused.contains(value), "{entry} {key} = {value}");
++            if let Some(row) = named {
++                assert!(row.status == CheckStatus::Fail && row.explanation.en.contains(key) && row.explanation.de.contains(key) && !row.remedies.is_empty(), "{row:?}");
++                assert_eq!(results.len(), 1, "{entry} {key} = {value} is calculated");
++            } else {
++                assert!(!results.is_empty(), "{entry} {key} = {value} is not calculated");
++            }
++        }
++    }
++    assert!(started.elapsed().as_secs() < 10, "{:?}", started.elapsed());
++}
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
+index d9a855a..17bdb90 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📇️masonry-catalogue/🪵️shear-and-lateral/🦀️.rs
+@@ -37,7 +37,7 @@ fn m20(c: &Case) -> R {
+     ];
+     if let (Ok(tf), Ok(s), Ok(ht)) = (c.n("flange_t_m"), c.n("web_spacing_m"), c.n("height_total_m")) {
+         let rule = flange_overhang(s, tf, ht);
+-        let overhangs: Vec<(f64, f64)> = c.v("flange_len_m").map_or_else(|_| vec![(c.o("flanges", 2.0).max(0.0).floor(), rule)], |lengths| lengths.iter().map(|len| (1.0, rule.min(len.max(0.0)))).collect());
++        let overhangs: Vec<(f64, f64)> = c.v("flange_len_m").map_or_else(|_| vec![(c.o("flanges", 2.0), rule)], |lengths| lengths.iter().map(|len| (1.0, rule.min(len.max(0.0)))).collect());
+         let (count, total) = overhangs.iter().fold((0.0, 0.0), |(count, total), (times, o)| (count + times, total + times * o));
+         let b = total / f64::max(count, 1.0);
+         let (a_web, a_f) = (l * t, total * tf);

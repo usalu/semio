@@ -1,10 +1,17 @@
 /** ⌨️ Text typed after the release of a text press and before the editor arrives lands in the editor, never in a shortcut. */
 import { act, cleanup, fireEvent, render } from "@semio-tech/ui-react/test";
 import { afterEach, expect, it, vi } from "vitest";
+import { DatabaseSync } from "node:sqlite";
+import handoff from "../🧫️fixtures/📝️text/type-ahead-limit.json" with { type: "json" };
+import pan from "../🧫️fixtures/📝️text/type-ahead-pan.json" with { type: "json" };
+import keyboardPlacement from "../🧫️fixtures/📝️text/keyboard-placement.json" with { type: "json" };
+import { trackCanvasSpaceV1 } from "../../🧭️navigation/🟦️.ts";
+import lateFocus from "../🧫️fixtures/📝️text/late-focus.json" with { type: "json" };
 import cases from "../../../../🧪️tests/🪢️editor-controls/controls.json";
 import corpus from "../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🔤️text-overlay/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
 import { useRef } from "../../../⚛️react-port/🟦️.ts";
 import { observedCameraRefV1 } from "../../📷️camera-math/🟦️.ts";
+import { useCanvasKeyboardCursorV1 } from "../../🎯️keyboard-cursor/🟦️.tsx";
 import { Canvas2dTextOverlay, parseCanvas2dTextOverlay } from "../../🔤️text-overlay/🟦️.tsx";
 import { CANVAS_TYPE_AHEAD_MILLISECONDS, canvasTextAheadV1, useCanvasTypeAheadV1 } from "../../🔤️type-ahead/🟦️.tsx";
 
@@ -12,16 +19,17 @@ afterEach(cleanup);
 
 const layers = (textEdit?: unknown, meta: object = { textAhead: true }) => JSON.stringify([{ id: "meta:utility", role: "meta", ...meta, textEdit }]);
 const camera = observedCameraRefV1({ x: 0, y: 0, zoom: 1 });
-const labels = { name: "Drawing", kept: "kept", retry: "retry", copy: "copy" };
+const labels = { name: "Drawing", kept: "kept", tooLong: handoff.notice, late: "late", retry: "retry", copy: "copy", discard: "discard" };
 
 function Host({ layersJson, onDispatch }: { readonly layersJson: string; readonly onDispatch: (action: string, args: Record<string, unknown>) => void }) {
   const surface = useRef<HTMLDivElement>(null);
   const typeAhead = useCanvasTypeAheadV1({ surface, camera, ahead: canvasTextAheadV1(layersJson), editing: !!parseCanvas2dTextOverlay(layersJson), labels });
+  const cursor = useCanvasKeyboardCursorV1({ layersJson, camera, pointer: () => ({ pointerDown: (x, y) => onDispatch("down", { x, y }), pointerMove: (x, y) => onDispatch("move", { x, y }), pointerUp: (x, y) => onDispatch("up", { x, y }), pointerInterrupted: () => {}, moveCamera: () => {} }), onFinish: () => {}, onRelease: typeAhead.keyboardRelease });
   return (
-    <div ref={surface} tabIndex={0}>
-      <canvas />
+    <div ref={surface} tabIndex={0} onKeyDown={cursor.onKeyDown}>
+      <canvas />{cursor.crosshair}
       {typeAhead.element}
-      <Canvas2dTextOverlay layersJson={layersJson} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} takeTyped={typeAhead.take} />
+      <Canvas2dTextOverlay layersJson={layersJson} camera={{ x: 0, y: 0, zoom: 1 }} viewportWidth={800} viewportHeight={600} surface={surface} onDispatch={onDispatch} prepareTyped={typeAhead.prepare} takeTyped={typeAhead.take} />
     </div>
   );
 }
@@ -41,6 +49,51 @@ it("holds the keyboard for a double press on a text alone", () => {
   expect(document.activeElement).toBe(buffer);
 });
 
+it.each([false, true])("does not open type-ahead for a Space-pan (key released first: %s)", (releaseFirst) => {
+  const view = render(<Host layersJson={layers()} onDispatch={vi.fn()} />);
+  const surface = view.container.firstElementChild as HTMLElement;
+  const canvas = surface.querySelector("canvas")!;
+  const buffer = surface.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  using sqlite = new DatabaseSync(":memory:");
+  const vector = sqlite.prepare("select json_extract(?, '$.to[0]') - json_extract(?, '$.from[0]') as dx").get(JSON.stringify(pan), JSON.stringify(pan)) as { dx: number };
+  expect(vector.dx).toBe(60);
+  const release = trackCanvasSpaceV1(() => surface);
+  surface.focus();
+  fireEvent.keyDown(surface, { key: pan.key });
+  fireEvent.pointerDown(canvas, { button: pan.button, clientX: pan.from[0], clientY: pan.from[1] });
+  fireEvent.pointerMove(canvas, { buttons: 1, clientX: pan.to[0], clientY: pan.to[1] });
+  view.rerender(<Host layersJson={layers()} onDispatch={vi.fn()} />);
+  if (releaseFirst) fireEvent.keyUp(surface, { key: pan.key });
+  fireEvent.pointerUp(canvas, { button: pan.button, clientX: pan.to[0], clientY: pan.to[1] });
+  expect(document.activeElement).not.toBe(buffer);
+  if (!releaseFirst) fireEvent.keyUp(surface, { key: pan.key });
+  expect(document.activeElement).not.toBe(buffer);
+  expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe("hidden");
+  release();
+});
+
+it.each(keyboardPlacement)("only buffers $key after the keyboard cursor places text", ({ key, presses }) => {
+  const dispatch = vi.fn();
+  const meta = layers(undefined, { utility: "text", textAhead: true, keyboardCursor: { mode: "click", finish: "canvasCommitDraft", escape: "app" } });
+  const view = render(<Host layersJson={meta} onDispatch={dispatch} />);
+  const surface = view.container.firstElementChild as HTMLElement;
+  const buffer = surface.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  surface.focus();
+  fireEvent.keyDown(surface, { key }); fireEvent.keyUp(surface, { key });
+  expect(document.activeElement).not.toBe(buffer);
+  expect(dispatch.mock.calls.filter(([action]) => action === "up")).toHaveLength(0);
+  fireEvent.keyDown(surface, { key: "ArrowRight" });
+  fireEvent.keyDown(surface, { key }); fireEvent.keyUp(surface, { key });
+  if (presses === 2) {
+    expect(document.activeElement).not.toBe(buffer);
+    fireEvent.keyDown(surface, { key }); fireEvent.keyUp(surface, { key });
+  }
+  using sqlite = new DatabaseSync(":memory:");
+  const expected = sqlite.prepare("select count(*) as count from json_each(?) where json_extract(value, '$.key') = ? and json_extract(value, '$.presses') = ?").get(JSON.stringify(keyboardPlacement), key, presses) as { count: number };
+  expect(dispatch.mock.calls.filter(([action]) => action === "up")).toHaveLength(expected.count);
+  expect(document.activeElement).toBe(buffer);
+});
+
 it("takes focus at the release and hands the typed text to the arriving editor", () => {
   const onDispatch = vi.fn();
   const view = render(<Host layersJson={layers()} onDispatch={onDispatch} />);
@@ -54,6 +107,55 @@ it("takes focus at the release and hands the typed text to the arriving editor",
   expect(editor.value).toBe("Grüße vp");
   expect(buffer.value).toBe("");
   expect(onDispatch.mock.calls).toEqual([["textEditInput", { id: "a", value: "Grüße vp" }]]);
+});
+
+it.each(["escape", "discard"] as const)("keeps refused type-ahead available to copy, then dismisses by %s", (choice) => {
+  const onDispatch=vi.fn(),writeText=vi.fn(async()=>{});
+  Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText}});
+  const view=render(<Host layersJson={layers()} onDispatch={onDispatch} />);
+  fireEvent.pointerUp(view.container.querySelector("canvas")!,{button:0});
+  const buffer=view.container.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  fireEvent.input(buffer,{target:{value:handoff.typed}});
+  view.rerender(<Host layersJson={layers({...corpus.overlay,limit:handoff.limit})} onDispatch={onDispatch} />);
+  const editor=view.container.querySelector<HTMLTextAreaElement>("[data-canvas-text-overlay]")!;
+  using sqlite=new DatabaseSync(":memory:");
+  const independent=sqlite.prepare("select length(cast(? as blob)) > ? as rejected").get(handoff.typed,handoff.limit) as {rejected:number};
+  expect(Boolean(independent.rejected)).toBe(true);expect(editor.value).toBe(corpus.overlay.value);
+  expect(buffer.value).toBe(handoff.typed);expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe("visible");
+  expect(view.container.querySelector('[role="alert"]')?.textContent).toBe(handoff.notice);
+  const copy=[...view.container.querySelectorAll("button")].find(button=>button.textContent==="copy")!;
+  fireEvent.pointerDown(copy,{button:0});copy.focus();fireEvent.click(copy);expect(writeText).toHaveBeenCalledWith(handoff.typed);
+  expect(view.container.querySelector("[data-canvas-text-overlay]")).toBe(editor);
+  expect(onDispatch.mock.calls).toEqual([["textEditInput",{id:"a",value:corpus.overlay.value,refused:true}]]);
+  if(choice === "escape") fireEvent.keyDown(copy,{key:"Escape"});
+  else { const discard=[...view.container.querySelectorAll("button")].find(button=>button.textContent==="discard")!;fireEvent.pointerDown(discard,{button:0});discard.focus();fireEvent.click(discard); }
+  expect(buffer.value).toBe("");
+  expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe("hidden");
+  expect(document.activeElement).toBe(editor);
+});
+
+it.each(lateFocus.cases)("respects late editor ownership: $name", ({leave,typed,resume}) => {
+  const onDispatch=vi.fn();
+  const tree=(edit?:unknown) => <><Host layersJson={layers(edit)} onDispatch={onDispatch} /><button>{lateFocus.outside}</button></>;
+  const view=render(tree());fireEvent.pointerUp(view.container.querySelector("canvas")!,{button:0});
+  const buffer=view.container.querySelector<HTMLTextAreaElement>("[data-text-ahead]")!;
+  if(typed)fireEvent.input(buffer,{target:{value:lateFocus.typed}});
+  const outside=[...view.container.querySelectorAll("button")].find(button=>button.textContent===lateFocus.outside)!;
+  if(leave === "pointer")fireEvent.pointerDown(outside,{button:0});outside.focus();
+  if(resume)buffer.focus();
+  view.rerender(tree(corpus.overlay));
+  const editor=view.container.querySelector<HTMLTextAreaElement>("[data-canvas-text-overlay]")!;
+  if(resume) {
+    expect(document.activeElement).toBe(editor);expect(buffer.value).toBe("");expect(editor.value).toBe(lateFocus.typed);
+    expect(onDispatch.mock.calls).toEqual([["textEditInput",{id:"a",value:lateFocus.typed}]]);
+  } else {
+    expect(document.activeElement).toBe(outside);expect(buffer.value).toBe(typed ? lateFocus.typed : "");
+    expect(buffer.closest<HTMLElement>("[data-text-ahead-frame]")?.style.visibility).toBe(typed ? "visible" : "hidden");
+    if(typed)expect(view.container.querySelector('[role="alert"]')?.textContent).toBe("late");
+    expect(editor.value).toBe(corpus.overlay.value);expect(onDispatch).not.toHaveBeenCalled();
+    using sqlite=new DatabaseSync(":memory:");const expected=sqlite.prepare("select case when ? then ? else '' end as value").get(Number(typed),lateFocus.typed) as {value:string};
+    expect(buffer.value).toBe(expected.value);
+  }
 });
 
 it("keeps typed text when no editor arrives, offers to copy it and discards on Escape alone", async () => {

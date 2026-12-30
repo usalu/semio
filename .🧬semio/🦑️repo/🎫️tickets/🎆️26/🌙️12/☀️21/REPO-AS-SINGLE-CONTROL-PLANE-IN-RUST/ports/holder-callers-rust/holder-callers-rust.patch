@@ -1,0 +1,173 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8427,6 +8427,7 @@
+ dependencies = [
+  "semio-framework-filesystem-workspace",
+  "semio-framework-hash",
++ "semio-framework-holder-census",
+  "semio-framework-process-identity",
+  "semio-framework-replica-walk",
+  "semio-framework-repo-cache-gc-decision",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🦀️.rs
+@@ -19,7 +19,7 @@
+ #[path = "🚶️walk/🦀️.rs"]
+ mod walk;
+ 
+-pub use machine::{installed_captures, sqlite_locked, Budget, Machine, Native};
++pub use machine::{installed_captures, sqlite_locked, Budget, Machine, Native, OpenFiles};
+ pub use walk::{Limit, Measure, Walk};
+ 
+ /// 📜️ The authored cache ledger.
+@@ -320,7 +320,7 @@
+         probes
+     }
+ 
+-    fn capture(&self, base: &Path, id: &str, newest: bool, installed: Option<&BTreeSet<String>>, open: Option<&[PathBuf]>) -> Option<String> {
++    fn capture(&self, base: &Path, id: &str, newest: bool, installed: Option<&BTreeSet<String>>, open: Option<&OpenFiles>) -> Option<String> {
+         let holders = CAPTURES["definitions"]["Protocol"]["const"]["holdersName"].as_str().expect("holders directory");
+         let holder_pid = match listed(&base.join(holders).join(id)) {
+             Ok(names) => names.iter().filter_map(|name| name.split('-').next()?.parse::<u32>().ok()).find(|&pid| pid > 0 && self.machine.alive(pid)),
+@@ -336,7 +336,7 @@
+             newest,
+             holder_pid,
+             leased: lock.exists() && self.machine.locked(&lock) != Some(false),
+-            open: open.map(|open| open.iter().any(|file| file.starts_with(&path) || file.starts_with(&physical))),
++            open: open.filter(|open| open.covers(&path)).map(|open| open.paths.iter().any(|file| file.starts_with(&path) || file.starts_with(&physical))),
+         })
+     }
+ 
+@@ -415,7 +415,7 @@
+                 let probes = self.probe(&ask, name, path, &found, &mut unknown);
+                 let alive = |pid| self.machine.alive(pid);
+                 let held = holder(ask.custody, ask.guard, &probes, &alive)
+-                    .or_else(|| captured.as_ref().and_then(|(newest, installed, open)| self.capture(&ask.base, name, newest.as_ref() == Some(name), installed.as_ref(), open.as_deref())));
++                    .or_else(|| captured.as_ref().and_then(|(newest, installed, open)| self.capture(&ask.base, name, newest.as_ref() == Some(name), installed.as_ref(), open.as_ref())));
+                 let held = held.or_else(|| ask.supersede.as_ref().and_then(|_| self.run(name, path)));
+                 let mut build = ask.supersede.as_ref().and_then(|(manifest, _)| marker(&path.join(manifest))).map(|build| orphaning(&self.request.workspace, build));
+                 if let Some(build) = &mut build { build.settled = path.join(owner_file()).is_file() && self.run(name, path).is_none(); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
+@@ -1,5 +1,10 @@
+ //! 💻️ The facts of the running machine that a plan needs, each read without writing; a fact that cannot be had that way is `None`.
+ 
++use semio_framework_holder_census::{resolved, stderr_kept};
++#[cfg(target_os = "linux")]
++use semio_framework_holder_census::proc_paths;
++#[cfg(target_os = "macos")]
++use semio_framework_holder_census::{list, listed_name, Listing};
+ use semio_framework_replica_walk::{git, ignored_folders};
+ use serde_json::Value;
+ use semio_framework_repo_cache_status as status;
+@@ -13,6 +18,20 @@
+ /// 🏦️ What the machine budget is asked with: the checkout, the total named on the command line, the loose caches as measured and how to measure a directory.
+ pub struct Budget<'a> { pub workspace: &'a Path, pub home: &'a Path, pub total: Option<&'a str>, pub loose_used: u64, pub loose_evictable: u64, pub measure: &'a dyn Fn(&Path) -> Option<u64>, pub cancelled: &'a (dyn Fn() -> bool + Sync), pub language: &'a str }
+ 
++/// 📂️ The paths processes hold open, with the warnings of the listing that read them.
++#[derive(Clone, Debug, Default)]
++pub struct OpenFiles {
++    pub paths: Vec<PathBuf>,
++    pub warnings: String,
++}
++
++impl OpenFiles {
++    /// 🔍️ Whether the listing read `path`, by the census' rule about its warnings.
++    pub fn covers(&self, path: &Path) -> bool {
++        stderr_kept(&self.warnings, &[path.to_string_lossy().into_owned()], &resolved).is_empty()
++    }
++}
++
+ /// 🔌️ What a plan asks of the machine; tests replace it.
+ pub trait Machine {
+     fn now_ms(&self) -> i64;
+@@ -24,7 +43,7 @@
+     fn locked(&self, file: &Path) -> Option<bool>;
+     fn mounts(&self) -> Vec<PathBuf>;
+     fn strays(&self, workspace: &Path, cancelled: &AtomicBool) -> Vec<String>;
+-    fn open_files(&self) -> Option<Vec<PathBuf>>;
++    fn open_files(&self) -> Option<OpenFiles>;
+     fn capture_base(&self, workspace: &Path) -> Option<PathBuf>;
+     fn installed_captures(&self, id_characters: usize) -> Option<BTreeSet<String>>;
+     fn short_places(&self, _workspace: &Path, _home: &Path) -> Option<crate::short_places::Places> { None }
+@@ -162,18 +181,16 @@
+         folders.iter().filter_map(|folder| folder.strip_suffix('/')).map(str::to_owned).collect()
+     }
+ 
+-    fn open_files(&self) -> Option<Vec<PathBuf>> {
++    fn open_files(&self) -> Option<OpenFiles> {
+         #[cfg(target_os = "macos")]
+-        return output(Command::new("/usr/sbin/lsof").args(["-n", "-P", "-w", "-Fn"])).map(|listing| listing.lines().filter_map(|line| line.strip_prefix('n')).filter(|path| path.starts_with('/')).map(PathBuf::from).collect());
++        return match list("open", &[], &|| false) {
++            Listing::Listed { stdout, stderr } if !stdout.is_empty() => Some(OpenFiles { paths: stdout.lines().filter_map(|line| line.strip_prefix('n')).filter(|path| path.starts_with('/')).map(|path| PathBuf::from(listed_name(path))).collect(), warnings: stderr }),
++            _ => None,
++        };
+         #[cfg(target_os = "linux")]
+         {
+-            let mut found = Vec::new();
+-            for process in fs::read_dir("/proc").ok()?.flatten().filter(|entry| entry.file_name().to_string_lossy().bytes().all(|byte| byte.is_ascii_digit())) {
+-                found.extend(fs::read_link(process.path().join("cwd")));
+-                found.extend(fs::read_dir(process.path().join("fd")).into_iter().flatten().flatten().filter_map(|descriptor| fs::read_link(descriptor.path()).ok()));
+-                found.extend(fs::read_to_string(process.path().join("maps")).unwrap_or_default().lines().filter_map(|line| line.find('/').map(|at| PathBuf::from(&line[at..]))));
+-            }
+-            Some(found)
++            let user = std::os::unix::fs::MetadataExt::uid(&fs::metadata("/proc/self").ok()?);
++            proc_paths(Path::new("/proc"), user).ok().map(|paths| OpenFiles { paths, warnings: String::new() })
+         }
+         #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+         None
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/🧪️tests/🦀️.rs
+@@ -3,7 +3,7 @@
+ 
+ use semio_framework_hash::sha256_hex;
+ use semio_framework_repo_cache_gc_decision::Language;
+-use semio_framework_repo_cache_gc_reader::{installed_captures, scan, sqlite_locked, Budget, Failure, Machine, MachineBudget, Request};
++use semio_framework_repo_cache_gc_reader::{installed_captures, scan, sqlite_locked, Budget, Failure, Machine, MachineBudget, OpenFiles, Request};
+ use semio_framework_repo_cache_status::CollectionMachine;
+ use serde_json::{json, Value};
+ use std::{collections::BTreeSet, fs, io::{BufRead, BufReader, Write}, os::unix::fs::PermissionsExt, path::{Path, PathBuf}, process::{Command, Stdio}, sync::atomic::{AtomicBool, AtomicUsize, Ordering}, time::{Duration, SystemTime, UNIX_EPOCH}};
+@@ -27,7 +27,7 @@
+ }
+ 
+ #[derive(Default)]
+-struct Fake { now: i64, base: PathBuf, alive: Vec<u64>, locked: BTreeSet<PathBuf>, mounts: Vec<PathBuf>, installed: BTreeSet<String>, open: Vec<PathBuf>, quota: Option<u64>, atime: Option<bool> }
++struct Fake { now: i64, base: PathBuf, alive: Vec<u64>, locked: BTreeSet<PathBuf>, mounts: Vec<PathBuf>, installed: BTreeSet<String>, open: Vec<PathBuf>, warnings: String, quota: Option<u64>, atime: Option<bool> }
+ impl Machine for Fake {
+     fn now_ms(&self) -> i64 { self.now }
+     fn alive(&self, pid: u32) -> bool { self.alive.contains(&u64::from(pid)) }
+@@ -40,7 +40,7 @@
+     fn locked(&self, file: &Path) -> Option<bool> { Some(self.locked.contains(file)) }
+     fn mounts(&self) -> Vec<PathBuf> { self.mounts.clone() }
+     fn strays(&self, _: &Path, _: &AtomicBool) -> Vec<String> { Vec::new() }
+-    fn open_files(&self) -> Option<Vec<PathBuf>> { Some(self.open.clone()) }
++    fn open_files(&self) -> Option<OpenFiles> { Some(OpenFiles { paths: self.open.clone(), warnings: self.warnings.clone() }) }
+     fn capture_base(&self, _: &Path) -> Option<PathBuf> { Some(self.base.clone()) }
+     fn installed_captures(&self, _: usize) -> Option<BTreeSet<String>> { Some(self.installed.clone()) }
+ }
+@@ -298,4 +298,16 @@
+     let found = scan(&request(&scratch.0, ledger, Language::En), &Fake { now: NOW, ..Fake::default() }, &AtomicBool::new(false), &mut |_| {}).unwrap();
+     let removed: BTreeSet<&str> = found.plans.iter().flat_map(|plan| plan.removals.iter().map(|removal| removal.name.as_str())).collect();
+     assert_eq!(removed, BTreeSet::from(["done", "old"]));
++}
++
++#[test]
++fn a_warning_about_a_capture_leaves_its_open_files_unknown() {
++    let cases: Value = serde_json::from_str(include_str!("../../🧹️cache-gc/🧪️tests/👁️open-covers/🔣️.json")).unwrap();
++    let base = fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("cache-gc-covers-{}", std::process::id()));
++    fs::create_dir_all(base.join("capture")).unwrap();
++    for case in rows(&cases["cases"]) {
++        let open = OpenFiles { paths: Vec::new(), warnings: case["warnings"].as_str().unwrap().replace("<base>", base.to_str().unwrap()) };
++        assert_eq!(open.covers(&base.join("capture")), case["covered"] == true, "{}", case["name"]);
++    }
++    fs::remove_dir_all(&base).unwrap();
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/📦️packages/🦀️rust/Cargo.toml
+@@ -19,6 +19,7 @@
+ [dependencies]
+ semio-framework-filesystem-workspace = { workspace = true }
+ semio-framework-hash = { path = "../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-holder-census = { path = "../../../../../../../../🔨️modules/🏃️process/🔎️holder-census/📦️packages/🦀️rust" }
+ semio-framework-replica-walk = { path = "../../../../../🤝️shared-worktree/🚶️walk/📦️packages/🦀️rust" }
+ semio-framework-process-identity = { path = "../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
+ semio-framework-repo-cache-gc-decision = { path = "../../../⚖️cache-gc-decision/📦️packages/🦀️rust" }

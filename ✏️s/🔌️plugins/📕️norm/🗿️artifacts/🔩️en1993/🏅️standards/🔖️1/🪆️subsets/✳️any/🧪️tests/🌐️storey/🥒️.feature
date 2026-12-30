@@ -7,7 +7,7 @@ Feature: EN 1993-1-1 section 5 storey stability quantities
 
   Further specification assertions, asserted by the oracle script itself and not by the platform adapters:
   - Third-party validation of the lateral stiffness model: Given a fixed-base guided column and a Hermite beam-column FE with 16 elements Then the critical load by scipy.linalg.eigh equals pi^2 EI / h^2 within 1e-5 And the first-order alpha_cr (H/V)(h/delta) of a two-column portal exceeds the FE alpha_cr by 24 / pi^2 / 2 = 1.2158517 (documented first-order approximation).
-  - The check en1993.1-1.5.2.alpha reports the utilisation 3 / alpha_cr (0.03 for the stiff, 1.5 for the soft storey) and the check en1993.1-1.5.3.3.bracing reports 1.6666666666666667 against L/500; both are asserted by the Rust unit tests of the artifact.
+  - The check en1993.1-1.5.2.alpha reports the utilisation 10 / alpha_cr of Eq. 5.1 for elastic analysis (0.1 for the stiff, 5.0 for the soft storey) and 15 / alpha_cr for plastic analysis and the check en1993.1-1.5.3.3.bracing reports 1.6666666666666667 against L/500; both are asserted by the Rust unit tests of the artifact.
 
   @id-clause-vector
   @level-quick

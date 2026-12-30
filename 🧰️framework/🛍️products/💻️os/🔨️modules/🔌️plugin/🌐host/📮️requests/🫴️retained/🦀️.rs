@@ -1,5 +1,5 @@
 //! 🫴️ Send-safe reply custody from one actor registry into its original retained job.
-use super::OriginalOpenIdentity;
+use super::{OriginalOpenIdentity, ReplyDeliveryRefusal, RequestCancellationIdentity, RequestCancellationKey};
 use semio_framework::Fault;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError, ValueRefusalKind};
@@ -60,49 +60,131 @@ struct Reply {
     result: Option<Result<Vec<u8>, Fault>>,
     ended: bool,
     wake: Option<Waker>,
+    cancellation_key: Option<RequestCancellationKey>,
+    cancellation_issuer: Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>,
 }
 
 impl Drop for Reply {
     fn drop(&mut self) { assert!(std::thread::panicking() || self.result.is_none(), "retained host reply abandoned its original response"); }
 }
 
-pub(super) struct SharedRequestSender(Arc<Lock<Reply>>);
+struct ReplySource { reply: Lock<Reply>, cancelled: AtomicBool }
+impl ReplySource {
+    fn try_lock(&self) -> Option<LockGuard<'_, Reply>> { self.reply.try_lock() }
+    fn lock(&self) -> LockGuard<'_, Reply> { self.reply.lock() }
+}
+
+pub(super) struct SharedRequestSender(Arc<ReplySource>, bool);
 
 /// 📬️ One movable reply receiver; the actor-local Host and request registry never cross threads.
 pub struct SharedRequestReceiver {
     open: Option<OriginalOpenIdentity>,
     issued_original: Option<OriginalOpenIdentity>,
-    source: Option<Arc<Lock<Reply>>>,
+    cancellation_key: Option<RequestCancellationKey>,
+    source: Option<Arc<ReplySource>>,
     closing: Option<ControlledRetirement<Result<Vec<u8>, Fault>>>,
 }
 
-pub(super) fn pair(wake: Waker, open: Option<OriginalOpenIdentity>, issued_original: Option<OriginalOpenIdentity>) -> (SharedRequestSender, SharedRequestReceiver) {
-    let source = Arc::new(Lock::new(Reply { result: None, ended: false, wake: Some(wake) }));
-    (SharedRequestSender(source.clone()), SharedRequestReceiver { open, issued_original, source: Some(source), closing: None })
+pub(super) fn pair(wake: Option<Waker>, open: Option<OriginalOpenIdentity>, issued_original: Option<OriginalOpenIdentity>, cancellation_key: Option<RequestCancellationKey>) -> (SharedRequestSender, SharedRequestReceiver) {
+    let source = Arc::new(ReplySource { reply: Lock::new(Reply { result: None, ended: false, wake, cancellation_key, cancellation_issuer: None }), cancelled: AtomicBool::new(false) });
+    (SharedRequestSender(source.clone(), false), SharedRequestReceiver { open, issued_original, cancellation_key, source: Some(source), closing: None })
 }
 
 impl SharedRequestSender {
+    pub(super) fn is_cancelled(&self) -> bool { self.0.cancelled.load(Ordering::Acquire) }
+
+    pub(super) fn matches_cancellation(&self, identity: RequestCancellationIdentity) -> Option<bool> {
+        self.0.try_lock().map(|reply| reply.cancellation_key == Some(RequestCancellationKey { registry: identity.registry, instance: identity.instance, id: identity.id }) && reply.cancellation_issuer == Some(identity.issuer))
+    }
+
+    pub(super) fn finish_cancellation(&mut self, identity: RequestCancellationIdentity) -> Option<bool> {
+        let mut reply = self.0.try_lock()?;
+        if reply.cancellation_key != Some(RequestCancellationKey { registry: identity.registry, instance: identity.instance, id: identity.id }) || reply.cancellation_issuer != Some(identity.issuer) { return Some(false); }
+        if reply.wake.is_some() { return Some(false); }
+        reply.ended = true;
+        reply.wake.take();
+        drop(reply);
+        self.1 = true;
+        Some(true)
+    }
+
     pub(super) fn owned_by_wake(&self, wake: &Waker) -> bool {
         self.0.try_lock().is_some_and(|reply| !reply.ended && reply.wake.as_ref().is_some_and(|owner| owner.will_wake(wake)))
     }
 
-    pub(super) fn receive_deferred(&self, original: &mut Option<Result<Vec<u8>, Fault>>) -> Option<Option<Waker>> {
-        let mut reply = self.0.try_lock()?;
-        if reply.ended || reply.result.is_some() || original.is_none() { return None; }
-        reply.result = original.take();
+    pub(super) fn receive_deferred(&mut self, original: &mut Option<Result<Vec<u8>, Fault>>) -> Result<Option<Waker>, ReplyDeliveryRefusal> {
+        self.deliver_deferred(|| original.take())
+    }
+
+    pub(super) fn deliver_deferred(&mut self, answer: impl FnOnce() -> Option<Result<Vec<u8>, Fault>>) -> Result<Option<Waker>, ReplyDeliveryRefusal> {
+        let mut reply = self.0.try_lock().ok_or(ReplyDeliveryRefusal::Busy)?;
+        if reply.ended || reply.cancellation_issuer.is_some() || reply.result.is_some() { return Err(ReplyDeliveryRefusal::Unavailable); }
+        reply.result = Some(answer().ok_or(ReplyDeliveryRefusal::Unavailable)?);
         reply.ended = true;
-        Some(reply.wake.take())
+        let wake = reply.wake.take();
+        drop(reply);
+        self.1 = true;
+        Ok(wake)
     }
 }
 
 impl Drop for SharedRequestSender {
     fn drop(&mut self) {
+        if self.1 { return; }
         let wake = { let mut reply = self.0.lock(); reply.ended = true; reply.wake.take() };
         if let Some(wake) = wake { wake.wake(); }
     }
 }
 
 impl SharedRequestReceiver {
+    pub(super) fn belongs_to(&self, registry: u64, instance: u32) -> bool { self.cancellation_key.is_some_and(|key| key.registry == registry && key.instance == instance) }
+
+    /// 📏️ Quotes the Source identity and atomic cancellation mark.
+    pub fn cancellation_mark_demand() -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<Option<semio_framework_value::retained_clone::OriginalSourceTurnIssuerIdentity>>() + size_of::<bool>(), depth: 1, ..Default::default() }
+    }
+
+    #[cfg(test)]
+    pub(super) fn with_reply_lock<R>(&self, action: impl FnOnce() -> R) -> R {
+        let _reply = self.source.as_ref().expect("test receiver remains open").lock();
+        action()
+    }
+
+    /// 🛑️ Marks this pending request for retirement by its exact original Source.
+    pub fn request_cancel(&self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
+        let Some(source) = self.source.as_ref() else { return Ok(RetainedCloneStep::Complete(Default::default())); };
+        let Some(mut reply) = source.try_lock() else { return Ok(RetainedCloneStep::Progress(Default::default())); };
+        if reply.ended { return Ok(RetainedCloneStep::Complete(Default::default())); }
+        if reply.cancellation_key.is_none() { return Err(ValueError::invariant("retained request has no cancellation identity")); }
+        if reply.wake.is_some() { return Err(ValueError::invariant("retained cancellation requires an inert wake")); }
+        let issuer = effect.work_source_turn().ok_or_else(|| ValueError::invariant("retained cancellation has no original Source"))?.issuer();
+        if let Some(existing) = reply.cancellation_issuer { return if existing == issuer { Ok(RetainedCloneStep::Complete(Default::default())) } else { Err(ValueError::invariant("retained cancellation changed Source")) }; }
+        let demand = Self::cancellation_mark_demand();
+        let bytes = demand.copy_bytes;
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
+        reply.cancellation_issuer = Some(issuer);
+        source.cancelled.store(true, Ordering::Release);
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() }))
+    }
+
+    /// 👁️ Reports a marked request without waiting for a contended reply lock.
+    pub fn cancellation_requested(&self) -> Option<bool> {
+        Some(self.source.as_ref().is_some_and(|source| source.cancelled.load(Ordering::Acquire)))
+    }
+
+    /// 🪪️ Lends the marked request identity under the same Source and a funded turn.
+    pub fn cancellation_identity(&self, effect: &mut semio_framework_value::RetainedAllocationEffect<'_>) -> Result<Option<(RequestCancellationIdentity, RetainedCloneProgress)>, ValueError> {
+        let Some(source) = self.source.as_ref() else { return Ok(None); };
+        let Some(reply) = source.try_lock() else { return Ok(None); };
+        let Some(issuer) = reply.cancellation_issuer else { return Ok(None); };
+        if effect.work_source_turn().map(|turn| turn.issuer()) != Some(issuer) { return Err(ValueError::invariant("retained cancellation changed Source")); }
+        let key = reply.cancellation_key.ok_or_else(|| ValueError::invariant("retained request has no cancellation identity"))?;
+        let bytes = size_of::<RequestCancellationIdentity>();
+        let demand = RetirementDemand { copy_bytes: bytes, depth: 1, ..Default::default() };
+        if !semio_framework_value::retained_clone::retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(None); }
+        Ok(Some((RequestCancellationIdentity { registry: key.registry, instance: key.instance, id: key.id, issuer }, RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))
+    }
+
     /// 📥️ Moves exactly the funded response owner without cloning its body or consuming a refused slot.
     pub fn take_original(&mut self, cx: &mut StepContext<'_>) -> Result<Option<Result<Vec<u8>, Fault>>, OriginalTurnFailure> {
         if cx.should_yield() { return Ok(None); }
@@ -117,7 +199,7 @@ impl SharedRequestReceiver {
 
     /// 📏️ Quotes the shared reply owner allocated when the request is admitted.
     pub fn admission_capacity_bytes() -> usize {
-        semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Lock<Reply>>()
+        semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<ReplySource>()
     }
 
     fn take_funded(&mut self, cx: &mut StepContext<'_>) -> Result<Option<Result<Vec<u8>, Fault>>, OriginalTurnFailure> {
@@ -145,7 +227,7 @@ impl SharedRequestReceiver {
     pub fn register_wake(&self, wake: &Waker) -> bool {
         let Some(source) = self.source.as_ref() else { return false };
         let Some(mut reply) = source.try_lock() else { return false };
-        if reply.ended { return false; }
+        if reply.ended || reply.cancellation_key.is_some() { return false; }
         reply.wake = Some(wake.clone());
         true
     }
@@ -158,7 +240,7 @@ impl SharedRequestReceiver {
         let Some(source) = self.source.as_ref() else { return Ok(Default::default()) };
         let reply = source.try_lock().ok_or_else(|| ValueError::literal(ValueRefusalKind::UnsupportedOwner, "retained host reply is currently borrowed"))?;
         if reply.result.is_some() { return Ok(RetirementDemand { copy_bytes: 2 * size_of::<ControlledRetirement<Result<Vec<u8>, Fault>>>() + size_of::<Option<Result<Vec<u8>, Fault>>>(), depth: 1, ..Default::default() }); }
-        Ok(RetirementDemand { copy_bytes: size_of::<Option<Arc<Lock<Reply>>>>(), release_bytes: if Arc::strong_count(source) == 1 { semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<Lock<Reply>>() } else { 0 }, depth: 1, ..Default::default() })
+        Ok(RetirementDemand { copy_bytes: size_of::<Option<Arc<ReplySource>>>(), release_bytes: if Arc::strong_count(source) == 1 { semio_framework_value::retirement::arc_custody::shared_retirement_allocation_bytes::<ReplySource>() } else { 0 }, depth: 1, ..Default::default() })
     }
 
     /// ♻️ Keeps pending actor custody until completion, then retires every original body under the same caller.

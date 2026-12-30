@@ -1,0 +1,5 @@
+# Nest2D editor integration-test split
+
+The top-level editor test file has been converted from `use super::*` to explicit imports from `semio_s_artifact_nest_2d`, the public editor reexports and the config, presence and transient modules. The existing relative fixture paths and shared mounted-app helper resolve from the test source file in either unit or integration mode; the helper does not depend on parent-module imports.
+
+The only previously private path used by the tests was `editor_assembly::KEYBINDINGS`: the constant itself is public, but its module is private. The coordinator must reexport the constant from `editor::nest2d`; the test now refers to that reexport. Scene projection, interaction, operations, inspection, exchange and linear helpers used by the suite are already public. The coordinator owns removal of the old test module linkage and Cargo `[[test]]` registration and should retain the async-macros and `semio-plugin` artifact-app-testing development features. No capacity-heavy test was started during this preparation; compilation remains unverified.

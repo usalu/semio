@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import { spawnSync } from "bun";
 import { existsSync, readFileSync } from "node:fs";
 import { sep } from "node:path";
@@ -120,7 +121,7 @@ export function findTestkitLeaks(manifestPath: string, source: string): readonly
 
 /** 🌳️ Scans every tracked or untracked `Cargo.toml` of the checkout (ticket scratch excluded) for production testkit leaks. */
 export function testkitLeaksOfRepository(root: string): { readonly leaks: readonly TestkitLeak[]; readonly manifests: readonly string[] } {
-  const listing = spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*Cargo.toml"], { cwd: root, stdout: "pipe" });
+  const listing = spawnSync(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "*Cargo.toml"], { cwd: root, env: gitQuietEnvironmentV1(process.env), stdout: "pipe", timeout: 120_000 });
   const manifests = new TextDecoder().decode(listing.stdout).split("\0").filter((entry) => entry.endsWith("Cargo.toml") && !entry.startsWith(".") && existsSync(`${root}/${entry}`));
   return { manifests, leaks: manifests.flatMap((manifest) => findTestkitLeaks(manifest, readFileSync(`${root}/${manifest}`, "utf8"))) };
 }

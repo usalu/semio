@@ -8,5 +8,10 @@
     "FRAMED",
     "FIXED",
     "PINNED"
+  ],
+  "T1Method": [
+    "CT",
+    "RAYLEIGH",
+    "GIVEN"
   ]
 }

@@ -170,6 +170,7 @@ pub const CHECK_OWNERS: &[(&str, &str)] = &[
     ("en1990.a2.rail-", "bridgeSls"),
     ("en1990.annex-d.", "testSeries"),
     ("en1990.override.", "factorOverrides"),
+    ("en1990.resistance.", "members"),
     ("en1990.actions.", "members"),
     ("en1990.equ.", "members"),
     ("en1990.a14.", "members"),
@@ -239,6 +240,11 @@ pub fn member_depth(span: f64) -> f64 {
 pub fn section_shape(span: f64) -> SectionShape {
     let h = member_depth(span);
     SectionShape::parametric(ProfileKind::Rect, &[("h", h), ("b", h / 2.0)])
+}
+
+/// 🇩🇪️ A number of a German sentence, with the decimal comma: `german(format_args!("{value:.2}"))`; numbers of equations and clauses keep their point.
+pub fn german(number: std::fmt::Arguments<'_>) -> String {
+    norm::german_number(number)
 }
 
 /// 🚦️ The tone of one check by id; neutral when the check is absent or not applicable.
@@ -342,7 +348,12 @@ impl Out {
 
     /// 🔗️ From now on annotations and tracks belong to no entity.
     pub fn global(&mut self) {
-        self.owner = None;
+        self.owned_by(None);
+    }
+
+    /// 🔗️ From now on annotations and tracks belong to `owner`, or to no entity.
+    pub fn owned_by(&mut self, owner: Option<EntityRef>) {
+        self.owner = owner;
     }
 
     /// 📥️ Pushes an entity built outside the spec builder (the case forms of the projection kit); `collection` names the document collection that owns it.
@@ -410,10 +421,10 @@ pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     scene.layers = projection_kit::legends::layers(&LAYERS, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Actions and members", "Einwirkungen und Bauteile"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Actions and members", "Einwirkungen und Bauteile"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(gamma_legend(&scene.entities));
     scene.description = description;
 }

@@ -1,0 +1,7 @@
+# Graph fleet and local fallback
+
+The r40 graph materialization log showed incomplete fleet entries, followed by a no-answer circuit breaker and explicit local inference: at 23 of 1225, zero projects had been fetched and 23 were inferred here; the log subsequently reached 28. Project record seedFrom in 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🪪️graph-state/📦️project-records/🟦️.ts:245–255 refuses a record when required leaves are missing. Faults and unusable records lead to local computation; imported facts still undergo their own checks.
+
+The run option --skip-remote-cache controls task/action caching and is not the graph-fleet control. SEMIO_FLEET_GRAPH=off disables the graph owner exchange and project-record settings; SEMIO_GRAPH_FLEET_READ=off bypasses the separate fleet-first stale-generation wait. The graph slice worker inherits the resident service environment, however, so setting either only on a new client does not establish that an already-running resident sees it. No setting or service was changed for this investigation.
+
+fleetReadV1 can infer light owners concurrently while awaiting the fleet. If the fleet is unreachable or has no advertised builder it proceeds locally; remaining heavy owners are scheduled individually under the existing solo memory grant after light owners. A project that cannot fit even that grant can still be refused. The current run has already begun local inference, so a separate run is not needed to cause that fallback.

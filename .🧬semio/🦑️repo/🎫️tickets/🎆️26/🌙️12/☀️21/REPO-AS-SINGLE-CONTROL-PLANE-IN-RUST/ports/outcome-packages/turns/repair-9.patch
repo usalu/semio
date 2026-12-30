@@ -1,0 +1,56 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🏷️hostname/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🏷️hostname/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🏷️hostname/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🏷️hostname/🦀️.rs
+@@ -136,7 +136,7 @@
+         return Some(Outcome::Usage.exit());
+     }
+     let platform = match std::env::consts::OS { "macos" => "darwin", "windows" => "win32", other => other };
+-    Some(apply(root, platform, language, &mut Terminal { platform }, &mut |failed, line| if failed { eprintln!("{line}") } else { println!("{line}") }).exit())
++    Some(apply(root, platform, voice, &mut Terminal { platform }, &mut |failed, line| if failed { eprintln!("{line}") } else { println!("{line}") }).exit())
+ }
+ 
+ #[cfg(test)]
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🧪️tests/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🧪️tests/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🧪️tests/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/⌨️command/🕸️call/🧪️tests/🔣️.json
+@@ -6,7 +6,7 @@
+     {"name": "compact reply", "argv": ["call", "case-peer", "ping", "--json"], "code": 0, "stdout": "{\"zeta\":1,\"ok\":true,\"alpha\":[1,{\"b\":\"x y\"}],\"empty\":{},\"target\":\"case-peer\"}", "stderr": []},
+     {"name": "a failing peer", "argv": ["call", "case-peer", "status", "--json"], "code": 3, "stdout": "{\"ok\":false,\"status\":3,\"error\":\"peer is down\",\"target\":\"case-peer\"}", "stderr": []},
+     {"name": "stderr is forwarded", "argv": ["call", "case-peer", "log"], "code": 0, "stdout": "{\n \"ok\": true,\n \"target\": \"case-peer\"\n}", "stderr": [{"line": "late warning"}]},
+-    {"name": "no reply object", "argv": ["call", "case-peer", "collect", "--json"], "code": 7, "stdout": "{\"ok\":false,\"status\":7,\"error\":\"no reply object\",\"target\":\"case-peer\"}", "stderr": []},
++    {"name": "no reply object", "argv": ["call", "case-peer", "collect", "--json"], "code": 1, "stdout": "{\"ok\":false,\"status\":7,\"error\":\"no reply object\",\"target\":\"case-peer\"}", "stderr": []},
+     {"name": "request object", "argv": ["call", "case-peer", "read", "--input={\"paths\":[\"a\"]}", "--json"], "code": 0, "stdout": "{\"paths\":[\"a\"],\"target\":\"case-peer\"}", "stderr": []},
+     {"name": "request object from stdin", "argv": ["call", "case-peer", "read", "--input", "-", "--json"], "stdin": "{\"paths\":[\"b\"]}", "code": 0, "stdout": "{\"paths\":[\"b\"],\"target\":\"case-peer\"}", "stderr": []},
+     {"name": "a word after the separator", "argv": ["call", "case-peer", "rebaseline", "--json", "--", "cancel"], "code": 0, "stdout": "{\"ok\":true,\"word\":\"cancel\",\"target\":\"case-peer\"}", "stderr": []},
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/⌨️command/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚢️fleet-status/🕸️mesh/⌨️command/🟦️.ts
+@@ -2,10 +2,13 @@
+ import {writeDiagnosticLineV1,writeResultLineV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+ import {meshArgumentsV1,meshCallRefusalV1,meshInputRefusalV1,meshInstalledV1,meshJsonLinesV1,meshLaunchV1,meshPlatformV1,meshProbeV1,meshReachRowsV1,meshRunV1,meshTextV1,meshWordTextV1,type MeshCommandLanguageV1,type MeshPlatformV1,type MeshProbeRowV1,type MeshReachRowV1,type MeshRunV1} from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import outcomes from "../../../../../⌨️cli/🚥️outcome/🔣️.json" with {type:"json"};
+ 
+ /** 🎛️ What the command touches besides the mesh script: the runner, the platform, the output and the cancel signal; tests replace them. */
+ export type MeshCommandPortsV1=Readonly<{run?:MeshRunV1;platform?:string;signal?:AbortSignal;refuse?:(text:string)=>void;progress?:(text:string)=>void;stdin?:()=>Promise<string>}>;
+ const policy=schema.definitions.Policy.const;
++/** 🚥️ The exit number of the peer when it names an outcome, otherwise `failed`; the answer itself keeps the number of the peer. */
++const told=(status:number):number=>(outcomes.outcomes.find(row=>row.exit===status)??outcomes.outcomes.find(row=>row.key==="failed")!).exit;
+ 
+ /** ▶️ Runs `repo fleet mesh reach|call|probe` through the launch script of the mesh directory of this account (`mesh.sh` or `mesh.cmd`, picked from the mesh schema's `directory` policy): `reach` prints the reach matrix, `call <origin> <verb> [args...] [--input=<json>|--input=-]` runs one verb of the closed gate verb set on a peer and exits with its status (the request object of `listing`, `read` and `sweep-lost` travels as `--input`, or from the stdin of this command with `--input=-`; the verb and the input are validated against the mesh schema before anything is spawned), `probe` calls `ping` (else `status`) on every roster peer concurrently with progress and a verdict per peer. Exit 0 when it worked, 1 when a peer did not answer, 2 for a refusal (also a mesh that is not provisioned here), 130 when cancelled.
+  * @see ../🧬️schema/🔣️.json */
+@@ -36,12 +39,12 @@
+    const answer={...reply,target:parsed.origin};
+    write(parsed.json?JSON.stringify(answer):JSON.stringify(answer,null,1));
+    if(outcome.stderr!==""&&!parsed.json)progress(outcome.stderr.trimEnd());
+-   return outcome.status;
++   return told(outcome.status);
+   }
+   const reach=await launch(["reach"],policy.callTimeoutSeconds);
+   if(reach.error!==undefined){refuse(say("refuse.spawn",{script:installed.script,error:reach.error}));return policy.exit.usage;}
+   const rows=meshReachRowsV1(reach.stdout);
+-  if(reach.status!==0&&rows.length===0){refuse((reach.stderr||reach.stdout).trimEnd());return reach.status;}
++  if(reach.status!==0&&rows.length===0){refuse((reach.stderr||reach.stdout).trimEnd());return told(reach.status);}
+   if(parsed.action==="reach"){
+    if(parsed.json)write(JSON.stringify({version:1,rows}));
+    else if(rows.length===0)for(const language of languages)write(meshTextV1(language,"reach.empty"));

@@ -1,0 +1,299 @@
+{
+  "cases": [
+    {
+      "name": "loading",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": true
+    },
+    {
+      "name": "paused-code",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "paused",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20,
+        "code": "network"
+      },
+      "valid": true
+    },
+    {
+      "name": "failed-code",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "failed",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20,
+        "code": "compile",
+        "part": "one"
+      },
+      "valid": true
+    },
+    {
+      "name": "paused-no-code",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "paused",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": false
+    },
+    {
+      "name": "cancelled-code",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "cancelled",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20,
+        "code": "cancelled"
+      },
+      "valid": false
+    },
+    {
+      "name": "failed-cancelled-code",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "failed",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20,
+        "code": "cancelled"
+      },
+      "valid": false
+    },
+    {
+      "name": "unexpected",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20,
+        "extra": true
+      },
+      "valid": false
+    },
+    {
+      "name": "empty-id",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": false
+    },
+    {
+      "name": "unsafe-attempt",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 9007199254740992,
+        "revision": 0,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": false
+    },
+    {
+      "name": "negative-revision",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": -1,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": false
+    },
+    {
+      "name": "fractional",
+      "value": {
+        "kind": "deferred-load",
+        "operationId": "op-1",
+        "attempt": 0,
+        "revision": 0,
+        "file": "core",
+        "stage": "loading",
+        "loadedBytes": 0.5,
+        "totalBytes": 10,
+        "unpackedBytes": 0,
+        "sizeBytes": 20
+      },
+      "valid": false
+    },
+    {
+      "name": "null",
+      "value": null,
+      "valid": false
+    }
+  ],
+  "commands": [
+    {
+      "name": "retry",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": true
+    },
+    {
+      "name": "cancel",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 0,
+        "action": "cancel"
+      },
+      "valid": true
+    },
+    {
+      "name": "extra",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 0,
+        "action": "retry",
+        "other": 1
+      },
+      "valid": false
+    },
+    {
+      "name": "empty",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "too-long",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "emoji-limit",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+        "attempt": 0,
+        "action": "retry"
+      },
+      "valid": true
+    },
+    {
+      "name": "unsafe",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 9007199254740992,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "negative",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": -1,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "fractional",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 1.5,
+        "action": "retry"
+      },
+      "valid": false
+    },
+    {
+      "name": "invalid",
+      "value": {
+        "kind": "deferred-load-command",
+        "operationId": "op-1",
+        "attempt": 0,
+        "action": "hold"
+      },
+      "valid": false
+    },
+    {
+      "name": "null",
+      "value": null,
+      "valid": false
+    }
+  ]
+}

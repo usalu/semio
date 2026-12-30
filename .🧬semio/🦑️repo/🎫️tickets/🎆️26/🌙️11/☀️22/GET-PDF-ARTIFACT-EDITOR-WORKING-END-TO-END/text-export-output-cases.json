@@ -1,0 +1,125 @@
+[
+  {
+    "label": "near baselines, spacing and UTF-8",
+    "pages": [
+      [
+        [
+          150,
+          10,
+          "Hello"
+        ],
+        [
+          150,
+          10,
+          "café"
+        ],
+        [
+          151,
+          10,
+          " already"
+        ],
+        [
+          157,
+          10,
+          "new"
+        ],
+        [
+          160,
+          10,
+          ""
+        ]
+      ]
+    ],
+    "selected": [
+      0
+    ],
+    "text": "Hello café already\nnew \n"
+  },
+  {
+    "label": "blank pages, explicit duplicates and order",
+    "pages": [
+      [
+        [
+          10,
+          1,
+          "First"
+        ]
+      ],
+      [],
+      [
+        [
+          20,
+          2,
+          "Last"
+        ]
+      ]
+    ],
+    "selected": [
+      2,
+      1,
+      0,
+      2
+    ],
+    "text": "Last\n\f\n\fFirst\n\fLast\n"
+  },
+  {
+    "label": "trailing and leading whitespace",
+    "pages": [
+      [
+        [
+          5,
+          10,
+          "end\t"
+        ],
+        [
+          5,
+          10,
+          "next"
+        ],
+        [
+          5,
+          10,
+          ""
+        ],
+        [
+          5,
+          10,
+          " tail"
+        ],
+        [
+          15,
+          10,
+          "down"
+        ]
+      ]
+    ],
+    "selected": [
+      0
+    ],
+    "text": "end\tnext  tail\ndown\n"
+  },
+  {
+    "label": "exact boundary, non-ASCII and separator",
+    "pages": [
+      [
+        [
+          1,
+          4,
+          "a"
+        ]
+      ],
+      [
+        [
+          5,
+          4,
+          "ä"
+        ]
+      ]
+    ],
+    "selected": [
+      0,
+      1
+    ],
+    "text": "a\n\fä\n"
+  }
+]

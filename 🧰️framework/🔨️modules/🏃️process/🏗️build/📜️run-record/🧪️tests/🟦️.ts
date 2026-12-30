@@ -158,6 +158,24 @@ test("resolved failure does not allocate the rest of the output prefix",()=>{
  }finally{unsafe.mockRestore();alloc.mockRestore();}
 });
 
+test("streamed task whitespace is bounded without joining truncated names",()=>{
+ const file=join(temporary("failure-padding-"),"output"),chunk=RUN_RECORD_POLICY_V1.failureReadChunkBytes,maximum=RUN_RECORD_POLICY_V1.failureLineMaximumBytes;
+ writeFileSync(file,"error: failed\n(fail) "+" ".repeat(chunk*3)+"🧬 case [1ms]\n");
+ expect(runFirstFailureV1(file)).toEqual({kind:"bun-test",task:"🧬 case",line:"error: failed"});
+ writeFileSync(file,"error: failed\n(fail) "+"x".repeat(maximum*2)+"tail-marker [1ms]\n");
+ const failure=runFirstFailureV1(file)!;
+ expect(failure.task?.length).toBeLessThanOrEqual(maximum);
+ expect(failure.task).not.toContain("tail-marker");
+});
+
+test("prefixed release diagnostics and admission refusals preserve their unit in a streamed log",()=>{
+ const file=join(temporary("failure-attribution-"),"output");
+ for(const row of fixture.failures.filter(row=>row.name==="unit-prefixed source diagnostic retains its own package across another unit admission refusal"||row.name==="terminal compiler admission keeps its capacity cause")){
+  writeFileSync(file,row.lines.join("\n")+"\n");
+  expect(runFirstFailureV1(file),row.name).toEqual(row.expected);
+ }
+});
+
 test("every first-failure vector holds for cargo, tsc, bun test and panic output",()=>{
  for(const row of fixture.failures)expect(firstFailureV1(row.lines)??null,row.name).toEqual(row.expected);
  expect(firstFailureTextV1({kind:"cargo",task:"semio-a",line:"x"})).toBe("First failure (rustc) in semio-a: x / Erster Fehler (rustc) in semio-a: x");

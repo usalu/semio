@@ -1,0 +1,65 @@
+{
+  "events": [
+    {
+      "admit": "model"
+    },
+    {
+      "admit": "outline"
+    },
+    {
+      "window": "model",
+      "issue": "old"
+    },
+    {
+      "admit": "model"
+    },
+    {
+      "window": "model",
+      "check": "old",
+      "accepted": true
+    },
+    {
+      "window": "outline",
+      "check": "old",
+      "accepted": false
+    },
+    {
+      "retire": "model"
+    },
+    {
+      "window": "model",
+      "check": "old",
+      "accepted": false
+    },
+    {
+      "admit": "model"
+    },
+    {
+      "window": "model",
+      "check": "old",
+      "accepted": false
+    },
+    {
+      "window": "model",
+      "issue": "current"
+    },
+    {
+      "window": "model",
+      "check": "current",
+      "accepted": true
+    },
+    {
+      "retire": "outline"
+    },
+    {
+      "window": "model",
+      "check": "current",
+      "accepted": true
+    },
+    {
+      "window": "model",
+      "check": "missing",
+      "accepted": false
+    }
+  ]
+}

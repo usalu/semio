@@ -108,7 +108,7 @@ export async function sectionModel(model: DrawingModel, plane: IconRenderSection
 }
 
 /** 🍽️ The cut faces of a model on their target layers; touching or overlapping bodies of one layer, ink and opacity are one face, as are the touching parts of one body. */
-export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, textures: TextureMeans, plane: IconRenderSection, fill: string | undefined, slices: Slices): Promise<CutFace[]> {
+export async function cutFaces(model: DrawingModel, primitives: readonly Primitive[], layers: LayerTable, textures: TextureMeans, plane: IconRenderSection, fill: string | undefined, slices: Slices, refined?: ReadonlyMap<number, SectionBody>): Promise<CutFace[]> {
   const { bodies, frame, tolerance, united } = model.section!;
   const looks: Pick<CutFace, "target" | "ink" | "opacity" | "shown">[] = [];
   const members: ModelSection["bodies"][number][] = [];
@@ -122,8 +122,9 @@ export async function cutFaces(model: DrawingModel, primitives: readonly Primiti
     let surface = (material as THREE.MeshStandardMaterial | undefined)?.color;
     if (mean) surface = new THREE.Color(...mean).multiply(surface ?? new THREE.Color(1, 1, 1));
     const ink = `#${new THREE.Color(plane.fill ?? halfColor(`#${(own ? new THREE.Color(own) : (surface ?? new THREE.Color(1, 1, 1))).getHexString()}`)).getHexString()}`;
-    looks.push({ target: placement.target, ink, opacity: Math.min(1, Math.max(0, material?.opacity ?? 1)), shown: material?.visible === true });
-    members.push(body);
+    looks.push({ target: placement.target, ink, opacity: Math.min(1, Math.max(0, material?.opacity ?? 1)) * placement.opacity, shown: material?.visible === true });
+    const analytic = refined?.get(body.body);
+    members.push(analytic ? { ...analytic, slot: body.slot, material: body.material } : body);
   }
   const faces: CutFace[] = [];
   for (const group of await slices.drain(touchingSections(frame, tolerance, members, looks.map((look) => Object.values(look).join("|"))))) {
@@ -135,8 +136,12 @@ export async function cutFaces(model: DrawingModel, primitives: readonly Primiti
       continue;
     }
     const key = together.map(({ body }) => body).join();
-    let regions = united.get(key);
-    if (!regions) united.set(key, (regions = await slices.drain(uniteSections(frame, tolerance, together))));
+    const cacheable = !together.some(({ body }) => refined?.has(body));
+    let regions = cacheable ? united.get(key) : undefined;
+    if (!regions) {
+      regions = await slices.drain(uniteSections(frame, tolerance, together));
+      if (cacheable) united.set(key, regions);
+    }
     const contours = regions.flatMap((region) => region.flatMap((loop) => loop.map((point, index): SectionSegment => [point, loop[(index + 1) % loop.length]!])));
     faces.push({ ...look, regions, lines: [...contours, ...together.flatMap(({ open }) => open)], triangles });
   }

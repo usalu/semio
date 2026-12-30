@@ -109,3 +109,48 @@ fn retains_depth_of_a_projected_straight_nurbs() {
         assert!((a[2] + t * (b[2] - a[2]) - expected[2]).abs() < 2e-8);
     }
 }
+
+#[test]
+fn clips_rational_controls_before_coarse_chord_sampling() {
+    use super::{Sampler, SampleStep, decode_payload};
+    let fixture: Value = serde_json::from_str(include_str!("✂️half-space.json")).unwrap();
+    let payload = serde_json::json!({"version":1,"edges":[{"id":"near-tangent","curve":fixture["curve"]}]});
+    let curve = decode_payload(&serde_json::to_vec(&payload).unwrap()).unwrap().edges.pop().unwrap().curve;
+    let distance = |p: [f64;4]| p[1];
+    let project = |p: [f64;4]| p;
+    for reversed in [false, true] {
+        let mut curve = curve.clone();
+        if reversed { curve.range.swap(0, 1); }
+        let mut sampler = Sampler::new(curve, fixture["samplingTolerance"].as_f64().unwrap(), 16_384);
+        let mut segments = Vec::new();
+        loop {
+            match sampler.step_with_half_space(project, [1.0, 1.0], Some((&distance, 0.0))) {
+                SampleStep::Pending => {},
+                SampleStep::Segment(points) => segments.push(points),
+                SampleStep::Done => break,
+                SampleStep::Fault(fault) => panic!("{fault}"),
+            }
+        }
+        assert!(!segments.is_empty());
+        let expected = [point(&fixture["expectedEndpoints"][0]), point(&fixture["expectedEndpoints"][1])];
+        let [first, last] = if reversed { [expected[1], expected[0]] } else { expected };
+        for (actual, expected) in [(segments[0][0], first), (segments.last().unwrap()[1], last)] {
+            for axis in 0..3 { assert!((actual[axis] - expected[axis]).abs() < 1e-10); }
+        }
+        for segment in segments { assert!(segment.iter().all(|point| point[1] <= 1e-12)); }
+    }
+}
+
+#[test]
+fn clips_lines_without_requiring_projection_and_rejects_bad_half_space() {
+    use super::{Sampler, SampleStep};
+    let curve = TrimmedCurve { curve: Curve::Line { origin: [-1.0, 0.0, 0.0], direction: [2.0, 0.0, 0.0] }, range: [0.0, 1.0] };
+    let plane = |p: [f64;4]| p[0];
+    let mut sampler = Sampler::new(curve.clone(), 0.1, 16);
+    match sampler.step_with_half_space(|_| [f64::NAN;4], [100.0,100.0], Some((&plane, 0.0))) {
+        SampleStep::Segment([a,b]) => { assert_eq!(a, [-1.0,0.0,0.0]); assert_eq!(b, [0.0,0.0,0.0]); },
+        _ => panic!("line clipping failed"),
+    }
+    let mut invalid = Sampler::new(curve, 0.1, 16);
+    assert!(matches!(invalid.step_with_half_space(|p| p, [1.0,1.0], Some((&plane, f64::NAN))), SampleStep::Fault(_)));
+}

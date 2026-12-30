@@ -1,0 +1,52 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts
+index 1a56bd9..4d794b9 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/📏️path-envelope/📐️budget/🟦️.ts
+@@ -31,7 +31,7 @@ export function worstCaseRootV1(root:CanonicalRootV1):CanonicalRootV1{if(root.sh
+ /** 🛤️ The compiler lane directory with the longest lane identifier below one root. */
+ export function laneDirectoryV1(root:CanonicalRootV1):string{return(root.flavor==="win32"?win32:posix).join(root.laneRoot,...root.cacheDirectory.split("/"),budget.laneDirectory,"q"+"0".repeat(budget.laneCharacters-1));}
+ /** 🗂️ The files that exist below one worktree and that version control tracks or would track (ignored files excluded). */
+-export function trackedFilesV1(workspace:string):readonly string[]{const list=(...flags:string[])=>{const run=spawnSync("git",["ls-files","-z",...flags],{windowsHide:true,cwd:workspace,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return run.stdout.toString("utf8").split("\0").filter(Boolean);},removed=new Set(list("--deleted"));return[...new Set(list("--cached","--others","--exclude-standard"))].filter(file=>!removed.has(file));}
++export function trackedFilesV1(workspace:string):readonly string[]{const list=(...flags:string[])=>{const run=spawnSync("git",["--git-dir=.git","--work-tree=.","ls-files","-z",...flags],{windowsHide:true,cwd:workspace,maxBuffer:1<<30});if(run.status!==0)throw refuseNativeBuildV1("invalid","path-envelope.tracked-file-list-required");return run.stdout.toString("utf8").split("\0").filter(Boolean);},removed=new Set(list("--deleted"));return[...new Set(list("--cached","--others","--exclude-standard"))].filter(file=>!removed.has(file));}
+ const manifest=(text:string):Record<string,any>|undefined=>{try{return runtimeParseTomlV1(text);}catch{return undefined;}};
+ const sources=(directory:string,folder:string)=>{const full=join(directory,folder);return existsSync(full)?readdirSync(full,{withFileTypes:true}).filter(entry=>entry.isFile()&&entry.name.endsWith(".rs")).map(entry=>entry.name.slice(0,-3)):[];};
+ /** 🕸️ Reads every tracked local package and every locked registry package into unit names and target zones (the closure of normal and build dependencies below the zone roots). */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
+index 7fe8ee2..7e0d901 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/💻️machine/🦀️.rs
+@@ -155,7 +155,7 @@ impl Machine for Native {
+     }
+ 
+     fn strays(&self, workspace: &Path, cancelled: &AtomicBool) -> Vec<String> {
+-        let tracked = output(Command::new("git").args(["ls-files", "-z", "-c"]).current_dir(workspace).env("GIT_OPTIONAL_LOCKS", "0"));
++        let tracked = output(Command::new("git").args(["--git-dir=.git", "--work-tree=.", "ls-files", "-z", "-c"]).current_dir(workspace).env("GIT_OPTIONAL_LOCKS", "0"));
+         let (Some(tracked), Ok(rules)) = (tracked, git::rules(workspace)) else { return Vec::new() };
+         let tracked: Vec<String> = tracked.split('\0').filter(|path| !path.is_empty()).map(str::to_owned).collect();
+         let folders = ignored_folders(workspace, &rules, &tracked, &|| cancelled.load(Ordering::Relaxed), &|_| {}).unwrap_or_default();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+index 1d7740e..09f4321 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -93,7 +93,7 @@ export async function cacheStrayRootsV1(workspace:string,ledger:CacheLedgerV1,si
+   const chunks:Buffer[]=[];let child:ReturnType<typeof spawn>|undefined;
+   const finish=(text:string):void=>{clearTimeout(timer);signal.removeEventListener("abort",stop);settle(text);},stop=():void=>{child?.kill();finish("");},timer=setTimeout(stop,CACHE_GC_LIMITS_V1.strayScanMilliseconds);
+   signal.addEventListener("abort",stop,{once:true});
+-  try{child=spawn("git",["-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,stdio:["ignore","pipe","ignore"],windowsHide:true});}catch{finish("");return;}
++  try{child=spawn("git",["--git-dir=.git","--work-tree=.","-c","core.quotepath=off","ls-files","-z","--others","--ignored","--exclude-standard","--directory"],{cwd:workspace,stdio:["ignore","pipe","ignore"],windowsHide:true});}catch{finish("");return;}
+   child.stdout!.on("data",(chunk:Buffer)=>{chunks.push(chunk);});
+   child.on("error",()=>finish(""));child.on("close",code=>finish(code===0?Buffer.concat(chunks).toString("utf8"):""));
+  });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs
+index 059b786..281c02b 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔁️graph-laws/📖️read/🦀️.rs
+@@ -211,7 +211,7 @@ fn drain(mut pipe: impl Read + Send + 'static) -> thread::JoinHandle<Vec<u8>> {
+ impl Checkout<'_> {
+     fn git(&self, args: &[&str], input: Vec<u8>) -> io::Result<Answer> {
+         if (self.check)() { return Err(cancelled()); }
+-        let mut child = Command::new("git").args(["--no-optional-locks", "-c", "core.fsmonitor=false"]).args(args).current_dir(&self.root)
++        let mut child = Command::new("git").args(["--git-dir=.git", "--work-tree=.", "--no-optional-locks", "-c", "core.fsmonitor=false"]).args(args).current_dir(&self.root)
+             .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
+         let mut stdin = child.stdin.take().expect("piped git input");
+         let writer = thread::spawn(move || { let _ = stdin.write_all(&input); });

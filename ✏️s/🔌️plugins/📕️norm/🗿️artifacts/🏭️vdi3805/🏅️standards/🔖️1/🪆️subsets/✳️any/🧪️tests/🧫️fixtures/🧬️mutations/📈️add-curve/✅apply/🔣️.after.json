@@ -158,8 +158,8 @@
         }
       ]
     },
-    "curve.dp": {
-      "id": "curve.dp",
+    "curve-dp": {
+      "id": "curve-dp",
       "xUnit": {
         "symbol": "%",
         "kind": "dimensionless",

@@ -32,7 +32,7 @@ use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
-pub use crate::edit_rules::{can_set_field, resolve_edit, EDIT_RULES, ID_REMOVALS};
+pub use crate::edit_rules::{can_remove_item, can_set_field, resolve_edit, EDIT_RULES, ID_REMOVALS};
 
 //#region 🔖️Mutations
 use semio_s_artifact_norm_iso16757_mut_selection::add_selection_constraint;
@@ -74,7 +74,7 @@ use semio_s_artifact_norm_iso16757_mut_definitions::retire_geometry_object;
 #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(any(test, feature = "test-support"), derive(serde::Serialize, serde::Deserialize))]
-#[mutations(snapshot = Iso16757Snapshot, diff = Iso16757Diff, schema = "s.norm.iso16757", reference = Iso16757Snapshot, reference_diff = Iso16757Diff)]
+#[mutations(snapshot = Iso16757Snapshot, diff = Iso16757Diff, schema = "s.norm-product-data.iso16757", reference = Iso16757Snapshot, reference_diff = Iso16757Diff)]
 pub enum Iso16757Mutation {
     ChangeExchangeProcess(change_exchange_process::mutation::ChangeExchangeProcess),
     ChangeScriptLimits(change_script_limits::mutation::ChangeScriptLimits),

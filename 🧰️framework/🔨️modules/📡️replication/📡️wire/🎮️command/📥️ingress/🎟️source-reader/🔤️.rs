@@ -57,6 +57,9 @@ impl OriginalCommandField{
   (Demand{copy_bytes:copy,capacity_bytes:capacity,depth:1,..Default::default()},work)
  }
 
+ /// 🔢️ Reports canonicality while the original length is retained.
+ pub fn length_canonical(&self)->Option<bool>{if self.phase==1{self.varint.canonical()}else{None}}
+
  /// 🪫️ Quotes the one unbounded demand of this field: its byte backing, reserved before any byte is copied.
  pub fn reservation_demand(&self)->Option<Demand>{(self.phase==2&&self.bytes.is_none()).then(||PagedCommandReader::source_field_demand(self.length))}
 

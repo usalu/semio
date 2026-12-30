@@ -1,3 +1,4 @@
+import pressContract from "../../../../⚙️EngineCanvas/🧪️tests/🖌️wgpu-paint2d-engine/🪣️host-retirement-fill-and-stroke-laws/press.json";
 import Ajv from "ajv";
 import {mat2d,vec2} from "gl-matrix";
 import sceneEditingSchema from "../../../../../../../../../../🔨️modules/🖱️ui/🎬️scene/🎬️scenes/🖼️plane/🎨️paint2d-scene/🎚️editing/🧬️schema/🔣️.json";
@@ -16,14 +17,13 @@ import {Base64DecodeCursor} from "@semio-tech/framework/io/base64";
 import sourceFixture from "../../📥️source/🧪️tests/🔣️.json";
 /** 🧪️ Moving focus to the tools must preserve an asynchronously computed pixel selection. */
 import {act,cleanup,fireEvent,render,waitFor as waitForWithin} from "@semio-tech/ui-react/test";
-import {afterEach,expect,test,vi} from "vitest";
-import {getCurrentTest} from "vitest/suite";
+import {afterEach,expect,test,TestRunner,vi} from "vitest";
 import sharp from "sharp";
 import {PixelEditingOverlay as ControlledPixelEditingOverlay} from "../../🟦️.tsx";
 import {useState,type ComponentProps} from "react";
 
 /** ⏳ Waits for an asynchronous editing job under the test's own budget: a loaded machine delays the job, it never races a 1 s default. */
-const waitFor:typeof waitForWithin=(check,timeoutMs)=>waitForWithin(check,Math.max(timeoutMs??0,getCurrentTest()!.timeout));
+const waitFor:typeof waitForWithin=(check,timeoutMs)=>waitForWithin(check,Math.max(timeoutMs??0,TestRunner.getCurrentTest()!.timeout));
 
 /** 🧊️ Holds the job's next zero-delay turn yield from `hold` until `release`, so the test observes the UI at an exact job step instead of racing the timer queue: the job asks for its yield right after the step that called `hold`, and nothing else schedules a zero-delay timer in between. */
 function jobStepGate(){
@@ -63,7 +63,7 @@ import fixture from "../🧫️fixtures/🖱️selection-focus/🔣️.json";
 import spaceTools from "../🧫️fixtures/⌨️space-tools/🔣️.json";
 const editTask=expect.objectContaining({taskTitle:fixture.editTaskTitle});
 /** 🪪️ A paint edit without the press id the guest's ledger names. */
-const unpressed=({press,gesture,...payload}:Record<string,unknown>)=>payload;
+const unpressed=({press,...payload}:Record<string,unknown>)=>payload;
 
 vi.mock("@semio-tech/ui-react",async original=>({...await original<typeof import("@semio-tech/ui-react")>(),useTranslation:()=>({i18n:{resolvedLanguage:"en"}})}));
 vi.mock("../../../../📐️Canvas2dHost/📷️camera-math/🟦️.ts",()=>({canvasPinchCamera:()=>({x:0,y:0,zoom:1})}));
@@ -127,11 +127,11 @@ test("editor reports readiness for the current published pixel selection",async(
   expect(editor.getAttribute("data-pixel-selection")).toBeNull();
   for(const row of cases){
     const pixelSelectionJson=JSON.stringify({layerId:row.layerId,target:row.target,width:row.width,height,spans:row.empty?[]:spans});
-    view.rerender(<ControlledPixelEditingOverlay {...props} pixelSelectionJson={pixelSelectionJson}/>);
+    await act(async()=>{view.rerender(<ControlledPixelEditingOverlay {...props} pixelSelectionJson={pixelSelectionJson}/>);});
     if(row.ready){
       await waitFor(()=>expect(editor.getAttribute("data-pixel-selection")).toBe("ready"));
       stringify.mockClear();
-      view.rerender(<ControlledPixelEditingOverlay {...props} brushSize={2} pixelSelectionJson={pixelSelectionJson}/>);
+      await act(async()=>{view.rerender(<ControlledPixelEditingOverlay {...props} brushSize={2} pixelSelectionJson={pixelSelectionJson}/>);});
       expect(editor.getAttribute("data-pixel-selection")).toBe("ready");
       expect(stringify.mock.calls.filter(([value])=>Array.isArray(value)&&value.includes(pixelSelectionJson))).toHaveLength(0);
     }else expect(editor.getAttribute("data-pixel-selection")).toBeNull();
@@ -147,7 +147,7 @@ test("selection survives focus moving away from the canvas",async()=>{
   const view=render(<PixelEditingOverlay documentJson={JSON.stringify({layers:[{kind:"pixel",id:"p",width:fixture.width,height:fixture.height,transform:{x:0,y:0,a:1,b:0,c:0,d:1}}]})} assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="selectMarquee" brushSize={24} brushOpacity={1} brushColor="#2878dc" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
   const canvas=view.getByRole("application",{name:"Image editor"});
   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
-  act(()=>{
+  await act(async()=>{
     canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:fixture.start[0],clientY:fixture.start[1]}));
     canvas.dispatchEvent(new PointerEvent("pointermove",{bubbles:true,pointerId:1,button:0,clientX:fixture.end[0],clientY:fixture.end[1]}));
     canvas.dispatchEvent(new PointerEvent("pointerup",{bubbles:true,pointerId:1,button:0,clientX:fixture.end[0],clientY:fixture.end[1]}));
@@ -164,7 +164,7 @@ test("selection survives focus moving away from the canvas",async()=>{
   const b=fixture.pixelBounds;
   const {data}=await sharp(Buffer.from(`<svg width="${fixture.width}" height="${fixture.height}"><rect x="${b.x}" y="${b.y}" width="${b.width}" height="${b.height}" fill="white"/></svg>`)).ensureAlpha().raw().toBuffer({resolveWithObject:true});
   expect(Array.from({length:fixture.width*fixture.height},(_,i)=>data[i*4+3]).filter(Boolean)).toHaveLength(b.width*b.height);
-  fireEvent.keyDown(canvas,{key:"d",ctrlKey:true});
+  await act(async()=>{fireEvent.keyDown(canvas,{key:"d",ctrlKey:true});});
   await waitFor(()=>expect(dispatch.mock.calls.at(-1)?.[1]).toMatchObject({method:"none"}));
 });
 
@@ -319,6 +319,7 @@ test("the bucket dispatches ONE parametric fillRegion click and never floods or 
   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
   act(()=>{canvas.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,pointerId:1,button:0,clientX:50,clientY:50}));});
   await waitFor(()=>expect(dispatch.mock.calls.some(call=>call[0]==="fillRegion")).toBe(true),10_000);
+  expectPaintPress("fillRegion", dispatch.mock.calls.find(call=>call[0]==="fillRegion")![1]);
   expect(dispatch.mock.calls.filter(call=>call[0]==="fillRegion")).toEqual([["fillRegion",{layerId:"p",x:1.5,y:0.5,press:expect.any(String)},editTask]]);
   expect(editCalls(dispatch)).toEqual([]);
 });
@@ -333,7 +334,16 @@ function strokeCanvas(dispatch:ComponentProps<typeof ControlledPixelEditingOverl
   canvas.setPointerCapture=()=>{};canvas.releasePointerCapture=()=>{};canvas.hasPointerCapture=()=>true;
   return canvas;
 }
-const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {phase?:string;press?:string;reason?:string;xs:number[];ys:number[]});
+function expectPaintPress(action: string, args: Record<string, unknown>) {
+  expect(pressContract.actions).toContain(action);
+  expect(args[pressContract.identity]).toEqual(expect.stringMatching(/.+/));
+  for (const field of pressContract.absent) expect(args).not.toHaveProperty(field);
+}
+
+const strokeCalls=(dispatch:ReturnType<typeof vi.fn>)=>dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>{
+  expectPaintPress("paintStroke", call[1]);
+  return call[1] as {phase?:string;press?:string;reason?:string;xs:number[];ys:number[]};
+});
 
 test("history waits for a held paint stroke and its commit",async()=>{
   const scope=createShellScope({storage:createMemoryStoragePort(),initialLocale:"en"}),events:string[]=[];let finishCommit:()=>void=()=>{};
@@ -693,10 +703,10 @@ test("a retouch stroke under a mask, a group and an adjustment previews the docu
   const view=render(<PixelEditingOverlay documentJson={documentJson} assetsJson={JSON.stringify(assets)} assetExtentsJson="{}" selectionJson='["p"]' activeUtility="retouchSmudge" brushSize={4} brushOpacity={1} brushColor="#000000" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onPreview={previews} onWheel={()=>{}} onCameraChange={()=>{}}/>);
   const surface=view.getByRole("application",{name:"Image editor"});surface.setPointerCapture=()=>{};surface.releasePointerCapture=()=>{};surface.hasPointerCapture=()=>true;
   const region=()=>view.container.querySelector<HTMLCanvasElement>("[data-live-region]")!;
-  const pointer=(type:string,clientX:number)=>act(()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX,clientY:8}));});
+  const pointer=(type:string,clientX:number)=>act(async()=>{surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX,clientY:8}));});
   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,100));});
-  pointer("pointerdown",2);
-  pointer("pointermove",10);
+  await pointer("pointerdown",2);
+  await pointer("pointermove",10);
   await waitForWithin(()=>expect(puts.get(region())?.length).toBeGreaterThan(0),3000);
   await act(async()=>{await new Promise(resolve=>setTimeout(resolve,50));});
   const tile=puts.get(region())!.at(-1)!.data,row=(data:Uint8Array|Uint8ClampedArray,y:number)=>Array.from(data.slice(y*side*4,(y+1)*side*4));
@@ -704,7 +714,7 @@ test("a retouch stroke under a mask, a group and an adjustment previews the docu
   expect(row(tile,0)).not.toEqual(row(shown,0));
   expect(view.container.querySelectorAll("[data-live-above]")).toHaveLength(0);
   expect(previews).not.toHaveBeenCalled();
-  pointer("pointerup",10);
+  await pointer("pointerup",10);
   expect(dispatch.mock.calls.some(call=>call[0]==="retouchStroke")).toBe(true);
 });
 
@@ -750,12 +760,12 @@ test("a brush stroke past the sample cap keeps its beginning in the preview and 
   const view=render(<PixelEditingOverlay documentJson='{"layers":[{"kind":"pixel","id":"p","width":64,"height":64}]}' assetsJson="{}" assetExtentsJson="{}" selectionJson='["p"]' activeUtility="paintBrush" brushSize={3} brushOpacity={1} brushColor="#2878dc" camera={{current:{x:0,y:0,zoom:1}}} container={{current:host}} dispatch={dispatch} onWheel={()=>{}} onCameraChange={()=>{}}/>);
   const surface=view.getByRole("application",{name:"Image editor"});surface.setPointerCapture=()=>{};surface.releasePointerCapture=()=>{};surface.hasPointerCapture=()=>true;
   const pointer=(type:string,clientX:number,clientY:number)=>surface.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerId:1,button:0,clientX,clientY}));
-  act(()=>{pointer("pointerdown",4,4);});
-  act(()=>{for(let step=0;step<2600;step++)pointer("pointermove",8+step%48,8+Math.floor(step/48)%48);});
+  await act(async()=>{pointer("pointerdown",4,4);});
+  await act(async()=>{for(let step=0;step<2600;step++)pointer("pointermove",8+step%48,8+Math.floor(step/48)%48);});
   const live=view.container.querySelector<HTMLCanvasElement>("[data-live-stroke]")!;
   await waitFor(()=>expect(puts.get(live)?.length).toBeGreaterThan(0));
   expect(puts.get(live)!.at(-1)!.data[(4*64+4)*4+3]).toBe(255);
-  act(()=>{pointer("pointerup",20,20);});
+  await act(async()=>{pointer("pointerup",20,20);});
   const sent=dispatch.mock.calls.filter(call=>call[0]==="paintStroke").map(call=>call[1] as {xs:number[];phase?:string});
   expect(sent.at(-1)!.phase).toBe("commit");
   expect(sent.reduce((count,part)=>count+part.xs.length,0)).toBeGreaterThan(2600);
@@ -881,9 +891,9 @@ for(const [utility,extra,notice] of [
   expect(dispatch).not.toHaveBeenCalled();
 });
 
-test("keys the editor handles are claimed from the shell's app keybindings",()=>{
+test("keys the editor handles are claimed from the shell's app keybindings",async()=>{
   const {canvas}=toolCanvas("paintBrush");
-  for(const key of gestures.claimedKeys)expect(fireEvent.keyDown(canvas,key),JSON.stringify(key)).toBe(false);
+  for(const key of gestures.claimedKeys)await act(async()=>{expect(fireEvent.keyDown(canvas,key),JSON.stringify(key)).toBe(false);});
 });
 
 import snapping from "../../../../../../../../../../🔨️modules/🗺️surface/🎨️paint/🧲️snapping/🧪️tests/🧫️fixtures/🔣️.json";

@@ -1,0 +1,5 @@
+# 🧭 Host promotion capacity audit
+
+`repo capacity run --help` documents `--memory=<megabytes>` and propagation of its managed grant to the child. Source `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏛️sealed/🔁️promoter/🎟️capacity/🟦️.ts`, `withSealedPromotionCapacityV1`, detects a live inherited grant and runs full publication after ensuring its stage minimum; without one, explicit promotion waits for full size then may degrade to segmented memory. Thus the documented candidate is `repo capacity run --memory=2048 -- env SEMIO_REPO_SEAL=promote repo service host start --json`, with the intended `SEMIO_MACHINE_STATE_DIRECTORY` set on the outer process. This is source-derived, not run; 2048 MB is not proof of sufficient peak memory.
+
+The sealed README explicitly says promote mode promotes and runs nothing else. Start the host with a separate ordinary invocation after successful promotion, preserving the same machine state directory. `repo service host --help` offers no memory option. Do not disable the governor or assume an alternate state store resolves a mismatched seal. No host, configuration or build was changed in this audit.

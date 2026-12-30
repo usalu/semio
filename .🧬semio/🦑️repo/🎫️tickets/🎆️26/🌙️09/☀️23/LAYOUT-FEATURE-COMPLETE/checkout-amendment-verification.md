@@ -1,0 +1,6 @@
+# Checkout amendment projection verification
+
+The checkout-snapshot suite adds `retained-amendments.test.ts` and its language-neutral `retained-amendments.json` fixture under `📸️checkout-snapshot/🧪️tests`. The test captures a small workspace, then changes the approved and unrelated live files, deletes a captured file in the live workspace, and adds a live-only file. It projects the retained source with one approved digest-pinned replacement and verifies that the approved file is the only changed ledger row. Noble SHA-256 independently verifies the row-ledger digest, and the real verification API opens both generations after another live write to confirm their bytes and the original ledger.
+
+Wrong before and after digests independently refuse the projection before its callback. A live-only path carrying the correct live digest is also refused. Both the new amendment test and the existing retained-projection test passed in run `20261227T060655553Z-77512-k37gb7` with 34 assertions. Earlier runs exposed the snapshot root's 160-character limit and the compiled schema validator call contract. The tests use the existing ticket scratch convention with a short workspace path and remove their temporary workspace and store on completion.
+

@@ -1,0 +1,113 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧬️schema/🔣️.json
+@@ -7,14 +7,7 @@
+   "Growth": {
+    "const": {
+     "rounds": 8,
+-    "waitMilliseconds": 900000,
+-    "retryWaitMilliseconds": 30000,
+-    "overheadWaitMilliseconds": 30000,
+-    "progressMilliseconds": 30000,
+     "graceMilliseconds": 30000,
+-    "fleetDirectory": "origins",
+-    "fleetFile": "memory.json",
+-    "fleetStalenessMilliseconds": 86400000,
+     "wardenStateFile": "warden/state.json",
+     "wardenStaleMilliseconds": 30000,
+     "fleetStoreEnvironment": "SEMIO_FLEET_STORE_ROOT",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🦀️.rs
+@@ -19,10 +19,17 @@
+ use std::time::{Duration, Instant};
+ 
+ static GROWTH: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("growth schema"));
++static ADMISSION: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json")).expect("admission schema"));
+ 
+ const MEBI: u64 = 1 << 20;
+ 
+-fn constant(name: &str) -> u64 { GROWTH["definitions"]["Growth"]["const"][name].as_u64().expect("growth policy number") }
++/// 📐️ One authored growth value: the admission schema's where it declares the name, else this broker's own.
++fn authored(name: &str) -> &'static Value {
++    let shared = &ADMISSION["definitions"]["Policy"]["const"]["growth"][name];
++    if shared.is_null() { &GROWTH["definitions"]["Growth"]["const"][name] } else { shared }
++}
++
++fn constant(name: &str) -> u64 { authored(name).as_u64().expect("growth policy number") }
+ 
+ /// 📈️ The memory facts of one machine that decide whether it can hold a unit: its total, the free-memory floor and interactive reserve it keeps back, the share of the rest reservations may take and, for the machine the unit runs on, what is available now and what processes outside our grants hold (`foreign_megabytes`: already out of the available memory, so the interactive reserve is kept back only for the part they do not hold).
+ #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🛤️port/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🛤️port/🦀️.rs
+@@ -11,7 +11,7 @@
+ 
+ const MEBI: u64 = 1 << 20;
+ 
+-fn text(name: &str) -> &'static str { super::GROWTH["definitions"]["Growth"]["const"][name].as_str().expect("growth policy text") }
++fn text(name: &str) -> &'static str { super::authored(name).as_str().expect("growth policy text") }
+ fn number(memory: &Value, name: &str) -> Option<u64> { memory[name].as_u64() }
+ 
+ /// 📈️ The memory facts of one machine for grant growth: its total, the free-memory floor and interactive reserve of the capacity policy at that total, the share of the rest reservations may take and, for this machine, what is available now.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏃️process/🦀️cargo/🛤️native/🌱️growth/🧪️tests/🦀️.rs
+@@ -71,7 +71,11 @@
+     let schema = read(admission().join("🧬️schema/🔣️.json"));
+     let (policy, messages) = (&schema["definitions"]["Policy"]["const"], &schema["definitions"]["Messages"]["const"]);
+     let mine = &GROWTH["definitions"]["Growth"]["const"];
+-    for (name, value) in policy["growth"].as_object().expect("growth") { if name != "description" { assert_eq!(&mine[name], value, "{name}"); } }
++    for (name, value) in policy["growth"].as_object().expect("growth") {
++        if name == "description" { continue; }
++        assert!(mine.get(name).is_none(), "{name} repeats the admission schema");
++        assert_eq!(super::authored(name), value, "{name}");
++    }
+     assert_eq!(mine["graceMilliseconds"], policy["bounds"]["growthGraceMilliseconds"]);
+     for language in ["en", "de"] { assert_eq!(GROWTH["definitions"]["GrowthMessages"]["const"][language], messages[language]["growth"], "{language}"); }
+ }
+@@ -167,6 +171,48 @@
+     }
+ }
+ 
++struct Unknown { local: Host, asks: std::sync::atomic::AtomicUsize, answer: Mutex<std::sync::mpsc::Receiver<()>>, waits: bool }
++
++impl Port for Arc<Unknown> {
++    fn local(&self) -> Option<Host> { Some(self.local.clone()) }
++    fn fleet(&self) -> Option<Vec<Host>> { Some(vec![]) }
++    fn acquire(&self, ask: &Ask) -> Result<Booking, Refusal> {
++        self.asks.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++        if self.waits {
++            let answer = self.answer.lock().unwrap();
++            while answer.recv_timeout(std::time::Duration::from_millis(10)).is_err() { if (ask.cancelled)() { return Err(Refusal::Cancelled); } }
++        }
++        Ok(Booking { release: Box::new(|| {}), revoked: None, megabytes: None })
++    }
++}
++
++#[test]
++fn an_unknown_sample_is_asked_about_once_and_the_scheduler_decides() {
++    let shared = read(admission().join("🧪️tests/📈️growth/unknown-sample.json"));
++    let number = |key: &str| shared[key].as_u64().expect("number");
++    let host = |key: &str| shared["host"][key].as_u64().expect("host number");
++    for case in shared["cases"].as_array().expect("cases") {
++        let (name, scheduler) = (case["name"].as_str().expect("name"), case["scheduler"].as_str().expect("scheduler"));
++        let local = Host { origin: "g1-server".into(), total_megabytes: host("totalMegabytes"), floor_megabytes: host("floorMegabytes"), interactive_reserve_megabytes: host("interactiveReserveMegabytes"), budget_basis_points: host("budgetBasisPoints"), available_megabytes: None, foreign_megabytes: None };
++        let (sender, receiver) = std::sync::mpsc::channel();
++        let port = Arc::new(Unknown { local, asks: Default::default(), answer: Mutex::new(receiver), waits: scheduler != "grants" });
++        let account = Account::new(Some(number("parentMegabytes") << 20), Some(Growth::new(Arc::new(port.clone())).with_log(|_| {})), Arc::new(AtomicBool::new(false)));
++        let gone = Arc::new(AtomicBool::new(false));
++        let left = gone.clone();
++        let peak = number("peakMegabytes");
++        let settling = std::thread::spawn(move || { let mut stage = Stage::new(peak << 20); let admitted = stage.settle(&account, "u", false, false, &left, &mut || true); (admitted, stage.refusal.is_none()) });
++        if scheduler != "grants" {
++            std::thread::sleep(std::time::Duration::from_millis(number("holdMilliseconds")));
++            assert!(!settling.is_finished(), "{name}");
++        }
++        if scheduler == "waits-until-cancelled" { gone.store(true, std::sync::atomic::Ordering::Release); } else { let _ = sender.send(()); }
++        let (admitted, unrefused) = settling.join().expect("settle");
++        assert_eq!(admitted, scheduler != "waits-until-cancelled", "{name}");
++        assert!(!admitted || unrefused, "{name}");
++        assert_eq!(port.asks.load(std::sync::atomic::Ordering::SeqCst) as u64, number("asks"), "{name}");
++    }
++}
++
+ fn unbooked(total_megabytes: u64, available_megabytes: u64) -> Unbooked {
+     let policy = json!({"memory": {"floorBasisPoints": 1250, "floorMinimumMegabytes": 1536, "floorMaximumMegabytes": 4096, "interactiveReserveBasisPoints": 2500, "interactiveReserveMinimumMegabytes": 2048, "interactiveReserveMaximumMegabytes": 8192, "budgetBasisPoints": 10000}});
+     Unbooked::new(&policy, Arc::new(move || (Some(total_megabytes << 20), Some(available_megabytes << 20))))

@@ -6,6 +6,7 @@
     "uv": "unknown",
     "weather": "no",
     "evidence": "complete",
+    "scope": "unknown",
     "expected": "UnverifiedBasis"
   },
   {
@@ -15,6 +16,7 @@
     "uv": "no",
     "weather": "no",
     "evidence": "absent",
+    "scope": "inside",
     "expected": "UnverifiedBasis"
   },
   {
@@ -24,6 +26,7 @@
     "uv": "no",
     "weather": "no",
     "evidence": "complete",
+    "scope": "inside",
     "expected": "UnverifiedBasis"
   },
   {
@@ -33,6 +36,7 @@
     "uv": "no",
     "weather": "yes",
     "evidence": "complete",
-    "expected": "NotApplicable"
+    "scope": "outside",
+    "expected": "UnverifiedBasis"
   }
 ]

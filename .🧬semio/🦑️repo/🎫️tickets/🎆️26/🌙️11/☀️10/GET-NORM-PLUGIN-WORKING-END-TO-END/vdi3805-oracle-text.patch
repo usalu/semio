@@ -1,0 +1,13 @@
+diff --git a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+index 9f0d6ae..d9bae14 100644
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/🔣️.json
+@@ -93,7 +93,7 @@
+       ],
+       "license": "AGPL-3.0-only",
+       "testOnly": true,
+-      "rationale": "🚦️ Independent formulation, not third-party validation: no library covers VDI 3805. `🚦️check-outcome/🐍️.py` reads a committed document and judges the least kvs, the end of the kvs curve and its points in exact fractions; it imports nothing from the Rust.",
++      "rationale": "🚦️ Independent formulation, not third-party validation: no library covers VDI 3805. `🚦️check-outcome/🐍️.py` reads a committed document and judges the least kvs, the authority range, the curves of valves and pumps and the extent of the referenced geometry in exact fractions. Checks with forgotten entries and checks against a value without a read source stay open. It imports nothing from the Rust.",
+       "engine": {
+         "family": "none",
+         "implementation": "in-repository independent formulation",

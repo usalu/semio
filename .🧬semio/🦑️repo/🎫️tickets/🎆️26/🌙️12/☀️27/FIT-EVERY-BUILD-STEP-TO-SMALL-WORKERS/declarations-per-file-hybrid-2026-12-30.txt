@@ -1,0 +1,59 @@
+Run 20261230T105323586Z-32806-egzgi9: output and log are kept on this machine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105323586Z-32806-egzgi9 / Lauf 20261230T105323586Z-32806-egzgi9: Ausgabe und Protokoll liegen auf dieser Maschine in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105323586Z-32806-egzgi9
+[capacity] admitted command: 1 job(s), 512 MB reserved (9207 MB available, 4096 MB floor)
+[capacity] admitted command: 1 job(s), 512 MB reserved (9104 MB available, 4096 MB floor)
+{
+ "sources": 10856,
+ "read": 12897,
+ "seconds": 50.1,
+ "peakMB": 400,
+ "declarationMB": 24.9,
+ "slowestFileMs": 321,
+ "failed": 0,
+ "filesWithOpenTypes": 1154,
+ "openTypes": 2859,
+ "openInSample": 893,
+ "sample": 3739,
+ "codes": {
+  "9007": 517,
+  "9008": 68,
+  "9010": 1237,
+  "9011": 180,
+  "9012": 31,
+  "9013": 174,
+  "9016": 568,
+  "9037": 25
+ },
+ "closure": {
+  "median": 37,
+  "p90": 1721,
+  "p99": 2148,
+  "highest": 2294,
+  "over1000": 376,
+  "over438": 534
+ },
+ "mostOpen": [
+  "68 ivity-audit/🖥️mounted/🎞️frame-transaction/📖️boundary-sources/🟦️.ts",
+  "63 laws/🎯️tool-job-coverage/🔁️live-replay/🔶️begin-capture-start/🟦️.ts",
+  "58 roducts/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts",
+  "57 work/🔨️modules/🏃️process/🧪️testing/🏖️sandbox/🛡️guard/🩻️fs/🟦️.ts",
+  "37 /🔨️modules/📚️library/🧹️normalization/🚀️apply/📜️plan-checks/🟦️.ts",
+  "37 brary/🧹️normalization/🔣️taxonomy/🧱️kinds-and-fixed-contracts/🟦️.ts",
+  "34 🏗️authoring/📦️crate-tree/🗺️plan/🧮️pack/📥️source-and-slices/🟦️.ts",
+  "32 s/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/🏃️world/🟦️.ts"
+ ],
+ "openLoadedBy": [
+  "161 importers 2 open 🧰️framework/🔨️modules/🏃️process/🔒️leases/🟦️.ts",
+  "103 importers 1 open 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📖️texts/🟦️.ts",
+  "72 importers 3 open 🧰️framework/🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts",
+  "63 importers 1 open 🧰️framework/🔨️modules/🏃️process/🔖️identity/🟦️.ts",
+  "49 importers 5 open products/🦑️repo/🔨️modules/📚️library/🧹️normalization/📜️plan-contracts/🟦️.ts",
+  "47 importers 4 open 🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts",
+  "40 importers 2 open /🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/📜️journal/🟦️.ts",
+  "39 importers 9 open \udfc3️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts",
+  "39 importers 1 open k/🛍️products/🦑️repo/🔨️modules/📚️library/🔍️discovery/📖️source-access/🟦️.ts",
+  "38 importers 5 open library/⚡️caching/💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts",
+  "38 importers 1 open 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/📖️texts/🟦️.ts",
+  "36 importers 1 open 🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🟦️.ts"
+ ]
+}
+Run 20261230T105323586Z-32806-egzgi9 ended with exit code 0: output and log in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105323586Z-32806-egzgi9 / Lauf 20261230T105323586Z-32806-egzgi9 endete mit Exit-Code 0: Ausgabe und Protokoll in /Users/ueli/Documents/semio/.cache/f/runs/20261230T105323586Z-32806-egzgi9

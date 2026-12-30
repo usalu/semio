@@ -1,0 +1,5 @@
+# Rel17 full-grant observation
+
+Read-only observation at 2026-12-27 01:42 UTC. The release wrapper requested an outer 6,144 MB capacity grant. It did not start Cargo: at 0 seconds the owner reported a 3,656 MB shortfall; after an unchanged 180-second capacity wait it returned exit 2, reporting that even if all managed runs ended the host could then offer only 4,204 MB above its 3,276 MB floor. The enclosing `build-current-release.cjs:25` converted the failed capacity step into exit 1. This was an admission refusal, not a Rust diagnostic, and there is no Rel17 native allowance, final compiler route, peak or artifact to verify.
+
+The achievable-memory number is a host assessment at that time, not evidence that the request is permanently impossible or that 6,144 MB is the actual link peak. The full request preserved the governor and waited before Cargo held unit locks; it did not demonstrate that nested ownership would pass a full allowance on an admitted run. No other work was signaled, no grants or policy were changed, and no competing build was started by this observation.

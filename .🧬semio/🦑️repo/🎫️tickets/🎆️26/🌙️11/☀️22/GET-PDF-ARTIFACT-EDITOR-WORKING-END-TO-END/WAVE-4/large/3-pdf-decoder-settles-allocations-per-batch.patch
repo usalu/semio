@@ -1,0 +1,112 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📥️import/🔁️controlled/🦀️.rs
+@@ -157,6 +157,8 @@
+     blocked: Option<(PdfByteGraphEvent, usize)>,
+     peak: (usize, usize),
+     demanded: usize,
++    item_room: usize,
++    allocation_events: usize,
+     stall: u8,
+     stall_at: Option<String>,
+     stash: Stash,
+@@ -169,7 +171,7 @@
+             phase: Phase::AllocateFile, source: PdfNaturalSource::Contiguous(Vec::new()), secret: None, preparing: None, file: None, lifting: None,
+             reference: None, reference_roles: Vec::new(), lift_base: 0, rested: false, step_ends: false,
+             snapshot: None, partial_page: None, snapshot_retirement: None, trailer_retirement: None,
+-            graph_retirement: Default::default(), contract, progress: Default::default(), live_bytes: 0, next_release: 0, blocked: None, peak: (0, 0), demanded: 0, stall: 0, stall_at: None,
++            graph_retirement: Default::default(), contract, progress: Default::default(), live_bytes: 0, next_release: 0, blocked: None, peak: (0, 0), demanded: 0, item_room: usize::MAX, allocation_events: 0, stall: 0, stall_at: None,
+             stash: Stash::default(), digest: GraphDigest::default(),
+         }
+     }
+@@ -386,18 +388,23 @@
+         usize::try_from(units).unwrap_or(usize::MAX).min(maximum_copy / (2 * copy_body)).clamp(1, UNITS_PER_SETTLEMENT)
+     }
+ 
+-    /// 🧺️ Runs up to `batch` units of the same kind and returns one receipt for them; an allocation, a release, an event or a change of the unit's kind ends the batch.
+-    fn next_batch(&mut self, grant: CosGrant, bodies: bool, batch: usize, copy_body: usize) -> Result<PdfByteGraphReceipt, MediaError> {
++    /// 🧺️ Runs up to `batch` units of the same kind and returns one receipt for them: their allocations are summed under the one allocation boundary and counted as that many items, never more than the turn has left; a release, an event or a change of the unit's kind ends the batch.
++    fn next_batch(&mut self, mut grant: CosGrant, bodies: bool, batch: usize, copy_body: usize) -> Result<PdfByteGraphReceipt, MediaError> {
+         let phase = std::mem::discriminant(&self.phase);
+-        let mut total = 0;
++        let (mut total, mut allocated) = (0, 0);
++        self.allocation_events = 0;
+         loop {
+             let mut step = self.next(grant, bodies)?;
+-            let plain = step.work != 0 && step.allocated_bytes == 0 && step.released_bytes == 0 && matches!(step.event, Ok(PdfByteGraphEvent::More));
++            let plain = step.work != 0 && step.released_bytes == 0 && matches!(step.event, Ok(PdfByteGraphEvent::More));
+             total += step.work;
+-            if !plain || total >= batch || std::mem::discriminant(&self.phase) != phase || self.decodes_body_bytes() || self.writing_bytes().is_some()
++            allocated += step.allocated_bytes;
++            grant.allocation_bytes = grant.allocation_bytes.saturating_sub(step.allocated_bytes);
++            self.allocation_events += usize::from(step.allocated_bytes != 0);
++            if !plain || total >= batch || self.allocation_events >= self.item_room || std::mem::discriminant(&self.phase) != phase || self.decodes_body_bytes() || self.writing_bytes().is_some()
+                 || self.reserves_empty_output() || self.lifting.as_ref().is_some_and(|owner| owner.next_inline_body_bytes() != 0) || self.copy_body() != copy_body
+             {
+                 step.work = total;
++                step.allocated_bytes = allocated;
+                 return Ok(step);
+             }
+         }
+@@ -438,9 +445,9 @@
+         let allocation_copy = if empty_output { 0 } else { step.allocated_bytes };
+         let copied = allocation_copy.saturating_add(step.work.saturating_mul(copy_body));
+         let units = step.work.div_ceil(per_unit);
+-        let copied_items = usize::from(step.allocated_bytes != 0
++        let copied_items = take(&mut self.allocation_events).max(usize::from(step.allocated_bytes != 0
+             || inline_item && step.work != 0 && matches!(step.event, Ok(PdfByteGraphEvent::More))
+-            || matches!(step.event, Ok(PdfByteGraphEvent::Object | PdfByteGraphEvent::Complete)));
++            || matches!(step.event, Ok(PdfByteGraphEvent::Object | PdfByteGraphEvent::Complete))));
+         if copied > grant.maximum_copy_bytes {
+             return Err(failure("PDF decoder exceeded its admitted copy grant"));
+         }
+@@ -567,6 +574,7 @@
+             let grant = CosGrant { work, allocation_bytes: grant.maximum_capacity_bytes.min(allocation_boundary), release_bytes: grant.maximum_release_bytes };
+             self.peak = (self.peak.0.max(grant.allocation_bytes), self.peak.1.max(grant.release_bytes));
+             let phase = self.phase;
++            self.item_room = context.retained_grant().maximum_items;
+             let step = self.next_batch(grant, body, batch, copy_body)?;
+             let idle = step.work == 0 && matches!(step.event, Ok(Event::More)) && std::mem::discriminant(&self.phase) == std::mem::discriminant(&phase);
+             if idle {
+@@ -1242,6 +1250,42 @@
+             })?;
+             Ok(())
+         }).unwrap();
++    }
++
++    /// 🪜️ LAW: whatever number of items a turn offers, a file opens to the snapshot of a cold decode, and a cancellation is honoured by the next turn.
++    #[test]
++    fn a_small_file_decodes_alike_under_every_turn_item_grant() {
++        use semio_plugin::artifact_app_laws::{HostLifetimeStock, OriginalWorkFixture};
++        let input = include_bytes!("../../../🧪️tests/🧫️fixtures/✏️edit-existing-pdf/2️⃣two-pages.pdf");
++        let cold = super::super::decode_natural_pdf(input).unwrap();
++        let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
++        for items in [1usize, 87, 64 * 1024] {
++            let grant = semio_framework_value::RetainedCloneGrant { maximum_items: items, ..policy.preparation };
++            for cancel_after in [None, Some(1usize)] {
++                let mut scope = OriginalWorkFixture::hosted(HostLifetimeStock::FUEL);
++                let mut source = Some(input.to_vec());
++                let mut claimed = None;
++                assert!(scope.turn(policy.preparation, |cx| super::admit_pdf_natural_decode(&mut source, NATURAL_CONTRACT, &mut claimed, cx)).unwrap());
++                let Some(NaturalFileDecodeOwner::Controlled(mut decoder)) = claimed else { panic!("a small file is controlled") };
++                let mut opened = None;
++                for turn in 0..200_000 {
++                    if cancel_after == Some(turn) {
++                        semio_framework_async::poll::resolve_ready(scope.cancel().cancel());
++                        assert!(matches!(scope.turn(grant, |cx| Ok(decoder.advance(cx).unwrap())).unwrap(), NaturalFileDecodeStep::Yield), "{items} items: a cancelled decoder consumes no further work");
++                        break;
++                    }
++                    let step = scope.turn(grant, |cx| Ok(decoder.advance(cx).unwrap())).unwrap_or_else(|error| panic!("{items} items: {error:?}"));
++                    if let NaturalFileDecodeStep::Complete { snapshot, .. } = step { opened = Some(snapshot); break; }
++                }
++                close_decoder(&mut scope, decoder);
++                assert_eq!(opened.is_some(), cancel_after.is_none(), "{items} items");
++                if let Some(snapshot) = opened {
++                    assert_eq!(snapshot, cold, "{items} items opened another document");
++                    scope.retire_owned(snapshot, policy.close);
++                }
++                scope.finish();
++            }
++        }
+     }
+ 
+     /// 🛑️ LAW: a file the bounded lift defers opens step by step with growing progress, and a cancellation halfway through stops the work and retires every byte through the bounded close path.

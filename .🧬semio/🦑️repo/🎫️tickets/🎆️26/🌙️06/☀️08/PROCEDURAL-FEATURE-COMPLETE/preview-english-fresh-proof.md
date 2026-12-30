@@ -1,0 +1,5 @@
+# Fresh English preview proof
+
+One managed 1024 MB Chromium run served the actual installed /Users/ueli/Documents/procedural.semio-tech.com/poc at isolated /poc/ and checked its exact 02c9b0dd3c8c8949 manifest. A fresh browser context with fr-CA locale and no query override displayed both language choices and no editor links; a real click selected English and set html lang=en. Keyboard ArrowRight changed Width 30→31 with the expected rectangle and sides 6→7 with the expected polygon; each English Reset preview restored its own default. No page, network or HTTP errors were observed. Distinct preview-2d-english-fresh.png, preview-3d-english-fresh.png and preview-english-fresh.json are in 🗑️generated/proof-02c9b0dd3c8c8949-pages; the existing German proof names remain unchanged.
+
+This proves the preview-only chooser and these controls in Chromium at 390 CSS pixels; it does not exercise native editor runtimes, other browsers or assistive technology. No Pages file or build was changed. The new optional --fresh-english mode leaves the German default path intact; syntax check 20261228T124833058Z-30296-gvnrm4 passed.

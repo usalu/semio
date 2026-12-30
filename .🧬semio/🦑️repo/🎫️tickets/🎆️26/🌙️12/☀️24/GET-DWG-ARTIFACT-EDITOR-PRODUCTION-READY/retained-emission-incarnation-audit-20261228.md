@@ -1,0 +1,9 @@
+# Retained emission publication incarnation compile failure
+
+Frozen d644's `🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️retained-command/🔄️full-operation/📥️emission/🦀️.rs:29` omits both required fields in the direct original-emission constructor, causing the observed E0063. The current live constructor already contains `genesis_committed_incarnation: None` and `archive_committed_incarnation: None` from a peer repair; the reserved constructor also initializes both to None. No production source was changed in this audit.
+
+The fields are `Option<u64>` on the mounted operation; the actual typed-operation unit records Some(incarnation) only on the corresponding committed genesis or archive publication. Existing publication-retirement-authority tests require a published artifact and exactly one committed witness. Neither an uncommitted frontier nor a borrowed caller is authority to forge a receipt.
+
+The new [neutral fixture](retained-emission-incarnation.json) and [Tree-sitter/SQLite test](retained-emission-incarnation.test.ts) check both actual constructors, the owner declarations, and actual commit assignments; SQLite independently computes five neutral witness cases. Frozen d644 failed on the missing constructor field with one oracle case passing (run 20261228T125551082Z-95437-ae6ei4); current live source passed 2 tests, 22 assertions (run 20261228T125554562Z-95581-e9oluy). The test defaults to the current source root and permits a deliberate alternate source root for replay verification.
+
+The existing real native test selector is `semio-plugin-declared-capture-command-tests` / `original_emission_capture_tests::original_emission_mounted_box_keeps_original_payload_and_returns_its_caller_after_paid_close`. It was not run; the current official managed release retained its compiler capacity. Structural/SQLite checks are not a substitute for the native compile or execution.

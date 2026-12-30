@@ -1,0 +1,1879 @@
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/📥️store/🦀️.rs
+@@ -0,0 +1,163 @@
++//! 📥️ The bytes an extension holds: sparse pages, written at any offset, kept while somebody holds them and checked against
++//! the tree root once they are whole.
++
++use semio_framework_replication_mutation::{parse_address_text, ByteTreeWriter};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 📄️ Bytes of one page, the unit of allocation.
++pub const CONTENT_PAGE_BYTES: u64 = 65_536;
++/// 📏️ Largest file a graph holds.
++pub const CONTENT_MAXIMUM_BYTES: u64 = 512 << 20;
++/// 🔏️ Most bytes hashed per call, so that no call holds its turn for long.
++const HASH_BYTES_PER_CALL: u64 = 1 << 20;
++
++/// ⛔️ Why the store refuses a call.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentFault {
++    Range,
++    Size,
++    Budget,
++    Damaged,
++}
++
++impl ContentFault {
++    /// 🪪️ The fault code a host and a requester read.
++    pub fn code(self) -> &'static str {
++        match self {
++            Self::Range => "content.range",
++            Self::Size => "content.size",
++            Self::Budget => "content.budget",
++            Self::Damaged => "content.damaged",
++        }
++    }
++}
++
++/// 🧾️ What the store holds of one file: `next` is the first byte it lacks, `complete` that the whole file is checked.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct ContentReceipt {
++    pub byte_size: u64,
++    pub held: u64,
++    pub next: u64,
++    pub complete: bool,
++}
++
++#[derive(Default)]
++struct File {
++    byte_size: u64,
++    pages: BTreeMap<u64, Vec<u8>>,
++    covered: BTreeMap<u64, u64>,
++    hashed: u64,
++    writer: ByteTreeWriter,
++    complete: bool,
++    holders: BTreeSet<String>,
++}
++
++impl File {
++    fn prefix(&self) -> u64 {
++        self.covered.get(&0).copied().unwrap_or(0)
++    }
++
++    fn held(&self) -> u64 {
++        self.covered.iter().map(|(start, end)| end - start).sum()
++    }
++
++    fn cover(&mut self, mut start: u64, mut end: u64) {
++        let joined: Vec<u64> = self.covered.range(..=end).filter(|(_, other)| **other >= start).map(|(other, _)| *other).collect();
++        for other in joined {
++            if let Some(other_end) = self.covered.remove(&other) {
++                (start, end) = (start.min(other), end.max(other_end));
++            }
++        }
++        self.covered.insert(start, end);
++    }
++
++    fn receipt(&self) -> ContentReceipt {
++        ContentReceipt { byte_size: self.byte_size, held: self.held(), next: self.prefix(), complete: self.complete }
++    }
++}
++
++/// 🗄️ The files of one extension instance, addressed by tree root.
++pub struct ContentStore {
++    files: BTreeMap<String, File>,
++    budget: u64,
++}
++
++impl Default for ContentStore {
++    fn default() -> Self {
++        Self::new(CONTENT_MAXIMUM_BYTES)
++    }
++}
++
++impl ContentStore {
++    /// 🆕️ A store that admits files of at most `budget` bytes together.
++    pub fn new(budget: u64) -> Self {
++        Self { files: BTreeMap::new(), budget }
++    }
++
++    /// 📊️ Bytes the admitted files declare together.
++    pub fn admitted_bytes(&self) -> u64 {
++        self.files.values().map(|file| file.byte_size).sum()
++    }
++
++    /// ✍️ Holds `root` for `holder` and takes `bytes` at `offset`; empty bytes only ask what is held.
++    pub fn write(&mut self, holder: &str, root: &str, byte_size: u64, offset: u64, bytes: &[u8]) -> Result<ContentReceipt, ContentFault> {
++        let address = parse_address_text(root).ok_or(ContentFault::Range)?;
++        if !(1..=CONTENT_MAXIMUM_BYTES).contains(&byte_size) || self.files.get(root).is_some_and(|file| file.byte_size != byte_size) {
++            return Err(ContentFault::Size);
++        }
++        let end = offset.checked_add(bytes.len() as u64).filter(|end| *end <= byte_size).ok_or(ContentFault::Range)?;
++        if !self.files.contains_key(root) && self.admitted_bytes() + byte_size > self.budget {
++            return Err(ContentFault::Budget);
++        }
++        let file = self.files.entry(root.to_string()).or_insert_with(|| File { byte_size, ..File::default() });
++        file.holders.insert(holder.to_string());
++        if !file.complete && !bytes.is_empty() {
++            let mut at = offset;
++            while at < end {
++                let (page, within) = (at / CONTENT_PAGE_BYTES, (at % CONTENT_PAGE_BYTES) as usize);
++                let length = (byte_size - page * CONTENT_PAGE_BYTES).min(CONTENT_PAGE_BYTES) as usize;
++                let held = file.pages.entry(page).or_insert_with(|| vec![0; length]);
++                let count = (length - within).min((end - at) as usize);
++                let from = (at - offset) as usize;
++                let skip = file.hashed.saturating_sub(at).min(count as u64) as usize;
++                held[within + skip..within + count].copy_from_slice(&bytes[from + skip..from + count]);
++                at += count as u64;
++            }
++            file.cover(offset, end);
++        }
++        let stop = file.prefix().min(file.hashed + HASH_BYTES_PER_CALL);
++        while file.hashed < stop {
++            let (page, within) = (file.hashed / CONTENT_PAGE_BYTES, (file.hashed % CONTENT_PAGE_BYTES) as usize);
++            let Some(held) = file.pages.get(&page) else { break };
++            let count = (held.len() - within).min((stop - file.hashed) as usize);
++            file.writer.push(&held[within..within + count], &mut |_, _| {}).map_err(|_| ContentFault::Size)?;
++            file.hashed += count as u64;
++        }
++        if !file.complete && file.hashed == byte_size {
++            if std::mem::take(&mut file.writer).finish(&mut |_, _| {}).map(|whole| whole.root) != Ok(address) {
++                self.files.remove(root);
++                return Err(ContentFault::Damaged);
++            }
++            file.complete = true;
++        }
++        Ok(file.receipt())
++    }
++
++    /// 👁️ The held bytes of a whole file from `offset` to the end of its page; `None` when the file is not whole or `offset`
++    /// is past it.
++    pub fn read(&self, root: &str, offset: u64) -> Option<&[u8]> {
++        let file = self.files.get(root).filter(|file| file.complete && offset < file.byte_size)?;
++        file.pages.get(&(offset / CONTENT_PAGE_BYTES)).map(|page| &page[(offset % CONTENT_PAGE_BYTES) as usize..])
++    }
++
++    /// 🚮️ Lets go of `holder`, or of every holder starting with it when it ends in `/`; a file nobody holds is dropped.
++    /// Returns the bytes freed.
++    pub fn release(&mut self, holder: &str) -> u64 {
++        let before = self.admitted_bytes();
++        for file in self.files.values_mut() {
++            file.holders.retain(|held| !(held == holder || holder.ends_with('/') && held.starts_with(holder)));
++        }
++        self.files.retain(|_, file| !file.holders.is_empty());
++        before - self.admitted_bytes()
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,32 @@
++[package]
++workspace = "../../../../.."
++name = "semio-framework-content-feed"
++version = "0.1.0"
++edition = "2021"
++rust-version.workspace = true
++description = "Content held by reference on its way to an extension: the feed, the extension's store and the pending states"
++
++[package.metadata.semio]
++role = "framework"
++id = "content-feed"
++
++[package.metadata.semio.rust-source-boundary]
++maxSourceBytes = 262144
++maxSourceFiles = 32
++maxActiveLines = 4000
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-blob-port = { path = "../../../🫙️blob-port/📦️packages/🦀️rust" }
++semio-framework-replication-mutation = { path = "../../../📡️replication/🎮️mutation/📦️packages/🦀️rust" }
++semio-framework-pack-json = { path = "../../../🎒️pack/🔤️json/📦️packages/🦀️rust" }
++semio-framework-value = { path = "../../../🌱️value/📦️packages/🦀️rust" }
++
++[dev-dependencies]
++semio-framework-hash = { path = "../../../🔏️hash/📦️packages/🦀️rust" }
++serde_json = "1"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust/📋️project.json
+@@ -0,0 +1,7 @@
++{
++  "name": "@semio-tech/content-feed-rs",
++  "tags": [
++    "scope:framework",
++    "language:rust"
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🚚️feed/🦀️.rs
+@@ -0,0 +1,282 @@
++//! 🚚️ The guest side of the feed: which range of which leaf goes to which extension next. One call per file is under way;
++//! index nodes are read through blob-port and checked, leaf bytes are loaded by the shell that moves them.
++
++use crate::state::{content_references, ContentStatus};
++use semio_framework_blob_port::{BlobMailbox, BlobState, BlobWaiter};
++use semio_framework_replication_mutation::{address_text, byte_link, byte_links, BlobReference, ByteReference, ByteTreeKind, ByteTreeLink, BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN};
++use std::collections::{BTreeMap, BTreeSet};
++
++/// 📡️ The capability that takes a range of a file.
++pub const CONTENT_WRITE_CAPABILITY: &str = "content.write";
++/// 📡️ The capability that lets go of a holder.
++pub const CONTENT_RELEASE_CAPABILITY: &str = "content.release";
++/// 📏️ Most bytes of one call, the body ceiling of the binary lane.
++pub const CONTENT_CHUNK_BYTES: u64 = 61_440;
++
++/// 📤️ One call to make: a range of one leaf, or with no leaf a question what is held.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ContentCall {
++    pub extension_id: String,
++    pub holder: String,
++    pub root: String,
++    pub byte_size: u64,
++    pub offset: u64,
++    pub leaf: Option<(String, u64, u64)>,
++}
++
++impl ContentCall {
++    /// 🔤️ The request the shell takes. `$leaf`, `from` and `length` are the shell's to resolve; the rest is the lane
++    /// header, and `windowId` and `windowKindId` come back with the answer.
++    pub fn request_json(&self, window_id: &str, window_kind_id: &str) -> String {
++        use semio_framework_value::DslValue as V;
++        let mut fields = vec![("windowId".to_string(), V::String(window_id.into())), ("windowKindId".to_string(), V::String(window_kind_id.into())), ("holder".to_string(), V::String(self.holder.clone())), ("extensionId".to_string(), V::String(self.extension_id.clone())), ("root".to_string(), V::String(self.root.clone())), ("byteSize".to_string(), V::Number(semio_framework_value::Number::UInt(self.byte_size))), ("offset".to_string(), V::Number(semio_framework_value::Number::UInt(self.offset)))];
++        if let Some((leaf, from, length)) = &self.leaf {
++            fields.push(("$leaf".to_string(), V::String(leaf.clone())));
++            fields.push(("from".to_string(), V::Number(semio_framework_value::Number::UInt(*from))));
++            fields.push(("length".to_string(), V::Number(semio_framework_value::Number::UInt(*length))));
++        }
++        semio_framework_pack_json::to_json_string(&V::Object(fields))
++    }
++}
++
++#[derive(Default)]
++struct Feed {
++    file: Option<ByteReference>,
++    holders: BTreeSet<String>,
++    registered: BTreeSet<String>,
++    released: Vec<String>,
++    under_way: Option<String>,
++    next: u64,
++    probed: bool,
++    status: Option<ContentStatus>,
++    parent: Option<(u64, Vec<ByteTreeLink>)>,
++}
++
++enum Leaf {
++    Pending,
++    Found([u8; 32]),
++    Missing,
++    Damaged,
++}
++
++impl Feed {
++    fn leaf(&mut self, mailbox: &BlobMailbox, waiter: Option<&BlobWaiter>, index: u64) -> Leaf {
++        if let Some((first, children)) = &self.parent {
++            if let Some(child) = index.checked_sub(*first).and_then(|at| children.get(at as usize)) {
++                return Leaf::Found(child.hash);
++            }
++        }
++        let Some(mut link) = self.file.and_then(|file| byte_link(&file).ok()) else { return Leaf::Damaged };
++        let mut first = 0;
++        loop {
++            let ByteTreeKind::Node { level, .. } = link.kind else { return Leaf::Found(link.hash) };
++            let bytes = match mailbox.read(link.hash, waiter) {
++                BlobState::Pending => return Leaf::Pending,
++                BlobState::Missing => return Leaf::Missing,
++                BlobState::Present(bytes) => bytes,
++            };
++            let Ok(children) = byte_links(&link, &bytes) else { return Leaf::Damaged };
++            let span = (BYTE_NODE_CHILDREN as u64).pow(u32::from(level) - 1);
++            let at = (index - first) / span;
++            let Some(child) = children.get(at as usize).copied() else { return Leaf::Damaged };
++            if level == 1 {
++                self.parent = Some((first, children));
++            }
++            first += at * span;
++            link = child;
++        }
++    }
++}
++
++fn field<'a>(value: &'a semio_framework_value::DslValue, key: &str) -> Option<&'a semio_framework_value::DslValue> {
++    match value {
++        semio_framework_value::DslValue::Object(fields) => fields.iter().find(|(name, _)| name == key).map(|(_, value)| value),
++        _ => None,
++    }
++}
++
++/// ✂️ A write request as the shell splits it: the leaf range it loads and the lane header the extension reads.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct ContentSplice {
++    pub leaf: Option<(String, usize, usize)>,
++    pub header: String,
++}
++
++/// ✂️ Splits a [`ContentCall::request_json`]; `None` for anything else.
++pub fn content_splice(request_json: &str) -> Option<ContentSplice> {
++    use semio_framework_value::DslValue as V;
++    let V::Object(fields) = semio_framework_pack_json::from_json_str::<V>(request_json, semio_framework_pack_json::JsonMemberPolicy::Reject).ok()? else { return None };
++    let number = |key: &str| fields.iter().find(|(name, _)| name == key).and_then(|(_, value)| match value {
++        V::Number(number) => Some(number.as_f64() as usize),
++        _ => None,
++    });
++    let leaf = match fields.iter().find(|(name, _)| name == "$leaf") {
++        Some((_, V::String(leaf))) => Some((leaf.clone(), number("from")?, number("length")?)),
++        Some(_) => return None,
++        None => None,
++    };
++    let header = fields.into_iter().filter(|(name, _)| !matches!(name.as_str(), "$leaf" | "from" | "length")).collect();
++    Some(ContentSplice { leaf, header: semio_framework_pack_json::to_json_string(&V::Object(header)) })
++}
++
++/// 📊️ What one pass of the gate asks for.
++#[derive(Debug, Default, PartialEq, Eq)]
++pub struct ContentStep {
++    pub calls: Vec<ContentCall>,
++    pub releases: Vec<(String, String)>,
++}
++
++/// 🚦️ The files one app instance feeds to its extensions. It holds no bytes; dropping it forgets every feed.
++#[derive(Default)]
++pub struct ContentGate {
++    feeds: BTreeMap<(String, String), Feed>,
++    releases: Vec<(String, String)>,
++}
++
++impl ContentGate {
++    /// 🙋️ `holder` needs `file` at `extension_id`; answers whether the extension holds all of it.
++    pub fn want(&mut self, extension_id: &str, file: &ByteReference, holder: &str) -> bool {
++        let feed = self.feeds.entry((extension_id.to_string(), address_text(&file.root))).or_default();
++        feed.file.get_or_insert(*file);
++        feed.holders.insert(holder.to_string());
++        feed.status == Some(ContentStatus::Ready)
++    }
++
++    /// 🚧️ Whether an evaluation may go to `extension_id`: every content value of its input is held there. What is not held
++    /// yet is wanted for `holder`; an evaluation held back stays pending and is offered again.
++    pub fn admit(&mut self, extension_id: &str, holder: &str, input_json: &str) -> bool {
++        let Ok(input) = semio_framework_pack_json::from_json_str::<semio_framework_value::DslValue>(input_json, semio_framework_pack_json::JsonMemberPolicy::Reject) else { return true };
++        content_references(&input).iter().filter_map(BlobReference::file).fold(true, |ready, file| self.want(extension_id, &file, holder) && ready)
++    }
++
++    /// 📬️ Takes the answer of a call if it is a receipt, telling the file apart by the request fields echoed with it.
++    pub fn answer(&mut self, extension_id: &str, output: &semio_framework_value::DslValue) -> bool {
++        let Some(receipt) = field(output, "$content") else { return false };
++        let (Some(semio_framework_value::DslValue::String(root)), Some(semio_framework_value::DslValue::Number(next)), Some(semio_framework_value::DslValue::Bool(complete))) = (field(receipt, "root"), field(receipt, "next"), field(receipt, "complete")) else { return false };
++        self.receipt(extension_id, root, next.as_f64() as u64, *complete);
++        true
++    }
++
++    /// 👣️ Names the next call of every file that has none under way. A holder the extension does not know yet is named to it
++    /// before any other holder of its file is let go.
++    pub fn step(&mut self, mailbox: &BlobMailbox, waiter: Option<&BlobWaiter>) -> ContentStep {
++        let mut step = ContentStep::default();
++        for ((extension_id, root), feed) in &mut self.feeds {
++            let Some(file) = feed.file else { continue };
++            let newcomer = feed.holders.difference(&feed.registered).next().cloned();
++            if newcomer.is_none() && feed.under_way.is_none() {
++                step.releases.extend(feed.released.drain(..).map(|holder| (extension_id.clone(), holder)));
++            }
++            let working = match feed.status {
++                None | Some(ContentStatus::Loading { .. }) => true,
++                Some(ContentStatus::Ready) => newcomer.is_some(),
++                _ => false,
++            };
++            if feed.under_way.is_some() || !working {
++                continue;
++            }
++            let Some(holder) = newcomer.or_else(|| feed.holders.first().cloned()) else { continue };
++            let mut call = ContentCall { extension_id: extension_id.clone(), holder: holder.clone(), root: root.clone(), byte_size: file.byte_size, offset: feed.next, leaf: None };
++            let loading = feed.status != Some(ContentStatus::Ready);
++            if loading && feed.probed && feed.next < file.byte_size {
++                let chunk = BYTE_CHUNK_BYTES as u64;
++                match feed.leaf(mailbox, waiter, feed.next / chunk) {
++                    Leaf::Pending => {
++                        feed.status.get_or_insert(ContentStatus::Loading { loaded: feed.next, total: file.byte_size });
++                        continue;
++                    }
++                    Leaf::Missing => {
++                        feed.status = Some(ContentStatus::Missing);
++                        continue;
++                    }
++                    Leaf::Damaged => {
++                        feed.status = Some(ContentStatus::Damaged);
++                        continue;
++                    }
++                    Leaf::Found(hash) => {
++                        let from = feed.next % chunk;
++                        let end = (feed.next - from + chunk).min(file.byte_size);
++                        call.leaf = Some((address_text(&hash), from, (end - feed.next).min(CONTENT_CHUNK_BYTES)));
++                    }
++                }
++            }
++            if loading {
++                feed.status = Some(ContentStatus::Loading { loaded: feed.next, total: file.byte_size });
++            }
++            feed.under_way = Some(holder);
++            step.calls.push(call);
++        }
++        self.feeds.retain(|_, feed| !feed.holders.is_empty() || !feed.released.is_empty() || feed.under_way.is_some());
++        step
++    }
++
++    /// 🧾️ The extension's receipt of the call under way.
++    pub fn receipt(&mut self, extension_id: &str, root: &str, next: u64, complete: bool) {
++        let Some(feed) = self.feeds.get_mut(&(extension_id.to_string(), root.to_string())) else { return };
++        let Some(file) = feed.file else { return };
++        feed.registered.extend(feed.under_way.take());
++        (feed.probed, feed.next) = (true, next.min(file.byte_size));
++        if feed.status != Some(ContentStatus::Cancelled) {
++            feed.status = Some(if complete { ContentStatus::Ready } else { ContentStatus::Loading { loaded: feed.next, total: file.byte_size } });
++        }
++    }
++
++    /// ⛔️ The call under way failed with a fault code; the file is left alone until [`Self::retry`].
++    pub fn fail(&mut self, extension_id: &str, root: &str, code: &str) {
++        let Some(feed) = self.feeds.get_mut(&(extension_id.to_string(), root.to_string())) else { return };
++        feed.under_way = None;
++        feed.status = Some(match code {
++            "content.missing" => ContentStatus::Missing,
++            "content.damaged" => ContentStatus::Damaged,
++            _ => ContentStatus::Unsupported,
++        });
++    }
++
++    /// ♻️ Content may have arrived: missing, damaged and cancelled files are asked for again. Call `BlobMailbox::retry_missing` with it.
++    pub fn retry(&mut self) {
++        for feed in self.feeds.values_mut() {
++            if matches!(feed.status, Some(ContentStatus::Missing | ContentStatus::Damaged | ContentStatus::Cancelled)) {
++                (feed.status, feed.probed, feed.under_way) = (None, false, None);
++                feed.registered.clear();
++            }
++        }
++    }
++
++    /// 🛑️ Stops feeding `root` and lets every holder go; its nodes stay pending as cancelled until [`Self::retry`].
++    pub fn cancel(&mut self, root: &str) {
++        for ((_, held), feed) in &mut self.feeds {
++            if held == root && feed.status != Some(ContentStatus::Ready) {
++                feed.status = Some(ContentStatus::Cancelled);
++                feed.released.extend(feed.holders.iter().cloned());
++                feed.registered = feed.holders.clone();
++                feed.under_way = None;
++            }
++        }
++    }
++
++    /// 🧹️ Lets go of every holder that is not in `live`: a node replaced or deleted. The next step names the releases and
++    /// forgets files nobody holds.
++    pub fn retain(&mut self, live: &BTreeSet<String>) {
++        for feed in self.feeds.values_mut() {
++            let gone: Vec<String> = feed.holders.iter().filter(|holder| !live.contains(*holder)).cloned().collect();
++            for holder in gone {
++                feed.holders.remove(&holder);
++                feed.registered.remove(&holder);
++                if feed.under_way.as_ref() == Some(&holder) {
++                    feed.under_way = None;
++                }
++                feed.released.push(holder);
++            }
++        }
++    }
++
++    /// 🚪️ Lets go of everything, for a closed window or document.
++    pub fn close(&mut self) {
++        self.retain(&BTreeSet::new());
++    }
++
++    /// 🚥️ Where `root` stands at `extension_id`.
++    pub fn status(&self, extension_id: &str, root: &str) -> Option<ContentStatus> {
++        self.feeds.get(&(extension_id.to_string(), root.to_string())).and_then(|feed| feed.status)
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🚥️state/🦀️.rs
+@@ -0,0 +1,116 @@
++//! 🚥️ Why a node is pending, in words, and which nodes after it wait with it. None of these states is a failure and none
++//! shows an empty result.
++
++use semio_framework_replication_mutation::BlobReference;
++use semio_framework_value::DslValue;
++use std::collections::{BTreeMap, BTreeSet, VecDeque};
++
++/// 🔢️ The input channel by whose declared default an importer states its decoder version: the default is part of the input,
++/// hence of the evaluation cache key.
++pub const DECODER_VERSION_CHANNEL: &str = "decoderVersion";
++
++/// 🚥️ Where a file stands on its way to an extension.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum ContentStatus {
++    Loading { loaded: u64, total: u64 },
++    Ready,
++    Missing,
++    Damaged,
++    Unsupported,
++    Cancelled,
++}
++
++impl ContentStatus {
++    /// 🪪️ The state's name on the wire.
++    pub fn code(&self) -> &'static str {
++        match self {
++            Self::Loading { .. } => "loading",
++            Self::Ready => "ready",
++            Self::Missing => "missing",
++            Self::Damaged => "damaged",
++            Self::Unsupported => "unsupported",
++            Self::Cancelled => "cancelled",
++        }
++    }
++
++    /// 🔟️ Whole percent loaded, only while loading.
++    pub fn percent(&self) -> Option<u64> {
++        match self {
++            Self::Loading { loaded, total } => Some(loaded * 100 / (*total).max(1)),
++            _ => None,
++        }
++    }
++
++    /// 🌐️ What a node says, per language tag.
++    pub fn labels(&self, name: &str) -> Option<[(&'static str, String); 2]> {
++        let both = |en: String, de: String| Some([("en", en), ("de", de)]);
++        match self {
++            Self::Loading { .. } => {
++                let percent = self.percent().unwrap_or(0);
++                both(format!("Loading {name}: {percent} %"), format!("{name} wird geladen: {percent} %"))
++            }
++            Self::Ready => None,
++            Self::Missing => both(format!("Waiting for {name} to sync"), format!("Warten auf die Synchronisierung von {name}")),
++            Self::Damaged => both(format!("{name} is damaged on this device"), format!("{name} ist auf diesem Gerät beschädigt")),
++            Self::Unsupported => both(format!("{name} cannot be read here"), format!("{name} kann hier nicht gelesen werden")),
++            Self::Cancelled => both(format!("Loading {name} was cancelled"), format!("Laden von {name} wurde abgebrochen")),
++        }
++    }
++}
++
++/// 🕰️ A pending node: the content node it waits for and where that one stands.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct PendingNode {
++    pub cause: String,
++    pub status: ContentStatus,
++}
++
++/// 🌊️ Every node that waits: each blocked content node and everything wired after it, nearest cause first.
++pub fn pending_downstream<'a>(wires: impl IntoIterator<Item = (&'a str, &'a str)>, blocked: &BTreeMap<String, ContentStatus>) -> BTreeMap<String, PendingNode> {
++    let mut after: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
++    for (from, to) in wires {
++        after.entry(from).or_default().push(to);
++    }
++    let mut pending: BTreeMap<String, PendingNode> = blocked.iter().filter(|(_, status)| **status != ContentStatus::Ready).map(|(node, status)| (node.clone(), PendingNode { cause: node.clone(), status: *status })).collect();
++    let mut open: VecDeque<String> = pending.keys().cloned().collect();
++    while let Some(node) = open.pop_front() {
++        let waiting = pending[&node].clone();
++        for next in after.get(node.as_str()).into_iter().flatten() {
++            if !pending.contains_key(*next) {
++                pending.insert((*next).to_string(), waiting.clone());
++                open.push_back((*next).to_string());
++            }
++        }
++    }
++    pending
++}
++
++/// 🔎️ The files the `content` values inside an evaluation input name, without repeats.
++pub fn content_references(input: &DslValue) -> Vec<BlobReference> {
++    let (mut found, mut seen, mut open) = (Vec::new(), BTreeSet::new(), vec![input]);
++    while let Some(value) = open.pop() {
++        match value {
++            DslValue::Object(fields) => {
++                let text = |key: &str| fields.iter().find(|(name, _)| name == key).and_then(|(_, value)| match value {
++                    DslValue::String(text) => Some(text.clone()),
++                    _ => None,
++                });
++                let byte_size = fields.iter().find(|(name, _)| name == "byteSize").and_then(|(_, value)| match value {
++                    DslValue::Number(number) => Some(number.as_f64() as u64),
++                    _ => None,
++                });
++                match (text("$schema").as_deref() == Some("content"), text("root"), byte_size, text("mediaType")) {
++                    (true, Some(root), Some(byte_size), Some(media_type)) => {
++                        if seen.insert(root.clone()) {
++                            found.push(BlobReference { root, byte_size, media_type });
++                        }
++                    }
++                    _ => open.extend(fields.iter().map(|(_, value)| value)),
++                }
++            }
++            DslValue::Array(values) => open.extend(values),
++            _ => {}
++        }
++    }
++    found
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🟦️.ts
+@@ -0,0 +1,284 @@
++/** 🗄️ Content held by reference on its way to an extension, the TypeScript twin of `🦀️.rs`: the gate that feeds an extension, the store it
++ * holds the bytes in and the pending states of a graph. Schema: `🧬️schema/🔣️.json`. */
++import { byteLink, byteLinks, BYTE_CHUNK_BYTES, BYTE_NODE_CHILDREN, type ByteTreeLink } from "../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { blake3Hex } from "../🔏️hash/🟦️.ts";
++
++/** 📄️ Bytes of one page of the store. */
++export const CONTENT_PAGE_BYTES = 65_536;
++/** 📏️ Largest file a graph holds. */
++export const CONTENT_MAXIMUM_BYTES = 512 * 1024 * 1024;
++/** 📏️ Most bytes of one call, the body ceiling of the binary lane. */
++export const CONTENT_CHUNK_BYTES = 61_440;
++
++/** ⛔️ Why the store refuses a call. */
++export class ContentFault extends Error {
++  constructor(readonly code: "content.range" | "content.size" | "content.budget" | "content.damaged") {
++    super(code);
++  }
++}
++
++/** 🧾️ What the store holds of one file. */
++export type ContentReceipt = Readonly<{ byteSize: number; held: number; next: number; complete: boolean }>;
++
++type File = { bytes: Uint8Array; covered: [number, number][]; complete: boolean; holders: Set<string> };
++
++/** 🗄️ The files of one extension instance, addressed by tree root. */
++export class ContentStore {
++  private readonly files = new Map<string, File>();
++  constructor(private readonly budget = CONTENT_MAXIMUM_BYTES) {}
++
++  admittedBytes(): number {
++    let total = 0;
++    for (const file of this.files.values()) total += file.bytes.length;
++    return total;
++  }
++
++  write(holder: string, root: string, byteSize: number, offset: number, bytes: Uint8Array): ContentReceipt {
++    let file = this.files.get(root);
++    if (!(byteSize >= 1 && byteSize <= CONTENT_MAXIMUM_BYTES) || (file && file.bytes.length !== byteSize)) throw new ContentFault("content.size");
++    const end = offset + bytes.length;
++    if (!/^[0-9a-f]{64}$/.test(root) || end > byteSize) throw new ContentFault("content.range");
++    if (!file) {
++      if (this.admittedBytes() + byteSize > this.budget) throw new ContentFault("content.budget");
++      file = { bytes: new Uint8Array(byteSize), covered: [], complete: false, holders: new Set() };
++      this.files.set(root, file);
++    }
++    file.holders.add(holder);
++    if (!file.complete && bytes.length > 0) {
++      file.bytes.set(bytes, offset);
++      let [start, stop] = [offset, end];
++      file.covered = file.covered.filter(([from, to]) => {
++        if (from > stop || to < start) return true;
++        [start, stop] = [Math.min(start, from), Math.max(stop, to)];
++        return false;
++      });
++      file.covered.push([start, stop]);
++    }
++    const next = file.covered.find(([from]) => from === 0)?.[1] ?? 0;
++    if (!file.complete && next === byteSize) {
++      if (rootOf(file.bytes) !== root) {
++        this.files.delete(root);
++        throw new ContentFault("content.damaged");
++      }
++      file.complete = true;
++    }
++    return { byteSize, held: file.covered.reduce((total, [from, to]) => total + to - from, 0), next, complete: file.complete };
++  }
++
++  read(root: string, offset: number): Uint8Array | null {
++    const file = this.files.get(root);
++    if (!file?.complete || offset >= file.bytes.length) return null;
++    return file.bytes.subarray(offset, (Math.floor(offset / CONTENT_PAGE_BYTES) + 1) * CONTENT_PAGE_BYTES);
++  }
++
++  release(holder: string): number {
++    const before = this.admittedBytes();
++    for (const [root, file] of this.files) {
++      for (const held of file.holders) if (held === holder || (holder.endsWith("/") && held.startsWith(holder))) file.holders.delete(held);
++      if (file.holders.size === 0) this.files.delete(root);
++    }
++    return before - this.admittedBytes();
++  }
++}
++
++const bytesOfHex = (hex: string): Uint8Array => Uint8Array.from({ length: hex.length / 2 }, (_, at) => Number.parseInt(hex.slice(at * 2, at * 2 + 2), 16));
++
++/** 🌳️ The tree root of whole bytes. */
++export function rootOf(bytes: Uint8Array): string {
++  let layer: string[] = [];
++  for (let at = 0; at < bytes.length; at += BYTE_CHUNK_BYTES) layer.push(blake3Hex(bytes.subarray(at, at + BYTE_CHUNK_BYTES)));
++  while (layer.length > 1) {
++    const above: string[] = [];
++    for (let at = 0; at < layer.length; at += BYTE_NODE_CHILDREN) above.push(blake3Hex(bytesOfHex(layer.slice(at, at + BYTE_NODE_CHILDREN).join(""))));
++    layer = above;
++  }
++  return layer[0]!;
++}
++
++/** 🚥️ Where a file stands on its way to an extension. */
++export type ContentStatus = Readonly<{ status: "loading"; loaded: number; total: number } | { status: "ready" | "missing" | "damaged" | "unsupported" | "cancelled" }>;
++
++/** 🔟️ Whole percent loaded, only while loading. */
++export const contentPercent = (status: ContentStatus): number | null => (status.status === "loading" ? Math.floor((status.loaded * 100) / Math.max(status.total, 1)) : null);
++
++/** 🌐️ What a node says, in English and German. */
++export function contentLabels(status: ContentStatus, name: string): Readonly<{ en: string; de: string }> | null {
++  switch (status.status) {
++    case "loading": return { en: `Loading ${name}: ${contentPercent(status)} %`, de: `${name} wird geladen: ${contentPercent(status)} %` };
++    case "ready": return null;
++    case "missing": return { en: `Waiting for ${name} to sync`, de: `Warten auf die Synchronisierung von ${name}` };
++    case "damaged": return { en: `${name} is damaged on this device`, de: `${name} ist auf diesem Gerät beschädigt` };
++    case "unsupported": return { en: `${name} cannot be read here`, de: `${name} kann hier nicht gelesen werden` };
++    case "cancelled": return { en: `Loading ${name} was cancelled`, de: `Laden von ${name} wurde abgebrochen` };
++  }
++}
++
++/** 🌊️ Every node that waits, mapped to the content node it waits for, nearest cause first. */
++export function pendingDownstream(wires: readonly (readonly [string, string])[], blocked: Readonly<Record<string, ContentStatus>>): Record<string, string> {
++  const pending = new Map(Object.keys(blocked).filter((node) => blocked[node]!.status !== "ready").sort().map((node) => [node, node]));
++  const open = [...pending.keys()];
++  for (let at = 0; at < open.length; at += 1) {
++    for (const [from, to] of wires) {
++      if (from !== open[at] || pending.has(to)) continue;
++      pending.set(to, pending.get(from)!);
++      open.push(to);
++    }
++  }
++  return Object.fromEntries(pending);
++}
++
++/** 🔎️ The files the `content` values inside an evaluation input name, without repeats. */
++export function contentReferences(input: unknown): { root: string; byteSize: number; mediaType: string }[] {
++  const found = new Map<string, { root: string; byteSize: number; mediaType: string }>();
++  const open: unknown[] = [input];
++  while (open.length > 0) {
++    const value = open.pop() as Record<string, unknown> | null;
++    if (typeof value !== "object" || value === null) continue;
++    const { $schema, root, byteSize, mediaType } = value;
++    if ($schema === "content" && typeof root === "string" && typeof byteSize === "number" && typeof mediaType === "string") found.set(root, { root, byteSize, mediaType });
++    else open.push(...Object.values(value));
++  }
++  return [...found.values()];
++}
++
++/** 📤️ One call to make: a range of one leaf, or with no leaf a question what is held. */
++export type ContentCall = Readonly<{ extensionId: string; holder: string; root: string; byteSize: number; offset: number; leaf?: Readonly<{ hash: string; from: number; length: number }> }>;
++
++/** 🔤️ The request the shell takes; `$leaf`, `from` and `length` are the shell's to resolve. */
++export function contentRequest(call: ContentCall, windowId: string, windowKindId: string): string {
++  const { extensionId, holder, root, byteSize, offset, leaf } = call;
++  return JSON.stringify({ windowId, windowKindId, holder, extensionId, root, byteSize, offset, ...(leaf ? { $leaf: leaf.hash, from: leaf.from, length: leaf.length } : {}) });
++}
++
++type Feed = { extensionId: string; root: string; byteSize: number; holders: Set<string>; registered: Set<string>; released: string[]; underWay: string | null; next: number; probed: boolean; status: ContentStatus | null };
++
++/** ✂️ Splits a write request into the leaf range the shell loads and the lane header the extension reads. */
++export function contentSplice(requestJson: string): Readonly<{ leaf: { hash: string; from: number; length: number } | null; header: string }> {
++  const { $leaf, from, length, ...header } = JSON.parse(requestJson) as Record<string, unknown>;
++  return { leaf: typeof $leaf === "string" ? { hash: $leaf, from: Number(from), length: Number(length) } : null, header: JSON.stringify(header) };
++}
++
++/** 🚦️ The files one app instance feeds to its extensions. `read` answers a blob, `undefined` while it loads, `null` when
++ * it is nowhere. */
++export class ContentGate {
++  private readonly feeds = new Map<string, Feed>();
++
++  want(extensionId: string, file: Readonly<{ root: string; byteSize: number }>, holder: string): boolean {
++    const key = `${extensionId}\n${file.root}`;
++    const feed = this.feeds.get(key) ?? { extensionId, root: file.root, byteSize: file.byteSize, holders: new Set<string>(), registered: new Set<string>(), released: [], underWay: null, next: 0, probed: false, status: null };
++    this.feeds.set(key, feed);
++    feed.holders.add(holder);
++    return feed.status?.status === "ready";
++  }
++
++  step(read: (hash: string) => Uint8Array | null | undefined): { calls: ContentCall[]; releases: [string, string][] } {
++    const calls: ContentCall[] = [];
++    const releases: [string, string][] = [];
++    for (const [key, feed] of this.feeds) {
++      const newcomer = [...feed.holders].filter((holder) => !feed.registered.has(holder)).sort()[0];
++      if (newcomer === undefined && feed.underWay === null) releases.push(...feed.released.splice(0).map((holder): [string, string] => [feed.extensionId, holder]));
++      const state = feed.status?.status;
++      const holder = newcomer ?? [...feed.holders].sort()[0];
++      if (feed.underWay === null && holder !== undefined && (state === undefined || state === "loading" || (state === "ready" && newcomer !== undefined))) this.call(feed, holder, state !== "ready", read, calls);
++      if (feed.holders.size === 0 && feed.released.length === 0 && feed.underWay === null) this.feeds.delete(key);
++    }
++    return { calls, releases };
++  }
++
++  private call(feed: Feed, holder: string, loading: boolean, read: (hash: string) => Uint8Array | null | undefined, calls: ContentCall[]): void {
++    let leaf: ContentCall["leaf"];
++    if (loading && feed.probed && feed.next < feed.byteSize) {
++      let link: ByteTreeLink = byteLink(feed)!;
++      let at = Math.floor(feed.next / BYTE_CHUNK_BYTES);
++      while (link.kind === "node") {
++        const bytes = read(link.hash);
++        if (bytes === undefined) {
++          feed.status ??= { status: "loading", loaded: feed.next, total: feed.byteSize };
++          return;
++        }
++        const children = bytes === null ? null : byteLinks(link, bytes);
++        if (children === null) {
++          feed.status = { status: bytes === null ? "missing" : "damaged" };
++          return;
++        }
++        const span: number = BYTE_NODE_CHILDREN ** (link.level - 1);
++        link = children[Math.floor(at / span)]!;
++        at %= span;
++      }
++      const from = feed.next % BYTE_CHUNK_BYTES;
++      const end = Math.min(feed.next - from + BYTE_CHUNK_BYTES, feed.byteSize);
++      leaf = { hash: link.hash, from, length: Math.min(end - feed.next, CONTENT_CHUNK_BYTES) };
++    }
++    if (loading) feed.status = { status: "loading", loaded: feed.next, total: feed.byteSize };
++    feed.underWay = holder;
++    calls.push({ extensionId: feed.extensionId, holder, root: feed.root, byteSize: feed.byteSize, offset: feed.next, ...(leaf ? { leaf } : {}) });
++  }
++
++  receipt(extensionId: string, root: string, next: number, complete: boolean): void {
++    const feed = this.feeds.get(`${extensionId}\n${root}`);
++    if (!feed) return;
++    if (feed.underWay !== null) feed.registered.add(feed.underWay);
++    feed.underWay = null;
++    feed.probed = true;
++    feed.next = Math.min(next, feed.byteSize);
++    if (feed.status?.status !== "cancelled") feed.status = complete ? { status: "ready" } : { status: "loading", loaded: feed.next, total: feed.byteSize };
++  }
++
++  fail(extensionId: string, root: string, code: string): void {
++    const feed = this.feeds.get(`${extensionId}\n${root}`);
++    if (!feed) return;
++    feed.underWay = null;
++    feed.status = { status: code === "content.missing" ? "missing" : code === "content.damaged" ? "damaged" : "unsupported" };
++  }
++
++  retry(): void {
++    for (const feed of this.feeds.values()) {
++      if (!["missing", "damaged", "cancelled"].includes(feed.status?.status ?? "")) continue;
++      feed.status = null;
++      feed.probed = false;
++      feed.underWay = null;
++      feed.registered.clear();
++    }
++  }
++
++  cancel(root: string): void {
++    for (const feed of this.feeds.values()) {
++      if (feed.root !== root || feed.status?.status === "ready") continue;
++      feed.status = { status: "cancelled" };
++      feed.released.push(...feed.holders);
++      feed.registered = new Set(feed.holders);
++      feed.underWay = null;
++    }
++  }
++
++  retain(live: ReadonlySet<string>): void {
++    for (const feed of this.feeds.values()) {
++      for (const holder of feed.holders) {
++        if (live.has(holder)) continue;
++        feed.holders.delete(holder);
++        feed.registered.delete(holder);
++        if (feed.underWay === holder) feed.underWay = null;
++        feed.released.push(holder);
++      }
++    }
++  }
++
++  close(): void {
++    this.retain(new Set());
++  }
++
++  admit(extensionId: string, holder: string, inputJson: string): boolean {
++    return contentReferences(JSON.parse(inputJson)).reduce((ready, file) => this.want(extensionId, file, holder) && ready, true);
++  }
++
++  answer(extensionId: string, output: unknown): boolean {
++    const receipt = (output as { $content?: { root?: unknown; next?: unknown; complete?: unknown } } | null)?.$content;
++    if (typeof receipt?.root !== "string" || typeof receipt.next !== "number" || typeof receipt.complete !== "boolean") return false;
++    this.receipt(extensionId, receipt.root, receipt.next, receipt.complete);
++    return true;
++  }
++
++  status(extensionId: string, root: string): ContentStatus | null {
++    return this.feeds.get(`${extensionId}\n${root}`)?.status ?? null;
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🦀️.rs
+@@ -0,0 +1,20 @@
++//! 🚚️ Content held by reference on its way to an extension. A graph node names a file by reference; [`ContentGate`] holds back an evaluation
++//! until the extension it goes to holds the bytes, [`ContentStore`] is what that extension holds them in, and the node states
++//! say why a node and everything after it is still pending. The guest names which bytes go; the shell moves them.
++//! Schema: `🧬️schema/🔣️.json`; TypeScript twin: `🟦️.ts`.
++
++#[path = "🚚️feed/🦀️.rs"]
++mod feed;
++#[path = "🚥️state/🦀️.rs"]
++mod state;
++#[path = "📥️store/🦀️.rs"]
++mod store;
++
++pub use feed::{content_splice, ContentCall, ContentGate, ContentSplice, ContentStep, CONTENT_CHUNK_BYTES, CONTENT_RELEASE_CAPABILITY, CONTENT_WRITE_CAPABILITY};
++pub use state::{content_references, pending_downstream, ContentStatus, PendingNode, DECODER_VERSION_CHANNEL};
++pub use store::{ContentFault, ContentReceipt, ContentStore, CONTENT_MAXIMUM_BYTES, CONTENT_PAGE_BYTES};
++pub use semio_framework_replication_mutation::{BlobReference, ByteReference};
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,142 @@
++/** 🧪️ The shared content scenarios, the TypeScript twin of `🦀️.rs`, with `@noble/hashes` and Ajv as oracles. */
++import assert from "node:assert/strict";
++import { readFileSync } from "node:fs";
++import { test } from "node:test";
++import { blake3 } from "@noble/hashes/blake3.js";
++import Ajv from "ajv/dist/2020.js";
++import { ContentFault, ContentGate, ContentStore, contentLabels, contentPercent, contentReferences, contentRequest, contentSplice, pendingDownstream, rootOf, type ContentCall } from "../🟦️.ts";
++
++const EXTENSION = "flow-extension-brep";
++const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
++const schema = read("../🧬️schema/🔣️.json");
++const ajv = new Ajv({ allowUnionTypes: true, strictRequired: false });
++ajv.addSchema(schema);
++const request = ajv.getSchema("semio:framework/content-feed#/$defs/writeRequest")!;
++const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
++
++function source(byteSize: number, seed: number) {
++  const bytes = new Uint8Array(byteSize);
++  for (let at = 0; at < byteSize; at += 1) bytes[at] = (at + seed + Math.floor(at / 65_536) * 7) % 251;
++  return bytes;
++}
++
++for (const name of ["round-trip", "random-offset", "resume", "cancel", "release", "damaged-leaf", "missing-leaf", "undo"]) {
++  test(`content scenario ${name}`, () => {
++    const fixture = read(`./🧫️fixtures/🔣️${name}.json`);
++    const bytes = source(fixture.file.byteSize, fixture.file.seed);
++    const blobs = new Map<string, Uint8Array>();
++    let layer: Uint8Array[] = [];
++    for (let at = 0; at < bytes.length; at += 65_536) {
++      const chunk = bytes.subarray(at, at + 65_536);
++      blobs.set(hex(blake3(chunk)), chunk);
++      layer.push(blake3(chunk));
++    }
++    if (layer.length > 1) {
++      const node = Buffer.concat(layer);
++      blobs.set(hex(blake3(node)), node);
++      layer = [blake3(node)];
++    }
++    const file = { root: hex(layer[0]!), byteSize: bytes.length };
++    assert.equal(rootOf(bytes), file.root);
++    const leaf = (at: number) => hex(blake3(bytes.subarray(at * 65_536, at * 65_536 + 65_536)));
++    let gate = new ContentGate();
++    const store = new ContentStore();
++    let absent = new Set<string>();
++    let damaged = new Set<string>();
++    let writes = 0;
++    const move = (call: ContentCall) => {
++      assert.ok(request(JSON.parse(contentRequest(call, "w1", "preview"))), JSON.stringify(request.errors));
++      let range = new Uint8Array(0);
++      if (call.leaf) {
++        const blob = blobs.get(call.leaf.hash);
++        if (!blob || absent.has(call.leaf.hash)) return gate.fail(EXTENSION, call.root, "content.missing");
++        if (damaged.has(call.leaf.hash)) return gate.fail(EXTENSION, call.root, "content.damaged");
++        range = blob.subarray(call.leaf.from, call.leaf.from + call.leaf.length);
++        writes += 1;
++      }
++      const receipt = store.write(call.holder, call.root, call.byteSize, call.offset, range);
++      gate.receipt(EXTENSION, call.root, receipt.next, receipt.complete);
++    };
++    const drive = (calls: number) => {
++      while (calls > 0) {
++        const step = gate.step((hash) => blobs.get(hash) ?? null);
++        for (const [, holder] of step.releases) store.release(holder);
++        for (const call of step.calls) {
++          move(call);
++          calls -= 1;
++        }
++        if (step.calls.length === 0 && step.releases.length === 0) return;
++      }
++    };
++    for (const step of fixture.steps) {
++      if (step.do === "want") gate.want(EXTENSION, file, step.holder);
++      else if (step.do === "run") drive(step.calls ?? Number.MAX_SAFE_INTEGER);
++      else if (step.do === "cancel") gate.cancel(file.root);
++      else if (step.do === "retry") gate.retry();
++      else if (step.do === "restart") gate = new ContentGate();
++      else if (step.do === "retain") gate.retain(new Set(step.holders));
++      else if (step.do === "damage") damaged.add(leaf(step.leaf));
++      else if (step.do === "drop") absent.add(leaf(step.leaf));
++      else if (step.do === "restore") [absent, damaged] = [new Set(), new Set()];
++      else if (step.do === "write") {
++        const range = bytes.slice(step.offset, step.offset + step.length);
++        if (step.corrupt) range[0]! ^= 1;
++        const write = () => store.write(step.holder, file.root, file.byteSize, step.offset, range);
++        if (step.fault) assert.throws(write, (error: unknown) => error instanceof ContentFault && error.code === step.fault);
++        else assert.deepEqual(write(), { byteSize: file.byteSize, held: step.held, next: step.next, complete: step.complete });
++      } else {
++        assert.equal(step.do, "expect");
++        const status = gate.status(EXTENSION, file.root);
++        if (step.status !== undefined) assert.equal(status?.status, step.status, JSON.stringify(step));
++        if (step.percent !== undefined) assert.equal(status && contentPercent(status), step.percent);
++        if (step.stored !== undefined) assert.equal(store.admittedBytes(), step.stored, JSON.stringify(step));
++        if (step.next !== undefined) {
++          assert.equal(store.write("probe/", file.root, file.byteSize, 0, new Uint8Array(0)).next, step.next, JSON.stringify(step));
++          store.release("probe/");
++        }
++        if (step.writes !== undefined) assert.equal(writes, step.writes, JSON.stringify(step));
++        if (step.forgotten) assert.equal(status, null);
++        if (step.read) {
++          const pages: Uint8Array[] = [];
++          let at = 0;
++          for (let page = store.read(file.root, at); page; page = store.read(file.root, at)) {
++            pages.push(page);
++            at += page.length;
++          }
++          assert.ok(Buffer.concat(pages).equals(bytes));
++        }
++      }
++    }
++  });
++}
++
++test("pending states spread downstream and speak both languages", () => {
++  const fixture = read("./🧫️fixtures/🔣️states.json");
++  assert.deepEqual(pendingDownstream(fixture.wires, fixture.blocked), fixture.pending);
++  for (const row of fixture.labels) assert.deepEqual(contentLabels(row.status, fixture.name), { en: row.en, de: row.de });
++  assert.deepEqual(contentReferences(fixture.input), fixture.references);
++});
++
++test("a write request splits into the leaf range and the lane header", () => {
++  for (const row of read("./🧫️fixtures/🔣️splice.json")) {
++    const splice = contentSplice(JSON.stringify(row.request));
++    assert.deepEqual(splice.leaf, row.leaf);
++    assert.deepEqual(JSON.parse(splice.header), row.header);
++  }
++});
++
++test("an evaluation waits until its content is held", () => {
++  const bytes = source(3, 1);
++  const root = rootOf(bytes);
++  const gate = new ContentGate();
++  const store = new ContentStore();
++  const input = JSON.stringify({ solid: { $schema: "content", root, byteSize: 3, mediaType: "model/step" } });
++  assert.equal(gate.admit(EXTENSION, "w1/import/1", input), false);
++  for (let round = 0; round < 4; round += 1) {
++    for (const call of gate.step(() => null).calls) {
++      const range = call.leaf ? bytes.subarray(call.leaf.from, call.leaf.from + call.leaf.length) : new Uint8Array(0);
++      assert.ok(gate.answer(EXTENSION, { $content: { root, ...store.write(call.holder, root, 3, call.offset, range) } }));
++    }
++  }
++  assert.equal(gate.admit(EXTENSION, "w1/import/1", input), true);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🦀️.rs
+@@ -0,0 +1,207 @@
++//! 🧪️ One runner over the shared scenarios: gate, a shell that moves leaf bytes, and the extension's store.
++
++use super::*;
++use semio_framework_blob_port::{BlobMailbox, BlobRequest};
++use semio_framework_replication_mutation::{address_text, ByteTreeWriter};
++use serde_json::Value;
++use std::collections::{BTreeMap, BTreeSet};
++
++const EXTENSION: &str = "flow-extension-brep";
++
++fn source(byte_size: u64, seed: u64) -> Vec<u8> {
++    (0..byte_size).map(|at| ((at + seed + at / 65_536 * 7) % 251) as u8).collect()
++}
++
++struct Run {
++    bytes: Vec<u8>,
++    file: ByteReference,
++    blobs: BTreeMap<[u8; 32], Vec<u8>>,
++    absent: BTreeSet<String>,
++    damaged: BTreeSet<String>,
++    gate: ContentGate,
++    mailbox: BlobMailbox,
++    store: ContentStore,
++    writes: u64,
++}
++
++impl Run {
++    fn new(byte_size: u64, seed: u64) -> Self {
++        let bytes = source(byte_size, seed);
++        let mut blobs = BTreeMap::new();
++        let mut writer = ByteTreeWriter::default();
++        let mut keep = |hash, blob: Vec<u8>| {
++            blobs.insert(hash, blob);
++        };
++        writer.push(&bytes, &mut keep).unwrap();
++        let file = writer.finish(&mut keep).unwrap();
++        Self { bytes, file, blobs, absent: BTreeSet::new(), damaged: BTreeSet::new(), gate: ContentGate::default(), mailbox: BlobMailbox::default(), store: ContentStore::default(), writes: 0 }
++    }
++
++    fn leaf(&self, at: u64) -> String {
++        address_text(semio_framework_hash::hash(&self.bytes[(at * 65_536) as usize..self.bytes.len().min((at * 65_536 + 65_536) as usize)]).as_bytes())
++    }
++
++    fn move_bytes(&mut self, call: &ContentCall) {
++        let mut range: &[u8] = &[];
++        let held;
++        if let Some((leaf, from, length)) = &call.leaf {
++            let blob = self.blobs.iter().find(|(hash, _)| address_text(hash) == *leaf).map(|(_, blob)| blob.clone());
++            let Some(blob) = blob.filter(|_| !self.absent.contains(leaf)) else { return self.gate.fail(EXTENSION, &call.root, "content.missing") };
++            if self.damaged.contains(leaf) {
++                return self.gate.fail(EXTENSION, &call.root, "content.damaged");
++            }
++            held = blob;
++            range = &held[*from as usize..(*from + *length) as usize];
++            self.writes += 1;
++        }
++        match self.store.write(&call.holder, &call.root, call.byte_size, call.offset, range) {
++            Ok(receipt) => self.gate.receipt(EXTENSION, &call.root, receipt.next, receipt.complete),
++            Err(fault) => self.gate.fail(EXTENSION, &call.root, fault.code()),
++        }
++    }
++
++    fn drive(&mut self, mut calls: u64) {
++        while calls > 0 {
++            let requests = self.mailbox.take_requests(usize::MAX);
++            let loaded = requests.len();
++            for request in requests {
++                if let BlobRequest::Load { hash } = request {
++                    self.mailbox.loaded(hash, self.blobs.get(&hash).cloned());
++                }
++            }
++            let step = self.gate.step(&self.mailbox, None);
++            for (_, holder) in &step.releases {
++                self.store.release(holder);
++            }
++            for call in &step.calls {
++                self.move_bytes(call);
++                calls -= 1;
++            }
++            if step.calls.is_empty() && step.releases.is_empty() && loaded == 0 && !self.mailbox.has_requests() {
++                return;
++            }
++        }
++    }
++}
++
++fn scenario(text: &str) {
++    let fixture: Value = serde_json::from_str(text).unwrap();
++    let number = |value: &Value, key: &str| value[key].as_u64().unwrap();
++    let mut run = Run::new(number(&fixture["file"], "byteSize"), number(&fixture["file"], "seed"));
++    let root = address_text(&run.file.root);
++    for step in fixture["steps"].as_array().unwrap() {
++        match step["do"].as_str().unwrap() {
++            "want" => {
++                run.gate.want(EXTENSION, &run.file.clone(), step["holder"].as_str().unwrap());
++            }
++            "run" => run.drive(step["calls"].as_u64().unwrap_or(u64::MAX)),
++            "cancel" => run.gate.cancel(&root),
++            "retry" => run.gate.retry(),
++            "restart" => run.gate = ContentGate::default(),
++            "retain" => run.gate.retain(&step["holders"].as_array().unwrap().iter().map(|holder| holder.as_str().unwrap().to_string()).collect()),
++            "damage" => {
++                let leaf = run.leaf(number(step, "leaf"));
++                run.damaged.insert(leaf);
++            }
++            "drop" => {
++                let leaf = run.leaf(number(step, "leaf"));
++                run.absent.insert(leaf);
++            }
++            "restore" => (run.absent, run.damaged) = Default::default(),
++            "write" => {
++                let (offset, length) = (number(step, "offset"), number(step, "length"));
++                let mut bytes = run.bytes[offset as usize..(offset + length) as usize].to_vec();
++                if step["corrupt"].as_bool() == Some(true) {
++                    bytes[0] ^= 1;
++                }
++                let outcome = run.store.write(step["holder"].as_str().unwrap(), &root, run.file.byte_size, offset, &bytes);
++                match step["fault"].as_str() {
++                    Some(code) => assert_eq!(outcome.map_err(ContentFault::code), Err(code), "{step}"),
++                    None => assert_eq!(outcome, Ok(ContentReceipt { byte_size: run.file.byte_size, held: number(step, "held"), next: number(step, "next"), complete: step["complete"].as_bool().unwrap() }), "{step}"),
++                }
++            }
++            "expect" => {
++                let status = run.gate.status(EXTENSION, &root);
++                if let Some(code) = step["status"].as_str() {
++                    assert_eq!(status.map(|status| status.code()), Some(code), "{step}");
++                }
++                if let Some(percent) = step["percent"].as_u64() {
++                    assert_eq!(status.and_then(|status| status.percent()), Some(percent), "{step}");
++                }
++                if let Some(stored) = step["stored"].as_u64() {
++                    assert_eq!(run.store.admitted_bytes(), stored, "{step}");
++                }
++                if let Some(next) = step["next"].as_u64() {
++                    assert_eq!(run.store.write("probe/", &root, run.file.byte_size, 0, &[]).map(|receipt| receipt.next), Ok(next), "{step}");
++                    run.store.release("probe/");
++                }
++                if let Some(writes) = step["writes"].as_u64() {
++                    assert_eq!(run.writes, writes, "{step}");
++                }
++                if step["forgotten"].as_bool() == Some(true) {
++                    assert_eq!(status, None, "{step}");
++                }
++                if step["read"].as_bool() == Some(true) {
++                    let mut read = Vec::new();
++                    while let Some(page) = run.store.read(&root, read.len() as u64) {
++                        read.extend_from_slice(page);
++                    }
++                    assert_eq!(read, run.bytes, "{step}");
++                }
++            }
++            other => panic!("unknown step {other}"),
++        }
++    }
++}
++
++macro_rules! scenarios {
++    ($($name:ident: $file:literal),*) => { $(#[test] fn $name() { scenario(include_str!(concat!("🧫️fixtures/", $file))); })* };
++}
++scenarios!(round_trip: "🔣️round-trip.json", random_offset: "🔣️random-offset.json", resume: "🔣️resume.json", cancel: "🔣️cancel.json", release: "🔣️release.json", damaged_leaf: "🔣️damaged-leaf.json", missing_leaf: "🔣️missing-leaf.json", undo: "🔣️undo.json");
++
++#[test]
++fn a_write_request_splits_into_the_leaf_range_and_the_lane_header() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️splice.json")).unwrap();
++    for row in fixture.as_array().unwrap() {
++        let splice = content_splice(&row["request"].to_string()).unwrap();
++        assert_eq!(splice.leaf, row["leaf"].as_object().map(|leaf| (leaf["hash"].as_str().unwrap().to_string(), leaf["from"].as_u64().unwrap() as usize, leaf["length"].as_u64().unwrap() as usize)), "{row}");
++        assert_eq!(serde_json::from_str::<Value>(&splice.header).unwrap(), row["header"], "{row}");
++    }
++}
++
++#[test]
++fn an_evaluation_waits_until_its_content_is_held() {
++    let mut run = Run::new(200_000, 1);
++    let input = serde_json::json!({ "solid": { "$schema": "content", "root": address_text(&run.file.root), "byteSize": 200_000, "mediaType": "model/step" } }).to_string();
++    assert!(!run.gate.admit(EXTENSION, "w1/import/1", &input));
++    run.drive(u64::MAX);
++    assert!(run.gate.admit(EXTENSION, "w1/import/1", &input));
++    assert!(run.gate.admit(EXTENSION, "w1/other/1", "{}"));
++}
++
++fn status(value: &Value) -> ContentStatus {
++    match value["status"].as_str().unwrap() {
++        "loading" => ContentStatus::Loading { loaded: value["loaded"].as_u64().unwrap(), total: value["total"].as_u64().unwrap() },
++        "ready" => ContentStatus::Ready,
++        "missing" => ContentStatus::Missing,
++        "damaged" => ContentStatus::Damaged,
++        "unsupported" => ContentStatus::Unsupported,
++        _ => ContentStatus::Cancelled,
++    }
++}
++
++#[test]
++fn pending_states_spread_downstream_and_speak_both_languages() {
++    let fixture: Value = serde_json::from_str(include_str!("🧫️fixtures/🔣️states.json")).unwrap();
++    let text = |value: &Value| value.as_str().unwrap().to_string();
++    let blocked: BTreeMap<String, ContentStatus> = fixture["blocked"].as_object().unwrap().iter().map(|(node, value)| (node.clone(), status(value))).collect();
++    let pending = pending_downstream(fixture["wires"].as_array().unwrap().iter().map(|wire| (wire[0].as_str().unwrap(), wire[1].as_str().unwrap())), &blocked);
++    assert_eq!(pending.iter().map(|(node, row)| (node.clone(), row.cause.clone())).collect::<BTreeMap<_, _>>(), fixture["pending"].as_object().unwrap().iter().map(|(node, cause)| (node.clone(), text(cause))).collect());
++    for row in fixture["labels"].as_array().unwrap() {
++        let labels = status(&row["status"]).labels(fixture["name"].as_str().unwrap()).unwrap();
++        assert_eq!(labels, [("en", text(&row["en"])), ("de", text(&row["de"]))]);
++    }
++    let input: semio_framework_value::DslValue = semio_framework_pack_json::from_json_str(&fixture["input"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).unwrap();
++    let found: Vec<(String, u64, String)> = content_references(&input).into_iter().map(|file| (file.root, file.byte_size, file.media_type)).collect();
++    assert_eq!(found, fixture["references"].as_array().unwrap().iter().map(|file| (text(&file["root"]), file["byteSize"].as_u64().unwrap(), text(&file["mediaType"]))).collect::<Vec<_>>());
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️cancel.json
+@@ -0,0 +1,41 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run",
++   "calls": 3
++  },
++  {
++   "do": "cancel"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "cancelled",
++   "stored": 0,
++   "writes": 2
++  },
++  {
++   "do": "retry"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 200000,
++   "writes": 9,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️damaged-leaf.json
+@@ -0,0 +1,62 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "damage",
++   "leaf": 1
++  },
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "damaged",
++   "next": 65536,
++   "writes": 2
++  },
++  {
++   "do": "restore"
++  },
++  {
++   "do": "retry"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "writes": 7,
++   "read": true
++  },
++  {
++   "do": "retain",
++   "holders": []
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "write",
++   "holder": "w1/import/1",
++   "offset": 0,
++   "length": 200000,
++   "next": 0,
++   "held": 0,
++   "complete": false,
++   "corrupt": true,
++   "fault": "content.damaged"
++  },
++  {
++   "do": "expect",
++   "stored": 0
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️missing-leaf.json
+@@ -0,0 +1,40 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "drop",
++   "leaf": 2
++  },
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "missing",
++   "next": 131072,
++   "writes": 4
++  },
++  {
++   "do": "restore"
++  },
++  {
++   "do": "retry"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "writes": 7,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️random-offset.json
+@@ -0,0 +1,49 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "write",
++   "holder": "w1/import/1",
++   "offset": 131072,
++   "length": 65536,
++   "next": 0,
++   "held": 65536,
++   "complete": false
++  },
++  {
++   "do": "write",
++   "holder": "w1/import/1",
++   "offset": 0,
++   "length": 1,
++   "next": 1,
++   "held": 65537,
++   "complete": false
++  },
++  {
++   "do": "write",
++   "holder": "w1/import/1",
++   "offset": 196608,
++   "length": 3392,
++   "next": 1,
++   "held": 68929,
++   "complete": false
++  },
++  {
++   "do": "write",
++   "holder": "w1/import/1",
++   "offset": 1,
++   "length": 131071,
++   "next": 200000,
++   "held": 200000,
++   "complete": true
++  },
++  {
++   "do": "expect",
++   "stored": 200000,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️release.json
+@@ -0,0 +1,51 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "want",
++   "holder": "w1/preview/2"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 200000,
++   "writes": 7
++  },
++  {
++   "do": "retain",
++   "holders": [
++    "w1/preview/2"
++   ]
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 200000
++  },
++  {
++   "do": "retain",
++   "holders": []
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "stored": 0,
++   "forgotten": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️resume.json
+@@ -0,0 +1,40 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run",
++   "calls": 3
++  },
++  {
++   "do": "expect",
++   "status": "loading",
++   "percent": 32,
++   "next": 65536,
++   "writes": 2
++  },
++  {
++   "do": "restart"
++  },
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "next": 200000,
++   "writes": 7,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️round-trip.json
+@@ -0,0 +1,23 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 200000,
++   "next": 200000,
++   "writes": 7,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️splice.json
+@@ -0,0 +1,51 @@
++[
++ {
++  "request": {
++   "windowId": "w1",
++   "windowKindId": "preview",
++   "holder": "w1/a/1",
++   "extensionId": "x",
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "offset": 61440,
++   "$leaf": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
++   "from": 61440,
++   "length": 4096
++  },
++  "leaf": {
++   "hash": "cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd",
++   "from": 61440,
++   "length": 4096
++  },
++  "header": {
++   "windowId": "w1",
++   "windowKindId": "preview",
++   "holder": "w1/a/1",
++   "extensionId": "x",
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "offset": 61440
++  }
++ },
++ {
++  "request": {
++   "windowId": "w1",
++   "windowKindId": "preview",
++   "holder": "w1/a/1",
++   "extensionId": "x",
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "offset": 0
++  },
++  "leaf": null,
++  "header": {
++   "windowId": "w1",
++   "windowKindId": "preview",
++   "holder": "w1/a/1",
++   "extensionId": "x",
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "offset": 0
++  }
++ }
++]
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️states.json
+@@ -0,0 +1,107 @@
++{
++ "wires": [
++  [
++   "file",
++   "import"
++  ],
++  [
++   "import",
++   "mesh"
++  ],
++  [
++   "mesh",
++   "preview"
++  ],
++  [
++   "slider",
++   "mesh"
++  ],
++  [
++   "slider",
++   "other"
++  ]
++ ],
++ "blocked": {
++  "file": {
++   "status": "loading",
++   "loaded": 61440,
++   "total": 200000
++  },
++  "note": {
++   "status": "ready"
++  }
++ },
++ "pending": {
++  "file": "file",
++  "import": "file",
++  "mesh": "file",
++  "preview": "file"
++ },
++ "name": "part.step",
++ "labels": [
++  {
++   "status": {
++    "status": "loading",
++    "loaded": 61440,
++    "total": 200000
++   },
++   "en": "Loading part.step: 30 %",
++   "de": "part.step wird geladen: 30 %"
++  },
++  {
++   "status": {
++    "status": "missing"
++   },
++   "en": "Waiting for part.step to sync",
++   "de": "Warten auf die Synchronisierung von part.step"
++  },
++  {
++   "status": {
++    "status": "damaged"
++   },
++   "en": "part.step is damaged on this device",
++   "de": "part.step ist auf diesem Gerät beschädigt"
++  },
++  {
++   "status": {
++    "status": "unsupported"
++   },
++   "en": "part.step cannot be read here",
++   "de": "part.step kann hier nicht gelesen werden"
++  },
++  {
++   "status": {
++    "status": "cancelled"
++   },
++   "en": "Loading part.step was cancelled",
++   "de": "Laden von part.step wurde abgebrochen"
++  }
++ ],
++ "input": {
++  "solid": {
++   "$schema": "content",
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "mediaType": "model/step"
++  },
++  "again": [
++   {
++    "$schema": "content",
++    "root": "abababababababababababababababababababababababababababababababab",
++    "byteSize": 200000,
++    "mediaType": "model/step"
++   }
++  ],
++  "radius": {
++   "$schema": "number",
++   "value": 2
++  }
++ },
++ "references": [
++  {
++   "root": "abababababababababababababababababababababababababababababababab",
++   "byteSize": 200000,
++   "mediaType": "model/step"
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧪️tests/🧫️fixtures/🔣️undo.json
+@@ -0,0 +1,46 @@
++{
++ "file": {
++  "byteSize": 200000,
++  "seed": 1
++ },
++ "steps": [
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "writes": 7
++  },
++  {
++   "do": "retain",
++   "holders": []
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "stored": 0,
++   "forgotten": true
++  },
++  {
++   "do": "want",
++   "holder": "w1/import/1"
++  },
++  {
++   "do": "run"
++  },
++  {
++   "do": "expect",
++   "status": "ready",
++   "stored": 200000,
++   "writes": 14,
++   "read": true
++  }
++ ]
++}
+\ No newline at end of file
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🚚️content-feed/🧬️schema/🔣️.json
+@@ -0,0 +1,46 @@
++{
++  "$schema": "https://json-schema.org/draft/2020-12/schema",
++  "$id": "semio:framework/content-feed",
++  "title": "Content feed between a graph host, its shell and an extension",
++  "$defs": {
++    "root": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
++    "byteSize": { "type": "integer", "minimum": 1, "maximum": 536870912 },
++    "writeRequest": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["windowId", "windowKindId", "holder", "extensionId", "root", "byteSize", "offset"],
++      "properties": {
++        "windowId": { "type": "string" },
++        "windowKindId": { "type": "string" },
++        "holder": { "type": "string", "minLength": 1 },
++        "extensionId": { "type": "string" },
++        "root": { "$ref": "#/$defs/root" },
++        "byteSize": { "$ref": "#/$defs/byteSize" },
++        "offset": { "type": "integer", "minimum": 0 },
++        "$leaf": { "$ref": "#/$defs/root" },
++        "from": { "type": "integer", "minimum": 0, "maximum": 65535 },
++        "length": { "type": "integer", "minimum": 1, "maximum": 61440 }
++      },
++      "dependentRequired": { "$leaf": ["from", "length"], "from": ["$leaf"], "length": ["$leaf"] }
++    },
++    "laneHeader": {
++      "type": "object",
++      "required": ["holder", "root", "byteSize", "offset"],
++      "properties": { "holder": { "type": "string" }, "root": { "$ref": "#/$defs/root" }, "byteSize": { "$ref": "#/$defs/byteSize" }, "offset": { "type": "integer", "minimum": 0 } }
++    },
++    "releaseRequest": { "type": "object", "required": ["holder"], "properties": { "holder": { "type": "string", "minLength": 1 } } },
++    "receipt": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": ["$content"],
++      "properties": {
++        "$content": {
++          "type": "object",
++          "additionalProperties": false,
++          "required": ["root", "byteSize", "held", "next", "complete"],
++          "properties": { "root": { "$ref": "#/$defs/root" }, "byteSize": { "$ref": "#/$defs/byteSize" }, "held": { "type": "integer", "minimum": 0 }, "next": { "type": "integer", "minimum": 0 }, "complete": { "type": "boolean" } }
++        }
++      }
++    }
++  }
++}

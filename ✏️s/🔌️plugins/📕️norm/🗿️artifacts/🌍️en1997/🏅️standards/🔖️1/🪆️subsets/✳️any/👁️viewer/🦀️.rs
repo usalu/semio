@@ -76,7 +76,7 @@ impl ArtifactViewer for En1997Viewer {
     semio_plugin::bounded_first_step_tool_proofs! {
         owner: semio_plugin::ViewerApp<En1997Viewer>,
         owner_file: "✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🦀️.rs",
-        controller: "s.norm-eurocode.en1997@1/*#viewer",
+        controller: "s.norm-eurocode-ground.en1997@1/*#viewer",
         artifact_schema: "semio.norm.en1997/v1",
         factory: "En1997ViewBoundedCommandJobFactory",
         factory_type: En1997ViewBoundedCommandJobFactory,
@@ -138,7 +138,7 @@ impl ArtifactViewer for En1997Viewer {
         let request = semio_s_plugin_norm_compliance::LiveRequest::painting(view_state.window_id.as_deref());
         if handcrafted::SIGNATURE_ROLES.iter().any(|role| blocks::body_key(handcrafted::VARIANT, false, role) == body_key) {
             let report = semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1997_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1997_inferences::live::progress(request.owner()));
-            let cx = handcrafted::Cx { document: doc.snapshot, report: &report, controller: None, meta_fn: None, locale: view_state.locale };
+            let cx = handcrafted::Cx { document: doc.snapshot, report: &report, controller: None, meta_fn: Some(field_meta::en1997_field_meta), locale: view_state.locale };
             if let Some(rendered) = handcrafted::render(&cx, body_key, &semio_plugin::TreeWindows::for_body(view_state, body_key)) {
                 return rendered.map(semio_plugin::built_to_component_tree);
             }
@@ -146,7 +146,7 @@ impl ArtifactViewer for En1997Viewer {
         match body_key {
             viewport::BODY_VIEWPORT => viewport::render(doc.snapshot, &request, view_state.locale).map(semio_plugin::built_to_component_tree),
             diagrams::BODY_DIAGRAMS => diagrams::render(doc.snapshot, &request, &semio_plugin::TreeWindows::for_body(view_state, diagrams::BODY_DIAGRAMS), view_state.locale).map(semio_plugin::built_to_component_tree),
-            key if StandardWindows::viewer("en1997").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1997_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1997_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale).map(semio_plugin::built_to_component_tree),
+            key if StandardWindows::viewer("en1997").window_of_body(key, true) == Some(StandardWindow::Checks) => StandardWindows::render_viewer_checks(&semio_s_plugin_norm_app_surface::paint_report_of(semio_s_artifact_norm_en1997_inferences::live::responsive(doc.snapshot, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &request), || semio_s_artifact_norm_en1997_inferences::live::progress(request.owner())), None, &semio_plugin::TreeWindows::for_body(view_state, key), view_state.locale, Some(crate::field_meta::en1997_field_meta)).map(semio_plugin::built_to_component_tree),
             _ => semio_plugin::built_text_to_component_tree(Label::data(format!("Unknown body: {body_key}"))),
         }
     }
@@ -199,6 +199,8 @@ pub mod config {
     #[path = "🎚️config/🧬️schema/🦀️.rs"]
     pub mod schema;
 }
+#[path = "../✏️editor/🏷️field-meta/🦀️.rs"]
+pub mod field_meta;
 #[path = "../🖐️handcrafted/🦀️.rs"]
 pub mod handcrafted;
 #[path = "."]

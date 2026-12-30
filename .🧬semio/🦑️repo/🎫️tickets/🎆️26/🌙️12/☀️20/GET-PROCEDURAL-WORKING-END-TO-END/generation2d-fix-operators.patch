@@ -1,0 +1,540 @@
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🎨️style/🦀️.rs
+@@ -32,11 +32,11 @@
+         if optional(input, "dash").is_some() {
+             for (index, value) in read_items(input, "dash")?.into_iter().enumerate() {
+                 let length = flow_extension_sdk::authoring::atom_of(value).and_then(neural_engine::Atom::as_f64).filter(|length| length.is_finite() && *length >= 0.0);
+-                dash.push(length.ok_or_else(|| refuse(format!("dash[{index}] must be a length")))?);
++                dash.push(length.ok_or_else(|| refuse(format!("dash[{index}] must be a length"), format!("dash[{index}] muss eine Länge sein")))?);
+             }
+         }
+         if dash.len() > 64 || (!dash.is_empty() && dash.iter().all(|length| *length == 0.0)) {
+-            return Err(refuse("dash needs at most 64 lengths with at least one above zero"));
++            return Err(refuse("dash needs at most 64 lengths with at least one above zero", "dash braucht höchstens 64 Längen, mindestens eine davon über null"));
+         }
+         restyle(input, |store, handle| store.set_stroke(handle, StrokeStyle { color, width, cap, join, dash }))
+     }
+@@ -47,7 +47,7 @@
+     StyleOpacity, |input| {
+         let opacity = read_number(input, "opacity")?;
+         if !(0.0..=1.0).contains(&opacity) {
+-            return Err(refuse("opacity must be between 0 and 1"));
++            return Err(refuse("opacity must be between 0 and 1", "opacity muss zwischen 0 und 1 liegen"));
+         }
+         restyle(input, |store, handle| store.set_opacity(handle, opacity))
+     }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/📦️packages/🦀️rust/Cargo.toml
+@@ -20,6 +20,7 @@
+ semio-framework-job = { path = "../../../../../../../🧰️framework/🔨️modules/🧵️job/📦️packages/🦀️rust" }
+ semio-framework-pack-json = { path = "../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-framework-value = { path = "../../../../../../../🧰️framework/🔨️modules/🌱️value/📦️packages/🦀️rust" }
++semio-framework-expression = { path = "../../../../../../../🧰️framework/🔨️modules/🧮️expression/📦️packages/🦀️rust" }
+ flow_extension_sdk = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
+ neural_engine = { path = "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+ semio-framework-2d = { path = "../../../../../../../🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust" }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔀️arrange/🦀️.rs
+@@ -5,6 +5,7 @@
+ use flow_extension_sdk::authoring::{read_boolean, read_items, read_number, read_text};
+ use flow_extension_sdk::{immediate_operator, Affine2D, DrawingHandle, DrawingKernel, DrawingStore};
+ use neural_engine::{Dictionary, EvalError};
++use semio_framework_expression::AngleUnit;
+ use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ const MAX_COPIES: i64 = 1000;
+@@ -29,7 +30,7 @@
+ immediate_operator!(
+     /// 🔄️ Rotates a drawing around the origin.
+     XformRotate, |input| {
+-        moved(input, Affine2D::rotate(read_number(input, "angle")?))
++        moved(input, Affine2D::rotate(radians(input, "angle")?))
+     }
+ );
+ 
+@@ -45,9 +46,9 @@
+ immediate_operator!(
+     /// ▱️ Skews a drawing.
+     XformSkew, |input| {
+-        let [ax, ay] = numbers(input, ["ax", "ay"])?;
++        let [ax, ay] = numbers(input, ["ax", "ay"])?.map(|degrees| AngleUnit::Degree.to_si(degrees));
+         if ax.abs() >= FRAC_PI_2 - 1e-6 || ay.abs() >= FRAC_PI_2 - 1e-6 {
+-            return Err(refuse("a skew angle must stay below a right angle"));
++            return Err(refuse("a skew angle must stay below a right angle", "ein Scherwinkel muss unter einem rechten Winkel bleiben"));
+         }
+         moved(input, Affine2D([1.0, ay.tan(), ax.tan(), 1.0, 0.0, 0.0]))
+     }
+@@ -56,7 +57,8 @@
+ immediate_operator!(
+     /// 🪞️ Mirrors a drawing at a line through a point.
+     XformMirror, |input| {
+-        let [x, y, angle] = numbers(input, ["x", "y", "angle"])?;
++        let [x, y] = numbers(input, ["x", "y"])?;
++        let angle = radians(input, "angle")?;
+         let flip = Affine2D::rotate(angle).multiply(Affine2D::scale(1.0, -1.0)).multiply(Affine2D::rotate(-angle));
+         moved(input, Affine2D::translate(x, y).multiply(flip).multiply(Affine2D::translate(-x, -y)))
+     }
+@@ -71,7 +73,7 @@
+ 
+ fn box_of(store: &DrawingStore, handle: &DrawingHandle) -> Result<[f64; 4], EvalError> {
+     let flats: Vec<Flat> = flat_leaves(store, handle)?.into_iter().flat_map(|(flats, _)| flats).collect();
+-    geometry::bounds(&flats).ok_or_else(|| refuse("the drawing is empty"))
++    geometry::bounds(&flats).ok_or_else(|| refuse("the drawing is empty", "die Zeichnung ist leer"))
+ }
+ 
+ immediate_operator!(
+@@ -84,7 +86,7 @@
+         with_kernel(|store| {
+             let [left, top, w, h] = box_of(store, &source.handle)?;
+             if w <= 0.0 && h <= 0.0 {
+-                return Err(refuse("a drawing without extent cannot be fitted"));
++                return Err(refuse("a drawing without extent cannot be fitted", "eine Zeichnung ohne Ausdehnung lässt sich nicht einpassen"));
+             }
+             let mut sx = if w > 0.0 { width / w } else { f64::INFINITY };
+             let mut sy = if h > 0.0 { height / h } else { f64::INFINITY };
+@@ -131,7 +133,8 @@
+     /// 🎡️ Copies around a center.
+     ArrayPolar, |input| {
+         let total = count(input, "count", 1, MAX_COPIES)?;
+-        let [cx, cy, sweep] = numbers(input, ["cx", "cy", "sweep"])?;
++        let [cx, cy] = numbers(input, ["cx", "cy"])?;
++        let sweep = radians(input, "sweep")?;
+         let turn = read_boolean(input, "turn")?;
+         let steps = if sweep.abs() >= TAU - 1e-9 { total } else { total.saturating_sub(1).max(1) };
+         let source = drawing(input, "drawing")?;
+@@ -161,7 +164,7 @@
+     ArrayGrid, |input| {
+         let (columns, rows) = (count(input, "columns", 1, MAX_COPIES)?, count(input, "rows", 1, MAX_COPIES)?);
+         if columns * rows > MAX_COPIES as usize {
+-            return Err(refuse(format!("columns times rows must not exceed {MAX_COPIES}")));
++            return Err(refuse(format!("columns times rows must not exceed {MAX_COPIES}"), format!("Spalten mal Zeilen dürfen {MAX_COPIES} nicht überschreiten")));
+         }
+         let [dx, dy] = numbers(input, ["dx", "dy"])?;
+         copies(input, (0..columns * rows).map(|index| Affine2D::translate(dx * (index % columns) as f64, dy * (index / columns) as f64)).collect())
+@@ -267,12 +270,12 @@
+         let sources = drawings(input, "drawings")?;
+         let layers = if optional(input, "layers").is_some() { read_items(input, "layers")? } else { Vec::new() };
+         if layers.len() > sources.len() {
+-            return Err(refuse("there are more layer numbers than drawings"));
++            return Err(refuse("there are more layer numbers than drawings", "es gibt mehr Ebenennummern als Zeichnungen"));
+         }
+         let mut ranked = Vec::with_capacity(sources.len());
+         for (index, source) in sources.into_iter().enumerate() {
+             let layer = match layers.get(index) {
+-                Some(value) => flow_extension_sdk::authoring::atom_of(value).and_then(neural_engine::Atom::as_f64).filter(|layer| layer.is_finite()).ok_or_else(|| refuse(format!("layers[{index}] must be a number")))?,
++                Some(value) => flow_extension_sdk::authoring::atom_of(value).and_then(neural_engine::Atom::as_f64).filter(|layer| layer.is_finite()).ok_or_else(|| refuse(format!("layers[{index}] must be a number"), format!("layers[{index}] muss eine Zahl sein")))?,
+                 None => 0.0,
+             };
+             ranked.push((layer, source.handle));
+@@ -289,7 +292,7 @@
+     with_kernel(|store| {
+         let handle = combine(store, &a.handle, &b.handle).map_err(kernel)?;
+         if leaves(store, &handle)?.iter().all(|leaf| leaf.segments.len() < 2) {
+-            return Err(refuse("the result is empty"));
++            return Err(refuse("the result is empty", "das Ergebnis ist leer"));
+         }
+         emit(store, &handle, None)
+     })
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔍️inspect/🦀️.rs
+@@ -21,7 +21,7 @@
+     /// 📦️ Bounding box of a drawing.
+     InspectBounds, |input| {
+         let flats: Vec<Flat> = shapes(input)?.into_iter().flat_map(|(flats, _)| flats).collect();
+-        let [x, y, width, height] = geometry::bounds(&flats).ok_or_else(|| refuse("the drawing is empty"))?;
++        let [x, y, width, height] = geometry::bounds(&flats).ok_or_else(|| refuse("the drawing is empty", "die Zeichnung ist leer"))?;
+         finite(&[x, y, width, height, x + width / 2.0, y + height / 2.0])?;
+         Ok(outputs([("x", number(x)?), ("y", number(y)?), ("width", number(width)?), ("height", number(height)?), ("center", coordinates("point", [x + width / 2.0, y + height / 2.0]))]))
+     }
+@@ -70,7 +70,7 @@
+                     }
+                 }
+                 if anchors.len() > geometry::MAX_POINTS {
+-                    return Err(refuse("the drawing has too many points"));
++                    return Err(refuse("the drawing has too many points", "die Zeichnung hat zu viele Punkte"));
+                 }
+             }
+             Ok(anchors)
+@@ -109,10 +109,10 @@
+     /// 📑️ Drawing as a PDF file in base64.
+     ExportPdf, |input| {
+         let source = drawing(input, "drawing")?;
+-        let reply = semio_framework_pack_json::parse(&export_pdf_json(source.handle.as_str()), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| refuse("the PDF export failed"))?;
++        let reply = semio_framework_pack_json::parse(&export_pdf_json(source.handle.as_str()), semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|_| refuse("the PDF export failed", "der PDF-Export ist fehlgeschlagen"))?;
+         match reply.get("pdf").and_then(semio_framework_pack_json::Value::as_str) {
+             Some(pdf) => Ok(outputs([("pdf", text(pdf))])),
+-            None => Err(refuse(reply.get("error").and_then(semio_framework_pack_json::Value::as_str).unwrap_or("the PDF export failed"))),
++            None => Err(reply.get("error").and_then(semio_framework_pack_json::Value::as_str).map_or_else(|| refuse("the PDF export failed", "der PDF-Export ist fehlgeschlagen"), |error| EvalError::InvalidInput(error.into()))),
+         }
+     }
+ );
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔤️label/🦀️.rs
+@@ -11,11 +11,11 @@
+         let [x, y] = numbers(input, ["x", "y"])?;
+         let content = read_text(input, "text")?;
+         let height = if optional(input, "size").is_some() { read_number(input, "size")? } else { 16.0 };
+-        let family = optional(input, "family").map(|_| read_text(input, "family")).transpose()?.and_then(DrawingFontFamily::parse).ok_or_else(|| refuse("Missing or unsupported authored font family"))?;
++        let family = optional(input, "family").map(|_| read_text(input, "family")).transpose()?.and_then(DrawingFontFamily::parse).ok_or_else(|| refuse("Missing or unsupported authored font family", "Fehlende oder nicht unterstützte Schriftfamilie"))?;
+         let anchor = if optional(input, "align").is_some() { choice(input, "align", &[("left", 0.0), ("center", 0.5), ("right", 1.0)])? } else { 0.0 };
+-        let angle = if optional(input, "angle").is_some() { read_number(input, "angle")? } else { 0.0 };
++        let angle = if optional(input, "angle").is_some() { radians(input, "angle")? } else { 0.0 };
+         if content.len() > 4096 || content.split('\n').count() > 256 {
+-            return Err(refuse("the text is too long"));
++            return Err(refuse("the text is too long", "der Text ist zu lang"));
+         }
+         let turn = Affine2D::translate(x, y).multiply(Affine2D::rotate(angle)).multiply(Affine2D::translate(-x, -y));
+         finite(&turn.0)?;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🔷️shapes/🦀️.rs
+@@ -83,9 +83,9 @@
+     ShapeSector, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+         let r = size(input, "r")?;
+-        let [start, sweep] = numbers(input, ["start", "sweep"])?;
++        let (start, sweep) = (radians(input, "start")?, radians(input, "sweep")?);
+         if r == 0.0 || sweep == 0.0 {
+-            return Err(refuse("a sector needs a radius and a sweep"));
++            return Err(refuse("a sector needs a radius and a sweep", "ein Kreissektor braucht einen Radius und einen Öffnungswinkel"));
+         }
+         if sweep.abs() >= TAU {
+             return emit_path(&geometry::circle(center, r, sweep));
+@@ -103,7 +103,7 @@
+         let center = numbers(input, ["cx", "cy"])?;
+         let (outer, inner) = (size(input, "outer")?, size(input, "inner")?);
+         if inner >= outer {
+-            return Err(refuse("inner must be smaller than outer"));
++            return Err(refuse("inner must be smaller than outer", "inner muss kleiner als outer sein"));
+         }
+         let mut segments = geometry::circle(center, outer, 1.0);
+         if inner > 0.0 {
+@@ -155,7 +155,7 @@
+         let [x1, y1, x2, y2] = numbers(input, ["x1", "y1", "x2", "y2"])?;
+         let length = distance([x1, y1], [x2, y2]);
+         if length == 0.0 {
+-            return Err(refuse("an arrow needs two different points"));
++            return Err(refuse("an arrow needs two different points", "ein Pfeil braucht zwei verschiedene Punkte"));
+         }
+         let tip = size(input, "head")?.min(length);
+         let direction = times(sub([x2, y2], [x1, y1]), 1.0 / length);
+@@ -175,12 +175,12 @@
+         let height = size(input, "size")?;
+         let decimals = read_integer(input, "decimals")?;
+         if !(0..=9).contains(&decimals) {
+-            return Err(refuse("decimals must be between 0 and 9"));
+-        }
+-        let family = DrawingFontFamily::parse(read_text(input, "family")?).ok_or_else(|| refuse("unsupported font family"))?;
++            return Err(refuse("decimals must be between 0 and 9", "decimals muss zwischen 0 und 9 liegen"));
++        }
++        let family = DrawingFontFamily::parse(read_text(input, "family")?).ok_or_else(|| refuse("unsupported font family", "nicht unterstützte Schriftfamilie"))?;
+         let length = distance([x1, y1], [x2, y2]);
+         if length == 0.0 || height == 0.0 {
+-            return Err(refuse("a dimension needs two different points and a size above zero"));
++            return Err(refuse("a dimension needs two different points and a size above zero", "eine Bemaßung braucht zwei verschiedene Punkte und eine Größe über null"));
+         }
+         let label = match read_text(input, "label")? {
+             "" => format!("{length:.precision$}", precision = decimals as usize),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🛤️paths/🦀️.rs
+@@ -35,9 +35,9 @@
+     PathArc, |input| {
+         let center = numbers(input, ["cx", "cy"])?;
+         let r = size(input, "r")?;
+-        let [start, sweep] = numbers(input, ["start", "sweep"])?;
++        let (start, sweep) = (radians(input, "start")?, radians(input, "sweep")?);
+         if r == 0.0 || sweep == 0.0 {
+-            return Err(refuse("an arc needs a radius and a sweep"));
++            return Err(refuse("an arc needs a radius and a sweep", "ein Bogen braucht einen Radius und einen Öffnungswinkel"));
+         }
+         let mut segments = vec![PathSegment::Move { to: geometry::polar(center, r, start) }];
+         segments.extend(geometry::arc_cubics(center, r, start, sweep.clamp(-std::f64::consts::TAU, std::f64::consts::TAU)));
+@@ -67,7 +67,7 @@
+         let through = points(input, "points")?;
+         let closed = read_boolean(input, "closed")?;
+         if through.len() < 2 {
+-            return Err(refuse("a spline needs at least 2 points"));
++            return Err(refuse("a spline needs at least 2 points", "ein Spline braucht mindestens 2 Punkte"));
+         }
+         emit_path(&geometry::spline(&through, closed))
+     }
+@@ -76,7 +76,7 @@
+ immediate_operator!(
+     /// 📜️ Path from SVG path data.
+     PathSvg, |input| {
+-        emit_path(&geometry::parse_svg_path(read_text(input, "data")?).map_err(refuse)?)
++        emit_path(&geometry::parse_svg_path(read_text(input, "data")?).map_err(EvalError::InvalidInput)?)
+     }
+ );
+ 
+@@ -87,7 +87,7 @@
+         let outline: Vec<PathSegment> = geometry::leaves(&scene).into_iter().filter(|leaf| !leaf.text).flat_map(|leaf| leaf.segments).collect();
+         let edited = change(&outline)?;
+         if edited.len() < 2 {
+-            return Err(refuse("the drawing has no outline to edit"));
++            return Err(refuse("the drawing has no outline to edit", "die Zeichnung hat keinen Umriss zum Bearbeiten"));
+         }
+         let mut handle = store.path(&edited).map_err(kernel)?;
+         if let [only] = scene.nodes.as_slice() {
+@@ -134,7 +134,7 @@
+         let by = read_number(input, "distance")?;
+         edit(input, |outline| {
+             let flats = flat(outline)?;
+-            let moved = flats.iter().map(|source| geometry::offset(source, by).ok_or_else(|| refuse("the offset collapses the outline"))).collect::<Result<Vec<_>, _>>()?;
++            let moved = flats.iter().map(|source| geometry::offset(source, by).ok_or_else(|| refuse("the offset collapses the outline", "der Versatz lässt den Umriss zusammenfallen"))).collect::<Result<Vec<_>, _>>()?;
+             Ok(polylines(&moved))
+         })
+     }
+@@ -147,7 +147,7 @@
+         edit(input, |outline| {
+             let flats = flat(outline)?;
+             if flats.iter().any(|flat| flat.points.len() > 5000) {
+-                return Err(refuse("a contour is too detailed to simplify (more than 5000 points)"));
++                return Err(refuse("a contour is too detailed to simplify (more than 5000 points)", "eine Kontur ist zum Vereinfachen zu detailliert (mehr als 5000 Punkte)"));
+             }
+             Ok(polylines(&flats.iter().map(|source| geometry::simplify(source, tolerance)).collect::<Vec<_>>()))
+         })
+@@ -158,7 +158,7 @@
+     let source = drawing(input, "drawing")?;
+     let flats: Vec<Flat> = with_kernel(|store| Ok(flat_leaves(store, &source.handle)?.into_iter().filter(|(_, text)| !text).flat_map(|(flats, _)| flats).collect()))?;
+     let total = geometry::length(&flats);
+-    if total > 0.0 && total.is_finite() { Ok((flats, total)) } else { Err(refuse("the drawing has no length")) }
++    if total > 0.0 && total.is_finite() { Ok((flats, total)) } else { Err(refuse("the drawing has no length", "die Zeichnung hat keine Länge")) }
+ }
+ 
+ immediate_operator!(
+@@ -166,11 +166,11 @@
+     PathAt, |input| {
+         let t = read_number(input, "t")?;
+         if !(0.0..=1.0).contains(&t) {
+-            return Err(refuse("t must be between 0 and 1"));
++            return Err(refuse("t must be between 0 and 1", "t muss zwischen 0 und 1 liegen"));
+         }
+         let (flats, total) = outline_of(input)?;
+-        let (at, tangent) = geometry::sample(&flats, total * t).ok_or_else(|| refuse("the drawing has no length"))?;
+-        let angle = tangent[1].atan2(tangent[0]);
++        let (at, tangent) = geometry::sample(&flats, total * t).ok_or_else(|| refuse("the drawing has no length", "die Zeichnung hat keine Länge"))?;
++        let angle = -tangent[1].atan2(tangent[0]).to_degrees();
+         finite(&[at[0], at[1], tangent[0], tangent[1], angle, total * t])?;
+         Ok(outputs([("point", coordinates("point", at)), ("tangent", coordinates("vector", tangent)), ("direction", number(angle)?), ("length", number(total * t)?)]))
+     }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🦀️.rs
+@@ -3,7 +3,6 @@
+ use flow_extension_sdk::{FlowControl, FlowControlKind};
+ use neural_engine::{Atom, Cardinality, ChannelSpec, Dictionary, FieldSpec, Operator, OperatorImpl, OperatorInfo, Registry, Schema, Value};
+ use semio_framework_value::ValueType;
+-use std::f64::consts::{FRAC_PI_2, TAU};
+ 
+ #[path = "📐️geometry/🦀️.rs"]
+ mod geometry;
+@@ -228,7 +227,7 @@
+         row(ShapePolygon, ["draw.shape.polygon", "Polygon", "Pol", "emoji:🔶️", "Shapes", "Closed polygon through points"], vec![corners(&[[0.0, 0.0], [10.0, 0.0], [5.0, 8.0]])], made("Polygon")),
+         row(ShapeStar, ["draw.shape.star", "Star", "Star", "emoji:⭐️", "Shapes", "Star with a chosen number of tips"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 4.0), number("count", 5.0)], made("Star")),
+         row(ShapeRoundedRect, ["draw.shape.roundedRect", "Rounded Rect", "RRct", "emoji:🔳️", "Shapes", "Rectangle with rounded corners"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("radius", 2.0)], made("RoundedRectangle")),
+-        row(ShapeSector, ["draw.shape.sector", "Sector", "Sect", "emoji:🍕️", "Shapes", "Pie slice of a circle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("Sector")),
++        row(ShapeSector, ["draw.shape.sector", "Sector", "Sect", "emoji:🍕️", "Shapes", "Pie slice of a circle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", 90.0)], made("Sector")),
+         row(ShapeRing, ["draw.shape.ring", "Ring", "Ring", "emoji:🍩️", "Shapes", "Ring between two circles"], vec![number("cx", 0.0), number("cy", 0.0), number("outer", 10.0), number("inner", 6.0)], made("Ring")),
+         row(ShapeRegularPolygon, ["draw.shape.regularPolygon", "Regular Polygon", "NGon", "emoji:🛑️", "Shapes", "Polygon with equal sides"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("sides", 6.0)], made("RegularPolygon")),
+         row(ShapeGrid, ["draw.shape.grid", "Grid", "Grid", "emoji:🌐️", "Shapes", "Lines dividing a box into columns and rows"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), number("columns", 4.0), number("rows", 4.0)], made("Grid")),
+@@ -236,7 +235,7 @@
+         row(ShapeDimension, ["draw.shape.dimension", "Dimension", "Dim", "emoji:📏️", "Shapes", "Dimension line with arrows and the measured value"], vec![number("x1", 0.0), number("y1", 0.0), number("x2", 100.0), number("y2", 0.0), number("offset", 15.0), number("size", 8.0), word("label", ""), number("decimals", 2.0), word("family", "Anta")], made("Dimension")),
+         row(PathPolyline, ["draw.path.polyline", "Polyline", "Pln", "emoji:📈️", "Paths", "Open path through points"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0]])], made("PolylinePath")),
+         row(PathRect, ["draw.path.rect", "Rect Path", "Rph", "emoji:🟦️", "Paths", "Rectangle as a path"], vec![number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0)], made("RectPath")),
+-        row(PathArc, ["draw.path.arc", "Arc", "Arc", "emoji:🌙️", "Paths", "Circular arc from a start angle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", FRAC_PI_2)], made("ArcPath")),
++        row(PathArc, ["draw.path.arc", "Arc", "Arc", "emoji:🌙️", "Paths", "Circular arc from a start angle"], vec![number("cx", 0.0), number("cy", 0.0), number("r", 10.0), number("start", 0.0), number("sweep", 90.0)], made("ArcPath")),
+         row(PathQuadratic, ["draw.path.quadratic", "Quadratic Curve", "Quad", "emoji:☂️", "Paths", "Curve with one control point"], vec![number("x1", 0.0), number("y1", 0.0), number("cx", 5.0), number("cy", 10.0), number("x2", 10.0), number("y2", 0.0)], made("QuadraticPath")),
+         row(PathCubic, ["draw.path.cubic", "Cubic Curve", "Cub", "emoji:🪢️", "Paths", "Curve with two control points"], vec![number("x1", 0.0), number("y1", 0.0), number("c1x", 0.0), number("c1y", 10.0), number("c2x", 10.0), number("c2y", 10.0), number("x2", 10.0), number("y2", 0.0)], made("CubicPath")),
+         row(PathSpline, ["draw.path.spline", "Spline", "Spl", "emoji:〰️", "Paths", "Smooth curve through every point"], vec![corners(&[[0.0, 0.0], [5.0, 8.0], [10.0, 0.0], [15.0, 8.0]]), flag("closed", false)], made("SplinePath")),
+@@ -253,16 +252,16 @@
+         row(GradientLinear, ["draw.gradient.linear", "Linear Gradient", "Lgr", "emoji:🌈️", "Gradient", "Fill blending along a line"], [vec![drawing("drawing"), number("x1", 0.0), number("y1", 0.0), number("x2", 10.0), number("y2", 0.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("GradientDrawing")),
+         row(GradientRadial, ["draw.gradient.radial", "Radial Gradient", "Rgr", "emoji:🎯️", "Gradient", "Fill blending outwards from a center"], [vec![drawing("drawing"), number("cx", 0.0), number("cy", 0.0), number("r", 10.0), color_value("startColor"), color_value("endColor")], rgba("start", [1.0, 0.0, 0.0, 1.0]).into(), rgba("end", [0.0, 0.0, 1.0, 1.0]).into()].concat(), made("RadialDrawing")),
+         row(XformTranslate, ["draw.xform.translate", "Translate", "Trn", "emoji:🚚️", "Transform", "Moves a drawing"], vec![drawing("drawing"), number("dx", 0.0), number("dy", 0.0)], made("TranslatedDrawing")),
+-        row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around the origin"], vec![drawing("drawing"), number("angle", 0.0)], made("RotatedDrawing")),
++        row(XformRotate, ["draw.xform.rotate", "Rotate", "Rot", "emoji:🔄️", "Transform", "Rotates a drawing around the origin, degrees counter-clockwise"], vec![drawing("drawing"), number("angle", 0.0)], made("RotatedDrawing")),
+         row(XformScale, ["draw.xform.scale", "Scale", "Scl", "emoji:↕️", "Transform", "Scales a drawing from the origin"], vec![drawing("drawing"), number("sx", 1.0), number("sy", 1.0)], made("ScaledDrawing")),
+         row(XformSkew, ["draw.xform.skew", "Skew", "Skw", "emoji:⛷️", "Transform", "Slants a drawing by two angles"], vec![drawing("drawing"), number("ax", 0.0), number("ay", 0.0)], made("SkewedDrawing")),
+-        row(XformMirror, ["draw.xform.mirror", "Mirror", "Mir", "emoji:🪞️", "Transform", "Mirrors at a line through a point"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("angle", FRAC_PI_2)], made("MirroredDrawing")),
++        row(XformMirror, ["draw.xform.mirror", "Mirror", "Mir", "emoji:🪞️", "Transform", "Mirrors at a line through a point"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("angle", 90.0)], made("MirroredDrawing")),
+         row(XformMatrix, ["draw.xform.matrix", "Matrix", "Mat", "emoji:🧮️", "Transform", "Applies an affine matrix"], vec![drawing("drawing"), number("xx", 1.0), number("yx", 0.0), number("xy", 0.0), number("yy", 1.0), number("dx", 0.0), number("dy", 0.0)], made("MatrixDrawing")),
+         row(XformFit, ["draw.xform.fit", "Fit Into Box", "Fit", "emoji:🖼️", "Transform", "Moves and scales a drawing into a box"], vec![drawing("drawing"), number("x", 0.0), number("y", 0.0), number("width", 10.0), number("height", 10.0), flag("proportional", true)], made("FittedDrawing")),
+         row(ArrangeAlign, ["draw.arrange.align", "Align", "Aln", "emoji:📌️", "Arrange", "Aligns drawings to their common box"], vec![items("drawings", &["draw.drawing"]), word("horizontal", "left"), word("vertical", "none")], made("AlignedGroup")),
+         row(ArrangeDistribute, ["draw.arrange.distribute", "Distribute", "Dist", "emoji:🧱️", "Arrange", "Spaces drawings with equal gaps"], vec![items("drawings", &["draw.drawing"]), word("axis", "x")], made("DistributedGroup")),
+         row(ArrayLinear, ["draw.array.linear", "Linear Array", "LArr", "emoji:🚃️", "Arrange", "Copies in a row with a constant step"], vec![drawing("drawing"), number("count", 3.0), number("dx", 20.0), number("dy", 0.0)], made("LinearArray")),
+-        row(ArrayPolar, ["draw.array.polar", "Polar Array", "PArr", "emoji:🎡️", "Arrange", "Copies around a center"], vec![drawing("drawing"), number("count", 6.0), number("cx", 0.0), number("cy", 0.0), number("sweep", TAU), flag("turn", true)], made("PolarArray")),
++        row(ArrayPolar, ["draw.array.polar", "Polar Array", "PArr", "emoji:🎡️", "Arrange", "Copies around a center"], vec![drawing("drawing"), number("count", 6.0), number("cx", 0.0), number("cy", 0.0), number("sweep", 360.0), flag("turn", true)], made("PolarArray")),
+         row(ArrayGrid, ["draw.array.grid", "Grid Array", "GArr", "emoji:🔢️", "Arrange", "Copies in columns and rows"], vec![drawing("drawing"), number("columns", 3.0), number("rows", 2.0), number("dx", 20.0), number("dy", 20.0)], made("GridArray")),
+         row(GroupMerge, ["draw.group.merge", "Merge", "Mrg", "emoji:🗂️", "Group", "Merge drawings into a group"], vec![drawing("a"), drawing("b")], made("MergedGroup")),
+         row(GroupNamed, ["draw.group.named", "Named Group", "NGrp", "emoji:🏷️", "Group", "Groups drawings under a name"], vec![items("drawings", &["draw.drawing"]), word("name", "Group")], made("NamedGroup")),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧪️tests/🔬️unit/🦀️.rs
+@@ -165,7 +165,7 @@
+         let op = case.get("op").and_then(Json::as_str).expect("op");
+         let label = format!("#{index} {op}");
+         match (evaluate(op, case.get("input")), case.get("refuses").and_then(Json::as_str)) {
+-            (Err(error), Some(needle)) if error.to_string().contains(needle) => {}
++            (Err(error), Some(needle)) if error.to_string().contains(needle) && case.get("refusesDe").and_then(Json::as_str).is_none_or(|german| error.to_string().contains(german)) => {}
+             (Err(error), Some(needle)) => failures.push(format!("{label}: refusal `{error}` lacks `{needle}`")),
+             (Ok(_), Some(needle)) => failures.push(format!("{label}: should refuse with `{needle}`")),
+             (Err(error), None) => failures.push(format!("{label}: {error}")),
+@@ -365,3 +365,15 @@
+  assert_eq!(wire,fixture.get("cases").and_then(|v|v.as_array()).and_then(|rows|rows.first()).and_then(|v|v.get("wire")).and_then(|v|v.as_str()).unwrap());
+  output.retire_cold();
+ }
++
++#[test]
++fn packaged_descriptor_carries_the_registry_manifest() {
++    let descriptor = json(include_str!("../../🧩️component/🔣️.json"));
++    let live = json(&extension_manifest_json());
++    let topics = descriptor.get("manifest").and_then(|manifest| manifest.get("topicContributions")).and_then(Json::as_array).expect("topics");
++    assert_eq!(topics.len(), 1);
++    for topic in topics {
++        let packaged = json(topic.get("payload").and_then(|payload| payload.get("manifestJson")).and_then(Json::as_str).expect("manifest"));
++        assert!(packaged == live, "the descriptor is stale: run `repo run @semio-tech/flow-extension-draw-rust:package`");
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧰️values/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/🖍️draw/🧰️values/🦀️.rs
+@@ -5,6 +5,7 @@
+ use flow_extension_sdk::{DrawingHandle, DrawingKernel, DrawingKind, DrawingStore};
+ use neural_engine::{channel_output, Atom, Dictionary, EvalError, Value};
+ use semio_framework_2d::{DrawingError, PathSegment, Vec2};
++use semio_framework_expression::AngleUnit;
+ 
+ pub use flow_extension_sdk::with_drawing_kernel as with_kernel;
+ 
+@@ -13,9 +14,14 @@
+     EvalError::InvalidInput(error.to_string())
+ }
+ 
+-/// 🚫️ A refusal with a message.
+-pub fn refuse(message: impl Into<String>) -> EvalError {
+-    EvalError::InvalidInput(message.into())
++/// 🚫️ A refusal in English and German, with no default language.
++pub fn refuse(english: impl std::fmt::Display, german: impl std::fmt::Display) -> EvalError {
++    EvalError::InvalidInput(format!("{english} / {german}"))
++}
++
++/// 📐️ Reads an angle port: degrees, positive counter-clockwise on the y-down page, as the kernel's radians.
++pub fn radians(input: &Dictionary, key: &str) -> Result<f64, EvalError> {
++    Ok(-AngleUnit::Degree.to_si(read_number(input, key)?))
+ }
+ 
+ /// ❓️ The value of an input that is connected or has a default.
+@@ -35,19 +41,22 @@
+ /// ➕️ Reads a number that must not be negative.
+ pub fn size(input: &Dictionary, key: &str) -> Result<f64, EvalError> {
+     let value = read_number(input, key)?;
+-    if value < 0.0 { Err(refuse(format!("{key} must not be negative"))) } else { Ok(value) }
++    if value < 0.0 { Err(refuse(format!("{key} must not be negative"), format!("{key} darf nicht negativ sein"))) } else { Ok(value) }
+ }
+ 
+ /// 🔟️ Reads a whole number within bounds.
+ pub fn count(input: &Dictionary, key: &str, low: i64, high: i64) -> Result<usize, EvalError> {
+     let value = read_integer(input, key)?;
+-    if (low..=high).contains(&value) { Ok(value as usize) } else { Err(refuse(format!("{key} must be between {low} and {high}"))) }
++    if (low..=high).contains(&value) { Ok(value as usize) } else { Err(refuse(format!("{key} must be between {low} and {high}"), format!("{key} muss zwischen {low} und {high} liegen"))) }
+ }
+ 
+ /// 🗳️ Reads a text that must be one of the listed words.
+ pub fn choice<T: Copy>(input: &Dictionary, key: &str, options: &[(&str, T)]) -> Result<T, EvalError> {
+     let word = read_text(input, key)?;
+-    options.iter().find(|(name, _)| *name == word).map(|(_, value)| *value).ok_or_else(|| refuse(format!("{key} must be one of {}", options.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", "))))
++    options.iter().find(|(name, _)| *name == word).map(|(_, value)| *value).ok_or_else(|| {
++        let words = options.iter().map(|(name, _)| *name).collect::<Vec<_>>().join(", ");
++        refuse(format!("{key} must be one of {words}"), format!("{key} muss eines von {words} sein"))
++    })
+ }
+ 
+ fn field(dictionary: &Dictionary, key: &str) -> Option<f64> {
+@@ -57,14 +66,14 @@
+ /// 📍️ Reads a point or vector value.
+ pub fn point_of(value: &Value, what: &str) -> Result<Vec2, EvalError> {
+     let dictionary = value.as_dictionary();
+-    dictionary.and_then(|dictionary| Some([field(dictionary, "x")?, field(dictionary, "y")?])).ok_or_else(|| refuse(format!("{what} must be a point")))
++    dictionary.and_then(|dictionary| Some([field(dictionary, "x")?, field(dictionary, "y")?])).ok_or_else(|| refuse(format!("{what} must be a point"), format!("{what} muss ein Punkt sein")))
+ }
+ 
+ /// 📍️ Reads a list of points.
+ pub fn points(input: &Dictionary, key: &str) -> Result<Vec<Vec2>, EvalError> {
+     let items = read_items(input, key)?;
+     if items.len() > geometry::MAX_POINTS {
+-        return Err(refuse(format!("{key} holds more than {} points", geometry::MAX_POINTS)));
++        return Err(refuse(format!("{key} holds more than {} points", geometry::MAX_POINTS), format!("{key} enthält mehr als {} Punkte", geometry::MAX_POINTS)));
+     }
+     items.into_iter().enumerate().map(|(index, value)| point_of(value, &format!("{key}[{index}]"))).collect()
+ }
+@@ -74,9 +83,9 @@
+     let mut parts = fallback;
+     match optional(input, value_key) {
+         Some(value) => {
+-            let dictionary = value.as_dictionary().ok_or_else(|| refuse(format!("{value_key} expects a color")))?;
++            let dictionary = value.as_dictionary().ok_or_else(|| refuse(format!("{value_key} expects a color"), format!("{value_key} erwartet eine Farbe")))?;
+             for (part, name) in parts.iter_mut().zip(["red", "green", "blue", "alpha"]) {
+-                *part = field(dictionary, name).ok_or_else(|| refuse(format!("{value_key} expects a color")))?;
++                *part = field(dictionary, name).ok_or_else(|| refuse(format!("{value_key} expects a color"), format!("{value_key} erwartet eine Farbe")))?;
+             }
+         }
+         None => {
+@@ -88,7 +97,7 @@
+             }
+         }
+     }
+-    if parts.iter().all(|part| (0.0..=1.0).contains(part)) { Ok(parts) } else { Err(refuse(format!("{value_key} parts must be between 0 and 1"))) }
++    if parts.iter().all(|part| (0.0..=1.0).contains(part)) { Ok(parts) } else { Err(refuse(format!("{value_key} parts must be between 0 and 1"), format!("die Anteile von {value_key} müssen zwischen 0 und 1 liegen"))) }
+ }
+ 
+ /// 🖊️ A drawing as it arrives on a wire.
+@@ -99,7 +108,7 @@
+ 
+ /// 🖊️ Reads a drawing value.
+ pub fn drawing_of(value: &Value, what: &str) -> Result<Drawing, EvalError> {
+-    let dictionary = value.as_dictionary().ok_or_else(|| refuse(format!("{what} must be a drawing")))?;
++    let dictionary = value.as_dictionary().ok_or_else(|| refuse(format!("{what} must be a drawing"), format!("{what} muss eine Zeichnung sein")))?;
+     let text = |key: &str| dictionary.get(key).and_then(atom_of).and_then(Atom::as_str);
+     let handle = text("handle").ok_or_else(|| EvalError::MissingInput(format!("{what}.handle")))?;
+     Ok(Drawing { handle: DrawingHandle(handle.to_string()), name: text("name").map(str::to_string) })
+@@ -114,7 +123,7 @@
+ pub fn drawings(input: &Dictionary, key: &str) -> Result<Vec<Drawing>, EvalError> {
+     let items = read_items(input, key)?;
+     if items.is_empty() || items.len() > 1000 {
+-        return Err(refuse(format!("{key} needs between 1 and 1000 drawings")));
++        return Err(refuse(format!("{key} needs between 1 and 1000 drawings"), format!("{key} braucht 1 bis 1000 Zeichnungen")));
+     }
+     items.into_iter().enumerate().map(|(index, value)| drawing_of(value, &format!("{key}[{index}]"))).collect()
+ }
+@@ -126,7 +135,7 @@
+ 
+ /// 〰️ Flattened contours of segments, refusing oversized drawings.
+ pub fn flat(segments: &[PathSegment]) -> Result<Vec<Flat>, EvalError> {
+-    geometry::flatten(segments).ok_or_else(|| refuse(format!("the drawing is too detailed to measure (more than {} points)", geometry::MAX_POINTS)))
++    geometry::flatten(segments).ok_or_else(|| refuse(format!("the drawing is too detailed to measure (more than {} points)", geometry::MAX_POINTS), format!("die Zeichnung ist zu detailliert zum Messen (mehr als {} Punkte)", geometry::MAX_POINTS)))
+ }
+ 
+ /// 〰️ Flattened contours of every leaf of a drawing.
+@@ -138,7 +147,7 @@
+             let flats = flat(&leaf.segments)?;
+             total += flats.iter().map(|flat| flat.points.len()).sum::<usize>();
+             if total > geometry::MAX_POINTS * 4 {
+-                return Err(refuse("the drawing is too detailed to measure"));
++                return Err(refuse("the drawing is too detailed to measure", "die Zeichnung ist zu detailliert zum Messen"));
+             }
+             Ok((flats, leaf.text))
+         })
+@@ -178,7 +187,7 @@
+ /// 🛤️ Creates a path drawing and emits it.
+ pub fn emit_path(segments: &[PathSegment]) -> Result<Dictionary, EvalError> {
+     if segments.len() < 2 {
+-        return Err(refuse("the result is empty"));
++        return Err(refuse("the result is empty", "das Ergebnis ist leer"));
+     }
+     with_kernel(|store| {
+         let handle = store.path(segments).map_err(kernel)?;
+@@ -194,7 +203,7 @@
+ 
+ /// ♾️ Refuses results that are not finite numbers.
+ pub fn finite(values: &[f64]) -> Result<(), EvalError> {
+-    if values.iter().all(|value| value.is_finite()) { Ok(()) } else { Err(refuse("the result is not a finite number")) }
++    if values.iter().all(|value| value.is_finite()) { Ok(()) } else { Err(refuse("the result is not a finite number", "das Ergebnis ist keine endliche Zahl")) }
+ }
+ 
+ /// 📃️ A list of point or vector values.

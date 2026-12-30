@@ -1,0 +1,489 @@
+diff -ruN a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🫧️content-delivery/🟦️.ts b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🫧️content-delivery/🟦️.ts
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🫧️content-delivery/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🫧️content-delivery/🟦️.ts	2026-12-23 22:07:58
+@@ -0,0 +1,163 @@
++/** 🧪️ The shared content delivery fixture: the shell delivery against `@noble/hashes`, Ajv and the byte-tree reader that
++ * sync and hub use. */
++import { Ajv } from "ajv";
++import { blake3 } from "@noble/hashes/blake3.js";
++import { describe, expect, it } from "vitest";
++import { BYTE_CHUNK_BYTES, byteLink, byteLinks, byteTreeWriter, type ByteTreeLink } from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import treeFixture from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
++import referenceSchema from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🧬️schema/🔣️.json" with { type: "json" };
++import { CONTENT_DELIVERY_BATCH_BLOBS, ContentSizeRefusal, createContentIngestions, deliverContentImport, type ContentDeliveryStore, type ContentPick } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { contentImportArguments, contentMediaType, FILE_OPEN_CONTENT, importChunkWithIntegerCarriers } from "../../🗄️file-open-import/🟦️.ts";
++import argumentsSchema from "../../🗄️file-open-import/🧬️schema/🔣️.json" with { type: "json" };
++import fixture from "../🧫️fixtures/🫧️content-delivery/🔣️.json" with { type: "json" };
++
++const LEAF = fixture.blobBytes;
++const noise = (seed: number, length: number) => {
++  let state = seed >>> 0;
++  return Uint8Array.from({ length }, () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) >>> 24);
++};
++const oracle = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
++const patterned = (size: number, seed: number) => Uint8Array.from({ length: size }, (_, at) => (at + seed + Math.floor(at / BYTE_CHUNK_BYTES) * 7) % 251);
++
++const memoryStore = () => {
++  const blobs = new Map<string, { bytes: Uint8Array; holders: Set<string> }>();
++  const store: ContentDeliveryStore = {
++    async pin(holder, offered) {
++      for (const blob of offered) {
++        expect(oracle(blob.bytes)).toBe(blob.hash);
++        const held = blobs.get(blob.hash) ?? { bytes: blob.bytes.slice(), holders: new Set<string>() };
++        held.holders.add(holder);
++        blobs.set(blob.hash, held);
++      }
++    },
++    async acknowledge(holder) {
++      for (const blob of blobs.values()) blob.holders.delete(holder);
++    },
++  };
++  return { store, blobs, pinned: () => [...blobs.values()].filter((blob) => blob.holders.size > 0).length };
++};
++
++const pick = (name: string, seed: number, size: number): ContentPick => {
++  const blob = new Blob([noise(seed, size)]);
++  return { name, size: blob.size, slice: (start, end) => blob.slice(start, end) };
++};
++const picked = (row: (typeof fixture.files)[number]) => pick(row.name, row.seed, row.reference.byteSize);
++const long = () => pick("long.stl", 15, 20 * LEAF);
++
++const readBack = (blobs: ReadonlyMap<string, { bytes: Uint8Array }>, root: string, byteSize: number): Uint8Array | undefined => {
++  const chunks: Uint8Array[] = [], open: ByteTreeLink[] = [byteLink({ root, byteSize })!];
++  while (open.length > 0) {
++    const link = open.pop()!, bytes = blobs.get(link.hash)?.bytes, children = bytes === undefined ? null : byteLinks(link, bytes);
++    if (bytes === undefined || children === null) return undefined;
++    if (link.kind === "chunk") chunks.push(bytes);
++    open.push(...[...children].reverse());
++  }
++  return new Uint8Array(Buffer.concat(chunks));
++};
++
++const delivery = (rows: typeof fixture.files, store: ContentDeliveryStore, signal = new AbortController().signal) => {
++  const dispatched: [string, Record<string, unknown>][] = [], progress: [number, number][] = [];
++  return {
++    dispatched,
++    progress,
++    options: { files: rows.map(picked), store, holder: "import:fixture", importAction: "importFile", multiple: rows.length > 1, args: { keep: true }, signal, progress: (completed: number, total: number) => void progress.push([completed, total]), dispatch: async (action: string, args: Record<string, unknown>) => void dispatched.push([action, args]) },
++  };
++};
++
++describe("content delivery", () => {
++  it("names media types by extension", () => {
++    expect(FILE_OPEN_CONTENT).toBe(fixture.readAs);
++    for (const row of fixture.mediaTypes) expect(contentMediaType(row.name), row.name).toBe(row.mediaType);
++  });
++
++  it("dispatches arguments the schema admits, with exact integer carriers", () => {
++    const admits = new Ajv({ strict: false }).addSchema(referenceSchema).compile(argumentsSchema);
++    for (const row of fixture.arguments) {
++      const args = contentImportArguments(row.reference, row.name, row.fanOut ?? undefined);
++      expect(args, row.label).toEqual(row.args);
++      expect(admits(args), row.label).toBe(true);
++      expect((importChunkWithIntegerCarriers(args, (value) => ({ carrier: value })).file as { byteSize: unknown }).byteSize).toEqual({ carrier: BigInt(row.reference.byteSize) });
++    }
++  });
++
++  it("writes the byte trees the shared tree fixture names, from pieces of any size", async () => {
++    for (const row of treeFixture.files) {
++      const bytes = patterned(row.byteSize, row.seed);
++      let blobs = 0;
++      const writer = byteTreeWriter(async (hash, blob) => {
++        expect(oracle(blob)).toBe(hash);
++        blobs += 1;
++      });
++      for (let at = 0; at < bytes.length; at += 100_003) await writer.push(bytes.subarray(at, at + 100_003));
++      expect([await writer.finish(), blobs], row.name).toEqual([{ root: row.root, byteSize: row.byteSize }, row.blobs]);
++    }
++  }, 120_000);
++
++  it("stores every file as a byte tree before the first dispatch and dispatches the reference only", async () => {
++    const memory = memoryStore(), run = delivery(fixture.files, memory.store);
++    const dispatch = run.options.dispatch;
++    expect(await deliverContentImport({ ...run.options, dispatch: async (action, args) => {
++      for (const row of fixture.files) expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize), row.label).toEqual(noise(row.seed, row.reference.byteSize));
++      await dispatch(action, args);
++    } })).toBe("done");
++    expect(run.dispatched).toEqual(fixture.files.map((row, index) => ["importFile", { keep: true, file: row.reference, name: row.name, index, total: fixture.files.length }]));
++    const total = fixture.files.reduce((sum, row) => sum + row.reference.byteSize, 0);
++    expect(run.progress.at(-1)).toEqual([total, total]);
++    for (const row of fixture.files) {
++      for (const offset of fixture.offsets.filter((offset) => offset < row.reference.byteSize)) {
++        const bytes = memory.blobs.get(row.chunks[Math.floor(offset / LEAF)]!)!.bytes;
++        expect(bytes[offset % LEAF]).toBe(noise(row.seed, row.reference.byteSize)[offset]);
++      }
++    }
++  }, 60_000);
++
++  it("stores nothing twice when the same file is picked again", async () => {
++    const memory = memoryStore(), row = [fixture.files[3]!];
++    await deliverContentImport(delivery(row, memory.store).options);
++    const held = memory.blobs.size;
++    await deliverContentImport(delivery(row, memory.store).options);
++    expect(memory.blobs.size).toBe(held);
++  });
++
++  it("releases what it pinned and dispatches nothing when cancelled", async () => {
++    const memory = memoryStore(), abort = new AbortController(), run = delivery([], memory.store, abort.signal);
++    let pinned = 0;
++    expect(await deliverContentImport({ ...run.options, files: [long()], progress: (completed) => {
++      if (completed < (CONTENT_DELIVERY_BATCH_BLOBS + 1) * LEAF) return;
++      pinned = memory.pinned();
++      abort.abort();
++    } })).toBe("cancelled");
++    expect([pinned, run.dispatched, memory.pinned()]).toEqual([CONTENT_DELIVERY_BATCH_BLOBS, [], 0]);
++  });
++
++  it("refuses a file above its limit before reading it", async () => {
++    const memory = memoryStore(), run = delivery([fixture.files[1]!], memory.store);
++    const unread = { ...run.options.files[0]!, slice: () => { throw new Error("read before refusing"); } };
++    await expect(deliverContentImport({ ...run.options, files: [unread], maximumBytes: 1 })).rejects.toBeInstanceOf(ContentSizeRefusal);
++    expect(memory.blobs.size).toBe(0);
++  });
++
++  it("does not read back a damaged or missing chunk", async () => {
++    const memory = memoryStore(), row = fixture.files[2]!;
++    await deliverContentImport(delivery([row], memory.store).options);
++    memory.blobs.get(row.chunks[0]!)!.bytes[0]! ^= 1;
++    expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize)).toBeUndefined();
++    memory.blobs.delete(row.chunks[0]!);
++    expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize)).toBeUndefined();
++  });
++
++  it("steps a delivery for a shell that holds only a token, and releases it on cancel", async () => {
++    const memory = memoryStore(), row = fixture.files[3]!, ingestions = createContentIngestions(() => memory.store, () => "import:token");
++    const take = () => picked(row);
++    let step = await ingestions.step(1, take);
++    while (!step.reference) step = await ingestions.step(1, take);
++    expect(step.reference).toEqual(row.reference);
++    await ingestions.release(1);
++    expect(memory.pinned()).toBeGreaterThan(0);
++    const cancelled = memoryStore(), stopped = createContentIngestions(() => cancelled.store, () => "import:token");
++    for (let steps = 0; steps <= CONTENT_DELIVERY_BATCH_BLOBS; steps++) await stopped.step(2, long);
++    expect(cancelled.pinned()).toBe(CONTENT_DELIVERY_BATCH_BLOBS);
++    await stopped.release(2);
++    expect(cancelled.pinned()).toBe(0);
++  });
++});
+diff -ruN a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts	2026-12-23 22:07:55
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts	2026-12-23 22:08:11
+@@ -147,3 +147,46 @@
+   options.signal?.throwIfAborted();
+   return whole;
+ }
++
++/** ✍️ Builds a byte tree from bytes in pieces of any size, the twin of Rust `ByteTreeWriter`. Every finished blob is handed
++ * to `put` once, chunks before the nodes naming them, so a writer can show progress and stop between pieces. */
++export function byteTreeWriter(put: (hash: string, bytes: Uint8Array) => Promise<void>) {
++  const levels: string[][] = [];
++  let chunk = new Uint8Array(BYTE_CHUNK_BYTES), filled = 0, byteSize = 0;
++  const blob = async (bytes: Uint8Array): Promise<string> => {
++    const hash = blake3Hex(bytes);
++    await put(hash, bytes);
++    return hash;
++  };
++  const node = (hashes: readonly string[]): Uint8Array => Uint8Array.from({ length: hashes.length * 32 }, (_, at) => Number.parseInt(hashes[Math.floor(at / 32)]!.slice((at % 32) * 2, (at % 32) * 2 + 2), 16));
++  const name = async (level: number, hash: string): Promise<void> => {
++    const row = (levels[level] ??= []);
++    if (row.length === BYTE_NODE_CHILDREN) await name(level + 1, await blob(node(row.splice(0))));
++    row.push(hash);
++  };
++  return {
++    async push(bytes: Uint8Array): Promise<void> {
++      if (byteSize + bytes.length > BYTE_FILE_MAXIMUM_BYTES) throw new RangeError("byte-reference.size");
++      byteSize += bytes.length;
++      for (let at = 0; at < bytes.length; ) {
++        if (filled === BYTE_CHUNK_BYTES) {
++          await name(0, await blob(chunk));
++          chunk = new Uint8Array(BYTE_CHUNK_BYTES);
++          filled = 0;
++        }
++        const take = Math.min(bytes.length - at, BYTE_CHUNK_BYTES - filled);
++        chunk.set(bytes.subarray(at, at + take), filled);
++        filled += take;
++        at += take;
++      }
++    },
++    async finish(): Promise<ByteReference> {
++      if (byteSize === 0) throw new RangeError("byte-reference.size");
++      const last = await blob(chunk.slice(0, filled));
++      if (levels.length === 0) return { root: last, byteSize };
++      await name(0, last);
++      for (let level = 0; level + 1 < levels.length; level++) if (levels[level]!.length > 0) await name(level + 1, await blob(node(levels[level]!.splice(0))));
++      return { root: await blob(node(levels[levels.length - 1]!)), byteSize };
++    },
++  };
++}
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts	2026-12-23 22:07:55
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts	2026-12-23 22:07:58
+@@ -19,6 +19,8 @@
+ 
+ import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
++import { ContentSizeRefusal, createContentIngestions, type ContentDeliveryStore } from "../../../🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { guestBlobStore } from "../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
+ import { createWgpuPickedFiles, wgpuFormatClaimsJson, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
+ import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+ import { WGPU_HOST_STORAGE_VALUE_MAX_BYTES, wgpuHostStorageCarriesKey, type WgpuHostStorageScope } from "../🧭️boot-descriptor/🟦️.ts";
+@@ -35,6 +37,8 @@
+   | { readonly op: "download-media-export"; readonly filename: string; readonly mimeType: string }
+   | { readonly op: "write-clipboard"; readonly text: string }
+   | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
++  | { readonly op: "request-content-files"; readonly accept: string; readonly multiple?: boolean }
++  | { readonly op: "ingest-picked-content"; readonly token: number; readonly maxFileBytes?: number }
+   | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
+   | { readonly op: "format-claims" }
+   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
+@@ -550,12 +554,13 @@
+ 
+ /** 🚧️ The answer for a file above its limit; every other failure is thrown on. */
+ function sizeRefusalJson(error: unknown): string {
+-  if (error instanceof FileOpenSizeRefusalV1) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName, maximumBytes: error.maximumBytes } });
++  if (error instanceof FileOpenSizeRefusalV1 || error instanceof ContentSizeRefusal) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName, maximumBytes: error.maximumBytes } });
+   throw error;
+ }
+ 
+ /** 🚪️ The page-owned implementation of {@link WgpuHostIo}. */
+-export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo {
++export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog, contentStore: () => ContentDeliveryStore = guestBlobStore): WgpuHostIo {
++  const ingestions = createContentIngestions(contentStore);
+   const socketDoor = createSocketDoor();
+   const temporalProfile: HostTemporalFormatPageStateV1 = { profileRevision: 0, profileSignature: "" };
+   return async (requestJson, bytes) => {
+@@ -586,6 +591,18 @@
+         return sizeRefusalJson(error);
+       }
+     }
++    if (request.op === "request-content-files") {
++      const files = await requestFileSelectionV1(request.accept, request.multiple);
++      return JSON.stringify(files.map((file) => pickedFiles.hold(file)));
++    }
++    if (request.op === "ingest-picked-content") {
++      try {
++        return JSON.stringify(await ingestions.step(request.token, () => pickedFiles.take(request.token), request.maxFileBytes));
++      } catch (error) {
++        await ingestions.release(request.token);
++        return sizeRefusalJson(error);
++      }
++    }
+     if (request.op === "import-held-file") {
+       try {
+         return JSON.stringify(await readSelectedFilesBoundedV1([pickedFiles.take(request.token)], request.readAs, request.maxFileBytes, UNTRACKED_READ));
+@@ -603,6 +620,7 @@
+     if (request.op === "read-picked-file") return socketBytesToBase64((await pickedFiles.read(request.token, request.start, request.end)).slice().buffer);
+     if (request.op === "release-picked-file") {
+       pickedFiles.release(request.token);
++      await ingestions.release(request.token);
+       return "";
+     }
+     if (request.op === "request-native-file-path") {
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-23 22:07:56
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts	2026-12-23 22:07:58
+@@ -15,6 +15,9 @@
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++import { ContentSizeRefusal, deliverContentImport } from "../../../🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
++import { FILE_OPEN_CONTENT } from "@semio-tech/framework";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+@@ -190,7 +193,7 @@
+     }
+     return;
+   }
+-  const fileAction = naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
++  const fileAction = readAs === FILE_OPEN_CONTENT ? null : naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
+   if (fileAction !== null) {
+     const local = actor === null ? loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle : undefined;
+     const hosted = actor === null ? undefined : effectOwner.browserActor?.crossNaturalSource;
+@@ -214,7 +217,8 @@
+     });
+     return;
+   }
+-  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));
++  const content = readAs === FILE_OPEN_CONTENT;
++  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined && !content ? undefined : await requestFileSelectionV1(filter, multiple));
+   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
+   const picked = selected ?? unbounded;
+   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
+@@ -228,7 +232,7 @@
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+-    const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
++    const opened = content || selected === undefined || maxFileBytes === undefined ? unbounded :
+       await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? (action, args) => dispatchOwnedImportV1({
+@@ -242,11 +246,13 @@
+         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+-    const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
++    const status = content
++      ? await deliverContentImport({ files: selected!, store: guestBlobStore(), holder: `import:${baseSession.pluginId}:${crypto.randomUUID()}`, importAction: importAction || "importSnapshot", multiple: Boolean(multiple), args: args as Readonly<Record<string, unknown>> | undefined, maximumBytes: maxFileBytes, signal: task.signal, progress: task.progress, dispatch: dispatchOne })
++      : await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+   } catch (error) {
+     if (selected === undefined) throw error;
+-    if (error instanceof FileOpenSizeRefusalV1) {
++    if (error instanceof FileOpenSizeRefusalV1 || error instanceof ContentSizeRefusal) {
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts	2026-12-23 22:07:56
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts	2026-12-23 22:07:58
+@@ -14,8 +14,8 @@
+ 
+ export const isGuestBlobEffect = (effect: { readonly tag?: string }): boolean => effect.tag === "blob-write" || effect.tag === "blob-load";
+ 
+-let shared: GuestBlobStore | undefined;
+-export const guestBlobStore = (): GuestBlobStore => (shared ??= browserBlobStore({ factory: globalThis.indexedDB }));
++let shared: BrowserBlobStore | undefined;
++export const guestBlobStore = (): BrowserBlobStore => (shared ??= browserBlobStore({ factory: globalThis.indexedDB }));
+ 
+ function refusal(message: string): GuestBlobOutcome {
+   const fault = { origin: "os", severity: "error", code: "os.blob-refused", message: message.slice(0, 256), retryable: false } as const;
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts	2026-12-23 22:07:58
+@@ -0,0 +1,133 @@
++/** 📦️ Content delivery of a `requestFileOpen`: a picked file goes chunk by chunk, as a byte tree, into the blob store the
++ * guest's `blob-load` reads, and the import action is dispatched with `{file: BlobReference, name}` only. Only one chunk of
++ * a file is read at a time. */
++import { BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, byteTreeWriter, type BlobReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { contentImportArguments, contentMediaType } from "../../../../../../../../🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts";
++
++/** 🧺️ Blobs pinned in one transaction. */
++export const CONTENT_DELIVERY_BATCH_BLOBS = 16;
++
++/** 🫙️ The part of the browser blob store a delivery needs. */
++export type ContentDeliveryStore = Readonly<{
++  pin(holder: string, blobs: readonly Readonly<{ hash: string; mediaType: string; bytes: Uint8Array }>[]): Promise<void>;
++  acknowledge(holder: string): Promise<unknown>;
++}>;
++export type ContentPick = Pick<Blob, "size" | "slice"> & Readonly<{ name: string }>;
++export type ContentIngestionStep = Readonly<{ completedBytes: number; reference?: BlobReference }>;
++
++/** 🚧️ A file above the limit of the import or of a byte tree, refused before its first byte is read. */
++export class ContentSizeRefusal extends Error {
++  readonly fileName: string;
++  readonly maximumBytes: number;
++  constructor(fileName: string, maximumBytes: number) {
++    super("content.too-large");
++    this.name = "ContentSizeRefusal";
++    this.fileName = fileName;
++    this.maximumBytes = maximumBytes;
++  }
++}
++
++/** 📏️ Refuses a pick above its limit. */
++export function admitContentPick(file: ContentPick, maximumBytes?: number): void {
++  const limit = Math.min(maximumBytes ?? BYTE_FILE_MAXIMUM_BYTES, BYTE_FILE_MAXIMUM_BYTES);
++  if (file.size > limit) throw new ContentSizeRefusal(file.name, limit);
++}
++
++/** 👣️ Stores one picked file a chunk per call; the call after the last chunk writes the nodes and answers the reference.
++ * Every blob is pinned for `holder` before the reference exists. */
++export function contentIngestion(file: ContentPick, store: ContentDeliveryStore, holder: string, maximumBytes?: number): () => Promise<ContentIngestionStep> {
++  admitContentPick(file, maximumBytes);
++  const pending: { hash: string; mediaType: string; bytes: Uint8Array }[] = [];
++  const flush = async () => {
++    if (pending.length > 0) await store.pin(holder, pending.splice(0));
++  };
++  const writer = byteTreeWriter(async (hash, bytes) => {
++    pending.push({ hash, mediaType: "application/octet-stream", bytes });
++    if (pending.length >= CONTENT_DELIVERY_BATCH_BLOBS) await flush();
++  });
++  let completedBytes = 0;
++  return async () => {
++    if (completedBytes < file.size) {
++      const chunk = new Uint8Array(await file.slice(completedBytes, completedBytes + BYTE_CHUNK_BYTES).arrayBuffer());
++      if (chunk.byteLength !== Math.min(BYTE_CHUNK_BYTES, file.size - completedBytes)) throw new Error("content.changed-while-read");
++      await writer.push(chunk);
++      completedBytes += chunk.byteLength;
++      return { completedBytes };
++    }
++    const { root, byteSize } = await writer.finish();
++    await flush();
++    return { completedBytes, reference: { root, byteSize, mediaType: contentMediaType(file.name) } };
++  };
++}
++
++export type ContentImportDelivery = Readonly<{
++  files: readonly ContentPick[];
++  store: ContentDeliveryStore;
++  holder: string;
++  importAction: string;
++  multiple: boolean;
++  args?: Readonly<Record<string, unknown>>;
++  maximumBytes?: number;
++  signal: AbortSignal;
++  progress?: (completedBytes: number, totalBytes: number) => void;
++  dispatch: (action: string, args: Record<string, unknown>) => Promise<void>;
++}>;
++
++/** 🚚️ Stores every picked file, then dispatches the import action once per file. Cancel is read between chunks and before
++ * each dispatch; a delivery that ends without a dispatch releases what it pinned. */
++export async function deliverContentImport(delivery: ContentImportDelivery): Promise<"done" | "cancelled"> {
++  const { files, store, holder, signal } = delivery;
++  let dispatched = 0;
++  try {
++    for (const file of files) admitContentPick(file, delivery.maximumBytes);
++    const total = files.reduce((sum, file) => sum + file.size, 0), references: BlobReference[] = [];
++    let before = 0;
++    for (const file of files) {
++      const step = contentIngestion(file, store, holder, delivery.maximumBytes);
++      for (;;) {
++        signal.throwIfAborted();
++        const { completedBytes, reference } = await step();
++        delivery.progress?.(before + completedBytes, total);
++        if (reference) {
++          references.push(reference);
++          break;
++        }
++      }
++      before += file.size;
++    }
++    for (const [index, reference] of references.entries()) {
++      signal.throwIfAborted();
++      await delivery.dispatch(delivery.importAction, { ...delivery.args, ...contentImportArguments(reference, files[index]!.name, delivery.multiple ? { index, total: references.length } : undefined) });
++      dispatched += 1;
++    }
++    return "done";
++  } catch (error) {
++    if (dispatched === 0) await store.acknowledge(holder);
++    if (signal.aborted) return "cancelled";
++    throw error;
++  }
++}
++
++/** 🎟️ The deliveries a page steps for a shell that cannot touch a `File` itself, one per picked-file token. A release
++ * before the reference exists takes back what was pinned. */
++export function createContentIngestions(store: () => ContentDeliveryStore, mint: () => string = () => `import:${crypto.randomUUID()}`) {
++  const open = new Map<number, Readonly<{ holder: string; step: () => Promise<ContentIngestionStep> }>>();
++  return {
++    async step(token: number, take: () => ContentPick, maximumBytes?: number): Promise<ContentIngestionStep> {
++      let entry = open.get(token);
++      if (entry === undefined) {
++        const holder = mint();
++        open.set(token, (entry = { holder, step: contentIngestion(take(), store(), holder, maximumBytes) }));
++      }
++      const stepped = await entry.step();
++      if (stepped.reference) open.delete(token);
++      return stepped;
++    },
++    async release(token: number): Promise<void> {
++      const entry = open.get(token);
++      if (entry === undefined) return;
++      open.delete(token);
++      await store().acknowledge(entry.holder);
++    },
++  };
++}

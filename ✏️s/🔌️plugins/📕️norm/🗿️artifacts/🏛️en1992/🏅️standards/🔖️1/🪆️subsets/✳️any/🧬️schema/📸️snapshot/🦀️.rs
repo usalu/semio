@@ -529,7 +529,7 @@ impl StudRow {
 pub const SNAPSHOT_LEAVES: semio_framework_schema_registry::FacetLeaves = semio_framework_schema_registry::FacetLeaves { rust: include_str!("🦀️.rs"), typescript: semio_s_artifact_norm_en1992_model_typescript::LEAF, graphql: semio_s_artifact_norm_en1992_model_graphql::LEAF, json_schema: semio_s_artifact_norm_en1992_model_json_schema::LEAF, proto: semio_s_artifact_norm_en1992_model_proto::LEAF };
 //#endregion 🍃️FacetLeaves
 
-use semio_s_plugin_norm_app_surface as app_surface;
+use semio_s_plugin_norm_app_surface_live_core as app_surface;
 use semio_s_plugin_norm_compliance as document;
 
 /// 🏗️ Fire resistance rating (EN 1992-1-2 tabulated data).
@@ -668,17 +668,6 @@ pub enum DuctilityClass {
     A,
     B,
     C,
-}
-
-impl DuctilityClass {
-    /// 📏 Annex C Table C.1 minima (k, ε_uk).
-    pub fn table_c1_minima(self) -> (f64, f64) {
-        match self {
-            Self::A => (1.05, 0.025),
-            Self::B => (1.08, 0.050),
-            Self::C => (1.15, 0.075),
-        }
-    }
 }
 
 /// 🔗 Bond condition of a bar layer (EN 1992-1-1 8.4.2, Figure 8.2): good or poor.
@@ -856,6 +845,53 @@ pub enum ActionKind {
 }
 
 /// 🔤 Lower-case key of the kind for messages and labels.
+impl ActionKind {
+    /// 🏷️ The kind of the action in English and German.
+    pub fn label(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Permanent => ("permanent", "ständig"),
+            Self::Imposed => ("imposed", "Nutzlast"),
+            Self::Snow => ("snow", "Schnee"),
+            Self::Wind => ("wind", "Wind"),
+            Self::Accidental => ("accidental", "außergewöhnlich"),
+            Self::Prestress => ("prestress", "Vorspannung"),
+        }
+    }
+}
+
+impl ActionSource {
+    /// 🏷️ Where the values of the action come from, in English and German.
+    pub fn label(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Udl => ("derive from line load", "aus Streckenlast"),
+            Self::Point => ("derive from midspan point load", "aus Einzellast in Feldmitte"),
+            Self::External => ("external characteristic internal forces", "äußere charakteristische Schnittgrößen"),
+        }
+    }
+}
+
+impl SlabFireSystem {
+    /// 🏷️ The spanning direction of the slab in English and German.
+    pub fn label(self) -> (&'static str, &'static str) {
+        match self {
+            Self::OneWay => ("one-way", "einachsig"),
+            Self::TwoWay => ("two-way", "zweiachsig"),
+        }
+    }
+}
+
+impl ColumnPosition {
+    /// 🏷️ The position of the column in English and German.
+    pub fn label(self) -> (&'static str, &'static str) {
+        match self {
+            Self::Interior => ("interior column", "Innenstütze"),
+            Self::Edge => ("edge column", "Randstütze"),
+            Self::Corner => ("corner column", "Eckstütze"),
+            Self::WallEnd => ("wall end", "Wandende"),
+        }
+    }
+}
+
 impl std::fmt::Display for ActionKind {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
@@ -1056,7 +1092,7 @@ pub struct RcMember {
     pub openings: Vec<Opening>,
 }
 
-/// 〰️ Parabolic interpolation through control points sorted by `x` (EN 1992-1-1 5.10 tendon profiles are parabolic between deviation points): two points are joined by a line, from three on each interval blends the parabola through the three points ending at its right end with the one starting at its left end by the position in the interval (Overhauser), so the curve passes through every point, equals the exact parabola when the points lie on one, and is continuous in value and slope; `x` outside the range is clamped.
+/// 〰️ Parabolic interpolation through control points sorted by `x` (EN 1992-1-1 5.10 tendon profiles are parabolic between deviation points): two points are joined by a line, from three on each interval blends the parabola through the three points ending at its right end with the one starting at its left end by the position in the interval (Overhauser), so the curve passes through every point, equals the exact parabola when the points lie on one, and is continuous in value and slope; `x` outside the range reads the nearer end.
 pub fn parabolic_through(points: &[(f64, f64)], x: f64) -> f64 {
     let n = points.len();
     if n < 3 {
@@ -1069,7 +1105,7 @@ pub fn parabolic_through(points: &[(f64, f64)], x: f64) -> f64 {
             }
         };
     }
-    let x = x.clamp(points[0].0, points[n - 1].0);
+    let x = x.max(points[0].0).min(points[n - 1].0);
     let i = points.iter().position(|p| p.0 >= x).unwrap_or(n - 1).max(1);
     let through = |a: usize| -> f64 {
         let (p, q, r) = (points[a], points[a + 1], points[a + 2]);

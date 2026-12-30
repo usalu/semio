@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "reservation-before-lock",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "reserve",
+          "bytes": 4096
+        },
+        {
+          "op": "verify",
+          "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "op": "lock"
+        }
+      ],
+      "expected": "locked"
+    },
+    {
+      "id": "stale-fingerprint-releases",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "reserve",
+          "bytes": 4096
+        },
+        {
+          "op": "verify",
+          "fingerprint": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "cancel-releases",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "reserve",
+          "bytes": 4096
+        },
+        {
+          "op": "cancel"
+        }
+      ],
+      "expected": "released"
+    },
+    {
+      "id": "lock-without-reservation-refused",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "verify",
+          "fingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "op": "lock"
+        }
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "lock-before-identity-refused",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "reserve",
+          "bytes": 4096
+        },
+        {
+          "op": "lock"
+        }
+      ],
+      "expected": "refused"
+    },
+    {
+      "id": "duplicate-reserve-refused",
+      "expectedFingerprint": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "events": [
+        {
+          "op": "reserve",
+          "bytes": 4096
+        },
+        {
+          "op": "reserve",
+          "bytes": 4096
+        }
+      ],
+      "expected": "refused"
+    }
+  ]
+}

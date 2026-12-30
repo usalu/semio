@@ -58,8 +58,33 @@ fn insert_and_remove_member_round_trip() {
     assert_eq!(after.members.len(), before.members.len());
 }
 
+/// 🎛️ A new value of the kind of a leaf: `s` text, `u` count, `c` the token of a choice (what every picker and grip writes), `f` number.
+fn sample(field: &str, kind: char) -> semio_framework_value::DslValue {
+    use semio_framework_value::ToValue;
+    match kind {
+        's' => "x".to_string().to_value(),
+        'u' => 3_u32.to_value(),
+        'c' => CHOICES.iter().find(|(choice, _)| *choice == field).unwrap_or_else(|| panic!("no token for {field}")).1.to_string().to_value(),
+        _ => 123.0_f64.to_value(),
+    }
+}
+
+/// 🎛️ One token per choice leaf that differs from the value the special parts showcase stores.
+const CHOICES: &[(&str, &str)] = &[
+    ("stainlessForming", "WeldedOpen"),
+    ("patchType", "EndFlange"),
+    ("fabricationClass", "C"),
+    ("assumedClass", "Pinned"),
+    ("latticeKind", "Redundant"),
+    ("environment", "NonCompactedFill"),
+    ("chordShape", "Rhs"),
+    ("torsionLoad", "Udl"),
+    ("stiffenerShape", "Angle"),
+    ("warpingSupport", "Cantilever"),
+];
+
 const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
-    ("members", "member-b1", "stainlessForming", 's'),
+    ("members", "member-b1", "stainlessForming", 'c'),
     ("members", "member-b1", "designTemperature", 'f'),
     ("members", "member-b1", "toughnessStressRatio", 'f'),
     ("members", "member-b1", "radiationShift", 'f'),
@@ -92,7 +117,7 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
     ("platedPanels", "pp-1", "halfWidth", 'f'),
     ("platedPanels", "pp-1", "equivalentSpan", 'f'),
     ("platedPanels", "pp-1", "hogging", 'u'),
-    ("platedPanels", "pp-1", "patchType", 's'),
+    ("platedPanels", "pp-1", "patchType", 'c'),
     ("platedPanels", "pp-1", "patchForce", 'f'),
     ("platedPanels", "pp-1", "patchLength", 'f'),
     ("platedPanels", "pp-1", "patchOffset", 'f'),
@@ -115,7 +140,7 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
     ("platedPanels", "pp-1", "shearStress", 'f'),
     ("platedPanels", "pp-1", "alphaCr", 'f'),
     ("siloShells", "silo-1", "length", 'f'),
-    ("siloShells", "silo-1", "fabricationClass", 's'),
+    ("siloShells", "silo-1", "fabricationClass", 'c'),
     ("siloShells", "silo-1", "meridionalStress", 'f'),
     ("siloShells", "silo-1", "hoopStress", 'f'),
     ("siloShells", "silo-1", "shellShearStress", 'f'),
@@ -156,7 +181,7 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
     ("joints", "joint-ep", "bracedFrame", 'u'),
     ("joints", "joint-ep", "stiffnessRatio", 'f'),
     ("joints", "joint-ep", "transformationParameter", 'f'),
-    ("joints", "joint-ep", "assumedClass", 's'),
+    ("joints", "joint-ep", "assumedClass", 'c'),
     ("joints", "joint-ep", "basePlateLength", 'f'),
     ("joints", "joint-ep", "concreteFcd", 'f'),
     ("joints", "joint-ep", "concreteModulus", 'f'),
@@ -197,7 +222,7 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
     ("bridgeFatigue", "br-1", "lambdaMax", 'f'),
     ("bridgeFatigue", "br-1", "detailId", 's'),
     ("bridgeFatigue", "br-1", "plateThickness", 'f'),
-    ("towerLegs", "tw-1", "latticeKind", 's'),
+    ("towerLegs", "tw-1", "latticeKind", 'c'),
     ("towerLegs", "tw-1", "slenderness", 'f'),
     ("towerLegs", "tw-1", "diameter", 'f'),
     ("towerLegs", "tw-1", "height", 'f'),
@@ -218,7 +243,7 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
     ("towerLegs", "tw-1", "guyArea", 'f'),
     ("towerLegs", "tw-1", "guyAngle", 'f'),
     ("towerLegs", "tw-1", "guyLength", 'f'),
-    ("piles", "pile-1", "environment", 's'),
+    ("piles", "pile-1", "environment", 'c'),
     ("piles", "pile-1", "designLife", 'f'),
     ("piles", "pile-1", "wallThickness", 'f'),
     ("piles", "pile-1", "interlockBendingFactor", 'f'),
@@ -249,16 +274,11 @@ const SPECIAL_LEAVES: &[(&str, &str, &str, char)] = &[
 
 #[test]
 fn every_special_part_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in SPECIAL_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");
@@ -308,16 +328,11 @@ const ANNEX_LEAVES: &[(&str, &str, &str, char)] = &[
 
 #[test]
 fn every_annex_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in ANNEX_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");
@@ -331,16 +346,11 @@ const STIFFENED_LEAVES: &[(&str, &str, &str, char)] = &[
 
 #[test]
 fn every_stiffened_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in STIFFENED_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");
@@ -349,25 +359,20 @@ fn every_stiffened_leaf_resolves_to_one_typed_leaf_kind() {
 }
 
 const BUILTUPOUTLINE_LEAVES: &[(&str, &str, &str, char)] = &[
-    ("builtUpMembers", "joint-ep", "chordShape", 's'),
-    ("builtUpMembers", "joint-ep", "chordDepth", 'f'),
-    ("builtUpMembers", "joint-ep", "chordWidth", 'f'),
-    ("builtUpMembers", "joint-ep", "chordFlangeThickness", 'f'),
-    ("builtUpMembers", "joint-ep", "chordWebThickness", 'f'),
+    ("builtUpMembers", "built-up-1", "chordShape", 'c'),
+    ("builtUpMembers", "built-up-1", "chordDepth", 'f'),
+    ("builtUpMembers", "built-up-1", "chordWidth", 'f'),
+    ("builtUpMembers", "built-up-1", "chordFlangeThickness", 'f'),
+    ("builtUpMembers", "built-up-1", "chordWebThickness", 'f'),
 ];
 
 #[test]
 fn every_builtupoutline_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in BUILTUPOUTLINE_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");
@@ -384,24 +389,18 @@ const V7_LEAVES: &[(&str, &str, &str, char)] = &[
     ("platedPanels", "pp-1", "lateralPressure", 'f'),
     ("platedPanels", "pp-1", "lateralPressureCoefficient", 'f'),
     ("members", "member-b1", "webMaterialId", 's'),
-    ("members", "member-b1", "torsionLoad", 's'),
+    ("members", "member-b1", "torsionLoad", 'c'),
     ("members", "member-b1", "torquePosition", 'f'),
     ("fatigueDetails", "fat-1", "stressHistory", 's'),
 ];
 
 #[test]
 fn every_v7_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in V7_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'c' => 1.0_f64.to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");
@@ -415,17 +414,11 @@ const V8_LEAVES: &[(&str, &str, &str, char)] = &[
 
 #[test]
 fn every_v8_leaf_resolves_to_one_typed_leaf_kind() {
-    use semio_framework_value::ToValue;
     use semio_s_plugin_norm_app_surface::NormEdit;
     let before = En1993Snapshot::special_parts_showcase();
     for (collection, id, field, kind) in V8_LEAVES {
         let path = format!("{collection}[id={id}].{field}");
-        let value = match kind {
-            's' => "x".to_string().to_value(),
-            'c' => 1.0_f64.to_value(),
-            'u' => 3_u32.to_value(),
-            _ => 123.0_f64.to_value(),
-        };
+        let value = sample(field, *kind);
         let mutations = crate::resolve(&before, &NormEdit::SetField { path: path.clone(), value }).unwrap_or_else(|error| panic!("{path}: {error}"));
         assert_eq!(mutations.len(), 1, "{path}");
         let (after, _) = apply_en1993_mutation(&before, &mutations[0]).expect("apply");

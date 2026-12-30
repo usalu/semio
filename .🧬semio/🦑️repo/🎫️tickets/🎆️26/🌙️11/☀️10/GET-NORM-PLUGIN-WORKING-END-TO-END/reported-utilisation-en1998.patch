@@ -1,0 +1,105 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️ground-and-bridges/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️ground-and-bridges/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️ground-and-bridges/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🌉️ground-and-bridges/🦀️.rs	2026-12-22 09:31:51
+@@ -168,9 +168,9 @@
+     }
+     let label = v3(top.x, top.y - depth, top.z + 0.5);
+     out.annotate(Annotation::Label { id: format!("{}:label", p.id), anchor: label.clone(), text: loc(&format!("{}: M_Rd = {:.0} kN\u{b7}m, V_Rd = {:.0} kN", p.id, p.moment_rd_nm / 1000.0, p.shear_rd_n / 1000.0), &format!("{}: M_Rd = {:.0} kN\u{b7}m, V_Rd = {:.0} kN", p.id, p.moment_rd_nm / 1000.0, p.shear_rd_n / 1000.0)), tone: tone_of(&binding_prefix(input.report, &format!("en1998.2.{}.pier.{}.", b.id, p.id))) }, &label);
+-    if let Some(ratio) = ratio.as_ref() {
++    if let Some((ratio, value)) = ratio.as_ref().and_then(|ratio| ratio.ratio.map(|value| (ratio, value))) {
+         let at = v3(top.x, top.y + depth, top.z + 0.5);
+-        out.annotate(Annotation::Label { id: format!("{}:capacity-ratio", p.id), anchor: at.clone(), text: loc(&format!("V_CD / V_Rd = {:.2}", ratio.ratio), &format!("V_CD / V_Rd = {:.2}", ratio.ratio)), tone: tone_of(&Some(ratio.clone())) }, &at);
++        out.annotate(Annotation::Label { id: format!("{}:capacity-ratio", p.id), anchor: at.clone(), text: loc(&format!("V_CD / V_Rd = {value:.2}"), &format!("V_CD / V_Rd = {value:.2}")), tone: tone_of(&Some(ratio.clone())) }, &at);
+     }
+     let alpha_s = part_2::shear_span_ratio(height, depth.max(width));
+     let q_max = part_2::rc_pier_behaviour_factor(ndp_common("ndp.en1998.en2.q.rc-pier"), alpha_s, ndp_common("ndp.en1998.en2.q.shear-span-full"), ndp_common("ndp.en1998.en2.q.shear-span-min"));
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🏢️buildings/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🏢️buildings/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🏢️buildings/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🏢️buildings/🦀️.rs	2026-12-22 09:31:51
+@@ -340,7 +340,7 @@
+ fn drift_bars(input: &SceneInput, b: &En1998Building, s: &En1998Storey, r: &Response, o: &Vec3, from: f64, top: f64, sp: &str, out: &mut Out) {
+     for system in &r.systems {
+         let binding = binding_exact(input.report, &format!("en1998.1.{}.{}.drift.{}", b.id, system.id, s.id));
+-        let utilisation = binding.as_ref().map_or(0.0, |x| x.ratio).min(3.0);
++        let utilisation = binding.as_ref().and_then(|x| x.ratio).unwrap_or(0.0).min(3.0);
+         let length = (utilisation * DRIFT_BAR_UNIT).max(0.05);
+         let h = (top - from) * 0.6;
+         let z = o.z + from + (top - from) * 0.2;
+@@ -389,7 +389,7 @@
+         let ids: Vec<String> = r.systems.iter().map(|system| format!("en1998.1.{}.{}.drift.{}", b.id, system.id, s.id)).collect();
+         binding_where(input.report, |c| ids.contains(&c.id))
+     }).collect();
+-    let utilisation: Vec<f64> = worst.iter().map(|w| w.as_ref().map_or(0.0, |x| x.ratio.min(3.0))).collect();
++    let utilisation: Vec<f64> = worst.iter().map(|w| w.as_ref().and_then(|x| x.ratio).unwrap_or(0.0).min(3.0)).collect();
+     if utilisation.iter().all(|u| *u <= 0.0) {
+         return;
+     }
+@@ -586,7 +586,7 @@
+     let badge_at = v3(base.x, base.y, base.z + r.section_depth_m / 2.0 + 0.9);
+     let worst = region_binding(input, b, r, &[REGION_CHECKS_MEMBER.as_slice(), REGION_CHECKS_HOOPS.as_slice()].concat());
+     let class = governing_system_of(b).map_or("-".to_owned(), |s| format!("{:?}", s.ductility_class).to_uppercase());
+-    let text = format!("{class} \u{b7} {} \u{b7} {}", r.member_id, worst.as_ref().map_or_else(String::new, |w| format!("{:.2}", w.ratio)));
++    let text = format!("{class} \u{b7} {} \u{b7} {}", r.member_id, worst.as_ref().and_then(|w| w.ratio).map_or_else(String::new, |ratio| format!("{ratio:.2}")));
+     out.annotate(Annotation::Label { id: format!("{}:badge", r.id), anchor: badge_at.clone(), text: loc(&text, &text), tone: tone_of(&worst) }, &badge_at);
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:51
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:51
+@@ -214,7 +214,7 @@
+     let (scene, report) = scene_of(&document);
+     for e in scene.entities.iter().filter(|e| e.entity.id.contains(":drift-") && !e.entity.id.ends_with(":drift-map")) {
+         let Geometry::Solid(SolidGeometry { shape: SolidShape::Box { size, .. } }) = &e.geometry else { panic!("drift bar is a box") };
+-        let util = e.utilisation.as_ref().map_or(0.0, |u| u.ratio).min(3.0);
++        let util = e.utilisation.as_ref().and_then(|u| u.ratio).unwrap_or(0.0).min(3.0);
+         near(size.x, (util * 2.0).max(0.05), &e.entity.id);
+         assert!(report.checks.iter().any(|c| Some(&c.id) == e.utilisation.as_ref().map(|u| &u.check_id)));
+     }
+@@ -1104,7 +1104,7 @@
+         let check = report.checks.iter().find(|c| c.id == format!("en1998.2.br-1.pier.{pier}.shear")).expect("shear check");
+         let binding = entity.utilisation.as_ref().expect("binding");
+         assert_eq!(binding.check_id, check.id, "the pier is coloured by V_CD / V_Rd");
+-        near(binding.ratio, check.utilization, "ratio equals the check utilisation");
++        near(binding.ratio.expect("rated"), check.utilization, "ratio equals the check utilisation");
+         assert!(scene.annotations.iter().any(|a| a.id() == format!("{pier}:capacity-ratio")), "{pier}");
+     }
+     let mut demands = 0;
+@@ -1397,7 +1397,7 @@
+     for hoop in &hoops {
+         let binding = hoop.utilisation.as_ref().expect("coloured by the hoop checks");
+         assert_eq!(binding.check_id, governing.0);
+-        near(binding.ratio, governing.1, "hoop colour ratio");
++        near(binding.ratio.expect("rated"), governing.1, "hoop colour ratio");
+     }
+     let member = scene.entities.iter().find(|e| e.entity.id == format!("{}:region", region.id)).expect("member glyph");
+     assert!(member.utilisation.as_ref().is_some_and(|u| u.check_id.ends_with(".length") || u.check_id.ends_with(".rhoTot")));
+@@ -1411,7 +1411,7 @@
+     let (scene, _) = scene_of(&document);
+     let hoop = scene.entities.iter().find(|e| e.entity.id == format!("{id}:hoop:1")).expect("first hoop");
+     let binding = hoop.utilisation.as_ref().expect("bound");
+-    assert!(binding.ratio > 1.0 && binding.status == scene::CheckStatus::Fail, "{binding:?}");
++    assert!(binding.ratio.is_some_and(|ratio| ratio > 1.0) && binding.status == scene::CheckStatus::Fail, "{binding:?}");
+ }
+ 
+ #[test]
+@@ -1462,7 +1462,7 @@
+         assert_eq!(bound.is_some(), owned > 0, "{id}");
+         let entity = scene.entities.iter().find(|e| e.entity.id == id).unwrap_or_else(|| panic!("{id}"));
+         if let Some(worst) = bound {
+-            assert!(entity.utilisation.as_ref().is_some_and(|u| u.ratio > 0.0 || worst.ratio == 0.0), "{id}");
++            assert!(entity.utilisation.as_ref().is_some_and(|u| u.ratio == worst.ratio || u.ratio.is_some_and(|ratio| ratio > 0.0)), "{id}");
+         }
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-22 09:31:51
+@@ -137,7 +137,7 @@
+             out.annotate(Annotation::Dimension { id: format!("{}:span", d.id), from: from.clone(), to: along, offset: v3(0.0, -0.8, 0.0), value: Quantity::new(QuantityKind::Length, span), binding: Some(FieldBinding::new(format!("{dp}.spanM"), Affine::IDENTITY, "m")) }, &from);
+         }
+     }
+-    let label = shear.as_ref().map_or_else(|| format!("{} · t = {:.2} m", d.id, d.thickness_m), |s| format!("{} · t = {:.2} m · V_Ed/V_Rd = {:.2}", d.id, d.thickness_m, s.ratio));
++    let label = shear.as_ref().map_or_else(|| format!("{} · t = {:.2} m", d.id, d.thickness_m), |s| s.ratio.map_or_else(|| format!("{} · t = {:.2} m", d.id, d.thickness_m), |ratio| format!("{} · t = {:.2} m · V_Ed/V_Rd = {ratio:.2}", d.id, d.thickness_m)));
+     out.annotate(Annotation::Label { id: format!("{}:label", d.id), anchor: corner.clone(), text: loc(&label, &label), tone: tone_of(&worst) }, &corner);
+     if let Some(clause) = worst.as_ref().and_then(|x| clause_of(input.report, &x.check_id)) {
+         out.annotate(Annotation::Clause { id: format!("{}:clause", d.id), anchor: entity_ref(EntityKind::Plate, &d.id, &dp), clause }, &corner);

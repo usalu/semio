@@ -1,0 +1,29 @@
+{
+  "width": 2,
+  "height": 2,
+  "components": 3,
+  "bits": 8,
+  "rawHex": "ff000000ff000000ffffffff",
+  "invalidHex": "ff000000ff000000ffffff",
+  "expectedBytes": 12,
+  "cases": [
+    {
+      "id": "flate-samples",
+      "codec": "FlateDecode",
+      "source": "owned",
+      "expected": "same-octets-and-geometry"
+    },
+    {
+      "id": "jpeg-artifact",
+      "codec": "DCTDecode",
+      "source": "owned",
+      "expected": "same-encoded-octets-and-dimensions"
+    },
+    {
+      "id": "short-samples",
+      "codec": "FlateDecode",
+      "source": "owned",
+      "expected": "refuse-and-retire"
+    }
+  ]
+}

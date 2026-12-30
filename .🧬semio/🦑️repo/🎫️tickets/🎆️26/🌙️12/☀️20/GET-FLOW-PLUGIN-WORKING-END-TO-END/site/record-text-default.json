@@ -1,0 +1,22 @@
+[
+  {
+    "input": null,
+    "fallback": "Grüße 🌍",
+    "expected": "Grüße 🌍"
+  },
+  {
+    "input": "actual",
+    "fallback": "fallback",
+    "expected": "actual"
+  },
+  {
+    "input": "",
+    "fallback": "fallback",
+    "expected": ""
+  },
+  {
+    "input": null,
+    "fallback": "",
+    "expected": ""
+  }
+]

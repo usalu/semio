@@ -1,0 +1,176 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "de paid raster progress",
+      "request": {
+        "id": "a",
+        "revision": "r1",
+        "language": "de",
+        "ui": "de",
+        "work": 6
+      },
+      "events": [
+        {
+          "kind": "raster",
+          "grant": 0
+        },
+        {
+          "kind": "raster",
+          "grant": 2
+        }
+      ],
+      "expect": {
+        "phase": "raster",
+        "completed": 2,
+        "status": "Seite wird gerendert",
+        "history": 0
+      }
+    },
+    {
+      "name": "en worker follows bounded raster",
+      "request": {
+        "id": "a",
+        "revision": "r1",
+        "language": "en",
+        "ui": "en",
+        "work": 6
+      },
+      "events": [
+        {
+          "kind": "raster",
+          "grant": 3
+        },
+        {
+          "kind": "raster",
+          "grant": 3
+        }
+      ],
+      "expect": {
+        "phase": "recognize",
+        "completed": 6,
+        "status": "Recognizing text",
+        "history": 0
+      }
+    },
+    {
+      "name": "cancel rejects late recognition",
+      "request": {
+        "id": "a",
+        "revision": "r1",
+        "language": "en",
+        "ui": "en",
+        "work": 1
+      },
+      "events": [
+        {
+          "kind": "raster",
+          "grant": 1
+        },
+        {
+          "kind": "cancel"
+        },
+        {
+          "kind": "recognized",
+          "id": "a",
+          "revision": "r1",
+          "words": [
+            "Hello"
+          ]
+        }
+      ],
+      "expect": {
+        "phase": "cancelled",
+        "completed": 1,
+        "status": "Cancelled",
+        "history": 0
+      }
+    },
+    {
+      "name": "changed revision cannot commit",
+      "request": {
+        "id": "a",
+        "revision": "r1",
+        "language": "de",
+        "ui": "en",
+        "work": 1
+      },
+      "events": [
+        {
+          "kind": "raster",
+          "grant": 1
+        },
+        {
+          "kind": "recognized",
+          "id": "a",
+          "revision": "r1",
+          "words": [
+            "Über",
+            "Größe"
+          ]
+        },
+        {
+          "kind": "apply",
+          "revision": "r2"
+        }
+      ],
+      "expect": {
+        "phase": "review",
+        "completed": 1,
+        "status": "Review recognized text",
+        "history": 0
+      }
+    },
+    {
+      "name": "one grouped hidden text transaction",
+      "request": {
+        "id": "a",
+        "revision": "r1",
+        "language": "de",
+        "ui": "de",
+        "work": 1
+      },
+      "events": [
+        {
+          "kind": "raster",
+          "grant": 1
+        },
+        {
+          "kind": "recognized",
+          "id": "a",
+          "revision": "r1",
+          "words": [
+            "Über",
+            "Größe"
+          ]
+        },
+        {
+          "kind": "apply",
+          "revision": "r1"
+        }
+      ],
+      "expect": {
+        "phase": "applied",
+        "completed": 1,
+        "status": "Text übernommen",
+        "history": 1,
+        "mutations": [
+          "SetFont",
+          "SetPageContent"
+        ],
+        "operators": [
+          "q",
+          "BT",
+          "Tf",
+          "3 Tr",
+          "Tm",
+          "Tj",
+          "Tm",
+          "Tj",
+          "ET",
+          "Q"
+        ]
+      }
+    }
+  ]
+}

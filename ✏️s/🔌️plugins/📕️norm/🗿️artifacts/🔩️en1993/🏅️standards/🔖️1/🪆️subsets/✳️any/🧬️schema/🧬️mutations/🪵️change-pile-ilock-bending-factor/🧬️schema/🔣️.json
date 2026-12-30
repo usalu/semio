@@ -31,6 +31,7 @@
     },
     "newInterlockBendingFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Interlock factor β_B",

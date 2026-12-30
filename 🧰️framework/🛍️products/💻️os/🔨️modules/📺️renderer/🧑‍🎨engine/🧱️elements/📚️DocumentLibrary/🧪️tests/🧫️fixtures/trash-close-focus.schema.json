@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "closedExpanded",
+    "reopenedExpanded",
+    "confirmationAfterReopen"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "closedExpanded": {
+      "type": "boolean"
+    },
+    "reopenedExpanded": {
+      "type": "boolean"
+    },
+    "confirmationAfterReopen": {
+      "type": "boolean"
+    }
+  }
+}

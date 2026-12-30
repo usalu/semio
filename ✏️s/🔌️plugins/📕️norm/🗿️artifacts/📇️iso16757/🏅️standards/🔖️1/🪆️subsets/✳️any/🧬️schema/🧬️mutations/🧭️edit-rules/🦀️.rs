@@ -1,6 +1,6 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the Iso16757 editor: which value-tree path raises which concrete kind.
 
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
 use crate::Iso16757Mutation;
 use semio_s_artifact_norm_iso16757_model::Iso16757Snapshot;
 
@@ -39,9 +39,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         InsertItemRule { path: "selection.constraints", kind: "add-selection-constraint", selectors: &[], index: "index", item: "constraint" },
         InsertItemRule { path: "catalogue.productGroups", kind: "introduce-product-group", selectors: &[], index: "index", item: "productGroup" },
     ],
-    remove_item: &[
-        RemoveItemRule { path: "selection.constraints", kind: "remove-selection-constraint", selectors: &[], index: "index" },
-    ],
+    remove_item: &[],
 };
 
 /// 🆔️ Every collection of this family removed by row id.
@@ -55,6 +53,9 @@ pub const ID_REMOVALS: &[IdRemoval] = &[
         IdRemoval { path: "catalogue.propertyDefinitions", kind: "retire-property-definition", selectors: &[], id: "id" },
 ];
 
+/// 🔓️ The one list whose removal carries the position and the expected row identity together.
+const CONSTRAINTS: &str = "selection.constraints";
+
 /// 🧱️ The concrete mutation of `kind` built from its payload value.
 fn payload_of(kind: &str, payload: semio_framework_value::DslValue) -> Result<Iso16757Mutation, String> {
     <Iso16757Mutation as protocol::Mutation<Iso16757Snapshot>>::from_payload_value(kind, payload).map_err(|error| error.to_string())
@@ -63,7 +64,7 @@ fn payload_of(kind: &str, payload: semio_framework_value::DslValue) -> Result<Is
 /// 🧱️ The field-wise write of a whole facet: `leaf` of `facet` set to `value`, the facet value tree returned.
 fn facet_with(facet: semio_framework_value::DslValue, leaf: &str, value: &semio_framework_value::DslValue) -> Result<semio_framework_value::DslValue, String> {
     let mut tree = facet;
-    semio_s_plugin_norm_app_surface::set_value_at_path(&mut tree, leaf, value.clone())?;
+    semio_s_plugin_norm_app_surface_live_core::set_value_at_path(&mut tree, leaf, value.clone())?;
     Ok(tree)
 }
 
@@ -71,7 +72,7 @@ fn facet_with(facet: semio_framework_value::DslValue, leaf: &str, value: &semio_
 fn resolve_script_limits(document: &Iso16757Snapshot, leaf: &str, value: &semio_framework_value::DslValue) -> Result<Vec<Iso16757Mutation>, String> {
     use semio_framework_value::{DslValue, ToValue};
     let tree = facet_with(document.script_limits.to_value(), leaf, value)?;
-    let field = |name: &str| tree.get(name).cloned().ok_or_else(|| format!("script limits lack {name}"));
+    let field = |name: &str| tree.get(name).cloned().ok_or_else(|| "a script limit is missing".to_string());
     let payload = DslValue::object([("newMaxSteps".to_string(), field("maxSteps")?), ("newMaxRecursion".to_string(), field("maxRecursion")?), ("newTimeoutMs".to_string(), field("timeoutMs")?)]);
     payload_of("change-script-limits", payload).map(|mutation| vec![mutation])
 }
@@ -79,11 +80,11 @@ fn resolve_script_limits(document: &Iso16757Snapshot, leaf: &str, value: &semio_
 /// 📐️ `geometry.objects.<id>.<leaf>` replaces the whole object as one atomic pair, retire then introduce, so every numeric leaf of a geometry object (space bounds, port positions, surface bounds) is one undoable edit.
 fn resolve_geometry(document: &Iso16757Snapshot, rest: &str, value: &semio_framework_value::DslValue) -> Result<Vec<Iso16757Mutation>, String> {
     use semio_framework_value::{DslValue, FromValue, ToValue};
-    let (id, leaf) = rest.split_once('.').ok_or_else(|| format!("geometry.objects.{rest} is not a leaf"))?;
+    let (id, leaf) = rest.split_once('.').ok_or_else(|| "the edit names no single entry of a geometry object".to_string())?;
     let object = document.geometry.objects.get(id).ok_or_else(|| format!("unknown geometry object '{id}'"))?;
     let replaced = facet_with(object.to_value(), leaf, value)?;
     if semio_s_artifact_norm_iso16757_model::part_2::GeometryObject::from_value(replaced.clone()).map_err(|error| error.to_string())? == *object {
-        return Err(format!("'{id}.{leaf}' already has this value"));
+        return Err(format!("the entry of the geometry object '{id}' already has this value"));
     }
     let retire = payload_of("retire-geometry-object", DslValue::object([("id".to_string(), DslValue::String(id.to_string()))]))?;
     let introduce = payload_of("introduce-geometry-object", DslValue::object([("geometryObject".to_string(), replaced)]))?;
@@ -116,8 +117,8 @@ fn resolve_row_leaf(document: &Iso16757Snapshot, replacement: &(&str, &str, &str
     use semio_framework_value::{DslValue, Number, ToValue};
     let (collection, retire_kind, introduce_kind, item) = *replacement;
     let tree = document.to_value();
-    let rows = semio_s_plugin_norm_app_surface::get_value_at_path(&tree, collection)?.as_array().ok_or_else(|| format!("{collection} is not a list"))?;
-    let (index, row) = rows.iter().enumerate().find(|(_, row)| row.get("id").and_then(DslValue::as_str) == Some(id)).ok_or_else(|| format!("unknown row '{id}' in {collection}"))?;
+    let rows = semio_s_plugin_norm_app_surface_live_core::get_value_at_path(&tree, collection)?.as_array().ok_or_else(|| "the edited rows are not a list".to_string())?;
+    let (index, row) = rows.iter().enumerate().find(|(_, row)| row.get("id").and_then(DslValue::as_str) == Some(id)).ok_or_else(|| format!("the row '{id}' does not exist"))?;
     let replaced = facet_with(row.clone(), leaf, value)?;
     let retire = payload_of(retire_kind, DslValue::object([("id".to_string(), DslValue::String(id.to_string()))]))?;
     let introduce = payload_of(introduce_kind, DslValue::object([(item.to_string(), replaced), ("index".to_string(), DslValue::Number(Number::UInt(index as u64)))]))?;
@@ -159,6 +160,44 @@ fn resolve_geometry_remove(document: &Iso16757Snapshot, path: &str) -> Result<Op
     payload_of("retire-geometry-object", DslValue::object([("id".to_string(), DslValue::String(id.to_string()))])).map(|mutation| Some(vec![mutation]))
 }
 
+/// 🔓️ `removeItem` of `selection.constraints` by position, `[n]` or `[id=<id>]` raises `remove-selection-constraint` with the position and the identity found there; a missing or ambiguous row is refused.
+fn resolve_constraint_remove(document: &Iso16757Snapshot, path: &str, index: usize) -> Result<Option<Vec<Iso16757Mutation>>, String> {
+    use semio_framework_value::{DslValue, Number};
+    let Some(rest) = path.strip_prefix(CONSTRAINTS) else { return Ok(None) };
+    let rows = &document.selection.constraints;
+    let selector = rest.strip_prefix('[').and_then(|rest| rest.strip_suffix(']'));
+    let position = match selector {
+        None if rest.is_empty() => Some(index),
+        None => return Ok(None),
+        Some(selector) => match selector.strip_prefix("id=") {
+            Some(id) => rows.iter().position(|row| row.id == id),
+            None => selector.parse().ok(),
+        },
+    };
+    let (position, row) = position.and_then(|position| rows.get(position).map(|row| (position, row))).ok_or("Selection condition no longer exists.")?;
+    if row.id.is_empty() || rows.iter().filter(|other| other.id == row.id).nth(1).is_some() {
+        return Err("Selection condition identity is missing or ambiguous.".into());
+    }
+    let payload = DslValue::object([("index".to_string(), DslValue::Number(Number::UInt(position as u64))), ("expectedId".to_string(), DslValue::String(row.id.clone()))]);
+    payload_of("remove-selection-constraint", payload).map(|mutation| Some(vec![mutation]))
+}
+
+/// 🔓️ The row id and the leaf of a `selection.constraints[id=<id>].<leaf>` path.
+fn constraint_leaf(path: &str) -> Option<(&str, &str)> {
+    let (id, leaf) = path.strip_prefix(CONSTRAINTS)?.strip_prefix("[id=")?.split_once("].")?;
+    (!id.is_empty() && !leaf.is_empty() && leaf != "id").then_some((id, leaf))
+}
+
+/// 🔓️ `selection.constraints[id=<id>].<leaf>` replaces the condition in place as one atomic pair, remove then add at the same position.
+fn resolve_constraint_leaf(document: &Iso16757Snapshot, id: &str, leaf: &str, value: &semio_framework_value::DslValue) -> Result<Vec<Iso16757Mutation>, String> {
+    use semio_framework_value::{DslValue, Number, ToValue};
+    let index = document.selection.constraints.iter().position(|row| row.id == id).ok_or("Selection condition no longer exists.")?;
+    let changed = facet_with(document.selection.constraints[index].to_value(), leaf, value)?;
+    let mut mutations = resolve_constraint_remove(document, &format!("{CONSTRAINTS}[id={id}]"), index)?.unwrap_or_default();
+    mutations.push(payload_of("add-selection-constraint", DslValue::object([("constraint".to_string(), changed), ("index".to_string(), DslValue::Number(Number::UInt(index as u64)))]))?);
+    Ok(mutations)
+}
+
 /// 📐️ The numeric geometry leaves an editor sets: primitive dimensions, placement translation and rotation of any shape node, space and surface bound corners and port positions and directions.
 fn geometry_leaf(path: &str) -> bool {
     let Some((id, leaf)) = path.strip_prefix("geometry.objects.").and_then(|rest| rest.split_once('.')) else { return false };
@@ -179,7 +218,12 @@ fn type5_target(path: &str) -> Option<(&str, Option<&str>)> {
 
 /// 🖊️ Whether `path` has an editor setter: a leaf inside a typed rule of [`EDIT_RULES`], any other leaf of a catalogue or dictionary row or a numeric geometry leaf resolved by [`resolve_edit`] as one atomic object replacement.
 pub fn can_set_field(path: &str) -> bool {
-    EDIT_RULES.can_set_field(path) || type5_target(path).is_some() || geometry_leaf(path) || row_leaf(path).is_some()
+    EDIT_RULES.can_set_field(path) || type5_target(path).is_some() || geometry_leaf(path) || row_leaf(path).is_some() || constraint_leaf(path).is_some()
+}
+
+/// ➖️ Whether `path` names a collection or a row whose removal [`resolve_edit`] resolves.
+pub fn can_remove_item(path: &str) -> bool {
+    EDIT_RULES.can_remove_item(path, ID_REMOVALS.iter().map(|rule| rule.path).chain([CONSTRAINTS]))
 }
 
 /// 🎯️ Resolves an editor edit into concrete kind mutations: the numeric geometry and script-limit leaves by their facet, row-id removals first, every other path through [`EDIT_RULES`].
@@ -201,21 +245,17 @@ pub fn resolve_edit(document: &Iso16757Snapshot, edit: &NormEdit) -> Result<Vec<
             if let Some((replacement, id, leaf)) = row_leaf(path) {
                 return resolve_row_leaf(document, replacement, id, leaf, value);
             }
+            if let Some((id, leaf)) = constraint_leaf(path) {
+                return resolve_constraint_leaf(document, id, leaf, value);
+            }
             if let Some(leaf) = path.strip_prefix("scriptLimits.") {
                 return resolve_script_limits(document, leaf, value);
             }
         }
         NormEdit::InsertItem { path, value, .. } if path == "geometry.objects" => return resolve_geometry_insert(document, value.as_ref()),
-        NormEdit::RemoveItem { path, .. } => {
-            if let Some(id) = path.strip_prefix("selection.constraints[id=").and_then(|rest| rest.strip_suffix(']')) {
-                use semio_framework_value::{DslValue, Number};
-                let mut matches = document.selection.constraints.iter().enumerate().filter(|(_, row)| row.id == id);
-                let Some((index, _)) = matches.next() else { return Err("Selection condition no longer exists.".into()); };
-                if id.is_empty() || matches.next().is_some() { return Err("Selection condition identity is missing or ambiguous.".into()); }
-                return payload_of("remove-selection-constraint", DslValue::object([("index".into(), DslValue::Number(Number::UInt(index as u64))), ("expectedId".into(), DslValue::String(id.into()))])).map(|mutation| vec![mutation]);
-            }
-            if path == "selection.constraints" {
-                return Err("Select a condition by its identity.".into());
+        NormEdit::RemoveItem { path, index } => {
+            if let Some(mutations) = resolve_constraint_remove(document, path, *index)? {
+                return Ok(mutations);
             }
             if let Some(mutations) = resolve_geometry_remove(document, path)? {
                 return Ok(mutations);

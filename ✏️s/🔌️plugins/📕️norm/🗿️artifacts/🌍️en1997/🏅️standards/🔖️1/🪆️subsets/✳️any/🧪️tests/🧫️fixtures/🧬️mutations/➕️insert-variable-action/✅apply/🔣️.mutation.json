@@ -1,0 +1,15 @@
+{
+  "mutation": "insertVariableAction",
+  "footingId": "footing-F1",
+  "loadCaseId": "lc-bsP",
+  "index": 1,
+  "variableAction": {
+    "id": "snow-roof",
+    "category": "snow",
+    "vertical": 60000.0,
+    "horizontal": 0.0,
+    "moment": 5000.0,
+    "horizontalLengthwise": null,
+    "momentLengthwise": null
+  }
+}

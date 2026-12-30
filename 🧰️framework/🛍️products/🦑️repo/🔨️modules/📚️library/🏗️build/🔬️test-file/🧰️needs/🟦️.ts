@@ -1,3 +1,4 @@
+import {gitQuietEnvironmentV1} from "../../../../../../../🔨️modules/🏃️process/🧰️tools/🌿️git/🔕️monitor/🟦️.ts";
 import {execFile,spawn} from "node:child_process";
 import {mkdtempSync,readFileSync,realpathSync,rmSync,writeFileSync,existsSync,type Dirent} from "node:fs";
 import {nativeStatfsSyncV1} from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
@@ -9,6 +10,7 @@ import {dirname,join,resolve} from "node:path";
 import {toolDiskNeedV1} from "../../🧰️tool-setup/💽️disk-preflight/🟦️.ts";
 import {readFreeSpaceV1} from "../../../../../../../🔨️modules/🏃️process/🆓️free-space/🟦️.ts";
 import {type TestFileNeedV1,type TestFilePolicyV1,type TestFileUnmetV1} from "../🟦️.ts";
+import {machineKeptToolsV1,type KeptToolsV1} from "./🧾️kept/🟦️.ts";
 import toolPolicy from "../🔣️.json" with {type:"json"};
 import snapshotPolicy from "../../📸️snapshot/🔣️.json" with {type:"json"};
 
@@ -75,7 +77,7 @@ export type TrackedCheckoutRunV1=(args:readonly string[],cwd:string,environment:
 const executeFile=promisify(execFile);
 const runGitV1:TrackedCheckoutRunV1=async(args,cwd,environment,signal)=>{
  try{
-  const {stdout}=await executeFile("git",[...args],{cwd,env:environment,encoding:"utf8",timeout:30000,maxBuffer:1<<20,signal});
+  const {stdout}=await executeFile("git",[...args],{cwd,env:gitQuietEnvironmentV1(environment),encoding:"utf8",timeout:30000,maxBuffer:1<<20,signal});
   return {status:0,stdout};
  }catch{signal?.throwIfAborted();return {status:null,stdout:""};}
 };
@@ -133,8 +135,8 @@ export async function holdsTypeScriptV1(directory:string,signal?:AbortSignal):Pr
 /** 🔧️ The managed tools `repo tools setup` installs under their own name, not as a toolchain. */
 const SETUP_BY_NAME:ReadonlySet<string>=new Set(["nx","bazel","semio"]);
 
-/** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
-export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform}>):TestFileNeedsPortsV1{
+/** 🏭️ The needs ports of this machine: managed tools are verified and provisioned by the `repo` binary (`repo tools verify <id>`, `repo tools setup toolchains <ids>`; a tool whose last good check still holds is not asked again, {@link machineKeptToolsV1}), system tools by running them, the conditions by looking at the temporary volume of the machine and at the source roots the checkout declares. Without a `repo` binary no managed tool is present and none can be provisioned. */
+export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot?:string;repo:string|undefined;environment:Readonly<Record<string,string|undefined>>;platform?:NodeJS.Platform;kept?:()=>Promise<KeptToolsV1|undefined>}>):TestFileNeedsPortsV1{
  const environment=Object.fromEntries(Object.entries(input.environment).filter((row):row is [string,string]=>row[1]!==undefined));
  async function status(program:string|undefined,args:readonly string[],folder:string,signal?:AbortSignal,timeout?:number):Promise<number|null>{
   signal?.throwIfAborted();
@@ -152,10 +154,11 @@ export function machineTestFileNeedsPortsV1(input:Readonly<{root:string;toolRoot
  return Object.freeze({
   platform:input.platform??process.platform,
   async present(ids,signal){
-   const present:string[]=[];
+   const present:string[]=[],kept=input.repo===undefined||ids.length===0?undefined:await(input.kept??(()=>machineKeptToolsV1(toolFolder,input.environment)))();
    for(const id of ids){
+    if(kept?.current(id)===true){present.push(id);continue;}
     const code=await status(input.repo,["tools","verify",id],toolFolder,signal);
-    if(code===0)present.push(id);
+    if(code===0){present.push(id);kept?.remember(id);}
     else if(code!==1){broken=input.repo===undefined?"no repo binary":"exit "+String(code);break;}
    }
    return present;

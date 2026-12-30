@@ -1,0 +1,3 @@
+# Layer toggle Find scan control
+
+`find-layer-toggle-scan-vectors.json`, Node test and independent SQLite oracle model a 96-page document with query `needle`. Before toggling, layer A's first hit is selected. Switching to layer B retains the query, clears the previous active ordinal and starts fresh in 32-page slices: no hit through page 32, B's first hit by page 64, and both B hits by page 96. The Node and SQLite outputs agree. These ticket-only controls model the desired law; they do not execute the PDF reducer, asynchronous continuation or browser. Real editor and reader tests must also prove scan ownership, cancellation and source revision behavior. No product files/build changed.

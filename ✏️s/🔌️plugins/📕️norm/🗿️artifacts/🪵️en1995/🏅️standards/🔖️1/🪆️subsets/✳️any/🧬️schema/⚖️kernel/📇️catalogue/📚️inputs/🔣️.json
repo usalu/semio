@@ -96,8 +96,8 @@
       "key": "a_left",
       "scope": "",
       "kind": "number",
-      "en": "Left support length",
-      "de": "Linke Auflagerlänge",
+      "en": "Member length a beyond the contact area, left",
+      "de": "Bauteilüberstand a links der Aufstandsfläche",
       "unit": "mm",
       "unitId": "Millimetre"
     },
@@ -169,8 +169,8 @@
       "key": "a_right",
       "scope": "",
       "kind": "number",
-      "en": "Right support length",
-      "de": "Rechte Auflagerlänge",
+      "en": "Member length a beyond the contact area, right",
+      "de": "Bauteilüberstand a rechts der Aufstandsfläche",
       "unit": "mm",
       "unitId": "Millimetre"
     },
@@ -315,7 +315,7 @@
     },
     {
       "key": "bar_area",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Bar cross-section area",
       "de": "Stabquerschnittsfläche",
@@ -324,7 +324,7 @@
     },
     {
       "key": "bar_spacing",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Prestress bar spacing s",
       "de": "Abstand s der Spannstäbe",
@@ -335,6 +335,7 @@
       "key": "bays",
       "scope": "T-95",
       "kind": "number",
+      "whole": true,
       "en": "Number of bays",
       "de": "Anzahl der Felder",
       "unit": "1",
@@ -411,9 +412,41 @@
     {
       "key": "char_material",
       "scope": "",
-      "kind": "text",
+      "kind": "choice",
       "en": "Charring material",
-      "de": "Abbrandwerkstoff"
+      "de": "Abbrandwerkstoff",
+      "choices": [
+        {
+          "value": "softwood_solid",
+          "en": "Solid softwood",
+          "de": "Nadelvollholz"
+        },
+        {
+          "value": "hardwood",
+          "en": "Hardwood",
+          "de": "Laubholz"
+        },
+        {
+          "value": "glulam",
+          "en": "Glulam",
+          "de": "Brettschichtholz"
+        },
+        {
+          "value": "lvl",
+          "en": "LVL",
+          "de": "Furnierschichtholz"
+        },
+        {
+          "value": "clt",
+          "en": "CLT",
+          "de": "Brettsperrholz"
+        },
+        {
+          "value": "panel",
+          "en": "Wood-based panel",
+          "de": "Holzwerkstoffplatte"
+        }
+      ]
     },
     {
       "key": "chord_b",
@@ -619,6 +652,21 @@
           "value": "CLT100",
           "en": "CLT100",
           "de": "CLT100"
+        },
+        {
+          "value": "T14",
+          "en": "T14",
+          "de": "T14"
+        },
+        {
+          "value": "T22",
+          "en": "T22",
+          "de": "T22"
+        },
+        {
+          "value": "T30",
+          "en": "T30",
+          "de": "T30"
         }
       ],
       "example": "GL24h"
@@ -809,6 +857,21 @@
           "value": "CLT100",
           "en": "CLT100",
           "de": "CLT100"
+        },
+        {
+          "value": "T14",
+          "en": "T14",
+          "de": "T14"
+        },
+        {
+          "value": "T22",
+          "en": "T22",
+          "de": "T22"
+        },
+        {
+          "value": "T30",
+          "en": "T30",
+          "de": "T30"
         }
       ],
       "example": "GL24h"
@@ -836,9 +899,26 @@
     {
       "key": "config",
       "scope": "",
-      "kind": "text",
+      "kind": "choice",
       "en": "Connection configuration",
-      "de": "Anschlusskonfiguration"
+      "de": "Anschlusskonfiguration",
+      "choices": [
+        {
+          "value": "single",
+          "en": "Single shear, one steel plate",
+          "de": "Einschnittig, ein Stahlblech"
+        },
+        {
+          "value": "double_center",
+          "en": "Double shear, steel plate in the centre",
+          "de": "Zweischnittig, innenliegendes Stahlblech"
+        },
+        {
+          "value": "double_outer",
+          "en": "Double shear, outer steel plates",
+          "de": "Zweischnittig, außenliegende Stahlbleche"
+        }
+      ]
     },
     {
       "key": "contact_mm",
@@ -934,7 +1014,7 @@
     },
     {
       "key": "deck_depth",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Deck depth h",
       "de": "Deckhöhe h",
@@ -954,6 +1034,7 @@
       "key": "distributing",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Load distributing (1) or not (0)",
       "de": "Lastverteilend (1) oder nicht (0)",
       "unit": "1",
@@ -987,8 +1068,35 @@
       "unitId": "NewtonPerSquareMillimetre"
     },
     {
+      "key": "ds4",
+      "scope": "",
+      "kind": "number",
+      "en": "Stress range Δσ of block 4",
+      "de": "Spannungsschwingbreite Δσ des Blocks 4",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "ds5",
+      "scope": "",
+      "kind": "number",
+      "en": "Stress range Δσ of block 5",
+      "de": "Spannungsschwingbreite Δσ des Blocks 5",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "ds6",
+      "scope": "",
+      "kind": "number",
+      "en": "Stress range Δσ of block 6",
+      "de": "Spannungsschwingbreite Δσ des Blocks 6",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
       "key": "ds_cut",
-      "scope": "T-121",
+      "scope": "T-121,T-124",
       "kind": "number",
       "en": "Stress range below which no damage accrues",
       "de": "Spannungsschwingbreite, unter der keine Schädigung entsteht",
@@ -1227,7 +1335,7 @@
     },
     {
       "key": "f_bar_d",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Design bar resistance",
       "de": "Bemessungswiderstand des Stabes",
@@ -1485,6 +1593,7 @@
       "key": "face_bottom",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Bottom face exposed (1) or not (0)",
       "de": "Unterseite beflammt (1) oder nicht (0)",
       "unit": "1",
@@ -1495,6 +1604,7 @@
       "key": "face_left",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Left face exposed (1) or not (0)",
       "de": "Linke Seite beflammt (1) oder nicht (0)",
       "unit": "1",
@@ -1505,6 +1615,7 @@
       "key": "face_right",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Right face exposed (1) or not (0)",
       "de": "Rechte Seite beflammt (1) oder nicht (0)",
       "unit": "1",
@@ -1515,6 +1626,7 @@
       "key": "face_top",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Top face exposed (1) or not (0)",
       "de": "Oberseite beflammt (1) oder nicht (0)",
       "unit": "1",
@@ -1525,6 +1637,7 @@
       "key": "fall_off",
       "scope": "T-107",
       "kind": "number",
+      "yesNo": true,
       "en": "Char layer falls off at the glue line (1) or not (0)",
       "de": "Kohleschicht fällt an der Klebfuge ab (1) oder nicht (0)",
       "unit": "1",
@@ -1558,6 +1671,42 @@
       "kind": "number",
       "en": "Design strength f_d of part 1 bending",
       "de": "Bemessungsfestigkeit f_d Teil 1 Biegung",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "fd_a2",
+      "scope": "",
+      "kind": "number",
+      "en": "Design strength f_d of part 2 axial",
+      "de": "Bemessungsfestigkeit f_d Teil 2 axial",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "fd_m2",
+      "scope": "",
+      "kind": "number",
+      "en": "Design strength f_d of part 2 bending",
+      "de": "Bemessungsfestigkeit f_d Teil 2 Biegung",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "fd_a3",
+      "scope": "",
+      "kind": "number",
+      "en": "Design strength f_d of part 3 axial",
+      "de": "Bemessungsfestigkeit f_d Teil 3 axial",
+      "unit": "N/mm²",
+      "unitId": "NewtonPerSquareMillimetre"
+    },
+    {
+      "key": "fd_m3",
+      "scope": "",
+      "kind": "number",
+      "en": "Design strength f_d of part 3 bending",
+      "de": "Bemessungsfestigkeit f_d Teil 3 Biegung",
       "unit": "N/mm²",
       "unitId": "NewtonPerSquareMillimetre"
     },
@@ -1668,6 +1817,24 @@
       "unitId": "Millimetre"
     },
     {
+      "key": "h4",
+      "scope": "",
+      "kind": "number",
+      "en": "Thickness h₄ of layer 4",
+      "de": "Dicke h₄ der Lage 4",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
+      "key": "h5",
+      "scope": "",
+      "kind": "number",
+      "en": "Thickness h₅ of layer 5",
+      "de": "Dicke h₅ der Lage 5",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
       "key": "h_a",
       "scope": "",
       "kind": "number",
@@ -1711,6 +1878,16 @@
       "de": "Wirksame Höhe h_ef",
       "unit": "mm",
       "unitId": "Millimetre"
+    },
+    {
+      "key": "h_ef",
+      "scope": "T-45",
+      "kind": "number",
+      "en": "Effective depth h_ef",
+      "de": "Wirksame Höhe h_ef",
+      "unit": "mm",
+      "unitId": "Millimetre",
+      "lever": true
     },
     {
       "key": "h_f",
@@ -1762,6 +1939,7 @@
       "key": "hole_count",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of holes in the section",
       "de": "Anzahl Löcher im Querschnitt",
       "unit": "1",
@@ -2185,11 +2363,309 @@
       "example": "plan-bracing"
     },
     {
+      "key": "kind",
+      "scope": "T-70,T-71,T-72,T-73",
+      "kind": "choice",
+      "en": "Fastener type",
+      "de": "Verbindungsmittelart",
+      "choices": [
+        {
+          "value": "nail",
+          "en": "Nail",
+          "de": "Nagel"
+        },
+        {
+          "value": "nail_predrilled",
+          "en": "Predrilled nail",
+          "de": "Vorgebohrter Nagel"
+        },
+        {
+          "value": "nail_square",
+          "en": "Square nail",
+          "de": "Quadratnagel"
+        },
+        {
+          "value": "nail_other",
+          "en": "Other nail",
+          "de": "Sonstiger Nagel"
+        },
+        {
+          "value": "staple",
+          "en": "Staple",
+          "de": "Klammer"
+        },
+        {
+          "value": "screw",
+          "en": "Screw",
+          "de": "Schraube"
+        },
+        {
+          "value": "bolt",
+          "en": "Bolt",
+          "de": "Bolzen"
+        },
+        {
+          "value": "dowel",
+          "en": "Dowel",
+          "de": "Stabdübel"
+        }
+      ],
+      "example": "nail"
+    },
+    {
+      "key": "kind",
+      "scope": "T-76",
+      "kind": "choice",
+      "en": "Fastener type",
+      "de": "Verbindungsmittelart",
+      "choices": [
+        {
+          "value": "nail",
+          "en": "Nail",
+          "de": "Nagel"
+        },
+        {
+          "value": "nail_predrilled",
+          "en": "Predrilled nail",
+          "de": "Vorgebohrter Nagel"
+        },
+        {
+          "value": "nail_square",
+          "en": "Square nail",
+          "de": "Quadratnagel"
+        },
+        {
+          "value": "nail_other",
+          "en": "Other nail",
+          "de": "Sonstiger Nagel"
+        },
+        {
+          "value": "screw",
+          "en": "Screw",
+          "de": "Schraube"
+        },
+        {
+          "value": "screw_axial",
+          "en": "Axially loaded screw",
+          "de": "Axial beanspruchte Schraube"
+        },
+        {
+          "value": "bolt",
+          "en": "Bolt",
+          "de": "Bolzen"
+        }
+      ],
+      "example": "nail"
+    },
+    {
+      "key": "kind",
+      "scope": "T-83",
+      "kind": "choice",
+      "en": "Fastener type",
+      "de": "Verbindungsmittelart",
+      "choices": [
+        {
+          "value": "nail",
+          "en": "Nail",
+          "de": "Nagel"
+        },
+        {
+          "value": "nail_predrilled",
+          "en": "Predrilled nail",
+          "de": "Vorgebohrter Nagel"
+        },
+        {
+          "value": "nail_square",
+          "en": "Square nail",
+          "de": "Quadratnagel"
+        },
+        {
+          "value": "nail_other",
+          "en": "Other nail",
+          "de": "Sonstiger Nagel"
+        },
+        {
+          "value": "staple",
+          "en": "Staple",
+          "de": "Klammer"
+        },
+        {
+          "value": "screw",
+          "en": "Screw",
+          "de": "Schraube"
+        },
+        {
+          "value": "bolt",
+          "en": "Bolt",
+          "de": "Bolzen"
+        },
+        {
+          "value": "dowel",
+          "en": "Dowel",
+          "de": "Stabdübel"
+        },
+        {
+          "value": "split_ring",
+          "en": "Split ring",
+          "de": "Ringdübel"
+        },
+        {
+          "value": "shear_plate",
+          "en": "Shear plate",
+          "de": "Scheibendübel"
+        },
+        {
+          "value": "toothed_plate",
+          "en": "Toothed plate",
+          "de": "Scheibendübel mit Zähnen"
+        }
+      ],
+      "example": "nail"
+    },
+    {
       "key": "kind1",
-      "scope": "",
-      "kind": "text",
+      "scope": "T-105",
+      "kind": "choice",
       "en": "Layer kind of layer 1",
-      "de": "Lagenart der Lage 1"
+      "de": "Lagenart der Lage 1",
+      "choices": [
+        {
+          "value": "timber",
+          "en": "Timber or wood-based panel",
+          "de": "Holz oder Holzwerkstoffplatte"
+        },
+        {
+          "value": "insulation",
+          "en": "Insulation",
+          "de": "Dämmstoff"
+        },
+        {
+          "value": "gypsum_a",
+          "en": "Gypsum board type A",
+          "de": "Gipsplatte Typ A"
+        },
+        {
+          "value": "gypsum_f",
+          "en": "Gypsum board type F",
+          "de": "Gipsplatte Typ F"
+        }
+      ]
+    },
+    {
+      "key": "kind2",
+      "scope": "T-105",
+      "kind": "choice",
+      "en": "Layer kind of layer 2",
+      "de": "Lagenart der Lage 2",
+      "choices": [
+        {
+          "value": "timber",
+          "en": "Timber or wood-based panel",
+          "de": "Holz oder Holzwerkstoffplatte"
+        },
+        {
+          "value": "insulation",
+          "en": "Insulation",
+          "de": "Dämmstoff"
+        },
+        {
+          "value": "gypsum_a",
+          "en": "Gypsum board type A",
+          "de": "Gipsplatte Typ A"
+        },
+        {
+          "value": "gypsum_f",
+          "en": "Gypsum board type F",
+          "de": "Gipsplatte Typ F"
+        }
+      ]
+    },
+    {
+      "key": "kind3",
+      "scope": "T-105",
+      "kind": "choice",
+      "en": "Layer kind of layer 3",
+      "de": "Lagenart der Lage 3",
+      "choices": [
+        {
+          "value": "timber",
+          "en": "Timber or wood-based panel",
+          "de": "Holz oder Holzwerkstoffplatte"
+        },
+        {
+          "value": "insulation",
+          "en": "Insulation",
+          "de": "Dämmstoff"
+        },
+        {
+          "value": "gypsum_a",
+          "en": "Gypsum board type A",
+          "de": "Gipsplatte Typ A"
+        },
+        {
+          "value": "gypsum_f",
+          "en": "Gypsum board type F",
+          "de": "Gipsplatte Typ F"
+        }
+      ]
+    },
+    {
+      "key": "kind4",
+      "scope": "T-105",
+      "kind": "choice",
+      "en": "Layer kind of layer 4",
+      "de": "Lagenart der Lage 4",
+      "choices": [
+        {
+          "value": "timber",
+          "en": "Timber or wood-based panel",
+          "de": "Holz oder Holzwerkstoffplatte"
+        },
+        {
+          "value": "insulation",
+          "en": "Insulation",
+          "de": "Dämmstoff"
+        },
+        {
+          "value": "gypsum_a",
+          "en": "Gypsum board type A",
+          "de": "Gipsplatte Typ A"
+        },
+        {
+          "value": "gypsum_f",
+          "en": "Gypsum board type F",
+          "de": "Gipsplatte Typ F"
+        }
+      ]
+    },
+    {
+      "key": "kind5",
+      "scope": "T-105",
+      "kind": "choice",
+      "en": "Layer kind of layer 5",
+      "de": "Lagenart der Lage 5",
+      "choices": [
+        {
+          "value": "timber",
+          "en": "Timber or wood-based panel",
+          "de": "Holz oder Holzwerkstoffplatte"
+        },
+        {
+          "value": "insulation",
+          "en": "Insulation",
+          "de": "Dämmstoff"
+        },
+        {
+          "value": "gypsum_a",
+          "en": "Gypsum board type A",
+          "de": "Gipsplatte Typ A"
+        },
+        {
+          "value": "gypsum_f",
+          "en": "Gypsum board type F",
+          "de": "Gipsplatte Typ F"
+        }
+      ]
     },
     {
       "key": "km",
@@ -2280,8 +2756,7 @@
       "en": "Maximum slenderness",
       "de": "Maximale Schlankheit",
       "unit": "1",
-      "unitId": "One",
-      "example": 150.0
+      "unitId": "One"
     },
     {
       "key": "lef",
@@ -2395,6 +2870,143 @@
       "example": "udl_ss"
     },
     {
+      "key": "load_case",
+      "scope": "T-22,T-23",
+      "kind": "choice",
+      "en": "Load case",
+      "de": "Lastfall",
+      "choices": [
+        {
+          "value": "udl",
+          "en": "UDL, simply supported (l_ef = 0.9 l)",
+          "de": "Gleichlast, Einfeldträger (l_ef = 0,9 l)"
+        },
+        {
+          "value": "udl_ss",
+          "en": "UDL, simply supported (l_ef = l, on the safe side)",
+          "de": "Gleichlast, Einfeldträger (l_ef = l, auf der sicheren Seite)"
+        },
+        {
+          "value": "point_mid",
+          "en": "Point load at midspan",
+          "de": "Einzellast in Feldmitte"
+        },
+        {
+          "value": "cantilever_udl",
+          "en": "Cantilever, UDL",
+          "de": "Kragarm, Gleichlast"
+        },
+        {
+          "value": "cantilever_point",
+          "en": "Cantilever, point load",
+          "de": "Kragarm, Einzellast"
+        }
+      ],
+      "example": "udl_ss"
+    },
+    {
+      "key": "load_case",
+      "scope": "T-60,T-61",
+      "kind": "choice",
+      "en": "Load case",
+      "de": "Lastfall",
+      "choices": [
+        {
+          "value": "udl_ss",
+          "en": "UDL, simply supported",
+          "de": "Gleichlast, Einfeldträger"
+        },
+        {
+          "value": "udl_ss_tapered",
+          "en": "UDL, simply supported tapered beam",
+          "de": "Gleichlast, Einfeldträger mit veränderlicher Höhe"
+        },
+        {
+          "value": "point_mid",
+          "en": "Point load at midspan",
+          "de": "Einzellast in Feldmitte"
+        },
+        {
+          "value": "cantilever_udl",
+          "en": "Cantilever, UDL",
+          "de": "Kragarm, Gleichlast"
+        },
+        {
+          "value": "cantilever_point",
+          "en": "Cantilever, point load",
+          "de": "Kragarm, Einzellast"
+        }
+      ],
+      "example": "udl_ss"
+    },
+    {
+      "key": "n4",
+      "scope": "",
+      "kind": "number",
+      "en": "Number of cycles of block 4",
+      "de": "Lastspielzahl des Blocks 4",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "n5",
+      "scope": "",
+      "kind": "number",
+      "en": "Number of cycles of block 5",
+      "de": "Lastspielzahl des Blocks 5",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "n6",
+      "scope": "",
+      "kind": "number",
+      "en": "Number of cycles of block 6",
+      "de": "Lastspielzahl des Blocks 6",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "o6",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "yesNo": true,
+      "en": "Layer 6 along the grain (1) or across (0)",
+      "de": "Lage 6 längs (1) oder quer (0)",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "o7",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "yesNo": true,
+      "en": "Layer 7 along the grain (1) or across (0)",
+      "de": "Lage 7 längs (1) oder quer (0)",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "o8",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "yesNo": true,
+      "en": "Layer 8 along the grain (1) or across (0)",
+      "de": "Lage 8 längs (1) oder quer (0)",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
+      "key": "o9",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "yesNo": true,
+      "en": "Layer 9 along the grain (1) or across (0)",
+      "de": "Lage 9 längs (1) oder quer (0)",
+      "unit": "1",
+      "unitId": "One"
+    },
+    {
       "key": "point_share",
       "scope": "T-30",
       "kind": "number",
@@ -2462,7 +3074,7 @@
     },
     {
       "key": "loss_creep",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Prestress loss by timber creep",
       "de": "Vorspannverlust durch Kriechen",
@@ -2471,7 +3083,7 @@
     },
     {
       "key": "loss_mc",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Prestress loss by moisture content change",
       "de": "Vorspannverlust durch Holzfeuchteänderung",
@@ -2480,7 +3092,7 @@
     },
     {
       "key": "loss_relax",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Prestress loss by bar relaxation",
       "de": "Vorspannverlust durch Relaxation",
@@ -2654,6 +3266,7 @@
       "key": "n",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of fasteners",
       "de": "Anzahl Verbindungsmittel",
       "unit": "1",
@@ -2690,6 +3303,7 @@
       "key": "n_bolts",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of bolts",
       "de": "Anzahl Bolzen",
       "unit": "1",
@@ -2700,6 +3314,7 @@
       "key": "n_braced",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of members to be braced n",
       "de": "Anzahl der auszusteifenden Bauteile n",
       "unit": "1",
@@ -2755,6 +3370,7 @@
       "key": "n_layers",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of layers",
       "de": "Anzahl Lagen",
       "unit": "1",
@@ -2764,6 +3380,7 @@
       "key": "n_members",
       "scope": "T-50",
       "kind": "number",
+      "whole": true,
       "en": "Number of load-sharing members",
       "de": "Anzahl lastverteilender Bauteile",
       "unit": "1",
@@ -2773,6 +3390,7 @@
       "key": "n_panels",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of panels",
       "de": "Anzahl Tafeln",
       "unit": "1",
@@ -2783,6 +3401,7 @@
       "key": "n_parts",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of column parts",
       "de": "Anzahl Stabteile",
       "unit": "1",
@@ -2801,6 +3420,7 @@
       "key": "n_rods",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of reinforcing rods",
       "de": "Anzahl Verstärkungsstäbe",
       "unit": "1",
@@ -2828,8 +3448,9 @@
       "key": "o1",
       "scope": "",
       "kind": "number",
-      "en": "Orientation of layer 1",
-      "de": "Ausrichtung der Lage 1",
+      "yesNo": true,
+      "en": "Layer 1 along the grain (1) or across (0)",
+      "de": "Lage 1 längs (1) oder quer (0)",
       "unit": "1",
       "unitId": "One"
     },
@@ -2837,8 +3458,9 @@
       "key": "o2",
       "scope": "T-97,T-107",
       "kind": "number",
-      "en": "Orientation of layer 2 (1 along the grain, 0 across)",
-      "de": "Ausrichtung der Lage 2 (1 längs, 0 quer)",
+      "yesNo": true,
+      "en": "Layer 2 along the grain (1) or across (0)",
+      "de": "Lage 2 längs (1) oder quer (0)",
       "unit": "1",
       "unitId": "One"
     },
@@ -2846,8 +3468,9 @@
       "key": "o3",
       "scope": "T-97,T-107",
       "kind": "number",
-      "en": "Orientation of layer 3 (1 along the grain, 0 across)",
-      "de": "Ausrichtung der Lage 3 (1 längs, 0 quer)",
+      "yesNo": true,
+      "en": "Layer 3 along the grain (1) or across (0)",
+      "de": "Lage 3 längs (1) oder quer (0)",
       "unit": "1",
       "unitId": "One"
     },
@@ -2855,8 +3478,9 @@
       "key": "o4",
       "scope": "T-97,T-107",
       "kind": "number",
-      "en": "Orientation of layer 4 (1 along the grain, 0 across)",
-      "de": "Ausrichtung der Lage 4 (1 längs, 0 quer)",
+      "yesNo": true,
+      "en": "Layer 4 along the grain (1) or across (0)",
+      "de": "Lage 4 längs (1) oder quer (0)",
       "unit": "1",
       "unitId": "One"
     },
@@ -2864,8 +3488,9 @@
       "key": "o5",
       "scope": "T-97,T-107",
       "kind": "number",
-      "en": "Orientation of layer 5 (1 along the grain, 0 across)",
-      "de": "Ausrichtung der Lage 5 (1 längs, 0 quer)",
+      "yesNo": true,
+      "en": "Layer 5 along the grain (1) or across (0)",
+      "de": "Lage 5 längs (1) oder quer (0)",
       "unit": "1",
       "unitId": "One"
     },
@@ -2913,11 +3538,6 @@
           "value": "particleboard",
           "en": "Particleboard",
           "de": "Spanplatte"
-        },
-        {
-          "value": "fibreboard",
-          "en": "Fibreboard",
-          "de": "Faserplatte"
         }
       ],
       "example": "timber"
@@ -2948,18 +3568,13 @@
           "value": "particleboard",
           "en": "Particleboard",
           "de": "Spanplatte"
-        },
-        {
-          "value": "fibreboard",
-          "en": "Fibreboard",
-          "de": "Faserplatte"
         }
       ],
       "example": "timber"
     },
     {
       "key": "plate_a",
-      "scope": "T-122",
+      "scope": "T-122,T-124",
       "kind": "number",
       "en": "Anchor plate area",
       "de": "Ankerplattenfläche",
@@ -2970,6 +3585,7 @@
       "key": "predrilled",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Predrilled (1) or not (0)",
       "de": "Vorgebohrt (1) oder nicht (0)",
       "unit": "1",
@@ -3023,6 +3639,70 @@
       "de": "Kombinationsbeiwert ψ₀ der Einwirkung 2",
       "unit": "1",
       "unitId": "One"
+    },
+    {
+      "key": "category",
+      "scope": "T-04,T-61",
+      "kind": "choice",
+      "en": "Use category or type of the variable action",
+      "de": "Nutzungskategorie oder Art der veränderlichen Einwirkung",
+      "choices": [
+        {
+          "value": "a",
+          "en": "A — domestic and residential",
+          "de": "A — Wohnflächen"
+        },
+        {
+          "value": "b",
+          "en": "B — offices",
+          "de": "B — Büroflächen"
+        },
+        {
+          "value": "c",
+          "en": "C — congregation areas",
+          "de": "C — Versammlungsflächen"
+        },
+        {
+          "value": "d",
+          "en": "D — shopping areas",
+          "de": "D — Verkaufsflächen"
+        },
+        {
+          "value": "e",
+          "en": "E — storage areas",
+          "de": "E — Lagerflächen"
+        },
+        {
+          "value": "f",
+          "en": "F — light vehicle traffic",
+          "de": "F — Leichte Fahrzeuge"
+        },
+        {
+          "value": "g",
+          "en": "G — medium vehicle traffic",
+          "de": "G — Mittelschwere Fahrzeuge"
+        },
+        {
+          "value": "h",
+          "en": "H — roofs not accessible",
+          "de": "H — Nicht begehbare Dächer"
+        },
+        {
+          "value": "snow",
+          "en": "Snow up to 1000 m a.s.l.",
+          "de": "Schnee bis 1000 m ü. NN"
+        },
+        {
+          "value": "snowHigh",
+          "en": "S — snow above 1000 m a.s.l.",
+          "de": "S — Schnee über 1000 m ü. NN"
+        },
+        {
+          "value": "wind",
+          "en": "Wind",
+          "de": "Wind"
+        }
+      ]
     },
     {
       "key": "psi_2",
@@ -3109,6 +3789,15 @@
       "unitId": "Newton"
     },
     {
+      "key": "r_d3",
+      "scope": "",
+      "kind": "number",
+      "en": "Design fastener capacity R_d of part 3",
+      "de": "Bemessungstragfähigkeit R_d des Verbindungsmittels von Teil 3",
+      "unit": "N",
+      "unitId": "Newton"
+    },
+    {
       "key": "r_hold_down",
       "scope": "",
       "kind": "number",
@@ -3130,6 +3819,7 @@
       "key": "restrained",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Laterally restrained (1) or not (0)",
       "de": "Seitlich gehalten (1) oder nicht (0)",
       "unit": "1",
@@ -3230,6 +3920,7 @@
       "key": "sc",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Service class",
       "de": "Nutzungsklasse",
       "unit": "1",
@@ -3242,6 +3933,7 @@
       "key": "series",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Series (1) or single (0) charring",
       "de": "Serie (1) oder einzeln (0)",
       "unit": "1",
@@ -3249,7 +3941,7 @@
     },
     {
       "key": "shape",
-      "scope": "",
+      "scope": "T-16",
       "kind": "choice",
       "en": "Cross-section shape",
       "de": "Querschnittsform",
@@ -3263,7 +3955,17 @@
           "value": "circle",
           "en": "Circular",
           "de": "Kreisförmig"
-        },
+        }
+      ],
+      "example": "rect"
+    },
+    {
+      "key": "shape",
+      "scope": "T-32",
+      "kind": "choice",
+      "en": "Beam shape",
+      "de": "Trägerform",
+      "choices": [
         {
           "value": "double_tapered",
           "en": "Double tapered",
@@ -3275,12 +3977,13 @@
           "de": "Gekrümmter Satteldachträger"
         }
       ],
-      "example": "rect"
+      "example": "double_tapered"
     },
     {
       "key": "shear_planes",
       "scope": "",
       "kind": "number",
+      "whole": true,
       "en": "Number of shear planes",
       "de": "Anzahl Scherfugen",
       "unit": "1",
@@ -3288,7 +3991,27 @@
     },
     {
       "key": "side",
-      "scope": "",
+      "scope": "T-30",
+      "kind": "choice",
+      "en": "Side of the tapered edge",
+      "de": "Seite des angeschnittenen Randes",
+      "choices": [
+        {
+          "value": "tension",
+          "en": "Tension side",
+          "de": "Zugseite"
+        },
+        {
+          "value": "compression",
+          "en": "Compression side",
+          "de": "Druckseite"
+        }
+      ],
+      "example": "tension"
+    },
+    {
+      "key": "side",
+      "scope": "T-45",
       "kind": "choice",
       "en": "Notch side",
       "de": "Ausklinkungsseite",
@@ -3299,14 +4022,9 @@
           "de": "Auflagerseite"
         },
         {
-          "value": "tension",
-          "en": "Tension side",
-          "de": "Zugseite"
-        },
-        {
-          "value": "compression",
-          "en": "Compression side",
-          "de": "Druckseite"
+          "value": "opposite",
+          "en": "Side opposite the support",
+          "de": "Dem Auflager gegenüberliegende Seite"
         }
       ],
       "example": "support"
@@ -3444,6 +4162,7 @@
       "key": "steel_to_timber",
       "scope": "",
       "kind": "number",
+      "yesNo": true,
       "en": "Steel-to-timber (1) or timber-to-timber (0)",
       "de": "Stahl-Holz (1) oder Holz-Holz (0)",
       "unit": "1",
@@ -3472,9 +4191,36 @@
     {
       "key": "system",
       "scope": "",
-      "kind": "text",
+      "kind": "choice",
       "en": "Structural system",
-      "de": "Tragsystem"
+      "de": "Tragsystem",
+      "choices": [
+        {
+          "value": "portal_dowelled",
+          "en": "Portal frame with dowelled joints",
+          "de": "Rahmen mit Stabdübelanschlüssen"
+        },
+        {
+          "value": "nailed_wall",
+          "en": "Nailed wall panels",
+          "de": "Genagelte Wandtafeln"
+        },
+        {
+          "value": "glued_wall",
+          "en": "Glued wall panels",
+          "de": "Geklebte Wandtafeln"
+        },
+        {
+          "value": "truss_nailed",
+          "en": "Nailed truss",
+          "de": "Genageltes Fachwerk"
+        },
+        {
+          "value": "cantilever",
+          "en": "Cantilever",
+          "de": "Kragsystem"
+        }
+      ]
     },
     {
       "key": "t1",
@@ -3528,6 +4274,42 @@
       "kind": "number",
       "en": "Thickness t5",
       "de": "Dicke t5",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
+      "key": "t6",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "en": "Thickness t6",
+      "de": "Dicke t6",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
+      "key": "t7",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "en": "Thickness t7",
+      "de": "Dicke t7",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
+      "key": "t8",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "en": "Thickness t8",
+      "de": "Dicke t8",
+      "unit": "mm",
+      "unitId": "Millimetre"
+    },
+    {
+      "key": "t9",
+      "scope": "T-97,T-107",
+      "kind": "number",
+      "en": "Thickness t9",
+      "de": "Dicke t9",
       "unit": "mm",
       "unitId": "Millimetre"
     },
@@ -3818,6 +4600,11 @@
           "value": "hardwood",
           "en": "Hardwood",
           "de": "Laubholz"
+        },
+        {
+          "value": "lvl",
+          "en": "LVL",
+          "de": "Furnierschichtholz"
         }
       ],
       "example": "softwood"
@@ -3833,7 +4620,7 @@
     },
     {
       "key": "years",
-      "scope": "T-121",
+      "scope": "T-121,T-124",
       "kind": "number",
       "en": "Design life in years (the block cycles are per year)",
       "de": "Nutzungsdauer in Jahren (Lastspiele je Jahr)",

@@ -214,7 +214,7 @@ impl LiveInvocation {
     }
 }
 /// 🎯️ The shared native payload carried by each editor's retained evaluation command.
-#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, semio_framework_dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
+#[derive(Clone, Debug, PartialEq, semio_framework_value_derive::ToValue, semio_framework_value_derive::FromValue, dsl::__dsl_record_derive::DslRecord, semio_framework_value::RetireOwned)]
 #[dsl(keyword = "evaluate-units")]
 pub struct EvaluateUnitsArguments {
     pub units: Option<Vec<String>>,
@@ -224,7 +224,7 @@ pub struct EvaluateUnitsArguments {
 impl EvaluateUnitsArguments {
     /// 🗂️ Decodes an editor action into the owned native selection and canonical reason.
     pub fn from_action(args: Option<&DslValue>) -> Result<Self, Fault> {
-        let (units, reason) = crate::evaluation_args(args).map_err(|message| fault("norm.evaluation-args", message))?;
+        let (units, reason) = crate::evaluation_args(args).map_err(|message| fault("norm.editor.evaluation-args", message))?;
         Ok(Self { units, reason: reason.as_str().to_owned() })
     }
 
@@ -405,7 +405,7 @@ where
         LiveCommand::DeleteEntities { collection, ids } => Ok(crate::entity_editing::delete_edits(&tree, collection, ids).map_err(|refusal| fault(refusal.code(), refusal.message(false)))?),
         LiveCommand::SetFields { .. } | LiveCommand::PreviewRemedy { .. } | LiveCommand::PreviewInsert { .. } | LiveCommand::ClearPreview | LiveCommand::CancelEvaluation | LiveCommand::EvaluateUnits { .. } | LiveCommand::CopyEntities { .. } => return Ok(Emit::default()),
     }
-    .map_err(|message| fault("norm.entity-edit", message))?;
+    .map_err(|message| fault("norm.editor.entity-edit", message))?;
     crate::entity_editing::handle_edits(document, &edits, |d, e| A::live_resolve(d, e)).map(|emit| Emit { artifact_mutations: emit.artifact_mutations, ..Emit::default() })
 }
 
@@ -415,7 +415,7 @@ where
     A::Snapshot: semio_framework_value::ToValue,
 {
     let ids: Vec<String> = entities_args(collection, ids_json)?.get("ids").and_then(DslValue::as_array).map(|ids| ids.iter().filter_map(|id| id.as_str().map(str::to_owned)).collect()).unwrap_or_default();
-    let clip = crate::entity_editing::copy_clip_json(&semio_framework_value::ToValue::to_value(document), collection, &ids).map_err(|message| fault("norm.entity-copy", message))?;
+    let clip = crate::entity_editing::copy_clip_json(&semio_framework_value::ToValue::to_value(document), collection, &ids).map_err(|message| fault("norm.editor.entity-copy", message))?;
     crate::remember_clip(clip);
     Ok(Emit::default())
 }
@@ -475,7 +475,7 @@ where
 
 /// 🏷️ The `{collection, ids}` args of an entity command from the payload strings (`ids_json` is a JSON string array).
 pub fn entities_args(collection: &str, ids_json: &str) -> Result<DslValue, Fault> {
-    let ids = semio_framework_pack_json::from_json_str::<DslValue>(ids_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| fault("norm.entity-args", error.to_string()))?;
+    let ids = semio_framework_pack_json::from_json_str::<DslValue>(ids_json, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| fault("norm.editor.entity-args", error.to_string()))?;
     Ok(object(vec![("collection", DslValue::String(collection.to_string())), ("ids", ids)]))
 }
 
@@ -703,7 +703,7 @@ macro_rules! norm_live_commands {
                 pub ids_json: String,
             }
             pub fn handle(payload: &DuplicateEntities, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                let command = $crate::LiveCommand::parse("duplicateEntities", Some(&$crate::entities_args(&payload.collection, &payload.ids_json)?)).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.entity-args"), message))?;
+                let command = $crate::LiveCommand::parse("duplicateEntities", Some(&$crate::entities_args(&payload.collection, &payload.ids_json)?)).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.entity-args"), message))?;
                 $crate::live_entity_edit::<$app>(doc.snapshot, &command)
             }
         }
@@ -726,7 +726,7 @@ macro_rules! norm_live_commands {
                 pub ids_json: String,
             }
             pub fn handle(payload: &DeleteEntities, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                let command = $crate::LiveCommand::parse("deleteEntities", Some(&$crate::entities_args(&payload.collection, &payload.ids_json)?)).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.entity-args"), message))?;
+                let command = $crate::LiveCommand::parse("deleteEntities", Some(&$crate::entities_args(&payload.collection, &payload.ids_json)?)).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.entity-args"), message))?;
                 $crate::live_entity_edit::<$app>(doc.snapshot, &command)
             }
         }
@@ -741,14 +741,14 @@ macro_rules! norm_live_commands {
                 pub step: Option<f64>,
             }
             pub fn handle(payload: &MoveEntity, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                let target = $crate::move_target(payload.to, payload.over.as_deref(), payload.step).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.entity-args"), message))?;
+                let target = $crate::move_target(payload.to, payload.over.as_deref(), payload.step).map_err(|message| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("norm.editor.entity-args"), message))?;
                 $crate::live_entity_edit::<$app>(doc.snapshot, &$crate::LiveCommand::MoveEntity { path: payload.path.clone(), id: payload.id.clone(), target })
             }
         }
         pub mod evaluate_units {
             pub use $crate::EvaluateUnitsArguments as EvaluateUnits;
             pub fn handle(payload: &EvaluateUnits, doc: &semio_plugin::ArtifactView<'_, <$app as semio_plugin::ArtifactEditor>::Snapshot>, _cfg: &semio_plugin::ConfigView<'_, semio_plugin::NoConfig>) -> Result<semio_plugin::Emit<<$app as semio_plugin::ArtifactEditor>::Mutation, semio_plugin::NoConfigMutation>, semio_plugin::Fault> {
-                if $crate::evaluation_has_units(payload.units.as_deref()) {
+                if payload.units.as_ref().is_none_or(|units| !units.is_empty()) {
                     let _ = $crate::paint_report::<<$app as $crate::NormRetainedEditor>::Family>(doc.snapshot, &$crate::instance_request());
                 }
                 Ok(semio_plugin::Emit::default())

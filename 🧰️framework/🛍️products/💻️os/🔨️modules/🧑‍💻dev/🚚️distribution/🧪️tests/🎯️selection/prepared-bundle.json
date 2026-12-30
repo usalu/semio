@@ -1,0 +1,79 @@
+[
+  {
+    "original": [
+      "repo",
+      "dev",
+      "browser-build",
+      "energy",
+      "release",
+      "--local-bundle"
+    ],
+    "variant": "energy",
+    "snapshot": "snapshot",
+    "expected": true
+  },
+  {
+    "original": [
+      "repo",
+      "dev",
+      "browser-build",
+      "energy",
+      "release",
+      "--local-bundle"
+    ],
+    "variant": "energy",
+    "snapshot": null,
+    "expected": false
+  },
+  {
+    "original": [
+      "repo",
+      "dev",
+      "browser-build",
+      "draw",
+      "release",
+      "--local-bundle"
+    ],
+    "variant": "energy",
+    "snapshot": "snapshot",
+    "expected": false
+  },
+  {
+    "original": [
+      "repo",
+      "dev",
+      "browser-build",
+      "energy",
+      "prototype",
+      "--local-bundle"
+    ],
+    "variant": "energy",
+    "snapshot": "snapshot",
+    "expected": false
+  },
+  {
+    "original": [
+      "repo",
+      "dev",
+      "browser-build",
+      "energy",
+      "release"
+    ],
+    "variant": "energy",
+    "snapshot": "snapshot",
+    "expected": false
+  },
+  {
+    "original": [
+      "other",
+      "dev",
+      "browser-build",
+      "energy",
+      "release",
+      "--local-bundle"
+    ],
+    "variant": "energy",
+    "snapshot": "snapshot",
+    "expected": false
+  }
+]

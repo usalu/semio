@@ -1,0 +1,66 @@
+{
+  "fixture": "Building-Structural.ifc",
+  "item": "84",
+  "points": "85",
+  "unit": "native source",
+  "plane": "XZ",
+  "cases": [
+    {
+      "id": "authored",
+      "points": [
+        [
+          "960.355",
+          "4336.091"
+        ],
+        [
+          "1850.",
+          "5225.736"
+        ],
+        [
+          "1900.",
+          "5275.736"
+        ]
+      ],
+      "collinear": true,
+      "sameBinaryAsOriginal": true
+    },
+    {
+      "id": "same-rounded-noncollinear",
+      "points": [
+        [
+          "960.35500000000001",
+          "4336.091"
+        ],
+        [
+          "1850.",
+          "5225.736"
+        ],
+        [
+          "1900.",
+          "5275.736"
+        ]
+      ],
+      "collinear": false,
+      "sameBinaryAsOriginal": true
+    },
+    {
+      "id": "distinct-near",
+      "points": [
+        [
+          "960.355",
+          "4336.092"
+        ],
+        [
+          "1850.",
+          "5225.736"
+        ],
+        [
+          "1900.",
+          "5275.736"
+        ]
+      ],
+      "collinear": false,
+      "sameBinaryAsOriginal": false
+    }
+  ]
+}

@@ -310,7 +310,7 @@ export async function collectRemoteCacheV1(args:readonly string[],context:Remote
  }
  if(report.locked){talk("gc.locked",{lock:report.lock});return {exitCode:1};}
  const value=report.value;
- talk(dryRun?"gc.summary.plan":"gc.summary.apply",{entries:value.removed.entries,total:value.scanned.entries,bytes:formatRemoteCacheBytesV1(value.removed.bytes),stale:value.removed.stale,age:value.removed.age,budget:value.removed.budget,dangling:value.removed.dangling,remaining:value.remaining.entries,left:formatRemoteCacheBytesV1(value.remaining.bytes),blobs:value.reclaimed.entries,freed:formatRemoteCacheBytesV1(value.reclaimed.bytes)});
+ talk(dryRun?"gc.summary.plan":"gc.summary.apply",{entries:value.removed.entries,total:value.scanned.entries,bytes:formatRemoteCacheBytesV1(value.removed.bytes),stale:value.removed.stale,age:value.removed.age,budget:value.removed.budget,dangling:value.removed.dangling,ended:value.removed["ended-output"],remaining:value.remaining.entries,left:formatRemoteCacheBytesV1(value.remaining.bytes),blobs:value.reclaimed.entries,freed:formatRemoteCacheBytesV1(value.reclaimed.bytes)});
  if(value.deferred)talk("gc.deferred");
  const document={directory,...value};if(json)requireRemoteCacheShapeV1("GcResult",document,"Closed remote cache gc result required");
  return {exitCode:0,...(json?{result:document}:{})};

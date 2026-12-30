@@ -1,0 +1,49 @@
+{
+  "cases": [
+    {
+      "id": "head and get",
+      "methods": [
+        "HEAD",
+        "GET"
+      ],
+      "reportedPairs": null,
+      "valid": true,
+      "pairs": 1
+    },
+    {
+      "id": "get only after loader optimization",
+      "methods": [
+        "GET"
+      ],
+      "reportedPairs": null,
+      "valid": true,
+      "pairs": 0
+    },
+    {
+      "id": "standalone component without a parent descriptor request",
+      "methods": [],
+      "reportedPairs": null,
+      "valid": true,
+      "pairs": 0
+    },
+    {
+      "id": "observed pair erased from report",
+      "methods": [
+        "HEAD",
+        "GET"
+      ],
+      "reportedPairs": 0,
+      "valid": false,
+      "pairs": 1
+    },
+    {
+      "id": "pair injected into report",
+      "methods": [
+        "GET"
+      ],
+      "reportedPairs": 1,
+      "valid": false,
+      "pairs": 0
+    }
+  ]
+}

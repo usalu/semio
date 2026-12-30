@@ -1,6 +1,6 @@
 //! 🖱️ 🖱️ Drawing play app commands command — `canvas-pointer-up`.
 
-use crate::{canvas_point_to_world, DrawingPointer, DrawingSession};
+use crate::{canvas_point_to_world, freehand_world_pair, DrawingPointer, DrawingSession};
 use semio_plugin::{NoConfig, NoConfigMutation};
 use semio_s_artifact_draw_drawing_mutations::DrawingMutation;
 use semio_s_artifact_draw_drawing_model::snapshot::DrawingSnapshot;
@@ -18,6 +18,10 @@ pub struct CanvasPointerUp {
     pub alt: bool,
     pub ctrl: bool,
     pub meta: bool,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub world_x: Option<f64>,
+    #[value(default, skip_serializing_if = "Option::is_none")]
+    pub world_y: Option<f64>,
     /// 🚫️ `true` when the host closed the gesture without a release (pointer left the canvas,
     /// capture lost): a live marquee/shape drag is dropped and NOTHING is selected, picked or committed.
     #[value(default)]
@@ -30,7 +34,8 @@ pub fn handle(payload: &CanvasPointerUp, doc: &ArtifactView<'_, DrawingSnapshot>
     if payload.cancelled {
         return Ok(session.cancel());
     }
-    let (world_x, world_y) = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+    let fallback = canvas_point_to_world(&session.window_config.viewport, payload.x, payload.y, payload.width, payload.height);
+    let (world_x, world_y) = if matches!(session.active_utility_id.as_str(), "pencil" | "brush" | "eraser") { freehand_world_pair(payload.world_x, payload.world_y, fallback)? } else { fallback };
     let pointer = DrawingPointer { utility: session.active_utility_id.clone(), world: [world_x, world_y], shift: payload.shift, alt: payload.alt, ctrl: payload.ctrl, meta: payload.meta };
     let base = session.tool_base(doc);
     Ok(session.release("canvasPointerUp", pointer, base)?.unwrap_or_default())

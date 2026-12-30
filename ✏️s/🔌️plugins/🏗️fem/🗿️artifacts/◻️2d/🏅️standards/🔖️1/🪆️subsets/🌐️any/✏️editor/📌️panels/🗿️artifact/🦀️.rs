@@ -11,7 +11,6 @@
 //! full `total` beside it. A document past one viewport streams; it never truncates and it never
 //! closes a section with a `+N` row (see `semio_plugin::TreeWindows`).
 
-use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::Fem2dInteractionSnapshot;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_COMBINATION;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_ELEMENT;
 use semio_s_artifact_fem_2d_editor_interaction::editor::fem2d::interaction::FEM2D_GRANULARITY_LOAD;
@@ -65,9 +64,6 @@ pub const TREE_NAMESPACE: &str = "fem2d-play-artifact";
 /// 🧾️ Sections this tree assembles, in order — nodes, elements, regions, supports, load cases,
 /// combinations, materials, sections.
 pub const SECTIONS: usize = 8;
-/// 🎯️ Ids the builder records as selected/hovered — one `UiFixedList`, so a wider selection marks
-/// its first page rather than refusing the whole render.
-const MARKED_IDS_LIMIT: usize = semio_ui_contract::UI_FIXED_LIST_ITEMS;
 //#endregion 🔖️Constants
 
 //#region 🔖️Definition
@@ -260,14 +256,9 @@ fn load_is_dangling(document: &Fem2dSnapshot, load: &FemLoad) -> bool {
 //#endregion 🔖️Predicates
 
 //#region 🔖️Render
-fn marked_ids(ids: &[String]) -> Vec<String> {
-    ids.iter().take(MARKED_IDS_LIMIT).cloned().collect()
-}
-
-/// 🌳️ The outliner: eight windowed sections bound to the `"fem2d"` domain and marked from the live
-/// interaction snapshot. Each section (and each load case / combination row that nests children)
+/// 🌳️ The outliner: eight windowed sections bound to the `"fem2d"` domain with framework-owned selection and hover. Each section (and each load case / combination row that nests children)
 /// materialises only the slice the host is looking at and stamps its own `total`.
-pub fn build_artifact_tree(document: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, labels: &Fem2dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+pub fn build_artifact_tree(document: &Fem2dSnapshot, labels: &Fem2dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
     let placeholder = ui_label(labels.none.as_str())?;
     let nodes: Vec<&FemNode> = document.nodes.iter().collect();
     let materials: Vec<&FemMaterial> = document.materials.iter().collect();
@@ -360,13 +351,11 @@ pub fn build_artifact_tree(document: &Fem2dSnapshot, interaction: &Fem2dInteract
             placeholder,
         )?
         .interaction_domain(FEM2D_PLAY_CONTROLLER_ID, FEM2D_INTERACTION_DOMAIN)?
-        .selected(marked_ids(&interaction.selected_ids))?
-        .highlighted(marked_ids(&interaction.hovered_ids))?
         .build()
 }
 
-pub fn render(doc: &Fem2dSnapshot, interaction: &Fem2dInteractionSnapshot, labels: &Fem2dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
-    build_artifact_tree(doc, interaction, labels, windows)
+pub fn render(doc: &Fem2dSnapshot, labels: &Fem2dLabels, windows: &TreeWindows<'_>) -> UiAssemblyResult<BuiltNode> {
+    build_artifact_tree(doc, labels, windows)
 }
 //#endregion 🔖️Render
 

@@ -1,0 +1,50 @@
+[
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/name-owner.ts",
+    "before": "df1217c28a2d7b2f5c9739e3c6eb86f0c67d3522217da8f273aa39695562877d",
+    "after": "fade3e1624524b1404d8508d9c133c05e63d4b81da7dc62ce53a2f382b47e420",
+    "bytes": 49628
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/inherited-material-proof.ts",
+    "before": "a18c939e5e0d1247c014f25ff1a458dd5c24250d0cded015131a67585d47d28c",
+    "after": "21fdd1e264315b499b694436a438dcdc2ec7883ac965d03fe34c96a087557029",
+    "bytes": 4360
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition.ts",
+    "before": "6ef4dfd0ddae59532badf465f696a7b34a5f15948d0a6fb3db093f4a676d48fb",
+    "after": "02f07909b157abc97bf5a15113b883fe17c0637d22cd23c092c2439cae022392",
+    "bytes": 44980
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/edition-worker.ts",
+    "before": "4702a54782c1f97508da04d0bee0aad0f62ec3cbc45f6f00bc25169d97d2e8fa",
+    "after": "3acce578416792c7b372f060115fc6842c89d17cebd0d3043d68d9446290d15a",
+    "bytes": 47446
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/app.ts",
+    "before": "ac6a1d303f06c8eedb6dee17b728199bdc4cca83f16924263712f86129a16a9c",
+    "after": "6a74869abddfb8fa0a7058eb90403a88fc77788d9b57161a3a0c6d1d1eb9d8b6",
+    "bytes": 381711
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-panel.ts",
+    "before": "0506c99f592294ec10a6c133e7d9a243081d5dad8f6445b98f1193b2b5d63d9c",
+    "after": "0fecaa64ad94c268f985acb4d07169511ea7189a54048931b494ce0f544f9ed3",
+    "bytes": 16216
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype/material-inspector.ts",
+    "before": "68753756d64bca1eedfc01af174abfb866cadb710e1b9c3fa13503fc9d05b23f",
+    "after": "3395cf6a8533cb0ab74443aa7288e73a11bc9d80ad925b4940a6bd4422157350",
+    "bytes": 10949
+  },
+  {
+    "file": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/4️⃣4/🪆️subsets/✳️any/🚪️io/type-material-proof.ts",
+    "before": "03c48a31b5c9a8e714ad2591870a8cc220533b1ea7c378a8c277742a324a4cbd",
+    "after": "9761a098125627c9d17aee70e9317cdbf8ab0a9326565a676531509e72d9d6c9",
+    "bytes": 8449
+  }
+]

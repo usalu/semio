@@ -1,5 +1,5 @@
 /** 🌐️ Prepares the inputs of the static CAD site and assembles the built bundle into the folder GitHub Pages serves. Called by publish-site.sh. */
-import { constants, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { constants, cpSync, createReadStream, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -54,14 +54,16 @@ const HEAD = `<!--site--><title>semio · CAD</title>
 <style>#semio-boot~[data-semio="packed-load"],[data-slot="panel-tab-frame"]:has(#s-sync-status),[data-slot="navbar-item"]:has(#s-presence-peers),[data-slot="navbar-item"]:has([data-semio-hub-connection="local"]){display:none!important}</style><!--/site-->`;
 
 /** 🧾️ Names each module's compiled bytes, which the component bridge reads to address its cores by content. */
-function receipts(): void {
+async function receipts(): Promise<void> {
   for (const route of ["🔌️plugin-modules", "🧩️extension-modules"]) {
     if (!existsSync(join(STAGE, route))) continue;
     for (const name of readdirSync(join(STAGE, route))) {
       const module = join(STAGE, route, name);
       if (!existsSync(join(module, "🌉️bridge.js"))) continue;
       const core = readdirSync(module).find(file => file.endsWith(".core.wasm"))!;
-      writeFileSync(join(module, "🧾️receipt.json"), JSON.stringify({ wasmSha256: createHash("sha256").update(readFileSync(join(module, core))).digest("hex") }) + "\n");
+      const digest = createHash("sha256");
+      for await (const chunk of createReadStream(join(module, core))) digest.update(chunk);
+      writeFileSync(join(module, "🧾️receipt.json"), JSON.stringify({ wasmSha256: digest.digest("hex") }) + "\n");
     }
   }
 }
@@ -336,7 +338,7 @@ function nativeBaseline(output: string): void {
 
 const command = process.argv[2];
 if (command === "session") session();
-else if (command === "assemble") { modules(); licences(); prune(); page(); scrub(); receipts(); const home = release(); await pack(); renameSync(join(STAGE, "🧾️packed.json"), join(STAGE, home, "🧾️packed.json")); await progress(home); report(); }
+else if (command === "assemble") { modules(); licences(); prune(); page(); scrub(); await receipts(); const home = release(); await pack(); renameSync(join(STAGE, "🧾️packed.json"), join(STAGE, home, "🧾️packed.json")); await progress(home); report(); }
 else if (command === "native-input") {
   if (existsSync(join(STAGE, "r")) || existsSync(join(STAGE, "semio-site.json"))) throw Error("Native packing needs an unpacked Vite build");
   modules();
@@ -344,7 +346,7 @@ else if (command === "native-input") {
   prune();
   for (const name of readdirSync(STAGE)) if (name.endsWith(".html") && name !== "index.html") rmSync(join(STAGE, name));
   scrub();
-  receipts();
+  await receipts();
 }
 else if (command === "native-baseline" && process.argv[3]) nativeBaseline(process.argv[3]);
 else if (command === "checkout-digest") console.log(checkoutDigest(resolve(TARGET)));

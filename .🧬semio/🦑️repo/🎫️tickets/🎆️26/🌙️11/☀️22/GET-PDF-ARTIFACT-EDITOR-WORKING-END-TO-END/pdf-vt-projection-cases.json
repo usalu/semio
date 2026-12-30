@@ -1,0 +1,208 @@
+{
+  "schema": "semio.test.pdf-vt-projection/v1",
+  "rows": [
+    {
+      "name": "full",
+      "selected": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "vt",
+        "h"
+      ],
+      "composers": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "vt",
+        "h"
+      ],
+      "validators": [
+        "a",
+        "x",
+        "e",
+        "ua",
+        "vt",
+        "h"
+      ],
+      "codecs": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "vt",
+        "h"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": true
+    },
+    {
+      "name": "base-without-vt",
+      "selected": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "h"
+      ],
+      "composers": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "h"
+      ],
+      "validators": [
+        "a",
+        "x",
+        "e",
+        "ua",
+        "h"
+      ],
+      "codecs": [
+        "*",
+        "a",
+        "x",
+        "e",
+        "ua",
+        "h"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": true
+    },
+    {
+      "name": "missing-validator",
+      "selected": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "composers": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "validators": [
+        "x"
+      ],
+      "codecs": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": false
+    },
+    {
+      "name": "missing-composer",
+      "selected": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "composers": [
+        "*",
+        "x"
+      ],
+      "validators": [
+        "x",
+        "vt"
+      ],
+      "codecs": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": false
+    },
+    {
+      "name": "vt-needs-x",
+      "selected": [
+        "*",
+        "vt"
+      ],
+      "composers": [
+        "*",
+        "vt"
+      ],
+      "validators": [
+        "vt"
+      ],
+      "codecs": [
+        "*",
+        "vt"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": false
+    },
+    {
+      "name": "vt-needs-deflate",
+      "selected": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "composers": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "validators": [
+        "x",
+        "vt"
+      ],
+      "codecs": [
+        "*",
+        "x",
+        "vt"
+      ],
+      "deps": [
+        "binary"
+      ],
+      "valid": false
+    },
+    {
+      "name": "no-base",
+      "selected": [
+        "x"
+      ],
+      "composers": [
+        "x"
+      ],
+      "validators": [
+        "x"
+      ],
+      "codecs": [
+        "x"
+      ],
+      "deps": [
+        "binary",
+        "deflate"
+      ],
+      "valid": false
+    }
+  ]
+}

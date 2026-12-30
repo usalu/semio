@@ -1,0 +1,227 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:53:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/⏳️staged/🦀️.rs	2026-12-23 04:53:52
+@@ -7,7 +7,7 @@
+ use semio_framework_job::StepContext;
+ use semio_framework_value::{DslValue, FromValue, OriginalRetirementPoll, RetainedAllocationEffect, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, ToValue, ValueError, ValueRefusalKind};
+ use semio_s_plugin_flow_brep_mesh::retire_geometry_capture;
+-use semio_s_spatial_kernel_semio_session::{kind_label, map_kernel_error, Session, SessionCapture};
++use semio_s_spatial_kernel_semio_session::{created_since, kind_label, map_kernel_error, Session, SessionCapture};
+ 
+ /// 🪜️ One computation cut into steps; a step answers the typed outputs once everything is computed.
+ pub trait Stages: Send {
+@@ -33,9 +33,24 @@
+ pub struct Ledger {
+     scratch: Vec<String>,
+     published: Vec<String>,
++    floor: Option<u64>,
+ }
+ 
+ impl Ledger {
++    /// 🌱️ Notes the kernel's next label before the first step: only geometry created from here on is ever disposed.
++    fn open(&mut self, kernel: &Brep) {
++        self.floor.get_or_insert(kernel.representation().labels.next());
++    }
++
++    /// ♻️ Disposes a recorded handle unless it names topology that existed before this evaluation.
++    fn give_back(&self, capture: &SessionCapture, handle: &str) -> Result<(), String> {
++        let floor = self.floor.unwrap_or(u64::MAX);
++        if capture.with_kernel_read(|kernel| Ok(created_since(kernel, handle, floor))).map_err(|error| error.to_string())? {
++            capture.dispose_geometry(handle)?;
++        }
++        Ok(())
++    }
++
+     /// 🧽️ Records an intermediate handle that is disposed when the evaluation ends.
+     pub fn scratch(&mut self, handle: GeometryHandle) -> GeometryHandle {
+         self.scratch.push(handle.as_str().to_string());
+@@ -219,7 +234,10 @@
+         let mut stages = (self.plan)(input)?;
+         let mut ledger = Ledger::default();
+         let outcome = loop {
+-            match self.capture.with_kernel(|kernel| stages.step(kernel, &mut ledger)) {
++            match self.capture.with_kernel(|kernel| {
++                ledger.open(kernel);
++                stages.step(kernel, &mut ledger)
++            }) {
+                 Ok(Some(output)) => break Ok(output),
+                 Ok(None) => {}
+                 Err(error) => break Err(error),
+@@ -227,7 +245,7 @@
+         };
+         let outcome = outcome.and_then(|output| Dictionary::from_value(output).map_err(EvalError::from));
+         while let Some(handle) = ledger.next(outcome.is_err()) {
+-            self.capture.dispose_geometry(&handle).map_err(EvalError::InvalidInput)?;
++            ledger.give_back(&self.capture, &handle).map_err(EvalError::InvalidInput)?;
+         }
+         outcome
+     }
+@@ -387,7 +405,10 @@
+             self.phase = RUNNING_PHASE;
+             return Ok(None);
+         }
+-        self.capture.with_kernel(|kernel| stages.step(kernel, ledger))
++        self.capture.with_kernel(|kernel| {
++            ledger.open(kernel);
++            stages.step(kernel, ledger)
++        })
+     }
+ 
+     fn compute_step(&mut self, cx: &mut StepContext<'_>) -> Result<(), OperatorWorkFailure> {
+@@ -577,7 +598,7 @@
+             effect.performed(1).map(|paid| {
+                 if paid {
+                     if let Some(handle) = self.ledger.next(abandoned) {
+-                        if self.capture.dispose_geometry(&handle).is_err() && !self.capture.is_closed() {
++                        if self.ledger.give_back(&self.capture, &handle).is_err() && !self.capture.is_closed() {
+                             self.ledger.scratch.push(handle);
+                         }
+                     } else if let Some(input) = self.input.take() {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:53:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 04:53:52
+@@ -157,13 +157,7 @@
+ macro_rules! hold_created_geometry {
+     ($field:tt) => {
+         fn evaluate_held(&self, input: &Dictionary) -> (Result<Dictionary, EvalError>, Vec<String>) {
+-            let live = || self.$field.with_kernel(|kernel| Ok(kernel.live_handles()));
+-            let before = match live() {
+-                Ok(before) => before,
+-                Err(error) => return (Err(error), Vec::new()),
+-            };
+-            let result = self.evaluate(input);
+-            (result, live().map(|after| after.difference(&before).cloned().collect()).unwrap_or_default())
++            semio_s_spatial_kernel_semio_session::recording_created(|| self.evaluate(input))
+         }
+ 
+         fn release_held(&self, held: &mut Vec<String>) {
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:53:52
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🛟️direct-route.rs	2026-12-23 04:53:52
+@@ -177,6 +177,75 @@
+     caller.retire(stock());
+ }
+ 
++/// 🧺️ A call with several answers is told exactly what it created: no operand, no element of an operand and nothing
++/// another thread created meanwhile. Giving those back leaves everything someone else holds.
++#[test]
++fn a_call_with_several_answers_is_told_only_what_it_created() {
++    let session = Session::new();
++    let operand = session.with_kernel(|kernel| Ok(kernel.box_prim_sync(1.0, 1.0, 1.0).unwrap())).unwrap();
++    let live = || session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
++    let copy = || session.with_kernel(|kernel| Ok(kernel.copy_shape_sync(&operand).unwrap().as_str().to_string())).unwrap();
++    let ((first, faces, foreign, second), held) = semio_s_spatial_kernel_semio_session::recording_created(|| {
++        let first = copy();
++        let faces = session.with_kernel(|kernel| Ok(kernel.deconstruct_sync(&operand).unwrap().faces)).unwrap();
++        let foreign = std::thread::scope(|scope| scope.spawn(copy).join().unwrap());
++        (first, faces, foreign, copy())
++    });
++    assert_eq!(held.iter().collect::<std::collections::BTreeSet<_>>(), [&first, &second].into_iter().collect());
++    for handle in &held {
++        session.dispose_geometry(handle).unwrap();
++    }
++    let left = live();
++    assert!(left.contains(operand.as_str()) && left.contains(&foreign) && faces.iter().all(|face| left.contains(face.as_str())));
++    assert!(!left.contains(&first) && !left.contains(&second));
++}
++
++/// 🧠️ An answer whose publication is refused memory is thrown away with every handle the call created.
++#[test]
++fn an_answer_refused_memory_gives_back_everything_it_created() {
++    let _direct = semio_s_plugin_flow_brep::direct_routes_only();
++    let session = Session::new();
++    let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++    let mut caller = OriginalJobFixtureCaller::admit(OperationId(97218), Generation(1), stock(), || Some(1000), 1500, 32768);
++    let live = || session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
++    let sides = Dictionary::new().insert("width", number(2.0)).insert("depth", number(3.0)).insert("height", number(4.0));
++    let before = live();
++    let mut input = Some(sides);
++    let mut plan = OperatorPlanCursor::new();
++    let mut job = Some((0..10000).find_map(|_| match registry.dispatch_job("brep.prim3d.box", &mut input, &mut plan, stock()).unwrap() {
++        OperatorPlanStep::Working => None,
++        OperatorPlanStep::Admitted(OperatorPlanAdmission::Job(job)) => Some(job),
++        _ => panic!("the box must have a retained route"),
++    }).expect("the box is admitted"));
++    let mut turn = |job: &mut Box<dyn OperatorJob>, grant: Grant| {
++        let mut done = false;
++        caller.turn(grant, |cx| cx.with_original_retirement(|cx| cx.with_original_work_loan(1, 1500, |cx| {
++            done = match job.step(cx) {
++                Ok((OperatorJobStep::Done(output), _)) => {
++                    drop(neural_engine::ColdOwner::new(output));
++                    true
++                }
++                _ => false,
++            };
++            Ok(())
++        }))).unwrap();
++        done
++    };
++    for _ in 0..200000 {
++        if live() != before {
++            break;
++        }
++        assert!(!turn(job.as_mut().unwrap(), stock()), "the answer was published before its handles could be seen");
++    }
++    assert!(live() != before, "the call never ran");
++    assert!(!turn(job.as_mut().unwrap(), Grant { maximum_capacity_bytes: 0, maximum_items: 0, ..stock() }));
++    job.as_mut().unwrap().cancel();
++    let (mut born, mut free) = (0, 0);
++    close_live_job(&mut job, &mut caller, &mut born, &mut free);
++    assert_eq!(live(), before);
++    caller.retire(stock());
++}
++
+ fn stock_file() -> serde_json::Value {
+     serde_json::from_str(include_str!("🔣️route-stock.json")).unwrap()
+ }
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs	2026-12-23 04:53:52
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🦀️.rs	2026-12-23 04:53:52
+@@ -47,7 +47,7 @@
+ #[path = "🧠️session-core/🦀️.rs"]
+ mod session_core;
+ use session_core::{controlled, ownership_advance, ownership_busy, ownership_progress, record_shell, settled_poll, settled_step, shell_bytes, spend_event, SessionRetirement, SessionState, ShellAllocator, ShellArc};
+-pub use session_core::{mesh_payload_bytes, GeometryOperations, Session, SessionCapture};
++pub use session_core::{created_since, mesh_payload_bytes, recording_created, GeometryOperations, Session, SessionCapture};
+ pub use semio_s_spatial_kernel_semio_mesh_export::{CertifiedBrepPayload, NativeGlbExport, NativeMeshExport};
+ 
+ /// 📤️ Exports tessellated shapes as one GLB mesh.
+diff -ruN a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 04:53:52
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs	2026-12-23 04:53:52
+@@ -10,6 +10,21 @@
+ use brep_engine::{SolidPatternPublication, SolidPatternRecipe};
+ use brep_engine::{MeshDecode, MeshPublication};
+ 
++thread_local! { static CREATED: std::cell::RefCell<Option<Vec<String>>> = const { std::cell::RefCell::new(None) }; }
++
++/// 🧾️ Runs `run` and names the geometry this thread's kernel calls created in it. Elements merely registered from
++/// topology that existed before a call are not named: another holder may have the same handle.
++pub fn recording_created<T>(run: impl FnOnce() -> T) -> (T, Vec<String>) {
++    let outer = CREATED.replace(Some(Vec::new()));
++    let result = run();
++    (result, CREATED.replace(outer).unwrap_or_default())
++}
++
++/// 🌱️ Whether `handle` names topology labelled at or after `floor`, a former next label of the kernel.
++pub fn created_since(kernel: &Brep, handle: &str, floor: u64) -> bool {
++    kernel.label_of(&brep_engine::GeometryHandle(handle.into())).is_some_and(|label| label.0 >= floor)
++}
++
+ trait GeometryPublication {
+     fn handle(&self) -> &str;
+     fn demand(&self, kernel: &Brep, copy: usize) -> Result<RetirementDemand, ValueError>;
+@@ -341,9 +356,11 @@
+     let mut claims = self.state.claims.try_lock().map_err(|_| EvalError::InvalidInput("geometry claims owner busy".into()))?;
+     let mut guard = self.kernel().try_lock().map_err(|_| EvalError::InvalidInput("brep kernel owner busy".into()))?;
+     if self.is_closed() { return Err(EvalError::InvalidInput("geometry.session-closed".into())); }
+-    let before = guard.live_handles();
++    let (before, floor) = (guard.live_handles(), guard.representation().labels.next());
+     let result = f(&mut guard);
+-    claims.entry(self.state.authority).or_default().extend(guard.live_handles().difference(&before).cloned());self.claims_changed();
++    let minted: Vec<String> = guard.live_handles().difference(&before).cloned().collect();
++    CREATED.with_borrow_mut(|created| if let Some(created) = created { created.extend(minted.iter().filter(|handle| created_since(&guard, handle, floor)).cloned()) });
++    claims.entry(self.state.authority).or_default().extend(minted);self.claims_changed();
+     result
+ }
+ /// 🎯️ Plans an analytic curve without scanning or copying session handles.

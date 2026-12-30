@@ -1,0 +1,49 @@
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-25 06:34:15
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-25 06:34:15
+@@ -89,7 +89,7 @@
+ 
+ /// 📶️ Locale-aware percentage, `64 %` / `64 %` with the decimal comma for German below 10 %.
+ pub fn utilisation_percent_text(utilization: f64, locale: Locale) -> String {
+-    let text = if let Some(over) = semio_s_plugin_norm_compliance::just_over_percent(utilization) { over } else if utilization.abs() < 0.1 { format!("{:.1}", utilization * 100.0) } else { format!("{:.0}", utilization * 100.0) };
++    let text = if utilization > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX { "> 9999".to_owned() } else if let Some(over) = semio_s_plugin_norm_compliance::just_over_percent(utilization) { over } else if utilization.abs() < 0.1 { format!("{:.1}", utilization * 100.0) } else { format!("{:.0}", utilization * 100.0) };
+     format!("{} %", localize_decimal(&text, locale))
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs	2026-12-25 06:34:15
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📣️live-region/🦀️.rs	2026-12-25 06:34:15
+@@ -47,6 +47,9 @@
+ }
+ 
+ fn percent(ratio: f64, de: bool) -> String {
++    if ratio > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX {
++        return "> 9999 %".to_owned();
++    }
+     format!("{} %", number(ratio * 100.0, de, 0))
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🦀️.rs	2026-12-25 06:34:15
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/📈️diagrams2d/🦀️.rs	2026-12-25 06:34:15
+@@ -78,6 +78,9 @@
+ 
+ /// 💯️ Utilisation ratio as a percentage in the locale.
+ pub fn format_percent(ratio: f64, locale: Locale) -> String {
++    if ratio > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX {
++        return "> 9999\u{202f}%".to_owned();
++    }
+     format!("{}\u{202f}%", format_number(ratio * 100.0, locale).replace('\u{2009}', ""))
+ }
+ 
+diff -ru a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-25 06:34:29
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-25 06:34:29
+@@ -51,6 +51,7 @@
+     assert_eq!(utilisation_percent_text(0.64, Locale::En), "64 %");
+     assert_eq!(utilisation_percent_text(0.056, Locale::En), "5.6 %");
+     assert_eq!(utilisation_percent_text(0.056, Locale::De), "5,6 %");
++    assert_eq!(utilisation_percent_text(1.0e6, Locale::De), "> 9999 %");
+     for (ratio, shown) in [(1.0, "100 %"), (1.0 + 1e-12, "100 %"), (1.0001, "100,1 %"), (1.004, "100,4 %"), (1.0049, "100,5 %"), (1.006, "101 %"), (0.996, "100 %")] {
+         assert_eq!(utilisation_percent_text(ratio, Locale::De), shown, "{ratio}");
+     }

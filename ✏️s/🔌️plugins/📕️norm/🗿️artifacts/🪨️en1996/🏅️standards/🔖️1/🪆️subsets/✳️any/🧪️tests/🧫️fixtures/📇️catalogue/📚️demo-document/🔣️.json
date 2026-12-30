@@ -15,7 +15,7 @@
       "lengthM": 5.0,
       "supportSides": 4,
       "openings": [],
-      "slabBearingDepthM": 0.12,
+      "slabBearingDepthM": 0.24,
       "eccentricityTopM": 0.02,
       "eccentricityBottomM": 0.015,
       "unitGroup": "Group1",
@@ -116,6 +116,10 @@
         {
           "id": "fxk1_pa",
           "value": 200000.0
+        },
+        {
+          "id": "gamma_m",
+          "value": 1.5
         },
         {
           "id": "n_ed_n",

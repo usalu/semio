@@ -762,16 +762,15 @@ impl Surface {
     }
 
     /// 🎯️ [`Surface::project_curve`], but split at every periodic-seam crossing so each returned
-    /// piece stays within one seam-free stretch of `self`'s parameter domain.
+    /// piece stays within one seam-free stretch of `self`'s parameter domain, in traversal order.
     pub fn project_curve_pieces(&self, curve: &Curve3, domain: (f64, f64), tol: f64) -> Vec<Curve2> {
         if !self.is_u_periodic() && !self.is_v_periodic() {
             return vec![fit_pcurve(self, curve, domain, tol)];
         }
-        let mut breaks = seam_crossings(self, curve, domain);
-        breaks.retain(|&b| b > domain.0 + 1e-9 && b < domain.1 - 1e-9);
-        breaks.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        let minimum = domain.0.min(domain.1);
+        let maximum = domain.0.max(domain.1);
         let mut bounds = vec![domain.0];
-        bounds.extend(breaks);
+        bounds.extend(seam_crossings(self, curve, domain).into_iter().filter(|&b| b > minimum + 1e-9 && b < maximum - 1e-9));
         bounds.push(domain.1);
         bounds.windows(2).map(|w| fit_pcurve(self, curve, (w[0], w[1]), tol)).collect()
     }

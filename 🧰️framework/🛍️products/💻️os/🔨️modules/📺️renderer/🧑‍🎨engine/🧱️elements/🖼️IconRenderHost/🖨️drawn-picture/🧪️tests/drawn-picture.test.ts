@@ -16,10 +16,12 @@ test.each(fixture.offers)("offer: $name", ({ surfaces, picture }) => {
   expect(drawnPictureV1("7")).toBeNull();
 });
 
-test("a replaced offer outlives the withdrawal of the old one", () => {
-  const first = offerDrawnPictureV1("9", "sheet", null), second = offerDrawnPictureV1("9", "sheet", "data:text/plain,C");
-  first();
-  expect(drawnPictureV1("9")).toEqual(new Uint8Array([67]));
-  second();
+test.each(fixture.replacements)("replacement: $name", ({ first, second, picture }) => {
+  const withdrawFirst = offerDrawnPictureV1("9", "sheet", first);
+  const withdrawSecond = offerDrawnPictureV1("9", "sheet", second);
+  withdrawFirst();
+  const seen = drawnPictureV1("9");
+  expect(seen instanceof Uint8Array ? [...seen] : seen).toEqual(picture);
+  withdrawSecond();
   expect(drawnPictureV1("9")).toBeNull();
 });

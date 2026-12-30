@@ -1,0 +1,20 @@
+[
+  {
+    "name": "failed replacement clears earlier texture",
+    "settle": "reject",
+    "takeFirst": true,
+    "replacement": false
+  },
+  {
+    "name": "late superseded load is discarded",
+    "settle": "resolve",
+    "takeFirst": false,
+    "replacement": true
+  },
+  {
+    "name": "successful replacement owns a fresh texture",
+    "settle": "resolve",
+    "takeFirst": true,
+    "replacement": true
+  }
+]

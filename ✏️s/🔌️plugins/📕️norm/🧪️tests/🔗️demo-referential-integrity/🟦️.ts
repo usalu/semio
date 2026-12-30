@@ -4,7 +4,7 @@
  * applied mutation changes its document. A vector that points at an id no document holds is a silent no-op or a refusal
  * in a demo; a vector whose `after` equals its `before` demonstrates nothing.
  *
- * Catalogue keys (`entryId`, and din4108's material ids) name rows of a standard's published catalogue, not of the document, and are exempt. Every family with vectors is covered; the Rust mirror is `mutation_demo_case_failures` of the store test support.
+ * Catalogue keys (`entryId`, din4108's material ids and iso16757's script `functionId`) name rows of a standard's published catalogue or a function of its script language, not of the document, and are exempt. Every family with vectors is covered; the Rust mirror is `mutation_demo_case_failures` of the store test support.
  *
  * @see ../../🗿️artifacts — the families whose `🧪️tests/🧫️fixtures/🧬️mutations/<leaf>/✅apply` vectors this law reads.
  */
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 
 const vectors = "🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🧬️mutations";
 const artifacts = join(dirname(fileURLToPath(import.meta.url)), "../../🗿️artifacts");
-const catalogueKeys: Record<string, string[]> = { "🧱️din4108": ["materialId", "newMaterialId"] };
+const catalogueKeys: Record<string, string[]> = { "🧱️din4108": ["materialId", "newMaterialId"], "📇️iso16757": ["functionId"] };
 const families = readdirSync(artifacts).filter((name) => existsSync(join(artifacts, name, vectors))).sort();
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };

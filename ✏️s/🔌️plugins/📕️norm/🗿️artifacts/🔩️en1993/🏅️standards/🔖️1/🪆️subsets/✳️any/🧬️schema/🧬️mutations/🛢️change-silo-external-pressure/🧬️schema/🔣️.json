@@ -31,6 +31,7 @@
     },
     "newExternalPressure": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Pipeline external pressure p_e",

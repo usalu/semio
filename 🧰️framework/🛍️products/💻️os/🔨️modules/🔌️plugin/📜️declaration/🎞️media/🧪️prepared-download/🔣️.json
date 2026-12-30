@@ -1,0 +1,6 @@
+[
+  {"id":"one-page", "size":4096, "maximum":8192, "outcome":"complete"},
+  {"id":"two-pages", "size":4097, "maximum":8192, "outcome":"complete"},
+  {"id":"over-cap", "size":8193, "maximum":8192, "outcome":"size"},
+  {"id":"cancel-partial", "size":4097, "maximum":8192, "stopAfterTurns":3, "outcome":"cancel"}
+]

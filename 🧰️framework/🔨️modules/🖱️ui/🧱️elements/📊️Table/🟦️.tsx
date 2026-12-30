@@ -34,6 +34,7 @@ const tableRowInteractiveClass = cn("text-element", interactiveControlTransition
 const tableBandBorder = { "data-shared-border-frame": "", "data-shared-border-edges": "bottom", "data-shared-border-delegate": "self" } as const;
 
 /** 📏️ The compositor paints the seam on the last pixel row of a band cell; half a hairline above and below keeps the cell content where the collapsed native border left it. */
+const tableCellLayout = (stretch: boolean) => stretch ? "flex h-full min-w-0 items-stretch" : "flex h-full min-w-0 items-center";
 const tableSeamPadClass = "py-[calc(var(--stroke-hairline)/2)]";
 
 /** ☑️ Private selected table-row presentation. */
@@ -268,7 +269,7 @@ function TableHtml5DragRow<T>({
     >
       {visibleColumns.map((column, columnIndex) => (
         <td key={column.id} className={`${rowHeightClass} ${column.cell === "row" ? "p-0" : "px-single"} ${tableSeamPadClass} align-middle text-sm [&_svg:not([class*='size-'])]:size-small [&_img]:size-small ${column.className || ""}`}>
-          <div className={column.cell === "row" ? "flex h-full min-w-0 items-stretch" : "flex items-center h-full min-w-0 gap-1"}>
+          <div className={tableCellLayout(column.cell === "row")}>
             {wantsDrag && !driverSurfaceDrag && columnIndex === 0 ? (
               <DragHandle labelId="ui.tree.drag.transfer" iconKind="move" onPointerDown={arm} onClick={(event) => event.stopPropagation()} />
             ) : null}
@@ -335,7 +336,7 @@ function TableDraggableRow<T>({ peerMarks, row, rowId, index, isSelected, custom
     >
       {visibleColumns.map((column, columnIndex) => (
         <td key={column.id} className={`${rowHeightClass} ${column.cell === "row" ? "p-0" : "px-single"} ${tableSeamPadClass} align-middle text-sm [&_svg:not([class*='size-'])]:size-small [&_img]:size-small ${column.className || ""}`}>
-          <div className={column.cell === "row" ? "flex h-full min-w-0 items-stretch" : "flex items-center h-full min-w-0 gap-1"}>
+          <div className={tableCellLayout(column.cell === "row")}>
             {canDragRow && !driverSurfaceDrag && columnIndex === 0 ? (
               <DragHandle labelId="ui.tree.drag.sort" attributes={attributes} listeners={listeners} onClick={(event) => event.stopPropagation()} />
             ) : null}

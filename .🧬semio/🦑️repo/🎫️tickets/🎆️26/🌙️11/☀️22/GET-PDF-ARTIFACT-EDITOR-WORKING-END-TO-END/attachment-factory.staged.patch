@@ -1,0 +1,109 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/📎️attachment-factory.rs
+@@ -0,0 +1,106 @@
++//! 🏭️ Exact PDF selected-media factory and the native/selected editor dispatcher.
++
++use std::marker::PhantomData;
++use semio_plugin::{AppIo, ArtifactApp, ArtifactMediaExportJobRequest, ArtifactOwnedToolJobFactory, ArtifactReservedJob, ArtifactReservedToolJob, ArtifactToolPublicationContract, ArtifactToolPublicationLane, InteractiveJobClassification, LocalizedLabel, MediaClass, MediaConstruction, MediaForm, MediaPortDirection, MediaPortSpec, MediaType, PortMultiplicity, ToolExecutionContract};
++use semio_plugin::retained_command::__action_bus::{ToolFactoryKey, ToolJobFactory};
++use semio_plugin::__job::{OriginalTurnFailure, StepContext};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{PdfSnapshot, STDIO_PDF17_DOCUMENT_SCHEMA};
++use super::{attachment_job::PdfAttachmentJob, attachment_producer, factory as native_factory, job::PdfGraphSaveJob, producer as native_producer};
++
++const PAYLOAD_SCHEMA: &str = "stdio.pdf.1.7.native-export.v1";
++
++fn selected_port() -> MediaPortSpec {
++    MediaPortSpec { id: attachment_producer::PORT.into(), label: LocalizedLabel::native("Attachment", "Anhang"),
++        direction: MediaPortDirection::Out, media_type: MediaType { class: MediaClass::Data, form: MediaForm::Value },
++        kind_id: None, required: false, multiplicity: PortMultiplicity::Many }
++}
++
++/// 📋️ Declares only selected attachment output for reader and subset surfaces.
++pub fn attachment_io() -> AppIo {
++    let mut io = native_factory::app_io();
++    io.ports.clear();
++    io.export_formats.clear();
++    io.ports.push(selected_port());
++    io
++}
++
++/// 📋️ Adds selected attachment output without altering native Save's declaration.
++pub fn editor_io() -> AppIo {
++    let mut io = native_factory::app_io();
++    io.ports.push(selected_port());
++    io
++}
++
++pub struct PdfAttachmentExportFactory<A: ArtifactApp<Snapshot = PdfSnapshot>> {
++    owner: PhantomData<fn() -> A>,
++    keys: [ToolFactoryKey; 1],
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> PdfAttachmentExportFactory<A> {
++    pub fn new(controller: &str) -> Self { Self { owner: PhantomData, keys: [ToolFactoryKey::new(controller, attachment_producer::TOOL)] } }
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ToolJobFactory for PdfAttachmentExportFactory<A> {
++    type Payload = ArtifactReservedToolJob;
++    type Job = ArtifactReservedToolJob;
++    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
++    fn payload_schema_id(&self) -> &str { PAYLOAD_SCHEMA }
++    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
++    fn execution_contract(&self) -> ToolExecutionContract { native_factory::CONTRACT }
++    semio_plugin::retained_command::reserved_tool_job_factory_admission!();
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactOwnedToolJobFactory for PdfAttachmentExportFactory<A> {
++    type Owner = A;
++    const TOOL_IDS: &'static [&'static str] = &[attachment_producer::TOOL];
++    const DOCUMENT_SCHEMA: &'static str = STDIO_PDF17_DOCUMENT_SCHEMA;
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
++        ArtifactToolPublicationContract { tool_id: attachment_producer::TOOL, lanes: &[ArtifactToolPublicationLane::HostOnly] },
++    ];
++}
++
++pub struct PdfEditorExportFactory<A: ArtifactApp<Snapshot = PdfSnapshot>> {
++    owner: PhantomData<fn() -> A>,
++    keys: [ToolFactoryKey; 2],
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> PdfEditorExportFactory<A> {
++    pub fn new(controller: &str) -> Self { Self { owner: PhantomData, keys: [ToolFactoryKey::new(controller, native_producer::TOOL), ToolFactoryKey::new(controller, attachment_producer::TOOL)] } }
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ToolJobFactory for PdfEditorExportFactory<A> {
++    type Payload = ArtifactReservedToolJob;
++    type Job = ArtifactReservedToolJob;
++    fn keys(&self) -> &[ToolFactoryKey] { &self.keys }
++    fn payload_schema_id(&self) -> &str { PAYLOAD_SCHEMA }
++    fn classification(&self) -> InteractiveJobClassification { InteractiveJobClassification::Migrated }
++    fn execution_contract(&self) -> ToolExecutionContract { native_factory::CONTRACT }
++    semio_plugin::retained_command::reserved_tool_job_factory_admission!();
++}
++impl<A: ArtifactApp<Snapshot = PdfSnapshot>> ArtifactOwnedToolJobFactory for PdfEditorExportFactory<A> {
++    type Owner = A;
++    const TOOL_IDS: &'static [&'static str] = &[native_producer::TOOL, attachment_producer::TOOL];
++    const DOCUMENT_SCHEMA: &'static str = STDIO_PDF17_DOCUMENT_SCHEMA;
++    const PUBLICATION_CONTRACTS: &'static [ArtifactToolPublicationContract] = &[
++        ArtifactToolPublicationContract { tool_id: native_producer::TOOL, lanes: &[ArtifactToolPublicationLane::HostOnly] },
++        ArtifactToolPublicationContract { tool_id: attachment_producer::TOOL, lanes: &[ArtifactToolPublicationLane::HostOnly] },
++    ];
++}
++
++/// 🧭️ Dispatches by exact original port, or the already admitted body after request donation.
++pub fn admit_editor_export<A: ArtifactApp<Snapshot = PdfSnapshot>>(
++    request: &mut Option<ArtifactMediaExportJobRequest<A>>, body: &mut Option<Box<dyn ArtifactReservedJob + Send>>,
++    construction: &mut MediaConstruction, cx: &mut StepContext<'_>,
++) -> Result<bool, OriginalTurnFailure> {
++    let port = request.as_ref().map(|original| original.port.as_str());
++    let selected = match port {
++        Some(attachment_producer::PORT) => true,
++        Some(native_producer::PORT) => false,
++        Some(_) => return Err(semio_framework_value::ValueError::invariant("PDF export port is not registered").into()),
++        None => {
++            let owner = body.as_ref().ok_or_else(|| semio_framework_value::ValueError::invariant("PDF export lost its request and job body"))?;
++            let owner = &**owner as &dyn std::any::Any;
++            if owner.is::<PdfAttachmentJob<A>>() { true }
++            else if owner.is::<PdfGraphSaveJob<A>>() { false }
++            else { return Err(semio_framework_value::ValueError::invariant("PDF export lost its exact job body").into()); }
++        }
++    };
++    if selected { PdfAttachmentJob::<A>::admit_original(request, body, construction, cx) }
++    else { PdfGraphSaveJob::<A>::admit_original(request, body, construction, cx) }
++}
++

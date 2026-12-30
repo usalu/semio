@@ -1,0 +1,933 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/👁️preview/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_PLAY_APP_ID;
+-use semio_os_flow_preview::{shown_drawing_picture, PreviewFramer, PreviewRoster};
++use semio_os_flow_preview::{shown_drawing_picture, PreviewFramer, PreviewMarks, PreviewRoster};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+ use semio_os_flow::FlowEvalSession;
+ use semio_plugin::BuiltNode;
+@@ -47,7 +47,7 @@
+ //#region 🔖️Render
+ /// 👁️ Overlays the drawing layers the graph and the viewer's choices show, plus (in `"wire"` show mode) a schematic node box per
+ /// visible widget, framed by `framer` when the drawing is new.
+-pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, framer: Option<&std::sync::Mutex<PreviewFramer>>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++pub fn render(document: &Generation2dSnapshot, app_config: &Generation2dConfig, window_config: &config::Generation2dEditPreviewWindowConfig, session: &FlowEvalSession, marks: PreviewMarks, framer: Option<&std::sync::Mutex<PreviewFramer>>, locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let fixture = &document.host_snapshot;
+     let mut boxes = Vec::new();
+     if app_config.show_mode == "wire" {
+@@ -70,7 +70,7 @@
+         }
+     }
+     let _ = GENERATION2D_PLAY_APP_ID;
+-    let roster = PreviewRoster::of(fixture, &app_config.preview_off, &app_config.preview_on);
++    let roster = PreviewRoster { marks: Some(marks), ..PreviewRoster::of(fixture, &app_config.preview_off, &app_config.preview_on) };
+     let picture = shown_drawing_picture(session.eval_json(), "generation2d-preview", boxes, Some(roster));
+     let framing = PreviewFramer::framing(framer, &picture).map(|(revision, bounds)| Canvas2dFraming { revision, bounds, padding: 32.0 });
+     semio_s_procedural_core_semantic_ui::scene_surface(
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🦀️.rs
+@@ -15,7 +15,7 @@
+ use semio_plugin::SurfaceKind;
+ use semio_plugin::WindowKindDefinition;
+ use semio_plugin::WindowOptions;
+-use semio_ui_declaration::ui::{NodeGraphEdgeRecord, NodeGraphInteractionDomain, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord};
++use semio_ui_declaration::ui::{NodeGraphEdgeRecord, NodeGraphHover, NodeGraphInteractionDomain, NodeGraphNodeRecord, NodeGraphOperatorChannelRecord, NodeGraphOperatorRecord};
+ 
+ #[path = "🎚️config/🦀️.rs"]
+ pub mod config;
+@@ -210,14 +210,20 @@
+     payload
+ }
+ 
++/// 🔦️ The node or port the graph canvas highlights for a hover that began on the `source` surface.
++pub fn hover_of(hovered: Option<&String>, source: Option<Option<String>>) -> Option<NodeGraphHover> {
++    let (node, port) = hovered.map(|id| id.split_once('@').map_or((id.as_str(), None), |(node, port)| (node, Some(port.to_string()))))?;
++    Some(NodeGraphHover { node_id: Some(node.to_string()), port_id: port, port_ids: Vec::new(), edge_id: None, hover_source_window_id: source })
++}
++
+ /// 🕹️ `selection` is the live `graph`-domain widget ids `render_with_request_context` resolved —
+ /// the marks-free `render` path passes an empty slice.
+ pub fn render(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], preview_off: &[String], locale: semio_ui_locale::Locale) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+-    render_revisioned(document, config, session, selection, preview_off, locale, None)
++    render_revisioned(document, config, session, selection, None, preview_off, locale, None)
+ }
+ 
+ /// 🗃️ [`render`] that keeps the document-derived payload while `revision`, the committed content revision of `document`, holds.
+-pub fn render_revisioned(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], preview_off: &[String], locale: semio_ui_locale::Locale, revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
++pub fn render_revisioned(document: &Generation2dSnapshot, config: &config::Generation2dMainWindowConfig, session: &FlowEvalSession, selection: &[String], hover: Option<NodeGraphHover>, preview_off: &[String], locale: semio_ui_locale::Locale, revision: Option<[u8; 32]>) -> semio_plugin::UiAssemblyResult<BuiltNode> {
+     let language = match locale {
+         semio_ui_locale::Locale::En => "en",
+         semio_ui_locale::Locale::De => "de",
+@@ -244,6 +250,7 @@
+             status_json: Some(session.status_json_for_snapshot(&document.host_snapshot)),
+             operators: payload.operators.clone(),
+             selection: selection.to_vec(),
++            hover,
+             ..NodeGraphScene::base(payload.nodes.clone(), payload.edges.clone(), viewport)
+         },
+         semio_plugin::surface_name(locale, "Flow", "Fluss"),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🕸️flow/🧪️tests/🔬️unit/🦀️.rs
+@@ -120,7 +120,7 @@
+             semio_os_flow::catalogue::present_flow_translations(std::iter::once(("law:presented".into(), Default::default())).collect());
+         }
+         let before = graph_build_counts().0;
+-        let node = render_revisioned(&document, &config, &session, &[], &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
++        let node = render_revisioned(&document, &config, &session, &[], None, &[], semio_ui_locale::Locale::En, Some([revision; 32])).expect("graph scene");
+         semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("tree json");
+         assert_eq!(graph_build_counts().0 - before, builds, "revision {revision}");
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -28,16 +28,19 @@
+     UiTouchRow::new("evaluate", UiTouch::PREVIEW),
+ ];
+ 
++/// 🔦️ A hover moves what the graph and both previews outline, and no panel.
++const HOVERED_NODES: UiTouch = UiTouch::own(0);
++
+ const DOCUMENT_PANEL: UiTouch = UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::SELECTION).and(UiTouch::VIEW);
+ 
+ /// 🗺️ Which parts each generation2d body shows.
+ pub const GENERATION2D_UI_SURFACES: UiSurfaces = UiSurfaces {
+     window_bodies: &[
+-        (flow_window::GENERATION2D_PLAY_BODY_MAIN, UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW).and(UiTouch::SELECTION).and(UiTouch::VIEW).and(UiTouch::CAMERA)),
+-        (edit_preview::GENERATION2D_PLAY_BODY_PREVIEW, UiTouch::GRAPH.and(UiTouch::PREVIEW).and(UiTouch::VIEW)),
++        (flow_window::GENERATION2D_PLAY_BODY_MAIN, UiTouch::GRAPH.and(UiTouch::PARAMETERS).and(UiTouch::PREVIEW).and(UiTouch::SELECTION).and(UiTouch::VIEW).and(UiTouch::CAMERA).and(HOVERED_NODES)),
++        (edit_preview::GENERATION2D_PLAY_BODY_PREVIEW, UiTouch::GRAPH.and(UiTouch::PREVIEW).and(UiTouch::VIEW).and(UiTouch::SELECTION).and(HOVERED_NODES)),
+         (generations::GENERATION2D_PLAY_BODY_GENERATIONS, UiTouch::PARAMETERS),
+         (form::GENERATION2D_PLAY_BODY_GENERATE_FORM, UiTouch::GRAPH.and(UiTouch::PARAMETERS)),
+-        (generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW, UiTouch::PARAMETERS.and(UiTouch::PREVIEW).and(UiTouch::VIEW)),
++        (generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW, UiTouch::PARAMETERS.and(UiTouch::PREVIEW).and(UiTouch::VIEW).and(UiTouch::SELECTION).and(HOVERED_NODES)),
+     ],
+     panel_bodies: &[
+         (document_panel::GENERATION2D_PLAY_BODY_ARTIFACT, DOCUMENT_PANEL),
+@@ -58,11 +61,12 @@
+     Ok(())
+ }
+ 
+-/// 🕹️ The interaction verbs: hover is painted by the host and no body renders it, a selection change rebuilds what shows it.
++/// 🕹️ The interaction verbs: a hover repaints the graph and the previews, a selection change rebuilds what shows it.
+ pub fn generation2d_interaction_scope(verb: InteractionVerb) -> UiDirtyScope {
+     GENERATION2D_UI_SURFACES.scope(match verb {
+         InteractionVerb::Select | InteractionVerb::ClearSelection | InteractionVerb::SelectAll => UiTouch::SELECTION,
+-        InteractionVerb::Hover | InteractionVerb::SetSelectionMode | InteractionVerb::SetGranularity => UiTouch::NOTHING,
++        InteractionVerb::Hover => HOVERED_NODES,
++        InteractionVerb::SetSelectionMode | InteractionVerb::SetGranularity => UiTouch::NOTHING,
+     })
+ }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -57,15 +57,17 @@
+     }
+ }
+ 
+-/// ⚖️ LAW: hover — the pointer commands and the hover verb — asks for 0 refreshes.
++/// ⚖️ LAW: the pointer commands ask for 0 refreshes; the hover verb repaints the graph and the previews and no panel.
+ #[test]
+ fn hover_costs_no_refresh() {
+     let mut count = UiRefreshCount::default();
+     for command in strings(&fixture()["hover"]) {
+         count.record(&declared(&command, false, false));
+     }
+-    count.record(&generation2d_interaction_scope(InteractionVerb::Hover));
+     assert_eq!(count, UiRefreshCount::default());
++    let UiDirtyScope::Partial { window_bodies, panel_bodies, .. } = generation2d_interaction_scope(InteractionVerb::Hover) else { panic!("a hover repaints bodies") };
++    assert_eq!(window_bodies.into_iter().collect::<BTreeSet<_>>(), strings(&fixture()["hoverWindows"]));
++    assert!(panel_bodies.is_empty());
+ }
+ 
+ /// ⚖️ LAW: swapping the document writes no store and still refreshes everything.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -34,7 +34,12 @@
+     }
+   });
+ 
+-  test("hover asks for 0 refreshes", () => {
++  test("a hover verb repaints only bodies that show a selection", () => {
++    const selecting = Object.entries(fixture.surfaces.windows).filter(([, parts]) => parts.includes("selection")).map(([body]) => body);
++    expect([...fixture.hoverWindows].sort()).toEqual(selecting.sort());
++  });
++
++  test("the pointer commands ask for 0 refreshes", () => {
+     expect(fixture.hover.filter((command) => scopeOf(commands[command]!).kind !== "none")).toEqual([]);
+   });
+ });
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
+@@ -60,6 +60,9 @@
+       "parameters",
+       "preview"
+     ],
++    "setPreviewOff": [
++      "view"
++    ],
+     "setShowMode": [
+       "view"
+     ],
+@@ -101,6 +104,7 @@
+         "preview"
+       ],
+       "generation2d.play.preview": [
++        "selection",
+         "view",
+         "graph",
+         "preview"
+@@ -113,6 +117,7 @@
+         "parameters"
+       ],
+       "generation2d.play.generate-preview": [
++        "selection",
+         "view",
+         "parameters",
+         "preview"
+@@ -153,6 +158,11 @@
+     "canvasPointerUp",
+     "canvasWheel"
+   ],
++  "hoverWindows": [
++    "generation2d.play.main",
++    "generation2d.play.preview",
++    "generation2d.play.generate-preview"
++  ],
+   "cases": [
+     {
+       "command": "canvasPointerDown",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.schema.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.schema.json
+@@ -6,9 +6,18 @@
+     "commands",
+     "surfaces",
+     "hover",
++    "hoverWindows",
+     "cases"
+   ],
+   "properties": {
++    "hoverWindows": {
++      "type": "array",
++      "uniqueItems": true,
++      "minItems": 1,
++      "items": {
++        "type": "string"
++      }
++    },
+     "commands": {
+       "type": "object",
+       "additionalProperties": {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -348,7 +348,7 @@
+     /// 📋️ The selected nodes and the wires between them.
+     fn copy_fragment(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Result<semio_plugin::kernel::ClipboardFragment, semio_plugin::kernel::ClipboardError> {
+         use semio_plugin::kernel::{ClipboardError, ClipboardFragment};
+-        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
++        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().map(|id| generation2d_target_id(id)).collect();
+         let copied = semio_s_procedural_core_graph_authoring::copy(&doc.snapshot.host_snapshot, &selected).ok_or(ClipboardError::EmptySelection)?;
+         if !copied.fits_clipboard() {
+             return Err(ClipboardError::Refused(Fault::from("the selection is too large for the clipboard; copy fewer nodes / die Auswahl ist zu groß für die Zwischenablage; weniger Knoten kopieren")));
+@@ -364,7 +364,7 @@
+     }
+ 
+     fn cut_operations(doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, interaction: &InteractionView<'_>) -> Vec<Generation2dMutation> {
+-        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect();
++        let selected: Vec<String> = interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().map(|id| generation2d_target_id(id)).collect();
+         semio_s_procedural_core_graph_authoring::cut(&node_graph_edit::GRAPH, &doc.snapshot.host_snapshot, &selected).unwrap_or_default()
+     }
+ 
+@@ -478,7 +478,7 @@
+             let labels = generation2d_labels(view_state);
+             let window_config = generate_preview::config::current(cfg);
+             let preview_text = transient.snapshot.generation_preview_text.as_deref();
+-            let roster = generation2d_preview_roster(doc.snapshot, cfg.snapshot);
++            let roster = semio_os_flow_preview::PreviewRoster { marks: Some(GraphInteractionMarks::from_interaction(interaction).preview_marks()), ..generation2d_preview_roster(doc.snapshot, cfg.snapshot) };
+             return owner.inspect_original::<Generation2dInstanceOperationOwner, _>(|owner| {
+                 generate_preview::render(&window_config, preview_text, roster, Some(&owner.generation_framer), labels, view_state.locale).map(semio_plugin::built_to_component_tree)
+             }).map_err(|error| semio_plugin::PluginAssemblyError::new("generation2d.eval-session-owner", error.message))?
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
+@@ -3,6 +3,7 @@
+ use super::*;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_DOMAIN;
+ use semio_s_artifact_procedural_2d_model::GENERATION2D_INTERACTION_CHANNEL;
++use semio_s_artifact_procedural_2d_model::{GENERATION2D_GRAPH_EDGE_TARGET_PREFIX, GENERATION2D_GRAPH_HANDLE_TARGET_PREFIX, GENERATION2D_GRAPH_NODE_TARGET_PREFIX};
+ 
+ //#region 🔖️GraphInteraction
+ /// 🧪️ Shared test scaffolding for every taxonomy node's own `🧪️Tests` region.
+@@ -12,17 +13,30 @@
+ pub struct GraphInteractionMarks {
+     pub hovered: std::collections::BTreeSet<String>,
+     pub selected: std::collections::BTreeSet<String>,
++    pub hover_source: Option<Option<String>>,
+ }
+ 
++/// 🪪️ The id a target names in the graph: the canvas and the previews prefix their targets, the document tree does not.
++pub(super) fn generation2d_target_id(id: &str) -> String {
++    [GENERATION2D_GRAPH_NODE_TARGET_PREFIX, GENERATION2D_GRAPH_HANDLE_TARGET_PREFIX, GENERATION2D_GRAPH_EDGE_TARGET_PREFIX].iter().find_map(|prefix| id.strip_prefix(prefix)).unwrap_or(id).to_string()
++}
++
+ impl GraphInteractionMarks {
+     /// 🕹️ Reads the framework-owned domain.
+     pub fn from_interaction(interaction: &InteractionView<'_>) -> Self {
+         Self {
+-            hovered: interaction.hover(GENERATION2D_INTERACTION_DOMAIN, GENERATION2D_INTERACTION_CHANNEL).ids.iter().cloned().collect(),
+-            selected: interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().cloned().collect(),
++            hovered: interaction.hover(GENERATION2D_INTERACTION_DOMAIN, GENERATION2D_INTERACTION_CHANNEL).ids.iter().map(|id| generation2d_target_id(id)).collect(),
++            selected: interaction.selection(GENERATION2D_INTERACTION_DOMAIN).ids.iter().map(|id| generation2d_target_id(id)).collect(),
++            hover_source: interaction.hover_source_window(GENERATION2D_INTERACTION_DOMAIN, GENERATION2D_INTERACTION_CHANNEL).map(|window| window.map(str::to_owned)),
+         }
+     }
+ 
++    /// 👆️ What a preview marks and picks: a click selects the node whose shape it hits.
++    pub fn preview_marks(&self) -> semio_os_flow_preview::PreviewMarks {
++        let widgets = |ids: &std::collections::BTreeSet<String>| ids.iter().map(|id| Self::widget_of(id).to_string()).collect();
++        semio_os_flow_preview::PreviewMarks { domain: GENERATION2D_INTERACTION_DOMAIN.into(), target_prefix: GENERATION2D_GRAPH_NODE_TARGET_PREFIX.into(), selected: widgets(&self.selected), hovered: widgets(&self.hovered) }
++    }
++
+     /// 🕸️ The widget id behind any interaction id — `{w}`, `{w}@{c}` and `{w}@{c}#{i}` all resolve
+     /// to `{w}`.
+     pub fn widget_of(id: &str) -> &str {
+@@ -81,11 +95,11 @@
+         flow_window::GENERATION2D_PLAY_BODY_MAIN => {
+             let window_config = flow_window::config::current(cfg);
+             let hidden = generation2d_hidden_previews(document, config, session);
+-            flow_window::render_revisioned(document, &window_config, session, &marks.graph_selection_ids(), &hidden, view_state.locale, doc.committed_render_operation().map(|operation| operation.canonical_base_revision))
++            flow_window::render_revisioned(document, &window_config, session, &marks.graph_selection_ids(), flow_window::hover_of(marks.hovered.iter().next(), marks.hover_source.clone()), &hidden, view_state.locale, doc.committed_render_operation().map(|operation| operation.canonical_base_revision))
+         }
+         edit_preview::GENERATION2D_PLAY_BODY_PREVIEW => {
+             let window_config = edit_preview::config::current(cfg);
+-            edit_preview::render(document, config, &window_config, session, framer, view_state.locale)
++            edit_preview::render(document, config, &window_config, session, marks.preview_marks(), framer, view_state.locale)
+         }
+         generations::GENERATION2D_PLAY_BODY_GENERATIONS => generations::render(
+             &document.generation,
+@@ -97,7 +111,7 @@
+         form::GENERATION2D_PLAY_BODY_GENERATE_FORM => form::render(document, &document.generation, view_state, labels),
+         generate_preview::GENERATION2D_PLAY_BODY_GENERATE_PREVIEW => {
+             let window_config = generate_preview::config::current(cfg);
+-            generate_preview::render(&window_config, None, generation2d_preview_roster(document, config), framer, labels, view_state.locale)
++            generate_preview::render(&window_config, None, semio_os_flow_preview::PreviewRoster { marks: Some(marks.preview_marks()), ..generation2d_preview_roster(document, config) }, framer, labels, view_state.locale)
+         }
+         document_panel::GENERATION2D_PLAY_BODY_ARTIFACT => document_panel::render(document, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GENERATION2D_PLAY_BODY_ARTIFACT)),
+         catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE), view_state.locale),
+@@ -106,3 +120,7 @@
+     };
+     Ok(semio_plugin::built_to_component_tree(rendered?))
+ }
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod target_id_tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🧪️tests/🔬️unit/🦀️.rs
+@@ -0,0 +1,11 @@
++//! 🎯️ Prefixed graph and preview targets name the same nodes, ports and wires as the document tree's bare ids.
++
++use super::generation2d_target_id;
++
++#[test]
++fn targets_name_the_graph_ids_of_the_shared_fixture() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../🧫️fixtures/🎯️target-ids.json")).expect("fixture");
++    for row in fixture["rows"].as_array().expect("rows") {
++        assert_eq!(generation2d_target_id(row["target"].as_str().expect("target")), row["id"].as_str().expect("id"));
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -0,0 +1,15 @@
++/** 🔮️ The target id fixture follows from the prefixes the artifact schema declares. */
++import { readFileSync } from "node:fs";
++import { expect, test } from "bun:test";
++import fixture from "../../🧫️fixtures/🎯️target-ids.json";
++
++const schema = readFileSync(new URL("../../../../🧬️schema/🦀️.rs", import.meta.url), "utf8");
++const prefixes = [...schema.matchAll(/GENERATION2D_GRAPH_\w+_TARGET_PREFIX: &str = "([^"]+)"/g)].map((match) => match[1]!);
++
++test("a target is its id behind one declared prefix", () => {
++  expect(prefixes).toHaveLength(3);
++  for (const { target, id } of fixture.rows) {
++    const prefix = prefixes.find((candidate) => target.startsWith(candidate));
++    expect(prefix ? target.slice(prefix.length) : target).toBe(id);
++  }
++});
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🧫️fixtures/🎯️target-ids.json
+@@ -0,0 +1,24 @@
++{
++  "rows": [
++    {
++      "target": "generation2d-play-document.widget.rect",
++      "id": "rect"
++    },
++    {
++      "target": "generation2d-play-document.handle.rect@width",
++      "id": "rect@width"
++    },
++    {
++      "target": "generation2d-play-document.synapse.s1",
++      "id": "s1"
++    },
++    {
++      "target": "rect",
++      "id": "rect"
++    },
++    {
++      "target": "generation2d-play-document.other.x",
++      "id": "generation2d-play-document.other.x"
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🦀️.rs
+@@ -65,8 +65,18 @@
+     pub wires: Vec<PreviewWire>,
+     pub off: Vec<String>,
+     pub on: Vec<String>,
++    pub marks: Option<PreviewMarks>,
+ }
+ 
++/// 🎯️ What makes a preview pickable and marked: the interaction domain a click selects in, the prefix its node targets carry and the widgets selected and hovered there.
++#[derive(Clone, Debug, Default, PartialEq, Eq)]
++pub struct PreviewMarks {
++    pub domain: String,
++    pub target_prefix: String,
++    pub selected: BTreeSet<String>,
++    pub hovered: BTreeSet<String>,
++}
++
+ impl PreviewRoster {
+     /// 🗺️ The roster of a flow graph with the choices `off` and `on`.
+     pub fn of(host: &FlowHostSnapshot, off: &[String], on: &[String]) -> Self {
+@@ -83,7 +93,7 @@
+             })
+             .collect();
+         let wires = host.synapses.iter().map(|synapse| PreviewWire { from: synapse.from.clone(), from_port: synapse.from_port.clone(), to: synapse.to.clone() }).collect();
+-        Self { widgets, wires, off: off.to_vec(), on: on.to_vec() }
++        Self { widgets, wires, off: off.to_vec(), on: on.to_vec(), marks: None }
+     }
+ }
+ 
+@@ -590,21 +600,94 @@
+             slots
+         }
+     };
+-    let reads = slots.iter().map(|(_, handle, _)| (handle.to_string(), drawing_stamp(handle))).collect();
++    let marks = roster.and_then(|roster| roster.marks.as_ref());
++    let (marked, marked_reads) = roster.map_or_else(Default::default, |roster| marked_layers(&outputs, roster, prefix));
++    let reads = slots.iter().map(|(_, handle, _)| (handle.to_string(), drawing_stamp(handle))).chain(marked_reads).collect();
+     let handles = slots.iter().map(|(_, handle, _)| handle.to_string()).collect();
+     let whole = slots.iter().all(|(_, handle, _)| drawing_scene_read(handle).is_none_or(|read| read.complete() || read.error.is_some()));
+     let mut painted = BTreeSet::new();
+-    let mut layers: Vec<_> = slots.into_iter().flat_map(|(slot, handle, drawing)| kept_drawing_layers(&slot, handle, drawing, prefix, &mut painted)).collect();
++    let mut layers: Vec<_> = slots.into_iter().flat_map(|(slot, handle, drawing)| {
++        let mut layers = kept_drawing_layers(&slot, handle, drawing, prefix, &mut painted);
++        if let Some(marks) = marks {
++            let widget = slot.split('/').next().unwrap_or_default();
++            layers.iter_mut().for_each(|layer| name_pick_target(layer, &marks.target_prefix, widget));
++        }
++        layers
++    }).collect();
+     let is_note = |layer: &semio_framework_pack_json::Value| layer.get("id").and_then(semio_framework_pack_json::Value::as_str).is_some_and(|id| id.ends_with("-note"));
+     let drawn: Vec<_> = layers.iter().filter(|layer| !is_note(layer)).cloned().collect();
+     let bounds = layer_bounds(&drawn);
+     if roster.is_some() {
+         layers.iter_mut().for_each(outline_unstyled);
+     }
++    if let Some(marks) = marks {
++        layers.insert(0, pick_meta(&marks.domain));
++        layers.extend(marked);
++    }
+     layers.extend(fault_layers(&outputs, prefix));
+     DrawingBuild { layers, reads, handles, whole, bounds }
+ }
+ 
++/// 👆️ The meta layer of a pickable preview: the canvas selects `domain` node targets itself, a left drag pans.
++fn pick_meta(domain: &str) -> semio_framework_pack_json::Value {
++    use semio_framework_pack_json::{Object, Value};
++    let pick: Object = [("domainId".into(), Value::from(domain)), ("granularity".into(), "node".into())].into_iter().collect();
++    let meta: Object = [("role".into(), Value::from("meta")), ("pickSelect".into(), true.into()), ("pick".into(), Value::Object(pick)), ("leftDragPans".into(), true.into()), ("hover".into(), false.into())].into_iter().collect();
++    Value::Object(meta)
++}
++
++fn name_pick_target(layer: &mut semio_framework_pack_json::Value, target_prefix: &str, widget: &str) {
++    if let semio_framework_pack_json::Value::Object(object) = layer {
++        object.insert("pickId", semio_framework_pack_json::Value::from(format!("{target_prefix}{widget}")));
++    }
++}
++
++/// 🖍️ The overlay outline of one layer of a marked drawing, drawn in screen pixels; a selected one also counts as the selection the canvas frames.
++fn marked_layer(layer: &semio_framework_pack_json::Value, selected: bool) -> semio_framework_pack_json::Value {
++    use semio_framework_pack_json::{Object, Value};
++    let color: Vec<Value> = [1.0, 0.55, 0.0, if selected { 1.0 } else { 0.55 }].into_iter().map(Value::from).collect();
++    let mut copy = layer.as_object().cloned().unwrap_or_default();
++    let id = layer.get("id").and_then(Value::as_str).unwrap_or_default();
++    copy.insert("id", Value::from(format!("{}-{id}", if selected { "selected" } else { "hovered" })));
++    copy.insert("overlay", true.into());
++    copy.insert("selected", selected.into());
++    if layer.get("text").is_some() {
++        let fill: Object = [("kind".into(), "solid".into()), ("color".into(), Value::from(color))].into_iter().collect();
++        copy.insert("fill", Value::Object(fill));
++        copy.insert("stroke", Value::Null);
++    } else {
++        let stroke: Object = [("color".into(), Value::from(color)), ("width".into(), Value::from(if selected { 3.0 } else { 2.0 })), ("cap".into(), "round".into()), ("join".into(), "round".into()), ("screenSpace".into(), true.into())].into_iter().collect();
++        copy.insert("fill", Value::Null);
++        copy.insert("stroke", Value::Object(stroke));
++    }
++    Value::Object(copy)
++}
++
++/// 🔦️ The outlines of what the selected and then the hovered widgets evaluate to, painted or not unless switched off, with what was read of each drawing.
++fn marked_layers(outputs: &semio_framework_pack_json::Value, roster: &PreviewRoster, prefix: &str) -> (Vec<semio_framework_pack_json::Value>, Vec<(String, DrawingStamp)>) {
++    let (mut layers, mut reads) = (Vec::new(), Vec::new());
++    let Some(marks) = roster.marks.as_ref() else { return (layers, reads) };
++    let mut seen = BTreeSet::new();
++    let hovered = marks.hovered.iter().filter(|widget| !marks.selected.contains(*widget));
++    for (widget, selected) in marks.selected.iter().map(|widget| (widget, true)).chain(hovered.map(|widget| (widget, false))) {
++        if roster.off.contains(widget) {
++            continue;
++        }
++        let Some(out) = outputs.get(widget).and_then(|entry| entry.get("out")) else { continue };
++        let mut slots = Vec::new();
++        collect_drawing_slots(out, "", &mut slots);
++        for (_, handle, drawing) in slots {
++            if seen.insert(handle.to_string()) {
++                reads.push((handle.to_string(), drawing_stamp(handle)));
++                for layer in scene_layers_from_evaluated_drawing(handle, drawing, prefix).iter().filter(|layer| layer.get("id").and_then(semio_framework_pack_json::Value::as_str).is_some_and(|id| !id.ends_with("-note"))) {
++                    layers.push(marked_layer(layer, selected));
++                }
++            }
++        }
++    }
++    (layers, reads)
++}
++
+ /// 🔖️ What the reader holds of one drawing: text bytes, total, omitted shapes and refusal.
+ type DrawingStamp = Option<(usize, Option<usize>, usize, Option<String>)>;
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🎯️pick-marks.test.ts
+@@ -0,0 +1,25 @@
++/** 🎯️ The layers of a pickable preview, read by the canvas host: a click inside the shape selects its node, a click outside clears, and the outline of a selected node is what "zoom to selection" frames. The oracle for "which click is inside" is `d3-polygon`. */
++import { polygonContains } from "d3-polygon";
++import { describe, expect, it } from "vitest";
++import type { CanvasLayerRecord } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🖍️layer-paint/🟦️.ts";
++import { pickSelectArgs } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️local-select/🟦️.ts";
++import { canvasContentBoundsV1, canvasSelectedIdsV1 } from "../../../../../📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧭️navigation/🟦️.ts";
++import fixture from "../🧫️fixtures/🎯️pick-marks/🔣️.json";
++
++const layers = [fixture.meta, fixture.named, fixture.selected] as unknown as CanvasLayerRecord[];
++const ring = fixture.layer.segments.flatMap((segment) => (segment.to ? [segment.to as [number, number]] : []));
++
++describe("pickable preview layers", () => {
++  it("selects the node of the clicked shape and nothing over empty canvas", () => {
++    for (const point of fixture.points as [number, number][]) {
++      const targets = polygonContains(ring, point) ? [{ granularity: "node", id: fixture.named.pickId }] : [];
++      expect(pickSelectArgs(layers, point, 0, "additive")).toEqual({ domainId: fixture.domain, targets: JSON.stringify(targets), merge: "additive", method: "pick" });
++    }
++  });
++
++  it("frames the selected outline as the selection", () => {
++    const selected = canvasSelectedIdsV1(layers);
++    expect([...selected]).toEqual([fixture.selected.id]);
++    expect(canvasContentBoundsV1(layers, selected)).toEqual([0, 0, 10, 10]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🔬️unit/🦀️.rs
+@@ -210,6 +210,7 @@
+             wires: rows(&case, "wires").iter().map(|row| PreviewWire { from: text(row, "from"), from_port: text(row, "fromPort"), to: text(row, "to") }).collect(),
+             off: strings(&case, "off"),
+             on: strings(&case, "on"),
++            marks: None,
+         };
+         let (slots, hidden) = shown_slots(case.get("outputs").expect("outputs"), &roster);
+         assert_eq!(slots.iter().map(|(_, handle, _)| handle.to_string()).collect::<Vec<_>>(), strings(&case, "painted"), "{:?}", case.get("name"));
+@@ -261,4 +262,17 @@
+         assert_eq!((drawing_picture_builds() - before) as f64, row.get("builds").and_then(semio_framework_pack_json::Value::as_f64).unwrap(), "{:?}", row.get("name"));
+         assert_eq!(&*picture, semio_framework_pack_json::to_string(&semio_framework_pack_json::Value::from(evaluated_drawing_layers(evaluation, "kept-picture"))));
+     }
++}
++
++/// 🎯️ A pickable preview names its node targets, leaves selecting to the canvas and outlines the marked shapes as the shared fixture states.
++#[test]
++fn pick_marks_match_the_shared_fixture() {
++    let fixture = semio_framework_pack_json::parse(include_str!("../🧫️fixtures/🎯️pick-marks/🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
++    let text = |key: &str| fixture.get(key).and_then(semio_framework_pack_json::Value::as_str).expect("text");
++    let mut layer = fixture.get("layer").expect("layer").clone();
++    name_pick_target(&mut layer, text("targetPrefix"), text("widget"));
++    assert_eq!(&layer, fixture.get("named").expect("named"));
++    assert_eq!(&pick_meta(text("domain")), fixture.get("meta").expect("meta"));
++    assert_eq!(&marked_layer(&layer, true), fixture.get("selected").expect("selected"));
++    assert_eq!(&marked_layer(&layer, false), fixture.get("hovered").expect("hovered"));
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖼️preview/✏️drawing/🧪️tests/🧫️fixtures/🎯️pick-marks/🔣️.json
+@@ -0,0 +1,254 @@
++{
++  "domain": "graph",
++  "targetPrefix": "generation2d-play-document.widget.",
++  "widget": "rect",
++  "layer": {
++    "id": "generation2d-preview-h1-0",
++    "transform": [
++      1.0,
++      0.0,
++      0.0,
++      1.0,
++      0.0,
++      0.0
++    ],
++    "segments": [
++      {
++        "kind": "move",
++        "to": [
++          0,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          10
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          0,
++          10
++        ]
++      },
++      {
++        "kind": "close"
++      }
++    ],
++    "fill": {
++      "kind": "solid",
++      "color": [
++        0.0,
++        0.0,
++        0.0,
++        1.0
++      ]
++    },
++    "stroke": null
++  },
++  "named": {
++    "id": "generation2d-preview-h1-0",
++    "transform": [
++      1.0,
++      0.0,
++      0.0,
++      1.0,
++      0.0,
++      0.0
++    ],
++    "segments": [
++      {
++        "kind": "move",
++        "to": [
++          0,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          10
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          0,
++          10
++        ]
++      },
++      {
++        "kind": "close"
++      }
++    ],
++    "fill": {
++      "kind": "solid",
++      "color": [
++        0.0,
++        0.0,
++        0.0,
++        1.0
++      ]
++    },
++    "stroke": null,
++    "pickId": "generation2d-play-document.widget.rect"
++  },
++  "meta": {
++    "role": "meta",
++    "pickSelect": true,
++    "pick": {
++      "domainId": "graph",
++      "granularity": "node"
++    },
++    "leftDragPans": true,
++    "hover": false
++  },
++  "selected": {
++    "id": "selected-generation2d-preview-h1-0",
++    "transform": [
++      1.0,
++      0.0,
++      0.0,
++      1.0,
++      0.0,
++      0.0
++    ],
++    "segments": [
++      {
++        "kind": "move",
++        "to": [
++          0,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          10
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          0,
++          10
++        ]
++      },
++      {
++        "kind": "close"
++      }
++    ],
++    "fill": null,
++    "stroke": {
++      "color": [
++        1.0,
++        0.55,
++        0.0,
++        1.0
++      ],
++      "width": 3.0,
++      "cap": "round",
++      "join": "round",
++      "screenSpace": true
++    },
++    "pickId": "generation2d-play-document.widget.rect",
++    "overlay": true,
++    "selected": true
++  },
++  "hovered": {
++    "id": "hovered-generation2d-preview-h1-0",
++    "transform": [
++      1.0,
++      0.0,
++      0.0,
++      1.0,
++      0.0,
++      0.0
++    ],
++    "segments": [
++      {
++        "kind": "move",
++        "to": [
++          0,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          0
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          10,
++          10
++        ]
++      },
++      {
++        "kind": "line",
++        "to": [
++          0,
++          10
++        ]
++      },
++      {
++        "kind": "close"
++      }
++    ],
++    "fill": null,
++    "stroke": {
++      "color": [
++        1.0,
++        0.55,
++        0.0,
++        0.55
++      ],
++      "width": 2.0,
++      "cap": "round",
++      "join": "round",
++      "screenSpace": true
++    },
++    "pickId": "generation2d-play-document.widget.rect",
++    "overlay": true,
++    "selected": false
++  },
++  "points": [
++    [
++      5,
++      5
++    ],
++    [
++      20,
++      20
++    ]
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️local-select/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🎯️local-select/🟦️.ts
+@@ -63,6 +63,12 @@
+   return { domainId: pick.domainId, targets: JSON.stringify(id === undefined ? [] : [{ granularity: pick.granularity, id }]), merge, method: "pick" };
+ }
+ 
++/** 🔦️ The `interactionHover` arguments of an idle pointer at `world` on a canvas that selects on click: the target under it, none over empty canvas or once it left (`null`); `null` on any other canvas. */
++export function pickHoverArgs(layers: readonly CanvasLayerRecord[], world: LocalPoint | null, toleranceWorld: number): { readonly domainId: string; readonly channel: "pointer"; readonly targets: string } | null {
++  const picked = pickSelectArgs(layers, world ?? [Number.NaN, Number.NaN], toleranceWorld, "replace");
++  return picked && { domainId: picked.domainId, channel: "pointer", targets: picked.targets };
++}
++
+ /** 🔺️ Whether `point` lies inside `polygon` (even-odd). */
+ export function polygonHolds(polygon: readonly LocalPoint[], point: LocalPoint): boolean {
+   let inside = false;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🔶️scene/🟦️.tsx
+@@ -154,7 +154,7 @@
+         () => touchAddsToSelectionV1(windowInstanceId) ? "additive" : shellScope?.selection.get(),
+         () => measureWindowChromeInsets(containerRef.current),
+         () => rasterSourcesRef.current,
+-        (args) => dispatch("interactionSelect", args),
++        (args, action = "interactionSelect") => dispatch(action, args),
+       );
+       sessionRef.current = session;
+       demandingSessionRef.current = null;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🗂️layers-session/🟦️.ts
+@@ -13,6 +13,7 @@
+ import { registerGestureLaneV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import { canvasForcedRecordV1, canvasRgbaCssV1, readCanvasSystemColorsV1 } from "../🌓️forced-colors/🟦️.ts";
+ import { countRuntime } from "../../../../../../../../🔨️modules/🎭️actor/🩺️diagnostics/🟦️.ts";
++import { pickHoverArgs } from "../🎯️local-select/🟦️.ts";
+ 
+ //#region 🔖️Canvas2dHost
+ //#region JsonLayersCanvasSession
+@@ -61,6 +62,7 @@
+   private scrolledAt = -Infinity;
+   /** 🔦️ The layer under an idle pointer, highlighted by the host without asking the app. */
+   private hoveredLayerId: string | null = null;
++  private publishedHover = "[]";
+   private lastSample: CanvasPointerSample | null = null;
+   private cancelledGestureAwaitingDown = false;
+   private gestureGhost: readonly Canvas2dGumballGhostShape[] | null = null;
+@@ -80,7 +82,7 @@
+   private readonly readSelectionMode?: () => MergeMode | undefined;
+   private readonly readInsets?: () => Canvas2dFrameInsets | undefined;
+   private readonly readRasterSourcesJson?: () => string | null | undefined;
+-  private readonly onPick?: (args: Record<string, unknown>) => void | Promise<unknown>;
++  private readonly onPick?: (args: Record<string, unknown>, action?: "interactionHover") => void | Promise<unknown>;
+   constructor(
+     readLayersJson: () => string,
+     camera: CanvasCamera,
+@@ -90,7 +92,7 @@
+     readSelectionMode?: () => MergeMode | undefined,
+     readInsets?: () => Canvas2dFrameInsets | undefined,
+     readRasterSourcesJson?: () => string | null | undefined,
+-    onPick?: (args: Record<string, unknown>) => void | Promise<unknown>,
++    onPick?: (args: Record<string, unknown>, action?: "interactionHover") => void | Promise<unknown>,
+   ) {
+     this.onPick = onPick;
+     this.readFraming = readFraming;
+@@ -660,6 +662,7 @@
+   /** 🔦️ Highlights the hit layer under `at` when the app leaves hover to the host (`localSelect` or `hover: false`) and selection is armed. */
+   private hoverLocally(at: readonly [number, number] | null): void {
+     const layers = this.parseLayers();
++    this.publishHover(layers, at);
+     const meta = layers.find((record) => record.role === "meta");
+     const local = at !== null && (meta?.localSelect === true || meta?.hover === false) && (meta.utility ?? "select").startsWith("select");
+     const hit = local ? hitLayerAt(layers, this.worldOf(at[0], at[1]), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1)) : null;
+@@ -668,6 +671,14 @@
+     this.frame.request();
+   }
+ 
++  /** 📣️ Tells an app whose canvas selects on click which target the idle pointer is over, once per change. */
++  private publishHover(layers: readonly CanvasLayerRecord[], at: readonly [number, number] | null): void {
++    const args = pickHoverArgs(layers, at && this.worldOf(at[0], at[1]), LOCAL_PICK_TOLERANCE_PX / (this.camera.zoom || 1));
++    if (!args || args.targets === this.publishedHover) return;
++    this.publishedHover = args.targets;
++    void this.onPick?.(args, "interactionHover");
++  }
++
+   /** 🖱️ Whether a secondary press is canvas input: the app asks for it on its meta layer, or its running gesture takes it. */
+   private takesSecondaryPresses(): boolean {
+     return this.gestureTakesSecondary() || this.parseLayers().some((record) => record.role === "meta" && record.secondaryPresses === true);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👆️pick-select/🟦️.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/👆️pick-select/🟦️.test.ts
+@@ -2,7 +2,7 @@
+ import { polygonContains } from "d3-polygon";
+ import { describe, expect, it } from "vitest";
+ import type { CanvasLayerRecord } from "../../🖍️layer-paint/🟦️.ts";
+-import { pickSelectArgs, picksOnClick } from "../../🎯️local-select/🟦️.ts";
++import { pickHoverArgs, pickSelectArgs, picksOnClick } from "../../🎯️local-select/🟦️.ts";
+ import fixture from "../../🎯️local-select/🧪️tests/🧫️fixtures/👆️pick-select.json";
+ 
+ type Point = [number, number];
+@@ -24,4 +24,13 @@
+     expect(picksOnClick(plain)).toBe(false);
+     expect(pickSelectArgs(plain, [2, 2], 0, "replace")).toBeNull();
+   });
++
++  it("hovers the target a click would select, clears when the pointer leaves and stays silent without the flag", () => {
++    fixture.points.forEach((point, at) => {
++      const targets = fixture.picked[at] ? [{ granularity: "node", id: fixture.picked[at] }] : [];
++      expect(pickHoverArgs(layers, point as Point, 0)).toEqual({ domainId: "graph", channel: "pointer", targets: JSON.stringify(targets) });
++    });
++    expect(pickHoverArgs(layers, null, 0)?.targets).toBe("[]");
++    expect(pickHoverArgs(layers.slice(1), [2, 2], 0)).toBeNull();
++  });
+ });

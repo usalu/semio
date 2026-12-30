@@ -1,0 +1,5 @@
+# Graph outline keyboard acceptance
+
+The production Pages acceptance now starts from the focusable Graph application, tabs to the localized node-list disclosure, opens it with Enter, then tabs to the first authored node. A second Enter must set the graph host's focused-node marker to the exact disclosure row ID. Shift+Tab returns to the disclosure and Space closes it, restoring the row's negative tab index. Active focus, the controlled outline ID, and the localized list and disclosure accessible names are asserted independently of graph paint and persistent selection. The fixture labels are `Node list` and `Knotenliste`.
+
+The existing independent Testing Library keyboard and Lodash pagination evidence is linked in [the component test note](./graph-outline-keyboard.md). The language-neutral Pages fixture matches the actual NodeGraph content catalogue in both locales (20261229T214105735Z-38777-ms3mc1). The updated gate bundles successfully (20261229T214105745Z-38776-fx35pc). The fresh packed browser run, a complete dock-to-Graph journey and assistive-technology speech remain unverified. Historical proof mode does not execute this checkpoint.

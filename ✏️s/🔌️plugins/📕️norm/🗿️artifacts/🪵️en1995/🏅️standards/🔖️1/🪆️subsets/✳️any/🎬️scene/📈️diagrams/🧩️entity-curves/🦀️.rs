@@ -9,6 +9,10 @@ fn leaf(c: &CaseRow, key: &str, unit: &str, step: f64) -> Option<FieldBinding> {
     val(c, key).map(|_| binding(case_binding(c, key), unit, Affine::IDENTITY, step))
 }
 
+fn ratio_text(check: &crate::norm::CheckResult) -> String {
+    scene::projection_kit::compared_text([check], check.utilization, |ratio| format!("{ratio:.3}"))
+}
+
 fn length_axis(en: &str, de: &str, unit: &str, domain: (f64, f64)) -> Axis {
     axis(en, de, QuantityKind::Length, unit, Some(domain), TickRule::Auto)
 }
@@ -70,7 +74,8 @@ struct Apex {
 }
 
 fn apex_of(c: &CaseRow) -> Option<Apex> {
-    Some(Apex { alpha: val(c, "alpha_ap_deg").unwrap_or(0.0).to_radians(), h_ap: val(c, "h_ap")?, r_in: val(c, "r_in")? })
+    let r_in = val(c, "r_in").filter(|r| *r > 0.0)?;
+    Some(Apex { alpha: val(c, "alpha_ap_deg").unwrap_or(0.0).to_radians(), h_ap: val(c, "h_ap")?, r_in })
 }
 
 fn radius_axis(a: &Apex) -> (f64, f64) {
@@ -80,7 +85,7 @@ fn radius_axis(a: &Apex) -> (f64, f64) {
 fn apex_bending(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let (a, t_lam) = (apex_of(c)?, val(c, "t_lam")?);
     let check = worst(report, &c.id, "en1995.t-31.apex_bending");
-    let hr = |r: f64| a.h_ap / (r + 0.5 * a.h_ap);
+    let hr = |r: f64| t::apex_curvature(a.h_ap, r);
     let kl = |r: f64| t::apex_kl(a.alpha, hr(r));
     let kr = |r: f64| t::apex_kr(r, t_lam);
     let u0 = check.map(|k| k.utilization)?;
@@ -96,7 +101,7 @@ fn apex_bending(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
 fn apex_tension(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let a = apex_of(c)?;
     let check = worst(report, &c.id, "en1995.t-32.apex_tension90")?;
-    let kp = |r: f64| t::apex_kp(a.alpha, a.h_ap / (r + 0.5 * a.h_ap));
+    let kp = |r: f64| t::apex_kp_design(a.alpha, t::apex_curvature(a.h_ap, r));
     let range = radius_axis(&a);
     let curve = curves::sample(kp, range.0, range.1, SAMPLES);
     let m = marker("marker-r-in", Vec2::new(a.r_in, kp(a.r_in)), tone_of(Some(check)), format!("r_in = {:.0} mm, k_p = {:.3}", a.r_in, kp(a.r_in)), Some(check.utilization), Some(check.id.clone()), leaf(c, "r_in", "mm", 100.0));
@@ -109,7 +114,7 @@ fn rods(report: &CheckReport, c: &CaseRow, prefix: &str, key: &str, title: (&str
     let n0 = val(c, "n_rods").filter(|n| *n >= 1.0)?;
     let top = (2.0 * n0).max(6.0);
     let curve = curves::sample(|n| check.utilization * n0 / n, 1.0, top, SAMPLES);
-    let m = marker("marker-n-rods", Vec2::new(n0, check.utilization), tone_of(Some(check)), format!("n = {n0:.0}, F_t,90,d / ΣR_ax,d = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), leaf(c, "n_rods", "1", 1.0));
+    let m = marker("marker-n-rods", Vec2::new(n0, check.utilization), tone_of(Some(check)), format!("n = {n0:.0}, F_t,90,d / ΣR_ax,d = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), leaf(c, "n_rods", "1", 1.0));
     let series = vec![polyline("reinforcement", "F_t,90,d / ΣR_ax,d", "F_t,90,d / ΣR_ax,d", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (1.0, top), 1.0)];
     let twin = vec![column("Number of rods", "Anzahl Stäbe", "1", xs(&curve)), column("Utilisation", "Ausnutzung", "1", ys(&curve))];
     Some(diagram(c, key, title, description, vec![axis("Number of rods n", "Anzahl Stäbe n", QuantityKind::Dimensionless, "1", Some((1.0, top)), TickRule::Auto), ratio_axis("Utilisation", "Ausnutzung", None)], series, vec![m], twin))
@@ -117,6 +122,9 @@ fn rods(report: &CheckReport, c: &CaseRow, prefix: &str, key: &str, title: (&str
 
 fn notch_depth(document: &En1995Snapshot, report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let p = t::notch_probe(&t::case_input(document.annex, &DesignCase::from(c))).ok()?;
+    if !(p.h > 0.0) {
+        return None;
+    }
     let top = 0.7 * p.h;
     let depth0 = (p.h - p.hef).clamp(0.0, top);
     let kv = |d: f64| p.kv(1.0 - d / p.h);
@@ -132,14 +140,14 @@ fn notch_depth(document: &En1995Snapshot, report: &CheckReport, c: &CaseRow) -> 
         twin.push(column("Shear utilisation", "Schubausnutzung", "1", ys(&utilisation)));
     }
     if document.annex == crate::norm::AnnexChoice::De {
-        series.push(vertical("na-depth", &format!("NA-DE: h_ef ≥ {} h", t::NOTCH_NA_MIN_RATIO), &format!("NA-DE: h_ef ≥ {} h", format!("{}", t::NOTCH_NA_MIN_RATIO).replace('.', ",")), (1.0 - t::NOTCH_NA_MIN_RATIO) * p.h, 3.0));
+        series.push(vertical("na-depth", &format!("NA-DE: h_ef ≥ {} h", t::notch_na_min_ratio()), &format!("NA-DE: h_ef ≥ {} h", t::decimal_comma(t::notch_na_min_ratio())), (1.0 - t::notch_na_min_ratio()) * p.h, 3.0));
     }
     Some(diagram(c, "case-notch-depth", ("Notch: k_v over the notch depth", "Ausklinkung: k_v über der Ausklinkungstiefe"), ("k_v of EN 1995-1-1 (6.62) and the shear utilisation at the notch over the notch depth a = h − h_ef with the limit 1 (k_v never exceeds 1); the marker drags the depth.", "k_v nach EN 1995-1-1 (6.62) und Schubausnutzung an der Ausklinkung über der Ausklinkungstiefe a = h − h_ef mit der Grenze 1 (k_v überschreitet 1 nie); der Marker ändert die Tiefe."), vec![length_axis("Notch depth a", "Ausklinkungstiefe a", "mm", (0.0, top)), ratio_axis("Factor and utilisation", "Beiwert und Ausnutzung", Some((0.0, 3.0)))], series, vec![m], twin))
 }
 
 fn notch_reinforcement(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let check = worst(report, &c.id, "en1995.t-46.")?;
-    let (h, hef) = (val(c, "h")?, val(c, "h_ef")?);
+    let (h, hef) = (val(c, "h").filter(|h| *h > 0.0)?, val(c, "h_ef")?);
     let ft0 = t::notch_ft90(1.0, hef / h);
     if ft0 <= 1e-12 {
         return None;
@@ -147,7 +155,7 @@ fn notch_reinforcement(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let top = 0.7 * h;
     let depth0 = (h - hef).clamp(0.0, top);
     let curve = curves::sample(|d| check.utilization * t::notch_ft90(1.0, 1.0 - d / h) / ft0, 0.0, top, SAMPLES);
-    let m = marker("marker-depth", Vec2::new(depth0, check.utilization), tone_of(Some(check)), format!("a = {depth0:.0} mm, F_t,90,d / ΣR_ax,d = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), Some(binding(case_binding(c, "h_ef"), "mm", Affine { base: h, k: -1.0 }, 1.0)));
+    let m = marker("marker-depth", Vec2::new(depth0, check.utilization), tone_of(Some(check)), format!("a = {depth0:.0} mm, F_t,90,d / ΣR_ax,d = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), Some(binding(case_binding(c, "h_ef"), "mm", Affine { base: h, k: -1.0 }, 1.0)));
     let series = vec![polyline("reinforcement", "F_t,90,d / ΣR_ax,d", "F_t,90,d / ΣR_ax,d", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0)];
     let twin = vec![column("Notch depth a", "Ausklinkungstiefe a", "mm", xs(&curve)), column("Utilisation", "Ausnutzung", "1", ys(&curve))];
     Some(diagram(c, "case-notch-reinforcement", ("Reinforced notch over the notch depth", "Verstärkte Ausklinkung über der Ausklinkungstiefe"), ("Tension force F_t,90,d = 1.3 V_d [3(1 − α)² − 2(1 − α)³] against the withdrawal resistance of the rods (NCI to EN 1995-1-1 6.5.2) over the notch depth a; the marker drags the depth.", "Zugkraft F_t,90,d = 1,3 V_d [3(1 − α)² − 2(1 − α)³] gegen den Ausziehwiderstand der Stäbe (NCI zu EN 1995-1-1 6.5.2) über der Ausklinkungstiefe a; der Marker ändert die Tiefe."), vec![length_axis("Notch depth a", "Ausklinkungstiefe a", "mm", (0.0, top)), ratio_axis("Utilisation", "Ausnutzung", None)], series, vec![m], twin))
@@ -161,23 +169,23 @@ fn hole_net(report: &CheckReport, c: &CaseRow) -> Option<Diagram2d> {
     let top = 0.3 * h;
     let u = |d: f64| (check.utilization * net(d0) / net(d)).min(3.0);
     let curve = curves::sample(u, 0.0, top, SAMPLES);
-    let m = marker("marker-hole-d", Vec2::new(d0.min(top), u(d0.min(top))), tone_of(Some(check)), format!("d = {d0:.0} mm, N_t,d / (A_net f_t,0,d) = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), leaf(c, "hole_d", "mm", 1.0));
-    let series = vec![polyline("net-section", "N_t,d / (A_net f_t,0,d)", "N_t,d / (A_net f_t,0,d)", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0), vertical("hole-limit", &format!("d ≤ {} h (NCI)", t::HOLE_LIMIT_RATIO), &format!("d ≤ {} h (NCI)", format!("{}", t::HOLE_LIMIT_RATIO).replace('.', ",")), t::HOLE_LIMIT_RATIO * h, 3.0)];
+    let m = marker("marker-hole-d", Vec2::new(d0.min(top), u(d0.min(top))), tone_of(Some(check)), format!("d = {d0:.0} mm, N_t,d / (A_net f_t,0,d) = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), leaf(c, "hole_d", "mm", 1.0));
+    let series = vec![polyline("net-section", "N_t,d / (A_net f_t,0,d)", "N_t,d / (A_net f_t,0,d)", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0), vertical("hole-limit", &format!("d ≤ {} h (NCI)", t::hole_limit_ratio()), &format!("d ≤ {} h (NCI)", t::decimal_comma(t::hole_limit_ratio())), t::hole_limit_ratio() * h, 3.0)];
     let twin = vec![column("Hole diameter d", "Lochdurchmesser d", "mm", xs(&curve)), column("Net-section utilisation", "Ausnutzung des Nettoquerschnitts", "1", ys(&curve))];
     Some(diagram(c, "case-hole-net", ("Hole: net-section utilisation over the diameter", "Loch: Ausnutzung des Nettoquerschnitts über dem Durchmesser"), ("Tension utilisation of the net section A_net = b (h − n d) (EN 1995-1-1 5.2) over the hole diameter d with the hole limit of the NCI; the marker drags the diameter.", "Zugausnutzung des Nettoquerschnitts A_net = b (h − n d) (EN 1995-1-1 5.2) über dem Lochdurchmesser d mit der Lochgrenze des NCI; der Marker ändert den Durchmesser."), vec![length_axis("Hole diameter d", "Lochdurchmesser d", "mm", (0.0, top)), ratio_axis("Utilisation", "Ausnutzung", Some((0.0, 3.0)))], series, vec![m], twin))
 }
 
 /// 📊️ The utilisation of every check of a member as bars (bending, shear, bearing, tension, buckling, notch, fire, bridge, material), one bar per check with the limit 1, with a marker bound to the check it shows.
 pub(super) fn member_results(report: &CheckReport, m: &TimberMember) -> Option<Diagram2d> {
-    let rows: Vec<(&str, f64, String, String)> = report.checks.iter().filter(|k| k.subject.entity_id == m.id && k.utilization.is_finite() && k.utilization > 0.0).map(|k| (k.id.as_str(), k.utilization, k.title.en.clone(), k.title.de.clone())).collect();
+    let rows: Vec<(&str, f64, String, String, Tone)> = report.checks.iter().filter(|k| k.subject.entity_id == m.id && k.rated_utilisation().is_some()).map(|k| (k.id.as_str(), k.utilization, k.title.en.clone(), k.title.de.clone(), scene::verdict_tone(k.status, k.utilization))).collect();
     if rows.is_empty() {
         return None;
     }
     let n = rows.len() as f64;
     let top = rows.iter().map(|r| r.1).fold(1.2_f64, f64::max);
-    let mut series: Vec<Series> = rows.iter().enumerate().map(|(i, (_, ratio, en, de))| bar(&format!("result-{i}"), en, de, i as f64 + 0.6, i as f64 + 1.4, *ratio, utilisation_tone(*ratio))).collect();
+    let mut series: Vec<Series> = rows.iter().enumerate().map(|(i, (_, ratio, en, de, tone))| bar(&format!("result-{i}"), en, de, i as f64 + 0.6, i as f64 + 1.4, *ratio, *tone)).collect();
     series.push(limit("limit", "Utilisation 1", "Ausnutzung 1", (0.4, n + 0.6), 1.0));
-    let markers = rows.iter().enumerate().map(|(i, (id, ratio, en, de))| Marker { id: format!("marker-result-{i}"), at: Vec2::new(i as f64 + 1.0, *ratio), shape: MarkerShape::Diamond, tone: utilisation_tone(*ratio), label: loc(&format!("{en}: {:.0} %", ratio * 100.0), &format!("{de}: {:.0} %", ratio * 100.0)), utilisation: Some(*ratio), bound_check: Some((*id).to_string()), binding: None }).collect();
+    let markers = rows.iter().enumerate().map(|(i, (id, ratio, en, de, tone))| Marker { id: format!("marker-result-{i}"), at: Vec2::new(i as f64 + 1.0, *ratio), shape: MarkerShape::Diamond, tone: *tone, label: loc(&format!("{en}: {:.0} %", ratio * 100.0), &format!("{de}: {:.0} %", ratio * 100.0)), utilisation: Some(*ratio), bound_check: Some((*id).to_string()), binding: None }).collect();
     Some(Diagram2d {
         id: format!("member-results:{}", m.id),
         title: loc(&format!("Utilisation of every check – {}", m.label_en), &format!("Ausnutzung jedes Nachweises – {}", m.label_de)),
@@ -202,7 +210,7 @@ pub(super) fn bridge_fatigue(report: &CheckReport, m: &TimberMember) -> Option<D
     let u0 = check.utilization;
     let hi = (1.2 * life / u0.clamp(0.3, 1.0)).max(1.5 * life);
     let curve = curves::sample(|years| u0 * years / life, 0.0, hi, SAMPLES);
-    let marker = Marker { id: "marker-life".into(), at: Vec2::new(life, u0), shape: MarkerShape::Diamond, tone: tone_of(Some(check)), label: loc(&format!("t_L = {life:.0} a, D = {u0:.3}"), &format!("t_L = {life:.0} a, D = {u0:.3}")), utilisation: Some(u0), bound_check: Some(check.id.clone()), binding: Some(binding(format!("members[id={}].bridgeTLYears", m.id), "a", Affine::IDENTITY, 1.0)) };
+    let marker = Marker { id: "marker-life".into(), at: Vec2::new(life, u0), shape: MarkerShape::Diamond, tone: tone_of(Some(check)), label: { let damage = ratio_text(check); loc(&format!("t_L = {life:.0} a, D = {damage}"), &format!("t_L = {life:.0} a, D = {}", semio_s_plugin_norm_compliance::german_number(&damage))) }, utilisation: Some(u0), bound_check: Some(check.id.clone()), binding: Some(binding(format!("members[id={}].bridgeTLYears", m.id), "a", Affine::IDENTITY, 1.0)) };
     let series = vec![polyline("miner", "Miner sum D", "Miner-Summe D", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "D = 1", "D = 1", (0.0, hi), 1.0)];
     Some(Diagram2d {
         id: format!("fatigue:{}", m.id),

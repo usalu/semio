@@ -1,0 +1,8 @@
+[
+  { "name": "single restored plan", "windows": [{"id":"p1","kind":"plan"},{"id":"s","kind":"sheet"}], "recent": ["s"], "kind":"plan", "expected":"p1" },
+  { "name": "ambiguous initial plans", "windows": [{"id":"p1","kind":"plan"},{"id":"p2","kind":"plan"}], "recent": [], "kind":"plan", "expected":null },
+  { "name": "sheet focus preserves latest plan", "windows": [{"id":"p1","kind":"plan"},{"id":"p2","kind":"plan"},{"id":"s","kind":"sheet"}], "recent": ["s","p2","p1"], "kind":"plan", "expected":"p2" },
+  { "name": "restored history skips closed plan", "windows": [{"id":"p1","kind":"plan"},{"id":"p2","kind":"plan"}], "recent": ["closed","p1","p2"], "kind":"plan", "expected":"p1" },
+  { "name": "closed focused plan falls to prior", "windows": [{"id":"p1","kind":"plan"},{"id":"s","kind":"sheet"}], "recent": ["s","p2","p1"], "kind":"plan", "expected":"p1" },
+  { "name": "no matching window", "windows": [{"id":"s","kind":"sheet"}], "recent": ["s"], "kind":"plan", "expected":null }
+]

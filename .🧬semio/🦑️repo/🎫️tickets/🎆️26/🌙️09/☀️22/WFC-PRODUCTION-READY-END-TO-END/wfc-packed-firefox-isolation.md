@@ -1,0 +1,9 @@
+# Packed Firefox launch isolation
+
+The smoke, axe and startup runners use one nonpersistent Playwright launch helper. On macOS Firefox only, each launch creates private application-data and cache directories beneath this ticket's generated directory and passes their paths to the browser child as `MOZ_APP_DATA` and `MOZ_LOCAL_APP_DATA`. The helper removes them on launch failure, browser disconnection or normal process exit. It leaves the parent's environment unchanged. Other platforms and Chromium/WebKit retain their earlier launch options, including the Chromium Chrome-channel fallback. Receipt pinning and site-host verification were not changed.
+
+Mozilla's [macOS 27 command-line launch report](https://bugzilla.mozilla.org/show_bug.cgi?id=2060476) documents the profile-system startup failure and identifies it as a duplicate of [the profile access fix](https://bugzilla.mozilla.org/show_bug.cgi?id=2069536), which tracks Firefox 158 as fixed. This is relevant context, not proof that every startup failure has that cause.
+
+The three mocked launch tests passed (run 20261229T150343006Z-76921-brurqw); they cover child-only environment, distinct data/cache paths, cleanup after disconnection and launch failure, and unchanged non-Darwin/other-browser options. The new nonpersistent synthetic Firefox control uses the same helper and passed its synthetic page title and button interaction with an explicitly reserved 512 MiB capacity slot (run 20261229T150459384Z-82712-a08cks). No helper-owned temporary directories remained afterward. The earlier successful isolated Firefox control was run by the release owner as 20261229T150052494Z-63800-v9ddes. Neither control exercises a WFC candidate; none is currently available.
+
+A separate mock launch allowed the process to exit without a browser disconnection; its exact generated directory was absent afterward (run 20261229T150540342Z-85878-1p97bx).

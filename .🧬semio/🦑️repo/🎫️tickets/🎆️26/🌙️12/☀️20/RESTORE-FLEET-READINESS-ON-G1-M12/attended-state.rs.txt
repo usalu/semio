@@ -1,0 +1,89 @@
+//! 🧾 Immutable local attended-state receipt; it does not release a hold.
+use serde_json::Value;
+use std::{fs, io::{self, Read, Write}, path::Path, sync::atomic::{AtomicU64, Ordering}};
+
+static NEXT: AtomicU64 = AtomicU64::new(0);
+const NAME: &str = "attended-state.json";
+
+/// 🔐 External authority must independently verify every referenced proof.
+pub trait Verifier { fn verify(&self, record: &Value) -> io::Result<()>; }
+
+fn invalid() -> io::Error { io::Error::other("invalid attended-state receipt") }
+fn digest(value: &Value) -> bool { value.as_str().is_some_and(|s| s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))) }
+fn valid(value: &Value) -> bool {
+    value.as_object().is_some_and(|row| row.len() == 6 && row.get("version").and_then(Value::as_u64) == Some(1) && ["ownerGeneration", "cutPointerSha256", "custodySha256", "markerSha256", "witnessSha256"].iter().all(|key| row.get(*key).is_some_and(digest)))
+}
+fn canonical(value: &Value) -> io::Result<Vec<u8>> {
+    let rows = value.as_object().ok_or_else(invalid)?;
+    let ordered: std::collections::BTreeMap<&str, &Value> = rows.iter().map(|(key, value)| (key.as_str(), value)).collect();
+    serde_json::to_vec(&ordered).map_err(|_| invalid())
+}
+fn directory(root: &Path) -> io::Result<std::path::PathBuf> {
+    let path = root.join(".cache").join("f");
+    if !fs::symlink_metadata(&path)?.file_type().is_dir() { return Err(invalid()); }
+    Ok(path)
+}
+
+/// 🔎 Reads only the syntactic local record; it conveys no proof or release authority.
+pub fn inspect_unverified(root: &Path) -> io::Result<Option<Value>> {
+    let path = directory(root)?.join(NAME);
+    match fs::symlink_metadata(&path) {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+        Ok(meta) if !meta.file_type().is_file() || meta.len() > 4096 => return Err(invalid()),
+        Ok(_) => {}
+    }
+    let mut bytes = Vec::new();
+    fs::File::open(&path)?.take(4097).read_to_end(&mut bytes)?;
+    if bytes.len() > 4096 { return Err(invalid()); }
+    let value: Value = serde_json::from_slice(&bytes).map_err(|_| invalid())?;
+    if !valid(&value) || canonical(&value)? != bytes { return Err(invalid()); }
+    Ok(Some(value))
+}
+
+/// ✅ Reads only when the independent verifier accepts the entire bound record.
+pub fn read_verified(root: &Path, verifier: &impl Verifier) -> io::Result<Option<Value>> {
+    let value = inspect_unverified(root)?;
+    if let Some(record) = &value { verifier.verify(record)?; }
+    Ok(value)
+}
+
+/// 💾 Writes a verified, create-only durable record without replacing an earlier receipt.
+pub fn write_verified(root: &Path, record: &Value, verifier: &impl Verifier) -> io::Result<()> {
+    if !valid(record) { return Err(invalid()); }
+    verifier.verify(record)?;
+    let base = directory(root)?;
+    let stage = base.join(format!(".attended-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    let target = base.join(NAME);
+    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(&stage)?;
+    (|| {
+        file.write_all(&canonical(record)?)?;
+        file.sync_all()?;
+        fs::hard_link(&stage, &target)?;
+        semio_framework_replica_journal::blob::barrier(&base)?;
+        Ok(())
+    })()
+}
+
+/// 🧪 Test value constructor; not a proof.
+#[cfg(test)]
+fn sample() -> Value { serde_json::json!({"version":1,"ownerGeneration":"a".repeat(64),"cutPointerSha256":"b".repeat(64),"custodySha256":"c".repeat(64),"markerSha256":"d".repeat(64),"witnessSha256":"e".repeat(64)}) }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    struct Fake;
+    impl Verifier for Fake { fn verify(&self, _: &Value) -> io::Result<()> { Ok(()) } }
+    #[test]
+    fn restart_and_truncated_record_fail_closed() {
+        let parent = std::env::var_os("SEMIO_TEST_SCRATCH").expect("ticket scratch required");
+        let root = std::path::PathBuf::from(parent).join(format!("attended-{}", std::process::id()));
+        fs::create_dir_all(root.join(".cache/f")).unwrap();
+        write_verified(&root, &sample(), &Fake).unwrap();
+        assert_eq!(read_verified(&root, &Fake).unwrap(), Some(sample()));
+        assert!(write_verified(&root, &sample(), &Fake).is_err());
+        fs::write(root.join(".cache/f").join(NAME), b"{").unwrap();
+        assert!(read_verified(&root, &Fake).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+}

@@ -1,0 +1,5 @@
+# Rel45 queue observation
+
+Read-only repo capacity status after the 10:35/10:36 samples reported fresh normal host pressure, calm warden, 717 MiB summary headroom, 11 grants and five waiters. The full report separately evaluated Rel45 PID 50430 as needing 512 MiB with a 304 MiB shortfall, i.e. 208 MiB spare in that waiter evaluation. Thus summary headroom is not a reservation or the same as the per-waiter admission result. The report also listed native Cargo PID 54967 needing 958 MiB and catalog PID 47046 needing 1,024 MiB; a newer unit growth request needed 1,686 MiB. The interactive ad320f/PID 34050 remained a listed waiter. The report stated no deadlocks. Queue state and host samples change; these figures are one observation, not future availability.
+
+No evidence here establishes a stale request, owner abandonment, hysteresis mechanism, or permission to interrupt any process. The supported next diagnosis is to compare successive full capacity evaluations and ask the actual owner about a request only if its independently verified lifecycle warrants it; no process was signaled and no queue or policy was changed.

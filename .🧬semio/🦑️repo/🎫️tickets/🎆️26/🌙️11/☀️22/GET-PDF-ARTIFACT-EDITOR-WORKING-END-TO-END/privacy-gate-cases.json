@@ -1,0 +1,334 @@
+[
+  {
+    "name": "healthy",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": true
+  },
+  {
+    "name": "unchecked PDF",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": null,
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "closed context fault",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": true,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "incomplete observation",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 0,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "unsafe request",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:unsafe": 8
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 8
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "silent external request",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:external:safe": 8
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "inconsistent counter",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 7,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "discarded request",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 1,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "unknown bucket",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 7,
+              "unobserved:site:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "unverified phase",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "failedPhase": "open",
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "unexpected retained URL",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 5,
+              "worker:site:safe": 2,
+              "worker:local-resource:safe": 1
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "url": "http://example.test/secret",
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  },
+  {
+    "name": "invented count",
+    "verdict": [
+      {
+        "step": "neutral PDF open edit save has no observed nonlocal or unsafe requests",
+        "pass": true,
+        "evidence": {
+          "contextCloseFailed": false,
+          "readers": "pypdf and PyMuPDF",
+          "network": {
+            "counts": {
+              "page:site:safe": 8,
+              "worker:site:safe": 0
+            },
+            "total": 8,
+            "dropped": 0,
+            "workers": 1,
+            "malformed": 0,
+            "observationErrors": 0,
+            "disallowed": 0
+          },
+          "coverage": "page and page-attached dedicated worker CDP request events only"
+        }
+      }
+    ],
+    "expected": false
+  }
+]

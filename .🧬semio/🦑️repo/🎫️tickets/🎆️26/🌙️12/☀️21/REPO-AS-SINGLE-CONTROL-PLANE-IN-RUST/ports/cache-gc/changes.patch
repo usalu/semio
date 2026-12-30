@@ -1,0 +1,12 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index bffaec0..f8f6f8b 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -923,6 +923,7 @@ members = [
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📋️report/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚖️cache-gc-decision/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔭️cache-gc-reader/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/🎬️tasks/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/📦️packages/🦀️rust",

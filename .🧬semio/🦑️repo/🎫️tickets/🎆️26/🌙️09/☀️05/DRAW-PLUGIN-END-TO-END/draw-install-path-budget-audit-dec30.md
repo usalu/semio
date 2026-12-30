@@ -1,0 +1,7 @@
+# Pages installation path budget
+
+`verify-pages-inventory-dec28.py` measures candidate paths against the candidate root. The ticket promotion plan does not check the destination path budget. Native installation additionally checks `<destination>.publishing/new/<path>`, `<destination>.publishing/old/<path>` and journal names (`🚚️distribution/🌐️static-site/📤️installation/🟦️.ts:21–24`). A candidate can therefore pass the ticket checks but be refused at install planning if a staged path exceeds 256 UTF-16 code units. This does not establish that the current Draw destination actually exceeds the budget.
+
+The existing native fixture `🌐️static-site/🧪️tests/🟦️.ts:415–432` checks this boundary. A candidate-free cross-check of the ticket plan and native installation guard at the 256/257-unit edges, including supplementary-plane characters, can establish agreement before a production candidate is available. No browser, build or Pages write was performed.
+
+The ticket promotion inspector now checks the canonical destination and its `new`, `old`, journal and marker paths against the 256 UTF-16-unit limit, covering the candidate and present owned destination paths. Five neutral ASCII and supplementary-character boundary cases passed against the native guard (`20261230T040540331Z-42529-zkcv1b`) and ticket implementation (`20261230T040600779Z-53202-h30cvz`); the initial missing gate was red. Existing tree and custody fixtures passed after the final change (`20261230T040618655Z-62314-8mw2fv`, `20261230T040618655Z-62313-ot7fsk`). No live Pages files were touched.

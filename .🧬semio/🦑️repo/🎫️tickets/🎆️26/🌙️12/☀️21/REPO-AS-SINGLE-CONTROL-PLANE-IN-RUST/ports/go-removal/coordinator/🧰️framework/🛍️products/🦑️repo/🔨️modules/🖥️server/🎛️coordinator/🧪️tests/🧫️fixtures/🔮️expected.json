@@ -1,0 +1,96 @@
+{
+  "append": {
+    "checksums": [
+      "6d6e63ada99d3b4b6ed21114f00421e3c0bb6d480c830351f4b7f323c6fa82ec",
+      "d8e34ed98a7553fb2a63a1fa0757f38309d7767407dcf7ca62f559174c1862d4",
+      "c2052a124113293f5f44347d37236898de8aaa36705131091df75e1b3797e4d3"
+    ],
+    "log": "{\"stream\":\"coordinator\",\"sequence\":1,\"id\":\"evt-1\",\"generation\":7,\"type\":\"ticket.recorded\",\"payload\":{\"id\":\"T-1\",\"status\":\"open\"},\"checksum\":\"6d6e63ada99d3b4b6ed21114f00421e3c0bb6d480c830351f4b7f323c6fa82ec\"}\n{\"stream\":\"coordinator\",\"sequence\":2,\"id\":\"evt-2\",\"generation\":1,\"type\":\"warnings.recorded\",\"payload\":{\"warnings\":[]},\"checksum\":\"d8e34ed98a7553fb2a63a1fa0757f38309d7767407dcf7ca62f559174c1862d4\"}\n{\"stream\":\"coordinator\",\"sequence\":3,\"id\":\"evt-3\",\"generation\":2,\"type\":\"claim.recorded\",\"payload\":{\"at\":\"2026-09-06T00:00:00Z\",\"claim_type\":\"touched\",\"scope_id\":\"s-1\",\"ticket_id\":\"T-1\"},\"checksum\":\"c2052a124113293f5f44347d37236898de8aaa36705131091df75e1b3797e4d3\"}\n"
+  },
+  "routes": [
+    {
+      "name": "health",
+      "status": 200
+    },
+    {
+      "name": "tickets-empty",
+      "status": 200
+    },
+    {
+      "name": "ticket-open",
+      "status": 200
+    },
+    {
+      "name": "ticket-detail",
+      "status": 200
+    },
+    {
+      "name": "tickets-open",
+      "status": 200
+    },
+    {
+      "name": "ticket-close",
+      "status": 200
+    },
+    {
+      "name": "tickets-closed",
+      "status": 200
+    },
+    {
+      "name": "ticket-reopen",
+      "status": 200
+    },
+    {
+      "name": "ticket-open-without-title",
+      "status": 400
+    },
+    {
+      "name": "ticket-close-without-summary",
+      "status": 400
+    },
+    {
+      "name": "ticket-reopen-without-prompt",
+      "status": 400
+    },
+    {
+      "name": "ticket-missing",
+      "status": 404
+    },
+    {
+      "name": "warnings",
+      "status": 200
+    },
+    {
+      "name": "breachs",
+      "status": 200
+    },
+    {
+      "name": "events",
+      "status": 200
+    },
+    {
+      "name": "events-v1",
+      "status": 200
+    },
+    {
+      "name": "events-without-kind",
+      "status": 200
+    },
+    {
+      "name": "webhook-push",
+      "status": 200
+    },
+    {
+      "name": "health-wrong-method",
+      "status": 405
+    },
+    {
+      "name": "events-wrong-method",
+      "status": 405
+    },
+    {
+      "name": "tickets-wrong-method",
+      "status": 405
+    }
+  ]
+}

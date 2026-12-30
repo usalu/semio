@@ -1,0 +1,1733 @@
+{
+ "buildPause": [
+  {
+   "id": "ndp.en1995.bridge.pedestrian-vertical-low",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "numerator of a_vert, f_1 up to 2.5 Hz",
+   "recommended": 200.0,
+   "naDe": 200.0,
+   "unit": "N",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "numerator of a_vert, f_1 up to 2.5 Hz = 200.0 N",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.pedestrian-vertical-high",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "numerator of a_vert, f_1 above 2.5 Hz",
+   "recommended": 100.0,
+   "naDe": 100.0,
+   "unit": "N",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "numerator of a_vert, f_1 above 2.5 Hz = 100.0 N",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.pedestrian-vertical-step",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "frequency between the two numerators of a_vert",
+   "recommended": 2.5,
+   "naDe": 2.5,
+   "unit": "Hz",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "frequency between the two numerators of a_vert = 2.5 Hz",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.pedestrian-horizontal",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "numerator of a_hor",
+   "recommended": 50.0,
+   "naDe": 50.0,
+   "unit": "N",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "numerator of a_hor = 50.0 N",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.crowd-share-vertical",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "crowd factor of a_vert,n",
+   "recommended": 0.23,
+   "naDe": 0.23,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "crowd factor of a_vert,n = 0.23",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.crowd-share-horizontal",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex B",
+   "symbol": "crowd factor of a_hor,n",
+   "recommended": 0.18,
+   "naDe": 0.18,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex B"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "crowd factor of a_hor,n = 0.18",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.damping",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "7",
+   "symbol": "damping ratio of a bridge without mechanical joints",
+   "recommended": 0.01,
+   "naDe": 0.01,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "7"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "damping ratio of a bridge without mechanical joints = 0.01",
+   "evidence": "UNVERIFIED: found in the code (timber, bridge member) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.damping-joints",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "7",
+   "symbol": "damping ratio of a bridge with mechanical joints",
+   "recommended": 0.015,
+   "naDe": 0.015,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "7"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "damping ratio of a bridge with mechanical joints = 0.015",
+   "evidence": "UNVERIFIED: found in the code (bridges) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bridge.w-divisor",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "7",
+   "symbol": "bridge deflection limit L/n",
+   "recommended": 400.0,
+   "naDe": 400.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "7"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bridge deflection limit L/n = 400.0",
+   "evidence": "UNVERIFIED: found in the code (timber, bridge member) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fatigue.miner-limit",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex A",
+   "symbol": "limit of the damage sum D",
+   "recommended": 1.0,
+   "naDe": 1.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex A"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "limit of the damage sum D = 1.0",
+   "evidence": "UNVERIFIED: found in the code (bridges and timber, bridge member) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fatigue.crowd-share",
+   "code": "EN 1995",
+   "part": "2",
+   "clause": "Annex A",
+   "symbol": "share of the crowd load in the fatigue load",
+   "recommended": 0.4,
+   "naDe": 0.4,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex A"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "share of the crowd load in the fatigue load = 0.4",
+   "evidence": "UNVERIFIED: found in the code (timber, bridge member) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.notch.min-depth-ratio",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "6.5.2",
+   "symbol": "least h_ef/h of an unreinforced notch",
+   "recommended": null,
+   "naDe": 0.5,
+   "unit": "",
+   "source": {
+    "document": "DIN EN 1995-1-1/NA",
+    "edition": "to be recorded at verification",
+    "locator": "6.5.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "least h_ef/h of an unreinforced notch = 0.5",
+   "evidence": "UNVERIFIED: found in the code (varying-sections) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.notch.max-distance-ratio",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "6.5.2",
+   "symbol": "largest x/h of an unreinforced notch",
+   "recommended": null,
+   "naDe": 0.4,
+   "unit": "",
+   "source": {
+    "document": "DIN EN 1995-1-1/NA",
+    "edition": "to be recorded at verification",
+    "locator": "6.5.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "largest x/h of an unreinforced notch = 0.4",
+   "evidence": "UNVERIFIED: found in the code (varying-sections) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.hole.max-depth-ratio",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "6.7",
+   "symbol": "largest d/h of an unreinforced hole",
+   "recommended": null,
+   "naDe": 0.15,
+   "unit": "",
+   "source": {
+    "document": "DIN EN 1995-1-1/NA",
+    "edition": "to be recorded at verification",
+    "locator": "6.7"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "largest d/h of an unreinforced hole = 0.15",
+   "evidence": "UNVERIFIED: found in the code (cross-sections) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.w-fin-gross-divisor",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "7.2",
+   "symbol": "w_fin limit L/n",
+   "recommended": 150.0,
+   "naDe": 150.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "7.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "w_fin limit L/n = 150.0",
+   "evidence": "UNVERIFIED: found in the code (serviceability) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.floor.velocity-b",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "7.3.3",
+   "symbol": "b of the velocity limit b^(f_1 zeta - 1)",
+   "recommended": 100.0,
+   "naDe": 100.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "7.3.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "b of the velocity limit b^(f_1 zeta - 1) = 100.0",
+   "evidence": "UNVERIFIED: found in the code (serviceability) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.floor.damping",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "7.3.3",
+   "symbol": "modal damping ratio zeta",
+   "recommended": 0.01,
+   "naDe": 0.01,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "7.3.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "modal damping ratio zeta = 0.01",
+   "evidence": "UNVERIFIED: found in the code (serviceability) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.connection-k-fi.timber",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "2.3",
+   "symbol": "k_fi of connections with side members of wood",
+   "recommended": 1.15,
+   "naDe": 1.15,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "2.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "k_fi of connections with side members of wood = 1.15",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.connection-k-fi.steel",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "2.3",
+   "symbol": "k_fi of connections with external steel plates",
+   "recommended": 1.05,
+   "naDe": 1.05,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "2.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "k_fi of connections with external steel plates = 1.05",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.k-flux",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "6.2.1",
+   "symbol": "k_flux of the additional edge distance a_fi",
+   "recommended": 1.5,
+   "naDe": 1.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "6.2.1"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "k_flux of the additional edge distance a_fi = 1.5",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.cladding-slope",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "3.4.3.3",
+   "symbol": "t_ch = a h_p - b, factor a",
+   "recommended": 2.8,
+   "naDe": 2.8,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "3.4.3.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "t_ch = a h_p - b, factor a = 2.8",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.cladding-offset",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "3.4.3.3",
+   "symbol": "t_ch = a h_p - b, offset b",
+   "recommended": 14.0,
+   "naDe": 14.0,
+   "unit": "min",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "3.4.3.3"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "t_ch = a h_p - b, offset b = 14.0 min",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.cladding-type-a-share",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "3.4.3.4",
+   "symbol": "t_f/t_ch of gypsum boards type A",
+   "recommended": 0.8,
+   "naDe": 0.8,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "3.4.3.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "t_f/t_ch of gypsum boards type A = 0.8",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.insulation-factor",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "Annex E",
+   "symbol": "t_prot of insulation, factor a of a h^n",
+   "recommended": 0.5,
+   "naDe": 0.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex E"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "t_prot of insulation, factor a of a h^n = 0.5",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.fire.insulation-exponent",
+   "code": "EN 1995",
+   "part": "1-2",
+   "clause": "Annex E",
+   "symbol": "t_prot of insulation, exponent n of a h^n",
+   "recommended": 1.4,
+   "naDe": 1.4,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-2",
+    "edition": "to be recorded at verification",
+    "locator": "Annex E"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "t_prot of insulation, exponent n of a h^n = 1.4",
+   "evidence": "UNVERIFIED: found in the code (fire) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.web.slenderness",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "9.1.1",
+   "symbol": "largest h_w/b_w of a thin web",
+   "recommended": 70.0,
+   "naDe": 70.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "9.1.1"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "largest h_w/b_w of a thin web = 70.0",
+   "evidence": "UNVERIFIED: found in the code (components) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.racking.b0-divisor",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "9.2.4.2",
+   "symbol": "b_0 = h/n of the racking resistance, method A",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "9.2.4.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "b_0 = h/n of the racking resistance, method A = 2.0",
+   "evidence": "UNVERIFIED: found in the code (components) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.lvl.size-exponent",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "3.4",
+   "symbol": "size exponent s of LVL when no product value is entered",
+   "recommended": 0.12,
+   "naDe": 0.12,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "3.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "size exponent s of LVL when no product value is entered = 0.12",
+   "evidence": "UNVERIFIED: found in the code (catalogue) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bow-divisor.solid",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "5.4.4",
+   "symbol": "initial bow L/n, solid timber",
+   "recommended": 300.0,
+   "naDe": 300.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "5.4.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "initial bow L/n, solid timber = 300.0",
+   "evidence": "UNVERIFIED: found in the code (stability) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.bow-divisor.glued",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "5.4.4",
+   "symbol": "initial bow L/n, glued laminated timber and LVL",
+   "recommended": 500.0,
+   "naDe": 500.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "5.4.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "initial bow L/n, glued laminated timber and LVL = 500.0",
+   "evidence": "UNVERIFIED: found in the code (stability) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a1-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a1/d, constant part",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a1/d, constant part = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a1-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a1/d, factor of |cos alpha|",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a1/d, factor of |cos alpha| = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a2/d",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a2/d = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a3t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a3,t/d, constant part",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a3,t/d, constant part = 10.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a3t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a3,t/d, factor of cos alpha",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a3,t/d, factor of cos alpha = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a3c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a3,c/d",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a3,c/d = 10.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a4t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a4,t/d, constant part",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a4,t/d, constant part = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a4t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a4,t/d, factor of |sin alpha|",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a4,t/d, factor of |sin alpha| = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-small.a4c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-small: a4,c/d",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-small: a4,c/d = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a1-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a1/d, constant part",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a1/d, constant part = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a1-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a1/d, factor of |cos alpha|",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a1/d, factor of |cos alpha| = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a2/d",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a2/d = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a3t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a3,t/d, constant part",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a3,t/d, constant part = 10.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a3t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a3,t/d, factor of cos alpha",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a3,t/d, factor of cos alpha = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a3c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a3,c/d",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a3,c/d = 10.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a4t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a4,t/d, constant part",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a4,t/d, constant part = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a4t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a4,t/d, factor of |sin alpha|",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a4,t/d, factor of |sin alpha| = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-large.a4c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-large: a4,c/d",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-large: a4,c/d = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail.diameter-step",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail: diameter between the two nail columns",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "mm",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail: diameter between the two nail columns = 5.0 mm",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail.density-step",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail: rho_k above which the spacings rise",
+   "recommended": 420.0,
+   "naDe": 420.0,
+   "unit": "kg/m3",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail: rho_k above which the spacings rise = 420.0 kg/m3",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail.density-factor",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail: factor on all spacings above that density",
+   "recommended": 1.5,
+   "naDe": 1.5,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail: factor on all spacings above that density = 1.5",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a1-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a1/d, constant part",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a1/d, constant part = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a1-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a1/d, factor of |cos alpha|",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a1/d, factor of |cos alpha| = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a2/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a2/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a3t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a3,t/d, constant part",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a3,t/d, constant part = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a3t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a3,t/d, factor of cos alpha",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a3,t/d, factor of cos alpha = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a3c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a3,c/d",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a3,c/d = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a4t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a4,t/d, constant part",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a4,t/d, constant part = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a4t-angle-small",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a4,t/d, factor of |sin alpha|, thin nails",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a4,t/d, factor of |sin alpha|, thin nails = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a4t-angle-large",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a4,t/d, factor of |sin alpha|, thick nails",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a4,t/d, factor of |sin alpha|, thick nails = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.nail-predrilled.a4c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.2",
+   "symbol": "nail-predrilled: a4,c/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.2"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "nail-predrilled: a4,c/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a1-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a1/d, constant part",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a1/d, constant part = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a1-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a1/d, factor of |cos alpha|",
+   "recommended": 1.0,
+   "naDe": 1.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a1/d, factor of |cos alpha| = 1.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a2/d",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a2/d = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a3t",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a3,t/d",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a3,t/d = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a3t-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: least a3,t",
+   "recommended": 80.0,
+   "naDe": 80.0,
+   "unit": "mm",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: least a3,t = 80.0 mm",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a3c-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a3,c/d, constant part",
+   "recommended": 1.0,
+   "naDe": 1.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a3,c/d, constant part = 1.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a3c-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a3,c/d, factor of |sin alpha|",
+   "recommended": 6.0,
+   "naDe": 6.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a3,c/d, factor of |sin alpha| = 6.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a3c-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: least a3,c/d",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: least a3,c/d = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a4t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a4,t/d, constant part",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a4,t/d, constant part = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a4t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a4,t/d, factor of |sin alpha|",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a4,t/d, factor of |sin alpha| = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a4t-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: least a4,t/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: least a4,t/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.bolt.a4c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.4",
+   "symbol": "bolt: a4,c/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.4"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "bolt: a4,c/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a1-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a1/d, constant part",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a1/d, constant part = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a1-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a1/d, factor of |cos alpha|",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a1/d, factor of |cos alpha| = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a2/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a2/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a3t",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a3,t/d",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a3,t/d = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a3t-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: least a3,t",
+   "recommended": 80.0,
+   "naDe": 80.0,
+   "unit": "mm",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: least a3,t = 80.0 mm",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a3c-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a3,c/d, constant part",
+   "recommended": 1.0,
+   "naDe": 1.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a3,c/d, constant part = 1.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a3c-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a3,c/d, factor of |sin alpha|",
+   "recommended": 6.0,
+   "naDe": 6.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a3,c/d, factor of |sin alpha| = 6.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a3c-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: least a3,c/d",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: least a3,c/d = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a4t-base",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a4,t/d, constant part",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a4,t/d, constant part = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a4t-angle",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a4,t/d, factor of |sin alpha|",
+   "recommended": 2.0,
+   "naDe": 2.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a4,t/d, factor of |sin alpha| = 2.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a4t-min",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: least a4,t/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: least a4,t/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.dowel.a4c",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.5",
+   "symbol": "dowel: a4,c/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.5"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "dowel: a4,c/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a1",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a1/d",
+   "recommended": 7.0,
+   "naDe": 7.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a1/d = 7.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a2",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a2/d",
+   "recommended": 5.0,
+   "naDe": 5.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a2/d = 5.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a1cg",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a1,CG/d",
+   "recommended": 10.0,
+   "naDe": 10.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a1,CG/d = 10.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a2cg",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a2,CG/d",
+   "recommended": 4.0,
+   "naDe": 4.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a2,CG/d = 4.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a3cg",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a3,CG/d",
+   "recommended": 12.0,
+   "naDe": 12.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a3,CG/d = 12.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  },
+  {
+   "id": "ndp.en1995.spacing.screw-axial.a4cg",
+   "code": "EN 1995",
+   "part": "1-1",
+   "clause": "Table 8.6",
+   "symbol": "screw-axial: a4,CG/d",
+   "recommended": 3.0,
+   "naDe": 3.0,
+   "unit": "",
+   "source": {
+    "document": "EN 1995-1-1",
+    "edition": "to be recorded at verification",
+    "locator": "Table 8.6"
+   },
+   "status": "unverified",
+   "specRef": "value as used by the artifact",
+   "asWritten": "screw-axial: a4,CG/d = 3.0",
+   "evidence": "UNVERIFIED: found in the code (connections, spacing_table) without a registry row on 2026-12-23; neither the value nor the clause was read in the print."
+  }
+ ]
+}

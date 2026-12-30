@@ -1,0 +1,79 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🛡️safety/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🛡️safety/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🛡️safety/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🛡️safety/🦀️.rs	2026-12-22 09:31:50
+@@ -33,9 +33,9 @@
+             continue;
+         }
+         let bound = ctx.binding(id, &[]);
+-        let Some(b) = bound.as_ref() else { continue };
+-        let fos = factor_of_safety(b.ratio);
+-        let (en, de) = if fos > CEILING { (format!("FoS > {CEILING:.0}"), format!("Sicherheit > {CEILING:.0}")) } else { (format!("FoS {fos:.2} (utilisation {:.2})", b.ratio), format!("Sicherheit {fos:.2} (Ausnutzung {:.2})", b.ratio)) };
++        let Some(ratio) = bound.as_ref().and_then(|b| b.ratio) else { continue };
++        let fos = factor_of_safety(ratio);
++        let (en, de) = if fos > CEILING { (format!("FoS > {CEILING:.0}"), format!("Sicherheit > {CEILING:.0}")) } else { (format!("FoS {fos:.2} (utilisation {ratio:.2})"), format!("Sicherheit {fos:.2} (Ausnutzung {ratio:.2})")) };
+         let anchor = layout.pose(id).at(0.0, 0.0, height);
+         out.annotate(Annotation::Label { id: format!("{id}:fos"), anchor: anchor.clone(), text: LocalizedCopy::new(en, de), tone: tone_of(&bound) }, &anchor);
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs	2026-12-22 09:31:50
+@@ -111,7 +111,7 @@
+     let phi = mech::layer_at(&d.layers, f.embedment).map_or(30.0, |l| l.phi_prime_deg);
+     let m = mech::mechanism(b_eff, phi);
+     let binding = ctx.binding(&f.id, &["en1997.6.5.bearing"]);
+-    let strong = binding.as_ref().is_some_and(|b| b.ratio >= MECHANISM_FROM);
++    let strong = binding.as_ref().is_some_and(|b| b.ratio.is_some_and(|ratio| ratio >= MECHANISM_FROM));
+     let at = |p: &[f64; 2]| pose.at(cx + p[0], 0.0, -f.embedment + p[1]);
+     let parts: [(&str, &str, &str, &Vec<[f64; 2]>); 5] = [
+         ("wedge-active", "Active wedge", "Aktiver Keil", &m.active),
+@@ -141,7 +141,7 @@
+     if let Some(b) = binding.filter(|b| matches!(b.status, scene::CheckStatus::Fail | scene::CheckStatus::Warning)) {
+         let anchor = at(&[0.0, -m.depth / 2.0]);
+         out.annotate(Annotation::FailureGlyph { id: format!("{}:failure-bearing", f.id), at: entity_ref(EntityKind::Solid, &f.id, "footings"), mode: FailureMode::Other, extent: None }, &anchor);
+-        out.annotate(Annotation::Label { id: format!("{}:failure-label", f.id), anchor: anchor.clone(), text: loc(&format!("Bearing resistance utilisation {:.2}", b.ratio), &format!("Grundbruch-Ausnutzung {:.2}", b.ratio)), tone: if b.status == scene::CheckStatus::Fail { Tone::Error } else { Tone::Warning } }, &anchor);
++        out.annotate(Annotation::Label { id: format!("{}:failure-label", f.id), anchor: anchor.clone(), text: b.ratio.map_or_else(|| loc("Bearing resistance", "Grundbruch"), |ratio| loc(&format!("Bearing resistance utilisation {ratio:.2}"), &format!("Grundbruch-Ausnutzung {ratio:.2}"))), tone: if b.status == scene::CheckStatus::Fail { Tone::Error } else { Tone::Warning } }, &anchor);
+     }
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧩️entities/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧩️entities/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧩️entities/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧩️entities/🦀️.rs	2026-12-22 09:31:50
+@@ -260,7 +260,7 @@
+         }
+         let pose = layout.pose(&w.id);
+         let bound = ctx.binding(&w.id, &["en1997.hyd-03.heave_prism"]).or_else(|| ctx.binding(&w.id, &["en1997.hyd-03"]));
+-        let ratio = bound.as_ref().map(|b| b.ratio).unwrap_or(0.0);
++        let (ratio_en, ratio_de) = bound.as_ref().and_then(|b| b.ratio).map_or_else(Default::default, |ratio| (format!(", utilisation {ratio:.2}"), format!(", Ausnutzung {ratio:.2}")));
+         let (reach, depth) = (w.embedment / 2.0, w.embedment);
+         out.push(
+             Spec::new(
+@@ -274,7 +274,7 @@
+             )
+             .bound(bound)
+             .opacity(0.55)
+-            .detail(format!("Terzaghi prism {reach:.2} m wide, {depth:.2} m high: seepage force against submerged weight, utilisation {ratio:.2}"), format!("Terzaghi-Prisma {reach:.2} m breit, {depth:.2} m hoch: Strömungskraft gegen Auftriebsgewicht, Ausnutzung {ratio:.2}")),
++            .detail(format!("Terzaghi prism {reach:.2} m wide, {depth:.2} m high: seepage force against submerged weight{ratio_en}"), format!("Terzaghi-Prisma {reach:.2} m breit, {depth:.2} m hoch: Strömungskraft gegen Auftriebsgewicht{ratio_de}")),
+             &[pose.at(-reach, 0.0, -depth), pose.at(0.0, 0.0, 0.0)],
+         );
+     }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:50
+@@ -85,7 +85,7 @@
+     let scene = scene_of(&doc);
+     scene.validate().expect("valid");
+     let footing = scene.entities.iter().find(|e| e.entity.id == "footing-F1").expect("footing");
+-    assert!(footing.utilisation.as_ref().is_some_and(|u| u.ratio > 1.0));
++    assert!(footing.utilisation.as_ref().is_some_and(|u| u.ratio.is_some_and(|ratio| ratio > 1.0)));
+     assert!(scene.annotations.iter().any(|a| matches!(a, scene::Annotation::FailureGlyph { .. })));
+ }
+ 
+@@ -1029,7 +1029,7 @@
+     for id in ["wall-W1", "pile-P1", "upl-U1", "slope-S1"] {
+         let worst = report.checks.iter().filter(|c| c.utilization.is_finite() && c.status != norm::CheckStatus::NotApplicable && owner_entity(&doc, c).as_deref() == Some(id)).map(|c| c.utilization).fold(0.0, f64::max);
+         let entity = scene.entities.iter().find(|e| e.entity.id == id).expect(id);
+-        let bound = entity.utilisation.as_ref().map_or(0.0, |b| b.ratio);
++        let bound = entity.utilisation.as_ref().and_then(|b| b.ratio).unwrap_or(0.0);
+         assert!(bound <= worst + 1e-9 && bound > 0.0, "{id}: bound {bound} vs worst owned {worst}");
+     }
+ }

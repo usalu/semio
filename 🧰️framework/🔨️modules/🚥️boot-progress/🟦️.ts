@@ -64,7 +64,7 @@ export function bootProgressTotals(files: readonly BootFile[], loaded: Readonly<
 /** 🔎️ The required features the given global scope lacks, in the order they are required. */
 export function missingBootRequirements(required: readonly string[], scope: any): string[] {
   const present: Record<string, () => unknown> = {
-    webassembly: () => typeof scope.WebAssembly === "object",
+    webassembly: () => typeof scope.WebAssembly?.instantiate === "function",
     jspi: () => typeof scope.WebAssembly?.Suspending === "function" && typeof scope.WebAssembly?.promising === "function",
     workers: () => typeof scope.Worker === "function",
     decompression: () => typeof scope.DecompressionStream === "function",
@@ -197,11 +197,15 @@ export function bootProgressRuntime(config: BootProgressConfig, scope: any, spea
       else count(event.data.url, event.data.loaded);
     };
   scope.addEventListener("error", failedAsset, true);
+  let handedOff = false;
   const watch = new scope.MutationObserver(() => {
     if (page.querySelector(config.ready)) {
       stop();
       overlay.remove();
-    } else if (overlay.style.pointerEvents !== "none" && page.getElementById("root")?.childElementCount) overlay.style.cssText = docked;
+    } else if (page.querySelector("body > section[data-semio=packed-load]")) {
+      handedOff = true;
+      overlay.style.display = "none";
+    } else if (!handedOff && overlay.style.pointerEvents !== "none" && page.getElementById("root")?.childElementCount) overlay.style.cssText = docked;
   });
   watch.observe(page.documentElement, { subtree: true, childList: true });
   function stop() {

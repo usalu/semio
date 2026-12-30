@@ -1,0 +1,42 @@
+[
+  {
+    "change": "valid",
+    "pass": true
+  },
+  {
+    "change": "foreign-release",
+    "pass": false
+  },
+  {
+    "change": "foreign-component",
+    "pass": false
+  },
+  {
+    "change": "missing-group",
+    "pass": false
+  },
+  {
+    "change": "wrong-order",
+    "pass": false
+  },
+  {
+    "change": "failed-group",
+    "pass": false
+  },
+  {
+    "change": "failed-status",
+    "pass": false
+  },
+  {
+    "change": "changed-terminal",
+    "pass": false
+  },
+  {
+    "change": "changed-hash",
+    "pass": false
+  },
+  {
+    "change": "changed-seal",
+    "pass": false
+  }
+]

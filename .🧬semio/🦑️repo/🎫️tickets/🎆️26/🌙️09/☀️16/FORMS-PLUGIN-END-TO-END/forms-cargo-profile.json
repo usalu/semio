@@ -1,0 +1,18 @@
+{
+  "owner": "🌎️hub/🧩️compositions/📋️forms/Cargo.toml",
+  "peers": [
+    "🌎️hub/Cargo.toml",
+    "🌎️hub/🧩️compositions/🪵️sourcing/Cargo.toml"
+  ],
+  "group": "runtime",
+  "request": {
+    "version": 1,
+    "mode": "release",
+    "target": "wasm32-wasip2",
+    "producer": "artifact",
+    "operation": "build",
+    "compositions": [
+      "semio-hub-forms-component"
+    ]
+  }
+}

@@ -5,10 +5,12 @@ use semio_s_plugin_norm_compliance::AnnexChoice;
 use semio_ui_locale::{Locale, Terminology};
 
 fn shown(window: &Signature, locale: Locale) -> String {
+    let _arena = semio_s_plugin_norm_app_surface::law_ui_arena();
     let document = En1993Snapshot::example(AnnexChoice::De);
     let report = semio_s_artifact_norm_en1993_inferences::live::responsive(&document, semio_s_plugin_norm_app_surface::PAINT_BUDGET, &live()).0;
     let view = ViewModel::new(locale, Terminology::Native);
-    format!("{:?}", render(window, &document, &report, None, &TreeWindows::for_body(&view, window.body_key), locale).expect("the window renders"))
+    let node = render(window, &document, &report, None, &TreeWindows::for_body(&view, window.body_key), locale).expect("the window renders");
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(node)).expect("project the window")
 }
 
 #[test]

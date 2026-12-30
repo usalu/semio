@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stage"],
+  "properties": {
+    "stage": { "enum": ["build-release-components", "verify-release-catalog", "bundle-release", "assemble-release"] },
+    "sourceCutDigest": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

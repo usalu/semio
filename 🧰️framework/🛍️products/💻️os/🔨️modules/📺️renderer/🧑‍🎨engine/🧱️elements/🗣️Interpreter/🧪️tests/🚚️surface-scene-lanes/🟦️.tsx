@@ -8,6 +8,7 @@ import { TreeWindowContext } from "../../🪟️tree-windows/🟦️.ts";
 import { act, cleanup, render, renderHook } from "@testing-library/react";
 import { registerComponentSceneHostV1 } from "../../🗺️element-host-registry/🟦️.ts";
 import heldFixture from "./🔣️held-scene.json" with { type: "json" };
+import rasterReplacement from "./🔣️raster-replacement.json" with { type: "json" };
 import contentFixture from "../../../../../../../../../🔨️modules/🖱️ui/🧬️contract/🚚️window-resource/🧫️fixtures/🧊️content.json" with { type: "json" };
 import { sceneContentFrames, SceneContentStore } from "../../🚚️surface-scene-lanes/🧊️content/🟦️.ts";
 import { WINDOW_RESOURCE, windowResourceOwner } from "@semio-tech/ui-contract/window-resource";
@@ -579,6 +580,77 @@ export async function registerTests1(vitest: NonNullable<ImportMeta["vitest"]>, 
       expect(world3dSurfaceLaneTexts(record, store.getState(), spine.lanes).size).toBe(0);
       expect(canvas2dSceneFromLanes(spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
       expect(surfaceKindSceneFromLanes("canvas-2d", spine, collected)).toEqual({ ...assembled, lanes: spine.lanes });
+    });
+
+
+    it("replaces a paged raster on the mounted host without changing the geometry", () => {
+      const layers = CANVAS2D_SCENE_LANES.find((entry: any) => entry.lane === "layers")!;
+      const raster = CANVAS2D_SCENE_LANES.find((entry: any) => entry.lane === "rasterSources")!;
+      const layerText = JSON.stringify([
+        { id: "meta:utility", role: "meta", rasterOwner: rasterReplacement.owner },
+        { id: "image", image: { assetId: rasterReplacement.asset, width: 1, height: 1 } },
+      ]);
+      const baseline = JSON.stringify([[rasterReplacement.asset, rasterReplacement.baseline]]);
+      const detail = JSON.stringify([[rasterReplacement.asset, rasterReplacement.detail + "A".repeat(WINDOW_RESOURCE.pageBytes + rasterReplacement.detailPadding)]]);
+      const reference = (label: string, text: string) => ({ lane: label, bytes: utf8ByteLength(text), hash: windowResourceTextDigest([text]) });
+      const [layerRef, baselineRef, detailRef] = [reference(layers.lane, layerText), reference(raster.lane, baseline), reference(raster.lane, detail)];
+      const { window, surface } = rasterReplacement;
+      const owner = windowResourceOwner(window, `${surface}/${raster.bodyKey}/0`);
+      const address = (ref: typeof baselineRef) => `${WINDOW_RESOURCE.prefix}${owner}.${ref.hash}.${ref.bytes}`;
+      const store = new UiDocumentStore("draw-raster");
+      const requests: { key: string; page: number }[] = [];
+      const setFormPage = (key: string, page: number) => requests.push({ key, page });
+      let shown: { layersJson: string; rasterSourcesJson?: string } | undefined;
+      let mounts = 0, unmounts = 0, revision = 0;
+      const Host = ({ node: scene }: any) => {
+        useEffect(() => {
+          mounts++;
+          return () => { unmounts++; };
+        }, []);
+        shown = scene.canvas2d;
+        return null;
+      };
+      const retire = registerComponentSceneHostV1("canvas-2d", () => Host);
+      const publish = (next: typeof detailRef, page?: { key: string; number: number; text: string }) => {
+        const ids = { value: 3 };
+        const layerBody = carrier(ids, layers.bodyKey, layerText);
+        const rasterBody = next === baselineRef ? carrier(ids, raster.bodyKey, baseline) : (() => {
+          const child = page
+            ? carrier(ids, `${page.key}.${page.number}`, page.text)
+            : { rootId: 2, records: [container(2, `${address(next)}.1`, [])] };
+          return { rootId: 1, records: [container(1, raster.bodyKey, [child.rootId]), ...child.records] };
+        })();
+        const bytes = scenePack({ cameraX: 0, cameraY: 0, zoom: 1, layersJson: "", lanes: [layerRef, next] });
+        const mounted = node(0, surface, { type: "surface", kind: "canvas-2d", docSchema: canvas2dContract.schema, doc: { bytes }, bindings: [] }, [layerBody.rootId, rasterBody.rootId]);
+        act(() => store.loadSnapshot({ surface: "draw-raster", revision: revision++, root: 0, nodes: [mounted, ...layerBody.records, ...rasterBody.records], layoutEpoch: 0n }));
+      };
+      try {
+        surfaceSceneLaneCache.clear();
+        publish(baselineRef);
+        render(createElement(
+          GuestDocumentWindowContext.Provider, { value: window },
+          createElement(TreeWindowContext.Provider, { value: { bodyKey: raster.bodyKey, openStates: {}, setOpen: () => undefined, reportWindows: () => undefined, setFormPage } },
+            createElement(UiNodeView, { store, id: 0, context: { store, onAction: () => {}, onIntent: () => {} } })),
+        ));
+        expect(shown?.layersJson).toBe(layerText);
+        expect(shown?.rasterSourcesJson).toBe(baseline);
+        publish(detailRef);
+        expect(requests).toContainEqual({ key: address(detailRef), page: 1 });
+        expect(shown?.rasterSourcesJson).toBe(baseline);
+        publish(detailRef, { key: address(baselineRef), number: 1, text: baseline });
+        expect(shown?.rasterSourcesJson).toBe(baseline);
+        publish(detailRef, { key: address(detailRef), number: 1, text: detail.slice(0, WINDOW_RESOURCE.pageBytes) });
+        expect(requests).toContainEqual({ key: address(detailRef), page: 2 });
+        expect(shown?.rasterSourcesJson).toBe(baseline);
+        publish(detailRef, { key: address(detailRef), number: 2, text: detail.slice(WINDOW_RESOURCE.pageBytes) });
+        expect(shown?.layersJson).toBe(layerText);
+        expect(shown?.rasterSourcesJson).toBe(detail);
+        expect([mounts, unmounts]).toEqual([1, 0]);
+      } finally {
+        cleanup();
+        retire();
+        surfaceSceneLaneCache.clear();
+      }
     });
 
     it("admits only matching layer and source text for a raster scene", () => {

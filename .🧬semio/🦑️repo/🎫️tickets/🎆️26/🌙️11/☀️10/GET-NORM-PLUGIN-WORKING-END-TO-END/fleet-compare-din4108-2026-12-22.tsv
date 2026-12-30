@@ -1,0 +1,31 @@
+path	decision	reason
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/Cargo.lock	merge	theirs has value-native-decoding-loan in dsl-record-receiving-owned (restored) and no dsl-record in live-editor (removed in ours); ours keeps spec-trace and the diff dev dependency
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🛑️cancellation.rs	ours	close_post_owner now computes its own demand; call adapted
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs	ours	binding transition, original birth selection and widened quote replace theirs; every removed function has a successor; test traces added
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/cancellation.rs	ours	same assertion with a readable failure text
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/case.json	ours	adds contractSizing, all of theirs kept
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/case.schema.json	ours	adds contractSizing, all of theirs kept
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/🦀️.rs	ours	adds the contract law and traces, all laws of theirs kept
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📚️catalogue/🦀️.rs	ours	uses the spec-trace crate instead of including its source
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🦀️.rs	ours	contract covers native scope work; test module moved into evaluation-work
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📝️text/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs	ours	adds the law for a missing value
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧱️mutate-din4108-1/🦀️.rs	ours	expect on a closure removed, it could not compile
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌬️part-7/📏️pressure/🔣️.json	ours	title is the record name, old title kept in the description
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌬️part-7/🔌️penetration/🔣️.json	ours	title is the record name, old title kept as description
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌬️part-7/🔌️penetration/🦀️.rs	ours	evidence record replaces loose arguments; same source, limit and finding rules
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🍂️part-8/🔣️.json	ours	title is the record name, old title kept as description
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🍂️part-8/🦀️.rs	ours	evidence record replaces loose arguments; same criterion
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🔣️.json	ours	adds the u32 range
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️units/zones-none-admission.rs	ours	binding transition and retirement paths replace theirs; fixtures present
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/🧮️units/zones-none.rs	ours	type fix as u64
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🛰️.proto	ours	removes five layer fields the Rust segment does not have
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔗️.graphql	ours	adds inclination and delta-U fields from the Rust model
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔣️.json	ours	named records from the snapshot schema; every property of theirs kept there
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔗️.graphql	ours	segments is a list of records, not a string
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🔣️.json	ours	only adds required lists, nothing of theirs lost
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🛰️.proto	ours	case deltas are optional as in the Rust model
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts	ours	collections required as in the Rust model
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto	ours	adds missing fields, numbering as in the snapshot
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🟦️.ts	ours	named records and climate zone literals; all fields of theirs kept
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔢️change-case-number/🦀️.rs	ours	value required, null still allowed
+✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🔤️change-case-text/🦀️.rs	ours	value required, null still allowed

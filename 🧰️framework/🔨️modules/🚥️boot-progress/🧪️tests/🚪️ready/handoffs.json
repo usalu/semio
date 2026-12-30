@@ -1,0 +1,10 @@
+[
+  {
+    "name": "a running packed program download",
+    "markup": "<section data-semio=\"packed-load\"><strong id=\"semio-packed-load-title\">Preparing the program</strong><p role=\"status\">Loading</p><progress value=\"1\" max=\"22\"></progress><button>Cancel</button></section>"
+  },
+  {
+    "name": "a failed packed program download",
+    "markup": "<section data-semio=\"packed-load\"><strong id=\"semio-packed-load-title\">Preparing the program</strong><p role=\"alert\">The program could not be loaded.</p><button>Try again</button></section>"
+  }
+]

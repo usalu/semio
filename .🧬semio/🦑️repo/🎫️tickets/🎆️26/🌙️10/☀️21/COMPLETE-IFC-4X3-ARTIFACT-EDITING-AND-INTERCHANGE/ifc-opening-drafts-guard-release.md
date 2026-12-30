@@ -1,0 +1,9 @@
+# Opening creation and unrelated inspected drafts
+
+In the R270-post package, a wall opening creation starts with no confirmation while the same host has unapplied inspected property and extrusion inputs. Structural geometry publication invalidates their owner indexes and can clear those controls. Red `20261229T231046711Z-75446-zf3hqd`. The preceding R270 text-field candidate does not cover these inputs.
+
+Ticket-only `ifc-opening-drafts-guard-overlay.ts` exports `source`; SHA-256 `4254e3be52894dd9e7ce340d8b32ad14f5207de85f6097ede4871af89bcb8c95`. Exact R270 app preimage `6c27ed7732cb9b4af608efb1d09ed00a30808ae9783945bcc04344779646cb79` maps to `83230e9fcba7d22331ab97c6a9df32277612f7c4998ebc22aca19e34f966bace`. Ordinary source was not edited.
+
+The narrow create-opening route warns when a previously inspected scalar property or geometry/placement/rotation draft could be reset. It does not prompt for the submitted opening form itself, clean state, or text-only draft protected by R270. Keep/Escape leaves input and model intact; Continue resubmits only after the existing bounded control snapshot, model/source, owner, view, edit, both draft epochs, document text, locale and origin remain current. A failed operation does not pre-clear input. Opening-edit behavior is unchanged.
+
+Virtual package `🗑️generated/opening-drafts-guard-c` inventory `b90cd02da2697aa5a30f7977f999049a6a68b19a8b735bf09ac2981990c08cad`; strict `20261229T231519756Z-85119-nv40m1`; Chromium `20261229T231532667Z-85519-kzbgjo` passed 9 tests / 70 assertions. The test covers EN/DE, property-only and geometry-only drafts, Keep, changed-input stale refusal, failed out-of-bounds Continue retaining drafts, byte-identical native exports on Keep/failure, successful Continue, R270 text behavior, clean submits and guarded Undo. Main case `ifc-opening-other-drafts-browser.test.ts`.

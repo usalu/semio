@@ -81,6 +81,7 @@ export function wheelCameraAtScreen(camera: CanvasCamera, screenX: number, scree
 /** 🔎️ Scales the zoom by `zoomFactor` keeping the world point under (`screenX`, `screenY`) in place. */
 export function zoomCameraAtScreen(camera: CanvasCamera, screenX: number, screenY: number, zoomFactor: number, viewportWidth: number, viewportHeight: number): CanvasCamera {
   const nextZoom = clampCanvasZoom((camera.zoom || 1) * zoomFactor);
+  if (nextZoom === camera.zoom) return camera;
   const worldBefore = screenToWorldLogical(screenX, screenY, camera, viewportWidth, viewportHeight);
   return {
     x: worldBefore.x - (screenX - viewportWidth * 0.5) / nextZoom,

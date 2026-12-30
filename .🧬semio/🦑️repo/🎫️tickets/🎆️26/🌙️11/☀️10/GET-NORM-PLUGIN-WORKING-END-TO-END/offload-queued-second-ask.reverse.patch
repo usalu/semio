@@ -1,0 +1,158 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧬️schema/🔣️.json
+@@ -101,7 +101,6 @@
+         "peak",
+         "finals",
+         "fleetFirst",
+-        "resubmit",
+         "beyondHost",
+         "link",
+         "verdicts",
+@@ -759,16 +758,6 @@
+             }
+           }
+         },
+-        "resubmit": {
+-          "type": "object",
+-          "additionalProperties": false,
+-          "description": "EN: A unit whose first ask found no idle machine asks once more and waits in the scheduler queue when this machine cannot start it now. DE: Eine Einheit, deren erste Anfrage keine freie Maschine fand, fragt genau einmal erneut und wartet in der Warteschlange des Planers, wenn diese Maschine sie jetzt nicht starten kann.",
+-          "required": ["slotMilliseconds", "memoryMilliseconds"],
+-          "properties": {
+-            "slotMilliseconds": {"type": "integer", "minimum": 1000, "description": "EN: Longest queue wait while no compile slot of this machine is free. DE: Laengste Wartezeit, solange kein Uebersetzungsplatz dieser Maschine frei ist."},
+-            "memoryMilliseconds": {"type": "integer", "minimum": 1000, "description": "EN: Longest queue wait while the build's admission would make the unit wait for memory here. DE: Laengste Wartezeit, solange die Einheit hier auf Speicher warten wuerde."}
+-          }
+-        },
+         "beyondHost": {
+           "type": "object",
+           "additionalProperties": false,
+@@ -1341,10 +1330,6 @@
+         "minimumCrates": 3
+       }
+     },
+-    "resubmit": {
+-      "slotMilliseconds": 30000,
+-      "memoryMilliseconds": 120000
+-    },
+     "beyondHost": {
+       "claimMilliseconds": 20000,
+       "claimMaximumMilliseconds": 1800000,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/📐️policy/🟦️.ts
+@@ -172,13 +172,6 @@
+ export const offloadUnitModeAllowsV1=(mode:OffloadModeV1,unit:Readonly<{linked:boolean;primary:boolean;buildScript:boolean}>):boolean=>mode!=="never"&&(mode!=="finals"||(unit.linked&&unit.primary&&!unit.buildScript));
+ /** 🚦️ Eligible finals use the existing distribute placement and fallback rules. */
+ export const offloadGateModeV1=(mode:OffloadModeV1):Exclude<OffloadModeV1,"finals">=>mode==="finals"?"distribute":mode;
+-/** 🪃️ How long a unit whose first ask was refused for lack of an idle machine asks once more for, held in the scheduler queue (`queue`) until a worker takes it: only when this machine cannot start it now, because its admission would make the unit wait for memory or no compile slot is free; `undefined` when it compiles here.
+- * @see ../🧪️tests/🪃️resubmit/🔣️.json */
+-export function offloadResubmitQueuedV1(input:Readonly<{queue:boolean;reason:string;memoryWait:boolean;slotWait:boolean}>):number|undefined{
+- if(input.queue||input.reason!=="no-idle-machine")return undefined;
+- return input.memoryWait?OFFLOAD_POLICY_V1.resubmit.memoryMilliseconds:input.slotWait?OFFLOAD_POLICY_V1.resubmit.slotMilliseconds:undefined;
+-}
+-
+ /** 🧭️ Why a unit stays here or its offload failed. */
+ export type OffloadReasonV1="not-portable"|"no-endpoint"|"no-credential"|"unmapped-path"|"inputs-too-large"|"unreadable-input"|"no-idle-machine"|"no-compatible-worker"|"queue-timeout"|"infrastructure"|"toolchain-missing"|"path-dependent-output"|"worker-policy"|"incomplete-inputs"|"remote-failed-local-redo"|"crate-type"|"source-kind"|"cheap"|"local-slot"|"unmeasured"|"final-wait"|"pin-failed"|"beyond-host-local"|"cancelled"|"deadline"|"silent"|"requeue"|"operation-lost"|"breaker-open"|"unreadable-result";
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts
+@@ -27,7 +27,7 @@
+ import {COMMAND_POLICY_V1,commandProgramV1,commandTextsV1,commandToolPeakMegabytesV1,commandToolPropertyV1,commandToolSourceV1} from "./🧰️command/📐️policy/🟦️.ts";
+ import {sleepUnlessAborted,withDeadline} from "../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ 
+-export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,offloadResubmitQueuedV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
++export {offloadModeV1,offloadPinV1,offloadSettingV1,offloadTextsV1,OFFLOAD_POLICY_V1} from "./📐️policy/🟦️.ts";
+ export {localUnitPeakMegabytesV1,localUnitAdmissionV1,sharedUnitAdmissionV1,slotQueueMillisecondsV1,worthARoundTripV1,offloadOverheadSampleV1,readOffloadOverheadV1,writeOffloadOverheadV1,readUnitCostV1,writeUnitCostV1,offloadDeclaredThreadsV1,readUnitPeakV1,readUnitPeaksV1,writeUnitPeakV1,readFamilyPeakV1,readFamilyCostV1,readUnitExpenseV1,awaitFleetFitV1,fleetIdleSlotsV1,fleetIdleMemoV1,offloadFanOutJobsV1,offloadGateV1,finalPreviewMegabytesV1,fleetQueueV1} from "./🚦️admission/🟦️.ts";
+ export {beginFleetFirstUnitV1,fleetFirstUnitV1} from "./🥇️fleet-first/🟦️.ts";
+ export {unitPeakKeyV1,unitProfileArgumentsV1,unitProfileIdentityV1,unitProfileKeyV1} from "./🪪️profile/🟦️.ts";
+@@ -218,7 +218,7 @@
+ const patientUpload=(content:RemoteExecutionContentV1):RemoteExecutionContentV1=>{const outage=readRemoteExecutionPolicyV1().worker.outage;return outageTolerantRemoteExecutionContentV1(content,{...outage,seconds:Math.min(outage.seconds,30),retryStoreFull:false});};
+ 
+ /** 🚀️ Hands one rustc unit to another machine. Local first is the caller's rule (it calls this only when the gate offers the unit: in `distribute` mode every unit worth a round trip, in `pin` mode every unit); this builds the hermetic action, retains its job token while it waits, and answers either the compiler's own result translated into the requester's paths (exit status, streams byte for byte, output files written into the real output directory) or the reason the unit compiles here. Never throws: any fault is a reason. The result is NOT stored in the caches here: the caller publishes it like a local compilation, under the unit key it computed, so the entry exists exactly once. */
+-export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;queueMilliseconds?:number;beyondHost?:Readonly<{report:(text:string)=>void;budget?:boolean;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>}>}>):Promise<OffloadOutcomeV1>{
++export async function offloadRustcUnitV1(input:Readonly<{args:readonly string[];environment:Environment;cwd:string;recorded?:readonly string[];root:string;lane?:string;crate:string;key:string;compiler:readonly string[];digest?:(path:string)=>string|null;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;acceptOutputs?:(names:readonly string[],stdout:string,stderr:string)=>boolean;ports?:OffloadPortsV1;peakMegabytes?:number;queue?:boolean;beyondHost?:Readonly<{report:(text:string)=>void;budget?:boolean;localWaitMilliseconds?:()=>number|undefined|Promise<number|undefined>}>}>):Promise<OffloadOutcomeV1>{
+  const beyond=input.beyondHost;
+  if(beyond===undefined)return offloadRustcAttemptV1(input);
+  return awaitBeyondHostV1<OffloadOutcomeV1>({crate:input.crate,...input.signal?{signal:input.signal}:{},report:beyond.report,...beyond.budget===undefined?{}:{budget:beyond.budget},...beyond.localWaitMilliseconds===undefined?{}:{localWaitMilliseconds:beyond.localWaitMilliseconds},attempt:async remaining=>{
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/📜️core.ts
+@@ -348,15 +348,7 @@
+    let light:ClaimV1|undefined;
+    if(settings.lightSlots>0){try{light=await acquireLightSlotV1(settings.root,settings.lightSlots,{signal:controller.signal,maximumWaitMilliseconds:policy.slot.lightMaximumWaitMilliseconds,onWait:waited=>event("slot-wait",null,0,waited)});}catch(error){if(!(error instanceof SlotWaitTimeoutV1))throw error;process.stderr.write((["en","de"] as const).map(language=>laneMessageV1("lightTimeout",{crate,bound:Math.round(policy.slot.lightMaximumWaitMilliseconds/1000)},language)).join(" / ")+"\n");event("slot-wait",null,0,error.waitedMs,"timeout: compiled here without an offload slot");countFallbackV1(settings.root,"light-timeout");placement("offer:light-timeout");return undefined;}}
+    const released=gate.reason==="fleet-first"?offload.beginFleetFirstUnitV1(settings.root):undefined;
+-   const attempt=(queue:boolean,queueMilliseconds?:number)=>offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue,...queueMilliseconds===undefined?{}:{queueMilliseconds},...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{cause:beyondKind()==="budget"?"unit-budget":"host-limit",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}});
+-   const answer=await(async()=>{
+-    const first=await attempt(gate.queue);
+-    if(first.kind!=="local"||first.reason!=="no-idle-machine"||gate.queue||received!==undefined)return first;
+-    const wait=offload.offloadResubmitQueuedV1({queue:gate.queue,reason:first.reason,memoryWait:facts!==undefined&&(await brokerHeadroomV1(environment,facts,forecastKey()).catch(()=>undefined))?.wait===true,slotWait:held===undefined&&offload.slotQueueMillisecondsV1(settings.root,settings.slots)>0});
+-    if(wait===undefined||received!==undefined)return first;
+-    held?.release();held=undefined;
+-    return attempt(true,wait);
+-   })().finally(()=>{light?.release();released?.();});
++   const answer=await offload.offloadRustcUnitV1({args,environment,cwd,recorded:recorded.map(row=>row.path),root:settings.root,lane:settings.lane,crate,key,compiler:settings.inner,acceptOutputs:acceptRemoteOutputs,digest:path=>digestFileV1(path,settings.stamps),signal:controller.signal,queue:gate.queue,...previewPeak===undefined?{}:{peakMegabytes:Math.max(spend.peak,previewPeak)},...gate.reason==="final-beyond-host"?{beyondHost:{cause:beyondKind()==="budget"?"unit-budget":"host-limit",report:text=>{process.stderr.write(`[unit-cache] ${text}\n`);},localWaitMilliseconds:async()=>offload.expectedLocalWaitMillisecondsV1({peakMegabytes:spend.peak,availableBytes:sampling.hostAvailableBytesV1(),totalBytes:totalmem(),marginBasisPoints:admission.ADMISSION_POLICY_V1.available.marginBasisPoints,drainMilliseconds:offload.OFFLOAD_POLICY_V1.beyondHost.localDrainMilliseconds,brokerWait:facts===undefined?undefined:(await brokerHeadroomV1(environment,facts,forecastKey()))?.wait})}}:{}}).finally(()=>{light?.release();released?.();});
+    if(received!==undefined){placement("offer:cancelled");return{status:received,stdout:"",stderr:"",origin:""};}
+    if(answer.kind==="local")placement("offer:"+answer.reason);
+    if(gate.reason==="final-beyond-host"&&answer.kind==="local"&&answer.reason==="beyond-host-local"){alone=true;process.stderr.write(`[unit-cache] ${offload.offloadTextsV1("beyondHost.alone",{crate})}\n`);return undefined;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🔣️.json
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🔣️.json
++++ /dev/null
+@@ -1,12 +0,0 @@
+-{
+- "cases": [
+-  {"name": "no free slot", "queue": false, "reason": "no-idle-machine", "memoryWait": false, "slotWait": true, "wait": "slot"},
+-  {"name": "memory the machine cannot grant, slot free", "queue": false, "reason": "no-idle-machine", "memoryWait": true, "slotWait": false, "wait": "memory"},
+-  {"name": "both take the longer wait", "queue": false, "reason": "no-idle-machine", "memoryWait": true, "slotWait": true, "wait": "memory"},
+-  {"name": "can start here", "queue": false, "reason": "no-idle-machine", "memoryWait": false, "slotWait": false, "wait": null},
+-  {"name": "already queued once", "queue": true, "reason": "no-idle-machine", "memoryWait": true, "slotWait": true, "wait": null},
+-  {"name": "no worker of this kind", "queue": false, "reason": "no-compatible-worker", "memoryWait": true, "slotWait": true, "wait": null},
+-  {"name": "queue ran out", "queue": false, "reason": "queue-timeout", "memoryWait": true, "slotWait": true, "wait": null},
+-  {"name": "not portable", "queue": false, "reason": "not-portable", "memoryWait": true, "slotWait": true, "wait": null}
+- ]
+-}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🟦️.ts
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🟦️.ts
++++ /dev/null
+@@ -1,17 +0,0 @@
+-import {expect,test} from "bun:test";
+-import {spawnSync} from "node:child_process";
+-import {join} from "node:path";
+-import Ajv from "ajv";
+-import fixture from "./🔣️.json" with {type:"json"};
+-import schema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import {OFFLOAD_POLICY_V1,offloadResubmitQueuedV1} from "../../📐️policy/🟦️.ts";
+-
+-/** 🪃️ Contract: only a first ask refused for lack of an idle machine asks again, only when this machine cannot start the unit now; equal to an independent Python model and to the authored schema.
+- * @see ./🐍️.py */
+-test("the queued second ask equals the vectors, the independent model and the authored schema",()=>{
+- const rule=OFFLOAD_POLICY_V1.resubmit,expected=fixture.cases.map(row=>row.wait===null?null:rule[`${row.wait as "slot"|"memory"}Milliseconds`]);
+- expect(fixture.cases.map(row=>offloadResubmitQueuedV1(row)??null)).toEqual(expected);
+- const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py")],{input:JSON.stringify({cases:fixture.cases,rule}),encoding:"utf8"});
+- expect(run.status,run.stderr).toBe(0);expect(JSON.parse(run.stdout)).toEqual(expected);
+- expect(new Ajv({strict:false}).validate(schema.definitions.Policy.properties.resubmit,rule)).toBe(true);
+-});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🐍️.py
+deleted file mode 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/🪃️resubmit/🐍️.py
++++ /dev/null
+@@ -1,17 +0,0 @@
+-"""🪃️ Independent model of the queued second ask: reads {"cases": [...], "rule": {...}} on stdin and answers each case's wait in milliseconds or null."""
+-import json
+-import sys
+-
+-data = json.load(sys.stdin)
+-
+-
+-def wait(case):
+-    if case["queue"] or case["reason"] != "no-idle-machine":
+-        return None
+-    for held, name in ((case["memoryWait"], "memoryMilliseconds"), (case["slotWait"], "slotMilliseconds")):
+-        if held:
+-            return data["rule"][name]
+-    return None
+-
+-
+-json.dump([wait(case) for case in data["cases"]], sys.stdout)

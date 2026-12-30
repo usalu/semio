@@ -1,0 +1,5 @@
+# Forms native gate static boundary audit
+
+Read-only source checks found no concrete new native test compile failure. The gate runs all Forms workspace library tests and the separately declared retirement_law and editor-laws integration targets. Both declared target source paths exist (20261227T115330991Z-18260-1uobw6). All 113 literal include_str/include_bytes paths across the Forms artifact exist (20261227T115340262Z-18687-y7i33y); all 671 explicitly path-addressed dependency manifests in its 22 manifests exist, including dev edges (20261227T115406370Z-19710-xfcs8s). Live Forms artifact Rust files matched the retained 1095f7913775 cut at the time checked (20261227T115347796Z-18971-8aj1r5).
+
+For the numeric input crossing, the contract schema, Rust and TypeScript each still declare the same numberText discriminator, and the renderer retains the mounted input-kind cases (20261227T115423352Z-20294-h3i0w7). This is source and path evidence, not Rust type checking, an exhaustive dynamic/generated include audit, a JS-to-native integration run, or proof of unchanged shared dependency types. No build was started.

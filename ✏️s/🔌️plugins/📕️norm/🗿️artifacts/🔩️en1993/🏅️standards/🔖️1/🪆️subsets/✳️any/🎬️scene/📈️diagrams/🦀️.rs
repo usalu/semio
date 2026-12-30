@@ -10,7 +10,7 @@ extern crate semio_s_artifact_norm_en1993_scene_members_projection as projection
 
 use checks::{part_1_1, part_1_2, part_1_9, AnnexParams};
 use model::{En1993Snapshot, FatigueDetail, FireExposure, SteelJoint, SteelMaterial, SteelMember, SteelSection};
-use norm::{AnnexChoice, CheckReport, CheckResult, UnitId};
+use norm::{AnnexChoice, CheckReport, CheckResult};
 use projection::{detail_sketches, fatigue_views};
 use scene::diagram_kit::{curves, interaction_polygon, sn_curves, Xy};
 use scene::projection_kit::diagram_parts::{column, stroke, axis};
@@ -43,12 +43,8 @@ fn p(point: Xy) -> Vec2 {
     Vec2::new(point[0], point[1])
 }
 
-fn utilisation_tone(ratio: f64) -> Tone {
-    scene::utilisation_tone(ratio)
-}
-
 fn worst<'a>(report: &'a CheckReport, entity: &str, prefix: &str) -> Option<&'a CheckResult> {
-    report.checks.iter().filter(|c| c.subject.entity_id == entity && c.id.starts_with(prefix) && c.utilization.is_finite()).max_by(|a, b| a.utilization.total_cmp(&b.utilization))
+    kit::projection_kit::worst_of_subject(report, entity, &[prefix])
 }
 
 fn material_of<'a>(d: &'a En1993Snapshot, member: &SteelMember) -> Option<(&'a SteelSection, &'a SteelMaterial)> {
@@ -111,8 +107,8 @@ fn buckling(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> O
             id: if nb.is_some() { format!("marker-{axis_name}") } else { format!("reference:marker-{axis_name}") },
             at: Vec2::new(lambda.min(LAMBDA_MAX), chi),
             shape: MarkerShape::Circle,
-            tone: utilisation.map_or(Tone::Neutral, utilisation_tone),
-            label: loc(&format!("{label}: λ̄ = {lambda:.2}, χ = {chi:.3}"), &format!("{label}: λ̄ = {lambda:.2}, χ = {chi:.3}")),
+            tone: utilisation.map_or(Tone::Neutral, |own| kit::sample_tone(nb, own)),
+            label: loc(&format!("{label}: λ̄ = {lambda:.2}, χ = {chi:.3}"), &format!("{label}: λ̄ = {}, χ = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{chi:.3}")))),
             utilisation,
             bound_check: nb.map(|c| c.id.clone()),
             binding: Some(binding),
@@ -150,9 +146,9 @@ struct LtbBasis {
 fn ltb_basis(member: &SteelMember, section: &SteelSection, material: &SteelMaterial) -> LtbBasis {
     let class = part_1_1::section_class_rolled_i(section, material.fy);
     let w_y = if class <= 2 { section.w_pl_y } else { section.w_el_y };
-    let (section, material, psi, load, diagram) = (section.clone(), material.clone(), member.end_moment_ratio_psi, member.load_application.as_str(), member.moment_diagram.as_str());
+    let (member, section, material) = (member.clone(), section.clone(), material.clone());
     let curve = part_1_1::ltb_curve_table_6_4(&section);
-    LtbBasis { w_y, m_cr_at: Box::new(move |l| part_1_1::m_cr_rolled_nm(&section, &material, l, psi, load, diagram)), curve }
+    LtbBasis { w_y, m_cr_at: Box::new(move |l| checks::member_m_cr(&member, &section, &material, l)), curve }
 }
 
 fn ltb(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option<Vec<Diagram2d>> {
@@ -172,7 +168,7 @@ fn ltb(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option
         description: loc("Reduction factor χ_LT over λ̄_LT for the buckling curves (EN 1993-1-1, 6.3.2.2); the marker is this member.", "Abminderungsfaktor χ_LT über λ̄_LT für die Knicklinien (EN 1993-1-1, 6.3.2.2); der Marker ist dieses Bauteil."),
         axes: vec![axis("Relative slenderness λ̄_LT", "Bezogener Schlankheitsgrad λ̄_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, LAMBDA_MAX))), axis("Reduction factor χ_LT", "Abminderungsfaktor χ_LT", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
         series,
-        markers: vec![Marker { id: if check.is_some() { "marker-ltb" } else { "reference:marker-ltb" }.into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), chi_lt), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: if check.is_some() { "marker-ltb" } else { "reference:marker-ltb" }.into(), at: Vec2::new(lambda_lt.min(LAMBDA_MAX), chi_lt), shape: MarkerShape::Diamond, tone: utilisation.map_or(Tone::Neutral, |own| kit::governed_tone(check, own)), label: loc(&format!("λ̄_LT = {lambda_lt:.2}, χ_LT = {chi_lt:.3}"), &format!("λ̄_LT = {}, χ_LT = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{lambda_lt:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{chi_lt:.3}")))), utilisation, bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
@@ -194,7 +190,7 @@ fn ltb(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -> Option
         description: loc("M_b,Rd over the lateral restraint spacing with the design moment as limit; drag the marker to change the spacing.", "M_b,Rd über dem Abstand der seitlichen Halterungen mit dem Bemessungsmoment als Grenze; den Marker ziehen, um den Abstand zu ändern."),
         axes: vec![axis("Restraint spacing", "Halterungsabstand", QuantityKind::Length, "m", AxisScale::Linear, None), axis("Resistance M_b,Rd", "Widerstand M_b,Rd", QuantityKind::Moment, "kN·m", AxisScale::Linear, None)],
         series: [Series::Polyline { id: "mb-rd".into(), label: loc("M_b,Rd", "M_b,Rd"), points: points.iter().copied().map(p).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) }].into_iter().chain((demand > 0.0).then(|| Series::Limit { id: "m-ed".into(), label: loc("Design moment M_y,Ed", "Bemessungsmoment M_y,Ed"), axis: AxisRef::Y, value: demand, style: stroke(Tone::Warning, 1.5, Dash::Dashed) })).collect(),
-        markers: vec![Marker { id: if check.is_some() { "marker-spacing" } else { "reference:marker-spacing" }.into(), at: Vec2::new(l_lt, m_now), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, utilisation_tone), label: loc(&format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m"), &format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m")), utilisation, bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
+        markers: vec![Marker { id: if check.is_some() { "marker-spacing" } else { "reference:marker-spacing" }.into(), at: Vec2::new(l_lt, m_now), shape: MarkerShape::Circle, tone: utilisation.map_or(Tone::Neutral, |own| kit::governed_tone(check, own)), label: loc(&format!("L = {l_lt:.2} m, M_b,Rd = {m_now:.1} kN·m"), &format!("L = {} m, M_b,Rd = {} kN·m", semio_s_plugin_norm_compliance::german_number(format_args!("{l_lt:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{m_now:.1}")))), utilisation, bound_check: check.map(|c| c.id.clone()), binding: Some(binding) }],
         annotations: Vec::new(),
         focus,
         legend: true,
@@ -230,9 +226,9 @@ fn interaction(d: &En1993Snapshot, report: &CheckReport, member: &SteelMember) -
         let demand = [n_ed, m_ed];
         if let Some(hit) = interaction_polygon::utilisation_ray(&ring, [0.0, 0.0], demand) {
             series.push(Series::Ray { id: "ray".into(), label: loc("Utilisation ray", "Ausnutzungsstrahl"), origin: Vec2::ZERO, through: Vec2::new(demand[0], demand[1]), to_boundary: true, style: stroke(Tone::Warning, 1.5, Dash::Dotted) });
-            notes.push(DiagramNote { id: "ray-ratio".into(), at: Vec2::new(hit.boundary[0], hit.boundary[1]), text: loc(&format!("|OA|/|OB| = {:.2}", hit.utilisation), &format!("|OA|/|OB| = {:.2}", hit.utilisation)), tone: utilisation_tone(hit.utilisation) });
+            notes.push(DiagramNote { id: "ray-ratio".into(), at: Vec2::new(hit.boundary[0], hit.boundary[1]), text: loc(&format!("|OA|/|OB| = {:.2}", hit.utilisation), &format!("|OA|/|OB| = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", hit.utilisation)))), tone: kit::sample_tone(mn, hit.utilisation) });
         }
-        markers.push(Marker { id: "demand".into(), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone: utilisation_tone(check.utilization), label: loc(&format!("N_Ed = {n_ed:.0} kN, M_y,Ed = {m_ed:.1} kN·m"), &format!("N_Ed = {n_ed:.0} kN, M_y,Ed = {m_ed:.1} kN·m")), utilisation: Some(check.utilization), bound_check: Some(check.id.clone()), binding: None });
+        markers.push(Marker { id: "demand".into(), at: Vec2::new(demand[0], demand[1]), shape: MarkerShape::Diamond, tone: kit::governed_tone(mn, check.utilization), label: loc(&format!("N_Ed = {n_ed:.0} kN, M_y,Ed = {m_ed:.1} kN·m"), &format!("N_Ed = {n_ed:.0} kN, M_y,Ed = {} kN·m", semio_s_plugin_norm_compliance::german_number(format_args!("{m_ed:.1}")))), utilisation: Some(check.utilization), bound_check: Some(check.id.clone()), binding: None });
     }
     Some(Diagram2d {
         id: format!("mn:{}", member.id),
@@ -264,7 +260,7 @@ fn classification(d: &En1993Snapshot, member: &SteelMember) -> Option<Diagram2d>
         axes: vec![axis("Stress σ", "Spannung σ", QuantityKind::Stress, "MPa", AxisScale::Linear, Some((-1.3 * fy, 1.3 * fy))), axis("Height z", "Höhe z", QuantityKind::Length, "m", AxisScale::Linear, Some((-0.7 * section.h, 0.7 * section.h)))],
         series: vec![Series::Section { id: "section".into(), label: loc(&section.designation, &section.designation), shape: kit::section_shape(section), strain: None, stress: Some(SectionProfile { points: stress, unit: "MPa".into() }), neutral_axis: Some(Line2 { origin: Vec2::ZERO, direction: Vec2::new(1.0, 0.0) }) }],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "class".into(), at: Vec2::new(0.0, 0.62 * section.h), text: loc(&format!("Class {class}, ε = {eps:.2}"), &format!("Klasse {class}, ε = {eps:.2}")), tone: Tone::Neutral}],
+        annotations: vec![DiagramNote { id: "class".into(), at: Vec2::new(0.0, 0.62 * section.h), text: loc(&format!("Class {class}, ε = {eps:.2}"), &format!("Klasse {class}, ε = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{eps:.2}")))), tone: Tone::Neutral}],
         focus: Some(EntityRef::new(EntityKind::Member, &member.id, format!("members[id={}]", member.id))),
         legend: false,
         table_twin: DataTable { columns: vec![
@@ -282,11 +278,11 @@ fn fatigue(report: &CheckReport, detail: &FatigueDetail, annex: AnnexChoice) -> 
     let gamma = part_1_9::gamma_mf(detail.method, detail.consequence, annex);
     let damage = part_1_9::miner_damage(&spectrum, category * 1.0e6, gamma);
     let check = worst(report, &detail.id, "en1993.1-9.fat.");
-    let points: Vec<ScatterPoint> = spectrum.iter().map(|(ds, n)| ScatterPoint { at: Vec2::new(*n, ds / 1.0e6), tone: utilisation_tone(damage), label: Some(loc(&format!("Δσ = {:.0} MPa, n = {n:.2e}", ds / 1.0e6), &format!("Δσ = {:.0} MPa, n = {n:.2e}", ds / 1.0e6))) }).collect();
+    let points: Vec<ScatterPoint> = spectrum.iter().map(|(ds, n)| ScatterPoint { at: Vec2::new(*n, ds / 1.0e6), tone: kit::governed_tone(check, damage), label: Some(loc(&format!("Δσ = {:.0} MPa, n = {n:.2e}", ds / 1.0e6), &format!("Δσ = {:.0} MPa, n = {}", ds / 1.0e6, semio_s_plugin_norm_compliance::german_number(format_args!("{n:.2e}"))))) }).collect();
     Some(Diagram2d {
         id: format!("sn:{}", detail.id),
         title: loc(&format!("S–N curve, detail category {} – {}", detail.category, detail.id), &format!("Wöhlerlinie, Kerbfall {} – {}", detail.category, detail.id)),
-        description: loc(&format!("Fatigue strength Δσ_R over cycles N in log–log scale (EN 1993-1-9) with the stress-range spectrum; Palmgren–Miner damage D = {damage:.2}."), &format!("Ermüdungsfestigkeit Δσ_R über Lastspielzahl N doppeltlogarithmisch (EN 1993-1-9) mit dem Spannungsschwingbreitenkollektiv; Palmgren-Miner-Schädigung D = {damage:.2}.")),
+        description: loc(&format!("Fatigue strength Δσ_R over cycles N in log–log scale (EN 1993-1-9) with the stress-range spectrum; Palmgren–Miner damage D = {damage:.2}."), &format!("Ermüdungsfestigkeit Δσ_R über Lastspielzahl N doppeltlogarithmisch (EN 1993-1-9) mit dem Spannungsschwingbreitenkollektiv; Palmgren-Miner-Schädigung D = {}.", semio_s_plugin_norm_compliance::german_number(format_args!("{damage:.2}")))),
         axes: vec![axis("Cycles N", "Lastspiele N", QuantityKind::Dimensionless, "1", AxisScale::Log10, Some((1.0e4, 1.0e8))), axis("Stress range Δσ", "Spannungsschwingbreite Δσ", QuantityKind::Stress, "MPa", AxisScale::Log10, Some((10.0, 1000.0)))],
         series: vec![
             Series::Polyline { id: "wohler".into(), label: loc(&format!("Δσ_C = {category:.0} MPa"), &format!("Δσ_C = {category:.0} MPa")), points: curve.iter().copied().map(p).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
@@ -295,7 +291,7 @@ fn fatigue(report: &CheckReport, detail: &FatigueDetail, annex: AnnexChoice) -> 
             Series::Scatter { id: "spectrum".into(), label: loc("Stress-range spectrum", "Spannungsschwingbreitenkollektiv"), points },
         ],
         markers: Vec::new(),
-        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(2.0e4, 700.0), text: loc(&format!("D = {damage:.2}"), &format!("D = {damage:.2}")), tone: check.map_or(utilisation_tone(damage), |c| utilisation_tone(c.utilization)) }],
+        annotations: vec![DiagramNote { id: "damage".into(), at: Vec2::new(2.0e4, 700.0), text: loc(&format!("D = {damage:.2}"), &format!("D = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{damage:.2}")))), tone: kit::governed_tone(check, damage) }],
         focus: Some(EntityRef::new(EntityKind::Group, &detail.id, format!("fatigueDetails[id={}]", detail.id))),
         legend: true,
         table_twin: DataTable { columns: vec![column("Cycles N", "Lastspiele N", "1", curve.iter().map(|q| q[0]).collect()), column("Strength Δσ_R", "Festigkeit Δσ_R", "MPa", curve.iter().map(|q| q[1]).collect())] },
@@ -310,16 +306,16 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
     let minutes = part_1_2::rating_minutes(rating);
     let end = minutes * 1.25;
     let gas = curves::fire_curve(curves::FireCurve::Iso834, end, SAMPLES);
-    let history = if exposure.protection_thickness > 1e-6 {
-        checks::clauses::fatigue_fire::protected_steel_temperature(&checks::clauses::fatigue_fire::gas_iso834, exposure.section_factor.max(1.0), exposure.protection_thickness, exposure.protection_conductivity, exposure.protection_density, exposure.protection_specific_heat, end * 60.0, 10.0)
-    } else {
-        checks::clauses::fatigue_fire::unprotected_steel_temperature(&checks::clauses::fatigue_fire::gas_iso834, 1.0, exposure.section_factor.max(1.0), end * 60.0, 10.0, 0.7, 1.0)
-    };
-    let steel: Vec<Xy> = history.iter().step_by(6).map(|(t, theta)| [t / 60.0, *theta]).collect();
-    let theta_cr = part_1_2::critical_temperature_c(exposure.mu0);
-    let theta_end = history.iter().rev().find(|(t, _)| *t <= minutes * 60.0 + 1e-9).map_or(20.0, |(_, th)| *th);
+    let history = checks::fire_heating(d, exposure, end);
+    let per_minute = (60.0 / history.get(1).map_or(60.0, |(step, _)| *step)).round().max(1.0) as usize;
+    let steel: Vec<Xy> = history.iter().step_by(per_minute).map(|(t, theta)| [t / 60.0, *theta]).collect();
+    let theta_cr = checks::fire_critical_temperature(d, exposure);
+    let theta_a = checks::fire_steel_temperature(d, exposure);
+    let entered = theta_a == exposure.design_temperature;
+    let heat = checks::celsius_ratio(theta_a, theta_cr);
+    let (source, source_de) = if entered { (", entered", ", eingegeben") } else { ("", "") };
     let check = worst(report, &exposure.id, "en1993.1-2.theta.");
-    let rating_tone = utilisation_tone(exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3));
+    let rating_tone = kit::sample_tone(check, exposure.mu0 / part_1_2::k_y_theta(theta_a).max(1e-3));
     let focus = Some(EntityRef::new(EntityKind::Load, &exposure.id, format!("fireExposures[id={}]", exposure.id)));
     let temperature = Diagram2d {
         id: format!("fire:{}", exposure.id),
@@ -332,12 +328,15 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_a,cr", "Kritisch θ_a,cr"), axis: AxisRef::Y, value: theta_cr, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
             Series::Limit { id: "rating".into(), label: loc(&format!("Rating R{minutes:.0}"), &format!("Feuerwiderstand R{minutes:.0}")), axis: AxisRef::X, value: minutes, style: stroke(Tone::Neutral, 1.0, Dash::Dotted) },
         ],
-        markers: vec![Marker { id: "steel-at-rating".into(), at: Vec2::new(minutes, theta_end), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("θ_a = {theta_end:.0} °C at R{minutes:.0}"), &format!("θ_a = {theta_end:.0} °C bei R{minutes:.0}")), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: "steel-at-rating".into(), at: Vec2::new(minutes, theta_a), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("θ_a = {theta_a:.0} °C at R{minutes:.0}{source}"), &format!("θ_a = {theta_a:.0} °C bei R{minutes:.0}{source_de}")), utilisation: Some(heat), bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
         table_twin: DataTable { columns: vec![column("Time t", "Zeit t", "min", steel.iter().map(|q| q[0]).collect()), column("Steel θ_a", "Stahl θ_a", "°C", steel.iter().map(|q| q[1]).collect())] },
     };
+    if checks::fire_steel(d, exposure) == checks::clauses::fatigue_fire::HeatedSteel::Stainless {
+        return Some(vec![temperature]);
+    }
     let thetas: Vec<f64> = (0..=SAMPLES).map(|i| 20.0 + 1180.0 * i as f64 / SAMPLES as f64).collect();
     let reduction = Diagram2d {
         id: format!("fire-k:{}", exposure.id),
@@ -349,18 +348,18 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
             Series::Polyline { id: "ke".into(), label: loc("k_E,θ", "k_E,θ"), points: thetas.iter().map(|t| Vec2::new(*t, part_1_2::k_e_theta(*t))).collect(), style: stroke(Tone::Neutral, 2.0, Dash::Dashed) },
             Series::Limit { id: "theta-cr".into(), label: loc("Critical θ_a,cr", "Kritisch θ_a,cr"), axis: AxisRef::X, value: theta_cr.clamp(20.0, 1200.0), style: stroke(Tone::Error, 1.5, Dash::Dashed) },
         ],
-        markers: vec![Marker { id: "ky-at-end".into(), at: Vec2::new(theta_end.clamp(20.0, 1200.0), part_1_2::k_y_theta(theta_end)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("k_y,θ = {:.2} at {theta_end:.0} °C", part_1_2::k_y_theta(theta_end)), &format!("k_y,θ = {:.2} bei {theta_end:.0} °C", part_1_2::k_y_theta(theta_end))), utilisation: None, bound_check: check.map(|c| c.id.clone()), binding: None }],
+        markers: vec![Marker { id: "ky-at-end".into(), at: Vec2::new(theta_a.clamp(20.0, 1200.0), part_1_2::k_y_theta(theta_a)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("k_y,θ = {:.2} at {theta_a:.0} °C", part_1_2::k_y_theta(theta_a)), &format!("k_y,θ = {} bei {theta_a:.0} °C", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", part_1_2::k_y_theta(theta_a))))), utilisation: None, bound_check: check.map(|c| c.id.clone()), binding: None }],
         annotations: Vec::new(),
         focus: focus.clone(),
         legend: true,
         table_twin: DataTable { columns: vec![column("Steel temperature θ_a", "Stahltemperatur θ_a", "°C", thetas.clone()), column("k_y,θ", "k_y,θ", "1", thetas.iter().map(|t| part_1_2::k_y_theta(*t)).collect()), column("k_E,θ", "k_E,θ", "1", thetas.iter().map(|t| part_1_2::k_e_theta(*t)).collect())] },
     };
     let utilisation = {
-        let curve: Vec<Xy> = history.iter().step_by(6).map(|(t, theta)| [t / 60.0, (exposure.mu0 / part_1_2::k_y_theta(*theta).max(1e-3)).min(UTILISATION_CAP)]).collect();
+        let curve: Vec<Xy> = history.iter().step_by(per_minute).map(|(t, theta)| [t / 60.0, (exposure.mu0 / part_1_2::k_y_theta(*theta).max(1e-3)).min(UTILISATION_CAP)]).collect();
         let failure = checks::clauses::fatigue_fire::time_to_temperature(&history, theta_cr).map(|t| t / 60.0);
-        let mut markers = vec![Marker { id: "utilisation-at-rating".into(), at: Vec2::new(minutes, (exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)).min(UTILISATION_CAP)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("μ0/k_y,θ = {:.2} at R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3)), &format!("μ0/k_y,θ = {:.2} bei R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_end).max(1e-3))), utilisation: Some(UnitId::Celsius.to_si(theta_end) / UnitId::Celsius.to_si(theta_cr.max(1.0))), bound_check: check.map(|c| c.id.clone()), binding: None }];
+        let mut markers = vec![Marker { id: "utilisation-at-rating".into(), at: Vec2::new(minutes, (exposure.mu0 / part_1_2::k_y_theta(theta_a).max(1e-3)).min(UTILISATION_CAP)), shape: MarkerShape::Circle, tone: rating_tone, label: loc(&format!("μ0/k_y,θ = {:.2} at R{minutes:.0}", exposure.mu0 / part_1_2::k_y_theta(theta_a).max(1e-3)), &format!("μ0/k_y,θ = {} bei R{minutes:.0}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", exposure.mu0 / part_1_2::k_y_theta(theta_a).max(1e-3))))), utilisation: Some(heat), bound_check: check.map(|c| c.id.clone()), binding: None }];
         if let Some(t) = failure {
-            markers.push(Marker { id: "critical-time".into(), at: Vec2::new(t, 1.0), shape: MarkerShape::Diamond, tone: utilisation_tone(minutes / t.max(1e-9)), label: loc(&format!("θ_a,cr reached after {t:.1} min"), &format!("θ_a,cr erreicht nach {t:.1} min")), utilisation: Some(minutes / t.max(1e-9)), bound_check: check.map(|c| c.id.clone()), binding: None });
+            markers.push(Marker { id: "critical-time".into(), at: Vec2::new(t, 1.0), shape: MarkerShape::Diamond, tone: kit::sample_tone(check, minutes / t.max(1e-9)), label: loc(&format!("θ_a,cr reached after {t:.1} min"), &format!("θ_a,cr erreicht nach {} min", semio_s_plugin_norm_compliance::german_number(format_args!("{t:.1}")))), utilisation: Some(minutes / t.max(1e-9)), bound_check: check.map(|c| c.id.clone()), binding: None });
         }
         Diagram2d {
             id: format!("fire-utilisation:{}", exposure.id),
@@ -384,7 +383,9 @@ fn fire(d: &En1993Snapshot, report: &CheckReport, exposure: &FireExposure) -> Op
 
 /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (and, for a member, those of its fatigue and fire details).
 pub fn diagrams(document: &En1993Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1993, document.annex))
+    let own = checks::governing_dimensions::governing(document);
+    let document = &*own;
+    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1993, document.annex))
 }
 
 fn diagrams_unbased(document: &En1993Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
@@ -403,7 +404,7 @@ fn diagrams_unbased(document: &En1993Snapshot, report: &CheckReport, focus: Opti
             out.extend(classification(document, member));
             out.extend(signature::profile(document, member));
         }
-        for joint in document.joints.iter().filter(|joint| joint.member_id == member.id && focus.is_none_or(|x| x == joint.id || x == member.id)) {
+        for joint in document.joints.iter().filter(|joint| joint.member_id == member.id && checks::model_range::joint_holds(joint) && focus.is_none_or(|x| x == joint.id || x == member.id)) {
             out.push(signature::bolt_layout(joint));
         }
         for detail in document.fatigue_details.iter().filter(|f| f.member_id == member.id && focus.is_none_or(|x| x == f.id || x == member.id)) {

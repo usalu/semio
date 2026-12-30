@@ -50,11 +50,16 @@ pub fn encode_en1998_snapshot_json(snapshot: &En1998Snapshot) -> String {
 }
 
 pub fn decode_en1998_snapshot_json(text: &str) -> Result<En1998Snapshot, String> {
-    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
+    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string()).and_then(importable)
 }
 
 pub fn decode_en1998_dsl(text: &str) -> Result<En1998Snapshot, String> {
-    <En1998Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| format!("{error:?}"))
+    <En1998Snapshot as pack::snapshot::ArtifactDsl>::parse_dsl(text).map_err(|error| format!("{error:?}")).and_then(importable)
+}
+
+/// 🛂️ Refuses a document whose stated zeros are not in their one written form, with the reason in English and German.
+fn importable(snapshot: En1998Snapshot) -> Result<En1998Snapshot, String> {
+    snapshot.import_refusal().map_or(Ok(snapshot), |reason| Err(format!("{} / {}", reason.en, reason.de)))
 }
 
 pub fn encode_en1998_dsl(snapshot: &En1998Snapshot) -> String {

@@ -967,6 +967,7 @@ fn app_command_seq(command: &AppCommand) -> u64 {
         | AppCommand::AcknowledgeProjectionCapture { seq, .. }
         | AppCommand::ReadDraft { seq }
         | AppCommand::ApplyViewOps { seq, .. }
+        | AppCommand::ReplayCoverage { seq, .. }
         | AppCommand::ReadState { seq, .. }
         | AppCommand::MergeDocumentArchive { seq, .. }
         | AppCommand::TakeMediaExportChunk { seq, .. } => *seq,

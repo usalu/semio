@@ -1,0 +1,61 @@
+[
+  {
+    "window": "left",
+    "selection": {
+      "left": null,
+      "right": "selectLasso"
+    },
+    "projected": "stale",
+    "tool": "pen",
+    "expected": "pen"
+  },
+  {
+    "window": "left",
+    "selection": {
+      "left": "editNodes",
+      "right": null
+    },
+    "tool": "brush",
+    "expected": "editNodes"
+  },
+  {
+    "window": "right",
+    "selection": {
+      "left": "selectDirect",
+      "right": null
+    },
+    "tool": "shapeRect",
+    "expected": "shapeRect"
+  },
+  {
+    "window": "left",
+    "selection": {},
+    "projected": null,
+    "tool": "pencil",
+    "expected": "pencil"
+  },
+  {
+    "window": "left",
+    "selection": {
+      "left": null
+    },
+    "tool": null,
+    "expected": "selectDirect"
+  },
+  {
+    "window": "right",
+    "selection": {
+      "left": "selectLasso",
+      "right": "eyedropper"
+    },
+    "tool": "pen",
+    "expected": "eyedropper"
+  },
+  {
+    "window": null,
+    "selection": {},
+    "projected": null,
+    "tool": "brush",
+    "expected": "brush"
+  }
+]

@@ -1,0 +1,1 @@
+{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"required":["scene","draft","calls"],"properties":{"scene":{"enum":["a","b"]},"draft":{"enum":["x","y","reset"]},"calls":{"type":"integer","minimum":1}}}}

@@ -1,0 +1,7 @@
+# Try URL port validation
+
+The shared URL validator previously accepted HTTP(S) authorities such as `https://example.com:bad` and `https://example.com:70000`; the WHATWG URL oracle rejects them. The TS and Rust twins now accept an empty port or ASCII digits representing 0–65535, including leading zeroes, and reject malformed or out-of-range ports. Bracketed hosts have their closing bracket and suffix separated before checking the port; userinfo colons do not become ports. No dependency was added.
+
+The shared neutral fixture covers valid/invalid ports, IPv6 bracketed hosts, empty ports, leading zeroes, the maximum and userinfo. The TS validation fixture failed first (20261226T214233861Z-61076-s3hj6l), then passed with the WHATWG URL oracle plus the existing validation, pattern and visibility checks (20261226T214325822Z-99460-h3bwaa). The matching Rust test is added but remains unrun under the native gate.
+
+This addresses port syntax, not complete URL parsing. For example `https://[broken]` is still accepted by Forms and rejected by WHATWG URL (20261226T214332485Z-5090-4xei2v). Existing Forms URL validation deliberately restricts schemes to HTTP and HTTPS and rejects whitespace; the existing fixture uses Ajv formats for the broader answer cases. A follow-up should preserve those stated constraints, define a precise shared host/URI contract, and use one owned, cross-language parser rather than ad hoc per-host checks. No browser test or full build was run.

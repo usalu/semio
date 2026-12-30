@@ -1,0 +1,7 @@
+# Optional sealed journey and oracle wiring audit
+
+The six remaining indexed standalone wrappers all pass `en` and `de`, and their corresponding real journey handler registries contain both keys. No further ticket-side argument or registry mismatch was found; no wrapper was modified. `optional-sealed-wiring.test.ts` asserts these twelve source references and handler keys, alongside the two locally maintained evidence controls: 3 tests and 32 assertions passed (run 20261228T160706209Z-23440-cvomoh).
+
+`optional-sealed-oracle-cli.py` invokes the actual Python CLI contracts using the pinned ticket oracle environment and generated temporary fixtures: empty geometry; hidden-layer fixture/source/SVG/text; two-page and 20-page SVG fixture/output; transformed PNG fixture/saved/stable/PNG; and Form fixture/metadata comparison. All six paths passed (run 20261228T160706203Z-23442-9pjobj). The SVG and PNG output inputs are neutral reference constructions, not exported browser artifacts. Four existing standalone evidence suites passed all 8 tests, including malformed output and physical seal binding (run 20261228T160706204Z-23441-o1emiz). Bun parsed all 18 wrapper, journey and evidence modules (run 20261228T160716305Z-24244-p4dgcz).
+
+No product browser or build was run. Actual UI selectors, real exported artifact behavior, candidate sealing, timing and native touch behavior remain candidate-bound acceptance work. Existing `OPTIONAL-SEALED-INDEX.md` remains the execution index.

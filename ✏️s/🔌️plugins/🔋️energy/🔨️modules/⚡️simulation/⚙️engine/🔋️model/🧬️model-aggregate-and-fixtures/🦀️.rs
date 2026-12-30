@@ -54,6 +54,7 @@ pub struct Model {
     pub ideal_loads: Vec<IdealLoadsSystem>,
     pub zone_equipment: Vec<ZoneEquipmentAssignment>,
     pub air_loops: Vec<ModelAirLoop>,
+    pub air_system_designs: Vec<AirSystemDesign>,
     pub plant_loops: Vec<PlantLoopConfig>,
     pub outdoor_air_systems: Vec<OutdoorAirSystem>,
     pub infiltrations: Vec<Infiltration>,
@@ -222,6 +223,20 @@ impl Model {
                 if !zone_ids.contains(zid) {
                     diag.push(Error::severe(format!("air loop {} references unknown zone", al.name)));
                 }
+            }
+        }
+
+        let mut air_design_ids = HashSet::new();
+        let mut designed_air_loops = HashSet::new();
+        for design in &self.air_system_designs {
+            if !air_design_ids.insert(design.id) {
+                diag.push(Error::severe("two air system designs share one id"));
+            }
+            if !designed_air_loops.insert(design.air_loop_id) {
+                diag.push(Error::severe("two air system designs reference one air loop"));
+            }
+            if let Err(code) = design.validate(self) {
+                diag.push(Error::severe(format!("air system design {}: {code}", design.id.0)));
             }
         }
 

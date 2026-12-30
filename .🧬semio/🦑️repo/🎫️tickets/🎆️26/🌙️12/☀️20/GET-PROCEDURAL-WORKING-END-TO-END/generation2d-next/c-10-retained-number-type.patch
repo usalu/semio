@@ -1,0 +1,70 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🔣️.json
+@@ -1358,6 +1358,56 @@
+           }
+         ],
+         "selectedGenerationId": "東京🌍",
++        "previewText": null
++      }
++    },
++    {
++      "name": "Decimal Of Equal Magnitude Replaces Integer",
++      "before": {
++        "generations": [
++          {
++            "id": "g1",
++            "name": "First",
++            "values": {
++              "a": 1
++            }
++          },
++          {
++            "id": "g2",
++            "name": "Second",
++            "values": {
++              "b": 2
++            }
++          }
++        ],
++        "selectedGenerationId": "g1",
++        "previewText": null
++      },
++      "mutation": {
++        "kind": "setValue",
++        "id": "g1",
++        "key": "a",
++        "value": 1.0
++      },
++      "outcome": "applied",
++      "after": {
++        "generations": [
++          {
++            "id": "g1",
++            "name": "First",
++            "values": {
++              "a": 1.0
++            }
++          },
++          {
++            "id": "g2",
++            "name": "Second",
++            "values": {
++              "b": 2
++            }
++          }
++        ],
++        "selectedGenerationId": "g1",
+         "previewText": null
+       }
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🫀️foundation/🧬️generation/🧵️fold/🦀️.rs
+@@ -34,7 +34,7 @@
+ }
+ fn copied_selection_source<'a>(input:&'a GenerationFoldInput,state:&'a GenerationPlayState,fallback:usize)->Result<&'a str,ValueError>{match input{GenerationFoldInput::Add{generation,..}=>Ok(&generation.id),GenerationFoldInput::Remove{..}=>Ok(&state.generations.get(fallback).ok_or_else(invalid)?.id),_=>Err(invalid())}}
+ fn receive_step(progress:&mut RetainedCloneProgress,effect:&mut RetainedAllocationEffect<'_>,turn:RetainedWorkOutcome)->Result<RetainedCloneStep,ValueError>{reported(effect,turn.work)?;*progress=turn.result.as_ref().map_or_else(|error|error.retained_progress(),|step|step.progress());turn.result}
+-fn scalar_equal(left:&DslValue,right:&DslValue)->bool{match(left,right){(DslValue::Null,DslValue::Null)=>true,_=>match((left.as_str(),right.as_str()),(left.as_f64(),right.as_f64())){((Some(a),Some(b)),_)=>a.len()<=256&&a==b,(_,(Some(a),Some(b)))=>a==b,_=>false}}}
++fn scalar_equal(left:&DslValue,right:&DslValue)->bool{match(left,right){(DslValue::Null,DslValue::Null)=>true,(DslValue::Number(a),DslValue::Number(b))=>a==b,_=>matches!((left.as_str(),right.as_str()),(Some(a),Some(b))if a.len()<=256&&a==b)}}
+ impl GenerationFoldWork{
+  pub fn new(input:GenerationFoldInput,cx:&StepContext<'_>)->Self{Self::new_original(input,OriginalSourceBinding::borrow(cx))}
+  pub fn new_original(input:GenerationFoldInput,source_binding:OriginalSourceBinding)->Self{Self{fields:ManuallyDrop::new(Fields{input:Some(input),order:None,copy:None,rows:None,lookup:None,entry:None,entry_close:None,map:None,selection:None}),retirement:Default::default(),source_binding,origin:(source_binding.operation().0,source_binding.generation().0),binding:None,scan:ScratchRowScan::new(),target:None,fallback:0,replace_selection:false,value_equal:false,phase:Phase::Bind,after_reset:Phase::Fallback,outcome:None,closing:false,recover:false,progress:Default::default()}}

@@ -8,6 +8,16 @@ import { Button } from "../🔘️Button/🟦️.tsx";
 import { Input } from "../✏️Input/🟦️.tsx";
 import { Textarea } from "../🔤️Textarea/🟦️.tsx";
 
+import bounded from "./bounded.json" with { type: "json" };
+
+it.each(bounded)("keeps $axis row bounds on the stationary frame", ({ axis, limit, wrap }) => {
+  const ref = React.createRef<HTMLDivElement>();
+  render(<SharedBorderRow scrollable={{ frameClassName: limit }} ref={ref} orientation={axis as "vertical" | "horizontal"} wrap={wrap}><button>Test</button></SharedBorderRow>);
+  expect(ref.current?.parentElement?.classList.contains(limit)).toBe(true);
+  expect(ref.current?.classList.contains(limit)).toBe(false);
+  expect(ref.current?.getAttribute("data-shared-border-scroll")).toBe("vertical");
+});
+
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();

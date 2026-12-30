@@ -23,7 +23,8 @@ fn direct_owner_descriptors_and_catalog_correspond() {
         let descriptor: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&descriptor_source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("direct descriptor must be valid JSON");
         let payload_schema_source = std::fs::read_to_string(owner.join("🧬️schema/🔣️.json")).expect("direct payload schema");
         let payload_schema: semio_framework_pack_json::Value = semio_framework_pack_json::parse(&payload_schema_source, semio_framework_pack_json::JsonMemberPolicy::Reject).expect("direct payload schema must be valid JSON");
-        assert!(source.contains("protocol::MutationKind"), "{kind} owns no MutationKind impl");
+        let derived = source.contains("EnergyNativeMutation") && source.contains("#[energy_native(");
+        assert!(source.contains("protocol::MutationKind") || derived, "{kind} owns no MutationKind impl");
         assert!(!source.contains(concat!("::", "mutation::")));
         assert_eq!(descriptor["semanticKind"].as_str(), Some(*kind));
         assert_eq!(descriptor["textOpcode"].as_str(), Some(*kind));

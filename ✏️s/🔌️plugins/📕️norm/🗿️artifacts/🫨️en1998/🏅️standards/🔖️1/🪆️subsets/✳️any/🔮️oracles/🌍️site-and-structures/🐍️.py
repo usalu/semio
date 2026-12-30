@@ -10,6 +10,7 @@ TR = {"nc": 2475.0, "sd": 475.0, "dl": 225.0}
 CF = {"kl1": 1.35, "kl2": 1.20, "kl3": 1.00}
 GAMMA_I_BRIDGE = {1: 0.8, 2: 1.0, 3: 1.3}
 GAMMA_0 = 1.35
+ISOLATOR_RELIABILITY = 1.5
 SLOSH_C = 0.84
 AVG_RATIO = 0.9
 ETA_CONVECTIVE = math.sqrt(10.0 / (5.0 + 0.5))
@@ -93,78 +94,149 @@ def site_rows(doc, out):
         row(out, "en1998.site.deNaConsistencyUnderEn", 0.0 if ok else 1.0, "pass" if ok else "fail")
 
 
-def building_rows(doc, main, out):
+def building_rows(doc, main, cite, out):
     for b in doc.get("buildings", []):
         bid = b["id"]
         gamma = main.GAMMA_I[doc["site"]["importanceClass"].strip().upper()]
         row(out, f"en1998.1.{bid}.importance", 0.0, "info", gamma)
-        row(out, f"en1998.1.{bid}.regularity.claim", 0.0 if b["planRegular"] and b["elevationRegular"] else 1.0, "pass" if b["planRegular"] and b["elevationRegular"] else "fail")
+        banned = (not b["elevationRegular"] and b["analysisMethod"] == "lf") or (not b["planRegular"] and b["structuralModel"] == "planar")
+        row(out, f"en1998.1.{bid}.regularity.claim", 1.0 if banned else 0.0, "fail" if banned else "pass" if b["planRegular"] and b["elevationRegular"] else "unverifiedBasis")
         lx, ly = b["planWidthM"], b["planLengthM"]
         slender = max(lx, ly) / min(lx, ly) / 4.0 if lx > 0 and ly > 0 else 0.0
         recess = max(b.get("planEnvelopeGapRatio", 0.0), 0.0) / 0.05 if lx > 0 and ly > 0 else 0.0
         setback = max(b.get("setbackRatio", 0.0), 0.0) / 0.20
         plan_ok, elevation_ok = slender <= 1.0 and recess <= 1.0, setback <= 1.0
         consistent = (not b["planRegular"] or plan_ok) and (not b["elevationRegular"] or elevation_ok)
-        row(out, f"en1998.1.{bid}.regularity.derived", 0.0 if consistent else 1.0, "pass" if consistent else "fail")
+        row(out, f"en1998.1.{bid}.regularity.derived", 0.0 if consistent else 1.0, verdict(0.0 if consistent else 2.0, cite(main.PLAN_GAP if lx > 0 and ly > 0 else [])))
 
 
-def assessment_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out):
+def assessment_rows(doc, main, cite, a_gr, s, tb, tc, td, gamma_i, out):
     buildings = doc.get("buildings", [])
     de = doc.get("annex", "de").lower() == "de"
     for a in doc.get("assessments", []):
         known = any(b["id"] == a["supportedBuildingId"] for b in buildings)
         row(out, f"en1998.3.{a['id']}.supportedBuilding", 0.0 if known else 1.0, "pass" if known else "fail")
-        row(out, f"en1998.3.{a['id']}.limitState", 0.0, "pass")
         limit_state, kl = a["limitState"].lower(), a["knowledgeLevel"].lower()
+        basis_ids = [f"ndp.en1998.en3.cf.{kl}", "ndp.en1998.en3.return-period.sd", "ndp.en1998.en3.return-period.exponent", "ndp.en1998.en3.na.return-period" if de else f"ndp.en1998.en3.return-period.{limit_state}"]
+        row(out, f"en1998.3.{a['id']}.limitState", 0.0, verdict(0.0, cite(basis_ids)))
         factor = (475.0 if de else TR[limit_state]) / 475.0
         factor = factor ** (1.0 / 3.0)
         cf = 1.0 if limit_state == "dl" else CF[kl]
         r_d = a["rKN"] / (cf * a["gammaEl"]) if a["gammaEl"] > 0 else 0.0
         target = a["supportedBuildingId"] or (buildings[0]["id"] if buildings else "")
         b = next((x for x in buildings if x["id"] == target), None)
-        if b is not None and b["systems"]:
+        if b is not None:
             storeys, n = b["storeys"], len(b["storeys"])
             masses = [main.weight(st, i + 1 == n) / G for i, st in enumerate(storeys)]
-            t1, _ = main.fundamental_period(b, masses, sum(st["heightM"] for st in storeys))
-            e_d = main.design_base_shear(b, b["systems"][0], masses, t1, gamma_i * a_gr * factor, s, tb, tc, td)[2]
+            periods = main.fundamental_periods(b, masses, sum(st["heightM"] for st in storeys))
+            e_d = max(main.design_base_shear(b, system, masses, t1, gamma_i * a_gr * factor, s, tb, tc, td)[2] for system, t1 in [(system, periods[system["direction"].lower()]) for system in b["systems"]] or [(None, t) for t in periods.values()])
             util = ratio(e_d, max(r_d, 1e-9))
-            row(out, f"en1998.3.{a['id']}.capacity", util, verdict(util), e_d)
+            row(out, f"en1998.3.{a['id']}.capacity", util, verdict(util, cite(main.action_ids(doc) + basis_ids + main.mass_ids(b) + [i for system in b["systems"] for i in main.shear_ids(b, system)])), e_d)
         method = a.get("analysisMethod", "derived").lower()
         pushover = b is not None and b["storeys"] and all(st["shearResistanceN"] > 0 for st in b["storeys"])
         used = "ns" if (method == "derived" and pushover) or method == "pushover" else "nlth" if method == "nlth" else "lf" if method in ("derived", "lf") else "mrs"
         ok = kl != "kl1" or used in ("lf", "mrs")
         row(out, f"en1998.3.{a['id']}.analysisMethod", 0.0, "pass" if ok else "warning")
+        retrofit = a["retrofitChordRotationYieldRad" if limit_state == "dl" else "retrofitChordRotationUltimateRad"]
+        demand = abs(a["chordRotationDemandRad"])
+        if demand > 0 and retrofit > 0 and a["retrofitCapacitySource"].strip():
+            util = ratio(demand, retrofit / (cf * a["gammaEl"]) * (0.75 if limit_state == "sd" else 1.0))
+            row(out, f"en1998.3.{a['id']}.chordRotation", util, verdict(util, True), demand)
 
 
 def housner(h_over_r):
     """🫙 Housner impulsive and convective mass ratios with D = 2 R: tanh(0.866 D/H)/(0.866 D/H) and 0.230 (D/H) tanh(3.68 H/D)."""
+    if h_over_r <= 0:
+        return 0.0, 0.0
     d_over_h = 2.0 / h_over_r
     x = 0.866 * d_over_h
     return math.tanh(x) / x, 0.230 * d_over_h * math.tanh(3.68 / d_over_h)
 
 
 def tank_period(height, radius):
+    if height <= 0:
+        return math.inf
     return 2.0 * math.pi / math.sqrt(3.68 * G / (2.0 * radius) * math.tanh(3.68 * height / (2.0 * radius)))
 
 
-def structure_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out):
+def bridge_class(bridge):
+    """🌉 The class exactly as entered; any other number is no class, and the largest factor applies."""
+    entered = bridge["importanceClass"]
+    return int(entered) if entered in (1, 2, 3) else max((1, 2, 3), key=GAMMA_I_BRIDGE.get)
+
+
+def bridge_gamma(bridge):
+    return GAMMA_I_BRIDGE[bridge_class(bridge)]
+
+
+def bridge_importance_id(bridge):
+    return f"ndp.en1998.en2.gamma-i.{('i', 'ii', 'iii')[bridge_class(bridge) - 1]}"
+
+
+def bridge_mass(bridge, main):
+    """🌉 EN 1998-2 4.1.2: G_k + psi_2,1 Q_k over g; the traffic is quasi-permanent, phi of the occupancy of buildings (EN 1998-1 Table 4.2) does not apply."""
+    return (bridge["permanentGkN"] + sum(main.PSI2.get(v["category"].lower(), 0.3) * v["qkN"] for v in bridge["variables"])) / G
+
+
+def vertical_share(bridge, a_gr):
+    """↕️ Share of the deck weight that the vertical spectrum of EN 1998-1 3.2.2.3 gives at the vertical period (the plateau without one), with a_vg = 0.7 a_g for bridges and the corner periods 0.05, 0.15 and 1.0 s."""
+    t = bridge["verticalPeriodS"] or 0.10
+    shape = np.interp(t, (0.0, 0.05), (1.0, 3.0)) if t <= 0.15 else 3.0 * 0.15 / t * min(1.0, 1.0 / t)
+    return float(0.7 * bridge_gamma(bridge) * a_gr * shape / G)
+
+
+def section_moment(b, h, cover, rho, n, f_c, f_y, strips=400):
+    """💪 Largest bending moment [N m] up to the ultimate strains of a rectangular section with half of the bars in each outer layer under the compression n (parabola-rectangle concrete 2.0/3.5 permille, elastic plastic steel with E_s = 200 GPa and 25 permille), by strips and root finding."""
+    z = (np.arange(strips) + 0.5) * h / strips - h / 2
+    area, bars = 0.5 * rho * b * h, np.array([cover - h / 2, h / 2 - cover])
+    concrete = lambda e: np.where(e <= 0, 0.0, f_c * 1e6 * (1 - (1 - np.minimum(e, 2.0) / 2.0) ** 2))
+
+    def resultants(mean, kappa):
+        stress, strain = concrete(mean + kappa * z) * b * h / strips, mean + kappa * bars
+        steel = (np.clip(200e6 * strain, -f_y * 1e6, f_y * 1e6) - concrete(strain)) * area
+        return stress.sum() + steel.sum(), (stress * z).sum() + (steel * bars).sum()
+
+    def balanced(kappa):
+        return optimize.brentq(lambda mean: resultants(mean, kappa)[0] - n, -kappa * h / 2 - 30.0, 3.5 - kappa * h / 2 + 30.0)
+
+    reach = lambda kappa: max((balanced(kappa) + kappa * h / 2) / 3.5, -(balanced(kappa) + kappa * bars[0]) / 25.0)
+    ultimate = optimize.brentq(lambda kappa: reach(kappa) - 1.0, 1e-6, 200.0 / h)
+    return max(resultants(balanced(kappa), kappa)[1] for kappa in np.linspace(0.02, 1.0, 50) * ultimate)
+
+
+def pier_hinge_moment(p):
+    """📈 The moment that loads a pier in shear: the entered M_Rd or, when larger, the design moment of the entered section in either direction (gamma_c 1.5, gamma_s 1.15)."""
+    given = p["coverM"] > 0 and p["axialLoadN"] != 0 and min(p["reinforcementRatio"], p["concreteFckMpa"], p["steelFykMpa"]) > 0
+    sections = [(p["sectionBM"], p["sectionHM"]), (p["sectionHM"], p["sectionBM"])] if given else []
+    return max([p["momentRdNm"]] + [section_moment(b, h, p["coverM"], p["reinforcementRatio"], p["axialLoadN"], p["concreteFckMpa"] / 1.5, p["steelFykMpa"] / 1.15) for b, h in sections])
+
+
+def structure_rows(doc, main, cite, a_gr, s, tb, tc, td, gamma_i, out):
     plateau = lambda a, eta=1.0, t=None: a * s * 2.5 * eta
     for br in doc.get("bridges", []):
-        row(out, f"en1998.2.{br['id']}.periodRatio", ratio(1.0, br["periodRatio"]), "pass" if br["periodRatio"] >= 1.0 else "fail")
+        row(out, f"en1998.2.{br['id']}.periodRatio", 0.0, "info", br["periodRatio"])
+        row(out, f"en1998.2.{br['id']}.vertical", 0.0, "unverifiedBasis", vertical_share(br, a_gr))
+        if not any(x["bridgeId"] == br["id"] for x in doc.get("piers", []) + doc.get("bearings", [])):
+            s_d = main.design_spectrum(bridge_gamma(br) * a_gr, s, tb, tc, td, 1.0 if br["periodRatio"] >= 3.0 else 1.5, max(br["fundamentalPeriodS"], 0.05))
+            util = ratio(s_d * bridge_mass(br, main), max(br["vRdN"], 1e-9))
+            row(out, f"en1998.2.{br['id']}.totalShear", util, verdict(util, cite(main.ground_ids(doc) + [bridge_importance_id(br)] + main.psi_ids(br["variables"]))))
     for p in doc.get("piers", []):
         if p["heightM"] > 0:
-            util = ratio(GAMMA_0 * p["momentRdNm"] / p["heightM"], max(p["shearRdN"], 1e-9))
+            entered, util = (ratio(GAMMA_0 * moment / p["heightM"], max(p["shearRdN"], 1e-9)) for moment in (p["momentRdNm"], pier_hinge_moment(p)))
             bridge = p["bridgeId"]
-            row(out, f"en1998.2.{bridge}.pier.{p['id']}.shear", util, verdict(util, True))
+            row(out, f"en1998.2.{bridge}.pier.{p['id']}.shear", 0.0 if util > 1.0 >= entered else util, "unverifiedBasis" if util > 1.0 >= entered else verdict(util, True))
     for si in doc.get("silos", []):
         q = min(max(si["qNominal"], 1.0), 1.5)
         psi = main.PSI2.get(si["contentCategory"].lower(), 0.3)
         mass = (si["permanentGkN"] + min(max(si["fillingRatio"], 0.0), 1.0) * psi * si["contentQkN"]) / G
-        n_ed = mass * (G + AVG_RATIO * a_gr)
-        row(out, f"en1998.4.{si['id']}.wall", ratio(n_ed, max(si["nRdN"], 1e-9)), verdict(ratio(n_ed, max(si["nRdN"], 1e-9))))
+        content = main.psi_ids([{"category": si["contentCategory"]}])
         s_d = max(gamma_i * a_gr * s * 2.5 / q, 0.2 * gamma_i * a_gr)
+        upright, sway = mass * AVG_RATIO * gamma_i * a_gr, 2.0 * (s_d * mass * si["heightM"] / 2.0) / si["radiusM"] if si["radiusM"] > 0 else 0.0
+        n_ed = mass * G + max(sway + 0.3 * upright, 0.3 * sway + upright)
+        row(out, f"en1998.4.{si['id']}.wall", ratio(n_ed, max(si["nRdN"], 1e-9)), verdict(ratio(n_ed, max(si["nRdN"], 1e-9)), cite(content + ["ndp.en1998.vertical-spectrum.avg-ratio"] + main.action_ids(doc))))
         util = ratio(s_d * mass, max(si["vRdN"], 1e-9))
-        row(out, f"en1998.4.{si['id']}.anchor", util, verdict(util))
+        lifted = util <= 1.0 and n_ed > 2.0 * mass * G
+        row(out, f"en1998.4.{si['id']}.anchor", 0.0 if lifted else util, "unverifiedBasis" if lifted else verdict(util, cite(main.action_ids(doc) + content)))
     for tk in doc.get("tanks", []):
         fluid_h = tk["heightM"] * min(max(tk["fillingRatio"], 0.0), 1.0)
         h_over_r = fluid_h / max(tk["radiusM"], 1e-9)
@@ -177,7 +249,7 @@ def structure_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out):
         mi, mc = housner(h_over_r)
         v = math.hypot((m_fluid * mi + m_wall) * s_i, m_fluid * mc * s_c)
         util = ratio(v, max(tk["vRdN"], 1e-9))
-        row(out, f"en1998.4.{tk['id']}.shear", util, verdict(util))
+        row(out, f"en1998.4.{tk['id']}.shear", util, verdict(util, cite(main.action_ids(doc))))
         slosh, freeboard = SLOSH_C * tk["radiusM"] * s_c / G, max(tk["heightM"] - fluid_h, 0.0)
         util = ratio(slosh, max(freeboard, 1e-9))
         row(out, f"en1998.4.{tk['id']}.slosh", util, verdict(util, True), slosh)
@@ -186,8 +258,7 @@ def structure_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out):
         known = f["supportedBuildingId"] in buildings
         row(out, f"en1998.5.{f['id']}.supportedBuilding", 0.0 if known else 1.0, "pass" if known else "fail")
         r = f["kFoundation"] / f["kSoil"] if f["kSoil"] > 0 else 0.0
-        util = ratio(1.5, r)
-        row(out, f"en1998.5.{f['id']}.radiationDamping", max(util, 1.0) if r < 1.5 else util, "fail" if r < 1.5 - 1e-12 else "pass")
+        row(out, f"en1998.5.{f['id']}.radiationDamping", 0.0, "info", r)
     for t in doc.get("towers", []):
         if t["eiNm2"] <= 0 or t["heightM"] <= 0 or t["baseRotationalStiffnessNm"] > 0:
             continue
@@ -199,7 +270,7 @@ def structure_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out):
         s_d = main.design_spectrum(gamma_i * a_gr, s, tb, tc, td, q, period)
         moment = s_d * mass * 2.0 / 3.0 * t["heightM"]
         util = ratio(moment, max(t["mRdNm"], 1e-9))
-        row(out, f"en1998.6.{t['id']}.overturning", util, verdict(util))
+        row(out, f"en1998.6.{t['id']}.overturning", util, verdict(util, cite(main.action_ids(doc) + main.psi_ids(t["variables"]))))
 
 
 MIN_PERIOD_RATIO, MAX_PERIOD, MAX_DAMPING = 3.0, 3.0, 0.30
@@ -314,14 +385,15 @@ def hazard_rows(doc, main, a_gr, s, gamma_i, out):
             ei = f["pileModulusPa"] * math.pi * f["pileDiameterM"] ** 4 / 64.0
             beta = (f["pileSubgradeModulusNM3"] * f["pileDiameterM"] / (4.0 * ei)) ** 0.25
             l_eff = 1.0 * (unsupported + 1.0 / beta)
+            held = beta * max(f["pileLengthM"] - max(bottoms[i] for i, _, _ in liquefied), 0.0) >= math.pi
             if f.get("pileAxialLoadN", 0.0) > 0:
                 n_cr = math.pi ** 2 * ei / l_eff ** 2
                 util = ratio(f["pileAxialLoadN"], n_cr)
-                row(out, f"en1998.5.{f['id']}.pile.liquefiedBuckling", util, verdict(util, True))
-            if f["pileHeadShearN"] > 0:
-                m_ed = f["pileHeadShearN"] * l_eff * (0.5 if f["pileHeadFixed"] >= 0.5 else 1.0)
+                row(out, f"en1998.5.{f['id']}.pile.liquefiedBuckling", util if held or util > 1.0 else 0.0, verdict(util, True))
+            if f["pileHeadShearN"] != 0:
+                m_ed = abs(f["pileHeadShearN"]) * l_eff * (0.5 if f["pileHeadFixed"] >= 0.5 else 1.0)
                 util = ratio(m_ed, max(f["pileMomentRdNm"], 1e-9))
-                row(out, f"en1998.5.{f['id']}.pile.liquefiedMoment", util, verdict(util, True))
+                row(out, f"en1998.5.{f['id']}.pile.liquefiedMoment", util if held or util > 1.0 else 0.0, verdict(util, True))
         shear = [l for l in layers if l["unitWeightNM3"] > 0 and l["shearWaveVelocityMS"] > 0]
         if shear:
             ratio_vs = table41(a_gs / G, TABLE41_VS)
@@ -329,20 +401,20 @@ def hazard_rows(doc, main, a_gr, s, gamma_i, out):
             row(out, f"en1998.5.{f['id']}.profile.shearModulus", 0.0, "info", top["unitWeightNM3"] / G * top["shearWaveVelocityMS"] ** 2 * ratio_vs ** 2)
 
 
-def isolation_rows(doc, main, a_gr, s, tb, tc, td, out):
+def isolation_rows(doc, main, cite, a_gr, s, tb, tc, td, out):
     """🛞 Isolation systems of bridges (EN 1998-2 chapter 7): displacement, period ratio, period limit, damping and isolation shear; building systems and the pier base period are not modelled here."""
     for system in doc.get("isolationSystems", []):
         bridge = next((b for b in doc.get("bridges", []) if system["bridgeId"] and not system["buildingId"] and b["id"] == system["bridgeId"]), None)
         if bridge is None or min(system["strengthN"], system["stiffnessNPerM"], system["yieldDisplacementM"]) < 0 or system["stiffnessNPerM"] <= 0 or system["yieldDisplacementM"] <= 0:
             continue
-        mass = (bridge["permanentGkN"] + sum(main.phi(v["category"], False, bridge["correlatedOccupancy"]) * main.PSI2.get(v["category"].lower(), 0.3) * v["qkN"] for v in bridge["variables"])) / G
-        gamma = GAMMA_I_BRIDGE[int(min(max(round(bridge["importanceClass"]), 1), 3))]
+        mass, gamma = bridge_mass(bridge, main), bridge_gamma(bridge)
         state = isolation_state(system["strengthN"], system["stiffnessNPerM"], system["yieldDisplacementM"], mass, lambda t, eta: spectrum_eta(gamma * a_gr, s, tb, tc, td, t, eta))
         if state is None:
             continue
-        key = f"en1998.isolation.{system['id']}"
-        util = ratio(state["d"], max(system["capacityM"], 1e-9))
-        row(out, f"{key}.displacement", util, verdict(util), state["d"])
+        key = f"en1998.2.isolation.{system['id']}"
+        ids = main.ground_ids(doc) + [bridge_importance_id(bridge)] + main.psi_ids(bridge["variables"])
+        util = ratio(ISOLATOR_RELIABILITY * state["d"], max(system["capacityM"] - abs(system["offsetDisplacementM"]), 1e-9))
+        row(out, f"{key}.displacement", util, verdict(util, cite(ids + ["ndp.en1998.en2.isolation.displacement-factor"])), state["d"])
         if bridge["fundamentalPeriodS"] > 0:
             util = ratio(MIN_PERIOD_RATIO, state["t"] / bridge["fundamentalPeriodS"])
             row(out, f"{key}.period", util, verdict(util, True), state["t"] / bridge["fundamentalPeriodS"])
@@ -350,9 +422,8 @@ def isolation_rows(doc, main, a_gr, s, tb, tc, td, out):
         row(out, f"{key}.maxPeriod", util, verdict(util, True), state["t"])
         util = ratio(state["xi"], MAX_DAMPING)
         row(out, f"{key}.damping", util, verdict(util, True), state["xi"])
-        if bridge["vRdN"] > 0:
-            util = ratio(state["force"], bridge["vRdN"])
-            row(out, f"{key}.shear", util, verdict(util), state["force"])
+        util = ratio(state["force"], bridge["vRdN"]) if bridge["vRdN"] > 0 else 0.0
+        row(out, f"{key}.shear", util, verdict(util, cite(ids)), state["force"])
 
 
 def pier_base_rows(doc, a_gr, s, out):
@@ -361,7 +432,7 @@ def pier_base_rows(doc, a_gr, s, out):
         bridge = next((b for b in doc.get("bridges", []) if b["id"] == base["bridgeId"]), None)
         if bridge is None or min(base["radiusM"], base["soilVsMS"], base["soilUnitWeightNM3"]) <= 0 or not 0 <= base["poissonRatio"] < 0.5:
             continue
-        gamma = GAMMA_I_BRIDGE[int(min(max(round(bridge["importanceClass"]), 1), 3))]
+        gamma = bridge_gamma(bridge)
         ratio_vs = table41(gamma * a_gr * s / G, TABLE41_VS)
         g = base["soilUnitWeightNM3"] / G * base["soilVsMS"] ** 2 * ratio_vs ** 2
         row(out, f"en1998.2.{bridge['id']}.base.{base['id']}.springs", 0.0, "info", 8.0 * g * base["radiusM"] / (2.0 - base["poissonRatio"]))
@@ -369,12 +440,13 @@ def pier_base_rows(doc, a_gr, s, out):
 
 def rows(doc, main, a_gr, s, tb, tc, td, gamma_i):
     out = []
+    cite = lambda ids: main.geotechnics.unverified(ids, doc.get("annex", "de"))
     site_rows(doc, out)
-    building_rows(doc, main, out)
-    assessment_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out)
-    structure_rows(doc, main, a_gr, s, tb, tc, td, gamma_i, out)
+    building_rows(doc, main, cite, out)
+    assessment_rows(doc, main, cite, a_gr, s, tb, tc, td, gamma_i, out)
+    structure_rows(doc, main, cite, a_gr, s, tb, tc, td, gamma_i, out)
     hazard_rows(doc, main, a_gr, s, gamma_i, out)
-    isolation_rows(doc, main, a_gr, s, tb, tc, td, out)
+    isolation_rows(doc, main, cite, a_gr, s, tb, tc, td, out)
     pier_base_rows(doc, a_gr, s, out)
     return out
 

@@ -44,9 +44,13 @@ pub use report_inference::{norm_report_descriptor, NormReport, NormReportFamily}
 
 pub use semio_s_plugin_norm_design_case::{design_case, spec_trace};
 
-#[path = "🗣️reasons/🦀️.rs"]
-pub mod reasons;
-pub use reasons::{explain_reason, german_check_leaks, german_leaks, looks_english, reason_copy, Reason, ReasonRule, RULES as REASON_RULES, UNMAPPED_REASON};
+#[path = "🙅️refusal/🦀️.rs"]
+pub mod refusal;
+pub use refusal::{german_number, Refusal, RefusalKind};
+
+#[path = "🔎️german-leaks/🦀️.rs"]
+mod german_leaks_scan;
+pub use german_leaks_scan::{german_check_leaks, german_leaks, looks_english};
 
 #[path = "🔤️op-text-and-pack-codec/🦀️.rs"]
 mod op_text_and_pack_codec;

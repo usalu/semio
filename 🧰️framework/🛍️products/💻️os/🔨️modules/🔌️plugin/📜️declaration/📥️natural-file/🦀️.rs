@@ -66,7 +66,7 @@ pub(crate) struct NaturalFileImportJob<E: ArtifactEditor> {
     action_args: Option<Vec<u8>>,
     action_decoder: Option<NaturalFileDecodeOwner<Vec<E::Mutation>>>,
     completion: Option<ArtifactToolCompletion<EditorApp<E>>>,
-    emit: Option<ArtifactMutationOutcome<E::Mutation, E::ConfigMutation, E::DraftMutation>>,
+    emit: Option<(ArtifactMutationOutcome<E::Mutation, E::ConfigMutation, E::DraftMutation>, EphemeralEmit<EditorApp<E>>)>,
     pending_completion_rejection: Option<ArtifactToolCompletionRejection<EditorApp<E>>>,
     retirement: Option<Box<dyn semio_framework_value::ErasedSnapshotRetirement>>,
     pending_snapshot: Option<E::Snapshot>,
@@ -295,14 +295,13 @@ impl<E: ArtifactEditor> semio_framework_job::InteractiveJob for NaturalFileImpor
         use semio_framework_job::InteractiveJobCloseStep as Step;
         self.closing=true;
         if self.pack_export.is_some() { return self.close_pack_export(cx); }
-        if let Some(NaturalFileDecodeOwner::Controlled(owner)) = self.decoder.as_mut() {
-            if owner.original_close_demand().is_some() {
-                let step = owner.close_original_step(cx)?;
-                return Ok(match step {
-                    Step::Complete { progress } => Step::Pending { progress },
-                    step => step,
-                });
-            }
+        let original_decoder_close = match (self.action_decoder.as_mut(), self.decoder.as_mut()) {
+            (Some(NaturalFileDecodeOwner::Controlled(owner)), _) if owner.original_close_demand().is_some() => Some(owner.close_original_step(cx)?),
+            (_, Some(NaturalFileDecodeOwner::Controlled(owner))) if owner.original_close_demand().is_some() => Some(owner.close_original_step(cx)?),
+            _ => None,
+        };
+        if let Some(step) = original_decoder_close {
+            return Ok(match step { Step::Complete { progress } => Step::Pending { progress }, step => step });
         }
         let demand=self.close_owned_demands(cx.retained_grant().maximum_copy_bytes)?;
         let step=semio_framework_job::close_original_effect_step(cx,demand,|effect|{self.pending=None;self.close_owned_turn(effect)})?;
@@ -375,7 +374,7 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                             if mutations.is_empty() {
                                 self.refuse("the file holds nothing this action can import", notice.clone().unwrap_or_else(|| NaturalFileNotice::new("file-import.nothing", Severity::Error)));
                             }
-                            self.emit = Some(Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }));
+                            self.emit = Some((Ok(Emit { artifact_mutations: mutations, ui_scope: UiDirtyScope::Full, ..Default::default() }), EphemeralEmit::default()));
                             if self.pending.is_none() {
                                 match self.admit_controlled_progress(progress, true, cx) {
                                     Ok(()) => {
@@ -442,8 +441,8 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                     self.note_publication_work(NaturalFileImportStage::Encode, before, cx);
                     return Ok(None);
                 }
-                self.emit = Some(document_reference_load_emit(snapshot, E::DOCUMENT_SCHEMA)
-                    .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("media.natural-import"), error.to_string())));
+                self.emit = Some((document_reference_load_emit(snapshot, E::DOCUMENT_SCHEMA)
+                    .map_err(|error| Fault::new(FaultOrigin::App, FaultCode::new("media.natural-import"), error.to_string())), EphemeralEmit::default()));
                 cx.consume_fuel(1);
                 self.stage = NaturalFileImportStage::Publish;
                 self.checkpoint();
@@ -465,26 +464,30 @@ impl<E: ArtifactEditor> NaturalFileImportJob<E> {
                     if !completion.complete_genesis_original(&mut self.pending_genesis, &mut self.completed, cx)? { return Ok(None); }
                 }
                 if !self.completed {
-                    let Some(emit) = self.emit.take() else {
+                    if self.emit.is_none() {
                         self.fail("natural-file import lost its decoded publication");
                         return Ok(None);
-                    };
+                    }
                     let Some(completion) = self.completion.as_ref() else {
                         self.fail("natural-file import lost its completion authority");
                         return Ok(None);
                     };
                     if !completion.has_mounted_consumer() {
-                        self.emit = Some(emit);
                         self.fail("natural-file import completion consumer is absent");
                         return Ok(None);
                     }
-                    if let Err(rejected) = completion.complete(emit, EphemeralEmit::default()) {
-                        let message = rejected.fault.message.clone();
-                        self.pending_completion_rejection = Some(rejected);
-                        self.fail(&message);
-                        return Ok(None);
+                    if self.action {
+                        if !completion.complete_emit_original(&mut self.emit, &mut self.completed, cx)? { return Ok(None); }
+                    } else {
+                        let (emit, ephemeral) = self.emit.take().expect("checked natural-file emission");
+                        if let Err(rejected) = completion.complete(emit, ephemeral) {
+                            let message = rejected.fault.message.clone();
+                            self.pending_completion_rejection = Some(rejected);
+                            self.fail(&message);
+                            return Ok(None);
+                        }
+                        self.completed = true;
                     }
-                    self.completed = true;
                 }
                 return Ok(semio_framework_job::JobOutcomeBorrow::admit_complete(cx, None, None)?);
             }
@@ -584,7 +587,14 @@ impl<E:ArtifactEditor> NaturalFileImportWork<E>{
             return Ok(None);
         }
         let job = self.job.as_mut().unwrap();
-        if job.action_args.is_some() {
+        if let Some(bytes) = job.action_args.as_deref() {
+            if let Some(admitted) = E::admit_paged_file_action(&job.port, bytes, &request.snapshot, &mut job.pending_paged, &mut job.action_decoder, cx)? {
+                if admitted != matches!(job.action_decoder, Some(NaturalFileDecodeOwner::Controlled(_))) || admitted == job.pending_paged.is_some() {
+                    return Err(invariant("paged file-action decoder changed original source ownership").into());
+                }
+                if admitted { job.action_args = None; }
+                return Ok(None);
+            }
             let args = match job.action_args.as_deref() {
                 Some(bytes) if !bytes.is_empty() => store::pack_rt::decode_wire_value(bytes).map(Some)
                     .map_err(|error| (format!("{error:?}"), NaturalFileNotice::new("file-import.arguments", Severity::Error))),
@@ -630,6 +640,9 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if let Some(NaturalFileDecodeOwner::Controlled(owner)) = self.decoder.as_ref() {
             if let Some(demand) = owner.original_close_demand() { return Ok(demand); }
         }
+        if let Some(NaturalFileDecodeOwner::Controlled(owner)) = self.action_decoder.as_ref() {
+            if let Some(demand) = owner.original_close_demand() { return Ok(demand); }
+        }
         if !self.outcomes.terminal_is_empty(){return self.outcomes.close_demands();}
         if let Some(ticket)=self.retirement.as_ref(){return semio_framework_value::factory_ticket_demands(ticket,body);}
         if self.pending_genesis.is_some() { return Ok(RetirementDemand { capacity_bytes: owned_retirement_birth_bytes::<AdmittedArtifactGenesis<E::Snapshot>>(), depth: 1, ..Default::default() }); }
@@ -647,7 +660,7 @@ impl<E:ArtifactEditor> NaturalFileImportJob<E>{
         if let Some(decoder)=self.decoder.as_ref(){return decoder_demands(decoder,body);}
         if let Some(decoder)=self.action_decoder.as_ref(){return decoder_demands(decoder,body);}
         if self.pending_completion_rejection.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactToolCompletionRejection<EditorApp<E>>>(),depth:1,..Default::default()});}
-        if self.emit.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactMutationOutcome<E::Mutation,E::ConfigMutation,E::DraftMutation>>(),depth:1,..Default::default()});}
+        if self.emit.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<(ArtifactMutationOutcome<E::Mutation,E::ConfigMutation,E::DraftMutation>,EphemeralEmit<EditorApp<E>>)>(),depth:1,..Default::default()});}
         if self.media.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<Media>(),depth:1,..Default::default()});}
         if self.port.capacity()!=0{return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<String>(),depth:1,..Default::default()});}
         if self.completion.is_some(){return Ok(RetirementDemand{capacity_bytes:owned_retirement_birth_bytes::<ArtifactToolCompletion<EditorApp<E>>>(),depth:1,..Default::default()});}

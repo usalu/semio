@@ -1,0 +1,48 @@
+{
+  "name": "Page export progress",
+  "version": 1,
+  "length": 16,
+  "byteOrder": "little-endian",
+  "magic": "SPG1",
+  "fields": [
+    {
+      "name": "phase",
+      "offset": 4,
+      "type": "u8",
+      "values": {
+        "0": "prepare",
+        "1": "render",
+        "2": "encode",
+        "3": "package",
+        "4": "extract"
+      }
+    },
+    {
+      "name": "reserved",
+      "offset": 5,
+      "type": "bytes[3]",
+      "value": "000000"
+    },
+    {
+      "name": "completedPages",
+      "offset": 8,
+      "type": "u32"
+    },
+    {
+      "name": "totalPages",
+      "offset": 12,
+      "type": "u32"
+    }
+  ],
+  "invariants": [
+    "totalPages is positive",
+    "prepare has zero completed pages",
+    "extract, render and encode have fewer completed pages than totalPages",
+    "package has exactly totalPages completed pages",
+    "totalPages remains constant per live host job",
+    "within one page phase order is prepare, extract, render, encode, package (independent of wire ids)",
+    "after a page completes the phase can return to extract or render for the next page",
+    "identical or stale reports do not replace the last valid report",
+    "closing or cancelling the owning job prevents further writes"
+  ]
+}

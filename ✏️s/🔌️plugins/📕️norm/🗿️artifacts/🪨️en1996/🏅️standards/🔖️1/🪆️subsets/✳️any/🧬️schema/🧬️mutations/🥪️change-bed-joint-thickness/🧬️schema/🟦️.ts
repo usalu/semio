@@ -8,4 +8,4 @@ export interface ChangeBedJointThickness {
   newBedJointThicknessM: number;
 }
 
-export const parseChangeBedJointThickness: NormWireReader<ChangeBedJointThickness> = normWireObject<ChangeBedJointThickness>({ id: normWireRequired(normWireString), newBedJointThicknessM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeBedJointThickness: NormWireReader<ChangeBedJointThickness> = normWireObject<ChangeBedJointThickness>({ id: normWireRequired(normWireString), newBedJointThicknessM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

@@ -1,0 +1,145 @@
+[
+  {
+    "name": "unchanged",
+    "before": [
+      1,
+      2,
+      3
+    ],
+    "after": [
+      1,
+      2,
+      3
+    ],
+    "reuse": true
+  },
+  {
+    "name": "move existing",
+    "before": [
+      1,
+      2,
+      3
+    ],
+    "after": [
+      2,
+      1,
+      3
+    ],
+    "reuse": false
+  },
+  {
+    "name": "delete middle",
+    "before": [
+      1,
+      2,
+      3
+    ],
+    "after": [
+      1,
+      3
+    ],
+    "reuse": true
+  },
+  {
+    "name": "append sorted",
+    "before": [
+      1,
+      2
+    ],
+    "after": [
+      1,
+      2,
+      5,
+      8
+    ],
+    "reuse": true
+  },
+  {
+    "name": "insert middle",
+    "before": [
+      1,
+      2
+    ],
+    "after": [
+      1,
+      5,
+      2
+    ],
+    "reuse": false
+  },
+  {
+    "name": "append unsorted",
+    "before": [
+      1,
+      2
+    ],
+    "after": [
+      1,
+      2,
+      8,
+      5
+    ],
+    "reuse": false
+  },
+  {
+    "name": "replace at end",
+    "before": [
+      1,
+      2,
+      3
+    ],
+    "after": [
+      1,
+      2,
+      7
+    ],
+    "reuse": true
+  },
+  {
+    "name": "replace middle",
+    "before": [
+      1,
+      2,
+      3
+    ],
+    "after": [
+      1,
+      7,
+      3
+    ],
+    "reuse": false
+  },
+  {
+    "name": "empty to empty",
+    "before": [],
+    "after": [],
+    "reuse": true
+  },
+  {
+    "name": "empty to sorted",
+    "before": [],
+    "after": [
+      1,
+      3
+    ],
+    "reuse": true
+  },
+  {
+    "name": "empty to unsorted",
+    "before": [],
+    "after": [
+      3,
+      1
+    ],
+    "reuse": false
+  },
+  {
+    "name": "remove all",
+    "before": [
+      1,
+      3
+    ],
+    "after": [],
+    "reuse": true
+  }
+]

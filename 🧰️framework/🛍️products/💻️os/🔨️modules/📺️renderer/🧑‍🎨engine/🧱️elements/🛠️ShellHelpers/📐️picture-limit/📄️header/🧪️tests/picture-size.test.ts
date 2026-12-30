@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import sharp from "sharp";
-import { readStatedPictureSizeV1 } from "../🟦️.ts";
+import { readStatedPictureSizeV1, statedPictureSizeV1 } from "../🟦️.ts";
 import fixture from "./picture-size.json";
 
 for (const row of fixture.raster) {
@@ -18,6 +18,19 @@ for (const row of fixture.raster) {
 test("recognizes the top-down BMP dimensions from the independent encoder", async () => {
   const { width, height, bytes } = fixture.bmp;
   expect(await readStatedPictureSizeV1(new Blob([Uint8Array.from(bytes)]))).toEqual({ width, height });
+});
+
+test("rejects malformed WebP framing and codec headers", async () => {
+  for (const lossless of [false, true]) {
+    const bytes = await sharp({ create: { width: 19, height: 11, channels: 3, background: "blue" } }).webp({ lossless }).toBuffer();
+    expect(await readStatedPictureSizeV1(new Blob([bytes]))).toEqual({ width: 19, height: 11 });
+    const shortRiff = Buffer.from(bytes); shortRiff.writeUInt32LE(12, 4);
+    expect(statedPictureSizeV1(shortRiff)).toBeUndefined();
+    const badSignature = Buffer.from(bytes); badSignature[lossless ? 20 : 23] ^= 0xff;
+    expect(statedPictureSizeV1(badSignature)).toBeUndefined();
+    const truncated = Buffer.from(bytes); truncated.writeUInt32LE(bytes.length + 100, 4);
+    expect(await readStatedPictureSizeV1(new Blob([truncated]))).toBeUndefined();
+  }
 });
 
 test("refuses truncated, corrupt and post-scan frame headers", async () => {

@@ -1,0 +1,19 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx
+@@ -202,12 +202,14 @@
+   const activateBinding = rowActivationBinding(record);
+   const childItems = collectTreeItems(state, record.children ?? []);
+   const contentRecords: UiNodeRecord[] = [];
+-  const controlRecords = collectTreeItemControls(state, record.children ?? []).filter(child => {
++  const inlineRecords = collectTreeItemControls(state, record.children ?? []);
++  const nested = inlineRecords.some(child => child.component.type === "treeSection");
++  const controlRecords = inlineRecords.filter(child => {
+     const contained = child.component.type === "container" ? child.children : undefined;
+     const visual = contained?.some(id => state.nodes.get(id)?.component.type === "surface");
+     const prose = contained !== undefined && contained.length > 1 && contained.every(id => state.nodes.get(id)?.component.type === "text");
+     const block = blockContent && (child.component.type === "table" || child.component.type === "container");
+-    const content = child.component.type === "surface" || child.component.type === "image" || visual || prose || block;
++    const content = nested || child.component.type === "surface" || child.component.type === "image" || visual || prose || block;
+     if (content) contentRecords.push(child);
+     return !content;
+   });

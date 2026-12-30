@@ -1,6 +1,6 @@
 scalar UInt32
 
-union En1997Mutation = ChangeAnnex | ChangeGeotechnicalCategory | ChangeDesignSituation | ChangeDesignApproach | ChangeGroundwaterLevel | ChangeInvestigationDepth | ChangeFootingWidth | ChangeFootingEmbedment | ChangePileLength | ChangePileCount | ChangeWallBaseWidth | ChangeSlopeAngle | ChangeLayerPhiPrime | ChangeLayerOedometricModulus | InsertLayer | RemoveLayer | InsertFooting | RemoveFooting | InsertPile | RemovePile | InsertRetainingWall | RemoveRetainingWall | InsertSlope | RemoveSlope | InsertUpliftCase | RemoveUpliftCase | InsertAnchor | RemoveAnchor | InsertEmbeddedWall | RemoveEmbeddedWall | InsertPileGroup | RemovePileGroup | InsertLabTest | RemoveLabTest | InsertLayerWater | InsertCharacteristicBasis | InsertGroundInvestigation | RemoveLayerWater | RemoveCharacteristicBasis | RemoveGroundInvestigation | ChangeLayerSoilType | ChangeLayerDepthTop | ChangeLayerDepthBottom | ChangeLayerGamma | ChangeLayerGammaPrime | ChangeLayerCohesionEffective | ChangeLayerCohesionUndrained | ChangeLayerPoissonRatio | ChangeLayerCptQc | ChangeLayerSptN | ChangeFootingLength | ChangeFootingBaseInclDeg | ChangeFootingSettlementLimit | ChangeFootingInterface | ChangeLoadCaseDesignSituation | ChangeLoadCaseVerticalPerm | ChangeLoadCaseVerticalVar | ChangeLoadCaseHorizPermanent | ChangeLoadCaseHorizVariable | ChangeLoadCaseMomentPermanent | ChangeLoadCaseMomentVariable | ChangeLoadCasePrecautions | ChangePilePileType | ChangePileDiameter | ChangePileAlphaS | ChangePileUnitShaftResistance | ChangePileUnitBaseResistance | ChangePileCompressionPermanent | ChangePileCompressionVariable | ChangePileTensionPermanent | ChangePileTensionVariable | ChangeProfileShaftResistance | ChangeProfileBaseResistance | ChangeWallHeight | ChangeWallEmbedment | ChangeWallStemThickness | ChangeWallBackfillPhiDeg | ChangeWallBackfillGamma | ChangeWallWallFrictionDeg | ChangeWallEarthPressureMode | ChangeWallWallMovement | ChangeWallOcr | ChangeWallConcreteGamma | ChangeWallSurcharge | ChangeWallVerticalPermanent | ChangeWallHorizontalPermanent | ChangeSlopeHeight | ChangeSlopeLength | ChangeSlopeGoverningLayerId | ChangeSlopeCircleCentreX | ChangeSlopeCircleCentreZ | ChangeSlopeCircleRadius | ChangeUpliftPermStabilizing | ChangeUpliftPermDestabilizing | ChangeUpliftVarDestabilizing | ChangeUpliftPorePressure | ChangeUpliftTotalStress | ChangeAnchorWallId | ChangeAnchorTendon | ChangeAnchorHeadDepth | ChangeAnchorInclinationDeg | ChangeAnchorFreeLength | ChangeAnchorFixedLength | ChangeAnchorFixedDiameter | ChangeAnchorBondStress | ChangeAnchorDesignForce | ChangeAnchorTendonYieldForce | ChangeAnchorMinFreeLength | ChangeAnchorTestFactor | ChangeAnchorTestPullOutRes | ChangeEmbWallKind | ChangeEmbWallRetainedHeight | ChangeEmbWallEmbedment | ChangeEmbWallPropDepth | ChangeEmbWallThickness | ChangeEmbWallBackfillGamma | ChangeEmbWallPhiDeg | ChangeEmbWallDeltaActiveDeg | ChangeEmbWallDeltaPassiveDeg | ChangeEmbWallSurcharge | ChangeEmbWallUndrStrength | ChangePileGroupPileId | ChangePileGroupRows | ChangePileGroupColumns | ChangePileGroupSpacing | ChangePileGroupCapVertical | ChangePileGroupCapMomentX | ChangePileGroupCapMomentY | ChangePileGroupSingleRes | ChangePileGroupShaftCohSum | ChangePileGroupBaseCohesion | ChangeLabTestLayerId | ChangeLabTestKind | ChangeLabTestVoidRatio | ChangeLabTestPreloadStress | ChangeLabTestDrainageHeight | ChangeLabTestConsolTime | ChangeLabPointNormalStress | ChangeLabPointShearStress | ChangeWaterLayerId | ChangeWaterPiezometricDepth | ChangeWaterPermeability | ChangeWaterHeadDifference | ChangeWaterFlowLength | ChangeStructureId | InsertLoadCase | RemoveLoadCase | InsertTestProfile | RemoveTestProfile | InsertAnchorTest | RemoveAnchorTest | InsertLabPoint | InsertGroundInvestigationReading | RemoveLabPoint | RemoveGroundInvestigationReading | ChangePlacementX | ChangePlacementY | ChangePlacementZ | ChangePlacementYaw | InsertPlacement | RemovePlacement | InsertCase | RemoveCase | ChangeCaseNumber | ChangeCaseText | ChangeCaseLabelEn | ChangeCaseLabelDe | ChangeCaseEntryId | ChangeSlopeWidth | ChangePileBendingStiffnessEi | ChangePileHorizBedModulus | ChangePileLateralHeadLoad | ChangeWallSeismicKh | ChangeWallSeismicKv | ChangePileElasticModulus | ChangePileSettlingThickness | ChangePileNegFrictionBeta | ChangePileDynamicTestCount | ChangePileDynamicResMean | ChangePileDynamicResMin | ChangePileHammerWeight | ChangePileDropHeight | ChangePileSetPerBlow | ChangePileElasticCompression | ChangePileHammerEfficiency | ChangeWallReinforcementSpacing | ChangeWallReinforcementWidth | ChangeWallRebarFriction | ChangeLabTestCompressionIndex | ChangeLabTestSwellingIndex | ChangeLabTestStressIncrement | ChangeLabTestSecComprIndex | ChangeLabTestDesignLife | ChangeWaterWellRadius | ChangeWaterWellWaterDepth | ChangeWaterInfluenceRadius | ChangeWaterWellCapacity | ChangePileConcreteClass | ChangeGroundInvestigationPositionX | ChangeGroundInvestigationPositionY | ChangeGroundInvestigationLevel | ChangeGroundInvestigationDepth | ChangeGroundInvestigationKind | ChangeGroundReadingDepth | ChangeGroundReadingMeasurement | ChangeCharacteristicBasisLayerId | ChangeCharacteristicBasisParameter | ChangeCharacteristicBasisBasis | ChangeLayerCptNkt
+union En1997Mutation = ChangeAnnex | ChangeGeotechnicalCategory | ChangeDesignSituation | ChangeDesignApproach | ChangeGroundwaterLevel | ChangeInvestigationDepth | ChangeFootingWidth | ChangeFootingEmbedment | ChangePileLength | ChangePileCount | ChangeWallBaseWidth | ChangeSlopeAngle | ChangeLayerPhiPrime | ChangeLayerOedometricModulus | InsertLayer | RemoveLayer | InsertFooting | RemoveFooting | InsertPile | RemovePile | InsertRetainingWall | RemoveRetainingWall | InsertSlope | RemoveSlope | InsertUpliftCase | RemoveUpliftCase | InsertAnchor | RemoveAnchor | InsertEmbeddedWall | RemoveEmbeddedWall | InsertPileGroup | RemovePileGroup | InsertLabTest | RemoveLabTest | InsertLayerWater | InsertCharacteristicBasis | InsertGroundInvestigation | RemoveLayerWater | RemoveCharacteristicBasis | RemoveGroundInvestigation | ChangeLayerSoilType | ChangeLayerDepthTop | ChangeLayerDepthBottom | ChangeLayerGamma | ChangeLayerGammaPrime | ChangeLayerCohesionEffective | ChangeLayerCohesionUndrained | ChangeLayerPoissonRatio | ChangeLayerCptQc | ChangeLayerSptN | ChangeFootingLength | ChangeFootingBaseInclDeg | ChangeFootingSettlementLimit | ChangeFootingInterface | ChangeLoadCaseDesignSituation | ChangeLoadCaseVerticalPerm | ChangeVariableActionCategory | ChangeVariableActionVertical | ChangeLoadCaseHorizPermanent | ChangeVariableActionHorizontal | ChangeLoadCaseMomentPermanent | ChangeVariableActionMoment | ChangeLoadCasePrecautions | ChangePilePileType | ChangePileDiameter | ChangePileAlphaS | ChangePileUnitShaftResistance | ChangePileUnitBaseResistance | ChangePileCompressionPermanent | ChangePileActionCategory | ChangePileActionCompression | ChangePileTensionPermanent | ChangePileActionTension | ChangeProfileShaftResistance | ChangeProfileBaseResistance | ChangeWallHeight | ChangeWallEmbedment | ChangeWallStemThickness | ChangeWallBackfillPhiDeg | ChangeWallBackfillGamma | ChangeWallWallFrictionDeg | ChangeWallEarthPressureMode | ChangeWallWallMovement | ChangeWallOcr | ChangeWallConcreteGamma | ChangeWallSurcharge | ChangeWallVerticalPermanent | ChangeWallHorizontalPermanent | ChangeSlopeHeight | ChangeSlopeLength | ChangeSlopeGoverningLayerId | ChangeSlopeCircleCentreX | ChangeSlopeCircleCentreZ | ChangeSlopeCircleRadius | ChangeUpliftPermStabilizing | ChangeUpliftPermDestabilizing | ChangeUpliftActionCategory | ChangeUpliftActionDestabilizing | ChangeUpliftPorePressure | ChangeUpliftTotalStress | ChangeAnchorWallId | ChangeAnchorTendon | ChangeAnchorHeadDepth | ChangeAnchorInclinationDeg | ChangeAnchorFreeLength | ChangeAnchorFixedLength | ChangeAnchorFixedDiameter | ChangeAnchorBondStress | ChangeAnchorDesignForce | ChangeAnchorTendonYieldForce | ChangeAnchorMinFreeLength | ChangeAnchorTestFactor | ChangeAnchorTestPullOutRes | ChangeEmbWallKind | ChangeEmbWallRetainedHeight | ChangeEmbWallEmbedment | ChangeEmbWallPropDepth | ChangeEmbWallThickness | ChangeEmbWallBackfillGamma | ChangeEmbWallPhiDeg | ChangeEmbWallDeltaActiveDeg | ChangeEmbWallDeltaPassiveDeg | ChangeEmbWallSurcharge | ChangeEmbWallUndrStrength | ChangePileGroupPileId | ChangePileGroupRows | ChangePileGroupColumns | ChangePileGroupSpacing | ChangePileGroupCapVertical | ChangePileGroupCapMomentX | ChangePileGroupCapMomentY | ChangePileGroupSingleRes | ChangePileGroupShaftCohSum | ChangePileGroupBaseCohesion | ChangeLabTestLayerId | ChangeLabTestKind | ChangeLabTestVoidRatio | ChangeLabTestPreloadStress | ChangeLabTestDrainageHeight | ChangeLabTestConsolTime | ChangeLabPointNormalStress | ChangeLabPointShearStress | ChangeWaterLayerId | ChangeWaterPiezometricDepth | ChangeWaterPermeability | ChangeWaterHeadDifference | ChangeWaterFlowLength | ChangeStructureId | InsertLoadCase | RemoveLoadCase | InsertVariableAction | RemoveVariableAction | InsertTestProfile | RemoveTestProfile | InsertPileAction | RemovePileAction | InsertUpliftAction | RemoveUpliftAction | InsertAnchorTest | RemoveAnchorTest | InsertLabPoint | InsertGroundInvestigationReading | RemoveLabPoint | RemoveGroundInvestigationReading | ChangePlacementX | ChangePlacementY | ChangePlacementZ | ChangePlacementYaw | InsertPlacement | RemovePlacement | InsertCase | RemoveCase | ChangeCaseNumber | ChangeCaseText | ChangeCaseLabelEn | ChangeCaseLabelDe | ChangeCaseEntryId | ChangeSlopeWidth | ChangePileBendingStiffnessEi | ChangePileHorizBedModulus | ChangePileLateralHeadLoad | ChangeWallSeismicKh | ChangeWallSeismicKv | ChangePileElasticModulus | ChangePileSettlingThickness | ChangePileNegFrictionBeta | ChangePileDynamicTestCount | ChangePileDynamicResMean | ChangePileDynamicResMin | ChangePileHammerWeight | ChangePileDropHeight | ChangePileSetPerBlow | ChangePileElasticCompression | ChangePileHammerEfficiency | ChangeWallReinforcementSpacing | ChangeWallReinforcementWidth | ChangeWallRebarFriction | ChangeLabTestCompressionIndex | ChangeLabTestSwellingIndex | ChangeLabTestStressIncrement | ChangeLabTestSecComprIndex | ChangeLabTestDesignLife | ChangeWaterWellRadius | ChangeWaterWellWaterDepth | ChangeWaterInfluenceRadius | ChangeWaterWellCapacity | ChangePileConcreteClass | ChangeGroundInvestigationPositionX | ChangeGroundInvestigationPositionY | ChangeGroundInvestigationLevel | ChangeGroundInvestigationDepth | ChangeGroundInvestigationKind | ChangeGroundReadingDepth | ChangeGroundReadingMeasurement | ChangeCharacteristicBasisLayerId | ChangeCharacteristicBasisParameter | ChangeCharacteristicBasisBasis | ChangeLayerCptNkt | ChangeWallGround | ChangeSlopeCrestLoad | ChangeLoadCaseLengthwise | ChangeVariableActionLengthwise | ChangePileGroupBlockFactor | ChangePileShaftMobilisation | ChangeEmbWallMobilisation | ChangeAnchorSpacing
 type ChangeAnnex {
   newAnnex: AnnexChoice!
 }
@@ -209,37 +209,46 @@ type ChangeLoadCaseVerticalPerm {
   id: String!
   newVerticalPermanent: Float!
 }
-type ChangeLoadCaseVerticalVar {
+type ChangeVariableActionCategory {
   footingId: String!
+  loadCaseId: String!
   id: String!
-  newVerticalVariable: Float!
+  newCategory: VariableActionCategory!
+}
+type ChangeVariableActionVertical {
+  footingId: String!
+  loadCaseId: String!
+  id: String!
+  newVertical: Float!
 }
 type ChangeLoadCaseHorizPermanent {
   footingId: String!
   id: String!
   newHorizontalPermanent: Float!
 }
-type ChangeLoadCaseHorizVariable {
+type ChangeVariableActionHorizontal {
   footingId: String!
+  loadCaseId: String!
   id: String!
-  newHorizontalVariable: Float!
+  newHorizontal: Float!
 }
 type ChangeLoadCaseMomentPermanent {
   footingId: String!
   id: String!
   newMomentPermanent: Float!
 }
-type ChangeLoadCaseMomentVariable {
+type ChangeVariableActionMoment {
   footingId: String!
+  loadCaseId: String!
   id: String!
-  newMomentVariable: Float!
+  newMoment: Float!
 }
 type ChangeLoadCasePrecautions {
   footingId: String!
   id: String!
   reference: String
   assessment: String
-  conclusion: String
+  conclusion: PrecautionConclusion
 }
 type ChangePilePileType {
   id: String!
@@ -265,17 +274,24 @@ type ChangePileCompressionPermanent {
   id: String!
   newCompressionPermanent: Float!
 }
-type ChangePileCompressionVariable {
+type ChangePileActionCategory {
+  pileId: String!
   id: String!
-  newCompressionVariable: Float!
+  newCategory: VariableActionCategory!
+}
+type ChangePileActionCompression {
+  pileId: String!
+  id: String!
+  newCompression: Float!
 }
 type ChangePileTensionPermanent {
   id: String!
   newTensionPermanent: Float!
 }
-type ChangePileTensionVariable {
+type ChangePileActionTension {
+  pileId: String!
   id: String!
-  newTensionVariable: Float!
+  newTension: Float!
 }
 type ChangeProfileShaftResistance {
   pileId: String!
@@ -371,9 +387,15 @@ type ChangeUpliftPermDestabilizing {
   id: String!
   newPermanentDestabilizing: Float!
 }
-type ChangeUpliftVarDestabilizing {
+type ChangeUpliftActionCategory {
+  upliftCaseId: String!
   id: String!
-  newVariableDestabilizing: Float!
+  newCategory: VariableActionCategory!
+}
+type ChangeUpliftActionDestabilizing {
+  upliftCaseId: String!
+  id: String!
+  newDestabilizing: Float!
 }
 type ChangeUpliftPorePressure {
   id: String!
@@ -586,6 +608,17 @@ type RemoveLoadCase {
   footingId: String!
   index: Int!
 }
+type InsertVariableAction {
+  footingId: String!
+  loadCaseId: String!
+  index: Int!
+  variableAction: VariableAction!
+}
+type RemoveVariableAction {
+  footingId: String!
+  loadCaseId: String!
+  index: Int!
+}
 type InsertTestProfile {
   pileId: String!
   index: Int!
@@ -593,6 +626,24 @@ type InsertTestProfile {
 }
 type RemoveTestProfile {
   pileId: String!
+  index: Int!
+}
+type InsertPileAction {
+  pileId: String!
+  index: Int!
+  pileAction: PileVariableAction!
+}
+type RemovePileAction {
+  pileId: String!
+  index: Int!
+}
+type InsertUpliftAction {
+  upliftCaseId: String!
+  index: Int!
+  upliftAction: UpliftVariableAction!
+}
+type RemoveUpliftAction {
+  upliftCaseId: String!
   index: Int!
 }
 type InsertAnchorTest {
@@ -839,4 +890,45 @@ type ChangeCharacteristicBasisBasis {
 type ChangeLayerCptNkt {
   id: String!
   newCptNkt: Float!
+}
+type ChangeWallGround {
+  id: String!
+  backfillSlopeDeg: Float
+  backBatterDeg: Float
+  baseFrictionDeg: Float
+  backfillSaturatedGamma: Float
+  weightArm: Float
+}
+type ChangeSlopeCrestLoad {
+  id: String!
+  crestLoad: Float
+}
+type ChangeLoadCaseLengthwise {
+  footingId: String!
+  id: String!
+  horizontalPermanentLengthwise: Float
+  momentPermanentLengthwise: Float
+}
+type ChangeVariableActionLengthwise {
+  footingId: String!
+  loadCaseId: String!
+  id: String!
+  horizontalLengthwise: Float
+  momentLengthwise: Float
+}
+type ChangePileGroupBlockFactor {
+  id: String!
+  blockBearingFactor: Float
+}
+type ChangePileShaftMobilisation {
+  id: String!
+  shaftMobilisationSettlement: Float
+}
+type ChangeEmbWallMobilisation {
+  id: String!
+  passiveMobilisation: Float
+}
+type ChangeAnchorSpacing {
+  id: String!
+  spacing: Float
 }

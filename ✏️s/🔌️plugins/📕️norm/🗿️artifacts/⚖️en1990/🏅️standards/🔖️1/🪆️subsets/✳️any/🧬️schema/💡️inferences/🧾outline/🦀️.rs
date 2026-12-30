@@ -1,6 +1,6 @@
 //! 🧾 `outline` — document field structure plus clause summary from `evaluate`.
 
-use semio_s_plugin_norm_compliance::CheckStatus;
+use semio_s_plugin_norm_compliance::{governing_check, reported_utilisation, CheckStatus};
 use semio_s_artifact_norm_en1990_model::En1990Snapshot;
 
 //#region 🔖️Outline
@@ -58,12 +58,9 @@ impl En1990Outline {
         let check_count = report.checks.len() as u32;
         let pass_count = report.checks.iter().filter(|check| check.status == CheckStatus::Pass).count() as u32;
         let all_pass = report.complies();
-        let governing = report
-            .checks
-            .iter()
-            .filter(|c| c.status != CheckStatus::NotApplicable)
-            .max_by(|left, right| left.utilization.partial_cmp(&right.utilization).unwrap_or(std::cmp::Ordering::Equal))
-            .map_or_else(|| ("EN 1990 §6.4 6.10".into(), 0.0), |check| (check.clause.to_string(), check.utilization));
+        let applicable = || report.checks.iter().filter(|check| check.status != CheckStatus::NotApplicable);
+        let governing = governing_check(applicable())
+            .map_or_else(|| ("EN 1990 §6.4 6.10".into(), 0.0), |check| (check.clause.to_string(), reported_utilisation(applicable()).unwrap_or(0.0)));
         Self {
             section_outline,
             field_count,

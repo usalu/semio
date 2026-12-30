@@ -71,11 +71,11 @@ export function tokenAtV1(binding: FieldBinding, s: number): string | undefined 
   return binding.quantise.data.tokens[quantiseApplyV1(binding.quantise, binding.map.base + binding.map.k * s)]?.token;
 }
 
-/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero. */
+/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero kept inside the limits. */
 function drawnParameterV1(handle: Handle): number {
   const { anchor, kind } = handle;
   if (kind.kind === "scalarAlong") return anchor.x * kind.data.axis.x + anchor.y * kind.data.axis.y + anchor.z * kind.data.axis.z;
-  if (kind.kind !== "angular") return 0;
+  if (kind.kind !== "angular") return Math.min(Math.max(0, handle.limits?.min ?? 0), handle.limits?.max ?? 0);
   const { axis, centre } = kind.data;
   const length = Math.hypot(axis.x, axis.y, axis.z);
   if (length === 0) return 0;
@@ -90,13 +90,14 @@ function drawnParameterV1(handle: Handle): number {
   return Math.atan2(dot(cross, a) / Math.hypot(...reference), dot(reference, radial) / Math.hypot(...reference));
 }
 
-/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a leaf the document does not hold yet rests where the grip is drawn. */
+/** 📌️ The parameter a handle rests at, TypeScript twin of `rest_parameter`: the one its first binding writes `value` (the current document value of that leaf) with; a yes or no leaf stands at the option `true` or `false`, a leaf the document does not hold yet rests where the grip is drawn. */
 export function restParameterV1(handle: Handle, value: unknown): number {
   const binding = handle.writes[0];
   if (binding !== undefined) {
     const { quantise } = binding;
     if (quantise?.kind === "token") {
-      const index = quantise.data.tokens.findIndex((token) => token.token === value);
+      const held = typeof value === "boolean" ? String(value) : value;
+      const index = quantise.data.tokens.findIndex((token) => token.token === held);
       if (index >= 0) return invertAffineV1(binding, index);
     } else if (typeof value === "number" && (quantise?.kind !== "decades" || value > 0)) return invertAffineV1(binding, quantise?.kind === "decades" ? Math.log10(value) : value);
   }

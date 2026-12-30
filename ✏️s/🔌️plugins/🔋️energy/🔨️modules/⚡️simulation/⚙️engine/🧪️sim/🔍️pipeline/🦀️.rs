@@ -841,3 +841,7 @@ fn record_zone_hour(ledger: &mut Ledger, index: usize, multiplier: u32, state: &
         ledger.book(carrier, end_use, watts * f64::from(multiplier.max(1)));
     }
 }
+
+#[cfg(test)]
+#[path = "🧪️tests/🦀️.rs"]
+mod result_tests;

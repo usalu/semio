@@ -1,0 +1,159 @@
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🐍️.py	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🐍️.py	2026-12-22 20:22:17
+@@ -0,0 +1,30 @@
++"""🖼️ Independent model of the native image guard over real folders built from the backings the storage layer declares.
++
++usage: 🐍️.py FIXTURE.json STORAGE-SCHEMA.json      (exit 0 when every verdict holds)"""
++import json, pathlib, sys, tempfile
++
++fixture = json.load(open(sys.argv[1], encoding="utf8"))
++declared = sorted({row["backingFilename"] for row in json.load(open(sys.argv[2], encoding="utf8"))["definitions"]["Protocol"]["const"]["backends"]})
++
++
++def holds(directory):
++    return (directory / "image.json").is_file() and any((directory / name).exists() for name in declared)
++
++
++def native(path):
++    return path.name in declared or holds(path) or holds(path.parent)
++
++
++failures = [] if fixture["backings"] == declared else ["declared backings: " + " ".join(declared)]
++with tempfile.TemporaryDirectory(prefix="native-backends-") as scratch:
++    root = pathlib.Path(scratch)
++    for name in fixture["backings"]:
++        image = root / ("outer-" + name) / "image"
++        (image / "m" / "data").mkdir(parents=True)
++        (image / name).write_text("backing")
++        (image / "image.json").write_text("{}")
++        failures += [name + ": " + str(path.relative_to(root)) for path in (image, image / name, image / "image.json", image / "m") if not native(path)]
++    if native(root / "unrelated") != fixture["unrelated"]:
++        failures.append("unrelated")
++print(json.dumps({"failures": failures}))
++sys.exit(1 if failures else 0)
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🔣️.json	2026-12-22 20:22:17
+@@ -0,0 +1,8 @@
++{
++ "version": 1,
++ "backings": [
++  "fixed.dir",
++  "fixed.dmg"
++ ],
++ "unrelated": false
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🧬️schema/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🧬️schema/🔣️.json	1970-01-01 01:00:00
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🖼️native-backends/🧬️schema/🔣️.json	2026-12-22 20:22:17
+@@ -0,0 +1,26 @@
++{
++ "type": "object",
++ "additionalProperties": false,
++ "required": [
++  "version",
++  "backings",
++  "unrelated"
++ ],
++ "properties": {
++  "version": {
++   "const": 1
++  },
++  "backings": {
++   "type": "array",
++   "minItems": 1,
++   "uniqueItems": true,
++   "items": {
++    "type": "string",
++    "pattern": "^[^/\\\\]+$"
++   }
++  },
++  "unrelated": {
++   "const": false
++  }
++ }
++}
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🟦️.ts	2026-12-22 20:22:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🛡️protection/🧪️tests/🟦️.ts	2026-12-22 20:22:17
+@@ -11,6 +11,8 @@
+ import {CLEAN_BUILD_DIR_NAMES,CLEAN_CACHE_DIR_NAME,CLEAN_CANONICAL_REPO_DIR,CLEAN_CANONICAL_TICKETS_DIR,CLEAN_NATIVE_IMAGE_BACKING_NAMES,CLEAN_PROTECTION_VIEW,CLEAN_RUST_INCREMENTAL_MAX_BYTES,CLEAN_TICKET_GENERATED_OUTPUT_DIRS,CLEAN_TICKET_GENERATED_PROBE_PREFIXES,cleanDedupePreferShallowest,cleanEndsWithAscii,cleanIntersectsProtected,cleanIsBuildArtifactDirName,cleanIsCanonicalRepoDir,cleanIsCanonicalTicketsDir,cleanIsCargoTargetDir,cleanIsCargoTargetDirName,cleanIsMisplacedRepoDir,cleanIsMisplacedTicketsDir,cleanIsNativeImagePath,cleanIsProtected,cleanIsRootTransientName,cleanIsRustIncrementalRemovalPath,cleanIsSemioRootName,cleanIsTicketFolderBoundary,cleanIsTicketGeneratedOutputDir,cleanIsWindowsIllegalName,cleanOpenTicketGeneratedOutputProtection,cleanProjectRemovals,cleanRemovalProtection,cleanRustIncrementalHasWorkingSession,cleanSelectHugeRustIncremental,cleanTicketFolderForPath,cleanTicketGeneratedOutputTicketRoot,cleanTicketManifestIsClosed,type CleanProtectionView,type CleanRemoval} from "../🟦️.ts";
+ import corpus from "./🔣️.json";
+ import schema from "./🧬️schema/🔣️.json";
++import backends from "./🖼️native-backends/🔣️.json";
++import backendsSchema from "./🖼️native-backends/🧬️schema/🔣️.json";
+ 
+ setDefaultTimeout(120000);
+ const here=dirname(fileURLToPath(import.meta.url)),python=testPythonV1();
+@@ -75,6 +77,19 @@
+ });
+ test("native image paths are the backing files, their receipt directory and its children",()=>{
+  expect(cleanIsNativeImagePath(absolute("imgs/vm"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/fixed.dir"))).toBe(true);expect(cleanIsNativeImagePath(absolute("imgs/vm/image.json"))).toBe(true);expect(cleanIsNativeImagePath(absolute("src"))).toBe(false);expect(cleanIsNativeImagePath(absolute("nothing/fixed.dir"))).toBe(true);
++});
++test("every backing the storage layer declares protects its folder, and nothing unrelated",()=>{
++ const ajv=new Ajv({strict:true});expect(ajv.validate(backendsSchema,backends),JSON.stringify(ajv.errors)).toBe(true);
++ expect([...CLEAN_NATIVE_IMAGE_BACKING_NAMES].sort()).toEqual(backends.backings);
++ const scratch=realpathSync(mkdtempSync(join(tmpdir(),"native-backends-")));
++ try{
++  for(const name of backends.backings){const image=join(scratch,"outer-"+name,"image");mkdirSync(join(image,"m"),{recursive:true});writeFileSync(join(image,name),"backing");writeFileSync(join(image,"image.json"),"{}");
++   for(const path of [image,join(image,name),join(image,"image.json"),join(image,"m")])expect(cleanIsNativeImagePath(path),path).toBe(true);}
++  expect(cleanIsNativeImagePath(join(scratch,"unrelated"))).toBe(backends.unrelated);
++ }finally{rmSync(scratch,{recursive:true,force:true});}
++ if(!python)throw Error("Independent Python oracle required");
++ const result=Bun.spawnSync([python,"-I",join(here,"🖼️native-backends","🐍️.py"),join(here,"🖼️native-backends","🔣️.json"),join(here,"../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️backends/🧬️schema/🔣️.json")]);
++ expect(result.exitCode,result.stdout.toString()+result.stderr.toString()).toBe(0);
+ });
+ test("the corpus is closed under its schema",()=>{const ajv=new Ajv({strict:true});expect(ajv.validate(schema,corpus),JSON.stringify(ajv.errors)).toBe(true);});
+ test("the independent Python model reaches the same verdicts",()=>{
+diff -ruN a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs	2026-12-22 20:22:17
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧼️workspace-cleanup/🧪️tests/🦀️.rs	2026-12-22 20:22:17
+@@ -6,6 +6,7 @@
+ 
+ use semio_framework_repo_workspace_cleanup::command::{is_active_build, parse_entry, Mode};
+ use semio_framework_repo_workspace_cleanup::discovery::Scan;
++use semio_framework_repo_workspace_cleanup::marker_only_folders::marker_filenames;
+ use semio_framework_repo_workspace_cleanup::protection::{is_native_image_path, is_windows_illegal_name, open_ticket_protection, project_removals, protected_prefixes, removal_protection, select_huge_rust_incremental, IncrementalCrate, Removal};
+ use semio_framework_repo_workspace_cleanup::removal::{remove_path, run_workspace_clean};
+ use semio_framework_repo_workspace_cleanup::{Control, SystemTools};
+@@ -18,7 +19,7 @@
+ 
+ #[test]
+ fn native_backings_and_containing_ancestors_are_protected() {
+-    let fixture: Value = serde_json::from_str(include_str!("../🛡️protection/🧪️tests/native-backends.json")).unwrap();
++    let fixture: Value = serde_json::from_str(include_str!("../🛡️protection/🧪️tests/🖼️native-backends/🔣️.json")).unwrap();
+     let root = std::env::temp_dir().join(format!("clean-native-backends-{}", std::process::id()));
+     let _ = std::fs::remove_dir_all(&root);
+     for backing in fixture["backings"].as_array().unwrap() {
+@@ -39,12 +40,18 @@
+     std::fs::remove_dir_all(root).unwrap();
+ }
+ 
+-fn real_root() -> PathBuf {
+-    Path::new(env!("CARGO_MANIFEST_DIR")).ancestors().nth(8).unwrap().to_path_buf()
++fn declared_marker_filenames() -> std::collections::HashSet<String> {
++    let taxonomy = serde_json::from_str(include_str!("../../🔣️taxonomy.json")).expect("taxonomy");
++    marker_filenames(&taxonomy).unwrap()
+ }
+ 
+ fn git(root: &Path, arguments: &[&str]) {
+-    assert!(std::process::Command::new("git").args(arguments).current_dir(root).env("GIT_CEILING_DIRECTORIES", root.parent().unwrap()).output().unwrap().status.success(), "git {arguments:?}");
++    let inherited = std::env::vars_os().filter(|(name, _)| !name.to_string_lossy().to_ascii_uppercase().starts_with("GIT_"));
++    let null = if cfg!(windows) { "NUL" } else { "/dev/null" };
++    let mut command = std::process::Command::new("git");
++    command.args(arguments).current_dir(root).env_clear().envs(inherited);
++    command.env("GIT_CEILING_DIRECTORIES", root.parent().unwrap()).env("GIT_CONFIG_NOSYSTEM", "1").env("GIT_CONFIG_GLOBAL", null).env("GIT_TEMPLATE_DIR", "");
++    assert!(command.output().unwrap().status.success(), "git {arguments:?}");
+ }
+ 
+ fn materialise(case: &Value, name: &str) -> PathBuf {
+@@ -96,7 +103,7 @@
+             let pending = if mode == "empty-folders" {
+                 semio_framework_repo_workspace_cleanup::empty_folders::collect_empty_folder_removals(&scan, &prefixes).unwrap()
+             } else {
+-                let names = semio_framework_repo_workspace_cleanup::marker_only_folders::load_marker_filenames(&real_root()).unwrap();
++                let names = declared_marker_filenames();
+                 semio_framework_repo_workspace_cleanup::marker_only_folders::collect_marker_only_folder_removals(&scan, &prefixes, &names).unwrap()
+             };
+             project_removals(root, pending, &prefixes, &mut |path| blocked.push(path.to_string_lossy().into_owned()))

@@ -1,0 +1,9 @@
+# Stage-lock drift audit
+
+The public `repo stage lock --help` and MCP interface expose only `--stale`, `--json`, and global tool, worker, and language options. The operation resolves the path-dependency closure of staged manifest changes offline, checks each lock against its manifests, and stages the locks together. Cancellation stages nothing. There is no documented per-workspace selection, receipt or cache control, queue export, or queue transfer. `--stale` expands the work to every lock that fails the check; it is not a resume option.
+
+`repo stage cargo <stage> --store=shared|isolated --configuration=release -- <cargo args>` is a supported governed release compile against a scratch overlay of live plus stage, through the Cargo ingress and capacity gate, without writing either stage or live tree. Its public contract does not establish an immutable complete source cut, stage-lock queue preservation, or safety from unrelated lock drift. A successful compilation would not substitute for the lock and land checks.
+
+For the reported direct run `20261230T030004823Z-20959-19p68w` and waiting Writer child `20261230T030310281Z-59662-98l5bw`, no supported public knob was found to carry completed workspace results into a new cumulative stage-lock run after the Managed Hub lock seed changes. Do not infer such a capability from Cargo's target store. A fresh stage-lock run remains subject to its full selected closure; a stage Cargo release compile can provide separate compile evidence, but is not proven here to preserve the running lock session or evade its drift guard.
+
+This is an interface-level finding, not a proof about internal implementation. Source inspection through the registered Python tool was blocked by machine capacity and cancelled to avoid adding pressure to the queue. No stage, source, or existing queue state was changed during this audit.

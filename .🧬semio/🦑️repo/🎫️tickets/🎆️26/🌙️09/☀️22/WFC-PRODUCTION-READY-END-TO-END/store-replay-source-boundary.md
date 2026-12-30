@@ -1,0 +1,9 @@
+# Store report replay source boundary
+
+The local scheduler repeatedly refused the native MCP prerequisite because `semio-os-store-engine` exceeded its 262,144-byte source boundary with the optional `replay-census` feature enabled. The native source evaluator reproduced the exact 12-file, 266,061-byte input in `20261227T044707324Z-32839-geh23f`.
+
+The batched derived-report replay loop and its optional census now live with the derived replay crate. The composer continues to delegate the same public operation and exposes its census module through the existing facade. Cargo forwards the same optional feature to the derived replay owner. The move retains the same work budget, grant deductions, deadline callback, receipt aggregation and funded capacity accounting, with the original census source bytes.
+
+The four source cases passed in `20261227T044847726Z-40717-ei3oin`. The composer measures 258,812 bytes in both feature states. The derived replay closure measures 110,326 bytes with the census and 105,006 bytes without it. SQLite independently counted the actual file sizes and feature-specific census owner in `20261227T044900555Z-41852-vc4d5i`. Both source owners retain their byte, file and active-line limits. This confirms source admission inputs; native linkage and the MCP build still need a compiler run.
+
+A concurrent replica publication restored the composer manifest's empty feature declaration while the module move remained live. The focused probe now checks the manifest edge before checking source closure. It reproduced the missing forwarding (`20261227T051408175Z-27941-5oz62r`); I restored the exact derived-replay feature edge while retaining the existing history-limit declaration. The native source probe and independent Python TOML/SQLite reader passed again (`20261227T051420802Z-29693-cjyeay` for the oracle).

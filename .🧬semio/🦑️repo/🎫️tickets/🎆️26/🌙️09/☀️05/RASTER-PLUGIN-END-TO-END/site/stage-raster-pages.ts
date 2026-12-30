@@ -81,9 +81,9 @@ try {
   /** 🧾️ A local proof is never published, so it carries a placeholder in place of the license notices. */
   if (proofOnly) await writeFile(join(packed, "NOTICE.txt"), "Local proof only: no license notices. Never publish.\n");
   else {
-    await writeFile(join(packed, "NOTICE.txt"), noticeText(packed, { ...materials, app: workspace, packages: [...site.packages] }));
+    const notice = noticeText(packed, { ...materials, app: workspace, packages: [...site.packages] });
+    await writeFile(join(packed, "NOTICE.txt"), notice + "\n" + provenanceNotice);
     await copyFile(join(materials.sysroot, "share", "doc", "rust", "COPYRIGHT-library.html"), join(packed, RUST_STANDARD_NOTICE));
-    await appendFile(join(packed, "NOTICE.txt"), "\n" + provenanceNotice);
   }
   await mkdir(join(candidate, ".git"), { recursive: true });
   await writeFile(join(candidate, "CNAME"), cname);

@@ -1,0 +1,19 @@
+# Saved component assemblies and Model framing
+
+The authored two-dwelling example now starts with four durable component definitions and thirteen named occurrences. The document carries the definitions, transforms, and references to its shared mesh children through canonical JSON, compact diffs, the text and binary snapshots, and native SQLite rows. The public JSON exchange uses exact IEEE binary64 words for component translations, rotations, and scales and validates references on import. The example still carries its reconstructed surface for mesh editing. Removing mesh content through the normal mutation is refused while the assembly references that content.
+
+Editor and Viewer expose a localized Geometry selector under Window Options. Each view starts with reusable geometry when an assembly exists. The renderer publishes one mesh per definition and frames the transformed occurrences using the assembly bounds. Results remain independently selectable. Face selection and alignment picking show the result, as does an active mesh edit transaction. Opening the mesh edit panel before a transaction does not switch geometry automatically.
+
+## Verification
+
+- Locked online Cargo metadata succeeded for 64 workspace members and 1,027 packages.
+- The canonical JSON transport suite passed three tests. The TypeScript reversible diff test passed nine assertions. Bun SQLite accepted the 52 native row definitions and their exact fixture column counts.
+- Three.js reproduced the neutral framing fixture, sharing one triangle geometry across two occurrences and reporting world bounds from [5, 0, 0] to [11, 2, 0]. The same fixture is used by the native Model projection law.
+- Changed Rust sources parsed with tree-sitter. The targeted repository limits run passed with the I/O test compile unit at 3,992 of 4,000 active lines. The photo-frame resolution and color-publication laws run under the I/O integration target.
+- The new Chromium browser journey reached the authored example on installed candidate 39 and confirmed the expected regression. The packaged scene contained the single reconstructed surface and zero named assembly occurrences. The journey is also set up to toggle geometry in Editor and Viewer and reopen a portable backup in a fresh browser context.
+
+## Release gate
+
+The focused native Rust check obtained a 1,435 MB host reservation and started compiling dependencies. The live Editor save/open test is queued separately. The fleet readiness check returned store-unavailable. The canonical local site release reached component source admission. Its APFS guard refused a 4,294,967,296-byte commitment with 10,748,141,568 bytes free and a 24,505,476,711-byte floor. The request was short 14,831,076,967 bytes. The repository cache dry run found no eligible reclaim, and the workspace clean completed with zero compiler units pruned. The Pages checkout still contains candidate 39. The live Editor save/open law calls the instance document-pack API and opens the returned archive in a fresh registered Editor. The Rust snapshot, remove-content, save/open, Model and glTF tests await compilation and execution. Candidate 39 also reproduces the separate cold Viewer regression where only one photo is shown after reopening a photo reconstruction. Shared native assembly export has a bounded encoder. Its user-facing download still requires a resumable export job to provide progress and cancellation.
+
+Cold text and pack parsing validate component references. Controlled pack and SQLite restore currently validate the encoded shape and row ownership. They still need a paid semantic-validation phase to reject dangling component references and invalid placements at open time. The Model renderer independently checks references and transforms before publishing the assembly. It then decodes each component once while building the scene.

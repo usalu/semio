@@ -1,0 +1,435 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧬️schema/🔣️.json
+@@ -2564,6 +2564,7 @@
+         "waitingUnreachable",
+         "waitingUnreachableUnsized",
+         "waitingBudget",
++        "spareTerms",
+         "waitingCharge",
+         "waitingLane",
+         "foreignGrant",
+@@ -3060,6 +3061,9 @@
+           "type": "string"
+         },
+         "waitingBudget": {
++          "type": "string"
++        },
++        "spareTerms": {
+           "type": "string"
+         },
+         "waitingCharge": {
+@@ -3185,7 +3189,7 @@
+           "unsatisfiable": "[capacity] admitted {operation} after {seconds}s with {reserved} MB of the {asked} MB it asked for: even if every run of ours ended the host would have only {available} MB above its {floor} MB floor, so waiting can never free more",
+           "bypassed": "[capacity] host capacity governor is switched off ({switch}=off)",
+           "status": "[capacity] {available} MB available of {total} MB (floor {floor} MB, {spare}), pressure {pressure}, swap {swap}, load {load}, open files {files}; {grants} running, {waiters} waiting",
+-          "grant": "[capacity]   running {id} {operation}: {jobs} {jobs|job|jobs}, {reserved} MB reserved, {observed}, pid {pid}, for {seconds}",
++          "grant": "[capacity]   running {id} {operation}: {jobs} {jobs|job|jobs}, {reserved} MB reserved, {observed}, {committed} MB charged, pid {pid}, for {seconds}",
+           "waiter": "[capacity]   waiting {id} {operation}: wants {jobs} {jobs|job|jobs}, {need} MB, waiting for {seconds}, pid {pid}",
+           "grantLent": "[capacity]   lent {id} {operation}: its process only waits in a queue, so the {reserved} MB reserved and {cpu} {cpu|core|cores} count for nobody ({observed}, pid {pid}, for {seconds})",
+           "reasons": {
+@@ -3267,11 +3271,11 @@
+           "upgradedPartly": "[capacity] {operation}: reservation grown from {from} MB to {to} MB of the {wanted} MB it asked for, after {seconds}s: nothing else of ours is running (other runs of ours only wait to grow) and only that much memory is free ({available} MB available, {floor} MB floor); the run goes on with {jobs} of {preferred} {preferred|job|jobs}",
+           "upgradedReduced": "[capacity] {operation}: reservation grown from {from} MB to {to} MB with {jobs} of {preferred} {preferred|job|jobs} after {seconds}s: the host cannot carry more right now ({available} MB available, {floor} MB floor); the run grows to more jobs once memory and cores free up",
+           "upgradeWithdrawn": "[capacity] {operation}: the request to grow the reservation was withdrawn after {seconds}s; the run keeps its {reserved} MB",
+-          "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed}, pid {pid}, for {seconds}",
++          "grantQuiet": "[capacity]   quiet {id} {operation}: forecast to execute nothing, {reserved} MB reserved instead of its full request, {observed}, {committed} MB charged, pid {pid}, for {seconds}",
+           "grantIdle": "[capacity]   idle {id} {operation}: {reserved} MB reserved but only {observed} MB observed for {idle}, so {charged} MB are charged, pid {pid}, for {seconds} in all",
+           "grantOrphaned": "[capacity]   orphaned {id} {operation}: {reserved} MB reserved but only {observed} MB observed and no job or compiler under it for {idle}, so {charged} MB are charged, pid {pid}, for {seconds} in all",
+           "deadlockCycle": "[capacity]   deadlock: growth {waiter} of {parent} waited {seconds} for {need} MB while {blocked} {blocked|grant waits|grants wait} on the locks of {parent} and {blocked|is|are} charged {charged} MB for the {observed} MB {blocked|it holds|they hold} (blocked: {ids}); the ledger books them at what {blocked|it holds|they hold} so the growth can run",
+-          "grantReclaimable": "[capacity]   reclaimable {id} {operation}: {reserved} MB reserved, {observed} MB observed and no job or compiler under it for {idle}; its holder (pid {pid}) releases it at its next heartbeat",
++          "grantReclaimable": "[capacity]   reclaimable {id} {operation}: {reserved} MB reserved, {observed} MB observed, {committed} MB charged and no job or compiler under it for {idle}; its holder (pid {pid}) releases it at its next heartbeat",
+           "grantReleased": "[capacity] released the {operation} grant {id}: {reserved} MB were reserved but only {observed} MB held and no job or compiler ran under it for {idle} s; the work that still runs here is no longer booked, so start it again to book capacity",
+           "waiterUpgrade": "[capacity]   growing {id} {operation}: wants {jobs} {jobs|job|jobs}, {need} MB, waiting for {seconds}, pid {pid}",
+           "quietFollowUp": "[capacity] {operation}: forecast quiet because the earlier run of its class finished {seconds}s ago and left its results cached: {reserved} MB reserved now, the full {full} MB only if work has to run",
+@@ -3290,6 +3294,7 @@
+           "waitingUnreachable": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them or lower --memory to at most {reachable} MB, smaller requests run meanwhile",
+           "waitingUnreachableUnsized": "; the request exceeds the {reachable} MB this host can provide now (even after every run of ours ended): other programs hold the rest, close them; smaller requests run meanwhile",
+           "waitingBudget": " - {megabytes} MB unavailable under the managed budget",
++          "spareTerms": "[capacity] {spare} = {available} MB available{lane}{charge} - {floor} MB floor - {held} MB reserved but not yet resident{budget}",
+           "waitingCharge": " - {megabytes} MB charged for compressed and swapped memory",
+           "waitingLane": " - {megabytes} MB kept free in the light lane for small requests",
+           "foreignGrant": "[capacity] grant {id}: {relation}; held by pid {pid}, isolated instead of refused: counted as {reserved} MB ({basis}) until that process ends, every other admission goes on",
+@@ -3352,7 +3357,7 @@
+           "unsatisfiable": "[capacity] {operation} nach {seconds} s mit {reserved} MB der angefragten {asked} MB zugelassen: selbst wenn jeder Lauf von uns endete, hätte der Rechner nur {available} MB über seiner Reserve von {floor} MB, Warten kann also nie mehr freigeben",
+           "bypassed": "[capacity] Kapazitätswächter des Rechners ist ausgeschaltet ({switch}=off)",
+           "status": "[capacity] {available} MB verfügbar von {total} MB (Untergrenze {floor} MB, {spare}), Speicherdruck {pressure}, Auslagerung {swap}, Last {load}, offene Dateien {files}; {grants} laufen, {waiters} warten",
+-          "grant": "[capacity]   läuft {id} {operation}: {jobs} {jobs|Job|Jobs}, {reserved} MB reserviert, {observed}, pid {pid}, seit {seconds}",
++          "grant": "[capacity]   läuft {id} {operation}: {jobs} {jobs|Job|Jobs}, {reserved} MB reserviert, {observed}, {committed} MB angerechnet, pid {pid}, seit {seconds}",
+           "waiter": "[capacity]   wartet {id} {operation}: möchte {jobs} {jobs|Job|Jobs}, {need} MB, seit {seconds}, pid {pid}",
+           "grantLent": "[capacity]   verliehen {id} {operation}: sein Prozess wartet nur in einer Schlange, darum zählen die {reserved} MB reserviert und {cpu} {cpu|Kern|Kerne} für niemanden ({observed}, pid {pid}, seit {seconds})",
+           "reasons": {
+@@ -3434,11 +3439,11 @@
+           "upgradedPartly": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB der angefragten {wanted} MB vergrößert: nichts anderes von uns läuft (andere Läufe von uns warten nur auf ihr Wachstum) und mehr Speicher ist nicht frei ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf geht mit {jobs} von {preferred} {preferred|Job|Jobs} weiter",
+           "upgradedReduced": "[capacity] {operation}: Reservierung nach {seconds} s von {from} MB auf {to} MB mit {jobs} von {preferred} {preferred|Job|Jobs} vergrößert: der Rechner trägt gerade nicht mehr ({available} MB verfügbar, Untergrenze {floor} MB); der Lauf wächst auf mehr Jobs, sobald Speicher und Kerne frei werden",
+           "upgradeWithdrawn": "[capacity] {operation}: die Anfrage, die Reservierung zu vergrößern, wurde nach {seconds} s zurückgezogen; der Lauf behält seine {reserved} MB",
+-          "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed}, pid {pid}, seit {seconds}",
++          "grantQuiet": "[capacity]   ruhig {id} {operation}: soll nichts ausführen, {reserved} MB statt der vollen Anfrage reserviert, {observed}, {committed} MB angerechnet, pid {pid}, seit {seconds}",
+           "grantIdle": "[capacity]   untätig {id} {operation}: {reserved} MB reserviert, aber seit {idle} nur {observed} MB beobachtet, darum werden {charged} MB angerechnet, pid {pid}, insgesamt seit {seconds}",
+           "grantOrphaned": "[capacity]   verwaist {id} {operation}: {reserved} MB reserviert, aber seit {idle} nur {observed} MB beobachtet und kein Job und kein Compiler darunter, darum werden {charged} MB angerechnet, pid {pid}, insgesamt seit {seconds}",
+           "deadlockCycle": "[capacity]   Verklemmung: Wachstum {waiter} von {parent} wartet seit {seconds} auf {need} MB, während {blocked} {blocked|Grant|Grants} auf die Sperren von {parent} {blocked|wartet|warten} und {charged} MB für die {observed} MB angerechnet {blocked|bekommt, die er hält|bekommen, die sie halten} (blockiert: {ids}); das Konto bucht sie mit dem, was {blocked|er hält|sie halten}, damit das Wachstum laufen kann",
+-          "grantReclaimable": "[capacity]   rückholbar {id} {operation}: {reserved} MB reserviert, {observed} MB beobachtet und seit {idle} kein Job und kein Compiler darunter; der Halter (pid {pid}) gibt sie bei seinem nächsten Herzschlag frei",
++          "grantReclaimable": "[capacity]   rückholbar {id} {operation}: {reserved} MB reserviert, {observed} MB beobachtet, {committed} MB angerechnet und seit {idle} kein Job und kein Compiler darunter; der Halter (pid {pid}) gibt sie bei seinem nächsten Herzschlag frei",
+           "grantReleased": "[capacity] die Zusage {operation} {id} wurde freigegeben: {reserved} MB waren reserviert, aber nur {observed} MB belegt und seit {idle} s lief kein Job und kein Compiler darunter; was hier noch läuft, ist nicht mehr eingeplant, daher die Arbeit erneut starten, um Kapazität zu buchen",
+           "waiterUpgrade": "[capacity]   wächst {id} {operation}: möchte {jobs} {jobs|Job|Jobs}, {need} MB, seit {seconds}, pid {pid}",
+           "quietFollowUp": "[capacity] {operation}: ruhig prognostiziert, weil der frühere Lauf seiner Klasse vor {seconds} s endete und seine Ergebnisse zwischengespeichert hinterließ: jetzt {reserved} MB reserviert, die vollen {full} MB nur, wenn Arbeit laufen muss",
+@@ -3457,6 +3462,7 @@
+           "waitingUnreachable": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen oder --memory auf höchstens {reachable} MB senken, kleinere Anfragen laufen derweil",
+           "waitingUnreachableUnsized": "; die Anfrage übersteigt die {reachable} MB, die dieser Rechner jetzt liefern kann (selbst wenn jede unserer Ausführungen endete): andere Programme belegen den Rest, diese schließen; kleinere Anfragen laufen derweil",
+           "waitingBudget": " - {megabytes} MB im verwalteten Budget nicht verfügbar",
++          "spareTerms": "[capacity] {spare} = {available} MB verfügbar{lane}{charge} - {floor} MB Untergrenze - {held} MB reserviert, aber noch nicht belegt{budget}",
+           "waitingCharge": " - {megabytes} MB für komprimierten und ausgelagerten Speicher angerechnet",
+           "waitingLane": " - {megabytes} MB in der leichten Spur für kleine Anfragen freigehalten",
+           "foreignGrant": "[capacity] Zusage {id}: {relation}; gehalten von pid {pid}, isoliert statt abgelehnt: zählt mit {reserved} MB ({basis}), bis dieser Prozess endet, alle anderen Zulassungen laufen weiter",
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts
+@@ -552,6 +552,21 @@
+ 
+ /** 📐️ Tops up an elastic request (`minimumMegabytes` below its whole ask) that the light lane admitted at its minimum to the largest amount that fits, `max(minimum, min(ask, spare))`, where `spare` is the memory the host has beyond its floor, the pressure charge, what the grants hold unrealized and what the admissions of the round booked before it: a root booking 3978 MB with a least of 768 MB is not held at 768 MB beside 2533 MB of spare memory (the warden would end it above its grant). Requests are topped up in the order of the lane, each from what the earlier ones left. A pure function that every language ports as written.
+  * @see ../🧪️tests/📐️elastic-largest-fit/🟦️.ts */
++export function hostSpareTermsLineV1(language:"en"|"de",availableMegabytes:number,evaluation:Pick<HostEvaluationV1,"floorMegabytes"|"unrealizedMegabytes"|"headroomMegabytes"|"binding"|"chargedMegabytes"|"laneMegabytes">):string{
++ const term=(name:"waitingLane"|"waitingCharge"|"waitingBudget",megabytes:number|undefined)=>megabytes?formatHostCapacityV1(language,name,{megabytes}):"",{floorMegabytes:floor,unrealizedMegabytes:held,headroomMegabytes:spare,laneMegabytes:lane,chargedMegabytes:charge}=evaluation;
++ return formatHostCapacityV1(language,"spareTerms",{spare:hostSpareWordsV1(language,spare),available:availableMegabytes,floor,held,lane:term("waitingLane",lane),charge:term("waitingCharge",charge),budget:term("waitingBudget",evaluation.binding==="budget"?availableMegabytes-(lane??0)-(charge??0)-floor-held-spare:0)});
++}
++
++/** 🧾️ What each grant of the physical roster books, holds and is charged: every root grant as it is, without simulated loans or light-lane grants, sorted by id; a lent or nested grant has no row. `undefined` for a roster above `StatusReader.maximumRosterEntries`, which is never truncated. The twin of `physical_charges`.
++ * @see ./🧪️tests/physical-charges.json */
++export function hostPhysicalChargesV1(policy:HostCapacityPolicyV1,host:HostSampleV1,ledger:readonly HostGrantV1[],nowMs:number){
++ if(ledger.length>schema.definitions.StatusReader.const.maximumRosterEntries)return undefined;
++ const roots=ledger.filter(grant=>grant.nestedIn===undefined&&grant.lentSinceMs===undefined).map(grant=>{if(grant.quiet!==true)return grant;const{quiet:_,...rest}=grant;return{...rest,retainReservation:true} as HostGrantV1;}).sort((left,right)=>left.id<right.id?-1:left.id>right.id?1:0);
++ const view=hostChargeViewV1(policy,admissionHostV1(policy,host),roots,nowMs);
++ const rows=roots.map(grant=>({id:grant.id,basis:"grant" as const,reservedMegabytes:grant.reservedMegabytes,creditedMegabytes:view.residentOf(grant)??null,committedMegabytes:view.committedOf(grant),unrealizedMegabytes:view.unrealizedOf(grant)}));
++ return Object.freeze({decisionAtMs:nowMs,activeCount:rows.length,truncated:false as const,committedMegabytes:rows.reduce((sum,row)=>sum+row.committedMegabytes,0),unrealizedMegabytes:rows.reduce((sum,row)=>sum+row.unrealizedMegabytes,0),rows});
++}
++
+ export function topUpHostLaneV1(host:HostSampleV1,waiters:readonly HostWaiterV1[],evaluation:HostEvaluationV1):HostEvaluationV1{
+  const lane=evaluation.decisions.filter(row=>row.verdict==="admit"&&row.reason==="light-lane"),elastic=(row:HostDecisionV1)=>{const request=waiters.find(waiter=>waiter.request.id===row.id)?.request;return request!==undefined&&request.minimumMegabytes!==undefined&&request.minimumMegabytes<request.fixedMegabytes+row.jobs*request.perJobMegabytes?request:undefined;};
+  if(!lane.some(elastic))return evaluation;
+@@ -1226,7 +1241,7 @@
+ }
+ 
+ /** 🖨️ Fills one catalogue message of the chosen language; unknown placeholders stay visible. */
+-export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"blockerSelf"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
++export function formatHostCapacityV1(language:"en"|"de",name:"waiting"|"admitted"|"estimated"|"phased"|"quiet"|"quietFollowUp"|"upgrading"|"rebooking"|"upgraded"|"upgradedUnchanged"|"upgradedPartly"|"upgradedReduced"|"upgradeWithdrawn"|"grantQuiet"|"grantIdle"|"grantOrphaned"|"deadlockCycle"|"grantReclaimable"|"grantReleased"|"waiterUpgrade"|"reduced"|"shrunk"|"shrunkStopped"|"pastDeadline"|"waitingServices"|"blockerSelf"|"spareTerms"|"lent"|"backfilled"|"backfilledCold"|"reducedGrows"|"grown"|"override"|"unsatisfiable"|"bypassed"|"status"|"grant"|"grantLent"|"waiter"|"handover"|"adopted"|"handoverRefused"|"treeUnobserved"|"footprintFallback"|"countersPartial"|"availableUnread"|"blocker"|"waitReport"|"etaIn"|"etaNow"|"etaUnknown"|"blockerHost"|"waitingAgain"|"waitingShort"|"waitingUnreachable"|"waitingBudget"|"waitingLane"|"waitingCharge"|"foreignGrant"|"grantForeign"|"preempting"|"preempted"|"preemptingClass"|"pausingClass"|"preemptedClass"|"pausedClass"|"resumedClass"|"queueWaited"|"nestedLease"|"spare"|"short"|"spareAbove"|"shortAbove"|"megabytes"|"observed"|"unobserved"|"unknown",values:Readonly<Record<string,string|number>>):string{
+  return fillHostCapacityV1(schema.definitions.Messages.const[language][name],values);
+ }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {dirname} from "node:path";
+ import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
+ import type {CapacitySettleV1} from "./🏁️settle/🟦️.ts";
+-import {describeForeignHostGrantV1,formatHostCapacityV1,hostPressureWordsV1,hostSpareWordsV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
++import {describeForeignHostGrantV1,formatHostCapacityV1,hostPressureWordsV1,hostSpareWordsV1,hostSpareTermsLineV1,hostPhysicalChargesV1,withUnmanagedHostV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+ import {decimalV1,spanV1} from "../../../../../../../🔨️modules/⚙️runtime/🗣️language/🔢️quantity/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ import {hostCapacityDirectoryV1,readHostCapacityStatusV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+@@ -69,17 +69,19 @@
+   const sessions=agentSessionCapacityRowsV1(snapshot,agentSessionRegistryRootV1(context.environment),context.now===undefined?{}:{now:context.now()});
+   const{formatSealedStatusV1,readSealedStatusV1,sealedWorkspaceOfV1}=require("../../🏛️sealed/📊️status/🟦️.ts") as typeof import("../../🏛️sealed/📊️status/🟦️.ts");
+   const queueReports=hostWaitReportsV1(policy,snapshot.host,snapshot.grants,snapshot.waiters,snapshot.evaluation,now()),cycles=hostWaitForCyclesV1(policy,snapshot.grants,snapshot.waiters,now()),unitWaits=readUnitWaitsV1(directory,now()),sealedRoot=context.workspace===null?undefined:context.workspace??sealedWorkspaceOfV1(context.environment.SEMIO_WORKSPACE_ROOT??context.cwd??process.cwd()),sealed=sealedRoot===undefined?undefined:readSealedStatusV1(sealedRoot,undefined,context.environment);
+-  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,queue:queueReports,deadlocks:cycles,sealed:sealed??null,lastCancel:lastCancel??null,kills,idleGrants:snapshot.grants.flatMap(grant=>{const report=idleHostGrantReportV1(policy,grant,now());return report===undefined?[]:[{id:grant.id,pid:grant.pid,operation:grant.operation,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,ageSeconds:Math.round((now()-grant.admittedAtMs)/1000),...report}];}),warden,wardenHandover:readWardenHandoverStatusV1(directory,warden),disk,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
++  const grantCharges=hostPhysicalChargesV1(policy,withUnmanagedHostV1(snapshot.host,snapshot.grants),snapshot.grants,now()),committed=new Map(grantCharges?.rows.map(row=>[row.id,row.committedMegabytes] as const));
++  if(head.includes("--json")){context.write(JSON.stringify({...snapshot,...grantCharges===undefined?{}:{evaluation:{...snapshot.evaluation,grantCharges}},queue:queueReports,deadlocks:cycles,sealed:sealed??null,lastCancel:lastCancel??null,kills,idleGrants:snapshot.grants.flatMap(grant=>{const report=idleHostGrantReportV1(policy,grant,now());return report===undefined?[]:[{id:grant.id,pid:grant.pid,operation:grant.operation,reservedMegabytes:grant.reservedMegabytes,observedMegabytes:grant.observedMegabytes,ageSeconds:Math.round((now()-grant.admittedAtMs)/1000),...report}];}),warden,wardenHandover:readWardenHandoverStatusV1(directory,warden),disk,sessions,unitWaits,estimates:readHostEstimateStoreV1(directory)},null,2));return 0;}
+   const language=resolveHostCapacityLanguageV1(context.environment),host=snapshot.host,waitLines=new Map(queueReports.map(report=>[report.id,describeHostWaitReportV1(language,report)]));
+   const unknown=formatHostCapacityV1(language,"unknown",{}),pressures:Readonly<Record<string,string>>=hostPressureWordsV1(language),lasted=(milliseconds:number):string=>spanV1(language,Math.round(milliseconds/1000));
+   context.write(formatHostCapacityV1(language,"status",{available:host.availableMegabytes,total:host.totalMegabytes,floor:snapshot.evaluation.floorMegabytes,spare:hostSpareWordsV1(language,snapshot.evaluation.headroomMegabytes),pressure:pressures[host.pressure]??host.pressure,swap:host.swapUsedMegabytes===null||host.swapUsedMegabytes===undefined?unknown:formatHostCapacityV1(language,"megabytes",{megabytes:host.swapUsedMegabytes}),load:host.load===null||host.load===undefined?unknown:decimalV1(language,String(host.load)),files:host.openFiles??unknown,grants:snapshot.grants.length,waiters:snapshot.waiters.length}));
++  context.write(hostSpareTermsLineV1(language,host.availableMegabytes,snapshot.evaluation));
+   if(host.counters==="partial")context.write(formatHostCapacityV1(language,"countersPartial",{platform:host.platform,reason:language==="de"?"Probe fehlgeschlagen":"probe failed"}));
+   for(const line of formatHostWardenStatusV1(language,warden,lastCancel,now()))context.write(line);
+   for(const line of formatKillJournalV1(language,kills,now()))context.write(line);
+   for(const line of formatDiskWatermarkStatusV1(language,disk,now()))context.write(line);
+   if(sealed!==undefined)for(const line of formatSealedStatusV1(language,sealed,now()))context.write(line);
+   for(const grant of snapshot.grants){if(grant.foreign!==undefined)context.write(formatHostCapacityV1(language,"grantForeign",{id:grant.id,pid:grant.pid>0?grant.pid:unknown,reserved:grant.reservedMegabytes,seconds:lasted(now()-grant.admittedAtMs),...describeForeignHostGrantV1(language,grant.foreign)}));
+-  else{const idle=idleHostGrantReportV1(policy,grant,now());context.write(formatHostCapacityV1(language,idle!==undefined?idle.kind==="orphaned"?"grantOrphaned":"grantIdle":grant.lentSinceMs!==undefined?"grantLent":grant.quiet===true?"grantQuiet":"grant",{id:grant.id,operation:grant.operation,jobs:grant.jobs,cpu:grant.cpu,reserved:grant.reservedMegabytes,observed:idle!==undefined?grant.observedMegabytes??unknown:grant.observedMegabytes===undefined||grant.observedMegabytes===null?formatHostCapacityV1(language,"unobserved",{}):formatHostCapacityV1(language,"observed",{megabytes:grant.observedMegabytes}),pid:grant.pid,idle:lasted(idle?.idleMilliseconds??0),charged:idle?.chargedMegabytes??grant.reservedMegabytes,seconds:lasted(now()-(grant.lentSinceMs??grant.admittedAtMs))})+(grant.phase===undefined?"":` [${grant.phase}]`));}}
++  else{const idle=idleHostGrantReportV1(policy,grant,now());context.write(formatHostCapacityV1(language,idle!==undefined?idle.kind==="orphaned"?"grantOrphaned":"grantIdle":grant.lentSinceMs!==undefined?"grantLent":grant.quiet===true?"grantQuiet":"grant",{id:grant.id,operation:grant.operation,jobs:grant.jobs,cpu:grant.cpu,reserved:grant.reservedMegabytes,committed:committed.get(grant.id)??(grantCharges===undefined?unknown:0),observed:idle!==undefined?grant.observedMegabytes??unknown:grant.observedMegabytes===undefined||grant.observedMegabytes===null?formatHostCapacityV1(language,"unobserved",{}):formatHostCapacityV1(language,"observed",{megabytes:grant.observedMegabytes}),pid:grant.pid,idle:lasted(idle?.idleMilliseconds??0),charged:idle?.chargedMegabytes??grant.reservedMegabytes,seconds:lasted(now()-(grant.lentSinceMs??grant.admittedAtMs))})+(grant.phase===undefined?"":` [${grant.phase}]`));}}
+   for(const waiter of snapshot.waiters)context.write(formatHostCapacityV1(language,waiter.upgrade===true?"waiterUpgrade":"waiter",{id:waiter.request.id,operation:waiter.request.operation,jobs:waiter.request.preferredJobs,need:waiter.request.fixedMegabytes+waiter.request.minimumJobs*waiter.request.perJobMegabytes,pid:waiter.pid,seconds:lasted(now()-waiter.arrivedAtMs)}));
+   for(const waiter of snapshot.waiters){const line=waitLines.get(waiter.request.id);if(line!==undefined)context.write(line);}
+   for(const cycle of cycles)context.write(formatHostCapacityV1(language,"deadlockCycle",{waiter:cycle.waiter,parent:cycle.parent,seconds:lasted(cycle.waitedMilliseconds),need:cycle.needMegabytes,blocked:cycle.blocked.length,charged:cycle.blockedChargedMegabytes,observed:cycle.blockedObservedMegabytes,ids:cycle.blocked.map(grant=>grant.id.slice(0,6)).join(", ")}));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/📋️status/🧪️tests/🟦️.ts
+@@ -67,7 +67,9 @@
+   expect(await runCapacityCommandV1(["status",...args],{directory,environment,now:()=>observedTime,write:line=>oracle.push(line)})).toBe(0);
+   if(part==="json"){
+    expect(valid(actual),JSON.stringify(valid.errors)).toBe(true);
+-   expect(actual).toEqual(JSON.parse(oracle.join("\n")));
++   const expected=JSON.parse(oracle.join("\n"));
++   for(const report of[actual,expected])delete report.evaluation.grantCharges.decisionAtMs;
++   expect(actual).toEqual(expected);
+    expect(Object.keys(actual)[0]).toBe("disk");
+    expect(actual.idleGrants).toHaveLength(1);
+    expect(actual.disk.gc.state).toBe("running");
+@@ -92,7 +94,9 @@
+  expect(processResult.exitCode,processResult.stderr.toString()).toBe(0);
+  const actual=JSON.parse(processResult.stdout.toString()),oracle:string[]=[];
+  expect(await runCapacityCommandV1(["status","--json"],{directory,environment,now:()=>now,write:line=>oracle.push(line)})).toBe(0);
+- expect(actual).toEqual(JSON.parse(oracle.join("\n")));
++ const expected=JSON.parse(oracle.join("\n"));
++ for(const report of[actual,expected])delete report.evaluation.grantCharges.decisionAtMs;
++ expect(actual).toEqual(expected);
+  expect(actual).toMatchObject({disk:null,warden:null,sessions:[],unitWaits:[],estimates:{version:1,classes:{}}});
+  for(const [path,value] of Object.entries(bad))expect(await Bun.file(path).text()).toBe(value);
+ });
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💶️charge-line/🔣️.json
+@@ -0,0 +1,171 @@
++{
++ "now": 1000000000,
++ "host": {
++  "version": 1,
++  "atMs": 1000000000,
++  "platform": "darwin",
++  "cores": 10,
++  "totalMegabytes": 16384,
++  "availableMegabytes": 11000,
++  "pressure": "normal",
++  "swapUsedMegabytes": 0,
++  "swapOutMegabytesPerSecond": 0,
++  "load": 0,
++  "openFiles": 1000,
++  "openFilesMaximum": 245760,
++  "attachedImages": null
++ },
++ "charges": [
++  {
++   "name": "booked, held and charged differ: a resident claim, a young command and its nested child",
++   "ledger": [
++    {
++     "id": "younggrant",
++     "operation": "command",
++     "priority": "batch",
++     "jobs": 1,
++     "cpu": 1,
++     "reservedMegabytes": 3000,
++     "observedMegabytes": 100,
++     "admittedAtMs": 999990000,
++     "pid": 1,
++     "startMs": 1,
++     "bootAtMs": 1
++    },
++    {
++     "id": "claimgrant",
++     "operation": "unadmitted-run",
++     "priority": "lent",
++     "jobs": 1,
++     "cpu": 1,
++     "reservedMegabytes": 1024,
++     "observedMegabytes": 88,
++     "admittedAtMs": 960000000,
++     "pid": 1,
++     "startMs": 1,
++     "bootAtMs": 1,
++     "retainReservation": true,
++     "lowSinceMs": 960000000
++    },
++    {
++     "id": "nestedgrant",
++     "operation": "command",
++     "priority": "batch",
++     "jobs": 1,
++     "cpu": 1,
++     "reservedMegabytes": 500,
++     "observedMegabytes": 50,
++     "admittedAtMs": 999990000,
++     "pid": 1,
++     "startMs": 1,
++     "bootAtMs": 1,
++     "nestedIn": "younggrant"
++    }
++   ],
++   "rows": [
++    [
++     "claimgrant",
++     1024,
++     88,
++     176,
++     88
++    ],
++    [
++     "younggrant",
++     3000,
++     100,
++     3000,
++     1900
++    ]
++   ]
++  },
++  {
++   "name": "a lent grant counts for nobody",
++   "ledger": [
++    {
++     "id": "lentgrant",
++     "operation": "command",
++     "priority": "batch",
++     "jobs": 1,
++     "cpu": 1,
++     "reservedMegabytes": 2000,
++     "observedMegabytes": 300,
++     "admittedAtMs": 999600000,
++     "pid": 1,
++     "startMs": 1,
++     "bootAtMs": 1,
++     "lentSinceMs": 999999000
++    }
++   ],
++   "rows": []
++  },
++  {
++   "name": "an unreadable grant is charged its booking",
++   "ledger": [
++    {
++     "id": "blindgrant",
++     "operation": "command",
++     "priority": "batch",
++     "jobs": 1,
++     "cpu": 1,
++     "reservedMegabytes": 800,
++     "observedMegabytes": null,
++     "admittedAtMs": 999600000,
++     "pid": 1,
++     "startMs": 1,
++     "bootAtMs": 1,
++     "footprintUnknown": true
++    }
++   ],
++   "rows": [
++    [
++     "blindgrant",
++     800,
++     null,
++     800,
++     800
++    ]
++   ]
++  }
++ ],
++ "spare": [
++  {
++   "name": "floor and reservations",
++   "availableMegabytes": 11000,
++   "evaluation": {
++    "floorMegabytes": 3276,
++    "unrealizedMegabytes": 1988,
++    "headroomMegabytes": 5736,
++    "binding": "available"
++   },
++   "en": "[capacity] 5736 MB spare = 11000 MB available - 3276 MB floor - 1988 MB reserved but not yet resident",
++   "de": "[capacity] 5736 MB frei = 11000 MB verfügbar - 3276 MB Untergrenze - 1988 MB reserviert, aber noch nicht belegt"
++  },
++  {
++   "name": "compressed and swap charge and the light lane",
++   "availableMegabytes": 5734,
++   "evaluation": {
++    "floorMegabytes": 3276,
++    "unrealizedMegabytes": 900,
++    "headroomMegabytes": -170,
++    "binding": "available",
++    "chargedMegabytes": 1228,
++    "laneMegabytes": 500
++   },
++   "en": "[capacity] 170 MB short = 5734 MB available - 500 MB kept free in the light lane for small requests - 1228 MB charged for compressed and swapped memory - 3276 MB floor - 900 MB reserved but not yet resident",
++   "de": "[capacity] es fehlen 170 MB = 5734 MB verfügbar - 500 MB in der leichten Spur für kleine Anfragen freigehalten - 1228 MB für komprimierten und ausgelagerten Speicher angerechnet - 3276 MB Untergrenze - 900 MB reserviert, aber noch nicht belegt"
++  },
++  {
++   "name": "the managed budget binds",
++   "availableMegabytes": 11000,
++   "evaluation": {
++    "floorMegabytes": 3276,
++    "unrealizedMegabytes": 1000,
++    "headroomMegabytes": 4000,
++    "binding": "budget"
++   },
++   "en": "[capacity] 4000 MB spare = 11000 MB available - 3276 MB floor - 1000 MB reserved but not yet resident - 2724 MB unavailable under the managed budget",
++   "de": "[capacity] 4000 MB frei = 11000 MB verfügbar - 3276 MB Untergrenze - 1000 MB reserviert, aber noch nicht belegt - 2724 MB im verwalteten Budget nicht verfügbar"
++  }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💶️charge-line/🐍️.py
+@@ -0,0 +1,33 @@
++"""🐍️ Independent oracle: fills the catalogue texts and recomputes the arithmetic of every spare line."""
++import json
++import pathlib
++
++here = pathlib.Path(__file__)
++corpus = json.loads(here.with_name("🔣️.json").read_text(encoding="utf-8"))
++schema = json.loads((here.parents[2] / "🧬️schema" / "🔣️.json").read_text(encoding="utf-8"))
++catalogue = schema["definitions"]["Messages"]["const"]
++
++
++def fill(text, values):
++    for key, value in values.items():
++        text = text.replace("{" + key + "}", str(value))
++    return text
++
++
++def spare_line(language, case):
++    texts, evaluation = catalogue[language], case["evaluation"]
++    lane, charge = evaluation.get("laneMegabytes", 0), evaluation.get("chargedMegabytes", 0)
++    floor, held, spare = evaluation["floorMegabytes"], evaluation["unrealizedMegabytes"], evaluation["headroomMegabytes"]
++    budget = case["availableMegabytes"] - lane - charge - floor - held - spare if evaluation["binding"] == "budget" else 0
++
++    def term(key, megabytes):
++        return fill(texts[key], {"megabytes": megabytes}) if megabytes else ""
++
++    return fill(texts["spareTerms"], {
++        "spare": fill(texts["short" if spare < 0 else "spare"], {"megabytes": abs(spare)}),
++        "available": case["availableMegabytes"], "floor": floor, "held": held,
++        "lane": term("waitingLane", lane), "charge": term("waitingCharge", charge), "budget": term("waitingBudget", budget),
++    })
++
++
++print(json.dumps([[spare_line("en", case), spare_line("de", case)] for case in corpus["spare"]], ensure_ascii=False))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🧪️tests/💶️charge-line/🟦️.ts
+@@ -0,0 +1,50 @@
++/** 💶️ Contract: `repo capacity status` names per grant what it books, holds and is charged, and how the spare memory is made up.
++ * @see ./🔣️.json
++ * @see ./🐍️.py
++ * @see ../../📏️decision/🟦️.ts `hostPhysicalChargesV1` */
++import {afterAll,expect,test} from "bun:test";
++import {mkdtempSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {runCapacityCommandV1} from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts";
++import {pinnedBuildPolicyV1 as buildPolicy} from "../📌️policy/🟦️.ts";
++import {hostPhysicalChargesV1,hostSpareTermsLineV1,newHostCapacityIdV1,readHostCapacityPolicyV1,withHostCapacityV1,type HostEvaluationV1,type HostGrantV1,type HostSampleV1} from "../../🟦️.ts";
++import corpus from "./🔣️.json";
++
++const shipped=readHostCapacityPolicyV1(buildPolicy.hostCapacity);
++const roots:string[]=[];
++afterAll(()=>{for(const root of roots)rmSync(root,{recursive:true,force:true});});
++
++test("each grant of the physical roster is charged as the language-agnostic cases say",()=>{
++ for(const row of corpus.charges){
++  const charges=hostPhysicalChargesV1(shipped,corpus.host as HostSampleV1,row.ledger as unknown as HostGrantV1[],corpus.now)!;
++  expect([row.name,charges.rows.map(grant=>[grant.id,grant.reservedMegabytes,grant.creditedMegabytes,grant.committedMegabytes,grant.unrealizedMegabytes])]).toEqual([row.name,row.rows]);
++ }
++});
++
++test("the spare line adds up in both languages as the independent Python oracle fills it",()=>{
++ const done=Bun.spawnSync([testPythonV1()??Bun.which("python3")??"python3","-I",fileURLToPath(new URL("./🐍️.py",import.meta.url))]);
++ expect(done.stderr.toString()).toBe("");
++ const written=corpus.spare.map(row=>[row.en,row.de]);
++ expect(JSON.parse(done.stdout.toString())).toEqual(written);
++ expect(corpus.spare.map(row=>(["en","de"] as const).map(language=>hostSpareTermsLineV1(language,row.availableMegabytes,row.evaluation as HostEvaluationV1)))).toEqual(written);
++});
++
++test("status prints booking, measurement and charge of a held grant, the spare line and the charges as JSON",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"hu-")),id=newHostCapacityIdV1();roots.push(directory);
++ const sample=async()=>({host:{...corpus.host,atMs:Date.now()} as HostSampleV1,swappedOutMegabytes:0}),control={signal:new AbortController().signal,remainingMilliseconds:()=>null,publish:async()=>undefined,yieldContinuation:async()=>undefined};
++ const policy=readHostCapacityPolicyV1({...buildPolicy.hostCapacity,wait:{...buildPolicy.hostCapacity.wait,heartbeatMilliseconds:20}});
++ await withHostCapacityV1({directory,policy,observe:async()=>300,request:{id,operation:"run",priority:"batch",minimumJobs:1,preferredJobs:1,fixedMegabytes:2000,perJobMegabytes:0,cpuPerJob:1,retainReservation:true},control,environment:{LANG:"en_US.UTF-8"},write:()=>undefined,sample},async()=>{
++  const status=async(language:string,flags:readonly string[]=[])=>{const lines:string[]=[];expect(await runCapacityCommandV1(["status",...flags],{directory,policy,sample,environment:{SEMIO_LANGUAGE:language,SEMIO_AGENT_SESSION_DIRECTORY:join(directory,"sessions")},killJournalDirectory:join(directory,"kills"),workspace:null,write:line=>lines.push(line)})).toBe(0);return lines;};
++  for(let round=0;round<200&&!(await status("en")).some(line=>line.includes("300 MB observed"));round++)await Bun.sleep(10);
++  for(const[language,grant,spare]of[["en","2000 MB reserved, 300 MB observed, 2000 MB charged","MB reserved but not yet resident"],["de","2000 MB reserviert, 300 MB beobachtet, 2000 MB angerechnet","MB reserviert, aber noch nicht belegt"]] as const){
++   const lines=await status(language);
++   expect(lines.filter(line=>line.includes(id))[0]).toContain(grant);
++   expect(lines[1]).toContain(spare);
++  }
++  const report=JSON.parse((await status("en",["--json"])).join("\n")) as {evaluation:{grantCharges:{rows:{id:string;reservedMegabytes:number;creditedMegabytes:number;committedMegabytes:number}[]}}};
++  expect(report.evaluation.grantCharges.rows.map(row=>[row.id,row.reservedMegabytes,row.creditedMegabytes,row.committedMegabytes])).toEqual([[id,2000,300,2000]]);
++ });
++});

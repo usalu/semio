@@ -1,0 +1,5 @@
+# Raster-only mounted regression
+
+The existing two-asset mixed-tier mounted test now captures the baseline `PreparedScene` address, geometry backing address, query build and mounted frame. During each stepped refinement, it requires these remain identical and the query stay ready. It requires the candidate to have no key scan, keys, `ScenePaintJob`, visual geometry or staged nodes; its retained `DocumentVectorJob` must report `is_raster_only()`. After completion and cleanup it rechecks the baseline identity and frame, and the pre-existing fixture continues to verify selected raster changes, unselected raster reuse, complete lane and baseline byte independence.
+
+This test awaits the production raster-only producer and an `is_raster_only()` witness that checks actual cursor mode, empty owned plan nodes and absence of trace/text/Boolean/decoration children. It uses existing source/neutral asset fixtures. Tree-sitter parsed the changed native test (`20261230T085044135Z-63376-p65iwu`); it was not typechecked or executed. No production source, compiler or browser job was touched.

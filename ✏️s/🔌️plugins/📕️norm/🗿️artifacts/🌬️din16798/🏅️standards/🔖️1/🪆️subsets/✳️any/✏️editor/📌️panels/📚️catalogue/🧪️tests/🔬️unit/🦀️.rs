@@ -18,6 +18,7 @@ async fn renders_this_standards_catalogue_headline() {
 
 #[test]
 fn renders_reference_tables_with_examples() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let view = ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native);
     let windows = TreeWindows::for_body(&view, BODY_CATALOGUE);
     let node = render(Vec::new(), semio_ui_locale::Locale::En, "norm.catalogue", &windows, None).expect("catalogue");
@@ -35,6 +36,7 @@ fn renders_reference_tables_with_examples() {
 
 #[test]
 fn overview_sections_partition_authored_trace_and_render_last_rows() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let source: serde_json::Value = serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../🧭️spec-trace/🔣️.json"))).expect("authored trace JSON");
     let sections = source["sections"].as_array().expect("overview sections");
     let tables = reference_tables();

@@ -1,0 +1,166 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+@@ -84074,14 +84074,14 @@
+    "naDe": null,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1996-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-1-1 3.6.1.2"
++    "document": "DIN EN 1996-1-1",
++    "edition": "2013-02",
++    "locator": "3.6.1.2(2); print, Nds. MBl. 3d/2019, pages 157 and 158"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Caps f_k <= 0.8 f_b and f_m <= min(20, 2 f_b) for groups 2-4 | Grenzen f_k <= 0.8 f_b und f_m <= min(20, 2 f_b) für Gruppen 2-4",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-02 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "Limits of the formula f_k = K f_b^a f_m^b for every unit group: f_b <= 75 N/mm2 with general purpose mortar and 50 with thin layer mortar; f_m <= 20 and <= 2 f_b with general purpose mortar, <= 10 with lightweight mortar; f_k <= 0.8 f_b as used by the artifact. The German annex replaces the formula by its tables NA.4 to NA.11 with their own limits | Grenzen der Formel f_k = K f_b^a f_m^b für alle Steingruppen: f_b <= 75 N/mm2 bei Normalmörtel und 50 bei Dünnbettmörtel; f_m <= 20 und <= 2 f_b bei Normalmörtel, <= 10 bei Leichtmörtel; f_k <= 0.8 f_b wie im Artefakt verwendet. Der deutsche Anhang ersetzt die Formel durch die Tabellen NA.4 bis NA.11 mit eigenen Grenzen",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-02 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified. The wording limited f_m <= 2 f_b to groups 2 to 4 before; the clause has no such restriction. The source of f_k <= 0.8 f_b is not found."
+   },
+   {
+    "id": "ndp.en1996.m02.k-de",
+@@ -84094,13 +84094,13 @@
+    "unit": "",
+    "source": {
+     "document": "DIN EN 1996-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-1-1 3.6.1.2"
++    "edition": "2019-12",
++    "locator": "NDP 3.6.1.2(1), tables NA.4 to NA.11, NCI 6.1.2.1 (NA.8), NDP 3.7.2(2), NDP 3.6.4(3); print, Nds. MBl. 14a/2022, pages 132 to 135, 138 and 144"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "NA-DE f_k computed with k, alpha, beta instead of the tabulated NA values | NA-DE f_k mit k, alpha, beta statt tabellierter NA-Werte",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-02 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "NA-DE f_k: the smaller of K f_b^a f_m^b with the K of the registry and the lowest value of the tables NA.4 to NA.11 for the material, group and mortar; f_d with 0.85 for long-term loads; buckling with E = 700 f_k; no f_xk1 in load-bearing walls | NA-DE f_k: der kleinere Wert aus K f_b^a f_m^b mit dem K der Registratur und dem niedrigsten Wert der Tabellen NA.4 bis NA.11 für Material, Gruppe und Mörtel; f_d mit 0.85 für Dauerlasten; Knicken mit E = 700 f_k; kein f_xk1 in tragenden Wänden",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-02 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified."
+   },
+   {
+    "id": "ndp.en1996.m02.k-en",
+@@ -84322,13 +84322,13 @@
+    "unit": "",
+    "source": {
+     "document": "DIN EN 1996-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-1-1 5.5.1.2"
++    "edition": "2019-12",
++    "locator": "NCI 5.5.1.2, NA.16 and NA.17; print, Nds. MBl. 14a/2022, page 143; base text 5.5.1.2(11), Nds. MBl. 3d/2019, page 174"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "rho_2 = 0.75 for slab bearing >= 2t/3 else 1.0; NA-DE 0.9 variants not keyed | rho_2 = 0.75 bei Auflagertiefe >= 2t/3, sonst 1.0; NA-DE 0.9 nicht erfasst",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-10 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "EN: rho_2 = 0.75 below concrete floors for a bearing >= 2t/3 and a head eccentricity <= 0.25 t, else 1.0. NA-DE: 0.75 up to e = t/6, 1.0 from e = t/3, straight line between; bearing >= 100 mm for t < 125 mm, else >= 2t/3 | EN: rho_2 = 0.75 unter Betondecken bei Auflagertiefe >= 2t/3 und Kopfausmitte <= 0.25 t, sonst 1.0. NA-DE: 0.75 bis e = t/6, 1.0 ab e = t/3, dazwischen geradlinig; Auflagertiefe >= 100 mm für t < 125 mm, sonst >= 2t/3",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-10 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified."
+   },
+   {
+    "id": "ndp.en1996.m10.stiffener",
+@@ -84454,14 +84454,14 @@
+    "naDe": null,
+    "unit": "",
+    "source": {
+-    "document": "DIN EN 1996-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-1-1 6.1.3"
++    "document": "DIN EN 1996-1-1",
++    "edition": "2013-02",
++    "locator": "6.1.3; print, Nds. MBl. 3d/2019, pages 186 and 187; NCI 6.1.3, Nds. MBl. 14a/2022, page 146"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "beta = (1 + 0.3 a1/hc)(1.5 - 1.1 Ab/Aef) <= min(1.25 + a1/(2 hc), 1.5); a1 is the distance of the concentrated load from the wall end | beta-Formel; a1 ist der Abstand der Einzellast vom Wandende",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-14 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "beta = (1 + 0.3 a1/hc)(1.5 - 1.1 Ab/Aef) <= min(1.25 + a1/(2 hc), 1.5) for units of Group 1, in the German annex solid units; beta = 1 for Groups 2 to 4; a1 is the distance of the concentrated load from the wall end | beta-Formel nur für Steine der Gruppe 1, im deutschen Anhang Vollsteine; beta = 1 für Gruppen 2 bis 4; a1 ist der Abstand der Einzellast vom Wandende",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-14 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified."
+   },
+   {
+    "id": "ndp.en1996.m14.spread-ratio",
+@@ -84531,13 +84531,13 @@
+    "unit": "",
+    "source": {
+     "document": "DIN EN 1996-1-1/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-1-1 6.2"
++    "edition": "2019-12",
++    "locator": "NCI 6.2, NA.12, NA.15; print, Nds. MBl. 14a/2022, pages 148 and 150"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Compressed length l_c = 3 (l/2 - e) and no-tension limit e < l/2 | Druckzonenlänge l_c = 3 (l/2 - e) und e < l/2",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-20 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "Compressed length l_c = 3 (l/2 - e) and no-tension limit e < l/2; NA-DE: resistance divided by c = 1.0 for h/l <= 1 to 1.5 for h/l >= 2 in the plane of the wall and by 1.5 across it | Druckzonenlänge l_c = 3 (l/2 - e) und e < l/2; NA-DE: Tragfähigkeit geteilt durch c = 1.0 bei h/l <= 1 bis 1.5 bei h/l >= 2 in Wandebene und durch 1.5 quer dazu",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-20 replaced by the spec clause reference. Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified."
+   },
+   {
+    "id": "ndp.en1996.m21.torsion",
+@@ -85141,13 +85141,13 @@
+    "unit": "",
+    "source": {
+     "document": "DIN EN 1996-3/NA",
+-    "edition": "to be recorded at verification",
+-    "locator": "EN 1996-3 4.2, NA-DE 4.2"
++    "edition": "2019-12",
++    "locator": "NCI 4.2.2.3, NA.1 to NA.4, NCI 4.2.2.4, NA.8 and NA.9; print, Nds. MBl. 14a/2022, pages 193 to 196"
+    },
+    "status": "unverified",
+    "specRef": "wave2 ndp: value as used by the artifact",
+-   "asWritten": "Phi_s = 0.85 - 0.0011 (h_ef/t)^2 for h_ef/t <= 21 and concentrated load N <= 1.5 f_d A_b with A_b <= 0.2 A | Phi_s und Einzellast vereinfacht",
+-   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-81 replaced by the spec clause reference; document 'DIN EN 1996-1-1/NA' changed to 'DIN EN 1996-3/NA' (the clause names this part). Value unchanged; the paragraph or table must be verified in the print."
++   "asWritten": "EN: Phi_s = 0.85 - 0.0011 (h_ef/t)^2, at a floor end no more than 1.3 - l_f/8 <= 0.85. NA-DE: smaller of (1.6 - l_f/6) a/t <= 0.9 a/t (l_f/5 below f_k = 1.8) and 0.85 a/t - 0.0011 (h_ef/t)^2; top floor 0.333 a/t is not applied, because the wall does not name its floor. Concentrated load N <= 1.5 f_d A_b with A_b <= 0.2 A as used by the artifact | EN: Phi_s = 0.85 - 0.0011 (h_ef/t)^2, am Deckenende höchstens 1.3 - l_f/8 <= 0.85. NA-DE: kleinerer Wert aus (1.6 - l_f/6) a/t <= 0.9 a/t (l_f/5 unter f_k = 1.8) und 0.85 a/t - 0.0011 (h_ef/t)^2; 0.333 a/t des obersten Geschosses ist nicht angesetzt, weil die Wand ihr Geschoss nicht nennt",
++   "evidence": "Corrected 2026-11-03 (W3-LOCATORS-2): catalogue id M-81 replaced by the spec clause reference; document 'DIN EN 1996-1-1/NA' changed to 'DIN EN 1996-3/NA' (the clause names this part). Value unchanged; the paragraph or table must be verified in the print. Read once on 2026-12-24 in the official reprint by the EN 1996 session; a second independent reading is missing, so the row stays unverified."
+   },
+   {
+    "id": "ndp.en1996.m82.shear",
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1996/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/en1996/🦀️.rs
+@@ -11,6 +11,7 @@
+ const S5: &str = "DIN EN 1996-3/NA";
+ const S6: &str = "DIN EN 1996-2/NA";
+ const S7: &str = "N/mm²";
++const S8: &str = "2019-12";
+ 
+ /// 📊️ Registered NDPs and table cells of en1996.
+ pub const ROWS: &[NdpEntry] = &[
+@@ -314,8 +315,8 @@
+     c("ndp.en1996.m01.delta", S0, "EN 1996-1-1 3.1, EN 772-1", "m01.delta", Unset, "", S1),
+     c("ndp.en1996.m01.holes.g1-max", S0, "EN 1996-1-1 3.1.1 Table 3.1", "largest hole share of a group 1 unit", Number(0.25), "", S1),
+     c("ndp.en1996.m01.holes.g2-max", S0, "EN 1996-1-1 3.1.1 Table 3.1", "largest hole share of a group 2 unit", Number(0.55), "", S1),
+-    c("ndp.en1996.m02.caps", S0, "EN 1996-1-1 3.6.1.2", "m02.caps", Unset, "", S1),
+-    c("ndp.en1996.m02.k-de", S0, "EN 1996-1-1 3.6.1.2", "m02.k-de", Unset, "", S1),
++    c("ndp.en1996.m02.caps", S0, "EN 1996-1-1 3.6.1.2", "m02.caps", Unset, "", "DIN EN 1996-1-1").ed("2013-02").at("3.6.1.2(2); print, Nds. MBl. 3d/2019, pages 157 and 158"),
++    c("ndp.en1996.m02.k-de", S0, "EN 1996-1-1 3.6.1.2", "m02.k-de", Unset, "", S1).ed(S8).at("NDP 3.6.1.2(1), tables NA.4 to NA.11, NCI 6.1.2.1 (NA.8), NDP 3.7.2(2), NDP 3.6.4(3); print, Nds. MBl. 14a/2022, pages 132 to 135, 138 and 144"),
+     c("ndp.en1996.m02.k-en", S0, "EN 1996-1-1 3.6.1.2", "m02.k-en", Unset, "", S1),
+     c("ndp.en1996.m03.friction", S0, "EN 1996-1-1 3.6.2", "factor of sigma_d in f_vk", Number(0.4), "", S1),
+     c("ndp.en1996.m03.fvk-cap-en", S0, "EN 1996-1-1 3.6.2", "m03.fvk-cap-en", Unset, "", S1),
+@@ -327,18 +328,18 @@
+     c("ndp.en1996.m06.creep", S0, "EN 1996-1-1 3.7", "m06.creep", Unset, "", S1),
+     c("ndp.en1996.m06.e", S0, "EN 1996-1-1 3.7", "m06.e", Unset, "", S1),
+     c("ndp.en1996.m07.gamma", S0, "EN 1996-1-1 Table 2.3", "m07.gamma", Unset, "", S1),
+-    c("ndp.en1996.m10.rho2", S0, "EN 1996-1-1 5.5.1.2", "m10.rho2", Unset, "", S1),
++    c("ndp.en1996.m10.rho2", S0, "EN 1996-1-1 5.5.1.2", "m10.rho2", Unset, "", S1).ed(S8).at("NCI 5.5.1.2, NA.16 and NA.17; print, Nds. MBl. 14a/2022, page 143; base text 5.5.1.2(11), Nds. MBl. 3d/2019, page 174"),
+     c("ndp.en1996.m10.stiffener", S0, "EN 1996-1-1 5.5.1.2", "m10.stiffener", Unset, "", S1),
+     c("ndp.en1996.m11.beta-floor", S0, "EN 1996-1-1 5.5.1.4", "m11.beta-floor", Unset, "", S1),
+     c("ndp.en1996.m11.limit", S0, "EN 1996-1-1 5.5.1.4", "m11.limit", Unset, "", S1),
+     c("ndp.en1996.m12.eccentricity-limit", S0, "6.1.2.2", "e_decl <= x t", Number(0.2), "t", S1),
+     c("ndp.en1996.m12.einit", S0, "EN 1996-1-1 6.1.2.2", "m12.einit", Unset, "", S1),
+     c("ndp.en1996.m13.phi1", S0, "EN 1996-1-1 6.1.2.2, Annex G", "m13.phi1", Unset, "", S1),
+-    c("ndp.en1996.m14.beta", S0, "EN 1996-1-1 6.1.3", "m14.beta", Unset, "", S1),
++    c("ndp.en1996.m14.beta", S0, "EN 1996-1-1 6.1.3", "m14.beta", Unset, "", "DIN EN 1996-1-1").ed("2013-02").at("6.1.3; print, Nds. MBl. 3d/2019, pages 186 and 187; NCI 6.1.3, Nds. MBl. 14a/2022, page 146"),
+     c("ndp.en1996.m14.spread-ratio", S0, "EN 1996-1-1 6.1.3", "spread of a concentrated load over the wall height, both sides, per height", Number(0.5773502691896258), "", S1),
+     c("ndp.en1996.m15.lintel", S0, "EN 1996-1-1 5.5, 6.1, Annex", "m15.lintel", Unset, "", S1),
+     c("ndp.en1996.m20.flange", S0, "EN 1996-1-1 6.2", "m20.flange", Unset, "", S1),
+-    c("ndp.en1996.m20.stability", S0, "EN 1996-1-1 6.2", "m20.stability", Unset, "", S1),
++    c("ndp.en1996.m20.stability", S0, "EN 1996-1-1 6.2", "m20.stability", Unset, "", S1).ed(S8).at("NCI 6.2, NA.12, NA.15; print, Nds. MBl. 14a/2022, pages 148 and 150"),
+     c("ndp.en1996.m21.torsion", S0, "EN 1996-1-1 5.4, 8.5", "m21.torsion", Unset, "", S1),
+     c("ndp.en1996.m30.sigma-d-ratio", S0, "EN 1996-1-1 6.3.1", "largest sigma_d / f_d counted in lateral bending", Number(0.2), "", S1),
+     c("ndp.en1996.m31.fixed-hogging", S0, "EN 1996-1-1 6.3.2, Annex E", "m31.fixed-hogging", Unset, "", S1),
+@@ -370,7 +371,7 @@
+     c("ndp.en1996.m70.bed-joint.thin.min", S0, "EN 1996-2 3.6 / 8", "t_bed min (thin)", Number(0.0005), "m", S6),
+     c("ndp.en1996.m70.execution", S0, "EN 1996-2 3, 8", "m70.execution", Unset, "", S6),
+     c("ndp.en1996.m80.limits", S0, "EN 1996-3 4.1, NA-DE 4.1", "m80.limits", Unset, "", S5),
+-    c("ndp.en1996.m81.phis", S0, "EN 1996-3 4.2, NA-DE 4.2", "m81.phis", Unset, "", S5),
++    c("ndp.en1996.m81.phis", S0, "EN 1996-3 4.2, NA-DE 4.2", "m81.phis", Unset, "", S5).ed(S8).at("NCI 4.2.2.3, NA.1 to NA.4, NCI 4.2.2.4, NA.8 and NA.9; print, Nds. MBl. 14a/2022, pages 193 to 196"),
+     c("ndp.en1996.m82.shear", S0, "M-82", "m82.shear", Unset, "", S1),
+     c("ndp.en1996.m90.fire", S0, "M-90", "m90.fire", Unset, "", S1),
+     c("ndp.en1996.m91.fire", S0, "EN 1996-1-2 3.3 / Annex C", "m91.fire", Unset, "", "DIN EN 1996-1-2/NA"),

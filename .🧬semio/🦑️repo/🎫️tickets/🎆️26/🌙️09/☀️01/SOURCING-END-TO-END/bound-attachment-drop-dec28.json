@@ -1,0 +1,16 @@
+{
+  "file": "proof.png",
+  "color": [13, 118, 101, 255],
+  "MIME": "image/png",
+  "types": [
+    "Files"
+  ],
+  "accepted": [
+    ".png",
+    "image/png"
+  ],
+  "refused": [
+    ".glb",
+    "image/jpeg"
+  ]
+}

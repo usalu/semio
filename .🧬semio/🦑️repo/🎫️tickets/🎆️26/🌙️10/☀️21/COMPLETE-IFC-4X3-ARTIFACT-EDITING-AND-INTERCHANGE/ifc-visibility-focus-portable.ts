@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {source} from "./ifc-visibility-focus-overlay.ts";
+const root=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️prototype");
+export const app=join(root,"app.ts"),html=join(root,"index.html"),build=join(root,"build.ts"),scope="ifc-visibility-focus";
+export const hash=(value:string|Buffer)=>createHash("sha256").update(value).digest("hex");
+const original=readFileSync(app,"utf8");assert.equal(hash(original),"b634f73513e71a0d0207d2afcaf6f1c25ae353dd934a7ce094f76003df2ff812");
+const updated=source(original);export const updates=new Map([[app,updated]]),plan=[{file:app,before:hash(original),after:hash(updated),bytes:Buffer.byteLength(updated)}];

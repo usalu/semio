@@ -1,0 +1,34 @@
+[
+  {
+    "hits": 0,
+    "scanned": 0,
+    "total": 100,
+    "active": null,
+    "en": "Searching…",
+    "de": "Suche läuft…"
+  },
+  {
+    "hits": 0,
+    "scanned": 32,
+    "total": 100,
+    "active": null,
+    "en": "Searching, 32 of 100 pages scanned",
+    "de": "Suche läuft, 32 von 100 Seiten durchsucht"
+  },
+  {
+    "hits": 0,
+    "scanned": 100,
+    "total": 100,
+    "active": null,
+    "en": "No matches",
+    "de": "Keine Treffer"
+  },
+  {
+    "hits": 4,
+    "scanned": 32,
+    "total": 100,
+    "active": null,
+    "en": "4 matches – searching, page 32 of 100",
+    "de": "4 Treffer – Suche läuft, Seite 32 von 100"
+  }
+]

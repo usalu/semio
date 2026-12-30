@@ -7,4 +7,4 @@ export interface ChangeEnVb {
   newEnVb: number;
 }
 
-export const parseChangeEnVb: NormWireReader<ChangeEnVb> = normWireObject<ChangeEnVb>({ newEnVb: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeEnVb: NormWireReader<ChangeEnVb> = normWireObject<ChangeEnVb>({ newEnVb: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

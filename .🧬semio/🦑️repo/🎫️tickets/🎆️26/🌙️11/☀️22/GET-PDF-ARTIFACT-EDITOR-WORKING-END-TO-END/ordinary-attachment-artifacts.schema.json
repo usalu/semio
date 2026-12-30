@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "source",
+    "original",
+    "added",
+    "initialDownload",
+    "addedSave",
+    "removedSave",
+    "reloadSave",
+    "reopenedDownload"
+  ],
+  "properties": {
+    "source": {
+      "$ref": "#/definitions/proof"
+    },
+    "original": {
+      "$ref": "#/definitions/proof"
+    },
+    "added": {
+      "$ref": "#/definitions/proof"
+    },
+    "initialDownload": {
+      "$ref": "#/definitions/proof"
+    },
+    "addedSave": {
+      "$ref": "#/definitions/proof"
+    },
+    "removedSave": {
+      "$ref": "#/definitions/proof"
+    },
+    "reloadSave": {
+      "$ref": "#/definitions/proof"
+    },
+    "reopenedDownload": {
+      "$ref": "#/definitions/proof"
+    }
+  },
+  "definitions": {
+    "proof": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bytes",
+        "sha256"
+      ],
+      "properties": {
+        "bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  }
+}

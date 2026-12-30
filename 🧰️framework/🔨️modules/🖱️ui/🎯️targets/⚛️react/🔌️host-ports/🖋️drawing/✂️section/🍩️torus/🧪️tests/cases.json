@@ -1,0 +1,44 @@
+[
+  {
+    "name": "equatorial annulus",
+    "origin": [
+      0,
+      0,
+      0
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "offset annulus",
+    "origin": [
+      0,
+      0,
+      0.5
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": true
+  },
+  {
+    "name": "outside torus",
+    "origin": [
+      0,
+      0,
+      1.5
+    ],
+    "normal": [
+      0,
+      0,
+      1
+    ],
+    "accepted": false
+  }
+]

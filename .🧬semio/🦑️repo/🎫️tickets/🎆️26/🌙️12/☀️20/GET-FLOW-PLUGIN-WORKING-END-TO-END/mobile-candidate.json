@@ -1,0 +1,19 @@
+{
+  "profiles": [
+    {
+      "id": "phone",
+      "width": 390,
+      "height": 844
+    },
+    {
+      "id": "tablet",
+      "width": 768,
+      "height": 1024
+    }
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "interaction": "touch gestures for search, insertion, and commit, with keyboard focus and zoom and programmatic text entry in emulation; not evidence of physical touch usability"
+}

@@ -1,6 +1,7 @@
 /** 🧪️ Norm document facets share child identities and reject editor state and whole-document diffs. */
 import { artifactReferenceSchema as artifactReferenceSchema, artifactChildSchema as childSchema } from "@semio-tech/framework/schema/artifact-reference";
 import assert from "node:assert/strict";
+import { entryLaw } from "../🧰️law-harness/🟦️.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -50,3 +51,5 @@ export async function testNormDocumentContractOracle(): Promise<void> {
     }
   }
 }
+
+entryLaw(import.meta.path, "norm document facets satisfy the document contract", testNormDocumentContractOracle, 120000);

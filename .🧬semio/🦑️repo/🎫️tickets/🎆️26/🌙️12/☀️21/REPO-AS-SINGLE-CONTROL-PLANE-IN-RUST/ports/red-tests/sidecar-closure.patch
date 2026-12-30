@@ -1,0 +1,33 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🎛️runtime/🟦️.ts
+@@ -187,7 +187,8 @@
+   files=new Set([...found.files,...entries]);
+   if(options.keepFile!==undefined)sidecarRuntimeKeepV1(options.keepFile,files);
+  }
+- const own=sidecarRestartScopeV1(role).own,narrowed=createSidecarClosureWatchV1(entries,[self,entries.at(-1)!],join(import.meta.dir,"..","..","..",".."),options.memory,{runtime:files,own:path=>sidecarOwnPathV1(own,path),...inert.length===0?{}:{exclude:path=>sidecarInertPathV1(inert,path)}});
++ const scanned=whole.closure().files,behindInert=inert.length===0?new Set<string>():new Set([...createSidecarClosureWatchV1(entries,[self,entries.at(-1)!],join(import.meta.dir,"..","..","..",".."),options.memory).closure().files.keys()].filter(path=>!scanned.has(path)));
++ const own=sidecarRestartScopeV1(role).own,narrowed=createSidecarClosureWatchV1(entries,[self,entries.at(-1)!],join(import.meta.dir,"..","..","..",".."),options.memory,{runtime:new Set([...files].filter(path=>!behindInert.has(path))),own:path=>sidecarOwnPathV1(own,path),...inert.length===0?{}:{exclude:path=>sidecarInertPathV1(inert,path)}});
+  options.say?.(sidecarRestartTextV1("runtimeNarrowed",{role,files:narrowed.closure().files.size,scanned:whole.closure().files.size}));
+  return narrowed;
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧮️closure/🟦️.ts
+@@ -23,6 +23,9 @@
+ 
+ /** 🔇️ Whether a file of the closure only carries words for people (the text catalogues below a `📖️texts` folder, edited by everyone every few seconds): a role shows its old words until it restarts for other reasons, so such a file never makes a role restart. */
+ export const sidecarClosureIgnoredV1=(path:string):boolean=>/[\\/]📖️texts[\\/]/u.test(path);
++
++/** 🧪️ Whether a dynamic import is the in-source test hook of a module: a module outside a test folder loads one below it only under a test runner, so a sidecar never runs it and its closure does not hold it. A static import of such a file is followed as any other, because it runs. */
++export const sidecarClosureInSourceTestV1=(from:string,to:string):boolean=>/[\\/]🧪️tests[\\/]/u.test(to)&&!/[\\/]🧪️tests[\\/]/u.test(from);
+ 
+ /** 🧩️ What a closure is made of: each file below the root with the SHA-256 of its bytes. */
+ export type SidecarClosureV1=Readonly<{files:ReadonlyMap<string,string>;digest:string;ownDigest:string}>;
+@@ -52,7 +55,7 @@
+    const path=stack.pop()!;if(files.has(path)||options.exclude?.(path)===true)continue;
+    const item=load(path);if(item===undefined)continue;
+    files.set(path,item.sha256);
+-   if(options.runtime===undefined)for(const row of item.imports){if(row.dynamic&&skip.has(path))continue;const next=resolveOf(path,row.specifier);if(next!==undefined&&!files.has(next))stack.push(next);}
++   if(options.runtime===undefined)for(const row of item.imports){if(row.dynamic&&skip.has(path))continue;const next=resolveOf(path,row.specifier);if(next!==undefined&&!files.has(next)&&!(row.dynamic&&sidecarClosureInSourceTestV1(path,next)))stack.push(next);}
+   }
+   const rows=[...files].filter(([path])=>!sidecarClosureIgnoredV1(path)).map(([path,sha256])=>[path,`${(path.startsWith(root)?path.slice(root.length):path).replaceAll("\\","/")} ${sha256}`] as const),hash=(lines:readonly string[]):string=>createHash("sha256").update([...lines].sort().join("\n")).digest("hex");
+   return {files,digest:hash(rows.map(([,line])=>line)),ownDigest:options.own===undefined?hash(rows.map(([,line])=>line)):hash(rows.filter(([path])=>options.own!(path)).map(([,line])=>line))};

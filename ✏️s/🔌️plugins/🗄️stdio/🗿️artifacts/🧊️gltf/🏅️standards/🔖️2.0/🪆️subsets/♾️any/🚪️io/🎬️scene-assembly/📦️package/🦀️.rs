@@ -3,7 +3,7 @@
 
 use super::body::sniffed_mime;
 use super::{GltfFinding, GltfSeverity};
-use crate::standards::v2_0::subsets::any::io::data_uri::decode_data_uri_at_most;
+use crate::standards::v2_0::subsets::any::io::data_uri::{decode_data_uri_at_most, has_scheme};
 use crate::standards::v2_0::subsets::any::io::import::{BufferSource, read_glb_document, read_gltf_document};
 use crate::standards::v2_0::subsets::any::io::{data_uri_encoded_len, percent_decode, try_encode_data_uri};
 use crate::standards::v2_0::subsets::any::schema::snapshot::GltfSourceForm;
@@ -14,15 +14,18 @@ use std::collections::BTreeMap;
 #[cfg(any(test, feature = "testing"))]
 #[path = "🧵️intake/🦀️.rs"]
 mod intake;
+#[cfg(any(test, feature = "testing"))]
+#[path = "uri-key.rs"]
+pub(crate) mod uri_key;
 #[cfg(feature = "testing")]
-pub use intake::{SourceExclusive, SourcePreflight, StableSource, retirement_step};
-#[cfg(test)]
+pub use intake::{PackageMemberBytes, SourceArchive, SourceArchiveSet, SourceExclusive, SourcePreflight, StableSource, retirement_step};
+#[cfg(any(test, feature = "testing"))]
 #[path = "🎯️root-policy/🦀️.rs"]
 mod root_policy;
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 #[path = "🎞️range-read/🦀️.rs"]
 mod range_read;
-#[cfg(test)]
+#[cfg(any(test, feature = "testing"))]
 #[path = "🪟️glb-layout/🦀️.rs"]
 mod glb_layout;
 #[cfg(test)]
@@ -102,7 +105,7 @@ fn unpack(files: impl IntoIterator<Item = (String, Vec<u8>)>) -> Result<BTreeMap
 fn resource_path(base: &str, uri: &str) -> Result<Option<String>, GltfFinding> {
     let path_end = uri.find(['?', '#']).unwrap_or(uri.len());
     let path = &uri[..path_end];
-    if path.is_empty() || path.starts_with("data:") || path.contains("://") {
+    if path.is_empty() || has_scheme(path) || path.contains("://") {
         return Ok(None);
     }
     let decoded = path.contains('%').then(|| percent_decode(path)).and_then(Result::ok).and_then(|bytes| String::from_utf8(bytes).ok());
@@ -132,7 +135,7 @@ fn assemble(mut entries: BTreeMap<String, Vec<u8>>, mut resource_bytes: usize) -
     let (document, bin, source_form) = parsed.map_err(|error| refusal("invalid-document", name, &format!("The document cannot be read: {error}"), &format!("Das Dokument ist nicht lesbar: {error}")))?;
     let embedded_uris = document.buffers.iter().filter_map(|buffer| buffer.uri.as_deref())
         .chain(document.images.iter().filter_map(|image| image.uri.as_deref()))
-        .filter(|uri| uri.starts_with("data:"));
+        .filter(|uri| has_scheme(uri));
     for uri in embedded_uris {
         claim_resource_bytes(&mut resource_bytes, uri.len(), name)?;
     }

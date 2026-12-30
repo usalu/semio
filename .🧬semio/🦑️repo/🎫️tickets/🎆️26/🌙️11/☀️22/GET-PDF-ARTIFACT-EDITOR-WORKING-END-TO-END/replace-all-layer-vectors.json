@@ -1,0 +1,35 @@
+[
+  {
+    "id": "default-visible",
+    "visible": [
+      "A"
+    ],
+    "includeHidden": false,
+    "expected": {
+      "A": "CHANGED A",
+      "B": "MARK B"
+    }
+  },
+  {
+    "id": "toggled-visible",
+    "visible": [
+      "B"
+    ],
+    "includeHidden": false,
+    "expected": {
+      "A": "MARK A",
+      "B": "CHANGED B"
+    }
+  },
+  {
+    "id": "include-hidden",
+    "visible": [
+      "A"
+    ],
+    "includeHidden": true,
+    "expected": {
+      "A": "CHANGED A",
+      "B": "CHANGED B"
+    }
+  }
+]

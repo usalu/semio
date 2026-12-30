@@ -1,0 +1,5 @@
+# Architect test-file ownership
+
+`repo test-file --dry-run` selects `semio-s-artifact-architect-program-tests-exchange` for `✏️editor/🎭️modes/✏️edit/🪟️windows/🧪️tests/🔬️unit/🦀️.rs`. Despite the crate name, this is its actual owner: the crate library includes `🪞️mirror/🦀️.rs`, which mounts that exact file under `editor::architect::modes::edit::windows::leaf_tests` with `#[cfg(test)]`. The relative path was resolved and exists. The mirror reexports the registers and inferences crates; both use the same registers crate for `ReportSection`, and the mirror directly mounts the catalog defining `report_record_from(&ProgramSnapshot, ProgramReport)`. Its Cargo.toml declares `serde_json` as a dev dependency. These are source-level checks, not a compilation.
+
+The snapshot SQLite test `🚪️io/🪶️sqlite/📸️snapshot/🧪️tests/🦀️.rs` routes to `semio-s-artifact-architect-program`. The window test routes to the exchange crate above. Official window dry-run completed successfully (run 20261226T205505875Z-22413-af6s8h). No router or production change is warranted.

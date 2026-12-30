@@ -150,8 +150,7 @@ use semio_framework_value::ToValue;
             });
             let Some(completion) = owed.pop_front() else { return Ok(()) };
             let next = client.exchange_events(instance_id, vec![completion]).await?;
-            outcome.frames.extend(next.frames);
-            outcome.effects.extend(next.effects);
+            outcome.absorb(next).map_err(ProgramFault::from)?;
         }
     }
 
@@ -253,6 +252,28 @@ use semio_framework_value::ToValue;
     /// everything. An absent/undecodable field is still `Full` — the safe default the type's own
     /// `Default` names — but a scope the guest actually published now reaches the shell
     /// (ticket 26/09/09/PROCEDURAL-3D-END-TO-END).
+    fn retain_correlated_operation(output: &mut DslValue, correlated: &DslValue) {
+        let identity = match correlated {
+            DslValue::Object(entries) => entries.iter().filter(|(key, _)| key == "operationId" || key == "generation").cloned().collect::<Vec<_>>(),
+            _ => Vec::new(),
+        };
+        match output {
+            DslValue::Object(entries) => {
+                entries.retain(|(key, _)| key != "operationId" && key != "generation");
+                if let DslValue::Object(original) = correlated {
+                    for (key, value) in original {
+                        if key != "operationId" && key != "generation" && !entries.iter().any(|(existing, _)| existing == key) {
+                            entries.push((key.clone(), value.clone()));
+                        }
+                    }
+                }
+                entries.extend(identity);
+            }
+            _ if !identity.is_empty() => *output = correlated.clone(),
+            _ => {}
+        }
+    }
+
     fn invocation_from_frames(outcome: &mut ExchangeOutcome, seq: u64) -> Result<InvocationResult, ProgramFault> {
         let mut output = semio_framework_value::DslValue::Null;
         let mut diagnostics = Vec::new();
@@ -260,6 +281,7 @@ use semio_framework_value::ToValue;
         let mut mutations = Vec::new();
         let mut inverse_group = UndoGroup { invocation_id: InvocationId(String::new()), mutations: Vec::new(), inverse_mutations: Vec::new(), member_edits: Vec::new() };
         let mut saw_invocation = false;
+        let mut correlated_output = DslValue::Null;
         let mut history_patch: Option<semio_framework::kernel::HistoryPatch> = None;
         let mut ui_scope = semio_framework::kernel::UiDirtyScope::default();
         for frame in &outcome.frames {
@@ -268,7 +290,9 @@ use semio_framework_value::ToValue;
                     if *in_reply_to == seq || *in_reply_to == UNCORRELATED_REPLY_SEQUENCE =>
                 {
                     if !out_bytes.is_empty() {
-                        output = decode_wire::<DslValue>(out_bytes)?;
+                        let decoded = decode_wire::<DslValue>(out_bytes)?;
+                        if *in_reply_to == seq { correlated_output = decoded.clone(); }
+                        output = decoded;
                     }
                     if !ui_scope_bytes.is_empty() {
                         ui_scope = decode_wire::<semio_framework::kernel::UiDirtyScope>(ui_scope_bytes).unwrap_or_default();
@@ -298,6 +322,7 @@ use semio_framework_value::ToValue;
         if !saw_invocation {
             return Err(format!("plugin sent no Invocation for seq {seq}").into());
         }
+        retain_correlated_operation(&mut output, &correlated_output);
         Ok(InvocationResult { output, mutations, inverse_group, diagnostics, requested_effects: std::mem::take(&mut outcome.effects), events, ui_scope, history_patch })
     }
 
@@ -422,21 +447,22 @@ use semio_framework_value::ToValue;
         pub fault: Option<String>,
         pub resync: bool,
         pub requested_effects: Vec<Effect>,
+        pub retained_handoffs: Vec<semio_renderer_wgpu_kernel_pool::RetainedTerminalPage>,
     }
 
     fn published(completed: bool, ui_scope: &[u8], history_patch: &[u8]) -> PublishedOperation {
         let ui_scope = if ui_scope.is_empty() { semio_framework::kernel::UiDirtyScope::None } else { decode_wire(ui_scope).unwrap_or_default() };
         let history_patch = (!history_patch.is_empty()).then(|| decode_wire(history_patch).ok()).flatten();
-        PublishedOperation { completed, operation: None, ui_scope, history_patch, fault: None, resync: false, requested_effects: Vec::new() }
+        PublishedOperation { completed, operation: None, ui_scope, history_patch, fault: None, resync: false, requested_effects: Vec::new(), retained_handoffs: Vec::new() }
     }
 
     /// 📬️ What the background operations of `instance_id` published since the last take, oldest first.
-    pub fn take_published_operations(client: &KernelClient, instance_id: u32) -> Vec<PublishedOperation> {
-        let Some(publication) = client.take_background_publication(instance_id) else { return Vec::new() };
+    pub fn take_published_operations(client: &KernelClient, instance_id: u32, checkout: &semio_renderer_wgpu_kernel_pool::BackgroundCheckout) -> Vec<PublishedOperation> {
+        let Some(publication) = client.take_background_publication(instance_id, checkout) else { return Vec::new() };
         if publication.resync {
             native_settlements::resync(instance_id);
         } else {
-            native_settlements::observe(instance_id, &publication.typed_results);
+            native_settlements::observe_background(instance_id, &publication.typed_results);
         }
         let mut operations: Vec<PublishedOperation> = publication
             .frames
@@ -448,8 +474,8 @@ use semio_framework_value::ToValue;
                 _ => None,
             })
             .collect();
-        if publication.resync || publication.fault.is_some() || !publication.effects.is_empty() {
-            operations.push(PublishedOperation { fault: publication.fault, resync: publication.resync, requested_effects: publication.effects, ..published(false, &[], &[]) });
+        if publication.resync || publication.fault.is_some() || !publication.effects.is_empty() || !publication.retained_handoffs.is_empty() {
+            operations.push(PublishedOperation { fault: publication.fault, resync: publication.resync, requested_effects: publication.effects, retained_handoffs: publication.retained_handoffs, ..published(false, &[], &[]) });
         }
         operations
     }

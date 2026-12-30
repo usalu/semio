@@ -532,7 +532,7 @@ impl EpsWriteJob {
     fn define(&mut self, asset: usize, back: Phase) -> WriteResult<()> {
         if self.defined[asset] { self.phase = back; return Ok(()); }
         let source = &self.owners.plan.assets[asset];
-        let written = source.picture.as_ref().and_then(|picture| picture.page.as_ref()).map_or(source.image.samples.len() * 15 / 256, |page| page.length() * 5 / 4);
+        let written = source.picture.as_ref().and_then(|picture| picture.file.as_ref()?.page.as_ref()).map_or(source.image.samples.len() * 15 / 256, |page| page.length() * 5 / 4);
         if self.length + written > self.limits.max_output_bytes { return Err(IMAGE_LIMIT); }
         self.defined[asset] = true;
         self.samples = Some(Samples { asset: Some(asset), masked: self.classes[asset] & MASKED != 0, plane: 0, at: 0, column: 0, carry: [0; 3], carried: 0, back });
@@ -541,9 +541,12 @@ impl EpsWriteJob {
     }
     fn data_step(&mut self) -> WriteResult<()> {
         let mut samples = self.samples.ok_or(MISSING_IMAGE)?;
-        if let Some((picture, page)) = samples.asset.and_then(|asset| { let picture = self.owners.plan.assets[asset].picture.as_deref()?; Some((picture, picture.page.as_ref()?)) }) {
+        if let Some((file, page)) = samples.asset.and_then(|asset| {
+            let file = self.owners.plan.assets[asset].picture.as_deref()?.file.as_ref()?;
+            Some((file, file.page.as_ref()?))
+        }) {
             let mut bytes = [0; DATA_PIXELS];
-            let count = page.read(&picture.bytes, samples.at, &mut bytes);
+            let count = page.read(&file.bytes, samples.at, &mut bytes);
             if samples.at == 0 { self.pending.write_str("currentfile /ASCII85Decode filter /ReusableStreamDecode filter\n").map_err(|_| SCALAR)?; }
             samples.at += count;
             ascii85(&mut self.pending, &mut samples.column, &bytes[..count]).map_err(|_| SCALAR)?;
@@ -627,7 +630,7 @@ impl EpsWriteJob {
                 if width > 0.0 && height > 0.0 {
                     let source = &self.owners.plan.assets[asset];
                     let [wide, high] = source.extent();
-                    let file = source.picture.as_deref().and_then(|picture| Some((picture, picture.page.as_ref()?)));
+                    let file = source.picture.as_deref().and_then(|picture| Some((picture, picture.file.as_ref()?.page.as_ref()?)));
                     let masked = self.classes[asset] & MASKED != 0;
                     let out = &mut self.pending;
                     (|| -> std::fmt::Result {
@@ -760,7 +763,7 @@ impl EpsWriteJob {
                 let Some(FillStyle::Pattern { width, height, transform: [a, b, c, d, e, f], .. }) = source(node, self.pass) else { return Err(UNRESOLVED); };
                 let tile = &self.owners.plan.assets[asset];
                 let ([wide, high], masked) = (tile.extent(), self.classes[asset] & MASKED != 0);
-                let file = tile.picture.as_deref().and_then(|picture| Some((picture, picture.page.as_ref()?)));
+                let file = tile.picture.as_deref().and_then(|picture| Some((picture, picture.file.as_ref()?.page.as_ref()?)));
                 (|| -> std::fmt::Result {
                     write!(out, "<< /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 {} {}]\n/XStep {} /YStep {}\n/PaintProc {{ pop gsave {} {} scale /DeviceRGB setcolorspace\n", Num(*width), Num(*height), Num(*width), Num(*height), Num(*width), Num(*height))?;
                     paint_image(out, Some(asset), wide, high, masked, file)?;

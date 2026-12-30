@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "capture",
+      "expect": "accept"
+    },
+    {
+      "id": "equal-text-foreign-source",
+      "expect": "refuse"
+    },
+    {
+      "id": "denied",
+      "expect": "wait"
+    },
+    {
+      "id": "cancel",
+      "expect": "closed"
+    },
+    {
+      "id": "foreign-turn",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-generation",
+      "expect": "refuse"
+    }
+  ]
+}

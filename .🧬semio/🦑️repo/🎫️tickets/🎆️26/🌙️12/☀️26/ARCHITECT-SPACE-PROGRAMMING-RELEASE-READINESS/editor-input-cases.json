@@ -1,0 +1,66 @@
+[
+  {
+    "target": "host",
+    "key": "Escape",
+    "composing": false,
+    "prevented": false,
+    "window": true,
+    "escape": true
+  },
+  {
+    "target": "other",
+    "key": "Escape",
+    "composing": false,
+    "prevented": false,
+    "window": false,
+    "escape": false
+  },
+  {
+    "target": "body",
+    "key": "Escape",
+    "composing": false,
+    "prevented": false,
+    "window": true,
+    "escape": true
+  },
+  {
+    "target": "input",
+    "key": "Escape",
+    "composing": false,
+    "prevented": false,
+    "window": true,
+    "escape": false
+  },
+  {
+    "target": "menu",
+    "key": "Escape",
+    "composing": false,
+    "prevented": false,
+    "window": true,
+    "escape": false
+  },
+  {
+    "target": "host",
+    "key": "Enter",
+    "composing": false,
+    "prevented": false,
+    "window": true,
+    "escape": false
+  },
+  {
+    "target": "host",
+    "key": "Escape",
+    "composing": true,
+    "prevented": false,
+    "window": true,
+    "escape": false
+  },
+  {
+    "target": "host",
+    "key": "Escape",
+    "composing": false,
+    "prevented": true,
+    "window": false,
+    "escape": false
+  }
+]

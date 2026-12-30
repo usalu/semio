@@ -1,0 +1,55 @@
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🦀️.rs
+@@ -120,7 +120,7 @@
+     Some(Annotation::Label {
+         id: GLOBAL_BADGE.into(),
+         anchor: Vec3::ZERO,
+-        text: LocalizedCopy::new(format!("{count} document-level checks, worst {worst}"), format!("{count} Dokument-Prüfungen, größte Ausnutzung {}", norm::german_number(&worst))),
++        text: LocalizedCopy::new(format!("{count} document-level {}, worst {worst}", if count == 1 { "check" } else { "checks" }), format!("{count} Dokument-{}, größte Ausnutzung {}", if count == 1 { "Prüfung" } else { "Prüfungen" }, norm::german_number(&worst))),
+         tone,
+     })
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🔦️highlight/🧪️tests/🦀️.rs
+@@ -83,7 +83,7 @@
+         Some(Annotation::Label { text, .. }) => (text.en, text.de),
+         other => panic!("{other:?}"),
+     };
+-    assert_eq!(text(&rows), ("1 document-level checks, worst —".to_owned(), "1 Dokument-Prüfungen, größte Ausnutzung —".to_owned()));
++    assert_eq!(text(&rows), ("1 document-level check, worst —".to_owned(), "1 Dokument-Prüfung, größte Ausnutzung —".to_owned()));
+     assert_eq!(worst_percent(&rows), "—");
+     rows.push(check("g.zero", "", 0.0));
+     assert_eq!(text(&rows).0, "2 document-level checks, worst 0.00");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🏷️vocabulary/🦀️.rs
+@@ -23,6 +23,10 @@
+ pub const BUILDING: Term = ("Building", "Gebäude");
+ pub const ZONE: Term = ("Zone", "Zone");
+ pub const ZONES: Term = ("Zones", "Zonen");
++/// 🔢️ The noun after a number of zones.
++pub fn zones_counted(count: usize) -> Term {
++    if count == 1 { ("Zone", "Zone") } else { ZONES }
++}
+ pub const USAGE_PROFILE: Term = ("Usage profile", "Nutzungsprofil");
+ pub const USAGE_PROFILES: Term = ("Usage profiles", "Nutzungsprofile");
+ pub const NET_FLOOR_AREA: Term = ("Net floor area [m²]", "Nettogrundfläche [m²]");
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🪟️windows/🗺️zone-tree/🦀️.rs
+@@ -27,7 +27,7 @@
+             (!zones.is_empty()).then(|| format!("{} {}: {}", ctx.t(v::USAGE_PROFILE), ctx.t(*term), zones.iter().map(|zone| ctx.zone_name(zone)).collect::<Vec<_>>().join(", ")))
+         })
+         .collect();
+-    format!("{} {} {}, {} {} m². {}", document.zones.len(), ctx.t(v::ZONES), ctx.t(v::BUILDING), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
++    format!("{}: {} {}, {} {} m². {}", ctx.t(v::BUILDING), document.zones.len(), ctx.t(v::zones_counted(document.zones.len())), ctx.t(v::NET_FLOOR_AREA).split(" [").next().unwrap_or_default(), ctx.num(document.net_floor_area_m2, 0), profiles.join("; "))
+ }
+ 
+ fn demand_line(ctx: &Ctx<'_>, balance: Option<&ZoneBalance>) -> String {
+@@ -108,7 +108,7 @@
+             continue;
+         }
+         let area: f64 = zones.iter().map(|zone| zone.area_m2).sum();
+-        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::ZONES), number_text(area, ctx.locale));
++        let label = format!("{} {} · {} {} · {} m²", ctx.t(v::USAGE_PROFILE), ctx.t(term), zones.len(), ctx.t(v::zones_counted(zones.len())), number_text(area, ctx.locale));
+         let rows = zones.iter().map(|zone| zone_rows(ctx, zone, balances.iter().find(|balance| balance.zone_id == zone.id), &selected)).collect::<UiAssemblyResult<Vec<_>>>()?;
+         panel = panel.fixed(&format!("zone-tree.profile.{code}"), &label, true, rows)?;
+     }

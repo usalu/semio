@@ -1,0 +1,5 @@
+# Scheduler generation import refusal
+
+Snapshot `6d46e2fcd043` refused the caller contract import `🏗️build/🔧️tools/🐙️semio/🏁️scheduler/🎫️generation/🟦️.ts`. At this audit the live generation directory is absent; the only live library reference to `TaskGenerationReceiptDataV1` is the caller contract type import and its optional `flowPrerequisite` field. No declaration was found in the live library, and read-only Git history reports no tracked commit for the missing path. HEAD’s caller contract predates this receipt addition; restoring that old contract would erase other shared work and was not attempted. The claim query indicated a stale/pending claim state, not a reliable identified owner.
+
+The scheduler generation author must publish the actual declared receipt type and its associated schema/implementation together, or reconcile the caller against the current canonical receipt owner. Neither its structure nor lifecycle can be inferred safely from the type-only import. No source was changed and no graph was rerun.

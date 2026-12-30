@@ -1,0 +1,59 @@
+{
+  "schema": "semio.wfc.native-link-diagnostic/v1",
+  "cases": [
+    {
+      "name": "valid",
+      "status": 0,
+      "cancelled": false,
+      "closed": true,
+      "selected": 1,
+      "matching": true,
+      "expected": true
+    },
+    {
+      "name": "failed",
+      "status": 1,
+      "cancelled": false,
+      "closed": true,
+      "selected": 1,
+      "matching": true,
+      "expected": false
+    },
+    {
+      "name": "cancelled",
+      "status": 0,
+      "cancelled": true,
+      "closed": true,
+      "selected": 1,
+      "matching": true,
+      "expected": false
+    },
+    {
+      "name": "open-custody",
+      "status": 0,
+      "cancelled": false,
+      "closed": false,
+      "selected": 1,
+      "matching": true,
+      "expected": false
+    },
+    {
+      "name": "ambiguous",
+      "status": 0,
+      "cancelled": false,
+      "closed": true,
+      "selected": 2,
+      "matching": true,
+      "expected": false
+    },
+    {
+      "name": "digest-mismatch",
+      "status": 0,
+      "cancelled": false,
+      "closed": true,
+      "selected": 1,
+      "matching": false,
+      "expected": false
+    }
+  ]
+}

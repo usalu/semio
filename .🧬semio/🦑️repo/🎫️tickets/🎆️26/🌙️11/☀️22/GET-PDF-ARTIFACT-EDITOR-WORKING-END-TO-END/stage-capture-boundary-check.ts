@@ -1,0 +1,14 @@
+import { strict as assert } from 'node:assert';
+import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+const base=resolve('🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🎭️stage-run');
+const { stageArgumentsV1 }=await import(base+'/⌨️command/🟦️.ts');
+const { stageCargoSpawnV1 }=await import(base+'/🦀️cargo/🟦️.ts');
+assert.throws(()=>stageArgumentsV1(['cargo','stage','--capture=/tmp/capture.json','--','build']));
+const parsed=stageArgumentsV1(['cargo','stage','--','--capture=/tmp/capture.json','build']);
+assert.deepEqual(parsed.files,['--capture=/tmp/capture.json','build']);
+const spawn=stageCargoSpawnV1({root:process.cwd(),overlay:process.cwd(),arguments:['build'],store:'shared',configuration:'prototype',environment:{}});
+const at=spawn.arguments.indexOf('--');assert.ok(at>0);assert.ok(!spawn.arguments.slice(0,at).some((x:string)=>x.startsWith('--capture')));
+const rust=readFileSync('🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⌨️command/🦀️cargo/📥️request/🦀️.rs','utf8');
+for(const anchor of ['source_root.is_some() != source_digest.is_some()','retained_release_manifest(&request).is_none()','request.store != "isolated"','request.configuration != "release"'])assert.ok(rust.includes(anchor),anchor);
+console.log('PASS current stage rejects capture before --, forwards it as Cargo input after --, and does not create capture ingress; retained source has a narrower release contract.');

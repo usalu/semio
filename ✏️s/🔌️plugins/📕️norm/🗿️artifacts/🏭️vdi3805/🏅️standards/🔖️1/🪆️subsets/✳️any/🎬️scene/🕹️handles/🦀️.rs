@@ -2,9 +2,9 @@
 //!
 //! 📏️ Three face grips (width, depth, height) on every parametric geometry and on every product that references one: they write the maximum corner of the geometry bounding box, so product and geometry grow together. A radiator without geometry gets the same grips on its length, depth and height attributes; the mutation resolver rewrites the native 210 record with the attribute.
 
-use super::kit::{entity_ref, loc, v3, GEOMETRY, PRODUCTS};
+use super::kit::{geometry_path, loc, v3};
 use super::layout::{Layout, MAX_EDGE, MIN_EDGE};
-use super::model::{SheetAttributes, Vdi3805Snapshot};
+use super::model::{CatalogueProduct, SheetAttributes, Vdi3805Snapshot};
 use super::scene::*;
 use super::scene::projection_kit::handle_kit::{grid, handle, HandleSpec as Spec, field_binding as binding};
 
@@ -23,6 +23,9 @@ const FACES: [Face; 3] = [
     Face { tag: "height", leaf: "maxZ", attribute: "heightM", axis: Vec3::Z, en: "Height", de: "Höhe" },
 ];
 
+/// 🧭️ Gives the document path of a product row.
+type PathOf<'a> = dyn Fn(&CatalogueProduct) -> String + 'a;
+
 /// 🧲️ What a set of face grips writes: the bounding box of a parametric geometry, or the extent attributes of a radiator without geometry.
 struct Target {
     entity: EntityRef,
@@ -31,31 +34,32 @@ struct Target {
     scale: f64,
 }
 
-fn target_of(d: &Vdi3805Snapshot, id: &str) -> Option<Target> {
+fn target_of(d: &Vdi3805Snapshot, id: &str, product_path: &PathOf) -> Option<Target> {
     if let Some(row) = d.geometry.get(id) {
         let key = id.to_owned();
-        return Some(Target { entity: entity_ref(EntityKind::Solid, id, GEOMETRY), path: Box::new(move |face| format!("geometry[id={key}].bbox.{}", face.leaf)), low: [row.bbox.min_x, row.bbox.min_y, row.bbox.min_z], scale: row.parameters.get("scale").copied().unwrap_or(1.0) });
+        return Some(Target { entity: EntityRef::new(EntityKind::Solid, id, geometry_path(id)), path: Box::new(move |face| format!("geometry[id={key}].bbox.{}", face.leaf)), low: [row.bbox.min_x, row.bbox.min_y, row.bbox.min_z], scale: row.parameters.get("scale").copied().unwrap_or(1.0) });
     }
     let product = d.catalog.products.iter().find(|p| p.id == id)?;
     if let Some(row) = product.configuration.geometry_ref.as_deref().and_then(|key| d.geometry.get(key).map(|row| (key, row))) {
         let key = row.0.to_owned();
-        return Some(Target { entity: entity_ref(EntityKind::Solid, id, PRODUCTS), path: Box::new(move |face| format!("geometry[id={key}].bbox.{}", face.leaf)), low: [row.1.bbox.min_x, row.1.bbox.min_y, row.1.bbox.min_z], scale: row.1.parameters.get("scale").copied().unwrap_or(1.0) });
+        return Some(Target { entity: EntityRef::new(EntityKind::Solid, id, product_path(product)), path: Box::new(move |face| format!("geometry[id={key}].bbox.{}", face.leaf)), low: [row.1.bbox.min_x, row.1.bbox.min_y, row.1.bbox.min_z], scale: row.1.parameters.get("scale").copied().unwrap_or(1.0) });
     }
     matches!(product.configuration.attributes, SheetAttributes::Radiator(_)).then(|| {
-        let id = id.to_owned();
-        Target { entity: entity_ref(EntityKind::Solid, &id, PRODUCTS), path: Box::new(move |face| format!("catalog.products[id={id}].configuration.attributes.{}", face.attribute)), low: [0.0; 3], scale: 1.0 }
+        let row = product_path(product);
+        Target { entity: EntityRef::new(EntityKind::Solid, id, row.clone()), path: Box::new(move |face| format!("{row}.configuration.attributes.{}", face.attribute)), low: [0.0; 3], scale: 1.0 }
     })
 }
 
-fn build(d: &Vdi3805Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
+fn build(d: &Vdi3805Snapshot, layout: &Layout, id: &str, product_path: &PathOf) -> Vec<Handle> {
     let Some(pose) = layout.pose(id) else { return Vec::new() };
-    let mut grips = face_handles(d, pose, id);
-    grips.extend(attribute_handles(d, pose, id));
+    let mut grips = face_handles(d, pose, id, product_path);
+    grips.extend(attribute_handles(d, pose, id, product_path));
+    grips.retain(|grip| grip.writes.iter().all(|write| write.map.base.is_finite() && write.map.k.is_finite()));
     grips
 }
 
-fn face_handles(d: &Vdi3805Snapshot, pose: &super::layout::Pose, id: &str) -> Vec<Handle> {
-    let Some(target) = target_of(d, id) else { return Vec::new() };
+fn face_handles(d: &Vdi3805Snapshot, pose: &super::layout::Pose, id: &str, product_path: &PathOf) -> Vec<Handle> {
+    let Some(target) = target_of(d, id, product_path) else { return Vec::new() };
     if !(target.scale.is_finite() && target.scale > 0.0) {
         return Vec::new();
     }
@@ -92,13 +96,14 @@ pub const OUTPUT_M_PER_KW: f64 = 0.002;
 pub const MAX_OUTPUT_KW: f64 = 1000.0;
 
 /// 🎛️ The attribute grips of a product drawn from its sheet attributes: the nominal diameter of a valve and of a pump on the width face, the head of a pump and the output of a heat generator as value grips above the body.
-fn attribute_handles(d: &Vdi3805Snapshot, pose: &super::layout::Pose, id: &str) -> Vec<Handle> {
+fn attribute_handles(d: &Vdi3805Snapshot, pose: &super::layout::Pose, id: &str, product_path: &PathOf) -> Vec<Handle> {
     let Some(product) = d.catalog.products.iter().find(|p| p.id == id) else { return Vec::new() };
     if product.configuration.geometry_ref.as_deref().is_some_and(|key| d.geometry.contains_key(key)) {
         return Vec::new();
     }
-    let entity = entity_ref(EntityKind::Solid, id, PRODUCTS);
-    let path = |leaf: &str| format!("catalog.products[id={id}].configuration.attributes.{leaf}");
+    let row = product_path(product);
+    let entity = EntityRef::new(EntityKind::Solid, id, row.clone());
+    let path = |leaf: &str| format!("{row}.configuration.attributes.{leaf}");
     let (min, size) = (&pose.min, &pose.size);
     let mid = v3(min.x + size.x / 2.0, min.y + size.y / 2.0, size.z / 2.0);
     let top = v3(min.x + size.x / 2.0, min.y + size.y / 2.0, size.z);
@@ -139,8 +144,9 @@ fn attribute_handles(d: &Vdi3805Snapshot, pose: &super::layout::Pose, id: &str) 
     }
 }
 
-pub(crate) fn ids(document: &Vdi3805Snapshot, layout: &Layout, id: &str) -> Vec<String> {
-    build(document, layout, id).into_iter().map(|h| h.id).collect()
+/// 🆔️ The handle ids of the row `id`; `path` is its document path.
+pub(crate) fn ids(document: &Vdi3805Snapshot, layout: &Layout, id: &str, path: &str) -> Vec<String> {
+    build(document, layout, id, &|_| path.to_owned()).into_iter().map(|h| h.id).collect()
 }
 
 /// 🕹️ The handles of every selected entity, in selection order, without duplicates.
@@ -148,7 +154,7 @@ pub fn handles(document: &Vdi3805Snapshot, selection: &[EntityRef]) -> Vec<Handl
     let layout = Layout::of(document);
     let mut out: Vec<Handle> = Vec::new();
     for entity in selection {
-        for handle in build(document, &layout, &entity.id) {
+        for handle in build(document, &layout, &entity.id, &|product| document.catalog.product_path(product)) {
             if !out.iter().any(|h| h.id == handle.id) {
                 out.push(handle);
             }

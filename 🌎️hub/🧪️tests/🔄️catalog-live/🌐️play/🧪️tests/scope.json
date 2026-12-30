@@ -1,0 +1,5 @@
+{
+  "tag": "norm",
+  "members": ["norm-energy", "norm-eurocode", "norm-eurocode-ground", "norm-eurocode-materials", "norm-eurocode-structural", "norm-product-data"],
+  "dependency": "stdio"
+}

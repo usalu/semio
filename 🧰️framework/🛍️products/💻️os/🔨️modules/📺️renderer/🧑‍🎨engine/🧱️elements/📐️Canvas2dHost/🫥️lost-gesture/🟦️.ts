@@ -12,7 +12,7 @@ export const GESTURE_TRAVEL_PX_V1 = 6;
 export const GESTURE_WATCH_V1 = Symbol("semio.canvas.gesture");
 
 /** ✏️ Whether a drag with `utility` always adds to the drawing. */
-export const drawsOnDragV1 = (utility: string): boolean => utility === "pencil" || utility === "brush" || utility.startsWith("shape");
+export const drawsOnDragV1 = (utility: string): boolean => utility === "pencil" || utility === "brush" || (utility.startsWith("shape") && utility !== "shapePolygon");
 
 export type GestureWatchV1 = Readonly<{
   /** ✅️ The history holds the gesture. */

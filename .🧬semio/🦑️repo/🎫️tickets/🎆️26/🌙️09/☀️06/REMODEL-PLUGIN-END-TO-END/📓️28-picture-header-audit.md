@@ -1,0 +1,3 @@
+# 📐 Picture header audit
+
+The requested live `picture-limit/📄️header/🟦️.ts` was initially absent but appeared during the audit. On recheck it was 1552 bytes, SHA-256 `77c13bc7c316b2bd59036fa549620312309a5102d57a7d074daa5bd473139b6f`. It was absent at the exact relative path in `~/.rb/rc-bdc1`, `~/.rb/pg`, `~/.rb/work/base` and `~/.rb/snap` at initial inspection. A scan of renderer TypeScript and JSON found references only in `picture-limit/🟦️.ts` and `document-load-effects/🟦️.ts`; no direct tests naming the header reader or picture-limit exports were found. No tests were run and no source changed.

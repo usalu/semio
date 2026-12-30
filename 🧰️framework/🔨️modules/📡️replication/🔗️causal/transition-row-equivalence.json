@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "cases": [
+    {"change":"none","equal":true},
+    {"change":"document","equal":false},
+    {"change":"mutation","equal":false},
+    {"change":"actor","equal":false},
+    {"change":"timestamp","equal":false},
+    {"change":"dependency","equal":false},
+    {"change":"observed","equal":false},
+    {"change":"target","equal":false},
+    {"change":"schema","equal":false},
+    {"change":"payload","equal":false},
+    {"change":"inverse-schema","equal":false},
+    {"change":"inverse-payload","equal":false},
+    {"change":"transaction","equal":false},
+    {"change":"verb","equal":false},
+    {"change":"line","equal":false},
+    {"change":"references","equal":false}
+  ]
+}

@@ -1,0 +1,7 @@
+# PDF playground role projection
+
+The ticket site builder projects its catalog after the staged component freshness verdict and exact prototype app-list check. It requires the staged descriptor package, plugin, selected editor, role and dialect to match the variant authority; contradictory exact viewer declarations fail closed. It retains an existing viewerPath only if the matching viewer app and dialect are present. The same projection supplies both playground metadata and the session renderer. The session renderer currently emits the default app and plugin roster rather than viewerPath itself. Vite aliases the staged playground JSON and session module. Generic role resolution is unchanged.
+
+The schema-first neutral fixture covers a matching production viewer, editor-only prototype, different dialect viewer, explicit path, absent descriptor, mismatched package and contradictory viewer. The Bun test passed all seven, verifies changed capture authority is rejected, and projects the exact descriptor read from the installed PoC without writing it. The independent Python/SQLite oracle passed the seven cases. A Bun syntax and assembly-wiring check passed. Production viewer behavior is fixture-validated; no full site rebuild, browser run or installed seal mutation was performed.
+
+Files: build-pdf-site.ts, pdf-playground-projection.mjs, pdf-playground.schema.json, pdf-playground-cases.json, pdf-playground-test.ts and pdf-playground-oracle.py in this ticket. Existing --stale semantics remain unchanged and do not claim new source freshness.

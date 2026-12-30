@@ -29,9 +29,9 @@ pub const COMMAND_ARCHIVE_MAXIMUM_BYTES: usize = semio_framework_trace::DOCUMENT
 /// 📃️ Pages that archive ceiling occupies.
 pub const COMMAND_ARCHIVE_MAXIMUM_PAGES: usize = COMMAND_ARCHIVE_MAXIMUM_BYTES / COMMAND_PAGE_MAXIMUM_BYTES;
 
-/// 🚦️ Largest assembled command of `kind`: only loading (32) and merging (43) a document archive exceed the answer budget.
+/// 🚦️ Largest assembled command of `kind`: loading (32), merging (43), copying (52), and inspecting (53) a document archive exceed the answer budget.
 pub const fn command_maximum_bytes(kind: u8) -> usize {
-    if kind == 32 || kind == 43 {
+    if matches!(kind, 32 | 43 | 52 | 53) {
         COMMAND_ARCHIVE_MAXIMUM_BYTES
     } else {
         COMMAND_MAXIMUM_BYTES

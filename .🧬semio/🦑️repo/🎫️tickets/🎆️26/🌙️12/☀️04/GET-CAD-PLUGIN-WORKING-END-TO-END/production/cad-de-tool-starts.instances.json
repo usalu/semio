@@ -1,0 +1,5 @@
+[
+  {"interaction": "line", "name": "Linie", "prompt": "Ab dem Startpunkt klicken oder ziehen"},
+  {"interaction": "sphere", "name": "Kugel", "prompt": "Mittelpunkt der Kugel anklicken"},
+  {"interaction": "planeThreePoints", "name": "Ebene aus drei Punkten", "prompt": "Ursprung der Ebene anklicken"}
+]

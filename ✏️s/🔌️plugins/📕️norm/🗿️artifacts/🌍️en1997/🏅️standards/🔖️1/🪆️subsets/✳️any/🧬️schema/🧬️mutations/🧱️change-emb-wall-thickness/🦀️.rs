@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallThickness w
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Wall thickness of the embedded wall", "Eingespannte Wand: Wanddicke ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Wall thickness of the embedded wall", "Eingebettete Wand: Wanddicke ändern")
     }
 }
 

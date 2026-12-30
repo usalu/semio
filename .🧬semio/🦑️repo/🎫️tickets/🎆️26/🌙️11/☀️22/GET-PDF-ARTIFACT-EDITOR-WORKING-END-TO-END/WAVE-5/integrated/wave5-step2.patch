@@ -1,0 +1,2598 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/💾️native-save/🧱️program.rs
+@@ -176,7 +176,7 @@
+         self.graph.loan(snapshot, revision).map_err(|_| invalid("current PDF graph has another original revision"))?;
+         if cx.should_yield() || cx.is_cancelled() { return Ok(PlanDecision::Pending); }
+         if self.writer.is_some() || self.sealed.is_some() { return Ok(PlanDecision::Ready); }
+-        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) { return Ok(PlanDecision::ReferenceRequired(SaveCause::Incomplete)); }
++        if snapshot.holds_pending() { return Ok(PlanDecision::ReferenceRequired(SaveCause::Incomplete)); }
+         if self.route == Route::Undecided {
+             self.signature = signature::inspect(&snapshot.objects);
+             self.route = if snapshot.encryption.is_some() { self.reference_wanted = true; Route::Sealed } else { match (self.original.clone(), self.document.clone()) {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -52,6 +52,8 @@
+     SaveDeclinedRedaction,
+     SaveDeclinedIncomplete,
+     SignIncomplete,
++    ContentIncomplete,
++    AttachmentTooLarge,
+     UnknownField,
+     GlyphsMissing,
+     ContentPreserved,
+@@ -77,7 +79,7 @@
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 66] = [
++    pub const ALL: [PdfFault; 68] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -122,6 +124,8 @@
+         PdfFault::SaveDeclinedRedaction,
+         PdfFault::SaveDeclinedIncomplete,
+         PdfFault::SignIncomplete,
++        PdfFault::ContentIncomplete,
++        PdfFault::AttachmentTooLarge,
+         PdfFault::UnknownField,
+         PdfFault::GlyphsMissing,
+         PdfFault::ContentPreserved,
+@@ -192,6 +196,8 @@
+             PdfFault::SaveDeclinedRedaction => "stdio.pdf.save-declined-redaction",
+             PdfFault::SaveDeclinedIncomplete => "stdio.pdf.save-declined-incomplete",
+             PdfFault::SignIncomplete => "stdio.pdf.sign-incomplete",
++            PdfFault::ContentIncomplete => "stdio.pdf.content-incomplete",
++            PdfFault::AttachmentTooLarge => "stdio.pdf.attachment-too-large",
+             PdfFault::UnknownField => "stdio.pdf.unknown-field",
+             PdfFault::GlyphsMissing => "stdio.pdf.glyphs-missing",
+             PdfFault::ContentPreserved => "stdio.pdf.content-preserved",
+@@ -263,6 +269,8 @@
+             PdfFault::PasswordUnusable => "This password holds characters a PDF password cannot use. Choose other characters. The protection was not changed.",
+             PdfFault::SaveDeclinedIncomplete => "Part of this document has not arrived completely, so nothing was written. Delete the incomplete part or reload the document, then save again.",
+             PdfFault::SignIncomplete => "Part of this document has not arrived completely, so it was not signed. Delete the incomplete part or reload the document, then sign again.",
++            PdfFault::ContentIncomplete => "This content has not arrived completely, so it cannot be used. Delete it or reload the document.",
++            PdfFault::AttachmentTooLarge => "The file is larger than the {limit} MiB an attachment can have. Choose a smaller one. Nothing was changed.",
+             PdfFault::UnknownField => "The document has no field {field}.",
+             PdfFault::GlyphsMissing => "The font {font} has no glyph for the character {character}, for example because the document embeds only the glyphs it already uses. Nothing was changed.",
+             PdfFault::ContentPreserved => "This content on page {page} is preserved in the document but cannot be displayed or edited here. Nothing was changed.",
+@@ -334,6 +342,8 @@
+             PdfFault::PasswordUnusable => "Dieses Passwort enthält Zeichen, die ein PDF-Passwort nicht verwenden kann. Wählen Sie andere Zeichen. Der Schutz wurde nicht geändert.",
+             PdfFault::SaveDeclinedIncomplete => "Ein Teil dieses Dokuments ist nicht vollständig angekommen, deshalb wurde nichts geschrieben. Löschen Sie den unvollständigen Teil oder laden Sie das Dokument neu und speichern Sie dann erneut.",
+             PdfFault::SignIncomplete => "Ein Teil dieses Dokuments ist nicht vollständig angekommen, deshalb wurde nicht signiert. Löschen Sie den unvollständigen Teil oder laden Sie das Dokument neu und signieren Sie dann erneut.",
++            PdfFault::ContentIncomplete => "Dieser Inhalt ist nicht vollständig angekommen und kann deshalb nicht verwendet werden. Löschen Sie ihn oder laden Sie das Dokument neu.",
++            PdfFault::AttachmentTooLarge => "Die Datei ist größer als die {limit} MiB, die eine Anlage haben kann. Wählen Sie eine kleinere. Es wurde nichts geändert.",
+             PdfFault::UnknownField => "Das Dokument hat kein Feld {field}.",
+             PdfFault::GlyphsMissing => "Die Schrift {font} enthält keine Glyphe für das Zeichen {character}, zum Beispiel weil das Dokument nur die bereits verwendeten Glyphen einbettet. Es wurde nichts geändert.",
+             PdfFault::ContentPreserved => "Dieser Inhalt auf Seite {page} bleibt im Dokument erhalten, kann hier aber nicht angezeigt oder bearbeitet werden. Es wurde nichts geändert.",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🦀️.rs
+@@ -188,7 +188,7 @@
+         return Ok(vec![PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id: id.to_string() })]);
+     }
+     let previous = snapshot.embedded_files.iter().find(|file| file.id == id);
+-    Ok(vec![PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file: PdfEmbeddedFile { id: id.to_string(), file_name: file_name.to_string(), description: previous.and_then(|file| file.description.clone()), mime_type: previous.and_then(|file| file.mime_type.clone()), data: contents.as_bytes().to_vec(), creation_date: previous.and_then(|file| file.creation_date.clone()), modification_date: previous.and_then(|file| file.modification_date.clone()), relationship: previous.and_then(|file| file.relationship.clone()), listed: true }, index: None })])
++    Ok(vec![PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file: PdfEmbeddedFile { id: id.to_string(), file_name: file_name.to_string(), description: previous.and_then(|file| file.description.clone()), mime_type: previous.and_then(|file| file.mime_type.clone()), data: contents.as_bytes().to_vec(), creation_date: previous.and_then(|file| file.creation_date.clone()), modification_date: previous.and_then(|file| file.modification_date.clone()), relationship: previous.and_then(|file| file.relationship.clone()), listed: true, pending: None }, index: None })])
+ }
+ 
+ pub fn set_named_destination(name: &str, page: usize) -> Result<Vec<PdfMutation>, Fault> {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/♿️text-layer/🦀️.rs
+@@ -109,7 +109,10 @@
+             (ObjectKind::Annotation, Locale::En) => "Annotation",
+             (ObjectKind::Annotation, Locale::De) => "Anmerkung",
+         };
+-        let content = if object.text.is_empty() { String::new() } else { format!(": {}", object.text) };
++        let mut content = if object.text.is_empty() { String::new() } else { format!(": {}", object.text) };
++        if object.kind == ObjectKind::Image && snapshot.image(&object.text).is_some_and(|image| image.pending.is_some()) {
++            content = format!("{content} ({})", pdf_editor_labels(locale).content_incomplete.as_str());
++        }
+         let id = object.id.replace(':', "-");
+         let follow = link.map(|link| TextRow { id: format!("{id}-follow"), label: pick_label(locale, "Follow link", "Link folgen").to_string(), target: None, follow: Some(link) });
+         lines.push(TextRow::new(id, format!("{kind}{content}"), Some(object.id)));
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎨️resource-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎨️resource-edits/🦀️.rs
+@@ -84,6 +84,9 @@
+             }
+             Ok(vec![PdfMutation::SetOutlines(SetOutlines { outlines })])
+         }
++        "image" if field == "remove" => snapshot.images.iter().find(|image| image.id == id)
++            .map(|_| vec![PdfMutation::RemoveImage(RemoveImage { id: id.to_string() })])
++            .ok_or_else(|| fault(format!("pdf image '{id}' is gone"))),
+         "image" => {
+             let mut image = snapshot.images.iter().find(|image| image.id == id).cloned().ok_or_else(|| fault(format!("pdf image '{id}' is gone")))?;
+             match field {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📤️export/🦀️.rs
+@@ -318,6 +318,7 @@
+     fn collect<'a>(&mut self, snapshot: &'a PdfSnapshot, objects: Vec<PageObject>, metrics: &mut FontMeasurements<'a>, depth: usize) {
+         for object in objects {
+             match object.kind {
++                ObjectKind::Image if snapshot.image(&object.text).is_some_and(|image| image.pending.is_some()) => {}
+                 ObjectKind::Image if snapshot.image(&object.text).is_some() => {
+                     if self.seen.insert(object.text.clone()) { self.found.push_back(object); }
+                 }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔏️signatures/🖊️signing/🦀️.rs
+@@ -66,8 +66,8 @@
+         let field = |key: &str| value.get(key).and_then(Value::as_str).unwrap_or("");
+         let number = |key: &str| value.get(key).and_then(Value::as_f64).unwrap_or(0.0);
+         let page = value.get("page").and_then(Value::as_u64).unwrap_or(1).max(1);
+-        if snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
+-            return Err(refuse(PdfFault::SignIncomplete, "the document holds an incomplete object"));
++        if snapshot.holds_pending() {
++            return Err(refuse(PdfFault::SignIncomplete, "the document holds incomplete content"));
+         }
+         let effects = |effects| Ok(semio_plugin::Emit { effects, ..Default::default() });
+         let file = field("text");
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/📦️packages/🦀️rust/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 🧩️ PDF page editor edits: document mutations of the page: objects, text, resources, annotations, document structure and navigation targets.
+ 
+-use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_object::InsertObject, remove_object::RemoveObject, set_page_attributes::{PdfPageAttributes, SetPageAttributes}, set_annotation::SetAnnotation, set_acro_form::SetAcroForm, set_color_space::SetColorSpace, set_ext_g_state::SetExtGState, set_font::SetFont, set_form::SetForm, set_pattern::SetPattern, set_properties::SetProperties, set_image::SetImage, set_info::SetInfo, set_metadata::SetMetadata, set_object_value::SetObjectValue, set_optional_content::SetOptionalContent, set_outlines::SetOutlines, set_page_content::SetPageContent, set_shading::SetShading, set_viewer_preferences::SetViewerPreferences, PdfMutation};
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{insert_object::InsertObject, remove_object::RemoveObject, set_page_attributes::{PdfPageAttributes, SetPageAttributes}, set_annotation::SetAnnotation, set_acro_form::SetAcroForm, set_color_space::SetColorSpace, set_ext_g_state::SetExtGState, set_font::SetFont, set_form::SetForm, set_pattern::SetPattern, set_properties::SetProperties, set_image::SetImage, remove_image::RemoveImage, set_info::SetInfo, set_metadata::SetMetadata, set_object_value::SetObjectValue, set_optional_content::SetOptionalContent, set_outlines::SetOutlines, set_page_content::SetPageContent, set_shading::SetShading, set_viewer_preferences::SetViewerPreferences, PdfMutation};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfIndirectObject, PdfProgram, pdf_content, ObjRef, PdfDate, PdfInfo, PdfAction, PdfAnnotation, PdfAnnotationKind, PdfAppearance, PdfAppearanceEntry, PdfBaseEncoding, PdfBorderStyle, PdfCharProc, PdfColorSpace, PdfDestination, PdfDestinationFit, PdfDictEntry, PdfExtGState, PdfFileSpecification, PdfFont, PdfLineCap, PdfLineJoin, PdfFontDescriptor, PdfFontKind, PdfFontProgram, PdfFormFieldKind, PdfFunction, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfMarkupAnnotation, PdfNamedColorSpace, PdfNamedProperties, PdfObject, PdfPattern, PdfPatternKind, PdfSimpleEncoding, PdfOp, PdfPage, PdfShadingKind, PdfTextArrayItem, PdfTextString, PdfTransparencyGroup, PdfViewerPreferences, PDF_IDENTITY_MATRIX};
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::PdfSnapshot;
+ use semio_plugin::Fault;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+@@ -164,6 +164,7 @@
+         image.width = pixel_width;
+         image.height = pixel_height;
+         image.body=PdfImageBody::Samples {packed:packed.clone()};
++        image.pending = None;
+         image.bits_per_component = 8;
+         image.color_space = Some(color_space);
+         return Ok(vec![PdfMutation::SetImage(SetImage { image, index: None })]);
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -214,22 +214,52 @@
+             let file = &files[index];
+             let id = format!("pdf-attachment-{index}");
+             let description = file.description.as_deref().unwrap_or("");
+-            let mut row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&format!("{} ({})", file.file_name, size_label(file.data.len()))))).try_id(&id).map_err(|_| error("pdf.panel.item-id"))?
++            let complete = file.pending.is_none();
++            let size = file.pending.as_ref().map_or_else(|| size_label(file.data.len()), |_| label("content incomplete", "Inhalt unvollständig").to_string());
++            let mut row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&format!("{} ({size})", file.file_name)))).try_id(&id).map_err(|_| error("pdf.panel.item-id"))?
+                 .default_open(true);
+             if !description.is_empty() {
+                 row = row.description(UiText::clipped(description));
+             }
+-            if editable {
++            if editable && complete {
+                 row = row.try_child(input_row(&format!("{id}-description"), label("Description", "Beschreibung"), description, controller_id, "attachment", arguments(&[("extra", "describe"), ("object", &file.id), ("field", "text")], &[])?)?).map_err(|_| error("pdf.panel.child"))?;
+             }
+-            row = row.try_child(item(&format!("{id}-download"), label("Download", "Herunterladen"), controller_id, "attachment", arguments(&[("extra", "download"), ("object", &file.id)], &[])?)?).map_err(|_| error("pdf.panel.child"))?;
++            if complete {
++                row = row.try_child(item(&format!("{id}-download"), label("Download", "Herunterladen"), controller_id, "attachment", arguments(&[("extra", "download"), ("object", &file.id)], &[])?)?).map_err(|_| error("pdf.panel.child"))?;
++            }
+             if editable {
+                 row = row.try_child(item(&format!("{id}-remove"), label("Remove", "Entfernen"), controller_id, "remove-embedded-file", arguments(&[("object", &file.id)], &[])?)?).map_err(|_| error("pdf.panel.child"))?;
+             }
+             row.try_build().map_err(|_| error("pdf.panel.item"))
+         })?
+     });
++    let incomplete = incomplete_rows(snapshot, controller_id, editable, locale)?;
++    if !incomplete.is_empty() {
++        sections.push(section("pdf-attachments-incomplete", label("Incomplete content", "Unvollständige Inhalte"), incomplete)?);
++    }
+     tree("pdf-attachments", sections)
++}
++
++const INCOMPLETE_MAXIMUM_ROWS: usize = 64;
++
++/// 🕳️ The pictures and objects whose bytes are not all there, each removable when `editable`; incomplete attachments are marked in their own rows.
++fn incomplete_rows(snapshot: &PdfSnapshot, controller_id: &str, editable: bool, locale: Locale) -> UiAssemblyResult<Vec<semio_ui_contract::BuiltNode>> {
++    let label = |en: &'static str, de: &'static str| pick_label(locale, en, de);
++    let state = label("content incomplete", "Inhalt unvollständig");
++    let images = snapshot.images.iter().filter(|image| image.pending.is_some()).map(|image| {
++        (format!("{} {} ({state})", label("Image", "Bild"), image.id), "set-resource-detail", arguments(&[("object", &image.id), ("text", "image.remove")], &[]))
++    });
++    let objects = snapshot.objects.iter().filter(|object| object.value.pending().is_some()).map(|object| {
++        (format!("{} {} {} ({state})", label("Object", "Objekt"), object.id.num, object.id.gen), "set-indirect-object", arguments(&[("text", "")], &[("x", f64::from(object.id.num)), ("y", f64::from(object.id.gen))]))
++    });
++    images.chain(objects).take(INCOMPLETE_MAXIMUM_ROWS).enumerate().map(|(index, (title, action, args))| {
++        let id = format!("pdf-incomplete-{index}");
++        let mut row = semio_ui_contract::tree_item(ui::Label(UiText::clipped(&title))).try_id(&id).map_err(|_| error("pdf.panel.item-id"))?.default_open(true);
++        if editable {
++            row = row.try_child(item(&format!("{id}-remove"), label("Remove", "Entfernen"), controller_id, action, args?)?).map_err(|_| error("pdf.panel.child"))?;
++        }
++        row.try_build().map_err(|_| error("pdf.panel.item"))
++    }).collect()
+ }
+ 
+ /// 🆚️ The compare window: choose a PDF, then activate a difference to jump to it and highlight it on the page.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗣️labels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗣️labels/🦀️.rs
+@@ -7,6 +7,7 @@
+     /// 🗣️ Complete multilingual label set of the PDF editor surfaces: the unknown-body fallback, the accessible name of the page canvas, the stand-ins of absent document facts and the notice for content that is preserved but not displayed.
+     pub struct PdfEditorLabels {
+         unknown_body: native_en "Unknown body: {body}", native_de "Unbekannter Bereich: {body}", reuse_en "Unknown body: {body}", reuse_de "Unbekannter Bereich: {body}";
++        content_incomplete: native_en "content incomplete", native_de "Inhalt unvollständig", reuse_en "content incomplete", reuse_de "Inhalt unvollständig";
+         canvas_name: native_en "Page canvas", native_de "Seitenfläche", reuse_en "Page canvas", reuse_de "Seitenfläche";
+         canvas_description: native_en "Shows every page with its objects. The Text layer and Object windows list and edit the same objects with the keyboard.", native_de "Zeigt jede Seite mit ihren Objekten. Die Fenster Textebene und Objekt listen und bearbeiten dieselben Objekte per Tastatur.", reuse_en "Shows every page with its objects. The Text layer and Object windows list and edit the same objects with the keyboard.", reuse_de "Zeigt jede Seite mit ihren Objekten. Die Fenster Textebene und Objekt listen und bearbeiten dieselben Objekte per Tastatur.";
+         untitled: native_en "Untitled", native_de "Ohne Titel", reuse_en "Untitled", reuse_de "Ohne Titel";
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗺️scene/🦀️.rs
+@@ -65,6 +65,7 @@
+     let selected: std::collections::HashSet<_> = selected.into_iter().collect();
+     let viewports = sheet.viewports();
+     sync_paint_cache(snapshot, toggled);
++    let labels = pdf_editor_labels(locale);
+     let mut layers = Vec::new();
+     let outlined = shown.start.saturating_sub(OUTLINED_PAGES)..shown.end.saturating_add(OUTLINED_PAGES).min(viewports.len());
+     let paper = |id: String, [left, top, width, height]: [f64; 4]| json!({ "id": id, "segments": rect_segments(left, top, width, height), "fill": { "color": [1.0, 1.0, 1.0, 1.0] }, "stroke": { "color": [0.75, 0.75, 0.78, 1.0], "width": 1.0 } });
+@@ -97,10 +98,16 @@
+                 layers.push(frame);
+             }
+         }
++        for (placed, object) in painted.placed.iter().zip(&painted.objects) {
++            if placed.kind != ObjectKind::Image || !snapshot.image(&placed.text).is_some_and(|image| image.pending.is_some()) { continue; }
++            let [x, y, width, _] = object.frame;
++            let mut layer = json!({ "id": format!("{}.incomplete", object.id), "kind": "text", "x": x + 4.0, "y": y + 18.0, "width": width.max(1.0), "height": 12.0, "text": { "content": labels.content_incomplete.as_str(), "size": 10.0, "fontFamily": "Anta" }, "fill": { "color": [0.55, 0.2, 0.05, 1.0] } });
++            constrain_clip(&mut layer, object.clip);
++            layers.push(layer);
++        }
+         if painted.preserved { preserved_pages.push(page_index); }
+         if painted.truncated { truncated_pages.push(page_index); }
+     }
+-    let labels = pdf_editor_labels(locale);
+     for (pages, kind, notice, offset) in [(&preserved_pages, "preserved", labels.preserved_notice.as_str(), 4.0), (&truncated_pages, "truncated", labels.truncated_notice.as_str(), 18.0)] {
+         for &page in pages {
+             let [left, top, width, _] = viewports[page].clip_rect();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧳️carry-export/🦀️.rs
+@@ -127,7 +127,7 @@
+     source.outlines = vec![item("Second chapter", 0, vec![item("Third chapter", 1, Vec::new())])];
+     source.named_destinations = vec![PdfNamedDestination { name: "chapter".into(), destination: at(0) }];
+     source.page_labels = vec![PdfPageLabelRange { start_index: 0, style: Some(PdfPageLabelStyle::RomanLower), prefix: None, start: 1 }];
+-    source.embedded_files = vec![PdfEmbeddedFile { id: "notes".into(), file_name: "notes.txt".into(), description: None, mime_type: Some("text/plain".into()), data: fixture()["carry"]["merge"]["attachment"].as_str().unwrap().into(), creation_date: None, modification_date: None, relationship: None, listed: true }];
++    source.embedded_files = vec![PdfEmbeddedFile { id: "notes".into(), file_name: "notes.txt".into(), description: None, mime_type: Some("text/plain".into()), data: fixture()["carry"]["merge"]["attachment"].as_str().unwrap().into(), creation_date: None, modification_date: None, relationship: None, listed: true, pending: None }];
+     source.optional_content = Some(PdfOptionalContent { groups: vec![PdfOptionalContentGroup { id: "OCG1".into(), name: fixture()["carry"]["layer"].as_str().unwrap().into(), intent: Vec::new(), usage: Vec::new() }], ..Default::default() });
+     source.pages[0].annotations.push(crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotation { optional_content: Some("OCG1".into()), ..crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotation::new([0.0, 0.0, 10.0, 10.0], crate::standards::v1_7::subsets::base::schema::snapshot::PdfAnnotationKind::Link { action: None, destination: Some(at(1)), highlight: None, quad_points: Vec::new() }) });
+     source
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️navigation/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️navigation/🦀️.rs
+@@ -7,7 +7,7 @@
+ use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::{PdfActionKind, PdfEmbeddedFile, PdfOutlineItem};
+ 
+ /// 📦️ Largest attachment the file picker hands over.
+-pub const MAX_ATTACHMENT_BYTES: u32 = 16 * 1024 * 1024;
++pub const MAX_ATTACHMENT_BYTES: u32 = 8 * 1024 * 1024;
+ const EXTERNAL_SCHEMES: [&str; 3] = ["http", "https", "mailto"];
+ 
+ /// 🎯️ Where following a bookmark or link leads: a zero-based page with the place to show and a zoom to change to, or an address the host opens.
+@@ -174,6 +174,7 @@
+ /// 📎️ The embedded file `id` as a host download.
+ pub fn attachment_download(snapshot: &PdfSnapshot, id: &str) -> Result<semio_plugin::Effect, Fault> {
+     let file = snapshot.embedded_files.iter().find(|file| file.id == id).ok_or_else(|| fault("the attachment is gone"))?;
++    if file.pending.is_some() { return Err(refuse(PdfFault::ContentIncomplete, "the attachment holds only some of its bytes")); }
+     let data = base64_standard_encode_controlled(&file.data, &mut Base64Control { maximum_output_bytes: file.data.len().div_ceil(3) * 4, progress: &mut |_| true }).map_err(|error| fault(format!("the attachment cannot be downloaded: {error}")))?;
+     Ok(semio_plugin::Effect::DownloadMediaExport { filename: file.file_name.clone(), mime_type: file.mime_type.clone().unwrap_or_else(|| "application/octet-stream".into()), data, encoding: Some("base64".into()) })
+ }
+@@ -196,14 +197,17 @@
+     if name.is_empty() { return Err(fault("an attachment needs a file name")); }
+     let (head, encoded) = data_url.split_once("base64,").unwrap_or(("", data_url));
+     let mime_type = head.strip_prefix("data:").map(|head| head.trim_end_matches(';')).filter(|mime| !mime.is_empty()).map(str::to_owned);
++    let too_large = || refuse(PdfFault::AttachmentTooLarge, "the attachment exceeds its size limit").with_param("limit", (MAX_ATTACHMENT_BYTES / (1024 * 1024)).to_string());
++    if encoded.len() > (MAX_ATTACHMENT_BYTES as usize).div_ceil(3) * 4 { return Err(too_large()); }
+     let data = base64_standard_decode_controlled(encoded.trim().as_bytes(), &mut Base64Control { maximum_output_bytes: MAX_ATTACHMENT_BYTES as usize, progress: &mut |_| true }).map_err(|error| fault(format!("the picked file is not readable: {error}")))?;
++    if data.len() > MAX_ATTACHMENT_BYTES as usize { return Err(too_large()); }
+     let mut id = name.to_owned();
+     let mut number = 2;
+     while snapshot.embedded_files.iter().any(|file| file.id == id) {
+         id = format!("{name} ({number})");
+         number += 1;
+     }
+-    Ok(vec![PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file: PdfEmbeddedFile { id, file_name: name.to_owned(), description: None, mime_type, data, creation_date: None, modification_date: None, relationship: None, listed: true }, index: None })])
++    Ok(vec![PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file: PdfEmbeddedFile { id, file_name: name.to_owned(), description: None, mime_type, data, creation_date: None, modification_date: None, relationship: None, listed: true, pending: None }, index: None })])
+ }
+ 
+ /// 📝️ Replaces the description of the embedded file `id`; empty removes it.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📄️natural-route/🦀️.rs
+@@ -151,7 +151,7 @@
+     clear.embedded_files.push(PdfEmbeddedFile {
+         id: name.into(), file_name: name.into(), description: None,
+         mime_type: Some(attachment["mimeType"].as_str().unwrap().into()), data: content.to_vec(),
+-        creation_date: None, modification_date: None, relationship: None, listed: true,
++        creation_date: None, modification_date: None, relationship: None, listed: true, pending: None,
+     });
+     for algorithm in [PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
+         clear.encryption = Some(PdfEncryption { algorithm, permissions: -1, custody: crate::standards::v1_7::subsets::base::modules::encryption::custody::hold_passwords(password, "").unwrap(), encrypt_metadata: true });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -68,6 +68,10 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_image_samples;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::remove_content;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧩️lifter-and-document/🧭️document-lift/🧭️controlled/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧩️lifter-and-document/🧭️document-lift/🧭️controlled/🧪️tests/🔬️unit/🦀️.rs
+@@ -281,7 +281,7 @@
+     authored.pages.push(PdfPage::new(200.0, 200.0));
+     authored.embedded_files.push(PdfEmbeddedFile {
+         id: name.into(), file_name: name.into(), description: None, mime_type: None, data: data.to_vec(),
+-        creation_date: None, modification_date: None, relationship: None, listed: true,
++        creation_date: None, modification_date: None, relationship: None, listed: true, pending: None,
+     });
+     for algorithm in [PdfEncryptionAlgorithm::Aes128, PdfEncryptionAlgorithm::Aes256] {
+         authored.encryption = Some(PdfEncryption { algorithm, permissions: -1, custody: semio_s_artifact_stdio_pdf_inferences::standards::v1_7::subsets::base::modules::encryption::custody::hold_passwords(password, "").unwrap(), encrypt_metadata: true });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧭️navigation-and-annotations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/⬇️lift/🧭️navigation-and-annotations/🦀️.rs
+@@ -103,6 +103,7 @@
+             modification_date: self.date(dict_get(&params, "ModDate")),
+             relationship: dict_name(&dict, "AFRelationship").map(str::to_string),
+             listed,
++            pending: None,
+         };
+         self.snapshot.embedded_files.push(file);
+         Some(id)
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🔨️modules/🖼️images/🦀️.rs
+@@ -59,6 +59,7 @@
+         optional_content: dict_get(dict, "OC").and_then(|reference| oc_id_of(reference)),
+         struct_parent: dict_i64(dict, "StructParent").map(|v| v as u32),
+         extra: extra_entries(dict, IMAGE_KEYS),
++        pending: None,
+     };
+     image.body=match codec {
+         Some(filter)=>{let kind=match filter {PdfStreamFilter::Dct {..}=>"s.stdio.jpeg",PdfStreamFilter::Jpx=>"s.stdio.jpeg2000",PdfStreamFilter::Ccitt {..}=>"s.stdio.ccitt",PdfStreamFilter::Jbig2 {..}=>"s.stdio.jbig2",_=>unreachable!()};let reference=NativePdfArtifactResources::default().admit(kind,PdfObject::Stream {dict:dict.to_vec(),data:crate::standards::v1_7::subsets::base::schema::snapshot::stream_bytes(data),filters:filters.to_vec()})?;PdfImageBody::Artifact {reference}},
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/📇️metadata/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/📇️metadata/🟦️.ts
+@@ -1,6 +1,6 @@
+ import { parseArtifactRef } from "@semio-tech/framework/schema/artifact-reference";
+ /** 📇️ Explicit native metadata admission into canonical PDF ownership. */
+-import type { PdfInfo, PdfEmbeddedFile, PdfOutputIntent, PdfEncryption, PdfViewerPreferences, PdfMarkInfo, PdfPageMode, PdfPageLayout } from "../../../../../🧬️schema/📸️snapshot/📇️metadata/🟦️.ts";
++import type { PdfInfo, PdfEmbeddedFile, PdfOutputIntent, PdfEncryption, PdfViewerPreferences, PdfMarkInfo, PdfPageMode, PdfPageLayout, PdfPending } from "../../../../../🧬️schema/📸️snapshot/📇️metadata/🟦️.ts";
+ import { pdfDictionaryFromNativeJson } from "../🟦️.ts";
+ import { record, array, text, integer, nativeBytes, boolean } from "../🧰️scalars/🟦️.ts";
+ import { pdfDateFromNativeJson } from "../🗓️date/🟦️.ts";
+@@ -13,7 +13,9 @@
+ /** 📇️ Admit all document info scalars, date references and COS extras. */
+ export function pdfInfoFromNativeJson(input:unknown):PdfInfo{const row=record(input);return {title:optionalText(row.title),author:optionalText(row.author),subject:optionalText(row.subject),keywords:optionalText(row.keywords),creator:optionalText(row.creator),producer:optionalText(row.producer),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),trapped:optionalText(row.trapped),extra:pdfDictionaryFromNativeJson(row.extra??[])};}
+ /** 📎️ Admit complete attachment bytes and intrinsic dates. */
+-export function pdfEmbeddedFromNativeJson(input:unknown):PdfEmbeddedFile{const row=record(input);return {id:text(row.id),fileName:text(row.fileName),description:optionalText(row.description),mimeType:optionalText(row.mimeType),data:nativeBytes(row.data),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),relationship:optionalText(row.relationship),listed:boolean(row.listed??false)};}
++export function pdfEmbeddedFromNativeJson(input:unknown):PdfEmbeddedFile{const row=record(input);return {id:text(row.id),fileName:text(row.fileName),description:optionalText(row.description),mimeType:optionalText(row.mimeType),data:nativeBytes(row.data),creationDate:row.creationDate==null?null:pdfDateFromNativeJson(row.creationDate),modificationDate:row.modificationDate==null?null:pdfDateFromNativeJson(row.modificationDate),relationship:optionalText(row.relationship),listed:boolean(row.listed??false),pending:row.pending==null?null:pdfPendingFromNativeJson(row.pending)};}
++/** 🚧️ Admit the length and digest of an incomplete byte sequence. */
++export function pdfPendingFromNativeJson(input:unknown):PdfPending{const row=record(input);return {length:integer(row.length),digest:nativeBytes(row.digest)};}
+ /** 🎯️ Admit explicit output-intent profile ownership and absence. */
+ export function pdfIntentFromNativeJson(input:unknown):PdfOutputIntent{const row=record(input);return {subtype:text(row.subtype),conditionIdentifier:text(row.conditionIdentifier),condition:optionalText(row.condition),registryName:optionalText(row.registryName),info:optionalText(row.info),profile:row.profile==null?null:parseArtifactRef(row.profile)};}
+ /** 🔒️ Admit all four named encryption domains and authored defaults. */
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🖼️resource/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🖼️resource/🟦️.ts
+@@ -10,6 +10,7 @@
+ import { record, array, text, boolean, integer, integers, real, reals, four } from "../🧰️scalars/🟦️.ts";
+ import { pdfMatrixFromNativeJson,pdfOperationFromNativeJson } from "../🖋️content/🟦️.ts";
+ import { pdfImageBodyFromNativeJson } from "../🧱️image-body/🟦️.ts";
++import { pdfPendingFromNativeJson } from "../📇️metadata/🟦️.ts";
+ 
+ const optionalText=(value:unknown)=>value==null?null:text(value);
+ const optionalInteger=(value:unknown)=>value==null?null:integer(value);
+@@ -25,7 +26,7 @@
+ /** 🎭️ Admit stencil and ordered color-key image masks. */
+ export function pdfImageMaskFromNativeJson(input:unknown):PdfImageMask{const row=record(input);const kind=text(row.kind);switch(kind){case "stencil":return {kind,image:text(row.image)};case "colorKey":return {kind,ranges:integers(row.ranges)};default:throw new Error("Unknown PDF image mask");}}
+ /** 🖼️ Admit every image field into exact owned scalar and intrinsic byte types. */
+-export function pdfImageFromNativeJson(input:unknown):PdfImage{const row=record(input);return {id:text(row.id),width:integer(row.width),height:integer(row.height),colorSpace:row.colorSpace==null?null:pdfColorFromNativeJson(row.colorSpace),bitsPerComponent:integer(row.bitsPerComponent??0),imageMask:boolean(row.imageMask??false),decode:reals(row.decode??[]),interpolate:boolean(row.interpolate??false),body:pdfImageBodyFromNativeJson(row.body),softMask:optionalText(row.softMask),softMaskInData:optionalInteger(row.softMaskInData),mask:row.mask==null?null:pdfImageMaskFromNativeJson(row.mask),matte:optionalReals(row.matte),intent:optionalText(row.intent),optionalContent:optionalText(row.optionalContent),structParent:optionalInteger(row.structParent),extra:pdfDictionaryFromNativeJson(row.extra??[])};}
++export function pdfImageFromNativeJson(input:unknown):PdfImage{const row=record(input);return {id:text(row.id),width:integer(row.width),height:integer(row.height),colorSpace:row.colorSpace==null?null:pdfColorFromNativeJson(row.colorSpace),bitsPerComponent:integer(row.bitsPerComponent??0),imageMask:boolean(row.imageMask??false),decode:reals(row.decode??[]),interpolate:boolean(row.interpolate??false),body:pdfImageBodyFromNativeJson(row.body),softMask:optionalText(row.softMask),softMaskInData:optionalInteger(row.softMaskInData),mask:row.mask==null?null:pdfImageMaskFromNativeJson(row.mask),matte:optionalReals(row.matte),intent:optionalText(row.intent),optionalContent:optionalText(row.optionalContent),structParent:optionalInteger(row.structParent),extra:pdfDictionaryFromNativeJson(row.extra??[]),pending:row.pending==null?null:pdfPendingFromNativeJson(row.pending)};}
+ /** 🎭️ Admit transparency group ownership. */
+ export function pdfGroupFromNativeJson(input:unknown):PdfTransparencyGroup{const row=record(input);return {colorSpace:row.colorSpace==null?null:pdfColorFromNativeJson(row.colorSpace),isolated:boolean(row.isolated??false),knockout:boolean(row.knockout??false)};}
+ /** 🧩️ Admit full form coordinates and controlled content ownership. */
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🧬️schema/📇️metadata/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🧬️schema/📇️metadata/🟦️.ts
+@@ -105,12 +105,39 @@
+       },
+       "listed": {
+         "type": "boolean"
++      },
++      "pending": {
++        "anyOf": [
++          {
++            "$ref": "#/$defs/PdfPending"
++          },
++          {
++            "type": "null"
++          }
++        ]
+       }
+     },
+     "required": [
+       "id",
+       "fileName",
+       "data"
++    ]
++  },
++  "PdfPending": {
++    "type": "object",
++    "properties": {
++      "length": {
++        "type": "integer",
++        "minimum": 0
++      },
++      "digest": {
++        "type": "string",
++        "contentEncoding": "base64"
++      }
++    },
++    "required": [
++      "length",
++      "digest"
+     ]
+   },
+   "PdfEncryption": {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🧬️schema/🖼️resource/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🪪️native-json/🧬️schema/🖼️resource/🟦️.ts
+@@ -123,6 +123,16 @@
+       },
+       "body": {
+         "$ref": "#/$defs/PdfImageBody"
++      },
++      "pending": {
++        "anyOf": [
++          {
++            "$ref": "#/$defs/PdfPending"
++          },
++          {
++            "type": "null"
++          }
++        ]
+       }
+     },
+     "required": [
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🔪️truncate-attachment-data/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🔪️ Direct text identity for `truncate-attachment-data`.
++
++pub const OPCODE: &str = "truncate-attachment-data";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data::TruncateAttachmentData;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &TruncateAttachmentData) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<TruncateAttachmentData, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🦀️.rs
+@@ -73,6 +73,10 @@
+     ("SetPageAttributes", set_page_attributes::TEXT_OPCODE),
+     ("AppendStreamBytes", append_stream_bytes::TEXT_OPCODE),
+     ("TruncateStreamBytes", truncate_stream_bytes::TEXT_OPCODE),
++    ("AppendAttachmentData", append_attachment_data::TEXT_OPCODE),
++    ("TruncateAttachmentData", truncate_attachment_data::TEXT_OPCODE),
++    ("AppendImageSamples", append_image_samples::TEXT_OPCODE),
++    ("TruncateImageSamples", truncate_image_samples::TEXT_OPCODE),
+ ];
+ //#endregion 🧾️DerivedRegistry
+ 
+@@ -145,6 +149,14 @@
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::truncate_stream_bytes;
+ 
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::append_attachment_data;
++
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::truncate_attachment_data;
++
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::append_image_samples;
++
++pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::truncate_image_samples;
++
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::append_stream_bytes;
+ 
+ pub use semio_s_artifact_stdio_pdf_mut_base_6::standards::v1_7::subsets::base::io::text::mutations::move_page;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🪚️truncate-image-samples/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🪚️ Direct text identity for `truncate-image-samples`.
++
++pub const OPCODE: &str = "truncate-image-samples";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples::TruncateImageSamples;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &TruncateImageSamples) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<TruncateImageSamples, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🪢️append-attachment-data/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🪢️ Direct text identity for `append-attachment-data`.
++
++pub const OPCODE: &str = "append-attachment-data";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::append_attachment_data::AppendAttachmentData;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &AppendAttachmentData) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<AppendAttachmentData, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📝️text/🧬️mutations/🫗️append-image-samples/🦀️.rs
+@@ -0,0 +1,16 @@
++//! 🫗️ Direct text identity for `append-image-samples`.
++
++pub const OPCODE: &str = "append-image-samples";
++pub const TEXT_OPCODE: &str = OPCODE;
++
++use crate::standards::v1_7::subsets::base::schema::mutations::append_image_samples::AppendImageSamples;
++
++/// 🖨️ Prints this direct payload through its schema-derived JSON representation.
++pub fn print(payload: &AppendImageSamples) -> Result<String, String> {
++    Ok(semio_framework_pack_json::to_json_string(payload))
++}
++
++/// 📥️ Parses this direct payload through its schema-derived JSON representation.
++pub fn parse(text: &str) -> Result<AppendImageSamples, String> {
++    semio_framework_pack_json::from_json_str(text, semio_framework_pack_json::JsonMemberPolicy::Reject).map_err(|error| error.to_string())
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧪️tests/🔬️unit/🦀️.rs
+@@ -182,7 +182,7 @@
+     snapshot.outlines = vec![PdfOutlineItem { title: "Chapter — one".into(), destination: Some(PdfDestination::Page { page: 0, fit: PdfDestinationFit::Xyz { left: Some(0.0), top: Some(400.0), zoom: None } }), action: None, color: Some([1.0, 0.0, 0.0]), italic: true, bold: false, open: true, children: vec![PdfOutlineItem::to_page("Section", 1), PdfOutlineItem { title: "Web".into(), destination: None, action: Some(PdfAction::uri("https://example.org")), color: None, italic: false, bold: true, open: false, children: Vec::new(), extra: Vec::new() }], extra: Vec::new() }, PdfOutlineItem::to_page("Chapter two", 1)];
+     snapshot.named_destinations.push(PdfNamedDestination { name: "start".into(), destination: PdfDestination::Page { page: 0, fit: PdfDestinationFit::FitHorizontal { top: Some(300.0) } } });
+     snapshot.page_labels = vec![PdfPageLabelRange { start_index: 0, style: Some(PdfPageLabelStyle::RomanLower), prefix: None, start: 1 }, PdfPageLabelRange { start_index: 1, style: Some(PdfPageLabelStyle::Decimal), prefix: Some("A-".into()), start: 3 }];
+-    snapshot.embedded_files.push(PdfEmbeddedFile { id: "Att1".into(), file_name: "data.csv".into(), description: Some("Table".into()), mime_type: Some("text/csv".into()), data: b"a,b\n1,2\n".to_vec(), creation_date: None, modification_date: Some(PdfDate { year: 2026, month: 1, day: 2, hour: 0, minute: 0, second: 0, offset_minutes: None }), relationship: Some("Data".into()), listed: true });
++    snapshot.embedded_files.push(PdfEmbeddedFile { id: "Att1".into(), file_name: "data.csv".into(), description: Some("Table".into()), mime_type: Some("text/csv".into()), data: b"a,b\n1,2\n".to_vec(), creation_date: None, modification_date: Some(PdfDate { year: 2026, month: 1, day: 2, hour: 0, minute: 0, second: 0, offset_minutes: None }), relationship: Some("Data".into()), listed: true, pending: None });
+     snapshot.output_intents.push(PdfOutputIntent { subtype: "GTS_PDFA1".into(), condition_identifier: "sRGB IEC61966-2.1".into(), condition: None, registry_name: Some("http://www.color.org".into()), info: Some("sRGB".into()), profile: None });
+     snapshot.acro_form = Some(PdfAcroForm { fields: vec![PdfFormField { name: "name".into(), kind: PdfFormFieldKind::Text { value: Some("Ueli".into()), default_value: None, max_length: Some(20), rich_value: None }, flags: 0, alternate_name: Some("Your name".into()), mapping_name: None, default_appearance: Some("/F1 12 Tf 0 g".into()), quadding: Some(1), widgets: vec![[0, 5]], children: Vec::new(), additional_actions: Vec::new(), extra: Vec::new() }, PdfFormField { name: "group".into(), kind: PdfFormFieldKind::Container, flags: 0, alternate_name: None, mapping_name: None, default_appearance: None, quadding: None, widgets: Vec::new(), children: vec![PdfFormField { name: "choice".into(), kind: PdfFormFieldKind::Choice { values: vec!["b".into()], default_values: Vec::new(), options: vec![("a".into(), "Alpha".into()), ("b".into(), "b".into())], top_index: None }, flags: 1 << 17, alternate_name: None, mapping_name: None, default_appearance: None, quadding: None, widgets: Vec::new(), children: Vec::new(), additional_actions: Vec::new(), extra: Vec::new() }], additional_actions: Vec::new(), extra: Vec::new() }], need_appearances: true, signature_flags: 0, default_appearance: Some("/F1 0 Tf 0 g".into()), quadding: None, default_fonts: vec!["F1".into()], extra: Vec::new() });
+     snapshot.optional_content = Some(PdfOptionalContent { groups: vec![PdfOptionalContentGroup { id: "OCG1".into(), name: "Layer 1".into(), intent: vec!["View".into()], usage: Vec::new() }], name: Some("Default".into()), base_state_off: false, on: vec!["OCG1".into()], off: Vec::new(), order: vec![PdfObject::name("OCG1")], extra: Vec::new() });
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🧬️encode-and-reconcile/🦀️.rs
+@@ -35,13 +35,15 @@
+     PreparedPdfGraph::prepare(&settled(snapshot), options, false)?.serialize()
+ }
+ 
+-/// 🚧️ The snapshot a file is written from: an object whose bytes are not all there is not part of the document.
++/// 🚧️ The snapshot a file is written from: an object, attachment or picture whose bytes are not all there is not part of the document.
+ fn settled(snapshot: &PdfSnapshot) -> Cow<'_, PdfSnapshot> {
+-    if !snapshot.objects.iter().any(|object| object.value.pending().is_some()) {
++    if !snapshot.holds_pending() {
+         return Cow::Borrowed(snapshot);
+     }
+     let mut settled = snapshot.clone();
+     settled.objects.retain(|object| object.value.pending().is_none());
++    settled.embedded_files.retain(|file| file.pending.is_none());
++    settled.images.retain(|image| image.pending.is_none());
+     Cow::Owned(settled)
+ }
+ 
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/Cargo.toml
+@@ -22,6 +22,10 @@
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_attributes",
+   "standards::v1_7::subsets::base::io::text::mutations::append_stream_bytes",
+   "standards::v1_7::subsets::base::io::text::mutations::truncate_stream_bytes",
++  "standards::v1_7::subsets::base::io::text::mutations::append_attachment_data",
++  "standards::v1_7::subsets::base::io::text::mutations::truncate_attachment_data",
++  "standards::v1_7::subsets::base::io::text::mutations::append_image_samples",
++  "standards::v1_7::subsets::base::io::text::mutations::truncate_image_samples",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_crop_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_media_box",
+   "standards::v1_7::subsets::base::io::text::mutations::set_page_rotation",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📦️packages/🦀️rust/🦀️.rs
+@@ -26,6 +26,10 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_image_samples;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+@@ -69,6 +73,14 @@
+                             pub mod truncate_stream_bytes;
+                             #[path = "../../📝️text/🧬️mutations/🧵️append-stream-bytes/🦀️.rs"]
+                             pub mod append_stream_bytes;
++                            #[path = "../../📝️text/🧬️mutations/🪢️append-attachment-data/🦀️.rs"]
++                            pub mod append_attachment_data;
++                            #[path = "../../📝️text/🧬️mutations/🔪️truncate-attachment-data/🦀️.rs"]
++                            pub mod truncate_attachment_data;
++                            #[path = "../../📝️text/🧬️mutations/🫗️append-image-samples/🦀️.rs"]
++                            pub mod append_image_samples;
++                            #[path = "../../📝️text/🧬️mutations/🪚️truncate-image-samples/🦀️.rs"]
++                            pub mod truncate_image_samples;
+                             #[path = "../../📝️text/🧬️mutations/🔀️move-page/🦀️.rs"]
+                             pub mod move_page;
+                             #[path = "../../📝️text/🧬️mutations/🚪️set-open-action/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/📇️metadata/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/📇️metadata/🟦️.ts
+@@ -12,9 +12,9 @@
+ export function pdfPageLayout(value:string|null|undefined):PdfPageLayout|null{switch(value){case undefined:case null:return null;case "singlePage":return "singlePage";case "oneColumn":return "oneColumn";case "twoColumnLeft":return "twoColumnLeft";case "twoColumnRight":return "twoColumnRight";case "twoPageLeft":return "twoPageLeft";case "twoPageRight":return "twoPageRight";default:throw new Error("Unknown PDF page layout");}}
+ function encryptionAlgorithm(value:string):PdfEncryption["algorithm"]{switch(value){case "rc4_40":return "rc4_40";case "rc4_128":return "rc4_128";case "aes128":return "aes128";case "aes256":return "aes256";default:throw new Error("Unknown PDF encryption algorithm");}}
+ /** 📎️ Project every attachment field with intrinsic bytes and dates. */
+-export async function writePdfEmbeddedFile(out:PdfProjection,value:PdfEmbeddedFile):Promise<bigint>{return out.insert("pdf_embedded_file",[value.id,value.fileName,value.description??null,value.mimeType??null,await out.bytes(value.data),value.creationDate==null?null:await writePdfDate(out,value.creationDate),value.modificationDate==null?null:await writePdfDate(out,value.modificationDate),value.relationship??null,value.listed?1n:0n]);}
++export async function writePdfEmbeddedFile(out:PdfProjection,value:PdfEmbeddedFile):Promise<bigint>{return out.insert("pdf_embedded_file",[value.id,value.fileName,value.description??null,value.mimeType??null,await out.bytes(value.data),value.creationDate==null?null:await writePdfDate(out,value.creationDate),value.modificationDate==null?null:await writePdfDate(out,value.modificationDate),value.relationship??null,value.listed?1n:0n,value.pending==null?null:pdfInteger(value.pending.length),value.pending==null?null:await out.bytes(value.pending.digest)]);}
+ /** 📥️ Restore all attachment semantics independently of native wire packaging. */
+-export async function readPdfEmbeddedFile(reader:PdfReader,key:bigint):Promise<PdfEmbeddedFile>{const row=await reader.take("pdf_embedded_file",key,10);return {id:await reader.text(row,1),fileName:await reader.text(row,2),description:await reader.optionalText(row,3),mimeType:await reader.optionalText(row,4),data:await reader.bytes(row,5),creationDate:row.values[6]===null?null:await readPdfDate(reader,artifactSqliteInteger(row,6)),modificationDate:row.values[7]===null?null:await readPdfDate(reader,artifactSqliteInteger(row,7)),relationship:await reader.optionalText(row,8),listed:pdfBoolean(row,9)};}
++export async function readPdfEmbeddedFile(reader:PdfReader,key:bigint):Promise<PdfEmbeddedFile>{const row=await reader.take("pdf_embedded_file",key,12);return {id:await reader.text(row,1),fileName:await reader.text(row,2),description:await reader.optionalText(row,3),mimeType:await reader.optionalText(row,4),data:await reader.bytes(row,5),creationDate:row.values[6]===null?null:await readPdfDate(reader,artifactSqliteInteger(row,6)),modificationDate:row.values[7]===null?null:await readPdfDate(reader,artifactSqliteInteger(row,7)),relationship:await reader.optionalText(row,8),listed:pdfBoolean(row,9),pending:row.values[10]===null?null:{length:pdfNumber(row,10),digest:await reader.bytes(row,11)}};}
+ /** 🎯️ Project output intents while preserving absent and empty profiles. */
+ export async function writePdfOutputIntent(out:PdfProjection,value:PdfOutputIntent):Promise<bigint>{return out.insert("pdf_output_intent",[value.subtype,value.conditionIdentifier,value.condition??null,value.registryName??null,value.info??null,value.profile==null?null:await writePdfArtifactReference(out,value.profile)]);}
+ /** 📥️ Restore all output-intent fields and intrinsic profile octets. */
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/📇️metadata/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/📇️metadata/🦀️.rs
+@@ -12,8 +12,8 @@
+ pub fn write_info(out: &mut Projection<'_, '_>, info: &PdfInfo) -> Result<i64,ValueError> { let creation = info.creation_date.as_ref().map(|value|write_date(out,value)).transpose()?; let modification = info.modification_date.as_ref().map(|value|write_date(out,value)).transpose()?; let extra = cos::write_dictionary(out,&info.extra)?; out.insert("pdf_document_info",&[text_cell(&info.title),text_cell(&info.author),text_cell(&info.subject),text_cell(&info.keywords),text_cell(&info.creator),text_cell(&info.producer),creation.map_or(C::Null,C::Integer),modification.map_or(C::Null,C::Integer),text_cell(&info.trapped),C::Integer(extra)]) }
+ pub fn read_info(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfInfo,ValueError> { let row = reader.take("pdf_document_info",key,11)?; Ok(PdfInfo { title:reader.optional_text(row,1)?,author:reader.optional_text(row,2)?,subject:reader.optional_text(row,3)?,keywords:reader.optional_text(row,4)?,creator:reader.optional_text(row,5)?,producer:reader.optional_text(row,6)?,creation_date:optional_integer(row,7)?.map(|value|read_date(reader,value)).transpose()?,modification_date:optional_integer(row,8)?.map(|value|read_date(reader,value)).transpose()?,trapped:reader.optional_text(row,9)?,extra:cos::read_dictionary(reader,row.integer(10)?)? }) }
+ 
+-pub fn write_file(out: &mut Projection<'_, '_>, file: &PdfEmbeddedFile) -> Result<i64,ValueError> { let creation = file.creation_date.as_ref().map(|value|write_date(out,value)).transpose()?; let modification = file.modification_date.as_ref().map(|value|write_date(out,value)).transpose()?; out.insert("pdf_embedded_file",&[C::Text(&file.id),C::Text(&file.file_name),text_cell(&file.description),text_cell(&file.mime_type),C::Blob(&file.data),creation.map_or(C::Null,C::Integer),modification.map_or(C::Null,C::Integer),text_cell(&file.relationship),C::Integer(i64::from(file.listed))]) }
+-pub fn read_file(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfEmbeddedFile,ValueError> { let row = reader.take("pdf_embedded_file",key,10)?; Ok(PdfEmbeddedFile { id:reader.text(row,1)?,file_name:reader.text(row,2)?,description:reader.optional_text(row,3)?,mime_type:reader.optional_text(row,4)?,data:reader.blob(row,5)?,creation_date:optional_integer(row,6)?.map(|value|read_date(reader,value)).transpose()?,modification_date:optional_integer(row,7)?.map(|value|read_date(reader,value)).transpose()?,relationship:reader.optional_text(row,8)?,listed:boolean(row,9)? }) }
++pub fn write_file(out: &mut Projection<'_, '_>, file: &PdfEmbeddedFile) -> Result<i64,ValueError> { let creation = file.creation_date.as_ref().map(|value|write_date(out,value)).transpose()?; let modification = file.modification_date.as_ref().map(|value|write_date(out,value)).transpose()?; out.insert("pdf_embedded_file",&[C::Text(&file.id),C::Text(&file.file_name),text_cell(&file.description),text_cell(&file.mime_type),C::Blob(&file.data),creation.map_or(C::Null,C::Integer),modification.map_or(C::Null,C::Integer),text_cell(&file.relationship),C::Integer(i64::from(file.listed)),file.pending.as_ref().map_or(C::Null,|pending|C::Integer(pending.length as i64)),file.pending.as_ref().map_or(C::Null,|pending|C::Blob(&pending.digest))]) }
++pub fn read_file(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfEmbeddedFile,ValueError> { let row = reader.take("pdf_embedded_file",key,12)?; Ok(PdfEmbeddedFile { id:reader.text(row,1)?,file_name:reader.text(row,2)?,description:reader.optional_text(row,3)?,mime_type:reader.optional_text(row,4)?,data:reader.blob(row,5)?,creation_date:optional_integer(row,6)?.map(|value|read_date(reader,value)).transpose()?,modification_date:optional_integer(row,7)?.map(|value|read_date(reader,value)).transpose()?,relationship:reader.optional_text(row,8)?,listed:boolean(row,9)?,pending:if row.values[10] == V::Null { None } else { Some(PdfPending { length:usize::try_from(row.integer(10)?).map_err(|_|ValueError::new(ValueRefusalKind::InvalidValue,"PDF pending length is out of range"))?,digest:reader.blob(row,11)? }) } }) }
+ pub fn write_intent(out: &mut Projection<'_, '_>, intent: &PdfOutputIntent) -> Result<i64,ValueError> { let profile=intent.profile.as_ref().map(|reference|artifact_reference::write(out,reference).map(C::Integer)).transpose()?.unwrap_or(C::Null); out.insert("pdf_output_intent",&[C::Text(&intent.subtype),C::Text(&intent.condition_identifier),text_cell(&intent.condition),text_cell(&intent.registry_name),text_cell(&intent.info),profile]) }
+ pub fn read_intent(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfOutputIntent,ValueError> { let row = reader.take("pdf_output_intent",key,7)?; Ok(PdfOutputIntent { subtype:reader.text(row,1)?,condition_identifier:reader.text(row,2)?,condition:reader.optional_text(row,3)?,registry_name:reader.optional_text(row,4)?,info:reader.optional_text(row,5)?,profile:if row.values[6] == V::Null { None } else { Some(artifact_reference::read(reader,row.integer(6)?)?) } }) }
+ pub fn write_encryption(out: &mut Projection<'_, '_>, encryption: &PdfEncryption) -> Result<i64,ValueError> { let algorithm = match encryption.algorithm { PdfEncryptionAlgorithm::Rc4_40 => "rc4_40",PdfEncryptionAlgorithm::Rc4_128 => "rc4_128",PdfEncryptionAlgorithm::Aes128 => "aes128",PdfEncryptionAlgorithm::Aes256 => "aes256" }; out.insert("pdf_encryption",&[C::Text(algorithm),C::Integer(i64::from(encryption.permissions)),C::Text(&encryption.custody),C::Integer(i64::from(encryption.encrypt_metadata))]) }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🟦️.ts
+@@ -15,7 +15,7 @@
+   const color=image.colorSpace==null?null:await writePdfColorSpace(out,image.colorSpace);const reference=image.body.kind==="artifact"?await writePdfArtifactReference(out,image.body.reference):null;const extra=await writePdfDictionary(out,image.extra??[]);
+   let maskKind:string|null=null;let stencil:string|null=null;
+   if(image.mask!=null){switch(image.mask.kind){case "stencil":maskKind=image.mask.kind;stencil=image.mask.image;break;case "colorKey":maskKind=image.mask.kind;break;default:throw new Error("Unknown PDF image mask");}}
+-  const key=await out.insert("pdf_image",[image.id,pdfInteger(image.width),pdfInteger(image.height),color,pdfInteger(image.bitsPerComponent??0),image.imageMask?1n:0n,image.interpolate?1n:0n,image.body.kind,reference,image.softMask??null,optionalInteger(image.softMaskInData),maskKind,stencil,image.matte==null?0n:1n,image.intent??null,image.optionalContent??null,optionalInteger(image.structParent),extra,image.body.kind==="samples"?await out.bytes(image.body.packed):null]);
++  const key=await out.insert("pdf_image",[image.id,pdfInteger(image.width),pdfInteger(image.height),color,pdfInteger(image.bitsPerComponent??0),image.imageMask?1n:0n,image.interpolate?1n:0n,image.body.kind,reference,image.softMask??null,optionalInteger(image.softMaskInData),maskKind,stencil,image.matte==null?0n:1n,image.intent??null,image.optionalContent??null,optionalInteger(image.structParent),extra,image.body.kind==="samples"?await out.bytes(image.body.packed):null,image.pending==null?null:pdfInteger(image.pending.length),image.pending==null?null:await out.bytes(image.pending.digest)]);
+   await writePdfReals(out,"pdf_image_real",key,"decode",image.decode??[]);
+   if(image.matte!=null)await writePdfReals(out,"pdf_image_real",key,"matte",image.matte);
+   if(image.mask?.kind==="colorKey"){out.checkRowsAdditional(image.mask.ranges.length);for(const[ordinal,value]of image.mask.ranges.entries())await out.insert("pdf_image_color_key",[key,BigInt(ordinal),pdfInteger(value)]);}
+@@ -24,7 +24,7 @@
+ 
+ /** 📥️ Restore complete image ownership and exact optional mask and matte semantics. */
+ export async function readPdfImage(reader:PdfReader,key:bigint):Promise<PdfImage>{
+-  const row=await reader.take("pdf_image",key,20);const kind=await reader.optionalText(row,12);let mask:PdfImageMask|null=null;
++  const row=await reader.take("pdf_image",key,22);const kind=await reader.optionalText(row,12);let mask:PdfImageMask|null=null;
+   switch(kind){
+     case null:reader.nullExcept("pdf_image",row,13,14,[]);break;
+     case "stencil":mask={kind,image:await reader.text(row,13)};break;
+@@ -35,5 +35,5 @@
+     default:throw new Error("Unknown PDF image mask");
+   }
+   let body:PdfImageBody;switch(artifactSqliteText(row,8)){case "samples":reader.nullExcept("pdf_image",row,9,10,[]);body={kind:"samples",packed:await reader.bytes(row,19)};break;case "artifact":reader.nullExcept("pdf_image",row,19,20,[]);body={kind:"artifact",reference:await readPdfArtifactReference(reader,artifactSqliteInteger(row,9))};break;default:throw new Error("Unknown PDF image body");}
+-  return {id:await reader.text(row,1),width:pdfNumber(row,2),height:pdfNumber(row,3),colorSpace:row.values[4]===null?null:await readPdfColorSpace(reader,artifactSqliteInteger(row,4)),bitsPerComponent:pdfNumber(row,5),imageMask:pdfBoolean(row,6),decode:await readPdfReals(reader,"pdf_image_real",key,"decode"),interpolate:pdfBoolean(row,7),body,softMask:await reader.optionalText(row,10),softMaskInData:optionalNumber(row,11),mask,matte:pdfBoolean(row,14)?await readPdfReals(reader,"pdf_image_real",key,"matte"):null,intent:await reader.optionalText(row,15),optionalContent:await reader.optionalText(row,16),structParent:optionalNumber(row,17),extra:await readPdfDictionary(reader,artifactSqliteInteger(row,18))};
++  return {id:await reader.text(row,1),width:pdfNumber(row,2),height:pdfNumber(row,3),colorSpace:row.values[4]===null?null:await readPdfColorSpace(reader,artifactSqliteInteger(row,4)),bitsPerComponent:pdfNumber(row,5),imageMask:pdfBoolean(row,6),decode:await readPdfReals(reader,"pdf_image_real",key,"decode"),interpolate:pdfBoolean(row,7),body,softMask:await reader.optionalText(row,10),softMaskInData:optionalNumber(row,11),mask,matte:pdfBoolean(row,14)?await readPdfReals(reader,"pdf_image_real",key,"matte"):null,intent:await reader.optionalText(row,15),optionalContent:await reader.optionalText(row,16),structParent:optionalNumber(row,17),extra:await readPdfDictionary(reader,artifactSqliteInteger(row,18)),pending:row.values[20]===null?null:{length:pdfNumber(row,20),digest:await reader.bytes(row,21)}};
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🖼️resource/🦀️.rs
+@@ -12,16 +12,16 @@
+ pub fn write_image(out: &mut Projection<'_, '_>, image: &PdfImage) -> Result<i64,ValueError> {
+     let color = image.color_space.as_ref().map(|value|color::write_color(out,value)).transpose()?; let reference=match &image.body {PdfImageBody::Artifact {reference}=>Some(artifact_reference::write(out,reference)?),PdfImageBody::Samples {..}=>None}; let extra = cos::write_dictionary(out,&image.extra)?;
+     let (mask,stencil) = match &image.mask { None => (C::Null,C::Null), Some(PdfImageMask::Stencil { image }) => (C::Text("stencil"),C::Text(image)), Some(PdfImageMask::ColorKey { .. }) => (C::Text("colorKey"),C::Null) };
+-    let key = out.insert("pdf_image",&[C::Text(&image.id),C::Integer(i64::from(image.width)),C::Integer(i64::from(image.height)),color.map_or(C::Null,C::Integer),C::Integer(i64::from(image.bits_per_component)),C::Integer(i64::from(image.image_mask)),C::Integer(i64::from(image.interpolate)),C::Text(match image.body {PdfImageBody::Samples {..}=>"samples",PdfImageBody::Artifact {..}=>"artifact"}),reference.map_or(C::Null,C::Integer),text_cell(&image.soft_mask),integer_cell(image.soft_mask_in_data),mask,stencil,C::Integer(i64::from(image.matte.is_some())),text_cell(&image.intent),text_cell(&image.optional_content),integer_cell(image.struct_parent),C::Integer(extra),match &image.body {PdfImageBody::Samples {packed}=>C::Blob(packed),PdfImageBody::Artifact {..}=>C::Null}])?;
++    let key = out.insert("pdf_image",&[C::Text(&image.id),C::Integer(i64::from(image.width)),C::Integer(i64::from(image.height)),color.map_or(C::Null,C::Integer),C::Integer(i64::from(image.bits_per_component)),C::Integer(i64::from(image.image_mask)),C::Integer(i64::from(image.interpolate)),C::Text(match image.body {PdfImageBody::Samples {..}=>"samples",PdfImageBody::Artifact {..}=>"artifact"}),reference.map_or(C::Null,C::Integer),text_cell(&image.soft_mask),integer_cell(image.soft_mask_in_data),mask,stencil,C::Integer(i64::from(image.matte.is_some())),text_cell(&image.intent),text_cell(&image.optional_content),integer_cell(image.struct_parent),C::Integer(extra),match &image.body {PdfImageBody::Samples {packed}=>C::Blob(packed),PdfImageBody::Artifact {..}=>C::Null},image.pending.as_ref().map_or(C::Null,|pending|C::Integer(pending.length as i64)),image.pending.as_ref().map_or(C::Null,|pending|C::Blob(&pending.digest))])?;
+     color::write_reals(out,"pdf_image_real",key,"decode",&image.decode)?; if let Some(values) = &image.matte { color::write_reals(out,"pdf_image_real",key,"matte",values)?; }
+     if let Some(PdfImageMask::ColorKey { ranges }) = &image.mask { for (ordinal,value) in ranges.iter().enumerate() { out.insert("pdf_image_color_key",&[C::Integer(key),C::Integer(ordinal as i64),C::Integer(i64::from(*value))])?; } }
+     Ok(key)
+ }
+ pub fn read_image(reader: &mut Reader<'_, '_, '_>, key: i64) -> Result<PdfImage,ValueError> {
+-    let row = reader.take("pdf_image",key,20)?;
++    let row = reader.take("pdf_image",key,22)?;
+     let body=match row.text(8)? {"samples"=>{null_except(row,9..10,&[])?;PdfImageBody::Samples {packed:reader.blob(row,19)?}},"artifact"=>{null_except(row,19..20,&[])?;PdfImageBody::Artifact {reference:artifact_reference::read(reader,row.integer(9)?)?}},_=>return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF image body"))};
+     let mask = match row.optional_text(12)? { None => { null_except(row,13..14,&[])?; None }, Some("stencil") => Some(PdfImageMask::Stencil { image:reader.text(row,13)? }), Some("colorKey") => { null_except(row,13..14,&[])?; let mut ranges = Vec::new(); for value in reader.children("pdf_image_color_key",1,2,key)? { let value = reader.take("pdf_image_color_key",value.rowid,4)?; ranges.push(integer(value,3)?); } Some(PdfImageMask::ColorKey { ranges }) }, _ => return Err(ValueError::new(ValueRefusalKind::InvalidValue,"unknown PDF image mask kind")) };
+-    Ok(PdfImage { id:reader.text(row,1)?,width:integer(row,2)?,height:integer(row,3)?,color_space:optional_integer(row,4)?.map(|value|color::read_color(reader,value)).transpose()?,bits_per_component:integer(row,5)?,image_mask:boolean(row,6)?,decode:color::read_reals(reader,"pdf_image_real",key,"decode")?,interpolate:boolean(row,7)?,body,soft_mask:reader.optional_text(row,10)?,soft_mask_in_data:optional_typed_integer(row,11)?,mask,matte:if boolean(row,14)? { Some(color::read_reals(reader,"pdf_image_real",key,"matte")?) } else { None },intent:reader.optional_text(row,15)?,optional_content:reader.optional_text(row,16)?,struct_parent:optional_typed_integer(row,17)?,extra:cos::read_dictionary(reader,row.integer(18)?)? })
++    Ok(PdfImage { id:reader.text(row,1)?,width:integer(row,2)?,height:integer(row,3)?,color_space:optional_integer(row,4)?.map(|value|color::read_color(reader,value)).transpose()?,bits_per_component:integer(row,5)?,image_mask:boolean(row,6)?,decode:color::read_reals(reader,"pdf_image_real",key,"decode")?,interpolate:boolean(row,7)?,body,soft_mask:reader.optional_text(row,10)?,soft_mask_in_data:optional_typed_integer(row,11)?,mask,matte:if boolean(row,14)? { Some(color::read_reals(reader,"pdf_image_real",key,"matte")?) } else { None },intent:reader.optional_text(row,15)?,optional_content:reader.optional_text(row,16)?,struct_parent:optional_typed_integer(row,17)?,extra:cos::read_dictionary(reader,row.integer(18)?)?,pending:if row.values[20] == V::Null { null_except(row,21..22,&[])?; None } else { Some(PdfPending { length:integer(row,20)?,digest:reader.blob(row,21)? }) } })
+ }
+ 
+ pub fn write_group(out: &mut Projection<'_, '_>, group: &PdfTransparencyGroup) -> Result<i64,ValueError> { let color = group.color_space.as_ref().map(|value|color::write_color(out,value)).transpose()?; out.insert("pdf_transparency_group",&[color.map_or(C::Null,C::Integer),C::Integer(i64::from(group.isolated)),C::Integer(i64::from(group.knockout))]) }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🗄️.sql
+@@ -40,7 +40,7 @@
+ CREATE TABLE pdf_unknown_operand (id INTEGER PRIMARY KEY, operation_id INTEGER NOT NULL REFERENCES pdf_operation(id), ordinal INTEGER NOT NULL, value_id INTEGER NOT NULL REFERENCES pdf_cos_value(id));
+ CREATE TABLE pdf_inline_image (id INTEGER PRIMARY KEY, width INTEGER NOT NULL, height INTEGER NOT NULL, bits_per_component INTEGER NOT NULL, color_space_id INTEGER REFERENCES pdf_color_space(id), image_mask INTEGER NOT NULL CHECK (image_mask IN (0,1)), interpolate INTEGER NOT NULL CHECK (interpolate IN (0,1)), body_kind TEXT NOT NULL CHECK(body_kind IN ('samples','artifact')), artifact_reference_id INTEGER REFERENCES pdf_artifact_reference(id), extra_id INTEGER NOT NULL REFERENCES pdf_cos_value(id), packed BLOB, CHECK ((body_kind = 'samples') = (packed IS NOT NULL)));
+ CREATE TABLE pdf_inline_decode (id INTEGER PRIMARY KEY, image_id INTEGER NOT NULL REFERENCES pdf_inline_image(id), ordinal INTEGER NOT NULL, value REAL, value_bits INTEGER, value_class TEXT CHECK (value_class IN ('finite','positiveInfinity','negativeInfinity','nan')));
+-CREATE TABLE pdf_image (id INTEGER PRIMARY KEY, resource_name TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, color_space_id INTEGER REFERENCES pdf_color_space(id), bits_per_component INTEGER NOT NULL, image_mask INTEGER NOT NULL CHECK (image_mask IN (0,1)), interpolate INTEGER NOT NULL CHECK (interpolate IN (0,1)), body_kind TEXT NOT NULL CHECK(body_kind IN ('samples','artifact')), artifact_reference_id INTEGER REFERENCES pdf_artifact_reference(id), soft_mask TEXT, soft_mask_in_data INTEGER, mask_kind TEXT CHECK (mask_kind IN ('stencil','colorKey')), stencil_image TEXT, matte_present INTEGER NOT NULL CHECK (matte_present IN (0,1)), intent TEXT, optional_content TEXT, struct_parent INTEGER, extra_id INTEGER NOT NULL REFERENCES pdf_cos_value(id), packed BLOB, CHECK ((body_kind = 'samples') = (packed IS NOT NULL)));
++CREATE TABLE pdf_image (id INTEGER PRIMARY KEY, resource_name TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL, color_space_id INTEGER REFERENCES pdf_color_space(id), bits_per_component INTEGER NOT NULL, image_mask INTEGER NOT NULL CHECK (image_mask IN (0,1)), interpolate INTEGER NOT NULL CHECK (interpolate IN (0,1)), body_kind TEXT NOT NULL CHECK(body_kind IN ('samples','artifact')), artifact_reference_id INTEGER REFERENCES pdf_artifact_reference(id), soft_mask TEXT, soft_mask_in_data INTEGER, mask_kind TEXT CHECK (mask_kind IN ('stencil','colorKey')), stencil_image TEXT, matte_present INTEGER NOT NULL CHECK (matte_present IN (0,1)), intent TEXT, optional_content TEXT, struct_parent INTEGER, extra_id INTEGER NOT NULL REFERENCES pdf_cos_value(id), packed BLOB, pending_length INTEGER CHECK (pending_length >= 0), pending_digest BLOB, CHECK ((body_kind = 'samples') = (packed IS NOT NULL)), CHECK ((pending_length IS NULL) = (pending_digest IS NULL)));
+ CREATE TABLE pdf_image_real (id INTEGER PRIMARY KEY, image_id INTEGER NOT NULL REFERENCES pdf_image(id), role TEXT NOT NULL CHECK (role IN ('decode','matte')), ordinal INTEGER NOT NULL, value REAL, value_bits INTEGER, value_class TEXT CHECK (value_class IN ('finite','positiveInfinity','negativeInfinity','nan')));
+ CREATE TABLE pdf_image_color_key (id INTEGER PRIMARY KEY, image_id INTEGER NOT NULL REFERENCES pdf_image(id), ordinal INTEGER NOT NULL, value INTEGER NOT NULL);
+ CREATE TABLE pdf_transparency_group (id INTEGER PRIMARY KEY, color_space_id INTEGER REFERENCES pdf_color_space(id), isolated INTEGER NOT NULL CHECK (isolated IN (0,1)), knockout INTEGER NOT NULL CHECK (knockout IN (0,1)));
+@@ -60,7 +60,7 @@
+ CREATE TABLE pdf_shading_pattern (id INTEGER PRIMARY KEY REFERENCES pdf_pattern(id), shading TEXT NOT NULL, ext_g_state TEXT);
+ CREATE TABLE pdf_date (id INTEGER PRIMARY KEY, year INTEGER NOT NULL, month INTEGER NOT NULL, day INTEGER NOT NULL, hour INTEGER NOT NULL, minute INTEGER NOT NULL, second INTEGER NOT NULL, offset_minutes INTEGER);
+ CREATE TABLE pdf_document_info (id INTEGER PRIMARY KEY, title TEXT, author TEXT, subject TEXT, keywords TEXT, creator TEXT, producer TEXT, creation_date_id INTEGER REFERENCES pdf_date(id), modification_date_id INTEGER REFERENCES pdf_date(id), trapped TEXT, extra_id INTEGER NOT NULL REFERENCES pdf_cos_value(id));
+-CREATE TABLE pdf_embedded_file (id INTEGER PRIMARY KEY, resource_name TEXT NOT NULL, file_name TEXT NOT NULL, description TEXT, mime_type TEXT, data BLOB NOT NULL, creation_date_id INTEGER REFERENCES pdf_date(id), modification_date_id INTEGER REFERENCES pdf_date(id), relationship TEXT, listed INTEGER NOT NULL CHECK (listed IN (0,1)));
++CREATE TABLE pdf_embedded_file (id INTEGER PRIMARY KEY, resource_name TEXT NOT NULL, file_name TEXT NOT NULL, description TEXT, mime_type TEXT, data BLOB NOT NULL, creation_date_id INTEGER REFERENCES pdf_date(id), modification_date_id INTEGER REFERENCES pdf_date(id), relationship TEXT, listed INTEGER NOT NULL CHECK (listed IN (0,1)), pending_length INTEGER CHECK (pending_length >= 0), pending_digest BLOB, CHECK ((pending_length IS NULL) = (pending_digest IS NULL)));
+ CREATE TABLE pdf_output_intent (id INTEGER PRIMARY KEY, subtype TEXT NOT NULL, condition_identifier TEXT NOT NULL, condition TEXT, registry_name TEXT, info TEXT, profile_id INTEGER REFERENCES pdf_artifact_reference(id));
+ CREATE TABLE pdf_encryption (id INTEGER PRIMARY KEY, algorithm TEXT NOT NULL CHECK (algorithm IN ('rc4_40','rc4_128','aes128','aes256')), permissions INTEGER NOT NULL, custody TEXT NOT NULL, encrypt_metadata INTEGER NOT NULL CHECK (encrypt_metadata IN (0,1)));
+ CREATE TABLE pdf_viewer_preferences (id INTEGER PRIMARY KEY, hide_toolbar INTEGER NOT NULL CHECK (hide_toolbar IN (0,1)), hide_menubar INTEGER NOT NULL CHECK (hide_menubar IN (0,1)), hide_window_ui INTEGER NOT NULL CHECK (hide_window_ui IN (0,1)), fit_window INTEGER NOT NULL CHECK (fit_window IN (0,1)), center_window INTEGER NOT NULL CHECK (center_window IN (0,1)), display_doc_title INTEGER NOT NULL CHECK (display_doc_title IN (0,1)), non_full_screen_page_mode TEXT, direction TEXT, view_area TEXT, view_clip TEXT, print_area TEXT, print_clip TEXT, print_scaling TEXT, duplex TEXT, pick_tray_by_pdf_size INTEGER NOT NULL CHECK (pick_tray_by_pdf_size IN (0,1)), num_copies INTEGER, extra_id INTEGER NOT NULL REFERENCES pdf_cos_value(id));
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/📇️metadata/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/📇️metadata/🦀️.rs
+@@ -11,7 +11,8 @@
+  let creation=field(value,"creationDate")?;let modification=field(value,"modificationDate")?;
+  if !matches!(creation,D::Null){date(c,creation)?;}if !matches!(modification,D::Null){date(c,modification)?;}
+  let bytes=c.blob(field(value,"data")?)?;
+- c.row("pdf_embedded_file",&[Text(text(field(value,"id")?)?),Text(text(field(value,"fileName")?)?),optional_text(field(value,"description")?)?,optional_text(field(value,"mimeType")?)?,bytes,if matches!(creation,D::Null){Null}else{Int},if matches!(modification,D::Null){Null}else{Int},optional_text(field(value,"relationship")?)?,Int])
++ let [length,digest]=pending(c,field(value,"pending")?)?;
++ c.row("pdf_embedded_file",&[Text(text(field(value,"id")?)?),Text(text(field(value,"fileName")?)?),optional_text(field(value,"description")?)?,optional_text(field(value,"mimeType")?)?,bytes,if matches!(creation,D::Null){Null}else{Int},if matches!(modification,D::Null){Null}else{Int},optional_text(field(value,"relationship")?)?,Int,length,digest])
+ }
+ pub(super) fn intent(c:&mut Census<'_,'_>,value:&D)->Result<(),ValueError>{
+  let bytes=optional(c,field(value,"profile")?,artifact_reference)?;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🖼️resource/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🖼️resource/🦀️.rs
+@@ -6,7 +6,8 @@
+ pub(super) fn image(c:&mut Census<'_,'_>,v:&D)->Result<(),ValueError>{
+  let color=optional(c,field(v,"colorSpace")?,colors::color)?;let body=field(v,"body")?;let tag=kind(body)?;let (reference,packed)=match tag {"artifact"=>{artifact_reference(c,field(body,"reference")?)?;(Int,Null)},"samples"=>(Null,c.blob(field(body,"packed")?)?),_=>return Err(invalid())};
+  objects::dictionary(c,field(v,"extra")?)?;let mask=field(v,"mask")?;let (mask_kind,stencil)=if matches!(mask,D::Null){(Null,Null)}else{let k=kind(mask)?;(Text(k),if k=="stencil"{Text(text(field(mask,"image")?)?)}else{Null})};
+- c.row("pdf_image",&[Text(text(field(v,"id")?)?),Int,Int,color,Int,Int,Int,Text(tag),reference,optional_text(field(v,"softMask")?)?,integer(field(v,"softMaskInData")?)?,mask_kind,stencil,Int,optional_text(field(v,"intent")?)?,optional_text(field(v,"optionalContent")?)?,integer(field(v,"structParent")?)?,Int,packed])?;
++ let [length,digest]=pending(c,field(v,"pending")?)?;
++ c.row("pdf_image",&[Text(text(field(v,"id")?)?),Int,Int,color,Int,Int,Int,Text(tag),reference,optional_text(field(v,"softMask")?)?,integer(field(v,"softMaskInData")?)?,mask_kind,stencil,Int,optional_text(field(v,"intent")?)?,optional_text(field(v,"optionalContent")?)?,integer(field(v,"structParent")?)?,Int,packed,length,digest])?;
+  colors::reals(c,"pdf_image_real","decode",field(v,"decode")?)?;colors::reals(c,"pdf_image_real","matte",field(v,"matte")?)?;
+  if matches!(mask_kind,Text("colorKey")){for value in list(field(mask,"ranges")?)?{c.row("pdf_image_color_key",&[Int,Int,integer(value)?])?;}}Ok(())
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/🪶️sqlite/📸️snapshot/🛂️admission/🦀️.rs
+@@ -27,6 +27,7 @@
+ fn optional_text(value:&D)->Result<Cell<'_>,ValueError>{if matches!(value,D::Null){Ok(Null)}else{text(value).map(Text)}}
+ fn integer(value:&D)->Result<Cell<'_>,ValueError>{if matches!(value,D::Null){Ok(Null)}else if matches!(value,D::Number(_)|D::Bool(_)){Ok(Int)}else{Err(invalid())}}
+ fn real(value:&D)->Result<Cell<'_>,ValueError>{if matches!(value,D::Null){Ok(Null)}else{value.as_f64().map(Real).ok_or_else(invalid)}}
++fn pending<'a>(census:&mut Census<'_,'_>,value:&'a D)->Result<[Cell<'a>;2],ValueError>{if matches!(value,D::Null){Ok([Null,Null])}else{Ok([integer(field(value,"length")?)?,census.blob(field(value,"digest")?)?])}}
+ fn kind(value:&D)->Result<&str,ValueError>{text(field(value,"kind")?)}
+ impl Census<'_,'_>{
+  fn row(&mut self,table:&str,cells:&[Cell<'_>])->Result<(),ValueError>{
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🌱️value/🧵️canonical/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🌱️value/🧵️canonical/🦀️.rs
+@@ -113,7 +113,7 @@
+ }
+ 
+ impl PdfEmbeddedFile {
+-    fn canonical_parts(&self) -> [Field<'_>; 9] {
++    fn canonical_parts(&self) -> [Field<'_>; 10] {
+         [
+             field("id", &self.id),
+             field("fileName", &self.file_name),
+@@ -124,6 +124,7 @@
+             self.modification_date.as_ref().map(|value| ("modificationDate", value as &dyn Tree)),
+             self.relationship.as_ref().map(|value| ("relationship", value as &dyn Tree)),
+             field("listed", &self.listed),
++            self.pending.as_ref().map(|value| ("pending", value as &dyn Tree)),
+         ]
+     }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📇️metadata/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📇️metadata/🟦️.ts
+@@ -91,4 +91,11 @@
+   modificationDate?: PdfDate | null;
+   relationship?: string | null;
+   listed?: boolean;
++  pending?: PdfPending | null;
+ }
++
++/** 🚧️ The complete length and SHA-256 of bytes that are not all there yet. */
++export interface PdfPending {
++  length: number;
++  digest: number[];
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📄️document-metadata/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/📄️document-metadata/🦀️.rs
+@@ -106,6 +106,16 @@
+     }
+ }
+ 
++/// 🚧️ The complete length and SHA-256 of bytes that are not all there yet; an attachment or picture that holds it counts as absent.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[value(rename_all = "camelCase")]
++pub struct PdfPending {
++    pub length: usize,
++    #[value(with="pack::value::bytes", serialize_controlled_with="pack::value::bytes::to_value_controlled", deserialize_controlled_with="pack::value::bytes::from_value_controlled", retire_with="std::mem::drop")]
++    pub digest: Vec<u8>,
++}
++
+ /// 📎 An embedded file (§7.11.4) reachable through the `/EmbeddedFiles` name tree or a file
+ /// attachment annotation, keyed by `id`.
+ #[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, Eq, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetainedClone)]
+@@ -127,6 +137,8 @@
+     pub relationship: Option<String>,
+     #[value(default)]
+     pub listed: bool,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub pending: Option<PdfPending>,
+ }
+ 
+ /// 🏳️ An output intent (§14.11.5) — what PDF/A and PDF/X conformance is declared against.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🔗️object-model/📦️packages/🦀️rust/🦀️.rs
+@@ -12,7 +12,7 @@
+ 
+ #[path = "../../../📄️document-metadata/🦀️.rs"]
+ mod document_metadata;
+-pub use document_metadata::{PdfDate, PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOpenAction, PdfOptionalContent, PdfOptionalContentGroup, PdfOutputIntent, PdfPageLayout, PdfPageMode, PdfViewerPreferences};
++pub use document_metadata::{PdfDate, PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOpenAction, PdfOptionalContent, PdfOptionalContentGroup, PdfOutputIntent, PdfPageLayout, PdfPending, PdfPageMode, PdfViewerPreferences};
+ 
+ #[path = "../../../../🌱️value/🧵️canonical/🦀️.rs"]
+ mod canonical;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🖼️xobjects/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::colour_and_graphics_state::PdfColorSpace;
+ use super::content_operators::PdfOp;
+-use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfMatrix, PdfRect, PDF_IDENTITY_MATRIX};
++use semio_s_artifact_stdio_pdf_model_object::{PdfDictEntry, PdfMatrix, PdfPending, PdfRect, PDF_IDENTITY_MATRIX};
+ 
+ //#region 🔖️XObjects
+ /// 🖼️ An image body is its native packed rows (§8.9.3) or an admitted foreign image.
+@@ -118,6 +118,8 @@
+     pub struct_parent: Option<u32>,
+     #[value(default, skip_serializing_if = "Vec::is_empty")]
+     pub extra: Vec<PdfDictEntry>,
++    #[value(default, skip_serializing_if = "Option::is_none")]
++    pub pending: Option<PdfPending>,
+ }
+ 
+ impl PdfImage {
+@@ -127,7 +129,7 @@
+     pub fn gray8(id:impl Into<String>,width:u32,height:u32,packed:Vec<u8>)->Self {Self::packed(id,width,height,PdfColorSpace::DeviceGray,8,packed)}
+     /// 🖼️ Creates an image from its native packed rows.
+     pub fn packed(id:impl Into<String>,width:u32,height:u32,color_space:PdfColorSpace,bits_per_component:u32,packed:Vec<u8>)->Self {
+-        Self {id:id.into(),width,height,color_space:Some(color_space),bits_per_component,image_mask:false,decode:Vec::new(),interpolate:false,body:PdfImageBody::Samples {packed},soft_mask:None,soft_mask_in_data:None,mask:None,matte:None,intent:None,optional_content:None,struct_parent:None,extra:Vec::new()}
++        Self {id:id.into(),width,height,color_space:Some(color_space),bits_per_component,image_mask:false,decode:Vec::new(),interpolate:false,body:PdfImageBody::Samples {packed},soft_mask:None,soft_mask_in_data:None,mask:None,matte:None,intent:None,optional_content:None,struct_parent:None,extra:Vec::new(),pending:None}
+     }
+     /// 🎨️ The colour components of one pixel: one for a stencil mask, else its colour space's.
+     pub fn components(&self)->u32 {if self.image_mask {1} else {self.color_space.as_ref().and_then(PdfColorSpace::components).unwrap_or(1)}}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/📐️model/🦀️.rs
+@@ -3,7 +3,7 @@
+ pub use semio_s_artifact_stdio_pdf_model_object::octets;
+ pub use semio_s_artifact_stdio_pdf_model_object::{ObjRef, PdfCcittParameters, PdfDecimal, PdfDictEntry, PdfIndirectObject, PdfMatrix, PdfObject, PdfPredictor, PdfRect, PdfStreamBytes, PdfStreamFilter, stream_bytes, PDF_IDENTITY_MATRIX, PDF_STREAM_MAXIMUM_BYTES};
+ pub use semio_s_artifact_stdio_pdf_model_object::{PdfAction, PdfActionKind, PdfDestination, PdfDestinationFit, PdfFileSpecification, PdfNamedDestination, PdfOutlineItem, PdfPageLabelRange, PdfPageLabelStyle};
+-pub use semio_s_artifact_stdio_pdf_model_object::{PdfDate, PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOpenAction, PdfOptionalContent, PdfOptionalContentGroup, PdfOutputIntent, PdfPageLayout, PdfPageMode, PdfViewerPreferences};
++pub use semio_s_artifact_stdio_pdf_model_object::{PdfDate, PdfEmbeddedFile, PdfEncryption, PdfEncryptionAlgorithm, PdfInfo, PdfMarkInfo, PdfOpenAction, PdfOptionalContent, PdfOptionalContentGroup, PdfOutputIntent, PdfPageLayout, PdfPending, PdfPageMode, PdfViewerPreferences};
+ pub use semio_s_artifact_stdio_pdf_model_graphics::{pdf_content, PdfContent, PdfProgram, PDF_CONTENT_MAXIMUM_OPERATORS, PdfInlineImage, PdfLineCap, PdfLineJoin, PdfOp, PdfPropertyList, PdfTextArrayItem, PdfTextString};
+ pub use semio_s_artifact_stdio_pdf_model_graphics::{PdfColorSpace, PdfExtGState, PdfFunction, PdfNamedColorSpace, PdfNamedProperties, PdfPattern, PdfPatternKind, PdfShading, PdfShadingKind, PdfSoftMask};
+ pub use semio_s_artifact_stdio_pdf_model_graphics::{pack_samples, packed_sample_geometry, PdfFormXObject, PdfImage, PdfImageBody, PdfImageMask, PdfPackedSamples, PdfTransparencyGroup};
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔗️.graphql
+@@ -330,6 +330,12 @@
+   modificationDate: PdfDate
+   relationship: String
+   listed: Boolean
++  pending: PdfPending
++}
++
++type PdfPending {
++  length: Int!
++  digest: [Int!]!
+ }
+ 
+ type PdfPageLabelRange {
+@@ -629,6 +635,7 @@
+   optionalContent: String
+   structParent: Int
+   extra: [PdfDictEntry!]
++  pending: PdfPending
+ }
+ 
+ """Tagged union: exactly the fields of the variant `kind` names are populated."""
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🔣️.json
+@@ -3576,6 +3576,23 @@
+         "name"
+       ]
+     },
++    "PdfPending": {
++      "type": "object",
++      "properties": {
++        "length": {
++          "type": "integer",
++          "minimum": 0
++        },
++        "digest": {
++          "type": "string",
++          "contentEncoding": "base64"
++        }
++      },
++      "required": [
++        "length",
++        "digest"
++      ]
++    },
+     "PdfEmbeddedFile": {
+       "type": "object",
+       "properties": {
+@@ -3671,6 +3688,16 @@
+               "de": "Im Namensbaum EmbeddedFiles des Dokuments aufgeführt."
+             }
+           }
++        },
++        "pending": {
++          "anyOf": [
++            {
++              "$ref": "#/$defs/PdfPending"
++            },
++            {
++              "type": "null"
++            }
++          ]
+         }
+       },
+       "required": [
+@@ -5692,6 +5719,16 @@
+             }
+           },
+           "$ref": "#/$defs/PdfImageBody"
++        },
++        "pending": {
++          "anyOf": [
++            {
++              "$ref": "#/$defs/PdfPending"
++            },
++            {
++              "type": "null"
++            }
++          ]
+         }
+       },
+       "required": [
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🖼️resource/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🖼️resource/🟦️.ts
+@@ -3,6 +3,7 @@
+ import type { Binary64 } from "@semio-tech/framework/value/ieee754";
+ import type { PdfColorSpace } from "../🌈️color/🟦️.ts";
+ import type { PdfDictEntry } from "../🧩️cos/🟦️.ts";
++import type { PdfPending } from "../📇️metadata/🟦️.ts";
+ 
+ export interface PdfImage {
+   id: string;
+@@ -22,6 +23,7 @@
+   optionalContent?: string | null;
+   structParent?: number | null;
+   extra?: PdfDictEntry[];
++  pending?: PdfPending | null;
+ }
+ 
+ export type PdfImageMask =
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🛰️.proto
+@@ -323,6 +323,12 @@
+   PdfDate modification_date = 7;
+   optional string relationship = 8;
+   optional bool listed = 9;
++  PdfPending pending = 10;
++}
++
++message PdfPending {
++  uint64 length = 1;
++  bytes digest = 2;
+ }
+ 
+ message PdfPageLabelRange {
+@@ -613,6 +619,7 @@
+   optional string optional_content = 16;
+   optional uint32 struct_parent = 17;
+   repeated PdfDictEntry extra = 18;
++  PdfPending pending = 19;
+ }
+ 
+ message PdfImageMask {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🦀️.rs
+@@ -143,6 +143,10 @@
+ }
+ 
+ impl PdfSnapshot {
++    /// 🚧️ Whether an object, attachment or picture holds only some of its bytes.
++    pub fn holds_pending(&self) -> bool {
++        self.objects.iter().any(|object| object.value.pending().is_some()) || self.embedded_files.iter().any(|file| file.pending.is_some()) || self.images.iter().any(|image| image.pending.is_some())
++    }
+     pub fn font(&self, id: &str) -> Option<&PdfFont> {
+         self.fonts.iter().find(|font| font.id == id)
+     }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/📸️snapshot/🧪️tests/🔬️pdf-snapshot-value/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -57,6 +57,10 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_image_samples;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔎️graph-projection/🧭️navigation-and-annotations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🔎️graph-projection/🧭️navigation-and-annotations/🦀️.rs
+@@ -91,6 +91,7 @@
+             modification_date: self.date(dict_get(&params, "ModDate")),
+             relationship: dict_name(&dict, "AFRelationship").map(str::to_string),
+             listed,
++            pending: None,
+         };
+         self.snapshot.embedded_files.push(file);
+         Some(id)
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/Cargo.toml
+@@ -33,6 +33,10 @@
+   "standards::v1_7::subsets::base::schema::mutations::set_image",
+   "standards::v1_7::subsets::base::schema::mutations::append_stream_bytes",
+   "standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes",
++  "standards::v1_7::subsets::base::schema::mutations::append_attachment_data",
++  "standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data",
++  "standards::v1_7::subsets::base::schema::mutations::append_image_samples",
++  "standards::v1_7::subsets::base::schema::mutations::truncate_image_samples",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_attributes",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_box",
+   "standards::v1_7::subsets::base::schema::mutations::set_page_content",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/📦️packages/🦀️rust/🦀️.rs
+@@ -36,6 +36,14 @@
+                         pub mod truncate_stream_bytes;
+                         #[path = "../../🧵️append-stream-bytes/🦀️.rs"]
+                         pub mod append_stream_bytes;
++                        #[path = "../../🪢️append-attachment-data/🦀️.rs"]
++                        pub mod append_attachment_data;
++                        #[path = "../../🔪️truncate-attachment-data/🦀️.rs"]
++                        pub mod truncate_attachment_data;
++                        #[path = "../../🫗️append-image-samples/🦀️.rs"]
++                        pub mod append_image_samples;
++                        #[path = "../../🪚️truncate-image-samples/🦀️.rs"]
++                        pub mod truncate_image_samples;
+                         #[path = "../../🔄️set-page-rotation/🦀️.rs"]
+                         pub mod set_page_rotation;
+                         #[path = "../../🖼️set-page-box/🦀️.rs"]
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔗️.graphql
+@@ -64,4 +64,8 @@
+   setPageAttributes: SetPageAttributesMutationInput
+   appendStreamBytes: AppendStreamBytesMutationInput
+   truncateStreamBytes: TruncateStreamBytesMutationInput
++  appendAttachmentData: AppendAttachmentDataMutationInput
++  truncateAttachmentData: TruncateAttachmentDataMutationInput
++  appendImageSamples: AppendImageSamplesMutationInput
++  truncateImageSamples: TruncateImageSamplesMutationInput
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔣️.json
+@@ -195,6 +195,18 @@
+     },
+     {
+       "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-stream-bytes/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-attachment-data/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-attachment-data/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-image-samples/schema.json"
++    },
++    {
++      "$ref": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-image-samples/schema.json"
+     }
+   ]
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🔗️.graphql
+@@ -0,0 +1,5 @@
++# 🔪️ Direct truncate-attachment-data GraphQL payload.
++input TruncateAttachmentDataMutationInput {
++  id: String
++  length: Int
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data",
++  "semanticKind": "truncate-attachment-data",
++  "displayName": "Truncate Attachment Data",
++  "emoji": "🔪️",
++  "aggregateVariant": "TruncateAttachmentData",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "truncate-attachment-data",
++  "binaryTag": 65,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🛰️.proto
+@@ -0,0 +1,8 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.truncate_attachment_data;
++
++// 🔪️ Direct truncate-attachment-data protobuf payload.
++message TruncateAttachmentDataMutation {
++  string id = 1;
++  uint64 length = 2;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🟦️.ts
+@@ -0,0 +1,6 @@
++/** 🔪️ Direct truncate-attachment-data TypeScript payload. */
++export interface TruncateAttachmentDataMutation {
++  mutation: 'truncateAttachmentData';
++  id: string;
++  length: number;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🦀️.rs
+@@ -0,0 +1,69 @@
++//! 🔪️ Authoritative PDF mutation payload, diff, inverse, and tests for `truncate-attachment-data`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++use super::append_attachment_data::truncated;
++use super::append_attachment_data::AppendAttachmentData;
++
++//#region 🔖️Mutation
++/// 🔪️ Keeps the first `length` bytes of attachment `id` and marks it incomplete, so it counts as absent from the first cut on.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct TruncateAttachmentData {
++    pub id: String,
++    pub length: usize,
++}
++
++impl TruncateAttachmentData {
++    fn held<'a>(&self, base: &'a PdfSnapshot) -> Result<(&'a PdfEmbeddedFile, &'a [u8]), (&'static str, &'static str)> {
++        let Some(item) = base.embedded_files.iter().find(|item| item.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let bytes: Result<&[u8], (&'static str, &'static str)> = Ok(&item.data);
++        bytes.map(|bytes| (item, bytes))
++    }
++
++    /// 🪓️ The cut item and the bytes cut off, `Ok(None)` when it already ends there.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<(PdfEmbeddedFile, Vec<u8>)>, (&'static str, &'static str)> {
++        let (item, held) = self.held(base)?;
++        let mark = truncated(held, item.pending.as_ref(), self.length).map_err(|detail| ("mutation.target-mismatch", detail))?;
++        Ok(mark.map(|pending| (PdfEmbeddedFile { data: held[..self.length].to_vec(), pending: Some(pending), ..item.clone() }, held[self.length..].to_vec())))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for TruncateAttachmentData
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<TruncateAttachmentData> + From<AppendAttachmentData>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "truncate", entity: "attachment-data", kind: "truncate-attachment-data", record: "Truncate" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Truncate bytes of attachment {}", self.id), &format!("Bytes von Anlage {} kürzen", self.id))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![self.id.clone()]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for TruncateAttachmentData
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<TruncateAttachmentData> + From<AppendAttachmentData>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some((next, _))) => diff::outcome_over(base, diff::diff_set_embedded_file(base, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Attachment {} {detail}.", self.id), [self.id.clone()]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some((_, bytes))) => vec![Op::from(AppendAttachmentData { id: self.id.clone(), offset: self.length, bytes })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🧬️schema/🔣️.json
+@@ -0,0 +1,52 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-attachment-data/schema.json",
++  "title": "TruncateAttachmentData",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "length"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "truncateAttachmentData",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "type": "string",
++      "x-semio-ui": {
++        "label": {
++          "en": "Attachment",
++          "de": "Anlage"
++        },
++        "description": {
++          "en": "Identity of the attachment.",
++          "de": "Kennung der Anlage."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "length": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Length",
++          "de": "Länge"
++        },
++        "description": {
++          "en": "Number of bytes kept.",
++          "de": "Anzahl der behaltenen Bytes."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🛰️.proto
+@@ -6,6 +6,10 @@
+ import "🧷️set-page-attributes/🛰️.proto";
+ import "🧵️append-stream-bytes/🛰️.proto";
+ import "✂️truncate-stream-bytes/🛰️.proto";
++import "🪢️append-attachment-data/🛰️.proto";
++import "🔪️truncate-attachment-data/🛰️.proto";
++import "🫗️append-image-samples/🛰️.proto";
++import "🪚️truncate-image-samples/🛰️.proto";
+ import "🗑️remove-page/🛰️.proto";
+ import "📐️set-page-media-box/🛰️.proto";
+ import "✂️set-page-crop-box/🛰️.proto";
+@@ -132,5 +136,9 @@
+     SetPageAttributesMutation set_page_attributes = 62;
+     AppendStreamBytesMutation append_stream_bytes = 63;
+     TruncateStreamBytesMutation truncate_stream_bytes = 64;
++    AppendAttachmentDataMutation append_attachment_data = 65;
++    TruncateAttachmentDataMutation truncate_attachment_data = 66;
++    AppendImageSamplesMutation append_image_samples = 67;
++    TruncateImageSamplesMutation truncate_image_samples = 68;
+   }
+ }
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🟦️.ts
+@@ -5,6 +5,10 @@
+ import type { SetPageAttributesMutation } from './🧷️set-page-attributes/🟦️.ts';
+ import type { AppendStreamBytesMutation } from './🧵️append-stream-bytes/🟦️.ts';
+ import type { TruncateStreamBytesMutation } from './✂️truncate-stream-bytes/🟦️.ts';
++import type { AppendAttachmentDataMutation } from './🪢️append-attachment-data/🟦️.ts';
++import type { TruncateAttachmentDataMutation } from './🔪️truncate-attachment-data/🟦️.ts';
++import type { AppendImageSamplesMutation } from './🫗️append-image-samples/🟦️.ts';
++import type { TruncateImageSamplesMutation } from './🪚️truncate-image-samples/🟦️.ts';
+ import type { RemovePageMutation } from './🗑️remove-page/🟦️.ts';
+ import type { SetPageMediaBoxMutation } from './📐️set-page-media-box/🟦️.ts';
+ import type { SetPageCropBoxMutation } from './✂️set-page-crop-box/🟦️.ts';
+@@ -129,4 +133,8 @@
+   | ReplacePageMutation
+   | SetPageAttributesMutation
+   | AppendStreamBytesMutation
+-  | TruncateStreamBytesMutation;
++  | TruncateStreamBytesMutation
++  | AppendAttachmentDataMutation
++  | TruncateAttachmentDataMutation
++  | AppendImageSamplesMutation
++  | TruncateImageSamplesMutation;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs
+@@ -8,7 +8,8 @@
+ //! with the retained COS lanes' object/dict/trailer edits kept as they were.
+ 
+ use crate::standards::v1_7::subsets::base::schema::diff::{PdfDiff, PdfPageBox};
+-use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfObject, PdfPage, PdfSnapshot};
++use crate::standards::v1_7::subsets::base::schema::snapshot::{ObjRef, PdfImage, PdfImageBody, PdfObject, PdfPage, PdfPending, PdfSnapshot};
++use std::collections::HashMap;
+ use semio_framework_value::{DslValue, FromValue, ToValue};
+ use semio_plugin::{Fault, FaultCode, FaultOrigin};
+ use semio_s_artifact_stdio_contract::editing::{EditRules, EntityRule, InsertRule, RemoveRule, Selector, SnapshotEditEvent};
+@@ -35,6 +36,10 @@
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_attachment_data;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_image_samples;
++pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+ pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+@@ -99,6 +104,10 @@
+ pub use set_page_content::{PdfContentSplice, SetPageContent};
+ pub use truncate_stream_bytes::TruncateStreamBytes;
+ pub use append_stream_bytes::AppendStreamBytes;
++pub use append_attachment_data::AppendAttachmentData;
++pub use truncate_attachment_data::TruncateAttachmentData;
++pub use append_image_samples::AppendImageSamples;
++pub use truncate_image_samples::TruncateImageSamples;
+ pub use set_page_rotation::SetPageRotation;
+ pub use set_page_box::SetPageBox;
+ pub use set_page_user_unit::SetPageUserUnit;
+@@ -218,6 +227,10 @@
+     SetPageAttributes(SetPageAttributes),
+     AppendStreamBytes(AppendStreamBytes),
+     TruncateStreamBytes(TruncateStreamBytes),
++    AppendAttachmentData(AppendAttachmentData),
++    TruncateAttachmentData(TruncateAttachmentData),
++    AppendImageSamples(AppendImageSamples),
++    TruncateImageSamples(TruncateImageSamples),
+ }
+ mod history_target {
+ //! 🎯 Exact borrowed Store conflict paths for the PDF mutation vocabulary.
+@@ -356,6 +369,10 @@
+             Self::ReplacePage(operation) => [Some(Index(operation.index)), None],
+             Self::TruncateStreamBytes(operation) => [Some(Reference(operation.id.num, operation.id.gen)), None],
+             Self::AppendStreamBytes(operation) => [Some(Reference(operation.id.num, operation.id.gen)), None],
++            Self::AppendAttachmentData(operation) => [Some(Text(&operation.id)), None],
++            Self::TruncateAttachmentData(operation) => [Some(Text(&operation.id)), None],
++            Self::AppendImageSamples(operation) => [Some(Text(&operation.id)), None],
++            Self::TruncateImageSamples(operation) => [Some(Text(&operation.id)), None],
+             Self::SetPageAttributes(operation) => [Some(Index(operation.index)), None],
+         }
+     }
+@@ -633,26 +650,71 @@
+ /// 📏️ The largest run of stream bytes one operation carries; with its inverse it stays below the backbone bound.
+ pub const PDF_PIECE_BYTES: usize = 110_000;
+ 
+-/// 🧩️ `mutations` against `snapshot` with every stream above `piece` bytes travelling as several operations of the same edit: an insertion
+-/// creates the object with its first piece and appends the rest, a removal cuts the pieces from the end and removes what is left. Object
+-/// removals come after every other operation of the edit, so whatever drops a reference has done so before the first byte is cut.
++/// 🧩️ `mutations` against `snapshot` with every stream, attachment and picture above `piece` bytes travelling as several operations of the
++/// same edit: an insertion creates the item with its first piece and appends the rest, a removal cuts the pieces from the end and removes
++/// what is left. Removals of large items and of objects come after every other operation of the edit, so whatever drops a reference has done
++/// so before the first byte is cut.
+ pub fn in_pieces(snapshot: &PdfSnapshot, mutations: Vec<PdfMutation>, piece: usize) -> Vec<PdfMutation> {
+     let held = |id: ObjRef| snapshot.objects.iter().position(|object| object.id == id);
++    let mut files: HashMap<String, usize> = snapshot.embedded_files.iter().map(|file| (file.id.clone(), file.data.len())).collect();
++    let mut images: HashMap<String, usize> = snapshot.images.iter().map(|image| (image.id.clone(), sample_length(image))).collect();
+     let mut pieces = Vec::with_capacity(mutations.len());
+     let mut removals = Vec::new();
+     for mutation in mutations {
+         match mutation {
++            PdfMutation::SetEmbeddedFile(set) => {
++                let id = set.file.id.clone();
++                take_removal(&mut pieces, &mut removals, |removal| matches!(removal, PdfMutation::RemoveEmbeddedFile(remove) if remove.id == id) || matches!(removal, PdfMutation::TruncateAttachmentData(cut) if cut.id == id));
++                let length = set.file.data.len();
++                match files.insert(id.clone(), length) {
++                    Some(previous) if previous > piece || length > piece => {
++                        let at = snapshot.embedded_files.iter().position(|file| file.id == id);
++                        cuts(previous, piece, |length| pieces.push(PdfMutation::TruncateAttachmentData(TruncateAttachmentData { id: id.clone(), length })));
++                        pieces.push(PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id }));
++                        file_in_pieces(&mut pieces, SetEmbeddedFile { index: at.or(set.index), ..set }, piece);
++                    }
++                    _ => file_in_pieces(&mut pieces, set, piece),
++                }
++            }
++            PdfMutation::RemoveEmbeddedFile(remove) => match files.remove(&remove.id) {
++                Some(length) if length > piece => {
++                    cuts(length, piece, |length| removals.push(PdfMutation::TruncateAttachmentData(TruncateAttachmentData { id: remove.id.clone(), length })));
++                    removals.push(PdfMutation::RemoveEmbeddedFile(remove));
++                }
++                _ => pieces.push(PdfMutation::RemoveEmbeddedFile(remove)),
++            },
++            PdfMutation::SetImage(set) => {
++                let id = set.image.id.clone();
++                take_removal(&mut pieces, &mut removals, |removal| matches!(removal, PdfMutation::RemoveImage(remove) if remove.id == id) || matches!(removal, PdfMutation::TruncateImageSamples(cut) if cut.id == id));
++                let length = sample_length(&set.image);
++                match images.insert(id.clone(), length) {
++                    Some(previous) if previous > piece || length > piece => {
++                        let at = snapshot.images.iter().position(|image| image.id == id);
++                        cuts(previous, piece, |length| pieces.push(PdfMutation::TruncateImageSamples(TruncateImageSamples { id: id.clone(), length })));
++                        pieces.push(PdfMutation::RemoveImage(RemoveImage { id }));
++                        image_in_pieces(&mut pieces, SetImage { index: at.or(set.index), ..set }, piece);
++                    }
++                    _ => image_in_pieces(&mut pieces, set, piece),
++                }
++            }
++            PdfMutation::RemoveImage(remove) => match images.remove(&remove.id) {
++                Some(length) if length > piece => {
++                    cuts(length, piece, |length| removals.push(PdfMutation::TruncateImageSamples(TruncateImageSamples { id: remove.id.clone(), length })));
++                    removals.push(PdfMutation::RemoveImage(remove));
++                }
++                _ => pieces.push(PdfMutation::RemoveImage(remove)),
++            },
+             PdfMutation::InsertObject(insert) => insert_in_pieces(&mut pieces, insert, piece),
+             PdfMutation::RemoveObject(remove) => {
+                 if let Some(at) = held(remove.id) {
+-                    cut_in_pieces(&mut removals, remove.id, &snapshot.objects[at].value, piece);
++                    cuts(stream_length(&snapshot.objects[at].value), piece, |length| removals.push(PdfMutation::TruncateStreamBytes(TruncateStreamBytes { id: remove.id, length })));
+                 }
+                 removals.push(PdfMutation::RemoveObject(remove));
+             }
+             PdfMutation::SetObjectValue(set) if stream_length(&set.value) > piece || held(set.id).is_some_and(|at| stream_length(&snapshot.objects[at].value) > piece) => {
+                 let at = held(set.id);
+                 if let Some(at) = at {
+-                    cut_in_pieces(&mut pieces, set.id, &snapshot.objects[at].value, piece);
++                    cuts(stream_length(&snapshot.objects[at].value), piece, |length| pieces.push(PdfMutation::TruncateStreamBytes(TruncateStreamBytes { id: set.id, length })));
+                     pieces.push(PdfMutation::RemoveObject(RemoveObject { id: set.id, admitted_stream_roles: None }));
+                 }
+                 insert_in_pieces(&mut pieces, InsertObject { id: set.id, value: set.value, index: at.or(set.index), admitted_stream_roles: set.admitted_stream_roles }, piece);
+@@ -662,6 +724,59 @@
+     }
+     pieces.extend(removals);
+     pieces
++}
++
++/// ⏪️ Brings the postponed removal of an item forward when the same edit sets that item again.
++fn take_removal(pieces: &mut Vec<PdfMutation>, removals: &mut Vec<PdfMutation>, of_item: impl Fn(&PdfMutation) -> bool) {
++    let (earlier, later): (Vec<_>, Vec<_>) = std::mem::take(removals).into_iter().partition(of_item);
++    pieces.extend(earlier);
++    *removals = later;
++}
++
++/// 🔢️ The lengths a sequence of `length` bytes is cut to, from the end, until at most one piece is left.
++fn cuts(mut length: usize, piece: usize, mut cut: impl FnMut(usize)) {
++    while length > piece {
++        length -= (length - piece).min(piece);
++        cut(length);
++    }
++}
++
++fn sample_length(image: &PdfImage) -> usize {
++    match &image.body {
++        PdfImageBody::Samples { packed } => packed.len(),
++        PdfImageBody::Artifact { .. } => 0,
++    }
++}
++
++/// 🔏️ The mark an item carries while `whole` is arriving in pieces.
++fn awaiting(whole: &[u8]) -> PdfPending {
++    PdfPending { length: whole.len(), digest: append_stream_bytes::stream_digest(whole) }
++}
++
++fn file_in_pieces(pieces: &mut Vec<PdfMutation>, set: SetEmbeddedFile, piece: usize) {
++    if set.file.data.len() <= piece || set.file.pending.is_some() {
++        return pieces.push(PdfMutation::SetEmbeddedFile(set));
++    }
++    let SetEmbeddedFile { mut file, index } = set;
++    let data = std::mem::take(&mut file.data);
++    file.pending = Some(awaiting(&data));
++    file.data = data[..piece].to_vec();
++    let id = file.id.clone();
++    pieces.push(PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file, index }));
++    pieces.extend(data[piece..].chunks(piece).enumerate().map(|(part, bytes)| PdfMutation::AppendAttachmentData(AppendAttachmentData { id: id.clone(), offset: piece * (part + 1), bytes: bytes.to_vec() })));
++}
++
++fn image_in_pieces(pieces: &mut Vec<PdfMutation>, set: SetImage, piece: usize) {
++    if sample_length(&set.image) <= piece || set.image.pending.is_some() {
++        return pieces.push(PdfMutation::SetImage(set));
++    }
++    let SetImage { mut image, index } = set;
++    let PdfImageBody::Samples { packed } = std::mem::replace(&mut image.body, PdfImageBody::Samples { packed: Vec::new() }) else { return };
++    image.pending = Some(awaiting(&packed));
++    image.body = PdfImageBody::Samples { packed: packed[..piece].to_vec() };
++    let id = image.id.clone();
++    pieces.push(PdfMutation::SetImage(SetImage { image, index }));
++    pieces.extend(packed[piece..].chunks(piece).enumerate().map(|(part, bytes)| PdfMutation::AppendImageSamples(AppendImageSamples { id: id.clone(), offset: piece * (part + 1), bytes: bytes.to_vec() })));
+ }
+ 
+ fn stream_length(value: &PdfObject) -> usize {
+@@ -681,14 +796,6 @@
+     let id = insert.id;
+     pieces.push(PdfMutation::InsertObject(InsertObject { value, ..insert }));
+     pieces.extend(data[piece..].chunks(piece).enumerate().map(|(part, bytes)| PdfMutation::AppendStreamBytes(AppendStreamBytes { id, offset: piece * (part + 1), bytes: bytes.to_vec() })));
+-}
+-
+-fn cut_in_pieces(pieces: &mut Vec<PdfMutation>, id: ObjRef, value: &PdfObject, piece: usize) {
+-    let mut length = stream_length(value);
+-    while length > piece {
+-        length -= (length - piece).min(piece);
+-        pieces.push(PdfMutation::TruncateStreamBytes(TruncateStreamBytes { id, length }));
+-    }
+ }
+ 
+ /// 🏷️ A keyed document lane edited at `/<index>/<key field>` or as a whole row: an item whose key changed keeps its position under the new key,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/🦀️.rs
+@@ -35,13 +35,17 @@
+         PdfMutation::ReplacePage(replace_page::ReplacePage { index: 0, page: PdfPage::new(10.0, 20.0) }),
+         PdfMutation::SetPageContent(SetPageContent::over(&base, 0, pdf_content([PdfOp::Save, PdfOp::Restore]))),
+         PdfMutation::SetPageAttributes(SetPageAttributes { index: 0, attributes: PdfPageAttributes { thumbnail: Some("Im1".into()), duration: Some(2.0), ..PdfPageAttributes::default() } }),
++        PdfMutation::AppendAttachmentData(AppendAttachmentData { id: "notes".into(), offset: 4, bytes: vec![0, 1, 254, 255] }),
++        PdfMutation::TruncateAttachmentData(TruncateAttachmentData { id: "notes".into(), length: 4 }),
++        PdfMutation::AppendImageSamples(AppendImageSamples { id: "Im1".into(), offset: 2, bytes: vec![128, 255] }),
++        PdfMutation::TruncateImageSamples(TruncateImageSamples { id: "Im1".into(), length: 2 }),
+     ]
+ }
+ 
+ #[test]
+ fn every_kind_is_declared_once_in_declaration_order() {
+     let kinds = pdf_mutation_kinds();
+-    assert_eq!(kinds.len(), 64);
++    assert_eq!(kinds.len(), 68);
+     assert_eq!(kinds.len(), text::TEXT_OPCODE_REGISTRY.len());
+     let mut seen = std::collections::HashSet::new();
+     for (descriptor, (pascal, _)) in kinds.iter().zip(text::TEXT_OPCODE_REGISTRY) {
+@@ -191,6 +195,14 @@
+         PdfMutation::TruncateStreamBytes(cut) => format!("truncate-stream-bytes:{}", cut.length),
+         PdfMutation::InsertObject(_) => "insert-object".into(),
+         PdfMutation::RemoveObject(_) => "remove-object".into(),
++        PdfMutation::AppendAttachmentData(append) => format!("append-attachment-data:{}:{}", append.offset, append.bytes.len()),
++        PdfMutation::TruncateAttachmentData(cut) => format!("truncate-attachment-data:{}", cut.length),
++        PdfMutation::AppendImageSamples(append) => format!("append-image-samples:{}:{}", append.offset, append.bytes.len()),
++        PdfMutation::TruncateImageSamples(cut) => format!("truncate-image-samples:{}", cut.length),
++        PdfMutation::SetEmbeddedFile(_) => "set-embedded-file".into(),
++        PdfMutation::RemoveEmbeddedFile(_) => "remove-embedded-file".into(),
++        PdfMutation::SetImage(_) => "set-image".into(),
++        PdfMutation::RemoveImage(_) => "remove-image".into(),
+         other => panic!("unexpected piece {other:?}"),
+     }
+ }
+@@ -321,3 +333,144 @@
+     assert!(matches!(edit.first(), Some(PdfMutation::SetLanguage(_))));
+     assert!(matches!(edit.last(), Some(PdfMutation::RemoveObject(_))));
+ }
++
++fn content(length: usize) -> Vec<u8> {
++    (0..length).map(|at| (at * 31 % 251) as u8).collect()
++}
++
++fn attach(length: usize) -> PdfMutation {
++    PdfMutation::SetEmbeddedFile(SetEmbeddedFile { file: PdfEmbeddedFile { id: "big".into(), file_name: "big.bin".into(), description: None, mime_type: None, data: content(length), creation_date: None, modification_date: None, relationship: None, listed: true, pending: None }, index: None })
++}
++
++fn picture(width: u32, height: u32, samples: Vec<u8>) -> PdfMutation {
++    PdfMutation::SetImage(SetImage { image: PdfImage::rgb8("Big", width, height, samples), index: None })
++}
++
++fn paint() -> PdfMutation {
++    PdfMutation::AppendPageContent(AppendPageContent { index: 0, content: vec![PdfOp::Save, PdfOp::Transform { matrix: [10.0, 0.0, 0.0, 10.0, 0.0, 0.0] }, PdfOp::PaintXObject { name: "Big".into() }, PdfOp::Restore].into() })
++}
++
++fn exported(snapshot: &PdfSnapshot) -> Vec<u8> {
++    crate::standards::v1_7::subsets::base::io::export::encode_pdf(snapshot).expect("export")
++}
++
++/// 🧹️ `snapshot` as it reads once everything incomplete is gone.
++fn without_pending(snapshot: &PdfSnapshot) -> PdfSnapshot {
++    let mut settled = snapshot.clone();
++    settled.embedded_files.retain(|file| file.pending.is_none());
++    settled.images.retain(|image| image.pending.is_none());
++    settled
++}
++
++#[test]
++fn the_content_piece_corpus_names_the_operations_of_an_edit() {
++    let corpus: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🗂️content-pieces.json")).expect("content piece corpus");
++    let piece = corpus["piece"].as_u64().expect("piece") as usize;
++    let names = |value: &serde_json::Value| value.as_array().expect("names").iter().map(|name| name.as_str().expect("name").to_string()).collect::<Vec<_>>();
++    let hex = |bytes: &[u8]| bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>();
++    for case in corpus["cases"].as_array().expect("cases").iter().chain(corpus["large"].as_array().expect("large")) {
++        let digest = append_stream_bytes::stream_digest(&content(case["length"].as_u64().expect("length") as usize));
++        assert_eq!(hex(&digest), case["sha256"].as_str().expect("digest"), "{}", case["id"]);
++    }
++    for case in corpus["cases"].as_array().expect("cases") {
++        let length = case["length"].as_u64().expect("length") as usize;
++        let lanes = [
++            ("attachment", attach(length), PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id: "big".into() })),
++            ("image", PdfMutation::SetImage(SetImage { image: PdfImage::gray8("Big", length as u32, 1, content(length)), index: None }), PdfMutation::RemoveImage(RemoveImage { id: "Big".into() })),
++        ];
++        for (lane, set, remove) in lanes {
++            let inserted = in_pieces(&PdfSnapshot::default(), vec![set.clone()], piece);
++            assert_eq!(inserted.iter().map(piece_name).collect::<Vec<_>>(), names(&case[lane]["insert"]), "{} {lane}", case["id"]);
++            let mut held = PdfSnapshot::default();
++            run(&mut held, &inserted);
++            assert!(!held.holds_pending(), "{} {lane}", case["id"]);
++            let removed = in_pieces(&held, vec![remove], piece);
++            assert_eq!(removed.iter().map(piece_name).collect::<Vec<_>>(), names(&case[lane]["remove"]), "{} {lane}", case["id"]);
++            let rewritten = in_pieces(&held, vec![set], piece);
++            assert_eq!(rewritten.iter().map(piece_name).collect::<Vec<_>>(), names(&case[lane]["rewrite"]), "{} {lane}", case["id"]);
++        }
++    }
++}
++
++#[test]
++fn large_attachments_and_pictures_are_stored_undone_redone_and_exported_byte_for_byte() {
++    let base = text_document(&[(200.0, 100.0, "Semio")]);
++    let edits = [
++        ("1 MiB attachment", vec![attach(1 << 20)], PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id: "big".into() })),
++        ("8 MiB attachment", vec![attach(8 << 20)], PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id: "big".into() })),
++        ("3 MiB picture", vec![picture(1024, 1024, content(3 << 20)), paint()], PdfMutation::RemoveImage(RemoveImage { id: "Big".into() })),
++    ];
++    for (name, edit, remove) in edits {
++        let edit = in_pieces(&base, edit, PDF_PIECE_BYTES);
++        let mut done = base.clone();
++        let undo = run(&mut done, &edit);
++        assert!(!done.holds_pending(), "{name}");
++        let file = exported(&done);
++        assert_ne!(file, exported(&base), "{name}");
++        let mut undone = done.clone();
++        run(&mut undone, &undo);
++        assert_eq!(undone, base, "undo of {name}");
++        assert_eq!(exported(&undone), exported(&base), "undo export of {name}");
++        run(&mut undone, &edit);
++        assert_eq!(undone, done, "redo of {name}");
++        assert_eq!(exported(&undone), file, "redo export of {name}");
++        let removal = in_pieces(&done, vec![remove], PDF_PIECE_BYTES);
++        let mut removed = done.clone();
++        let restore = run(&mut removed, &removal);
++        assert!(removed.embedded_files.is_empty() && removed.images.is_empty(), "removal of {name}");
++        run(&mut removed, &restore);
++        assert_eq!(removed, done, "undo of the removal of {name}");
++    }
++    let mut attached = base.clone();
++    run(&mut attached, &in_pieces(&base, vec![attach(1 << 20)], PDF_PIECE_BYTES));
++    let reread = crate::standards::v1_7::subsets::base::io::import::decode_pdf(&exported(&attached)).expect("reread");
++    assert_eq!(reread.embedded_files[0].data, content(1 << 20));
++}
++
++/// 🚧️ LAW: at every cut of an insertion and of a removal the item is whole, gone, or incomplete and written to no file, and an incomplete one can be deleted and brought back.
++#[test]
++fn an_incomplete_attachment_or_picture_is_absent_and_deletable_at_every_cut() {
++    let base = text_document(&[(200.0, 100.0, "Semio")]);
++    let length = 3 * PDF_PIECE_BYTES + 3;
++    let items = [
++        (vec![attach(length)], PdfMutation::RemoveEmbeddedFile(RemoveEmbeddedFile { id: "big".into() })),
++        (vec![picture(length as u32 / 3, 1, content(length)), paint()], PdfMutation::RemoveImage(RemoveImage { id: "Big".into() })),
++    ];
++    for (edit, remove) in items {
++        let insertion = in_pieces(&base, edit, PDF_PIECE_BYTES);
++        let mut done = base.clone();
++        run(&mut done, &insertion);
++        let removal = in_pieces(&done, vec![remove.clone()], PDF_PIECE_BYTES);
++        for (start, edit) in [(&base, &insertion), (&done, &removal)] {
++            let mut torn = start.clone();
++            for mutation in edit {
++                apply_pdf_mutation(&mut torn, mutation);
++                if !torn.holds_pending() {
++                    continue;
++                }
++                assert_eq!(exported(&torn), exported(&without_pending(&torn)), "{}", piece_name(mutation));
++                if std::ptr::eq(start, &base) {
++                    assert_eq!(exported(&torn), exported(&base), "{}", piece_name(mutation));
++                }
++                let deletion = in_pieces(&torn, vec![remove.clone()], PDF_PIECE_BYTES);
++                let mut deleted = torn.clone();
++                let restore = run(&mut deleted, &deletion);
++                assert!(!deleted.holds_pending(), "{}", piece_name(mutation));
++                run(&mut deleted, &restore);
++                assert_eq!(deleted, torn, "{}", piece_name(mutation));
++            }
++        }
++    }
++}
++
++#[test]
++fn a_piece_made_for_another_state_is_refused() {
++    use protocol::ColdMutation;
++    let insertion = in_pieces(&PdfSnapshot::default(), vec![attach(2 * PDF_PIECE_BYTES + 5)], PDF_PIECE_BYTES);
++    let mut torn = PdfSnapshot::default();
++    apply_pdf_mutation(&mut torn, &insertion[0]);
++    assert!(ColdMutation::inverse(&insertion[2], &torn).expect("inverse").is_empty(), "a skipped piece changes nothing");
++    apply_pdf_mutation(&mut torn, &insertion[1]);
++    let wrong = PdfMutation::AppendAttachmentData(AppendAttachmentData { id: "big".into(), offset: 2 * PDF_PIECE_BYTES, bytes: vec![0; 5] });
++    assert!(ColdMutation::inverse(&wrong, &torn).expect("inverse").is_empty(), "a wrong last piece changes nothing");
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/📜️content-pieces-oracle.py
+@@ -0,0 +1,36 @@
++# 📜️ Third-party check of the attachment and picture piece corpus: a splitter written from the rule alone names the same operations, putting the pieces together gives the content, and hashlib agrees on every digest.
++import hashlib
++import json
++import pathlib
++
++corpus = json.loads((pathlib.Path(__file__).parent / "🗂️content-pieces.json").read_text(encoding="utf-8"))
++piece = corpus["piece"]
++content = lambda length: bytes(at * 31 % 251 for at in range(length))
++
++
++def cuts(kind, length):
++    names = []
++    while length > piece:
++        length -= min(length - piece, piece)
++        names.append(f"truncate-{kind}:{length}")
++    return names
++
++
++for case in corpus["cases"]:
++    length = case["length"]
++    whole = content(length)
++    assert hashlib.sha256(whole).hexdigest() == case["sha256"], case["id"]
++    for lane, kind, setter, remover in [("attachment", "attachment-data", "set-embedded-file", "remove-embedded-file"), ("image", "image-samples", "set-image", "remove-image")]:
++        held = whole[:piece]
++        insert = [setter]
++        for offset in range(piece, length, piece):
++            held += whole[offset : offset + piece]
++            insert.append(f"append-{kind}:{offset}:{len(whole[offset : offset + piece])}")
++        assert held == whole, case["id"]
++        remove = cuts(kind, length) + [remover]
++        assert insert == case[lane]["insert"], case["id"]
++        assert remove == case[lane]["remove"], case["id"]
++        assert (remove if length > piece else []) + insert == case[lane]["rewrite"], case["id"]
++for case in corpus["large"]:
++    assert hashlib.sha256(content(case["length"])).hexdigest() == case["sha256"], case["id"]
++print(f"{len(corpus['cases'])} splitting cases and {len(corpus['large'])} digests agree")
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧪️tests/🧫️fixtures/🗂️content-pieces.json
+@@ -0,0 +1,140 @@
++{
++  "piece": 4,
++  "pattern": "byte i is i * 31 mod 251",
++  "cases": [
++    {
++      "id": "content-within-one-piece-travels-whole",
++      "length": 4,
++      "sha256": "0828fbe8068521d9003508f0b4015c9c2d3d86008a49a8ff12c1677104837871",
++      "attachment": {
++        "insert": [
++          "set-embedded-file"
++        ],
++        "remove": [
++          "remove-embedded-file"
++        ],
++        "rewrite": [
++          "set-embedded-file"
++        ]
++      },
++      "image": {
++        "insert": [
++          "set-image"
++        ],
++        "remove": [
++          "remove-image"
++        ],
++        "rewrite": [
++          "set-image"
++        ]
++      }
++    },
++    {
++      "id": "the-last-piece-may-be-short",
++      "length": 10,
++      "sha256": "85906e1c4e3a60fab115e4396fa0c77d02eb400ec51cbb5f6034ada84c7046ab",
++      "attachment": {
++        "insert": [
++          "set-embedded-file",
++          "append-attachment-data:4:4",
++          "append-attachment-data:8:2"
++        ],
++        "remove": [
++          "truncate-attachment-data:6",
++          "truncate-attachment-data:4",
++          "remove-embedded-file"
++        ],
++        "rewrite": [
++          "truncate-attachment-data:6",
++          "truncate-attachment-data:4",
++          "remove-embedded-file",
++          "set-embedded-file",
++          "append-attachment-data:4:4",
++          "append-attachment-data:8:2"
++        ]
++      },
++      "image": {
++        "insert": [
++          "set-image",
++          "append-image-samples:4:4",
++          "append-image-samples:8:2"
++        ],
++        "remove": [
++          "truncate-image-samples:6",
++          "truncate-image-samples:4",
++          "remove-image"
++        ],
++        "rewrite": [
++          "truncate-image-samples:6",
++          "truncate-image-samples:4",
++          "remove-image",
++          "set-image",
++          "append-image-samples:4:4",
++          "append-image-samples:8:2"
++        ]
++      }
++    },
++    {
++      "id": "a-whole-number-of-pieces",
++      "length": 12,
++      "sha256": "23f57919ea5f83ecc361ba3897286f66dc263ec5110e11aac79850949d606d8c",
++      "attachment": {
++        "insert": [
++          "set-embedded-file",
++          "append-attachment-data:4:4",
++          "append-attachment-data:8:4"
++        ],
++        "remove": [
++          "truncate-attachment-data:8",
++          "truncate-attachment-data:4",
++          "remove-embedded-file"
++        ],
++        "rewrite": [
++          "truncate-attachment-data:8",
++          "truncate-attachment-data:4",
++          "remove-embedded-file",
++          "set-embedded-file",
++          "append-attachment-data:4:4",
++          "append-attachment-data:8:4"
++        ]
++      },
++      "image": {
++        "insert": [
++          "set-image",
++          "append-image-samples:4:4",
++          "append-image-samples:8:4"
++        ],
++        "remove": [
++          "truncate-image-samples:8",
++          "truncate-image-samples:4",
++          "remove-image"
++        ],
++        "rewrite": [
++          "truncate-image-samples:8",
++          "truncate-image-samples:4",
++          "remove-image",
++          "set-image",
++          "append-image-samples:4:4",
++          "append-image-samples:8:4"
++        ]
++      }
++    }
++  ],
++  "large": [
++    {
++      "id": "one-mebibyte",
++      "length": 1048576,
++      "sha256": "3617860390ce98fe34c1bb89382ea7122d3b6890069e30a078892492ba0c774d"
++    },
++    {
++      "id": "a-three-mebibyte-picture",
++      "length": 3145728,
++      "sha256": "a588dc6a4320586d9363c40a5ed9dc085f2a9c4c54151e63d59c2887eb8cd19f"
++    },
++    {
++      "id": "the-largest-attachment",
++      "length": 8388608,
++      "sha256": "a6a7387ed918a4fe3e11b7ffa8055ba6a1dfccb86e4f64df283ed832b9fe0ad2"
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🔗️.graphql
+@@ -0,0 +1,5 @@
++# 🪚️ Direct truncate-image-samples GraphQL payload.
++input TruncateImageSamplesMutationInput {
++  id: String
++  length: Int
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples",
++  "semanticKind": "truncate-image-samples",
++  "displayName": "Truncate Image Samples",
++  "emoji": "🪚️",
++  "aggregateVariant": "TruncateImageSamples",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "truncate-image-samples",
++  "binaryTag": 67,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🛰️.proto
+@@ -0,0 +1,8 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.truncate_image_samples;
++
++// 🪚️ Direct truncate-image-samples protobuf payload.
++message TruncateImageSamplesMutation {
++  string id = 1;
++  uint64 length = 2;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🟦️.ts
+@@ -0,0 +1,6 @@
++/** 🪚️ Direct truncate-image-samples TypeScript payload. */
++export interface TruncateImageSamplesMutation {
++  mutation: 'truncateImageSamples';
++  id: string;
++  length: number;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🦀️.rs
+@@ -0,0 +1,69 @@
++//! 🪚️ Authoritative PDF mutation payload, diff, inverse, and tests for `truncate-image-samples`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++use super::append_attachment_data::truncated;
++use super::append_image_samples::AppendImageSamples;
++
++//#region 🔖️Mutation
++/// 🪚️ Keeps the first `length` sample bytes of image `id` and marks it incomplete, so it counts as absent from the first cut on.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct TruncateImageSamples {
++    pub id: String,
++    pub length: usize,
++}
++
++impl TruncateImageSamples {
++    fn held<'a>(&self, base: &'a PdfSnapshot) -> Result<(&'a PdfImage, &'a [u8]), (&'static str, &'static str)> {
++        let Some(item) = base.images.iter().find(|item| item.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let bytes: Result<&[u8], (&'static str, &'static str)> = match &item.body { PdfImageBody::Samples { packed } => Ok(packed), PdfImageBody::Artifact { .. } => Err(("mutation.target-mismatch", "holds no samples")) };
++        bytes.map(|bytes| (item, bytes))
++    }
++
++    /// 🪓️ The cut item and the bytes cut off, `Ok(None)` when it already ends there.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<(PdfImage, Vec<u8>)>, (&'static str, &'static str)> {
++        let (item, held) = self.held(base)?;
++        let mark = truncated(held, item.pending.as_ref(), self.length).map_err(|detail| ("mutation.target-mismatch", detail))?;
++        Ok(mark.map(|pending| (PdfImage { body: PdfImageBody::Samples { packed: held[..self.length].to_vec() }, pending: Some(pending), ..item.clone() }, held[self.length..].to_vec())))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for TruncateImageSamples
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<TruncateImageSamples> + From<AppendImageSamples>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "truncate", entity: "image-samples", kind: "truncate-image-samples", record: "Truncate" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Truncate bytes of image {}", self.id), &format!("Bytes von Bild {} kürzen", self.id))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![self.id.clone()]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for TruncateImageSamples
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<TruncateImageSamples> + From<AppendImageSamples>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some((next, _))) => diff::outcome_over(base, diff::diff_set_image(base, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Image {} {detail}.", self.id), [self.id.clone()]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some((_, bytes))) => vec![Op::from(AppendImageSamples { id: self.id.clone(), offset: self.length, bytes })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🧬️schema/🔣️.json
+@@ -0,0 +1,52 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-image-samples/schema.json",
++  "title": "TruncateImageSamples",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "length"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "truncateImageSamples",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "type": "string",
++      "x-semio-ui": {
++        "label": {
++          "en": "Image",
++          "de": "Bild"
++        },
++        "description": {
++          "en": "Identity of the image.",
++          "de": "Kennung des Bildes."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "length": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Length",
++          "de": "Länge"
++        },
++        "description": {
++          "en": "Number of bytes kept.",
++          "de": "Anzahl der behaltenen Bytes."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🔗️.graphql
+@@ -0,0 +1,6 @@
++# 🪢️ Direct append-attachment-data GraphQL payload.
++input AppendAttachmentDataMutationInput {
++  id: String
++  offset: Int
++  bytes: String
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data",
++  "semanticKind": "append-attachment-data",
++  "displayName": "Append Attachment Data",
++  "emoji": "🪢️",
++  "aggregateVariant": "AppendAttachmentData",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "append-attachment-data",
++  "binaryTag": 64,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🛰️.proto
+@@ -0,0 +1,9 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.append_attachment_data;
++
++// 🪢️ Direct append-attachment-data protobuf payload.
++message AppendAttachmentDataMutation {
++  string id = 1;
++  uint64 offset = 2;
++  bytes bytes = 3;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🟦️.ts
+@@ -0,0 +1,7 @@
++/** 🪢️ Direct append-attachment-data TypeScript payload. */
++export interface AppendAttachmentDataMutation {
++  mutation: 'appendAttachmentData';
++  id: string;
++  offset: number;
++  bytes: Uint8Array;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🦀️.rs
+@@ -0,0 +1,101 @@
++//! 🪢️ Authoritative PDF mutation payload, diff, inverse, and tests for `append-attachment-data`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++use super::append_stream_bytes::stream_digest;
++use super::truncate_attachment_data::TruncateAttachmentData;
++
++//#region 🔖️Mutation
++/// 🧷️ What an incomplete byte sequence holds after one piece: the bytes and the mark it still waits under, `None` once complete.
++pub type Appended = Option<(Vec<u8>, Option<PdfPending>)>;
++
++/// 🪡️ `bytes` put at `offset` behind `held`: `Ok(None)` when they are already there; the piece that completes the sequence checks its digest.
++pub fn appended(held: &[u8], pending: Option<&PdfPending>, offset: usize, bytes: &[u8]) -> Result<Appended, &'static str> {
++    if held.get(offset..offset.saturating_add(bytes.len())) == Some(bytes) {
++        return Ok(None);
++    }
++    let Some(pending) = pending else { return Err("is complete") };
++    if held.len() != offset {
++        return Err("changed since this piece was made");
++    }
++    let next = [held, bytes].concat();
++    if next.len() < pending.length {
++        Ok(Some((next, Some(pending.clone()))))
++    } else if next.len() == pending.length && stream_digest(&next) == pending.digest {
++        Ok(Some((next, None)))
++    } else {
++        Err("does not complete to the announced bytes")
++    }
++}
++
++/// ✂️ The mark a sequence waits under once `held` is cut to `length` bytes, `Ok(None)` when it already ends there.
++pub fn truncated(held: &[u8], pending: Option<&PdfPending>, length: usize) -> Result<Option<PdfPending>, &'static str> {
++    if length >= held.len() {
++        return if length == held.len() { Ok(None) } else { Err("is shorter than the cut") };
++    }
++    Ok(Some(pending.cloned().unwrap_or_else(|| PdfPending { length: held.len(), digest: stream_digest(held) })))
++}
++
++/// 🪢️ The next piece of an incomplete attachment: `bytes` go to the end of the `offset` bytes attachment `id` holds.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct AppendAttachmentData {
++    pub id: String,
++    pub offset: usize,
++    #[value(with="pack::value::bytes", serialize_controlled_with="pack::value::bytes::to_value_controlled", deserialize_controlled_with="pack::value::bytes::from_value_controlled", retire_with="std::mem::drop")]
++    pub bytes: Vec<u8>,
++}
++
++impl AppendAttachmentData {
++    fn held<'a>(&self, base: &'a PdfSnapshot) -> Result<(&'a PdfEmbeddedFile, &'a [u8]), (&'static str, &'static str)> {
++        let Some(item) = base.embedded_files.iter().find(|item| item.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let bytes: Result<&[u8], (&'static str, &'static str)> = Ok(&item.data);
++        bytes.map(|bytes| (item, bytes))
++    }
++
++    /// 🧩️ The item after this piece, `Ok(None)` when it already holds it.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<PdfEmbeddedFile>, (&'static str, &'static str)> {
++        let (item, held) = self.held(base)?;
++        let next = appended(held, item.pending.as_ref(), self.offset, &self.bytes).map_err(|detail| ("mutation.target-mismatch", detail))?;
++        Ok(next.map(|(bytes, pending)| PdfEmbeddedFile { data: bytes, pending: pending, ..item.clone() }))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for AppendAttachmentData
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<AppendAttachmentData> + From<TruncateAttachmentData>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "append", entity: "attachment-data", kind: "append-attachment-data", record: "Append" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Append bytes to attachment {}", self.id), &format!("Bytes an Anlage {} anhängen", self.id))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![self.id.clone()]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for AppendAttachmentData
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<AppendAttachmentData> + From<TruncateAttachmentData>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some(next)) => diff::outcome_over(base, diff::diff_set_embedded_file(base, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Attachment {} {detail}.", self.id), [self.id.clone()]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some(_)) => vec![Op::from(TruncateAttachmentData { id: self.id.clone(), length: self.offset })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🧬️schema/🔣️.json
+@@ -0,0 +1,70 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-attachment-data/schema.json",
++  "title": "AppendAttachmentData",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "offset",
++    "bytes"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "appendAttachmentData",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "type": "string",
++      "x-semio-ui": {
++        "label": {
++          "en": "Attachment",
++          "de": "Anlage"
++        },
++        "description": {
++          "en": "Identity of the attachment.",
++          "de": "Kennung der Anlage."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "offset": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Offset",
++          "de": "Versatz"
++        },
++        "description": {
++          "en": "Number of bytes already held.",
++          "de": "Anzahl der bereits enthaltenen Bytes."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    },
++    "bytes": {
++      "type": "string",
++      "contentEncoding": "base64",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Bytes",
++          "de": "Bytes"
++        },
++        "description": {
++          "en": "The next piece.",
++          "de": "Das nächste Stück."
++        },
++        "group": "value",
++        "order": 30
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🔗️.graphql
+@@ -0,0 +1,6 @@
++# 🫗️ Direct append-image-samples GraphQL payload.
++input AppendImageSamplesMutationInput {
++  id: String
++  offset: Int
++  bytes: String
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🔣️.json
+@@ -0,0 +1,27 @@
++{
++  "schemaVersion": 1,
++  "owner": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples",
++  "semanticKind": "append-image-samples",
++  "displayName": "Append Image Samples",
++  "emoji": "🫗️",
++  "aggregateVariant": "AppendImageSamples",
++  "payloadSchema": "🧬️schema/🔣️.json",
++  "textOpcode": "append-image-samples",
++  "binaryTag": 66,
++  "invertibility": "explicit-mutation",
++  "diffParticipation": "detect",
++  "outcomeClasses": [
++    "applied",
++    "rejected"
++  ],
++  "composition": "atomic",
++  "requiredLanguageSurfaces": [
++    "rust",
++    "typescript",
++    "graphql",
++    "protobuf",
++    "json-schema",
++    "text",
++    "binary"
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🛰️.proto
+@@ -0,0 +1,9 @@
++syntax = "proto3";
++package semio.s_stdio_pdf_1_7.mutation.append_image_samples;
++
++// 🫗️ Direct append-image-samples protobuf payload.
++message AppendImageSamplesMutation {
++  string id = 1;
++  uint64 offset = 2;
++  bytes bytes = 3;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🟦️.ts
+@@ -0,0 +1,7 @@
++/** 🫗️ Direct append-image-samples TypeScript payload. */
++export interface AppendImageSamplesMutation {
++  mutation: 'appendImageSamples';
++  id: string;
++  offset: number;
++  bytes: Uint8Array;
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🦀️.rs
+@@ -0,0 +1,71 @@
++//! 🫗️ Authoritative PDF mutation payload, diff, inverse, and tests for `append-image-samples`.
++
++use crate::standards::v1_7::subsets::base::schema::diff::{self, PdfDiff};
++use crate::standards::v1_7::subsets::base::schema::snapshot::*;
++use protocol::{MutationKind, MutationOutcome, SemanticDescriptor};
++use super::append_attachment_data::appended;
++use super::truncate_image_samples::TruncateImageSamples;
++
++//#region 🔖️Mutation
++/// 🫗️ The next piece of an incomplete picture: `bytes` go to the end of the `offset` sample bytes image `id` holds.
++#[derive(semio_framework_value::RetireOwned, semio_framework_value::NativeReceive, Clone, Debug, PartialEq, value_derive::ToValue, value_derive::FromValue, dsl::MutationLeaf, semio_framework_value::CanonicalJsonTree)]
++#[canonical_json(owner = semio_framework_pack_json)]
++#[mutation_leaf(contract = ::protocol)]
++#[value(rename_all = "camelCase")]
++pub struct AppendImageSamples {
++    pub id: String,
++    pub offset: usize,
++    #[value(with="pack::value::bytes", serialize_controlled_with="pack::value::bytes::to_value_controlled", deserialize_controlled_with="pack::value::bytes::from_value_controlled", retire_with="std::mem::drop")]
++    pub bytes: Vec<u8>,
++}
++
++impl AppendImageSamples {
++    fn held<'a>(&self, base: &'a PdfSnapshot) -> Result<(&'a PdfImage, &'a [u8]), (&'static str, &'static str)> {
++        let Some(item) = base.images.iter().find(|item| item.id == self.id) else { return Err(("mutation.target-missing", "does not exist")) };
++        let bytes: Result<&[u8], (&'static str, &'static str)> = match &item.body { PdfImageBody::Samples { packed } => Ok(packed), PdfImageBody::Artifact { .. } => Err(("mutation.target-mismatch", "holds no samples")) };
++        bytes.map(|bytes| (item, bytes))
++    }
++
++    /// 🧩️ The item after this piece, `Ok(None)` when it already holds it.
++    fn applied(&self, base: &PdfSnapshot) -> Result<Option<PdfImage>, (&'static str, &'static str)> {
++        let (item, held) = self.held(base)?;
++        let next = appended(held, item.pending.as_ref(), self.offset, &self.bytes).map_err(|detail| ("mutation.target-mismatch", detail))?;
++        Ok(next.map(|(bytes, pending)| PdfImage { body: PdfImageBody::Samples { packed: bytes }, pending: pending, ..item.clone() }))
++    }
++}
++
++impl<Op> MutationKind<PdfSnapshot, Op> for AppendImageSamples
++where
++    Op: protocol::Mutation<PdfSnapshot, Diff = PdfDiff> + From<AppendImageSamples> + From<TruncateImageSamples>,
++{
++    const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "append", entity: "image-samples", kind: "append-image-samples", record: "Append" };
++
++    fn label(&self) -> semio_ui_locale::LocalizedLabel {
++        semio_ui_locale::LocalizedLabel::native(&format!("Append bytes to image {}", self.id), &format!("Bytes an Bild {} anhängen", self.id))
++    }
++
++    fn target(&self) -> Vec<String> {
++        vec![self.id.clone()]
++    }
++}
++
++impl<Op> protocol::ColdMutationKind<PdfSnapshot, Op> for AppendImageSamples
++where
++    Op: protocol::ColdMutation<PdfSnapshot, ReferenceDiff = PdfDiff> + From<AppendImageSamples> + From<TruncateImageSamples>,
++{
++    fn diff(&self, base: &PdfSnapshot) -> MutationOutcome<PdfDiff> {
++        match self.applied(base) {
++            Ok(Some(next)) => diff::outcome_over(base, diff::diff_set_image(base, next, None)),
++            Ok(None) => diff::outcome_over(base, PdfDiff::default()),
++            Err((code, detail)) => MutationOutcome::error(code, format!("Image {} {detail}.", self.id), [self.id.clone()]),
++        }
++    }
++    fn inverse(&self, base: &PdfSnapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
++        Ok(match self.applied(base) {
++            Ok(Some(_)) => vec![Op::from(TruncateImageSamples { id: self.id.clone(), length: self.offset })],
++            _ => Vec::new(),
++        })
++    }
++}
++
++//#endregion 🔖️Mutation
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🧬️schema/🔣️.json
+@@ -0,0 +1,70 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-image-samples/schema.json",
++  "title": "AppendImageSamples",
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "mutation",
++    "id",
++    "offset",
++    "bytes"
++  ],
++  "properties": {
++    "mutation": {
++      "const": "appendImageSamples",
++      "description": "Aggregate discriminator spliced in by PdfMutation; absent when the payload stands alone."
++    },
++    "id": {
++      "type": "string",
++      "x-semio-ui": {
++        "label": {
++          "en": "Image",
++          "de": "Bild"
++        },
++        "description": {
++          "en": "Identity of the image.",
++          "de": "Kennung des Bildes."
++        },
++        "group": "target",
++        "order": 10
++      }
++    },
++    "offset": {
++      "type": "integer",
++      "minimum": 0,
++      "x-semio-ui": {
++        "widget": "stepper",
++        "label": {
++          "en": "Offset",
++          "de": "Versatz"
++        },
++        "description": {
++          "en": "Number of bytes already held.",
++          "de": "Anzahl der bereits enthaltenen Bytes."
++        },
++        "step": 1,
++        "precision": 0,
++        "group": "value",
++        "order": 20
++      }
++    },
++    "bytes": {
++      "type": "string",
++      "contentEncoding": "base64",
++      "x-semio-ui": {
++        "role": "value",
++        "label": {
++          "en": "Bytes",
++          "de": "Bytes"
++        },
++        "description": {
++          "en": "The next piece.",
++          "de": "Das nächste Stück."
++        },
++        "group": "value",
++        "order": 30
++      }
++    }
++  }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🪪️stream-roles/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🪪️stream-roles/🧪️tests/🦀️.rs
+@@ -193,7 +193,7 @@
+     document.fonts.push(PdfFont {id:"RoleFont".into(),kind:PdfFontKind::Type0 {base_font:"Synth".into(),cmap:PdfCMap::Embedded {cmap:cmap.clone()},descendant:PdfCidFont {true_type:true,base_font:"Synth".into(),system_info:Default::default(),descriptor:PdfFontDescriptor {font_name:"Synth".into(),..Default::default()},default_width:1000.0,widths:Vec::new(),default_vertical:None,vertical_metrics:Vec::new(),cid_to_gid:Some(PdfCidToGid::Map {glyphs:glyphs.clone()}),program:Some(PdfFontProgram::TrueType {reference}),extra:Vec::new()}},to_unicode:Some(unicode.clone()),extra:Vec::new()});
+     document.images.push(PdfImage::rgb8("RoleImage",1,1,vec![0,127,255]));
+     document.metadata=Some(metadata.clone());
+-    document.embedded_files.push(PdfEmbeddedFile {id:"RoleAttachment".into(),file_name:"fixture.bin".into(),description:None,mime_type:None,data:attachment.clone(),creation_date:None,modification_date:None,relationship:None,listed:true});
++    document.embedded_files.push(PdfEmbeddedFile {id:"RoleAttachment".into(),file_name:"fixture.bin".into(),description:None,mime_type:None,data:attachment.clone(),creation_date:None,modification_date:None,relationship:None,listed:true,pending:None});
+     document.shadings.push(PdfShading {id:"Calculator".into(),color_space:PdfColorSpace::DeviceGray,kind:PdfShadingKind::Axial {coords:[0.0,0.0,1.0,1.0],domain:None,function:PdfFunction::PostScript {domain:vec![0.0,1.0],range:vec![0.0,1.0],code:code.clone()},extend:[false,false]},background:None,bbox:None,anti_alias:false,extra:Vec::new()});
+     let native=encode_pdf(&document).unwrap();
+     let independent=semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base::reference_stream_bodies(&native).unwrap();
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧾️vt/🧬️schema/🧬️mutations/🧪️tests/🔬️unit/📦️packages/🦀️rust/🪞️mirror/🦀️.rs
+@@ -29,6 +29,10 @@
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_rotation;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_attributes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_stream_bytes;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_attachment_data;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_image_samples;
++                        pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::truncate_image_samples;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::append_stream_bytes;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_box;
+                         pub use semio_s_artifact_stdio_pdf_mut_base_3::standards::v1_7::subsets::base::schema::mutations::set_page_user_unit;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/📜️artifact-definition.json
+@@ -442,6 +442,26 @@
+     },
+     {
+       "id": "s.stdio.pdf.mutation.truncate-stream-bytes.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.append-attachment-data.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.truncate-attachment-data.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.append-image-samples.v1",
++      "status": "implemented",
++      "executable_registration": false
++    },
++    {
++      "id": "s.stdio.pdf.mutation.truncate-image-samples.v1",
+       "status": "implemented",
+       "executable_registration": false
+     },
+@@ -993,6 +1013,10 @@
+       "s.stdio.pdf.mutation.set-page-attributes.v1",
+       "s.stdio.pdf.mutation.append-stream-bytes.v1",
+       "s.stdio.pdf.mutation.truncate-stream-bytes.v1",
++      "s.stdio.pdf.mutation.append-attachment-data.v1",
++      "s.stdio.pdf.mutation.truncate-attachment-data.v1",
++      "s.stdio.pdf.mutation.append-image-samples.v1",
++      "s.stdio.pdf.mutation.truncate-image-samples.v1",
+       "s.stdio.pdf.mutation.pdf14-insert-page.v1",
+       "s.stdio.pdf.mutation.pdf14-remove-page.v1",
+       "s.stdio.pdf.mutation.pdf14-move-page.v1",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🗄️stdio.json
+@@ -694,6 +694,10 @@
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-attributes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧷️set-page-attributes/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-stream-bytes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧵️append-stream-bytes/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-stream-bytes/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️truncate-stream-bytes/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-attachment-data/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪢️append-attachment-data/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-attachment-data/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🔪️truncate-attachment-data/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/append-image-samples/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🫗️append-image-samples/🧬️schema/🔣️.json",
++    "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/truncate-image-samples/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🪚️truncate-image-samples/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🖼️set-page-box/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-content/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✏️set-page-content/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/s/stdio/pdf/1.7/base/mutation/set-page-crop-box/schema.json": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/✂️set-page-crop-box/🧬️schema/🔣️.json",

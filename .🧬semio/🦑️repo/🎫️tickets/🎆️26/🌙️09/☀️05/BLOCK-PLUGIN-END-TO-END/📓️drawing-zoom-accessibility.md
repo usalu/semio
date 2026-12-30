@@ -1,0 +1,5 @@
+# Drawing preview zoom announcement
+
+`DrawingSheetView` displayed a changing zoom percentage in an output with `aria-live=off`, so the active preview did not provide a live zoom update to screen-reader users. The visual percentage still changes immediately. A separate visually hidden atomic polite status now announces the settled percentage using the existing 150 ms preview-settlement debounce, preventing each wheel or pinch movement from being announced. The visual output is hidden from the accessibility tree to avoid a duplicate status.
+
+The direct component test uses the existing neutral English/German locale fixture, checks the independent `dom-accessibility-api` status role, exercises zoom by button and keyboard, and checks that rapid changes retain the old announcement until settling. Before the fix run `20261230T074337901Z-16581-hzvqzn` failed because no announcement status existed. The repository-owned renderer runner passed both direct and mounted sheet suites, 11/11, in `20261230T074450355Z-33757-45xc5w`. This is a DOM accessibility contract test; it does not demonstrate a particular screen reader’s spoken output.

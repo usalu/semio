@@ -42,8 +42,9 @@ impl Layout {
                 Some(p) => (p.origin.clone(), rotate(&Vec3::X, p.yaw)),
                 None => (v3(cursor, 0.0, 0.0), Vec3::X),
             };
-            cursor += member.span + MEMBER_GAP;
-            layout.members.insert(member.id.clone(), MemberPose { frame: member_frame(&origin, &direction), length: member.span });
+            let length = member.span.max(0.0);
+            cursor += length + MEMBER_GAP;
+            layout.members.insert(member.id.clone(), MemberPose { frame: member_frame(&origin, &direction), length });
         }
         for (id, spot) in forms::origins::<En1990Cases>(&document.cases, 0.0, ROW_CASES) {
             let pose = placed(&id).map_or(CasePose { origin: spot, yaw: 0.0 }, |p| CasePose { origin: p.origin.clone(), yaw: p.yaw });

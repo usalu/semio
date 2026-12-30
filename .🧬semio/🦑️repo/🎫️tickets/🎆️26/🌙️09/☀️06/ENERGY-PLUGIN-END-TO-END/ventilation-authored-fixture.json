@@ -1,0 +1,504 @@
+{
+  "version": 1,
+  "canonicalName": "MechanicalVentilation 64",
+  "native": {
+    "id": 64,
+    "zone_id": 1,
+    "schedule_id": 7,
+    "design_flow_m3_s": 0.4731,
+    "fan_delta_pressure_pa": 0.0,
+    "fan_total_efficiency": 1.0,
+    "schedule": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "cases": [
+    {
+      "id": "bestest-zero-fan",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": true,
+      "powerW": 0
+    },
+    {
+      "id": "nonzero-fan",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 300,
+        "fan_total_efficiency": 0.6,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": true,
+      "powerW": 236.55
+    },
+    {
+      "id": "modified-flow",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Area",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "balanced-double-fan",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Balanced",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "natural-overwrites-fan",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Natural",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "schedule-control",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor",
+        "maximum_indoor_temperature_schedule_name": "limit"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "cutoff",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": 2,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "wrong-density",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Standard"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "nonconstant-flow",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.2,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "missing-zone",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "ambiguous-zone",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone",
+        "ZONE"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "missing-schedule",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "ambiguous-schedule",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7",
+        "SCHEDULE 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "efficiency-above-one",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 1.1,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    },
+    {
+      "id": "zero-efficiency",
+      "record": {
+        "zone_or_zonelist_or_space_or_spacelist_name": "Zone",
+        "schedule_name": "Schedule 7",
+        "design_flow_rate_calculation_method": "Flow/Zone",
+        "design_flow_rate": 0.4731,
+        "ventilation_type": "Exhaust",
+        "fan_pressure_rise": 0.0,
+        "fan_total_efficiency": 0,
+        "constant_term_coefficient": 1.0,
+        "temperature_term_coefficient": 0.0,
+        "velocity_term_coefficient": 0.0,
+        "velocity_squared_term_coefficient": 0.0,
+        "minimum_indoor_temperature": -100.0,
+        "maximum_indoor_temperature": 100.0,
+        "delta_temperature": -100.0,
+        "minimum_outdoor_temperature": -100.0,
+        "maximum_outdoor_temperature": 100.0,
+        "maximum_wind_speed": 40.0,
+        "density_basis": "Outdoor"
+      },
+      "zoneNames": [
+        "Zone"
+      ],
+      "scheduleNames": [
+        "Schedule 7"
+      ],
+      "admit": false,
+      "powerW": 0
+    }
+  ]
+}

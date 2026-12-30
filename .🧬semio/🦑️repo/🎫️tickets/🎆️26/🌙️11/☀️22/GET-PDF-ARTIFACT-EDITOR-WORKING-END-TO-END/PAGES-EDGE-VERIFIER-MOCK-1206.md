@@ -1,0 +1,5 @@
+# Pages edge verifier mock, 12:06 UTC
+
+`verify-deployed-edge-mock.test.mjs` executes the actual contents of `verify-deployed-pdf-edge.mjs` with its DNS, filesystem, HTTP transport and output replaced in memory. The bounded fixture has two assets and the root alias; it requires the exact custom Host header and identity content encoding. A valid response passes. Independent mutations to the mocked response exercise rejection of a redirect at the root, incorrect JavaScript MIME, incorrect same-length digest, short content and excess content. All six cases passed through `repo tools exec --light node`.
+
+This is a transport simulation and does not establish DNS, TLS, GitHub routing or browser availability. In particular the production verifier connects by HTTP to one resolved GitHub Pages IPv4 address with the custom Host; it checks bytes and critical MIME at that address and refuses a redirect instead of following it. It does not claim custom-domain HTTPS or certificate health. Existing 241-asset deployed results remain separate live evidence. No defect was reproduced in these cases, so the verifier and the deployed site were not edited.

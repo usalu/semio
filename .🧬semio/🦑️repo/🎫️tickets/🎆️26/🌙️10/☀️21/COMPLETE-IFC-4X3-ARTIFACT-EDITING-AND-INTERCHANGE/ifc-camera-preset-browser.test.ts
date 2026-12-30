@@ -36,6 +36,7 @@ test("orthographic presets expose IFC model axes and preserve selection through 
     expect(await direction.inputValue({ timeout: 5000 })).toBe("orbit");
     for (const preset of vector.views) {
       await direction.selectOption(preset.id);
+      await page.locator("#fit").click();
       const screen = await dimensionsOnScreen();
       const ratio = dimensions[preset.axes[0]!]! / dimensions[preset.axes[1]!]!;
       expect(Math.abs(screen[0]! / screen[1]! - ratio)).toBeLessThan(preset.tolerance);

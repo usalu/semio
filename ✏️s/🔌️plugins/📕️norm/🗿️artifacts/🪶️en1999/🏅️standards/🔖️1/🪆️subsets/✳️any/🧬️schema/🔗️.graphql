@@ -261,6 +261,7 @@ type WeldGroup {
   throat: Float!
   length: Float!
   betaW: Float!
+  direction: WeldDirection!
   hazExtent: Float!
 }
 enum WeldProcess {

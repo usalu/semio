@@ -1,0 +1,48 @@
+{
+  "title": "Round trip Staffage Playground compositions exactly",
+  "emoji": "🔗",
+  "status": "closed",
+  "description": "Preserve full movement, timing, ground and camera-related numeric values in shared Playground URLs. Give intentionally empty compositions a distinguishable URL so opening one can restore the empty scene.",
+  "summary": "Preserved exact numeric movement and scene values in share links and distinguished explicitly empty scenes. Chromium and WebKit verified actual clipboard links and controlled acceptance in the staged package.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 08:45:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Preserve full movement, timing, ground and camera-related numeric values in shared Playground URLs. Give intentionally empty compositions a distinguishable URL so opening one can restore the empty scene."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 09:02:14",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Preserved exact numeric movement and scene values in share links and distinguished explicitly empty scenes. Chromium and WebKit verified actual clipboard links and controlled acceptance in the staged package.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ROUND-TRIP-STAFFAGE-PLAYGROUND-COMPOSITIONS-EXACTLY/browser-roundtrip.cjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ROUND-TRIP-STAFFAGE-PLAYGROUND-COMPOSITIONS-EXACTLY/browser-verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/ROUND-TRIP-STAFFAGE-PLAYGROUND-COMPOSITIONS-EXACTLY/verification.md"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗺️address-roundtrip/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🗺️address-roundtrip/🥒️.feature"
+        }
+      ]
+    }
+  ]
+}

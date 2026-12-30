@@ -8,6 +8,7 @@ import {tmpdir} from "node:os";
 import {dirname,join} from "node:path";
 import {meshCollectLedgerV1,meshCollectUndeclaredV1,meshPolicyV1,meshUndeclaredCacheV1} from "../🟨️.mjs";
 import fixture from "./🧫️fixtures/🧹️worktree-cache.json" with {type:"json"};
+import shipped from "../../../../../📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json" with {type:"json"};
 
 const scratch:string[]=[];
 afterEach(()=>{for(const path of scratch.splice(0))rmSync(path,{recursive:true,force:true});});
@@ -55,6 +56,15 @@ for(const row of fixture.cases)test(`undeclared cache sweep: ${row.name}`,()=>{
  expect(reasons).toEqual(row.expect.kept);
  for(const name of row.expect.untouched)expect(existsSync(join(worktree,".cache",name))).toBe(true);
  expect(answer.bytes).toBeGreaterThan(0);
+});
+
+for(const emergency of [false,true])test(`the shipped ledger keeps the folders of a person ${emergency?"below the hard floor":"after the ledger age"}, while a neighbour of the same size and age goes`,()=>{
+ const worktree=temporary(),directory=temporary(),now=Date.now(),ledger=join(worktree,...meshPolicyV1.disk.cacheLedger),names=["live-tree","native-mcp","fleet-view-tests","unknown-tree"];
+ mkdirSync(dirname(ledger),{recursive:true});writeFileSync(ledger,JSON.stringify(shipped));
+ for(const name of names){const file=join(worktree,".cache",name,"unsaved","data"),at=new Date(now-(emergency?60:30*24*60)*60_000);mkdirSync(dirname(file),{recursive:true});writeFileSync(file,Buffer.alloc(fixture.policy.emergencyMinimumBytes*2,1));for(const path of [file,dirname(file),dirname(dirname(file))])utimesSync(path,at,at);}
+ meshCollectUndeclaredV1(directory,worktree,now,now+60_000,{free:()=>0,mounted:()=>false,emergency:{open:()=>[]}} as never,()=>false,emergency,()=>false,process.env,policy);
+ expect(names.map(name=>existsSync(join(worktree,".cache",name,"unsaved","data")))).toEqual([true,true,true,false]);
+ expect(lines(directory).map(line=>line.path)).toEqual(["unknown-tree"]);
 });
 
 test("the sweep stops at the deadline and on cancellation and removes nothing then",()=>{

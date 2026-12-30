@@ -48,6 +48,10 @@ use semio_s_artifact_norm_en1990_mut_members_identity::change_member_label_en;
 use semio_s_artifact_norm_en1990_mut_members_identity::change_member_label_de;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str_accidental;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo_accidental;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_str_seismic;
+use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_geo_seismic;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_equ_stab;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_equ_destab;
 use semio_s_artifact_norm_en1990_mut_members_resistance::change_member_rd_fat;
@@ -191,6 +195,10 @@ pub enum En1990Mutation {
     ChangeMemberLabelDe(change_member_label_de::ChangeMemberLabelDe),
     ChangeMemberRdStr(change_member_rd_str::ChangeMemberRdStr),
     ChangeMemberRdGeo(change_member_rd_geo::ChangeMemberRdGeo),
+    ChangeMemberRdStrAccidental(change_member_rd_str_accidental::ChangeMemberRdStrAccidental),
+    ChangeMemberRdGeoAccidental(change_member_rd_geo_accidental::ChangeMemberRdGeoAccidental),
+    ChangeMemberRdStrSeismic(change_member_rd_str_seismic::ChangeMemberRdStrSeismic),
+    ChangeMemberRdGeoSeismic(change_member_rd_geo_seismic::ChangeMemberRdGeoSeismic),
     ChangeMemberRdEquStab(change_member_rd_equ_stab::ChangeMemberRdEquStab),
     ChangeMemberRdEquDestab(change_member_rd_equ_destab::ChangeMemberRdEquDestab),
     ChangeMemberRdFat(change_member_rd_fat::ChangeMemberRdFat),
@@ -328,6 +336,10 @@ pub const KINDS: &[&str] = &[
     "change-member-label-de",
     "change-member-rd-str",
     "change-member-rd-geo",
+    "change-member-rd-str-accidental",
+    "change-member-rd-geo-accidental",
+    "change-member-rd-str-seismic",
+    "change-member-rd-geo-seismic",
     "change-member-rd-equ-stab",
     "change-member-rd-equ-destab",
     "change-member-rd-fat",

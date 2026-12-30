@@ -28,7 +28,7 @@ m_c = (col["w"] - col["twc"]) / 2 - 0.8 * col["rc"]
 l_col = (min(2 * math.pi * m_c, 4 * m_c + 1.25 * col["e"]), 4 * m_c + 1.25 * col["e"])
 sum_ft = bolt["n"] * 0.9 * bolt["fub"] * bolt["a_s"] / GM2
 ew = 0.25 * 1.6 * bolt["d"]
-col_ft, col_mode = tstub(l_col[0], l_col[1], col["tfc"], col["fy"], m_c, min(col["e"], 1.25 * m_c), ew, sum_ft, bolt["a_s"], bolt["n"], bolt["lb"])
+col_ft, col_mode = tstub(l_col[0], l_col[1], col["tfc"], col["fy"], m_c, min(col["e"], 1.25 * m_c), ew, sum_ft, bolt["a_s"], 1.0, bolt["lb"])
 b_eff_t = l_col[0] if col_mode == 1 else l_col[1]
 x = (b_eff_t * col["twc"] / col["avc"]) ** 2
 omega = 1.0 / math.sqrt(1 + 1.3 * x)
@@ -53,7 +53,7 @@ for r in rows:
         cp, nc = 2 * math.pi * r["m"], r["alpha"] * r["m"]
         m_use = r["m"]
         n_p = r["e"]
-    ft_pl, mode_pl = tstub(min(cp, nc), nc, plate["tp"], plate["fy"], m_use, n_p, ew, sum_ft, bolt["a_s"], bolt["n"], bolt["lb"])
+    ft_pl, mode_pl = tstub(min(cp, nc), nc, plate["tp"], plate["fy"], m_use, n_p, ew, sum_ft, bolt["a_s"], 1.0, bolt["lb"])
     plate_modes.append(mode_pl)
     iso.append(min(col_ft, ft_pl, ft_wc))
     k3 = 0.7 * b_eff_t * col["twc"] / col["dc"]

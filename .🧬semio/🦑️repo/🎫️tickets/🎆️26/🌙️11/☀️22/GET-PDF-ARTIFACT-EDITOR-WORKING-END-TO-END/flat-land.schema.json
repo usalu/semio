@@ -1,0 +1,88 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "cases"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "path",
+          "base",
+          "live",
+          "post",
+          "descriptorStable",
+          "payloadValid",
+          "parentSafe",
+          "uniqueIdentity",
+          "postValid",
+          "expect"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "path": {
+            "type": "string",
+            "minLength": 1
+          },
+          "base": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            ]
+          },
+          "live": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            ]
+          },
+          "post": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "descriptorStable": {
+            "type": "boolean"
+          },
+          "payloadValid": {
+            "type": "boolean"
+          },
+          "parentSafe": {
+            "type": "boolean"
+          },
+          "uniqueIdentity": {
+            "type": "boolean"
+          },
+          "postValid": {
+            "type": "boolean"
+          },
+          "expect": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

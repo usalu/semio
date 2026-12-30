@@ -1,0 +1,6 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import Ajv from "ajv";
+import {parseTree,getNodeValue} from "jsonc-parser";
+const root="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any";
+const law=JSON.parse(readFileSync(`${root}/🚪️io/💾️binary/📸️snapshot/📦️pack/paged-lookup-law.json`,"utf8"));const schema=JSON.parse(readFileSync(`${root}/🧬️schema/📸️snapshot/🔣️.json`,"utf8"));const doc={asset:{version:"2.0"},nodes:Array.from({length:law.roots},()=>({extras:null}))};const validate=new Ajv({strict:false}).compile({$schema:schema.$schema,$defs:schema.$defs,$ref:"#/$defs/GltfDocument"});assert(validate(doc),JSON.stringify(validate.errors));const tree=parseTree(JSON.stringify(doc));const nodes=tree.children.find(p=>p.children[0].value==="nodes").children[1].children;assert.equal(nodes.length,law.roots);for(const index of law.ordinals){assert(index>=0&&index<nodes.length);assert.equal(getNodeValue(nodes[index].children.find(p=>p.children[0].value==="extras").children[1]),null)}assert.equal(law.owner,"Node");assert.equal(law.extra,true);assert(law.minimumDepth>1);console.log(`Schema and independent JSON parser accept ${law.roots} distinct node extras roots.`);

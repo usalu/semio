@@ -4,7 +4,10 @@
   "$defs": {
     "Protocol": {
       "const": {
-        "automaticRustReclaim": ["run", "repo-cache-reset:cache-reclaim-rust"],
+        "automaticRustReclaim": [
+          "run",
+          "repo-cache-reset:cache-reclaim-rust"
+        ],
         "project": "repo-mcp",
         "owner": "🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp",
         "targets": [
@@ -12,10 +15,17 @@
           "install"
         ],
         "ownsCompilerSource": {
-          "target": "build", "installationTarget": "install",
+          "target": "build",
+          "installationTarget": "install",
           "mode": "release"
         },
-        "nativeDependencies": {"project": "workspace", "targets": {"deps-cargo": "cargo", "deps-python": "python"}},
+        "nativeDependencies": {
+          "project": "workspace",
+          "targets": {
+            "deps-cargo": "cargo",
+            "deps-python": "python"
+          }
+        },
         "terminalHooks": {
           "project": "workspace",
           "targets": {
@@ -149,46 +159,225 @@
       }
     },
     "FrontendMode": {
-      "enum": ["prototype", "release"]
+      "enum": [
+        "prototype",
+        "release"
+      ]
     },
-    "NativeDependencyTargetBase": {"type":"object","additionalProperties":false,"required":["executor","cache","outputs","options","metadata","inputs"],"properties":{"executor":{"const":"repo:script"},"cache":{"const":false},"outputs":{"const":[]},"options":{"type":"object","additionalProperties":false,"required":["command"],"properties":{"command":{"type":"string"}}},"metadata":{"const":{"semio":{"execution":{"version":1,"kind":"orchestration"},"cache":{"version":1,"class":"side-effecting","reason":"mutates-host-store"}}}},"inputs":{"const":["rootFiles"]},"dependsOn":{"type":"array","items":{"type":"string"}}}},
-    "NativeDependenciesTarget": {"type":"object","allOf":[{"$ref":"#/$defs/NativeDependencyTargetBase"}],"properties":{"options":{"type":"object","properties":{"command":{"const":"repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync cargo"}}},"dependsOn":{"const":[]}}},
-    "NativePythonDependenciesTarget": {"type":"object","allOf":[{"$ref":"#/$defs/NativeDependencyTargetBase"}],"required":["dependsOn"],"properties":{"options":{"type":"object","properties":{"command":{"const":"repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync python"}}},"dependsOn":{"const":["@semio-tech/ui-styling-py:deps","@semio-tech/energy-oracle-py:deps"]}}},
-    "TerminalHookTarget": {
+    "NativeDependencyTargetBase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["executor", "cache", "options", "metadata", "inputs"],
+      "required": [
+        "executor",
+        "cache",
+        "outputs",
+        "options",
+        "metadata",
+        "inputs"
+      ],
       "properties": {
-        "executor": {"const": "repo:script"},
-        "cache": {"const": false},
-        "dependsOn": {"const": []},
-        "outputs": {"const": []},
+        "executor": {
+          "const": "repo:script"
+        },
+        "cache": {
+          "const": false
+        },
+        "outputs": {
+          "const": []
+        },
         "options": {
           "type": "object",
           "additionalProperties": false,
-          "required": ["command"],
-          "properties": {"command": {"enum": ["repo setup devcontainer start", "repo setup devcontainer attach"]}}
+          "required": [
+            "command"
+          ],
+          "properties": {
+            "command": {
+              "type": "string"
+            }
+          }
         },
-        "metadata": {"const": {"semio": {"cache": {"version": 1, "class": "side-effecting", "reason": "mutates-host-store"}}}},
-        "inputs": {"const": ["rootFiles"]}
+        "metadata": {
+          "const": {
+            "semio": {
+              "execution": {
+                "version": 1,
+                "kind": "orchestration"
+              },
+              "cache": {
+                "version": 1,
+                "class": "side-effecting",
+                "reason": "mutates-host-store"
+              }
+            }
+          }
+        },
+        "inputs": {
+          "const": [
+            "rootFiles"
+          ]
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "NativeDependenciesTarget": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/NativeDependencyTargetBase"
+        }
+      ],
+      "properties": {
+        "options": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "const": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync cargo"
+            }
+          }
+        },
+        "dependsOn": {
+          "const": []
+        }
+      }
+    },
+    "NativePythonDependenciesTarget": {
+      "type": "object",
+      "allOf": [
+        {
+          "$ref": "#/$defs/NativeDependencyTargetBase"
+        }
+      ],
+      "required": [
+        "dependsOn"
+      ],
+      "properties": {
+        "options": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "const": "repo \"🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🚀️bootstrap/📦️dependencies/🏗️native/📜️script.ts\" sync python"
+            }
+          }
+        },
+        "dependsOn": {
+          "const": [
+            "@semio-tech/ui-styling-py:deps",
+            "@semio-tech/energy-oracle-py:deps"
+          ]
+        }
+      }
+    },
+    "TerminalHookTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "executor",
+        "cache",
+        "options",
+        "metadata",
+        "inputs"
+      ],
+      "properties": {
+        "executor": {
+          "const": "repo:script"
+        },
+        "cache": {
+          "const": false
+        },
+        "dependsOn": {
+          "const": []
+        },
+        "outputs": {
+          "const": []
+        },
+        "options": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "command"
+          ],
+          "properties": {
+            "command": {
+              "enum": [
+                "repo setup devcontainer start",
+                "repo setup devcontainer attach"
+              ]
+            }
+          }
+        },
+        "metadata": {
+          "const": {
+            "semio": {
+              "cache": {
+                "version": 1,
+                "class": "side-effecting",
+                "reason": "mutates-host-store"
+              }
+            }
+          }
+        },
+        "inputs": {
+          "const": [
+            "rootFiles"
+          ]
+        }
       }
     },
     "TerminalHookCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["arguments", "hook"],
+      "required": [
+        "arguments",
+        "hook"
+      ],
       "properties": {
-        "arguments": {"type": "array", "items": {"type": "string"}, "minItems": 2},
-        "hook": {"enum": ["start", "attach", null]}
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "hook": {
+          "enum": [
+            "start",
+            "attach",
+            null
+          ]
+        }
       }
     },
     "FrontendRouteCase": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["arguments", "mode"],
+      "required": [
+        "arguments",
+        "mode"
+      ],
       "properties": {
-        "arguments": {"type": "array", "items": {"type": "string"}, "minItems": 2},
-        "mode": {"anyOf": [{"$ref": "#/$defs/FrontendMode"}, {"type": "null"}]}
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2
+        },
+        "mode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FrontendMode"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
       }
     },
     "Case": {
@@ -1006,6 +1195,20 @@
             "maxLength": 256
           },
           "uniqueItems": true
+        }
+      }
+    },
+    "NativeScopedCargoRecovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "manifest"
+      ],
+      "properties": {
+        "manifest": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
         }
       }
     }

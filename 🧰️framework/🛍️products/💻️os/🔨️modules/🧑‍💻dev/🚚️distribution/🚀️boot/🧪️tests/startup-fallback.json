@@ -1,0 +1,26 @@
+[
+  {
+    "name": "opening is refused",
+    "refused": "open",
+    "prefetch": 0,
+    "registration": false
+  },
+  {
+    "name": "reading is refused",
+    "refused": "match",
+    "prefetch": 0,
+    "registration": false
+  },
+  {
+    "name": "a write is refused",
+    "refused": "put",
+    "prefetch": 4,
+    "registration": false
+  },
+  {
+    "name": "the cache remains writable",
+    "refused": "none",
+    "prefetch": 8,
+    "registration": true
+  }
+]

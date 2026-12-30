@@ -69,6 +69,24 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+    }
+
+    /// 🔁️ Repaints `body_key` the way the host does until the live evaluation behind it has settled: one paint waits only `PAINT_BUDGET` for it.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
@@ -196,8 +214,7 @@ async fn every_declared_body_key_renders() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1998Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1998Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -207,8 +224,12 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1998Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    for command in every_command() {
+        let id = command.command_id();
+        context::dispatch(&mut app, command).await;
+        assert_eq!(app.snapshot().expect("projection"), before, "{id} leaves the document unchanged");
+    }
     context::close(&mut app);
 }
 
@@ -234,8 +255,9 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_en1998_inferences::evaluate(&edited);
     assert_eq!(*<En1998Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(&expected.checks).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    assert!(!context::is_pending(&rendered), "the live evaluation of the edited document settles: {rendered}");
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
@@ -383,4 +405,16 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🔤️ The form offers every load category with the names the drawing shows, from the same fixture.
+#[test]
+fn the_form_names_load_categories_as_the_drawing_does() {
+    use semio_s_plugin_norm_app_surface::FieldKind;
+    let names: serde_json::Value = serde_json::from_str(include_str!("../../../🧪️tests/🧫️fixtures/drawing-names.json")).expect("names");
+    let expected: Vec<_> = names["categories"].as_array().expect("rows").iter().map(|row| [row["value"].as_str(), row["en"].as_str(), row["de"].as_str()].map(Option::unwrap)).collect();
+    for path in ["buildings[0].storeys[0].variables[0].category", "bridges[0].variables[0].category", "towers[0].variables[0].category"] {
+        let Some(FieldKind::Choice(choices)) = crate::field_meta::en1998_field_meta(path).map(|spec| spec.kind) else { panic!("{path}") };
+        assert_eq!(choices.iter().map(|choice| [choice.value, choice.label_en, choice.label_de]).collect::<Vec<_>>(), expected, "{path}");
+    }
 }

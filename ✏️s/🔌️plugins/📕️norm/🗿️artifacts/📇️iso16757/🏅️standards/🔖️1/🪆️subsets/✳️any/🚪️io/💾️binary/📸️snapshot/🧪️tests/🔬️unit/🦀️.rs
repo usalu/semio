@@ -25,7 +25,7 @@ fn type5_evidence_round_trips_native_snapshots() {
     let mut document = Iso16757Snapshot::reference_fixture();
     let assessment = RecognitionAssessment { result: RecognitionResult::Recognized, assessed_class_id: "class-valve".into(), assessed_geometry_fingerprint: "sha256:v1:abc".into(), assessor: "reviewer".into(), assessed_at: "2024-02-29T12:34:56.123Z".into() };
     assert!(valid_type5_assessed_at(&assessment.assessed_at));
-    for invalid in ["0000-01-01T00:00:00Z", "2023-02-29T00:00:00Z", "2024-02-29T24:00:00Z", "2024-01-01T00:00:00.Z", "2024-01-01T00:00:00+00:00"] { assert!(!valid_type5_assessed_at(invalid), "{invalid}"); }
+    for invalid in ["0000-01-01T00:00:00Z", "2026-12-22T23:59:60Z", "2023-02-29T00:00:00Z", "2024-02-29T24:00:00Z", "2024-01-01T00:00:00.Z", "2024-01-01T00:00:00+00:00"] { assert!(!valid_type5_assessed_at(invalid), "{invalid}"); }
     let product = &mut document.catalogue.products[0];
     product.type5 = Some(Type5Evidence { geometry_id: "geometry-product".into(), recognition: Some(assessment.clone()) });
     product.variants[0].type5 = Some(Type5Evidence { geometry_id: "geometry-variant".into(), recognition: Some(RecognitionAssessment { result: RecognitionResult::NotRecognized, ..assessment }) });

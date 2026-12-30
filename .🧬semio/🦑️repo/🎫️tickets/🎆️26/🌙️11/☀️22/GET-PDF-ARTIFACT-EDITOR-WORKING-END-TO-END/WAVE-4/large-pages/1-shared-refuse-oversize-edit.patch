@@ -1,0 +1,143 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/⚙️engine/🧳️bundle/🦀️.rs
+@@ -367,8 +367,9 @@
+             if rows > publication.footprint.work_items {
+                 return Err(VcsError::TooLarge { rows, capacity: publication.footprint.work_items });
+             }
+-            if store.wire.backbone.is_some() && store.log.operation_wire.as_ref().is_none_or(|wire| wire.original_message_admission.is_none()) {
+-                refuse_unannounceable_edit(store.log, stage.edit.as_ref().expect("live staged edit owner"))?;
++            if store.wire.backbone.is_some() && stage.digest_owner.is_none() && !stage.digest_complete {
++                let whole = publication.outbound && !publication.transaction_open && batch_amend_target_ref(store, publication.transaction.as_ref()).is_none() && store.log.operation_wire.as_ref().is_some_and(|wire| wire.original_message_admission.is_some());
++                refuse_unannounceable_edit(store.log, stage.edit.as_ref().expect("live staged edit owner"), whole)?;
+             }
+             let amending = batch_amend_target_ref(store, publication.transaction.as_ref()).is_some();
+             if !amending && (!store.log.applied_edit_ids.admits_one() || !store.cursor.revision_accumulator.applied.admits_one() || store.log.envelope.cursor.as_ref().is_none_or(|cursor| !cursor.applied_edit_ids.admits_one())) {
+@@ -1089,26 +1090,37 @@
+     P: semio_os_spr::StoreState,
+     Mutation: semio_os_spr::StoreMutationFor<P>,
+ { store.owners.replace_edit_messages(&mut *store.log, edit_id, messages) }
++
++/// 🧮️ Whether announced envelope sizes fit the backbone: a vocabulary with an original edit message sends one edit as one batch, so its envelopes
++/// share the batch bound; every other vocabulary is split into batches, so only each envelope (and the identifiers of all) is bounded.
++fn refuse_unannounceable_sizes(envelopes: impl IntoIterator<Item = (usize, usize)>, whole: bool) -> Result<(), VcsError> {
++    let capacity = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES - 1_024;
++    let (mut identifiers, mut batch) = (0usize, 0usize);
++    for (envelope, identifier) in envelopes {
++        identifiers = identifiers.saturating_add(identifier + 8);
++        batch = batch.saturating_add(envelope);
++        let bytes = if whole { batch } else { envelope }.max(identifiers);
++        if bytes > capacity {
++            return Err(VcsError::TooLarge { rows: bytes, capacity });
++        }
++    }
++    Ok(())
++}
+ 
+ #[inline]
+-fn refuse_unannounceable_edit<P, Mutation>(log: &StoreLog<P, Mutation>, edit: &Edit<Mutation>) -> Result<(), VcsError>
++fn refuse_unannounceable_edit<P, Mutation>(log: &StoreLog<P, Mutation>, edit: &Edit<Mutation>, whole: bool) -> Result<(), VcsError>
+ where
+     P: semio_os_spr::StoreState,
+     Mutation: semio_os_spr::StoreMutationFor<P>,
+ {
+-    let capacity = semio_os_spr::DOCUMENT_BACKBONE_BATCH_MAXIMUM_BYTES - 1_024;
+     let mut encoded = Vec::new();
+-    let mut identifiers = 0usize;
+-    for envelope in log.operation_envelopes_since(edit, 0)? {
++    let observed = edit.actor.as_deref().and_then(|actor| log.observed_foreign_operation(actor)).map_or(0, |operation| operation.0.len() + 2);
++    let sizes = log.operation_envelopes_since(edit, 0)?.into_iter().map(|envelope| {
+         encoded.clear();
+         semio_os_spr::encode_envelope(&envelope, &mut encoded);
+-        identifiers = identifiers.saturating_add(envelope.mutation_id.0.len() + 8);
+-        let bytes = encoded.len().max(identifiers);
+-        if bytes > capacity {
+-            return Err(VcsError::TooLarge { rows: bytes, capacity });
+-        }
+-    }
+-    Ok(())
++        (encoded.len() + observed, envelope.mutation_id.0.len())
++    });
++    refuse_unannounceable_sizes(sizes, whole)
+ }
+ 
+ #[inline]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🔬️unit/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🔬️unit/🦀️.rs
+@@ -7,6 +7,7 @@
+ include!("🧳️retained-clone-preparation-fixtures/🦀️.rs");
+ include!("♻️retained-clone-preparation-lifecycle-laws/🦀️.rs");
+ include!("📚️batch-publication-and-stamped-clock-laws/🦀️.rs");
++include!("📏️announced-bound-refusal-laws/🦀️.rs");
+ include!("💨️ephemeral-one-item-publication-laws/🦀️.rs");
+ include!("📸️group-envelope-read-canonical-revision-and-remote-ingest-laws/🦀️.rs");
+ include!("⚔️modify-vs-delete-quarantine-and-testkit-wiring-laws/🦀️.rs");
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/🧪️tests/🌈️bin-03/🔬️unit/📏️announced-bound-refusal-laws/🦀️.rs
+@@ -0,0 +1,67 @@
++/// 📤️ Drives one announced gesture to its receipt or refusal, as a host actor tick drives a document with a backbone.
++async fn publish_announced_batch(
++    store: &mut ArtifactStore<DemoSnapshot, DemoMutation>,
++    operation: u64,
++    mutations: Vec<DemoMutation>,
++) -> (ArtifactStoreBatchPublication<DemoSnapshot, DemoMutation>, Result<LaneItemReceipt, VcsError>) {
++    let mut receiving_fixture = FixtureStoreReceiving::new(physical_test_close_grant());
++    let factory: Arc<dyn ArtifactStoreOneItemPreparationFactory<DemoSnapshot, DemoMutation>> = Arc::new(DemoOneItemPreparationFactory::admissible());
++    let mut publication = store
++        .begin_outbound_apply_batch(semio_framework_job::OperationId(operation), store.generation_now(), store.content_revision_now(), store.local_actor_id().0.clone(), mutations, Some(&factory), None)
++        .unwrap_or_else(|rejected| panic!("batched admission: {}", rejected.reason));
++    let grant = batch_turn_grant();
++    for _ in 0..1_048_576 {
++        match receiving_fixture.receive_with_work(|receiving| store.advance_apply_batch(&mut publication, 4096, grant, receiving)) {
++            Ok(ArtifactStoreOneItemAdvance::Published(receipt, _)) => return (publication, Ok(receipt)),
++            Ok(ArtifactStoreOneItemAdvance::PreparationRefused) => {
++                let reason = publication.fault().unwrap_or("batched preparation refused").to_string();
++                return (publication, Err(VcsError::ValidationFailed(reason)));
++            }
++            Ok(_) => {}
++            Err(error) => return (publication, Err(error)),
++        }
++    }
++    panic!("announced publication never reached its receipt or refusal");
++}
++
++/// 🚫️ LAW: an edit the backbone cannot carry is refused before anything of it is visible, and the next edit is taken.
++async fn an_unannounceable_edit_leaves_no_trace(document: &str, whole: bool, operations: usize) {
++    let mut store = ArtifactStore::bare(create_document_envelope::<DemoSnapshot, DemoMutation>("demo/v1", document, DemoSnapshot { n: Some(0) }, None, &semio_os_vcs::io::binary::genesis::ArtifactPackGenesisProducer)).await;
++    let mut owners = demo_closable_store_owners();
++    if whole {
++        owners.operation_wire = prepared_operation_wire::original_edit::with_original_edit_message(owners.operation_wire);
++    }
++    store.install_document_store_owners_exact(owners).unwrap_or_else(|(error, _)| panic!("funded complete test catalog install refused: {error}"));
++    let (channel, _remote) = ChannelBackbone::pair(document).await;
++    store.attach_backbone(Backbones::Channel(channel)).await.expect("attach backbone");
++    let (generation, revision, outbound) = (store.generation_now(), store.content_revision_now(), store.original_outbound_message().is_some());
++
++    let (mut publication, receipt) = publish_announced_batch(&mut store, 21, (0..operations).map(|n| DemoMutation::SetN(SetN { n: n as i32 + 1 })).collect()).await;
++    assert!(matches!(receipt, Err(VcsError::TooLarge { .. })), "{receipt:?}");
++    assert_eq!(store.generation_now(), generation);
++    assert_eq!(store.content_revision_now(), revision);
++    assert_eq!(store.snapshot_ref().n, Some(0));
++    assert!(store.applied_edit_ids().is_empty());
++    assert!(store.log.envelope.vcs.edits.is_empty());
++    assert_eq!(store.original_outbound_message().is_some(), outbound);
++    publication.begin_close();
++    close_durable_publication(&mut publication);
++
++    let (mut publication, receipt) = publish_announced_batch(&mut store, 22, vec![DemoMutation::SetN(SetN { n: 7 })]).await;
++    receipt.expect("the next edit is taken");
++    assert_eq!(store.snapshot_ref().n, Some(7));
++    assert_eq!(store.log.envelope.vcs.edits.len(), 1);
++    assert!(publication.acknowledge());
++    close_durable_publication(&mut publication);
++    close_demo_artifact_store(&mut store);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_one_batch_vocabulary_refuses_an_oversize_edit_before_anything_is_visible() {
++    an_unannounceable_edit_leaves_no_trace("announced-bound-whole-edit", true, 3_000).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn a_split_vocabulary_refuses_an_oversize_edit_before_anything_is_visible() {
++    an_unannounceable_edit_leaves_no_trace("announced-bound-identifiers", false, 12_000).await;
++}

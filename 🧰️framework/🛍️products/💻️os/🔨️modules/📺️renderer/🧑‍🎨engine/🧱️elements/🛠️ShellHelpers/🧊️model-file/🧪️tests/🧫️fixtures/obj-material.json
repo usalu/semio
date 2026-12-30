@@ -1,0 +1,4 @@
+{
+  "obj": "mtllib surface.mtl\nv 0 0 0\nv 1 0 0\nv 0 1 0\nvt 0 0\nvt 1 0\nvt 0 1\nusemtl painted\nf 1/1 2/2 3/3\n",
+  "mtl": "newmtl painted\nKd 0.2 0.4 0.6\nmap_Kd texture.png\n"
+}

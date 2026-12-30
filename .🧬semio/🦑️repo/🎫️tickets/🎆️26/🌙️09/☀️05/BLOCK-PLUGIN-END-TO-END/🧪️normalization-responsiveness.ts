@@ -1,0 +1,13 @@
+import { normalizedOriginalModelV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🟦️.ts";
+import { modelGlbStepsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+const data = Buffer.alloc(12 * 1024 * 1024);
+const doc = { asset:{version:"2.0"}, scene:0, scenes:[{nodes:[0]}], nodes:[{mesh:0}], meshes:[{primitives:[{attributes:{POSITION:0}}]}], accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[0,0,0],max:[0,0,0]}], bufferViews:[{buffer:0,byteLength:36}], buffers:[{byteLength:data.length,uri:`data:application/octet-stream;base64,${data.toString("base64")}`}] };
+const bytes = new TextEncoder().encode(JSON.stringify(doc));
+const steps = modelGlbStepsV1("large.gltf", "", bytes, 32 * 1024 * 1024);
+let maxStep=0, stepCount=0, step; const initial: number[]=[]; do { const t=performance.now(); step=steps.next(); const elapsed=performance.now()-t; if(stepCount<3) initial.push(elapsed); maxStep=Math.max(maxStep,elapsed); stepCount++; } while (!step.done);
+let last=performance.now(), maxGap=0, ticks=0;
+const timer=setInterval(() => { const now=performance.now(); maxGap=Math.max(maxGap,now-last); last=now; ticks++; }, 4);
+const begin=performance.now();
+const result=await normalizedOriginalModelV1(new File([bytes],"large.gltf"), 32 * 1024 * 1024, { signal:new AbortController().signal,progress:()=>{} });
+await new Promise(resolve=>setTimeout(resolve,10)); clearInterval(timer);
+console.log(JSON.stringify({inputBytes:bytes.length,outputBytes:result.size,elapsedMs:performance.now()-begin,maxTimerGapMs:maxGap,timerTicks:ticks,maxGeneratorNextMs:maxStep,initialStepsMs:initial,stepCount}));

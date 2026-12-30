@@ -1,0 +1,248 @@
+{
+ "cases": [
+  {
+   "name": "a type-only import is erased",
+   "source": "import type A from \"./a\"; import type {B} from \"./b\";",
+   "run": [],
+   "all": [
+    "./a",
+    "./b"
+   ]
+  },
+  {
+   "name": "an import of inline types only is erased",
+   "source": "import {type A, type B as C} from \"./a\"; import {type D, E} from \"./b\"; import F, {type G} from \"./c\"; import {} from \"./d\";",
+   "run": [
+    "./b",
+    "./c",
+    "./d"
+   ],
+   "all": [
+    "./a",
+    "./b",
+    "./c",
+    "./d"
+   ]
+  },
+  {
+   "name": "type and as as binding names",
+   "source": "import {type} from \"./a\"; import {type as x} from \"./b\"; import {type as as y} from \"./c\"; import {type as as} from \"./d\"; import {type as} from \"./e\";",
+   "run": [
+    "./a",
+    "./b",
+    "./d"
+   ],
+   "all": [
+    "./a",
+    "./b",
+    "./c",
+    "./d",
+    "./e"
+   ]
+  },
+  {
+   "name": "comments inside import braces",
+   "source": "import {\n  // it's a type\n  type A, /* don't */ type B\n} from \"./a\"; import {\n  C, // that's all\n} from \"./b\";",
+   "run": [
+    "./b"
+   ],
+   "all": [
+    "./a",
+    "./b"
+   ]
+  },
+  {
+   "name": "an inline type in a re-export stays",
+   "source": "export type {A} from \"./a\"; export {type B} from \"./b\"; export type * from \"./c\";",
+   "run": [
+    "./b"
+   ],
+   "all": [
+    "./a",
+    "./b",
+    "./c"
+   ]
+  },
+  {
+   "name": "import equals",
+   "source": "import type X = require(\"./a\"); import Y = require(\"./b\");",
+   "run": [
+    "./b"
+   ],
+   "all": [
+    "./a",
+    "./b"
+   ]
+  },
+  {
+   "name": "import type queries are erased",
+   "source": "let a: import(\"./a\").A; type B = typeof import(\"./b\"); const c = await import(\"./c\"); (await import(\"./d\")).run(); import(\"./e\").then(x => x);",
+   "run": [
+    "./c",
+    "./d",
+    "./e"
+   ],
+   "all": [
+    "./a",
+    "./b",
+    "./c",
+    "./d",
+    "./e"
+   ]
+  },
+  {
+   "name": "a test block inside a module",
+   "source": "require(\"./a\"); if (import.meta.vitest) { const { it } = await import(\"./t\"); require(\"./u\"); } else { require(\"./b\"); } import(\"./c\");",
+   "run": [
+    "./a",
+    "./b",
+    "./c"
+   ],
+   "all": [
+    "./a",
+    "./b",
+    "./c",
+    "./t",
+    "./u"
+   ]
+  },
+  {
+   "name": "a test block inside a function",
+   "source": "function f() { if (import.meta.vitest) { require(\"./t\"); } require(\"./a\"); }",
+   "run": [
+    "./a"
+   ],
+   "all": [
+    "./a",
+    "./t"
+   ]
+  },
+  {
+   "name": "a negated test condition is not a test block",
+   "source": "if (!import.meta.vitest) require(\"./a\");",
+   "run": [
+    "./a"
+   ],
+   "all": [
+    "./a"
+   ]
+  },
+  {
+   "name": "createRequire applied directly",
+   "source": "createRequire(import.meta.url)(\"./a\"); createRequire(fileURLToPath(import.meta.url))(\"b\"); const r = createRequire(x); r(\"./c\"); module.createRequire(y)(\"./d\");",
+   "run": [
+    "./a",
+    "b"
+   ],
+   "all": [
+    "./a",
+    "b"
+   ]
+  },
+  {
+   "name": "text of a template string names nothing",
+   "source": "const s = `import x from \"./a\"; require(\"./b\")`;",
+   "run": [],
+   "all": []
+  },
+  {
+   "name": "substitutions of a template string are code",
+   "source": "const s = `x ${require(\"./a\")} y ${`in ${\"}\"} import \"./b\"`} import \"./c\"`; require(\"./d\");",
+   "run": [
+    "./a",
+    "./d"
+   ],
+   "all": [
+    "./a",
+    "./d"
+   ]
+  },
+  {
+   "name": "a division after a non-null assertion",
+   "source": "const s = `rgb(${p[3]!/255}\"/>`; require(\"./a\"); const n = q!/2; require(\"./b\");",
+   "run": [
+    "./a",
+    "./b"
+   ],
+   "all": [
+    "./a",
+    "./b"
+   ]
+  },
+  {
+   "name": "a regular expression holding quotes",
+   "source": "const q = /[\"'`]/g; require(\"./a\"); const r = a / b; require(\"./b\");",
+   "run": [
+    "./a",
+    "./b"
+   ],
+   "all": [
+    "./a",
+    "./b"
+   ]
+  },
+  {
+   "name": "a spread call",
+   "source": "f(...require(\"./a\"));",
+   "run": [
+    "./a"
+   ],
+   "all": [
+    "./a"
+   ]
+  },
+  {
+   "name": "escape sequences in a specifier",
+   "source": "import \"./\\u{1f4dc}\\uFE0Fscript.ts\"; require(\"./\\ud83d\\udd28.ts\"); import(`./\\x61.ts`);",
+   "run": [
+    "./a.ts",
+    "./📜️script.ts",
+    "./🔨.ts"
+   ],
+   "all": [
+    "./a.ts",
+    "./📜️script.ts",
+    "./🔨.ts"
+   ]
+  }
+ ],
+ "urls": [
+  {
+   "name": "a URL over the module's own address",
+   "source": "new URL(\"../a.json\", import.meta.url); new URL(\"./b.json\", other);",
+   "paths": [
+    "../a.json"
+   ]
+  },
+  {
+   "name": "a base that is itself a URL over the module's address",
+   "source": "readFileSync(new URL(\"c/d.json\", new URL(\"../../\", import.meta.url)));",
+   "paths": [
+    "../../",
+    "c/d.json"
+   ]
+  },
+  {
+   "name": "a join over the module's own directory",
+   "source": "join(import.meta.dirname, \"x\", \"y.ts\"); path.resolve(import.meta.dir, \"../z\"); join(root, \"no.ts\");",
+   "paths": [
+    "./../z",
+    "./x/y.ts"
+   ]
+  },
+  {
+   "name": "namespaced callees of the own directory",
+   "source": "nodePath.resolve(nodePath.dirname(nodeUrl.fileURLToPath(import.meta.url)), \"../..\");",
+   "paths": [
+    "./../.."
+   ]
+  },
+  {
+   "name": "escape sequences in a path",
+   "source": "new URL(\"../\\u{1f4dc}\\uFE0F.json\", import.meta.url);",
+   "paths": [
+    "../📜️.json"
+   ]
+  }
+ ]
+}

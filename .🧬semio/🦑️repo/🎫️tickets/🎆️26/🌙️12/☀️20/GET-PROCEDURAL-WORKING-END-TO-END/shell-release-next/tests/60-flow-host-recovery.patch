@@ -1,0 +1,129 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🪝️host-ports/🕸️wasm-bindings/🧪️tests/🔁️restarted-chunk/🟦️.test.ts
+@@ -0,0 +1,10 @@
++/** 🔁️ LAW: a restart imports the loaded Flow glue chunk under a query of its own, and says so when the page shows none. */
++import { expect, test } from "vitest";
++import { restartedFlowCoreUrlV1 } from "../../restarted-chunk.ts";
++
++test("the loaded glue chunk gets a query per restart", () => {
++  const loaded = ["https://a.example/assets/flow_core_bg-DyBF.wasm", "https://a.example/assets/flow_core-pGH57vgs.js", "https://a.example/assets/x.js"];
++  expect(restartedFlowCoreUrlV1(loaded, 1)).toBe("https://a.example/assets/flow_core-pGH57vgs.js?restart=1");
++  expect(restartedFlowCoreUrlV1([loaded[1] + "?restart=1"], 2)).toBe("https://a.example/assets/flow_core-pGH57vgs.js?restart=2");
++  expect(restartedFlowCoreUrlV1([loaded[0]!, loaded[2]!], 1)).toBeNull();
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🧪️tests/🔁️host-recovery/🔣️.json
+@@ -0,0 +1,60 @@
++{
++  "stops": [
++    {
++      "atMs": 0,
++      "answer": "restart:1"
++    },
++    {
++      "atMs": 1000,
++      "answer": "restart:2"
++    },
++    {
++      "atMs": 2000,
++      "answer": "restart:3"
++    },
++    {
++      "atMs": 3000,
++      "answer": "give-up"
++    },
++    {
++      "atMs": 200000,
++      "answer": "give-up"
++    }
++  ],
++  "stored": [
++    {
++      "imported": "a",
++      "listed": [
++        "a"
++      ],
++      "remembered": [],
++      "refused": true
++    },
++    {
++      "imported": "a",
++      "listed": [],
++      "remembered": [
++        "a"
++      ],
++      "refused": true
++    },
++    {
++      "imported": "a",
++      "listed": [
++        "b"
++      ],
++      "remembered": [
++        "c"
++      ],
++      "refused": false
++    },
++    {
++      "imported": null,
++      "listed": [
++        "b"
++      ],
++      "remembered": [],
++      "refused": false
++    }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧯️failure/🧪️tests/🔁️host-recovery/🟦️.test.ts
+@@ -0,0 +1,22 @@
++/** 🔁️ LAW: a stopped Flow host is replaced by a fresh engine by itself, a bounded number of times, then every graph window says so;
++ * and an imported document the device already stores is refused. Corpus `🔣️.json`. */
++import { expect, test } from "vitest";
++import { createFlowHostRecoveryV1 } from "../../🔁️recovery.ts";
++import { importedDocumentIsStoredV1 } from "../../../../🏛️ShellHost/📤️document-transfer-tabs/📥️import-keeping/🟦️.ts";
++import law from "./🔣️.json";
++
++test("each stop restarts while the budget lasts, then gives up", () => {
++  let now = 0;
++  const answers: string[] = [];
++  const stopped = createFlowHostRecoveryV1({ now: () => now, restart: (generation) => void answers.push(`restart:${generation}`), giveUp: () => void answers.push("give-up") });
++  for (const row of law.stops) {
++    now = row.atMs;
++    stopped();
++  }
++  expect(answers).toEqual(law.stops.map((row) => row.answer));
++});
++
++test("an import of a stored document is refused", () => {
++  const ids = (list: readonly string[]) => list.map((documentId) => ({ documentId }));
++  for (const row of law.stored) expect(importedDocumentIsStoredV1(row.imported, ids(row.listed), ids(row.remembered))).toBe(row.refused);
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🪪️WasmSessionLoader/🧪️tests/🔁️stopped-host/🟦️.test.ts
+@@ -0,0 +1,25 @@
++/** 🔁️ LAW: after a Flow host stopped, the next session comes from a fresh engine generation and the graph windows attach again. */
++import { expect, test } from "vitest";
++import { createFlowSession, registerWasmBindingsV1 } from "../../🟦️.tsx";
++import { graphFailures } from "../../../🕸️NodeGraph/🧯️failure/🟦️.ts";
++
++test("a stopped host is replaced, then given up on with every window told", async () => {
++  const generations: number[] = [];
++  registerWasmBindingsV1({
++    flow: async (generation = 0) => {
++      generations.push(generation);
++      return { core: { default: async () => ({}) }, browser: { createFlowBrowserRuntime: async () => ({ openSession: () => generation }) } };
++    },
++  } as never);
++  const stop = () => globalThis.dispatchEvent(new Event("semio:flow-host-stopped"));
++  expect(await createFlowSession()).toBe(0 as never);
++  const epoch = graphFailures().epoch;
++  stop();
++  expect(graphFailures().epoch).toBe(epoch + 1);
++  expect(await createFlowSession()).toBe(1 as never);
++  stop();
++  stop();
++  stop();
++  expect(graphFailures().failures.map((failure) => failure.code)).toEqual(["graph.host-stopped"]);
++  expect(generations).toEqual([0, 1]);
++});

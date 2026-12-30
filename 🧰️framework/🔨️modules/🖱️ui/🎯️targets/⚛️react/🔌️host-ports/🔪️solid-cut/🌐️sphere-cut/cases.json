@@ -1,0 +1,4 @@
+[
+  { "name": "equal spheres", "subject": { "center": [0, 0, 0], "radius": 1 }, "cutter": { "center": [1, 0, 0], "radius": 1 }, "rimRadiusSquared": 0.75, "remainingVolumeOverPi": 0.9166666666666666 },
+  { "name": "offset unequal spheres", "subject": { "center": [5, -2, 4], "radius": 2 }, "cutter": { "center": [5, 0, 4], "radius": 1 }, "rimRadiusSquared": 0.9375, "remainingVolumeOverPi": 10.125 }
+]

@@ -11,7 +11,7 @@ import {inspectStandaloneIfcPages} from "./ifc-standalone-inventory.ts";
 import {restoreProbeDraft} from "./ifc-restore-probe-draft.ts";
 
 const candidate = process.env.IFC_POC_TEST_DIR;
-const pin = process.env.IFC_EXPECTED_MANIFEST_SHA256;
+const pin = process.env.IFC_EXPECTED_MANIFEST_SHA256 ?? process.env.IFC_POC_TEST_MANIFEST;
 if (!candidate || !pin || !/^[a-f0-9]{64}$/.test(pin)) throw Error("Set IFC_POC_TEST_DIR and IFC_EXPECTED_MANIFEST_SHA256 to the isolated candidate");
 const directory = resolve(candidate);
 const host = resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts");

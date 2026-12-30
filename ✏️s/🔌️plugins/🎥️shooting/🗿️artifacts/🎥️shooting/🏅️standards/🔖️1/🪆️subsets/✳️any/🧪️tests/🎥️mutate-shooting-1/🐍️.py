@@ -105,6 +105,7 @@ VECTORS = {
     "set-shot-auto-fit": ("🎯️set-shot-auto-fit", "📐️sets", "setShotAutoFit"),
     "set-shot-sheet": ("📄️set-shot-sheet", "📄️sizes", "setShotSheet"),
     "set-shot-section": ("🔪️set-shot-section", "🔪️cuts", "setShotSection"),
+    "set-shot-sources": ("🧩️set-shot-sources", "🧩️selects", "setShotSources"),
     "change-scene-material-roughness": ("🪨️change-scene-material-roughness", "✨️polishes", "changeSceneMaterialRoughness"),
 }
 
@@ -181,6 +182,10 @@ def apply_delete_asset(doc, p):
     after = copy.deepcopy(doc)
     idx, _ = _find(after["assets"], p["id"])
     after["assets"].pop(idx)
+    if not any(asset["id"] == p["id"] for asset in after["assets"]):
+        for shot in after["shots"]:
+            if "sources" in shot:
+                shot["sources"] = [source for source in shot["sources"] if source["assetId"] != p["id"]]
     return after
 
 
@@ -473,6 +478,17 @@ def apply_set_shot_sheet(base, p):
     return doc
 
 
+def apply_set_shot_sources(base, p):
+    """🧩️ Assigns an ordered source list or restores active-asset inheritance."""
+    doc = copy.deepcopy(base)
+    _index, shot = _find(doc["shots"], p["id"])
+    if p["sources"] is None:
+        shot.pop("sources", None)
+    else:
+        shot["sources"] = copy.deepcopy(p["sources"])
+    return doc
+
+
 def apply_set_shot_section(base, p):
     """🔪️ Assigns or clears a shot's cut plane."""
     doc = copy.deepcopy(base)
@@ -550,6 +566,7 @@ APPLIERS = {
     "set-shot-auto-fit": apply_set_shot_auto_fit,
     "set-shot-sheet": apply_set_shot_sheet,
     "set-shot-section": apply_set_shot_section,
+    "set-shot-sources": apply_set_shot_sources,
 }
 # endregion 🔖️Vocabulary — forward appliers
 
@@ -649,6 +666,9 @@ def inverse_mutation(kind, base, payload):
     if kind == "set-shot-sheet":
         _index, shot = _find(base["shots"], payload["id"])
         return "setShotSheet", {"id": payload["id"], "resolution": shot.get("resolution"), "scale": shot.get("scale")}
+    if kind == "set-shot-sources":
+        _index, shot = _find(base["shots"], payload["id"])
+        return "setShotSources", {"id": payload["id"], "sources": copy.deepcopy(shot.get("sources"))}
     if kind == "set-shot-section":
         _index, shot = _find(base["shots"], payload["id"])
         return "setShotSection", {"id": payload["id"], "section": shot.get("section")}

@@ -64,7 +64,7 @@ pub fn push_shell_mode(out: &mut Out, shell: &str, origin: &Vec3, radius: f64, t
             geometry: Geometry::Shell(ShellGeometry { shape: ShellShape::Revolved { origin: origin.clone(), axis: Vec3::Z, generatrix: Polyline2 { points: mode.generatrix.iter().map(|x| Vec2::new(radius, *x)).collect() }, sweep: std::f64::consts::TAU }, thickness }),
             role: MaterialRole::Aluminium,
             binding: None,
-            detail: loc(&format!("{} half-waves of {:.1} mm between x = {:.2} m and {:.2} m", mode.waves, mode.half_wave * 1e3, mode.window.0, mode.window.1), &format!("{} Halbwellen von {:.1} mm zwischen x = {:.2} m und {:.2} m", mode.waves, mode.half_wave * 1e3, mode.window.0, mode.window.1)),
+            detail: loc(&format!("{} half-waves of {:.1} mm between x = {:.2} m and {:.2} m", mode.waves, mode.half_wave * 1e3, mode.window.0, mode.window.1), &format!("{} Halbwellen von {} mm zwischen x = {} m und {} m", mode.waves, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", mode.half_wave * 1e3)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mode.window.0)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", mode.window.1)))),
             name,
             layer,
             handles: Vec::new(),
@@ -115,7 +115,7 @@ pub fn combination_captions(document: &super::model::En1999Snapshot) -> Vec<(Str
                 "uls-610b" => "6.10b",
                 _ => "6.10",
             };
-            (format!("ULS {equation} · lead {}", g.action_id), format!("GZT {equation} · führend {}", g.action_id))
+            (format!("ULS {equation} · lead {}{}", g.action_id, g.relief), format!("GZT {equation} · führend {}{}", g.action_id, g.relief))
         })
         .collect()
 }

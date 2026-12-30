@@ -1,0 +1,27 @@
+[
+  {
+    "client": "old",
+    "query": "",
+    "status": 200
+  },
+  {
+    "client": "fresh",
+    "query": "",
+    "status": 200
+  },
+  {
+    "client": "unknown",
+    "query": "",
+    "status": 503
+  },
+  {
+    "client": "old",
+    "query": "?v=1",
+    "status": 503
+  },
+  {
+    "client": "fresh",
+    "query": "?h=foo",
+    "status": 503
+  }
+]

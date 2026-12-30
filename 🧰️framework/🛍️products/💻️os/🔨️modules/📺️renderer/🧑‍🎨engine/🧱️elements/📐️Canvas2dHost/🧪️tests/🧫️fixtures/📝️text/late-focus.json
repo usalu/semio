@@ -1,0 +1,30 @@
+{
+  "outside": "Other pane",
+  "typed": "kept draft",
+  "cases": [
+    {
+      "name": "pointer leaves typed text",
+      "leave": "pointer",
+      "typed": true,
+      "resume": false
+    },
+    {
+      "name": "keyboard leaves typed text",
+      "leave": "keyboard",
+      "typed": true,
+      "resume": false
+    },
+    {
+      "name": "pointer leaves empty buffer",
+      "leave": "pointer",
+      "typed": false,
+      "resume": false
+    },
+    {
+      "name": "user returns to the buffer",
+      "leave": "pointer",
+      "typed": true,
+      "resume": true
+    }
+  ]
+}

@@ -65,8 +65,9 @@ impl PlaybackState {
     }
 }
 
+/// 🔎️ The track `id` with a usable range; one with `min > max` or an undefined bound is treated as absent.
 pub fn find<'a>(tracks: &'a [ParameterTrack], id: &str) -> Option<&'a ParameterTrack> {
-    tracks.iter().find(|t| t.id == id)
+    tracks.iter().find(|t| t.id == id && t.min <= t.max)
 }
 
 fn snap(track: &ParameterTrack, value: f64) -> f64 {

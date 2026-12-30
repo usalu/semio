@@ -1,0 +1,50 @@
+[
+  {
+    "owners": [
+      "wall",
+      null
+    ],
+    "hidden": [
+      "wall"
+    ],
+    "admitted": false
+  },
+  {
+    "owners": [
+      "wall",
+      "other"
+    ],
+    "hidden": [
+      "other"
+    ],
+    "admitted": false
+  },
+  {
+    "owners": [
+      "wall",
+      null
+    ],
+    "hidden": [],
+    "admitted": true
+  },
+  {
+    "owners": [
+      null,
+      null
+    ],
+    "hidden": [
+      "wall"
+    ],
+    "admitted": true
+  },
+  {
+    "owners": [
+      "wall",
+      null
+    ],
+    "hidden": [
+      "other"
+    ],
+    "admitted": true
+  }
+]

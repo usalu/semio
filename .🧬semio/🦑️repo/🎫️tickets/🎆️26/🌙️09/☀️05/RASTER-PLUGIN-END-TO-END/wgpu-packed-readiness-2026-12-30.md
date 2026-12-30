@@ -1,0 +1,9 @@
+# WGPU packed readiness
+
+Current `💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/📜️script.ts:44–46` admits only `react`; line 113 sets `SEMIO_RENDERER=react` for the Vite artifact. The official Raster Pages artifact is therefore React-only. A WGPU playground or an embedded renderer test does not qualify that artifact as a packed WGPU release.
+
+The closest actual browser smoke found is `📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🧪️tests/🎬️media-app/🟦️.ts`: it accepts a served URL, launches the owned Chromium, and correlates a real guest media reservation with WGPU accessibility projection. It is not a Raster editing or official packed-site test. `🪆️embedded-browser/🟦️.ts` exercises real WGPU renderer, wasm and frame-worker URLs in an embedded mount, but likewise requires supplied artifacts and does not prove a packed Raster Pages build.
+
+The narrow missing owner is an official WGPU distribution selection and source-bound handoff for its renderer Wasm, frame worker and Raster guest, with a matching packed browser witness. The existing ticket `wgpu-raster-drop-witness-route-2026-12-29.md` specifies a source-bound playground route and an incomplete Raster adapter; it has no observed packed WGPU export/download receipt. The current WGPU held-file and chooser host accept an optional numeric vector pixel cap and reuse the constrained SVG conversion when the cap is supplied. The actual host suite passed 9/9 (20261230T011231031Z-56642-i5rz8j), including unsupported external resources, cancellation, and preserving original bytes for callers without the capability. The suite uses a DOM test environment and synthesized canvas, so the packed browser witness is still outstanding.
+
+The live WGPU Shell passes the vector cap on both the chooser and held-file calls in the staged document-open owner (lines 347 and 363, 20261230T011248894Z-57808-1apgog). This closes the source-level forwarding question while leaving the official packed WGPU handoff unimplemented.

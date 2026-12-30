@@ -1,0 +1,15 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+@@ -339,7 +339,11 @@
+ 
+ fn check_row_description(check: &CheckResult, locale: Locale) -> String {
+     let protocol = protocol_locale(locale);
+-    format!("{} · {} · {} / {}", check.subject.label.resolve(&protocol), clause_text(&check.clause, locale), quantity_text(&check.computed, locale), quantity_text(&check.limit, locale))
++    let said = match check.rated_utilisation() {
++        Some(_) => format!("{} / {}", quantity_text(&check.computed, locale), quantity_text(&check.limit, locale)),
++        None => check.explanation.resolve(&protocol).to_string(),
++    };
++    format!("{} · {} · {said}", check.subject.label.resolve(&protocol), clause_text(&check.clause, locale))
+ }
+ //#endregion 🔖️Text
+ 

@@ -1,0 +1,26 @@
+{
+  "records": [
+    {"key": ["journal", "a", 10], "value": "a10"},
+    {"key": ["older", "a", 1], "value": "other"},
+    {"key": ["journal", "b", 1], "value": "b1"},
+    {"key": ["journal-newer", "a", 1], "value": "newer"},
+    {"key": ["journal", "a", 2], "value": "a2"},
+    {"key": ["journal", "Aa", 1], "value": "Aa1"},
+    {"key": ["journal", "b", 3], "value": "b3"}
+  ],
+  "pages": [
+    {"prefix": ["journal"], "after": null, "limit": 2, "values": ["Aa1", "a2"]},
+    {"prefix": ["journal"], "after": ["journal", "a", 2], "limit": 2, "values": ["a10", "b1"]},
+    {"prefix": ["journal"], "after": ["journal", "a", 4], "limit": 2, "values": ["a10", "b1"]},
+    {"prefix": ["journal", "b"], "after": null, "limit": 8, "values": ["b1", "b3"]},
+    {"prefix": ["journal"], "after": ["journal", "b", 3], "limit": 5, "values": []},
+    {"prefix": ["journal"], "after": ["journal"], "limit": 2, "values": ["Aa1", "a2"]},
+    {"prefix": [], "after": ["journal", "b", 1], "limit": 2, "values": ["b3", "newer"]}
+  ],
+  "invalid": [
+    {"prefix": ["journal"], "after": ["earlier"], "limit": 2, "refusal": "browser-store.record-page-cursor"},
+    {"prefix": ["journal"], "after": ["journal-newer"], "limit": 5, "refusal": "browser-store.record-page-cursor"},
+    {"prefix": ["journal"], "after": null, "limit": 0, "refusal": "browser-store.record-page-limit"},
+    {"prefix": ["journal"], "after": null, "limit": 4294967296, "refusal": "browser-store.record-page-limit"}
+  ]
+}

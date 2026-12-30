@@ -1,0 +1,10 @@
+# Type checks owed: they wait for the check with the TypeScript 7 compiler (lean-builds), main session, 30 December, 06:52. Run each from the repository root.
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m03-cleanup-errors-stage; echo "cleanup errors TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/zombie-holder-stage; echo "zombie holder TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/overlay-foreign-links-stage; echo "LINKS TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/warden-uncovered-stage; echo "warden-uncovered TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/tests-off-git-stage; echo "tests-off-git TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m08-schema-twins-stage; echo "m08-schema-twins TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m18-packed-protocol-stage; echo "protocol TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m22-work-dev-stage; echo "m22 dev TYPES EXIT $?"
+nice -n 10 repo --language=en stage typecheck $HOME/.local/share/semio/m22-work-CHECK-stage; echo "M22 TYPES EXIT $?"

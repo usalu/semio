@@ -1,0 +1,23 @@
+import { strict as assert } from "node:assert";
+import { readFileSync } from "node:fs";
+import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
+import { modelGlbStepsV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🔄️conversion/🟦️.ts";
+
+const input = JSON.parse(readFileSync(new URL("./🧫️obj-uv.json", import.meta.url), "utf8"));
+const obj = new OBJLoader().parse(input.text);
+let uv: any;
+obj.traverse((node: any) => { if (node.geometry) uv = node.geometry.getAttribute("uv"); });
+assert.deepEqual(Array.from({ length: uv.count }, (_, i) => [uv.getX(i), uv.getY(i)]), input.expectedUv);
+const steps = modelGlbStepsV1(input.name, "", new TextEncoder().encode(input.text), 2 * 1024 * 1024);
+let next = steps.next();
+while (!next.done) next = steps.next();
+const glb = next.value;
+const jsonLength = new DataView(glb.buffer, glb.byteOffset, glb.byteLength).getUint32(12, true);
+const doc = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLength)));
+const primitive = doc.meshes[0].primitives[0];
+const accessor = doc.accessors[primitive.attributes.TEXCOORD_0];
+assert.equal(accessor.type, "VEC2");
+const offset = 28 + jsonLength + doc.bufferViews[accessor.bufferView].byteOffset;
+const data = new DataView(glb.buffer, glb.byteOffset + offset);
+assert.deepEqual(Array.from({ length: accessor.count }, (_, i) => [data.getFloat32(i * 8, true), data.getFloat32(i * 8 + 4, true)]), input.expectedUv);
+console.log("Three.js and normalized GLB preserve OBJ UVs");

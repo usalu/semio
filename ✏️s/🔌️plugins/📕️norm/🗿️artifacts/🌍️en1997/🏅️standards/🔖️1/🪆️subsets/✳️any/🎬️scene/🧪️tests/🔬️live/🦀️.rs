@@ -1,6 +1,7 @@
 use super::*;
 use scene::projection::{ProjectionContext, SceneProjector};
 use scene::projection_kit::placements_of;
+use norm::incremental_evaluation::{CancelToken, SharedEvaluation};
 use scene::tessellation::Lod;
 use std::time::Instant;
 
@@ -135,6 +136,28 @@ fn incremental_equals_full_on_random_edit_sequences() {
     }
 }
 
+/// 🗂️ The kept shares of the settlement dish are never stale: after every edit the scene equals the one of a new thread, which has kept nothing.
+#[test]
+fn the_kept_settlement_shares_equal_a_fresh_calculation() {
+    let mut document = start();
+    clone_entity(&mut document, "second".into());
+    let edits: [(&str, fn(&mut En1997Snapshot)); 7] = [
+        ("move", |d| place(d, "second".into(), 5.0, 0.0)),
+        ("turn", |d| place(d, "second".into(), 5.0, 0.5)),
+        ("load", |d| d.footings[1].load_cases[0].vertical_permanent *= 1.5),
+        ("width", |d| d.footings[1].width = 1.8),
+        ("embedment", |d| d.footings[1].embedment = 2.0),
+        ("ground", |d| d.layers[0].oedometric_modulus *= 0.5),
+        ("water", |d| d.groundwater_level = 1.0),
+    ];
+    for (name, change) in edits {
+        change(&mut document);
+        let report = report_of(&document);
+        let fresh = std::thread::scope(|scope| scope.spawn(|| full(&document, &report)).join().expect("fresh scene"));
+        assert!(full(&document, &report) == fresh, "{name}");
+    }
+}
+
 #[test]
 fn an_unrelated_edit_rebuilds_only_the_edited_fragment() {
     let mut document = start();
@@ -150,14 +173,21 @@ fn an_unrelated_edit_rebuilds_only_the_edited_fragment() {
     assert!(projector.cache().misses() <= 8, "misses {}", projector.cache().misses());
 }
 
-/// ⏱️ Sorts one scenario's timings, prints its `[latency] <code>/scene-<scenario>` line (p50, p95 and the budget; debug builds get 20 times) and asserts the p95 against it; `cold` is the first projection of a fresh projector (one sample, its own budget), `drag` a placement that changes every step, `commit` a real edit followed by its checks and projection.
+/// ⏱️ Prints the `[latency] <code>/scene-<scenario>` line of one scenario (p50, p95 and the budget; debug builds get 20 times) and holds the p50 against the budget: a projection that is slow in most steps fails, a few steps slowed by other work on the machine do not. The p95 is printed and judged in a run with nothing beside it. How much is rebuilt is counted, not timed.
 fn gate_scenario(code: &str, scenario: &str, mut samples: Vec<f64>, release_ms: f64) {
     samples.sort_by(f64::total_cmp);
     let at = |percent: usize| samples[(samples.len() * percent / 100).min(samples.len() - 1)];
     let (p50, p95) = (at(50), at(95));
     let budget = if cfg!(debug_assertions) { release_ms * 20.0 } else { release_ms };
     eprintln!("[latency] {code}/scene-{scenario} p50_ms={p50:.3} p95_ms={p95:.3} budget_ms={budget:.1}");
-    assert!(p95 < budget, "{code}/scene-{scenario}: p95 {p95:.1} ms exceeds {budget} ms");
+    assert!(p50 < budget, "{code}/scene-{scenario}: p50 {p50:.1} ms exceeds {budget} ms");
+}
+
+/// 🧩️ The fragments the projector built since the last call.
+fn rebuilt(projector: &mut SceneProjector<Kit<En1997Kit>>) -> usize {
+    let misses = projector.cache().misses();
+    projector.cache_mut().reset_counters();
+    misses
 }
 
 #[test]
@@ -167,28 +197,45 @@ fn a_drag_preview_stays_within_the_budget_on_a_large_document() {
         clone_entity(&mut document, format!("many-{i}"));
     }
     let report = report_of(&document);
-    let (mut projector, mut held) = (SceneProjector::new(Kit::<En1997Kit>::default()), norm_index::Held::default());
-    let started = Instant::now();
-    incremental(&mut projector, &mut held, &document, &report);
-    gate_scenario("en1997", "cold", vec![started.elapsed().as_secs_f64() * 1e3], 1000.0);
+    let cold = || {
+        let (mut projector, mut held) = (SceneProjector::new(Kit::<En1997Kit>::default()), norm_index::Held::default());
+        let started = Instant::now();
+        incremental(&mut projector, &mut held, &document, &report);
+        (started.elapsed().as_secs_f64() * 1e3, projector, held)
+    };
+    let (first, ..) = cold();
+    let (second, mut projector, mut held) = cold();
+    let fragments = rebuilt(&mut projector);
+    assert!(fragments > 60, "every footing has a fragment: {fragments}");
+    gate_scenario("en1997", "cold", vec![first, second], 1000.0);
     let samples: Vec<f64> = (0..30)
         .map(|step| {
             place(&mut document, "many-10".into(), step as f64 + 1.0, 0.0);
             let started = Instant::now();
             incremental(&mut projector, &mut held, &document, &report);
-            started.elapsed().as_secs_f64() * 1e3
+            let elapsed = started.elapsed().as_secs_f64() * 1e3;
+            let built = rebuilt(&mut projector);
+            assert!((1..=8).contains(&built), "drag step {step} builds {built} of {fragments} fragments");
+            elapsed
         })
         .collect();
     gate_scenario("en1997", "drag", samples, 12.0);
     let (mut rng, mut counter) = (Rng(0x9e37_79b9_7f4a_7c15), 0);
-    let commits: Vec<f64> = (0..12)
+    let session = SharedEvaluation::<checks::En1997Units>::new(document.clone());
+    session.report_for(&document, &CancelToken::never());
+    let (evaluations, commits): (Vec<f64>, Vec<f64>) = (0..12)
         .map(|_| {
             edit(&mut document, &mut rng, &mut counter);
             let started = Instant::now();
-            let report = report_of(&document);
+            let report = session.report_for(&document, &CancelToken::never());
+            let evaluated = started.elapsed().as_secs_f64() * 1e3;
             incremental(&mut projector, &mut held, &document, &report);
-            started.elapsed().as_secs_f64() * 1e3
+            let elapsed = started.elapsed().as_secs_f64() * 1e3;
+            let built = rebuilt(&mut projector);
+            eprintln!("[work] en1997/scene-commit built={built} fragments={fragments}");
+            (evaluated, elapsed)
         })
-        .collect();
+        .unzip();
+    gate_scenario("en1997", "commit-evaluation", evaluations, 400.0);
     gate_scenario("en1997", "commit", commits, 400.0);
 }

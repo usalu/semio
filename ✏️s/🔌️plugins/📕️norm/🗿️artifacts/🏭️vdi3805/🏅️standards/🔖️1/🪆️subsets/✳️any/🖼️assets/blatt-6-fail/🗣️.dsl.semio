@@ -6,18 +6,18 @@ extensions=fields={
 products [id:TEXT identity:REC title:TABLE sheet:UINT records:TABLE configuration:REC accessories:TABLE components:TABLE extensions:REC] {
   RAD-600 {manufacturer-code=DEMO product-group=HV article-number=RAD-600} [ {locale=de text="Heizkörper 600"} {locale=en text="Radiator 600"} ] 6 [ {family="100" fields=[ "100" DEMO HV RAD-600 "6" ] extensions=fields={
   }
-  } {family="110" fields=[ "110" cfg.VLV-50-001 geom-valve-50 curve-kvs ] extensions=fields={
+  } {family="110" fields=[ "110" cfg.RAD-600 geom-valve-50 curve-kvs ] extensions=fields={
   }
   } {family="200" fields=[ "200" geom-valve-50 "0.15" "0.20" "0.10" ] extensions=fields={
   }
-  } {family="210" fields=[ "210" standard_output_w "0" n "0.2" length_m "0.6" height_m "0.6" depth_m "0.1" connection_type "" ] extensions=fields={
+  } {family="210" fields=[ "210" standard_output_w "-1200" n "0.2" length_m "0.6" height_m "0.6" depth_m "0.1" connection_type "" ] extensions=fields={
   }
   } {family="400" fields=[ "400" curve-kvs "0" "0" "100" "4.5" ] extensions=fields={
   }
-  } {family="700" fields=[ "700" de "Stellventil DN50" en "Control valve DN50" ] extensions=fields={
+  } {family="700" fields=[ "700" de "Heizkörper 600" en "Radiator 600" ] extensions=fields={
   }
-  } ] {id=cfg.VLV-50-001 attributes={
-    connectionType="" depthM=0.1 heatExponentN=0.2 heightM=0.6 kind="radiator" lengthM=0.6 standardOutputW=0.0
+  } ] {id=cfg.RAD-600 attributes={
+    connectionType="" depthM=0.1 heatExponentN=0.2 heightM=0.6 kind="radiator" lengthM=0.6 standardOutputW=-1200.0
   }
   function-refs=[ ]} [ {accessory-id=ACT-01 required=true quantity=1} ] [ {component-id=ACT-01 quantity=1} ] {fields={
   }

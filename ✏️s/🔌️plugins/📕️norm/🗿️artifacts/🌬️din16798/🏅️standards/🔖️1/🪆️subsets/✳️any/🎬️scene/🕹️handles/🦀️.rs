@@ -25,6 +25,7 @@ const CATEGORIES: [(&str, &str, &str); 4] = [("I", "Category I", "Kategorie I"),
 fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> {
     let (Some(zone), Some(Pose { frame: f, length })) = (d.zones.iter().find(|z| z.id == id), layout.pose(id).cloned()) else { return Vec::new() };
     let entity = entity_ref(EntityKind::Solid, id, "zones");
+    let room = super::room_name(zone);
     let path = |leaf: &str| format!("zones[id={id}].{leaf}");
     let temperature = |tag: &str, leaf: &str, value: f64, at: f64, en: &str, de: &str| {
         handle(Spec {
@@ -36,7 +37,7 @@ fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path(leaf), Affine { base: 0.0, k: TEMPERATURE_PER_METRE }, "°C", round(0.1))],
             snap: grid(0.05),
             limits: (MIN_TEMPERATURE_C / TEMPERATURE_PER_METRE, MAX_TEMPERATURE_C / TEMPERATURE_PER_METRE),
-            name: loc(&format!("{en} of {id}"), &format!("{de} von {id}")),
+            name: loc(&format!("{en} of {}", room.en), &format!("{de} von {}", room.de)),
         })
     };
     vec![
@@ -51,7 +52,7 @@ fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("floorAreaM2"), Affine { base: -ROOM_DEPTH * f.origin.x, k: ROOM_DEPTH }, "m²", round(0.5))],
             snap: grid(0.1),
             limits: (f.origin.x + MIN_WIDTH, f.origin.x + MAX_WIDTH),
-            name: loc(&format!("Floor area of {id}"), &format!("Grundfläche von {id}")),
+            name: loc(&format!("Floor area of {}", room.en), &format!("Grundfläche von {}", room.de)),
         }),
         handle(Spec {
             entity: &entity,
@@ -62,7 +63,7 @@ fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("outdoorAirSuppliedM3H"), Affine { base: -OUTDOOR_AIR_PER_METRE * f.origin.y, k: OUTDOOR_AIR_PER_METRE }, "m³/h", round(1.0))],
             snap: grid(0.05),
             limits: (f.origin.y, f.origin.y + MAX_OUTDOOR_AIR_M3_H / OUTDOOR_AIR_PER_METRE),
-            name: loc(&format!("Supplied outdoor air of {id}"), &format!("Zugeführte Außenluft von {id}")),
+            name: loc(&format!("Supplied outdoor air of {}", room.en), &format!("Zugeführte Außenluft von {}", room.de)),
         }),
         handle(Spec {
             entity: &entity,
@@ -73,7 +74,7 @@ fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("co2Ppm"), Affine { base: 0.0, k: CO2_PER_METRE }, "ppm", round(10.0))],
             snap: grid(0.025),
             limits: (MIN_CO2_PPM / CO2_PER_METRE, MAX_CO2_PPM / CO2_PER_METRE),
-            name: loc(&format!("CO₂ concentration of {id}"), &format!("CO₂-Konzentration von {id}")),
+            name: loc(&format!("CO₂ concentration of {}", room.en), &format!("CO₂-Konzentration von {}", room.de)),
         }),
         handle(Spec {
             entity: &entity,
@@ -84,9 +85,9 @@ fn zone_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("occupants"), Affine::IDENTITY, "1", Some(Quantise::Int))],
             snap: SnapRule::NONE,
             limits: (1.0, MAX_OCCUPANTS),
-            name: loc(&format!("Number of occupants of {id}"), &format!("Personenanzahl von {id}")),
+            name: loc(&format!("Number of occupants of {}", room.en), &format!("Personenanzahl von {}", room.de)),
         }),
-        choice_handle(&entity, "category", v3(f.origin.x + 0.9 * length, f.origin.y + 0.1 * ROOM_DEPTH, ROOM_HEIGHT), path("comfortCategory"), &CATEGORIES.map(|(token, en, de)| (token.to_owned(), en, de)), loc(&format!("Comfort category of {id}"), &format!("Komfortkategorie von {id}"))),
+        choice_handle(&entity, "category", v3(f.origin.x + 0.9 * length, f.origin.y + 0.1 * ROOM_DEPTH, ROOM_HEIGHT), path("comfortCategory"), &CATEGORIES.map(|(token, en, de)| (token.to_owned(), en, de)), loc(&format!("Comfort category of {}", room.en), &format!("Komfortkategorie von {}", room.de))),
     ]
 }
 
@@ -104,7 +105,7 @@ fn vent_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("designAirflowM3H"), Affine { base: -AIRFLOW_PER_METRE * f.origin.x, k: AIRFLOW_PER_METRE }, "m³/h", round(10.0))],
             snap: grid(0.02),
             limits: (f.origin.x + MIN_VENT_WIDTH, f.origin.x + MAX_VENT_WIDTH),
-            name: loc(&format!("Design airflow of {id}"), &format!("Auslegungsvolumenstrom von {id}")),
+            name: loc(&format!("Design airflow of {}", vent.name), &format!("Auslegungsvolumenstrom von {}", vent.name)),
         }),
         handle(Spec {
             entity: &entity,
@@ -115,7 +116,7 @@ fn vent_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("heatRecoveryEta"), Affine { base: 0.0, k: 1.0 / VENT_HEIGHT }, "1", round(0.01))],
             snap: grid(0.015),
             limits: (0.0, VENT_HEIGHT),
-            name: loc(&format!("Heat recovery efficiency of {id}"), &format!("Temperaturübertragungsgrad der Wärmerückgewinnung von {id}")),
+            name: loc(&format!("Heat recovery efficiency of {}", vent.name), &format!("Temperaturübertragungsgrad der Wärmerückgewinnung von {}", vent.name)),
         }),
         handle(Spec {
             entity: &entity,
@@ -126,7 +127,7 @@ fn vent_handles(d: &Din16798Snapshot, layout: &Layout, id: &str) -> Vec<Handle> 
             writes: vec![binding(path("sfpWM3S"), Affine { base: -SFP_PER_METRE * f.origin.y, k: SFP_PER_METRE }, "W/(m³/s)", round(10.0))],
             snap: grid(0.01),
             limits: (f.origin.y, f.origin.y + MAX_SFP_W_M3_S / SFP_PER_METRE),
-            name: loc(&format!("Specific fan power of {id}"), &format!("Spezifische Ventilatorleistung von {id}")),
+            name: loc(&format!("Specific fan power of {}", vent.name), &format!("Spezifische Ventilatorleistung von {}", vent.name)),
         }),
     ]
 }

@@ -1,0 +1,65 @@
+{
+  "schema": "semio.test.portable-cargo-cases/v1",
+  "rows": [
+    {
+      "name": "actual-relocated",
+      "mutation": "none",
+      "accepted": true
+    },
+    {
+      "name": "wrong-site-name",
+      "mutation": "siteName",
+      "accepted": false
+    },
+    {
+      "name": "wrong-site-seal",
+      "mutation": "siteSha256",
+      "accepted": false
+    },
+    {
+      "name": "wrong-capture",
+      "mutation": "captureSha256",
+      "accepted": false
+    },
+    {
+      "name": "wrong-receipt",
+      "mutation": "receiptSha256",
+      "accepted": false
+    },
+    {
+      "name": "wrong-bytes",
+      "mutation": "receiptBytes",
+      "accepted": false
+    },
+    {
+      "name": "wrong-profile",
+      "mutation": "profile",
+      "accepted": false
+    },
+    {
+      "name": "wrong-source-cut",
+      "mutation": "sourceTreeSha256",
+      "accepted": false
+    },
+    {
+      "name": "wrong-provenance",
+      "mutation": "provenanceSha256",
+      "accepted": false
+    },
+    {
+      "name": "wrong-component",
+      "mutation": "componentSha256",
+      "accepted": false
+    },
+    {
+      "name": "path-traversal",
+      "mutation": "receiptFile",
+      "accepted": false
+    },
+    {
+      "name": "receipt-symlink",
+      "mutation": "symlink",
+      "accepted": false
+    }
+  ]
+}

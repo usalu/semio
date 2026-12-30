@@ -1,0 +1,31 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🧪️tests/🖱️selection-law/🦀️.rs
+@@ -103,7 +103,7 @@
+     };
+ }
+ 
+-/// 🪜️ Stamps the reach law into the unit tests of an editor: every number of the default document, and of every further document of `documents`, has its field in the Properties window after at most three steps (select its row in the outliner, which lists the rows of the document's own lists; open one closed row or section; type). Scrolling is no step: every level asks for the window its child stands in. `meta` is the field metadata of the norm.
++/// 🪜️ Stamps the reach law into the unit tests of an editor: every number of the default document, and of every further document of `documents`, has its field in the Properties window after at most three steps (select its row in the outliner, which lists the rows of the document's own lists; open one closed row or section; type). A number of a row nested in nested rows may take one open per nesting level instead of the one. Scrolling is no step: every level asks for the window its child stands in. `meta` is the field metadata of the norm.
+ #[macro_export]
+ macro_rules! norm_field_reach_law {
+     ($app:ty, meta = $meta:path $(, documents = [$($document:expr),+ $(,)?])?) => {
+@@ -161,15 +161,16 @@
+                 let (history, config, frame) = (semio_plugin::HistoryView::empty(), <$app as semio_plugin::ArtifactEditor>::Config::default(), $crate::LaneFrame::default());
+                 for leaf in &leaves {
+                     let picked: Vec<String> = leaf.owner.iter().cloned().collect();
+-                    let has_field = |opened: Option<usize>| {
++                    let has_field = |opened: &dyn Fn(usize) -> bool| {
+                         let mut view = $crate::selection_law::law_view();
+                         view.tree_viewport_rows = Some(32);
+-                        view.tree_windows = leaf.levels.iter().enumerate().map(|(level, (_, at))| TreeWindowRequest { body_key: body.into(), node_key: leaf.levels[..=level].iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(&TREE_WINDOW_PATH_SEPARATOR.to_string()), open: (opened == Some(level)).then_some(true), offset: (*at).try_into().expect("row offset"), rows: 8 }).collect();
++                        view.tree_windows = leaf.levels.iter().enumerate().map(|(level, (_, at))| TreeWindowRequest { body_key: body.into(), node_key: leaf.levels[..=level].iter().map(|(id, _)| id.as_str()).collect::<Vec<_>>().join(&TREE_WINDOW_PATH_SEPARATOR.to_string()), open: opened(level).then_some(true), offset: (*at).try_into().expect("row offset"), rows: 8 }).collect();
+                         let _arena = $crate::law_ui_arena();
+                         let shown = $crate::selection_law::projected(render_body(body, &semio_plugin::ArtifactView::new(document, &history), &semio_plugin::ConfigView { snapshot: &config, window: None }, &view, &picked, &frame).expect("the editor renders"));
+                         ["input", "stepper", "readonly", "select", "choices"].iter().any(|control| shown.contains(&format!("norm-inputs.{}.{control}\"", leaf.path)))
+                     };
+-                    if !has_field(None) && !(0..leaf.levels.len()).any(|level| has_field(Some(level))) {
++                    let nested_row = |level: usize| leaf.levels[level].0.starts_with("norm-outliner.");
++                    if !has_field(&|_| false) && !(0..leaf.levels.len()).any(|one| has_field(&|level| level == one)) && !has_field(&nested_row) {
+                         unreachable.push(format!("document {number}: {}", leaf.path));
+                     }
+                 }

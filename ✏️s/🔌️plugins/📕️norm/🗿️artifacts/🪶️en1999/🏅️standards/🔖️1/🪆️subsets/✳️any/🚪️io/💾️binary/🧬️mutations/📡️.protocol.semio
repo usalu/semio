@@ -449,3 +449,5 @@ record change-fire-insulation-specific-heat tag=218
 field payload bytes
 record change-fire-insulation-density tag=219
 field payload bytes
+record change-conn-welds-direction tag=220
+field payload bytes

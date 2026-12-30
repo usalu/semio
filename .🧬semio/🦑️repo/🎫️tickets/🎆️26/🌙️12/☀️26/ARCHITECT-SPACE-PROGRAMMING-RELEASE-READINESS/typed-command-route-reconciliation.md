@@ -1,0 +1,9 @@
+# Typed command route reconciliation
+
+The eleventh captured build reported six missing typed-source methods in `🧵️instance/🧷️command-routes/📥️staging/🚦️actions/🦀️.rs`. The live source also lacked those methods. Their former intent/abandon guards had been superseded by `🧵️instance/📨️dispatch/📥️staging/📣️host-event-routing/🦀️.rs`: one `CommandLease` keys the source by original caller, decoder and route, blocks a competing claim while occupied or pending, and preserves an orphan until custody returns. Mounted Command and Intent entrypoints claim that owner before reaching actions or intent production. Removed the six stale calls and updated the old source assertion to check that real lease contract.
+
+Contained failures remain held by `OriginalTypedCommandSource::settle_refusal`/`refused_turn` until its paid close. On uncontained Command failure, `⚛️reactor/🏃️runtime/🔄️exchange/🔀️plugin-exchange/🦀️.rs:174,401` retires the route; intent source close does the same at `⚛️reactor/🔄️turn/📥️receiving/🦀️.rs:123`. The lease marks a pending retired holder orphaned, and `🧵️instance/🔌️plugin-app-impl/🦀️.rs:497–500` closes its exact typed source before releasing the orphan.
+
+Added a neutral route fixture exercised by the existing Rust lease test, plus a ticket-owned independent SQLite state oracle and mounted source-wiring checks. Managed Bun receipt `20261228T153349524Z-61774-q5pl91`: 2 passed, 15 assertions. This does not execute Rust, test the full failure lifecycle, or prove that the captured release compiles; no native build was started.
+
+The Twelfth browser build produced the real `semio-plugin-instance-commands` Wasm compiler artifact with `fresh=false` and two output paths in `wFwTTnb` (`20261228T161714636Z-13981-xfhla3`). This verifies that the repaired owner compiles on the current Wasm route that previously emitted the six E0599 errors. The full component and its mounted lifecycle verification remained pending at this checkpoint.

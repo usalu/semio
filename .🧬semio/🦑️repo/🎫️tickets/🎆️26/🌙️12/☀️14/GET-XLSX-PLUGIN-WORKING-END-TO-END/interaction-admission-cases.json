@@ -1,0 +1,72 @@
+[
+  {
+    "name": "unarmed",
+    "reserved": 7,
+    "bound": null,
+    "cancelled": false,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": true
+  },
+  {
+    "name": "matching",
+    "reserved": 7,
+    "bound": 7,
+    "cancelled": false,
+    "queued": true,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": true
+  },
+  {
+    "name": "foreign",
+    "reserved": 7,
+    "bound": 8,
+    "cancelled": false,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": true
+  },
+  {
+    "name": "cancelled",
+    "reserved": 7,
+    "bound": 7,
+    "cancelled": true,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": true
+  },
+  {
+    "name": "missing-operation",
+    "reserved": null,
+    "bound": 7,
+    "cancelled": false,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": true
+  },
+  {
+    "name": "foreign-issuer",
+    "reserved": 7,
+    "bound": 7,
+    "cancelled": false,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 4,
+    "leaseCurrent": true
+  },
+  {
+    "name": "stale-window",
+    "reserved": 7,
+    "bound": 7,
+    "cancelled": false,
+    "queued": false,
+    "issuer": 3,
+    "currentIssuer": 3,
+    "leaseCurrent": false
+  }
+]

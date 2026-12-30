@@ -66,9 +66,7 @@ fn door_opening() -> f64 {
 }
 
 async fn act(app: &mut CadFixtureApp, action: &str, args: Value) {
-    let command = command_from_action(action, Some(&args));
-    dispatch_original_fixture_command(&mut app.0, &command, &window_meta(WINDOW, building::WINDOW_KIND_ID), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.unwrap_or_else(|fault| panic!("{action}: {fault:?}"));
-    settle(app).await;
+    dispatch_edit(app, action, args, window_meta(WINDOW, building::WINDOW_KIND_ID)).await;
 }
 
 async fn choose(app: &mut CadFixtureApp, possible: &str) {

@@ -1,0 +1,9 @@
+# Isolated World3D geometry pixel diagnostic
+
+The published browser WASM packages expose Surface Raster/Map/Terrain, Editor and Flow/NodeGraph; none exposes a standalone World3D mesh session. The actual World3D mesh renderer is TypeScript/Three.js. The existing `world-drawing.browser.test.ts` bundles source and uses a real WebGL render target, but its plane witness is not a shaded mesh.
+
+`world-mesh-pixel-diagnostic.ts` exercises the production `geometryFromMesh` with a known front-facing triangle, computed normals, a Three.js standard shaded material and a fixed orthographic camera. It compares readback from the same render target before and after adding the mesh. `world-mesh-pixel.browser.test.ts` adapts the ticket browser harness to bundle and serve the diagnostic under generated. This would test the source geometry conversion and WebGL shaded pixels, not the published release engine, full World3D host, Flow routing or application acceptance. The material and light are harness-owned. It requires a source bundle and browser execution; neither was started. Syntax parsing passed in run 20261228T092627690Z-48365-gebl1h. The threshold, dependency resolution and GPU behavior are unverified.
+
+## Browser witness on December 28
+
+The isolated diagnostic bundled successfully with the unrelated PDF viewer's Vite URL import externalized (`20261228T093305938Z-64569-zy6dz2`). Using the existing in-app browser, production `geometryFromMesh` supplied a triangle to the test's Three.js standard shaded material and orthographic camera. With the viewport and lighting unchanged, the triangle changed exactly 2,048 pixels inside its projected 64-by-64 region and zero pixels outside it (loopback run `20261228T093313788Z-65112-s20t7w`). This verifies that geometry conversion can reach a shaded render target. It does not exercise the Flow application's scene publication, World3D host interaction, or its candidate build.

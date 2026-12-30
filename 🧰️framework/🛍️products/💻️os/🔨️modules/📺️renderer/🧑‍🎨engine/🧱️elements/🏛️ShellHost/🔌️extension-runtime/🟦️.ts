@@ -8,7 +8,9 @@ import { encodeFaultPack } from "@semio-tech/framework/packs";
 import { type SpawnedAppEntry } from "../../🛠️ShellHelpers/📌️panel/🟦️.ts";
 import { type ActiveSession, type LoadedProgramState } from "../../🐚️Shell/📦️program-sessions/🟦️.ts";
 import { resolveManifestLabel } from "../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+import { trustCapturedRequest } from "../../../🧵️request-activation/🟦️.ts";
 import { beginCancellableExtensionRequest } from "../../🛠️ShellHelpers/🛑️extension-io/🟦️.ts";
+import { trustCapturedRequest } from "../../../🧵️request-activation/🟦️.ts";
 import { type PluginExtensionCompletion, serializePerActor } from "../../🔌️PluginRuntime/🟦️.tsx";
 import { EXTENSION_NOTIFICATION_REQUEST, EXTENSION_SESSION_CAPABILITIES, extensionSession, hostExtensionSessions, stampExtensionSession } from "../../../../../../../../🔨️modules/🎠️kernel/🔀️extension-routing/🟦️.ts";
 import { isShardLostError } from "@semio-tech/framework/actor/shard-client/heartbeat";
@@ -152,11 +154,13 @@ async function runCapturedExtensionEffect(
     const { invoke } = extensionEntry.handle;
     if (typeof invoke !== "function") throw unavailable("extension.invoke-unavailable");
     const cancellation = beginCancellableExtensionRequest(requesterActorKey);
+    const releaseTrust = trustCapturedRequest(cancellation.signal);
     let raw: Uint8Array;
-    if (capability === "readScene") countRuntime("scene.page.read");
     try {
+      if (capability === "readScene") countRuntime("scene.page.read");
       raw = await invoke.call(extensionEntry.handle, capability, requestJson, { originInstanceId: instanceId, signal: cancellation.signal });
     } finally {
+      releaseTrust();
       cancellation.finish();
     }
     completion.assertActive();

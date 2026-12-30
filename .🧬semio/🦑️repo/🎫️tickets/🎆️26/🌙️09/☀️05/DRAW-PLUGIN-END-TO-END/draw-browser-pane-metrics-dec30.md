@@ -1,0 +1,7 @@
+# Browser-side canvas metrics
+
+The React Draw Canvas2d host has per-mounted-pane CSS dimensions in its renderer: `📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🟠️context-menu/🟦️.tsx:80` observes the pane container and updates the local `viewportSize` state in `🔶️scene/🟦️.tsx:79`. That component reads `WindowInstanceIdContext` at `:64`, which associates the mounted pane with its window instance. These dimensions are local React state, not evidence of publication to a plugin actor.
+
+The actual canvas attachment in `🧰️framework/🔨️modules/🖼️canvas/🎨️react-renderer/🟦️.tsx:505` measures that container and global device pixel ratio at attachment and `ResizeObserver` callbacks, sending logical width, height and DPR to the mounted canvas session with `setSize`. `📐️Canvas2dHost/🗂️layers-session/🟦️.ts:368` stores them for local rendering. This path does not use the separately defined resolution-change watcher in `📐️Canvas2dHost/📏️backing-store/🟦️.ts:19`; a DPR-only change without observed container resize is therefore not guaranteed to update the session. No cross-actor transport of these React measurements was identified.
+
+The separate WGPU browser host publishes root canvas CSS extent converted to physical pixels and DPR through its replaceable frame resize event, using ResizeObserver and a rearmed resolution media query (`🎯️targets/🧊️wgpu/🌐️browser-host/🟦️.ts:448`; conversion `🚚️browser-frame-transport/🖱️dom-events/🟦️.ts:89`). This is root-frame information and does not establish a per-Draw-pane signal on the React release route.

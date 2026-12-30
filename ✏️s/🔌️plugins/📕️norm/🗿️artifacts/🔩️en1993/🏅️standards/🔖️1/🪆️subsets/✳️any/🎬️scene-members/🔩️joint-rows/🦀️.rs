@@ -36,7 +36,7 @@ fn weld(out: &mut Out, id: String, joint: &SteelJoint, binding: &Option<Utilisat
             role: MaterialRole::Weld,
             binding: binding.clone(),
             name: loc(en, de),
-            detail: loc(&format!("fillet a = {:.1} mm", joint.weld_throat * 1e3), &format!("Kehlnaht a = {:.1} mm", joint.weld_throat * 1e3)),
+            detail: loc(&format!("fillet a = {:.1} mm", joint.weld_throat * 1e3), &format!("Kehlnaht a = {} mm", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", joint.weld_throat * 1e3)))),
             layer: LAYER_JOINTS,
             handles: Vec::new(),
             deformation: None,
@@ -48,10 +48,11 @@ fn weld(out: &mut Out, id: String, joint: &SteelJoint, binding: &Option<Utilisat
 pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
     let d = input.document;
     for joint in d.joints.iter().filter(|j| j.kind == semio_s_artifact_norm_en1993_model::JointKind::EndPlate && j.weld_throat > 1e-6) {
-        if !out.own("joints", &joint.id) {
+        let rows: Vec<&JointRow> = d.joint_rows.iter().filter(|r| r.joint_id == joint.id).collect();
+        let rows_wanted = rows.iter().fold(false, |wanted, row| out.own("jointRows", &row.id) | wanted);
+        if !(out.own("joints", &joint.id) | rows_wanted) {
             continue;
         }
-        let rows: Vec<&JointRow> = d.joint_rows.iter().filter(|r| r.joint_id == joint.id).collect();
         let (Some(pose), Some(member)) = (layout.member(&joint.member_id), d.members.iter().find(|m| m.id == joint.member_id)) else { continue };
         if rows.is_empty() {
             continue;
@@ -65,10 +66,12 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
         let z0 = -depth / 2.0 + joint.beam_flange_thickness / 2.0;
         let mut components = Vec::new();
         for row in rows {
+            out.own("jointRows", &row.id);
             let centre = along(&end, &f.z, z0 + row.lever);
             let binding = binding(input.report, &[row.id.as_str()]);
             let bolts_id = format!("{}:bolts", row.id);
             let strip_id = format!("{}:tstub", row.id);
+            let drawn = super::checks::model_range::row_holds(row);
             let length = strip_length(joint, row);
             let m = if row.row_type == semio_s_artifact_norm_en1993_model::JointRowType::Extended { row.extension_to_flange } else { row.bolt_to_web };
             let (from, to) = (along(&centre, &f.x, thickness), along(&centre, &f.x, -0.6 * row.bolt_diameter));
@@ -88,39 +91,41 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 },
                 &[along(&centre, &f.y, length / 2.0), along(&centre, &f.y, -length / 2.0)],
             );
-            out.push(
-                Spec {
-                    kind: EntityKind::Fastener,
-                    id: bolts_id.clone(),
-                    collection: "jointRows",
-                    geometry: Geometry::Fastener(FastenerGeometry {
-                        kind: FastenerKind::Bolt { class: row.bolt_class.clone(), preload: None },
-                        axis: Segment3 { from: from.clone(), to: to.clone() },
-                        diameter: row.bolt_diameter.max(1e-3),
-                        head: HeadShape::Hex,
-                        pattern: Some(Pattern::Grid { nx: 1, ny: row.bolts.max(1), sx: 0.01, sy: joint.gauge.max(1e-3) }),
-                        hole_clearance: Some(if row.bolt_diameter <= 0.024 { 0.002 } else { 0.003 }),
-                    }),
-                    role: MaterialRole::Bolt,
-                    binding: binding.clone(),
-                    name: loc(&format!("Bolts of {}", row.id), &format!("Schrauben von {}", row.id)),
-                    detail: loc(&format!("{} × M{:.0} class {}, h = {:.0} mm", row.bolts, row.bolt_diameter * 1e3, row.bolt_class, row.lever * 1e3), &format!("{} × M{:.0} Festigkeitsklasse {}, h = {:.0} mm", row.bolts, row.bolt_diameter * 1e3, row.bolt_class, row.lever * 1e3)),
-                    layer: LAYER_JOINTS,
-                    handles: Vec::new(),
-                    deformation: None,
-                },
-                &[from, to],
-            );
+            if drawn {
+                out.push(
+                    Spec {
+                        kind: EntityKind::Fastener,
+                        id: bolts_id.clone(),
+                        collection: "jointRows",
+                        geometry: Geometry::Fastener(FastenerGeometry {
+                            kind: FastenerKind::Bolt { class: row.bolt_class.clone(), preload: None },
+                            axis: Segment3 { from: from.clone(), to: to.clone() },
+                            diameter: row.bolt_diameter.max(1e-3),
+                            head: HeadShape::Hex,
+                            pattern: Some(Pattern::Grid { nx: 1, ny: row.bolts.max(1), sx: 0.01, sy: joint.gauge.max(1e-3) }),
+                            hole_clearance: Some(if row.bolt_diameter <= 0.024 { 0.002 } else { 0.003 }),
+                        }),
+                        role: MaterialRole::Bolt,
+                        binding: binding.clone(),
+                        name: loc(&format!("Bolts of {}", row.id), &format!("Schrauben von {}", row.id)),
+                        detail: loc(&format!("{} × M{:.0} class {}, h = {:.0} mm", row.bolts, row.bolt_diameter * 1e3, row.bolt_class, row.lever * 1e3), &format!("{} × M{:.0} Festigkeitsklasse {}, h = {:.0} mm", row.bolts, row.bolt_diameter * 1e3, row.bolt_class, row.lever * 1e3)),
+                        layer: LAYER_JOINTS,
+                        handles: Vec::new(),
+                        deformation: None,
+                    },
+                    &[from, to],
+                );
+            }
             out.push(
                 Spec {
                     kind: EntityKind::Group,
                     id: row.id.clone(),
                     collection: "jointRows",
-                    geometry: Geometry::Group { members: vec![entity_ref(EntityKind::Plate, &strip_id, "jointRows"), entity_ref(EntityKind::Fastener, &bolts_id, "jointRows")] },
+                    geometry: Geometry::Group { members: std::iter::once(entity_ref(EntityKind::Plate, &strip_id, "jointRows")).chain(drawn.then(|| entity_ref(EntityKind::Fastener, &bolts_id, "jointRows"))).collect() },
                     role: MaterialRole::Steel,
                     binding,
                     name: loc(&format!("Bolt row {}", row.id), &format!("Schraubenreihe {}", row.id)),
-                    detail: loc(&format!("{} row of {}", row.row_type, row.joint_id), &format!("Reihe ({}) von {}", row.row_type, row.joint_id)),
+                    detail: loc(&format!("Row ({}) of {}", super::checks::choice_en(row.row_type), row.joint_id), &format!("Reihe ({}) von {}", super::checks::choice_de(row.row_type), row.joint_id)),
                     layer: LAYER_JOINTS,
                     handles: handles::ids(d, layout, &row.id),
                     deformation: None,
@@ -129,6 +134,7 @@ pub fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
             );
             components.push(entity_ref(EntityKind::Group, &row.id, "jointRows"));
         }
+        out.own("joints", &joint.id);
         let joint_binding = binding(input.report, &[joint.id.as_str()]);
         let welds = [
             ("tension", along(&end, &f.z, depth / 2.0), "Weld of the tension flange", "Naht des Zugflanschs"),

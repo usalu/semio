@@ -1,0 +1,1264 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🌉️wire-bridge/🟦️.ts
+@@ -2,11 +2,11 @@
+ import { encodePackValue, decodePackValue, isPackInteger, packUIntSafeOrNull, encodeBackboneMessage } from "../../../../🟦️";
+ import type { PackValue } from "../../../../🟦️";
+ import { encodeDocumentBackboneEnvelopeBatchExact, decodePresenceInteraction, decodePresenceToolRun, decodePresenceHistoryEdit } from "@semio-tech/framework-replication";
+-import { fetchWithTimeout } from "@semio-tech/framework";
+ import { type ArtifactState, emitEvent } from "../🧾️document-state/🟦️.ts";
+ import { hubBinding } from "../🧩️actor-wire-helpers/🟦️.ts";
+ import type { FolderCanonicalBootstrapMirrorOwner } from "../📁️folder/🏷️mirror-owner/🟦️.ts";
+ import { CANONICAL_BOOTSTRAP_FOLDER_MIRROR_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../⚙️constants/🟦️.ts";
++import { folderFetchV1 } from "../📁️folder/🌐️browser/🟦️.ts";
+ 
+ /** 🧮️ A stable, deterministic 32-bit seed for an actor id string, for `WireMutationEnvelope.
+  * timestamp.actor` — the TS twin of the Rust actor's `actor_seed` (`framework/sync/rs/lib.rs`
+@@ -218,7 +218,7 @@
+ 
+ export async function retireFolderCanonicalBootstrapMirror(owner: FolderCanonicalBootstrapMirrorOwner): Promise<boolean> {
+   try {
+-    const response = await fetchWithTimeout(folderCanonicalBootstrapMirrorUrl(owner, "retire"), { method: "POST", headers: folderCanonicalBootstrapMirrorHeaders(owner) }, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS });
++    const response = await folderFetchV1(folderCanonicalBootstrapMirrorUrl(owner, "retire"), { method: "POST", headers: folderCanonicalBootstrapMirrorHeaders(owner) }, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS });
+     return response.ok || response.status === 409;
+   } catch {
+     return false;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/✍️write/🟦️.ts
+@@ -1,4 +1,4 @@
+-import { fetchWithTimeout } from "@semio-tech/framework";
++import { folderFetchV1, withFolderLockV1 } from "../🌐️browser/🟦️.ts";
+ import type { PersistenceBinding } from "../../../../../🟦️";
+ import { decodeDocumentArchiveBytes, DOCUMENT_ARCHIVE_MAXIMUM_BYTES } from "../../../../../🟦️";
+ import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../⚙️constants/🟦️.ts";
+@@ -31,12 +31,12 @@
+     emitEvent(state, { kind: "documentArchiveHeld", archive: bytes });
+     return;
+   }
+-  const response = await fetchWithTimeout(
++  const response = await folderFetchV1(
+     folderEnvelopeUrl(binding, state.config.documentId),
+     { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: ownedArrayBuffer(bytes) },
+     { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
+   );
+-  if (!response.ok) throw new Error(`folder backbone write failed (${response.status})`);
++  if (!response.ok) throw Object.assign(new Error(`folder backbone write failed (${response.status})`), { status: response.status });
+   await response.text();
+   state.folderArchive = bytes;
+   state.folderBootstrapped = true;
+@@ -71,18 +71,23 @@
+     const write = queue.next;
+     queue.next = null;
+     try {
+-      if (await folderDivergedFromHeld(state, binding)) {
++      const stored = await withFolderLockV1(binding.path, state.config.documentId, async () => {
++        if (await folderDivergedFromHeld(state, binding)) return false;
++        await writeFolder(state, binding, write.archive);
++        return true;
++      });
++      if (!stored) {
+         queue.next ??= write;
+         setStatus(state, { writeFailure: { code: "external-divergence" } });
+         return;
+       }
+-      await writeFolder(state, binding, write.archive);
+     } catch (error) {
+       if (state.closed || state.docAbort.signal.aborted) return;
+       console.error("[backbone-worker] folder write failed", state.config.documentId, error);
+       queue.failures += 1;
+       queue.next ??= write;
+-      setStatus(state, { writeFailure: { code: "folder-write-failed" } });
++      const status = (error as { status?: unknown } | null)?.status;
++      setStatus(state, { writeFailure: { code: status === 507 ? "quota-exceeded" : status === 503 ? "browser-storage-refused" : "folder-write-failed" } });
+       queue.retry = setTimeout(() => {
+         queue.retry = null;
+         const retained = queue.next;
+@@ -104,7 +109,7 @@
+ /** 🔎️ Whether the folder holds an archive other than the one this document last read or wrote: its content changed under unsaved edits, so the write is refused instead of overwriting it. */
+ async function folderDivergedFromHeld(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<boolean> {
+   const held = state.folderArchive;
+-  const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
++  const response = (await folderFetchV1(folderEnvelopeUrl(binding, state.config.documentId), undefined, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal })) as BinaryFetchTimeoutResponse;
+   if (response.status === 204 || response.status === 404) {
+     if (state.folderArchive !== held && state.folderArchive !== null) throw new Error("folder archive changed during preflight");
+     state.folderArchive = null;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts
+@@ -0,0 +1,248 @@
++/** 🌐️ The folder backbone of a device without a server: the `/semio-backbone` and `/semio-blob` contracts of the dev server
++ * answered from IndexedDB for folder paths below {@link BROWSER_DATA_DIR_V1}. Which backend answers is read from the folder
++ * URI alone, so an unreachable server never turns into browser storage. Vectors `./🧪️tests/🧫️fixtures`.
++ * @see ../../../../🧑‍💻dev/🔌️vite-plugins/🧱️backbone-vite-plugin/🟦️.ts */
++import { fetchWithTimeout } from "@semio-tech/framework";
++import { decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++
++export const BROWSER_DATA_DIR_V1 = "browser:data";
++
++export const isBrowserFolderPathV1 = (path: string): boolean => path === BROWSER_DATA_DIR_V1 || path.startsWith(`${BROWSER_DATA_DIR_V1}/`);
++
++type Mirror = Readonly<{ epoch: number; capability: string; state: "reserved" | "published" | "retired" | "generic"; aggregate: string; staged?: Readonly<{ archive: Uint8Array; aggregate: string }> }>;
++export type BrowserFolderRecordV1 = Readonly<{ archive?: Uint8Array; schema?: string; mirror?: Mirror; mediaType?: string }>;
++
++/** 🗄️ One keyed record store; `update` is an atomic read-modify-write and writes nothing when `change` answers `undefined`. */
++export type BrowserFolderStorePortV1 = Readonly<{
++  read: (key: string) => Promise<BrowserFolderRecordV1 | undefined>;
++  update: (key: string, change: (held: BrowserFolderRecordV1 | undefined) => BrowserFolderRecordV1 | undefined) => Promise<void>;
++}>;
++
++export function memoryBrowserFolderStoreV1(): BrowserFolderStorePortV1 {
++  const held = new Map<string, BrowserFolderRecordV1>();
++  return {
++    read: async (key) => held.get(key),
++    update: async (key, change) => {
++      const next = change(held.get(key));
++      if (next !== undefined) held.set(key, structuredClone(next));
++    },
++  };
++}
++
++const DATABASE = "semio.backbone";
++const STORE = "documents";
++
++/** 💾️ Nothing here is ever evicted: these records are the only copy of the person's documents. */
++export function indexedBrowserFolderStoreV1(factory: IDBFactory | undefined = globalThis.indexedDB): BrowserFolderStorePortV1 {
++  let opened: Promise<IDBDatabase> | null = null;
++  const database = (): Promise<IDBDatabase> =>
++    (opened ??= new Promise<IDBDatabase>((resolve, reject) => {
++      if (factory === undefined) return reject(new DOMException("IndexedDB is unavailable", "SecurityError"));
++      const request = factory.open(DATABASE, 1);
++      request.onupgradeneeded = () => request.result.createObjectStore(STORE);
++      request.onsuccess = () => resolve(request.result);
++      request.onerror = () => reject(request.error);
++    }).catch((error) => {
++      opened = null;
++      throw error;
++    }));
++  const run = async <Result>(mode: IDBTransactionMode, use: (store: IDBObjectStore, done: (value: Result) => void) => void): Promise<Result> => {
++    const transaction = (await database()).transaction(STORE, mode);
++    return new Promise<Result>((resolve, reject) => {
++      let result: Result;
++      transaction.oncomplete = () => resolve(result);
++      transaction.onabort = () => reject(transaction.error);
++      use(transaction.objectStore(STORE), (value) => { result = value; });
++    });
++  };
++  return {
++    read: (key) => run<BrowserFolderRecordV1 | undefined>("readonly", (store, done) => {
++      const request = store.get(key);
++      request.onsuccess = () => done(request.result as BrowserFolderRecordV1 | undefined);
++    }),
++    update: (key, change) => run<void>("readwrite", (store) => {
++      const request = store.get(key);
++      request.onsuccess = () => {
++        const next = change(request.result as BrowserFolderRecordV1 | undefined);
++        if (next !== undefined) store.put(next, key);
++      };
++    }),
++  };
++}
++
++const CHANNEL = "semio.backbone";
++
++/** 📣️ Calls `changed` when another context of this origin stored a document below `path`. */
++export function watchBrowserFolderV1(path: string, changed: () => void): () => void {
++  const channel = new BroadcastChannel(CHANNEL);
++  channel.onmessage = (event) => {
++    if ((event.data as { path?: unknown } | null)?.path === path) changed();
++  };
++  return () => channel.close();
++}
++
++function announceBrowserFolderV1(path: string): void {
++  const channel = new BroadcastChannel(CHANNEL);
++  channel.postMessage({ path });
++  channel.close();
++}
++
++/** 🔒️ Compare-and-set across the tabs of this origin: one writer of a document at a time. */
++export function withFolderLockV1<Result>(path: string, documentId: string, run: () => Promise<Result>): Promise<Result> {
++  const locks = globalThis.navigator?.locks;
++  return locks === undefined ? run() : (locks.request(`semio.folder:${path}:${documentId}`, run) as Promise<Result>);
++}
++
++class Refusal extends Error {
++  constructor(readonly status: number) {
++    super(`browser folder refused (${status})`);
++  }
++}
++
++const HEX = /^[0-9a-f]{64}$/u;
++const hex = (bytes: ArrayBuffer): string => Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
++
++async function archiveAggregate(bytes: Uint8Array): Promise<string> {
++  let archive: ReturnType<typeof decodeDocumentArchiveBytes>;
++  try {
++    archive = decodeDocumentArchiveBytes(bytes);
++  } catch {
++    throw new Refusal(400);
++  }
++  const pack = archive.parent_pack as Uint8Array;
++  const spr = archive.parent_spr as Uint8Array;
++  const joined = new Uint8Array(pack.length + spr.length);
++  joined.set(pack);
++  joined.set(spr, pack.length);
++  return hex(await crypto.subtle.digest("SHA-256", joined));
++}
++
++const bytesOf = async (body: BodyInit | null | undefined): Promise<Uint8Array> => new Uint8Array(await new Response(body ?? null).arrayBuffer());
++const answer = (status: number, body: Uint8Array | string | null = null, headers: Record<string, string> = {}): Response => new Response(status === 204 ? null : (body as BodyInit | null), { status, headers });
++
++export function createBrowserFolderEndpointV1(store: BrowserFolderStorePortV1, announce: (path: string) => void = announceBrowserFolderV1): (url: string, init?: RequestInit) => Promise<Response> {
++  const blob = async (url: URL, init: RequestInit | undefined): Promise<Response> => {
++    if (init?.method === "PUT") {
++      const hash = url.searchParams.get("hash");
++      const bytes = await bytesOf(init.body);
++      const key = hash ?? hex(await crypto.subtle.digest("SHA-256", bytes as BufferSource));
++      await store.update(`blob\0${key}`, () => ({ archive: bytes, mediaType: url.searchParams.get("mediaType") ?? "application/octet-stream" }));
++      return answer(200, JSON.stringify({ hash: key }), { "content-type": "application/json" });
++    }
++    const held = await store.read(`blob\0${url.pathname.slice("/semio-blob/".length)}`);
++    return held?.archive === undefined ? answer(404) : answer(200, held.archive, { "content-type": held.mediaType!, "content-length": String(held.archive.length) });
++  };
++
++  const mirror = async (action: string, key: string, documentId: string, init: RequestInit | undefined): Promise<Response> => {
++    const headers = new Headers(init?.headers);
++    if (action === "reserve") {
++      const request = JSON.parse(String(init?.body)) as { schema?: unknown; descriptorDigestV1?: string; aggregateSha256?: string; baselineFrontier?: { documentId?: unknown } };
++      if (request.schema !== "semio.backbone.canonical-bootstrap-folder-mirror-reserve/v1" || !HEX.test(request.descriptorDigestV1 ?? "") || !HEX.test(request.aggregateSha256 ?? "") || request.baselineFrontier?.documentId !== documentId) throw new Refusal(400);
++      const capability = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
++      let epoch = 0;
++      await store.update(key, (held) => {
++        epoch = (held?.mirror?.epoch ?? 0) + 1;
++        return { ...held, mirror: { epoch, capability, state: "reserved", aggregate: request.aggregateSha256! } };
++      });
++      return answer(201, `${JSON.stringify({ schema: "semio.backbone.canonical-bootstrap-folder-mirror-owner/v1", epoch, capability })}\n`, { "content-type": "application/json" });
++    }
++    const epoch = Number(headers.get("x-semio-canonical-bootstrap-epoch"));
++    const capability = headers.get("authorization")?.replace(/^SemioFolderBootstrap /u, "") ?? "";
++    if (!Number.isSafeInteger(epoch) || epoch < 1 || !HEX.test(capability)) throw new Refusal(400);
++    const staged = action === "stage" ? await bytesOf(init?.body) : null;
++    const aggregate = staged === null ? "" : await archiveAggregate(staged);
++    let conflict = true;
++    await store.update(key, (held) => {
++      const owner = held?.mirror;
++      if (owner === undefined || owner.epoch !== epoch || owner.capability !== capability) return undefined;
++      let next: Mirror;
++      if (action === "stage" && owner.state === "reserved" && owner.aggregate === aggregate) next = { ...owner, staged: { archive: staged!, aggregate } };
++      else if (action === "publish" && owner.state === "reserved" && owner.staged?.aggregate === owner.aggregate) next = { ...owner, state: "published" };
++      else if (action === "retire" && (owner.state === "reserved" || owner.state === "published")) next = { epoch, capability, state: "retired", aggregate: owner.aggregate };
++      else return undefined;
++      conflict = false;
++      return { ...held, mirror: next };
++    });
++    if (conflict) throw new Refusal(409);
++    return answer(204);
++  };
++
++  const handle = async (source: string, init?: RequestInit): Promise<Response> => {
++    const url = new URL(source, "http://backbone.invalid");
++    if (url.pathname.startsWith("/semio-blob")) return blob(url, init);
++    const uri = url.searchParams.get("uri");
++    if (uri === null || !uri.startsWith("folder://")) throw new Refusal(400);
++    const path = uri.slice("folder://".length);
++    const documentId = url.searchParams.get("documentId") ?? "studio";
++    const key = `${path}\0${documentId}`;
++    const method = init?.method ?? "GET";
++    if (url.pathname.startsWith("/semio-backbone/canonical-bootstrap/")) {
++      const action = url.pathname.slice("/semio-backbone/canonical-bootstrap/".length);
++      if (!["reserve", "stage", "publish", "retire"].includes(action)) throw new Refusal(400);
++      if (method !== (action === "stage" ? "PUT" : "POST")) throw new Refusal(405);
++      const response = await mirror(action, key, documentId, init);
++      if (action === "publish") announce(path);
++      return response;
++    }
++    if (method === "GET") {
++      const held = await store.read(key);
++      const owner = held?.mirror;
++      const archive = owner === undefined || owner.state === "generic" ? held?.archive : owner.state === "published" && owner.staged?.aggregate === owner.aggregate ? owner.staged.archive : undefined;
++      return archive === undefined ? answer(204) : answer(200, archive, { "content-type": "application/octet-stream" });
++    }
++    if (method !== "PUT") throw new Refusal(405);
++    const bytes = await bytesOf(init?.body);
++    await archiveAggregate(bytes);
++    let conflict = false;
++    await store.update(key, (held) => {
++      const owner = held?.mirror;
++      conflict = owner?.state === "reserved" || owner?.state === "published";
++      if (conflict) return undefined;
++      return { archive: bytes, schema: url.searchParams.get("schema") ?? held?.schema ?? "", ...(owner === undefined ? {} : { mirror: { epoch: owner.epoch, capability: owner.capability, state: "generic" as const, aggregate: owner.aggregate } }) };
++    });
++    if (conflict) return answer(500, "canonical bootstrap folder mirror conflict");
++    announce(path);
++    return answer(200, new Uint8Array(), { "content-type": "application/octet-stream" });
++  };
++
++  return async (source, init) => {
++    try {
++      return await handle(source, init);
++    } catch (error) {
++      if (error instanceof Refusal) return answer(error.status);
++      console.error("[browser-folder] storage failed", error);
++      return answer((error as { name?: unknown } | null)?.name === "QuotaExceededError" ? 507 : 503);
++    }
++  };
++}
++
++let shared: ((url: string, init?: RequestInit) => Promise<Response>) | null = null;
++const endpoint = (url: string, init?: RequestInit): Promise<Response> => (shared ??= createBrowserFolderEndpointV1(indexedBrowserFolderStoreV1()))(url, init);
++
++/** 🚏️ One folder request: from this browser's storage for a `browser:data` folder, else over HTTP as before. */
++export function folderFetchV1(url: string, init: RequestInit | undefined, options: Readonly<{ timeoutMs: number; signal?: AbortSignal }>): ReturnType<typeof fetchWithTimeout> {
++  const uri = new URL(url, "http://backbone.invalid").searchParams.get("uri");
++  if (uri?.startsWith("folder://") === true && isBrowserFolderPathV1(uri.slice("folder://".length))) return endpoint(url, init) as ReturnType<typeof fetchWithTimeout>;
++  return fetchWithTimeout(url, init, options);
++}
++
++/** 🧱️ The request function of the content-addressed blob store: this browser's storage in a build whose data folder is
++ * `browser:data`, so a document that names a blob by hash still finds it after a reload. */
++export function blobRequestV1(dataDir: string | undefined = (import.meta as unknown as { readonly env?: Readonly<Record<string, string>> }).env?.VITE_S_DATA_DIR): typeof fetch {
++  if (dataDir !== BROWSER_DATA_DIR_V1) return ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)) as typeof fetch;
++  return ((input: string | URL, init?: RequestInit) => endpoint(String(input), init)) as typeof fetch;
++}
++
++/** 🔎️ What the storage holds for a document, read without changing it: `unreadable` covers bytes that are no archive and a
++ * storage that refuses to answer. */
++export async function storedArchiveStateV1(path: string, documentId: string): Promise<"absent" | "readable" | "unreadable"> {
++  try {
++    const response = (await folderFetchV1(`/semio-backbone?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${encodeURIComponent(documentId)}`, undefined, { timeoutMs: 15_000 })) as unknown as Response;
++    if (response.status === 204) return "absent";
++    if (!response.ok) return "unreadable";
++    decodeDocumentArchiveBytes(new Uint8Array(await response.arrayBuffer()));
++    return "readable";
++  } catch {
++    return "unreadable";
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🌐️harness.ts
+@@ -0,0 +1,36 @@
++/** 🌐️ What the browser test drives inside a real page. */
++import { blake3Hex } from "@semio-tech/framework-hash";
++import { browserBlobPageStore } from "../../../../📦️blob/📄️pages/http.ts";
++import { blobRequestV1, createBrowserFolderEndpointV1, folderFetchV1, indexedBrowserFolderStoreV1, storedArchiveStateV1, watchBrowserFolderV1, withFolderLockV1 } from "../🟦️.ts";
++import { archive, runVectors } from "./🧫️vectors.ts";
++
++const url = (documentId: string) => `/semio-backbone?uri=${encodeURIComponent("folder://browser:data/os/tabs")}&documentId=${documentId}`;
++const options = { timeoutMs: 5_000 };
++const text = async (documentId: string) => Buffer_(new Uint8Array(await (await folderFetchV1(url(documentId), undefined, options) as unknown as Response).arrayBuffer()));
++const Buffer_ = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
++const page = new Uint8Array(4096).fill(9);
++const blobs = () => browserBlobPageStore(location.origin, blobRequestV1("browser:data"));
++let noticed = 0;
++
++Object.assign(globalThis, {
++  harness: {
++    corrupt: async () => {
++      const store = indexedBrowserFolderStoreV1();
++      await store.update("browser:data/os/corrupt\0c", () => ({ archive: new Uint8Array([9, 9, 9]) }));
++      return [await storedArchiveStateV1("browser:data/os/corrupt", "c"), (await store.read("browser:data/os/corrupt\0c"))?.archive?.length, await storedArchiveStateV1("browser:data/os/corrupt", "none")];
++    },
++    vectors: () => runVectors(createBrowserFolderEndpointV1(indexedBrowserFolderStoreV1(), () => {}), "browser:data/os/vectors"),
++    write: async (documentId: string, name: string) => (await folderFetchV1(url(documentId), { method: "PUT", body: archive(name) as BodyInit }, options)).status,
++    read: text,
++    expected: (name: string) => Buffer_(archive(name)),
++    save: (documentId: string, held: string, name: string) => withFolderLockV1("browser:data/os/tabs", documentId, async () => {
++      if ((await text(documentId)) !== held) return "external-divergence";
++      await folderFetchV1(url(documentId), { method: "PUT", body: archive(name) as BodyInit }, options);
++      return "stored";
++    }),
++    watch: () => void watchBrowserFolderV1("browser:data/os/tabs", () => noticed++),
++    noticed: () => noticed,
++    putBlob: () => blobs().put(blake3Hex(page), page, new AbortController().signal),
++    getBlob: async () => (await blobs().get(blake3Hex(page), new AbortController().signal))?.length ?? 0,
++  },
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🟦️.browser.test.ts
+@@ -0,0 +1,46 @@
++/** 🌐️ LAW: in a real Chromium, over its own IndexedDB, Web Locks and BroadcastChannel: the folder vectors pass, documents
++ * and blobs survive a reload and a closed tab, and of two tabs saving over the same version exactly one stores. */
++import { fileURLToPath } from "node:url";
++import { expect, test } from "bun:test";
++import { build } from "esbuild";
++import { chromium } from "playwright";
++
++test("the folder backbone in a real browser", async () => {
++  const bundle = await build({ entryPoints: [fileURLToPath(new URL("./🌐️harness.ts", import.meta.url))], bundle: true, write: false, format: "esm", platform: "browser", define: { "import.meta.env.VITE_S_DATA_DIR": JSON.stringify("browser:data") }, plugins: [{ name: "no-node", setup(build) {
++    build.onResolve({ filter: /^node:/ }, (args) => ({ path: args.path, namespace: "no-node" }));
++    build.onLoad({ filter: /.*/, namespace: "no-node" }, () => ({ contents: "module.exports = new Proxy({}, { get: () => () => \"\" });", loader: "js" }));
++  } }], logLevel: "error" });
++  const script = bundle.outputFiles[0]!.text;
++  const browser = await chromium.launch();
++  try {
++    const context = await browser.newContext();
++    await context.route("https://semio.test/**", (route) => route.fulfill(route.request().url().endsWith("/h.js") ? { contentType: "text/javascript", body: script } : { contentType: "text/html", body: '<!doctype html><meta charset="utf-8"><script type="module" src="/h.js"></script>' }));
++    const open = async () => {
++      const page = await context.newPage();
++      page.on("pageerror", (error) => console.error("[page]", error.message));
++      page.on("console", (message) => message.type() === "error" && console.error("[page]", message.text().slice(0, 300)));
++      await page.goto("https://semio.test/");
++      await page.waitForFunction(() => "harness" in globalThis);
++      return page;
++    };
++    const first = await open();
++    await first.evaluate(() => (globalThis as any).harness.vectors());
++    expect(await first.evaluate(() => (globalThis as any).harness.corrupt())).toEqual(["unreadable", 3, "absent"]);
++    expect(await first.evaluate(() => (globalThis as any).harness.write("d", "base"))).toBe(200);
++    await first.evaluate(() => (globalThis as any).harness.putBlob());
++    await first.reload();
++    await first.waitForFunction(() => "harness" in globalThis);
++    expect(await first.evaluate(async () => [await (globalThis as any).harness.read("d"), await (globalThis as any).harness.getBlob()])).toEqual([await first.evaluate(() => (globalThis as any).harness.expected("base")), 4096]);
++    const second = await open();
++    await second.evaluate(() => (globalThis as any).harness.watch());
++    const held = await first.evaluate(() => (globalThis as any).harness.read("d"));
++    const outcomes = await Promise.all([first, second].map((page, index) => page.evaluate(([version, name]) => (globalThis as any).harness.save("d", version, name), [held, `tab ${index}`])));
++    expect([...outcomes].sort()).toEqual(["external-divergence", "stored"]);
++    if (outcomes[0] === "stored") await second.waitForFunction(() => (globalThis as any).harness.noticed() > 0);
++    await first.close();
++    await second.close();
++    expect(await (await open()).evaluate(() => (globalThis as any).harness.getBlob())).toBe(4096);
++  } finally {
++    await browser.close();
++  }
++}, 120_000);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,82 @@
++/** 🌐️ LAW: the browser endpoint answers the folder contract as the dev server does. The vectors `🧫️fixtures/🔣️.json` run
++ * against the dev server's own middleware and against the browser endpoint over an IndexedDB implementation. */
++import { EventEmitter } from "node:events";
++import { mkdtempSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { describe, expect, test } from "bun:test";
++import { archive, runVectors, type Request } from "./🧫️vectors.ts";
++import { blake3Hex } from "@semio-tech/framework-hash";
++import { semioBackboneVitePlugin } from "../../../../../🧑‍💻dev/🔌️vite-plugins/🧱️backbone-vite-plugin/🟦️.ts";
++import { browserBlobPageStore } from "../../../../📦️blob/📄️pages/http.ts";
++import { blobRequestV1, createBrowserFolderEndpointV1, memoryBrowserFolderStoreV1, withFolderLockV1, type BrowserFolderStorePortV1 } from "../🟦️.ts";
++
++function devServer(): Request {
++  let handler!: (req: never, res: never, next: () => void) => void;
++  semioBackboneVitePlugin().configureServer({ middlewares: { use: (use) => { handler = use as never; } } });
++  return (url, init) =>
++    new Promise((resolve) => {
++      const body = init?.body === undefined ? undefined : Buffer.from(init.body as Uint8Array | string);
++      const headers: Record<string, string> = Object.fromEntries(new Headers(init?.headers).entries());
++      if (body !== undefined) headers["content-length"] = String(body.length);
++      const req = Object.assign(new EventEmitter(), { method: init?.method ?? "GET", url, headers });
++      const res = { statusCode: 200, setHeader: () => {}, write: () => {}, end: (value?: string | Uint8Array) => resolve(new Response(res.statusCode === 204 ? null : ((value ?? null) as BodyInit | null), { status: res.statusCode })) };
++      handler(req as never, res as never, () => resolve(new Response(null, { status: 404 })));
++      queueMicrotask(() => {
++        if (body !== undefined) req.emit("data", body);
++        req.emit("end");
++      });
++    });
++}
++
++describe("folder contract", () => {
++  test("the dev server answers the vectors", async () => {
++    await runVectors(devServer(), mkdtempSync(join(tmpdir(), "semio-folder-")));
++  });
++
++  test("the browser endpoint answers the vectors", async () => {
++    await runVectors(createBrowserFolderEndpointV1(memoryBrowserFolderStoreV1(), () => {}), "browser:data/os/test");
++  });
++
++  test("documents and blobs survive the endpoint being made anew, as after a reload", async () => {
++    const store = memoryBrowserFolderStoreV1();
++    const before = createBrowserFolderEndpointV1(store, () => {});
++    const url = `/semio-backbone?uri=${encodeURIComponent("folder://browser:data/x")}&documentId=d`;
++    await before(url, { method: "PUT", body: archive("first") as BodyInit });
++    const page = new Uint8Array(1024).fill(7);
++    const signal = new AbortController().signal;
++    const pages = (request: Request) => browserBlobPageStore("http://localhost", ((input: string | URL, init?: RequestInit) => request(String(input), init)) as typeof fetch);
++    await pages(before).put(blake3Hex(page), page, signal);
++    const after = createBrowserFolderEndpointV1(store, () => {});
++    expect((await after(url)).status).toBe(200);
++    expect(await pages(after).get(blake3Hex(page), signal)).toEqual(page);
++    expect(typeof blobRequestV1("/data")).toBe("function");
++  });
++
++  test("a full or refused storage answers 507 or 503", async () => {
++    const refusing = (name: string): BrowserFolderStorePortV1 => ({ read: async () => { throw new DOMException("no", name); }, update: async () => { throw new DOMException("no", name); } });
++    const url = `/semio-backbone?uri=${encodeURIComponent("folder://browser:data/x")}&documentId=d`;
++    expect((await createBrowserFolderEndpointV1(refusing("QuotaExceededError"), () => {})(url, { method: "PUT", body: archive("first") as BodyInit })).status).toBe(507);
++    expect((await createBrowserFolderEndpointV1(refusing("SecurityError"), () => {})(url)).status).toBe(503);
++  });
++
++  test("two tabs cannot both overwrite the version they read: the second sees the first and refuses", async () => {
++    const queues = new Map<string, Promise<unknown>>();
++    Object.defineProperty(globalThis.navigator, "locks", { configurable: true, value: { request: (name: string, run: () => Promise<unknown>) => {
++      const next = (queues.get(name) ?? Promise.resolve()).then(run);
++      queues.set(name, next.catch(() => undefined));
++      return next;
++    } } });
++    const endpoint = createBrowserFolderEndpointV1(memoryBrowserFolderStoreV1(), () => {});
++    const url = `/semio-backbone?uri=${encodeURIComponent("folder://browser:data/x")}&documentId=d`;
++    await endpoint(url, { method: "PUT", body: archive("base") as BodyInit });
++    const read = async () => Buffer.from(await (await endpoint(url)).arrayBuffer()).toString("base64");
++    const held = await read();
++    const save = (mine: string) => withFolderLockV1("browser:data/x", "d", async () => {
++      if ((await read()) !== held) return "external-divergence";
++      await endpoint(url, { method: "PUT", body: archive(mine) as BodyInit });
++      return "stored";
++    });
++    expect((await Promise.all([save("first"), save("second")])).sort()).toEqual(["external-divergence", "stored"]);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,24 @@
++{
++  "law": "The dev server and the browser endpoint answer the folder contract identically.",
++  "steps": [
++    { "name": "an unwritten document is absent", "method": "GET", "document": "a", "status": 204 },
++    { "name": "a document is stored", "method": "PUT", "document": "a", "body": "first", "status": 200 },
++    { "name": "and read back byte for byte", "method": "GET", "document": "a", "status": 200, "answers": "first" },
++    { "name": "another document of the same folder is separate", "method": "GET", "document": "b", "status": 204 },
++    { "name": "a newer write wins", "method": "PUT", "document": "a", "body": "second", "status": 200 },
++    { "name": "read newest", "method": "GET", "document": "a", "status": 200, "answers": "second" },
++    { "name": "bytes that are no archive are refused", "method": "PUT", "document": "a", "body": "garbage", "status": [400, 500] },
++    { "name": "and leave the stored one", "method": "GET", "document": "a", "status": 200, "answers": "second" },
++    { "name": "reserve the canonical mirror", "method": "POST", "action": "reserve", "document": "a", "body": "first", "status": 201 },
++    { "name": "a reserved mirror hides the document", "method": "GET", "document": "a", "status": 204 },
++    { "name": "and refuses a generic write", "method": "PUT", "document": "a", "body": "second", "status": [409, 500] },
++    { "name": "publishing before staging conflicts", "method": "POST", "action": "publish", "document": "a", "status": 409 },
++    { "name": "stage", "method": "PUT", "action": "stage", "document": "a", "body": "first", "status": 204 },
++    { "name": "publish", "method": "POST", "action": "publish", "document": "a", "status": 204 },
++    { "name": "the published mirror is read", "method": "GET", "document": "a", "status": 200, "answers": "first" },
++    { "name": "retire", "method": "POST", "action": "retire", "document": "a", "status": 204 },
++    { "name": "a retired mirror hides the document", "method": "GET", "document": "a", "status": 204 },
++    { "name": "a generic write takes over again", "method": "PUT", "document": "a", "body": "second", "status": 200 },
++    { "name": "read after takeover", "method": "GET", "document": "a", "status": 200, "answers": "second" }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🌐️browser/🧪️tests/🧫️vectors.ts
+@@ -0,0 +1,35 @@
++/** 🧫️ Runs the folder contract vectors against any request function, in the test process or inside a browser page. */
++import { encodeDocumentArchiveBytes, decodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++
++export const archive = (name: string): Uint8Array => (name === "garbage" ? new Uint8Array([1, 2, 3]) : encodeDocumentArchiveBytes({ parent_pack: new TextEncoder().encode(`pack ${name}`), parent_spr: new TextEncoder().encode(`spr ${name}`), members: [] }));
++const aggregate = async (bytes: Uint8Array): Promise<string> => {
++  const decoded = decodeDocumentArchiveBytes(bytes);
++  const joined = new Uint8Array([...(decoded.parent_pack as Uint8Array), ...(decoded.parent_spr as Uint8Array)]);
++  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", joined)), (byte) => byte.toString(16).padStart(2, "0")).join("");
++};
++
++export type Request = (url: string, init?: RequestInit) => Promise<Response>;
++
++export async function runVectors(request: Request, folder: string): Promise<void> {
++  let owner = { epoch: 0, capability: "" };
++  for (const step of corpus.steps as ReadonlyArray<Readonly<{ name: string; method: string; document: string; action?: string; body?: string; status: number | number[]; answers?: string }>>) {
++    const query = `?uri=${encodeURIComponent(`folder://${folder}`)}&documentId=${step.document}`;
++    const url = step.action === undefined ? `/semio-backbone${query}` : `/semio-backbone/canonical-bootstrap/${step.action}${query}`;
++    const control = { authorization: `SemioFolderBootstrap ${owner.capability}`, "x-semio-canonical-bootstrap-epoch": String(owner.epoch) };
++    const reserve = JSON.stringify({ schema: "semio.backbone.canonical-bootstrap-folder-mirror-reserve/v1", artifactSchema: "test", descriptorDigestV1: "1".repeat(64), aggregateSha256: step.body === undefined ? "" : await aggregate(archive(step.body === "garbage" ? "first" : step.body)), baselineFrontier: { documentId: step.document, headEditOrdinal: 0, headEditId: "", lastCommitSeq: 0, chainSha256: "0".repeat(64) } });
++    const init: RequestInit = step.method === "GET" ? {}
++      : step.action === "reserve" ? { method: "POST", headers: { "content-type": "application/json" }, body: reserve }
++      : step.action === "stage" ? { method: "PUT", headers: { ...control, "content-type": "application/octet-stream" }, body: archive(step.body!) as BodyInit }
++      : step.action !== undefined ? { method: "POST", headers: control }
++      : { method: "PUT", headers: { "content-type": "application/octet-stream" }, body: archive(step.body!) as BodyInit };
++    const response = await request(url, init);
++    if (!([] as number[]).concat(step.status).includes(response.status)) throw new Error(`${step.name}: status ${response.status}`);
++    if (step.action === "reserve") owner = (await response.json()) as typeof owner;
++    if (step.answers !== undefined) {
++      const read = new Uint8Array(await response.arrayBuffer());
++      const wanted = archive(step.answers);
++      if (read.length !== wanted.length || read.some((byte, at) => byte !== wanted[at])) throw new Error(`${step.name}: other bytes`);
++    }
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📁️folder/🟦️.ts
+@@ -1,4 +1,5 @@
+-import { type FetchTimeoutResponse, fetchWithTimeout } from "@semio-tech/framework";
++import type { FetchTimeoutResponse } from "@semio-tech/framework";
++import { folderFetchV1, isBrowserFolderPathV1, watchBrowserFolderV1 } from "./🌐️browser/🟦️.ts";
+ import type { PersistenceBinding } from "../../../../🟦️";
+ import type { FolderCanonicalBootstrapMirrorOwner } from "./🏷️mirror-owner/🟦️.ts";
+ import type { WireArtifactBootstrap } from "@semio-tech/framework-replication";
+@@ -34,7 +35,7 @@
+       chainSha256: executionTargetHex(new Uint8Array(bootstrap.baseline_frontier.chain_hash)),
+     },
+   });
+-  const response = await fetchWithTimeout(
++  const response = await folderFetchV1(
+     folderCanonicalBootstrapMirrorUrl(identity, "reserve"),
+     { method: "POST", headers: { "content-type": "application/json" }, body: source },
+     { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
+@@ -55,7 +56,7 @@
+ 
+ export async function stageFolderCanonicalBootstrapMirror(state: ArtifactState, owner: FolderCanonicalBootstrapMirrorOwner, pack: Uint8Array, spr: Uint8Array): Promise<void> {
+   const archive = encodeDocumentArchiveBytes({ parent_pack: pack, parent_spr: spr, members: [] });
+-  const response = await fetchWithTimeout(
++  const response = await folderFetchV1(
+     folderCanonicalBootstrapMirrorUrl(owner, "stage"),
+     { method: "PUT", headers: { ...folderCanonicalBootstrapMirrorHeaders(owner), "content-type": "application/octet-stream" }, body: ownedArrayBuffer(archive) },
+     { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal },
+@@ -64,7 +65,7 @@
+ }
+ 
+ export async function publishFolderCanonicalBootstrapMirror(state: ArtifactState, owner: FolderCanonicalBootstrapMirrorOwner): Promise<void> {
+-  const response = await fetchWithTimeout(folderCanonicalBootstrapMirrorUrl(owner, "publish"), { method: "POST", headers: folderCanonicalBootstrapMirrorHeaders(owner) }, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal });
++  const response = await folderFetchV1(folderCanonicalBootstrapMirrorUrl(owner, "publish"), { method: "POST", headers: folderCanonicalBootstrapMirrorHeaders(owner) }, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal: state.docAbort.signal });
+   if (!response.ok) throw new Error(`folder canonical bootstrap publish failed (${response.status})`);
+ }
+ 
+@@ -78,7 +79,7 @@
+ export async function pollFolderOnce(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): Promise<void> {
+   try {
+     const held = state.folderArchive;
+-    const response = (await fetchWithTimeout(folderEnvelopeUrl(binding, state.config.documentId), undefined, {
++    const response = (await folderFetchV1(folderEnvelopeUrl(binding, state.config.documentId), undefined, {
+       timeoutMs: FOLDER_FETCH_TIMEOUT_MS,
+       signal: state.docAbort.signal,
+     })) as BinaryFetchTimeoutResponse;
+@@ -157,6 +158,12 @@
+ export function watchFolder(state: ArtifactState, binding: Extract<PersistenceBinding, { kind: "folder", dataClass: "persistedLocalOnly" }>): void {
+   void state.revalidateFolder();
+   startSanityPolling(state);
++  if (isBrowserFolderPathV1(binding.path)) {
++    state.watchHealthy = true;
++    const stop = watchBrowserFolderV1(binding.path, () => void state.revalidateFolder());
++    state.docAbort.signal.addEventListener("abort", stop, { once: true });
++    return;
++  }
+   streamMuxEndpoint?.open(
+     DEV_STREAM_ROUTES.backboneFolder,
+     `folder://${binding.path}`,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/📄️pages/http.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/📦️blob/📄️pages/http.ts
+@@ -1,6 +1,7 @@
+ /** 🌐️ Bounded browser transport for immutable, content-addressed pages. */
+ import { blake3Hex } from "@semio-tech/framework-hash";
+ import { BLOB_ENDPOINT_PATH } from "@semio-tech/framework/backbone";
++import { blobRequestV1 } from "../../👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { isBlobPageDigest, isBlobPageExtent, PAGED_BLOB_BYTES, PAGED_BLOB_MEDIA_TYPE, type PagedBlobStore } from "./🟦️.ts";
+ 
+ /** 👛️ Reads only the admitted response extent, including when a peer omits Content-Length. */
+@@ -35,7 +36,7 @@
+ }
+ 
+ /** 🔐 Reads and writes authenticated pages using the caller-provided origin and cancellation. */
+-export function browserBlobPageStore(origin: string, request: typeof fetch = fetch): PagedBlobStore {
++export function browserBlobPageStore(origin: string, request: typeof fetch = blobRequestV1()): PagedBlobStore {
+   const endpoint = new URL(BLOB_ENDPOINT_PATH, origin);
+   return {
+     async put(hash, page, signal) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -8,6 +8,8 @@
+ import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileOpen, requestFileSelectionV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
++import { browserDocumentReplacedV1 } from "../../💽️browser-documents/🟦️.tsx";
++import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { heldMediaV1 } from "../../../🛬️media-intake/🟦️.ts";
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+@@ -90,6 +92,11 @@
+         void settleRefusedReplacementV1({ handle: pluginEntry.handle, app: baseSession.app, file, archive: { parent_pack: packBytes, parent_spr: sprBytes, members: [] }, openAsNewDocument: core.openArchiveDocumentRef.current, transfers: core.documentTransferRef.current })
+           .catch((error: unknown) => console.error("[os-shell] the refused replacement could not be settled", error));
+         return false;
++      }
++      const kept = [...core.openDocumentSessionsRef.current.entries()].find(([, entry]) => entry.plugin === pluginEntry.handle && entry.session.instanceId === baseSession.instanceId && entry.persistenceBindings.some((binding) => binding.kind === "folder" && isBrowserFolderPathV1(binding.path)));
++      if (kept !== undefined && selected === undefined) {
++        await core.documentAttachmentLane(pluginEntry.handle, baseSession.instanceId).drain();
++        core.closeDocumentRef.current(kept[0], kept[1].clientInstanceId);
+       }
+       let persistenceFailure: { error: unknown } | undefined;
+       const loaded = await loadDocumentPair(pluginEntry.handle, baseSession.instanceId, packBytes, sprBytes, current, { signal, loadFailed: reportLoadFailure, onCommitted: selected === undefined ? undefined : async (key, entry) => {
+@@ -97,6 +104,7 @@
+         try { await entry.persistence.published(); } catch (error) { persistenceFailure = { error }; }
+       }, progress: (status) => { task.progress(status.completed, status.total > 0 ? status.total : null); const stopping = core.documentLoadGateRef.current.cancelling(baseSession.pluginId, baseSession.instanceId) || status.state === "cancelled"; showLoad(documentLoadRunningV1(status.state) && !stopping ? status : null); if (stopping) restoreExample(); } });
+       ownedLoad?.finish(loaded);
++      if (kept !== undefined && selected === undefined) browserDocumentReplacedV1(baseSession.instanceId);
+       if (persistenceFailure !== undefined && selected !== undefined) core.failDocumentBackbone(selected.key, selected.entry, persistenceFailure.error);
+       if (loaded) { core.exampleBeforePickByProgramRef.current.delete(exampleKey); await refreshHistorySnapshot(baseSession); }
+       return loaded;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🗣️labels/🔣️.json
+@@ -0,0 +1,14 @@
++{
++  "en": {
++    "recent": "Documents on this device", "open": "Open", "hide": "Hide", "unnamed": "{app}, {time}",
++    "conflict": "Another tab stored a different version. Your changes are still shown here but are not stored.",
++    "export": "Export my version", "load": "Load the stored version",
++    "reopenFailed": "The last document could not be reopened. It is still stored on this device; an empty document is open."
++  },
++  "de": {
++    "recent": "Dokumente auf diesem Gerät", "open": "Öffnen", "hide": "Ausblenden", "unnamed": "{app}, {time}",
++    "conflict": "Ein anderer Tab hat eine andere Version gespeichert. Ihre Änderungen werden hier weiter angezeigt, sind aber nicht gespeichert.",
++    "export": "Meine Version exportieren", "load": "Gespeicherte Version laden",
++    "reopenFailed": "Das letzte Dokument konnte nicht wieder geöffnet werden. Es bleibt auf diesem Gerät gespeichert; ein leeres Dokument ist geöffnet."
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.ts
+@@ -0,0 +1,67 @@
++/** 💽️ How a pinned program keeps its documents in the browser: what each program instance attaches to, what is never
++ * reopened by itself, and what the recent list offers. Corpus `./🧪️tests/🧫️fixtures`. */
++import { localFolderAutoPersistenceV1, localFolderAutosavePathV1, type LocalFolderIdentityV1 } from "../📎️local-folders/🟦️.tsx";
++import type { LocalDocument, LocalFolderBindings } from "@semio-tech/framework/config/mutations";
++import { storedArchiveStateV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++
++/** 🗄️ The synchronous device-local marks: the reopen in flight and the documents that would not reopen. */
++export type ReopenMarksV1 = Pick<Storage, "getItem" | "setItem" | "removeItem">;
++const REOPENING = "semio.autosave.reopening";
++const UNOPENABLE = "semio.autosave.unopenable";
++
++export type BrowserDocumentPlanV1 = Readonly<{ documentId: string; path: string; reopening: boolean; failed: boolean }> | null;
++
++export function unopenableDocumentsV1(marks: ReopenMarksV1): readonly string[] {
++  try {
++    const held = JSON.parse(marks.getItem(UNOPENABLE) ?? "[]") as unknown;
++    return Array.isArray(held) ? held.filter((row): row is string => typeof row === "string") : [];
++  } catch {
++    return [];
++  }
++}
++
++export function markUnopenableV1(marks: ReopenMarksV1, documentId: string): void {
++  marks.setItem(UNOPENABLE, JSON.stringify([...unopenableDocumentsV1(marks).filter((held) => held !== documentId), documentId].slice(-32)));
++}
++
++/** ✅️ The reopen in flight ended. */
++export function settleReopenV1(marks: ReopenMarksV1, documentId: string | null): void {
++  const held = marks.getItem(REOPENING);
++  if (held === null) return;
++  if (documentId === null || held === documentId) marks.removeItem(REOPENING);
++}
++
++/** 🧭️ What a program instance attaches to. Only the first instance of a page run reopens the remembered document; a later
++ * one is a document of its own. A reopen that never settled, or failed before, is not tried again: the instance starts
++ * with its own document and the stored one stays. */
++export function planBrowserDocumentV1(input: Readonly<{ dataDir: string; bindings: LocalFolderBindings; identity: LocalFolderIdentityV1; attached: ReadonlySet<string>; first: boolean; marks: ReopenMarksV1 }>): BrowserDocumentPlanV1 {
++  const { dataDir, bindings, identity, attached, first, marks } = input;
++  const interrupted = first ? marks.getItem(REOPENING) : null;
++  if (interrupted !== null) {
++    markUnopenableV1(marks, interrupted);
++    marks.removeItem(REOPENING);
++  }
++  const skipped = new Set(unopenableDocumentsV1(marks));
++  const offered = first ? { bindings: bindings.bindings.filter((binding) => !skipped.has(binding.documentId)) } : { bindings: [] };
++  const decision = localFolderAutoPersistenceV1(dataDir, offered, identity, attached);
++  if (decision === null) return null;
++  if (decision.kind === "attach") return { documentId: identity.documentId, path: localFolderAutosavePathV1(dataDir, identity), reopening: false, failed: interrupted !== null };
++  marks.setItem(REOPENING, decision.binding.documentId);
++  return { documentId: decision.binding.documentId, path: decision.binding.folder.path, reopening: true, failed: false };
++}
++
++/** 🚑️ {@link planBrowserDocumentV1}, with a remembered document checked before it is reopened: one that cannot be read
++ * never blocks the boot. Its bytes stay, it is marked, and the instance keeps a document of its own. */
++export async function resolveBrowserDocumentPlanV1(input: Parameters<typeof planBrowserDocumentV1>[0], state: typeof storedArchiveStateV1 = storedArchiveStateV1): Promise<BrowserDocumentPlanV1> {
++  const plan = planBrowserDocumentV1(input);
++  if (plan === null || !plan.reopening || (await state(plan.path, plan.documentId)) !== "unreadable") return plan;
++  markUnopenableV1(input.marks, plan.documentId);
++  settleReopenV1(input.marks, plan.documentId);
++  const fresh = planBrowserDocumentV1({ ...input, first: false });
++  return fresh === null ? null : { ...fresh, failed: true };
++}
++
++/** 📚️ The stored documents of one program that are not open here, newest first. */
++export function recentBrowserDocumentsV1(documents: readonly LocalDocument[], program: Readonly<{ pluginId: string; appId: string }>, open: ReadonlySet<string>): readonly LocalDocument[] {
++  return documents.filter((document) => document.surface?.pluginId === program.pluginId && document.surface.appId === program.appId && !open.has(document.documentId)).sort((left, right) => right.admittedAtMs - left.admittedAtMs);
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🟦️.tsx
+@@ -0,0 +1,163 @@
++/** 💽️ Mounts browser persistence in a pinned shell: keeps the focused document without a gesture, lists what else is
++ * stored and offers a choice when another tab stored a different version. @see ./🟦️.ts */
++import { Button, SharedBorderRow } from "@semio-tech/ui-react";
++import * as React from "../../⚛️react-port/🟦️.ts";
++import { admitLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
++import { NoticeCell } from "../🧱️notice-bands/🟦️.tsx";
++import { readLocalFolderBindingsV1 } from "../📎️local-folders/🟦️.tsx";
++import { readViteSEnv } from "../🔐️identity-binding/🟦️.ts";
++import { isBrowserFolderPathV1 } from "../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++import labels from "./🗣️labels/🔣️.json" with { type: "json" };
++import { markUnopenableV1, recentBrowserDocumentsV1, resolveBrowserDocumentPlanV1, settleReopenV1 } from "./🟦️.ts";
++import type { ShellCoreAfterCanvasAndFooter } from "../🖼️canvas-footer/🟦️.tsx";
++
++const SETTLE_MS = 10_000;
++const failures = new Set<(documentId: string) => void>();
++const replacements = new Set<(instanceId: number) => void>();
++const divergences = new Set<() => void>();
++
++/** 📣️ Another tab stored a version this program could not take. */
++export function browserDocumentDivergedV1(): void {
++  for (const listener of divergences) listener();
++}
++
++/** 📣️ A stored archive could not be taken by its program. */
++export function browserDocumentReopenFailedV1(documentId: string): void {
++  for (const listener of failures) listener(documentId);
++}
++
++/** 📣️ A program's content was replaced by another document; it is kept anew. */
++export function browserDocumentReplacedV1(instanceId: number): void {
++  for (const listener of replacements) listener(instanceId);
++}
++
++export type BrowserDocumentsV1 = Readonly<{
++  recent: readonly LocalDocument[];
++  conflict: boolean;
++  open: (document: LocalDocument) => void;
++  hide: () => void;
++  exportMine: () => void;
++}>;
++
++export function useBrowserDocumentsV1(core: ShellCoreAfterCanvasAndFooter): BrowserDocumentsV1 {
++  const dataDir = React.useMemo(() => readViteSEnv("VITE_S_DATA_DIR"), []);
++  const active = dataDir !== undefined && isBrowserFolderPathV1(dataDir) && !core.hostMode;
++  const planned = React.useRef(new Set<string>());
++  const first = React.useRef(true);
++  const [epoch, setEpoch] = React.useState(0);
++  const [hidden, setHidden] = React.useState(false);
++  const [stale, setStale] = React.useState(false);
++  const live = React.useRef(core);
++  live.current = core;
++  const target = active ? core.resolveSyncTargetSession() : null;
++  const program = target === null || target.app.id === core.hostAppId || target.app.id === core.landingAppId ? null : target;
++  const open = new Set([...core.openDocumentSessionsRef.current.values()].map((entry) => entry.documentId));
++
++  React.useEffect(() => {
++    if (!active) return undefined;
++    void navigator.storage?.persist?.().catch((error) => console.warn("[os-shell] persistent storage was not granted", error));
++    const failed = (documentId: string): void => {
++      markUnopenableV1(localStorage, documentId);
++      settleReopenV1(localStorage, documentId);
++      live.current.showTransientNoticeRef.current(labels[live.current.uiLocaleRef.current.startsWith("de") ? "de" : "en"].reopenFailed, "error", "browser-documents.reopen-failed");
++      planned.current.clear();
++      setEpoch((value) => value + 1);
++    };
++    const replaced = (): void => {
++      planned.current.clear();
++      setEpoch((value) => value + 1);
++    };
++    const diverged = (): void => setStale(true);
++    divergences.add(diverged);
++    failures.add(failed);
++    replacements.add(replaced);
++    return () => {
++      divergences.delete(diverged);
++      failures.delete(failed);
++      replacements.delete(replaced);
++    };
++  }, [active]);
++
++  React.useEffect(() => {
++    if (!active || program === null || !core.initialExampleReady) return undefined;
++    const key = `${program.pluginId}#${program.instanceId}`;
++    if (planned.current.has(key)) return undefined;
++    const handle = live.current.loadedPluginsRef.current.find((entry) => entry.handle.pluginId === program.pluginId)?.handle;
++    if (handle === undefined) return undefined;
++    let current = true;
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const keep = async (attempt: number): Promise<void> => {
++      let documentId: string | null;
++      try {
++        documentId = (await handle.readAppDocumentIdentity(program.instanceId)).parent_document_id;
++      } catch (error) {
++        if (current && attempt < 10) timer = setTimeout(() => void keep(attempt + 1), 1_000);
++        else console.warn("[os-shell] the document identity could not be read", error);
++        return;
++      }
++      if (!current || documentId === null) return;
++      const shell = live.current;
++      const attached = new Set([...shell.openDocumentSessionsRef.current.values()].map((entry) => entry.documentId));
++      planned.current.add(key);
++      const isFirst = first.current;
++      first.current = false;
++      const plan = await resolveBrowserDocumentPlanV1({ dataDir: dataDir!, bindings: readLocalFolderBindingsV1(shell.scope.storage), identity: { documentId, pluginId: program.pluginId, appId: program.app.id }, attached, first: isFirst, marks: localStorage });
++      if (plan === null) return;
++      if (plan.failed) shell.showTransientNoticeRef.current(labels[shell.uiLocaleRef.current.startsWith("de") ? "de" : "en"].reopenFailed, "error", "browser-documents.reopen-failed");
++      await shell.attachSyncTarget({ kind: "folder", path: plan.path, documentId: plan.documentId });
++      if (plan.reopening) setTimeout(() => settleReopenV1(localStorage, plan.documentId), SETTLE_MS);
++      const after = live.current;
++      const session = [...after.openDocumentSessionsRef.current.values()].find((entry) => entry.documentId === plan.documentId);
++      if (session === undefined || after.localCatalogRef.current.documents.some((entry) => entry.documentId === plan.documentId)) return;
++      await after.recordLocalCatalogRef.current(admitLocalDocument({ documentId: plan.documentId, schema: session.openingReference.schema, name: "", surface: { pluginId: program.pluginId, appId: program.app.id }, storage: "folder", target: plan.path, admittedAtMs: Date.now() }));
++    };
++    void keep(0).catch((error) => console.warn("[os-shell] the document could not be kept", error));
++    return () => {
++      current = false;
++      clearTimeout(timer);
++    };
++  }, [active, program?.pluginId, program?.instanceId, core.loadedPlugins, core.initialExampleReady, epoch]);
++
++  return {
++    recent: program === null || hidden ? [] : recentBrowserDocumentsV1(core.localCatalog.documents, { pluginId: program.pluginId, appId: program.app.id }, open),
++    conflict: active && (stale || (core.currentSavedState.kind === "unsaved" && core.currentSavedState.failure?.code === "external-divergence")),
++    open: (document) => void core.openKeptFile(document, new AbortController().signal),
++    hide: () => setHidden(true),
++    exportMine: () => void core.documentTransferRef.current.exportDocumentArchive(),
++  };
++}
++
++/** 💽️ The bands of {@link useBrowserDocumentsV1}. */
++export function BrowserDocumentsBand({ documents, locale, app }: Readonly<{ documents: BrowserDocumentsV1; locale: string; app: string }>): React.ReactElement | null {
++  const language = locale.startsWith("de") ? "de" : "en";
++  const text = labels[language];
++  const [chosen, setChosen] = React.useState("");
++  const time = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
++  if (!documents.conflict && documents.recent.length === 0) return null;
++  const selected = documents.recent.find((row) => row.documentId === chosen) ?? documents.recent[0];
++  return (
++    <>
++      {documents.conflict ? (
++        <SharedBorderRow role="alert" data-semio-tab-conflict="" className="text-sm">
++          <NoticeCell className="flex-row items-center"><span>{text.conflict}</span></NoticeCell>
++          <Button icon="download" type="button" variant="outline" onClick={documents.exportMine}>{text.export}</Button>
++          <Button icon="refresh" type="button" variant="outline" onClick={() => globalThis.location.reload()}>{text.load}</Button>
++        </SharedBorderRow>
++      ) : null}
++      {selected === undefined ? null : (
++        <SharedBorderRow data-semio-recent-documents="" className="text-sm">
++          <NoticeCell className="flex-row items-center">
++            <label className="flex items-center gap-single">
++              {text.recent}
++              <select value={selected.documentId} onChange={(event) => setChosen(event.currentTarget.value)}>
++                {documents.recent.map((row) => <option key={row.documentId} value={row.documentId}>{row.name || text.unnamed.replace("{app}", app).replace("{time}", time.format(row.admittedAtMs))}</option>)}
++              </select>
++            </label>
++          </NoticeCell>
++          <Button icon="folder-open" type="button" variant="outline" onClick={() => documents.open(selected)}>{text.open}</Button>
++          <Button icon="x" type="button" variant="outline" onClick={documents.hide}>{text.hide}</Button>
++        </SharedBorderRow>
++      )}
++    </>
++  );
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🧪️tests/🟦️.band.test.tsx
+@@ -0,0 +1,19 @@
++/** 🪧️ LAW: a tab that is out of date says so in English and German and offers to export its version or load the stored one. */
++import { describe, expect, test } from "bun:test";
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import labels from "../🗣️labels/🔣️.json" with { type: "json" };
++import { BrowserDocumentsBand, type BrowserDocumentsV1 } from "../🟦️.tsx";
++
++const documents = (conflict: boolean): BrowserDocumentsV1 => ({ recent: [], conflict, open: () => {}, hide: () => {}, exportMine: () => {} });
++
++describe("out-of-date tab", () => {
++  for (const locale of ["en", "de"] as const) {
++    test(locale, () => {
++      const markup = renderToStaticMarkup(createElement(BrowserDocumentsBand, { documents: documents(true), locale, app: "App" }));
++      for (const text of [labels[locale].conflict, labels[locale].export, labels[locale].load]) expect(markup).toContain(text);
++      expect(markup).toContain('role="alert"');
++      expect(renderToStaticMarkup(createElement(BrowserDocumentsBand, { documents: documents(false), locale, app: "App" }))).toBe("");
++    });
++  }
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,98 @@
++/** 💽️ LAW `🧫️fixtures/🔣️.json`, run through the browser folder endpoint and the shell's own local-folder event log. */
++import { describe, expect, test } from "bun:test";
++import { encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
++import { applyLocalFoldersConfigMutation, attachLocalFolder, type LocalDocument, type LocalFolderBindings } from "@semio-tech/framework/config/mutations";
++import { createBrowserFolderEndpointV1, memoryBrowserFolderStoreV1, storedArchiveStateV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { markUnopenableV1, planBrowserDocumentV1, recentBrowserDocumentsV1, resolveBrowserDocumentPlanV1, settleReopenV1, unopenableDocumentsV1 } from "../🟦️.ts";
++
++const marks = () => {
++  const held = new Map<string, string>();
++  return { getItem: (key: string) => held.get(key) ?? null, setItem: (key: string, value: string) => void held.set(key, value), removeItem: (key: string) => void held.delete(key) };
++};
++const archive = (text: string) => encodeDocumentArchiveBytes({ parent_pack: new TextEncoder().encode(text), parent_spr: new TextEncoder().encode(text), members: [] });
++const identity = (documentId: string) => ({ documentId, ...corpus.program });
++const none = new Set<string>();
++
++function device() {
++  let bindings: LocalFolderBindings = { bindings: [] };
++  const catalog: LocalDocument[] = [];
++  const endpoint = createBrowserFolderEndpointV1(memoryBrowserFolderStoreV1(), () => {});
++  const url = (path: string, documentId: string) => `/semio-backbone?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${documentId}`;
++  const store = marks();
++  return {
++    store,
++    bindings: () => bindings,
++    catalog,
++    boot(first: boolean, documentId: string) {
++      return planBrowserDocumentV1({ dataDir: corpus.dataDir, bindings, identity: identity(documentId), attached: none, first, marks: store });
++    },
++    async keep(plan: NonNullable<ReturnType<typeof planBrowserDocumentV1>>, content: string) {
++      await endpoint(url(plan.path, plan.documentId), { method: "PUT", body: archive(content) as BodyInit });
++      bindings = applyLocalFoldersConfigMutation(bindings, attachLocalFolder({ documentId: plan.documentId, ...corpus.program, folder: { kind: "path", path: plan.path } }));
++      if (!catalog.some((row) => row.documentId === plan.documentId)) catalog.push({ documentId: plan.documentId, schema: "s", name: "", surface: corpus.program, storage: "folder", target: plan.path, admittedAtMs: catalog.length });
++      settleReopenV1(store, plan.documentId);
++    },
++    read: async (path: string, documentId: string) => new Uint8Array(await (await endpoint(url(path, documentId))).arrayBuffer()),
++  };
++}
++
++describe("browser documents", () => {
++  test("A, then a new document B, then a reload: B reopens, A stays stored, listed and untouched", async () => {
++    const shell = device();
++    const a = shell.boot(true, "a")!;
++    expect(a.reopening).toBe(false);
++    await shell.keep(a, "edited A");
++    const b = shell.boot(false, "b")!;
++    expect([b.documentId, b.reopening]).toEqual(["b", false]);
++    await shell.keep(b, "B");
++    const reloaded = shell.boot(true, "fresh")!;
++    expect([reloaded.documentId, reloaded.reopening]).toEqual(["b", true]);
++    expect(await shell.read(a.path, "a")).toEqual(new Uint8Array(archive("edited A")));
++    expect(recentBrowserDocumentsV1(shell.catalog, corpus.program, new Set(["b"])).map((row) => row.documentId)).toEqual(["a"]);
++  });
++
++  test("a reopen that never settled starts fresh and keeps the stored document", async () => {
++    const shell = device();
++    const a = shell.boot(true, "a")!;
++    await shell.keep(a, "huge A");
++    expect(shell.boot(true, "fresh-1")!.reopening).toBe(true);
++    const after = shell.boot(true, "fresh-2")!;
++    expect([after.documentId, after.reopening, after.failed]).toEqual(["fresh-2", false, true]);
++    expect(await shell.read(a.path, "a")).toEqual(new Uint8Array(archive("huge A")));
++    expect(shell.catalog.map((row) => row.documentId)).toContain("a");
++  });
++
++  test("a document that failed to load is not reopened by itself again", async () => {
++    const shell = device();
++    await shell.keep(shell.boot(true, "a")!, "broken A");
++    markUnopenableV1(shell.store, "a");
++    expect([shell.boot(true, "fresh")!.documentId, shell.boot(false, "other")!.documentId]).toEqual(["fresh", "other"]);
++  });
++
++  test("a corrupt stored archive never blocks the boot: its bytes stay, a fresh document opens and it is said", async () => {
++    const shell = device();
++    const a = shell.boot(true, "a")!;
++    await shell.keep(a, "A");
++    const corrupt = createBrowserFolderEndpointV1({ read: async () => ({ archive: new Uint8Array([9, 9, 9]) }), update: async () => {} }, () => {});
++    const state = async (path: string, documentId: string) => ((await (await corrupt(`/semio-backbone?uri=${encodeURIComponent(`folder://${path}`)}&documentId=${documentId}`)).arrayBuffer()).byteLength === 3 ? ("unreadable" as const) : ("readable" as const));
++    const plan = await resolveBrowserDocumentPlanV1({ dataDir: corpus.dataDir, bindings: shell.bindings(), identity: identity("fresh"), attached: none, first: true, marks: shell.store }, state);
++    expect([plan!.documentId, plan!.reopening, plan!.failed]).toEqual(["fresh", false, true]);
++    expect(unopenableDocumentsV1(shell.store)).toEqual(["a"]);
++    expect(await shell.read(a.path, "a")).toEqual(new Uint8Array(archive("A")));
++    expect(shell.store.getItem("semio.autosave.reopening")).toBeNull();
++  });
++
++  test("a storage that refuses to answer is unreadable, never a reason to stop", async () => {
++    expect(await storedArchiveStateV1("browser:data/x", "d")).toBe("unreadable");
++  });
++
++  test("the first boot of a pinned app keeps its example document, and the next boot reopens it", async () => {
++    const shell = device();
++    const first = (await resolveBrowserDocumentPlanV1({ dataDir: corpus.dataDir, bindings: shell.bindings(), identity: identity("example"), attached: none, first: true, marks: shell.store }, async () => "absent"))!;
++    expect([first.documentId, first.reopening, first.failed]).toEqual(["example", false, false]);
++    await shell.keep(first, "example");
++    const next = (await resolveBrowserDocumentPlanV1({ dataDir: corpus.dataDir, bindings: shell.bindings(), identity: identity("example"), attached: none, first: true, marks: shell.store }, async () => "readable"))!;
++    expect([next.documentId, next.path, next.reopening]).toEqual(["example", first.path, true]);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/💽️browser-documents/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,5 @@
++{
++  "law": "Editing A, then opening or creating B, then reloading: B reopens, A stays stored and listed, and A's key is never written by B. A reopen that did not finish or failed is not tried again.",
++  "program": { "pluginId": "p", "appId": "s.p.p@1/*#editor" },
++  "dataDir": "browser:data"
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📎️local-folders/🟦️.tsx
+@@ -110,3 +110,22 @@
+   );
+ }
+ //#endregion 🔖️Reconnect
++
++//#region 🔖️AutoPersistence
++/** 💾️ What keeps a program's document without a gesture: reattaching the remembered folder, or attaching the program's own. */
++export type LocalFolderAutoPersistenceV1 = Readonly<{ kind: "reconnect"; binding: LocalFolderBinding }> | Readonly<{ kind: "attach"; path: string }> | null;
++
++/** 🧭️ Law `./🧪️tests/💾️autosave/🔣️.json`: nothing without a data folder, without a document identity or once the program's
++ * document is attached; else the remembered folder of this program, else the program's own folder under `os/autosave`. */
++export function localFolderAutoPersistenceV1(dataDir: string | undefined, bindings: LocalFolderBindings, identity: LocalFolderIdentityV1 | null, attachedDocumentIds: ReadonlySet<string>): LocalFolderAutoPersistenceV1 {
++  if (!dataDir || identity === null || attachedDocumentIds.has(identity.documentId)) return null;
++  const ofProgram = bindings.bindings.filter((binding) => binding.pluginId === identity.pluginId && binding.appId === identity.appId);
++  const remembered = ofProgram.find((binding) => binding.documentId === identity.documentId) ?? ofProgram.at(-1);
++  if (remembered !== undefined) return attachedDocumentIds.has(remembered.documentId) ? null : { kind: "reconnect", binding: remembered };
++  return { kind: "attach", path: localFolderAutosavePathV1(dataDir, identity) };
++}
++
++export function localFolderAutosavePathV1(dataDir: string, program: Readonly<{ pluginId: string; appId: string }>): string {
++  return `${dataDir.replace(/[\\/]+$/u, "")}/os/autosave/${program.pluginId}-${program.appId.replace(/[^A-Za-z0-9._-]+/gu, "_")}`;
++}
++//#endregion 🔖️AutoPersistence
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx
+@@ -16,7 +16,7 @@
+ import { openPickedFileV1, pickedFileRefusalCodeV1, pickedFileRefusalTextV1, readPickedFileHeadV1, readPickedFileRangeV1, routePickedFileV1 } from "../../📂️picked-file-opening/🟦️.ts";
+ import { spacePanelOwnerLeafIdV1 } from "../../🧱️built-node-stores/🟦️.ts";
+ import type { ShellCoreAfterThemeDriverSettings } from "../../🎨️theme-driver-settings/🟦️.tsx";
+-import { admitLocalDocument, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
++import { admitLocalDocument, attachLocalFolder, retireLocalDocument, type LocalDocument } from "@semio-tech/framework/config/mutations";
+ import { keepArtifactOpeningV1 } from "../../🗂️local-catalog/📥️artifact/💾️opening/🟦️.ts";
+ import { programHistoryKeyV1, programHistoryProjectionV1, programTimeTravelActiveV1, spawnedProgramViewStateV1, spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+ import { shellUncommittedEditCountV1 } from "../../🏁️operation-settle/🟦️.ts";
+@@ -25,7 +25,9 @@
+ import { KEPT_OPEN_RETIREMENT_DEADLINE_MS_V1, KEPT_OPEN_RETIREMENT_POLL_MS_V1, keptOpenRouteV1, localCatalogBindingV1 } from "../../🗂️local-catalog/🟦️.ts";
+ import { LOCAL_CATALOG_WRITE_DEADLINE_MS_V1, sameLocalDocumentArchiveV1 } from "../../🗂️local-catalog/🟦️.ts";
+ import { awaitVerifiedReadbackV1 } from "../../🗂️local-catalog/💾️acknowledgment/🟦️.ts";
+-import { FOLDER_ENDPOINT_PATH } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
++import { FOLDER_ENDPOINT_PATH, FOLDER_FETCH_TIMEOUT_MS } from "../../../../../../🏪️store/👷️worker/⚙️constants/🟦️.ts";
++import { folderFetchV1, isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
++import { commitLocalFoldersConfigMutationV1 } from "../../📎️local-folders/🟦️.tsx";
+ import { readSignedDocumentArchiveV1 } from "../📦️signed-archive/🟦️.ts";
+ import { documentHeldByAnotherInstanceV1, readDetachedDocumentArchiveV1 } from "../../🗂️local-catalog/🪞️detached-copy/🟦️.ts";
+ import { readOwnedDocumentArchiveV1 } from "../../🗄️shell-uri-documents/🔸️open-document/🔏️archive-owner/🟦️.ts";
+@@ -261,7 +263,11 @@
+         return core.writeLocalDocumentRef.current(admission);
+       },
+       attach: (admission) => core.openDocumentRef.current({ documentId: admission.document.documentId, schema }, [admission.binding], { plugin: owner.handle, session: { pluginId: owner.handle.pluginId, app: owner.app, instanceId, viewState: spawnedProgramViewStateV1(hostSession!.viewState, owner.app) } }),
+-      record: async (document) => (await core.recordLocalCatalogRef.current(admitLocalDocument(document))) !== null,
++      record: async (document) => {
++        if ((await core.recordLocalCatalogRef.current(admitLocalDocument(document))) === null) return false;
++        if (!hostMode && isBrowserFolderPathV1(document.target) && document.surface !== undefined) commitLocalFoldersConfigMutationV1(scope.storage, attachLocalFolder({ documentId: document.documentId, pluginId: document.surface.pluginId, appId: document.surface.appId, folder: { kind: "path", path: document.target } }));
++        return true;
++      },
+       publish: () => publish(current),
+       close: async (receipt) => { core.closeDocumentRef.current(receipt.runtimeKey, receipt.clientInstanceId); await core.documentAttachmentLane(owner.handle, instanceId).drain(); },
+       unlist: async (document) => { if ((await core.recordLocalCatalogRef.current(retireLocalDocument(document.documentId))) === null) throw new Error("natural-file.catalog-retirement-failed"); },
+@@ -332,7 +338,7 @@
+         read: async () => {
+           const folder = entry.persistenceBindings.find((binding) => binding.kind === "folder" && binding.dataClass === "persistedLocalOnly");
+           if (folder === undefined || folder.kind !== "folder") return null;
+-          const response = await fetch(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(entry.documentId)}`, { cache: "no-store", signal });
++          const response = await folderFetchV1(`${FOLDER_ENDPOINT_PATH}?uri=${encodeURIComponent(`folder://${folder.path}`)}&documentId=${encodeURIComponent(entry.documentId)}`, { cache: "no-store", signal }, { timeoutMs: FOLDER_FETCH_TIMEOUT_MS, signal }) as Response;
+           if (!response.ok || response.status === 204) return null;
+           return new Uint8Array(await response.arrayBuffer());
+         },
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔶️core/🟦️.tsx
+@@ -19,6 +19,7 @@
+ import { useCommandBar } from "../🔎️command-bar/🟦️.tsx";
+ import { useDockAssembly } from "../🏗️dock-assembly/🟦️.ts";
+ import { usePanelHosting } from "../📋️panel-hosting/🟦️.tsx";
++import { useBrowserDocumentsV1 } from "../💽️browser-documents/🟦️.tsx";
+ import { useCanvasAndFooter } from "../🖼️canvas-footer/🟦️.tsx";
+ import type { ShellCore } from "../🔸️shared/🟦️.tsx";
+ 
+@@ -46,6 +47,7 @@
+   Object.assign(core, useDockAssembly(core));
+   Object.assign(core, usePanelHosting(core));
+   Object.assign(core, useCanvasAndFooter(core));
++  const browserDocuments = useBrowserDocumentsV1(core);
+ 
+   const {
+     currentSavedState, documentServices, brand, shellContextMenuTitleLabel, hostMode, mobile, dispatch, localInteraction, loadedPlugins,
+@@ -70,5 +72,5 @@
+     mobilePanel, initialExampleReady, navbarItems, searchItems, canvas, footerItems, buildPanelProps,
+     buildShellContextMenuItems, stagedActions, openSecretPrompts, operationRevealDelay
+   } = core;
+-  return { operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts };
++  return { browserDocuments, operationRevealDelay, currentSavedState, closePrompt, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, closeOwnedDialog, onAction, stagedActions, openSecretPrompts };
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🗄️shell-uri-documents/🟠️close-document/🟦️.ts
+@@ -12,7 +12,8 @@
+ import { attachLocalFolder, detachLocalFolder, type LocalFolderBinding, type LocalFolderBindings } from "@semio-tech/framework/config/mutations";
+ import { reduceBootstrapUiState, reduceExecutionTargetUiState, retainInferencePortOwnerAfterCloseV1 } from "../../🪪️host-bootstrap/🟦️.tsx";
+ import { type SyncAttachTargetV1 } from "../../../🔄️ShellSync/🟦️.tsx";
+-import { canonicalSurfaceId } from "../../🔐️identity-binding/🟦️.ts";
++import { canonicalSurfaceId, readViteSEnv } from "../../🔐️identity-binding/🟦️.ts";
++import { isBrowserFolderPathV1 } from "../../../../../../🏪️store/👷️worker/📁️folder/🌐️browser/🟦️.ts";
+ import { SPACE_INDEX_DOCUMENT_ID } from "../../🧾️space-artifact-creation/🟦️.ts";
+ import { tellSyncAttachFailureV1 } from "../../🧱️built-node-stores/🟦️.ts";
+ import type { ShellCoreAfterApplyHostEffects } from "../../⚡️host-effects/🟦️.ts";
+@@ -324,7 +325,7 @@
+   }, [syncTargetProgram?.pluginId, syncTargetProgram?.instanceId, syncTargetProgram?.app.id, loadedPlugins]);
+   /** 📂️ The remembered folder offered back for the focused program's document, while that document is not attached. */
+   const folderReconnectOffer = useMemo(
+-    () => localFolderReconnectOfferV1(localFolderBindings, syncProgramIdentity, new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId))),
++    () => isBrowserFolderPathV1(readViteSEnv("VITE_S_DATA_DIR") ?? "") ? null : localFolderReconnectOfferV1(localFolderBindings, syncProgramIdentity, new Set([...openDocumentSessionsRef.current.values()].filter((entry) => entry.scope === undefined).map((entry) => entry.documentId))),
+     [localFolderBindings, syncProgramIdentity, syncBackboneUri],
+   );
+   const [folderReconnectBusy, setFolderReconnectBusy] = useState(false);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx
+@@ -29,6 +29,7 @@
+ import { renderStagedArgControl, interactionSelectionIdsV1 } from "../🛠️ShellHelpers/🪟️window-panes/📝️staged-args/🟦️.tsx";
+ import { resolveDialogDefinition, resolveIntroductionDefinition, resolveManifestLabel, shellLabel } from "../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { HistoryReprojectionStatus, TimeTravelBand } from "../🛠️ShellHelpers/⏪️time-travel/🟦️.tsx";
++import { BrowserDocumentsBand } from "./💽️browser-documents/🟦️.tsx";
+ import { localFolderNameV1, LocalFolderReconnectBand } from "./📎️local-folders/🟦️.tsx";
+ import { parseHubProgramIdV1 } from "@semio-tech/framework/plugin-module/hub-source/resolution";
+ import { BootstrapStatusNotice, ExecutionTargetStatusNotice, InstalledServicePanelV1 } from "./🪪️host-bootstrap/🟦️.tsx";
+@@ -191,7 +192,7 @@
+   );
+ }
+ function FrameworkOsShellInner(props: FrameworkOsShellInnerProps) {
+-  const { operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, closeOwnedDialog, onAction } = useCoreState({ props });
++  const { browserDocuments, operationRevealDelay, boardSessionFactory, setWindowTitle, setWindowIcon, keysByActionId, appCatalogue, controlKeybindings, timeTravelPeers, rowActionRefusals, requestContextMenu, buildShellContextMenuItems, session, initialExampleReady, error, agentBridgeInstances, historyDomRef, hubEnv, hubSessionCapability, verifiedSessionAuthority, identityOffline, uiLocale, cancelSessionAuthorityBootstrap, bootstrapUiByDocument, closeDocument, closePrompt, currentSavedState, executionTargetUiByDocument, spaceArtifactCreationUi, spaceArtifactCreationCatalogUi, cancelSpaceArtifactCreation, openReadySpaceArtifactCreation, inferencePortRuntimeKey, inferencePort, documentServices, dispatchInferencePortIntent, directoryBootstrapUi, cancelDirectoryBootstrap, hubWorkspaceOpen, hubConnectionPort, openSpaceId, hubOnlineUserIds, navigateShellUri, setHubWorkspaceOpen, hostMode, navigateHistory, sessionRouteRef, spaceAdministration, dispatchSpaceAdministrationIntent, routeAdmissionNotice, routeAdmission, openHubWorkspace, transientNotice, dispatch, installingPluginIds, pluginInstallProgress, cancelPluginInstalls, commandStalls, loadedPlugins, panel, uiTerminology, commandStallClockMs, dock, handleTabDockDrop, handleTreeUnitDockDrop, mobile, mobilePanel, navbarItems, onCommand, activeTutorial, tutorialPlaying, tutorialRate, tutorialMuted, tutorialCaptionsOn, tutorialRecording, tutorialRecorderAvailable, tutorialChapterMarkers, tutorialClock, playPauseTutorial, stopTutorial, seekTutorial, toggleTutorialRecording, addTutorialChapter, footerItems, focusedTimeTravel, focusedReprojection, currentCheckIn, folderReconnectOffer, folderReconnectBusy, reconnectLocalFolder, forgetLocalFolder, focusedApp, onActionStable, currentDocumentRuntimeKey, dismissHubCheckIn, cancelHubCheckIn, buildPanelProps, shellPluginCanvasStatus, canvas, searchItems, searchOpen, findOpen, shellContextMenuTitleLabel, shellContextMenu, setShellContextMenu, activeIntroduction, introductionStepIndex, brand, appLabelsOverlay, introductionCompletedInteractions, dismissIntroduction, overlayDialog, isCurrentDialogOrigin, localPrograms, selectedSpaceArtifactKinds, selectedSpaceArtifactCreationCatalog, localInteraction, stagedActions, openSecretPrompts, closeOwnedDialog, onAction } = useCoreState({ props });
+   useEffect(() => registerInteractionSelectionPortV1({ subscribe: localInteraction.subscribe, selection: domain => localInteraction.get().selection[domain]?.ids ?? null }), [localInteraction]);
+   const unsavedMarkerValue = React.useMemo(() => ({ saved: currentSavedState, locale: uiLocale }), [currentSavedState, uiLocale]);
+   return (
+@@ -366,8 +367,9 @@
+               }
+               footer={<Footer items={footerItems} />}
+               subfooter={
+-                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null ? (
++                focusedTimeTravel !== null || focusedReprojection !== null || currentCheckIn !== undefined || folderReconnectOffer !== null || browserDocuments.conflict || browserDocuments.recent.length > 0 ? (
+                   <div data-semio-bottom-bands="" className="flex w-full flex-col items-stretch">
++                    <BrowserDocumentsBand documents={browserDocuments} locale={uiLocale} app={focusedApp === null ? "" : resolveManifestLabel(focusedApp.label, uiTerminology, uiLocale)} />
+                     {folderReconnectOffer === null ? null : (
+                       <LocalFolderReconnectBand
+                         label={String(shellLabel("ui.sync.reconnect.label"))}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧵️backbone-worker/📬️document-event-messages/🟦️.ts
+@@ -1,6 +1,7 @@
+ /** 📬️ The local catalog, identity and document event messages of the backbone worker.
+  *
+  * 🧱️ Child module of {@link ../🟦️.ts | useBackboneWorker}: each function is one message arm of the backbone worker `onmessage` ladder, moved verbatim. */
++import { browserDocumentDivergedV1, browserDocumentReopenFailedV1 } from "../../💽️browser-documents/🟦️.tsx";
+ import { decodePackValue } from "@semio-tech/framework/packs";
+ import { decodeDocumentArchiveBytes, type DocumentArchivePack } from "@semio-tech/framework/wire-contracts";
+ import { DocumentArchiveFaultError } from "@semio-tech/framework/app-channel";
+@@ -145,12 +146,14 @@
+         const detach = async (cause: FolderDetachCauseV1): Promise<void> => {
+           if (!held()) return;
+           if (cause.kind === "failed") {
++            browserDocumentReopenFailedV1(message.documentId);
+             console.error("[os-shell] a folder read-back could not be restored", message.documentId, cause.error instanceof Error ? cause.error.message : String(cause.error));
+             const told = cause.error instanceof DocumentArchiveFaultError && cause.error.fault !== null ? appFaultNoticeV1(cause.error.fault, entry.session.app, uiTerminologyRef.current) : null;
+             if (told === null) core.documentTransferRef.current.notifyDocumentTransfer("load-failed", file, "error");
+             else showTransientNoticeRef.current(told.text, "error", told.code);
+           }
+           core.documentTransferRef.current.notifyDocumentTransfer(cause.kind === "diverged" ? "folder-diverged" : "folder-detached", file, cause.kind === "diverged" ? "error" : "info");
++          if (cause.kind === "diverged") browserDocumentDivergedV1();
+           closeDocumentRef.current(runtimeKey, entry.clientInstanceId);
+           if (core.shellStateRef.current.sync.syncBackboneUri === `actor://${runtimeKey}`) {
+             dispatch({ type: "SET_SYNC_BACKBONE_URI", value: null });
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/💾️saved-state/🟦️.ts
+@@ -19,7 +19,7 @@
+   return state.kind === "unsaved";
+ }
+ 
+-export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded"] as const;
++export const SAVE_FAILURE_CODES_V1 = ["folder-write-failed", "folder-unreadable", "external-divergence", "hub-rejected", "quota-exceeded", "browser-storage-refused"] as const;
+ export type SaveFailureCodeV1 = (typeof SAVE_FAILURE_CODES_V1)[number];
+ 
+ export const SAVE_FAILURE_LABELS_V1: Readonly<Record<SaveFailureCodeV1, Readonly<Record<"en" | "de", string>>>> = {
+@@ -28,6 +28,7 @@
+   "external-divergence": { en: "The folder changed outside this app.", de: "Der Ordner wurde außerhalb dieser App geändert." },
+   "hub-rejected": { en: "The hub rejected the change.", de: "Der Hub hat die Änderung abgelehnt." },
+   "quota-exceeded": { en: "The storage quota is exhausted.", de: "Das Speicherkontingent ist erschöpft." },
++  "browser-storage-refused": { en: "This browser refuses to store data (private window or blocked site data).", de: "Dieser Browser verweigert das Speichern (privates Fenster oder blockierte Websitedaten)." },
+ };
+ 
+ const SAVE_FAILURE_GENERIC_V1: Readonly<Record<"en" | "de", string>> = { en: "The save was not acknowledged.", de: "Das Speichern wurde nicht bestätigt." };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -259,7 +259,7 @@
+     "import.meta.env.VITE_SEMIO_RENDERER": JSON.stringify(renderer),
+     "import.meta.env.VITE_SEMIO_BRAND": JSON.stringify(brand?.id ?? ""),
+     "import.meta.env.VITE_S_HUB_URL": JSON.stringify(process.env.S_HUB_URL ?? ""),
+-    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR ?? ""),
++    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR || (command === "build" ? "browser:data" : "")),
+     "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(command === "serve" ? "1" : ""),
+   },
+ };

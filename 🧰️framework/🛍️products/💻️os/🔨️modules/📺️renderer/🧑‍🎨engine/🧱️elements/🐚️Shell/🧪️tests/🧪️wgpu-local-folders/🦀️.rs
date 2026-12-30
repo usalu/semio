@@ -715,3 +715,26 @@ fn a_kept_reopen_is_a_cancellable_open_that_reads_opening_name() {
     assert!(shell.opening.document_opening.as_ref().is_some_and(|opening| opening.cancel_requested) && token.is_cancelled_now());
 }
 //#endregion 🗂️LocalFilesBand
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn native_drop_queue_waits_and_rebinds_only_the_published_owner() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let mut shell = booted_shell(Some("current"));
+    let queue = &mut shell.opening;
+    let first = std::path::PathBuf::from("first.semio-archive");
+    let second = std::path::PathBuf::from("second.semio-archive");
+    let other = std::path::PathBuf::from("other.semio-archive");
+    queue.dropped_sources.push_back((first.clone(), ("plugin".into(), 1), "controller".into()));
+    queue.dropped_sources.push_back((second.clone(), ("plugin".into(), 1), "controller".into()));
+    queue.dropped_sources.push_back((other.clone(), ("other".into(), 1), "controller".into()));
+    assert!(queue.take_native_drop(true).is_none());
+    assert_eq!(queue.take_native_drop(false).unwrap().0, first);
+    assert!(queue.take_native_drop(true).is_none());
+    queue.rebind_native_drops(("plugin", 1), ("plugin", 2));
+    let (path, owner, _) = queue.take_native_drop(false).unwrap();
+    assert_eq!((path, owner), (second, ("plugin".into(), 2)));
+    let (path, owner, _) = queue.take_native_drop(false).unwrap();
+    assert_eq!((path, owner), (other, ("other".into(), 1)));
+    assert!(queue.take_native_drop(false).is_none());
+}

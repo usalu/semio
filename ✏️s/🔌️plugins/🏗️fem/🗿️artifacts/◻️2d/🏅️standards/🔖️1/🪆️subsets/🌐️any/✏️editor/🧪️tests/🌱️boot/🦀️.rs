@@ -5,7 +5,7 @@ use semio_framework_value::{DslValue, FromValue};
 use semio_os_kernel::{ActorId, ArtifactDsl, LOCAL_ACTOR_ID};
 use semio_os_kernel::os_store::serialization::ArtifactPackFiles;
 use semio_plugin::artifact_app_laws::{
-    OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action, dispatch_original_fixture_command,
+    OriginalFixtureScope, close_registered_fixture_app, dispatch_fixture_action, dispatch_fixture_app_command, dispatch_original_fixture_command,
     fixture_identity, fixture_mounted_policy, fixture_renew_turn, load_document, meta, new_app_with_registry_boxed,
     settle_framework_reserved_admission, settle_registered_typed_operation,
 };
@@ -55,7 +55,7 @@ async fn the_editor_boots_on_the_bundled_example_document() {
         "exampleId".to_owned(),
         DslValue::String(semio_s_artifact_fem_2d_io::examples::demo::ID.into()),
     )]);
-    let invoked = dispatch_fixture_action(
+    let invoked = dispatch_fixture_app_command(
         &mut *app, "setActiveExample", Some(args), &action, &mut identity, scope.cx(), policy.maintenance,
     ).await.expect("dispatch the bundled example");
     let settled = settle_registered_typed_operation(&mut *app, 1, policy, &mut identity, scope.cx())

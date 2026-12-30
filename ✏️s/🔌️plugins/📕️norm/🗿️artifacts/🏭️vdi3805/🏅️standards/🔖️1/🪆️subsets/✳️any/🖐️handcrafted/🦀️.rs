@@ -56,7 +56,7 @@ impl Surface {
 
     /// 🎛️ The controller the rows of this surface select and edit through.
     pub fn controller(self) -> &'static str {
-        if self == Self::Play { "s.norm.vdi3805@1/*#editor" } else { "s.norm.vdi3805@1/*#viewer" }
+        if self == Self::Play { "s.norm-product-data.vdi3805@1/*#editor" } else { "s.norm-product-data.vdi3805@1/*#viewer" }
     }
 
     /// ✏️ Whether the surface edits the document.
@@ -109,7 +109,7 @@ pub struct Context<'a, 'w> {
     pub windows: &'a TreeWindows<'w>,
 }
 
-/// 🪟️ The body of the signature window `role`.
+/// 🪟️ The body of the signature window `role`, short enough to be drawn at any viewport height: rows that do not fit arrive on scrolling.
 pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     match role {
         SHEETS => windows::sheets::render(context),
@@ -117,5 +117,15 @@ pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNo
         MATRIX => windows::matrix::render(context),
         _ => windows::curve::render(context),
     }
+    .and_then(semio_s_plugin_norm_app_surface::fit_surface)
 }
 //#endregion 🔖️Render
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+#[cfg(test)]
+#[path = "🧪️tests/📚️sheet-selection/🦀️.rs"]
+pub mod sheet_selection;
+//#endregion 🧪️SelectionCases

@@ -1,0 +1,7 @@
+# Surface release camera and raster source check
+
+Read-only sample 2026-12-28 04:09 UTC. The live surface-release-dec28-after-graph.log had 34,274 lines, no lines beginning with Rust error headers, and last elapsed marker 320 seconds; recent compilation was still in upstream pack, deflate and 2D crates. This is not a successful Surface compilation or proof of its downstream closure.
+
+The ticket site/surface-package-smoke.ts uses the actual RasterSession setSize(width,height,dpr), setCamera(x,y,zoom), wheelScreen(sx,sy,deltaY), and cameraJson methods. The Rust wasm-bindgen exports at surface/🎨️paint/🌐️wasm-session/🦀️.rs:121,148,158,247 and renderer WasmSessionLoader/🟦️.tsx:160–198 agree on names and argument counts. The component links the surface facade at surface/🧩️component/🦀️.rs:1–5. No deterministic camera export or initializer mismatch was established by this bounded source check; generated package exports and behavior remain unverified until the actual artifact is available.
+
+The package smoke tests camera state in Bun, not a rendered frame: RasterSession attachCanvas is asynchronous and uses CanvasGpuSession at wasm-session/🦀️.rs:95–118; renderFrame advances GPU rendering at 131–134. The renderer exposes both in WasmSessionLoader. A later real-browser test needs an actual supported canvas/GPU, attachCanvas and gpuReady, then a real scene and renderFrame progression; any visible-output assertion requires observing its produced frame, not inferring it from cameraJson. No browser or compiler was run in this audit.

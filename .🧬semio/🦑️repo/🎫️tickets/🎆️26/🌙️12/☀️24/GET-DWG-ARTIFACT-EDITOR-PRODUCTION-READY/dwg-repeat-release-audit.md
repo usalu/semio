@@ -1,0 +1,7 @@
+# Repeat staging and deployed release retention
+
+The isolated language-neutral fixture `dwg-repeat-release.json` and `dwg-repeat-release.test.ts` exercise three versioned releases through the shared publisher, using synthetic Pages checkouts under this ticket's generated folder. Run `20261227T090733732Z-52679-on7lb3` passed nine assertions. Noble independently verifies the asset digest recorded by the publisher.
+
+An already-aborted B publication leaves A intact. Staging B with A explicitly confirmed as deployed, repeating B without another confirmation, and staging C preserves A, B and C; the receipt carries A forward. Without that confirmation, staging A, B, then C removes A from the checkout, even if A were still the live deployment. This fixture does not simulate interruption during installation or verify any actual deployment.
+
+`stage-verified-dwg.ts` supplies no `deployedRelease`, so it cannot make that independent confirmation. A repeat-publication interface must accept a release confirmed by deployment evidence and pass it to the publisher before an older live release is pruned. The publisher rejects a release absent from the previous receipt, so the confirmation must occur while that release is still owned. Do not infer the deployed release from the local latest receipt. The first publication has no prior release to retain. The compiler-to-pack custody gap in `finite-pack-provenance-design.md` is separate and remains unresolved. Neither staging script nor the actual Pages checkout was changed by this audit.

@@ -1,0 +1,56 @@
+{
+  "initial": {
+    "expandedCommandId": "architect:space",
+    "stagedArgsByCommandId": {
+      "architect:space": {
+        "name": "Studio"
+      },
+      "os:share": {
+        "mode": "viewer"
+      }
+    }
+  },
+  "steps": [
+    {
+      "from": "A",
+      "to": "B",
+      "open": [
+        "A",
+        "B"
+      ],
+      "active": null,
+      "liveDrafts": [
+        "A"
+      ],
+      "commands": [
+        "os:share"
+      ]
+    },
+    {
+      "from": "B",
+      "to": "A",
+      "open": [
+        "A",
+        "B"
+      ],
+      "active": "architect:space",
+      "liveDrafts": [],
+      "commands": [
+        "architect:space",
+        "os:share"
+      ]
+    },
+    {
+      "from": "A",
+      "to": "B",
+      "open": [
+        "B"
+      ],
+      "active": null,
+      "liveDrafts": [],
+      "commands": [
+        "os:share"
+      ]
+    }
+  ]
+}

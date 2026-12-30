@@ -1,0 +1,45 @@
+{
+  "title": "Fail Fast Guest Source Admission Before Emitter",
+  "emoji": "🚦",
+  "status": "closed",
+  "description": "Ensure the exact held-plan guest Cargo source admission fails before descriptor emitter work, reusing the authoritative locked source-boundary phase, preserving cancellation and scoped leases; add neutral behavioral coverage.",
+  "summary": "Prepared a schema-validated language-neutral guest source-admission contract and code-ready coordination plan. A narrow production insertion would miss the single-core independent emitter prerequisite and bypass the existing scoped Cargo planning owner; no product or scheduler changes were made. Fixture shape passed Ajv; production behavior remains untested and unimplemented.",
+  "goal": "RUNNING-FRAMEWORK/RUNNING-PRODUCTS/RUNNING-OS/RUNNING-S/RUNNING-PLUGINS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 14:38:48",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Ensure the exact held-plan guest Cargo source admission fails before descriptor emitter work, reusing the authoritative locked source-boundary phase, preserving cancellation and scoped leases; add neutral behavioral coverage."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-29 14:43:34",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "summary": "Prepared a schema-validated language-neutral guest source-admission contract and code-ready coordination plan. A narrow production insertion would miss the single-core independent emitter prerequisite and bypass the existing scoped Cargo planning owner; no product or scheduler changes were made. Fixture shape passed Ajv; production behavior remains untested and unimplemented.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/FAIL-FAST-GUEST-SOURCE-ADMISSION-BEFORE-EMITTER/guest-source-preflight-plan.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/FAIL-FAST-GUEST-SOURCE-ADMISSION-BEFORE-EMITTER/guest-admission.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/FAIL-FAST-GUEST-SOURCE-ADMISSION-BEFORE-EMITTER/guest-admission.schema.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/FAIL-FAST-GUEST-SOURCE-ADMISSION-BEFORE-EMITTER/guest-admission-cases.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️29/FAIL-FAST-GUEST-SOURCE-ADMISSION-BEFORE-EMITTER/guest-admission-check.cjs"
+        }
+      ]
+    }
+  ]
+}

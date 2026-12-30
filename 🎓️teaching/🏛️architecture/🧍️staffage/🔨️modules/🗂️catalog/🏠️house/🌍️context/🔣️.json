@@ -1,0 +1,1201 @@
+{
+  "corner-football-house": {
+    "region": {
+      "en": "Scheldt terraces, Ghent",
+      "de": "Scheldeterrassen, Gent"
+    },
+    "country": "BE",
+    "latitude": 51.036,
+    "longitude": 3.763,
+    "elevationM": 9,
+    "timeZone": "Europe/Brussels",
+    "northAzimuth": 202,
+    "viewAzimuth": 112,
+    "outlook": {"eye":[1.1,5,0.8],"depressionDeg":5,"label":{"en":"East loggia","de":"Ostloggia"},"support":"loggia-east-deck"},
+    "view": {
+      "en": "Across the planted street corner toward the Scheldt meadows",
+      "de": "Über die bepflanzte Strassenecke zu den Scheldewiesen"
+    },
+    "siting": {
+      "en": "A level corner in Gentbrugge suits the two street edges and the bridge over the entry. The east-southeast loggia takes morning light. The opposite loggia catches evening light and the dining terrace opens toward the sunny garden.",
+      "de": "Eine ebene Ecklage in Gentbrugge passt zu den zwei Strassenkanten und der Brücke über dem Eingang. Die ostsüdöstliche Loggia erhält Morgenlicht, die gegenüberliegende Abendlicht. Die Essterrasse öffnet sich zum sonnigen Garten."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Keep the sight triangle low with red fescue and selfheal. Put field maple and dogwood behind the street corner. White daisies and pink knapweed warm the terracotta walls and frame a mown play lawn.",
+        "de": "Rotschwingel und Braunelle halten das Sichtdreieck frei. Feldahorn und Hartriegel stehen hinter der Strassenecke. Weisse Margeriten und rosa Flockenblumen ergänzen die Terrakottawände und fassen den gemähten Spielrasen."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Acer campestre",
+          "name": {
+            "en": "Field maple",
+            "de": "Feldahorn"
+          },
+          "habit": "deciduous",
+          "matureHeight": 9,
+          "matureSpread": 6,
+          "summerColor": "#617b3f",
+          "autumnColor": "#ac803b",
+          "winterColor": "#6b5843",
+          "flowerColor": "#d5bf69",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Cornus sanguinea",
+          "name": {
+            "en": "Common dogwood",
+            "de": "Roter Hartriegel"
+          },
+          "habit": "deciduous",
+          "matureHeight": 2,
+          "matureSpread": 1.8,
+          "summerColor": "#64793f",
+          "autumnColor": "#a14c42",
+          "winterColor": "#a1433f",
+          "flowerColor": "#e8e4c6",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Festuca rubra",
+          "name": {
+            "en": "Red fescue",
+            "de": "Rotschwingel"
+          },
+          "habit": "grass",
+          "matureHeight": 0.48,
+          "matureSpread": 0.32,
+          "summerColor": "#758e54",
+          "autumnColor": "#ab9063",
+          "winterColor": "#8b8161",
+          "flowerColor": "#a17755",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Leucanthemum vulgare",
+          "name": {
+            "en": "Oxeye daisy",
+            "de": "Wiesen-Margerite"
+          },
+          "habit": "forb",
+          "matureHeight": 0.55,
+          "matureSpread": 0.32,
+          "summerColor": "#70834c",
+          "autumnColor": "#9a8855",
+          "winterColor": "#766750",
+          "flowerColor": "#f3ecd6",
+          "bloomMonths": [
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Prunella vulgaris",
+          "name": {
+            "en": "Selfheal",
+            "de": "Kleine Braunelle"
+          },
+          "habit": "forb",
+          "matureHeight": 0.14,
+          "matureSpread": 0.35,
+          "summerColor": "#506b36",
+          "autumnColor": "#67794f",
+          "winterColor": "#596145",
+          "flowerColor": "#745aa5",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "accent": {
+          "scientificName": "Centaurea jacea",
+          "name": {
+            "en": "Brown knapweed",
+            "de": "Wiesen-Flockenblume"
+          },
+          "habit": "forb",
+          "matureHeight": 0.65,
+          "matureSpread": 0.35,
+          "summerColor": "#657e41",
+          "autumnColor": "#9f8c56",
+          "winterColor": "#83775a",
+          "flowerColor": "#ab5689",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://stad.gent/nl/groen-milieu/parken/grote-parken-en-natuurgebieden/gentbrugse-meersen",
+      "https://www.floraveg.eu/"
+    ]
+  },
+  "courtyard-pool-house": {
+    "region": {
+      "en": "Pic Saint-Loup foothills, Montpellier",
+      "de": "Ausläufer des Pic Saint-Loup, Montpellier"
+    },
+    "country": "FR",
+    "latitude": 43.753,
+    "longitude": 3.867,
+    "elevationM": 94,
+    "timeZone": "Europe/Paris",
+    "northAzimuth": 92,
+    "viewAzimuth": 182,
+    "outlook": {"eye":[19.9,2.5,6.75],"depressionDeg":5,"label":{"en":"Pool loggia","de":"Poolloggia"},"support":"loggia-deck"},
+    "view": {
+      "en": "Across the shaded courtyard toward the open garrigue",
+      "de": "Über den beschatteten Innenhof zur offenen Garrigue"
+    },
+    "siting": {
+      "en": "Set the U on a level limestone bench. Its open mouth admits winter sun, while deep verandas shade the inward glazing in summer. Keep the west edge planted against afternoon heat and leave the lap-pool axis open.",
+      "de": "Das U steht auf einer ebenen Kalksteinbank. Die offene Seite lässt Wintersonne herein, während die tiefen Veranden im Sommer die Verglasungen beschatten. Die Westkante erhält einen Hitzepuffer, die Achse des Schwimmbeckens bleibt frei."
+    },
+    "garden": {
+      "scheme": {
+        "en": "An evergreen holm oak anchors the dry outer court. Rockrose, thyme and branched false-brome spread through gravel in silver, rose and straw. Blue aphyllanthes and white asphodel take distinct sunny bands.",
+        "de": "Eine immergrüne Steineiche verankert den trockenen Aussenhof. Zistrose, Thymian und Fiederzwenke bilden im Kies silberne, rosa und strohfarbene Flächen. Blaue Binsenlilie und weisser Affodill besetzen eigene Sonnenstreifen."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Quercus ilex",
+          "name": {
+            "en": "Holm oak",
+            "de": "Steineiche"
+          },
+          "habit": "evergreen",
+          "matureHeight": 10,
+          "matureSpread": 8,
+          "summerColor": "#485a39",
+          "autumnColor": "#4e5e3a",
+          "winterColor": "#47553c",
+          "flowerColor": "#c8ab62",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Cistus albidus",
+          "name": {
+            "en": "Grey-leaved rockrose",
+            "de": "Weissliche Zistrose"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.9,
+          "matureSpread": 1.15,
+          "summerColor": "#89917c",
+          "autumnColor": "#a1a084",
+          "winterColor": "#8b927c",
+          "flowerColor": "#ca74a0",
+          "bloomMonths": [
+            4,
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Brachypodium retusum",
+          "name": {
+            "en": "Branched false-brome",
+            "de": "Verzweigte Fiederzwenke"
+          },
+          "habit": "grass",
+          "matureHeight": 0.32,
+          "matureSpread": 0.52,
+          "summerColor": "#858b5a",
+          "autumnColor": "#c0a46e",
+          "winterColor": "#a49462",
+          "flowerColor": "#c0a667",
+          "bloomMonths": [
+            4,
+            5,
+            6
+          ]
+        },
+        "flower": {
+          "scientificName": "Aphyllanthes monspeliensis",
+          "name": {
+            "en": "Blue grass lily",
+            "de": "Binsenlilie"
+          },
+          "habit": "forb",
+          "matureHeight": 0.28,
+          "matureSpread": 0.28,
+          "summerColor": "#7b8d72",
+          "autumnColor": "#a2946d",
+          "winterColor": "#736e53",
+          "flowerColor": "#7c9bd6",
+          "bloomMonths": [
+            4,
+            5,
+            6
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Thymus vulgaris",
+          "name": {
+            "en": "Common thyme",
+            "de": "Echter Thymian"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.24,
+          "matureSpread": 0.45,
+          "summerColor": "#777f60",
+          "autumnColor": "#7f8767",
+          "winterColor": "#6f785d",
+          "flowerColor": "#c48da9",
+          "bloomMonths": [
+            4,
+            5,
+            6,
+            7
+          ]
+        },
+        "accent": {
+          "scientificName": "Asphodelus cerasiferus",
+          "name": {
+            "en": "Cherry-fruited asphodel",
+            "de": "Kirschfrüchtiger Affodill"
+          },
+          "habit": "forb",
+          "matureHeight": 1,
+          "matureSpread": 0.5,
+          "summerColor": "#657645",
+          "autumnColor": "#b7a36e",
+          "winterColor": "#8c8060",
+          "flowerColor": "#f0e6d0",
+          "bloomMonths": [
+            4,
+            5,
+            6
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://garriguepicsaintloup.n2000.fr/site-pic-saint-loup/presentation-du-site",
+      "https://etang-de-l-or.com/flore/",
+      "https://www.occitanie.developpement-durable.gouv.fr/IMG/pdf/Docob_Gardon_-_Version_Validee_03-06-09_cle0f59ef.pdf#page=59"
+    ]
+  },
+  "garden-veranda-house": {
+    "region": {
+      "en": "Southern Veluwe, Gelderland",
+      "de": "Südliche Veluwe, Gelderland"
+    },
+    "country": "NL",
+    "latitude": 52.055,
+    "longitude": 5.817,
+    "elevationM": 35,
+    "timeZone": "Europe/Amsterdam",
+    "northAzimuth": 49,
+    "viewAzimuth": 139,
+    "outlook": {"eye":[3.8,2.58,0.7],"depressionDeg":5,"label":{"en":"Timber veranda","de":"Holzveranda"},"support":"deck-boards-bar"},
+    "view": {
+      "en": "From the veranda to the heath and birch edge",
+      "de": "Von der Veranda zum Heide- und Birkenrand"
+    },
+    "siting": {
+      "en": "A flat sandy woodland-edge clearing keeps the one-storey wing close to the garden. The veranda looks southeast while the north entry nestles behind a porous native screen. Keep the low view from the cantilever over open heath.",
+      "de": "Eine ebene sandige Lichtung hält den eingeschossigen Flügel nah am Garten. Die Veranda blickt nach Südosten, der nördliche Eingang liegt hinter einem lockeren heimischen Gehölzsaum. Unter dem Kragarm bleibt der Blick über die Heide frei."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Birch, heather and wavy hair-grass link the woodland edge to the dry lawn. Leave sunny patches of lean, slightly acidic sand open for the sky-blue heads of sheep's-bit among violet harebells and mauve heather. Keep sheep's fescue low along the veranda.",
+        "de": "Birke, Besenheide und Drahtschmiele verbinden den Waldrand mit dem Trockenrasen. Sonnige Stellen mit magerem, schwach saurem Sand bleiben für die himmelblauen Köpfe des Berg-Sandglöckchens zwischen violetten Glockenblumen und malvenfarbener Heide offen. Schafschwingel säumt die Veranda."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Betula pendula",
+          "name": {
+            "en": "Silver birch",
+            "de": "Hänge-Birke"
+          },
+          "habit": "deciduous",
+          "matureHeight": 12,
+          "matureSpread": 5,
+          "summerColor": "#7e914d",
+          "autumnColor": "#c8a540",
+          "winterColor": "#a5a198",
+          "flowerColor": "#b0a456",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Calluna vulgaris",
+          "name": {
+            "en": "Common heather",
+            "de": "Besenheide"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.48,
+          "matureSpread": 0.55,
+          "summerColor": "#696f47",
+          "autumnColor": "#81604c",
+          "winterColor": "#685247",
+          "flowerColor": "#a75f99",
+          "bloomMonths": [
+            7,
+            8,
+            9,
+            10
+          ]
+        },
+        "grass": {
+          "scientificName": "Deschampsia flexuosa",
+          "name": {
+            "en": "Wavy hair-grass",
+            "de": "Drahtschmiele"
+          },
+          "habit": "grass",
+          "matureHeight": 0.48,
+          "matureSpread": 0.45,
+          "summerColor": "#839057",
+          "autumnColor": "#bca575",
+          "winterColor": "#9b8060",
+          "flowerColor": "#c4997a",
+          "bloomMonths": [
+            6,
+            7,
+            8
+          ]
+        },
+        "flower": {
+          "scientificName": "Campanula rotundifolia",
+          "name": {
+            "en": "Harebell",
+            "de": "Rundblättrige Glockenblume"
+          },
+          "habit": "forb",
+          "matureHeight": 0.34,
+          "matureSpread": 0.28,
+          "summerColor": "#677d55",
+          "autumnColor": "#928256",
+          "winterColor": "#6d704e",
+          "flowerColor": "#777cb8",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Festuca filiformis",
+          "name": {
+            "en": "Fine-leaved sheep's fescue",
+            "de": "Haar-Schwingel"
+          },
+          "habit": "grass",
+          "matureHeight": 0.29,
+          "matureSpread": 0.35,
+          "summerColor": "#748359",
+          "autumnColor": "#ab9968",
+          "winterColor": "#888064",
+          "flowerColor": "#9a8658",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "accent": {
+          "scientificName": "Jasione montana",
+          "name": {
+            "en": "Sheep's-bit",
+            "de": "Berg-Sandglöckchen"
+          },
+          "habit": "forb",
+          "matureHeight": 0.34,
+          "matureSpread": 0.26,
+          "summerColor": "#708653",
+          "autumnColor": "#a38e60",
+          "winterColor": "#6f7957",
+          "flowerColor": "#568fd0",
+          "bloomMonths": [
+            6,
+            7,
+            8
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://www.natura2000.nl/gebieden/gelderland/veluwe",
+      "https://www.verspreidingsatlas.nl/0669",
+      "https://repository.naturalis.nl/pub/526918/",
+      "https://www.hortusnijmegen.nl/educatie/beplanting/heide/"
+    ]
+  },
+  "hillside-badminton-house": {
+    "region": {
+      "en": "Lavaux, Vaud",
+      "de": "Lavaux, Waadt"
+    },
+    "country": "CH",
+    "latitude": 46.496,
+    "longitude": 6.7241,
+    "elevationM": 540,
+    "timeZone": "Europe/Zurich",
+    "northAzimuth": 158,
+    "viewAzimuth": 158,
+    "outlook": {"eye":[1.2,10.75,-11],"depressionDeg":25,"verticalFovDeg":60,"label":{"en":"Upper loggia","de":"Obere Loggia"},"support":"top-floor-finish"},
+    "view": {
+      "en": "Down the terraces across Lake Geneva to the Alps",
+      "de": "Über die Terrassen und den Genfersee zu den Alpen"
+    },
+    "siting": {
+      "en": "A steep village-edge bench above the lake fits the lower road and the upper veranda. The four stepped loggias open south-southeast. Keep the rooftop court and main descent free of broad tree crowns.",
+      "de": "Eine steile Dorfrandlage über dem See passt zur unteren Strasse und zur oberen Veranda. Die vier gestaffelten Loggien öffnen sich nach Südsüdost. Der Dachcourt und der Hauptabstieg bleiben frei von breiten Baumkronen."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Downy oak holds the upper margin, with barberry beside stone retaining walls. Upright brome, meadow sage, horseshoe vetch and wild thyme form low gold and violet bands across the sunny slope.",
+        "de": "Die Flaumeiche fasst den oberen Rand, Berberitzen stehen an den steinernen Stützmauern. Aufrechte Trespe, Wiesensalbei, Hufeisenklee und Quendel bilden niedrige goldene und violette Bänder am Sonnenhang."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Quercus pubescens",
+          "name": {
+            "en": "Downy oak",
+            "de": "Flaumeiche"
+          },
+          "habit": "deciduous",
+          "matureHeight": 10,
+          "matureSpread": 7,
+          "summerColor": "#687849",
+          "autumnColor": "#a08048",
+          "winterColor": "#79634a",
+          "flowerColor": "#b2a055",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Berberis vulgaris",
+          "name": {
+            "en": "Common barberry",
+            "de": "Gewöhnliche Berberitze"
+          },
+          "habit": "deciduous",
+          "matureHeight": 2,
+          "matureSpread": 1.7,
+          "summerColor": "#778349",
+          "autumnColor": "#a76043",
+          "winterColor": "#745649",
+          "flowerColor": "#ddb64f",
+          "bloomMonths": [
+            4,
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Bromus erectus",
+          "name": {
+            "en": "Upright brome",
+            "de": "Aufrechte Trespe"
+          },
+          "habit": "grass",
+          "matureHeight": 0.67,
+          "matureSpread": 0.4,
+          "summerColor": "#808c55",
+          "autumnColor": "#b3a071",
+          "winterColor": "#a08b6a",
+          "flowerColor": "#b28562",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Salvia pratensis",
+          "name": {
+            "en": "Meadow sage",
+            "de": "Wiesen-Salbei"
+          },
+          "habit": "forb",
+          "matureHeight": 0.49,
+          "matureSpread": 0.38,
+          "summerColor": "#697b51",
+          "autumnColor": "#918053",
+          "winterColor": "#77664b",
+          "flowerColor": "#65488d",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Thymus pulegioides",
+          "name": {
+            "en": "Broad-leaved thyme",
+            "de": "Arznei-Quendel"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.18,
+          "matureSpread": 0.48,
+          "summerColor": "#657751",
+          "autumnColor": "#83875d",
+          "winterColor": "#6e7856",
+          "flowerColor": "#b478a8",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "accent": {
+          "scientificName": "Hippocrepis comosa",
+          "name": {
+            "en": "Horseshoe vetch",
+            "de": "Hufeisenklee"
+          },
+          "habit": "forb",
+          "matureHeight": 0.22,
+          "matureSpread": 0.35,
+          "summerColor": "#6e804e",
+          "autumnColor": "#9d925e",
+          "winterColor": "#7b7355",
+          "flowerColor": "#e8bd49",
+          "bloomMonths": [
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://whc.unesco.org/en/list/1243/",
+      "https://www.infoflora.ch/en/flora/salvia-pratensis.html",
+      "https://www.infoflora.ch/en/flora/hippocrepis-comosa.html"
+    ]
+  },
+  "slope-cantilever-house": {
+    "region": {
+      "en": "Cima Corgo, Douro",
+      "de": "Cima Corgo, Douro"
+    },
+    "country": "PT",
+    "latitude": 41.192,
+    "longitude": -7.562,
+    "elevationM": 456,
+    "timeZone": "Europe/Lisbon",
+    "northAzimuth": 94,
+    "viewAzimuth": 184,
+    "outlook": {"eye":[9.45,4.95,0.7],"depressionDeg":25,"verticalFovDeg":60,"label":{"en":"Cantilever loggia","de":"Auskragende Loggia"},"support":"cantilever-slab-finish"},
+    "view": {
+      "en": "Down schist terraces toward the Douro valley",
+      "de": "Über Schieferterrassen ins Dourotal"
+    },
+    "siting": {
+      "en": "Use a south-facing 25 percent schist slope beside an existing village. The long glazed cantilever hangs over the valley, while the partially buried living bar follows the contour and meets the pool terrace.",
+      "de": "Ein südgerichteter Schieferhang mit 25 Prozent Neigung am Rand eines Dorfs. Der lange verglaste Kragarm ragt ins Tal, während der teilweise eingegrabene Wohnriegel der Höhenlinie folgt und an die Poolterrasse anschliesst."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Flank the view with Iberian holm oak and gum rockrose. Weave golden oat grass and low Portuguese lavender through the dry schist. Small pale daffodils and yellow flax flower laterally along the path.",
+        "de": "Iberische Steineichen und Lack-Zistrosen rahmen den Ausblick. Riesen-Federgras und niedriger Portugiesischer Lavendel durchziehen den trockenen Schiefer. Helle Narzissen und gelber Lein blühen seitlich am Weg."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Quercus rotundifolia",
+          "name": {
+            "en": "Iberian holm oak",
+            "de": "Rundblättrige Steineiche"
+          },
+          "habit": "evergreen",
+          "matureHeight": 8,
+          "matureSpread": 7,
+          "summerColor": "#536445",
+          "autumnColor": "#606848",
+          "winterColor": "#4c5a40",
+          "flowerColor": "#aca568",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Cistus ladanifer",
+          "name": {
+            "en": "Gum rockrose",
+            "de": "Lack-Zistrose"
+          },
+          "habit": "evergreen",
+          "matureHeight": 1.3,
+          "matureSpread": 1.3,
+          "summerColor": "#627345",
+          "autumnColor": "#88805c",
+          "winterColor": "#687053",
+          "flowerColor": "#f1e7d6",
+          "bloomMonths": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Stipa gigantea",
+          "name": {
+            "en": "Golden oat grass",
+            "de": "Riesen-Federgras"
+          },
+          "habit": "grass",
+          "matureHeight": 1.65,
+          "matureSpread": 0.75,
+          "summerColor": "#7c8a58",
+          "autumnColor": "#bfa15d",
+          "winterColor": "#9b8559",
+          "flowerColor": "#d4aa52",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Narcissus triandrus",
+          "foliageCycle": "spring-bulb",
+          "name": {
+            "en": "Angel's tears daffodil",
+            "de": "Engelstränen-Narzisse"
+          },
+          "habit": "forb",
+          "matureHeight": 0.28,
+          "matureSpread": 0.25,
+          "summerColor": "#748954",
+          "autumnColor": "#b09e64",
+          "winterColor": "#8d8258",
+          "flowerColor": "#ece4bd",
+          "bloomMonths": [
+            2,
+            3,
+            4
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Lavandula stoechas subsp. luisieri",
+          "name": {
+            "en": "Portuguese lavender",
+            "de": "Portugiesischer Schopflavendel"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.44,
+          "matureSpread": 0.6,
+          "summerColor": "#788270",
+          "autumnColor": "#8f8c72",
+          "winterColor": "#747e68",
+          "flowerColor": "#9470a9",
+          "bloomMonths": [
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        "accent": {
+          "scientificName": "Linum strictum",
+          "name": {
+            "en": "Upright flax",
+            "de": "Steifer Lein"
+          },
+          "habit": "forb",
+          "matureHeight": 0.39,
+          "matureSpread": 0.31,
+          "summerColor": "#6e8053",
+          "autumnColor": "#ad9c58",
+          "winterColor": "#8c7c53",
+          "flowerColor": "#dcb845",
+          "bloomMonths": [
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://scielo.pt/scielo.php?pid=S2182-12672014000100005&script=sci_arttext",
+      "https://whc.unesco.org/en/list/1046/",
+      "https://flora-on.pt/",
+      "https://plants.ces.ncsu.edu/plants/narcissus-triandrus/",
+      "https://www.rhs.org.uk/problems/daffodil-blindness"
+    ]
+  },
+  "stacked-box-house": {
+    "region": {
+      "en": "Wachau, Lower Austria",
+      "de": "Wachau, Niederösterreich"
+    },
+    "country": "AT",
+    "latitude": 48.363,
+    "longitude": 15.415,
+    "elevationM": 216,
+    "timeZone": "Europe/Vienna",
+    "northAzimuth": 167,
+    "viewAzimuth": 167,
+    "outlook": {"eye":[-1.5,-1.15,-5.7],"depressionDeg":5,"label":{"en":"Pool veranda","de":"Poolveranda"},"support":"veranda-board-05"},
+    "view": {
+      "en": "Across stepped meadows to the Danube corridor",
+      "de": "Über gestaffelte Wiesen zum Donauraum"
+    },
+    "siting": {
+      "en": "Choose a warm 15 percent slope on the village edge, where the three rotating bars can frame successive views. Keep the receiving terrace and pool below the building and put taller planting on the uphill flanks.",
+      "de": "Ein warmer Hang mit 15 Prozent Neigung am Dorfrand lässt die drei gedrehten Riegel aufeinanderfolgende Ausblicke fassen. Ankunftsterrasse und Pool liegen talwärts, höhere Pflanzungen seitlich bergwärts."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Downy oak and dwarf cherry mark the outer banks. Valais fescue binds the dry ground, with white dittany, mountain germander and yellow onion giving sequential flowering against the ochre walls.",
+        "de": "Flaumeiche und Zwerg-Kirsche markieren die äusseren Böschungen. Walliser Schwingel bindet den trockenen Boden, Diptam, Berg-Gamander und Gelber Lauch staffeln die Blüte vor den ockerfarbenen Wänden."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Quercus pubescens",
+          "name": {
+            "en": "Downy oak",
+            "de": "Flaumeiche"
+          },
+          "habit": "deciduous",
+          "matureHeight": 9,
+          "matureSpread": 6,
+          "summerColor": "#6d7f44",
+          "autumnColor": "#ac8245",
+          "winterColor": "#7b6547",
+          "flowerColor": "#cbb46b",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "shrub": {
+          "scientificName": "Prunus fruticosa",
+          "name": {
+            "en": "Dwarf cherry",
+            "de": "Zwerg-Kirsche"
+          },
+          "habit": "deciduous",
+          "matureHeight": 1.25,
+          "matureSpread": 1.65,
+          "summerColor": "#697c40",
+          "autumnColor": "#ad6547",
+          "winterColor": "#765745",
+          "flowerColor": "#f1e8db",
+          "bloomMonths": [
+            4,
+            5
+          ]
+        },
+        "grass": {
+          "scientificName": "Festuca valesiaca",
+          "name": {
+            "en": "Valais fescue",
+            "de": "Walliser Schwingel"
+          },
+          "habit": "grass",
+          "matureHeight": 0.34,
+          "matureSpread": 0.3,
+          "summerColor": "#83917a",
+          "autumnColor": "#bcaa76",
+          "winterColor": "#96906f",
+          "flowerColor": "#b2a16e",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Dictamnus albus",
+          "name": {
+            "en": "Dittany",
+            "de": "Diptam"
+          },
+          "habit": "forb",
+          "matureHeight": 0.6,
+          "matureSpread": 0.42,
+          "summerColor": "#6b864f",
+          "autumnColor": "#a38d59",
+          "winterColor": "#887654",
+          "flowerColor": "#e0b3c2",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Teucrium montanum",
+          "name": {
+            "en": "Mountain germander",
+            "de": "Berg-Gamander"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.17,
+          "matureSpread": 0.42,
+          "summerColor": "#7d8c6b",
+          "autumnColor": "#8b8b65",
+          "winterColor": "#747c61",
+          "flowerColor": "#e3dcad",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "accent": {
+          "scientificName": "Allium flavum",
+          "name": {
+            "en": "Yellow onion",
+            "de": "Gelber Lauch"
+          },
+          "habit": "forb",
+          "matureHeight": 0.32,
+          "matureSpread": 0.28,
+          "summerColor": "#708458",
+          "autumnColor": "#aa9863",
+          "winterColor": "#807951",
+          "flowerColor": "#dbb84e",
+          "bloomMonths": [
+            6,
+            7,
+            8
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://whc.unesco.org/uploads/nominations/970.pdf#page=14",
+      "https://www.noel.gv.at/noe/Naturschutz/3_05_Managementplan_Wachau.pdf#page=59"
+    ]
+  },
+  "street-court-house": {
+    "region": {
+      "en": "Amager, Copenhagen",
+      "de": "Amager, Kopenhagen"
+    },
+    "country": "DK",
+    "latitude": 55.645,
+    "longitude": 12.623,
+    "elevationM": 6,
+    "timeZone": "Europe/Copenhagen",
+    "northAzimuth": 316,
+    "viewAzimuth": 226,
+    "outlook": {"eye":[-11.6,1.75,0],"depressionDeg":8,"label":{"en":"Garden veranda","de":"Gartenveranda"},"support":"veranda-board"},
+    "view": {
+      "en": "From the veranda into a sheltered southwest garden",
+      "de": "Von der Veranda in einen geschützten Südwestgarten"
+    },
+    "siting": {
+      "en": "A narrow Amager street lot sets the cantilever at the civic edge and the veranda behind the house in a sunny sheltered garden. Keep the court sky open and the planted wind filter porous.",
+      "de": "Ein schmales Strassengrundstück auf Amager setzt den Kragarm an die öffentliche Kante und die Veranda in den sonnigen geschützten Garten hinter dem Haus. Der Dachcourt bleibt nach oben frei, der Windschutz durchlässig."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Rowan and trimmed hawthorn give shelter on the exposed side. Red fescue below, blue harebell at the sunny edge, and low stonecrop with pale yarrow echo the concrete and blue court arches.",
+        "de": "Eberesche und geschnittener Weissdorn schützen die Wetterseite. Rotschwingel darunter, blaue Glockenblumen am Sonnenrand sowie niedriger Mauerpfeffer mit heller Schafgarbe ergänzen Beton und blaue Courtbögen."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Sorbus aucuparia",
+          "name": {
+            "en": "Rowan",
+            "de": "Eberesche"
+          },
+          "habit": "deciduous",
+          "matureHeight": 7,
+          "matureSpread": 4,
+          "summerColor": "#647f49",
+          "autumnColor": "#b56f47",
+          "winterColor": "#765f4a",
+          "flowerColor": "#ece3ca",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "shrub": {
+          "scientificName": "Crataegus monogyna",
+          "name": {
+            "en": "Hawthorn",
+            "de": "Eingriffeliger Weissdorn"
+          },
+          "habit": "deciduous",
+          "matureHeight": 2,
+          "matureSpread": 1.5,
+          "summerColor": "#638149",
+          "autumnColor": "#ad864a",
+          "winterColor": "#6e5843",
+          "flowerColor": "#eeebe0",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Festuca rubra",
+          "name": {
+            "en": "Red fescue",
+            "de": "Rotschwingel"
+          },
+          "habit": "grass",
+          "matureHeight": 0.44,
+          "matureSpread": 0.31,
+          "summerColor": "#7c8d61",
+          "autumnColor": "#ab9b73",
+          "winterColor": "#899071",
+          "flowerColor": "#a47e65",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Campanula rotundifolia",
+          "name": {
+            "en": "Harebell",
+            "de": "Rundblättrige Glockenblume"
+          },
+          "habit": "forb",
+          "matureHeight": 0.34,
+          "matureSpread": 0.28,
+          "summerColor": "#667e58",
+          "autumnColor": "#95845d",
+          "winterColor": "#757651",
+          "flowerColor": "#7f8bd0",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Sedum acre",
+          "name": {
+            "en": "Biting stonecrop",
+            "de": "Scharfer Mauerpfeffer"
+          },
+          "habit": "evergreen",
+          "matureHeight": 0.09,
+          "matureSpread": 0.28,
+          "summerColor": "#879952",
+          "autumnColor": "#9c9758",
+          "winterColor": "#77784e",
+          "flowerColor": "#e2c149",
+          "bloomMonths": [
+            6,
+            7
+          ]
+        },
+        "accent": {
+          "scientificName": "Achillea millefolium",
+          "name": {
+            "en": "Yarrow",
+            "de": "Gewöhnliche Schafgarbe"
+          },
+          "habit": "forb",
+          "matureHeight": 0.5,
+          "matureSpread": 0.4,
+          "summerColor": "#768c65",
+          "autumnColor": "#a29770",
+          "winterColor": "#87795b",
+          "flowerColor": "#eee7d9",
+          "bloomMonths": [
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://www.kk.dk/sites/default/files/2026-06/K%C3%B8benhavns%20Kommune%20-%20Amager%20Strandpark%20Udvikingsplan%202023-2028.pdf#page=20",
+      "https://arter.dk/"
+    ]
+  },
+  "twin-cantilever-house": {
+    "region": {
+      "en": "Roundstone, western Connemara",
+      "de": "Roundstone, westliches Connemara"
+    },
+    "country": "IE",
+    "latitude": 53.391,
+    "longitude": -9.929,
+    "elevationM": 12,
+    "timeZone": "Europe/Dublin",
+    "northAzimuth": 41,
+    "viewAzimuth": 221,
+    "outlook": {"eye":[7.5,5,8.52],"depressionDeg":12,"label":{"en":"Atlantic loggia","de":"Atlantikloggia"},"support":"loggia-deck"},
+    "view": {
+      "en": "Past the low grass and stone boundary toward the Atlantic bay",
+      "de": "Über niedrige Gräser und die Steinmauer zur Atlantikbucht"
+    },
+    "siting": {
+      "en": "A drained village-edge bench gives the crossing bars a level base. Open the longer garden loggia southwest toward the bay and put a porous windbreak along its flank. The veranda sits in the lee of the solid lower bar.",
+      "de": "Eine entwässerte Geländebank am Dorfrand gibt den gekreuzten Riegeln eine ebene Basis. Die lange Gartenloggia öffnet sich nach Südwesten zur Bucht, seitlich schützt ein durchlässiger Windfilter. Die Veranda liegt im Lee des massiven unteren Riegels."
+    },
+    "garden": {
+      "scheme": {
+        "en": "Rowan and hawthorn shelter the upper garden. Red fescue, sea thrift, bird's-foot trefoil and sea campion keep the view corridor low in rose, white and muted green, with gold at the stone edges.",
+        "de": "Eberesche und Weissdorn schützen den oberen Garten. Rotschwingel, Grasnelke, Hornklee und Klippen-Leimkraut halten den Aussichtskorridor niedrig in Rosa, Weiss und gedämpftem Grün, mit goldenen Akzenten an den Steinkanten."
+      },
+      "plants": {
+        "tree": {
+          "scientificName": "Sorbus aucuparia",
+          "name": {
+            "en": "Rowan",
+            "de": "Eberesche"
+          },
+          "habit": "deciduous",
+          "matureHeight": 6,
+          "matureSpread": 4,
+          "summerColor": "#63804e",
+          "autumnColor": "#a66a44",
+          "winterColor": "#75634c",
+          "flowerColor": "#ece5ce",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "shrub": {
+          "scientificName": "Crataegus monogyna",
+          "name": {
+            "en": "Hawthorn",
+            "de": "Eingriffeliger Weissdorn"
+          },
+          "habit": "deciduous",
+          "matureHeight": 2.4,
+          "matureSpread": 1.7,
+          "summerColor": "#60794b",
+          "autumnColor": "#996a49",
+          "winterColor": "#6e5f4e",
+          "flowerColor": "#eee6d7",
+          "bloomMonths": [
+            5,
+            6
+          ]
+        },
+        "grass": {
+          "scientificName": "Festuca rubra",
+          "name": {
+            "en": "Red fescue",
+            "de": "Rotschwingel"
+          },
+          "habit": "grass",
+          "matureHeight": 0.4,
+          "matureSpread": 0.36,
+          "summerColor": "#829367",
+          "autumnColor": "#aa9b76",
+          "winterColor": "#87876b",
+          "flowerColor": "#aa816a",
+          "bloomMonths": [
+            5,
+            6,
+            7
+          ]
+        },
+        "flower": {
+          "scientificName": "Armeria maritima",
+          "name": {
+            "en": "Sea thrift",
+            "de": "Strand-Grasnelke"
+          },
+          "habit": "forb",
+          "matureHeight": 0.24,
+          "matureSpread": 0.33,
+          "summerColor": "#6e855c",
+          "autumnColor": "#81866a",
+          "winterColor": "#6f7a58",
+          "flowerColor": "#c971a0",
+          "bloomMonths": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        },
+        "groundcover": {
+          "scientificName": "Lotus corniculatus",
+          "name": {
+            "en": "Bird's-foot trefoil",
+            "de": "Gewöhnlicher Hornklee"
+          },
+          "habit": "forb",
+          "matureHeight": 0.18,
+          "matureSpread": 0.43,
+          "summerColor": "#718254",
+          "autumnColor": "#8f8559",
+          "winterColor": "#72764d",
+          "flowerColor": "#d7ab47",
+          "bloomMonths": [
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        "accent": {
+          "scientificName": "Silene uniflora",
+          "name": {
+            "en": "Sea campion",
+            "de": "Klippen-Leimkraut"
+          },
+          "habit": "forb",
+          "matureHeight": 0.19,
+          "matureSpread": 0.38,
+          "summerColor": "#728969",
+          "autumnColor": "#90917a",
+          "winterColor": "#727e65",
+          "flowerColor": "#ece6d6",
+          "bloomMonths": [
+            4,
+            5,
+            6,
+            7,
+            8
+          ]
+        }
+      }
+    },
+    "references": [
+      "https://biodiversityireland.ie/app/uploads/2021/07/RH4B.pdf",
+      "https://www.treecouncil.ie/native-irish-trees",
+      "https://www.galway.ie/en/media/Tuarasc%C3%A1il%20Strait%C3%A9iseach%20Meas%C3%BAnachta%20Timpeallachta.pdf#page=25"
+    ]
+  }
+}

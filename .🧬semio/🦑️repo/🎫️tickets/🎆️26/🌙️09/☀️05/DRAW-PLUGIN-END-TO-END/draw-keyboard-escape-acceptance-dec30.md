@@ -1,0 +1,9 @@
+# Release-pinned keyboard draft acceptance
+
+The desktop Chromium probe `pages-keyboard-escape-dec30.mjs` checks a fresh Draw context against a mandatory exact production release version, first by direct preflight and again against the manifest consumed by browser boot. It uses the actual Draw pen button, drawing-surface focus and keyboard cursor. Arrows position the cursor and Enter creates two anchors; a second Enter at the same position commits a control path. A separate two-anchor draft ends in Escape. The observed layer sequence must be 0, 1, 1, 0, 1 through baseline, commit, cancel, undo and redo. The committed control verifies that undo is available and the canceled draft did not add its own undo entry.
+
+Example from the repository root, with an existing generated parent directory and a fresh output directory name:
+
+`repo tools exec --light bun -- ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/pages-keyboard-escape-dec30.mjs --serve http://127.0.0.1:PORT/ --release-version SHA256 --locale en --output ./.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️05/DRAW-PLUGIN-END-TO-END/🗑️generated/keyboard-escape`
+
+The neutral JSON fixture, schema, JSDOM selector test and injected orchestration tests pass, including failures for unexpected draft publication and an unrelated undo (run 20261230T013942965Z-51427-mgm6y0). The reused release preflight tests and controlled browser-manifest mismatch test also pass (runs 20261230T013942965Z-51427-mgm6y0 and 20261230T013952544Z-59761-zxkrl3). The CLI passed Node syntax checking. No browser or release build was launched; actual rendering, timing, locale, keyboard interaction, the pending runtime metadata fix and desktop device behavior still require a mounted run against the exact newly built release. A layer-count oracle verifies the document history sequence, not path geometry or pixel identity.

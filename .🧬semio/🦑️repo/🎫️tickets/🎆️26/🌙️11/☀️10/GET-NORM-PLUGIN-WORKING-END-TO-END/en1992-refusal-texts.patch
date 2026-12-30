@@ -1,0 +1,361 @@
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\214\211\357\270\217bridges-and-liquid/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\214\211\357\270\217bridges-and-liquid/\360\237\246\200\357\270\217.rs"
+index 94190c5..c22073d 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\214\211\357\270\217bridges-and-liquid/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\214\211\357\270\217bridges-and-liquid/\360\237\246\200\357\270\217.rs"
+@@ -81,7 +81,8 @@ fn br08(c: &Case) -> R {
+     super::analysis_models::a09(c)
+ }
+ 
+-fn lq01(c: &Case) -> R {
++/// 💧️ The tightness class, the pressure gradient h_D/h and their crack width limit (mm).
++fn tightness_limit(c: &Case) -> Result<(u32, f64, f64), String> {
+     let (class, hd_h) = (c.n("class")? as u32, c.n("hd_over_h")?);
+     let exposure = c.so("exposure", "XC2");
+     let base = super::serviceability::wk_limit(c.annex, exposure, false);
+@@ -89,6 +90,11 @@ fn lq01(c: &Case) -> R {
+         0 => base,
+         _ => interp(&[(5.0, c.ndp("ndp.en1992.tightness-wk-high")), (35.0, c.ndp("ndp.en1992.tightness-wk-low"))], hd_h),
+     };
++    Ok((class, hd_h, lim))
++}
++
++fn lq01(c: &Case) -> R {
++    let (class, hd_h, lim) = tightness_limit(c)?;
+     let mut v = vec![Outcome::mm("wk_lim", "Crack width limit w_k,lim", "Rissbreitengrenze w_k,lim", lim, format!("tightness class {class}, h_D/h = {}", f(hd_h)))];
+     if class >= 2 {
+         let h = c.pos("h")?;
+@@ -116,8 +122,7 @@ fn lq03(c: &Case) -> R {
+     let mut case = c.clone();
+     case.text.insert("duration".into(), "long".into());
+     if c.opt("wk_lim").is_none() {
+-        let lim = lq01(c)?.into_iter().find(|x| x.key == "wk_lim").map(|x| x.value() * 1e3).ok_or("no tightness limit")?;
+-        case.num.insert("wk_lim".into(), lim);
++        case.num.insert("wk_lim".into(), tightness_limit(c)?.2);
+     }
+     super::serviceability::sl06(&case)
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
+index 3950a93..95e468c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\223\207\357\270\217catalogue/\360\237\246\200\357\270\217.rs"
+@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
+ /// ⚠️ Result of one evaluator: its outcomes or the reason why it has none.
+ pub type R = Result<Vec<Outcome>, Refusal>;
+ 
+-/// 🚫 Why an evaluator has no outcomes: the inputs leave the verification open, the program has no confirmed rule for an entered choice (English and German), the section cannot carry the entered actions, or the verified effect does not occur.
++/// 🚫 Why an evaluator has no outcomes: the inputs leave the verification open, the program has no confirmed rule or value (the input whose choice leads there, English and German), the section cannot carry the entered actions, or the verified effect does not occur.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub enum Refusal {
+     Undecided(String),
+-    Unsourced(&'static str, &'static str),
++    Unsourced(Option<&'static str>, &'static str, &'static str),
+     Exceeded(String),
+     Absent(String),
+ }
+@@ -19,7 +19,7 @@ impl Refusal {
+     pub fn reason(&self) -> &str {
+         match self {
+             Self::Undecided(reason) | Self::Exceeded(reason) | Self::Absent(reason) => reason,
+-            Self::Unsourced(en, _) => en,
++            Self::Unsourced(_, en, _) => en,
+         }
+     }
+ }
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\224\227\357\270\217detailing/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\224\227\357\270\217detailing/\360\237\246\200\357\270\217.rs"
+index 34f5a48..6d99838 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\224\227\357\270\217detailing/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\224\227\357\270\217detailing/\360\237\246\200\357\270\217.rs"
+@@ -123,7 +123,7 @@ pub fn b07(c: &Case) -> R {
+ pub fn b08(c: &Case) -> R {
+     let phi = c.pos("phi")?;
+     if c.so("shape", "hook_135") == "welded" {
+-        return Err(Refusal::Unsourced("The program has no confirmed rule for links anchored by welded transverse bars; the anchorage is not verified.", "Das Programm hat keine bestätigte Regel für Bügel, die mit angeschweißten Querstäben verankert sind; die Verankerung ist nicht nachgewiesen."));
++        return Err(Refusal::Unsourced(Some("shape"), "The program has no confirmed rule for links anchored by welded transverse bars; the anchorage is not verified.", "Das Programm hat keine bestätigte Regel für Bügel, die mit angeschweißten Querstäben verankert sind; die Verankerung ist nicht nachgewiesen."));
+     }
+     let bend = if c.so("angle", "135") == "90" { (10.0 * phi).max(70.0) } else { (5.0 * phi).max(50.0) };
+     Ok(vec![Outcome::mm("hook_length", "Hook extension length", "Hakenlänge", bend, "5φ (135°) / 10φ (90°), at least 50/70 mm".into()).steps_de("5φ (135°) / 10φ (90°), mindestens 50/70 mm"), Outcome::mm("mandrel", "Mandrel diameter", "Biegerollendurchmesser", if phi <= 16.0 { 4.0 } else { 7.0 } * phi, "4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Table 8.1N".into()).steps_de("4φ (φ ≤ 16 mm) / 7φ (φ > 16 mm), Tabelle 8.1N")])
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\225\263\357\270\217punching-and-struts/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\225\263\357\270\217punching-and-struts/\360\237\246\200\357\270\217.rs"
+index 139c794..7c5efcc 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\225\263\357\270\217punching-and-struts/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\225\263\357\270\217punching-and-struts/\360\237\246\200\357\270\217.rs"
+@@ -51,7 +51,7 @@ fn perimeter_bound(c: &Case, pos: Position) -> Option<Bound> {
+ /// 📐 The position whose control perimeter a case uses; one without a known perimeter is refused.
+ fn perimeter_position(c: &Case) -> Result<Position, Refusal> {
+     let pos = position_of(c.so("position", "interior"))?;
+-    perimeter_bound(c, pos).map_or(Ok(pos), |bound| Err(Refusal::Unsourced(bound.open.0, bound.open.1)))
++    perimeter_bound(c, pos).map_or(Ok(pos), |bound| Err(Refusal::Unsourced(Some("position"), bound.open.0, bound.open.1)))
+ }
+ 
+ /// 🔤 Position from its text key.
+@@ -61,7 +61,7 @@ pub fn position_of(s: &str) -> Result<Position, Refusal> {
+         "edge" => Ok(Position::Edge),
+         "corner" => Ok(Position::Corner),
+         "wall_end" => Ok(Position::WallEnd),
+-        _ => Err(Refusal::Unsourced("The column position is none of interior, edge, corner and wall_end.", "Die Stützenlage ist keine von interior, edge, corner und wall_end.")),
++        _ => Err(Refusal::Unsourced(Some("position"), "The column position is none of interior, edge, corner and wall_end.", "Die Stützenlage ist keine von interior, edge, corner und wall_end.")),
+     }
+ }
+ 
+@@ -331,7 +331,7 @@ fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), Refusal> {
+                 (basic / u1, "β = u_1/u_1* (corner column)".into())
+             }
+             Position::Interior => (1.0 + k * med / ved * u1 / w1_interior(c1, c2, d), "β = 1 + k M_Ed u_1/(V_Ed W_1)".into()),
+-            Position::WallEnd => return Err(Refusal::Unsourced(WALL_END.open.0, WALL_END.open.1)),
++            Position::WallEnd => return Err(Refusal::Unsourced(Some("position"), WALL_END.open.0, WALL_END.open.1)),
+             Position::Edge => {
+                 let u_red = c.o("u1_reduced", u1).min(u1);
+                 (u1 / u_red + k * u1 / w1_edge(c1, c2, d) * c.o("e_par", med / ved), "β = u_1/u_1* + k (u_1/W_1) e_par".into())
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\225\263\357\270\217assumed-inputs/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\225\263\357\270\217assumed-inputs/\360\237\246\200\357\270\217.rs"
+index 1fcd759..4c49da5 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\225\263\357\270\217assumed-inputs/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\225\263\357\270\217assumed-inputs/\360\237\246\200\357\270\217.rs"
+@@ -62,7 +62,7 @@ pub const VALID_FALLBACKS: &[ValidFallback] = &[
+     valid(&["FA-06"], &["s2"], "resistance of a single anchor", "Widerstand eines Einzelankers"),
+     valid(&["FA-07"], &["alpha_m"], "α_M = 1, the free fixture", "α_M = 1, das freie Anbauteil"),
+     valid(&["FA-09"], &["edge_reinforcement", "s2", "alpha_v_deg"], "no increase of the edge resistance", "keine Erhöhung des Kantenwiderstands"),
+-    valid(&["LQ-01", "LQ-03"], &["x_compression"], "no compression zone fails the check", "ohne Druckzone ist der Nachweis nicht erfüllt"),
++    valid(&["LQ-01"], &["x_compression"], "no compression zone fails the check", "ohne Druckzone ist der Nachweis nicht erfüllt"),
+     stated(&["LQ-02"], &["alpha_c"], "α_c = 10⁻⁵/K, 3.1.3(5)", "α_c = 10⁻⁵/K, 3.1.3(5)"),
+     valid(&["M-08"], &["inclined"], "inclined branch of 3.2.7(2)", "geneigter Ast nach 3.2.7(2)"),
+     stated(&["M-09"], &["ep", "eps_ud"], "E_p = 195 GPa and ε_ud = 0.02, 3.3.6", "E_p = 195 GPa und ε_ud = 0,02, 3.3.6"),
+diff --git "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..37616f1
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,97 @@
++//! 🚫️ Refusals: what the row of a refused case says in English and German, and which entered inputs its remedies name. See [`super`].
++
++use super::*;
++use semio_s_plugin_norm_compliance::{design_case, explain_reason, reason_copy};
++
++/// 🚫️ A refusal reason that does not name its inputs itself: the inputs that decide it, and its German text where the shared reason table has none.
++pub struct RefusedReason {
++    pub en: &'static str,
++    pub de: Option<&'static str>,
++    pub keys: &'static [&'static str],
++}
++
++const fn shared(en: &'static str, keys: &'static [&'static str]) -> RefusedReason {
++    RefusedReason { en, de: None, keys }
++}
++
++const fn own(en: &'static str, de: &'static str, keys: &'static [&'static str]) -> RefusedReason {
++    RefusedReason { en, de: Some(de), keys }
++}
++
++/// 📋️ The reasons of the evaluators with the inputs to correct; an entry offers only those it declares.
++pub const REFUSED_REASONS: &[RefusedReason] = &[
++    own("flange section cannot carry the lateral moment", "Der Gurtquerschnitt kann das Quermoment nicht aufnehmen", &["bimoment"]),
++    own("lever arm h − 2a must be positive", "Der Hebelarm h − 2a muss positiv sein", &["h", "a"]),
++    own("the loads cannot be balanced by the section", "Der Querschnitt kann die Einwirkungen nicht ins Gleichgewicht setzen", &["m_ed", "n_ed"]),
++    own("unknown S-N curve kind", "Unbekannte Art der Wöhlerlinie", &["kind"]),
++    own("unknown tendon kind", "Unbekannte Spanngliedart", &["tendon_kind"]),
++    shared("N_Ed outside range", &["n_ed"]),
++    shared("N_Ed outside the biaxial resistance range", &["n_ed"]),
++    shared("N_Ed outside the section resistance", &["n_ed"]),
++    shared("N_Ed,fi outside the fire resistance", &["n_ed_fi"]),
++    shared("ax and ay differ in length", &["ax", "ay"]),
++    shared("compression steel d2 lies below the neutral axis at the strain limit", &["d2"]),
++    shared("f_ck above 90 MPa is outside the scope of EN 1992-1-1", &["fck"]),
++    shared("missing resistances", &["n_rd_s", "v_rd_s", "n_rd_p", "n_rd_c", "n_rd_sp", "n_rd_cb", "v_rd_c", "v_rd_cp"]),
++    shared("polygon needs three points", &["poly_y", "poly_z"]),
++    shared("section cannot carry any load", &["n_ed", "l0", "e0"]),
++    shared("section uncracked at M_max", &["m_max"]),
++    shared("stiffness sum must be positive", &["stiffness"]),
++    shared("tendon lists t_y, t_z, t_a are required", &["t_y", "t_z", "t_a"]),
++    shared("truss is not statically determinate or unstable", &["member_i", "member_j", "support_node", "support_dof"]),
++    shared("unknown exposure class", &["exposure"]),
++    shared("unknown member kind", &["kind"]),
++    shared("μ_Eds above its maximum: section cannot carry the moment", &["m_ed"]),
++    shared("σ_s outside Tables 7.2N and 7.3N", &["sigma_s", "wk_lim"]),
++];
++
++fn listed(reason: &str) -> Option<&'static RefusedReason> {
++    REFUSED_REASONS.iter().find(|row| row.en == reason)
++}
++
++/// 🗣️ The explanation of a refusal of `entry_id` in both languages.
++pub(super) fn explain(entry_id: &str, refusal: &Refusal) -> LocalizedCopy {
++    if let Refusal::Unsourced(_, en, de) = refusal {
++        return LocalizedCopy::new(format!("{entry_id}: {en}"), format!("{entry_id}: {de}"));
++    }
++    let reason = refusal.reason();
++    listed(reason).and_then(|row| row.de).map_or_else(|| reason_copy(entry_id, reason), |de| LocalizedCopy::new(format!("{entry_id}: {reason}."), format!("{entry_id}: {de}.")))
++}
++
++/// 🔑️ The keys a refusal is about: those it carries, those of [`REFUSED_REASONS`] or those its text names.
++fn keys(refusal: &Refusal) -> Vec<String> {
++    if let Refusal::Unsourced(key, ..) = refusal {
++        return key.iter().map(|key| key.to_string()).collect();
++    }
++    listed(refusal.reason()).map_or_else(
++        || explain_reason(refusal.reason()).params.iter().flat_map(|text| text.split(|c: char| !(c.is_alphanumeric() || c == '_'))).map(str::to_string).collect(),
++        |row| row.keys.iter().map(|key| key.to_string()).collect(),
++    )
++}
++
++/// 🩹️ One advisory remedy per declared input that the refusal is about, or one on the case when it names none; an effect that does not occur needs none.
++pub(super) fn remedies(entry: &Entry, case_id: &str, refusal: &Refusal) -> Vec<Remedy> {
++    let advice = |en: &str, de: &str| match refusal {
++        Refusal::Absent(_) => None,
++        Refusal::Undecided(_) => Some(LocalizedCopy::new(format!("Complete or correct the input {en}."), format!("Die Eingabe {de} ergänzen oder berichtigen."))),
++        Refusal::Exceeded(_) => Some(LocalizedCopy::new(format!("Enlarge the section or reduce the input {en}."), format!("Den Querschnitt vergrößern oder die Eingabe {de} verringern."))),
++        Refusal::Unsourced(..) => Some(LocalizedCopy::new(format!("Correct the input {en} if it is wrong, otherwise verify this part separately."), format!("Die Eingabe {de} berichtigen, falls sie falsch ist, sonst diesen Teil gesondert nachweisen."))),
++    };
++    let keys = keys(refusal);
++    let rows = design_case::entry::<En1992Cases>(entry.id).map(|listed| design_case::declared::<En1992Cases>(&listed)).unwrap_or_default();
++    let named: Vec<Remedy> = rows.into_iter().filter(|row| keys.iter().any(|key| key == row.key)).filter_map(|row| Some(Remedy::advisory(design_case::input_target(case_id, row), advice(row.en, row.de)?))).collect();
++    if !named.is_empty() {
++        return named;
++    }
++    let general = match refusal {
++        Refusal::Absent(_) => return Vec::new(),
++        Refusal::Undecided(_) => LocalizedCopy::new("Complete or correct the inputs of this case.", "Eingaben dieses Falls ergänzen oder berichtigen."),
++        Refusal::Exceeded(_) => LocalizedCopy::new("Enlarge the section or reduce the actions.", "Querschnitt vergrößern oder Einwirkungen verringern."),
++        Refusal::Unsourced(..) => LocalizedCopy::new("Verify this part separately.", "Diesen Teil gesondert nachweisen."),
++    };
++    vec![Remedy::advisory(SubjectRef::new(case_id, format!("cases[id={case_id}]"), LocalizedCopy::new(entry.en, entry.de)), general)]
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🔬️unit/🦀️.rs"]
++mod tests;
+diff --git "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+new file mode 100644
+index 0000000..ceb9208
+--- /dev/null
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\232\253\357\270\217refusals/\360\237\247\252\357\270\217tests/\360\237\224\254\357\270\217unit/\360\237\246\200\357\270\217.rs"
+@@ -0,0 +1,73 @@
++use super::*;
++use semio_s_plugin_norm_compliance::{design_case::{CaseCatalogue, DesignCase}, reasons::{looks_english, UNMAPPED_REASON}};
++
++/// 🌱️ The refused example case of `id` after `edit`, whether or not the entry is reached through a design case.
++fn refused(id: &str, annex: AnnexChoice, edit: fn(Case) -> Case) -> CheckResult {
++    let listed = En1992Cases::entries().into_iter().find(|entry| entry.id == id).expect("catalogue entry");
++    let mut rows = evaluate_case(id, &edit(case_input(annex, &demo_case(&listed))));
++    assert_eq!(rows.len(), 1, "{id}: {rows:?}");
++    rows.remove(0)
++}
++
++#[test]
++fn a_refused_case_names_the_input_to_correct_in_both_languages() {
++    type Edit = fn(Case) -> Case;
++    let rows: [(&str, Edit, CheckStatus, &str, &[&str]); 14] = [
++        ("T-05", |c| c.with_n("bimoment", 1.0e15), CheckStatus::Fail, "Gurtquerschnitt", &["bimoment"]),
++        ("AL-01", |c| c.with_n("h", 100.0).with_n("a", 50.0), CheckStatus::UnverifiedBasis, "Hebelarm", &["h", "a"]),
++        ("F-03", |c| c.with_s("kind", "x"), CheckStatus::UnverifiedBasis, "Wöhlerlinie", &["kind"]),
++        ("F-07", |c| c.with_s("kind", "x"), CheckStatus::UnverifiedBasis, "Wöhlerlinie", &["kind"]),
++        ("BR-04", |c| c.with_n("delta_sigma_tendon", 50.0).with_s("tendon_kind", "x"), CheckStatus::UnverifiedBasis, "Spanngliedart", &["tendon_kind"]),
++        ("T-03", |c| c.with_l("stiffness", &[0.0, 0.0]), CheckStatus::UnverifiedBasis, "Steifigkeitssumme", &["stiffness.0"]),
++        ("S-06", |c| c.with_n("n_ed", 5.0e7), CheckStatus::Fail, "Tragfähigkeitsbereichs", &["n_ed"]),
++        ("S-03", |c| c.with_n("m_ed", 1.0e15), CheckStatus::Fail, "Höchstwert", &["m_ed"]),
++        ("SL-05", |c| c.with_n("sigma_s", 5.0e3), CheckStatus::UnverifiedBasis, "Tabellen", &["sigma_s", "wk_lim"]),
++        ("D-03", |c| c.with_s("exposure", "x"), CheckStatus::UnverifiedBasis, "Expositionsklasse", &["exposure"]),
++        ("ST-04", |c| c.with_l("support_node", &[0.0]).with_l("support_dof", &[0.0]), CheckStatus::UnverifiedBasis, "Fachwerk", &["member_i.0", "member_j.0", "support_node.0", "support_dof.0"]),
++        ("M-02", |c| c.with_n("fck", 95.0), CheckStatus::UnverifiedBasis, "90 MPa", &["fck"]),
++        ("P-01", |c| c.with_s("position", "wall_end"), CheckStatus::UnverifiedBasis, "Wandendes", &["position"]),
++        ("B-08", |c| c.with_s("shape", "welded"), CheckStatus::UnverifiedBasis, "Querstäben", &["shape"]),
++    ];
++    for annex in [AnnexChoice::En, AnnexChoice::De] {
++        for (id, edit, status, german, keys) in &rows {
++            let row = refused(id, annex, *edit);
++            assert_eq!(row.status, *status, "{id}: {row:?}");
++            assert!(row.explanation.de.contains(german) && !looks_english(&row.explanation.de), "{id}: {}", row.explanation.de);
++            let mut named: Vec<&str> = row.remedies.iter().map(|remedy| remedy.target.path.split_once("[id=").and_then(|(_, rest)| rest.split_once("[id=")).and_then(|(_, rest)| rest.split_once("].value")).expect("the path of an input").0).collect();
++            let mut keys = keys.to_vec();
++            named.sort_unstable();
++            keys.sort_unstable();
++            assert_eq!(named, keys, "{id}");
++            assert!(row.remedies.iter().all(|remedy| remedy.action.en != remedy.action.de && !looks_english(&remedy.action.de)), "{id}: {:?}", row.remedies);
++        }
++    }
++}
++
++#[test]
++fn a_missing_input_is_named_and_a_value_without_a_source_leads_to_a_separate_verification() {
++    let missing = refused("F-04", AnnexChoice::De, |mut c| {
++        c.num.remove("delta_sigma_equ");
++        c.list.clear();
++        c
++    });
++    assert!(missing.explanation.de.contains("Eingabe delta_sigma_equ oder ranges mit cycles fehlt"), "{}", missing.explanation.de);
++    assert_eq!(missing.remedies.len(), 3, "{:?}", missing.remedies);
++    let entry = entry("PR-07").expect("PR-07");
++    let unsourced = Refusal::Unsourced(None, "No value.", "Kein Wert.");
++    assert_eq!(explain(entry.id, &unsourced), LocalizedCopy::new("PR-07: No value.", "PR-07: Kein Wert."));
++    let advice = remedies(entry, "c", &unsourced);
++    assert_eq!(advice.iter().map(|remedy| (remedy.target.path.as_str(), remedy.action.de.as_str())).collect::<Vec<_>>(), [("cases[id=c]", "Diesen Teil gesondert nachweisen.")]);
++    assert!(remedies(entry, "c", &Refusal::Absent("no tension anchor".into())).is_empty());
++}
++
++#[test]
++fn every_listed_reason_has_german_and_an_input_of_the_catalogue() {
++    for row in REFUSED_REASONS {
++        let code = explain_reason(row.en).code;
++        assert!(row.de.is_some() || code != UNMAPPED_REASON, "{}: no German text", row.en);
++        assert!(!row.keys.is_empty(), "{}", row.en);
++        for key in row.keys {
++            assert!(En1992Cases::entries().iter().any(|entry| entry.inputs.contains(key)), "{}: {key} is no input of an entry", row.en);
++        }
++    }
++}
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\246\200\357\270\217.rs"
+index ad78328..f9bd127 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\227\204\357\270\217registry/\360\237\246\200\357\270\217.rs"
+@@ -69,16 +69,13 @@ pub(super) fn evaluate_rows(entry_id: &str, case: &Case, entered: bool) -> Vec<C
+     match evaluated {
+         Err(refusal) => {
+             let row = base("input", e.en, e.de);
+-            let copy = match &refusal {
+-                Refusal::Unsourced(en, de) => LocalizedCopy::new(format!("{}: {en}", e.id), format!("{}: {de}", e.id)),
+-                Refusal::Undecided(reason) | Refusal::Exceeded(reason) | Refusal::Absent(reason) => semio_s_plugin_norm_compliance::reason_copy(e.id, reason),
+-            };
+-            let target = SubjectRef::new(&case.id, format!("cases[id={}]", case.id), LocalizedCopy::new(e.en, e.de));
+-            vec![match refusal {
++            let (copy, remedies) = (refusals::explain(e.id, &refusal), refusals::remedies(e, &case.id, &refusal));
++            let row = match refusal {
+                 Refusal::Absent(_) => row.not_applicable(copy),
+-                Refusal::Exceeded(_) => row.evidence_only(CheckStatus::Fail).explanation(copy).remedy(Remedy::advisory(target, LocalizedCopy::new("Enlarge the section or reduce the actions.", "Querschnitt vergrößern oder Einwirkungen verringern."))),
+-                Refusal::Undecided(_) | Refusal::Unsourced(..) => row.evidence_only(CheckStatus::UnverifiedBasis).explanation(copy).remedy(Remedy::advisory(target, LocalizedCopy::new("Complete or correct the inputs of this case.", "Eingaben dieses Falls ergänzen oder berichtigen."))),
+-            }
++                Refusal::Exceeded(_) => row.evidence_only(CheckStatus::Fail).explanation(copy),
++                Refusal::Undecided(_) | Refusal::Unsourced(..) => row.evidence_only(CheckStatus::UnverifiedBasis).explanation(copy),
++            };
++            vec![remedies.into_iter().fold(row, |row, remedy| row.remedy(remedy))
+             .build()]
+         }
+         Ok(outcomes) => {
+@@ -147,6 +144,9 @@ pub use semio_s_artifact_norm_en1992_checks_case_inputs as case_inputs;
+ pub mod assumed_inputs;
+ use assumed_inputs::{own_assumptions, stand_ins};
+ 
++#[path = "🚫️refusals/🦀️.rs"]
++mod refusals;
++
+ #[path = "🗂️cases/🦀️.rs"]
+ mod cases;
+ pub use cases::*;
+diff --git "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\265\357\270\217prestress-and-fatigue/\360\237\246\200\357\270\217.rs" "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\265\357\270\217prestress-and-fatigue/\360\237\246\200\357\270\217.rs"
+index 29215aa..0f79b0c 100644
+--- "a/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\265\357\270\217prestress-and-fatigue/\360\237\246\200\357\270\217.rs"
++++ "b/\342\234\217\357\270\217s/\360\237\224\214\357\270\217plugins/\360\237\223\225\357\270\217norm/\360\237\227\277\357\270\217artifacts/\360\237\217\233\357\270\217en1992/\360\237\217\205\357\270\217standards/\360\237\224\226\357\270\2171/\360\237\252\206\357\270\217subsets/\342\234\263\357\270\217any/\360\237\247\254\357\270\217schema/\360\237\222\241\357\270\217inferences/\342\232\226\357\270\217checks/\360\237\247\265\357\270\217prestress-and-fatigue/\360\237\246\200\357\270\217.rs"
+@@ -93,7 +93,7 @@ pub fn pr07(c: &Case) -> R {
+     let pmt = c.pos("pm_t")?;
+     let kind = if c.so("bond", "post_bonded") == "post_bonded" { "post-bonded" } else { "pre-or-unbonded" };
+     let (rs, ri) = (c.ndp(&format!("ndp.en1992.p-r-sup.{kind}")), c.ndp(&format!("ndp.en1992.p-r-inf.{kind}")));
+-    if rs.is_nan() || ri.is_nan() { return Err("No r_sup/r_inf of 5.10.9(1) is registered for this annex; the check is not decided. / Für diesen Anhang ist kein r_sup/r_inf nach 5.10.9(1) hinterlegt; der Nachweis ist nicht entschieden.".into()); }
++    if rs.is_nan() || ri.is_nan() { return Err(Refusal::Unsourced(None, "No r_sup/r_inf of 5.10.9(1) is registered for this annex; the check is not decided.", "Für diesen Anhang ist kein r_sup/r_inf nach 5.10.9(1) hinterlegt; der Nachweis ist nicht entschieden.")); }
+     Ok(vec![Outcome::n("pk_sup", "P_k,sup", "P_k,sup", rs * pmt, format!("r_sup = {}", f(rs))), Outcome::n("pk_inf", "P_k,inf", "P_k,inf", ri * pmt, format!("r_inf = {}", f(ri))), Outcome::num("gamma_p", "γ_P", "γ_P", 1.0, "favourable and unfavourable".into()).steps_de("günstig und ungünstig")])
+ }
+ 
+@@ -177,7 +177,7 @@ pub fn f04(c: &Case) -> R {
+         }).sum();
+         v.push(Outcome::ratio("damage", "Palmgren-Miner damage D_Ed", "Palmgren-Miner-Schädigung D_Ed", d, 1.0, "Σ n_i/N_i ≤ 1".into()));
+     }
+-    if v.is_empty() { return Err("missing delta_sigma_equ or ranges with cycles".into()); }
++    if v.is_empty() { return Err("missing input delta_sigma_equ or ranges with cycles".into()); }
+     Ok(v)
+ }
+ 

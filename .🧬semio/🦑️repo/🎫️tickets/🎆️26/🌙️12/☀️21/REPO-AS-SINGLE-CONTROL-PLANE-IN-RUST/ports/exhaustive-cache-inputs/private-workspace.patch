@@ -1,0 +1,32 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/⚡️exhaustive-cache-inputs/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🧪️test/🧪️tests/⚡️exhaustive-cache-inputs/🟦️.ts
+@@ -1,9 +1,9 @@
+ import { beforeAll, describe, expect, test } from "bun:test";
+-import { existsSync, readFileSync } from "node:fs";
+-import { join } from "node:path";
++import { cpSync, existsSync, readFileSync } from "node:fs";
++import { dirname, join } from "node:path";
+ import { repoRootFromHere, testTaxonomy } from "../../📦️packages/🟦️typescript/🟦️.ts";
+ import { createIssuedResourceControlV1 } from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+-import { withBuildTestInvocationV1 } from "@semio-tech/process/testing/invocation";
++import { privateRepositoryWorkspaceV1 } from "../../../📚️library/🧪️testing/🧫️private-repository/🟦️.ts";
+ 
+ /** 🦀️ Independent oracle for `rustSutCratePath`: the same walk-up, written from scratch against raw
+  * `fs` calls instead of importing the plugin's own helper, so the two can disagree if either is wrong. */
+@@ -39,12 +39,14 @@
+   const workspaceRoot = repoRootFromHere();
+   const createNodes = async (paths: readonly string[]) => {
+     const { default: plugin } = await import("../../🟨️.mjs");
+-    return withBuildTestInvocationV1((invocation) => plugin.createNodesV2[1](paths, {}, { workspaceRoot, invocation, phaseControl: createIssuedResourceControlV1(invocation, "graph:test-inference-entry", 0) }));
++    const repository = await privateRepositoryWorkspaceV1("graph");
++    for (const path of paths) cpSync(join(workspaceRoot, dirname(path)), join(repository.root, dirname(path)), { recursive: true });
++    return repository.invoke((invocation) => plugin.createNodesV2[1](paths, {}, { workspaceRoot: repository.root, invocation, phaseControl: createIssuedResourceControlV1(invocation, "graph:test-inference-entry", 0) }));
+   };
+ 
+   beforeAll(async () => {
+     await createNodes(["🧰️framework/🔨️modules/🎠️kernel/🧪️tests/✅️satisfy-version-requirements/🥒️.feature"]);
+-  });
++  }, 300000);
+ 
+   test("rustSutCratePath finds a crate rooted well above a deeply nested owner, agreeing with an independent walk", async () => {
+     const { internals } = await import("../../🟨️.mjs");

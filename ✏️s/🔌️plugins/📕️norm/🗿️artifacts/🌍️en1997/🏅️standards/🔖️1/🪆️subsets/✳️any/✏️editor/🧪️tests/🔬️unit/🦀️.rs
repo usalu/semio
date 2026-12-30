@@ -124,7 +124,7 @@ fn retained_command_dispositions_match_the_language_neutral_oracle() {
     }
 }
 
-//#region ðï¸CommandSurface
+//#region 🔖️CommandSurface
 /// 🎯️ One value per `En1997Command` row â the whole-command-surface laws below iterate it, so a new row
 /// that is not listed here fails `command_ids_cover_every_row`.
 fn every_command() -> Vec<En1997Command> {
@@ -167,9 +167,9 @@ async fn optional_field_rows_keep_their_pinned_wire_bytes() {
     assert_eq!(hex(&En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })), "01000102633201000600");
     assert_eq!(hex(&En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: None })), "01000000");
 }
-//#endregion ðï¸CommandSurface
+//#endregion 🔖️CommandSurface
 
-//#region ðï¸Manifest
+//#region 🔖️Manifest
 #[semio_framework_async_macros::async_test]
 async fn the_manifest_stitches_every_taxonomy_node() {
     let definition = create_en1997_app();
@@ -206,16 +206,15 @@ async fn every_declared_body_key_renders() {
     }
     context::close(&mut app);
 }
-//#endregion ðï¸Manifest
+//#endregion 🔖️Manifest
 
-//#region ðï¸Behavior
-/// 🧮️ `setSelectedCheckId` is Results-window-config-only â it must dispatch cleanly and never touch the document.
+//#region 🔖️Behavior
+/// 🧮️ `setSelectedCheckId` only changes the config of the Results window: it dispatches cleanly and never touches the document.
 #[semio_framework_async_macros::async_test]
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -225,8 +224,11 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    for id in [Some("c1".into()), None] {
+        context::dispatch(&mut app, En1997Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id })).await;
+        assert_eq!(before, app.snapshot().expect("projection"), "a view action must never mutate the document");
+    }
     context::close(&mut app);
 }
 
@@ -255,7 +257,7 @@ async fn report_out_exports_the_computed_check_report() {
     assert!(!report.checks.is_empty());
     context::close(&mut app);
 }
-//#endregion ðï¸Behavior
+//#endregion 🔖️Behavior
 
 //#region 🛰️LiveWiring
 #[semio_framework_async_macros::async_test]
@@ -266,7 +268,7 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let expected = semio_s_plugin_norm_compliance::incremental_evaluation::owned::<En1997Family>(&edited, semio_s_artifact_norm_en1997_inferences::evaluate(&edited));
     assert_eq!(*<En1997Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
     let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");
@@ -390,20 +392,21 @@ fn evaluation_request_donates_and_retires_the_original_selection() {
     use semio_framework_value::{RetainedCloneGrant, RetainedCloneProgress};
     use semio_s_plugin_norm_app_surface::{EvaluateUnitsArguments, OriginalEvaluateRequest};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("evaluation-custody.json")).unwrap();
-    let stock = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let stock = RetainedCloneGrant { maximum_items: 100_000, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 4096 };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(1997001), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    let mut decoder = caller.admitted_decoder();
     let mut admission = OriginalConstructionAdmission::default();
     let mut output = None;
     let bytes = 2 * std::mem::size_of::<OriginalEvaluateRequest>();
     while output.is_none() {
-        caller.turn(stock, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((OriginalEvaluateRequest::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
+        caller.turn_with_decoder(stock, &mut decoder, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((OriginalEvaluateRequest::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
     }
     let mut custody = output.unwrap();
     let ids = fixture["units"].as_array().unwrap().iter().map(|value| value.as_str().unwrap().to_owned()).collect::<Vec<_>>();
     let pointer = ids.as_ptr();
     let mut command = En1997Command::EvaluateUnits(EvaluateUnitsArguments { units: Some(ids), reason: fixture["reason"].as_str().unwrap().to_owned() });
     let denied = RetainedCloneGrant { maximum_copy_bytes: 0, ..stock };
-    assert!(!caller.turn(denied, |cx| custody.receive::<En1997PlayApp>(&mut command, cx)).unwrap());
+    assert!(!caller.bare_turn(denied, |cx| custody.receive::<En1997PlayApp>(&mut command, cx)).unwrap());
     let En1997Command::EvaluateUnits(arguments) = &command else { panic!("command") };
     assert_eq!(arguments.units.as_ref().unwrap().as_ptr() == pointer, fixture["deniedPreservesOwner"].as_bool().unwrap());
     let mut foreign = OriginalJobFixtureCaller::admit(OperationId(1997002), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
@@ -419,8 +422,11 @@ fn evaluation_request_donates_and_retires_the_original_selection() {
     assert_eq!(fixture["cancelReturnsOwner"], true);
     for _ in 0..65536 { if custody.terminal_is_empty() { break; } caller.turn(stock, |cx| custody.close_step(cx)).unwrap(); }
     assert!(custody.terminal_is_empty());
-    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn(stock, |cx| admission.close_step(cx)).unwrap(); }
+    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn_with_decoder(stock, &mut decoder, |cx| admission.close_step(cx)).unwrap(); }
     assert!(admission.terminal_is_empty());
+    caller.close_decoder(&mut decoder, stock);
+    caller.retire(stock);
+    foreign.retire(stock);
 }
 
 #[test]
@@ -431,12 +437,13 @@ fn evaluation_selection_returns_empty_original_after_cancellation() {
     use semio_s_plugin_norm_app_surface::{EvaluateUnitsArguments, NormEvaluationSelection, NormSelectionStep};
     use semio_s_plugin_norm_compliance::{NormFamily, incremental_evaluation::{CancelToken, EvaluationSource, LiveRequest}};
     let fixture: serde_json::Value = serde_json::from_str(include_str!("evaluation-custody.json")).unwrap();
-    let stock = RetainedCloneGrant { maximum_items: 65536, maximum_copy_bytes: 1 << 20, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 20, maximum_depth: 4096 };
+    let stock = RetainedCloneGrant { maximum_items: 100_000, maximum_copy_bytes: 1 << 24, maximum_capacity_bytes: 1 << 24, maximum_release_bytes: 1 << 24, maximum_depth: 4096 };
     let mut caller = OriginalJobFixtureCaller::admit(OperationId(1997003), Generation(1), stock, || Some(0), u64::MAX, 1_000_000);
+    let mut decoder = caller.admitted_decoder();
     let mut admission = OriginalConstructionAdmission::default(); let mut output = None;
     let bytes = 2 * std::mem::size_of::<NormEvaluationSelection>();
     while output.is_none() {
-        caller.turn(stock, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((NormEvaluationSelection::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
+        caller.turn_with_decoder(stock, &mut decoder, |cx| admit_original_tool_construction_settled(cx, &mut admission, &mut output, ToolJobAdmissionDemand { items: 1, copy_bytes: bytes, capacity_bytes: 0, release_bytes: 0, depth: 1 }, |scope| Ok((NormEvaluationSelection::new(scope.identity()), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, ..Default::default() })))).unwrap();
     }
     let mut selection = output.unwrap();
     let mut command = En1997Command::EvaluateUnits(EvaluateUnitsArguments { units: Some(Vec::new()), reason: "manual".into() });
@@ -461,6 +468,27 @@ fn evaluation_selection_returns_empty_original_after_cancellation() {
     for _ in 0..65536 { if selection.terminal_is_empty() { break; } caller.turn(stock, |cx| selection.close_step(cx)).unwrap(); }
     assert!(selection.terminal_is_empty());
     <En1997Family as NormFamily>::retire_live(request.owner());
-    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn(stock, |cx| admission.close_step(cx)).unwrap(); }
+    for _ in 0..65536 { if admission.terminal_is_empty() { break; } caller.turn_with_decoder(stock, &mut decoder, |cx| admission.close_step(cx)).unwrap(); }
     assert!(admission.terminal_is_empty());
+    caller.close_decoder(&mut decoder, stock);
+    caller.retire(stock);
+    foreign.retire(stock);
+}
+
+/// 🛂️ A value the document refuses never reaches the store: the command is refused, nothing changes and the app takes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_value_is_refused_before_the_store_and_the_app_lives_on() {
+    let mut app = context::app_with_registry().await;
+    let receiver = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: "geotechnicalCategory".into(), value_json: "1".into() })).await;
+    let base = app.snapshot().expect("projection");
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &En1997Command::SetField(set_field::SetField { path: "geotechnicalCategory".into(), value_json: "6".into() }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("the value is refused");
+    assert!(format!("{refusal:?}").contains("norm.editor.value-refused"), "{refusal:?}");
+    assert_eq!(app.snapshot().expect("projection"), base);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1997Command::SetField(set_field::SetField { path: "geotechnicalCategory".into(), value_json: "3".into() })).await;
+    assert_ne!(app.snapshot().expect("projection"), undone, "the app takes the next edit");
+    context::close(&mut app);
 }

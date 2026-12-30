@@ -1,0 +1,9 @@
+# Live stock edits during a solve
+
+The planar retained drag now stores its authored placement baseline when the pointer first grabs a copy. Subsequent pointer events reconcile the frozen baseline with the latest document and preserve current pin state on eligible copies. Peer placement of an initially waiting copy, a peer move, removal, or a stock-copy change excludes that copy from the gesture. When every copy is excluded, the gesture releases possession and resets its canvas projection. A partial gesture publishes its reduced held selection and can finish with the surviving copies. The commit still uses guarded placement mutations against the most recent eligible authored rows.
+
+The standalone Rust and SQLite checks in [placement-guard-check.py](placement-guard-check.py) passed the shared drag-origin vectors and existing guarded publication and undo vectors. The changed editor code and regression tests parsed with rustc. The full retained editor route still needs integrated runtime verification.
+
+In 3D, removing a stock kind or reducing stock count now removes solver pin records whose fixed bodies no longer survive the stock edit. Pin reconciliation indexes the mapped pins and checks surviving fixed bodies. [spatial-stock-check.py](spatial-stock-check.py) compiled the actual foundation, solid, and spatial crates at the workspace edition and verified checkpoint equivalence, resumed the solver, and verified the resulting layouts for both removals. SQLite independently checked surviving stock and pin membership from the same JSON cases. The full editor build remains pending.
+
+The existing full native job was live and still waiting for memory at the last poll. The local task cache had no reusable entries and remote cache status returned an invalid observation. Disk headroom still prevents staging a freshly generated static release. The Pages checkout keeps the last verified release.

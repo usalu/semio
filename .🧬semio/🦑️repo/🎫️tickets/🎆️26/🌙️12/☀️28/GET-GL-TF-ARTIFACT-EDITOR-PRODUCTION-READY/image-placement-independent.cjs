@@ -1,0 +1,3 @@
+const assert=require("node:assert/strict"),fs=require("node:fs"),_=require(process.cwd()+"/node_modules/lodash");
+const law=JSON.parse(fs.readFileSync("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧊️gltf/🏅️standards/🔖️2.0/🪆️subsets/♾️any/✏️editor/🎞️retained-import/image-placement.json"));
+for(const c of law.cases){if(!c.length){assert.equal(c.result,"size");continue}const start=_.first(c.rows)??0,padding=(4-start%4)%4;assert.equal(c.result,c.rows.length?"existing":"create");assert.equal(c.padding,padding);assert.equal(c.offset,start+padding)}console.log(`Lodash placement oracle confirmed ${law.cases.length} cases`);

@@ -1,0 +1,66 @@
+import { expect,test } from "bun:test";
+import { readFile,writeFile } from "node:fs/promises";
+import { chromium } from "playwright";
+import { join,resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { inspectStandaloneIfcPages } from "./ifc-standalone-inventory.ts";
+import vector from "./ifc4x3-property-paging-cases.json";
+
+const directory=process.env.IFC_POC_TEST_DIR!, pin=process.env.IFC_POC_TEST_MANIFEST!;
+const host=resolve("🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🚚️distribution/🌐️static-site/🗄️host/🟦️.ts");
+const { serveStaticSite,closeStaticSite }=await import(pathToFileURL(host).href);
+
+test("IFC4.3 property pagination keeps keyboard focus and protects the current draft",async()=>{
+  expect((await inspectStandaloneIfcPages(directory)).sha256).toBe(pin);
+  const {origin,server}=await serveStaticSite(directory);
+  const browser=await chromium.launch();
+  try{
+    const page=await browser.newPage({acceptDownloads:true});
+    await page.goto(origin);
+    await page.locator("#language").selectOption("en");
+    await page.locator("#editor").waitFor({state:"visible"});
+    const sample=await readFile(join(directory,"wall.ifc"),"utf8"), tail=sample.lastIndexOf("ENDSEC;");
+    const ids=Array.from({length:vector.total},(_,i)=>vector.start+i);
+    const rows=ids.map((id,i)=>"#"+id+"=IFCPROPERTYSINGLEVALUE('Property "+String(i).padStart(3,"0")+"',$,IFCREAL(0.25),$);");
+    rows.push("#20=IFCPROPERTYSET('0PPPPPPPPPPPPPPPPPPPPP',$,'Paged set',$,("+ids.map(id=>"#"+id).join(",")+"));");
+    rows.push("#21=IFCRELDEFINESBYPROPERTIES('0RRRRRRRRRRRRRRRRRRRRR',$,$,$,(#16),#20);");
+    const source=Buffer.from(sample.slice(0,tail)+rows.join("\n")+"\n"+sample.slice(tail));
+    await page.locator("#file").setInputFiles({name:"property-paging.ifc",mimeType:"application/x-ifc",buffer:source});
+    await page.locator("#entity").selectOption(vector.product);
+    await page.locator("#inspect-properties").click();
+    const previous=page.locator("#property-previous"),next=page.locator("#property-next"),select=page.locator("#property-selector");
+    const field=page.locator("#property-number"), keep=page.locator("#diagnostic-navigation-keep"), discard=page.locator("#diagnostic-navigation-discard");
+    const focused=()=>page.evaluate(()=>document.activeElement?.id);
+    await next.waitFor({state:"visible"});
+    const options=()=>select.locator("option").count();
+    expect(await options()).toBe(vector.pageSize);
+    expect(await previous.isDisabled()).toBe(true);
+    await next.press("Enter");
+    expect(await select.inputValue()).toBe(String(vector.start+vector.pageSize));
+    expect(await focused()).toBe("property-next");
+    await field.fill("9.25");
+    await next.press("Enter");
+    await keep.waitFor({state:"visible"});
+    expect(await focused()).toBe("diagnostic-navigation-keep");
+    await keep.press("Enter");
+    expect(await focused()).toBe("property-next");
+    expect(await field.inputValue()).toBe("9.25");
+    await next.press("Enter");
+    await discard.press("Enter");
+    expect(await options()).toBe(1);
+    expect(await select.inputValue()).toBe(String(ids.at(-1)));
+    expect(await next.isDisabled()).toBe(true);
+    expect(await focused()).toBe("property-selector");
+    expect(await field.inputValue()).toBe("0.25");
+    await previous.press("Enter");
+    expect(await focused()).toBe("property-previous");
+    await previous.press("Enter");
+    expect(await previous.isDisabled()).toBe(true);
+    expect(await focused()).toBe("property-selector");
+    expect(await select.inputValue()).toBe(String(vector.start));
+    expect(await page.locator("#undo").isDisabled()).toBe(true);
+    const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#export").click()]);
+    expect(await readFile((await download.path())!)).toEqual(source);
+    if(process.env.IFC_PAGING_CAPTURE)await writeFile(join(process.env.IFC_PAGING_CAPTURE,"ifc4x3-property-paging-original.ifc"),source);
+  }finally{await browser.close();await closeStaticSite(server);}
+},60000);

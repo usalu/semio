@@ -1,0 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+import {fileURLToPath} from "node:url";
+const root = path.dirname(fileURLToPath(import.meta.url));
+let html = fs.readFileSync(path.join(root,"index.html"),"utf8");
+html = html.replace("/* MODEL */", "const model = " + fs.readFileSync(path.join(root,"model.json"),"utf8") + ";");
+html = html.replace("/* SOLVER */", fs.readFileSync(path.join(root,"solver.js"),"utf8"));
+html = html.replace("/* APP */", fs.readFileSync(path.join(root,"app.js"),"utf8"));
+const out = path.join(root,"..","🗑️generated","grid2d-poc.html");
+fs.mkdirSync(path.dirname(out),{recursive:true});fs.writeFileSync(out,html);
+console.log(out);

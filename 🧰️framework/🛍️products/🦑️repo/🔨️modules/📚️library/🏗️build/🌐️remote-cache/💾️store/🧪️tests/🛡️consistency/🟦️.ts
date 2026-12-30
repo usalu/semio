@@ -66,7 +66,7 @@ test("an action result put without a slot gets a sidecar, so its blobs are known
 });
 
 test("a used budget evicts the oldest entries even below the minimum age, never refuses a put for retention and refuses only an entry larger than the whole bound",async()=>{
- const {store}=await setup(86400000,300),names=["a","b","c"],keys:string[]=[];
+ const {store}=await setup(86400000,1.5*4096),names=["a","b","c"],keys:string[]=[];
  for(const name of names){keys.push((await publish(store,name.repeat(5),50)).key);await new Promise<void>(done=>setTimeout(done,20));}
  await new Promise<void>(done=>setTimeout(done,120));
  await store.collect();
@@ -75,12 +75,12 @@ test("a used budget evicts the oldest entries even below the minimum age, never 
  expect(await store.read("main","ac",keys[2]!),"the newest stays").toBeDefined();
  const blob=new TextEncoder().encode("late".repeat(10));
  expect(await store.put("main","cas",sha(blob),body(blob),{mode:"content",verify:true,declaredLength:blob.length})).toBe("created");
- const huge=new TextEncoder().encode("h".repeat(400));
+ const huge=new TextEncoder().encode("h".repeat(8000));
  expect(await store.put("main","cas",sha(huge),body(huge),{mode:"content",verify:true,declaredLength:huge.length})).toBe("too-large");
  const handler=createRemoteCacheHandlerV1({store,tokens:{},defaultInstance:"main"});
  const response=await handler(new Request("http://127.0.0.1/cas/"+sha(huge),{method:"PUT",body:huge,headers:{"content-length":String(huge.length)}}),"127.0.0.1");
  expect(response.status).toBe(413);
- expect(await response.text()).toBe("Entry exceeds the maximum entry size: declared 400 bytes, entry limit 4194304 bytes, CAS bound 300 bytes\n");
+ expect(await response.text()).toBe("Entry exceeds the maximum entry size: declared 8000 bytes, entry limit 4194304 bytes, CAS bound 6144 bytes\n");
  await store.close();
 });
 

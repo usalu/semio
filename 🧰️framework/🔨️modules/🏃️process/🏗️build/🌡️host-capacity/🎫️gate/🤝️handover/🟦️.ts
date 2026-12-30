@@ -8,16 +8,18 @@ import { refuseProcessV1 } from "../../../../📖️texts/🟦️.ts";
 import {requireHostGrantV1} from "../../🧗️ladder/🟦️.ts";
 import {hostGrantBootFactsV1} from "../📖️status/🟦️.ts";
 
-/** 🪪️ The identity of the parent process, read from the system process table when no test replaces it. */
-const parentIdentityV1=async():Promise<HostProcessIdentityV1|undefined>=>{const row=(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1()[0];return row?{pid:row.pid,started:row.started}:undefined;};
+/** 🪪️ The identities of the parent process and its ancestors, the nearest first, read from the system process table when no test replaces them. */
+const ancestorIdentitiesV1=async():Promise<readonly HostProcessIdentityV1[]>=>(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1().map(({pid,started})=>({pid,started}));
+/** 🚪️ The ancestor an offer must come from: the one that made it when it stands in the line of this process, else the parent. A replacement is not always the direct child of the process it replaces: a front door between the two starts it, so the process that offered is its grandparent. */
+export const handoverAncestorV1=(line:readonly HostProcessIdentityV1[],offer:Readonly<{fromPid:number;fromStarted:string}>|undefined):HostProcessIdentityV1|null=>line.find(row=>offer!==undefined&&row.pid===offer.fromPid&&row.started===offer.fromStarted)??line[0]??null;
 /** 🆕️ The start time of this process, read the same way the parent identity of its replacement is. */
 const selfStartedV1=async():Promise<string|undefined>=>(await import("../../../../🪪️agent-sessions/🧭️ancestry/🟦️.ts")).systemAncestryV1(process.platform,process.pid)[0]?.started;
 
-/** 🤝️ Takes over the grant of the command this process replaces, or answers undefined and says why (the request then queues like any other); the identity of the parent is read from the system process table before the gate lock is taken, so a slow listing can never outlive the lock's staleness bound and let a waiter steal it: the offered grant must be current, carry the one-time token, be fresh, have been offered by this process's own parent and be for the same operation, and the takeover rewrites the row under the gate lock, so two claimants never both hold it. */
+/** 🤝️ Takes over the grant of the command this process replaces, or answers undefined and says why (the request then queues like any other); the identities of the parent and its ancestors are read from the system process table before the gate lock is taken, so a slow listing can never outlive the lock's staleness bound and let a waiter steal it: the offered grant must be current, carry the one-time token, be fresh, have been offered by this process's own parent or an ancestor of it and be for the same operation, and the takeover rewrites the row under the gate lock, so two claimants never both hold it. */
 export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,options:HostCapacityOptionsV1,directory:string,offered:string,request:HostRequestV1,language:"en"|"de",now:()=>number,pid:number):Promise<HostGrantV1|undefined>{
  const {protocol,takeLock,grantPath,readJson,writeGrant,alive,bootAt,modified,delay,checkResourceLeaseControl}=ledger,policy=options.policy,environment=options.environment??process.env,write=options.write??(line=>process.stderr.write(line+"\n")),identifier=new RegExp(schema.definitions.Grant.properties.id.pattern,"u");
  try{delete (environment as Record<string,string|undefined>)[protocol.handoverEnvironment];}catch{}
- const parent=await(options.parent??parentIdentityV1)().catch(()=>undefined);
+ const line=options.parent===undefined?await ancestorIdentitiesV1().catch(()=>[]):[await options.parent().catch(()=>undefined)].filter(row=>row!==undefined);
  while(!takeLock(directory,now(),policy,pid)){
   checkResourceLeaseControl(options.control);
   try{await delay(Math.max(1,policy.wait.pollMilliseconds*(0.75+Math.random()*0.5)),options.control.signal);}catch(error){throw options.control.signal.aborted?options.control.signal.reason:error;}
@@ -26,7 +28,7 @@ export async function claimHostGrantHandoverV1(ledger:HostLedgerPrimitivesV1,opt
  try{
   const id=offered.slice(0,offered.indexOf(".")),path=identifier.test(id)?grantPath(directory,id):undefined,at=now(),row=path===undefined?undefined:readJson(path),grant=isHostCapacityV1("Grant",row)?row as HostGrantV1:null;
   const current=path!==undefined&&grant!==null&&isCurrentHostGrantV1({grant,expectedId:id,pidAlive:alive(grant.pid,grant.startMs),nowMs:at,...hostGrantBootFactsV1(grant,bootAt(directory,at)),modifiedAtMs:modified(path)},policy);
-  const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:parent??null,nowMs:at});
+  const verdict=decideHostHandoverV1({grant,grantCurrent:current,offered,operation:request.operation,parent:handoverAncestorV1(line,grant?.handover),nowMs:at});
   if(!verdict.adopt){write(formatHostCapacityV1(language,"handoverRefused",{reason:describeHostHandoverRefusalV1(language,verdict.reason)}));return undefined;}
   const{handover:_,...rest}=grant!,taken=requireHostGrantV1({...rest,pid,bootAtMs:bootAt(directory,at)});
   if(!fence.holds())return undefined;

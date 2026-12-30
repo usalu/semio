@@ -1,0 +1,8 @@
+{
+ "$schema": "http://json-schema.org/draft-07/schema#",
+ "description": "EN: The machine-local memory of since when a worker is behind the live tree, so the count survives a restart of its helper process. DE: Das maschinenlokale Gedächtnis, seit wann ein Worker hinter dem Arbeitsbaum liegt, damit die Zählung einen Neustart seines Hilfsprozesses überlebt.",
+ "definitions": {
+  "Policy": {"const": {"file": ".cache/f/offload-test/behind.json", "maximumBytes": 256}},
+  "Behind": {"type": "object", "additionalProperties": false, "required": ["version", "sinceMs"], "properties": {"version": {"const": 1}, "sinceMs": {"type": "integer", "minimum": 1, "maximum": 9007199254740991}}}
+ }
+}

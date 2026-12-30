@@ -43,12 +43,14 @@ pub struct PickedImport {
 #[cfg(target_arch = "wasm32")]
 pub struct HeldPickSelection {
     pub owner: (String, u32),
+    pub accept: String,
     pub controller_id: String,
     pub import_action: String,
     pub args: Option<semio_framework::DslValue>,
     pub multiple: bool,
     pub read_as: Option<String>,
     pub max_file_bytes: Option<u32>,
+    pub vector_picture_maximum_pixels: Option<u32>,
     pub refusal: Option<FileOpenRefusal>,
     pub files: Vec<(u32, String)>,
 }

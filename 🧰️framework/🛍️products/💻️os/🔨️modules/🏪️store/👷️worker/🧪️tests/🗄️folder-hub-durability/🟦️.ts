@@ -24,7 +24,7 @@ function document(bindings: readonly unknown[]) {
     config: { documentId: "document", bindings }, status: {}, closed: false, docAbort: new AbortController(), socket: null, frontier: null,
     channel: { postMessage: (message: unknown) => peerMessages.push(message) },
     pendingMutations: [] as MutationEnvelope[], outbox: [] as MutationEnvelope[], pendingBatches: new Map(), exactLocalEnvelopes: new Map(), ingestedMutationIds: new Set(), localOnly: new Map(),
-    pendingDocumentBackboneBytes: 0, pendingDocumentBackboneMessages: 0, folderArchive: null, folderBootstrapped: false, canonicalFolderMirror: null, follows: () => false, followedPeer: false, peerEdits: new Set(),
+    pendingDocumentBackboneBytes: 0, pendingDocumentBackboneMessages: 0, folderArchive: null, folderBootstrapped: false, canonicalFolderMirror: null, follows: () => false, followedPeer: false,
   } as unknown as ArtifactState;
   bindDurableOutbox(state, { append: (records: readonly { id: string }[]) => records.forEach((record) => stored.add(record.id)), remove: (ids: readonly string[]) => ids.forEach((id) => stored.delete(id)) } as never);
   const admit = (id: string) => {
@@ -69,7 +69,7 @@ test("folder settlement waits for the admitted archive write to be acknowledged"
     await settlement;
     expect(result).toBe(true);
     expect(folderWorkUnacknowledged(state)).toBe(false);
-    expect(peerMessages).toEqual([{ kind: "stored", ids: ["edit-1"] }]);
+    expect(peerMessages).toEqual([]);
   } finally { release.resolve(); globalThis.fetch = original; }
 });
 
@@ -169,21 +169,14 @@ test("close and discard removes the outbox records and cancels the waiting retry
   });
 });
 
-test("a follower settles only the exact stored peer IDs through its channel", async () => {
+test("a follower keeps its edits when a peer sends an archive claim without bytes", async () => {
   const { state, admit } = document([folder]);
   state.followedPeer = true;
-  admit("covered"); admit("still-pending");
-  state.peerEdits.add("peer-covered"); state.peerEdits.add("peer-late");
+  admit("claimed");
+  admit("still-pending");
   listenToPeers(state);
-  const send = async (ids: unknown) => { await state.channel.onmessage!({data: {kind:"stored", ids}} as MessageEvent); };
-  await send(["covered", 4]);
-  expect(state.pendingMutations.map(row => row.id)).toEqual(["covered", "still-pending"]);
-  expect([...state.peerEdits]).toEqual(["peer-covered", "peer-late"]);
-  await send(["unknown", "covered", "peer-covered", "covered"]);
-  expect(state.pendingMutations.map(row => row.id)).toEqual(["still-pending"]);
-  expect([...state.peerEdits]).toEqual(["peer-late"]);
-  await send(["covered"]);
-  expect(state.pendingMutations.map(row => row.id)).toEqual(["still-pending"]);
+  await state.channel.onmessage!({data: {kind: "stored", ids: ["claimed"]}} as MessageEvent);
+  expect(state.pendingMutations.map(row => row.id)).toEqual(["claimed", "still-pending"]);
 });
 
 import { Database } from "bun:sqlite";

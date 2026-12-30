@@ -1,0 +1,76 @@
+{
+  "original": [
+    1,
+    0,
+    254,
+    13,
+    10,
+    128
+  ],
+  "alternate": [
+    254,
+    128,
+    127,
+    1,
+    0,
+    4
+  ],
+  "cases": [
+    {
+      "name": "derive the correctly addressed bytes",
+      "payload": "original",
+      "supplied": "omitted",
+      "prefill": false,
+      "write": 200,
+      "read": 200
+    },
+    {
+      "name": "pinned matching digest",
+      "payload": "original",
+      "supplied": "exact",
+      "prefill": false,
+      "write": 200,
+      "read": 200
+    },
+    {
+      "name": "mismatched digest leaves the valid record intact",
+      "payload": "alternate",
+      "supplied": "previous",
+      "prefill": true,
+      "write": 422,
+      "read": 200
+    },
+    {
+      "name": "mismatched digest on an empty store does not publish",
+      "payload": "alternate",
+      "supplied": "previous",
+      "prefill": false,
+      "write": 422,
+      "read": 404
+    },
+    {
+      "name": "malformed explicit digest is refused",
+      "payload": "original",
+      "supplied": "malformed",
+      "prefill": false,
+      "write": 422,
+      "read": 404
+    },
+    {
+      "name": "empty content still has its exact digest",
+      "payload": "empty",
+      "supplied": "omitted",
+      "prefill": false,
+      "write": 200,
+      "read": 200
+    },
+    {
+      "name": "an identical repeat leaves the exact addressed content",
+      "payload": "original",
+      "supplied": "exact",
+      "prefill": true,
+      "write": 200,
+      "read": 200
+    }
+  ]
+}

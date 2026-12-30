@@ -1,0 +1,12 @@
+{
+  "cases": [
+    { "name": "pinned changed file", "path": "index.html", "current": "previous", "candidate": "next", "tree": "previous", "expected": "adopt" },
+    { "name": "already identical", "path": "assets/equal.txt", "current": "same", "candidate": "same", "tree": null, "expected": "unchanged" },
+    { "name": "new file", "path": "assets/new.txt", "current": null, "candidate": "new", "tree": null, "expected": "unchanged" },
+    { "name": "edited tracked collision", "path": "assets/edit.txt", "current": "edited", "candidate": "next", "tree": "previous", "expected": "refuse" },
+    { "name": "untracked collision", "path": "assets/foreign.txt", "current": "foreign", "candidate": "next", "tree": null, "expected": "refuse" },
+    { "name": "protected CNAME", "path": "CNAME", "current": "preserve", "candidate": "different", "tree": "preserve", "expected": "unchanged" },
+    { "name": "immutable release collision", "path": "r/abc/file.js", "current": "old", "candidate": "next", "tree": "old", "expected": "refuse" },
+    { "name": "owned site with receipt", "path": "index.html", "current": "old", "candidate": "next", "tree": "old", "receipt": true, "expected": "unchanged" }
+  ]
+}

@@ -6,6 +6,7 @@ use std::f64::consts::PI;
 /// 📚️ Named material and model constants with their EN provenance (SI).
 pub mod constants {
     pub const E_A: f64 = 210e9;
+    /// 🧵️ Modulus of the reinforcement [Pa], taken equal to that of structural steel (EN 1994-1-1 3.2(2)): recalled, not compared with the printed standard. It gives a higher bar stress over a support than the 200 GPa of EN 1992-1-1.
     pub const E_S: f64 = 210e9;
     pub const G_A: f64 = 81e9;
     pub const NU_A: f64 = 0.3;
@@ -29,13 +30,23 @@ pub mod constants {
     pub const RIB_PITCH_M: f64 = 0.25;
     pub const HOGGING_REBAR_DEPTH_M: f64 = 0.04;
     pub const COLUMN_REBAR_EDGE_M: f64 = 0.05;
+    /// 👷️ Construction load on the sheeting where none is entered [N/m²]: an own assumption, source not yet found, below the 1.0 kN/m² of personnel in `ndp.en1991.1-6.construction-load`.
+    pub const ASSUMED_CONSTRUCTION_LOAD_PA: f64 = 750.0;
     pub const PUNCHING_FOOTPRINT_M: f64 = 0.2;
     pub const STEEL_DENSITY: f64 = 7850.0;
+    /// 🏋️ Weight density of structural steel [N/m³] for own weights (EN 1991-1-1 Table A.4, recalled value, unverified).
+    pub const STEEL_WEIGHT_N_M3: f64 = 78.5e3;
     pub const BOARD_LAMBDA: f64 = 0.12;
     pub const BOARD_C: f64 = 1000.0;
     pub const BOARD_RHO: f64 = 800.0;
     pub const FIRE_STEP_S: f64 = 1.0;
+    /// ⏱️ The longest fire [s] our time stepping follows (4 h, as the range of the design case input); the bound of our model, not of the standard.
+    pub const LONGEST_FIRE_S: f64 = 14_400.0;
     pub const PATCH_BEARING_LENGTH_M: f64 = 0.1;
+    /// 🧵 The largest reinforcement stress under the characteristic combination [Pa] (EN 1992-1-1 7.2(5)).
+    pub fn rebar_stress_limit_pa() -> f64 {
+        super::registry_rows::number(super::registry_rows::REBAR_STRESS) * REBAR_FSK
+    }
 }
 use constants::*;
 //#endregion 🔖️Constants
@@ -62,28 +73,58 @@ pub fn fcc_beam_pa(fck_pa: f64, gamma_c: f64) -> f64 {
     CONCRETE_BEAM_FACTOR * fck_pa / gamma_c
 }
 
+/// 📏️ The plate thickness [m] up to which the yield strength of a grade holds, and the one up to which Table 3.1 gives the lower one.
+pub const YIELD_THICKNESS_M: [f64; 2] = [0.040, 0.080];
+/// 📖️ Yield strength [Pa] up to 40 mm and above 40 up to 80 mm. S235, S275, S355 and S450: DIN EN 1993-1-1:2010-12, Table 3.1, page 28, as read for EN 1993. S420 and S460 are recalled, not compared with the printed standard.
+const YIELD_BY_THICKNESS: [[f64; 2]; 6] = [[235e6, 215e6], [275e6, 255e6], [355e6, 335e6], [420e6, 390e6], [440e6, 410e6], [460e6, 430e6]];
+
+fn is_same_strength(a_pa: f64, b_pa: f64) -> bool {
+    (a_pa - b_pa).abs() < 1e3
+}
+
+/// 📉️ The yield strength [Pa] of a plate above 40 mm for the entered one: the entry where it already is a value of the table for thick plates, otherwise at most that of the weakest grade that reaches the entry.
+pub fn thick_yield_pa(entered_pa: f64) -> f64 {
+    if YIELD_BY_THICKNESS.iter().any(|[_, thick]| is_same_strength(entered_pa, *thick)) {
+        return entered_pa;
+    }
+    let [strongest, reduced] = YIELD_BY_THICKNESS[YIELD_BY_THICKNESS.len() - 1];
+    YIELD_BY_THICKNESS.iter().find(|[thin, _]| *thin >= entered_pa - 1e3).map_or(entered_pa * reduced / strongest, |[_, thick]| entered_pa.min(*thick))
+}
+
+/// 📈️ The yield strength [Pa] of the plates up to 40 mm beside a plate above 40 mm that has `thick_pa`.
+pub fn thin_yield_pa(thick_pa: f64) -> f64 {
+    YIELD_BY_THICKNESS.iter().find(|[_, thick]| is_same_strength(thick_pa, *thick)).map_or(thick_pa, |[thin, _]| *thin)
+}
+
 /// 🌡️ Characteristic material-scope result of C-01.
 #[derive(Clone, Debug, PartialEq)]
 pub struct MaterialScope {
     pub in_scope: bool,
     pub violation: String,
+    pub violation_de: String,
 }
 
-/// 🔍 C-01 validity ranges: C20/25..C60/75, S235..S460, f_u,stud ≤ 500 MPa.
+/// 🔩 Largest ultimate strength of a stud in P_Rd [Pa] (cl. 6.6.3.1).
+pub fn stud_strength_limit_pa() -> f64 {
+    registry_rows::number(registry_rows::STUD_STRENGTH) * 1e6
+}
+
+/// 🔍 C-01 validity ranges: C20/25..C60/75, S235..S460 and the stud strength of [`stud_strength_limit_pa`].
 pub fn material_scope(fck_pa: f64, fy_pa: f64, stud_fu_pa: f64) -> MaterialScope {
     let c = fck_pa / 1e6;
     let y = fy_pa / 1e6;
     let u = stud_fu_pa / 1e6;
-    let violation = if !(20.0 - 1e-9..=60.0 + 1e-9).contains(&c) {
-        format!("f_ck = {c:.0} MPa outside C20/25..C60/75")
+    let u_max = stud_strength_limit_pa() / 1e6;
+    let (violation, violation_de) = if !(20.0 - 1e-9..=60.0 + 1e-9).contains(&c) {
+        (format!("f_ck = {c:.0} MPa outside C20/25..C60/75"), format!("f_ck = {c:.0} MPa außerhalb C20/25 bis C60/75"))
     } else if !(235.0 - 1e-9..=460.0 + 1e-9).contains(&y) {
-        format!("f_y = {y:.0} MPa outside S235..S460")
-    } else if u > 500.0 + 1e-9 {
-        format!("f_u,stud = {u:.0} MPa above 500 MPa")
+        (format!("f_y = {y:.0} MPa outside S235..S460"), format!("f_y = {y:.0} MPa außerhalb S235 bis S460"))
+    } else if u > u_max + 1e-9 {
+        (format!("f_u,stud = {u:.0} MPa above {u_max:.0} MPa"), format!("f_u,Bolzen = {u:.0} MPa über {u_max:.0} MPa"))
     } else {
-        String::new()
+        (String::new(), String::new())
     };
-    MaterialScope { in_scope: violation.is_empty(), violation }
+    MaterialScope { in_scope: violation.is_empty(), violation, violation_de }
 }
 //#endregion 🔖️Materials
 
@@ -171,10 +212,15 @@ impl ISection {
     }
 }
 
+/// 🧱️ `value` limited to `lo`..`hi`; an empty or undefined range, which impossible dimensions produce, leaves `lo`. Unlike `f64::clamp` it never panics, so an entry cannot stop the evaluation; the input checks name the entry.
+pub fn within(value: f64, lo: f64, hi: f64) -> f64 {
+    if lo <= hi { value.clamp(lo, hi) } else { lo }
+}
+
 fn split_force(rects: &[(f64, f64, f64)], y: f64, f: f64) -> (f64, f64, f64, f64) {
     let (mut above, mut below, mut ma, mut mb) = (0.0, 0.0, 0.0, 0.0);
     for &(t, b, w) in rects {
-        let yc = y.clamp(t, b);
+        let yc = within(y, t, b);
         let a1 = w * (yc - t) * f;
         let a2 = w * (b - yc) * f;
         above += a1;
@@ -197,6 +243,17 @@ pub struct Plastic {
     pub zone: &'static str,
 }
 
+impl Plastic {
+    /// 🇩🇪️ The part that holds the plastic neutral axis, in German.
+    pub fn zone_de(&self) -> &'static str {
+        match self.zone {
+            "slab" => "Platte",
+            "flange" => "Flansch",
+            _ => "Steg",
+        }
+    }
+}
+
 /// 📐 C-07/C-11/C-12 sagging plastic moment for a concrete force `nc_n` (capped at N_cf and N_pl,a): equilibrium of concrete block, steel compression and steel tension about the slab top.
 pub fn plastic_sagging(sec: &ISection, fyd: f64, ys: f64, beff: f64, hc: f64, fcc: f64, nc_n: f64) -> Plastic {
     plastic_sagging_k(sec, 1.0, fyd, ys, beff, hc, fcc, nc_n)
@@ -204,10 +261,36 @@ pub fn plastic_sagging(sec: &ISection, fyd: f64, ys: f64, beff: f64, hc: f64, fc
 
 /// 📐 Sagging plastic moment with the web strength scaled by `web_k` (cl. 6.2.2.4(2): (1 − ρ)·f_yd in the shear area); a web of unchanged thickness at `web_k`·f_yd carries the same force and moment as a web of `web_k`·t_w at f_yd.
 pub fn plastic_sagging_k(sec: &ISection, web_k: f64, fyd: f64, ys: f64, beff: f64, hc: f64, fcc: f64, nc_n: f64) -> Plastic {
+    let solve = |force: f64| solve_sagging(sec, web_k, fyd, ys, beff, hc, fcc, force);
+    let found = solve(nc_n);
+    if fyd <= USUAL_GRADE_PA {
+        return found;
+    }
+    let (full, bare) = (solve(f64::INFINITY), solve(0.0).m_nm);
+    let factor = high_grade_factor(full.y_na_m / (ys + sec.h));
+    if factor >= 1.0 || full.m_nm <= bare {
+        return found;
+    }
+    Plastic { m_nm: bare + (factor * full.m_nm - bare).max(0.0) * (found.m_nm - bare) / (full.m_nm - bare), ..found }
+}
+
+/// 📐 The highest design yield strength [Pa] whose plastic sagging moment counts in full: S355.
+pub const USUAL_GRADE_PA: f64 = 355.1e6;
+/// 📐 The depth of the plastic axis as a share of the composite depth from which S420 and S460 lose resistance, and up to which the reduction is defined, with its factor there (EN 1994-1-1 6.2.1.2(2), Fig. 6.3): recalled, not compared with the printed standard.
+pub const HIGH_GRADE_AXIS: [f64; 2] = [0.15, 0.40];
+const HIGH_GRADE_FLOOR: f64 = 0.85;
+
+/// 📐 The factor β on M_pl,Rd of S420 and S460 for a plastic axis at the share `axis` of the composite depth: the concrete reaches its strain limit before the steel yields. Beyond [`HIGH_GRADE_AXIS`] the last value stays and the rows are open.
+pub fn high_grade_factor(axis: f64) -> f64 {
+    let [from, to] = HIGH_GRADE_AXIS;
+    1.0 - (1.0 - HIGH_GRADE_FLOOR) * within((axis - from) / (to - from), 0.0, 1.0)
+}
+
+fn solve_sagging(sec: &ISection, web_k: f64, fyd: f64, ys: f64, beff: f64, hc: f64, fcc: f64, nc_n: f64) -> Plastic {
     let rects = sec.rects_k(ys, web_k);
     let n_pl = (2.0 * sec.b * sec.tf + sec.hw() * sec.tw_eff() * web_k) * fyd;
     let n_cf = fcc * beff * hc;
-    let nc = nc_n.clamp(0.0, n_pl.min(n_cf));
+    let nc = within(nc_n, 0.0, n_pl.min(n_cf));
     let (mut lo, mut hi) = (ys, ys + sec.h);
     for _ in 0..200 {
         let mid = 0.5 * (lo + hi);
@@ -384,21 +467,27 @@ pub fn kt_max(t_m: f64, nr: u32, through_welded: bool) -> f64 {
     }
 }
 
-/// 🔩 C-17 sheeting reduction: k_t = 0.7/√n_r·(b_0/h_p)·(h_sc/h_p − 1) ≤ k_t,max (ribs transverse) or k_l = 0.6·(b_0/h_p)·(h_sc/h_p − 1) ≤ 1 (ribs parallel); 1 for solid slabs. `None` when n_r > 2 (out of scope).
-pub fn sheeting_reduction(hp_m: f64, b0_m: f64, hsc_m: f64, d_m: f64, t_m: f64, nr: u32, parallel: bool) -> Option<f64> {
+/// 🔩 k_t,max of a stud of diameter `d_m`: the document does not hold how a stud is fixed, so up to 20 mm it counts as welded through the sheeting, above as set in a hole.
+pub fn kt_max_of(d_m: f64, t_m: f64, nr: u32) -> f64 {
+    kt_max(t_m, nr, d_m <= 0.020 + 1e-9)
+}
+
+/// 🔩 C-17 sheeting reduction: k_t = 0.7/√n_r·(b_0/h_p)·(h_sc/h_p − 1) ≤ `kt_limit` ([`kt_max`], ribs transverse) or k_l = 0.6·(b_0/h_p)·(h_sc/h_p − 1) ≤ 1 (ribs parallel); 1 for solid slabs. `None` when n_r > 2 (out of scope).
+pub fn sheeting_reduction(hp_m: f64, b0_m: f64, hsc_m: f64, nr: u32, parallel: bool, kt_limit: f64) -> Option<f64> {
     if hp_m <= 1e-9 { return Some(1.0); }
     let hsc = hsc_m.min(hp_m + 0.075);
     let g = (b0_m / hp_m) * (hsc / hp_m - 1.0);
     if parallel { return Some((0.6 * g).clamp(0.0, 1.0)); }
     if nr > 2 { return None; }
     let kt = 0.7 / (nr.max(1) as f64).sqrt() * g;
-    Some(kt.clamp(0.0, kt_max(t_m, nr, d_m <= 0.020 + 1e-9)))
+    Some(within(kt, 0.0, kt_limit))
 }
 
 /// 🔩 C-14 minimum degree of shear connection for equal flanges (cl. 6.6.1.2): L_e ≤ 25 m → 1 − (355/f_y)(0.75 − 0.03·L_e), at least 0.4; L_e > 25 m → 1. Non-ductile connectors need 1.
 pub fn eta_min(le_m: f64, fy_pa: f64, ductile: bool) -> f64 {
-    if !ductile || le_m > 25.0 { return 1.0; }
-    (1.0 - (355e6 / fy_pa) * (0.75 - 0.03 * le_m)).max(0.4)
+    let of = |name: &str| registry_rows::value(registry_rows::CONNECTION_DEGREE, name);
+    if !ductile || le_m > of("span-limit") { return 1.0; }
+    (1.0 - (of("reference-strength") * 1e6 / fy_pa) * (of("constant") - of("slope") * le_m)).max(of("floor"))
 }
 
 /// 🔩 Stud ductility condition of cl. 6.6.1.2: 16 ≤ d ≤ 25 mm and h_sc ≥ 4·d.
@@ -423,19 +512,26 @@ pub fn slab_shear(vl_n_per_m: f64, l_surf_m: f64, hf_m: f64, fck_pa: f64, gamma_
     (v_ed, v_rd, v_ed * hf_m / (fyd * cot_theta))
 }
 
-/// 🔩 C-20 detailing utilisation of the geometry rules of §6.6.5 of one stud: h_sc ≥ h_p + 2d, d ≤ 25 mm, t ≤ 1.25 mm. Returns (utilisation, rule).
+/// 🔩 C-20 detailing utilisation of the geometry rules of §6.6.5 and of the range of the resistance formula (§6.6.3.1) of one stud: h_sc ≥ h_p + 2d, h_sc ≥ 3d, 16 mm ≤ d ≤ 25 mm, t ≤ 1.25 mm. Returns (utilisation, rule).
 pub fn stud_detailing_geometry(d_m: f64, hsc_m: f64, hp_m: f64, t_m: f64) -> (f64, &'static str) {
-    let rules: [(f64, &'static str); 3] = [((hp_m + 2.0 * d_m) / hsc_m.max(1e-9), "hsc >= hp + 2d"), (d_m / 0.025, "d <= 25"), (t_m / 0.00125, "t <= 1.25 mm")];
+    let rules: [(f64, &'static str); 5] = [((hp_m + 2.0 * d_m) / hsc_m.max(1e-9), "hsc >= hp + 2d"), (3.0 * d_m / hsc_m.max(1e-9), "hsc >= 3d"), (0.016 / d_m.max(1e-9), "d >= 16"), (d_m / 0.025, "d <= 25"), (t_m / 0.00125, "t <= 1.25 mm")];
     rules.iter().fold((0.0, "none"), |acc, r| if r.0 > acc.0 { *r } else { acc })
+}
+
+/// 🔩 Largest longitudinal stud spacing (cl. 6.6.5.5): the factor of the concrete height h_c and the absolute limit [m].
+pub fn stud_spacing_maximum() -> (f64, f64) {
+    let of = |name: &str| registry_rows::value(registry_rows::STUD_SPACING, name);
+    (of("slab-factor"), of("limit") / 1000.0)
 }
 
 /// 🔩 C-20 longitudinal spacing utilisation of one gap `s_long_m` between studs of diameter `d_m` in a slab of concrete height `hc_m`: s ≥ 5d and s ≤ min(6h_c, 800 mm). Returns (utilisation, rule).
 pub fn stud_spacing_rule(d_m: f64, hc_m: f64, s_long_m: f64) -> (f64, &'static str) {
-    let rules: [(f64, &'static str); 2] = [(5.0 * d_m / s_long_m.max(1e-9), "s_long >= 5d"), (s_long_m / (6.0 * hc_m).min(0.8).max(1e-9), "s_long <= min(6hc, 800)")];
+    let (factor, limit) = stud_spacing_maximum();
+    let rules: [(f64, &'static str); 2] = [(5.0 * d_m / s_long_m.max(1e-9), "s_long >= 5d"), (s_long_m / (factor * hc_m).min(limit).max(1e-9), "s_long <= min(6hc, 800)")];
     rules.iter().fold((0.0, "none"), |acc, r| if r.0 > acc.0 { *r } else { acc })
 }
 
-/// 🔩 C-20 detailing utilisation: worst of the §6.6.5 ratios (longitudinal ≥ 5d, s ≤ min(6h_c, 800 mm), h_sc ≥ h_p + 2d, d ≤ 25 mm, t ≤ 1.25 mm). The transverse spacing rule (≥ 2.5d solid, ≥ 4d otherwise) needs a transverse stud spacing the model does not carry. Returns (utilisation, rule).
+/// 🔩 C-20 detailing utilisation: worst of the §6.6.5 ratios (longitudinal ≥ 5d, s ≤ min(6h_c, 800 mm), h_sc ≥ h_p + 2d, h_sc ≥ 3d, 16 mm ≤ d ≤ 25 mm, t ≤ 1.25 mm). The transverse spacing has its own row, [`bridge::stud_cross_spacing_min_m`]. Returns (utilisation, rule).
 pub fn stud_detailing(d_m: f64, hsc_m: f64, hp_m: f64, hc_m: f64, s_long_m: f64, t_m: f64) -> (f64, &'static str) {
     let (spacing, spacing_rule) = stud_spacing_rule(d_m, hc_m, s_long_m);
     let (geometry, geometry_rule) = stud_detailing_geometry(d_m, hsc_m, hp_m, t_m);
@@ -452,29 +548,29 @@ pub fn uframe_ks(i2_m4_per_m: f64, spacing_m: f64, sec: &ISection, alpha: f64) -
     k1 * k2 / (k1 + k2)
 }
 
-/// 🌀 C-23 elastic critical moment M_cr = (k_c·C_4/L)·√((G_a·I_t + k_s·L²/π²)·E_a·I_fz), taking k_c·C_4 = π (uniform moment, conservative).
+/// 🌀 Elastic critical moment of the sinusoidal lateral-torsional mode under uniform moment with a continuous torsional restraint `ks` [N]: M_cr = π/L·√(E_a·I_lat·(G_a·I_t + k_s·L²/π² + π²·E_a·I_w/L²)).
+pub fn mcr_restrained(i_lateral: f64, i_t: f64, i_w: f64, l_m: f64, ks: f64) -> f64 {
+    let wave = PI / l_m.max(1e-9);
+    wave * (E_A * i_lateral * (G_A * i_t + ks / wave.powi(2) + E_A * i_w * wave.powi(2))).sqrt()
+}
+
+/// 🌀 C-23 elastic critical moment M_cr = (k_c·C_4/L)·√((G_a·I_t + k_s·L²/π²)·E_a·I_fz), taking k_c·C_4 = π (uniform moment, conservative): [`mcr_restrained`] of the free flange alone, without warping.
 pub fn mcr_uframe(sec: &ISection, l_m: f64, ks: f64) -> f64 {
-    let ifz = sec.iz() / 2.0;
-    PI / l_m.max(1e-9) * ((G_A * sec.it() + ks * l_m * l_m / (PI * PI)) * E_A * ifz).sqrt()
+    mcr_restrained(sec.iz() / 2.0, sec.it(), 0.0, l_m, ks)
 }
 
 /// 🌀 Steel-only LTB (construction stage) M_cr with warping, uniform moment.
 pub fn mcr_bare(sec: &ISection, l_m: f64) -> f64 {
-    let iw = sec.iw();
-    let l = l_m.max(1e-9);
-    PI / l * (E_A * sec.iz() * G_A * sec.it() * (1.0 + PI * PI * E_A * iw / (G_A * sec.it() * l * l))).sqrt()
+    mcr_restrained(sec.iz(), sec.it(), sec.iw(), l_m, 0.0)
 }
 
 /// 🌀 C-23 χ_LT (EN 1993-1-1 6.3.2.2, Table 6.4): rolled I-sections curve a/b (α 0.21 for h/b ≤ 2, 0.34 above), welded sections c/d (0.49, 0.76). Returns (λ_LT, χ_LT).
 pub fn chi_lt(m_pl_k: f64, mcr: f64, h_over_b: f64, welded: bool) -> (f64, f64) {
     let lam = (m_pl_k / mcr.max(1e-9)).sqrt();
-    let alpha = match (welded, h_over_b <= 2.0) {
-        (false, true) => 0.21,
-        (false, false) => 0.34,
-        (true, true) => 0.49,
-        (true, false) => 0.76,
-    };
-    let phi = 0.5 * (1.0 + alpha * (lam - 0.2) + lam * lam);
+    let of = |name: &str| registry_rows::value(registry_rows::LTB_IMPERFECTION, name);
+    let [stocky, slender]: [f64; 2] = registry_rows::values(registry_rows::LTB_IMPERFECTION, if welded { "welded" } else { "rolled" });
+    let alpha = if h_over_b <= of("depth-limit") { stocky } else { slender };
+    let phi = 0.5 * (1.0 + alpha * (lam - of("plateau")) + lam * lam);
     (lam, (1.0 / (phi + (phi * phi - lam * lam).max(0.0).sqrt())).min(1.0))
 }
 //#endregion 🔖️Ltb
@@ -516,24 +612,24 @@ pub fn delta_sigma_ts_fatigue(fctm: f64, a_c: f64, i_c: f64, a_a: f64, i_a: f64,
     tension_stiffening_increment("ndp.en1994.2.fatigue-tension-stiffening", fctm, a_c, i_c, a_a, i_a, rho_s)
 }
 
+/// 🧵 The smallest crack width with a column in the bar spacing table [m].
+pub fn tabulated_crack_width_m() -> f64 {
+    let [_, _, smallest]: [f64; 3] = registry_rows::values(registry_rows::BAR_SPACING, "wk");
+    smallest / 1000.0
+}
+
 /// 🧵 EN 1992-1-1 Table 7.3N maximum bar spacing [m] for steel stress σ_s and w_k (0.4/0.3/0.2 mm columns), linearly interpolated; `None` beyond the table.
 pub fn max_bar_spacing_m(sigma_s: f64, wk_m: f64) -> Option<f64> {
-    let rows: [(f64, [f64; 3]); 6] = [
-        (160.0, [300.0, 300.0, 200.0]),
-        (200.0, [300.0, 250.0, 150.0]),
-        (240.0, [250.0, 200.0, 100.0]),
-        (280.0, [200.0, 150.0, 50.0]),
-        (320.0, [150.0, 100.0, 0.0]),
-        (360.0, [100.0, 50.0, 0.0]),
-    ];
-    let col = if wk_m >= 0.4e-3 - 1e-12 { 0 } else if wk_m >= 0.3e-3 - 1e-12 { 1 } else { 2 };
+    let widths: [f64; 3] = registry_rows::values(registry_rows::BAR_SPACING, "wk");
+    let col = widths.iter().position(|width| wk_m >= width / 1000.0 - 1e-12).unwrap_or(2);
+    let rows: Vec<(f64, f64)> = registry_rows::parts(registry_rows::BAR_SPACING, semio_s_plugin_norm_compliance::AnnexChoice::En).into_iter().filter_map(|(name, spacing)| Some((name.parse().ok()?, *spacing.get(col)?))).collect();
     let s = sigma_s / 1e6;
-    if s > 360.0 { return None; }
-    if s <= 160.0 { return Some(rows[0].1[col] / 1000.0); }
+    let first = rows.first()?;
+    if s <= first.0 { return Some(first.1 / 1000.0); }
     for w in rows.windows(2) {
         if s <= w[1].0 {
             let t = (s - w[0].0) / (w[1].0 - w[0].0);
-            return Some((w[0].1[col] + t * (w[1].1[col] - w[0].1[col])) / 1000.0);
+            return Some((w[0].1 + t * (w[1].1 - w[0].1)) / 1000.0);
         }
     }
     None
@@ -564,12 +660,18 @@ impl SlabSection {
 
 /// 🧩 C-34 bending resistance per metre at concrete force `nc` [N/m]: full connection N_cf = A_p·f_yp,d, partial M_pl,Rd = N_c·z + M_pr with M_pr = min(1.25·M_pa·(1 − N_c/N_cp), M_pa). Returns (M_Rd, x, z).
 pub fn slab_bending(s: &SlabSection, mpa_nm_per_m: f64, nc_n_per_m: f64) -> (f64, f64, f64) {
+    slab_bending_with_bars(s, mpa_nm_per_m, nc_n_per_m, 0.0, 0.0)
+}
+
+/// 🧩 [`slab_bending`] with bottom bars of the force `bars_n_per_m` [N/m] at the depth `d_m`: one concrete block above the ribs balances the sheeting and the bars together, and bars beyond what the concrete height can balance do not count.
+pub fn slab_bending_with_bars(s: &SlabSection, mpa_nm_per_m: f64, nc_n_per_m: f64, bars_n_per_m: f64, d_m: f64) -> (f64, f64, f64) {
     let ncf = s.ap * s.fyp_d;
-    let nc = nc_n_per_m.clamp(0.0, ncf);
-    let x = nc / (0.85 * s.fcd);
+    let nc = within(nc_n_per_m, 0.0, ncf);
+    let bars = within(bars_n_per_m, 0.0, 0.85 * s.fcd * s.hc() - nc);
+    let x = (nc + bars) / (0.85 * s.fcd);
     let z = s.h - 0.5 * x - s.ep + (s.ep - s.e) * nc / ncf.max(1e-9);
     let mpr = if nc >= ncf - 1e-9 { 0.0 } else { (1.25 * mpa_nm_per_m * (1.0 - nc / ncf.max(1e-9))).min(mpa_nm_per_m) };
-    (nc * z + mpr, x, z)
+    (nc * z + mpr + bars * (d_m - 0.5 * x), x, z)
 }
 
 /// 🧩 C-35 m–k longitudinal shear resistance V_l,Rd = (b·d_p/γ_Vs)(m·A_p/(b·L_s) + k) [N/m] with m, k in Pa.
@@ -585,21 +687,23 @@ pub fn slab_tau_u(vl_rd: f64, z: f64) -> f64 {
 /// 🧩 C-37 vertical shear V_v,Rd = max(C_Rd,c·k·(100ρ·f_ck)^(1/3), v_min)·b_o·d_p [N/m] (EN 1992-1-1 6.2.2 via EN 1994-1-1 9.7.5), C_Rd,c = 0.18/γ_C, k = min(2, 1 + √(200/d[mm])), v_min = 0.035·k^1.5·√f_ck, ρ = A_p/(b_o·d_p) ≤ 0.02.
 pub fn slab_vertical_shear(bo: f64, dp: f64, ap: f64, fck_pa: f64, gamma_c: f64) -> f64 {
     let fck = fck_pa / 1e6;
-    let k = (1.0 + (200.0 / (dp * 1e3)).sqrt()).min(2.0);
-    let rho = (ap / (bo * dp)).min(0.02);
-    let v_c = 0.18 / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
-    let v_min = 0.035 * k.powf(1.5) * fck.sqrt();
+    let of = |name: &str| registry_rows::value(registry_rows::SLAB_SHEAR, name);
+    let k = (1.0 + (of("size") / (dp * 1e3)).sqrt()).min(of("size-limit"));
+    let rho = (ap / (bo * dp)).min(of("ratio-limit"));
+    let v_c = of("strength") / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
+    let v_min = of("minimum") * k.powf(1.5) * fck.sqrt();
     v_c.max(v_min) * 1e6 * bo * dp
 }
 
 /// 🧩 C-38 punching resistance of a composite slab V_p,Rd = C_crit·h_c·v_Rd,c with C_crit at 2·d_p around a square footprint `a` and v_Rd,c = max(0.035·k^1.5·√f_ck, (0.18/γ_C)·k·(100ρ·f_ck)^(1/3)), k = min(2, 1 + √(0.2/d_p)).
 pub fn slab_punching(a_m: f64, hc: f64, dp: f64, ap: f64, bo: f64, fck_pa: f64, gamma_c: f64) -> f64 {
-    let c_crit = 4.0 * a_m + 2.0 * PI * 2.0 * dp;
-    let k = (1.0 + (0.2 / dp).sqrt()).min(2.0);
-    let rho = (ap / (bo.max(1e-9) * dp)).min(0.02);
+    let of = |name: &str| registry_rows::value(registry_rows::SLAB_SHEAR, name);
+    let c_crit = 4.0 * a_m + 2.0 * PI * of("perimeter") * dp;
+    let k = (1.0 + (of("size") / 1000.0 / dp).sqrt()).min(of("size-limit"));
+    let rho = (ap / (bo.max(1e-9) * dp)).min(of("ratio-limit"));
     let fck = fck_pa / 1e6;
-    let v_min = 0.035 * k.powf(1.5) * fck.sqrt();
-    let v_c = 0.18 / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
+    let v_min = of("minimum") * k.powf(1.5) * fck.sqrt();
+    let v_c = of("strength") / gamma_c * k * (100.0 * rho * fck).powf(1.0 / 3.0);
     c_crit * hc * v_c.max(v_min) * 1e6
 }
 
@@ -647,9 +751,22 @@ pub fn ky_theta(theta: f64) -> f64 {
     K[i] + f * (K[i + 1] - K[i])
 }
 
-/// 🔥 C-47 protected steel temperature θ_a [°C] after every step of Δt = 1 s up to `t_end_s` (entry 0 is 20 °C, the last entry the end time) by explicit time stepping of EN 1993-1-2 Eq. 4.27 against the ISO 834 curve; `am_v` is A_p/V [1/m].
+/// 🧱️ φ = c_p·ρ_p·d_p·(A_p/V)/(c_a·ρ_a) of EN 1993-1-2 Eq. 4.27: the heat the protection stores beside the steel of the specific heat `ca`.
+fn protection_share(ca: f64, am_v: f64, d_p: f64, c_p: f64, rho_p: f64) -> f64 {
+    c_p * rho_p / (ca * STEEL_DENSITY) * d_p * am_v
+}
+
+/// 🧱️ The largest φ at 20 °C the temperature of protected steel is used for. Own limit: against one-dimensional heat conduction through the protection the formula is at most 1 K too cold up to 4, 5 K at 5 and 161 K at 12 (`en1994-protected-steel-range.py`).
+pub const LARGEST_PROTECTION_SHARE: f64 = 4.0;
+
+/// 📏️ The thickest protection [m] within [`LARGEST_PROTECTION_SHARE`].
+pub fn thickest_protection_m(am_v: f64, c_p: f64, rho_p: f64) -> f64 {
+    LARGEST_PROTECTION_SHARE / protection_share(steel_specific_heat(20.0), am_v, 1.0, c_p, rho_p).max(1e-12)
+}
+
+/// 🔥 C-47 protected steel temperature θ_a [°C] after every step of Δt = 1 s up to `t_end_s`, at most [`LONGEST_FIRE_S`] (entry 0 is 20 °C, the last entry the end time) by explicit time stepping of EN 1993-1-2 Eq. 4.27 against the ISO 834 curve, with φ at the specific heat of the steel temperature reached; the steel never cools while the gas heats up. `am_v` is A_p/V [1/m].
 pub fn protected_steel_history_c(t_end_s: f64, am_v: f64, d_p: f64, lambda_p: f64, c_p: f64, rho_p: f64) -> Vec<f64> {
-    let phi = c_p * rho_p / (steel_specific_heat(20.0) * STEEL_DENSITY) * d_p * am_v;
+    let t_end_s = t_end_s.min(LONGEST_FIRE_S);
     let mut theta_a = 20.0;
     let mut t = 0.0;
     let mut out = vec![theta_a];
@@ -658,8 +775,9 @@ pub fn protected_steel_history_c(t_end_s: f64, am_v: f64, d_p: f64, lambda_p: f6
         let g0 = iso834_c(t);
         let g1 = iso834_c(t + dt);
         let ca = steel_specific_heat(theta_a);
+        let phi = protection_share(ca, am_v, d_p, c_p, rho_p);
         let d = (lambda_p / d_p) * am_v / (ca * STEEL_DENSITY) * (g0 - theta_a) / (1.0 + phi / 3.0) * dt - ((phi / 10.0).exp() - 1.0) * (g1 - g0);
-        let d = if g0 - theta_a > 0.0 { d.max(0.0) } else { d };
+        let d = if g1 > g0 { d.max(0.0) } else { d };
         theta_a += d;
         t += dt;
         out.push(theta_a);
@@ -674,8 +792,9 @@ pub fn protected_steel_temperature_c(t_end_s: f64, am_v: f64, d_p: f64, lambda_p
 
 /// 🔥 C-47 critical steel temperature θ_cr = 39.19·ln(1/(0.9674·μ_0^3.833) − 1) + 482 [°C] (EN 1993-1-2 4.2.4).
 pub fn critical_temperature_c(mu0: f64) -> f64 {
-    let m = mu0.clamp(0.013, 0.99);
-    39.19 * (1.0 / (0.9674 * m.powf(3.833)) - 1.0).ln() + 482.0
+    let of = |name: &str| registry_rows::value(registry_rows::CRITICAL_TEMPERATURE, name);
+    let m = mu0.min(0.99).max(of("minimum"));
+    of("factor") * (1.0 / (of("scale") * m.powf(of("exponent"))) - 1.0).ln() + of("offset")
 }
 //#endregion 🔖️Fire
 
@@ -812,9 +931,10 @@ pub fn ecm_eff(ecm: f64, ng: f64, ned: f64, phi_t: f64) -> f64 {
     ecm / (1.0 + ng / ned.max(1e-9) * phi_t)
 }
 
-/// 🏛 C-30 second-order amplification k = max(1, β/(1 − N_Ed/N_cr,eff)); k = 1 when N_Ed/N_cr,eff ≤ 0.1.
+/// 🏛 C-30 second-order amplification k = max(1, β/(1 − N_Ed/N_cr,eff)); k = 1 when N_Ed/N_cr,eff ≤ 0.1, infinite from N_cr,eff on.
 pub fn second_order_k(ned: f64, ncr_eff: f64, beta: f64) -> f64 {
-    if ned / ncr_eff <= 0.1 { return 1.0; }
+    if ned <= 0.1 * ncr_eff { return 1.0; }
+    if ned >= ncr_eff { return f64::INFINITY; }
     (beta / (1.0 - ned / ncr_eff)).max(1.0)
 }
 //#endregion 🔖️Column
@@ -851,6 +971,12 @@ pub fn le_hogging_m(left_m: f64, right_m: f64) -> f64 {
     0.25 * (left_m + right_m)
 }
 
+/// 📏 The hogging equivalent span over the support beside the designed span: [`le_hogging_m`], for a cantilever at most twice its length (Fig. 5.1, recalled, not compared with the printed standard), so a short cantilever does not count bars that its moment cannot reach.
+pub fn le_over_support_m(support: semio_s_artifact_norm_en1994_model::SupportCondition, span_m: f64, neighbour_m: f64) -> f64 {
+    let le = le_hogging_m(span_m, neighbour_m);
+    if support == semio_s_artifact_norm_en1994_model::SupportCondition::Cantilever { le.min(le_sagging_m(SpanPosition::Cantilever, span_m)) } else { le }
+}
+
 /// 📏 C-04 minimum-to-maximum adjacent span ratio of a continuous beam; the simplified analysis of cl. 5.4.2 needs at least 0.6.
 pub fn adjacent_span_ratio(spans_m: &[f64]) -> f64 {
     let (lo, hi) = spans_m.iter().fold((f64::INFINITY, 0.0_f64), |(lo, hi), &s| (lo.min(s), hi.max(s)));
@@ -874,7 +1000,8 @@ pub struct NonlinearInput {
 
 impl NonlinearInput {
     pub fn standard(fyd: f64, fcd: f64, as_m2: f64, y_rebar_m: f64) -> Self {
-        NonlinearInput { fyd, fcd, as_m2, y_rebar_m, fsd: REBAR_FSK / 1.15, eps_c2: 2.0e-3, eps_cu: 3.5e-3, eps_su: 0.02 }
+        let strain = |name: &str| registry_rows::value(registry_rows::STRAINS, name) / 1000.0;
+        NonlinearInput { fyd, fcd, as_m2, y_rebar_m, fsd: REBAR_FSK / 1.15, eps_c2: strain("parabola"), eps_cu: strain("concrete"), eps_su: strain("steel") }
     }
 }
 
@@ -892,7 +1019,7 @@ fn concrete_stress(inp: &NonlinearInput, eps: f64) -> f64 {
 }
 
 fn steel_stress(f: f64, e: f64, eps: f64) -> f64 {
-    (e * eps).clamp(-f, f)
+    within(e * eps, -f, f)
 }
 
 fn fibre_state(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &NonlinearInput, kappa: f64, eps_top: f64) -> (f64, f64, f64) {
@@ -936,8 +1063,21 @@ fn within_limits(p: &NonlinearPoint, inp: &NonlinearInput) -> bool {
     p.eps_top <= inp.eps_cu && p.eps_steel_max <= inp.eps_su
 }
 
+/// 🗃️ The kept curvatures and curves of [`ultimate_curvature`] and [`moment_curvature`].
+static ULTIMATE: memo::Memo<f64> = memo::Memo::new(256);
+static CURVES: memo::Memo<Vec<NonlinearPoint>> = memo::Memo::new(128);
+
+/// 🔑️ Every number the strain-compatible solution of a section depends on.
+fn nonlinear_key(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &NonlinearInput) -> [f64; 17] {
+    [sec.h, sec.b, sec.tf, sec.tw, sec.a, sec.i_y, ys, beff, hc, inp.fyd, inp.fcd, inp.as_m2, inp.y_rebar_m, inp.fsd, inp.eps_c2, inp.eps_cu, inp.eps_su]
+}
+
 /// 📈 C-10 curvature at which the first strain limit (concrete ε_cu or steel ε_su) is reached, by doubling and bisection.
 pub fn ultimate_curvature(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &NonlinearInput) -> f64 {
+    ULTIMATE.get(&nonlinear_key(sec, ys, beff, hc, inp), || solve_ultimate_curvature(sec, ys, beff, hc, inp))
+}
+
+fn solve_ultimate_curvature(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &NonlinearInput) -> f64 {
     let mut hi = 1e-4;
     for _ in 0..40 {
         if !within_limits(&moment_at_curvature(sec, ys, beff, hc, inp, hi), inp) { break }
@@ -953,8 +1093,11 @@ pub fn ultimate_curvature(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &Non
 
 /// 📈 C-10 moment-curvature curve with `count` points up to the ultimate curvature.
 pub fn moment_curvature(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &NonlinearInput, count: usize) -> Vec<NonlinearPoint> {
-    let ku = ultimate_curvature(sec, ys, beff, hc, inp);
-    (0..=count).map(|i| moment_at_curvature(sec, ys, beff, hc, inp, ku * i as f64 / count.max(1) as f64)).collect()
+    let key: Vec<f64> = nonlinear_key(sec, ys, beff, hc, inp).into_iter().chain([count as f64]).collect();
+    CURVES.get(&key, || {
+        let ku = ultimate_curvature(sec, ys, beff, hc, inp);
+        (0..=count).map(|i| moment_at_curvature(sec, ys, beff, hc, inp, ku * i as f64 / count.max(1) as f64)).collect()
+    })
 }
 
 /// 📈 C-10 non-linear bending resistance M_Rd,nl: the curve maximum within the strain limits.
@@ -966,26 +1109,29 @@ pub fn nonlinear_mrd(sec: &ISection, ys: f64, beff: f64, hc: f64, inp: &Nonlinea
 //#region 🔖️PatchLoading
 /// 🧷 C-24 patch-loading resistance of an unstiffened web, type a, per EN 1993-1-5 §6: F_Rd = χ_F·ℓ_y·t_w·f_yw/γ_M1. Returns (F_Rd, χ_F, ℓ_y, λ_F).
 pub fn patch_loading(hw_m: f64, tw_m: f64, bf_m: f64, tf_m: f64, fyw_pa: f64, fyf_pa: f64, ss_m: f64, a_m: f64, gamma_m1: f64) -> (f64, f64, f64, f64) {
-    let kf = 6.0 + 2.0 * (hw_m / a_m).powi(2);
+    let of = |name: &str| registry_rows::value(registry_rows::PATCH_RESISTANCE, name);
+    let [plate, panel]: [f64; 2] = registry_rows::values(registry_rows::PATCH_RESISTANCE, "buckling");
+    let kf = plate + panel * (hw_m / a_m).powi(2);
     let m1 = fyf_pa * bf_m / (fyw_pa * tw_m);
-    let fcr = 0.9 * kf * E_A * tw_m.powi(3) / hw_m;
+    let fcr = of("critical") * kf * E_A * tw_m.powi(3) / hw_m;
     let ly_of = |m2: f64| (ss_m + 2.0 * tf_m * (1.0 + (m1 + m2).sqrt())).min(a_m);
     let lambda_of = |ly: f64| (ly * tw_m * fyw_pa / fcr).sqrt();
     let mut m2 = 0.0;
     let mut ly = ly_of(m2);
     let mut lambda = lambda_of(ly);
-    if lambda > 0.5 {
-        m2 = 0.02 * (hw_m / tf_m).powi(2);
+    if lambda > of("slenderness") {
+        m2 = of("stretch") * (hw_m / tf_m).powi(2);
         ly = ly_of(m2);
         lambda = lambda_of(ly);
     }
-    let chi = (0.5 / lambda.max(1e-9)).min(1.0);
+    let chi = (of("reduction") / lambda.max(1e-9)).min(1.0);
     (chi * ly * tw_m * fyw_pa / gamma_m1, chi, ly, lambda)
 }
 
-/// 🧷 C-24 interaction of transverse force and bending: 0.8·F_Ed/F_Rd + M_Ed/M_Rd ≤ 1.4 (EN 1993-1-5 Eq. 7.2); returns the utilisation against 1.4.
+/// 🧷 C-24 interaction of transverse force and bending: 0.8·F_Ed/F_Rd + M_Ed/M_Rd ≤ 1.4 (EN 1993-1-5 Eq. 7.2); returns the utilisation against 1.4. The size of both effects counts, whatever their sign.
 pub fn patch_interaction(f_ed: f64, f_rd: f64, m_ed: f64, m_rd: f64) -> f64 {
-    (0.8 * f_ed / f_rd.max(1e-9) + m_ed / m_rd.max(1e-9)) / 1.4
+    let [factor, limit]: [f64; 2] = registry_rows::values(registry_rows::PATCH_RESISTANCE, "interaction");
+    (factor * f_ed.abs() / f_rd.max(1e-9) + m_ed.abs() / m_rd.max(1e-9)) / limit
 }
 //#endregion 🔖️PatchLoading
 
@@ -1032,29 +1178,44 @@ pub fn introduction_studs(n_intro_n: f64, p_rd_n: f64) -> u32 {
 //#region 🔖️BridgeActions
 /// 🌉 C-48 EN 1991-2 Load Model 1 for lane `lane` (1-based, 3 lanes defined): (tandem axle load Q_ik [N], UDL q_ik [N/m²]); the German annex uses 240/160/80 kN, EN 1991-2 recommends 300/200/100 kN.
 pub fn lm1_lane(german_annex: bool, lane: usize) -> (f64, f64) {
-    let axle_kn = if german_annex { [240.0, 160.0, 80.0] } else { [300.0, 200.0, 100.0] };
-    let udl_kpa = [9.0, 2.5, 2.5];
+    let annex = if german_annex { semio_s_plugin_norm_compliance::AnnexChoice::De } else { semio_s_plugin_norm_compliance::AnnexChoice::En };
+    let [axle_kn, udl_kpa]: [[f64; 3]; 2] = ["axle", "area"].map(|name| registry_rows::values_for(registry_rows::TRAFFIC_LANES, name, annex));
     let i = lane.clamp(1, 3) - 1;
     (axle_kn[i] * 1e3, udl_kpa[i] * 1e3)
 }
 
 /// 🌉 C-48 lane width w_l = 3 m (EN 1991-2 4.2.3 for carriageway width w ≥ 6 m).
-pub const LANE_WIDTH_M: f64 = 3.0;
+pub fn lane_width_m() -> f64 {
+    registry_rows::value(registry_rows::TRAFFIC_LANES, "width")
+}
+
+/// 🛣️ C-48 lanes asked for on one girder: the entered number, but never fewer than the lanes that fit on the girder spacing.
+pub fn requested_lanes(entered: u32, spacing_m: f64) -> usize {
+    (entered as usize).max((spacing_m / lane_width_m()).floor() as usize).max(1)
+}
+
+/// 🛣️ C-48 notional lanes the model counts (1 to 3) of [`requested_lanes`]; a row that asks for more stays open.
+pub fn notional_lanes(entered: u32, spacing_m: f64) -> usize {
+    requested_lanes(entered, spacing_m).min(3)
+}
 
 /// 🌉 C-48 tandem axle spacing 1.2 m and wheel track 2.0 m (EN 1991-2 Fig. 4.2b).
 pub const TANDEM_AXLE_SPACING_M: f64 = 1.2;
 
-/// 🌉 C-48 maximum bending moment [N·m] and support shear [N] of one LM1 lane on a simple span: tandem with `axle_n` per axle at 1.2 m plus UDL `udl_n_m2` over the lane width.
+/// 🌉 C-48 maximum bending moment [N·m] and support shear [N] of one LM1 lane on a simple span: tandem with `axle_n` per axle at 1.2 m, or one axle alone where that is worse on a short span, plus UDL `udl_n_m2` over the lane width.
 pub fn lm1_simple_span_effects(span_m: f64, axle_n: f64, udl_n_m2: f64) -> (f64, f64) {
     let d = TANDEM_AXLE_SPACING_M.min(span_m);
     let m_tandem = 2.0 * axle_n / span_m * (span_m / 2.0 - d / 4.0).powi(2);
+    let m_axle = axle_n * span_m / 4.0;
     let v_tandem = axle_n * (2.0 - d / span_m);
-    let q = udl_n_m2 * LANE_WIDTH_M;
-    (m_tandem + q * span_m * span_m / 8.0, v_tandem + q * span_m / 2.0)
+    let q = udl_n_m2 * lane_width_m();
+    (m_tandem.max(m_axle) + q * span_m * span_m / 8.0, v_tandem + q * span_m / 2.0)
 }
 //#endregion 🔖️BridgeActions
 
 //#region 🔖️Mounts
+#[path = "🔖️registry-rows/🦀️.rs"]
+pub mod registry_rows;
 #[path = "📉️continuous/🦀️.rs"]
 pub mod continuous;
 #[path = "🏛️encased/🦀️.rs"]
@@ -1063,6 +1224,8 @@ pub mod encased;
 pub mod strain_curve;
 #[path = "🔥️column-fire/🦀️.rs"]
 pub mod column_fire;
+#[path = "🗃️memo/🦀️.rs"]
+pub mod memo;
 
 #[path = "🔥️beam-fire-tables/🦀️.rs"]
 pub mod beam_fire_tables;
@@ -1071,6 +1234,8 @@ pub mod beam_fire;
 use semio_s_artifact_norm_en1994_checks_catalogue_fatigue as fatigue;
 #[path = "🌉️bridge/🦀️.rs"]
 pub mod bridge;
+#[path = "🚚️fatigue-vehicle/🦀️.rs"]
+pub mod fatigue_vehicle;
 #[path = "📏️crack-width/🦀️.rs"]
 pub mod crack_width;
 #[path = "🌊️vibration/🦀️.rs"]

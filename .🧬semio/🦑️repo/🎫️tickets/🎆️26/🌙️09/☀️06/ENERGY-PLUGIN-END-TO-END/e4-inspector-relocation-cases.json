@@ -1,0 +1,18 @@
+[
+  "a_window_u_value_edit_emits_exactly_one_granular_mutation",
+  "every_fenestration_property_round_trips_through_the_granular_vocabulary",
+  "a_fenestration_property_verb_refuses_the_three_bad_payloads",
+  "an_unchanged_property_value_emits_nothing",
+  "every_surface_property_round_trips_through_the_granular_vocabulary",
+  "an_interzone_boundary_carries_and_validates_its_partner_surface",
+  "a_surface_property_verb_refuses_the_three_bad_payloads",
+  "every_zone_property_round_trips_through_the_granular_vocabulary",
+  "a_zone_property_verb_refuses_the_three_bad_payloads",
+  "every_glazing_and_gas_material_property_round_trips_through_the_granular_vocabulary",
+  "the_glazing_and_gas_property_verbs_refuse_the_three_bad_payloads",
+  "every_material_property_round_trips_through_the_granular_vocabulary",
+  "the_material_property_verb_refuses_the_four_bad_payloads",
+  "every_construction_property_round_trips_through_the_granular_vocabulary",
+  "the_construction_property_verb_refuses_the_four_bad_payloads",
+  "geometry_host_references_are_editable_and_admitted"
+]

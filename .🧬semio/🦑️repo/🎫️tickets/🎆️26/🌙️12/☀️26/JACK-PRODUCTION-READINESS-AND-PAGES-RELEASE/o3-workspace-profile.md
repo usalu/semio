@@ -1,0 +1,15 @@
+# Workspace metadata profile isolation
+
+Frozen stage `o3` clones the environment returned by `healthEnvironmentV1` for the workspace metadata child and removes only `SEMIO_BUILD_MODE`. That function can return its input unchanged, so the explicit clone is necessary to leave the parent's environment intact. The child still receives the configured absolute overlay/live `Cargo.toml` path and all other bound environment keys; no Cargo command arguments or compile gate are removed. Stage `o2` and its metadata command are untouched.
+
+The neutral fixture specifies the exact isolated prototype metadata tail and release, prototype and absent parent modes. The TypeScript test compares child environment projection with SQLite `json_remove`, checks original parent preservation and distinct identity. It failed before the helper in `20261229T155237190Z-12209-ota1nj` and passed one test and nine assertions in `20261229T155259621Z-13115-cxab2p`. This is a staged/live mixed-source test through `o3-preload.ts`, not the formal overlay gate.
+
+The same fixture is consumed by a staged Rust test calling the actual Cargo `read_request` parser: inherited release must be refused and absence of an inherited mode must accept the prototype metadata command and preserve its manifest argument. **That Rust test has not been compiled or run.** No Cargo process or live edit was started; run the normal native parser and managed gates when capacity permits.
+
+Stage manifest SHA-256 `8289d5bd8df721221325248353ae5ffba79710d097f8e67b76bb56b2fce719c1`; sorted four-file inventory `84cd113996e68f967015f83126b58754e2e4e79d201ac4441fcbcbfe66bb428a`; maximum staged path length 252. Runtime postimage `c1668afb7d1cf52099fb70afb53139546afea89262b033dcee113003fd8238bb`; Rust test `4fdffd523bcce16be8263dc0fd114094aa0ef838483a1a98c645ab5b5dbdc160`; neutral fixture `7dfc38f1fc9c608a4b54bb9276ab775cc14b5740d2055a171a40f112626c6ba3`; TypeScript test `3289aa2e24d9757d522caba8171f4ec62a5797a1329b614178fa7e114aac5a67`.
+
+## Actual Cargo door and runtime publication
+
+The installed Cargo door independently refused an inherited release environment with exit 2 and accepted the same prototype request after the staged environment projection, producing metadata for 26 workspace members in 20261229T155953626Z-30006-i9wuvj. The actual live-tree workspace port reproduced exit 2 and the staged port returned exit 0 with exact policy arguments in 20261229T160035735Z-31783-r087hq. A separate exact staged-port call used the live warm door with the held golden overlay, returned 26 members and matched the Cargo workspace root to the held overlay manifest in 20261229T160108502Z-33727-cj811m. Neither call changed the inherited parent profile.
+
+After these checks, guarded Repo change publication 20261229T160152915Z-35478-vhwjoi published only the verified TypeScript runtime file with postimage c1668afb7d1cf52099fb70afb53139546afea89262b033dcee113003fd8238bb. The frozen o3 test files remain staged. The authored Rust unit test was not compiled or promoted, and no existing landing was modified.

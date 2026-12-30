@@ -1,0 +1,229 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts
+@@ -145,17 +145,39 @@
+  });
+ }
+ 
++/** 🛑️ Refuses (journaled and reported) a target that no sender may ever choose: not an integer, 0, 1 or -1, and, except for SIGCONT, the sender itself or its parent. */
++export function refusedSignalTargetV1(target:number,signal:string,reason:string,ports:GuardPortsV1=Object.freeze({})):boolean{
++ const code:GuardCodeV1|undefined=!Number.isSafeInteger(target)||Math.abs(target)<SIGNAL_GUARD_POLICY_V1.minimumPid?target<0?"group-reserved":"pid-reserved":signal!=="SIGCONT"&&target===process.pid?"self":signal!=="SIGCONT"&&target===process.ppid?"ancestor":undefined;
++ if(code===undefined)return false;
++ note(ports,`refused:${code} ${reason}`,target,signal);say(ports,signal,{target,code},reason);
++ return true;
++}
++
++/** 🌳️ Ends the tree a sender owns below the child `pid`: the whole group `pid` when the table shows that `pid` leads it (or `pid` is already gone and only its group may be left), otherwise `pid` alone; never the sender, an ancestor or a group of its ancestry. An unreadable table reaches `pid` alone. */
++export function deliverGuardedTreeSignalV1(pid:number,signal:string,reason:string,ports:GuardPortsV1=Object.freeze({})):boolean{
++ if(pid<0){note(ports,`refused:pid-reserved ${reason}`,pid,signal);say(ports,signal,{target:pid,code:"pid-reserved"},reason);return false;}
++ if(refusedSignalTargetV1(pid,signal,reason,ports))return false;
++ const rows=(ports.table??readGuardTableV1)();
++ if(rows===undefined)return deliverGuardedSignalV1(pid,signal,reason,ports);
++ const self=(ports.self??guardSelfV1)(rows),byPid=new Map(rows.map(row=>[row.pid,row] as const)),ancestry=[self.pid,...self.ancestors];
++ const code:GuardCodeV1|undefined=ancestry.includes(pid)?"ancestor":ancestry.some(member=>byPid.get(member)?.group===pid)?"group-own":undefined;
++ if(code!==undefined){note(ports,`refused:${code} ${reason}`,pid,signal);say(ports,signal,{target:pid,code},reason);return false;}
++ const leader=byPid.get(pid);
++ return deliverGuardedSignalV1((ports.platform??process.platform)==="win32"||leader!==undefined&&leader.group!==pid?pid:0-pid,signal,reason,{...ports,table:()=>rows,self:()=>self});
++}
++
+ /** 🚧️ Delivers `signal` to a target a legacy sender already chose (a pid, or a process group as its negative pgid): the minimal door for the termination and warden paths that hold their own verified tree. It refuses the reserved ids, the process groups of the sender's own ancestry and an unreadable table for a group, journals and reports like [[sendGuardedSignalV1]]. */
+ export function deliverGuardedSignalV1(target:number,signal:string,reason:string,ports:GuardPortsV1=Object.freeze({})):boolean{
+  const refusal=(code:GuardCodeV1):false=>{const row={target,code};note(ports,`refused:${code} ${reason}`,target,signal);say(ports,signal,row,reason);return false;};
+  if(!supported(signal))return refusal("signal-unknown");
+  if((ports.platform??process.platform)==="win32"&&(target<0||signal==="SIGSTOP"||signal==="SIGCONT"))return refusal("platform");
+- if(!Number.isSafeInteger(target)||Math.abs(target)<SIGNAL_GUARD_POLICY_V1.minimumPid)return refusal(target<0?"group-reserved":"pid-reserved");
++ if(refusedSignalTargetV1(target,signal,reason,ports))return false;
+  if(target<0){
+   const rows=(ports.table??readGuardTableV1)();
+   if(rows===undefined)return refusal("table-unreadable");
+   const self=(ports.self??guardSelfV1)(rows),byPid=new Map(rows.map(row=>[row.pid,row] as const));
+   if([self.pid,...self.ancestors].some(pid=>byPid.get(pid)?.group===-target))return refusal("group-own");
++  if((byPid.get(-target)?.group??-target)!==-target)return refusal("group-not-leader");
+  }
+  if(killJournalNotesV1(signal))note(ports,reason,target,signal);
+  const code=deliver(ports,target,signal);
+--- a/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🪓️termination/🚦️guard/🧬️schema/🔣️.json
+@@ -2,10 +2,10 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "semio:process:signal-guard:v1",
+   "title": "The one door every pause and every termination of a process goes through",
+-  "description": "A signal reaches a process only through the guard. The guard refuses a pid below `minimumPid` (0, 1 and every negative number: `kill(-1)` is every process of the user), a process group of the caller's own ancestry (the login and session groups), a group that holds a process outside the owned tree, a process that is not a descendant of a root whose creation time was pinned when the tree was captured, a process of another user, a process whose creation time changed (a reused pid), and a request that would reach more than `maximumTargets` processes of its signal. SIGCONT only undoes a pause: it needs the pinned creation time and the same user of every target but no live root. Every signal except SIGCONT and every refusal is journaled in the kill journal (sender, target, signal, reason) and reported in English and German; a refusal is never swallowed. Windows has no stop signal and is refused.",
++  "description": "A signal reaches a process only through the guard. The guard refuses a pid below `minimumPid` (0, 1 and every negative number: `kill(-1)` is every process of the user), a process group of the caller's own ancestry (the login and session groups), a group that holds a process outside the owned tree, a group whose id belongs to a process that does not lead it, the sender itself and its parent (also through the minimal door, which signals a whole group only for a proven leader and never for an ancestor), a process that is not a descendant of a root whose creation time was pinned when the tree was captured, a process of another user, a process whose creation time changed (a reused pid), and a request that would reach more than `maximumTargets` processes of its signal. SIGCONT only undoes a pause: it needs the pinned creation time and the same user of every target but no live root. Every signal except SIGCONT and every refusal is journaled in the kill journal (sender, target, signal, reason) and reported in English and German; a refusal is never swallowed. Windows has no stop signal and is refused.",
+   "definitions": {
+     "Policy": {"const": {"version": 1, "minimumPid": 2, "signals": ["SIGSTOP", "SIGCONT", "SIGTERM", "SIGKILL", "SIGINT"], "maximumTargets": {"SIGSTOP": 256, "SIGCONT": 1024, "SIGTERM": 1024, "SIGKILL": 1024, "SIGINT": 1024}}},
+-    "Codes": {"const": ["signal-unknown", "platform", "table-unreadable", "root-reserved", "root-missing", "root-identity", "root-ancestor", "root-uid", "pid-reserved", "target-missing", "identity", "uid", "outside-tree", "self", "ancestor", "group-reserved", "group-own", "group-escapes", "cap", "send-failed"]},
++    "Codes": {"const": ["signal-unknown", "platform", "table-unreadable", "root-reserved", "root-missing", "root-identity", "root-ancestor", "root-uid", "pid-reserved", "target-missing", "identity", "uid", "outside-tree", "self", "ancestor", "group-reserved", "group-own", "group-escapes", "group-not-leader", "cap", "send-failed"]},
+     "Law": {"const": {"tokens": ["SIGSTOP|SIGCONT", "[\"' ]-(?:STOP|CONT|s STOP)\\b"], "senders": ["process\\.kill\\(", "[^a-zA-Z_.]kill\\(", "killpg", "\\.kill\\(", "/bin/kill", "Command::new\\(\"kill\"\\)", "spawn\\(\"kill\"", "pkill", "killall"], "commentPrefixes": ["//", "*", "/*"], "primitive": "/🚦️guard/"}},
+     "Texts": {
+       "const": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts
+@@ -2,6 +2,7 @@
+ import {readFileSync} from "node:fs";
+ import {cpus,loadavg} from "node:os";
+ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
++import {deliverGuardedSignalV1,refusedSignalTargetV1,type GuardPortsV1} from "../../../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts";
+ import {onChildEndV1} from "../../../../../../../../🔨️modules/🏃️process/🛬️settle/🟦️.ts";
+ 
+ const policy=UNIT_CACHE_POLICY_V1.stall;
+@@ -105,9 +106,9 @@
+ }
+ 
+ /** 🔪️ Kills the tree, descendants first, so no orphan keeps the build directory locked; the Windows tree goes through `taskkill`. */
+-export function killProcessTreeV1(tree:readonly ProcessRowV1[],platform:NodeJS.Platform=process.platform):void{
+- if(platform==="win32"&&tree[0]!==undefined){try{spawn("taskkill",["/PID",String(tree[0].pid),"/T","/F"],{stdio:"ignore",windowsHide:true});}catch{}return;}
+- for(const row of[...tree].reverse())try{process.kill(row.pid,"SIGKILL");}catch{}
++export function killProcessTreeV1(tree:readonly ProcessRowV1[],platform:NodeJS.Platform=process.platform,ports:GuardPortsV1=Object.freeze({})):void{
++ if(platform==="win32"&&tree[0]!==undefined){if(!refusedSignalTargetV1(tree[0].pid,"SIGKILL","stalled compiler tree",ports))try{spawn("taskkill",["/PID",String(tree[0].pid),"/T","/F"],{stdio:"ignore",windowsHide:true});}catch{}return;}
++ for(const row of[...tree].reverse())deliverGuardedSignalV1(row.pid,"SIGKILL","stalled compiler tree",{...ports,platform});
+ }
+ 
+ /** ⏱️ The limits in force: the policy window, or the operator's `SEMIO_UNIT_CACHE_STALL_MILLISECONDS` (`0` turns the watchdog off, answered as `undefined`); the cadence is never above a fifth of the window. */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🛰️serve/🥾️supervisor/🟦️.ts
+@@ -3,6 +3,7 @@
+ import{join}from"node:path";
+ import{connect}from"node:net";
+ import{SERVE_POLICY_V1,appendServeEventV1,serveClassifyLineV1,type ServeEventV1}from"../🧮️core/🟦️.ts";
++import {deliverGuardedTreeSignalV1,refusedSignalTargetV1,type GuardPortsV1} from "../../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts";
+ 
+ /** 📜️ What the supervisor needs to own one launch; `launch.json` of the serve folder holds it for the detached process. */
+ export type ServeLaunchV1=Readonly<{name:string;argv:readonly string[];cwd:string;firstLogMs:number;readyMs:number;readyPattern?:string}>;
+@@ -23,11 +24,10 @@
+  });
+ }
+ 
+-/** 🪓️ Ends a process tree without any repo module (the child is a process group leader on POSIX; `taskkill /T /F` on Windows); the stronger owned-tree termination of repo is preferred when it loads. */
+-export function terminateServeTreeV1(pid:number):void{
+- if(!Number.isSafeInteger(pid)||pid<=0)return;
+- if(process.platform==="win32"){try{spawnSync("taskkill",["/pid",String(pid),"/T","/F"],{stdio:"ignore",windowsHide:true});}catch{}return;}
+- try{process.kill(-pid,"SIGKILL");}catch{try{process.kill(pid,"SIGKILL");}catch{}}
++/** 🪓️ Ends a process tree through the signal guard alone (the child is a process group leader on POSIX; `taskkill /T /F` on Windows); the stronger owned-tree termination of repo is preferred when it loads. */
++export function terminateServeTreeV1(pid:number,ports:GuardPortsV1=Object.freeze({})):void{
++ if((ports.platform??process.platform)!=="win32"){deliverGuardedTreeSignalV1(pid,"SIGKILL","serve tree ended",ports);return;}
++ if(!refusedSignalTargetV1(pid,"SIGKILL","serve tree ended",ports))try{spawnSync("taskkill",["/pid",String(pid),"/T","/F"],{stdio:"ignore",windowsHide:true});}catch{}
+ }
+ 
+ async function ownedTerminate():Promise<(pid:number)=>void>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🟦️.ts
+@@ -2,6 +2,7 @@
+ import {defineCatalogV1,textV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import catalogDocument from "./📖️texts/🔣️.json" with {type:"json"};
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
++import {deliverGuardedTreeSignalV1,refusedSignalTargetV1,type GuardPortsV1} from "../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts";
+ 
+ const catalog=defineCatalogV1(catalogDocument);
+ 
+@@ -66,11 +67,9 @@
+ export type LimitedJobV1=Readonly<{job:string;policy:JobLimitPolicyV1;limiter:JobLimiterV1;command:string;args:readonly string[];cwd?:string;environment?:Readonly<Record<string,string|undefined>>;stdio?:"inherit"|"ignore"|"pipe";signal?:AbortSignal;progress?:(usage:JobUsageV1&Readonly<{limitMegabytes:number}>)=>void;progressMilliseconds?:number;now?:()=>number;killTree?:(pid:number)=>void}>;
+ 
+ /** 🔪️ Kills a process tree: the process group on POSIX, the whole tree through `taskkill` on Windows. */
+-export function killJobTreeV1(pid:number):void{
+- try{
+-  if(process.platform==="win32")spawn("taskkill",["/pid",String(pid),"/t","/f"],{stdio:"ignore",windowsHide:true}).on("error",()=>undefined);
+-  else process.kill(-pid,"SIGKILL");
+- }catch{try{process.kill(pid,"SIGKILL");}catch{}}
++export function killJobTreeV1(pid:number,ports:GuardPortsV1=Object.freeze({})):void{
++ if((ports.platform??process.platform)!=="win32"){deliverGuardedTreeSignalV1(pid,"SIGKILL","job over its limit or cancelled",ports);return;}
++ if(!refusedSignalTargetV1(pid,"SIGKILL","job over its limit or cancelled",ports))try{spawn("taskkill",["/pid",String(pid),"/t","/f"],{stdio:"ignore",windowsHide:true}).on("error",()=>undefined);}catch{}
+ }
+ 
+ /** 🏃️ Runs one job under a limit; asynchronous, cancellable through the signal, with progress; an overrun ends as a `memory-exceeded` outcome of this job alone and never throws, whatever the kernel did to the process. */
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🧪️tests/🔪️kill-tree/🔣️.json
+@@ -0,0 +1,17 @@
++{
++ "version": 1,
++ "table": { "self": 777, "parent": 776, "grandparent": 775, "ownGroup": 770, "leader": 424242, "member": 515151, "gone": 616161 },
++ "rows": [
++  { "name": "zero is the own process group", "pid": 0, "tree": [], "code": "pid-reserved" },
++  { "name": "one negates to every process of the user", "pid": 1, "tree": [], "code": "pid-reserved" },
++  { "name": "minus one is every process of the user", "pid": -1, "tree": [], "code": "pid-reserved" },
++  { "name": "a fraction is not a process", "pid": 2.5, "tree": [], "code": "pid-reserved" },
++  { "name": "the sender is never ended", "pid": "self", "tree": [], "code": "self" },
++  { "name": "the parent is never ended", "pid": "parent", "tree": [], "code": "ancestor" },
++  { "name": "an earlier ancestor is never ended", "pid": "grandparent", "tree": [], "code": "ancestor" },
++  { "name": "the group of the sender is never ended", "pid": "ownGroup", "tree": [], "code": "group-own" },
++  { "name": "a leader ends with its group", "pid": "leader", "tree": ["-leader"], "code": null },
++  { "name": "a process that leads no group ends alone", "pid": "member", "tree": ["member"], "code": null },
++  { "name": "a leader that is gone leaves only its group", "pid": "gone", "tree": ["-gone"], "code": null }
++ ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧱️job-limits/🧪️tests/🔪️kill-tree/🟦️.test.ts
+@@ -0,0 +1,50 @@
++/** 🔪️ No tree kill ever signals the sender, its ancestry or every process of the user, and a group only through a proven leader; the cases are in `./🔣️.json`, the reserved numbers judged a second time by SQLite. Every signal goes to an injected port: no real process is touched. */
++import { expect, test } from "bun:test";
++import { Database } from "bun:sqlite";
++import cases from "./🔣️.json" with { type: "json" };
++import { deliverGuardedSignalV1, type GuardPortsV1 } from "../../../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts";
++import { killJobTreeV1 } from "../../🟦️.ts";
++import { killProcessTreeV1 } from "../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🧯️stall/🟦️.ts";
++import { terminateServeTreeV1 } from "../../../🛰️serve/🥾️supervisor/🟦️.ts";
++import { signalSidecarTreeV1 } from "../../../../../🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts";
++
++const names = cases.table, ids: Record<string, number> = { ...names, self: process.pid, parent: process.ppid };
++const row = (pid: number, parent: number, group: number) => ({ pid, parent, group, start: 1, uid: 1 });
++const table = [row(ids.self!, ids.parent!, ids.ownGroup!), row(ids.parent!, ids.grandparent!, ids.ownGroup!), row(ids.grandparent!, 1, ids.ownGroup!), row(ids.ownGroup!, 1, ids.ownGroup!), row(ids.leader!, ids.self!, ids.leader!), row(ids.member!, ids.self!, ids.leader!)];
++const value = (name: string | number): number => typeof name === "number" ? name : name.startsWith("-") ? -ids[name.slice(1)]! : ids[name]!;
++
++function recorder() {
++  const sent: number[] = [], lines: string[] = [];
++  const ports: GuardPortsV1 = { platform: "linux", table: () => table, self: () => ({ pid: ids.self!, uid: 1, ancestors: [ids.parent!, ids.grandparent!] }), send: target => { sent.push(target); }, journal: () => undefined, report: line => { lines.push(line); } };
++  return { sent, lines, ports };
++}
++
++const trees = {
++  job: (pid: number, ports: GuardPortsV1) => killJobTreeV1(pid, ports),
++  serve: (pid: number, ports: GuardPortsV1) => terminateServeTreeV1(pid, ports),
++  sidecar: (pid: number, ports: GuardPortsV1) => signalSidecarTreeV1(pid, "SIGKILL", ports),
++};
++
++for (const [name, end] of Object.entries(trees))
++  test(`the ${name} tree kill signals exactly what each case allows`, () => {
++    for (const each of cases.rows) {
++      const seen = recorder();
++      end(value(each.pid), seen.ports);
++      expect(seen.sent, each.name).toEqual(each.tree.map(value));
++      expect(seen.lines.map(line => /\(([a-z-]+)\)/u.exec(line)![1]), each.name).toEqual(each.code === null ? [] : [each.code, each.code]);
++    }
++  });
++
++test("a stalled tree skips every reserved row and ends the rest, leaf first", () => {
++  const seen = recorder(), oracle = new Database(":memory:").query("select ?1 > 1 and ?1 = cast(?1 as integer) and ?1 not in (?2, ?3) as allowed");
++  const pids = [ids.leader!, 0, 1, -1, 2.5, process.pid, process.ppid, ids.member!];
++  killProcessTreeV1(pids.map(pid => ({ pid, ppid: 0, state: "-", cpuSeconds: 0 })), "linux", seen.ports);
++  expect(seen.sent).toEqual([...pids].reverse().filter(pid => (oracle.get(pid, process.pid, process.ppid) as { allowed: number }).allowed === 1));
++});
++
++test("the minimal door refuses a group whose id is a process that does not lead it", () => {
++  const seen = recorder();
++  expect(deliverGuardedSignalV1(-ids.member!, "SIGKILL", "test", seen.ports)).toBe(false);
++  expect(deliverGuardedSignalV1(-ids.leader!, "SIGKILL", "test", seen.ports)).toBe(true);
++  expect(seen.sent).toEqual([-ids.leader!]);
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧷️sidecars/🟦️.ts
+@@ -8,6 +8,7 @@
+ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {processHolderAliveV1,signalRecordedProcessV1} from "../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ import {machinePathV1} from "../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
++import {deliverGuardedTreeSignalV1,refusedSignalTargetV1,type GuardPortsV1} from "../../../../../../🔨️modules/🏃️process/🪓️termination/🚦️guard/🟦️.ts";
+ import {rotateLogV1} from "../../🛡️resilience/🟦️.ts";
+ 
+ /** 🧷️ One child the replica daemon supervises, as the topology declares it: a script below `root` (`worktree`: the replicated checkout, `code`: the tree of the code this daemon runs, see `sidecarCodeRootV1`) with its arguments, the machines it runs on (`member`: every machine, `server`: the group server only) and what it needs (`platform-peer`: at least one other machine of the same platform has attested). */
+@@ -205,10 +206,9 @@
+ }
+ 
+ /** 🪓️ Signals a child and everything it started: on POSIX the child is its own process group leader (it was launched detached), so the signal goes to the whole group (`-pid`), which ends an install or compiler it left running instead of orphaning it with the locks it holds; on Windows `taskkill /T` ends the tree. Falls back to the single process when it is no group leader. */
+-export function signalSidecarTreeV1(pid:number,signal:NodeJS.Signals):void{
+- if(process.platform==="win32"){try{spawnSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],{stdio:"ignore",windowsHide:true});}catch{}return;}
+- try{process.kill(-pid,signal);return;}catch{}
+- try{process.kill(pid,signal);}catch{}
++export function signalSidecarTreeV1(pid:number,signal:NodeJS.Signals,ports:GuardPortsV1=Object.freeze({})):void{
++ if((ports.platform??process.platform)==="win32"){if(!refusedSignalTargetV1(pid,signal,"sidecar tree",ports))try{spawnSync("taskkill",["/PID",String(pid),"/T",...signal==="SIGKILL"?["/F"]:[]],{stdio:"ignore",windowsHide:true});}catch{}return;}
++ deliverGuardedTreeSignalV1(pid,signal,"sidecar tree",ports);
+ }
+ 
+ /** 🛑️ A child that never beat: `start-stalled no beat <n> s after start, bound <n> s` when it runs for the start deadline and no beat of its own (a declared record or its process beat) was written since it started (`beatMs` is the wall clock of the freshest one, `null` when none is readable); `undefined` otherwise. A pure function shared with the Rust twin through the fixture. */

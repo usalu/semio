@@ -4,7 +4,6 @@ extern crate semio_s_artifact_norm_en1991_checks as checks;
 extern crate semio_s_artifact_norm_en1991_model as model;
 extern crate semio_s_artifact_norm_en1991_scene_fields as fields;
 extern crate semio_s_plugin_norm_compliance as norm;
-extern crate semio_s_plugin_norm_mechanics as mechanics;
 extern crate semio_s_plugin_norm_structural_scene as scene;
 
 extern crate semio_s_artifact_norm_en1991_scene_registry as registry;
@@ -35,6 +34,8 @@ pub mod cases;
 pub mod wave3;
 #[path = "🧷️wave3-rows/🦀️.rs"]
 pub mod wave3_rows;
+#[path = "🚂rail-silo/🦀️.rs"]
+pub mod rail_silo;
 #[path = "🎞️tracks/🦀️.rs"]
 pub mod dynamics;
 #[path = "🕹️handles/🦀️.rs"]

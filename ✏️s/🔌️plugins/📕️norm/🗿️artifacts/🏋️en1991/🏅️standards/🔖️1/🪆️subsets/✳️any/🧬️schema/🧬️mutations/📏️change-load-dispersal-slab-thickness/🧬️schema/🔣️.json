@@ -31,6 +31,7 @@
     },
     "newSlabThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Slab thickness t_s",

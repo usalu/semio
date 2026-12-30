@@ -1,0 +1,19 @@
+# GPU skinning browser verification
+
+The texture-backed shader rendered two triangles with three sets of influences, different secondary joints, and one shared source material. Chromium WebGL2 reported 16 vertex attributes and one compiled triangle program; raster extents were [140, 157] and [145, 163], matching the independently calculated weighted translations. A point using one influence set rendered at x=[156, 163], matching its expected translation. The WebGL error was zero.
+
+The reproducible test is `skin-gpu-browser-check.ts`; run it from the workspace root with `repo tools exec --light bun -- <ticket>/skin-gpu-browser-check.ts`.
+
+With a directional light, a shadow-casting three-set triangle projected a shadow at x=[140, 158], matching its posed visible extent and leaving its original location clear. The same skin wrapper was applied to a `MeshDepthMaterial` with `RGBADepthPacking`; point-light shadows use the analogous `MeshDistanceMaterial`. Three copies the active surface material’s alpha, map, clipping, side and displacement settings into the custom shadow material during its shadow pass.
+
+The production `attachWorldSkinDraw` owner was then used directly: `sync(true)` installed depth and distance materials, and `dispose()` restored the original material and removed both overrides. The directional shadow covered x=[140, 157] with no WebGL error. A `LineSegments` object using three influence sets rendered at x=[143, 161], matching its independently calculated weighted position.
+
+The ambient-occlusion depth pass renders the original scene and its installed materials directly; it does not substitute a depth or normal material, so it retains the extended skin shader. A point light was also exercised through the stage owner’s `customDistanceMaterial`: the posed shadow covered x=[142, 162], the unposed location was clear, and WebGL reported no error.
+
+Chromium `WEBGL_lose_context` loss and restoration were tested on the same live rig, including both influence and bone textures. Before and after the restore the two raster bounds were identical: `[180, 140, 157]` and `[190, 145, 163]`; WebGL error was zero. Three’s renderer reinitializes its GL context on restoration and reuploads the retained texture data. This check covered redraw. The disposal check below exercised cleanup after restoration.
+
+For a forced 4×3×2 layered influence texture (three vertices, three sets), the WebGL2 raster exactly matched the ordinary 2D texture byte for byte. Retiring the test materials and textures synchronously within `webglcontextlost`, then recreating them from the original influence data on restoration, produced the same pixels and zero GL errors during draw and disposal. Directional and point-light shadows were also drawn through the layered texture and matched the established bounds. This exercises the resource lifecycle directly, not the full production stage.
+
+A separate exploratory round trip that kept textures alive across restoration rendered correctly but disposing those old textures afterwards produced `INVALID_OPERATION` (1282) in Three for both 2D and array textures; a texture created after restoration disposed cleanly. The committed browser check exercises the synchronous retirement lifecycle instead.
+
+The production `createRigStage` was also exercised with a real Chromium WebGL2 canvas, a forced 4-pixel maximum texture size, a three-set triangle, and a paused joint animation at time 0.5. Its shader used the layered variant; the stage retired posed geometry and material on context loss, rebuilt them after restoration, preserved the held pose at x=[176, 194] with byte-identical raster, and restored source geometry/material on release. Draw and release both reported GL error zero. The portable check is `skin-stage-recovery-browser-check.ts`.

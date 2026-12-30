@@ -54,6 +54,125 @@ impl OpeningState {
     }
 }
 
+impl OpeningState {
+    /// 📦️ Opens a portable or canonical archive under the existing native document owner.
+    pub fn start_native_archive_import(
+        &mut self, program: ProgramBridgeEntry, app: String, source_instance: u32,
+        folder: PathBuf, label: String, source: Option<PathBuf>,
+    ) -> bool {
+        if self.document_opening.as_ref().is_some_and(ShellDocumentOpening::running) || self.native_media_save.is_some() { return false; }
+        let (plugin_id, app_id) = (program.plugin_id.clone(), app.clone());
+        let cancel = CancelToken::root_now();
+        let worker_cancel = cancel.clone();
+        let progress = Arc::new(AtomicU8::new(0));
+        let worker_progress = progress.clone();
+        let pending = ShellDetached::spawn_io_waking(async move {
+            open_native_archive(program, app, source_instance, folder, source, worker_cancel, worker_progress).await
+                .map(ShellDocumentOpenAnswer::NativeFile).map_err(ProgramFault::from)
+        });
+        let mut opening = ShellDocumentOpening::new(label, ShellDocumentOpenPhase::Instantiating, plugin_id, app_id, None, Some(pending));
+        opening.cancel = Some(cancel);
+        opening.native_transfer_progress = progress;
+        self.document_opening = Some(opening);
+        true
+    }
+}
+
+async fn open_native_archive(
+    program: ProgramBridgeEntry, app: String, source_instance: u32, folder: PathBuf, source: Option<PathBuf>,
+    cancel: CancelToken, progress: Arc<AtomicU8>,
+) -> Result<Option<NativeOpenedFile>, String> {
+    use std::io::{Seek, SeekFrom};
+    if cancel.is_cancelled_now() { return Ok(None); }
+    let Some(path) = (match source {
+        Some(path) => Some(path),
+        None => ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["semio-archive"], false)).await.into_iter().next(),
+    }) else { return Ok(None); };
+    if cancel.is_cancelled_now() { return Ok(None); }
+    let (mut file, extent) = open_selected_file(&path, u64::MAX)?;
+    let mut magic = [0; 8];
+    let mut prefix = 0;
+    while prefix < magic.len() {
+        let count = file.read(&mut magic[prefix..]).map_err(|error| error.to_string())?;
+        if count == 0 { break; }
+        prefix += count;
+    }
+    file.seek(SeekFrom::Start(0)).map_err(|error| error.to_string())?;
+    let portable = prefix == magic.len() && is_portable_archive_magic(&magic);
+    let encoded = if portable {
+        match protocol::os_spr::portable::read_portable_canonical(&mut file, &|| cancel.is_cancelled_now()) {
+            Ok(bytes) => bytes, Err(_) if cancel.is_cancelled_now() => return Ok(None), Err(error) => return Err(error.to_string()),
+        }
+    } else {
+        if extent > protocol::os_spr::DOCUMENT_ARCHIVE_MAXIMUM_BYTES as u64 { return Err("archive-file.inadmissible-extent".into()); }
+        let mut bytes = Vec::with_capacity(extent as usize);
+        let mut page = [0; 65536];
+        loop {
+            if cancel.is_cancelled_now() { return Ok(None); }
+            let count = file.read(&mut page).map_err(|error| error.to_string())?;
+            if count == 0 { break; }
+            if bytes.len().saturating_add(count) > extent as usize { return Err("archive-file.source-changed".into()); }
+            bytes.extend_from_slice(&page[..count]);
+            progress.store((bytes.len() as u64 * 40 / extent) as u8, Ordering::Release);
+            semio_framework_async::yield_once().await;
+        }
+        if bytes.len() as u64 != extent { return Err("archive-file.source-changed".into()); }
+        bytes
+    };
+    if cancel.is_cancelled_now() { return Ok(None); }
+    progress.store(40, Ordering::Release);
+    let archive = protocol::os_spr::decode_document_archive_bytes(&encoded).await.map_err(|error| error.to_string())?;
+    let instance = program.create_app(&app).await.map_err(|error| error.to_string())?;
+    let mut opened = NativeOpenedFile { program, source_instance, instance, document_id: String::new(),
+        name: path.file_name().and_then(|name| name.to_str()).unwrap_or_default().to_owned(), folder, published: false };
+    if cancel.is_cancelled_now() { return Ok(None); }
+    opened.program.load_app_document_archive(instance, &archive).await.map_err(|error| error.to_string())?;
+    if cancel.is_cancelled_now() { return Ok(None); }
+    let owner = opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())?;
+    let document = owner.parent_document_id.as_deref().ok_or("archive-file.no-document-identity")?;
+    let roots = crate::native_archive_roots::read_archive_roots(&opened.program, &app, &owner, &archive, &cancel).await;
+    if cancel.is_cancelled_now() { return Ok(None); }
+    let roots = roots?;
+    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
+    let blobs = semio_framework_blob_folder::BlobFolder::in_folder(&opened.folder);
+    if portable {
+        let remaining = extent.saturating_sub(16 + encoded.len() as u64).max(1);
+        progress.store(50, Ordering::Release);
+        let restored = protocol::os_spr::portable::restore_portable_content(&mut file, &roots,
+            &mut |hash, bytes| blobs.write_content(bytes).map_err(|error| std::io::Error::other(error.to_string())).and_then(|address| {
+                if address == semio_framework_replication_mutation::address_text(&hash) { Ok(()) } else { Err(std::io::Error::other("archive-file.blob-address")) }
+            }),
+            &mut |hash| match blobs.read(&hash).map_err(|error| std::io::Error::other(error.to_string()))? {
+                semio_framework_blob_folder::BlobRead::Present(bytes) => Ok(Some(bytes)),
+                semio_framework_blob_folder::BlobRead::Pending => Ok(None),
+            }, &|| cancel.is_cancelled_now(), &mut |count, bytes| {
+                let consumed = (bytes + 4 * count).min(remaining);
+                progress.store(50 + (45 * consumed / remaining) as u8, Ordering::Release);
+            });
+        if cancel.is_cancelled_now() { return Ok(None); }
+        restored.map_err(|error| error.to_string())?;
+        if file.metadata().map_err(|error| error.to_string())?.len() != extent { return Err("archive-file.source-changed".into()); }
+    } else {
+        let links = roots.iter().map(semio_framework_replication_mutation::byte_link).collect::<Result<Vec<_>, _>>().map_err(|error| format!("archive-file.invalid-root: {error:?}"))?;
+        let links: Vec<_> = links.into_iter().map(|link| (link.hash, link.kind)).collect();
+        let staging = semio_framework_blob_folder::guest_staging();
+        let sources: Vec<_> = staging.iter().collect();
+        blobs.secure(&sources, &links, &|hash, kind, bytes| {
+            semio_framework_replication_mutation::byte_links(&semio_framework_replication_mutation::ByteTreeLink { hash, kind }, bytes).ok()
+                .map(|children| children.into_iter().map(|child| (child.hash, child.kind)).collect())
+        }, &|| cancel.is_cancelled_now(), &mut |_| {}, &mut std::collections::HashSet::new()).map_err(|error| error.to_string())?;
+    }
+    if cancel.is_cancelled_now() || opened.program.read_app_document_identity(instance).await.map_err(|error| error.to_string())? != owner { return Ok(None); }
+    let schema = opened.program.manifest.apps.iter().find(|candidate| candidate.id == app)
+        .map(|candidate| candidate.io.artifact_schema.as_str()).ok_or("archive-file.lost-declared-editor")?;
+    let storage = store_sync::sync::FolderEventLogStorage::new(opened.folder.clone());
+    storage.create_archive_if_absent(document, schema, &encoded).await.map_err(|error| error.to_string())?;
+    if cancel.is_cancelled_now() { return Ok(None); }
+    if !storage.archive_matches(document, &encoded, || cancel.is_cancelled_now()).map_err(|error| error.to_string())? { return Err("archive-file.archive-unverified".into()); }
+    opened.document_id = document.to_owned();
+    Ok(Some(opened))
+}
+
 async fn open_native_file(
     program: ProgramBridgeEntry, app: String, source_instance: u32, declaration: NativeMediaDeclaration,
     folder: PathBuf, source: Option<PathBuf>, cancel: CancelToken, progress: Arc<AtomicU8>,
@@ -209,4 +328,16 @@ pub fn native_local_documents() -> Option<PathBuf> {
     let root = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).filter(|path| path.is_absolute())
         .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")));
     root.filter(|path| path.is_absolute()).map(|path| path.join("semio/documents"))
+}
+
+fn is_portable_archive_magic(magic: &[u8; 8]) -> bool { magic == b"SEMIOAP1" }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn native_archive_detects_magic() {
+        assert!(super::is_portable_archive_magic(b"SEMIOAP1"));
+        assert!(!super::is_portable_archive_magic(b"SEMIOAP0"));
+        assert!(!super::is_portable_archive_magic(b"NOT-AP1!"));
+    }
 }

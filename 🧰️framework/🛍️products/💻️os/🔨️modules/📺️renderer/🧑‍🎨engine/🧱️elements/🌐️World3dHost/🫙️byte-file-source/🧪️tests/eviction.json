@@ -1,0 +1,9 @@
+{
+  "maxBytes": 34,
+  "maxEntries": 2,
+  "cases": [
+    { "bytes": 17, "seed": 11 },
+    { "bytes": 17, "seed": 12 },
+    { "bytes": 17, "seed": 13 }
+  ]
+}

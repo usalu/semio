@@ -1,0 +1,69 @@
+{
+  "choices": [
+    1792,
+    2304,
+    2560
+  ],
+  "selection": [
+    {
+      "minimum": 2304,
+      "maximum": 2560,
+      "reachable": 1792,
+      "selected": null
+    },
+    {
+      "minimum": 2304,
+      "maximum": 2560,
+      "reachable": 2303,
+      "selected": null
+    },
+    {
+      "minimum": 2304,
+      "maximum": 2560,
+      "reachable": 2304,
+      "selected": 2304
+    },
+    {
+      "minimum": 2304,
+      "maximum": 2560,
+      "reachable": 2559,
+      "selected": 2304
+    },
+    {
+      "minimum": 2304,
+      "maximum": 2560,
+      "reachable": 2560,
+      "selected": 2560
+    },
+    {
+      "minimum": 2304,
+      "maximum": 2304,
+      "reachable": 4096,
+      "selected": 2304
+    },
+    {
+      "minimum": 1792,
+      "maximum": 1792,
+      "reachable": 1791,
+      "selected": null
+    },
+    {
+      "minimum": 1792,
+      "maximum": 1792,
+      "reachable": 1792,
+      "selected": 1792
+    },
+    {
+      "minimum": 2560,
+      "maximum": 1792,
+      "reachable": 4096,
+      "error": true
+    },
+    {
+      "minimum": 1800,
+      "maximum": 2560,
+      "reachable": 4096,
+      "error": true
+    }
+  ]
+}

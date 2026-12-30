@@ -1,0 +1,50 @@
+edit	row	title_en	title_de	value_before	utilisation_before	status_before	value_after	utilisation_after	status_after
+	en1990.6.11b.beam-B1	Accidental combination	Außergewöhnliche Kombination	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.6.12b.beam-B1	Seismic combination	Erdbebenkombination	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.a14.basis.net-ratio.beam-B1	Declared limit L/n of w_net,fin	Angesetzte Grenze L/n von w_net,fin	0.0000	0.0000	UnverifiedBasis	0.0000	0.0000	UnverifiedBasis
+	en1990.a14.basis.vibration.beam-B1	Declared minimum natural frequency	Angesetzte Mindest-Eigenfrequenz	0.0000	0.0000	UnverifiedBasis	0.0000	0.0000	UnverifiedBasis
+	en1990.a14.basis.w3-ratio.beam-B1	Declared limit L/n of w3	Angesetzte Grenze L/n von w3	0.0000	0.0000	UnverifiedBasis	0.0000	0.0000	UnverifiedBasis
+	en1990.a14.deflection-w3.beam-B1	Variable-action deflection w3	Durchbiegung aus veränderlicher Einwirkung w3	0.0090	0.4500	UnverifiedBasis	0.0090	0.4500	UnverifiedBasis
+	en1990.a14.deflection.beam-B1	Net deflection w_net,fin = w1 + w2 + w3 − w_c	Enddurchbiegung w_net,fin = w1 + w2 + w3 − w_c	0.0180	0.7500	UnverifiedBasis	0.0180	0.7500	UnverifiedBasis
+	en1990.a14.frame-drift.beam-B1	Horizontal frame drift u ≤ H/n	Horizontale Rahmenverschiebung u ≤ H/n	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.a14.storey-drift.beam-B1	Horizontal storey drift u_i ≤ h/n	Horizontale Geschossverschiebung u_i ≤ h/n	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.a14.vibration.beam-B1	Vibration frequency	Schwingungsfrequenz	5.5000	0.5455	UnverifiedBasis	5.5000	0.5455	UnverifiedBasis
+	en1990.a2.bridge.beam-B1	Annex A2 bridge SLS	Anhang A2 Brücken-GZG	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.annex-b.dsl	Design supervision level vs RC	Entwurfsüberwachung gegenüber RC	2.0000	1.0000	UnverifiedBasis	2.0000	1.0000	UnverifiedBasis
+	en1990.annex-b.il	Inspection level vs RC	Ausführungsüberwachung gegenüber RC	2.0000	1.0000	UnverifiedBasis	2.0000	1.0000	UnverifiedBasis
+	en1990.annex-b.kfi-applied	K_FI applied to the unfavourable partial factors	K_FI auf die ungünstigen Teilsicherheitsbeiwerte angewendet	1.3500	0.0000	Info	1.3500	0.0000	Info
+	en1990.annex-b.rc-vs-cc	Reliability class derived from consequence class	Zuverlässigkeitsklasse aus Schadensfolgeklasse	0.0000	0.0000	UnverifiedBasis	0.0000	0.0000	UnverifiedBasis
+	en1990.annex-c.beta	Target reliability index β	Zielwert des Zuverlässigkeitsindex β	3.8500	0.9870	UnverifiedBasis	3.8500	0.9870	UnverifiedBasis
+	en1990.e10.material.beam-B1	Design value of a material property	Bemessungswert einer Materialeigenschaft	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.e11.geometry.beam-B1	Design value of a geometrical quantity	Bemessungswert einer geometrischen Größe	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.e12.analysis.beam-B1	Analysis model against α_cr	Berechnungsmodell gegenüber α_cr	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.e90.04.durability-period.case-durability	Durability – Period the durability measures must cover [a]	Dauerhaftigkeit – Zeitraum der Dauerhaftigkeitsmaßnahmen [a]	50.0000	0.0000	Info	50.0000	0.0000	Info
+	en1990.equ.destab.beam-B1	EQU equilibrium: net destabilising effect	EQU Gleichgewicht: resultierende destabilisierende Wirkung	163750.0000	0.9097	UnverifiedBasis	163750.0000	0.9097	UnverifiedBasis
+	en1990.equ.stab.beam-B1	EQU equilibrium: stabilising capacity	EQU Gleichgewicht: stabilisierende Kapazität	181750.0000	0.8337	UnverifiedBasis	181750.0000	0.8337	UnverifiedBasis
+	en1990.fat.beam-B1	Fatigue limit state: range of the frequent combination	Ermüdungsgrenzzustand: Schwingbreite der häufigen Kombination	0.0000	0.0000	NotApplicable	0.0000	0.0000	NotApplicable
+	en1990.geo.beam-B1.6.10	GEO Eq. 6.10 – Fundamental combination	GEO Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	181750.0000	0.7270	UnverifiedBasis
+	en1990.geo.beam-B1.set-c	GEO set C	GEO Satz C	141250.0000	0.5650	UnverifiedBasis	141250.0000	0.5650	UnverifiedBasis
+	en1990.sls.beam-B1.6.14b	SLS characteristic combination	GZG charakteristische Kombination	122500.0000	0.4900	UnverifiedBasis	122500.0000	0.4900	UnverifiedBasis
+	en1990.sls.beam-B1.6.15b	SLS frequent combination	GZG häufige Kombination	83000.0000	0.3320	UnverifiedBasis	83000.0000	0.3320	UnverifiedBasis
+	en1990.sls.beam-B1.6.16b	SLS quasi-permanent combination	GZG quasi-ständige Kombination	75000.0000	0.3000	UnverifiedBasis	75000.0000	0.3000	UnverifiedBasis
+	en1990.str.beam-B1.6.10	STR Eq. 6.10 – Fundamental combination	STR Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	181750.0000	0.7270	UnverifiedBasis
+	en1990.table-2.1.design-working-life	Design working life Table 2.1	Nutzungsdauer Tabelle 2.1	50.0000	1.0000	UnverifiedBasis	50.0000	1.0000	UnverifiedBasis
+variables[id=Q-office].qk = 100000	en1990.equ.destab.beam-B1	EQU equilibrium: net destabilising effect	EQU Gleichgewicht: resultierende destabilisierende Wirkung	163750.0000	0.9097	UnverifiedBasis	253750.0000	1.4097	Fail
+variables[id=Q-office].qk = 100000	en1990.equ.stab.beam-B1	EQU equilibrium: stabilising capacity	EQU Gleichgewicht: stabilisierende Kapazität	181750.0000	0.8337	UnverifiedBasis	271750.0000	1.2466	Fail
+variables[id=Q-office].qk = 100000	en1990.geo.beam-B1.6.10	GEO Eq. 6.10 – Fundamental combination	GEO Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	271750.0000	1.0870	Fail
+variables[id=Q-office].qk = 100000	en1990.geo.beam-B1.set-c	GEO set C	GEO Satz C	141250.0000	0.5650	UnverifiedBasis	219250.0000	0.8770	UnverifiedBasis
+variables[id=Q-office].qk = 100000	en1990.sls.beam-B1.6.14b	SLS characteristic combination	GZG charakteristische Kombination	122500.0000	0.4900	UnverifiedBasis	182500.0000	0.7300	UnverifiedBasis
+variables[id=Q-office].qk = 100000	en1990.sls.beam-B1.6.15b	SLS frequent combination	GZG häufige Kombination	83000.0000	0.3320	UnverifiedBasis	113000.0000	0.4520	UnverifiedBasis
+variables[id=Q-office].qk = 100000	en1990.sls.beam-B1.6.16b	SLS quasi-permanent combination	GZG quasi-ständige Kombination	75000.0000	0.3000	UnverifiedBasis	93000.0000	0.3720	UnverifiedBasis
+variables[id=Q-office].qk = 100000	en1990.str.beam-B1.6.10	STR Eq. 6.10 – Fundamental combination	STR Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	271750.0000	1.0870	Fail
+members[id=beam-B1].span = 4	en1990.a14.deflection-w3.beam-B1	Variable-action deflection w3	Durchbiegung aus veränderlicher Einwirkung w3	0.0090	0.4500	UnverifiedBasis	0.0090	0.6750	UnverifiedBasis
+members[id=beam-B1].span = 4	en1990.a14.deflection.beam-B1	Net deflection w_net,fin = w1 + w2 + w3 − w_c	Enddurchbiegung w_net,fin = w1 + w2 + w3 − w_c	0.0180	0.7500	UnverifiedBasis	0.0180	1.1250	Fail
+reliabilityClass = RC3	en1990.annex-b.dsl	Design supervision level vs RC	Entwurfsüberwachung gegenüber RC	2.0000	1.0000	UnverifiedBasis	2.0000	1.5000	UnverifiedBasis
+reliabilityClass = RC3	en1990.annex-b.il	Inspection level vs RC	Ausführungsüberwachung gegenüber RC	2.0000	1.0000	UnverifiedBasis	2.0000	1.5000	UnverifiedBasis
+reliabilityClass = RC3	en1990.annex-b.kfi-applied	K_FI applied to the unfavourable partial factors	K_FI auf die ungünstigen Teilsicherheitsbeiwerte angewendet	1.3500	0.0000	Info	1.4850	0.0000	Info
+reliabilityClass = RC3	en1990.annex-c.beta	Target reliability index β	Zielwert des Zuverlässigkeitsindex β	3.8500	0.9870	UnverifiedBasis	3.8500	1.1169	Fail
+reliabilityClass = RC3	en1990.equ.destab.beam-B1	EQU equilibrium: net destabilising effect	EQU Gleichgewicht: resultierende destabilisierende Wirkung	163750.0000	0.9097	UnverifiedBasis	181925.0000	1.0107	Fail
+reliabilityClass = RC3	en1990.equ.stab.beam-B1	EQU equilibrium: stabilising capacity	EQU Gleichgewicht: stabilisierende Kapazität	181750.0000	0.8337	UnverifiedBasis	199925.0000	0.9171	UnverifiedBasis
+reliabilityClass = RC3	en1990.geo.beam-B1.6.10	GEO Eq. 6.10 – Fundamental combination	GEO Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	201925.0000	0.8077	UnverifiedBasis
+reliabilityClass = RC3	en1990.geo.beam-B1.set-c	GEO set C	GEO Satz C	141250.0000	0.5650	UnverifiedBasis	157375.0000	0.6295	UnverifiedBasis
+reliabilityClass = RC3	en1990.str.beam-B1.6.10	STR Eq. 6.10 – Fundamental combination	STR Gl. 6.10 – Grundkombination	181750.0000	0.7270	UnverifiedBasis	201925.0000	0.8077	UnverifiedBasis

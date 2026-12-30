@@ -2,11 +2,11 @@
 
 use super::config::GltfViewConfig;
 use super::view::{concealed_of, folded_of, isolated_of, PRESETS, VIEW_CHOICES};
-use super::{cache, entity_index, outline, text, DOMAIN, GRANULARITY};
+use super::{cache, entity_id, entity_index, outline, text, DOMAIN, GRANULARITY};
 use semio_plugin::plugin_app_close_prelude::{InputKind, Trigger};
 use semio_plugin::{tree_item_desc, tree_item_with_action, ActionFactory, BuiltNode, Buildable, HasBase, HasChildren, PanelTreeBuilder, PluginAssemblyError, TreeWindows, UiAssemblyResult, UiText};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::GltfSeverity;
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::GltfSnapshot;
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfJson, GltfSnapshot};
 use semio_ui_contract as ui;
 use semio_ui_locale::Locale;
 
@@ -103,14 +103,22 @@ fn every_outliner_control_has_an_accessible_name() {
 
 /// 🌳️ The outliner: search and folding, the scene and node tree, then the document's resources. Rows select in the shared domain; only the visible window of rows is built.
 #[expect(clippy::too_many_arguments, reason = "the document, its view, and the window it is drawn in")]
-pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewConfig, selected: &[String], windows: &TreeWindows<'_>, locale: Locale, controller: &'static str, editable: bool) -> UiAssemblyResult<BuiltNode> {
+pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewConfig, windows: &TreeWindows<'_>, locale: Locale, controller: &'static str, editable: bool) -> UiAssemblyResult<BuiltNode> {
     let folded = if config.query.trim().is_empty() { folded_of(config, document_id, snapshot.document.nodes.len()) } else { Vec::new() };
     let concealed = concealed_of(config, &snapshot.document, document_id);
     let mut rows = outline::node_rows(&snapshot.document, &[], &folded, locale);
     rows.iter_mut().for_each(|row| row.hidden = entity_index(&row.id, "node").is_some_and(|index| concealed.contains(&index)));
     let rows = outline::search(rows, &config.query);
     let resources = outline::search(outline::resource_rows(&snapshot.document, locale), &config.query);
+    let multiple_scenes = !editable && snapshot.document.scenes.len() > 1;
+    let preview = super::view::preview_scene(&snapshot.document, config, document_id);
+    let shown = preview.or_else(|| semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::scene_assembly::shown_scene(&snapshot.document));
+    let show_scene = |value: &str| ActionFactory::new(controller).action("gltfSetViewOption", Some(map_of(&[("option", "scene"), ("value", value)])?));
     let row = |row: &outline::OutlineRow| {
+        if let Some(index) = entity_index(&row.id, "scene").filter(|_| multiple_scenes) {
+            let subtitle = if shown == Some(index) { text(locale, "Current scene", "Aktuelle Szene") } else { text(locale, "Preview scene", "Szenenvorschau") };
+            return tree_item_with_action(&row.id, label(&row.name)?, Some(subtitle.to_string()), show_scene(&row.id)?);
+        }
         let indent = "\u{2003}".repeat(row.depth.min(24));
         let hidden = if row.hidden { format!(" · {}", text(locale, "hidden", "ausgeblendet")) } else { String::new() };
         let fold = if !row.children { "" } else if row.collapsed { "▸ " } else { "▾ " };
@@ -125,6 +133,9 @@ pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewCon
         builder.try_build().map_err(|_| full())
     };
     let mut tools = vec![filter_row("gltf-outliner.search", text(locale, "Search", "Suchen"), &config.query, controller, "gltfSearch")?];
+    if multiple_scenes && preview.is_some() {
+        tools.push(tree_item_with_action("gltf-outliner.default-scene", label(text(locale, "Show document default scene", "Standardszene des Dokuments anzeigen"))?, None, show_scene("")?)?);
+    }
     let isolate = if isolated_of(config, document_id, snapshot.document.nodes.len()).is_empty() { ("Isolate selection", "Auswahl isolieren") } else { ("Leave isolation", "Isolierung beenden") };
     for (action, en, de) in [("gltfExpandAll", "Expand all", "Alle ausklappen"), ("gltfCollapseAll", "Collapse all", "Alle einklappen"), ("gltfToggleHidden", "Hide or show selection", "Auswahl ein- oder ausblenden"), ("gltfToggleIsolate", isolate.0, isolate.1), ("gltfShowAll", "Show all", "Alle einblenden")] {
         tools.push(tree_item_with_action(format!("gltf-outliner.action:{action}"), label(text(locale, en, de))?, None, ActionFactory::new(controller).action(action, None)?)?);
@@ -135,7 +146,6 @@ pub fn outliner(snapshot: &GltfSnapshot, document_id: &str, config: &GltfViewCon
         .section("gltf-outliner.view", Some(label(text(locale, "View", "Ansicht"))?), false, semio_plugin::ui_node_list(view_rows(snapshot, config, locale, controller)?.into_iter().map(Ok))?)?
         .window_section(windows, "gltf-outliner.nodes", Some(label(nodes_title)?), true, &rows, row)?
         .window_section(windows, "gltf-outliner.resources", Some(label(text(locale, "Resources", "Ressourcen"))?), false, &resources, row)?
-        .selected(selected.iter().filter(|id| entity_index(id, "node").is_some()).cloned())?
         .interaction_domain(controller, DOMAIN)?;
     if editable {
         tree = tree.drop_action(ActionFactory::new(controller).action("gltfReparentNode", None)?.0);
@@ -173,12 +183,75 @@ fn control_row(id: &str, caption: &str, mut child: BuiltNode) -> UiAssemblyResul
     ui::tree_item(caption).try_id(id).map_err(|_| full())?.try_child(child).map_err(|_| full())?.try_build().map_err(|_| full())
 }
 
-/// 👗️ The material variants a select can offer: the first thirty with short names, and the chosen one.
-fn variant_options<'a>(variants: &'a [String], chosen: &str, locale: Locale) -> Vec<(&'a str, &'a str)> {
-    let mut options = vec![("", text(locale, "Own materials", "Eigene Materialien"))];
-    let short = |name: &&String| name.len() <= 200;
-    options.extend(variants.iter().filter(short).take(30).chain(variants.iter().filter(short).skip(30).filter(|name| name.as_str() == chosen)).map(|name| (name.as_str(), name.as_str())));
+/// 👗️ The bounded page and the current choice if it is outside that page.
+fn variant_options(variants: &[GltfJson], page: usize, selected: Option<usize>, locale: Locale) -> Vec<(String, String)> {
+    use super::view::{variant_label, VARIANT_PAGE_SIZE};
+    let start = (page - 1) * VARIANT_PAGE_SIZE;
+    let range = start..(start + VARIANT_PAGE_SIZE).min(variants.len());
+    let retained = selected.filter(|index| !range.contains(index));
+    let mut options = vec![(String::new(), text(locale, "Own materials", "Eigene Materialien").to_string())];
+    options.extend(range.chain(retained).map(|index| {
+        let caption = variant_label(&variants[index]).unwrap_or_else(|| text(locale, "Variant", "Variante"));
+        let prefix = format!("{}. ", index + 1);
+        let caption = clipped(caption, 200 - prefix.len());
+        (entity_id("variant", index), prefix + caption)
+    }));
     options
+}
+
+fn variant_rows(snapshot: &GltfSnapshot, config: &GltfViewConfig, locale: Locale, controller: &'static str) -> UiAssemblyResult<Vec<BuiltNode>> {
+    use super::view::{selected_variant, variant_pages, variants};
+    let variants = variants(&snapshot.document);
+    if variants.is_empty() {
+        return Ok(Vec::new());
+    }
+    let pages = variant_pages(variants.len());
+    let page = (config.variant_page as usize).clamp(1, pages);
+    let selected = selected_variant(&snapshot.document, &config.variant);
+    let options = variant_options(variants, page, selected, locale);
+    let choices: Vec<(&str, &str)> = options.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect();
+    let chosen = selected.map(|index| entity_id("variant", index)).unwrap_or_default();
+    let mut rows = vec![select_row("variant", text(locale, "Material variant", "Materialvariante"), &chosen, &choices, controller)?];
+    if pages > 1 {
+        let caption = format!("{} ({page}/{pages})", text(locale, "Variant page", "Variantenseite"));
+        rows.push(input_row("gltf-view.variantPage", &caption, InputKind::Number, &page.to_string(), controller, "gltfSetViewOption", Some(map_of(&[("option", "variantPage")])?))?);
+        for (target, edge, en, de) in [(page - 1, "previous", "Previous variants", "Vorherige Varianten"), (page + 1, "next", "Next variants", "Nächste Varianten")] {
+            if (1..=pages).contains(&target) {
+                let bound = map_of(&[("option", "variantPage"), ("value", &target.to_string())])?;
+                rows.push(tree_item_with_action(format!("gltf-view.variantPage.{edge}"), label(text(locale, en, de))?, None, ActionFactory::new(controller).action("gltfSetViewOption", Some(bound))?)?);
+            }
+        }
+    }
+    Ok(rows)
+}
+
+#[cfg(test)]
+#[test]
+fn variant_choice_pages_keep_the_selected_original_index() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("🧪️tests/variant-pages.json")).unwrap();
+    let count = fixture["count"].as_u64().unwrap() as usize;
+    let shared = fixture["shared"].as_str().unwrap();
+    let long = fixture["long"].as_str().unwrap().repeat(fixture["repeat"].as_u64().unwrap() as usize);
+    let variants: Vec<GltfJson> = (0..count).map(|at| {
+        let name = match at {
+            0 | 31 => shared.to_string(),
+            64 => long.clone(),
+            _ => format!("Finish {at}"),
+        };
+        GltfJson::Object(vec![("name".to_string(), GltfJson::String(name))])
+    }).collect();
+    let locale = Locale::En;
+    for page in fixture["pages"].as_array().unwrap() {
+        let index = page["page"].as_u64().unwrap() as usize;
+        let selected = page["selected"].as_u64().map(|value| value as usize);
+        let options = variant_options(&variants, index, selected, locale);
+        assert_eq!(options.len(), page["options"].as_u64().unwrap() as usize);
+        assert_eq!(options[1].0, page["first"].as_str().unwrap());
+        assert_eq!(options.last().unwrap().0, page["last"].as_str().unwrap());
+        let refs: Vec<_> = options.iter().map(|(id, name)| (id.as_str(), name.as_str())).collect();
+        select_row("variant", "Material variant", &options.last().unwrap().0, &refs, "gltf").expect("fits the select");
+    }
 }
 
 /// 👓️ The view controls: shading, lighting, tone mapping, projection, variant, exposure, grid, framing and view presets.
@@ -188,10 +261,7 @@ fn view_rows(snapshot: &GltfSnapshot, config: &GltfViewConfig, locale: Locale, c
         let options: Vec<(&str, &str)> = VIEW_CHOICES.iter().filter(|row| row.0 == option).map(|(_, value, en, de)| (*value, text(locale, en, de))).collect();
         rows.push(select_row(option, text(locale, en, de), if chosen.is_empty() { default } else { chosen }, &options, controller)?);
     }
-    let variants = super::view::variant_names(&snapshot.document);
-    if !variants.is_empty() {
-        rows.push(select_row("variant", text(locale, "Material variant", "Materialvariante"), clipped(&config.variant, 200), &variant_options(&variants, &config.variant, locale), controller)?);
-    }
+    rows.extend(variant_rows(snapshot, config, locale, controller)?);
     let (action, args) = ActionFactory::new(controller).action("gltfSetViewOption", Some(map_of(&[("option", "exposure")])?))?;
     let slider = ui::slider(if config.exposure > 0.0 { config.exposure } else { 1.0 }).min(0.1).max(4.0).step(0.05).precision(2).try_id("gltf-view.exposure.input").map_err(|_| full())?;
     let slider = match args {
@@ -218,7 +288,7 @@ fn view_rows(snapshot: &GltfSnapshot, config: &GltfViewConfig, locale: Locale, c
 
 /// 🩺️ Statistics of the document and every finding, most severe first.
 pub fn findings(snapshot: &GltfSnapshot, revision: Option<cache::Revision>, windows: &TreeWindows<'_>, locale: Locale, controller: &'static str) -> UiAssemblyResult<BuiltNode> {
-    let assembly = cache::assembly(snapshot, revision);
+    let assembly = cache::assembly(snapshot, revision, None);
     let counts = assembly.statistics.clone();
     let statistics: Vec<(&str, u64)> = vec![
         (text(locale, "Nodes", "Knoten"), counts.nodes as u64),

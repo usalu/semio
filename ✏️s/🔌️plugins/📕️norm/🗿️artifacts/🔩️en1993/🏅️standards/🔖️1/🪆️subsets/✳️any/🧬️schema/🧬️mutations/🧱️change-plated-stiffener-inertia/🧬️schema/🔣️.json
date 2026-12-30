@@ -31,6 +31,7 @@
     },
     "newStiffenerInertia": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stiffener second moment I_sl",

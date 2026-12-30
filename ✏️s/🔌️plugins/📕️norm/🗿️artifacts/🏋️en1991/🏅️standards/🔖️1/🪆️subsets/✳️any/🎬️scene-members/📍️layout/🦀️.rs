@@ -142,7 +142,7 @@ impl Band {
 pub fn bands_of(d: &En1991Snapshot) -> (Vec<Band>, f64, f64) {
     let carriageway = d.bridge_lane_width.max(0.0);
     if d.bridge_lanes.is_empty() {
-        let (count, lane_width, remaining) = super::checks::part_2::notional_lanes(carriageway);
+        let (count, lane_width, remaining) = checks::part_2::notional_lanes(carriageway);
         let bands = (1..=count).map(|k| { let y0 = FOOTWAY + f64::from(k - 1) * lane_width; Band { number: k, id: format!("bridge:lane-{k}"), derived: true, y0, y1: y0 + lane_width } }).collect();
         return (bands, remaining, FOOTWAY + f64::from(count) * lane_width);
     }

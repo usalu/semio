@@ -1,0 +1,180 @@
+{
+  "cases": [
+    {
+      "name": "all owned premises",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": true
+    },
+    {
+      "name": "missing issuedByPrepare",
+      "facts": {
+        "issuedByPrepare": false,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing releaseOriginal",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": false,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing originMatches",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": false,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing fullDigestMatches",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": false,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing managedHold",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": false,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing productComplete",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": false,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing locksSettled",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": false,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing closureMatches",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": false,
+        "inputCaptured": true,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing inputCaptured",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": false,
+        "unchangedAfter": true
+      },
+      "accept": false
+    },
+    {
+      "name": "missing unchangedAfter",
+      "facts": {
+        "issuedByPrepare": true,
+        "releaseOriginal": true,
+        "originMatches": true,
+        "fullDigestMatches": true,
+        "managedHold": true,
+        "productComplete": true,
+        "locksSettled": true,
+        "closureMatches": true,
+        "inputCaptured": true,
+        "unchangedAfter": false
+      },
+      "accept": false
+    }
+  ]
+}

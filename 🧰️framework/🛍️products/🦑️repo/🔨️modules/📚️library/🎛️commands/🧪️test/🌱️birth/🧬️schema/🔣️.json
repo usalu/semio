@@ -73,6 +73,14 @@
             "exact": false
           }
         ],
+        "componentExport": {
+          "prefix": [
+            "components",
+            "export-model"
+          ],
+          "operands": 3,
+          "profile": "release"
+        },
         "activationRequest": {
           "prefix": [
             "dev",

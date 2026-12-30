@@ -1,0 +1,51 @@
+[
+  {
+    "name": "initial result",
+    "offered": "a",
+    "held": null,
+    "source": "current",
+    "expect": true
+  },
+  {
+    "name": "second operation",
+    "offered": "b",
+    "held": "a",
+    "source": "current",
+    "expect": true
+  },
+  {
+    "name": "duplicate retains active row",
+    "offered": "a",
+    "held": "a",
+    "source": "current",
+    "expect": false
+  },
+  {
+    "name": "foreign result rejected",
+    "offered": "b",
+    "held": "a",
+    "source": "foreign",
+    "expect": false
+  },
+  {
+    "name": "clear with active report",
+    "offered": "",
+    "held": "a",
+    "source": "current",
+    "expect": true
+  },
+  {
+    "name": "clear after revision change",
+    "offered": "",
+    "held": "a",
+    "source": "foreign",
+    "expect": true
+  },
+  {
+    "name": "malformed result rejected",
+    "offered": "?",
+    "held": null,
+    "source": "current",
+    "expect": false
+  }
+]

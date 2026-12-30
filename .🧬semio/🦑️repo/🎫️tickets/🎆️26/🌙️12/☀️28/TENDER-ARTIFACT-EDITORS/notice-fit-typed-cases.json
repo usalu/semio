@@ -1,0 +1,13 @@
+[
+  {"name":"CRLF and blank paragraph fit three rows","text":"A\r\n\r\nB","bounds":[40,60],"inset":[0,0,40,60],"columns":1,"gutter":0,"expected":"fit"},
+  {"name":"CRLF and blank paragraph exceed two rows","text":"A\r\n\r\nB","bounds":[40,40],"inset":[0,0,40,40],"columns":1,"gutter":0,"expected":"overflow"},
+  {"name":"trailing newline consumes blank row","text":"A\n","bounds":[40,20],"inset":[0,0,40,20],"columns":1,"gutter":0,"expected":"overflow"},
+  {"name":"empty text fits one row in native checker","text":"","bounds":[40,20],"inset":[0,0,40,20],"columns":1,"gutter":0,"expected":"fit"},
+  {"name":"zero inset refuses empty native notice","text":"","bounds":[40,20],"inset":[0,0,0,0],"columns":1,"gutter":0,"expected":"overflow"},
+  {"name":"one wide glyph exactly fits","text":"m","bounds":[10.1,20],"inset":[0,0,10.1,20],"columns":1,"gutter":0,"expected":"fit"},
+  {"name":"one wide glyph exceeds column","text":"m","bounds":[10,20],"inset":[0,0,10,20],"columns":1,"gutter":0,"expected":"overflow"},
+  {"name":"decomposed accent occupies second native line","text":"Á","bounds":[10,20],"inset":[0,0,10,20],"columns":1,"gutter":0,"expected":"overflow"},
+  {"name":"two column clipped inset fits twelve digits","text":"111111111111","bounds":[72,59],"inset":[8,10,80,60],"columns":2,"gutter":12,"expected":"fit"},
+  {"name":"two column clipped inset overflows fifteen digits","text":"111111111111111","bounds":[72,59],"inset":[8,10,80,60],"columns":2,"gutter":12,"expected":"overflow"},
+  {"name":"gutter consumes whole width","text":"A","bounds":[12,20],"inset":[0,0,12,20],"columns":2,"gutter":12,"expected":"overflow"}
+]

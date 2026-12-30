@@ -1,0 +1,7 @@
+# Folder durable receipt repair
+
+The original two focused suites independently reproduced seven failures (`20261229T221038581Z-63851-ema9ty`), with no direct IndexedDbDouble imports. Their archive-application tests expected an obsolete edit-coverage payload; the current receipt proves application only, and the peer-edits owner separately joins stored IDs to the exact applied archive digest. The stale application tests were migrated to matching client/receipt, cancellation, unavailable and replaced-owner behavior. The successor peer suite had a missing neutral JSON fixture, now supplied with valid, duplicate and malformed evidence vectors.
+
+The folder settlement owner had a real missing event: released mutations were retired without notifying the renderer recovery owner. It now captures exact mutation identities before ownership removal, validates and chunks the bounded schema roster, and sends only the released entries before retirement; a refused send leaves ownership for retry. A stale test also failed to install its state in the live artifact registry; the fixture now installs and removes it. Tests cover no premature retirement, late edits, exact identity and retry, and exclusion of hub-held edits.
+
+The two requested suites and peer successor pass together: `20261229T221548411Z-74659-dlb49s`, 12 tests and 42 assertions. No browser or native build was launched. This is not a folder ABA guard or a durable Checks journal.

@@ -35,6 +35,11 @@ impl Host {
         self.blob_request_retained(wake, move |req| Effect::BlobLoad { req, hash })
     }
 
+    /// 📖️ Issues one range against the mounted document; the host independently checks custody.
+    pub fn current_byte_range_retained(&self, request: CurrentByteRangeRequest, wake: Waker) -> Result<(RequestId, SharedRequestReceiver), Fault> {
+        self.blob_request_retained(wake, move |req| Effect::CurrentByteRange { req, operation: request.operation, generation: request.generation, revision: request.revision, url: request.url, offset: request.offset, length: request.length })
+    }
+
     fn blob_request_retained(&self, wake: Waker, build: impl FnOnce(RequestId) -> Effect) -> Result<(RequestId, SharedRequestReceiver), Fault> {
         let mut id = RequestId(0);
         let receiver = match &self.backend {
@@ -47,10 +52,21 @@ impl Host {
     }
 }
 
+/// 📏️ One range requested by the original mounted command.
+pub struct CurrentByteRangeRequest {
+    pub operation: u64,
+    pub generation: u64,
+    pub revision: [u8; 32],
+    pub url: String,
+    pub offset: u64,
+    pub length: u32,
+}
+
 /// 🧾️ What one transfer asks of the host. The owned input leaves its slot only when the request is admitted.
 pub enum BlobOrder<'a> {
     Write { media_type: MediaType, bytes: &'a mut Option<Vec<u8>> },
     Load { hash: &'a mut Option<String> },
+    CurrentRange { request: &'a mut Option<CurrentByteRangeRequest> },
 }
 
 /// 📬️ One request and its reply, from [`Self::send`] through [`Self::settle`] and [`Self::reply`] to [`Self::close`].
@@ -83,9 +99,11 @@ impl BlobTransfer {
         let moved = match &order {
             BlobOrder::Write { bytes, .. } => bytes.as_ref().map(Vec::capacity),
             BlobOrder::Load { hash } => hash.as_ref().map(String::capacity),
+            BlobOrder::CurrentRange { request } => request.as_ref().map(|request| request.url.capacity()),
         }
         .ok_or_else(|| ValueError::invariant("blob transfer input is absent"))?;
-        let demand = RetirementDemand { copy_bytes: size_of::<Option<SharedRequestReceiver>>(), capacity_bytes: SharedRequestReceiver::admission_capacity_bytes(), release_bytes: moved, depth: 1, ..Default::default() };
+        let input_copy = if matches!(&order, BlobOrder::CurrentRange { .. }) { size_of::<Option<CurrentByteRangeRequest>>() } else { 0 };
+        let demand = RetirementDemand { copy_bytes: size_of::<Option<SharedRequestReceiver>>() + input_copy, capacity_bytes: SharedRequestReceiver::admission_capacity_bytes(), release_bytes: moved, depth: 1, ..Default::default() };
         if cx.is_cancelled() || cx.should_yield() || !cx.retained_work_can_enter(demand) {
             return Ok(false);
         }
@@ -93,6 +111,7 @@ impl BlobTransfer {
         let (request, receiver) = match order {
             BlobOrder::Write { media_type, bytes } => host.blob_write_retained(media_type, bytes.take().unwrap_or_default(), wake),
             BlobOrder::Load { hash } => host.blob_load_retained(hash.take().unwrap_or_default(), wake),
+            BlobOrder::CurrentRange { request } => host.current_byte_range_retained(request.take().ok_or_else(|| ValueError::invariant("byte range request is absent"))?, wake),
         }
         .map_err(|_| ValueError::invariant("blob request was refused"))?;
         self.request = Some(request);
@@ -131,7 +150,7 @@ impl BlobTransfer {
             return if retiring.terminal_is_empty() { Ok(fixed(size_of::<Option<ControlledRetirement<Reply>>>())) } else { retiring.next_demand(body) };
         }
         if self.reply.is_some() {
-            return Ok(fixed(size_of::<Option<Reply>>() + size_of::<Option<ControlledRetirement<Reply>>>()));
+            return Ok(fixed(size_of::<Option<Reply>>() + size_of::<Option<ControlledRetirement<Reply>>>())); 
         }
         Ok(Default::default())
     }

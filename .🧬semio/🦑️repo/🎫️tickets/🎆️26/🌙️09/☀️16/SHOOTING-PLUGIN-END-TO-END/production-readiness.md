@@ -50,3 +50,27 @@ The editor run used the test program compiled at 10:35, in a copy of which the o
 | DXF | structure and entity count read; no CAD program opened it in this round |
 | Phone held sideways | the movable Search button covers a part of the drawing |
 | "Copy drawing" shares its icon with another command | fixed in the source, needs the next component build |
+
+
+## Installed build at 14:02 UTC
+
+The local Pages checkout holds 1,515 verified files and 173,345,896 bytes. It includes the mobile Search reserve and the corrected DXF table handles and ownership. The checkout is available for its owner to commit and push. Its prior Git HEAD, CNAME, and README were verified after placement.
+
+- All 18 Chromium journeys passed against the accepted bytes. The drawing host and Search controls remain disjoint in portrait and landscape, including with Search open.
+- WebKit passed the real Forest GLB picker, canvas and drawing updates, and SVG export.
+- Chromium reopened the same decoded drawing through Import Document and two Open file routes using the files produced by the real archive and local document exporters.
+- ezdxf read the actual 324,938-byte export with 2,102 LINE entities, zero audit errors and zero repairs.
+- Stock Firefox rendered the default drawing. Full Firefox import coverage remains pending. In stock headless automation both attached and detached native pickers cancelled in a minimal standalone page, and the managed Firefox binary failed before application load while opening its profile.
+- The installed optimized component is the one used in the earlier release. The compiled clipboard glyph and refreshed source receipt depend on the final Wasm link.
+
+The run IDs and integrity checks are recorded in [the active release record](../../../🌙️07/☀️23/GET-SHOOTING-WORKING-END-TO-END/📝️native-site-active-build.md). The measured timings above refer to the earlier local release and test environment.
+
+
+## Current verified Pages release at 15:04 UTC
+
+The checkout holds the refreshed 1,515-file, 173,345,924-byte release, including the newly linked clipboard glyph. Its package receipt, optimized Wasm, Git status and separate physical Chromium startup and mobile smoke were verified. The accepted bytes passed all 18 Chromium journeys, the WebKit picker and export, Firefox DOM-drop import and export, the independent DXF audit, and byte-exact Chromium Bridge recovery. The checkout is ready for its owner to commit and push. The [release handoff](../../../🌙️07/☀️23/GET-SHOOTING-WORKING-END-TO-END/production-release.md) records current scope and remaining test boundaries.
+
+
+## Current verified Pages release at 16:10 UTC
+
+The checkout now holds receipt `59aa7f7be7e5d336b5c1509e097d3b08180ca6b65e2af4e3069d27f7a7729802`, with 1,515 checked files and 173,346,449 bytes. The latest transaction updated three entry pages. The app’s detailed startup notice now takes over from the earlier generic progress card as soon as the program download begins. The strict throttled check passed on the installed Pages working tree. Explicit cancel and in-app retry, all 18 Chromium journeys, WebKit and stock Firefox import, two exact backup recovery modes and an independent fresh DXF audit passed on the shipped bytes. Physical startup and mobile Search smoke also passed. Local checkout evidence and remaining native framework verification are in the [release handoff](../../../🌙️07/☀️23/GET-SHOOTING-WORKING-END-TO-END/production-release.md).

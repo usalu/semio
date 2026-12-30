@@ -1,0 +1,1065 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts
+@@ -1,3 +1,5 @@
++import {PROCESS_TEXTS_V1} from "../../../📖️texts/🟦️.ts";
++import {sayV1} from "../../🗣️language/📣️progress/🟦️.ts";
+ import {processWriterAliveV1,recordWrittenMsV1} from "../../../🔖️identity/🟦️.ts";
+ import {sendRecordedSignalV1} from "../../../🪓️termination/🟦️.ts";
+ import {requireDirectoryCapacityWriterV1} from "./📋️rows/🟦️.ts";
+@@ -456,6 +458,15 @@
+  return formatHostCapacityV1(language,"waiting",{seconds,operation:request.operation,reason:describeHostReasonV1(language,reason as Exclude<HostReasonV1,"fits"|"reduced"|"override"|"shrunk"|"lent"|"backfilled">),need,spare,available:host.availableMegabytes,held:evaluation.unrealizedMegabytes,taken,lane:evaluation.laneMegabytes?formatHostCapacityV1(language,"waitingLane",{megabytes:evaluation.laneMegabytes}):"",charge:evaluation.chargedMegabytes?formatHostCapacityV1(language,"waitingCharge",{megabytes:evaluation.chargedMegabytes}):"",budget,short:(mine.reason==="memory"&&need>spare?formatHostCapacityV1(language,"waitingShort",{megabytes:need-spare}):"")+(mine.reason==="memory"&&least>evaluation.reachableMegabytes?formatHostCapacityV1(language,"waitingUnreachable",{reachable:Math.max(0,Math.floor(evaluation.reachableMegabytes))}):""),floor:evaluation.floorMegabytes,load:host.load===null?"n/a":host.load,running,ahead:position,behind:describeHostBlockersV1(language,hostBlockersV1(policy,ledger,waiters,evaluation,request.id,nowMs))});
+ }
+ 
++let wardenUnsaid="";
++/** 🚨️ Ensures the host warden and, when the admission goes on without one, says so once per reason in both languages: an import that fails or a start that failed. */
++export async function ensureWardenOrSayV1(load:()=>Promise<Readonly<{ensureHostWardenV1:()=>Readonly<{reason:string;detail?:string}>}>>=()=>import("../🛡️warden/🔁️loop/🟦️.ts"),warn:(reason:string)=>void=reason=>{sayV1(PROCESS_TEXTS_V1,"warden.unavailable",{reason},"warn");}):Promise<void>{
++ let reason:string|undefined;
++ try{const answer=(await load()).ensureHostWardenV1();if(answer.reason==="failed")reason=answer.detail;}catch(error){reason=String((error as Error)?.message??error).split("\n")[0];}
++ if(reason===undefined||reason===wardenUnsaid)return;
++ wardenUnsaid=reason;warn(reason);
++}
++
+ /** 🚪️ Admits one operation against the whole machine and runs its body under the grant: it waits in a fair machine-wide queue with progress lines and cancellation, reserves memory and cores while the body runs and always gives them back. A nested invocation runs its body under an inherited grant at once, with the plan the holder carried and its jobs and cores (for a quiet grant those of the full request, never the quiet row's single job: a forecast changes what a run reserves, never what it may use); it never grows a quiet grant itself, an executor of the run asks when work has to run (`requestHostCapacityUpgradeV1`).
+  * A request that carries `queuedSinceMs` queues at that time (at most `queuedSinceMaximumMilliseconds` back), keeping the place of an earlier admission of the same caller.
+  * An alternate admission may return a continuation on a waiting progress tick. The gate removes its waiter before calling that continuation. With `immediate` the request never waits: a verdict other than admit (or a hold of the warden) removes its waiter and throws the refusal `hostCapacityNotAdmittedV1` recognises, so idle work leaves the queue to real builds. */
+@@ -470,8 +481,7 @@
+   const sizing=request.quiet===true?options.upgrade!:request,plan=planHostCapacityV1(policy,{totalMegabytes:1048576},sizing,sizing.preferredJobs);
+   return body(Object.freeze({id:request.id,jobs:plan.jobs,cpu:plan.cpu,reservedMegabytes:0,plan,inherited:false,adopted:false,bypassed:true,environment:Object.freeze({})}));
+  }
+- const wardenModule=options.directory===undefined?await import("../🛡️warden/🔁️loop/🟦️.ts").catch(()=>undefined):undefined;
+- if(wardenModule!==undefined)try{wardenModule.ensureHostWardenV1();}catch{}
++ if(options.directory===undefined)await ensureWardenOrSayV1();
+  const inheritedId=environment[protocol.grantEnvironment];
+  if(inheritedId!==undefined&&!new RegExp(schema.definitions.Grant.properties.id.pattern,"u").test(inheritedId))throw hostCapacityErrorV1("inheritedIdentifier",{},environment);
+  requireDirectoryCapacityWriterV1(options.directory);
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts
+@@ -469,7 +469,7 @@
+ }
+ 
+ /** 🗣️ A plain message of the catalogue in a language (`started`, `stopped`, `locked`, `left`, `observeOnly`). */
+-export function formatHostWardenNoticeV1(language:"en"|"de",name:"started"|"stopped"|"locked"|"left"|"pauseIneffective"|"observeOnly"|"hazard"|"helpless",values:Readonly<Record<string,string|number>>={}):string{
++export function formatHostWardenNoticeV1(language:"en"|"de",name:"started"|"stopped"|"locked"|"left"|"pauseIneffective"|"observeOnly"|"noLockTaken"|"hazard"|"helpless",values:Readonly<Record<string,string|number>>={}):string{
+  return fill(MESSAGES[language][name],values);
+ }
+ 
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🟦️.ts
+@@ -1,67 +1,37 @@
+-import {REPO_LIGHT_WARDEN_DOORS_V1,REPO_QUIET_WARDEN_DOORS_V1} from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
+-/** ⌨️ The entry of the host warden (it starts in the workspace when the directory it was started from no longer exists: 2026-12-10, a successor died on `process.cwd()` and left the host unguarded): `bun 🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). The mode is `observe` with the argument, else the content of `warden/mode` (`observe` or `enforce`), else the authored `defaultMode` of the policy.
+- * @see ../🔁️loop/🟦️.ts */
+-import buildPolicy from "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+-import capacitySchema from "../../🧬️schema/🔣️.json" with {type:"json"};
+-import {dirname,join} from "node:path";
+-import {setTimeout as sleep} from "node:timers/promises";
+-import {readProcessStartV1} from "../../../../🔖️identity/🟦️.ts";
+-import {readLinuxProcessOwnerV1} from "../../../../🔖️identity/🐧️linux/🟦️.ts";
++import {readFileSync,renameSync,writeFileSync} from "node:fs";
++import {relative,sep} from "node:path";
+ import {fileURLToPath} from "node:url";
+-import {readHostCapacityPolicyV1} from "../../📏️decision/🟦️.ts";
+-import {sayV1} from "../../../🗣️language/📣️progress/🟦️.ts";
+-import {PROCESS_TEXTS_V1} from "../../../../📖️texts/🟦️.ts";
+-import {HOST_WARDEN_POLICY_V1,HOST_WARDEN_TABLES_V1,hostWardenMemoryPolicyV1} from "../🟦️.ts";
+-import {awaitHostWardenRecoveryV1,runExplicitHostWardenRecoveryV1} from "../🤝️recovery/🟦️.ts";
+-import {awaitWardenSuccessorV1,wardenSuccessorChannelV1} from "../🤝️handover/🟦️.ts";
+-import {readWardenLockV1} from "../📖️process/🟦️.ts";
+-import {defaultHostWardenPortsV1,hostWardenCodeDigestV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1,wardenProcessStartV1} from "../🔁️loop/🟦️.ts";
++import {sealedCauseV1,sealedStartsV1} from "../../../../🛫️sealed-start/🟦️.ts";
++import launch from "./🚀️launch/🔣️.json" with {type:"json"};
+ 
+-const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
+-for(const name of["SIGTERM","SIGINT"] as const)process.on(name,()=>controller.abort());
+-process.on("SIGHUP",()=>undefined);
+-if(argv[0]==="--recover"){
+- const result=await runExplicitHostWardenRecoveryV1(argv.slice(1),controller.signal);
+- process.stdout.write(result+"\n");process.exit(result==="replaced"?0:75);
++type Runtime=typeof import("./🎛️runtime/🟦️.ts");
++const workspace=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
++
++const say=(note:keyof typeof launch.texts.en,values:Readonly<Record<string,string>>={}):string=>{
++ const text=(["en","de"] as const).map(language=>launch.texts[language][note].replace(/\{(\w+)\}/gu,(_all,key:string)=>values[key]??"")).join(" / ");
++ process.stderr.write(`${new Date().toISOString()} warden launcher: ${text}\n`);
++ return text;
++};
++
++/** 📝️ Leaves the refusal in the start record of the caller, so that the next admission reports it. */
++const refuse=(reason:string):void=>{
++ const record=process.env[launch.startRecordEnvironment];
++ if(record===undefined)return;
++ try{writeFileSync(record+".next",JSON.stringify({...JSON.parse(readFileSync(record,"utf8")),reason:reason.slice(0,launch.maximumReasonCharacters)}));renameSync(record+".next",record);}catch{}
++};
++
++/** ⌨️ The entry of the host warden. It imports only the system, the choice of a sealed snapshot and its own texts; the warden itself is `🎛️runtime` beside it, taken from the live tree and, only when that does not load, from the newest sealed snapshot that does.
++ * @see ../🧪️tests/🚀️launcher/🟦️.test.ts */
++if(import.meta.main){
++ let live:Runtime|undefined,reason="";
++ try{live=await import("./🎛️runtime/🟦️.ts");}catch(error){reason=sealedCauseV1(error,launch.maximumReasonCharacters);}
++ if(live)await live.runHostWardenV1({workspace});
++ say("unloadable",{reason});
++ const file=[...relative(workspace,import.meta.dir).split(sep),...launch.runtime.split("/")].join("/");
++ for await(const {module,digest} of sealedStartsV1<Runtime>({root:workspace,file,snapshots:launch.snapshots,seal:launch.seal,run:launch.run,maximumReasonCharacters:launch.maximumReasonCharacters,pass:(note,values)=>{say(note,values);}})){
++  say("sealed",{digest});
++  await module.runHostWardenV1({workspace,sealed:{digest}});
++ }
++ refuse(say("none",{reason}));
++ process.exit(launch.refusedExitCode);
+ }
+-const recovery=argv[0]==="--recovery-candidate",recoveredMode=recovery&&argv.length===2?await awaitHostWardenRecoveryV1(argv[1]!,controller.signal):undefined;
+-if(recovery&&recoveredMode===undefined)process.exit(75);
+-
+-const directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
+-const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity);
+-const ports=defaultHostWardenPortsV1({hostPolicy,observe:recoveredMode==="observe"||argv.includes("--observe"),...directory===undefined?{}:{directory}});
+-let handedCode:string|undefined;
+-if(handoverAt>=0){
+- const lock=join(ports.directory,HOST_WARDEN_POLICY_V1.lockFile);
+- handedCode=await awaitWardenSuccessorV1(argv[handoverAt+1]??"",HOST_WARDEN_POLICY_V1.handoverWaitMilliseconds,{
+-  pid:process.pid,now:Date.now,parent:()=>process.ppid,birth:process.platform==="linux"?readLinuxProcessOwnerV1:readProcessStartV1,startOf:wardenProcessStartV1,source:hostWardenCodeDigestV1,
+-  lock:()=>readWardenLockV1(lock),
+-  ...wardenSuccessorChannelV1(),
+-  sleep:(ms,signal)=>sleep(ms,undefined,{signal}),
+-  reportRefusal:(stage,reason)=>process.stderr.write(`[warden] successor refused stage=${stage} reason=${reason} / Nachfolger abgelehnt Phase=${stage} Grund=${reason}\n`),
+- },controller.signal);
+- if(handedCode===undefined)process.exit(75);
+-}
+-
+-const home=process.env.HOME??process.env.USERPROFILE??"",workspace=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
+-const here=(()=>{try{return process.cwd();}catch{process.chdir(workspace);return workspace;}})();
+-const within=withinAt>=0?Number(argv[withinAt+1]):undefined,observe=recoveredMode==="observe"||argv.includes("--observe");
+-const createWatermark=async()=>{
+- try{
+-  const{createRealDiskWatermarkV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
+-  const{verifiedRepoDispatcherV1,publishDiskWatermarkDispatcherV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
+-  const{nativeRepoLayoutV1}=await import("../../../../../../🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs");
+-  const dispatcher=verifiedRepoDispatcherV1(process.env,()=>{try{return nativeRepoLayoutV1(process.platform,home,process.env.LOCALAPPDATA??"").executable;}catch{return undefined;}});
+-  publishDiskWatermarkDispatcherV1(ports.directory,dispatcher);
+-  if(dispatcher===undefined)sayV1(PROCESS_TEXTS_V1,"warden.dispatcher-missing",{},"warn");
+-  const{SEMIO_REPO_BINARY:_stale,...inherited}=process.env;
+-  const environment={...inherited,...dispatcher===undefined?{}:{SEMIO_REPO_BINARY:dispatcher},[capacitySchema.definitions.Protocol.const.directoryEnvironment]:dirname(ports.directory)};
+-  return createRealDiskWatermarkV1({workspace,wardenDirectory:ports.directory,environment});
+- }catch(error){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:String((error as Error)?.message??error).split("\n")[0]!},"warn");return undefined;}
+-};
+-const result=await runHostWardenLoopV1({ports,hostPolicy,policy:{...HOST_WARDEN_POLICY_V1,...hostWardenMemoryPolicyV1(hostPolicy)},
+- doors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},
+- signal:controller.signal,exclusiveStart:recovery||handedCode!==undefined,code:handedCode,createWatermark,
+- prefixes:[here+"/",...home?[home+"/"]:[]],within,
+- successor:(owner,code,deadline,onFailure)=>spawnHostWardenSuccessorV1({owner,code,deadline,onFailure,observe,directory,within})});
+-void result;process.exit(0);
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🎛️runtime/🟦️.ts
+@@ -0,0 +1,76 @@
++import {REPO_LIGHT_WARDEN_DOORS_V1,REPO_QUIET_WARDEN_DOORS_V1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts";
++import buildPolicy from "../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
++import capacitySchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
++import {dirname,join,relative} from "node:path";
++import {setTimeout as sleep} from "node:timers/promises";
++import {readProcessStartV1} from "../../../../../🔖️identity/🟦️.ts";
++import {readLinuxProcessOwnerV1} from "../../../../../🔖️identity/🐧️linux/🟦️.ts";
++import {fileURLToPath} from "node:url";
++import {readHostCapacityPolicyV1} from "../../../📏️decision/🟦️.ts";
++import {sayV1} from "../../../../🗣️language/📣️progress/🟦️.ts";
++import {PROCESS_TEXTS_V1} from "../../../../../📖️texts/🟦️.ts";
++import {HOST_WARDEN_ENTRY_V1,HOST_WARDEN_POLICY_V1,HOST_WARDEN_TABLES_V1,hostWardenMemoryPolicyV1} from "../../🟦️.ts";
++import {awaitHostWardenRecoveryV1,runExplicitHostWardenRecoveryV1} from "../../🤝️recovery/🟦️.ts";
++import {awaitWardenSuccessorV1,wardenSuccessorChannelV1} from "../../🤝️handover/🟦️.ts";
++import {readWardenLockV1} from "../../📖️process/🟦️.ts";
++import {defaultHostWardenPortsV1,hostWardenCodeDigestV1,runHostWardenLoopV1,spawnHostWardenSuccessorV1,wardenProcessStartV1} from "../../🔁️loop/🟦️.ts";
++
++/** 🛰️ What the launcher passes in: the worktree the warden guards and, when the live code did not load, the sealed snapshot this module comes from. Neither is derived from the path of this file. */
++export type HostWardenStartV1=Readonly<{workspace:string;sealed?:Readonly<{digest:string}>}>;
++
++/** 🛡️ Runs the host warden of one process: `bun ⌨️main/🟦️.ts [--observe] [--directory <host capacity directory>] [--within <pid>]` runs the loop with the real machine until it has no subject for a while, its sources changed or it is terminated (SIGTERM and SIGINT resume everything it suspended, then end it). A warden that runs from a seal carries the digest of the live sources, so it hands over only when those change, and leaves the disk watermark alone.
++ * @see ../../🔁️loop/🟦️.ts
++ * @see ../../🧪️tests/🚀️launcher/🟦️.test.ts */
++export async function runHostWardenV1({workspace,sealed}:HostWardenStartV1):Promise<never>{
++ const argv=process.argv.slice(2),directoryAt=argv.indexOf("--directory"),handoverAt=argv.indexOf("--handover"),withinAt=argv.indexOf("--within"),controller=new AbortController();
++ for(const name of["SIGTERM","SIGINT"] as const)process.on(name,()=>controller.abort());
++ process.on("SIGHUP",()=>undefined);
++ const ownRoot=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!,loopDirectory=join(workspace,relative(ownRoot,fileURLToPath(new URL("../../🔁️loop/",import.meta.url)))),sources=()=>hostWardenCodeDigestV1(workspace,loopDirectory),main=join(loopDirectory,HOST_WARDEN_ENTRY_V1);
++ if(argv[0]==="--recover"){
++  const result=await runExplicitHostWardenRecoveryV1(argv.slice(1),controller.signal,{main,workspace,source:sources});
++  process.stdout.write(result+"\n");process.exit(result==="replaced"?0:75);
++ }
++ const recovery=argv[0]==="--recovery-candidate",recoveredMode=recovery&&argv.length===2?await awaitHostWardenRecoveryV1(argv[1]!,controller.signal,sources):undefined;
++ if(recovery&&recoveredMode===undefined)process.exit(75);
++
++ const directory=directoryAt>=0?argv[directoryAt+1]!:undefined;
++ const hostPolicy=readHostCapacityPolicyV1((buildPolicy as unknown as {hostCapacity:unknown}).hostCapacity);
++ const ports=defaultHostWardenPortsV1({hostPolicy,observe:recoveredMode==="observe"||argv.includes("--observe"),...directory===undefined?{}:{directory}});
++ let handedCode:string|undefined;
++ if(handoverAt>=0){
++  const lock=join(ports.directory,HOST_WARDEN_POLICY_V1.lockFile);
++  handedCode=await awaitWardenSuccessorV1(argv[handoverAt+1]??"",HOST_WARDEN_POLICY_V1.handoverWaitMilliseconds,{
++   pid:process.pid,now:Date.now,parent:()=>process.ppid,birth:process.platform==="linux"?readLinuxProcessOwnerV1:readProcessStartV1,startOf:wardenProcessStartV1,source:sources,
++   lock:()=>readWardenLockV1(lock),
++   ...wardenSuccessorChannelV1(),
++   sleep:(ms,signal)=>sleep(ms,undefined,{signal}),
++   reportRefusal:(stage,reason)=>process.stderr.write(`[warden] successor refused stage=${stage} reason=${reason} / Nachfolger abgelehnt Phase=${stage} Grund=${reason}\n`),
++  },controller.signal);
++  if(handedCode===undefined)process.exit(75);
++ }
++
++ const home=process.env.HOME??process.env.USERPROFILE??"";
++ const here=(()=>{try{return process.cwd();}catch{process.chdir(workspace);return workspace;}})();
++ const within=withinAt>=0?Number(argv[withinAt+1]):undefined,observe=recoveredMode==="observe"||argv.includes("--observe");
++ const currentSources=():string|undefined=>{try{return sources();}catch{return undefined;}};
++ const createWatermark=async()=>{
++  if(sealed){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:`sealed code ${sealed.digest} / versiegelter Code ${sealed.digest}`},"warn");return undefined;}
++  try{
++   const{createRealDiskWatermarkV1}=await import("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
++   const{verifiedRepoDispatcherV1,publishDiskWatermarkDispatcherV1}=await import("../../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts");
++   const{nativeRepoLayoutV1}=await import("../../../../../../../🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs");
++   const dispatcher=verifiedRepoDispatcherV1(process.env,()=>{try{return nativeRepoLayoutV1(process.platform,home,process.env.LOCALAPPDATA??"").executable;}catch{return undefined;}});
++   publishDiskWatermarkDispatcherV1(ports.directory,dispatcher);
++   if(dispatcher===undefined)sayV1(PROCESS_TEXTS_V1,"warden.dispatcher-missing",{},"warn");
++   const{SEMIO_REPO_BINARY:_stale,...inherited}=process.env;
++   const environment={...inherited,...dispatcher===undefined?{}:{SEMIO_REPO_BINARY:dispatcher},[capacitySchema.definitions.Protocol.const.directoryEnvironment]:dirname(ports.directory)};
++   return createRealDiskWatermarkV1({workspace,wardenDirectory:ports.directory,environment});
++  }catch(error){sayV1(PROCESS_TEXTS_V1,"warden.disk-watermark-unavailable",{reason:String((error as Error)?.message??error).split("\n")[0]!},"warn");return undefined;}
++ };
++ const result=await runHostWardenLoopV1({ports,hostPolicy,policy:{...HOST_WARDEN_POLICY_V1,...hostWardenMemoryPolicyV1(hostPolicy)},
++  doors:REPO_LIGHT_WARDEN_DOORS_V1,tables:{...HOST_WARDEN_TABLES_V1,never:[...HOST_WARDEN_TABLES_V1.never,...REPO_QUIET_WARDEN_DOORS_V1]},
++  signal:controller.signal,exclusiveStart:recovery||handedCode!==undefined,code:handedCode??(sealed?currentSources():undefined),sources,workspaces:[workspace],createWatermark,
++  prefixes:[here+"/",...home?[home+"/"]:[]],within,
++  successor:(owner,code,deadline,onFailure)=>spawnHostWardenSuccessorV1({owner,code,deadline,onFailure,observe,directory,within,workspace,main})});
++ void result;return process.exit(0);
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🚀️launch/🔣️.json
+@@ -0,0 +1,32 @@
++{
++  "version": 1,
++  "runtime": "🎛️runtime/🟦️.ts",
++  "run": "runHostWardenV1",
++  "snapshots": [
++    ".cache",
++    "f",
++    "k"
++  ],
++  "seal": "sealed.json",
++  "startRecordEnvironment": "SEMIO_WARDEN_START_RECORD",
++  "maximumReasonCharacters": 300,
++  "refusedExitCode": 75,
++  "texts": {
++    "en": {
++      "unloadable": "The live code of the host warden does not load ({reason}).",
++      "sealed": "The host warden starts from the sealed code snapshot {digest}; the disk watermark stays off.",
++      "missing": "The sealed code snapshot {digest} is passed over: it does not hold {file}.",
++      "changed": "The sealed code snapshot {digest} is passed over: {file} differs from its seal.",
++      "broken": "The sealed code snapshot {digest} is passed over: it does not load ({reason}).",
++      "none": "No sealed code snapshot holds a host warden that loads; this machine has no warden until the live code loads again ({reason})."
++    },
++    "de": {
++      "unloadable": "Der Live-Code des Host-Wächters lässt sich nicht laden ({reason}).",
++      "sealed": "Der Host-Wächter startet aus dem versiegelten Codestand {digest}; der Platten-Wasserstand bleibt aus.",
++      "missing": "Der versiegelte Codestand {digest} wird übergangen: ihm fehlt {file}.",
++      "changed": "Der versiegelte Codestand {digest} wird übergangen: {file} weicht von seinem Siegel ab.",
++      "broken": "Der versiegelte Codestand {digest} wird übergangen: er lässt sich nicht laden ({reason}).",
++      "none": "Kein versiegelter Codestand enthält einen ladbaren Host-Wächter; diese Maschine hat keinen Wächter, bis der Live-Code wieder lädt ({reason})."
++    }
++  }
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts
+@@ -81,6 +81,7 @@
+ export type HostWardenLoopResultV1=Readonly<{reason:"idle"|"code"|"signal"|"locked"|"limit";ticks:number;counters:Readonly<{suspended:number;resumed:number;cancelled:number}>}>;
+ 
+ const POLICY=HOST_WARDEN_POLICY_V1;
++const WARDEN_START_RECORD_ENVIRONMENT_V1="SEMIO_WARDEN_START_RECORD";
+ const OWN_WORKSPACE=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
+ const WARDEN_SOURCE_INVENTORY_V1="../🧬️schema/🔣️.json";
+ const WARDEN_DIGEST_LIMITS_V1=wardenSourceSchema.definitions.SourceDigestPolicy.const;
+@@ -616,10 +617,11 @@
+   }
+   return 0;
+  };
+- if(options.signal?.aborted||options.exclusiveStart&&(!selfStart||options.code!==undefined&&hostWardenCodeDigestV1()!==options.code))return done("signal",0,{suspended:0,resumed:0,cancelled:0});
++ if(options.signal?.aborted||options.exclusiveStart&&(!selfStart||options.code!==undefined&&(options.sources===undefined?hostWardenCodeDigestV1():await options.sources())!==options.code))return done("signal",0,{suspended:0,resumed:0,cancelled:0});
+  mkdirSync(directory,{recursive:true});
+  const locked=tryLock();
+  if(locked!==undefined){for(const language of["en","de"] as const)ports.write(formatHostWardenNoticeV1(language,"locked",{pid:locked}));return done("locked",0,{suspended:0,resumed:0,cancelled:0});}
++ rmSync(join(directory,policy.startRecordFile),{force:true});
+  let watermark=options.watermark;
+  const reported=new Set<string>(),counters={suspended:0,resumed:0,cancelled:0,ticks:0},suspended=new Map<string,Record1>(),since=new Map<string,number>(),lastAlarms:HostWardenAlarmV1[]=[],durations:number[]=[],costs:number[]=[],announced=new Set<string>(),marks:{wall:number;cpu:number}[]=[{wall:performance.now(),cpu:(process.cpuUsage().user+process.cpuUsage().system)/1000}];
+  let candidate:Readonly<{code:string;deadline:number;state:{offer?:ReturnType<typeof successorOfferV1>;done:boolean}}> | undefined,handoverRetryAt=0;
+@@ -950,14 +952,14 @@
+ /** 🤝️ Starts one successor and offers it to the loop: the child shares a private IPC channel with this process only, its readiness is the closed receipt of the exact lock `owner` and source `code` (`warden-ready-v1`, accepted by {@link createWardenOfferV1} while the child is alive, before `deadline`), and the bounded release is sent over the same channel. A failure of the child before its receipt (it could not start, exited, stayed silent until the deadline or replied nothing valid) is reported once through `onFailure` with the exact child pid.
+  * @see ../🤝️handover/🟦️.ts
+  * @see ../🧪️tests/🤝️handover-diagnostic/🟦️.test.ts */
+-export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;within?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number)=>void}>):WardenOfferV1|undefined{
++export function spawnHostWardenSuccessorV1(options:Readonly<{owner:WardenOwnerV1;code:string;deadline:number;directory?:string;observe?:boolean;main?:string;workspace?:string;within?:number;onFailure?:(reason:HostWardenHandoverFailureV1,pid?:number)=>void}>):WardenOfferV1|undefined{
+  let log:number|undefined,child:ReturnType<typeof spawn>|undefined,timer:ReturnType<typeof setTimeout>|undefined,ready=false,armed=false,cancelled=false,reported=false;
+  const fail=(reason:HostWardenHandoverFailureV1):void=>{if(reported||armed||cancelled)return;reported=true;try{options.onFailure?.(reason,child?.pid);}catch{}};
+  try{
+   const directory=hostWardenDirectoryV1(options.directory);mkdirSync(directory,{recursive:true});
+   log=openSync(join(directory,POLICY.logFile),"a");
+   const main=options.main??fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,import.meta.url)),args=[main,"--handover",JSON.stringify({parent:options.owner.pid,start:options.owner.start,code:options.code,deadline:options.deadline}),...options.directory===undefined?[]:["--directory",options.directory],...options.observe?["--observe"]:[],...options.within===undefined?[]:["--within",String(options.within)]];
+-  child=spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",log,log,"ipc"],windowsHide:true});
++  child=spawn(process.execPath,args,{cwd:options.workspace??OWN_WORKSPACE,detached:true,stdio:["ignore",log,log,"ipc"],windowsHide:true});
+   const spawned=child;
+   if(spawned.pid===undefined){fail("spawn-error");return undefined;}
+   spawned.unref();
+@@ -976,6 +978,10 @@
+ }
+ 
+ let digestMemory:string|undefined;
++/** 🧾️ The one record of a start that no warden has answered yet: the attempts so far, when the last was made, whether its process ended and what it said. Taking the lock removes it. */
++type WardenStartV1=Readonly<{attempts:number;atMs:number;ended?:boolean;reason?:string}>;
++const readWardenStartV1=(path:string):WardenStartV1|undefined=>{try{const value=JSON.parse(readFileSync(path,"utf8")) as WardenStartV1;return Number.isSafeInteger(value.attempts)&&typeof value.atMs==="number"?value:undefined;}catch{return undefined;}};
++const writeWardenStartV1=(path:string,value:WardenStartV1):void=>{try{writeFileSync(path+"."+process.pid,JSON.stringify(value));renameSync(path+"."+process.pid,path);}catch{}};
+ const ensured=new Map<string,Readonly<{atMs:number;reason:"running"|"replacing";owner?:Readonly<{stamp:string;pid:number}>}>>();
+ 
+ /** 🔐️ The process that holds the lock of the warden, `0` when none does: the recorded process is alive and either records no birth or was born as recorded, so a reused process id never keeps a lock.
+@@ -984,8 +990,9 @@
+  return lock.pid>0&&probe.alive(lock.pid)&&(lock.start===""||probe.start(lock.pid)===lock.start)?lock.pid:0;
+ }
+ 
+-/** 🚀️ Ensures the observed singleton or starts the detached entry. A pending launch is debounced until its lock can be observed. */
+-export function ensureHostWardenV1(options:Readonly<{directory?:string;code?:string;nowMs?:number;spawn?:(command:string,args:readonly string[],log:number,settled:()=>void)=>void;observe?:boolean;main?:string;memoise?:boolean}>={}):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed"}>{
++/** 🚀️ Ensures the observed singleton or starts the detached entry. A pending launch is debounced until its lock can be observed; a launch whose process ended, said why or took no lock within its grace has failed: the caller gets `failed` with that reason, and the next launch waits twice as long as the one before, up to the declared maximum.
++ * @see ../🧪️tests/🚀️launcher/🟦️.test.ts */
++export function ensureHostWardenV1(options:Readonly<{directory?:string;code?:string;nowMs?:number;spawn?:(command:string,args:readonly string[],log:number,settled:()=>void)=>void;observe?:boolean;main?:string;memoise?:boolean}>={}):Readonly<{started:boolean;reason:"running"|"replacing"|"spawned"|"failed";detail?:string}>{
+  try{
+   if(options.spawn===undefined&&options.directory===undefined&&process.env.NODE_ENV==="test")return{started:false,reason:"failed"};
+   const now=options.nowMs??Date.now(),code=options.code??(digestMemory??=hostWardenCodeDigestV1()),key=`${options.directory??""}\n${code}`,memo=options.memoise===false?undefined:ensured.get(key);
+@@ -999,7 +1006,7 @@
+   try{adoptHostWardenSuspensionsV1({directory,rows:()=>readTableSync(process.platform),signal:(pid,name)=>{sendRecordedSignalV1(pid,name,"warden resume");}});}catch{}
+   if(stamp!==undefined){
+    const lock=readWardenLockV1(path,stamp);
+-   if(lock==null)return{started:false,reason:"failed"};
++   if(lock==null)return{started:false,reason:"failed",detail:path};
+    const present=processPidLivenessV1(lock.pid);
+    if(present==="unknown")return{started:false,reason:"failed"};
+    if(present==="present"){
+@@ -1010,11 +1017,16 @@
+      if(observeWardenLockV1(path)!==stamp)return{started:false,reason:"failed"};
+      const reason=state?.pid===lock.pid&&state.code!==code?"replacing":"running";
+      if(options.memoise!==false)ensured.set(key,{atMs:now,owner:{stamp,pid:lock.pid},reason});
++     rmSync(join(directory,POLICY.startRecordFile),{force:true});
+      return{started:false,reason};
+     }
+    }
+   }
+-  if(pending)return{started:false,reason:known.reason};
++  const record=join(directory,POLICY.startRecordFile),last=readWardenStartV1(record);
++  const failed=last!==undefined&&(last.ended===true||last.reason!==undefined||now-last.atMs>=POLICY.startGraceMilliseconds),detail=failed?last.reason??formatHostWardenNoticeV1("en","noLockTaken",{attempts:last.attempts})+" / "+formatHostWardenNoticeV1("de","noLockTaken",{attempts:last.attempts}):undefined;
++  if(last!==undefined&&!failed)return{started:false,reason:"running"};
++  if(last!==undefined&&now-last.atMs<Math.min(POLICY.startBackoffMaximumMilliseconds,POLICY.startBackoffMilliseconds*2**(last.attempts-1)))return{started:false,reason:"failed",detail};
++  if(pending&&!failed)return{started:false,reason:known.reason};
+ 
+   mkdirSync(directory,{recursive:true});
+   if(observeWardenLockV1(path)!==stamp)return{started:false,reason:"failed"};
+@@ -1022,19 +1034,20 @@
+   try{if(statSync(log).size>=POLICY.logMaximumBytes)renameSync(log,`${log}.1`);}catch{}
+   const handle=openSync(log,"a"),main=options.main??fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,import.meta.url)),args=[main,...options.directory===undefined?[]:["--directory",options.directory],...options.observe?["--observe"]:[]];
+   const launch={atMs:now,reason:"running" as const};
+-  const settled=():void=>{if(ensured.get(key)===launch)ensured.delete(key);};
++  const settled=():void=>{if(ensured.get(key)===launch)ensured.delete(key);const started=readWardenStartV1(record);if(started!==undefined&&started.atMs===now)writeWardenStartV1(record,{...started,ended:true});};
++  writeWardenStartV1(record,{attempts:(last?.attempts??0)+1,atMs:now});
+   if(options.memoise!==false)ensured.set(key,launch);
+   try{
+    if(options.spawn)options.spawn(process.execPath,args,handle,settled);
+    else{
+-    const child=spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",handle,handle],windowsHide:true});
++    const child=spawn(process.execPath,args,{cwd:OWN_WORKSPACE,detached:true,stdio:["ignore",handle,handle],windowsHide:true,env:{...process.env,[WARDEN_START_RECORD_ENVIRONMENT_V1]:record}});
+     child.once("error",settled);
+     child.once("exit",settled);
+-    if(child.pid===undefined){settled();return{started:false,reason:"failed"};}
++    if(child.pid===undefined){settled();return{started:false,reason:"failed",detail:main};}
+     child.unref();
+    }
+-   return{started:true,reason:"spawned"};
++   return failed?{started:true,reason:"failed",detail}:{started:true,reason:"spawned"};
+   }catch(error){settled();throw error;}
+   finally{closeSync(handle);}
+- }catch{return{started:false,reason:"failed"};}
+-}
++ }catch(error){return{started:false,reason:"failed",detail:String((error as Error)?.message??error).split("\n")[0]};}
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️recovery/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🤝️recovery/🟦️.ts
+@@ -116,9 +116,13 @@
+ const MAIN=fileURLToPath(new URL(HOST_WARDEN_ENTRY_V1,new URL("../🔁️loop/🟦️.ts",import.meta.url)));
+ const WORKSPACE=MAIN.split(/[\\/]🧰️framework[\\/]/)[0]!;
+ 
+-function executesWarden(pid:number):boolean{
++/** 🧭️ The warden program a recovery replaces and starts: its entry, its worktree and the digest of its live sources. A warden that runs from a seal passes the live ones, which its own path does not give. */
++export type HostWardenProgramV1=Readonly<{main:string;workspace:string;source:()=>string}>;
++const OWN_PROGRAM:HostWardenProgramV1={main:MAIN,workspace:WORKSPACE,source:hostWardenCodeDigestV1};
++
++function executesWarden(pid:number,main:string):boolean{
+   const processInfo=spawnSync("ps",["-ww","-p",String(pid),"-o","command="],{encoding:"utf8",timeout:policy.commandMilliseconds,maxBuffer:16384});
+-  const line=processInfo.stdout?.trim()??"",marker=" "+MAIN,start=line.indexOf(marker);
++  const line=processInfo.stdout?.trim()??"",marker=" "+main,start=line.indexOf(marker);
+   if(processInfo.status!==0||start<1||basename(line.slice(0,start))!=="bun")return false;
+   const args=line.slice(start+marker.length);
+   return (args===""||args.startsWith(" --"))&&!/(?:^|\s)--within(?:\s|$)/u.test(args);
+@@ -126,12 +130,12 @@
+ 
+ /** 🔏️ Stages a successor and authenticates its ready and armed acknowledgments on private pipes. */
+ export async function stageHostWardenRecoveryV1(
+-  request: Omit<Recovery, "signal"> & { mode: LiveOwner["mode"] }, directory: string, signal: AbortSignal, main=MAIN,
++  request: Omit<Recovery, "signal"> & { mode: LiveOwner["mode"] }, directory: string, signal: AbortSignal, main=MAIN, workspace=WORKSPACE,
+ ): Promise<Candidate | undefined> {
+   const log = openSync(join(directory, policy.logFile), "a");
+   try {
+     const child = spawn(process.execPath, [main, "--recovery-candidate", JSON.stringify(request)], {
+-      cwd: WORKSPACE, detached: true,
++      cwd: workspace, detached: true,
+       stdio: ["ignore", log, log, "pipe", "pipe"], windowsHide: true,
+     });
+     child.unref();
+@@ -168,7 +172,7 @@
+ }
+ 
+ /** 🪪️ Allows explicit same-user recovery in the canonical host directory only. */
+-export async function runExplicitHostWardenRecoveryV1(argv: readonly string[], signal: AbortSignal): Promise<RecoveryResult> {
++export async function runExplicitHostWardenRecoveryV1(argv: readonly string[], signal: AbortSignal, program: HostWardenProgramV1=OWN_PROGRAM): Promise<RecoveryResult> {
+   const [pidText,start,previousCode,code] = argv;
+   if (!supported() || argv.length !== 4 || !pidText || !/^[1-9]\d*$/u.test(pidText) || !start || start.length > 128 ||
+       !previousCode || !code || !codeOf(previousCode) || !codeOf(code)) return "refused";
+@@ -179,12 +183,12 @@
+     try {
+       if (!guard.tryLock("exclusive")) return "refused";
+       const birth=readProcessStartV1(pid);
+-      if (typeof birth !== "number" || !executesWarden(pid)) return "refused";
++      if (typeof birth !== "number" || !executesWarden(pid,program.main)) return "refused";
+       return await recoverHostWardenV1({ owner, code, signal }, {
+-        now:()=>performance.now(),source:hostWardenCodeDigestV1,owner:()=>liveOwner(directory),
+-        stage:(request,stop)=>stageHostWardenRecoveryV1(request,directory,stop),
++        now:()=>performance.now(),source:program.source,owner:()=>liveOwner(directory),
++        stage:(request,stop)=>stageHostWardenRecoveryV1(request,directory,stop,program.main,program.workspace),
+         release:target=>readProcessStartV1(target.pid)===birth&&sendRecordedSignalV1(target.pid,"SIGTERM","explicit Warden handover",undefined,(id,name)=>{
+-          if(hostWardenCodeDigestV1()!==code||!executesWarden(id)||!sameOwner(liveOwner(directory),target)||readProcessStartV1(id)!==birth)throw Error("Warden ownership moved");
++          if(program.source()!==code||!executesWarden(id,program.main)||!sameOwner(liveOwner(directory),target)||readProcessStartV1(id)!==birth)throw Error("Warden ownership moved");
+           process.kill(id,name);
+         }),
+         sleep:(milliseconds,stop)=>sleep(milliseconds,undefined,{signal:stop}),
+@@ -194,14 +198,14 @@
+ }
+ 
+ /** 🚦️ Holds a recovery candidate outside the regular lock path until the exact predecessor is gone. */
+-export async function awaitHostWardenRecoveryV1(input: string, signal: AbortSignal): Promise<LiveOwner["mode"] | undefined> {
++export async function awaitHostWardenRecoveryV1(input: string, signal: AbortSignal, source: () => string=hostWardenCodeDigestV1): Promise<LiveOwner["mode"] | undefined> {
+   if (!supported() || input.length > 512) return;
+   const stop=AbortSignal.any([signal,AbortSignal.timeout(policy.handoverWaitMilliseconds)]);
+   try {
+     const request=JSON.parse(input) as Omit<Recovery,"signal">&{mode:LiveOwner["mode"]};
+     const directory=canonicalDirectory(),lock=join(directory,policy.lockFile);
+     if (!request.owner || !codeOf(request.code) || request.mode!=="observe"&&request.mode!=="enforce" ||
+-        hostWardenCodeDigestV1()!==request.code||!sameOwner(liveOwner(directory),request.owner))return;
++        source()!==request.code||!sameOwner(liveOwner(directory),request.owner))return;
+     const birth=readProcessStartV1(request.owner.pid);
+     if(typeof birth!=="number")return;
+     const ack=(phase:"ready"|"armed")=>writeSync(3,JSON.stringify({pid:process.pid,code:request.code,phase})+"\n");
+@@ -209,13 +213,13 @@
+     const control=createReadStream("",{fd:4,autoClose:true,signal:stop,highWaterMark:8});
+     let command="";
+     for await(const chunk of control){command+=String(chunk);if(command.length>4)return;}
+-    if(command!=="arm\n"||hostWardenCodeDigestV1()!==request.code||!sameOwner(liveOwner(directory),request.owner))return;
++    if(command!=="arm\n"||source()!==request.code||!sameOwner(liveOwner(directory),request.owner))return;
+     ack("armed");closeSync(3);
+     while(!stop.aborted){
+       const recorded=readOwned(lock,1024) as Pick<Owner,"pid"|"start">|undefined;
+       if(recorded&&!(recorded.pid===request.owner.pid&&recorded.start===request.owner.start))return;
+       const current=readProcessStartV1(request.owner.pid);
+-      if(current==="gone"&&!existsSync(lock)&&hostWardenCodeDigestV1()===request.code)return request.mode;
++      if(current==="gone"&&!existsSync(lock)&&source()===request.code)return request.mode;
+       if(typeof current==="number"&&current!==birth)return;
+       await sleep(100,undefined,{signal:stop});
+     }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔐️ensure-lock/pending.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔐️ensure-lock/pending.json
+@@ -1,6 +1,6 @@
+ [
+   {
+-    "name": "pending launch remains debounced and exit permits the next ensure",
++    "name": "a pending launch remains debounced and an exit without a lock permits the next ensure after the backoff",
+     "steps": [
+       {
+         "call": true,
+@@ -18,13 +18,19 @@
+       },
+       {
+         "call": true,
+-        "reason": "spawned",
++        "reason": "failed",
++        "forks": 1
++      },
++      {
++        "call": true,
++        "later": 30000,
++        "reason": "failed",
+         "forks": 2
+       }
+     ]
+   },
+   {
+-    "name": "old completion cannot clear a newer launch receipt",
++    "name": "an old completion cannot clear a newer launch receipt",
+     "steps": [
+       {
+         "call": true,
+@@ -37,7 +43,8 @@
+       },
+       {
+         "call": true,
+-        "reason": "spawned",
++        "later": 30000,
++        "reason": "failed",
+         "forks": 2
+       },
+       {
+@@ -55,7 +62,8 @@
+       },
+       {
+         "call": true,
+-        "reason": "spawned",
++        "later": 60000,
++        "reason": "failed",
+         "forks": 3
+       }
+     ]
+@@ -86,7 +94,7 @@
+     ]
+   },
+   {
+-    "name": "synchronous launch exception can be retried",
++    "name": "a synchronous launch exception is retried after the backoff",
+     "steps": [
+       {
+         "call": true,
+@@ -96,7 +104,13 @@
+       },
+       {
+         "call": true,
+-        "reason": "spawned",
++        "reason": "failed",
++        "forks": 1
++      },
++      {
++        "call": true,
++        "later": 30000,
++        "reason": "failed",
+         "forks": 2
+       },
+       {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔐️ensure-lock/pending.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🔐️ensure-lock/pending.ts
+@@ -2,15 +2,17 @@
+ import {join} from "node:path";
+ import {ensureHostWardenV1,hostWardenDirectoryV1} from "../../🔁️loop/🟦️.ts";
+ 
+-export function exercisePendingWarden(directory:string,steps:readonly Readonly<{settle?:number;call?:boolean;lock?:boolean;throw?:boolean}>[]){
++export function exercisePendingWarden(directory:string,steps:readonly Readonly<{settle?:number;call?:boolean;lock?:boolean;throw?:boolean;later?:number}>[]){
+  const folder=hostWardenDirectoryV1(directory),at=100000;
+  mkdirSync(folder,{recursive:true});
+  const children:(()=>void)[]=[];
++ let later=0;
+  return steps.map((step,index)=>{
++  later+=step.later??0;
+   if(step.settle!==undefined)children[step.settle-1]?.();
+   if(step.lock)writeFileSync(join(folder,"lock.json"),JSON.stringify({pid:process.pid,start:""}));
+   if(!step.call)return {forks:children.length};
+-  const {reason}=ensureHostWardenV1({directory,code:"same",nowMs:at+index,spawn:(_program,_args,_log,settled)=>{
++  const {reason}=ensureHostWardenV1({directory,code:"same",nowMs:at+index+later,spawn:(_program,_args,_log,settled)=>{
+    children.push(settled);
+    if(step.throw)throw Error("spawn failed");
+   }});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🚀️launcher/🐍️.py
+@@ -0,0 +1,21 @@
++import hashlib,json,os,re,sys
++
++def choose(root,file,run):
++    base=os.path.join(root,".cache","f","k");found=[]
++    for name in os.listdir(base) if os.path.isdir(base) else []:
++        with open(os.path.join(base,name,"sealed.json"),encoding="utf-8") as handle: seal=json.load(handle)
++        found.append((-seal["createdMs"],seal["digest"],name,{row["path"]:row["sha256"] for row in seal["files"]}))
++    for _,_,name,files in sorted(found):
++        if file not in files: continue
++        with open(os.path.join(base,name,"files",*file.split("/")),"rb") as handle: data=handle.read()
++        if hashlib.sha256(data).hexdigest()==files[file] and re.search(rb"export async function "+run.encode(),data) and b"export const broken=;" not in data: return name
++    return None
++
++def digest(loop,sources):
++    total=hashlib.sha256()
++    for source in sources:
++        with open(os.path.normpath(os.path.join(loop,source)),"rb") as handle: total.update(handle.read())
++    return total.hexdigest()[:16]
++
++request=json.load(sys.stdin)
++print(json.dumps(choose(request["root"],request["file"],request["run"]) if request["ask"]=="choose" else digest(request["loop"],request["sources"])))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🚀️launcher/🔣️.json
+@@ -0,0 +1,36 @@
++{
++  "launches": [
++    {"name": "a live runtime that loads starts without a seal being read", "live": "loads", "seals": ["good"], "exit": 0, "from": "live", "says": [], "record": false},
++    {"name": "a broken runtime module starts from the sealed snapshot and says so in both languages", "live": "broken", "seals": ["good"], "exit": 0, "from": "good", "says": ["unloadable", "sealed"], "record": false},
++    {"name": "a snapshot whose runtime differs from its seal is passed over", "live": "broken", "seals": ["changed", "good"], "exit": 0, "from": "good", "says": ["unloadable", "changed", "sealed"], "record": false},
++    {"name": "a snapshot without the runtime and one that does not load are passed over", "live": "broken", "seals": ["missing", "broken", "good"], "exit": 0, "from": "good", "says": ["unloadable", "missing", "broken", "sealed"], "record": false},
++    {"name": "without a seal the launcher refuses, says why and leaves the reason for the caller", "live": "broken", "seals": [], "exit": 75, "from": null, "says": ["unloadable", "none"], "record": true}
++  ],
++  "starts": [
++    {"name": "a start whose process ended is reported and the next one waits twice as long each time", "steps": [
++      {"at": 0, "reason": "spawned", "started": true, "forks": 1, "end": true},
++      {"at": 1000, "reason": "failed", "started": false, "forks": 1},
++      {"at": 30000, "reason": "failed", "started": true, "forks": 2, "end": true},
++      {"at": 60000, "reason": "failed", "started": false, "forks": 2},
++      {"at": 90000, "reason": "failed", "started": true, "forks": 3, "end": true},
++      {"at": 180000, "reason": "failed", "started": false, "forks": 3},
++      {"at": 210000, "reason": "failed", "started": true, "forks": 4}
++    ]},
++    {"name": "a start that takes no lock within its grace has failed", "steps": [
++      {"at": 0, "reason": "spawned", "started": true, "forks": 1},
++      {"at": 20000, "reason": "running", "started": false, "forks": 1},
++      {"at": 30000, "reason": "failed", "started": true, "forks": 2}
++    ]},
++    {"name": "a warden that took its lock ends the count", "steps": [
++      {"at": 0, "reason": "spawned", "started": true, "forks": 1, "end": true},
++      {"at": 1000, "reason": "running", "started": false, "forks": 1, "lock": "held"},
++      {"at": 2000, "reason": "spawned", "started": true, "forks": 2, "lock": "free"}
++    ]}
++  ],
++  "gate": [
++    {"name": "a warden that was started is not announced", "answers": [{"reason": "spawned"}], "said": []},
++    {"name": "a loop that does not import is said once", "answers": [{"throws": "bad syntax"}, {"throws": "bad syntax"}], "said": ["bad syntax"]},
++    {"name": "a failed start is said once per reason", "answers": [{"reason": "failed", "detail": "no seal"}, {"reason": "failed", "detail": "no seal"}, {"reason": "failed", "detail": "no lock"}, {"reason": "running"}], "said": ["no seal", "no lock"]}
++  ],
++  "handover": {"name": "a warden from a seal whose live code is otherwise equal does not hand over", "seconds": 75}
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🚀️launcher/🟦️.test.ts
+@@ -0,0 +1,122 @@
++/** 🚀️ Contract: the entry of the host warden starts it from the newest sealed snapshot when its live runtime does not load and refuses clearly without one; a warden from a seal reports the digest of the live sources, so it does not hand over again and again; a failed start is reported and repeated starts back off; the gate says in both languages when it goes on without a warden.
++ * The choice of a snapshot and the digest are computed a second time by `🐍️.py`, the backoff by SQLite. No test reads or writes the state of the real warden.
++ * @see ../../⌨️main/🟦️.ts */
++import {afterAll,expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import {createHash} from "node:crypto";
++import {spawn,spawnSync} from "node:child_process";
++import {appendFileSync,copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,realpathSync,rmSync,unlinkSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {dirname,join,relative,sep} from "node:path";
++import {fileURLToPath} from "node:url";
++import rows from "./🔣️.json";
++import launch from "../../⌨️main/🚀️launch/🔣️.json";
++import capacityTexts from "../../../../../📖️texts/🔣️.json";
++import {HOST_WARDEN_POLICY_V1,HOST_WARDEN_SOURCES_V1} from "../../🟦️.ts";
++import {ensureHostWardenV1,hostWardenDirectoryV1} from "../../🔁️loop/🟦️.ts";
++import {ensureWardenOrSayV1} from "../../../🎫️gate/🟦️.ts";
++import {sealRoleClosureV1,sealRolesV1} from "../../../../../../../🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts";
++
++const repository=fileURLToPath(import.meta.url).split(/[\\/]🧰️framework[\\/]/)[0]!;
++const posix=(path:string)=>relative(repository,path).split(sep).join("/");
++const at=(path:string)=>posix(fileURLToPath(new URL(path,import.meta.url)));
++const entry=at("../../⌨️main/🟦️.ts"),runtime=at("../../⌨️main/🎛️runtime/🟦️.ts"),data=at("../../⌨️main/🚀️launch/🔣️.json"),part=at("../../../../../🛫️sealed-start/🟦️.ts"),loop=at("../../🔁️loop/🟦️.ts");
++const made:string[]=[];
++afterAll(()=>{for(const directory of made)rmSync(directory,{recursive:true,force:true});});
++
++const scratch=()=>{const directory=realpathSync(mkdtempSync(join(tmpdir(),"warden-launcher-")));made.push(directory);return directory;};
++const put=(root:string,path:string,content:string|Uint8Array)=>{const target=join(root,...path.split("/"));mkdirSync(dirname(target),{recursive:true});writeFileSync(target,content);};
++const copy=(root:string,path:string,prefix="")=>{const target=join(root,...(prefix+path).split("/"));mkdirSync(dirname(target),{recursive:true});copyFileSync(join(repository,...path.split("/")),target);};
++const sha=(content:string|Uint8Array)=>createHash("sha256").update(content).digest("hex");
++const oracle=(request:object)=>JSON.parse(spawnSync("python3",["-I",fileURLToPath(new URL("🐍️.py",import.meta.url))],{input:JSON.stringify(request),encoding:"utf8",timeout:30000}).stdout);
++const standIn=(from:string)=>`export async function runHostWardenV1(start){process.stdout.write(JSON.stringify({from:"${from}",workspace:start.workspace,sealed:start.sealed??null}));process.exit(0);}\n`;
++
++/** 🧊️ A seal of the given kind below `root`, newer the earlier it stands in the case. */
++function seal(root:string,kind:string,index:number):string{
++ const digest=sha(kind+index),name=digest.slice(0,12),base=`.cache/f/k/${name}`,body=kind==="broken"?"export const broken=;\n":standIn(kind);
++ const path=kind==="missing"?"elsewhere.ts":runtime;
++ put(root,`${base}/files/${path}`,kind==="changed"?body+"// changed after sealing\n":body);
++ put(root,`${base}/sealed.json`,JSON.stringify({digest,createdMs:1000-index,files:[{path,sha256:sha(body)}]}));
++ return name;
++}
++
++for(const row of rows.launches)test(row.name,()=>{
++ const root=scratch();
++ for(const path of[entry,data,part])copy(root,path);
++ put(root,runtime,row.live==="loads"?standIn("live"):"export const broken=;\n");
++ const names=new Map(row.seals.map((kind,index)=>[kind,seal(root,kind,index)]));
++ const record=join(root,"start.json");writeFileSync(record,JSON.stringify({attempts:1,atMs:1}));
++ const result=spawnSync(process.execPath,[join(root,...entry.split("/"))],{cwd:root,encoding:"utf8",timeout:30000,env:{...process.env,[launch.startRecordEnvironment]:record}});
++ expect(result.status).toBe(row.exit);
++ const said=result.stderr.split("\n").filter(line=>line.includes(" warden launcher: "));
++ expect(said).toHaveLength(row.says.length);
++ row.says.forEach((note,index)=>{for(const language of["en","de"] as const)expect(said[index]).toContain(launch.texts[language][note as keyof typeof launch.texts.en].split("{")[0]!);});
++ if(row.from===null)expect(result.stdout).toBe("");
++ else expect(JSON.parse(result.stdout)).toEqual({from:row.from,workspace:root,sealed:row.from==="live"?null:{digest:names.get(row.from)!}});
++ if(row.from!=="live")expect(oracle({ask:"choose",root,file:runtime,run:launch.run})).toBe(row.from===null?null:names.get(row.from)!);
++ expect(typeof JSON.parse(readFileSync(record,"utf8")).reason==="string").toBe(row.record);
++});
++
++for(const row of rows.starts)test(row.name,()=>{
++ const directory=scratch(),folder=hostWardenDirectoryV1(directory),lock=join(folder,HOST_WARDEN_POLICY_V1.lockFile),base=1_000_000,db=new Database(":memory:");
++ mkdirSync(folder,{recursive:true});
++ const ends:(()=>void)[]=[];let attempts=0,last=0;
++ try{for(const step of row.steps as {at:number;reason:string;started:boolean;forks:number;end?:boolean;lock?:string}[]){
++  if(step.lock==="held")writeFileSync(lock,JSON.stringify({pid:process.pid,start:""}));
++  if(step.lock==="free")unlinkSync(lock);
++  const before=ends.length;
++  const outcome=ensureHostWardenV1({directory,code:"same",nowMs:base+step.at,memoise:false,spawn:(_command,_args,_log,settled)=>{ends.push(settled);}});
++  expect({reason:outcome.reason,started:outcome.started,forks:ends.length}).toEqual({reason:step.reason,started:step.started,forks:step.forks});
++  if(outcome.reason==="failed")expect(outcome.detail?.length).toBeGreaterThan(0);
++  if(step.lock==="held")attempts=0;
++  if(ends.length>before){
++   if(attempts>0){const {wait}=db.query("select min(?1,?2*(1<<(?3-1))) as wait").get(HOST_WARDEN_POLICY_V1.startBackoffMaximumMilliseconds,HOST_WARDEN_POLICY_V1.startBackoffMilliseconds,attempts) as {wait:number};expect(step.at-last).toBeGreaterThanOrEqual(wait);}
++   attempts++;last=step.at;
++  }
++  if(step.end)ends.at(-1)!();
++ }}finally{db.close();}
++});
++
++for(const row of rows.gate)test(row.name,async()=>{
++ const said:string[]=[];
++ for(const answer of row.answers as {reason?:string;detail?:string;throws?:string}[])
++  await ensureWardenOrSayV1(async()=>{if(answer.throws)throw Error(answer.throws);return{ensureHostWardenV1:()=>({reason:answer.reason!,detail:answer.detail})};},reason=>{said.push(reason);});
++ expect(said).toEqual(row.said);
++ const text=capacityTexts.messages["warden.unavailable"];
++ expect([text.en.includes("{reason}"),text.de.includes("{reason}"),text.en===text.de]).toEqual([true,true,false]);
++});
++
++test(rows.handover.name,async()=>{
++ const root=scratch(),closure=await sealRoleClosureV1(repository,{...sealRolesV1,roles:{},entries:[runtime]});
++ expect(closure.holes).toEqual([]);
++ const sealed=closure.files.map(file=>typeof file==="string"?file:(file as {path:string}).path);
++ const loopDirectory=dirname(join(root,...loop.split("/"))),live=new Set([...sealed,entry,data,part,...HOST_WARDEN_SOURCES_V1.map(source=>posix(join(dirname(join(repository,...loop.split("/"))),source)))]);
++ for(const path of live)copy(root,path);
++ const digest=sha("warden seal"),base=`.cache/f/k/${digest.slice(0,12)}`;
++ for(const path of sealed)copy(root,path,`${base}/files/`);
++ put(root,`${base}/sealed.json`,JSON.stringify({digest,createdMs:1,files:sealed.map(path=>({path,sha256:sha(readFileSync(join(repository,...path.split("/"))))}))}));
++ appendFileSync(join(root,...runtime.split("/")),"\nexport const broken=;\n");
++ const directory=join(root,"host"),folder=hostWardenDirectoryV1(directory),state=join(folder,HOST_WARDEN_POLICY_V1.stateFile),lock=join(folder,HOST_WARDEN_POLICY_V1.lockFile),log=join(root,"warden.out");
++ const subject=spawn(process.execPath,["-e","setTimeout(()=>{},200000)"],{stdio:"ignore"});
++ const warden=spawn(process.execPath,[join(root,...entry.split("/")),"--directory",directory,"--observe","--within",String(subject.pid)],{cwd:root,stdio:["ignore","pipe","pipe"],env:{...process.env,SEMIO_HOST_CAPACITY_DIRECTORY:join(root,"capacity")}});
++ let output="";for(const stream of[warden.stdout,warden.stderr])stream!.on("data",chunk=>{output+=String(chunk);});
++ const ended=new Promise<void>(resolve=>warden.once("exit",()=>resolve()));
++ try{
++  for(const limit=Date.now()+30000;Date.now()<limit&&!existsSync(state)&&warden.exitCode===null;)await Bun.sleep(100);
++  expect(existsSync(state),output).toBe(true);
++  const code=oracle({ask:"digest",loop:loopDirectory,sources:HOST_WARDEN_SOURCES_V1});
++  expect(JSON.parse(readFileSync(state,"utf8")).code).toBe(code);
++  await Bun.sleep(rows.handover.seconds*1000);
++  expect(warden.exitCode,output).toBe(null);
++  expect(JSON.parse(readFileSync(lock,"utf8")).pid).toBe(warden.pid);
++  expect(output).toContain(launch.texts.en.sealed.split("{")[0]!);
++  expect(output).not.toMatch(/handover|Übergabe|successor|Nachfolger/u);
++  expect(spawnSync("ps",["-ax","-o","command="],{encoding:"utf8"}).stdout.split("\n").filter(line=>line.includes(root)).length).toBe(1);
++ }finally{
++  warden.kill("SIGTERM");subject.kill("SIGKILL");
++  await Promise.race([ended,Bun.sleep(10000)]);
++  if(warden.exitCode===null)warden.kill("SIGKILL");
++  writeFileSync(log,output);
++ }
++ expect(spawnSync("ps",["-ax","-o","command="],{encoding:"utf8"}).stdout.split("\n").filter(line=>line.includes(root)).length).toBe(0);
++},180000);
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json
+@@ -119,6 +119,10 @@
+         "logMaximumBytes": 4194304,
+         "defaultMode": "enforce",
+         "ensureMilliseconds": 15000,
++        "startRecordFile": "start.json",
++        "startGraceMilliseconds": 30000,
++        "startBackoffMilliseconds": 30000,
++        "startBackoffMaximumMilliseconds": 1800000,
+         "observeOnlyMilliseconds": 8000,
+         "swapUsedGuardBasisPoints": 3500,
+         "swapUsedDangerBasisPoints": 5500,
+@@ -625,6 +629,9 @@
+         "../🟦️.ts",
+         "🟦️.ts",
+         "../⌨️main/🟦️.ts",
++        "../⌨️main/🎛️runtime/🟦️.ts",
++        "../⌨️main/🚀️launch/🔣️.json",
++        "../../../../🛫️sealed-start/🟦️.ts",
+         "../⏸️pause/🟦️.ts",
+         "../📖️process/🟦️.ts",
+         "../../../../../📁️filesystem/🧾️observation/📋️record/🟦️.ts",
+@@ -2504,6 +2511,7 @@
+           "helpless": "[warden] the host is short by about {megabytes} MB, but nothing the warden manages can relieve it: every managed process stays within its capacity grant (or is protected), so none is ended; largest holders outside the warden: {holders}",
+           "hazard": "[warden] HOST HAZARD: compressed {compressed} MB plus swap {swap} MB of {total} MB ({swapFull} percent of the swap used); largest holders outside the warden: {holders}; unattributed to any process: about {unattributed} MB (kernel, graphics or helper memory); new work is refused and managed work is terminated until the memory is back under its guard ceilings",
+           "observeOnly": "[warden] platform {platform} cannot suspend processes: observe mode only",
++          "noLockTaken": "the last {attempts} starts of the host warden took no lock",
+           "reasonsStopped": {
+             "idle": "no subject for {minutes} minutes",
+             "code": "its own source changed",
+@@ -2616,6 +2624,7 @@
+           "helpless": "[Wächter] dem Host fehlen etwa {megabytes} MB, aber nichts, was der Wächter verwaltet, kann das beheben: jeder verwaltete Prozess bleibt innerhalb seiner Kapazitätszusage (oder ist geschützt), deshalb wird keiner beendet; größte Halter außerhalb des Wächters: {holders}",
+           "hazard": "[Wächter] HOST-GEFAHR: komprimiert {compressed} MB plus Swap {swap} MB von {total} MB ({swapFull} Prozent des Swaps belegt); größte Halter außerhalb des Wächters: {holders}; keinem Prozess zuzuordnen: etwa {unattributed} MB (Kernel-, Grafik- oder Helfer-Speicher); neue Arbeit wird abgewiesen und verwaltete Arbeit beendet, bis der Speicher wieder unter seinen Wachobergrenzen liegt",
+           "observeOnly": "[Wächter] Plattform {platform} kann Prozesse nicht anhalten: nur Beobachtungsmodus",
++          "noLockTaken": "die letzten {attempts} Starts des Host-Wächters haben keine Sperre genommen",
+           "reasonsStopped": {
+             "idle": "seit {minutes} Minuten kein Subjekt",
+             "code": "der eigene Quelltext hat sich geändert",
+--- a/🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📖️texts/🔣️.json
+@@ -1002,6 +1002,10 @@
+       "en": "[warden] disk watermark unavailable: {reason}",
+       "de": "[warden] Platten-Wasserstand nicht verfügbar: {reason}"
+     },
++    "warden.unavailable": {
++      "en": "[warden] this admission goes on without a host warden: {reason}",
++      "de": "[warden] Diese Zulassung läuft ohne Host-Wächter weiter: {reason}"
++    },
+     "warden.dispatcher-missing": {
+       "en": "[warden] no verified installed `repo` dispatcher (SEMIO_REPO_BINARY unset, no native entry): disk reclaims are refused until one is installed; finding dispatcher-missing recorded in disk-watermark.dispatcher.json",
+       "de": "[warden] kein geprüfter installierter `repo`-Dispatcher (SEMIO_REPO_BINARY nicht gesetzt, kein nativer Einstieg): Platten-Rückgewinnungen werden abgelehnt, bis einer installiert ist; Befund dispatcher-missing in disk-watermark.dispatcher.json festgehalten"
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🛫️sealed-start/🟦️.ts
+@@ -0,0 +1,44 @@
++import {createHash} from "node:crypto";
++import {readFileSync,readdirSync} from "node:fs";
++import {join} from "node:path";
++import {pathToFileURL} from "node:url";
++
++/** 📦️ A sealed code snapshot as far as its seal names it: digest, age and the sha256 of every file. */
++type Sealed=Readonly<{directory:string;digest:string;createdMs:number;files:ReadonlyMap<string,string>}>;
++/** 🗒️ Why a sealed snapshot is passed over. */
++export type SealedPassV1="missing"|"changed"|"broken";
++/** 🧾️ What a launcher asks of the sealed snapshots below `snapshots` of the worktree at `root`: the module `file` (a `/` path relative to the worktree) whose export `run` starts it. */
++export type SealedStartRequestV1=Readonly<{root:string;file:string;snapshots:readonly string[];seal:string;run:string;maximumReasonCharacters:number;pass:(reason:SealedPassV1,values:Readonly<Record<string,string>>)=>void}>;
++
++/** 🩹️ The first line of an error, bounded. */
++export const sealedCauseV1=(error:unknown,maximum:number):string=>String((error as Error)?.message??error).split("\n")[0]!.slice(0,maximum);
++
++/** 📚️ The sealed code snapshots, newest first; a directory without a readable seal is none. */
++function sealedSnapshots(base:string,sealName:string):Sealed[]{
++ const found:Sealed[]=[];
++ let names:string[];try{names=readdirSync(base);}catch{return found;}
++ for(const name of names){
++  try{
++   const directory=join(base,name),seal=JSON.parse(readFileSync(join(directory,sealName),"utf8"));
++   if(!/^[0-9a-f]{64}$/u.test(seal.digest)||!seal.digest.startsWith(name)||typeof seal.createdMs!=="number")continue;
++   found.push({directory,digest:seal.digest,createdMs:seal.createdMs,files:new Map(seal.files.map((file:{path:string;sha256:string})=>[file.path,file.sha256]))});
++  }catch{}
++ }
++ return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
++}
++
++/** 🛫️ The one choice of a sealed snapshot that every launcher makes: newest first, each whose module has the hash of its seal, loads and exports `run`; every other one is passed over with its reason. It imports only the system, because a launcher that needs it has nothing else.
++ * @see ./🧪️tests/🟦️.test.ts */
++export async function*sealedStartsV1<T>(request:SealedStartRequestV1):AsyncGenerator<Readonly<{module:T;digest:string}>>{
++ for(const snapshot of sealedSnapshots(join(request.root,...request.snapshots),request.seal)){
++  const digest=snapshot.digest.slice(0,12),target=join(snapshot.directory,"files",...request.file.split("/")),sealed=snapshot.files.get(request.file);
++  let module:T;
++  try{
++   if(sealed===undefined){request.pass("missing",{digest,file:request.file});continue;}
++   if(createHash("sha256").update(readFileSync(target)).digest("hex")!==sealed){request.pass("changed",{digest,file:request.file});continue;}
++   module=await import(pathToFileURL(target).href) as T;
++   if(typeof (module as Record<string,unknown>)[request.run]!=="function")throw Error(request.run);
++  }catch(error){request.pass("broken",{digest,reason:sealedCauseV1(error,request.maximumReasonCharacters)});continue;}
++  yield {module,digest};
++ }
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts
+@@ -1,47 +1,21 @@
+-import {createHash} from "node:crypto";
+-import {readFileSync,readdirSync} from "node:fs";
+-import {join,relative,sep} from "node:path";
+-import {pathToFileURL} from "node:url";
++import {relative,sep} from "node:path";
++import {sealedCauseV1,sealedStartsV1} from "../../../../../../../🔨️modules/🏃️process/🛫️sealed-start/🟦️.ts";
+ import launch from "./🚀️launch/🔣️.json" with {type:"json"};
+ 
+-/** 📦️ A sealed code snapshot as far as its seal names it: digest, age and the sha256 of every file. */
+-type Sealed=Readonly<{directory:string;digest:string;createdMs:number;files:ReadonlyMap<string,string>}>;
+ type Note=keyof typeof launch.texts.en;
+ 
+ const say=(note:Note,values:Readonly<Record<string,string>>,role:string="sidecar"):void=>{
+  const text=(language:"en"|"de"):string=>launch.texts[language][note].replace(/\{(\w+)\}/gu,(_all,key:string)=>values[key]??"");
+  process.stderr.write(`${new Date().toISOString()} ${role} launcher: ${text("en")} / ${text("de")}\n`);
+ };
+-const cause=(error:unknown):string=>String((error as Error)?.message??error).split("\n")[0]!.slice(0,launch.maximumReasonCharacters);
+-
+-/** 📚️ The sealed code snapshots of the worktree at `root`, newest first; a directory without a readable seal is none. */
+-function sealedSnapshots(root:string):Sealed[]{
+- const base=join(root,...launch.snapshots),found:Sealed[]=[];
+- let names:string[];try{names=readdirSync(base);}catch{return found;}
+- for(const name of names){
+-  try{
+-   const directory=join(base,name),seal=JSON.parse(readFileSync(join(directory,launch.seal),"utf8"));
+-   if(!/^[0-9a-f]{64}$/u.test(seal.digest)||!seal.digest.startsWith(name)||typeof seal.createdMs!=="number")continue;
+-   found.push({directory,digest:seal.digest,createdMs:seal.createdMs,files:new Map(seal.files.map((file:{path:string;sha256:string})=>[file.path,file.sha256]))});
+-  }catch{}
+- }
+- return found.sort((left,right)=>right.createdMs-left.createdMs||(left.digest<right.digest?-1:1));
+-}
++const cause=(error:unknown):string=>sealedCauseV1(error,launch.maximumReasonCharacters);
+ 
+ /** 🛫️ Starts the supervisor of `role` from the newest sealed snapshot whose runtime module has the hash of its seal and loads, and only without one from the live tree, so that a broken live module never ends the process that holds the fallback. */
+ async function supervise(role:string,entry:string,environment:Readonly<Record<string,string|undefined>>):Promise<void>{
+  const root=environment.SEMIO_FLEET_ROOT??process.cwd(),file=[...relative(root,import.meta.dir).split(sep),...launch.runtime.split("/")].join("/");
+- for(const snapshot of sealedSnapshots(root)){
+-  const digest=snapshot.digest.slice(0,12),target=join(snapshot.directory,"files",...file.split("/")),sealed=snapshot.files.get(file);
+-  let runtime:typeof import("./🎛️runtime/🟦️.ts");
+-  try{
+-   if(sealed===undefined){say("missing",{digest,file},role);continue;}
+-   if(createHash("sha256").update(readFileSync(target)).digest("hex")!==sealed){say("changed",{digest,file},role);continue;}
+-   runtime=await import(pathToFileURL(target).href);
+-   if(typeof runtime.runRemoteExecutionSidecarLauncherV1!=="function")throw Error("runRemoteExecutionSidecarLauncherV1");
+-  }catch(error){say("broken",{digest,reason:cause(error)},role);continue;}
++ for await(const {module,digest} of sealedStartsV1<typeof import("./🎛️runtime/🟦️.ts")>({root,file,snapshots:launch.snapshots,seal:launch.seal,run:"runRemoteExecutionSidecarLauncherV1",maximumReasonCharacters:launch.maximumReasonCharacters,pass:(note,values)=>say(note,values,role)})){
+   say("sealed",{digest},role);
+-  await runtime.runRemoteExecutionSidecarLauncherV1(role as never,entry,environment);
++  await module.runRemoteExecutionSidecarLauncherV1(role as never,entry,environment);
+  }
+  say("live",{},role);
+  const runtime=await live(role);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🔣️.json
+@@ -1,6 +1,7 @@
+ {
+   "launcher": "🟦️.ts",
+-  "static": ["🚀️launch/🔣️.json", "🟦️.ts"],
++  "static": ["../../../../../../../🔨️modules/🏃️process/🛫️sealed-start/🟦️.ts", "🚀️launch/🔣️.json", "🟦️.ts"],
++  "imports": ["node:path", "../../../../../../../🔨️modules/🏃️process/🛫️sealed-start/🟦️.ts", "./🚀️launch/🔣️.json"],
+   "system": ["node:crypto", "node:fs", "node:path", "node:url"],
+   "role": "health",
+   "standIns": [
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🧪️tests/🪂️launcher-closure/🟦️.test.ts
+@@ -12,7 +12,7 @@
+ import {SIDECAR_PROBED_MODULES_V1} from "../../🎛️runtime/🟦️.ts";
+ import cases from "./🔣️.json" with {type:"json"};
+ 
+-/** 🪂️ The launcher of the sidecar roles loads nothing that others edit before its fallback: its static imports are system modules and one data file of its own, it starts the newest sealed code snapshot, and only without one the live code.
++/** 🪂️ The launcher of the sidecar roles loads nothing that others edit before its fallback: its static imports are system modules, one data file of its own and the choice of a sealed snapshot it shares with every launcher, it starts the newest sealed code snapshot, and only without one the live code.
+  * @see ../../🟦️.ts */
+ const sidecar=resolve(import.meta.dir,"..",".."),root=resolve(sidecar,"../".repeat(8)),below=relative(root,sidecar).split(sep).join("/"),scratch:string[]=[];
+ afterAll(()=>{for(const directory of scratch)rmSync(directory,{recursive:true,force:true});});
+@@ -37,14 +37,14 @@
+  return{files:[...files].map(file=>relative(sidecar,file).split(sep).join("/")).sort(),system:[...system].sort()};
+ };
+ 
+-test("the static imports of the launcher are system modules and one file of its own, and the list cannot grow",()=>{
++test("the static imports of the launcher are system modules, one file of its own and the shared choice of a snapshot, and the list cannot grow",()=>{
+  const found=staticClosure(join(sidecar,cases.launcher));
+  expect(found.files).toEqual([...cases.static].sort());
+  expect(found.system).toEqual(cases.system);
+- expect(cases.static.length).toBeLessThanOrEqual(2);
++ expect(cases.static.length).toBeLessThanOrEqual(3);
+  expect(cases.system.every(name=>name.startsWith("node:"))).toBe(true);
+  const scanned=new Bun.Transpiler({loader:"ts"}).scanImports(readFileSync(join(sidecar,cases.launcher),"utf8")).filter(row=>row.kind==="import-statement").map(row=>row.path).sort();
+- expect(scanned).toEqual([...cases.system,"./🚀️launch/🔣️.json"].sort());
++ expect(scanned).toEqual([...cases.imports].sort());
+ });
+ 
+ test("every dynamic import of the launcher is inside a guard",()=>{
+@@ -86,7 +86,7 @@
+ 
+ for(const row of cases.selection)test(`launcher: ${row.name}`,async()=>{
+  const tree=temporary("launcher-selection-"),runtime=`${below}/${launch.runtime}`,starts=join(tree,"starts");
+- for(const path of [cases.launcher,"🚀️launch/🔣️.json"])put(join(tree,below,path),readFileSync(join(sidecar,path),"utf8"));
++ for(const path of cases.static)put(join(tree,below,path),readFileSync(join(sidecar,path),"utf8"));
+  put(join(tree,runtime),STAND_IN(row.live==="torn"));
+  for(const [key,createdMs,state] of row.snapshots as [string,number,string][]){
+   const directory=seal(tree,key,createdMs,state==="absent"?[`${below}/${cases.launcher}`]:[runtime],(_path,target)=>writeFileSync(target,STAND_IN(state==="torn")));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🛟️supervisor/🦀️.rs
+@@ -239,14 +239,14 @@
+ 
+ /// 🛰️ The code the sidecar roles run (`SealRolesPolicy` of the resilience schema; twin of `sealRolesV1`): the launcher as a `/` path relative to the worktree, the name of the file of a role module, the module directories of every role and the extensions of the literal run-time reads.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+-pub struct SealRoles { pub sidecar: String, pub module: String, pub roles: Vec<(String, Vec<String>)>, pub extensions: Vec<String> }
++pub struct SealRoles { pub sidecar: String, pub module: String, pub roles: Vec<(String, Vec<String>)>, pub extra: Vec<String>, pub extensions: Vec<String> }
+ 
+ /// 🛰️ The roles of the schema.
+ pub fn seal_roles() -> SealRoles {
+     let schema: Value = serde_json::from_str(RESILIENCE).expect("resilience schema");
+     let policy = &schema["definitions"]["SealRolesPolicy"]["const"];
+     let names = |value: &Value| value.as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect::<Vec<_>>();
+-    SealRoles { sidecar: policy["sidecar"].as_str().unwrap_or_default().to_owned(), module: policy["module"].as_str().unwrap_or_default().to_owned(), roles: policy["roles"].as_object().into_iter().flatten().map(|(role, modules)| (role.clone(), names(modules))).collect(), extensions: names(&policy["reads"]["extensions"]) }
++    SealRoles { sidecar: policy["sidecar"].as_str().unwrap_or_default().to_owned(), module: policy["module"].as_str().unwrap_or_default().to_owned(), roles: policy["roles"].as_object().into_iter().flatten().map(|(role, modules)| (role.clone(), names(modules))).collect(), extra: names(&policy["entries"]), extensions: names(&policy["reads"]["extensions"]) }
+ }
+ 
+ impl SealRoles {
+@@ -257,6 +257,7 @@
+         let directory = self.directory();
+         let mut entries = vec![self.sidecar.clone()];
+         for name in self.roles.iter().flat_map(|(_, modules)| modules) { let entry = format!("{directory}/{name}/{}", self.module); if !entries.contains(&entry) { entries.push(entry); } }
++        for entry in &self.extra { if !entries.contains(entry) { entries.push(entry.clone()); } }
+         entries
+     }
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🟦️.ts
+@@ -206,7 +206,7 @@
+ export const sealEntriesV1:readonly string[]=Object.freeze(["🔁️replica/🛟️supervisor/🟦️.ts","🔁️replica/⌨️command/🟦️.ts","🛡️resilience/🟦️.ts","🩺️attest/🟦️.ts"]);
+ 
+ /** 🛰️ The code the sidecar roles run, as `SealRolesPolicy` of the resilience schema declares it: the launcher, the module directories each role imports and which literal reads count. */
+-export type SealRolesV1=Readonly<{sidecar:string;module:string;roles:Readonly<Record<string,readonly string[]>>;reads:Readonly<{call:string;extensions:readonly string[]}>}>;
++export type SealRolesV1=Readonly<{sidecar:string;module:string;roles:Readonly<Record<string,readonly string[]>>;entries?:readonly string[];reads:Readonly<{call:string;extensions:readonly string[]}>}>;
+ 
+ /** 🛰️ The roles of the schema: a seal covers the closure of every one of them and a snapshot is chosen for a role only when its closure is whole. */
+ export const sealRolesV1:SealRolesV1=schema.definitions.SealRolesPolicy.const;
+@@ -214,7 +214,7 @@
+ /** 🚪️ The entries of the sidecar roles, as `/` paths relative to the worktree: the launcher and the `🟦️.ts` of the module directories of `role`, of every role when none is named. */
+ export function sealRoleEntriesV1(roles:SealRolesV1=sealRolesV1,role?:string):string[]{
+  const directory=roles.sidecar.split("/").slice(0,-1).join("/"),names=role===undefined?[...new Set(Object.values(roles.roles).flat())]:[...roles.roles[role]??[]];
+- return [roles.sidecar,...names.map(name=>`${directory}/${name}/${roles.module}`)];
++ return [roles.sidecar,...names.map(name=>`${directory}/${name}/${roles.module}`),...role===undefined?roles.entries??[]:[]];
+ }
+ 
+ /** 🕸️ The closure of the sidecar roles in the tree below `root`, `{files:[],holes:[]}` when the tree has no sidecar directory at all (a module checked out alone). */
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🛡️resilience/🧬️schema/🔣️.json
+@@ -41,7 +41,7 @@
+    }
+   },
+   "SealCompanionsPolicy": {
+-   "description": "EN: The files that no module imports but that provisioning runs from a checkout, as `/` paths relative to the module directory: the provision scripts, the watchdog scripts the provision scripts install and the shell and PowerShell entries of the boot program (its `.mjs` program is imported by the replica module and so belongs to the digest). A seal carries them next to the imported code (they are part of the seal and its hashes, not of the code digest), so the kit and a machine with an old checkout get them from the same sealed files. `executable` lists the ones that carry the execute bit. The TypeScript library, the Rust twin of the supervised daemon and the test fixtures all read this one list. DE: Die Dateien, die kein Modul importiert, die die Bereitstellung aber aus einem Checkout ausführt, als `/`-Pfade relativ zum Modulverzeichnis: die Bereitstellungsskripte, die Wächter-Skripte, die sie installieren, und die Shell- und PowerShell-Einstiege des Boot-Programms (sein `.mjs`-Programm importiert das Replica-Modul und gehört daher zum Digest). Ein Siegel trägt sie neben dem importierten Code (sie gehören zum Siegel und seinen Hashes, nicht zum Code-Digest), sodass das Kit und eine Maschine mit altem Checkout sie aus denselben versiegelten Dateien erhalten. `executable` nennt die mit Ausführungsrecht.",
++   "description": "EN: The files that no module imports but that provisioning runs from a checkout, as `/` paths relative to the module directory: the provision scripts, the watchdog scripts the provision scripts install and the shell and PowerShell entries of the boot program (its `.mjs` program is imported by the replica module and so belongs to the digest). A seal carries them next to the imported code (they are part of the seal and its hashes, not of the code digest), so the kit and a machine with an old checkout get them from the same sealed files. `executable` lists the ones that carry the execute bit. `entries` names further programs with a launcher of their own, sealed with the roles so that the launcher finds them (the host warden). The TypeScript library, the Rust twin of the supervised daemon and the test fixtures all read this one list. DE: Die Dateien, die kein Modul importiert, die die Bereitstellung aber aus einem Checkout ausführt, als `/`-Pfade relativ zum Modulverzeichnis: die Bereitstellungsskripte, die Wächter-Skripte, die sie installieren, und die Shell- und PowerShell-Einstiege des Boot-Programms (sein `.mjs`-Programm importiert das Replica-Modul und gehört daher zum Digest). Ein Siegel trägt sie neben dem importierten Code (sie gehören zum Siegel und seinen Hashes, nicht zum Code-Digest), sodass das Kit und eine Maschine mit altem Checkout sie aus denselben versiegelten Dateien erhalten. `executable` nennt die mit Ausführungsrecht.",
+    "const": {
+     "paths": [
+      "🗺️topology/🥾️provision/🐚️.sh",
+@@ -59,7 +59,7 @@
+    }
+   },
+   "SealRolesPolicy": {
+-   "description": "EN: The code a sidecar role runs from a sealed snapshot, so that a snapshot is sealed only when it can run every role and a role is sent only to a snapshot that can run it. `sidecar` is the launcher of the sidecar roles as a `/` path relative to the worktree; `roles` names for each role the module directories next to the launcher whose `🟦️.ts` the role imports (the agent also runs the roles it supervises). The closure of the launcher and of those modules, every relative import and every relative `new URL(\"./x.json\", …)` literal that reads a file at run time with one of `extensions`, belongs to the seal; a static import or a literal read that names a file the tree does not hold is a hole, and a tree with a hole is not sealed. The TypeScript library, the Rust twin of the supervised daemon, the role launcher and the test fixtures all read this one list. DE: Der Code, den eine Sidecar-Rolle aus einem versiegelten Snapshot ausführt, damit ein Snapshot nur versiegelt wird, wenn er jede Rolle ausführen kann, und eine Rolle nur zu einem Snapshot geschickt wird, der sie ausführen kann. `sidecar` ist der Starter der Sidecar-Rollen als `/`-Pfad relativ zum Arbeitsbaum; `roles` nennt je Rolle die Modulverzeichnisse neben dem Starter, deren `🟦️.ts` die Rolle importiert (der Agent führt auch die Rollen aus, die er beaufsichtigt). Die Hülle des Starters und dieser Module, jeder relative Import und jedes relative `new URL(\"./x.json\", …)`-Literal, das zur Laufzeit eine Datei mit einer der `extensions` liest, gehört zum Siegel; ein statischer Import oder ein Literal-Lesezugriff auf eine Datei, die der Baum nicht hält, ist ein Loch, und ein Baum mit Loch wird nicht versiegelt. Die TypeScript-Bibliothek, der Rust-Zwilling des beaufsichtigten Daemons, der Rollen-Starter und die Test-Fixtures lesen diese eine Liste.",
++   "description": "EN: The code a sidecar role runs from a sealed snapshot, so that a snapshot is sealed only when it can run every role and a role is sent only to a snapshot that can run it. `sidecar` is the launcher of the sidecar roles as a `/` path relative to the worktree; `roles` names for each role the module directories next to the launcher whose `🟦️.ts` the role imports (the agent also runs the roles it supervises). The closure of the launcher and of those modules, every relative import and every relative `new URL(\"./x.json\", …)` literal that reads a file at run time with one of `extensions`, belongs to the seal; a static import or a literal read that names a file the tree does not hold is a hole, and a tree with a hole is not sealed. The TypeScript library, the Rust twin of the supervised daemon, the role launcher and the test fixtures all read this one list. DE: Der Code, den eine Sidecar-Rolle aus einem versiegelten Snapshot ausführt, damit ein Snapshot nur versiegelt wird, wenn er jede Rolle ausführen kann, und eine Rolle nur zu einem Snapshot geschickt wird, der sie ausführen kann. `sidecar` ist der Starter der Sidecar-Rollen als `/`-Pfad relativ zum Arbeitsbaum; `roles` nennt je Rolle die Modulverzeichnisse neben dem Starter, deren `🟦️.ts` die Rolle importiert (der Agent führt auch die Rollen aus, die er beaufsichtigt). Die Hülle des Starters und dieser Module, jeder relative Import und jedes relative `new URL(\"./x.json\", …)`-Literal, das zur Laufzeit eine Datei mit einer der `extensions` liest, gehört zum Siegel; ein statischer Import oder ein Literal-Lesezugriff auf eine Datei, die der Baum nicht hält, ist ein Loch, und ein Baum mit Loch wird nicht versiegelt. `entries` nennt weitere Programme mit eigenem Starter, die mit den Rollen versiegelt werden, damit ihr Starter sie findet (der Host-Wächter). Die TypeScript-Bibliothek, der Rust-Zwilling des beaufsichtigten Daemons, der Rollen-Starter und die Test-Fixtures lesen diese eine Liste.",
+    "const": {
+     "sidecar": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🟦️.ts",
+     "module": "🟦️.ts",
+@@ -101,6 +101,7 @@
+       "🏥️health"
+      ]
+     },
++    "entries": ["🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/⌨️main/🎛️runtime/🟦️.ts"],
+     "reads": {
+      "call": "new URL(",
+      "extensions": [".json", ".mjs", ".js", ".ts"]
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🟦️.ts
+@@ -448,8 +448,12 @@
+   writeFileSync(join(dir,"state.json"),JSON.stringify({...state,atMs:Date.now()-HOST_WARDEN_POLICY_V1.staleMilliseconds-1}));
+  expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false}).started).toBe(true);
+  writeFileSync(join(dir,"state.json"),JSON.stringify({...state,pid:999999}));
++ expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false})).toEqual({started:false,reason:"running"});
++ const launch=join(dir,HOST_WARDEN_POLICY_V1.startRecordFile);
++ rmSync(launch);
+  expect(ensureHostWardenV1({directory,code:"x",spawn:run,memoise:false}).started).toBe(true);
+- expect(ensureHostWardenV1({directory,code:"x",spawn:()=>{throw Error("boom");},memoise:false})).toEqual({started:false,reason:"failed"});
++ rmSync(launch,{force:true});
++ expect(ensureHostWardenV1({directory,code:"x",spawn:()=>{throw Error("boom");},memoise:false})).toMatchObject({started:false,reason:"failed"});
+  expect(hostWardenCodeDigestV1()).toMatch(/^[0-9a-f]{16}$/u);
+  expect(hostWardenCodeDigestV1()).toBe(hostWardenCodeDigestV1());
+  const cancelled=join(dir,"cancelled");mkdirSync(cancelled,{recursive:true});
+@@ -469,8 +473,12 @@
+  expect(existsSync(join(directory,"warden"))).toBe(false);
+  expect(spawned).toHaveLength(1);
+  expect(ensureHostWardenV1({directory,code:"m",spawn:run,nowMs:t+HOST_WARDEN_POLICY_V1.ensureMilliseconds})).toEqual({started:true,reason:"spawned"});
++ expect(ensureHostWardenV1({directory,code:"n",spawn:run,nowMs:t+HOST_WARDEN_POLICY_V1.ensureMilliseconds})).toEqual({started:false,reason:"running"});
++ const launch=join(directory,"warden",HOST_WARDEN_POLICY_V1.startRecordFile);
++ rmSync(launch);
+  expect(ensureHostWardenV1({directory,code:"n",spawn:run,nowMs:t+HOST_WARDEN_POLICY_V1.ensureMilliseconds})).toEqual({started:true,reason:"spawned"});
+  expect(spawned).toHaveLength(3);
++ rmSync(launch);
+  expect(ensureHostWardenV1({directory,spawn:run,nowMs:t+1}).started).toBe(true);
+  expect(ensureHostWardenV1({directory,spawn:run,nowMs:t+2})).toEqual({started:false,reason:"running"});
+ });

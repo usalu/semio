@@ -24,7 +24,7 @@ impl<Op> protocol::MutationKind<En1999Snapshot, Op> for ChangeVertexRing where O
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Ring (outer or hole name) of the outline vertex", "Umrissknoten: Ring (outer oder Lochname) ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Ring (outer boundary or hole) of the outline vertex", "Umrissknoten: Ring (Außenkontur oder Loch) ändern")
     }
 }
 

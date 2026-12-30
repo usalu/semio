@@ -38,6 +38,10 @@ fn every_editable_leaf_has_en_de_field_meta() {
         "members[].labelDe",
         "members[].rdStr",
         "members[].rdGeo",
+        "members[].rdStrAccidental",
+        "members[].rdGeoAccidental",
+        "members[].rdStrSeismic",
+        "members[].rdGeoSeismic",
         "members[].rdEquStab",
         "members[].rdEquDestab",
         "members[].rdFat",
@@ -164,4 +168,16 @@ fn every_editable_leaf_has_en_de_field_meta() {
         assert!(!meta.label.de.is_empty(), "empty de for {path}");
     }
     let _ = doc;
+}
+
+/// 🏷️ The report calls every table and field as the editor does; only a note in brackets at the end of an editor label may be missing.
+#[test]
+fn the_report_names_the_fields_as_the_editor_labels_them() {
+    let same = |report: &str, editor: &str| editor == report || editor.strip_prefix(report).is_some_and(|note| note.starts_with(" (") && note.ends_with(')'));
+    let mut seen = std::collections::BTreeSet::new();
+    for (path, en, de) in semio_s_artifact_norm_en1990_inferences::field_names::LABELS {
+        let label = describe_en1990_field(path).unwrap_or_else(|| panic!("{path}")).label;
+        assert!(same(en, &label.en) && same(de, &label.de), "{path}: {en} | {de} against {label:?}");
+        assert!(seen.insert(path.rsplit("].").next()), "{path} is named twice");
+    }
 }

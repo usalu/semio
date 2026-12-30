@@ -6,6 +6,7 @@
 import { ContextMenuController, decodeIcon, encodeIcon, reactHostPort, useCanvasAppearanceSync, type ContextMenuItem, type Icon, type IconSelectorMode } from "@semio-tech/ui-react";
 import React from "react";
 import { GestureRecognizer, PalmGuard, type PinchStep } from "@semio-tech/framework";
+import { watchCanvasPixelRatio } from "../📏️pixel-ratio/🟦️.ts";
 // #endregion 🔌️Adapters
 
 export {
@@ -62,6 +63,9 @@ export type CanvasInputModifiers = {
   /** 👆️ The kind of a pointer that is not a mouse; touch widens what a press can hit. */
   readonly pointerType?: "pen" | "touch";
 };
+
+/** 🖊️ One hardware position expressed in logical pixels relative to the canvas. */
+export type CanvasInputSampleV1 = Readonly<{ x: number; y: number; modifiers: CanvasInputModifiers }>;
 
 /** ⏳️ How long {@link WasmCanvas} waits for a container that never reports a real layout
  * size before attaching the GPU surface at whatever degenerate size it does report. */
@@ -225,7 +229,11 @@ export interface WasmCanvasSession {
   detachGpu?(): void;
   pointerDown?(x: number, y: number, button: number, extend: boolean, modifiers?: CanvasInputModifiers, pointerId?: number): void;
   pointerMove?(x: number, y: number, modifiers?: CanvasInputModifiers, pointerId?: number): void;
+  /** 🧵️ Accepts coalesced motion for the active path. Declining it leaves the parent move available. */
+  pointerMoveBatch?(samples: readonly CanvasInputSampleV1[]): boolean;
   pointerUp?(x: number, y: number, modifiers?: CanvasInputModifiers, pointerId?: number): void;
+  /** 🖱️ Clears hover feedback without ending a gesture held by another input. */
+  pointerHoverLeave?(pointerId?: number): void;
   /** 🚫️ The pointer left the canvas, the browser took the pointer (`pointercancel`) or capture was lost
    * mid-gesture. This is a CANCEL, never a release: {@link WasmCanvas} used to map `pointerleave` to
    * `pointerUp`, which forged a `canvasPointerUp` for a gesture the user never ended (and a second one
@@ -234,11 +242,18 @@ export interface WasmCanvasSession {
   /** ✋️ The system, not the person, ended the gesture (`pointercancel`, lost capture, the window left); a session without it gets {@link pointerCancel}. */
   pointerInterrupted?(pointerId?: number): void;
   doubleClick?(x: number, y: number): void;
-  /** 🖱️ `input` carries what tells a wheel notch, a trackpad scroll and a pinch apart. */
-  wheel?(x: number, y: number, deltaY: number, input?: { readonly deltaX: number; readonly deltaY: number; readonly deltaMode: number; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): void;
+  /** 🛞️ Distinguishes a wheel notch, a trackpad scroll and a pinch. Returns false when the input makes no visual change. */
+  wheel?(x: number, y: number, deltaY: number, input?: { readonly deltaX: number; readonly deltaY: number; readonly deltaMode: number; readonly ctrlKey: boolean; readonly metaKey: boolean; readonly shiftKey: boolean }): boolean | void;
   /** 🤏️ One two-finger step from the shared `👆️gesture` recognizer (surface pixels). A session without it
    * still gets the recognizer's suppression: its single-pointer lane never sees a pinch's contacts. */
   pinch?(step: PinchStep): void;
+}
+
+/** 📏️ The live CSS extent and display scale of one mounted canvas. */
+export interface WasmCanvasViewport {
+  readonly width: number;
+  readonly height: number;
+  readonly dpr: number;
 }
 
 export interface WasmCanvasProps {
@@ -249,10 +264,16 @@ export interface WasmCanvasProps {
   readonly enablePointer?: boolean;
   readonly onAttachFailure?: (error: unknown) => void;
   /** 📐️ Called after the session took a canvas size and painted it, so the owner repaints what it draws beside the canvas. */
-  readonly onResize?: () => void;
+  readonly onResize?: (viewport: WasmCanvasViewport) => void;
+  /** 🫥️ The canvas lost its context; whether its physical pointer was already interrupted. */
+  readonly onContextLost?: (physicalInterrupted: boolean) => void;
+  /** 🖱️ Physical input is about to take this canvas session. */
+  readonly onPointerStart?: () => void;
+  /** ✋️ Whether this canvas has any accepted physical contacts. */
+  readonly onPhysicalContactChange?: (held: boolean) => void;
 }
 
-export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, onResize, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
+export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttachFailure, onResize, onContextLost: onContextLostCallback, onPointerStart, onPhysicalContactChange, enablePointer = true }: WasmCanvasProps): React.JSX.Element {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const sessionRef = React.useRef<WasmCanvasSession | null>(null);
@@ -260,6 +281,12 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
   useCanvasAppearanceSync(() => schedulerRef.current?.invalidate(), true);
   const resizeRef = React.useRef(onResize);
   resizeRef.current = onResize;
+  const contextLostRef = React.useRef(onContextLostCallback);
+  contextLostRef.current = onContextLostCallback;
+  const pointerStartRef = React.useRef(onPointerStart);
+  pointerStartRef.current = onPointerStart;
+  const physicalContactRef = React.useRef(onPhysicalContactChange);
+  physicalContactRef.current = onPhysicalContactChange;
 
   const renderFrame = React.useCallback(() => {
     try {
@@ -271,6 +298,9 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
+    const view = canvas.ownerDocument.defaultView;
+    const pixelRatio = () => view?.devicePixelRatio || 1;
+    let stopPixelRatioWatch: (() => void) | undefined;
     let torndown = false;
     let localRo: ResizeObserver | null = null;
     let layoutRo: ResizeObserver | null = null;
@@ -289,6 +319,13 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       ...("pointerType" in ev && (ev.pointerType === "pen" || ev.pointerType === "touch") ? { pointerType: ev.pointerType } : {}),
     });
     let gestures = new GestureRecognizer();
+    let physicalContact = false;
+    const syncPhysicalContact = () => {
+      const next = gestures.pointers.length > 0;
+      if (next === physicalContact) return;
+      physicalContact = next;
+      physicalContactRef.current?.(next);
+    };
     const palm = new PalmGuard();
     let aborted: number | null = null;
     const gesturePoint = (ev: PointerEvent) => {
@@ -305,6 +342,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (!held) return;
       const { x, y, extend, modifiers, pointerId } = held;
       held = null;
+      pointerStartRef.current?.();
       session.pointerDown?.(x, y, 0, extend, modifiers, pointerId);
     };
     const onContextMenu = () => {
@@ -315,10 +353,12 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
     const interrupt = (pointerId: number) => (session.pointerInterrupted ? session.pointerInterrupted(pointerId) : session.pointerCancel?.(pointerId));
     const abort = (cause?: unknown) => {
       const pointerId = pressed;
+      tap = null;
       held = null;
       pressed = null;
       aborted = pointerId;
       gestures = new GestureRecognizer();
+      syncPhysicalContact();
       palm.reset();
       if (pointerId === null) return;
       if (canvas.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId);
@@ -326,6 +366,12 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       else interrupt(pointerId);
       scheduler.paintNow();
     };
+    const onContextLost = () => {
+      const physicalInterrupted = enablePointer && pressed !== null;
+      if (enablePointer) abort();
+      contextLostRef.current?.(physicalInterrupted);
+    };
+    const onContextRestored = () => scheduler.paintNow();
     const onVisibilityChange = () => {
       if (document.visibilityState === "hidden") abort();
     };
@@ -335,6 +381,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (contact === "preempt") abort("palm");
       aborted = null;
       if (pressed === ev.pointerId) {
+        tap = null;
         pressed = null;
         held = null;
         session.pointerCancel?.(ev.pointerId);
@@ -347,7 +394,10 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         }
       }
       const verdict = gestures.down(gesturePoint(ev));
+      syncPhysicalContact();
       if (verdict.kind === "pinchBegin") {
+        tap = null;
+        if (held) pointerStartRef.current?.();
         held = null;
         session.pointerCancel?.(pressed ?? ev.pointerId);
         pressed = null;
@@ -363,6 +413,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         held = { x: ev.clientX - rect.left, y: ev.clientY - rect.top, extend: ev.shiftKey, modifiers: modifiersOf(ev), pointerId: ev.pointerId };
         return;
       }
+      pointerStartRef.current?.();
       session.pointerDown?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.button, ev.shiftKey, modifiersOf(ev), ev.pointerId);
       scheduler.paintNow();
     };
@@ -384,8 +435,15 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         if (Math.hypot(ev.clientX - rect.left - held.x, ev.clientY - rect.top - held.y) < CANVAS_TOUCH_SLOP_PX) return;
         pressHeld();
       }
-      session.pointerMove?.(ev.clientX - rect.left, ev.clientY - rect.top, modifiersOf(ev), ev.pointerId);
-      scheduler.paintNow();
+      const modifiers = modifiersOf(ev);
+      const points = pressed === ev.pointerId && session.pointerMoveBatch ? ev.getCoalescedEvents?.() : undefined;
+      const handled = points?.length && points.every(point => point.pointerId === ev.pointerId) && session.pointerMoveBatch?.(points.map(point => ({
+        x: point.clientX - rect.left,
+        y: point.clientY - rect.top,
+        modifiers: ev.pointerType === "pen" ? { ...modifiers, pressure: point.pressure } : modifiers,
+      })));
+      if (!handled) session.pointerMove?.(ev.clientX - rect.left, ev.clientY - rect.top, modifiers, ev.pointerId);
+      scheduler.invalidate();
     };
     const onPointerUp = (ev: PointerEvent) => {
       if (canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
@@ -394,15 +452,19 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         aborted = null;
         return;
       }
-      if (gestures.up(ev.pointerId).kind !== "single" || pressed !== ev.pointerId) return;
+      const verdict = gestures.up(ev.pointerId);
+      if (verdict.kind !== "single" || pressed !== ev.pointerId) { syncPhysicalContact(); return; }
       pressed = null;
-      if (swallowed) return;
-      const tapped = held !== null;
-      pressHeld();
+      if (swallowed) { syncPhysicalContact(); return; }
       const rect = canvas.getBoundingClientRect();
       const x = ev.clientX - rect.left;
       const y = ev.clientY - rect.top;
+      const travelled = held !== null && Math.hypot(x - held.x, y - held.y) >= CANVAS_TOUCH_SLOP_PX;
+      const tapped = held !== null && !travelled;
+      pressHeld();
+      if (travelled) session.pointerMove?.(x, y, modifiersOf(ev), ev.pointerId);
       session.pointerUp?.(x, y, modifiersOf(ev), ev.pointerId);
+      syncPhysicalContact();
       if (tapped) {
         const second = tap !== null && ev.timeStamp - tap.at <= CANVAS_DOUBLE_TAP.windowMs && Math.hypot(x - tap.x, y - tap.y) <= CANVAS_DOUBLE_TAP.slopPx;
         tap = second ? null : { x, y, at: ev.timeStamp };
@@ -414,10 +476,22 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (ev.type !== "lostpointercapture" && canvas.hasPointerCapture(ev.pointerId)) canvas.releasePointerCapture(ev.pointerId);
       if (palm.read(ev.type === "pointerleave" ? "move" : "up", ev.pointerType, ev.pointerId, ev.timeStamp) === "reject") return;
       if (ev.type === "pointerleave" && pressed === ev.pointerId) return;
-      if (ev.type !== "pointerleave" && gestures.up(ev.pointerId).kind !== "single") return;
+      if (ev.type !== "pointerleave") {
+        const verdict = gestures.up(ev.pointerId);
+        syncPhysicalContact();
+        if (verdict.kind !== "single") return;
+      }
       if (gestures.latched || foreign(ev)) return;
-      if (ev.type === "pointerleave") gestures.up(ev.pointerId);
-      if (ev.type !== "lostpointercapture") held = null;
+      if (ev.type === "pointerleave") { gestures.up(ev.pointerId); syncPhysicalContact(); }
+      if (pressed === null) {
+        if (ev.type === "pointerleave") {
+          if (session.pointerHoverLeave) session.pointerHoverLeave(ev.pointerId); else interrupt(ev.pointerId);
+          scheduler.paintNow();
+        }
+        return;
+      }
+      tap = null;
+      if (held?.pointerId === ev.pointerId) held = null;
       pressed = null;
       interrupt(ev.pointerId);
       scheduler.paintNow();
@@ -434,33 +508,38 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
     const onWheel = (ev: WheelEvent) => {
       ev.preventDefault();
       const rect = canvas.getBoundingClientRect();
-      session.wheel?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.deltaY, ev);
-      scheduler.invalidate();
+      if (session.wheel?.(ev.clientX - rect.left, ev.clientY - rect.top, ev.deltaY, ev) !== false) scheduler.invalidate();
     };
     const attach = (initW: number, initH: number, dpr: number) => {
-      canvas.width = Math.round(initW * dpr);
-      canvas.height = Math.round(initH * dpr);
+      canvas.width = Math.max(1, Math.round(initW * dpr));
+      canvas.height = Math.max(1, Math.round(initH * dpr));
       canvas.style.width = `${initW}px`;
       canvas.style.height = `${initH}px`;
       const attachSession = async () => session.attachCanvas?.(canvas, initW, initH, dpr);
       void attachSession().then(() => {
         if (torndown) return;
         const resize = () => {
+          if (torndown) return;
           const rect = container.getBoundingClientRect();
-          const dpr = globalThis.devicePixelRatio || 1;
+          const dpr = pixelRatio();
           const w = Math.max(1, Math.round(rect.width));
           const h = Math.max(1, Math.round(rect.height));
-          canvas.width = Math.round(w * dpr);
-          canvas.height = Math.round(h * dpr);
+          const pixelWidth = Math.max(1, Math.round(w * dpr));
+          const pixelHeight = Math.max(1, Math.round(h * dpr));
+          if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
+          if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
           canvas.style.width = `${w}px`;
           canvas.style.height = `${h}px`;
           session.setSize(w, h, dpr);
           scheduler.paintNow();
-          resizeRef.current?.();
+          resizeRef.current?.({ width: rect.width, height: rect.height, dpr });
         };
         resize();
         localRo = new ResizeObserver(resize);
         localRo.observe(container);
+        stopPixelRatioWatch = watchCanvasPixelRatio(view, resize);
+        canvas.addEventListener("contextlost", onContextLost);
+        canvas.addEventListener("contextrestored", onContextRestored);
         if (enablePointer) {
           canvas.addEventListener("pointerdown", onPointerDown);
           canvas.addEventListener("pointermove", onPointerMove);
@@ -485,7 +564,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (torndown) return true;
       const rect = container.getBoundingClientRect();
       if (rect.width < 8 || rect.height < 8) return false;
-      attach(Math.round(rect.width), Math.round(rect.height), globalThis.devicePixelRatio || 1);
+      attach(Math.round(rect.width), Math.round(rect.height), pixelRatio());
       return true;
     };
     if (!attachWhenLaidOut()) {
@@ -500,7 +579,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         layoutRo.disconnect();
         layoutRo = null;
         const rect = container.getBoundingClientRect();
-        attach(Math.max(1, Math.round(rect.width)), Math.max(1, Math.round(rect.height)), globalThis.devicePixelRatio || 1);
+        attach(Math.max(1, Math.round(rect.width)), Math.max(1, Math.round(rect.height)), pixelRatio());
       }, DEGENERATE_LAYOUT_ATTACH_MS);
     }
     return () => {
@@ -508,6 +587,9 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
       if (degenerateTimer != null) clearTimeout(degenerateTimer);
       layoutRo?.disconnect();
       localRo?.disconnect();
+      stopPixelRatioWatch?.();
+      canvas.removeEventListener("contextlost", onContextLost);
+      canvas.removeEventListener("contextrestored", onContextRestored);
       if (enablePointer) {
         canvas.removeEventListener("pointerdown", onPointerDown);
         canvas.removeEventListener("pointermove", onPointerMove);
@@ -521,6 +603,7 @@ export function WasmCanvas({ className, sessionFactory, onSessionReady, onAttach
         window.removeEventListener("blur", abort);
         window.removeEventListener("pointerup", onStrayPointerUp);
         document.removeEventListener("visibilitychange", onVisibilityChange);
+        abort();
       }
       scheduler.dispose();
       if (schedulerRef.current === scheduler) schedulerRef.current = null;

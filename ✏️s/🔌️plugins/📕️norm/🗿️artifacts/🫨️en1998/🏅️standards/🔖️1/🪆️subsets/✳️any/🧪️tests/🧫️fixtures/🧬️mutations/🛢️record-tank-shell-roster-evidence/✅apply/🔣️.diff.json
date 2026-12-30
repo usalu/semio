@@ -131,6 +131,17 @@
     "removed": [],
     "inserted": [],
     "moved": [],
-    "modified": []
+    "modified": [
+      {
+        "id": "assessment-1",
+        "patch": {
+          "tankId": null,
+          "scope": null,
+          "heightM": null,
+          "rosterSource": "as-built drawing",
+          "sections": null
+        }
+      }
+    ]
   }
 }

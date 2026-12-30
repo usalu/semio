@@ -1,0 +1,36 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 00:15:12
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🦀️.rs	2026-12-23 00:15:12
+@@ -171,7 +171,7 @@
+     };
+ }
+ 
+-// 🔓️ `num_operation!`/`point_operation!`/`vec_operation!`/`text_operation!` back exclusively `&self` `BrepKernel` trait
++// 🔓️ `num_operation!`/`vec_operation!`/`text_operation!` back exclusively `&self` `BrepKernel` trait
+ // methods (volume/area/length/center_of_mass/distance/curve_point/curve_tangent/curve_domain/
+ // curve_curvature/surface_point/surface_normal/validate) — safe to route through the read lock.
+ macro_rules! retained_geometry_job {
+@@ -199,23 +199,6 @@
+                     let $i = input;
+                     let value = $expr.map_err(|error| map_kernel_error(&error))?;
+                     Ok(channel_output($channel, number_dictionary(value)))
+-                })
+-            }
+-        }
+-    };
+-}
+-
+-macro_rules! point_operation {
+-    ($name:ident, $channel:literal, |$k:ident, $i:ident| $expr:expr $(, $retained:ident)?) => {
+-        pub(super) struct $name(pub(super) SessionCapture);
+-        impl Operator for $name {
+-            geo_operation!(@plan $($retained)?);
+-            retire_geometry_capture!(0);
+-            fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+-                self.0.with_kernel_read(|$k| {
+-                    let $i = input;
+-                    let value = $expr.map_err(|error| map_kernel_error(&error))?;
+-                    Ok(channel_output($channel, point_dictionary(value)))
+                 })
+             }
+         }

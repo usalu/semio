@@ -53,8 +53,8 @@ def main():
     rd = chi * w_res * fy / gm1
     lam_top = math.sqrt(w_res * fy / mcr_top)
     rd_top = chi_ayrton_perry(lam_top, 0.21) * w_res * fy / gm1
-    lm = l_m(math.sqrt(iz / area), 0.0, area, 2.752, wpl, it, fy)
-    print(json.dumps({"mcr_udl_nmm": mcr_udl, "mcr_uniform_nmm": mcr_uniform, "mcr_udl_top_flange_120_nmm": mcr_top, "lambda_lt": lam, "chi_lt": chi, "m_b_rd_nmm": rd, "util_100knm": m_ed / rd, "util_top_300knm": 300.0e6 / rd_top, "m_b_rd_top_nmm": rd_top, "l_m_mm_c1_2752": lm}))
+    lm = l_m(math.sqrt(iz / area), 0.0, area, 2.55, wpl, it, fy)
+    print(json.dumps({"mcr_udl_nmm": mcr_udl, "mcr_uniform_nmm": mcr_uniform, "mcr_udl_top_flange_120_nmm": mcr_top, "lambda_lt": lam, "chi_lt": chi, "m_b_rd_nmm": rd, "util_100knm": m_ed / rd, "util_top_300knm": 300.0e6 / rd_top, "m_b_rd_top_nmm": rd_top, "l_m_mm_c1_255": lm}))
 
 
 main()

@@ -1,0 +1,24 @@
+{
+  "cases": [
+    {
+      "count": 1025,
+      "key": "node:1024",
+      "selected": true
+    },
+    {
+      "count": 1025,
+      "key": "node:0",
+      "selected": true
+    },
+    {
+      "count": 1025,
+      "key": "node:1025",
+      "selected": false
+    },
+    {
+      "count": 0,
+      "key": "node:0",
+      "selected": false
+    }
+  ]
+}

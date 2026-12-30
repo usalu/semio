@@ -1,0 +1,593 @@
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🔣️.json
+@@ -870,7 +870,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -889,7 +889,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -908,7 +908,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -927,7 +927,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -946,7 +946,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -965,7 +965,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -984,7 +984,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1003,7 +1003,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1022,7 +1022,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1041,7 +1041,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1060,7 +1060,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1079,7 +1079,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1098,7 +1098,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1117,7 +1117,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1136,7 +1136,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1155,7 +1155,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1174,7 +1174,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1193,7 +1193,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1212,7 +1212,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1231,7 +1231,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1250,7 +1250,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1269,7 +1269,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1288,7 +1288,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1307,7 +1307,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1326,7 +1326,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1345,7 +1345,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1364,7 +1364,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1383,7 +1383,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1402,7 +1402,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1421,7 +1421,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1440,7 +1440,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1459,7 +1459,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1478,7 +1478,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"
++    "locator": "Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 8",
+@@ -1497,7 +1497,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+@@ -1516,7 +1516,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.2",
+@@ -1535,7 +1535,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+@@ -1554,7 +1554,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.2",
+@@ -1573,7 +1573,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
++    "locator": "5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 26"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.4",
+@@ -1592,7 +1592,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
++    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 26"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.3",
+@@ -1611,7 +1611,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.1",
+@@ -1622,39 +1622,39 @@
+    "id": "ndp.din4108-2.table3.low-temperature-below",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
++   "clause": "1",
+    "symbol": "room temperature below which the low-temperature column applies",
+    "recommended": 19,
+    "naDe": 19,
+    "unit": "degC",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "1, page 6; print, reprint Nds. MBl. 4a/2015 page 16"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 1",
+    "asWritten": "",
+-   "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "Read in the reprint in Nds. MBl. 4a/2015 by the EN 1991 session, 24 Dec 2026, not blind. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.low-temperature-from",
+    "code": "DIN 4108-2",
+    "part": "",
+-   "clause": "Table 3",
++   "clause": "1",
+    "symbol": "room temperature from which the low-temperature column applies",
+    "recommended": 12,
+    "naDe": 12,
+    "unit": "degC",
+    "source": {
+     "document": "DIN 4108-2",
+-    "edition": "to be recorded at verification",
+-    "locator": "Table 3"
++    "edition": "2013-02",
++    "locator": "1, page 6; print, reprint Nds. MBl. 4a/2015 page 16"
+    },
+    "status": "unverified",
+-   "specRef": "DIN 4108-2 Table 3",
++   "specRef": "DIN 4108-2 1",
+    "asWritten": "",
+-   "evidence": "source not yet found: UNVERIFIED: number taken from the program, not read from the printed standard."
++   "evidence": "Read in the reprint in Nds. MBl. 4a/2015 by the EN 1991 session, 24 Dec 2026, not blind. A second independent reading is outstanding."
+   },
+   {
+    "id": "ndp.din4108-2.table3.other.heavy",
+@@ -1668,7 +1668,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+@@ -1687,7 +1687,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.2",
+@@ -1706,7 +1706,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"
++    "locator": "5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 26"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.3",
+@@ -1725,7 +1725,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+@@ -1744,7 +1744,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.2",
+@@ -1763,7 +1763,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+@@ -1782,7 +1782,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 5.1.2.2",
+@@ -1801,7 +1801,7 @@
+    "source": {
+     "document": "DIN 4108-2",
+     "edition": "2013-02",
+-    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"
++    "locator": "Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"
+    },
+    "status": "unverified",
+    "specRef": "DIN 4108-2 Table 3",
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/📜️annex-and-tables/🔖️ndp/🗃️table/din4108/🦀️.rs
+@@ -33,56 +33,56 @@
+     c("ndp.din4108-2.scope.6.temperature-min", S1, "5 / 6", "room temperature from which section 6 applies", Number(19.0), S9, S1),
+     own("ndp.din4108-2.summer.opening-fc", S1, "S_vorh, no clause", "F_c of an envelope opening", Number(1.0), Number(1.0), "", "An opening recorded as an envelope element has no field for sun protection, so the solar input is calculated without any (F_c = 1.0).", "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für Sonnenschutz, daher wird der Sonneneintrag ohne Sonnenschutz berechnet (F_c = 1,0)."),
+     own("ndp.din4108-2.summer.opening-g", S1, "S_vorh, no clause", "g of an envelope opening", Number(0.87), Number(0.87), "", "An opening recorded as an envelope element has no field for the solar energy transmittance g, so g = 0.87 of clear single glazing is used, which no usual glazing exceeds.", "Eine als Hüllbauteil erfasste Öffnung hat kein Feld für den Gesamtenergiedurchlassgrad g, daher wird g = 0,87 einer klaren Einfachverglasung angesetzt, das übliche Verglasungen nicht überschreiten."),
+-    c("ndp.din4108-2.summer.s-x.a.heavy.high-night", S1, "Table 8", "S_1 residential, region A, heavy, high night ventilation", Number(0.181), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.heavy.night", S1, "Table 8", "S_1 residential, region A, heavy, increased night ventilation", Number(0.125), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.heavy.no-night", S1, "Table 8", "S_1 residential, region A, heavy, no night ventilation", Number(0.087), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.light.high-night", S1, "Table 8", "S_1 residential, region A, light, high night ventilation", Number(0.128), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.light.night", S1, "Table 8", "S_1 residential, region A, light, increased night ventilation", Number(0.098), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.light.no-night", S1, "Table 8", "S_1 residential, region A, light, no night ventilation", Number(0.071), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.medium.high-night", S1, "Table 8", "S_1 residential, region A, medium, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.medium.night", S1, "Table 8", "S_1 residential, region A, medium, increased night ventilation", Number(0.114), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.a.medium.no-night", S1, "Table 8", "S_1 residential, region A, medium, no night ventilation", Number(0.08), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.heavy.high-night", S1, "Table 8", "S_1 residential, region B, heavy, high night ventilation", Number(0.171), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.heavy.night", S1, "Table 8", "S_1 residential, region B, heavy, increased night ventilation", Number(0.113), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.heavy.no-night", S1, "Table 8", "S_1 residential, region B, heavy, no night ventilation", Number(0.074), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.light.high-night", S1, "Table 8", "S_1 residential, region B, light, high night ventilation", Number(0.117), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.light.night", S1, "Table 8", "S_1 residential, region B, light, increased night ventilation", Number(0.088), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.light.no-night", S1, "Table 8", "S_1 residential, region B, light, no night ventilation", Number(0.056), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.medium.high-night", S1, "Table 8", "S_1 residential, region B, medium, high night ventilation", Number(0.152), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.medium.night", S1, "Table 8", "S_1 residential, region B, medium, increased night ventilation", Number(0.103), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.b.medium.no-night", S1, "Table 8", "S_1 residential, region B, medium, no night ventilation", Number(0.067), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.heavy.high-night", S1, "Table 8", "S_1 residential, region C, heavy, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.heavy.night", S1, "Table 8", "S_1 residential, region C, heavy, increased night ventilation", Number(0.101), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.heavy.no-night", S1, "Table 8", "S_1 residential, region C, heavy, no night ventilation", Number(0.061), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.light.high-night", S1, "Table 8", "S_1 residential, region C, light, high night ventilation", Number(0.105), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.light.night", S1, "Table 8", "S_1 residential, region C, light, increased night ventilation", Number(0.078), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.light.no-night", S1, "Table 8", "S_1 residential, region C, light, no night ventilation", Number(0.041), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.medium.high-night", S1, "Table 8", "S_1 residential, region C, medium, high night ventilation", Number(0.143), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.medium.night", S1, "Table 8", "S_1 residential, region C, medium, increased night ventilation", Number(0.092), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.c.medium.no-night", S1, "Table 8", "S_1 residential, region C, medium, no night ventilation", Number(0.054), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.inclined", S1, "Table 8", "S_4 for windows inclined up to 60 degrees", Number(-0.035), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.north", S1, "Table 8", "S_5 for windows to the north steeper than 60 degrees", Number(0.1), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.solar-glazing", S1, "Table 8", "S_x solar control glazing", Number(0.03), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.solar-glazing-g-max", S1, "Table 8", "g up to which glazing counts as solar control glazing", Number(0.4), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.window-area.constant", S1, "Table 8", "a of S_2 = a - b f_WG, residential", Number(0.06), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.summer.s-x.window-area.factor", S1, "Table 8", "b of S_2 = a - b f_WG, residential", Number(0.231), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 35"),
+-    c("ndp.din4108-2.table3.floor-exterior.heavy", S1, "Table 3", "R_min floor-exterior, heavy", Number(1.75), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.floor-exterior.light", S1, "5.1.2.2", "R_min floor-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.floor-other.heavy", S1, "Table 3", "R_min of a floor over an unheated cellar or the ground, heavy", Number(0.9), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.floor-other.light", S1, "5.1.2.2", "R_min floor-other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.frame-opaque.heavy", S1, "5.1.4", "R_min of an opaque infill, any mass and temperature", Number(1.2), S4, S1).ed(S2).at("5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
+-    c("ndp.din4108-2.table3.infill", S1, "5.1.3", "R_G in the infill of a frame", Number(1.75), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
+-    c("ndp.din4108-2.table3.light-mass", S1, "5.1.2.1", "areal mass below which the light value applies", Number(100.0), S10, S1).ed(S2).at("5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.low-temperature-below", S1, "Table 3", "room temperature below which the low-temperature column applies", Number(19.0), S9, S1),
+-    c("ndp.din4108-2.table3.low-temperature-from", S1, "Table 3", "room temperature from which the low-temperature column applies", Number(12.0), S9, S1),
+-    c("ndp.din4108-2.table3.other.heavy", S1, "Table 3", "R_min other, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.other.light", S1, "5.1.2.2", "R_min other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.roller-shutter-box.heavy", S1, "5.1.3", "R_m of a roller shutter box, any mass and temperature", Number(1.0), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 25"),
+-    c("ndp.din4108-2.table3.roof.heavy", S1, "Table 3", "R_min roof, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.roof.light", S1, "5.1.2.2", "R_min roof, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.wall-exterior.heavy", S1, "Table 3", "R_min wall-exterior, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.wall-exterior.light", S1, "5.1.2.2", "R_min wall-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
+-    c("ndp.din4108-2.table3.wall-exterior.low-temperature", S1, "Table 3", "R_min wall-exterior, low-temperature", Number(0.55), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 24"),
++    c("ndp.din4108-2.summer.s-x.a.heavy.high-night", S1, "Table 8", "S_1 residential, region A, heavy, high night ventilation", Number(0.181), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.heavy.night", S1, "Table 8", "S_1 residential, region A, heavy, increased night ventilation", Number(0.125), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.heavy.no-night", S1, "Table 8", "S_1 residential, region A, heavy, no night ventilation", Number(0.087), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.light.high-night", S1, "Table 8", "S_1 residential, region A, light, high night ventilation", Number(0.128), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.light.night", S1, "Table 8", "S_1 residential, region A, light, increased night ventilation", Number(0.098), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.light.no-night", S1, "Table 8", "S_1 residential, region A, light, no night ventilation", Number(0.071), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.medium.high-night", S1, "Table 8", "S_1 residential, region A, medium, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.medium.night", S1, "Table 8", "S_1 residential, region A, medium, increased night ventilation", Number(0.114), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.a.medium.no-night", S1, "Table 8", "S_1 residential, region A, medium, no night ventilation", Number(0.08), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.high-night", S1, "Table 8", "S_1 residential, region B, heavy, high night ventilation", Number(0.171), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.night", S1, "Table 8", "S_1 residential, region B, heavy, increased night ventilation", Number(0.113), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.heavy.no-night", S1, "Table 8", "S_1 residential, region B, heavy, no night ventilation", Number(0.074), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.light.high-night", S1, "Table 8", "S_1 residential, region B, light, high night ventilation", Number(0.117), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.light.night", S1, "Table 8", "S_1 residential, region B, light, increased night ventilation", Number(0.088), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.light.no-night", S1, "Table 8", "S_1 residential, region B, light, no night ventilation", Number(0.056), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.medium.high-night", S1, "Table 8", "S_1 residential, region B, medium, high night ventilation", Number(0.152), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.medium.night", S1, "Table 8", "S_1 residential, region B, medium, increased night ventilation", Number(0.103), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.b.medium.no-night", S1, "Table 8", "S_1 residential, region B, medium, no night ventilation", Number(0.067), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.high-night", S1, "Table 8", "S_1 residential, region C, heavy, high night ventilation", Number(0.16), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.night", S1, "Table 8", "S_1 residential, region C, heavy, increased night ventilation", Number(0.101), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.heavy.no-night", S1, "Table 8", "S_1 residential, region C, heavy, no night ventilation", Number(0.061), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.light.high-night", S1, "Table 8", "S_1 residential, region C, light, high night ventilation", Number(0.105), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.light.night", S1, "Table 8", "S_1 residential, region C, light, increased night ventilation", Number(0.078), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.light.no-night", S1, "Table 8", "S_1 residential, region C, light, no night ventilation", Number(0.041), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.medium.high-night", S1, "Table 8", "S_1 residential, region C, medium, high night ventilation", Number(0.143), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.medium.night", S1, "Table 8", "S_1 residential, region C, medium, increased night ventilation", Number(0.092), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.c.medium.no-night", S1, "Table 8", "S_1 residential, region C, medium, no night ventilation", Number(0.054), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.inclined", S1, "Table 8", "S_4 for windows inclined up to 60 degrees", Number(-0.035), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.north", S1, "Table 8", "S_5 for windows to the north steeper than 60 degrees", Number(0.1), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.solar-glazing", S1, "Table 8", "S_x solar control glazing", Number(0.03), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.solar-glazing-g-max", S1, "Table 8", "g up to which glazing counts as solar control glazing", Number(0.4), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.window-area.constant", S1, "Table 8", "a of S_2 = a - b f_WG, residential", Number(0.06), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.summer.s-x.window-area.factor", S1, "Table 8", "b of S_2 = a - b f_WG, residential", Number(0.231), "", S1).ed(S2).at("Table 8, page 26; print, reprint Nds. MBl. 4a/2015 page 36"),
++    c("ndp.din4108-2.table3.floor-exterior.heavy", S1, "Table 3", "R_min floor-exterior, heavy", Number(1.75), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.floor-exterior.light", S1, "5.1.2.2", "R_min floor-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.floor-other.heavy", S1, "Table 3", "R_min of a floor over an unheated cellar or the ground, heavy", Number(0.9), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.floor-other.light", S1, "5.1.2.2", "R_min floor-other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.frame-opaque.heavy", S1, "5.1.4", "R_min of an opaque infill, any mass and temperature", Number(1.2), S4, S1).ed(S2).at("5.1.4, page 16; print, reprint Nds. MBl. 4a/2015 page 26"),
++    c("ndp.din4108-2.table3.infill", S1, "5.1.3", "R_G in the infill of a frame", Number(1.75), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 26"),
++    c("ndp.din4108-2.table3.light-mass", S1, "5.1.2.1", "areal mass below which the light value applies", Number(100.0), S10, S1).ed(S2).at("5.1.2.1, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.low-temperature-below", S1, "1", "room temperature below which the low-temperature column applies", Number(19.0), S9, S1).ed(S2).at("1, page 6; print, reprint Nds. MBl. 4a/2015 page 16"),
++    c("ndp.din4108-2.table3.low-temperature-from", S1, "1", "room temperature from which the low-temperature column applies", Number(12.0), S9, S1).ed(S2).at("1, page 6; print, reprint Nds. MBl. 4a/2015 page 16"),
++    c("ndp.din4108-2.table3.other.heavy", S1, "Table 3", "R_min other, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.other.light", S1, "5.1.2.2", "R_min other, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.roller-shutter-box.heavy", S1, "5.1.3", "R_m of a roller shutter box, any mass and temperature", Number(1.0), S4, S1).ed(S2).at("5.1.3, page 16; print, reprint Nds. MBl. 4a/2015 page 26"),
++    c("ndp.din4108-2.table3.roof.heavy", S1, "Table 3", "R_min roof, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.roof.light", S1, "5.1.2.2", "R_min roof, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.wall-exterior.heavy", S1, "Table 3", "R_min wall-exterior, heavy", Number(1.2), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.wall-exterior.light", S1, "5.1.2.2", "R_min wall-exterior, light", Number(1.75), S4, S1).ed(S2).at("5.1.2.2, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
++    c("ndp.din4108-2.table3.wall-exterior.low-temperature", S1, "Table 3", "R_min wall-exterior, low-temperature", Number(0.55), S4, S1).ed(S2).at("Table 3, page 15; print, reprint Nds. MBl. 4a/2015 page 25"),
+     c("ndp.din4108-3.annex-a.condensation.duration", S0, "Annex A", "t condensation period", Number(2160.0), "h", S7).ed(S8),
+     c("ndp.din4108-3.annex-a.condensation.phi_e", S0, "Annex A", "phi_e condensation period", Number(0.8), "", S7).ed(S8),
+     c("ndp.din4108-3.annex-a.condensation.phi_i", S0, "Annex A", "phi_i condensation period", Number(0.5), "", S7).ed(S8),

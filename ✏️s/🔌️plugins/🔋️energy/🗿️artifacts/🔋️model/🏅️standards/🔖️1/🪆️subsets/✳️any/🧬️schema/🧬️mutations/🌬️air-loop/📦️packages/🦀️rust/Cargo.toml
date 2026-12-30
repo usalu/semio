@@ -32,3 +32,6 @@ semio-s-artifact-energy-model-diff = { workspace = true }
 semio-s-artifact-energy-model-diff-patch = { workspace = true }
 semio-s-artifact-energy-model-snapshot = { workspace = true }
 semio-s-plugin-energy-engine-model = { workspace = true }
+
+[dev-dependencies]
+semio-s-plugin-energy-engine-schedule = { workspace = true }

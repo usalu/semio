@@ -1,0 +1,2194 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🌊️flow-eval-and-document-io-routes/🦀️.rs
+@@ -349,8 +349,8 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if self.consumed || self.closing { return Err(Fault::from("generation3d-document-io-work-repeated").into()); }
+         if let Generation3dCommand::ExportDocument(payload) = input.command {
+-            if payload.format == "stl" && self.stl.is_none() {
+-                let stored = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| preview_eval::stored_export_effect(&input.snapshot.host_snapshot, &input.config.preview_off, session, payload.widget_id.as_deref())))?;
++            if matches!(payload.format.as_str(), "stl" | "obj" | "3mf" | "step") && self.stl.is_none() {
++                let stored = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.with_session(|session| preview_eval::stored_export_effect(&input.snapshot.host_snapshot, &input.config.preview_off, session, payload.widget_id.as_deref(), &payload.format)))?;
+                 if let Some(effect) = stored {
+                     self.consumed = true;
+                     return Ok(ArtifactCommandWorkStep::Complete(Emit::effect(effect)));
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🦀️.rs
+@@ -1,6 +1,6 @@
+ //! 📥️ Generation3d play app commands command — `import-document`: the verb the shell dispatches with the
+ //! file picked by `📂️import-document-request`, as `{ name, file }`: the shell has stored the bytes and names them by
+-//! reference. An STL file joins the graph by that reference and is never read here. Every other format is read from the
++//! reference. An STL, OBJ, 3MF or STEP file joins the graph by that reference and is never read here. Every other format is read from the
+ //! blob store (one blob, the command answers nothing and is dispatched again once it is here) and then decoded like the
+ //! inline `{ name, payload }` form, which an agent without a file dialog sends.
+ //!
+@@ -50,9 +50,17 @@
+ /// is decoded, rather than by the store after the graph was rebuilt.
+ pub const GENERATION3D_IMPORT_TOTAL_BYTES: usize = GENERATION3D_ARTIFACT_STORE_MAXIMUM_BYTES;
+ 
+-/// 🔧️ The importer that reads an STL file by reference.
+-pub const GENERATION3D_CONTENT_IMPORT_NEURON: &str = "brep.mesh.importStl";
++/// 🔧️ The importers that read a file by reference: the extensions of the name, the node kind and its output port.
++pub const GENERATION3D_CONTENT_IMPORTERS: [(&[&str], &str, &str); 4] = [
++    (&[".stl"], "brep.mesh.importStl", "meshOut"),
++    (&[".obj"], "brep.mesh.importObj", "meshOut"),
++    (&[".3mf"], "brep.mesh.import3mf", "meshOut"),
++    (&document_io::STEP_EXTENSIONS, "brep.io.importStep", "geometry"),
++];
+ 
++/// 📏️ Largest STEP file that is taken: the importer parses its text whole (`STEP_FILE_LIMIT` of the B-Rep extension).
++pub const GENERATION3D_STEP_FILE_BYTES: u64 = 32 << 20;
++
+ /// 🏷️ The stable code of the one size refusal (`🧫️fixtures/🚪️io/🗿️artifact-surface.json` `faultCodes.capacity`).
+ pub const GENERATION3D_IMPORT_CAPACITY_CODE: &str = "generation3d-import-capacity";
+ //#endregion 📏️Bounds
+@@ -100,6 +108,9 @@
+ ) -> Result<(Emit<Generation3dMutation, Generation3dConfigMutation>, Option<Vec<String>>), Fault> {
+     admit_payload(&payload.payload)?;
+     if let Some(file) = content_model(payload) {
++        if document_io::is_exact_name(&payload.name) && file.byte_size > GENERATION3D_STEP_FILE_BYTES {
++            return Err(semio_plugin::file_transfer::size_refusal(GENERATION3D_IMPORT_CAPACITY_CODE, usize::try_from(file.byte_size).unwrap_or(usize::MAX), GENERATION3D_STEP_FILE_BYTES as usize));
++        }
+         return Ok(append_content_model(&payload.name, file, doc, unserved_of));
+     }
+     if payload.file.is_some() && payload.payload.is_empty() {
+@@ -118,10 +129,16 @@
+     }
+ }
+ 
+-/// 🗂️ The stored file of a pick that joins the graph by reference: an STL file that is not a texture.
++/// 🔎️ The importer and output port of a name read by reference.
++pub fn content_importer(name: &str) -> Option<(&'static str, &'static str)> {
++    let lowered = name.to_ascii_lowercase();
++    GENERATION3D_CONTENT_IMPORTERS.iter().find(|(extensions, _, _)| extensions.iter().any(|extension| lowered.ends_with(extension))).map(|(_, neuron, port)| (*neuron, *port))
++}
++
++/// 🗂️ The stored file of a pick that joins the graph by reference: a readable model file that is not a texture.
+ pub fn content_model(payload: &ImportDocument) -> Option<&BlobReference> {
+     let whole = payload.widget_id.is_none() && payload.channel.is_none() && payload.texture_id.is_none();
+-    payload.file.as_ref().filter(|_| whole && payload.name.to_ascii_lowercase().ends_with(".stl"))
++    payload.file.as_ref().filter(|_| whole && content_importer(&payload.name).is_some())
+ }
+ 
+ /// 🧩️ The graph one stored file becomes: its content, the importer and a preview.
+@@ -129,6 +146,7 @@
+     const SOURCE: &str = "imported-file";
+     const GEOMETRY: &str = "imported-geometry";
+     const PREVIEW: &str = "imported-preview";
++    let (importer, output) = content_importer(name).unwrap_or((GENERATION3D_CONTENT_IMPORTERS[0].1, GENERATION3D_CONTENT_IMPORTERS[0].2));
+     let mut layout = OrderedMap::new();
+     layout.insert(SOURCE.to_string(), WidgetLayout { x: 0.0, y: 0.0 });
+     layout.insert(GEOMETRY.to_string(), WidgetLayout { x: 260.0, y: 0.0 });
+@@ -138,12 +156,12 @@
+         camera: CameraJson { x: 0.0, y: 0.0, zoom: 1.0 },
+         widgets: vec![
+             Widget::InputContent { id: SOURCE.into(), file: file.clone(), name: name.into() },
+-            Widget::Neuron { id: GEOMETRY.into(), neuron_kind: GENERATION3D_CONTENT_IMPORT_NEURON.into(), params: Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true },
++            Widget::Neuron { id: GEOMETRY.into(), neuron_kind: importer.into(), params: Dictionary::new(), input_ports: Vec::new(), output_ports: Vec::new(), preview: true },
+             Widget::OutputPreview { id: PREVIEW.into(), preview: Dictionary::new(), expanded: OrderedSet::new() },
+         ],
+         synapses: vec![
+             SynapseSpec { id: "imported-data".into(), from: SOURCE.into(), to: GEOMETRY.into(), from_port: "content".into(), to_port: "data".into() },
+-            SynapseSpec { id: "imported-mesh".into(), from: GEOMETRY.into(), to: PREVIEW.into(), from_port: "meshOut".into(), to_port: String::new() },
++            SynapseSpec { id: "imported-mesh".into(), from: GEOMETRY.into(), to: PREVIEW.into(), from_port: output.into(), to_port: String::new() },
+         ],
+         layout,
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🔬️unit/🦀️.rs
+@@ -63,22 +63,25 @@
+     assert!(super::notices(&payload, None).is_empty());
+ }
+ 
+-/// 🗂️ A stored STL file joins the graph by reference, whatever its size; any other format above one edit is refused before
+-/// a byte is asked for (`🧫️fixtures/🧊️content-import.json`).
++/// 🗂️ A stored model file joins the graph by reference, whatever its size; a format that is decoded here is refused above one
++/// edit before a byte is asked for, and so is a STEP file the importer cannot hold (`🧫️fixtures/🧊️content-import.json`).
+ #[test]
+ fn a_stored_file_joins_the_graph_by_reference() {
+     let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🧊️content-import.json")).expect("fixture");
+     let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
+-    let file = |row: &serde_json::Value| semio_framework_artifact_flow_flow::BlobReference { root: text(&fixture["file"]["root"]), byte_size: row["byteSize"].as_u64().expect("size"), media_type: text(&fixture["file"]["mediaType"]) };
++    let file = |byte_size: &serde_json::Value| semio_framework_artifact_flow_flow::BlobReference { root: text(&fixture["file"]["root"]), byte_size: byte_size.as_u64().expect("size"), media_type: text(&fixture["file"]["mediaType"]) };
+     let pick = |name: String, file| super::ImportDocument { name, payload: String::new(), file: Some(file), widget_id: None, channel: None, texture_id: None };
+-    let picked = pick(text(&fixture["name"]), file(&fixture["file"]));
+-    let stored = super::content_model(&picked).expect("an STL file is taken by reference");
+-    let fragment = super::content_fragment(&picked.name, stored);
+-    assert!(matches!(&fragment.widgets[0], Widget::InputContent { file, name, .. } if file == stored && *name == picked.name));
+-    assert!(matches!(&fragment.widgets[1], Widget::Neuron { neuron_kind, preview: true, .. } if *neuron_kind == text(&fixture["importer"])));
+-    let wires: Vec<[String; 4]> = fragment.synapses.iter().map(|wire| [wire.from.clone(), wire.from_port.clone(), wire.to.clone(), wire.to_port.clone()]).collect();
+-    assert_eq!(wires, fixture["wires"].as_array().expect("wires").iter().map(|wire| std::array::from_fn(|at| text(&wire[at]))).collect::<Vec<[String; 4]>>());
+-    let refused = pick(text(&fixture["refused"]["name"]), file(&fixture["refused"]));
+-    assert!(super::content_model(&refused).is_none());
+-    assert_eq!(super::read_content(&refused, 1).expect_err("above one edit").code.0, GENERATION3D_IMPORT_CAPACITY_CODE);
++    for case in fixture["cases"].as_array().expect("cases") {
++        let picked = pick(text(&case["name"]), file(&fixture["file"]["byteSize"]));
++        let stored = super::content_model(&picked).expect("a model file is taken by reference");
++        let fragment = super::content_fragment(&picked.name, stored);
++        assert!(matches!(&fragment.widgets[0], Widget::InputContent { file, name, .. } if file == stored && *name == picked.name));
++        assert!(matches!(&fragment.widgets[1], Widget::Neuron { neuron_kind, preview: true, .. } if *neuron_kind == text(&case["importer"])));
++        let wires: Vec<[String; 2]> = fragment.synapses.iter().map(|wire| [wire.from_port.clone(), wire.to_port.clone()]).collect();
++        assert_eq!(wires, [["content".to_string(), "data".to_string()], [text(&case["output"]), String::new()]]);
++    }
++    let decoded = pick(text(&fixture["refused"][0]["name"]), file(&fixture["refused"][0]["byteSize"]));
++    assert!(super::content_model(&decoded).is_none());
++    assert_eq!(super::read_content(&decoded, 1).expect_err("above one edit").code.0, GENERATION3D_IMPORT_CAPACITY_CODE);
++    assert!(fixture["refused"][1]["byteSize"].as_u64().expect("size") > super::GENERATION3D_STEP_FILE_BYTES);
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️content-import.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/📥️import-document/🧪️tests/🧫️fixtures/🧊️content-import.json
+@@ -1,7 +1,14 @@
+ {
+-  "name": "Part.STL",
+-  "file": { "root": "abababababababababababababababababababababababababababababababab", "byteSize": 5000084, "mediaType": "model/stl" },
+-  "importer": "brep.mesh.importStl",
+-  "wires": [["imported-file", "content", "imported-geometry", "data"], ["imported-geometry", "meshOut", "imported-preview", ""]],
+-  "refused": { "name": "part.obj", "byteSize": 5000084 }
++  "file": { "root": "abababababababababababababababababababababababababababababababab", "byteSize": 5000084, "mediaType": "application/octet-stream" },
++  "cases": [
++    { "name": "Part.STL", "importer": "brep.mesh.importStl", "output": "meshOut" },
++    { "name": "part.obj", "importer": "brep.mesh.importObj", "output": "meshOut" },
++    { "name": "Plate.3mf", "importer": "brep.mesh.import3mf", "output": "meshOut" },
++    { "name": "bracket.step", "importer": "brep.io.importStep", "output": "geometry" },
++    { "name": "bracket.STP", "importer": "brep.io.importStep", "output": "geometry" }
++  ],
++  "refused": [
++    { "name": "part.ply", "byteSize": 5000084 },
++    { "name": "bracket.step", "byteSize": 40000000 }
++  ]
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🧫️fixtures/🗣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🛍️catalogue/🧪️tests/🧫️fixtures/🗣️.json
+@@ -845,6 +845,11 @@
+     "de": "Mesh-UVs abwickeln"
+   },
+   {
++    "id": "brep.mesh.import3mf",
++    "en": "Mesh from 3MF",
++    "de": "Mesh aus 3MF"
++  },
++  {
+     "id": "brep.mesh.importStl",
+     "en": "Mesh from STL",
+     "de": "Mesh aus STL"
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🗣️terminology/🦀️.rs
+@@ -91,6 +91,7 @@
+         catalogue_brep_mesh_export_glb: native_en "Mesh to GLB", native_de "Mesh als GLB", reuse_en "Mesh to GLB", reuse_de "Mesh als GLB";
+         catalogue_brep_mesh_export_stl: native_en "Mesh to STL", native_de "Mesh als STL", reuse_en "Mesh to STL", reuse_de "Mesh als STL";
+         catalogue_brep_mesh_import_glb: native_en "Mesh from GLB", native_de "Mesh aus GLB", reuse_en "Mesh from GLB", reuse_de "Mesh aus GLB";
++        catalogue_brep_mesh_import_3mf: native_en "Mesh from 3MF", native_de "Mesh aus 3MF", reuse_en "Mesh from 3MF", reuse_de "Mesh aus 3MF";
+         catalogue_brep_mesh_import_stl: native_en "Mesh from STL", native_de "Mesh aus STL", reuse_en "Mesh from STL", reuse_de "Mesh aus STL";
+         catalogue_brep_mesh_unwrap_uv: native_en "Unwrap Mesh UVs", native_de "Mesh-UVs abwickeln", reuse_en "Unwrap Mesh UVs", reuse_de "Mesh-UVs abwickeln";
+         catalogue_brep_mesh_mark_seams: native_en "Mark Mesh UV Seams", native_de "Mesh-UV-Nähte markieren", reuse_en "Mark Mesh UV Seams", reuse_de "Mesh-UV-Nähte markieren";
+@@ -531,6 +532,7 @@
+         "brep.mesh.exportStl" => labels.catalogue_brep_mesh_export_stl.as_str(),
+         "brep.mesh.importGlb" => labels.catalogue_brep_mesh_import_glb.as_str(),
+         "brep.mesh.importStl" => labels.catalogue_brep_mesh_import_stl.as_str(),
++        "brep.mesh.import3mf" => labels.catalogue_brep_mesh_import_3mf.as_str(),
+         "brep.mesh.unwrapUv" => labels.catalogue_brep_mesh_unwrap_uv.as_str(),
+         "brep.mesh.markSeams" => labels.catalogue_brep_mesh_mark_seams.as_str(),
+         "brep.mesh.recomputeNormals" => labels.catalogue_brep_mesh_recompute_normals.as_str(),
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🔀️flow-eval-and-document-io-routes/🦀️.rs
+@@ -179,6 +179,13 @@
+         /// screen (measured on :6023, ticket 26/09/09/PROCEDURAL-3D-END-TO-END gap F2).
+         let viewed = Generation3dViewedDocument::resolve(input.snapshot, input.config);
+         let cfg = ConfigView { snapshot: input.config, window: None };
++        if matches!(payload.format.as_str(), "stl" | "obj" | "3mf" | "step") {
++            let stored = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| semio_s_artifact_procedural_3d_preview_eval::stored_export_effect(&viewed.snapshot().host_snapshot, &[], session, None, &payload.format)));
++            if let Ok(Some(effect)) = stored {
++                viewed.retire();
++                return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], ..Default::default() }));
++            }
++        }
+         if semio_s_artifact_procedural_3d_io::document_io::is_shape_format(&payload.format) {
+             let invocation = {
+                 let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
+@@ -191,13 +198,6 @@
+                 return Ok(ArtifactCommandWorkStep::Complete(emit));
+             }
+         }
+-        if payload.format == "stl" {
+-            let stored = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.with_session(|session| semio_s_artifact_procedural_3d_preview_eval::stored_export_effect(&viewed.snapshot().host_snapshot, &[], session, None)));
+-            if let Ok(Some(effect)) = stored {
+-                viewed.retire();
+-                return Ok(ArtifactCommandWorkStep::Complete(Emit { effects: vec![effect], ..Default::default() }));
+-            }
+-        }
+         let emitted = {
+             let doc = ArtifactView::with_operation(viewed.snapshot(), input.history, input.operation.clone());
+             if semio_s_artifact_procedural_3d_io::document_io::is_document_format(&payload.format) { export_document::emit(payload, &doc, None) } else { self.instance_owner
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🗣️terminology.json
+@@ -2605,6 +2605,12 @@
+       "reuseEn": "No input widgets to generate from.",
+       "reuseDe": "Keine Eingabeelemente zum Generieren vorhanden."
+     },
++    "catalogue_brep_mesh_import_3mf": {
++      "nativeEn": "Mesh from 3MF",
++      "nativeDe": "Mesh aus 3MF",
++      "reuseEn": "Mesh from 3MF",
++      "reuseDe": "Mesh aus 3MF"
++    },
+     "catalogue_brep_mesh_import_stl": {
+       "nativeEn": "Mesh from STL",
+       "nativeDe": "Mesh aus STL",
+@@ -2654,6 +2660,7 @@
+     "brep.mesh.markSeams": "catalogue_brep_mesh_mark_seams",
+     "brep.mesh.unwrapUv": "catalogue_brep_mesh_unwrap_uv",
+     "brep.mesh.importStl": "catalogue_brep_mesh_import_stl",
++    "brep.mesh.import3mf": "catalogue_brep_mesh_import_3mf",
+     "brep.mesh.importGlb": "catalogue_brep_mesh_import_glb",
+     "brep.mesh.exportStl": "catalogue_brep_mesh_export_stl",
+     "brep.mesh.exportGlb": "catalogue_brep_mesh_export_glb"
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -290,32 +290,58 @@
+     Effect::Notify { message: format!("en: Export failed: {english} | de: Export fehlgeschlagen: {german}") }
+ }
+ 
+-/// 🗄️ The download of an imported STL file exactly as it was picked, when that file is all the export would hold: every
+-/// exported item is the reference to one stored file. `None` for anything else.
+-pub fn stored_export_effect(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, preview_off: &[String], session: &FlowEvalSession, widget_id: Option<&str>) -> Option<Effect> {
+-    let sources = semio_s_artifact_procedural_3d_mesh_bridge::shown_export_source_channels(snapshot, widget_id, preview_off).ok()?;
+-    let eval = semio_framework_pack_json::parse(session.eval_json(), semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
+-    let mut stored: Option<(String, u64, String)> = None;
+-    for (source, channel) in sources {
+-        for item in preview_channel_items_for_widget(&eval, &source).into_iter().filter(|item| channel.as_ref().is_none_or(|channel| *channel == item.channel)) {
+-            let Some(PreviewInlineGeometry::StoredMesh { root, byte_size, media_type, format: "stl", .. }) = item.inline else { return None };
+-            if stored.as_ref().is_some_and(|(held, _, _)| held != root) {
+-                return None;
+-            }
+-            stored = Some((root.to_string(), byte_size, media_type.to_string()));
++/// 📄️ The one stored file whose exact geometry is all the export would hold: every exported source is a STEP importer fed by
++/// that file.
++fn stored_exact_file<'a>(snapshot: &'a semio_framework_artifact_flow_flow::FlowHostSnapshot, sources: &[(String, Option<String>)]) -> Option<&'a str> {
++    use semio_framework_artifact_flow_flow::Widget;
++    let mut stored: Option<&str> = None;
++    for (source, _) in sources {
++        snapshot.widgets.iter().find(|widget| matches!(widget, Widget::Neuron { id, neuron_kind, .. } if id == source && neuron_kind == "brep.io.importStep"))?;
++        let feed = snapshot.synapses.iter().find(|synapse| &synapse.to == source && synapse.to_port == "data")?;
++        let root = snapshot.widgets.iter().find_map(|widget| match widget {
++            Widget::InputContent { id, file, .. } if *id == feed.from => Some(file.root.as_str()),
++            _ => None,
++        })?;
++        if stored.is_some_and(|held| held != root) {
++            return None;
+         }
++        stored = Some(root);
+     }
+-    let (root, byte_size, media_type) = stored?;
+-    let filename = snapshot.widgets.iter().find_map(|widget| match widget {
+-        semio_framework_artifact_flow_flow::Widget::InputContent { file, name, .. } if file.root == root => Some(name.clone()),
++    stored
++}
++
++/// 🗄️ The download of an imported file exactly as it was picked, when that file is all an export in `format` would hold:
++/// every exported item is the reference to one stored file of that format, or the exact geometry of one STEP file. `None` for
++/// anything else.
++pub fn stored_export_effect(snapshot: &semio_framework_artifact_flow_flow::FlowHostSnapshot, preview_off: &[String], session: &FlowEvalSession, widget_id: Option<&str>, format: &str) -> Option<Effect> {
++    use semio_framework_artifact_flow_flow::Widget;
++    let sources = semio_s_artifact_procedural_3d_mesh_bridge::shown_export_source_channels(snapshot, widget_id, preview_off).ok()?;
++    let root = if format == "step" {
++        stored_exact_file(snapshot, &sources)?.to_string()
++    } else {
++        let eval = semio_framework_pack_json::parse(session.eval_json(), semio_framework_pack_json::JsonMemberPolicy::Reject).ok()?;
++        let mut stored: Option<String> = None;
++        for (source, channel) in sources {
++            for item in preview_channel_items_for_widget(&eval, &source).into_iter().filter(|item| channel.as_ref().is_none_or(|channel| *channel == item.channel)) {
++                let Some(PreviewInlineGeometry::StoredMesh { root, format: held_format, .. }) = item.inline else { return None };
++                if held_format != format || stored.as_ref().is_some_and(|held| held != root) {
++                    return None;
++                }
++                stored = Some(root.to_string());
++            }
++        }
++        stored?
++    };
++    let (file, filename) = snapshot.widgets.iter().find_map(|widget| match widget {
++        Widget::InputContent { file, name, .. } if file.root == root => Some((file, name.clone())),
+         _ => None,
+-    }).unwrap_or_else(|| "mesh.stl".into());
++    })?;
+     let data = semio_framework_pack_json::to_json_string(&semio_framework_value::DslValue::object([
+         ("root".to_string(), semio_framework_value::DslValue::String(root)),
+-        ("byteSize".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(byte_size))),
+-        ("mediaType".to_string(), semio_framework_value::DslValue::String(media_type.clone())),
++        ("byteSize".to_string(), semio_framework_value::DslValue::Number(semio_framework_value::Number::UInt(file.byte_size))),
++        ("mediaType".to_string(), semio_framework_value::DslValue::String(file.media_type.clone())),
+     ]));
+-    Some(Effect::DownloadMediaExport { filename, mime_type: media_type, data, encoding: Some(semio_plugin::kernel::MEDIA_EXPORT_CONTENT_ENCODING.into()) })
++    Some(Effect::DownloadMediaExport { filename, mime_type: file.media_type.clone(), data, encoding: Some(semio_plugin::kernel::MEDIA_EXPORT_CONTENT_ENCODING.into()) })
+ }
+ 
+ /// 🪪️ Reads exact retained channel packs without display filtering or another kernel evaluation.
+@@ -333,7 +359,7 @@
+             if !seen.insert(key) { continue; }
+             let mesh = match item.inline {
+                 Some(PreviewInlineGeometry::Vector { .. } | PreviewInlineGeometry::Plane { .. }) => continue,
+-                Some(PreviewInlineGeometry::StoredMesh { .. }) => return Err(io_error("An imported file can be exported unchanged as STL. For another format add a modelling step such as Triangulate. | Eine importierte Datei lässt sich unverändert als STL exportieren. Für ein anderes Format füge einen Modellierschritt wie Triangulieren hinzu.")),
++                Some(PreviewInlineGeometry::StoredMesh { .. }) => return Err(io_error("An imported file can be exported unchanged in its own format. For another format add a modelling step such as Triangulate. | Eine importierte Datei lässt sich unverändert in ihrem eigenen Format exportieren. Für ein anderes Format füge einen Modellierschritt wie Triangulieren hinzu.")),
+                 Some(inline) => inline_preview_mesh(&inline),
+                 None => session_preview_mesh(&item.handle, session).cloned(),
+             }.ok_or_else(|| io_error(format!("generation3d export geometry '{source}@{}' is unavailable", item.channel)))?;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🌐️translations/🔣️.json
+@@ -47,7 +47,7 @@
+   "brep.io.exportStl": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Export STL", "de": "STL ausgeben"}, "summary": {"en": "Writes geometry as STL data.", "de": "Schreibt Geometrie als STL-Daten."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "deflection": {"en": "Deflection", "de": "Abweichung"}, "stl": {"en": "STL Data", "de": "STL-Daten"}}},
+   "brep.io.importDwg": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Import DWG", "de": "DWG einlesen"}, "summary": {"en": "Reads the mesh of an AutoCAD DWG file given as Base64.", "de": "Liest das Netz einer als Base64 gegebenen AutoCAD-DWG-Datei."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "geometry": {"en": "Geometry", "de": "Geometrie"}}},
+   "brep.io.importObj": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Import OBJ", "de": "OBJ einlesen"}, "summary": {"en": "Reads geometry from OBJ text.", "de": "Liest Geometrie aus OBJ-Text."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "geometry": {"en": "Geometry", "de": "Geometrie"}}},
+-  "brep.io.importStep": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Import STEP", "de": "STEP einlesen"}, "summary": {"en": "Reads geometry from STEP text.", "de": "Liest Geometrie aus STEP-Text."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "geometry": {"en": "Geometry", "de": "Geometrie"}}},
++  "brep.io.importStep": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Import STEP", "de": "STEP einlesen"}, "summary": {"en": "Reads geometry from STEP text or an imported STEP file.", "de": "Liest Geometrie aus STEP-Text oder einer importierten STEP-Datei."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "geometry": {"en": "Geometry", "de": "Geometrie"}}},
+   "brep.io.importStl": {"group": {"en": "IO", "de": "Ein- und Ausgabe"}, "name": {"en": "Import STL", "de": "STL einlesen"}, "summary": {"en": "Reads geometry from STL data.", "de": "Liest Geometrie aus STL-Daten."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "tolerance": {"en": "Tolerance", "de": "Toleranz"}, "geometry": {"en": "Geometry", "de": "Geometrie"}}},
+   "brep.measure.area": {"group": {"en": "Measure", "de": "Messen"}, "name": {"en": "Area", "de": "Flächeninhalt"}, "summary": {"en": "The area of all faces.", "de": "Der Inhalt aller Flächen."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "area": {"en": "Area", "de": "Inhalt"}}},
+   "brep.measure.boundingBox": {"group": {"en": "Measure", "de": "Messen"}, "name": {"en": "Bounding Box", "de": "Hüllquader"}, "summary": {"en": "The smallest axis aligned box around geometry.", "de": "Der kleinste achsparallele Quader um die Geometrie."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "box": {"en": "Box", "de": "Quader"}}},
+@@ -83,7 +83,8 @@
+   "brep.mesh.flip": {"group": {"en": "Mesh Editing", "de": "Netzbearbeitung"}, "name": {"en": "Flip Mesh Faces", "de": "Netzflächen wenden"}, "summary": {"en": "Reverses the facing of chosen faces.", "de": "Kehrt die Ausrichtung gewählter Flächen um."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "faces": {"en": "Faces", "de": "Flächen"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.fromBrep": {"group": {"en": "Mesh Conversion", "de": "Netzumwandlung"}, "name": {"en": "Mesh from B-Rep", "de": "Netz aus B-Rep"}, "summary": {"en": "Tessellates geometry into a mesh.", "de": "Zerlegt Geometrie in ein Netz."}, "channels": {"geometry": {"en": "Geometry", "de": "Geometrie"}, "deflection": {"en": "Deflection", "de": "Abweichung"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importGlb": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from GLB", "de": "Netz aus GLB"}, "summary": {"en": "Reads a mesh from GLB data.", "de": "Liest ein Netz aus GLB-Daten."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+-  "brep.mesh.importObj": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from OBJ", "de": "Netz aus OBJ"}, "summary": {"en": "Reads a mesh from OBJ text.", "de": "Liest ein Netz aus OBJ-Text."}, "channels": {"data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
++  "brep.mesh.import3mf": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from 3MF", "de": "Netz aus 3MF"}, "summary": {"en": "Reads a mesh in millimetres from an imported 3MF package.", "de": "Liest ein Netz in Millimetern aus einem importierten 3MF-Paket."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
++  "brep.mesh.importObj": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from OBJ", "de": "Netz aus OBJ"}, "summary": {"en": "Reads a mesh from OBJ text or an imported OBJ file.", "de": "Liest ein Netz aus OBJ-Text oder einer importierten OBJ-Datei."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.importStl": {"group": {"en": "Mesh Interchange", "de": "Netzaustausch"}, "name": {"en": "Mesh from STL", "de": "Netz aus STL"}, "summary": {"en": "Reads a mesh from an imported binary or text STL file.", "de": "Liest ein Netz aus einer importierten binären oder Text-STL-Datei."}, "channels": {"decoderVersion": {"en": "Reader Version", "de": "Leserversion"}, "data": {"en": "Data", "de": "Daten"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inset": {"group": {"en": "Mesh Editing", "de": "Netzbearbeitung"}, "name": {"en": "Inset Mesh Faces", "de": "Netzflächen einrücken"}, "summary": {"en": "Adds smaller faces inside chosen faces.", "de": "Setzt kleinere Flächen in gewählte Flächen."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "faces": {"en": "Faces", "de": "Flächen"}, "amount": {"en": "Amount", "de": "Betrag"}, "meshOut": {"en": "Mesh Result", "de": "Netz-Ergebnis"}}},
+   "brep.mesh.inspectEdge": {"group": {"en": "Mesh Analysis", "de": "Netzanalyse"}, "name": {"en": "Inspect Mesh Edge", "de": "Netzkante ansehen"}, "summary": {"en": "The ends and length of one edge.", "de": "Enden und Länge einer Kante."}, "channels": {"mesh": {"en": "Mesh", "de": "Netz"}, "index": {"en": "Index", "de": "Nummer"}, "start": {"en": "Start", "de": "Anfang"}, "end": {"en": "End", "de": "Ende"}, "length": {"en": "Length", "de": "Länge"}}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🏷️catalogue/🔣️.json
+@@ -83,6 +83,7 @@
+     "brep.mesh.fillHoles": {"icon": "emoji:🩹️", "abbreviation": "Fill"},
+     "brep.mesh.flip": {"icon": "emoji:🙃️", "abbreviation": "Flip"},
+     "brep.mesh.fromBrep": {"icon": "emoji:🏭️", "abbreviation": "Tess"},
++    "brep.mesh.import3mf": {"icon": "emoji:🧧️", "abbreviation": "f3mf"},
+     "brep.mesh.importGlb": {"icon": "emoji:🛒️", "abbreviation": "fGlb"},
+     "brep.mesh.importObj": {"icon": "emoji:📬️", "abbreviation": "fObj"},
+     "brep.mesh.importStl": {"icon": "emoji:🛄️", "abbreviation": "fStl"},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📏️measure-utilities-and-io/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📏️measure-utilities-and-io/🦀️.rs
+@@ -188,8 +188,22 @@
+ pub struct ImportStep(pub SessionCapture);
+ 
+ impl Operator for ImportStep {
+-    retained_geometry_job!(ImportStep);
+-            retire_geometry_capture!(0);
++    hold_created_geometry!(0);
++    retire_geometry_capture!(0);
++
++    fn step_plan(&self, input: Dictionary, grant: semio_framework_value::RetainedCloneGrant) -> Result<(neural_engine::OperatorPlanAdmission, semio_framework_value::RetainedCloneProgress), (EvalError, Dictionary)> {
++        use super::original_jobs::{GeometryOperation, OriginalGeometryJob};
++        if let Some(plan) = direct_route::plan("ImportStep").filter(|_| semio_s_plugin_flow_brep_mesh::ContentFile::of(input.get("data")).is_some()) {
++            return neural_engine::admit_route(neural_engine::DirectRoute::Stepped(Box::new(staged::Staged::new(&self.0, plan))), input, grant);
++        }
++        direct_route::admit("ImportStep", &self.0, || Box::new(Self(self.0.capture())), std::mem::size_of::<Self>(), input, grant, |input, grant| OriginalGeometryJob::admit(GeometryOperation::ImportStep, &self.0, input, grant))
++    }
++
++    fn next_plan_copy_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<Session>()) }
++    fn next_plan_capacity_byte_demand(&self, _: &Dictionary, _: usize) -> Result<usize, semio_framework_value::ValueError> { Ok(std::mem::size_of::<super::original_jobs::OriginalGeometryJob>() + neural_engine::direct_route_bytes(direct_route::operator_bytes::<Self>())) }
++    fn next_plan_release_byte_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(0) }
++    fn next_plan_depth_demand(&self, _: &Dictionary) -> Result<usize, semio_framework_value::ValueError> { Ok(1) }
++
+     fn evaluate(&self, input: &Dictionary) -> Result<Dictionary, EvalError> {
+         direct_route::evaluate_staged("ImportStep", &self.0, input)
+     }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,7 @@
+ semio-s-plugin-flow-brep-modelling = { path = "../../../🧭️modelling/📦️packages/🦀️rust" }
+ semio-s-plugin-flow-brep-original-jobs = { path = "../../../〰️analytic-curves/📦️packages/🦀️rust" }
+ semio-s-spatial-kernel-semio-session.workspace = true
++semio-plugin-extension = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust" }
+ semio-os-flow-mesh = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🎒️mesh/📦️packages/🦀️rust" }
+ flow = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/📦️packages/🦀️rust", package = "semio-os-flow" }
+ neural_engine = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🛠️operators/🛟️direct-route/📂️exchange/🦀️.rs
+@@ -9,6 +9,8 @@
+ use semio_framework_mesh_engine::MeshData;
+ use semio_framework_value::DslValue;
+ use semio_os_flow_mesh::{decode_base64, encode_base64};
++use semio_plugin_extension::extension_runtime_lift::with_content_store;
++use semio_s_plugin_flow_brep_mesh::ContentFile;
+ use semio_s_artifact_stdio_step_geometry::geometry::{StepExport, StepSolidImport};
+ use semio_s_spatial_kernel_semio_session::{map_kernel_error, read_channel_number, read_geometry, read_text};
+ 
+@@ -16,6 +18,8 @@
+ 
+ const RECORDS: usize = 4096;
+ const BASE64_BYTES: usize = 48 * 1024;
++/// 📏️ Largest STEP file read by reference: its text is parsed whole, in one turn, beside the entities built from it.
++pub const STEP_FILE_LIMIT: u64 = 32 << 20;
+ 
+ /// 🗺️ The stepped plan of `operation`; without one it runs as one announced kernel call.
+ pub(super) fn plan(operation: &str) -> Option<Plan> {
+@@ -147,23 +151,41 @@
+ 
+ struct StepShape {
+     data: String,
++    stored: Option<(ContentFile, Vec<u8>)>,
+     import: StepSolidImport,
+ }
+ 
+ impl Stages for StepShape {
+     fn step(&mut self, kernel: &mut Brep, ledger: &mut Ledger) -> Result<Option<DslValue>, EvalError> {
++        if let Some((file, bytes)) = self.stored.as_mut() {
++            with_content_store(|store| store.read(&file.root, bytes.len() as u64).map(|page| bytes.extend_from_slice(page)))
++                .ok_or_else(|| EvalError::InvalidInput("The file is not held yet. | Die Datei liegt noch nicht vor.".into()))?;
++            if (bytes.len() as u64) < file.byte_size {
++                return Ok(None);
++            }
++            self.data = String::from_utf8(std::mem::take(bytes)).map_err(|_| EvalError::InvalidInput("The file is not STEP text. | Die Datei ist kein STEP-Text.".into()))?;
++            self.stored = None;
++            return Ok(None);
++        }
+         let Some((handle, adjustments)) = self.import.step(kernel, &self.data).map_err(|error| map_kernel_error(&error))? else { return Ok(None) };
+         let notices: Vec<_> = adjustments.iter().map(|adjustment| adjustment.notice()).collect();
+         Ok(Some(noticed(object([("geometry", ledger.publish(kernel, handle)?)]), &notices)))
+     }
+ 
+     fn remaining(&self) -> usize {
+-        self.import.remaining()
++        let pages = self.stored.as_ref().map_or(0, |(file, bytes)| (file.byte_size as usize).saturating_sub(bytes.len()) / 65_536 + 1);
++        pages + self.import.remaining()
+     }
+ }
+ 
+ fn import_step(input: &Dictionary) -> Result<Box<dyn Stages>, EvalError> {
+-    Ok(Box::new(StepShape { data: read_text(input, "data")?, import: StepSolidImport::default() }))
++    let stored = ContentFile::of(input.get("data"));
++    if let Some(size) = stored.as_ref().map(|file| file.byte_size).filter(|size| *size > STEP_FILE_LIMIT) {
++        let (megabytes, most) = (size.div_ceil(1 << 20), STEP_FILE_LIMIT >> 20);
++        return Err(EvalError::InvalidInput(format!("The STEP file has {megabytes} MB; STEP import takes at most {most} MB. Reduce or split the file. | Die STEP-Datei hat {megabytes} MB; der STEP-Import nimmt höchstens {most} MB an. Verkleinere oder teile die Datei.")));
++    }
++    let data = if stored.is_some() { String::new() } else { read_text(input, "data")? };
++    Ok(Box::new(StepShape { data, stored: stored.map(|file| (file, Vec::new())), import: StepSolidImport::default() }))
+ }
+ 
+ enum MeshSource {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📇️registration/🦀️.rs
+@@ -73,6 +73,7 @@
+         ("analyze", "Mesh Analysis", &[]),
+         ("importObj", "Mesh Interchange", &[]),
+         ("importStl", "Mesh Interchange", &[]),
++        ("import3mf", "Mesh Interchange", &[]),
+         ("importGlb", "Mesh Interchange", &[]),
+         ("exportStl", "Mesh Interchange", &[]),
+         ("exportGlb", "Mesh Interchange", &[]),
+@@ -82,15 +83,13 @@
+     for &(operation, group, parameters) in definitions {
+         let id = format!("brep.mesh.{operation}");
+         let mut inputs = Vec::new();
+-        if !matches!(operation, "construct" | "importObj" | "importStl" | "importGlb" | "box" | "plane" | "torus" | "uvSphere" | "sphere" | "cylinder" | "cone" | "fromBrep") { inputs.push(ChannelSpec::requires("mesh", &[&id]).with_value_types(&["mesh"])); }
++        if !matches!(operation, "construct" | "importObj" | "importStl" | "import3mf" | "importGlb" | "box" | "plane" | "torus" | "uvSphere" | "sphere" | "cylinder" | "cone" | "fromBrep") { inputs.push(ChannelSpec::requires("mesh", &[&id]).with_value_types(&["mesh"])); }
+         if matches!(operation,"combine"|"intersect"|"difference"|"union") { inputs.push(ChannelSpec::requires("other", &[&id]).with_value_types(&["mesh"])); }
+         if operation == "construct" { inputs.push(ChannelSpec::text_default("data", r#"{"vertices":[[0,0,0],[1,0,0],[0,1,0]],"faces":[[0,1,2]]}"#, &[&id])); }
+-        if operation == "importObj" { inputs.push(ChannelSpec::text_default("data", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", &[&id])); }
++        if operation == "importObj" { inputs.push(ChannelSpec::text_default("data", "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", &[&id]).with_value_types(&["text", "content"])); }
+         if operation == "importGlb" { inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["text"])); }
+-        if operation == "importStl" {
+-            inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["content"]));
+-            inputs.push(number_channel(semio_framework_content_feed::DECODER_VERSION_CHANNEL, &id, super::STL_DECODER_VERSION));
+-        }
++        if matches!(operation, "importStl" | "import3mf") { inputs.push(ChannelSpec::requires("data", &[&id]).with_value_types(&["content"])); }
++        if matches!(operation, "importObj" | "importStl" | "import3mf") { inputs.push(number_channel(semio_framework_content_feed::DECODER_VERSION_CHANNEL, &id, super::MESH_DECODER_VERSION)); }
+         if operation == "fromBrep" { inputs.push(geometry_channel("geometry", &id)); }
+         if matches!(operation, "extrude" | "inset" | "subdivide" | "flip" | "deleteFaces" | "moveVertices" | "loopCut" | "bevel" | "dissolveEdges") {
+             inputs.push(ChannelSpec::requires(match operation { "moveVertices" => "vertices", "loopCut" | "bevel" | "dissolveEdges" => "edges", _ => "faces" }, &[&id]).with_value_types(&["text"]).with_default(Value::Dictionary(text_dictionary("[0]"))));
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-3mf/🦀️.rs
+@@ -0,0 +1,124 @@
++//! 📥️ A 3MF package from stored content. A ZIP is read from its end, so the whole file is collected page by page into one
++//! buffer and then decoded by the stdio 3MF reader in one turn; the triangles are handed on in slices. The reader builds a
++//! tree of the model XML, so the XML is limited.
++//! @see ../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf
++
++use super::content_mesh::{ContentFile, MeshUse};
++use super::invalid;
++use neural_engine::EvalError;
++use semio_framework_deflate::zip_archive::ZipArchive;
++use semio_s_artifact_stdio_semio_mesh_import::deserializers::artifacts::three_mf::v1_3::any::decode_3mf_within;
++
++/// 📏️ Largest package read, which the component holds whole.
++pub const THREE_MF_FILE_LIMIT: u64 = 64 << 20;
++/// 📏️ Most bytes the model parts take uncompressed: their tree takes about eight times as much memory.
++pub const THREE_MF_MODEL_LIMIT: u64 = 32 << 20;
++/// 🔺️ Triangles handed on per turn.
++const SLICE: usize = 16_384;
++
++/// 🚶️ A 3MF collected, decoded once and handed on in slices.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct ThreeMfScan {
++    file: ContentFile,
++    bytes: Vec<u8>,
++    corners: Vec<f32>,
++    emitted: usize,
++    offset: u64,
++    read: u64,
++    maximum: u64,
++    purpose: MeshUse,
++}
++
++impl ThreeMfScan {
++    /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
++    pub fn new(file: ContentFile, maximum: u64, purpose: MeshUse) -> Self {
++        Self { file, bytes: Vec::new(), corners: Vec::new(), emitted: 0, offset: 0, read: 0, maximum, purpose }
++    }
++
++    pub fn file(&self) -> &ContentFile {
++        &self.file
++    }
++
++    pub fn offset(&self) -> u64 {
++        self.offset
++    }
++
++    pub fn triangles(&self) -> u64 {
++        self.read
++    }
++
++    /// 📈️ Bytes read and bytes of the file.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.offset as usize, self.file.byte_size as usize)
++    }
++
++    /// 🏁️ Whether the package is decoded and its triangles wait to be handed on.
++    pub fn complete(&self) -> bool {
++        !self.corners.is_empty()
++    }
++
++    /// 👣️ Takes the next bytes of the file; the last ones decode the package. Never finishes the scan by itself.
++    pub fn hold(&mut self, page: &[u8]) -> Result<bool, EvalError> {
++        if self.file.byte_size > THREE_MF_FILE_LIMIT {
++            return Err(invalid(size_message("file", "Datei", self.file.byte_size, THREE_MF_FILE_LIMIT)));
++        }
++        if page.is_empty() {
++            return Err(invalid("The file is not a whole 3MF file. | Die Datei ist keine vollständige 3MF-Datei."));
++        }
++        self.offset += page.len() as u64;
++        self.bytes.extend_from_slice(page);
++        if self.offset >= self.file.byte_size {
++            self.decode()?;
++        }
++        Ok(false)
++    }
++
++    fn decode(&mut self) -> Result<(), EvalError> {
++        let bytes = std::mem::take(&mut self.bytes);
++        let archive = ZipArchive::parse(&bytes).map_err(|error| unreadable(error.to_string()))?;
++        let model: u64 = archive.entries().iter().filter(|entry| entry.name.to_ascii_lowercase().ends_with(".model")).map(|entry| u64::from(entry.raw_len)).sum();
++        if model > THREE_MF_MODEL_LIMIT {
++            return Err(invalid(size_message("model data", "Modelldaten", model, THREE_MF_MODEL_LIMIT)));
++        }
++        let package = decode_3mf_within(&bytes, THREE_MF_MODEL_LIMIT as usize).map_err(unreadable)?;
++        let count: u64 = package.meshes.iter().flat_map(|mesh| &mesh.primitives).map(|primitive| primitive.indices.len() as u64 / 3).sum();
++        if count == 0 {
++            return Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke."));
++        }
++        if count > self.maximum {
++            return Err(invalid(self.purpose.refusal("3MF", count)));
++        }
++        self.read = count;
++        self.corners.reserve_exact(count as usize * 9);
++        for primitive in package.meshes.iter().flat_map(|mesh| &mesh.primitives) {
++            for index in &primitive.indices {
++                let point = primitive.positions.get(*index as usize).ok_or_else(|| unreadable("a triangle names a missing vertex".into()))?;
++                let corner = [point.x as f32, point.y as f32, point.z as f32];
++                if corner.iter().any(|value| !value.is_finite()) {
++                    return Err(unreadable("a coordinate is out of range".into()));
++                }
++                self.corners.extend(corner);
++            }
++        }
++        Ok(())
++    }
++
++    /// 👣️ The next slice of triangles; answers whether all are handed on.
++    pub fn emit(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        let end = self.corners.len().min(self.emitted + SLICE * 9);
++        for triangle in self.corners[self.emitted..end].chunks_exact(9) {
++            facet(std::array::from_fn(|corner| std::array::from_fn(|axis| triangle[corner * 3 + axis])));
++        }
++        self.emitted = end;
++        Ok(end == self.corners.len())
++    }
++}
++
++fn unreadable(reason: String) -> EvalError {
++    invalid(format!("The 3MF file cannot be read ({reason}). | Die 3MF-Datei kann nicht gelesen werden ({reason})."))
++}
++
++fn size_message(what: &str, was: &str, bytes: u64, limit: u64) -> String {
++    let (size, most) = (bytes.div_ceil(1 << 20), limit >> 20);
++    format!("The 3MF {what} is {size} MB; at most {most} MB can be read. Reduce or split the file. | Die 3MF-{was} hat {size} MB; höchstens {most} MB können gelesen werden. Verkleinere oder teile die Datei.")
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-mesh/🦀️.rs
+@@ -0,0 +1,264 @@
++//! 📥️ A mesh read from stored content, one page per turn: binary or text STL, OBJ, 3MF. The importer answers a reference with
++//! the triangle count and the bounds; a modelling operator collects the same triangles under its own, smaller limit.
++//! @see ../../../../../../../🧰️framework/🔨️modules/🚚️content-feed
++
++use super::content_3mf::ThreeMfScan;
++use super::content_obj::ObjScan;
++use super::content_stl::StlScan;
++use super::{invalid, LIMIT};
++use neural_engine::{channel_output, Atom, Dictionary, EvalError, Value};
++use semio_framework_mesh_engine::MeshData;
++use semio_s_spatial_kernel_semio_session::*;
++use semio_plugin_extension::extension_runtime_lift::with_content_store;
++
++/// 🔢️ Version of these readers, part of the evaluation cache key of an importer.
++pub const MESH_DECODER_VERSION: f64 = 3.0;
++/// 📏️ Most triangles an imported file holds.
++pub const IMPORT_TRIANGLE_LIMIT: u64 = 1_500_000;
++
++/// 🗂️ The stored file a `content` value names.
++#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
++pub struct ContentFile {
++    pub root: String,
++    pub byte_size: u64,
++    pub media_type: String,
++}
++
++impl ContentFile {
++    /// 🔎️ Reads a `content` value; `None` for anything else.
++    pub fn of(value: Option<&Value>) -> Option<Self> {
++        let value = value.and_then(Value::as_dictionary).filter(|value| value.schema() == Some("content"))?;
++        let atom = |key: &str| value.get(key).and_then(Value::as_atom);
++        Some(Self {
++            root: atom("root").and_then(Atom::as_str)?.to_string(),
++            byte_size: atom("byteSize").and_then(Atom::as_f64)? as u64,
++            media_type: atom("mediaType").and_then(Atom::as_str)?.to_string(),
++        })
++    }
++
++    /// 📦️ The `content` value again, so that the host feeds whatever extension reads the mesh next.
++    pub fn dictionary(&self) -> Dictionary {
++        Dictionary::with_schema("content")
++            .insert("root", Value::Atom(Atom::String(self.root.clone())))
++            .insert("byteSize", Value::Atom(Atom::Decimal(self.byte_size as f64)))
++            .insert("mediaType", Value::Atom(Atom::String(self.media_type.clone())))
++    }
++}
++
++/// 🗃️ The file formats read by reference.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
++pub enum MeshFormat {
++    Stl,
++    Obj,
++    ThreeMf,
++}
++
++impl MeshFormat {
++    /// 🔤️ The word of a mesh reference.
++    pub fn tag(self) -> &'static str {
++        match self {
++            Self::Stl => "stl",
++            Self::Obj => "obj",
++            Self::ThreeMf => "3mf",
++        }
++    }
++
++    /// 🏷️ The name a person reads.
++    pub fn label(self) -> &'static str {
++        match self {
++            Self::Stl => "STL",
++            Self::Obj => "OBJ",
++            Self::ThreeMf => "3MF",
++        }
++    }
++
++    pub fn of_tag(tag: &str) -> Option<Self> {
++        [Self::Stl, Self::Obj, Self::ThreeMf].into_iter().find(|format| format.tag() == tag)
++    }
++}
++
++/// 📏️ The refusal of a file with more triangles than an import takes.
++pub fn import_limit_message(format: &str, triangles: u64) -> String {
++    format!("The file has {triangles} triangles; {format} import takes at most {IMPORT_TRIANGLE_LIMIT}. Reduce or split the file. | Die Datei hat {triangles} Dreiecke; der {format}-Import nimmt höchstens {IMPORT_TRIANGLE_LIMIT} an. Verkleinere oder teile die Datei.")
++}
++
++/// 📏️ The refusal of an imported mesh with more triangles than modelling takes. Preview and export of the file stay.
++pub fn modelling_limit_message(triangles: u64) -> String {
++    format!("The imported mesh has {triangles} triangles; modelling takes at most {LIMIT}. Decimate it in your modelling tool. | Das importierte Netz hat {triangles} Dreiecke; Modellieren nimmt höchstens {LIMIT} an. Reduziere sie in deinem Modellierwerkzeug.")
++}
++
++/// 🎯️ What a scan reads for, which decides the words of its triangle limit.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub enum MeshUse {
++    Import,
++    Modelling,
++}
++
++impl MeshUse {
++    pub fn refusal(self, format: &str, triangles: u64) -> String {
++        match self {
++            Self::Import => import_limit_message(format, triangles),
++            Self::Modelling => modelling_limit_message(triangles),
++        }
++    }
++}
++
++/// 🚶️ One stored mesh file of any readable format taken apart page by page.
++#[derive(semio_framework_value::RetireOwned)]
++pub enum StoredScan {
++    Stl(StlScan),
++    Obj(ObjScan),
++    ThreeMf(ThreeMfScan),
++}
++
++/// 📄️ Hands the stored page of `file` at `offset` to `take`.
++fn stored_page<R>(file: &ContentFile, offset: u64, take: impl FnOnce(&[u8]) -> Result<R, EvalError>) -> Result<R, EvalError> {
++    with_content_store(|store| match store.read(&file.root, offset) {
++        Some(page) => take(page),
++        None => Err(invalid("The file is not held yet. | Die Datei liegt noch nicht vor.")),
++    })
++}
++
++impl StoredScan {
++    /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
++    pub fn new(format: MeshFormat, file: ContentFile, maximum: u64, purpose: MeshUse) -> Self {
++        match format {
++            MeshFormat::Stl => Self::Stl(StlScan::new(file, maximum, purpose)),
++            MeshFormat::Obj => Self::Obj(ObjScan::new(file, maximum, purpose)),
++            MeshFormat::ThreeMf => Self::ThreeMf(ThreeMfScan::new(file, maximum, purpose)),
++        }
++    }
++
++    pub fn format(&self) -> MeshFormat {
++        match self {
++            Self::Stl(_) => MeshFormat::Stl,
++            Self::Obj(_) => MeshFormat::Obj,
++            Self::ThreeMf(_) => MeshFormat::ThreeMf,
++        }
++    }
++
++    pub fn file(&self) -> &ContentFile {
++        match self {
++            Self::Stl(scan) => scan.file(),
++            Self::Obj(scan) => scan.file(),
++            Self::ThreeMf(scan) => scan.file(),
++        }
++    }
++
++    pub fn triangles(&self) -> u64 {
++        match self {
++            Self::Stl(scan) => scan.triangles(),
++            Self::Obj(scan) => scan.triangles(),
++            Self::ThreeMf(scan) => scan.triangles(),
++        }
++    }
++
++    /// 📈️ Bytes read and bytes of the file.
++    pub fn progress(&self) -> (usize, usize) {
++        match self {
++            Self::Stl(scan) => scan.progress(),
++            Self::Obj(scan) => scan.progress(),
++            Self::ThreeMf(scan) => scan.progress(),
++        }
++    }
++
++    /// 👣️ One turn: the next stored page, or the next facets of a decoded package; answers whether all facets are read.
++    pub fn step_stored(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        match self {
++            Self::Stl(scan) => stored_page(&scan.file().clone(), scan.offset(), |page| scan.step(page, facet)),
++            Self::Obj(scan) => stored_page(&scan.file().clone(), scan.offset(), |page| scan.step(page, facet)),
++            Self::ThreeMf(scan) if scan.complete() => scan.emit(facet),
++            Self::ThreeMf(scan) => stored_page(&scan.file().clone(), scan.offset(), |page| scan.hold(page)),
++        }
++    }
++}
++
++/// 🧾️ The importer: count and bounds of the file, answered as a mesh reference of a few hundred bytes.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct StoredImportState {
++    scan: StoredScan,
++    minimum: [f32; 3],
++    maximum: [f32; 3],
++}
++
++impl StoredImportState {
++    pub fn new(format: MeshFormat, input: &Dictionary) -> Result<Self, EvalError> {
++        let file = ContentFile::of(input.get("data")).ok_or_else(|| invalid("data must be an imported file | data muss eine importierte Datei sein"))?;
++        Ok(Self { scan: StoredScan::new(format, file, IMPORT_TRIANGLE_LIMIT, MeshUse::Import), minimum: [f32::INFINITY; 3], maximum: [f32::NEG_INFINITY; 3] })
++    }
++
++    pub fn estimate(&self) -> usize {
++        self.scan.progress().1 / semio_framework_content_feed::CONTENT_PAGE_BYTES as usize + 1
++    }
++
++    /// 👣️ One turn per call; the answer once the last facet is read.
++    pub fn advance(&mut self) -> Result<Option<Dictionary>, EvalError> {
++        let Self { scan, minimum, maximum } = self;
++        let done = scan.step_stored(&mut |facet| widen(minimum, maximum, facet))?;
++        Ok(done.then(|| self.answer()))
++    }
++
++    fn answer(&self) -> Dictionary {
++        let point = |values: [f32; 3]| Value::Dictionary(point_dictionary(values.map(f64::from)));
++        let mesh = Dictionary::with_schema("mesh")
++            .insert("source", Value::Dictionary(self.scan.file().dictionary()))
++            .insert("format", Value::Atom(Atom::String(self.scan.format().tag().into())))
++            .insert("triangles", Value::Atom(Atom::Integer(self.scan.triangles() as i64)))
++            .insert("bounds", Value::Dictionary(Dictionary::new().insert("minimum", point(self.minimum)).insert("maximum", point(self.maximum))));
++        channel_output("meshOut", mesh)
++    }
++}
++
++/// 📐️ Grows the box of `minimum` and `maximum` around a facet.
++pub fn widen(minimum: &mut [f32; 3], maximum: &mut [f32; 3], facet: [[f32; 3]; 3]) {
++    for point in facet {
++        for axis in 0..3 {
++            minimum[axis] = minimum[axis].min(point[axis]);
++            maximum[axis] = maximum[axis].max(point[axis]);
++        }
++    }
++}
++
++/// 🧱️ The triangles of a referenced mesh for a modelling operator; coincident corners are joined by the reconstruction.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct StoredMeshSource {
++    scan: StoredScan,
++    positions: Vec<f32>,
++    indices: Vec<u32>,
++}
++
++impl StoredMeshSource {
++    /// 🔎️ `None` for a mesh that carries its own data; a referenced mesh over the modelling limit is refused before a byte
++    /// is read.
++    pub fn of(mesh: Option<&Value>) -> Result<Option<Self>, EvalError> {
++        let Some(mesh) = mesh.and_then(Value::as_dictionary).filter(|mesh| mesh.schema() == Some("mesh")) else { return Ok(None) };
++        let Some(source) = mesh.get("source") else { return Ok(None) };
++        let file = ContentFile::of(Some(source)).ok_or_else(|| invalid("mesh source must be an imported file"))?;
++        let format = mesh.get("format").and_then(Value::as_atom).and_then(Atom::as_str).and_then(MeshFormat::of_tag).ok_or_else(|| invalid("mesh source format is not readable"))?;
++        let triangles = mesh.get("triangles").and_then(Value::as_atom).and_then(Atom::as_f64).ok_or_else(|| invalid("mesh source has no triangle count"))? as u64;
++        if triangles > LIMIT as u64 {
++            return Err(invalid(modelling_limit_message(triangles)));
++        }
++        Ok(Some(Self { scan: StoredScan::new(format, file, LIMIT as u64, MeshUse::Modelling), positions: Vec::new(), indices: Vec::new() }))
++    }
++
++    pub fn progress(&self) -> (usize, usize) {
++        self.scan.progress()
++    }
++
++    /// 👣️ One turn per call; the triangles once the last facet is read.
++    pub fn step(&mut self) -> Result<Option<MeshData>, EvalError> {
++        let Self { scan, positions, indices } = self;
++        let done = scan.step_stored(&mut |facet| {
++            for point in facet {
++                indices.push(indices.len() as u32);
++                positions.extend_from_slice(&point);
++            }
++        })?;
++        Ok(done.then(|| MeshData { positions: std::mem::take(&mut self.positions), indices: std::mem::take(&mut self.indices), ..Default::default() }))
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-mesh/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,19 @@
++/** 🧪️ The shared OBJ cases read by three's `OBJLoader`: the counts and bounds `🦀️.rs` expects are what a third-party reader finds. */
++import { expect, test } from "bun:test";
++import { Box3 } from "three";
++import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
++import fixture from "../🧫️fixtures/🔣️.json";
++
++for (const row of fixture.obj) {
++  test(`OBJLoader reads ${row.name} as the fixture says`, () => {
++    const object = new OBJLoader().parse(row.text.replace(/\\\r?\n/g, " "));
++    const bounds = new Box3().setFromObject(object);
++    let corners = 0;
++    object.traverse((child) => {
++      corners += (child as { geometry?: { getAttribute(name: string): { count: number } } }).geometry?.getAttribute("position").count ?? 0;
++    });
++    expect(corners / 3).toBe(row.expect.triangles);
++    expect(bounds.min.toArray()).toEqual(row.expect.minimum);
++    expect(bounds.max.toArray()).toEqual(row.expect.maximum);
++  });
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-mesh/🧪️tests/🦀️.rs
+@@ -0,0 +1,61 @@
++//! 🧪️ The shared OBJ cases (`🧫️fixtures/🔣️.json`, also run by `🟦️.test.ts` against a third-party reader), read in pieces of
++//! several sizes, and the limits of a 3MF package that are checked before it is decoded.
++
++use super::*;
++use super::super::THREE_MF_FILE_LIMIT;
++
++fn fixture() -> serde_json::Value {
++    serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap()
++}
++
++fn content(bytes: u64) -> ContentFile {
++    ContentFile { root: "0".repeat(64), byte_size: bytes, media_type: "model/obj".into() }
++}
++
++fn read(case: &serde_json::Value, piece: usize) -> Result<(u64, [f32; 3], [f32; 3]), String> {
++    let bytes = case["text"].as_str().unwrap().as_bytes();
++    let mut scan = ObjScan::new(content(bytes.len() as u64), case["maximum"].as_u64().unwrap_or(IMPORT_TRIANGLE_LIMIT), MeshUse::Import);
++    let (mut minimum, mut maximum) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
++    for page in bytes.chunks(piece) {
++        if scan.step(page, &mut |facet| widen(&mut minimum, &mut maximum, facet)).map_err(|error| error.to_string())? {
++            return Ok((scan.triangles(), minimum, maximum));
++        }
++    }
++    Err("unfinished".into())
++}
++
++#[test]
++fn every_obj_reads_the_same_in_pieces_of_any_size() {
++    let fixture = fixture();
++    for case in fixture["obj"].as_array().unwrap() {
++        for piece in fixture["chunks"].as_array().unwrap() {
++            let (count, minimum, maximum) = read(case, piece.as_u64().unwrap() as usize).unwrap_or_else(|error| panic!("{}: {error}", case["name"]));
++            let expect = &case["expect"];
++            let point = |value: &serde_json::Value| std::array::from_fn::<f32, 3, _>(|axis| value[axis].as_f64().unwrap() as f32);
++            assert_eq!((count, minimum, maximum), (expect["triangles"].as_u64().unwrap(), point(&expect["minimum"]), point(&expect["maximum"])), "{}", case["name"]);
++        }
++    }
++}
++
++#[test]
++fn every_refused_obj_says_why() {
++    let fixture = fixture();
++    for case in fixture["refusals"].as_array().unwrap() {
++        let error = read(case, 4096).expect_err("refused");
++        assert!(error.contains(case["expect"].as_str().unwrap()), "{}: {error}", case["name"]);
++    }
++}
++
++#[test]
++fn a_package_over_the_file_limit_is_refused_with_its_size_and_the_limit() {
++    let mut scan = ThreeMfScan::new(content(THREE_MF_FILE_LIMIT + 1), IMPORT_TRIANGLE_LIMIT, MeshUse::Import);
++    let error = scan.hold(&[0]).expect_err("refused").to_string();
++    assert!(error.contains("65 MB") && error.contains("64 MB") && error.contains(" | "), "{error}");
++}
++
++#[test]
++fn every_format_has_one_word() {
++    for format in [MeshFormat::Stl, MeshFormat::Obj, MeshFormat::ThreeMf] {
++        assert_eq!(MeshFormat::of_tag(format.tag()), Some(format));
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-mesh/🧫️fixtures/🔣️.json
+@@ -0,0 +1,15 @@
++{
++  "obj": [
++    { "name": "one triangle", "text": "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n", "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [1, 1, 0] } },
++    { "name": "quad with texture and normal numbers, comments and carriage returns", "text": "# square\r\no square\r\nv -1 -1 0\r\nv 1 -1 0\r\nv 1 1 0\r\nv -1 1 0\r\nvt 0 0\r\nvn 0 0 1\r\nf 1/1/1 2/1/1 3/1/1 4/1/1\r\n", "expect": { "triangles": 2, "minimum": [-1, -1, 0], "maximum": [1, 1, 0] } },
++    { "name": "negative numbers count from the last vertex", "text": "v 0 0 0\nv 2 0 0\nv 0 3 4\nf -3 -2 -1\n", "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [2, 3, 4] } },
++    { "name": "a face continued on the next line and no final line break", "text": "v 0 0 0\nv 1 0 0\nv 1 1 0\nf 1 2 \\\n3", "expect": { "triangles": 1, "minimum": [0, 0, 0], "maximum": [1, 1, 0] } }
++  ],
++  "refusals": [
++    { "name": "a face naming a vertex that is not there", "text": "v 0 0 0\nv 1 0 0\nf 1 2 3\n", "expect": "not a readable OBJ" },
++    { "name": "a coordinate that is no number", "text": "v 0 zero 0\n", "expect": "not a readable OBJ" },
++    { "name": "no faces", "text": "v 0 0 0\n", "expect": "no triangles" },
++    { "name": "over the limit of the caller", "text": "v 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1 2 3 4\n", "maximum": 1, "expect": "at most" }
++  ],
++  "chunks": [1, 7, 4096]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-obj/🦀️.rs
+@@ -0,0 +1,139 @@
++//! 📥️ A Wavefront OBJ taken apart page by page: `v` and `f` statements, polygons as fans; every other statement is skipped.
++//! Only the vertex positions are held, never the file.
++//! @see <https://paulbourke.net/dataformats/obj/>
++
++use super::content_mesh::{ContentFile, MeshUse};
++use super::invalid;
++use neural_engine::EvalError;
++
++/// 📏️ Longest statement of an OBJ, continuation lines joined.
++const LINE: usize = 65_536;
++
++/// 🚶️ An OBJ read line by line.
++#[derive(semio_framework_value::RetireOwned)]
++pub struct ObjScan {
++    file: ContentFile,
++    offset: u64,
++    line: Vec<u8>,
++    vertices: Vec<f32>,
++    read: u64,
++    maximum: u64,
++    purpose: MeshUse,
++}
++
++impl ObjScan {
++    /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
++    pub fn new(file: ContentFile, maximum: u64, purpose: MeshUse) -> Self {
++        Self { file, offset: 0, line: Vec::new(), vertices: Vec::new(), read: 0, maximum, purpose }
++    }
++
++    pub fn file(&self) -> &ContentFile {
++        &self.file
++    }
++
++    pub fn offset(&self) -> u64 {
++        self.offset
++    }
++
++    pub fn triangles(&self) -> u64 {
++        self.read
++    }
++
++    /// 📈️ Bytes read and bytes of the file.
++    pub fn progress(&self) -> (usize, usize) {
++        (self.offset as usize, self.file.byte_size as usize)
++    }
++
++    /// 👣️ Takes the next bytes of the file and hands every triangle to `facet`; answers whether the file is read. Facets
++    /// above the limit are counted only, so that the refusal names the whole count.
++    pub fn step(&mut self, page: &[u8], facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
++        if page.is_empty() {
++            return Err(invalid("The file is not a whole OBJ file. | Die Datei ist keine vollständige OBJ-Datei."));
++        }
++        self.offset += page.len() as u64;
++        for &byte in page {
++            if byte != b'\n' {
++                if self.line.len() == LINE {
++                    return Err(broken());
++                }
++                self.line.push(byte);
++                continue;
++            }
++            if self.line.last() == Some(&b'\r') {
++                self.line.pop();
++            }
++            if self.line.last() == Some(&b'\\') {
++                self.line.pop();
++                self.line.push(b' ');
++                continue;
++            }
++            self.take_line(facet)?;
++        }
++        if self.offset < self.file.byte_size {
++            return Ok(false);
++        }
++        self.take_line(facet)?;
++        match self.read {
++            0 => Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke.")),
++            count if count > self.maximum => Err(invalid(self.purpose.refusal("OBJ", count))),
++            _ => Ok(true),
++        }
++    }
++
++    fn take_line(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<(), EvalError> {
++        let mut line = std::mem::take(&mut self.line);
++        let statement = line.split(|byte| *byte == b'#').next().unwrap_or_default();
++        let mut words = statement.split(u8::is_ascii_whitespace).filter(|word| !word.is_empty());
++        match words.next() {
++            Some(b"v") => {
++                for _ in 0..3 {
++                    let value = words.next().and_then(|word| std::str::from_utf8(word).ok()).and_then(|word| word.parse::<f32>().ok()).filter(|value| value.is_finite()).ok_or_else(broken)?;
++                    self.vertices.push(value);
++                }
++            }
++            Some(b"f") => {
++                let mut first = None;
++                let mut previous = None;
++                let mut corners = 0;
++                for word in words {
++                    let point = self.vertex(word)?;
++                    corners += 1;
++                    let Some(start) = first else {
++                        first = Some(point);
++                        continue;
++                    };
++                    if let Some(last) = previous {
++                        self.read += 1;
++                        if self.read <= self.maximum {
++                            facet([start, last, point]);
++                        }
++                    }
++                    previous = Some(point);
++                }
++                if corners < 3 {
++                    return Err(broken());
++                }
++            }
++            _ => {}
++        }
++        line.clear();
++        self.line = line;
++        Ok(())
++    }
++
++    /// 📍️ The position a face corner `v`, `v/vt`, `v//vn` or `v/vt/vn` names; negative numbers count back from the last.
++    fn vertex(&self, word: &[u8]) -> Result<[f32; 3], EvalError> {
++        let held = (self.vertices.len() / 3) as i64;
++        let number = word.split(|byte| *byte == b'/').next().and_then(|word| std::str::from_utf8(word).ok()).and_then(|word| word.parse::<i64>().ok()).ok_or_else(broken)?;
++        let index = if number < 0 { held + number } else { number - 1 };
++        if !(0..held).contains(&index) {
++            return Err(broken());
++        }
++        let at = index as usize * 3;
++        Ok([self.vertices[at], self.vertices[at + 1], self.vertices[at + 2]])
++    }
++}
++
++fn broken() -> EvalError {
++    invalid("The file is not a readable OBJ file. | Die Datei ist keine lesbare OBJ-Datei.")
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs
+@@ -1,77 +1,15 @@
+-//! 📥️ Binary or text STL read from stored content, one page per turn. The importer answers a reference with the triangle count and
+-//! the bounds; a modelling operator collects the same triangles under its own, smaller limit.
++//! 📥️ Binary or text STL taken apart page by page.
+ //! @see ../../../../../../../🧰️framework/🔨️modules/🚚️content-feed
+ 
+-use super::{invalid, LIMIT};
+-use neural_engine::{channel_output, Atom, Dictionary, EvalError, Value};
+-use semio_framework_mesh_engine::MeshData;
+-use semio_s_spatial_kernel_semio_session::*;
+-use semio_plugin_extension::extension_runtime_lift::with_content_store;
++use super::content_mesh::{ContentFile, MeshUse};
++use super::invalid;
++use neural_engine::EvalError;
+ 
+-/// 🔢️ Version of this reader, part of the evaluation cache key of the importer.
+-pub const STL_DECODER_VERSION: f64 = 2.0;
+-/// 📏️ Most triangles an imported file holds.
+-pub const IMPORT_TRIANGLE_LIMIT: u64 = 1_500_000;
+ const HEADER: usize = 84;
+ const FACET: usize = 50;
+ /// 📏️ Longest line of a text STL.
+ const LINE: usize = 1_024;
+ 
+-/// 🗂️ The stored file a `content` value names.
+-#[derive(Clone, Debug, PartialEq, semio_framework_value::RetireOwned)]
+-pub struct ContentFile {
+-    pub root: String,
+-    pub byte_size: u64,
+-    pub media_type: String,
+-}
+-
+-impl ContentFile {
+-    /// 🔎️ Reads a `content` value; `None` for anything else.
+-    pub fn of(value: Option<&Value>) -> Option<Self> {
+-        let value = value.and_then(Value::as_dictionary).filter(|value| value.schema() == Some("content"))?;
+-        let atom = |key: &str| value.get(key).and_then(Value::as_atom);
+-        Some(Self {
+-            root: atom("root").and_then(Atom::as_str)?.to_string(),
+-            byte_size: atom("byteSize").and_then(Atom::as_f64)? as u64,
+-            media_type: atom("mediaType").and_then(Atom::as_str)?.to_string(),
+-        })
+-    }
+-
+-    /// 📦️ The `content` value again, so that the host feeds whatever extension reads the mesh next.
+-    pub fn dictionary(&self) -> Dictionary {
+-        Dictionary::with_schema("content")
+-            .insert("root", Value::Atom(Atom::String(self.root.clone())))
+-            .insert("byteSize", Value::Atom(Atom::Decimal(self.byte_size as f64)))
+-            .insert("mediaType", Value::Atom(Atom::String(self.media_type.clone())))
+-    }
+-}
+-
+-/// 📏️ The refusal of a file with more triangles than an import takes.
+-pub fn import_limit_message(triangles: u64) -> String {
+-    format!("The file has {triangles} triangles; STL import takes at most {IMPORT_TRIANGLE_LIMIT}. Reduce or split the file. | Die Datei hat {triangles} Dreiecke; der STL-Import nimmt höchstens {IMPORT_TRIANGLE_LIMIT} an. Verkleinere oder teile die Datei.")
+-}
+-
+-/// 📏️ The refusal of an imported mesh with more triangles than modelling takes. Preview and export of the file stay.
+-pub fn modelling_limit_message(triangles: u64) -> String {
+-    format!("The imported mesh has {triangles} triangles; modelling takes at most {LIMIT}. Decimate it in your modelling tool. | Das importierte Netz hat {triangles} Dreiecke; Modellieren nimmt höchstens {LIMIT} an. Reduziere sie in deinem Modellierwerkzeug.")
+-}
+-
+-/// 🎯️ What a scan reads for, which decides the words of its triangle limit.
+-#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+-pub enum StlUse {
+-    Import,
+-    Modelling,
+-}
+-
+-impl StlUse {
+-    fn refusal(self, triangles: u64) -> String {
+-        match self {
+-            Self::Import => import_limit_message(triangles),
+-            Self::Modelling => modelling_limit_message(triangles),
+-        }
+-    }
+-}
+-
+ /// 📄️ Where a text STL stands between two pages.
+ #[derive(Default, semio_framework_value::RetireOwned)]
+ struct TextStl {
+@@ -138,13 +76,13 @@
+     triangles: Option<u64>,
+     read: u64,
+     maximum: u64,
+-    purpose: StlUse,
++    purpose: MeshUse,
+     text: Option<TextStl>,
+ }
+ 
+ impl StlScan {
+     /// 🌱️ A scan that refuses more than `maximum` triangles in the words of `purpose`.
+-    pub fn new(file: ContentFile, maximum: u64, purpose: StlUse) -> Self {
++    pub fn new(file: ContentFile, maximum: u64, purpose: MeshUse) -> Self {
+         Self { file, offset: 0, carry: Vec::new(), triangles: None, read: 0, maximum, purpose, text: None }
+     }
+ 
+@@ -191,7 +129,7 @@
+                 return if text { self.start_text(rest, facet) } else { Err(truncated()) };
+             }
+             if count > self.maximum {
+-                return Err(invalid(self.purpose.refusal(count)));
++                return Err(invalid(self.purpose.refusal("STL", count)));
+             }
+             if count == 0 {
+                 return Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke."));
+@@ -247,21 +185,13 @@
+         text.finish(&mut count)?;
+         match self.read {
+             0 => Err(invalid("The file holds no triangles. | Die Datei enthält keine Dreiecke.")),
+-            count if count > self.maximum => Err(invalid(self.purpose.refusal(count))),
++            count if count > self.maximum => Err(invalid(self.purpose.refusal("STL", count))),
+             count => {
+                 self.triangles = Some(count);
+                 Ok(true)
+             }
+         }
+     }
+-
+-    /// 📄️ One stored page through [`Self::step`].
+-    fn step_stored(&mut self, facet: &mut dyn FnMut([[f32; 3]; 3])) -> Result<bool, EvalError> {
+-        with_content_store(|store| match store.read(&self.file.root, self.offset) {
+-            Some(page) => self.step(page, facet),
+-            None => Err(invalid("The file is not held yet. | Die Datei liegt noch nicht vor.")),
+-        })
+-    }
+ }
+ 
+ fn truncated() -> EvalError {
+@@ -284,96 +214,8 @@
+         }
+     }
+     Ok(corners)
+-}
+-
+-/// 🧾️ The importer: count and bounds of the file, answered as a mesh reference of a few hundred bytes.
+-#[derive(semio_framework_value::RetireOwned)]
+-pub struct StlImportState {
+-    scan: StlScan,
+-    minimum: [f32; 3],
+-    maximum: [f32; 3],
+ }
+ 
+-impl StlImportState {
+-    pub fn new(input: &Dictionary) -> Result<Self, EvalError> {
+-        let file = ContentFile::of(input.get("data")).ok_or_else(|| invalid("data must be an imported file | data muss eine importierte Datei sein"))?;
+-        Ok(Self { scan: StlScan::new(file, IMPORT_TRIANGLE_LIMIT, StlUse::Import), minimum: [f32::INFINITY; 3], maximum: [f32::NEG_INFINITY; 3] })
+-    }
+-
+-    pub fn estimate(&self) -> usize {
+-        self.scan.progress().1 / semio_framework_content_feed::CONTENT_PAGE_BYTES as usize + 1
+-    }
+-
+-    /// 👣️ One page per call; the answer once the last facet is read.
+-    pub fn advance(&mut self) -> Result<Option<Dictionary>, EvalError> {
+-        let Self { scan, minimum, maximum } = self;
+-        let done = scan.step_stored(&mut |facet| widen(minimum, maximum, facet))?;
+-        Ok(done.then(|| self.answer()))
+-    }
+-
+-    fn answer(&self) -> Dictionary {
+-        let point = |values: [f32; 3]| Value::Dictionary(point_dictionary(values.map(f64::from)));
+-        let mesh = Dictionary::with_schema("mesh")
+-            .insert("source", Value::Dictionary(self.scan.file().dictionary()))
+-            .insert("format", Value::Atom(Atom::String("stl".into())))
+-            .insert("triangles", Value::Atom(Atom::Integer(self.scan.triangles() as i64)))
+-            .insert("bounds", Value::Dictionary(Dictionary::new().insert("minimum", point(self.minimum)).insert("maximum", point(self.maximum))));
+-        channel_output("meshOut", mesh)
+-    }
+-}
+-
+-/// 📐️ Grows the box of `minimum` and `maximum` around a facet.
+-pub fn widen(minimum: &mut [f32; 3], maximum: &mut [f32; 3], facet: [[f32; 3]; 3]) {
+-    for point in facet {
+-        for axis in 0..3 {
+-            minimum[axis] = minimum[axis].min(point[axis]);
+-            maximum[axis] = maximum[axis].max(point[axis]);
+-        }
+-    }
+-}
+-
+-/// 🧱️ The triangles of a referenced mesh for a modelling operator; coincident corners are joined by the reconstruction.
+-#[derive(semio_framework_value::RetireOwned)]
+-pub struct StlMeshSource {
+-    scan: StlScan,
+-    positions: Vec<f32>,
+-    indices: Vec<u32>,
+-}
+-
+-impl StlMeshSource {
+-    /// 🔎️ `None` for a mesh that carries its own data; a referenced mesh over the modelling limit is refused before a byte
+-    /// is read.
+-    pub fn of(mesh: Option<&Value>) -> Result<Option<Self>, EvalError> {
+-        let Some(mesh) = mesh.and_then(Value::as_dictionary).filter(|mesh| mesh.schema() == Some("mesh")) else { return Ok(None) };
+-        let Some(source) = mesh.get("source") else { return Ok(None) };
+-        let file = ContentFile::of(Some(source)).ok_or_else(|| invalid("mesh source must be an imported file"))?;
+-        if mesh.get("format").and_then(Value::as_atom).and_then(Atom::as_str) != Some("stl") {
+-            return Err(invalid("mesh source format is not readable"));
+-        }
+-        let triangles = mesh.get("triangles").and_then(Value::as_atom).and_then(Atom::as_f64).ok_or_else(|| invalid("mesh source has no triangle count"))? as u64;
+-        if triangles > LIMIT as u64 {
+-            return Err(invalid(modelling_limit_message(triangles)));
+-        }
+-        Ok(Some(Self { scan: StlScan::new(file, LIMIT as u64, StlUse::Modelling), positions: Vec::new(), indices: Vec::new() }))
+-    }
+-
+-    pub fn progress(&self) -> (usize, usize) {
+-        self.scan.progress()
+-    }
+-
+-    /// 👣️ One page per call; the triangles once the last facet is read.
+-    pub fn step(&mut self) -> Result<Option<MeshData>, EvalError> {
+-        let Self { scan, positions, indices } = self;
+-        let done = scan.step_stored(&mut |facet| {
+-            for point in facet {
+-                indices.push(indices.len() as u32);
+-                positions.extend_from_slice(&point);
+-            }
+-        })?;
+-        Ok(done.then(|| MeshData { positions: std::mem::take(&mut self.positions), indices: std::mem::take(&mut self.indices), ..Default::default() }))
+-    }
+-}
+-
+ #[cfg(test)]
+ #[path = "🧪️tests/🦀️.rs"]
+ mod tests;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🧪️tests/🦀️.rs
+@@ -2,6 +2,9 @@
+ //! here from their description and read in pieces of several sizes.
+ 
+ use super::*;
++use super::super::content_mesh::{import_limit_message, modelling_limit_message, widen, StoredMeshSource, IMPORT_TRIANGLE_LIMIT};
++use super::super::LIMIT;
++use neural_engine::{Atom, Dictionary, Value};
+ 
+ fn fixture() -> serde_json::Value {
+     serde_json::from_str(include_str!("../🧫️fixtures/🔣️.json")).unwrap()
+@@ -58,7 +61,7 @@
+ fn read(case: &serde_json::Value, piece: usize) -> Result<(u64, [f32; 3], [f32; 3]), String> {
+     let bytes = file(case);
+     let content = ContentFile { root: "0".repeat(64), byte_size: bytes.len() as u64, media_type: "model/stl".into() };
+-    let mut scan = StlScan::new(content, case["maximum"].as_u64().unwrap_or(IMPORT_TRIANGLE_LIMIT), StlUse::Import);
++    let mut scan = StlScan::new(content, case["maximum"].as_u64().unwrap_or(IMPORT_TRIANGLE_LIMIT), MeshUse::Import);
+     let (mut minimum, mut maximum) = ([f32::INFINITY; 3], [f32::NEG_INFINITY; 3]);
+     for page in bytes.chunks(piece) {
+         if scan.step(page, &mut |facet| widen(&mut minimum, &mut maximum, facet)).map_err(|error| error.to_string())? {
+@@ -97,7 +100,7 @@
+     let limits = &fixture()["limits"];
+     assert_eq!(limits["import"].as_u64(), Some(IMPORT_TRIANGLE_LIMIT));
+     assert_eq!(limits["modelling"].as_u64(), Some(LIMIT as u64));
+-    for message in [import_limit_message(1_500_001), modelling_limit_message(100_001)] {
++    for message in [import_limit_message("STL", 1_500_001), modelling_limit_message(100_001)] {
+         let (en, de) = message.split_once(" | ").expect("two languages");
+         assert!(en.contains("001") && de.contains("001"), "{message}");
+     }
+@@ -107,7 +110,7 @@
+ fn a_referenced_mesh_over_the_modelling_limit_is_refused_before_it_is_read() {
+     let file = ContentFile { root: "0".repeat(64), byte_size: 5_000_134, media_type: "model/stl".into() };
+     let mesh = Dictionary::with_schema("mesh").insert("source", Value::Dictionary(file.dictionary())).insert("format", Value::Atom(Atom::String("stl".into()))).insert("triangles", Value::Atom(Atom::Integer(100_001)));
+-    let error = StlMeshSource::of(Some(&Value::Dictionary(mesh))).err().expect("refused").to_string();
++    let error = StoredMeshSource::of(Some(&Value::Dictionary(mesh))).err().expect("refused").to_string();
+     assert!(error.contains("100001"), "{error}");
+-    assert!(StlMeshSource::of(Some(&Value::Dictionary(Dictionary::with_schema("mesh")))).unwrap().is_none());
++    assert!(StoredMeshSource::of(Some(&Value::Dictionary(Dictionary::with_schema("mesh")))).unwrap().is_none());
+ }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📦️packages/🦀️rust/Cargo.toml
+@@ -30,6 +30,8 @@
+ neural_engine = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📦️packages/🦀️rust", package = "semio-os-kernel-neural-engine" }
+ semio-plugin = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📦️packages/🦀️rust" }
+ semio-plugin-extension = { path = "../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧩️extension/📦️packages/🦀️rust" }
++semio-framework-deflate = { path = "../../../../../../../../🧰️framework/🔨️modules/🗜️deflate/📦️packages/🦀️rust" }
++semio-s-artifact-stdio-semio-mesh-import = { path = "../../../../../../🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/📦️packages/🦀️rust", default-features = false }
+ semio-framework-content-feed = { path = "../../../../../../../../🧰️framework/🔨️modules/🚚️content-feed/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🦀️.rs
+@@ -21,9 +21,18 @@
+ pub use mesh_operator_io::*;
+ #[path = "🚪️interchange/🦀️.rs"]
+ mod interchange;
++#[path = "📥️content-mesh/🦀️.rs"]
++mod content_mesh;
++pub use content_mesh::*;
+ #[path = "📥️content-stl/🦀️.rs"]
+ mod content_stl;
+ pub use content_stl::*;
++#[path = "📥️content-obj/🦀️.rs"]
++mod content_obj;
++pub use content_obj::*;
++#[path = "📥️content-3mf/🦀️.rs"]
++mod content_3mf;
++pub use content_3mf::*;
+ #[path = "🧮️operator-core/🦀️.rs"]
+ mod operator_core;
+ pub use operator_core::*;
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🔗️combine-source/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🔗️combine-source/🦀️.rs
+@@ -24,7 +24,7 @@
+     operation:&'static str,
+     side:usize,
+     receipt:[usize;4],
+-    stored:[Option<StlMeshSource>;2],
++    stored:[Option<StoredMeshSource>;2],
+ }
+ 
+ impl CombineSource {
+@@ -33,7 +33,7 @@
+     }
+ 
+     /// 📥️ The inputs that are imported files, read from stored content instead of parsed.
+-    pub(super) fn referencing(mut self,stored:[Option<StlMeshSource>;2])->Self {
++    pub(super) fn referencing(mut self,stored:[Option<StoredMeshSource>;2])->Self {
+         self.stored=stored;
+         self
+     }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/🧮️operator-core/🦀️.rs
+@@ -41,7 +41,7 @@
+ use combine_source::CombineSource;
+ use semio_framework_value::{ErasedSnapshotRetirement,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,OriginalRetirementPoll};
+ use super::interchange::{BinaryMeshFormat, BinaryMeshSource, BinaryMeshWriter};
+-use super::content_stl::{StlImportState, StlMeshSource};
++use super::content_mesh::{ContentFile, MeshFormat, StoredImportState, StoredMeshSource};
+ use super::{LIMIT, settled, add_progress, affine_matrix, analyze, bridge_anchors, component_pivot, component_vertices, count, decode_mesh, drive_job, encode_mesh, invalid, mesh_error, mesh_output, modeling_slice, operator_progress, positive, read_mesh, scalar, selection, sync_grant, tessellation_slice, turn_grant, value_error, vector};
+ 
+ 
+@@ -137,7 +137,7 @@
+     Obj(ObjSourceCursor),
+     Combine(CombineSource),
+     Binary(BinaryMeshSource),
+-    Content(StlMeshSource),
++    Content(StoredMeshSource),
+ }
+ 
+ impl MeshSourcePreparation {
+@@ -153,7 +153,7 @@
+ }
+ 
+ #[derive(semio_framework_value::RetireOwned)]
+-pub enum MeshJobOutput { Mesh(MeshOutputState), Analysis(MeshAnalysisState), Inspection(MeshInspectionState), Import(StlImportState) }
++pub enum MeshJobOutput { Mesh(MeshOutputState), Analysis(MeshAnalysisState), Inspection(MeshInspectionState), Import(StoredImportState) }
+ pub struct MeshImportState {
+     pub session: Option<Session>,
+     pub tessellation: Option<MeshTessellationJob>,
+@@ -164,7 +164,7 @@
+     pub fault: Option<EvalError>,
+ }
+ impl MeshJobOutput {
+-    pub fn phase(&self)->&'static str { match self { Self::Mesh(value)=>value.phase(),Self::Analysis(value)=>value.phase(),Self::Inspection(_)=>"mesh-inspect",Self::Import(_)=>"mesh-import-stl" } }
++    pub fn phase(&self)->&'static str { match self { Self::Mesh(value)=>value.phase(),Self::Analysis(value)=>value.phase(),Self::Inspection(_)=>"mesh-inspect",Self::Import(_)=>"mesh-import-file" } }
+     pub fn estimate(&self)->usize { match self { Self::Mesh(value)=>value.estimate(),Self::Analysis(value)=>value.estimate(),Self::Inspection(value)=>value.estimate(),Self::Import(value)=>value.estimate() } }
+     pub fn advance(&mut self,cx:&mut semio_framework_job::StepContext<'_>)->Result<Option<Dictionary>,EvalError> { match self { Self::Mesh(value)=>value.advance(cx),Self::Analysis(value)=>value.advance(cx),Self::Inspection(value)=>value.advance(),Self::Import(value)=>value.advance() } }
+ }
+@@ -538,10 +538,10 @@
+     }
+     pub fn preparation(operation:&'static str,session:Session,input:&Dictionary)->Result<Self,EvalError> {
+         Self::source_text(operation,input)?;
+-        let mut referenced=if uses_source_text(operation) {None} else {StlMeshSource::of(input.get("mesh"))?};
++        let mut referenced=if uses_source_text(operation) {None} else {StoredMeshSource::of(input.get("mesh"))?};
+         let mut pair=None;
+         if matches!(operation,"combine"|"intersect"|"difference"|"union") {
+-            let other=StlMeshSource::of(input.get("other"))?;
++            let other=StoredMeshSource::of(input.get("other"))?;
+             if other.is_none() {Self::named_mesh_text("other",input)?;}
+             pair=Some([referenced.take(),other]);
+         }
+@@ -792,8 +792,8 @@
+     pub fn analysis(mesh:HalfedgeMesh)->Result<Self,EvalError> {
+         Ok(Self::with_output(MeshJobOutput::Analysis(MeshAnalysisState::new(mesh)?)))
+     }
+-    pub fn content_import(input:&Dictionary)->Result<Self,EvalError> {
+-        Ok(Self::with_output(MeshJobOutput::Import(StlImportState::new(input)?)))
++    pub fn content_import(format:MeshFormat,input:&Dictionary)->Result<Self,EvalError> {
++        Ok(Self::with_output(MeshJobOutput::Import(StoredImportState::new(format,input)?)))
+     }
+     fn with_output(output: MeshJobOutput) -> Self {
+         Self { job: None, surface: None, brep_job: None, import: None, preparation: None, retirement: None, decimation: None,pending_output: None, value_retirement: Default::default(), receipt: Default::default(), pending_input: None, fault: None, modeling_base: 0, progress: neural_engine::OperatorProgress { units_done: 0, units_total: output.estimate(), phase: output.phase() }, output: Some(output), cancelled: false }
+@@ -1059,7 +1059,8 @@
+ impl MeshOperation {
+     pub fn plan_job(&self, input: &Dictionary) -> Result<Option<MeshOperatorJob>, EvalError> {
+         if self.0=="transform" {HalfedgeMesh::validate_affine_matrix(affine_matrix(input)?).map_err(mesh_error)?;}
+-        if self.0=="importStl" {return Ok(Some(MeshOperatorJob::content_import(input)?));}
++        let stored=match self.0 {"importStl"=>Some(MeshFormat::Stl),"import3mf"=>Some(MeshFormat::ThreeMf),"importObj" if ContentFile::of(input.get("data")).is_some()=>Some(MeshFormat::Obj),_=>None};
++        if let Some(format)=stored {return Ok(Some(MeshOperatorJob::content_import(format,input)?));}
+         if uses_source_text(self.0) {return Ok(Some(MeshOperatorJob::preparation(self.0,self.1.clone(),input)?));}
+         let primitive=match self.0 {
+             "box"=>Some(HalfedgeMesh::box_primitive_job(positive(input,"width")?,positive(input,"height")?,positive(input,"depth")?)),
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+@@ -213,6 +213,7 @@
+     {"name": "io.importDwg", "operator": "brep.io.importDwg", "input": {"data": {"ref": "dwg.dwg"}}},
+     {"name": "io.importObj", "operator": "brep.io.importObj", "input": {"data": {"ref": "obj.obj"}}},
+     {"name": "io.importStep", "operator": "brep.io.importStep", "input": {"data": {"ref": "stepText.step"}}},
++    {"name": "io.importStep refuses a file the extension does not hold", "operator": "brep.io.importStep", "input": {"data": {"content": {"root": "0000000000000000000000000000000000000000000000000000000000000000", "byteSize": 134, "mediaType": "model/step"}}}, "refusal": "not held"},
+     {"name": "io.importStl", "operator": "brep.io.importStl", "input": {"data": {"ref": "stl.stl"}}},
+     {"name": "measure.area", "operator": "brep.measure.area", "input": {"geometry": {"ref": "box.solid"}}, "expect": [{"channel": "area", "number": 52}]},
+     {"name": "measure.boundingBox", "operator": "brep.measure.boundingBox", "input": {"geometry": {"ref": "box.solid"}}},
+@@ -271,6 +272,7 @@
+     {"name": "mesh.cylinder", "operator": "brep.mesh.cylinder", "input": {}},
+     {"name": "mesh.importObj", "operator": "brep.mesh.importObj", "input": {}},
+     {"name": "mesh.plane", "operator": "brep.mesh.plane", "input": {}},
++    {"name": "mesh.import3mf refuses a file the extension does not hold", "operator": "brep.mesh.import3mf", "input": {"data": {"content": {"root": "0000000000000000000000000000000000000000000000000000000000000000", "byteSize": 134, "mediaType": "model/3mf"}}}, "refusal": "not held"},
+     {"name": "mesh.sphere", "operator": "brep.mesh.sphere", "input": {}},
+     {"name": "mesh.torus", "operator": "brep.mesh.torus", "input": {}},
+     {"name": "mesh.uvSphere", "operator": "brep.mesh.uvSphere", "input": {}},
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🪪️channels/🔣️.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🪪️channels/🔣️.json
+@@ -388,10 +388,35 @@
+           "valueTypes": [
+             "mesh"
+           ]
++        }
++      }
++    },
++    {
++      "operator": "brep.mesh.import3mf",
++      "direction": "inputs",
++      "expected": {
++        "data": {
++          "valueTypes": [
++            "content"
++          ],
++          "cardinality": "!"
+         }
+       }
+     },
+     {
++      "operator": "brep.mesh.importObj",
++      "direction": "inputs",
++      "expected": {
++        "data": {
++          "valueTypes": [
++            "text",
++            "content"
++          ],
++          "cardinality": "!"
++        }
++      }
++    },
++    {
+       "operator": "brep.mesh.importStl",
+       "direction": "inputs",
+       "expected": {
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/📂️io-operators/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧾️register-operators/📂️io-operators/🦀️.rs
+@@ -32,7 +32,7 @@
+         Box::new(ExportObj(session.capture())),
+         &["text"],
+     );
+-    reg_geo(registry, "brep.io.importStep", vec![ChannelSpec::requires("data", &["brep.io.importStep"]).with_value_types(&["text"])], out_geometry("ImportedGeometry"), &["IO"], Box::new(ImportStep(session.capture())));
++    reg_geo(registry, "brep.io.importStep", vec![ChannelSpec::requires("data", &["brep.io.importStep"]).with_value_types(&["text", "content"])], out_geometry("ImportedGeometry"), &["IO"], Box::new(ImportStep(session.capture())));
+     reg_geo(
+         registry,
+         "brep.io.importStl",
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔭️scene-schema/🟦️.ts
+@@ -63,7 +63,7 @@
+   readonly content?: string;
+   /** 🗄️ The stored file this mesh is drawn from, in `format`; the host reads it from its blob store. */
+   readonly source?: { readonly root: string; readonly byteSize: number; readonly mediaType: string };
+-  readonly format?: "stl";
++  readonly format?: "stl" | "obj" | "3mf";
+   readonly url?: string;
+   /** 🗂️ Present while the guest does not know the source layers of `url` yet: the host reports them back under this token. */
+   readonly layersToken?: string;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/⚛️use-stored-meshes/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/⚛️use-stored-meshes/🟦️.tsx
+@@ -18,7 +18,7 @@
+   const running = useRef(new Map<string, AbortController>());
+   const drawn = useRef(new WeakMap<WorldMeshRecord, WorldMeshRecord>());
+ 
+-  const start = useCallback((source: NonNullable<WorldMeshRecord["source"]>) => {
++  const start = useCallback((source: NonNullable<WorldMeshRecord["source"]>, format: WorldMeshRecord["format"]) => {
+     const controller = new AbortController();
+     running.current.set(source.root, controller);
+     const put = (load: StoredMeshLoad) => {
+@@ -28,7 +28,7 @@
+     void loadStoredMesh(source, async (hash) => (await guestBlobStore().get(hash))?.bytes, {
+       signal: controller.signal,
+       progress: (done, total) => put({ root: source.root, phase: "loading", done, total }),
+-    }).then(
++    }, format).then(
+       (mesh) => put({ root: source.root, phase: "ready", done: 2 * source.byteSize, total: 2 * source.byteSize, data: mesh as unknown as WorldMeshData }),
+       (error: unknown) => {
+         if (!controller.signal.aborted) put({ root: source.root, phase: (error as { code?: string }).code === "blob.missing" ? "missing" : "damaged", done: 0, total: 2 * source.byteSize });
+@@ -37,7 +37,7 @@
+   }, []);
+ 
+   useEffect(() => {
+-    const named = new Map(records.flatMap((record) => (record.source ? [[record.source.root, record.source] as const] : [])));
++    const named = new Map(records.flatMap((record) => (record.source ? [[record.source.root, record] as const] : [])));
+     for (const [root, controller] of running.current) {
+       if (named.has(root)) continue;
+       controller.abort();
+@@ -48,7 +48,7 @@
+         return next;
+       });
+     }
+-    for (const [root, source] of named) if (!running.current.has(root)) start(source);
++    for (const [root, record] of named) if (!running.current.has(root)) start(record.source!, record.format);
+   }, [records, start]);
+ 
+   useEffect(
+@@ -69,8 +69,8 @@
+ 
+   const retry = useCallback(
+     (root: string) => {
+-      const source = records.find((record) => record.source?.root === root)?.source;
+-      if (source) start(source);
++      const record = records.find((held) => held.source?.root === root);
++      if (record?.source) start(record.source, record.format);
+     },
+     [records, start],
+   );
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🖨️3mf/🟦️.ts
+@@ -0,0 +1,138 @@
++/** 🖨️ A stored 3MF drawn from its original: the model part the root relationship names, every build item placed with its
++ * transforms and components, in millimetres. The rules are those of the stdio 3MF reader the importer uses
++ * (`✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf`).
++ * The package is inflated by the platform; the XML is scanned tag by tag, without building a tree. */
++import { readCentralDirectory, readEntry, type PackageSourceV1 } from "../../../🛠️ShellHelpers/🗜️package-sniff/🟦️.ts";
++import { FacetSink, STORED_MESH_SLICE, storedMeshPause, type StoredMeshBuffers, type StoredMeshOptions } from "../🧱️facets/🟦️.ts";
++
++/** 📏️ Most bytes the inflated parts of one package take together. */
++export const STORED_3MF_PART_BYTES = 32 * 1024 * 1024;
++const RELATIONSHIP = "http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel";
++const UNITS: Readonly<Record<string, number>> = { micron: 0.001, millimeter: 1, centimeter: 10, inch: 25.4, foot: 304.8, meter: 1000 };
++const IDENTITY: readonly number[] = [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0];
++
++type Placement = Readonly<{ part: string | null; object: number; transform: readonly number[] }>;
++type Object3mf = { vertices: number[]; triangles: number[]; components: Placement[] };
++type Model3mf = { millimetres: number; objects: Map<number, Object3mf>; build: Placement[] };
++type Tag = Readonly<{ name: string; attributes: string }>;
++
++const broken = (): Error => Object.assign(new Error("mesh.3mf-broken"), { code: "mesh.3mf-broken" });
++
++/** 🏷️ The opening tags of an XML text, comments skipped; names without their namespace prefix. */
++function* tags(text: string): Generator<Tag> {
++  const found = /<!--[\s\S]*?(?:-->|$)|<(?:[\w.-]+:)?([\w.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*\/?>/g;
++  for (let match = found.exec(text); match; match = found.exec(text)) if (match[1]) yield { name: match[1], attributes: match[2] ?? "" };
++}
++
++function attribute(tag: Tag, name: string): string | undefined {
++  const found = new RegExp(`\\s(?:(?!xmlns)[\\w.-]+:)?${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`).exec(tag.attributes);
++  return found ? (found[1] ?? found[2]) : undefined;
++}
++
++function numeric(tag: Tag, name: string): number {
++  const value = attribute(tag, name);
++  const number = value === undefined || value.trim() === "" ? Number.NaN : Number(value);
++  if (!Number.isFinite(number)) throw broken();
++  return number;
++}
++
++function placement(tag: Tag): Placement {
++  const text = attribute(tag, "transform");
++  const transform = text === undefined ? IDENTITY : text.trim().split(/\s+/).map(Number);
++  if (transform.length !== 12 || transform.some((value) => !Number.isFinite(value))) throw broken();
++  return { part: attribute(tag, "path")?.replace(/^\/+/, "") ?? null, object: numeric(tag, "objectid"), transform };
++}
++
++async function parseModel(text: string, options: StoredMeshOptions): Promise<Model3mf> {
++  const model: Model3mf = { millimetres: 1, objects: new Map(), build: [] };
++  let object: Object3mf | undefined;
++  let count = 0, rooted = false;
++  for (const tag of tags(text)) {
++    count += 1;
++    if (count % (STORED_MESH_SLICE * 4) === 0) await storedMeshPause({ pause: options.pause, signal: options.signal }, 0, 1);
++    if (tag.name === "model") {
++      const unit = UNITS[attribute(tag, "unit") ?? "millimeter"];
++      if (unit === undefined) throw broken();
++      model.millimetres = unit;
++      rooted = true;
++    } else if (tag.name === "object") {
++      object = { vertices: [], triangles: [], components: [] };
++      const id = numeric(tag, "id");
++      if (model.objects.has(id)) throw broken();
++      model.objects.set(id, object);
++    } else if (tag.name === "vertex" && object) {
++      object.vertices.push(numeric(tag, "x"), numeric(tag, "y"), numeric(tag, "z"));
++    } else if (tag.name === "triangle" && object) {
++      const face = [numeric(tag, "v1"), numeric(tag, "v2"), numeric(tag, "v3")] as const;
++      const held = object.vertices.length / 3;
++      if (face.some((index) => !Number.isInteger(index) || index < 0 || index >= held)) throw broken();
++      if (face[0] !== face[1] && face[1] !== face[2] && face[0] !== face[2]) object.triangles.push(...face);
++    } else if (tag.name === "component" && object) object.components.push(placement(tag));
++    else if (tag.name === "item") model.build.push(placement(tag));
++  }
++  if (!rooted) throw broken();
++  return model;
++}
++
++function compose(first: readonly number[], then: readonly number[]): number[] {
++  return Array.from({ length: 12 }, (_, index) => {
++    const row = Math.floor(index / 3), column = index % 3;
++    const product = first[row * 3]! * then[column]! + first[row * 3 + 1]! * then[3 + column]! + first[row * 3 + 2]! * then[6 + column]!;
++    return row === 3 ? product + then[9 + column]! : product;
++  });
++}
++
++const determinant = (m: readonly number[]): number => m[0]! * (m[4]! * m[8]! - m[5]! * m[7]!) - m[1]! * (m[3]! * m[8]! - m[5]! * m[6]!) + m[2]! * (m[3]! * m[7]! - m[4]! * m[6]!);
++
++export async function decodeStored3mf(bytes: Uint8Array, options: StoredMeshOptions = {}): Promise<StoredMeshBuffers> {
++  options.signal?.throwIfAborted();
++  const signal = options.signal ?? new AbortController().signal;
++  const source: PackageSourceV1 = { size: bytes.length, read: async (start, end) => bytes.subarray(start, end) };
++  const entries = await readCentralDirectory(source, signal);
++  if (!entries) throw broken();
++  let inflatable = STORED_3MF_PART_BYTES;
++  const read = async (part: string): Promise<string> => {
++    const entry = entries.get(part.toLowerCase());
++    const held = entry && (await readEntry(source, entry, STORED_3MF_PART_BYTES, signal, STORED_3MF_PART_BYTES));
++    if (!held || held.truncated || held.bytes.length > inflatable) throw broken();
++    inflatable -= held.bytes.length;
++    return new TextDecoder().decode(held.bytes);
++  };
++  const models = new Map<string, Model3mf>();
++  const model = async (part: string): Promise<Model3mf> => {
++    const held = models.get(part) ?? (await parseModel(await read(part), options));
++    models.set(part, held);
++    return held;
++  };
++  let main: string | undefined;
++  for (const tag of tags(await read("_rels/.rels"))) if (tag.name === "Relationship" && attribute(tag, "Type") === RELATIONSHIP) main ??= attribute(tag, "Target")?.replace(/^\/+/, "");
++  if (main === undefined) throw broken();
++  const root = await model(main);
++  const sink = new FacetSink();
++  const facet = new Array<number>(9);
++  let placements = 0;
++  const place = async (part: string, at: Placement, parent: readonly number[], depth: number): Promise<void> => {
++    placements += 1;
++    if (depth > 16 || placements > 10_000) throw broken();
++    const named = at.part ?? part;
++    const object = (await model(named)).objects.get(at.object);
++    if (!object) throw broken();
++    const world = compose(at.transform, parent);
++    const mirrored = determinant(world) < 0;
++    for (let triangle = 0; triangle < object.triangles.length; triangle += 3) {
++      if (triangle % (STORED_MESH_SLICE * 3) === 0 && triangle > 0) await storedMeshPause({ pause: options.pause, signal: options.signal }, 0, 1);
++      const corners = [object.triangles[triangle]!, object.triangles[triangle + (mirrored ? 2 : 1)]!, object.triangles[triangle + (mirrored ? 1 : 2)]!];
++      corners.forEach((index, corner) => {
++        const x = object.vertices[index * 3]!, y = object.vertices[index * 3 + 1]!, z = object.vertices[index * 3 + 2]!;
++        for (let axis = 0; axis < 3; axis += 1) facet[corner * 3 + axis] = (x * world[axis]! + y * world[3 + axis]! + z * world[6 + axis]! + world[9 + axis]!) * root.millimetres;
++      });
++      sink.push(facet);
++    }
++    for (const component of object.components) await place(named, component, world, depth + 1);
++  };
++  for (const item of root.build) await place(main, item, IDENTITY, 0);
++  if (sink.count === 0) throw broken();
++  const mesh = await sink.buffers(options);
++  options.signal?.throwIfAborted();
++  return mesh;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🗿️obj/🟦️.ts
+@@ -0,0 +1,56 @@
++/** 🗿️ A stored OBJ drawn from its original: `v` and `f` statements, polygons as fans. The rules are those of the importer
++ * (`✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-obj/🦀️.rs`). */
++import { FacetSink, STORED_MESH_SLICE, storedMeshPause, type StoredMeshBuffers, type StoredMeshOptions } from "../🧱️facets/🟦️.ts";
++
++const broken = (): Error => Object.assign(new Error("mesh.obj-broken"), { code: "mesh.obj-broken" });
++
++export async function decodeStoredObj(bytes: Uint8Array, options: StoredMeshOptions = {}): Promise<StoredMeshBuffers> {
++  options.signal?.throwIfAborted();
++  const decoder = new TextDecoder();
++  const vertices: number[] = [];
++  const sink = new FacetSink();
++  const facet = new Array<number>(9);
++  let held = "", lines = 0;
++  for (let from = 0; from < bytes.length; ) {
++    let to = bytes.indexOf(10, from);
++    if (to < 0) to = bytes.length;
++    if (to - from > 65_536) throw broken();
++    const line = held + decoder.decode(bytes.subarray(from, to)).replace(/\r$/, "");
++    if (line.length > 65_536) throw broken();
++    from = to + 1;
++    lines += 1;
++    if (lines % STORED_MESH_SLICE === 0) await storedMeshPause(options, from, bytes.length);
++    if (line.endsWith("\\") && from < bytes.length) {
++      held = `${line.slice(0, -1)} `;
++      continue;
++    }
++    held = "";
++    const words = line.split("#", 1)[0]!.trim().split(/\s+/);
++    if (words[0] === "v") {
++      for (let axis = 1; axis <= 3; axis += 1) {
++        const coordinate = words[axis] === undefined ? Number.NaN : Math.fround(Number(words[axis]));
++        if (!Number.isFinite(coordinate)) throw broken();
++        vertices.push(coordinate);
++      }
++    } else if (words[0] === "f") {
++      if (words.length < 4) throw broken();
++      const count = vertices.length / 3;
++      const corners = words.slice(1).map((word) => {
++        const number = Number(word.split("/", 1)[0]);
++        const index = number < 0 ? count + number : number - 1;
++        if (!Number.isInteger(number) || index < 0 || index >= count) throw broken();
++        return index;
++      });
++      for (let next = 2; next < corners.length; next += 1) {
++        [corners[0]!, corners[next - 1]!, corners[next]!].forEach((index, corner) => {
++          for (let axis = 0; axis < 3; axis += 1) facet[corner * 3 + axis] = vertices[index * 3 + axis]!;
++        });
++        sink.push(facet);
++      }
++    }
++  }
++  if (sink.count === 0) throw broken();
++  const mesh = await sink.buffers(options);
++  options.signal?.throwIfAborted();
++  return mesh;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🟦️.ts
+@@ -1,16 +1,13 @@
+ /** 🗄️ A mesh drawn from the stored original of an imported file: the blobs are read from this device's blob store and the
+- * STL, binary or text, is turned into buffers in slices, so the page stays responsive and the read can be cancelled.
++ * STL, OBJ or 3MF is turned into buffers in slices, so the page stays responsive and the read can be cancelled.
+  * The rules are those of the importer (`✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-stl/🦀️.rs`). */
+ import { readByteFile, type BlobReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { decodeStored3mf } from "./🖨️3mf/🟦️.ts";
++import { decodeStoredObj } from "./🗿️obj/🟦️.ts";
++import { facetNormal, STORED_MESH_SLICE, storedMeshPause, type StoredMeshBuffers, type StoredMeshOptions } from "./🧱️facets/🟦️.ts";
+ 
+-/** 📏️ Binary facets or text lines taken between two yields, few enough for one slice to fit a frame. */
+-export const STORED_MESH_SLICE = 5_000;
++export { STORED_MESH_SLICE, type StoredMeshBuffers, type StoredMeshOptions, type StoredMeshPause } from "./🧱️facets/🟦️.ts";
+ 
+-export type StoredMeshBuffers = Readonly<{ positions: Float32Array; normals: Float32Array; indices: Uint32Array }>;
+-export type StoredMeshPause = () => Promise<void>;
+-export type StoredMeshOptions = Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number) => void; pause?: StoredMeshPause }>;
+-
+-const pauseForFrame: StoredMeshPause = () => new Promise((resolve) => setTimeout(resolve, 0));
+ const broken = (): Error => Object.assign(new Error("mesh.stl-broken"), { code: "mesh.stl-broken" });
+ 
+ const HEADER = 84;
+@@ -21,18 +18,6 @@
+   return new TextDecoder().decode(bytes.subarray(0, HEADER)).trimStart().startsWith("solid");
+ }
+ 
+-function facetNormal(positions: Float32Array, normals: Float32Array, at: number): void {
+-  const ax = positions[at + 3]! - positions[at]!, ay = positions[at + 4]! - positions[at + 1]!, az = positions[at + 5]! - positions[at + 2]!;
+-  const bx = positions[at + 6]! - positions[at]!, by = positions[at + 7]! - positions[at + 1]!, bz = positions[at + 8]! - positions[at + 2]!;
+-  const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
+-  const length = Math.hypot(x, y, z) || 1;
+-  for (let corner = at; corner < at + 9; corner += 3) {
+-    normals[corner] = x / length;
+-    normals[corner + 1] = y / length;
+-    normals[corner + 2] = z / length;
+-  }
+-}
+-
+ function buffers(positions: Float32Array, normals: Float32Array): StoredMeshBuffers {
+   return { positions, normals, indices: new Uint32Array(positions.length / 3) };
+ }
+@@ -49,9 +34,7 @@
+   const mesh = buffers(new Float32Array(count * 9), new Float32Array(count * 9));
+   for (let facet = 0; facet < count; facet += 1) {
+     if (facet % STORED_MESH_SLICE === 0 && facet > 0) {
+-      options.progress?.(facet, count);
+-      await (options.pause ?? pauseForFrame)();
+-      options.signal?.throwIfAborted();
++      await storedMeshPause(options, facet, count);
+     }
+     for (let value = 0; value < 9; value += 1) {
+       const coordinate = view.getFloat32(HEADER + facet * FACET + 12 + value * 4, true);
+@@ -76,9 +59,7 @@
+     from = to + 1;
+     lines += 1;
+     if (lines % STORED_MESH_SLICE === 0) {
+-      options.progress?.(from, bytes.length);
+-      await (options.pause ?? pauseForFrame)();
+-      options.signal?.throwIfAborted();
++      await storedMeshPause(options, from, bytes.length);
+     }
+     const word = words[0]!;
+     if (word === "" || word === "outer" || word === "endloop") continue;
+@@ -108,8 +89,7 @@
+   const mesh = buffers(positions.slice(0, count * 9), normals.slice(0, count * 9));
+   for (let facet = 0; facet < count; facet += 1) {
+     if (facet % STORED_MESH_SLICE === 0 && facet > 0) {
+-      await (options.pause ?? pauseForFrame)();
+-      options.signal?.throwIfAborted();
++      await storedMeshPause({ pause: options.pause, signal: options.signal }, 0, 1);
+     }
+     indexCorners(mesh.indices, facet);
+   }
+@@ -124,10 +104,14 @@
+   return mesh;
+ }
+ 
+-/** 📥️ Reads the stored file through `load`, then decodes it. `progress` states the first half for the blobs read and the
+- * second for the facets decoded, out of `2 * byteSize`. */
+-export async function loadStoredMesh(file: BlobReference, load: (hash: string) => Promise<Uint8Array | undefined>, options: StoredMeshOptions = {}): Promise<StoredMeshBuffers> {
++/** 🗃️ The formats drawn from their stored original. */
++export type StoredMeshFormat = "stl" | "obj" | "3mf";
++const DECODERS: Readonly<Record<StoredMeshFormat, (bytes: Uint8Array, options: StoredMeshOptions) => Promise<StoredMeshBuffers>>> = { stl: decodeStoredStl, obj: decodeStoredObj, "3mf": decodeStored3mf };
++
++/** 📥️ Reads the stored file through `load`, then decodes it as `format`. `progress` states the first half for the blobs read
++ * and the second for the facets decoded, out of `2 * byteSize`. */
++export async function loadStoredMesh(file: BlobReference, load: (hash: string) => Promise<Uint8Array | undefined>, options: StoredMeshOptions = {}, format: StoredMeshFormat = "stl"): Promise<StoredMeshBuffers> {
+   const total = 2 * file.byteSize;
+   const bytes = await readByteFile(file, load, { signal: options.signal, progress: (read) => options.progress?.(read, total) });
+-  return decodeStoredStl(bytes, { ...options, progress: (done, of) => options.progress?.(file.byteSize + Math.floor((done * file.byteSize) / of), total) });
++  return DECODERS[format](bytes, { ...options, progress: (done, of) => options.progress?.(file.byteSize + Math.floor((done * file.byteSize) / of), total) });
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🧪️tests/🗃️formats/🟦️.test.ts
+@@ -0,0 +1,77 @@
++/** 🧪️ The stored OBJ and 3MF decoders against three's `OBJLoader` and `ThreeMFLoader`: OBJ on the shared cases of the
++ * importer, 3MF on packages built here with three's own fflate. */
++import { expect, test } from "bun:test";
++import { JSDOM } from "jsdom";
++import { Box3, type Object3D } from "three";
++import { strToU8, zipSync } from "three/examples/jsm/libs/fflate.module.js";
++import { ThreeMFLoader } from "three/examples/jsm/loaders/3MFLoader.js";
++import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
++import fixture from "../../../../../../../../../../../✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🥽️mesh/📥️content-mesh/🧫️fixtures/🔣️.json";
++import { decodeStored3mf } from "../../🖨️3mf/🟦️.ts";
++import { decodeStoredObj } from "../../🗿️obj/🟦️.ts";
++
++function measure(positions: Float32Array) {
++  const minimum = [Infinity, Infinity, Infinity], maximum = [-Infinity, -Infinity, -Infinity];
++  positions.forEach((value, at) => {
++    minimum[at % 3] = Math.min(minimum[at % 3]!, value);
++    maximum[at % 3] = Math.max(maximum[at % 3]!, value);
++  });
++  return { triangles: positions.length / 9, minimum, maximum };
++}
++
++function reference(object: Object3D) {
++  object.updateMatrixWorld(true);
++  let corners = 0;
++  object.traverse((child) => {
++    const geometry = (child as { geometry?: { index: { count: number } | null; getAttribute(name: string): { count: number } } }).geometry;
++    corners += geometry ? (geometry.index?.count ?? geometry.getAttribute("position").count) : 0;
++  });
++  const bounds = new Box3().setFromObject(object, true);
++  return { triangles: corners / 3, minimum: bounds.min.toArray(), maximum: bounds.max.toArray() };
++}
++
++for (const row of fixture.obj) {
++  test(`the OBJ decoder draws ${row.name}`, async () => {
++    const mesh = await decodeStoredObj(new TextEncoder().encode(row.text));
++    expect(measure(mesh.positions)).toEqual(row.expect);
++    expect(measure(mesh.positions)).toEqual(reference(new OBJLoader().parse(row.text.replace(/\\\r?\n/g, " "))));
++  });
++}
++
++const cube = [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]];
++const faces = [[0, 2, 1], [0, 3, 2], [4, 5, 6], [4, 6, 7], [0, 1, 5], [0, 5, 4], [1, 2, 6], [1, 6, 5], [2, 3, 7], [2, 7, 6], [3, 0, 4], [3, 4, 7]];
++
++function threeMf(items: string): Uint8Array {
++  const vertices = cube.map(([x, y, z]) => `<vertex x="${x}" y="${y}" z="${z}"/>`).join("");
++  const triangles = faces.map(([v1, v2, v3]) => `<triangle v1="${v1}" v2="${v2}" v3="${v3}"/>`).join("");
++  return zipSync({
++    "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>'),
++    "_rels/.rels": strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>'),
++    "3D/3dmodel.model": strToU8(`<?xml version="1.0"?><model unit="millimeter" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02"><!-- <vertex x="9" y="9" z="9"/> --><resources><object id="1" type="model"><mesh><vertices>${vertices}</vertices><triangles>${triangles}</triangles></mesh></object><object id="2" type="model"><components><component objectid="1" transform="2 0 0 0 2 0 0 0 2 0 0 5"/></components></object></resources><build>${items}</build></model>`),
++  });
++}
++
++const builds = [
++  ["one item", '<item objectid="1"/>'],
++  ["a moved item and a scaled component", '<item objectid="1" transform="1 0 0 0 1 0 0 0 1 10 0 0"/><item objectid="2"/>'],
++] as const;
++
++for (const [name, items] of builds) {
++  test(`the 3MF decoder draws ${name} as ThreeMFLoader does`, async () => {
++    const held = globalThis.DOMParser;
++    globalThis.DOMParser = new JSDOM("").window.DOMParser as unknown as typeof DOMParser;
++    try {
++      const bytes = threeMf(items);
++      const expected = reference(new ThreeMFLoader().parse(bytes.slice().buffer as ArrayBuffer));
++      const mesh = await decodeStored3mf(bytes);
++      expect(measure(mesh.positions)).toEqual(expected);
++    } finally {
++      globalThis.DOMParser = held;
++    }
++  });
++}
++
++test("a broken package and a face naming a missing vertex are refused", async () => {
++  await expect(decodeStored3mf(new Uint8Array(100))).rejects.toThrow("mesh.3mf-broken");
++  await expect(decodeStoredObj(new TextEncoder().encode("v 0 0 0\nf 1 2 3\n"))).rejects.toThrow("mesh.obj-broken");
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🗄️stored-mesh/🧱️facets/🟦️.ts
+@@ -0,0 +1,65 @@
++/** 🧱️ Triangles collected one at a time into the buffers of a stored mesh: three corners per facet and the facet normal at
++ * each, with a pause between slices so the page stays responsive and the read can be cancelled. */
++
++/** 📏️ Facets or lines taken between two yields, few enough for one slice to fit a frame. */
++export const STORED_MESH_SLICE = 5_000;
++
++export type StoredMeshBuffers = Readonly<{ positions: Float32Array; normals: Float32Array; indices: Uint32Array }>;
++export type StoredMeshPause = () => Promise<void>;
++export type StoredMeshOptions = Readonly<{ signal?: AbortSignal; progress?: (done: number, total: number) => void; pause?: StoredMeshPause }>;
++
++const pauseForFrame: StoredMeshPause = () => new Promise((resolve) => setTimeout(resolve, 0));
++
++/** ⏸️ Reports how far a decoder is, yields, and stops it when the read was cancelled. */
++export async function storedMeshPause(options: StoredMeshOptions, done: number, total: number): Promise<void> {
++  options.progress?.(done, total);
++  await (options.pause ?? pauseForFrame)();
++  options.signal?.throwIfAborted();
++}
++
++export function facetNormal(positions: Float32Array, normals: Float32Array, at: number): void {
++  const ax = positions[at + 3]! - positions[at]!, ay = positions[at + 4]! - positions[at + 1]!, az = positions[at + 5]! - positions[at + 2]!;
++  const bx = positions[at + 6]! - positions[at]!, by = positions[at + 7]! - positions[at + 1]!, bz = positions[at + 8]! - positions[at + 2]!;
++  const x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
++  const length = Math.hypot(x, y, z) || 1;
++  for (let corner = at; corner < at + 9; corner += 3) {
++    normals[corner] = x / length;
++    normals[corner + 1] = y / length;
++    normals[corner + 2] = z / length;
++  }
++}
++
++/** 🪣️ A growing list of facets for formats whose triangle count is not known ahead. */
++export class FacetSink {
++  private positions = new Float32Array(9 * 1024);
++  private normals = new Float32Array(9 * 1024);
++  count = 0;
++
++  /** ➕️ Takes the nine coordinates of one facet. */
++  push(corners: ArrayLike<number>): void {
++    const at = this.count * 9;
++    if (at + 9 > this.positions.length) {
++      const positions = new Float32Array(this.positions.length * 2), normals = new Float32Array(this.positions.length * 2);
++      positions.set(this.positions);
++      normals.set(this.normals);
++      this.positions = positions;
++      this.normals = normals;
++    }
++    for (let value = 0; value < 9; value += 1) this.positions[at + value] = corners[value]!;
++    facetNormal(this.positions, this.normals, at);
++    this.count += 1;
++  }
++
++  async buffers(options: StoredMeshOptions): Promise<StoredMeshBuffers> {
++    const positions = this.positions.slice(0, this.count * 9), normals = this.normals.slice(0, this.count * 9);
++    const indices = new Uint32Array(this.count * 3);
++    for (let corner = 0; corner < indices.length; corner += 1) {
++      if (corner % (STORED_MESH_SLICE * 3) === 0 && corner > 0) {
++        await (options.pause ?? pauseForFrame)();
++        options.signal?.throwIfAborted();
++      }
++      indices[corner] = corner;
++    }
++    return { positions, normals, indices };
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🗜️package-sniff/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🗜️package-sniff/🟦️.ts
+@@ -12,7 +12,7 @@
+ /** 🔬️ Read bounds of the check. */
+ export const PACKAGE_SNIFF_LIMITS_V1 = Object.freeze({ tailBytes: 22 + 65535, centralDirectoryBytes: 8 * 1024 * 1024, contentTypesBytes: 2 * 1024 * 1024, rootBytes: 8192, compressedBytes: 8 * 1024 * 1024 });
+ 
+-type Entry = Readonly<{ method: number; compressed: number; offset: number }>;
++export type Entry = Readonly<{ method: number; compressed: number; offset: number }>;
+ 
+ const END_OF_CENTRAL_DIRECTORY = 0x06054b50;
+ const CENTRAL_DIRECTORY_ENTRY = 0x02014b50;
+@@ -21,7 +21,8 @@
+ 
+ const view = (bytes: Uint8Array): DataView => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+ 
+-async function readCentralDirectory(source: PackageSourceV1, signal: AbortSignal): Promise<ReadonlyMap<string, Entry> | null> {
++/** 🗂️ The entries of a ZIP by lower-case name; `null` for anything that is not a readable one. */
++export async function readCentralDirectory(source: PackageSourceV1, signal: AbortSignal): Promise<ReadonlyMap<string, Entry> | null> {
+   if (source.size < 22) return null;
+   signal.throwIfAborted();
+   const tailStart = Math.max(0, source.size - PACKAGE_SNIFF_LIMITS_V1.tailBytes);
+@@ -84,8 +85,9 @@
+   return { bytes: joined, truncated };
+ }
+ 
+-async function readEntry(source: PackageSourceV1, entry: Entry, limit: number, signal: AbortSignal): Promise<Readonly<{ bytes: Uint8Array; truncated: boolean }> | null> {
+-  if (entry.compressed > PACKAGE_SNIFF_LIMITS_V1.compressedBytes || entry.offset + 30 > source.size) return null;
++/** 📖️ At most `limit` bytes of one entry whose stored form takes at most `compressedBytes`. */
++export async function readEntry(source: PackageSourceV1, entry: Entry, limit: number, signal: AbortSignal, compressedBytes: number = PACKAGE_SNIFF_LIMITS_V1.compressedBytes): Promise<Readonly<{ bytes: Uint8Array; truncated: boolean }> | null> {
++  if (entry.compressed > compressedBytes || entry.offset + 30 > source.size) return null;
+   signal.throwIfAborted();
+   const header = await source.read(entry.offset, entry.offset + 30);
+   if (header.length < 30 || view(header).getUint32(0, true) !== LOCAL_FILE_HEADER) return null;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📰️xml/🏅️standards/🔖️1.0/🪆️subsets/🧱️base/🚪️io/📝️text/📸️snapshot/🦀️.rs
+@@ -156,6 +156,16 @@
+ 
+ // 🚫️async: E1 pure codec/computation helper (file verified I/O-free, consumed via Fn-bound combinator/Display) — see R9
+ pub(crate) fn parse_node(s: &str, pos: &mut usize) -> Result<XmlNode, String> {
++    parse_element(s, pos, 0)
++}
++
++/// 📏️ Deepest element nesting read: the parser recurses once per level, so a hostile document must not choose the depth.
++const XML_MAXIMUM_DEPTH: usize = 512;
++
++fn parse_element(s: &str, pos: &mut usize, depth: usize) -> Result<XmlNode, String> {
++    if depth == XML_MAXIMUM_DEPTH {
++        return Err(format!("elements nest deeper than {XML_MAXIMUM_DEPTH}"));
++    }
+     if *pos >= s.len() || !s[*pos..].starts_with('<') {
+         return Err("expected element start".into());
+     }
+@@ -219,7 +229,7 @@
+             continue;
+         }
+         if s[*pos..].starts_with('<') {
+-            children.push(parse_node(s, pos)?);
++            children.push(parse_element(s, pos, depth + 1)?);
+             continue;
+         }
+         let start = *pos;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🔺️mesh/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/🖨️3mf/🔖️1.3/✳️any/🦀️.rs
+@@ -49,6 +49,7 @@
+     archive: ZipArchive<'bytes>,
+     models: BTreeMap<String, Rc<Model>>,
+     placements: usize,
++    inflatable: usize,
+ }
+ 
+ fn local(name: &str) -> &str {
+@@ -127,8 +128,9 @@
+ }
+ 
+ impl Package<'_> {
+-    fn xml(&self, part: &str) -> Result<XmlNode, String> {
++    fn xml(&mut self, part: &str) -> Result<XmlNode, String> {
+         let header = self.archive.entries().iter().find(|entry| entry.name.eq_ignore_ascii_case(part)).ok_or_else(|| format!("3mf: part '{part}' is missing"))?;
++        self.inflatable = self.inflatable.checked_sub(header.raw_len as usize).ok_or_else(|| "3mf: the parts of the model are larger than the limit".to_string())?;
+         let bytes = self.archive.read_entry(header, MAXIMUM_PART_BYTES).map_err(|error| format!("3mf: {error}"))?;
+         let text = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(&bytes);
+         XmlSnapshot::import_utf8(text).map_err(|error| format!("3mf: part '{part}': {error}"))?.doc.root.ok_or_else(|| format!("3mf: part '{part}' is empty"))
+@@ -199,8 +201,13 @@
+ 
+ /// 📥️ The package's build as one mesh per item, in millimetres.
+ pub fn decode_3mf(bytes: &[u8]) -> Result<SemioMeshSnapshot, String> {
++    decode_3mf_within(bytes, MAXIMUM_PART_BYTES)
++}
++
++/// 📏️ [`decode_3mf`] with at most `maximum_inflated` bytes for all the parts it reads together, whatever their names.
++pub fn decode_3mf_within(bytes: &[u8], maximum_inflated: usize) -> Result<SemioMeshSnapshot, String> {
+     let archive = ZipArchive::parse(bytes).map_err(|error| format!("3mf: {error}"))?;
+-    let mut package = Package { archive, models: BTreeMap::new(), placements: 0 };
++    let mut package = Package { archive, models: BTreeMap::new(), placements: 0, inflatable: maximum_inflated };
+     let relationships = package.xml("_rels/.rels")?;
+     let part = elements(&relationships, "Relationship")
+         .find(|relationship| attribute(relationship, "Type") == Some(MODEL_RELATIONSHIP))

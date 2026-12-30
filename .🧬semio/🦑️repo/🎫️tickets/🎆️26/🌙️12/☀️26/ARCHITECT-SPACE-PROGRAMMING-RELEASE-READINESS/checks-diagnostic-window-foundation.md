@@ -1,0 +1,7 @@
+# Checks diagnostic window foundation
+
+The schema-owned diagnostic window planner maps a bounded global ordinal window over an admitted diagnostic manifest to its literal-source intersections. Each intersection creates the existing bounded ACD1 reader; unsupported projected segments and reader admission failures leave the cursor on that segment. It does not own pages or authenticate bytes.
+
+Neutral vectors span 2,001 findings, including the boundary between two 1,000-row blocks and the final record. The SQL intersection oracle and AJV validation passed: 1 test, 11 assertions. The native test uses the same vectors, checks repeated refusal at a projected segment, and has not been compiled or run: capacity showed 15 running grants, 12 queued, and negative headroom. Repository limits for this package passed with no findings.
+
+To complete the durable route, mount an operation/document/generation/revision-correlated authenticated page transport, install host custody and atomic result-root publication, retain roots across archive export/import and reopen, and drive these readers from the committed manifest with authenticated source bytes. Add a retained validation producer and render actual window rows while preserving locale/order, cancellation and prior committed result on failure. The detached planner alone does not save or reopen a result and is not evidence that the 2,001 finding acceptance passes.

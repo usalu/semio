@@ -1,0 +1,82 @@
+[
+  {
+    "label": "only byte bound failed",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "",
+    "allowed": true
+  },
+  {
+    "label": "function ceiling also failed",
+    "size": 338798874,
+    "functions": 1000001,
+    "exitCode": 1,
+    "omit": "",
+    "allowed": false
+  },
+  {
+    "label": "bound itself is admitted",
+    "size": 268435456,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "",
+    "allowed": false
+  },
+  {
+    "label": "process cancelled",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 130,
+    "omit": "",
+    "allowed": false
+  },
+  {
+    "label": "size exceeds safe representation",
+    "size": 9007199254740992,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "",
+    "allowed": false
+  },
+  {
+    "label": "source witness missing",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "source",
+    "allowed": false
+  },
+  {
+    "label": "transpiler witness missing",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "transpiler",
+    "allowed": false
+  },
+  {
+    "label": "source drift",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "digest",
+    "allowed": false
+  },
+  {
+    "label": "compiler diagnostic",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "diagnostic",
+    "allowed": false
+  },
+  {
+    "label": "different component",
+    "size": 338798874,
+    "functions": 901893,
+    "exitCode": 1,
+    "omit": "component",
+    "allowed": false
+  }
+]

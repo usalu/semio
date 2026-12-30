@@ -1,4 +1,4 @@
-//! 📚️ Example `road-bridge-failing` — CC2 road bridge failing Annex A2.4 SLS and ULS.
+//! 📚️ Example `road-bridge-failing` — CC2 rail bridge failing Annex A2.4 SLS and ULS.
 
 use semio_plugin::ExampleSource;
 use semio_ui_locale::LocalizedLabel;
@@ -45,6 +45,10 @@ pub fn reference_snapshot() -> semio_s_artifact_norm_en1990_model::En1990Snapsho
             label_de: "Hauptfahrbahn D1".into(),
             rd_str: 200_000.0,
             rd_geo: 200_000.0,
+            rd_str_accidental: 0.0,
+            rd_geo_accidental: 0.0,
+            rd_str_seismic: 0.0,
+            rd_geo_seismic: 0.0,
             rd_equ_stab: 180_000.0,
             rd_equ_destab: 150_000.0,
             rd_fat: 0.0,

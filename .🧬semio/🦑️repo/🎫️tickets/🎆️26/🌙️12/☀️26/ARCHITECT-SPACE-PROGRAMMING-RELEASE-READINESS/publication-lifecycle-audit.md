@@ -1,0 +1,5 @@
+# Publication lifecycle audit
+
+`publish-next-pages.ts` waits for the previous descriptor and publication receipts to stop, starts a new release-mode Architect browser descriptor, requires its successful receipt, then invokes `publish-pages.ts`. The latter builds standalone, captures the verified cohort digest, exports to a fresh ticket scratch directory, checks the cohort hash and CNAME, dry-runs installation, smokes the export, installs to `/Users/ueli/Documents/programming.semio-tech.com`, and smokes the installed checkout. Scratch is removed in `finally`.
+
+The watcher checks the descriptor receipt’s command and success but does not itself compare its source digest with the subsequent standalone build. Concurrent source changes between these operations need to be rejected by the underlying driver’s provenance guard; that guard was not verified in this inspection. The script ends at a locally installed checkout and does not push or verify a remote deployment. No duplicate heavy work was started.

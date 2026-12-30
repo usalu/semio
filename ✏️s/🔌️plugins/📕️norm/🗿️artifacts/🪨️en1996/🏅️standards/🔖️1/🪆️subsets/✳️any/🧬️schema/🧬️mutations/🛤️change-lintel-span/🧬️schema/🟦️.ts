@@ -9,4 +9,4 @@ export interface ChangeLintelSpan {
   newSpanM: number;
 }
 
-export const parseChangeLintelSpan: NormWireReader<ChangeLintelSpan> = normWireObject<ChangeLintelSpan>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newSpanM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeLintelSpan: NormWireReader<ChangeLintelSpan> = normWireObject<ChangeLintelSpan>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newSpanM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

@@ -7,6 +7,9 @@ use super::layout::Layout;
 use super::model::{En1993Snapshot, FoundationBlock, JointPlate};
 use super::scene::*;
 
+/// 🧱️ The most anchors of one foundation block the scene draws; the checks use the entered count.
+const ANCHORS_DRAWN: usize = 8;
+
 /// 🔩️ Where one joint plate, its second plate and its bolts are.
 pub struct PlatePose {
     pub frames: Vec<Frame>,
@@ -67,8 +70,8 @@ pub fn block_pose(d: &En1993Snapshot, layout: &Layout, b: &FoundationBlock) -> O
     let (tp, tg) = (joint.plate_thickness.max(0.005), b.grout_thickness.max(0.005));
     let (lp, bp) = (joint.base_plate_length.max(0.1), joint.plate_width.max(0.1));
     let frame = |depth: f64| Frame { origin: along(&f.origin, &f.x, -depth), x: f.y.clone(), y: f.z.clone(), z: f.x.clone() };
-    let n = b.anchor_count.clamp(1, 8) as usize;
-    let spacing = (bp * 0.7 / n as f64).min(0.12);
+    let n = (b.anchor_count as usize).min(ANCHORS_DRAWN);
+    let spacing = (bp * 0.7 / n.max(1) as f64).min(0.12);
     let side = -joint.base_lever_left.max(0.25 * lp);
     let anchors = (0..n)
         .map(|i| {

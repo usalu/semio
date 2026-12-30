@@ -2,7 +2,7 @@
 
 use super::*;
 use semio_s_artifact_norm_en1999_checks::{joints, part_1_4_1_5, web_stiffener};
-use semio_s_artifact_norm_en1999_model::{AluminiumSection, PlateElement, TransverseStiffener};
+use semio_s_artifact_norm_en1999_model::{AluminiumMember, AluminiumSection, PlateElement, SupportCondition, TransverseStiffener};
 
 fn el(id: &str, width: f64, t: f64, outstand: bool) -> PlateElement {
     PlateElement { id: id.into(), width, thickness: t, outstand, welded: false, weld_position: 0.0, weld_process: semio_s_artifact_norm_en1999_model::WeldProcess::Mig, weld_t_junction: false, weld_direction: semio_s_artifact_norm_en1999_model::WeldDirection::Longitudinal, edge_stiffener_depth: 0.0, edge_stiffener_thickness: 0.0 }
@@ -25,12 +25,12 @@ fn close(a: f64, b: f64, rel: f64) -> bool { (a - b).abs() <= rel * b.abs().max(
 
 #[test]
 fn e2_01_alloy_row_6082_t6_bands() {
-    let thick = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).expect("band");
+    let thick = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).expect("band");
     assert!(close(thick.f_o_pa, 260.0e6, 1e-12) && close(thick.f_u_pa, 310.0e6, 1e-12));
     assert!(close(thick.rho_o_haz * thick.f_o_pa, 124.8e6, 1e-9) && close(thick.rho_u_haz * thick.f_u_pa, 186.0e6, 1e-9));
-    let thin = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.005).expect("band");
+    let thin = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.005).expect("band");
     assert!(close(thin.f_o_pa, 250.0e6, 1e-12), "t exactly on the limit belongs to the lower band");
-    let cat = part_1_1::resolve_alloy("aw6082-t6").expect("catalogue alloy");
+    let cat = part_1_1::resolve_alloy("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile).expect("catalogue alloy");
     assert_eq!(cat, thick);
     assert!(cat.buckling_class_a);
 }
@@ -39,7 +39,7 @@ fn e2_01_alloy_row_6082_t6_bands() {
 fn e2_02_classification_and_local_buckling() {
     let rho = part_1_1::rho_c(28.0, true, false, false);
     assert!(close(rho, 32.0 / 28.0 - 220.0 / 784.0, 1e-12) && close(rho, 0.86224, 1e-4));
-    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.005).unwrap();
+    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.005).unwrap();
     let sec = rhs(0.150, 0.005);
     assert_eq!(part_1_1::section_class(&sec, alloy.f_o_pa, true, 1.0), part_1_1::SectionClass::Class4);
     let ctx = part_1_1::EffCtx { f_o_pa: alloy.f_o_pa, class_a: true, eta_web: 1.0, local: true, haz_rho: None, haz_extents: &[] };
@@ -48,7 +48,7 @@ fn e2_02_classification_and_local_buckling() {
     assert!(close(p.a * alloy.f_o_pa / 1.1, 571.4e3, 1e-3));
     let rhs100 = rhs(0.100, 0.005);
     assert_eq!(part_1_1::section_class(&rhs100, alloy.f_o_pa, true, 1.0), part_1_1::SectionClass::Class3);
-    let i = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).unwrap();
+    let i = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).unwrap();
     let eps = part_1_1::epsilon(i.f_o_pa);
     assert!(close(eps, 0.98058, 1e-4));
     let flange = el("f", 0.037, 0.010, true);
@@ -61,7 +61,7 @@ fn e2_02_classification_and_local_buckling() {
 
 #[test]
 fn e2_03_tension_with_haz() {
-    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).unwrap();
+    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).unwrap();
     assert!(close(1000e-6 * a.rho_o_haz * a.f_o_pa / 1.1, 113.45e3, 1e-4));
     assert!(close(1000e-6 * a.rho_u_haz * a.f_u_pa / 1.25, 148.80e3, 1e-4));
     assert!(close(1000e-6 * a.f_o_pa / 1.1, 236.36e3, 1e-4));
@@ -74,7 +74,7 @@ fn e2_04_and_e2_05_bending_and_shear_of_the_i_section() {
     let (_, iy, _, wel, _, _, _) = part_1_1::section_geometry(&sec);
     let (wpl, _) = part_1_1::plastic_moduli(&sec);
     assert!(close(iy, 5.3533e-6, 1e-4) && close(wel, 89222e-9, 1e-4) && close(wpl, 103000e-9, 1e-9));
-    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).unwrap();
+    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).unwrap();
     let alpha = part_1_1::shape_factor(part_1_1::SectionClass::Class2, wpl, wel, 3.7, [3.0, 4.5, 6.0]);
     assert!(close(alpha, 1.1544, 1e-3));
     assert!(close(alpha * wel * a.f_o_pa / 1.1, 24.345e3, 1e-3));
@@ -195,7 +195,7 @@ fn e2_11_shell_critical_stress_and_reduction() {
 
 #[test]
 fn e2_12_haz_extent_and_effective_area() {
-    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.008).unwrap();
+    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.008).unwrap();
     assert!(close(part_1_1::haz_width(0.008), 0.030, 1e-12));
     let a_haz = 2.0 * 0.030 * 0.008;
     let a_eff = 120e-3 * 8e-3 - a_haz * (1.0 - a.rho_o_haz);
@@ -213,7 +213,7 @@ fn e2_12_haz_extent_and_effective_area() {
 
 #[test]
 fn alloy_5083_class_b() {
-    let a = part_1_1::resolve_alloy("aw5083-o").expect("catalogue alloy");
+    let a = part_1_1::resolve_alloy("aw5083-o", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile).expect("catalogue alloy");
     assert!(!a.buckling_class_a);
     assert!((a.rho_o_haz - 1.0).abs() < 1e-12);
     assert_eq!(part_1_1::buckling_curve(false), (0.32, 0.0));
@@ -234,15 +234,23 @@ fn rho_c_is_continuous_at_every_class_3_limit() {
 }
 
 #[test]
-fn interaction_exponents_are_data_driven_and_never_below_one() {
-    let (eta_c, gamma_c, xi_c) = part_1_1::member_interaction_exponents(part_1_1::SectionClass::Class2, 0.6);
-    assert!(eta_c >= 1.0 && gamma_c >= 1.0 && xi_c >= 1.0);
-    let (psi, eta, xi) = part_1_1::section_interaction_exponents(semio_s_artifact_norm_en1999_model::SectionKind::ExtrudedI);
-    assert!(psi >= 1.0 && eta >= 1.0 && xi >= 1.0);
-    assert!(part_1_1::kappa(0.5, 0.0) == 0.5 && part_1_1::kappa(0.5, 2.0) == 1.0);
-    assert!((part_1_1::omega_x(0.9, 0.48, 0.0, 1.0, 1.0) - 1.0).abs() < 1e-12, "a weld at the support has no effect");
-    assert!((part_1_1::omega_x(1.0, 0.48, 0.5, 1.0, 1.0) - 0.48).abs() < 1e-12, "a weld at mid-span of a stocky member keeps rho_haz");
-    assert!((part_1_1::omega_x(0.3, 0.48, 0.5, 1.0, 1.0) - 1.0).abs() < 1e-12, "a slender member is not weakened");
+fn interaction_exponents_are_data_driven_and_on_the_safe_side() {
+    let (eta_c, gamma_c, xi_c) = part_1_1::member_interaction_exponents(part_1_1::SectionClass::Class2);
+    assert!(eta_c <= 1.0 && gamma_c >= 1.0 && xi_c <= 1.0, "a ratio below 1 grows with an exponent below 1");
+    assert_eq!((eta_c, xi_c), (0.8, 0.8));
+    assert!(part_1_1::section_interaction_exponents(semio_s_artifact_norm_en1999_model::SectionKind::Chs, 1.25).0 <= 1.3);
+    for (alpha_y, by_hand) in [(1.0, 1.0), (1.1, 1.21), (1.25, 1.56), (2.0, 1.56)] {
+        let (psi, eta, xi) = part_1_1::section_interaction_exponents(semio_s_artifact_norm_en1999_model::SectionKind::ExtrudedI, alpha_y);
+        assert!((psi - by_hand).abs() < 1e-12 && eta == 1.0 && xi == 1.0, "(6.40): ξ0 = α_y² from 1 to 1.56, {psi} for {alpha_y}");
+    }
+    assert_eq!(part_1_1::kappa(None, 1.0, false), 1.0, "a member without a longitudinal weld");
+    assert!((part_1_1::kappa(Some(0.5), 0.0, true) - 0.5).abs() < 1e-12);
+    for (k0, lambda, class_a, by_hand) in [(0.8, 1.0, true, 0.85), (0.8, 1.0, false, 0.80), (1.0, 1.0, false, 0.80), (0.8, 2.0, true, 0.9453)] {
+        assert!((part_1_1::kappa(Some(k0), lambda, class_a) - by_hand).abs() < 1e-3, "{k0} {lambda} {class_a}: {}", part_1_1::kappa(Some(k0), lambda, class_a));
+    }
+    assert!((part_1_1::omega_x(0.9, 0.48, 0.0, 1.0) - 1.0).abs() < 1e-12, "a weld at the support has no effect");
+    assert!((part_1_1::omega_x(1.0, 0.48, 0.5, 1.0) - 0.48).abs() < 1e-12, "a weld at mid-span of a stocky member keeps rho_haz");
+    assert!((part_1_1::omega_x(0.3, 0.48, 0.5, 1.0) - 1.0).abs() < 1e-12, "a slender member is not weakened");
 }
 
 #[test]
@@ -264,7 +272,7 @@ fn compliant_member_resistance_is_the_catalogue_value() {
     let report = evaluate_structure(&snap);
     let n = report.checks.iter().find(|c| c.id == "en1999.6.2.3.n.purlin-1").expect("N_Rd check");
     let section = snap.sections.iter().find(|s| s.id == snap.members[0].section_id).unwrap();
-    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", part_1_1::max_thickness(section)).unwrap();
+    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, part_1_1::max_thickness(section)).unwrap();
     let ctx = part_1_1::EffCtx { f_o_pa: alloy.f_o_pa, class_a: true, eta_web: 1.0, local: false, haz_rho: Some(alloy.rho_o_haz), haz_extents: &[] };
     let expected = part_1_1::props(section, &ctx).a * alloy.f_o_pa / na_de::AnnexParams::de().gamma_m1;
     let ult_ctx = part_1_1::EffCtx { haz_rho: Some(alloy.rho_u_haz), ..ctx };
@@ -276,7 +284,7 @@ fn compliant_member_resistance_is_the_catalogue_value() {
 fn haz_reduces_the_effective_modulus() {
     let doc = En1999Snapshot::noncompliant_multi_fail();
     let sec = &doc.sections[0];
-    let alloy = part_1_1::resolve_alloy("aw6060-t6").expect("alloy");
+    let alloy = part_1_1::resolve_alloy("aw6060-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile).expect("alloy");
     let haz = part_1_1::props(sec, &part_1_1::EffCtx { f_o_pa: alloy.f_o_pa, class_a: true, eta_web: 1.0, local: true, haz_rho: Some(alloy.rho_o_haz), haz_extents: &[] });
     let (_, _, _, wel_gross, _, _, _) = part_1_1::section_geometry(sec);
     assert!(haz.wy < wel_gross);
@@ -286,7 +294,7 @@ fn haz_reduces_the_effective_modulus() {
 fn per_element_reduction_is_not_a_global_minimum() {
     let doc = En1999Snapshot::compliant_roof_purlin();
     let sec = &doc.sections[0];
-    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).unwrap();
+    let a = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).unwrap();
     let only_flange = {
         let mut s = sec.clone();
         for e in &mut s.elements { if !e.outstand { e.welded = false; e.weld_position = 0.0; } }
@@ -332,7 +340,7 @@ fn pin_joint_resistances_follow_the_closed_forms() {
     assert!(close(joints::pin_shear_resistance("8.8", 0.020, 1.25), 120.637e3, 1e-3));
     assert!(close(joints::pin_bending_resistance("8.8", 0.020, 1.25), 603.19, 1e-3));
     assert!(close(joints::pin_bearing_resistance(0.010, 0.020, 260.0e6, 1.1), 70.909e3, 1e-3));
-    assert!(close(joints::pin_bending_moment(100.0e3, 0.010), 125.0, 1e-12));
+    assert!(close(joints::pin_bending_moment(100.0e3, 0.010), 250.0, 1e-12), "outer plates of half the thickness double F·b/8");
 }
 
 #[test]
@@ -377,7 +385,7 @@ fn every_catalogue_family_is_reported() {
         "en1999.6.1.4.class.", "en1999.6.2.3.n.", "en1999.6.2.5.m.", "en1999.6.2.5.mz.", "en1999.6.2.6.v.", "en1999.6.2.6.vy.", "en1999.6.2.8.mv.", "en1999.6.2.9.nm.",
         "en1999.6.3.1.fb.", "en1999.6.3.1.tb.", "en1999.6.3.2.ltb.", "en1999.6.3.3.int.", "en1999.6.7.4.vb.", "en1999.7.2.defl.", "en1999.7.2.stress.", "en1999.7.2.sls-freq.",
         "en1999.8.5.bolt.", "en1999.8.5.tension.", "en1999.8.5.vt.", "en1999.8.5.punch.", "en1999.8.5.pitch.", "en1999.8.5.edge.", "en1999.8.5.gauge.", "en1999.8.5.emax.", "en1999.8.5.block.",
-        "en1999.8.6.weld.", "en1999.8.6.length.", "en1999.8.6.haz.", "en1999.8.sls-freq.",
+        "en1999.8.6.weld.", "en1999.8.6.length.", "en1999.8.6.haz.",
         "en1999.1-2.fire.", "en1999.1-2.fire.buckling.", "en1999.1-2.fire.ltb.", "en1999.1-2.fire.theta-cr.", "en1999.1-3.fat.", "en1999.1-3.fat.range.",
         "en1999.1-4.local.", "en1999.1-4.axial.", "en1999.1-4.bend.", "en1999.1-4.shear.", "en1999.1-4.nm.", "en1999.1-5.buckle.", "en1999.1-5.ring.", "en1999.1-5.shear.", "en1999.1-5.int.",
     ] {
@@ -426,6 +434,29 @@ fn torsion_and_patch_loads_come_from_the_document() {
 }
 
 #[test]
+fn stability_constants_are_read_from_the_registry() {
+    use semio_s_plugin_norm_compliance::record_ndp_reads;
+    let ids = |run: &dyn Fn()| record_ndp_reads(run).1;
+    assert_eq!(ids(&|| { part_1_1::member_interaction_exponents(part_1_1::SectionClass::Class2); }), ["ndp.en1999.eta-0", "ndp.en1999.gamma-0", "ndp.en1999.xi-0"]);
+    assert_eq!(ids(&|| { part_1_1::omega_x(0.9, 0.48, 0.5, 1.0); }), ["ndp.en1999.omega-x-exponent"]);
+    assert_eq!(ids(&|| { part_1_1::kappa(Some(0.5), 0.6, true); }), ["ndp.en1999.kappa-end-lambda", "ndp.en1999.kappa-table.a.constant", "ndp.en1999.kappa-table.a.exponent", "ndp.en1999.kappa-table.a.share"]);
+    assert_eq!(ids(&|| { part_1_1::section_interaction_exponents(semio_s_artifact_norm_en1999_model::SectionKind::ExtrudedI, 1.1); }), ["ndp.en1999.psi-section-i"]);
+    assert_eq!(ids(&|| { part_1_1::section_interaction_exponents(semio_s_artifact_norm_en1999_model::SectionKind::Chs, 1.1); }), ["ndp.en1999.psi-section-tube"]);
+}
+
+#[test]
+fn member_interaction_reports_the_localized_transverse_weld() {
+    let mut doc = En1999Snapshot::compliant_roof_purlin();
+    let interaction = |doc: &En1999Snapshot| evaluate_structure(doc).checks.into_iter().find(|c| c.id == "en1999.6.3.3.int.purlin-1").expect("interaction");
+    assert!(interaction(&doc).explanation.en.contains("no localized transverse weld"));
+    (doc.members[0].transverse_weld, doc.members[0].transverse_weld_offset) = (true, 0.75);
+    let check = interaction(&doc);
+    assert!(check.explanation.en.contains("ω_x,LT = ") && !check.explanation.en.contains("no localized"), "{}", check.explanation.en);
+    let peak = check.stations.iter().flat_map(|station| &station.values).map(|value| value.value).fold(0.0, f64::max);
+    assert!((peak - check.utilization).abs() < 1e-9, "the stations reach {peak}, the check {}", check.utilization);
+}
+
+#[test]
 fn transverse_weld_and_tig_reduce_the_resistances() {
     let base = En1999Snapshot::compliant_roof_purlin();
     let mut weld = base.clone();
@@ -469,7 +500,7 @@ fn edge_stiffener_and_unknown_detail_values_are_checked() {
 
 #[test]
 fn rhs_flange_in_bending_keeps_its_own_class() {
-    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.005).unwrap();
+    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.005).unwrap();
     let sec = rhs(0.150, 0.005);
     let eta = part_1_1::stress_gradient_eta(-1.0);
     assert_eq!(part_1_1::section_class(&sec, alloy.f_o_pa, true, eta), part_1_1::SectionClass::Class4, "the web gradient must not relax the flange");
@@ -482,6 +513,331 @@ fn check_units_group_a_report_by_entity() {
     let units = semio_s_artifact_norm_en1999_checks::check_units(&doc, &report);
     assert!(units.iter().any(|u| u.entity_kind == "member" && u.entity_id == "purlin-1" && !u.check_ids.is_empty()));
     assert!(units.iter().any(|u| u.entity_kind == "shell"));
+}
+
+#[test]
+fn a_combination_names_exactly_the_action_factors_it_multiplies() {
+    use semio_s_artifact_norm_en1999_model::ActionCategory;
+    let member = En1999Snapshot::compliant_roof_purlin().members[0].clone();
+    let params = na_de::AnnexParams::for_choice(AnnexChoice::En);
+    let permanent = member.actions.iter().find(|a| a.kind == semio_s_artifact_norm_en1999_model::ActionKind::Permanent).expect("a permanent action").clone();
+    let variable = |id: &str, category: ActionCategory| {
+        let mut action = member.actions.iter().find(|a| !matches!(a.kind, semio_s_artifact_norm_en1999_model::ActionKind::Permanent | semio_s_artifact_norm_en1999_model::ActionKind::Fire)).expect("a variable action").clone();
+        action.id = id.into();
+        action.category = category;
+        action
+    };
+    let with = |actions: Vec<semio_s_artifact_norm_en1999_model::MemberAction>| { let mut m = member.clone(); m.actions = actions; m };
+    let sorted = |ndps: &[&'static str]| { let mut ids = ndps.to_vec(); ids.sort_unstable(); ids };
+    let alone = part_en1990::uls_combinations(&with(vec![permanent.clone()]), &params, ReliabilityClass::RC2);
+    assert_eq!(sorted(&alone[0].ndps), ["ndp.en1990.kfi.2", "ndp.en1999.gamma-g"]);
+    let loaded = with(vec![permanent, variable("s", ActionCategory::Snow), variable("w", ActionCategory::Wind)]);
+    let uls = part_en1990::uls_combinations(&loaded, &params, ReliabilityClass::RC2);
+    assert_eq!(sorted(&uls[0].ndps), ["ndp.en1990.kfi.2", "ndp.en1990.psi.snow.0", "ndp.en1990.psi.wind.0", "ndp.en1999.gamma-g", "ndp.en1999.gamma-q"]);
+    assert_eq!(sorted(&uls[1].ndps), ["ndp.en1990.kfi.2", "ndp.en1990.psi.wind.0", "ndp.en1999.gamma-g", "ndp.en1999.gamma-q", "ndp.en1999.xi"]);
+    let sls = |kind: &str| sorted(&part_en1990::sls_combinations(&loaded, kind)[0].ndps);
+    assert_eq!(sls("characteristic"), ["ndp.en1990.psi.wind.0"]);
+    assert_eq!(sls("frequent"), ["ndp.en1990.psi.snow.1", "ndp.en1990.psi.wind.2"]);
+    assert_eq!(sls("quasiPermanent"), ["ndp.en1990.psi.snow.2", "ndp.en1990.psi.wind.2"]);
+    assert_eq!(sorted(&part_en1990::fire_combinations(&loaded)[0].ndps), ["ndp.en1990.psi.snow.2", "ndp.en1990.psi.wind.2"]);
+}
+
+#[test]
+fn checks_on_combined_effects_cite_the_action_factors_and_checks_on_given_values_do_not() {
+    let report = evaluate_structure(&En1999Snapshot::compliant_roof_purlin());
+    let cites = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).ndps().iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G);
+    for family in ["en1999.6.2.3.n", "en1999.6.2.5.m", "en1999.6.2.6.v", "en1999.6.3.2.ltb", "en1999.6.3.3.int", "en1999.7.2.sls-freq"] {
+        assert!(cites(&format!("{family}.purlin-1")), "{family} multiplies action factors");
+    }
+    for check in report.checks.iter().filter(|c| ["en1999.1-3.", "en1999.1-4.defl.", "en1999.6.7.5.web.", "en1999.8.5.pitch.", "en1999.8.5.edge.", "en1999.8.5.gauge.", "en1999.8.5.emax.", "en1999.8.5.pmax.", "en1999.8.6.length."].iter().any(|p| c.id.starts_with(p))) {
+        assert!(!check.ndps().iter().any(|n| n.starts_with("ndp.en1990.") || n == na_de::AnnexParams::GAMMA_G), "{} uses no combined effect", check.id);
+    }
+}
+
+#[test]
+fn a_relieving_load_does_not_hide_the_deflection_of_a_sheet() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind};
+    let mut doc = En1999Snapshot::compliant_roof_purlin();
+    let load = |id: &str, kind: ActionKind, category: ActionCategory, g: f64, q: f64| {
+        let mut action = doc.cold_formed[0].actions[0].clone();
+        (action.id, action.kind, action.category, action.g_k_line, action.q_k_line) = (id.into(), kind, category, g, q);
+        action
+    };
+    let actions = |snow: f64, wind: f64| vec![load("G", ActionKind::Permanent, ActionCategory::SelfWeight, 20.0, 0.0), load("S", ActionKind::Snow, ActionCategory::Snow, 0.0, snow), load("W", ActionKind::Wind, ActionCategory::Wind, 0.0, wind)];
+    let (uplift, together) = (actions(20.0, -80.0), actions(20.0, 10.0));
+    let (w, ndps) = part_en1990::characteristic_line_load(&uplift);
+    assert!(close(w, -60.0, 1e-12) && ndps.is_empty());
+    let (w, ndps) = part_en1990::characteristic_line_load(&together);
+    assert!(close(w, 20.0 + 20.0 + 0.6 * 10.0, 1e-12));
+    assert_eq!(ndps, ["ndp.en1990.psi.wind.0"]);
+    doc.cold_formed[0].actions = uplift;
+    let sheet = doc.cold_formed[0].clone();
+    let report = evaluate_structure(&doc);
+    let check = report.checks.iter().find(|c| c.id == format!("en1999.1-4.defl.{}", sheet.id)).expect("the sheet deflection");
+    let inertia = sheet.width * sheet.thickness.powi(3) / 12.0;
+    let expected = 5.0 * 60.0 * sheet.span.powi(4) / (384.0 * na_de::E_PA * inertia) / (sheet.span / 200.0);
+    assert!(close(check.utilization, expected, 1e-9) && check.status == CheckStatus::UnverifiedBasis, "{}", check.utilization);
+}
+
+fn single_span(actions: Vec<semio_s_artifact_norm_en1999_model::MemberAction>) -> AluminiumMember {
+    let mut member = En1999Snapshot::compliant_roof_purlin().members[0].clone();
+    (member.length, member.support, member.actions) = (4.0, SupportCondition::SimplySupported, actions);
+    member
+}
+
+fn acting(id: &str, kind: semio_s_artifact_norm_en1999_model::ActionKind, category: semio_s_artifact_norm_en1999_model::ActionCategory, set: impl Fn(&mut semio_s_artifact_norm_en1999_model::MemberAction)) -> semio_s_artifact_norm_en1999_model::MemberAction {
+    let mut action = En1999Snapshot::compliant_roof_purlin().members[0].actions[0].clone();
+    (action.id, action.kind, action.category) = (id.into(), kind, category);
+    (action.g_k_line, action.q_k_line, action.n_k, action.v_y_k, action.v_z_k, action.m_y_k, action.m_z_k, action.torsion_k, action.local_load_k) = (0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    set(&mut action);
+    action
+}
+
+#[test]
+fn a_relieving_action_is_decided_per_effect_within_one_combination() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind};
+    let params = na_de::AnnexParams::for_choice(AnnexChoice::En);
+    let member = single_span(vec![
+        acting("G", ActionKind::Permanent, ActionCategory::SelfWeight, |a| (a.n_k, a.m_y_k) = (-10.0e3, 2.0e3)),
+        acting("W", ActionKind::Wind, ActionCategory::Wind, |a| (a.n_k, a.m_y_k) = (30.0e3, 4.0e3)),
+        acting("S", ActionKind::Snow, ActionCategory::Snow, |a| a.n_k = -8.0e3),
+    ]);
+    let uls = part_en1990::uls_combinations(&member, &params, ReliabilityClass::RC2);
+    let tension = uls.iter().max_by(|a, b| a.n_ed.total_cmp(&b.n_ed)).expect("a combination");
+    assert!(close(tension.n_ed, 1.5 * 30.0e3 - 1.0 * 10.0e3, 1e-9), "{}", tension.n_ed);
+    assert_eq!((tension.combination, tension.relief.as_str()), ("uls-610b", " [G γ_G,inf, S × 0]"));
+    assert!(tension.ndps.contains(&na_de::AnnexParams::GAMMA_G_INF) && !tension.ndps.contains(&na_de::AnnexParams::GAMMA_G));
+    let compression = uls.iter().map(|g| g.n_ed).fold(0.0, f64::min);
+    assert!(close(compression, -(1.35 * 0.85 * 10.0e3 + 1.5 * 8.0e3), 1e-9), "{compression}");
+    let moment = uls.iter().map(|g| g.m_y_ed).fold(0.0, f64::max);
+    assert!(close(moment, 1.35 * 0.85 * 2.0e3 + 1.5 * 4.0e3, 1e-9), "{moment}");
+    let sls = part_en1990::sls_combinations(&member, "characteristic");
+    assert!(close(sls.iter().map(|g| g.n_ed).fold(0.0, f64::max), 20.0e3, 1e-9) && close(sls.iter().map(|g| g.n_ed).fold(0.0, f64::min), -18.0e3, 1e-9));
+}
+
+/// 🧮️ The member combinations against the shared vectors of the EN 1990 rule (Eq. 6.10 is 6.10b with ξ = 1) and against the EN 1999 cases for 6.10a/b and fire. Equilibrium and seismic situations have no counterpart in this norm; `accidental` runs with ψ2 in the own cases.
+#[test]
+fn the_combinations_reproduce_the_shared_and_the_own_vectors() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind, MemberAction};
+    let parse = |text: &str| serde_json::from_str::<serde_json::Value>(text).expect("vectors");
+    let shared = parse(include_str!("../../../../../../../../../../📇️registry/🧮️combination-vectors/🧫️fixtures/🔣️.json"));
+    let own = parse(include_str!("../../../../🔮️oracles/⚖️compliance/🧮️combination-cases/🔣️.json"));
+    let list = |value: &serde_json::Value| value.as_array().expect("list").clone();
+    let text = |value: &serde_json::Value| value.as_str().expect("text").to_owned();
+    let number = |value: &serde_json::Value| value.as_f64().expect("number");
+    let factors = &shared["factors"]["fundamental"];
+    assert_eq!(semio_s_plugin_norm_compliance::ndp_number(na_de::AnnexParams::GAMMA_G_INF, AnnexChoice::En), number(&factors["permanentInf"]));
+    let mut params = na_de::AnnexParams::for_choice(AnnexChoice::En);
+    (params.gamma_g, params.gamma_q, params.xi) = (number(&factors["permanentSup"]), number(&factors["variable"]), 1.0);
+    let effect_at = |g: &part_en1990::GoverningEffects, slot: usize| [g.n_ed, g.v_y_ed, g.m_y_ed][slot];
+    let mut compared = 0_usize;
+    let mut run = |name: &str, case: &serde_json::Value, expected: &serde_json::Value, params: &na_de::AnnexParams| {
+        let (loads, effects) = (list(&case["loads"]), list(&case["effects"]));
+        let slot = |id: &str| effects.iter().position(|e| e["id"] == id).expect("effect");
+        let mut rows: Vec<MemberAction> = Vec::new();
+        for load in &loads {
+            let kind = match load["class"].as_str().expect("class") { "variable" => ActionKind::Imposed, "accidental" => ActionKind::Fire, _ => ActionKind::Permanent };
+            let id = text(&load[if kind == ActionKind::Permanent { "source" } else { "id" }]);
+            let share = |i: usize| effects.get(i).map_or(0.0, |e| number(&e["characteristic"][load["id"].as_str().expect("id")]));
+            let at = rows.iter().position(|row| row.id == id).unwrap_or_else(|| { rows.push(acting(&id, kind, ActionCategory::SelfWeight, |_| ())); rows.len() - 1 });
+            (rows[at].n_k, rows[at].v_y_k, rows[at].m_y_k) = (rows[at].n_k + share(0), rows[at].v_y_k + share(1), rows[at].m_y_k + share(2));
+        }
+        let weight = |action: &MemberAction, index: usize| number(&loads.iter().find(|load| load["id"] == action.id.as_str()).expect("load")["psi"][index]);
+        let (events, rest): (Vec<_>, Vec<_>) = rows.into_iter().partition(|row| row.kind == ActionKind::Fire);
+        let members: Vec<AluminiumMember> = if events.is_empty() { vec![single_span(rest)] } else { events.into_iter().map(|event| single_span([rest.clone(), vec![event]].concat())).collect() };
+        let combinations: Vec<_> = members.iter().flat_map(|member| match expected["situation"].as_str().expect("situation") {
+            "fundamental" => part_en1990::uls_combinations_by(member, params, ReliabilityClass::RC2, &weight),
+            "accidental" => part_en1990::fire_combinations_by(member, &weight),
+            kind => part_en1990::sls_combinations_by(member, kind, &weight),
+        }).collect();
+        let mut same = |what: String, got: f64, value: f64| {
+            assert!((got - value).abs() <= 1e-8 * value.abs().max(1.0), "{name} {what}: {got} against {value}");
+            compared += 1;
+        };
+        let peak = |id: &str, direction: f64| direction * combinations.iter().map(|g| direction * effect_at(g, slot(id))).fold(f64::NEG_INFINITY, f64::max);
+        for (id, sides) in expected["effects"].as_object().expect("effects") {
+            same(format!("{id} max"), peak(id, 1.0), number(&sides["max"]["value"]));
+            same(format!("{id} min"), peak(id, -1.0), number(&sides["min"]["value"]));
+        }
+        for (id, governing) in expected["interactions"].as_object().expect("interactions") {
+            let interaction = list(&case["interactions"]).into_iter().find(|i| i["id"] == id.as_str()).expect("interaction");
+            let weights = interaction["weights"].as_object().expect("weights");
+            let worst = combinations.iter().map(|g| weights.iter().map(|(e, w)| number(w) * effect_at(g, slot(e))).sum::<f64>()).fold(f64::NEG_INFINITY, f64::max);
+            same(id.clone(), worst, number(&governing["value"]));
+        }
+        for (id, resistance) in expected["resistances"].as_object().into_iter().flatten() {
+            let utilisation = (peak(id, 1.0) / number(&resistance["positive"])).max(-peak(id, -1.0) / number(&resistance["negative"]));
+            same(format!("{id} utilisation"), utilisation, number(&expected["utilisations"][id.as_str()]));
+        }
+    };
+    for case in list(&shared["cases"]) {
+        for expected in list(&case["situations"]).iter().filter(|s| !["equilibrium", "seismic", "accidental"].contains(&s["situation"].as_str().expect("situation"))) {
+            run(&text(&case["id"]), &case, expected, &params);
+        }
+    }
+    params.xi = number(&own["xi"]);
+    for expected in list(&own["cases"]) {
+        let case = list(&shared["cases"]).into_iter().find(|c| c["id"] == expected["shared"]).expect("shared case");
+        run(&text(&expected["id"]), &case, &expected, &params);
+    }
+    assert_eq!(compared, 75);
+}
+
+#[test]
+fn the_line_load_of_every_action_is_per_metre() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind, ActionSource};
+    for source in [ActionSource::Udl, ActionSource::External] {
+        let member = single_span(vec![acting("G", ActionKind::Permanent, ActionCategory::SelfWeight, |a| (a.g_k_line, a.source) = (800.0, source))]);
+        let effects = part_en1990::characteristic_effects(&member, &member.actions[0]);
+        assert!(close(effects.3, 800.0 * 16.0 / 8.0, 1e-9) && close(effects.2, 800.0 * 4.0 / 2.0, 1e-9));
+    }
+}
+
+#[test]
+fn an_action_of_kind_fire_is_carried_by_the_fire_combination_or_reported() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind};
+    let member = single_span(vec![
+        acting("G", ActionKind::Permanent, ActionCategory::SelfWeight, |a| a.n_k = -10.0e3),
+        acting("A", ActionKind::Fire, ActionCategory::SelfWeight, |a| a.n_k = -25.0e3),
+    ]);
+    assert!(close(part_en1990::fire_combinations(&member)[0].n_ed, -35.0e3, 1e-9));
+    let mut doc = En1999Snapshot::compliant_roof_purlin();
+    doc.fire_scenarios.clear();
+    let id = doc.members[0].id.clone();
+    doc.members[0].actions.push(member.actions[1].clone());
+    let report = evaluate_structure(&doc);
+    let check = report.checks.iter().find(|c| c.id == format!("en1999.1-2.fire-action.{id}.A")).expect("the uncovered fire action");
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+}
+
+#[test]
+fn an_entered_moment_is_named_as_uncovered_by_the_sheet_deflection() {
+    let mut doc = En1999Snapshot::compliant_roof_purlin();
+    let id = format!("en1999.1-4.defl.{}", doc.cold_formed[0].id);
+    for action in &mut doc.cold_formed[0].actions { (action.m_y_k, action.m_z_k) = (0.0, 0.0); }
+    let of = |doc: &En1999Snapshot| evaluate_structure(doc).checks.into_iter().find(|c| c.id == id).expect("the sheet deflection");
+    assert!(!of(&doc).explanation.en.contains("entered moments"));
+    doc.cold_formed[0].actions[0].m_y_k = 1.0;
+    let check = of(&doc);
+    assert!(check.explanation.en.contains("entered moments") && check.explanation.de.contains("eingegebenen Momenten") && check.status != CheckStatus::Pass);
+}
+
+#[test]
+fn a_limit_that_no_clause_sets_leaves_its_row_open_on_both_sides() {
+    let families = ["en1999.7.2.defl.", "en1999.7.2.defl-qp.", "en1999.7.2.stress.", "en1999.7.2.sls-freq.", "en1999.1-4.defl."];
+    let (within, above) = (evaluate_structure(&En1999Snapshot::compliant_roof_purlin()), evaluate_structure(&En1999Snapshot::noncompliant_multi_fail()));
+    for family in families {
+        let rows: Vec<_> = within.checks.iter().chain(&above.checks).filter(|c| c.id.starts_with(family)).collect();
+        assert!(rows.len() >= 2, "{family}");
+        for check in rows {
+            assert!(check.status == CheckStatus::UnverifiedBasis && check.rated_utilisation().is_some(), "{}: {:?}", check.id, check.status);
+            assert!(check.explanation.en.contains("assumption of this check") && check.explanation.de.contains("Annahme dieses Nachweises"), "{}", check.id);
+            assert_eq!(check.utilization <= 1.0, check.remedies.is_empty(), "{}", check.id);
+        }
+    }
+    assert!(above.checks.iter().any(|c| c.id == "en1999.7.2.stress.beam-fail" && c.utilization > 1.0));
+}
+
+#[test]
+fn every_exceeded_limit_of_the_standard_fails() {
+    let open = ["en1999.7.2.", "en1999.1-4.defl.", "en1999.1-5.stiffener.", "en1999.6.7.7.edge."];
+    let report = evaluate_structure(&En1999Snapshot::noncompliant_multi_fail());
+    let above: Vec<_> = report.checks.iter().filter(|c| c.status != CheckStatus::Info && c.utilization > 1.0 + 1e-9 && !open.iter().any(|p| c.id.starts_with(p))).collect();
+    assert!(!above.is_empty() && above.iter().all(|c| c.status == CheckStatus::Fail));
+}
+
+#[test]
+fn a_row_that_classifies_or_describes_is_information_without_a_remedy() {
+    let families = ["en1999.6.1.4.class.", "en1999.1-4.local.", "en1999.1-2.fire.theta-cr."];
+    for report in [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail()].iter().map(evaluate_structure) {
+        for family in families {
+            let rows: Vec<_> = report.checks.iter().filter(|c| c.id.starts_with(family)).collect();
+            assert!(!rows.is_empty(), "{family}");
+            assert!(rows.iter().all(|c| c.status == CheckStatus::Info && c.rated_utilisation().is_none() && c.remedies.is_empty()), "{family}");
+        }
+    }
+}
+
+#[test]
+fn a_member_check_names_what_its_effects_assume() {
+    use semio_s_artifact_norm_en1999_model::{ActionCategory, ActionKind};
+    let mut member = single_span(vec![acting("S", ActionKind::Snow, ActionCategory::Snow, |a| a.q_k_line = 500.0)]);
+    member.support = SupportCondition::Continuous;
+    let (en, de) = semio_s_artifact_norm_en1999_checks::effect_notes(&member);
+    assert!(en.contains("interior span") && en.contains("self-weight") && de.contains("Innenfelds") && de.contains("Eigengewicht"));
+    member.support = SupportCondition::SimplySupported;
+    member.actions.push(acting("G", ActionKind::Permanent, ActionCategory::SelfWeight, |a| a.g_k_line = 100.0));
+    assert_eq!(semio_s_artifact_norm_en1999_checks::effect_notes(&member), (String::new(), String::new()));
+}
+
+#[test]
+fn a_negative_stress_range_damages_like_a_positive_one() {
+    let of = |range: f64| semio_s_artifact_norm_en1999_checks::part_1_3::damage(range, 1.0e6, 71.0e6, 3.4, 5.4, 1.0, 1.0);
+    assert!(of(60.0e6) > 0.0 && of(-60.0e6) == of(60.0e6));
+}
+
+#[test]
+fn table_8_2_limits_are_read_and_cited_from_the_registry() {
+    assert_eq!((joints::min_edge_d0(), joints::min_pitch_d0(), joints::min_spacing_d0()), (1.2, 2.2, 2.4));
+    assert!(close(joints::max_edge(0.010), 0.080, 1e-12) && close(joints::max_pitch(0.010), 0.140, 1e-12) && close(joints::max_pitch(0.020), 0.200, 1e-12));
+    let documents = [En1999Snapshot::compliant_roof_purlin(), En1999Snapshot::noncompliant_multi_fail()];
+    let checks: Vec<_> = documents.iter().flat_map(|d| evaluate_structure(d).checks).collect();
+    for (family, rows) in [("pitch", vec!["hole-clearance.up-to-m24", "table-8-2.p1-over-d0"]), ("edge", vec!["hole-clearance.up-to-m24", "table-8-2.e-min-over-d0"]), ("gauge", vec!["hole-clearance.up-to-m24", "table-8-2.p2-over-d0"]), ("emax", vec!["table-8-2.e-max-offset", "table-8-2.e-max-per-t"]), ("pmax", vec!["table-8-2.p1-max", "table-8-2.p1-max-per-t"])] {
+        let expected: Vec<String> = rows.iter().map(|r| format!("ndp.en1999.{r}")).collect();
+        let check = checks.iter().find(|c| c.id.starts_with(&format!("en1999.8.5.{family}."))).unwrap_or_else(|| panic!("no {family} check"));
+        assert_eq!(*check.ndps(), expected, "{}", check.id);
+        assert_ne!(check.status, CheckStatus::Pass, "{} rests on unverified rows", check.id);
+    }
+}
+
+#[test]
+fn the_haz_step_widths_are_read_and_cited_from_the_registry() {
+    for (t, step, width) in [(0.006, "up-to-6", 0.020), (0.012, "up-to-12", 0.030), (0.025, "up-to-25", 0.035), (0.026, "above-25", 0.040)] {
+        let (b, reads) = semio_s_plugin_norm_compliance::record_ndp_reads(|| part_1_1::haz_width(t));
+        assert!(close(b, width, 1e-12));
+        assert_eq!(reads, [format!("ndp.en1999.haz-mig-width.{step}")]);
+    }
+    let report = evaluate_structure(&En1999Snapshot::compliant_roof_purlin());
+    let cites = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("missing {id}")).ndps().iter().any(|n| n.starts_with("ndp.en1999.haz-mig-width."));
+    for id in ["en1999.6.2.3.n.purlin-1", "en1999.6.2.5.m.purlin-1", "en1999.6.3.2.ltb.purlin-1", "en1999.1-2.fire.fire-1"] { assert!(cites(id), "{id} uses the softened widths"); }
+    for id in ["en1999.6.2.7.t.purlin-1", "en1999.6.2.3.n.post-chs", "en1999.1-2.fire.buckling.fire-1", "en1999.8.6.weld.support-weld"] { assert!(!cites(id), "{id} uses no step width"); }
+}
+
+#[test]
+fn the_haz_factors_are_read_from_the_registry_where_they_apply() {
+    use semio_s_artifact_norm_en1999_model::WeldProcess;
+    let tig = semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.haz-tig-factor");
+    let junction = semio_s_plugin_norm_compliance::ndp_common("ndp.en1999.haz-t-junction-factor");
+    assert_eq!(part_1_1::haz_factor(WeldProcess::Mig, false), 1.0);
+    assert_eq!(part_1_1::haz_factor(WeldProcess::Tig, false), tig);
+    assert_eq!(part_1_1::haz_factor(WeldProcess::Mig, true), junction);
+    assert_eq!(part_1_1::haz_factor(WeldProcess::Tig, true), tig * junction);
+}
+
+#[test]
+fn the_governing_check_ranks_by_status_before_utilization() {
+    let doc = En1999Snapshot::compliant_roof_purlin();
+    let template = evaluate_structure(&doc).checks.into_iter().find(|c| c.subject.entity_id == "purlin-1").expect("a member check");
+    let row = |status: CheckStatus, utilization: f64| {
+        let mut check = template.clone();
+        check.status = status;
+        check.utilization = utilization;
+        check
+    };
+    let order = [CheckStatus::Fail, CheckStatus::Warning, CheckStatus::UnverifiedBasis, CheckStatus::Pass, CheckStatus::Info, CheckStatus::NotApplicable];
+    for pair in order.windows(2) {
+        let (severe, mild) = (row(pair[0], 0.1), row(pair[1], 0.9));
+        for sets in [vec![vec![severe.clone()], vec![mild.clone()]], vec![vec![mild], vec![severe]]] {
+            let kept = semio_s_artifact_norm_en1999_checks::worst_by_id(sets);
+            assert_eq!(kept.iter().map(|c| (c.status, c.utilization)).collect::<Vec<_>>(), vec![(pair[0], 0.1)]);
+        }
+    }
+    let kept = semio_s_artifact_norm_en1999_checks::worst_by_id(vec![vec![row(CheckStatus::Pass, 0.4)], vec![row(CheckStatus::Pass, 0.6)]]);
+    assert_eq!(kept[0].utilization, 0.6, "the higher utilization decides between equal statuses");
+    let mut report = evaluate_structure(&doc);
+    report.checks = vec![row(CheckStatus::UnverifiedBasis, 0.2), row(CheckStatus::Pass, 0.9)];
+    let units = semio_s_artifact_norm_en1999_checks::check_units(&doc, &report);
+    assert_eq!(units.iter().find(|u| u.entity_id == "purlin-1").expect("the member unit").utilization, 0.2, "an unverified basis is not hidden behind a pass");
 }
 
 #[test]
@@ -570,7 +926,7 @@ fn the_channel_torsional_buckling_load_includes_the_shear_centre_offset() {
 #[test]
 fn stress_gradient_eta_scales_internal_webs_and_never_internal_flanges() {
     let eta = part_1_1::stress_gradient_eta(-1.0);
-    let f_o = part_1_1::resolve_alloy_for_thickness("aw6082-t6", 0.010).unwrap().f_o_pa;
+    let f_o = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, 0.010).unwrap().f_o_pa;
     let (web, flange) = (el("web-l", 0.100, 0.006, false), el("flange-top", 0.100, 0.006, false));
     assert!(close(part_1_1::element_beta_over_eps(&web, f_o, eta), eta * part_1_1::element_beta_over_eps(&web, f_o, 1.0), 1e-12));
     assert!(close(part_1_1::element_beta_over_eps(&flange, f_o, eta), part_1_1::element_beta_over_eps(&flange, f_o, 1.0), 1e-12));
@@ -606,14 +962,21 @@ fn e2_08c_the_bolt_checks_read_e2_from_the_edge_distance_and_p2_from_the_gauge()
     let util = |r: &semio_s_plugin_norm_compliance::CheckReport, prefix: &str| r.checks.iter().find(|c| c.id == format!("en1999.8.5.{prefix}.{id}")).unwrap_or_else(|| panic!("missing {prefix}")).utilization;
     let base = with(&|_| {});
     let wide = with(&|c| c.bolts.gauge *= 2.0);
-    for prefix in ["bolt", "block", "tension", "vt", "edge", "emax"] {
+    for prefix in ["block", "edge", "emax"] {
         assert!(close(util(&wide, prefix), util(&base, prefix), 1e-12), "{prefix} does not depend on the spacing p2");
     }
+    for prefix in ["bolt", "tension", "vt"] {
+        assert!(util(&wide, prefix) < util(&base, prefix), "{prefix}: a wider spacing p2 helps the bearing of the inner bolts and the lever arm of M_z");
+    }
+    let b = &doc.connections[0].bolts;
+    let alloy = part_1_1::resolve_alloy_for_thickness("aw6082-t6", semio_s_artifact_norm_en1999_model::ProductForm::ExtrudedProfile, b.plate_thickness).expect("alloy");
+    let resistance = |p2: f64| joints::bearing_resistance(b.edge_distance, b.pitch, b.edge_distance.min(0.5 * p2), b.diameter, b.plate_thickness, alloy.f_u_pa, joints::fastener_fu_pa(&b.material), 1.25).min(joints::shear_resistance(&b.material, b.diameter, 1.25));
+    assert!(close(util(&base, "bolt") / util(&wide, "bolt"), resistance(2.0 * b.gauge) / resistance(b.gauge), 1e-9), "k1 = 1.4·p2/d0 − 1.7 of the inner bolts");
     let d0 = joints::hole_diameter(doc.connections[0].bolts.diameter);
     assert!(close(util(&base, "gauge"), joints::min_spacing_d0() * d0 / doc.connections[0].bolts.gauge, 1e-12), "p2 ≥ 2.4·d0 of Table 8.2");
     assert_eq!(joints::min_spacing_d0(), 2.4, "registry row {}", joints::MIN_SPACING_ROW);
     let gauge = base.checks.iter().find(|c| c.id == format!("en1999.8.5.gauge.{id}")).expect("gauge check");
-    assert!(gauge.ndps.iter().any(|n| n == joints::MIN_SPACING_ROW), "the spacing check cites the registry row");
+    assert!(gauge.ndps().iter().any(|n| n == joints::MIN_SPACING_ROW), "the spacing check cites the registry row");
     assert!(close(util(&wide, "gauge"), 0.5 * util(&base, "gauge"), 1e-12));
     let close_edge = with(&|c| c.bolts.edge_distance *= 0.75);
     assert!(util(&close_edge, "bolt") >= util(&base, "bolt") && util(&close_edge, "block") > util(&base, "block"), "e2 is the edge distance");
@@ -700,7 +1063,7 @@ fn e2_12c_the_net_section_check_follows_the_hole_pattern() {
     let net = |d: &En1999Snapshot| evaluate_structure(d).checks.into_iter().find(|c| c.id == format!("en1999.8.5.net.{id}")).expect("net-section check");
     let base = net(&doc);
     let b = &c0.bolts;
-    let alloy = part_1_1::resolve_alloy_for_thickness(&doc.materials.iter().find(|m| m.id == c0.material_id).expect("material").designation, b.plate_thickness).expect("alloy");
+    let alloy = doc.materials.iter().find(|m| m.id == c0.material_id).and_then(|m| part_1_1::resolve_alloy_for_thickness(&m.designation, m.product_form, b.plate_thickness)).expect("alloy");
     let p = na_de::AnnexParams::for_choice(doc.annex);
     let width = joints::plate_width(b.bolts_per_row, b.gauge, b.edge_distance);
     let d0 = joints::hole_diameter(b.diameter);
@@ -769,7 +1132,7 @@ fn e2_13c_a_profile_replaces_the_flat_strip_in_the_sheet_checks() {
     let profiled = evaluate_structure(&doc);
     assert!(find(&profiled, "bend").limit.value > 0.0 && find(&profiled, "bend").limit.value != find(&flat, "bend").limit.value, "the rib resistance replaces b·t²/6");
     let (r, scale) = (rib(), sheet.width / 0.200);
-    let alloy = part_1_1::resolve_alloy_for_thickness(&doc.materials.iter().find(|m| m.id == sheet.material_id).expect("material").designation, sheet.thickness).expect("alloy");
+    let alloy = doc.materials.iter().find(|m| m.id == sheet.material_id).and_then(|m| part_1_1::resolve_alloy_for_thickness(&m.designation, m.product_form, sheet.thickness)).expect("alloy");
     let p = na_de::AnnexParams::for_choice(doc.annex);
     let rho_haz = if sheet.welded { alloy.rho_o_haz } else { 1.0 };
     let sag = part_1_4_1_5::rib_bending_resistance(&r, sheet.thickness, alloy.f_o_pa, alloy.buckling_class_a, sheet.welded, false, p.gamma_m1).0;
@@ -778,9 +1141,9 @@ fn e2_13c_a_profile_replaces_the_flat_strip_in_the_sheet_checks() {
     let (n_rd, _) = part_1_4_1_5::rib_axial_resistance(&r, sheet.thickness, alloy.f_o_pa, alloy.buckling_class_a, sheet.welded, p.gamma_m1);
     assert!(close(find(&profiled, "axial").limit.value, n_rd * scale * rho_haz, 1e-9));
     let shear = find(&profiled, "shear");
-    assert!(shear.ndps.iter().any(|n| n.as_str() == "ndp.en1999.sheet-web-shear-factor"), "the sheeting web rule rests on unverified rows: {:?}", shear.ndps);
+    assert!(shear.ndps().iter().any(|n| n.as_str() == "ndp.en1999.sheet-web-shear-factor"), "the sheeting web rule rests on unverified rows: {:?}", shear.ndps());
     let ok = evaluate_structure(&doc).checks.into_iter().find(|c| c.id == "en1999.1-4.profile.prof-1").expect("geometry check");
-    assert!(close(ok.utilization, 0.6, 1e-12));
+    assert!(ok.status == CheckStatus::Info && close(ok.computed.value, 0.6 * doc.sheet_profiles[0].pitch, 1e-12));
     doc.sheet_profiles[0].pitch = 0.100;
     let bad = evaluate_structure(&doc).checks.into_iter().find(|c| c.id == "en1999.1-4.profile.prof-1").expect("geometry check");
     assert_eq!(bad.status, CheckStatus::Fail);
@@ -823,5 +1186,43 @@ fn thermal_effects_match_en_1999_fire_equation_and_exposure_thresholds() {
             }), expected == "1", "{line}"),
             _ => panic!("unexpected fixture row {line}"),
         }
+    }
+}
+
+/// 📏️ The bounds the evaluation enforces are the bounds the snapshot schema declares, so a new bounded field cannot stay unguarded.
+#[test]
+fn the_input_bounds_are_those_of_the_snapshot_schema() {
+    use std::collections::BTreeSet;
+    let schema: serde_json::Value = serde_json::from_str(include_str!("../../../📸️snapshot/🔣️.json")).expect("JSON schema");
+    let limits = ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"];
+    let mut declared = BTreeSet::new();
+    for (definition, body) in schema["$defs"].as_object().expect("definitions") {
+        for (field, rule) in body["properties"].as_object().into_iter().flatten().filter(|(_, rule)| limits.iter().any(|limit| rule.get(limit).is_some())) {
+            if rule["type"] == "integer" {
+                assert_eq!((rule["minimum"].as_u64(), rule["maximum"].as_u64()), (Some(0), Some(u64::from(u32::MAX))), "{definition}.{field} is guarded by its type u32");
+                continue;
+            }
+            assert_eq!(rule["exclusiveMinimum"].as_f64(), Some(0.0), "{definition}.{field}");
+            declared.insert((definition.clone(), field.clone(), rule["maximum"].to_string().parse::<f64>().expect("maximum").to_bits()));
+        }
+    }
+    let insulation = semio_s_artifact_norm_en1999_model::FireInsulation { id: "i".into(), fire_id: "f".into(), thickness: 0.02, conductivity: 0.2, specific_heat: 1700.0, density: 800.0 };
+    let profile = semio_s_artifact_norm_en1999_model::SheetProfile { id: "p".into(), sheet_id: "s".into(), pitch: 0.2, top_flange: 0.06, bottom_flange: 0.06, web_height: 0.04 };
+    let purlin = semio_s_artifact_norm_en1999_model::En1999Snapshot::compliant_roof_purlin();
+    let enforced: BTreeSet<_> = semio_s_artifact_norm_en1999_checks::fire_insulation_bounds(&insulation)
+        .into_iter()
+        .chain(semio_s_artifact_norm_en1999_checks::sheet_profile_bounds(&profile))
+        .chain([semio_s_artifact_norm_en1999_checks::member_length_bound(&purlin.members[0]), semio_s_artifact_norm_en1999_checks::sheet_span_bound(&purlin.cold_formed[0]), semio_s_artifact_norm_en1999_checks::fire_duration_bound(&purlin.fire_scenarios[0])])
+        .map(|bound| (bound.definition.to_owned(), bound.field.to_owned(), bound.maximum.to_bits()))
+        .collect();
+    assert_eq!(enforced, declared);
+    assert_eq!(enforced.len(), 11);
+}
+
+/// ♾️ A section too large for a number has the shape factor 1 and does not stop the evaluation.
+#[test]
+fn a_shape_factor_without_a_defined_ratio_is_one() {
+    for class in [part_1_1::SectionClass::Class1, part_1_1::SectionClass::Class3] {
+        assert_eq!(part_1_1::shape_factor(class, f64::INFINITY, f64::INFINITY, 5.0, [3.0, 4.5, 6.0]), 1.0);
     }
 }

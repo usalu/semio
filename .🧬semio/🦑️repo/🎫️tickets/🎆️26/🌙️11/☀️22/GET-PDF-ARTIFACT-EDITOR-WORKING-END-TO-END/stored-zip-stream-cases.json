@@ -1,0 +1,22 @@
+[
+  {
+    "name": "empty.bin",
+    "bytes": 0
+  },
+  {
+    "name": "1.bin",
+    "bytes": 1
+  },
+  {
+    "name": "Unterordner/ä-4095.bin",
+    "bytes": 4095
+  },
+  {
+    "name": "4096.bin",
+    "bytes": 4096
+  },
+  {
+    "name": "4097.bin",
+    "bytes": 4097
+  }
+]

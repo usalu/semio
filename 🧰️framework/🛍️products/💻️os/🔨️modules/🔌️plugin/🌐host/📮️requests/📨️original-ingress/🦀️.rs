@@ -1,6 +1,6 @@
 //! 📨️ Bounded original document requests shared with retained workers.
 
-use super::{Effect, Fault, OriginalOpenIdentity, RequestId, SharedRequestReceiver, Waker, retained};
+use super::{Effect, Fault, OriginalOpenIdentity, ReplyDeliveryRefusal, RequestId, SharedRequestReceiver, Waker, retained};
 use semio_framework::{FaultCode, FaultOrigin};
 use semio_framework_value::{RetainedAllocationEffect, RetainedCloneProgress, RetainedCloneStep, RetirementDemand, ValueError};
 use semio_framework_value::retained_clone::retained_clone_grant_admits;
@@ -20,6 +20,10 @@ struct OriginalEpoch {
     state: OriginalEpochState,
 }
 
+/// 🪪️ A live range slot minted by one exact original registry and actor epoch.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) struct CurrentRangeRegistration(OriginalOpenIdentity);
+
 struct OriginalSlot {
     request: RequestId,
     instance: u32,
@@ -28,6 +32,8 @@ struct OriginalSlot {
     sender: Option<retained::SharedRequestSender>,
     partial: Vec<u8>,
     overflowed: bool,
+    receipt_limit: usize,
+    single_completion: bool,
 }
 
 struct OriginalInbox {
@@ -86,6 +92,24 @@ impl OriginalRegistry {
         self.inbox.lock().slots.iter().find(|slot| slot.request == req && (!pending || slot.sender.is_some())).map(|slot| slot.instance)
     }
 
+    pub(super) fn current_range_registration(&self, req: RequestId) -> Option<CurrentRangeRegistration> {
+        let inbox = self.inbox.lock();
+        let slot = inbox.slots.iter().find(|slot| slot.request == req && slot.single_completion && slot.sender.is_some())?;
+        Some(CurrentRangeRegistration(OriginalOpenIdentity { registry: self.identity, instance: slot.instance, request: slot.request, epoch: slot.epoch }))
+    }
+
+    pub(super) fn current_range_registration_is_pending(&self, registration: &CurrentRangeRegistration) -> bool {
+        let identity = registration.0;
+        identity.registry == self.identity && self.inbox.lock().slots.iter().any(|slot| {
+            slot.request == identity.request && slot.instance == identity.instance && slot.epoch == identity.epoch && slot.single_completion && slot.sender.is_some()
+        })
+    }
+
+    pub(super) fn current_range_instance(&self, req: RequestId) -> Option<u32> {
+        let registration = self.current_range_registration(req)?;
+        self.current_range_registration_is_pending(&registration).then_some(registration.0.instance)
+    }
+
     pub(super) fn pending_ids(&self, output: &mut Vec<RequestId>) {
         output.extend(self.inbox.lock().slots.iter().filter(|slot| slot.sender.is_some()).map(|slot| slot.request));
     }
@@ -93,8 +117,9 @@ impl OriginalRegistry {
     pub(super) fn append_chunk(&self, req: RequestId, bytes: &[u8], cap: usize) -> bool {
         let mut inbox = self.inbox.lock();
         let Some(slot) = inbox.slots.iter_mut().find(|slot| slot.request == req) else { return false; };
+        if slot.single_completion { return false; }
         if slot.sender.is_some() && !slot.overflowed {
-            let cap = cap.min(ORIGINAL_RECEIPT_BYTES);
+            let cap = cap.min(slot.receipt_limit);
             if bytes.len() > cap.saturating_sub(slot.partial.len()) || slot.partial.try_reserve_exact(bytes.len()).is_err() {
                 slot.overflowed = true;
             } else {
@@ -110,24 +135,23 @@ impl OriginalRegistry {
         Some(std::mem::take(&mut slot.partial))
     }
 
-    pub(super) fn accept(&self, req: RequestId, donor: &mut Option<Result<Vec<u8>, Fault>>) -> Option<Option<Waker>> {
-        let sender;
-        let wake;
-        {
-            let mut inbox = self.inbox.lock();
-            let slot = inbox.slots.iter_mut().find(|slot| slot.request == req)?;
-            let receiver = slot.sender.as_ref()?;
-            if !slot.overflowed && !slot.partial.is_empty() { return None; }
-            wake = if slot.overflowed || donor.as_ref().is_some_and(|result| result.as_ref().is_ok_and(|bytes| bytes.len() > ORIGINAL_RECEIPT_BYTES)) {
-                let mut fault = Some(Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.document-original.receipt-capacity"), "document original receipt exceeds its bounded frame")));
-                receiver.receive_deferred(&mut fault)?
-            } else {
-                receiver.receive_deferred(donor)?
-            };
-            sender = slot.sender.take();
+    pub(super) fn accept(&self, req: RequestId, donor: &mut Option<Result<Vec<u8>, Fault>>) -> Option<Result<Option<Waker>, ReplyDeliveryRefusal>> {
+        let Some(mut inbox) = self.inbox.try_lock() else { return Some(Err(ReplyDeliveryRefusal::Busy)); };
+        let slot = inbox.slots.iter_mut().find(|slot| slot.request == req)?;
+        let receiver = match slot.sender.as_mut() {
+            Some(receiver) if slot.overflowed || slot.partial.is_empty() => receiver,
+            _ => return Some(Err(ReplyDeliveryRefusal::Unavailable)),
+        };
+        let accepted = if slot.overflowed || donor.as_ref().is_some_and(|result| result.as_ref().is_ok_and(|bytes| bytes.len() > slot.receipt_limit)) {
+            let mut fault = Some(Err(Fault::new(FaultOrigin::Plugin, FaultCode::new("plugin.document-original.receipt-capacity"), "document original receipt exceeds its bounded frame")));
+            receiver.receive_deferred(&mut fault)
+        } else {
+            receiver.receive_deferred(donor)
+        };
+        if accepted.is_ok() {
+            slot.sender.take();
         }
-        drop(sender);
-        Some(wake)
+        Some(accepted)
     }
 
     pub(super) fn release(&self, req: RequestId) {
@@ -214,6 +238,8 @@ impl RetainedRegistryScope {
         if req.0 == 0 { return Err(request_refused()); }
         let identity = OriginalOpenIdentity { registry: registry.identity, instance: self.instance, request: req, epoch: self.epoch };
         let open = matches!(request, OriginalRequest::Open { .. }).then_some(identity);
+        let single_completion = false;
+        let receipt_limit = ORIGINAL_RECEIPT_BYTES;
         let effect = match request {
             OriginalRequest::Open { document_id, link, expected_hash } => Effect::DocumentOriginalOpen { req, document_id, link, expected_hash: expected_hash.to_vec() },
             OriginalRequest::UploadOpen { document_id, length, media_type } => Effect::DocumentOriginalUploadOpen { req, document_id, length, media_type },
@@ -230,17 +256,38 @@ impl RetainedRegistryScope {
             }
             OriginalRequest::Abandon(_) => return Err(request_refused()),
         };
-        let (sender, receiver) = retained::pair(wake, open, Some(identity));
+        let (sender, receiver) = retained::pair(Some(wake), open, Some(identity), None);
         inbox.slots.push(OriginalSlot {
             request: req, instance: self.instance, epoch: self.epoch, abandon, sender: Some(sender),
-            partial: Vec::new(), overflowed: false,
+            partial: Vec::new(), overflowed: false, receipt_limit, single_completion,
         });
         inbox.outgoing.push_back((self.instance, effect));
         Ok(receiver)
     }
 
-    pub(crate) fn cancel_receiver_demand() -> RetirementDemand {
-        RetirementDemand { copy_bytes: size_of::<OriginalSlot>(), release_bytes: ORIGINAL_RECEIPT_BYTES, depth: 1, ..Default::default() }
+    pub(crate) fn issue_range(&self, request: &mut Option<crate::CurrentByteRangeRequest>, wake: Waker) -> Option<SharedRequestReceiver> {
+        let candidate = request.as_ref()?;
+        if !(1..=65_536).contains(&candidate.length) { return None; }
+        let registry = self.registry.upgrade()?;
+        let mut inbox = registry.inbox.lock();
+        let epoch = inbox.epochs.get(&self.instance).filter(|epoch| epoch.id == self.epoch)?;
+        if !inbox.admitted || inbox.slots.len() >= ORIGINAL_REQUESTS || inbox.outgoing.len() >= ORIGINAL_REQUESTS || epoch.state != OriginalEpochState::Open { return None; }
+        let req = RequestId(registry.next_request());
+        if req.0 == 0 { return None; }
+        let identity = OriginalOpenIdentity { registry: registry.identity, instance: self.instance, request: req, epoch: self.epoch };
+        let value = request.take()?;
+        let length = value.length;
+        let effect = Effect::CurrentByteRange { req, operation: value.operation, generation: value.generation, revision: value.revision, url: value.url, offset: value.offset, length };
+        let (sender, receiver) = retained::pair(Some(wake), None, Some(identity), None);
+        inbox.slots.push(OriginalSlot { request: req, instance: self.instance, epoch: self.epoch, abandon: false, sender: Some(sender), partial: Vec::new(), overflowed: false, receipt_limit: length as usize, single_completion: true });
+        inbox.outgoing.push_back((self.instance, effect));
+        Some(receiver)
+    }
+
+    pub(crate) fn cancel_receiver_demand() -> RetirementDemand { Self::cancel_receiver_bounded_demand(ORIGINAL_RECEIPT_BYTES) }
+
+    pub(crate) fn cancel_receiver_bounded_demand(limit: usize) -> RetirementDemand {
+        RetirementDemand { copy_bytes: size_of::<OriginalSlot>(), release_bytes: limit, depth: 1, ..Default::default() }
     }
 
     pub(crate) fn cancel_receiver(&self, receiver: &SharedRequestReceiver, wake: &Waker, effect: &mut RetainedAllocationEffect<'_>) -> Result<RetainedCloneStep, ValueError> {
@@ -251,13 +298,13 @@ impl RetainedRegistryScope {
             return Err(ValueError::invariant("document original cancellation changed issuer"));
         }
         let slot;
-        let demand = Self::cancel_receiver_demand();
         {
             let mut inbox = registry.inbox.lock();
             let Some(index) = inbox.slots.iter().position(|slot| slot.request == identity.request && slot.sender.is_some()) else {
                 return Ok(RetainedCloneStep::Complete(empty));
             };
             let entry = &inbox.slots[index];
+            let demand = Self::cancel_receiver_bounded_demand(if entry.single_completion { entry.partial.capacity() } else { ORIGINAL_RECEIPT_BYTES });
             if entry.abandon || !entry.sender.as_ref().is_some_and(|sender| sender.owned_by_wake(wake))
                 || !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? {
                 return Ok(RetainedCloneStep::Progress(empty));
@@ -266,6 +313,6 @@ impl RetainedRegistryScope {
         }
         let released_bytes = slot.partial.capacity();
         drop(slot);
-        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: demand.copy_bytes, released_bytes, ..Default::default() }))
+        Ok(RetainedCloneStep::Complete(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<OriginalSlot>(), released_bytes, ..Default::default() }))
     }
 }

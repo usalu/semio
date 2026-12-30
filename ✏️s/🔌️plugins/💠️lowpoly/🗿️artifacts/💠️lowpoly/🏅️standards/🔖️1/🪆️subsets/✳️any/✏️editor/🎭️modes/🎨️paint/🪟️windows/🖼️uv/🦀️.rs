@@ -2,13 +2,14 @@
 //! model view shares, the box and lasso of an open drag, and the utilities that select, move, rotate and scale islands or paint.
 
 use semio_s_artifact_lowpoly_lowpoly_config::LowpolyConfig;
-use semio_s_artifact_lowpoly_lowpoly_kit::{framing::{UV_CAMERA_PARAM, UV_FIT_PARAM}, lowpoly_window_action, utility_param_slider};
+use semio_s_artifact_lowpoly_lowpoly_kit::uv_settings::UvSettings;
+use semio_s_artifact_lowpoly_lowpoly_kit::{lowpoly_window_action, utility_param_slider};
 use semio_s_artifact_lowpoly_lowpoly_options::select::SelectState;
 use semio_s_artifact_lowpoly_lowpoly_view::editor::lowpoly::terminology::LowpolyLabels;
 use semio_s_artifact_lowpoly_lowpoly_view::{utility_param_bool, utility_params_value, MESH_INTERACTION_DOMAIN};
 use semio_s_artifact_lowpoly_lowpoly_model::paint_texture::LOWPOLY_UV_CANVAS_EXTENT;
 use semio_framework_3d::mesh::{EdgeId, FaceId, HalfedgeMesh};
-use semio_plugin::{scene_surface, Canvas2dScene, PluginAssemblyError, SurfaceKind, UtilityRef, WindowEngagement, WindowEngagementOption, WindowEngagementSlot, WindowKindDefinition, WindowMeasure, WindowOptions};
+use semio_plugin::{scene_surface, Canvas2dScene, PluginAssemblyError, SurfaceKind, UtilityRef, WindowEngagement, WindowEngagementOption, WindowEngagementSlot, WindowKindDefinition, WindowMeasure, WindowOptions, ViewWindowInstance, MeasureSelectItem};
 use semio_ui_locale::LabelText;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -45,10 +46,11 @@ pub fn definition() -> WindowKindDefinition {
 }
 
 /// 🎚️ The live chrome measures of this window: what acts on texture coordinates and the settings of the paint utilities.
-pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usize) -> Vec<WindowMeasure> {
+pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usize, settings: &UvSettings, windows: &[ViewWindowInstance]) -> Vec<WindowMeasure> {
     let params = utility_params_value(config);
+    let local = json!({ "uvMoveU": settings.move_u, "uvMoveV": settings.move_v, "uvAngle": settings.angle, "uvScaleU": settings.scale_u, "uvScaleV": settings.scale_v });
     let toggle = |id: &str, icon: &str, label: LabelText, key: &str, default: bool| {
-        let pressed = utility_param_bool(&params, key, default);
+        let pressed = match key { "uvChecker" => settings.checker, "uvStretch" => settings.stretch, "uvPixelSnap" => settings.pixel_snap, "uvSelectIsland" => settings.select_island, _ => utility_param_bool(&params, key, default) };
         let args = semio_framework_value::DslValue::object([("key".to_string(), semio_framework_value::DslValue::String(key.to_string())), ("value".to_string(), semio_framework_value::DslValue::Bool(!pressed))]);
         WindowMeasure::Toggle { id: format!("lowpoly-measure-{id}"), icon_id: icon.into(), label: Some(label.into()), pressed, text: None, on_change: lowpoly_window_action("setUtilityParam", Some(args)) }
     };
@@ -71,6 +73,15 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
         on_change: None,
         children,
     };
+    let models: Vec<_> = windows.iter().filter(|window| window.window_kind_id == crate::windows::model::LOWPOLY_PLAY_WINDOW_MAIN).collect();
+    let chosen = models.iter().find(|window| window.id == settings.model_source).map(|window| window.id.as_str()).or_else(|| (models.len() == 1).then(|| models[0].id.as_str())).unwrap_or_default();
+    let mut model_items = vec![MeasureSelectItem { id: "none".into(), value: String::new(), label: labels.uv_model_source_placeholder.as_str().to_string() }];
+    model_items.extend(models.iter().enumerate().map(|(index, window)| MeasureSelectItem { id: window.id.clone(), value: window.id.clone(), label: format!("{} {}", labels.uv_model_source.as_str(), index + 1) }));
+    let project = |id: &str, icon: &str, label: LabelText, kind: &str| {
+        let mut args = vec![("kind".to_string(), semio_framework_value::DslValue::String(kind.to_string()))];
+        if !chosen.is_empty() { args.push(("modelWindowId".to_string(), semio_framework_value::DslValue::String(chosen.to_string()))); }
+        WindowMeasure::Toggle { id: format!("lowpoly-measure-{id}"), icon_id: icon.into(), label: Some(label.into()), pressed: false, text: None, on_change: lowpoly_window_action("projectUv", Some(semio_framework_value::DslValue::object(args))) }
+    };
     let measures = vec![
         group("uv-view", labels.uv_view, vec![
             toggle("uv-checker", "grid-3x3", labels.uv_checker, "uvChecker", false),
@@ -89,20 +100,21 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
             button("uv-seams-by-angle", "minus", labels.uv_seams_by_angle, "seamByAngle", None),
         ]),
         group("uv-projection", labels.uv_projection, vec![
+            WindowMeasure::Select { id: "lowpoly-measure-uv-model-source".into(), label: Some(labels.uv_model_source.into()), value: chosen.to_string(), items: model_items, on_change: lowpoly_window_action("setUtilityParam", Some(semio_framework_value::DslValue::object([("key".to_string(), semio_framework_value::DslValue::String("uvModelWindowId".into()))]))) },
             button("uv-project-box", "box", labels.uv_project_box, "projectUv", Some(("kind", "box"))),
-            button("uv-project-view", "square", labels.uv_project_view, "projectUv", Some(("kind", "view"))),
-            button("uv-project-camera", "square", labels.uv_project_camera, "projectUv", Some(("kind", "camera"))),
+            project("uv-project-view", "square", labels.uv_project_view, "view"),
+            project("uv-project-camera", "square", labels.uv_project_camera, "camera"),
             button("uv-project-cylinder", "circle", labels.uv_project_cylinder, "projectUv", Some(("kind", "cylinder"))),
             button("uv-project-x", "square", labels.uv_project_x, "projectUv", Some(("kind", "x"))),
             button("uv-project-y", "square", labels.uv_project_y, "projectUv", Some(("kind", "y"))),
             button("uv-project-z", "square", labels.uv_project_z, "projectUv", Some(("kind", "z"))),
         ]),
         group("uv-transform", labels.uv_transform, vec![
-            utility_param_slider("uv-move-u", labels.uv_move_u, "uvMoveU", &params, 0.0, -1.0, 1.0, 1.0 / side as f64),
-            utility_param_slider("uv-move-v", labels.uv_move_v, "uvMoveV", &params, 0.0, -1.0, 1.0, 1.0 / side as f64),
-            utility_param_slider("uv-angle", labels.uv_angle, "uvAngle", &params, 0.0, -180.0, 180.0, 1.0),
-            utility_param_slider("uv-scale-u", labels.uv_scale_u, "uvScaleU", &params, 1.0, 0.05, 4.0, 0.05),
-            utility_param_slider("uv-scale-v", labels.uv_scale_v, "uvScaleV", &params, 1.0, 0.05, 4.0, 0.05),
+            utility_param_slider("uv-move-u", labels.uv_move_u, "uvMoveU", &local, 0.0, -1.0, 1.0, 1.0 / side as f64),
+            utility_param_slider("uv-move-v", labels.uv_move_v, "uvMoveV", &local, 0.0, -1.0, 1.0, 1.0 / side as f64),
+            utility_param_slider("uv-angle", labels.uv_angle, "uvAngle", &local, 0.0, -180.0, 180.0, 1.0),
+            utility_param_slider("uv-scale-u", labels.uv_scale_u, "uvScaleU", &local, 1.0, 0.05, 4.0, 0.05),
+            utility_param_slider("uv-scale-v", labels.uv_scale_v, "uvScaleV", &local, 1.0, 0.05, 4.0, 0.05),
             button("uv-apply", "square", labels.uv_apply, "transformUv", None),
             button("uv-mirror-u", "scaling", labels.uv_mirror_u, "transformUv", Some(("mirror", "u"))),
             button("uv-mirror-v", "scaling", labels.uv_mirror_v, "transformUv", Some(("mirror", "v"))),
@@ -124,7 +136,7 @@ pub fn window_measures(config: &LowpolyConfig, labels: &LowpolyLabels, side: usi
 //#region 🔖️Engagement
 /// 🎛️ `shared`, the Model window's engagement, cut down to what acts on texture coordinates: the component granularity, islands,
 /// checker, pixel snap and fitting the view; its status line and the rows that end a running operation or job stay.
-pub fn engagement(shared: WindowEngagement, config: &LowpolyConfig, labels: &LowpolyLabels, select: &SelectState) -> WindowEngagement {
+pub fn engagement(shared: WindowEngagement, config: &LowpolyConfig, labels: &LowpolyLabels, select: &SelectState, settings: &UvSettings) -> WindowEngagement {
     let params = utility_params_value(config);
     let text = |key: &str, value: &str| (key.to_string(), semio_framework_value::DslValue::String(value.to_string()));
     let option = |id: &str, icon: &str, label: LabelText, pressed: Option<bool>, action: &str, args: semio_framework_value::DslValue| WindowEngagementOption {
@@ -137,7 +149,7 @@ pub fn engagement(shared: WindowEngagement, config: &LowpolyConfig, labels: &Low
     };
     let granularity = |id: &str, icon: &str, label: LabelText| option(&format!("select-{id}"), icon, label, Some(select.granularity == id), "setInteractionGranularity", semio_framework_value::DslValue::object([text("domainId", MESH_INTERACTION_DOMAIN), text("granularityId", id)]));
     let toggle = |id: &str, icon: &str, label: LabelText, key: &str| {
-        let pressed = utility_param_bool(&params, key, false);
+        let pressed = match key { "uvChecker" => settings.checker, "uvPixelSnap" => settings.pixel_snap, "uvSelectIsland" => settings.select_island, _ => utility_param_bool(&params, key, false) };
         option(id, icon, label, Some(pressed), "setUtilityParam", semio_framework_value::DslValue::object([text("key", key), ("value".to_string(), semio_framework_value::DslValue::Bool(!pressed))]))
     };
     WindowEngagement {
@@ -163,7 +175,9 @@ pub fn engagement(shared: WindowEngagement, config: &LowpolyConfig, labels: &Low
 /// 🗺️ What the window shows: the active object's mesh (an open drag or typed transform already applied), the shared selection,
 /// the armed utility, the open box or lasso and the painted texture.
 pub struct UvWindow<'a> {
-    pub config: &'a LowpolyConfig,
+    pub settings: &'a UvSettings,
+    pub camera: Option<[f64; 3]>,
+    pub fit_revision: u32,
     pub mesh: Option<&'a HalfedgeMesh>,
     pub granularity: &'a str,
     pub ids: &'a [u32],
@@ -223,9 +237,8 @@ const STRETCH: [(f32, [f64; 4]); 5] = [(0.0, [0.15, 0.3, 0.9, 0.6]), (0.67, [0.2
 
 /// 🗺️ The layers of the window, bottom up.
 pub fn layers(window: &UvWindow<'_>) -> Vec<Value> {
-    let params = utility_params_value(window.config);
     let mut layers = vec![json!({ "id": "uv-meta", "role": "meta", "utility": window.utility })];
-    if utility_param_bool(&params, "uvChecker", false) {
+    if window.settings.checker {
         checker(&mut layers);
     } else if let Some(texture) = window.texture {
         let size = f64::from(LOWPOLY_UV_CANVAS_EXTENT);
@@ -235,7 +248,7 @@ pub fn layers(window: &UvWindow<'_>) -> Vec<Value> {
     square(&mut frame, [0.0, 0.0], 1.0);
     layers.extend(stroked("uv-frame", frame, [0.55, 0.55, 0.6, 1.0], 1.0, &[]));
     if let Some(mesh) = window.mesh {
-        net(&mut layers, mesh, window, utility_param_bool(&params, "uvStretch", false));
+        net(&mut layers, mesh, window, window.settings.stretch);
     }
     if let Some((mode, path)) = window.marquee.filter(|(_, path)| path.len() > 1) {
         let mut segments = Vec::new();
@@ -296,21 +309,13 @@ fn net(layers: &mut Vec<Value>, mesh: &HalfedgeMesh, window: &UvWindow<'_>, stre
     layers.extend(filled("uv-selected-vertices", held_dots, [0.98, 0.75, 0.14, 1.0]));
 }
 
-/// 🎥️ This user's pan and zoom of the view as `[x, y, zoom]`, `None` until the view was first moved.
-pub fn stored_camera(config: &LowpolyConfig) -> Option<[f64; 3]> {
-    let params = utility_params_value(config);
-    let values = params.get(UV_CAMERA_PARAM)?.as_array()?;
-    let mut numbers = values.iter().filter_map(Value::as_f64);
-    Some([numbers.next()?, numbers.next()?, numbers.next()?])
-}
-
 pub fn render(window: &UvWindow<'_>, labels: &LowpolyLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
     if window.mesh.is_none() {
         return semio_plugin::built_text_node(labels.failed_uv.into()).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "lowpoly uv window failed-load text admission failed"));
     }
     let half = f64::from(LOWPOLY_UV_CANVAS_EXTENT) * 0.5;
-    let camera = stored_camera(window.config);
-    let fitted = utility_params_value(window.config).get(UV_FIT_PARAM).and_then(Value::as_u64).unwrap_or(0) as u32;
+    let camera = window.camera;
+    let fitted = window.fit_revision;
     let framing = camera.is_none().then_some(semio_plugin::Canvas2dFraming { revision: fitted.wrapping_add(1), bounds: [-half, -half, half, half], padding: 16.0 });
     let [camera_x, camera_y, zoom] = camera.unwrap_or([0.0, 0.0, 1.0]);
     scene_surface(LOWPOLY_PLAY_SURFACE_UV, semio_ui_contract::SurfaceKind::Canvas2d, &Canvas2dScene { framing, camera_x, camera_y, zoom, layers_json: Value::Array(layers(window)).to_string(), snapshot: None, tool_run_trace: None, raster_sources_json: None, selection_outline_json: None, overlay_layers_json: None, lanes: Vec::new() }, labels.surface_uv.as_str(), None)

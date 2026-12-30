@@ -1,0 +1,16 @@
+--- a/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
++++ b/🧰️framework/🔨️modules/🌱️value/🎟️control/🧬️contract/📏️physical/🦀️.rs
+@@ -51,10 +51,12 @@
+         Self { copied_items: self.copied_items.saturating_add(other.copied_items), copied_bytes: self.copied_bytes.saturating_add(other.copied_bytes), retained_capacity_bytes: self.retained_capacity_bytes.saturating_add(other.retained_capacity_bytes), released_bytes: self.released_bytes.saturating_add(other.released_bytes) }
+     }
+ 
++    #[track_caller]
+     pub fn checked_add(self, other: Self) -> Result<Self, ValueError> {
++        let site = std::panic::Location::caller();
+         Ok(Self {
+             copied_items: self.copied_items.checked_add(other.copied_items).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone item progress overflow"))?,
+-            copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone byte progress overflow"))?,
++            copied_bytes: self.copied_bytes.checked_add(other.copied_bytes).ok_or_else(|| ValueError::new(ValueRefusalKind::WorkLimit, format!("retained clone byte progress overflow at {site}: {} + {}", self.copied_bytes, other.copied_bytes)))?,
+             released_bytes: self.released_bytes.checked_add(other.released_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::WorkLimit, "retained clone release progress overflow"))?,
+             retained_capacity_bytes: self.retained_capacity_bytes.checked_add(other.retained_capacity_bytes).ok_or_else(|| ValueError::literal(ValueRefusalKind::OwnershipLimit, "retained clone capacity progress overflow"))?,
+         })

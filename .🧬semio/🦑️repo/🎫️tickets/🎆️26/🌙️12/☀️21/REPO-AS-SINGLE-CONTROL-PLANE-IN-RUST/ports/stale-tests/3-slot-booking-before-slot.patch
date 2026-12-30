@@ -1,0 +1,50 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪑️slot/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🪑️slot/🟦️.ts
+@@ -75,19 +75,35 @@
+  }
+ },10000);
+ 
+-test("a selected read cannot reach its worker while the sole slot waits for whole-read capacity",async()=>{
+- const row=fixture.reservationBoundary,entered=Promise.withResolvers<void>(),queued=Promise.withResolvers<void>(),whole=new AbortController(),selected=new AbortController(),reason=new Error(row.reason),db=new Database(":memory:");
+- db.exec("CREATE TABLE events (kind TEXT NOT NULL)");const record=db.query("INSERT INTO events VALUES (?)");
+- const pool=createSlicePoolV1({workerUrl:new URL("file:///unused"),maximum:1,heartbeatMilliseconds:10,hostMegabytes:16384,unlearnedMegabytes:8192,wardenHold:()=>undefined,elasticity:{hostFloorMegabytes:1536,hostShareBasisPoints:7500,minimumReservationMegabytes:1024},headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:5660*1048576}),
++const bookingPool=()=>{
++ const row=fixture.reservationBoundary,asks:{since:number;grant:()=>void}[]=[],workers:{arguments:readonly string[];finish:()=>void}[]=[],released:number[]=[];
++ const pool=createSlicePoolV1({workerUrl:new URL("file:///unused"),maximum:1,heartbeatMilliseconds:10,hostMegabytes:16384,unlearnedMegabytes:8192,coalesce:{gatherMilliseconds:0,maximumTasks:16},wardenHold:()=>undefined,elasticity:{hostFloorMegabytes:1536,hostShareBasisPoints:7500,minimumReservationMegabytes:1024},headroom:()=>({limitBytes:Infinity,currentBytes:0,availableBytes:5660*1048576}),
+   pressure:()=>({sample:()=>({tripped:false})}),reaper:{reap:async()=>0,killNow:()=>undefined},
+-  reserve:({signal}:{signal:AbortSignal})=>new Promise((_resolve,reject)=>{record.run("reserve");entered.resolve();signal.addEventListener("abort",()=>reject(signal.reason),{once:true});}),
+-  createWorker:()=>{record.run("worker");throw Error("Unexpected worker");}
++  reserve:({megabytes,signal,queuedSinceMs}:{megabytes:number;signal:AbortSignal;queuedSinceMs:number})=>new Promise((resolve,reject)=>{const at=asks.length;asks.push({since:queuedSinceMs,grant:()=>resolve({megabytes,attach:()=>undefined,release:()=>{released.push(at);}})});signal.addEventListener("abort",()=>reject(signal.reason),{once:true});}),
++  createWorker:(_url:URL,data:{arguments:readonly string[]})=>{const worker=Object.assign(new EventEmitter(),{terminate:async()=>undefined});workers.push({arguments:data.arguments,finish:()=>worker.emit("message",{type:"done",graph:{}})});return worker;}
+  } as never);
+- const first=pool.run({root:row.root,owner:row.wholeOwner,arguments:row.wholeArguments},{signal:whole.signal});void first.catch(()=>undefined);let second:Promise<unknown>|undefined;
++ const until=async(check:()=>boolean)=>{for(let wait=0;!check()&&wait<300;wait++)await new Promise(done=>setTimeout(done,10));expect(check()).toBe(true);};
++ const stop=new AbortController(),whole=()=>pool.run({root:row.root,owner:row.wholeOwner,arguments:row.wholeArguments},{signal:stop.signal}),selected=()=>pool.run({root:row.root,owner:row.selectedOwner,arguments:row.selectedArguments},{signal:stop.signal});
++ return{row,pool,asks,workers,released,until,stop,whole,selected};
++};
++
++test("a load waiting for the gate holds no worker slot, so a smaller load gets through",async()=>{
++ const {row,pool,asks,workers,until,stop,whole,selected}=bookingPool(),first=whole();void first.catch(()=>undefined);
+  try{
+-  await entered.promise;second=pool.run({root:row.root,owner:row.selectedOwner,arguments:row.selectedArguments},{signal:selected.signal,onProgress:(_ms:number,detail?:{decision?:{key:string}})=>{if(detail?.decision?.key==="queued-pool")queued.resolve();}});void second.catch(()=>undefined);
+-  await queued.promise;expect(pool.stats()).toMatchObject({active:1,queued:1,started:0});
+-  expect(db.query<{kind:string},[]>("SELECT kind FROM events").all()).toEqual([{kind:"reserve"}]);
+-  selected.abort(reason);await expect(second).rejects.toBe(reason);expect(whole.signal.aborted).toBe(false);expect(pool.stats()).toMatchObject({active:1,queued:0,started:0});
+- }finally{selected.abort();whole.abort();await Promise.allSettled([first,...second?[second]:[]]);await pool.close();db.close();}
++  await until(()=>asks.length===1);expect(pool.stats()).toMatchObject({active:0,started:0});
++  const second=selected();await until(()=>asks.length===2);asks[1]!.grant();await until(()=>workers.length===1);
++  expect(workers[0]!.arguments).toEqual(row.selectedArguments);expect(pool.stats()).toMatchObject({active:1,started:1});
++  workers[0]!.finish();await second;expect(pool.stats()).toMatchObject({active:0,started:1});
++ }finally{stop.abort();await Promise.allSettled([first]);await pool.close();}
+ },10000);
++
++test("a booking that finds no free slot is given back at once and asked again only when a slot frees",async()=>{
++ const {row,pool,asks,workers,released,until,stop,whole,selected}=bookingPool(),first=whole();void first.catch(()=>undefined);
++ try{
++  await until(()=>asks.length===1);const second=selected();await until(()=>asks.length===2);asks[1]!.grant();await until(()=>workers.length===1);
++  asks[0]!.grant();await until(()=>released.includes(0));
++  await new Promise(done=>setTimeout(done,200));expect(asks.length).toBe(2);expect(workers.length).toBe(1);expect(pool.stats()).toMatchObject({active:1,queued:1});
++  workers[0]!.finish();await second;await until(()=>asks.length===3);expect(asks[2]!.since).toBe(asks[0]!.since);asks[2]!.grant();await until(()=>workers.length===2);
++  expect(workers[1]!.arguments).toEqual(row.wholeArguments);workers[1]!.finish();await first;expect(asks.length).toBe(3);
++ }finally{stop.abort();await Promise.allSettled([first]);await pool.close();}
++},10000);

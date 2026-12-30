@@ -36,3 +36,31 @@ fn filled_and_grown_orders_agree_with_a_linear_search_over_1024_ids() {
         assert_eq!(filled.search(key, id).ok(), expected.first().copied(), "{key}");
     }
 }
+
+#[test]
+fn filtered_and_chunked_asset_ids_keep_the_original_ordinals() {
+    #[derive(serde::Deserialize)]
+    struct Case {
+        chunks: Vec<String>,
+        ordinal: Option<usize>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        ids: Vec<String>,
+        eligible: Vec<u16>,
+        cases: Vec<Case>,
+    }
+
+    let fixture: Fixture = serde_json::from_str(include_str!("../🔣️asset-order.json")).unwrap();
+    let mut order = IdOrder::EMPTY;
+    let id = |index: usize| fixture.ids[index].as_str();
+    order.fill_indices(fixture.eligible.into_iter(), id);
+    for case in fixture.cases {
+        assert_eq!(order.search(&case.chunks.concat(), id).ok(), case.ordinal);
+        assert_eq!(
+            order.search_by(|index| id(index).bytes().cmp(case.chunks.iter().flat_map(|chunk| chunk.bytes()))).ok(),
+            case.ordinal,
+        );
+    }
+}

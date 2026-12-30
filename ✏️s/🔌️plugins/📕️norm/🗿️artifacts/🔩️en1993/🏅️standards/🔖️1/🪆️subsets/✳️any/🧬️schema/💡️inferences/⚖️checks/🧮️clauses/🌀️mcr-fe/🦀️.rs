@@ -1,5 +1,37 @@
 //! 🌀️ Mcr of an arbitrarily loaded and supported thin-walled I-beam by a Hermite finite-element eigenproblem (mm, N). See [Mcr by FE](https://doi.org/10.1016/0045-7949(95)00034-8).
 
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+
+const STORE_LIMIT: usize = 1024;
+
+/// 🔑️ Every number a solve reads, by bit pattern.
+pub type SolveKey = [u64; 15];
+
+/// 🗄️ Solved modes by their inputs, shared by the units, the scene and the remedies of every evaluation.
+#[derive(Default)]
+pub struct SolveStore(Mutex<HashMap<SolveKey, Arc<Option<McrResult>>>>);
+
+impl SolveStore {
+    /// 🤝️ The mode of `key`, solved by `solve` only when these inputs were not solved before.
+    pub fn shared(&self, key: SolveKey, solve: impl FnOnce() -> Option<McrResult>) -> Arc<Option<McrResult>> {
+        if let Some(known) = self.0.lock().ok().and_then(|store| store.get(&key).cloned()) {
+            return known;
+        }
+        let solved = Arc::new(solve());
+        if let Ok(mut store) = self.0.lock() {
+            if store.len() >= STORE_LIMIT {
+                store.clear();
+            }
+            store.insert(key, solved.clone());
+        }
+        solved
+    }
+}
+
+/// 🗄️ The store of the restraint rows.
+pub static SOLVED: LazyLock<SolveStore> = LazyLock::new(SolveStore::default);
+
 pub struct BeamProps {
     pub l: f64,
     pub e: f64,
@@ -60,82 +92,109 @@ fn shape(xi: f64, h: f64) -> ([f64; 4], [f64; 4], [f64; 4]) {
     (n, d1, d2)
 }
 
-fn cholesky_solve_lower(k: &[Vec<f64>]) -> Option<Vec<Vec<f64>>> {
-    let n = k.len();
-    let mut l = vec![vec![0.0; n]; n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut s = k[i][j];
-            for p in 0..j {
-                s -= l[i][p] * l[j][p];
+/// 🎞️ Entries kept per row of the lower triangle: two neighbouring stations with four freedoms each couple over at most seven off-diagonals.
+const BAND: usize = 8;
+
+/// 🎞️ Lower triangle of a symmetric banded matrix: `m[i][k]` is the entry in row `i` and column `i - k`.
+type Banded = Vec<[f64; BAND]>;
+
+fn add(m: &mut Banded, row: usize, column: usize, value: f64) {
+    if column <= row {
+        m[row][row - column] += value;
+    }
+}
+
+/// 🧮️ Banded Cholesky factor of `ke + load * kh`, `None` when the sum is not positive definite, i.e. when `load` is at or above the smallest critical load factor.
+fn factor(ke: &Banded, kh: &Banded, load: f64) -> Option<Banded> {
+    let mut l: Banded = vec![[0.0; BAND]; ke.len()];
+    for i in 0..ke.len() {
+        let first = i.saturating_sub(BAND - 1);
+        for j in first..=i {
+            let mut s = ke[i][i - j] + load * kh[i][i - j];
+            for p in first..j {
+                s -= l[i][i - p] * l[j][j - p];
             }
-            if i == j {
-                if s <= 0.0 {
-                    return None;
-                }
-                l[i][i] = s.sqrt();
+            if j < i {
+                l[i][i - j] = s / l[j][0];
+            } else if s > 0.0 {
+                l[i][0] = s.sqrt();
             } else {
-                l[i][j] = s / l[j][j];
+                return None;
             }
         }
     }
     Some(l)
 }
 
-fn jacobi(a: &mut Vec<Vec<f64>>) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let n = a.len();
-    let mut v = vec![vec![0.0; n]; n];
+fn solve(l: &Banded, mut x: Vec<f64>) -> Vec<f64> {
+    let n = l.len();
     for i in 0..n {
-        v[i][i] = 1.0;
+        for k in 1..BAND.min(i + 1) {
+            x[i] -= l[i][k] * x[i - k];
+        }
+        x[i] /= l[i][0];
     }
-    for _ in 0..100 {
-        let mut off = 0.0;
-        for i in 0..n {
-            for j in 0..i {
-                off += a[i][j] * a[i][j];
-            }
+    for i in (0..n).rev() {
+        for k in 1..BAND.min(n - i) {
+            x[i] -= l[i + k][k] * x[i + k];
         }
-        if off < 1e-24 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                if a[p][q].abs() < 1e-30 {
-                    continue;
-                }
-                let theta = (a[q][q] - a[p][p]) / (2.0 * a[p][q]);
-                let t = theta.signum() / (theta.abs() + (theta * theta + 1.0).sqrt());
-                let t = if theta == 0.0 { 1.0 } else { t };
-                let c = 1.0 / (t * t + 1.0).sqrt();
-                let s = t * c;
-                for k in 0..n {
-                    let (akp, akq) = (a[k][p], a[k][q]);
-                    a[k][p] = c * akp - s * akq;
-                    a[k][q] = s * akp + c * akq;
-                }
-                for k in 0..n {
-                    let (apk, aqk) = (a[p][k], a[q][k]);
-                    a[p][k] = c * apk - s * aqk;
-                    a[q][k] = s * apk + c * aqk;
-                }
-                for k in 0..n {
-                    let (vkp, vkq) = (v[k][p], v[k][q]);
-                    v[k][p] = c * vkp - s * vkq;
-                    v[k][q] = s * vkp + c * vkq;
-                }
-            }
-        }
+        x[i] /= l[i][0];
     }
-    ((0..n).map(|i| a[i][i]).collect(), v)
+    x
 }
 
-/// 🌀️ Smallest positive load factor λ such that λ·(M(x), q(x)) buckles; `n_el` elements per beam.
+fn times(m: &Banded, x: &[f64]) -> Vec<f64> {
+    let mut y = vec![0.0; x.len()];
+    for i in 0..x.len() {
+        y[i] += m[i][0] * x[i];
+        for k in 1..BAND.min(i + 1) {
+            y[i] += m[i][k] * x[i - k];
+            y[i - k] += m[i][k] * x[i];
+        }
+    }
+    y
+}
+
+fn dot(a: &[f64], b: &[f64]) -> f64 {
+    a.iter().zip(b).map(|(x, y)| x * y).sum()
+}
+
+fn peak(values: impl Iterator<Item = f64>) -> f64 {
+    values.fold(0.0_f64, |a, b| a.max(b.abs()))
+}
+
+/// 🎯️ The largest load factor within 1e-4 below the smallest critical one, with its Cholesky factor: `ke + load * kh` is positive definite exactly below it, so the bracket cannot settle on a higher mode.
+fn below_critical(ke: &Banded, kh: &Banded) -> Option<Banded> {
+    let largest = peak(kh.iter().flatten().copied());
+    if !(largest > 0.0 && largest.is_finite()) {
+        return None;
+    }
+    let mut below = factor(ke, kh, 0.0)?;
+    let (mut low, mut high) = (0.0, 1e-6 / largest);
+    while let Some(l) = factor(ke, kh, high) {
+        (below, low) = (l, high);
+        high *= 8.0;
+        if high * largest > 1e9 {
+            return None;
+        }
+    }
+    while high - low > 1e-4 * high {
+        let middle = if high < 4.0 * low || low == 0.0 { 0.5 * (low + high) } else { (low * high).sqrt() };
+        match factor(ke, kh, middle) {
+            Some(l) => (below, low) = (l, middle),
+            None => high = middle,
+        }
+    }
+    Some(below)
+}
+
+/// 🌀️ Smallest positive load factor λ such that λ·(M(x), q(x)) buckles; `n_el` elements per beam. The factor is bracketed by the definiteness of the banded stiffness and settled with its mode by [inverse iteration](https://en.wikipedia.org/wiki/Inverse_iteration) and the Rayleigh quotient.
 pub fn mcr_fe(p: &BeamProps, load: &Load, r: &Restraints, n_el: usize) -> Option<McrResult> {
     let nn = n_el + 1;
     let nd = 4 * nn;
     let h = p.l / n_el as f64;
-    let mut ke = vec![vec![0.0; nd]; nd];
-    let mut kh = vec![vec![0.0; nd]; nd];
+    let mut ke: Banded = vec![[0.0; BAND]; nd];
+    let mut kh: Banded = vec![[0.0; BAND]; nd];
     for el in 0..n_el {
         let x0 = el as f64 * h;
         let base = 4 * el;
@@ -148,85 +207,67 @@ pub fn mcr_fe(p: &BeamProps, load: &Load, r: &Restraints, n_el: usize) -> Option
             for a in 0..4 {
                 for b in 0..4 {
                     let (ia, ib) = (base + 4 * (a / 2) + a % 2, base + 4 * (b / 2) + b % 2);
-                    ke[ia][ib] += wgt * p.e * p.iz * d2[a] * d2[b];
-                    ke[ia + 2][ib + 2] += wgt * (p.e * p.iw * d2[a] * d2[b] + p.g * p.it * d1[a] * d1[b] + r.torsional_spring_per_length * n[a] * n[b]);
-                    kh[ia][ib + 2] += -wgt * m * d2[a] * n[b];
-                    kh[ib + 2][ia] += -wgt * m * d2[a] * n[b];
-                    kh[ia + 2][ib + 2] += -wgt * q * load.zg * n[a] * n[b];
+                    add(&mut ke, ia, ib, wgt * p.e * p.iz * d2[a] * d2[b]);
+                    add(&mut ke, ia + 2, ib + 2, wgt * (p.e * p.iw * d2[a] * d2[b] + p.g * p.it * d1[a] * d1[b] + r.torsional_spring_per_length * n[a] * n[b]));
+                    add(&mut kh, ia, ib + 2, -wgt * m * d2[a] * n[b]);
+                    add(&mut kh, ib + 2, ia, -wgt * m * d2[a] * n[b]);
+                    add(&mut kh, ia + 2, ib + 2, -wgt * q * load.zg * n[a] * n[b]);
                 }
             }
         }
     }
+    let station = |x: f64| ((x / h).round() as usize).min(n_el);
     for &(x, k) in &r.lateral_springs {
-        let j = ((x / h).round() as usize).min(n_el);
-        ke[4 * j][4 * j] += k;
+        ke[4 * station(x)][0] += k;
+    }
+    if !ke.iter().chain(&kh).flatten().all(|v| v.is_finite()) {
+        return None;
     }
     let mut fixed = vec![false; nd];
     for s in &r.supports {
-        let j = ((s.x / h).round() as usize).min(n_el);
-        fixed[4 * j] |= s.lateral;
-        fixed[4 * j + 1] |= s.lateral_rotation;
-        fixed[4 * j + 2] |= s.twist;
-        fixed[4 * j + 3] |= s.warping;
+        let j = 4 * station(s.x);
+        fixed[j] |= s.lateral;
+        fixed[j + 1] |= s.lateral_rotation;
+        fixed[j + 2] |= s.twist;
+        fixed[j + 3] |= s.warping;
     }
-    let free: Vec<usize> = (0..nd).filter(|&i| !fixed[i]).collect();
-    let n = free.len();
-    let sub = |m: &Vec<Vec<f64>>| -> Vec<Vec<f64>> { (0..n).map(|i| (0..n).map(|j| m[free[i]][free[j]]).collect()).collect() };
-    let mut kes = sub(&ke);
-    let mut khs = sub(&kh);
-    let d: Vec<f64> = (0..n).map(|i| 1.0 / kes[i][i].max(1e-300).sqrt()).collect();
-    for i in 0..n {
-        for j in 0..n {
-            kes[i][j] *= d[i] * d[j];
-            khs[i][j] *= d[i] * d[j];
-        }
-    }
-    let l = cholesky_solve_lower(&kes)?;
-    let mut y = vec![vec![0.0; n]; n];
-    for c in 0..n {
-        for i in 0..n {
-            let mut s = khs[i][c];
-            for k in 0..i {
-                s -= l[i][k] * y[k][c];
+    for i in 0..nd {
+        for k in 0..BAND.min(i + 1) {
+            if fixed[i] || fixed[i - k] {
+                ke[i][k] = if k == 0 { 1.0 } else { 0.0 };
+                kh[i][k] = 0.0;
             }
-            y[i][c] = s / l[i][i];
         }
     }
-    let mut cmat = vec![vec![0.0; n]; n];
-    for r_ in 0..n {
-        for i in 0..n {
-            let mut s = y[r_][i];
-            for k in 0..i {
-                s -= l[i][k] * cmat[r_][k];
-            }
-            cmat[r_][i] = s / l[i][i];
+    let d: Vec<f64> = ke.iter().map(|row| 1.0 / row[0].max(1e-300).sqrt()).collect();
+    for i in 0..nd {
+        for k in 0..BAND.min(i + 1) {
+            ke[i][k] *= d[i] * d[i - k];
+            kh[i][k] *= d[i] * d[i - k];
         }
     }
-    let sym: Vec<Vec<f64>> = (0..n).map(|i| (0..n).map(|j| 0.5 * (cmat[i][j] + cmat[j][i])).collect()).collect();
-    let scale = sym.iter().flatten().fold(0.0_f64, |a, &b| a.max(b.abs())).max(1e-300);
-    let mut work: Vec<Vec<f64>> = sym.iter().map(|r| r.iter().map(|v| v / scale).collect()).collect();
-    let (vals, vecs) = jacobi(&mut work);
-    let (idx, mu) = vals.iter().enumerate().fold((usize::MAX, 0.0), |acc, (i, &m)| if m * scale < acc.1 { (i, m * scale) } else { acc });
-    if idx == usize::MAX {
+    let l = below_critical(&ke, &kh)?;
+    let mut mode: Vec<f64> = (0..nd).map(|i| if fixed[i] { 0.0 } else { 1.0 + ((7 * i) % 11) as f64 / 11.0 }).collect();
+    let mut lambda = 0.0;
+    for _ in 0..40 {
+        mode = solve(&l, times(&kh, &mode));
+        let largest = peak(mode.iter().copied());
+        mode.iter_mut().for_each(|v| *v /= largest);
+        let next = -dot(&mode, &times(&ke, &mode)) / dot(&mode, &times(&kh, &mode));
+        let settled = (next - lambda).abs() <= 1e-12 * next.abs();
+        lambda = next;
+        if settled {
+            break;
+        }
+    }
+    if !(lambda.is_finite() && lambda > 0.0) {
         return None;
     }
-    let lambda = -1.0 / mu;
-    let mut z = vec![0.0; n];
-    for i in (0..n).rev() {
-        let mut s = vecs[i][idx];
-        for k in (i + 1)..n {
-            s -= l[k][i] * z[k];
-        }
-        z[i] = s / l[i][i];
+    let (mut mode_v, mut mode_phi): (Vec<f64>, Vec<f64>) = (0..nn).map(|j| (mode[4 * j] * d[4 * j], mode[4 * j + 2] * d[4 * j + 2])).unzip();
+    if mode_phi.iter().copied().fold(0.0, |a: f64, b| if b.abs() > a.abs() * (1.0 + 1e-6) { b } else { a }) < 0.0 {
+        mode_v.iter_mut().chain(mode_phi.iter_mut()).for_each(|v| *v = -*v);
     }
-    for i in 0..n {
-        z[i] *= d[i];
-    }
-    let mut full = vec![0.0; nd];
-    for (k, &f) in free.iter().enumerate() {
-        full[f] = z[k];
-    }
-    Some(McrResult { lambda, mode_v: (0..nn).map(|j| full[4 * j]).collect(), mode_phi: (0..nn).map(|j| full[4 * j + 2]).collect(), stations: (0..nn).map(|j| j as f64 * h).collect() })
+    Some(McrResult { lambda, mode_v, mode_phi, stations: (0..nn).map(|j| j as f64 * h).collect() })
 }
 
 /// 🌀️ Equivalent C1 = Mcr,FE/Mcr(C1=1) for the maximum moment of the diagram.

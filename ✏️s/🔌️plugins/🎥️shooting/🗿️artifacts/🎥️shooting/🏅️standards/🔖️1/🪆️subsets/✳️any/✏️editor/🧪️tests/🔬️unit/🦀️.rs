@@ -212,6 +212,28 @@ use crate::{editor::shooting::commands::shot::add_shot, editor::shooting::comman
         shooting_app().await
     }
 
+    /// 🛟️ Restores a document containing the shared occupied identity ranges.
+    pub async fn restore_occupied_ids(app: &mut ShootingApp) {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔣️recovered-identities.json")).unwrap();
+        let mut snapshot = crate::empty_shooting_snapshot();
+        for id in fixture["first"].as_u64().unwrap()..=fixture["last"].as_u64().unwrap() {
+            snapshot.assets.push(crate::ShootingAsset {
+                id: format!("{}{id}", fixture["assetPrefix"].as_str().unwrap()),
+                name: format!("Asset {id}"),
+                url: String::new(),
+                format: "glb".into(),
+                origin: [0.0; 3],
+                orientation: None,
+                scale: None,
+            });
+            snapshot.saved_cameras.push(crate::ShootingSavedCamera { id: format!("{}{id}", fixture["cameraPrefix"].as_str().unwrap()), label: format!("Camera {id}"), camera: crate::ShootingCamera::default() });
+        }
+        snapshot.active_asset_id = snapshot.assets.first().unwrap().id.clone();
+        let files = store::os_store::serialization::ArtifactPackFiles { pack: pack::snapshot::ArtifactPack::encode_pack(&snapshot), spr: Vec::new(), ops: String::new() };
+        artifact_app_laws::load_document(&mut *app.0, &files, &mut artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("restore occupied identities");
+        assert_eq!(app.snapshot().expect("restored snapshot"), snapshot);
+    }
+
     /// 🔁️ A mounted app answers before its retained typed operation has published: drive it home the
     /// way the plugin host's continuation does, fold the settled receipt's effects into the answer and
     /// apply any `LoadDocument` the way the host would.

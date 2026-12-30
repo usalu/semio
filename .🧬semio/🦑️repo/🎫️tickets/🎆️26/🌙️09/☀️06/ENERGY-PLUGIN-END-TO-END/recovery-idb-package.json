@@ -1,0 +1,8 @@
+{
+  "name": "semio-recovery-idb-oracle",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "fake-indexeddb": "6.0.0"
+  }
+}

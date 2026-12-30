@@ -112,3 +112,27 @@ fn every_signature_window_speaks_both_languages_and_raises_no_document_command()
         }
     }
 }
+
+/// 🖱️ The app sends its selection as encoded addresses (`scope:1:…`): the signature windows show the selected member, the member of a selected part and the member of a selected check, and the first member without a selection.
+#[test]
+fn the_signature_windows_follow_a_selection_sent_as_an_encoded_address() {
+    use semio_s_plugin_norm_app_surface::{blocks, check_address, selection_law, viewport3d::picking, NormViewerSurface};
+    use semio_s_plugin_norm_structural_scene::EntityKind;
+    let document = En1999Snapshot::full_showcase();
+    let (first, second) = (document.members[0].id.clone(), document.members.last().expect("a member").id.clone());
+    assert_ne!(first, second);
+    selection_law::settle_viewer::<En1999Viewer>(&document);
+    let report = En1999Viewer::view_report(&document, &semio_s_plugin_norm_compliance::LiveRequest::painting(selection_law::law_view().window_id.as_deref()));
+    let check = report.checks.iter().find(|check| check.subject.entity_id == second && check.status != semio_s_plugin_norm_compliance::CheckStatus::NotApplicable).expect("a check of the last member");
+    let member = |id: &str| (picking::granularity(EntityKind::Member), picking::entity_address(EntityKind::Member, id).expect("address"));
+    let part = (picking::granularity(EntityKind::Support), picking::entity_address(EntityKind::Support, &format!("{second}:support-a")).expect("address"));
+    let picks = [(None, &first), (Some(member(&first)), &first), (Some(member(&second)), &second), (Some(part), &second), (Some((picking::GRANULARITY_CHECK, check_address(&check.id).expect("address"))), &second)];
+    for (pick, expected) in &picks {
+        let picked: Vec<String> = pick.iter().map(|(_, address)| address.clone()).collect();
+        assert!(picked.iter().all(|address| address.starts_with("scope:")), "{pick:?} is no encoded address");
+        for role in [handcrafted::ROLE_ALLOY, handcrafted::ROLE_HAZ, handcrafted::ROLE_BUCKLING] {
+            let text = selection_law::viewer_window::<En1999Viewer>(&document, &blocks::body_key(handcrafted::VARIANT, true, role), &picked);
+            assert!(text.contains(&format!("Member {expected}: ")), "{role} with {pick:?} does not show {expected}: {text}");
+        }
+    }
+}

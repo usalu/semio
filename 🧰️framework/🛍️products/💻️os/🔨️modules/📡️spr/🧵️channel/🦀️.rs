@@ -25,7 +25,7 @@ pub use reply_prefix::{AppFrameReplyPrefix,app_frame_reply_prefix};
 /// `AppFrame::Welcome` handshake entirely — lifecycle now arrives through the reactor ABI's
 /// `Event::InstanceOpen`/`InstanceClose`, so this constant is no longer carried on the wire by any
 /// frame; it exists purely as the drift guard the tests below assert against.
-pub const CHANNEL_VERSION: u32 = 28;
+pub const CHANNEL_VERSION: u32 = 29;
 //#endregion 🔖️Version
 
 //#region 🔖️ChannelHandshake
@@ -54,7 +54,7 @@ pub use wire_entries::{AppDocumentIdentity, ChildHeadPackEntry, ChildPackEntry, 
 
 
 //#region 🔖️DocumentArchive
-pub use semio_os_channel_archive::{archive_decoding,archive_reopen_route,archive_schema};
+pub use semio_os_channel_archive::{archive_decoding,archive_reopen_route,archive_schema,portable};
 pub use semio_os_channel_archive_ingress as archive_ingress;
 pub use archive_schema::{DocumentArchiveArtifactRef,DocumentArchiveOwnerRef,OwnedDocumentMemberPackEntry,DocumentArchivePack,DOCUMENT_ARCHIVE_MAXIMUM_MEMBERS,DOCUMENT_ARCHIVE_MAXIMUM_BYTES,DOCUMENT_ARCHIVE_VERSION,document_archive_extent,record_document_archive_extent, grow_document_archive_extent, limit_document_archive_extent, document_archive_full_percent, admit_document_archive_growth};
 pub use archive_decoding::{decode_document_archive_bytes_controlled,decode_document_archive_head_controlled};
@@ -90,6 +90,8 @@ pub use app_frame::{AppFrame,AppEmitFrameView,AppEmitFrameWireCursor,AppEmitFram
 
 /// 📸️ Bounded wire requests for one exact app-owned head projection capture.
 pub use semio_os_channel_projection as projection;
+
+pub use semio_os_channel_archive::replay_coverage_wire;
 
 #[path = "🗜️codec/🦀️.rs"]
 mod codec;

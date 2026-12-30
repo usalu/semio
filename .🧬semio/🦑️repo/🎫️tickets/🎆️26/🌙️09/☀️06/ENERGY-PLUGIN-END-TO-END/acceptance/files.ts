@@ -56,12 +56,18 @@ export async function fresh(context: Context, locale: "en" | "de" = "en"): Promi
   return loaded && await language(context, locale);
 }
 
+/** 🍔️ Opens an instance-scoped menu-bar trigger. */
+export async function menuTrigger(context: Context, id: string): Promise<boolean> {
+  const trigger = context.page.locator(`button[id^="ui.menuBar."][id$=".${id}"]`).first();
+  return trigger.click({timeout: 8000}).then(() => true, () => false);
+}
+
 /** 🍔️ Opens a menu of the menu bar, through the compact menu on narrow windows, and takes the matching entry. */
 export async function menu(context: Context, id: string, entry: RegExp): Promise<boolean> {
-  if (await context.page.locator('[id="ui.menuBar.compact"]').count()) {
-    await click(context, "ui.menuBar.compact");
+  if (await context.page.locator('button[id^="ui.menuBar."][id$=".compact"]').count()) {
+    if (!await menuTrigger(context, "compact")) return false;
     await context.page.getByRole("menuitem", {name: id === "file" ? /^(File|Datei)/u : new RegExp(id, "iu")}).first().click({timeout: 5000}).catch(() => {});
-  } else if (!await click(context, "ui.menuBar." + id)) return false;
+  } else if (!await menuTrigger(context, id)) return false;
   if (await context.page.getByRole("menuitem", {name: entry}).first().click({timeout: 5000}).then(() => true, () => false)) return true;
   await context.page.keyboard.press("Escape");
   return false;

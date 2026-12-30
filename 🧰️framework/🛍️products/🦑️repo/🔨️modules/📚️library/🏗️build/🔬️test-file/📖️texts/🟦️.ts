@@ -1,6 +1,10 @@
 import {bindCatalogV1,textV1,type TextValuesV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/📖️catalog/🟦️.ts";
 import {repoErrorV1,type RepoErrorCodeV1,type RepoErrorV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/🗣️language/🚨️error/🟦️.ts";
-import texts from "./🔣️.json" with {type:"json"};
+import shared from "./🔣️.json" with {type:"json"};
+import own from "./🕳️no-test/🔣️.json" with {type:"json"};
+
+/** 🧩️ The sentences every program reads and the one of a call that ran no test, which only TypeScript says. */
+const texts={...shared,messages:{...shared.messages,...own.messages}};
 
 /** 📖️ The texts of `repo test-file`: usage, refusals, plan rows, progress lines and verdicts in English and German. */
 export const TEST_FILE_TEXTS_V1=bindCatalogV1("test-file",texts);

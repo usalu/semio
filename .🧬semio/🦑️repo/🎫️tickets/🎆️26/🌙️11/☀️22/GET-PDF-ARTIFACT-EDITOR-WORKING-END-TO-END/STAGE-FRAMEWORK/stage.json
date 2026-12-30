@@ -1,0 +1,17 @@
+{
+ "version": 1,
+ "id": "STAGE-FRAMEWORK",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️pinned-chrome/🟦️.ts": "5c62a3db787136968d17a75e462c6b865ea419f1bef35c88c726fef24e6a5658",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️pinned-chrome/🟦️.tsx": "5c0803e3fdefc2f196f4bc76559e49956221aead9d9f86f79dadfae7a229b1ea",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️pinned-chrome/🗣️labels/🔣️.json": "6be9fc75f58a990597c82eb2e3b1aa858e7a755ba41cc0feba2432b443e8deaf",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️pinned-chrome/🧫️fixtures/🔣️.json": "bb1bc69d5543da4fe50989a64cd414764d8e7a65f173d1b15fd406ebdbaa898a",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧭️pinned-chrome/🧪️tests/🟦️.ts": "70475a637da91b6f77a992135d3f4586a77a0c5c8a7731c5a16bf832599bb602",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx": "7e739315fe0fffe91acf56627c5bf444c88eb546ddcccd4c5631a18b2453afc8",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx": "85b554b77cc8ef4a3c89f5d08889146de79e8c4af6517c7b9e670615b96ff9df",
+  "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🟦️.tsx": "2e9b1bfb9665b01725ba813722f309a9ae9bf9579362f0bf56a5d495216f702d"
+ },
+ "deletes": []
+}

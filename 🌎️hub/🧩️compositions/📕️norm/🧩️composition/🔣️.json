@@ -1,0 +1,110 @@
+{
+  "schema": "semio.norm.composition-owners/v1",
+  "owners": [
+    {
+      "id": "norm-energy",
+      "root": "🧩️extensions/📒️energy",
+      "tags": [
+        "norm",
+        "building-energy"
+      ],
+      "label": {
+        "en": "Norm Energy",
+        "de": "Norm Energie"
+      },
+      "dependencies": [],
+      "families": [
+        "din18599",
+        "din4108",
+        "din16798"
+      ]
+    },
+    {
+      "id": "norm-product-data",
+      "root": "🧩️extensions/📇️product-data",
+      "tags": [
+        "norm",
+        "product-data"
+      ],
+      "label": {
+        "en": "Norm Product Data",
+        "de": "Norm Produktdaten"
+      },
+      "dependencies": [],
+      "families": [
+        "iso16757",
+        "vdi3805"
+      ]
+    },
+    {
+      "id": "norm-eurocode",
+      "root": "🧩️extensions/📗️eurocode",
+      "tags": [
+        "norm",
+        "eurocodes"
+      ],
+      "label": {
+        "en": "Norm Eurocode",
+        "de": "Norm Eurocode"
+      },
+      "dependencies": [],
+      "families": [
+        "en1990",
+        "en1991"
+      ]
+    },
+    {
+      "id": "norm-eurocode-ground",
+      "root": "🧩️extensions/⛰️eurocode-ground",
+      "tags": [
+        "norm",
+        "eurocodes"
+      ],
+      "label": {
+        "en": "Norm Eurocode Ground and Seismic",
+        "de": "Norm Eurocode Baugrund und Erdbeben"
+      },
+      "dependencies": [],
+      "families": [
+        "en1997",
+        "en1998"
+      ]
+    },
+    {
+      "id": "norm-eurocode-structural",
+      "root": "🧩️extensions/📓️eurocode-structural",
+      "tags": [
+        "norm",
+        "eurocodes"
+      ],
+      "label": {
+        "en": "Norm Eurocode Structural",
+        "de": "Norm Eurocode Tragwerk"
+      },
+      "dependencies": [],
+      "families": [
+        "en1992",
+        "en1993",
+        "en1994"
+      ]
+    },
+    {
+      "id": "norm-eurocode-materials",
+      "root": "🧩️extensions/📙️eurocode-materials",
+      "tags": [
+        "norm",
+        "eurocodes"
+      ],
+      "label": {
+        "en": "Norm Eurocode Materials",
+        "de": "Norm Eurocode Werkstoffe"
+      },
+      "dependencies": [],
+      "families": [
+        "en1995",
+        "en1996",
+        "en1999"
+      ]
+    }
+  ]
+}

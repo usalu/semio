@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/document-tank-shell-section/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/document-tank-shell-section/schema.json",
   "title": "DocumentTankShellSection",
   "type": "object",
   "additionalProperties": false,
@@ -15,7 +15,7 @@
     },
     "assessmentId": {
       "type": "string",
-      "minLength": 1,
+      "pattern": "\\S",
       "x-semio-ui": {
         "label": {
           "en": "Assessment",
@@ -39,7 +39,7 @@
       }
     },
     "section": {
-      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/snapshot.json#/$defs/En1998TankShellSection",
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/snapshot.json#/$defs/En1998TankShellSection",
       "x-semio-ui": {
         "label": {
           "en": "Course",

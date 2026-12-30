@@ -1,0 +1,7 @@
+# Candidate custody after the CLI
+
+The native site stages the digest-addressed candidate inside the products image while holding an issued cache store and retained artifact group. The browser-core observations are likewise read from a held artifact group. Those scoped authorities end when the CLI callback exits; the returned JSON contains path, digest and core metadata, not a transferable lease. Normal close releases the borrower and need not immediately detach the mount, but that is not an ongoing retention guarantee.
+
+The official fixed-image retirement API admits an exclusive retirement under its root capability. The image refresh owner can detach and reattach a quiescent mounted image after its exclusive fixed-image lease and process-holder census. Its source is present; this audit did not establish that refresh is currently scheduled for the products image, nor that an idle timer will run during this verification. A plain sidecar process has no repository image lease merely by holding a pathname; transient open descriptors are not continuous custody.
+
+`withRepositoryCacheStoreV1` and `withRepositoryArtifactGroupV1` are existing live, invocation-bound scoped readers, but no public detached CLI pin or receipt-based transfer was found that keeps these exact candidate and core paths across launcher exit. The current sidecar checks the candidate receipt, core extent and digest and remains fail-closed on missing or changed paths. No files or services were changed.

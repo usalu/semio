@@ -1,26 +1,49 @@
 {
- "windowKind": "drawing-composite",
- "actions": ["addLayer", "editSelection", "editPath", "editFill", "exportDocument"],
- "utilities": [
-  {"id": "selectLasso", "allowsActionsWhileActive": true},
-  {"id": "selectDirect", "allowsActionsWhileActive": true},
-  {"id": "editNodes", "allowsActionsWhileActive": true},
-  {"id": "pen", "allowsActionsWhileActive": true},
-  {"id": "pencil", "allowsActionsWhileActive": true},
-  {"id": "brush", "allowsActionsWhileActive": true},
-  {"id": "eraser", "allowsActionsWhileActive": true},
-  {"id": "text", "allowsActionsWhileActive": true},
-  {"id": "shapeRect", "allowsActionsWhileActive": true},
-  {"id": "shapeRoundedRect", "allowsActionsWhileActive": true},
-  {"id": "shapeEllipse", "allowsActionsWhileActive": true},
-  {"id": "shapeLine", "allowsActionsWhileActive": true},
-  {"id": "shapePolygon", "allowsActionsWhileActive": true},
-  {"id": "shapeRegularPolygon", "allowsActionsWhileActive": true},
-  {"id": "shapeStar", "allowsActionsWhileActive": true},
-  {"id": "shapeArc", "allowsActionsWhileActive": true},
-  {"id": "shapeSpiral", "allowsActionsWhileActive": true},
-  {"id": "eyedropper", "allowsActionsWhileActive": true},
-  {"id": "trace", "allowsActionsWhileActive": true},
-  {"id": "transformMove", "allowsActionsWhileActive": true}
- ]
+  "windowKind": "drawing-composite",
+  "actions": [
+    "addLayer",
+    "editSelection",
+    "editPath",
+    "editFill",
+    "exportDocument"
+  ],
+  "utilities": [
+    {
+      "id": "selectLasso",
+      "allowsActionsWhileActive": true
+    },
+    {
+      "id": "selectDirect",
+      "allowsActionsWhileActive": true
+    },
+    {
+      "id": "editNodes",
+      "allowsActionsWhileActive": true
+    },
+    {
+      "id": "eyedropper",
+      "allowsActionsWhileActive": true
+    },
+    {
+      "id": "transformMove",
+      "allowsActionsWhileActive": true
+    }
+  ],
+  "tools": [
+    "pen",
+    "pencil",
+    "brush",
+    "eraser",
+    "text",
+    "shapeRect",
+    "shapeRoundedRect",
+    "shapeEllipse",
+    "shapeLine",
+    "shapePolygon",
+    "shapeRegularPolygon",
+    "shapeStar",
+    "shapeArc",
+    "shapeSpiral",
+    "trace"
+  ]
 }

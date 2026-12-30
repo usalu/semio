@@ -1,0 +1,9 @@
+# Historical proof browser audit
+
+Real headless Chrome via `repo tools exec --light bun -- audit-proof-mobile-performance.ts` and `audit-proof-mobile-register.ts`, with independent fresh contexts against `http://127.0.0.1:6041/?example=demo`. Receipts 20261228T023856622Z-21803-413cbz and 20261228T024008580Z-24492-csdoiz. Measurements are single loopback runs, not network or field performance.
+
+At 1440 × 900: HTTP 200, DOMContentLoaded 54 ms, Reception visible at 2,471 ms, F2 rename field reachable, no page errors. At readiness the three largest reported transfers were NodeGraph Wasm 11,014,940 bytes, Typst fonts 8,757,372 bytes, and JS asset 6,991,011 bytes. Resource Timing is partial at the readiness instant.
+
+At 375 × 812 the application initially shows Adjacency; waiting for Reception in the hidden Register window times out. In a separate fresh context the tab bar appeared at 2,482 ms; clicking Register and pressing F2 reached the Reception rename input at 2,591 ms. Register bounds were x=0, width=375; input bounds x=28.9, width=292.2; document and body scroll widths both equal 375. This checks shell-level width and entry to editing, not all controls or real device behavior. The historical build still displayed the empty-block hint under register rows.
+
+After the loopback proof moved to port 6042, Chrome opened the mobile panel and its App leaf by keyboard in both locales. The toggle is called Panel in each approved locale. The App leaf exposes the example picker and Edit, Review and Report controls with localized names. The panel closes via the same toggle (`20261228T043755566Z-30526-cqaa32`). This historical proof does not expose a Checks tab. Current source places Checks directly in the root mobile tab list, while App remains an independent leaf, confirmed by the new scoped fixture. The real current responsive browser gate is pending its packed release. See [mobile panel label and path](./mobile-panel-label-and-path.md).

@@ -1,5 +1,5 @@
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import{countEventBatchedV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
+import{countEventBatchedV1,foldEventCountsWhenDueV1,readEventCountsV1}from"../../../📈️counter-ledger/🟦️.ts";
 import{REMOTE_CACHE_MISS_REASONS_V1,type RemoteCacheMissReasonV1}from"../../🪦️dropped-keys/🟦️.ts";
 import{CACHE_VOLUME_HEALING_V1 as REMOTE_CACHE_VOLUME_HEALING_V1}from"../🚧️refusal/🟦️.ts";
 
@@ -67,6 +67,14 @@ export function countRemoteCacheClientV1(root:string|undefined,url:string,method
   if(found.reason!==undefined)count(`refused-${found.reason}`);
   if(found.miss!==undefined)count(`ac-miss-${found.miss}`);
  }catch{}
+}
+
+const EVENTS:readonly string[]=[...REMOTE_CACHE_CLIENT_KINDS_V1.flatMap(kind=>REMOTE_CACHE_CLIENT_OUTCOMES_V1.map(outcome=>`${kind}-${outcome}`)),...REMOTE_CACHE_REFUSAL_REASONS_V1.map(reason=>`refused-${reason}`),...REMOTE_CACHE_MISS_REASONS_V1.map(reason=>`ac-miss-${reason}`)];
+
+/** 🗜️ Folds the grown count files of this machine into their numbers, at most every `foldIntervalMilliseconds`: one byte per answer had grown to half a gibibyte per machine in five weeks. The one collector of the machine calls it before it reads.
+ * @see ../../../📈️counter-ledger/🟦️.ts */
+export function foldRemoteCacheClientCountsV1(root:string,now:()=>number=Date.now):void{
+ foldEventCountsWhenDueV1(remoteCacheClientDirectoryV1(root),EVENTS,now);
 }
 
 /** 📖️ The refusals of this machine by reason (every reason of the closed list, `0` when none), over all kinds of requests; the sum equals the `refused` counts of the groups. */

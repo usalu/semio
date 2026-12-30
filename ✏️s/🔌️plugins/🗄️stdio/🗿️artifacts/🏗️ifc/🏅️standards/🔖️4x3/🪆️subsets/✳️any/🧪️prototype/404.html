@@ -17,11 +17,17 @@
   <body>
     <main>
       <h1>Page not found</h1>
-      <a href="/">Open IFC editor</a>
+      <a href="/" data-editor-home>Open IFC editor</a>
       <section lang="de">
         <h2>Seite nicht gefunden</h2>
-        <a href="/">IFC-Editor öffnen</a>
+        <a href="/" data-editor-home>IFC-Editor öffnen</a>
       </section>
     </main>
+    <script>
+      const project = "ifc.semio-tech.com";
+      if (location.hostname.endsWith(".github.io") && location.pathname.split("/", 2)[1] === project) {
+        for (const link of document.querySelectorAll("[data-editor-home]")) link.href = "/" + project + "/";
+      }
+    </script>
   </body>
 </html>

@@ -1,0 +1,32 @@
+[
+  {
+    "name": "forwarded sibling stock",
+    "ledger": 1348017,
+    "limit": 1048576,
+    "local": 0,
+    "demand": 392,
+    "born": 392,
+    "released": 0,
+    "expected": true
+  },
+  {
+    "name": "hard local limit",
+    "ledger": 0,
+    "limit": 100,
+    "local": 90,
+    "demand": 11,
+    "born": 0,
+    "released": 0,
+    "expected": false
+  },
+  {
+    "name": "local release and failed turn",
+    "ledger": 500,
+    "limit": 100,
+    "local": 80,
+    "demand": 0,
+    "born": 5,
+    "released": 20,
+    "expected": true
+  }
+]

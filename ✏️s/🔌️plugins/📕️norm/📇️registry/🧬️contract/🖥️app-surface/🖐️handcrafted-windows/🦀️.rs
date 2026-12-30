@@ -138,8 +138,8 @@ impl StandardWindows {
 //#region 🔖️Render
 impl StandardWindows {
     /// ✅️ The checks window of the read-only viewer: the settled report with the check the view lane selected, without any controller so no row dispatches a command.
-    pub fn render_viewer_checks(report: &PaintedReport, selected: Option<usize>, windows: &TreeWindows<'_>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
-        render_checks_with(report, &ChecksViewState { selected, pending: report.pending(), ..ChecksViewState::default() }, &ChecksWindowSpec::default(), windows, locale)
+    pub fn render_viewer_checks(report: &PaintedReport, selected: Option<usize>, windows: &TreeWindows<'_>, locale: Locale, field_meta: Option<crate::NormFieldMetaFn>) -> UiAssemblyResult<BuiltNode> {
+        render_checks_with(report, &ChecksViewState { selected, pending: report.pending(), ..ChecksViewState::default() }, &ChecksWindowSpec { field_meta, ..ChecksWindowSpec::default() }, windows, locale)
     }
 
     /// 🌲️ The outliner window: entity kinds first (registry order), then every other list of entities of the document, marking the selection the mirror resolved.

@@ -8,4 +8,4 @@ export interface ChangeBeamCrackedLengthFraction {
   newCrackedLengthFraction: number;
 }
 
-export const parseChangeBeamCrackedLengthFraction: NormWireReader<ChangeBeamCrackedLengthFraction> = normWireObject<ChangeBeamCrackedLengthFraction>({ id: normWireRequired(normWireString), newCrackedLengthFraction: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBeamCrackedLengthFraction: NormWireReader<ChangeBeamCrackedLengthFraction> = normWireObject<ChangeBeamCrackedLengthFraction>({ id: normWireRequired(normWireString), newCrackedLengthFraction: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":0.5})) });

@@ -1,0 +1,142 @@
+{
+  "format": "semio.root-rank-identity-cost.v1",
+  "source": "e4eedb829d55",
+  "model": "Conservative address-unique admission and hypothetical occurrence identity; costs are rank traversal only, excluding alias binding/header.",
+  "fanout": 16,
+  "cases": [
+    {
+      "name": "one-leaf-unique-exact",
+      "height": 0,
+      "rank": 0,
+      "rows": [
+        "row-a",
+        "row-b"
+      ],
+      "workGrant": 6,
+      "depthGrant": 1,
+      "expected": {
+        "requiredDepth": 1,
+        "workQuote": 6,
+        "duplicateBacking": false,
+        "strictAddressAdmit": true,
+        "occurrenceDistinct": true,
+        "budgetAdmits": true
+      }
+    },
+    {
+      "name": "one-leaf-duplicate-backing",
+      "height": 0,
+      "rank": 1,
+      "rows": [
+        "row-a",
+        "row-a"
+      ],
+      "workGrant": 6,
+      "depthGrant": 1,
+      "expected": {
+        "requiredDepth": 1,
+        "workQuote": 6,
+        "duplicateBacking": true,
+        "strictAddressAdmit": false,
+        "occurrenceDistinct": true,
+        "budgetAdmits": true
+      }
+    },
+    {
+      "name": "zero-sized-same-address",
+      "height": 0,
+      "rank": 0,
+      "rows": [
+        "zst-address",
+        "zst-address"
+      ],
+      "workGrant": 6,
+      "depthGrant": 1,
+      "expected": {
+        "requiredDepth": 1,
+        "workQuote": 6,
+        "duplicateBacking": true,
+        "strictAddressAdmit": false,
+        "occurrenceDistinct": true,
+        "budgetAdmits": true
+      }
+    },
+    {
+      "name": "multilevel-duplicate-backing",
+      "height": 2,
+      "rank": 1,
+      "rows": [
+        "row-a",
+        "row-a",
+        "row-b"
+      ],
+      "workGrant": 38,
+      "depthGrant": 3,
+      "expected": {
+        "requiredDepth": 3,
+        "workQuote": 38,
+        "duplicateBacking": true,
+        "strictAddressAdmit": false,
+        "occurrenceDistinct": true,
+        "budgetAdmits": true
+      }
+    },
+    {
+      "name": "multilevel-depth-one-short",
+      "height": 2,
+      "rank": 1,
+      "rows": [
+        "row-a",
+        "row-b"
+      ],
+      "workGrant": 38,
+      "depthGrant": 2,
+      "expected": {
+        "requiredDepth": 3,
+        "workQuote": 38,
+        "duplicateBacking": false,
+        "strictAddressAdmit": true,
+        "occurrenceDistinct": true,
+        "budgetAdmits": false
+      }
+    },
+    {
+      "name": "multilevel-work-one-short",
+      "height": 2,
+      "rank": 1,
+      "rows": [
+        "row-a",
+        "row-b"
+      ],
+      "workGrant": 37,
+      "depthGrant": 3,
+      "expected": {
+        "requiredDepth": 3,
+        "workQuote": 38,
+        "duplicateBacking": false,
+        "strictAddressAdmit": true,
+        "occurrenceDistinct": true,
+        "budgetAdmits": false
+      }
+    },
+    {
+      "name": "out-of-range",
+      "height": 0,
+      "rank": 2,
+      "rows": [
+        "row-a",
+        "row-b"
+      ],
+      "workGrant": 6,
+      "depthGrant": 1,
+      "expected": {
+        "requiredDepth": 1,
+        "workQuote": 6,
+        "duplicateBacking": false,
+        "strictAddressAdmit": false,
+        "occurrenceDistinct": false,
+        "budgetAdmits": false
+      }
+    }
+  ]
+}

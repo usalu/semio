@@ -7,9 +7,10 @@ use crate::viewport3d::picking::{resolve, PickTarget};
 use crate::viewport3d::pose::{add, mul, v3, V3};
 use semio_s_plugin_norm_structural_scene::{EntityKind, Handle, HandleKind, StructuralScene, Vec3};
 use crate::accessibility::{resolve_variant, A11yPrefs};
+use crate::accessibility::published_nodes::{rest_parameter, rest_parameter_of};
 use crate::{DragPreview, GhostSource, LaneFrame, PeerLane};
 use semio_s_plugin_norm_structural_scene::colour_maps::Variant;
-use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone, WORLD3D_ANNOTATIONS_MAX};
+use semio_plugin::{World3dAnnotation, World3dAnnotationLayer, World3dMarker, World3dMarkerShape, World3dText, World3dTone};
 
 /// 🏷️ English and German name of an entity kind for the insert ghost.
 pub fn kind_name(kind: EntityKind) -> (&'static str, &'static str) {
@@ -132,16 +133,17 @@ pub fn peer_marks(scene: &StructuralScene, peer: &PeerLane) -> Vec<World3dAnnota
 pub fn apply(mut lowered: LoweredViewport, scene: &StructuralScene, lanes: &LaneOverlays) -> LoweredViewport {
     let (handles, peer_handles, frame) = (&lanes.handles[..], &lanes.peer_handles[..], &lanes.frame);
     let dragging = frame.transient.drag.as_ref().map(|d| d.handle.as_str());
-    let mut items = lowered.annotations.take().map_or_else(Vec::new, |layer| layer.items);
-    items.extend(grips(handles, &GripView { dragging, focused: lanes.focused.as_deref(), prefs: lanes.prefs }));
-    items.extend(dimension_entry(handles, frame));
-    items.extend(peer_drags(peer_handles, frame));
-    items.extend(frame.transient.ghost.as_ref().and_then(|g| match &g.source {
+    let labels = lowered.annotations.take().map_or_else(Vec::new, |layer| layer.items);
+    let mut live = Vec::new();
+    live.extend(grips(handles, &GripView { dragging, focused: lanes.focused.as_deref(), prefs: lanes.prefs }));
+    live.extend(dimension_entry(handles, frame));
+    live.extend(peer_drags(peer_handles, frame));
+    live.extend(frame.transient.ghost.as_ref().and_then(|g| match &g.source {
         GhostSource::Insert { kind, at, .. } => Some(insert_ghost(*kind, at)),
         _ => None,
     }));
-    items.extend(frame.peers.iter().flat_map(|peer| peer_marks(scene, peer)));
-    items.truncate(WORLD3D_ANNOTATIONS_MAX);
+    live.extend(frame.peers.iter().flat_map(|peer| peer_marks(scene, peer)));
+    let items = crate::viewport3d::overlays::fit(labels, live, v3(&scene.bounds.max));
     lowered.annotations = (!items.is_empty()).then(|| World3dAnnotationLayer::new(items).titled(World3dText::new("Annotations", "Beschriftungen")));
     lowered
 }
@@ -155,12 +157,27 @@ pub struct LaneOverlays {
     pub frame: LaneFrame,
     pub focused: Option<String>,
     pub prefs: A11yPrefs,
+    pub rest: std::collections::BTreeMap<String, f64>,
 }
 
 impl LaneOverlays {
     /// 🫧️ The overlays of a paint of the artifact `domain`: the lane frame, the grip that has the keyboard (the grip-focus registry the shell hook writes) and the accessibility preferences the shell last reported for the platform; the grips of the selection are filled in by the window.
     pub fn of_frame(frame: &LaneFrame, domain: &str) -> Self {
         Self { frame: frame.clone(), focused: crate::focused_grip(domain), prefs: crate::platform_a11y_prefs(), ..Self::default() }
+    }
+
+    /// 📌️ Rests every grip of the selection at the value `document` holds for the leaf it writes first, see [`rest_parameter_of`].
+    pub fn resting<D: semio_framework_value::ToValue>(mut self, document: &D) -> Self {
+        if !self.handles.is_empty() {
+            let tree = document.to_value();
+            self.rest = self.handles.iter().map(|handle| (handle.id.clone(), rest_parameter_of(handle, handle.writes.first().and_then(|binding| crate::get_value_at_path(&tree, &binding.path).ok())))).collect();
+        }
+        self
+    }
+
+    /// 📌️ The parameter `handle` rests at in this paint; a handle that was not rested against a document rests where it is drawn.
+    pub fn rest_of(&self, handle: &Handle) -> f64 {
+        self.rest.get(&handle.id).copied().unwrap_or_else(|| rest_parameter(handle))
     }
 }
 

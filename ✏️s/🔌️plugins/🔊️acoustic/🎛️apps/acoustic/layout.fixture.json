@@ -1,0 +1,9 @@
+{
+  "languages": ["en", "de"],
+  "widths": [320, 768, 1152, 1440],
+  "height": 720,
+  "flush": [".layout", ".main", ".actions", ".tabs", ".metrics", ".grid3", ".coverage-controls", ".coverage-grid", ".arrival-transport", ".profile-bands"],
+  "scroll": [".actions", ".tabs", ".coverage-controls"],
+  "fold": ["presets", "dimensions", "surfaces"],
+  "panes": [".layout > .sidebar", ".layout > .main"]
+}

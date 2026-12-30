@@ -1,0 +1,5 @@
+# Archive load size owner
+
+The hub document backbone invokes `validateArchiveSizeV1` before keyboard handoff, load gating and the document archive load. Its imported sibling was absent. The restored owner delegates to the canonical `archiveExcessV1` with `DOCUMENT_ARCHIVE_MAXIMUM_BYTES`, retaining encoded total and member limits. It throws before a load can alter the prior document.
+
+The neutral cases cover a valid small archive, an encoded archive exactly at the document maximum, one byte beyond, and a member one byte beyond its maximum. The test compares the result to an Ajv independent limit oracle, and checks the length helper against actual encoded small archive bytes. It constructs large logical archives by reusing 4 MiB views. Before restoration, the import failed (`20261228T124110495Z-13792-dg2ie4`); afterward the focused test passed 11 assertions (`20261228T124126249Z-14394-ydx3wl`) and the real consumer imported (`20261228T124136750Z-14715-rtq2j4`). No full browser or load operation was executed.

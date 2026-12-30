@@ -1,0 +1,9 @@
+# Retained Key Recovery
+
+The list preflight now retains independent left and right byte cursors and charges one scan turn per cursor advancement. Composite text keys encode an eight-byte big-endian first-field byte length and then both UTF-8 fields. A cursor advances at most one text chunk on each call, and the same pair encoding supplies synchronous and incremental reads. The PagedUtf8 implementation uses the incremental reader. Row and pair macros delegate to the retained owner.
+
+Neutral vectors cover empty pairs, ambiguous partitions and multibyte text. Python's SQLite hex encoding independently validated all four vectors in run 20261220T185446572Z-47190-sb6q5c. A Rust fixture consumes the same vectors. Its native compiler verdict remains pending under the parent admission. Puzzle row integrations and actual shared-root exports are being coordinated separately.
+
+The key fixture now runs as the independent Cargo integration target `retained-key-bytes` in package `semio-framework-replication-retained`. It selects `pair_vectors_and_incremental_chunk_steps` and `paged_keys_advance_one_chunk_at_a_time`, reading the public retained API and the same neutral vectors. Target path and vectors were checked in `20261220T190012485Z-61787-6uk8ys`. Native results remain pending.
+
+Base bca85 found two compiler E0308 errors in scan commit transitions that still assigned integer zero to the new comparison owner. Both transitions now use `KeyComparison::default()`, clearing the byte offset, both text cursors and the staged byte. The SQLite-backed audit failed before the repair and verified all six transitions afterward (`20261220T190720016Z-76515-sr0jay`, `20261220T190730072Z-76824-1i7zwc`). The independent pair-vector oracle passed again (`20261220T190730053Z-76823-q9gez7`). A fresh native compiler result is pending.

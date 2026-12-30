@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Carrier probe parent selection",
+  "type": "object",
+  "required": [
+    "choicesMiB",
+    "cases"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "choicesMiB": {
+      "const": [
+        4096,
+        2560
+      ]
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "reachableMiB",
+          "carriedMiB"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "reachableMiB": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "carriedMiB": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "enum": [
+                  4096,
+                  2560
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

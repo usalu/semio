@@ -181,14 +181,15 @@ pub fn entity_dependencies(document: &model::En1993Snapshot, id: &str) -> Vec<St
     out.extend(d.weld_groups.iter().filter(|e| e.id == base).map(|e| e.member_id.clone()));
     out.extend(d.hollow_joints.iter().filter(|e| e.id == base).map(|e| e.member_id.clone()));
     out.extend(d.joint_rows.iter().filter(|e| e.id == base).map(|e| e.joint_id.clone()));
+    for joint in d.joint_rows.iter().filter(|e| e.id == base).filter_map(|row| d.joints.iter().find(|j| j.id == row.joint_id)) {
+        out.insert(joint.member_id.clone());
+        out.extend(d.members.iter().filter(|m| m.id == joint.member_id).map(|m| m.section_id.clone()));
+    }
     out.extend(d.joint_rows.iter().filter(|e| e.joint_id == base).map(|e| e.id.clone()));
     out.extend(d.joint_plates.iter().filter(|e| e.id == base).map(|e| e.joint_id.clone()));
     out.extend(d.joint_plates.iter().filter(|e| e.joint_id == base).map(|e| e.id.clone()));
     out.extend(d.foundation_blocks.iter().filter(|e| e.id == base).map(|e| e.joint_id.clone()));
     out.extend(d.foundation_blocks.iter().filter(|e| e.joint_id == base).map(|e| e.id.clone()));
-    if d.materials.iter().any(|e| e.id == base) {
-        out.extend(d.members.iter().filter(|m| m.material_id == base || m.web_material_id == base).map(|m| m.id.clone()));
-    }
     if d.load_cases.iter().any(|e| e.id == base) {
         out.extend(d.member_actions.iter().filter(|a| a.load_case_id == base).flat_map(|a| [a.id.clone(), a.member_id.clone()]));
     }
@@ -383,6 +384,17 @@ fn owner_ref(collection: &str, id: &str) -> EntityRef {
     entity_ref(kind, id, collection)
 }
 
+/// 🔩️ The most bolts, screws or force arrows of one group the scene draws; the checks use the entered count.
+pub const BOLTS_DRAWN: usize = 100;
+
+/// ✂️ The sentence about pieces a drawing leaves out: `count` exist, at most `drawn` are drawn; empty when all are.
+pub fn left_out(count: usize, drawn: usize, pieces: (&str, &str)) -> (String, String) {
+    if count <= drawn {
+        return (String::new(), String::new());
+    }
+    (format!("; only {drawn} of {count} {} drawn", pieces.0), format!("; nur {drawn} von {count} {} gezeichnet", pieces.1))
+}
+
 /// 🗂️ The ids of every collection of the document, in outliner order; the single enumeration behind [`entities_of`].
 fn rows_of(d: &model::En1993Snapshot) -> [(&'static str, Vec<&str>); 34] {
     [
@@ -441,17 +453,17 @@ pub fn layout_stamps(document: &model::En1993Snapshot, layout: &Layout) -> std::
     members.chain(rows).chain(actions).collect()
 }
 
-/// 🏁️ The global parts of the merged scene: used layers, the utilisation and role legends, the description and the buckling-mode track.
+/// 🏁️ The global parts of the merged scene: used layers, the utilisation legend, the role legend where a role is drawn, the description and the buckling-mode track.
 pub fn finish(scene: &mut StructuralScene, description: LocalizedCopy) {
     let used = projection_kit::legends::used_layers(&scene.entities, &scene.annotations, LAYER_ANNOTATIONS);
     let roles = role_legend(&scene.entities);
     let cases = case_layers(&scene.entities);
     let table: Vec<(&str, &str, &str)> = LAYERS.iter().copied().chain(cases.iter().map(|(id, en, de)| (id.as_str(), en.as_str(), de.as_str()))).collect();
     scene.layers = projection_kit::legends::layers(&table, &used, &[]);
-    scene.legends = vec![
-        projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung")),
-        Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } },
-    ];
+    scene.legends = vec![projection_kit::legends::utilisation_legend(loc("Utilisation", "Ausnutzung"))];
+    if !roles.is_empty() {
+        scene.legends.push(Legend { id: "roles".into(), title: loc("Materials", "Werkstoffe"), scale: LegendScale::Roles { entries: roles } });
+    }
     scene.legends.extend(field_legends(&scene.entities));
     scene.description = description;
     super::tracks::finish(scene);
@@ -731,6 +743,16 @@ pub fn route_of(document: &model::En1993Snapshot, check: &norm::CheckResult) -> 
 /// 🎯️ The row to select and frame for the check `check_id` of `report`, resolved through [`owner_entity`].
 pub fn focus_of_outcome(document: &model::En1993Snapshot, report: &norm::CheckReport, check_id: &str) -> Option<String> {
     projection_kit::check_with(report, check_id).and_then(|check| owner_entity(document, check))
+}
+
+/// 🎨️ The tone of a drawing governed by `check`: its status decides ([`verdict_tone`]), not the larger of its utilisation and the drawn ratio `own`; neutral without a check, because a ratio alone is no verdict.
+pub fn governed_tone(check: Option<&norm::CheckResult>, own: f64) -> Tone {
+    check.map_or(Tone::Neutral, |c| verdict_tone(c.status, own.max(c.utilization)))
+}
+
+/// 🎨️ The tone of one sample of `check` with the ratio `own`, for example one buckling axis ([`part_tone`]); neutral without a check.
+pub fn sample_tone(check: Option<&norm::CheckResult>, own: f64) -> Tone {
+    check.map_or(Tone::Neutral, |c| part_tone(c.status, own))
 }
 
 /// 📶️ The governing binding among the checks owned by the row `id` whose id starts with any of `prefixes` (every owned check when empty).

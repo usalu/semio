@@ -1,14 +1,28 @@
 //! 🧭️ The `setField` / `insertItem` / `removeItem` / `applyRemedy` vocabulary of the EN1998 editor: which value-tree path raises which concrete kind.
 
 use crate::En1998Mutation;
-use semio_s_artifact_norm_en1998_model::En1998Snapshot;
-use semio_s_plugin_norm_app_surface::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldRule};
+use semio_s_artifact_norm_en1998_model::{zero_paths, En1998Snapshot};
+use semio_s_artifact_norm_en1998_mut_buildings_site::{change_stated_zero::ChangeStatedZero, remove_stated_zero::RemoveStatedZero, BuildingsSiteMutation};
+use semio_s_plugin_norm_compliance::{stated_entry, statement_edit, AnnexChoice, StatementEdit, STATED_ZERO_FIELD};
+use semio_s_plugin_norm_app_surface_live_core::{IdRemoval, InsertItemRule, NormEdit, NormEditRules, RemoveItemRule, SelectorKey, SetFieldArgument, SetFieldArgumentSource, SetFieldRule};
 
 /// 📚 Every path an EN1998 editor edit resolves, one rule per kind that sets, inserts or removes through it.
 pub const EDIT_RULES: NormEditRules = NormEditRules {
-    set_field_arguments: &[],
+    set_field_arguments: &[
+        SetFieldArgument { path: "tankShellAssessments[].tankId", kind: "record-tank-shell-basis", argument: "scope", source: SetFieldArgumentSource::Sibling("scope") },
+        SetFieldArgument { path: "tankShellAssessments[].tankId", kind: "record-tank-shell-basis", argument: "heightM", source: SetFieldArgumentSource::Sibling("heightM") },
+        SetFieldArgument { path: "tankShellAssessments[].scope", kind: "record-tank-shell-basis", argument: "tankId", source: SetFieldArgumentSource::Sibling("tankId") },
+        SetFieldArgument { path: "tankShellAssessments[].scope", kind: "record-tank-shell-basis", argument: "heightM", source: SetFieldArgumentSource::Sibling("heightM") },
+        SetFieldArgument { path: "tankShellAssessments[].heightM", kind: "record-tank-shell-basis", argument: "tankId", source: SetFieldArgumentSource::Sibling("tankId") },
+        SetFieldArgument { path: "tankShellAssessments[].heightM", kind: "record-tank-shell-basis", argument: "scope", source: SetFieldArgumentSource::Sibling("scope") },
+    ],
     move_item: &[],
     set_field: &[
+        SetFieldRule { path: "tankShellAssessments[].tankId", kind: "record-tank-shell-basis", selectors: &[SelectorKey::Id("assessmentId")], value: "tankId" },
+        SetFieldRule { path: "tankShellAssessments[].scope", kind: "record-tank-shell-basis", selectors: &[SelectorKey::Id("assessmentId")], value: "scope" },
+        SetFieldRule { path: "tankShellAssessments[].heightM", kind: "record-tank-shell-basis", selectors: &[SelectorKey::Id("assessmentId")], value: "heightM" },
+        SetFieldRule { path: "tankShellAssessments[].sections[]", kind: "document-tank-shell-section", selectors: &[SelectorKey::Id("assessmentId"), SelectorKey::Implied], value: "section" },
+        SetFieldRule { path: "tankShellAssessments[].rosterSource", kind: "record-tank-shell-roster-evidence", selectors: &[SelectorKey::Id("assessmentId")], value: "source" },
         SetFieldRule { path: "towers[].mRdNm", kind: "change-tower-m-rd-nm", selectors: &[SelectorKey::Id("id")], value: "newMRdNm" },
         SetFieldRule { path: "buildings[].storeys[].permanentGkN", kind: "change-storey-permanent-gk-n", selectors: &[SelectorKey::Id("buildingId"), SelectorKey::Id("id")], value: "newPermanentGkN" },
         SetFieldRule { path: "buildings[].members[].detailingCompatibleWithQ", kind: "change-member-detailing", selectors: &[SelectorKey::Id("buildingId"), SelectorKey::Id("id")], value: "newDetailingCompatibleWithQ" },
@@ -56,6 +70,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "joints[].yM", kind: "change-joint-ym", selectors: &[SelectorKey::Id("id")], value: "newYM" },
         SetFieldRule { path: "bearings[].stiffnessNPerM", kind: "change-bearing-stiffness-n-per-m", selectors: &[SelectorKey::Id("id")], value: "newStiffnessNPerM" },
         SetFieldRule { path: "bearings[].dRdM", kind: "change-bearing-d-rd-m", selectors: &[SelectorKey::Id("id")], value: "newDRdM" },
+        SetFieldRule { path: "bearings[].offsetDisplacementM", kind: "change-bearing-offset-m", selectors: &[SelectorKey::Id("id")], value: "newOffsetDisplacementM" },
         SetFieldRule { path: "bearings[].seatLengthM", kind: "change-bearing-seat-length-m", selectors: &[SelectorKey::Id("id")], value: "newSeatLengthM" },
         SetFieldRule { path: "joints[].columnMomentRdNm", kind: "change-joint-column-moment-rd-nm", selectors: &[SelectorKey::Id("id")], value: "newColumnMomentRdNm" },
         SetFieldRule { path: "joints[].beamMomentRdNm", kind: "change-joint-beam-moment-rd-nm", selectors: &[SelectorKey::Id("id")], value: "newBeamMomentRdNm" },
@@ -142,12 +157,15 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "buildings[].setbackRatio", kind: "change-building-setback-ratio", selectors: &[SelectorKey::Id("id")], value: "newSetbackRatio" },
         SetFieldRule { path: "buildings[].storeyStiffnessRatio", kind: "change-building-storey-stiffness-ratio", selectors: &[SelectorKey::Id("id")], value: "newStoreyStiffnessRatio" },
         SetFieldRule { path: "buildings[].storeyStiffnessBasis", kind: "change-building-storey-stiffness-basis", selectors: &[SelectorKey::Id("id")], value: "newStoreyStiffnessBasis" },
+        SetFieldRule { path: "buildings[].analysisMethod", kind: "change-building-analysis-method", selectors: &[SelectorKey::Id("id")], value: "newAnalysisMethod" },
+        SetFieldRule { path: "buildings[].structuralModel", kind: "change-building-structural-model", selectors: &[SelectorKey::Id("id")], value: "newStructuralModel" },
         SetFieldRule { path: "buildings[].planEnvelopeGapRatio", kind: "change-building-plan-env-gap-ratio", selectors: &[SelectorKey::Id("id")], value: "newPlanEnvelopeGapRatio" },
         SetFieldRule { path: "buildings[].jointGapM", kind: "change-building-joint-gap-m", selectors: &[SelectorKey::Id("id")], value: "newJointGapM" },
         SetFieldRule { path: "buildings[].nonstructuralWeightN", kind: "change-building-ns-weight-n", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralWeightN" },
         SetFieldRule { path: "buildings[].nonstructuralHeightM", kind: "change-building-ns-height-m", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralHeightM" },
         SetFieldRule { path: "buildings[].nonstructuralPeriodS", kind: "change-building-ns-period-s", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralPeriodS" },
         SetFieldRule { path: "buildings[].nonstructuralQ", kind: "change-building-ns-q", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralQ" },
+        SetFieldRule { path: "buildings[].nonstructuralGammaA", kind: "change-building-ns-gamma-a", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralGammaA" },
         SetFieldRule { path: "buildings[].nonstructuralResistanceN", kind: "change-building-ns-resistance-n", selectors: &[SelectorKey::Id("id")], value: "newNonstructuralResistanceN" },
         SetFieldRule { path: "buildings[].columnMomentSumNm", kind: "change-building-col-moment-sum-nm", selectors: &[SelectorKey::Id("id")], value: "newColumnMomentSumNm" },
         SetFieldRule { path: "buildings[].beamMomentSumNm", kind: "change-building-beam-moment-sum-nm", selectors: &[SelectorKey::Id("id")], value: "newBeamMomentSumNm" },
@@ -173,7 +191,9 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "bridges[].deckEiNm2", kind: "change-bridge-deck-ei-nm2", selectors: &[SelectorKey::Id("id")], value: "newDeckEiNm2" },
         SetFieldRule { path: "assessments[].chordRotationDemandRad", kind: "change-assessment-chord-demand-rad", selectors: &[SelectorKey::Id("id")], value: "newChordRotationDemandRad" },
         SetFieldRule { path: "assessments[].chordRotationYieldRad", kind: "change-assessment-chord-yield-rad", selectors: &[SelectorKey::Id("id")], value: "newChordRotationYieldRad" },
+        SetFieldRule { path: "assessments[].retrofitChordRotationYieldRad", kind: "change-assessment-retrofit-yield-rad", selectors: &[SelectorKey::Id("id")], value: "newRetrofitChordRotationYieldRad" },
         SetFieldRule { path: "assessments[].chordRotationUltimateRad", kind: "change-assessment-chord-ult-rad", selectors: &[SelectorKey::Id("id")], value: "newChordRotationUltimateRad" },
+        SetFieldRule { path: "assessments[].retrofitChordRotationUltimateRad", kind: "change-assessment-retrofit-ult-rad", selectors: &[SelectorKey::Id("id")], value: "newRetrofitChordRotationUltimateRad" },
         SetFieldRule { path: "towers[].eiNm2", kind: "change-tower-ei-nm2", selectors: &[SelectorKey::Id("id")], value: "newEiNm2" },
         SetFieldRule { path: "foundations[].liqN160", kind: "change-foundation-liq-n160", selectors: &[SelectorKey::Id("id")], value: "newLiqN160" },
         SetFieldRule { path: "foundations[].liqFinesPercent", kind: "change-foundation-liq-fines-percent", selectors: &[SelectorKey::Id("id")], value: "newLiqFinesPercent" },
@@ -224,12 +244,13 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "bridges[].periodRatio", kind: "change-bridge-period-ratio", selectors: &[SelectorKey::Id("id")], value: "newPeriodRatio" },
         SetFieldRule { path: "bridges[].fundamentalPeriodS", kind: "change-bridge-fundamental-period-s", selectors: &[SelectorKey::Id("id")], value: "newFundamentalPeriodS" },
         SetFieldRule { path: "bridges[].bearingDRdM", kind: "change-bridge-bearing-d-rd-m", selectors: &[SelectorKey::Id("id")], value: "newBearingDRdM" },
+        SetFieldRule { path: "bridges[].bearingOffsetDisplacementM", kind: "change-bridge-bearing-offset-m", selectors: &[SelectorKey::Id("id")], value: "newBearingOffsetDisplacementM" },
         SetFieldRule { path: "bridges[].permanentGkN", kind: "change-bridge-permanent-gk-n", selectors: &[SelectorKey::Id("id")], value: "newPermanentGkN" },
-        SetFieldRule { path: "bridges[].correlatedOccupancy", kind: "change-bridge-correlated-occupancy", selectors: &[SelectorKey::Id("id")], value: "newCorrelatedOccupancy" },
         SetFieldRule { path: "assessments[].knowledgeLevel", kind: "change-assessment-knowledge-level", selectors: &[SelectorKey::Id("id")], value: "newKnowledgeLevel" },
         SetFieldRule { path: "assessments[].limitState", kind: "change-assessment-limit-state", selectors: &[SelectorKey::Id("id")], value: "newLimitState" },
         SetFieldRule { path: "assessments[].analysisMethod", kind: "change-assessment-analysis-method", selectors: &[SelectorKey::Id("id")], value: "newAnalysisMethodChoice" },
         SetFieldRule { path: "assessments[].supportedBuildingId", kind: "change-assessment-supported-building-id", selectors: &[SelectorKey::Id("id")], value: "newSupportedBuildingId" },
+        SetFieldRule { path: "assessments[].retrofitCapacitySource", kind: "change-assessment-retrofit-source", selectors: &[SelectorKey::Id("id")], value: "newRetrofitCapacitySource" },
         SetFieldRule { path: "assessments[].gammaEl", kind: "change-assessment-gamma-el", selectors: &[SelectorKey::Id("id")], value: "newGammaEl" },
         SetFieldRule { path: "towers[].heightM", kind: "change-tower-height-m", selectors: &[SelectorKey::Id("id")], value: "newHeightM" },
         SetFieldRule { path: "towers[].isChimney", kind: "change-tower-is-chimney", selectors: &[SelectorKey::Id("id")], value: "newIsChimney" },
@@ -255,6 +276,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "foundations[].supportedBuildingId", kind: "change-foundation-supported-building-id", selectors: &[SelectorKey::Id("id")], value: "newSupportedBuildingId" },
         SetFieldRule { path: "tieBeams[].foundationBId", kind: "change-tie-beam-foundation-b-id", selectors: &[SelectorKey::Id("id")], value: "newFoundationBId" },
         SetFieldRule { path: "tieBeams[].foundationAId", kind: "change-tie-beam-foundation-a-id", selectors: &[SelectorKey::Id("id")], value: "newFoundationAId" },
+        SetFieldRule { path: "tieBeams[].displacementLimitSource", kind: "change-tie-beam-displacement-limit-source", selectors: &[SelectorKey::Id("id")], value: "newDisplacementLimitSource" },
         SetFieldRule { path: "slopes[].governingLayerId", kind: "change-seismic-slope-governing-layer-id", selectors: &[SelectorKey::Id("id")], value: "newGoverningLayerId" },
         SetFieldRule { path: "foundations[].areaM2", kind: "change-foundation-area-m2", selectors: &[SelectorKey::Id("id")], value: "newAreaM2" },
         SetFieldRule { path: "foundations[].pRdPa", kind: "change-foundation-p-rd-pa", selectors: &[SelectorKey::Id("id")], value: "newPRdPa" },
@@ -283,6 +305,7 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "isolationSystems[].stiffnessNPerM", kind: "change-isolation-system-stiffness-n-per-m", selectors: &[SelectorKey::Id("id")], value: "newStiffnessNPerM" },
         SetFieldRule { path: "isolationSystems[].yieldDisplacementM", kind: "change-isolation-system-yield-displacement-m", selectors: &[SelectorKey::Id("id")], value: "newYieldDisplacementM" },
         SetFieldRule { path: "isolationSystems[].capacityM", kind: "change-isolation-system-capacity-m", selectors: &[SelectorKey::Id("id")], value: "newCapacityM" },
+        SetFieldRule { path: "isolationSystems[].offsetDisplacementM", kind: "change-isolation-system-offset-m", selectors: &[SelectorKey::Id("id")], value: "newOffsetDisplacementM" },
         SetFieldRule { path: "pierBases[].bridgeId", kind: "change-pier-base-bridge-id", selectors: &[SelectorKey::Id("id")], value: "newBridgeId" },
         SetFieldRule { path: "pierBases[].pierId", kind: "change-pier-base-pier-id", selectors: &[SelectorKey::Id("id")], value: "newPierId" },
         SetFieldRule { path: "pierBases[].radiusM", kind: "change-pier-base-radius-m", selectors: &[SelectorKey::Id("id")], value: "newRadiusM" },
@@ -325,6 +348,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
         SetFieldRule { path: "cases[].texts[].value", kind: "change-case-text", selectors: &[SelectorKey::Id("caseId"), SelectorKey::Id("key")], value: "value" },
     ],
     insert_item: &[
+        InsertItemRule { path: "tankShellAssessments", kind: "open-tank-shell-assessment", selectors: &[], index: "index", item: "assessment" },
+        InsertItemRule { path: "tankShellAssessments[].sections", kind: "document-tank-shell-section", selectors: &[SelectorKey::Id("assessmentId")], index: "index", item: "section" },
         InsertItemRule { path: "buildings", kind: "insert-building", selectors: &[], index: "index", item: "building" },
         InsertItemRule { path: "bridges", kind: "insert-bridge", selectors: &[], index: "index", item: "bridge" },
         InsertItemRule { path: "assessments", kind: "insert-assessment", selectors: &[], index: "index", item: "assessment" },
@@ -359,6 +384,8 @@ pub const EDIT_RULES: NormEditRules = NormEditRules {
 
 /// 🆔️ Every collection of this family removed by row id, never by position.
 pub const ID_REMOVALS: &[IdRemoval] = &[
+        IdRemoval { path: "tankShellAssessments", kind: "withdraw-tank-shell-assessment", selectors: &[], id: "assessmentId" },
+        IdRemoval { path: "tankShellAssessments[].sections", kind: "withdraw-tank-shell-section", selectors: &[SelectorKey::Id("assessmentId")], id: "sectionId" },
         IdRemoval { path: "cases", kind: "remove-case", selectors: &[], id: "id" },
         IdRemoval { path: "assessments", kind: "remove-assessment", selectors: &[], id: "id" },
         IdRemoval { path: "bridges", kind: "remove-bridge", selectors: &[], id: "id" },
@@ -388,7 +415,67 @@ pub const ID_REMOVALS: &[IdRemoval] = &[
         IdRemoval { path: "placements", kind: "remove-placement", selectors: &[], id: "id" },
 ];
 
-/// 🎯️ Resolves an editor edit into concrete kind mutations: row-id removals by [`ID_REMOVALS`], every other path through [`EDIT_RULES`].
+/// 0️⃣ States that the 0 of an entry is meant (`<entry>.statedZero` set to the reason), or withdraws the statement (blank text, null, or its row in `statedZeros` removed); `None` when `edit` is about something else.
+fn resolve_statement(document: &En1998Snapshot, edit: &NormEdit) -> Option<Result<En1998Mutation, String>> {
+    let resolved = match edit {
+        NormEdit::SetField { path, value } => statement_edit(path, value, document.stated(), zero_paths(document.annex), &document.zero_entries())?.map_err(|copy| format!("{} / {}", copy.en, copy.de)),
+        NormEdit::RemoveItem { path, index } if path == "statedZeros" => document.stated().get(*index).map(|statement| StatementEdit::Withdraw(statement.path.clone())).ok_or_else(|| "unknown stated zero".to_string()),
+        _ => return None,
+    };
+    Some(resolved.map(|resolved| {
+        En1998Mutation::BuildingsSite(match resolved {
+            StatementEdit::State(statement) => BuildingsSiteMutation::ChangeStatedZero(ChangeStatedZero { path: statement.path, new_reason: statement.reason }),
+            StatementEdit::Withdraw(path) => BuildingsSiteMutation::RemoveStatedZero(RemoveStatedZero { path }),
+        })
+    }))
+}
+
+/// 🖊️ Whether `path` has an editor setter: a leaf of [`EDIT_RULES`], or the statement of an entry that can be 0.
+pub fn can_set_field(path: &str) -> bool {
+    if path.ends_with(STATED_ZERO_FIELD) { stated_entry(zero_paths(AnnexChoice::De), path).is_some() } else { EDIT_RULES.can_set_field(path) }
+}
+
+/// ➖️ Whether the list or row at `path` loses rows in the editor.
+pub fn can_remove_item(path: &str) -> bool {
+    path == "statedZeros" || EDIT_RULES.can_remove_item(path, ID_REMOVALS.iter().map(|rule| rule.path))
+}
+
+/// 🎯️ Resolves an editor edit into concrete kind mutations: statements about zeros first, then row-id removals by [`ID_REMOVALS`], every other path through [`EDIT_RULES`].
 pub fn resolve_edit(document: &En1998Snapshot, edit: &NormEdit) -> Result<Vec<En1998Mutation>, String> {
-    EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, edit)
+    if let Some(statement) = resolve_statement(document, edit) {
+        return statement.map(|mutation| vec![mutation]);
+    }
+    use semio_framework_value::{DslValue, ToValue};
+    let seeded = match edit {
+        NormEdit::InsertItem { path, index, value: None } if EDIT_RULES.insertion_binding(path).is_some_and(|rule| matches!(rule.path, "tankShellAssessments" | "tankShellAssessments[].sections")) => {
+            let tree = document.to_value();
+            let mut row = EDIT_RULES.seeded_row::<En1998Snapshot, En1998Mutation>(&tree, path)?;
+            let DslValue::Object(fields) = &mut row else { return Err("tank shell evidence seed is not an object".into()) };
+            let mut put = |name: &str, value: DslValue| -> Result<(), String> {
+                let field = fields.iter_mut().find(|(key, _)| key == name).ok_or_else(|| format!("tank shell seed lacks {name}"))?;
+                field.1 = value;
+                Ok(())
+            };
+            if path == "tankShellAssessments" {
+                let tank = document.tanks.first().ok_or_else(|| "insert a tank before opening a shell assessment".to_string())?;
+                if tank.id.trim().is_empty() || !tank.height_m.is_finite() || tank.height_m <= 0.0 { return Err("the tank needs an identity and positive finite height".into()) }
+                put("tankId", tank.id.to_value())?;
+                put("heightM", tank.height_m.to_value())?;
+                put("scope", "unconfirmed".to_string().to_value())?;
+                put("rosterSource", String::new().to_value())?;
+                put("sections", DslValue::Array(vec![]))?;
+            } else {
+                let parent = path.strip_suffix(".sections").ok_or_else(|| "invalid shell section path".to_string())?;
+                let assessment = semio_s_plugin_norm_app_surface_live_core::get_value_at_path(&tree, parent)?;
+                let height = assessment.get("heightM").ok_or_else(|| "shell assessment has no height".to_string())?.clone();
+                put("topM", height)?;
+                put("quality", "unconfirmed".to_string().to_value())?;
+                put("source", String::new().to_value())?;
+                put("elasticCoverageSource", String::new().to_value())?;
+            }
+            Some(NormEdit::InsertItem { path: path.clone(), index: *index, value: Some(row) })
+        }
+        _ => None,
+    };
+    EDIT_RULES.resolve_with_id_removals(ID_REMOVALS, document, seeded.as_ref().unwrap_or(edit))
 }

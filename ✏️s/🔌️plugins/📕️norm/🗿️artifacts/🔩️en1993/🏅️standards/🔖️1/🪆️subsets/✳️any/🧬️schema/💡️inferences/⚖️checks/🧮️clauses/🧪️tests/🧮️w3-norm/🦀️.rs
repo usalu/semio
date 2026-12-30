@@ -13,8 +13,8 @@ fn grid(rows: usize, per_row: usize, pitch: f64, gauge: f64) -> Vec<(f64, f64)> 
 #[test]
 fn the_registry_carries_the_load_deformation_law_of_one_bolt() {
     let law = ic::law();
-    assert_eq!((law.mu, law.lambda, law.delta_max), (10.0, 0.55, 8.64));
-    close(ic::bolt_force(&law, 1.0e5, 1.0), 1.0e5, 1e-12, "the farthest bolt reaches R_ult");
+    assert_eq!((law.mu, law.lambda, law.delta_max), (10.0 / 25.4, 0.55, 8.64));
+    close(ic::bolt_force(&law, 1.0e5, 1.0), 98153.39295108344, 1e-12, "the farthest bolt reaches 98 % of R_ult at delta_max");
     assert!(ic::bolt_force(&law, 1.0e5, 0.0) == 0.0);
 }
 
@@ -31,7 +31,7 @@ fn a_load_through_the_centroid_is_shared_equally() {
 fn a_pure_moment_turns_the_group_about_its_centroid() {
     let points = vec![(-50.0, 0.0), (50.0, 0.0)];
     let s = ic::solve(&ic::law(), &points, 1.0e5, 0.0, 0.0, 1.0e6).expect("pure moment");
-    close(s.factor * 1.0e6, 1.0e7, 1e-9, "M_ult = 2 a R_ult");
+    close(s.factor * 1.0e6, 9815339.295108344, 1e-9, "M_ult = 2 a R(delta_max)");
     assert_eq!(s.centre, Some((0.0, 0.0)));
 }
 
@@ -49,7 +49,7 @@ fn the_elastic_vectors_follow_the_polar_moment() {
 #[test]
 fn the_instantaneous_centre_matches_the_scipy_oracle() {
     let law = ic::law();
-    for (rows, pitch, gauge, fx, e, elastic, factor) in [(3, 75.0, 100.0, 0.0, 150.0, 473.75568011839647, 249.99999612305191), (4, 80.0, 90.0, 0.0, 100.0, 234.92265367799646, 536.1776768649606)] {
+    for (rows, pitch, gauge, fx, e, elastic, factor) in [(3, 75.0, 100.0, 0.0, 150.0, 473.75568011839647, 240.36308831069144), (4, 80.0, 90.0, 0.0, 100.0, 234.92265367799646, 507.78712799948187)] {
         let points = grid(rows, 2, pitch, gauge);
         let s = ic::solve(&law, &points, 1.0e5, fx, 1000.0, 1000.0 * e).expect("converges");
         close(s.factor, factor, 1e-6, "load factor");
@@ -58,18 +58,18 @@ fn the_instantaneous_centre_matches_the_scipy_oracle() {
     }
     let points = grid(3, 2, 75.0, 100.0);
     let s = ic::solve(&law, &points, 1.0e5, 300.0, 1000.0, 120000.0).expect("inclined");
-    close(s.factor, 294.0790129777767, 1e-6, "inclined load factor");
+    close(s.factor, 278.7348904173507, 1e-6, "inclined load factor");
     let sum = s.forces.iter().fold((0.0, 0.0), |a, g| (a.0 + g.0, a.1 + g.1));
     close(sum.0 / s.factor, 300.0, 1e-5, "equilibrium x");
     close(sum.1 / s.factor, 1000.0, 1e-5, "equilibrium y");
 }
 
 #[test]
-fn the_showcase_fin_plate_group_gains_eighteen_percent_over_the_elastic_method() {
+fn the_showcase_fin_plate_group_gains_fourteen_percent_over_the_elastic_method() {
     let points = grid(3, 2, 70.0, 100.0);
     let s = ic::solve(&ic::law(), &points, 94080.0, 0.0, 30000.0, 30000.0 * 150.0).expect("converges");
-    close(s.factor, 7.591173736544717, 1e-6, "oracle factor");
-    close(s.factor * ic::elastic_max(&points, 0.0, 30000.0, 4.5e6) / 94080.0, 1.1836761510689595, 1e-6, "gain over the elastic method");
+    close(s.factor, 7.291715007154051, 1e-6, "oracle factor");
+    close(s.factor * ic::elastic_max(&points, 0.0, 30000.0, 4.5e6) / 94080.0, 1.1369821655917562, 1e-6, "gain over the elastic method");
 }
 
 #[test]
@@ -109,10 +109,11 @@ fn the_stress_range_counts_the_compressive_part_with_the_registry_factor() {
 
 #[test]
 fn the_screw_and_rivet_resistances_match_the_python_oracle() {
-    close(fs::bearing(fs::Kind::Screw, 0.00075, 0.0015, 0.0055, 360e6, 1.25), 3002.3446121070315, 1e-12, "screw ratio 2");
-    close(fs::bearing(fs::Kind::Screw, 0.001, 0.0025, 0.0055, 360e6, 1.25), 5068.8, 1e-12, "thick support");
+    close(fs::bearing(fs::Kind::Screw, 0.00075, 0.0015, 0.0055, 360e6, 1.25), 1403.833836321094, 1e-12, "screw ratio 2");
+    close(fs::bearing(fs::Kind::Screw, 0.001, 0.0025, 0.0055, 360e6, 1.25), 3326.4, 1e-12, "thick support");
     close(fs::bearing(fs::Kind::Rivet, 0.001, 0.001, 0.0048, 400e6, 1.25), 2523.9055449838056, 1e-12, "rivet equal thickness");
-    close(fs::pull_over(0.016, 0.00075, 360e6, 1.25), 5184.0, 1e-12, "pull-over");
+    close(fs::pull_over(0.016, 0.00075, 360e6, 1.25), 3456.0, 1e-12, "pull-over");
+    close(fs::rivet_edge(0.0072, 0.001, 400e6, 1.25), 1920.0, 1e-12, "rivet near the edge");
     close(fs::pull_out(0.0055, 0.0015, 360e6, 1.25), 1069.2, 1e-12, "pull-out");
     close(fs::net_section(0.1, 2.0, 0.0055, 0.00075, 360e6, 1.25), 19224.0, 1e-12, "net section");
     assert_eq!(fs::spacing(fs::Kind::Screw), [3.0, 1.5, 3.0, 3.0]);

@@ -71,6 +71,17 @@ fn the_topology_names_scene_entities_outliner_rows_and_check_rows_once_each() {
     assert!(topology.ordered.iter().all(|node| node.parent.is_none()));
 }
 
+/// 🌿️ Two members and a connection each hold an action `g`: three rows, three addresses, all kept by the topology, none picked by Select all of the members.
+#[test]
+fn nested_rows_with_the_same_id_keep_an_address_of_their_own() {
+    let holder = |id: &str| DslValue::Object(vec![("id".to_string(), DslValue::String(id.into())), ("actions".to_string(), DslValue::Array(vec![row("g")]))]);
+    let tree = DslValue::Object(vec![("members".to_string(), DslValue::Array(vec![holder("b1"), holder("b2")])), ("connections".to_string(), DslValue::Array(vec![holder("c1")]))]);
+    let topology = domain_topology(&tree, &scene(Vec::new()), &CheckReport::default(), None);
+    assert_eq!(select_all(&topology, "members"), [address("members", "b1"), address("members", "b2")]);
+    assert_eq!(select_all(&topology, "members.actions"), [address("members", "members[id=b1].actions[id=g]"), address("members", "members[id=b2].actions[id=g]")]);
+    assert_eq!(select_all(&topology, "connections.actions"), [address("connections", "connections[id=c1].actions[id=g]")]);
+}
+
 #[test]
 fn an_outliner_filter_narrows_entities_and_rows_but_keeps_every_check() {
     let tree = DslValue::Object(vec![("members".to_string(), DslValue::Array(vec![row("b1"), row("b2")]))]);

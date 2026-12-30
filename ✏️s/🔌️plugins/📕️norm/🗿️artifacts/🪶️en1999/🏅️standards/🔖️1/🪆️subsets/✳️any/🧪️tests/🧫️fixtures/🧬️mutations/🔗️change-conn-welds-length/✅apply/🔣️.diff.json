@@ -26,6 +26,7 @@
           "weldsThroat": null,
           "weldsLength": 0.32,
           "weldsBetaW": null,
+          "weldsDirection": null,
           "weldsHazExtent": null,
           "actions": null,
           "loadEccentricity": null,

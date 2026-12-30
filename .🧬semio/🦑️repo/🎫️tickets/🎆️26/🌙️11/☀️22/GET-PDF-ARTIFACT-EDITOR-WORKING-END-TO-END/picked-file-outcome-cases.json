@@ -1,0 +1,67 @@
+[
+  {
+    "id": "task abort reason",
+    "kind": "reason",
+    "abort": true,
+    "during": "import",
+    "outcome": "cancelled",
+    "report": [],
+    "destroyed": []
+  },
+  {
+    "id": "browser abort for cancelled operation",
+    "kind": "browser-abort",
+    "abort": true,
+    "during": "import",
+    "outcome": "cancelled",
+    "report": [],
+    "destroyed": []
+  },
+  {
+    "id": "abort error without task cancellation",
+    "kind": "browser-abort",
+    "abort": false,
+    "during": "import",
+    "outcome": "failed",
+    "report": [
+      "file open failed"
+    ],
+    "destroyed": []
+  },
+  {
+    "id": "independent failure during cancellation",
+    "kind": "fault",
+    "abort": true,
+    "during": "import",
+    "outcome": "cancelled",
+    "report": [
+      "file open failed"
+    ],
+    "destroyed": []
+  },
+  {
+    "id": "cancelled publication closes adopted instance",
+    "kind": "reason",
+    "abort": true,
+    "during": "commit",
+    "outcome": "cancelled",
+    "report": [],
+    "destroyed": [
+      12
+    ]
+  },
+  {
+    "id": "failed cleanup remains observable after cancellation",
+    "kind": "reason",
+    "abort": true,
+    "during": "commit",
+    "destroyFails": true,
+    "outcome": "cancelled",
+    "report": [
+      "opened instance could not be closed"
+    ],
+    "destroyed": [
+      12
+    ]
+  }
+]

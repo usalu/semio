@@ -1,0 +1,30 @@
+[
+  {
+    "case": "valid",
+    "valid": true
+  },
+  {
+    "case": "request",
+    "valid": false
+  },
+  {
+    "case": "publication-log",
+    "valid": false
+  },
+  {
+    "case": "publication-record",
+    "valid": false
+  },
+  {
+    "case": "target",
+    "valid": false
+  },
+  {
+    "case": "marker",
+    "valid": false
+  },
+  {
+    "case": "duplicate-marker",
+    "valid": false
+  }
+]

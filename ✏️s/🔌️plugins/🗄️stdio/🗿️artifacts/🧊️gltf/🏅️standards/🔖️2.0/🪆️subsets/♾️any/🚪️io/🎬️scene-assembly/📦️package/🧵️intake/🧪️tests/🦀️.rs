@@ -261,6 +261,78 @@ fn paged_path_index_matches_neutral_keys_and_retires_original_pages() {
     assert!(retirement.terminal_is_empty());
 }
 
+fn verify_package_root_selection(
+    snapshot: PackageSnapshotInput,
+    fixture: &serde_json::Value,
+    grant: semio_framework_value::RetainedCloneGrant,
+) -> PackageSnapshotInput {
+    use crate::standards::v2_0::subsets::any::io::scene_assembly::package::root_policy::selector::PackageRootSelection;
+    use semio_framework_value::{effect_fixture, RetainedCloneGrant};
+    const WORK: u64 = 1 << 20;
+    let grant = RetainedCloneGrant { maximum_items: 8, ..grant };
+    let member = fixture["memberToPreserve"].as_u64().unwrap() as usize;
+    let (_, original) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| snapshot.member(member, effect)).unwrap().unwrap();
+    let address = std::ptr::from_ref(original) as usize;
+    let mut input = Some(snapshot);
+    let mut conflicting = PackageRootSelection::default();
+    assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| input.as_mut().unwrap().begin_name(member, effect)).unwrap().is_some());
+    assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| conflicting.receive(&mut input, effect)).is_err());
+    assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| input.as_mut().unwrap().cancel_name(effect)).unwrap().is_some());
+    let zero = RetainedCloneGrant::default();
+    for compare in [false, true] {
+        let mut cancelled = PackageRootSelection::default();
+        let pending = |selection: &PackageRootSelection| {
+            if compare { selection.has_pending_winner_byte() } else { selection.has_pending_name_byte() }
+        };
+        assert!(effect_fixture::with_effect(zero, WORK, &mut None, |effect| cancelled.receive(&mut input, effect)).unwrap().is_none());
+        assert!(input.is_some());
+        assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| cancelled.receive(&mut input, effect)).unwrap().is_some());
+        assert!(input.is_none());
+        for _ in 0..100_000 {
+            if pending(&cancelled) { break; }
+            effect_fixture::with_effect(grant, WORK, &mut None, |effect| cancelled.step(effect)).unwrap();
+        }
+        assert!(pending(&cancelled));
+        assert!(effect_fixture::with_effect(zero, WORK, &mut None, |effect| cancelled.step(effect)).unwrap().is_none());
+        assert!(effect_fixture::with_effect(zero, WORK, &mut None, |effect| cancelled.cancel(effect)).unwrap().is_none());
+        assert!(pending(&cancelled));
+        assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| cancelled.cancel(effect)).unwrap().is_some());
+        let mut released = 0;
+        for _ in 0..100_000 {
+            if cancelled.ready() { break; }
+            if let Some(progress) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| cancelled.step(effect)).unwrap() {
+                released += progress.released_bytes;
+            }
+        }
+        assert!(cancelled.ready());
+        if compare { assert!(released > 0); }
+        let (_, winner) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| cancelled.take(&mut input, effect)).unwrap().unwrap();
+        assert_eq!(winner, None);
+        assert!(input.as_ref().unwrap().path_cursors_idle());
+    }
+
+    let mut selector = PackageRootSelection::default();
+    assert!(effect_fixture::with_effect(grant, WORK, &mut None, |effect| selector.receive(&mut input, effect)).unwrap().is_some());
+    let mut released = 0;
+    for _ in 0..100_000 {
+        if selector.ready() { break; }
+        if let Some(progress) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| selector.step(effect)).unwrap() {
+            released += progress.released_bytes;
+        }
+    }
+    assert!(selector.ready());
+    assert!(released > 0);
+    assert!(effect_fixture::with_effect(zero, WORK, &mut None, |effect| selector.take(&mut input, effect)).unwrap().is_none());
+    assert!(input.is_none());
+    let (_, winner) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| selector.take(&mut input, effect)).unwrap().unwrap();
+    assert_eq!(winner, fixture["winner"].as_u64().map(|value| value as usize));
+    let input = input.unwrap();
+    assert!(input.path_cursors_idle());
+    let (_, original) = effect_fixture::with_effect(grant, WORK, &mut None, |effect| input.member(member, effect)).unwrap().unwrap();
+    assert_eq!(std::ptr::from_ref(original) as usize, address);
+    input
+}
+
 #[test]
 fn package_collection_keeps_stable_original_pages_until_snapshot_handoff() {
     use semio_framework_value::{RetainedCloneGrant, effect_fixture};
@@ -291,8 +363,43 @@ fn package_collection_keeps_stable_original_pages_until_snapshot_handoff() {
     }
     let mut snapshot = None;
     assert!(effect_fixture::with_effect(grant, 1 << 20, &mut None, |effect| collection.handoff(true, &mut snapshot, effect)).unwrap().is_some());
-    let mut snapshot = snapshot.unwrap(); assert!(snapshot.is_usable());
+    let snapshot = snapshot.unwrap(); assert!(snapshot.is_usable());
     assert_eq!(snapshot.member_count(), fixture["count"].as_u64().unwrap() as usize); assert_eq!(snapshot.total_bytes(), fixture["bytes"].as_u64().unwrap() as usize);
+    let mut snapshot = verify_package_root_selection(snapshot, &fixture["rootSelection"], grant);
+    for row in fixture["cancelLookups"].as_array().unwrap() {
+        let path = row["path"].as_str().unwrap().as_bytes();
+        assert!(effect_fixture::with_effect(grant, 1 << 20, &mut None, |effect| snapshot.begin_lookup(path, effect)).unwrap().is_some());
+        for _ in 0..row["turns"].as_u64().unwrap() {
+            effect_fixture::with_effect(grant, 1 << 20, &mut None, |effect| snapshot.advance_lookup(path, effect)).unwrap();
+        }
+        let complete = row["complete"].as_bool().unwrap();
+        if complete {
+            for _ in 0..100_000 {
+                if snapshot.lookup_done() { break; }
+                effect_fixture::with_effect(grant, 1 << 20, &mut None, |effect| snapshot.advance_lookup(path, effect)).unwrap();
+            }
+        }
+        assert_eq!(snapshot.lookup_done(), complete);
+        let cancellation = PackageSnapshotInput::cancel_lookup_demand();
+        let exact = RetainedCloneGrant {
+            maximum_items: 1,
+            maximum_copy_bytes: cancellation.copy_bytes,
+            maximum_capacity_bytes: cancellation.capacity_bytes,
+            maximum_release_bytes: cancellation.release_bytes,
+            maximum_depth: cancellation.depth,
+        };
+        let before = snapshot.lookup_demand().unwrap().map(|(demand, work)| (demand.copy_bytes, work));
+        for denied in [RetainedCloneGrant::default(), RetainedCloneGrant { maximum_copy_bytes: cancellation.copy_bytes - 1, ..exact }] {
+            assert!(effect_fixture::with_effect(denied, 1 << 20, &mut None, |effect| snapshot.cancel_lookup(effect)).unwrap().is_none());
+            assert_eq!(snapshot.lookup_done(), complete);
+            assert_eq!(snapshot.lookup_demand().unwrap().map(|(demand, work)| (demand.copy_bytes, work)), before);
+        }
+        let retired = effect_fixture::with_effect(exact, 1 << 20, &mut None, |effect| snapshot.cancel_lookup(effect)).unwrap().unwrap();
+        assert_eq!(retired.copied_items, 1);
+        assert_eq!(retired.copied_bytes, cancellation.copy_bytes);
+        assert!(snapshot.lookup_demand().is_err());
+        assert!(snapshot.is_usable());
+    }
     for (ordinal, row) in fixture["members"].as_array().unwrap().iter().enumerate() {
         let path = row["path"].as_str().unwrap().as_bytes();
         assert!(effect_fixture::with_effect(grant, 1 << 20, &mut None, |effect| snapshot.begin_lookup(path, effect)).unwrap().is_some());

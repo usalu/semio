@@ -1,0 +1,11 @@
+# Sparse PDF page color backing
+
+The current page raster initializes a dense three-channel f64 canvas before any content is painted. At its existing 40,000,000-pixel limit, the RGB allocation alone is 960,000,000 bytes. A detached sparse color store now represents untouched cells as white and allocates 256-cell RGB tiles only as paint reaches them. The 40M-cell empty case retained less than 64 KiB before painting. Its outer index, tile index, and RGB samples are separate backings.
+
+The exact existing dense compositor and a version creating paged mutable pixels agreed on every f64 channel bit after 28 overlapping masked, alpha and multiply passes. An independent SQLite unit sample agreed at a known blend, and native checks covered one-short allocation admission, default white outside exposed tiles, the bottom-right cell and an out-of-range write. The pinned native and Wasip2 metadata check passed (`20261228T150030664Z-30830-8ejjzd`). No browser performance or dense full-page memory reduction was measured.
+
+The sparse store is ticket-only. To mount through the retained PDF exporter it needs real funded tile and index creation, reported partial blend work, actual controlled retirement, and an owned paged RGBA producer. The existing active renderer still uses the dense RGB canvas. A solid image will touch most tiles even under sparse storage.
+
+## Interrupted compositing cursor at 15:31 UTC
+
+The detached `sparse-page-color-cursor.rs` stages a single sampled pixel, admits its missing index and tile backing separately, then composites. A one-short allocation grant leaves the sampled pixel held, so repeated calls neither resample nor paint it twice. Twenty-eight fresh clip and blend overlaps are bitwise equal to the extracted mounted dense loop after arbitrary varying Work/capacity windows. An allocator fixture passed with one real allocation admitted then the next refused, preserving the index and returning the partial attempted Work/allocation receipt. A cancellation poll performed no further changes, and a test-only rerun with the original retained pixel proved no resampling. Pinned native and WASI metadata passed in `20261228T153120625Z-6947-a0cd4v`; the actual retained effects, quote of nontrivial paint samples and cancellation retirement are not linked. Dense page RGBA backing is still the mounted path.

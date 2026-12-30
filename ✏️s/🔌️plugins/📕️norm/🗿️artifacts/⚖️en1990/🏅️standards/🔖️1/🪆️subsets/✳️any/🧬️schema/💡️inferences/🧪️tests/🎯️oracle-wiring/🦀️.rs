@@ -67,10 +67,10 @@ fn combination_effects(inputs: &Inputs) -> Outputs {
 /// 🧪️ Annex D.7.2: Table D1 k_n for V unknown and known and the characteristic value of a normal quantity through `k_n` and `test_design_value`.
 fn characteristic_from_tests(inputs: &Inputs) -> Outputs {
     let (n, mean) = (inputs.count("n"), inputs.num("mean"));
-    let characteristic = |known_variation: f64| test_design_value("normal", n as u32, mean, inputs.num("s"), known_variation, 1.0).expect("Table D1 design value");
+    let characteristic = |known_variation: f64| test_design_value(semio_s_plugin_norm_compliance::AnnexChoice::En, "normal", n as u32, mean, inputs.num("s"), known_variation, 1.0).expect("Table D1 design value");
     Outputs::default()
-        .with("k_n_unknown", k_n(n as f64, false).expect("k_n for V unknown"))
-        .with("k_n_known", k_n(n as f64, true).expect("k_n for V known"))
+        .with("k_n_unknown", k_n(semio_s_plugin_norm_compliance::AnnexChoice::En, n as f64, false).expect("k_n for V unknown"))
+        .with("k_n_known", k_n(semio_s_plugin_norm_compliance::AnnexChoice::En, n as f64, true).expect("k_n for V known"))
         .with("X_k", characteristic(0.0))
         .with("X_k_known", characteristic(inputs.num("sigma") / mean))
 }

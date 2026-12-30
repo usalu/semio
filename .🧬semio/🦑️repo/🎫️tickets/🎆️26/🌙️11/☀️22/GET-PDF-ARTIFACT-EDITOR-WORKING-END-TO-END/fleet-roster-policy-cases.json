@@ -1,0 +1,94 @@
+{
+  "schema": "semio.test.fleet-roster-policy/v1",
+  "rows": [
+    {
+      "name": "current",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": 15000
+        }
+      },
+      "result": "observe",
+      "calls": 1
+    },
+    {
+      "name": "missing-roster",
+      "store": true,
+      "policy": {},
+      "result": "policy-roster-missing",
+      "calls": 0
+    },
+    {
+      "name": "missing-field",
+      "store": true,
+      "policy": {
+        "roster": {}
+      },
+      "result": "policy-roster-missing",
+      "calls": 0
+    },
+    {
+      "name": "null",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": null
+        }
+      },
+      "result": "policy-roster-invalid",
+      "calls": 0
+    },
+    {
+      "name": "zero",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": 0
+        }
+      },
+      "result": "policy-roster-invalid",
+      "calls": 0
+    },
+    {
+      "name": "negative",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": -1
+        }
+      },
+      "result": "policy-roster-invalid",
+      "calls": 0
+    },
+    {
+      "name": "decimal",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": 1.5
+        }
+      },
+      "result": "policy-roster-invalid",
+      "calls": 0
+    },
+    {
+      "name": "string",
+      "store": true,
+      "policy": {
+        "roster": {
+          "deadlineMilliseconds": "15000"
+        }
+      },
+      "result": "policy-roster-invalid",
+      "calls": 0
+    },
+    {
+      "name": "no-store",
+      "store": false,
+      "policy": {},
+      "result": "no-store",
+      "calls": 0
+    }
+  ]
+}

@@ -54,6 +54,19 @@ pub fn pointer_in_pick_rect(session_state: &WorldSessionState, x: f32, y: f32) -
     Some((x - viewport.x, y - viewport.y, viewport))
 }
 
+/// 🧲️ Resolves the unbounded pointer ray for an already armed handle drag.
+pub fn world3d_handle_pointer_ray(session: &WorldSessionState, camera: &WorldCameraState, x: f32, y: f32) -> ([f64; 3], [f64; 3]) {
+    let viewport = render_pick_viewport(session);
+    let camera3d = camera.orbit.to_camera();
+    let (origin, direction) = ui_scene::math::projection_spec_ray_from_screen(&camera3d, camera.projection_spec, x - viewport.x, y - viewport.y, viewport.w, viewport.h);
+    ([f64::from(origin.x), f64::from(origin.y), f64::from(origin.z)], [f64::from(direction.x), f64::from(direction.y), f64::from(direction.z)])
+}
+
+/// 🌍️ Returns the world ground point carried by a handle event.
+pub fn world3d_handle_ground_point(session: &WorldSessionState, camera: &WorldCameraState, x: f32, y: f32) -> [f64; 3] {
+    world3d_ground_plane_pick(session, camera, x, y, 0.0).map_or([0.0; 3], |point| [f64::from(point[0]), f64::from(point[1]), f64::from(point[2])])
+}
+
 /// 🎯️ Intersects the live viewport ray with a horizontal world plane.
 pub fn world3d_ground_plane_pick(session: &WorldSessionState, camera: &WorldCameraState, x: f32, y: f32, plane_z: f32) -> Option<[f32; 3]> {
     world3d_axis_plane_pick(session, camera, x, y, 2, plane_z)

@@ -101,11 +101,15 @@ export {
   IMPORT_ARGUMENT_PAYLOAD,
   IMPORT_ARGUMENT_TOTAL,
   IMPORT_CHUNK_BYTES,
+  IMPORT_ARGUMENT_RUN,
+  BEGIN_FILE_IMPORT_STAGING_ACTION_ID,
+  CANCEL_FILE_IMPORT_STAGING_ACTION_ID,
   importChunkArguments,
   importChunkWithIntegerCarriers,
-  importPayloadChunks
+  importPayloadChunks,
+  planImportPayloadChunks
 } from "../../🗄️file-open-import/🟦️.ts";
-export type { ImportChunk } from "../../🗄️file-open-import/🟦️.ts";
+export type { ImportChunk, ImportPayloadPlan } from "../../🗄️file-open-import/🟦️.ts";
 export {
   FRAMEWORK_RESERVED_JOB_KIND,
   JOB_PLACEMENTS,
@@ -179,6 +183,7 @@ export type { RuntimeMetricsActorRow, RuntimeMetricsSnapshot } from "../../⏱�
 export { ActivationRegistry, intersectCapabilityGrants } from "../../🎛️activation-registry/🟦️.ts";
 export type { ActivationManifestEntry, ActivationRegistryOptions } from "../../🎛️activation-registry/🟦️.ts";
 export {
+  bundledPluginCacheVersionV1,
   createBundledPluginSource,
   createDevPluginSource,
   createExtensionSource,

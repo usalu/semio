@@ -1,0 +1,12 @@
+import * as THREE from "three";
+import { renderWorldPicture } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️picture/🟦️.ts";
+import { createShownWorld3dV1, captureShownWorld3dV1 } from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🖼️last-picture/🪞️shown/🟦️.ts";
+const renderer = new THREE.WebGLRenderer({antialias:false}); renderer.setSize(320,160); document.body.append(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color("#ffffff");
+const mesh = new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:"#bd2525"})); scene.add(mesh);
+const camera = new THREE.PerspectiveCamera(45,2,0.1,100); camera.position.set(2,2,3); camera.lookAt(0,0,0); renderer.render(scene,camera);
+const view = { gl: renderer, scene, camera, invalidate: () => {} } as never;
+const source = createShownWorld3dV1(); let delayed = false, finish: (() => void) | undefined;
+const capture = async () => { const blob = await renderWorldPicture(view,{id:"fixture",width:256,height:null,transparent:false,filename:"view.png"}); if(delayed) await new Promise<void>(resolve => {finish=resolve}); return blob; };
+source.show(() => ({ documentId:"doc",windowId:"model",surfaceId:"surface",controllerId:"owner",scene:scene as never,camera:{} as never,element:renderer.domElement,drawn:true,capture }));
+Object.assign(window, { runCapture: async () => { const result=await captureShownWorld3dV1(source,"doc","model",new AbortController().signal); return result ? Array.from(new Uint8Array(await result.arrayBuffer())) : null; }, runStale: async () => { delayed=true; const pending=captureShownWorld3dV1(source,"doc","model",new AbortController().signal); while(!finish) await new Promise(resolve=>setTimeout(resolve,0)); source.touch(); finish(); return await pending===null; } });

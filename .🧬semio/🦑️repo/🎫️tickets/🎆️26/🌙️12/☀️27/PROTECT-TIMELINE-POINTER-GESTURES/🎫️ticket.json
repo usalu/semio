@@ -1,0 +1,42 @@
+{
+  "title": "Protect timeline pointer gestures",
+  "emoji": "🎞️",
+  "status": "closed",
+  "description": "Fix timeline and phase pointer cancellation, capture loss and pointer ownership without changing keyboard behavior; add regression tests.",
+  "summary": "Fixed pointer ownership, capture release and rollback for canceled or lost timeline window and phase gestures; preserved batched preview commits and keyboard edits. Gesture, route phase and playground suites passed 42 tests; React typecheck passed.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:23:05",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Fix timeline and phase pointer cancellation, capture loss and pointer ownership without changing keyboard behavior; add regression tests."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 04:27:40",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Fixed pointer ownership, capture release and rollback for canceled or lost timeline window and phase gestures; preserved batched preview commits and keyboard edits. Gesture, route phase and playground suites passed 42 tests; React typecheck passed.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🖼️panel/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🎞️timeline-gesture/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/PROTECT-TIMELINE-POINTER-GESTURES/📋️findings.md"
+        }
+      ]
+    }
+  ]
+}

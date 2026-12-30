@@ -84,6 +84,7 @@ fn a_press_selects_the_viewport_under_the_pointer_and_a_drag_moves_it_to_the_who
     let pressed = tool.event(&mut context, &ToolEvent::Down(pointer(start)));
     assert_eq!(pressed.pick.as_ref().map(|pick| pick.targets.clone()), Some(vec![("viewport".to_string(), "vp-ground".to_string())]));
     assert!(pressed.mutations.is_empty());
+    assert!(tool.preview(&context).is_empty());
     tool.event(&mut context, &ToolEvent::Move(pointer([start[0] + 20.4, start[1] + 10.2])));
     assert!(!tool.preview(&context).is_empty());
     let released = tool.event(&mut context, &ToolEvent::Up(pointer([start[0] + 20.4, start[1] + 10.2])));
@@ -142,6 +143,38 @@ fn dragging_the_corner_handle_of_a_selected_viewport_scales_it_to_a_standard_sca
     let released = tool.event(&mut context, &ToolEvent::Up(pointer(half)));
     let [ModelMutation::SetViewport(set)] = released.mutations.as_slice() else { panic!("one set-viewport: {released:?}") };
     assert_eq!((set.id.as_str(), set.scale, set.position), ("vp-ground", Some(200), None));
+}
+
+#[test]
+fn the_scale_handle_uses_pointer_displacement_and_ignores_clicks() {
+    let vectors: serde_json::Value = serde_json::from_str(include_str!("🧫️scale-handle.json")).expect("scale handle vectors");
+    for case in vectors.as_array().expect("cases") {
+        let mut rig = rig();
+        let placed = rig.inference.sheet_layouts.get_mut("sh-plans").unwrap().viewports.iter_mut().find(|placed| placed.viewport == "vp-ground").unwrap();
+        placed.window.width = case["width"].as_f64().unwrap();
+        placed.cropped = case["cropped"].as_bool().unwrap();
+        placed.scale = case["scale"].as_u64().unwrap() as u32;
+        let handle = [placed.window.right(), placed.window.bottom()];
+        let start = [handle[0] + case["grabOffset"].as_f64().unwrap(), handle[1]];
+        let end = [start[0] + case["delta"].as_f64().unwrap(), start[1] + case["deltaY"].as_f64().unwrap_or_default()];
+        let mut context = rig.context(selected(&["vp-ground"]));
+        let mut tool = Arrange::default();
+        assert!(tool.event(&mut context, &ToolEvent::Down(pointer(start))).mutations.is_empty());
+        if let Some(excursion) = case["excursion"].as_f64() {
+            tool.event(&mut context, &ToolEvent::Move(pointer([start[0] + excursion, start[1]])));
+        }
+        tool.event(&mut context, &ToolEvent::Move(pointer(end)));
+        let expected = case["expected"].as_u64().map(|value| value as u32);
+        assert_eq!(!tool.preview(&context).is_empty(), expected.is_some(), "{case}");
+        let released = tool.event(&mut context, &ToolEvent::Up(pointer(end)));
+        match expected {
+            None => assert!(released.mutations.is_empty(), "{case}"),
+            Some(scale) => {
+                let [ModelMutation::SetViewport(set)] = released.mutations.as_slice() else { panic!("one set-viewport: {released:?}") };
+                assert_eq!((set.scale, set.crop.as_ref()), (Some(scale), None), "{case}");
+            }
+        }
+    }
 }
 
 #[test]
@@ -214,6 +247,150 @@ fn the_place_tool_takes_the_next_view_that_is_not_on_the_sheet_without_a_selecte
     let [ModelMutation::CreateViewport(create)] = placed.mutations.as_slice() else { panic!("one create-viewport: {placed:?}") };
     assert!(!["v-plan-st-ground", "v-plan-st-first"].contains(&create.viewport.view.as_str()));
     assert_ne!(create.viewport.view, "v-3d");
+}
+
+#[test]
+fn the_place_tool_uses_the_shown_ceiling_plan_and_keeps_an_explicit_selection_first() {
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
+    let mut rig = rig();
+    let mut ceiling = rig.model.views["v-plan-st-ground"].clone();
+    ceiling.kind = ViewKind::CeilingPlan;
+    rig.model.views.cold_insert("zz-ceiling-plan".into(), ceiling);
+    for (selection, expected) in [(&[][..], "zz-ceiling-plan"), (selected(&["v-section-b"]), "v-section-b")] {
+        let mut context = rig.context(selection);
+        context.working = "st-ground";
+        context.on_view = Some("zz-ceiling-plan".into());
+        let placed = Place::default().event(&mut context, &ToolEvent::Down(pointer([60.0, 60.0])));
+        let [ModelMutation::CreateViewport(create)] = placed.mutations.as_slice() else { panic!("one create-viewport: {placed:?}") };
+        assert_eq!(create.viewport.view, expected);
+    }
+}
+
+#[test]
+fn the_place_tool_skips_the_shown_plan_if_it_is_already_on_the_sheet() {
+    let rig = rig();
+    let mut context = rig.context(&[]);
+    context.working = "st-ground";
+    context.on_view = Some("v-plan-st-ground".into());
+    let placed = Place::default().event(&mut context, &ToolEvent::Down(pointer([60.0, 60.0])));
+    let [ModelMutation::CreateViewport(create)] = placed.mutations.as_slice() else { panic!("one create-viewport: {placed:?}") };
+    assert_eq!(Some(create.viewport.view.clone()), next_view(&rig.model, "sh-plans"));
+}
+
+
+#[test]
+fn the_place_preview_draws_and_moves_the_reflected_ceiling_linework_without_writing() {
+    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanBounds, PlanKind, PlanPolyline, PlanStyle, PlanText, PlanVertex};
+    use semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewKind;
+    let vector: serde_json::Value = serde_json::from_str(include_str!("🧫️ceiling-preview.json")).expect("sheet preview vector");
+    let number = |value: &serde_json::Value| value.as_f64().expect("coordinate");
+    let key = vector["view"].as_str().expect("view id");
+    let label = vector["label"].as_str().expect("view label");
+    let mut rig = rig();
+    let mut ceiling = rig.model.views["v-plan-st-ground"].clone();
+    ceiling.kind = ViewKind::CeilingPlan;
+    ceiling.scale = vector["scale"].as_u64().expect("drawing scale") as u32;
+    ceiling.name = label.into();
+    rig.model.views.cold_insert(key.into(), ceiling);
+    let mut drawing = rig.inference.view_linework["v-plan-st-ground"].clone();
+    drawing.rescaled.clear();
+    drawing.lines.regions.clear();
+    let bounds = &vector["bounds"];
+    drawing.lines.bounds = PlanBounds { min_x: number(&bounds[0]), min_y: number(&bounds[1]), max_x: number(&bounds[2]), max_y: number(&bounds[3]) };
+    drawing.lines.polylines = vec![PlanPolyline { id: "ceiling-line".into(), element: "ceiling".into(), kind: PlanKind::WallOutline, style: PlanStyle::Projection, closed: false,
+        vertices: vector["vertices"].as_array().expect("drawn path").iter().map(|point| PlanVertex { x: number(&point[0]), y: number(&point[1]), bulge: 0.0 }).collect() }];
+    let annotation = vector["annotation"]["label"].as_str().expect("text annotation");
+    let point = &vector["annotation"]["anchor"];
+    drawing.lines.texts = vec![PlanText { id: "ceiling-label".into(), element: "ceiling".into(), kind: PlanKind::WallOutline, style: PlanStyle::Annotation,
+        x: number(&point[0]), y: number(&point[1]), rotation: 0.0, label: annotation.into(), detail: String::new(), measure: None, height: 0.0 }];
+    rig.inference.view_linework.insert(key.into(), drawing);
+    let mut context = rig.context(&[]);
+    context.on_view = Some(key.into());
+    let mut tool = Place::default();
+    for state in [&vector["first"], &vector["second"]] {
+        let pointer = pointer([number(&state["pointer"][0]), number(&state["pointer"][1])]);
+        assert!(tool.event(&mut context, &ToolEvent::Move(pointer)).mutations.is_empty());
+        let marks = tool.preview(&context).marks;
+        let points: Vec<_> = state["points"].as_array().expect("paper path").iter().map(number).collect();
+        assert!(marks.iter().any(|mark| !mark.closed && mark.style == Style::Ghost && mark.points == points), "{marks:?}");
+        assert!(marks.iter().any(|mark| mark.text.contains(label)));
+        assert!(marks.iter().any(|mark| mark.text == annotation && mark.points == [number(&state["annotation"][0]), number(&state["annotation"][1])]));
+    }
+    assert!(tool.event(&mut context, &ToolEvent::Escape).mutations.is_empty());
+    assert!(tool.preview(&context).is_empty());
+    drop(context);
+    let outside = &mut rig.inference.view_linework.get_mut(key).expect("reference drawing").lines.texts[0];
+    outside.x = 0.0;
+    outside.y = 0.0;
+    let crop = &vector["drag"]["crop"];
+    let mut viewport = rig.model.viewports["vp-ground"].clone();
+    viewport.view = key.into();
+    viewport.scale = vector["scale"].as_u64().expect("drawing scale") as u32;
+    viewport.crop = Some(semio_s_artifact_bim_model_schema::standards::v1::subsets::any::schema::snapshot::values::ViewCrop {
+        min: point2([number(&crop[0]), number(&crop[1])]), max: point2([number(&crop[2]), number(&crop[3])]),
+    });
+    rig.model.viewports.cold_insert("vp-ground".into(), viewport);
+    let mut context = rig.context(&[]);
+    let start = centre(&rig.window("vp-ground"));
+    let event_point = |variant: &str| {
+        let movement = &vector["drag"][variant];
+        pointer([start[0] + number(&movement[0]), start[1] + number(&movement[1])])
+    };
+    let mut tool = Arrange::default();
+    tool.event(&mut context, &ToolEvent::Down(pointer(start)));
+    assert!(tool.preview(&context).is_empty());
+    assert!(tool.event(&mut context, &ToolEvent::Move(event_point("below"))).mutations.is_empty());
+    assert!(tool.preview(&context).is_empty());
+    assert!(tool.event(&mut context, &ToolEvent::Move(event_point("above"))).mutations.is_empty());
+    let points: Vec<_> = vector["drag"]["points"].as_array().expect("clipped paper path").iter().map(number).collect();
+    let marks = tool.preview(&context).marks;
+    assert!(marks.iter().any(|mark| !mark.closed && mark.style == Style::Ghost && mark.points == points), "{marks:?}");
+    assert!(!marks.iter().any(|mark| mark.text == annotation));
+    let release = tool.event(&mut context, &ToolEvent::Up(event_point("above")));
+    let [ModelMutation::SetViewport(update)] = release.mutations.as_slice() else { panic!("one move: {release:?}") };
+    let published = &vector["drag"]["publishedPosition"];
+    assert_eq!(update.position, Some(point2([number(&published[0]), number(&published[1])])));
+    assert!(tool.preview(&context).is_empty());
+}
+
+#[test]
+fn off_frame_geometry_spends_the_projection_budget_after_visible_anchors() {
+    use semio_s_artifact_bim_model_plan_linework::standards::v1::subsets::any::schema::inferences::plan_linework::{PlanBounds, PlanKind, PlanPolyline, PlanStyle, PlanVertex};
+    let vector: serde_json::Value = serde_json::from_str(include_str!("🧫️ceiling-preview.json")).expect("sheet preview vector");
+    let workload = &vector["projection"];
+    let coordinates = |value: &serde_json::Value| value.as_array().expect("coordinates").iter().map(|number| number.as_f64().expect("number")).collect::<Vec<_>>();
+    let vertex = |x, y| PlanVertex { x, y, bulge: 0.0 };
+    let vertices = |row: &serde_json::Value| row.as_array().expect("world path").iter().map(|position| {
+        let point = coordinates(position);
+        vertex(point[0], point[1])
+    }).collect::<Vec<_>>();
+    let line = |name: &str, vertices| PlanPolyline { id: name.into(), element: name.into(), kind: PlanKind::WallOutline, style: PlanStyle::Projection, closed: false, vertices };
+    let outside = &workload["outside"];
+    let outside_vertices = || {
+        let first = coordinates(&outside["first"]);
+        let stride = outside["stride"].as_f64().expect("outside step");
+        (0..outside["points"].as_u64().expect("outside count")).map(|i| vertex(first[0] + i as f64 * stride, first[1])).collect::<Vec<_>>()
+    };
+    let mut rig = rig();
+    let mut view = rig.model.views["v-plan-st-ground"].clone();
+    view.scale = vector["scale"].as_u64().expect("drawing scale") as u32;
+    rig.model.views.cold_insert("projection-budget".into(), view);
+    let mut drawing = rig.inference.view_linework["v-plan-st-ground"].clone();
+    drawing.rescaled.clear();
+    drawing.lines.regions.clear();
+    drawing.lines.texts.clear();
+    let bounds = coordinates(&vector["bounds"]);
+    drawing.lines.bounds = PlanBounds { min_x: bounds[0], min_y: bounds[1], max_x: bounds[2], max_y: bounds[3] };
+    drawing.lines.polylines = vec![line("outside-a", outside_vertices()), line("outside-b", outside_vertices()),
+        line("visible", vertices(&workload["visible"]["world"])), line("crossing", vertices(&workload["crossing"]["world"]))];
+    rig.inference.view_linework.insert("projection-budget".into(), drawing);
+    let mut context = rig.context(selected(&["projection-budget"]));
+    let mut tool = Place::default();
+    let position = coordinates(&vector["first"]["pointer"]);
+    assert!(tool.event(&mut context, &ToolEvent::Move(pointer([position[0], position[1]]))).mutations.is_empty());
+    let marks = tool.preview(&context).marks;
+    assert!(marks.iter().any(|mark| !mark.closed && mark.points == coordinates(&workload["visible"]["paper"])), "{marks:?}");
+    assert!(!marks.iter().any(|mark| !mark.closed && mark.points == coordinates(&workload["crossing"]["paper"])), "{marks:?}");
 }
 
 #[test]

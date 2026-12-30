@@ -1,0 +1,28 @@
+{
+  "initialRevision": 0,
+  "expectedRevision": 0,
+  "targetSet": 324,
+  "originalProperty": 323,
+  "newProperty": 9999999,
+  "otherSets": [
+    332,
+    381,
+    386
+  ],
+  "before": "Generic 150mm - Filled",
+  "after": "Occurrence reference",
+  "refusalCases": [
+    "stale-revision",
+    "colliding-id",
+    "shared-target-set",
+    "wrong-member",
+    "stale-value",
+    "cancelled"
+  ],
+  "history": [
+    "fork",
+    "undo",
+    "redo"
+  ],
+  "relation": 351
+}

@@ -1,0 +1,19 @@
+# Nest3D guarded container shape event: scope inventory
+
+Read-only source inventory. All paths below are relative to `✏️s/🔌️plugins/🪺️nest/🗿️artifacts/🧊️3d/🏅️standards/🔖️1/🪆️subsets/✳️any` except where stated.
+
+`ResizeContainer` already has typed `id`, `expected: ContainerShape3d`, and `shape: ContainerShape3d`, but its `primitive_resize` admits only Box→Box and Cylinder→Cylinder (`🧬️schema/🧬️mutations/📐️resize-container/🦀️.rs:13–17,28–30,39–45`). This is intentionally a primitive resize, with inverse having the same restriction; it cannot encode Box↔Cylinder or arbitrary shape transitions without changing its contract. `ScaleMeshContainer` is also specific to mesh scaling. A shape-only guarded `ChangeContainer` can cover shape-kind switching independently.
+
+Current `ChangeContainer` receives a full `container`; it retains current quantity and metadata, but clones payload shape and obstacles (`🧬️schema/🧬️mutations/🛠️change-container/🔺️diff/🦀️.rs:7–20`). Thus a stale shape-kind action can overwrite a concurrent obstacle edit. Inverse similarly restores old full geometry (`↩️inverse/🦀️.rs:5–12`). A shape-only event must compare the exact expected shape, patch only shape on the current container, validate against current surrounding state, preserve current obstacles/metadata/quantity, and generate guarded inverse expected=new shape and shape=old shape. Maintain `ResizeContainer` behavior.
+
+Payload and caller inventory:
+
+- `🧬️schema/🧬️mutations/🛠️change-container/🧬️schema/🔣️.json`: payload shape and definitions; update stale descriptions including root description. `🛠️change-container/🔣️.json` is mutation metadata.
+- `🧬️schema/🧬️mutations/🛠️change-container/{🦀️.rs,🔺️diff/🦀️.rs,↩️inverse/🦀️.rs}`; aggregate `🧬️mutations/🦀️.rs` and `🎯️history-target/🦀️.rs` currently use the embedded container ID.
+- `🧬️schema/🧬️mutations/🟦️.ts:12`, `🛰️.proto:11`, `🔗️.graphql:10`; aggregate `🔣️.json` references the leaf schema. Existing ResizeContainer type definitions provide the field spelling and shape type examples. Update metadata/aggregate only where structurally required.
+- `✏️editor/🧭️dispatch/🦀️.rs:522–541` constructs the mutation for container changes; shape-kind branch needs current and replacement shape. Editor `command-enum` / `artifact-editor` / `editor-assembly` refer to the distinct action/command identity and need changes only if the editor action is renamed. `✏️editor/📌️panels/🔍️inspection/🦀️.rs` supplies the action.
+- `🔮️oracles/🐍️.py:295,339,496` implements mutation/diff/target expectations; inspect the surrounding logic, including inverse/golden handling, to update all interpretations. `🔮️oracles/🔣️.json` references the opcode.
+- `🧪️tests/🧫️fixtures/🔣️.json:1660` contains change-container-preserves-quantity, and `🧪️tests/🧫️fixtures/🧬️mutations/🛠️change-container/🛠️edits/🦠️mutation/🔣️.json` is the payload golden. `🧪️tests/🔬️unit/🦀️.rs:374–384` directly constructs the old payload; update those callers and add conditional concurrent obstacle and shape-change cases. `✏️editor/🧪️tests/🔬️unit/🦀️.rs` and dispatch-local tests exercise shape controls.
+- `🚪️io/📝️text/🧬️mutations/📖️.grammar.semio:7` names the opcode, not payload fields. Same opcode requires no keyword change.
+
+Cross-workspace search also found schema identity references in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🔣️schema-catalog.json` and `🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/✏️s/🔌️plugins/🪺️nest.json`, and an editor action reference in `🌎️hub/🧩️compositions/🪺️nest/🧩️component/🔣️.json`; inspect for regeneration policy, but unchanged identities do not themselves require alteration. Other framework `changeContainer` search hits refer to unrelated build remedies. No external Nest3D payload consumer surfaced in this search. No builds were run.

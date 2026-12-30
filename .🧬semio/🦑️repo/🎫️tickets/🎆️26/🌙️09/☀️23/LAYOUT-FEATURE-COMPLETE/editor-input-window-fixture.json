@@ -1,0 +1,86 @@
+{
+  "windowRouting": [
+    {
+      "origin": "right",
+      "active": "left",
+      "owned": [
+        "right"
+      ]
+    },
+    {
+      "origin": null,
+      "active": "right",
+      "owned": [
+        "right"
+      ]
+    },
+    {
+      "origin": null,
+      "active": null,
+      "owned": []
+    }
+  ],
+  "shortcutOwnership": [
+    { "origin": "planBody", "armed": false, "running": false, "utility": "unowned", "action": "unowned" },
+    { "origin": "reviewBody", "armed": false, "running": true, "utility": "arm", "action": "window" },
+    { "origin": "reviewChrome", "armed": true, "running": true, "utility": "keep", "action": "window" },
+    { "origin": "surface", "armed": false, "running": true, "utility": "arm", "action": "window" }
+  ],
+  "canvasNavigation": [
+    { "target": "right", "active": "left", "owner": "right", "scope": "all" },
+    { "target": "left", "active": "right", "owner": "left", "scope": "selection" },
+    { "target": "body", "active": "right", "owner": "right", "scope": "all" },
+    { "target": "body", "active": null, "owner": null, "scope": "all" },
+    { "target": "field", "active": "left", "owner": null, "scope": "all" },
+    { "target": "button", "active": "left", "owner": null, "scope": "all" },
+    { "target": "left", "active": "left", "owner": null, "scope": "all", "composing": true },
+    { "target": "left", "active": "left", "owner": null, "scope": "all", "handled": true }
+  ],
+  "utilityMetadata": [
+    { "layers": [{ "role": "meta", "gesture": true }, { "role": "meta", "utility": "rectangle", "gestureCycle": true }], "utility": "rectangle", "running": true, "cycle": true },
+    { "layers": [{ "role": "stroke", "utility": "ignored" }, { "role": "meta", "utility": 11 }], "utility": null, "running": false, "cycle": false },
+    { "layers": [], "utility": null, "running": false, "cycle": false }
+  ],
+  "utilityAnswerOrder": [
+    { "choiceOwner": "plan", "answerOwner": "plan", "sameShell": true, "beforeChoice": true, "overtaken": true },
+    { "choiceOwner": "plan", "answerOwner": "plan", "sameShell": true, "beforeChoice": false, "overtaken": false },
+    { "choiceOwner": "plan", "answerOwner": "review", "sameShell": true, "beforeChoice": true, "overtaken": false },
+    { "choiceOwner": "plan", "answerOwner": "plan", "sameShell": false, "beforeChoice": true, "overtaken": false }
+  ],
+  "escape": [
+    {
+      "target": "canvas",
+      "owned": true
+    },
+    {
+      "target": "button",
+      "owned": true
+    },
+    {
+      "target": "input",
+      "owned": false
+    },
+    {
+      "target": "editable",
+      "owned": false
+    },
+    {
+      "target": "dialog",
+      "owned": false
+    },
+    {
+      "target": "expanded",
+      "owned": false
+    },
+    {
+      "target": "canvas",
+      "option": "defaultPrevented",
+      "owned": false
+    },
+    {
+      "target": "canvas",
+      "option": "isComposing",
+      "owned": false
+    }
+  ]
+}

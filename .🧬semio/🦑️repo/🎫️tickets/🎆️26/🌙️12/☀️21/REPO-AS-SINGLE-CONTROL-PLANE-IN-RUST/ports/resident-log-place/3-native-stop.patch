@@ -1,0 +1,52 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚪️client/🧭️native-fallback/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚪️client/🧭️native-fallback/🔣️.json
+@@ -1,7 +1,8 @@
+ {
+   "operation": "service",
+   "handlers": [
+-    "resident::run_status"
++    "resident::run_status",
++    "resident::run_stop"
+   ],
+   "cases": [
+     {
+@@ -21,6 +22,15 @@
+         "status"
+       ],
+       "native": true
++    },
++    {
++      "id": "stop",
++      "args": [
++        "service",
++        "host",
++        "stop"
++      ],
++      "native": true
+     }
+   ]
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚪️client/🧭️native-fallback/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🚪️client/🧭️native-fallback/🟦️.test.ts
+@@ -6,7 +6,7 @@
+ import catalog from "../../../../⚙️operations/🔣️catalog.json" with {type:"json"};
+ import {runHostCommandV1} from "../../../⌨️command/🌐️host/🟨️.mjs";
+ 
+-test("service start uses issued TS fallback; status keeps its native route",()=>{
++test("service start uses issued TS fallback; status and stop keep their native routes",()=>{
+  const db=new Database(":memory:");
+  try {
+   const operation=catalog.operations.find(row=>row.name===fixture.operation)!;
+@@ -14,10 +14,11 @@
+   expect(handlers.map(row=>row.value)).toEqual(fixture.handlers);
+   const status=readFileSync(new URL("../../../🚪️client/🩺️status/🦀️.rs",import.meta.url),"utf8");
+   for(const row of fixture.cases){
+-   const native=db.query("select json_extract(?1,'$[2]')='status' native").get(JSON.stringify(row.args)) as {native:number};
++   const native=db.query("select json_extract(?1,'$[2]') in ('status','stop') native").get(JSON.stringify(row.args)) as {native:number};
+    expect(Boolean(native.native),row.id).toBe(row.native);
+   }
+   expect(status).toContain('["service", "host", "status"]');
++  expect(readFileSync(new URL("../../../🚪️client/🛑️stop/🦀️.rs",import.meta.url),"utf8")).toContain('["service", "host", "stop"]');
+   const source=readFileSync(new URL("../../../../⌨️command/🌐️host/🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("host.ts",source,ts.ScriptTarget.Latest,true);
+   let passed=false;
+   const walk=(node:ts.Node)=>{if(ts.isPropertyAssignment(node)&&node.name.getText(tree)==="signal"&&node.initializer.getText(tree)==="phaseControl.signal"&&node.parent.getText(tree).includes("runForeground"))passed=true;ts.forEachChild(node,walk);};

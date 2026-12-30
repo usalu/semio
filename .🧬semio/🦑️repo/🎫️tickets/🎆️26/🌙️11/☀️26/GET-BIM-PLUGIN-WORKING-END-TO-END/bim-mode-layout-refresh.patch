@@ -1,0 +1,13 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/📐️layout-hotkeys/🔸️apply-named-layout/🟦️.ts
+@@ -131,5 +131,9 @@
+               core.sessionLayoutBeforeSpawnRef.current = { layout: seeded.modeLayout, activeWindowId: seededActiveWindowId(seeded.modeLayout) };
+             }
+-            void refreshUi(nextSession, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(nextSession.pluginId, error));
++            queueMicrotask(() => {
++              const live = core.shellStateRef.current.pluginRuntime.session;
++              if (!live || live.pluginId !== owner.pluginId || live.app.id !== owner.app.id || live.instanceId !== owner.instanceId || live.viewState.activeModeId !== modeId || extraWindowInstancesRef.current !== seeded.extraInstances) return;
++              void refreshUi(live, { kind: "full" }, seeded.extraInstances).catch((error: unknown) => reportRefreshFault(live.pluginId, error));
++            });
+           }
+           return nextSession;

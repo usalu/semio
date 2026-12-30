@@ -1,0 +1,9 @@
+# File camera control replacement
+
+The mounted Three.js rig can observe a replacement OrbitControls object while a file camera is active, for example during viewport lifecycle changes. Previously each draw disabled the current controls but remembered only the first controls object. After replacement, returning to Free view or releasing the stage restored the old controls and left the new controls disabled.
+
+The rig now restores the departing controls to their own prior enabled state, records the replacement’s prior state and holds that replacement disabled while the file camera owns the view. Free view and stage release restore the currently held controls; the camera’s original free-view state remains owned by the same camera. This also preserves a replacement that was already disabled for another reason.
+
+The neutral `🎞️rig/🧪️tests/🎭️stage/controls-replacement.json` cases exercise enabled and disabled replacements and stage teardown in the existing real Three.js scene stage. Before the fix all three new cases failed while eight existing stage cases passed. Afterward the stage and adjacent transport, pose and lane suites passed 33/33 tests with 4,503 assertions, including independent Three.js camera and animation comparisons. The scene and renderer seam are mounted in-process; this is not a full browser or release candidate.
+
+Command: `repo tools exec --light bun -- test ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/🎭️stage/🟦️.test.ts ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/⏯️transport/🟦️.test.ts ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/🦴️pose/🟦️.test.ts ./🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🎞️rig/🧪️tests/🧬️lane/🟦️.test.ts`.

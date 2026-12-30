@@ -1,0 +1,70 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🧬️record-schema/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🧬️record-schema/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🧬 Validates the bounded JSON Schema vocabulary used by process records.
+ use serde_json::Value;
++use std::collections::BTreeSet;
+ 
+ pub(crate) fn pattern(value: &str, pattern: &str) -> bool {
+     let bytes = value.as_bytes();
+@@ -72,7 +73,7 @@
+         "array" => value.as_array().is_some_and(|items| {
+             rule["maxItems"].as_u64().is_none_or(|maximum| items.len() as u64 <= maximum)
+                 && items.iter().all(|item| validates(item, &rule["items"], document))
+-                && (rule["uniqueItems"] != true || items.iter().enumerate().all(|(index, item)| !items[..index].contains(item)))
++                && (rule["uniqueItems"] != true || unique(items))
+         }),
+         "string" => value.as_str().is_some_and(|value| {
+             let length = value.encode_utf16().count() as u64;
+@@ -91,6 +92,34 @@
+     }
+ }
+ 
++/// 🧩️ Whether no two items are the same JSON value, in work that grows with the items.
++fn unique(items: &[Value]) -> bool {
++    let mut seen = BTreeSet::new();
++    items.iter().all(|item| seen.insert(identity(item)))
++}
++
++/// 🪪️ One text per JSON value: equal numbers and objects in any member order share it.
++fn identity(value: &Value) -> String {
++    match value {
++        Value::Number(number) => match number.as_f64() {
++            Some(float) if number.is_f64() && float.fract() == 0.0 && float >= i64::MIN as f64 && float < u64::MAX as f64 => (float as i128).to_string(),
++            Some(float) if number.is_f64() => format!("{float:e}"),
++            _ => number.to_string(),
++        },
++        Value::Array(items) => format!("[{}]", items.iter().map(identity).collect::<Vec<_>>().join(",")),
++        Value::Object(members) => {
++            let mut members: Vec<String> = members.iter().map(|(key, value)| format!("{}:{}", Value::from(key.as_str()), identity(value))).collect();
++            members.sort_unstable();
++            format!("{{{}}}", members.join(","))
++        }
++        Value::Null | Value::Bool(_) | Value::String(_) => value.to_string(),
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
++
+ pub fn address_parts(address: &str) -> Option<(&str, &str)> {
+     let (tree, id) = address.split_once('.')?;
+     (pattern(tree, "^[0-9a-f]{12}$") && pattern(id, "^[a-z][a-z0-9]{0,11}$")).then_some((tree, id))
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🧬️record-schema/🧪️tests/🦀️.rs
+@@ -0,0 +1,14 @@
++//! 🧪️ Process records follow the shared unique-list cases of the schema validator.
++use super::validates;
++use serde_json::{json, Value};
++
++#[test]
++fn unique_items_follow_the_shared_cases() {
++    let fixture: Value = serde_json::from_str(include_str!("../../../🧬️schema/✅️validator/🧪️tests/🧩️uniqueness/🔣️.json")).unwrap();
++    let rule = json!({"type": "array", "uniqueItems": true, "items": {}});
++    for case in fixture["cases"].as_array().unwrap() {
++        let mut items: Vec<Value> = (0..case["generated"].as_u64().unwrap()).map(|index| json!(format!("item-{index}"))).collect();
++        items.extend(case["items"].as_array().unwrap().iter().cloned());
++        assert_eq!(validates(&Value::Array(items), &rule, &rule), case["unique"].as_bool().unwrap(), "{}", case["id"]);
++    }
++}

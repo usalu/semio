@@ -2,6 +2,7 @@
   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
   "root": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog",
   "documents": {
+    "semio.staffage-house-weather-normals": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🏠️house/🌦️weather/🧬️schema/🔣️normals.schema.json",
     "semio.staffage/v2/sway-keyer": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🩺️check/⚖️moment/🎹️keyer/🧬️schema/🔣️.json"
   }
 }

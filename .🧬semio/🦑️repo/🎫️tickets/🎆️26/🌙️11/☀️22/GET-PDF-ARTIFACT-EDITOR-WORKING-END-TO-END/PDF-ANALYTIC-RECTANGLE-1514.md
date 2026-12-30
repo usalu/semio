@@ -1,0 +1,11 @@
+# Allocation-free rectangle coverage
+
+The page raster now stores axis-aligned rectangle masks as coordinates and two fixed edge-coverage tables. The current subrow sampling, floating-point addition order at fractional edges, fill rules for general shapes, clip multiplication, and compositing order are preserved. Other geometry still uses the fallible dense mask.
+
+A full-page 8,000 by 5,000 rectangle used to request 320,000,000 bytes for the coverage mask alone. With every allocation refused by a test allocator, the old method returned `Capacity` (run `20261228T151257286Z-95121-bkhba8`) and the updated method can create the mask and read the full covered corner. It has only fixed-size inline state. The color canvas and mask visits when compositing are separate, and this result makes no claim about those costs.
+
+The language-neutral fixture covers clipped/off-page, full-page, sliver, single-column, boundary, fractional and non-binary coordinates. SQLite supplies independently calculated subrow-area expectations. The extracted mounted methods match a generic dense per-point calculation bit-for-bit and preserve clipping/multiplication and three-cell incremental composites. Native pinned Rust and WASI metadata passed (run `20261228T151408903Z-2357-t6mmye`). The separate 28-pass sparse-canvas research test passes against the updated mounted blend loop (run `20261228T151408853Z-2356-y3oh40`). The full mounted build and its browser raster suite remain queued.
+
+## Image visibility intersections
+
+The positive support of a rectangle is an integer pixel extent after subrow sampling, accounting for an empty subrow run and rounded-to-zero horizontal edges. Strict image qualification intersects these bounds and falls back to actual coverage samples only inside the common bounds for mixed dense masks. In the exact old intersection code the first test visited 13,726 cells, and the mounted updated path visits zero (red `20261228T152900589Z-92096-d299k1`, green `20261228T153120629Z-6945-855s0g`). Mixed triangle/rectangle tests retain exact rejection and bound visited cells. The directed tests include disjoint rectangles, subrow-empty clipping, fractional clips, and a subnormal horizontal edge. This optimization affects geometry qualification before image decoding, not decoding itself.

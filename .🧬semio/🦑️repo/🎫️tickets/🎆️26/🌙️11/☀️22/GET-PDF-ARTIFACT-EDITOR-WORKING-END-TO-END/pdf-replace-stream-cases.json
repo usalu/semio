@@ -1,0 +1,11 @@
+{
+  "alphabet": "aAİ̇é🙂",
+  "textLength": 4,
+  "queryLength": 2,
+  "replacement": "X🙂",
+  "expected": "42811cc4c5afe79eb90f37c5c8f1a9d513ca8b941f3da25cb9658d08a9424b6b",
+  "stress": {
+    "textLength": 200000,
+    "needleLength": 256
+  }
+}

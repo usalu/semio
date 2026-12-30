@@ -1,0 +1,51 @@
+[
+  {
+    "name": "complete",
+    "results": [
+      "pass",
+      "pass"
+    ],
+    "expected": true
+  },
+  {
+    "name": "missing",
+    "results": [
+      "pass"
+    ],
+    "expected": false
+  },
+  {
+    "name": "extra",
+    "results": [
+      "pass",
+      "pass",
+      "pass"
+    ],
+    "expected": false
+  },
+  {
+    "name": "failed",
+    "results": [
+      "pass",
+      "fail"
+    ],
+    "expected": false
+  },
+  {
+    "name": "pending",
+    "results": [
+      "pass",
+      "pending"
+    ],
+    "expected": false
+  },
+  {
+    "name": "duplicate",
+    "results": [
+      "pass",
+      "pass"
+    ],
+    "duplicate": true,
+    "expected": false
+  }
+]

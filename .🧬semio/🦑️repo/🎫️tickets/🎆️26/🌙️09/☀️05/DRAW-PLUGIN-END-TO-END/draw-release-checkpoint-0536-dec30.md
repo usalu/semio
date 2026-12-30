@@ -1,0 +1,9 @@
+# Draw release checkpoint at 05:36 UTC
+
+Draw’s effect compositor now reuses the geometry bounds of unchanged path arrays while panning. A neutral 4,096-segment fixture reproduced repeated scanning and verifies no scan for unchanged visible or offscreen pans. SQLite supplied independent extrema for changed placements, stroke widths and image bounds. The final effect suite passed 7 of 7 in `20261230T053547767Z-81565-fl7gej`; the public bounds suite passed 6 of 6 in `20261230T053416123Z-72646-tdrwzs`. Controlled tests give a path scan count. They do not measure throughput on a packaged browser release.
+
+A running Draw editor now gives localized retry guidance if the browser refuses the offline cache. Existing update or save notices keep priority, the offline status still requires a positively verified refill, and the digest-verified network fallback stays available. The final combined Boot and worker suite passed 205 of 205 in `20261230T053157152Z-7269-t5slk6`. The real staging, promotion, and byte verifier passed on a controlled fixture in `20261230T053157193Z-7271-nyegju`.
+
+The two touch release-only cases passed against the mounted real canvas session earlier in `20261230T052625170Z-86377-u1qqjz`. A broader mounted rerun found a new missing authored topology reader `solid-exchange/topology.cjs` in the shared scene BRep import. No equivalent package or safe redirect was found. The blocker is `g1-m10-1084`. Its source and independent runners are recorded in the ticket.
+
+The native WASM, frontend, and Chromium IndexedDB processes were polled live. The latest host sample remains in enforced memory danger and the canonical Vite source witness is still absent. The Pages checkout holds preview `7ab3157cb4d5c4a35cec3f868c097baeac0799fe54b4ff452a0ce70caad09c20`. No source-fresh product release was packed or promoted.

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "window-like",
+      "text": "{\"Building\":{\"b\":{\"name\":\"雪\"}}}",
+      "expect": "accept"
+    },
+    {
+      "id": "emoji",
+      "text": "[\"😀\",1,true,null]",
+      "expect": "accept"
+    },
+    {
+      "id": "duplicate",
+      "text": "{\"a\":\"😀\",\"a\":\"雪\"}",
+      "expect": "duplicate"
+    },
+    {
+      "id": "trailing",
+      "text": "\"😀\" x",
+      "expect": "syntax"
+    },
+    {
+      "id": "invalid-utf8",
+      "bytes": [
+        34,
+        255,
+        34
+      ],
+      "expect": "utf8"
+    }
+  ]
+}

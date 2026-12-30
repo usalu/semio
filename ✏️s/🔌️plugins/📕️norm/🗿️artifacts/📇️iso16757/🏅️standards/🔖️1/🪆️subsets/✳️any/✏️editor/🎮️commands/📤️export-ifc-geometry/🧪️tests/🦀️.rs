@@ -58,3 +58,27 @@ fn static_box_geometry_node_wire_matches_serde_for_camel_case_fields() {
         assert_eq!(actual, expected);
     }
 }
+
+#[test]
+fn the_mounted_download_is_the_receipt_or_names_its_reason() {
+    use crate::download_pages::harness::{Case, Outcome, TURN, run};
+    let cases: serde_json::Value = serde_json::from_str(include_str!("🔣️download.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let geometry_id = case["geometryId"].as_str().unwrap().to_owned();
+        let mut document = Iso16757Snapshot::reference_fixture();
+        let object = document.geometry.objects.get_mut("geom-valve-50").unwrap();
+        object.parameter_bindings.cold_clear();
+        object.shape = Some(serde_json::from_value(case["shape"].clone()).unwrap());
+        let expected = GeometryIfcWork::selected(object);
+        let outcome = run(Case {
+            id, document, command: Iso16757Command::ExportIfcGeometry(ExportIfcGeometry { geometry_id }), turn: TURN, contract: crate::ifc_geometry_route::contract(),
+            foreign_revision: case["foreignRevision"] == true, cancel_after: case["cancelAfterTurns"].as_u64(), stale_at: None,
+        }, GeometryIfcWork::new("exportIfcGeometry"));
+        assert_eq!(outcome.label(), case["result"].as_str().unwrap(), "{id}");
+        if let Outcome::File { name, mime, bytes } = outcome {
+            assert_eq!((name.as_str(), mime.as_str()), (NAME, MIME));
+            assert!(bytes == expected.unwrap().as_bytes(), "{id}");
+        }
+    }
+}

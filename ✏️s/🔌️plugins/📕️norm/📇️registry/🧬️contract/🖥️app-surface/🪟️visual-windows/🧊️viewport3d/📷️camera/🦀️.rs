@@ -54,9 +54,9 @@ pub fn fit_selection(scene: &StructuralScene, ids: &[String], preset: CameraPres
     bounds_of(&points).map_or_else(|| preset_pose(scene, preset), |b| fit(&b, preset))
 }
 
-/// 🚨️ Entity with the highest utilisation ratio, if any entity carries one.
+/// 🚨️ Entity with the most severe scene status, then the highest utilisation ratio, if any entity carries one.
 pub fn worst_entity(scene: &StructuralScene) -> Option<&str> {
-    scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e.entity.id.as_str(), u.ratio))).max_by(|a, b| a.1.total_cmp(&b.1)).map(|(id, _)| id)
+    scene.entities.iter().filter_map(|e| e.utilisation.as_ref().map(|u| (e.entity.id.as_str(), u))).max_by(|a, b| a.1.status.severity().cmp(&b.1.status.severity()).then(a.1.ratio.unwrap_or(f64::NEG_INFINITY).total_cmp(&b.1.ratio.unwrap_or(f64::NEG_INFINITY)))).map(|(id, _)| id)
 }
 
 pub fn fit_worst(scene: &StructuralScene, preset: CameraPreset) -> CameraPose {

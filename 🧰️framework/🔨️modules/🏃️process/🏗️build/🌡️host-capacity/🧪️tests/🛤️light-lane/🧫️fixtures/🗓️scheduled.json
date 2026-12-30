@@ -1,0 +1,120 @@
+{
+ "_comment": "EN: small requests that a scheduled job asked for (`job` is its token) use the light lane like any other small request, at raised pressure too. DE: Kleine Anfragen aus einem eingeplanten Auftrag (`job` ist sein Kennzeichen) nutzen die Spur für Kleines wie jede andere kleine Anfrage, auch bei erhöhtem Druck.",
+ "totalMegabytes": 16384,
+ "grantAgeSeconds": 120,
+ "lane": {
+  "megabytes": 2048,
+  "maximumRequestMegabytes": 1024
+ },
+ "cases": [
+  {
+   "name": "raised pressure: the small requests of scheduled jobs start in the lane beside a large and a small grant",
+   "lane": true,
+   "pressure": "warn",
+   "availableMegabytes": 8000,
+   "grants": [
+    {
+     "reservedMegabytes": 2568
+    },
+    {
+     "reservedMegabytes": 1024
+    }
+   ],
+   "waiters": [
+    {
+     "id": "job-a",
+     "megabytes": 384,
+     "waitedSeconds": 1023,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    },
+    {
+     "id": "job-b",
+     "megabytes": 256,
+     "waitedSeconds": 866,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    },
+    {
+     "id": "job-c",
+     "megabytes": 512,
+     "waitedSeconds": 640,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    }
+   ],
+   "admitted": [
+    "job-a",
+    "job-b"
+   ]
+  },
+  {
+   "name": "raised pressure: a large request of a scheduled job waits, the small one beside it starts",
+   "lane": true,
+   "pressure": "warn",
+   "availableMegabytes": 8000,
+   "grants": [
+    {
+     "reservedMegabytes": 2568
+    }
+   ],
+   "waiters": [
+    {
+     "id": "large",
+     "megabytes": 4096,
+     "waitedSeconds": 900,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    },
+    {
+     "id": "small",
+     "megabytes": 256,
+     "waitedSeconds": 5,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    }
+   ],
+   "admitted": [
+    "small"
+   ]
+  },
+  {
+   "name": "critical pressure keeps the lane closed for scheduled jobs too",
+   "lane": true,
+   "pressure": "critical",
+   "availableMegabytes": 3000,
+   "grants": [
+    {
+     "reservedMegabytes": 2568
+    }
+   ],
+   "waiters": [
+    {
+     "id": "small",
+     "megabytes": 256,
+     "waitedSeconds": 900,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    }
+   ],
+   "admitted": []
+  },
+  {
+   "name": "a full lane keeps the small request of a scheduled job waiting",
+   "lane": true,
+   "pressure": "warn",
+   "availableMegabytes": 8000,
+   "grants": [
+    {
+     "reservedMegabytes": 1024
+    },
+    {
+     "reservedMegabytes": 1024
+    }
+   ],
+   "waiters": [
+    {
+     "id": "small",
+     "megabytes": 256,
+     "waitedSeconds": 900,
+     "job": "9b004391-b0ed-4dd7-a659-e988259d2863"
+    }
+   ],
+   "admitted": []
+  }
+ ]
+}

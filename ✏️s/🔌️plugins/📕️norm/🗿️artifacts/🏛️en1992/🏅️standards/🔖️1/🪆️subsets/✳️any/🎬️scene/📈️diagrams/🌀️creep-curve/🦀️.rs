@@ -35,8 +35,8 @@ pub fn diagram(m: &RcMember, fck: f64, kind: EntityKind, path: &str) -> Diagram2
     g.series.push(Series::Polyline { id: "creep".into(), label: loc("Creep coefficient φ(t, 28 d)", "Kriechzahl φ(t, 28 d)"), points: xy(&creep), style: stroke(2.0, Dash::Solid, Tone::Info) });
     g.series.push(Series::Polyline { id: "shrinkage".into(), label: loc("Shrinkage εcs (‰)", "Schwinden εcs (‰)"), points: xy(&shrinkage), style: stroke(2.0, Dash::Dashed, Tone::Warning) });
     let marker = |id: &str, value: f64, tone: Tone, en: String, de: String| Marker { id: format!("reference:{id}"), at: Vec2::new(MARK_DAY, value), shape: MarkerShape::Diamond, tone, label: loc(&en, &de), utilisation: None, bound_check: None, binding: None };
-    g.markers.push(marker("phi-50a", phi(MARK_DAY), Tone::Info, format!("φ(50 a) = {:.2}", phi(MARK_DAY)), format!("φ(50 a) = {:.2}", phi(MARK_DAY))));
-    g.markers.push(marker("eps-50a", eps(MARK_DAY), Tone::Warning, format!("εcs(50 a) = {:.3} ‰", eps(MARK_DAY)), format!("εcs(50 a) = {:.3} ‰", eps(MARK_DAY))));
+    g.markers.push(marker("phi-50a", phi(MARK_DAY), Tone::Info, format!("φ(50 a) = {:.2}", phi(MARK_DAY)), format!("φ(50 a) = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", phi(MARK_DAY))))));
+    g.markers.push(marker("eps-50a", eps(MARK_DAY), Tone::Warning, format!("εcs(50 a) = {:.3} ‰", eps(MARK_DAY)), format!("εcs(50 a) = {} ‰", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", eps(MARK_DAY))))));
     g.table_twin = DataTable { columns: vec![column("Age", "Alter", "d", days.clone()), column("Creep coefficient", "Kriechzahl", "1", creep.iter().map(|p| p[1]).collect()), column("Shrinkage strain", "Schwinddehnung", "‰", shrinkage.iter().map(|p| p[1]).collect())] };
     g
 }

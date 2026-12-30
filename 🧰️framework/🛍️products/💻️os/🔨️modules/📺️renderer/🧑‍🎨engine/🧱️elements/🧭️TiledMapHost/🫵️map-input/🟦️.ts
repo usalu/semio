@@ -12,3 +12,8 @@ export const MAP_COARSE_CLOSE_PX = 22;
 export const MAP_LINE_CONTRAST_CLASS = "forced-colors:stroke-[Highlight] forced-colors:[filter:drop-shadow(0_0_1px_Canvas)] contrast-more:[stroke-width:3] [[data-contrast=more]_&]:[stroke-width:3]";
 /** 🪧️ An edge around the floating legend, readout, measure and notice chips. */
 export const MAP_CHIP_CONTRAST_CLASS = "forced-colors:border forced-colors:border-[CanvasText] contrast-more:border [[data-contrast=more]_&]:border";
+
+/** 🗺️ Keeps map contrast and size limits on the stationary edge around the scrolling controls. */
+export function mapChipScrollV1(frameData: Readonly<Record<`data-map-${string}`, string | undefined>>, bounds = "") {
+  return { frameData, frameClassName: `pointer-events-auto ${MAP_CHIP_CONTRAST_CLASS} ${bounds}` };
+}

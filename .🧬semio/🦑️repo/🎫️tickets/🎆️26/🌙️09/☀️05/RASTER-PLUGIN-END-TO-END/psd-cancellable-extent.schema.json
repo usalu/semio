@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "width",
+    "height",
+    "channels",
+    "depth",
+    "mode",
+    "pixel",
+    "rowBytes",
+    "declaredBytes",
+    "ingressMaximumBytes",
+    "expectedLayer",
+    "layerCount"
+  ],
+  "properties": {
+    "width": {
+      "const": 2048
+    },
+    "height": {
+      "const": 2048
+    },
+    "channels": {
+      "const": 4
+    },
+    "depth": {
+      "const": 8
+    },
+    "mode": {
+      "const": 3
+    },
+    "pixel": {
+      "const": [
+        32,
+        64,
+        96,
+        255
+      ]
+    },
+    "rowBytes": {
+      "const": 32
+    },
+    "declaredBytes": {
+      "const": 557192
+    },
+    "ingressMaximumBytes": {
+      "const": 16777216
+    },
+    "expectedLayer": {
+      "const": "Cancellable"
+    },
+    "layerCount": {
+      "const": 1
+    }
+  }
+}

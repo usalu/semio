@@ -15,7 +15,7 @@ pub const MAX_PAYLOAD_BYTES: usize = MAX_BASE64_BYTES + 37;
 pub struct ImportPng {}
 
 pub fn handle(_: &ImportPng, _: &ArtifactView<'_, RasterSnapshot>, _: &ConfigView<'_, RasterConfig>) -> Result<Emit<RasterMutation, RasterConfigMutation>, Fault> {
-    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.json".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
+    Ok(Emit::effect(Effect::RequestFileOpen { req: RequestId(0x5253504e), accept: "image/png,image/jpeg,image/gif,image/bmp,image/tiff,image/webp,image/svg+xml,application/json,.png,.jpg,.jpeg,.gif,.bmp,.tif,.tiff,.webp,.svg,.json".into(), read_as: Some("dataUrl".into()), import_action: "importPngFile".into(), args: None, multiple: false, max_file_bytes: Some(MAX_FILE_BYTES) }))
 }
 
 /// 🧾️ The data URL header of a raster document exported as JSON.

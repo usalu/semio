@@ -1,0 +1,112 @@
+[
+  {
+    "importer": "🧰️framework/🔨️modules/🎯️action-bus/🧪️tests/⌨️shortcut-tooltip/🟦️.test.ts",
+    "line": 4,
+    "missing": "🧰️framework/🔨️modules/🎯️action-bus/🧪️tests/⌨️shortcut-tooltip/owners.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🛡️grant-covers-life/🟦️.ts",
+    "line": 16,
+    "missing": "🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🛡️grant-covers-life/handoff.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🌊️rows/🖼️picture/🧪️tests/🟦️.ts",
+    "line": 8,
+    "missing": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧪️tests/🧫️fixtures/🌅large.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🌊️rows/🧪️tests/🟦️.ts",
+    "line": 8,
+    "missing": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧪️tests/🧫️fixtures/🌅large.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧪️tests/🟦️.ts",
+    "line": 9,
+    "missing": "🧰️framework/🔨️modules/🔲️pixels/🧱️tiles/🧪️tests/🧫️fixtures/🌅large.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🧪️tests/🧩️component/mobile-overflow.test.ts",
+    "line": 9,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🧪️tests/🧩️component/mobile-overflow.json"
+  },
+  {
+    "importer": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🧪️tests/🧩️component/🟦️.tsx",
+    "line": 15,
+    "missing": "🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🧪️tests/🧩️component/mobile-tabs.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️command-stall/🟦️.ts",
+    "line": 6,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️command-stall/localized.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️hop-trace/🟦️.ts",
+    "line": 11,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/⏱️hop-trace/🧫️timeline.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️requested-utility/🟦️.ts",
+    "line": 10,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️requested-utility/lifetime.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️block-list-presentation/🟦️.tsx",
+    "line": 1,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🧩️block-list-presentation/viewport.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/held-controls.test.tsx",
+    "line": 3,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/control-owners.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/held-controls.test.tsx",
+    "line": 7,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/menu-shortcuts.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/held-controls.test.tsx",
+    "line": 8,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/🚦️input-order/menu-owners.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🧪️tests/document-owner.test.ts",
+    "line": 5,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🪟️spawned-program/🧪️tests/🧫️fixtures/library-attachment.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📐️Canvas2dHost/🧪️tests/🔤️type-ahead/🟦️.tsx",
+    "line": 4,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🪢️editor-controls/controls.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/🟦️.tsx",
+    "line": 3,
+    "missing": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🖌️Paint2dHost/🧪️tests/🧭️navigator-camera/held-owner.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🧪️tests/🟦️.test.ts",
+    "line": 6,
+    "missing": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📍️placement/🧪️tests/🔣️bootstrap.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️plan/🟦️.ts",
+    "line": 70,
+    "missing": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/🧪️tests/🧭️plan/qualified-dependencies.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️flow-task/🧪️tests/🟦️.test.ts",
+    "line": 2,
+    "missing": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️flow-task/🧪️tests/🔗️dependencies.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️flow-task/🧪️tests/🟦️.test.ts",
+    "line": 8,
+    "missing": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️caller/🎯️flow-task/🧪️tests/🔣️.json"
+  },
+  {
+    "importer": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/📚️owner-facts-pages/🧪️tests/🟦️.ts",
+    "line": 11,
+    "missing": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️load/📚️owner-facts-pages/🧪️tests/🔣️budget.json"
+  }
+]

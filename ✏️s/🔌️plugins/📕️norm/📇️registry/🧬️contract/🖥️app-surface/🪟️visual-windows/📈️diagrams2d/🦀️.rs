@@ -78,6 +78,9 @@ pub fn format_number(value: f64, locale: Locale) -> String {
 
 /// 💯️ Utilisation ratio as a percentage in the locale.
 pub fn format_percent(ratio: f64, locale: Locale) -> String {
+    if ratio > semio_s_plugin_norm_compliance::SPOKEN_UTILISATION_MAX {
+        return "> 9999\u{202f}%".to_owned();
+    }
     format!("{}\u{202f}%", format_number(ratio * 100.0, locale).replace('\u{2009}', ""))
 }
 

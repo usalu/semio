@@ -23,8 +23,8 @@
           "de": "Außenluftsystem"
         },
         "description": {
-          "en": "The outdoor air system to delete, by id.",
-          "de": "Außenluftsystem, das diese Mutation löscht, per ID."
+          "en": "The outdoor air system to delete, by id. Remove the central-air design first.",
+          "de": "Außenluftsystem, das diese Mutation löscht, per ID. Entfernen Sie zuerst die zentrale Lüftungsauslegung."
         },
         "ref": {
           "kind": "outdoorAirSystem"
@@ -42,7 +42,9 @@
     "collection": "outdoor_air_systems",
     "key": "id",
     "inverse": "CreateOutdoorAirSystem",
-    "restriction": "none",
+    "restriction": {
+      "kind": "outdoor-air-design"
+    },
     "labels": {
       "en": "Delete outdoor air system",
       "de": "Außenluftsystem löschen"
@@ -72,7 +74,7 @@
       "referenced": {
         "level": "error",
         "code": "mutation.target-referenced",
-        "message": "The addressed row is still referenced."
+        "message": "Remove the central-air design before deleting its outdoor-air system."
       }
     }
   }

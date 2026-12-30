@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-slope-crest-load/schema.json",
+  "title": "ChangeSlopeCrestLoad",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "crestLoad"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeSlopeCrestLoad"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Slope",
+          "de": "Böschung"
+        },
+        "description": {
+          "en": "The slope this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Böschung), per Kennung."
+        },
+        "ref": {
+          "kind": "slope"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "crestLoad": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "x-semio-ui": {
+        "label": {
+          "en": "Load on the crest (0 = none, empty = not known)",
+          "de": "Auflast auf der Böschungskrone (0 = keine, leer = nicht bekannt)"
+        },
+        "widget": "stepper",
+        "unit": "Pa",
+        "displayUnit": "kN/m²",
+        "displayFactor": 0.001,
+        "precision": 2,
+        "step": 1000,
+        "role": "value",
+        "group": "value",
+        "order": 20
+      }
+    }
+  }
+}

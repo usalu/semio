@@ -1,0 +1,962 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts
+index db2c135..47b7426 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🟦️.ts
+@@ -1,5 +1,8 @@
+ import{refuseProcessV1}from"../../../../../📖️texts/🟦️.ts";
+ import{nativeImageDetachBackoffMillisecondsV1,nativeImageDetachBusyV1,NATIVE_IMAGE_DETACH_POLICY_V1}from"../🔁️detach/🟦️.ts";
++import{NativeImageCommandInterruptedV1}from"../♻️reclaim/🧰️support/🟦️.ts";
++import schema from"../../🧬️schema/🔣️.json"with{type:"json"};
++const protocol=schema.definitions.ImageProtocol.const;
+ /** 🏚️ An image of the repository that the kernel lists as attached somewhere other than its canonical mount point: the whole-disk device to detach and the mount points it holds (none when it is attached without a mount). */
+ export type NativeImageStrandedV1=Readonly<{device:string;mountPoints:readonly string[]}>;
+ const record=(value:unknown):value is Record<string,unknown>=>value!==null&&typeof value==="object"&&!Array.isArray(value);
+@@ -15,12 +18,28 @@ export function nativeImageStrandedMountV1(information:Record<string,unknown>,im
+ }
+ /** 🔌️ The effects of one recovery: the whole kernel inventory, the detach of one whole-disk device without force (a busy device refuses) and, where the platform can, the remount of one volume device at the canonical mount point (`true` only when the kernel really mounted it there). */
+ export type NativeImageStrandedPortV1=Readonly<{inventory():Promise<Record<string,unknown>>;detach(device:string):Promise<void>;remount?(volume:string,root:string):Promise<boolean>;sleep(milliseconds:number):Promise<void>}>;
+-/** 🔩️ The volume devices of the image in one kernel inventory (`/dev/diskNsM`), innermost first (the synthesized APFS volume before its physical store), so a remount tries the volume the filesystem lives on first. Pure and language-agnostic. */
++/** 🔩️ The volume devices of the image in one kernel inventory (`/dev/diskNsM`): the slices of its innermost whole disk (the highest number, so the synthesized APFS container), never a physical store partition, which holds no mountable filesystem. Pure and language-agnostic. */
+ export function nativeImageStrandedVolumesV1(information:Record<string,unknown>,image:string):readonly string[]{
+  const images=Array.isArray(information.images)?information.images:[],rows=images.filter(row=>record(row)&&row["image-path"]===image) as Record<string,unknown>[];
+  if(rows.length!==1)return Object.freeze([]);
+  const entities=(Array.isArray(rows[0]!["system-entities"])?rows[0]!["system-entities"] as unknown[]:[]).filter(record);
+- return Object.freeze(entities.map(entity=>entity["dev-entry"]).filter((value):value is string=>typeof value==="string"&&/^\/dev\/disk[0-9]+s[0-9]+$/u.test(value)).reverse());
++ const devices=entities.map(entity=>entity["dev-entry"]).flatMap(value=>{const found=typeof value==="string"?/^\/dev\/disk([0-9]+)(s[0-9]+)?$/u.exec(value):null;return found?[{device:found[0],disk:Number(found[1]),slice:found[2]!==undefined}]:[];});
++ const innermost=Math.max(...devices.map(entry=>entry.disk));
++ return Object.freeze(devices.filter(entry=>entry.slice&&entry.disk===innermost).map(entry=>entry.device).reverse());
++}
++/** 🔌️ The effects of one remount: `run` is bounded (it ends and reaps its child at the deadline), `wedged` asks whether StorageKit answers, `mounted` reads the kernel. */
++export type NativeImageRemountPortV1=Readonly<{run(program:string,args:readonly string[]):Promise<unknown>;wedged():Promise<boolean>;mounted():boolean}>;
++/** 🪛️ Mounts an attached volume at its mount point: through `diskutil` while StorageKit answers, through `/sbin/mount` with the same hiding while it is wedged or when `diskutil` ran into its deadline; `true` only when the kernel mounted it.
++ * @see https://ss64.com/mac/mount.html */
++export async function remountNativeImageVolumeV1(port:NativeImageRemountPortV1,volume:string,root:string):Promise<boolean>{
++ const fill=(template:readonly string[])=>template.map(part=>part==="<volume>"?volume:part==="<root>"?root:part);
++ if(!await port.wedged()){
++  try{await port.run(protocol.attachProgram,fill(protocol.remountArguments));return port.mounted();}
++  catch(error){if(!(error instanceof NativeImageCommandInterruptedV1)||error.reason!=="deadline")throw error;}
++  if(port.mounted())return true;
++ }
++ await port.run(protocol.mountProgram,fill(protocol.remountFallbackArguments));
++ return port.mounted();
+ }
+ /** ♻️ Recovers an image that a crashed or cancelled flow left attached at a foreign mount point (as the private scratch mount of a reclaim cycle) or attached with devices but without any kernel mount (a volume unmounted under live writers, or an attach of a concurrent run that has not mounted yet): in the second state it first remounts the volume at the canonical mount point, which keeps every writer's files and needs no detach; otherwise, or when the remount did not take, it detaches the exact device without force. A busy device means another holder still uses the image (a concurrent run or an open file), so the release is deferred, never failed: it waits the declared back-off of the detach policy, reads the inventory again and ends at once when the image is no longer stranded (the holder finished its attach at the canonical mount point); only a device that stays busy through all attempts refuses with a bilingual text that names the image, the mount points and the command. Any other failure refuses at once. Returns what it recovered (`remounted` when the canonical mount is back), `undefined` when nothing was stranded.
+  * @see ../🔁️detach/🟦️.ts */
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.json
+new file mode 100644
+index 0000000..6a9c816
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.json
+@@ -0,0 +1,20 @@
++{
++  "volume": "/dev/disk11s1",
++  "root": "/w/.cache/b/o/m",
++  "inventory": [
++    {"dev-entry": "/dev/disk10", "content-hint": "GUID_partition_scheme"},
++    {"dev-entry": "/dev/disk10s1", "content-hint": "Apple_APFS"},
++    {"dev-entry": "/dev/disk11"},
++    {"dev-entry": "/dev/disk11s1"}
++  ],
++  "volumes": ["/dev/disk11s1"],
++  "diskutil": "/usr/sbin/diskutil mount -mountPoint /w/.cache/b/o/m /dev/disk11s1",
++  "mount": "/sbin/mount -t apfs -o nobrowse,nodev,nosuid,noowners /dev/disk11s1 /w/.cache/b/o/m",
++  "cases": [
++    {"name": "StorageKit answers and diskutil mounts", "wedged": false, "outcome": "ok", "mounts": true, "commands": ["diskutil"], "mounted": true},
++    {"name": "StorageKit is wedged", "wedged": true, "outcome": "ok", "mounts": true, "commands": ["mount"], "mounted": true},
++    {"name": "diskutil runs into its deadline", "wedged": false, "outcome": "deadline", "mounts": false, "commands": ["diskutil", "mount"], "mounted": true},
++    {"name": "diskutil mounted before its deadline ended it", "wedged": false, "outcome": "deadline-after-mount", "mounts": true, "commands": ["diskutil"], "mounted": true},
++    {"name": "diskutil refuses", "wedged": false, "outcome": "failed", "mounts": false, "commands": ["diskutil"], "mounted": null}
++  ]
++}
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.py b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.py
+new file mode 100644
+index 0000000..2248440
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.py
+@@ -0,0 +1,16 @@
++"""🔩️ Independent oracle of the volume choice and of the commands of one remount, from `remount.json` alone."""
++import json, re, sys
++
++fixture = json.load(open(sys.argv[1], encoding="utf-8"))
++rows = [re.fullmatch(r"/dev/disk(\d+)(s\d+)?", entry["dev-entry"]) for entry in fixture["inventory"]]
++innermost = max(int(row[1]) for row in rows)
++volumes = [row[0] for row in rows if row[2] and int(row[1]) == innermost][::-1]
++
++
++def commands(case):
++    if case["wedged"]:
++        return ["mount"]
++    return ["diskutil", "mount"] if case["outcome"] == "deadline" and not case["mounts"] else ["diskutil"]
++
++
++print(json.dumps({"volumes": volumes, "commands": [commands(case) for case in fixture["cases"]]}))
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.test.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.test.ts
+new file mode 100644
+index 0000000..4aa720c
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/remount.test.ts
+@@ -0,0 +1,35 @@
++/** 🪛️ Tests for the mount of an attached volume while StorageKit does not answer. */
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{join}from"node:path";
++import{testPythonV1}from"../../../../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import{NativeImageCommandInterruptedV1}from"../../♻️reclaim/🧰️support/🟦️.ts";
++import fixture from"./remount.json"with{type:"json"};
++import{nativeImageStrandedVolumesV1,remountNativeImageVolumeV1}from"../🟦️.ts";
++const information={images:[{"image-path":"/w/.cache/b/o/fixed.dmg","system-entities":fixture.inventory}]};
++const line=(program:string,args:readonly string[])=>[program,...args].join(" ");
++const named=(command:string)=>command===fixture.diskutil?"diskutil":command===fixture.mount?"mount":command;
++const run=async(row:typeof fixture.cases[number])=>{
++ const commands:string[]=[];let mounted=false;
++ const result=await remountNativeImageVolumeV1({wedged:async()=>row.wedged,mounted:()=>mounted,run:async(program,args)=>{
++  commands.push(named(line(program,args)));
++  if(program.endsWith("diskutil")){
++   mounted=row.mounts;
++   if(row.outcome.startsWith("deadline"))throw new NativeImageCommandInterruptedV1(program,args,"deadline",1);
++   if(row.outcome==="failed")throw Error("diskutil failed");
++  }else mounted=true;
++ }},fixture.volume,fixture.root).catch(()=>null);
++ return{commands,result};
++};
++test("the physical store partition is never a volume to mount",()=>{
++ expect(nativeImageStrandedVolumesV1(information,"/w/.cache/b/o/fixed.dmg")).toEqual(fixture.volumes);
++});
++test("every case runs the declared commands and agrees with the independent oracle",async()=>{
++ const outcomes=[];
++ for(const row of fixture.cases){const outcome=await run(row);expect(outcome,row.name).toEqual({commands:row.commands,result:row.mounted});outcomes.push(outcome.commands);}
++ const python=testPythonV1();
++ if(python===null)throw Error("Python required by the remount oracle");
++ const oracle=spawnSync(python,["-I",join(import.meta.dir,"remount.py"),join(import.meta.dir,"remount.json")],{encoding:"utf8"});
++ if(oracle.status!==0)throw oracle.error??Error(oracle.stderr);
++ expect(JSON.parse(oracle.stdout)).toEqual({volumes:fixture.volumes,commands:outcomes});
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/🟦️.ts
+index e629eb5..5d3e7b3 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🍎️image/🏚️stranded/🧪️tests/🟦️.ts
+@@ -45,7 +45,7 @@ test("an image attached with devices but without any kernel mount is remounted a
+  const{information,inventory}=wedged(),mounted:string[][]=[],detached:string[]=[];
+  const image=fixture.image;
+  expect(nativeImageStrandedVolumesV1(information,"/w/other.dmg")).toEqual([]);
+- expect(nativeImageStrandedVolumesV1(information,image)).toEqual(["/dev/disk6s1","/dev/disk5s1"]);
++ expect(nativeImageStrandedVolumesV1(information,image)).toEqual(["/dev/disk6s1"]);
+  const result=await recoverNativeImageStrandedV1({sleep,inventory,detach:async device=>{detached.push(device);},remount:async(volume,root)=>{mounted.push([volume,root]);return volume==="/dev/disk6s1";}},image,fixture.root);
+  expect(mounted).toEqual([["/dev/disk6s1",fixture.root]]);
+  expect(detached).toEqual([]);
+@@ -54,7 +54,7 @@ test("an image attached with devices but without any kernel mount is remounted a
+ test("a remount the kernel did not take falls back to the polite detach and a busy detach refuses with the unmounted-image text in both languages",async()=>{
+  const{inventory}=wedged(),image=fixture.image,tried:string[]=[],cause=Error("hdiutil: couldn't unmount - Resource busy");
+  const error=await recoverNativeImageStrandedV1({sleep,inventory,detach:async()=>{throw cause;},remount:async volume=>{tried.push(volume);return false;}},image,fixture.root).catch(failure=>failure);
+- expect(tried.slice(0,2)).toEqual(["/dev/disk6s1","/dev/disk5s1"]);expect(tried.length).toBe(48);
++ expect([...new Set(tried)]).toEqual(["/dev/disk6s1"]);expect(tried.length).toBe(24);
+  expect(error.key).toBe("process.nativeBuild.image-unmounted");
+  expect(error.cause).toBe(cause);
+  const entry=texts.messages["nativeBuild.image-unmounted"];
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json
+index 20fb6e1..61af2d1 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧬️schema/🔣️.json
+@@ -435,6 +435,9 @@
+         "attachFallbackMountPointFlag": "-mountpoint",
+         "mountWithoutOwnersFlag": "noowners",
+         "mountProgram": "/sbin/mount",
++        "remountArguments": ["mount", "-mountPoint", "<root>", "<volume>"],
++        "remountFallbackArguments": ["-t", "apfs", "-o", "nobrowse,nodev,nosuid,noowners", "<volume>", "<root>"],
++        "remountMilliseconds": 60000,
+         "attachAttempts": 4,
+         "attachBackoffMilliseconds": [2000,5000,10000],
+         "attachBusyTexts": ["Resource busy","resource busy","is busy","already attached","Device busy"],
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+index 9e0fe0f..e5ef78e 100644
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -80,7 +80,9 @@ import{requireResourceLeaseWriterProofV1,requireAcceptedPhysicalCleanupWriterPro
+ import{requireAcceptedPhysicalCleanupDescendantV1,requireAcceptedPhysicalCleanupControlV1,readAcceptedPhysicalCleanupV1,checkAcceptedPhysicalCleanupV1,requireIssuedResourceControlRefinementV1,withRequestedIssuedResourceControlV1,withIssuedResourceOperationV1,withAcceptedPhysicalCleanupV1,beginAcceptedPhysicalCleanupV1}from"../../../../../🧭️routing/📥️invocation/🏃️process/🟦️.ts";
+ import type{AcceptedPhysicalCleanupV1}from"../../../../../🧭️routing/📥️invocation/🏃️process/🧹️cleanup/🟦️.ts";
+ import{nativeImageInformationV1,observeNativeImageInventoryV1,type NativeImageInventoryPolicyV1}from"../../🍎️image/📥️information/🟦️.ts";
+-import{recoverNativeImageStrandedV1}from"../../🍎️image/🏚️stranded/🟦️.ts";
++import{recoverNativeImageStrandedV1,remountNativeImageVolumeV1}from"../../🍎️image/🏚️stranded/🟦️.ts"
++import{nativeImageBoundedRunnerV1}from"../../🍎️image/♻️reclaim/🧰️support/🟦️.ts"
++import{probeStorageKitV1,storageKitRunnerV1}from"../../🍎️image/🩺️storagekit/🟦️.ts";
+ import{nativeImageShardRowV1}from"../../🍎️image/🧩️shard/🟦️.ts";
+ import{nativeImageRosterV1,invalidateNativeImageRosterV1,observeSharedNativeImageInventoryV1,nativeRecheckWindowV1,createNativePhysicalGateV1,rememberSettledNativeRosterV1,settledNativeRosterV1}from"../../🍎️image/📡️roster/🟦️.ts";
+ import{nativeImageSpaceV1,requireNativeImagePublicationSettledV1,requireNativeImageEnvelopeV1,nativeImageRootV1,readNativeImageMaintenanceRequestV1,type NativeImageStorageV1,type NativeImageMaintenanceCustodyV1,requireNativeStorageChildPathV1}from"../../🌐️platform/📋️contract/🟦️.ts";
+@@ -347,7 +349,7 @@ export function observeNativeReceiverPairV1(directory:string,image:string,receip
+  try{const folder=lstatSync(directory),record=read(receipt,maximumBytes),backing=lstatSync(image),mount=lstatSync(root);return Object.freeze({folder,record,backing,mount});}
+  catch(error){if((error as NodeJS.ErrnoException)?.code==="ENOENT")return"vanished";throw error;}
+ }
+-async function inspectPersistentReceiver(receiver:PersistentReceiver,control:ResourceLeaseControl,retirement=false):Promise<"absent"|"inactive"|"mounted">{checkResourceLeaseControl(control);const x=receiver.options,directory=x.directory,mountedOnly=receiver.existingOnly==="mounted"||receiver.existingOnly==="remounting"&&receiver.stage==="reserved";if(!mountedOnly){await readNativeBootSessionV1(control,x.leaseDirectory);await healNativeProcessBootV1({leaseDirectory:x.leaseDirectory,control});}for(const[path,identity]of receiver.parents)exact(path,identity,true);if(receiver.existingOnly&&nativeRecomputableRetirementPendingV1(directory))throw Error("Existing Native image retirement remains pending");if(!existsSync(directory))return"absent";if(nativePartitionPublicationPendingV1(directory)){if(receiver.existingOnly)throw Error("Settled existing Native publication required");if(receiver.stage==="reserved"&&!retirement)return"inactive";if(receiver.stage==="writer")await settleNativePartitionPublicationV1({directory,leaseDirectory:x.leaseDirectory,control});}requireNativeImagePublicationSettledV1(directory);if(!receiver.existingOnly&&!retirement){const torn=decideNativeTornReceiverV1(observeNativeTornReceiverV1({directory,image:join(directory,"fixed.dmg"),receipt:join(directory,"image.json"),root:nativeImageRootV1(directory),exclusive:receiver.stage==="writer",validate:authored=>!validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]).length,attached:nativeImageAttachedV1}));if(torn==="defer")return"inactive";if(torn==="retire"){retireNativeTornReceiverV1(directory,nativeImageRootV1(directory));return"absent";}}if(!existsSync(join(directory,"fixed.dmg"))&&!existsSync(join(directory,"image.json"))){if(!receiver.existingOnly)removeEmptyNativeReceiverShellV1(directory,nativeImageRootV1(directory));return"absent";}if(!receiver.existingOnly)admitNativeImageRelocationV1(directory);const image=join(directory,"fixed.dmg"),root=nativeImageRootV1(directory),receipt=join(directory,"image.json"),seen=observeNativeReceiverPairV1(directory,image,receipt,root,receiverSchema.definitions.Protocol.const.maximumReceiptBytes);if(seen==="vanished")return"absent";const{folder,record,backing,mount}=seen,authored=JSON.parse(record.bytes.toString());if(!folder.isDirectory()||folder.isSymbolicLink()||validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]).length||authored.filesystemBytes!==x.filesystemBytes||authored.maximumPhysicalBytes>x.maximumPhysicalBytes||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==folder.dev||backing.ino!==authored.ino||backing.size!==authored.size||nativeImageBackingAllocatedBytesV1(backing)>authored.maximumPhysicalBytes||!mount.isDirectory()||mount.isSymbolicLink())throw Error("Exact canonical persistent Native publication required: "+directory+" "+JSON.stringify({schema:validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]),filesystemBytes:[authored.filesystemBytes,x.filesystemBytes],maximumPhysicalBytes:[authored.maximumPhysicalBytes,x.maximumPhysicalBytes],backing:[backing.dev,authored.dev,backing.ino,authored.ino,backing.size,authored.size,backing.nlink,nativeImageBackingAllocatedBytesV1(backing)]}));const staged=await readPublishedNativeFundedStageReceiptV1(directory,image,authored,control);const ancestry=readNativeImageAncestryV1(directory);requireNativeImageAncestryBindingV1({published:authored.ancestry,current:ancestry});const underlying=bindPublishedNativeImageMountDirectoryV1({published:authored.mountDirectory,publishedBackingDevice:String(authored.dev),currentBackingDevice:String(backing.dev)});if(++receiver.observations>receiverSchema.definitions.Protocol.const.maximumOpeningObservations)throw Error("Native receiver opening observation bound exceeded");const matching=await observeSharedNativeImageInventoryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),information=>{const images=information.images;if(!Array.isArray(images)||images.length>limits.maximumObservedImages)throw Error("Complete bounded Native receiver kernel inventory required");if(retirement)for(const entry of images){if(!entry||typeof entry!=="object"||Array.isArray(entry))throw Error("Complete terminal Native kernel entry required");const entities=(entry as Record<string,unknown>)["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities||entities.some(entity=>!entity||typeof entity!=="object"||Array.isArray(entity)||typeof(entity as Record<string,unknown>)["mount-point"]==="string"&&nativeStorageSiblingMountOfV1(root,String((entity as Record<string,unknown>)["mount-point"]))))throw Error("Nested or unknown Native kernel custody retained");}const matching=images.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["image-path"]===image)as Record<string,unknown>[];if(!matching.length&&mount.dev!==backing.dev)throw Error("Torn kernel inventory omits the mounted image");if(matching.length>1)throw Error("Ambiguous persistent Native mapping");if(matching.length){const listed=matching[0]!["system-entities"],rooted=Array.isArray(listed)?listed.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["mount-point"]===root)as Record<string,unknown>[]:[];if(rooted.length>1||mount.dev!==backing.dev&&(rooted.length!==1||typeof rooted[0]!["dev-entry"]!=="string"))throw Error("Torn kernel inventory misreports the image mount");}return matching;},inventoryPolicy(control));checkResourceLeaseControl(control);requireNativeImageAncestryBindingV1({published:ancestry,current:readNativeImageAncestryV1(directory)});if(readNativeImageRetirementFileV1(receipt,4096).stamp!==record.stamp)throw Error("Native receiver receipt changed during observation");if(staged)requireNativeFundedStageReceiptUnchangedV1(staged);exact(directory,stampFrom(folder),true);exact(image,stampFrom(backing),false);if(receiver.existingOnly){const expected=receiver.existingBinding;if(expected){exact(directory,expected.directory,true);exact(image,expected.backing,false);if(record.stamp!==expected.receipt)throw Error("Original existing Native receiver receipt changed");}else receiver.existingBinding=Object.freeze({directory:stampFrom(folder),backing:stampFrom(backing),receipt:record.stamp});}const stranded=!mountedOnly&&!retirement&&matching.length===1?await recoverNativeImageStrandedV1({inventory:async()=>({images:matching}),detach:async device=>{await detachOwnedImage(device,directory,image,control);},remount:async(volume,point)=>{await captureOwnedCommandV1(nativeImageAttachProgramV1,["mount","-mountPoint",point,volume],directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}});return lstatSync(point).dev!==lstatSync(dirname(point)).dev;},sleep:milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))},image,root):undefined;if(stranded)invalidateNativeImageRosterV1();if(stranded?.remounted)return inspectPersistentReceiver(receiver,control,retirement);if(!matching.length||stranded){requireNativeImageMountDirectoryV1(root,underlying);exact(root,stampFrom(mount),true);const stray=firstEntry(root);if(mount.dev!==backing.dev)throw Error("Exact empty inactive Native root required");if(stray!==undefined){if(mountedOnly)throw Error("Exact empty inactive Native root required");const quarantine=quarantineStrandedNativeRootEntriesV1(root);const left=firstEntry(root);if(left!==undefined)throw Error("Exact empty inactive Native root required: "+root+" "+left);if(quarantine)console.error("[repo] moved stranded entries of the unmounted Native root to "+quarantine);}return"inactive";}if(matching.length!==1)throw Error("Ambiguous persistent Native mapping");const entities=matching[0]!["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities)throw Error("Complete bounded Native receiver entities required");const mounts=entities.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["mount-point"]===root)as Record<string,unknown>[],filesystem=statfsSync(root),device=mounts[0]?.["dev-entry"];if(mounts.length!==1||typeof device!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(device)||mount.dev===backing.dev||filesystem.blocks*filesystem.bsize>x.filesystemBytes)throw Error("Exact bounded persistent Native mounted association required");const facts:PersistentFacts=Object.freeze({directory:stampFrom(folder),backing:stampFrom(backing),root:stamp(root),receipt:record.stamp,maximumPhysicalBytes:authored.maximumPhysicalBytes,filesystemBytes:filesystem.blocks*filesystem.bsize,device});if(receiver.facts&&JSON.stringify(receiver.facts)!==JSON.stringify(facts))throw Error("Original persistent Native receiver changed across guard transition");receiver.facts=facts;verifyPersistentFacts(receiver);checkResourceLeaseControl(control);return"mounted";}
++async function inspectPersistentReceiver(receiver:PersistentReceiver,control:ResourceLeaseControl,retirement=false):Promise<"absent"|"inactive"|"mounted">{checkResourceLeaseControl(control);const x=receiver.options,directory=x.directory,mountedOnly=receiver.existingOnly==="mounted"||receiver.existingOnly==="remounting"&&receiver.stage==="reserved";if(!mountedOnly){await readNativeBootSessionV1(control,x.leaseDirectory);await healNativeProcessBootV1({leaseDirectory:x.leaseDirectory,control});}for(const[path,identity]of receiver.parents)exact(path,identity,true);if(receiver.existingOnly&&nativeRecomputableRetirementPendingV1(directory))throw Error("Existing Native image retirement remains pending");if(!existsSync(directory))return"absent";if(nativePartitionPublicationPendingV1(directory)){if(receiver.existingOnly)throw Error("Settled existing Native publication required");if(receiver.stage==="reserved"&&!retirement)return"inactive";if(receiver.stage==="writer")await settleNativePartitionPublicationV1({directory,leaseDirectory:x.leaseDirectory,control});}requireNativeImagePublicationSettledV1(directory);if(!receiver.existingOnly&&!retirement){const torn=decideNativeTornReceiverV1(observeNativeTornReceiverV1({directory,image:join(directory,"fixed.dmg"),receipt:join(directory,"image.json"),root:nativeImageRootV1(directory),exclusive:receiver.stage==="writer",validate:authored=>!validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]).length,attached:nativeImageAttachedV1}));if(torn==="defer")return"inactive";if(torn==="retire"){retireNativeTornReceiverV1(directory,nativeImageRootV1(directory));return"absent";}}if(!existsSync(join(directory,"fixed.dmg"))&&!existsSync(join(directory,"image.json"))){if(!receiver.existingOnly)removeEmptyNativeReceiverShellV1(directory,nativeImageRootV1(directory));return"absent";}if(!receiver.existingOnly)admitNativeImageRelocationV1(directory);const image=join(directory,"fixed.dmg"),root=nativeImageRootV1(directory),receipt=join(directory,"image.json"),seen=observeNativeReceiverPairV1(directory,image,receipt,root,receiverSchema.definitions.Protocol.const.maximumReceiptBytes);if(seen==="vanished")return"absent";const{folder,record,backing,mount}=seen,authored=JSON.parse(record.bytes.toString());if(!folder.isDirectory()||folder.isSymbolicLink()||validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]).length||authored.filesystemBytes!==x.filesystemBytes||authored.maximumPhysicalBytes>x.maximumPhysicalBytes||!backing.isFile()||backing.isSymbolicLink()||backing.nlink!==1||backing.dev!==folder.dev||backing.ino!==authored.ino||backing.size!==authored.size||nativeImageBackingAllocatedBytesV1(backing)>authored.maximumPhysicalBytes||!mount.isDirectory()||mount.isSymbolicLink())throw Error("Exact canonical persistent Native publication required: "+directory+" "+JSON.stringify({schema:validateJsonSchemaSubset(imageSchema.definitions.ImageReceipt,authored,imageSchema,[mountDirectorySchema]),filesystemBytes:[authored.filesystemBytes,x.filesystemBytes],maximumPhysicalBytes:[authored.maximumPhysicalBytes,x.maximumPhysicalBytes],backing:[backing.dev,authored.dev,backing.ino,authored.ino,backing.size,authored.size,backing.nlink,nativeImageBackingAllocatedBytesV1(backing)]}));const staged=await readPublishedNativeFundedStageReceiptV1(directory,image,authored,control);const ancestry=readNativeImageAncestryV1(directory);requireNativeImageAncestryBindingV1({published:authored.ancestry,current:ancestry});const underlying=bindPublishedNativeImageMountDirectoryV1({published:authored.mountDirectory,publishedBackingDevice:String(authored.dev),currentBackingDevice:String(backing.dev)});if(++receiver.observations>receiverSchema.definitions.Protocol.const.maximumOpeningObservations)throw Error("Native receiver opening observation bound exceeded");const matching=await observeSharedNativeImageInventoryV1(()=>captureOwnedCommandV1(nativeImageHdiutilProgramV1,["info","-plist"],directory,{control,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),information=>{const images=information.images;if(!Array.isArray(images)||images.length>limits.maximumObservedImages)throw Error("Complete bounded Native receiver kernel inventory required");if(retirement)for(const entry of images){if(!entry||typeof entry!=="object"||Array.isArray(entry))throw Error("Complete terminal Native kernel entry required");const entities=(entry as Record<string,unknown>)["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities||entities.some(entity=>!entity||typeof entity!=="object"||Array.isArray(entity)||typeof(entity as Record<string,unknown>)["mount-point"]==="string"&&nativeStorageSiblingMountOfV1(root,String((entity as Record<string,unknown>)["mount-point"]))))throw Error("Nested or unknown Native kernel custody retained");}const matching=images.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["image-path"]===image)as Record<string,unknown>[];if(!matching.length&&mount.dev!==backing.dev)throw Error("Torn kernel inventory omits the mounted image");if(matching.length>1)throw Error("Ambiguous persistent Native mapping");if(matching.length){const listed=matching[0]!["system-entities"],rooted=Array.isArray(listed)?listed.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["mount-point"]===root)as Record<string,unknown>[]:[];if(rooted.length>1||mount.dev!==backing.dev&&(rooted.length!==1||typeof rooted[0]!["dev-entry"]!=="string"))throw Error("Torn kernel inventory misreports the image mount");}return matching;},inventoryPolicy(control));checkResourceLeaseControl(control);requireNativeImageAncestryBindingV1({published:ancestry,current:readNativeImageAncestryV1(directory)});if(readNativeImageRetirementFileV1(receipt,4096).stamp!==record.stamp)throw Error("Native receiver receipt changed during observation");if(staged)requireNativeFundedStageReceiptUnchangedV1(staged);exact(directory,stampFrom(folder),true);exact(image,stampFrom(backing),false);if(receiver.existingOnly){const expected=receiver.existingBinding;if(expected){exact(directory,expected.directory,true);exact(image,expected.backing,false);if(record.stamp!==expected.receipt)throw Error("Original existing Native receiver receipt changed");}else receiver.existingBinding=Object.freeze({directory:stampFrom(folder),backing:stampFrom(backing),receipt:record.stamp});}const stranded=!mountedOnly&&!retirement&&matching.length===1?await recoverNativeImageStrandedV1({inventory:async()=>({images:matching}),detach:async device=>{await detachOwnedImage(device,directory,image,control);},remount:(volume,point)=>{const bounded=nativeImageBoundedRunnerV1((program,args,signal)=>captureOwnedCommandV1(program,args,directory,{control,signal,output:{maximumBytes:limits.maximumOutputBytes,maximumLines:limits.maximumOutputLines}}),{milliseconds:storageSchema.definitions.ImageProtocol.const.remountMilliseconds});return remountNativeImageVolumeV1({run:(program,args)=>bounded(program,args),wedged:async()=>await probeStorageKitV1(storageKitRunnerV1)==="wedged",mounted:()=>lstatSync(point).dev!==lstatSync(dirname(point)).dev},volume,point);},sleep:milliseconds=>new Promise<void>(done=>setTimeout(done,milliseconds))},image,root):undefined;if(stranded)invalidateNativeImageRosterV1();if(stranded?.remounted)return inspectPersistentReceiver(receiver,control,retirement);if(!matching.length||stranded){requireNativeImageMountDirectoryV1(root,underlying);exact(root,stampFrom(mount),true);const stray=firstEntry(root);if(mount.dev!==backing.dev)throw Error("Exact empty inactive Native root required");if(stray!==undefined){if(mountedOnly)throw Error("Exact empty inactive Native root required");const quarantine=quarantineStrandedNativeRootEntriesV1(root);const left=firstEntry(root);if(left!==undefined)throw Error("Exact empty inactive Native root required: "+root+" "+left);if(quarantine)console.error("[repo] moved stranded entries of the unmounted Native root to "+quarantine);}return"inactive";}if(matching.length!==1)throw Error("Ambiguous persistent Native mapping");const entities=matching[0]!["system-entities"];if(!Array.isArray(entities)||entities.length>limits.maximumObservedEntities)throw Error("Complete bounded Native receiver entities required");const mounts=entities.filter(row=>row&&typeof row==="object"&&!Array.isArray(row)&&(row as Record<string,unknown>)["mount-point"]===root)as Record<string,unknown>[],filesystem=statfsSync(root),device=mounts[0]?.["dev-entry"];if(mounts.length!==1||typeof device!=="string"||!/^\/dev\/disk[0-9]+(?:s[0-9]+)*$/u.test(device)||mount.dev===backing.dev||filesystem.blocks*filesystem.bsize>x.filesystemBytes)throw Error("Exact bounded persistent Native mounted association required");const facts:PersistentFacts=Object.freeze({directory:stampFrom(folder),backing:stampFrom(backing),root:stamp(root),receipt:record.stamp,maximumPhysicalBytes:authored.maximumPhysicalBytes,filesystemBytes:filesystem.blocks*filesystem.bsize,device});if(receiver.facts&&JSON.stringify(receiver.facts)!==JSON.stringify(facts))throw Error("Original persistent Native receiver changed across guard transition");receiver.facts=facts;verifyPersistentFacts(receiver);checkResourceLeaseControl(control);return"mounted";}
+ function stampFrom(row:Stats):Identity{return Object.freeze({dev:row.dev,ino:row.ino,size:row.isDirectory()?0:row.size,mode:row.mode});}
+ async function verifyPersistentFundedMountedV1(scope:Scope,carried:PersistentDisposableBirth|undefined,creatorControl:ResourceLeaseControl):Promise<void>{if(scope.staged){const mounted=carried?.verifyMounted;if(!mounted||!carried?.proof||scope.mapping!=="exact-active"||!scope.device||scope.mountedDevice===undefined||!scope.backing)throw Error("Exact staged mounted creator required");const checkMounted=()=>{check(scope,false);requireNativeFundedStageReceiptUnchangedV1(scope.staged!);if(scope.mapping!=="exact-active"||!scope.device||statSync(scope.root).dev!==scope.mountedDevice)throw Error("Original funded mount changed");};checkMounted();await mounted(carried.proof,creatorControl,Object.freeze({image:scope.image,root:scope.root,device:scope.device,mountedDevice:scope.mountedDevice,backingIdentity:scope.backing.dev+":"+scope.backing.ino,receiptSha256:scope.staged.publication.receiptSha256}),checkMounted);checkMounted();}}
+ function writePersistentReceipt(scope:Scope):void{check(scope,false);const x=scope.options,path=join(scope.directory,"image.json"),backing=scope.backing;if(!backing||!scope.mountDirectory)throw Error("Actual created Native backing and underlying directory required before receipt");const bytes=Buffer.from(JSON.stringify({version:1,mountDirectory:scope.mountDirectory,bootSession:nativeBootSessionV1(),dev:backing.dev,ino:backing.ino,size:backing.size,ancestry:readNativeImageAncestryV1(scope.directory),filesystemBytes:x.filesystemBytes,maximumPhysicalBytes:x.maximumPhysicalBytes,...(scope.staged?{fundedStageReceipt:scope.staged.publication}:{})})+"\n");if(scope.staged)requireNativeFundedStageReceiptUnchangedV1(scope.staged);if(bytes.length>receiverSchema.definitions.Protocol.const.maximumReceiptBytes)throw Error("Finite Native receiver receipt required");const fd=openSync(path,constants.O_WRONLY|constants.O_CREAT|constants.O_EXCL|(constants.O_NOFOLLOW??0),0o600);let failed=false,failure:unknown;scope.receiptDescriptor=fd;try{const created=fstatSync(fd);if(!created.isFile()||created.nlink!==1)throw Error("Exact Native receipt creator descriptor required");scope.created.set(path,stampFrom(created));writeFileSync(fd,bytes);fsyncSync(fd);const current=fstatSync(fd);if(current.dev!==created.dev||current.ino!==created.ino||current.nlink!==1||current.size!==bytes.length)throw Error("Native receipt creator changed");scope.created.set(path,stampFrom(current));exact(path,scope.created.get(path)!,false);check(scope,false);}catch(error){failed=true;failure=error;try{const current=fstatSync(fd);if(current.isFile()&&current.nlink===1)scope.created.set(path,stampFrom(current));}catch(captureError){failure=new AggregateError([failure,captureError],"Native receipt write and creator capture failed");}}try{closeSync(fd);scope.receiptDescriptor=undefined;}catch(error){if(failed)throw new AggregateError([failure,error],"Native receipt write and descriptor close failed");throw error;}if(failed)throw failure;const directory=openSync(scope.directory,constants.O_RDONLY|(constants.O_NOFOLLOW??0)|(constants.O_DIRECTORY??0));scope.receiptDescriptor=directory;let flushFailed=false,flushError:unknown;try{const current=fstatSync(directory),expected=scope.created.get(scope.directory);if(!expected||!current.isDirectory()||current.dev!==expected.dev||current.ino!==expected.ino)throw Error("Exact persistent receipt directory descriptor required");fsyncSync(directory);check(scope,false);}catch(error){flushFailed=true;flushError=error;}try{closeSync(directory);scope.receiptDescriptor=undefined;}catch(error){if(flushFailed)throw new AggregateError([flushError,error],"Persistent receipt directory flush and close failed");throw error;}if(flushFailed)throw flushError;}
+diff --git a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
+index a9fa941..3c6228d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts
+@@ -1,3 +1,6 @@
++import {spawnSync} from "node:child_process";
++import {readFileSync} from "node:fs";
++
+ /** 🚦️ Observes process existence without treating an unexpected probe failure as disappearance. */
+ export function processPidLivenessV1(pid: number): "present" | "absent" | "unknown" {
+   try {
+@@ -16,3 +19,14 @@ export function processPidLivenessV1(pid: number): "present" | "absent" | "unkno
+ export function processPidExistsV1(pid: number): boolean {
+   return processPidLivenessV1(pid) === "present";
+ }
++
++/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=` (Darwin marks an exiting body `?E`), Windows has no zombies. */
++export function processZombieV1(pid:number,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{
++ const platform=world.platform??process.platform;if(platform==="win32")return false;
++ const state=world.state??(target=>{
++  if(platform==="linux"){try{const text=readFileSync("/proc/"+String(target)+"/stat","utf8");return text.slice(text.lastIndexOf(")")+2).trim().charAt(0);}catch{return undefined;}}
++  try{const run=spawnSync("ps",["-o","stat=","-p",String(target)],{encoding:"utf8",timeout:2000,windowsHide:true});return run.status===0?run.stdout.trim():undefined;}catch{return undefined;}
++ });
++ const status=state(pid)??"";
++ return status.startsWith("Z")||platform==="darwin"&&status.startsWith("?")&&status.includes("E");
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
+index 3b20953..047e539 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🔒️lock/🟦️.ts
+@@ -1,4 +1,3 @@
+-import {spawnSync} from "node:child_process";
+ import {randomBytes} from "node:crypto";
+ import {closeSync,linkSync,watch,type FSWatcher,mkdirSync,openSync,readFileSync,readdirSync,renameSync,rmSync,statSync,utimesSync,writeSync} from "node:fs";
+ import {join} from "node:path";
+@@ -7,6 +6,7 @@ import {UNIT_CACHE_POLICY_V1} from "../🔏️key/🟦️.ts";
+ import {enterScriptProcessWaitV1} from "../../../../../../../../🔨️modules/🏃️process/🧭️routing/📥️invocation/🏃️process/🐕️watchdog/🟦️.ts";
+ import {sleepUnlessAborted} from "../../../../../../../../🔨️modules/⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts";
+ import {parseProcessIdentityV1,ownProcessIdentityV1,processHolderAliveV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
++import {processZombieV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+ import { refuseCachingV1 } from "../../../📖️texts/🟦️.ts";
+ 
+ const policy=UNIT_CACHE_POLICY_V1;
+@@ -36,17 +36,6 @@ export function watchChangesV1(directories:readonly string[],world:Readonly<{pla
+  });
+ }
+ 
+-/** 🧟️ Whether a process has exited but its parent has not reaped it yet: its id still answers `kill(pid,0)` although it can never release anything again. Linux reads the state of `/proc/<pid>/stat`, other POSIX hosts ask `ps -o stat=` (Darwin marks an exiting body `?E`), Windows has no zombies. */
+-export function processZombieV1(pid:number,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{
+- const platform=world.platform??process.platform;if(platform==="win32")return false;
+- const state=world.state??(target=>{
+-  if(platform==="linux"){try{const text=readFileSync("/proc/"+String(target)+"/stat","utf8");return text.slice(text.lastIndexOf(")")+2).trim().charAt(0);}catch{return undefined;}}
+-  try{const run=spawnSync("ps",["-o","stat=","-p",String(target)],{encoding:"utf8",timeout:2000,windowsHide:true});return run.status===0?run.stdout.trim():undefined;}catch{return undefined;}
+- });
+- const status=state(pid)??"";
+- return status.startsWith("Z")||platform==="darwin"&&status.startsWith("?")&&status.includes("E");
+-}
+-
+ /** 🫀️ Whether the holder named by pid and creation time can still act: that process exists (a reused pid is another process) and is not a zombie. */
+ export function processAliveV1(holder:Readonly<{pid:number;startMs:number}>,world:Readonly<{platform?:string;state?:(pid:number)=>string|undefined}>={}):boolean{return processHolderAliveV1(holder)&&!processZombieV1(holder.pid,world);}
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
+index 8984068..4ce29a3 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧪️tests/🧟️zombie/🟦️.ts
+@@ -3,7 +3,8 @@ import {spawn,spawnSync} from "node:child_process";
+ import {mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {acquireSlotV1,processAliveV1,processZombieV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
++import {acquireSlotV1,processAliveV1,tryClaimV1} from "../../🔒️lock/🟦️.ts";
++import {processZombieV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
+ import {ownProcessIdentityV1,readProcessStartV1} from "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/🟦️.ts";
+ const roots:string[]=[],fresh=()=>{const root=mkdtempSync(join(tmpdir(),"semio-zombie-"));roots.push(root);return root;};
+ const parents:Array<ReturnType<typeof spawn>>=[];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+index e7d4a58..e525369 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧬️schema/🔣️.json
+@@ -1429,6 +1429,7 @@
+             "pattern": "^[0-9a-f]{64}$"
+           }
+         },
++        "recent": {"type": "object", "additionalProperties": false, "required": ["spareBytes", "keepBytes", "entries"], "description": "Why recently used entries fell: the bytes spare above the hard disk watermark (negative below it), the bytes of recent entries the eviction kept and how many recent entries it took.", "properties": {"spareBytes": {"type": "integer"}, "keepBytes": {"type": "integer", "minimum": 0}, "entries": {"type": "integer", "minimum": 0}}},
+         "omittedUnitKeys": {
+           "type": "integer",
+           "minimum": 0
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+index 9469194..f10616a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🌊️relay/🟦️.ts
+@@ -1,5 +1,12 @@
+ import {spawn,type ChildProcess,type SpawnOptions} from "node:child_process";
+ import { sayBuildV1 } from "../../../📖️texts/🟦️.ts";
++import {createCliSinkV1,withProgressSinkV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📣️progress/🟦️.ts";
++import {processPidExistsV1,processZombieV1} from "../../../../../../../../🔨️modules/🏃️process/🔖️identity/🫀️pid-existence/🟦️.ts";
++
++export {processZombieV1};
++
++/** 🫀️ Whether a process still runs: its id answers and it is not an exited body that nobody reaped. */
++export const processExistsV1=(pid:number):boolean=>processPidExistsV1(pid)&&!processZombieV1(pid);
+ 
+ /** 🌊️ Spawns a command whose stdout and stderr are blocking: Bun marks its own stdio `O_NONBLOCK` once it wrote a line, and a child that inherits such a pipe shares the flag, so a burst of output meets a slow reader with `EAGAIN` (`Resource temporarily unavailable`) that Rust and C writers do not retry. A stream that is a terminal stays inherited (the child keeps `isatty`); any other stream becomes a fresh pipe whose child end is blocking and which the parent drains with backpressure into its own stream ([[ChildProcess]], https://man7.org/linux/man-pages/man2/open.2.html). */
+ export function spawnBlockingStdioV1(program:string,args:readonly string[],options:SpawnOptions,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process):ChildProcess{
+@@ -15,21 +22,30 @@ export const RELAY_DRAIN_MILLISECONDS_V1=500;
+ /** 🧱️ Milliseconds after the direct child exited at which the relay stops draining whatever progress is made: a chatty orphan that keeps a pipe open and keeps writing would otherwise renew the progress drain for ever. */
+ export const RELAY_DRAIN_CEILING_MILLISECONDS_V1=5000;
+ 
++/** 💓️ Milliseconds between two looks at the direct child, for an exit whose event the runtime never delivers. */
++export const RELAY_POLL_MILLISECONDS_V1=5000;
++
+ /** 🏁 Resolves with the exit of the direct child as soon as it exited and the pipes are drained, no progress was made for the bounded drain or the ceiling after the exit passed; the pipes are then detached and destroyed, and a line names the orphan that still held them ([[ChildProcess]], https://nodejs.org/api/child_process.html#event-close). */
+-export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
++export function awaitBlockingStdioExitV1(child:ChildProcess,streams:Readonly<{stdout:NodeJS.WriteStream;stderr:NodeJS.WriteStream}>=process,drainMilliseconds:number=RELAY_DRAIN_MILLISECONDS_V1,ceilingMilliseconds:number=RELAY_DRAIN_CEILING_MILLISECONDS_V1,pollMilliseconds:number=RELAY_POLL_MILLISECONDS_V1):Promise<Readonly<{code:number|null;signal:NodeJS.Signals|null}>>{
+  return new Promise((resolve,reject)=>{
+-  let finished=false,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined;
++  let finished=false,timer:ReturnType<typeof setTimeout>|undefined,ceiling:ReturnType<typeof setTimeout>|undefined,outcome:Readonly<{code:number|null;signal:NodeJS.Signals|null}>|undefined,poll:ReturnType<typeof setInterval>|undefined,unseen=0;
+   const done=(orphaned:boolean):void=>{
+    if(finished||outcome===undefined)return;
+-   finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
++   finished=true;clearTimeout(timer);clearTimeout(ceiling);clearInterval(poll);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);
+    for(const pipe of [child.stdout,child.stderr])if(pipe){pipe.unpipe();pipe.destroy();}
+-   if(orphaned)sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the");
++   if(orphaned)withProgressSinkV1(createCliSinkV1(streams===process?{}:{write:line=>{streams.stderr.write(line+"\n");}}),()=>sayBuildV1("host-capacity.capacity-a-background-process-still-holds-the"));
+    resolve(outcome);
+   };
+-  child.once("error",error=>{if(!finished){finished=true;clearTimeout(timer);clearTimeout(ceiling);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
++  child.once("error",error=>{if(!finished){finished=true;clearTimeout(timer);clearTimeout(ceiling);clearInterval(poll);streams.stdout.off("drain",touch);streams.stderr.off("drain",touch);reject(error);}});
+   const touch=():void=>{if(outcome!==undefined&&!finished){clearTimeout(timer);timer=setTimeout(()=>done(true),drainMilliseconds);}};
+   child.stdout?.on("data",touch);child.stderr?.on("data",touch);streams.stdout.on("drain",touch);streams.stderr.on("drain",touch);
+-  child.once("exit",(code,signal)=>{outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();});
++  const exited=(code:number|null,signal:NodeJS.Signals|null):void=>{if(outcome!==undefined)return;clearInterval(poll);outcome={code,signal};ceiling=setTimeout(()=>done(true),ceilingMilliseconds);touch();};
++  child.once("exit",exited);
++  poll=setInterval(()=>{
++   const known=child.exitCode??null,by=child.signalCode??null,gone=known!==null||by!==null||child.pid!==undefined&&!processExistsV1(child.pid);
++   unseen=gone?unseen+1:0;
++   if(unseen>1)exited(known,known===null?by??"SIGKILL":by);
++  },pollMilliseconds);
+   child.once("close",()=>done(false));
+  });
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
+index d8ecbee..2c46973 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts
+@@ -8,14 +8,16 @@ const phases={exited:{en:"the command ended",de:"der Befehl endete"},returned:{e
+ 
+ /** ⛳️ The documented terminal path of `capacity run`: once the command's status is known an unreferenced timer starts; a wrapper that ends by itself never feels it, a wrapper that is still alive when it fires names the phase it was kept alive after in both languages and leaves with the status of its command, so the caller of a build never waits on a wrapper whose work is done. The timer never keeps the process alive and a later report only updates the status and the phase.
+  * @see https://bun.sh/docs/api/spawn */
+-export function createCapacitySettleV1(ports:Readonly<{milliseconds?:number;exit?:(status:number)=>void;write?:(line:string)=>void}>={}):CapacitySettleV1{
++export function createCapacitySettleV1(ports:Readonly<{milliseconds?:number;exit?:(status:number)=>void;write?:(line:string)=>void;held?:()=>readonly string[]}>={}):CapacitySettleV1{
++ const held=ports.held??(()=>process.getActiveResourcesInfo?.()??[]);
+  const milliseconds=ports.milliseconds??CAPACITY_SETTLE_MILLISECONDS_V1,exit=ports.exit??((status:number)=>process.exit(status)),write=ports.write??((line:string)=>{process.stderr.write(line+"\n");});
+  let timer:ReturnType<typeof setTimeout>|undefined,phase:keyof typeof phases="exited",code=0;
+  const report=(next:keyof typeof phases)=>(status:number):void=>{
+   phase=next;code=status;
+   if(timer!==undefined)return;
+   timer=setTimeout(()=>{
+-   try{write(`[capacity] still alive ${Math.round(milliseconds/1000)} s after ${phases[phase].en}; leaving with status ${code} / [capacity] noch ${Math.round(milliseconds/1000)} s nach dem Ende aktiv (${phases[phase].de}); Beendigung mit Status ${code}`);}catch{}
++   const open=held().join(", ");
++   try{write(`[capacity] still alive ${Math.round(milliseconds/1000)} s after ${phases[phase].en}; leaving with status ${code} (open: ${open}) / [capacity] noch ${Math.round(milliseconds/1000)} s nach dem Ende aktiv (${phases[phase].de}); Beendigung mit Status ${code} (offen: ${open})`);}catch{}
+    exit(code);
+   },milliseconds);
+   timer.unref();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+index f95ccae..09f9f4a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/⌨️command/🟦️.ts
+@@ -1,5 +1,6 @@
+ import {dirname} from "node:path";
+ import {awaitBlockingStdioExitV1,spawnBlockingStdioV1} from "./🌊️relay/🟦️.ts";
++import type {CapacitySettleV1} from "./🏁️settle/🟦️.ts";
+ import {describeForeignHostGrantV1,formatHostCapacityV1,hostWaitForCyclesV1,idleHostGrantReportV1,hostCapacityErrorV1,requireHostCapacityV1,resolveHostCapacityLanguageV1,sizeHostRequestV1,hostEnvironmentPriorityV1,type HostCapacityPolicyV1,type HostRequestV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/📏️decision/🟦️.ts";
+ import type {HostCapacityPortsV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/🟦️.ts";
+ import {hostCapacityDirectoryV1,readHostCapacityStatusV1} from "../../../../../../../🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts";
+@@ -17,7 +18,7 @@ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import {LANGUAGE_PROTOCOL_V1,chooseLanguageV1,type OsLanguageListV1} from "../../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
+ 
+ /** 🔌️ What the capacity command touches: the result writer, environment, directory and policy; tests replace them. The waiting lines of `capacity run` always go to the diagnostic stream. */
+-export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
++export type CapacityCommandContextV1=HostCapacityPortsV1&Readonly<{environment:NodeJS.ProcessEnv;write:(line:string)=>void;directory?:string;workspace?:string|null;killJournalDirectory?:string;policy?:HostCapacityPolicyV1;store?:SchedulerStoreV1;cwd?:string;unitHistory?:()=>Promise<ReadonlyMap<string,readonly UnitObservationV1[]>>;onChildStart?:()=>void;settle?:CapacitySettleV1;waitForDisk?:(signal:AbortSignal)=>Promise<void>;osLanguages?:OsLanguageListV1}>;
+ 
+ const flag=(head:readonly string[],name:string):string|undefined=>{
+  for(let index=0;index<head.length;index++){const argument=head[index]!;if(argument===`--${name}`)return head[index+1];if(argument.startsWith(`--${name}=`))return argument.slice(name.length+3);}
+@@ -164,7 +165,9 @@ async function run(head:readonly string[],command:readonly string[],context:Capa
+     const {code,signal:by}=await awaitBlockingStdioExitV1(child);
+     const interrupt=by==="SIGINT"||by==="SIGKILL"&&stopping?.signal==="SIGINT";
+     if(preempted)writeDiagnosticLineV1(retryAdviceV1(submittedMs));
+-    return preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    const status=preempted?PREEMPTED_EXIT_V1:waitSignal.aborted?130:code??(by===null?1:interrupt?130:143);
++    context.settle?.exited(status);
++    return status;
+    }finally{
+     try{await stopping?.done;}
+     finally{signal?.removeEventListener("abort",cancel);if(deferred!==undefined)clearImmediate(deferred);for(const [name,handler] of handlers)process.removeListener(name,handler);}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
+index b03b7ca..8cd4457 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🌊️blocking-stdio/🟦️.ts
+@@ -98,8 +98,8 @@ test("the settle path stays silent and the timer never keeps the process alive w
+ },60000);
+ 
+ test("the settle path reports the latest status and leaves once",async()=>{
+- const lines:string[]=[],exits:number[]=[],settle=createCapacitySettleV1({milliseconds:20,write:line=>lines.push(line),exit:status=>{exits.push(status);}});
++ const lines:string[]=[],exits:number[]=[],settle=createCapacitySettleV1({milliseconds:20,write:line=>lines.push(line),exit:status=>{exits.push(status);},held:()=>["PipeWrap","Timeout"]});
+  settle.exited(5);settle.returned(7);settle.returned(8);
+  await sleep(200);
+- expect(exits).toEqual([8]);expect(lines).toHaveLength(1);expect(lines[0]).toContain("the run returned");expect(lines[0]).toContain("status 8");
++ expect(exits).toEqual([8]);expect(lines).toHaveLength(1);expect(lines[0]).toContain("the run returned");expect(lines[0]).toContain("status 8");expect(lines[0]).toContain("open: PipeWrap, Timeout");expect(lines[0]).toContain("offen: PipeWrap, Timeout");
+ });
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
+index afb838d..57cfd44 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧪️tests/🏁️lingering-run/vectors.json
+@@ -10,6 +10,7 @@
+     {"name": "front door: wrapper kept alive by a leftover handle after a success", "entry": "door", "command": ["sh", "-c", "exit 0"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 0, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+     {"name": "front door: wrapper kept alive by a leftover handle after a failure", "entry": "door", "command": ["sh", "-c", "exit 101"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 101, "maximumMilliseconds": 30000, "diagnostic": "still alive 2 s after"},
+     {"name": "front door: wrapper kept alive by a leftover handle after a SIGTERM", "entry": "door", "command": ["sh", "-c", "kill -TERM $$"], "environment": {"SEMIO_TEST_LEAK": "1", "SEMIO_TEST_SETTLE_MILLISECONDS": "1500"}, "exit": 143, "maximumMilliseconds": 30000, "diagnostic": "noch 2 s"},
++    {"name": "front door: the command ends while a grandchild keeps the output open", "entry": "door", "command": ["sh", "-c", "sleep 30 & echo background $!; exit 5"], "environment": {}, "exit": 5, "maximumMilliseconds": 20000, "diagnostic": "background process"},
+     {"name": "front door: a normal wrapper leaves by itself", "entry": "door", "command": ["sh", "-c", "echo done; exit 3"], "environment": {}, "exit": 3, "maximumMilliseconds": 30000, "diagnostic": null}
+   ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
+index ff534a7..c7724b1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📜️script.ts
+@@ -134,7 +134,7 @@ export async function runBuildCliV1(root:string,typed:readonly string[],environm
+   const prefix=args[0]==="repo"||args[0]==="build"?1:0;
+   const{parseBuildInvocationV1}=await import("./🧭️invocation/🟦️.ts"),diagnostic=parseBuildInvocationV1(args.slice(prefix),environment).args,diagnosticEnvironment={...environment,SEMIO_LANGUAGE:chosen};
+   if(diagnostic[0]==="leases"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runLeasesCliV1}=await import("./🔒️leases/⌨️command/🟦️.ts");process.exitCode=await runLeasesCliV1(root,diagnostic.slice(1),diagnosticEnvironment);return;}
+-  if(diagnostic[0]==="capacity"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runCapacityCommandV1}=await import("./🌡️host-capacity/⌨️command/🟦️.ts");process.exitCode=await runCapacityCommandV1(diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
++  if(diagnostic[0]==="capacity"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runCapacityCommandV1}=await import("./🌡️host-capacity/⌨️command/🟦️.ts"),{createCapacitySettleV1}=await import("./🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts"),settle=diagnostic[1]==="run"?createCapacitySettleV1():undefined,status=await runCapacityCommandV1(diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1,...settle===undefined?{}:{settle}});process.exitCode=status;settle?.returned(status);return;}
+   if(diagnostic[0]==="session"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runSessionCommandV1}=await import("./🪪️agent-sessions/⌨️command/🟦️.ts");process.exitCode=await runSessionCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
+   if(diagnostic[0]==="claim"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runClaimCommandV1}=await import("./🏷️claims/⌨️command/🟦️.ts");process.exitCode=await runClaimCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1});return;}
+   if(diagnostic[0]==="serve"){const{buildInvocationRequestsHelpV1}=await import("./🧭️invocation/🟦️.ts");if(buildInvocationRequestsHelpV1(diagnostic)){const{buildHelpForArgumentsV1}=await import("./⚙️operations/📖️help/🟦️.ts");writeResultLineV1(buildHelpForArgumentsV1(diagnostic,diagnosticEnvironment));return;}const{runServeCommandV1}=await import("./🛰️serve/⌨️command/🟦️.ts");process.exitCode=await runServeCommandV1(root,diagnostic.slice(1),{environment:diagnosticEnvironment,write:writeResultLineV1,progress:line=>{process.stderr.write(line+"\n");}});return;}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
+index 974cca0..82b2314 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🔣️.json
+@@ -54,7 +54,7 @@
+         "holderRenewMs": 900000,
+         "holderCacheMs": 30000,
+         "holderProtectedShare": 0.4,
+-        "recent": {"windowMs": 86400000, "keepBytes": 21474836480, "hardMarginBytes": 3221225472},
++        "recent": {"windowMs": 86400000, "keepBytes": 21474836480, "hardMarginBytes": 3221225472, "pressedShare": 0.5, "pressedKeepBytes": 8589934592, "pressedAgeBucketMs": 3600000},
+         "admissionBudgetMs": 15000,
+         "highWatermark": 0.9,
+         "lowWatermark": 0.75,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
+index ae51716..a273646 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧬️schema/🟦️.ts
+@@ -13,7 +13,7 @@ export type CasRoleSizingV1=Readonly<{id:CasRoleV1;sharePercent:number;freePerce
+ /** 📐️ How the cap in force is sized: the floor of a role is `transientBytes` + `releases` x `releaseBytes` (+ `serverBytes` for the server host); a role record in the store lives `roleTtlMs` unless renewed; the floor of a role's hard reserve never exceeds `reserveFloorMaxPercent` of the partition, so the reserve scales down with a small volume; the cap in force also keeps `growthMarginPercent` of the partition free above the reserve for what the store does not own (sparse volume images that never return blocks, builds, temporaries), 3 % being about 28 GiB on the 926 GiB host, two hours of the 12 GiB/h those consumers measured on 2026-12-19 (single source: the sibling schema document, definition `Policy`). */
+ export type CasSizingV1=Readonly<{transientBytes:number;releaseBytes:number;serverBytes:number;roleTtlMs:number;reserveFloorMaxPercent:number;defaultRole:CasRoleV1;roles:readonly CasRoleSizingV1[]}>;
+ /** 🗄️ The size cap (the declared ceiling; the cap in force is `casEffectiveCapBytesV1`: the larger of the role's share of the partition and the role's floor, at most what the host can give while it stays below its high watermark, never below `minimumCapBytes` and never above this ceiling), watermarks, grace times and cadences of the host-wide store (single source: the sibling schema document, definition `Policy`). */
+-export type CasPolicyV1=Readonly<{recent:Readonly<{windowMs:number;keepBytes:number;hardMarginBytes:number}>;version:1;capBytes:number;minimumCapBytes:number;sizing:CasSizingV1;enforceTickMilliseconds:number;volumeReliefReserveFactor:number;incrementBytes:number;transientLeaseMs:number;transientGraceMs:number;requesterLeaseMs:number;transientSegmentBytes:number;sweepEveryMs:number;watermarkTickMs:number;watermarkDebounceMs:number;watermarkStallMs:number;sweepStepBytes:number;sliceMilliseconds:number;sliceShards:number;sliceCooldownMs:number;sliceConcurrency:number;holderTtlMs:number;holderRenewMs:number;holderCacheMs:number;holderProtectedShare:number;admissionBudgetMs:number;highWatermark:number;lowWatermark:number;partition:CasPartitionPolicyV1;heldCapBytes?:number;minAgeMs:number;leaseMaxMs:number;touchGranularityMs:number;temporaryMaxAgeMs:number;ledgerQuietMs:number;lockStaleMs:number;lockProgressStaleMs:number;lockWaitMs:number;progressMs:number;checkEvery:number;statConcurrency:number;walkConcurrency:number;walkBuffer:number;fanOutHexLength:number;areas:readonly CasAreaPolicyV1[]}>;
++export type CasPolicyV1=Readonly<{recent:Readonly<{windowMs:number;keepBytes:number;hardMarginBytes:number;pressedShare:number;pressedKeepBytes:number;pressedAgeBucketMs:number}>;version:1;capBytes:number;minimumCapBytes:number;sizing:CasSizingV1;enforceTickMilliseconds:number;volumeReliefReserveFactor:number;incrementBytes:number;transientLeaseMs:number;transientGraceMs:number;requesterLeaseMs:number;transientSegmentBytes:number;sweepEveryMs:number;watermarkTickMs:number;watermarkDebounceMs:number;watermarkStallMs:number;sweepStepBytes:number;sliceMilliseconds:number;sliceShards:number;sliceCooldownMs:number;sliceConcurrency:number;holderTtlMs:number;holderRenewMs:number;holderCacheMs:number;holderProtectedShare:number;admissionBudgetMs:number;highWatermark:number;lowWatermark:number;partition:CasPartitionPolicyV1;heldCapBytes?:number;minAgeMs:number;leaseMaxMs:number;touchGranularityMs:number;temporaryMaxAgeMs:number;ledgerQuietMs:number;lockStaleMs:number;lockProgressStaleMs:number;lockWaitMs:number;progressMs:number;checkEvery:number;statConcurrency:number;walkConcurrency:number;walkBuffer:number;fanOutHexLength:number;areas:readonly CasAreaPolicyV1[]}>;
+ /** 🗣️ The EN+DE texts of the store; the schema document is their single source. */
+ export const CAS_MESSAGES_V1=Object.freeze(schema.definitions.Messages.const);
+ /** 🗄️ The default policy: a 256 GiB object cap ceiling, 90 % high and 75 % low watermark. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
+index 0fa9de5..4b73733 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🧹️collector/🟦️.ts
+@@ -13,7 +13,7 @@ import schema from "../🧬️schema/🔣️.json" with {type:"json"};
+ import {CAS_GRAPH_CLOSURE_AREA_V1,CAS_POLICY_V1,casTextV1,requireCasPolicyV1,type CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import {casBeatDueV1,casBeatEveryMillisecondsV1,casLockHolderStateV1} from "./🧊️stall/🟦️.ts";
+ import {createCasPlannerV1,type CasPlanTotalsV1,type CasReasonV1} from "./🧮️plan.ts";
+-import {casKeeperCountSyncV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
++import {casKeeperCountSyncV1,casRecentKeepBytesV1,casLinksBeyondKeepersV1,planCasHolderEvictionV1,readCasHeldV1,reconcileCasKeepersV1,recordCasHolderEvictionV1,resetCasHeldCacheV1,type CasHeldV1,type CasHolderPlanBlobV1} from "../🫂️holders/🟦️.ts";
+ import {pinnedUnitEntriesV1,UnitEvictionEvidenceV1} from "../🫂️holders/eviction.ts";
+ import {spooledUnitKeysV1} from "../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/📏️spool-size/🟦️.ts";
+ import {reclaimCasObjectsV1} from "../🪦️reclaim/🟦️.ts";
+@@ -163,7 +163,7 @@ async function freeAboveHardWatermark(root:string):Promise<number>{
+ /** 🫂️ The capacity stage, only for the store's own cap: when every object nobody references is gone and the cap still needs `need` bytes, the least recently used entries of the registered holders are removed, with measured compiler costs breaking the order within each age cohort, never below the protected share `holderProtectedShare` of the cap per live holder (their files first, recorded in the holder's own eviction log with the reason `capacity`, the pid and the role of the evicting process), then the objects no remaining entry references, a pin, a lease or a hard link keeps, and the minimum age protects, so no holder is ever left with an entry whose objects were taken behind its back. A dry run only counts. */
+ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:CasHeldV1,scanned:ReadonlyMap<string,CasHolderPlanBlobV1&{access:number}>,need:number,now:()=>number):Promise<CasHolderEvictionV1>{
+  const blobs=await heldOnDisk(options.root,policy,held,scanned),rows=held.entries.map(entry=>({id:entry.file,holder:entry.holder,access:entry.digests.reduce((latest,digest)=>Math.max(latest,blobs.get(digest)?.access??0),entry.digests.some(digest=>blobs.has(digest))?0:entry.mtimeMs),digests:entry.digests,...(entry.rebuildMs===undefined?{}:{rebuildMs:entry.rebuildMs}),...(entry.irreplaceable===true?{irreplaceable:true}:{})}));
+- const unsent=new Set(held.holders.flatMap(holder=>holder.kind==="unit-cache"?[...spooledUnitKeysV1(holder.root)]:[])),spare=await freeAboveHardWatermark(options.root),recent={sinceMs:now()-policy.recent.windowMs,keepBytes:spare>=policy.recent.hardMarginBytes?policy.recent.keepBytes:0};
++ const unsent=new Set(held.holders.flatMap(holder=>holder.kind==="unit-cache"?[...spooledUnitKeysV1(holder.root)]:[])),spare=await freeAboveHardWatermark(options.root),sinceMs=now()-policy.recent.windowMs,recent={sinceMs,keepBytes:casRecentKeepBytesV1(rows,blobs,sinceMs,spare,policy.recent),...spare<policy.recent.hardMarginBytes?{pressed:{ageBucketMs:policy.recent.pressedAgeBucketMs}}:{}};
+  const floor=casHolderFloorBytesV1(policy,held.holders.length),pinned=pinnedUnitEntriesV1(held,now(),spare<0),plan=planCasHolderEvictionV1(rows.map(row=>({...row,unsent:unsent.has(basename(dirname(row.id)))})),blobs,need,new Map(held.holders.map(holder=>[holder.holder,floor])),pinned,policy.minAgeMs,recent),summary={...holderSummary(held,blobs,pinned.size),protectedEntries:plan.protectedEntries};
+  if(plan.entries.length===0)return summary;
+  if(options.dryRun)return{...summary,evictedEntries:plan.entries.length,evictedBlobs:plan.digests.length,freedBytes:plan.freedBytes};
+@@ -181,7 +181,8 @@ async function evictHolders(options:CasCollectOptionsV1,policy:CasPolicyV1,held:
+  const fan=policy.fanOutHexLength,after=await readCasHeldV1(options.root,now(),options.signal),reclaim=await reclaimCasObjectsV1({root:options.root,policy,objectPath:hash=>join(options.root,"v1","o",hash.slice(0,fan),hash.slice(fan))},plan.digests,{now,signal:options.signal,held:after.digests});
+  for(const file of plan.entries){const holder=owner.get(file);if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.entries++;counts.set(holder,row);}}
+  for(const digest of plan.digests){const holder=held.digests.get(digest),size=blobs.get(digest)?.size??0;if(holder!==undefined){const row=counts.get(holder)??{entries:0,bytes:0};row.bytes+=size;counts.set(holder,row);}}
+- for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,{...row,...evidence.get(holder.holder)?.fields()},now(),options.role);}
++ const young=new Set(rows.filter(row=>row.access>=sinceMs).map(row=>row.id));
++ for(const holder of held.holders){const row=counts.get(holder.holder);if(row)await recordCasHolderEvictionV1(holder,{...row,...evidence.get(holder.holder)?.fields(),recent:{spareBytes:spare,keepBytes:recent.keepBytes,entries:plan.entries.filter(file=>owner.get(file)===holder.holder&&young.has(file)).length}},now(),options.role);}
+  return{...summary,evictedEntries:removed,evictedBlobs:reclaim.entries,freedBytes:reclaim.bytes};
+ }
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
+index e3f4eb5..dd54812 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🟦️.ts
+@@ -14,7 +14,7 @@ import type {CasPolicyV1} from "../🧬️schema/🟦️.ts";
+ import { refuseBuildV1 } from "../../📖️texts/🟦️.ts";
+ import {requireCasWritableV1} from "../📍️root/🟦️.ts";
+ 
+-export {planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
++export {casRecentKeepBytesV1,planCasHolderEvictionV1,protectCasHolderEntriesV1} from "./🧮️plan.ts";
+ export type {CasHolderPlanBlobV1,CasHolderPlanEntryV1,CasHolderPlanV1} from "./🧮️plan.ts";
+ 
+ const unitProvenance=compileJsonSchemaSubset(unitSchema.definitions.Provenance,unitSchema);
+@@ -142,10 +142,10 @@ export function readCasHeldCachedV1(root:string,policy:Pick<CasPolicyV1,"holderC
+ export const resetCasHeldCacheV1=():void=>{cached.clear();};
+ 
+ /** 🫂️ Appends the capacity eviction of a holder to its own eviction log, with the reason `capacity`, the evicting process and its role (`guard`, `operator`, `recovery` or `collector`) so a loss can be attributed. Best effort, never throws. */
+-export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number;unitKeys?:readonly string[];omittedUnitKeys?:number}>,nowMs:number,role:string="collector"):Promise<void>{
++export async function recordCasHolderEvictionV1(holder:CasHolderV1,counts:Readonly<{entries:number;bytes:number;unitKeys?:readonly string[];omittedUnitKeys?:number;recent?:Readonly<{spareBytes:number;keepBytes:number;entries:number}>}>,nowMs:number,role:string="collector"):Promise<void>{
+  try{
+   const line=JSON.stringify({version:1,atMs:nowMs,pid:process.pid,role,capacity:counts.entries,capacityBytes:counts.bytes,reason:"capacity",
+-   ...(counts.unitKeys?{unitKeys:counts.unitKeys,omittedUnitKeys:counts.omittedUnitKeys}:{})});
++   ...(counts.unitKeys?{unitKeys:counts.unitKeys,omittedUnitKeys:counts.omittedUnitKeys}:{}),...(counts.recent?{recent:counts.recent}:{})});
+   if(holder.kind==="unit-cache")appendUnitHistoryV1(holder.evictionLog,line);
+   else{await mkdir(dirname(holder.evictionLog),{recursive:true});await appendFile(holder.evictionLog,line+"\n");}
+  }catch{}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json
+new file mode 100644
+index 0000000..04dfd52
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.json
+@@ -0,0 +1,269 @@
++{
++ "ageBucketMs": 3600000,
++ "policy": {
++  "keepBytes": 21474836480,
++  "hardMarginBytes": 3221225472,
++  "pressedShare": 0.5,
++  "pressedKeepBytes": 8589934592
++ },
++ "cases": [
++  {
++   "name": "below the reserve with recent units: half of the working set stays",
++   "entries": [
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": 1073741824,
++   "need": 17179869184,
++   "keepBytes": 4294967296,
++   "evicted": [
++    "big-old",
++    "small-old"
++   ]
++  },
++  {
++   "name": "below the hard watermark: still frees the deficit",
++   "entries": [
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": -6442450944,
++   "need": 17179869184,
++   "keepBytes": 2147483648,
++   "evicted": [
++    "big-old",
++    "small-old",
++    "mid"
++   ]
++  },
++  {
++   "name": "below the hard watermark: older entries cover the deficit first",
++   "entries": [
++    {
++     "id": "stale",
++     "access": 1,
++     "digests": [
++      "s"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "big-old",
++     "access": 360000001,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "small-old",
++     "access": 360000002,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "mid",
++     "access": 363600000,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "new",
++     "access": 367200000,
++     "digests": [
++      "d"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "s": {
++     "size": 5368709120,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": -5368709120,
++   "need": 17179869184,
++   "keepBytes": 4294967296,
++   "evicted": [
++    "stale",
++    "big-old",
++    "small-old"
++   ]
++  },
++  {
++   "name": "no recent units: everything needed goes, oldest first",
++   "entries": [
++    {
++     "id": "x",
++     "access": 1,
++     "digests": [
++      "a"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "y",
++     "access": 7200000,
++     "digests": [
++      "b"
++     ],
++     "holder": "h"
++    },
++    {
++     "id": "z",
++     "access": 7200001,
++     "digests": [
++      "c"
++     ],
++     "holder": "h"
++    }
++   ],
++   "blobs": {
++    "a": {
++     "size": 3221225472,
++     "freeable": true
++    },
++    "b": {
++     "size": 1073741824,
++     "freeable": true
++    },
++    "c": {
++     "size": 2147483648,
++     "freeable": true
++    },
++    "d": {
++     "size": 2147483648,
++     "freeable": true
++    }
++   },
++   "sinceMs": 360000000,
++   "spareBytes": 1073741824,
++   "need": 4294967296,
++   "keepBytes": 0,
++   "evicted": [
++    "x",
++    "z"
++   ]
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py
+new file mode 100644
+index 0000000..1e488c8
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.py
+@@ -0,0 +1,33 @@
++"""🛟️ Independent oracle of the recent budget under disk pressure and of the eviction order, from `pressed.json` on stdin."""
++import json, sys
++
++fixture = json.load(sys.stdin)
++policy, bucket = fixture["policy"], fixture["ageBucketMs"]
++answers = []
++for case in fixture["cases"]:
++    size = {name: blob["size"] for name, blob in case["blobs"].items()}
++    entries = case["entries"]
++    young = [entry for entry in entries if entry["access"] >= case["sinceMs"]]
++    recent = sum(size[entry["digests"][0]] for entry in young)
++    older = sum(size[entry["digests"][0]] for entry in entries if entry not in young)
++    keep = policy["keepBytes"]
++    if case["spareBytes"] < policy["hardMarginBytes"]:
++        missing = max(0, -case["spareBytes"] - older)
++        keep = max(0, min(policy["pressedKeepBytes"], int(recent * policy["pressedShare"]), recent - missing))
++    kept, held = set(), 0
++    for entry in sorted(young, key=lambda row: -row["access"]):
++        if held >= keep:
++            break
++        kept.add(entry["id"])
++        held += size[entry["digests"][0]]
++    order = sorted(entries, key=lambda row: (row in young, row["access"] // bucket, -size[row["digests"][0]], row["access"]))
++    gone, freed = [], 0
++    for entry in order:
++        if freed >= case["need"]:
++            break
++        if entry["id"] in kept:
++            continue
++        gone.append(entry["id"])
++        freed += size[entry["digests"][0]]
++    answers.append({"keepBytes": keep, "evicted": gone})
++print(json.dumps(answers))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts
+new file mode 100644
+index 0000000..d54b7eb
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/pressed.test.ts
+@@ -0,0 +1,25 @@
++/** 🛟️ Tests for what the capacity eviction keeps of the recent working set under disk pressure. */
++import{expect,test}from"bun:test";
++import{spawnSync}from"node:child_process";
++import{fileURLToPath}from"node:url";
++import{testPythonV1}from"../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import{casRecentKeepBytesV1,planCasHolderEvictionV1}from"../🧮️plan.ts";
++import{CAS_POLICY_V1}from"../../🧬️schema/🟦️.ts";
++import fixture from"./pressed.json"with{type:"json"};
++
++test("every pressure case keeps the declared bytes, evicts in the declared order and agrees with the independent oracle",()=>{
++ const ours=fixture.cases.map(row=>{
++  const blobs=new Map(Object.entries(row.blobs)),keepBytes=casRecentKeepBytesV1(row.entries,blobs,row.sinceMs,row.spareBytes,fixture.policy);
++  const plan=planCasHolderEvictionV1(row.entries,blobs,row.need,new Map(),new Set(),0,{sinceMs:row.sinceMs,keepBytes,pressed:{ageBucketMs:fixture.ageBucketMs}});
++  return{keepBytes,evicted:plan.entries};
++ });
++ ours.forEach((answer,index)=>expect(answer,fixture.cases[index]!.name).toEqual({keepBytes:fixture.cases[index]!.keepBytes,evicted:fixture.cases[index]!.evicted}));
++ const oracle=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./pressed.py",import.meta.url))],{input:JSON.stringify(fixture),encoding:"utf8"});
++ expect(oracle.status,oracle.stderr).toBe(0);
++ expect(JSON.parse(oracle.stdout)).toEqual(ours);
++});
++test("the declared policy keeps a smaller budget under pressure than with room",()=>{
++ expect(CAS_POLICY_V1.recent.pressedKeepBytes).toBeLessThan(CAS_POLICY_V1.recent.keepBytes);
++ expect(CAS_POLICY_V1.recent.pressedShare).toBeGreaterThan(0);
++ expect(CAS_POLICY_V1.recent.pressedShare).toBeLessThan(1);
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
+index aed20dd..1bd0bfc 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧪️tests/value.test.ts
+@@ -32,7 +32,7 @@ test("capacity collection uses measured receipt provenance without changing its
+  const scratch=createTestScratchDirectoryV1("cas-holder-value"),root=join(scratch,"cas"),cache=join(scratch,"unit-cache");
+  const index=join(cache,unitSchema.definitions.Policy.const.layout.entries);
+  const size=1048576,now=2000000;
+- const policy={...CAS_POLICY_V1,capBytes:2*size-1,holderProtectedShare:0,areas:[]};
++ const policy={...CAS_POLICY_V1,capBytes:2*size-1,holderProtectedShare:0,areas:[],recent:{...CAS_POLICY_V1.recent,keepBytes:0,pressedKeepBytes:0}};
+  const hash=(source:Buffer|string)=>createHash("sha256").update(source).digest("hex");
+  const exists=(path:string)=>lstat(path).then(()=>true,error=>{if(error.code==="ENOENT")return false;throw error;});
+  const write=async(name:string,cost:number,access:number)=>{
+@@ -67,6 +67,9 @@ test("capacity collection uses measured receipt provenance without changing its
+   expect(await exists(cheap.object)).toBe(false);
+   expect(await exists(costly.file)).toBe(true);
+   expect(await exists(costly.object)).toBe(true);
++  const logged=(await readFile(join(cache,"evictions.jsonl"),"utf8")).trim().split("\n").map(line=>JSON.parse(line)).at(-1);
++  expect(logged).toMatchObject({reason:"capacity",capacity:1,recent:{keepBytes:0,entries:1}});
++  expect(new Ajv({strict:false}).validate({...unitSchema.definitions.Eviction,definitions:unitSchema.definitions},logged)).toBe(true);
+  }finally{await rm(scratch,{recursive:true,force:true});}
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
+index e194338..8d6e688 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗄️cas/🫂️holders/🧮️plan.ts
+@@ -1,7 +1,15 @@
+ /** 🫂️ One entry of a reference holder as the eviction plan sees it: a stable id, when it was last useful, the objects it names and whether its upload to the shared cache is still waiting. */
+ export type CasHolderPlanEntryV1=Readonly<{id:string;access:number;digests:readonly string[];holder?:string;rebuildMs?:number|null;unsent?:boolean;irreplaceable?:boolean}>;
+ /** 🕰️ Which entries count as recent (used at or after `sinceMs`) and how many bytes of them the eviction keeps whatever the need. */
+-export type CasHolderRecentV1=Readonly<{sinceMs:number;keepBytes:number}>;
++export type CasHolderRecentV1=Readonly<{sinceMs:number;keepBytes:number;pressed?:Readonly<{ageBucketMs:number}>}>;
++/** 🛟️ The bytes of recent entries the eviction keeps: the full `keepBytes` while at least `hardMarginBytes` are spare above the hard watermark; below that the share `pressedShare` of the recent working set, at most `pressedKeepBytes`, and never so much that the older entries and the rest of the recent ones cannot free what is missing below the hard watermark. Pure and deterministic. */
++export function casRecentKeepBytesV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,sinceMs:number,spareBytes:number,policy:Readonly<{keepBytes:number;hardMarginBytes:number;pressedShare:number;pressedKeepBytes:number}>):number{
++ if(spareBytes>=policy.hardMarginBytes)return policy.keepBytes;
++ const young=new Set(entries.filter(entry=>entry.access>=sinceMs).flatMap(entry=>entry.digests)),all=new Set(entries.flatMap(entry=>entry.digests));
++ let recent=0,older=0;
++ for(const digest of all){const blob=blobs.get(digest);if(blob?.freeable!==true)continue;if(young.has(digest))recent+=blob.size;else older+=blob.size;}
++ return Math.max(0,Math.min(policy.pressedKeepBytes,Math.floor(recent*policy.pressedShare),recent-Math.max(0,-spareBytes-older)));
++}
+ /** 🫂️ One object the holders reference: its size and whether nothing but those holders keeps it (no pin, no lease, no hard link, older than the minimum age). */
+ export type CasHolderPlanBlobV1=Readonly<{size:number;freeable:boolean}>;
+ /** 🫂️ What the capacity eviction takes: the entries (in eviction order), the objects they alone referenced and the bytes those free. */
+@@ -53,13 +61,14 @@ function orderMeasuredVictimsV1(order:readonly CasHolderPlanEntryV1[],blobs:Read
+  return ranked;
+ }
+ 
+-/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: by tier (irreproducible last, older before recent, uploaded before unsent) and then least recently used first, with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
++/** 🫂️ Plans the capacity eviction of reference holders, the last stage after every unreferenced object is gone and only for the store's own cap: by tier (irreproducible last, older before recent, uploaded before unsent) and then least recently used first (under pressure: oldest age bucket first, the largest entry first inside it), with optional measured ordering within one holder and recency cohort; an entry a live session pinned is never taken; an entry is taken only when it frees an object nobody else references (or is already dead because one of its objects is gone), and the walk repeats until the `need` bytes are free or no entry qualifies, so entries that share objects fall together. Pure and deterministic.
+  * @see ../🧬️schema/🔣️.json */
+ export function planCasHolderEvictionV1(entries:readonly CasHolderPlanEntryV1[],blobs:ReadonlyMap<string,CasHolderPlanBlobV1>,need:number,floors:ReadonlyMap<string,number>=new Map(),pinned:ReadonlySet<string>=new Set(),ageWindowMs=0,recent?:CasHolderRecentV1):CasHolderPlanV1{
+  const shielded=protectCasHolderEntriesV1(entries,blobs,floors);
+  if(recent!==undefined&&recent.keepBytes>0)for(const id of protectCasHolderEntriesV1(entries.filter(entry=>entry.access>=recent.sinceMs).map(entry=>({...entry,holder:"recent"})),blobs,new Map([["recent",recent.keepBytes]])))shielded.add(id);
+  if(!(need>0))return{entries:[],digests:[],freedBytes:0,protectedEntries:shielded.size};
+- const order=[...entries].sort((left,right)=>tierOfV1(left,recent)-tierOfV1(right,recent)||left.access-right.access||(left.id<right.id?-1:left.id>right.id?1:0));
++ const bucket=recent?.pressed?.ageBucketMs,bytesOf=(entry:CasHolderPlanEntryV1):number=>[...new Set(entry.digests)].reduce((sum,digest)=>sum+(blobs.get(digest)?.size??0),0);
++ const order=[...entries].sort((left,right)=>tierOfV1(left,recent)-tierOfV1(right,recent)||(bucket===undefined?0:Math.floor(left.access/bucket)-Math.floor(right.access/bucket)||bytesOf(right)-bytesOf(left))||left.access-right.access||(left.id<right.id?-1:left.id>right.id?1:0));
+  const ranked=orderMeasuredVictimsV1(order,blobs,shielded,pinned,ageWindowMs,recent);
+  if(ranked){
+   const plan=pickCasHolderVictimsV1(ranked,blobs,need,shielded,pinned);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
+index 3016f3a..460de7a 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🟦️.ts
+@@ -6,6 +6,8 @@ import {buildOperationArgumentsV1,normalizeBuildOptionsV1} from "../⚙️operat
+ import {buildHelpForArgumentsV1,resolveBuildCliLanguageV1} from "../⚙️operations/📖️help/🟦️.ts";
+ import {profileCurrentPhaseV1,profilePhaseV1} from "../⏱️profile/🟨️.mjs";
+ import {healReplicaAgentV1} from "./🩹️replica-agent/🟦️.ts";
++import {createRequire} from "node:module";
++import type {CapacitySettleV1} from "../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts";
+ import {writeResultLineV1} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🏗️build/📤️output/🟦️.ts";
+ 
+ /** 🛃️ The part of the neutral operations catalogue the front door reads: languages, global options with their allowed values, command and subcommand names. */
+@@ -117,11 +119,11 @@ export function renderBuildDoorRefusalV1(route:Extract<BuildDoorRouteV1,{kind:"r
+ }
+ 
+ /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
+-export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
++export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;settle?:()=>CapacitySettleV1;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
+ 
+ /** 🖥️ The ports of the real process. */
+ export function buildDoorProcessPortsV1():BuildDoorPortsV1{
+- return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
++ return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},settle:()=>(createRequire(import.meta.url)("../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts") as typeof import("../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts")).createCapacitySettleV1(),load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
+ }
+ 
+ /** 🤫️ Tells whether one command line keeps its stderr free of the door's own liveness lines: the queries the policy names under `quiet` (`tools exec --light`) are short, and their output is hashed as an input by the build tool (Nx hashes stdout and stderr of a `runtime` input), so a line that depends on the load, the seconds waited or the language would give every task a hash of its own on every machine and run. */
+@@ -171,12 +173,13 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
+  if(route.kind==="full")return "full";
+  if(route.kind==="dashboard"){const code=ports.dashboard?await ports.dashboard(root,route.args,localized):await (await profilePhaseV1("door.dashboard",()=>import("./🎛️control/🟦️.ts"))).runDashboardDoorV1(root,route.args,localized);ports.exit(code);return "handled";}
+  let childStarted=false;
+- const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
++ const capacityRun=route.operation==="capacity"&&route.args[1]==="run",settle=capacityRun?ports.settle?.():undefined,execute=async()=>{
+   const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
+   const code=await profilePhaseV1("tool."+route.operation,()=>row.call==="args-options"
+-   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;}}:{}})
++   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;},...settle===undefined?{}:{settle}}:{}})
+    :run(root,route.args.slice(1),localized,ports.write));
+   ports.exit(code);
++  settle?.returned(code);
+  };
+  if(capacityRun)await (ports.restart??(await import("./🔄️restart/🟦️.ts")).runBuildWithRestartV1)(execute,typed,environment,()=>!childStarted);
+  else await execute();

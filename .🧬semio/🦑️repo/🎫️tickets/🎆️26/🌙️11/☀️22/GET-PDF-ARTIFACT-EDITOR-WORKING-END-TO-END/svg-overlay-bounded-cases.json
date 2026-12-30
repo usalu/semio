@@ -1,0 +1,6 @@
+{
+  "input": "café & <A> \"Z\"\u0001",
+  "visibleText": "café & <A> \"Z\"",
+  "height": 6,
+  "width": 12
+}

@@ -1,0 +1,6 @@
+[
+  { "name": "root", "route": "/", "status": 200 },
+  { "name": "direct error page", "route": "/404.html", "status": 200 },
+  { "name": "Unicode entry", "route": "/🌐️.html", "status": 200 },
+  { "name": "nested Pages fallback", "route": "/missing/drawings/maßstab/", "status": 404, "fallback": "/404.html" }
+]

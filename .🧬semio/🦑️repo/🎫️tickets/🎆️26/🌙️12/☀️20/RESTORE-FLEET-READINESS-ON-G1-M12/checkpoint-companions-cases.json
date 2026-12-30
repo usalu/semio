@@ -1,0 +1,315 @@
+{
+  "version": 1,
+  "baseline": {
+    "document": {
+      "version": 1,
+      "group": "g1",
+      "authority": "g1-server",
+      "origin": "g1-m12",
+      "ownerGeneration": "owner-1",
+      "rosterEpoch": "epoch-1",
+      "policyDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "nonce": "0123456789abcdef0123456789abcdef",
+      "issuedAtMs": 1798340000000,
+      "expiresAtMs": 1798340010000,
+      "snapshot": {
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "bytes": 1024
+      },
+      "heads": {
+        "g1-m12": {
+          "kind": "empty"
+        },
+        "g1-m10": {
+          "kind": "head",
+          "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "segmentSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+          "segment": 199,
+          "bytes": 200,
+          "events": 2,
+          "hlc": "1798340000000-000001-g1-m10"
+        }
+      },
+      "companions": [
+        {
+          "origin": "g1-m10",
+          "segment": "000000000129.jsonl",
+          "bytes": 4096,
+          "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "disposition": "preserve"
+        },
+        {
+          "origin": "g1-m10",
+          "segment": "000000000127.jsonl",
+          "bytes": 1024,
+          "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "disposition": "preserve"
+        }
+      ]
+    },
+    "roster": [
+      "g1-m12",
+      "g1-m10"
+    ]
+  },
+  "cases": [
+    {
+      "name": "valid",
+      "changes": [],
+      "valid": true
+    },
+    {
+      "name": "absent-means-none",
+      "changes": [
+        {
+          "op": "remove",
+          "path": "/document/companions"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "empty-array-refused",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions",
+          "value": []
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "duplicate-origin-segment",
+      "changes": [
+        {
+          "op": "copy",
+          "from": "/document/companions/0",
+          "path": "/document/companions/1"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "unknown-roster",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/origin",
+          "value": "g1-m11"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "empty-head",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/origin",
+          "value": "g1-m12"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "past-terminal",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/segment",
+          "value": "000000000200.jsonl"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "exact-terminal",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/segment",
+          "value": "000000000199.jsonl"
+        }
+      ],
+      "valid": true
+    },
+    {
+      "name": "wrong-segment-name",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/segment",
+          "value": "._000000000129.jsonl"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "negative-length",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/bytes",
+          "value": 25
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "oversized",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/bytes",
+          "value": 65537
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "bad-digest",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/sha256",
+          "value": "bad"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "discard",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/disposition",
+          "value": "discard"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "extra-field",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions/0/name",
+          "value": "._000000000129.jsonl"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "missing-field",
+      "changes": [
+        {
+          "op": "remove",
+          "path": "/document/companions/0/sha256"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "not-array",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/companions",
+          "value": {}
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "present-head-not-in-roster",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m02",
+          "value": {
+            "kind": "head",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "segmentSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "segment": 199,
+            "bytes": 200,
+            "events": 2,
+            "hlc": "1798340000000-000001-g1-m02"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/document/companions/0/origin",
+          "value": "g1-m02"
+        }
+      ],
+      "valid": false
+    },
+    {
+      "name": "multiple-origin-order",
+      "changes": [
+        {
+          "op": "set",
+          "path": "/document/heads/g1-m02",
+          "value": {
+            "kind": "head",
+            "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "segmentSha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+            "segment": 199,
+            "bytes": 200,
+            "events": 2,
+            "hlc": "1798340000000-000001-g1-m02"
+          }
+        },
+        {
+          "op": "set",
+          "path": "/roster/2",
+          "value": "g1-m02"
+        },
+        {
+          "op": "set",
+          "path": "/document/companions/2",
+          "value": {
+            "origin": "g1-m02",
+            "segment": "000000000011.jsonl",
+            "bytes": 30,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "disposition": "preserve"
+          }
+        }
+      ],
+      "valid": true
+    }
+  ],
+  "limits": [
+    {
+      "name": "128-members",
+      "count": 128,
+      "bytesEach": 26,
+      "valid": true
+    },
+    {
+      "name": "129-members",
+      "count": 129,
+      "bytesEach": 26,
+      "valid": false
+    },
+    {
+      "name": "exact-4mib",
+      "count": 64,
+      "bytesEach": 65536,
+      "valid": true
+    },
+    {
+      "name": "above-4mib",
+      "count": 65,
+      "bytesEach": 65536,
+      "valid": false
+    }
+  ],
+  "signatureVectors": {
+    "orderedSha256": "6a169431b799c1ece210174c0d70ccd78dd936fe73e193442bab301fb2f2ce7f",
+    "absentSha256": "d5d190e6c61fd0fde968ddc596c1170c941d39fc5ad7e39290a7c93a39a73c2c",
+    "multiOriginSha256": "391bacb52ac5e7fcc769b224458b37a07475c2381c3e01fa73292455fe2e35f5"
+  }
+}

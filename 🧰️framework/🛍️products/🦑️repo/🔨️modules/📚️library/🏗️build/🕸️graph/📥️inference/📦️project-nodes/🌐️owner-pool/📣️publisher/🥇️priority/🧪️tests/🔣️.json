@@ -1,0 +1,42 @@
+[
+ {
+  "name": "a command somebody waits for",
+  "environment": {},
+  "admitted": false,
+  "priority": 0
+ },
+ {
+  "name": "a background read nobody waits for",
+  "environment": {
+   "SEMIO_GRAPH_BACKGROUND": "1"
+  },
+  "admitted": false,
+  "priority": 1
+ },
+ {
+  "name": "the graph server reads for the whole fleet",
+  "environment": {
+   "SEMIO_GRAPH_BACKGROUND": "1",
+   "SEMIO_GRAPH_OWNER_WAVE": "waited"
+  },
+  "admitted": false,
+  "priority": 0
+ },
+ {
+  "name": "a selection that admits its owners",
+  "environment": {
+   "SEMIO_GRAPH_BACKGROUND": "1"
+  },
+  "admitted": true,
+  "priority": 0
+ },
+ {
+  "name": "an unknown word is no claim",
+  "environment": {
+   "SEMIO_GRAPH_BACKGROUND": "1",
+   "SEMIO_GRAPH_OWNER_WAVE": "1"
+  },
+  "admitted": false,
+  "priority": 1
+ }
+]

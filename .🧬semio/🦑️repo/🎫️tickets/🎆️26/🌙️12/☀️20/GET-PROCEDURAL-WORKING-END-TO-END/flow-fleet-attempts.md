@@ -1,0 +1,14 @@
+- 15:01 rust-neural g1-m05 exit 2 no ready checkout candidate for g1-m05: the system holds every open of the shared fleet store until a consent prompt for network volumes is answered; the fleet is skipped and nothing here waits for it
+- 15:02 rust-neural g1-m20 exit 2 no ready checkout candidate for g1-m20: the system holds every open of the shared fleet store until a consent prompt for network volumes is answered; the fleet is skipped and nothing here waits for it
+- 15:02 rust-neural g1-m07 exit 2 no ready checkout candidate for g1-m07: stage-held
+- 15:03 rust-neural g1-m11 exit 2 no worker could take the operation: No compatible worker can accept this action (14 workers, 1 compatible (pinned to g1-m11), 2 with headroom, 0 eligible; g1-m11 excluded by not-serving)
+- 15:03 rust-neural g1-m15 exit 2 no ready checkout candidate for g1-m15: Fleet observation exceeded 8000 ms waiting for readiness reader (/Users/ueli/.local/share/semio/repo/g/b4ab723748a3ec926dd816ff54a77dd9869c6187279fb04e000763af3
+- 15:03 rust-neural g1-m13 exit 2 no ready checkout candidate for g1-m13: stage-held
+- 15:04 rust-neural g1-m18 exit 2 scheduler status timed out for g1-m18
+- 15:04 rust-neural g1-m01 exit 2 no worker is named g1-m01; Known workers: g1-m02, g1-m05, g1-m06, g1-m07, g1-m08, g1-m10, g1-m11, g1-m13, g1-m14, g1-m15, g1-m18, g1-m20, g1-server
+- 15:05 rust-neural g1-m04 exit 2 no worker is named g1-m04; Known workers: g1-m02, g1-m05, g1-m06, g1-m07, g1-m08, g1-m10, g1-m11, g1-m13, g1-m14, g1-m15, g1-m18, g1-m20, g1-server
+- 15:05 rust-neural g1-server exit 2 no ready checkout candidate for g1-server: Incomplete fleet observation: the readiness record of g1-server could not be read from the fleet reader /Users/ueli/.local/share/semio/repo/g/b4ab723748a3ec9
+- 15:05 rust-📃️list g1-m05 exit 2 no ready checkout candidate for g1-m05: Fleet observation exceeded 8000 ms waiting for readiness reader (/Users/ueli/.local/share/semio/repo/g/b4ab723748a3ec926dd816ff54a77dd9869c6187279fb04e000763af3
+- 15:06 rust-📃️list g1-m20 exit 75 No sealed partition group of the door 🚪️entry/🟦️.ts is usable here (22 stored group(s) examined; unusable members: receipt-missing 🚪️entry/🟦️.ts; source-foreign 🚪️entry/🟦️.ts)
+- 15:06 rust-📃️list g1-m07 exit 2 no ready checkout candidate for g1-m07: stage-held
+- 15:06 rust-📃️list g1-m11 exit 2 no worker could take the operation: No compatible worker can accept this action (13 workers, 2 compatible (pinned to g1-m11), 1 with headroom, 0 eligible; g1-m11 excluded by not-serving)

@@ -8,9 +8,32 @@ function positiveSize(width: number, height: number): PictureSize | undefined {
   return width > 0 && height > 0 ? { width, height } : undefined;
 }
 
-/** 📏️ Reads dimensions from the encoded PNG, JPEG, GIF or BMP header. */
+function webpSize(head: Uint8Array, view: DataView): PictureSize | undefined {
+  if (head.length < 30 || view.getUint32(0) !== 0x52494646 || view.getUint32(8) !== 0x57454250) return undefined;
+  const end = view.getUint32(4, true) + 8, length = view.getUint32(16, true), paddedEnd = 20 + length + (length & 1);
+  if (end < 20 || paddedEnd > end) return undefined;
+  const chunk = view.getUint32(12);
+  if (chunk === 0x56503858) {
+    if (length !== 10 || head[20]! & 0xc1 || head[21] || head[22] || head[23]) return undefined;
+    return positiveSize(1 + head[24]! + (head[25]! << 8) + (head[26]! << 16), 1 + head[27]! + (head[28]! << 8) + (head[29]! << 16));
+  }
+  if (chunk === 0x5650384c) {
+    if (length < 5 || head[20] !== 0x2f) return undefined;
+    const bits = view.getUint32(21, true);
+    if (bits >>> 29) return undefined;
+    return positiveSize((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1);
+  }
+  if (chunk === 0x56503820) {
+    if (length < 10 || (head[20]! & 1) !== 0 || head[23] !== 0x9d || head[24] !== 0x01 || head[25] !== 0x2a) return undefined;
+    return positiveSize(view.getUint16(26, true) & 0x3fff, view.getUint16(28, true) & 0x3fff);
+  }
+  return undefined;
+}
+
+/** 📏️ Reads dimensions from the encoded PNG, JPEG, GIF, BMP or WebP header. */
 export function statedPictureSizeV1(head: Uint8Array): PictureSize | undefined {
   const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  if (head.length >= 12 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) return webpSize(head, view);
   if (head.length >= 33 && view.getBigUint64(0) === 0x89504e470d0a1a0an && view.getUint32(8) === 13 && view.getUint32(12) === 0x49484452) {
     return positiveSize(view.getUint32(16), view.getUint32(20));
   }
@@ -39,6 +62,11 @@ export function statedPictureSizeV1(head: Uint8Array): PictureSize | undefined {
 /** 🔍️ Reads a fixed prefix, extending it only for JPEG metadata before the frame. */
 export async function readStatedPictureSizeV1(file: Blob): Promise<PictureSize | undefined> {
   const prefix = new Uint8Array(await file.slice(0, FIXED_HEADER_BYTES).arrayBuffer());
+  const view = new DataView(prefix.buffer, prefix.byteOffset, prefix.byteLength);
+  if (prefix.length >= 12 && view.getUint32(0) === 0x52494646 && view.getUint32(8) === 0x57454250) {
+    if (view.getUint32(4, true) + 8 > file.size) return undefined;
+    return statedPictureSizeV1(prefix);
+  }
   if (prefix[0] !== 0xff || prefix[1] !== 0xd8 || file.size <= prefix.length) return statedPictureSizeV1(prefix);
   const bytes = new Uint8Array(Math.min(file.size, STILL_RECORDS_MAXIMUM_BYTES));
   bytes.set(prefix);

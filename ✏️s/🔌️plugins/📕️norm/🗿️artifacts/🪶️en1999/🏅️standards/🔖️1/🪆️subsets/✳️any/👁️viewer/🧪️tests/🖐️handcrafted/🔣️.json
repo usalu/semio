@@ -75,11 +75,11 @@
       "role": "buckling",
       "vocabulary": {
         "en": [
-          "Buckling classes and buckling curves",
+          "Cross-section classes and buckling curves",
           "Cross-section class per plate (6.1.4, Table 6.2)"
         ],
         "de": [
-          "Knickklassen und Knickkurven",
+          "Querschnittsklassen und Knicklinien",
           "Querschnittsklasse je Blech (6.1.4, Tabelle 6.2)"
         ]
       }

@@ -1,0 +1,10 @@
+{
+  "files": {
+    "src/a.md": "# quokka\n\ntext\n",
+    "src/b.md": "# wombat\n\n## numbat\n",
+    "src/c.rs": "//#region Bilby\npub fn dibbler() {}\n//#endregion Bilby\npub struct Potoroo;\n"
+  },
+  "changed": { "path": "src/b.md", "content": "# wombat\n\n## bandicoot\n" },
+  "lateContent": "# cassowary\n",
+  "many": 40
+}

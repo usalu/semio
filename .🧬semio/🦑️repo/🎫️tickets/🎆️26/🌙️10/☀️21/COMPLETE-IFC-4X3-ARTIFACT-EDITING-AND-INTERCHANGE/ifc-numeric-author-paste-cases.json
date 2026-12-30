@@ -1,0 +1,47 @@
+{
+  "cases": [
+    {
+      "lang": "en",
+      "type": "IFCINTEGER",
+      "before": "12",
+      "start": 0,
+      "end": 2,
+      "input": "1\n2",
+      "message": "Enter a whole number."
+    },
+    {
+      "lang": "de",
+      "type": "IFCREAL",
+      "before": "1,25",
+      "start": 0,
+      "end": 4,
+      "input": "1\r2",
+      "message": "Geben Sie eine gültige Dezimalzahl ein."
+    },
+    {
+      "lang": "de",
+      "type": "IFCREAL",
+      "before": "1,25",
+      "start": 0,
+      "end": 1,
+      "input": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111",
+      "message": "Geben Sie höchstens 128 Zeichen für eine numerische Eigenschaft ein."
+    },
+    {
+      "lang": "en",
+      "type": "IFCINTEGER",
+      "before": "12",
+      "start": 0,
+      "end": 2,
+      "input": "11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111"
+    },
+    {
+      "lang": "en",
+      "type": "IFCLABEL",
+      "before": "North",
+      "start": 0,
+      "end": 5,
+      "input": "NNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNNN"
+    }
+  ]
+}

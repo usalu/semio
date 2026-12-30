@@ -1,0 +1,11 @@
+# Sixth Architect release diagnostics
+
+The held release cut `5ae35f6f44dd` passed the earlier retained-command syntax error and reached 891 processed Wasm units. Its first eight genuine Rust diagnostic headers were seven type errors in `semio-s-artifact-stdio-semio-brep-schema` and one inaccessible dependency name in `semio-s-artifact-stdio-binary-editor`. The current run continued under keep-going when observed, so this is not a terminal error roster. Receipts `20261228T105857314Z-80161-h73aq8` and `20261228T110237828Z-52262-k5gpd9` show the actual diagnostics and progress.
+
+The BREP spline preview destructured the canonical span tuple as curve, start, end. Its provider returns start, end, curve. The live consumer now binds that exact order. The independent Rust AST check rejects the frozen source and accepts the live source (`20261228T110233678Z-50918-9axhcq`, `20261228T110237911Z-52276-zf4371`). The managed compiler still needs a fresh cut.
+
+The PluginApp trait had one return type that named its reactor-app crate through an absolute extern-prelude name. The dispatch macro replayed that type into consumer crates. The trait now uses `crate::TypedEffectHandoff`, which the existing macro rewrites to the declaring crate's hygienic reference in the captured signature. The obsolete self alias was removed. This fixes the emitting interface shared by binary and text app closures without introducing direct implementation dependencies or touching their Cargo locks. Receipts `20261228T110150640Z-36840-sgckzs` and `20261228T110222276Z-47441-ra2iyl`. A focused compiler regression is pending.
+
+The held sixth build finished exit 1 at 11:09 UTC (`20261228T110915467Z-63019-fadl4v`). Its final summary counted eight actual compiler errors, still only the two source owners above. Presentation, model, document and animation units also reported broker admission failures, which are separate from source diagnostics (`20261228T110933836Z-67213-9jor4l`).
+
+Independent inspection confirmed the hygienic generated signature and absence of other reactor-app absolute return paths. The two-crate fixture source is retained, but a 3,584 MiB compiler request was canceled while waiting so it would not compete with the release. Source-level check passed nine assertions (`20261228T110457064Z-91746-yyra8f`). See [macro fixture](dispatch-macro-hygiene-audit.md).

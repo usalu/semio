@@ -9,17 +9,17 @@ mod steps;
 #[cfg(feature = "sut")]
 mod subject {
     use super::steps::Binding;
-    use semio_s_artifact_norm_en1998_inferences::evaluate;
+    use semio_s_artifact_norm_en1998_inferences::En1998Units;
     use semio_s_artifact_norm_en1998_io::text::snapshot::decode_en1998_snapshot_json;
     use semio_s_artifact_norm_en1998_scene::{diagrams, handles, project, SceneInput};
-    use semio_s_plugin_norm_structural_scene::SceneRevision;
+    use semio_s_plugin_norm_structural_scene::{norm::incremental_evaluation::evaluate_units, SceneRevision};
 
     pub fn binding() -> Binding {
         let mut bound = Binding::none();
         bound.scene = Box::new(|context, fixture, entity| {
             let text = String::from_utf8(context.input_bytes(fixture)?).map_err(|error| format!("{fixture}: {error}"))?;
             let document = decode_en1998_snapshot_json(&text).map_err(|error| format!("{fixture}: {error}"))?;
-            let report = evaluate(&document);
+            let report = evaluate_units::<En1998Units>(&document);
             let input = SceneInput { document: &document, report: &report, placements: &[], revision: SceneRevision { document_seq: 0, report_seq: 0 } };
             let scene = project(&input);
             let drawn = scene.entities.iter().find(|candidate| candidate.entity.id == entity).ok_or_else(|| format!("the scene draws no entity {entity}; it draws {:?}", scene.entities.iter().map(|candidate| candidate.entity.id.to_string()).collect::<Vec<_>>()))?;

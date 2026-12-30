@@ -1,0 +1,66 @@
+{
+  "epoch": "0123456789abcdef0123456789abcdef",
+  "row": {
+    "extensionId": "stock-preview",
+    "installedAt": 17,
+    "moduleUrl": "/extensions/stock-preview/actor.js",
+    "tags": [
+      "stock-preview",
+      "catalogue"
+    ],
+    "dependencies": [
+      {
+        "pluginId": "sourcing",
+        "version": "=1.2.3"
+      }
+    ]
+  },
+  "event": {
+    "kind": "snapshot",
+    "plugins": [
+      {
+        "pluginId": "stock-preview",
+        "rebuiltAt": 17,
+        "moduleUrl": "/extensions/stock-preview/actor.js"
+      }
+    ]
+  },
+  "available": {
+    "pluginId": "stock-preview",
+    "moduleUrl": "/extensions/stock-preview/actor.js",
+    "tags": [
+      "stock-preview",
+      "catalogue"
+    ],
+    "dependencies": [
+      {
+        "pluginId": "sourcing",
+        "version": "=1.2.3"
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "tags": [
+        "Stock Preview"
+      ]
+    },
+    {
+      "tags": [
+        "stock-preview",
+        "stock-preview"
+      ]
+    },
+    {
+      "dependencies": [
+        {
+          "pluginId": "sourcing",
+          "version": "^1.2.3"
+        }
+      ]
+    },
+    {
+      "dependencies": [{"pluginId": "sourcing", "version": "=1.2.3", "extra": true}]
+    }
+  ]
+}

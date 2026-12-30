@@ -5,7 +5,8 @@
 pub type GltfResourceResolver<'a> = dyn Fn(&str) -> Option<Vec<u8>> + 'a;
 
 /// 🧭️ Percent-decodes a relative URI into a `/`-separated path below the asset folder. Absolute URIs, schemes, drive letters,
-/// backslashes, queries, fragments and `..` segments are refused, both literal and percent-encoded.
+/// backslashes and `..` segments are refused, including their encoded forms. Literal query and fragment delimiters are
+/// refused; encoded delimiters are decoded as filename characters.
 pub fn resolve_relative_uri(uri: &str) -> Result<String, String> {
     let refuse = |reason: &str| Err(format!("gltf uri {uri:?} refused: {reason}"));
     if uri.contains(['?', '#']) {
@@ -25,18 +26,27 @@ pub fn resolve_relative_uri(uri: &str) -> Result<String, String> {
         }
     }
     let Ok(path) = String::from_utf8(bytes) else { return refuse("percent escapes are not UTF-8") };
+    normalize_resource_path(&path).map_err(|reason| format!("gltf uri {uri:?} refused: {reason}"))
+}
+
+/// 📁️ Checks normalized filesystem names without interpreting their punctuation as URI syntax.
+pub fn is_literal_resource_path(path: &str) -> bool {
+    normalize_resource_path(path).is_ok_and(|normalized| normalized == path)
+}
+
+fn normalize_resource_path(path: &str) -> Result<String, &'static str> {
     if path.contains(['\\', ':', '\0']) {
-        return refuse("scheme, drive letter, backslash or NUL");
+        return Err("scheme, drive letter, backslash or NUL");
     }
     if path.starts_with('/') {
-        return refuse("absolute path");
+        return Err("absolute path");
     }
     let segments: Vec<&str> = path.split('/').filter(|segment| !segment.is_empty() && *segment != ".").collect();
     if segments.contains(&"..") {
-        return refuse("path traversal");
+        return Err("path traversal");
     }
     if segments.is_empty() {
-        return refuse("empty path");
+        return Err("empty path");
     }
     Ok(segments.join("/"))
 }

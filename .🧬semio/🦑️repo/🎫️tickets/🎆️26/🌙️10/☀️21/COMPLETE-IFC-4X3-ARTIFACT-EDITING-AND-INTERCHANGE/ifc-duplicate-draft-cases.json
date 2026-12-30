@@ -1,0 +1,1 @@
+{"types":["IFCWALL","IFCBEAM","IFCCOLUMN","IFCSLAB"],"failureModes":["abort","fail","lateEdit","changedValue","noEdit"]}

@@ -9,7 +9,7 @@ pub fn diff(payload: &ChangeFireInsulationFireId, base: &En1999Snapshot) -> prot
         return protocol::MutationOutcome::error("mutation.target-missing", "fire-insulation", Vec::<String>::new());
     };
     if r0.fire_id == payload.new_fire_id {
-        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The fire_insulation stiffener already has this value.");
+        return protocol::MutationOutcome::empty().warning("mutation.no-op", "The fire insulation already has this value.");
     }
     protocol::MutationOutcome::new(En1999Diff { fire_insulations: Some(En1999FireInsulationsRows::modification(&payload.fire_insulation_id, En1999FireInsulationsPatch { fire_id: Some(payload.new_fire_id.clone()), ..Default::default() })), ..Default::default() })
 }

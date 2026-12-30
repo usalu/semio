@@ -30,6 +30,7 @@ type En1991Artifact {
   assumedHNet: Float!
   fireCompartmentArea: Float!
   fireCompartmentHeight: Float!
+  fireEnclosingArea: Float!
   fireOpeningFactor: Float!
   fireThermalInertia: Float!
   fireOccupancy: FireOccupancy!

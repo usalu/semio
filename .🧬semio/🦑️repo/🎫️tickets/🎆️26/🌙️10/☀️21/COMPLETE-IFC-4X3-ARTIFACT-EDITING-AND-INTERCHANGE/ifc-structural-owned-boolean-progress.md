@@ -1,0 +1,20 @@
+# Structural same-parse Boolean and worker boundary
+
+The original #69/#84 is currently refused as boolean-degenerate-triangle. An explicit research-only split of the authenticated source triangle (122,123,124) at point 119, with (122,119,123) removed, is accepted by the actual complete native solid validator: 96 triangles, receipt 20261230T040017299Z-91844-gmzy0w. No preview or source was published by this test. The independent WebIFC-based source-incidence audit reports 143 oppositely paired segments after the same split (20261230T035950211Z-90683-g1d1gd). Earlier WebIFC source and Decimal.js witnesses are in ifc-coordinate-carrier-proposal.md.
+
+The separate virtual ifc-coordinate-boolean-candidate.ts computes an exact bounded 3D decimal cross-product from the one privately parsed source; it returns only Boolean/undefined, with no graph clone or raw token return. It is an executable predicate witness, NOT a transferable capability and NOT the product worker implementation. In particular its public Boolean result may not be joined to a separately provided snapshot: the same-binary64 altered file has the same graph as the original and a different correct answer. It uses the carrier's normal single parse and inherits its conservative bounds. Four tests / nine assertions pass 20261230T035903648Z-88577-ncy2ze; strict passes 20261230T035918128Z-89188-vc0xp1. Cases cover same-rounded altered source, missing rows, non-string fork, cancellation, out-of-plane coordinates and exhausted capture. RED from the absent function was 20261230T035831873Z-87383-aojltq.
+
+## Actual ownership and remaining integration
+
+The real initial worker's IfcGeometryGraph.readWorkerStep parses source, validates the graph, indexes that very graph and calls extractIfcGraphTriangles before returning the snapshot and geometry. No transport of token authority is needed during this initial operation: a production implementation can keep the bounded coordinate proof in private per-request closure owned by that parser/graph instance, and offer the triangulation worker only an internally sourced query keyed by the graph-resolved point-list and vertex ordinals. Neither raw tokens nor a caller-supplied Boolean/proof should be accepted. Crucially, a public Boolean function as in this research cannot itself be installed as graph authority. A later mutation-triggered extraction is a separate app-owned graph and requires revision/lineage custody before it can use the proof. Initial-only rendering is not an end-to-end editing solution.
+
+The existing repairExactSeamsSteps invokes cross for zero triangles and for each candidate split edge. It uses integer BigInt conversion to calculate a non-axis segment's ordering after cross returns zero. This throws for genuine noninteger decimal points, so an exact collinearity Boolean alone is insufficient. A subsequent implementation needs a bounded exact source-derived between/order comparison, or a separately proved order based on strict monotonic binary64 comparisons that refuses rounded ties; all candidate points, repeated coordinates, normals and IDs must remain joined to the same point list. Full solid, normal, face and intersection validation must stay in place. The normal worker batching, cancellation, preview export, app history, metadata changes, coordinate/topology edits, undo/redo and fresh replay remain untested for this new predicate.
+
+No actual graph integration, worker/main transport test, authenticated candidate package or browser preview exists in this slice. Ordinary files and registered tests are unchanged. The Boolean overlay also carries the earlier research-only inspection API, so it must not be installed as-is.
+
+## Ticket-only hashes
+
+- ifc-coordinate-boolean-candidate.ts: f3aebb36c3b8f6b5ffc52f95ef85e857b5c092ceea826c653a7e25c4b3519f1e
+- ifc-coordinate-boolean-overlay.ts: a375c56aa6f7670efd8d5215cc42e08240b0880dbb5590b9637f68504c30003e
+- ifc-coordinate-boolean.test.ts: 660067a9347a35879d814699da2ee728fac5b60192fce947ea058c7976d884cc
+- ifc-structural-hypothetical-solid.test.ts: f4496928494816304f888de2384282824c8ea565c9df8868594cc887d9c3c5ca

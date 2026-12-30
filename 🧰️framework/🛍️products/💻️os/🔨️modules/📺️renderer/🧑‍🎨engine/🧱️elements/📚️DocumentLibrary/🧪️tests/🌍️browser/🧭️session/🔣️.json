@@ -11,5 +11,6 @@
     "file": "the byte file of the first replacement",
     "declaringArgument": "fileReferenceAbove",
     "refusal": "app.message: archive-byte-references.history-unavailable"
-  }
+  },
+  "recovery": { "staleRejected": true, "staleClosed": true, "selected": true, "adopted": true, "sameDocument": true, "exactBinding": true, "exactReceipt": true, "sameEpoch": true, "oldIgnored": true, "siblingRole": "viewer" }
 }

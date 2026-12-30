@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode/en1998/mutation/change-building-plan-env-gap-ratio/schema.json",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-building-plan-env-gap-ratio/schema.json",
   "title": "ChangeBuildingPlanEnvGapRatio",
   "type": "object",
   "additionalProperties": false,
@@ -38,8 +38,8 @@
       "x-semio-ui": {
         "role": "value",
         "label": {
-          "en": "Area between plan outline and convex envelope per floor area",
-          "de": "Fläche zwischen Grundriss und konvexer Hülle je Geschossfläche"
+          "en": "Area between plan outline and convex envelope per floor area (0 = none)",
+          "de": "Fläche zwischen Grundriss und konvexer Hülle je Geschossfläche (0 = keine)"
         },
         "group": "value",
         "order": 20,

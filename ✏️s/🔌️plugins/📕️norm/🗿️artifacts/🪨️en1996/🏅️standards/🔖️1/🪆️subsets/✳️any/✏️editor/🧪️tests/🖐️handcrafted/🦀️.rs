@@ -20,7 +20,11 @@ fn expected() -> Vec<ModeSummary> {
 }
 
 fn rendered(role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String]) -> String {
-    let document = En1996Snapshot::full_showcase();
+    rendered_of(En1996Snapshot::full_showcase(), role, locale, controller, selected)
+}
+
+fn rendered_of(document: En1996Snapshot, role: &str, locale: Locale, controller: Option<&'static str>, selected: &[String]) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let host = Host::live(document.clone(), &live());
     let view = ViewModel::new(locale, Terminology::Native);
     let body = blocks::body_key(handcrafted::VARIANT, controller.is_none(), role);
@@ -92,6 +96,51 @@ fn the_lateral_window_renders_in_english_and_german() {
     assert!(de.contains("Horizontallasten auf die Wandtafel") && de.contains("Horizontallasten"), "{de}");
 }
 
+/// 🔢️ The windows with rows of one load case name it with its number and the count of all in both languages, and show the rows of a selected further load case instead of the first.
+#[test]
+fn the_load_case_windows_name_their_load_case_and_follow_the_selection() {
+    let document = En1996Snapshot::full_showcase();
+    let wall = document.walls.iter().find(|wall| wall.load_cases.len() > 1).expect("a wall with several load cases");
+    let count = wall.load_cases.len();
+    for (role, leaf) in [("eccentricity", "concentrated"), ("lateral", "qPWindPa")] {
+        for (index, case) in wall.load_cases.iter().enumerate() {
+            let path = |id: &str| format!("walls[id={}].loadCases[id={id}].{leaf}", wall.id);
+            let selected = if index == 0 { vec![wall.id.clone()] } else { vec![wall.id.clone(), case.id.clone()] };
+            for (locale, name) in [(Locale::En, format!("Load case {} of {count}: {}", index + 1, case.id)), (Locale::De, format!("Lastfall {} von {count}: {}", index + 1, case.id))] {
+                let tree = rendered(role, locale, Some(CONTROLLER_ID), &selected);
+                assert!(tree.matches(&name).count() >= 2, "{role} names {name} in its rows and its text alternative");
+                assert!(tree.contains(&path(&case.id)), "{role} shows the rows of {}", case.id);
+                assert!(wall.load_cases.iter().filter(|other| other.id != case.id).all(|other| !tree.contains(&path(&other.id))), "{role} shows only the named load case");
+            }
+        }
+    }
+    let mut bare = wall.clone();
+    bare.load_cases.clear();
+    assert_eq!([Locale::En, Locale::De].map(|locale| handcrafted::load_case_text(&bare, handcrafted::pick_load_case(&bare, &[]), locale)), ["No load case".to_owned(), "Kein Lastfall".to_owned()]);
+}
+
+/// 📜️ However many openings a wall and concentrated loads a load case holds, every one is reached by scrolling and the window stays inside the node budget, in the editor and read-only, in English and German.
+#[test]
+fn every_entry_of_every_list_is_reached_inside_the_node_budget() {
+    use semio_s_plugin_norm_app_surface::signature_windows::{signature_window_findings, SignatureList, SignatureWindows};
+    let mut document = En1996Snapshot::opening_wall_example();
+    document.walls[0].load_cases[0].concentrated = En1996Snapshot::concentrated_load_example().walls[0].load_cases[0].concentrated.clone();
+    let fixture = fixture();
+    let owned: Vec<[String; 4]> = fixture["longLists"]["lists"].as_array().expect("lists").iter().map(|list| ["role", "path", "list", "entry"].map(|key| list[key].as_str().expect("text").to_owned())).collect();
+    let lists: Vec<SignatureList<'_>> = owned.iter().map(|[role, path, list, entry]| SignatureList { role, path, list, entry }).collect();
+    assert_eq!(lists.len(), 2);
+    let windows = SignatureWindows::<En1996Snapshot, (semio_s_plugin_norm_compliance::CheckReport, En1996Snapshot)> {
+        body: &|role, editor| blocks::body_key(handcrafted::VARIANT, !editor, role),
+        prepare: &|document: En1996Snapshot| (semio_s_artifact_norm_en1996_inferences::evaluate(&document), document),
+        draw: &|(report, document), body, locale, editor, view| {
+            let windows = TreeWindows::for_body(view, body);
+            let ctx = Ctx { document, report, selected: &[], controller: editor.then_some(CONTROLLER_ID), meta_fn: Some(field_meta::en1996_field_meta), locale, windows: &windows };
+            handcrafted::render(handcrafted::role_of_body(!editor, body).expect("role"), body, &ctx).expect("signature window")
+        },
+    };
+    assert_eq!(signature_window_findings(&document, &windows, &lists), Vec::<String>::new());
+}
+
 #[test]
 fn without_a_controller_no_signature_window_raises_a_command() {
     for role in ["elevation", "reduction", "eccentricity", "lateral"].iter().map(|role: &&str| *role) {
@@ -136,12 +185,13 @@ fn gather(value: &serde_json::Value, command: &mut Command) {
     }
 }
 
+/// 🎯️ Every document command of the projected tree: a control names it in the `action` of a binding, a row in the `activation` of its target, both with their `args` beside it.
 fn collect(value: &serde_json::Value, out: &mut Vec<Command>) {
     match value {
         serde_json::Value::Object(map) => {
-            if let Some(action) = map.values().filter_map(serde_json::Value::as_str).find(|text| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(text)) {
+            if let Some(action) = map.get("action").map_or_else(|| map.get("activation"), |action| action.get("name")).and_then(serde_json::Value::as_str).filter(|name| ["setField", "insertItem", "removeItem", "applyRemedy"].contains(name)) {
                 let mut command = Command { action: action.to_owned(), strings: Vec::new(), numbers: Vec::new() };
-                gather(value, &mut command);
+                map.get("args").into_iter().for_each(|args| gather(args, &mut command));
                 out.push(command);
             }
             map.values().for_each(|item| collect(item, out));
@@ -191,6 +241,23 @@ fn the_eccentricity_window_commits_concentrated_loads_with_insert_and_remove_ite
         for index in 0..case.concentrated.len() {
             assert!(all.iter().any(|command| command.action == "removeItem" && command.has(&path) && command.numbers.contains(&(index as f64))));
         }
+    }
+}
+
+/// 🆕️ After the first of two entries is removed, the row "add" offers an id that the remaining entry and the other walls do not carry.
+#[test]
+fn a_new_opening_or_load_never_repeats_an_id_of_the_document() {
+    let mut document = En1996Snapshot::concentrated_load_example();
+    let opening = |id: &str| semio_s_artifact_norm_en1996_model::WallOpening { id: id.into(), width_m: 0.9, height_m: 2.1, sill_height_m: 0.0, position_m: 0.5 };
+    document.walls[0].openings = vec![opening("o2")];
+    document.walls[0].load_cases[0].concentrated[0].id = "c2".into();
+    let mut second = document.walls[0].clone();
+    (second.id, second.openings[0].id, second.load_cases[0].concentrated[0].id) = ("second".into(), "o1".into(), "c1".into());
+    document.walls.push(second);
+    for (role, collection, free) in [("elevation", "openings", "o3"), ("eccentricity", "concentrated", "c3")] {
+        let all = commands_of(&rendered_of(document.clone(), role, Locale::En, Some(CONTROLLER_ID), &[]));
+        let row = all.iter().filter(|command| command.action == "insertItem").find_map(|command| command.row().filter(|_| command.numbers.contains(&1.0))).unwrap_or_else(|| panic!("insertItem {collection}"));
+        assert_eq!(row.get("id").and_then(serde_json::Value::as_str), Some(free), "{collection}");
     }
 }
 

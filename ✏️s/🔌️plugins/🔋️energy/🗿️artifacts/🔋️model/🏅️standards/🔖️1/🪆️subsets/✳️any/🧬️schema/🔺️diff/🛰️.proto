@@ -5,6 +5,7 @@ message EnergyModelDiff {
   EnergyModelBranches model = 1;
   optional bytes referenced_model = 2;
   optional bytes weather_link = 3;
+  optional bytes portable_weather = 4;
 }
 message EnergyModelBranches {
   optional bytes identity = 1;

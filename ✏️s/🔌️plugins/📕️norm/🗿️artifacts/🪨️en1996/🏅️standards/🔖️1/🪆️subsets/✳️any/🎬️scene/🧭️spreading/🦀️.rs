@@ -12,15 +12,9 @@ use super::SceneInput;
 const SPREAD_OPACITY: f64 = 0.3;
 const BEARING_DEPTH: f64 = 0.05;
 
-/// 📐️ Horizontal extent of the spread at the depth `drop` below the bearing: the bearing length plus `2 drop / tan 60°` on both sides, clipped to the wall length.
-pub fn spread_extent(centre: f64, bearing: f64, drop: f64, length: f64) -> (f64, f64) {
-    let reach = bearing * 0.5 + drop / 3f64.sqrt();
-    ((centre - reach).max(0.0), (centre + reach).min(length))
-}
-
 fn wedge(wall: &MasonryWall, pose: &WallPose, centre: f64, bearing: f64) -> Option<(MeshBuilder, f64)> {
     let (l, h, t) = (wall.length_m, wall.height_m, wall.thickness_m);
-    let level = |drop: f64| spread_extent(centre, bearing, drop, l);
+    let level = |drop: f64| m::spread_extent(centre, bearing, drop, l);
     let mut mesh = MeshBuilder::default();
     mesh.prism(pose, level(0.5 * h), level(0.0), (0.0, t), (0.5 * h, h));
     let mid = level(0.5 * h);
@@ -45,7 +39,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 let mut spec = Spec::new(EntityKind::Solid, id.clone(), mesh.solid(), MaterialRole::Load { kind: LoadKind::Permanent }, LAYER_PATTERNS, loc("Load spreading", "Lastausbreitung"));
                 spec.nested = format!(".loadCases[id={}].concentrated[id={}]", lc.id, c.id);
                 let (ab, a_ef, beta) = bearing_terms(wall, c);
-                spec.detail = loc(&format!("Load {} spread at 60° from the {:.0} mm bearing to l_efm = {:.2} m at mid-height: A_b = {ab:.4} m², A_ef = {a_ef:.4} m², A_b/A_ef = {:.2}, a1 = {:.2} m, β = {beta:.3}", c.id, c.bearing_length_m * 1000.0, a_ef / wall.thickness_m, ab / a_ef.max(1e-9), c.distance_a1_m), &format!("Last {} breitet sich unter 60° vom {:.0} mm langen Auflager auf l_efm = {:.2} m in Wandmitte aus: A_b = {ab:.4} m², A_ef = {a_ef:.4} m², A_b/A_ef = {:.2}, a1 = {:.2} m, β = {beta:.3}", c.id, c.bearing_length_m * 1000.0, a_ef / wall.thickness_m, ab / a_ef.max(1e-9), c.distance_a1_m));
+                spec.detail = loc(&format!("Load {} spread at 60° from the {:.0} mm bearing to l_efm = {:.2} m at mid-height: A_b = {ab:.4} m², A_ef = {a_ef:.4} m², A_b/A_ef = {:.2}, a1 = {:.2} m, β = {beta:.3}", c.id, c.bearing_length_m * 1000.0, a_ef / wall.thickness_m, ab / a_ef.max(1e-9), m::end_distance_m(wall, c)), &format!("Last {} breitet sich unter 60° vom {:.0} mm langen Auflager auf l_efm = {} m in Wandmitte aus: A_b = {} m², A_ef = {} m², A_b/A_ef = {}, a1 = {} m, β = {}", c.id, c.bearing_length_m * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", a_ef / wall.thickness_m)), semio_s_plugin_norm_compliance::german_number(format_args!("{ab:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{a_ef:.4}")), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", ab / a_ef.max(1e-9))), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", m::end_distance_m(wall, c))), semio_s_plugin_norm_compliance::german_number(format_args!("{beta:.3}"))));
                 spec.binding = binding_of(input.report, &format!("en1996.6.1.3.concentrated.{}.{}.{}", wall.id, lc.id, c.id));
                 spec.opacity = SPREAD_OPACITY;
                 spec.channel = Some(ColourChannel::Utilisation);
@@ -59,7 +53,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
                 let bearing_id = format!("{}:{BEARING_TAG}{}-{}", wall.id, lc.id, c.id);
                 let mut area = Spec::new(EntityKind::Solid, bearing_id.clone(), bearing.solid(), MaterialRole::Load { kind: LoadKind::Permanent }, LAYER_PATTERNS, loc("Bearing area", "Auflagerfläche"));
                 area.nested = format!(".loadCases[id={}].concentrated[id={}]", lc.id, c.id);
-                area.detail = loc(&format!("Bearing area A_b = {ab:.4} m² ({:.0} mm × {:.0} mm) against 0.45 A_ef = {:.4} m²", c.bearing_length_m * 1000.0, width * 1000.0, 0.45 * a_ef), &format!("Auflagerfläche A_b = {ab:.4} m² ({:.0} mm × {:.0} mm) gegen 0,45 A_ef = {:.4} m²", c.bearing_length_m * 1000.0, width * 1000.0, 0.45 * a_ef));
+                area.detail = loc(&format!("Bearing area A_b = {ab:.4} m² ({:.0} mm × {:.0} mm) against 0.45 A_ef = {:.4} m²", c.bearing_length_m * 1000.0, width * 1000.0, 0.45 * a_ef), &format!("Auflagerfläche A_b = {} m² ({:.0} mm × {:.0} mm) gegen 0,45 A_ef = {} m²", semio_s_plugin_norm_compliance::german_number(format_args!("{ab:.4}")), c.bearing_length_m * 1000.0, width * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{:.4}", 0.45 * a_ef))));
                 area.binding = binding_of(input.report, &format!("en1996.6.1.3.area.{}.{}.{}", wall.id, lc.id, c.id));
                 area.channel = Some(ColourChannel::Utilisation);
                 area.handles = super::handles::ids(input.document, layout, &bearing_id);

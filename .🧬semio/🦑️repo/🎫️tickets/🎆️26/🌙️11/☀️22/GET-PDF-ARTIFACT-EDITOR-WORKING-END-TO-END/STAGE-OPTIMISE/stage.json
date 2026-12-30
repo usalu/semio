@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "id": "STAGE-OPTIMISE",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🚪️io/📤️export/🦀️.rs": "0289abe7fb55867d046bd2f1b76d93c1cfffafc1a5660f48765ec405ad22ff02",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs": "2fa2cb5a01dcaa8178b2df99cace76ae2471d16aba23d12b431fba11c5011ef0",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🫥️removal/🦀️.rs": "9008fd5e7bbb5d981a895c0b7ceedfecccb39023d433074d3bd08ba9e0ca1cbf",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs": "ba161296a823995a3bcc73db0c659a89ce69c421546461c2b63a49800dd38f26",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs": "7bc942f29983e9055fbd8ca04a6672411142994aae6cbb923c8a061bf9b80fa2",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs": "c98a6961034162a434b65e38888e86d8dc1c819a4b05aad22fe72f62d115bf0f",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs": "d1732e922f7faad0c8cc227c3c66587c1e970be35963eaca684370b6e019287b",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs": "022e6b5d57749e974b981fbd22485282751cd0f58bf8c120a6a0f9e0b337451e",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs": "a175529081ce949a1d59f0bc256a355c97387de7f6eadd28024a046b62367192",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs": "b8a20a4b98e0ad4ab1bf4d09aa20e6c337ed663f282dbd92ac7cac9abf867ecf"
+ },
+ "deletes": []
+}

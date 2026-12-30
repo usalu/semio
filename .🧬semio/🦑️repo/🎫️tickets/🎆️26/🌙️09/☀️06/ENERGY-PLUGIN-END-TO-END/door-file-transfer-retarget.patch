@@ -1,0 +1,852 @@
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/📐️planar/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/📐️planar/🦀️.rs	
+@@ -39,7 +39,7 @@
+ fn unit3(a: [f64; 3]) -> Option<[f64; 3]> { let size = dot3(a, a).sqrt(); (size > 1e-12).then(|| scale3(a, 1.0 / size)) }
+ 
+ /// 🖼️ A host frame and the independent basis used by shared parametric placement.
+-#[derive(Clone, Copy)]
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+ pub struct Frame {
+     origin: [f64; 3], u: [f64; 3], v: [f64; 3], placement_u: [f64; 3], placement_v: [f64; 3], u_min: f64, u_max: f64, v_min: f64, host_area: f64,
+ }
+@@ -59,6 +59,7 @@
+ }
+ 
+ /// 🧮️ Builds the shared polygon frame and placement extent with one host edge per turn.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
+ pub struct FrameScan {
+     phase: u8, index: usize, sum: [f64; 3], frame: Option<Frame>, result: Option<bool>,
+ }
+@@ -67,6 +68,10 @@
+     pub fn new() -> Self { Self { phase: 0, index: 0, sum: [0.0; 3], frame: None, result: None } }
+     /// 🪡️ Inspects at most one host edge or vertex.
+     pub fn advance<R: SpatialRing, G: Geometry>(&mut self, host: &R) -> Result<Option<bool>, R::Error> {
++        self.advance_with(host, G::triangle_area)
++    }
++    /// 📏️ Uses the same staged frame with the owner’s triangle area function.
++    pub fn advance_with<R: SpatialRing>(&mut self, host: &R, triangle_area: fn([f64; 3], [f64; 3], [f64; 3]) -> f64) -> Result<Option<bool>, R::Error> {
+         if self.result.is_some() { return Ok(self.result); }
+         let count = host.len()?;
+         if count < 3 { self.result = Some(false); return Ok(self.result); }
+@@ -96,7 +101,7 @@
+                 if self.index + 1 == count { self.result = Some(true); }
+                 else {
+                     let origin = host.point(0)?; let first = host.point(self.index)?; let second = host.point(self.index + 1)?;
+-                    self.frame.as_mut().expect("frame was built").host_area += G::triangle_area(origin, first, second); self.index += 1;
++                    self.frame.as_mut().expect("frame was built").host_area += triangle_area(origin, first, second); self.index += 1;
+                 }
+             }
+         }
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs	
+@@ -5,6 +5,7 @@
+ #[path = "🪟️rings/🦀️.rs"] mod rings;
+ #[path = "🌗️proof/🦀️.rs"] mod proof;
+ pub use planar::Geometry as PlanarGeometry;
++pub use planar::{Frame as OpeningFrame, FrameScan as OpeningFrameScan, SpatialRing as OpeningSpatialRing};
+ /// 🧱️ The model owner supplies the exact interzone boundary identity.
+ pub trait CompoundProofGeometry: PlanarGeometry { fn interzone_partner(surface: &StateSurface) -> Option<u32>; }
+ use proof::MixedProof;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🦀️.rs	
+@@ -11,7 +11,7 @@
+ #[path = "🏠️candidate/🦀️.rs"] mod candidate;
+ pub use candidate::CandidateHostPlane;
+ #[path = "🪟️compound/🦀️.rs"] mod compound;
+-pub use compound::{CompoundGeometryInput, CompoundGeometryValidation, CompoundProofGeometry, PlanarGeometry};
++pub use compound::{CompoundGeometryInput, CompoundGeometryValidation, CompoundProofGeometry, PlanarGeometry, OpeningFrame, OpeningFrameScan, OpeningSpatialRing};
+ /// 📐️ The authored geometry engine supplies its defining edge sum, normalization and plane tolerance.
+ pub trait OriginalFenestrationPlane:Send+Sync+'static{const TOLERANCE:f64;fn accumulate(sum:&mut[f64;3],a:[f64;3],b:[f64;3]);fn normal(sum:[f64;3])->[f64;3];}
+ /// 📏️ Tests one authored point against the candidate host plane.
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️media-export/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎞️media-export/🦀️.rs	
+@@ -2,6 +2,7 @@
+ 
+ use super::{EditorApp, EnergyModelEditor};
+ use crate::file_transfer::ModelPreview;
++use crate::file_transfer::source::MediaSource;
+ use semio_framework::{InteractiveJobClassification, MediaClass, MediaError, MediaForm, MediaType, ToolExecutionContract, ToolFactoryKey, ToolJobFactory};
+ use semio_framework_job::{InteractiveJob, InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeKind, JobOutcomeView, OriginalConstructionDemand, OriginalJobReturnClaim, OriginalSourceBinding, OriginalTurnFailure, StepContext};
+ use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetirementDemand, RetirementPollExit, ValueError, retained_clone::RetainedCloneClose};
+@@ -44,6 +45,7 @@
+     retirement: Option<ArtifactMediaExportRequestRetirement<App>>,
+     buffers: Option<Buffers>,
+     buffer_close: RetainedCloneClose,
++    retained_source: Option<MediaSource>,
+     published: bool,
+     closing: bool,
+ }
+@@ -58,7 +60,7 @@
+                 return Err(ValueError::invariant("energy media source differs from its original request").into());
+             }
+             let bytes = size_of::<Self>();
+-            construction.built(cx, output, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: bytes, release_bytes: 0, depth: 1 }, || Ok((Box::new(Self { request: None, retirement: None, buffers: None, buffer_close: Default::default(), published: false, closing: false }), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })))?;
++            construction.built(cx, output, OriginalConstructionDemand { items: 1, copy_bytes: bytes, capacity_bytes: bytes, release_bytes: 0, depth: 1 }, || Ok((Box::new(Self { request: None, retirement: None, buffers: None, buffer_close: Default::default(), retained_source: None, published: false, closing: false }), RetainedCloneProgress { copied_items: 1, copied_bytes: bytes, retained_capacity_bytes: bytes, ..Default::default() })))?;
+             return Ok(false);
+         }
+         let owner = (output.as_deref_mut().unwrap() as &mut dyn std::any::Any).downcast_mut::<Self>().ok_or_else(|| ValueError::invariant("energy media requires its original body"))?;
+@@ -89,6 +91,26 @@
+             cx.consume_fuel(1);
+             return Ok(None);
+         }
++        if self.retained_source.is_none() {
++            let quote = demand(size_of::<Option<MediaSource>>());
++            if !cx.retained_work_can_enter(quote) { return Ok(None); }
++            self.retained_source = Some(MediaSource::new(&request.snapshot_read, cx)?);
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
++            cx.consume_fuel(1);
++            return Ok(None);
++        }
++        let source = self.retained_source.as_mut().expect("media source admitted");
++        match source.advance(&request.snapshot_read, request.snapshot.as_ref(), cx) {
++            Ok(false) => return Ok(None),
++            Err(error) => { source.invalidate(); self.closing = true; return Err(error); }
++            Ok(true) => {}
++        }
++        if let Err(error) = source.borrow(&request.snapshot_read, request.snapshot.as_ref(), cx) {
++            source.invalidate(); self.closing = true; return Err(error.into());
++        }
++        source.invalidate();
++        self.closing = true;
++        return Err(ValueError::invariant("media geometry proof is not installed").into());
+         cx.set_stage("energy-svg-export");
+         if buffers.result.is_some() {
+             request.completion.complete_original(&mut buffers.result, &mut self.published, cx)?;
+@@ -113,6 +135,9 @@
+     }
+ 
+     fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if let Some(source) = self.retained_source.as_ref() {
++            return if source.terminal_is_empty() { Ok(demand(size_of::<Option<MediaSource>>())) } else { source.close_demands(body) };
++        }
+         if self.buffers.is_some() || !self.buffer_close.is_empty() { return self.buffer_close.next_owner_demands::<Buffers>(self.buffers.is_some(), &None, body); }
+         if self.request.is_some() { return Ok(demand(size_of::<Request>() + size_of::<ArtifactMediaExportRequestRetirement<App>>())); }
+         match &self.retirement { Some(retirement) if !retirement.terminal_is_empty() => retirement.retirement_demands(body), _ => Ok(demand(0)) }
+@@ -123,13 +148,29 @@
+ impl InteractiveJob for Export {
+     fn step<'a>(&'a mut self, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> { InteractiveJobStep::from_callback(self.advance(cx)) }
+     fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> { match descriptor.kind() { JobOutcomeKind::Cancelled => descriptor.cancelled(), JobOutcomeKind::Yield => descriptor.yielded(), _ => descriptor.complete(None, None) } }
+-    fn begin_close(&mut self) { self.closing = true; }
++    fn begin_close(&mut self) { self.closing = true; if let Some(source) = self.retained_source.as_mut() { source.invalidate(); } }
+     fn next_close_copy_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.copy_bytes) }
+     fn next_close_capacity_byte_demand(&self, body: usize) -> Result<usize, ValueError> { Ok(self.close_demands(body)?.capacity_bytes) }
+     fn next_close_release_byte_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.release_bytes) }
+     fn next_close_depth_demand(&self) -> Result<usize, ValueError> { Ok(self.close_demands(0)?.depth) }
+     fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
+         self.begin_close();
++        if let Some(source) = self.retained_source.as_mut() {
++            if !source.terminal_is_empty() {
++                let step = source.close(cx)?;
++                return Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } });
++            }
++            let quote = demand(size_of::<Option<MediaSource>>());
++            let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| {
++                let result = (|| {
++                    if !effect.performed(1)? { return Ok(RetainedCloneStep::Progress(Default::default())); }
++                    self.retained_source.take();
++                    Ok(RetainedCloneStep::Progress(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() }))
++                })();
++                RetirementPollExit::settle(effect, result)
++            })?;
++            return Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } });
++        }
+         let body = cx.retained_grant().maximum_copy_bytes;
+         let quote = self.close_demands(body)?;
+         let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| {
+@@ -148,7 +189,7 @@
+         })?;
+         Ok(match step { InteractiveJobCloseStep::Blocked => InteractiveJobCloseStep::Blocked, _ if self.terminal_is_empty() => InteractiveJobCloseStep::Complete { progress: step.progress() }, _ => InteractiveJobCloseStep::Pending { progress: step.progress() } })
+     }
+-    fn terminal_is_empty(&self) -> bool { self.request.is_none() && self.retirement.is_none() && self.buffers.is_none() && self.buffer_close.is_empty() }
++    fn terminal_is_empty(&self) -> bool { self.request.is_none() && self.retirement.is_none() && self.buffers.is_none() && self.buffer_close.is_empty() && self.retained_source.is_none() }
+ }
+ 
+ pub(super) struct Factory([ToolFactoryKey; 1]);
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️contour/🦀️.rs	
+@@ -0,0 +1,38 @@
++//! 🖼️ Fixed-buffer encoding for one admitted SVG contour step.
++use std::fmt::{self, Write};
++
++pub const CONTOUR_STEP_BYTES: usize = 1024;
++
++pub enum ContourStep {
++    BeginPath,
++    BeginRing([f64; 2]),
++    Point([f64; 2]),
++    EndRing,
++    EndPath,
++}
++
++struct Buffer { bytes: [u8; CONTOUR_STEP_BYTES], len: usize }
++impl Write for Buffer {
++    fn write_str(&mut self, value: &str) -> fmt::Result {
++        let end = self.len.checked_add(value.len()).ok_or(fmt::Error)?;
++        let destination = self.bytes.get_mut(self.len..end).ok_or(fmt::Error)?;
++        destination.copy_from_slice(value.as_bytes());
++        self.len = end;
++        Ok(())
++    }
++}
++
++/// ✍️ Encodes one operation to a fixed buffer before a single bounded output write.
++pub fn write_step(output: &mut impl Write, step: ContourStep) -> fmt::Result {
++    let mut buffer = Buffer { bytes: [0; CONTOUR_STEP_BYTES], len: 0 };
++    match step {
++        ContourStep::BeginPath => buffer.write_str("<path fill-rule=\"evenodd\" d=\"")?,
++        ContourStep::BeginRing([x, y]) | ContourStep::Point([x, y]) if !x.is_finite() || !y.is_finite() || x.abs() > 1_000_000.0 || y.abs() > 1_000_000.0 => return Err(fmt::Error),
++        ContourStep::BeginRing([x, y]) => write!(buffer, "M {x} {y}")?,
++        ContourStep::Point([x, y]) => write!(buffer, " L {x} {y}")?,
++        ContourStep::EndRing => buffer.write_str(" Z ")?,
++        ContourStep::EndPath => buffer.write_str("\"/>")?,
++    }
++    let encoded = std::str::from_utf8(&buffer.bytes[..buffer.len]).map_err(|_| fmt::Error)?;
++    output.write_str(encoded)
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️walk/🦀️.rs	
+@@ -0,0 +1,120 @@
++//! 🚶️ One paid observation per host or hosted opening.
++use std::mem::size_of;
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Family { Window, Door }
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Event { Host { rank: usize, id: u32, count: usize }, Opening { family: Family, rank: usize, bay: usize }, EndHost, Done }
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub enum Failure { ChangedSource, Overflow, Source }
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
++pub struct SourceId { pub operation: u64, pub generation: u64, pub address: usize }
++
++/// 🔒️ Metadata and quotation are constant-cost; observations occur only after admission.
++pub trait Source {
++    fn identity(&self) -> SourceId;
++    fn hosts(&self) -> usize;
++    fn openings(&self, family: Family) -> usize;
++    fn host_work(&self, rank: usize) -> Result<u64, Failure>;
++    fn opening_work(&self, family: Family, rank: usize) -> Result<u64, Failure>;
++    fn host_id(&self, rank: usize) -> Result<u32, Failure>;
++    fn opening_host(&self, family: Family, rank: usize) -> Result<u32, Failure>;
++}
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Grant { pub fuel: u64, pub copy_bytes: usize, pub items: usize, pub cancelled: bool }
++
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Turn { pub event: Option<Event>, pub work: u64, pub copied: usize }
++
++/// 🎟️ The caller debits exactly the returned work and copy from its original turn.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, semio_framework_value::RetireOwned)]
++pub struct HostWalk { source: Option<SourceId>, host_rank: usize, host_id: u32, rank: usize, count: usize, bay: usize, phase: u8 }
++impl Default for HostWalk {
++    fn default() -> Self { Self { source: None, host_rank: 0, host_id: 0, rank: 0, count: 0, bay: 0, phase: 0 } }
++}
++impl HostWalk {
++    /// 📏️ A denied grant or cancellation leaves both cursor and source untouched.
++    pub fn step(&mut self, source: &impl Source, grant: Grant) -> Result<Turn, Failure> {
++        let none = Turn { event: None, work: 0, copied: 0 };
++        if self.source.is_some_and(|id| id != source.identity()) { return Err(Failure::ChangedSource); }
++        if grant.cancelled { return Ok(none); }
++        let work = match self.phase {
++            0 if self.host_rank < source.hosts() => source.host_work(self.host_rank)?,
++            1 | 3 if self.rank < source.openings(Family::Window) => source.opening_work(Family::Window, self.rank)?,
++            2 | 4 if self.rank < source.openings(Family::Door) => source.opening_work(Family::Door, self.rank)?,
++            _ => 1,
++        }.checked_add(1).ok_or(Failure::Overflow)?;
++        let copied = size_of::<Self>() + size_of::<Option<Event>>();
++        if grant.items == 0 || grant.fuel < work || grant.copy_bytes < copied { return Ok(none); }
++        let mut next = *self;
++        if next.source.is_none() { next.source = Some(source.identity()); }
++        let mut event = None;
++        match next.phase {
++            0 if next.host_rank == source.hosts() => { next.phase = 6; event = Some(Event::Done); }
++            0 => { next.host_id = source.host_id(next.host_rank)?; next.rank = 0; next.count = 0; next.bay = 0; next.phase = 1; }
++            1 | 2 => {
++                let family = if next.phase == 1 { Family::Window } else { Family::Door };
++                if next.rank == source.openings(family) {
++                    next.rank = 0;
++                    if next.phase == 1 { next.phase = 2; } else { next.phase = 3; event = Some(Event::Host { rank: next.host_rank, id: next.host_id, count: next.count }); }
++                } else {
++                    if source.opening_host(family, next.rank)? == next.host_id { next.count = next.count.checked_add(1).ok_or(Failure::Overflow)?; }
++                    next.rank = next.rank.checked_add(1).ok_or(Failure::Overflow)?;
++                }
++            }
++            3 | 4 => {
++                let family = if next.phase == 3 { Family::Window } else { Family::Door };
++                if next.rank == source.openings(family) {
++                    next.rank = 0;
++                    if next.phase == 3 { next.phase = 4; } else { next.phase = 5; event = Some(Event::EndHost); }
++                } else {
++                    if source.opening_host(family, next.rank)? == next.host_id { event = Some(Event::Opening { family, rank: next.rank, bay: next.bay }); next.bay = next.bay.checked_add(1).ok_or(Failure::Overflow)?; }
++                    next.rank = next.rank.checked_add(1).ok_or(Failure::Overflow)?;
++                }
++            }
++            5 => { next.host_rank = next.host_rank.checked_add(1).ok_or(Failure::Overflow)?; next.phase = 0; }
++            6 => return Ok(none),
++            _ => return Err(Failure::Source),
++        }
++        *self = next;
++        Ok(Turn { event, work, copied })
++    }
++}
++
++struct SnapshotSource<'a> { snapshot: &'a semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot, id: SourceId }
++impl Source for SnapshotSource<'_> {
++    fn identity(&self) -> SourceId { self.id }
++    fn hosts(&self) -> usize { self.snapshot.model.read().surfaces.len() }
++    fn openings(&self, family: Family) -> usize { let model = self.snapshot.model.read(); match family { Family::Window => model.fenestrations.len(), Family::Door => model.doors.len() } }
++    fn host_work(&self, rank: usize) -> Result<u64, Failure> { self.snapshot.model.read().surfaces.rank_observation_work_demand(rank).map_err(|_| Failure::Source) }
++    fn opening_work(&self, family: Family, rank: usize) -> Result<u64, Failure> { let model = self.snapshot.model.read(); match family { Family::Window => model.fenestrations.rank_observation_work_demand(rank), Family::Door => model.doors.rank_observation_work_demand(rank) }.map_err(|_| Failure::Source) }
++    fn host_id(&self, rank: usize) -> Result<u32, Failure> { self.snapshot.model.read().surfaces.get(rank).map(|row| row.id.0).ok_or(Failure::Source) }
++    fn opening_host(&self, family: Family, rank: usize) -> Result<u32, Failure> { let model = self.snapshot.model.read(); match family { Family::Window => model.fenestrations.get(rank).map(|row| row.surface_id.0), Family::Door => model.doors.get(rank).map(|row| row.surface_id.0) }.ok_or(Failure::Source) }
++}
++
++impl HostWalk {
++    /// 🎟️ Quotes and debits one original retained turn before exposing its event.
++    pub fn step_paid(&mut self, snapshot: &semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<Event>, semio_plugin::__job::OriginalTurnFailure> {
++        use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++        if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        let copy = size_of::<Self>() + size_of::<Option<Event>>();
++        if !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let grant = cx.retained_grant();
++        let source = SnapshotSource { snapshot, id: SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize } };
++        let before = *self;
++        let turn = self.step(&source, Grant { fuel: cx.fuel_remaining(), copy_bytes: grant.maximum_copy_bytes, items: grant.maximum_items, cancelled: false }).map_err(|_| ValueError::invariant("energy preview host walker source or state invalid"))?;
++        if turn.work == 0 { return Ok(None); }
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: turn.copied, ..Default::default() };
++        if let Err(error) = cx.consume_retained(progress) { *self = before; return Err(error.into()); }
++        cx.consume_fuel(turn.work);
++        Ok(turn.event)
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️walk/🧪️tests/🦀️.rs	
+@@ -0,0 +1,18 @@
++use super::*;
++use std::cell::Cell;
++struct Mock { id: SourceId, hosts: Vec<u32>, windows: Vec<u32>, doors: Vec<u32>, reads: Cell<usize>, fail: bool }
++impl Source for Mock {
++ fn identity(&self)->SourceId{self.id}
++ fn hosts(&self)->usize{self.hosts.len()}
++ fn openings(&self,f:Family)->usize{match f{Family::Window=>self.windows.len(),Family::Door=>self.doors.len()}}
++ fn host_work(&self,_:usize)->Result<u64,Failure>{Ok(2)}
++ fn opening_work(&self,_:Family,_:usize)->Result<u64,Failure>{Ok(3)}
++ fn host_id(&self,n:usize)->Result<u32,Failure>{self.reads.set(self.reads.get()+1);if self.fail{Err(Failure::Source)}else{self.hosts.get(n).copied().ok_or(Failure::Source)}}
++ fn opening_host(&self,f:Family,n:usize)->Result<u32,Failure>{self.reads.set(self.reads.get()+1);if self.fail{return Err(Failure::Source)}match f{Family::Window=>self.windows.get(n),Family::Door=>self.doors.get(n)}.copied().ok_or(Failure::Source)}
++}
++fn mock()->Mock{let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let numbers=|key:&str|fixture[key].as_array().unwrap().iter().map(|x|x.as_u64().unwrap()as u32).collect();Mock{id:SourceId{operation:1,generation:2,address:3},hosts:numbers("hosts"),windows:numbers("windows"),doors:numbers("doors"),reads:Cell::new(0),fail:false}}
++fn full()->Grant{Grant{fuel:u64::MAX,copy_bytes:usize::MAX,items:1,cancelled:false}}
++#[test]
++fn denied_cancelled_and_failed_observations_do_not_change_owner(){let source=mock();let mut walker=HostWalk::default();let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();for case in fixture["admissionCases"].as_array().unwrap(){let grant=match case["deny"].as_str().unwrap(){"fuel"=>Grant{fuel:0,..full()},"copy"=>Grant{copy_bytes:0,..full()},"item"=>Grant{items:0,..full()},"cancel"=>Grant{cancelled:true,..full()},_=>panic!("unknown admission vector")};let before=walker;assert_eq!(walker.step(&source,grant).unwrap().work,0);assert_eq!(walker,before);assert_eq!(source.reads.get(),0);}let mut failure=mock();failure.fail=true;assert_eq!(walker.step(&failure,full()),Err(Failure::Source));assert_eq!(walker,HostWalk::default());walker.step(&source,full()).unwrap();let before=walker;let mut replacement=mock();replacement.id.generation+=1;assert_eq!(walker.step(&replacement,full()),Err(Failure::ChangedSource));assert_eq!(walker,before);}
++#[test]
++fn fixture_visits_only_hosted_windows_then_doors_in_stable_bays(){let fixture:serde_json::Value=serde_json::from_str(include_str!("🔣️.json")).unwrap();let source=mock();let mut walker=HostWalk::default();let mut events=Vec::new();for _ in 0..100{let turn=walker.step(&source,full()).unwrap();assert!(turn.work>0);if let Some(event)=turn.event{events.push(event);if event==Event::Done{break}}}let expected=fixture["expected"].as_array().unwrap();let mut i=0;for row in expected{let windows=row["windows"].as_array().unwrap();let doors=row["doors"].as_array().unwrap();let Event::Host{id,count,..}=events[i]else{panic!("host")};assert_eq!(id,row["host"].as_u64().unwrap()as u32);assert_eq!(count,windows.len()+doors.len());i+=1;for (bay,rank) in windows.iter().enumerate(){assert_eq!(events[i],Event::Opening{family:Family::Window,rank:rank.as_u64().unwrap()as usize,bay});i+=1;}for (offset,rank) in doors.iter().enumerate(){assert_eq!(events[i],Event::Opening{family:Family::Door,rank:rank.as_u64().unwrap()as usize,bay:windows.len()+offset});i+=1;}assert_eq!(events[i],Event::EndHost);i+=1;}assert_eq!(events[i],Event::Done);}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️walk/🧪️tests/🔣️.json	
+@@ -0,0 +1,55 @@
++{
++  "hosts": [
++    7,
++    9
++  ],
++  "windows": [
++    7,
++    9,
++    7
++  ],
++  "doors": [
++    7,
++    9
++  ],
++  "expected": [
++    {
++      "host": 7,
++      "windows": [
++        0,
++        2
++      ],
++      "doors": [
++        0
++      ]
++    },
++    {
++      "host": 9,
++      "windows": [
++        1
++      ],
++      "doors": [
++        1
++      ]
++    }
++  ],
++  "admissionCases": [
++    {
++      "name": "no fuel",
++      "deny": "fuel"
++    },
++    {
++      "name": "no copy budget",
++      "deny": "copy"
++    },
++    {
++      "name": "no item",
++      "deny": "item"
++    },
++    {
++      "name": "cancelled",
++      "deny": "cancel"
++    }
++  ],
++  "changedGenerationMustRefuse": true
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️frame/🦀️.rs	
+@@ -0,0 +1,41 @@
++//! 🧭️ Paid host-frame scan using the mixed-opening proof's shared placement.
++use std::mem::size_of;
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++use semio_s_artifact_energy_model_native_mutations_lifecycle::plane::{OpeningFrame, OpeningFrameScan, OpeningSpatialRing};
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++use super::walk::SourceId;
++
++struct HostRing<'a>(&'a [[f64; 3]]);
++impl OpeningSpatialRing for HostRing<'_> {
++    type Error = ValueError;
++    fn len(&self) -> Result<usize, ValueError> { Ok(self.0.len()) }
++    fn point(&self, index: usize) -> Result<[f64; 3], ValueError> { self.0.get(index).copied().ok_or_else(|| ValueError::invariant("energy preview host vertex missing")) }
++}
++
++/// 🔒️ One source-bound frame scans at most one edge or vertex per paid turn.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub struct FrameWork { host_rank: usize, source: Option<SourceId>, scan: OpeningFrameScan }
++impl FrameWork {
++    pub fn new(host_rank: usize) -> Self { Self { host_rank, source: None, scan: OpeningFrameScan::new() } }
++    pub fn frame(&self) -> Option<OpeningFrame> { self.scan.frame() }
++    pub fn step_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<bool>, semio_plugin::__job::OriginalTurnFailure> {
++        if cx.should_yield() || cx.is_cancelled() { return Ok(None); }
++        let identity = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        if self.source.is_some_and(|id| id != identity) { return Err(ValueError::invariant("energy preview frame source changed").into()); }
++        let model = snapshot.model.read();
++        let work = model.surfaces.rank_observation_work_demand(self.host_rank)?.checked_mul(4).and_then(|n| n.checked_add(32)).ok_or_else(|| ValueError::invariant("energy preview frame work overflow"))?;
++        let copy = size_of::<Self>() + size_of::<Option<bool>>();
++        if cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let surface = model.surfaces.get(self.host_rank).ok_or_else(|| ValueError::invariant("energy preview host missing"))?;
++        let before = *self;
++        self.source = Some(identity);
++        let result = match self.scan.advance_with(&HostRing(surface.vertices_m.get()), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2) { Ok(result) => result, Err(error) => { *self = before; return Err(error.into()); } };
++        if let Err(error) = cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() }) { *self = before; return Err(error.into()); }
++        cx.consume_fuel(work);
++        Ok(result)
++    }
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️ring/🦀️.rs	
+@@ -0,0 +1,52 @@
++//! 🚪️ One paid authored or shared-derived opening vertex per turn.
++use std::mem::size_of;
++use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError};
++use semio_s_artifact_energy_model_native_mutations_lifecycle::plane::OpeningFrame;
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++use super::walk::{Family, SourceId};
++
++#[derive(Clone, Copy, Debug, PartialEq)]
++pub enum RingTurn { Point([f64; 3]), End }
++
++/// 🔒️ Binds a typed opening, host and mixed bay to one original request.
++#[derive(Clone, Copy, semio_framework_value::RetireOwned)]
++pub struct OpeningRingWork { source: Option<SourceId>, family: u8, rank: usize, host: u32, bay: usize, count: usize, vertex: usize, finished: bool, frame: OpeningFrame }
++impl OpeningRingWork {
++    pub fn new(family: Family, rank: usize, host: u32, bay: usize, count: usize, frame: OpeningFrame) -> Result<Self, ValueError> {
++        if count == 0 || bay >= count { return Err(ValueError::invariant("energy preview aperture bay invalid")); }
++        Ok(Self { source: None, family: if family == Family::Window { 0 } else { 1 }, rank, host, bay, count, vertex: 0, finished: false, frame })
++    }
++    /// 🎟️ Emits one exact authored point or one shared derived bay point after its rank quote.
++    pub fn step_paid(&mut self, snapshot: &EnergyModelSnapshot, cx: &mut semio_plugin::StepContext<'_>) -> Result<Option<RingTurn>, semio_plugin::__job::OriginalTurnFailure> {
++        if cx.should_yield() || cx.is_cancelled() || self.finished { return Ok(None); }
++        let identity = SourceId { operation: cx.operation().0, generation: cx.generation().0, address: snapshot as *const _ as usize };
++        if self.source.is_some_and(|id| id != identity) { return Err(ValueError::invariant("energy preview opening source changed").into()); }
++        let model = snapshot.model.read();
++        let rank_work = if self.family == 0 { model.fenestrations.rank_observation_work_demand(self.rank)? } else { model.doors.rank_observation_work_demand(self.rank)? };
++        let work = rank_work.checked_add(8).ok_or_else(|| ValueError::invariant("energy preview opening work overflow"))?;
++        let copy = size_of::<Self>() + size_of::<Option<RingTurn>>();
++        if cx.fuel_remaining() < work || !cx.retained_work_can_enter(RetirementDemand { copy_bytes: copy, depth: 1, ..Default::default() }) { return Ok(None); }
++        let (host, area, height, sill, vertices) = if self.family == 0 {
++            let row = model.fenestrations.get(self.rank).ok_or_else(|| ValueError::invariant("energy preview window missing"))?;
++            (row.surface_id.0, row.area_m2, row.height_m, row.sill_height_m, row.vertices_m.get())
++        } else {
++            let row = model.doors.get(self.rank).ok_or_else(|| ValueError::invariant("energy preview door missing"))?;
++            (row.surface_id.0, row.area_m2, row.height_m, row.sill_height_m, row.vertices_m.get())
++        };
++        if host != self.host || ![area,height,sill].iter().all(|v| v.is_finite()) || area <= 0.0 || height <= 0.0 || sill < 0.0 { return Err(ValueError::invariant("energy preview opening properties invalid").into()); }
++        if !vertices.is_empty() && vertices.len() < 3 { return Err(ValueError::invariant("energy preview authored opening ring invalid").into()); }
++        let length = if vertices.is_empty() { 4 } else { vertices.len() };
++        let turn = if self.vertex == length { RingTurn::End } else if self.vertex < length {
++            let point = if vertices.is_empty() { self.frame.derived(self.bay, self.count, area, height, sill, self.vertex) } else { vertices[self.vertex] };
++            if point.iter().any(|v| !v.is_finite() || v.abs() > 1_000_000.0) { return Err(ValueError::invariant("energy preview opening point invalid").into()); }
++            RingTurn::Point(point)
++        } else { return Err(ValueError::invariant("energy preview opening cursor invalid").into()); };
++        let mut next = *self;
++        next.source = Some(identity);
++        match turn { RingTurn::Point(_) => next.vertex = next.vertex.checked_add(1).ok_or_else(|| ValueError::invariant("energy preview vertex overflow"))?, RingTurn::End => next.finished = true }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: copy, ..Default::default() })?;
++        *self = next;
++        cx.consume_fuel(work);
++        Ok(Some(turn))
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️frame/🧪️tests/🦀️.rs	
+@@ -0,0 +1,17 @@
++use super::*;
++#[test]
++fn shared_staged_frame_matches_neutral_mixed_bays() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️.json")).unwrap();
++    let host: Vec<[f64; 3]> = serde_json::from_value(fixture["host"].clone()).unwrap();
++    let mut scan = OpeningFrameScan::new();
++    let mut complete = false;
++    for _ in 0..100 { if let Some(valid) = scan.advance_with(&HostRing(&host), semio_s_plugin_energy_engine_geometry::surface_triangle_area_m2).unwrap() { assert!(valid); complete = true; break; } }
++    assert!(complete);
++    let frame = scan.frame().unwrap();
++    for (bay, key) in ["windows", "doors"].into_iter().enumerate() {
++        let row = &fixture[key][0];
++        let expected: Vec<[f64; 3]> = serde_json::from_value(fixture["expected"][bay]["polygon"].clone()).unwrap();
++        let actual: Vec<[f64; 3]> = (0..4).map(|vertex| frame.derived(bay, 2, row["area"].as_f64().unwrap(), row["height"].as_f64().unwrap(), row["sill"].as_f64().unwrap(), vertex)).collect();
++        for (a, b) in actual.iter().zip(expected.iter()) { for axis in 0..3 { assert!((a[axis] - b[axis]).abs() < 1e-9); } }
++    }
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🚪️frame/🧪️tests/🔣️.json	
+@@ -0,0 +1,138 @@
++{
++  "host": [
++    [
++      0,
++      0,
++      0
++    ],
++    [
++      4,
++      0,
++      0
++    ],
++    [
++      4,
++      0,
++      3
++    ],
++    [
++      0,
++      0,
++      3
++    ]
++  ],
++  "windows": [
++    {
++      "id": 10,
++      "area": 1,
++      "height": 1,
++      "sill": 1,
++      "vertices": []
++    }
++  ],
++  "doors": [
++    {
++      "id": 20,
++      "area": 2,
++      "height": 2,
++      "sill": 0,
++      "vertices": []
++    }
++  ],
++  "expected": [
++    {
++      "id": 10,
++      "polygon": [
++        [
++          0.5,
++          0,
++          1
++        ],
++        [
++          1.5,
++          0,
++          1
++        ],
++        [
++          1.5,
++          0,
++          2
++        ],
++        [
++          0.5,
++          0,
++          2
++        ]
++      ]
++    },
++    {
++      "id": 20,
++      "polygon": [
++        [
++          2.5,
++          0,
++          0
++        ],
++        [
++          3.5,
++          0,
++          0
++        ],
++        [
++          3.5,
++          0,
++          2
++        ],
++        [
++          2.5,
++          0,
++          2
++        ]
++      ]
++    }
++  ],
++  "windowOnly": [
++    [
++      1.5,
++      0,
++      1
++    ],
++    [
++      2.5,
++      0,
++      1
++    ],
++    [
++      2.5,
++      0,
++      2
++    ],
++    [
++      1.5,
++      0,
++      2
++    ]
++  ],
++  "overlapDoor": [
++    [
++      1,
++      0,
++      0
++    ],
++    [
++      3,
++      0,
++      0
++    ],
++    [
++      3,
++      0,
++      2
++    ],
++    [
++      1,
++      0,
++      2
++    ]
++  ]
++}
+===================================================================
+--- /dev/null	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/👁️source/🦀️.rs	
+@@ -0,0 +1,134 @@
++//! 👁️ Paid source custody for the original media snapshot.
++use semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot;
++fn demand(copy_bytes: usize) -> RetirementDemand { RetirementDemand { copy_bytes, depth: 1, ..Default::default() } }
++use semio_framework_job::{InteractiveJobCloseStep, OriginalSourceBinding, OriginalTurnFailure, StepContext};
++use semio_framework_value::{RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError, retained_clone::{RetainedCloneRef, RetainedCloneSource}, retirement::controlled::ControlledRetirement};
++use semio_framework_value_snapshot_read::{SnapshotRead, SnapshotReadSourceStaging};
++use std::mem::size_of;
++
++type Read = SnapshotRead<EnergyModelSnapshot>;
++type Source = RetainedCloneSource<EnergyModelSnapshot, Read>;
++
++#[derive(semio_framework_value::RetireOwned)]
++#[value(send_only)]
++struct Owners {
++    read: Option<Read>,
++    staging: SnapshotReadSourceStaging<EnergyModelSnapshot>,
++    source: Option<Source>,
++}
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++enum Phase { Starting, Admitting, Admitted, Retiring }
++
++/// 🧳️ Holds one duplicate of the request read until its paid retirement.
++pub struct MediaSource {
++    owners: ControlledRetirement<Owners>,
++    binding: OriginalSourceBinding,
++    identity: (usize, u16, u64),
++    phase: Phase,
++}
++
++impl MediaSource {
++    /// 🌱️ Creates vacant custody; the caller must fund the full owner birth.
++    pub fn new(read: &Read, cx: &StepContext<'_>) -> Result<Self, ValueError> {
++        let identity = read.lease_identity().ok_or_else(|| ValueError::invariant("media request read has no lease"))?;
++        Ok(Self { owners: ControlledRetirement::retain(Owners { read: None, staging: Default::default(), source: None }), binding: OriginalSourceBinding::borrow(cx), identity, phase: Phase::Starting })
++    }
++
++    fn checked(&self, read: &Read, root: &EnergyModelSnapshot, cx: &StepContext<'_>) -> Result<(), ValueError> {
++        if !self.binding.matches(cx) || read.lease_identity() != Some(self.identity) || !std::ptr::eq(read.get(), root) {
++            return Err(ValueError::invariant("media source identity changed"));
++        }
++        Ok(())
++    }
++
++    /// 🪜️ Advances a single funded duplication or source-admission turn.
++    pub fn advance(&mut self, read: &Read, root: &EnergyModelSnapshot, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        self.checked(read, root, cx)?;
++        if cx.is_cancelled() || self.phase == Phase::Retiring { return Ok(false); }
++        if cx.should_yield() { return Ok(false); }
++        if self.phase == Phase::Admitted { return Ok(true); }
++        let owners = self.owners.original_mut().ok_or_else(|| ValueError::invariant("media source is closing"))?;
++        if self.phase == Phase::Starting {
++            let mut quote = Read::duplicate_original_demands();
++            quote.copy_bytes = quote.copy_bytes.checked_add(size_of::<Phase>()).ok_or_else(|| ValueError::invariant("media source copy quote overflow"))?;
++            if !cx.retained_work_can_enter(quote) { return Ok(false); }
++            let turn = read.duplicate_original(&mut owners.read, cx.retained_grant());
++            cx.consume_work(turn.work);
++            let mut progress = turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?;
++            if owners.read.is_some() { self.phase = Phase::Admitting; progress.copied_bytes += size_of::<Phase>(); }
++            cx.consume_retained(progress)?;
++            return Ok(false);
++        }
++        if owners.read.is_some() {
++            let quote = demand(2 * size_of::<Option<Read>>() + size_of::<SnapshotReadSourceStaging<EnergyModelSnapshot>>());
++            if !cx.retained_work_can_enter(quote) { return Ok(false); }
++            let read = owners.read.take().expect("funded media read");
++            if let Err((error, read)) = owners.staging.begin(read) { owners.read = Some(read); return Err(error.into()); }
++            cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?;
++            cx.consume_fuel(1);
++        } else if owners.source.as_ref().is_some_and(|source| !source.publication_pending()) && owners.staging.terminal_is_empty() {
++            let quote = demand(size_of::<Phase>());
++            if cx.retained_work_can_enter(quote) { self.phase = Phase::Admitted; cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: quote.copy_bytes, ..Default::default() })?; cx.consume_fuel(1); }
++        } else {
++            let quote = owners.staging.next_demand()?;
++            if cx.retained_work_can_enter(quote) {
++                let grant = cx.retained_grant();
++                if let Some((turn, work)) = cx.with_original_source_effect(grant, |_, effect| owners.staging.step(&mut owners.source, effect))? {
++                    cx.consume_work(work);
++                    cx.consume_retained(turn.result.map_err(|error| OriginalTurnFailure::debit_original(error, cx))?.progress())?;
++                }
++            }
++        }
++        Ok(false)
++    }
++
++    /// 🔐️ Borrows only the admitted source from the same immutable request root.
++    pub fn borrow<'a>(&'a self, read: &Read, root: &EnergyModelSnapshot, cx: &StepContext<'_>) -> Result<RetainedCloneRef<'a, EnergyModelSnapshot>, ValueError> {
++        self.checked(read, root, cx)?;
++        if self.phase != Phase::Admitted { return Err(ValueError::invariant("media source is not admitted")); }
++        let owners = self.owners.original().ok_or_else(|| ValueError::invariant("media source is closing"))?;
++        let source = owners.source.as_ref().ok_or_else(|| ValueError::invariant("media source is absent"))?;
++        let read = source.original_authority().ok_or_else(|| ValueError::invariant("media source authority is absent"))?;
++        if !std::ptr::eq(read.get(), root) { return Err(ValueError::invariant("media source root changed")); }
++        source.try_borrow()
++    }
++
++    /// ⛔️ Prevents further source access after cancellation or invalidation.
++    pub fn invalidate(&mut self) { self.phase = Phase::Retiring; }
++
++    /// 📏️ Quotes the next owned close transition for the enclosing job.
++    pub fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.owners.terminal_is_empty() { Ok(Default::default()) } else { self.owners.next_demand(body) }
++    }
++
++    /// ♻️ Returns duplicate custody on success, refusal, and cancellation.
++    pub fn close(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        self.phase = Phase::Retiring;
++        if self.owners.terminal_is_empty() { return Ok(InteractiveJobCloseStep::Complete { progress: Default::default() }); }
++        let grant = cx.retained_grant();
++        let body = grant.maximum_copy_bytes;
++        let quote = self.owners.next_demand(body)?;
++        let birth = self.owners.requires_original_birth();
++        if birth || self.owners.requires_original_control() {
++            if cx.retirement_should_yield() || !cx.retained_work_can_enter(quote) { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); }
++            let Some((poll, performed)) = cx.with_original_source_effect(grant, |cx, effect| {
++                cx.with_native_retirement(|native| native.with_original_close(|loan| {
++                    Ok(if birth { self.owners.close_original_birth_step(loan, grant) } else { self.owners.close_original_step(loan, body, effect) })
++                }))
++            })? else { return Ok(InteractiveJobCloseStep::Pending { progress: Default::default() }); };
++            let turn = match poll {
++                Ok(RetainedWorkPoll::Complete(turn)) => turn,
++                Ok(RetainedWorkPoll::Pending { work }) => RetainedWorkOutcome { result: Ok(RetainedCloneStep::Progress(Default::default())), work },
++                Err(error) => { cx.consume_work(performed); return Err(error.into()); }
++            };
++            let progress = semio_framework_job::receive_original_retained_work(cx, turn)?.progress();
++            return Ok(if self.owners.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress } } else { InteractiveJobCloseStep::Pending { progress } });
++        }
++        let step = semio_framework_job::close_original_effect_step(cx, quote, |effect| self.owners.step(body, effect))?;
++        Ok(if self.owners.terminal_is_empty() { InteractiveJobCloseStep::Complete { progress: step.progress() } } else { InteractiveJobCloseStep::Pending { progress: step.progress() } })
++    }
++
++    /// 🧹️ Checks that the duplicate and all staged custody have been returned.
++    pub fn terminal_is_empty(&self) -> bool { self.phase == Phase::Retiring && self.owners.terminal_is_empty() }
++}
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs	
+@@ -1,6 +1,17 @@
+ //! 📤️ The export commands of the energy model editor: the model written as IDF, epJSON, JSON, TXT or ZIP and the run results as CSV
+ //! or XLSX. Files are read back by Open File (`natural_file`). Every refusal and every note is told in the reader's language.
+ 
++#[path = "🚪️contour/🦀️.rs"]
++pub mod contour;
++#[path = "🚪️walk/🦀️.rs"]
++pub mod walk;
++#[path = "🚪️frame/🦀️.rs"]
++pub mod frame;
++#[path = "🚪️ring/🦀️.rs"]
++pub mod ring;
++#[path = "👁️source/🦀️.rs"]
++pub mod source;
++
+ use semio_plugin::kernel::{Effect, MEDIA_EXPORT_BASE64_ENCODING};
+ use semio_plugin::{Fault, Locale};
+ use semio_s_artifact_energy_model_editor_commands as editor_commands;
+===================================================================
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/📦️packages/🦀️rust/Cargo.toml	
+@@ -16,6 +16,10 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-job = { workspace = true }
++semio-framework-value-snapshot-read = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🌱️value/📸️snapshot/👁️read/📦️packages/🦀️rust" }
++semio-s-artifact-energy-model-native-mutations-lifecycle = { workspace = true }
++semio-s-plugin-energy-engine-geometry = { workspace = true }
+ semio-framework = { workspace = true }
+ semio-framework-diagnostic = { workspace = true }
+ semio-framework-io-base64 = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🚪️io/🔤️base64/📦️packages/🦀️rust" }

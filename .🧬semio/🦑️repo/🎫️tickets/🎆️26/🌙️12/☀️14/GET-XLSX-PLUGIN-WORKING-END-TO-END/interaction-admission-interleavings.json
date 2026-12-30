@@ -1,0 +1,143 @@
+[
+  {
+    "name": "fresh",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "queue",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": true
+  },
+  {
+    "name": "poll-before-bind",
+    "actions": [
+      "reserve",
+      "capture",
+      "publish",
+      "bind",
+      "queue",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": true
+  },
+  {
+    "name": "cancel-before-bind",
+    "actions": [
+      "reserve",
+      "capture",
+      "cancel",
+      "bind",
+      "queue",
+      "publish"
+    ],
+    "queue": false,
+    "accepted": false
+  },
+  {
+    "name": "cancel-after-bind",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "cancel",
+      "queue",
+      "publish"
+    ],
+    "queue": false,
+    "accepted": false
+  },
+  {
+    "name": "window-replaced-before-bind",
+    "actions": [
+      "reserve",
+      "capture",
+      "replace",
+      "bind",
+      "queue",
+      "publish"
+    ],
+    "queue": false,
+    "accepted": false
+  },
+  {
+    "name": "window-replaced-after-queue",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "queue",
+      "replace",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": false
+  },
+  {
+    "name": "wrong-operation",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind-foreign",
+      "queue",
+      "publish"
+    ],
+    "queue": false,
+    "accepted": false
+  },
+  {
+    "name": "same-id-recreated",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "queue",
+      "remove",
+      "recreate",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": false
+  },
+  {
+    "name": "foreign-source",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind-foreign-source",
+      "queue",
+      "publish"
+    ],
+    "queue": false,
+    "accepted": false
+  },
+  {
+    "name": "document-changed-after-queue",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "queue",
+      "document-change",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": false
+  },
+  {
+    "name": "navigator-changed-after-queue",
+    "actions": [
+      "reserve",
+      "capture",
+      "bind",
+      "queue",
+      "navigator-change",
+      "publish"
+    ],
+    "queue": true,
+    "accepted": false
+  }
+]

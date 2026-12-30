@@ -1,0 +1,110 @@
+[
+  {
+    "id": "strict-ready",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": true
+  },
+  {
+    "id": "inspect",
+    "inspect": false,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "ready",
+    "inspect": true,
+    "ready": false,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_epoch",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": false,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_incarnation",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": false,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_generation",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": false,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_revision",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": false,
+    "same_children": true,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_children",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": false,
+    "same_scope": true,
+    "valid": false
+  },
+  {
+    "id": "same_scope",
+    "inspect": true,
+    "ready": true,
+    "same_epoch": true,
+    "same_incarnation": true,
+    "same_generation": true,
+    "same_revision": true,
+    "same_children": true,
+    "same_scope": false,
+    "valid": false
+  }
+]

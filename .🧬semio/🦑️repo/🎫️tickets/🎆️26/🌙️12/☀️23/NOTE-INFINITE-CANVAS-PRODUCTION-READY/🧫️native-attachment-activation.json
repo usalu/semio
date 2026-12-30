@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "activation": {
+    "kind": "ink.attachment.save.v1",
+    "owner": {
+      "pluginId": "note",
+      "controllerId": "play",
+      "appInstanceId": 1,
+      "parentDocumentId": "doc-a",
+      "revision": "7",
+      "mountGeneration": "1",
+      "assetKey": "asset-a",
+      "windowId": "composite",
+      "surfaceGeneration": "1",
+      "sceneNodeKey": "ink",
+      "sceneHostId": "host-a",
+      "componentGeneration": "1"
+    },
+    "blockId": "file-block",
+    "previewKey": "download",
+    "filename": "sample.bin",
+    "input": "pointer"
+  },
+  "cases": [
+    {
+      "name": "editor-pointer",
+      "mode": "editor",
+      "lifecycle": "current",
+      "expected": "offered"
+    },
+    {
+      "name": "viewer-keyboard",
+      "mode": "viewer",
+      "input": "keyboard",
+      "lifecycle": "current",
+      "expected": "offered"
+    },
+    {
+      "name": "locked-accessibility",
+      "mode": "locked",
+      "input": "accessibility",
+      "lifecycle": "current",
+      "expected": "offered"
+    },
+    {
+      "name": "foreign-surface",
+      "mode": "editor",
+      "lifecycle": "foreign-surface",
+      "expected": "refused"
+    },
+    {
+      "name": "retired-owner",
+      "mode": "editor",
+      "lifecycle": "retired-owner",
+      "expected": "refused"
+    },
+    {
+      "name": "changed-node",
+      "mode": "editor",
+      "lifecycle": "changed-node",
+      "expected": "refused"
+    },
+    {
+      "name": "missing-asset",
+      "mode": "editor",
+      "lifecycle": "missing-asset",
+      "expected": "refused"
+    },
+    {
+      "name": "cancel-dialog",
+      "mode": "editor",
+      "lifecycle": "cancel-dialog",
+      "expected": "cancelled"
+    },
+    {
+      "name": "source-replaced-before-commit",
+      "mode": "editor",
+      "lifecycle": "source-replaced",
+      "expected": "cancelled"
+    },
+    {
+      "name": "sink-failure",
+      "mode": "editor",
+      "lifecycle": "sink-failure",
+      "expected": "failed"
+    }
+  ]
+}

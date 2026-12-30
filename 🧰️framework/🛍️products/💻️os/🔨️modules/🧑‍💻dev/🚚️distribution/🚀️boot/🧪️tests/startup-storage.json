@@ -1,0 +1,4 @@
+[
+  { "name": "tab preferences are blocked but drawing storage is present", "indexedDB": true, "unsaved": false },
+  { "name": "the drawing database is unavailable", "indexedDB": false, "unsaved": true }
+]

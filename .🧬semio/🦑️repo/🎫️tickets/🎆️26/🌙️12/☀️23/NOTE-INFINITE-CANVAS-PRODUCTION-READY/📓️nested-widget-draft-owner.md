@@ -1,0 +1,25 @@
+# Nested widget field ownership proposal
+
+Read-only review and ticket fixture only; no mounted test, product change, release input change or build was run.
+
+## Concrete uncovered case
+
+The existing mounted 🧪️tests/🖋️ink-canvas-surface/🟦️.tsx tests at 264–288 replace the controller, widget type or the region of a **root field** while a draft is open. They assert the old field is retired, stale events do nothing, and a fresh field can commit. Lines 290–303 check that an untouched draft does not overwrite a changed value. The tests do not cover a nested field whose own key and region remain unchanged while an ancestor region and projected value both change.
+
+In 🧱️elements/🖋️InkCanvasHost/🧩️ink-preview/🟦️.tsx, children are keyed by child.key, a field is keyed by its own node.region, and InkPreviewField stores only { original, value }. The region-box component itself is not keyed by its changing region. For a stable tree shape and stable keys, changing an ancestor region from column-a to column-b while reusing child key/region name can retain the same nested field state. A subsequent blur/Enter invokes the current context.onInput and current node.region with the old local draft, even if the actor has concurrently changed the displayed value: commit only checks draft differs from both its original and the current value. This is a source-derived risk, not an observed mounted or browser failure. Parent region may be routing or presentation rather than an authoritative nested owner; the actual domain mapping must be established before changing ownership semantics.
+
+## Contract to test first
+
+For the fixture, owner means a trusted actor/attachment incarnation plus the full region ancestry and leaf region. This is a proposal and must not be constructed by treating presentation keys as authenticated actor identities. The parent-to-leaf path distinguishes a reused leaf region. A changed or retired trusted owner invalidates the old editor before any blur/Enter callback can emit; stale callbacks must check the captured current owner synchronously, not rely only on an effect after paint. A new owner begins from its newly projected value. Preserve an unchanged owner and base across unrelated rerenders. If a changed local draft and a changed actor value diverge under the same owner, retain the draft as a conflict and do not silently commit over the actor; unchanged or already-converged drafts emit nothing. A value check alone cannot detect an ABA change; for a strong concurrent-edit guarantee the actor must supply a field/version or equivalent continuity witness and enforce it on commit. Without one, this proposal can guard visible divergence but must not claim conflict freedom.
+
+Add a mounted regression beside the root-field ownership cases: mount a nested region and field, start editing, change the draft, rerender with the ancestor region and actor value changed but the field key/region reused, then assert no stale Enter/blur event, the replacement field shows the new value and a fresh edit targets only the new owner. Add controls for unchanged ancestry, changed actor incarnation, stale callback after retirement, and an actor value change under unchanged owner. Verify focus restoration does not steal focus from a newly focused control. Existing widgetInput carries blockId, region and input; confirm whether the guest can distinguish the nested owners before claiming safe commit. If not, require schema/guest ownership addressing rather than guessing from React ancestry.
+
+🧫️nested-widget-draft-owner.json contains seven language-neutral proposed decisions; 🧪️nested-widget-draft-oracle.mjs independently evaluates them using SQLite JSON expressions. Run 20261228T074444251Z-75509-nyg357 passed all seven. This validates the decision table only: neither mounted behavior nor actor identity, lifecycle, conflict UI, ABA safety or runtime delivery has been established.
+
+## Mounted implementation
+
+The renderer now keys each region-bearing preview box by its current region, and retires field commit callbacks during unmount. An unchanged column or stack keeps its draft. Changing a parent region under the same structural keys retires the old draft, leaves the current actor value visible, ignores old DOM events, and permits a fresh edit through the existing block and field region route. This is presentation lifetime ownership and does not change actor addressing.
+
+A divergent value update for the same mounted field now keeps the draft available, announces the conflict when the user tries to commit, and suppresses submission. Escape displays the actor value. An untouched draft or one already matching the actor closes without submission. This guards visible projection divergence and cannot witness an actor-side ABA change.
+
+Both nested layouts failed before the change at 074555177Z-82645-g3m54l, and the same-field overwrite was observed at 074651922Z-87547-5n85bt. The full mounted source suite passed 241 tests at 074732655Z-91290-h0343t. The earlier neutral SQLite oracle independently confirms the decisions. Browser release verification remains separate.

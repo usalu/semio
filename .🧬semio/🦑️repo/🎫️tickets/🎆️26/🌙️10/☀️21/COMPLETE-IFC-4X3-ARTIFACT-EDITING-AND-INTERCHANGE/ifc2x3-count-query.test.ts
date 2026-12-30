@@ -1,0 +1,4 @@
+import {test,expect} from "bun:test";
+import {resolve} from "node:path";
+const dir=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️2x3/🪆️subsets/🧱️base"),file=dir+"/🧪️tests/🧫️fixtures/🏥️wellness-center-sama-street-level/🏥️wellness-center-sama-street-level.ifc",io=await import(dir+"/🚪️io/🟦️.ts"),{Ifc2x3NameOwner}=await import(dir+"/🚪️io/🪟️details/name-owner.ts"),source=await Bun.file(file).text();
+test("read exact IFC2x3 COUNT number representation",async()=>{for(const [token,value] of [["3.","3.E0"],["3","3"],["-0.","-0.E0"]]){const owner=new Ifc2x3NameOwner(io.decodeIfc2x3(source.replace("IFCCOUNTMEASURE(3.)","IFCCOUNTMEASURE("+token+")"))),result=await owner.readProperties(owner.revision,658947n,"q",()=>{}),row=result.rows.find((x:any)=>x.property===659392n);expect(row?.value).toEqual({kind:"scalar",type:"IFCCOUNTMEASURE",value})}});

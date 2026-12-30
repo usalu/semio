@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "verdictOrder",
+  "description": "🚦️ The statuses of a compliance check from most to least severe: the one order every view, oracle and twin ranks checks by. A group of checks takes the status of its most severe member, so it passes only when no member ranks above a pass; among equal statuses the higher utilisation governs, then the first in report order.",
+  "type": "string",
+  "enum": ["fail", "warning", "unverifiedBasis", "pass", "info", "notApplicable"]
+}

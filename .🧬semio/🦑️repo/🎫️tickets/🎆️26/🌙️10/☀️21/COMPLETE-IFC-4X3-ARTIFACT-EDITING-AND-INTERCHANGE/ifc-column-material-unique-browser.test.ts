@@ -1,3 +1,5 @@
+import {awaitIfcBrowserOpen} from "./ifc-browser-open.ts";
+import {makeIfcSectionFixtureBytes} from "./ifc-section-fixture.ts";
 /** 🔲 Exercises native beam section editing and one-step history in the editor. */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
@@ -18,10 +20,10 @@ test("material-associated column dimensions survive language change, export, and
     browser = await chromium.launch();
     const page = await browser.newPage({ acceptDownloads: true });
     page.setDefaultTimeout(7500);
-    const before = await readFile(join(captures, "ifc-column-material-unique-before.ifc"));
-    const open = async (name: string, buffer: Buffer) => {
+    const before = await makeIfcSectionFixtureBytes("column","material");
+    const open = async (name: string, buffer: Buffer, replace=false) => {
       await page.locator("#file").setInputFiles({ name, mimeType: "application/x-ifc", buffer });
-      await page.locator("#document-filename").getByText(name, { exact: true }).waitFor();
+      await awaitIfcBrowserOpen(page,name,replace);
       await page.locator("#entity").selectOption("39");
       await page.locator("#inspect-geometry").click();
       await page.locator("#beam-section-fields").waitFor();
@@ -53,7 +55,7 @@ test("material-associated column dimensions survive language change, export, and
     expect(await download()).toEqual(before);
     await page.locator("#redo").click();
     expect(await download()).toEqual(after);
-    await open("resized-beam.ifc", after);
+    await open("resized-column.ifc", after, true);
     expect(await dimensions()).toEqual(Object.values(vector.after).map(String));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.addScriptTag({ path: createRequire(import.meta.url).resolve("axe-core") });
@@ -69,9 +71,10 @@ test("material-associated column dimensions survive language change, export, and
     const tilted = Buffer.from(before.toString().replace("ENDSEC;\nEND-ISO-10303-21;", "#999=IFCRELCONNECTSELEMENTS('0NNNNNNNNNNNNNNNNNNNNN',$,$,$,$,#39,#50);\nENDSEC;\nEND-ISO-10303-21;"));
     expect(tilted.equals(before)).toBe(false);
     await page.locator("#file").setInputFiles({name:"tilted.ifc",mimeType:"application/x-ifc",buffer:tilted});
-    await page.locator("#document-filename").getByText("tilted.ifc",{exact:true}).waitFor();
+    await awaitIfcBrowserOpen(page,"tilted.ifc");
     await page.locator("#entity").selectOption("39");await page.locator("#inspect-geometry").click();
-    await page.waitForFunction(()=>document.querySelector("#geometry-result")?.textContent?.includes("does not have editable"));
+    await page.getByText("No independently editable extrusion",{exact:true}).waitFor();
+    expect(await page.locator("#extrusion-form").isHidden()).toBe(true);
     expect(await page.locator("#beam-section-fields").isHidden()).toBe(true);
     expect(await page.locator("#extrusion-label").textContent()).toBe("Extrusion depth (model units)");
   } finally {

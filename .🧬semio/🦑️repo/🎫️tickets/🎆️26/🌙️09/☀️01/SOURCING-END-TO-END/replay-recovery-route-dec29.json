@@ -1,0 +1,29 @@
+{
+  "cases": [
+    {
+      "closing": false,
+      "taskClose": false,
+      "pending": true,
+      "recover": false
+    },
+    {
+      "closing": false,
+      "taskClose": true,
+      "pending": true,
+      "recover": true
+    },
+    {
+      "closing": true,
+      "taskClose": false,
+      "pending": true,
+      "recover": true
+    },
+    {
+      "closing": true,
+      "taskClose": true,
+      "pending": false,
+      "recover": false
+    }
+  ],
+  "deniedItems": 0
+}

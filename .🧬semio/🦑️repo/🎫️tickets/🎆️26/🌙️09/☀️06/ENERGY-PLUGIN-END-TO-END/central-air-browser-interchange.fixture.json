@@ -1,0 +1,94 @@
+{
+  "cases": [
+    {
+      "id": "current-idf-en",
+      "phase": "current",
+      "operation": "export",
+      "format": "idf",
+      "locale": "en",
+      "outcome": "refuse-before-download",
+      "code": "energy.export.central-air",
+      "message": "EnergyPlus idf cannot preserve the central-air design. In Export model, choose JSON."
+    },
+    {
+      "id": "current-idf-de",
+      "phase": "current",
+      "operation": "export",
+      "format": "idf",
+      "locale": "de",
+      "outcome": "refuse-before-download",
+      "code": "energy.export.central-air",
+      "message": "EnergyPlus idf kann die zentrale Lüftungsauslegung nicht erhalten. Unter Modell exportieren JSON auswählen."
+    },
+    {
+      "id": "current-epjson-en",
+      "phase": "current",
+      "operation": "export",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "refuse-before-download",
+      "code": "energy.export.central-air",
+      "message": "EnergyPlus epjson cannot preserve the central-air design. In Export model, choose JSON."
+    },
+    {
+      "id": "current-epjson-de",
+      "phase": "current",
+      "operation": "export",
+      "format": "epjson",
+      "locale": "de",
+      "outcome": "refuse-before-download",
+      "code": "energy.export.central-air",
+      "message": "EnergyPlus epjson kann die zentrale Lüftungsauslegung nicht erhalten. Unter Modell exportieren JSON auswählen."
+    },
+    {
+      "id": "current-lossy-import",
+      "phase": "current",
+      "operation": "import",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "open-with-warning",
+      "code": "epjson.object.unknown-type",
+      "message": "this object type is not supported and is skipped"
+    },
+    {
+      "id": "draft-supported-import",
+      "phase": "draft",
+      "operation": "import",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "open-with-warning",
+      "code": "epjson.air-system.approximated",
+      "message": "The central-air control and equipment are represented by the native constant-volume model; simulation behavior can differ from EnergyPlus."
+    },
+    {
+      "id": "draft-unsupported-import",
+      "phase": "draft",
+      "operation": "import",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "open-with-warning",
+      "code": "epjson.air-system-unsupported",
+      "message": "The central-air graph was not imported because its topology or references are unsupported."
+    },
+    {
+      "id": "draft-supported-export",
+      "phase": "draft",
+      "operation": "export",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "download-and-roundtrip",
+      "code": "",
+      "message": ""
+    },
+    {
+      "id": "draft-unsupported-export",
+      "phase": "draft",
+      "operation": "export",
+      "format": "epjson",
+      "locale": "en",
+      "outcome": "refuse-before-download",
+      "code": "energy.export.central-air",
+      "message": "EnergyPlus epjson cannot preserve the central-air design. In Export model, choose JSON."
+    }
+  ]
+}

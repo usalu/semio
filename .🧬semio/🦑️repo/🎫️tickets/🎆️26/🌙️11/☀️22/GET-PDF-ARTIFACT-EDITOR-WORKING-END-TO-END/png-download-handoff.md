@@ -1,0 +1,27 @@
+# PNG download handoff investigation
+
+## Observed current path
+
+The mounted `✏️editor/🖼️page/📤️export/🦀️.rs` `PngExport::advance` calls synchronous `semio_framework_pixels::encode_png`, then adds the complete vector to `OutputBundle`. `✏️editor/📄️document/🚚️downloads/🦀️.rs` stores the first complete `OutputFile`; a second converts both to a `ZipWriter`, whose `add` and `finish` execute before `paged_download`. `paged_download` copies every slice using `page.to_vec()`. Thus both single PNG and whole ZIP pass through a complete-output copy. The ticket-local `png-stream-owned-orchestration.rs` bounds compression work but currently accumulates `IdatOutput.bytes` as one vector; its `take_result` avoids a transfer copy but does not solve this boundary.
+
+## Available actual contract
+
+`ArtifactOutputChunks` is a sealed queue with 4,096-byte nonempty pages and 134,217,728-byte total cap. Its original birth is quoted against the actual parent turn. `push_original` consumes an `Option<Vec<u8>>` by moving its allocation; it can return false after funding and reserving the tail slot, leaving the donor intact for retry. `next_original_push_demands` accounts for the receiving page table. `seal_original` requires a funded turn and can only happen once. `ArtifactDownloadOutput::new` takes the sealed queue, filename, MIME and `Some("identity")`; host framing encodes `semio-segmented-handle-v1:identity` with the operation ID as data. Browser drain reads bounded pages and streams to a sink. The marker is not the payload.
+
+`PreviewGlbWork` demonstrates receiving the original queue, funded pending-page allocation/write/push/seal, transferring the queue into `CompleteDownload`, and retaining the remaining original owner in `ControlledRetirement` through `begin_close`/`close_step`/`terminal_is_empty`. PDF work must participate in the same actual source and receiving authorities; a local simulated grant or direct drop is not evidence of paid retirement.
+
+## Ticket prototype and result
+
+`png-download-boundaries.json` is a language-neutral boundary fixture. `png-download-boundary-check.py` models donation of one page, denied funding, size boundaries, cap refusal and sealed publication, plus a stored ZIP with UTF-8 filenames, data descriptors, central directory and output paged at 4096 bytes. Python `zipfile` independently validates names, CRC and exact PNG entries; zlib decompresses each PNG. The script passed through the repo light wrapper on 2026-12-28. The script deliberately joins pages only in the oracle. The model's bytearray copies when assembling ZIP pages: it demonstrates bounded page assembly, not zero-copy ZIP or actual framework grants. It is not a production adapter or an integration test. Stored ZIP is a valid candidate and avoids recompressing already-compressed PNG, but changes the current archive's compression method.
+
+## Integration work and limits
+
+Change the PNG framing sink to write directly into one funded 4096-byte pending page and donate each full page to the actual queue. One PNG can publish those pages directly. For multiple PNGs, ZIP must write local header, page content, descriptor, central directory and end record incrementally, accounting for CRC, offsets, metadata and the total output cap before publication. PNG pages can be donated directly only where ZIP record alignment allows; otherwise bounded page assembly copies are required, not a second whole output. Keep enough per-entry central metadata with funded ownership, bound entry count and offsets, check zip32 fields and UTF-8 flags, and preserve selection and duplicate naming. Refuse oversize or allocation failure without publishing a partial queue. Cancellation and errors must retire PNG filter, compressor, raster, pending pages, metadata and queue via controlled root retirement. Turn-level exact funding, independently decoded pixels, duplicate pages, capacity crossing, cancellation in every phase and host drain need actual integration tests. No current production behavior was changed or tested by this prototype.
+
+## Mounted ZIP storage policy
+
+PDF output bundles now pass PNG files to the shared ZipWriter stored-entry path. Its local and central records use method 0 with matching CRC and byte lengths. The ordinary deflated ZIP route still uses the shared writer and retains its previous framing. Single-file downloads continue to use identity encoding. Stored PNGs avoid immediately encoding the same compressed bytes again. They still pass through the existing whole-archive buffer and paged download copy.
+
+The red extractor counted three compression calls for two generated PNGs and a text file (`20261228T144052106Z-47861-fp195d`). Pinned native and Wasip2 metadata verification then counted only the text compression, and independent Python zipfile/zlib checked exact output bytes, order, UTF-8 entry name and CRC for all three files (`20261228T144121006Z-53589-tifp37`). The output ledger is stubbed only in that packaging witness.
+
+A separate benchmark compiled the actual first-party deflater plus both mounted ZIP writer modes and verified both extracted outputs in Python (`20261228T144217405Z-61702-2vsbco`). Nine optimized native runs for three detailed 768×768 PNGs measured 49.160 ms deflated and 10.678 ms stored, with 5,603,053 versus 5,312,841 archive bytes. Three sparse text-page PNGs measured 0.052 ms deflated and 0.024 ms stored, with 1,363 versus 12,346 archive bytes. These measurements cover the archive step in native code, not browser end-to-end rendering or saving.

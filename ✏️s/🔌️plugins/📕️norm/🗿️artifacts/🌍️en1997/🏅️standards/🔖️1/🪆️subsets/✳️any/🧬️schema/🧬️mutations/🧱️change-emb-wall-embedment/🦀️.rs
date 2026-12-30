@@ -23,7 +23,7 @@ impl<Op> protocol::MutationKind<En1997Snapshot, Op> for ChangeEmbWallEmbedment w
     };
 
     fn label(&self) -> semio_ui_locale::LocalizedLabel {
-        semio_ui_locale::LocalizedLabel::native("Change Provided embedment t of the embedded wall", "Eingespannte Wand: Vorhandene Einbindetiefe t ändern")
+        semio_ui_locale::LocalizedLabel::native("Change Provided embedment t of the embedded wall", "Eingebettete Wand: Vorhandene Einbindetiefe t ändern")
     }
 }
 

@@ -11,7 +11,7 @@ test("footing patch retains its neutral wire fields and declaration order", () =
   for (const row of fixture.cases) expect(parseEn1997FootingsPatch(row)).toEqual(row);
   const source = readFileSync(new URL("../../🔺️diff/🛰️.proto", import.meta.url), "utf8");
   const root = protobuf.parse(source).root;
-  const type = root.lookupType("semio.s.norm_eurocode.en1997.En1997FootingsPatch");
+  const type = root.lookupType("semio.s.norm_eurocode_ground.en1997.En1997FootingsPatch");
   for (const [field, tag] of Object.entries(fixture.tags)) expect(type.fields[field].id).toBe(tag);
   const decoded = type.toObject(type.decode(Buffer.from(fixture.wireHex, "hex"))) as Record<string, unknown>;
   expect(decoded.baseInterfaceFrictionDeg).toBe(0.5);

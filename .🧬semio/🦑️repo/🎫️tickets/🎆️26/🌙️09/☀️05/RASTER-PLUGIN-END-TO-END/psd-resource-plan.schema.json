@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Borrowed PSD resource plan law",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "count",
+    "nameBytes",
+    "dataBytes"
+  ],
+  "properties": {
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "nameBytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "dataBytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

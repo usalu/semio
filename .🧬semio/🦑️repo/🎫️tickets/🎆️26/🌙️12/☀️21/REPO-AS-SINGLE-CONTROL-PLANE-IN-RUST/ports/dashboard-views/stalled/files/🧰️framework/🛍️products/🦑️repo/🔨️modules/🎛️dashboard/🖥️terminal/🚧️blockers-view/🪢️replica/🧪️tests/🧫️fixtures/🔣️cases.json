@@ -1,0 +1,50 @@
+[
+ {
+  "name": "nothing recorded",
+  "sets": null,
+  "rounds": null,
+  "width": 80
+ },
+ {
+  "name": "empty lists",
+  "sets": "{\"version\": 1, \"sets\": []}",
+  "rounds": "{\"version\": 1, \"rounds\": []}",
+  "width": 80
+ },
+ {
+  "name": "one stalled set",
+  "sets": "{\"version\": 1, \"sets\": [{\"id\": \"1-0-g1-server\", \"origin\": \"g1-server\", \"size\": 257, \"seen\": 257, \"missingCount\": 1, \"missing\": [\"path/a.ts\"], \"sinceMs\": 0, \"command\": \"repo replica sets release 1-0-g1-server\"}]}",
+  "rounds": null,
+  "width": 80
+ },
+ {
+  "name": "many sets and a held round",
+  "sets": "{\"version\": 1, \"sets\": [{\"id\": \"1-0-g1-server\", \"origin\": \"g1-server\", \"size\": 257, \"seen\": 257, \"missingCount\": 1, \"missing\": [\"path/a.ts\"], \"sinceMs\": 0, \"command\": \"repo replica sets release 1-0-g1-server\"}, {\"id\": \"2-0-g1-m03\", \"origin\": \"g1-m03\", \"size\": 5000, \"seen\": 5000, \"missingCount\": 30, \"missing\": [\"a\", \"b\", \"c\", \"d\"], \"sinceMs\": 0, \"command\": \"repo replica sets release 2-0-g1-m03\"}, {\"id\": \"3-0-g1-m12\", \"origin\": \"g1-m12\", \"size\": 3, \"seen\": 3, \"missingCount\": 2, \"missing\": [\"x/y\", \"z\"], \"sinceMs\": 0, \"command\": \"repo replica sets release 3-0-g1-m12\"}]}",
+  "rounds": "{\"version\": 1, \"rounds\": [{\"id\": \"1766400000000-0a1b2c3d\", \"sinceMs\": 1766400000000, \"pathCount\": 9, \"paths\": [\"a.ts\", \"b.ts\", \"c.ts\", \"d.ts\"], \"origin\": \"g1-m16\", \"command\": \"repo replica rounds release 1766400000000-0a1b2c3d\"}]}",
+  "width": 120
+ },
+ {
+  "name": "narrow",
+  "sets": "{\"version\": 1, \"sets\": [{\"id\": \"1-0-g1-server\", \"origin\": \"g1-server\", \"size\": 257, \"seen\": 257, \"missingCount\": 1, \"missing\": [\"path/a.ts\"], \"sinceMs\": 0, \"command\": \"repo replica sets release 1-0-g1-server\"}]}",
+  "rounds": null,
+  "width": 24
+ },
+ {
+  "name": "broken JSON",
+  "sets": "{",
+  "rounds": null,
+  "width": 80
+ },
+ {
+  "name": "unknown version beside a readable round",
+  "sets": "{\"version\": 2, \"sets\": []}",
+  "rounds": "{\"version\": 1, \"rounds\": [{\"id\": \"1766400000000-0a1b2c3d\", \"sinceMs\": 1766400000000, \"pathCount\": 9, \"paths\": [\"a.ts\", \"b.ts\", \"c.ts\", \"d.ts\"], \"origin\": \"g1-m16\", \"command\": \"repo replica rounds release 1766400000000-0a1b2c3d\"}]}",
+  "width": 80
+ },
+ {
+  "name": "unknown member",
+  "sets": null,
+  "rounds": "{\"version\": 1, \"rounds\": [{\"id\": \"1766400000000-0a1b2c3d\", \"sinceMs\": 1766400000000, \"pathCount\": 9, \"paths\": [\"a.ts\", \"b.ts\", \"c.ts\", \"d.ts\"], \"origin\": \"g1-m16\", \"command\": \"repo replica rounds release 1766400000000-0a1b2c3d\", \"extra\": 1}]}",
+  "width": 80
+ }
+]

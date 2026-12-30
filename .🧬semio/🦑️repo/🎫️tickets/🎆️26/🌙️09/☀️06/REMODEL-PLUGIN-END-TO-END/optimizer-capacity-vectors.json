@@ -1,0 +1,26 @@
+[
+  {
+    "id": "one-megabyte-short",
+    "bytes": 3101687808,
+    "offeredMegabytes": 2957,
+    "admitted": false
+  },
+  {
+    "id": "exact",
+    "bytes": 3101687808,
+    "offeredMegabytes": 2958,
+    "admitted": true
+  },
+  {
+    "id": "rounded-up",
+    "bytes": 3101687809,
+    "offeredMegabytes": 2958,
+    "admitted": false
+  },
+  {
+    "id": "rounded-covered",
+    "bytes": 3101687809,
+    "offeredMegabytes": 2959,
+    "admitted": true
+  }
+]

@@ -52,6 +52,9 @@ airflow = _load("mutate_energy_model_1_airflow", "💨️airflow-and-controls")
 zone_systems = _load("mutate_energy_model_1_zone_systems", "🔧️zone-systems")
 power = _load("mutate_energy_model_1_power", "🔌️power-and-plant")
 schedules = _load("mutate_energy_model_1_schedules", "📆️schedules-and-layers")
+central_air = _load("mutate_energy_model_1_central_air", "🌬️air-design")
+portable_weather = _load("mutate_energy_model_1_portable_weather", "🌧️portable-weather")
+compound = _load("mutate_energy_model_1_compound", "🪟️compound")
 
 from mutate_energy_model_1_mutation_vocabulary import unwrap, wire_tag
 from mutate_energy_model_1_building import FIELD_LEAVES, _zone
@@ -68,6 +71,9 @@ VECTOR_ROOTS = {
     **zone_systems.VECTOR_ROOTS,
     **power.VECTOR_ROOTS,
     **schedules.VECTOR_ROOTS,
+    **central_air.VECTOR_ROOTS,
+    **portable_weather.VECTOR_ROOTS,
+    **compound.VECTOR_ROOTS,
 }
 
 
@@ -97,6 +103,9 @@ VOCABULARY = {
     **zone_systems.VOCABULARY,
     **power.VOCABULARY,
     **schedules.VOCABULARY,
+    **central_air.VOCABULARY,
+    **portable_weather.VOCABULARY,
+    **compound.VOCABULARY,
 }
 
 #: ↩️ Catalog id -> the undo steps that kind owes, for every kind whose spec row states its own.
@@ -108,6 +117,9 @@ EXTRA_INVERT = {
     **zone_systems.EXTRA_INVERT,
     **power.EXTRA_INVERT,
     **schedules.EXTRA_INVERT,
+    **central_air.EXTRA_INVERT,
+    **portable_weather.EXTRA_INVERT,
+    **compound.EXTRA_INVERT,
 }
 # endregion 🔖️Vocabulary
 
@@ -163,7 +175,7 @@ def _uri_of(link):
 ARTIFACT_MARK = "semio energy.model.dsl v1"
 """🔖️ The carrier's first line."""
 
-DOCUMENT_MEMBERS = (("schema", "schema"), ("model", "model"), ("structure", "structure"), ("zones", "zones"), ("referenced_model", "referencedModel"), ("weather_link", "weatherLink"))
+DOCUMENT_MEMBERS = (("schema", "schema"), ("model", "model"), ("structure", "structure"), ("zones", "zones"), ("referenced_model", "referencedModel"), ("weather_link", "weatherLink"), ("portable_weather", "portableWeather"))
 """📖️ The document's top-level members in carrier order, each with the member name the committed JSON vectors spell."""
 
 CHILD_MEMBERS = ("structure", "zones")
@@ -173,6 +185,7 @@ TARGET_MEMBERS = (("artifact-id", "artifactId"), ("artifact-kind", "artifactKind
 """🎯️ The members of a child handle's target, in carrier order, each with the member name the JSON vectors spell."""
 
 LINK_MEMBERS = ("referenced_model", "weather_link")
+OPTIONAL_MEMBERS = (*LINK_MEMBERS, "portable_weather")
 """🔗️ The optional link slots; the carrier omits an unset one."""
 
 TOKEN = re.compile(r'\s*(?:(?P<string>"(?:[^"\\]|\\.)*")|(?P<punct>[\[\]{}=])|(?P<atom>[^\s\[\]{}="]+))')
@@ -271,7 +284,7 @@ def read_carrier(text):
     reader, document = Reader(tokenize(body)), {}
     for member, field in DOCUMENT_MEMBERS:
         if reader.peek()[1] != member:
-            if member not in LINK_MEMBERS:
+            if member not in OPTIONAL_MEMBERS:
                 raise AssertionError("identity-round-trip: the carrier lacks its %r member" % member)
             document[field] = None
             continue
@@ -305,10 +318,10 @@ def print_carrier(document):
     tokens = []
     for member, field in DOCUMENT_MEMBERS:
         value = document[field]
-        if member in LINK_MEMBERS:
-            if value is not None:
-                raise AssertionError("identity-round-trip: no committed asset spells the %r link slot, so this printer refuses to guess it" % member)
+        if member in OPTIONAL_MEMBERS and value is None:
             continue
+        if member in LINK_MEMBERS:
+            raise AssertionError("identity-round-trip: no committed asset spells the %r link slot, so this printer refuses to guess it" % member)
         tokens += [member, "="]
         if member in CHILD_MEMBERS:
             target = {"artifactId": value["target"]["artifactId"], **value["target"]["dialect"]}

@@ -1,0 +1,10 @@
+from pathlib import Path
+import subprocess,sqlite3,json
+r=Path.cwd();ticket=r/'.🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END';data=json.loads((ticket/'copy-root-reuse.json').read_text());source=(r/'🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🗃️document/🗄️document-archive-load/🦀️.rs').read_text()
+a=source.index('pub struct ArchiveCopyRoot {');b=source.index('\n\n#[doc(hidden)]',a);code=source[a:b]
+program=r'''mod store{pub const MEMBER_OPEN_IDENTITY_BYTES:usize=256;}
+CODE
+fn main(){let first=ArchiveCopyRoot::new("DONOR_A","TARGET",GEN,2).unwrap();let second=ArchiveCopyRoot::new("DONOR_B","TARGET",GEN,2).unwrap();assert!(first.matches_destination("TARGET",GEN,2));assert!(second.matches_destination("TARGET",GEN,2));assert_eq!(first.destination_for("DONOR_A"),Some("TARGET"));assert_eq!(second.destination_for("DONOR_B"),Some("TARGET"));}
+'''.replace('CODE',code).replace('DONOR_A',data['donorA']).replace('DONOR_B',data['donorB']).replace('TARGET',data['target']).replace('GEN',str(data['generation']))
+out=ticket/'🗑️generated/28/copy-root-reuse';out.mkdir(parents=True,exist_ok=True);rustc=Path.home()/'.rustup/toolchains/nightly-2026-07-20-aarch64-apple-darwin/bin/rustc';subprocess.run([str(rustc),'--edition=2021','-Awarnings','-','-o',str(out/'check')],input=program,text=True,check=True,timeout=12);subprocess.run([str(out/'check')],check=True,timeout=5)
+db=sqlite3.connect(':memory:');db.execute('create table birth (target text primary key, generation integer, spent integer)');db.execute('insert into birth values (?, ?, 0)',(data['target'],data['generation']));first=db.execute('update birth set spent=1 where target=? and generation=? and spent=0',(data['target'],data['generation'])).rowcount;second=db.execute('update birth set spent=1 where target=? and generation=? and spent=0',(data['target'],data['generation'])).rowcount;assert (first,second)==(1,0) and data['bothLocalRootsAdmitted'] and not data['oneBirthMayBeConsumedTwice'];print('actual local root accepts two matching target witnesses; SQLite one-use birth rejects the second')

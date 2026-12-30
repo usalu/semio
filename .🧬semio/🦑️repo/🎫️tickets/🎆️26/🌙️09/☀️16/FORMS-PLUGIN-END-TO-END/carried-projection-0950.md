@@ -1,0 +1,7 @@
+# Carried source projection feasibility
+
+The full fad8 snapshot row ledger hashes to its receipt digest and records 203661 files, 319 links and 1999824207 bytes; 317 links are node_modules and two are dist (20261228T094943160Z-7098-raw39b, 20261228T095013602Z-8704-l5f4bs). Carried source has fixed excludes and rejects the generated dist symlink (20261228T094859074Z-5057-of0zw0, 20261228T094906971Z-5425-c8jpzy).
+
+withProjectedCheckoutSnapshotV1 in checkout-snapshot/🟦️.ts:1000 holds and verifies the exact original digest and physical contents, filters generated outputs, and captures a separately digested managed projection under the original workspace identity (20261228T095002685Z-7970-hy1f0t). The known dist links are filtered and node_modules links are excluded by carried sender. This requires full verification and projection of the large snapshot; no production cargo-carried composition or public CLI was established. Any callback composition must use normal owner admission and preserve the held projection throughout the operation.
+
+The immediate Forms component Cargo manifest declares Rust dependencies and a cdylib, not descriptor emitter or Forms TS dist (20261228T094953418Z-7556-zpxu70); transitive build inputs are not proven. A projected Cargo proof has a distinct source identity and cannot substitute for canonical descriptor, bridge or full browser publication. No projection, build, dispatch or mutation was performed.

@@ -1,0 +1,662 @@
+--- a/✏️s/Cargo.lock
++++ b/✏️s/Cargo.lock
+@@ -34965,6 +34965,7 @@
+ name = "semio-s-artifact-procedural-2d-editor-panels"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-artifact-flow-flow",
+  "semio-framework-pack-json",
+  "semio-os-flow",
+  "semio-plugin",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/Cargo.lock
+@@ -12005,6 +12005,7 @@
+ name = "semio-s-artifact-procedural-2d-editor-panels"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-artifact-flow-flow",
+  "semio-framework-pack-json",
+  "semio-os-flow",
+  "semio-plugin",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🦀️.rs
+@@ -16,7 +16,7 @@
+ use semio_framework::kernel::Effect;
+ use semio_framework_tool_machine::{node_drag_emit, node_graph_edit_path, node_graph_edit_rows, NodeDragRecord, NodeGraphAuthoringRow, NodeGraphEditRow, NodePortSide};
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+-use semio_framework_artifact_flow_flow::FlowHostSnapshot;
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
+ use semio_os_flow::{FlowEvalSession, FlowHost};
+ use semio_os_flow::FlowHostGumball as _;
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+@@ -255,13 +255,50 @@
+             (!ids.is_empty()).then(|| move_nodes(ids, record.dx, record.dy))
+         })
+         .collect()
++}
++
++/// 🎚️ The one-row batch a single inspector field means: `{nodeId, key, type, value}`, where `type` says how the committed value is
++/// read. `None` for every other `nodeGraphEdit` dispatch.
++pub fn field_operations(args: &semio_framework_value::DslValue) -> Option<Result<semio_framework_value::DslValue, String>> {
++    use semio_framework_value::DslValue;
++    let text = |key: &str| args.get(key).and_then(DslValue::as_str);
++    if args.get("operations").is_some() || args.get("pastePages").is_some() {
++        return None;
++    }
++    let (node_id, key) = (text("nodeId")?, text("key")?);
++    let held = args.get("value");
++    let typed = held.and_then(DslValue::as_str);
++    let number = |typed: &str| typed.trim().replace(',', ".").parse::<f64>().ok().filter(|number| number.is_finite());
++    let value = match text("type")? {
++        "number" => held.and_then(DslValue::as_f64).filter(|number| number.is_finite()).or_else(|| typed.and_then(number)).map(DslValue::float),
++        "boolean" => held.and_then(DslValue::as_bool).or_else(|| typed.and_then(|typed| typed.parse().ok())).map(DslValue::Bool),
++        "text" => typed.map(|typed| DslValue::String(typed.to_string())),
++        "points" => typed.and_then(|typed| {
++            let points = typed.lines().map(str::trim).filter(|line| !line.is_empty()).enumerate().map(|(index, line)| {
++                let coordinates: Vec<f64> = line.split(|split: char| split == ';' || split.is_whitespace()).filter(|part| !part.is_empty()).map(number).collect::<Option<_>>()?;
++                let [x, y] = coordinates[..] else { return None };
++                let point = [("$schema", DslValue::String("point".into())), ("x", DslValue::float(x)), ("y", DslValue::float(y)), ("z", DslValue::float(0.0))];
++                Some((index.to_string(), DslValue::object(point.map(|(key, value)| (key.to_string(), value)))))
++            }).collect::<Option<Vec<_>>>()?;
++            Some(DslValue::object(std::iter::once(("$schema".to_string(), DslValue::String("list".into()))).chain(points)))
++        }),
++        _ => None,
++    };
++    Some(value.map(|value| {
++        let row = [("operation", DslValue::String("setNodeParam".into())), ("nodeId", DslValue::String(node_id.to_string())), ("key", DslValue::String(key.to_string())), ("value", value)];
++        DslValue::Array(vec![DslValue::object(row.map(|(key, value)| (key.to_string(), value)))])
++    }).ok_or_else(|| format!("the value typed for {key} of {node_id} cannot be read / der für {key} von {node_id} eingegebene Wert ist nicht lesbar")))
+ }
+ 
+ /// 🕹️ The one entry every route takes — `app_commands!`'s generated dispatch and the retained reducer alike: the decoded
+ /// rows name every entity they edit, so no route reads an ambient selection.
+ pub fn handle(payload: &NodeGraphEdit, doc: &ArtifactView<'_, Generation2dSnapshot>, _cfg: &ConfigView<'_, Generation2dConfig>, _session: &mut FlowEvalSession) -> Result<Emit<Generation2dMutation, Generation2dConfigMutation>, Fault> {
+     let (path, rows) = batch(payload)?;
+-    let authoring = !path.is_empty() || rows.iter().any(|row| matches!(row, NodeGraphEditRow::Author(row) if !matches!(row, NodeGraphAuthoringRow::SetNodeParam { .. })));
++    let literal = |node_id: &str| doc.snapshot.host_snapshot.widgets.iter().any(|widget| semio_s_artifact_procedural_2d_model::widget_id(widget) == node_id && !matches!(widget, Widget::Neuron { .. }));
++    let authoring = !path.is_empty() || rows.iter().any(|row| match row {
++        NodeGraphEditRow::Author(NodeGraphAuthoringRow::SetNodeParam { node_id, .. }) => literal(node_id),
++        row => matches!(row, NodeGraphEditRow::Author(_)),
++    });
+     if authoring {
+         authored_emit(doc, &path, &rows)
+     } else {
+@@ -302,4 +339,7 @@
+ }
+ 
+ //#region 🧪️Tests
++#[cfg(test)]
++#[path = "🧪️tests/🎚️field-operations/🦀️.rs"]
++mod field_operations_tests;
+ //#endregion 🧪️Tests
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -44,7 +44,7 @@
+     ],
+     panel_bodies: &[
+         (document_panel::GENERATION2D_PLAY_BODY_ARTIFACT, DOCUMENT_PANEL),
+-        (inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION, DOCUMENT_PANEL),
++        (inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION, DOCUMENT_PANEL.and(UiTouch::PREVIEW)),
+         (catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE, UiTouch::VIEW),
+     ],
+     utilities: UiTouch::VIEW,
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🧫️fixtures/🔣️.json
+@@ -131,6 +131,7 @@
+         "parameters"
+       ],
+       "generation2d.play.inspection": [
++        "preview",
+         "selection",
+         "view",
+         "graph",
+@@ -315,7 +316,9 @@
+           "generation2d.play.preview",
+           "generation2d.play.generate-preview"
+         ],
+-        "panels": [],
++        "panels": [
++          "generation2d.play.inspection"
++        ],
+         "sections": []
+       }
+     },
+@@ -330,7 +333,9 @@
+           "generation2d.play.preview",
+           "generation2d.play.generate-preview"
+         ],
+-        "panels": [],
++        "panels": [
++          "generation2d.play.inspection"
++        ],
+         "sections": []
+       }
+     },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/📦️packages/🦀️rust/Cargo.toml
+@@ -17,6 +17,7 @@
+ 
+ [dependencies]
+ semio-os-flow = { workspace = true }
++semio-framework-artifact-flow-flow = { workspace = true }
+ semio-framework-pack-json = { path = "../../../../../../../../../../../../../🧰️framework/🔨️modules/🎒️pack/🔤️json/📦️packages/🦀️rust" }
+ semio-plugin = { workspace = true }
+ semio-ui-contract = { workspace = true }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs
+@@ -1,10 +1,16 @@
+-//! 🔍️ Generation2d play app panel — the selection inspector.
++//! 🔍️ Generation2d play app panel — the property inspector of the selected node. Every committed field is one `nodeGraphEdit`, so one undo step.
+ 
+ use semio_s_artifact_procedural_2d_editor_config::Generation2dConfig;
+ use semio_s_artifact_procedural_2d_terminology::Generation2dLabels;
+ use semio_s_artifact_procedural_2d_model::snapshot::Generation2dSnapshot;
+-use semio_plugin::tree_item;
+-use semio_ui_locale::LocalizedLabel;
++use semio_s_artifact_procedural_2d_model::{widget_id, GENERATION2D_PLAY_APP_ID};
++use semio_s_procedural_core_semantic_ui::{retained_text_control, ui_label, ui_text, ui_value_map, ui_value_text};
++use semio_framework_artifact_flow_flow::{FlowHostSnapshot, Widget};
++use semio_framework_pack_json::{JsonMemberPolicy, Value};
++use semio_os_flow::extensions::schema::{FlowControlKind, FlowExtensionSurface, FlowText};
++use semio_plugin::plugin_app_close_prelude::{input, InputKind, Trigger, UiAssemblyResult};
++use semio_plugin::{surface_name, tree_item, ActionFactory, Buildable, BuiltNode, HasBase, HasChildren, PluginAssemblyError, UiFixedList};
++use semio_ui_locale::{Locale, LocalizedLabel};
+ use semio_plugin::PanelGroup;
+ use semio_plugin::PanelTabDefinition;
+ use semio_plugin::PanelTabKind;
+@@ -14,6 +20,8 @@
+ 
+ //#region 🔖️Constants
+ pub const GENERATION2D_PLAY_BODY_INSPECTION: &str = "generation2d.play.inspection";
++const INSPECTOR: &str = "procedural2d-play-inspector";
++const SHOWN_CHARACTERS: usize = 200;
+ //#endregion 🔖️Constants
+ 
+ //#region 🔖️Definition
+@@ -28,18 +36,224 @@
+ }
+ //#endregion 🔖️Definition
+ 
+-/// 🕹️ `render` carries no `InteractionView` (ArtifactApp's breaking pass only added it to
+-/// `handle`/`copy_fragment`/`cut_operations` — see ticket 26/08/14's w3b-summary.md), so the
+-/// selected-widget-details view degrades to its "no selection" default until a future wave threads
+-/// interaction into render. Flagged as a discovered framework gap, not worked around here.
+-pub fn render(document: &Generation2dSnapshot, config: &Generation2dConfig, labels: &Generation2dLabels) -> semio_plugin::UiAssemblyResult<semio_plugin::BuiltNode> {
+-    let items = semio_plugin::ui_node_list([
+-        tree_item("procedural2d-play-inspector.schema", format!("{} flow.host_snapshot", labels.schema_prefix.as_str())),
+-        tree_item("procedural2d-play-inspector.widgets", format!("{} {}", labels.widgets_prefix.as_str(), document.host_snapshot.widgets.len())),
+-        tree_item("procedural2d-play-inspector.show-mode", format!("{} {}", labels.show_mode_prefix.as_str(), config.show_mode)),
+-    ])?;
+-    PanelTreeBuilder::new("procedural2d-play-inspector")?.section("procedural2d-play-inspector.empty", Some(semio_s_procedural_core_semantic_ui::ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, items)?.build()
++//#region 🔖️Render
++/// 🔍️ The selected node's name, inputs, outputs and errors; without a selection the document summary.
++pub fn render(document: &Generation2dSnapshot, config: &Generation2dConfig, labels: &Generation2dLabels, selected: &[String], eval_json: &str, status_json: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let host = &document.host_snapshot;
++    let widgets: Vec<&Widget> = selected.iter().filter_map(|id| host.widgets.iter().find(|widget| widget_id(widget) == id)).collect();
++    let section = |id: &str, en: &str, de: &str| Ok::<_, PluginAssemblyError>((format!("{INSPECTOR}.{id}"), Some(ui_label(surface_name(locale, en, de))?)));
++    match widgets.as_slice() {
++        [] => {
++            let items = semio_plugin::ui_node_list([
++                tree_item("procedural2d-play-inspector.schema", format!("{} flow.host_snapshot", labels.schema_prefix.as_str())),
++                tree_item("procedural2d-play-inspector.widgets", format!("{} {}", labels.widgets_prefix.as_str(), host.widgets.len())),
++                tree_item("procedural2d-play-inspector.show-mode", format!("{} {}", labels.show_mode_prefix.as_str(), config.show_mode)),
++            ])?;
++            PanelTreeBuilder::new(INSPECTOR)?.section("procedural2d-play-inspector.empty", Some(ui_label(FRAMEWORK_PANEL_TAB_INSPECTION_LABEL)?), true, items)?.build()
++        }
++        [widget] => {
++            let surfaces = semio_os_flow::catalogue::flow_text_surfaces();
++            let (fields, outputs) = widget_rows(host, widget, &surfaces, eval_json, status_json, locale)?;
++            let (id, title) = section("node", "Properties", "Eigenschaften")?;
++            let mut panel = PanelTreeBuilder::new(INSPECTOR)?.section(&id, title, true, fields)?;
++            if !outputs.is_empty() {
++                let (id, title) = section("outputs", "Outputs", "Ausgaben")?;
++                panel = panel.section(&id, title, true, outputs)?;
++            }
++            panel.build()
++        }
++        many => {
++            let mut rows = UiFixedList::default();
++            for widget in many.iter().take(semio_ui_contract::UI_FIXED_LIST_ITEMS) {
++                push(&mut rows, text_row(&format!("{INSPECTOR}.selection.{}", widget_id(widget)), widget_id(widget))?)?;
++            }
++            let (id, title) = section("selection", "Selected nodes", "Ausgewählte Knoten")?;
++            PanelTreeBuilder::new(INSPECTOR)?.section(&id, title, true, rows)?.build()
++        }
++    }
+ }
++
++fn fault() -> PluginAssemblyError {
++    PluginAssemblyError::new("ui.inspection", "fixed UI inspector admission failed")
++}
++
++fn push(rows: &mut UiFixedList<BuiltNode>, row: BuiltNode) -> UiAssemblyResult<()> {
++    rows.try_push(row).map_err(|_| fault())
++}
++
++fn shown(text: &str) -> String {
++    text.chars().take(SHOWN_CHARACTERS).collect()
++}
++
++fn text_row(key: &str, text: &str) -> UiAssemblyResult<BuiltNode> {
++    semio_ui_contract::tree_item(ui_label(shown(text))?).try_id(key).map_err(|_| fault())?.try_build().map_err(|_| fault())
++}
++
++fn control_row(key: &str, label: &str, control: BuiltNode) -> UiAssemblyResult<BuiltNode> {
++    semio_ui_contract::tree_item(ui_label(shown(label))?).try_id(key).map_err(|_| fault())?.try_children([control]).map_err(|_| fault())?.try_build().map_err(|_| fault())
++}
++
++/// 🎛️ How one committed value is read: the `type` argument of the field's `nodeGraphEdit`.
++#[derive(Clone, Copy)]
++enum Field<'a> {
++    Number,
++    Color,
++    Text,
++    LongText,
++    Points,
++    Toggle,
++    Choice(&'a [(String, String)]),
++}
++
++impl Field<'_> {
++    fn read_as(self) -> &'static str {
++        match self {
++            Field::Number => "number",
++            Field::Toggle => "boolean",
++            Field::Points => "points",
++            Field::Color | Field::Text | Field::LongText | Field::Choice(_) => "text",
++        }
++    }
++}
++
++/// ✏️ One labelled control whose commit sets `key` of node `node`.
++fn field(row: &str, label: &str, node: &str, key: &str, value: &str, kind: Field<'_>) -> UiAssemblyResult<BuiltNode> {
++    let id = format!("{row}.input");
++    let args = ui_value_map([("nodeId", ui_value_text(node)?), ("key", ui_value_text(key)?), ("type", ui_value_text(kind.read_as())?)])?;
++    if matches!(kind, Field::Text | Field::LongText | Field::Points) {
++        let input_kind = if matches!(kind, Field::Text) { InputKind::Text } else { InputKind::LongText };
++        return control_row(row, label, retained_text_control(&id, label, input_kind, value, GENERATION2D_PLAY_APP_ID, "nodeGraphEdit", args)?);
++    }
++    let (action, args) = ActionFactory::new(GENERATION2D_PLAY_APP_ID).action("nodeGraphEdit", Some(args))?;
++    let control = match kind {
++        Field::Toggle => {
++            let toggle = semio_ui_contract::toggle(value == "true").appearance(semio_ui_contract::ToggleAppearance::Checkbox).try_id(id).and_then(|toggle| toggle.try_label(label)).map_err(|_| fault())?;
++            match args { Some(args) => toggle.try_on_with(Trigger::Change, action, args), None => toggle.try_on(Trigger::Change, action) }.map_err(|_| fault())?.try_build().map_err(|_| fault())?
++        }
++        Field::Choice(choices) => {
++            let mut select = semio_ui_contract::select(ui_text(value)?).try_id(id).and_then(|select| select.try_label(label)).map_err(|_| fault())?;
++            for (choice, name) in choices {
++                select = select.try_item(ui_text(choice)?, ui_label(name)?).map_err(|_| fault())?;
++            }
++            match args { Some(args) => select.try_on_with(Trigger::Change, action, args), None => select.try_on(Trigger::Change, action) }.map_err(|_| fault())?.try_build().map_err(|_| fault())?
++        }
++        _ => {
++            let input_kind = if matches!(kind, Field::Color) { InputKind::Color } else { InputKind::Number };
++            let control = input(input_kind).value(ui_text(value)?).commit(ui_text("blur")?).try_id(id).and_then(|control| control.try_label(label)).map_err(|_| fault())?;
++            match args { Some(args) => control.try_on_with(Trigger::Commit, action, args), None => control.try_on(Trigger::Commit, action) }.map_err(|_| fault())?.try_build().map_err(|_| fault())?
++        }
++    };
++    control_row(row, label, control)
++}
++
++fn localized(text: &FlowText, locale: Locale) -> &str {
++    surface_name(locale, &text.en, &text.de)
++}
++
++/// 🔣️ The JSON of a stored literal without its `{$schema, value}` wrapper.
++fn atom(json: &str) -> Value {
++    let value = semio_framework_pack_json::parse(json, JsonMemberPolicy::Reject).unwrap_or(Value::Null);
++    value.get("value").cloned().unwrap_or(value)
++}
++
++fn plain(value: &Value) -> Option<String> {
++    if let Some(text) = value.as_str() {
++        Some(text.to_string())
++    } else if let Some(number) = value.as_f64() {
++        Some(number.to_string())
++    } else {
++        value.as_bool().map(|flag| flag.to_string())
++    }
++}
++
++/// 📍️ The points of a `list` dictionary as the lines the points field reads back, `x; y` each.
++fn point_lines(value: &Value) -> String {
++    let mut points: Vec<(usize, String)> = value.as_object().into_iter().flat_map(|object| object.iter()).filter_map(|(key, point)| {
++        let coordinate = |axis: &str| point.get(axis).and_then(|held| held.get("value").unwrap_or(held).as_f64());
++        Some((key.parse().ok()?, format!("{}; {}", coordinate("x")?, coordinate("y")?)))
++    }).collect();
++    points.sort_by_key(|(index, _)| *index);
++    points.into_iter().map(|(_, line)| line).collect::<Vec<_>>().join("\n")
++}
++
++/// 📤️ One evaluated value as a line of text.
++fn summary(value: &Value) -> String {
++    let held = value.get("value").unwrap_or(value);
++    if let Some(text) = plain(held) {
++        return text;
++    }
++    let schema = value.get("$schema").and_then(Value::as_str).unwrap_or("…");
++    match (value.get("x").and_then(Value::as_f64), value.get("y").and_then(Value::as_f64)) {
++        (Some(x), Some(y)) => format!("({x}, {y})"),
++        _ => schema.to_string(),
++    }
++}
++
++/// 🧩️ The editable rows of one node and the rows of what it evaluated to.
++fn widget_rows(host: &FlowHostSnapshot, widget: &Widget, surfaces: &[FlowExtensionSurface], eval_json: &str, status_json: &str, locale: Locale) -> UiAssemblyResult<(UiFixedList<BuiltNode>, UiFixedList<BuiltNode>)> {
++    let node = widget_id(widget);
++    let prefix = format!("{INSPECTOR}.{node}");
++    let mut fields = UiFixedList::default();
++    let mut outputs = UiFixedList::default();
++    let parse = |json: &str| semio_framework_pack_json::parse(json, JsonMemberPolicy::Reject).unwrap_or(Value::Null);
++    let (evaluation, statuses) = (parse(eval_json), parse(status_json));
++    let entry = evaluation.get(node);
++    push(&mut fields, text_row(&format!("{prefix}.id"), &format!("ID: {node}"))?)?;
++    let name = surface_name(locale, "Name", "Name");
++    match widget {
++        Widget::InputSlider { label, value, min, max, step, .. } => {
++            push(&mut fields, field(&format!("{prefix}.label"), name, node, "label", label, Field::Text)?)?;
++            for (key, en, de, number) in [("value", "Value", "Wert", value), ("min", "Minimum", "Minimum", min), ("max", "Maximum", "Maximum", max), ("step", "Step", "Schrittweite", step)] {
++                push(&mut fields, field(&format!("{prefix}.{key}"), surface_name(locale, en, de), node, key, &number.to_string(), Field::Number)?)?;
++            }
++        }
++        Widget::InputNote { text, .. } => push(&mut fields, field(&format!("{prefix}.text"), surface_name(locale, "Text", "Text"), node, "text", text, Field::LongText)?)?,
++        Widget::Variable { name: held, .. } => push(&mut fields, field(&format!("{prefix}.name"), name, node, "name", held, Field::Text)?)?,
++        Widget::Cluster { name: held, .. } => push(&mut fields, field(&format!("{prefix}.name"), name, node, "name", held, Field::Text)?)?,
++        Widget::Neuron { neuron_kind, params, .. } => {
++            let infos = semio_os_flow::flow_neuron_kind_infos_ref();
++            let translation = surfaces.iter().find_map(|surface| surface.translations.get(neuron_kind));
++            let info = infos.get().get(neuron_kind);
++            let title = translation.and_then(|found| found.name.as_ref()).map(|text| localized(text, locale)).or_else(|| info.map(|info| info.name.as_str())).unwrap_or(neuron_kind);
++            push(&mut fields, text_row(&format!("{prefix}.kind"), title)?)?;
++            for port in info.into_iter().flat_map(|info| &info.inputs) {
++                let row = format!("{prefix}.input.{}", port.name);
++                let label = translation.and_then(|found| found.channels.get(&port.name)).map(|text| localized(text, locale)).or(port.label.as_deref()).unwrap_or(&port.name);
++                if let Some(wire) = host.synapses.iter().find(|wire| wire.to == node && wire.to_port == port.name) {
++                    push(&mut fields, text_row(&row, &format!("{label}: ← {}.{}", wire.from, wire.from_port))?)?;
++                    continue;
++                }
++                let stored = params.get(&port.name).or(port.default.as_ref()).map(|value| semio_framework_pack_json::to_json_string(value)).unwrap_or_default();
++                let control = surfaces.iter().flat_map(|surface| &surface.controls).find(|control| control.operator == *neuron_kind && control.channel == port.name);
++                let takes = |schema: &str| port.value_types.iter().any(|held| held == schema);
++                let kind = control.map(|control| control.kind).or_else(|| if takes("number") { Some(FlowControlKind::Number) } else if takes("boolean") { Some(FlowControlKind::Toggle) } else if takes("text") { Some(FlowControlKind::Text) } else { None });
++                let text = plain(&atom(&stored)).unwrap_or_default();
++                let choices: Vec<(String, String)> = control.into_iter().flat_map(|control| &control.choices).map(|choice| (choice.clone(), translation.and_then(|found| found.choices.get(choice)).map_or_else(|| choice.clone(), |text| localized(text, locale).to_string()))).collect();
++                match kind {
++                    Some(FlowControlKind::Slider | FlowControlKind::Number) => push(&mut fields, field(&row, label, node, &port.name, &text, Field::Number)?)?,
++                    Some(FlowControlKind::Toggle) => push(&mut fields, field(&row, label, node, &port.name, &text, Field::Toggle)?)?,
++                    Some(FlowControlKind::Text) => push(&mut fields, field(&row, label, node, &port.name, &text, Field::LongText)?)?,
++                    Some(FlowControlKind::Choice) => push(&mut fields, field(&row, label, node, &port.name, &text, Field::Choice(&choices))?)?,
++                    Some(FlowControlKind::Color) => {
++                        push(&mut fields, field(&row, &format!("{label} (#rrggbb)"), node, &port.name, &text, Field::Text)?)?;
++                        push(&mut fields, field(&format!("{row}.picker"), &format!("{label} ({})", surface_name(locale, "picker", "Auswahl")), node, &port.name, &text, Field::Color)?)?;
++                    }
++                    Some(FlowControlKind::Points) => push(&mut fields, field(&row, &format!("{label} (x; y)"), node, &port.name, &point_lines(&atom(&stored)), Field::Points)?)?,
++                    Some(FlowControlKind::Date | FlowControlKind::Button | FlowControlKind::File) | None => push(&mut fields, text_row(&row, &format!("{label}: {}", surface_name(locale, "connect a source", "Quelle verbinden")))?)?,
++                }
++            }
++        }
++        Widget::InputImage { .. } | Widget::OutputPreview { .. } | Widget::OutputExport { .. } | Widget::OutputAction { .. } => {}
++    }
++    let message = entry.and_then(|entry| entry.get("error")).or_else(|| statuses.get(node).and_then(|status| status.get("message"))).or_else(|| evaluation.get("error")).and_then(Value::as_str);
++    if let Some(message) = message {
++        push(&mut outputs, text_row(&format!("{prefix}.error"), &format!("{}: {message}", surface_name(locale, "Error", "Fehler")))?)?;
++    }
++    for (port, value) in entry.and_then(|entry| entry.get("out")).and_then(Value::as_object).into_iter().flat_map(|out| out.iter()).filter(|(port, _)| !port.starts_with("error")).take(semio_ui_contract::UI_FIXED_LIST_ITEMS - 1) {
++        push(&mut outputs, text_row(&format!("{prefix}.output.{port}"), &format!("{port}: {}", summary(value)))?)?;
++    }
++    Ok((fields, outputs))
++}
+ //#endregion 🔖️Render
+ 
+ //#region 🧪️Tests
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️play-app-editor/🦀️.rs
+@@ -242,6 +242,10 @@
+ 
+         match action {
+             "nodeGraphEdit" => {
++                if let Some(operations) = node_graph_edit::field_operations(&args) {
++                    let operations_json = semio_framework_pack_json::to_json_string(&operations.map_err(Fault::from)?);
++                    return Ok(Generation2dCommand::NodeGraphEdit(node_graph_edit::NodeGraphEdit { operations_json }));
++                }
+                 let paged: Option<String> = args.get("pastePages").and_then(semio_framework_value::DslValue::as_array).map(|pages| pages.iter().filter_map(semio_framework_value::DslValue::as_str).collect());
+                 let pasted = paged.map(|text| {
+                     semio_framework_value::DslValue::Array(vec![semio_framework_value::DslValue::object([
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖱️graph-interaction-and-render/🦀️.rs
+@@ -115,7 +115,7 @@
+         }
+         document_panel::GENERATION2D_PLAY_BODY_ARTIFACT => document_panel::render(document, config, labels, &semio_plugin::TreeWindows::for_body(view_state, document_panel::GENERATION2D_PLAY_BODY_ARTIFACT)),
+         catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE => catalogue_panel::render(labels, &semio_plugin::TreeWindows::for_body(view_state, catalogue_panel::GENERATION2D_PLAY_BODY_CATALOGUE), view_state.locale),
+-        inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION => inspection_panel::render(document, config, labels),
++        inspection_panel::GENERATION2D_PLAY_BODY_INSPECTION => inspection_panel::render(document, config, labels, &marks.graph_selection_ids(), session.eval_json(), &session.status_json_for_snapshot(&document.host_snapshot), view_state.locale),
+         _ => semio_plugin::built_text_node(Label::data(format!("Unknown body: {body_key}"))).map_err(|_| semio_plugin::PluginAssemblyError::new("ui.unknown-body", "fixed UI unknown-body admission failed")),
+     };
+     Ok(semio_plugin::built_to_component_tree(rendered?))
+--- a/🌎️hub/Cargo.lock
++++ b/🌎️hub/Cargo.lock
+@@ -66682,6 +66682,7 @@
+ name = "semio-s-artifact-procedural-2d-editor-panels"
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-artifact-flow-flow",
+  "semio-framework-pack-json",
+  "semio-os-flow",
+  "semio-plugin",
+--- a/🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit/🦀️.rs
++++ b/🧰️framework/🔨️modules/🛠️tool-machine/🕸️node-graph-edit/🦀️.rs
+@@ -275,8 +275,8 @@
+                 closed(&["operation", "nodeId", "key", "value"])?;
+                 let value = row
+                     .get("value")
+-                    .filter(|value| matches!(value, protocol::DslValue::Null | protocol::DslValue::Bool(_) | protocol::DslValue::String(_)) || value.as_f64().is_some_and(f64::is_finite))
+-                    .ok_or("nodeGraphEdit setNodeParam.value must be null, a boolean, a string or a finite number")?;
++                    .filter(|value| matches!(value, protocol::DslValue::Null | protocol::DslValue::Bool(_) | protocol::DslValue::String(_)) || value.as_f64().is_some_and(f64::is_finite) || value.get("$schema").and_then(protocol::DslValue::as_str) == Some("list"))
++                    .ok_or("nodeGraphEdit setNodeParam.value must be null, a boolean, a string, a finite number or a list")?;
+                 Ok(Self::Author(NodeGraphAuthoringRow::SetNodeParam { node_id: id("nodeId")?, key: id("key")?, value: value.clone() }))
+             }
+             "reconnect" => {
+--- a/🧰️framework/🔨️modules/🛠️tool-machine/🧪️tests/🧫️fixtures/🧫️node-graph-authoring-rows/🔣️.json
++++ b/🧰️framework/🔨️modules/🛠️tool-machine/🧪️tests/🧫️fixtures/🧫️node-graph-authoring-rows/🔣️.json
+@@ -11,6 +11,7 @@
+     {"id": "set-number-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "b", "value": 2.5}},
+     {"id": "set-toggle-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "round", "value": true}},
+     {"id": "set-text-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "label", "value": "über"}},
++    {"id": "set-list-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "points", "value": {"$schema": "list", "0": {"$schema": "point", "x": 1, "y": 2, "z": 0}}}},
+     {"id": "reset-param", "row": {"operation": "setNodeParam", "nodeId": "add", "key": "b", "value": null}},
+     {"id": "reconnect", "row": {"operation": "reconnect", "synapseId": "s1", "sourceNodeId": "slider", "sourcePortId": "number", "targetNodeId": "add", "targetPortId": "a"}},
+     {"id": "move-frame", "row": {"operation": "moveFrame", "gestureId": "annotation-1", "nodeId": "frame-a", "dx": 40, "dy": -8}},
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🎚️field-operations/🔣️.json
+@@ -0,0 +1,143 @@
++{
++  "cases": [
++    {
++      "args": {
++        "nodeId": "slider",
++        "key": "min",
++        "type": "number",
++        "value": "-2,5"
++      },
++      "operations": [
++        {
++          "operation": "setNodeParam",
++          "nodeId": "slider",
++          "key": "min",
++          "value": -2.5
++        }
++      ]
++    },
++    {
++      "args": {
++        "nodeId": "slider",
++        "key": "step",
++        "type": "number",
++        "value": " 0.25 "
++      },
++      "operations": [
++        {
++          "operation": "setNodeParam",
++          "nodeId": "slider",
++          "key": "step",
++          "value": 0.25
++        }
++      ]
++    },
++    {
++      "args": {
++        "nodeId": "text",
++        "key": "text",
++        "type": "text",
++        "value": "Grüße"
++      },
++      "operations": [
++        {
++          "operation": "setNodeParam",
++          "nodeId": "text",
++          "key": "text",
++          "value": "Grüße"
++        }
++      ]
++    },
++    {
++      "args": {
++        "nodeId": "rect",
++        "key": "closed",
++        "type": "boolean",
++        "value": true
++      },
++      "operations": [
++        {
++          "operation": "setNodeParam",
++          "nodeId": "rect",
++          "key": "closed",
++          "value": true
++        }
++      ]
++    },
++    {
++      "args": {
++        "nodeId": "polygon",
++        "key": "points",
++        "type": "points",
++        "value": "0; 0\n10.5; 2\n\n3 4"
++      },
++      "operations": [
++        {
++          "operation": "setNodeParam",
++          "nodeId": "polygon",
++          "key": "points",
++          "value": {
++            "$schema": "list",
++            "0": {
++              "$schema": "point",
++              "x": 0.0,
++              "y": 0.0,
++              "z": 0.0
++            },
++            "1": {
++              "$schema": "point",
++              "x": 10.5,
++              "y": 2.0,
++              "z": 0.0
++            },
++            "2": {
++              "$schema": "point",
++              "x": 3.0,
++              "y": 4.0,
++              "z": 0.0
++            }
++          }
++        }
++      ]
++    }
++  ],
++  "refused": [
++    {
++      "nodeId": "slider",
++      "key": "max",
++      "type": "number",
++      "value": "ten"
++    },
++    {
++      "nodeId": "polygon",
++      "key": "points",
++      "type": "points",
++      "value": "1; 2; 3"
++    },
++    {
++      "nodeId": "rect",
++      "key": "closed",
++      "type": "boolean",
++      "value": "maybe"
++    },
++    {
++      "nodeId": "rect",
++      "key": "width",
++      "type": "date",
++      "value": "1"
++    }
++  ],
++  "other": [
++    {
++      "operations": []
++    },
++    {
++      "nodeId": "rect"
++    },
++    {
++      "pastePages": [
++        "{}"
++      ]
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🎚️field-operations/🦀️.rs
+@@ -0,0 +1,21 @@
++//! 🎚️ One committed inspector field is the one `setNodeParam` row of the shared fixture, which the closed decoder takes.
++
++use super::field_operations;
++use semio_framework_value::DslValue;
++
++#[test]
++fn a_field_commit_is_one_row_of_the_fixture() {
++    let fixture = semio_framework_pack_json::parse(include_str!("🔣️.json"), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("fixture");
++    let rows = |key: &str| fixture.get(key).and_then(semio_framework_pack_json::Value::as_array).expect("rows").clone();
++    for case in rows("cases") {
++        let operations = field_operations(&semio_framework_pack_json::to_dsl_value(case.get("args").expect("args"))).expect("a field").expect("a readable value");
++        assert_eq!(operations, semio_framework_pack_json::to_dsl_value(case.get("operations").expect("operations")));
++        semio_framework_tool_machine::node_graph_edit_rows(&DslValue::object([("operations".to_string(), operations)])).expect("the decoder takes the row");
++    }
++    for args in rows("refused") {
++        assert!(field_operations(&semio_framework_pack_json::to_dsl_value(&args)).expect("a field").is_err(), "{args:?}");
++    }
++    for args in rows("other") {
++        assert!(field_operations(&semio_framework_pack_json::to_dsl_value(&args)).is_none(), "{args:?}");
++    }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🌀️generation2d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🎚️field-operations/🟦️.test.ts
+@@ -0,0 +1,21 @@
++/** 🔮️ `ajv` holds the rows an inspector field means to the closed `nodeGraphEdit` schema, and the typed points to `d3-dsv`'s reading of the same lines. */
++import { expect, test } from "bun:test";
++import Ajv from "ajv";
++import { dsvFormat } from "d3-dsv";
++import schema from "../../../../../../../../../../../../../../🧰️framework/🔨️modules/🛠️tool-machine/🧬️schema/🔣️node-graph-edit-rows/🔣️.json";
++import fixture from "./🔣️.json";
++
++test("every committed field is a valid one-row batch", () => {
++  const validate = new Ajv({ strict: false }).compile(schema);
++  for (const { operations } of fixture.cases) expect(validate({ operations }), JSON.stringify(validate.errors)).toBe(true);
++});
++
++test("the point lines are the points of the list", () => {
++  for (const { args, operations } of fixture.cases.filter((entry) => entry.args.type === "points")) {
++    const lines = String(args.value).split("\n").filter((line) => line.trim() !== "").map((line) => line.replace(/[;\s]+/, ";"));
++    const points = dsvFormat(";").parseRows(lines.join("\n")).map(([x, y]) => [Number(x), Number(y)]);
++    const list = operations[0]!.value as unknown as Record<string, { x: number; y: number }>;
++    expect(points).toEqual(points.map((_, index) => [list[String(index)]!.x, list[String(index)]!.y]));
++    expect(Object.keys(list)).toHaveLength(points.length + 1);
++  }
++});

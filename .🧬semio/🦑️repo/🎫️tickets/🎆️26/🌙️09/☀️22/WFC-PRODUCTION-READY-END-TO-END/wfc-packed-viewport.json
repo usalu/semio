@@ -1,0 +1,6 @@
+[
+  {"name":"desktop","width":1280,"height":800,"touch":false,"default":true},
+  {"name":"mobile","width":390,"height":844,"touch":true,"default":true},
+  {"name":"tablet-portrait","width":768,"height":1024,"touch":true,"default":false},
+  {"name":"tablet-landscape","width":1024,"height":768,"touch":true,"default":false}
+]

@@ -1,0 +1,188 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧬️component/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧬️component/🦀️.rs
+@@ -4,11 +4,47 @@
+ 
+ use super::*;
+ 
++/// 🪟️ Session-local focus order, restricted to live program instances and windows.
++#[derive(Default)]
++pub struct WindowFocusHistory(Vec<((String, u32, String), Vec<String>)>);
++
++impl WindowFocusHistory {
++    /// 🧹️ Retires absent owners and windows before recording a focus transition.
++    pub fn reconcile(&mut self, rosters: &[((String, u32, String), Vec<String>)]) {
++        self.0.retain_mut(|(owner, history)| {
++            let Some((_, live)) = rosters.iter().find(|(candidate, _)| candidate == owner) else { return false };
++            history.retain(|id| live.contains(id));
++            true
++        });
++    }
++
++    /// 🎯️ Records a live window as the most recent focus for its program instance.
++    pub fn focus(&mut self, owner: &(String, u32, String), window: &str, rosters: &[((String, u32, String), Vec<String>)]) {
++        if !rosters.iter().any(|(candidate, live)| candidate == owner && live.iter().any(|id| id == window)) { return; }
++        if !self.0.iter().any(|(candidate, _)| candidate == owner) { self.0.push((owner.clone(), Vec::new())); }
++        let history = &mut self.0.iter_mut().find(|(candidate, _)| candidate == owner).unwrap().1;
++        history.retain(|id| id != window);
++        history.insert(0, window.to_owned());
++        history.truncate(64);
++    }
++
++    /// 📋️ Projects only windows still present in the caller's live roster.
++    pub fn project(&self, owner: &(String, u32, String), live: &[String]) -> Vec<String> {
++        self.0.iter().find(|(candidate, _)| candidate == owner).map(|(_, history)| history.iter().filter(|id| live.contains(id)).cloned().collect()).unwrap_or_default()
++    }
++}
++
++/// 🪟️ Keeps a spawned program's window roster restricted to the current dock.
++pub fn retain_live_spawned_windows(roster:&mut Vec<semio_framework::ViewWindowInstance>,live:&[String]){
++    roster.retain(|window|live.contains(&window.id));
++}
++
+ /// 🔲️ `WindowState`: active window, engagement and measures chrome, window topology journal and per-window overrides.
+ ///
+ /// Fields keep the names they had on the former `ShellState`; the composer owns one value of this struct as `windows`.
+ pub struct WindowState {
+     pub active_window_id: Option<String>,
++    pub focus_history: WindowFocusHistory,
+     /// 🪟️ The active window the guest's command history was last told about, so a REAL activation is
+     /// noted exactly once — the wgpu twin of React's `handleActiveWindowChange` change guard
+     /// (`🏛️ShellHost/🟦️.tsx`'s `if (value) noteShellCommand("shell.windowActivate", …)`), which only
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🐙️state/🧩️session-and-topology/🦀️.rs
+@@ -347,6 +347,7 @@
+             },
+             windows: WindowState {
+                 active_window_id: None,
++                focus_history: Default::default(),
+                 noted_active_window: None,
+                 host_event_active_window: None,
+                 engagement_expanded: HashMap::new(),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+@@ -196,6 +196,29 @@
+         }
+         self.sync_session_chrome();
+         Some(Ok(()))
++    }
++
++    /// 🪟️ Reconciles focus history with both mounted program rosters and records the active window.
++    pub fn sync_window_focus_history(&mut self) {
++        let mut rosters = Vec::new();
++        if let Some(session) = self.docs.session.as_ref() {
++            let live = self.dock.dock.window_instances().into_iter()
++                .filter(|(_, kind)| session.app.window_kinds.iter().any(|candidate| &candidate.id == kind))
++                .map(|(id, _)| id).collect();
++            rosters.push(((session.plugin_id.clone(), session.instance_id, session.app.id.clone()), live));
++        }
++        if let Some(session) = self.docs.spawned_session.as_ref().filter(|_| self.plugins.space_mode) {
++            let dock = self.dock.dock.window_instances();
++            let live = session.view_state.window_instances.iter().filter(|instance| dock.iter().any(|(id,_)| id == &instance.id)).map(|instance| instance.id.clone()).collect();
++            rosters.push(((session.plugin_id.clone(), session.instance_id, session.app.id.clone()), live));
++        }
++        self.windows.focus_history.reconcile(&rosters);
++        if let Some(active) = self.windows.active_window_id.as_deref() {
++            if let Some(session) = self.docs.input_session(Some(active), &self.plugins) {
++                let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
++                self.windows.focus_history.focus(&owner, active, &rosters);
++            }
++        }
+     }
+ 
+     pub fn sync_dock(&mut self) {
+@@ -290,6 +313,7 @@
+             self.dock.agent_window_owners.clear();
+             self.dock.dock_input_identity = None;
+         }
++        self.sync_window_focus_history();
+     }
+ 
+     /// 🪟️ The host-owned fields every refresh restamps onto the session's view state — including the tree windows this shell's
+@@ -306,6 +330,11 @@
+                 .map(|(id, window_kind_id)| semio_framework::ViewWindowInstance { id, window_kind_id })
+                 .collect();
+         }
++        if spawned {
++            let live=self.dock.dock.window_instances().into_iter().map(|(id,_)|id).collect::<Vec<_>>();
++            semio_renderer_wgpu_shell_windows::retain_live_spawned_windows(&mut view_state.window_instances,&live);
++            if view_state.focused_window_id.as_ref().is_some_and(|id| !view_state.window_instances.iter().any(|window| &window.id==id)) { view_state.focused_window_id=None; }
++        }
+         if view_state.window_id.as_ref().is_some_and(|id| !view_state.window_instances.iter().any(|instance| &instance.id == id)) {
+             view_state.window_id = None;
+             view_state.active_window_kind_id = None;
+@@ -325,6 +354,9 @@
+                     .map(|instance| instance.id.clone())
+             });
+         }
++        let owner = (session.plugin_id.clone(), session.instance_id, session.app.id.clone());
++        let live = view_state.window_instances.iter().map(|instance| instance.id.clone()).collect::<Vec<_>>();
++        view_state.recent_window_ids = self.windows.focus_history.project(&owner, &live);
+         view_state.session_identity = self.directory.session_identity_view();
+         (view_state.tree_windows, view_state.tree_viewport_rows) = self.dock.tree_windows.view_state_fields();
+         view_state
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧰️window-actions-and-commands/🦀️.rs
+@@ -709,6 +709,7 @@
+     /// that must not own a guest round trip; `drain_deferred_actions` takes it on the same lane every
+     /// other deferred action crosses, which is also the lane the chrome ledger taps.
+     pub fn arm_window_activation_note(&mut self) {
++        self.as_session().sync_window_focus_history();
+         let Some(instance_id) = self.docs.session.as_ref().map(|session| session.instance_id) else {
+             return;
+         };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🔲️shell-windows/🧪️tests/🦀️.rs
+@@ -1 +1,43 @@
+ //! 🔲️ Unit tests of shell-windows; the work package moves the tests of its sources here.
++
++#[test]
++fn focus_history_tracks_live_program_instances() {
++    use crate::WindowFocusHistory;
++    let a = ("plugin".to_owned(), 1, "app".to_owned());
++    let b = ("plugin".to_owned(), 2, "app".to_owned());
++    let live: Vec<String> = (0..65).map(|id| id.to_string()).collect();
++    let mut rosters = vec![(a.clone(), live.clone()), (b.clone(), vec!["other".into()])];
++    let mut history = WindowFocusHistory::default();
++    for id in &live { history.focus(&a, id, &rosters); }
++    history.focus(&a, "2", &rosters);
++    history.focus(&b, "other", &rosters);
++    let projected = history.project(&a, &live);
++    assert_eq!(projected.len(), 64);
++    assert_eq!(projected[0], "2");
++    assert_eq!(projected.iter().filter(|id| *id == "2").count(), 1);
++    assert!(!projected.contains(&"0".to_owned()));
++    assert_eq!(history.project(&b, &["other".into()]), vec!["other"]);
++    rosters[0].1.retain(|id| id != "2");
++    rosters.pop();
++    history.reconcile(&rosters);
++    rosters[0].1.push("2".into());
++    assert!(!history.project(&a, &rosters[0].1).contains(&"2".to_owned()));
++    assert!(history.project(&b, &["other".into()]).is_empty());
++}
++
++/// 🪟️ A closed spawned window cannot survive a stale session roster or revive its old focus on reopen.
++#[test]
++fn spawned_window_projection_tracks_live_dock_and_close() {
++    use crate::{retain_live_spawned_windows,WindowFocusHistory};
++    let owner=("plugin".to_owned(),1,"app".to_owned());
++    let mut history=WindowFocusHistory::default();
++    let mut live=vec!["spawned".to_owned()];
++    history.focus(&owner,"spawned",&[(owner.clone(),live.clone())]);
++    let roster=vec![semio_framework::ViewWindowInstance{id:"spawned".into(),window_kind_id:"plan".into()}];
++    live.clear();
++    let mut projected=roster.clone();retain_live_spawned_windows(&mut projected,&live);
++    assert!(projected.is_empty());
++    history.reconcile(&[(owner.clone(),live.clone())]);
++    live.push("spawned".into());
++    assert!(history.project(&owner,&live).is_empty());
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/⌨️keyboard-and-palette/🦀️.rs
+@@ -246,6 +246,7 @@
+         semio_renderer_wgpu_scene_render::cancel_scene_list_transfer_for_window(window_id);
+         self.teardown_spawned_window(window_id);
+         self.dock.persist_dock_layout();
++        self.sync_window_focus_history();
+         self.windows.owe_window_topology_refresh(&mut self.settle);
+         true
+     }

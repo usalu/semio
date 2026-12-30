@@ -45,7 +45,9 @@ def edge(c):
     v0 = c["k9"] * dn ** (0.1 * math.sqrt(lf / c1)) * lf ** (0.1 * (dn / c1) ** 0.2) * math.sqrt(c["f_ck"]) * c1 ** 1.5
     ratio = 3 * c1 * min(c["h"], 1.5 * c1) / (4.5 * c1 * c1)
     psi_h = max(math.sqrt(1.5 * c1 / c["h"]), 1.0)
-    return {"v_rk_c": v0 * ratio * psi_h}
+    angle = math.radians(c.get("alpha_v_deg", 0))
+    psi_a = 1 / math.hypot(math.cos(angle), 0.5 * math.sin(angle))
+    return {"v_rk_c": v0 * ratio * psi_h * psi_a}
 
 
 def pryout(c):

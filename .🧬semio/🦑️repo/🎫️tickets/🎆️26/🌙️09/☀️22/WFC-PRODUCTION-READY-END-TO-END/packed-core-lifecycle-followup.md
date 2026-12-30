@@ -1,0 +1,5 @@
+# Packed core lifecycle follow-up
+
+The embedded packed loader retains a `BroadcastChannel` reference after `close()`. Calling `close()` while a load is still reporting, or trying to reuse that loader afterwards, can cause `postMessage` on a closed channel. This is a real API lifecycle hazard, but the currently authored production shard constructs one loader for its worker lifetime and does not call `close()`; calls found in the repository are test cleanup. It is therefore not evidence of a current WFC startup failure. Changing its ownership semantics during the active release without a real production consumer would be speculative.
+
+The older bitmap audit reports missing `PinSolution`/`RestorePins` aggregate schema entries and destructive argument defaults; both observations are stale in the current source: the aggregate includes both variants and the current bridge requires the affected fields. The earlier quadratic pin/ground inference finding is also stale: the current implementation builds colour masks and explicitly reports unreachable ground. No production source was changed for these observations.

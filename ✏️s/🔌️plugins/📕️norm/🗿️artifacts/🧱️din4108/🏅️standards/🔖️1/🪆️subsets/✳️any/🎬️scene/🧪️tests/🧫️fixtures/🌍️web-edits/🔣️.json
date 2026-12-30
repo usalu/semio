@@ -1,0 +1,53 @@
+{
+  "_comment": "🌍️ The edits a visitor of the web page makes in the example `demo`: every row that changes with its numbers to three decimals before and after, and what the 3D view does. All rows that are not listed keep their numbers and their status.",
+  "edits": [
+    {
+      "id": "thin-insulation",
+      "path": "elements[id=wall-north].layers[id=eps].thicknessM",
+      "before": 0.14,
+      "after": 0.02,
+      "rows": [
+        { "id": "din4108-2.table3.wall-north", "before": { "computed": 4.329, "limit": 1.2, "status": "UnverifiedBasis" }, "after": { "computed": 0.901, "limit": 1.2, "status": "Fail" } },
+        { "id": "din4108-6.u-prime.wall-north", "before": { "computed": 0.238, "limit": 0.730, "status": "UnverifiedBasis" }, "after": { "computed": 0.950, "limit": 0.730, "status": "UnverifiedBasis" } },
+        { "id": "din4108-2.frsi.wall-north", "before": { "computed": 0.946, "limit": 0.7, "status": "UnverifiedBasis" }, "after": { "computed": 0.790, "limit": 0.7, "status": "UnverifiedBasis" } },
+        { "id": "din4108-2.zone-ht.zone-living", "before": { "computed": 22.267, "limit": 88.899, "status": "UnverifiedBasis" }, "after": { "computed": 50.739, "limit": 88.899, "status": "UnverifiedBasis" } },
+        { "id": "din4108-2.mass.wall-north", "before": { "computed": 468.6, "limit": 0.0, "status": "Info" }, "after": { "computed": 466.2, "limit": 0.0, "status": "Info" } }
+      ],
+      "scene": { "reshaped": ["wall-north"], "failing": ["wall-north"], "condensationPlanes": 0, "says": { "id": "wall-north", "en": "283 mm thick, U = 0.934 W/(m²·K)", "de": "283 mm dick, U = 0,934 W/(m²·K)" } }
+    },
+    {
+      "id": "large-south-window",
+      "path": "zones[id=zone-living].windows[id=win-south].areaM2",
+      "before": 8.0,
+      "after": 30.0,
+      "rows": [
+        { "id": "din4108-2.summer.zone-living", "before": { "computed": 0.0425, "limit": 0.138, "status": "UnverifiedBasis" }, "after": { "computed": 0.111, "limit": 0.075, "status": "Fail" } }
+      ],
+      "scene": { "reshaped": [], "failing": ["zone-living"], "condensationPlanes": 0, "says": { "id": "zone-living", "en": "2 windows of 34.0 m²", "de": "2 Fenster mit 34,0 m²" } }
+    },
+    {
+      "id": "no-vapour-barrier",
+      "path": "elements[id=roof].layers[id=vapour-control].mu",
+      "before": 500000.0,
+      "after": 10.0,
+      "rows": [
+        { "id": "din4108-3.glaser.roof", "before": { "computed": 0.0, "limit": 1.0, "status": "UnverifiedBasis" }, "after": { "computed": 3.229, "limit": 0.5, "status": "UnverifiedBasis" } },
+        { "id": "din4108-3.drying.roof", "before": { "computed": 0.0, "limit": 0.0, "status": "NotApplicable" }, "after": { "computed": 3.229, "limit": 2.221, "status": "UnverifiedBasis" } }
+      ],
+      "scene": { "reshaped": [], "failing": [], "condensationPlanes": 1, "says": { "id": "roof", "en": "373 mm thick, U = 0.167 W/(m²·K)", "de": "373 mm dick, U = 0,167 W/(m²·K)" } }
+    },
+    {
+      "id": "poor-eaves",
+      "path": "thermalBridges[id=tb-eaves].psi",
+      "before": 0.1,
+      "after": 0.5,
+      "rows": [
+        { "id": "din4108-bb2.delta-u", "before": { "computed": 0.016, "limit": 0.05, "status": "UnverifiedBasis" }, "after": { "computed": 0.056, "limit": 0.05, "status": "Fail" } },
+        { "id": "din4108-6.u-prime.wall-north", "before": { "computed": 0.238, "limit": 0.730, "status": "UnverifiedBasis" }, "after": { "computed": 0.278, "limit": 0.730, "status": "UnverifiedBasis" } },
+        { "id": "din4108-6.u-prime.roof", "before": { "computed": 0.183, "limit": 0.746, "status": "UnverifiedBasis" }, "after": { "computed": 0.223, "limit": 0.746, "status": "UnverifiedBasis" } },
+        { "id": "din4108-6.u-prime.floor-ground", "before": { "computed": 0.333, "limit": 0.935, "status": "UnverifiedBasis" }, "after": { "computed": 0.373, "limit": 0.935, "status": "UnverifiedBasis" } }
+      ],
+      "scene": { "reshaped": [], "failing": [], "condensationPlanes": 0, "says": { "id": "tb-eaves", "en": "ψ = 0.500 W/(m·K), length 20.0 m", "de": "ψ = 0,500 W/(m·K), Länge 20,0 m" } }
+    }
+  ]
+}

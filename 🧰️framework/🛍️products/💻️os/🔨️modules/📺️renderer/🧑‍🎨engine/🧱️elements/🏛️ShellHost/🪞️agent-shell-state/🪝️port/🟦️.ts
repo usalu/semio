@@ -15,6 +15,7 @@ import { acceptsEditorTargetV1 } from "./editor-targets.ts";
 import { AGENT_SHELL_TARGET_FAULT, executeAgentShellCommandV1, focusAgentWindowV1, projectShellStateV1, setAgentPanelPathV1, type AgentChromeV1, type AgentShellHostV1 } from "../🟦️.ts";
 import { sessionWindowInstances } from "../../../🛠️ShellHelpers/🔄️ui-refresh/🟦️.ts";
 import { spawnedWindowInstanceIdV1 } from "../../🪟️spawned-program/🟦️.ts";
+import { windowHostEventActionV1 } from "../../📨️window-invocation/🟦️.ts";
 
 export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
   const view = () => ({
@@ -175,12 +176,28 @@ export function useAgentShellPortV1(core: ShellCoreAfterPanelHosting): void {
       return true;
     },
     setExtraWindows: (windows) => {
-      const retired = core.extraWindowInstancesRef.current.filter((instance) => !windows.some((window) => window.id === instance.id)).map((instance) => instance.id);
-      core.extraWindowInstancesRef.current = windows;
-      if (retired.length > 0) core.dispatch({ type: "WINDOWS_RETIRED", windowIds: retired, programIds: [] });
-      core.dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: windows });
+      const previous = core.extraWindowInstancesRef.current;
+      const retired = previous.filter((instance) => !windows.some((window) => window.id === instance.id)).map((instance) => instance.id);
       const session = core.sessionRef.current;
-      if (session) void core.refreshUi(session, { kind: "full" }, windows).catch((error: unknown) => core.reportRefreshFault(session.pluginId, error));
+      const commit = () => {
+        core.extraWindowInstancesRef.current = windows;
+        if (retired.length > 0) core.dispatch({ type: "WINDOWS_RETIRED", windowIds: retired, programIds: [] });
+        core.dispatch({ type: "SET_EXTRA_WINDOW_INSTANCES", value: windows });
+        const current = core.sessionRef.current;
+        if (current) void core.refreshUi(current, { kind: "full" }, windows).catch((error: unknown) => core.reportRefreshFault(current.pluginId, error));
+      };
+      const mounted = retired.filter(hasWindow);
+      if (!session || mounted.length === 0) {
+        commit();
+        return;
+      }
+      answer = Promise.all(mounted.map((id) => core.onActionStable(windowHostEventActionV1(session.app.controllerId, id, "retiring")))).then(() => {
+        const live = core.sessionRef.current;
+        if (live?.pluginId !== session.pluginId || live.instanceId !== session.instanceId || live.app.id !== session.app.id || core.extraWindowInstancesRef.current !== previous)
+          return AGENT_SHELL_TARGET_FAULT;
+        flushSync(commit);
+        return null;
+      }, () => AGENT_SHELL_TARGET_FAULT);
     },
     setTutorial: (tutorialId) => {
       if (tutorialId === null) core.stopTutorialRef.current();

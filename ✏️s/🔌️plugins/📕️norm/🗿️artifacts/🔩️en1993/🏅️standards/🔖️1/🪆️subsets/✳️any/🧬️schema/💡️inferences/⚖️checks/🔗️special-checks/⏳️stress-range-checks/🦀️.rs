@@ -60,8 +60,8 @@ pub fn check_stress_ranges(document: &En1993Snapshot, annex: AnnexChoice, scope:
             .annex(annex)
             .utilization(dimensionless(r.damage), dimensionless(1.0))
             .explanation(loc(
-                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa against k_s Δσ_C/γ_Mf={:.1} MPa (category {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} over {:.3e} cycles.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.0, r.raw / 1e6, r.design / 1e6, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
-                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa gegenüber k_s Δσ_C/γ_Mf={:.1} MPa (Kerbfall {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} bei {:.3e} Lastspielen.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.1, r.raw / 1e6, r.design / 1e6, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
+                &format!("σ_max={:.1} MPa, σ_min={:.1} MPa ({}): Δσ={:.1} MPa, γ_Ff k_f Δσ={:.1} MPa (k_f={:.2}) against k_s Δσ_C/γ_Mf={:.1} MPa (category {}, k_s={:.3}, γ_Mf={}); D=n/N_R={:.3} over {:.3e} cycles.", r.sigma_max / 1e6, r.sigma_min / 1e6, relief.0, r.raw / 1e6, r.design / 1e6, r.concentration, r.strength / r.gamma_mf / 1e6, detail.category, r.size_effect, r.gamma_mf, r.damage, s.cycles),
+                &format!("σ_max={} MPa, σ_min={} MPa ({}): Δσ={} MPa, γ_Ff k_f Δσ={} MPa (k_f={}) gegenüber k_s Δσ_C/γ_Mf={} MPa (Kerbfall {}, k_s={}, γ_Mf={}); D=n/N_R={} bei {} Lastspielen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.sigma_max / 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.sigma_min / 1e6)), relief.1, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.raw / 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.design / 1e6)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", r.concentration)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", r.strength / r.gamma_mf / 1e6)), detail.category, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", r.size_effect)), german(r.gamma_mf), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", r.damage)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", s.cycles))),
             ))
             .ndp(part_1_9::gamma_mf_id(detail.method, detail.consequence))
             .ndp_reads();
@@ -71,9 +71,10 @@ pub fn check_stress_ranges(document: &En1993Snapshot, annex: AnnexChoice, scope:
                 builder = builder.remedy(Remedy::one_of(SubjectRef::new(&detail.id, format!("fatigueDetails[id={}].category", detail.id), loc("Detail category", "Kerbfall")), options.clone(), loc(&format!("Improve the detail category to one of: {}.", options.join(", ")), &format!("Kerbfall verbessern auf eine von: {}.", options.join(", ")))));
             }
             if let Some(n_r) = fatigue_fire::endurance(r.design / 1e6, r.strength / r.gamma_mf / 1e6) {
-                builder = builder.remedy(Remedy::at_most(subject(s, "cycles", "Number of cycles", "Lastspielzahl"), dimensionless(s.cycles), dimensionless(n_r * 0.999), loc(&format!("Limit the design life to at most {:.3e} cycles.", n_r * 0.999), &format!("Nutzungsdauer auf höchstens {:.3e} Lastspiele begrenzen.", n_r * 0.999))));
+                builder = builder.remedy(Remedy::at_most(subject(s, "cycles", "Number of cycles", "Lastspielzahl"), dimensionless(s.cycles), dimensionless(n_r * 0.999), loc(&format!("Limit the design life to at most {:.3e} cycles.", n_r * 0.999), &format!("Nutzungsdauer auf höchstens {} Lastspiele begrenzen.", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3e}", n_r * 0.999))))));
             }
         }
-        report.push(builder.build());
+        report.push(forgotten_entries::open(builder, r.damage <= 1.0, &[forgotten_entries::fibre(s)]).build());
+        forgotten_entries::note_zero_actions(report, report.checks.len() - 1, document, &detail.member_id, |a| a.load_case_id == s.max_case_id || a.load_case_id == s.min_case_id);
     }
 }

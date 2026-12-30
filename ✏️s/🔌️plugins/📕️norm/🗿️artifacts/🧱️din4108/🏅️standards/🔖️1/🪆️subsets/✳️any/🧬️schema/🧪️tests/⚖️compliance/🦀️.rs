@@ -5,11 +5,14 @@ use semio_s_plugin_norm_compliance::CheckStatus;
 use semio_s_artifact_norm_din4108_editor::field_meta::din4108_field_meta;
 use semio_s_artifact_norm_din4108_inferences::evaluate;
 use semio_s_artifact_norm_din4108_io::text::snapshot::encode_din4108_dsl;
-use semio_s_artifact_norm_din4108_checks::{layer_resistance, part_2, part_3, part_4, part_6, part_7, total_resistance, u_value, F_RSI_MINIMUM, R_SE, R_SI_WALL};
-use semio_s_artifact_norm_din4108_model::{Din4108Snapshot, EnvelopeElement, LayerDocument, LayerSegment};
+use semio_s_artifact_norm_din4108_checks::{bb_2, layer_resistance, part_2, part_3, part_4, part_6, part_7, total_resistance, u_value, F_RSI_MINIMUM, R_SE, R_SI_WALL};
+use semio_s_artifact_norm_din4108_model::{Din4108Snapshot, EnvelopeElement, LayerDocument, LayerSegment, ThermalBridge};
 use semio_framework_value::FromValue;
 use semio_framework_value::ToValue;
 use std::path::PathBuf;
+
+#[path = "➖️extreme-numbers/🦀️.rs"]
+mod extreme_numbers;
 
 fn family_any_dir() -> PathBuf {
     fixture_path!("../../🏅️standards/🔖️1/🪆️subsets/✳️any")
@@ -37,10 +40,11 @@ async fn table3_r_min_and_f_rsi_for_wall() {
     let snap = Din4108Snapshot::compliant_etics_dwelling();
     let wall = snap.elements.iter().find(|e| e.id == "wall-north").unwrap();
     let check = part_2::check_minimum_r(wall, &snap.usage, snap.t_int_c);
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+    assert!((check.utilization - 1.2 / check.computed.value).abs() < 1e-12);
     let frsi = part_2::check_f_rsi(wall, snap.t_int_c, snap.rh_int);
     assert!(frsi.computed.value >= F_RSI_MINIMUM - 1e-9);
-    assert_eq!(frsi.status, CheckStatus::Pass);
+    assert_eq!(frsi.status, CheckStatus::UnverifiedBasis);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -66,23 +70,37 @@ async fn summer_heat_s_vorh_includes_orientation_and_inclination() {
     let snap = Din4108Snapshot::compliant_etics_dwelling();
     let zone = &snap.zones[0];
     let s = part_2::s_vorhanden(zone);
-    assert!((s - 0.04075).abs() < 1e-6, "s={s}");
-    let table = part_2::s_x_climate_construction_night('B', "heavy", "moderate");
-    assert!((table - 0.10).abs() < 1e-12);
-    let s_zul = part_2::s_zul_full('B', "heavy", "moderate", false, false);
-    assert!((s_zul - table).abs() < 1e-12);
-    let with_extras = part_2::s_zul_full('B', "heavy", "moderate", true, true);
-    assert!((with_extras - (table + 0.03 + 0.04)).abs() < 1e-12);
+    assert!((s - 0.0425).abs() < 1e-12, "s={s}");
+    let table = part_2::s_x_climate_construction_night('B', "heavy", "moderate").expect("Table 8 value");
+    assert!((table - 0.113).abs() < 1e-12);
+    let shares = part_2::WindowShares::of(zone, &[]);
+    assert_eq!(shares, part_2::WindowShares { floor: 0.15, inclined: 0.0, north: 0.0 });
+    let s_zul = part_2::s_zul_residential('B', "heavy", "moderate", false, &shares).expect("S_zul");
+    assert!((s_zul - 0.13835).abs() < 1e-12, "s_zul={s_zul}");
+    let turned = part_2::WindowShares { floor: 0.5, inclined: 0.5, north: 0.25 };
+    let corrected = part_2::s_zul_residential('B', "heavy", "moderate", true, &turned).expect("S_zul");
+    assert!((corrected - (table + 0.03 + 0.06 - 0.1155 - 0.0175 + 0.025)).abs() < 1e-12, "corrected={corrected}");
     let check = part_2::check_summer_heat(zone, semio_s_plugin_norm_compliance::ClimateZoneDe::Zone2, &snap.elements, &snap.usage);
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+    assert!((check.utilization - 0.0425 / 0.13835).abs() < 1e-9, "util={}", check.utilization);
 }
 
 #[semio_framework_async_macros::async_test]
 async fn airtightness_n50_limits() {
     assert!((part_7::n50_limit(true) - 1.5).abs() < 1e-12);
     assert!((part_7::n50_limit(false) - 3.0).abs() < 1e-12);
-    assert_eq!(part_7::check_airtightness(4.5, false).status, CheckStatus::Fail);
-    assert_eq!(part_7::check_airtightness(1.5, true).status, CheckStatus::Pass);
+    for (n50, ventilation, large, expected) in [
+        (2.0, true, false, CheckStatus::Fail),
+        (2.0, false, false, CheckStatus::UnverifiedBasis),
+        (2.0, true, true, CheckStatus::UnverifiedBasis),
+        (1.5, true, false, CheckStatus::UnverifiedBasis),
+        (3.0, false, false, CheckStatus::UnverifiedBasis),
+        (3.01, false, false, CheckStatus::Fail),
+        (-1.0, true, true, CheckStatus::Fail),
+        (f64::NAN, false, false, CheckStatus::Fail),
+    ] {
+        assert_eq!(part_7::check_airtightness(n50, ventilation, large).status, expected, "n50 {n50}, ventilation {ventilation}, judged by its envelope area {large}");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -99,9 +117,12 @@ async fn table3_light_construction_and_frame_kinds() {
     assert!((heavy_wall - 1.2).abs() < 1e-12, "heavy={heavy_wall}");
     let low_temp = part_2::table3_r_min("wall", "exterior", "nonResidential", 15.0, 450.0);
     assert!((low_temp - 0.55).abs() < 1e-12, "low_temp={low_temp}");
-    assert!((part_2::table3_r_min("frameOpaque", "exterior", "residential", 20.0, 450.0) - 1.0).abs() < 1e-12);
-    assert!((part_2::table3_r_min("frameOpaque", "exterior", "residential", 20.0, 80.0) - 1.4).abs() < 1e-12);
+    assert!((part_2::table3_r_min("frameOpaque", "exterior", "residential", 20.0, 450.0) - 1.2).abs() < 1e-12);
+    assert!((part_2::table3_r_min("frameOpaque", "exterior", "residential", 20.0, 80.0) - 1.2).abs() < 1e-12);
     assert!((part_2::table3_r_min("rollerShutterBox", "exterior", "residential", 20.0, 450.0) - 1.0).abs() < 1e-12);
+    for (kind, adjacent, indoor, mass, expected) in [("wall", "unheated", 20.0, 450.0, 1.2), ("wall", "exterior", 15.0, 60.0, 1.75), ("roof", "exterior", 15.0, 450.0, 1.2), ("floor", "exterior", 20.0, 450.0, 1.75), ("floor", "garage", 20.0, 450.0, 1.75), ("floor", "unheated", 20.0, 450.0, 1.75), ("floor", "", 20.0, 450.0, 1.75), ("floor", "cellar", 20.0, 450.0, 0.9), ("floor", "cellar", 20.0, 60.0, 1.75), ("wall", "garage", 20.0, 450.0, 1.2), ("floor", "ground", 20.0, 60.0, 1.75), ("floor", "ground", 15.0, 450.0, 0.9)] {
+        assert!((part_2::table3_r_min(kind, adjacent, "nonResidential", indoor, mass) - expected).abs() < 1e-12, "{kind} {adjacent} {indoor} °C {mass} kg/m²");
+    }
     let layers = vec![
         LayerDocument { id: "wood".into(), material_id: "softwood".into(), thickness_m: 0.12, lambda: 0.13, mu: 50.0, density: 500.0, application_type: String::new(), compressive_class: String::new(), water_class: String::new(), tensile_class: String::new(), acoustic_class: String::new(), segments: vec![] },
         LayerDocument { id: "wool".into(), material_id: "mineral_wool".into(), thickness_m: 0.01, lambda: 0.035, mu: 1.0, density: 30.0, application_type: String::new(), compressive_class: String::new(), water_class: String::new(), tensile_class: String::new(), acoustic_class: String::new(), segments: vec![] },
@@ -125,7 +146,29 @@ async fn table3_light_construction_and_frame_kinds() {
     assert_eq!(part_2::check_minimum_r(&el, "residential", 20.0).status, CheckStatus::Fail);
     el.layers[1].thickness_m = 0.08;
     let pass = part_2::check_minimum_r(&el, "residential", 20.0);
-    assert_eq!(pass.status, CheckStatus::Pass, "util={}", pass.utilization);
+    assert_eq!(pass.status, CheckStatus::UnverifiedBasis, "util={}", pass.utilization);
+    assert!(pass.utilization <= 1.0);
+}
+
+#[semio_framework_async_macros::async_test]
+async fn the_demo_rows_are_complete_and_wait_only_for_confirmed_norm_values() {
+    let report = evaluate(&Din4108Snapshot::compliant_etics_dwelling());
+    let row = |id: &str| report.checks.iter().find(|check| check.id == id).unwrap_or_else(|| panic!("{id} is missing"));
+    for direction in ["pressurisation", "depressurisation"] {
+        assert_eq!(row(&format!("gmodg.26.g26-01.{direction}.pressure-building")).status, CheckStatus::Pass, "{direction}");
+    }
+    for (id, utilisation, open) in [
+        ("din4108-2.frsi.wall-north", 0.740053526, "ndp.din4108-2.mould.f_rsi_min"),
+        ("din4108-2.summer.zone-living", 0.307191905, "ndp.din4108-2.summer.s-x.b.heavy.night"),
+        ("din4108-2.table3.wall-north", 0.277190452, "ndp.din4108-2.table3.wall-exterior.heavy"),
+        ("din4108-bb2.delta-u", 0.320000000, "ndp.din4108-bb2.delta-u.category-a"),
+    ] {
+        let check = row(id);
+        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
+        assert!((check.utilization - utilisation).abs() < 1e-6, "{id}: {}", check.utilization);
+        assert!(check.explanation.en.contains(open), "{id}: {}", check.explanation.en);
+        assert!(check.remedies.is_empty(), "{id} still asks for an entry");
+    }
 }
 
 #[semio_framework_async_macros::async_test]
@@ -158,7 +201,8 @@ async fn iso6946_67_timber_stud_upper_lower_bound_matches_hand_calc() {
     let timber = snap.elements.iter().find(|e| e.id == "wall-timber-east").expect("timber wall");
     let check = part_6::check_u_value(timber, &snap.usage, snap.t_int_c);
     assert_eq!(check.clause.section.as_str(), "6.7");
-    assert_eq!(check.status, CheckStatus::Pass);
+    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
+    assert!(check.utilization < 1.0);
 }
 
 #[semio_framework_async_macros::async_test]
@@ -326,16 +370,19 @@ async fn remedy_law_insulation_thickness_fixes_min_r() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn remedy_law_airtightness_n50_fixes_n50() {
-    let mut snap = Din4108Snapshot::failing_thin_insulation();
+async fn remedy_law_a_repeated_measurement_at_the_limit_fixes_the_pressure_case() {
+    let mut snap = Din4108Snapshot::compliant_etics_dwelling();
+    let case = snap.cases.iter_mut().find(|case| case.id == "pressure-building").expect("pressure case");
+    case.numbers.iter_mut().find(|number| number.id == "test_depressurisation").expect("measured airflow").value = 460.0;
+    let volume = case.numbers.iter().find(|number| number.id == "test_volume").expect("volume").value;
     let report = evaluate(&snap);
-    let fail = report.failing().find(|c| c.id == "din4108-7.n50").expect("n50 fail");
-    let remedy = fail.remedies.iter().find(|r| r.applicable).expect("n50 remedy");
-    assert_eq!(remedy.target.path, "airtightnessN50");
-    apply_numeric_remedy(&mut snap, &remedy.target.path, remedy.required.value);
+    let fail = report.failing().find(|c| c.id == "gmodg.26.g26-01.depressurisation.pressure-building").expect("pressure case fail");
+    let remedy = fail.remedies.first().expect("pressure remedy");
+    assert!(!remedy.applicable, "a measured airflow is measured again, never overwritten by a remedy");
+    apply_numeric_remedy(&mut snap, &remedy.target.path, remedy.required.value * volume);
     let after = evaluate(&snap);
     let again = after.checks.iter().find(|c| c.id == fail.id).unwrap();
-    assert_eq!(again.status, CheckStatus::Pass, "n50 remedy must flip to Pass");
+    assert_eq!(again.status, CheckStatus::Pass, "a measurement at the limit must pass");
 }
 
 #[semio_framework_async_macros::async_test]
@@ -452,7 +499,12 @@ fn vapour_stressed(snap: &Din4108Snapshot) -> Din4108Snapshot {
 }
 
 fn is_layer_mu_leaf(path: &str) -> bool {
-    path.contains(".layers[") && path.ends_with(".mu") && !path.contains(".segments[")
+    path.contains(".layers[") && path.ends_with(".mu")
+}
+
+/// 🪵️ The vapour resistance entered for a layer with segments counts for nothing, because every section takes that of its segment.
+fn is_mu_replaced_by_segments(snap: &Din4108Snapshot, path: &str) -> bool {
+    snap.elements.iter().any(|element| element.layers.iter().any(|layer| !layer.segments.is_empty() && path == format!("elements[id={}].layers[id={}].mu", element.id, layer.id)))
 }
 
 /// 🧭️ The azimuth of an opaque element places it in the 3D scene only; DIN 4108-2 reads it for transparent elements (solar entry).
@@ -463,62 +515,71 @@ fn is_opaque_orientation_leaf(snap: &Din4108Snapshot, path: &str) -> bool {
     snap.elements.iter().find(|element| element.id == id).is_some_and(|element| element.kind != "window" && element.kind != "door")
 }
 
+/// 💧️ The vapour resistance of a layer decides only where the element adjoins the outside air, because the period method of DIN 4108-3 covers no other element.
+fn is_layer_mu_outside_the_period_method(snap: &Din4108Snapshot, path: &str) -> bool {
+    is_layer_mu_leaf(path) && snap.elements.iter().any(|element| element.adjacent != "exterior" && path.starts_with(&format!("elements[id={}].", element.id)))
+}
+
+/// 🏷️ The property classes of DIN 4108-10 are named in a row that stays open, because their minimums are not read in print.
+fn is_class_leaf(path: &str) -> bool {
+    path.contains(".layers[") && path.ends_with("Class")
+}
+
+fn class_texts(report: &semio_s_plugin_norm_compliance::CheckReport) -> Vec<(String, String, String)> {
+    report.checks.iter().filter(|check| check.id.starts_with("din4108-10.")).map(|check| (check.id.clone(), check.explanation.en.clone(), check.explanation.de.clone())).collect()
+}
+
+/// 🏷️ The names a case shows to the reader decide no check.
+fn is_case_label_leaf(path: &str) -> bool {
+    path.starts_with("cases[") && (path.ends_with(".labelEn") || path.ends_with(".labelDe"))
+}
+
 fn is_exempt_entity_id_leaf(path: &str) -> bool {
     let leaf = path.rsplit('.').next().unwrap_or(path);
     leaf == "id" || leaf.starts_with("id]")
 }
 
-fn perturb_json_leaf(value: &mut serde_json::Value, path: &str) -> bool {
-    let wild = meta_path_for_leaf(path);
-    let meta = din4108_field_meta(&wild).or_else(|| din4108_field_meta(path));
-    let segs: Vec<&str> = path.split('.').collect();
-    fn navigate<'a>(v: &'a mut serde_json::Value, segs: &[&str]) -> Option<&'a mut serde_json::Value> {
-        if segs.is_empty() {
-            return Some(v);
-        }
-        let head = segs[0];
-        if let Some(bracket) = head.find('[') {
-            let key = &head[..bracket];
-            let inside = head[bracket + 1..].trim_end_matches(']');
-            let arr = v.get_mut(key)?.as_array_mut()?;
-            let child = if let Some(id) = inside.strip_prefix("id=") {
-                arr.iter_mut().find(|x| x.get("id").and_then(|y| y.as_str()) == Some(id))?
-            } else {
-                let idx: usize = inside.parse().ok()?;
-                arr.get_mut(idx)?
-            };
-            navigate(child, &segs[1..])
-        } else {
-            navigate(v.get_mut(head)?, &segs[1..])
-        }
-    }
-    let Some(target) = navigate(value, &segs) else {
-        return false;
+fn leaf_mut<'a>(value: &'a mut serde_json::Value, segments: &[&str]) -> Option<&'a mut serde_json::Value> {
+    let Some((head, rest)) = segments.split_first() else { return Some(value) };
+    let Some((key, selector)) = head.split_once('[') else { return leaf_mut(value.get_mut(*head)?, rest) };
+    let selector = selector.trim_end_matches(']');
+    let rows = value.get_mut(key)?.as_array_mut()?;
+    let row = match selector.strip_prefix("id=") {
+        Some(id) => rows.iter_mut().find(|row| row.get("id").and_then(|known| known.as_str()) == Some(id))?,
+        None => rows.get_mut(selector.parse::<usize>().ok()?)?,
     };
-    match target {
-        serde_json::Value::Bool(b) => {
-            *b = !*b;
-            true
+    leaf_mut(row, rest)
+}
+
+/// 🎲️ The document with every other value the leaf at `path` can be given: all other choices, the opposite flag, a number a tenth larger, for a vapour resistance and a density also a tenth and the tenfold and hundredfold (a layer with s_d below 0.1 m and the lower of two masses hide small changes), and for an inclination also 0°, 45° and 90°.
+fn perturbed(document: &serde_json::Value, path: &str) -> Vec<serde_json::Value> {
+    let segments: Vec<&str> = path.split('.').collect();
+    let mut root = document.clone();
+    let Some(leaf) = leaf_mut(&mut root, &segments).map(|leaf| leaf.clone()) else { return Vec::new() };
+    let others: Vec<serde_json::Value> = match &leaf {
+        serde_json::Value::Bool(flag) => vec![serde_json::json!(!flag)],
+        serde_json::Value::Number(number) => {
+            let number = number.as_f64().unwrap_or(0.0);
+            let changed = if number.abs() < f64::EPSILON { 1.0 } else { number * 1.10 };
+            let angles: &[f64] = if path.ends_with(".inclinationDeg") { &[0.0, 45.0, 90.0] } else { &[] };
+            let factors: &[f64] = if path.ends_with(".mu") || path.ends_with(".density") { &[0.1, 10.0, 100.0] } else { &[] };
+            std::iter::once(changed).chain(angles.iter().copied()).chain(factors.iter().map(|factor| number * factor)).map(|value| serde_json::json!(value)).collect()
         }
-        serde_json::Value::Number(n) => {
-            let x = n.as_f64().unwrap_or(0.0);
-            *target = serde_json::json!(if (x - 0.0).abs() < f64::EPSILON { 1.0 } else { x * 1.10 });
-            true
+        serde_json::Value::String(text) => {
+            let wild = meta_path_for_leaf(path);
+            let choices = din4108_field_meta(&wild).or_else(|| din4108_field_meta(path)).and_then(|meta| meta.choices());
+            choices.map_or_else(|| vec![serde_json::json!(format!("{text}-x"))], |choices| choices.iter().filter(|choice| choice.value != text.as_str()).map(|choice| serde_json::json!(choice.value)).collect())
         }
-        serde_json::Value::String(s) => {
-            if let Some(m) = meta {
-                if let Some(choices) = m.choices() {
-                    if let Some(alt) = choices.iter().map(|c| c.value).find(|v| *v != s.as_str()) {
-                        *s = alt.to_string();
-                        return true;
-                    }
-                }
-            }
-            s.push_str("-x");
-            true
-        }
-        _ => false,
-    }
+        _ => Vec::new(),
+    };
+    others
+        .into_iter()
+        .map(|value| {
+            let mut changed = document.clone();
+            *leaf_mut(&mut changed, &segments).expect("the leaf was found before") = value;
+            changed
+        })
+        .collect()
 }
 
 #[semio_framework_async_macros::async_test]
@@ -535,7 +596,7 @@ async fn every_editable_leaf_perturbation_changes_some_check_on_default_snapshot
         collect_leaf_paths(&root, "", &mut paths);
         let mut failures = Vec::new();
         for path in &paths {
-            if is_exempt_entity_id_leaf(path) || is_opaque_orientation_leaf(&snap, path) {
+            if is_exempt_entity_id_leaf(path) || is_opaque_orientation_leaf(&snap, path) || is_layer_mu_outside_the_period_method(&snap, path) || is_mu_replaced_by_segments(&snap, path) || is_case_label_leaf(path) {
                 continue;
             }
             let (base, base_sig) = if is_layer_mu_leaf(path) { (&stressed, &stressed_sig) } else { (&snap, &baseline_sig) };
@@ -543,21 +604,19 @@ async fn every_editable_leaf_perturbation_changes_some_check_on_default_snapshot
             if din4108_field_meta(&wild).is_none() && din4108_field_meta(path).is_none() {
                 continue;
             }
-            let mut json = serde_json::to_value(base).expect("json");
-            if !perturb_json_leaf(&mut json, path) {
-                continue;
-            }
-            let Ok(clone) = serde_json::from_value::<Din4108Snapshot>(json) else {
-                continue;
-            };
-            let report = evaluate(&clone);
-            if check_signature(&report) == *base_sig {
+            let documents: Vec<Din4108Snapshot> = perturbed(&serde_json::to_value(base).expect("json"), path).into_iter().filter_map(|json| serde_json::from_value(json).ok()).collect();
+            let named = is_class_leaf(path).then(|| class_texts(&evaluate(base)));
+            let changes = documents.iter().any(|document| {
+                let report = evaluate(document);
+                check_signature(&report) != *base_sig || named.as_ref().is_some_and(|texts| class_texts(&report) != *texts)
+            });
+            if !documents.is_empty() && !changes {
                 failures.push(path.clone());
             }
         }
         assert!(
             failures.is_empty(),
-            "{label}: editable leaves with no check status/computed change after perturbation: {failures:?}"
+            "{label}: editable leaves no value of which changes a check: {failures:?}"
         );
     }
 }
@@ -642,7 +701,7 @@ async fn oracle_manifest_fixture_coverage_counts_every_catalog_scenario() {
 }
 
 #[semio_framework_async_macros::async_test]
-async fn din4108_10_property_classes_affect_status_or_utilization() {
+async fn din4108_10_property_classes_are_named_and_stay_open() {
     let base = Din4108Snapshot::compliant_etics_dwelling();
     let before = evaluate(&base);
     let eps_path = |field: &str| {
@@ -658,11 +717,11 @@ async fn din4108_10_property_classes_affect_status_or_utilization() {
     };
     for field in ["water", "tensile", "acoustic"] {
         let after = evaluate(&eps_path(field));
-        assert_ne!(
-            check_signature(&before),
-            check_signature(&after),
-            "{field} class perturbation must change status/computed/limit/utilization"
-        );
+        assert_ne!(class_texts(&before), class_texts(&after), "the open row names the {field} class");
+        for report in [&before, &after] {
+            let row = report.checks.iter().find(|check| check.id == "din4108-10.app.wall-north.eps").expect("application row");
+            assert_eq!(row.status, CheckStatus::UnverifiedBasis, "a {field} class whose minimum is not read in print is no verdict");
+        }
     }
 }
 
@@ -755,7 +814,13 @@ fn catalogue_design_lambda_matches_evaluated_limit() {
     let li = element.layers.iter().position(|l| l.material_id == "eps").unwrap();
     let check = part_4::check_design_lambda(element, li);
     assert!((check.limit.value - cell).abs() < 1e-12, "evaluated λ limit {} vs catalogue const {}", check.limit.value, cell);
-    assert!(part_4::DESIGN_LAMBDA_ROWS.iter().any(|(id, v)| *id == "eps" && (*v - cell).abs() < 1e-12));
+    assert!(part_4::DESIGN_LAMBDA_MATERIALS.contains(&"eps"));
+    assert_eq!(check.ndps(), &["ndp.din4108-4.lambda.eps"]);
+}
+
+/// ⚖️ Whether a check still asks for a remedy: it fails, or its derived comparison is exceeded.
+fn asks_for_a_remedy(check: &semio_s_plugin_norm_compliance::CheckResult) -> bool {
+    check.status == CheckStatus::Fail || (check.status == CheckStatus::UnverifiedBasis && check.utilization > 1.0)
 }
 
 fn assert_fail_has_clearing_remedy(snap: &Din4108Snapshot, check_id: &str) {
@@ -765,7 +830,7 @@ fn assert_fail_has_clearing_remedy(snap: &Din4108Snapshot, check_id: &str) {
         .iter()
         .find(|c| c.id == check_id)
         .unwrap_or_else(|| panic!("missing check {check_id}"));
-    if check.status != CheckStatus::Fail {
+    if !asks_for_a_remedy(check) {
         return;
     }
     assert!(
@@ -798,7 +863,7 @@ fn assert_fail_has_clearing_remedy(snap: &Din4108Snapshot, check_id: &str) {
                 cleared = true;
                 break;
             }
-            Some(updated) if updated.status != CheckStatus::Fail => {
+            Some(updated) if !asks_for_a_remedy(updated) => {
                 cleared = true;
                 break;
             }
@@ -819,7 +884,7 @@ fn assert_fail_has_clearing_remedy(snap: &Din4108Snapshot, check_id: &str) {
                 let after = evaluate(&fixed);
                 match after.checks.iter().find(|c| c.id == check_id) {
                     None => cleared = true,
-                    Some(updated) if updated.status != CheckStatus::Fail => cleared = true,
+                    Some(updated) if !asks_for_a_remedy(updated) => cleared = true,
                     _ => {}
                 }
             }
@@ -842,7 +907,7 @@ async fn zone_ht_flip_leaves_u_prime_and_targets_with_clearing_remedies() {
         .iter()
         .find(|c| c.id == ht_id)
         .expect("zone-ht check");
-    assert_eq!(ht.status, CheckStatus::Fail, "fixture must fail zone-ht");
+    assert!(ht.status == CheckStatus::UnverifiedBasis && ht.utilization > 1.0, "the exceeded zone comparison is unverified, not failed");
     let applicables: Vec<usize> = ht
         .remedies
         .iter()
@@ -896,18 +961,17 @@ async fn failing_thin_u_prime_option0_clears_wall_north() {
     let report = evaluate(&snap);
     let id = "din4108-6.u-prime.wall-north";
     let check = report.checks.iter().find(|c| c.id == id).expect("u-prime");
-    assert_eq!(check.status, CheckStatus::Fail, "fixture must fail u-prime");
-    assert!(!check.remedies.is_empty(), "Fail must carry remedies");
+    assert!(check.status == CheckStatus::UnverifiedBasis && check.utilization > 1.0, "the exceeded U′ comparison is unverified, not failed");
+    assert!(!check.remedies.is_empty(), "an exceeded comparison must carry remedies");
     assert!(check.remedies[0].applicable, "remedy[0] must be applicable");
     let mut tree = semio_framework_value::ToValue::to_value(&snap);
     semio_s_plugin_norm_app_surface::apply_remedy_edit(&report, id, 0, 0, &mut tree).expect("apply remedy[0] option 0");
     let fixed: Din4108Snapshot = semio_framework_value::FromValue::from_value(tree).expect("decode after remedy[0]");
     let after = evaluate(&fixed);
     let updated = after.checks.iter().find(|c| c.id == id).expect("u-prime after");
-    assert_ne!(
-        updated.status,
-        CheckStatus::Fail,
-        "remedy[0] must clear Fail (util was {:.10}, still {:.10})",
+    assert!(
+        !asks_for_a_remedy(updated),
+        "remedy[0] must clear the comparison (util was {:.10}, still {:.10})",
         check.utilization,
         updated.utilization
     );
@@ -925,6 +989,6 @@ fn flat_thermal_bridge_rate_uses_the_worst_documented_category() {
             bb2_type: category.to_owned(),
         }).collect();
         let expected = row[2].parse::<f64>().unwrap();
-        assert_eq!(bb2::delta_u_wb_limit(&bridges, row[1] == "true"), expected, "{line}");
+        assert_eq!(bb_2::delta_u_wb_limit(&bridges, row[1] == "true"), expected, "{line}");
     }
 }

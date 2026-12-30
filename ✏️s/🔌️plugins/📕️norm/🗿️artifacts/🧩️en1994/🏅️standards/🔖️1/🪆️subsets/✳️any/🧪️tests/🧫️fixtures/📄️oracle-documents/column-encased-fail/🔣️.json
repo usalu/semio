@@ -214,6 +214,18 @@
           "deltaTauKPa": 0.0,
           "xM": 0.0,
           "yM": 0.0
+        },
+        {
+          "id": "Q-constr",
+          "kind": "construction",
+          "category": "construction_load",
+          "stage": "construction",
+          "qAreaPa": 1000.0,
+          "fKN": 0.0,
+          "deltaSigmaKPa": 0.0,
+          "deltaTauKPa": 0.0,
+          "xM": 0.0,
+          "yM": 0.0
         }
       ]
     }

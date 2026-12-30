@@ -1,0 +1,11 @@
+# Logical plus mounted
+
+The shared TypeScript key interpretation now names logical `+` as `plus`, consumed by the React app matcher, owned hotkey matcher and settings capture. The native/WGPU matcher and capture use the equivalent token; the PDF Zoom In row now declares `mod+=,mod+plus,mod+shift+plus`. The original exact Shift/Alt/accelerator checks and editable guards are retained. Captured plus overrides use the canonical string and survive the existing storage round trip. The common shortcut formatter displays a plus glyph.
+
+Physical layout is not available in the existing cross-platform input contract. To avoid a false new announcement, `ariaKeyshortcutsText` omits any new `plus` alternative rather than asserting which physical key produces it. It keeps existing non-plus alternatives and previous behavior; for PDF that leaves the existing `Control+=` or `Meta+=` projection. A layout-aware truthful projection and real AT/keyboard observation remain future work; this change does not claim that logical `shift+plus` identifies US Equal.
+
+Before the batch, the exact Rel47 log still showed `Waiting to submit the release` and the process scan found no Rel47 lean builder or matching focused native compiler (20261228T175751487Z-50070-v4cjqe). The seven source paths are printed in that run. Red actual-source TS tests: 20261228T175702913Z-47938-o5qe2z. Green actual matcher, capture, persistence, editable guard and ARIA tests: 20261228T175758344Z-50409-s6mbk3, 3 tests/33 assertions. Pinned rustc 1.99.0-nightly compiled the extracted **mounted** native matcher/capture function bodies and passed 13 vectors and Apple/capture checks in 20261228T175823577Z-51407-x4zjmt. The compiler's two visibility warnings come from the detached modifier stub. The independent SQLite 13-vector model passed 20261228T174908279Z-25960-3o9921.
+
+The Rust probe supplies stand-in types and models editable suppression; it is not an integrated native event test. No browser, whole Cargo build, native WGPU runtime, physical keyboard or assistive technology was exercised. The source batch is settled for the release owner. No dependency or lockfile was changed.
+
+The reusable TS extraction probe was updated after the mount and passed the same 13 vectors in 20261228T175920543Z-53793-7t788v.

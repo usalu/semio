@@ -23,7 +23,7 @@ fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_i
         .name("drawing-canvas-window-ownership-law".into())
         .stack_size(64 * 1024 * 1024)
         .spawn(|| block_on_drawing_windows(async {
-            use semio_s_artifact_draw_drawing_editor_commands::{engagement_input, set_camera};
+            use semio_s_artifact_draw_drawing_editor_commands::{add_layer, canvas_viewport, engagement_input, set_camera};
             use semio_s_artifact_draw_drawing::editor_manifest::create_drawing_app;
             use semio_s_artifact_draw_drawing_editor::{DrawingCommand, DrawingPlayApp};
             use semio_plugin::{artifact_app_laws, ActionMeta, App, EditorApp, PluginApp, VcsArtifactApp, ViewModel, ViewWindowInstance, WindowConfigOwner};
@@ -71,7 +71,22 @@ fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_i
                 let next = dispatch(&mut app, DrawingCommand::EngagementInput(engagement_input::EngagementInput { value: "Layer A".into() }), &left, scope.cx()).await?;
                 lanes.0 += next.0;
                 lanes.1 += next.1;
-                if lanes != (2, 1) { return Err(format!("Drawing exact-window lane count changed: {lanes:?}")); }
+                let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🔬️window/🔣️.json")).map_err(|error| error.to_string())?;
+                let measurement: semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::transient::DrawingCanvasViewportMeasurement =
+                    semio_framework_pack_json::from_json_str(&fixture["nextTransient"]["viewportMeasurement"].to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject)
+                        .map_err(|error| error.to_string())?;
+                let measure = |sequence, dpr| DrawingCommand::CanvasViewport(canvas_viewport::CanvasViewport {
+                    sequence, viewport: Some(canvas_viewport::DrawingCanvasViewportMeasurement { css_width: measurement.css_width, css_height: measurement.css_height, dpr }),
+                });
+                let withdraw = |sequence| DrawingCommand::CanvasViewport(canvas_viewport::CanvasViewport { sequence, viewport: None });
+                for (context, dpr) in [(&left, measurement.dpr), (&right, 1.0)] {
+                    let next = dispatch(&mut app, measure(1, dpr), context, scope.cx()).await?;
+                    if next != (0, 1) { return Err(format!("Viewport measurement changed unexpected lanes: {next:?}")); }
+                    lanes.1 += next.1;
+                }
+                let duplicate = dispatch(&mut app, measure(1, measurement.dpr), &left, scope.cx()).await?;
+                if duplicate != (0, 0) { return Err("Duplicate viewport measurement wrote a new lane".into()); }
+                if lanes != (2, 3) { return Err(format!("Drawing exact-window lane count changed: {lanes:?}")); }
                 let left_scene = scene(&mut app, &left, scope.cx()).await?;
                 let right_scene = scene(&mut app, &right, scope.cx()).await?;
                 if left_scene.framing.is_some() || right_scene.framing.is_some() { return Err("Stored navigation requested another initial fit".into()); }
@@ -84,8 +99,38 @@ fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_i
                 if transient.get::<DrawingCanvasWindowTransientOwner>().map(|value| value.engagement_input.as_str()) != Some("Layer A") {
                     return Err("Drawing engagement input did not reach the exact Canvas transient".into());
                 }
+                let attachment_generation = transient.document_generation();
+                let left_measurement = transient.get::<DrawingCanvasWindowTransientOwner>().and_then(|state| state.viewport_measurement);
+                let right_measurement = app.window_transient_snapshot(&right).map_err(|error| format!("{error:?}"))?
+                    .and_then(|owner| owner.get::<DrawingCanvasWindowTransientOwner>().and_then(|state| state.viewport_measurement));
+                if left_measurement != Some(measurement) || right_measurement.map(|value| value.dpr) != Some(1.0) {
+                    return Err("Draw viewport measurement crossed exact Canvas window partitions".into());
+                }
                 let document_after = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
                 if document_before.pack != document_after.pack || document_before.spr != document_after.spr { return Err("Drawing window publication changed document bytes".into()); }
+                dispatch(&mut app, DrawingCommand::AddLayer(add_layer::AddLayer { kind: "shape:rect".into() }), &left, scope.cx()).await?;
+                let edited = app.document_pack().await.map_err(|error| format!("{error:?}"))?;
+                if edited.pack == document_after.pack && edited.spr == document_after.spr {
+                    return Err("The viewport attachment fixture did not create an artifact revision".into());
+                }
+                let after_edit = app.window_transient_snapshot(&left).map_err(|error| format!("{error:?}"))?.ok_or("Drawing Canvas transient missing after edit")?;
+                if after_edit.document_generation() != attachment_generation
+                    || after_edit.get::<DrawingCanvasWindowTransientOwner>().and_then(|state| state.viewport_measurement) != Some(measurement) {
+                    return Err("An ordinary artifact edit lost the current pane viewport measurement".into());
+                }
+                if dispatch(&mut app, withdraw(3), &left, scope.cx()).await? != (0, 1) { return Err("Viewport withdrawal did not write the transient lane".into()); }
+                if dispatch(&mut app, measure(2, measurement.dpr), &left, scope.cx()).await? != (0, 0) { return Err("An older report restored a withdrawn viewport".into()); }
+                let withdrawn = app.window_transient_snapshot(&left).map_err(|error| format!("{error:?}"))?.ok_or("Missing withdrawn viewport owner")?;
+                if withdrawn.document_generation() != attachment_generation || withdrawn.get::<DrawingCanvasWindowTransientOwner>().and_then(|state| state.viewport_measurement).is_some() { return Err("Withdrawal changed its attachment or kept a viewport".into()); }
+                if dispatch(&mut app, measure(4, measurement.dpr), &left, scope.cx()).await? != (0, 1) { return Err("New viewport was not restored".into()); }
+                if dispatch(&mut app, withdraw(3), &left, scope.cx()).await? != (0, 0) { return Err("An older withdrawal removed a newer viewport".into()); }
+                if dispatch(&mut app, measure(5, measurement.dpr), &left, scope.cx()).await? != (0, 1) { return Err("An equal newer measurement did not advance its fence".into()); }
+                if dispatch(&mut app, withdraw(5), &left, scope.cx()).await? != (0, 0) { return Err("A duplicate sequence changed the viewport".into()); }
+                if dispatch(&mut app, withdraw(6), &left, scope.cx()).await? != (0, 1) { return Err("A newer withdrawal did not clear the viewport".into()); }
+                if dispatch(&mut app, withdraw(7), &left, scope.cx()).await? != (0, 1) { return Err("An equal newer withdrawal did not advance its fence".into()); }
+                if dispatch(&mut app, withdraw(7), &left, scope.cx()).await? != (0, 0) { return Err("A duplicate withdrawal wrote a new lane".into()); }
+                let right_after = app.window_transient_snapshot(&right).map_err(|error| format!("{error:?}"))?.and_then(|owner| owner.get::<DrawingCanvasWindowTransientOwner>().and_then(|state| state.viewport_measurement));
+                if right_after.map(|value| value.dpr) != Some(1.0) { return Err("Withdrawal touched a different Canvas pane".into()); }
                 let packs = app.window_config_packs().await.map_err(|error| format!("{error:?}"))?;
                 semio_plugin::artifact_app_laws::load_document(&mut app, &document_before, &mut semio_plugin::artifact_app_laws::fixture_identity(), scope.cx()).await.map_err(|error| format!("{error:?}"))?;
                 let cleared = app.window_transient_snapshot(&left).map_err(|error| format!("{error:?}"))?.ok_or("Drawing Canvas transient owner missing after reload")?;
@@ -106,6 +151,11 @@ fn drawing_canvas_window_ownership_runtime_isolates_reloads_and_restores_exact_i
                 if addressed(&stale, DrawingCanvasWindowConfig::default()).is_ok() { return Err("Drawing accepted stale window identity".into()); }
                 let wrong = view.for_window_instance("drawing-properties").unwrap();
                 if addressed(&wrong, DrawingCanvasWindowConfig::default()).is_ok() { return Err("Drawing accepted a non-Canvas window identity".into()); }
+                for view in [&stale, &wrong] {
+                    if semio_s_artifact_draw_drawing_editor_tool::modes::edit::windows::canvas::transient::addressed(view, DrawingCanvasWindowTransient::default()).is_ok() {
+                        return Err("Drawing viewport lane accepted an absent or wrong-kind pane".into());
+                    }
+                }
                 Ok(())
             }
             .await;

@@ -51,6 +51,10 @@ fn percent_and_quantities_use_the_locale_decimal_separator() {
     assert_eq!(utilisation_percent_text(0.64, Locale::En), "64 %");
     assert_eq!(utilisation_percent_text(0.056, Locale::En), "5.6 %");
     assert_eq!(utilisation_percent_text(0.056, Locale::De), "5,6 %");
+    assert_eq!(utilisation_percent_text(1.0e6, Locale::De), "> 9999 %");
+    for (ratio, shown) in [(1.0, "100 %"), (1.0 + 1e-12, "100 %"), (1.0001, "100,1 %"), (1.004, "100,4 %"), (1.0049, "100,5 %"), (1.006, "101 %"), (0.996, "100 %")] {
+        assert_eq!(utilisation_percent_text(ratio, Locale::De), shown, "{ratio}");
+    }
     assert_eq!(quantity_text(&Quantity::length_m(0.0123), Locale::En), "12.3 mm");
     assert_eq!(quantity_text(&Quantity::length_m(0.0123), Locale::De), "12,3 mm");
 }
@@ -81,7 +85,7 @@ fn worst_first_plan_matches_a_std_sort_and_groups_by_entity() {
     let mut expected: Vec<usize> = vec![0, 2];
     expected.sort_by(|a, b| report.checks[*b].utilization.partial_cmp(&report.checks[*a].utilization).unwrap());
     assert_eq!(groups[1].rows, expected);
-    assert_eq!(groups[1].counts, [1, 1, 0, 0]);
+    assert_eq!(groups[1].counts, [1, 1, 0, 0, 0]);
 }
 
 #[test]
@@ -122,6 +126,70 @@ fn rows_carry_glyph_text_bar_and_status_beyond_colour_in_both_languages() {
     assert!(en.contains("rogress"), "worst-utilisation progress node: {en}");
     let parsed: serde_json::Value = serde_json::from_str(&en).expect("valid json");
     assert!(parsed.is_object());
+}
+
+#[test]
+fn a_row_that_compared_nothing_shows_a_dash_and_no_percentage() {
+    let base = || CheckResult::assess("a", "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("B1", "members[B1].tM", LocalizedCopy::new("Member B1", "Stab B1")), LocalizedCopy::new("Title", "Titel")).annex(AnnexChoice::De);
+    let depth = Quantity::new(QuantityKind::Dimensionless, 64.0);
+    for (row, rated) in [(base().informative(depth).build(), false), (base().evidence_only(CheckStatus::UnverifiedBasis).build(), false), (check("a", "Part", "1", "B1", 0.0, CheckStatus::Fail), true)] {
+        for locale in [Locale::En, Locale::De] {
+            let label = check_row_label(&row, locale);
+            assert_eq!((label.contains('%'), label.contains('—')), (rated, !rated), "{label}");
+        }
+    }
+}
+
+/// 🕳️ A row that compared nothing gives its reason instead of `0 / 0`, however long the reason is.
+#[test]
+fn a_row_that_compared_nothing_says_why_and_a_long_reason_never_refuses_the_window() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    for (length, reason) in [(1, "No fire load is entered.".to_owned()), (400, "No fire load is entered. ".repeat(400))] {
+        let mut report = CheckReport::default();
+        let mut open = check("fire", "ULS", "4.3", "C1", 0.0, CheckStatus::UnverifiedBasis);
+        open.explanation = LocalizedCopy::new(reason.clone(), reason);
+        report.push(open);
+        let shown = render(&report, &ChecksViewState::default(), &ChecksWindowSpec::default(), Locale::En);
+        assert!(shown.contains("No fire load is entered."), "{length}: {shown}");
+        assert!(!shown.contains("0 mm / "), "{length}: {shown}");
+    }
+}
+
+#[test]
+fn groups_parts_and_the_overall_bar_show_a_percentage_only_when_something_was_compared() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let base = |id: &str| CheckResult::assess(id, "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("B1", "members[B1].tM", LocalizedCopy::new("Member B1", "Stab B1")), LocalizedCopy::new("Title", "Titel")).annex(AnnexChoice::De);
+    let mut report = CheckReport::default();
+    report.push(base("info").informative(Quantity::new(QuantityKind::Dimensionless, 64.0)).build());
+    report.push(base("open").evidence_only(CheckStatus::UnverifiedBasis).build());
+    let worst = |report: &CheckReport| plan_checks(report, &ChecksViewState::default(), Locale::En)[0].worst;
+    let shown = |report: &CheckReport, locale| render(report, &ChecksViewState::default(), &ChecksWindowSpec::default(), locale);
+    assert_eq!(worst(&report), None);
+    for locale in [Locale::En, Locale::De] {
+        assert!(!shown(&report, locale).contains('%') && shown(&report, locale).contains("· u —"));
+    }
+    report.push(check("zero", "Part", "1", "B1", 0.0, CheckStatus::Pass));
+    assert_eq!(worst(&report), Some(0.0));
+    assert!(shown(&report, Locale::En).contains("· u 0.0 %") && shown(&report, Locale::De).contains("· u 0,0 %"));
+}
+
+#[test]
+fn a_check_that_compared_nothing_is_spoken_without_a_number() {
+    for row in include_str!("🔣️spoken-uncompared.tsv").lines().skip(1) {
+        let fields: Vec<_> = row.split('\t').collect();
+        let status = match fields[0] {
+            "Pass" => CheckStatus::Pass,
+            "Fail" => CheckStatus::Fail,
+            "NotApplicable" => CheckStatus::NotApplicable,
+            "Warning" => CheckStatus::Warning,
+            _ => CheckStatus::UnverifiedBasis,
+        };
+        let check = CheckResult::assess("open", "Part", ClauseId::new("EN", "", ""), SubjectRef::new("B", "members[B]", LocalizedCopy::new("Beam", "Stab")), LocalizedCopy::new("Bending", "Biegung")).evidence_only(status).build();
+        for (locale, spoken) in [(Locale::En, fields[1]), (Locale::De, fields[2])] {
+            let name = check_accessible_name(&check, locale);
+            assert!(name.contains(spoken) && !name.contains('%') && !name.contains("0.000") && !name.contains("0,000"), "{}: {name}", fields[0]);
+        }
+    }
 }
 
 #[test]
@@ -199,7 +267,7 @@ fn remedy_chips_of_live_editors_trigger_ghost_previews_and_a_clear_row() {
     assert!(german.contains("Vorschau"), "{german}");
     let other = render(&report(), &ChecksViewState { selected: Some(1), ..ChecksViewState::default() }, &ChecksWindowSpec { controller_id: Some("s.norm.x@1/*#editor"), ..ChecksWindowSpec::default() }, Locale::En);
     assert!(!other.contains("previewRemedy") && other.contains("applyRemedy"), "{other}");
-    assert!(controller_is_live("s.norm-eurocode.en1990@1/*#editor") && !controller_is_live("s.norm.din4108@1/*#editor"));
+    assert!(controller_is_live("s.norm-eurocode.en1990@1/*#editor") && !controller_is_live("s.norm-energy.din4108@1/*#editor"));
 }
 
 #[test]
@@ -317,3 +385,61 @@ fn part_designations_speak_the_language_of_the_window() {
         assert_eq!((part_text(part, Locale::En), part_text(part, Locale::De)), (en.to_string(), de.to_string()), "{part}");
     }
 }
+
+#[test]
+fn worst_first_puts_the_status_before_the_ratio() {
+    let mut report = CheckReport::default();
+    report.push(check("pass", "ULS", "6.2.9", "B1", 0.95, CheckStatus::Pass));
+    report.push(check("unverified", "ULS", "6.2.10", "B2", 0.4, CheckStatus::UnverifiedBasis));
+    report.push(check("fail", "ULS", "7.2", "B3", 0.2, CheckStatus::Fail));
+    let keys: Vec<String> = plan_checks(&report, &ChecksViewState::default(), Locale::En).into_iter().map(|group| group.key).collect();
+    assert_eq!(keys, ["B3", "B2", "B1"]);
+}
+
+/// ⚖️ A tick needs a check that passed: an empty report, a part with not applicable rows alone and an unfinished evaluation never read as fulfilled.
+#[test]
+fn a_rollup_without_a_passed_check_never_shows_a_tick() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let spec = ChecksWindowSpec::default();
+    let shown = |checks: &[(&str, CheckStatus)], pending: Option<ChecksPending>| {
+        let mut report = CheckReport::default();
+        checks.iter().enumerate().for_each(|(index, (part, status))| report.push(check(&format!("c{index}"), part, "6.2.9", "B1", 0.0, *status)));
+        render(&report, &ChecksViewState { pending, ..ChecksViewState::default() }, &spec, Locale::En)
+    };
+    let empty = shown(&[], None);
+    assert!(empty.contains("∅ Nothing checked") && !empty.contains("✓ Complies"), "{empty}");
+    let idle = shown(&[("SLS", CheckStatus::NotApplicable)], None);
+    assert!(idle.contains("∅ SLS") && !idle.contains("✓ SLS") && !idle.contains("✓ Member") && !idle.contains("✓ Complies"), "{idle}");
+    let mixed = shown(&[("ULS", CheckStatus::Pass), ("SLS", CheckStatus::NotApplicable)], None);
+    assert!(mixed.contains("✓ ULS") && mixed.contains("∅ SLS") && mixed.contains("✓ Complies"), "{mixed}");
+    let open = shown(&[("ULS", CheckStatus::Pass), ("ULS", CheckStatus::UnverifiedBasis)], None);
+    assert!(open.contains("? ULS") && open.contains("? Compliance unverified") && open.contains("✓1 ⚠0 ✗0 ?1 ∅0"), "{open}");
+    let running = shown(&[("ULS", CheckStatus::Pass)], Some(ChecksPending { completed: 1, total: 4 }));
+    assert!(running.contains("? Not all checks computed yet") && !running.contains("✓ Complies"), "{running}");
+}
+
+/// 🏷️ A choice remedy of a live editor names its options and its target in words; the stored keys stay in the action arguments only.
+#[test]
+fn a_choice_remedy_shows_labels_instead_of_the_stored_keys_and_the_path() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    const SYSTEMS: &[crate::NormFieldChoice] = &[crate::NormFieldChoice { value: "fixed_hvac", label_en: "Fixed system", label_de: "Feste Anlage" }];
+    fn meta(path: &str) -> Option<crate::FieldSpec> {
+        (path == "zones[].system").then(|| crate::FieldSpec::choice("System", "Anlage", SYSTEMS))
+    }
+    let target = SubjectRef::new("z1", "zones[id=z1].system".to_string(), LocalizedCopy::new("Ventilation system", "Lüftungsanlage"));
+    let check = CheckResult::assess("x.1", "ULS", ClauseId::new("EN 1993", "1-1", "6"), target.clone(), LocalizedCopy::new("System", "Anlage"))
+        .status(CheckStatus::Fail)
+        .annex(AnnexChoice::De)
+        .remedy(Remedy::one_of(target, vec!["fixed_hvac".to_string()], LocalizedCopy::new("Choose a fixed system", "Feste Anlage wählen")))
+        .build();
+    for (locale, label, subject) in [(Locale::En, "Fixed system", "Ventilation system"), (Locale::De, "Feste Anlage", "Lüftungsanlage")] {
+        let rows = crate::remedy_chip_rows("row", &check, locale, None, Some(meta)).expect("chips");
+        let shown: String = rows.into_iter().map(|row| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row)).expect("project the row")).collect();
+        assert!(shown.contains(label) && shown.contains(subject), "{shown}");
+        assert!(!shown.contains("fixed_hvac") && !shown.contains("zones["), "{shown}");
+        let unnamed = crate::remedy_chip_rows("row", &check, locale, None, None).expect("chips");
+        let unnamed: String = unnamed.into_iter().map(|row| semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(row)).expect("project the row")).collect();
+        assert!(unnamed.contains(subject) && !unnamed.contains("fixed_hvac") && !unnamed.contains("zones["), "{unnamed}");
+    }
+}
+

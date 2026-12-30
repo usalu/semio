@@ -7,7 +7,7 @@ impl TimestepWork {
     pub(super) fn step_balance(&mut self,model:&Model,pre:&PrecomputedModel,state:&mut SimulationModel,budget:DenseSolveBudget)->TimestepStep {
         let mut work=self.balance.take().unwrap_or_else(BalanceWork::new);let mut receipt=DenseSolveDemand::default();
         let result=self.balance_unit(&mut work,model,pre,state,budget,&mut receipt);
-        let fault=match result {Ok(true)=>{self.zone_cursor=0;self.stage=TimestepStage::ZoneCommit;None},Ok(false)=>{self.balance=Some(work);None},Err(fault)=>{self.balance=Some(work);Some(fault)}};
+        let fault=match result {Ok(true)=>{self.zone_cursor=0;if let Some(air)=self.air_work.as_mut(){air.begin_final_close();self.stage=TimestepStage::Air;}else{self.stage=TimestepStage::ZoneCommit;}None},Ok(false)=>{self.balance=Some(work);None},Err(fault)=>{self.balance=Some(work);Some(fault)}};
         TimestepStep {progress:RetainedCloneProgress {copied_items:receipt.items as usize,copied_bytes:receipt.copy_bytes as usize,retained_capacity_bytes:0,released_bytes:0},fault}
     }
 
@@ -21,6 +21,7 @@ impl TimestepWork {
                 self.sky = SkyState::new(sun, weather.beam_normal_w_m2, weather.diffuse_horizontal_w_m2, model.site.elevation_m, GROUND_REFLECTANCE);
                 self.step_weather = weather;
                 *work = BalanceWork { stage: BalanceStage::Clear, ..BalanceWork::new() };
+                if !model.air_system_designs.is_empty() {if let Some(air)=self.air_work.as_mut(){air.begin_step();}else{self.air_work=Some(super::air_timestep::AirTimestepWork::new());}self.stage=TimestepStage::Air;}
             }
             BalanceStage::Clear => {
                 let Some(zone_id) = pre.zone_order.get(work.zone_cursor).copied() else {
@@ -72,6 +73,15 @@ impl TimestepWork {
             BalanceStage::Solve => {
                 let loads = self.zone_loads[work.zone_cursor];
                 let turn=self.unit_solve(work,model,loads,pre,state,budget);*receipt=turn.receipt;if let DenseSolveStatus::Fault(fault)=turn.status{return Err(fault);}
+            }
+            BalanceStage::AirReheat => {
+                if let Some((terminal,supply,temperature))=self.air_work.as_ref().and_then(|air|air.reheat(work.air_reheat_cursor)) {
+                    work.air_reheat_cursor+=1;
+                    if terminal.zone_id==pre.zone_order[work.zone_cursor] {
+                    let (heating,purchases)=super::air_loop::terminal_reheat(&terminal,&supply,temperature,self.step_weather.pressure_pa,work.remaining_heating_w);
+                    work.delivered_w+=heating;work.remaining_heating_w=(work.remaining_heating_w-heating).max(0.0);work.delivered.heating_w+=heating;work.delivered.equipment_heating_w+=heating;work.delivered.heating_electric_w+=purchases.heating_electric_w;work.delivered.heating_gas_w+=purchases.heating_gas_w;
+                    }
+                }else{work.stage=BalanceStage::IdealLoad;}
             }
             BalanceStage::IdealLoad => {
                 let zone_id = pre.zone_order[work.zone_cursor];
@@ -513,12 +523,12 @@ impl TimestepWork {
                 let capacity=zone_state.air.capacity_rate_w_k(zone.volume_m3*zone.multiplier.max(1) as f64,weather.pressure_pa,self.dt_s);
                 let (storage,history)=zone_state.air.storage_terms(capacity);
                 let outdoor=loads.outdoor_air_m3_s*moist_air_density(weather.dry_bulb_c,weather.humidity_ratio,weather.pressure_pa)*moist_air_cp_j_per_kg_k(weather.humidity_ratio);
-                work.air_rhs_w=history+outdoor*weather.dry_bulb_c+loads.convective_w;
+                work.air_rhs_w=history+outdoor*weather.dry_bulb_c+loads.convective_w+loads.supply_source_w;
                 if exact {
-                    work.air_diagonal_w_k+=storage+outdoor;
+                    work.air_diagonal_w_k+=storage+outdoor+loads.supply_conductance_w_k;
                     state.solver.matrix[n*order+n]=work.air_diagonal_w_k;state.solver.rhs[n]=work.air_rhs_w;work.thermal_cursor=0;work.thermal_phase=1;
                 } else {
-                    let sums=work.mean_radiant_sums;work.air_diagonal_w_k=storage+outdoor+sums[0];
+                    let sums=work.mean_radiant_sums;work.air_diagonal_w_k=storage+outdoor+sums[0]+loads.supply_conductance_w_k;
                     state.solver.scratch[..4].copy_from_slice(&[work.air_diagonal_w_k,-sums[1],-sums[4],sums[3]]);
                     state.solver.solution[..2].copy_from_slice(&[work.air_rhs_w+sums[2],sums[5]]);
                     work.dense=Some(DenseSolveCursor::new(2,4,2));work.thermal_phase=2;
@@ -563,7 +573,8 @@ impl TimestepWork {
                     if exact&&work.thermal_cursor<=n {let column=work.thermal_cursor-1;work.required_w+=state.solver.matrix[n*order+column]*state.solver.solution[column];work.thermal_cursor+=1;return priced(24);}
                 }
                 if !work.required_w.is_finite(){return DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::NonFiniteArithmetic),receipt:priced(256).receipt};}
-                work.remaining_heating_w=work.required_w.max(0.0);work.remaining_cooling_w=(-work.required_w).max(0.0);work.delivered_w=0.0;work.ideal_cursor=0;work.equipment_cursor=0;work.thermal_phase=0;work.stage=BalanceStage::IdealLoad;priced(256)
+                if let Some(target)=work.target_temp_c {let difference=target-work.free_temp_c;if difference.abs()>1e-9 {let conductance=work.required_w/difference-loads.supply_conductance_w_k;if conductance.is_finite()&&conductance>=0.0 {if let Some(zone)=state.zones.get_mut(&zone_id){zone.free_conductance_w_k=conductance;}}}}
+                work.remaining_heating_w=work.required_w.max(0.0);work.remaining_cooling_w=(-work.required_w).max(0.0);work.delivered_w=0.0;work.ideal_cursor=0;work.equipment_cursor=0;work.air_reheat_cursor=0;work.thermal_phase=0;work.stage=if self.air_work.as_ref().is_some_and(|air|air.has_reheat()){BalanceStage::AirReheat}else{BalanceStage::IdealLoad};priced(256)
             },
             _=>DenseSolveTurn {status:DenseSolveStatus::Fault(DenseSolveFault::InvalidSnapshot),receipt:Default::default()},
         }
@@ -665,9 +676,17 @@ impl TimestepWork {
         let outdoor_mass_flow = loads.outdoor_air_m3_s * moist_air_density(weather.dry_bulb_c, weather.humidity_ratio, weather.pressure_pa);
         let mut delivered = work.delivered;
         delivered.fan_w += loads.ventilation_fan_w;
+        let supply=loads.supply_source_w-loads.supply_conductance_w_k*air_c;
+        delivered.heating_w+=supply.max(0.0);delivered.cooling_w+=(-supply).max(0.0);
+        delivered.equipment_heating_w+=supply.max(0.0);delivered.equipment_cooling_w+=(-supply).max(0.0);
+        delivered.fan_w+=loads.air_fan_w;delivered.heating_electric_w+=loads.air_heating_electric_w;delivered.heating_gas_w+=loads.air_heating_gas_w;delivered.cooling_electric_w+=loads.air_cooling_electric_w;
         if let Some(zone_state) = state.zones.get_mut(&zone_id) {
-            let humidity = zone_state.air.next_humidity_ratio(zone.volume_m3 * zone.multiplier.max(1) as f64, weather.pressure_pa, self.dt_s, outdoor_mass_flow, weather.humidity_ratio, loads.latent_w);
+            let moisture_flow=outdoor_mass_flow+loads.supply_mass_flow_kg_s;
+            let moisture_source=outdoor_mass_flow*weather.humidity_ratio+loads.supply_humidity_source_kg_s;
+            let inlet_humidity=if moisture_flow>0.0{moisture_source/moisture_flow}else{0.0};
+            let humidity = zone_state.air.next_humidity_ratio(zone.volume_m3 * zone.multiplier.max(1) as f64, weather.pressure_pa, self.dt_s, moisture_flow, inlet_humidity, loads.latent_w);
             zone_state.air.commit(air_c, humidity);
+            zone_state.previous_supply_w=loads.supply_source_w-loads.supply_conductance_w_k*air_c;
             zone_state.mean_radiant_temp_c = mean_radiant_c;
             zone_state.hour_temperature_sum_c += air_c;
             zone_state.hour_steps += 1;

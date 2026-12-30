@@ -1,0 +1,12 @@
+# Standalone IFC Pages R205
+
+Staged and independently byte-verified on December 29 at 16:06 UTC. Eight files total 6,494,729 bytes, inventory `f93413cc405005961bbb9a0d43e66e8aae89c9cfed892f39b20d8455a9e256ce`. Commit and push remain with the Pages checkout owner.
+
+- The viewport renders square-corner IFC4.3 T-sections as placed extrusions and reflected mapped type geometry. Positive widths and depths and valid web and flange thicknesses follow the IFC profile rules. Nonzero radii and slopes receive diagnostics. [buildingSMART T-section definition](https://standards.buildingsmart.org/IFC/RELEASE/IFC4_3/HTML/lexical/IfcTShapeProfileDef.htm)
+- WebIFC 0.0.81 independently found all eight placed profile corners and 8.25 m³ volume `20261229T160306864Z-24343-2z3bh8`. The neutral placement, reflection, reverse extrusion and refusal cases passed together with U and L sections, 17 checks and 169 assertions `20261229T160634657Z-39458-ko6lxq`. Before the change the T fixture produced no mesh `20261229T160430185Z-30422-cewbye`.
+- Measurement snapping now uses free measurement when a nearby painted face has uncertain coverage due to subpixel or nonfinite geometry arithmetic. The bounded check runs on a measurement pick. The neutral regression failed on the previous render source and passed with the correction, 8 checks and 26 assertions `20261229T160315234Z-25019-3upoue`. [Occlusion and allocation evidence](ifc-measure-snap-occlusion-plan.md)
+- Exact Chromium verified the T and U footprints, unchanged STEP export, the 4 m snapped distance and pixel-exact PNG with cancellation, 4 checks and 38 assertions `20261229T160612067Z-37782-junlfq`.
+- Two overlay builds `20261229T160603010Z-37056-ioaaan` and `20261229T160603010Z-37054-ynmd5f`; authentication `20261229T160612068Z-37781-dwfuv2`; guarded install `20261229T160634386Z-39419-htaprf`; ordinary build `20261229T160634680Z-39457-v5gbhx`; strict TypeScript `20261229T160634661Z-39459-dqtdwf`; ordinary byte comparison `20261229T160651779Z-40819-cco53z`; stage `20261229T160651895Z-40832-0a75we`; independent installed comparison `20261229T160652027Z-40888-fsqcuu`.
+- System WebKit completed an actual 366 × 414 native PNG download on the exact R204 package. The saved bytes matched the browser Blob and pngjs independently matched the decoded RGBA to the canvas digest `20261229T160622424Z-38530-5xsgj6`. [R204 evidence](ifc-r204-release.md)
+
+The managed native component and authenticated shared IFC editing remain open.

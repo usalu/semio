@@ -1,0 +1,43 @@
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
+index d3ae07b..9deb5fb 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🟦️.tsx
+@@ -267,7 +267,8 @@ export const Tree = (({
+       beginNativeDragGhost(event, typeof item.label === "string" ? item.label : typeof item.label === "number" ? String(item.label) : item.id, { hideSource: false });
+       if (customData && Object.keys(customData).length > 0 && !(reorderMime && customData[reorderMime])) {
+         event.dataTransfer.effectAllowed = "copy";
+-        panelGhost?.begin(event.currentTarget);
++        const landsInTree = Object.values(itemMap).some((other) => other !== undefined && other.id !== item.id && other.onDropData !== undefined);
++        if (!landsInTree) panelGhost?.begin(event.currentTarget);
+       }
+       dragAndDropController?.onDragStart?.({ items: sourceItems, sourceItem: item, section });
+     },
+diff --git a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/drag-places.test.tsx b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/drag-places.test.tsx
+index 4f1e1f9..bf2fdf4 100644
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/drag-places.test.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/drag-places.test.tsx
+@@ -5,6 +5,7 @@ import { Tree } from "../🟦️.tsx";
+ import { TreeReorderDropPreview } from "../🧲️drag-drop/🟦️.tsx";
+ import { type TreeDataSection } from "../📋️data/🟦️.ts";
+ import { treeDropBand } from "../../../🔨️modules/🫳️pointer-drag/🟦️.tsx";
++import { GhostProvider, GhostRegionShell } from "../../👻️PanelGhost/🟦️.tsx";
+ 
+ afterEach(() => {
+   cleanup();
+@@ -40,6 +41,16 @@ describe("🫳️ a dragged tree row", () => {
+   const transfer = () => ({ setData: vi.fn(), setDragImage: vi.fn(), types: [] as string[], effectAllowed: "", dropEffect: "" });
+   const rowOf = (container: HTMLElement, id: string) => container.querySelector<HTMLElement>(`[id="${id}"]`)!;
+ 
++  it.each([
++    ["keeps its panel in place while another row of the tree takes the payload", vi.fn(), null],
++    ["ghosts its panel when no row of the tree takes the payload", undefined, "true"],
++  ] as const)("%s", (_name, onDropData, ghost) => {
++    const items = [{ id: "one", label: "One", draggable: true, dragData: { page: "1" } }, { id: "two", label: "Two", onDropData }];
++    const { container } = render(<GhostProvider><GhostRegionShell><Tree sections={[{ ...sections[0]!, items }]} dragAndDropController={{ handleDrop: vi.fn() }} /></GhostRegionShell></GhostProvider>);
++    act(() => void fireEvent.dragStart(rowOf(container, "one"), { dataTransfer: transfer() }));
++    expect(container.querySelector("[data-ghost-region]")!.getAttribute("data-ghost")).toBe(ghost);
++  });
++
+   it("delivers the authored drag payload once to the target row", () => {
+     const onDropData = vi.fn();
+     const handleDrop = vi.fn();

@@ -28,6 +28,8 @@ pub struct DrawingSession {
     /// 🕹️ Current `"strokes"` / `"points"` selection — set before every dispatch.
     pub interaction: DrawingInteractionSnapshot,
     pub active_utility_id: String,
+    pub window_id: Option<String>,
+    pub pending_retry: Option<(u64, Vec<String>)>,
     pub window_config: DrawingCanvasWindowConfig,
     pub window_transient: DrawingCanvasWindowTransient,
     /// 👆️ Whether the running gesture comes from a finger.
@@ -65,44 +67,59 @@ pub struct HeldNudge {
     pub node_translation: Option<DrawingNodeTranslation>,
 }
 
-thread_local! {
-    static HELD_NUDGES: std::cell::RefCell<(u64, std::collections::BTreeMap<u32, (HeldNudge, u64, String)>)> = Default::default();
+type HeldNudges = (u64, std::collections::BTreeMap<u32, std::collections::BTreeMap<String, (HeldNudge, u64, String)>>);
+static HELD_NUDGES: std::sync::Mutex<Option<HeldNudges>> = std::sync::Mutex::new(None);
+
+fn with_held_nudges<R>(f: impl FnOnce(&mut HeldNudges) -> R) -> R {
+    let mut store = HELD_NUDGES.lock().unwrap_or_else(|error| error.into_inner());
+    f(store.get_or_insert_with(Default::default))
 }
 
-/// 🫴️ The held arrow-key press of one app instance and the turn that last moved it. Each step and the commit are commands of their own, so the press cannot live in a session.
-pub fn held_nudge(instance: u32, document: &str) -> Option<(HeldNudge, u64)> {
-    HELD_NUDGES.with_borrow(|store| store.1.get(&instance).filter(|entry| entry.2 == document).map(|(held, turn, _)| (held.clone(), *turn)))
+/// 🫴️ The held arrow-key press of one canvas window and the turn that last moved it.
+pub fn held_nudge(instance: u32, window: Option<&str>, document: &str) -> Option<(HeldNudge, u64)> {
+    let window = window?;
+    with_held_nudges(|store| store.1.get(&instance).and_then(|windows| windows.get(window)).filter(|entry| entry.2 == document).map(|(held, turn, _)| (held.clone(), *turn)))
 }
 
-/// 📌️ Keeps the press of `instance` between two of its commands; `None` ends it. A press of another document is gone, so a lost release cannot outlive a switch.
-pub fn keep_held_nudge(instance: u32, document: &str, held: Option<HeldNudge>) {
-    HELD_NUDGES.with_borrow_mut(|store| match held {
+/// 📌️ Keeps one canvas press between its commands; `None` ends that window's press.
+pub fn keep_held_nudge(instance: u32, window: Option<&str>, document: &str, held: Option<HeldNudge>) {
+    let Some(window) = window else { return };
+    with_held_nudges(|store| match held {
         Some(held) => {
             store.0 += 1;
             let turn = store.0;
-            store.1.insert(instance, (held, turn, document.to_owned()));
+            store.1.entry(instance).or_default().insert(window.to_owned(), (held, turn, document.to_owned()));
         }
-        None => {
-            store.1.remove(&instance);
-        }
+        None => { if let Some(windows) = store.1.get_mut(&instance) { windows.remove(window); if windows.is_empty() { store.1.remove(&instance); } } }
     })
 }
 
-thread_local! {
-    static OPEN_DRAFTS: std::cell::RefCell<std::collections::BTreeMap<u32, String>> = Default::default();
+type OpenDrafts = std::collections::BTreeMap<u32, std::collections::BTreeMap<String, (String, String)>>;
+static OPEN_DRAFTS: std::sync::Mutex<Option<OpenDrafts>> = std::sync::Mutex::new(None);
+
+fn with_open_drafts<R>(f: impl FnOnce(&mut OpenDrafts) -> R) -> R {
+    let mut drafts = OPEN_DRAFTS.lock().unwrap_or_else(|error| error.into_inner());
+    f(drafts.get_or_insert_with(Default::default))
 }
 
-/// 🖊️ Remembers the utility under which `instance` has a pen or polygon draft open; `None` once it has none.
-pub fn keep_open_draft(instance: u32, utility: Option<String>) {
-    OPEN_DRAFTS.with_borrow_mut(|drafts| match utility {
-        Some(utility) => { drafts.insert(instance, utility); }
-        None => { drafts.remove(&instance); }
+/// 🖊️ Remembers the tool of an open draft in one canvas window.
+pub fn keep_open_draft(instance: u32, window: Option<&str>, document: &str, utility: Option<&str>) {
+    let Some(window) = window else { return };
+    with_open_drafts(|drafts| match utility {
+        Some(utility) => {
+            let windows = drafts.entry(instance).or_default();
+            if !windows.get(window).is_some_and(|(owner, open)| owner == document && open == utility) {
+                windows.insert(window.to_owned(), (document.to_owned(), utility.to_owned()));
+            }
+        }
+        None => { if let Some(windows) = drafts.get_mut(&instance) { windows.remove(window); if windows.is_empty() { drafts.remove(&instance); } } }
     })
 }
 
-/// 🔑️ Whether the draft of `instance` owns the editing keys under `utility`.
-pub fn draft_is_open(instance: u32, utility: &str) -> bool {
-    OPEN_DRAFTS.with_borrow(|drafts| drafts.get(&instance).is_some_and(|open| open == utility))
+/// 🔑️ Whether this canvas window's draft owns its editing keys.
+pub fn draft_is_open(instance: u32, window: Option<&str>, document: &str, utility: &str) -> bool {
+    let Some(window) = window else { return false };
+    with_open_drafts(|drafts| drafts.get(&instance).and_then(|windows| windows.get(window)).is_some_and(|(owner, open)| owner == document && open == utility))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -247,7 +264,7 @@ fn next_layer_path(document: &DrawingSnapshot, mut path: TracePath) -> Option<Tr
 
 /// 🧵️ Path vertices one press step samples while it looks for the start-offset handle.
 const TEXT_PATH_PRESS_STEP: usize = 2048;
-/// ✏️ The utilities a person keeps drawing with: they stay active after a creation, whatever `keep_tool_active` says.
+/// ✏️ The tools a person keeps drawing with: they stay active after a creation, whatever `keep_tool_active` says.
 const FREEHAND_UTILITIES: [&str; 4] = ["pencil", "brush", "eraser", "pen"];
 
 /// 🌈️ The gradient handle a select press hits on the one selected, unlocked and visible layer with a gradient fill.
@@ -547,6 +564,8 @@ impl DrawingSession {
             held_nudge: None,
             interaction: DrawingInteractionSnapshot::default(),
             active_utility_id: active_utility_id.into(),
+            window_id: None,
+            pending_retry: None,
             window_config: DrawingCanvasWindowConfig::default(),
             window_transient: DrawingCanvasWindowTransient::default(),
             touch: false,
@@ -574,6 +593,15 @@ impl DrawingSession {
         if self.touch { DRAWING_TOUCH_PICK_TOLERANCE_PX } else { DRAWING_PICK_TOLERANCE_PX }
     }
 
+    /// 🖱️ Whether this window still owns an unfinished gesture or a deferred press.
+    pub fn has_live_gesture(&self) -> bool {
+        !self.tool.at_rest() || self.point_query.is_some() || self.trace_pointer.is_some() || self.pending_retry.is_some()
+    }
+
+    pub fn continues_unarmed_tool(&self) -> bool {
+        self.has_live_gesture() && semio_s_artifact_draw_drawing_editor_interaction::DRAWING_AUTHORING_TOOLS.contains(&self.active_utility_id.as_str())
+    }
+
     pub(super) fn threshold(&self) -> f64 {
         DRAWING_MARQUEE_THRESHOLD_PX / self.window_config.viewport.zoom.max(1e-6)
     }
@@ -587,7 +615,7 @@ impl DrawingSession {
         self.preview_seq = self.preview_seq.wrapping_add(1);
         let mut emit = drawing_tool_emit(step)?;
         if self.window_config.keep_tool_active || FREEHAND_UTILITIES.contains(&self.active_utility_id.as_str()) {
-            emit.effects.retain(|effect| !matches!(effect, semio_plugin::kernel::Effect::SetActiveUtility { .. }));
+            emit.effects.retain(|effect| !matches!(effect, semio_plugin::kernel::Effect::SetActiveTool { .. }));
         }
         Ok(emit)
     }

@@ -1,4 +1,5 @@
 use super::*;
+use semio_s_artifact_shooting_shooting_inferences::ShootingAsset;
 
 const MAXIMUM: usize = 2 * 1_024 * 1_024;
 
@@ -6,9 +7,9 @@ const MAXIMUM: usize = 2 * 1_024 * 1_024;
 fn snapshot_byte_references_match_neutral_cases() {
     let rows: serde_json::Value = serde_json::from_str(include_str!("references.json")).unwrap();
     for row in rows.as_array().unwrap() {
-        let mut snapshot = crate::ShootingSnapshot::default();
+        let mut snapshot = ShootingSnapshot::default();
         for (index, url) in row["urls"].as_array().unwrap().iter().enumerate() {
-            snapshot.assets.push(crate::ShootingAsset { id: index.to_string(), name: String::new(), url: url.as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None });
+            snapshot.assets.push(ShootingAsset { id: index.to_string(), name: String::new(), url: url.as_str().unwrap().into(), format: "glb".into(), origin: [0.0; 3], orientation: None, scale: None });
         }
         let actual = snapshot_byte_references(&snapshot).map(|refs| refs.into_iter().map(|reference| replication::StoredReference::line(&[reference.into()]).unwrap()).collect::<Vec<_>>());
         if row["expected"].is_null() { assert!(actual.is_err()); }
@@ -143,4 +144,45 @@ fn names_lose_a_model_extension_and_paths_pass_unread() {
     assert_eq!(model_stem("é.ply"), "é");
     assert_eq!(import_model("a", "/mesh/a.glb", MAXIMUM).map(|model| model.url), Ok("/mesh/a.glb".to_string()));
     assert_eq!(import_model("a", "nonsense", MAXIMUM), Err(DAMAGED));
+}
+
+#[test]
+fn brep_attachment_reference_is_checked_and_valid_glb_is_preserved() {
+    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../../../../../../../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧊️model-file/🧪️tests/🧫️fixtures/brep.json")).unwrap();
+    for case in cases.as_array().unwrap() {
+        let length = case["length"].as_u64().unwrap_or(20) as usize;
+        let mut document = serde_json::json!({"asset":{"version":"2.0"},"buffers":[{"byteLength":36 + length}],"bufferViews":[{"buffer":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":length}],"accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3"}],"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}]});
+        if case["mesh"] == "missing" { document["meshes"] = serde_json::json!([]); }
+        if case["mesh"] == "invalid" { document["meshes"][0]["primitives"][0]["attributes"]["POSITION"] = serde_json::json!(3); }
+        if let Some(stride) = case.get("stride") { document["bufferViews"][1]["byteStride"] = stride.clone(); }
+        if case["present"] == true { document["extensions"] = serde_json::json!({"SEMIO_brep":case["extension"]}); }
+        let document = parse(&document.to_string(), JsonMemberPolicy::Reject).unwrap();
+        let bytes = write_glb(&document, &vec![0; 36 + length]);
+        let url = format!("{GLB_URL_PREFIX}{}", encode_base64(&bytes));
+        let result = import_model("part.glb", &url, MAXIMUM);
+        if case["ok"] == true { assert_eq!(result.unwrap().url, url, "{}", case["name"]); }
+        else if case["mesh"] == "missing" { assert_eq!(result, Err(ModelFault::Empty), "{}", case["name"]); }
+        else { assert_eq!(result, Err(DAMAGED), "{}", case["name"]); }
+    }
+}
+
+#[test]
+fn embedded_glb_obeys_byte_limit_before_and_after_decoding() {
+    let rows=fixtures(); let row=&rows["models"][0];
+    let source=import_model("house.obj",&payload(row),MAXIMUM).unwrap();
+    let encoded=source.url.strip_prefix(GLB_URL_PREFIX).unwrap(); let bytes=decode_base64(encoded).unwrap();
+    assert_eq!(import_model("house.glb",&source.url,bytes.len()-1),Err(ModelFault::TooLarge));
+    assert_eq!(import_model("house.glb",&source.url,bytes.len()).unwrap().url,source.url);
+    let oversized=format!("{GLB_URL_PREFIX}{}",encode_base64(&vec![0u8;MAXIMUM+3]));
+    assert_eq!(import_model("house.glb",&oversized,MAXIMUM),Err(ModelFault::TooLarge));
+}
+
+#[test]
+fn decoded_input_limit_matches_neutral_boundaries() {
+    let rows:serde_json::Value=serde_json::from_str(include_str!("limit.json")).unwrap();
+    for row in rows.as_array().unwrap() {
+        let len=row["bytes"].as_u64().unwrap() as usize;let limit=row["limit"].as_u64().unwrap() as usize;
+        let data=format!("{GLB_URL_PREFIX}{}",encode_base64(&vec![0;len]));
+        assert_eq!(matches!(import_model("input.glb",&data,limit),Err(ModelFault::TooLarge)),row["tooLarge"].as_bool().unwrap());
+    }
 }

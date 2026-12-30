@@ -13,13 +13,13 @@ use semio_s_artifact_norm_en1998_model::En1998Snapshot;
 
 #[path = "🧭️edit-rules/🦀️.rs"]
 mod edit_rules;
-pub use edit_rules::{resolve_edit, EDIT_RULES, ID_REMOVALS};
+pub use edit_rules::{can_remove_item, can_set_field, resolve_edit, EDIT_RULES, ID_REMOVALS};
 
 #[derive(Clone, Debug, PartialEq, dsl::Mutations, value_derive::ToValue, value_derive::FromValue, semio_framework_value::RetireOwned, semio_framework_value::CanonicalJsonTree, semio_framework_value::RetainedClone)]
 #[canonical_json(owner = semio_framework_pack_json)]
 #[cfg_attr(feature = "test-support", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "test-support", serde(untagged))]
-#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, grouped, order = KINDS)]
+#[mutations(snapshot = En1998Snapshot, diff = En1998Diff, schema = "s.norm-eurocode-ground.en1998", reference = En1998Snapshot, reference_diff = En1998Diff, grouped, order = KINDS)]
 #[value(grouped, tag = "mutation")]
 pub enum En1998Mutation {
     Cases(semio_s_artifact_norm_en1998_mut_cases::CasesMutation),
@@ -173,12 +173,13 @@ pub const KINDS: &[&str] = &[
     "change-bridge-period-ratio",
     "change-bridge-fundamental-period-s",
     "change-bridge-bearing-d-rd-m",
+    "change-bridge-bearing-offset-m",
     "change-bridge-permanent-gk-n",
-    "change-bridge-correlated-occupancy",
     "change-assessment-knowledge-level",
     "change-assessment-limit-state",
     "change-assessment-analysis-method",
     "change-assessment-supported-building-id",
+    "change-assessment-retrofit-source",
     "change-assessment-gamma-el",
     "change-tower-height-m",
     "change-tower-is-chimney",
@@ -204,6 +205,7 @@ pub const KINDS: &[&str] = &[
     "change-foundation-supported-building-id",
     "change-tie-beam-foundation-b-id",
     "change-tie-beam-foundation-a-id",
+    "change-tie-beam-displacement-limit-source",
     "change-seismic-slope-governing-layer-id",
     "change-foundation-area-m2",
     "change-foundation-p-rd-pa",
@@ -227,12 +229,15 @@ pub const KINDS: &[&str] = &[
     "change-building-setback-ratio",
     "change-building-storey-stiffness-ratio",
     "change-building-storey-stiffness-basis",
+    "change-building-analysis-method",
+    "change-building-structural-model",
     "change-building-plan-env-gap-ratio",
     "change-building-joint-gap-m",
     "change-building-ns-weight-n",
     "change-building-ns-height-m",
     "change-building-ns-period-s",
     "change-building-ns-q",
+    "change-building-ns-gamma-a",
     "change-building-ns-resistance-n",
     "change-building-col-moment-sum-nm",
     "change-building-beam-moment-sum-nm",
@@ -258,7 +263,9 @@ pub const KINDS: &[&str] = &[
     "change-bridge-deck-ei-nm2",
     "change-assessment-chord-demand-rad",
     "change-assessment-chord-yield-rad",
+    "change-assessment-retrofit-yield-rad",
     "change-assessment-chord-ult-rad",
+    "change-assessment-retrofit-ult-rad",
     "change-tower-ei-nm2",
     "change-foundation-liq-n160",
     "change-foundation-liq-fines-percent",
@@ -350,6 +357,7 @@ pub const KINDS: &[&str] = &[
     "change-isolation-system-stiffness-n-per-m",
     "change-isolation-system-yield-displacement-m",
     "change-isolation-system-capacity-m",
+    "change-isolation-system-offset-m",
     "insert-pier-base",
     "remove-pier-base",
     "change-pier-base-bridge-id",
@@ -417,6 +425,12 @@ pub const KINDS: &[&str] = &[
     "change-tower-base-rot-stiff-nm",
     "change-tank-shell-tm",
     "change-tank-shell-str-mpa",
+    "open-tank-shell-assessment",
+    "withdraw-tank-shell-assessment",
+    "document-tank-shell-section",
+    "withdraw-tank-shell-section",
+    "record-tank-shell-basis",
+    "record-tank-shell-roster-evidence",
     "change-pier-bridge-id",
     "change-pier-stiffness-basis",
     "change-pier-xm",
@@ -443,6 +457,7 @@ pub const KINDS: &[&str] = &[
     "change-joint-ym",
     "change-bearing-stiffness-n-per-m",
     "change-bearing-d-rd-m",
+    "change-bearing-offset-m",
     "change-bearing-seat-length-m",
     "change-joint-column-moment-rd-nm",
     "change-joint-beam-moment-rd-nm",
@@ -463,12 +478,8 @@ pub const KINDS: &[&str] = &[
     "change-retaining-wall-permeability-ms",
     "change-foundation-base-friction-deg",
     "change-foundation-base-pore-pressure-pa",
-    "open-tank-shell-assessment",
-    "withdraw-tank-shell-assessment",
-    "document-tank-shell-section",
-    "withdraw-tank-shell-section",
-    "record-tank-shell-basis",
-    "record-tank-shell-roster-evidence",
+    "change-stated-zero",
+    "remove-stated-zero",
 ];
 
 //#region 🧪️Tests
@@ -476,6 +487,10 @@ pub const KINDS: &[&str] = &[
 #[cfg(test)]
 #[path = "🧪️tests/🔬️kinds-catalog/🦀️.rs"]
 mod kinds_catalog;
+
+#[cfg(test)]
+#[path = "🧪️tests/🔬️stated-zeros/🦀️.rs"]
+mod stated_zero_tests;
 //#endregion 🧪️Tests
 
 //#region 🍃️FacetLeaves

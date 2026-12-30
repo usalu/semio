@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Sourcing tables work without WebGL2",
+    "site": "sourcing",
+    "webgl2": false,
+    "jspi": true,
+    "unsupported": false,
+    "browserStore": true
+  },
+  {
+    "name": "Sourcing still requires JSPI",
+    "site": "sourcing",
+    "webgl2": true,
+    "jspi": false,
+    "unsupported": true,
+    "browserStore": true
+  },
+  {
+    "name": "Other site still requires WebGL2",
+    "site": "default",
+    "webgl2": false,
+    "jspi": true,
+    "unsupported": true,
+    "browserStore": false
+  },
+  {
+    "name": "Other site with all required capabilities",
+    "site": "default",
+    "webgl2": true,
+    "jspi": true,
+    "unsupported": false,
+    "browserStore": false
+  }
+]

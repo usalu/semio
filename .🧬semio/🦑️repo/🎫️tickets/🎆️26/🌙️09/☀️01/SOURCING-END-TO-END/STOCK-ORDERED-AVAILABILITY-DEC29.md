@@ -1,0 +1,9 @@
+# Ordered stock availability preparation
+
+Availability projection now requires the same retained pair and a live first-reduction page handoff whose own paid cursor has emitted every original byte. The check is internal to the handoff; callers cannot supply a Boolean ordering flag. Incomplete, closing or foreign first handoffs refuse. This is a preparation-order witness: emitted bytes are not a Store settlement or durable destination receipt.
+
+The same `StockOperationPages` writer is reused for both leaf kinds. The availability constructor checks the actual availability projection and another exact pair-root alias, then atomically moves the completed first handoff and second writer into `StockOrderedAvailabilityPages`. An unfunded turn leaves all inputs in place. The ordered owner holds the first pages/root while advancing the second writer; cancellation returns the second writer, pages and root before the first handoff, forwarding existing original-loan and recovery hooks. Reduction handoff rejects a page owner of the availability kind. No availability page consumer or publication is exposed.
+
+The authored actual pair law checks early and foreign refusal, denied availability projection, exact availability identity, denied ordered move, full availability-writer readiness and terminal close of both owners. The independent language-neutral Buffer/lodash order oracle passed four cases; it does not execute Rust. No native compile or law was run, and the original-control recovery and Store/archive handoff remain unverified.
+
+The modified `measure.rs` is 62,904 bytes and 597 physical lines; the inferences and stock-test manifests have no explicit Rust source-boundary override. The existing public chain is operation-wire -> Store explicit facade -> kernel `os_store`; no additional Store import or facade change was needed. These are narrow source observations, not the governed package-wide boundary check.

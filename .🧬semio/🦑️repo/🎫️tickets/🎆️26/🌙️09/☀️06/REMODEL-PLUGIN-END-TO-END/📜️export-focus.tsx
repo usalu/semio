@@ -1,0 +1,13 @@
+import React from "react";import {createRoot} from "react-dom/client";
+import {UiDocumentStore} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📃️UiDocumentStore/🟦️.tsx";
+import {UiNodeView} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧱️node-tree/🟦️.tsx";
+import {LocalDocumentOwnerRegistryV1} from "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🧭️local-document-owner/🟦️.ts";
+import {registerShellActivityRoot} from "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🔨️modules/🐚️shell-input/🟦️.ts";
+const root=document.getElementById("root")!;registerShellActivityRoot(root);
+const owners=new LocalDocumentOwnerRegistryV1(),owner=owners.acquire({pluginId:"remodel",appId:"editor",sessionInstanceId:17,runtimeKey:"export",clientInstanceId:"client-a"});
+const store=new UiDocumentStore("export");
+const record=(id:number,key:string,component:any,children:number[]=[])=>({id,key,component,children,disabled:false,activity:"idle",layout:{kind:"leaf",width:"hug",height:"hug"},style:{},accessibility:{},bindings:[]});
+store.loadSnapshot({surface:"export",revision:1,layoutEpoch:0n,root:0,nodes:[record(0,"tree",{type:"tree",presentation:"tree"},[1]),record(1,"section",{type:"treeSection",label:"GLB",defaultOpen:true},[2]),record(2,"remodeling-export.glb",{type:"treeItem",label:"GLB · m, Y up",target:{scope:"s.remodel.remodeling",version:1,args:{format:"glb",unit:"auto",up:"auto",texture:"original"},activation:null},rowActions:[{icon:"download",label:"Export",verb:"exportMeshFile",placement:"row",disabled:false}]})]} as any);
+let count=0;let finish:(value:any)=>void=()=>{};const context={store,localDocumentOwner:owner,onAction:()=>{},onIntent:()=>{count++;return new Promise(resolve=>{finish=resolve})}};
+createRoot(root).render(<UiNodeView store={store} id={0} context={context as any}/>);
+Object.assign(window,{exportFixture:{count:()=>count,finish:()=>finish({kind:"applied",inputSeq:count})}});

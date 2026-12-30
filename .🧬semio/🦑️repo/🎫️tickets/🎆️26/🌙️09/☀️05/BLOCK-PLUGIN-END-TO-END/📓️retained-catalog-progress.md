@@ -1,0 +1,7 @@
+# Retained catalog export progress and cancellation
+
+The browser retained ZIP export had no document-transfer task, so catalog delivery had neither byte progress nor task-driven cancellation. The signed retained-range export already uses that task model. The ZIP effect now creates and finishes the same task and combines its cancellation signal with host cancellation. ZIP delivery reports the exact stored archive byte total, updates after successful writes, and reaches the total only after the current document authority is rechecked and the sink closes.
+
+Focused actual-source Bun test run `20261230T010518102Z-22332-691iod` passed 15/15. The shell test uses the signed actor, an IndexedDB byte store and the actual buffered download sink; cancellation disposes the task, publishes no download and leaves the input bytes intact. The neutral ZIP fixture and independent Three/fflate unzip oracle exercise the real file-sink adapter with a fake writable: byte totals and contents match, and a close failure aborts without reporting completion. A separate cancellation case checks exactly one sink abort and no successful close.
+
+The current shell ZIP route uses the buffered sink; the file-stream check covers the same delivery interface but does not assert that this shell selects a file picker. This source change has not been verified in a freshly mounted Pages build. Existing installed artifacts predate it and cannot establish that proof.

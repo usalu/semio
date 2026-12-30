@@ -1,0 +1,32 @@
+[
+  {
+    "variant": "🖨️raster",
+    "glyph": "raster",
+    "art": "raster.svg",
+    "geometrySha256": "f85494477761f062b221d4c488110a552773fe06e646af487f910b30faf80086"
+  },
+  {
+    "variant": "🧊️stdio-gltf",
+    "glyph": "lowpoly-model",
+    "art": "gltf.svg",
+    "geometrySha256": "17e46fcf4a959159297a482352d332aa455f56de433ce9643774ff4bb9256155"
+  },
+  {
+    "variant": "📋️forms",
+    "glyph": "forms",
+    "art": "emblem.svg",
+    "geometrySha256": "f652b509789cbc7364ef0a37ba612136c24f65ef7e66a46ed3a1c6d5cca2167b"
+  },
+  {
+    "variant": "🖍️draw",
+    "glyph": "draw",
+    "art": "emblem.svg",
+    "geometrySha256": "f652b509789cbc7364ef0a37ba612136c24f65ef7e66a46ed3a1c6d5cca2167b"
+  },
+  {
+    "variant": "🔋️energy",
+    "glyph": "sun",
+    "art": "emblem.svg",
+    "geometrySha256": "f652b509789cbc7364ef0a37ba612136c24f65ef7e66a46ed3a1c6d5cca2167b"
+  }
+]

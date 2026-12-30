@@ -1,0 +1,74 @@
+[
+  {
+    "name": "Sheet 1",
+    "valid": true
+  },
+  {
+    "name": "",
+    "valid": false
+  },
+  {
+    "name": "   ",
+    "valid": false
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "valid": true
+  },
+  {
+    "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "valid": false
+  },
+  {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀a",
+    "valid": true
+  },
+  {
+    "name": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+    "valid": false
+  },
+  {
+    "name": "a/b",
+    "valid": false
+  },
+  {
+    "name": "a\\b",
+    "valid": false
+  },
+  {
+    "name": "a?b",
+    "valid": false
+  },
+  {
+    "name": "a*b",
+    "valid": false
+  },
+  {
+    "name": "a:b",
+    "valid": false
+  },
+  {
+    "name": "a[b",
+    "valid": false
+  },
+  {
+    "name": "a]b",
+    "valid": false
+  },
+  {
+    "name": "'abc",
+    "valid": false
+  },
+  {
+    "name": "abc'",
+    "valid": false
+  },
+  {
+    "name": "a'b",
+    "valid": true
+  },
+  {
+    "name": "a\nb",
+    "valid": false
+  }
+]

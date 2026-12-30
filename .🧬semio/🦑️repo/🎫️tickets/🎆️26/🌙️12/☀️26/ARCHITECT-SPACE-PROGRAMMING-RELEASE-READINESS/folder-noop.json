@@ -1,0 +1,72 @@
+[
+  {
+    "name": "duplicate-current",
+    "held": 4,
+    "current": 4,
+    "issuer": "a",
+    "writer": "a",
+    "stored": "same",
+    "candidate": "same",
+    "outcome": "unchanged"
+  },
+  {
+    "name": "duplicate-stale",
+    "held": 4,
+    "current": 5,
+    "issuer": "a",
+    "writer": "a",
+    "stored": "same",
+    "candidate": "same",
+    "outcome": "rejected"
+  },
+  {
+    "name": "aba-delete-recreate",
+    "held": 4,
+    "current": 6,
+    "issuer": "a",
+    "writer": "a",
+    "stored": "same",
+    "candidate": "same",
+    "outcome": "rejected"
+  },
+  {
+    "name": "foreign-authority",
+    "held": 4,
+    "current": 4,
+    "issuer": "a",
+    "writer": "b",
+    "stored": "same",
+    "candidate": "same",
+    "outcome": "rejected"
+  },
+  {
+    "name": "new-bytes-current",
+    "held": 4,
+    "current": 4,
+    "issuer": "a",
+    "writer": "a",
+    "stored": "same",
+    "candidate": "new",
+    "outcome": "committed"
+  },
+  {
+    "name": "new-bytes-stale",
+    "held": 4,
+    "current": 5,
+    "issuer": "a",
+    "writer": "a",
+    "stored": "same",
+    "candidate": "new",
+    "outcome": "rejected"
+  },
+  {
+    "name": "new-bytes-foreign",
+    "held": 4,
+    "current": 4,
+    "issuer": "a",
+    "writer": "b",
+    "stored": "same",
+    "candidate": "new",
+    "outcome": "rejected"
+  }
+]

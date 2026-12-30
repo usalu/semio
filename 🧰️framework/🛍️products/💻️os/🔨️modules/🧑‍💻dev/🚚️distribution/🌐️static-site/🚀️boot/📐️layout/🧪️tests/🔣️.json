@@ -1,0 +1,6 @@
+{
+  "sizes": [[192, 154], [320, 480], [960, 600]],
+  "languages": ["en", "de", "fr"],
+  "seam": 1,
+  "minControlHeight": 44
+}

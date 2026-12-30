@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "sheets": [
+    "Data",
+    "Budget"
+  ],
+  "names": [
+    {
+      "name": "Rates",
+      "localSheetId": null,
+      "expression": "'Data'!$A$1",
+      "hidden": false,
+      "kind": "reference"
+    },
+    {
+      "name": "Rates",
+      "localSheetId": 0,
+      "expression": "'Data'!$A$2",
+      "hidden": false,
+      "kind": "reference"
+    },
+    {
+      "name": "Rates",
+      "localSheetId": 1,
+      "expression": "'Budget'!$B$1",
+      "hidden": false,
+      "kind": "reference"
+    },
+    {
+      "name": "PrivateRate",
+      "localSheetId": null,
+      "expression": "'Data'!$B$1",
+      "hidden": true,
+      "kind": "reference"
+    },
+    {
+      "name": "MissingTarget",
+      "localSheetId": null,
+      "expression": "#REF!",
+      "hidden": false,
+      "kind": "broken-reference"
+    },
+    {
+      "name": "TotalFormula",
+      "localSheetId": null,
+      "expression": "SUM('Data'!$A$1:$A$2)",
+      "hidden": false,
+      "kind": "formula"
+    }
+  ]
+}

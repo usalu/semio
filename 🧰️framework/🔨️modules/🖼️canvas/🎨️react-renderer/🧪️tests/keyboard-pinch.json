@@ -1,0 +1,21 @@
+{
+  "firstId": 51,
+  "secondId": 52,
+  "first": [
+    500,
+    300
+  ],
+  "second": [
+    550,
+    300
+  ],
+  "shift": 15,
+  "keyboardEnd": [
+    408,
+    300
+  ],
+  "ups": 1,
+  "pinchSteps": 1,
+  "deliveredTravel": 12,
+  "cancelAfterDelivered": 1
+}

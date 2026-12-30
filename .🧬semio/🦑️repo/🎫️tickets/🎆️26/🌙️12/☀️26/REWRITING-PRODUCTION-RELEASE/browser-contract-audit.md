@@ -1,0 +1,16 @@
+# Browser document contract audit
+
+Read-only static review of release cases “two browser documents retain independent edits and history after switching and reload” and “an open browser document hands editing to another tab and keeps its changes”. No stale selector or contradictory transition was established. Browser execution remains necessary.
+
+- DocumentLibrary renderer renders the library section, li document ids, create/open actions and localized New document label; the shell closes the library on successful open/create (DocumentLibrary/🟦️.tsx:267–306; DocumentLibrary/🪝️shell/🟦️.tsx:448–460). Creation makes a separate entry and opens its fresh program (DocumentLibrary/🚪️opening/🟦️.ts:42–78).
+- Save-state renderer emits browser-follower and renders the takeover button with the exact English text in the schema (DocumentLibrary/💾️save-state/🟦️.tsx:23–47; DocumentLibrary/🧬️schema/🔣️.json:12–13). Shell takeover reopens the entry as editor after the writer grants it (DocumentLibrary/🪝️shell/🟦️.tsx:1019–1025; browser-store/🤝️handover/🟦️.ts:53–75).
+- The writer handoff depends on Web Locks: when navigator.locks is absent the implementation grants each tab the editor role (browser-store/🤝️handover/🟦️.ts:27–33). Verify availability in each selected browser; the follower assertion cannot hold if it is absent.
+- The history and persistence assertions are runtime claims; this static audit does not establish their behavior.
+
+## Missing Web Locks: durable write fence
+
+Normal supported secure-context browsers can use Web Locks for a single editor and handoff. If navigator.locks is absent, handover/🟦️.ts:27–33 grants both tabs an apparent lock, but each editor still claims a monotonically increasing stored epoch (:35–49; browser-store/🟦️.ts:221–224). A second claim fences the earlier one. Attachment carries the claimed epoch (DocumentLibrary/🗄️browser-documents/🎟️writers/🟦️.ts:46–60); the archive lane requires it and sends its locally observed revision (browser-store/🛤️archive-lane/🟦️.ts:18–40).
+
+The IndexedDB readwrite transaction spans the record sets (browser-store/🗄️indexed-db/🟦️.ts:19–33); within it browser-store/🟦️.ts:191–204 first rejects a mismatched epoch as follower, then rejects a changed head revision as conflict, before writing checkpoint and head together. Thus stale attached writers cannot silently overwrite the head: a write committed before a later claim can succeed, but after that claim its stale epoch is refused; revision comparison also rejects stale observed heads. This does not prevent both tabs appearing editable or protect uncommitted edits in the earlier tab.
+
+The worker retains refused edits. A conflict becomes external-divergence and stops the queue; other refusals, including follower, become browser-follower and retry with backoff (store/👷️worker/📁️folder/✍️write/🟦️.ts:150–181). Save-state renders the failure and offers takeover and file save (DocumentLibrary/💾️save-state/🟦️.tsx:40–50); pending mutations keep the document unsaved (ShellHelpers/💾️saved-state/🟦️.ts:11–16). Takeover recovery without Web Locks is not established: claim reuses the locally held epoch (handover/🟦️.ts:35–49, 67–69). No runtime validation was performed.

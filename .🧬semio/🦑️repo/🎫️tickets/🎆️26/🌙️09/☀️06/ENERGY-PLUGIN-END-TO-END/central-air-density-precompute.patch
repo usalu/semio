@@ -1,0 +1,134 @@
+*** Begin Patch
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/📦️packages/🦀️rust/Cargo.toml
+@@
+ semio-s-plugin-energy-engine-num = { workspace = true }
++semio-s-plugin-energy-engine-props = { workspace = true }
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🦀️.rs
+@@
+ extern crate semio_s_plugin_energy_engine_num as num;
++extern crate semio_s_plugin_energy_engine_props as props;
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧾️records-and-precomputed-model/🦀️.rs
+@@
+ pub struct PrecomputedModel {
++    pub standard_air_density_kg_m3: Option<f64>,
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs
+@@
+     Faults,
++    StandardAirDensity,
+     Complete,
+@@
+-pub const P7C1_PRECOMPUTE_STAGES: [PrecomputeStage; 17] = [
++pub const P7C1_PRECOMPUTE_STAGES: [PrecomputeStage; 18] = [
+@@
+     PrecomputeStage::Faults,
++    PrecomputeStage::StandardAirDensity,
+     PrecomputeStage::Complete,
+@@
+ impl PrecomputeBuilder {
++    pub fn retained_density_bits(&self) -> Option<u64> { self.output.standard_air_density_kg_m3.map(f64::to_bits) }
++
+@@
+-                    self.advance(PrecomputeStage::Complete);
++                    self.advance(if model.air_system_designs.is_empty() { PrecomputeStage::Complete } else { PrecomputeStage::StandardAirDensity });
+                 }
+             }
++            PrecomputeStage::StandardAirDensity => {
++                self.output.standard_air_density_kg_m3 = props::standard_air_density_at_elevation(model.site.elevation_m);
++                self.advance(PrecomputeStage::Complete);
++            }
+             PrecomputeStage::Complete => {}
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🌬️air-timestep/🦀️.rs
+@@
+-                let standard_air_density_kg_m3=crate::props::standard_air_density_at_elevation(model.site.elevation_m).ok_or(())?;
++                let standard_air_density_kg_m3=pre.standard_air_density_kg_m3.ok_or(())?;
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/🦀️.rs
+@@
+ use crate::schedule::ScheduleId;
++
++#[test]
++fn standard_air_density_is_retained_once_for_the_run() {
++    let mut model = crate::model::test_model_single_zone();
++    model.site.elevation_m = 1550.0;
++    model.air_system_designs.push(AirSystemDesign { id: EntityId(1), air_loop_id: EntityId(2), availability_schedule_id: ScheduleId(3), setpoint_manager_id: EntityId(4), minimum_supply_temperature_c: 12.0, maximum_supply_temperature_c: 36.0, fan_pressure_pa: 300.0, fan_efficiency: 0.6, heating: None, cooling: None, economizer: None, heat_recovery_effectiveness: None, terminals: Vec::new() });
++    let mut builder = PrecomputeBuilder::new(60, 60);
++    while builder.stage() != PrecomputeStage::StandardAirDensity { builder.step(&model); }
++    let saved = serde_json::to_string(&builder).unwrap();
++    let mut restored: PrecomputeBuilder = serde_json::from_str(&saved).unwrap();
++    assert_eq!(builder.retained_wire_signature(), restored.retained_wire_signature());
++    builder.step(&model); restored.step(&model);
++    assert_eq!(builder.retained_wire_signature(), restored.retained_wire_signature());
++    assert!((builder.finish().standard_air_density_kg_m3.unwrap() - 0.998671895011).abs() < 1e-10);
++    let template = model.air_system_designs[0].clone();
++    let rows: serde_json::Value = serde_json::from_str(include_str!("central-air-density.json")).unwrap();
++    for row in rows.as_array().unwrap() {
++        model.site.elevation_m = row["elevation_m"].as_f64().unwrap();
++        model.air_system_designs = vec![template.clone(); row["designs"].as_u64().unwrap() as usize];
++        let actual = PrecomputedModel::build(&model, 60, 60).standard_air_density_kg_m3;
++        match row["density"].as_f64() { Some(expected) => assert!((actual.unwrap() - expected).abs() < 1e-10), None => assert!(actual.is_none()) }
++    }
++    model.air_system_designs = vec![template];
++    model.site.elevation_m = f64::NAN;
++    assert!(PrecomputedModel::build(&model, 60, 60).standard_air_density_kg_m3.is_none());
++    model.air_system_designs.clear();
++    assert!(PrecomputedModel::build(&model, 60, 60).standard_air_density_kg_m3.is_none());
++}
+*** Update File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧪️sim/📮️packets/🦀️.rs
+@@
+         if let Some(builder) = self.precompute.as_ref() {
+             for value in builder.retained_wire_signature() {
+                 digest ^= value;
+                 digest = digest.wrapping_mul(0x100_0000_01b3);
+             }
++            if let Some(value) = builder.retained_density_bits() {
++                digest ^= value;
++                digest = digest.wrapping_mul(0x100_0000_01b3);
++            }
+         }
++        if let Some(value) = self.pre.as_ref().and_then(|pre| pre.standard_air_density_kg_m3).map(f64::to_bits) {
++            digest ^= value;
++            digest = digest.wrapping_mul(0x100_0000_01b3);
++        }
+*** Add File: ✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🧪️tests/🔬️unit/central-air-density.json
++[
++  {
++    "name": "no_design_invalid_elevation",
++    "designs": 0,
++    "elevation_m": 50000,
++    "weather_pa": 75000,
++    "density": null,
++    "calls": 0
++  },
++  {
++    "name": "invalid_elevation",
++    "designs": 1,
++    "elevation_m": 50000,
++    "weather_pa": 75000,
++    "density": null,
++    "calls": 1
++  },
++  {
++    "name": "sea_level",
++    "designs": 1,
++    "elevation_m": 0,
++    "weather_pa": 75000,
++    "density": 1.2040973427229398,
++    "calls": 1
++  },
++  {
++    "name": "altitude_weather_a",
++    "designs": 2,
++    "elevation_m": 1550,
++    "weather_pa": 81198,
++    "density": 0.9986718950111758,
++    "calls": 1
++  },
++  {
++    "name": "altitude_weather_b",
++    "designs": 2,
++    "elevation_m": 1550,
++    "weather_pa": 84000,
++    "density": 0.9986718950111758,
++    "calls": 1
++  }
++]
+*** End Patch

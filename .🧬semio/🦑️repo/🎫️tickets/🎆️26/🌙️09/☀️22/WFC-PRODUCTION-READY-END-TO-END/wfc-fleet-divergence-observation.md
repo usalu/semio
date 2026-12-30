@@ -1,0 +1,9 @@
+# Fleet divergence observation
+
+The fleet placement trust reader is `🏗️build/🌐️remote-execution/🚀️offload/🔬️checkout-test/🧭️replica/🟦️.ts::headDiverged`. It calls `fleetManifestDivergedOriginsV1` in the shared-worktree attestation owner through a 7,500 ms bounded phase. A completed judgement is memoized within that replica object for 20 s and may be reused for at most 120 s when a subsequent observation fails; with no recent completed judgement it refuses worker placement. The memo is not a shared or persisted readiness record.
+
+The canonical observer enumerates fleet origins and reads schema-validated attestations; if recent synchronized peers report held changes or conflicting authoritative manifest heads it also reads retirement records, current heads and required journal gaps before selecting diverged manifest origins. It must not be replaced by ordinary fleet host status or an assumed empty divergence set.
+
+A separately invoked read-only call to the same canonical observer, with a seven-second abort, completed in 1,717 ms and returned `g1-server` as diverged (`20261228T191108284Z-4093-gdx1ub`). This indicates the store responded during that observation; it neither updates the process-local memo of a future placement nor proves a later call will meet its deadline. A normal fresh authenticated placement may retry and judge the current store without relaxing the gate.
+
+The trust-reader and attestation source hashes match live and both accessible peers m21/m22 (`20261228T191135720Z-6131-cfw75k`; peer mesh reads in this audit): reader `5d877940bde7bd8de20e79717e4e8b1077f61387ccf30318bce82d7133566e32`, attestation `1dabc60ad6496568ce7af65fc5b4dc5af5a02fed7745b8ec2c5321710ae76e6a`. No verified local source mismatch, independently usable persistent refresh, or safe code change was established. No restart, trust bypass, deployment or compile was performed.

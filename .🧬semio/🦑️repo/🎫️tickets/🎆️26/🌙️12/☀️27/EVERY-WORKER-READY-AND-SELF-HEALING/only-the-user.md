@@ -67,5 +67,5 @@ No longer needed: switching the sync on for m03, m06 and m10 (it is on). Correct
 
 **Commands nobody runs without the user's own yes** (they look harmless and are not):
 - `repo replica confirm`: approves ALL paused deletions of the machine at once, without asking back. It is no check.
-- `repo replica sync on` / `repo fleet mesh call <machine> sync-on`: on a machine whose sync is off (m12) it resets the machine first.
+- `repo replica sync on` / `repo fleet mesh call <machine> sync-on`: on a machine whose sync is off (m12, and m05, the Windows machine, since 22 December) it resets the machine first.
 - `repo replica sync off` / `repo fleet mesh call <machine> sync-off`: stops sending and receiving; asked for m08, m22 and m02, no answer yet.

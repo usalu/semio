@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "one",
+      "record": {
+        "ok": true,
+        "nativeReadinessPolicy": 1
+      },
+      "accept": true
+    },
+    {
+      "name": "missing",
+      "record": {
+        "ok": true
+      },
+      "accept": false
+    },
+    {
+      "name": "zero",
+      "record": {
+        "ok": true,
+        "nativeReadinessPolicy": 0
+      },
+      "accept": false
+    },
+    {
+      "name": "string",
+      "record": {
+        "ok": true,
+        "nativeReadinessPolicy": "1"
+      },
+      "accept": false
+    },
+    {
+      "name": "boolean",
+      "record": {
+        "ok": true,
+        "nativeReadinessPolicy": true
+      },
+      "accept": false
+    },
+    {
+      "name": "failed",
+      "record": {
+        "ok": false,
+        "nativeReadinessPolicy": 1
+      },
+      "accept": false
+    }
+  ]
+}

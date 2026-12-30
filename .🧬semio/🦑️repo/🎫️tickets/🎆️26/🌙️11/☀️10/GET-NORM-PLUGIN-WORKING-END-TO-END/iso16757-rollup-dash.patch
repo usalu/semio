@@ -1,0 +1,277 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌲️outliner/🦀️.rs	2026-12-23 11:51:07
+@@ -49,7 +49,7 @@
+ //#region 🌲️Render
+ fn row_label(context: &OutlinerContext<'_, '_>, row: &EntityRow<'_>) -> String {
+     match entity_feedback(context.report, &row.id, &row.path) {
+-        Some(feedback) => format!("{} · {}", row.title, utilization_text(feedback.status, feedback.utilization)),
++        Some(feedback) => format!("{} · {}", row.title, utilization_text(feedback.status, feedback.utilization, context.locale)),
+         None => row.title.clone(),
+     }
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🌳️report-tree/✅️feedback/🦀️.rs	2026-12-23 11:51:07
+@@ -12,21 +12,21 @@
+     pub applicable: bool,
+ }
+ 
+-/// ✅️ The governing check of one field.
++/// ✅️ The governing check of one field; `utilization` is `None` when it compared nothing.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct FieldFeedback {
+     pub check_id: String,
+     pub status: CheckStatus,
+-    pub utilization: f64,
++    pub utilization: Option<f64>,
+     pub title: String,
+     pub remedy: Option<RemedyChip>,
+ }
+ 
+-/// 🧱️ Roll-up of the checks that concern one entity.
++/// 🧱️ Roll-up of the checks that concern one entity; `utilization` is `None` when none of them compared anything.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct EntityFeedback {
+     pub status: CheckStatus,
+-    pub utilization: f64,
++    pub utilization: Option<f64>,
+     pub checks: usize,
+ }
+ 
+@@ -58,7 +58,7 @@
+         .map(|check| FieldFeedback {
+             check_id: check.id.clone(),
+             status: check.status,
+-            utilization: check.utilization,
++            utilization: check.rated_utilisation(),
+             title: check.title.resolve(&protocol).to_string(),
+             remedy: remedy_for(check, path).filter(|_| matches!(check.status, CheckStatus::Fail | CheckStatus::Warning)).map(|(index, remedy)| RemedyChip {
+                 check_id: check.id.clone(),
+@@ -74,10 +74,12 @@
+ pub fn entity_feedback(report: &CheckReport, entity_id: &str, entity_path: &str) -> Option<EntityFeedback> {
+     let mut related = report.checks.iter().filter(|check| (!entity_id.is_empty() && check.subject.entity_id == entity_id) || path_covers(entity_path, &check.subject.path)).peekable();
+     related.peek()?;
+-    let mut feedback = EntityFeedback { status: CheckStatus::NotApplicable, utilization: 0.0, checks: 0 };
++    let mut feedback = EntityFeedback { status: CheckStatus::NotApplicable, utilization: None, checks: 0 };
+     for check in related {
+         feedback.checks += 1;
+-        feedback.utilization = feedback.utilization.max(check.utilization);
++        if let Some(ratio) = check.rated_utilisation() {
++            feedback.utilization = Some(feedback.utilization.map_or(ratio, |worst| worst.max(ratio)));
++        }
+         if check.status.severity() > feedback.status.severity() {
+             feedback.status = check.status;
+         }
+@@ -85,9 +87,9 @@
+     Some(feedback)
+ }
+ 
+-/// 📶️ Percent text of a utilisation, glyph first: `✗ 112 %`.
+-pub fn utilization_text(status: CheckStatus, utilization: f64) -> String {
+-    format!("{} {:.0} %", status_glyph(status), utilization * 100.0)
++/// 📶️ Percent text of a utilisation, glyph first: `✗ 112 %`, or `ℹ —` when nothing was compared.
++pub fn utilization_text(status: CheckStatus, utilization: Option<f64>, locale: Locale) -> String {
++    format!("{} {}", status_glyph(status), rated_percent_text(utilization, locale))
+ }
+ 
+ fn tone_of(status: CheckStatus) -> ui::Tone {
+@@ -100,9 +102,9 @@
+ }
+ 
+ /// 📶️ Utilisation bar on a 0–120 % scale with the glyph in its value text.
+-pub fn utilization_bar(id: String, status: CheckStatus, utilization: f64, title: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+-    let text = format!("{} — {} — {}", utilization_text(status, utilization), status_label(status, locale), title);
+-    let bar = ui::progress((utilization * 100.0).clamp(0.0, 120.0), norm_ui_label(text)?).total(120.0).try_id(id).map_err(|_| ui_error("ui.node.id"))?.tone(tone_of(status));
++pub fn utilization_bar(id: String, status: CheckStatus, utilization: Option<f64>, title: &str, locale: Locale) -> UiAssemblyResult<BuiltNode> {
++    let text = format!("{} — {} — {}", utilization_text(status, utilization, locale), status_label(status, locale), title);
++    let bar = ui::progress((utilization.unwrap_or(0.0) * 100.0).clamp(0.0, 120.0), norm_ui_label(text)?).total(120.0).try_id(id).map_err(|_| ui_error("ui.node.id"))?.tone(tone_of(status));
+     let bar = bar.try_label(chrome("Utilisation", "Ausnutzung", locale)).map_err(|_| ui_error("ui.node.label"))?;
+     bar.try_build().map_err(|_| ui_error("ui.node.build"))
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/📶️utilisation-bar/🦀️.rs	2026-12-23 11:51:07
+@@ -97,12 +97,16 @@
+     format!("{} %", localize_decimal(&text, locale))
+ }
+ 
+-/// 📶️ Percentage and bar of a check; a check that compared nothing ([`CheckResult::rated_utilisation`] is `None`) shows a dash and an empty bar instead of 0 %.
++/// 📶️ Percentage of a check or a group of checks; `None` ([`CheckResult::rated_utilisation`]) means that nothing was compared and shows a dash instead of 0 %.
++pub fn rated_percent_text(ratio: Option<f64>, locale: Locale) -> String {
++    ratio.map_or_else(|| "—".to_string(), |ratio| utilisation_percent_text(ratio, locale))
++}
++
++/// 📶️ Percentage and bar of a check; a check that compared nothing has an empty bar.
+ pub fn rated_texts(check: &CheckResult, locale: Locale) -> (String, String) {
+-    match check.rated_utilisation() {
+-        Some(ratio) => (utilisation_percent_text(ratio, locale), utilisation_bar_text(check.status, ratio)),
+-        None => ("—".to_string(), utilisation_bar_text(CheckStatus::NotApplicable, 0.0)),
+-    }
++    let ratio = check.rated_utilisation();
++    let bar = ratio.map_or_else(|| utilisation_bar_text(CheckStatus::NotApplicable, 0.0), |ratio| utilisation_bar_text(check.status, ratio));
++    (rated_percent_text(ratio, locale), bar)
+ }
+ 
+ /// 🔢️ Swaps the decimal point for the German comma.
+@@ -117,7 +121,7 @@
+ pub fn utilisation_progress_node(status: CheckStatus, ratio: Option<f64>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let utilization = ratio.unwrap_or(0.0);
+     let band = UtilisationBand::of(status, utilization);
+-    let value_text = format!("{} · {}", ratio.map_or_else(|| "—".to_string(), |ratio| utilisation_percent_text(ratio, locale)), status_label(status, locale));
++    let value_text = format!("{} · {}", rated_percent_text(ratio, locale), status_label(status, locale));
+     ui::progress(utilization.clamp(0.0, UTILISATION_SCALE_MAX), norm_ui_label(value_text)?)
+         .total(UTILISATION_SCALE_MAX)
+         .tone(band.tone())
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🦀️.rs	2026-12-23 11:51:07
+@@ -172,14 +172,14 @@
+ //#endregion 🔖️ViewState
+ 
+ //#region 🔖️Plan
+-/// 🗂️ One group of the planned list: its checks (indices into the report) and rollup.
++/// 🗂️ One group of the planned list: its checks (indices into the report) and rollup; `worst` is `None` when no check of the group compared anything.
+ #[derive(Clone, Debug, PartialEq)]
+ pub struct ChecksGroup {
+     pub key: String,
+     pub label: String,
+     pub entity_id: Option<String>,
+     pub rows: Vec<usize>,
+-    pub worst: f64,
++    pub worst: Option<f64>,
+     pub counts: [u32; 4],
+ }
+ 
+@@ -223,15 +223,15 @@
+         let position = match groups.iter().position(|group| group.key == key) {
+             Some(position) => position,
+             None => {
+-                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: 0.0, counts: [0; 4] });
++                groups.push(ChecksGroup { key, label, entity_id, rows: Vec::new(), worst: None, counts: [0; 4] });
+                 groups.len() - 1
+             }
+         };
+         let group = &mut groups[position];
+         group.rows.push(index);
+         group.counts[status_slot(check.status)] += 1;
+-        if check.status != CheckStatus::NotApplicable {
+-            group.worst = group.worst.max(check.utilization);
++        if let Some(ratio) = check.rated_utilisation() {
++            group.worst = Some(group.worst.map_or(ratio, |worst| worst.max(ratio)));
+         }
+     }
+     let order = check_order(report, state.sort, locale);
+@@ -398,7 +398,7 @@
+ }
+ 
+ fn group_row(group: &ChecksGroup, group_index: usize, state: &ChecksViewState, locale: Locale, spec: &ChecksWindowSpec) -> UiAssemblyResult<BuiltNode> {
+-    let worst = if group.counts[3] as usize == group.rows.len() { chrome("—", "—", locale) } else { utilisation_percent_text(group.worst, locale) };
++    let worst = rated_percent_text(group.worst, locale);
+     let verdict = if group.counts[2] > 0 { '✗' } else if group.counts[1] > 0 { '⚠' } else { '✓' };
+     let label = format!("{verdict} {} — {} {} · u {worst}", group.label, group.rows.len(), chrome("checks", "Nachweise", locale));
+     let description = format!("✓{} ⚠{} ✗{} ∅{}", group.counts[0], group.counts[1], group.counts[2], group.counts[3]);
+@@ -464,6 +464,11 @@
+     rows
+ }
+ 
++/// 📶️ The `worst` ratio of the summary or of one part, `None` when none of its `checks` compared anything.
++fn compared_worst<'a>(checks: impl IntoIterator<Item = &'a CheckResult>, worst: f64) -> Option<f64> {
++    checks.into_iter().any(|check| check.rated_utilisation().is_some()).then_some(worst)
++}
++
+ fn summary_row(report: &CheckReport, row: &ChecksSummaryRow, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+     let summary = &report.summary;
+     match row {
+@@ -473,7 +478,7 @@
+                 (0, _) => chrome("? Compliance unverified", "? Konformität ungeprüft", locale),
+                 _ => chrome("✗ Does not comply", "✗ Nicht erfüllt", locale),
+             };
+-            let description = format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.unverified, summary.not_applicable, utilisation_percent_text(summary.worst_utilization, locale));
++            let description = format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", summary.pass, summary.warning, summary.fail, summary.unverified, summary.not_applicable, rated_percent_text(compared_worst(&report.checks, summary.worst_utilization), locale));
+             tree_item_desc("norm-checks.summary.verdict", norm_ui_label(verdict)?, Some(description))
+         }
+         ChecksSummaryRow::Part(index) => {
+@@ -482,7 +487,7 @@
+             tree_item_desc(
+                 format!("norm-checks.summary.part-{index}"),
+                 norm_ui_label(format!("{state_glyph} {}", part_text(&part.part, locale)))?,
+-                Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, utilisation_percent_text(part.worst_utilization, locale))),
++                Some(format!("✓{} ⚠{} ✗{} ?{} ∅{} · u {}", part.pass, part.warning, part.fail, part.unverified, part.not_applicable, rated_percent_text(compared_worst(report.checks.iter().filter(|check| check.part == part.part), part.worst_utilization), locale))),
+             )
+         }
+         ChecksSummaryRow::Pending(pending) => tree_item_desc("norm-checks.summary.pending", norm_ui_label(chrome("Evaluating…", "Berechnung läuft…", locale))?, Some(format!("{} / {}", pending.completed, pending.total))),
+@@ -573,6 +578,6 @@
+         return Ok(tree);
+     }
+     let overall = semio_s_plugin_norm_compliance::governing_check(&report.checks).map_or(CheckStatus::NotApplicable, |check| check.status);
+-    ui::column().try_children([utilisation_progress_node(overall, Some(report.summary.worst_utilization), locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
++    ui::column().try_children([utilisation_progress_node(overall, compared_worst(&report.checks, report.summary.worst_utilization), locale)?, tree]).map_err(|_| row_error("ui.node.children"))?.try_build().map_err(|_| row_error("ui.node.build"))
+ }
+ //#endregion 🔖️Rows
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/✅️checks/🧪️tests/🦀️.rs	2026-12-23 11:51:27
+@@ -137,6 +137,24 @@
+ }
+ 
+ #[test]
++fn groups_parts_and_the_overall_bar_show_a_percentage_only_when_something_was_compared() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let base = |id: &str| CheckResult::assess(id, "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("B1", "members[B1].tM", LocalizedCopy::new("Member B1", "Stab B1")), LocalizedCopy::new("Title", "Titel")).annex(AnnexChoice::De);
++    let mut report = CheckReport::default();
++    report.push(base("info").informative(Quantity::new(QuantityKind::Dimensionless, 64.0)).build());
++    report.push(base("open").evidence_only(CheckStatus::UnverifiedBasis).build());
++    let worst = |report: &CheckReport| plan_checks(report, &ChecksViewState::default(), Locale::En)[0].worst;
++    let shown = |report: &CheckReport, locale| render(report, &ChecksViewState::default(), &ChecksWindowSpec::default(), locale);
++    assert_eq!(worst(&report), None);
++    for locale in [Locale::En, Locale::De] {
++        assert!(!shown(&report, locale).contains('%') && shown(&report, locale).contains("· u —"));
++    }
++    report.push(check("zero", "Part", "1", "B1", 0.0, CheckStatus::Pass));
++    assert_eq!(worst(&report), Some(0.0));
++    assert!(shown(&report, Locale::En).contains("· u 0.0 %") && shown(&report, Locale::De).contains("· u 0,0 %"));
++}
++
++#[test]
+ fn check_status_and_summary_verdict_are_independent_of_displayed_utilization() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+     for row in include_str!("🔣️verdicts.tsv").lines().skip(1) {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 11:51:07
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 11:51:27
+@@ -221,7 +221,7 @@
+     let report = failing_report();
+     let feedback = field_feedback(&report, "members[id=b1].length", Locale::De).expect("feedback");
+     assert_eq!((feedback.check_id.as_str(), feedback.status, feedback.title.as_str()), ("b1.bending", CheckStatus::Fail, "Biegetragfähigkeit"));
+-    assert!((feedback.utilization - 1.12).abs() < 1e-9);
++    assert!((feedback.utilization.expect("compared") - 1.12).abs() < 1e-9);
+     let chip = feedback.remedy.expect("remedy");
+     assert_eq!((chip.remedy_index, chip.applicable, chip.action.as_str()), (0, true, "Träger verlängern"));
+     assert_eq!(chip.required, "22.0 mm");
+@@ -241,9 +241,23 @@
+ }
+ 
+ #[test]
++fn feedback_has_no_ratio_when_nothing_was_compared() {
++    let mut report = CheckReport::default();
++    let base = |id: &str| CheckResult::assess(id, "Part", ClauseId::new("EN 1993", "1-1", "1"), SubjectRef::new("b1", "members[id=b1].length", LocalizedCopy::new("Beam", "Träger")), LocalizedCopy::new("Title", "Titel")).annex(semio_s_plugin_norm_compliance::AnnexChoice::De);
++    report.push(base("info").informative(Quantity::length_m(5.0)).build());
++    assert_eq!(field_feedback(&report, "members[id=b1].length", Locale::En).expect("field").utilization, None);
++    assert_eq!(entity_feedback(&report, "b1", "members[id=b1]").expect("entity").utilization, None);
++    report.push(base("pass").utilization(Quantity::length_m(0.0), Quantity::length_m(1.0)).build());
++    assert_eq!(field_feedback(&report, "members[id=b1].length", Locale::En).expect("field").utilization, Some(0.0));
++    assert_eq!(entity_feedback(&report, "b1", "members[id=b1]").expect("entity").utilization, Some(0.0));
++}
++
++#[test]
+ fn glyphs_never_rely_on_colour_alone() {
+-    assert_eq!(utilization_text(CheckStatus::Fail, 1.124), "✗ 112 %");
+-    assert_eq!(utilization_text(CheckStatus::Pass, 0.64), "✓ 64 %");
++    assert_eq!(utilization_text(CheckStatus::Fail, Some(1.124), Locale::En), "✗ 112 %");
++    assert_eq!(utilization_text(CheckStatus::Pass, Some(0.64), Locale::En), "✓ 64 %");
++    assert_eq!(utilization_text(CheckStatus::Fail, Some(0.0), Locale::De), "✗ 0,0 %");
++    assert_eq!(utilization_text(CheckStatus::Info, None, Locale::De), "ℹ —");
+     assert_eq!(status_glyph(CheckStatus::Warning), "⚠");
+     assert_eq!(status_glyph(CheckStatus::NotApplicable), "∅");
+ }

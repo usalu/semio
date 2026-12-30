@@ -1,0 +1,9 @@
+"""⚠️ From <m>-sorted.json the files that would do harm if the machine began to send: conflicts, texts without a near older version, and joins where others have written since. One Markdown page per machine for its authors. Reads only. Usage: python3 -I danger-list.py <m22>"""
+import collections,json,os,sys,time
+m=sys.argv[1];L=os.path.expanduser("~/.local/share/semio/");rows=json.load(open(L+m+"-sorted.json"));at=lambda r:time.strftime("%d %b, %H:%M",time.localtime(r["time"]/1000));T=os.path.dirname(os.path.abspath(__file__))
+bad=[("Conflict: both sides changed the same lines","conflict"),("No near older version: written anew on both sides, or the older text is not known","no-base")];J=[r for r in rows if r["state"]=="clean-join" and r["newer-by"]]
+o=[f"# Unsent files of g1-{m} that would replace newer work",f"\nState {time.strftime('%d %B %Y, %H:%M')}. Every text is saved on the hub (`{m}-unsent.sqlite` or `unsealed-2026-12-29/texts/`, by checksum). Nothing on the machine was changed.\n","The first two lists need the author: which text stands, or how do they join? The third joins by itself and is prepared as a stage.\n"]
+for title,state in bad:
+    R=sorted((r for r in rows if r["state"]==state),key=lambda r:r["path"]);o+=[f"## {title} ({len(R)})\n","| Written there | Text | Live now | File |","|---|---|---|---|"]+[f"| {at(r)} | {r['sha256'][:8]} | {(r['live'] or 'missing')[:8]} | `{r['path']}` |" for r in R]+[""]
+o+=[f"## Joins cleanly, others have written since ({len(J)})\n","| Written there | Newer by | File |","|---|---|---|"]+[f"| {at(r)} | {', '.join(r['newer-by'])} | `{r['path']}` |" for r in sorted(J,key=lambda r:r["path"])]
+open(f"{T}/unsent/{m}-danger.md","w").write("\n".join(o)+"\n");print(m,{s:sum(r["state"]==s for r in rows) for _,s in bad},"joins with newer work",len(J))

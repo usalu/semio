@@ -38,7 +38,7 @@ fn full_projection_is_a_valid_scene_with_bilingual_names() {
     assert_eq!(scene.annotations.len(), 3);
     assert_eq!(scene.revision, SceneRevision { document_seq: 1, report_seq: 1 });
     let m1 = scene.entities.iter().find(|e| e.entity.id == "m1").unwrap();
-    assert_eq!(m1.utilisation.as_ref().unwrap().ratio, 0.64);
+    assert_eq!(m1.utilisation.as_ref().unwrap().ratio, Some(0.64));
     assert_eq!(m1.appearance.channel, ColourChannel::Utilisation);
     assert!(scene.bounds.max.x > 10.0 && scene.bounds.min.z < 0.0);
 }
@@ -68,7 +68,7 @@ fn builder_reports_missing_names_and_duplicate_ids() {
 #[test]
 fn worst_check_wins_and_stale_marks_the_style() {
     let ev = EntityEvaluation {
-        checks: vec![CheckSample { check_id: "a".into(), utilisation: 0.4, status: CheckStatus::Pass }, CheckSample { check_id: "b".into(), utilisation: 1.2, status: CheckStatus::Fail }, CheckSample { check_id: "c".into(), utilisation: 1.2, status: CheckStatus::Fail }],
+        checks: vec![CheckSample { check_id: "a".into(), utilisation: Some(0.4), status: CheckStatus::Pass, severity: CheckStatus::Pass.severity() }, CheckSample { check_id: "b".into(), utilisation: Some(1.2), status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }, CheckSample { check_id: "c".into(), utilisation: Some(1.2), status: CheckStatus::Fail, severity: CheckStatus::Fail.severity() }],
         stale: true,
         stations: None,
     };
@@ -295,4 +295,13 @@ fn german_leak_detectors_cover_scenes_diagrams_and_handles() {
     assert!(description::german_scene_leaks(&scene).is_empty());
     scene.description = LocalizedCopy::new("The scene is not valid", "The scene is not valid for the check");
     assert_eq!(description::german_scene_leaks(&scene).len(), 1);
+}
+
+#[test]
+fn a_failing_or_unverified_sample_governs_a_higher_pass() {
+    let sample = |id: &str, utilisation, status: norm::CheckStatus, scene| CheckSample { check_id: id.into(), utilisation: Some(utilisation), status: scene, severity: status.severity() };
+    let mut evaluation = EntityEvaluation { checks: vec![sample("pass", 0.95, norm::CheckStatus::Pass, CheckStatus::Pass), sample("unverified", 0.4, norm::CheckStatus::UnverifiedBasis, CheckStatus::Warning)], stale: false, stations: None };
+    assert_eq!(evaluation.worst().map(|sample| sample.check_id.as_str()), Some("unverified"));
+    evaluation.checks.push(sample("fail", 0.2, norm::CheckStatus::Fail, CheckStatus::Fail));
+    assert_eq!(evaluation.worst().map(|sample| sample.check_id.as_str()), Some("fail"));
 }

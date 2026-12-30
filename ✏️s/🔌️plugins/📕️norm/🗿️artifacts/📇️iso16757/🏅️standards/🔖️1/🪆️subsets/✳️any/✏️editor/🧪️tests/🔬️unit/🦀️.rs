@@ -69,6 +69,24 @@ pub(crate) mod context {
     pub async fn render(app: &mut NormApp, body_key: &str) -> String {
         semio_plugin::artifact_app_laws::render_registered_fixture_app(&mut app.0, body_key, &semio_s_plugin_norm_app_surface::headless_view(body_key), app.1.cx()).await.expect("render projection")
     }
+
+    /// ⏳️ Whether a rendered checks tree still shows the pending evaluation row.
+    pub fn is_pending(rendered: &str) -> bool {
+        rendered.contains("norm-checks.summary.pending") || rendered.contains("Evaluating…") || rendered.contains("Berechnung läuft…")
+    }
+
+    /// ⏳️ Repaints `body_key` the way the host does, until the live evaluation behind it has settled: a paint waits only `PAINT_BUDGET` for the retained session, so the first paint of a heavy document shows the pending state and a later one the finished checks. Bounded, so a stuck evaluation fails the caller instead of hanging it.
+    pub async fn render_settled(app: &mut NormApp, body_key: &str) -> String {
+        let mut rendered = render(app, body_key).await;
+        for _ in 0..600 {
+            if !is_pending(&rendered) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(50));
+            rendered = render(app, body_key).await;
+        }
+        rendered
+    }
 }
 
 use crate::*;
@@ -210,8 +228,7 @@ async fn norm_family_evaluate_matches_host() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = crate::unit_tests::context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = crate::unit_tests::context::dispatch(&mut app, Iso16757Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    crate::unit_tests::context::dispatch(&mut app, Iso16757Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     crate::unit_tests::context::close(&mut app);
 }
@@ -221,8 +238,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = crate::unit_tests::context::app_with_registry().await;
-    let result = crate::unit_tests::context::dispatch(&mut app, Iso16757Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    crate::unit_tests::context::dispatch(&mut app, Iso16757Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(before, app.snapshot().expect("projection"), "a view action must never mutate the document");
     crate::unit_tests::context::close(&mut app);
 }
 
@@ -269,4 +287,27 @@ fn compiled_input_metadata_matches_all_native_schema_rows() {
 /// 🪟️ The request of the window of the running test: its owner is the test thread, so tests running in parallel never share a retained evaluation.
 fn live() -> semio_s_plugin_norm_compliance::LiveRequest {
     semio_s_plugin_norm_compliance::LiveRequest::of_thread(semio_s_plugin_norm_compliance::incremental_evaluation::CancelToken::never())
+}
+
+/// 🛂️ A value the document refuses never reaches the store: the command is refused, nothing changes and the app takes the next edit.
+#[semio_framework_async_macros::async_test]
+async fn a_refused_value_is_refused_before_the_store_and_the_app_lives_on() {
+    let mut app = context::app_with_registry().await;
+    let receiver = semio_plugin::artifact_app_laws::meta("local").instance_id;
+    context::dispatch(&mut app, Iso16757Command::InsertItem(crate::commands::insert_item::InsertItem { path: "catalogue.productGroups".into(), index: 0, value_json: None })).await;
+    let base = app.snapshot().expect("projection");
+    let first_row = |snapshot: &Iso16757Snapshot, path: &str| {
+        let tree = semio_framework_value::ToValue::to_value(snapshot);
+        let rows = path.split('.').fold(&tree, |node, key| node.get(key).expect("collection"));
+        semio_framework_pack_json::to_json_string(&rows.as_array().expect("rows")[0])
+    };
+    semio_plugin::artifact_app_laws::dispatch_original_fixture_command(&mut app.0, &Iso16757Command::InsertItem(crate::commands::insert_item::InsertItem { path: "catalogue.productGroups".into(), index: 0, value_json: Some(first_row(&base, "catalogue.productGroups")) }), &semio_plugin::artifact_app_laws::meta("local"), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.expect("dispatch");
+    let refusal = semio_plugin::artifact_app_laws::settle_registered_typed_operation(&mut app.0, receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await.err().expect("the value is refused");
+    assert!(format!("{refusal:?}").contains("norm.editor.value-refused"), "{refusal:?}");
+    assert_eq!(app.snapshot().expect("projection"), base);
+    semio_plugin::artifact_app_laws::settle_history_verb(&mut app.0, "undo", receiver, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), app.1.cx()).await;
+    let undone = app.snapshot().expect("projection");
+    context::dispatch(&mut app, Iso16757Command::InsertItem(crate::commands::insert_item::InsertItem { path: "catalogue.productGroups".into(), index: 0, value_json: None })).await;
+    assert_ne!(app.snapshot().expect("projection"), undone, "the app takes the next edit");
+    context::close(&mut app);
 }

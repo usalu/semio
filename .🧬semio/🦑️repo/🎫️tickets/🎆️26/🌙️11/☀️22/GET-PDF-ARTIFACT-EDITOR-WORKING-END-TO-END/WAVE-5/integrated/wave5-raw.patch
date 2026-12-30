@@ -1,0 +1,989 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🚨️faults/🦀️.rs
+@@ -54,6 +54,7 @@
+     SignIncomplete,
+     ContentIncomplete,
+     AttachmentTooLarge,
++    PickTextTooLong,
+     UnknownField,
+     GlyphsMissing,
+     ContentPreserved,
+@@ -79,7 +80,7 @@
+ }
+ 
+ impl PdfFault {
+-    pub const ALL: [PdfFault; 68] = [
++    pub const ALL: [PdfFault; 69] = [
+         PdfFault::PageEdit,
+         PdfFault::UnhandledAction,
+         PdfFault::ArgumentMissing,
+@@ -126,6 +127,7 @@
+         PdfFault::SignIncomplete,
+         PdfFault::ContentIncomplete,
+         PdfFault::AttachmentTooLarge,
++        PdfFault::PickTextTooLong,
+         PdfFault::UnknownField,
+         PdfFault::GlyphsMissing,
+         PdfFault::ContentPreserved,
+@@ -198,6 +200,7 @@
+             PdfFault::SignIncomplete => "stdio.pdf.sign-incomplete",
+             PdfFault::ContentIncomplete => "stdio.pdf.content-incomplete",
+             PdfFault::AttachmentTooLarge => "stdio.pdf.attachment-too-large",
++            PdfFault::PickTextTooLong => "stdio.pdf.pick-text-too-long",
+             PdfFault::UnknownField => "stdio.pdf.unknown-field",
+             PdfFault::GlyphsMissing => "stdio.pdf.glyphs-missing",
+             PdfFault::ContentPreserved => "stdio.pdf.content-preserved",
+@@ -271,6 +274,7 @@
+             PdfFault::SignIncomplete => "Part of this document has not arrived completely, so it was not signed. Delete the incomplete part or reload the document, then sign again.",
+             PdfFault::ContentIncomplete => "This content has not arrived completely, so it cannot be used. Delete it or reload the document.",
+             PdfFault::AttachmentTooLarge => "The file is larger than the {limit} MiB an attachment can have. Choose a smaller one. Nothing was changed.",
++            PdfFault::PickTextTooLong => "The page selection is longer than {limit} characters. Write it shorter. Nothing was changed.",
+             PdfFault::UnknownField => "The document has no field {field}.",
+             PdfFault::GlyphsMissing => "The font {font} has no glyph for the character {character}, for example because the document embeds only the glyphs it already uses. Nothing was changed.",
+             PdfFault::ContentPreserved => "This content on page {page} is preserved in the document but cannot be displayed or edited here. Nothing was changed.",
+@@ -344,6 +348,7 @@
+             PdfFault::SignIncomplete => "Ein Teil dieses Dokuments ist nicht vollständig angekommen, deshalb wurde nicht signiert. Löschen Sie den unvollständigen Teil oder laden Sie das Dokument neu und signieren Sie dann erneut.",
+             PdfFault::ContentIncomplete => "Dieser Inhalt ist nicht vollständig angekommen und kann deshalb nicht verwendet werden. Löschen Sie ihn oder laden Sie das Dokument neu.",
+             PdfFault::AttachmentTooLarge => "Die Datei ist größer als die {limit} MiB, die eine Anlage haben kann. Wählen Sie eine kleinere. Es wurde nichts geändert.",
++            PdfFault::PickTextTooLong => "Die Seitenauswahl ist länger als {limit} Zeichen. Schreiben Sie sie kürzer. Es wurde nichts geändert.",
+             PdfFault::UnknownField => "Das Dokument hat kein Feld {field}.",
+             PdfFault::GlyphsMissing => "Die Schrift {font} enthält keine Glyphe für das Zeichen {character}, zum Beispiel weil das Dokument nur die bereits verwendeten Glyphen einbettet. Es wurde nichts geändert.",
+             PdfFault::ContentPreserved => "Dieser Inhalt auf Seite {page} bleibt im Dokument erhalten, kann hier aber nicht angezeigt oder bearbeitet werden. Es wurde nichts geändert.",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📥️local-image/🦀️.rs
+@@ -3,12 +3,15 @@
+ use super::*;
+ use semio_s_artifact_stdio_pdf_editor_document::{
+     IMPORT, INSERT, INSERT_OPERATOR, REPLACE, WIRE_BYTES, PngDecodeWork, PngInput, PngInvocation,
+-    PngPickerWork, PngTarget, import_rows, png_invocation,
++    PickerPngWork, PngPickerWork, PngTarget, import_rows, png_invocation,
+ };
+ pub use semio_s_artifact_stdio_pdf_editor_document::{CONTRACT, admits_png_action as admits, png_commands as commands};
+ use semio_framework_value::DslValue;
+-use semio_plugin::__job::{OriginalTurnFailure, StepContext};
++use semio_plugin::__job::{InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeDescriptor, JobOutcomeView, OriginalJobReturnClaim, OriginalTurnFailure, StepContext};
++use semio_plugin::__value::{RetirementDemand, ValueError};
++use semio_plugin::app::{ArtifactReservedToolInput, ArtifactReservedToolJobRequest, ArtifactReservedWork};
+ use semio_plugin::retained_command::ArtifactCommandWork;
++use crate::editor::page::{FilePurpose, PickedFileWork};
+ 
+ type App = semio_plugin::EditorApp<Pdf17Editor>;
+ type Command = semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand<Pdf17EditorCommand>;
+@@ -27,8 +30,52 @@
+     PngTarget { page, operator, x, y, width, height }
+ }
+ 
++/// 🗃️ The one reserved job of a picked file: the picture work for a placement, the file work for every other purpose. The unused one stays empty.
++#[derive(Default)]
++pub struct PickWork {
++    picture: PickerPngWork<App>,
++    file: PickedFileWork<App>,
++}
++
++impl ArtifactReservedWork<App> for PickWork {
++    fn step<'a>(&'a mut self, request: &'a mut ArtifactReservedToolJobRequest<App>, cx: &mut StepContext<'_>, claim: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
++        let file = matches!(request.input.as_ref(), Some(ArtifactReservedToolInput::OriginalPicker { input }) if FilePurpose::of_word(input.target()[0]).is_some());
++        if file { self.file.step(request, cx, claim) } else { self.picture.step(request, cx, claim) }
++    }
++
++    fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> {
++        self.file.borrow_outcome(descriptor)
++    }
++
++    fn begin_close(&mut self) {
++        self.picture.begin_close();
++        self.file.begin_close();
++    }
++
++    fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        if self.picture.terminal_is_empty() { self.file.close_demands(body) } else { self.picture.close_demands(body) }
++    }
++
++    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        if self.picture.terminal_is_empty() { self.file.close_step(cx) } else { self.picture.close_step(cx) }
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.picture.terminal_is_empty() && self.file.terminal_is_empty()
++    }
++}
++
++fn page_payload(command: &Command) -> Option<&str> {
++    match command {
++        Command::Native(Pdf17EditorCommand::PageEdit { payload, .. }) => Some(payload.as_str()),
++        _ => None,
++    }
++}
++
+ pub fn native_work(tool: &'static str) -> Box<dyn ArtifactCommandWork<App>> {
+-    if matches!(tool, INSERT | REPLACE) {
++    if let Some(work) = crate::editor::page::file_picker_work::<App>(tool, page_payload) {
++        work
++    } else if matches!(tool, INSERT | REPLACE) {
+         Box::new(PngPickerWork::<App>::new(tool, |command| match command {
+             Command::Native(Pdf17EditorCommand::PickImage { page, operator, x, y, width, height, guard }) =>
+                 Ok((target(*page, *operator, [*x, *y, *width, *height]), guard.as_str())),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs
+@@ -1463,6 +1463,11 @@
+         Self { payload: payload.to_string(), bytes: None, decoder: None }
+     }
+ 
++    /// 📦️ A source whose file already arrived as bytes.
++    pub fn opened(bytes: Vec<u8>) -> Self {
++        Self { payload: String::new(), bytes: Some(bytes), decoder: None }
++    }
++
+     pub fn stage(&self) -> &'static str {
+         match (&self.decoder, &self.bytes) {
+             (Some(_), _) => "decode",
+@@ -1516,6 +1521,11 @@
+ impl ImportJob {
+     pub fn new(page: usize, payload: &str, selection: &str, replace: bool) -> Self {
+         Self { source: SourceJob::new(payload), selection: selection.to_string(), page, replace, plan: None }
++    }
++
++    /// 📦️ The same job over a picked file's bytes.
++    pub fn opened(page: usize, bytes: Vec<u8>, selection: &str, replace: bool) -> Self {
++        Self { source: SourceJob::opened(bytes), selection: selection.to_string(), page, replace, plan: None }
+     }
+ 
+     pub fn stage(&self) -> &'static str {
+@@ -1692,19 +1702,6 @@
+         return Err(fault("extract needs a page selection"));
+     }
+     groups.iter().enumerate().map(|(number, group)| download_effect(&extract_file_name(number, group), &extract_pdf(snapshot, &parse_page_selection(group, snapshot.pages.len())?)?)).collect()
+-}
+-
+-/// 📥 Asks the host for a PDF and re-dispatches `action` with its data URL and the one-based page number `page`.
+-pub fn pick_source_effect(action: &str, page: u64, selection: &str) -> semio_plugin::Effect {
+-    semio_plugin::Effect::RequestFileOpen {
+-        req: semio_plugin::RequestId(0x5044_4650),
+-        accept: "application/pdf,.pdf".into(),
+-        read_as: Some("dataUrl".into()),
+-        import_action: action.into(),
+-        args: Some(semio_framework_value::DslValue::from(json!({ "page": page, "extra": selection }))),
+-        multiple: false,
+-        max_file_bytes: Some(MAX_SOURCE_BYTES),
+-    }
+ }
+ 
+ /// 📚 Merges picked pages of the PDF in `payload` before page `page`.
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🆚️compare/🦀️.rs
+@@ -30,6 +30,11 @@
+ impl CompareJob {
+     pub fn new(payload: &str) -> Self {
+         Self { phase: Phase::Decode(SourceJob::new(payload)) }
++    }
++
++    /// 📦️ The same comparison over a picked file's bytes.
++    pub fn opened(bytes: Vec<u8>) -> Self {
++        Self { phase: Phase::Decode(SourceJob::opened(bytes)) }
+     }
+ 
+     pub fn stage(&self) -> &'static str {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🎬️actions/🦀️.rs
+@@ -106,6 +106,7 @@
+         "print-document" => (opt_page(args, "page"), String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "replace-page" | "merge-document" | "compare-document" => (page_number()?, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, opt_num(args, "width", 0.0), opt_num(args, "height", 0.0), 0.0, 0.0, 0.0),
+         "replace-page-pick" | "merge-pick" | "compare-pick" => (page_number()?, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
++        "attachment-pick" => (None, String::new(), String::new(), String::new(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "font-pick" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "embed-font" => (None, String::new(), text_arg(args, "payload"), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+         "extract-pages" => (None, String::new(), String::new(), text_arg(args, "extra"), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0),
+@@ -285,7 +286,7 @@
+         "crop-pages" => crop_pages(snapshot, page, &extra, parse_margins(&text)?),
+         "stamp-pages" => stamp_pages(snapshot, &object, &text, &extra, x.max(0.0).round() as u32, y),
+         "remove-stamps" => remove_stamps(snapshot, &object),
+-        "replace-page-pick" | "merge-pick" | "compare-pick" | "compare-document" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
++        "attachment-pick" | "replace-page-pick" | "merge-pick" | "compare-pick" | "compare-document" | "font-pick" | "extract-pages" | "canvasPointerDown" | "canvasPointerMove" | "canvasPointerUp" | "canvasDoubleClick" => Ok(Vec::new()),
+         _ => edit_object(snapshot, action, &object, x, y, width, height, red, green, blue, &text),
+     }
+ }
+@@ -341,19 +342,6 @@
+             Ok(semio_plugin::Emit { effects, ..Default::default() })
+         }
+         "apply-redactions" | "remove-hidden-information" => emit_removal(snapshot, action, payload),
+-        "font-pick" => {
+-            let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
+-            let object = value.get("extra").and_then(Value::as_str).unwrap_or("");
+-            Ok(semio_plugin::Emit { effects: vec![pick_font_effect(object)], ..Default::default() })
+-        }
+-        "replace-page-pick" | "merge-pick" => {
+-            let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
+-            let number = value.get("page").and_then(Value::as_u64).unwrap_or(0);
+-            resolve_page(page_slots(snapshot, action), number)?;
+-            let selection = value.get("extra").and_then(Value::as_str).unwrap_or("");
+-            Ok(semio_plugin::Emit { effects: vec![pick_source_effect(if action == "merge-pick" { "merge-document" } else { "replace-page" }, number, selection)], ..Default::default() })
+-        }
+-        "compare-pick" => Ok(semio_plugin::Emit { effects: vec![pick_source_effect("compare-document", 1, "")], ..Default::default() }),
+         "compare-document" => {
+             let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
+             let report = compare_document(snapshot, value.get("text").and_then(Value::as_str).unwrap_or(""))?;
+@@ -504,15 +492,3 @@
+ }
+ //#endregion 🎬️Actions
+ 
+-/// 📥️ Asks the host for a TrueType file and re-dispatches `embed-font` with its data URL for the text `object`.
+-pub fn pick_font_effect(object: &str) -> semio_plugin::Effect {
+-    semio_plugin::Effect::RequestFileOpen {
+-        req: semio_plugin::RequestId(0x5044_4651),
+-        accept: "font/ttf,.ttf".into(),
+-        read_as: Some("dataUrl".into()),
+-        import_action: "embed-font".into(),
+-        args: Some(semio_framework_value::DslValue::from(json!({ "extra": object }))),
+-        multiple: false,
+-        max_file_bytes: Some(4 * 1024 * 1024),
+-    }
+-}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📂️picked-file/🦀️.rs
+@@ -0,0 +1,319 @@
++//! 📂️ Picked files on the original media route: a picker asks the host for at most the bytes its action can use, and one retained job turns them into one edit of the document.
++
++use super::*;
++use semio_plugin::__job::{InteractiveJobCloseStep, InteractiveJobStep, JobOutcomeBorrow, JobOutcomeDescriptor, JobOutcomeView, OriginalJobReturnClaim, OriginalTurnFailure, StepContext, close_original_effect_step};
++use semio_plugin::__value::{retained_clone::RetainedCloneClose, OriginalRetirementFailure, RetainedCloneProgress, RetainedCloneStep, RetainedWorkOutcome, RetainedWorkPoll, RetirementDemand, ValueError};
++use semio_plugin::app::{ArtifactMutationOutcome, ArtifactReservedToolInput, ArtifactReservedToolJobRequest, ArtifactReservedWork};
++use semio_plugin::original_media::{issue::issue_args, OriginalMediaLoan, RawMediaInput, RawMediaIntent, ORIGINAL_MEDIA_COMMAND_KIND, ORIGINAL_MEDIA_NOTE_BYTES, RAW_MEDIA_BYTES};
++use semio_plugin::retained_command::{ArtifactCommandInputs, ArtifactCommandWork, ArtifactCommandWorkStep};
++use semio_plugin::{ArtifactApp, Effect, Emit, EphemeralEmit, NoConfigMutation, NoDraftMutation, RequestId};
++use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::embedding::MAXIMUM_FONT_FILE_BYTES;
++use semio_s_artifact_stdio_pdf_mut_family_8::standards::v1_7::subsets::base::schema::mutations::{in_pieces, PDF_PIECE_BYTES};
++use semio_s_artifact_stdio_pdf_snapshot_2::standards::v1_7::subsets::base::schema::snapshot::signature;
++use semio_ui_locale::Locale;
++
++const _: () = assert!(MAX_ATTACHMENT_BYTES as usize <= RAW_MEDIA_BYTES && MAXIMUM_FONT_FILE_BYTES <= RAW_MEDIA_BYTES);
++/// 🧮️ Work units one step of the merge or comparison takes.
++const UNITS: usize = 8;
++/// 🧱️ The most bytes one step copies out of the picked pages.
++const STEP_BYTES: usize = 64 * 1024;
++
++/// 🎯️ What a picked file is for.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum FilePurpose {
++    Attachment,
++    Font,
++    MergePages,
++    ReplacePage,
++    Compare,
++}
++
++impl FilePurpose {
++    pub const ALL: [Self; 5] = [Self::Attachment, Self::Font, Self::MergePages, Self::ReplacePage, Self::Compare];
++
++    /// 🛠️ The action that opens the picker.
++    pub fn tool(self) -> &'static str {
++        match self {
++            Self::Attachment => "attachment-pick",
++            Self::Font => "font-pick",
++            Self::MergePages => "merge-pick",
++            Self::ReplacePage => "replace-page-pick",
++            Self::Compare => "compare-pick",
++        }
++    }
++
++    pub fn of_tool(tool: &str) -> Option<Self> { Self::ALL.into_iter().find(|purpose| purpose.tool() == tool) }
++
++    /// 📏️ The largest file the action can use, which is what the picker declares to the host.
++    pub fn maximum_bytes(self) -> usize {
++        match self {
++            Self::Attachment => MAX_ATTACHMENT_BYTES as usize,
++            Self::Font => MAXIMUM_FONT_FILE_BYTES,
++            Self::MergePages | Self::ReplacePage | Self::Compare => RAW_MEDIA_BYTES,
++        }
++    }
++
++    pub fn accept(self) -> &'static str {
++        match self {
++            Self::Attachment => "*/*",
++            Self::Font => "font/ttf,.ttf",
++            Self::MergePages | Self::ReplacePage | Self::Compare => "application/pdf,.pdf",
++        }
++    }
++
++    /// 🔢️ The first target word; `0` and `1` are the picture placements.
++    pub fn word(self) -> u64 { self as u64 + 2 }
++
++    pub fn of_word(word: u64) -> Option<Self> { Self::ALL.into_iter().find(|purpose| purpose.word() == word) }
++}
++
++/// 🗒️ One picker to open: its purpose, the zero-based page it concerns, and the text object or page selection it must remember.
++#[derive(Clone, Debug, Eq, PartialEq)]
++pub struct FilePick {
++    pub purpose: FilePurpose,
++    pub page: usize,
++    pub note: String,
++}
++
++/// 🧭️ Reads the picker the action `tool` asks for out of its page-edit payload.
++pub fn file_pick(snapshot: &PdfSnapshot, tool: &str, payload: &str) -> Result<FilePick, Fault> {
++    let purpose = FilePurpose::of_tool(tool).ok_or_else(|| fault("unknown file picker"))?;
++    let value: Value = serde_json::from_str(payload).map_err(|error| fault(error.to_string()))?;
++    let note = value.get("extra").and_then(Value::as_str).unwrap_or("").to_string();
++    if note.len() > ORIGINAL_MEDIA_NOTE_BYTES {
++        return Err(refuse(PdfFault::PickTextTooLong, "the picker text exceeds its bound").with_param("limit", ORIGINAL_MEDIA_NOTE_BYTES.to_string()));
++    }
++    let page = match purpose {
++        FilePurpose::MergePages | FilePurpose::ReplacePage => resolve_page(page_slots(&snapshot.without_unfinished_pages(), tool), value.get("page").and_then(Value::as_u64).unwrap_or(0))?,
++        _ => 0,
++    };
++    Ok(FilePick { purpose, page, note })
++}
++
++/// 🎟️ Issues one picker under the command's own snapshot and authority.
++pub struct FilePickerWork<A: ArtifactApp> {
++    tool: &'static str,
++    payload: fn(&A::Command) -> Option<&str>,
++}
++
++impl<A: ArtifactApp> FilePickerWork<A> {
++    pub fn new(tool: &'static str, payload: fn(&A::Command) -> Option<&str>) -> Self { Self { tool, payload } }
++}
++
++impl<A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation>> ArtifactCommandWork<A> for FilePickerWork<A> {
++    fn tool_id(&self) -> &'static str { self.tool }
++
++    fn extent(&self, command: &A::Command, _: &PdfSnapshot, _: &semio_plugin::InteractionState, _: Option<&semio_plugin::app::ArtifactOwnedToolJobContext<A>>) -> Option<usize> {
++        (self.payload)(command).map(|_| 1)
++    }
++
++    fn reports_progress(&self) -> bool { false }
++
++    fn terminal_frame_release_bytes(&self) -> Option<usize> { Some(size_of::<Self>()) }
++
++    fn step(&mut self, input: &ArtifactCommandInputs<'_, A>, cx: &mut StepContext<'_>) -> Result<ArtifactCommandWorkStep<A>, OriginalTurnFailure> {
++        let Some(payload) = (self.payload)(input.command) else { return Err(Fault::from("pdf-picker-command-mismatch").into()) };
++        let pick = file_pick(input.snapshot, self.tool, payload)?;
++        let operation = input.operation;
++        let loan = OriginalMediaLoan { operation_id: operation.operation_id, generation: operation.generation,
++            instance_id: operation.app_instance_id, document_id: &operation.parent_document_id, base_revision: &operation.canonical_base_revision };
++        let charge = RetainedCloneProgress { copied_items: 4, copied_bytes: 8_192, retained_capacity_bytes: 4_096, ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < RawMediaIntent::ISSUE_WORK + 5 || cx.retained_grant().maximum_depth < 2 || !charge.fits(cx.retained_grant()) {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
++        }
++        let mut words = [0; 8];
++        words[0] = pick.purpose.word();
++        words[1] = pick.page as u64;
++        let maximum = pick.purpose.maximum_bytes();
++        let mut original = None;
++        if !RawMediaIntent::issue(loan, words, ORIGINAL_MEDIA_COMMAND_KIND, maximum, &mut original, cx)? {
++            return Ok(ArtifactCommandWorkStep::Pending { stage: "picker-admission", preview: b"" });
++        }
++        let intent = original.as_mut().expect("admitted PDF picker has a typed intent");
++        intent.annotate(&pick.note)?;
++        let args = issue_args(intent, cx)?.ok_or_else(|| Fault::from("PDF picker exhausted its reserved emission grant"))?;
++        let accept = pick.purpose.accept().to_owned();
++        let import_action = self.tool.to_owned();
++        let lexical = accept.capacity() + import_action.capacity();
++        let emit = Emit::effect(Effect::RequestFileOpen {
++            req: RequestId(0x5044_4650), accept, read_as: None, import_action,
++            multiple: false, args: Some(args), max_file_bytes: Some(maximum as u32),
++        });
++        let emission = lexical + emit.effects.capacity() * size_of::<Effect>();
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: emission, retained_capacity_bytes: emission, ..Default::default() })?;
++        cx.consume_fuel(1);
++        Ok(ArtifactCommandWorkStep::Complete(emit))
++    }
++}
++
++/// 🚪️ The picker work of `tool`, if it opens a file picker.
++pub fn file_picker_work<A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation>>(tool: &'static str, payload: fn(&A::Command) -> Option<&str>) -> Option<Box<dyn ArtifactCommandWork<A>>> {
++    FilePurpose::of_tool(tool).map(|_| Box::new(FilePickerWork::<A>::new(tool, payload)) as Box<dyn ArtifactCommandWork<A>>)
++}
++
++type Emission<A> = (ArtifactMutationOutcome<PdfMutation>, EphemeralEmit<A>);
++
++enum PickedJob {
++    Import(ImportJob),
++    Compare(CompareJob),
++}
++
++/// 🧰️ Copies the picked pages in bounded steps, builds the edit, and publishes it once. The copy and the running job are plain owners that cancelling drops.
++pub struct PickedFileWork<A: ArtifactApp> {
++    bytes: Vec<u8>,
++    job: Option<PickedJob>,
++    emit: Option<Emission<A>>,
++    retirement: RetainedCloneClose,
++    published: bool,
++}
++
++impl<A: ArtifactApp> Default for PickedFileWork<A> {
++    fn default() -> Self {
++        Self { bytes: Vec::new(), job: None, emit: None, retirement: RetainedCloneClose::default(), published: false }
++    }
++}
++
++impl<A> PickedFileWork<A>
++where
++    A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation, ConfigMutation = NoConfigMutation, DraftMutation = NoDraftMutation>,
++{
++    fn advance(&mut self, request: &mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>)
++        -> Result<Option<JobOutcomeBorrow<'_>>, OriginalTurnFailure>
++    {
++        if self.published { return Ok(JobOutcomeBorrow::admit_complete(cx, None, None)?); }
++        let Some(ArtifactReservedToolInput::OriginalPicker { input }) = request.input.as_mut() else {
++            return Err(ValueError::invariant("picked file job lost its Original input").into());
++        };
++        let identity = input.loan();
++        let live = OriginalMediaLoan {
++            operation_id: identity.operation_id, generation: identity.generation, instance_id: request.app_instance_id,
++            document_id: &request.parent_document_id, base_revision: &request.canonical_base_revision,
++        };
++        if identity != live {
++            return Err(ValueError::invariant("picked file job changed its document identity").into());
++        }
++        if self.emit.is_none() {
++            self.build(input, live, request.snapshot_read.get(), request.ui_axes.map(|axes| axes.0), cx)?;
++            return Ok(None);
++        }
++        if request.completion.complete_emit_original(&mut self.emit, &mut self.published, cx)? {
++            return Ok(JobOutcomeBorrow::admit_complete(cx, None, None)?);
++        }
++        Ok(None)
++    }
++
++    fn build(&mut self, input: &mut RawMediaInput, live: OriginalMediaLoan<'_>, snapshot: &PdfSnapshot, locale: Option<Locale>, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        let progress = RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<Emission<A>>>(), ..Default::default() };
++        if cx.should_yield() || cx.is_cancelled() || cx.fuel_remaining() < UNITS as u64 || cx.retained_grant().maximum_depth == 0 || !progress.fits(cx.retained_grant()) {
++            return Ok(());
++        }
++        let Some(received) = input.current_input(live, cx)? else { return Ok(()); };
++        let shown = snapshot.without_unfinished_pages();
++        let Some(job) = self.job.as_mut() else {
++            let source = received.bytes.original().ok_or_else(|| ValueError::invariant("picked file source is closing"))?;
++            if self.bytes.len() < source.len() {
++                self.bytes.try_reserve_exact(source.len() - self.bytes.len()).map_err(|_| Fault::from("the picked file does not fit into memory"))?;
++                let end = source.len().min(self.bytes.len() + STEP_BYTES);
++                while self.bytes.len() < end {
++                    let page = source.contiguous_at(self.bytes.len()).ok_or_else(|| ValueError::invariant("picked file page is absent"))?;
++                    let count = page.len().min(end - self.bytes.len());
++                    let copied = RetainedCloneProgress { copied_items: 1, copied_bytes: count, ..Default::default() };
++                    if count == 0 || !copied.fits(cx.retained_grant()) { break; }
++                    cx.consume_retained(copied)?;
++                    self.bytes.extend_from_slice(&page[..count]);
++                }
++                cx.consume_fuel(1);
++                return Ok(());
++            }
++            let (target, label) = (received.target, received.label);
++            let purpose = FilePurpose::of_word(target[0]).ok_or_else(|| Fault::from("unknown picked file purpose"))?;
++            let page = usize::try_from(target[1]).map_err(|_| Fault::from("picked file page is outside the document"))?;
++            let bytes = std::mem::take(&mut self.bytes);
++            cx.consume_fuel(1);
++            match purpose {
++                FilePurpose::Attachment => {
++                    let media_type = label.media_type.as_str();
++                    let mutations = embed_attachment(&shown, label.name.as_str(), (!media_type.is_empty()).then(|| media_type.to_owned()), bytes)?;
++                    return self.finish(snapshot, mutations, Vec::new(), locale, cx);
++                }
++                FilePurpose::Font => {
++                    let mutations = embed_font_bytes(&shown, label.note.as_str(), &bytes)?;
++                    return self.finish(snapshot, mutations, Vec::new(), locale, cx);
++                }
++                FilePurpose::MergePages | FilePurpose::ReplacePage => {
++                    self.job = Some(PickedJob::Import(ImportJob::opened(page, bytes, label.note.as_str(), purpose == FilePurpose::ReplacePage)));
++                }
++                FilePurpose::Compare => self.job = Some(PickedJob::Compare(CompareJob::opened(bytes))),
++            }
++            return Ok(());
++        };
++        cx.consume_fuel(UNITS as u64);
++        match job {
++            PickedJob::Import(job) => {
++                if let Some(mutations) = job.advance(&shown, UNITS, Some(&mut *cx))? {
++                    return self.finish(snapshot, mutations, Vec::new(), locale, cx);
++                }
++            }
++            PickedJob::Compare(job) => {
++                if let Some(report) = job.advance(&shown, Some(&mut *cx))? {
++                    return self.finish(snapshot, Vec::new(), vec![show_comparison_effect(&report)], locale, cx);
++                }
++            }
++        }
++        Ok(())
++    }
++
++    fn finish(&mut self, snapshot: &PdfSnapshot, mutations: Vec<PdfMutation>, mut effects: Vec<Effect>, locale: Option<Locale>, cx: &mut StepContext<'_>) -> Result<(), OriginalTurnFailure> {
++        let artifact_mutations = in_pieces(snapshot, mutations, PDF_PIECE_BYTES);
++        if let Some(locale) = locale.filter(|_| !artifact_mutations.is_empty()) {
++            effects.extend(signature::uncovered_notice(&snapshot.objects, locale));
++        }
++        cx.consume_retained(RetainedCloneProgress { copied_items: 1, copied_bytes: size_of::<Option<Emission<A>>>(), ..Default::default() })?;
++        self.job = None;
++        self.emit = Some((Ok(Emit { artifact_mutations, effects, ..Default::default() }), EphemeralEmit::default()));
++        Ok(())
++    }
++}
++
++impl<A> ArtifactReservedWork<A> for PickedFileWork<A>
++where
++    A: ArtifactApp<Snapshot = PdfSnapshot, Mutation = PdfMutation, ConfigMutation = NoConfigMutation, DraftMutation = NoDraftMutation>,
++{
++    fn step<'a>(&'a mut self, request: &'a mut ArtifactReservedToolJobRequest<A>, cx: &mut StepContext<'_>, _: &mut OriginalJobReturnClaim<'_>) -> InteractiveJobStep<'a> {
++        InteractiveJobStep::from_callback(self.advance(request, cx))
++    }
++
++    fn borrow_outcome<'a>(&'a self, descriptor: &'a JobOutcomeDescriptor) -> Result<JobOutcomeView<'a>, ValueError> {
++        descriptor.complete(None, None)
++    }
++
++    fn begin_close(&mut self) {
++        self.bytes = Vec::new();
++        self.job = None;
++    }
++
++    fn close_demands(&self, body: usize) -> Result<RetirementDemand, ValueError> {
++        self.retirement.next_owner_demands::<Emission<A>>(self.emit.is_some(), &None, body)
++    }
++
++    fn close_step(&mut self, cx: &mut StepContext<'_>) -> Result<InteractiveJobCloseStep, OriginalTurnFailure> {
++        let body = cx.retained_grant().maximum_copy_bytes;
++        let demand = self.close_demands(body)?;
++        close_original_effect_step(cx, demand, |effect| {
++            if self.retirement.is_empty() {
++                let turn = self.retirement.begin_granted(&mut self.emit, effect);
++                RetainedWorkPoll::Complete(RetainedWorkOutcome {
++                    work: turn.work,
++                    result: turn.result.map(|step| step.unwrap_or(RetainedCloneStep::Complete(Default::default())))
++                        .map_err(OriginalRetirementFailure::from),
++                })
++            } else {
++                self.retirement.step_granted(body, effect)
++            }
++        })
++    }
++
++    fn terminal_is_empty(&self) -> bool {
++        self.bytes.capacity() == 0 && self.job.is_none() && self.emit.is_none() && self.retirement.is_empty()
++    }
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs
+@@ -181,13 +181,19 @@
+ }
+ 
+ pub fn embed_font_file(snapshot: &PdfSnapshot, object_id: &str, payload: &str) -> Result<Vec<PdfMutation>, Fault> {
+-    use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::embedding::{embed_file, FontFileRefusal, MAXIMUM_FONT_FILE_BYTES};
++    use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::embedding::MAXIMUM_FONT_FILE_BYTES;
+     let encoded = payload.split_once("base64,").map_or(payload, |(_, data)| data).trim();
+     let unusable = || refuse(PdfFault::FontFileUnusable, "the picked file is not an embeddable TrueType font");
+     if encoded.len() > MAXIMUM_FONT_FILE_BYTES.div_ceil(3) * 4 { return Err(unusable()); }
+-    let bytes = semio_framework_io_base64::base64_standard_decode(encoded).map_err(|_| unusable())?;
++    embed_font_bytes(snapshot, object_id, &semio_framework_io_base64::base64_standard_decode(encoded).map_err(|_| unusable())?)
++}
++
++/// 🔡️ Embeds the TrueType program `bytes` and shows the text `object_id` in it.
++pub fn embed_font_bytes(snapshot: &PdfSnapshot, object_id: &str, bytes: &[u8]) -> Result<Vec<PdfMutation>, Fault> {
++    use semio_s_artifact_stdio_pdf_fonts::standards::v1_7::subsets::base::modules::fonts::embedding::{embed_file, FontFileRefusal};
++    let unusable = || refuse(PdfFault::FontFileUnusable, "the picked file is not an embeddable TrueType font");
+     let id = (1..).map(|index| format!("F{index}")).find(|id| snapshot.font(id).is_none()).expect("available PDF font id");
+-    let embedded = embed_file(&id, &bytes).map_err(|refusal| match refusal {
++    let embedded = embed_file(&id, bytes).map_err(|refusal| match refusal {
+         FontFileRefusal::Unusable => unusable(),
+         FontFileRefusal::Forbidden => refuse(PdfFault::FontEmbeddingForbidden, "the font's permission forbids embedding it"),
+     })?;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🗂️panels/🦀️.rs
+@@ -203,7 +203,7 @@
+     let title = label("Attachments", "Anhänge");
+     let mut sections = Vec::new();
+     if editable {
+-        let add = item("pdf-attachments-add", label("Add file…", "Datei hinzufügen…"), controller_id, "attachment", arguments(&[("extra", "pick")], &[])?)?;
++        let add = item("pdf-attachments-add", label("Add file…", "Datei hinzufügen…"), controller_id, "attachment-pick", arguments(&[], &[])?)?;
+         sections.push(section("pdf-attachments-actions", label("Actions", "Aktionen"), vec![add])?);
+     }
+     let files = &snapshot.embedded_files;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🦀️.rs
+@@ -32,6 +32,10 @@
+ mod compare;
+ pub use self::compare::*;
+ 
++#[path = "📂️picked-file/🦀️.rs"]
++mod picked_file;
++pub use self::picked_file::*;
++
+ #[path = "📤️export/🦀️.rs"]
+ mod export;
+ pub use self::export::*;
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/✍️authoring/🦀️.rs
+@@ -340,20 +340,28 @@
+ }
+ 
+ #[test]
+-fn extract_and_pick_actions_emit_download_and_picker_effects() {
++fn extract_actions_emit_downloads_and_pick_actions_name_their_picker() {
+     let source = source_document();
+     let edit = edit_from_action("extract-pages", Some(&args(vec![("extra", text("1;2-3"))]))).unwrap();
+     let emitted = emit_page_edit(&source, &edit.action, &edit.payload).unwrap();
+     assert!(emitted.artifact_mutations.is_empty());
+     let filenames: Vec<&str> = emitted.effects.iter().map(|effect| match effect { semio_plugin::Effect::DownloadMediaExport { filename, mime_type, .. } => { assert_eq!(mime_type, "application/pdf"); filename.as_str() } other => panic!("{other:?}") }).collect();
+     assert_eq!(filenames, vec!["pages-1-1.pdf", "pages-2-2_3.pdf"]);
+-    for (pick, import) in [("merge-pick", "merge-document"), ("replace-page-pick", "replace-page")] {
+-        let edit = edit_from_action(pick, Some(&args(vec![("page", number(2.0)), ("extra", text("1-2"))]))).unwrap();
+-        let emitted = emit_page_edit(&source, &edit.action, &edit.payload).unwrap();
+-        let [semio_plugin::Effect::RequestFileOpen { import_action, accept, max_file_bytes, args, multiple, .. }] = emitted.effects.as_slice() else { panic!() };
+-        assert_eq!((import_action.as_str(), accept.contains("pdf"), *max_file_bytes, *multiple), (import, true, Some(MAX_SOURCE_BYTES), false));
+-        assert_eq!(Value::from(args.clone().unwrap()), json!({ "page": 2, "extra": "1-2" }));
+-    }
++    let picked = |action: &str, fields: Vec<(&str, DslValue)>| {
++        let edit = edit_from_action(action, Some(&args(fields))).unwrap();
++        file_pick(&source, &edit.action, &edit.payload).unwrap()
++    };
++    let merge = picked("merge-pick", vec![("page", number(2.0)), ("extra", text("1-2"))]);
++    assert_eq!((merge.purpose.accept(), merge.purpose.maximum_bytes(), merge.page, merge.note.as_str()), ("application/pdf,.pdf", 8 * 1024 * 1024, 1, "1-2"));
++    let replace = picked("replace-page-pick", vec![("page", number(1.0))]);
++    assert_eq!((replace.purpose, replace.page, replace.note.as_str()), (FilePurpose::ReplacePage, 0, ""));
++    let font = picked("font-pick", vec![("extra", text("page0-text0"))]);
++    assert_eq!((font.purpose.accept(), font.purpose.maximum_bytes(), font.note.as_str()), ("font/ttf,.ttf", 4 * 1024 * 1024, "page0-text0"));
++    let attachment = picked("attachment-pick", Vec::new());
++    assert_eq!((attachment.purpose.accept(), attachment.purpose.maximum_bytes()), ("*/*", 8 * 1024 * 1024));
++    assert_eq!(FilePurpose::ALL.map(|purpose| FilePurpose::of_word(purpose.word())), FilePurpose::ALL.map(Some));
++    assert_eq!((FilePurpose::of_word(0), FilePurpose::of_word(1)), (None, None), "the first two target words place pictures");
++    assert!(file_pick(&source, "merge-pick", &json!({ "page": 1, "extra": "1,".repeat(200) }).to_string()).is_err());
+     assert!(emit_page_edit(&source, "extract-pages", &json!({ "extra": "9" }).to_string()).is_err());
+ }
+ 
+@@ -387,7 +395,7 @@
+ #[test]
+ fn authoring_actions_are_declared_with_english_and_german_labels() {
+     let edits = edit_command_definitions();
+-    for id in ["create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "extract-pages"] {
++    for id in ["create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "attachment-pick", "extract-pages"] {
+         assert!(is_page_action(id), "{id}");
+         assert_eq!(static_action(id), id);
+         assert!(edits.iter().any(|action| action.id == id), "{id}");
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️navigation/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️navigation/🦀️.rs
+@@ -179,28 +179,23 @@
+     Ok(semio_plugin::Effect::DownloadMediaExport { filename: file.file_name.clone(), mime_type: file.mime_type.clone().unwrap_or_else(|| "application/octet-stream".into()), data, encoding: Some("base64".into()) })
+ }
+ 
+-/// 📂️ Asks the host for a file and re-dispatches the attachment action with its data URL and name.
+-pub fn attachment_pick() -> semio_plugin::Effect {
+-    semio_plugin::Effect::RequestFileOpen {
+-        req: semio_plugin::RequestId(0x5044_4641),
+-        accept: "*/*".into(),
+-        read_as: Some("dataUrl".into()),
+-        import_action: "attachment".into(),
+-        args: Some(semio_framework_value::DslValue::from(json!({ "extra": "add" }))),
+-        multiple: false,
+-        max_file_bytes: Some(MAX_ATTACHMENT_BYTES),
+-    }
+-}
+-
+-/// ➕️ Embeds the picked file `name` from its data URL under a fresh id.
++/// ➕️ Embeds the file `name` from its data URL under a fresh id.
+ pub fn add_attachment(snapshot: &PdfSnapshot, name: &str, data_url: &str) -> Result<Vec<PdfMutation>, Fault> {
+-    if name.is_empty() { return Err(fault("an attachment needs a file name")); }
+     let (head, encoded) = data_url.split_once("base64,").unwrap_or(("", data_url));
+     let mime_type = head.strip_prefix("data:").map(|head| head.trim_end_matches(';')).filter(|mime| !mime.is_empty()).map(str::to_owned);
+-    let too_large = || refuse(PdfFault::AttachmentTooLarge, "the attachment exceeds its size limit").with_param("limit", (MAX_ATTACHMENT_BYTES / (1024 * 1024)).to_string());
+-    if encoded.len() > (MAX_ATTACHMENT_BYTES as usize).div_ceil(3) * 4 { return Err(too_large()); }
++    if encoded.len() > (MAX_ATTACHMENT_BYTES as usize).div_ceil(3) * 4 { return Err(attachment_too_large()); }
+     let data = base64_standard_decode_controlled(encoded.trim().as_bytes(), &mut Base64Control { maximum_output_bytes: MAX_ATTACHMENT_BYTES as usize, progress: &mut |_| true }).map_err(|error| fault(format!("the picked file is not readable: {error}")))?;
+-    if data.len() > MAX_ATTACHMENT_BYTES as usize { return Err(too_large()); }
++    embed_attachment(snapshot, name, mime_type, data)
++}
++
++fn attachment_too_large() -> Fault {
++    refuse(PdfFault::AttachmentTooLarge, "the attachment exceeds its size limit").with_param("limit", (MAX_ATTACHMENT_BYTES / (1024 * 1024)).to_string())
++}
++
++/// 📎️ Embeds `data` as the file `name` under a fresh id.
++pub fn embed_attachment(snapshot: &PdfSnapshot, name: &str, mime_type: Option<String>, data: Vec<u8>) -> Result<Vec<PdfMutation>, Fault> {
++    if name.is_empty() { return Err(fault("an attachment needs a file name")); }
++    if data.len() > MAX_ATTACHMENT_BYTES as usize { return Err(attachment_too_large()); }
+     let mut id = name.to_owned();
+     let mut number = 2;
+     while snapshot.embedded_files.iter().any(|file| file.id == id) {
+@@ -229,7 +224,6 @@
+         let mutations = match (action, op) {
+             ("edit-outline", _) => edit_outline(snapshot, op, object, text, page)?,
+             ("edit-pages", _) => batch_pages(snapshot, op, &parse_page_selection(text, snapshot.pages.len())?)?,
+-            (_, "pick") => return effects(vec![attachment_pick()]),
+             (_, "download") => return effects(vec![attachment_download(snapshot, object)?]),
+             (_, "add") => add_attachment(snapshot, object, text)?,
+             (_, "describe") => describe_attachment(snapshot, object, text)?,
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧱️model/🦀️.rs
+@@ -56,6 +56,7 @@
+     "edit-outline",
+     "edit-pages",
+     "attachment",
++    "attachment-pick",
+     "toggle-layer",
+     "check-signatures",
+     "go-to-target",
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs
+@@ -198,6 +198,7 @@
+         action("edit-outline", "Edit Bookmarks", "Lesezeichen bearbeiten", vec![ActionArgDef::text("extra", LocalizedLabel::native("Operation", "Vorgang")).required(), ActionArgDef::text("object", LocalizedLabel::native("Bookmark path", "Lesezeichenpfad")).min_length(0), ActionArgDef::text("text", LocalizedLabel::native("Title", "Titel")).min_length(0), ActionArgDef::number("page", LocalizedLabel::native("Page number", "Seitenzahl"))]),
+         action("edit-pages", "Edit Pages", "Seiten bearbeiten", vec![ActionArgDef::text("extra", LocalizedLabel::native("Operation", "Vorgang")).required(), ActionArgDef::text("text", LocalizedLabel::native("Pages", "Seiten")).required()]),
+         action("attachment", "Attachments", "Anhänge", vec![ActionArgDef::text("extra", LocalizedLabel::native("Operation", "Vorgang")).required(), ActionArgDef::text("object", LocalizedLabel::native("Attachment", "Anhang")).min_length(0), ActionArgDef::text("name", LocalizedLabel::native("File name", "Dateiname")).min_length(0), ActionArgDef::text("text", LocalizedLabel::native("Description", "Beschreibung")).min_length(0), ActionArgDef::text("payload", LocalizedLabel::native("File data", "Dateidaten")).min_length(0)]),
++        action("attachment-pick", "Add Attachment File", "Anlagendatei hinzufügen", Vec::new()),
+         action("set-page-rotation", "Set Page Rotation", "Seitendrehung setzen", vec![page(), x()]),
+         action("set-page-box", "Set Page Box", "Seitenbox setzen", vec![page(), text(), x(), y(), width(), height()]),
+         action("set-page-user-unit", "Set Page User Unit", "Seiteneinheit setzen", vec![page(), x()]),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🦀️.rs
+@@ -19,7 +19,6 @@
+ use crate::standards::v1_7::subsets::base::schema::PDF_ARTIFACT_SCHEMA_ID;
+ use {semio_plugin::built_to_component_tree,semio_plugin::ArtifactEditor,semio_plugin::ArtifactView,semio_plugin::ComponentTree,semio_plugin::ConfigView,semio_framework_artifact_reference::Dialect,semio_plugin::DraftView,semio_plugin::Editor,semio_plugin::Emit,semio_plugin::Fault,semio_plugin::NoConfig,semio_plugin::NoConfigMutation,semio_plugin::NoDraft,semio_plugin::NoDraftMutation,semio_plugin::NoTransient,semio_plugin::NoTransientMutation,semio_framework_artifact_reference::StandardId,semio_framework_artifact_reference::SubsetId};
+ use semio_framework_2d_compute::EngineHandles;
+-use semio_s_artifact_stdio_pdf_editor_document::PickerPngWork;
+ 
+ #[path = "📥️local-image/🦀️.rs"]
+ mod image_import;
+@@ -101,7 +100,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!(Pdf17EditorCommand, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-image", "replace-image", "import-local-image", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "attachment-pick", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ //#endregion 🔖️OpCodec
+ //#endregion 🔖️Command
+ 
+@@ -158,9 +157,7 @@
+         construction: &mut semio_plugin::__job::OriginalConstructionAdmission,
+         cx: &mut semio_plugin::__job::StepContext<'_>,
+     ) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
+-        semio_plugin::app::admit_reserved_work::<semio_plugin::EditorApp<Self>, PickerPngWork<semio_plugin::EditorApp<Self>>>(
+-            request, body, construction, cx,
+-        )
++        semio_plugin::app::admit_reserved_work::<semio_plugin::EditorApp<Self>, image_import::PickWork>(request, body, construction, cx)
+     }
+ 
+     const PAGED_NATURAL_SOURCE_MAXIMUM_BYTES: u32 = crate::standards::v1_7::subsets::base::io::import::PDF_PAGED_NATURAL_SOURCE_MAXIMUM_BYTES;
+@@ -418,7 +415,7 @@
+ 
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: Pdf17Editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "merge-document", "compare-document", "set-alt-text", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -431,7 +428,7 @@
+             _ => Err(Fault::from("stdio-pdf-native-edit-command-mismatch")),
+         }
+     },
+-    host_tools: ["insert-image", "replace-image", "apply-redactions", "remove-hidden-information"],
++    host_tools: ["insert-image", "replace-image", "apply-redactions", "remove-hidden-information", "attachment-pick", "font-pick", "merge-pick", "replace-page-pick", "compare-pick"],
+     transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+     work: image_import::native_work,
+     contract: semio_plugin::ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, NATIVE_STEP_UNITS, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500),
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
+@@ -1843,3 +1843,132 @@
+     shard_hide_declared_surfaces(&runtime, turn_state.as_ref(), &mut scope, instance, &definition, &[semio_ui_locale::Locale::En]).await;
+     shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
+ }
++
++/// 📨️ LAW: every file picker declares the limit its action has; an attachment of exactly that size arrives byte for byte under its own name as one undo step that a third-party reader reads back, one byte more is refused, a transfer cancelled between two pages changes nothing, and a picked PDF and font each become one edit while a comparison changes nothing and still succeeds.
++#[semio_framework_async_macros::async_test]
++async fn registered_pdf_picked_files_arrive_byte_for_byte_as_one_edit_each() {
++    use crate::standards::v1_7::subsets::base::schema::snapshot::PdfPage;
++    use semio_framework_value::DslValue;
++    use semio_plugin::{artifact_app_laws as laws, kernel::{CommandPageCursor, Effect, Event, FixedCommandPage, OriginalMediaControlEvent, OriginalMediaWireControl as Control, OriginalMediaWireLoan, OriginalMediaWirePhase as Phase, OriginalMediaWireResult as Answer, COMMAND_PAGE_MAXIMUM_BYTES as PAGE}};
++    use semio_s_artifact_stdio_pdf_test_oracle::standards::v1_7::subsets::base as oracle;
++
++    const FONT: &[u8] = include_bytes!("../../../../../../../../../../../../../🧰️framework/🔨️modules/🖼️assets/🔤️fonts/🚀️anta/🏛️latin/📖️regular/🔤️outline.ttf");
++    let law: serde_json::Value = serde_json::from_str(fixture_text!("../../../../../../🧪️tests/🧫️fixtures/📂️picked-files/🔣️.json")).unwrap();
++    let length = usize::try_from(law["attachment"]["length"].as_u64().unwrap()).unwrap();
++    let (name, media_type) = (law["attachment"]["name"].as_str().unwrap(), law["attachment"]["mediaType"].as_str().unwrap());
++    let bytes: Vec<u8> = (0..length).map(|at| ((at * 131 + (at >> 12)) % 251) as u8).collect();
++    let pdf = |pages: u64| {
++        let mut source = PdfSnapshot::default();
++        source.pages = (0..pages).map(|page| PdfPage::new(100.0 + page as f64, 100.0)).collect();
++        crate::standards::v1_7::subsets::base::io::export::encode_pdf(&source).unwrap()
++    };
++    let original = crate::standards::v1_7::subsets::base::io::import::decode_pdf(&pdf(1)).unwrap();
++    let policy = semio_s_artifact_stdio_contract::testing::mounted_policy();
++    let _arena = laws::FixtureUiArena::admit();
++    let mut scope = laws::OriginalFixtureScope::admit();
++    let ShardHost { runtime, app_id, .. } = pdf17_shard_host();
++    let turn_state = std::pin::pin!(semio_plugin::reactor_turn_laws::ReactorTurnState::new());
++    let instance = 4_035;
++    let lifetime = shard_open_instance(&runtime, turn_state.as_ref(), &mut scope, instance, &app_id).await;
++    let mut meta = laws::meta("local");
++    meta.instance_id = instance;
++    let mut shell = ShellSide { instance, events: Default::default(), effects: Vec::new(), pages: Vec::new() };
++    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++    let Effect::LoadDocument { pack, spr } = semio_s_artifact_stdio_contract::load_example_effect(&original, STDIO_PDF17_DOCUMENT_SCHEMA) else { panic!("the PDF seed can be loaded") };
++    let cell = runtime.instances.borrow().get(instance).cloned().unwrap();
++    {
++        let mut host = cell.host_instance().unwrap();
++        semio_plugin::with_authoring_identity!(|identity| laws::load_document(&mut host.app, &store::os_store::serialization::ArtifactPackFiles { pack, spr, ops: String::new() }, &mut identity, scope.cx()).await).unwrap();
++    }
++    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++    let loaded = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
++
++    macro_rules! picker {
++        ($row:expr) => {{
++            let tool = $row["tool"].as_str().unwrap();
++            let effects = shell_action(&mut shell, &runtime, turn_state.as_ref(), &mut scope, tool, DslValue::object([("page".to_owned(), DslValue::float(1.0))]), &meta).await;
++            let [Effect::RequestFileOpen { accept, read_as, max_file_bytes, args: Some(capsule), .. }] = effects.as_slice() else { panic!("{tool} opens one picker: {effects:?}") };
++            assert_eq!((accept.as_str(), read_as.as_ref(), max_file_bytes.map(u64::from)), ($row["accept"].as_str().unwrap(), None, $row["maximumFileBytes"].as_u64()), "{tool}");
++            capsule.clone()
++        }};
++    }
++    macro_rules! picked {
++        ($row:expr, $sequence:expr, $name:expr, $media_type:expr, $bytes:expr) => {{
++            let capsule = picker!($row);
++            let answer = shell.pick(&runtime, turn_state.as_ref(), &mut scope, &capsule, $sequence, $name, $media_type, $bytes).await;
++            shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++            answer
++        }};
++    }
++    macro_rules! history {
++        ($verb:literal) => {{
++            let mut host = cell.host_instance().unwrap();
++            semio_plugin::with_authoring_identity!(|identity| laws::settle_history_verb_as(&mut host.app, $verb, &meta, instance, policy, &mut identity, scope.cx()).await);
++            host.app.snapshot().unwrap().clone()
++        }};
++    }
++    let pickers = law["pickers"].as_array().unwrap();
++    let [attach, font, merge, _, compare] = pickers.as_slice() else { panic!("five pickers") };
++    for row in pickers {
++        picker!(row);
++    }
++
++    let mut over = bytes.clone();
++    over.push(0);
++    assert_eq!(picked!(attach, 1, name, media_type, &over), Answer::Refused, "one byte over the limit");
++    assert!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()) == loaded);
++
++    let capsule = picker!(attach);
++    let request = capsule.get("originalMedia").unwrap();
++    let loan: OriginalMediaWireLoan = semio_framework_value::FromValue::from_value(request.get("loan").unwrap().clone()).unwrap();
++    let kind = u8::try_from(request.get("kind").and_then(DslValue::as_u64).unwrap()).unwrap();
++    let generation = u64::from_str_radix(&loan.generation, 16).unwrap();
++    let extent = u32::try_from(length).unwrap();
++    let control = |control: Control| Event::OriginalMediaControl(OriginalMediaControlEvent { loan: loan.clone(), owner: u64::from(instance), seq: 2, kind, extent, control });
++    let begun = shell.cross(&runtime, turn_state.as_ref(), &mut scope, Phase::Begin, None, || (Some(control(Control::Begin { name: name.into(), media_type: media_type.into() })), None)).await;
++    assert_eq!(begun, Answer::Accepted);
++    for index in 0..u32::try_from(law["cancelledAfterPages"].as_u64().unwrap()).unwrap() {
++        let cursor = CommandPageCursor { owner: u64::from(instance), generation, command_index: 0, command_count: 1, instance, seq: 2, kind, page_index: index, page_count: u32::try_from(length.div_ceil(PAGE)).unwrap(), item_count: 1, metadata: extent };
++        let offer = || {
++            let mut body = [0u8; PAGE];
++            body.copy_from_slice(&bytes[index as usize * PAGE..][..PAGE]);
++            (None, Some((cursor.clone(), FixedCommandPage::try_from_array(body, u32::try_from(PAGE).unwrap()).unwrap())))
++        };
++        assert_eq!(shell.cross(&runtime, turn_state.as_ref(), &mut scope, Phase::Page, Some(index), offer).await, Answer::Accepted);
++    }
++    assert_eq!(shell.cross(&runtime, turn_state.as_ref(), &mut scope, Phase::Cancel, None, || (Some(control(Control::Cancel)), None)).await, Answer::Accepted);
++    shell.settle(&runtime, turn_state.as_ref(), &mut scope).await;
++    assert!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()) == loaded, "a cancelled transfer changes nothing");
++
++    assert_eq!(picked!(attach, 3, name, media_type, &bytes), Answer::Accepted, "{:?}", shell.effects);
++    let published = shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone());
++    let [file] = published.embedded_files.as_slice() else { panic!("one attachment: {}", published.embedded_files.len()) };
++    assert_eq!((file.file_name.as_str(), file.mime_type.as_deref(), file.data.len()), (name, Some(media_type), length));
++    assert!(file.data == bytes, "the attachment holds the picked bytes");
++    assert!(history!("undo") == loaded, "one undo removes the whole attachment");
++    assert!(history!("redo") == published, "one redo restores it");
++    let saved = {
++        let mut host = cell.host_instance().unwrap();
++        let codec = <Pdf17Editor as ArtifactEditor>::natural_file_codec().unwrap();
++        save_natural_bytes(&mut host.app, &mut scope, instance, codec.format_kind, codec.media_type, false).await
++    };
++    let read = oracle::reference_attachments(&saved).expect("lopdf reads the saved attachment");
++    assert!(read.len() == 1 && read[0].0 == name && read[0].2 == bytes, "lopdf reads the picked name and bytes");
++    assert!(history!("undo") == loaded);
++
++    let merged = usize::try_from(law["mergedPages"].as_u64().unwrap()).unwrap();
++    assert_eq!(picked!(merge, 4, "other.pdf", "application/pdf", &pdf(merged as u64)), Answer::Accepted, "{:?}", shell.effects);
++    assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().pages.len()), loaded.pages.len() + merged);
++    assert!(history!("undo") == loaded, "one undo removes the merged pages");
++
++    assert_eq!(picked!(font, 5, "anta.ttf", "font/ttf", FONT), Answer::Accepted, "{:?}", shell.effects);
++    assert_eq!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().fonts.len()), loaded.fonts.len() + 1);
++    assert!(history!("undo") == loaded, "one undo removes the embedded font");
++
++    shell.effects.clear();
++    assert_eq!(picked!(compare, 6, "earlier.pdf", "application/pdf", &pdf(2)), Answer::Accepted, "a comparison edits nothing and succeeds: {:?}", shell.effects);
++    assert!(shell.effects.iter().any(|effect| matches!(effect, Effect::DispatchAction { action, .. } if action == "show-comparison")));
++    assert!(shell_host(&runtime, instance, |app| app.snapshot().unwrap().clone()) == loaded);
++    drop(cell);
++    shard_close_instance(&runtime, turn_state.as_ref(), &mut scope, lifetime).await;
++}
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧰️kit/🧾️pdf17/🦀️.rs
+@@ -81,7 +81,7 @@
+         <Self as semio_framework_dsl_record::DslVariants>::from_named_record(keyword, &record).map_err(|error| protocol::ProtocolError::Malformed { what: "op record", offset: reader.position() as u64, detail: error.to_string() })
+     }
+ }
+-semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
++semio_s_artifact_stdio_contract::snapshot_editing_command_roster!($command, ["zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-page", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "attachment-pick", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document", "apply-redactions", "remove-hidden-information", "canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"]);
+ 
+ semio_s_artifact_stdio_pdf_view_lane::view_native!($command);
+ 
+@@ -107,6 +107,15 @@
+     semio_s_artifact_stdio_pdf_presence_lane::presence_lane_stores!();
+ 
+     const SINGLE_TURN_NATURAL_DECODE: bool = true;
++
++    fn build_original_picker_job(
++        request: &mut Option<semio_plugin::app::ArtifactReservedToolJobRequest<semio_plugin::EditorApp<Self>>>,
++        body: &mut Option<Box<dyn semio_plugin::app::ArtifactReservedJob+Send>>,
++        construction: &mut semio_plugin::__job::OriginalConstructionAdmission,
++        cx: &mut semio_plugin::__job::StepContext<'_>,
++    ) -> Result<bool, semio_plugin::__job::OriginalTurnFailure> {
++        semio_plugin::app::admit_reserved_work::<semio_plugin::EditorApp<Self>, crate::editor::page::PickedFileWork<semio_plugin::EditorApp<Self>>>(request, body, construction, cx)
++    }
+ 
+     fn child_restore_projection(snapshot: &Self::Snapshot) -> Result<semio_plugin::__kernel::semio_framework_composition_admission::ChildRestoreProjection<'_>, semio_plugin::Fault> {
+         semio_plugin::__kernel::semio_framework_composition_admission::ChildRestoreProjection::from_snapshot(snapshot).map_err(|error| semio_plugin::Fault::new(semio_plugin::FaultOrigin::App, semio_plugin::FaultCode::new("stdio.pdf.child-projection"), error.to_string()))
+@@ -300,9 +309,17 @@
+     }
+ }
+ 
++fn native_work(tool: &'static str) -> Box<dyn semio_plugin::retained_command::ArtifactCommandWork<semio_plugin::EditorApp<$editor>>> {
++    crate::editor::page::file_picker_work::<semio_plugin::EditorApp<$editor>>(tool, |command| match command {
++        semio_s_artifact_stdio_contract::editing::SnapshotEditingCommand::Native($command::PageEdit { payload, .. }) => Some(payload.as_str()),
++        _ => None,
++    })
++    .unwrap_or_else(|| semio_s_artifact_stdio_pdf_view_lane::bounded_view_work::<$editor>(tool))
++}
++
+ semio_s_artifact_stdio_contract::bounded_native_editing_editor! {
+     editor: $editor,
+-    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "replace-page-pick", "merge-document", "merge-pick", "compare-pick", "compare-document", "set-alt-text", "font-pick", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
++    tools: ["set-page", "transform-objects", "crop-pages", "stamp-pages", "remove-stamps", "set-text", "move", "resize", "delete", "set-fill", "set-stroke", "insert-text", "insert-rectangle", "insert-line", "insert-ellipse", "arrange-objects", "save-image", "set-text-style", "set-text-block", "replace-match", "replace-all", "insert-page", "remove-page", "move-page", "set-page-size", "set-info", "set-annotation", "set-image", "set-font", "set-font-size", "set-outline", "edit-outline", "edit-pages", "attachment", "set-page-rotation", "set-page-box", "set-page-user-unit", "set-language", "set-page-layout", "set-page-mode", "set-optional-content", "set-embedded-file", "remove-embedded-file", "set-named-destination", "remove-named-destination", "set-page-label", "set-mark-info", "set-metadata", "set-viewer-preferences", "set-encryption", "set-output-intent", "set-form-field", "set-open-action", "set-document-id", "set-font-reference", "set-graphics-state", "set-pattern", "set-color-space", "set-properties", "set-font-metrics", "set-image-mask", "set-form-content", "set-page-transition", "set-catalog-entry", "set-trailer-entry", "set-annotation-appearance", "set-glyph", "set-indirect-object", "set-mesh-reference", "set-info-field", "set-page-extra", "set-annotation-style", "set-annotation-border", "set-annotation-markup", "set-form-settings", "set-extra-entry", "set-annotation-kind", "set-field-data", "set-resource-detail", "set-entry", "create-annotation", "fill-form-field", "replace-page", "merge-document", "compare-document", "set-alt-text", "embed-font", "extract-pages", "remove-signatures", "create-form-field", "protect-document", "remove-protection", "export-document", "print-document"],
+     payload_schema: "semio.stdio.document-text-edit-command.v1",
+     reduce: |command, snapshot| {
+         match command {
+@@ -319,9 +336,10 @@
+             _ => Err(Fault::from("stdio-pdf-native-edit-command-mismatch")),
+         }
+     },
+-    host_tools: ["apply-redactions", "remove-hidden-information"],
++    host_tools: ["apply-redactions", "remove-hidden-information", "attachment-pick", "font-pick", "merge-pick", "replace-page-pick", "compare-pick"],
+     transient_tools: ["canvasPointerDown", "canvasPointerMove", "canvasPointerUp", "canvasDoubleClick", "zoom-in", "zoom-out", "fit-page", "fit-width", "actual-size", "go-to-page", "previous-page", "next-page", "set-query", "toggle-match-case", "next-hit", "previous-hit", "set-placement", "cancel-placement", "delete-selection", "bring-to-front", "send-to-back", "bring-forward", "send-backward", "duplicate-selection", "set-replacement", "replace-current-hit", "replace-every-hit", "replace-every-hit-hidden", "set-tool-option", "draw-ink", "crop-tool", "apply-crop", "reset-crop", "apply-stamp", "remove-page-stamps", "toggle-shortcuts", "toggle-spread", "toggle-cover", "toggle-presentation", "text-selection", "show-comparison", "go-to-change", "show-page-range", "toggle-layer", "check-signatures", "go-to-target", "edit-text", "commit-text-edit", "cancel-text-edit", "nudge-left", "nudge-right", "nudge-up", "nudge-down", "nudge-left-far", "nudge-right-far", "nudge-up-far", "nudge-down-far", "presence-pointer", "presence-pointer-leave", "presence-caret", "presence-caret-clear"],
+-    work: semio_s_artifact_stdio_pdf_view_lane::bounded_view_work,
++    work: native_work,
++    contract: semio_plugin::ToolExecutionContract::bounded_first_step(Self::NATIVE_MAXIMUM_RAW_BYTES, 4_096, 4_096, Self::NATIVE_MAXIMUM_RAW_BYTES, 7_500),
+ }
+ 
+ 
+--- /dev/null
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/🧪️tests/🧫️fixtures/📂️picked-files/🔣️.json
+@@ -0,0 +1,13 @@
++{
++  "definition": "Files picked on the original media route of the PDF 1.7 editor. Byte i of the attachment is (i * 131 + (i >> 12)) mod 251.",
++  "pickers": [
++    { "tool": "attachment-pick", "accept": "*/*", "maximumFileBytes": 8388608 },
++    { "tool": "font-pick", "accept": "font/ttf,.ttf", "maximumFileBytes": 4194304 },
++    { "tool": "merge-pick", "accept": "application/pdf,.pdf", "maximumFileBytes": 8388608 },
++    { "tool": "replace-page-pick", "accept": "application/pdf,.pdf", "maximumFileBytes": 8388608 },
++    { "tool": "compare-pick", "accept": "application/pdf,.pdf", "maximumFileBytes": 8388608 }
++  ],
++  "attachment": { "name": "Bericht äöü 📎.bin", "mediaType": "application/octet-stream", "length": 8388608 },
++  "cancelledAfterPages": 2,
++  "mergedPages": 2
++}

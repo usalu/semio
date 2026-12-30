@@ -24,5 +24,10 @@
     "fasteners": "norm-en1995-fasteners",
     "charring": "norm-en1995-charring"
   },
-  "devices": ["desktop", "tablet", "mobile"]
+  "devices": ["desktop", "tablet", "mobile"],
+  "longLists": [
+    { "role": "notch", "path": "cutouts", "list": "{body}.notches", "entry": "{body}.notch." },
+    { "role": "fasteners", "path": "fasteners[id=fastener-1].positions", "list": "{body}.positions", "entry": "{body}.position." },
+    { "role": "kmod", "path": "members[id=beam-B1].actions", "list": "{body}.actions", "entry": "{body}.action." }
+  ]
 }

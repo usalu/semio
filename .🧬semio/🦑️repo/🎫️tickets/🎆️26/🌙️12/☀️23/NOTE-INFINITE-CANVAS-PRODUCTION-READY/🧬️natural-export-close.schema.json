@@ -1,0 +1,273 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "handle": {
+      "type": "object",
+      "properties": {
+        "app": {
+          "type": "string",
+          "minLength": 1
+        },
+        "document": {
+          "type": "string",
+          "minLength": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "app",
+        "document",
+        "revision",
+        "operation",
+        "generation"
+      ],
+      "additionalProperties": false
+    },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "initialOwner": {
+            "enum": [
+              "producer",
+              "output"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "cancel"
+                    },
+                    "handle": {
+                      "type": "object",
+                      "properties": {
+                        "app": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "operation": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "app",
+                        "document",
+                        "revision",
+                        "operation",
+                        "generation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "capacity": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "handle",
+                    "capacity"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "retire"
+                    },
+                    "handle": {
+                      "type": "object",
+                      "properties": {
+                        "app": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "operation": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "app",
+                        "document",
+                        "revision",
+                        "operation",
+                        "generation"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "paid": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "handle",
+                    "paid"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "page"
+                    },
+                    "handle": {
+                      "type": "object",
+                      "properties": {
+                        "app": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "document": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "operation": {
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "generation": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "app",
+                        "document",
+                        "revision",
+                        "operation",
+                        "generation"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "type",
+                    "handle"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "type": {
+                      "const": "detachView"
+                    }
+                  },
+                  "required": [
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "expected": {
+            "type": "object",
+            "properties": {
+              "owner": {
+                "enum": [
+                  "producer",
+                  "output",
+                  "closing",
+                  "retired"
+                ]
+              },
+              "sourceMoves": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "retirements": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sinkAborts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "pagesWritten": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "owner",
+              "sourceMoves",
+              "retirements",
+              "sinkAborts",
+              "pagesWritten"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "initialOwner",
+          "steps",
+          "expected"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "handle",
+    "cases"
+  ],
+  "additionalProperties": false
+}

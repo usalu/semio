@@ -5,5 +5,6 @@
  {"id":"context-absent-value","list":"colours","value":"blue","lists":[{"id":"colours","values":["red"],"contexts":["subject"]}],"expected":"NotMember"},
  {"id":"missing-list","list":"missing","value":"red","lists":[{"id":"colours","values":["red"],"contexts":[]}],"expected":"Unknown"},
  {"id":"duplicate-list","list":"colours","value":"red","lists":[{"id":"colours","values":["red"],"contexts":[]},{"id":"colours","values":["red"],"contexts":[]}],"expected":"Unknown"},
- {"id":"empty-list-id","list":"","value":"red","lists":[],"expected":"Unknown"}
+ {"id":"empty-list-id","list":"","value":"red","lists":[],"expected":"Unknown"},
+ {"id":"blank-value","list":"colours","value":" ","lists":[{"id":"colours","values":["red"," "],"contexts":[]}],"expected":"Unknown"}
 ]

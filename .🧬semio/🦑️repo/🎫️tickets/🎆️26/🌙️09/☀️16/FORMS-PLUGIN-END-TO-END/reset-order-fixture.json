@@ -1,0 +1,287 @@
+{
+  "initial": "old",
+  "cases": [
+    {
+      "name": "commit before cleanup retains new edit",
+      "steps": [
+        {
+          "op": "edit",
+          "epoch": "old",
+          "value": "earlier",
+          "expect": {
+            "epoch": "old",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "stage",
+          "id": "r",
+          "expected": "old",
+          "next": "new",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "old",
+            "status": "read",
+            "value": "earlier"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "r",
+          "outcome": "ok",
+          "expect": {
+            "epoch": "new",
+            "status": "accepted"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": null
+          }
+        },
+        {
+          "op": "edit",
+          "epoch": "new",
+          "value": "later",
+          "expect": {
+            "epoch": "new",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "cleanup",
+          "epoch": "old",
+          "expect": {
+            "epoch": "new",
+            "status": "cleaned"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": "later"
+          }
+        }
+      ]
+    },
+    {
+      "name": "failed transaction preserves old authority",
+      "steps": [
+        {
+          "op": "edit",
+          "epoch": "old",
+          "value": "retained",
+          "expect": {
+            "epoch": "old",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "stage",
+          "id": "r",
+          "expected": "old",
+          "next": "new",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "r",
+          "outcome": "fail",
+          "expect": {
+            "epoch": "old",
+            "status": "failed"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "old",
+            "status": "read",
+            "value": "retained"
+          }
+        }
+      ]
+    },
+    {
+      "name": "stale second tab cannot restore old incarnation",
+      "steps": [
+        {
+          "op": "stage",
+          "id": "stale",
+          "expected": "old",
+          "next": "old",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "stage",
+          "id": "reset",
+          "expected": "old",
+          "next": "new",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "reset",
+          "outcome": "ok",
+          "expect": {
+            "epoch": "new",
+            "status": "accepted"
+          }
+        },
+        {
+          "op": "edit",
+          "epoch": "new",
+          "value": "fresh",
+          "expect": {
+            "epoch": "new",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "stale",
+          "outcome": "ok",
+          "expect": {
+            "epoch": "new",
+            "status": "stale"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": "fresh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "interrupted cleanup cannot recover old response",
+      "steps": [
+        {
+          "op": "edit",
+          "epoch": "old",
+          "value": "prior",
+          "expect": {
+            "epoch": "old",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "stage",
+          "id": "r",
+          "expected": "old",
+          "next": "new",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "r",
+          "outcome": "ok",
+          "expect": {
+            "epoch": "new",
+            "status": "accepted"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "late old edit cannot enter new response",
+      "steps": [
+        {
+          "op": "stage",
+          "id": "r",
+          "expected": "old",
+          "next": "new",
+          "expect": {
+            "epoch": "old",
+            "status": "staged"
+          }
+        },
+        {
+          "op": "commit",
+          "id": "r",
+          "outcome": "ok",
+          "expect": {
+            "epoch": "new",
+            "status": "accepted"
+          }
+        },
+        {
+          "op": "edit",
+          "epoch": "old",
+          "value": "too late",
+          "expect": {
+            "epoch": "new",
+            "status": "stale"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": null
+          }
+        },
+        {
+          "op": "edit",
+          "epoch": "new",
+          "value": "accepted",
+          "expect": {
+            "epoch": "new",
+            "status": "edited"
+          }
+        },
+        {
+          "op": "read",
+          "expect": {
+            "epoch": "new",
+            "status": "read",
+            "value": "accepted"
+          }
+        }
+      ]
+    }
+  ],
+  "actualShelf": {
+    "document": "reset-fixture",
+    "window": "fill",
+    "kind": "forms.try",
+    "old": "old",
+    "new": "new",
+    "expectedLastWriter": "old"
+  }
+}

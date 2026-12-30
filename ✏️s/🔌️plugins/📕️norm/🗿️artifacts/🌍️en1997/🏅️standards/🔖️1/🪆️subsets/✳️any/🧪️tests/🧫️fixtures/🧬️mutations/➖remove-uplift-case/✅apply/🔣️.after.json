@@ -53,11 +53,17 @@
           "id": "lc-bsP",
           "designSituation": "persistent",
           "verticalPermanent": 400000.0,
-          "verticalVariable": 150000.0,
           "horizontalPermanent": 20000.0,
-          "horizontalVariable": 40000.0,
           "momentPermanent": 30000.0,
-          "momentVariable": 50000.0
+          "variableActions": [
+            {
+              "id": "live-load",
+              "category": "office",
+              "vertical": 150000.0,
+              "horizontal": 40000.0,
+              "moment": 50000.0
+            }
+          ]
         }
       ]
     }
@@ -73,9 +79,15 @@
       "unitShaftResistance": 90000.0,
       "unitBaseResistance": 3000000.0,
       "compressionPermanent": 500000.0,
-      "compressionVariable": 100000.0,
       "tensionPermanent": 0.0,
-      "tensionVariable": 0.0,
+      "variableActions": [
+        {
+          "id": "live-load",
+          "category": "office",
+          "compression": 100000.0,
+          "tension": 0.0
+        }
+      ],
       "bendingStiffnessEi": 0.0,
       "horizontalSubgradeModulus": 0.0,
       "lateralHeadLoad": 0.0,
@@ -138,7 +150,7 @@
     {
       "id": "slope-S1",
       "angleDeg": 25.0,
-      "height": 6.0,
+      "height": 4.0,
       "length": 14.0,
       "governingLayerId": "layer-sand",
       "circleCentreX": 0.0,

@@ -1,0 +1,26 @@
+{
+  "modules": [
+    "pin_cell",
+    "unpin_cell",
+    "mask_cell",
+    "unmask_cell"
+  ],
+  "relations": [
+    [
+      "pin_cell",
+      "unpin_cell"
+    ],
+    [
+      "unpin_cell",
+      "pin_cell"
+    ],
+    [
+      "mask_cell",
+      "unmask_cell"
+    ],
+    [
+      "unmask_cell",
+      "mask_cell"
+    ]
+  ]
+}

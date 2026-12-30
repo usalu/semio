@@ -3,8 +3,10 @@ import Ajv2020 from "ajv/dist/2020";
 import { blake3 } from "@noble/hashes/blake3.js";
 import fixture from "../../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️current-byte-references.json";
 import schema from "../../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧬️current-byte-references.json";
-import { parseBrowserDocumentQuery } from "@semio-tech/framework/browser-bundle/document-query";
-import { beginCurrentByteFileReadV1, decodeCurrentByteReferencesV1 } from "../../🛰️runtime-singletons/current-byte-files.ts";
+import { beginCurrentByteFileReadV1, decodeCurrentByteReferencesV1, parseBrowserDocumentQuery, decodeCurrentByteRange, CURRENT_BYTE_RANGE_MAXIMUM_BYTES } from "@semio-tech/framework/browser-bundle/document-query";
+import rangeLaw from "./range.json";
+import rangeWire from "../../../../../../🔌️plugin/🧵️instance/🔌️plugin-app-impl/🧪️current-byte-range.json";
+import rangeSchema from "../../../../../../🔌️plugin/🧬️schema/current-byte-range.json";
 
 const digest = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
 
@@ -60,4 +62,80 @@ test("exact current roots are the only reads, and a changed snapshot cannot publ
   expect(reads).toBe(2);
   active = false;
   await expect(scope.read(url, 31)).rejects.toThrow("retired");
+});
+
+test("a current root authorizes only the requested extent and only while its receipt remains current", async () => {
+  const first = new Uint8Array(rangeLaw.chunkBytes).fill(rangeLaw.untouchedFill);
+  const second = Uint8Array.from(rangeLaw.tail);
+  const branch = Buffer.concat([Buffer.from(digest(first), "hex"), Buffer.from(digest(second), "hex")]);
+  const root = digest(branch);
+  const reference = `${root}:${first.length + second.length}b`;
+  const url = `semio-blob:${reference}`;
+  const reads: string[] = [];
+  let generation = fixture.receipt.generation;
+  let invalidate = false;
+  const controller = new AbortController();
+  const scope = await beginCurrentByteFileReadV1(async request => {
+    if (request === fixture.identityRequest) return JSON.stringify({ ...fixture.identityReceipt, generation });
+    if (request !== url) return undefined;
+    return JSON.stringify({ ...fixture.rootReceipt, generation, references: [reference] });
+  }, async hash => {
+    reads.push(hash);
+    if (hash === root) return branch;
+    if (hash === digest(second)) {
+      if (invalidate) generation = "18";
+      return second;
+    }
+    throw new Error("the range must never load the untouched chunk");
+  }, { signal: controller.signal, active: () => true }, fixture.receipt.revision);
+
+  const [from, to] = rangeLaw.range;
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes - 1)).rejects.toThrow("extent");
+  await expect(scope.readRange(url, to, from, rangeLaw.maximumBytes)).rejects.toThrow("extent");
+  await expect(scope.readRange(url, from, first.length + second.length + 1, rangeLaw.maximumBytes)).rejects.toThrow("extent");
+  await expect(scope.readRange(`semio-blob:${digest(second)}:${second.length}b`, 0, 1, rangeLaw.maximumBytes)).rejects.toThrow("unowned");
+  expect(reads).toEqual([]);
+
+  const progress: number[][] = [];
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes, (received, total) => progress.push([received, total]))).resolves.toEqual(Uint8Array.from(rangeLaw.expected));
+  expect(reads).toEqual([root, digest(second)]);
+  expect(progress).toEqual([[rangeLaw.expected.length, rangeLaw.expected.length]]);
+
+  invalidate = true;
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toThrow("changed");
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toThrow("changed");
+  expect(reads).toEqual([root, digest(second), root, digest(second)]);
+  controller.abort();
+  await expect(scope.readRange(url, from, to, rangeLaw.maximumBytes)).rejects.toMatchObject({ name: "AbortError" });
+});
+
+test("the WIT range decoder preserves u64 authority and enforces the shared envelope and extent", () => {
+  const ajv = new Ajv2020();
+  const valid = ajv.compile(rangeSchema);
+  const wit = (request: typeof rangeWire.request) => ({
+    ...request,
+    req: BigInt(request.req),
+    operation: BigInt(request.operation),
+    generation: BigInt(request.generation),
+    offset: BigInt(request.offset),
+  });
+  const request = wit(rangeWire.request);
+  expect(valid(rangeWire.request)).toBe(true);
+  expect(rangeSchema.properties.length.maximum).toBe(CURRENT_BYTE_RANGE_MAXIMUM_BYTES);
+  expect(decodeCurrentByteRange({ ...request, revision: Uint8Array.from(request.revision) })).toEqual({
+    req: request.req, operation: request.operation, generation: request.generation, url: request.url, ...rangeWire.expected,
+  });
+  for (const patch of rangeWire.invalidEnvelope) {
+    const changed = { ...rangeWire.request, ...patch };
+    expect(valid(changed)).toBe(false);
+    if (patch.req === undefined) expect(decodeCurrentByteRange(wit(changed))).toBeNull();
+  }
+  for (const patch of rangeWire.invalidExtent) {
+    const changed = { ...rangeWire.request, ...patch };
+    expect(valid(changed)).toBe(true);
+    expect(decodeCurrentByteRange(wit(changed))).toBeNull();
+  }
+  expect(decodeCurrentByteRange({ ...request, req: Number(request.req) })).toBeNull();
+  expect(decodeCurrentByteRange({ ...request, revision: Array(32) })).toBeNull();
+  expect(decodeCurrentByteRange({ ...request, untrustedInstance: 1 })).toBeNull();
 });

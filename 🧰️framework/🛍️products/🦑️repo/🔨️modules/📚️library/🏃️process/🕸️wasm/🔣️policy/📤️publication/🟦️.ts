@@ -1,5 +1,5 @@
 import {recordStoreContentV1} from "../../../../🏗️build/🧾️store-receipt/🟨️.mjs";
-import {artifactReceiptPathV1} from "../../../../⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
+import {artifactReceiptLocationV1} from "../../../../⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
 
 /** 📦️ Validates the produced WASM package and carries its physical recheck to the publication commit. */
 export async function validateAndPublishWasmV1<T>(
@@ -21,6 +21,7 @@ export function ordinaryWasmDiscoveryRecordV1(workspace: string, root: string): 
 }
 
 /** 🧾️ Records the complete staged package, including its artifact manifest, into the declared task receipt. */
-export async function recordPublishedWasmV1(workspace:string,directory:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
- await recordStoreContentV1({workspaceRoot:workspace,environment,paths:[artifactReceiptPathV1(workspace,directory,"products")]});
+export async function recordPublishedWasmV1(caller:unknown,workspace:string,directory:string,environment:Readonly<Record<string,string|undefined>>=process.env):Promise<void>{
+ const receipt=artifactReceiptLocationV1(caller,workspace,directory,"products");
+ await recordStoreContentV1({workspaceRoot:receipt.workspace,environment,paths:[receipt.path]});
 }

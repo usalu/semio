@@ -13,7 +13,7 @@ pub struct ChangeBridgeLaneWidth {
     pub new_bridge_lane_width: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLaneWidth where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bridge_lane_width::ChangeBridgeLaneWidth> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLaneWidth where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBridgeLaneWidth> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "bridge-lane-width",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeBridgeLaneWidth wh
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBridgeLaneWidth where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_bridge_lane_width::ChangeBridgeLaneWidth> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeBridgeLaneWidth where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeBridgeLaneWidth> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_bridge_lane_width::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_bridge_lane_width::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

@@ -1,9 +1,12 @@
 //! 🧵️ Paid ISO geometry selection, topology, publication and STEP delivery.
-use crate::commands::export_step_geometry::{StepBoxSelection, validate_input_authority};
+use crate::commands::export_step_geometry::StepBoxSelection;
 use semio_framework_job::{OriginalTurnFailure, StepContext};
 use semio_framework_value::{RetainedCloneProgress, RetirementDemand, ValueError, ValueRefusalKind};
-use semio_s_artifact_stdio_step_geometry::geometry::StepSessionDelivery;
 use semio_s_spatial_kernel_semio_session::{BoxSessionPublication, BoxSessionSource, BoxSessionTopology, SessionCapture, SolidPublication};
+
+#[path = "📤️delivery.rs"]
+mod delivery;
+pub(crate) use delivery::StepSessionDelivery;
 
 type App = semio_plugin::EditorApp<crate::Iso16757PlayApp>;
 type Inputs<'a> = semio_plugin::retained_command::ArtifactCommandInputs<'a, App>;
@@ -58,7 +61,7 @@ impl StepGeometrySession {
     /// ⏭️ Advances one original stage action and returns true only after writer retirement.
     pub(crate) fn step(&mut self, input: &Inputs<'_>, release_limit: usize, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
         if self.closing || cx.is_cancelled() { return Err(ValueError::literal(ValueRefusalKind::Canceled, "STEP geometry session cancelled").into()); }
-        validate_input_authority(input, cx)?;
+        crate::static_box::authority(input, cx)?;
         if !matches!(input.command, crate::Iso16757Command::ExportStepGeometry(_)) { return Err(ValueError::invariant("STEP geometry command changed").into()); }
         self.selection.xyz(cx)?;
         match self.phase {
@@ -80,10 +83,8 @@ impl StepGeometrySession {
         Ok(self.phase == Phase::Ready && self.text.is_some())
     }
 
-    /// 📄️ Borrows ready text for the output handoff quote.
+    /// 📄️ Borrows the ready text for the download pages.
     pub(crate) fn text(&self) -> Option<&String> { self.text.as_ref() }
-    /// 📤️ Exposes the original text slot for paid output handoff.
-    pub(crate) fn text_slot(&mut self) -> &mut Option<String> { &mut self.text }
     /// 🛑 Begins rollback without discarding transferred original owners.
     pub(crate) fn begin_close(&mut self) { self.closing = true; }
     /// 📏️ Quotes the next retained stage or orphan rollback.

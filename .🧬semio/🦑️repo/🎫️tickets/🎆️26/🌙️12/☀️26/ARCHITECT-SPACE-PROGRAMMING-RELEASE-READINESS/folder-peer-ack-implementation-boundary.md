@@ -1,0 +1,7 @@
+# Peer acknowledgement implementation boundary
+
+A safe implementation must couple three independently ordered events: committed archive and captured mutation IDs, follower observation of that exact archive, and the renderer's application receipt. The Store receipt owner is available for modification, but presently returns no result to its caller. The existing message carries only IDs and the folder close settlement counts neither pending archive application nor an unverified peer revision.
+
+The bounded design must also cover messages arriving after the matching renderer receipt, a later nonmatching revision arriving before the exact one, concurrent digest computation and document replacement, and more covered IDs than one bounded message. Evicting superseded metadata must retain unacknowledged edits; it cannot mark them stored. A successful revalidation alone is insufficient because it can return an echo, an absent archive, an unreadable folder or a stale result. The atomic readRevision and sameBrowserSavedCopyV1 primitives verify an exact browser-folder revision, while publishTrackedArchiveV1 tracks exact renderer application. Both must be wired into settlement and the message schema together.
+
+No runtime code was changed. The required receipt/close/peer-message schema and race tests were not completed, so this issue remains open; a partial change would risk reporting the older archive as current or leaking a permanent wait.

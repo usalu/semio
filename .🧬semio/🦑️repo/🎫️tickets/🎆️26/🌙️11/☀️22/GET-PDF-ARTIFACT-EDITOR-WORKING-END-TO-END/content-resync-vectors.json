@@ -1,0 +1,142 @@
+{
+  "reach": 512,
+  "agree": 3,
+  "cases": [
+    {
+      "id": "equal",
+      "held": [
+        "a",
+        "b"
+      ],
+      "target": [
+        "a",
+        "b"
+      ],
+      "splices": []
+    },
+    {
+      "id": "prefix-suffix",
+      "held": [
+        "P",
+        "x",
+        "S"
+      ],
+      "target": [
+        "P",
+        "y",
+        "S"
+      ],
+      "splices": [
+        {
+          "at": 1,
+          "remove": 1,
+          "insert": [
+            "y"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tie-insert-first",
+      "held": [
+        "a",
+        "b",
+        "a",
+        "b",
+        "z"
+      ],
+      "target": [
+        "b",
+        "a",
+        "b",
+        "a",
+        "y"
+      ],
+      "first": {
+        "remove": 0,
+        "insert": 1
+      }
+    },
+    {
+      "id": "empty-held",
+      "held": [],
+      "target": [
+        "a",
+        "b"
+      ],
+      "splices": [
+        {
+          "at": 0,
+          "remove": 0,
+          "insert": [
+            "a",
+            "b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empty-target",
+      "held": [
+        "a",
+        "b"
+      ],
+      "target": [],
+      "splices": [
+        {
+          "at": 0,
+          "remove": 2,
+          "insert": []
+        }
+      ]
+    },
+    {
+      "id": "one-tail",
+      "held": [
+        "x",
+        "A"
+      ],
+      "target": [
+        "A",
+        "z"
+      ],
+      "first": {
+        "remove": 1,
+        "insert": 0
+      }
+    },
+    {
+      "id": "two-tail",
+      "held": [
+        "x",
+        "A",
+        "B"
+      ],
+      "target": [
+        "A",
+        "B",
+        "z"
+      ],
+      "first": {
+        "remove": 1,
+        "insert": 0
+      }
+    },
+    {
+      "id": "512",
+      "generated": 512,
+      "first": {
+        "remove": 512,
+        "insert": 0
+      }
+    },
+    {
+      "id": "513",
+      "generated": 513,
+      "first": {
+        "remove": 517,
+        "insert": 4
+      }
+    }
+  ]
+}

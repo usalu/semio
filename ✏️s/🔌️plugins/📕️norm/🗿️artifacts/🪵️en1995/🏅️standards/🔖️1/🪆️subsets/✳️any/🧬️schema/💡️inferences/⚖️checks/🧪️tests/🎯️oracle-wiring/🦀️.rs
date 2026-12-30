@@ -10,11 +10,12 @@ const SAGGING: [&str; 3] = ["M_sag_0", "M_sag_1", "M_sag_2"];
 const HOGGING: [&str; 3] = ["M_hog_0", "M_hog_1", "M_hog_2"];
 const DEFLECTION: [&str; 3] = ["delta_0", "delta_1", "delta_2"];
 
-/// 🪵️ The tabulated strength class of the case in Pa and kg/m³ through `strength_row`; a class without a row (the T classes of EN 338) panics and becomes a gap of the case.
+/// 🪵️ The tabulated strength class of the case in Pa and kg/m³ through `strength_row`; a class without a row panics and becomes a gap of the case.
 fn strength_class(inputs: &Inputs) -> Outputs {
     let class = inputs.text("strength_class");
     let row = strength_row(class).unwrap_or_else(|| panic!("no EN 338 / EN 14080 strength row for {class}"));
     let pascal = |mpa: f64| (mpa * 1.0e6).round();
+    let [mean, characteristic, across] = if class.starts_with('T') { ["e_t_0_mean", "e_t_0_k", "e_t_90_mean"] } else { ["e_m_0_mean", "e_m_0_k", "e_m_90_mean"] };
     Outputs::default()
         .with("f_m_k", pascal(row.f_m_k))
         .with("f_t_0_k", pascal(row.f_t_0_k))
@@ -22,9 +23,9 @@ fn strength_class(inputs: &Inputs) -> Outputs {
         .with("f_c_0_k", pascal(row.f_c_0_k))
         .with("f_c_90_k", pascal(row.f_c_90_k))
         .with("f_v_k", pascal(row.f_v_k))
-        .with("e_m_0_mean", pascal(row.e_0_mean))
-        .with("e_m_0_k", pascal(row.e_0_05))
-        .with("e_m_90_mean", pascal(row.e_90_mean))
+        .with(mean, pascal(row.e_0_mean))
+        .with(characteristic, pascal(row.e_0_05))
+        .with(across, pascal(row.e_90_mean))
         .with("g_mean", pascal(row.g_mean))
         .with("rho_k", row.rho_k)
         .with("rho_mean", row.rho_mean)

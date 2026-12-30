@@ -1,0 +1,70 @@
+REPLACED on 23 December by setfield-typed-choices.patch, which contains this change. Do not apply.
+
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
+index a8efda0..2de50e1 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🎛️controls/🦀️.rs
+@@ -304,6 +304,16 @@ fn select_of(value: &str, options: &[FieldOption], row_id: &str, name: &str, fie
+     finish(bind_change(select, controller_id, field.verb(), field.args()?)?, name)
+ }
+ 
++/// 🔤️ The token a picker compares with its options: the text of a text leaf, the digits of a number leaf such as a zone, empty for anything else.
++fn option_token(value: &semio_framework_value::DslValue) -> String {
++    use semio_framework_value::DslValue;
++    match value {
++        DslValue::String(raw) => raw.clone(),
++        DslValue::Number(number) => number.as_f64().to_string(),
++        _ => String::new(),
++    }
++}
++
+ fn readonly_value(field: &FieldView, value: &semio_framework_value::DslValue, locale: Locale) -> String {
+     use semio_framework_value::DslValue;
+     match (&field.control, value) {
+@@ -311,7 +321,10 @@ fn readonly_value(field: &FieldView, value: &semio_framework_value::DslValue, lo
+         (_, DslValue::Null) => chrome("empty", "leer", locale),
+         (FieldControl::Quantity { unit }, DslValue::Number(number)) => format_quantity_text(number.as_f64(), unit, field.precision, locale),
+         (FieldControl::Int, DslValue::Number(number)) => format_number(number.as_f64(), 0, locale),
+-        (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }, DslValue::String(raw)) => options.iter().find(|option| option.value == *raw).map(|option| option.label.clone()).unwrap_or_else(|| raw.clone()),
++        (FieldControl::Choice(options) | FieldControl::EntityRef { options, .. }, DslValue::String(_) | DslValue::Number(_)) => {
++            let token = option_token(value);
++            options.iter().find(|option| option.value == token).map(|option| option.label.clone()).unwrap_or(token)
++        }
+         (_, DslValue::String(raw)) => raw.clone(),
+         (_, DslValue::Bool(on)) => if *on { chrome("Yes", "Ja", locale) } else { chrome("No", "Nein", locale) },
+         (_, DslValue::Number(number)) => format_number(number.as_f64(), field.precision, locale),
+@@ -355,8 +368,7 @@ pub fn field_controls(field: &FieldView, value: &semio_framework_value::DslValue
+             nodes.push(finish(bind_change(toggle, controller_id, field.verb(), field.args()?)?, &name)?);
+         }
+         (FieldControl::Choice(options), value) | (FieldControl::EntityRef { options, .. }, value) => {
+-            let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
+-            nodes.push(select_of(current, options, row_id, &name, field, controller_id)?);
++            nodes.push(select_of(&option_token(value), options, row_id, &name, field, controller_id)?);
+         }
+         (FieldControl::Text, value) => {
+             let current = if let DslValue::String(raw) = value { raw.as_str() } else { "" };
+diff --git a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+index 196fe26..3b549f5 100644
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/🧾️properties/🧪️tests/🔬️unit/🦀️.rs
+@@ -262,6 +262,20 @@ fn the_inspector_commits_every_control_through_set_field_with_unit_scaling_and_l
+     assert!(json.contains("numberStepper") || json.contains("number-stepper") || json.contains("stepper"), "{json}");
+ }
+ 
++/// 🔢️ A picker over a number leaf shows the chosen option exactly like one over a text leaf, editable and read-only.
++#[test]
++fn a_picker_shows_the_chosen_option_of_a_number_leaf() {
++    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
++    let options = ["1", "2"].map(|zone| FieldOption { value: zone.into(), label: format!("Zone {zone}") }).to_vec();
++    for read_only in [false, true] {
++        let mut view = FieldView::new("windZone", "Wind zone", FieldControl::Choice(options.clone()));
++        view.read_only = read_only;
++        let shown = |value: DslValue| field_controls(&view, &value, "row", "norm", Locale::En).expect("controls").into_iter().map(project).collect::<String>();
++        assert_eq!(shown(DslValue::uint(2)), shown(text("2")), "read-only {read_only}");
++        assert_ne!(shown(DslValue::uint(2)), shown(DslValue::uint(1)), "read-only {read_only}");
++    }
++}
++
+ #[test]
+ fn the_inspector_is_bilingual() {
+     let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();

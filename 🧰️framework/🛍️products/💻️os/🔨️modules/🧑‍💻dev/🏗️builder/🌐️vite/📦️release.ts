@@ -17,6 +17,7 @@ import { devStreamMuxServer } from "../../🔌️vite-plugins/🔀️stream-mux-
 import { semioProductionTestBoundaryVitePlugin } from "../../🔌️vite-plugins/🚧️production-test-boundary/🟦️.ts";
 import { semioBackboneVitePlugin } from "../../🔌️vite-plugins/🧱️backbone-vite-plugin/🟦️.ts";
 import type { ActivationVitePluginOptions } from "../../🔌️vite-plugins/🚀️activation-vite-plugin/🧬️options/🟦️.ts";
+import { drawPagesSourceWitnessV2 } from "../../🔌️vite-plugins/🧾️draw-source-witness/🟦️.ts";
 import { ownedSourceVitePlugins } from "../../🔌️vite-plugins/🧷️owned-source-vite-plugin/🟦️.ts";
 import { semioBlobVitePlugin } from "../../🔌️vite-plugins/🫧️blob-vite-plugin/🟦️.ts";
 import { semioPlaygroundReactRefreshCoherenceVitePlugin, semioSourceFreshnessVitePlugins } from "../../🔌️vite-plugins/🔖️source-freshness/🟦️.ts";
@@ -155,12 +156,13 @@ const activationComponents = [...plugins, ...extensions].map((target) => ({
 }));
 //#endregion 🔖️RegistryDrivenAssetsAndEngines
 
+const drawWitness = drawPagesSourceWitnessV2(repoRoot, { command, profile, variant: plugin, renderer, staticSite: process.env.SEMIO_STATIC_SITE });
 return {
   root: playDir,
   cacheDir: playgroundCacheDir,
   publicDir: path.join(playDir, "public"),
   assetsInclude: ["**/*.wasm"],
-  worker: { format: "es" as const, plugins: () => [semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
+  worker: { format: "es" as const, plugins: () => [...(drawWitness ? [drawWitness.worker()] : []), semioProductionTestBoundaryVitePlugin()], ...(distributionRollupOutput ? { rollupOptions: { output: distributionRollupOutput } } : {}) },
   build: {
     ...semioViteBuild(undefined, buildModePolicy(readBuildMode(mode))),
     outDir: path.join(playDir, DISTRIBUTION_LAYOUT.directory, buildMode),
@@ -225,6 +227,7 @@ return {
     watch: null,
   },
   plugins: [
+      ...(drawWitness ? [drawWitness.main] : []),
       omittedEnginesVitePluginV1(omittedEngines, distributionEngineModulesV1(productsRoot, buildMode)),
       ...ownedSourceVitePlugins(repoRoot, process.env.SEMIO_OWNED_SOURCE_SNAPSHOT),
       ...(lazyPuzzle?[lazyPuzzle]:[]),

@@ -14,8 +14,15 @@ pub const ROW_SHEETS: f64 = -6.0;
 pub const ROW_SHELLS: f64 = -12.0;
 pub const SHELL_SLOT: f64 = 3.0;
 pub const SHEET_GAP: f64 = 1.0;
+/// 📏️ Shorter hosts [m] are not drawn, and neither is anything that stands on them.
+pub const MIN_LENGTH: f64 = 1e-6;
 
-/// 📍️ One resolved member pose: frame at the start node and axis length.
+/// 📏️ The length a host is laid out with: the entered value, zero for a negative or undefined one. The checks refuse such an entry by its field name; the scene only needs an ordered range `0..length`.
+pub fn laid_out(length: f64) -> f64 {
+    if length.is_finite() { length.max(0.0) } else { 0.0 }
+}
+
+/// 📍️ One resolved member pose: frame at the start node and axis length ([`laid_out`], never negative).
 #[derive(Clone, Debug, PartialEq)]
 pub struct MemberPose {
     pub frame: Frame,
@@ -44,14 +51,15 @@ impl Layout {
                 Some(p) => (p.origin.clone(), rotate(&axis, p.yaw)),
                 None => (v3(cursor, 0.0, 0.0), axis.clone()),
             };
-            let advance = if is_upright(member) { 1.0 } else { member.length };
+            let length = laid_out(member.length);
+            let advance = if is_upright(member) { 1.0 } else { length };
             cursor += advance + MEMBER_GAP;
-            layout.members.insert(member.id.clone(), MemberPose { frame: member_frame(&origin, &direction), length: member.length });
+            layout.members.insert(member.id.clone(), MemberPose { frame: member_frame(&origin, &direction), length });
         }
         let mut sheet_cursor = 0.0;
         for sheet in &document.cold_formed {
             let origin = placed(&sheet.id).map_or_else(|| v3(sheet_cursor, ROW_SHEETS, 0.0), |p| p.origin.clone());
-            sheet_cursor += sheet.span.max(0.1) + SHEET_GAP;
+            sheet_cursor += laid_out(sheet.span).max(0.1) + SHEET_GAP;
             layout.rows.insert(sheet.id.clone(), origin);
         }
         for (slot, shell) in document.shells.iter().enumerate() {
@@ -63,6 +71,11 @@ impl Layout {
 
     pub fn member(&self, id: &str) -> Option<&MemberPose> {
         self.members.get(id)
+    }
+
+    /// 🏗️ The pose of a member that is long enough to be drawn and to carry something; `None` for a refused length.
+    pub fn host(&self, id: &str) -> Option<&MemberPose> {
+        self.member(id).filter(|pose| pose.length > MIN_LENGTH)
     }
 
     pub fn origin(&self, id: &str) -> Vec3 {

@@ -1,0 +1,7 @@
+# Forms snapshot and response text precision
+
+Before the change the public Forms artifact entry exposed only object projections and response JSON used those projections. In run 20261226T155605349Z-9270-nfww1n the new text API was absent, and the number 9007199254740993 was exported as 9007199254740992 and falsely scored equal to that adjacent number. CSV used the same rounded response projection.
+
+The public artifact entry now exports async `parseFormsJsonArtifactText` and `formsArtifactJsonText`, with optional bounded read control. Snapshot text writes exact intrinsic literals; JSON response export writes exact answer literals and CSV prints exact large integers. Scoring uses a report projection retaining big integers. The neutral wire fixture includes adjacent unsafe values, and the Rust snapshot suite consumes it too. Existing object APIs remain object projections.
+
+The combined neutral transport, sharing, and English/German journey fixture checks passed 42 tests (20261226T155923952Z-32324-u0mo3u), including existing date, matrix, option, ordinary number, CSV and JSON fixtures. Focused TypeScript check including the public artifact root, text export and transport test passed (20261226T155819556Z-24931-rc15vw). The added Rust fixture test was not run locally due host capacity/disk constraints. The repo CLI fell back to its stored generation for the TypeScript check because the live graph codec could not load.

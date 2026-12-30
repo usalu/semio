@@ -1,0 +1,80 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🟦️.ts
+@@ -1,4 +1,3 @@
+-import fleet from"../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json"with{type:"json"};
+ import{createFileEventBudgetV1,createFileEventGateV1}from"../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧮️event-budget/🟦️.ts";
+ import schema from"./🧬️schema/🔣️.json"with{type:"json"};
+ const policy=schema.definitions.Policy.const;
+@@ -8,9 +7,9 @@
+  if(typeof value!=="number")throw Error("sidecar-file-events:undeclared "+kind+" "+name);
+  return value;
+ }
+-/** 🫀️ The gate of one sidecar role's writes: its declared budget, slower beyond it, never silent for longer than the floor. The cost of one write is the number of events it causes ({@link fleet} `fileEvents.costs`). */
++/** 🫀️ The gate of one sidecar role's writes: its declared budget, slower beyond it, never silent for longer than the floor. The cost of one write is the number of events it causes ({@link sidecarWriteEventsV1}). */
+ export function sidecarFileEventGateV1(kind:"role"|"service",name:string,now:()=>number=()=>Date.now()):Readonly<{allow:(events:number)=>boolean}>{
+  return createFileEventGateV1(createFileEventBudgetV1({maximumPerMinute:sidecarFileEventRowV1(kind,name),windowMilliseconds:policy.windowMilliseconds},now),{floorMilliseconds:policy.floorMilliseconds},now);
+ }
+-/** 💲️ The events one atomic write (temporary file, rename) causes. */
+-export const sidecarWriteEventsV1:number=fleet.definitions.Policy.const.fileEvents.costs.rewrite;
++/** 💲️ The events one atomic write (temporary file, rename) causes: the fleet's `fileEvents.costs.rewrite`, held in this module because a module of the replica boot closure reads no foreign file while it loads. */
++export const sidecarWriteEventsV1:number=policy.writeEvents;
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧬️schema/🔣️.json
+@@ -2,13 +2,14 @@
+   "$schema": "http://json-schema.org/draft-07/schema#",
+   "$id": "semio:build:remote-execution:sidecar:file-events:v1",
+   "title": "The file-event budget of every sidecar role and service",
+-  "description": "The machine's event service logs every file change, so each background role declares how many file events per minute it may cause and backs off beyond it (a liveness writer slows down to its floor and never falls silent). One row per role of the priority schema and per service; an undeclared role is refused by the test. Costs per write come from the fleet policy (`fileEvents.costs`).",
++  "description": "The machine's event service logs every file change, so each background role declares how many file events per minute it may cause and backs off beyond it (a liveness writer slows down to its floor and never falls silent). One row per role of the priority schema and per service; an undeclared role is refused by the test. The cost of one atomic write (`writeEvents`) equals the fleet policy's `fileEvents.costs.rewrite`, proved by the test.",
+   "definitions": {
+     "Policy": {
+       "const": {
+         "version": 1,
+         "windowMilliseconds": 60000,
+         "floorMilliseconds": 10000,
++        "writeEvents": 2,
+         "roles": {
+           "cache": 120,
+           "scheduler": 120,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/📉️file-events/🧪️tests/🟦️.ts
+@@ -1,7 +1,8 @@
+ import{expect,test}from"bun:test";
+ import schema from"../🧬️schema/🔣️.json";
+ import priority from"../../🪜️priority/🧬️schema/🔣️.json";
+-import{sidecarFileEventGateV1,sidecarFileEventRowV1}from"../🟦️.ts";
++import fleet from"../../../../../⚡️caching/🦀️cargo/🗃️unit-cache/🛰️fleet/🧬️schema/🔣️.json";
++import{sidecarFileEventGateV1,sidecarFileEventRowV1,sidecarWriteEventsV1}from"../🟦️.ts";
+ const policy=schema.definitions.Policy.const;
+ test("every role and service of the priority schema declares a positive file-event budget, and no budget names an unknown role",()=>{
+  expect(Object.keys(policy.roles).sort()).toEqual(Object.keys(priority.definitions.Roles.const).sort());
+@@ -10,6 +11,9 @@
+  expect(sidecarFileEventRowV1("role","ready")).toBe(policy.roles.ready);expect(sidecarFileEventRowV1("service","replica")).toBe(policy.services.replica);
+  expect(()=>sidecarFileEventRowV1("role","unknown")).toThrow();
+ });
++test("the cost of one write equals the fleet's rewrite cost",()=>{
++ expect(sidecarWriteEventsV1).toBe(fleet.definitions.Policy.const.fileEvents.costs.rewrite);
++});
+ test("a role gate allows its declared budget per window, then only one write per floor",()=>{
+  let at=0;const gate=sidecarFileEventGateV1("role","cache",()=>at),allowed:boolean[]=[];
+  for(let step=0;step<200;step++){at+=500;allowed.push(gate.allow(3));}
+--- a/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🎛️owned-execution/🔐️consent-stall/🟦️.ts
+@@ -5,7 +5,7 @@
+ import schema from"./🧬️schema/🔣️.json" with{type:"json"};
+ import{execFileSync}from"node:child_process";
+ import{basename}from"node:path";
+-const policy=Object.freeze({...schema.definitions.Policy.const}),treeWork=watchdogSchema.definitions.Policy.const.treeWorkMinimumMilliseconds;
++const policy=Object.freeze({...schema.definitions.Policy.const});
+ /** 🔐️ The policy of the consent stall rule, from the schema. */
+ export const CONSENT_STALL_POLICY_V1=policy;
+ /** 🙋️ What a check found: the consent is pending (`waiting`) or refused (`denied`) for a protected `folder`, at `place` when known, or a native tree made no progress for its whole window (`stalled`, with the `processState` of the tree). */
+@@ -27,7 +27,7 @@
+ export function consentStallWindowV1(environment:Readonly<Record<string,string|undefined>>=process.env):number{const value=Number(environment[policy.noProgressEnvironment]);return Number.isSafeInteger(value)&&value>=1000?value:policy.noProgressMilliseconds;}
+ /** 🧫️ One sampler of a child tree: it answers whether the tree did work since the last sample, which is CPU growth of at least the watchdog's work minimum (summed over the child and its descendants) or output since the previous sample; a table or time that cannot be read counts as work, so an unobservable tree is never judged idle. */
+ export function createConsentStallSamplerV1(options:Readonly<{pid:number;children?:(pid:number)=>readonly number[]|undefined;cpu?:(pids:readonly number[])=>number|undefined;activityAt?:()=>number}>):(clock:number)=>boolean{
+- const children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,activityAt=options.activityAt??(()=>0);let baseline:number|undefined,previous=-Infinity;
++ const children=options.children??liveChildPidsV1,cpu=options.cpu??treeCpuMillisecondsV1,activityAt=options.activityAt??(()=>0),treeWork=watchdogSchema.definitions.Policy.const.treeWorkMinimumMilliseconds;let baseline:number|undefined,previous=-Infinity;
+  return clock=>{
+   const output=activityAt()>previous;previous=clock;
+   const descendants=children(options.pid),used=descendants===undefined?undefined:cpu([options.pid,...descendants]);

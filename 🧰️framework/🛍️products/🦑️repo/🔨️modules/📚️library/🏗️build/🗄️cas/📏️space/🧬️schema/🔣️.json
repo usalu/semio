@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Space a stored file takes / Platz, den eine gespeicherte Datei belegt",
+  "definitions": {
+    "Rule": {
+      "const": {"blockBytes": 512, "withoutBlocks": ["win32"]},
+      "$comment": "EN: A file takes blocks times blockBytes. A platform of withoutBlocks, a status without a block count and a file with content that reports no block count as their content bytes. DE: Eine Datei belegt blocks mal blockBytes. Eine Plattform aus withoutBlocks, ein Status ohne Blockzahl und eine Datei mit Inhalt, die keinen Block meldet, zählen mit ihren Inhaltsbytes."
+    },
+    "Measure": {
+      "type": "object",
+      "required": ["bytes", "contentBytes"],
+      "properties": {
+        "bytes": {"type": "integer", "minimum": 0, "$comment": "EN: Bytes taken on the file system; every limit, mark and collection decides by this figure. DE: Auf dem Dateisystem belegte Bytes; jede Grenze, Marke und Sammlung entscheidet nach dieser Zahl."},
+        "contentBytes": {"type": "integer", "minimum": 0, "$comment": "EN: Bytes of content, what a reader gets; shown beside the bytes taken. DE: Inhaltsbytes, was ein Leser erhält; wird neben den belegten Bytes angezeigt."}
+      }
+    }
+  }
+}

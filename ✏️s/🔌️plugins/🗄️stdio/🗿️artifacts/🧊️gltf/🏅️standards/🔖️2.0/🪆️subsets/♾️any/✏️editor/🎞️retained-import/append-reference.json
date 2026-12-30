@@ -1,0 +1,828 @@
+{
+  "cases": [
+    {
+      "name": "all-valid",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": null
+    },
+    {
+      "name": "texture-source",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 1,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/textures"
+    },
+    {
+      "name": "texture-sampler",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 1
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/textures"
+    },
+    {
+      "name": "image-view",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 1,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/images"
+    },
+    {
+      "name": "accessor-view",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 1,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/accessors"
+    },
+    {
+      "name": "sparse-indices",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR",
+            "sparse": {
+              "count": 1,
+              "indices": {
+                "bufferView": 1,
+                "componentType": 5121
+              },
+              "values": {
+                "bufferView": 0
+              }
+            }
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/accessors"
+    },
+    {
+      "name": "sparse-values",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR",
+            "sparse": {
+              "count": 1,
+              "indices": {
+                "bufferView": 0,
+                "componentType": 5121
+              },
+              "values": {
+                "bufferView": 1
+              }
+            }
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/accessors"
+    },
+    {
+      "name": "skin-accessor",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 1
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/skins"
+    },
+    {
+      "name": "animation-input",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 1,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/animations"
+    },
+    {
+      "name": "animation-output",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 1
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/animations"
+    },
+    {
+      "name": "animation-channel",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 0,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 0,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 1,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/animations"
+    },
+    {
+      "name": "first-failure",
+      "document": {
+        "asset": {
+          "version": "2.0"
+        },
+        "buffers": [
+          {
+            "byteLength": 8
+          }
+        ],
+        "bufferViews": [
+          {
+            "buffer": 0,
+            "byteLength": 8
+          }
+        ],
+        "accessors": [
+          {
+            "bufferView": 0,
+            "componentType": 5126,
+            "count": 1,
+            "type": "SCALAR"
+          }
+        ],
+        "samplers": [
+          {}
+        ],
+        "images": [
+          {
+            "bufferView": 1,
+            "mimeType": "image/png"
+          }
+        ],
+        "textures": [
+          {
+            "source": 1,
+            "sampler": 0
+          }
+        ],
+        "skins": [
+          {
+            "joints": [],
+            "inverseBindMatrices": 0
+          }
+        ],
+        "animations": [
+          {
+            "samplers": [
+              {
+                "input": 0,
+                "output": 0
+              }
+            ],
+            "channels": [
+              {
+                "sampler": 0,
+                "target": {
+                  "path": "translation"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expected": "/textures"
+    }
+  ]
+}

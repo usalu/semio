@@ -1,0 +1,5 @@
+# Constructor-property cleanup runtime review
+
+Compared the five current classes with the retained `/Users/ueli/.l/3f08/s/repo` snapshot. Each replaces parameter-property syntax with explicit declared fields and assignments. The slot timeout keeps its name, message, waited milliseconds and optional eligibility; retained Cargo check failure keeps its status and diagnostic message. The retained artifact keeps its plan and target directory, assigning after the existing absolute-path guard; a rejected constructor cannot expose an instance. Demand ledger keeps its window and entry limit; bounded remote capture keeps its total limit and default half-head split. No observable code/message/status change was found in the diff.
+
+Five focused existing runtime tests passed, 55 assertions total: the real unit-slot timeout and release, retained-check original status, retained artifact/libtest terminal selection, demand ledger expiry/settlement, and real-child bounded transcript tail. Scratch was directed to this ticket's generated area. No real Cargo compilation or broad typecheck ran. Logs are in `🗑️generated/28/constructor-review`. No source was edited in this review.

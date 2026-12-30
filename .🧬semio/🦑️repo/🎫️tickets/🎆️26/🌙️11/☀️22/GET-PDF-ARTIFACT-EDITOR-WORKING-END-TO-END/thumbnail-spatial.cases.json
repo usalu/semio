@@ -1,0 +1,128 @@
+{
+  "width": 20,
+  "height": 20,
+  "bounds": [
+    3,
+    3,
+    17,
+    17
+  ],
+  "palette": {
+    "white": [
+      255,
+      255,
+      255,
+      255
+    ],
+    "red": [
+      255,
+      0,
+      0,
+      255
+    ],
+    "blue": [
+      0,
+      0,
+      255,
+      255
+    ],
+    "redEdge": [
+      255,
+      125,
+      125,
+      255
+    ],
+    "blueEdge": [
+      125,
+      125,
+      255,
+      255
+    ],
+    "gray": [
+      115,
+      115,
+      115,
+      255
+    ]
+  },
+  "cases": [
+    {
+      "id": "wide-antialiased-red-edge",
+      "edge": "redEdge",
+      "fill": "red",
+      "edits": [],
+      "color": "red",
+      "marked": 196,
+      "edgeNeutral": 52,
+      "interiorMismatch": 0
+    },
+    {
+      "id": "wide-antialiased-blue-edge",
+      "edge": "blueEdge",
+      "fill": "blue",
+      "edits": [],
+      "color": "blue",
+      "marked": 196,
+      "edgeNeutral": 52,
+      "interiorMismatch": 0
+    },
+    {
+      "id": "interior-neutral-spot",
+      "edge": "redEdge",
+      "fill": "red",
+      "edits": [
+        [
+          10,
+          10,
+          "gray"
+        ]
+      ],
+      "color": "other",
+      "marked": 196,
+      "edgeNeutral": 52,
+      "interiorMismatch": 1
+    },
+    {
+      "id": "interior-knockout",
+      "edge": "redEdge",
+      "fill": "red",
+      "edits": [
+        [
+          10,
+          10,
+          "white"
+        ]
+      ],
+      "color": "other",
+      "marked": 195,
+      "edgeNeutral": 52,
+      "interiorMismatch": 1
+    },
+    {
+      "id": "wrong-edge-color",
+      "edge": "redEdge",
+      "fill": "red",
+      "edits": [
+        [
+          3,
+          3,
+          "blue"
+        ]
+      ],
+      "color": "other",
+      "marked": 196,
+      "edgeNeutral": 51,
+      "interiorMismatch": 0
+    },
+    {
+      "id": "blank",
+      "edge": "white",
+      "fill": "white",
+      "edits": [],
+      "color": null,
+      "marked": 0,
+      "edgeNeutral": 0,
+      "interiorMismatch": 0
+    }
+  ]
+}

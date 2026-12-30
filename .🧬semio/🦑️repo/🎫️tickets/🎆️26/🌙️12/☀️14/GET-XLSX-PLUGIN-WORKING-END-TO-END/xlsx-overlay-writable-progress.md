@@ -1,0 +1,5 @@
+# Writable overlay preparation progress
+
+The existing overlay owner reports playground:overlay-writable at the start and successful end of its post-verification writable-mode walk. Every 256 entries it checks cancellation, invokes the existing one-second-coalesced progress helper and yields the issued control. The walk still skips node_modules, preserves executable mode and handles links exactly as before; no leases or binding operations were added or reordered. Source materialization retains only its existing synchronous cancellation checkpoint, and the synchronous binding tail has no awaited progress port, so it remains unchanged.
+
+The real captured-cut test observes actual issued activity: verification ends before the two writable-walk boundary events and the copied file is writable. It failed before implementation; run 20261229T193610564Z-20484-ihtvpl passed three tests and 22 assertions, including the independent SQLite cadence oracle and the existing 256-path guard. The running release was not restarted and retains its prior code.

@@ -224,12 +224,17 @@ pub(super) fn flow_for(kind: LayoutNodeKind, parent_kind: Option<LayoutNodeKind>
         LayoutNodeKind::Tree { height, header, reversed } => band(height, header, reversed),
         LayoutNodeKind::TreeSection { header, height, reversed, .. } => band(height, header, reversed),
         LayoutNodeKind::TreeHeaderToolbar { header, reversed } => {
-            let inset = if reversed { [None, Some(metrics.gap), Some(0.0), None] } else { [Some(0.0), Some(metrics.gap), None, None] };
+            let top = (!reversed).then_some(0.0);
+            let bottom = reversed.then_some(0.0);
+            let inset = if metrics.inline.is_rtl() { [top, None, bottom, Some(0.0)] } else { [top, Some(0.0), bottom, None] };
             let mut content = authored.map_or_else(FlowStyle::default, flow_from_spec);
             content.absolute = true;
             content.inset = inset;
             content.width = Dim::Auto;
             content.height = Dim::Length(header);
+            content.align = Align::Stretch;
+            content.gap_main = 0.0;
+            content.gap_cross = 0.0;
             content
         }
         LayoutNodeKind::TreeRow { row, height, reversed, lead, .. } => FlowStyle { lead, ..band(height, row, reversed) },

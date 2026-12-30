@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "array",
+  "minItems": 3,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "event",
+      "commit",
+      "focus",
+      "composing"
+    ],
+    "properties": {
+      "event": {
+        "enum": [
+          "Escape",
+          "Enter",
+          "blur"
+        ]
+      },
+      "commit": {
+        "type": "boolean"
+      },
+      "focus": {
+        "type": "boolean"
+      },
+      "composing": {
+        "type": "boolean"
+      }
+    }
+  }
+}

@@ -164,7 +164,11 @@ fn mark_record(index: usize, mark: &Mark) -> DslValue {
 
 /// 🎨️ The records of the sheet: the paper, the viewports (drawing, cut at the window of a cropped one), the marks, the outlines of the selected viewports and of the viewports with findings, then the utility meta record. A sheet that is not there is a text.
 pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selection: &[String], utility: &str, labels: &BimLabels) -> Vec<DslValue> {
-    let mut records = vec![meta_record(utility)];
+    std::iter::once(meta_record(utility)).chain(artwork_records(layout, inference, labels)).chain(selected_records(layout, selection)).collect()
+}
+
+fn artwork_records(layout: Option<&SheetLayout>, inference: &ModelInference, labels: &BimLabels) -> Vec<DslValue> {
+    let mut records = Vec::new();
     let Some(layout) = layout else {
         records.push(empty_record(labels.empty_sheet.as_str(), Vec::new()));
         return records;
@@ -188,10 +192,13 @@ pub fn records(layout: Option<&SheetLayout>, inference: &ModelInference, selecti
             }
         }
     }
-    for placed in layout.viewports.iter().filter(|placed| selection.contains(&placed.viewport)) {
-        records.push(outline(&format!("selected:{}", placed.viewport), &placed.window, ACCENT, 0.8));
-    }
     records
+}
+
+fn selected_records<'a>(layout: Option<&'a SheetLayout>, selection: &'a [String]) -> impl Iterator<Item = DslValue> + 'a {
+    layout.into_iter().flat_map(|layout| &layout.viewports)
+        .filter(move |placed| selection.contains(&placed.viewport))
+        .map(|placed| outline(&format!("selected:{}", placed.viewport), &placed.window, ACCENT, 0.8))
 }
 //#endregion 🔖️Records
 
@@ -219,9 +226,42 @@ pub fn drawn(snapshot: &ModelSnapshot, inference: &ModelInference, config: &conf
 #[allow(clippy::too_many_arguments)]
 pub fn layers_json(snapshot: &ModelSnapshot, inference: &ModelInference, config: &config::BimSheetWindowConfig, selection: &[String], utility: &str, labels: &BimLabels, overlay: &[DslValue]) -> String {
     let layout = active_sheet(snapshot, config).and_then(|id| inference.sheet_layouts.get(&id));
-    let mut records = records(layout, inference, selection, utility, labels);
-    records.extend(overlay.iter().cloned());
-    semio_framework_pack_json::to_json_string(&records)
+    let artwork = static_artwork(layout, inference, labels);
+    compose_artwork(&artwork, layout, selection, utility, overlay)
+}
+
+/// 🗞️ The encoded paper, model drawings and sheet marks for a fixed inferred sheet.
+#[derive(Clone)]
+pub struct StaticArtwork(std::sync::Arc<str>);
+
+/// 🖨️ Encodes the expensive records once so pointer frames can reuse their bytes.
+pub fn static_artwork(layout: Option<&SheetLayout>, inference: &ModelInference, labels: &BimLabels) -> StaticArtwork {
+    let encoded = semio_framework_pack_json::to_json_string(&artwork_records(layout, inference, labels));
+    StaticArtwork(std::sync::Arc::from(&encoded[1..encoded.len() - 1]))
+}
+
+/// 🧩️ Adds the current tool, selection and preview around the retained artwork.
+pub fn compose_artwork(artwork: &StaticArtwork, layout: Option<&SheetLayout>, selection: &[String], utility: &str, overlay: &[DslValue]) -> String {
+    let meta = semio_framework_pack_json::to_json_string(&meta_record(utility));
+    let mut tail = String::new();
+    let mut append = |record: &DslValue| {
+        tail.push(',');
+        tail.push_str(&semio_framework_pack_json::to_json_string(record));
+    };
+    for record in selected_records(layout, selection) {
+        append(&record);
+    }
+    for record in overlay {
+        append(record);
+    }
+    let mut layers = String::with_capacity(meta.len() + artwork.0.len() + tail.len() + 3);
+    layers.push('[');
+    layers.push_str(&meta);
+    layers.push(',');
+    layers.push_str(&artwork.0);
+    layers.push_str(&tail);
+    layers.push(']');
+    layers
 }
 
 /// 🪟️ Publishes the sheet window over its encoded layers, framed on the paper until the author has navigated.

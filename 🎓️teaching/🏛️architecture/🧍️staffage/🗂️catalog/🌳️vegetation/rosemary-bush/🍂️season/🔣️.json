@@ -1,0 +1,1257 @@
+{
+ "$schema": "../../../../🧬️schema/🍂️season/🔣️.json",
+ "version": "semio.staffage-season/v1",
+ "season": {
+  "asset": "rosemary-bush",
+  "provenance": {
+   "author": "semio",
+   "method": "handcrafted",
+   "created": "2026-12-30",
+   "notes": {
+    "en": "The asset draws every leafy shoot as its own toothed form with the flower knots in its needles; the seasons add the soft new shoot ends, the dry calyces, yellowed old needles and snow, and run the flower knots and the leaf colour through the year of Salvia rosmarinus (sources in the ticket report of modeller m12).",
+    "de": "Die Pflanze zeichnet jeden beblätterten Trieb als eigene gezähnte Form mit den Blütenknäueln in seinen Nadeln; die Jahreszeiten fügen die weichen neuen Triebenden, die trockenen Kelche, vergilbte Altnadeln und Schnee hinzu und führen Blütenknäuel und Laubfarbe durch das Jahr von Salvia rosmarinus (Quellen im Ticketbericht von Modellierer m12)."
+   }
+  },
+  "poses": {
+   "calm": {
+    "en": "Calm",
+    "de": "Windstille"
+   },
+   "windy": {
+    "en": "Fresh breeze",
+    "de": "Frische Brise"
+   },
+   "storm": {
+    "en": "Gale",
+    "de": "Sturm"
+   }
+  },
+  "summary": {
+   "en": "An upright rosemary (Salvia rosmarinus): nine grey, shredding woody stems rise from a short root crown and carry stiff upright shoots densely set with dark, needle-like leaves to 1.22 m; the bush is 0.85 m across, with the bare woody legs of an older plant visible below 0.2 m, and flowers pale blue in spring and again, sparsely, in autumn. The evergreen kitchen herb and hedge plant of Mediterranean gardens.",
+   "de": "Ein aufrechter Rosmarin (Salvia rosmarinus): neun graue, faserig abblätternde verholzte Stämmchen steigen aus einem kurzen Wurzelhals auf und tragen steife, aufrechte, dicht mit dunklen, nadelartigen Blättern besetzte Triebe bis 1,22 m; der Strauch ist 0,85 m breit, unter 0,2 m sind die kahlen verholzten Beine einer älteren Pflanze zu sehen, und er blüht hellblau im Frühling und spärlich noch einmal im Herbst. Das immergrüne Küchenkraut und die Heckenpflanze mediterraner Gärten."
+  },
+  "materials": [
+   {
+    "id": "rosemary-leaf-young",
+    "title": {
+     "en": "Soft light green new rosemary shoots",
+     "de": "Weiche hellgrüne Rosmarin-Neutriebe"
+    },
+    "emissivity": 0.96,
+    "colour": "#9db377",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.55
+   },
+   {
+    "id": "rosemary-leaf-bloom",
+    "title": {
+     "en": "Rosemary foliage in full flower",
+     "de": "Rosmarinlaub in Vollblüte"
+    },
+    "emissivity": 0.96,
+    "colour": "#5b7058",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.62
+   },
+   {
+    "id": "rosemary-leaf-flush",
+    "title": {
+     "en": "Rosemary foliage lightened by new growth",
+     "de": "Vom Austrieb aufgehelltes Rosmarinlaub"
+    },
+    "emissivity": 0.96,
+    "colour": "#647b55",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.64
+   },
+   {
+    "id": "rosemary-leaf-summer",
+    "title": {
+     "en": "Grey-green rolled rosemary leaves of the dry summer",
+     "de": "Graugrüne, eingerollte Rosmarinblätter des trockenen Sommers"
+    },
+    "emissivity": 0.96,
+    "colour": "#7d8772",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.6
+   },
+   {
+    "id": "rosemary-leaf-old",
+    "title": {
+     "en": "Yellow-brown old rosemary leaves",
+     "de": "Gelbbraune alte Rosmarinblätter"
+    },
+    "emissivity": 0.96,
+    "colour": "#b39a55",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.55
+   },
+   {
+    "id": "rosemary-leaf-frost",
+    "title": {
+     "en": "Shoot ends browned by frost",
+     "de": "Vom Frost gebräunte Triebenden"
+    },
+    "emissivity": 0.96,
+    "colour": "#75644c",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.7
+   },
+   {
+    "id": "rosemary-bud",
+    "title": {
+     "en": "Grey-blue flower buds",
+     "de": "Graublaue Blütenknospen"
+    },
+    "emissivity": 0.96,
+    "colour": "#8f99a8",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.55
+   },
+   {
+    "id": "rosemary-calyx",
+    "title": {
+     "en": "Dry brown calyces",
+     "de": "Trockene braune Kelche"
+    },
+    "emissivity": 0.96,
+    "colour": "#7d6750",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.65
+   },
+   {
+    "id": "rosemary-snow",
+    "title": {
+     "en": "Settled snow",
+     "de": "Liegender Schnee"
+    },
+    "emissivity": 0.97,
+    "colour": "#f1f4f6",
+    "source": "authored-estimate",
+    "solarAbsorptivity": 0.2
+   }
+  ],
+  "colours": {
+   "rosemary-leaf": "#56694f",
+   "rosemary-flower": "#a9b6e4",
+   "rosemary-bark": "#8b847a",
+   "rosemary-wood": "#a3a57f"
+  },
+  "tissues": [
+   {
+    "id": "foliage",
+    "title": {
+     "en": "Leafy shoots",
+     "de": "Beblätterte Triebe"
+    },
+    "materials": [
+     "rosemary-leaf"
+    ],
+    "ids": [
+     "brush-",
+     "crown"
+    ],
+    "pivot": "base"
+   },
+   {
+    "id": "flowers",
+    "title": {
+     "en": "Flower knots",
+     "de": "Blütenknäuel"
+    },
+    "materials": [
+     "rosemary-flower"
+    ],
+    "pivot": "centre"
+   }
+  ],
+  "parts": [
+   {
+    "id": "calyces",
+    "title": {
+     "en": "Dry brown calyces with nutlets",
+     "de": "Trockene braune Kelche mit Nüsschen"
+    },
+    "pivot": "base",
+    "region": "flower-clusters",
+    "massKg": 0.05,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"calyx-c-0-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1688,0.0124,-0.0215],"rotation":[-0.5349,0.0009,-0.0014,0.8449]}},
+       {"id":"calyx-c-0-3","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3178,-0.0195,0.0107],"rotation":[0.9728,-0.0017,-0.0004,0.2316]}},
+       {"id":"calyx-c-0-4","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3737,0.0028,-0.0238],"rotation":[-0.6881,0.0012,-0.0012,0.7256]}},
+       {"id":"calyx-c-0-6","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5133,-0.0203,0.007],"rotation":[0.9876,-0.0017,-0.0003,0.1569]}},
+       {"id":"calyx-c-0-8","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6258,0.0076,0.0179],"rotation":[0.5646,-0.001,-0.0014,0.8254]}},
+       {"id":"calyx-c-0-9","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6939,-0.014,-0.0084],"rotation":[0.9657,-0.0016,0.0004,-0.2598]}},
+       {"id":"calyx-c-0-10","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.7535,0.0141,-0.0038],"rotation":[-0.1319,0.0002,-0.0017,0.9913]}},
+       {"id":"calyx-c-1-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.0664,0.0732,0.113],"rotation":[0.085,-0.215,0.1183,0.9657]}},
+       {"id":"calyx-c-1-2","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1413,0.0505,0.1622],"rotation":[0.8921,0.0033,0.2453,0.3793]}},
+       {"id":"calyx-c-1-4","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2615,0.1147,0.2005],"rotation":[-0.0882,-0.2326,0.0782,0.9654]}},
+       {"id":"calyx-c-1-6","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3713,0.114,0.238],"rotation":[-0.7095,-0.2254,-0.0968,0.6606]}},
+       {"id":"calyx-c-1-7","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4357,0.1437,0.2953],"rotation":[0.1484,-0.2067,0.1322,0.958]}},
+       {"id":"calyx-c-2-4","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4181,-0.1099,0.0223],"rotation":[0.7307,-0.0884,-0.0828,0.6719]}},
+       {"id":"calyx-c-2-5","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4947,-0.1477,-0.0046],"rotation":[0.9891,-0.1208,0.0092,-0.0842]}},
+       {"id":"calyx-c-3-4","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4652,-0.1092,0.0019],"rotation":[0.9746,-0.1044,-0.0282,0.1962]}},
+       {"id":"calyx-c-3-5","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5424,-0.1118,-0.0248],"rotation":[-0.7926,0.0902,-0.0595,0.6]}},
+       {"id":"calyx-c-3-6","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5919,-0.1119,0.0074],"rotation":[0.5711,-0.0562,-0.0923,0.8137]}},
+       {"id":"calyx-c-3-7","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6582,-0.1436,-0.0027],"rotation":[0.9631,-0.1028,-0.0335,0.2463]}},
+       {"id":"calyx-c-4-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3231,0.0061,-0.0134],"rotation":[0.954,0.0779,-0.0221,-0.2886]}},
+       {"id":"calyx-c-5-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4507,-0.0217,0.0012],"rotation":[-0.6213,0.0042,-0.1184,0.7746]}},
+       {"id":"calyx-c-6-2","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.729,-0.0305,-0.0323],"rotation":[0.9187,-0.0073,-0.1205,0.3761]}},
+       {"id":"calyx-1-0-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1861,0.004,0.0005],"rotation":[0.5724,-0.0129,0.0133,0.8198]}},
+       {"id":"calyx-1-0-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3061,0.0083,-0.0383],"rotation":[-0.5059,-0.0175,-0.0062,0.8624]}},
+       {"id":"calyx-1-0-4","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3913,-0.0011,0.0094],"rotation":[0.6826,-0.0109,0.015,0.7306]}},
+       {"id":"calyx-1-0-5","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4603,-0.0154,-0.0311],"rotation":[0.8842,0.0116,0.0145,-0.4667]}},
+       {"id":"calyx-1-0-6","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5261,0.0181,-0.0178],"rotation":[-0.197,-0.0185,-0.0002,0.9802]}},
+       {"id":"calyx-1-0-7","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5997,-0.002,0.0123],"rotation":[0.7207,-0.0101,0.0155,0.693]}},
+       {"id":"calyx-1-0-9","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.7299,0.0134,-0.0045],"rotation":[-0.0873,-0.0184,0.0019,0.996]}},
+       {"id":"calyx-1-1-2","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1939,-0.0478,0.0203],"rotation":[-0.5315,-0.0549,-0.1292,0.8353]}},
+       {"id":"calyx-1-1-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2546,-0.0435,0.0633],"rotation":[0.0845,-0.1221,-0.0694,0.9865]}},
+       {"id":"calyx-1-1-4","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3224,-0.1061,0.0724],"rotation":[0.9878,-0.0716,0.1208,-0.0667]}},
+       {"id":"calyx-1-1-7","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5209,-0.129,0.1246],"rotation":[0.9891,-0.0847,0.112,0.045]}},
+       {"id":"calyx-1-2-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1515,-0.0949,-0.0362],"rotation":[0.929,-0.1461,0.069,-0.3329]}},
+       {"id":"calyx-1-2-2","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2154,-0.0796,-0.0229],"rotation":[-0.0285,-0.011,-0.1611,0.9865]}},
+       {"id":"calyx-1-2-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.262,-0.1154,-0.0006],"rotation":[0.6869,-0.1231,-0.1045,0.7086]}},
+       {"id":"calyx-1-2-5","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3979,-0.1486,-0.0096],"rotation":[0.2294,-0.0526,-0.1527,0.9598]}},
+       {"id":"calyx-1-3-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2734,-0.0264,0.0155],"rotation":[-0.4248,-0.0841,-0.1287,0.8921]}},
+       {"id":"calyx-1-3-4","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4495,-0.0592,0.0632],"rotation":[-0.4812,-0.0757,-0.1338,0.863]}},
+       {"id":"calyx-1-3-6","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5712,-0.1046,0.108],"rotation":[0.9353,-0.0334,0.1501,-0.3188]}},
+       {"id":"calyx-1-4-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3854,-0.0013,0.0136],"rotation":[-0.1032,-0.1233,-0.0906,0.9828]}},
+       {"id":"calyx-1-4-2","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4467,-0.045,0.0615],"rotation":[0.7983,-0.1403,0.0612,0.5824]}},
+       {"id":"calyx-1-4-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5201,-0.0561,0.0386],"rotation":[-0.8295,-0.007,-0.1529,0.5371]}},
+       {"id":"calyx-1-5-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4242,-0.0038,-0.0174],"rotation":[0.7013,0.0742,-0.0783,0.7046]}},
+       {"id":"calyx-1-6-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5893,-0.0193,0.0163],"rotation":[0.9753,-0.0053,0.0892,0.2022]}},
+       {"id":"calyx-2-0-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1758,-0.0207,-0.0763],"rotation":[0.9449,0.0172,0.0454,-0.3238]}},
+       {"id":"calyx-2-0-2","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2377,0.0218,-0.059],"rotation":[-0.0723,-0.0485,-0.002,0.9962]}},
+       {"id":"calyx-2-0-3","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3176,-0.0118,-0.0262],"rotation":[0.8455,-0.0246,0.0419,0.5318]}},
+       {"id":"calyx-2-0-5","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4241,0.0224,-0.0407],"rotation":[-0.0685,-0.0485,-0.0018,0.9965]}},
+       {"id":"calyx-2-0-6","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5052,-0.0231,-0.0257],"rotation":[0.9953,-0.0025,0.0485,0.0834]}},
+       {"id":"calyx-2-0-8","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6317,0.0079,-0.0005],"rotation":[0.5216,-0.0406,0.0267,0.8518]}},
+       {"id":"calyx-2-0-9","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6818,-0.0168,-0.009],"rotation":[0.9939,-0.0033,0.0485,0.099]}},
+       {"id":"calyx-2-0-10","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.733,0.006,-0.0207],"rotation":[-0.5381,-0.0417,-0.0249,0.8415]}},
+       {"id":"calyx-2-2-3","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2735,-0.0003,0.1084],"rotation":[-0.7964,-0.1697,-0.2253,0.535]}},
+       {"id":"calyx-2-2-4","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3099,0.0286,0.176],"rotation":[0.317,-0.2608,0.1074,0.9055]}},
+       {"id":"calyx-2-2-5","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3763,-0.0073,0.1986],"rotation":[0.958,0.0304,0.2804,-0.052]}},
+       {"id":"calyx-2-3-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2576,-0.0503,0.0894],"rotation":[0.5708,-0.2787,0.0715,0.769]}},
+       {"id":"calyx-2-3-2","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3191,-0.087,0.0739],"rotation":[0.8588,0.0204,0.287,-0.4239]}},
+       {"id":"calyx-2-3-4","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4133,-0.099,0.1863],"rotation":[0.7004,-0.2612,0.1207,0.6532]}},
+       {"id":"calyx-2-4-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3026,-0.0448,-0.0597],"rotation":[0.9786,-0.0862,-0.0419,0.182]}},
+       {"id":"calyx-2-4-2","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3817,-0.0226,-0.0844],"rotation":[-0.3262,0.0543,-0.0789,0.9404]}},
+       {"id":"calyx-2-4-3","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4417,-0.0434,-0.0595],"rotation":[0.5329,-0.028,-0.0916,0.8407]}},
+       {"id":"calyx-2-5-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4754,0.018,-0.0369],"rotation":[-0.7066,-0.1611,-0.0392,0.6879]}},
+       {"id":"calyx-2-5-2","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.544,0.05,0.007],"rotation":[-0.0864,-0.1476,0.0754,0.9824]}},
+       {"id":"calyx-2-6-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5537,0.0074,-0.0298],"rotation":[-0.1751,-0.0535,-0.0838,0.9795]}},
+       {"id":"calyx-3-0-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1889,0.0181,-0.0342],"rotation":[0.4016,-0.0418,0.0164,0.9147]}},
+       {"id":"calyx-3-0-4","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3811,0.013,-0.0137],"rotation":[0.5037,-0.0396,0.0211,0.8627]}},
+       {"id":"calyx-3-0-5","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4488,-0.0208,-0.0361],"rotation":[0.985,0.0058,0.0445,-0.1667]}},
+       {"id":"calyx-3-0-7","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5609,0.0111,-0.0012],"rotation":[0.4886,-0.04,0.0204,0.8713]}},
+       {"id":"calyx-3-1-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1614,0.0259,0.0019],"rotation":[0.8507,0.0017,0.1222,0.5113]}},
+       {"id":"calyx-3-1-3","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2682,0.076,-0.0055],"rotation":[-0.1485,-0.1123,0.0482,0.9813]}},
+       {"id":"calyx-3-1-4","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3398,0.057,0.042],"rotation":[0.7607,-0.0173,0.121,0.6375]}},
+       {"id":"calyx-3-1-5","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4272,0.0746,0.0133],"rotation":[-0.6642,-0.1203,-0.0216,0.7375]}},
+       {"id":"calyx-3-1-6","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4768,0.098,0.0498],"rotation":[0.0872,-0.0978,0.0733,0.9887]}},
+       {"id":"calyx-3-1-7","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5454,0.0765,0.07],"rotation":[0.9373,0.0267,0.1192,0.3264]}},
+       {"id":"calyx-3-2-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1537,-0.0044,0.018],"rotation":[0.959,-0.0078,0.2008,0.1998]}},
+       {"id":"calyx-3-2-4","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3548,0.0151,0.0804],"rotation":[0.9213,0.0986,0.175,-0.3329]}},
+       {"id":"calyx-3-2-5","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4112,0.0484,0.1147],"rotation":[-0.0934,-0.2004,0.0143,0.9751]}},
+       {"id":"calyx-3-3-2","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3266,0.0153,0.0991],"rotation":[0.0525,-0.2741,0.0014,0.9603]}},
+       {"id":"calyx-3-3-3","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3888,-0.0219,0.1538],"rotation":[0.8785,-0.1238,0.2446,0.3913]}},
+       {"id":"calyx-3-3-5","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5044,0.0046,0.2143],"rotation":[0.1859,-0.2713,0.0396,0.9435]}},
+       {"id":"calyx-3-3-6","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5683,-0.0264,0.2449],"rotation":[0.9603,0.001,0.2741,-0.0512]}},
+       {"id":"calyx-4-0-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1642,-0.0178,-0.0219],"rotation":[0.9978,-0.006,0.0201,0.0632]}},
+       {"id":"calyx-4-0-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2464,0.0283,-0.0266],"rotation":[-0.1066,-0.0198,-0.0069,0.9941]}},
+       {"id":"calyx-4-0-4","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3731,-0.0161,-0.0294],"rotation":[0.9585,0.0012,0.0209,-0.2842]}},
+       {"id":"calyx-4-0-6","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4987,-0.0096,0.0071],"rotation":[0.8811,-0.0138,0.0157,0.4725]}},
+       {"id":"calyx-4-0-7","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5618,-0.0147,-0.0199],"rotation":[0.9567,0.0014,0.0209,-0.2902]}},
+       {"id":"calyx-4-0-8","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6509,0.0164,0.002],"rotation":[0.2132,-0.021,-0.0003,0.9768]}},
+       {"id":"calyx-4-1-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1551,0.0939,0.0742],"rotation":[0.2508,-0.1186,0.133,0.9515]}},
+       {"id":"calyx-4-1-4","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2869,0.1034,0.0808],"rotation":[-0.6467,-0.1766,-0.0235,0.7416]}},
+       {"id":"calyx-4-1-5","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3206,0.116,0.1339],"rotation":[0.5572,-0.0667,0.1652,0.811]}},
+       {"id":"calyx-4-1-7","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4578,0.1389,0.1421],"rotation":[-0.6203,-0.1774,-0.0173,0.7638]}},
+       {"id":"calyx-4-2-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1891,0.0713,-0.0554],"rotation":[-0.2891,-0.0106,0.0839,0.9536]}},
+       {"id":"calyx-4-2-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2455,0.0584,-0.0199],"rotation":[0.7357,0.0712,0.0458,0.672]}},
+       {"id":"calyx-4-2-3","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3038,0.0586,-0.0662],"rotation":[-0.8605,-0.0649,0.0543,0.5024]}},
+       {"id":"calyx-4-2-4","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3577,0.1036,-0.0465],"rotation":[0.0101,0.015,0.0833,0.9964]}},
+       {"id":"calyx-4-2-5","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4193,0.0704,-0.0382],"rotation":[0.9659,0.0844,0.0068,0.2449]}},
+       {"id":"calyx-4-2-6","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4875,0.0904,-0.0657],"rotation":[0.8879,0.0679,-0.0505,-0.4522]}},
+       {"id":"calyx-4-3-3","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4351,0.0846,0.0061],"rotation":[-0.35,-0.088,0.0539,0.9311]}},
+       {"id":"calyx-4-3-4","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4921,0.0877,0.0436],"rotation":[0.4932,-0.0147,0.1022,0.8637]}},
+       {"id":"calyx-4-5-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4759,-0.0029,-0.0388],"rotation":[0.9939,0.0484,-0.0644,-0.0755]}},
+       {"id":"calyx-4-6-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.552,0.0151,-0.0197],"rotation":[-0.7233,-0.112,0.002,0.6814]}},
+       {"id":"calyx-4-6-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6259,0.0408,0.02],"rotation":[0.3083,-0.0459,0.1022,0.9447]}},
+       {"id":"calyx-5-0-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2032,0.027,0.0104],"rotation":[-0.2448,0.0182,-0.0005,0.9694]}},
+       {"id":"calyx-5-0-3","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2994,-0.0064,-0.0025],"rotation":[-0.8619,0.0131,0.0126,0.5068]}},
+       {"id":"calyx-5-0-5","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4545,-0.0169,0.0246],"rotation":[0.9664,-0.0003,-0.0182,0.2564]}},
+       {"id":"calyx-5-0-6","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5194,0.0125,-0.0097],"rotation":[-0.5366,0.0174,0.0053,0.8437]}},
+       {"id":"calyx-5-0-7","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5784,0.0228,0.0123],"rotation":[0.0922,0.017,-0.0065,0.9956]}},
+       {"id":"calyx-5-0-8","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6334,-0.0112,0.0204],"rotation":[0.9182,0.0024,-0.0181,0.3956]}},
+       {"id":"calyx-5-0-9","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6921,0.0111,-0.0091],"rotation":[-0.4556,0.0179,0.0036,0.89]}},
+       {"id":"calyx-5-1-2","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1815,0.0052,-0.0569],"rotation":[0.9265,-0.023,-0.12,-0.3559]}},
+       {"id":"calyx-5-1-5","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3707,0.0222,-0.1036],"rotation":[-0.8483,0.044,0.114,0.5152]}},
+       {"id":"calyx-5-1-6","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4126,0.0462,-0.1007],"rotation":[-0.071,0.1184,0.0301,0.99]}},
+       {"id":"calyx-5-2-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2083,0.0426,0.0122],"rotation":[0.9053,0.1274,-0.0231,0.4046]}},
+       {"id":"calyx-5-2-4","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.415,0.0852,-0.0255],"rotation":[0.9546,0.1227,-0.0414,0.2684]}},
+       {"id":"calyx-5-2-5","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4683,0.1211,-0.0644],"rotation":[-0.621,-0.01,0.1291,0.773]}},
+       {"id":"calyx-5-2-6","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5146,0.1374,-0.0403],"rotation":[0.4122,0.1109,0.0668,0.9019]}},
+       {"id":"calyx-5-3-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2714,0.0285,0.041],"rotation":[0.9285,0.1054,0.0294,-0.3549]}},
+       {"id":"calyx-5-3-2","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3343,0.0757,0.0672],"rotation":[0.0907,-0.0568,0.0935,0.9899]}},
+       {"id":"calyx-5-3-3","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4133,0.0664,0.0932],"rotation":[0.7588,0.0251,0.1065,0.642]}},
+       {"id":"calyx-5-3-4","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4611,0.0627,0.07],"rotation":[0.9523,0.1029,0.0372,-0.2849]}},
+       {"id":"calyx-5-3-5","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5486,0.1061,0.0905],"rotation":[-0.0538,-0.0698,0.0843,0.9925]}},
+       {"id":"calyx-5-4-2","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.41,0.0065,-0.0026],"rotation":[0.364,0.0757,-0.0677,0.9258]}},
+       {"id":"calyx-5-5-2","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5017,0.025,0.0315],"rotation":[0.9609,0.105,0.0309,0.2544]}},
+       {"id":"calyx-5-5-3","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5447,0.0457,0.002],"rotation":[0.8711,0.0973,-0.0501,-0.4788]}},
+       {"id":"calyx-6-0-1","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.168,-0.0205,0.0702],"rotation":[0.9778,0.0092,-0.0497,0.2032]}},
+       {"id":"calyx-6-0-3","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3082,0.0118,0.0677],"rotation":[0.5215,0.0425,-0.0273,0.8518]}},
+       {"id":"calyx-6-0-5","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.434,0.0208,0.0217],"rotation":[-0.2629,0.049,0.0123,0.9635]}},
+       {"id":"calyx-6-0-6","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5193,0.0105,0.0439],"rotation":[0.5142,0.0428,-0.0269,0.8562]}},
+       {"id":"calyx-6-0-7","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5569,-0.019,0.0164],"rotation":[0.9915,-0.0071,-0.05,-0.1199]}},
+       {"id":"calyx-6-0-9","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6964,-0.0028,0.0214],"rotation":[0.7745,0.0311,-0.0399,0.6306]}},
+       {"id":"calyx-6-1-2","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1409,0.0797,-0.0395],"rotation":[-0.1632,0.1867,0.1279,0.9603]}},
+       {"id":"calyx-6-1-4","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2504,0.0614,-0.0949],"rotation":[0.9078,0.0139,-0.2259,-0.3531]}},
+       {"id":"calyx-6-2-6","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.447,0.0781,-0.0783],"rotation":[0.9515,0.0429,-0.1593,-0.2598]}},
+       {"id":"calyx-6-3-4","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3784,0.0411,-0.1805],"rotation":[0.1628,0.327,-0.0314,0.9304]}},
+       {"id":"calyx-6-3-5","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4394,0.0112,-0.2218],"rotation":[0.8816,0.1413,-0.2966,0.3389]}},
+       {"id":"calyx-6-4-2","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4129,0.0334,0.0251],"rotation":[0.9104,0.1074,-0.0783,-0.3919]}},
+       {"id":"calyx-6-4-3","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4708,0.085,0.0429],"rotation":[0.0839,0.0403,0.1266,0.9876]}},
+       {"id":"calyx-6-5-2","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5,-0.0242,0.0449],"rotation":[-0.374,0.0051,-0.1142,0.9204]}},
+       {"id":"calyx-6-5-3","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5415,-0.0487,0.087],"rotation":[0.6331,-0.0982,-0.0586,0.7655]}},
+       {"id":"calyx-6-6-1","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5508,-0.0058,-0.0113],"rotation":[0.9288,0.0019,-0.1277,-0.3479]}},
+       {"id":"calyx-6-6-2","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6053,0.0375,-0.0129],"rotation":[-0.0968,0.1138,0.058,0.9871]}},
+       {"id":"calyx-7-0-6","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5378,-0.0103,0.0042],"rotation":[-0.8451,0.0226,0.04,0.5326]}},
+       {"id":"calyx-7-0-7","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.6049,0.0172,0.0238],"rotation":[0.1726,0.0456,-0.0057,0.9839]}},
+       {"id":"calyx-7-1-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.203,-0.0785,-0.0394],"rotation":[0.9814,-0.0814,-0.1721,-0.0255]}},
+       {"id":"calyx-7-1-3","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2466,-0.0568,-0.0742],"rotation":[-0.547,0.1874,0.0332,0.8152]}},
+       {"id":"calyx-7-1-4","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3268,-0.0629,-0.0664],"rotation":[0.4006,0.1276,-0.1412,0.8962]}},
+       {"id":"calyx-7-1-5","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3678,-0.1027,-0.1046],"rotation":[0.9717,-0.1009,-0.1614,-0.1398]}},
+       {"id":"calyx-7-2-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1916,-0.0707,-0.0512],"rotation":[-0.7481,0.2042,0.0688,0.6276]}},
+       {"id":"calyx-7-2-3","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.268,-0.0564,-0.0516],"rotation":[0.0123,0.1826,-0.1146,0.9764]}},
+       {"id":"calyx-7-2-4","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3143,-0.101,-0.0467],"rotation":[0.786,0.0188,-0.2147,0.5795]}},
+       {"id":"calyx-7-2-6","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4231,-0.1031,-0.1094],"rotation":[0.1237,0.1683,-0.1347,0.9686]}},
+       {"id":"calyx-7-3-1","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3114,-0.0255,-0.0658],"rotation":[0.9666,-0.0159,-0.24,-0.0881]}},
+       {"id":"calyx-7-3-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3512,0.0153,-0.1055],"rotation":[-0.4462,0.2108,0.1158,0.862]}},
+       {"id":"calyx-7-3-5","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5398,0.0253,-0.1879],"rotation":[-0.1225,0.2378,0.0362,0.9629]}},
+       {"id":"calyx-7-4-1","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3628,-0.0282,0.0308],"rotation":[-0.6128,0.0681,-0.0878,0.7824]}},
+       {"id":"calyx-7-4-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4541,-0.0393,0.0569],"rotation":[0.1453,-0.0168,-0.1098,0.9831]}},
+       {"id":"calyx-7-5-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5471,-0.0132,-0.0039],"rotation":[0.7431,0.0784,-0.1166,0.6542]}},
+       {"id":"calyx-8-0-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2472,-0.0018,-0.0034],"rotation":[-0.7,0.013,0.0159,0.7138]}},
+       {"id":"calyx-8-0-3","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3066,0.0214,0.0227],"rotation":[0.0997,0.0205,0.0002,0.9948]}},
+       {"id":"calyx-8-0-5","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4326,-0.0042,-0.0102],"rotation":[-0.7484,0.0118,0.0167,0.6629]}},
+       {"id":"calyx-8-0-6","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4873,0.0184,0.0206],"rotation":[0.2336,0.0203,-0.0026,0.9721]}},
+       {"id":"calyx-8-0-7","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5646,-0.0152,0.0204],"rotation":[0.9338,0.0094,-0.0182,0.3573]}},
+       {"id":"calyx-8-1-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.1981,-0.0463,-0.0241],"rotation":[-0.4628,0.0951,-0.0511,0.8799]}},
+       {"id":"calyx-8-1-4","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3175,-0.0973,-0.0384],"rotation":[0.8881,-0.1071,-0.0137,-0.4467]}},
+       {"id":"calyx-8-1-5","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3938,-0.0748,-0.0351],"rotation":[-0.1719,0.0749,-0.0777,0.9792]}},
+       {"id":"calyx-8-1-7","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.5049,-0.1299,-0.0507],"rotation":[0.9499,-0.1033,-0.0312,-0.2934]}},
+       {"id":"calyx-8-2-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.172,-0.0373,-0.0609],"rotation":[-0.6862,0.186,0.0601,0.7007]}},
+       {"id":"calyx-8-2-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2481,-0.0405,-0.0465],"rotation":[0.5057,0.1049,-0.1649,0.8403]}},
+       {"id":"calyx-8-2-3","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2923,-0.0803,-0.0812],"rotation":[0.979,-0.0767,-0.1798,0.0581]}},
+       {"id":"calyx-8-2-4","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3744,-0.065,-0.1279],"rotation":[-0.448,0.1955,0.0023,0.8724]}},
+       {"id":"calyx-8-2-5","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4431,-0.082,-0.1265],"rotation":[0.5466,0.0967,-0.1699,0.8143]}},
+       {"id":"calyx-8-3-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.2703,-0.0283,0.0246],"rotation":[-0.042,0.0094,-0.0957,0.9945]}},
+       {"id":"calyx-8-4-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.3471,-0.001,0.0101],"rotation":[0.3741,0.0857,-0.1058,0.9173]}},
+       {"id":"calyx-8-4-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4399,-0.0446,-0.024],"rotation":[0.98,-0.0474,-0.1276,0.1452]}},
+       {"id":"calyx-8-5-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.0065,0.0055,0.0055],"transform":{"translation":[0.4121,0.007,0.0342],"rotation":[0.9336,0.1128,0.0485,0.3365]}}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"calyx-c-0-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2002,0.0154,-0.028],"rotation":[-0.5349,0.0009,-0.0014,0.8449]}},
+       {"id":"calyx-c-0-3","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5727,-0.0235,0.0123],"rotation":[0.9728,-0.0017,-0.0004,0.2316]}},
+       {"id":"calyx-c-0-4","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.7126,0.0015,-0.021],"rotation":[-0.6881,0.0012,-0.0012,0.7256]}},
+       {"id":"calyx-c-1-1","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.0968,0.0801,0.1367],"rotation":[0.0855,-0.2392,0.1126,0.9606]}},
+       {"id":"calyx-c-1-2","bone":"shoot-c","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2663,0.0644,0.2465],"rotation":[0.8879,-0.0132,0.264,0.3765]}},
+       {"id":"calyx-1-0-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2399,-0.0315,-0.0337],"rotation":[0.9734,0.0075,0.0169,-0.2283]}},
+       {"id":"calyx-1-0-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5047,0.0052,0.0177],"rotation":[0.6138,-0.0122,0.0139,0.7892]}},
+       {"id":"calyx-1-0-4","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.7015,-0.0153,-0.0166],"rotation":[0.9314,0.0098,0.0157,-0.3636]}},
+       {"id":"calyx-1-1-2","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3071,-0.0682,0.112],"rotation":[0.5771,-0.1517,0.0069,0.8025]}},
+       {"id":"calyx-1-1-3","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4561,-0.1265,0.1339],"rotation":[0.9456,-0.1164,0.0976,0.2875]}},
+       {"id":"calyx-1-2-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2767,-0.0805,-0.0197],"rotation":[-0.0351,-0.0124,-0.1666,0.9853]}},
+       {"id":"calyx-1-2-2","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.391,-0.1621,0.0015],"rotation":[0.9048,-0.1597,-0.0491,0.3917]}},
+       {"id":"calyx-1-3-1","bone":"shoot-1","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4267,0.0426,0.032],"rotation":[0.6866,0.0376,0.1156,0.7168]}},
+       {"id":"calyx-2-0-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2092,-0.0221,-0.0348],"rotation":[0.9086,-0.0188,0.0448,0.4148]}},
+       {"id":"calyx-2-0-2","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3722,-0.0042,-0.0735],"rotation":[-0.7376,-0.0339,-0.0348,0.6734]}},
+       {"id":"calyx-2-0-3","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5733,0.0228,-0.0099],"rotation":[0.248,-0.0467,0.0135,0.9676]}},
+       {"id":"calyx-2-3-1","bone":"shoot-2","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4271,0.0112,0.0174],"rotation":[-0.0933,-0.1777,-0.0635,0.9776]}},
+       {"id":"calyx-3-0-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2455,-0.002,-0.0158],"rotation":[0.7485,-0.031,0.0325,0.6617]}},
+       {"id":"calyx-3-0-4","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.6797,-0.0066,0.0112],"rotation":[0.8193,-0.0271,0.0358,0.5716]}},
+       {"id":"calyx-3-1-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2407,0.0118,0.0074],"rotation":[0.9856,0.051,0.1212,0.1062]}},
+       {"id":"calyx-3-1-3","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4734,0.0969,0.0702],"rotation":[0.2774,-0.0926,0.0934,0.9517]}},
+       {"id":"calyx-3-2-1","bone":"shoot-3","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2484,-0.0097,0.0272],"rotation":[0.9494,0.0791,0.2093,-0.2202]}},
+       {"id":"calyx-4-0-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2003,0.0365,-0.024],"rotation":[-0.0093,-0.0204,-0.0049,0.9997]}},
+       {"id":"calyx-4-0-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3828,-0.0271,-0.0127],"rotation":[0.9984,-0.0058,0.0201,0.0529]}},
+       {"id":"calyx-4-0-4","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.6682,0.0173,0.009],"rotation":[0.3355,-0.0208,0.0024,0.9418]}},
+       {"id":"calyx-4-1-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3084,0.0802,0.105],"rotation":[0.9343,0.1423,0.1242,-0.3024]}},
+       {"id":"calyx-4-2-1","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2906,0.0297,-0.0351],"rotation":[0.9675,0.0851,-0.0069,0.2381]}},
+       {"id":"calyx-4-2-2","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3991,0.0816,-0.0857],"rotation":[-0.6321,-0.0305,0.0797,0.7702]}},
+       {"id":"calyx-4-2-3","bone":"shoot-4","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5319,0.1064,-0.0416],"rotation":[0.5472,0.067,0.0528,0.8326]}},
+       {"id":"calyx-5-0-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2739,0.0182,-0.009],"rotation":[-0.5417,0.0174,0.0054,0.8404]}},
+       {"id":"calyx-5-0-3","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5162,-0.0238,-0.001],"rotation":[0.9786,-0.0084,-0.0162,-0.2048]}},
+       {"id":"calyx-5-1-2","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4137,0.0092,-0.1646],"rotation":[0.9825,0.0125,-0.1815,-0.0397]}},
+       {"id":"calyx-5-2-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3263,0.0647,-0.013],"rotation":[0.7224,0.1566,-0.0178,0.6733]}},
+       {"id":"calyx-5-3-1","bone":"shoot-5","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.451,-0.0249,0.0608],"rotation":[0.9915,-0.0075,0.1257,-0.0323]}},
+       {"id":"calyx-6-0-1","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.207,-0.0064,0.0265],"rotation":[-0.7881,0.0319,0.0392,0.6135]}},
+       {"id":"calyx-6-0-3","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5235,-0.0257,0.033],"rotation":[0.9867,0.0067,-0.0501,0.1543]}},
+       {"id":"calyx-6-1-2","bone":"shoot-6","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2742,0.0809,-0.1464],"rotation":[0.6024,0.2884,-0.1258,0.7336]}},
+       {"id":"calyx-7-1-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3734,-0.0718,-0.1642],"rotation":[0.4802,0.1808,-0.1924,0.8365]}},
+       {"id":"calyx-7-1-3","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.464,-0.122,-0.2384],"rotation":[0.9601,-0.0524,-0.2588,0.0923]}},
+       {"id":"calyx-7-2-2","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.413,-0.1275,-0.1862],"rotation":[0.8884,0.003,-0.3006,0.3469]}},
+       {"id":"calyx-7-3-1","bone":"shoot-7","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5313,0.0378,0.0541],"rotation":[0.5429,0.0784,0.0343,0.8354]}},
+       {"id":"calyx-8-0-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.389,0.0056,-0.0155],"rotation":[-0.6191,0.0146,0.0144,0.7851]}},
+       {"id":"calyx-8-0-3","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.5218,0.0239,0.0202],"rotation":[0.2063,0.0204,-0.002,0.9783]}},
+       {"id":"calyx-8-1-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3284,-0.0598,-0.0712],"rotation":[-0.3607,0.1234,-0.0519,0.923]}},
+       {"id":"calyx-8-2-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.2742,-0.0382,-0.1292],"rotation":[-0.5874,0.2592,0.0907,0.7613]}},
+       {"id":"calyx-8-2-2","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.4392,-0.0695,-0.1714],"rotation":[0.5892,0.1529,-0.2281,0.7599]}},
+       {"id":"calyx-8-3-1","bone":"shoot-8","material":"rosemary-calyx","role":"body","tone":0.4,"kind":"ellipsoid","radii":[0.012,0.0105,0.0105],"transform":{"translation":[0.3971,0.0004,0.0399],"rotation":[0.0629,-0.0393,-0.057,0.9956]}}
+      ]
+     },
+     "200": {
+      "body": []
+     },
+     "500": {
+      "body": []
+     }
+    },
+    "decisions": {
+     "en": "1:50: a knot of calyces of 13 by 11 mm at every second place a flower knot sat; 1:100: fewer, raised to the printable 22 mm; 1:200 and 1:500: below the printable feature.",
+     "de": "1:50: ein Knäuel Kelche von 13 auf 11 mm an jeder zweiten Stelle eines Blütenknäuels; 1:100: weniger, auf die druckbaren 22 mm angehoben; 1:200 und 1:500: unter der druckbaren Grösse."
+    }
+   },
+   {
+    "id": "new-shoots",
+    "title": {
+     "en": "Soft light green new shoot ends",
+     "de": "Weiche hellgrüne neue Triebenden"
+    },
+    "pivot": "base",
+    "region": "leaf-shoots",
+    "massKg": 0.5,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"flush-c-0","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[1,-0.0034,0],"origin":[0.743,0.0003,0]},
+       {"id":"flush-c-2","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0973,0.0125],[0.1203,0.0078],[0.1375,0]],"axis":[0.9707,-0.2405,-0.0021],"origin":[0.5863,-0.1496,-0.0014]},
+       {"id":"flush-c-3","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0998,0.0125],[0.1262,0.0078],[0.146,0]],"axis":[0.9766,-0.2145,-0.0139],"origin":[0.632,-0.1264,-0.0084]},
+       {"id":"flush-c-5","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0974,0.0125],[0.1206,0.0078],[0.138,0]],"axis":[0.9719,-0.1887,0.1406],"origin":[0.4809,-0.0323,0.0254]},
+       {"id":"flush-c-6","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.104,0.0125],[0.1361,0.0078],[0.1601,0]],"axis":[0.9709,-0.1041,-0.2158],"origin":[0.6893,-0.0155,-0.0342]},
+       {"id":"flush-1-0","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9993,0.0069,0.0364],"origin":[0.7066,-0.0006,-0.0029]},
+       {"id":"flush-1-2","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0995,0.0125],[0.1254,0.0078],[0.1449,0]],"axis":[0.9478,-0.3173,0.0309],"origin":[0.3839,-0.1568,-0.0162]},
+       {"id":"flush-1-3","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0942,0.0125],[0.1132,0.0078],[0.1275,0]],"axis":[0.9527,-0.1582,0.2595],"origin":[0.5322,-0.0861,0.1068]},
+       {"id":"flush-1-4","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0981,0.0125],[0.1223,0.0078],[0.1404,0]],"axis":[0.9532,-0.1527,0.2612],"origin":[0.4923,-0.044,0.049]},
+       {"id":"flush-1-5","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0937,0.0125],[0.1119,0.0078],[0.1255,0]],"axis":[0.9767,-0.0063,-0.2144],"origin":[0.4566,-0.0042,-0.0484]},
+       {"id":"flush-1-6","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0986,0.0125],[0.1234,0.0078],[0.142,0]],"axis":[0.984,0.0257,0.1761],"origin":[0.5803,0.0004,0.006]},
+       {"id":"flush-2-0","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9953,0.0031,0.097],"origin":[0.7283,-0.0002,-0.0078]},
+       {"id":"flush-2-1","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1006,0.0125],[0.1281,0.0078],[0.1488,0]],"axis":[0.9077,-0.3128,0.2797],"origin":[0.4138,-0.1847,0.074]},
+       {"id":"flush-2-2","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.107,0.0125],[0.143,0.0078],[0.17,0]],"axis":[0.8409,0.0292,0.5403],"origin":[0.4221,0.0143,0.2309]},
+       {"id":"flush-2-3","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1023,0.0125],[0.132,0.0078],[0.1543,0]],"axis":[0.8344,-0.2083,0.5103],"origin":[0.5835,-0.1378,0.2593]},
+       {"id":"flush-2-4","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1001,0.0125],[0.1268,0.0078],[0.1469,0]],"axis":[0.9816,-0.1839,-0.0506],"origin":[0.4167,-0.046,-0.0732]},
+       {"id":"flush-2-5","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1031,0.0125],[0.1338,0.0078],[0.1569,0]],"axis":[0.945,0.1736,0.277],"origin":[0.499,0.0237,-0.0034]},
+       {"id":"flush-2-6","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0942,0.0125],[0.1132,0.0078],[0.1274,0]],"axis":[0.9802,-0.1455,0.1341],"origin":[0.5719,-0.0202,-0.0179]},
+       {"id":"flush-3-0","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.996,-0.0035,0.0896],"origin":[0.6848,0.0003,-0.0072]},
+       {"id":"flush-3-2","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0938,0.0125],[0.1122,0.0078],[0.126,0]],"axis":[0.9193,0.0652,0.3882],"origin":[0.394,0.0326,0.1102]},
+       {"id":"flush-3-4","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1004,0.0125],[0.1276,0.0078],[0.1481,0]],"axis":[0.9638,0.1937,0.1832],"origin":[0.3564,0.0377,-0.019]},
+       {"id":"flush-3-5","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1021,0.0125],[0.1315,0.0078],[0.1536,0]],"axis":[0.9331,-0.2167,0.2871],"origin":[0.4643,-0.0273,-0.0001]},
+       {"id":"flush-3-6","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0974,0.0125],[0.1207,0.0078],[0.1381,0]],"axis":[0.9933,0.1008,-0.0572],"origin":[0.5811,0.0091,-0.0283]},
+       {"id":"flush-4-0","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9991,-0.0095,0.0408],"origin":[0.6944,0.0008,-0.0033]},
+       {"id":"flush-4-1","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0939,0.0125],[0.1125,0.0078],[0.1264,0]],"axis":[0.9365,0.1936,0.2924],"origin":[0.4419,0.1331,0.1517]},
+       {"id":"flush-4-2","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0975,0.0125],[0.1208,0.0078],[0.1383,0]],"axis":[0.9857,0.1663,-0.0282],"origin":[0.528,0.1083,-0.0518]},
+       {"id":"flush-4-3","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1062,0.0125],[0.1411,0.0078],[0.1673,0]],"axis":[0.9787,0.1621,0.1262],"origin":[0.5388,0.0856,0.0334]},
+       {"id":"flush-4-4","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1083,0.0125],[0.1459,0.0078],[0.1742,0]],"axis":[0.9522,-0.0107,0.3053],"origin":[0.4575,0.0026,0.0464]},
+       {"id":"flush-4-5","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0997,0.0125],[0.126,0.0078],[0.1458,0]],"axis":[0.987,0.1059,-0.1208],"origin":[0.5196,0.0242,-0.0409]},
+       {"id":"flush-4-6","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.098,0.0125],[0.1221,0.0078],[0.1402,0]],"axis":[0.9749,0.1648,0.1498],"origin":[0.5796,0.0212,0.0042]},
+       {"id":"flush-5-0","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9993,-0.0098,-0.0351],"origin":[0.7412,0.0008,0.0028]},
+       {"id":"flush-5-2","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1029,0.0125],[0.1334,0.0078],[0.1563,0]],"axis":[0.9665,0.2119,-0.1449],"origin":[0.5002,0.1236,-0.0503]},
+       {"id":"flush-5-4","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1004,0.0125],[0.1275,0.0078],[0.1479,0]],"axis":[0.9794,-0.0703,-0.1895],"origin":[0.4394,-0.0101,-0.022]},
+       {"id":"flush-5-5","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.108,0.0125],[0.1453,0.0078],[0.1733,0]],"axis":[0.976,0.2176,0.006],"origin":[0.518,0.0511,0.0192]},
+       {"id":"flush-5-6","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0943,0.0125],[0.1133,0.0078],[0.1276,0]],"axis":[0.9732,-0.2094,0.0955],"origin":[0.6301,-0.0187,0.02]},
+       {"id":"flush-6-0","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9949,-0.0022,-0.1009],"origin":[0.686,0.0002,0.0081]},
+       {"id":"flush-6-1","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1046,0.0125],[0.1373,0.0078],[0.1619,0]],"axis":[0.8976,0.1847,-0.4003],"origin":[0.3518,0.0991,-0.1237]},
+       {"id":"flush-6-2","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0981,0.0125],[0.1223,0.0078],[0.1405,0]],"axis":[0.9455,0.1645,-0.2809],"origin":[0.4263,0.0877,-0.0644]},
+       {"id":"flush-6-3","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1077,0.0125],[0.1447,0.0078],[0.1725,0]],"axis":[0.7842,0.048,-0.6187],"origin":[0.456,0.0259,-0.2505]},
+       {"id":"flush-6-4","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1001,0.0125],[0.1269,0.0078],[0.1471,0]],"axis":[0.9647,0.2569,-0.0584],"origin":[0.4315,0.0563,0.0424]},
+       {"id":"flush-6-5","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1071,0.0125],[0.1433,0.0078],[0.1704,0]],"axis":[0.9738,-0.2141,0.0761],"origin":[0.5182,-0.0474,0.0646]},
+       {"id":"flush-6-6","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0974,0.0125],[0.1205,0.0078],[0.1379,0]],"axis":[0.9674,0.0924,-0.2359],"origin":[0.5839,0.0154,-0.0034]},
+       {"id":"flush-7-0","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9958,0.0045,-0.0917],"origin":[0.7128,-0.0004,0.0073]},
+       {"id":"flush-7-3","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0939,0.0125],[0.1123,0.0078],[0.1262,0]],"axis":[0.8843,0.0115,-0.4668],"origin":[0.6436,0.0041,-0.236]},
+       {"id":"flush-7-4","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1012,0.0125],[0.1296,0.0078],[0.1508,0]],"axis":[0.9753,-0.2208,0.0011],"origin":[0.404,-0.0429,0.0524]},
+       {"id":"flush-7-6","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0976,0.0125],[0.121,0.0078],[0.1385,0]],"axis":[0.984,0.178,-0.0076],"origin":[0.581,0.0184,0.0287]},
+       {"id":"flush-8-0","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.11,0.0125],[0.15,0.0078],[0.18,0]],"axis":[0.9992,0.0045,-0.0408],"origin":[0.668,-0.0004,0.0033]},
+       {"id":"flush-8-3","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1005,0.0125],[0.1278,0.0078],[0.1483,0]],"axis":[0.9815,-0.1911,-0.0107],"origin":[0.5754,-0.1084,0.023]},
+       {"id":"flush-8-5","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.1024,0.0125],[0.1324,0.0078],[0.1548,0]],"axis":[0.9698,0.2433,0.0147],"origin":[0.4824,0.0427,0.0208]},
+       {"id":"flush-8-6","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.01],[0.0952,0.0125],[0.1154,0.0078],[0.1306,0]],"axis":[0.9662,-0.2579,0.0013],"origin":[0.5768,-0.0317,0.0118]}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"flush-c-0","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[1,-0.0034,0],"origin":[0.743,0.0003,0]},
+       {"id":"flush-c-2","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.099,0.022],[0.1243,0.0136],[0.1433,0]],"axis":[0.9694,-0.2453,0.0116],"origin":[0.6252,-0.1441,0.007]},
+       {"id":"flush-c-3","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1018,0.022],[0.1308,0.0136],[0.1526,0]],"axis":[0.9864,-0.1295,-0.1009],"origin":[0.5085,-0.0327,-0.027]},
+       {"id":"flush-1-0","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9993,0.0069,0.0364],"origin":[0.7066,-0.0006,-0.0029]},
+       {"id":"flush-1-2","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1014,0.022],[0.1299,0.0136],[0.1514,0]],"axis":[0.9442,-0.3275,0.0362],"origin":[0.4123,-0.1547,-0.0125]},
+       {"id":"flush-1-3","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.0957,0.022],[0.1166,0.0136],[0.1322,0]],"axis":[0.9705,0.2173,0.1048],"origin":[0.4365,0.043,0.0022]},
+       {"id":"flush-2-0","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9953,0.0031,0.097],"origin":[0.7283,-0.0002,-0.0078]},
+       {"id":"flush-2-2","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1097,0.022],[0.1493,0.0136],[0.179,0]],"axis":[0.8158,0.0096,0.5783],"origin":[0.4524,0.003,0.2538]},
+       {"id":"flush-2-3","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1045,0.022],[0.1372,0.0136],[0.1618,0]],"axis":[0.9288,-0.0909,0.3594],"origin":[0.4664,-0.0267,0.0402]},
+       {"id":"flush-3-0","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.996,-0.0035,0.0896],"origin":[0.6848,0.0003,-0.0072]},
+       {"id":"flush-3-2","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.0952,0.022],[0.1154,0.0136],[0.1306,0]],"axis":[0.8999,0.058,0.4323],"origin":[0.4273,0.0278,0.1275]},
+       {"id":"flush-4-0","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9991,-0.0095,0.0408],"origin":[0.6944,0.0008,-0.0033]},
+       {"id":"flush-4-1","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.0953,0.022],[0.1157,0.0136],[0.131,0]],"axis":[0.9287,0.1909,0.3181],"origin":[0.445,0.1319,0.1698]},
+       {"id":"flush-4-2","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.0992,0.022],[0.1249,0.0136],[0.1441,0]],"axis":[0.9854,0.1613,-0.0538],"origin":[0.5539,0.1008,-0.0641]},
+       {"id":"flush-4-3","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1088,0.022],[0.1472,0.0136],[0.176,0]],"axis":[0.9746,0.215,0.063],"origin":[0.4978,0.0481,-0.0066]},
+       {"id":"flush-5-0","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9993,-0.0098,-0.0351],"origin":[0.7412,0.0008,0.0028]},
+       {"id":"flush-5-2","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1052,0.022],[0.1387,0.0136],[0.1639,0]],"axis":[0.9503,0.2022,-0.2366],"origin":[0.5374,0.1128,-0.0984]},
+       {"id":"flush-6-0","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9949,-0.0022,-0.1009],"origin":[0.686,0.0002,0.0081]},
+       {"id":"flush-6-1","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.107,0.022],[0.1431,0.0136],[0.1701,0]],"axis":[0.8021,0.1629,-0.5746],"origin":[0.3727,0.0968,-0.254]},
+       {"id":"flush-6-2","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1,0.022],[0.1266,0.0136],[0.1465,0]],"axis":[0.8872,0.1526,-0.4354],"origin":[0.4577,0.0832,-0.158]},
+       {"id":"flush-6-3","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1105,0.022],[0.1512,0.0136],[0.1817,0]],"axis":[0.9397,-0.0822,-0.332],"origin":[0.4331,-0.0119,-0.0035]},
+       {"id":"flush-7-0","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9958,0.0045,-0.0917],"origin":[0.7128,-0.0004,0.0073]},
+       {"id":"flush-7-3","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.0952,0.022],[0.1156,0.0136],[0.1308,0]],"axis":[0.9853,0.1425,-0.0938],"origin":[0.5649,0.0291,0.0203]},
+       {"id":"flush-8-0","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.113,0.022],[0.157,0.0136],[0.19,0]],"axis":[0.9992,0.0045,-0.0408],"origin":[0.668,-0.0004,0.0033]},
+       {"id":"flush-8-3","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0176],[0.1025,0.022],[0.1326,0.0136],[0.1551,0]],"axis":[0.9904,-0.1185,0.0711],"origin":[0.4486,-0.0324,0.0404]}
+      ]
+     },
+     "200": {
+      "body": [
+       {"id":"flush-c-0","bone":"shoot-c","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[1,-0.0034,0],"origin":[0.743,0.0003,0]},
+       {"id":"flush-1-0","bone":"shoot-1","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9993,0.0069,0.0364],"origin":[0.7066,-0.0006,-0.0029]},
+       {"id":"flush-2-0","bone":"shoot-2","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9953,0.0031,0.097],"origin":[0.7283,-0.0002,-0.0078]},
+       {"id":"flush-3-0","bone":"shoot-3","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.996,-0.0035,0.0896],"origin":[0.6848,0.0003,-0.0072]},
+       {"id":"flush-4-0","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9991,-0.0095,0.0408],"origin":[0.6944,0.0008,-0.0033]},
+       {"id":"flush-4-1","bone":"shoot-4","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.0981,0.034],[0.1222,0.0211],[0.1403,0]],"axis":[0.9093,0.1872,0.3718],"origin":[0.455,0.1309,0.209]},
+       {"id":"flush-5-0","bone":"shoot-5","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9993,-0.0098,-0.0351],"origin":[0.7412,0.0008,0.0028]},
+       {"id":"flush-6-0","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9949,-0.0022,-0.1009],"origin":[0.686,0.0002,0.0081]},
+       {"id":"flush-6-1","bone":"shoot-6","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.112,0.034],[0.1546,0.0211],[0.1865,0]],"axis":[0.7893,0.1563,-0.5939],"origin":[0.414,0.0872,-0.2525]},
+       {"id":"flush-7-0","bone":"shoot-7","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9958,0.0045,-0.0917],"origin":[0.7128,-0.0004,0.0073]},
+       {"id":"flush-8-0","bone":"shoot-8","material":"rosemary-leaf-young","role":"body","tone":0.78,"kind":"revolve","profile":[[0,0],[0.012,0.0272],[0.119,0.034],[0.171,0.0211],[0.21,0]],"axis":[0.9992,0.0045,-0.0408],"origin":[0.668,-0.0004,0.0033]}
+      ]
+     },
+     "500": {
+      "body": []
+     }
+    },
+    "decisions": {
+     "en": "1:50: every leading shoot and four of five side shoots run on in a smooth pale end of 4 to 10 cm, 2.5 cm across; 1:100: 4.4 cm across; 1:200: 6.8 cm across; 1:500: the flush shows as the lighter green of the crown.",
+     "de": "1:50: jeder Leittrieb und vier von fünf Seitentrieben laufen in ein glattes helles Ende von 4 bis 10 cm aus, 2,5 cm breit; 1:100: 4,4 cm breit; 1:200: 6,8 cm breit; 1:500: der Austrieb zeigt sich als helleres Grün der Krone."
+    }
+   },
+   {
+    "id": "old-leaves",
+    "title": {
+     "en": "Yellow-brown old needles low on the shoots",
+     "de": "Gelbbraune alte Nadeln unten an den Trieben"
+    },
+    "pivot": "base",
+    "region": "leaf-shoots",
+    "massKg": 0.03,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"old-c-0-3","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.087,-0.0218,0.0047],"rotation":[0.9589,-0.2673,0.0253,0.0921]}},
+       {"id":"old-c-2-1","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.056,-0.0068,0.0219],"rotation":[0.4858,-0.1997,0.1256,0.8416]}},
+       {"id":"old-c-2-2","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1557,-0.0684,-0.0016],"rotation":[0.924,-0.3816,-0.0046,-0.0234]}},
+       {"id":"old-c-3-1","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1213,-0.034,0.0089],"rotation":[0.903,-0.3571,0.0319,0.2367]}},
+       {"id":"old-c-3-2","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2318,-0.042,-0.0243],"rotation":[-0.7045,0.2849,0.1101,0.6406]}},
+       {"id":"old-c-6-1","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.5765,0.0167,-0.0148],"rotation":[-0.1025,0.1477,0.227,0.9572]}},
+       {"id":"old-1-0-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0803,-0.0027,-0.008],"rotation":[0.6297,-0.1863,0.2153,0.7228]}},
+       {"id":"old-1-0-3","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0932,0.011,-0.0444],"rotation":[-0.4164,0.0967,0.2368,0.8724]}},
+       {"id":"old-1-1-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0867,-0.0358,-0.0137],"rotation":[0.9142,-0.3549,0.1417,0.1348]}},
+       {"id":"old-1-2-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0075,-0.0463,-0.0357],"rotation":[0.8959,-0.4098,-0.0034,-0.1716]}},
+       {"id":"old-1-3-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1162,-0.018,-0.0338],"rotation":[-0.7011,0.1611,0.036,0.6937]}},
+       {"id":"old-1-4-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2992,0.0137,-0.0087],"rotation":[-0.1058,-0.1013,0.1792,0.9729]}},
+       {"id":"old-1-5-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.3408,-0.0104,0.0009],"rotation":[0.7846,-0.153,0.0735,0.5963]}},
+       {"id":"old-1-6-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.5127,-0.0183,0.0092],"rotation":[0.8918,-0.2672,0.1787,0.3184]}},
+       {"id":"old-2-0-1","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0886,-0.0157,-0.1063],"rotation":[0.8577,-0.2127,-0.0837,-0.4605]}},
+       {"id":"old-2-0-3","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0955,-0.0168,-0.0493],"rotation":[0.8524,-0.2575,0.1633,0.4248]}},
+       {"id":"old-2-1-2","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0427,-0.0623,-0.0115],"rotation":[0.653,-0.4038,0.1739,0.6166]}},
+       {"id":"old-2-3-1","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1097,-0.0334,-0.0003],"rotation":[0.717,-0.4419,0.2976,0.4496]}},
+       {"id":"old-2-4-1","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.218,-0.028,-0.0513],"rotation":[0.9009,-0.3345,0.0247,0.2756]}},
+       {"id":"old-3-0-2","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0076,-0.0168,-0.0541],"rotation":[0.9053,-0.2677,0.1276,0.304]}},
+       {"id":"old-3-0-3","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0771,0.0193,-0.0801],"rotation":[-0.3946,0.0673,0.2258,0.8881]}},
+       {"id":"old-3-1-2","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0732,0.0197,-0.066],"rotation":[-0.7783,0.0961,0.1258,0.6076]}},
+       {"id":"old-3-2-1","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0888,-0.0105,-0.0103],"rotation":[0.9286,-0.2595,0.2398,0.1132]}},
+       {"id":"old-3-4-1","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2019,0.0305,-0.0476],"rotation":[-0.0174,-0.0904,0.3593,0.9287]}},
+       {"id":"old-3-6-1","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.5312,-0.0071,-0.0046],"rotation":[0.8393,-0.1722,0.1391,0.4966]}},
+       {"id":"old-4-0-1","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.1251,-0.0115,-0.0388],"rotation":[0.9612,-0.2701,0.006,-0.0556]}},
+       {"id":"old-4-0-2","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0093,0.03,-0.0425],"rotation":[-0.213,0.0394,0.2519,0.9432]}},
+       {"id":"old-4-4-1","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2889,-0.0026,0.0125],"rotation":[0.7571,-0.3058,0.2698,0.5103]}},
+       {"id":"old-4-5-1","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.3865,-0.0092,-0.0385],"rotation":[0.9219,-0.2224,-0.1537,-0.2775]}},
+       {"id":"old-4-6-1","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.5162,0.0128,-0.026],"rotation":[-0.6636,0.0682,0.2107,0.7146]}},
+       {"id":"old-5-0-2","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0196,-0.0102,0.0451],"rotation":[0.8963,-0.2463,0.0808,0.3597]}},
+       {"id":"old-5-1-1","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0356,0.0095,0.0355],"rotation":[0.7366,-0.1039,0.105,0.66]}},
+       {"id":"old-5-1-2","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0267,-0.0015,-0.0204],"rotation":[0.8763,-0.27,-0.2166,-0.3352]}},
+       {"id":"old-5-3-1","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1858,0.0078,0.0373],"rotation":[0.9741,-0.17,0.0131,-0.1482]}},
+       {"id":"old-5-5-1","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.3645,0.0392,0.034],"rotation":[0.3032,-0.052,0.3537,0.8833]}},
+       {"id":"old-6-0-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0901,-0.0217,0.0844],"rotation":[0.9603,-0.2697,-0.0619,-0.0347]}},
+       {"id":"old-6-0-2","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0209,0.0163,0.0596],"rotation":[-0.4249,0.1649,0.2587,0.8517]}},
+       {"id":"old-6-1-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0669,-0.0105,0.0532],"rotation":[0.9338,-0.2047,-0.264,-0.1281]}},
+       {"id":"old-6-2-2","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.0731,0.0429,0.0588],"rotation":[0.4222,0.0531,0.2606,0.8666]}},
+       {"id":"old-6-3-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1124,0.0261,0.033],"rotation":[0.2864,0.2581,0.2007,0.9006]}},
+       {"id":"old-6-3-2","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1887,-0.0132,-0.0298],"rotation":[0.9194,-0.1753,-0.2683,0.2281]}},
+       {"id":"old-6-4-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2919,0.0241,0.0775],"rotation":[0.6375,-0.0672,0.2818,0.7139]}},
+       {"id":"old-6-5-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.3278,-0.0327,0.042],"rotation":[0.9203,-0.3598,0.0131,-0.1532]}},
+       {"id":"old-6-6-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.448,-0.0158,0.0124],"rotation":[0.8893,-0.2465,-0.2201,-0.3161]}},
+       {"id":"old-7-0-2","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.021,-0.0064,0.0997],"rotation":[0.7253,-0.1673,0.1466,0.6515]}},
+       {"id":"old-7-1-1","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0442,0.0052,0.0581],"rotation":[0.1234,0.1393,0.1734,0.9671]}},
+       {"id":"old-7-4-1","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.2676,-0.0176,0.0297],"rotation":[-0.7282,0.2918,0.0977,0.6125]}},
+       {"id":"old-7-5-1","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.3392,0.0233,0.0335],"rotation":[-0.0218,0.1515,0.2546,0.9548]}},
+       {"id":"old-7-6-1","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.4934,0.0113,0.0553],"rotation":[0.5754,-0.102,0.2835,0.7603]}},
+       {"id":"old-8-0-1","bone":"shoot-8","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[-0.0944,-0.0134,0.0544],"rotation":[0.819,-0.2136,0.1266,0.5172]}},
+       {"id":"old-8-3-1","bone":"shoot-8","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.1132,-0.001,0.0151],"rotation":[-0.2974,0.1195,0.1657,0.9326]}},
+       {"id":"old-8-6-1","bone":"shoot-8","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.014,0.006,0.006],"transform":{"translation":[0.492,-0.0258,-0.0094],"rotation":[0.8258,-0.3495,-0.0611,-0.4384]}}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"old-c-2-1","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.1877,-0.0186,0.0302],"rotation":[0.4831,-0.2063,0.127,0.8414]}},
+       {"id":"old-c-3-1","bone":"shoot-c","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.3135,-0.0322,0.0057],"rotation":[0.9197,-0.3079,0.0005,0.2434]}},
+       {"id":"old-1-0-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0554,-0.0301,-0.0466],"rotation":[0.9118,-0.2429,-0.0729,-0.3231]}},
+       {"id":"old-1-1-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[-0.0238,-0.0048,-0.0408],"rotation":[-0.516,0.0755,0.0925,0.8482]}},
+       {"id":"old-1-2-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0533,-0.0043,-0.0374],"rotation":[-0.194,0.0711,0.0971,0.9736]}},
+       {"id":"old-1-3-1","bone":"shoot-1","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.2754,0.0319,0.0095],"rotation":[0.3653,-0.1081,0.3616,0.8509]}},
+       {"id":"old-2-0-1","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0264,-0.0298,-0.0595],"rotation":[0.9239,-0.2679,0.1173,0.2468]}},
+       {"id":"old-2-3-1","bone":"shoot-2","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.2877,0.0213,-0.0096],"rotation":[0.204,-0.2523,0.2569,0.9104]}},
+       {"id":"old-3-2-1","bone":"shoot-3","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.1521,-0.016,-0.0211],"rotation":[0.9314,-0.1699,0.1337,-0.2928]}},
+       {"id":"old-4-0-1","bone":"shoot-4","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[-0.0673,0.0393,-0.0276],"rotation":[0.0964,-0.0483,0.2629,0.9588]}},
+       {"id":"old-5-1-1","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0509,0.0296,0.0023],"rotation":[0.5085,0.0329,0.1603,0.8454]}},
+       {"id":"old-5-3-1","bone":"shoot-5","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.3358,-0.0216,0.0436],"rotation":[0.9291,-0.2939,0.167,0.15]}},
+       {"id":"old-6-0-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0378,0.0099,0.0428],"rotation":[-0.575,0.2015,0.2403,0.7557]}},
+       {"id":"old-6-1-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[-0.0199,0.0362,-0.0086],"rotation":[-0.3911,0.3379,0.4361,0.7367]}},
+       {"id":"old-6-3-1","bone":"shoot-6","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.3368,-0.0215,0.0562],"rotation":[0.8584,-0.198,-0.0453,0.4711]}},
+       {"id":"old-7-1-1","bone":"shoot-7","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0124,-0.0367,-0.0167],"rotation":[0.7242,-0.4107,-0.3041,-0.463]}},
+       {"id":"old-8-0-1","bone":"shoot-8","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.0038,-0.023,0.0556],"rotation":[0.8691,-0.2294,0.1002,0.4267]}},
+       {"id":"old-8-3-1","bone":"shoot-8","material":"rosemary-leaf-old","role":"body","tone":0.62,"kind":"ellipsoid","radii":[0.02,0.011,0.011],"transform":{"translation":[0.2709,0.0141,0.0157],"rotation":[-0.216,0.0372,0.1965,0.9557]}}
+      ]
+     },
+     "200": {
+      "body": []
+     },
+     "500": {
+      "body": []
+     }
+    },
+    "decisions": {
+     "en": "1:50: tufts of yellowed needles, 28 by 12 mm, on the lower third of the shoots; 1:100: fewer, 40 by 22 mm; 1:200 and 1:500: below the printable feature.",
+     "de": "1:50: Büschel vergilbter Nadeln, 28 auf 12 mm, am unteren Drittel der Triebe; 1:100: weniger, 40 auf 22 mm; 1:200 und 1:500: unter der druckbaren Grösse."
+    }
+   },
+   {
+    "id": "snow",
+    "title": {
+     "en": "Snow lodged in the shoot ends",
+     "de": "Schnee in den Triebenden"
+    },
+    "pivot": "base",
+    "massKg": 6,
+    "scales": {
+     "50": {
+      "body": [
+       {"id":"snow-c-0-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.811,0,0],"rotation":[0.0966,0.1037,-0.7006,0.6993]}},
+       {"id":"snow-c-0-2","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.7403,-0.0161,-0.0048],"rotation":[0.0966,0.1037,-0.7006,0.6993]}},
+       {"id":"snow-c-1-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4651,0.1367,0.3046],"rotation":[0.1427,0.1058,-0.5582,0.8105]}},
+       {"id":"snow-c-2-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6523,-0.166,-0.0015],"rotation":[0.0703,0.0959,-0.7798,0.6146]}},
+       {"id":"snow-c-3-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6984,-0.141,-0.0094],"rotation":[0.0728,0.0969,-0.7723,0.6236]}},
+       {"id":"snow-c-4-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4836,0.0534,0.0009],"rotation":[0.1156,0.106,-0.6415,0.7509]}},
+       {"id":"snow-c-5-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.547,-0.0451,0.0349],"rotation":[0.0798,0.0995,-0.7517,0.6471]}},
+       {"id":"snow-c-6-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7553,-0.0226,-0.0489],"rotation":[0.0789,0.0992,-0.7542,0.6443]}},
+       {"id":"snow-1-0-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7745,-0.0001,-0.0004],"rotation":[0.0611,0.1048,-0.6938,0.7098]}},
+       {"id":"snow-1-0-2","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.6993,-0.0172,-0.0072],"rotation":[0.0611,0.1048,-0.6938,0.7098]}},
+       {"id":"snow-1-1-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5601,-0.1195,0.1322],"rotation":[0.0481,0.0964,-0.7394,0.6646]}},
+       {"id":"snow-1-2-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4484,-0.1783,-0.0141],"rotation":[0.0291,0.0772,-0.8058,0.5865]}},
+       {"id":"snow-1-3-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.597,-0.0968,0.1245],"rotation":[0.0486,0.0967,-0.7377,0.6664]}},
+       {"id":"snow-1-4-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5571,-0.0544,0.0667],"rotation":[0.0493,0.0972,-0.7354,0.6688]}},
+       {"id":"snow-1-5-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.523,-0.0046,-0.063],"rotation":[0.054,0.1005,-0.7188,0.6858]}},
+       {"id":"snow-1-6-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6473,0.0021,0.018],"rotation":[0.0669,0.1078,-0.6736,0.7282]}},
+       {"id":"snow-2-0-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7959,0,-0.0012],"rotation":[0.086,0.1064,-0.6885,0.7122]}},
+       {"id":"snow-2-0-2","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.7137,-0.0167,-0.0138],"rotation":[0.086,0.1064,-0.6885,0.7122]}},
+       {"id":"snow-2-1-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4755,-0.206,0.093],"rotation":[0.0537,0.0917,-0.79,0.6038]}},
+       {"id":"snow-2-2-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4793,0.0163,0.2676],"rotation":[0.1099,0.1108,-0.611,0.7761]}},
+       {"id":"snow-2-3-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6402,-0.1519,0.294],"rotation":[0.0723,0.1017,-0.7322,0.6695]}},
+       {"id":"snow-2-4-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4835,-0.0585,-0.0766],"rotation":[0.0617,0.0966,-0.7655,0.6332]}},
+       {"id":"snow-2-5-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5633,0.0355,0.0155],"rotation":[0.1138,0.1112,-0.5984,0.7853]}},
+       {"id":"snow-2-6-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6385,-0.0301,-0.0088],"rotation":[0.0704,0.1009,-0.7384,0.6631]}},
+       {"id":"snow-3-0-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7526,0,-0.0011],"rotation":[0.1253,0.0967,-0.6916,0.7047]}},
+       {"id":"snow-3-0-2","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.6629,-0.0158,-0.0145],"rotation":[0.1253,0.0967,-0.6916,0.7047]}},
+       {"id":"snow-3-1-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5757,0.0922,0.0671],"rotation":[0.147,0.095,-0.6286,0.7578]}},
+       {"id":"snow-3-2-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4565,0.0371,0.1366],"rotation":[0.1487,0.0947,-0.6235,0.7617]}},
+       {"id":"snow-3-3-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6034,-0.0142,0.2682],"rotation":[0.1446,0.0952,-0.6355,0.7524]}},
+       {"id":"snow-3-4-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4219,0.0509,-0.0065],"rotation":[0.1545,0.0939,-0.6067,0.7741]}},
+       {"id":"snow-3-5-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5277,-0.042,0.0195],"rotation":[0.1062,0.0962,-0.7466,0.6497]}},
+       {"id":"snow-3-6-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6487,0.0159,-0.0322],"rotation":[0.132,0.0964,-0.6722,0.7221]}},
+       {"id":"snow-4-0-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7623,0.0001,-0.0005],"rotation":[0.1523,0.082,-0.7008,0.6921]}},
+       {"id":"snow-4-0-2","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.6694,-0.0151,-0.0099],"rotation":[0.1523,0.082,-0.7008,0.6921]}},
+       {"id":"snow-4-1-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5055,0.1463,0.1716],"rotation":[0.1934,0.0708,-0.5912,0.7798]}},
+       {"id":"snow-4-2-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.595,0.1196,-0.0537],"rotation":[0.1716,0.0773,-0.6484,0.7377]}},
+       {"id":"snow-4-3-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6054,0.0967,0.042],"rotation":[0.1786,0.0753,-0.6295,0.7524]}},
+       {"id":"snow-4-4-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5222,0.0019,0.0672],"rotation":[0.1645,0.0792,-0.6675,0.7219]}},
+       {"id":"snow-4-5-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5868,0.0314,-0.0491],"rotation":[0.1597,0.0803,-0.6807,0.7105]}},
+       {"id":"snow-4-6-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6459,0.0324,0.0144],"rotation":[0.1803,0.0748,-0.6252,0.7557]}},
+       {"id":"snow-5-0-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.8092,0.0001,0.0004],"rotation":[0.1467,0.084,-0.7094,0.6842]}},
+       {"id":"snow-5-0-2","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.7147,-0.0151,-0.0018],"rotation":[0.1467,0.084,-0.7094,0.6842]}},
+       {"id":"snow-5-1-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4608,0.0339,-0.1104],"rotation":[0.1446,0.0844,-0.7153,0.6785]}},
+       {"id":"snow-5-2-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.566,0.138,-0.0602],"rotation":[0.17,0.0788,-0.6458,0.7401]}},
+       {"id":"snow-5-3-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5766,0.0987,0.0954],"rotation":[0.1781,0.0766,-0.6241,0.7569]}},
+       {"id":"snow-5-4-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.506,-0.0149,-0.0349],"rotation":[0.1333,0.086,-0.7459,0.6468]}},
+       {"id":"snow-5-5-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5844,0.0659,0.0196],"rotation":[0.1777,0.0767,-0.6251,0.7562]}},
+       {"id":"snow-5-6-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6962,-0.0329,0.0265],"rotation":[0.1279,0.0866,-0.7606,0.6306]}},
+       {"id":"snow-6-0-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7537,0,0.0012],"rotation":[0.1177,0.097,-0.7119,0.6855]}},
+       {"id":"snow-6-0-2","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.6595,-0.016,0.0056],"rotation":[0.1177,0.097,-0.7119,0.6855]}},
+       {"id":"snow-6-1-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4128,0.1116,-0.1509],"rotation":[0.1285,0.0968,-0.6804,0.715]}},
+       {"id":"snow-6-2-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4906,0.0989,-0.0835],"rotation":[0.1305,0.0967,-0.6747,0.72]}},
+       {"id":"snow-6-3-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5093,0.0291,-0.2926],"rotation":[0.1024,0.096,-0.7558,0.6396]}},
+       {"id":"snow-6-4-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4971,0.0738,0.0384],"rotation":[0.1508,0.0947,-0.6156,0.7677]}},
+       {"id":"snow-6-5-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5844,-0.0619,0.0698],"rotation":[0.0994,0.0956,-0.7642,0.6301]}},
+       {"id":"snow-6-6-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6497,0.0216,-0.0194],"rotation":[0.1236,0.097,-0.6948,0.7019]}},
+       {"id":"snow-7-0-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7805,-0.0001,0.0011],"rotation":[0.0801,0.1047,-0.7062,0.6956]}},
+       {"id":"snow-7-0-2","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.7017,-0.0169,0.0039],"rotation":[0.0801,0.1047,-0.7062,0.6956]}},
+       {"id":"snow-7-1-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.547,-0.1132,-0.1644],"rotation":[0.0571,0.094,-0.7787,0.6177]}},
+       {"id":"snow-7-2-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4651,-0.131,-0.1316],"rotation":[0.0497,0.089,-0.8011,0.5898]}},
+       {"id":"snow-7-3-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7037,0.0049,-0.2677],"rotation":[0.0698,0.1008,-0.7389,0.6625]}},
+       {"id":"snow-7-4-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4703,-0.058,0.0525],"rotation":[0.0586,0.095,-0.7738,0.6235]}},
+       {"id":"snow-7-5-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5678,-0.0117,-0.0289],"rotation":[0.0706,0.1011,-0.7363,0.6653]}},
+       {"id":"snow-7-6-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6479,0.0305,0.0282],"rotation":[0.1019,0.1099,-0.6356,0.7573]}},
+       {"id":"snow-8-0-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.7359,-0.0001,0.0005],"rotation":[0.0577,0.1034,-0.7013,0.703]}},
+       {"id":"snow-8-0-2","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0177,0.0082,0.015],"transform":{"translation":[0.6483,-0.0171,0.0002],"rotation":[0.0577,0.1034,-0.7013,0.703]}},
+       {"id":"snow-8-1-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5625,-0.1268,-0.0484],"rotation":[0.0386,0.0886,-0.7685,0.6325]}},
+       {"id":"snow-8-2-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4591,-0.0902,-0.1451],"rotation":[0.0349,0.0847,-0.7817,0.6168]}},
+       {"id":"snow-8-3-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6421,-0.1214,0.0223],"rotation":[0.0393,0.0893,-0.7662,0.6352]}},
+       {"id":"snow-8-4-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.4648,-0.0327,-0.0346],"rotation":[0.0408,0.0907,-0.7609,0.6412]}},
+       {"id":"snow-8-5-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.5483,0.0592,0.0218],"rotation":[0.0845,0.115,-0.6067,0.7821]}},
+       {"id":"snow-8-6-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0221,0.0102,0.0187],"transform":{"translation":[0.6424,-0.0493,0.0119],"rotation":[0.0332,0.0828,-0.7877,0.6096]}}
+      ]
+     },
+     "100": {
+      "body": [
+       {"id":"snow-c-0-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.811,0,0],"rotation":[0.0966,0.1037,-0.7006,0.6993]}},
+       {"id":"snow-c-0-2","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.7403,-0.0208,-0.0062],"rotation":[0.0966,0.1037,-0.7006,0.6993]}},
+       {"id":"snow-c-1-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4739,0.1265,0.3389],"rotation":[0.1438,0.1057,-0.5548,0.8126]}},
+       {"id":"snow-c-2-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.6911,-0.1608,0.0078],"rotation":[0.0701,0.0958,-0.7804,0.6139]}},
+       {"id":"snow-c-3-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5756,-0.0415,-0.0339],"rotation":[0.0796,0.0995,-0.7521,0.6466]}},
+       {"id":"snow-1-0-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7745,-0.0001,-0.0004],"rotation":[0.0611,0.1048,-0.6938,0.7098]}},
+       {"id":"snow-1-0-2","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.6994,-0.022,-0.0083],"rotation":[0.0611,0.1048,-0.6938,0.7098]}},
+       {"id":"snow-1-1-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.571,-0.1238,0.1486],"rotation":[0.0478,0.0961,-0.7405,0.6634]}},
+       {"id":"snow-1-2-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4765,-0.177,-0.0101],"rotation":[0.0282,0.076,-0.8089,0.5823]}},
+       {"id":"snow-1-3-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5025,0.0578,0.0093],"rotation":[0.086,0.115,-0.6062,0.7823]}},
+       {"id":"snow-2-0-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7959,0,-0.0012],"rotation":[0.086,0.1064,-0.6885,0.7122]}},
+       {"id":"snow-2-0-2","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.7138,-0.0215,-0.0152],"rotation":[0.086,0.1064,-0.6885,0.7122]}},
+       {"id":"snow-2-1-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4911,-0.2069,0.1133],"rotation":[0.0536,0.0916,-0.7904,0.6033]}},
+       {"id":"snow-2-2-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5079,0.0036,0.2932],"rotation":[0.1098,0.1108,-0.6113,0.7758]}},
+       {"id":"snow-2-3-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5296,-0.0329,0.0647],"rotation":[0.0836,0.1057,-0.6962,0.7051]}},
+       {"id":"snow-3-0-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7526,0,-0.0011],"rotation":[0.1253,0.0967,-0.6916,0.7047]}},
+       {"id":"snow-3-0-2","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.663,-0.0206,-0.016],"rotation":[0.1253,0.0967,-0.6916,0.7047]}},
+       {"id":"snow-3-1-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5891,0.0898,0.0829],"rotation":[0.1479,0.0948,-0.6259,0.7599]}},
+       {"id":"snow-3-2-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4885,0.0317,0.1569],"rotation":[0.1506,0.0945,-0.6181,0.7658]}},
+       {"id":"snow-3-3-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5761,-0.053,-0.0378],"rotation":[0.0971,0.0951,-0.7721,0.6208]}},
+       {"id":"snow-4-0-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7623,0.0001,-0.0005],"rotation":[0.1523,0.082,-0.7008,0.6921]}},
+       {"id":"snow-4-0-2","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.6694,-0.0198,-0.0115],"rotation":[0.1523,0.082,-0.7008,0.6921]}},
+       {"id":"snow-4-1-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5082,0.1449,0.1915],"rotation":[0.1948,0.0704,-0.5877,0.7822]}},
+       {"id":"snow-4-2-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.6209,0.1117,-0.0677],"rotation":[0.1697,0.0778,-0.6533,0.7337]}},
+       {"id":"snow-4-3-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5641,0.0628,-0.0023],"rotation":[0.1827,0.0741,-0.6187,0.7605]}},
+       {"id":"snow-5-0-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.8092,0.0001,0.0004],"rotation":[0.1467,0.084,-0.7094,0.6842]}},
+       {"id":"snow-5-0-2","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.7146,-0.0198,-0.0034],"rotation":[0.1467,0.084,-0.7094,0.6842]}},
+       {"id":"snow-5-1-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4737,0.0318,-0.1859],"rotation":[0.1391,0.0853,-0.7302,0.6634]}},
+       {"id":"snow-5-2-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.602,0.1265,-0.1145],"rotation":[0.1648,0.0801,-0.6601,0.7285]}},
+       {"id":"snow-5-3-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5378,-0.0008,0.0848],"rotation":[0.1576,0.0818,-0.6797,0.7117]}},
+       {"id":"snow-6-0-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7537,0,0.0012],"rotation":[0.1177,0.097,-0.7119,0.6855]}},
+       {"id":"snow-6-0-2","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.6593,-0.0207,0.0041],"rotation":[0.1177,0.097,-0.7119,0.6855]}},
+       {"id":"snow-6-1-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4273,0.1079,-0.2931],"rotation":[0.1189,0.097,-0.7085,0.6888]}},
+       {"id":"snow-6-2-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5181,0.0936,-0.1876],"rotation":[0.1232,0.097,-0.6958,0.7009]}},
+       {"id":"snow-6-3-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.497,-0.0175,-0.0261],"rotation":[0.1002,0.0958,-0.7619,0.6327]}},
+       {"id":"snow-7-0-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7805,-0.0001,0.0011],"rotation":[0.0801,0.1047,-0.7062,0.6956]}},
+       {"id":"snow-7-0-2","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.7016,-0.0217,0.0026],"rotation":[0.0801,0.1047,-0.7062,0.6956]}},
+       {"id":"snow-7-1-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5593,-0.1181,-0.2959],"rotation":[0.0527,0.0911,-0.7922,0.6011]}},
+       {"id":"snow-7-2-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.4937,-0.1284,-0.2595],"rotation":[0.0452,0.0854,-0.8145,0.572]}},
+       {"id":"snow-7-3-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.6319,0.0388,0.0139],"rotation":[0.095,0.1087,-0.658,0.739]}},
+       {"id":"snow-8-0-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.7359,-0.0001,0.0005],"rotation":[0.0577,0.1034,-0.7013,0.703]}},
+       {"id":"snow-8-0-2","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.025,0.0115,0.0211],"transform":{"translation":[0.6483,-0.0219,-0.0009],"rotation":[0.0577,0.1034,-0.7013,0.703]}},
+       {"id":"snow-8-1-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5774,-0.1312,-0.0985],"rotation":[0.0367,0.0867,-0.7753,0.6246]}},
+       {"id":"snow-8-2-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.5011,-0.0883,-0.2327],"rotation":[0.0314,0.0808,-0.7938,0.602]}},
+       {"id":"snow-8-3-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0312,0.0144,0.0264],"transform":{"translation":[0.516,-0.0404,0.0452],"rotation":[0.0478,0.0967,-0.7361,0.6683]}}
+      ]
+     },
+     "200": {
+      "body": [
+       {"id":"snow-c-0-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.803,0.0001,0],"rotation":[0.0966,0.1037,-0.7006,0.6993]}},
+       {"id":"snow-c-1-1","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.4938,0.0924,0.4135],"rotation":[0.145,0.1056,-0.5511,0.8149]}},
+       {"id":"snow-1-0-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7665,-0.0001,-0.0007],"rotation":[0.0611,0.1048,-0.6938,0.7098]}},
+       {"id":"snow-1-1-1","bone":"shoot-1","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.5919,-0.1206,0.1808],"rotation":[0.0486,0.0968,-0.7375,0.6666]}},
+       {"id":"snow-2-0-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.788,-0.0001,-0.0019],"rotation":[0.086,0.1064,-0.6885,0.7122]}},
+       {"id":"snow-2-1-1","bone":"shoot-2","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.5292,-0.1939,0.1545],"rotation":[0.0549,0.0925,-0.7864,0.6083]}},
+       {"id":"snow-3-0-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7446,0.0001,-0.0018],"rotation":[0.1253,0.0967,-0.6916,0.7047]}},
+       {"id":"snow-3-1-1","bone":"shoot-3","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.6217,0.083,0.1153],"rotation":[0.1503,0.0945,-0.6188,0.7652]}},
+       {"id":"snow-4-0-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7543,0.0002,-0.0008],"rotation":[0.1523,0.082,-0.7008,0.6921]}},
+       {"id":"snow-4-1-1","bone":"shoot-4","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.5096,0.1421,0.2313],"rotation":[0.1984,0.0692,-0.5787,0.788]}},
+       {"id":"snow-5-0-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.8012,0.0002,0.0007],"rotation":[0.1467,0.084,-0.7094,0.6842]}},
+       {"id":"snow-5-1-1","bone":"shoot-5","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.5042,0.027,-0.1707],"rotation":[0.1387,0.0853,-0.7313,0.6623]}},
+       {"id":"snow-6-0-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7457,0,0.002],"rotation":[0.1177,0.097,-0.7119,0.6855]}},
+       {"id":"snow-6-1-1","bone":"shoot-6","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.4613,0.0966,-0.2881],"rotation":[0.1172,0.097,-0.7135,0.684]}},
+       {"id":"snow-7-0-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7725,-0.0001,0.0018],"rotation":[0.0801,0.1047,-0.7062,0.6956]}},
+       {"id":"snow-7-1-1","bone":"shoot-7","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.5855,-0.1195,-0.2618],"rotation":[0.0521,0.0908,-0.7938,0.5991]}},
+       {"id":"snow-8-0-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.7279,-0.0001,0.0008],"rotation":[0.0577,0.1034,-0.7013,0.703]}},
+       {"id":"snow-8-1-1","bone":"shoot-8","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.0585,0.027,0.0495],"transform":{"translation":[0.6094,-0.1271,-0.0974],"rotation":[0.036,0.086,-0.7777,0.6217]}}
+      ]
+     },
+     "500": {
+      "body": [
+       {"id":"snow-crown","bone":"shoot-c","material":"rosemary-snow","role":"body","tone":0.96,"kind":"ellipsoid","radii":[0.2,0.1,0.2],"transform":{"translation":[0.761,0.0527,0],"rotation":[0.9998,0.0175,0,0]}}
+      ]
+     }
+    },
+    "decisions": {
+     "en": "1:50: a clump of 4 cm on every upper shoot end and a second in the needles of the leaders; 1:100: clumps of 6 cm; 1:200: one clump of 9 cm a shoot end; 1:500: one cap on the crown.",
+     "de": "1:50: ein Klumpen von 4 cm auf jedem oberen Triebende und ein zweiter in den Nadeln der Leittriebe; 1:100: Klumpen von 6 cm; 1:200: ein Klumpen von 9 cm je Triebende; 1:500: eine Haube auf der Krone."
+    }
+   }
+  ],
+  "stages": [
+   {
+    "stage": "winter-rest",
+    "title": {
+     "en": "Winter rest",
+     "de": "Winterruhe"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1
+     },
+     "flowers": {
+      "share": [
+       0.12,
+       0.1
+      ],
+      "size": 0.6,
+      "material": [
+       "rosemary-flower",
+       "rosemary-bud",
+       "rosemary-bud"
+      ]
+     }
+    },
+    "parts": {
+     "new-shoots": {
+      "share": [
+       0.05,
+       0
+      ],
+      "size": 0.6,
+      "material": "rosemary-leaf"
+     }
+    },
+    "notes": {
+     "en": "Dark green, stiff and flowerless; a few tiny grey buds sit in the axils.",
+     "de": "Dunkelgrün, steif und blütenlos; in den Achseln sitzen einige winzige graue Knospen."
+    }
+   },
+   {
+    "stage": "flowering",
+    "title": {
+     "en": "Main flowering",
+     "de": "Hauptblüte"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf",
+       "rosemary-leaf-bloom"
+      ]
+     },
+     "flowers": {
+      "share": [
+       0.1,
+       0.7,
+       1
+      ],
+      "size": [
+       0.6,
+       1,
+       1
+      ],
+      "material": [
+       "rosemary-bud",
+       "rosemary-flower",
+       "rosemary-flower"
+      ]
+     }
+    },
+    "parts": {},
+    "notes": {
+     "en": "Knot after knot opens pale blue in the needles until the upper shoots are studded with flowers.",
+     "de": "Knäuel um Knäuel öffnet sich hellblau in den Nadeln, bis die oberen Triebe von Blüten übersät sind."
+    }
+   },
+   {
+    "stage": "new-shoots",
+    "title": {
+     "en": "New shoots",
+     "de": "Neutrieb"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf-bloom",
+       "rosemary-leaf-flush"
+      ]
+     },
+     "flowers": {
+      "share": [
+       1,
+       0.5,
+       0.12
+      ],
+      "size": 1
+     }
+    },
+    "parts": {
+     "calyces": {
+      "share": [
+       0,
+       0.5,
+       1
+      ],
+      "size": [
+       0.7,
+       1
+      ]
+     },
+     "new-shoots": {
+      "share": [
+       0.3,
+       1,
+       1
+      ],
+      "size": [
+       0.5,
+       0.8,
+       1
+      ]
+     }
+    },
+    "notes": {
+     "en": "Soft light green ends push out of every shoot while the flowers drop and leave their calyces.",
+     "de": "Weiche hellgrüne Enden schieben aus jedem Trieb, während die Blüten fallen und ihre Kelche zurücklassen."
+    }
+   },
+   {
+    "stage": "nutlets",
+    "title": {
+     "en": "Seed calyces",
+     "de": "Fruchtkelche"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf-flush",
+       "rosemary-leaf"
+      ]
+     },
+     "flowers": {
+      "share": [
+       0.12,
+       0
+      ],
+      "size": 1
+     }
+    },
+    "parts": {
+     "calyces": {
+      "share": 1,
+      "size": 1
+     },
+     "new-shoots": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf-young",
+       "rosemary-leaf-flush",
+       "rosemary-leaf"
+      ]
+     }
+    },
+    "notes": {
+     "en": "The new growth matures to dark green; brown calyces with nutlets sit on the older shoot sections.",
+     "de": "Der Neutrieb reift dunkelgrün aus; braune Kelche mit Nüsschen sitzen an den älteren Triebteilen."
+    }
+   },
+   {
+    "stage": "summer-rest",
+    "title": {
+     "en": "Summer rest",
+     "de": "Sommerruhe"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf",
+       "rosemary-leaf-summer",
+       "rosemary-leaf-summer"
+      ]
+     },
+     "flowers": {
+      "share": 0,
+      "size": 1
+     }
+    },
+    "parts": {
+     "calyces": {
+      "share": [
+       1,
+       0.3
+      ],
+      "size": 1
+     },
+     "new-shoots": {
+      "share": 1,
+      "size": [
+       1,
+       0.9
+      ],
+      "material": [
+       "rosemary-leaf",
+       "rosemary-leaf-summer",
+       "rosemary-leaf-summer"
+      ]
+     },
+     "old-leaves": {
+      "share": [
+       0,
+       1,
+       1
+      ],
+      "size": 1
+     }
+    },
+    "notes": {
+     "en": "The leaves roll and turn grey-green, the shoots look duller and slimmer; old needles yellow low in the bush.",
+     "de": "Die Blätter rollen sich ein und werden graugrün, die Triebe wirken stumpfer und schmaler; unten im Strauch vergilben Altnadeln."
+    }
+   },
+   {
+    "stage": "autumn-flowering",
+    "title": {
+     "en": "Autumn flowering",
+     "de": "Herbstblüte"
+    },
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": [
+       "rosemary-leaf-summer",
+       "rosemary-leaf",
+       "rosemary-leaf"
+      ]
+     },
+     "flowers": {
+      "share": [
+       0,
+       0.3,
+       0.3,
+       0.12
+      ],
+      "size": [
+       0.6,
+       1,
+       1,
+       1
+      ],
+      "material": [
+       "rosemary-bud",
+       "rosemary-flower"
+      ]
+     }
+    },
+    "parts": {
+     "calyces": {
+      "share": [
+       0.3,
+       0
+      ],
+      "size": 1
+     },
+     "new-shoots": {
+      "share": [
+       1,
+       0.05
+      ],
+      "size": [
+       0.9,
+       0.6
+      ],
+      "material": [
+       "rosemary-leaf-summer",
+       "rosemary-leaf"
+      ]
+     },
+     "old-leaves": {
+      "share": [
+       1,
+       0
+      ],
+      "size": 1
+     }
+    },
+    "notes": {
+     "en": "Dark green again after the first rain; a sparse second flower, the old needles are shed.",
+     "de": "Nach dem ersten Regen wieder dunkelgrün; eine spärliche zweite Blüte, die Altnadeln fallen."
+    }
+   }
+  ],
+  "weather": {
+   "snow": {
+    "tissues": {
+     "flowers": {
+      "share": 0.5,
+      "size": 1
+     }
+    },
+    "parts": [
+     "snow"
+    ],
+    "notes": {
+     "en": "Wet snow lodges in the shoot ends and hides half of the flowers.",
+     "de": "Nassschnee setzt sich in die Triebenden und verdeckt die Hälfte der Blüten."
+    }
+   },
+   "drought": {
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "girth": 0.86,
+      "material": "rosemary-leaf-summer"
+     },
+     "flowers": {
+      "share": 0.4,
+      "size": 0.8,
+      "material": "rosemary-calyx"
+     }
+    },
+    "parts": [],
+    "looks": {
+     "new-shoots": {
+      "share": 1,
+      "size": 0.8,
+      "material": "rosemary-leaf-summer"
+     }
+    },
+    "notes": {
+     "en": "The leaves roll tight and grey, the shoots look thin; flowers dry on the shoot.",
+     "de": "Die Blätter rollen sich eng und grau ein, die Triebe wirken dünn; Blüten vertrocknen am Trieb."
+    }
+   },
+   "frost": {
+    "tissues": {
+     "foliage": {
+      "share": 1,
+      "size": 1,
+      "material": "rosemary-leaf-frost",
+      "tint": 0.25
+     },
+     "flowers": {
+      "share": 0.5,
+      "size": 0.8,
+      "material": "rosemary-leaf-frost"
+     }
+    },
+    "parts": [],
+    "looks": {
+     "new-shoots": {
+      "share": 1,
+      "size": 0.9,
+      "material": "rosemary-leaf-frost"
+     }
+    },
+    "notes": {
+     "en": "Hard frost bronzes the needles, browns the soft shoot ends and the open flowers.",
+     "de": "Strenger Frost bronziert die Nadeln, bräunt die weichen Triebenden und die offenen Blüten."
+    }
+   }
+  },
+  "swatches": {
+   "aquarell": {
+    "rosemary-leaf": "sap-green",
+    "rosemary-flower": "shadow-blue",
+    "rosemary-bark": "neutral-tint",
+    "rosemary-wood": "yellow-ochre",
+    "rosemary-leaf-young": "sap-green-pale",
+    "rosemary-leaf-bloom": "sap-green",
+    "rosemary-leaf-flush": "sap-green",
+    "rosemary-leaf-summer": "neutral-tint-pale",
+    "rosemary-leaf-old": "yellow-ochre",
+    "rosemary-leaf-frost": "burnt-sienna",
+    "rosemary-bud": "neutral-tint-pale",
+    "rosemary-calyx": "burnt-sienna",
+    "rosemary-snow": "paper"
+   },
+   "futuristic": {
+    "rosemary-leaf": "visor",
+    "rosemary-flower": "magenta",
+    "rosemary-bark": "hull",
+    "rosemary-wood": "hull-lift",
+    "rosemary-leaf-young": "holo",
+    "rosemary-leaf-bloom": "visor",
+    "rosemary-leaf-flush": "visor",
+    "rosemary-leaf-summer": "visor",
+    "rosemary-leaf-old": "hull-lift",
+    "rosemary-leaf-frost": "hull",
+    "rosemary-bud": "hull-lift",
+    "rosemary-calyx": "hull",
+    "rosemary-snow": "glow"
+   },
+   "goofy": {
+    "rosemary-leaf": "grass",
+    "rosemary-flower": "sky",
+    "rosemary-bark": "shade",
+    "rosemary-wood": "shade",
+    "rosemary-leaf-young": "grass",
+    "rosemary-leaf-bloom": "grass",
+    "rosemary-leaf-flush": "grass",
+    "rosemary-leaf-summer": "grass",
+    "rosemary-leaf-old": "sunflower",
+    "rosemary-leaf-frost": "shade",
+    "rosemary-bud": "cream",
+    "rosemary-calyx": "shade",
+    "rosemary-snow": "cream"
+   },
+   "manga": {
+    "rosemary-leaf": "black",
+    "rosemary-flower": "white",
+    "rosemary-bark": "black",
+    "rosemary-wood": "black",
+    "rosemary-leaf-young": "white",
+    "rosemary-leaf-bloom": "black",
+    "rosemary-leaf-flush": "black",
+    "rosemary-leaf-summer": "tone-dark",
+    "rosemary-leaf-old": "tone-light",
+    "rosemary-leaf-frost": "tone-dark",
+    "rosemary-bud": "tone-light",
+    "rosemary-calyx": "tone-dark",
+    "rosemary-snow": "white"
+   },
+   "retro": {
+    "rosemary-leaf": "teal-flat",
+    "rosemary-flower": "cream",
+    "rosemary-bark": "brown-black",
+    "rosemary-wood": "mustard-flat",
+    "rosemary-leaf-young": "mustard-flat",
+    "rosemary-leaf-bloom": "teal-flat",
+    "rosemary-leaf-flush": "teal-flat",
+    "rosemary-leaf-summer": "teal-flat",
+    "rosemary-leaf-old": "mustard-flat",
+    "rosemary-leaf-frost": "burnt-orange-flat",
+    "rosemary-bud": "cream",
+    "rosemary-calyx": "burnt-orange-flat",
+    "rosemary-snow": "cream"
+   }
+  }
+ }
+}

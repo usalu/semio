@@ -10,10 +10,19 @@ export function gestureEnterV1(keys: string): boolean {
   return keys.split(",").some(key => key.trim().toLowerCase() === "enter");
 }
 
-/** 🗝️ The gesture commands a window's app declares, in bar order: cancel, back, next and mirror by their action ids, done as whatever Enter is bound to. */
+const gestureBackspaceV1 = (keys: string): boolean => keys.split(",").some(key => key.trim().toLowerCase() === "backspace");
+
+/** 🧷️ Keeps the action and arguments associated with the gesture key. */
+export function gestureCommandBindingV1<T extends Readonly<{ keys: string; action: Readonly<{ action: string }> }>>(bindings: readonly T[], command: GestureCommandV1): T | undefined {
+  const matches = bindings.filter(binding => binding.action.action === command.actionId);
+  return command.id === "done" ? matches.find(binding => gestureEnterV1(binding.keys)) ?? matches[0] : command.id === "back" ? matches.find(binding => gestureBackspaceV1(binding.keys)) ?? matches[0] : matches[0];
+}
+
+/** 🗝️ The gesture commands a window's app declares, in bar order: cancel, next and mirror by their action ids, back and done by their declared gesture actions, otherwise by Backspace and Enter. */
 export function gestureCommandsOfActionsV1(app: Readonly<{ keybindings: readonly Readonly<{ keys: string; action: Readonly<{ action: string }> }>[]; actions: readonly Readonly<{ id: string; label: string }>[] }>): readonly GestureCommandV1[] {
-  const done = app.keybindings.find((binding) => gestureEnterV1(binding.keys) && app.actions.some(action => action.id === binding.action.action))?.action.action;
-  return ([["cancel", "canvasEscape"], ["back", "gestureBack"], ["next", "gestureNext"], ["mirror", "gestureMirror"], ["done", done]] as const).flatMap(([id, actionId]) => {
+  const done = app.actions.find(action => action.id === "canvasCommitDraft")?.id ?? app.keybindings.find((binding) => gestureEnterV1(binding.keys) && app.actions.some(action => action.id === binding.action.action))?.action.action;
+  const back = ["gestureBack", "canvasDraftBackspace"].find(id => app.actions.some(action => action.id === id)) ?? app.keybindings.find((binding) => gestureBackspaceV1(binding.keys) && app.actions.some(action => action.id === binding.action.action))?.action.action;
+  return ([["cancel", "canvasEscape"], ["back", back], ["next", "gestureNext"], ["mirror", "gestureMirror"], ["done", done]] as const).flatMap(([id, actionId]) => {
     const action = actionId === undefined ? undefined : app.actions.find((entry) => entry.id === actionId);
     return action ? [{ id, actionId: action.id, label: action.label }] : [];
   });

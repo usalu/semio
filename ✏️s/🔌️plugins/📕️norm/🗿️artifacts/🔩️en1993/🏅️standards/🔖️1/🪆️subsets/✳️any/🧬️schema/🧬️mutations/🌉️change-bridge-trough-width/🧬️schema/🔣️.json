@@ -31,6 +31,7 @@
     },
     "newTroughWidth": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Trough width between the deck welds",

@@ -1,0 +1,119 @@
+diff -ruN a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🧪️tests/🟦️.ts	2026-12-23 21:15:32
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🫧️blob-transfer/🧪️tests/🟦️.ts	2026-12-23 21:18:14
+@@ -3,10 +3,11 @@
+ import { describe, expect, test } from "bun:test";
+ import { blake3 } from "@noble/hashes/blake3.js";
+ import fixture from "../../../🔄️sync/🫧️blob-transfer/🧪️tests/🧫️fixtures/🔣️.json";
++import { contentBuilder } from "../../../../../../../🔨️modules/📦️content/🌳️tree/🟦️.ts";
+ import { EncodeJob, imageLink, unwrapBlob, type TileLink } from "../../../../../../../🔨️modules/🔲️pixels/🧱️tiles/🟦️.ts";
+ import { decodeClientFrame, decodeServerFrame, encodeClientFrame, encodeServerFrame } from "../../../../../../../🔨️modules/📡️replication/🚪️io/💾️binary/📡️wire/🟦️.ts";
+ import type { WireBlobReply, WireBlobRequest } from "../../../../../../../🔨️modules/📡️replication/🔖️sync-protocol/🟦️.ts";
+-import { BlobFetch, BlobTransferFault, BlobUpload } from "../🟦️.ts";
++import { BlobFetch, BlobTransferFault, BlobUpload, childLinks, referenceLineLinks, type BlobLink } from "../🟦️.ts";
+ 
+ type Blobs = Map<string, Uint8Array>;
+ const hex = (bytes: Uint8Array): string => Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+@@ -101,6 +102,102 @@
+   return "no fault";
+ };
+ 
++const rootAddress = (file: Uint8Array): string => (file.length <= 65_536 ? address(file) : address(Uint8Array.from(Array.from({ length: Math.ceil(file.length / 65_536) }, (_, at) => [...blake3(file.subarray(at * 65_536, (at + 1) * 65_536))]).flat())));
++
++async function byteFile(size: number): Promise<Readonly<{ file: Uint8Array; root: string; links: BlobLink[]; blobs: Blobs; leaves: string[] }>> {
++  const file = Uint8Array.from({ length: size }, (_, at) => at % 251), blobs: Blobs = new Map();
++  const builder = contentBuilder({ getBlob: async (hash) => blobs.get(hash), hasBlob: async (hash) => blobs.has(hash), putBlob: async (hash, bytes) => void blobs.set(hash, bytes.slice()) });
++  for (let at = 0; at < size; at += 65_536) await builder.push(file.subarray(at, at + 65_536));
++  const { hash } = await builder.finish("application/octet-stream", "file.bin");
++  const leaves = Array.from({ length: Math.ceil(size / 65_536) }, (_, at) => address(file.subarray(at * 65_536, (at + 1) * 65_536)));
++  return { file, root: hash, links: referenceLineLinks([`${hash}:${size}b`]), blobs, leaves };
++}
++
++const readFile = (links: readonly BlobLink[], local: Blobs): Uint8Array | undefined => {
++  const open = [...links], out: number[] = [];
++  while (open.length > 0) {
++    const link = open.shift()!, bytes = local.get(link.hash);
++    if (bytes === undefined) return undefined;
++    if ("holds" in link || link.kind === "chunk") out.push(...bytes);
++    else open.unshift(...childLinks(link, bytes));
++  }
++  return Uint8Array.from(out);
++};
++
++describe("byte file transfer", () => {
++  const cases = fixture.bytes;
++
++  test("a file named by a reference line round trips between two replicas, addressed as @noble/hashes addresses it", async () => {
++    for (const row of [cases, cases.single]) {
++      const { file, root, links, blobs } = await byteFile(row.size);
++      expect([root, rootAddress(file)]).toEqual([row.root, row.root]);
++      const hub = new Hub(), author = new BlobUpload(), reader = new BlobFetch(), received: Blobs = new Map();
++      author.add(links);
++      await upload(author, hub, blobs);
++      expect([...hub.held.keys()].sort()).toEqual([...blobs.keys()].sort());
++      reader.add(links);
++      await download(reader, hub, received);
++      expect(readFile(links, received)).toEqual(file);
++    }
++  });
++
++  test("an upload resumes, and a cancelled one sends the rest later", async () => {
++    const { links, blobs } = await byteFile(cases.size);
++    expect(blobs.size).toBe(cases.blobs);
++    for (const [loseAfter, expected] of [[undefined, cases.upload.cold], [cases.upload.resumed.connectionLostAfterPuts, cases.upload.resumed]] as const) {
++      const transfer = new BlobUpload(), hub = new Hub();
++      transfer.add(links);
++      await upload(transfer, hub, blobs, loseAfter);
++      expect([hub.puts, hub.held.size]).toEqual([expected.puts, blobs.size]);
++    }
++    const transfer = new BlobUpload(), hub = new Hub(), load = async (hash: string) => blobs.get(hash);
++    transfer.add(links);
++    while (hub.puts < cases.upload.cancelled.puts) {
++      for (const frame of await transfer.advance(load)) {
++        if (hub.puts === cases.upload.cancelled.puts) break;
++        for (const reply of hub.handle(frame)) transfer.receive(reply);
++      }
++    }
++    transfer.reset();
++    expect([transfer.complete, await transfer.advance(load)]).toEqual([true, []]);
++    const before = hub.puts;
++    transfer.add(links);
++    await upload(transfer, hub, blobs);
++    expect([hub.puts - before, hub.held.size]).toEqual([cases.upload.cancelled.remaining, blobs.size]);
++  });
++
++  test("a damaged or missing blob never reaches the hub", async () => {
++    const { links, root, blobs, leaves } = await byteFile(cases.size);
++    const damaged = (hash: string): Blobs => new Map(blobs).set(hash, blobs.get(hash)!.map((byte, at) => (at === 0 ? byte ^ 1 : byte)));
++    const without = new Map(blobs);
++    without.delete(leaves[cases.upload.missingLeaf.leaf]!);
++    for (const [local, expected] of [[without, cases.upload.missingLeaf], [damaged(leaves[cases.upload.damagedLeaf.leaf]!), cases.upload.damagedLeaf], [damaged(root), cases.upload.damagedNode]] as const) {
++      const transfer = new BlobUpload(), hub = new Hub();
++      transfer.add(links);
++      expect(await faultCode(upload(transfer, hub, local))).toBe(expected.code);
++      for (const [hash, bytes] of hub.held) expect(address(bytes)).toBe(hash);
++    }
++  });
++
++  test("a replica resumes, refuses damage and reports a missing leaf", async () => {
++    const { file, links, blobs, leaves } = await byteFile(cases.size), { download: expected } = cases;
++    for (const [loseAfter, row] of [[undefined, expected.cold], [expected.resumed.connectionLostAfterReplies, expected.resumed]] as const) {
++      const fetch = new BlobFetch(), local: Blobs = new Map();
++      fetch.add(links);
++      await download(fetch, new Hub(new Map(blobs)), local, loseAfter);
++      expect([local.size, readFile(links, local)]).toEqual([row.fetched, file]);
++    }
++    const refused = new BlobFetch();
++    refused.add(links);
++    expect(await faultCode(download(refused, new Hub(new Map(blobs)), new Map(), undefined, expected.corrupted.flippedReply))).toBe(expected.corrupted.code);
++    const held = new Map(blobs), fetch = new BlobFetch(), local: Blobs = new Map();
++    held.delete(leaves[expected.missingLeaf.leaf]!);
++    fetch.add(links);
++    await download(fetch, new Hub(held), local);
++    expect([local.size, fetch.absent, readFile(links, local)]).toEqual([expected.missingLeaf.fetched, expected.missingLeaf.absent, undefined]);
++  });
++});
++
+ describe("blob transfer", () => {
+   const { root, blobs } = image();
+ 

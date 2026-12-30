@@ -168,7 +168,7 @@ fn a_pointer_move_carries_the_suspending_modifier_to_the_session() {
         let mut session = admitted_session("shapeRect", "snap-move-flag");
         session.base = Some(base(&document));
         session.press(pointer("shapeRect", [200.0, 200.0])).unwrap();
-        let payload = crate::canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl, meta: false, space: false, shift: false, alt: false, x: 3.0, y: 500.0, width: 0.0, height: 0.0, samples: Vec::new() };
+        let payload = crate::canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl, meta: false, space: false, shift: false, alt: false, x: 3.0, y: 500.0, width: 0.0, height: 0.0, samples: Vec::new() };
         crate::canvas_pointer_move::handle(&payload, &view, &config, &mut session).unwrap();
         assert_eq!(session.tool.context().cursor, cursor);
     }

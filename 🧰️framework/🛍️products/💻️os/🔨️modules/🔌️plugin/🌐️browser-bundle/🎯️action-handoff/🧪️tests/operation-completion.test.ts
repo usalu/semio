@@ -1,3 +1,4 @@
+import {BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION} from "@semio-tech/framework/browser-bundle/action-handoff";
 import { expect, test } from "bun:test";
 import Ajv from "ajv";
 import { decodeBackboneWorkerRequest, decodeBackboneWorkerResponse, encodeBackboneWorkerRequest, encodeBackboneWorkerResponse } from "@semio-tech/framework/backbone";
@@ -11,7 +12,7 @@ const { kind: _kind, payload: _payload, ...owner } = fixture.request;
 const started = { operationId: "18446744073709551615", generation: "0" };
 const clientInstanceId = "2ed849c7-6e0c-44be-9acf-3b2dc555bbfa";
 const terminal = {
-  ...owner, appChannelVersion: 28, kind: "browser-actor-operation-completion", started,
+  ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, kind: "browser-actor-operation-completion", started,
 } satisfies BrowserActorOperationCompletionV1;
 
 test("operation completions have a closed schema and survive the Backbone wire", () => {
@@ -39,7 +40,7 @@ test("operation completions have a closed schema and survive the Backbone wire",
 function command(observeOperation = true) {
   let sent!: BrowserActorActionRequestV1;
   const mailbox = new BrowserActorActionMailboxV1(request => { sent = request; });
-  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
+  const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION }, fixture.actionInvocation, fixture.commandViewState, observeOperation);
   const response = { ...fixture.acknowledged, commit: null, actionSequence: sent.actionSequence, started };
   return { mailbox, sent, admitted, response, event: { ...terminal, actionSequence: sent.actionSequence } };
 }
@@ -104,7 +105,7 @@ test("a terminal must match both operation and generation and cannot outlive its
 test("completion capacity refuses fresh work before send and preserves all admitted terminals", async () => {
   const sent: BrowserActorActionRequestV1[] = [];
   const mailbox = new BrowserActorActionMailboxV1(request => sent.push(request));
-  const dispatch = (observe = true) => mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, observe);
+  const dispatch = (observe = true) => mailbox.dispatchCommand({ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION }, fixture.actionInvocation, fixture.commandViewState, observe);
   let oldest: Awaited<ReturnType<typeof dispatch>> | undefined;
   let latest: Awaited<ReturnType<typeof dispatch>> | undefined;
   const received: BrowserActorOperationCompletionV1[] = [];
@@ -151,7 +152,7 @@ test("publication acknowledgement belongs to the exact observed result and is po
   const mailbox = new BrowserActorActionMailboxV1(request => { sent = request; }, 30_000, 32, undefined,
     (receipt) => { receipts.push(receipt); return true; });
   try {
-    const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState, false, true);
+    const admitted = mailbox.dispatchCommand({ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION }, fixture.actionInvocation, fixture.commandViewState, false, true);
     void admitted.catch(() => {});
     expect(sent.publicationReceipt).toBe(true);
     expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.actionSequence })).toBe(true);
@@ -159,9 +160,9 @@ test("publication acknowledgement belongs to the exact observed result and is po
     expect(mailbox.acknowledgePublication({ ...result }, "applied")).toBe(false);
     expect(mailbox.acknowledgePublication(result, "unavailable")).toBe(true);
     expect(mailbox.acknowledgePublication(result, "applied")).toBe(false);
-    expect(receipts).toEqual([{ ...owner, appChannelVersion: 28, actionSequence: sent.actionSequence, kind: "browser-actor-publication-receipt", status: "unavailable" }]);
+    expect(receipts).toEqual([{ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION, actionSequence: sent.actionSequence, kind: "browser-actor-publication-receipt", status: "unavailable" }]);
 
-    const plain = mailbox.dispatchCommand({ ...owner, appChannelVersion: 28 }, fixture.actionInvocation, fixture.commandViewState);
+    const plain = mailbox.dispatchCommand({ ...owner, appChannelVersion: BROWSER_ACTOR_ACTION_APP_CHANNEL_VERSION }, fixture.actionInvocation, fixture.commandViewState);
     expect(sent.publicationReceipt).toBeUndefined();
     expect(mailbox.settle({ ...fixture.acknowledged, actionSequence: sent.actionSequence })).toBe(true);
     expect(mailbox.acknowledgePublication(await plain, "applied")).toBe(false);

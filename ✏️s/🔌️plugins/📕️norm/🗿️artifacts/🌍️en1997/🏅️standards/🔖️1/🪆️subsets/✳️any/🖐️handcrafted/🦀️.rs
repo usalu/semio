@@ -5,13 +5,15 @@
 use semio_framework_value::{DslValue, ToValue};
 use semio_plugin::{BuiltNode, TreeWindows, UiAssemblyResult, WindowKindDefinition};
 use semio_s_artifact_norm_en1997_model::En1997Snapshot;
-use semio_s_plugin_norm_app_surface::{blocks, pane_column, pane_row, pane_tabs, pane_window, NormFieldMetaFn, SignatureContext, Workspace, WorkspaceMode};
-use semio_s_plugin_norm_compliance::{CheckReport, UnitSystem};
+use semio_s_plugin_norm_app_surface::{blocks, get_value_at_path, pane_column, pane_row, pane_tabs, pane_window, signature_entry, signature_field_rows, signature_status_row, status_glyph_text, ui_error, NormFieldMetaFn, SignatureContext, Workspace, WorkspaceMode, OPEN_OVERVIEW_ROWS};
+use semio_s_plugin_norm_compliance::{CheckReport, CheckResult, UnitSystem};
 use semio_s_plugin_norm_structural_scene::Diagram2d;
 use semio_ui_locale::{Locale, LocalizedLabel};
 
 #[path = "🎯️design-approach/🦀️.rs"]
 pub mod design_approach;
+#[path = "🕳️empty-fields/🦀️.rs"]
+pub mod empty_fields;
 #[path = "🦶️footing/🦀️.rs"]
 pub mod footing;
 #[path = "🧱️retaining-wall/🦀️.rs"]
@@ -100,15 +102,43 @@ impl<'a> Cx<'a> {
         semio_s_plugin_norm_app_surface::chrome(en, de, self.locale)
     }
 
-    /// 🧭️ The signature context over the document tree.
-    pub fn signature<'t>(&self, tree: &'t DslValue) -> SignatureContext<'t> {
-        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering }
+    /// 🧭️ The signature context over the document tree and the tree windows of the body.
+    pub fn signature<'t>(&self, tree: &'t DslValue, windows: &'t TreeWindows<'t>) -> SignatureContext<'t> {
+        SignatureContext { tree, controller: self.controller, meta_fn: self.meta_fn, locale: self.locale, system: UnitSystem::Engineering, windows }
     }
+}
+
+/// 🚦️ The checks of the entity `id` in the order of [`CheckResult::verdict_cmp`], the governing one first.
+pub fn governing_first<'r>(report: &'r CheckReport, id: &str) -> Vec<&'r CheckResult> {
+    let mut checks: Vec<&CheckResult> = report.checks.iter().filter(|check| check.subject.entity_id == id).collect();
+    checks.sort_by(|a, b| b.verdict_cmp(a));
+    checks
+}
+
+/// 🚦️ Every check of the entity `id` as a scrolling list, the governing one first; the title names their number and the worst status, so a closed list hides no failure.
+fn check_list(cx: &Cx<'_>, sig: &SignatureContext<'_>, base: &str, id: &str) -> UiAssemblyResult<BuiltNode> {
+    let checks = governing_first(cx.report, id);
+    let worst = checks.first().map(|check| format!(" · {}", status_glyph_text(check.status, cx.locale))).unwrap_or_default();
+    let title = cx.say(&format!("Checks ({}){worst}", checks.len()), &format!("Nachweise ({}){worst}", checks.len()));
+    signature_entry(sig.windows, &format!("{base}.checks.{id}"), title, checks.len() <= OPEN_OVERVIEW_ROWS, checks.len(), |index| {
+        let check = checks[index];
+        signature_status_row(format!("{base}.check.{id}.{index}"), check.title.resolve(&cx.locale), check.status, Some(check.utilization), cx.locale)
+    })
+}
+
+/// 🧾️ The paths of `fields` of the row at `row` that the tree of the window holds.
+fn held_paths(sig: &SignatureContext<'_>, row: &str, fields: &[&str]) -> Vec<String> {
+    fields.iter().map(|field| format!("{row}.{field}")).filter(|path| get_value_at_path(sig.tree, path).is_ok()).collect()
+}
+
+/// 🎛️ The control row of the one field at `path`.
+fn field_row(base: &str, sig: &SignatureContext<'_>, path: &String) -> UiAssemblyResult<BuiltNode> {
+    signature_field_rows(base, sig, std::slice::from_ref(path))?.pop().ok_or_else(|| ui_error("ui.node.child"))
 }
 
 /// 🪟️ The body of the signature window `body_key`, or `None` for a key that is no signature window of this standard.
 pub fn render(cx: &Cx<'_>, body_key_of_window: &str, windows: &TreeWindows<'_>) -> Option<UiAssemblyResult<BuiltNode>> {
-    let tree = cx.document.to_value();
+    let tree = empty_fields::sheet_tree(cx.document.to_value());
     match body_key_of_window {
         key if key == blocks::body_key(VARIANT, false, ROLE_SOIL_PROFILE) => Some(soil_profile::render(cx, &tree, key, windows)),
         key if key == blocks::body_key(VARIANT, false, ROLE_FOOTING) => Some(footing::render(cx, &tree, key, windows)),

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "copy-fresh-donor-A-target-B",
+    "action": "begin-copy",
+    "instance": 7,
+    "live": 7,
+    "existing": false,
+    "refused": true
+  },
+  {
+    "id": "copy-even-with-active-restore",
+    "action": "begin-copy",
+    "instance": 7,
+    "live": 7,
+    "existing": true,
+    "refused": true
+  },
+  {
+    "id": "copy-stale-instance",
+    "action": "begin-copy",
+    "instance": 8,
+    "live": 7,
+    "existing": false,
+    "refused": true
+  },
+  {
+    "id": "restore-other-instance",
+    "action": "begin",
+    "instance": 8,
+    "live": 7,
+    "existing": false,
+    "refused": true
+  },
+  {
+    "id": "restore-matched-continues",
+    "action": "begin",
+    "instance": 7,
+    "live": 7,
+    "existing": false,
+    "refused": false
+  },
+  {
+    "id": "continuation-matched-continues",
+    "action": "page",
+    "instance": 7,
+    "live": 7,
+    "existing": true,
+    "refused": false
+  }
+]

@@ -1,0 +1,18 @@
+{
+  "description": "Proposed state-machine acceptance vectors; offsets denote acknowledged byte frontiers. Payloads are symbolic and expand to their specified byte count.",
+  "archiveMaximumBytes": 83886080,
+  "pageMaximumBytes": 4096,
+  "observedReconstruction": { "encodedBytes": 8764628, "parentPackBytes": 667, "parentHistoryBytes": 8763953, "members": 0, "currentDocumentLimitBytes": 8388576, "firstGuardExcessBytes": 376044 },
+  "cases": [
+    { "name": "memberless archive crosses generic command ceiling", "extent": 8388609, "members": 0, "steps": ["begin", "ordered-pages", "finish", "publish", "ready", "acknowledge"], "expect": "restored-exactly" },
+    { "name": "member archive is not silently stripped", "extent": 8388609, "members": 1, "steps": ["begin", "ordered-pages", "finish"], "expect": "refused-with-previous-document-intact" },
+    { "name": "page beyond grant", "extent": 8192, "pageBytes": 4097, "expect": "refused-with-frontier-unchanged" },
+    { "name": "page starts after frontier", "extent": 8192, "frontier": 4096, "offset": 4097, "pageBytes": 1, "expect": "refused-with-frontier-unchanged" },
+    { "name": "stale lifetime", "extent": 8192, "steps": ["begin", "lifetime-changes", "page"], "expect": "refused-with-previous-document-intact" },
+    { "name": "digest mismatch", "extent": 8192, "steps": ["begin", "ordered-pages", "finish-with-wrong-digest"], "expect": "refused-with-previous-document-intact" },
+    { "name": "cancel before publish", "extent": 8192, "steps": ["begin", "one-page", "cancel", "acknowledge"], "expect": "cancelled-with-previous-document-intact" },
+    { "name": "cancel after publish", "extent": 8192, "steps": ["begin", "ordered-pages", "finish", "publish", "cancel", "terminal", "acknowledge"], "expect": "terminal-reports-published-or-rolled-back" },
+    { "name": "exceeds archive authority", "extent": 83886081, "steps": ["begin"], "expect": "refused-with-previous-document-intact" },
+    { "name": "read changes during capture", "steps": ["read-begin", "one-page", "revision-changes", "next-page"], "expect": "refused-with-no-partial-save" }
+  ]
+}

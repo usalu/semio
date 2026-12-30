@@ -1,0 +1,163 @@
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts	2026-12-20 20:28:44
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🔁️loop/🟦️.ts	2026-12-23 20:17:30
+@@ -1,5 +1,6 @@
+ import {wardenLocaleV1 as wardenLocale,wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
+ export {wardenProcessStartV1,wardenProcessStoppedV1,hostWardenDirectoryV1} from "../📖️process/🟦️.ts";
++import {ownsObservedTreeV1} from "../../📏️decision/👁️observation/🟦️.ts";
+ import { publishWardenPauseV1,publishWardenPauseWithRetryV1,retireWardenPauseV1,WARDEN_PAUSE_DIRECTORY_V1 } from "../⏸️pause/🟦️.ts";
+ import {execFile,spawn,spawnSync} from "node:child_process";
+ import {createHash} from "node:crypto";
+@@ -204,7 +205,8 @@
+    const row=diskGrant&&isHostCapacityV1("GrantLadder",ladder)?mergeHostGrantLadderV1(diskGrant,ladder as HostGrantLadderV1):diskGrant;
+    const stats=charge!==undefined&&row?.retainReservation===true&&row.footprintUnknown!==true?readJson(join(folder,value.id+".stats")):undefined;
+    const charged=charge!==undefined&&row?.retainReservation===true?chargedHostMegabytesV1(charge.policy,isHostCapacityV1("GrantStats",stats)?{...row,...stats as object}:row,charge.nowMs):value.reservedMegabytes;
+-   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
++   const tree=diskGrant===undefined?undefined:(readJson(join(folder,value.id+".stats")) as {observedTree?:HostGrantV1["observedTree"]}|undefined)?.observedTree??diskGrant.observedTree;
++   found.push({id:value.id,pid:value.pid as number,reservedMegabytes:Math.floor(charged),...tree!==undefined&&diskGrant!==undefined&&ownsObservedTreeV1(diskGrant,tree)?{observesTree:true as const}:{},...typeof value.startMs==="number"?{startMs:value.startMs}:{},...typeof value.label==="string"?{label:value.label}:{},...value.operation==="interactive-service"&&value.priority==="interactive"&&value.retainReservation===true&&diskGrant!==undefined?{interactiveService:true,serviceMegabytes:value.reservedMegabytes}:{},...row?.priority==="speculative"?{speculative:true}:{},...value.operation==="cargo-growth"&&typeof value.label==="string"&&value.label.startsWith("unit-growth:")?{parentId:value.label.slice(12)}:{}});
+   }
+  }}catch{}
+  return found;
+@@ -416,6 +418,16 @@
+  return owner.pid>0&&owner.startMs>0&&owner.bootAtMs>0&&grant.pid===owner.pid&&grant.startMs===owner.startMs&&grant.bootAtMs===owner.bootAtMs&&grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined;
+ }
+ 
++/** ⚖️ What a claim for one exact process birth meets in the ledger: `covered` when an explicit live grant of that birth stands, `granted` when the warden already holds enough for it, `refused` when it holds too little or a row of that process cannot be verified, and `new` when nothing of that birth is booked (another birth or boot, a lent row).
++ * @see ../🧪️tests/🛡️grant-covers-life/📐️adoption.json */
++export function wardenAdoptionDispositionV1(owner:Readonly<{pid:number;startMs:number;bootAtMs:number}>,rows:readonly Pick<HostGrantV1,"pid"|"startMs"|"bootAtMs"|"operation"|"reservedMegabytes"|"lentSinceMs"|"foreign">[],megabytes:number):"new"|"covered"|"granted"|"refused"{
++ const own=rows.filter(row=>row.pid===owner.pid);
++ if(own.some(row=>row.foreign!==undefined))return"refused";
++ if(own.some(row=>explicitGrantCoversWardenV1(owner,row)))return"covered";
++ const held=own.filter(row=>row.operation==="unadmitted-run"&&row.startMs===owner.startMs&&row.bootAtMs===owner.bootAtMs&&row.lentSinceMs===undefined);
++ return held.length===0?"new":held.some(row=>row.reservedMegabytes>=megabytes)?"granted":"refused";
++}
++
+ const UNADMITTED_HOLDS_V1=new Map<string,AbortController>();
+ /** 🕊️ Gives back the grant the warden booked for a tree (`admitUnadmittedTreeV1`) while its process still lives: the hold ends and the grant file goes, as when the process dies. False when the warden holds none for that process birth.
+  * @see ../🟦️.ts `idleOrphanWardenRootsV1` */
+@@ -437,7 +449,7 @@
+   UNADMITTED_HOLDS_V1.set(holdKey,controller);
+   const forget=()=>{if(UNADMITTED_HOLDS_V1.get(holdKey)===controller)UNADMITTED_HOLDS_V1.delete(holdKey);};
+   const result=await gate.tryHoldHostCapacityV1({directory,policy:options.hostPolicy,pid:request.pid,holder:{startMs,read},...options.sample===undefined?{}:{sample:options.sample},control:{signal:controller.signal,remainingMilliseconds:()=>null,publish:()=>undefined,yieldContinuation:async()=>undefined},warden:()=>readHostWardenStateV1(directory),
+-   review:(host,grants)=>{if(read()!==startMs)return"queue-order";const bootAtMs=readDarwinBootTimeV1(),exactStart=readDarwinProcessStartV1(request.pid);const owner=bootAtMs===undefined||exactStart!==startMs?undefined:{pid:request.pid,startMs,bootAtMs};if(owner!==undefined&&grants.some(row=>explicitGrantCoversWardenV1(owner,row))){covered=true;return"queue-order";}const held=grants.find(row=>row.operation==="unadmitted-run"&&row.pid===request.pid&&row.startMs===startMs&&row.lentSinceMs===undefined);if(held===undefined)return{host,grants};reused=held.reservedMegabytes>=request.megabytes;return"queue-order";},
++   review:(host,grants)=>{if(read()!==startMs)return"queue-order";const bootAtMs=readDarwinBootTimeV1(),exactStart=readDarwinProcessStartV1(request.pid);const owner=bootAtMs===undefined||exactStart!==startMs?undefined:{pid:request.pid,startMs,bootAtMs};if(owner!==undefined){const verdict=wardenAdoptionDispositionV1(owner,grants,request.megabytes);covered=verdict==="covered";reused=verdict==="granted";return verdict==="new"?{host,grants}:"queue-order";}const held=grants.find(row=>row.operation==="unadmitted-run"&&row.pid===request.pid&&row.startMs===startMs&&row.lentSinceMs===undefined);if(held===undefined)return{host,grants};reused=held.reservedMegabytes>=request.megabytes;return"queue-order";},
+    request:{id:gate.newHostCapacityIdV1(),operation:"unadmitted-run",priority:"lent",minimumJobs:1,preferredJobs:1,fixedMegabytes:request.megabytes,perJobMegabytes:0,cpuPerJob:1,retainReservation:true,label:request.label.replace(/\p{Cc}/gu," ").slice(0,120)||request.kind}},
+    async()=>{for(;;){const current=read();if(current!=="unknown"&&current!==startMs){controller.abort();return;}await sleep(POLICY.respawnPollMilliseconds);}});
+   if(!result.admit){forget();return covered?"covered":reused?"granted":"refused";}
+@@ -683,9 +695,9 @@
+   return list.map(subject=>flags.has(subject.id)?{...subject,unadmitted:flags.get(subject.id)!}:subject);
+  };
+  const growthClaims=new Map<string,{atMs:number;running:boolean}>();
+- const growClaims=(rows:readonly HostWardenRowV1[],list:readonly HostWardenSubjectV1[],now:number):void=>{
++ const growClaims=(rows:readonly HostWardenRowV1[],list:readonly HostWardenSubjectV1[],grants:readonly HostWardenGrantV1[],now:number):void=>{
+   if(ports.admit===undefined||mode()!=="enforce")return;
+-  const wanted=claimGrowthWardenV1(policy,rows,list),ids=new Set(wanted.map(entry=>entry.subject.id));
++  const wanted=claimGrowthWardenV1(policy,rows,list,grants,now),ids=new Set(wanted.map(entry=>entry.subject.id));
+   for(const id of[...growthClaims.keys()])if(!ids.has(id)&&!growthClaims.get(id)!.running)growthClaims.delete(id);
+   for(const{subject,megabytes}of wanted){
+    const known=growthClaims.get(subject.id);
+@@ -771,7 +783,7 @@
+      const kilobytes=members.reduce((sum,row)=>sum+row.nonresidentKilobytes!,0);
+      return {...subject,nonresidentMegabytes:Math.ceil(kilobytes/1024)};
+     });
+-    accountCpu(owned,now);growClaims(rows,subjects,now);
++    accountCpu(owned,now);growClaims(rows,subjects,listed,now);
+     const ids=new Set(subjects.map(subject=>subject.id));
+     nearCeiling=subjects.some(subject=>subject.ceiling!==undefined&&subject.megabytes*10000>=subject.ceiling.megabytes*policy.ceilingNearBasisPoints);
+     for(const subject of subjects){if(subject.suspended){if(!since.has(subject.id))since.set(subject.id,suspended.get(subject.id)?.sinceMs??now);}else since.delete(subject.id);}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts	2026-12-21 19:54:28
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🟦️.ts	2026-12-23 20:17:30
+@@ -520,7 +520,7 @@
+ }
+ 
+ /** 🎟️ One live grant of the capacity gate: its process, reserved megabytes and, for a supplementary growth, the parent grant id. */
+-export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean}>;
++export type HostWardenGrantV1=Readonly<{id:string;pid:number;reservedMegabytes:number;observesTree?:true;label?:string;startMs?:number;parentId?:string;interactiveService?:boolean;serviceMegabytes?:number;speculative?:boolean}>;
+ 
+ /** 🛟️ Gives every live grant that books memory a subject (a grant whose charge decayed to 0 MB, an idle holder that observed nothing for a long time, books nothing: its holder is no subject and never runs above its grant), so a grant is enforced whatever its process runs: a subject at the pid of a grant carries the sum of the reservations booked on it; a subject of a kind with `ownGrant` (a stage child that asks the gate for a grant of its own) never shelters below its ancestor: while its own request is pending or unbooked it is judged against the `ownGrant` megabytes of its kind and never counted into the grant of its root; any other subject without a grant of its own below a granted process carries the reservation of its nearest granted ancestor, so a kind cap never cancels work its owner booked memory for (the whole tree stays bounded by the `granted` subject of that ancestor); a separately booked child carries its own reservation; a grant whose pid is no subject (a test runner, a shell, an editor job started by the owner; never infrastructure: a process the `Never` or `Services` patterns name, such as the replica daemon, holds its grant and stays unsignalled) becomes the subject `granted` of its process tree (everything below the pid, including other subjects, except the trees of descendants that hold a grant of their own: those are booked against their own grant, never twice), which the danger cancel takes after every other candidate (`lastResort`). A supplementary growth linked to a live ancestor grant adds the ancestor reservation to the child and its own reservation to the parent tree; unrelated grants remain independent. A grant whose pid is not in the table, or whose start time (`startMs`, tolerance `startToleranceMilliseconds`) is another process, is ignored. Pure.
+  * @see ./🧬️schema/🔣️.json (`grantOverMinimumMegabytes`, `grantOverBasisPoints`) */
+@@ -642,11 +642,12 @@
+  return found.sort((left,right)=>left.subject.pid-right.subject.pid);
+ }
+ 
+-/** 🌱️ The additional claims a running tree needs because it grew beyond what its grants book: a subject with a booked grant (`grantMegabytes`) that holds at least `claimGrowthMinimumMegabytes` and `claimGrowthMarginBasisPoints` more than that, and has no ancestor that is such a subject itself (the claim of the topmost grower covers the tree), gets one claim for the difference plus `claimGrowthHeadroomBasisPoints` of what it holds, rounded up to `claimGrowthStepMegabytes`. A claim that the gate cannot carry leaves the subject above its grant, where the victim tiers rank it first, so growth is held in the queue of the gate and is never silently outgrown. Pure, sorted by pid.
++/** 🌱️ The additional claims a running tree needs because it grew beyond what its grants book: a subject with a booked grant (`grantMegabytes`) that holds at least `claimGrowthMinimumMegabytes` and `claimGrowthMarginBasisPoints` more than that, and has no ancestor that is such a subject itself (the claim of the topmost grower covers the tree), gets one claim for the difference plus `claimGrowthHeadroomBasisPoints` of what it holds, rounded up to `claimGrowthStepMegabytes`. A subject below the holder of a grant whose heartbeat observes its whole process tree claims nothing: the gate charges that grant the larger of its booking and that tree, so a claim would charge the same memory twice (a service keeps the claim, its heartbeat leaves the attached workers out). A claim that the gate cannot carry leaves the subject above its grant, where the victim tiers rank it first, so growth is held in the queue of the gate and is never silently outgrown. Pure, sorted by pid.
+  * @see ./🧬️schema/🔣️.json (`claimGrowthMinimumMegabytes`), ./🧪️tests/🌱️claim-growth/🟦️.ts */
+-export function claimGrowthWardenV1(policy:HostWardenPolicyV1,rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[]):readonly Readonly<{subject:HostWardenSubjectV1;megabytes:number}>[]{
++export function claimGrowthWardenV1(policy:HostWardenPolicyV1,rows:readonly HostWardenRowV1[],subjects:readonly HostWardenSubjectV1[],grants:readonly Pick<HostWardenGrantV1,"pid"|"observesTree"|"interactiveService"|"startMs">[]=[],nowMs?:number):readonly Readonly<{subject:HostWardenSubjectV1;megabytes:number}>[]{
+  const over=subjects.filter(subject=>subject.grantMegabytes!==undefined&&subject.canCancel&&!subject.suspended&&subject.megabytes-subject.grantMegabytes>=policy.claimGrowthMinimumMegabytes&&subject.megabytes*10000>subject.grantMegabytes*(10000+policy.claimGrowthMarginBasisPoints)),pids=new Set(over.map(subject=>subject.pid)),byPid=new Map(rows.map(row=>[row.pid,row] as const));
+- return over.filter(subject=>{const seen=new Set<number>([subject.pid]);for(let at=byPid.get(byPid.get(subject.pid)?.parent??0);at!==undefined&&at.pid>1&&!seen.has(at.pid)&&seen.size<256;at=byPid.get(at.parent)){if(pids.has(at.pid))return false;seen.add(at.pid);}return true;}).sort((left,right)=>left.pid-right.pid).map(subject=>({subject,megabytes:Math.ceil((subject.megabytes-subject.grantMegabytes!+Math.ceil(subject.megabytes*policy.claimGrowthHeadroomBasisPoints/10000))/policy.claimGrowthStepMegabytes)*policy.claimGrowthStepMegabytes}));
++ const covering=new Set(grants.filter(grant=>grant.observesTree===true&&grant.interactiveService!==true&&(nowMs===undefined||grant.startMs!==undefined&&Math.abs(nowMs-(byPid.get(grant.pid)?.elapsedSeconds??0)*1000-grant.startMs)<=5000)).map(grant=>grant.pid));
++ return over.filter(subject=>{const seen=new Set<number>([subject.pid]);for(let at=byPid.get(byPid.get(subject.pid)?.parent??0);at!==undefined&&at.pid>1&&!seen.has(at.pid)&&seen.size<256;at=byPid.get(at.parent)){if(pids.has(at.pid)||covering.has(at.pid))return false;seen.add(at.pid);}return true;}).sort((left,right)=>left.pid-right.pid).map(subject=>({subject,megabytes:Math.ceil((subject.megabytes-subject.grantMegabytes!+Math.ceil(subject.megabytes*policy.claimGrowthHeadroomBasisPoints/10000))/policy.claimGrowthStepMegabytes)*policy.claimGrowthStepMegabytes}));
+ }
+ 
+ /** 🌐️ What every process outside the subjects holds, whoever started it (the desktop app and its git, browsers, editors, shells): the memory the kernel charges them (the footprint where it could be read, the resident set otherwise) as the sum, their count and how many of them hold at least `heavyMegabytes` on their own. The memory of the pids in `exclude` (the warden and the process of its tests) and the init process are left out. Admission counts the sum against the floor; the warden does not end while a heavy one runs. Pure.
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🌱️claim-growth/🔣️.json	2026-12-20 08:48:44
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🌱️claim-growth/🔣️.json	2026-12-23 20:17:30
+@@ -8,6 +8,10 @@
+   {"name": "no grant means the unadmitted path, not growth", "subjects": [{"pid": 20, "megabytes": 4000}], "claims": []},
+   {"name": "a suspended subject is not grown", "subjects": [{"pid": 20, "megabytes": 4000, "grantMegabytes": 1024, "suspended": true}], "claims": []},
+   {"name": "the topmost grower claims for its tree", "subjects": [{"pid": 10, "megabytes": 3000, "grantMegabytes": 1024}, {"pid": 12, "megabytes": 2000, "grantMegabytes": 1024}], "claims": [{"pid": 10, "megabytes": 2304}]},
+-  {"name": "siblings claim separately, by pid", "subjects": [{"pid": 20, "megabytes": 2000, "grantMegabytes": 1024}, {"pid": 11, "megabytes": 1500, "grantMegabytes": 1024}], "claims": [{"pid": 11, "megabytes": 768}, {"pid": 20, "megabytes": 1280}]}
++  {"name": "siblings claim separately, by pid", "subjects": [{"pid": 20, "megabytes": 2000, "grantMegabytes": 1024}, {"pid": 11, "megabytes": 1500, "grantMegabytes": 1024}], "claims": [{"pid": 11, "megabytes": 768}, {"pid": 20, "megabytes": 1280}]},
++  {"name": "describe8 of 2026-12-23: a nested build above the lowered charge of its run, whose heartbeat already counts it, claims nothing", "grants": [{"pid": 10, "observesTree": true}], "subjects": [{"pid": 12, "megabytes": 3041, "grantMegabytes": 1700}], "claims": []},
++  {"name": "a covering grant leaves an unrelated tree its claim", "grants": [{"pid": 10, "observesTree": true}], "subjects": [{"pid": 20, "megabytes": 2426, "grantMegabytes": 1024}], "claims": [{"pid": 20, "megabytes": 1792}]},
++  {"name": "a grant that observes nothing covers nothing", "grants": [{"pid": 10}], "subjects": [{"pid": 12, "megabytes": 2426, "grantMegabytes": 1024}], "claims": [{"pid": 12, "megabytes": 1792}]},
++  {"name": "a service leaves its attached workers out of its heartbeat, so they still claim", "grants": [{"pid": 10, "observesTree": true, "interactiveService": true}], "subjects": [{"pid": 12, "megabytes": 2426, "grantMegabytes": 1024}], "claims": [{"pid": 12, "megabytes": 1792}]}
+  ]
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🌱️claim-growth/🟦️.ts	2026-12-20 08:48:45
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧪️tests/🌱️claim-growth/🟦️.ts	2026-12-23 20:17:30
+@@ -7,5 +7,5 @@
+ 
+ test("a running tree that outgrows its grants is claimed for the difference by the topmost grower",()=>{
+  const rows=fixture.rows.map(row);
+- for(const entry of fixture.cases)expect(claimGrowthWardenV1(fixture.policy as unknown as HostWardenPolicyV1,rows,entry.subjects.map(item=>subject(item as never))).map(claim=>({pid:claim.subject.pid,megabytes:claim.megabytes})),entry.name).toEqual(entry.claims);
++ for(const entry of fixture.cases)expect(claimGrowthWardenV1(fixture.policy as unknown as HostWardenPolicyV1,rows,entry.subjects.map(item=>subject(item as never)),("grants" in entry?entry.grants:[]) as never).map(claim=>({pid:claim.subject.pid,megabytes:claim.megabytes})),entry.name).toEqual(entry.claims);
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json	2026-12-21 19:54:29
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🛡️warden/🧬️schema/🔣️.json	2026-12-23 20:17:30
+@@ -630,7 +630,6 @@
+         "../🌊️pressure/🟦️.ts",
+         "../📸️pressure-checkpoint/🟦️.ts",
+         "../📣️notice/🟦️.ts",
+-        "../📓️alarms/🟦️.ts",
+         "../../../../📥️capture/📄️lines/🟦️.ts",
+         "../🤝️recovery/🟦️.ts",
+         "../../../../🔒️leases/📁️physical/🟦️.ts",
+@@ -650,7 +649,6 @@
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🧬️schema/🔣️.json",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🎛️controller/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🟦️.ts",
+-        "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/🔌️real/🗂️directory-count/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌡️host-capacity/🧹️disk-watermark/📬️relief/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🔣️policy.json",
+     "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/🦀️cargo/🗃️unit-cache/🧹️gc/🟦️.ts",
+@@ -669,7 +667,6 @@
+         "../../../../📖️texts/🟦️.ts",
+         "../../../../../🧬️schema/✅️validator/📦️packages/🟦️typescript/🟦️.ts",
+         "../../../../🔖️identity/🟦️.ts",
+-        "../../../../🔖️identity/🐧️linux/🟦️.ts",
+         "../../../../🔖️identity/🧬️schema/🔣️.json",
+         "../../../../🔖️identity/🫀️pid-existence/🟦️.ts",
+         "../../🎫️gate/📖️status/🟦️.ts",
+@@ -679,6 +676,7 @@
+         "../../🧺️unmanaged/🟦️.ts",
+         "../../🎫️gate/📋️contract/🟦️.ts",
+         "../../../../../⏳️async/📦️packages/🟦️typescript/🔔️event-wait/🟦️.ts",
++        "../../📏️decision/👁️observation/🟦️.ts",
+         "../../🎫️gate/🟦️.ts",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🔣️.json",
+         "../../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚪️door/🛡️warden/🟦️.ts"
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts	2026-12-21 03:55:31
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🎫️gate/📖️status/🟦️.ts	2026-12-23 20:17:30
+@@ -180,9 +180,9 @@
+  const owner=(grant:HostGrantV1):string|undefined=>Number.isSafeInteger(grant.bootAtMs)&&grant.bootAtMs>0&&Number.isSafeInteger(grant.pid)&&grant.pid>0&&Number.isSafeInteger(grant.startMs)&&grant.startMs>0?`${grant.bootAtMs}:${grant.pid}:${grant.startMs}`:undefined;
+  const starts=new Map<number,number|undefined>();
+  const live=(grant:HostGrantV1):boolean=>{if(!starts.has(grant.pid)){try{starts.set(grant.pid,startOf(grant.pid));}catch{starts.set(grant.pid,undefined);}}return starts.get(grant.pid)===grant.startMs;};
+- const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined&&owner(grant)!==undefined&&live(grant)).map(owner));
+  const exactStarts=new Map<number,number|undefined>();
+  const exact=(row:HostGrantV1)=>{if(!exactStarts.has(row.pid)){try{exactStarts.set(row.pid,exactStartOf(row.pid));}catch{exactStarts.set(row.pid,undefined);}}return exactStarts.get(row.pid)===row.startMs;};
++ const explicit=new Set(rows.filter(grant=>grant.operation!=="unadmitted-run"&&grant.lentSinceMs===undefined&&grant.foreign===undefined&&owner(grant)!==undefined&&(live(grant)||exact(grant))).map(owner));
+  const largest=new Map<string,HostGrantV1>();
+  for(const row of rows){const key=owner(row);if(row.operation==="unadmitted-run"&&row.foreign===undefined&&row.priority==="lent"&&row.retainReservation===true&&row.lentSinceMs===undefined&&key!==undefined&&exact(row)){const prior=largest.get(key);if(!prior||prior.reservedMegabytes<row.reservedMegabytes)largest.set(key,row);}}
+  return rows.filter(grant=>{const key=owner(grant);if(grant.operation==="unadmitted-run"&&grant.foreign===undefined&&grant.priority==="lent"&&grant.retainReservation===true&&grant.lentSinceMs===undefined&&key!==undefined&&exact(grant))return !explicit.has(key)&&largest.get(key)===grant;return grant.operation!=="unadmitted-run"||grant.foreign!==undefined||grant.lentSinceMs!==undefined||key===undefined||!explicit.has(key);});

@@ -1,0 +1,167 @@
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\232\246\357\270\217concurrent/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\232\246\357\270\217concurrent/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+index 32b451b..88b9ca4 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\232\246\357\270\217concurrent/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\232\246\357\270\217concurrent/\360\237\247\254\357\270\217schema/\360\237\224\243\357\270\217.json"
+@@ -107,7 +107,7 @@
+         "admission": {
+           "marginPercent": 115,
+           "defaultGenerationBytes": 1610612736,
+-          "growth": {"stepBytes": 4294967296, "maximumBytes": 51539607552, "alignBytes": 1048576, "maximumRetainedRows": 24}
++          "growth": {"stepBytes": 4294967296, "maximumBytes": 51539607552, "alignBytes": 1048576, "maximumRetainedRows": 24, "maximumWaitMilliseconds": 120000}
+         },
+         "budget": {
+           "scopes": 6,
+@@ -320,6 +320,8 @@
+           "growthRefusedMaximum": "The dependency image cannot grow beyond {to} MiB; {needed} MiB is needed and {free} MiB is free.",
+           "growthRefusedHost": "The host cannot grow the dependency image while keeping {to} MiB free; {free} MiB is available.",
+           "growthRefusedUnsupported": "The dependency store cannot grow this image; {needed} MiB is needed and {free} MiB is free.",
++          "growthWaiting": "The dependency image has to grow by the {needed} MiB that are needed; waiting up to {seconds} s for the builds that use it.",
++          "growthNotDone": "The dependency image was not grown within {seconds} s; {needed} MiB are needed. No running build was interrupted; run the command again when they have ended.",
+           "waitingBuild": "Another process is building the dependencies ({seconds} s). Other commands keep running; waiting for that build instead of starting a second one.",
+           "waitingHolder": "Process {pid} ({command}) holds the dependency store since {since}; waiting for it ({seconds} s of at most {limit} s)",
+           "waitingSilentHolder": "Process {pid} ({command}) holds the dependency store since {since} and has not renewed its registration for {silent} s, so it may be blocked; waiting for it ({seconds} s of at most {limit} s)",
+@@ -348,6 +350,8 @@
+           "growthRefusedMaximum": "Das Abhängigkeits-Image kann nicht über {to} MiB wachsen; {needed} MiB sind nötig und {free} MiB frei.",
+           "growthRefusedHost": "Der Host kann das Image nicht vergrößern und dabei {to} MiB frei halten; {free} MiB sind verfügbar.",
+           "growthRefusedUnsupported": "Dieser Abhängigkeits-Speicher kann nicht wachsen; {needed} MiB sind nötig und {free} MiB frei.",
++          "growthWaiting": "Das Abhängigkeits-Image muss um die benötigten {needed} MiB wachsen; bis zu {seconds} s Warten auf die Builds, die es nutzen.",
++          "growthNotDone": "Das Abhängigkeits-Image wurde innerhalb von {seconds} s nicht vergrößert; {needed} MiB sind nötig. Kein laufender Build wurde unterbrochen; den Befehl erneut starten, wenn sie beendet sind.",
+           "waitingBuild": "Ein anderer Prozess installiert die Abhängigkeiten ({seconds} s). Andere Befehle laufen weiter; es wird auf diesen Bau gewartet, statt einen zweiten zu starten.",
+           "waitingHolder": "Der Prozess {pid} ({command}) hält den Abhängigkeitsspeicher seit {since}; es wird darauf gewartet ({seconds} s von höchstens {limit} s)",
+           "waitingSilentHolder": "Der Prozess {pid} ({command}) hält den Abhängigkeitsspeicher seit {since} und hat seine Anmeldung seit {silent} s nicht erneuert, er ist womöglich blockiert; es wird darauf gewartet ({seconds} s von höchstens {limit} s)",
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\237\246\357\270\217.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\237\246\357\270\217.ts"
+index 7b979b4..c600e4e 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\237\246\357\270\217.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\237\246\357\270\217.ts"
+@@ -1,9 +1,8 @@
+ import {resolve,sep} from "node:path";
+ import {concurrentEventV1,concurrentGrowthV1,concurrentProtocolV1,concurrentTextV1} from "../🚦️concurrent/🟦️.ts";
+ import {concurrentFreeBytesV1} from "../🚦️concurrent/💾️storage/🟦️.ts";
+-import {javascriptDependencyConcurrencyReportV1} from "../💾️storage/🟦️.ts";
+-import {withRepositoryCacheStoreQueuedMaintenanceV1,type RepositoryCacheStoreV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+-import {repositoryCacheOrdinaryMaintenanceV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🟦️.ts";
++import {javascriptDependencyConcurrencyReportV1} from "./📣️report/🟦️.ts";
++import {registerRepositoryCacheOverflowRemedyV1,withRepositoryCacheImageExclusiveV1} from "../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts";
+ import {sampleRepositoryHostFloorV1} from "../../../💾️storage/🔒️enforcement/📦️budget/🛡️floor/🟦️.ts";
+ import {nativePartitionOfV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {growNativeDirectoryV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+@@ -21,24 +20,26 @@ export function javascriptDependencyAdmissionRefusalV1(error:unknown,depth:numbe
+  if(depth>8||error===null||typeof error!=="object")return undefined;
+  const row=error as {purpose?:unknown;scope?:unknown;neededBytes?:unknown;freeBytes?:unknown;cause?:unknown;errors?:unknown;name?:unknown;partition?:unknown;capacityBytes?:unknown;measuredBytes?:unknown;requestBytes?:unknown};
+  if(row.name==="NativeDirectoryCapacityExceeded"&&typeof row.partition==="string"&&Number.isSafeInteger(row.capacityBytes)&&Number.isSafeInteger(row.measuredBytes)&&Number.isSafeInteger(row.requestBytes)){
+-  const freeBytes=Math.max(0,(row.capacityBytes as number)-(row.measuredBytes as number)),deficit=Math.max(1,(row.measuredBytes as number)+(row.requestBytes as number)-(row.capacityBytes as number));
+-  return Object.freeze({scope:".",neededBytes:freeBytes+deficit,freeBytes,partition:row.partition});
++  const freeBytes=Math.max(0,(row.capacityBytes as number)-(row.measuredBytes as number)),deficit=Math.max(1,(row.measuredBytes as number)+(row.requestBytes as number)-(row.capacityBytes as number)),margin=row.requestBytes===0?concurrentProtocolV1.admission.growth.stepBytes:0;
++  return Object.freeze({scope:".",neededBytes:freeBytes+deficit+margin,freeBytes,partition:row.partition});
+  }
+  if(row.purpose==="dependency-admission-refusal"&&typeof row.scope==="string"&&Number.isSafeInteger(row.neededBytes)&&Number.isSafeInteger(row.freeBytes))return Object.freeze({scope:row.scope,neededBytes:row.neededBytes as number,freeBytes:row.freeBytes as number});
+  for(const next of [row.cause,...Array.isArray(row.errors)?row.errors:[]]){const found=javascriptDependencyAdmissionRefusalV1(next,depth+1);if(found)return found;}
+  return undefined;
+ }
+ 
+-/** 🪴️ Raises the declared capacity of a full dependencies image by whole schema-declared steps while the host keeps its free-disk floor, under the whole-image exclusive removal-only maintenance (an image whose measured tree is over its cap is the very case that needs the growth, so the opening must not be refused for it; queued behind the readers that are open, and never inside a store frame, because the anchor of the partition changes identity); true when the image now holds more, false (after a bilingual notice naming why) when it cannot grow: not a directory partition, the declared maximum reached, or the host would fall below its floor. Cancellation is honored until the anchor is replaced.
++/** 🪴️ Raises the declared capacity of a full dependencies image by whole schema-declared steps while the host keeps its free-disk floor, under the whole-image exclusive removal-only maintenance (an image whose measured tree is over its cap is the very case that needs the growth, so the opening must not be refused for it; queued behind the readers that are open and never interrupting them, given up after `admission.growth.maximumWaitMilliseconds` with a notice, and never inside a store frame, because the anchor of the partition changes identity); true when the image now holds more, false (after a bilingual notice naming why) when it cannot grow: not a directory partition, the declared maximum reached, or the host would fall below its floor. Cancellation is honored until the anchor is replaced.
+  * @see ../🚦️concurrent/🧪️tests/growth.test.ts */
+ export async function growJavascriptDependencyImageV1(workspace:string,invocation:ScriptInvocation,phaseControl:ResourceLeaseControl,refusal:JavascriptDependencyAdmissionRefusalV1,language?:string):Promise<boolean>{
+  const tongue=language??resolveLanguageV1(concurrentProtocolV1.languages,[],process.env).language,report=javascriptDependencyConcurrencyReportV1(phaseControl,tongue),mebibytes=(bytes:number)=>Math.floor(bytes/1048576);
+  const notice=(name:string,values:Readonly<Record<string,number>>)=>writeOwnedCommandOutputV1(process.stderr,concurrentTextV1(tongue,name,values)+"\n",phaseControl);
++ const bound=concurrentProtocolV1.admission.growth.maximumWaitMilliseconds,waiting={needed:mebibytes(refusal.neededBytes),seconds:bound/1000};
+  try{
+-  return await withRepositoryCacheStoreQueuedMaintenanceV1(resolve(workspace),"dependencies",invocation,phaseControl,repositoryCacheOrdinaryMaintenanceV1(),async(store:RepositoryCacheStoreV1,control:ResourceLeaseControl)=>{
+-   const partition=nativePartitionOfV1(store.root),free=await concurrentFreeBytesV1(store.root);
+-   if(partition!==undefined&&refusal.partition!==undefined&&!(refusal.partition===partition.root||refusal.partition.startsWith(partition.root+sep)||refusal.partition.startsWith(partition.directory+sep)))return false;
++  await notice("growthWaiting",waiting);
++  return await withRepositoryCacheImageExclusiveV1(resolve(workspace),"dependencies",invocation,phaseControl,{version:1,mode:"queued",maximumWaitMilliseconds:bound},async(image,control)=>{
++   const partition=nativePartitionOfV1(image.root),free=await concurrentFreeBytesV1(image.root);
+    if(partition===undefined){await notice("growthRefusedUnsupported",{needed:mebibytes(refusal.neededBytes),free:mebibytes(free)});return false;}
++   if(refusal.partition!==undefined&&!(refusal.partition===partition.root||refusal.partition.startsWith(partition.root+sep)||refusal.partition.startsWith(partition.directory+sep)))return false;
+    const host=sampleRepositoryHostFloorV1(partition.directory);
+    if(host===undefined)return false;
+    const plan=concurrentGrowthV1({capacityBytes:partition.maximumPhysicalBytes,freeBytes:free,requiredBytes:refusal.neededBytes,hostFreeBytes:host.freeBytes,hostFloorBytes:host.floorBytes});
+@@ -53,11 +54,13 @@ export async function growJavascriptDependencyImageV1(workspace:string,invocatio
+    }});
+    await report(concurrentEventV1({event:"grown",scope:refusal.scope,capacityBytes:plan.fromBytes,toBytes:plan.toBytes}));
+    return true;
+-  },"removal-only");
++  });
+  }catch(error){
+   phaseControl.signal.throwIfAborted();
+   await writeOwnedCommandOutputV1(process.stderr,"[DATA] Store dependency image growth failed "+JSON.stringify({version:1,purpose:"current-dependency-image-growth-failure",message:String((error as Error)?.message??error).slice(0,300)})+"\n",phaseControl);
++  await notice("growthNotDone",waiting);
+   return false;
+  }
+ }
+ 
++registerRepositoryCacheOverflowRemedyV1("dependencies",async input=>{const refusal=javascriptDependencyAdmissionRefusalV1(input.error);return refusal!==undefined&&await growJavascriptDependencyImageV1(input.workspace,input.invocation,input.control,refusal);});
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/busy.test.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/busy.test.ts"
+new file mode 100644
+index 0000000..744d3cb
+--- /dev/null
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/busy.test.ts"
+@@ -0,0 +1,29 @@
++/** ⏳️ Contract: the growth waits for a busy image only within its declared bound and says so in every language; its exclusive claim gives up without touching the builds that hold the image.
++ * @see ../🟦️.ts */
++import {expect,test} from "bun:test";
++import {mkdtempSync,readFileSync,rmSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {acquireResourceLease} from "../../../../../../../../../🔨️modules/🏃️process/🔒️leases/🟦️.ts";
++import {concurrentProtocolV1,concurrentTextV1} from "../../🚦️concurrent/🟦️.ts";
++
++test("an exclusive claim on an image in use gives up and leaves the build its claim",async()=>{
++ const directory=mkdtempSync(join(tmpdir(),"ig-busy-")),resource="native-fixed-image:"+directory,signal=new AbortController().signal;
++ try{
++  const build=await acquireResourceLease({directory,resource,mode:"shared",signal});
++  await expect(acquireResourceLease({directory,resource,mode:"exclusive",signal,timeoutMs:300})).rejects.toThrow();
++  const other=await acquireResourceLease({directory,resource,mode:"shared",signal,timeoutMs:300});
++  other.release();build.release();
++  (await acquireResourceLease({directory,resource,mode:"exclusive",signal,timeoutMs:300})).release();
++ }finally{rmSync(directory,{recursive:true,force:true});}
++});
++
++test("the growth is bounded and announces both the wait and the failure",()=>{
++ const growth=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),bound=concurrentProtocolV1.admission.growth.maximumWaitMilliseconds;
++ expect(bound).toBeLessThanOrEqual(120000);
++ expect(growth).toContain('maximumWaitMilliseconds:bound');
++ for(const name of ["growthWaiting","growthNotDone"]){
++  expect(growth).toContain('notice("'+name+'",waiting)');
++  for(const language of ["en","de"])expect(concurrentTextV1(language,name,{needed:5,seconds:bound/1000})).not.toContain("{");
++ }
++});
+diff --git "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/removal-only.test.ts" "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/removal-only.test.ts"
+index 596c03c..0a606a6 100644
+--- "a/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/removal-only.test.ts"
++++ "b/\360\237\247\260\357\270\217framework/\360\237\233\215\357\270\217products/\360\237\246\221\357\270\217repo/\360\237\224\250\357\270\217modules/\360\237\223\232\357\270\217library/\342\232\241\357\270\217caching/\360\237\232\200\357\270\217bootstrap/\360\237\223\246\357\270\217dependencies/\360\237\252\264\357\270\217image-growth/\360\237\247\252\357\270\217tests/removal-only.test.ts"
+@@ -1,11 +1,11 @@
+-/** 🪴️ Contract: the growth of a dependencies image runs under removal-only access, because the image it cures is by definition over its cap and a metered opening refuses exactly that image (incident of workers m03 and m06: 31991 MiB measured against a 27826 MiB cap, 33665 MiB against 32768 MiB). The same measured tree is refused by the metered port and admitted by the removal-only port, the typed overflow still plans the growth, and the wiring never drops the access.
++/** 🪴️ Contract: a removal-only opening admits a dependencies image over its cap, which a metered opening refuses (incident of workers m03 and m06: 31991 MiB measured against a 27826 MiB cap, 33665 MiB against 32768 MiB). The same measured tree is refused by the metered port and admitted by the removal-only port, the typed overflow still plans the growth, and the wiring never drops the access.
+  * @see ../🟦️.ts
+  * @see ../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts */
+ import {expect,test} from "bun:test";
+ import {readFileSync} from "node:fs";
+ import {createNativeDirectoryMeterV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/🏗️native-build/💾️storage/📁️directory/🟦️.ts";
+ import {removalOnlyNativeStoragePortV1,type NativeStoragePortV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🔌️port/🟦️.ts";
+-import {concurrentGrowthV1} from "../../🚦️concurrent/🟦️.ts";
++import {concurrentGrowthV1,concurrentProtocolV1} from "../../🚦️concurrent/🟦️.ts";
+ import {javascriptDependencyAdmissionRefusalV1} from "../🟦️.ts";
+ 
+ const MiB=1048576,incidents=[{origin:"m03",cap:27826*MiB,measured:31991*MiB},{origin:"m06",cap:32768*MiB,measured:33665*MiB}];
+@@ -19,15 +19,14 @@ test("an image over its cap is refused by the metered port, admitted by the remo
+   await expect(removalOnlyNativeStoragePortV1(port).measure!(backing,{mode:"recheck",requestBytes:0},control),row.origin).resolves.toBeUndefined();
+   await expect(removalOnlyNativeStoragePortV1(port).measure!(backing,{mode:"quote",requestBytes:1},control),row.origin).rejects.toThrow("cannot reserve");
+   const found=javascriptDependencyAdmissionRefusalV1(refusal)!;
+-  expect(found.freeBytes,row.origin).toBe(0);expect(found.neededBytes,row.origin).toBe(row.measured-row.cap);
++  expect(found.freeBytes,row.origin).toBe(0);expect(found.neededBytes,row.origin).toBe(row.measured-row.cap+concurrentProtocolV1.admission.growth.stepBytes);
+   const plan=concurrentGrowthV1({capacityBytes:row.cap,freeBytes:found.freeBytes,requiredBytes:found.neededBytes,hostFreeBytes:200*1024**3,hostFloorBytes:20*1024**3});
+   expect(plan.kind,row.origin).toBe("grow");if(plan.kind==="grow")expect(plan.toBytes-plan.fromBytes,row.origin).toBeGreaterThanOrEqual(row.measured-row.cap);
+  }
+ });
+ 
+-test("the growth opens its maintenance removal-only and the store opens the reservation through the removal-only port",()=>{
+- const growth=readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),store=readFileSync(new URL("../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts",import.meta.url),"utf8");
+- expect(growth).toContain('},"removal-only");');
++test("the store opens the reservation of a removal-only maintenance through the removal-only port",()=>{
++ const store=readFileSync(new URL("../../../../💾️storage/🔒️enforcement/📦️budget/📥️opening/🏪️store/🟦️.ts",import.meta.url),"utf8");
+  expect(store).toContain('repositoryCacheStoreReservationV1(workspace,id,opened,control,false,removalOnly)');
+  expect(store).toContain('access==="removal-only"');
+ });

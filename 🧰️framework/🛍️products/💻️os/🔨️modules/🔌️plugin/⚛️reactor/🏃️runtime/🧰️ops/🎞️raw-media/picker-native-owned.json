@@ -1,0 +1,107 @@
+{
+  "contract": "native-picker-owned-effect-v1",
+  "cases": [
+    {
+      "name": "exact-owned",
+      "issued": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "effect": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "admit": true
+    },
+    {
+      "name": "unowned",
+      "issued": null,
+      "effect": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "admit": false
+    },
+    {
+      "name": "wrong-generation",
+      "issued": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "effect": [
+        7,
+        42,
+        4,
+        5,
+        9
+      ],
+      "admit": false
+    },
+    {
+      "name": "wrong-instance",
+      "issued": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "effect": [
+        8,
+        42,
+        3,
+        5,
+        9
+      ],
+      "admit": false
+    },
+    {
+      "name": "wrong-activation",
+      "issued": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "effect": [
+        7,
+        42,
+        3,
+        6,
+        9
+      ],
+      "admit": false
+    },
+    {
+      "name": "wrong-sequence",
+      "issued": [
+        7,
+        42,
+        3,
+        5,
+        9
+      ],
+      "effect": [
+        7,
+        42,
+        3,
+        5,
+        10
+      ],
+      "admit": false
+    }
+  ]
+}

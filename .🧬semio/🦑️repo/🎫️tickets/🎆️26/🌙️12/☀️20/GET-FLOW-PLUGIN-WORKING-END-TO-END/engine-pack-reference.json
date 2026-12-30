@@ -1,0 +1,8 @@
+{
+  "cases": ["engine-demo-scene", "empty-scene", "unicode-and-bytes"],
+  "sha256": [
+    "a482043d0d24d225b9acd5747aaaea1f5aaf275b8c1be1fcfe511b38f3ca922c",
+    "c55778fe4942fd13fdaf9b88c9021686fa2ee892bfae74ad1ebaa643ec12613a",
+    "62fc988fdbe0c5d2bd9571724834a43dc87aa771076a104041434065c530cbb6"
+  ]
+}

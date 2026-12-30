@@ -1,0 +1,7 @@
+# Pending picture window owner
+
+The renderer helper now supplies the `PendingPictureWindowV1`, `ImportProgressV1` and `usePendingPicturesV1` exports expected by the live mode-windows and Paint2d pending-import modules. The window progress component uses the existing domain store’s per-owner subscriptions, shows each transfer with a named cancel control, and closes decoded bitmaps on cancellation. Existing Paint host preview remains active on its existing path until the separate host integration lands; window ownership suppresses the duplicate progress strip.
+
+The originating import obtains an OS document ID through `uniqueProgramDocumentV1`, but the pending Paint consumer receives the raster document ID from its scene. No established identity binding between them was found. Consequently document-filtered pending pictures remain unavailable: this does not call the domain store `see()` late-binding path or infer an earlier owner from a rendered document. Window progress remains available. A real exact raster document identity must be captured at the original transfer boundary before enabling that preview.
+
+Focused final-source checks: the current Paint preview test passed `20261228T124523411Z-23463-r5slkw`; the new owner-isolation and late bitmap cancellation case passed `20261228T124523408Z-23462-r09p4b`; real module imports of mode-windows and Paint2dPendingImports passed `20261228T124523437Z-23461-ehlfuk`. These tests do not establish the full authored Paint host/document integration. The archive-size missing owner was handled separately.

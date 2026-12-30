@@ -1,0 +1,66 @@
+{
+  "title": "Fetch Staffage model volumes by selected scale",
+  "emoji": "📐",
+  "status": "closed",
+  "description": "Split packed asset volume transfer by authored scale for direct model detail, sharing cancellable reads and complete hydration across viewer and all entitled exports, preserving revision and recovery; verify per-scale network and independent format output.",
+  "summary": "Implemented revision-sealed per-scale direct model transfer with shared cancellable hydration and complete asset gates. The focused 15-test suite and exact candidate Chromium/WebKit scale, fallback and thermal gates passed; Three.js decoded the full GLB. Recorded paired benchmark and its outlier in results.md.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 06:02:06",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Split packed asset volume transfer by authored scale for direct model detail, sharing cancellable reads and complete hydration across viewer and all entitled exports, preserving revision and recovery; verify per-scale network and independent format output."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 07:27:46",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Implemented revision-sealed per-scale direct model transfer with shared cancellable hydration and complete asset gates. The focused 15-test suite and exact candidate Chromium/WebKit scale, fallback and thermal gates passed; Three.js decoded the full GLB. Recorded paired benchmark and its outlier in results.md.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🌐️vite/🧩️parts/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/🧩️parts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📚️catalog/📦️documents/🧩️head/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/📦️packages/🟦️typescript/📚️app/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🏭️prepare/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧊️spatial/🖥️stage/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧍️figure/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/📤️downloads/🟦️.ts"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FETCH-STAFFAGE-MODEL-VOLUMES-BY-SELECTED-SCALE"
+        }
+      ]
+    }
+  ]
+}

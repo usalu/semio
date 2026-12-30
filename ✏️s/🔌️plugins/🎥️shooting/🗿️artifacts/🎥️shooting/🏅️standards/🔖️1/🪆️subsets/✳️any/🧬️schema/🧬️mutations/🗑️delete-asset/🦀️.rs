@@ -14,7 +14,7 @@ pub struct DeleteAsset {
 
 impl<Op> MutationKind<ShootingSnapshot, Op> for DeleteAsset
 where
-    Op: protocol::Mutation<ShootingSnapshot, Diff = ShootingDiff> + From<DeleteAsset> + From<crate::standards::v1::subsets::any::schema::mutations::create_asset::CreateAsset>,
+    Op: protocol::Mutation<ShootingSnapshot, Diff = ShootingDiff> + From<DeleteAsset> + From<crate::standards::v1::subsets::any::schema::mutations::create_asset::CreateAsset> + From<crate::standards::v1::subsets::any::schema::mutations::set_shot_sources::SetShotSources>,
 {
     const SEMANTICS: SemanticDescriptor = SemanticDescriptor { verb: "delete", entity: "asset", kind: "delete-asset", record: "DeletedAsset" };
 
@@ -28,7 +28,7 @@ where
 
 impl<Op> protocol::ColdMutationKind<ShootingSnapshot, Op> for DeleteAsset
 where
-    Op: protocol::ColdMutation<ShootingSnapshot, ReferenceDiff = ShootingDiff> + From<DeleteAsset> + From<crate::standards::v1::subsets::any::schema::mutations::create_asset::CreateAsset>,
+    Op: protocol::ColdMutation<ShootingSnapshot, ReferenceDiff = ShootingDiff> + From<DeleteAsset> + From<crate::standards::v1::subsets::any::schema::mutations::create_asset::CreateAsset> + From<crate::standards::v1::subsets::any::schema::mutations::set_shot_sources::SetShotSources>,
 {
     fn diff(&self, base: &ShootingSnapshot) -> protocol::MutationOutcome<ShootingDiff> {
         super::diff::diff(self, base)

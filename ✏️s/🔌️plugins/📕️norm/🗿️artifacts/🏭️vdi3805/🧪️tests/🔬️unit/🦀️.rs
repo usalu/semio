@@ -105,7 +105,8 @@ async fn geometry_bbox_volume() {
 #[semio_framework_async_macros::async_test]
 async fn catalog_index_filters_by_dn() {
     let doc = Vdi3805Snapshot::default();
-    let matches = doc.index().filter_by_dn(50);
+    let index = doc.index();
+    let matches = index.filter_by_dn(50);
     assert_eq!(matches.len(), 2);
     let ids: Vec<_> = matches.iter().map(|m| m.product_id.as_str()).collect();
     assert!(ids.contains(&"VLV-50-001"));
@@ -115,11 +116,12 @@ async fn catalog_index_filters_by_dn() {
 #[semio_framework_async_macros::async_test]
 async fn catalog_index_filter_by_sheet_and_tag() {
     let doc = Vdi3805Snapshot::default();
-    let by_sheet = doc.index().filter_by_sheet(SheetId(2));
+    let index = doc.index();
+    let by_sheet = index.filter_by_sheet(SheetId(2));
     assert_eq!(by_sheet.len(), 2);
-    let by_tag = doc.index().filter_by_tag("control valve");
+    let by_tag = index.filter_by_tag("control valve");
     assert_eq!(by_tag.len(), 1);
-    assert!(doc.index().filter_by_tag("nonexistent-tag").is_empty());
+    assert!(index.filter_by_tag("nonexistent-tag").is_empty());
 }
 
 #[semio_framework_async_macros::async_test]
@@ -153,8 +155,8 @@ fn part29_registry_matches_published_correction_identifiers_and_dates() {
         assert_eq!(entry.is_some(), fields[1] == "1", "{}", fields[0]);
         if let Some(entry) = entry {
             let date: u32 = fields[4].parse().unwrap();
-            assert_eq!(entry.base_edition.key(), fields[2].parse().unwrap());
-            assert_eq!(entry.effective.key(), fields[3].parse().unwrap());
+            assert_eq!(entry.base_edition.key(), fields[2].parse::<u32>().unwrap());
+            assert_eq!(entry.effective.key(), fields[3].parse::<u32>().unwrap());
             assert_eq!(entry.applies_as_of(EditionId::new((date / 100) as u16, (date % 100) as u8)), fields[5] == "1");
         }
     }
@@ -202,7 +204,7 @@ async fn schema_registry_with_status_and_sheet_lookup() {
     assert!(registry.sheets().iter().all(|s| s.status == SchemaStatus::Reserved));
     let full = SchemaCatalog::current();
     let sheet = full.sheet(SheetId(2)).expect("sheet 2");
-    assert_eq!(sheet.title_en, "Control valves heating");
+    assert_eq!(sheet.title_en, "Heating valve assemblies");
     assert!(full.sheet(SheetId(9999)).is_none());
 }
 

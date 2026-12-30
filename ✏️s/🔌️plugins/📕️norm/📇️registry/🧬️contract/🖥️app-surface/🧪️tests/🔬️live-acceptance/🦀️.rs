@@ -3,13 +3,13 @@
 /// 🧪️ Declares the `live_acceptance` test module of an editor; `entities` is `fn(&Snapshot) -> Vec<EntityRef>` over the default document.
 #[macro_export]
 macro_rules! norm_live_acceptance {
-    ($app:ty, entities = $entities:path) => {
-        $crate::norm_live_acceptance!(@stamp $app, $entities, placed);
+    ($app:ty, entities = $entities:path $(, picker_documents = [$($document:expr),+ $(,)?])?) => {
+        $crate::norm_live_acceptance!(@stamp $app, $entities, placed, [$($($document),+)?]);
     };
-    ($app:ty, entities = $entities:path, layout = derived) => {
-        $crate::norm_live_acceptance!(@stamp $app, $entities, derived);
+    ($app:ty, entities = $entities:path, layout = derived $(, picker_documents = [$($document:expr),+ $(,)?])?) => {
+        $crate::norm_live_acceptance!(@stamp $app, $entities, derived, [$($($document),+)?]);
     };
-    (@stamp $app:ty, $entities:path, $layout:tt) => {
+    (@stamp $app:ty, $entities:path, $layout:tt, [$($document:expr),*]) => {
         #[cfg(test)]
         mod live_acceptance {
             use super::*;
@@ -55,6 +55,50 @@ macro_rules! norm_live_acceptance {
                     placed = Some(step(placed.as_ref().unwrap_or(&base), mutation));
                 }
                 placed.unwrap_or_else(|| panic!("kind '{}': the first row raises no mutation", spec.id)).to_value()
+            }
+
+            #[test]
+            fn every_selectable_row_and_drawn_entity_has_a_properties_section() {
+                use semio_framework_value::DslValue;
+                use semio_s_plugin_norm_structural_scene::{projection::ViewOptions, projection_kit::base_id};
+                fn rows(path: &str, value: &DslValue, found: &mut Vec<(String, String, String)>) {
+                    match value {
+                        DslValue::Object(fields) => fields.iter().for_each(|(name, field)| rows(&if path.is_empty() { name.clone() } else { format!("{path}.{name}") }, field, found)),
+                        DslValue::Array(items) if $crate::is_entity_collection(items) => {
+                            for row in $crate::collection_rows(path, items, "") {
+                                if let Some(address) = $crate::row_address(&row) {
+                                    found.push((address, row.id.clone(), row.path.clone()));
+                                }
+                                rows(&row.path, row.value, found);
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                let mut without = Vec::new();
+                for (number, doc) in [Doc::default() $(, $document)*].iter().enumerate() {
+                    settle(doc);
+                    let host = semio_s_plugin_norm_compliance::NormHost::<Family>::live(doc.clone(), &live());
+                    let tree = doc.to_value();
+                    let mut outliner = Vec::new();
+                    rows("", &tree, &mut outliner);
+                    let scene = <$app as $crate::NormLiveEditor>::live_scene(doc, ViewOptions::none(), &live());
+                    let drawn = scene.entities.iter().filter_map(|drawn| {
+                        let owner = base_id(&drawn.entity.id);
+                        outliner.iter().any(|(_, id, _)| id == owner).then(|| ($crate::viewport3d::picking::entity_address(drawn.entity.kind, &drawn.entity.id), owner.to_owned()))
+                    });
+                    let picks: Vec<(String, String)> = outliner.iter().map(|(address, id, _)| (address.clone(), id.clone())).chain(drawn.filter_map(|(address, id)| Some((address?, id)))).collect();
+                    assert!(number > 0 || !picks.is_empty(), "the default document has a selectable row");
+                    for (address, id) in picks {
+                        let selected = $crate::NormSelection::from_interaction(host.report(), None, std::slice::from_ref(&address)).outliner_state().selected;
+                        if $crate::selected_entity(&tree, host.report(), &selected).and_then(|(_, row)| $crate::object_id_field(row)) != Some(id.as_str()) {
+                            without.push(format!("document {number}: '{id}' from {selected:?}"));
+                        }
+                    }
+                }
+                without.sort();
+                without.dedup();
+                assert!(without.is_empty(), "selections without a properties section:\n{}", without.join("\n"));
             }
 
             #[test]
@@ -244,6 +288,36 @@ macro_rules! norm_live_acceptance {
             }
 
             #[test]
+            fn every_offered_choice_of_every_picker_is_reachable_stored_typed_and_shown_with_its_label() {
+                let _arena = $crate::law_ui_arena();
+                use semio_framework_value::FromValue;
+                let seed = Doc::default();
+                let tree = seed.to_value();
+                let placements = semio_s_plugin_norm_structural_scene::projection_kit::PLACEMENTS_FIELD;
+                let apply = |document: &Doc, mutation: &Mut| {
+                    let raised = <Mut as protocol::ColdMutation<Doc>>::diff(mutation, document);
+                    protocol::apply_diff_cold(raised.diff(), document).map_err(|error| format!("{error:?}"))
+                };
+                let mut seen = std::collections::BTreeSet::new();
+                let mut findings = $crate::picker_choices::document_findings::<$app>(&seed, &mut seen, apply);
+                let documents: Vec<Doc> = vec![$($document),*];
+                for (index, document) in documents.iter().enumerate() {
+                    let reached = seen.len();
+                    findings.extend($crate::picker_choices::document_findings::<$app>(document, &mut seen, apply));
+                    assert!(seen.len() > reached, "picker document {index} holds no picker the documents before it lack");
+                }
+                for spec in <$app as $crate::NormLiveEditor>::live_palette().iter().filter(|spec| spec.collection != placements) {
+                    if rows_at(&tree, &spec.collection).is_none_or(|rows| rows.is_empty()) {
+                        let grown = <Doc as FromValue>::from_value(with_first_row(spec, &tree)).unwrap_or_else(|error| panic!("kind '{}': the document with a first row does not load: {error:?}", spec.id));
+                        findings.extend($crate::picker_choices::document_findings::<$app>(&grown, &mut seen, apply));
+                    }
+                }
+                findings.extend($crate::picker_choices::schema_findings::<$app>(&seen));
+                assert!(!seen.is_empty(), "the editor offers pickers");
+                assert!(findings.is_empty(), "{}", findings.join("\n"));
+            }
+
+            #[test]
             fn every_registered_entity_kind_supports_duplicate_copy_paste_and_bulk_edit_as_one_undoable_batch() {
                 use semio_framework_value::{DslValue, FromValue};
                 let seed = Doc::default();
@@ -344,7 +418,7 @@ macro_rules! norm_live_acceptance {
                     assert_eq!(rows(&deleted), before.iter().filter(|id| !selection.contains(id)).cloned().collect::<Vec<_>>(), "kind '{}': exactly the selected rows are gone", spec.id);
 
                     for rows_back in inverses.iter().rev() {
-                        for mutation in rows_back {
+                        for mutation in rows_back.iter().rev() {
                             current = step(&current, mutation);
                         }
                     }
@@ -393,8 +467,8 @@ macro_rules! norm_live_acceptance {
                         let who = format!("{what}: grip '{}' of {}", handle.id, entity.id);
                         assert!(!handle.accessible_name.en.trim().is_empty() && !handle.accessible_name.de.trim().is_empty(), "{who} has no accessible name in both languages");
                         assert_eq!(cycle_focus(&ids, Some(&handle.id), 0).as_deref(), Some(handle.id.as_str()), "{who} is in the Tab order");
-                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle, &semio_framework_value::ToValue::to_value(doc));
-                        let governing = scene.entities.iter().find(|drawn| base_id(&drawn.entity.id) == base_id(&entity.id)).and_then(|drawn| drawn.utilisation.as_ref()).map(|u| (u.ratio, u.status)).filter(|(ratio, status)| ratio.is_finite() && *status != semio_s_plugin_norm_structural_scene::CheckStatus::NotApplicable);
+                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle);
+                        let governing = scene.entities.iter().find(|drawn| base_id(&drawn.entity.id) == base_id(&entity.id)).and_then(|drawn| drawn.utilisation.as_ref()).and_then(|u| u.ratio.map(|ratio| (ratio, u.status))).filter(|(ratio, status)| ratio.is_finite() && *status != semio_s_plugin_norm_structural_scene::CheckStatus::NotApplicable);
                         for lang in [Lang::En, Lang::De] {
                             let node = handle_node(handle, Some(rest), governing, lang);
                             let name = if lang == Lang::De { &handle.accessible_name.de } else { &handle.accessible_name.en };
@@ -698,7 +772,7 @@ macro_rules! norm_live_acceptance {
                     if handles.is_empty() {
                         continue;
                     }
-                    let view = $crate::toolbar::ViewportView { lanes: $crate::lane_overlays::LaneOverlays { handles: handles.clone(), ..Default::default() }.resting(case_doc), ..Default::default() };
+                    let view = $crate::toolbar::ViewportView { lanes: $crate::lane_overlays::LaneOverlays { handles: handles.clone(), ..Default::default() }, ..Default::default() };
                     for locale in [Locale::En, Locale::De] {
                         let controls = $crate::toolbar::render_touch_controls(&view, Some(DeviceClass::Mobile), "norm.law", locale, "norm.law").expect("the touch controls render").unwrap_or_else(|| panic!("{what}: a phone offers nudge buttons for the selected grips"));
                         let projected = semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(controls)).expect("the touch controls project");
@@ -706,10 +780,11 @@ macro_rules! norm_live_acceptance {
                             assert!(projected.contains(&format!("norm-viewport.nudge.{}.minus", handle.id)) && projected.contains(&format!("norm-viewport.nudge.{}.plus", handle.id)), "{what}: grip '{}' has a minus and a plus button in {locale:?}", handle.id);
                         }
                     }
-                    assert!($crate::toolbar::render_touch_controls(&view, Some(DeviceClass::Desktop), "norm.law", Locale::En, "norm.law").expect("renders").is_none(), "{what}: the desktop keeps the keyboard and the pointer");
+                    let desktop = $crate::toolbar::render_touch_controls(&view, Some(DeviceClass::Desktop), "norm.law", Locale::En, "norm.law").expect("renders").unwrap_or_else(|| panic!("{what}: the desktop offers the buttons to the keyboard"));
+                    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::ComponentTree::new(desktop)).expect("the desktop controls project");
                     for handle in &handles {
                         grips += 1;
-                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle, &semio_framework_value::ToValue::to_value(case_doc));
+                        let rest = $crate::accessibility::published_nodes::rest_parameter(handle);
                         let reached = [-1.0, 1.0].into_iter().any(|direction| {
                             let to = nudge(handle, rest, direction, Modifiers::NONE).s;
                             if (to - rest).abs() <= f64::EPSILON {

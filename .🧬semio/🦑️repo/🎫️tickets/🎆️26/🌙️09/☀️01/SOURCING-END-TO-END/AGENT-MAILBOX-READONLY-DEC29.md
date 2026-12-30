@@ -1,0 +1,7 @@
+# Agent mailbox read-only trace, 20:25 UTC
+
+The active warning comes from agent-mesh/notice/🟦️.ts:5-11: it reads the local machine identity and unreadAgentMessagesV1, then suggests repo fleet agents inbox. The authored fleet route dispatches agents in fleet-status/command/🟦️.ts:57; the installed CLI was observed refusing that subcommand, so source registration does not establish installed availability. The precise divergence is unknown.
+
+The authored inbox is not read-only: agent-mesh/command/🟦️.ts:65-72 flushes outbox, receives and marks each message read. The separate mailbox/🟦️.ts:16-19 reader is pure local observation. It was invoked through repo tools exec --light bun with the same machine identity and reader selection as the warning, without delivery, acknowledgement or message modification.
+
+The two already-delivered machine messages both concern this work. Fleet maintenance reports that this machine has been receive-only since December 21 and asks not to restart the Mac or sync or run a repair. The later message says the hub saved a copy except files above 1 MB, reports 6634 unsent files including 848 Sourcing plugin files and 556 files in this ticket, 715 displaced local versions and 652 divergent files, and asks for decisions; its full inventory reference is LOGICAL-CHANGE-SETS-THAT-LEAVE-WHOLE-AND-COMPILE/unsent/g1-m06.md. These are sender claims, not independently verified counts or user approval. No message was sent or marked read.

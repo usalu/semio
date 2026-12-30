@@ -3,6 +3,18 @@
   "$id": "https://json.schemas.assets.semio-tech.com/framework/manifest/schema.json",
   "title": "Manifest Schema Module",
   "$defs": {
+    "HostIngress": {
+      "description": "A host-owned ingress a command requires for its mounted owner.",
+      "type": "string",
+      "enum": ["original-media"]
+    },
+    "CommandHostIngressRequirement": {
+      "description": "The optional host ingress requirement on a command declaration. Absence preserves ordinary command availability.",
+      "type": "object",
+      "properties": {
+        "requiredHostIngress": { "$ref": "#/$defs/HostIngress" }
+      }
+    },
     "PluginTags": {
       "description": "Unlocalized group identifiers declared by a plugin. A plugin can belong to several groups.",
       "type": "array",

@@ -1,3 +1,5 @@
+scalar UInt32
+
 type CheckReport {
   summary: CheckReportSummary!
   checks: [CheckResult!]!
@@ -8,6 +10,7 @@ enum QuantityKind {
   Area
   Volume
   Mass
+  MassPerArea
   Time
   Temperature
   Force
@@ -15,7 +18,10 @@ enum QuantityKind {
   Stress
   Moment
   Energy
+  EnergyPerArea
+  PowerPerPerson
   Power
+  FanPower
   ThermalConductivity
   ThermalResistance
   HeatTransferCoefficient
@@ -23,6 +29,7 @@ enum QuantityKind {
   VentilationRate
   Acceleration
   Velocity
+  TemperatureDifference
 }
 type Quantity {
   kind: QuantityKind!
@@ -79,6 +86,7 @@ type CheckResult {
   status: CheckStatus!
   title: LocalizedCopy!
   explanation: LocalizedCopy!
+  evidenceOnly: Boolean
   computed: Quantity!
   limit: Quantity!
   utilization: Float!
@@ -95,37 +103,33 @@ type Station {
 }
 type PartVerdict {
   part: String!
-  pass: Int!
-  warning: Int!
-  fail: Int!
-  notApplicable: Int!
-  unverified: Int!
+  pass: UInt32!
+  warning: UInt32!
+  fail: UInt32!
+  notApplicable: UInt32!
+  unverified: UInt32!
+  info: UInt32!
   worstUtilization: Float!
   complies: Boolean!
-  info: Int!
 }
 type CheckReportSummary {
-  total: Int!
-  pass: Int!
-  warning: Int!
-  fail: Int!
-  notApplicable: Int!
-  unverified: Int!
+  total: UInt32!
+  pass: UInt32!
+  warning: UInt32!
+  fail: UInt32!
+  notApplicable: UInt32!
+  unverified: UInt32!
+  info: UInt32!
   worstUtilization: Float!
   complies: Boolean!
   parts: [PartVerdict!]!
-  info: Int!
 }
 enum NdpStatus {
   verified
   unverified
 }
 scalar NdpValue
-type NdpSource {
-  document: String!
-  edition: String!
-  locator: String!
-}
+scalar NdpSource
 type NdpAnnexVerification {
   status: NdpStatus!
   evidence: String!

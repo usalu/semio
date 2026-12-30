@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/energy/model/mutation/configure-air-system/schema.json",
+  "title": "ConfigureAirSystem",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mutation", "airLoopId", "design", "index"],
+  "properties": {
+    "mutation": {"const": "configureAirSystem"},
+    "airLoopId": {"type": "integer", "minimum": 0, "maximum": 4294967295, "x-semio-ui": {"widget": "reference", "role": "target", "label": {"en": "Air loop", "de": "Luftkreislauf"}, "ref": {"kind": "airLoop"}}},
+    "design": {"anyOf": [{"type": "null"}, {"$ref": "https://json.schemas.assets.semio-tech.com/s/energy/model/model.json#/$defs/AirSystemDesign"}], "x-semio-ui": {"label": {"en": "Central air design", "de": "Zentrales Lüftungssystem"}}},
+    "index": {"type": ["integer", "null"], "minimum": 0, "maximum": 4294967295, "x-semio-ui": {"widget": "stepper", "role": "value", "label": {"en": "Insertion position", "de": "Einfügeposition"}, "description": {"en": "Used only when adding a design; empty appends. Replacements retain their position.", "de": "Nur beim Hinzufügen einer Auslegung; leer hängt an. Ersetzungen behalten ihre Position."}}}
+  },
+  "x-semio-invariant": [
+    {"id": "design-loop-matches-target", "description": {"en": "The design belongs to the selected air loop.", "de": "Die Auslegung gehört zum gewählten Luftkreislauf."}},
+    {"id": "design-references-and-flow-valid", "description": {"en": "All referenced equipment, schedules and terminal flows satisfy the model.", "de": "Alle referenzierten Anlagen, Zeitpläne und Luftauslässe erfüllen das Modell."}}
+  ]
+}

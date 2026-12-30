@@ -27,7 +27,7 @@ fn member(id: &str) -> SceneEntity {
             stations: vec![0.0, 0.5, 1.0],
         }),
         appearance: Appearance::role(MaterialRole::Steel),
-        utilisation: Some(UtilisationBinding { check_id: "c1".into(), ratio: 0.64, status: CheckStatus::Pass, per_station: Some(vec![StationValue { at: 0.0, value: 0.1 }, StationValue { at: 1.0, value: 0.64 }]), stale: false }),
+        utilisation: Some(UtilisationBinding { check_id: "c1".into(), ratio: Some(0.64), status: CheckStatus::Pass, per_station: Some(vec![StationValue { at: 0.0, value: 0.1 }, StationValue { at: 1.0, value: 0.64 }]), stale: false }),
         label: Some(copy("B1")),
         accessible_name: copy("Member B1"),
         accessible_detail: copy("I-shape, 4.00 m"),

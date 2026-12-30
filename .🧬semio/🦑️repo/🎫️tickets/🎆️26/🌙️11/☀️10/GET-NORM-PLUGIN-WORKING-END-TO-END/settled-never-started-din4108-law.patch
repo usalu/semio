@@ -1,0 +1,247 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🦀️.rs
+@@ -99,15 +99,30 @@
+ #[cfg(test)]
+ fn record_local_admission(source: EvaluationSource, window: &str, born: bool) {
+     if let Some((_, _, value)) = FIRST_RECEIVE.lock().unwrap().iter_mut().find(|(existing, id, _)| *existing == source && id == window) {
+-        *value = (*value & 63) | if born { 64 } else { 0 };
++        *value = (*value & !64) | if born { 64 } else { 0 };
+     }
+ }
+ 
+ #[cfg(test)]
+ fn record_first_receive(source: EvaluationSource, window: &str, bits: u8) {
+     if let Some((_, _, value)) = FIRST_RECEIVE.lock().unwrap().iter_mut().find(|(existing, id, _)| *existing == source && id == window) {
+-        if *value == 0 { *value = bits; }
+-    }
++        if *value & 63 == 0 { *value |= bits; }
++    }
++}
++
++#[cfg(test)]
++fn record_declined_start(source: EvaluationSource, window: &str) {
++    if let Some((_, _, value)) = FIRST_RECEIVE.lock().unwrap().iter_mut().find(|(existing, id, _)| *existing == source && id == window) { *value |= 128; }
++}
++
++#[cfg(test)]
++fn peek_declined_start(source: EvaluationSource, window: &str) -> bool {
++    FIRST_RECEIVE.lock().unwrap().iter().find(|(existing, id, _)| *existing == source && id == window).is_some_and(|(_, _, value)| *value & 128 != 0)
++}
++
++#[cfg(test)]
++fn peek_last_frontier(source: EvaluationSource, window: &str) -> u64 {
++    LAST_FRONTIER.lock().unwrap().iter().find(|(existing, id, _)| *existing == source && id == window).map_or(0, |(_, _, value)| *value)
+ }
+ 
+ use super::{Din4108Command, Din4108Family, Din4108PlayApp, Din4108Snapshot};
+@@ -517,6 +532,8 @@
+             return Ok(progress("evaluation-failure", r#"{"en":"Retaining rule failure","de":"Regelfehler wird gesichert"}"#, cx.retained_progress() != before));
+         }
+         if self.retiring_unentered_observation() {
++            #[cfg(test)]
++            if self.observed.original().is_some() { record_declined_start(self.source, window); }
+             self.retire_observation(cx)?;
+             return Ok(progress("evaluation-local", r#"{"en":"Waiting for rule resources","de":"Warten auf Regelressourcen"}"#, cx.retained_progress() != before));
+         }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/🦀️.rs
+@@ -170,3 +170,6 @@
+ 
+ #[path = "cancellation.rs"]
+ mod cancellation;
++
++#[path = "deadline.rs"]
++mod deadline;
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.json
+@@ -0,0 +1,25 @@
++{
++  "selected": "part:zones-none",
++  "reason": "manual",
++  "maximumTurns": 100000,
++  "cases": [
++    {
++      "window": "fixture-deadline-before-start",
++      "cancel": false,
++      "refusedQuotes": 1,
++      "observedBeforeEnd": false,
++      "declinedStart": true,
++      "faultCode": null,
++      "revisionDelta": 1
++    },
++    {
++      "window": "fixture-cancel-before-start",
++      "cancel": true,
++      "refusedQuotes": 1,
++      "observedBeforeEnd": false,
++      "declinedStart": false,
++      "faultCode": "interactive-job.cancelled",
++      "revisionDelta": 0
++    }
++  ]
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.schema.json
+@@ -0,0 +1,70 @@
++{
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++    "selected",
++    "reason",
++    "maximumTurns",
++    "cases"
++  ],
++  "properties": {
++    "selected": {
++      "type": "string",
++      "minLength": 1
++    },
++    "reason": {
++      "type": "string",
++      "minLength": 1
++    },
++    "maximumTurns": {
++      "type": "integer",
++      "minimum": 1
++    },
++    "cases": {
++      "type": "array",
++      "minItems": 2,
++      "items": {
++        "type": "object",
++        "additionalProperties": false,
++        "required": [
++          "window",
++          "cancel",
++          "refusedQuotes",
++          "observedBeforeEnd",
++          "declinedStart",
++          "faultCode",
++          "revisionDelta"
++        ],
++        "properties": {
++          "window": {
++            "type": "string",
++            "minLength": 1
++          },
++          "cancel": {
++            "type": "boolean"
++          },
++          "refusedQuotes": {
++            "const": 1
++          },
++          "observedBeforeEnd": {
++            "const": false
++          },
++          "declinedStart": {
++            "type": "boolean"
++          },
++          "faultCode": {
++            "enum": [
++              null,
++              "interactive-job.cancelled"
++            ]
++          },
++          "revisionDelta": {
++            "type": "integer",
++            "minimum": 0,
++            "maximum": 1
++          }
++        }
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️evaluation-work/🧪️tests/deadline.rs
+@@ -0,0 +1,89 @@
++//! ⏰️ A deadline or cancellation just before an observed rule starts never leaves the evaluation waiting.
++use super::*;
++use semio_framework_job::testkit::NativeWorkQuoteRefusalScope;
++use std::{cell::Cell, rc::Rc};
++
++const ARM_POSTED: u64 = 1 << 15;
++const OBSERVED: u64 = 1;
++
++async fn refused_start_ends(index: usize) {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("deadline.json")).unwrap();
++    let case = &fixture["cases"][index];
++    let (window, selected) = (case["window"].as_str().unwrap().to_owned(), fixture["selected"].as_str().unwrap());
++    let owner = format!("window:{window}");
++    let live = semio_s_artifact_norm_din4108_inferences::live::retire;
++    live(&owner);
++    let mut scope = laws::OriginalFixtureScope::admit();
++    let policy = semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT;
++    let mut app = laws::new_app_with_registry::<EditorApp<Din4108PlayApp>>(|| semio_plugin::App { definition: create_din4108_app(), examples: Vec::new() }, semio_os_kernel::ActorId(semio_os_kernel::LOCAL_ACTOR_ID.into()), policy, &mut laws::fixture_identity()).await;
++    let mut meta = laws::meta("local");
++    ::semio_framework_async::poll::resolve_ready(app.bind_instance_id(meta.instance_id));
++    let kind = windows::standard::standard().window_id(StandardWindow::Checks);
++    let view = ViewModel { window_id: Some(window.clone()), focused_window_id: Some(window.clone()), window_instances: vec![ViewWindowInstance { id: window.clone(), window_kind_id: kind.into() }], ..ViewModel::new(semio_ui_locale::Locale::En, semio_ui_locale::Terminology::Native) };
++    meta.view_state = Some(view.clone().into());
++    let source = EvaluationSource { app_instance_id: meta.instance_id, generation: app.stores.store.generation_now(), canonical_revision: app.stores.store.content_revision_now() };
++    let body = windows::standard::standard().body_key(StandardWindow::Checks, false);
++    let memo = || semio_s_artifact_norm_din4108_inferences::live::test_memo(&window, source, selected);
++    for _ in 0..10_000 {
++        laws::render_registered_fixture_app(&mut app, body, &view, scope.cx()).await.expect("checks paint");
++        if semio_s_artifact_norm_din4108_inferences::live::settled(&owner) && memo().is_some() { break; }
++    }
++    let before = memo().expect("committed selected memo");
++    let _diagnostic = FirstReceiveGuard::register(source, &window);
++    let refused = Rc::new(Cell::new(0u64));
++    let _refusal = NativeWorkQuoteRefusalScope::arm({
++        let (refused, window) = (refused.clone(), window.clone());
++        Box::new(move || {
++            let start = refused.get() == 0 && peek_last_frontier(source, &window) & (ARM_POSTED | OBSERVED) == ARM_POSTED;
++            if start { refused.set(1); }
++            start
++        })
++    });
++    let command = Din4108Command::EvaluateUnits(semio_s_plugin_norm_app_surface::EvaluateUnitsArguments { units: Some(vec![selected.into()]), reason: fixture["reason"].as_str().unwrap().into() });
++    laws::dispatch_original_fixture_command(&mut app, &command, &meta, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("funded evaluation dispatch");
++    let maximum = fixture["maximumTurns"].as_u64().unwrap() as usize;
++    for _ in 0..maximum {
++        if refused.get() != 0 { break; }
++        let (_, _, complete) = laws::advance_registered_typed_operation_within(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx(), 1).await.expect("bounded evaluation turn");
++        assert!(!complete, "evaluation ended before its first observed rule");
++    }
++    assert_eq!(refused.get(), case["refusedQuotes"].as_u64().unwrap(), "the observed rule reached its Work quote");
++    assert_eq!(peek_first_receive(source, &window) != 0, case["observedBeforeEnd"].as_bool().unwrap(), "no rule result exists after the refused start");
++    if case["cancel"].as_bool().unwrap() {
++        let operation = app.tools.operation_progress_snapshot().into_iter().find(|row| row.tool_id == "evaluateUnits" && row.window_id.as_deref() == Some(window.as_str())).expect("original operation mounted");
++        let args = semio_framework_value::DslValue::Object(vec![("operationId".into(), semio_framework_value::DslValue::String(format!("{:016x}", operation.operation_id))), ("generation".into(), semio_framework_value::DslValue::String(format!("{:016x}", operation.generation)))]);
++        let mut result = Some(app.tools.dispatch_operation_cancellation(Some(&args), &meta).await.expect("exact cancellation"));
++        let mut active = None;
++        assert!(laws::retire_fixture_owned(&mut result, &mut active, policy.close, scope.cx()).expect("cancel response retires"));
++    }
++    let settled = laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await;
++    match (settled, case["faultCode"].as_str()) {
++        (Ok(_), None) => {}
++        (Err(failure), Some(code)) => {
++            assert_eq!(failure.plain_refusal().unwrap_or_else(|| panic!("the refused start did not yield its fault: {failure:?}")).code.as_str(), code, "{failure:?}");
++            let mut failure = Some(failure);
++            let mut active = None;
++            assert!(laws::retire_fixture_owned(&mut failure, &mut active, policy.close, scope.cx()).expect("fault retires"));
++            laws::settle_registered_typed_operation(&mut app, meta.instance_id, policy, &mut laws::fixture_identity(), scope.cx()).await.expect("cancelled owner closes");
++        }
++        (Ok(_), Some(code)) => panic!("the refused start must end in {code}"),
++        (Err(failure), None) => panic!("the refused start must be retried: {failure:?}; last frontier={:#x}; phases={:?}", take_last_frontier(source, &window), take_evaluation_phases(source, &window)),
++    }
++    assert_eq!(peek_declined_start(source, &window), case["declinedStart"].as_bool().unwrap(), "the retry stage released the refused start");
++    let after = memo().expect("selected source remains bound");
++    assert_eq!(after.0, before.0 + case["revisionDelta"].as_u64().unwrap());
++    assert_eq!((after.1, &after.2), (before.1, &before.2));
++    assert_eq!((app.stores.store.generation_now(), app.stores.store.content_revision_now()), (source.generation, source.canonical_revision));
++    laws::close_registered_fixture_app(&mut app, policy, scope.cx()).expect("paid fixture closes");
++    live(&owner);
++}
++
++#[semio_framework_async_macros::async_test]
++async fn funded_evaluation_retries_a_rule_whose_deadline_passes_before_it_starts() {
++    refused_start_ends(0).await;
++}
++
++#[semio_framework_async_macros::async_test]
++async fn funded_evaluation_cancelled_before_its_rule_starts_ends_in_the_recorded_fault() {
++    refused_start_ends(1).await;
++}

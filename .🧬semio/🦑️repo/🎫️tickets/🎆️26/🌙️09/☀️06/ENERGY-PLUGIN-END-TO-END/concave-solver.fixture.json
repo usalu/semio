@@ -1,0 +1,9 @@
+{
+  "heightM": 3,
+  "maximumRigidTemperatureDifferenceC": 0.000001,
+  "cases": [
+    {"id": "rectangle", "ringM": [[0,0],[4,0],[4,4],[0,4]], "areaM2": 16, "unsignedFanM2": 16},
+    {"id": "concave", "ringM": [[0,0],[4,0],[4,4],[2,1],[0,4]], "areaM2": 10, "unsignedFanM2": 14},
+    {"id": "shifted-concave", "ringM": [[4,4],[2,1],[0,4],[0,0],[4,0]], "areaM2": 10, "unsignedFanM2": 22, "rotateAndTranslate": true}
+  ]
+}

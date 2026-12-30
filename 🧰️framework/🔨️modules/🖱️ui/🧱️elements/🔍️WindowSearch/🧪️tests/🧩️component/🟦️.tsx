@@ -1,10 +1,14 @@
 /** 🔍️ A text left in an unfocused command line is not what Enter in the viewport means, and Escape empties the line. */
+import { registerShellActivityRoot } from "../../../../🔨️modules/🐚️shell-input/🟦️.ts";
+import nested from "./nested-search.json";
+import owners from "./key-owners.json";
+import completions from "./completion-keys.json";
 import confirmation from "./confirmation.json";
 import ownership from "./ownership.json";
 import navigation from "./navigation.json";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchConfirmedRow, filterSearchPossibles, routeEngagementKey, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace, focusActiveSearchInput, queryWindowSearchInput, Search, type SearchSpec } from "../../🟦️.tsx";
+import { isWindowSearchTypingTarget, ownsEditorKeyTarget, searchConfirmedRow, filterSearchPossibles, routeEngagementKey, routeWindowSearchEscape, routeWindowSearchKeydown, routeWindowSearchSpace, focusActiveSearchInput, queryWindowSearchInput, Search, type SearchSpec } from "../../🟦️.tsx";
 
 const line = (value: string): HTMLInputElement => {
   document.body.innerHTML = `<div data-slot="window" data-active="true"><div data-slot="search" data-active="true"><input data-slot="input" /></div><div data-engagement-viewport tabindex="0"></div></div>`;
@@ -39,6 +43,91 @@ describe("window search line", () => {
     const { search, taken } = spec();
     routeEngagementKey(search, press("Enter", viewport()));
     expect(taken.submit).toHaveBeenCalledWith("2.5");
+  });
+
+  it("keeps a standalone editor out of the only shell search on the page", () => {
+    const field = line("");
+    const editor = document.createElement("section");
+    editor.setAttribute("data-editor-key-owner", "");
+    document.body.appendChild(editor);
+    expect(queryWindowSearchInput(true, editor)).toBeNull();
+    expect(ownsEditorKeyTarget(editor, document.body)).toBe(false);
+    field.closest('[data-slot="window"]')!.remove();
+    expect(ownsEditorKeyTarget(editor, document.body)).toBe(true);
+  });
+
+  it("uses the registered shell when a page has no shell attributes", () => {
+    const field = line("");
+    const root = document.createElement("section");
+    const inner = document.createElement("section");
+    inner.append(field.closest('[data-slot="window"]')!.cloneNode(true));
+    root.append(inner, field.closest('[data-slot="window"]')!);
+    document.body.append(root);
+    const release = registerShellActivityRoot(root);
+    const releaseChild = registerShellActivityRoot(inner);
+    try {
+      expect(queryWindowSearchInput(true, document.body)).toBe(field);
+      expect(queryWindowSearchInput(true, inner)).toBe(inner.querySelector("input"));
+    } finally {
+      releaseChild();
+      release();
+    }
+  });
+
+  it.each(nested)("keeps fields inside each nested search boundary %#", ({ pane, shell, active, child }) => {
+    const field = line("");
+    const inner = document.createElement("section");
+    if (shell) inner.dataset.shellId = "embedded";
+    if (pane) inner.dataset.slot = "window";
+    inner.dataset.active = String(active);
+    inner.append(field.parentElement!.cloneNode(true));
+    field.closest('[data-slot="window"]')!.prepend(inner);
+    const nestedField = inner.querySelector("input")!;
+    expect(isWindowSearchTypingTarget(nestedField)).toBe(child);
+    expect(queryWindowSearchInput(true, nestedField)).toBe(child ? nestedField : null);
+    expect(queryWindowSearchInput(true, field)).toBe(field);
+  });
+
+  it("returns from an empty search to the same viewport on Escape", async () => {
+    const view = render(<div data-slot="window" data-active="true">
+      <div data-slot="window" data-active="true"><div data-engagement-viewport="" tabIndex={0} /></div>
+      <div data-engagement-viewport="" tabIndex={0} data-local="" />
+      <Search active input={{ id: "search-input", onAbort: vi.fn() }} />
+    </div>);
+    const field = view.container.querySelector("input")!;
+    field.focus();
+    fireEvent.keyDown(field, { key: "Escape" });
+    await Promise.resolve();
+    expect(document.activeElement).toBe(view.container.querySelector("[data-local]"));
+  });
+
+  it.each(owners)("routes viewport keys for $target to $owner alone", ({ target, owner }) => {
+    document.body.innerHTML = `
+      <section data-shell-id="one"><div data-slot="window" data-active="true">
+        <div data-editor-key-owner id="first"><canvas id="a"></canvas>
+          <div data-editor-key-owner="disabled"><canvas id="paused"></canvas></div>
+          <div data-shell-id="embedded"><canvas id="embedded"></canvas></div>
+          <div role="dialog" id="dialog"></div><button id="button"></button><input id="slider" type="range">
+          <div data-slot="window" data-active="true"><div data-editor-key-owner id="child"><canvas id="nested"></canvas></div></div>
+        </div></div>
+        <div data-slot="window" data-active="false"><div data-editor-key-owner id="off"><canvas id="inactive"></canvas></div></div>
+      </section>
+      <section data-shell-id="two"><div data-slot="window" data-active="true"><div data-editor-key-owner id="second"><canvas id="b"></canvas></div></div></section>
+      <div id="outside"></div><div data-editor-key-owner id="single"><canvas id="standalone"></canvas></div>`;
+    const origin = target === "body" ? document.body : document.getElementById(target);
+    const matches = [...document.querySelectorAll<HTMLElement>("[data-editor-key-owner]")].filter(root => ownsEditorKeyTarget(root, origin));
+    expect(matches.map(root => root.id)).toEqual(owner ? [owner] : []);
+  });
+
+  it.each(completions)("uses plain Tab only for an available suffix %#", ({ draft, result, handled, ...event }) => {
+    const select = vi.fn(), submit = vi.fn();
+    const view = render(<Search active input={{ id: "search-input", onSubmit: submit }} possibles={[{ id: "sphere", label: "Sphere", onSelect: select }]} />);
+    const field = view.container.querySelector("input")!;
+    fireEvent.change(field, { target: { value: draft } });
+    expect(fireEvent.keyDown(field, event)).toBe(!handled);
+    expect(field.value.toLowerCase()).toBe(result);
+    expect(select).not.toHaveBeenCalled();
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it("lets Enter act on the text as it stands, not on what the list was computed from", () => {

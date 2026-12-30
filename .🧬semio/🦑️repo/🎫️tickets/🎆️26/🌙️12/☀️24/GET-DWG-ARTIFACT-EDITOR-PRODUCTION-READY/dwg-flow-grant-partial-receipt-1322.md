@@ -1,0 +1,9 @@
+# Flow grant partial receipt replay — 13:26 UTC
+
+The active Flow grant had gained a direct import of a nonexistent scheduler generation receipt owner and a partially wired two-receipt extension. The captured adb9 version contained the original held physical source/receipt verification and no such owner; its old Flow task caller nevertheless already expected a {value,receipt} result from the raw-T callback, so direct use of the old graph Flow task path was not a safe repair. Held the incomplete Flow grant extension in generated/flow-generation-partial-1322.patch and restored the old physical receipt implementation without inventing a task-generation receipt.
+
+The graph-only withBuildFlowTaskEnvironmentV1 now checks issued control and explicitly refuses before child issuance; its displaced implementation and subsequently unused imports/private issuer are retained in generated/flow-task-incomplete-receipt-1324.patch and flow-task-incomplete-receipt-imports-1325.patch. This intentionally disables that incomplete graph-site Flow generation route until the real receipt owner and matching contract exist. The prepared cut Flow publisher and ordinary paths are separate and were not altered in this scope.
+
+A neutral Ajv and SQLite refusal test went red before the guard and passed afterward (20261228T132423398Z-55060-849yjl; 20261228T132534640Z-57488-yvc8cw); unused-variable ESLint is clean (20261228T132534640Z-57487-lmjsd9). The selected AC1024 TypeScript preflight returned no findings (20261228T132423397Z-55061-c8831b), and the prepared DWG renderer/Flow suite passed 5 tests/82 assertions (20261228T132451909Z-56039-ta3sqn). These do not prove execution through a real issued graph caller or the eventual browser release.
+
+The older Flow task suite cannot start because its dependency fixture is absent (20261228T132558225Z-58308-9c3iik); the test also references other partial receipt fixture/API pieces. No incomplete fixture or authority was fabricated.

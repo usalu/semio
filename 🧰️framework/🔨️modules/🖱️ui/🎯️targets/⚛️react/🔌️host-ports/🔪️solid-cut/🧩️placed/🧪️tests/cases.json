@@ -1,0 +1,20 @@
+{
+  "stock": [
+    2,
+    2,
+    2
+  ],
+  "cutter": [
+    1,
+    1,
+    3
+  ],
+  "expectedVolume": 6,
+  "instanceTranslation": 0.75,
+  "expectedInstanceVolume": 6.5,
+  "budgetInstances": 8334,
+  "disjointTranslation": 20,
+  "poseOffset": 20,
+  "morphOffset": 10,
+  "posedVertexLimit": 300000
+}

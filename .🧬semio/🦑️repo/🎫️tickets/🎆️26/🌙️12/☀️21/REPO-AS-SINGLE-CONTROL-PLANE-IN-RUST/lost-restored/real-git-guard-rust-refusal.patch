@@ -1,0 +1,65 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json
+index 9bdceb8..42d3119 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🛡️scoped-git/🔣️.json
+@@ -13,5 +13,13 @@
+   {"name": "a scratch name that leads outside", "at": "scratch/escape", "git": "folder-link-outside", "verdict": "refused"},
+   {"name": "arguments that name another repository", "at": "scratch/own", "git": "folder", "arguments": ["--git-dir=/elsewhere", "status"], "verdict": "refused"},
+   {"name": "arguments that change the folder", "at": "scratch/own", "git": "folder", "arguments": ["-C", "/elsewhere", "status"], "verdict": "refused"}
++ ],
++ "shield": [
++  {"name": "no ceiling is set, although no repository lies above", "home": "plain/scratch", "ceilings": [""], "run": false},
++  {"name": "a ceiling is set and no repository lies above", "home": "plain/scratch", "ceilings": ["beside"], "run": true},
++  {"name": "a repository lies above and the ceiling is beside the folder", "home": "decoy/scratch", "ceilings": ["beside"], "run": false},
++  {"name": "a repository lies above and the ceiling is below the folder", "home": "decoy/scratch", "ceilings": ["decoy/scratch/own"], "run": false},
++  {"name": "a repository lies above and the ceiling is the folder", "home": "decoy/scratch", "ceilings": ["decoy/scratch"], "run": true},
++  {"name": "a repository lies above and a ceiling lies between", "home": "decoy/scratch/own", "ceilings": ["beside", "decoy/scratch"], "run": true}
+  ]
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+index 52a8c1f..5cce9ce 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🌿️git/🧪️tests/🦀️.rs
+@@ -17,16 +17,39 @@ pub(crate) fn no() -> bool { false }
+ 
+ fn strings(value: &Value) -> Vec<String> { value.as_array().unwrap().iter().map(|item| item.as_str().unwrap().to_owned()).collect() }
+ 
+-/// 🛡️ The one way a test starts git: bound to the root's own `.git`, without any inherited `GIT_*`; it panics unless the root lies below the temporary directory or the artifact directory of the test run.
++/// 🚧️ Why a test may not start git for a worktree of this scratch folder, given the `GIT_CEILING_DIRECTORIES` of the process: none is set, or a repository lies above the folder and no ceiling at or above it keeps git from reaching it.
++/// @see 🛡️scoped-git/🔣️.json
++pub(crate) fn unshielded(home: &Path, ceilings: &std::ffi::OsStr) -> Option<&'static str> {
++    let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
++    let ceilings: Vec<PathBuf> = std::env::split_paths(ceilings).filter(|entry| !entry.as_os_str().is_empty()).map(|entry| physical(&entry)).collect();
++    let home = physical(home);
++    if ceilings.is_empty() { return Some("no GIT_CEILING_DIRECTORIES; run it through cargo or bun test / ohne GIT_CEILING_DIRECTORIES; über cargo oder bun test starten"); }
++    if ceilings.iter().any(|ceiling| home.starts_with(ceiling)) || !home.ancestors().skip(1).any(|above| above.join(".git").exists()) { return None; }
++    Some("a repository lies above the scratch folder and no ceiling shields it / über dem Arbeitsordner liegt ein Repository ohne Obergrenze")
++}
++
++#[test]
++fn a_test_git_call_needs_a_ceiling_and_never_reaches_a_repository_above_its_scratch_folder() {
++    let base = scratch("unshielded");
++    for folder in ["decoy/.git", "decoy/scratch/own", "plain/scratch", "beside"] { fs::create_dir_all(base.join(folder)).unwrap(); }
++    for row in json(include_str!("🛡️scoped-git/🔣️.json"))["shield"].as_array().unwrap() {
++        let ceilings = std::env::join_paths(strings(&row["ceilings"]).iter().map(|entry| if entry.is_empty() { PathBuf::new() } else { base.join(entry) })).unwrap();
++        assert_eq!(unshielded(&base.join(row["home"].as_str().unwrap()), &ceilings).is_none(), row["run"].as_bool().unwrap(), "{row}");
++    }
++    let _ = fs::remove_dir_all(base);
++}
++
++/// 🛡️ The one way a test starts git: bound to the root's own `.git`, without any inherited `GIT_*`; it panics unless the root lies below the temporary directory or the artifact directory of the test run and that folder is shielded (`unshielded`).
+ pub(crate) fn scoped(root: &Path, args: &[&str]) -> Command {
+     let physical = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+     let at = physical(root);
+     let homes: Vec<PathBuf> = [Some(std::env::temp_dir()), std::env::var_os("SEMIO_TEST_ARTIFACT_DIR").map(PathBuf::from)].into_iter().flatten().map(|home| physical(&home)).collect();
+-    assert!(homes.iter().any(|home| at != *home && at.starts_with(home)), "refused git outside the scratch folder / git außerhalb des Arbeitsordners verweigert: {}", root.display());
++    let home = homes.iter().find(|home| at != **home && at.starts_with(home)).unwrap_or_else(|| panic!("refused git outside the scratch folder / git außerhalb des Arbeitsordners verweigert: {}", root.display()));
++    if let Some(why) = unshielded(home, &std::env::var_os("GIT_CEILING_DIRECTORIES").unwrap_or_default()) { panic!("refused git in {}: {why}", root.display()); }
+     assert!(!at.join(".git").is_file() && !at.join(".git").is_symlink(), "refused git on a pointer to another repository / git auf einen Verweis verweigert: {}", root.display());
+     let mut command = Command::new("git");
+     for (name, _) in std::env::vars().filter(|(name, _)| name.starts_with("GIT_")) { command.env_remove(name); }
+-    command.arg("-C").arg(&at).env("GIT_CEILING_DIRECTORIES", at.parent().unwrap_or(&at));
++    command.arg("-C").arg(&at).env("GIT_CEILING_DIRECTORIES", home);
+     if !matches!(args.first(), Some(&"init" | &"clone")) { command.args(["--git-dir=.git", "--work-tree=."]); }
+     command.args(args);
+     command

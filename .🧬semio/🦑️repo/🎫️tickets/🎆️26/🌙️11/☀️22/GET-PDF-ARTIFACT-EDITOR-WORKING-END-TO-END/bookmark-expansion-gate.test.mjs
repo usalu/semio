@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {plan} from './static-acceptance-plan.mjs';
+import {readJobEvidence,validateJobEvidence} from './acceptance-evidence.mjs';
+const sha=x=>createHash('sha256').update(x).digest('hex');
+const specs=[['closed','source',-1,['Prior']],['leaf','source',0,[]],['closed','nested',-2,['Prior','Nested']],['leaf','nested',1,['Nested']]];
+const files=['a','b','c','d'].map(x=>Buffer.from(x));
+const rows=locale=>[...['closed','leaf'].map(kind=>({step:locale+' bookmark '+kind+': no console errors beyond known noise',pass:true,evidence:{faults:[],intended:[]}})),{step:locale+': saved bookmark nesting preserves expansion',pass:true,evidence:{phase:'complete',proofs:specs.map(([kind,stage,count,children],i)=>({case:kind,stage,count,children,readers:['pymupdf','pypdf'],bytes:files[i].length,sha256:sha(files[i])}))}}];
+test('bookmark gate is explicit, locale bound, and requires a seal',()=>{const args=['--site','candidate','--run','bookmark','--gates','bookmark-expansion'];assert.throws(()=>plan(args));const jobs=plan([...args,'--site-seal','seal.json']).jobs;assert.deepEqual(jobs.map(x=>x.name),['bookmark-expansion-en','bookmark-expansion-de']);assert.ok(!plan(['--site','candidate','--run','default']).jobs.some(x=>x.name.startsWith('bookmark-expansion')));});
+test('rejects wrong expansion, order, readers, console and missing or altered files',async()=>{const root=await mkdtemp(join(fileURLToPath(new URL('./🗑️generated/',import.meta.url)),'bookmark-gate-'));try{for(const locale of ['en','de']){const job=plan(['--site','candidate','--run','book','--gates','bookmark-expansion','--site-seal','seal.json']).jobs.find(x=>x.args[0]===locale), v=rows(locale);assert.equal(validateJobEvidence(job,v).pass,true);for(const mutate of [x=>x[2].evidence.proofs[2].count=2,x=>x[2].evidence.proofs[3].count=-1,x=>x[2].evidence.proofs[2].children.reverse(),x=>x[2].evidence.proofs[0].readers.pop(),x=>x[0].evidence.faults.push('error'),x=>x[2].evidence.proofs.pop()]){const bad=structuredClone(v);mutate(bad);assert.equal(validateJobEvidence(job,bad).pass,false)}const d=join(root,job.name),sub=join(d,'bookmark-'+locale);await mkdir(sub,{recursive:true});await writeFile(join(d,'journey.json'),JSON.stringify(v));assert.equal((await readJobEvidence(root,job)).pass,false);await writeFile(join(sub,'closed.pdf'),files[0]);await writeFile(join(sub,'leaf.pdf'),files[1]);await writeFile(join(d,locale+'-bookmark-closed.pdf'),files[2]);await writeFile(join(d,locale+'-bookmark-leaf.pdf'),files[3]);assert.equal((await readJobEvidence(root,job)).pass,true);await writeFile(join(d,locale+'-bookmark-leaf.pdf'),'x');assert.equal((await readJobEvidence(root,job)).pass,false)}}finally{await rm(root,{recursive:true,force:true})}});

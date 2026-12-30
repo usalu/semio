@@ -28,3 +28,14 @@ async fn op_text_binary_roundtrip_law() {
         assert_eq!(decoded, mutation, "encode_op/decode_op round-trip mismatch");
     }
 }
+
+/// 🔤 A title with every kind of white space is one token of the line and comes back unchanged.
+#[test]
+fn white_space_inside_a_text_survives_the_line() {
+    for title in ["Tank wall W1 (copy)", "Behälterwand\u{a0}W1\u{2009}(Kopie)", "a=b  c\td\ne", " "] {
+        let mutation = En1992Mutation::ChangeTitle(change_title::ChangeTitle { new_title: title.into() });
+        let printed = mutation.print_op();
+        assert_eq!(printed.split_whitespace().count(), 2, "{printed:?}");
+        assert_eq!(<En1992Mutation as OpText>::parse_op(&printed).unwrap_or_else(|e| panic!("{printed:?}: {e}")), mutation);
+    }
+}

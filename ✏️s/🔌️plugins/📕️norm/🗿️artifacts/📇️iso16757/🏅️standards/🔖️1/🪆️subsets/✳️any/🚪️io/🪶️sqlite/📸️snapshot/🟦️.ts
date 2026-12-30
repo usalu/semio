@@ -4,6 +4,7 @@ import{ArtifactSqliteProjection,artifactSqliteTables,artifactSqliteCheckpoint,ar
 import {encodeIeee754Cells,readBinary64,ieee754IsNull,type Ieee754Column,type Ieee754Cell} from "@semio-tech/framework/io/sqlite-snapshot/ieee754";
 import {type Binary64} from "@semio-tech/framework/value/ieee754";
 import type{SqliteDatabase,SqliteRow,SqliteValue}from"@semio-tech/framework/io/sqlite-snapshot";
+import{parseRecognitionAssessment}from"../../../🧬️schema/📸️snapshot/🟦️.ts";
 export const ISO16757_SQLITE_SCHEMA:string=sql;
 export type Iso16757SqliteText={locale:string;text:string};
 export type Iso16757SqliteNames={preferred:Iso16757SqliteText;shortName:string|null;alternatives:Iso16757SqliteText[]};
@@ -125,7 +126,7 @@ class Reader{
  async ordered(table:string,parent:bigint):Promise<SqliteRow[]>{const groups=this.groups.get(table);const rows=groups?.get(parent)??[];groups?.delete(parent);const ordered=await artifactSqliteOrderedRowsControlled(rows,2,this.options);for(const row of ordered){await this.step();this.take(table,row.rowid)}return ordered}
  finish():void{for(const rows of this.rows.values())if(rows.size)throw Error("ISO16757 unowned or dangling entity")}
 }
-async function readType5(reader:Reader,table:string,owner:bigint):Promise<Iso16757SqliteType5|null>{const rows=await reader.ordered(table,owner);if(rows.length>1)throw Error("ISO repeated Type 5 evidence");const r=rows[0];if(!r)return null;const absent=[4,5,6,7,8].map(i=>nullable(r,i));if(absent.some(Boolean)&&!absent.every(Boolean))throw Error("ISO incomplete recognition assessment");return{geometryId:artifactSqliteText(r,3),recognition:absent[0]?null:{result:choice(artifactSqliteText(r,4),["recognized","notRecognized"]),assessedClassId:artifactSqliteText(r,5),assessedGeometryFingerprint:artifactSqliteText(r,6),assessor:artifactSqliteText(r,7),assessedAt:artifactSqliteText(r,8)}}}
+async function readType5(reader:Reader,table:string,owner:bigint):Promise<Iso16757SqliteType5|null>{const rows=await reader.ordered(table,owner);if(rows.length>1)throw Error("ISO repeated Type 5 evidence");const r=rows[0];if(!r)return null;const absent=[4,5,6,7,8].map(i=>nullable(r,i));if(absent.some(Boolean)&&!absent.every(Boolean))throw Error("ISO incomplete recognition assessment");return{geometryId:artifactSqliteText(r,3),recognition:absent[0]?null:parseRecognitionAssessment({result:artifactSqliteText(r,4),assessedClassId:artifactSqliteText(r,5),assessedGeometryFingerprint:artifactSqliteText(r,6),assessor:artifactSqliteText(r,7),assessedAt:artifactSqliteText(r,8)})}}
 async function readNames(reader:Reader,id:bigint):Promise<Iso16757SqliteNames>{const r=reader.take("names",id),alternatives:Iso16757SqliteText[]=[];for(const a of await reader.ordered("name_alternative",id))alternatives.push({locale:artifactSqliteText(a,3),text:artifactSqliteText(a,4)});return{preferred:{locale:artifactSqliteText(r,1),text:artifactSqliteText(r,2)},shortName:readOptional(r,3),alternatives}}
 function readUnit(reader:Reader,id:bigint):Iso16757SqliteUnit{const r=reader.take("unit",id);return{symbol:artifactSqliteText(r,1),dimension:{length:readI8(r,2),mass:readI8(r,3),time:readI8(r,4),temperature:readI8(r,5)},siFactor:readBinary64(r,6,UNIT)}}
 function readOptionalUnit(reader:Reader,r:SqliteRow,i:number):Iso16757SqliteUnit|null{return nullable(r,i)?null:readUnit(reader,artifactSqliteInteger(r,i))}

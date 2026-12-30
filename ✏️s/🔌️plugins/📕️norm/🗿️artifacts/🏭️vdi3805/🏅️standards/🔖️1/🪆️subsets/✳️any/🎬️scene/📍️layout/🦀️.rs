@@ -2,9 +2,11 @@
 
 use super::kit::v3;
 use super::model::{CatalogueProduct, ParametricGeometry, SheetAttributes, Vdi3805Snapshot};
-use super::scene::Vec3;
+use super::scene::{LocalizedCopy, Vec3};
 use std::collections::BTreeMap;
 
+/// 📏️ The most products and the most geometries the scene draws, a bound of this program; the title of the legend says when rows are left out.
+pub const MOST_DRAWN: usize = 500;
 pub const GAP: f64 = 0.4;
 pub const GEOMETRY_ROW: f64 = 3.0;
 pub const MIN_EDGE: f64 = 0.02;
@@ -67,18 +69,30 @@ impl Layout {
     pub fn of(document: &Vdi3805Snapshot) -> Self {
         let mut layout = Self::default();
         let mut cursor = 0.0;
-        for product in &document.catalog.products {
+        for product in document.catalog.products.iter().take(MOST_DRAWN) {
             let size = product_size(document, product);
             layout.poses.insert(product.id.clone(), Pose { min: v3(cursor, 0.0, 0.0), size: size.clone() });
             cursor += size.x + GAP;
         }
         cursor = 0.0;
-        for (key, geometry) in document.geometry.iter() {
+        for (key, geometry) in document.geometry.iter().take(MOST_DRAWN) {
             let size = geometry_size(geometry);
             layout.poses.insert(key.clone(), Pose { min: v3(cursor, GEOMETRY_ROW, 0.0), size: size.clone() });
             cursor += size.x + GAP;
         }
         layout
+    }
+
+    /// 📏️ What the scene leaves out: ` (first 500 of 700 products drawn)`; empty when every row is drawn.
+    pub fn left_out(document: &Vdi3805Snapshot) -> LocalizedCopy {
+        let mut note = LocalizedCopy::new("", "");
+        for (held, en, de) in [(document.catalog.products.len(), "products", "Produkte"), (document.geometry.len(), "geometries", "Geometrien")] {
+            if held > MOST_DRAWN {
+                note.en.push_str(&format!(" (first {MOST_DRAWN} of {held} {en} drawn)"));
+                note.de.push_str(&format!(" (erste {MOST_DRAWN} von {held} {de} gezeichnet)"));
+            }
+        }
+        note
     }
 
     pub fn pose(&self, id: &str) -> Option<&Pose> {

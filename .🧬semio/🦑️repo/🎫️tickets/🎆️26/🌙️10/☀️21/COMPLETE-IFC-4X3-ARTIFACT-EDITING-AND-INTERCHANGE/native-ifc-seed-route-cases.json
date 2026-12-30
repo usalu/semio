@@ -1,0 +1,47 @@
+[
+  {
+    "id": "current-catalog",
+    "mutation": "none",
+    "accepted": true
+  },
+  {
+    "id": "example-overpost",
+    "mutation": "example",
+    "accepted": false
+  },
+  {
+    "id": "pack-overpost",
+    "mutation": "pack",
+    "accepted": false
+  },
+  {
+    "id": "document-overpost",
+    "mutation": "document",
+    "accepted": false
+  },
+  {
+    "id": "stale-catalog",
+    "mutation": "generation",
+    "accepted": false
+  },
+  {
+    "id": "replaced-mount",
+    "mutation": "client",
+    "accepted": false
+  },
+  {
+    "id": "foreign-space",
+    "mutation": "space",
+    "accepted": false
+  },
+  {
+    "id": "withdrawn",
+    "mutation": "withdrawn",
+    "accepted": false
+  },
+  {
+    "id": "foreign-kind",
+    "mutation": "kind",
+    "accepted": false
+  }
+]

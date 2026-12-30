@@ -1,0 +1,3 @@
+# Selected Wasip2 shared source boundaries
+
+A bounded live source-reader diagnostic using unquoted wasm32-wasip2 release cfg and each manifest’s default feature closure measured replication-history at 16 files, 260353 bytes and 2822 active lines; replication-retained at 10 files, 248909 bytes and 2412 lines; and store-document at 16 files, 259164 bytes and 3506 lines (20261228T021156257Z-82896-745s5s). These fit the baseline 32 files, 262144 bytes and 4000 active lines, with replication-history only 1791 bytes below the byte ceiling. The actual component plan may select additional features; the live authenticated source gate remains authoritative. No overage, source edit or build was established by this check.

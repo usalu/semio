@@ -1,0 +1,161 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🏷️rename/🟦️.ts
+@@ -0,0 +1,23 @@
++/** 🏷️ Which nodes the node-graph edit `renameCluster` renames: a cluster and a variable, the two widgets that hold a name.
++ *
++ * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
++ */
++
++export type RenamableWidgetKind = "cluster" | "variable";
++
++export type RenamableWidget = { readonly kind: RenamableWidgetKind; readonly name: string };
++
++/** 🏷️ Whether nodes of `kind` hold a name. */
++export function isRenamableKind(kind: unknown): kind is RenamableWidgetKind {
++  return kind === "cluster" || kind === "variable";
++}
++
++/** 🔎️ The kind and name of widget `id` in a host snapshot, `null` for a widget without a name of its own. */
++export function renamableWidget(hostSnapshotJson: string | null | undefined, id: string): RenamableWidget | null {
++  try {
++    const widget = (JSON.parse(hostSnapshotJson ?? "") as { readonly widgets?: readonly { readonly id?: unknown; readonly kind?: unknown; readonly name?: unknown }[] }).widgets?.find((entry) => entry.id === id);
++    return widget && isRenamableKind(widget.kind) ? { kind: widget.kind, name: typeof widget.name === "string" ? widget.name : "" } : null;
++  } catch {
++    return null;
++  }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/⌨️flow-keys/🟦️.ts
+@@ -12,11 +12,12 @@
+ import { observeFlowTask, readFlowTask, setFlowSessionHover } from "../🔄️flow-session-sync/🟦️.ts";
+ import { previewToggleArgs, type GraphKeyIntent } from "../⌨️keymap/🟦️.ts";
+ import { tidyFlowSelection } from "../🪟️view-tools/🟦️.ts";
++import { renamableWidget, type RenamableWidgetKind } from "../🏷️rename/🟦️.ts";
+ import type { FlowCoreAfterFlowPickAndSpotlight } from "../🎯️flow-pick-spotlight/🟦️.ts";
+ 
+ export type FlowExactEntryRequest = { readonly widgetId: string; readonly sequence: number };
+ 
+-export type FlowNoteEntry = { readonly widgetId: string; readonly field: "text" | "name"; readonly text: string; readonly at: { readonly x: number; readonly y: number } };
++export type FlowNoteEntry = { readonly widgetId: string; readonly field: "text" | "name"; readonly kind?: RenamableWidgetKind; readonly text: string; readonly at: { readonly x: number; readonly y: number } };
+ 
+ function snapshotWidget(hostSnapshotJson: string | null | undefined, id: string): { readonly kind?: unknown; readonly text?: unknown; readonly name?: unknown } | undefined {
+   try {
+@@ -76,20 +77,20 @@
+         })
+         .catch(() => {});
+     };
+-    const editText = (nodeId: string, field: FlowNoteEntry["field"], text: unknown): boolean => {
++    const editText = (nodeId: string, field: FlowNoteEntry["field"], text: unknown, kind?: RenamableWidgetKind): boolean => {
+       const session = live().sessionRef.current;
+       const node = record(nodeId);
+       const size = viewSize();
+       if (!session || !node || !size) return false;
+       void readFlowTask(session.viewport()).then((value) => {
+         const at = dagWorldToScreen(JSON.parse(flowJsonText(value)) as GraphCamera, size.width, size.height, node.x, node.y);
+-        setNoteEntry({ widgetId: nodeId, field, text: typeof text === "string" ? text : "", at });
++        setNoteEntry({ widgetId: nodeId, field, kind, text: typeof text === "string" ? text : "", at });
+       }).catch(() => {});
+       return true;
+     };
+     const rename = (nodeId: string): boolean => {
+-      const widget = live().editable ? snapshotWidget(live().sceneRef.current.hostSnapshotJson, nodeId) : undefined;
+-      return widget?.kind === "cluster" && editText(nodeId, "name", widget.name);
++      const widget = live().editable ? renamableWidget(live().sceneRef.current.hostSnapshotJson, nodeId) : null;
++      return widget !== null && editText(nodeId, "name", widget.name, widget.kind);
+     };
+     const run = (intent: GraphKeyIntent, focusedId: string | null): boolean => {
+       const { editable, dispatch } = live();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️flow-pick-spotlight/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🎯️flow-pick-spotlight/🟦️.ts
+@@ -6,6 +6,7 @@
+ import { nodeGraphActions } from "@semio-tech/framework";
+ import { wireDropRow } from "../🪢️wire-drop/🟦️.ts";
+ import { editRowOptIn, paletteInsertRow } from "../✍️edit-rows/🟦️.ts";
++import { renamableWidget } from "../🏷️rename/🟦️.ts";
+ import { decodeDagHoverJson } from "@semio-tech/framework/infinite/board/io/text/dag-input";
+ import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent } from "../../⚛️react-port/🟦️.ts";
+ import {
+@@ -47,7 +48,7 @@
+ 
+ export function useFlowPickAndSpotlight(core: FlowCoreAfterFlowSessionAttach) {
+   const {
+-    scene, editable, onOpenCluster, sessionRef, schedulerRef, containerRef, labelStateJson, sessionReady, spotlight, setSpotlight,
++    scene, editable, onOpenCluster, keyboardPort, sessionRef, schedulerRef, containerRef, labelStateJson, sessionReady, spotlight, setSpotlight,
+     setSpotlightSections, appCatalogue, sceneRef, dispatch, paintOverlays, renderFlow, interactionLedger,
+     hoverRequestRef, emitInteractionState
+   } = core;
+@@ -276,13 +277,14 @@
+           openSpotlightAtClient(event.clientX, event.clientY, event.currentTarget);
+           return;
+         }
++        if (renamableWidget(scene.hostSnapshotJson, hovered) && keyboardPort.current?.rename?.(hovered)) return;
+         const instanceId = resolveHostSnapshotWidgetInstanceId(scene.hostSnapshotJson, hovered);
+         if (instanceId) {
+           dispatch("openInstance", { instanceId });
+         }
+       });
+     },
+-    [dispatch, editable, onOpenCluster, openSpotlightAtClient, scene.hostSnapshotJson],
++    [dispatch, editable, keyboardPort, onOpenCluster, openSpotlightAtClient, scene.hostSnapshotJson],
+   );
+ 
+   useEffect(() => clearGhostPreview, [clearGhostPreview]);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/♿️outline/🟦️.tsx
+@@ -3,6 +3,7 @@
+  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}.
+  */
+ 
++import { isRenamableKind } from "../🏷️rename/🟦️.ts";
+ import { resolveNodeGraphMarks } from "../🏷️marks/🟦️.ts";
+ import * as React from "../../⚛️react-port/🟦️.ts";
+ import { type AppCatalogueTranslation, type NodeGraphScene } from "@semio-tech/framework";
+@@ -182,7 +183,8 @@
+     ...(cluster ? [{ label: labels.openCluster, run: () => onOpen(node.id) }] : []),
+     ...(node.calls ? [{ label: labels.openDefinition, run: () => onOpen(node.id) }] : []),
+     ...(editable ? [{ label: labels.duplicate, run: () => onEdit([{ operation: "duplicate", nodeIds: [node.id] }]) }] : []),
+-    ...(editable && cluster ? [{ label: labels.rename, run: () => onRename(node.id) }, { label: labels.ungroup, run: () => onEdit([{ operation: "dissolveCluster", nodeId: node.id }]) }] : [])
++    ...(editable && isRenamableKind(node.kind) ? [{ label: labels.rename, run: () => onRename(node.id) }] : []),
++    ...(editable && cluster ? [{ label: labels.ungroup, run: () => onEdit([{ operation: "dissolveCluster", nodeId: node.id }]) }] : [])
+   ];
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🟦️.tsx
+@@ -426,6 +426,7 @@
+   const viewTools = useFlowViewTools(core, language, useLabel("ui.nodeGraph.tidySelection"));
+   const noteLabel = useLabel("ui.nodeGraph.noteText");
+   const clusterNameLabel = useLabel("ui.nodeGraph.clusterName");
++  const variableNameLabel = useLabel("ui.nodeGraph.kind.variable");
+   const provisionalLabel = useLabel("ui.nodeGraph.provisional");
+   const additions = useCanvasAdditions({
+     scene, catalogue: appCatalogue, language, camera: parseCanvasLabelFrame(labelStateJson).camera, size: containerSize, editable, dispatch,
+@@ -690,7 +691,7 @@
+           onSet={(nodeId, key, value) => dispatch(nodeGraphActions.edit, { operations: [{ operation: "setNodeParam", nodeId, key, value }] })}
+         />
+       ) : null}
+-      {noteEntry ? <GraphNoteEditor key={noteEntry.widgetId} label={noteEntry.field === "text" ? noteLabel : clusterNameLabel} text={noteEntry.text} at={noteEntry.at} onClose={closeNoteEntry} /> : null}
++      {noteEntry ? <GraphNoteEditor key={noteEntry.widgetId} label={noteEntry.field === "text" ? noteLabel : noteEntry.kind === "variable" ? variableNameLabel : clusterNameLabel} text={noteEntry.text} at={noteEntry.at} onClose={closeNoteEntry} /> : null}
+       {wireRefusal ? (
+         <SharedBorderRow
+           role="status"
+--- a/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🌐️i18n/🧩️content-hosts/🟦️.ts
+@@ -255,7 +255,7 @@
+     duplicate: { label: { normal: "Duplizieren", beginner: "Knoten duplizieren" } },
+     group: { label: { normal: "Gruppieren", beginner: "Auswahl zu einem Cluster gruppieren" } },
+     ungroup: { label: { normal: "Auflösen", beginner: "Cluster auflösen" } },
+-    renameCluster: { label: { normal: "Umbenennen", beginner: "Cluster umbenennen" } },
++    renameCluster: { label: { normal: "Umbenennen", beginner: "Knoten umbenennen" } },
+     openCluster: { label: { normal: "Öffnen", beginner: "Cluster öffnen" } },
+     openDefinition: { label: { normal: "Definition", beginner: "Definition öffnen" } },
+     nodes: { label: { normal: "Knotenliste", beginner: "Knotenliste" } },
+@@ -576,7 +576,7 @@
+     duplicate: { label: { normal: "Duplicate", beginner: "Duplicate node" } },
+     group: { label: { normal: "Group", beginner: "Group selection into a cluster" } },
+     ungroup: { label: { normal: "Ungroup", beginner: "Ungroup cluster" } },
+-    renameCluster: { label: { normal: "Rename", beginner: "Rename cluster" } },
++    renameCluster: { label: { normal: "Rename", beginner: "Rename node" } },
+     openCluster: { label: { normal: "Open", beginner: "Open cluster" } },
+     openDefinition: { label: { normal: "Definition", beginner: "Open definition" } },
+     nodes: { label: { normal: "Node list", beginner: "Node list" } },

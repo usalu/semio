@@ -1,0 +1,57 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -4910,7 +4910,7 @@
+      sidecarsAdmitted=true;
+      if(stopped?.retired===true){
+       large.reset();
+-      if(!parked){parked=true;replica.say({event:"retired",originId:settings.originId,origin:stopped.by,reason:"retired",message:stopped.reason});}
++      if(!parked){parked=true;ownRecords.set(replica,{atMs:settings.now(),record:{hlc:stopped.hlc,retired:true}});replica.say({event:"retired",originId:settings.originId,origin:stopped.by,reason:"retired",message:stopped.reason});}
+       if(heldPass===undefined&&settings.now()>=heldNext){const spent=cpuCost();heldPass=publishNewPathsV1(replica,signal).then(()=>{},error=>{if(!signal.aborted)noteOnce(replica,`scan:${messageOf(error)}`,{event:"error",message:messageOf(error)});}).finally(()=>{heldPass=undefined;heldNext=walkNext(spent());});}
+       try{act("follow");await named("turn:follow-retired",()=>followOnceV1(replica,signal,true));}
+       catch(inbound){if(inbound instanceof OriginTakenV1)throw inbound;if(!signal.aborted)noteOnce(replica,`follow:${messageOf(inbound)}`,{event:"error",stage:"follow",message:messageOf(inbound)});}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🩺️attest/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {Database} from "bun:sqlite";
++import {REBASELINE_POLICY_V1} from "../../🎣️tiers/🟦️.ts";
+ import observationFixture from "./🔭️git-observation/🔣️.json" with {type:"json"};
+ import {afterAll,expect,setDefaultTimeout,test} from "bun:test";
+ import Ajv from "ajv";
+@@ -569,6 +570,27 @@
+   expect((await readRetirementV1(store,"s1"))!.hlc > record.hlc).toBe(true);
+   expect((await command(a1,["fleet","--json"])).exitCode).toBe(1);
+  }finally{for(const who of runners)await stop(who);}
++});
++
++test("a retirement that is undone at once is still resynced: the tree written while retired never reaches the fleet",async()=>{
++ const freshness=REBASELINE_POLICY_V1 as {ownRecordFreshMilliseconds:number},usual=freshness.ownRecordFreshMilliseconds;
++ freshness.ownRecordFreshMilliseconds=600_000;
++ const {store,runners}=await fleet(["a1","a2"]),[a1,a2] = runners as [Runner,Runner];
++ try{
++  await until(()=>agreed(store,2));
++  writeFileSync(join(a2.options.worktree,"before.txt"),"before\n");
++  await until(()=>existsSync(join(a1.options.worktree,"before.txt")));
++  expect((await command(a1,["retire","a2","--force","--reason","moved away"])).exitCode).toBe(0);
++  await until(()=>a2.events.some(event=>event.event==="retired"));
++  writeFileSync(join(a2.options.worktree,"parked.txt"),"never\n");
++  expect((await command(a1,["retire","a2","--undo"])).exitCode).toBe(0);
++  await until(()=>existsSync(join(a1.options.worktree,"parked.txt"))||(existsSync(join(a2.options.worktree,".cache","f","boot","resynced.json"))&&!existsSync(join(a2.options.worktree,".cache","f","boot","rebaseline.json"))));
++  expect(existsSync(join(a1.options.worktree,"parked.txt")),"the tree written while retired is resynced, not published").toBe(false);
++  writeFileSync(join(a2.options.worktree,"resumed.txt"),"after the undo\n");
++  await until(()=>existsSync(join(a1.options.worktree,"resumed.txt")));
++  expect(existsSync(join(a1.options.worktree,"parked.txt")),"the tree written while retired is resynced, not published").toBe(false);
++  expect(existsSync(join(a2.options.worktree,".cache","f","boot","resynced.json"))).toBe(true);
++ }finally{for(const who of runners)await stop(who);freshness.ownRecordFreshMilliseconds=usual;}
+ });
+ 
+ test("a live origin is retired only with --force, then its daemon stops publishing but keeps following and a retire --undo from another machine lets it work again",async()=>{
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -46,6 +46,7 @@
+         Ok(report)
+     }
+     fn publish_new_paths(&mut self, paths: &[String]) -> Result<Report, Error> {
++        self.retirements.remove(&self.settings.origin);
+         let fresh: Vec<String> = paths.iter().filter(|path| self.new_path(path)).cloned().collect();
+         let held: Vec<String> = paths.iter().filter(|path| !self.new_path(path) && !path.starts_with(".cache/f/") && fs::symlink_metadata(self.settings.worktree.join(path.as_str())).is_ok_and(|meta| meta.is_file() && !self.unchanged(path, &meta))).cloned().collect();
+         self.held_edits.extend(held);

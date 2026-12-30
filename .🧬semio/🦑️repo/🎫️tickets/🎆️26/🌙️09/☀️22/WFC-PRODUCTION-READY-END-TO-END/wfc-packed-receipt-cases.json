@@ -1,0 +1,20 @@
+[
+  {
+    "id": "matching",
+    "receipt": "{\"version\":1,\"files\":[]}",
+    "pin": "ad301433f67ec7108b54797ac5d7a61df8c92f62fa52ae631da3f49731576ac3",
+    "success": true
+  },
+  {
+    "id": "different",
+    "receipt": "{\"version\":1,\"files\":[]}",
+    "pin": "0000000000000000000000000000000000000000000000000000000000000000",
+    "success": false
+  },
+  {
+    "id": "malformed",
+    "receipt": "{\"version\":1,\"files\":[]}",
+    "pin": "bad",
+    "success": false
+  }
+]

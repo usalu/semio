@@ -1,0 +1,100 @@
+{
+  "suites": {
+    "script": "run([\"./🧪️tests/a.ts\", '🧪️tests/b.tsx', \"🧪️tests/absent.ts\", \"lib.ts\"]);",
+    "files": [
+      "o/🧪️tests/a.ts",
+      "o/🧪️tests/b.tsx"
+    ],
+    "expected": [
+      "o/🧪️tests/a.ts",
+      "o/🧪️tests/b.tsx"
+    ]
+  },
+  "closure": {
+    "entries": [
+      "a.ts"
+    ],
+    "runtime": {
+      "a.ts": [
+        "b.ts"
+      ],
+      "t.ts": [
+        "u.ts"
+      ]
+    },
+    "erased": {
+      "b.ts": [
+        "t.ts"
+      ],
+      "u.ts": [
+        "v.ts"
+      ]
+    },
+    "expected": [
+      "{workspaceRoot}/a.ts",
+      "{workspaceRoot}/b.ts",
+      "{workspaceRoot}/t.ts",
+      "{workspaceRoot}/u.ts",
+      "{workspaceRoot}/v.ts"
+    ]
+  },
+  "groups": {
+    "facts": {
+      "sources": [
+        "{workspaceRoot}/o/🟦️.ts"
+      ],
+      "command": [
+        "{workspaceRoot}/p/📜️script.ts"
+      ],
+      "scopeConfig": "bunfig.toml",
+      "environment": [
+        "CI"
+      ],
+      "commands": [
+        "node -v"
+      ],
+      "exclusions": [
+        "!{workspaceRoot}/o/packages-scope/ts/out",
+        "!{workspaceRoot}/o/packages-scope/ts/out/**/*"
+      ],
+      "declarations": {
+        "artifactSources": [
+          "extra"
+        ]
+      }
+    },
+    "expected": [
+      [
+        "artifactSources",
+        [
+          "{workspaceRoot}/o/🟦️.ts",
+          "{projectRoot}/package.json",
+          "!{workspaceRoot}/o/packages-scope/ts/out",
+          "!{workspaceRoot}/o/packages-scope/ts/out/**/*",
+          "extra"
+        ]
+      ],
+      [
+        "artifactCommandSources",
+        [
+          "{workspaceRoot}/p/📜️script.ts",
+          "{workspaceRoot}/bunfig.toml",
+          {
+            "externalDependencies": [
+              "typescript"
+            ]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "runtime": "node -v"
+          },
+          {
+            "runtime": "node -p \"process.platform.concat(process.arch)\""
+          }
+        ]
+      ]
+    ]
+  }
+}

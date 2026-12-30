@@ -35,6 +35,7 @@
     },
     "newResistanceSd": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Resistance standard deviation σ_R",

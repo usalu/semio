@@ -1,0 +1,1235 @@
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/⏱️flow-eval-tick/🦀️.rs
+@@ -9,36 +9,12 @@
+ use semio_s_artifact_procedural_3d_preview_eval as preview_eval;
+ use semio_s_artifact_procedural_3d_mutations::Generation3dMutation;
+ use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+-use semio_framework::kernel::UiDirtyScope;
+ use semio_os_flow::{FlowEvalPublication, FlowEvalSession};
+ use semio_plugin::{ArtifactView, ConfigView, Emit, Fault};
+ pub use semio_s_artifact_procedural_3d_preview_eval::FlowEvalTick;
+ 
+ 
+ 
+-/// 🪟️ The BODY one preview window kind renders — the thing a chain hop's refresh has to name, as
+-/// opposed to the window kind its payload is addressed by.
+-pub fn preview_body_key(window_kind_id: &str) -> &'static str {
+-    if window_kind_id == semio_s_artifact_procedural_3d_mode_generate::windows::preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW {
+-        semio_s_artifact_procedural_3d_mode_generate::windows::preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW
+-    } else {
+-        semio_s_artifact_procedural_3d_mode_edit::windows::preview::GENERATION_3D_PLAY_BODY_PREVIEW
+-    }
+-}
+-
+-/// 🐢️ The editor's binding of [`preview_eval::chain_ui_scope`]: the addressed preview, the graph, the artifact outline and the inspector.
+-pub fn chain_ui_scope(window_kind_id: &str, moves: preview_eval::PreviewChainMoves) -> UiDirtyScope {
+-    preview_eval::chain_ui_scope(
+-        preview_eval::PreviewChainBodies {
+-            preview: preview_body_key(window_kind_id),
+-            graph: Some(semio_s_artifact_procedural_3d_mode_edit::windows::flow::GENERATION_3D_PLAY_BODY_MAIN),
+-            outline: Some(semio_s_artifact_procedural_3d_editor_panels::artifact::GENERATION_3D_PLAY_BODY_ARTIFACT),
+-            inspection: Some(semio_s_artifact_procedural_3d_editor_panels::inspection::GENERATION_3D_PLAY_BODY_INSPECTION),
+-        },
+-        moves,
+-    )
+-}
+-
+ /// 🚧️ Whether the `previewEval` run may start or continue on this graph at all — see
+ /// [`preview_eval::may_rearm`]. The editor's `pending_effects` asks the SAME question the hop asks
+ /// before it gives an uncontributed window up.
+@@ -80,7 +56,7 @@
+             session.begin_window_tick(window_id, effect.grant())?;
+             session.note_window_tick_outcome(window_id, false, effect.grant())?;
+             let publication = if retained_eval.is_none() { FlowEvalPublication::Retained } else { FlowEvalPublication::Changed(None) };
+-            return Ok((Some((Emit { ui_scope: UiDirtyScope::None, ..Default::default() }, publication)), Default::default()));
++            return Ok((Some((Emit::default(), publication)), Default::default()));
+         }
+         generation
+     } else {
+@@ -104,7 +80,7 @@
+     }
+     let (outcome, progress) = outcome?;
+     Ok((outcome.map(|outcome| (
+-        Emit { extension_invocations: outcome.extension_invocations, ui_scope: UiDirtyScope::None, ..Default::default() },
++        Emit { extension_invocations: outcome.extension_invocations, ..Default::default() },
+         outcome.publication,
+     )), progress))
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🦀️.rs
+@@ -1,10 +1,11 @@
+ //! 🎯️ What every generation3d editor command touches and which bodies show it — the app half of the refresh mechanism
+ //! (`semio_plugin::UiTouch`). A command without a row is refused, never refreshed in full. The preview chain's ticks
+-//! and answers are narrower still: they name the moved bodies themselves (`preview_eval::PreviewRenderedChain`). See [`super`].
++//! and answers are narrower than their rows: they state the parts `preview_eval::PreviewRenderedChain` saw move. See [`super`].
+ 
+ use super::*;
++use super::preview_eval::{CHAIN_GENERATE_OUTPUT, CHAIN_GRAPH_RESULTS, CHAIN_INSPECTED_VALUES, CHAIN_MAIN_OUTPUT, CHAIN_OUTLINE_STATUS, CHAIN_RUN};
+ use semio_framework::kernel::UiDirtyScope;
+-use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES};
++use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES, FRAMEWORK_TOOL_RUN_BODY_KEY};
+ 
+ const EVALUATED: UiTouch = UiTouch::GRAPH.and(UiTouch::PREVIEW);
+ const GENERATION: UiTouch = UiTouch::PARAMETERS.and(UiTouch::PREVIEW);
+@@ -60,27 +61,47 @@
+ const PREVIEW_BODY: UiTouch = UiTouch::SELECTION.and(UiTouch::VIEW).and(UiTouch::VIEWPORT).and(UiTouch::PREVIEW);
+ const GRAPH_BODY: UiTouch = UiTouch::SELECTION.and(UiTouch::GRAPH).and(UiTouch::CAMERA);
+ 
++/// 🖱️ The nodes a hover marks, in the graph and both previews.
++const HOVERED_NODES: UiTouch = UiTouch::own(6);
++/// 🧷️ A hovered or regrained geometry component, which the graph shows on the node that owns it.
++const OWNED_COMPONENT: UiTouch = UiTouch::own(7);
++/// 🔺️ A selected geometry component.
++const SELECTED_COMPONENT: UiTouch = UiTouch::own(8);
++/// 🤝️ What the shell offers to do with a geometry component.
++const ENGAGEMENT: UiTouch = UiTouch::own(9);
++
+ /// 🗺️ Which parts each generation3d editor body shows. `CAMERA` is the graph's own view state (its detail level).
+ pub const GENERATION3D_UI_SURFACES: UiSurfaces = UiSurfaces {
+     window_bodies: &[
+-        (flow_window::GENERATION_3D_PLAY_BODY_MAIN, GRAPH_BODY),
+-        (edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, PREVIEW_BODY),
++        (flow_window::GENERATION_3D_PLAY_BODY_MAIN, GRAPH_BODY.and(CHAIN_GRAPH_RESULTS).and(HOVERED_NODES).and(OWNED_COMPONENT)),
++        (edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, PREVIEW_BODY.and(CHAIN_MAIN_OUTPUT).and(HOVERED_NODES).and(OWNED_COMPONENT).and(SELECTED_COMPONENT)),
+         (generations::GENERATION_3D_PLAY_BODY_GENERATIONS, UiTouch::PARAMETERS),
+         (form::GENERATION_3D_PLAY_BODY_GENERATE_FORM, UiTouch::GRAPH.and(UiTouch::PARAMETERS)),
+-        (generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW, PREVIEW_BODY.and(UiTouch::PARAMETERS)),
++        (generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW, PREVIEW_BODY.and(UiTouch::PARAMETERS).and(CHAIN_GENERATE_OUTPUT).and(HOVERED_NODES)),
+     ],
+     panel_bodies: &[
+-        (artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT, UiTouch::SELECTION.and(UiTouch::GRAPH)),
+-        (inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION, GRAPH_BODY),
++        (artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT, UiTouch::SELECTION.and(UiTouch::GRAPH).and(CHAIN_OUTLINE_STATUS)),
++        (inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION, GRAPH_BODY.and(CHAIN_INSPECTED_VALUES)),
+         (catalogue_panel::GENERATION_3D_PLAY_BODY_CATALOGUE, UiTouch::NOTHING),
++        (FRAMEWORK_TOOL_RUN_BODY_KEY, CHAIN_RUN),
+     ],
+     utilities: UiTouch::NOTHING,
+     tools: UiTouch::NOTHING,
+-    engagements: UiTouch::NOTHING,
++    engagements: ENGAGEMENT,
+     measures: UiTouch::VIEW,
+     labels: UiTouch::NOTHING,
+ };
+ 
++/// 🪟️ The chain part the preview window of `window_kind_id` shows.
++pub fn generation3d_chain_output(window_kind_id: &str) -> UiTouch {
++    if window_kind_id == generate_preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW { CHAIN_GENERATE_OUTPUT } else { CHAIN_MAIN_OUTPUT }
++}
++
++/// 🚪️ The exit of every tick and answer of the preview chain: its scope is what it saw move.
++pub fn generation3d_declare_chain_touch<Mutation, ConfigMutation, DraftMutation>(emit: &mut Emit<Mutation, ConfigMutation, DraftMutation>, moved: UiTouch) {
++    emit.declare_ui_touch(&GENERATION3D_UI_SURFACES, moved, true);
++}
++
+ /// 🚪️ The one exit of every generation3d editor command route: its scope is its statement, refused when it has none.
+ /// Two emissions say more than their command: a batch that only moves nodes changes places and nothing evaluated, and a
+ /// gumball tick that writes nothing changes only what the 3d viewports preview.
+@@ -106,20 +127,17 @@
+         return None;
+     }
+     if verb == InteractionVerb::SetSelectionMode {
+-        return Some(UiDirtyScope::None);
++        return Some(GENERATION3D_UI_SURFACES.scope(UiTouch::NOTHING));
+     }
+-    let (main, preview, generate) = (flow_window::GENERATION_3D_PLAY_BODY_MAIN, edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW);
+     let hover = verb == InteractionVerb::Hover;
+-    let windows: &[&str] = if graph {
+-        &[main, preview, generate]
++    let marked = if graph {
++        if hover { HOVERED_NODES } else { UiTouch::SELECTION }
+     } else if hover || verb == InteractionVerb::SetGranularity {
+-        &[main, preview]
++        OWNED_COMPONENT
+     } else {
+-        &[preview]
++        SELECTED_COMPONENT
+     };
+-    let panels: &[&str] = if graph && !hover { &[artifact_panel::GENERATION_3D_PLAY_BODY_ARTIFACT, inspection_panel::GENERATION_3D_PLAY_BODY_INSPECTION] } else { &[] };
+-    let owned = |bodies: &[&str]| bodies.iter().map(|body| (*body).to_string()).collect();
+-    Some(UiDirtyScope::Partial { window_bodies: owned(windows), panel_bodies: owned(panels), utilities: false, tools: false, engagements: geometry && !hover, measures: false, labels: false })
++    Some(GENERATION3D_UI_SURFACES.scope(if geometry && !hover { marked.and(ENGAGEMENT) } else { marked }))
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -4,7 +4,7 @@
+ use super::*;
+ use semio_framework_pack_json::Value;
+ use semio_plugin::{ui_touch_of, UiRefreshCount};
+-use semio_s_artifact_procedural_3d_preview_eval::{PreviewChainMoves, PreviewRenderedChain};
++use semio_s_artifact_procedural_3d_preview_eval::{PreviewRenderedChain, CHAIN_GRAPH_RESULTS, CHAIN_MAIN_OUTPUT, CHAIN_OUTLINE_STATUS, CHAIN_RUN, PREVIEW_CHAIN_PARTS};
+ use std::collections::BTreeSet;
+ 
+ fn fixture() -> Value {
+@@ -39,10 +39,8 @@
+     assert_eq!(builds, case["previewBuilds"].as_u64().expect("previewBuilds"), "preview.build: {name}");
+ }
+ 
+-fn moves(case: &Value) -> PreviewChainMoves {
+-    let named = strings(&case["moves"]);
+-    let moved = |name: &str| named.contains(name);
+-    PreviewChainMoves { preview: moved("preview"), chrome: moved("chrome"), status: moved("status"), graph_values: moved("graphValues"), inspection_values: moved("inspectionValues") }
++fn moved(case: &Value) -> semio_plugin::UiTouch {
++    strings(&case["moves"]).iter().map(|name| PREVIEW_CHAIN_PARTS.iter().find(|(part, _)| *part == name.as_str()).expect("a chain part").1).fold(semio_plugin::UiTouch::NOTHING, semio_plugin::UiTouch::and)
+ }
+ 
+ fn emission(kind: &str) -> Emit<Generation3dMutation, Generation3dConfigMutation> {
+@@ -83,8 +81,9 @@
+ #[test]
+ fn each_chain_move_rebuilds_exactly_the_stated_bodies() {
+     for case in fixture()["editor"]["chain"].as_array().expect("chain") {
+-        let kind = if case["preview"].as_str() == Some(generate_preview::GENERATION_3D_PLAY_BODY_GENERATE_PREVIEW) { generate_preview::GENERATION_3D_PLAY_WINDOW_GENERATE_PREVIEW } else { edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW };
+-        assert_scope(&flow_eval_tick::chain_ui_scope(kind, moves(case)), case);
++        let mut emit = emission("none");
++        generation3d_declare_chain_touch(&mut emit, moved(case));
++        assert_scope(&emit.ui_scope, case);
+     }
+ }
+ 
+@@ -93,11 +92,11 @@
+ fn an_unchanged_session_rebuilds_nothing() {
+     let session = FlowEvalSession::new();
+     let mut rendered = PreviewRenderedChain::default();
+-    let first = rendered.hop("window", &session, false);
+-    assert!(first.preview && first.chrome && first.status, "nothing was rendered yet: {first:?}");
+-    assert_eq!(rendered.hop("window", &session, false), PreviewChainMoves::default());
+-    assert!(!rendered.preview_moved("window", &session));
+-    assert_eq!(rendered.hop("window", &session, true), PreviewChainMoves { preview: true, ..Default::default() });
++    let first = rendered.hop("window", &session, CHAIN_MAIN_OUTPUT, false);
++    assert!([CHAIN_MAIN_OUTPUT, CHAIN_RUN, CHAIN_GRAPH_RESULTS, CHAIN_OUTLINE_STATUS].into_iter().all(|part| first.intersects(part)), "nothing was rendered yet: {first:?}");
++    assert_eq!(rendered.hop("window", &session, CHAIN_MAIN_OUTPUT, false), semio_plugin::UiTouch::NOTHING);
++    assert_eq!(rendered.answer("window", &session, CHAIN_MAIN_OUTPUT), semio_plugin::UiTouch::NOTHING);
++    assert_eq!(rendered.hop("window", &session, CHAIN_MAIN_OUTPUT, true), CHAIN_MAIN_OUTPUT.and(CHAIN_RUN));
+ }
+ 
+ /// ⚖️ LAW: hover reaches the graph and the previews only, and no verb rebuilds anything for the selection mode.
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎯️refresh-scope/🧪️tests/🔮️oracle/🟦️.test.ts
+@@ -41,8 +41,8 @@
+         expect({ renders, previewBuilds }).toEqual(counts(scope as Scope));
+       }
+       for (const { moves, scope, renders, previewBuilds } of role.chain) {
++        expect(scope as Scope).toEqual(scopeOf(role.surfaces as Surfaces, moves));
+         expect({ renders, previewBuilds }).toEqual(counts(scope as Scope));
+-        expect((scope as Scope).kind === "none").toBe(moves.length === 0 || (role === fixture.viewer && !moves.includes("preview")));
+       }
+     }
+   });
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🛠️preview-and-flow-eval-window-command-work/🦀️.rs
+@@ -151,7 +151,7 @@
+     pub(super) evaluation:preview_eval::PreviewEvalReceive,
+     tick: preview_eval::MountedPreviewTick,
+     continuing: bool,
+-    quiet: bool,
++    answered: semio_plugin::UiTouch,
+     proof_captured: bool,
+     proof_token: Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>,
+     pub(super) complete: bool,
+@@ -159,7 +159,7 @@
+ }
+ 
+ impl Generation3dFlowEvalWindowWork {
+-    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, quiet: false, proof_captured: false, proof_token: None, complete: false, closing: false } }
++    pub fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self { Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, answered: semio_plugin::UiTouch::NOTHING, proof_captured: false, proof_token: None, complete: false, closing: false } }
+ 
+     fn close_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+         if self.proof_token.is_some() { return Ok(semio_framework_value::RetirementDemand { copy_bytes: std::mem::size_of::<semio_s_artifact_procedural_retained_source::export_input::ExportEvaluationProof>() + std::mem::size_of::<Option<semio_s_artifact_procedural_retained_source::export_input::ExportHopToken>>(), depth: 1, ..Default::default() }); }
+@@ -214,7 +214,7 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation3dCommand,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        if let Generation3dCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(flow_eval_tick::preview_body_key(&payload.window_kind_id)),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.evaluation.receive(payload,cx)}Ok(true)
++        if let Generation3dCommand::FlowTessellateResolve(payload)=command{return self.tessellate.receive(payload,cx)}if let Generation3dCommand::FlowEvalResolve(payload)=command{return self.evaluation.receive(payload,cx)}Ok(true)
+     }
+ 
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,EditorApp<Generation3dPlayApp>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+@@ -237,19 +237,21 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, EditorApp<Generation3dPlayApp>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<EditorApp<Generation3dPlayApp>>, semio_framework_job::OriginalTurnFailure> {
+         if let (false,Generation3dCommand::FlowTessellateResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.tessellate.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
++            if self.tessellate.is_folded(){self.complete=true;let mut emit=Emit::default();generation3d_declare_chain_touch(&mut emit,self.answered);return Ok(ArtifactCommandWorkStep::Complete(emit))}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.answered=owner.preview_answer_touch(&payload.window_id,generation3d_chain_output(&payload.window_kind_id))?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving preview geometry","de":"Vorschaugeometrie wird empfangen"}"#})
+         }
+         if let (false,Generation3dCommand::FlowEvalResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.evaluation.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
++            if self.evaluation.is_folded(){self.complete=true;let mut emit=Emit::default();generation3d_declare_chain_touch(&mut emit,self.answered);return Ok(ArtifactCommandWorkStep::Complete(emit))}else{self.instance_owner.with_mut::<Generation3dInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.answered=owner.preview_answer_touch(&payload.window_id,generation3d_chain_output(&payload.window_kind_id))?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+         if self.continuing && self.instance_owner.inspect_original::<Generation3dInstanceOperationOwner, _>(|owner| owner.eval_session.as_ref().is_some_and(|session| session.preview_cancelled() || session.evaluation_halted()))?.unwrap_or(false) {
+             self.complete = true;
+             let (window_id, window_kind_id) = generation3d_flow_eval_window_address(input.command).ok_or_else(|| Fault::from("generation3d-flow-eval-window-command-mismatch"))?;
+-            let moves = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window_id, false))?;
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: flow_eval_tick::chain_ui_scope(window_kind_id, moves), ..Default::default() }));
++            let moved = self.instance_owner.with_mut::<Generation3dInstanceOperationOwner, _>(|owner| owner.preview_hop_touch(window_id, generation3d_chain_output(window_kind_id), false))?;
++            let mut emit = Emit::default();
++            generation3d_declare_chain_touch(&mut emit, moved);
++            return Ok(ArtifactCommandWorkStep::Complete(emit));
+         }
+         if !self.proof_captured && generation3d_flow_eval_window_address(input.command).is_some_and(|(_, kind)| kind == edit_preview::GENERATION_3D_PLAY_WINDOW_PREVIEW) {
+             use preview_eval::PreviewEvalRunOwner as _;
+@@ -321,8 +323,8 @@
+                     link.note_evaluation_invocations(&emit.extension_invocations);
+                 }
+                 if let Ok(Ok((Some((emit, publication)), _))) = &mut evaluated {
+-                    let moves = owner.preview_hop_moves(window.window_id(), matches!(publication, semio_os_flow::FlowEvalPublication::Changed(_)))?;
+-                    emit.ui_scope = flow_eval_tick::chain_ui_scope(window.window_kind_id(), moves);
++                    let moved = owner.preview_hop_touch(window.window_id(), generation3d_chain_output(window.window_kind_id()), matches!(publication, semio_os_flow::FlowEvalPublication::Changed(_)))?;
++                    generation3d_declare_chain_touch(emit, moved);
+                 }
+                 evaluated
+             })
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️instance/🧿️commands-and-instance-operation-owner/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧠️instance/🧿️commands-and-instance-operation-owner/🦀️.rs
+@@ -86,18 +86,18 @@
+         result
+     }
+ 
+-    /// 🖼️ Whether a folded answer moved the status pill of `window`.
+-    pub fn preview_answer_moved(&mut self, window: &str) -> Result<bool, Fault> {
++    /// 🖼️ What a folded answer of `window` moved.
++    pub fn preview_answer_touch(&mut self, window: &str, output: semio_plugin::UiTouch) -> Result<semio_plugin::UiTouch, Fault> {
+         let Self { eval_session, rendered, closing, .. } = self;
+         let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-eval-session-closing"))?;
+-        Ok(rendered.preview_moved(window, session))
++        Ok(rendered.answer(window, session, output))
+     }
+ 
+     /// 🪜️ What one hop of `window` moved on the bodies.
+-    pub fn preview_hop_moves(&mut self, window: &str, published: bool) -> Result<semio_s_artifact_procedural_3d_preview_eval::PreviewChainMoves, Fault> {
++    pub fn preview_hop_touch(&mut self, window: &str, output: semio_plugin::UiTouch, published: bool) -> Result<semio_plugin::UiTouch, Fault> {
+         let Self { eval_session, rendered, closing, .. } = self;
+         let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-eval-session-closing"))?;
+-        Ok(rendered.hop(window, session, published))
++        Ok(rendered.hop(window, session, output, published))
+     }
+ 
+     /// 🩹️ Owes the attached previews exactly what this gesture's own emit says it owes them — a
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🪟️artifact-editor-impl/🦀️.rs
+@@ -403,7 +403,11 @@
+                 generation3d_declare_ui_touch(&mut emit, "nodeGraphEdit", false).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
+                 Ok(emit)
+             }
+-            Pasted::Stepped { pages, path, at } => Ok(Emit { ui_scope: semio_framework::kernel::UiDirtyScope::None, effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() }),
++            Pasted::Stepped { pages, path, at } => {
++                let mut emit: Emit<Generation3dMutation, Generation3dConfigMutation, Self::DraftMutation> = Emit { effects: vec![Effect::DispatchAction { req: semio_plugin::RequestId(PASTE_DISPATCH_REQUEST), action: "nodeGraphEdit".into(), args: Some(stepped_arguments(pages, &path, at)), delay_ms: 0 }], ..Default::default() };
++                generation3d_declare_ui_touch(&mut emit, "nodeGraphEdit", false).map_err(semio_plugin::kernel::ClipboardError::Refused)?;
++                Ok(emit)
++            }
+         }
+     }
+ 
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🌐️flow-eval-chain-and-bounded-job-factory/🦀️.rs
+@@ -18,14 +18,14 @@
+     evaluation:preview_eval::PreviewEvalReceive,
+     tick: preview_eval::MountedPreviewTick,
+     continuing: bool,
+-    quiet: bool,
++    answered: semio_plugin::UiTouch,
+     pub(super) complete: bool,
+     pub(super) closing: bool,
+ }
+ 
+ impl Generation3dViewFlowEvalWindowWork {
+     pub(super) fn new(tool_id: &'static str, instance_owner: semio_plugin::ArtifactInstanceOperationOwnerHandle) -> Self {
+-        Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, quiet: false, complete: false, closing: false }
++        Self { tool_id, instance_owner, tessellate: preview_eval::PreviewTessellateReceive::new(),evaluation:preview_eval::PreviewEvalReceive::new(), tick: Default::default(), continuing: false, answered: semio_plugin::UiTouch::NOTHING, complete: false, closing: false }
+     }
+ 
+     fn close_demands(&self, copy: usize) -> Result<semio_framework_value::RetirementDemand, semio_framework_value::ValueError> {
+@@ -39,11 +39,6 @@
+     }
+ }
+ 
+-/// 🐢️ The viewer's binding of [`preview_eval::chain_ui_scope`] — one preview body and the run panel.
+-pub(super) fn generation3d_view_chain_ui_scope(moves: preview_eval::PreviewChainMoves) -> semio_framework::kernel::UiDirtyScope {
+-    preview_eval::chain_ui_scope(preview_eval::PreviewChainBodies { preview: preview::BODY_KEY, graph: None, outline: None, inspection: None }, moves)
+-}
+-
+ /// 🪟️ The preview window one chain route addresses, or `None` for a route that addresses none.
+ pub(super) fn generation3d_view_flow_eval_window_address(command: &Generation3dViewCommand) -> Option<(&str, &str)> {
+     match command {
+@@ -78,7 +73,7 @@
+     }
+ 
+     fn receive_original_command(&mut self,command:&mut Generation3dViewCommand,cx:&mut semio_framework_job::StepContext<'_>)->Result<bool,semio_framework_job::OriginalTurnFailure>{
+-        if let Generation3dViewCommand::FlowTessellateResolve(payload)=command{self.tessellate.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.tessellate.receive(payload,cx)}if let Generation3dViewCommand::FlowEvalResolve(payload)=command{self.evaluation.configure_scope([Some(preview::BODY_KEY),None],[Some(semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY),None]);return self.evaluation.receive(payload,cx)}Ok(true)
++        if let Generation3dViewCommand::FlowTessellateResolve(payload)=command{return self.tessellate.receive(payload,cx)}if let Generation3dViewCommand::FlowEvalResolve(payload)=command{return self.evaluation.receive(payload,cx)}Ok(true)
+     }
+ 
+     fn work_demands(&self,input:&ArtifactCommandInputs<'_,ViewerApp<Generation3dViewer>>,maximum_copy_bytes:usize)->Result<semio_framework_value::RetirementDemand,semio_framework_value::ValueError>{
+@@ -97,12 +92,12 @@
+     fn step(&mut self, input: &ArtifactCommandInputs<'_, ViewerApp<Generation3dViewer>>, cx: &mut semio_framework_job::StepContext<'_>) -> Result<ArtifactCommandWorkStep<ViewerApp<Generation3dViewer>>, semio_framework_job::OriginalTurnFailure> {
+         if let (false,Generation3dViewCommand::FlowTessellateResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.tessellate.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.tessellate.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
++            if self.tessellate.is_folded(){self.complete=true;let mut emit=Emit::default();generation3d_view_declare_chain_touch(&mut emit,self.answered);return Ok(ArtifactCommandWorkStep::Complete(emit))}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.tessellate.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.answered=owner.preview_answer_touch(&payload.window_id,preview_eval::CHAIN_MAIN_OUTPUT)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving preview geometry","de":"Vorschaugeometrie wird empfangen"}"#})
+         }
+         if let (false,Generation3dViewCommand::FlowEvalResolve(payload))=(self.continuing,input.command){
+             if self.complete||self.closing{return Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::Canceled,"original preview command work is terminal").into())}
+-            if self.evaluation.is_folded(){if self.quiet{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope:semio_framework::kernel::UiDirtyScope::None,..Default::default()}))}if let Some(ui_scope)=self.evaluation.publish_scope(cx)?{self.complete=true;return Ok(ArtifactCommandWorkStep::Complete(Emit{ui_scope,..Default::default()}))}}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.quiet=!owner.preview_answer_moved(&payload.window_id)?;}Ok(folded)})??;}
++            if self.evaluation.is_folded(){self.complete=true;let mut emit=Emit::default();generation3d_view_declare_chain_touch(&mut emit,self.answered);return Ok(ArtifactCommandWorkStep::Complete(emit))}else{self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner,_>(|owner|{let folded=owner.with_session_waking(|session|{let folded=self.evaluation.step(payload,session,cx)?;if folded{self.continuing=preview_eval::claim_next_level(session,&payload.window_id)?;}Ok::<bool,semio_framework_job::OriginalTurnFailure>(folded)})?;if matches!(folded,Ok(true))&&!self.continuing{self.answered=owner.preview_answer_touch(&payload.window_id,preview_eval::CHAIN_MAIN_OUTPUT)?;}Ok(folded)})??;}
+             return Ok(ArtifactCommandWorkStep::Progress{stage:"previewReceive",preview:br#"{"en":"Receiving evaluation output","de":"Auswertungsergebnis wird empfangen"}"#})
+         }
+         let pending = || ArtifactCommandWorkStep::Pending{stage:"previewEvaluate",preview:br#"{"en":"Evaluating preview","de":"Vorschau wird ausgewertet"}"#};
+@@ -119,8 +114,10 @@
+         }
+         if self.continuing && self.instance_owner.inspect_original::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.eval_session.as_ref().is_some_and(|session| session.preview_cancelled() || session.evaluation_halted()))?.unwrap_or(false) {
+             self.complete = true;
+-            let moves = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window.window_id(), false))?;
+-            return Ok(ArtifactCommandWorkStep::Complete(Emit { ui_scope: generation3d_view_chain_ui_scope(moves), ..Default::default() }));
++            let moved = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_touch(window.window_id(), preview_eval::CHAIN_MAIN_OUTPUT, false))?;
++            let mut emit = Emit::default();
++            generation3d_view_declare_chain_touch(&mut emit, moved);
++            return Ok(ArtifactCommandWorkStep::Complete(emit));
+         }
+         let retained_eval = window.get::<preview::transient::Generation3dViewPreviewWindowTransientOwner>().map(|state| state.preview_eval_text.as_deref()).ok_or_else(|| Fault::from("generation3d-view-flow-eval-window-owner-required"))?;
+         let tolerance = input.config.tolerance();
+@@ -152,9 +149,11 @@
+             semio_os_flow::FlowEvalPublication::Changed(eval_text) => vec![preview::transient::addressed(window, eval_text)?],
+         };
+         let published = !window_transient.is_empty();
+-        let moves = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_moves(window.window_id(), published))?;
++        let moved = self.instance_owner.with_mut::<Generation3dViewInstanceOperationOwner, _>(|owner| owner.preview_hop_touch(window.window_id(), preview_eval::CHAIN_MAIN_OUTPUT, published))?;
++        let mut emit = Emit { extension_invocations: outcome.extension_invocations, ..Default::default() };
++        generation3d_view_declare_chain_touch(&mut emit, moved);
+         Ok(ArtifactCommandWorkStep::CompleteWithEphemeral {
+-            emit: Emit { extension_invocations: outcome.extension_invocations, ui_scope: generation3d_view_chain_ui_scope(moves), ..Default::default() },
++            emit,
+             ephemeral: EphemeralEmit { presence: Vec::new(), transient: Vec::new(), window_transient },
+         })
+     }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🦀️.rs
+@@ -1,9 +1,10 @@
+ //! 🎯️ What every generation3d viewer command touches and which bodies show it — the viewer half of the refresh
+-//! mechanism (`semio_plugin::UiTouch`). The preview chain's ticks and answers name the moved preview themselves. See [`super`].
++//! mechanism (`semio_plugin::UiTouch`). The preview chain's ticks and answers state the parts `preview_eval::PreviewRenderedChain` saw move. See [`super`].
+ 
+ use super::*;
++use super::preview_eval::{CHAIN_MAIN_OUTPUT, CHAIN_RUN};
+ use semio_framework::kernel::UiDirtyScope;
+-use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES};
++use semio_plugin::{InteractionVerb, UiSurfaces, UiTouch, UiTouchRow, FLOW_EDITING_UI_TOUCHES, FRAMEWORK_TOOL_RUN_BODY_KEY};
+ 
+ /// 🧾️ The statements of the viewer's commands, read before the shared flow editing ones.
+ pub const GENERATION3D_VIEW_UI_TOUCHES: &[UiTouchRow] = &[
+@@ -23,10 +24,10 @@
+     UiTouchRow::new("cancelExport", UiTouch::NOTHING),
+ ];
+ 
+-/// 🗺️ The viewer's one body and its window measures.
++/// 🗺️ The viewer's one body, the run panel and the window measures.
+ pub const GENERATION3D_VIEW_UI_SURFACES: UiSurfaces = UiSurfaces {
+-    window_bodies: &[(preview::BODY_KEY, UiTouch::SELECTION.and(UiTouch::VIEW).and(UiTouch::VIEWPORT).and(UiTouch::PREVIEW))],
+-    panel_bodies: &[],
++    window_bodies: &[(preview::BODY_KEY, UiTouch::SELECTION.and(UiTouch::VIEW).and(UiTouch::VIEWPORT).and(UiTouch::PREVIEW).and(CHAIN_MAIN_OUTPUT))],
++    panel_bodies: &[(FRAMEWORK_TOOL_RUN_BODY_KEY, CHAIN_RUN)],
+     utilities: UiTouch::NOTHING,
+     tools: UiTouch::NOTHING,
+     engagements: UiTouch::NOTHING,
+@@ -45,6 +46,11 @@
+     Ok(())
+ }
+ 
++/// 🚪️ The exit of every tick and answer of the preview chain: its scope is what it saw move.
++pub fn generation3d_view_declare_chain_touch<Mutation, ConfigMutation, DraftMutation>(emit: &mut Emit<Mutation, ConfigMutation, DraftMutation>, moved: UiTouch) {
++    emit.declare_ui_touch(&GENERATION3D_VIEW_UI_SURFACES, moved, true);
++}
++
+ /// 🚪️ The same statement for the `ViewEmit` of the unretained route, which names what changed itself.
+ pub fn generation3d_view_command_scope(command: &str, changed: bool) -> Result<UiDirtyScope, Fault> {
+     let touches = view_touches(command)?;
+@@ -56,10 +62,7 @@
+     if !domains.contains(&preview::GENERATION3D_VIEW_INTERACTION_DOMAIN) {
+         return None;
+     }
+-    if verb == InteractionVerb::SetSelectionMode {
+-        return Some(UiDirtyScope::None);
+-    }
+-    Some(UiDirtyScope::Partial { window_bodies: vec![preview::BODY_KEY.to_string()], panel_bodies: Vec::new(), utilities: false, tools: false, engagements: false, measures: false, labels: false })
++    Some(GENERATION3D_VIEW_UI_SURFACES.scope(if verb == InteractionVerb::SetSelectionMode { UiTouch::NOTHING } else { UiTouch::SELECTION }))
+ }
+ 
+ #[cfg(test)]
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🎯️refresh-scope/🧪️tests/🔬️laws/🦀️.rs
+@@ -3,7 +3,7 @@
+ use super::*;
+ use serde_json::Value;
+ use semio_plugin::{ui_touch_of, UiRefreshCount};
+-use semio_s_artifact_procedural_3d_preview_eval::PreviewChainMoves;
++use semio_s_artifact_procedural_3d_preview_eval::PREVIEW_CHAIN_PARTS;
+ use std::collections::BTreeSet;
+ 
+ fn fixture() -> Value {
+@@ -39,10 +39,8 @@
+     assert_eq!(builds, case["previewBuilds"].as_u64().expect("previewBuilds"), "preview.build: {name}");
+ }
+ 
+-fn moves(case: &Value) -> PreviewChainMoves {
+-    let named = strings(&case["moves"]);
+-    let moved = |name: &str| named.contains(name);
+-    PreviewChainMoves { preview: moved("preview"), chrome: moved("chrome"), status: moved("status"), graph_values: moved("graphValues"), inspection_values: moved("inspectionValues") }
++fn moved(case: &Value) -> semio_plugin::UiTouch {
++    strings(&case["moves"]).iter().map(|name| PREVIEW_CHAIN_PARTS.iter().find(|(part, _)| *part == name.as_str()).expect("a chain part").1).fold(semio_plugin::UiTouch::NOTHING, semio_plugin::UiTouch::and)
+ }
+ 
+ /// ⚖️ LAW: every viewer command states its touch.
+@@ -65,6 +63,8 @@
+         assert_scope(&generation3d_view_command_scope(case["command"].as_str().expect("command"), writes || changed).expect("a declared command"), case);
+     }
+     for case in fixture["viewer"]["chain"].as_array().expect("chain") {
+-        assert_scope(&generation3d_view_chain_ui_scope(moves(case)), case);
++        let mut emit: Emit<Generation3dMutation> = Emit::default();
++        generation3d_view_declare_chain_touch(&mut emit, moved(case));
++        assert_scope(&emit.ui_scope, case);
+     }
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🪪️view-constants-and-instance-operation-owner/🦀️.rs
+@@ -103,18 +103,18 @@
+         Self { eval_session: Some(FlowEvalSession::new()), preview_hover: Default::default(), rendered: Default::default(), run_link: preview_eval::PreviewEvalRunLink::default(), closing: false }
+     }
+ 
+-    /// 🖼️ Whether a folded answer moved the status pill of `window`.
+-    pub(super) fn preview_answer_moved(&mut self, window: &str) -> Result<bool, Fault> {
++    /// 🖼️ What a folded answer of `window` moved.
++    pub(super) fn preview_answer_touch(&mut self, window: &str, output: semio_plugin::UiTouch) -> Result<semio_plugin::UiTouch, Fault> {
+         let Self { eval_session, rendered, closing, .. } = self;
+         let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-view-eval-session-closing"))?;
+-        Ok(rendered.preview_moved(window, session))
++        Ok(rendered.answer(window, session, output))
+     }
+ 
+-    /// 🪜️ What one hop of `window` moved on the preview.
+-    pub(super) fn preview_hop_moves(&mut self, window: &str, published: bool) -> Result<preview_eval::PreviewChainMoves, Fault> {
++    /// 🪜️ What one hop of `window` moved on the bodies.
++    pub(super) fn preview_hop_touch(&mut self, window: &str, output: semio_plugin::UiTouch, published: bool) -> Result<semio_plugin::UiTouch, Fault> {
+         let Self { eval_session, rendered, closing, .. } = self;
+         let session = eval_session.as_ref().filter(|_| !*closing).ok_or_else(|| Fault::from("generation3d-view-eval-session-closing"))?;
+-        Ok(rendered.hop(window, session, published))
++        Ok(rendered.hop(window, session, output, published))
+     }
+ 
+     pub(super) fn with_session<R>(&mut self, body: impl FnOnce(&mut FlowEvalSession) -> R) -> Result<R, Fault> {
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.json
+@@ -149,13 +149,20 @@
+         "procedural.play.main": [
+           "selection",
+           "graph",
+-          "camera"
++          "camera",
++          "graphResults",
++          "hoveredNodes",
++          "ownedComponent"
+         ],
+         "procedural.play.preview": [
+           "selection",
+           "view",
+           "viewport",
+-          "preview"
++          "preview",
++          "mainOutput",
++          "hoveredNodes",
++          "ownedComponent",
++          "selectedComponent"
+         ],
+         "procedural.play.generations": [
+           "parameters"
+@@ -169,25 +176,34 @@
+           "view",
+           "viewport",
+           "preview",
+-          "parameters"
++          "parameters",
++          "generateOutput",
++          "hoveredNodes"
+         ]
+       },
+       "panels": {
+         "procedural.play.artifact": [
+           "selection",
+-          "graph"
++          "graph",
++          "outlineStatus"
+         ],
+         "procedural.play.inspection": [
+           "selection",
+           "graph",
+-          "camera"
++          "camera",
++          "inspectedValues"
+         ],
+-        "procedural.play.catalogue": []
++        "procedural.play.catalogue": [],
++        "framework.body.toolRun": [
++          "run"
++        ]
+       },
+       "sections": {
+         "utilities": [],
+         "tools": [],
+-        "engagements": [],
++        "engagements": [
++          "engagement"
++        ],
+         "measures": [
+           "view"
+         ],
+@@ -1069,7 +1085,6 @@
+     "chain": [
+       {
+         "moves": [],
+-        "preview": "procedural.play.preview",
+         "scope": {
+           "kind": "none"
+         },
+@@ -1078,9 +1093,9 @@
+       },
+       {
+         "moves": [
+-          "preview"
++          "mainOutput",
++          "run"
+         ],
+-        "preview": "procedural.play.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+@@ -1096,16 +1111,16 @@
+       },
+       {
+         "moves": [
+-          "preview",
+-          "chrome",
+-          "status"
++          "mainOutput",
++          "run",
++          "graphResults",
++          "outlineStatus"
+         ],
+-        "preview": "procedural.play.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+-            "procedural.play.preview",
+-            "procedural.play.main"
++            "procedural.play.main",
++            "procedural.play.preview"
+           ],
+           "panels": [
+             "procedural.play.artifact",
+@@ -1118,20 +1133,20 @@
+       },
+       {
+         "moves": [
+-          "preview",
+-          "graphValues",
+-          "inspectionValues"
++          "mainOutput",
++          "run",
++          "graphResults",
++          "inspectedValues"
+         ],
+-        "preview": "procedural.play.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+-            "procedural.play.preview",
+-            "procedural.play.main"
++            "procedural.play.main",
++            "procedural.play.preview"
+           ],
+           "panels": [
+-            "framework.body.toolRun",
+-            "procedural.play.inspection"
++            "procedural.play.inspection",
++            "framework.body.toolRun"
+           ],
+           "sections": []
+         },
+@@ -1140,9 +1155,8 @@
+       },
+       {
+         "moves": [
+-          "status"
++          "outlineStatus"
+         ],
+-        "preview": "procedural.play.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [],
+@@ -1156,7 +1170,6 @@
+       },
+       {
+         "moves": [],
+-        "preview": "procedural.play.generate-preview",
+         "scope": {
+           "kind": "none"
+         },
+@@ -1165,9 +1178,9 @@
+       },
+       {
+         "moves": [
+-          "preview"
++          "generateOutput",
++          "run"
+         ],
+-        "preview": "procedural.play.generate-preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+@@ -1183,16 +1196,16 @@
+       },
+       {
+         "moves": [
+-          "preview",
+-          "chrome",
+-          "status"
++          "generateOutput",
++          "run",
++          "graphResults",
++          "outlineStatus"
+         ],
+-        "preview": "procedural.play.generate-preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+-            "procedural.play.generate-preview",
+-            "procedural.play.main"
++            "procedural.play.main",
++            "procedural.play.generate-preview"
+           ],
+           "panels": [
+             "procedural.play.artifact",
+@@ -1205,20 +1218,20 @@
+       },
+       {
+         "moves": [
+-          "preview",
+-          "graphValues",
+-          "inspectionValues"
++          "generateOutput",
++          "run",
++          "graphResults",
++          "inspectedValues"
+         ],
+-        "preview": "procedural.play.generate-preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+-            "procedural.play.generate-preview",
+-            "procedural.play.main"
++            "procedural.play.main",
++            "procedural.play.generate-preview"
+           ],
+           "panels": [
+-            "framework.body.toolRun",
+-            "procedural.play.inspection"
++            "procedural.play.inspection",
++            "framework.body.toolRun"
+           ],
+           "sections": []
+         },
+@@ -1227,9 +1240,8 @@
+       },
+       {
+         "moves": [
+-          "status"
++          "outlineStatus"
+         ],
+-        "preview": "procedural.play.generate-preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [],
+@@ -1293,10 +1305,15 @@
+           "selection",
+           "view",
+           "viewport",
+-          "preview"
++          "preview",
++          "mainOutput"
+         ]
+       },
+-      "panels": {},
++      "panels": {
++        "framework.body.toolRun": [
++          "run"
++        ]
++      },
+       "sections": {
+         "utilities": [],
+         "tools": [],
+@@ -1584,7 +1601,6 @@
+     "chain": [
+       {
+         "moves": [],
+-        "preview": "procedural.view.preview",
+         "scope": {
+           "kind": "none"
+         },
+@@ -1593,9 +1609,9 @@
+       },
+       {
+         "moves": [
+-          "preview"
++          "mainOutput",
++          "run"
+         ],
+-        "preview": "procedural.view.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+@@ -1611,13 +1627,12 @@
+       },
+       {
+         "moves": [
+-          "preview",
+-          "chrome",
+-          "status",
+-          "graphValues",
+-          "inspectionValues"
++          "mainOutput",
++          "run",
++          "graphResults",
++          "outlineStatus",
++          "inspectedValues"
+         ],
+-        "preview": "procedural.view.preview",
+         "scope": {
+           "kind": "partial",
+           "windows": [
+@@ -1633,9 +1648,8 @@
+       },
+       {
+         "moves": [
+-          "status"
++          "outlineStatus"
+         ],
+-        "preview": "procedural.view.preview",
+         "scope": {
+           "kind": "none"
+         },
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.schema.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🎯️refresh-scope/🔣️.schema.json
+@@ -24,7 +24,17 @@
+         "parameters",
+         "preview",
+         "app",
+-        "viewport"
++        "viewport",
++        "run",
++        "graphResults",
++        "outlineStatus",
++        "inspectedValues",
++        "mainOutput",
++        "generateOutput",
++        "hoveredNodes",
++        "ownedComponent",
++        "selectedComponent",
++        "engagement"
+       ]
+     },
+     "role": {
+@@ -205,7 +215,6 @@
+             "additionalProperties": false,
+             "required": [
+               "moves",
+-              "preview",
+               "scope",
+               "renders",
+               "previewBuilds"
+@@ -216,16 +225,14 @@
+                 "uniqueItems": true,
+                 "items": {
+                   "enum": [
+-                    "preview",
+-                    "chrome",
+-                    "status",
+-                    "graphValues",
+-                    "inspectionValues"
++                    "run",
++                    "graphResults",
++                    "outlineStatus",
++                    "inspectedValues",
++                    "mainOutput",
++                    "generateOutput"
+                   ]
+                 }
+-              },
+-              "preview": {
+-                "type": "string"
+               },
+               "scope": {
+                 "type": "object",
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔁️incremental-eval.json
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/🔁️incremental-eval.json
+@@ -71,19 +71,6 @@
+     "note": "A node whose extension request is parked emits no entry at all, so the preview it feeds vanishes unless the last CONVERGED answer fills the hole. A node the walk DID answer keeps its live answer even when that answer is an error, and a node the document no longer declares is never filled in at all."
+   },
+   "chainScope": {
+-    "always": [
+-      "procedural.play.preview"
+-    ],
+-    "onlyWhenCensusMoved": [
+-      "procedural.play.main"
+-    ],
+-    "panels": [
+-      "procedural.play.artifact",
+-      "framework.panel.toolRun"
+-    ],
+-    "neverFull": true,
+-    "neverNone": true,
+-    "note": "One evaluation hop changes the addressed preview's geometry, the artifact panel's evaluation status and the tool-run pill. It changes the graph body only when the per-node computing chrome moved, and it changes nothing else in the shell.",
+     "chrome": {
+       "note": "The graph body is re-rendered for the census only where the census CHANGES WHAT IT PAINTS: the chrome turning on, the chrome clearing, and a fault landing. Reshuffling which busy node is the active one leaves the marks identical, because paying a 188-265 ms patch install of the biggest body in the app for that reshuffle put four of them in front of the geometry whose progress they report.",
+       "sameMarks": [
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🎯️chain-scope/🦀️.rs
++++ /dev/null
+@@ -1,95 +0,0 @@
+-//! 🎯️ Which bodies one hop or answer of the preview chain moved, read off what those bodies last rendered. See [`super`].
+-
+-use super::tick_and_resolve::node_census_digest;
+-use super::*;
+-use semio_framework::kernel::UiDirtyScope;
+-use semio_plugin::FRAMEWORK_TOOL_RUN_BODY_KEY;
+-
+-/// 🚚️ What moved: the addressed preview, the graph's computing chrome, the outline's node status, and the settled values the graph and the inspector print.
+-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+-pub struct PreviewChainMoves {
+-    pub preview: bool,
+-    pub chrome: bool,
+-    pub status: bool,
+-    pub graph_values: bool,
+-    pub inspection_values: bool,
+-}
+-
+-/// 🗺️ The bodies one surface has for the chain; a surface without a graph, outline or inspector names none.
+-#[derive(Clone, Copy, Debug)]
+-pub struct PreviewChainBodies<'a> {
+-    pub preview: &'a str,
+-    pub graph: Option<&'a str>,
+-    pub outline: Option<&'a str>,
+-    pub inspection: Option<&'a str>,
+-}
+-
+-/// ⚖️ The scope that rebuilds exactly the moved bodies, the run panel beside a moved preview, and nothing when nothing moved.
+-pub fn chain_ui_scope(bodies: PreviewChainBodies<'_>, moves: PreviewChainMoves) -> UiDirtyScope {
+-    let named = |rows: &[(bool, Option<&str>)]| rows.iter().filter(|(moved, _)| *moved).filter_map(|(_, body)| body.map(str::to_string)).collect::<Vec<_>>();
+-    let window_bodies = named(&[(moves.preview, Some(bodies.preview)), (moves.chrome || moves.graph_values, bodies.graph)]);
+-    let panel_bodies = named(&[(moves.status, bodies.outline), (moves.preview, Some(FRAMEWORK_TOOL_RUN_BODY_KEY)), (moves.inspection_values, bodies.inspection)]);
+-    if window_bodies.is_empty() && panel_bodies.is_empty() {
+-        return UiDirtyScope::None;
+-    }
+-    UiDirtyScope::Partial { window_bodies, panel_bodies, utilities: false, tools: false, engagements: false, measures: false, labels: false }
+-}
+-
+-/// 🧾️ One instance's record of what its bodies were last asked to render of the retained session, written by the render and by every chain route.
+-#[derive(Debug, Default)]
+-pub struct PreviewRenderedChain {
+-    pills: BTreeMap<String, u64>,
+-    chrome: Option<u64>,
+-    status: Option<u64>,
+-    graph_values: Option<u64>,
+-    inspection_values: Option<u64>,
+-}
+-
+-impl PreviewRenderedChain {
+-    /// 🖼️ Records `window`'s status pill and answers whether it moved.
+-    pub fn preview_moved(&mut self, window: &str, session: &FlowEvalSession) -> bool {
+-        let pill = chain_digest(preview_scene_status_json(Some(session), None, None).as_deref().unwrap_or_default());
+-        self.pills.insert(window.to_string(), pill) != Some(pill)
+-    }
+-
+-    /// 🕸️ Records what the graph body just rendered.
+-    pub fn rendered_graph(&mut self, session: &FlowEvalSession) {
+-        self.chrome = Some(node_census_digest(session.status_json()));
+-        self.graph_values = Some(chain_digest(session.eval_json()));
+-    }
+-
+-    /// 🌳️ Records what the outline just rendered.
+-    pub fn rendered_outline(&mut self, session: &FlowEvalSession) {
+-        self.status = Some(chain_digest(session.status_json()));
+-    }
+-
+-    /// 🔍️ Records what the inspector just rendered.
+-    pub fn rendered_inspection(&mut self, session: &FlowEvalSession) {
+-        self.inspection_values = Some(chain_digest(session.eval_json()));
+-    }
+-
+-    /// 🪜️ What one hop of `window` moved; `published` is whether the hop replaced the window's evaluation. Printed values count only once the window owes and awaits nothing.
+-    pub fn hop(&mut self, window: &str, session: &FlowEvalSession, published: bool) -> PreviewChainMoves {
+-        let preview = self.preview_moved(window, session) || published;
+-        let (chrome, status, values) = (node_census_digest(session.status_json()), chain_digest(session.status_json()), chain_digest(session.eval_json()));
+-        let settled = !session.window_tick_owed(window) && session.window_extensions_in_flight(window) == 0;
+-        let chrome = self.chrome.replace(chrome) != Some(chrome);
+-        let status = self.status.replace(status) != Some(status);
+-        let graph_values = settled && self.graph_values != Some(values);
+-        let inspection_values = settled && self.inspection_values != Some(values);
+-        if chrome || graph_values {
+-            self.graph_values = Some(values);
+-        }
+-        if inspection_values {
+-            self.inspection_values = Some(values);
+-        }
+-        PreviewChainMoves { preview, chrome, status, graph_values, inspection_values }
+-    }
+-}
+-
+-fn chain_digest(text: &str) -> u64 {
+-    use std::hash::{Hash, Hasher};
+-    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+-    text.hash(&mut hasher);
+-    hasher.finish()
+-}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🎯️chain-touch/🦀️.rs
+@@ -0,0 +1,78 @@
++//! 🎯️ Which parts one hop or answer of the preview chain moved, told by what their bodies last showed. Each surface's `UiSurfaces` says which bodies show them. See [`super`].
++
++use super::tick_and_resolve::node_census_digest;
++use super::*;
++use semio_plugin::{UiShown, UiTouch};
++
++/// ⏳️ The run's own progress.
++pub const CHAIN_RUN: UiTouch = UiTouch::own(0);
++/// 🕸️ The graph's computing chrome and the settled values it prints.
++pub const CHAIN_GRAPH_RESULTS: UiTouch = UiTouch::own(1);
++/// 🌳️ The per-node status the outline lists.
++pub const CHAIN_OUTLINE_STATUS: UiTouch = UiTouch::own(2);
++/// 🔍️ The settled values the inspector prints.
++pub const CHAIN_INSPECTED_VALUES: UiTouch = UiTouch::own(3);
++/// 🖼️ What the document's preview shows of the evaluation.
++pub const CHAIN_MAIN_OUTPUT: UiTouch = UiTouch::own(4);
++/// 🧬️ What the preview of a generated instance shows of the evaluation.
++pub const CHAIN_GENERATE_OUTPUT: UiTouch = UiTouch::own(5);
++
++/// 🏷️ Every chain part under its schema name.
++pub const PREVIEW_CHAIN_PARTS: [(&str, UiTouch); 6] =
++    [("run", CHAIN_RUN), ("graphResults", CHAIN_GRAPH_RESULTS), ("outlineStatus", CHAIN_OUTLINE_STATUS), ("inspectedValues", CHAIN_INSPECTED_VALUES), ("mainOutput", CHAIN_MAIN_OUTPUT), ("generateOutput", CHAIN_GENERATE_OUTPUT)];
++
++/// 🧾️ One instance's record of what its bodies were last asked to render of the retained session, written by the render and by every chain route.
++#[derive(Debug, Default)]
++pub struct PreviewRenderedChain {
++    shown: UiShown,
++}
++
++impl PreviewRenderedChain {
++    /// 🖼️ Records `window`'s status pill and answers whether it moved.
++    pub fn preview_moved(&mut self, window: &str, session: &FlowEvalSession) -> bool {
++        let pill = UiShown::digest(preview_scene_status_json(Some(session), None, None).as_deref().unwrap_or_default());
++        self.shown.note(&format!("pill:{window}"), pill)
++    }
++
++    /// 🕸️ Records what the graph body just rendered.
++    pub fn rendered_graph(&mut self, session: &FlowEvalSession) {
++        self.shown.note("chrome", node_census_digest(session.status_json()));
++        self.shown.note("graphValues", UiShown::digest(session.eval_json()));
++    }
++
++    /// 🌳️ Records what the outline just rendered.
++    pub fn rendered_outline(&mut self, session: &FlowEvalSession) {
++        self.shown.note("status", UiShown::digest(session.status_json()));
++    }
++
++    /// 🔍️ Records what the inspector just rendered.
++    pub fn rendered_inspection(&mut self, session: &FlowEvalSession) {
++        self.shown.note("inspectedValues", UiShown::digest(session.eval_json()));
++    }
++
++    /// 📬️ What one folded answer of `window` moved: its `output` part and the run's progress, or nothing.
++    pub fn answer(&mut self, window: &str, session: &FlowEvalSession, output: UiTouch) -> UiTouch {
++        if self.preview_moved(window, session) { output.and(CHAIN_RUN) } else { UiTouch::NOTHING }
++    }
++
++    /// 🪜️ What one hop of `window` moved; `published` is whether the hop replaced the window's evaluation. Printed values count only once the window owes and awaits nothing.
++    pub fn hop(&mut self, window: &str, session: &FlowEvalSession, output: UiTouch, published: bool) -> UiTouch {
++        let preview = self.preview_moved(window, session) || published;
++        let values = UiShown::digest(session.eval_json());
++        let settled = !session.window_tick_owed(window) && session.window_extensions_in_flight(window) == 0;
++        let chrome = self.shown.note("chrome", node_census_digest(session.status_json()));
++        let status = self.shown.note("status", UiShown::digest(session.status_json()));
++        let graph_values = settled && !self.shown.shows("graphValues", values);
++        let inspected_values = settled && !self.shown.shows("inspectedValues", values);
++        if chrome || graph_values {
++            self.shown.note("graphValues", values);
++        }
++        if inspected_values {
++            self.shown.note("inspectedValues", values);
++        }
++        [(preview, output.and(CHAIN_RUN)), (chrome || graph_values, CHAIN_GRAPH_RESULTS), (status, CHAIN_OUTLINE_STATUS), (inspected_values, CHAIN_INSPECTED_VALUES)]
++            .into_iter()
++            .filter(|(moved, _)| *moved)
++            .fold(UiTouch::NOTHING, |touched, (_, part)| touched.and(part))
++    }
++}
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📥️tessellation/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/📥️tessellation/🦀️.rs
+@@ -2,24 +2,22 @@
+ use super::*;
+ use semio_framework_job::{OriginalTurnFailure,InteractiveJobCloseStep};
+ use semio_framework_value::{DslValue,RetirementDemand,ValueError,ValueRefusalKind};
+-use semio_os_flow_preview::{echoed_fault,PreviewScopeCopy};
++use semio_os_flow_preview::echoed_fault;
+ /// 🧠️ The actual evaluation command owns its donated reply through Dictionary/cache receiving and addressed publication.
+-pub struct PreviewEvalReceive{receiver:Option<semio_os_flow::FlowEvaluationReplyReceiver>,scope:PreviewScopeCopy,folded:bool,closing:bool}
++pub struct PreviewEvalReceive{receiver:Option<semio_os_flow::FlowEvaluationReplyReceiver>,folded:bool,closing:bool}
+ impl PreviewEvalReceive{
+- pub fn new()->Self{Self{receiver:None,scope:PreviewScopeCopy::new(),folded:false,closing:false}}
+- pub fn configure_scope(&mut self,windows:[Option<&'static str>;2],panels:[Option<&'static str>;2]){self.scope.configure(windows,panels);}
++ pub fn new()->Self{Self{receiver:None,folded:false,closing:false}}
+  pub fn is_folded(&self)->bool{self.folded}
+  pub fn receive(&mut self,payload:&mut FlowEvalResolve,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{
+   if self.receiver.is_some(){return Ok(true)}let g=cx.retained_grant();if cx.is_cancelled()||cx.should_yield()||g.maximum_items==0||g.maximum_depth==0{return Ok(false)}
+   if let Some(fault)=payload.fault.take(){cx.consume_fuel(1);let original=OriginalTurnFailure::from(echoed_fault(fault));let receipt_refusal=cx.consume_retained(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()}).err();return Err(OriginalTurnFailure{receipt_refusal,..original})}
+   if !payload.input_valid{cx.consume_fuel(1);return Err(OriginalTurnFailure::debit_original(ValueError::literal(ValueRefusalKind::InvalidValue,"original reply routing input is malformed").with_retained_progress(semio_framework_value::RetainedCloneProgress{copied_items:1,..Default::default()}),cx))}
+-  self.scope.admit(cx);let output=std::mem::replace(&mut payload.output,DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((failure,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(failure)}}
++  let output=std::mem::replace(&mut payload.output,DslValue::Null);match semio_os_flow::FlowEvaluationReplyReceiver::new(output,cx){Ok(receiver)=>{self.receiver=Some(receiver);Ok(true)},Err((failure,source))=>{match source{semio_os_flow::FlowEvaluationReplyIntakeSource::Value(output)=>payload.output=output,semio_os_flow::FlowEvaluationReplyIntakeSource::Receiver(receiver)=>self.receiver=Some(receiver)}Err(failure)}}
+  }
+- pub fn demands(&self,payload:&FlowEvalResolve,session:&FlowEvalSession,body:usize)->Result<RetirementDemand,ValueError>{if let Some(receiver)=self.receiver.as_ref(){return receiver.next_demands(session,body,&payload.window_id)}self.scope.demands(body)}
++ pub fn demands(&self,payload:&FlowEvalResolve,session:&FlowEvalSession,body:usize)->Result<RetirementDemand,ValueError>{if let Some(receiver)=self.receiver.as_ref(){return receiver.next_demands(session,body,&payload.window_id)}Ok(RetirementDemand{depth:1,..Default::default()})}
+  pub fn step(&mut self,payload:&FlowEvalResolve,session:&mut FlowEvalSession,cx:&mut StepContext<'_>)->Result<bool,OriginalTurnFailure>{if self.folded{return Ok(true)}let receiver=self.receiver.as_mut().ok_or_else(||ValueError::literal(ValueRefusalKind::InvariantViolated,"original evaluation reply was not donated"))?;let address=semio_os_flow::FlowEvaluationReplyAddress{node_hash:payload.node_hash,window_id:&payload.window_id,window_kind_id:&payload.window_kind_id};if receiver.step(session,&address,cx)?{self.receiver=None;self.folded=true;}Ok(self.folded)}
+- pub fn publish_scope(&mut self,cx:&mut StepContext<'_>)->Result<Option<semio_framework::kernel::UiDirtyScope>,OriginalTurnFailure>{self.scope.step(cx)}
+- pub fn begin_close(&mut self){self.closing=true;if let Some(receiver)=self.receiver.as_mut(){receiver.begin_close()}self.scope.begin_close()}
+- pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(receiver)=self.receiver.as_ref(){return receiver.next_close_demands(body)}self.scope.close_demands(body)}
+- pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.begin_close();if let Some(receiver)=self.receiver.as_mut(){let step=receiver.close_step(cx)?;if receiver.terminal_is_empty(){self.receiver=None;}return Ok(InteractiveJobCloseStep::Pending{progress:step.progress()})}self.scope.close_step(cx)}
+- pub fn terminal_is_empty(&self)->bool{self.receiver.as_ref().is_none_or(semio_os_flow::FlowEvaluationReplyReceiver::terminal_is_empty)&&self.scope.terminal_is_empty()}
++ pub fn begin_close(&mut self){self.closing=true;if let Some(receiver)=self.receiver.as_mut(){receiver.begin_close()}}
++ pub fn close_demands(&self,body:usize)->Result<RetirementDemand,ValueError>{if let Some(receiver)=self.receiver.as_ref(){return receiver.next_close_demands(body)}Ok(Default::default())}
++ pub fn close_step(&mut self,cx:&mut StepContext<'_>)->Result<InteractiveJobCloseStep,OriginalTurnFailure>{self.begin_close();if let Some(receiver)=self.receiver.as_mut(){let step=receiver.close_step(cx)?;if receiver.terminal_is_empty(){self.receiver=None;}return Ok(InteractiveJobCloseStep::Pending{progress:step.progress()})}Ok(InteractiveJobCloseStep::Complete{progress:Default::default()})}
++ pub fn terminal_is_empty(&self)->bool{self.receiver.as_ref().is_none_or(semio_os_flow::FlowEvaluationReplyReceiver::terminal_is_empty)}
+ }
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🦀️.rs
+@@ -75,9 +75,9 @@
+ mod status_json;
+ pub use status_json::*;
+ 
+-#[path = "🎯️chain-scope/🦀️.rs"]
+-mod chain_scope;
+-pub use chain_scope::*;
++#[path = "🎯️chain-touch/🦀️.rs"]
++mod chain_touch;
++pub use chain_touch::*;
+ 
+ //#region ⏱️Tick
+ 
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🔁️generation3d-incremental-eval/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🔁️generation3d-incremental-eval/🦀️.rs
+@@ -80,11 +80,6 @@
+ #[derive(Debug, Deserialize)]
+ #[serde(rename_all = "camelCase")]
+ struct ChainScopeRow {
+-    always: Vec<String>,
+-    only_when_census_moved: Vec<String>,
+-    panels: Vec<String>,
+-    never_full: bool,
+-    never_none: bool,
+     chrome: ChromeRow,
+ }
+ 
+@@ -398,31 +393,6 @@
+ //#endregion ⚖️PaintedEvaluation
+ 
+ //#region ⚖️ChainScope
+-/// ⚖️ LAW: one evaluation hop invalidates the addressed preview, the panels that read the chain's
+-/// own progress back, and the graph body only when the per-node census moved. Never the whole shell,
+-/// and never nothing at all.
+-#[test]
+-fn a_chain_hop_names_the_preview_and_names_the_graph_only_when_the_census_moved() {
+-    use semio_framework::kernel::UiDirtyScope;
+-    let fixture = fixture();
+-    let scope = &fixture.chain_scope;
+-    let panels: Vec<&str> = scope.panels.iter().map(String::as_str).collect();
+-    let graph = scope.only_when_census_moved.first().expect("the fixture names the graph body");
+-    for census_moved in [false, true] {
+-        let built = preview_eval::chain_ui_scope(scope.always.first().expect("the fixture names the preview body"), Some(graph.as_str()), &panels, census_moved);
+-        let UiDirtyScope::Partial { window_bodies, panel_bodies, utilities, tools, engagements, measures, labels } = &built else {
+-            panic!("a chain hop is always partial, never {built:?}");
+-        };
+-        assert!(scope.never_full && scope.never_none, "the fixture states both bounds");
+-        for body in &scope.always {
+-            assert!(window_bodies.contains(body), "every hop names {body}");
+-        }
+-        assert_eq!(window_bodies.contains(graph), census_moved, "the graph body is named exactly when the census moved");
+-        assert_eq!(panel_bodies, &scope.panels, "a hop names the panels that read its own progress back");
+-        assert!(!utilities && !tools && !engagements && !measures && !labels, "no rail of the shell depends on an evaluation hop");
+-        println!("[STATS] chain scope censusMoved={census_moved} windows={window_bodies:?} panels={panel_bodies:?}");
+-    }
+-}
+ /// ⚖️ LAW: the graph body is re-rendered for the census only where the census changes what it PAINTS
+ /// — the chrome appearing, the chrome clearing, a fault landing or changing. A reshuffle of which
+ /// busy node is the active one leaves the marks identical, because that reshuffle is not worth a
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🎯️ui-touch/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📨️emission/🎯️ui-touch/🦀️.rs
+@@ -6,7 +6,7 @@
+ 
+ /// 🧩️ A set of rendered parts.
+ #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+-pub struct UiTouch(u8);
++pub struct UiTouch(u32);
+ 
+ impl UiTouch {
+     /// 🫥️ Nothing a body renders.
+@@ -30,6 +30,11 @@
+     /// 🏷️ Every part under its schema name.
+     pub const PARTS: [(&'static str, Self); 8] = [("selection", Self::SELECTION), ("view", Self::VIEW), ("camera", Self::CAMERA), ("graph", Self::GRAPH), ("parameters", Self::PARAMETERS), ("preview", Self::PREVIEW), ("app", Self::APP), ("viewport", Self::VIEWPORT)];
+ 
++    /// 🧩️ One of the 24 parts an app names for bodies the shared ones cannot tell apart; a part means what that app's [`UiSurfaces`] shows it in.
++    pub const fn own(index: u8) -> Self {
++        Self(1 << (8 + index))
++    }
++
+     /// ➕️ The union.
+     pub const fn and(self, other: Self) -> Self {
+         Self(self.0 | other.0)
+@@ -130,6 +135,30 @@
+     pub fn declare_ui_touch(&mut self, surfaces: &UiSurfaces, touches: UiTouch, changed_outside: bool) {
+         let touched = if changed_outside || self.writes_state() { touches } else { UiTouch::NOTHING };
+         self.ui_scope = surfaces.scope(touched);
++    }
++}
++
++/// 🧾️ The digest of what each rendered thing last showed: the one comparison that tells "evaluated again" from "moved".
++#[derive(Clone, Debug, Default)]
++pub struct UiShown(std::collections::BTreeMap<String, u64>);
++
++impl UiShown {
++    /// 🧮️ The digest of one shown value.
++    pub fn digest<Value: std::hash::Hash + ?Sized>(value: &Value) -> u64 {
++        use std::hash::Hasher;
++        let mut hasher = std::collections::hash_map::DefaultHasher::new();
++        value.hash(&mut hasher);
++        hasher.finish()
++    }
++
++    /// 🔎️ Whether `key` last showed `digest`.
++    pub fn shows(&self, key: &str, digest: u64) -> bool {
++        self.0.get(key) == Some(&digest)
++    }
++
++    /// ✍️ Records that `key` shows `digest` now; `true` when it showed something else or nothing before.
++    pub fn note(&mut self, key: &str, digest: u64) -> bool {
++        self.0.insert(key.to_string(), digest) != Some(digest)
+     }
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🦀️.rs
+@@ -539,6 +539,7 @@
+     Emit,
+     ui_touch_of,
+     UiRefreshCount,
++    UiShown,
+     UiSurfaces,
+     UiTouch,
+     UiTouchRow,

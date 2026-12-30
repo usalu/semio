@@ -22,7 +22,7 @@ mod subject {
             let (mut current, _) = apply_en1998_mutation(&base, &mutation).map_err(|error| format!("forward mutation: {error}"))?;
             let moved = current != base;
             let steps = inverse_en1998_mutation(&mutation, &base).map_err(|error| format!("computed inverse: {error}"))?;
-            for step in &steps {
+            for step in steps.iter().rev() {
                 current = apply_en1998_mutation(&current, step).map_err(|error| format!("inverse step: {error}"))?.0;
             }
             Ok(moved && !steps.is_empty() && current == base)

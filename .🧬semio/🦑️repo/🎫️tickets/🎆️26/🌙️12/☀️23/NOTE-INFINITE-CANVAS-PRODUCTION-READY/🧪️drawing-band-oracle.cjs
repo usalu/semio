@@ -1,0 +1,5 @@
+const fs=require("fs"),assert=require("assert"),Ajv=require("ajv"),{PNG}=require("pngjs");
+const root="✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🧿️semio/🏅️standards/🔖️v1/🪆️subsets/🖊️drawing/🚪️io/📤️export/🧵️serializers/🗿️artifacts/📷️png/🔖️1.2/✳️any/🧪️tests/🔬️unit/";
+const lines=fs.readFileSync(root+"🪟️bands.csv","utf8").trim().split(/\r?\n/);const cases=lines.slice(1).map(line=>{const [width,height,bandRows]=line.split(",").map(Number);return {width,height,bandRows}});assert(new Ajv().validate(JSON.parse(fs.readFileSync(root+"🪟️bands.schema.json")),cases));
+for(const c of cases){const data=Buffer.alloc(c.width*c.height*4);for(let y=10;y<70;y++)for(let x=10;x<90;x++){let i=4*(y*c.width+x);data[i]=230;data[i+1]=26;data[i+2]=26;data[i+3]=255}const bands=[];for(let row=0;row<c.height;row+=c.bandRows)bands.push(data.subarray(row*c.width*4,Math.min(row+c.bandRows,c.height)*c.width*4));assert.deepStrictEqual(PNG.sync.read(PNG.sync.write({width:c.width,height:c.height,data:Buffer.concat(bands)})).data,data)}
+console.log("AJV/PNGJS drawing-band cases: "+cases.length);

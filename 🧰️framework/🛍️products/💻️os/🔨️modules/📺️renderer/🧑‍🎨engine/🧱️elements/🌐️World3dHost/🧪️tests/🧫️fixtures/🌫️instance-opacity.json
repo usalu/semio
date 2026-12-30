@@ -1,0 +1,30 @@
+[
+  {
+    "instance": 1,
+    "shading": 1,
+    "style": 1,
+    "authored": 0.6,
+    "result": 0.6
+  },
+  {
+    "instance": 0.35,
+    "shading": 1,
+    "style": 1,
+    "authored": 0.6,
+    "result": 0.21
+  },
+  {
+    "instance": 0.35,
+    "shading": 0.5,
+    "style": 0.8,
+    "authored": 0.5,
+    "result": 0.07
+  },
+  {
+    "instance": 0,
+    "shading": 1,
+    "style": 1,
+    "authored": 1,
+    "result": 0
+  }
+]

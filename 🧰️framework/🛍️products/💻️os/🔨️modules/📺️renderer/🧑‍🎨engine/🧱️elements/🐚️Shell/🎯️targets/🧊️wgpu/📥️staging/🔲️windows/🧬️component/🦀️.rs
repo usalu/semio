@@ -70,8 +70,10 @@ pub struct WindowState {
     pub window_title_overrides: HashMap<String, WindowTitleOverride>,
     /// 📇️ Per-window expanded action id (the accordion-open staged arg form).
     pub action_panel_expanded: HashMap<String, String>,
+    pub window_control_mounts: WindowControlMounts,
     /// 🪪 Program instance whose options are currently cached.
     pub tool_measures_owner: Option<(String, u32)>,
+    pub tool_measures_window_id: Option<String>,
     /// 🛠️ Live tool measures keyed by TOOL id — React's `toolMeasuresByToolId` ref, read off
     /// [`ProgramBridgeEntry::tool_measures_section`] on the same refresh pass window measures ride.
     pub tool_measures: HashMap<String, Vec<WindowMeasure>>,
@@ -87,4 +89,60 @@ pub struct WindowState {
     pub window_catalogue_queries: HashMap<String, String>,
     pub utility_collection_expanded: HashMap<String, bool>,
     pub contributor_instances: HashMap<String, u32>,
+}
+
+/// 🪪️ A retained control can address only the lifetime of the pane that published it.
+#[derive(Default)]
+pub struct WindowControlMounts {
+    next: u64,
+    live: HashMap<String, String>,
+}
+
+impl WindowControlMounts {
+    /// 🎫️ Issues a fresh mount identity once per mounted pane.
+    pub fn admit(&mut self, window: &str) {
+        if self.live.contains_key(window) { return; }
+        self.next = self.next.checked_add(1).expect("window mount identities are never reused");
+        self.live.insert(window.to_owned(), self.next.to_string());
+    }
+
+    /// 👁️ Reads the pane identity for a control being published.
+    pub fn get(&self, window: &str) -> Option<&str> {
+        self.live.get(window).map(String::as_str)
+    }
+
+    /// 🎯️ Checks that the original retained control still owns its pane.
+    pub fn accepts(&self, window: &str, mount: Option<&str>) -> bool {
+        mount.is_some_and(|mount| self.get(window) == Some(mount))
+    }
+
+    /// 🧹️ Revokes the pane identity before its window can be reused.
+    pub fn retire(&mut self, window: &str) {
+        self.live.remove(window);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn retained_controls_follow_exact_window_mounts() {
+        let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../../../🏛️ShellHost/⌨️window-scope/🧪️tests/pane-mounts.json")).unwrap();
+        let mut mounts = WindowControlMounts::default();
+        let mut issued = HashMap::new();
+        for row in fixture["events"].as_array().unwrap() {
+            if let Some(window) = row["admit"].as_str() { mounts.admit(window); }
+            if let Some(window) = row["retire"].as_str() { mounts.retire(window); }
+            if let Some(id) = row["issue"].as_str() {
+                issued.insert(id, mounts.get(row["window"].as_str().unwrap()).unwrap().to_owned());
+            }
+            if let Some(id) = row["check"].as_str() {
+                assert_eq!(
+                    mounts.accepts(row["window"].as_str().unwrap(), issued.get(id).map(String::as_str)),
+                    row["accepted"].as_bool().unwrap(), "{row}",
+                );
+            }
+        }
+    }
 }

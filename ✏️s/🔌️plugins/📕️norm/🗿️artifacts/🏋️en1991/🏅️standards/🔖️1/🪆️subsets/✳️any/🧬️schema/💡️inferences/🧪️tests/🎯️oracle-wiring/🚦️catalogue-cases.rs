@@ -59,8 +59,8 @@ fn rail_fatigue_annex_d_cases_match_the_reference_fixture() {
             assert_eq!(outcome.capacity, capacity, "{row}");
             let results = evaluate_design_case(&case, AnnexChoice::En);
             let check = results.iter().find(|result| result.id.contains(".stress_range.")).unwrap();
-            let expected_status = if expected <= capacity { CheckStatus::Pass } else { CheckStatus::Fail };
-            assert_eq!(check.status, expected_status, "{row}");
+            let expected_status = if expected <= capacity { CheckStatus::UnverifiedBasis } else { CheckStatus::Fail };
+            assert_eq!(check.status, expected_status, "Φ₂ rests on an unverified registry row: {row}");
         }
     }
 }
@@ -72,7 +72,7 @@ fn high_speed_load_model_a_matches_the_ten_normative_train_types() {
         let id = fields.next().unwrap();
         let case = Case::new("high-speed-train", AnnexChoice::En).with_s("rail_hslm_a_train", id);
         let results = evaluate_outcomes("E2.22", &case).unwrap();
-        let quantity = |key| results.iter().find(|result| result.key == key).unwrap().value;
+        let quantity = |key: &str| results.iter().find(|result| result.key == key).unwrap().value;
         let [coaches, coach, bogie, force_kn, count, rear] = fields
             .map(|column| column.parse::<f64>().unwrap()).collect::<Vec<_>>().try_into().unwrap();
         assert_eq!(quantity("intermediate_coaches"), coaches, "{id}");
@@ -107,7 +107,7 @@ fn high_speed_load_model_b_matches_the_published_span_labels() {
             continue;
         }
         let results = results.unwrap();
-        let quantity = |key| results.iter().find(|result| result.key == key).unwrap().value;
+        let quantity = |key: &str| results.iter().find(|result| result.key == key).unwrap().value;
         let count: usize = count.parse().unwrap();
         assert_eq!(quantity("axle_count"), count as f64, "{row}");
         assert_eq!(quantity("axle_spacing"), spacing.parse::<f64>().unwrap(), "{row}");

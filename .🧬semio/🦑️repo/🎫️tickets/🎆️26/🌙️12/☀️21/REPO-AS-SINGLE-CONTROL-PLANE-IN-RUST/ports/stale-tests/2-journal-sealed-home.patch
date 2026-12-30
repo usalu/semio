@@ -1,0 +1,22 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📜️journal/🧪️tests/📍️directory/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🏡️resident/📜️journal/🧪️tests/📍️directory/🟦️.ts
+@@ -1,7 +1,7 @@
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import {mkdtempSync,realpathSync,rmSync} from "node:fs";
+-import {tmpdir} from "node:os";
++import {tmpdir,userInfo} from "node:os";
+ import {dirname,join} from "node:path";
+ import {fileURLToPath} from "node:url";
+ import {stateDirectoryV1} from "../../../📨️protocol/📍️endpoint/🟨️.mjs";
+@@ -29,8 +29,8 @@
+   const directories=variants.map(environment=>changeJournalDirectoryV1(root,environment));
+   expect(new Set(directories).size).toBe(1);
+   const answer=ask(root);
+-  if(process.platform==="darwin")expect(directories[0]).toBe(join(answer.account.home,"Library/Caches","semio","repo",answer.account.id,"journal"));
+-  if(process.platform==="linux")expect(directories[0]).toBe(join(answer.account.home,".cache","semio","repo",answer.account.id,"journal"));
++  if(process.platform==="darwin")expect(directories[0]).toBe(join(userInfo().homedir,"Library/Caches","semio","repo",answer.account.id,"journal"));
++  if(process.platform==="linux")expect(directories[0]).toBe(join(userInfo().homedir,".cache","semio","repo",answer.account.id,"journal"));
+   for(const directory of directories)for(const scratch of ["/a/scratch","/b",tmpdir()])expect(directory.startsWith(scratch+"/")).toBe(false);
+   const program="import {changeJournalDirectoryV1} from "+JSON.stringify(join(here,"..","..","🟦️.ts"))+";process.stdout.write(changeJournalDirectoryV1("+JSON.stringify(root)+"));";
+   const scratch=[mkdtempSync(join(tmpdir(),"journal-a-")),mkdtempSync(join(tmpdir(),"journal-b-"))];

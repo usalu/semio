@@ -1,0 +1,133 @@
+{
+  "description": "📚️ Language-neutral vectors of an NDP row's source: exactly one of a norm source and an own assumption with a bilingual reason; an assumption is never verified.",
+  "cases": [
+    {
+      "id": "norm-source",
+      "valid": true,
+      "row": {
+        "source": {
+          "document": "DIN EN 1990:2021-10",
+          "edition": "2021-10",
+          "locator": "A1.1"
+        },
+        "status": "verified"
+      }
+    },
+    {
+      "id": "source-not-yet-found",
+      "valid": true,
+      "row": {
+        "source": {
+          "document": "EN 1990",
+          "edition": "to be recorded at verification",
+          "locator": "A1.1"
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "own-assumption",
+      "valid": true,
+      "row": {
+        "source": {
+          "basis": "ownAssumption",
+          "reason": {
+            "en": "No norm gives a value.",
+            "de": "Keine Norm nennt einen Wert."
+          }
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "assumption-verified",
+      "valid": false,
+      "row": {
+        "source": {
+          "basis": "ownAssumption",
+          "reason": {
+            "en": "No norm gives a value.",
+            "de": "Keine Norm nennt einen Wert."
+          }
+        },
+        "status": "verified"
+      }
+    },
+    {
+      "id": "assumption-without-german",
+      "valid": false,
+      "row": {
+        "source": {
+          "basis": "ownAssumption",
+          "reason": {
+            "en": "Assumed."
+          }
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "both",
+      "valid": false,
+      "row": {
+        "source": {
+          "document": "DIN EN 1990:2021-10",
+          "edition": "2021-10",
+          "locator": "A1.1",
+          "basis": "ownAssumption",
+          "reason": {
+            "en": "No norm gives a value.",
+            "de": "Keine Norm nennt einen Wert."
+          }
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "neither",
+      "valid": false,
+      "row": {
+        "source": {},
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "free-text-as-source",
+      "valid": false,
+      "row": {
+        "source": {
+          "document": "DIN EN 1990, semio assumption",
+          "edition": "2021-10",
+          "locator": "A1.1"
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "admission-as-source",
+      "valid": false,
+      "row": {
+        "source": {
+          "document": "EN 1990: no norm value",
+          "edition": "2021-10",
+          "locator": "A1.1"
+        },
+        "status": "unverified"
+      }
+    },
+    {
+      "id": "unknown-basis",
+      "valid": false,
+      "row": {
+        "source": {
+          "basis": "guess",
+          "reason": {
+            "en": "No norm gives a value.",
+            "de": "Keine Norm nennt einen Wert."
+          }
+        },
+        "status": "unverified"
+      }
+    }
+  ]
+}

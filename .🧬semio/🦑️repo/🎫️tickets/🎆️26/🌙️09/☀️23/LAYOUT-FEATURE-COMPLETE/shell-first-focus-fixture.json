@@ -1,0 +1,25 @@
+{
+  "nextKey": "layout/primary",
+  "cases": [
+    { "name": "first mounted primary session", "previous": "", "restored": null, "actions": [] },
+    { "name": "focus already installed", "previous": "layout/primary", "restored": null, "actions": [] },
+    {
+      "name": "changed primary focus without a saved layout",
+      "previous": "other/primary",
+      "restored": null,
+      "actions": [
+        { "type": "SET_SHELL_LAYOUT", "value": "seeded" },
+        { "type": "SET_ACTIVE_WINDOW_ID", "value": "window:seeded" }
+      ]
+    },
+    {
+      "name": "return from a spawned workspace",
+      "previous": "layout/spawned",
+      "restored": { "layout": "restored", "activeWindowId": "restored-preview" },
+      "actions": [
+        { "type": "SET_SHELL_LAYOUT", "value": "restored" },
+        { "type": "SET_ACTIVE_WINDOW_ID", "value": "restored-preview" }
+      ]
+    }
+  ]
+}

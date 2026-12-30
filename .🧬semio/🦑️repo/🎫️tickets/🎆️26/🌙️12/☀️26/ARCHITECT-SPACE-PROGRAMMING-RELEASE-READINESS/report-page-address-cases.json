@@ -1,0 +1,79 @@
+{
+  "cases": [
+    {
+      "name": "same-ascii",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "alpha\nbeta",
+      "start": 0,
+      "end": 10,
+      "accepted": true,
+      "sha256": "bbfb79e82216bd2db1ad2c507d44ddf80aeb12f64f9562056afe93aad43154d9"
+    },
+    {
+      "name": "same-unicode",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "A😀Bé",
+      "start": 1,
+      "end": 5,
+      "accepted": false,
+      "sha256": null,
+      "reason": "valid slice does not establish a rendered page without original action proof"
+    },
+    {
+      "name": "foreign-report",
+      "selectedReport": "r1",
+      "reportId": "r2",
+      "text": "alpha",
+      "start": 0,
+      "end": 5,
+      "accepted": false,
+      "sha256": null
+    },
+    {
+      "name": "end-out-of-range",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "alpha",
+      "start": 0,
+      "end": 6,
+      "accepted": false,
+      "sha256": null
+    },
+    {
+      "name": "utf8-midpoint",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "A😀B",
+      "start": 2,
+      "end": 5,
+      "accepted": false,
+      "sha256": null
+    },
+    {
+      "name": "ascii-noncanonical-page-extent",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "abcdefghij",
+      "start": 3,
+      "end": 7,
+      "pageOrdinal": 1,
+      "width": 4,
+      "accepted": false,
+      "reason": "start is not the canonical page boundary"
+    },
+    {
+      "name": "unicode-range-needs-render-proof",
+      "selectedReport": "r1",
+      "reportId": "r1",
+      "text": "a😀bcéfg",
+      "start": 1,
+      "end": 5,
+      "pageOrdinal": 1,
+      "width": 4,
+      "accepted": false,
+      "reason": "valid UTF-8 slice and digest alone do not prove page ordinal"
+    }
+  ]
+}

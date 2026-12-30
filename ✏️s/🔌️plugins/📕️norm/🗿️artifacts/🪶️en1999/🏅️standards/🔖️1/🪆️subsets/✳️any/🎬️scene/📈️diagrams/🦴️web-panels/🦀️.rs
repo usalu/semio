@@ -17,6 +17,7 @@ pub(super) fn web_panels(d: &En1999Snapshot, report: &CheckReport, member: &Alum
         return None;
     }
     let (section, alloy) = facts::member_parts(d, member).filter(|(s, _)| !checks::is_free(s) && !part_1_1::is_tube(s))?;
+    let section = &section;
     let (h_w, t_w) = (section.height - 2.0 * section.flange_thickness, section.web_thickness);
     if h_w <= 1e-6 || t_w <= 1e-6 {
         return None;
@@ -35,28 +36,29 @@ pub(super) fn web_panels(d: &En1999Snapshot, report: &CheckReport, member: &Alum
         .collect();
     let mut series = Vec::new();
     let mut notes = Vec::new();
+    let buckling = exact(report, &format!("en1999.6.7.4.vb.{}", member.id));
     for (k, (x0, x1, a, aspect, rho, u)) in panels.iter().enumerate() {
-        let tone = utilisation_tone(*u);
-        let label = loc(&format!("Panel {}: a = {:.0} mm, a/h_w = {:.2}, ρ_v = {:.3}, V_Ed/V_b,Rd = {:.3}", k + 1, a * 1e3, aspect, rho, u), &format!("Feld {}: a = {:.0} mm, a/h_w = {:.2}, ρ_v = {:.3}, V_Ed/V_b,Rd = {:.3}", k + 1, a * 1e3, aspect, rho, u));
+        let tone = sample_tone(buckling, *u);
+        let label = loc(&format!("Panel {}: a = {:.0} mm, a/h_w = {:.2}, ρ_v = {:.3}, V_Ed/V_b,Rd = {:.3}", k + 1, a * 1e3, aspect, rho, u), &format!("Feld {}: a = {:.0} mm, a/h_w = {}, ρ_v = {}, V_Ed/V_b,Rd = {}", k + 1, a * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", aspect)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", rho)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", u))));
         series.push(Series::Polygon { id: format!("panel-{}", k + 1), label: label.clone(), ring: rectangle(*x0, *x1, h_w), fill: Fill { tone, opacity: 0.35 }, hatch: None });
         let mut outline = rectangle(*x0, *x1, h_w);
         let first = outline[0].clone();
         outline.push(first);
         series.push(Series::Polyline { id: format!("panel-{}-outline", k + 1), label: label.clone(), points: outline, style: stroke(tone, 1.5, if !crate::scene::norm::within_limit(*u) { Dash::Dashed } else { Dash::Solid }) });
-        notes.push(DiagramNote { id: format!("panel-{}-note", k + 1), at: Vec2::new(0.5 * (x0 + x1), 0.5 * h_w), text: loc(&format!("a/h_w = {:.2}, u = {:.2}", aspect, u), &format!("a/h_w = {:.2}, u = {:.2}", aspect, u)), tone });
+        notes.push(DiagramNote { id: format!("panel-{}-note", k + 1), at: Vec2::new(0.5 * (x0 + x1), 0.5 * h_w), text: loc(&format!("a/h_w = {:.2}, u = {:.2}", aspect, u), &format!("a/h_w = {}, u = {}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", aspect)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", u)))), tone });
     }
     let markers: Vec<Marker> = rows
         .iter()
         .filter(|s| s.position > 0.0 && s.position < member.length)
         .map(|s| {
-            let check = worst(report, &s.id, "en1999.6.7.6");
+            let check = worst_of_subject(report, &s.id, &["en1999.6.7.6"]);
             let u = check.map(|c| c.utilization);
             Marker {
                 id: s.id.clone(),
                 at: Vec2::new(s.position, 0.5 * h_w),
                 shape: MarkerShape::Diamond,
-                tone: u.map_or(Tone::Neutral, utilisation_tone),
-                label: loc(&format!("Stiffener {} at x = {:.3} m, {:.0} × {:.0} mm, {:?}", s.id, s.position, s.width * 1e3, s.thickness * 1e3, s.sides), &format!("Steife {} bei x = {:.3} m, {:.0} × {:.0} mm, {:?}", s.id, s.position, s.width * 1e3, s.thickness * 1e3, s.sides)),
+                tone: check_tone(check),
+                label: loc(&format!("Stiffener {} at x = {:.3} m, {:.0} × {:.0} mm, {}", s.id, s.position, s.width * 1e3, s.thickness * 1e3, checks::english_name(&s.sides)), &format!("Steife {} bei x = {} m, {:.0} × {:.0} mm, {}", s.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", s.position)), s.width * 1e3, s.thickness * 1e3, checks::german_name(&s.sides))),
                 utilisation: u,
                 bound_check: check.map(|c| c.id.clone()),
                 binding: Some(identity_binding(format!("transverseStiffeners[id={}].position", s.id), "m", round(0.01))),

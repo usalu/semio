@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "new file",
+      "pathname": "/new.hash/file.js",
+      "result": true
+    },
+    {
+      "name": "shared file",
+      "pathname": "/shared.hash/file.js",
+      "result": false
+    },
+    {
+      "name": "prefix not tree",
+      "pathname": "/new.hashish/file.js",
+      "result": false
+    },
+    {
+      "name": "tree root",
+      "pathname": "/new.hash/",
+      "result": false
+    }
+  ]
+}

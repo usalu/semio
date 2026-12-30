@@ -1,0 +1,5 @@
+# Retained selected index
+
+SelectedWidgetSequence now constructs its own captured indexed clone from the original read, revision and index. It retains that index and changes it only after the funded clone retarget succeeds. While a selected clone is pending, `selected_original` revalidates the captured issuer and lends the original widget at that same index. Candidate creation derives its source ID from this witness instead of accepting an arbitrary caller-supplied string. A denied or stale retarget cannot change the retained index. No existing constructor or candidate call sites were found.
+
+This establishes index provenance only. Candidate construction still borrows the sequence, and the candidate allocation and pending widget do not yet share one mutable transaction owner; a paid rename, mapping custody and wire remapping are not implemented. Duplicate remains refused. Tree-sitter accepted the edited sequence (run `20261228T053355074Z-92271-ufyidu`), which establishes syntax only. Native fixture-backed execution, denied-retarget and stale-index laws remain pending; no compiler was started.

@@ -1,0 +1,35 @@
+# WebKit resize observer audit
+
+The ResizeObserver warning after viewport resize is not by itself proof of a persistent loop or of a particular callback. Source candidates in the empty shell are:
+
+- `🧰️framework/🔨️modules/🖱️ui/🧱️elements/📐️Layout/🟦️.tsx`: `useBandClearance` observes bands and synchronously publishes chrome boxes and writes layout clearance CSS custom properties on their ancestor. A geometry feedback path is possible.
+- `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪢️SharedBorderRow/🟦️.tsx`: the shared observer calls `flushWrapRows` synchronously, measuring cells then writing `data-wrap-end` and `data-wrap-last` attributes. This is worth tracing if observed targets are wrapped rows or cells.
+- `🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪟️Window/🟦️.tsx`: body/quick-actions observers update React width state and write the observed body's width custom property; other body observers update dock reserve and utility bar height.
+
+The `🗂️WindowChrome/shared-border.ts` observer schedules geometry rather than writing it directly, although it can participate indirectly. Attribute actual delivered targets and callbacks in WebKit before selecting a fix. If a callback drives geometry synchronously, test an equality guard plus coalesced next-frame measurement/write, including cleanup and stable first layout; do not suppress the warning. No browser run or source change was made during this audit.
+
+## Canonical example route
+
+The WebKit trace captured eleven observer callbacks around the warning while both desktop English and mobile German selected Demo Session successfully. The observer for the shared Navbar already queues one animation-frame measurement. The window-body observers include three synchronous writers for available width and overlay or dock insets. The dead-line scroller observer also writes padding on one of its observed targets. Deferring the scroller callback alone left the warning reproducible. Other delivered callbacks include an overlay-position measurement, a top clearance measurement and a third-party element measurement. The trace did not record an immediate change in the measured geometry around any one callback, so it does not support selecting a single source fix. Next isolate the synchronous owned callbacks together before narrowing further.
+
+The combined deferral experiment for the six owned synchronous callbacks still produced the warning during canonical example choice. The 375 px sample and drawer journey passed on the same timed artifact. The warning therefore has not been isolated to one of the tested callbacks. A test invocation initially omitted packed asset mode and a retry omitted the browser cache path. Both setup omissions were corrected before measuring WebKit behavior.
+
+## Isolated cause and verified fix
+
+The full recent-callback trace captured 96 records. The shared Layout `useBandClearance` callback synchronously changed Model body height from 756 px to 650 px during observer delivery. Deferring this callback alone let WebKit select Demo Session at 390 px without a warning. The source now queues one animation frame for subsequent resize notifications, publishes the first measurement synchronously, and cancels outstanding work on cleanup. The focused JSDOM case failed on the premature 106 px update before the fix and passed afterward. The combined Navbar and Layout suite passed 31 tests.
+
+The Pages-form `candidate-1226-layout-resize` passed WebKit canonical Examples (9.68 s), 768 px (4.77 s), and 375 px (3.89 s) without callback patches. Chromium passed canonical Examples (8.64 s), clean follower read-back (12.37 s), and follower edits held until writer takeover (15.80 s). WebKit camera wheel motion was observed in an earlier build and its screenshot-change check was not rerun with this candidate.
+
+## Two-tab baseline, 26 December
+
+On the same baseline served at 60441, both clean and pending-edit two-tab WebKit journeys report `ResizeObserver loop completed with undelivered notifications` at 13.3 and 13.9 seconds. This reproduces without the newer folder adapter. An earlier diagnostic run's clean case was blocked by a test helper scoped inside `reopen`; moving the helper to the shared test scope repaired that setup, after which the clean case reached the warning. Reports: `🗑️generated/webkit-baseline-tabs-trace` and `🗑️generated/webkit-baseline-tabs-trace-2`.
+
+The 96-callback trace captured no synchronous size change in the instrumented mode/window/row boxes. Delivered callbacks include overlay placement state, mode-dock clearance state, window inset style writes, a dead-line padding writer, panel bounds publication and shared-border geometry scheduling. Deferring seven synchronous candidates together in the diagnostic wrapper let clean and pending-edit journeys pass (15.6 and 19.2 s); this is not a source fix and does not identify a single cause. Deferring only overlay placement, body-clearance and mode-dock clearance still failed both journeys; deferring the complementary four (window inset, dead-line padding, controls width and panel bounds) passed both (15.2 and 18.0 s). The two style writers are being isolated next.
+
+Deferring only window inset and dead-line padding still failed both journeys; controls width and panel bounds are now under test. For a confirmed observer, the existing `📐️Layout/🧪️tests/🧩️component/band-clearance.test.tsx` provides a fake ResizeObserver and animation-frame queue for asserting initial synchronous measurement, no write during delivery, coalesced latest geometry after a frame, and cancellation on unmount. The Window clearance suite checks content accessibility and scroll preservation. The wrapper's timing change is diagnostic only, never a production fix.
+
+Deferring just controls-width and panel-bounds observers passed both journeys (16.4 and 19.0 s); the grouped result alone does not establish a single cause.
+
+Deferring panel bounds alone then passed both journeys (15.5 and 19.7 s). The panel observer synchronously publishes measured bounds to shell safe-area subscribers; its deferral is sufficient in this controlled baseline, although the trace does not prove that no other path can cause the warning. Panel now keeps its initial synchronous publication and coalesces later observer and window resize notifications into one animation frame, cancelling the frame and retracting the box on cleanup. A language-neutral fixture and React component law failed against the old implementation at the synchronous width change (340 rather than 300), then passed with the fix: the full targeted suite passed 6/6. An intermediate post-fix test counted an unrelated mount frame; it was corrected to track only newly scheduled frames. A rebuilt Pages candidate still needs the two-tab browser journeys without the diagnostic wrapper.
+
+The trace wrapper now also records changes to an observed target's inline style during its callback. No such changes appeared in the two-style-writer-deferred run; this does not exclude deferred React commits or geometry changes elsewhere. The complementary test is governed by the existing capacity queue.

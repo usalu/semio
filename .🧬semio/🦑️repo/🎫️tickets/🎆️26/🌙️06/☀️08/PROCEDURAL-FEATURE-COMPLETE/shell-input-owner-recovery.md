@@ -1,0 +1,7 @@
+# Shell input owner and escape fixture recovery
+
+Restored the missing extracted shell-input owner, with HEAD activity registry’s page-shared ephemeral roots, reference-counted idempotent releases, innermost target ownership, active-shell page input and activity notifications. A fifth API, shellInputLayersV1, was required by current Select, Popover and window-pane direct imports; it scopes descendant layers to the exact innermost owner, with standalone document fallback. A neutral JSON fixture exercises registered nested and sibling roots, page input, subscription and duplicate release. Source and fixtures were created exclusively; ShellScope was not edited.
+
+The owner RTL/jsdom law passed (20261228T114749820Z-51351-ot1ijy); the previously blocked full React site file passes 39/39 (20261228T114755534Z-51552-ai6f5l), including both preview fill assertions. The existing ShellScope component suite ran in jsdom: 9 passed and 3 visual token assertions fail expecting var(--element-ink) where current source uses var(--border-element-color), 20261228T114905445Z-54256-hpnhan.
+
+The window-pane test’s missing escape-owners.schema.json and escape-owners.json were added under its own module with exclusive creation. The closed JSON Schema validates 33 neutral cases spanning menu, popover and select layers in same, sibling, nested and page scopes. Full registered test file passed 46/46 including the real Ajv check (20261228T115040434Z-57981-zorg95) through the ticket jsdom runner. No test or ShellScope edit was made for this fixture. No browser/build was run.

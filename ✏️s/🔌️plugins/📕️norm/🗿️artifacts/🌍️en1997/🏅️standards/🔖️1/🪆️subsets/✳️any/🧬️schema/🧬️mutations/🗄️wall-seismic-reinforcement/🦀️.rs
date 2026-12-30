@@ -21,6 +21,8 @@ pub mod change_wall_reinforcement_spacing;
 pub mod change_wall_reinforcement_width;
 #[path = "../🗄️change-wall-rebar-friction/🦀️.rs"]
 pub mod change_wall_rebar_friction;
+#[path = "../🗄️change-wall-ground/🦀️.rs"]
+pub mod change_wall_ground;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -42,5 +44,6 @@ pub enum WallReinforcementMutation {
     ChangeWallReinforcementSpacing(change_wall_reinforcement_spacing::ChangeWallReinforcementSpacing),
     ChangeWallReinforcementWidth(change_wall_reinforcement_width::ChangeWallReinforcementWidth),
     ChangeWallRebarFriction(change_wall_rebar_friction::ChangeWallRebarFriction),
+    ChangeWallGround(change_wall_ground::ChangeWallGround),
 }
 //#endregion 🔖️Group

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "stale changed",
+    "revision": "stale",
+    "text": "changed",
+    "expected": "conflict"
+  },
+  {
+    "name": "stale unchanged",
+    "revision": "stale",
+    "text": "prior",
+    "expected": "conflict"
+  },
+  {
+    "name": "valid unchanged",
+    "revision": "current",
+    "text": "prior",
+    "expected": "no-op"
+  },
+  {
+    "name": "valid unicode change",
+    "revision": "current",
+    "text": "changed",
+    "expected": "rewrite"
+  }
+]

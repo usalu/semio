@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "case",
+          "origin",
+          "slot",
+          "sameInstance",
+          "deliver"
+        ],
+        "properties": {
+          "case": {
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "request",
+              "reserved"
+            ]
+          },
+          "slot": {
+            "enum": [
+              "job",
+              "shared",
+              "other"
+            ]
+          },
+          "sameInstance": {
+            "type": "boolean"
+          },
+          "deliver": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

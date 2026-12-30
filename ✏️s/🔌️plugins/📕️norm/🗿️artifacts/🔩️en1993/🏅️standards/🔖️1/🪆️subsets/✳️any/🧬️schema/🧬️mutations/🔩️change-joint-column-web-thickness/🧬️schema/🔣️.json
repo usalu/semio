@@ -31,6 +31,7 @@
     },
     "newColumnWebThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Column web thickness t_wc",

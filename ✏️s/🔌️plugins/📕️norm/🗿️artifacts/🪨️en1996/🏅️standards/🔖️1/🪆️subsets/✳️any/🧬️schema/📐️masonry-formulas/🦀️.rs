@@ -1,6 +1,6 @@
 //! 📐️ EN 1996 masonry formulas — the pure factors, geometry and EN 1990 design-effect functions below the check assembly of [`semio_s_artifact_norm_en1996_masonry`].
 
-use semio_s_artifact_norm_en1996_model::{MasonryClass, MasonryWall, WallLoadCase};
+use semio_s_artifact_norm_en1996_model::{BarKind, ConcentratedAction, ConcentratedLoad, MasonryClass, MasonryWall, MortarType, UnitGroup, WallLoadCase, WallType};
 use semio_s_plugin_norm_compliance::{AnnexChoice, ClauseId, DesignSituation, LocalizedCopy, SubjectRef};
 use semio_s_artifact_norm_en1996_masonry_tables::*;
 

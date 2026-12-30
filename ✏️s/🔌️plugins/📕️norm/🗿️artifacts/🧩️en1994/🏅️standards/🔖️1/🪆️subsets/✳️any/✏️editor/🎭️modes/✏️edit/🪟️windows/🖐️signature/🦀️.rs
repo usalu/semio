@@ -2,7 +2,7 @@
 
 use semio_plugin::{tree_item_with_action, ui_node_list, Buildable, BuiltNode, HasChildren, PanelTreeBuilder, TreeWindows, UiAssemblyResult, UiValue, WindowKindDefinition};
 use semio_s_artifact_norm_en1994_model::{CompositeBeam, CompositeSlab, En1994Snapshot, Stud, SteelSection};
-use semio_s_artifact_norm_en1994_scene::diagrams;
+use semio_s_artifact_norm_en1994_scene::{diagrams, names};
 use semio_s_plugin_norm_app_surface::{action_args_map, chrome, diagram_window_definition, norm_action, norm_ui_label, render_diagrams, render_text, ui_error, ui_value_text, visual_window_id, DiagramsWindowSpec};
 use semio_s_plugin_norm_compliance::CheckReport;
 use semio_s_plugin_norm_structural_scene::{projection::memo_diagrams, Diagram2d};
@@ -77,7 +77,19 @@ pub fn composite_gestures(beam: &CompositeBeam) -> Vec<Gesture> {
     out
 }
 
-/// ✋️ The gestures of the stud layout of `beam`: adding a stud after the last one (a copy of it moved by `pitch`, or a standard Ø19 mm stud at the start of a beam without studs) with `insertItem`, and removing the last stud with `removeItem`.
+/// 📍️ Where the next stud of a span goes: one mean pitch after the last stud, or into the middle of the widest gap when that lies beyond the span and every stud.
+fn next_stud_position(span: f64, mut positions: Vec<f64>) -> f64 {
+    positions.sort_by(f64::total_cmp);
+    let Some(last) = positions.last().copied() else { return 0.0 };
+    let next = last + span / positions.len().max(2) as f64;
+    if next <= span.max(last) {
+        return next;
+    }
+    let starts = std::iter::once(0.0).chain(positions.iter().copied());
+    starts.zip(&positions).max_by(|a, b| (a.1 - a.0).total_cmp(&(b.1 - b.0))).map_or(last, |(from, to)| (from + to) / 2.0)
+}
+
+/// ✋️ The gestures of the stud layout of `beam`: adding a copy of the last stud at the next free position (or a standard Ø19 mm stud at the start of a beam without studs) with `insertItem`, and removing the last stud with `removeItem`.
 pub fn stud_gestures(document: &En1994Snapshot, beam: &CompositeBeam) -> Vec<Gesture> {
     let own: Vec<(usize, &Stud)> = document.studs.iter().enumerate().filter(|(_, stud)| stud.beam_id == beam.id).collect();
     let last = own.iter().max_by(|a, b| a.1.x_m.total_cmp(&b.1.x_m)).copied();
@@ -86,11 +98,12 @@ pub fn stud_gestures(document: &En1994Snapshot, beam: &CompositeBeam) -> Vec<Ges
         number += 1;
     }
     let id = format!("{}-stud-{number}", beam.id);
-    let (x, diameter, height, strength) = last.map_or((0.0, 0.019, 0.100, 450.0e6), |(_, stud)| (stud.x_m + beam.span_m / (own.len().max(2) as f64), stud.diameter_m, stud.height_m, stud.f_u_pa));
+    let x = next_stud_position(beam.span_m, own.iter().map(|(_, stud)| stud.x_m).collect());
+    let (diameter, height, strength) = last.map_or((0.019, 0.100, 450.0e6), |(_, stud)| (stud.diameter_m, stud.height_m, stud.f_u_pa));
     let record = vec![("id", Scalar::Text(id.clone())), ("beamId", Scalar::Text(beam.id.clone())), ("xM", Scalar::Number(x)), ("diameterM", Scalar::Number(diameter)), ("heightM", Scalar::Number(height)), ("fUPa", Scalar::Number(strength))];
-    let mut out = vec![Gesture { id: format!("add-stud.{id}"), en: format!("Add stud {id} at x = {x:.2} m"), de: format!("Dübel {id} bei x = {x:.2} m hinzufügen"), action: "insertItem", path: "studs".into(), index: Some(document.studs.len()), value: Some(Value::Record(record)), selected: None }];
+    let mut out = vec![Gesture { id: format!("add-stud.{id}"), en: format!("Add stud {} at x = {x:.2} m", names::stud(&id)), de: format!("Dübel {} bei x = {} m hinzufügen", names::stud(&id), semio_s_plugin_norm_compliance::german_number(format_args!("{x:.2}"))), action: "insertItem", path: "studs".into(), index: Some(document.studs.len()), value: Some(Value::Record(record)), selected: None }];
     if let Some((index, stud)) = last {
-        out.push(Gesture { id: format!("remove-stud.{}", stud.id), en: format!("Remove stud {} at x = {:.2} m", stud.id, stud.x_m), de: format!("Dübel {} bei x = {:.2} m entfernen", stud.id, stud.x_m), action: "removeItem", path: "studs".into(), index: Some(index), value: None, selected: None });
+        out.push(Gesture { id: format!("remove-stud.{}", stud.id), en: format!("Remove stud {} at x = {:.2} m", names::stud(&stud.id), stud.x_m), de: format!("Dübel {} bei x = {} m entfernen", names::stud(&stud.id), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", stud.x_m))), action: "removeItem", path: "studs".into(), index: Some(index), value: None, selected: None });
     }
     out
 }

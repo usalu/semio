@@ -1,0 +1,5 @@
+[
+  { "visited": ["din4108", "en1990"], "opened": "en1990", "edited": [], "released": ["din4108"] },
+  { "visited": ["din4108", "en1990"], "opened": "en1990", "edited": ["din4108"], "released": [] },
+  { "visited": ["en1990"], "opened": "en1990", "edited": [], "released": [] }
+]

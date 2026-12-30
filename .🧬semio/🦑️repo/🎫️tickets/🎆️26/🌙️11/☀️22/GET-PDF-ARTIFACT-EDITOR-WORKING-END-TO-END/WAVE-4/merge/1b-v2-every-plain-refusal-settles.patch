@@ -1,0 +1,263 @@
+--- a/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🏷️notice-labels/🟦️.ts
+@@ -149,6 +149,7 @@
+   { code: "file-import.envelope", en: "This file is too large to open here, or it arrived damaged. Pick it again.", de: "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus." },
+   { code: "file-import.chunk", en: "One part of this file is too large to transfer. Pick the file again.", de: "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus." },
+   { code: "file-import.gap", en: "A part of this file arrived out of order. Pick the file again.", de: "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus." },
++  { code: "command.too-large", en: "This change is too large to apply in one step. Make it in smaller parts.", de: "Diese Änderung ist zu groß, um in einem Schritt angewendet zu werden. Führe sie in kleineren Teilen aus." },
+   { code: "clipboard.copy.failed", en: "The selection could not be copied or cut. Check the selection and try again.", de: "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut." },
+   { code: "clipboard.copy.empty-selection", en: "Nothing is selected to copy or cut. Select something first.", de: "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus." },
+   { code: "clipboard.paste.empty", en: "The clipboard holds nothing this app can paste. Copy something here first.", de: "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas." },
+--- a/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/📜️history/🦀️.rs
+@@ -547,6 +547,7 @@
+     ("file-import.envelope", "This file is too large to open here, or it arrived damaged. Pick it again.", "Diese Datei ist zu groß, um sie hier zu öffnen, oder sie ist beschädigt angekommen. Wähle sie erneut aus."),
+     ("file-import.chunk", "One part of this file is too large to transfer. Pick the file again.", "Ein Teil dieser Datei ist zu groß für die Übertragung. Wähle die Datei erneut aus."),
+     ("file-import.gap", "A part of this file arrived out of order. Pick the file again.", "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."),
++    ("command.too-large", "This change is too large to apply in one step. Make it in smaller parts.", "Diese Änderung ist zu groß, um in einem Schritt angewendet zu werden. Führe sie in kleineren Teilen aus."),
+     ("clipboard.copy.failed", "The selection could not be copied or cut. Check the selection and try again.", "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."),
+     ("clipboard.copy.empty-selection", "Nothing is selected to copy or cut. Select something first.", "Es ist nichts zum Kopieren oder Ausschneiden ausgewählt. Wähle zuerst etwas aus."),
+     ("clipboard.paste.empty", "The clipboard holds nothing this app can paste. Copy something here first.", "Die Zwischenablage enthält nichts, das diese App einfügen kann. Kopiere zuerst etwas."),
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🧫️framework-notices/🔣️.json
+@@ -567,6 +567,11 @@
+       "de": "Ein Teil dieser Datei ist in falscher Reihenfolge angekommen. Wähle die Datei erneut aus."
+     },
+     {
++      "code": "command.too-large",
++      "en": "This change is too large to apply in one step. Make it in smaller parts.",
++      "de": "Diese Änderung ist zu groß, um in einem Schritt angewendet zu werden. Führe sie in kleineren Teilen aus."
++    },
++    {
+       "code": "clipboard.copy.failed",
+       "en": "The selection could not be copied or cut. Check the selection and try again.",
+       "de": "Die Auswahl konnte nicht kopiert oder ausgeschnitten werden. Prüfe die Auswahl und versuche es erneut."
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🦀️.rs
+@@ -123,6 +123,12 @@
+  pub(crate) fn dispatch_parts(&mut self)->(&ManifestCommandAddress,&mut Option<DslValue>,&mut Option<Fault>,&mut Option<ActionMeta>){(self.address.as_ref().unwrap(),&mut self.args,&mut self.fault,&mut self.metadata.as_mut().unwrap().meta)}
+  pub(crate) fn finish_dispatch(&mut self,result:InvocationResult){*self.result=Some(result);self.finished=true}
+  pub(crate) fn finish_refusal(&mut self,fault:Fault){*self.refusal=Some(fault);self.finished=true}
++ /// 🧭️ Takes a [`OriginalTurnFailure::plain_refusal`] as this input's outcome: finished at once before the first dispatch pass, held unfinished after it until the app has retired what the pass staged. After that pass only a `settleable` dispatch, a `document.loading` refusal and a refused action address are taken; any other failure, or one for an input that already has an outcome, comes back.
++ pub fn hold_refusal(&mut self,failure:OriginalTurnFailure,settleable:bool)->Result<(),OriginalTurnFailure>{match failure.plain_refusal().cloned(){Some(fault) if !self.finished&&self.refusal.is_none()&&(settleable||!self.begun||matches!(fault.code.0.as_str(),"document.loading"|ACTION_ADDRESS_REFUSED_CODE))=>{*self.refusal=Some(fault);self.finished=!self.begun;Ok(())},_=>Err(failure)}}
++ /// ⏳️ `true` while a held refusal waits for the app's retirement.
++ pub fn refusing(&self)->bool{!self.finished&&self.refusal.is_some()}
++ /// 🏁️ Finishes an input whose held refusal has nothing left to retire.
++ pub fn release_refusal(&mut self){self.finished=true}
+  /// 🚪️ `true` exactly once per input: the first dispatch pass, the only one the input boundary may still refuse.
+  pub(crate) fn begin_dispatch(&mut self)->bool{!std::mem::replace(&mut self.begun,true)}
+  pub fn finished(&self)->bool{self.finished}
+@@ -369,10 +375,18 @@
+ }
+ 
+ impl OriginalDecodedPluginCommand{
+- /// 🚪️ [`Self::advance_manifest_dispatch`], settling a refused action address ([`ACTION_ADDRESS_REFUSED_CODE`]), or a `document.loading` refusal that a dispatch still under way meets, as this input's typed outcome. Only a [`OriginalTurnFailure::plain_refusal`], which spent and retained nothing and so owes no retirement, is answered this way: a whole-document load or file import that began after its first pass must refuse the input, not fail the turn and with it the load.
++ /// 🚪️ [`Self::advance_manifest_dispatch`], settling a plain refusal as this input's typed outcome ([`OriginalManifestCommandReceiving::hold_refusal`]): what the dispatch staged in the app is retired first ([`PluginApp::retire_refused_dispatch`]), then the sender gets the refusal and the actor takes the next command. Every other failure fails the turn.
+  pub async fn advance_manifest_step<PA:PluginApp>(&mut self,runtime:&PluginRuntime<PA>,instance_id:u32,commit_witness:bool,window_selection:bool,picker_custody:bool,mounted_origin:Option<semio_framework::kernel::MountedUiActionOrigin>,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut StepContext<'_>)->Result<Option<(u64,ManifestOutcome)>,OriginalTurnFailure>{
++  if self.receiving.as_ref().is_some_and(OriginalManifestCommandReceiving::refusing){
++   if with_instances_turn_mut(runtime,|list|{let mut instance=find_instance(list,instance_id)?;instance.app.retire_refused_dispatch(cx)}).await?{self.receiving.as_mut().unwrap().release_refusal()}
++   return Ok(None)
++  }
+   match self.advance_manifest_dispatch(runtime,instance_id,commit_witness,window_selection,picker_custody,mounted_origin,identity,cx).await{
+-   Err(failure)=>{let refused=failure.plain_refusal().filter(|fault|matches!(fault.code.0.as_str(),"document.loading"|ACTION_ADDRESS_REFUSED_CODE)).cloned();match(refused,self.receiving.as_mut()){(Some(fault),Some(receiving))if (receiving.begun||fault.code.0==ACTION_ADDRESS_REFUSED_CODE)&&!receiving.finished()=>{receiving.finish_refusal(fault);Ok(None)},_=>Err(failure)}}
++   Err(failure)=>{
++    if failure.plain_refusal().is_none(){return Err(failure)}
++    let settleable=with_instances_turn_mut(runtime,|list|{let instance=find_instance(list,instance_id)?;Ok(instance.app.refused_dispatch_settleable())}).await.unwrap_or(false);
++    match self.receiving.as_mut(){Some(receiving)=>receiving.hold_refusal(failure,settleable).map(|()|None),None=>Err(failure)}
++   }
+    settled=>settled,
+   }
+  }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🏃️runtime/🎞️command/📥️custody/🛂️manifest/🧪️tests/🦀️.rs
+@@ -120,6 +120,46 @@
+  assert_eq!(fault.code.0,law["code"].as_str().unwrap());assert_eq!(fault.message,law["message"].as_str().unwrap());assert_eq!(fault.retryable,law["retryable"].as_bool().unwrap());
+  assert!(owner.terminal_is_empty());
+  drop(owner);let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
++}
++
++/// 🧯️ A plain refusal settles at once before the first dispatch pass and is held until released after it; `document.loading` and a refused address settle even where the dispatch is not settleable (a typing, emission or scrub pass still pending); nothing is left behind, so the next command is received the same way. A failure that is no plain fault still fails the turn.
++#[cfg_attr(test,test)]
++pub fn original_manifest_plain_refusals_leave_the_next_command_working(){
++ use super::ManifestOutcome;
++ use semio_framework::{Fault,FaultCode,FaultOrigin};
++ let corpus:Value=serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++ let mut caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().unwrap();let mut cx=caller.context();
++ let loan=RetainedCloneGrant{maximum_items:1,maximum_copy_bytes:4096,maximum_capacity_bytes:1<<20,maximum_release_bytes:1<<20,maximum_depth:64};
++ let mut limits=store::os_pack::PackLimits::default();limits.max_depth=16;limits.max_total_alloc=1<<20;
++ let turns=semio_plugin_testing_caller::OriginalFixtureCaller::maximum_turns();
++ for (code,begun,settleable,settles) in [("command.too-large",true,true,true),("interactive-job.unknown-key",false,false,true),("document.loading",true,false,true),("action.address-refused",true,false,true),("app.arguments",true,false,false),("command.too-large",true,true,true)]{
++  let mut source=store::pack_rt::encode_wire_value(&DslValue::from(&corpus["invocation"]));
++  let mut offered=None;
++  cx.with_retained_loan(loan,|same|{offered=OriginalManifestCommandReceiving::admit(&mut source,false,limits,same)?;Ok(offered.is_some())}).unwrap();
++  let mut owner=offered.take().unwrap();
++  let mut ready=false;
++  for _ in 0..turns{if cx.with_retained_loan(loan,|same|owner.advance_step(same)).unwrap(){ready=true;break}}
++  assert!(ready);
++  if begun{assert!(owner.begin_dispatch());}
++  let fatal=owner.hold_refusal(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::OwnershipLimit,"operation output payload extent exhausted").into(),settleable);
++  assert!(fatal.is_err()&&!owner.refusing()&&!owner.finished(),"{code}: a value refusal fails the turn");
++  let held=owner.hold_refusal(Fault::new(FaultOrigin::Framework,FaultCode::new(code),"refused").into(),settleable);
++  assert_eq!(held.is_ok(),settles,"{code}");
++  if settles{
++   assert_eq!((owner.refusing(),owner.finished()),(begun,!begun),"{code}: only a begun dispatch has something to retire");
++   assert!(owner.hold_refusal(Fault::new(FaultOrigin::Framework,FaultCode::new(code),"again").into(),settleable).is_err(),"{code}: an input has one outcome");
++   owner.release_refusal();
++  }else{owner.finish_refusal(Fault::new(FaultOrigin::Framework,FaultCode::new(code),"refused"));}
++  let mut outcome:Option<ManifestOutcome>=None;
++  for _ in 0..turns{
++   cx.with_retained_loan(loan,|same|owner.close_step(same)).unwrap();
++   if cx.with_retained_loan(loan,|same|{outcome=owner.take_result(same)?;Ok(outcome.is_some())}).unwrap(){break}
++  }
++  let Some(Err(fault))=outcome else{panic!("{code}: the refusal is the input's outcome")};
++  assert_eq!((fault.code.0.as_str(),fault.message.as_str()),(code,"refused"));
++  assert!(owner.terminal_is_empty(),"{code}");
++ }
++ let fuel=cx.fuel_remaining();drop(cx);caller.retire(fuel).unwrap();
+ }
+ 
+ /// 🔏️ The native mounted manifest admits the same revision fields as the browser actor and neutral schema.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/⚛️reactor/🔌️app/🦀️.rs
+@@ -679,6 +679,12 @@
+     fn pending_effects_waits_for_document(&self) -> bool { false }
+     /// 🚪️ The typed refusal of ONE input `verb` by the app's current state (a whole-document load still running): answered at the input boundary before any retained source is staged, so it is a per-input `AppFrame::Error` reply and never a turn failure.
+     fn input_refusal(&self, _verb: &str) -> Option<Fault> { None }
++
++    /// 🧯️ Whether a plain refusal of any code met by the dispatch under way may answer its input: `true` only while the dispatch has mounted no operation and staged nothing [`Self::retire_refused_dispatch`] cannot retire.
++    fn refused_dispatch_settleable(&self) -> bool { false }
++
++    /// 🧹️ Retires, one funded step per call, the typed command a refused dispatch staged and has not handed off, with its operation reservation; `true` once the next input finds nothing of it.
++    fn retire_refused_dispatch(&mut self, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<bool, semio_framework_job::OriginalTurnFailure> { Ok(true) }
+ 
+     /// ⏱️ Object-safe counterpart to `ArtifactApp::pending_effects`. `Ok(None)` keeps the owner armed across a document change, turn yield or retained snapshot-read preparation.
+     async fn pending_effects(&mut self, _view: Option<&ViewModel>, _cx: &mut semio_framework_job::StepContext<'_>) -> Result<Option<Vec<Effect>>, semio_framework_job::OriginalTurnFailure> {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎮️command/🧬️op-binary/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/👷️job/🎮️command/🧬️op-binary/🦀️.rs
+@@ -1,5 +1,5 @@
+ //! 🧬️ Any typed command whose schema derives `OpBinary` becomes an original command producer: the declared action bridge (or an already born command) is encoded into its exact sealed wire across funded turns.
+-use semio_framework::{Fault,action_bus::{RetainedToolWireInput,ToolWirePage,TOOL_WIRE_PAGE_BYTES}};
++use semio_framework::{Fault,FaultCode,FaultOrigin,action_bus::{RetainedToolWireInput,ToolWirePage,TOOL_WIRE_PAGE_BYTES}};
+ use semio_framework_job::{StepContext,OriginalConstructionAdmission,OriginalConstructionFailure,OriginalTurnFailure,OriginalSourceBinding,OriginalConstructionDemand,InteractiveJobCloseStep};
+ use semio_framework_value::{DslValue,RetirementDemand,RetainedCloneGrant,RetainedCloneProgress,RetainedCloneStep,RetainedAllocationEffect,RetainedWorkOutcome,RetainedWorkPoll,OriginalRetirementPoll,ValueError,ValueRefusalKind,native_decoding::construction::NativeConstructionScope,retained_clone::RetainedCloneClose,retirement::RetireOwned};
+ use std::mem::{ManuallyDrop,size_of};
+@@ -19,6 +19,8 @@
+ fn begun<T:RetireOwned>(retirement:&mut RetainedCloneClose,value:&mut Option<T>,effect:&mut RetainedAllocationEffect<'_>)->OriginalRetirementPoll{let turn=retirement.begin_granted(value,effect);RetainedWorkPoll::Complete(RetainedWorkOutcome{result:turn.result.map(|step|step.unwrap_or(RetainedCloneStep::Progress(Default::default()))).map_err(Into::into),work:turn.work})}
+ /// 📏️ The default runtime-originated wire ceiling; action owners select their own command bound before encoding.
+ pub const RUNTIME_COMMAND_WIRE_MAXIMUM:usize=65_536;
++/// 🐘️ The fault code of a command whose encoding exceeds its producer's maximum; its en/de notice is the kernel's `history_notice("command.too-large")`.
++pub const COMMAND_TOO_LARGE_CODE:&str="command.too-large";
+ /// 🌉️ The app's declared bridge from an action id and its arguments to its typed command.
+ pub type OriginalCommandBirth<C>=fn(&str,&mut Option<DslValue>,&mut Option<Fault>)->Result<C,Fault>;
+ const BIRTH:u8=0;const ENCODE:u8=1;const WIRE:u8=2;const PAGES:u8=3;const SEAL:u8=4;const RELEASE:u8=5;const READY:u8=6;const TAKEN:u8=7;
+@@ -54,7 +56,7 @@
+   let d=self.step_demands(self.step_body(cx))?;
+   match self.phase{
+    BIRTH=>{let birth=self.birth.ok_or_else(||broken!())?;let mut refused=None;let result=built(cx,&mut self.construction,&mut self.command,original(d),||match birth(action,args,fault){Ok(command)=>Ok((Box::new(command),progress(d))),Err(fault)=>{refused=Some(fault);Err(broken!())}});if let Some(fault)=refused{return Err(fault.into())}result?;if let Some(command)=self.command.as_ref(){self.maximum=(self.maximum_for)(command);checked_maximum(self.maximum)?;self.phase=ENCODE}},
+-   ENCODE=>{built(cx,&mut self.construction,&mut self.bytes,original(d),||{let mut bytes=OpBinary::encode_op(&**self.command.as_ref().ok_or_else(||broken!())?).map_err(|error|ValueError::new(ValueRefusalKind::InvalidValue,error.to_string()))?;if bytes.len()>self.maximum{return Err(ValueError::literal(ValueRefusalKind::OwnershipLimit,"command wire exceeds its declared maximum"))}bytes.shrink_to_fit();let retained=progress(RetirementDemand{capacity_bytes:bytes.capacity(),..d});Ok((bytes,retained))})?;if self.bytes.is_some(){self.phase=WIRE}},
++   ENCODE=>{let turn=cx.retained_grant();if cx.should_yield()||turn.maximum_items==0||turn.maximum_copy_bytes<d.copy_bytes||turn.maximum_capacity_bytes<d.capacity_bytes||turn.maximum_depth<d.depth{return Ok(false)}let mut bytes=OpBinary::encode_op(&**self.command.as_ref().ok_or_else(||broken!())?).map_err(|error|ValueError::new(ValueRefusalKind::InvalidValue,error.to_string()))?;if bytes.len()>self.maximum{return Err(Fault::new(FaultOrigin::Framework,FaultCode::new(COMMAND_TOO_LARGE_CODE),format!("command wire of {} bytes exceeds its declared maximum of {}",bytes.len(),self.maximum)).into())}built(cx,&mut self.construction,&mut self.bytes,original(d),||{bytes.shrink_to_fit();let retained=progress(RetirementDemand{capacity_bytes:bytes.capacity(),..d});Ok((bytes,retained))})?;if self.bytes.is_some(){self.phase=WIRE}},
+    WIRE=>{let length=self.length()?;built(cx,&mut self.construction,&mut self.input,original(d),||RetainedToolWireInput::admit_original(length,self.maximum,grant(d))?.ok_or_else(||broken!()))?;if self.input.is_some(){self.phase=PAGES}},
+    PAGES=>{let length=self.length()?;if self.unit.is_none()&&self.offset==length{self.phase=SEAL;return Ok(false)}let count=(length-self.offset).min(TOOL_WIRE_PAGE_BYTES);stepped(cx,&mut self.construction,&mut self.unit,d,||{let page=ToolWirePage::try_copy_from(&self.bytes.as_ref().ok_or_else(||broken!())?[self.offset..self.offset+count]).map_err(|_|broken!())?;self.input.as_mut().ok_or_else(||broken!())?.admit_page(page).map_err(|_|broken!())?;self.offset+=count;Ok(())})?;},
+    SEAL=>{if stepped(cx,&mut self.construction,&mut self.unit,d,||{self.input.as_mut().ok_or_else(||broken!())?.seal().map_err(|_|broken!())?;Ok(())})?{self.phase=RELEASE}},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🔎️declared-verb-probing/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🔎️declared-verb-probing/🦀️.rs
+@@ -345,6 +345,17 @@
+     Err(semio_framework_value::ValueError::new(semio_framework_value::ValueRefusalKind::WorkLimit,format!("original addressed fixture reached its finite step limit: fuel {}, deadline exceeded {}, cancelled {}, remaining grant {:?}, {}",cx.fuel_remaining(),cx.deadline_exceeded(),cx.is_cancelled(),cx.retained_grant(),app.typed_operation_diagnostic())).into())
+ }
+ 
++/// 🧹️ Drives the retirement of a refused fixture dispatch to its end, each step on a renewed turn.
++pub fn retire_refused_fixture_dispatch<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,cx:&mut semio_framework_job::StepContext<'_>)->Result<(),semio_framework_job::OriginalTurnFailure>{
++    assert!(app.refused_dispatch_settleable(),"a refused fixture dispatch mounted nothing");
++    let(fuel,grant)=(OriginalFixtureCaller::turn_fuel(),cx.original_turn_ceiling().0);
++    for _ in 0..OriginalFixtureCaller::maximum_turns(){
++        fixture_renew_turn(cx,fuel,grant)?;
++        if app.retire_refused_dispatch(cx)?{return Ok(())}
++    }
++    Err(semio_framework_value::ValueError::literal(semio_framework_value::ValueRefusalKind::WorkLimit,"refused fixture dispatch did not retire").into())
++}
++
+ /// 🎯️ Deferred app-command fixture dispatch: the manifest-addressed command keeps its actual input slots and initiating context over every step, as the palette reaches it.
+ pub async fn dispatch_command_fixture_on_original<PA:semio_plugin_reactor_app::PluginApp>(app:&mut PA,address:&semio_framework::manifest::CommandAddress,args:&mut Option<semio_framework_value::DslValue>,fault:&mut Option<semio_framework::Fault>,active_mode:Option<&str>,meta:&ActionMeta,identity:&mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority<'_>,cx:&mut semio_framework_job::StepContext<'_>)->Result<semio_framework::InvocationResult,semio_framework_job::OriginalTurnFailure>{
+     let maximum_turns=OriginalFixtureCaller::maximum_turns();let mut original_meta=Some(meta.clone());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️testing/🧪️artifact-app-instance-laws/🦀️.rs
+@@ -113,7 +113,7 @@
+ 
+ #[path = "🔎️declared-verb-probing/🦀️.rs"]
+ mod declared_verb_probing;
+-pub use declared_verb_probing::{
++pub use declared_verb_probing::{retire_refused_fixture_dispatch, 
+     agent_preview, assert_declared_verbs_honour_their_declarations,
+     dispatch_addressed_fixture_on_original, dispatch_command_fixture_on_original, probe_agent_lane, probe_declared_verbs,
+     observe_registered_fixture_app, render_registered_fixture_app, render_registered_fixture_app_over, DeclaredVerbBoot, DeclaredVerbOwner,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🧮️gestures-manifest-commands-and-selection-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧪️tests/🔬️plugin-runtime-plugin-builder-contract-part-5/🧮️gestures-manifest-commands-and-selection-persistence/🦀️.rs
+@@ -182,6 +182,44 @@
+         semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut app.0, &accepted, &mut args, &mut fault, Some("edit"), &meta(), &mut identity, cx).await.expect("the next valid action");
+         settle_contract_app(&mut app, &mut identity, cx).await;
+         assert_eq!(app.stores.test_snapshot().await.label, accepted.window_instance_id);
++
++        artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
++
++        }.await;let fuel=cx.fuel_remaining();drop(original_context);original_caller.retire(fuel).expect("original builder fixture paid terminal retirement");result
++    }
++
++    /// 🧯️ A refusal before the command exists and one after it was born but before any operation mounts both retire what they staged: the same instance takes the next action.
++    #[semio_framework_async_macros::async_test]
++    async fn a_refusal_at_each_dispatch_phase_leaves_the_next_action_working() {
++        let mut original_caller=semio_plugin_testing_caller::OriginalFixtureCaller::admit().expect("original builder fixture caller admission");let mut original_context=original_caller.context();let cx=&mut original_context;let result=async{
++
++        let mounted_grant = semio_framework_value::retained_clone::RetainedCloneGrant { maximum_items: 1, maximum_copy_bytes: 32_768, maximum_capacity_bytes: 262_144, maximum_release_bytes: 1_048_576, maximum_depth: 4_096 };
++        let mounted_policy = semio_plugin_mounted_owner::MountedOwnerPolicyV1 { preparation: mounted_grant, maintenance: mounted_grant, close: mounted_grant };
++        let identity_started = std::time::Instant::now();
++        let mut identity_progress = |progress: semio_framework_value::native_encoding::NativeEncodeProgress| {
++            progress.owned_bytes <= 1_048_576 && identity_started.elapsed() < std::time::Duration::from_secs(60)
++        };
++        let mut identity = semio_os_kernel::os_vcs::io::binary::entity_identity::control::EntityIdentityAuthority::new(1_048_576, &mut identity_progress as &mut semio_os_kernel::os_vcs::io::binary::entity_identity::control::Observer<'_>).expect("explicit original fixture identity authority");
++
++        let action = |id: &str| semio_framework::manifest::ActionAddress { plugin_id: "test".into(), app_id: TestApp::<false>::APP_ID.into(), mode_id: "edit".into(), window_kind_id: "main".into(), window_instance_id: "main-instance-2".into(), action_id: id.into() };
++        let mut app = contract_app_under_test(mounted_policy, &mut identity).await;
++        for (phase, id, window, foreign, code) in [("before the command exists", "unknownVerb", "main-instance-2".to_owned(), 0, "action.address-refused"), ("born, over its wire maximum", "targetWindow", "x".repeat(70_000), 0, "command.too-large"), ("admitted, not mounted", "targetWindow", "main-instance-2".to_owned(), 1, "plugin.internal")] {
++            let address = action(id);
++            let mut args = Some(DslValue::Object(std::iter::once(("windowId".to_owned(), DslValue::String(window))).collect()));
++            let mut fault = None;
++            let mut sender = meta();
++            sender.instance_id += foreign;
++            let error = semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut app.0, &address, &mut args, &mut fault, Some("edit"), &sender, &mut identity, cx).await.expect_err(phase);
++            assert_eq!(error.plain_refusal().map(|fault| fault.code.0.as_str()), Some(code), "{phase}");
++            semio_plugin_testing_instance_laws::retire_refused_fixture_dispatch(&mut app.0, cx).expect(phase);
++            assert_eq!(app.stores.test_snapshot().await.label, "", "{phase}: a refusal changes no state");
++        }
++        let mut args = Some(DslValue::Object(std::iter::once(("windowId".to_owned(), DslValue::String("main-instance-2".to_owned()))).collect()));
++        let mut fault = None;
++        semio_plugin_testing_instance_laws::dispatch_addressed_fixture_on_original(&mut app.0, &action("targetWindow"), &mut args, &mut fault, Some("edit"), &meta(), &mut identity, cx).await.expect("the next action");
++        settle_contract_app(&mut app, &mut identity, cx).await;
++        assert_eq!(app.stores.test_snapshot().await.label, "main-instance-2");
++        app.document_pack().await.expect("save after the refusals");
+ 
+         artifact_app_laws::close_registered_fixture_app(&mut app.0,app.1,cx).expect("original contract fixture paid terminal close");
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🧵️instance/🔌️plugin-app-impl/🦀️.rs
+@@ -1264,6 +1264,21 @@
+ 
+     fn input_refusal(&self, verb: &str) -> Option<Fault> { self.ingest.document_loading_refusal(&*self.tools, self.media.document_importing(&self.pending, &self.tools), verb, InstanceExtensions::admitted_while_loading(verb)) }
+ 
++    fn refused_dispatch_settleable(&self) -> bool {
++        self.original_typed_command.operation.is_none() && self.original_typed_command.receipt.is_none() && !self.original_typing.pending() && !self.original_emission.pending() && !self.host_events.delivering && self.tools.original_emission_admission.is_none() && self.tools.original_emission_receipt.is_none() && self.tools.original_scrub_dispatch.is_none()
++    }
++
++    fn retire_refused_dispatch(&mut self, cx: &mut StepContext<'_>) -> Result<bool, OriginalTurnFailure> {
++        if self.host_events.delivering || self.original_typed_command.host_event || self.original_typed_command.receipt.is_some() || !self.original_typed_command.pending() { return Ok(true) }
++        if let Some(operation) = self.original_typed_command.operation {
++            let id = operation.operation.0;
++            let reservation = &mut self.tools.typed_operation_reservations[id as usize % ARTIFACT_LIVE_OUTPUT_SLOTS];
++            if *reservation == Some(id) { *reservation = None; }
++        }
++        cx.with_original_retirement(|cx| self.original_typed_command.close_step(cx))?;
++        Ok(false)
++    }
++
+     async fn pending_effects(&mut self, view: Option<&ViewModel>, cx: &mut StepContext<'_>) -> Result<Option<Vec<Effect>>, OriginalTurnFailure> { self.render_ctx().pending_effects(view, cx).await }
+ 
+     async fn context_menu(&mut self, request: &ContextMenuRequest, view_state: &ViewModel) -> Vec<ContextMenuItemSpec> { self.render_ctx().context_menu(request, view_state).await }

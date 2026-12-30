@@ -1,0 +1,16 @@
+import { readFileSync } from "node:fs";
+import { strict as assert } from "node:assert";
+import validator from "gltf-validator";
+const data = readFileSync(new URL("./🗑️generated/dual-glb.glb", import.meta.url));
+const result = await validator.validateBytes(new Uint8Array(data), { maxIssues: 100 });
+assert.equal(result.issues.numErrors, 0, JSON.stringify(result.issues.messages));
+const jsonLength = data.readUInt32LE(12);
+const document = JSON.parse(data.subarray(20,20+jsonLength).toString("utf8"));
+const binaryStart = 20+jsonLength+8;
+const fixture = JSON.parse(readFileSync(new URL("../../../../../../../🧰️framework/🔨️modules/🏗️mesh-engine/🚪️io/💾️binary/🧊️stream/🧪️tests/🧫️dual-attachment.json", import.meta.url), "utf8"));
+const read = (name: string) => { const view = document.bufferViews[document.extensions[name].bufferView]; return { view, bytes: data.subarray(binaryStart+view.byteOffset,binaryStart+view.byteOffset+view.byteLength) }; };
+const first=read(fixture.firstName), second=read(fixture.secondName);
+assert.deepEqual([...first.bytes],fixture.first); assert.deepEqual([...second.bytes],fixture.second);
+assert.equal(second.view.byteOffset,(first.view.byteOffset+first.view.byteLength+3)&~3);
+for (const byte of data.subarray(binaryStart+first.view.byteOffset+first.view.byteLength,binaryStart+second.view.byteOffset)) assert.equal(byte,0);
+console.log("PASS glTF Validator and independent attachment extents");

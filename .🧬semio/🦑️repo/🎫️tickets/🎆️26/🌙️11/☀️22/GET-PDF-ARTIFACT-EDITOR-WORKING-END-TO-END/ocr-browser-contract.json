@@ -1,0 +1,56 @@
+{
+  "valid": {
+    "id": "op-1",
+    "revision": "rev-1",
+    "language": "en",
+    "width": 1200,
+    "height": 360
+  },
+  "invalid": [
+    {
+      "id": "",
+      "revision": "rev-1",
+      "language": "en",
+      "width": 1200,
+      "height": 360
+    },
+    {
+      "id": "x",
+      "revision": "",
+      "language": "en",
+      "width": 1200,
+      "height": 360
+    },
+    {
+      "id": "x",
+      "revision": "rev-1",
+      "language": "fr",
+      "width": 1200,
+      "height": 360
+    },
+    {
+      "id": "x",
+      "revision": "rev-1",
+      "language": "en",
+      "width": 0,
+      "height": 360
+    },
+    {
+      "id": "x",
+      "revision": "rev-1",
+      "language": "en",
+      "width": 999999,
+      "height": 360
+    }
+  ],
+  "word": {
+    "text": "Hello",
+    "confidence": 95,
+    "box": [
+      20,
+      20,
+      90,
+      60
+    ]
+  }
+}

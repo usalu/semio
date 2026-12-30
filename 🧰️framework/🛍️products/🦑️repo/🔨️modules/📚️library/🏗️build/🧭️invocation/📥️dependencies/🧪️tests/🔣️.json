@@ -266,8 +266,14 @@
     }
   ],
   "scopeCounts": [
-    {"count":64,"valid":true},
-    {"count":65,"valid":false}
+    {
+      "count": 64,
+      "valid": true
+    },
+    {
+      "count": 65,
+      "valid": false
+    }
   ],
   "ownerLengths": [
     {

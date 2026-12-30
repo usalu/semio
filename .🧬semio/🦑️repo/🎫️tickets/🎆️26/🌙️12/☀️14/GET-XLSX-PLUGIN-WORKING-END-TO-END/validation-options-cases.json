@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "id": "common",
+      "formula": "\"Red,Blue\"",
+      "options": [
+        "Red",
+        "Blue"
+      ]
+    },
+    {
+      "id": "single",
+      "formula": "\"One\"",
+      "options": [
+        "One"
+      ]
+    },
+    {
+      "id": "duplicates",
+      "formula": "\"A,A\"",
+      "options": [
+        "A",
+        "A"
+      ]
+    },
+    {
+      "id": "max-count",
+      "formula": "\"v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12,v13,v14,v15,v16,v17,v18,v19,v20,v21,v22,v23,v24,v25,v26,v27,v28,v29,v30,v31\"",
+      "options": [
+        "v0",
+        "v1",
+        "v2",
+        "v3",
+        "v4",
+        "v5",
+        "v6",
+        "v7",
+        "v8",
+        "v9",
+        "v10",
+        "v11",
+        "v12",
+        "v13",
+        "v14",
+        "v15",
+        "v16",
+        "v17",
+        "v18",
+        "v19",
+        "v20",
+        "v21",
+        "v22",
+        "v23",
+        "v24",
+        "v25",
+        "v26",
+        "v27",
+        "v28",
+        "v29",
+        "v30",
+        "v31"
+      ]
+    },
+    {
+      "id": "too-many",
+      "formula": "\"v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12,v13,v14,v15,v16,v17,v18,v19,v20,v21,v22,v23,v24,v25,v26,v27,v28,v29,v30,v31,v32\"",
+      "options": null
+    },
+    {
+      "id": "token-limit",
+      "formula": "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "options": [
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ]
+    },
+    {
+      "id": "long-token",
+      "formula": "\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
+      "options": null
+    },
+    {
+      "id": "expression",
+      "formula": "Options",
+      "options": null
+    },
+    {
+      "id": "unicode",
+      "formula": "\"Grün,Blau\"",
+      "options": null
+    },
+    {
+      "id": "blank-token",
+      "formula": "\"A,,B\"",
+      "options": null
+    },
+    {
+      "id": "whitespace",
+      "formula": "\"A, B\"",
+      "options": null
+    },
+    {
+      "id": "unclosed",
+      "formula": "\"A,B",
+      "options": null
+    },
+    {
+      "id": "empty",
+      "formula": "\"\"",
+      "options": null
+    },
+    {
+      "id": "formula-length",
+      "formula": "\"abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh,abcdefgh\"",
+      "options": null
+    }
+  ]
+}

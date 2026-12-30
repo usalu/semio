@@ -2,7 +2,7 @@
 import { useSyncExternalStore } from "../../⚛️react-port/🟦️.ts";
 import { Button, SharedBorderRow, useLabel } from "@semio-tech/ui-react";
 import type { MapTileStatus } from "../🖼️map-renderer/🟦️.ts";
-import { MAP_CHIP_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { mapChipScrollV1 } from "../🫵️map-input/🟦️.ts";
 
 function watchConnection(onChange: () => void): () => void {
   window.addEventListener("online", onChange);
@@ -23,7 +23,7 @@ export function MapTileNotice({ status, onRetry }: { status: MapTileStatus; onRe
   const retryLabel = useLabel("ui.common.retry");
   if (!loading && status.failed === 0 && !offline) return null;
   return (
-    <SharedBorderRow overlay="menu" wrap data-map-tile-notice="" className={`pointer-events-auto min-h-0 max-w-full overflow-y-auto overscroll-contain text-xs ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <SharedBorderRow overlay="menu" wrap scrollable={mapChipScrollV1({ "data-map-tile-notice": "" })} className="text-xs">
       {offline ? <span data-shared-border-cell="" className="flex max-w-full items-center px-single py-1 [overflow-wrap:anywhere]" role="status">{offlineLabel}</span> : null}
       {loading ? <span data-shared-border-cell="" className="flex max-w-full items-center px-single py-1 [overflow-wrap:anywhere]" role="progressbar" aria-label={loadingLabel} aria-valuemin={0} aria-valuemax={status.total} aria-valuenow={status.done}>{loadingLabel}</span> : null}
       {status.failed > 0 ? <span data-shared-border-cell="" className="flex max-w-full items-center px-single py-1 [overflow-wrap:anywhere]" role="status">{failedLabel}</span> : null}

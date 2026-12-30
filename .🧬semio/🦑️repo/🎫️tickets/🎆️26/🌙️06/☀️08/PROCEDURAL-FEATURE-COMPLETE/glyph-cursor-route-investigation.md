@@ -1,0 +1,3 @@
+# WGPU kit orphan cursor declarations
+
+The kit declared glyph_cursor and fit_cursor paths that are absent in the live tree and in managed cuts 1d8bcf8e133b and 6c8382f12ea1. Read-only Git history for the glyph-cursor path returned no commits. A recursive scan of current Rust files, including untracked files and excluding generated outputs, dependencies and caches, found the cursor names only in the two kit reexports. Existing text and camera rendering are separate. Removed the two orphan module declarations and reexports; no implementation or rendering code was removed. The coordinating worker will run the warm native compile.

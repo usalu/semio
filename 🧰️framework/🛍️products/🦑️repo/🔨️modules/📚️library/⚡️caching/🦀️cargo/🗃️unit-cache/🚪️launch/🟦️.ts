@@ -21,8 +21,8 @@ export function unitCacheRuntimeV1(environment:Readonly<Record<string,string|und
  if(route?.tool!=="bun"||route.arguments.length!==0)throw Error("Registered Bun runtime required for unit cache");
  return route.command;
 }
-/** 🔑️ Separates shims that embed different runtime paths for one sealed source. */
-export function unitCacheSealedShimIdV1(digest:string,runtime:string):string{return digest+"-"+createHash("sha256").update(runtime).digest("hex").slice(0,8);}
+/** 🔑️ Separates shims that embed different runtimes or script entries for one seal. */
+export function unitCacheSealedShimIdV1(digest:string,runtime:string,script:string):string{return digest+"-"+createHash("sha256").update(runtime+"\0"+script).digest("hex").slice(0,8);}
 /** 📍️ The wrapper script Cargo runs in place of rustc. */
 export const UNIT_CACHE_SCRIPT_V1=fileURLToPath(new URL("../📜️script.ts",physicalSourceOriginV1(import.meta.url,(import.meta as PhysicalSourceModuleMetaV1).semioPhysicalSourceURL)));
 /** 🏁️ The module a native compiler wrapper is built from. */
@@ -108,17 +108,18 @@ function ensureNativeWrapperV1(cacheRoot:string,runtime:string,entry:string,plat
  return path;
 }
 
-/** 🛠️ Writes the stand-in once (atomically, executable) and returns its path. Unless the caller names `script` and `entry` itself, both are the sealed copies of this session ({@link sealedUnitCacheV1}), so neither the stand-in nor the native executable ever runs or embeds a live file that a peer is editing. POSIX: a `/bin/sh` script named by the snapshot digest. Windows: a native executable built from the sealed `🏁️entry.ts`; a build or seal that fails throws, and {@link unitCacheEnvironmentV1} turns that into a bilingual refusal. Build scripts that run `$RUSTC` reach the real compiler; only Cargo's own compiler calls go through the wrapper. */
+/** 🛠️ Writes the stand-in once (atomically, executable) and returns its path. Unless the caller names `script` and `entry` itself, both are the sealed copies of this session ({@link sealedUnitCacheV1}), so neither the stand-in nor the native executable ever runs or embeds a live file that a peer is editing. POSIX: a `/bin/sh` script named by the snapshot digest, runtime and selected script. Windows: a native executable built from the sealed `🏁️entry.ts`; a build or seal that fails throws, and {@link unitCacheEnvironmentV1} turns that into a bilingual refusal. Build scripts that run `$RUSTC` reach the real compiler; only Cargo's own compiler calls go through the wrapper. */
 export function ensureUnitCacheShimV1(cacheRoot:string,runtime:string=unitCacheRuntimeV1(),script?:string,platform:NodeJS.Platform=process.platform,build:UnitCacheNativeBuildV1=UNIT_CACHE_NATIVE_BUILD_V1,entry?:string,mode:"local"|"fleet"="fleet"):string{
  cacheRoot=canonicalCacheRootV1(cacheRoot);
  const sealed=(platform==="win32"?entry:script)===undefined?sealedUnitCacheV1(cacheRoot,runtime,mode):undefined;
- script??=sealed?.entries[0];entry??=sealed?.entries[1];
+ if(sealed)cacheRoot=canonicalCacheRootV1(cacheRoot);
+ script??=sealed&&realpathSync(sealed.entries[0]!);entry??=sealed&&realpathSync(sealed.entries[1]!);
  for(const digest of sealed?.removed??[]){
   rmSync(unitCacheShimPathV1(cacheRoot,platform,digest),{force:true});
   if(platform!=="win32")try{for(const name of readdirSync(join(cacheRoot,"bin")))if(new RegExp("^rustc-wrapper-"+digest+"-[0-9a-f]{8}$","u").test(name))rmSync(join(cacheRoot,"bin",name),{force:true});}catch{}
  }
  if(platform==="win32")return ensureNativeWrapperV1(cacheRoot,runtime,entry!,platform,build);
- const path=unitCacheShimPathV1(cacheRoot,platform,sealed===undefined?createHash("sha256").update(runtime+"\0"+script!).digest("hex").slice(0,UNIT_CACHE_POLICY_V1.seal.digestCharacters):unitCacheSealedShimIdV1(sealed.digest,runtime)),text=unitCacheShimSourceV1(runtime,script!);
+ const path=unitCacheShimPathV1(cacheRoot,platform,sealed===undefined?createHash("sha256").update(runtime+"\0"+script!).digest("hex").slice(0,UNIT_CACHE_POLICY_V1.seal.digestCharacters):unitCacheSealedShimIdV1(sealed.digest,runtime,script!)),text=unitCacheShimSourceV1(runtime,script!);
  let current:string|undefined;try{current=readFileSync(path,"utf8");}catch{}
  if(current!==text){mkdirSync(dirname(path),{recursive:true});const temporary=path+"."+randomBytes(4).toString("hex");writeFileSync(temporary,text);chmodSync(temporary,0o755);renameSync(temporary,path);}
  return path;

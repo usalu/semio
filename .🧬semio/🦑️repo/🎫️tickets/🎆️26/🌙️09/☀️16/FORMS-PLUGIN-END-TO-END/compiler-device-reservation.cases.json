@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "observed-floor-short",
+      "device": "compiler",
+      "freeBytes": 2144337920,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 0,
+      "ownRemainingBytes": 0,
+      "expected": "wait"
+    },
+    {
+      "id": "exact-floor-no-growth",
+      "device": "compiler",
+      "freeBytes": 2147483648,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 0,
+      "ownRemainingBytes": 0,
+      "expected": "admit"
+    },
+    {
+      "id": "three-mib-headroom-spent",
+      "device": "compiler",
+      "freeBytes": 2150629376,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 0,
+      "ownRemainingBytes": 4194304,
+      "expected": "wait"
+    },
+    {
+      "id": "concurrent-owed",
+      "device": "compiler",
+      "freeBytes": 4294967296,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 1073741824,
+      "ownRemainingBytes": 1074790400,
+      "expected": "wait"
+    },
+    {
+      "id": "funded-remaining",
+      "device": "compiler",
+      "freeBytes": 4294967296,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 1073741824,
+      "ownRemainingBytes": 1073741824,
+      "expected": "admit"
+    },
+    {
+      "id": "host-space-not-device-space",
+      "device": "compiler",
+      "freeBytes": 2144337920,
+      "reserveBytes": 2147483648,
+      "otherOwedBytes": 0,
+      "ownRemainingBytes": 0,
+      "expected": "wait",
+      "hostFreeBytes": 28850737152
+    }
+  ]
+}

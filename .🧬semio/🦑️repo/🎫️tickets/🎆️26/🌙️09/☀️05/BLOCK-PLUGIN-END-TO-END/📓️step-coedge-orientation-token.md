@@ -1,0 +1,7 @@
+# STEP coedge orientation token
+
+The generic Part 21 solid builder used a substring search for `.T.` across the whole ORIENTED_EDGE attribute list. A true-looking label therefore turned a false coedge forward. The builder now reads the declared edge reference and logical value from the five existing top-level slots. It validates derived endpoints and rejects a missing or unknown orientation as a syntax error. The retained bounded STEP path already reads its own logical field.
+
+The native regression rewrites emitted box labels and logical fields using five neutral rows, then reads the actual box and compares its edge identities and directions or checks the refusal. Its Rust execution remains pending compiler capacity. An independent Python CSV tokenizer confirmed the neutral slot interpretation and the two quoted-label discriminators. It also checked the declared signature of 29,736 matching ORIENTED_EDGE records across 405 STEP files discovered under the stdio owner with zero reported mismatches (`20261230T065213773Z-62887-gyfe82`). The scan validates record signatures and does not establish geometric validity or that every importer accepts each document.
+
+This fixes the generic coedge reference and orientation read. Circular EDGE_CURVE range/sense, periodic surface parameterization and matching native production fixtures remain work in progress. The two independent sector geometry vectors are documented in `📓️step-sector-neutral-validation.md`.

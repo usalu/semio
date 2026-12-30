@@ -1,0 +1,1942 @@
+{
+  "buildPause": [
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-6060-T6 up to 25 mm",
+      "recommended": 0.025,
+      "naDe": 0.025,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-6060-T6 up to 25 mm = 0.025 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-6060-T6 up to 25 mm",
+      "recommended": 160000000.0,
+      "naDe": 160000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-6060-T6 up to 25 mm = 160000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-6060-T6 up to 25 mm",
+      "recommended": 215000000.0,
+      "naDe": 215000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-6060-T6 up to 25 mm = 215000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-6060-T6 up to 25 mm",
+      "recommended": 1,
+      "naDe": 1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-6060-T6 up to 25 mm = 1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-6060-T6 up to 25 mm",
+      "recommended": 0.48,
+      "naDe": 0.48,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-6060-T6 up to 25 mm = 0.48",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6060-t6.up-to-25.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-6060-T6 up to 25 mm",
+      "recommended": 0.56,
+      "naDe": 0.56,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-6060-T6 up to 25 mm = 0.56",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-6061-T6 up to 25 mm",
+      "recommended": 0.025,
+      "naDe": 0.025,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-6061-T6 up to 25 mm = 0.025 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-6061-T6 up to 25 mm",
+      "recommended": 240000000.0,
+      "naDe": 240000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-6061-T6 up to 25 mm = 240000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-6061-T6 up to 25 mm",
+      "recommended": 260000000.0,
+      "naDe": 260000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-6061-T6 up to 25 mm = 260000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-6061-T6 up to 25 mm",
+      "recommended": 1,
+      "naDe": 1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-6061-T6 up to 25 mm = 1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-6061-T6 up to 25 mm",
+      "recommended": 0.48,
+      "naDe": 0.48,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-6061-T6 up to 25 mm = 0.48",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6061-t6.up-to-25.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-6061-T6 up to 25 mm",
+      "recommended": 0.67,
+      "naDe": 0.67,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-6061-T6 up to 25 mm = 0.67",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-6063-T6 up to 25 mm",
+      "recommended": 0.025,
+      "naDe": 0.025,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-6063-T6 up to 25 mm = 0.025 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-6063-T6 up to 25 mm",
+      "recommended": 160000000.0,
+      "naDe": 160000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-6063-T6 up to 25 mm = 160000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-6063-T6 up to 25 mm",
+      "recommended": 195000000.0,
+      "naDe": 195000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-6063-T6 up to 25 mm = 195000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-6063-T6 up to 25 mm",
+      "recommended": 2,
+      "naDe": 2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-6063-T6 up to 25 mm = 2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-6063-T6 up to 25 mm",
+      "recommended": 0.41,
+      "naDe": 0.41,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-6063-T6 up to 25 mm = 0.41",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6063-t6.up-to-25.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-6063-T6 up to 25 mm",
+      "recommended": 0.56,
+      "naDe": 0.56,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-6063-T6 up to 25 mm = 0.56",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-6082-T6 up to 5 mm",
+      "recommended": 0.005,
+      "naDe": 0.005,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-6082-T6 up to 5 mm = 0.005 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-6082-T6 up to 5 mm",
+      "recommended": 250000000.0,
+      "naDe": 250000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-6082-T6 up to 5 mm = 250000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-6082-T6 up to 5 mm",
+      "recommended": 290000000.0,
+      "naDe": 290000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-6082-T6 up to 5 mm = 290000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-6082-T6 up to 5 mm",
+      "recommended": 1,
+      "naDe": 1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-6082-T6 up to 5 mm = 1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-6082-T6 up to 5 mm",
+      "recommended": 0.48,
+      "naDe": 0.48,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-6082-T6 up to 5 mm = 0.48",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-5.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-6082-T6 up to 5 mm",
+      "recommended": 0.64,
+      "naDe": 0.64,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-6082-T6 up to 5 mm = 0.64",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-6082-T6 up to 25 mm",
+      "recommended": 0.025,
+      "naDe": 0.025,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-6082-T6 up to 25 mm = 0.025 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-6082-T6 up to 25 mm",
+      "recommended": 260000000.0,
+      "naDe": 260000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-6082-T6 up to 25 mm = 260000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-6082-T6 up to 25 mm",
+      "recommended": 310000000.0,
+      "naDe": 310000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-6082-T6 up to 25 mm = 310000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-6082-T6 up to 25 mm",
+      "recommended": 1,
+      "naDe": 1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-6082-T6 up to 25 mm = 1",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-6082-T6 up to 25 mm",
+      "recommended": 0.48,
+      "naDe": 0.48,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-6082-T6 up to 25 mm = 0.48",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw6082-t6.up-to-25.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-6082-T6 up to 25 mm",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-6082-T6 up to 25 mm = 0.6",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-5083-O up to 100 mm",
+      "recommended": 0.1,
+      "naDe": 0.1,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-5083-O up to 100 mm = 0.1 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-5083-O up to 100 mm",
+      "recommended": 125000000.0,
+      "naDe": 125000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-5083-O up to 100 mm = 125000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-5083-O up to 100 mm",
+      "recommended": 275000000.0,
+      "naDe": 275000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-5083-O up to 100 mm = 275000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-5083-O up to 100 mm",
+      "recommended": 2,
+      "naDe": 2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-5083-O up to 100 mm = 2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-5083-O up to 100 mm",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-5083-O up to 100 mm = 1.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-o.up-to-100.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-5083-O up to 100 mm",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-5083-O up to 100 mm = 1.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.t-max",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "largest thickness of the band, EN AW-5083-H111 up to 100 mm",
+      "recommended": 0.1,
+      "naDe": 0.1,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "largest thickness of the band, EN AW-5083-H111 up to 100 mm = 0.1 m",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.f-o",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_o, EN AW-5083-H111 up to 100 mm",
+      "recommended": 125000000.0,
+      "naDe": 125000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_o, EN AW-5083-H111 up to 100 mm = 125000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "f_u, EN AW-5083-H111 up to 100 mm",
+      "recommended": 275000000.0,
+      "naDe": 275000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "f_u, EN AW-5083-H111 up to 100 mm = 275000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.buckling-class",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "buckling class (1 = A, 2 = B), EN AW-5083-H111 up to 100 mm",
+      "recommended": 2,
+      "naDe": 2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "buckling class (1 = A, 2 = B), EN AW-5083-H111 up to 100 mm = 2",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.rho-o-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_o,haz, EN AW-5083-H111 up to 100 mm",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_o,haz, EN AW-5083-H111 up to 100 mm = 1.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.alloy.aw5083-h111.up-to-100.rho-u-haz",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.2.2, Table 3.2",
+      "symbol": "ρ_u,haz, EN AW-5083-H111 up to 100 mm",
+      "recommended": 1.0,
+      "naDe": 1.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.2.2, Table 3.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.2.2, Table 3.2",
+      "asWritten": "ρ_u,haz, EN AW-5083-H111 up to 100 mm = 1.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::ALLOY_BANDS) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.epsilon-reference",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.4",
+      "symbol": "strength in ε = √(250/f_o)",
+      "recommended": 250000000.0,
+      "naDe": 250000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.4",
+      "asWritten": "strength in ε = √(250/f_o) = 250000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::epsilon) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-gradient.base",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.3",
+      "symbol": "constant of η for ψ > −1",
+      "recommended": 0.7,
+      "naDe": 0.7,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.3",
+      "asWritten": "constant of η for ψ > −1 = 0.7",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::stress_gradient_eta) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-gradient.slope",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.3",
+      "symbol": "factor of ψ in η for ψ > −1",
+      "recommended": 0.3,
+      "naDe": 0.3,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.3",
+      "asWritten": "factor of ψ in η for ψ > −1 = 0.3",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::stress_gradient_eta) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-gradient.reversed",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.1.4.3",
+      "symbol": "numerator of η for ψ ≤ −1",
+      "recommended": 0.8,
+      "naDe": 0.8,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.1.4.3"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.1.4.3",
+      "asWritten": "numerator of η for ψ ≤ −1 = 0.8",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::stress_gradient_eta) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shear-buckling.k-tau-panel",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.7.4",
+      "symbol": "aspect term of k_τ of a web panel",
+      "recommended": 4.0,
+      "naDe": 4.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.7.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.7.4",
+      "asWritten": "aspect term of k_τ of a web panel = 4.0",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::shear_buckling_rho) without a registry row; value and clause are recollections and were not read in the print. The constant 5.34 has the older row ndp.en1999.shear-buckling-k-tau. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shear-buckling.slenderness-factor",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.7.4",
+      "symbol": "factor of λ̄_w of a plate girder web",
+      "recommended": 0.35,
+      "naDe": 0.35,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.7.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.7.4",
+      "asWritten": "factor of λ̄_w of a plate girder web = 0.35",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::shear_buckling_rho) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shear-buckling.slenderness-limit",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.7.4",
+      "symbol": "λ̄_w up to which ρ_v = 1, and numerator of ρ_v",
+      "recommended": 0.83,
+      "naDe": 0.83,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.7.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.7.4",
+      "asWritten": "λ̄_w up to which ρ_v = 1, and numerator of ρ_v = 0.83",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::shear_buckling_rho) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.transverse-load.m2-slenderness",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 6.7.5",
+      "symbol": "λ̄_F above which m_2 counts",
+      "recommended": 0.5,
+      "naDe": 0.5,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "6.7.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 6.7.5",
+      "asWritten": "λ̄_F above which m_2 counts = 0.5",
+      "evidence": "UNVERIFIED: found in the code (alloys-and-sections::patch_load_resistance and thin-wall::transverse_load_resistance) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.4-6.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade 4.6",
+      "recommended": 400000000.0,
+      "naDe": 400000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade 4.6 = 400000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.5-6.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade 5.6",
+      "recommended": 500000000.0,
+      "naDe": 500000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade 5.6 = 500000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.8-8.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade 8.8",
+      "recommended": 800000000.0,
+      "naDe": 800000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade 8.8 = 800000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.10-9.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade 10.9",
+      "recommended": 1000000000.0,
+      "naDe": 1000000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade 10.9 = 1000000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.a2-70.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade A2-70",
+      "recommended": 700000000.0,
+      "naDe": 700000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade A2-70 = 700000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.a4-70.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade A4-70",
+      "recommended": 700000000.0,
+      "naDe": 700000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade A4-70 = 700000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fastener.rivet-6082.f-u",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 3.3.2, Table 3.4",
+      "symbol": "ultimate strength of fastener grade RIVET-6082",
+      "recommended": 160000000.0,
+      "naDe": 160000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "3.3.2, Table 3.4"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 3.3.2, Table 3.4",
+      "asWritten": "ultimate strength of fastener grade RIVET-6082 = 160000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (joints::fastener_fu_pa) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m8",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M8",
+      "recommended": 36.6,
+      "naDe": 36.6,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M8 = 36.6 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m10",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M10",
+      "recommended": 58.0,
+      "naDe": 58.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M10 = 58.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m12",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M12",
+      "recommended": 84.3,
+      "naDe": 84.3,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M12 = 84.3 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m14",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M14",
+      "recommended": 115.0,
+      "naDe": 115.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M14 = 115.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m16",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M16",
+      "recommended": 157.0,
+      "naDe": 157.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M16 = 157.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m20",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M20",
+      "recommended": 245.0,
+      "naDe": 245.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M20 = 245.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m24",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M24",
+      "recommended": 353.0,
+      "naDe": 353.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M24 = 353.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m27",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M27",
+      "recommended": 459.0,
+      "naDe": 459.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M27 = 459.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.m30",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s of M30",
+      "recommended": 561.0,
+      "naDe": 561.0,
+      "unit": "mm2",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s of M30 = 561.0 mm2",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. The area itself comes from the thread standard, not from EN 1999. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.stress-area.shank-ratio",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.5",
+      "symbol": "A_s per shank area of a diameter without a row",
+      "recommended": 0.78,
+      "naDe": 0.78,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.5"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.5",
+      "asWritten": "A_s per shank area of a diameter without a row = 0.78",
+      "evidence": "UNVERIFIED: found in the code (joints::stress_area) without a registry row; value and clause are recollections and were not read in the print. It is an approximation of ours and may have no clause. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.hole-clearance.up-to-m24",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.1",
+      "symbol": "d0 − d up to M24",
+      "recommended": 0.002,
+      "naDe": 0.002,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.1"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.1",
+      "asWritten": "d0 − d up to M24 = 0.002 m",
+      "evidence": "UNVERIFIED: found in the code (joints::hole_diameter) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.hole-clearance.above-m24",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.1",
+      "symbol": "d0 − d above M24",
+      "recommended": 0.003,
+      "naDe": 0.003,
+      "unit": "m",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.1"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.1",
+      "asWritten": "d0 − d above M24 = 0.003 m",
+      "evidence": "UNVERIFIED: found in the code (joints::hole_diameter) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.pin.yield-ratio",
+      "code": "EN 1999",
+      "part": "1-1",
+      "clause": "EN 1999-1-1 8.5.10",
+      "symbol": "f_yp per f_up of a pin",
+      "recommended": 0.8,
+      "naDe": 0.8,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-1",
+        "edition": "to be recorded at verification",
+        "locator": "8.5.10"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-1 8.5.10",
+      "asWritten": "f_yp per f_up of a pin = 0.8",
+      "evidence": "UNVERIFIED: found in the code (joints::pin_bending_resistance) without a registry row; value and clause are recollections and were not read in the print. It is an approximation of ours and may have no clause. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.constant",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "constant of C_x of a short cylinder",
+      "recommended": 1.36,
+      "naDe": 1.36,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "constant of C_x of a short cylinder = 1.36",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.linear",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "factor of 1/ω in C_x of a short cylinder",
+      "recommended": 1.83,
+      "naDe": 1.83,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "factor of 1/ω in C_x of a short cylinder = 1.83",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.square",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "factor of 1/ω² in C_x of a short cylinder",
+      "recommended": 2.07,
+      "naDe": 2.07,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "factor of 1/ω² in C_x of a short cylinder = 2.07",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.floor",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "smallest C_x of a short cylinder",
+      "recommended": 0.1,
+      "naDe": 0.1,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "smallest C_x of a short cylinder = 0.1",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. It is a numerical guard of ours and may have no clause. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.long-factor",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "factor of C_x of a long cylinder",
+      "recommended": 0.2,
+      "naDe": 0.2,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "factor of C_x of a long cylinder = 0.2",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-cx.long-floor",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "smallest C_x of a long cylinder",
+      "recommended": 0.6,
+      "naDe": 0.6,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "smallest C_x of a long cylinder = 0.6",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::sigma_x_rcr) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-alpha-x.numerator",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "numerator of α_x",
+      "recommended": 0.62,
+      "naDe": 0.62,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "numerator of α_x = 0.62",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::alpha_x) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-alpha-x.factor",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "factor of Δw_k/t in α_x",
+      "recommended": 1.91,
+      "naDe": 1.91,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "factor of Δw_k/t in α_x = 1.91",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::alpha_x) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.shell-alpha-x.exponent",
+      "code": "EN 1999",
+      "part": "1-5",
+      "clause": "EN 1999-1-5 A.1.2",
+      "symbol": "exponent of Δw_k/t in α_x",
+      "recommended": 1.44,
+      "naDe": 1.44,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-5",
+        "edition": "to be recorded at verification",
+        "locator": "A.1.2"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-5 A.1.2",
+      "asWritten": "exponent of Δw_k/t in α_x = 1.44",
+      "evidence": "UNVERIFIED: found in the code (thin-wall::alpha_x) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.n-c",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 6.2.1",
+      "symbol": "N_C, cycles of the reference strength Δσ_C",
+      "recommended": 2000000.0,
+      "naDe": 2000000.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "6.2.1"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 6.2.1",
+      "asWritten": "N_C, cycles of the reference strength Δσ_C = 2000000",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.n-d",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 6.2.1",
+      "symbol": "N_D, cycles at the knee of the S–N curve",
+      "recommended": 5000000.0,
+      "naDe": 5000000.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "6.2.1"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 6.2.1",
+      "asWritten": "N_D, cycles at the knee of the S–N curve = 5000000",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.n-l",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 6.2.1",
+      "symbol": "N_L, cycles at the cut-off of the S–N curve",
+      "recommended": 100000000.0,
+      "naDe": 100000000.0,
+      "unit": "",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "6.2.1"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 6.2.1",
+      "asWritten": "N_L, cycles at the cut-off of the S–N curve = 100000000",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.14",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 14",
+      "recommended": 14000000.0,
+      "naDe": 14000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 14 = 14000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.16",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 16",
+      "recommended": 16000000.0,
+      "naDe": 16000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 16 = 16000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.18",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 18",
+      "recommended": 18000000.0,
+      "naDe": 18000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 18 = 18000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.20",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 20",
+      "recommended": 20000000.0,
+      "naDe": 20000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 20 = 20000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.22",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 22",
+      "recommended": 22000000.0,
+      "naDe": 22000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 22 = 22000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.25",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 25",
+      "recommended": 25000000.0,
+      "naDe": 25000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 25 = 25000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.28",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 28",
+      "recommended": 28000000.0,
+      "naDe": 28000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 28 = 28000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.32",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 32",
+      "recommended": 32000000.0,
+      "naDe": 32000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 32 = 32000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.36",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 36",
+      "recommended": 36000000.0,
+      "naDe": 36000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 36 = 36000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.40",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 40",
+      "recommended": 40000000.0,
+      "naDe": 40000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 40 = 40000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.45",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 45",
+      "recommended": 45000000.0,
+      "naDe": 45000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 45 = 45000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.50",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 50",
+      "recommended": 50000000.0,
+      "naDe": 50000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 50 = 50000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.56",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 56",
+      "recommended": 56000000.0,
+      "naDe": 56000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 56 = 56000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.63",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 63",
+      "recommended": 63000000.0,
+      "naDe": 63000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 63 = 63000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.71",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 71",
+      "recommended": 71000000.0,
+      "naDe": 71000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 71 = 71000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.80",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 80",
+      "recommended": 80000000.0,
+      "naDe": 80000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 80 = 80000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.90",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 90",
+      "recommended": 90000000.0,
+      "naDe": 90000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 90 = 90000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.100",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 100",
+      "recommended": 100000000.0,
+      "naDe": 100000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 100 = 100000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.112",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 112",
+      "recommended": 112000000.0,
+      "naDe": 112000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 112 = 112000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    },
+    {
+      "id": "ndp.en1999.fatigue.category.125",
+      "code": "EN 1999",
+      "part": "1-3",
+      "clause": "EN 1999-1-3 Annex J",
+      "symbol": "Δσ_C of detail category 125",
+      "recommended": 125000000.0,
+      "naDe": 125000000.0,
+      "unit": "Pa",
+      "source": {
+        "document": "EN 1999-1-3",
+        "edition": "to be recorded at verification",
+        "locator": "Annex J"
+      },
+      "status": "unverified",
+      "specRef": "EN 1999-1-3 Annex J",
+      "asWritten": "Δσ_C of detail category 125 = 125000000 Pa",
+      "evidence": "UNVERIFIED: found in the code (fatigue-math::CATEGORY_MPA) without a registry row; value and clause are recollections and were not read in the print. Check both before release."
+    }
+  ]
+}

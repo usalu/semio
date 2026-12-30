@@ -1,0 +1,7 @@
+# Worker core cache memory identity
+
+ActivationRegistry derives the effective Wasm memory grant from the current plugin manifest and device, and a manifest can be replaced while older actor activations still hold compiled cores. The worker previously compiled a core with that grant but keyed its worker and page caches solely by URL. Different grants for the same URL could therefore share a module with the wrong memory maximum. Removing the prior entry is insufficient when old holders and cross-worker seeds coexist.
+
+The schema now defines a core identity as the served URL plus nullable effective memory bytes. The worker uses its serialized identity to compile and acquire, sends that identity to the page, and looks up seeds with the same identity; holder release continues to be reference-counted. The message and public actor export were updated together. No component signatures or resource policy changed.
+
+The focused cache suite passed 12 tests and 67 assertions including Ajv and SQLite (`20261227T033457026Z-73700-s7akwf`); additional real Wasm test compiled two versions of the same memory-bearing module and verified high-cap growth and low-cap refusal (`20261227T033854941Z-76467-299qvr`). The generated worker component suite passed 3 tests and 37 assertions (`20261227T033740919Z-75761-8njwka`). Its previously missing payload owner was restored byte-for-byte from g1-m10 SHA `c457ba3fee83e42baf3c4561a8fce55ce2ea60462df6f89fbc2c577d9622af65`. A full browser or release build was not run.

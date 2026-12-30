@@ -1,3 +1,4 @@
+export {ownerWavePriorityV1} from "./🥇️priority/🟦️.ts";
 import{randomBytes}from"node:crypto";
 import{hostname}from"node:os";
 import{serialize}from"node:v8";

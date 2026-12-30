@@ -40,7 +40,11 @@ pub(super) fn assemble(snapshot: &GltfSnapshot, parents: &[Option<usize>], visib
     let document = &snapshot.document;
     let mut rig = GltfRig { frame: FRAME, ..GltfRig::default() };
     let mut weights_left = WEIGHT_BUDGET;
+    let mut camera_instances = vec![0usize; document.cameras.len()];
     for (index, node) in document.nodes.iter().enumerate() {
+        if let Some(instances) = node.camera.and_then(|camera| camera_instances.get_mut(camera)) {
+            *instances += 1;
+        }
         let (translation, rotation, scale) = match node.matrix {
             Some(matrix) if matrix.iter().all(|value| value.is_finite()) => {
                 let (translation, rotation, scale, _) = decompose(&matrix);
@@ -171,7 +175,10 @@ pub(super) fn assemble(snapshot: &GltfSnapshot, parents: &[Option<usize>], visib
         }
         if let Some((camera, source)) = node.camera.and_then(|camera| Some((camera, document.cameras.get(camera)?))) {
             let finite = |value: f64| if value.is_finite() { value } else { 0.0 };
-            let mut out = GltfRigCamera { node: index, id: format!("camera-{camera}"), name: source.name.clone().unwrap_or_default(), kind: "perspective".into(), yfov: 0.7, aspect_ratio: None, znear: 0.1, zfar: None, xmag: 1.0, ymag: 1.0 };
+            let node_name = node.name.as_ref().filter(|name| !name.trim().is_empty());
+            let definition_name = source.name.as_ref().filter(|name| !name.trim().is_empty());
+            let name = if camera_instances[camera] > 1 { node_name.or(definition_name) } else { definition_name.or(node_name) };
+            let mut out = GltfRigCamera { node: index, id: format!("camera-node-{index}"), name: name.cloned().unwrap_or_default(), kind: "perspective".into(), yfov: 0.7, aspect_ratio: None, znear: 0.1, zfar: None, xmag: 1.0, ymag: 1.0 };
             match &source.projection {
                 GltfCameraProjection::Perspective(perspective) => {
                     out.yfov = finite(perspective.yfov);

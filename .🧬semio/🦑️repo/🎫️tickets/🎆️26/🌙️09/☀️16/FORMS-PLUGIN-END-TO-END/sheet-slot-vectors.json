@@ -1,0 +1,59 @@
+{
+  "cases": [
+    {
+      "workbook": "xl/workbook.xml",
+      "ids": [],
+      "parts": [],
+      "expected": [
+        1,
+        "xl/worksheets/sheet1.xml",
+        "worksheets/sheet1.xml"
+      ]
+    },
+    {
+      "workbook": "xl/workbook.xml",
+      "ids": [
+        1,
+        3
+      ],
+      "parts": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "expected": [
+        2,
+        "xl/worksheets/sheet2.xml",
+        "worksheets/sheet2.xml"
+      ]
+    },
+    {
+      "workbook": "workbook.xml",
+      "ids": [
+        2,
+        1
+      ],
+      "parts": [
+        "worksheets/sheet1.xml",
+        "worksheets/sheet3.xml"
+      ],
+      "expected": [
+        3,
+        "worksheets/sheet2.xml",
+        "worksheets/sheet2.xml"
+      ]
+    },
+    {
+      "workbook": "/xl/workbook.xml",
+      "ids": [
+        1
+      ],
+      "parts": [
+        "xl/worksheets/sheet1.xml"
+      ],
+      "expected": [
+        2,
+        "/xl/worksheets/sheet2.xml",
+        "worksheets/sheet2.xml"
+      ]
+    }
+  ]
+}

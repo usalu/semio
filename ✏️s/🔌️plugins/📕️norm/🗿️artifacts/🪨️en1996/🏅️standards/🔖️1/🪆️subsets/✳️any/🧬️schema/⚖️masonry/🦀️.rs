@@ -14,7 +14,8 @@ pub use conformance_and_integrity::*;
 
 #[path = "🧱️evaluate-wall/🦀️.rs"]
 mod evaluate_wall;
-use evaluate_wall::*;
+use evaluate_wall::evaluate_wall;
+pub use evaluate_wall::{field_label, field_labels, Bound, BoundedRow, bound_failures, chase_input_bounds, missing_input, wall_input_bounds, InputBound};
 
 #[path = "🧮️units/🦀️.rs"]
 mod units;

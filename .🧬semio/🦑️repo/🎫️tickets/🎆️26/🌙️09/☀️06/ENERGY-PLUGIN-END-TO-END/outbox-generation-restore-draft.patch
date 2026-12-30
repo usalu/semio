@@ -1,0 +1,55 @@
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+index 98681c265f1..81233599fd0 100644
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/📮️hub-outbox/🔁️restore/🟦️.ts
+@@ -27,14 +27,24 @@ async function sessionUser(state: ArtifactState): Promise<string | undefined> {
+   return browserSessionAuthority?.userId;
+ }
+ 
+-function bind(state: ArtifactState, user: string): void {
+-  if (durableOutboxBound(state)) return;
+-  const writer = outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
+-    if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+-    else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+-  });
+-  bindDurableOutbox(state, writer);
+-  state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
++const bindings = new WeakMap<ArtifactState, Promise<void>>();
++function bind(state: ArtifactState, user: string): Promise<void> {
++  if (durableOutboxBound(state)) return Promise.resolve();
++  const existing = bindings.get(state);
++  if (existing) return existing;
++  const attempt = (async () => {
++    const writer = await outbox()!.writer({ user, document: documentSharingKeyV1(state.config.bindings, state.runtimeKey) }, ({ fault }) => {
++      if (fault !== undefined) setStatus(state, { writeFailure: { code: "edit-not-stored" } });
++      else if (state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
++    });
++    if (state.closed || state.docAbort.signal.aborted) { await writer.close(); return; }
++    bindDurableOutbox(state, writer);
++    state.docAbort.signal.addEventListener("abort", () => void writer.close(), { once: true });
++    if (state.docAbort.signal.aborted) await writer.close();
++  })();
++  bindings.set(state, attempt);
++  void attempt.then(() => bindings.delete(state), () => bindings.delete(state));
++  return attempt;
+ }
+ 
+ function revive(state: ArtifactState, record: DurableRecord): MutationEnvelope {
+@@ -108,13 +118,15 @@ async function restore(state: ArtifactState, replayed: boolean): Promise<void> {
+   if (state.closed) return;
+   if (user === undefined) return setStatus(state, { writeFailure: { code: "edit-not-stored" } });
+   if (!durableOutboxBound(state) && state.status.writeFailure?.code === "edit-not-stored") setStatus(state, { writeFailure: undefined });
+-  bind(state, user);
++  await bind(state, user);
++  if (state.closed || state.docAbort.signal.aborted || !durableOutboxBound(state)) return;
+   await adopt(state, replayed);
+ }
+ 
+ export async function restoreFolderOutbox(state: ArtifactState): Promise<void> {
+   if (!outbox() || archiveBinding(state.config) === null) return;
+-  bind(state, "local");
++  await bind(state, "local");
++  if (state.closed || state.docAbort.signal.aborted || !durableOutboxBound(state)) return;
+   while (!state.folderBootstrapped && !state.docAbort.signal.aborted) await new Promise(resolve => setTimeout(resolve, 25));
+   if (state.docAbort.signal.aborted) return;
+   const { singles, edits } = await adopt(state, true);

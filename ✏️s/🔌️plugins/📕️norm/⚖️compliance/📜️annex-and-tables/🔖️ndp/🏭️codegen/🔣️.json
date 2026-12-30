@@ -1,0 +1,37 @@
+{
+  "description": "🗂️ The table crates of the NDP registry, named after the norm artifact that owns their rows, each with the codes (`code` of a row in `../🔣️.json`) it holds. The only place a crate name is decided: a code no crate holds is refused. `names` gives the printed name of each norm.",
+  "tables": {
+    "din16798": ["EN 16798-1", "EN 16798-3", "EN 16798-5-1"],
+    "din18599": ["DIN V 18599"],
+    "din4108": ["DIN 4108 Beiblatt 2", "DIN 4108-2", "DIN 4108-3", "DIN 4108-4", "DIN 4108-8", "DIN EN 17990", "EN ISO 6946"],
+    "en1990": ["EN 1990"],
+    "en1991": ["EN 1991"],
+    "en1992": ["EN 1992"],
+    "en1993": ["EN 1993"],
+    "en1994": ["EN 1994"],
+    "en1995": ["EN 1995"],
+    "en1996": ["EN 1996"],
+    "en1997": ["EN 1997"],
+    "en1998": ["EN 1998"],
+    "en1999": ["EN 1999"],
+    "iso16757": ["ISO 16757-5"],
+    "vdi3805": ["VDI 3805 Blatt 1", "VDI 3805 Blatt 2", "VDI 3805 Blatt 3", "VDI 3805 Blatt 6"]
+  },
+  "names": {
+    "din16798": "DIN EN 16798",
+    "din18599": "DIN V 18599",
+    "din4108": "DIN 4108",
+    "en1990": "EN 1990",
+    "en1991": "EN 1991",
+    "en1992": "EN 1992",
+    "en1993": "EN 1993",
+    "en1994": "EN 1994",
+    "en1995": "EN 1995",
+    "en1996": "EN 1996",
+    "en1997": "EN 1997",
+    "en1998": "EN 1998",
+    "en1999": "EN 1999",
+    "iso16757": "ISO 16757",
+    "vdi3805": "VDI 3805"
+  }
+}

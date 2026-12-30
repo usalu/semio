@@ -1,0 +1,6 @@
+[
+  {"name":"identity","instance":{},"point":[1,2,3]},
+  {"name":"pose with translation rotation and nonuniform scale","instance":{"position":[4,-2,7],"rotation":[0,0,0.7071067811865475,0.7071067811865476],"scale":[2,3,4]},"point":[1,2,3]},
+  {"name":"column major shear and mirror","instance":{"matrix":[-1,0,0,0,0.5,2,0,0,0,0.25,3,0,7,8,9,1],"position":[50,50,50]},"point":[2,3,4]},
+  {"name":"legacy coordinate fields","instance":{"x":3,"y":-4,"z":5},"point":[2,3,4]}
+]

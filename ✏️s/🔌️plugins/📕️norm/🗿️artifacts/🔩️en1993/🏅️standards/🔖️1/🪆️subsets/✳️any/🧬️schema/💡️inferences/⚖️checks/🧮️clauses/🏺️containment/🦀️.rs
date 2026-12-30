@@ -23,9 +23,9 @@ pub fn janssen_pv(gamma: f64, k: f64, mu: f64, a: f64, u: f64, z: f64) -> f64 {
     gamma * z0 * (1.0 - (-z / z0).exp())
 }
 
-/// 🏺️ Wall thickness of a tank course from the hydrostatic hoop membrane t = ρ g (H − h) R/(f_y/γM0), liquid density in kg/m³, heights and radius in mm (EN 1993-4-2 §6).
+/// 🏺️ Wall thickness of a tank course from the hydrostatic hoop membrane t = ρ g (H − h) R/(f_y/γM0), liquid density in kg/m³, heights and radius in mm; a course at or above the liquid level needs none (EN 1993-4-2 §6).
 pub fn tank_course_thickness(rho: f64, h_total: f64, h_course: f64, r: f64, fy: f64, gm0: f64) -> f64 {
-    rho * 9.81 * 1e-9 * (h_total - h_course) * r / (fy / gm0)
+    rho * 9.81 * 1e-9 * (h_total - h_course).max(0.0) * r / (fy / gm0)
 }
 
 /// 🏺️ Hoop membrane stress σ_θ = p r/t.

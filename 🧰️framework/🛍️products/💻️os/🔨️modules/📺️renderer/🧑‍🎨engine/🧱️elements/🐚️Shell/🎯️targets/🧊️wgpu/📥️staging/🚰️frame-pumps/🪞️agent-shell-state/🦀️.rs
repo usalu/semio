@@ -209,8 +209,9 @@ impl FramePumpsCtx<'_> {
         }
         state.active_utility_by_window = self.windows.active_utility_by_window.iter().map(|(window, utility)| (window.clone(), Some(utility.clone()))).collect();
         state.active_tool_id = self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins).and_then(|owner| owner.view_state.active_tool_id.clone());
-        state.command_panel_expanded = self.commands.expanded_command_id.clone();
-        state.staged_command_args = self.commands.staged_command_args.iter().map(|(command, args)| (command.clone(), args.iter().map(|(id, value)| (id.clone(), value.clone())).collect())).collect();
+        let visible = self.commands.parked_command_drafts.projects(self.docs.input_session(self.windows.active_window_id.as_deref(), self.plugins));
+        state.command_panel_expanded = self.commands.expanded_command_id.clone().filter(|key| visible || key.starts_with("os:"));
+        state.staged_command_args = self.commands.staged_command_args.iter().filter(|(key, _)| visible || key.starts_with("os:")).map(|(command, args)| (command.clone(), args.iter().map(|(id, value)| (id.clone(), value.clone())).collect())).collect();
         state.panels_visible = by_anchor(|anchor| self.dock.anchor_state(anchor).visible);
         state.panels_size = by_anchor(|anchor| self.dock.anchor_state(anchor).size);
         state.panels_path = by_anchor(|anchor| self.dock.anchor_state(anchor).path.clone());
@@ -296,6 +297,7 @@ impl FramePumpsCtx<'_> {
 
     /// ⚙️ Moves the chrome for one command; `Err` is the fault the gateway types.
     pub async fn execute_agent_shell_command(&mut self, command: ShellCommand) -> Result<(), String> {
+        self.as_session().sync_command_drafts();
         if !matches!(command, ShellCommand::OpenDialog { .. }) {
             semio_os_shell::reduce(&self.observed_shell_state(), &command, chrome_now_ms() as u64).map_err(|error| match error {
                 semio_os_shell::ShellError::UnknownPlugin { .. } | semio_os_shell::ShellError::UnknownDialog { .. } | semio_os_shell::ShellError::UnknownConflict { .. } => format!("{UNKNOWN_TARGET}: {error}"),
@@ -480,7 +482,7 @@ impl FramePumpsCtx<'_> {
             }
             ShellCommand::SetMobilePanelPath { path } => self.dock.mobile_panel_path = path,
             ShellCommand::SetMobilePanelVisible { visible } => self.dock.mobile_panel_visible = visible,
-            ShellCommand::SetExtraWindows { windows } => self.set_agent_extra_windows(windows)?,
+            ShellCommand::SetExtraWindows { windows } => self.set_agent_extra_windows(windows).await?,
             ShellCommand::SetWindowTitle { window_id, title } => {
                 let (session, _) = self.dock.mounted_window(self.docs, self.plugins, &window_id).ok_or(UNKNOWN_TARGET)?;
                 self.windows.window_title_overrides.insert(window_id, WindowTitleOverride { plugin_id: session.plugin_id.clone(), app_id: session.app.id.clone(), app_instance_id: session.instance_id, title });
@@ -629,12 +631,14 @@ impl FramePumpsCtx<'_> {
         Ok(())
     }
 
-    fn set_agent_extra_windows(&mut self, windows: Vec<semio_os_shell::ExtraWindowInstance>) -> Result<(), String> {
+    async fn set_agent_extra_windows(&mut self, windows: Vec<semio_os_shell::ExtraWindowInstance>) -> Result<(), String> {
         let open = self.dock.dock.window_instances();
         for (id, kind) in &open {
-            if id != kind && !windows.iter().any(|window| window.window_id == *id) && !self.as_session().close_dock_window(id) {
-                return Err(UNKNOWN_TARGET.into());
+            if id == kind || windows.iter().any(|window| window.window_id == *id) { continue; }
+            if let Some(close) = self.as_session().capture_dock_window_close(id, "ui.window.close") {
+                if !self.as_actions().dispatch_dock_window_retirement(&close).await { return Err(UNKNOWN_TARGET.into()); }
             }
+            if !self.as_session().close_dock_window(id) { return Err(UNKNOWN_TARGET.into()); }
         }
         for window in windows {
             if !open.iter().any(|(id, _)| *id == window.window_id) && !self.dock.open_display_window_as(&window.window_id, &window.kind, None, self.settle, self.docs, self.windows, self.prefs.locale_id == "de") {

@@ -1,19 +1,16 @@
+use super::unit::report_of;
 use super::*;
-use norm::design_case::{CaseCatalogue, DesignCase};
+use norm::design_case::CaseCatalogue;
 use scene::projection_kit::design_case::forms;
 use scene::projection_kit::test_support::{assert_case_laws, assert_handle_laws, assert_scene_laws, entity, revision};
-use schema::checks::masonry::{catalogue_demo_cases, evaluate_design_case, En1996Cases};
+use schema::checks::masonry::{catalogue_demo_cases, En1996Cases};
 
 fn document() -> En1996Snapshot {
     En1996Snapshot { cases: catalogue_demo_cases(), ..En1996Snapshot::example(semio_s_plugin_norm_compliance::AnnexChoice::De) }
 }
 
 fn projected(document: &En1996Snapshot, placements: &[Placement]) -> StructuralScene {
-    let mut report = CheckReport::default();
-    for case in &document.cases {
-        report.extend(evaluate_design_case(&DesignCase::from(case), document.annex));
-    }
-    project(&SceneInput { document, report: &report, placements, revision: revision() })
+    project(&SceneInput { document, report: &report_of(document), placements, revision: revision(), load_case: None })
 }
 
 #[test]

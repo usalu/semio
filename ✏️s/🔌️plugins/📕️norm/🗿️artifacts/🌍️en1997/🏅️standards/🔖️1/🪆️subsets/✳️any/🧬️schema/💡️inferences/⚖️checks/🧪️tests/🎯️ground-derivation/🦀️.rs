@@ -20,19 +20,19 @@ fn basis(id: &str, layer: &str, parameter: CharacteristicParameter, basis: Param
     CharacteristicBasis { id: id.into(), layer_id: layer.into(), parameter, basis }
 }
 
-/// 🎯️ The worked example of the committed fixture (clay, silt, sand under a water table at 4 m): the q_t of each CPT reading is σ_v0 + N_kt·c_u for the target c_u of the three soundings in the clay (cpt-A 40, 42, 45, 41, 44 kPa; cpt-B 38, 43, 40; cpt-C 46, 41; N_kt = 15 on the layer) and in the silt (cpt-A 30, 28; cpt-B 33; N_kt from the registry row), and the SPT soundings spt-A N = 20, 24, 28, spt-B 22, 26 and spt-C 21, 30 lie in the sand.
+/// 🎯️ The worked example of the committed fixture (clay, silt, sand under a water table at 4 m): the q_t of each CPT reading is σ_v0 + N_kt·c_u for the target c_u of the three soundings in the clay (cpt-A 40, 42, 45, 41, 44 kPa; cpt-B 38, 43, 40; cpt-C 46, 41; N_kt = 15 on the layer) and in the silt (cpt-A 22.5, 21; cpt-B 24.75; N_kt = 20 from the registry row), and the SPT soundings spt-A N = 20, 24, 28, spt-B 22, 26 and spt-C 21, 30 lie in the sand.
 fn worked_example() -> semio_s_artifact_norm_en1997_model::En1997Snapshot {
     let mut doc = compliant_demo();
     doc.annex = AnnexChoice::De;
     doc.groundwater_level = 4.0;
     doc.layers = vec![layer("clay-1", SoilType::Clay, 0.0, 6.0, 18_000.0, 8_000.0, 15.0), layer("silt-1", SoilType::Silt, 6.0, 9.0, 19_000.0, 9_000.0, 0.0), layer("sand-1", SoilType::Sand, 9.0, 12.0, 20_000.0, 10_000.0, 0.0)];
-    let q = |z: f64, cu: f64| total_stress_pa(&doc.layers, 4.0, AnnexChoice::De, z) + 15.0 * cu;
+    let q = |z: f64, cu: f64| total_stress_pa(&doc.layers, 4.0, AnnexChoice::De, z) + if z < 6.0 { 15.0 } else { 20.0 } * cu;
     let cpt = |name: &str, rows: &[(f64, f64)]| point(name, InvestigationKind::Cpt, 12.0, rows.iter().enumerate().map(|(k, (z, cu))| reading(name, k + 1, *z, q(*z, *cu))).collect());
     let spt = |name: &str, rows: &[(f64, f64)]| point(name, InvestigationKind::Spt, 12.0, rows.iter().enumerate().map(|(k, (z, n))| reading(name, k + 1, *z, *n)).collect());
     doc.investigations = vec![
-        cpt("cpt-A", &[(1.0, 40e3), (2.0, 42e3), (3.0, 45e3), (4.0, 41e3), (5.0, 44e3), (7.0, 30e3), (8.0, 28e3)]),
+        cpt("cpt-A", &[(1.0, 40e3), (2.0, 42e3), (3.0, 45e3), (4.0, 41e3), (5.0, 44e3), (7.0, 22.5e3), (8.0, 21e3)]),
         spt("spt-A", &[(9.5, 20.0), (10.5, 24.0), (11.5, 28.0)]),
-        cpt("cpt-B", &[(1.5, 38e3), (3.5, 43e3), (4.5, 40e3), (7.5, 33e3)]),
+        cpt("cpt-B", &[(1.5, 38e3), (3.5, 43e3), (4.5, 40e3), (7.5, 24.75e3)]),
         cpt("cpt-C", &[(2.5, 46e3), (5.5, 41e3)]),
         spt("spt-B", &[(10.0, 22.0), (11.0, 26.0)]),
         spt("spt-C", &[(9.8, 21.0), (11.8, 30.0)]),
@@ -76,7 +76,7 @@ fn the_characteristic_values_of_the_worked_example_match_the_scipy_oracle() {
     assert!(derive_layer(&doc, &doc.layers[2], CharacteristicParameter::UndrainedStrength).is_none(), "no CPT reading in the sand: nothing to derive");
 }
 
-/// 🎯️ Hand check of the clay: the three soundings average to 42.4, 40.3333 and 43.5 kPa (cpt-A 5, cpt-B 3, cpt-C 2 readings), so n = 3 independent samples with X_m = 42.0778 kPa, s = 1.6077 kPa, V_x = 0.03821 and, with k_n = 2.920·√(1/3) = 1.6859 (t(0.95; 2) tabulated), X_k = 42.0778·(1 − 1.6859·0.03821) = 39.367 kPa. Counting the 10 readings as samples would give 40.55 kPa (k_n ≈ 0.58), which is unconservative. The silt has two soundings (n = 2 < 3), so the characteristic value is the lowest reading, 28 kPa.
+/// 🎯️ Hand check of the clay: the three soundings average to 42.4, 40.3333 and 43.5 kPa (cpt-A 5, cpt-B 3, cpt-C 2 readings), so n = 3 independent samples with X_m = 42.0778 kPa, s = 1.6077 kPa, V_x = 0.03821 and, with k_n = 2.920·√(1/3) = 1.6859 (t(0.95; 2) tabulated), X_k = 42.0778·(1 − 1.6859·0.03821) = 39.367 kPa. Counting the 10 readings as samples would give 40.55 kPa (k_n ≈ 0.58), which is unconservative. The silt has two soundings (n = 2 < 3), so the characteristic value is the lowest reading, 21 kPa.
 #[test]
 fn the_clay_follows_the_statistical_rule_over_the_soundings_and_the_silt_the_cautious_estimate() {
     let doc = worked_example();
@@ -96,7 +96,7 @@ fn the_clay_follows_the_statistical_rule_over_the_soundings_and_the_silt_the_cau
     let silt = derive_layer(&doc, &doc.layers[1], CharacteristicParameter::UndrainedStrength).expect("silt");
     assert_eq!(silt.method, Method::Cautious);
     assert_eq!((silt.samples.len(), silt.readings), (2, 3));
-    near(silt.characteristic, 28_000.0, 1e-9, "cautious value: the lowest reading");
+    near(silt.characteristic, 21_000.0, 1e-9, "cautious value: the lowest reading");
 }
 
 /// 📐️ One investigation point gives one sample per registry row value (hand values): the readings 1, 3, 5, 7 average to 4 for one sample, to 2 and 6 for two depth segments, and clamp to the four readings beyond; a long autocorrelated profile of one CPT stays one sample and falls back to the lowest reading.
@@ -129,7 +129,7 @@ fn the_cone_factor_comes_from_the_layer_or_else_the_registry_row() {
     let mut richer = layer("clay-x", SoilType::Clay, 0.0, 1.0, 18_000.0, 8_000.0, 18.0);
     assert_eq!(cone_factor(&richer, AnnexChoice::De), 18.0);
     richer.cpt_nkt = 0.0;
-    assert_eq!(cone_factor(&richer, AnnexChoice::De), 15.0);
+    assert_eq!(cone_factor(&richer, AnnexChoice::De), 20.0);
 }
 
 /// 💧️ σ_v0 from the layer unit weights: at 6 m of the worked example σ′v0 = 4·18 + 2·8 = 88 kPa and the pore pressure 2·10 = 20 kPa below the water table at 4 m.
@@ -160,13 +160,15 @@ fn the_resolved_document_applies_only_the_derived_bases_and_flags_what_cannot_be
     doc.layers[2].phi_prime_deg = 31.0;
     let resolved = resolved_document(&doc);
     near(resolved.layers[0].cohesion_undrained, 39_367.0, 1e-3, "clay c_u");
-    near(resolved.layers[1].cohesion_undrained, 28_000.0, 1e-9, "silt c_u");
+    near(resolved.layers[1].cohesion_undrained, 21_000.0, 1e-9, "silt c_u");
     near(resolved.layers[2].cohesion_undrained, 0.0, 1e-9, "sand c_u: nothing derivable, not the declared value");
     near(resolved.layers[2].phi_prime_deg, blessed("sand-1.frictionAngle", "characteristic"), 1e-3, "sand phi'");
     let report = check_project(&doc);
     let find = |id: &str| report.checks.iter().find(|c| c.id == id).unwrap_or_else(|| panic!("no check {id}"));
-    assert!(find("en1997.2.characteristic.cu.clay-1").utilization <= 1.0 + 1e-9, "3 soundings meet the statistical minimum");
-    assert!(find("en1997.2.characteristic.cu.silt-1").utilization > 1.0, "2 soundings fall short of the statistical minimum");
+    for (id, samples) in [("en1997.2.characteristic.cu.clay-1", 3.0), ("en1997.2.characteristic.cu.silt-1", 2.0)] {
+        let check = find(id);
+        assert!(check.status == semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis && check.utilization == 0.0 && check.computed.value == samples, "{id}: a derived value has no least number of samples to keep, {check:?}");
+    }
     assert!(find("en1997.2.characteristic.cu.sand-1").utilization > 1.0 && !find("en1997.2.characteristic.cu.sand-1").remedies.is_empty(), "nothing derivable must fail with a remedy");
     let mut declared = doc.clone();
     declared.characteristic_bases.iter_mut().for_each(|b| b.basis = ParameterBasis::Declared);
@@ -194,9 +196,9 @@ fn a_derived_basis_feeds_the_undrained_footing_check_and_never_overrides_silentl
     assert!(derived.iter().all(|e| e.contains("c_u=30 kPa")), "derived basis: the c_u of the investigations counts: {derived:?}");
 }
 
-/// 🔎️ GI-01 follows the investigation points: the check passes when a point reaches z_a = max(6 m, 2 B) even though the declared depth of the document is shallow, fails with a remedy on the deepest point when none does, and the declared depth only counts without points.
+/// 🔎️ GI-01 follows the investigation points: the limit is kept when a point reaches z_a = max(6 m, 3 b_F) even though the declared depth of the document is shallow, fails with a remedy on the deepest point when none does, and the declared depth only counts without points.
 #[test]
-fn the_investigation_depth_check_passes_when_an_investigation_point_reaches_the_required_depth() {
+fn the_investigation_depth_limit_is_kept_when_an_investigation_point_reaches_the_required_depth() {
     let mut doc = compliant_demo();
     doc.investigation_depth = 1.0;
     let id = format!("en1997.2.4.2.investigation.{}", doc.footings[0].id);
@@ -204,7 +206,7 @@ fn the_investigation_depth_check_passes_when_an_investigation_point_reaches_the_
     assert!(result(&doc).utilization > 1.0, "declared 1 m is too shallow");
     doc.investigations = vec![point("bh-1", InvestigationKind::Borehole, 12.0, Vec::new()), point("bh-2", InvestigationKind::Borehole, 3.0, Vec::new())];
     let passing = result(&doc);
-    assert!(passing.utilization <= 1.0, "a 12 m point reaches z_a");
+    assert!(passing.utilization <= 1.0 && passing.status == semio_s_plugin_norm_compliance::CheckStatus::UnverifiedBasis, "a 12 m point reaches z_a, whose numbers have no confirmed source");
     assert!(passing.explanation.en.contains("deepest investigation point"));
     doc.investigations[0].depth = 4.0;
     let failing = result(&doc);

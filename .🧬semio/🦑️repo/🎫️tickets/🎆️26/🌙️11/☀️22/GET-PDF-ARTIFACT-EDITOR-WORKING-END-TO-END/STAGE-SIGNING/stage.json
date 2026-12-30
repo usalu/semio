@@ -1,0 +1,23 @@
+{
+ "version": 1,
+ "id": "STAGE-SIGNING",
+ "lane": "agent",
+ "title": "",
+ "bases": {
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🦀️.rs": "0bbf0ae37a08d677ac54eb97cb8fc1427eacb6d40bd028a21c46e3e1d36eda4b",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖱️object-edits/🔀️arrange/🦀️.rs": "8a38299c6c226dab3e28085656ce3dc8d05cc76ab7780e8bbe769c805e4b8fe9",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/📄️document-edits/🦀️.rs": "af2f8943cc5f5f90eac21b330441092b316265a50e6981d5f689d71c071174e4",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/✍️authoring/🦀️.rs": "2fa2cb5a01dcaa8178b2df99cace76ae2471d16aba23d12b431fba11c5011ef0",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧮️content-ops/🦀️.rs": "23c5396c3efc355bd9a81bf1c281d04667db9b02fad9beb9c2e272e31e2fd9d3",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/✒️drawing/🦀️.rs": "51e59ea3a752a2c35db3e98b194a8d4d5190b663ec7ce0dd33422ac01352f8ce",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🖐️manipulation/🦀️.rs": "75ac62fa2a2b3a5d087cb6ae2bcd8cd6cb533fd0c0c3a5f2f049196efb473636",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔭️view/🦀️.rs": "5a4775bfb010d4d403924dc4558236588b7ca8e165dc43f5df2554cbcbc2b27d",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🦀️.rs": "9dbe0a25248a8a0730c1c3cc863b80fd671673fda59c36dca4dfd4dd052f80dc",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧭️view-controls/🧰️tool-rows/🦀️.rs": "ef6f8356a64664b74793f8253af08c50cc94a3840a180aa68626ab186b90b987",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🔎️inspector/🦀️.rs": "b8a20a4b98e0ad4ab1bf4d09aa20e6c337ed663f282dbd92ac7cac9abf867ecf",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🪟️windows/🦀️.rs": "a175529081ce949a1d59f0bc256a355c97387de7f6eadd28024a046b62367192",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🦀️.rs": "93851a0bd34ffa88f826bbe84f395b2f591b3c35fe0b5ec524dbfb6cbde8f68e",
+  "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🖼️page/🧪️tests/🔬️unit/🧪️view-controls.json": "bb5831416ede5a77a1195f67399917c5b3baed5b52b258972a1e838ef250d6aa"
+ },
+ "deletes": []
+}

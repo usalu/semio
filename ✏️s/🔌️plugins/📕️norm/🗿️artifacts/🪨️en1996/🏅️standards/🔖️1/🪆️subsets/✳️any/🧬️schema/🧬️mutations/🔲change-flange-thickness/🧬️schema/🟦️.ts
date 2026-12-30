@@ -9,4 +9,4 @@ export interface ChangeFlangeThickness {
   newThicknessM: number;
 }
 
-export const parseChangeFlangeThickness: NormWireReader<ChangeFlangeThickness> = normWireObject<ChangeFlangeThickness>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newThicknessM: normWireRequired(normWireRange(normWireNumber, {"minimum":0,"maximum":10000})) });
+export const parseChangeFlangeThickness: NormWireReader<ChangeFlangeThickness> = normWireObject<ChangeFlangeThickness>({ wallId: normWireRequired(normWireString), id: normWireRequired(normWireString), newThicknessM: normWireRequired(normWireRange(normWireNumber, {"maximum":10000,"exclusiveMinimum":0})) });

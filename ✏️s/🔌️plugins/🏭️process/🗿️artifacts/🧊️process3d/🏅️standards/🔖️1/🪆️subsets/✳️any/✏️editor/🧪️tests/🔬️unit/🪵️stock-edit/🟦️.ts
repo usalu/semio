@@ -57,7 +57,7 @@ const parse = (row: { number?: number; text?: string; current?: boolean }, curre
 };
 
 const resizeOutcome = (state: ReturnType<typeof base>, field: string, value: number) => {
-  const current = (state.solid as Record<string, number>)[field];
+  const current = (state.solid as unknown as Record<string, number>)[field];
   if (current === undefined) return "refused";
   if (!Number.isFinite(value) || value <= 0) return "refused";
   return value === current ? "no-op" : "applied";
@@ -139,7 +139,7 @@ test("the edit sequence undoes and redoes through every state and a new edit dro
     expect(history.present).toEqual(expected);
   }
   history.redo();
-  expect(history.present).toEqual(last(states));
+  expect(history.present as unknown).toEqual(last(states));
   history.undo();
   history.undo();
   const branchPoint = history.present;

@@ -1,0 +1,1 @@
+process.env.IFC_MATERIAL_DIRECT_TYPE_OVERLAY="1";

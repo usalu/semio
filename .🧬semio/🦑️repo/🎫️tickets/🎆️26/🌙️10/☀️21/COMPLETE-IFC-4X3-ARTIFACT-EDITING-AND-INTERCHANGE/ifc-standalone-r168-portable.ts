@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
+import {dirname,join,relative,sep} from "node:path";
+import {app,updates as replacement} from "./ifc-replacement-r167-overlay.ts";
+import {panel,preimage as panelPin,stablePropertyOptionsSource} from "./ifc-earlier-property-option-overlay.ts";
+import {typePreview,preimage as typePin,polygonalTypeSource} from "./ifc-polygonal-type-overlay.ts";
+
+const sha=(body:string)=>createHash("sha256").update(body).digest("hex");
+export const prototype=dirname(app);
+const html=join(prototype,"index.html");
+const originalPanel=readFileSync(panel,"utf8"), originalType=readFileSync(typePreview,"utf8");
+assert.equal(sha(originalPanel),panelPin);
+assert.equal(sha(originalType),typePin);
+assert.deepEqual([...replacement.keys()].sort(),[app,html].sort());
+const afterPanel=stablePropertyOptionsSource(originalPanel), afterType=polygonalTypeSource(originalType);
+assert.equal(sha(afterPanel),"db55adf994f57d3b0e786e73bf5e20b2e81242e004c7564d2c39e08b6621986f");
+assert.equal(sha(afterType),"eeb95bb0d7179de43557d5430c1f19089d16bc0968277b33540932f446f822a2");
+export const updates=new Map([...replacement,[panel,afterPanel],[typePreview,afterType]]);
+export const plan=[...updates].map(([file,next])=>({file:relative(process.cwd(),file).split(sep).join("/"),before:sha(readFileSync(file,"utf8")),after:sha(next),bytes:Buffer.byteLength(next)}));
+if(import.meta.main)console.log(JSON.stringify({version:1,scope:"ifc-standalone-replacement-and-polygonal-types",files:plan},null,2));

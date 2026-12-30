@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1998/mutation/change-assessment-retrofit-yield-rad/schema.json",
+  "title": "ChangeAssessmentRetrofitYieldRad",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "id",
+    "newRetrofitChordRotationYieldRad"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeAssessmentRetrofitYieldRad"
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Assessment",
+          "de": "Bewertung"
+        },
+        "description": {
+          "en": "The assessment this mutation addresses, by id.",
+          "de": "Das adressierte Element (Bewertung), per Kennung."
+        },
+        "ref": {
+          "kind": "assessment"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "newRetrofitChordRotationYieldRad": {
+      "type": "number",
+      "x-semio-ui": {
+        "role": "value",
+        "label": {
+          "en": "Yield chord rotation θ_y after the retrofit (0 = none)",
+          "de": "Fließ-Sehnendrehwinkel θ_y nach der Ertüchtigung (0 = keiner)"
+        },
+        "group": "value",
+        "order": 20,
+        "widget": "stepper",
+        "step": 0.001,
+        "precision": 3
+      }
+    }
+  }
+}

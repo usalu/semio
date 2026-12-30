@@ -1,0 +1,57 @@
+[
+  {
+    "name": "live trusted cut",
+    "mode": "positive",
+    "accepts": true
+  },
+  {
+    "name": "wrong signing key",
+    "mode": "key",
+    "accepts": false
+  },
+  {
+    "name": "wrong document label",
+    "mode": "label",
+    "accepts": false
+  },
+  {
+    "name": "untrusted cut",
+    "mode": "cut",
+    "accepts": false
+  },
+  {
+    "name": "untrusted issuer",
+    "mode": "issuer",
+    "accepts": false
+  },
+  {
+    "name": "malformed policy",
+    "mode": "owner",
+    "accepts": false
+  },
+  {
+    "name": "expired release",
+    "mode": "expired",
+    "accepts": false
+  },
+  {
+    "name": "stale epoch",
+    "mode": "revoked",
+    "accepts": false
+  },
+  {
+    "name": "duplicate JSON key",
+    "mode": "duplicate",
+    "accepts": false
+  },
+  {
+    "name": "future issue",
+    "mode": "future",
+    "accepts": false
+  },
+  {
+    "name": "overlong validity",
+    "mode": "window",
+    "accepts": false
+  }
+]

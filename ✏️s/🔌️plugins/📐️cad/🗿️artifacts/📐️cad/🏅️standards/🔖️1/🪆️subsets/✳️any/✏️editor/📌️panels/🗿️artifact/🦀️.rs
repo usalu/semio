@@ -240,21 +240,6 @@ pub fn document_tree_selected_ids(document: &CadSnapshot, runtime: &CadPlayRunti
     Ok(None)
 }
 
-pub fn document_tree_highlighted_ids(document: &CadSnapshot, runtime: &CadPlayRuntime) -> UiAssemblyResult<Option<UiFixedList<String>>> {
-    let Some(hovered) = runtime.hovered_reference_id.as_deref() else {
-        return Ok(None);
-    };
-    for pane in CadPaneId::all() {
-        let model_definition_id = pane.model_definition_id();
-        if document.references_by_model_definition_id.get(model_definition_id).is_some_and(|rows| rows.iter().any(|row| row.id == hovered)) {
-            let mut ids = UiFixedList::default();
-            ids.try_push(format!("cad-reference:{model_definition_id}:{hovered}")).map_err(|_| PluginAssemblyError::new("ui.fixed-capacity", "cad highlighted id admission failed"))?;
-            return Ok(Some(ids));
-        }
-    }
-    Ok(None)
-}
-
 /// 🌳️ One pane's object section: namespaced by `id_suffix`, always expanded, windowed against the
 /// host's own open/scroll state so the section reports its full `total` and materialises only the
 /// rows on screen.
@@ -306,9 +291,6 @@ pub fn build_document_tree(envelope: &CadPlayView, labels: &CadLabels, windows: 
         builder = builder.window_section(windows, "cad-play-document.planes", Some(ui_label(labels.construction_planes.as_str())?), true, &document.construction_planes, |plane| construction_plane_tree_item(plane, &document.layers, labels))?;
     }
     builder = builder.window_section(windows, "cad-play-document.nodes", Some(ui_label(labels.nodes.as_str())?), true, &document.nodes, |node| node_tree_item(node, shown.iter().flatten().filter(|object| object.styling.node.as_ref() == Some(&node.id)).count(), labels))?;
-    if let Some(ids) = document_tree_highlighted_ids(document, &envelope.runtime)? {
-        builder = builder.highlighted(ids)?;
-    }
     let mut tree = builder.build()?;
     if let Some(ids) = document_tree_selected_ids(document, &envelope.runtime)? {
         for row in tree.children.iter_mut().flat_map(|section| section.children.iter_mut()) {

@@ -1,0 +1,159 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/🧬️schema/🔣️.json
+@@ -617,6 +617,7 @@
+         "heldEntriesPerUnit": 100000,
+         "removeBatch": 32,
+         "listedRemovalsPerTarget": 25,
++        "removalsPerTarget": 512,
+         "sqliteProbesPerUnit": 5000,
+         "progressIntervalMs": 250,
+         "hostReclaimableReportBytes": 268435456,
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/⚡️caching/💾️storage/🧾️ledger/📖️texts/🔣️.json
+@@ -87,6 +87,8 @@
+     "gc.scan": { "en": "Scanning {id} ({done}/{total})", "de": "Durchsuche {id} ({done}/{total})" },
+     "gc.remove": { "en": "Removing {path} ({bytes}): {reason}", "de": "Entferne {path} ({bytes}): {reason}" },
+     "gc.more": { "en": "... and {count} more entries of {id} ({bytes}); --json lists them all", "de": "... und {count} weitere Einträge von {id} ({bytes}); --json listet sie alle auf" },
++    "gc.deferred": { "en": "Keeping {count} more entries of {id} ({bytes}) for the next run: one run removes at most {limit}", "de": "Behalte {count} weitere Einträge von {id} ({bytes}) für den nächsten Lauf: Ein Lauf entfernt höchstens {limit}" },
++    "gc.deferred.plan": { "en": "One run removes at most {limit} entries of {id}: {count} of those above ({bytes}) would follow later", "de": "Ein Lauf entfernt höchstens {limit} Einträge von {id}: {count} der genannten ({bytes}) folgen später" },
+     "gc.would": { "en": "Would remove {path} ({bytes}): {reason}", "de": "Würde entfernen {path} ({bytes}): {reason}" },
+     "gc.network": {"en": "Restorable only with network: {ids}", "de": "Nur mit Netzwerk wiederherstellbar: {ids}"},
+     "gc.held": { "en": "Keeping {path}: in use ({holder})", "de": "Behalte {path}: in Benutzung ({holder})" },
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🏃️runner/🟦️.ts
+@@ -30,6 +30,7 @@
+  signal:AbortSignal;
+  now():number;
+  progress(stage:string):Promise<void>;
++ removalsPerTarget?:number;
+  exclusive(resource:string):Promise<Readonly<{release():void}>|undefined>;
+  alive(pid:number,writtenMs?:number):boolean;
+  sqliteFree(file:string):Promise<boolean>;
+@@ -678,14 +679,16 @@
+   for(const[index,plan]of plans.entries()){
+    const row=resolved[index]!,quietMs=targets[index]!.quietMs;ports.signal.throwIfAborted();
+    for(const unit of plan.kept){kept++;output.write(unit.reason==="held"?text("gc.held",{path:plan.id+"/"+unit.name,holder:row.target.units.find(candidate=>candidate.name===unit.name)?.held??row.target.heldBy??"?"}):unit.reason==="newest"?text("gc.newest",{path:plan.id+"/"+unit.name}):text("gc.quiet",{path:plan.id+"/"+unit.name,minutes:Math.round(quietMs/60000)}));}
+-   let shown=0,hiddenCount=0,hiddenBytes=0;
++   const limit=request.reclaimBytes||request.reclaimFiles||request.inodePressure!==undefined?Infinity:ports.removalsPerTarget??runtime.removalsPerTarget;
++   let shown=0,hiddenCount=0,hiddenBytes=0,taken=0,deferred=0,deferredBytes=0;
+    const announce=(line:string,bytes:number):void=>{if(shown<runtime.listedRemovalsPerTarget){shown++;output.write(line);}else{hiddenCount++;hiddenBytes+=bytes;}};
+    for(const removal of plan.removals){
+     ports.signal.throwIfAborted();
+     if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;}
+     const path=resolve(row.base,...removal.name.split("/")),reason=formatCacheReasonV1(output.language,removal.reason,row.unusedAgeMs),label=plan.id+"/"+removal.name;
+     if(!insideBase(resolve(row.base),path)){failed.push({target:plan.id,name:removal.name,message:text("error.refused",{path:label})});continue;}
+-    if(request.dryRun){removed.push(removal);freed+=removal.bytes;announce(text("gc.would",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);continue;}
++    if(request.dryRun){if(taken++>=limit){deferred++;deferredBytes+=removal.bytes;}removed.push(removal);freed+=removal.bytes;announce(text("gc.would",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);continue;}
++    if(taken>=limit){deferred++;deferredBytes+=removal.bytes;kept++;continue;}
+     const capture=plan.id==="source-captures"||plan.id.startsWith("source-captures@");
+     if(capture&&(ledger.captures!.removal!=="enabled"||row.base!==ports.captures!.base)){kept++;output.write(text("gc.planOnly",{path:label}));continue;}
+     const unit=row.target.units.find(candidate=>candidate.name===removal.name)!;let again:CacheMeasureV1,held:string|undefined,boundary:InodeBoundaryV1|undefined;
+@@ -699,13 +702,14 @@
+     if(held||request.inodePressure!==undefined&&again.partial||!(removal.reason==="superseded"&&cacheRunSettledV1(path))&&ports.now()-again.recencyMs<quietMs||again.recencyMs>unit.recencyMs){kept++;output.write(held?text("gc.held",{path:label,holder:held}):text("gc.changed",{path:label}));continue;}
+     if(request.inodePressure!==undefined){const free=(ports.inodeFacts??inodePressureFactsV1)(request.inodePressure);if(free===null||free>=request.inodePressure.floor)break;boundary!();}
+     const done=row.claim?.(path);if(row.claim&&!done){kept++;output.write(text("gc.held",{path:label,holder:"stage-lock:"+removal.name}));continue;}
+-    announce(text("gc.remove",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);
++    taken++;announce(text("gc.remove",{path:label,bytes:formatCacheBytesV1(removal.bytes),reason}),removal.bytes);
+     try{if(capture){if(!await ports.captures!.retire(removal.name)){failed.push({target:plan.id,name:removal.name,message:text("gc.held",{path:label,holder:"lease"})});continue;}}else if(request.inodePressure===undefined)await removeCacheTreeV1(path,ports,"remove:"+label,row.target.kind==="undeclared");else{const progress=ticker(ports,()=>"remove:"+label);await cacheImageReaderOfV1(ports.images,path).run(()=>removeInodePressureUnitV1({unit:path,device:request.inodePressure!.device,boundary:boundary!,signal:ports.signal,maximumEntries:runtime.collectEntriesPerUnit,progress}));}removed.push(removal);freed+=removal.bytes;gone.set(plan.id,(gone.get(plan.id)??0)+removal.bytes);goneNames.add(plan.id+"/"+removal.name);}
+     catch(error){if(ports.signal.aborted||request.inodePressure!==undefined)throw error;failed.push({target:plan.id,name:removal.name,message:String((error as Error).message??error)});}
+     finally{done?.();}
+    }
+    if(hiddenCount)output.write(text("gc.more",{id:plan.id,count:hiddenCount,bytes:formatCacheBytesV1(hiddenBytes)}));
+-   if(!request.dryRun&&row.target.kind==="retired"&&plan.removals.length===row.target.units.length&&!failed.some(item=>item.target===plan.id)){const reader=cacheImageReaderOfV1(ports.images,row.base);await reader.run(()=>rmdir(row.base).catch(()=>{}));}
++   if(deferred)output.write(text(request.dryRun?"gc.deferred.plan":"gc.deferred",{id:plan.id,count:deferred,bytes:formatCacheBytesV1(deferredBytes),limit}));
++   if(!request.dryRun&&row.target.kind==="retired"&&plan.removals.length===row.target.units.length&&!deferred&&!failed.some(item=>item.target===plan.id)){const reader=cacheImageReaderOfV1(ports.images,row.base);await reader.run(()=>rmdir(row.base).catch(()=>{}));}
+   }
+   for(const[id,value]of Object.entries(seconds))output.write(text("gc.seconds",{id,seconds:value.toFixed(1)}));
+   output.write(text(request.dryRun?"gc.summary.plan":"gc.summary.apply",{count:removed.length,bytes:formatCacheBytesV1(freed),kept}));
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🚦️run-cap/🔣️.json
+@@ -0,0 +1,11 @@
++{
++  "area": "rustc-ice",
++  "limit": 3,
++  "units": ["a", "b", "c", "d", "e", "f", "g", "h"],
++  "runs": [
++    { "removed": 3, "deferred": 5 },
++    { "removed": 3, "deferred": 2 },
++    { "removed": 2, "deferred": 0 }
++  ],
++  "reclaim": { "removed": 8, "deferred": 0 }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🚦️run-cap/🐍️.py
+@@ -0,0 +1,11 @@
++"""🐍️ Independent schedule of the per-run removal limit: reads the case as JSON, prints the runs."""
++import json
++import sys
++
++case = json.load(sys.stdin)
++left, runs = len(case["units"]), []
++while left:
++    taken = min(case["limit"], left)
++    left -= taken
++    runs.append({"removed": taken, "deferred": left})
++json.dump({"runs": runs, "reclaim": {"removed": len(case["units"]), "deferred": 0}}, sys.stdout)
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/🧪️tests/🚦️run-cap/🟦️.ts
+@@ -0,0 +1,61 @@
++/** 🚦️ Contract of the per-run removal limit: one run removes at most the limit of each target, reports the rest and takes it next run; a requested reclaim is not limited. The schedule is checked against a Python oracle.
++ * @see ../../🏃️runner/🟦️.ts */
++import {expect,test} from "bun:test";
++import {execFileSync} from "node:child_process";
++import {mkdirSync,mkdtempSync,readdirSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {cacheAreaDirectoryV1,cacheLedgerV1} from "../../../../⚡️caching/💾️storage/🧾️ledger/🟦️.ts";
++import {cacheRunnerPortsV1,collectCacheV1} from "../../🏃️runner/🟦️.ts";
++import fixture from "./🔣️.json" with {type:"json"};
++
++const ledger=cacheLedgerV1(),area=ledger.areas.find(found=>found.id===fixture.area)!,only=new Set([area.id]);
++const later=Date.now()+area.collect!.unusedAgeMs!*2;
++const ports=()=>cacheRunnerPortsV1({signal:new AbortController().signal,now:()=>later,progress:async()=>{},exclusive:async()=>({release:()=>{}}),alive:()=>false,removalsPerTarget:fixture.limit});
++type Run=(request:object)=>Promise<Readonly<{removed:number;deferred:number}>>;
++
++async function inWorkspace(body:(directory:string,run:Run,said:string[])=>Promise<void>):Promise<void>{
++ const workspace=mkdtempSync(join(tmpdir(),"cgc-run-cap-")),directory=cacheAreaDirectoryV1(workspace,ledger,area),said:string[]=[];
++ try{
++  mkdirSync(directory,{recursive:true});
++  for(const name of fixture.units)writeFileSync(join(directory,name),name);
++  await body(directory,async request=>{
++   said.length=0;
++   const result=await collectCacheV1(workspace,ledger,{dryRun:false,only,...request},ports(),{write:line=>{said.push(line);},language:"en"},undefined as never);
++   expect(result.failed).toEqual([]);
++   return{removed:result.removed.length,deferred:result.plans.flatMap(plan=>plan.removals).length-result.removed.length};
++  },said);
++ }finally{rmSync(workspace,{recursive:true,force:true});}
++}
++
++test("the schedule of the runs equals the oracle's",()=>{
++ const oracle=JSON.parse(execFileSync(process.env.SEMIO_TEST_PYTHON_BINARY??"python3",["-I",join(import.meta.dirname,"🐍️.py")],{input:JSON.stringify(fixture),encoding:"utf8"}));
++ expect(oracle).toEqual({runs:fixture.runs,reclaim:fixture.reclaim});
++});
++
++test("each run removes at most the limit and says what it keeps for the next",async()=>{
++ await inWorkspace(async(directory,run,said)=>{
++  let left=fixture.units.length;
++  for(const expected of fixture.runs){
++   expect(await run({})).toEqual(expected);
++   left-=expected.removed;
++   expect(readdirSync(directory)).toHaveLength(left);
++   expect(said.some(line=>line.includes("for the next run"))).toBe(expected.deferred>0);
++  }
++ });
++});
++
++test("a dry run lists everything and says how much one run takes",async()=>{
++ await inWorkspace(async(directory,run,said)=>{
++  expect((await run({dryRun:true})).removed).toBe(fixture.units.length);
++  expect(readdirSync(directory)).toHaveLength(fixture.units.length);
++  expect(said.some(line=>line.includes(`at most ${fixture.limit} entries`)&&line.includes(`${fixture.units.length-fixture.limit} of those`))).toBe(true);
++ });
++});
++
++test("a requested reclaim is not limited",async()=>{
++ await inWorkspace(async(directory,run)=>{
++  expect(await run({reclaimBytes:Number.MAX_SAFE_INTEGER})).toEqual(fixture.reclaim);
++  expect(readdirSync(directory)).toHaveLength(0);
++ });
++});

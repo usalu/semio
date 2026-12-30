@@ -1,0 +1,198 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {csvParse} from "d3-dsv";
+import {simulate} from "./engine.mjs";
+
+test("renders a localized workspace and applies a room edit", async () => {
+  const handlers = {};
+  const root = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  const saved = new Map([["semio-acoustic-language", "constructor"]]);
+  Object.defineProperty(globalThis, "navigator", { value: { languages: ["en-US"], locks: { request: async (_name, operation) => operation() } }, configurable: true });
+  globalThis.localStorage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) };
+  const viewSaved = new Map();
+  globalThis.sessionStorage = { getItem: (key) => viewSaved.get(key) ?? null, setItem: (key, value) => viewSaved.set(key, value) };
+  let coverageRequest;
+  globalThis.Worker = class {
+    postMessage(data) {
+      coverageRequest = data;
+    }
+    terminate() {}
+  };
+  let focusedProfile = false;
+  let exported;
+  globalThis.URL.createObjectURL = (blob) => {
+    exported = blob;
+    return "blob:test";
+  };
+  globalThis.URL.revokeObjectURL = () => {};
+  globalThis.document = {
+    documentElement: {},
+    createElement: () => ({ click() {} }),
+    querySelector: (selector) =>
+      selector === "#app"
+        ? root
+        : selector === '[data-path="boundary.2"]'
+          ? {
+              focus: () => {
+                focusedProfile = true;
+              },
+            }
+          : null,
+    querySelectorAll: () => [],
+    addEventListener: (name, handler) => {
+      const previous = handlers[name];
+      handlers[name] = previous
+        ? async (event) => {
+            await previous(event);
+            await handler(event);
+          }
+        : handler;
+    },
+  };
+  await import("./app.mjs");
+  const {createProject,encodeProject}=await import('./project.mjs');
+  const currentProject=createProject(), oldProject=structuredClone(currentProject);oldProject.scene.room.width=15;
+  const eventFor=file=>({target:{matches:()=>false,dataset:{file:'project'},files:[file]}});
+  let resolveOld;
+  const oldFile={size:1,text:()=>new Promise(resolve=>{resolveOld=resolve})};
+  const newestFile={size:1,text:async()=>JSON.stringify(encodeProject(currentProject))};
+  const oldRead=handlers.change(eventFor(oldFile));
+  await handlers.change(eventFor(newestFile));
+  resolveOld(JSON.stringify(encodeProject(oldProject)));
+  await oldRead;
+  assert.match(root.innerHTML,/240\.0/);
+  let rejectOld;
+  const failedFile={size:1,text:()=>new Promise((resolve,reject)=>{rejectOld=reject})};
+  const failingRead=handlers.change(eventFor(failedFile));
+  await handlers.change(eventFor(newestFile));
+  rejectOld(new Error('late failure'));
+  await failingRead;
+  assert.doesNotMatch(root.innerHTML,/Could not import this project/);
+  assert.match(root.innerHTML, /Hear the space before it exists/);
+  assert.match(root.innerHTML, /240\.0/);
+  assert.match(root.innerHTML, /Clarity C50/);
+  assert.match(root.innerHTML, /Absorption profile/);
+  assert.match(root.innerHTML, /optgroup label="Hard surfaces"/);
+  assert.match(root.innerHTML, /class="profile-bands" role="group" aria-label="Absorption profile"/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "profile-band", band: "2" } } : null) } });
+  assert.equal(focusedProfile, true);
+  assert.match(root.innerHTML, /Sound arrivals/);
+  assert.match(root.innerHTML, /Download arrival paths CSV/);
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'arrival-export'}}:null}});
+  assert.match(await exported.text(), /ordered surfaces/);
+  assert.match(root.innerHTML, /Energy decay over time/);
+  assert.match(root.innerHTML, /Room coverage/);
+  assert.match(root.innerHTML, /data-room-modes/);
+  assert.match(root.innerHTML, /Predicted frequencies for a rectangular room/);
+  assert.match(root.innerHTML, /Higher-order specular analysis/);
+  assert.match(root.innerHTML, /data-specular-order type="number" min="2" max="40" step="1" value="24"/);
+  assert.match(root.innerHTML, /Room A\/B comparison/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "reference-capture" } } : null) } });
+  assert.equal(JSON.parse(saved.get("semio-acoustic-reference")).room.width, 10);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "audition-reference" } } : null) } });
+  assert.match(root.innerHTML, /data-action="audition-reference" aria-pressed="true"/);
+  assert.match(root.innerHTML, /Listening height/);
+  assert.match(root.innerHTML, /Grid resolution/);
+  assert.match(root.innerHTML, /reflections up to second order/);
+  await handlers.change({ target: { matches: () => false, dataset: { select: "coverageResolution" }, value: "20" } });
+  await handlers.change({ target: { matches: () => false, dataset: { select: "coverageMetric" }, value: "clarity50" } });
+  await handlers.change({ target: { matches: (selector) => selector === "[data-coverage-height]", dataset: {}, value: "0.8" } });
+  let prefs = JSON.parse(viewSaved.get("semio-acoustic-room-view")).coverage;
+  assert.deepEqual(prefs, { height: 0.8, resolution: 20, metric: "clarity50" });
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "coverage-receiver" } } : null) } });
+  prefs = JSON.parse(viewSaved.get("semio-acoustic-room-view")).coverage;
+  assert.equal(prefs.height, 1.5);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "coverage-run" } } : null) } });
+  assert.deepEqual(coverageRequest.grid, { height: 1.5, columns: 20, rows: 20 });
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "coverage-cancel" } } : null) } });
+  assert.match(root.innerHTML, /All sources at this listener/);
+  await handlers.change({ target: { matches: () => false, dataset: { select: "audioScope" }, value: "all" } });
+  assert.match(root.innerHTML, /value="all" selected/);
+  assert.match(root.innerHTML, /EDT/);
+  await handlers.change({ target: { matches: () => false, dataset: { select: "decayBand" }, value: "2" } });
+  assert.match(root.innerHTML, /value="2" selected/);
+  assert.match(root.innerHTML, /Inspect a sound path/);
+  await handlers.change({ target: { matches: () => false, dataset: { select: "path" }, value: "direct" } });
+  assert.match(root.innerHTML, /Relative energy:/);
+  assert.match(root.innerHTML, /stroke-width="4"/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "csv" } } : null) } });
+  assert.match(await exported.text(), /direct arrival \(ms\)/);
+  const expectedPair=simulate(currentProject.scene).pairs[0];
+  const analytics=csvParse(await exported.text());
+  assert.equal(Number(analytics[0]["Ts (ms)"]),expectedPair.centreTime*1000);
+  assert.equal(Number(analytics[1]["Ts (ms)"]),expectedPair.metricsByBand[0].centreTime*1000);
+  const expectedBands=simulate(currentProject.scene).bands;
+  assert.equal(analytics[0]["Sabine RT60 (s)"],"");
+  assert.equal(analytics[0]["Eyring RT60 (s)"],"");
+  assert.equal(Number(analytics[1]["Sabine RT60 (s)"]),expectedBands[0].rt60);
+  assert.equal(Number(analytics[1]["Eyring RT60 (s)"]),expectedBands[0].eyringRt60);
+  assert.match(root.innerHTML,/Sabine RT60 \(s\)/);
+  assert.match(root.innerHTML,/Eyring RT60 \(s\)/);
+
+  const tsLabel=new Intl.NumberFormat("en",{minimumFractionDigits:1,maximumFractionDigits:1}).format(expectedPair.centreTime*1000);
+  assert.ok(root.innerHTML.includes("Centre time Ts: "+tsLabel+" ms"));
+  assert.match(root.innerHTML,/Centre time Ts \(ms\)/);
+
+  await handlers.change({ target: { matches: () => false, dataset: { path: "room.width" }, value: "12", checkValidity: () => true } });
+  assert.match(root.innerHTML, /288\.0/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "undo" } } : null) } });
+  assert.match(root.innerHTML, /240\.0/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "redo" } } : null) } });
+  assert.match(root.innerHTML, /288\.0/);
+  await handlers.change({ target: { matches: () => false, dataset: { path: "boundary.2" }, value: "0.42", checkValidity: () => true } });
+  assert.match(root.innerHTML, /500 Hz: 0.42/);
+  await handlers.click({ target: { closest: (selector) => (selector === "[data-action]" ? { dataset: { action: "profile-undo" } } : null) } });
+  assert.match(root.innerHTML, /500 Hz: 0.20/);
+  await handlers.change({ target: { matches: () => false, dataset: { preset: "room" }, value: "studioPreset" } });
+  assert.match(root.innerHTML, /54\.0/);
+  await handlers.change({target:{matches:()=>false,dataset:{path:'receiver.heading'},value:'45',checkValidity:()=>true}});
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'add-receiver'}}:null}});
+  assert.match(root.innerHTML,/data-path="receiver.heading" value="0"/);
+  await handlers.change({target:{matches:()=>false,dataset:{select:'receiver'},value:'0'}});
+  assert.match(root.innerHTML,/data-path="receiver.heading" value="45"/);
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'export'}}:null}});
+  const headingExport=JSON.parse(await exported.text());
+  assert.deepEqual(headingExport.project.scene.receivers.map(r=>r.heading),[45,0]);
+  assert.equal(Object.hasOwn(headingExport.project,'heading'),false);
+  const unsafe=structuredClone(currentProject);
+  unsafe.scene.sources=['=SUM(1,2)','+cmd','-source','@name','ordinary'].map(id=>({...structuredClone(unsafe.scene.sources[0]),id}));
+  unsafe.scene.receivers=[{...structuredClone(unsafe.scene.receivers[0]),id:'  =listener',position:{x:9,y:4,z:1.5}},{...structuredClone(unsafe.scene.receivers[0]),id:'listener'}];
+  Object.values(unsafe.scene.room.boundaries).forEach(b=>b.fill(.01));
+  await handlers.change(eventFor({size:1,text:async()=>JSON.stringify(encodeProject(unsafe))}));
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'csv'}}:null}});
+  const safeRows=csvParse(await exported.text());
+  for(const id of ['=SUM(1,2)','+cmd','-source','@name'])assert.ok(safeRows.some(row=>row.source==="'" + id));
+  assert.ok(safeRows.some(row=>row.source==='ordinary'));
+  assert.ok(safeRows.some(row=>row.listener==="'  =listener"));
+  assert.ok(safeRows.some(row=>row.listener==='listener'));
+  assert.equal(safeRows.filter(row=>row.source==="'=SUM(1,2)"&&row.listener==='listener').length,7);
+  const actual=safeRows.find(row=>row.source==='ordinary'&&row.listener==='listener'&&row['frequency (Hz)']==='broadband');
+  const expected=simulate(unsafe.scene).pairs.find(pair=>pair.sourceId==='ordinary'&&pair.receiverId==='listener');
+  assert.ok(expected.clarity50<0);
+  assert.equal(actual['C50 (dB)'],String(expected.clarity50));
+  const fullyAbsorbing=structuredClone(currentProject);
+  Object.values(fullyAbsorbing.scene.room.boundaries).forEach(b=>b.fill(1));
+  await handlers.change(eventFor({size:1,text:async()=>JSON.stringify(encodeProject(fullyAbsorbing))}));
+  await handlers.click({target:{closest:selector=>selector==='[data-action]'?{dataset:{action:'csv'}}:null}});
+  const absorptionRows=csvParse(await exported.text());
+  assert.equal(absorptionRows[1]["Eyring RT60 (s)"],"0");
+  assert.ok(Number(absorptionRows[1]["Sabine RT60 (s)"])>0);
+  await handlers.change({ target: { matches: (selector) => selector === "[data-language-select]", value: "de" } });
+  assert.match(root.innerHTML, /Den Raum hören/);
+  assert.match(root.innerHTML, /Schwerpunktzeit Ts/);
+  assert.match(root.innerHTML, /class="profile-bands" role="group" aria-label="Absorptionsprofil"/);
+});
+
+test("3D preview projects room geometry and ordered reflections", async () => {
+  const { preview3d } = await import("./preview3d.mjs");
+  const { createDefaultScene, simulate } = await import("./engine.mjs");
+  const scene = createDefaultScene(),
+    pair = simulate(scene).pairs[0];
+  const image = preview3d(scene, pair);
+  assert.match(image, /data-orbit="view"/);
+  assert.match(image, /stroke-dasharray="5 5"/);
+  assert.match(image, /S1/);
+  assert.notEqual(image, preview3d(scene, pair, { yaw: 1, zoom: 1.4 }));
+  const turned=structuredClone(scene);turned.receivers[0].heading=90;
+  assert.notEqual(image,preview3d(turned,pair));
+});

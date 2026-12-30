@@ -1,0 +1,11 @@
+{
+  "minimumContrast": 4.5,
+  "minimumGlyphSamples": 6,
+  "minimumControls": 8,
+  "cases": [
+    { "locale": "en-US", "mobile": false, "scheme": "light", "drawing": "Drawing" },
+    { "locale": "en-US", "mobile": false, "scheme": "dark", "drawing": "Drawing" },
+    { "locale": "de-CH", "mobile": true, "scheme": "light", "drawing": "Zeichnung" },
+    { "locale": "de-CH", "mobile": true, "scheme": "dark", "drawing": "Zeichnung" }
+  ]
+}

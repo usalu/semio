@@ -1,0 +1,14 @@
+[
+  {
+    "language": "en",
+    "locale": "en-US",
+    "title": "Saved during a disconnect",
+    "body": "Local edit during a disconnect"
+  },
+  {
+    "language": "de",
+    "locale": "de-DE",
+    "title": "Lokal gespeichert",
+    "body": "Lokaler Text ohne Verbindung"
+  }
+]

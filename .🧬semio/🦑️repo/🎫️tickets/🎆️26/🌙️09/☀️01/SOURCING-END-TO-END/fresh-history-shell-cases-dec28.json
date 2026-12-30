@@ -1,0 +1,124 @@
+[
+  {
+    "name": "completed",
+    "retire": "none",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "claim",
+      "open",
+      "freshDone"
+    ],
+    "stored": true
+  },
+  {
+    "name": "retired during export",
+    "retire": "export",
+    "calls": [
+      "capture",
+      "export",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "retired during write",
+    "retire": "write",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "remove",
+      "purge",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "write refused",
+    "retire": "refused",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "remove",
+      "purge",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "opening rejected",
+    "retire": "open",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "claim",
+      "open",
+      "remove",
+      "purge",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "retired before claiming",
+    "retire": "opening",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "remove",
+      "purge",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "repeated menu selection",
+    "retire": "repeat",
+    "calls": [
+      "capture",
+      "export",
+      "references",
+      "create",
+      "write",
+      "claim",
+      "open",
+      "freshDone"
+    ],
+    "stored": true
+  },
+  {
+    "name": "malformed export is refused",
+    "retire": "malformed",
+    "calls": [
+      "capture",
+      "export",
+      "freshFailed"
+    ],
+    "stored": false
+  },
+  {
+    "name": "retired between decoding turns",
+    "retire": "decode",
+    "calls": [
+      "capture",
+      "export",
+      "freshFailed"
+    ],
+    "stored": false
+  }
+]

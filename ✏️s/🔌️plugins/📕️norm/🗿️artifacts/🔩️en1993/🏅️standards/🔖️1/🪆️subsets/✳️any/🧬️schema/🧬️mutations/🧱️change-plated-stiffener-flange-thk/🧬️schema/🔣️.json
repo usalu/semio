@@ -31,6 +31,7 @@
     },
     "newStiffenerFlangeThickness": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Stiffener flange or second leg thickness t_f",

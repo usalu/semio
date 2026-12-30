@@ -1,0 +1,817 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:12:50
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/📶️utilisation/🦀️.rs	2026-12-23 12:13:08
+@@ -80,6 +80,28 @@
+     if checks.into_iter().any(|check| check.rated_utilisation().is_some()) { text(worst) } else { "—".to_owned() }
+ }
+ 
++/// 🗣️ The bilingual ratio of `check` as a marker label names it: `utilisation 0.83`, or `no utilisation` when nothing was compared.
++pub fn ratio_words(check: &CheckResult) -> (String, String) {
++    check.rated_utilisation().map_or_else(|| ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()), |ratio| (format!("utilisation {ratio:.2}"), format!("Ausnutzung {ratio:.2}")))
++}
++
++/// 📋️ The table column that tells a compared 0 from a missing comparison, one flag per row; `None` when every row was compared.
++pub fn compared_column(compared: impl IntoIterator<Item = bool>) -> Option<DataColumn> {
++    let values: Vec<f64> = compared.into_iter().map(|compared| f64::from(u8::from(compared))).collect();
++    values.contains(&0.0).then(|| crate::diagram_parts::column("Compared (1 yes, 0 no)", "Verglichen (1 ja, 0 nein)", "1", values))
++}
++
++/// 📈️ `diagrams` of `report` where no marker shows a ratio its check does not have: a marker bound to a check that compared nothing, or to none of the report, keeps its place, tone and label and loses its utilisation.
++pub fn with_rated_markers(mut diagrams: Vec<Diagram2d>, report: &CheckReport) -> Vec<Diagram2d> {
++    let rated: std::collections::HashSet<&str> = report.checks.iter().filter(|check| check.rated_utilisation().is_some()).map(|check| check.id.as_str()).collect();
++    for marker in diagrams.iter_mut().flat_map(|diagram| &mut diagram.markers) {
++        if marker.bound_check.as_deref().is_some_and(|id| !rated.contains(id)) {
++            marker.utilisation = None;
++        }
++    }
++    diagrams
++}
++
+ /// 📶️ The worst utilisation of a report as a scene description names it: `84 %`, or a dash when nothing was compared.
+ pub fn worst_percent(report: &CheckReport) -> String {
+     compared_text(&report.checks, report.summary.worst_utilization, |worst| format!("{:.0} %", worst * 100.0))
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🦀️.rs	2026-12-23 12:13:08
+@@ -30,7 +30,7 @@
+     let markers = rows
+         .iter()
+         .enumerate()
+-        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: verdict_tone(c.status, c.utilization), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
++        .map(|(i, c)| Marker { id: format!("check-{}", i + 1), at: at(i, c), shape: MarkerShape::Circle, tone: verdict_tone(c.status, c.utilization), label: LocalizedCopy::new(&c.title.en, &c.title.de), utilisation: c.rated_utilisation(), bound_check: Some(c.id.clone()), binding: None })
+         .collect();
+     Some(Diagram2d {
+         id: format!("case:{case_id}"),
+@@ -48,7 +48,10 @@
+                 column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect()),
+                 column("Computed (SI)", "Berechnet (SI)", "1", rows.iter().map(|c| c.computed.value).collect()),
+                 column("Limit (SI)", "Grenzwert (SI)", "1", rows.iter().map(|c| c.limit.value).collect()),
+-            ],
++            ]
++            .into_iter()
++            .chain(crate::utilisation::compared_column(rows.iter().map(|c| c.rated_utilisation().is_some())))
++            .collect(),
+         },
+     })
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🗂️design-case/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:13:08
+@@ -31,6 +31,17 @@
+ }
+ 
+ #[test]
++fn a_check_that_compared_nothing_has_a_marker_without_a_ratio_and_a_flag_in_the_table() {
++    let mut report = report();
++    assert_eq!(case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report, None).expect("diagram").table_twin.columns.len(), 4);
++    report.checks[0].evidence_only = true;
++    let diagram = case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report, None).expect("diagram");
++    assert_eq!(diagram.markers.iter().map(|m| m.utilisation.is_some()).collect::<Vec<_>>(), [false, true]);
++    assert_eq!(diagram.table_twin.columns[4].values, [0.0, 1.0]);
++    assert!(diagram.validate().is_ok(), "{:?}", diagram.validate());
++}
++
++#[test]
+ fn diagram_adds_the_section_only_for_positive_sizes() {
+     let with = case_diagram("c1", &LocalizedCopy::new("Tie", "Zugstab"), &report(), Some((0.2, 0.4))).expect("diagram");
+     assert!(with.series.iter().any(|s| matches!(s, Series::Section { .. })));
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:12:50
++++ b/✏️s/🔌️plugins/📕️norm/🎬️structural-scene/🧰️projection-kit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:13:08
+@@ -393,6 +393,26 @@
+     }
+ 
+     #[test]
++    fn a_marker_shows_a_ratio_only_when_its_check_has_one() {
++        use crate::projection_kit::{compared_column, ratio_words, with_rated_markers};
++        let ratio = |check: Option<norm::CheckResult>| {
++            let mut report = norm::CheckReport::default();
++            report.checks.extend(check);
++            with_rated_markers(vec![diagram()], &report)[0].markers[0].utilisation
++        };
++        let mut check = super::member_check();
++        check.id = "c1".into();
++        assert_eq!(ratio(Some(check.clone())), Some(0.5));
++        assert_eq!(ratio_words(&check).0, format!("utilisation {:.2}", check.utilization));
++        check.evidence_only = true;
++        assert_eq!(ratio(Some(check.clone())), None);
++        assert_eq!(ratio(None), None);
++        assert_eq!(ratio_words(&check), ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()));
++        assert!(compared_column([true, true]).is_none());
++        assert_eq!(compared_column([true, false]).expect("flags").values, [1.0, 0.0]);
++    }
++
++    #[test]
+     fn an_unbound_marker_that_is_no_reference_breaks_the_law() {
+         let mut d = diagram();
+         d.markers.push(marker("work-point", None, None, Tone::Neutral));
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚖️en1990/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -534,7 +534,7 @@
+ 
+ /// 📈️ Every diagram of the document; `focus` set to an unknown entity yields none, to a member only the global diagrams and that member's fatigue diagram. `combination` is the id of the active matrix column.
+ pub fn diagrams(document: &En1990Snapshot, report: &CheckReport, focus: Option<&str>, combination: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus, combination), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1990, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus, combination), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1990, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1990Snapshot, report: &CheckReport, focus: Option<&str>, combination: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/⚡️din18599/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -253,7 +253,7 @@
+     let groups = if document.building_category == BuildingCategory::NonResidential { annex3_envelope_groups(document).0 } else { Vec::new() };
+     out.extend(document.elements.iter().filter(|e| e.adjacency != Adjacency::Heated && wanted(&e.id)).map(|e| element_u(document, report, e, &groups)));
+     out.retain(is_drawable);
+-    out
++    super::scene::projection_kit::with_rated_markers(out, report)
+ }
+ 
+ /// 🔢️ Whether every number of the diagram is finite: a refused document can overflow the balance, and its failing input rows name the field.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🗺️plans/🦀️.rs	2026-12-23 12:13:08
+@@ -6,12 +6,12 @@
+     Series::Polygon { id: id.into(), label: loc(en, de), ring: vec![Vec2::new(x.0, y.0), Vec2::new(x.1, y.0), Vec2::new(x.1, y.1), Vec2::new(x.0, y.1)], fill: Fill { tone, opacity: 0.55 }, hatch: (tone == Tone::Error).then_some(Hatch::Diagonal) }
+ }
+ 
+-fn ratio_marker(id: String, at: [f64; 2], shape: MarkerShape, (ratio, tone): (f64, Tone), label: LocalizedCopy, check: Option<String>) -> Marker {
+-    Marker { utilisation: Some(ratio), ..marker(id, at, shape, tone, label, check) }
++fn ratio_marker(id: String, at: [f64; 2], shape: MarkerShape, (ratio, tone): (Option<f64>, Tone), label: LocalizedCopy, check: Option<String>) -> Marker {
++    Marker { utilisation: ratio, ..marker(id, at, shape, tone, label, check) }
+ }
+ 
+-fn words(ratio: f64) -> (String, String) {
+-    (format!("utilisation {ratio:.2}"), format!("Ausnutzung {ratio:.2}"))
++fn words(ratio: Option<f64>) -> (String, String) {
++    ratio.map_or_else(|| ("no utilisation".to_owned(), "keine Ausnutzung".to_owned()), |ratio| (format!("utilisation {ratio:.2}"), format!("Ausnutzung {ratio:.2}")))
+ }
+ 
+ /// 👑️ The governing check of the row `id` whose id starts with any of `prefixes`.
+@@ -19,9 +19,9 @@
+     ctx.binding(id, prefixes).and_then(|b| projection_kit::check_with(ctx.input.report, &b.check_id))
+ }
+ 
+-/// 🎨️ Utilisation and verdict tone of a check; neutral without one.
+-fn verdict(check: Option<&crate::norm::CheckResult>) -> (f64, Tone) {
+-    check.map_or((0.0, Tone::Neutral), |k| (k.utilization, verdict_tone(k.status, k.utilization)))
++/// 🎨️ Utilisation and verdict tone of a check: no ratio when nothing was compared, neutral without a check.
++fn verdict(check: Option<&crate::norm::CheckResult>) -> (Option<f64>, Tone) {
++    check.map_or((None, Tone::Neutral), |k| (k.rated_utilisation(), verdict_tone(k.status, k.utilization)))
+ }
+ 
+ /// 🧲️ Stabilising against destabilising actions of every uplift case as bars: the characteristic permanent stabilising force, the permanent and variable destabilising force stacked, and the design values of the UPL check.
+@@ -42,7 +42,7 @@
+             let (stab, dest) = (kn(k.computed.value), kn(k.limit.value));
+             series.push(bar("stabilising-d", "Stabilising design value", "Stabilisierend Bemessungswert", (2.6, 3.4), (0.0, stab), Tone::Info));
+             series.push(bar("destabilising-d", "Destabilising design value", "Destabilisierend Bemessungswert", (3.6, 4.4), (0.0, dest), verdict(check).1));
+-            markers.push(ratio_marker(format!("{}:design", u.id), [4.0, dest], MarkerShape::Diamond, verdict(check), loc(&format!("V_dst,d = {dest:.0} kN against G_stb,d = {stab:.0} kN: {}", words(k.utilization).0), &format!("V_dst,d = {dest:.0} kN gegen G_stb,d = {stab:.0} kN: {}", words(k.utilization).1)), Some(k.id.clone())));
++            markers.push(ratio_marker(format!("{}:design", u.id), [4.0, dest], MarkerShape::Diamond, verdict(check), loc(&format!("V_dst,d = {dest:.0} kN against G_stb,d = {stab:.0} kN: {}", words(k.rated_utilisation()).0), &format!("V_dst,d = {dest:.0} kN gegen G_stb,d = {stab:.0} kN: {}", words(k.rated_utilisation()).1)), Some(k.id.clone())));
+             columns.push(column("Design force", "Bemessungskraft", "kN", vec![stab, dest]));
+         }
+         Diagram2d {
+@@ -70,6 +70,7 @@
+             let mut series = vec![polyline("wall", "Wall", "Wand", &[[0.0, 0.0], [0.0, -depth]], Tone::Neutral, Dash::Solid)];
+             let mut markers = Vec::new();
+             let mut columns: Vec<Vec<f64>> = vec![Vec::new(); 6];
++            let mut compared = Vec::new();
+             for (k, a) in own.iter().enumerate() {
+                 let (cos, sin) = (a.inclination_deg.to_radians().cos(), a.inclination_deg.to_radians().sin());
+                 let (head, joint) = ([0.0, -a.head_depth], [a.free_length * cos, -a.head_depth - a.free_length * sin]);
+@@ -79,9 +80,10 @@
+                 series.push(polyline(&format!("{}:free", a.id), &format!("Anchor {} free length", a.id), &format!("Anker {} freie Länge", a.id), &[head, joint], Tone::Neutral, Dash::Dashed));
+                 series.push(polyline(&format!("{}:fixed", a.id), &format!("Anchor {} fixed length", a.id), &format!("Anker {} Verpresskörper", a.id), &[joint, tip], tone, Dash::Solid));
+                 markers.push(ratio_marker(format!("{}:head", a.id), head, MarkerShape::Circle, (ratio, tone), loc(&format!("Anchor {}: head {:.1} m, {:.0} deg, A_d = {:.0} kN, {}", a.id, a.head_depth, a.inclination_deg, a.design_force / 1000.0, words(ratio).0), &format!("Anker {}: Kopf {:.1} m, {:.0} Grad, A_d = {:.0} kN, {}", a.id, a.head_depth, a.inclination_deg, a.design_force / 1000.0, words(ratio).1)), check.map(|k| k.id.clone())));
+-                for (column, value) in columns.iter_mut().zip([(k + 1) as f64, a.head_depth, a.inclination_deg, a.free_length, a.fixed_length, ratio]) {
++                for (column, value) in columns.iter_mut().zip([(k + 1) as f64, a.head_depth, a.inclination_deg, a.free_length, a.fixed_length, ratio.unwrap_or(0.0)]) {
+                     column.push(value);
+                 }
++                compared.push(ratio.is_some());
+             }
+             let [index, head, angle, free, fixed, ratio] = [0, 1, 2, 3, 4, 5].map(|i| std::mem::take(&mut columns[i]));
+             Diagram2d {
+@@ -94,7 +96,7 @@
+                 annotations: Vec::new(),
+                 focus: Some(entity_ref(EntityKind::Group, &w.id, "embeddedWalls")),
+                 legend: true,
+-                table_twin: DataTable { columns: vec![column("Anchor", "Anker", "1", index), column("Head depth", "Kopftiefe", "m", head), column("Inclination", "Neigung", "°", angle), column("Free length", "Freie Länge", "m", free), column("Fixed length", "Verpresslänge", "m", fixed), column("Utilisation", "Ausnutzung", "1", ratio)] },
++                table_twin: DataTable { columns: vec![column("Anchor", "Anker", "1", index), column("Head depth", "Kopftiefe", "m", head), column("Inclination", "Neigung", "°", angle), column("Free length", "Freie Länge", "m", free), column("Fixed length", "Verpresslänge", "m", fixed), column("Utilisation", "Ausnutzung", "1", ratio)].into_iter().chain(projection_kit::compared_column(compared)).collect() },
+             }
+         })
+     }).collect()
+@@ -118,20 +120,22 @@
+         let mut series = vec![polyline("cap", "Pile cap", "Pfahlkopfplatte", &[[-half.0, -half.1], [half.0, -half.1], [half.0, half.1], [-half.0, half.1], [-half.0, -half.1]], Tone::Neutral, Dash::Dashed)];
+         let mut markers = Vec::new();
+         let mut twin: Vec<Vec<f64>> = vec![Vec::new(); 5];
++        let mut compared = Vec::new();
+         let (pressed, lifted) = (governing(ctx, &g.id, &["en1997.pile-06.max_pile."]), governing(ctx, &g.id, &["en1997.pile-06.tension."]));
+         for (number, p) in &piles {
+             let reaction = share(p);
+             let (check, resistance) = if reaction < 0.0 { (lifted, lifted.map_or(0.0, |k| k.limit.value)) } else { (pressed, pressed.map_or(g.single_resistance, |k| k.limit.value)) };
+-            let ratio = if resistance > 0.0 { reaction.abs() / resistance } else { 0.0 };
+-            let tone = check.map_or(Tone::Neutral, |k| part_tone(k.status, ratio));
++            let ratio = (resistance > 0.0 && check.is_none_or(|k| k.rated_utilisation().is_some())).then(|| reaction.abs() / resistance);
++            let tone = check.map_or(Tone::Neutral, |k| part_tone(k.status, ratio.unwrap_or(0.0)));
+             if diameter > 0.0 {
+                 let ring: Vec<Vec2> = (0..=16).map(|i| { let a = std::f64::consts::TAU * i as f64 / 16.0; Vec2::new(p.0 + 0.5 * diameter * a.cos(), p.1 + 0.5 * diameter * a.sin()) }).collect();
+                 series.push(Series::Polygon { id: format!("{}:pile{number}", g.id), label: loc(&format!("Pile {number}"), &format!("Pfahl {number}")), ring, fill: Fill { tone, opacity: 0.45 }, hatch: None });
+             }
+             markers.push(ratio_marker(format!("{}:reaction{number}", g.id), [p.0, p.1], MarkerShape::Circle, (ratio, tone), loc(&format!("Pile {number}: N = {:.0} kN, {}", reaction / 1000.0, words(ratio).0), &format!("Pfahl {number}: N = {:.0} kN, {}", reaction / 1000.0, words(ratio).1)), check.map(|k| k.id.clone())));
+-            for (column, value) in twin.iter_mut().zip([*number as f64, p.0, p.1, reaction / 1000.0, ratio]) {
++            for (column, value) in twin.iter_mut().zip([*number as f64, p.0, p.1, reaction / 1000.0, ratio.unwrap_or(0.0)]) {
+                 column.push(value);
+             }
++            compared.push(ratio.is_some());
+         }
+         let [index, x, y, reaction, ratio] = [0, 1, 2, 3, 4].map(|i| std::mem::take(&mut twin[i]));
+         Diagram2d {
+@@ -144,7 +148,7 @@
+             annotations: Vec::new(),
+             focus: Some(entity_ref(EntityKind::Group, &g.id, "pileGroups")),
+             legend: false,
+-            table_twin: DataTable { columns: vec![column("Pile", "Pfahl", "1", index), column("Position x", "Lage x", "m", x), column("Position y", "Lage y", "m", y), column("Pile reaction", "Pfahlreaktion", "kN", reaction), column("Utilisation", "Ausnutzung", "1", ratio)] },
++            table_twin: DataTable { columns: vec![column("Pile", "Pfahl", "1", index), column("Position x", "Lage x", "m", x), column("Position y", "Lage y", "m", y), column("Pile reaction", "Pfahlreaktion", "kN", reaction), column("Utilisation", "Ausnutzung", "1", ratio)].into_iter().chain(projection_kit::compared_column(compared)).collect() },
+         }
+     }).collect()
+ }
+@@ -267,13 +271,13 @@
+     }
+     rows.into_iter().filter_map(|(id, checks)| {
+         let spec = crate::kit::entity_kind_of(d, &id)?;
+-        let worst = checks.iter().map(|c| c.utilization).fold(0.0, f64::max);
++        let worst = projection_kit::compared_text(checks.iter().copied(), checks.iter().map(|c| c.utilization).fold(0.0, f64::max), |u| format!("{u:.2}"));
+         let mut series: Vec<Series> = checks.iter().enumerate().map(|(i, c)| bar(&format!("outcome-{}", i + 1), &c.title.en, &c.title.de, (i as f64 + 0.6, i as f64 + 1.4), (0.0, c.utilization), verdict(Some(*c)).1)).collect();
+         series.push(Series::Limit { id: "limit".into(), label: loc("Limit of the check (utilisation 1)", "Grenze des Nachweises (Ausnutzung 1)"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, Dash::Dashed) });
+-        let markers = checks.iter().enumerate().map(|(i, c)| ratio_marker(format!("{id}:outcome-{}", i + 1), [i as f64 + 1.0, c.utilization], MarkerShape::Diamond, verdict(Some(*c)), loc(&format!("{}: {}", c.title.en, words(c.utilization).0), &format!("{}: {}", c.title.de, words(c.utilization).1)), Some(c.id.clone()))).collect();
++        let markers = checks.iter().enumerate().map(|(i, c)| ratio_marker(format!("{id}:outcome-{}", i + 1), [i as f64 + 1.0, c.utilization], MarkerShape::Diamond, verdict(Some(*c)), loc(&format!("{}: {}", c.title.en, words(c.rated_utilisation()).0), &format!("{}: {}", c.title.de, words(c.rated_utilisation()).1)), Some(c.id.clone()))).collect();
+         Some(Diagram2d {
+             id: format!("check-outcomes:{id}"),
+-            title: loc(&format!("Check outcomes of {id}, worst utilisation {worst:.2}"), &format!("Nachweisergebnisse von {id}, größte Ausnutzung {worst:.2}")),
++            title: loc(&format!("Check outcomes of {id}, worst utilisation {worst}"), &format!("Nachweisergebnisse von {id}, größte Ausnutzung {worst}")),
+             description: loc("Utilisation of every check of this row whose family has no dedicated diagram, as bars in check order against the limit at 1; the legend names each check.", "Ausnutzung jedes Nachweises dieser Zeile, dessen Familie kein eigenes Diagramm hat, als Balken in Nachweisreihenfolge gegen die Grenze bei 1; die Legende benennt jeden Nachweis."),
+             axes: vec![axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", AxisScale::Linear), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", AxisScale::Linear)],
+             series,
+@@ -281,7 +285,7 @@
+             annotations: Vec::new(),
+             focus: Some(entity_ref(spec.scene_kind, &id, spec.collection)),
+             legend: true,
+-            table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())] },
++            table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())].into_iter().chain(projection_kit::compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect() },
+         })
+     }).collect()
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -651,7 +651,7 @@
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (a layer shows the ground profiles and factors, a footing its factors and load-settlement curve).
+ pub fn diagrams(document: &En1997Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1997, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1997, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1997Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦶️footings/🦀️.rs	2026-12-23 12:13:08
+@@ -207,13 +207,14 @@
+         }
+     }
+     let values = projection_kit::field_at_points(check, &local);
++    let peak = projection_kit::compared_text([check], check.utilization, |u| format!("{u:.2}"));
+     let points: Vec<Vec3> = local.iter().map(|p| pose.at(p[0], p[1], -f.embedment - 0.03)).collect();
+     out.push(
+         Spec::new(EntityKind::Surface, format!("{}:contact-pressure", f.id), "footings", Geometry::Surface(SurfaceGeometry { shape: SurfaceShape::Grid { grid: PointGrid { rows, columns, points: points.clone() } } }), soil("mechanism"), loc(&format!("Contact pressure under {}", f.id), &format!("Sohldruck unter {}", f.id)), LAYER_FOOTINGS)
+             .bound(Some(projection_kit::binding_of_check(check)))
+             .channel(ColourChannel::Fields { active: "contact-pressure".into(), fields: vec![ScalarField { id: "contact-pressure".into(), unit: QuantityKind::Dimensionless, samples: FieldSamples::Vertex { values } }] })
+             .opacity(0.9)
+-            .detail(format!("peak utilisation {:.2} at the loaded edge", check.utilization), format!("Spitzenausnutzung {:.2} am belasteten Rand", check.utilization)),
++            .detail(format!("peak utilisation {peak} at the loaded edge"), format!("Spitzenausnutzung {peak} am belasteten Rand")),
+         &points,
+     );
+     if !out.legends.iter().any(|l| l.id == "contact-pressure") {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌬️din16798/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -112,7 +112,7 @@
+         out.push(air_quality::humidity(document, report, zone));
+     }
+     out.extend(ventilation::capacity(document, report));
+-    super::scene::projection::with_basis(out, &super::scene::projection::Basis::new(super::norm::NormFamilyId::DinEn16798, document.annex))
++    super::scene::projection::with_basis(super::scene::projection_kit::with_rated_markers(out, report), &super::scene::projection::Basis::new(super::norm::NormFamilyId::DinEn16798, document.annex))
+ }
+ 
+ /// 🌡️ The comfort category of a zone.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs	2026-12-23 12:13:08
+@@ -1,6 +1,7 @@
+ //! 📊️ Outcome diagrams: the entity that owns checks of a family no dedicated diagram draws ([`OUTCOME_FAMILIES`](crate::kit::OUTCOME_FAMILIES)) gets one diagram with a utilisation bar per check against the limit line at 1, the check titles as legend and a table twin. These are outcome bars, not physical curves: no formula is drawn that the checks do not state.
+ 
+ use super::*;
++use crate::scene::projection_kit::{compared_column, compared_text};
+ use std::collections::BTreeMap;
+ 
+ fn bar(id: &str, en: &str, de: &str, x: (f64, f64), height: f64, tone: Tone) -> Series {
+@@ -26,7 +27,7 @@
+     owned
+         .into_iter()
+         .map(|(owner, checks)| {
+-            let worst = checks.iter().map(|c| c.utilization).fold(0.0, f64::max);
++            let worst = compared_text(checks.iter().copied(), checks.iter().map(|c| c.utilization).fold(0.0, f64::max), |u| format!("{u:.2}"));
+             let mut series: Vec<Series> = checks.iter().enumerate().map(|(i, c)| bar(&format!("outcome-{}", i + 1), &c.title.en, &c.title.de, (i as f64 + 0.6, i as f64 + 1.4), c.utilization.max(0.0), verdict_tone(c.status, c.utilization))).collect();
+             series.push(Series::Limit { id: "limit".into(), label: loc("Limit of the check (utilisation 1)", "Grenze des Nachweises (Ausnutzung 1)"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 2.0, Dash::Dashed) });
+             let markers = checks
+@@ -39,7 +40,7 @@
+                 .collect();
+             Diagram2d {
+                 id: format!("check-outcomes:{owner}"),
+-                title: loc(&format!("Check outcomes of {owner}, worst utilisation {worst:.2}"), &format!("Nachweisergebnisse von {owner}, größte Ausnutzung {}", dec(format!("{worst:.2}")))),
++                title: loc(&format!("Check outcomes of {owner}, worst utilisation {worst}"), &format!("Nachweisergebnisse von {owner}, größte Ausnutzung {}", dec(worst))),
+                 description: loc("Utilisation of every check of this entity whose family has no dedicated diagram, as bars in check order against the limit at 1; the legend names each check.", "Ausnutzung jedes Nachweises dieser Einheit, dessen Familie kein eigenes Diagramm hat, als Balken in Nachweisreihenfolge gegen die Grenze bei 1; die Legende benennt jeden Nachweis."),
+                 axes: vec![axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", AxisScale::Linear, None), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", AxisScale::Linear, None)],
+                 series,
+@@ -47,7 +48,7 @@
+                 annotations: Vec::new(),
+                 focus: Some(focus_of(document, &owner)),
+                 legend: true,
+-                table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization.max(0.0)).collect())] },
++                table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization.max(0.0)).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect() },
+             }
+         })
+         .collect()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏋️en1991/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -1050,7 +1050,7 @@
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of the group that entity belongs to (building and wind faces: wind; roofs: snow; and so on).
+ pub fn diagrams(document: &En1991Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1991, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1991, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1991Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:12:50
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🦀️.rs	2026-12-23 12:13:08
+@@ -196,7 +196,7 @@
+ 
+ /// 📈️ The `Diagram2d`s of one document at default placements; with a `focus` entity id only the diagrams of that entity (derived ids such as `beam:bar-0` belong to `beam`), all of them when `None`.
+ pub fn diagrams(document: &En1992Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1992, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1992, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1992Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏛️en1992/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🧵️grade-families/🦀️.rs	2026-12-23 12:13:08
+@@ -237,7 +237,7 @@
+     assert_eq!(g.validate(), Ok(()));
+     for m in &g.markers {
+         let id = m.bound_check.as_deref().expect("bound");
+-        assert!((m.utilisation.expect("utilisation") - check(&report, id).utilization).abs() < 1e-12);
++        assert_eq!(m.utilisation, check(&report, id).rated_utilisation(), "{id}");
+     }
+     assert!(g.markers.iter().any(|m| m.tone == Tone::Error), "a failing member has an error marker");
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🏭️vdi3805/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -282,5 +282,5 @@
+         last.title.de.push_str(&format!(" (letztes der ersten {MOST_DIAGRAMS} Diagramme; weitere sind nicht gezeichnet)"));
+     }
+     out.extend(catalogue_diagram(document, &found));
+-    super::scene::projection::with_basis(out, &super::scene::projection::Basis::new(super::norm::NormFamilyId::Vdi3805, super::checks::ANNEX))
++    super::scene::projection::with_basis(super::scene::projection_kit::with_rated_markers(out, report), &super::scene::projection::Basis::new(super::norm::NormFamilyId::Vdi3805, super::checks::ANNEX))
+ }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️design-diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️design-diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️design-diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️design-diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -7,6 +7,7 @@
+ use crate::norm::{CheckReport, CheckResult};
+ use crate::scene::diagram_kit::{sn_curves, Xy};
+ use crate::scene::projection_kit::diagram_parts::{axis, column, stroke};
++use crate::scene::projection_kit::{compared_column, compared_text};
+ use crate::scene::*;
+ 
+ const SAMPLES: usize = 40;
+@@ -135,7 +136,7 @@
+         description: loc(&format!("Reduction factor ρ of an internal plate element under uniform compression (EN 1993-1-5, 4.4) over the plate slenderness; this panel has λ̄_p = {lambda:.3} and ρ = {rho:.3} (k_σ = {:.2}).", p.k_sigma), &format!("Abminderungsfaktor ρ eines innenliegenden Plattenstreifens unter gleichmäßigem Druck (EN 1993-1-5, 4.4) über der Plattenschlankheit; dieses Feld hat λ̄_p = {lambda:.3} und ρ = {rho:.3} (k_σ = {:.2}).", p.k_sigma)),
+         axes: vec![axis("Slenderness λ̄_p", "Schlankheit λ̄_p", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.2, 3.0))), axis("Reduction factor ρ", "Abminderungsfaktor ρ", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, 1.1)))],
+         series: vec![Series::Polyline { id: "rho".into(), label: loc("ρ(λ̄_p)", "ρ(λ̄_p)"), points: curve.clone(), style: stroke(Tone::Info, 2.5, Dash::Solid) }],
+-        markers: vec![Marker { id: "panel".into(), at: Vec2::new(lambda.clamp(0.2, 3.0), rho), shape: MarkerShape::Circle, tone: governed_tone(check, utilisation), label: loc(&format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}"), &format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}")), utilisation: Some(utilisation), bound_check: check.map(|c| c.id.clone()), binding: None }],
++        markers: vec![Marker { id: "panel".into(), at: Vec2::new(lambda.clamp(0.2, 3.0), rho), shape: MarkerShape::Circle, tone: governed_tone(check, utilisation), label: loc(&format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}"), &format!("λ̄_p = {lambda:.2}, ρ = {rho:.2}")), utilisation: check.map(|_| utilisation), bound_check: check.map(|c| c.id.clone()), binding: None }],
+         annotations: Vec::new(),
+         focus: Some(EntityRef::new(EntityKind::Group, &p.id, format!("platedPanels[id={}]", p.id))),
+         legend: false,
+@@ -412,10 +413,11 @@
+         return None;
+     }
+     let peak = rows.iter().map(|c| c.utilization).fold(1.0_f64, f64::max);
++    let ratio = |check: &CheckResult| compared_text([check], check.utilization, |u| format!("{u:.2}"));
+     let governing = crate::kit::projection_kit::worst_where(report, |c| rows.iter().any(|row| std::ptr::eq(*row, c)));
+-    let (governing_en, governing_de) = governing.map_or_else(|| ("none".to_string(), "keiner".to_string()), |c| (format!("{} ({:.2})", c.title.en, c.utilization), format!("{} ({:.2})", c.title.de, c.utilization)));
++    let (governing_en, governing_de) = governing.map_or_else(|| ("none".to_string(), "keiner".to_string()), |c| (format!("{} ({})", c.title.en, ratio(c)), format!("{} ({})", c.title.de, ratio(c))));
+     let series: Vec<Series> = rows.iter().enumerate().map(|(i, c)| bar(format!("check-{i}"), loc(&c.title.en, &c.title.de), (0.0, c.utilization), (i as f64 + 0.1, i as f64 + 0.9), governed_tone(Some(c), 0.0))).collect();
+-    let notes = rows.iter().enumerate().map(|(i, c)| DiagramNote { id: format!("note-{i}"), at: Vec2::new(c.utilization.min(peak * 1.05), i as f64 + 0.5), text: loc(&format!("{} ({:.2})", c.title.en, c.utilization), &format!("{} ({:.2})", c.title.de, c.utilization)), tone: governed_tone(Some(c), 0.0) }).collect();
++    let notes = rows.iter().enumerate().map(|(i, c)| DiagramNote { id: format!("note-{i}"), at: Vec2::new(c.utilization.min(peak * 1.05), i as f64 + 0.5), text: loc(&format!("{} ({})", c.title.en, ratio(c)), &format!("{} ({})", c.title.de, ratio(c))), tone: governed_tone(Some(c), 0.0) }).collect();
+     Some(Diagram2d {
+         id: diagram_id,
+         title: loc(&format!("{scope_en} – {id}"), &format!("{scope_de} – {id}")),
+@@ -426,7 +428,7 @@
+         annotations: notes,
+         focus: Some(EntityRef::new(EntityKind::Group, id, format!("{collection}[id={id}]"))),
+         legend: false,
+-        table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (0..rows.len()).map(|i| i as f64 + 1.0).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect())] },
++        table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (0..rows.len()).map(|i| i as f64 + 1.0).collect()), column("Utilisation", "Ausnutzung", "1", rows.iter().map(|c| c.utilization).collect())].into_iter().chain(compared_column(rows.iter().map(|c| c.rated_utilisation().is_some()))).collect() },
+     })
+ }
+ 
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -380,7 +380,7 @@
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (and, for a member, those of its fatigue and fire details).
+ pub fn diagrams(document: &En1993Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1993, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1993, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1993Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️entity-diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️entity-diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️entity-diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🔩️en1993/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️entity-diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -92,7 +92,7 @@
+     bars.push(("compression:6.2.6.2".into(), loc("Column web in compression (6.2.6.2)", "Stützensteg auf Druck (6.2.6.2)"), s.column_web_compression, s.column_web_compression == cap));
+     bars.push(("compression:6.2.6.1".into(), loc("Column web panel in shear (6.2.6.1)", "Stützenstegfeld auf Schub (6.2.6.1)"), s.panel_shear, s.panel_shear == cap));
+     bars.push(("compression:6.2.6.7".into(), loc("Beam flange and web in compression (6.2.6.7)", "Trägerflansch und -steg auf Druck (6.2.6.7)"), s.beam_compression, s.beam_compression == cap));
+-    let utilisation = crate::kit::projection_kit::worst_where(report, |c| c.subject.entity_id == joint_id || c.id == format!("en1993.1-8.6.2.comp.{joint_id}")).map_or(0.0, |c| c.utilization);
++    let utilisation = crate::kit::projection_kit::worst_where(report, |c| c.subject.entity_id == joint_id || c.id == format!("en1993.1-8.6.2.comp.{joint_id}")).map_or_else(|| "—".to_owned(), |c| crate::kit::projection_kit::compared_text([c], c.utilization, |u| format!("{u:.2}")));
+     let series: Vec<Series> = bars
+         .iter()
+         .enumerate()
+@@ -107,8 +107,8 @@
+         id: format!("components:{joint_id}"),
+         title: loc(&format!("Component resistances – {joint_id}"), &format!("Komponententragfähigkeiten – {joint_id}")),
+         description: loc(
+-            &format!("Resistance of every joint component (EN 1993-1-8 6.2.6) per bolt row and in the compression zone; the governing component is highlighted. Compression cap {:.0} kN, plastic row forces sum to {:.0} kN, M_j,Rd = {:.1} kNm (utilisation {:.2}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
+-            &format!("Tragfähigkeit jeder Anschlusskomponente (EN 1993-1-8 6.2.6) je Schraubenreihe und in der Druckzone; die maßgebende Komponente ist hervorgehoben. Druckgrenze {:.0} kN, plastische Reihenkräfte summieren sich auf {:.0} kN, M_j,Rd = {:.1} kNm (Ausnutzung {:.2}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
++            &format!("Resistance of every joint component (EN 1993-1-8 6.2.6) per bolt row and in the compression zone; the governing component is highlighted. Compression cap {:.0} kN, plastic row forces sum to {:.0} kN, M_j,Rd = {:.1} kNm (utilisation {}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
++            &format!("Tragfähigkeit jeder Anschlusskomponente (EN 1993-1-8 6.2.6) je Schraubenreihe und in der Druckzone; die maßgebende Komponente ist hervorgehoben. Druckgrenze {:.0} kN, plastische Reihenkräfte summieren sich auf {:.0} kN, M_j,Rd = {:.1} kNm (Ausnutzung {}).", kn(cap), kn(row_total), s.m_j_rd / 1e3, utilisation),
+         ),
+         axes: vec![axis("Resistance F_Rd", "Tragfähigkeit F_Rd", QuantityKind::Force, "kN", AxisScale::Linear, Some((0.0, x_max))), axis("Component", "Komponente", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, bars.len() as f64)))],
+         series: series.into_iter().chain([Series::Limit { id: "compression-cap".into(), label: loc("Compression cap", "Druckgrenze"), axis: AxisRef::X, value: kn(cap), style: stroke(Tone::Error, 1.5, Dash::Dashed) }]).collect(),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -789,7 +789,7 @@
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity.
+ pub fn diagrams(document: &En1994Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1994, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1994, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1994Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔁️fatigue/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔁️fatigue/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔁️fatigue/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧩️en1994/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🔁️fatigue/🦀️.rs	2026-12-23 12:13:08
+@@ -72,12 +72,13 @@
+         .filter_map(|c| {
+             let check = c.check?;
+             let delta = check.utilization * c.curve.resistance_pa(n);
++            let (words_en, words_de) = super::scene::projection_kit::ratio_words(check);
+             Some(Marker {
+                 id: format!("{}-point", c.id),
+                 at: Vec2::new(n, delta / MPA),
+                 shape: MarkerShape::Circle,
+                 tone: dg::tone_of_check(Some(check)),
+-                label: loc(&format!("{}: Δ = {:.1} MPa at N = {n:.2e}, D = {:.3}, utilisation {:.2}", c.en, delta / MPA, c.curve.damage(delta, n), check.utilization), &format!("{}: Δ = {:.1} MPa bei N = {n:.2e}, D = {:.3}, Ausnutzung {:.2}", c.de, delta / MPA, c.curve.damage(delta, n), check.utilization)),
++                label: loc(&format!("{}: Δ = {:.1} MPa at N = {n:.2e}, D = {:.3}, {words_en}", c.en, delta / MPA, c.curve.damage(delta, n)), &format!("{}: Δ = {:.1} MPa bei N = {n:.2e}, D = {:.3}, {words_de}", c.de, delta / MPA, c.curve.damage(delta, n))),
+                 utilisation: Some(check.utilization),
+                 bound_check: Some(check.id.clone()),
+                 binding: None,
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -169,7 +169,7 @@
+         out.extend(glaser(report, element));
+     }
+     out.extend(u_values(document, report));
+-    super::scene::projection::with_basis(out, &super::scene::projection::Basis::new(super::norm::NormFamilyId::Din4108, super::norm::AnnexChoice::De))
++    super::scene::projection::with_basis(super::scene::projection_kit::with_rated_markers(out, report), &super::scene::projection::Basis::new(super::norm::NormFamilyId::Din4108, super::norm::AnnexChoice::De))
+ }
+ 
+ /// 🧱️ The layer-stack section of one element: a hatched block per layer along the depth axis, draggable interface markers bound to the layer thicknesses and a table twin (EN ISO 6946); `None` for an element without layers.
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪨️en1996/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -16,7 +16,7 @@
+ use scene::diagram_kit::{curves, Xy};
+ use scene::projection_kit::diagram_parts::{column, stroke};
+ use scene::projection_kit::diagram_parts;
+-use scene::projection_kit::base_id;
++use scene::projection_kit::{base_id, compared_column, compared_text, ratio_words};
+ use scene::*;
+ use schema::checks::masonry as m;
+ 
+@@ -600,6 +600,7 @@
+         return None;
+     }
+     let worst = checks.iter().map(|c| c.utilization).fold(0.0, f64::max);
++    let worst_text = compared_text(checks.iter().copied(), worst, |u| format!("{u:.2}"));
+     let mut series: Vec<Series> = checks
+         .iter()
+         .enumerate()
+@@ -610,22 +611,25 @@
+         })
+         .collect();
+     series.push(Series::Limit { id: "limit".into(), label: loc("Limit of the check (utilisation 1)", "Grenze des Nachweises (Ausnutzung 1)"), axis: AxisRef::Y, value: 1.0, style: stroke(Tone::Error, 1.5, Dash::Dashed) });
+-    let markers = checks.iter().enumerate().map(|(i, c)| marker(report, Point { id: &format!("check-{}", i + 1), at: (i as f64 + 1.0, c.utilization), label: (format!("{}: utilisation {:.2}", c.title.en, c.utilization), format!("{}: Ausnutzung {:.2}", c.title.de, c.utilization)), utilisation: Some(c.utilization), bound: Some(c.id.clone()), binding: None })).collect();
++    let markers = checks.iter().enumerate().map(|(i, c)| {
++        let (en, de) = ratio_words(c);
++        marker(report, Point { id: &format!("check-{}", i + 1), at: (i as f64 + 1.0, c.utilization), label: (format!("{}: {en}", c.title.en), format!("{}: {de}", c.title.de)), utilisation: Some(c.utilization), bound: Some(c.id.clone()), binding: None })
++    }).collect();
+     Some(finish(wall, Draft {
+         id: format!("check-outcomes:{}", wall.id),
+-        title: loc(&format!("Check outcomes – {}, worst utilisation {worst:.2}", wall.label_en), &format!("Nachweisergebnisse – {}, größte Ausnutzung {worst:.2}", wall.label_de)),
++        title: loc(&format!("Check outcomes – {}, worst utilisation {worst_text}", wall.label_en), &format!("Nachweisergebnisse – {}, größte Ausnutzung {worst_text}", wall.label_de)),
+         description: loc("Utilisation of every check of this wall and its members whose family has no dedicated diagram, as bars in check order against the limit at 1; the legend names each check.", "Ausnutzung jedes Nachweises dieser Wand und ihrer Bauteile, dessen Familie kein eigenes Diagramm hat, als Balken in Nachweisreihenfolge gegen die Grenze 1; die Legende nennt jeden Nachweis."),
+         axes: vec![axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", (0.0, checks.len() as f64 + 1.0)), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", (0.0, worst.max(1.0) * 1.1))],
+         series,
+         markers,
+         notes: Vec::new(),
+-        table: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())],
++        table: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect(),
+     }))
+ }
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that wall (derived scene ids resolve to their wall).
+ pub fn diagrams(document: &En1996Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(&kit::drawable(document), report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1996, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(&kit::drawable(document), report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1996, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1996Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -495,7 +495,7 @@
+ 
+ /// 📈️ The diagrams of the document, narrowed to the entity `focus` (a member or connection id) when given.
+ pub fn diagrams(document: &En1995Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1995, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1995, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1995Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪵️en1995/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🧩️entity-curves/🦀️.rs	2026-12-23 12:13:08
+@@ -9,6 +9,10 @@
+     val(c, key).map(|_| binding(case_binding(c, key), unit, Affine::IDENTITY, step))
+ }
+ 
++fn ratio_text(check: &crate::norm::CheckResult) -> String {
++    scene::projection_kit::compared_text([check], check.utilization, |ratio| format!("{ratio:.3}"))
++}
++
+ fn length_axis(en: &str, de: &str, unit: &str, domain: (f64, f64)) -> Axis {
+     axis(en, de, QuantityKind::Length, unit, Some(domain), TickRule::Auto)
+ }
+@@ -109,7 +113,7 @@
+     let n0 = val(c, "n_rods").filter(|n| *n >= 1.0)?;
+     let top = (2.0 * n0).max(6.0);
+     let curve = curves::sample(|n| check.utilization * n0 / n, 1.0, top, SAMPLES);
+-    let m = marker("marker-n-rods", Vec2::new(n0, check.utilization), tone_of(Some(check)), format!("n = {n0:.0}, F_t,90,d / ΣR_ax,d = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), leaf(c, "n_rods", "1", 1.0));
++    let m = marker("marker-n-rods", Vec2::new(n0, check.utilization), tone_of(Some(check)), format!("n = {n0:.0}, F_t,90,d / ΣR_ax,d = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), leaf(c, "n_rods", "1", 1.0));
+     let series = vec![polyline("reinforcement", "F_t,90,d / ΣR_ax,d", "F_t,90,d / ΣR_ax,d", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (1.0, top), 1.0)];
+     let twin = vec![column("Number of rods", "Anzahl Stäbe", "1", xs(&curve)), column("Utilisation", "Ausnutzung", "1", ys(&curve))];
+     Some(diagram(c, key, title, description, vec![axis("Number of rods n", "Anzahl Stäbe n", QuantityKind::Dimensionless, "1", Some((1.0, top)), TickRule::Auto), ratio_axis("Utilisation", "Ausnutzung", None)], series, vec![m], twin))
+@@ -150,7 +154,7 @@
+     let top = 0.7 * h;
+     let depth0 = (h - hef).clamp(0.0, top);
+     let curve = curves::sample(|d| check.utilization * t::notch_ft90(1.0, 1.0 - d / h) / ft0, 0.0, top, SAMPLES);
+-    let m = marker("marker-depth", Vec2::new(depth0, check.utilization), tone_of(Some(check)), format!("a = {depth0:.0} mm, F_t,90,d / ΣR_ax,d = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), Some(binding(case_binding(c, "h_ef"), "mm", Affine { base: h, k: -1.0 }, 1.0)));
++    let m = marker("marker-depth", Vec2::new(depth0, check.utilization), tone_of(Some(check)), format!("a = {depth0:.0} mm, F_t,90,d / ΣR_ax,d = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), Some(binding(case_binding(c, "h_ef"), "mm", Affine { base: h, k: -1.0 }, 1.0)));
+     let series = vec![polyline("reinforcement", "F_t,90,d / ΣR_ax,d", "F_t,90,d / ΣR_ax,d", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0)];
+     let twin = vec![column("Notch depth a", "Ausklinkungstiefe a", "mm", xs(&curve)), column("Utilisation", "Ausnutzung", "1", ys(&curve))];
+     Some(diagram(c, "case-notch-reinforcement", ("Reinforced notch over the notch depth", "Verstärkte Ausklinkung über der Ausklinkungstiefe"), ("Tension force F_t,90,d = 1.3 V_d [3(1 − α)² − 2(1 − α)³] against the withdrawal resistance of the rods (NCI to EN 1995-1-1 6.5.2) over the notch depth a; the marker drags the depth.", "Zugkraft F_t,90,d = 1,3 V_d [3(1 − α)² − 2(1 − α)³] gegen den Ausziehwiderstand der Stäbe (NCI zu EN 1995-1-1 6.5.2) über der Ausklinkungstiefe a; der Marker ändert die Tiefe."), vec![length_axis("Notch depth a", "Ausklinkungstiefe a", "mm", (0.0, top)), ratio_axis("Utilisation", "Ausnutzung", None)], series, vec![m], twin))
+@@ -164,7 +168,7 @@
+     let top = 0.3 * h;
+     let u = |d: f64| (check.utilization * net(d0) / net(d)).min(3.0);
+     let curve = curves::sample(u, 0.0, top, SAMPLES);
+-    let m = marker("marker-hole-d", Vec2::new(d0.min(top), u(d0.min(top))), tone_of(Some(check)), format!("d = {d0:.0} mm, N_t,d / (A_net f_t,0,d) = {:.3}", check.utilization), Some(check.utilization), Some(check.id.clone()), leaf(c, "hole_d", "mm", 1.0));
++    let m = marker("marker-hole-d", Vec2::new(d0.min(top), u(d0.min(top))), tone_of(Some(check)), format!("d = {d0:.0} mm, N_t,d / (A_net f_t,0,d) = {}", ratio_text(check)), Some(check.utilization), Some(check.id.clone()), leaf(c, "hole_d", "mm", 1.0));
+     let series = vec![polyline("net-section", "N_t,d / (A_net f_t,0,d)", "N_t,d / (A_net f_t,0,d)", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "Utilisation 1", "Ausnutzung 1", (0.0, top), 1.0), vertical("hole-limit", &format!("d ≤ {} h (NCI)", t::hole_limit_ratio()), &format!("d ≤ {} h (NCI)", t::decimal_comma(t::hole_limit_ratio())), t::hole_limit_ratio() * h, 3.0)];
+     let twin = vec![column("Hole diameter d", "Lochdurchmesser d", "mm", xs(&curve)), column("Net-section utilisation", "Ausnutzung des Nettoquerschnitts", "1", ys(&curve))];
+     Some(diagram(c, "case-hole-net", ("Hole: net-section utilisation over the diameter", "Loch: Ausnutzung des Nettoquerschnitts über dem Durchmesser"), ("Tension utilisation of the net section A_net = b (h − n d) (EN 1995-1-1 5.2) over the hole diameter d with the hole limit of the NCI; the marker drags the diameter.", "Zugausnutzung des Nettoquerschnitts A_net = b (h − n d) (EN 1995-1-1 5.2) über dem Lochdurchmesser d mit der Lochgrenze des NCI; der Marker ändert den Durchmesser."), vec![length_axis("Hole diameter d", "Lochdurchmesser d", "mm", (0.0, top)), ratio_axis("Utilisation", "Ausnutzung", Some((0.0, 3.0)))], series, vec![m], twin))
+@@ -205,7 +209,7 @@
+     let u0 = check.utilization;
+     let hi = (1.2 * life / u0.clamp(0.3, 1.0)).max(1.5 * life);
+     let curve = curves::sample(|years| u0 * years / life, 0.0, hi, SAMPLES);
+-    let marker = Marker { id: "marker-life".into(), at: Vec2::new(life, u0), shape: MarkerShape::Diamond, tone: tone_of(Some(check)), label: loc(&format!("t_L = {life:.0} a, D = {u0:.3}"), &format!("t_L = {life:.0} a, D = {u0:.3}")), utilisation: Some(u0), bound_check: Some(check.id.clone()), binding: Some(binding(format!("members[id={}].bridgeTLYears", m.id), "a", Affine::IDENTITY, 1.0)) };
++    let marker = Marker { id: "marker-life".into(), at: Vec2::new(life, u0), shape: MarkerShape::Diamond, tone: tone_of(Some(check)), label: { let damage = ratio_text(check); loc(&format!("t_L = {life:.0} a, D = {damage}"), &format!("t_L = {life:.0} a, D = {damage}")) }, utilisation: Some(u0), bound_check: Some(check.id.clone()), binding: Some(binding(format!("members[id={}].bridgeTLYears", m.id), "a", Affine::IDENTITY, 1.0)) };
+     let series = vec![polyline("miner", "Miner sum D", "Miner-Summe D", curve.clone(), stroke(Tone::Warning, 2.0, Dash::Solid)), limit("limit", "D = 1", "D = 1", (0.0, hi), 1.0)];
+     Some(Diagram2d {
+         id: format!("fatigue:{}", m.id),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/📊️outcomes/🦀️.rs	2026-12-23 12:13:08
+@@ -2,6 +2,7 @@
+ 
+ use super::*;
+ use crate::kit::{base_id, entity_kind_of, is_drawn_family, Rows};
++use crate::scene::projection_kit::{compared_column, compared_text, ratio_words};
+ use std::collections::BTreeMap;
+ 
+ /// 📊️ The outcome diagram of every row (all rows, or the one named by `focus`) that owns applicable checks with a finite utilisation outside the drawn families.
+@@ -18,6 +19,7 @@
+         .filter_map(|(id, checks)| {
+             let spec = entity_kind_of(d, &id)?;
+             let worst = checks.iter().map(|c| c.utilization).fold(0.0, f64::max);
++            let worst_text = compared_text(checks.iter().copied(), worst, |u| format!("{u:.2}"));
+             let series: Vec<Series> = checks
+                 .iter()
+                 .enumerate()
+@@ -36,7 +38,7 @@
+                     at: Vec2::new(i as f64 + 1.0, c.utilization.max(0.0)),
+                     shape: MarkerShape::Diamond,
+                     tone: check_tone(Some(c)),
+-                    label: loc(&format!("{}: utilisation {:.2}", c.title.en, c.utilization), &format!("{}: Ausnutzung {:.2}", c.title.de, c.utilization)),
++                    label: { let (en, de) = ratio_words(c); loc(&format!("{}: {en}", c.title.en), &format!("{}: {de}", c.title.de)) },
+                     utilisation: Some(c.utilization.max(0.0)),
+                     bound_check: Some(c.id.clone()),
+                     binding: None,
+@@ -44,7 +46,7 @@
+                 .collect();
+             Some(Diagram2d {
+                 id: format!("check-outcomes:{id}"),
+-                title: loc(&format!("Check outcomes – {id}, worst utilisation {worst:.2}"), &format!("Nachweisergebnisse – {id}, größte Ausnutzung {worst:.2}")),
++                title: loc(&format!("Check outcomes – {id}, worst utilisation {worst_text}"), &format!("Nachweisergebnisse – {id}, größte Ausnutzung {worst_text}")),
+                 description: loc("Utilisation of every check of this row whose family has no dedicated diagram, as bars in check order against the limit at 1; the legend names each check.", "Ausnutzung jedes Nachweises dieser Zeile, dessen Familie kein eigenes Diagramm hat, als Balken in Nachweisreihenfolge gegen die Grenze 1; die Legende nennt jeden Nachweis."),
+                 axes: vec![axis("Check", "Nachweis", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, checks.len() as f64 + 1.0))), axis("Utilisation", "Ausnutzung", QuantityKind::Dimensionless, "1", AxisScale::Linear, Some((0.0, worst.max(1.0) * 1.1)))],
+                 series,
+@@ -52,7 +54,7 @@
+                 annotations: Vec::new(),
+                 focus: Some(EntityRef::new(spec.scene_kind, &id, format!("{}[id={id}]", spec.collection))),
+                 legend: true,
+-                table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())] },
++                table_twin: DataTable { columns: vec![column("Check", "Nachweis", "1", (1..=checks.len()).map(|i| i as f64).collect()), column("Utilisation", "Ausnutzung", "1", checks.iter().map(|c| c.utilization).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect() },
+             })
+         })
+         .collect()
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🔩️connection-diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🔩️connection-diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🔩️connection-diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🔩️connection-diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -4,6 +4,7 @@
+ use crate::checks::joints;
+ use crate::model::{AluminiumConnection, ConnectionKind};
+ use crate::scene::projection_kit::handle_kit::{field_binding, round};
++use crate::scene::projection_kit::{compared_column, ratio_words};
+ 
+ const HOLE_SEGMENTS: usize = 24;
+ const THROAT_MIN: f64 = 0.002;
+@@ -57,7 +58,7 @@
+         let at = |line: usize| positions[line];
+         let points: Vec<Vec2> = std::iter::once(Vec2::new(at(*first).0, 0.0)).chain(path.iter().map(|line| Vec2::new(at(*line).0, at(*line).1))).chain(std::iter::once(Vec2::new(at(*last).0, width))).collect();
+         let b_net = joints::net_width(across, d0, b.bolts_per_row, b.gauge, conn.hole_stagger);
+-        series.push(Series::Polyline { id: "net-path".into(), label: loc(&format!("Critical net-section path: b_net = {:.1} mm of b = {:.1} mm{}", b_net * 1e3, across * 1e3, net.map_or(String::new(), |c| format!(", utilisation {:.2}", c.utilization))), &format!("Maßgebender Nettoquerschnittspfad: b_net = {:.1} mm von b = {:.1} mm{}", b_net * 1e3, across * 1e3, net.map_or(String::new(), |c| format!(", Ausnutzung {:.2}", c.utilization)))), points, style: stroke(check_tone(net), 1.5, Dash::Dashed) });
++        series.push(Series::Polyline { id: "net-path".into(), label: loc(&format!("Critical net-section path: b_net = {:.1} mm of b = {:.1} mm{}", b_net * 1e3, across * 1e3, net.map_or(String::new(), |c| format!(", {}", ratio_words(c).0))), &format!("Maßgebender Nettoquerschnittspfad: b_net = {:.1} mm von b = {:.1} mm{}", b_net * 1e3, across * 1e3, net.map_or(String::new(), |c| format!(", {}", ratio_words(c).1)))), points, style: stroke(check_tone(net), 1.5, Dash::Dashed) });
+     }
+     let forces = crate::connections::fastener_forces(report, conn);
+     let capacity = shear.map(|c| c.limit.value).filter(|v| *v > 0.0);
+@@ -90,9 +91,10 @@
+             });
+         }
+         let spread = forces.as_ref().is_some_and(|(all, _)| all.iter().any(|g| (g.resultant() - peak).abs() > 1e-9 * peak));
++        let own = |check: &CheckResult, label: &str| check.rated_utilisation().map_or(String::new(), |ratio| format!(", {label} {:.2}", share.unwrap_or(ratio)));
+         let describe = |governing: &str, label: &str| match (mine, shear) {
+-            (Some((f, top)), Some(c)) => format!(": F_v,Ed = {:.2} kN{}, F_Rd = {:.2} kN, {label} {:.2}", f.resultant() / 1e3, if top && peak > 0.0 && spread { governing } else { "" }, c.limit.value / 1e3, share.unwrap_or(c.utilization)),
+-            (None, Some(c)) => format!(": F_v,Ed = {:.2} kN, F_Rd = {:.2} kN, {label} {:.2}", c.computed.value / 1e3, c.limit.value / 1e3, c.utilization),
++            (Some((f, top)), Some(c)) => format!(": F_v,Ed = {:.2} kN{}, F_Rd = {:.2} kN{}", f.resultant() / 1e3, if top && peak > 0.0 && spread { governing } else { "" }, c.limit.value / 1e3, own(c, label)),
++            (None, Some(c)) => format!(": F_v,Ed = {:.2} kN, F_Rd = {:.2} kN{}", c.computed.value / 1e3, c.limit.value / 1e3, own(c, label)),
+             _ => String::new(),
+         };
+         let (force, force_de) = (describe(" (governing)", "utilisation"), describe(" (maßgebend)", "Ausnutzung"));
+@@ -141,7 +143,7 @@
+         annotations: notes,
+         focus: connection_focus(conn),
+         legend: true,
+-        table_twin: DataTable { columns: vec![column("Bolt x", "Schraube x", "m", positions.iter().map(|p| p.0).collect()), column("Bolt y", "Schraube y", "m", positions.iter().map(|p| p.1).collect()), column("Shear force F_v,Ed", "Abscherkraft F_v,Ed", "kN", loads), column("Utilisation", "Ausnutzung", "1", utilisations)] },
++        table_twin: DataTable { columns: vec![column("Bolt x", "Schraube x", "m", positions.iter().map(|p| p.0).collect()), column("Bolt y", "Schraube y", "m", positions.iter().map(|p| p.1).collect()), column("Shear force F_v,Ed", "Abscherkraft F_v,Ed", "kN", loads), column("Utilisation", "Ausnutzung", "1", utilisations)].into_iter().chain(compared_column(positions.iter().map(|_| shear.is_some_and(|c| c.rated_utilisation().is_some())))).collect() },
+     })
+ }
+ 
+@@ -173,14 +175,14 @@
+         Series::Polyline { id: "haz-boundary".into(), label: loc("HAZ fusion boundary ρ_u,haz·f_u·(a/0.7)/(√3·γ_M2)", "WEZ-Schmelzgrenze ρ_u,haz·f_u·(a/0,7)/(√3·γ_M2)"), points: line(&haz), style: stroke(Tone::Warning, 2.5, Dash::Dashed) },
+         Series::Limit { id: "f-ed".into(), label: loc("Design force per length f_Ed", "Bemessungskraft je Länge f_Ed"), axis: AxisRef::Y, value: f_ed, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
+     ];
+-    let governing = check.utilization;
++    let (words_en, words_de) = ratio_words(check);
+     let marker = Marker {
+         id: "throat".into(),
+         at: Vec2::new(w.throat.clamp(THROAT_MIN, THROAT_MAX), (check.limit.value / 1e3).min(top)),
+         shape: MarkerShape::Diamond,
+         tone: check_tone(Some(check)),
+-        label: loc(&format!("a = {:.1} mm: f_Rd = {:.1} kN/m, f_Ed = {f_ed:.1} kN/m, utilisation {governing:.2}", w.throat * 1e3, check.limit.value / 1e3), &format!("a = {:.1} mm: f_Rd = {:.1} kN/m, f_Ed = {f_ed:.1} kN/m, Ausnutzung {governing:.2}", w.throat * 1e3, check.limit.value / 1e3)),
+-        utilisation: Some(governing),
++        label: loc(&format!("a = {:.1} mm: f_Rd = {:.1} kN/m, f_Ed = {f_ed:.1} kN/m, {words_en}", w.throat * 1e3, check.limit.value / 1e3), &format!("a = {:.1} mm: f_Rd = {:.1} kN/m, f_Ed = {f_ed:.1} kN/m, {words_de}", w.throat * 1e3, check.limit.value / 1e3)),
++        utilisation: check.rated_utilisation(),
+         bound_check: Some(check.id.clone()),
+         binding: Some(field_binding(format!("connections[id={}].welds.throat", conn.id), Affine::IDENTITY, "m", round(0.0005))),
+     };
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🥫️sheet-diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🥫️sheet-diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🥫️sheet-diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🥫️sheet-diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -100,7 +100,7 @@
+         at: Vec2::new(sheet.thickness.clamp(THICKNESS_MIN, top_t), nm.utilization.min(UTILISATION_CAP)),
+         shape: MarkerShape::Diamond,
+         tone: check_tone(Some(nm)),
+-        label: loc(&format!("t = {:.2} mm: N + M utilisation {:.2}", sheet.thickness * 1e3, nm.utilization), &format!("t = {:.2} mm: Ausnutzung N + M {:.2}", sheet.thickness * 1e3, nm.utilization)),
++        label: { let ratio = crate::scene::projection_kit::compared_text([nm], nm.utilization, |u| format!("{u:.2}")); loc(&format!("t = {:.2} mm: N + M utilisation {ratio}", sheet.thickness * 1e3), &format!("t = {:.2} mm: Ausnutzung N + M {ratio}", sheet.thickness * 1e3)) },
+         utilisation: Some(nm.utilization),
+         bound_check: Some(nm.id.clone()),
+         binding: Some(field_binding(format!("coldFormed[id={}].thickness", sheet.id), Affine::IDENTITY, "m", round(0.0005))),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🪶️en1999/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -671,7 +671,7 @@
+ 
+ /// 📈️ Every diagram of the document; with `focus` set to an entity id only the diagrams of that entity (and, for a member, those of its fatigue and fire details).
+ pub fn diagrams(document: &En1999Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(document, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1999, document.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(document, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1999, document.annex))
+ }
+ 
+ fn diagrams_unbased(document: &En1999Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/📈️diagrams/🦀️.rs	2026-12-23 12:13:08
+@@ -5,7 +5,7 @@
+ use super::scene::diagram_kit::{curves, spectra, Xy};
+ use super::scene::*;
+ use super::scene::projection_kit::diagram_parts::{column, stroke};
+-use super::scene::projection_kit::{check_with, loc};
++use super::scene::projection_kit::{check_with, compared_column, compared_text, loc};
+ use super::structure_views::check_tone;
+ use super::scene::projection_kit::diagram_parts;
+ use super::schema::{cracked_stiffness, part_1};
+@@ -36,7 +36,7 @@
+ 
+ /// 📈️ The diagrams of one projection for the focused entity id (default: the first building).
+ pub fn diagrams(d: &En1998Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+-    ::semio_s_plugin_norm_structural_scene::projection::with_basis(diagrams_unbased(d, report, focus), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1998, d.annex))
++    ::semio_s_plugin_norm_structural_scene::projection::with_basis(::semio_s_plugin_norm_structural_scene::projection_kit::with_rated_markers(diagrams_unbased(d, report, focus), report), &::semio_s_plugin_norm_structural_scene::projection::Basis::new(::semio_s_plugin_norm_compliance::NormFamilyId::En1998, d.annex))
+ }
+ 
+ fn diagrams_unbased(d: &En1998Snapshot, report: &CheckReport, focus: Option<&str>) -> Vec<Diagram2d> {
+@@ -93,7 +93,7 @@
+             let markers = checks
+                 .iter()
+                 .zip(&points)
+-                .map(|(c, at)| Marker { id: format!("check-{}", c.id), at: at.clone(), shape: MarkerShape::Square, tone: check_tone(Some(c)), label: loc(&format!("{}: {:.2}", c.title.en, c.utilization), &format!("{}: {:.2}", c.title.de, c.utilization)), utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
++                .map(|(c, at)| Marker { id: format!("check-{}", c.id), at: at.clone(), shape: MarkerShape::Square, tone: check_tone(Some(c)), label: { let ratio = compared_text([*c], c.utilization, |u| format!("{u:.2}")); loc(&format!("{}: {ratio}", c.title.en), &format!("{}: {ratio}", c.title.de)) }, utilisation: Some(c.utilization), bound_check: Some(c.id.clone()), binding: None })
+                 .collect();
+             let label = loc("Utilisation", "Ausnutzung");
+             let utilisation = if points.len() >= 2 {
+@@ -101,7 +101,7 @@
+             } else {
+                 Series::Scatter { id: "utilisation".into(), label, points: points.iter().map(|at| ScatterPoint { at: at.clone(), tone: Tone::Info, label: None }).collect() }
+             };
+-            let columns = vec![column("Check (report order)", "Nachweis (Berichtsreihenfolge)", "1", points.iter().map(|p| p.x).collect()), column("Utilisation", "Ausnutzung", "1", points.iter().map(|p| p.y).collect())];
++            let columns = vec![column("Check (report order)", "Nachweis (Berichtsreihenfolge)", "1", points.iter().map(|p| p.x).collect()), column("Utilisation", "Ausnutzung", "1", points.iter().map(|p| p.y).collect())].into_iter().chain(compared_column(checks.iter().map(|c| c.rated_utilisation().is_some()))).collect();
+             Some(Diagram2d {
+                 id: format!("{}-checks:{id}", collection.chars().flat_map(|c| if c.is_ascii_uppercase() { vec!['-', c.to_ascii_lowercase()] } else { vec![c] }).collect::<String>()),
+                 title: loc(&format!("Utilisation of the checks of {id}"), &format!("Ausnutzung der Nachweise von {id}")),
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 12:13:08
+@@ -1094,7 +1094,9 @@
+                     let binding = m.binding.as_ref().expect("binding");
+                     assert!(binding.path.contains(&format!("buildings[id={}].storeys[id=", building.id)) && (binding.path.ends_with(".driftXM") || binding.path.ends_with(".driftYM")), "{}", binding.path);
+                     let limit = building.storeys.iter().zip(&limits).find(|(s, _)| m.id.ends_with(&format!("-{}", s.id))).map_or(0.0, |(_, l)| *l);
+-                    near(m.at.x, m.utilisation.expect("utilisation") * limit * 1000.0, "drift is the utilisation times the limit");
++                    let check = m.bound_check.as_deref().and_then(|id| scene::projection_kit::check_with(&report, id)).expect("drift check");
++                    assert_eq!(m.utilisation, check.rated_utilisation(), "{}", m.id);
++                    near(m.at.x, check.utilization * limit * 1000.0, "drift is the utilisation times the limit");
+                 }
+             }
+         }
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-23 12:12:49
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🫨️en1998/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧱️horizontal-elements/🦀️.rs	2026-12-23 12:13:08
+@@ -260,7 +260,7 @@
+             Spec::new(EntityKind::Load, format!("{id}:moment"), path.clone(), Geometry::Load(LoadGlyph::Moment { at: centre.clone(), axis: if along_y { Vec3::X } else { Vec3::Y }, magnitude: Quantity::new(QuantityKind::Moment, m_ov), case: load_case("seismic-overturning") }), MaterialRole::Load { kind: LoadKind::Seismic }, loc(&format!("Overturning moment M_ov = {:.0} kN·m against M_stab = {:.0} kN·m", m_ov / 1000.0, m_stab / 1000.0), &format!("Kippmoment M_ov = {:.0} kN·m gegen M_stab = {:.0} kN·m", m_ov / 1000.0, m_stab / 1000.0)), LAYER_OVERTURNING),
+             &[centre.clone()],
+         );
+-        let text = format!("M_ov / M_stab = {:.2} (γ = {:.2})", check.utilization, norm::ndp_number(STABILISING_FACTOR, if input.document.annex == semio_s_plugin_norm_compliance::AnnexChoice::En { norm::AnnexChoice::En } else { norm::AnnexChoice::De }));
++        let text = format!("M_ov / M_stab = {} (γ = {:.2})", projection_kit::compared_text([check], check.utilization, |u| format!("{u:.2}")), norm::ndp_number(STABILISING_FACTOR, if input.document.annex == semio_s_plugin_norm_compliance::AnnexChoice::En { norm::AnnexChoice::En } else { norm::AnnexChoice::De }));
+         let at = v3(centre.x, centre.y, o.z + 0.8);
+         out.annotate(Annotation::Label { id: format!("{id}:label"), anchor: at.clone(), text: loc(&text, &text), tone: tone_of(&binding) }, &at);
+     }

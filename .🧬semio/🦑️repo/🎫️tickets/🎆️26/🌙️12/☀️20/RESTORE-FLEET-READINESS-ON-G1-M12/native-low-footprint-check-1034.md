@@ -1,0 +1,22 @@
+# Smallest managed Rust qualification check
+
+The smallest changed owner crate is `semio-framework-repo-fleet-readiness`; its real staged test `policy_check_tests::worker_policy_requires_every_unsigned_field` is in the existing ticket stage `🗑️generated/nq/tree/.../🚦️ready/📐️observation/🦀️.rs:328`. Run `20261227T103410883Z-15488-t5qmve`. Its actual Cargo manifest has direct dependencies `semio-framework-filesystem-workspace`, `serde` and `serde_json`; filesystem-workspace itself depends on the local `semio-framework-hash` crate. Run `20261227T103347634Z-13723-9tsuzk`. A filtered test still compiles and links this dependency closure and its test harness. No claim is made that any one of these crates is intrinsically too large, or that its cost can be inferred from its source length.
+
+At this check the MCP `capacity_status --summary` reported disk pressure **hard**, 10,258,513,920 free bytes, 1,006 MB memory headroom, 14 active grants and 6 waiting requests. The prior 3,584 MB Rust capability request was cancelled before a compiler ran, as recorded in `native-qualification-combined-0843.md`; it is not proof of the minimum memory needed for this particular crate. Cargo lane placement reserves a host disk floor and measured need (`⚡️caching/🦀️cargo/🗃️unit-cache/🧵️lane/🏊️pool/📍️placement/🟦️.ts:74–75`); no calculation here proves a safe lane with the hard disk floor. No new compiler request was queued.
+
+The supported `repo stage cargo` interface does accept the existing stage and `--store=isolated`, retaining the repository’s ingress, capacity, disk accounting and cancellation, and not writing the stage or live checkout. Its own argument documentation says the target must be a managed shared or isolated Cargo store and explicitly says never create a private target directory. It does **not** document a private Cargo target under the ticket. Therefore this request’s ticket-local-target constraint and the managed tool’s target-store contract cannot both be demonstrated by the available interface. The stage itself, source inputs and reports are ticket-local; the isolated managed store is a separate repository-managed resource. No environment override or direct compiler was used to evade either contract.
+
+Once an adequately funded managed isolated lane is available and the intended managed-store location is acceptable, a narrow check is:
+
+```text
+repo stage cargo <absolute-ticket>/🗑️generated/nq --store=isolated --configuration=prototype -- test -p semio-framework-repo-fleet-readiness --lib policy_check_tests::worker_policy_requires_every_unsigned_field
+```
+
+First revalidate the stage’s combined patch digest and all live base preimages using `prepare-native-qualification.py` and `stage-native-qualification.py` in their read-only verification modes, without regenerating the stage or applying the patch; inspect their actual flags before invoking them. Require an admissible capacity grant and disk-lane result with no override; cancel boundedly if it cannot admit. Retain the run ID, actual package/test count, exit code and compiler diagnostics inside the ticket, and verify disposal of its process. This tests the real observation validator only: it does not compile the fleet command, full native producer or supervisor, prove the schema attestation, establish frozen source-cut identity, or qualify an executable for deployment. Further full-chain tests remain required.
+
+No peer was contacted, no build was started, no cache cleanup or machine configuration changed, and no store/installation content was modified for this investigation.
+
+
+## Stage preparation precedes Cargo admission
+
+The current `stageCargoV1` calls `withStageOverlayV1` before entering `stageCargoIngressV1` (read `20261227T104452048Z-57051-2s3sli`). The overlay function obtains its lock, writes a sync manifest, synchronizes or builds the overlay, and records the cursor before invoking the Cargo body. Cold or invalid-journal paths can select a full sync (read `20261227T104457465Z-57378-6zuebz`). A downstream Cargo reservation therefore cannot be used as evidence that submitting the stage operation has no pre-admission disk footprint. The generic capacity-run interface documents memory and CPU, with no explicit disk reservation for this overlay. With transfer on a peer unqualified and local pressure hard, the stage operation was not submitted. All eleven pinned local preimages still matched in `20261227T103551489Z-22013-hyxerp`.

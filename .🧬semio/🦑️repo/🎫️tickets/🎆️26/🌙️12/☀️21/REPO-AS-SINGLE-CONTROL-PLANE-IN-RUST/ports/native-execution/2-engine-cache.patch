@@ -1,0 +1,2444 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -926,6 +926,7 @@
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧩️units/📋️plan/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧭️invocation/🗓️schedule/🔑️identity/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧮️task-model/📦️packages/🦀️rust",
++    "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️native-tools/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧰️tool-setup/📋️report/📦️packages/🦀️rust",
+     "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🧹️cache-gc/📋️status/⌨️command/📦️packages/🦀️rust",
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/⚖️decision/🦀️.rs
+@@ -0,0 +1,73 @@
++//! ⚖️ Whether a task replays from the cache, as `buildCacheDecisionV1` decides it.
++//!
++//! @see ../../../🧮️task-model/🟦️.ts
++//! @see ../../../🏃️execution/🧬️schema/💾️cache.json
++
++use crate::Task;
++use serde_json::Value;
++use std::sync::LazyLock;
++
++static CLASSES: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../🏃️execution/🧬️schema/💾️cache.json")).expect("cache class schema"));
++static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("../../../📖️texts/🔣️.json")).expect("build texts"));
++
++/// 🏷️ Whether a task replays, and why not.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Decision {
++    pub cache: bool,
++    pub reason: Option<&'static str>,
++}
++
++/// ⚖️ Fails closed: only a deterministic class or an explicit `cache: true` with declared outputs replays, and a pure ordering task always does.
++pub fn decide(task: &Task, skip: bool) -> Result<Decision, String> {
++    let definition = &task.definition;
++    let class = match definition.pointer("/metadata/semio/cache") {
++        Some(row) => Some(class_of(row).ok_or_else(|| refusal("task-model.closed-repository-cache-decision-required", &task.id, ""))?),
++        None => None,
++    };
++    let forbidden = class.filter(|class| *class != "deterministic");
++    let noop = definition["execution"]["kind"] == "noop";
++    let declared = definition["cache"].as_bool();
++    if let Some(class) = forbidden.filter(|_| !noop && declared == Some(true)) {
++        return Err(refusal("task-model.conflicting-cache-declaration-declares-cache-with-class", &task.id, class));
++    }
++    let uncached = |reason| Ok(Decision { cache: false, reason: Some(reason) });
++    if truthy(&definition["continuous"]) {
++        uncached("continuous")
++    } else if skip {
++        uncached("skipped")
++    } else if noop {
++        Ok(Decision { cache: true, reason: None })
++    } else if let Some(class) = forbidden {
++        uncached(class)
++    } else if declared == Some(false) {
++        uncached("declared")
++    } else if declared != Some(true) && class != Some("deterministic") {
++        uncached("undeclared")
++    } else if !definition["outputs"].is_array() {
++        uncached("unbounded")
++    } else {
++        Ok(Decision { cache: true, reason: None })
++    }
++}
++
++fn class_of(row: &Value) -> Option<&'static str> {
++    let row = row.as_object().filter(|row| row.len() == 3 && row.get("version").and_then(Value::as_f64) == Some(1.0))?;
++    let named = row.get("class")?;
++    let definition = CLASSES["definitions"].as_object()?.values().find(|definition| definition["properties"]["class"]["const"] == *named)?;
++    definition["properties"]["reason"]["enum"].as_array()?.contains(row.get("reason")?).then(|| definition["properties"]["class"]["const"].as_str())?
++}
++
++fn truthy(value: &Value) -> bool {
++    match value {
++        Value::Null => false,
++        Value::Bool(value) => *value,
++        Value::Number(value) => value.as_f64() != Some(0.0),
++        Value::String(value) => !value.is_empty(),
++        Value::Array(_) | Value::Object(_) => true,
++    }
++}
++
++fn refusal(code: &str, id: &str, class: &str) -> String {
++    let say = |language: &str| TEXTS["messages"][code][language].as_str().expect("build text").replace("{id}", id).replace("{klass}", class);
++    format!("{}\n{}", say("en"), say("de"))
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📥️cache-inputs/🗂️files/🦀️.rs
+@@ -0,0 +1,231 @@
++//! 🗂️ The files of a key: which inventory paths the input patterns choose, and what they contain.
++//!
++//! @see ../../🏁️scheduler/🟦️.ts
++//! @see ../../🟦️.ts
++
++use crate::key::canonical;
++use crate::{Failure, Stop, Task, check, invalid, order};
++use semio_framework_hash::{Sha256, hex_lower};
++use semio_framework_repo_workspace::Pattern;
++use serde_json::Value;
++use std::collections::HashSet;
++use std::fs::File;
++use std::io::Read;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicUsize, Ordering};
++
++const MAXIMUM_READERS: usize = 4;
++const CHUNK_BYTES: usize = 64 * 1024;
++const MAXIMUM_EXPANSIONS: usize = 1024;
++
++/// 📥️ One expanded declared input of a task.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Input {
++    File { pattern: String, exclude: bool },
++    Environment(String),
++    Runtime(String),
++    External(Vec<String>),
++    DependencyOutputs,
++    Unsupported(String),
++}
++
++/// 📤️ The declared outputs of a task as workspace-relative patterns; `unfilled` holds the declared texts with an option the resolved execution does not give.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Outputs {
++    pub patterns: Vec<String>,
++    pub unfilled: Vec<String>,
++}
++
++/// 📤️ The declared outputs of a task with every placeholder filled.
++pub fn output_patterns(task: &Task) -> Outputs {
++    let root = if task.root == "." { "" } else { &task.root };
++    let fill = |pattern: &str| {
++        let filled = pattern.replace("{projectRoot}", root).replace("{projectName}", &task.project).replace("{workspaceRoot}/", "").replace("{workspaceRoot}", "");
++        filled.strip_prefix("./").unwrap_or(&filled).trim_start_matches('/').to_owned()
++    };
++    let mut outputs = Outputs { patterns: Vec::new(), unfilled: Vec::new() };
++    for declared in task.definition["outputs"].as_array().into_iter().flatten().filter_map(Value::as_str) {
++        match fill_options(declared, &task.definition["execution"]) {
++            Some(pattern) => outputs.patterns.push(fill(&pattern)),
++            None => outputs.unfilled.push(declared.to_owned()),
++        }
++    }
++    outputs
++}
++
++/// 🔑️ The `outputs` part of the key: the declared list with only `{options.*}` filled.
++pub fn key_outputs(task: &Task) -> Value {
++    let execution = &task.definition["execution"];
++    let declared = task.definition["outputs"].as_array().into_iter().flatten();
++    Value::Array(declared.map(|output| output.as_str().and_then(|text| fill_options(text, execution)).map_or_else(|| output.clone(), Value::String)).collect())
++}
++
++/// 🧩️ Fills `{options.<path>}` from the resolved execution, never from the environment of the caller; `None` when a path gives no text, number or boolean.
++/// @see ../../../📤️arguments/🧩️interpolation/🟦️.ts
++fn fill_options(pattern: &str, execution: &Value) -> Option<String> {
++    const OPENING: &str = "{options.";
++    let mut filled = String::with_capacity(pattern.len());
++    let mut rest = pattern;
++    while let Some(at) = rest.find(OPENING) {
++        let after = &rest[at + OPENING.len()..];
++        let Some(end) = after.find('}').filter(|end| *end > 0) else {
++            filled.push_str(&rest[..at + OPENING.len()]);
++            rest = after;
++            continue;
++        };
++        let value = after[..end].split('.').try_fold(execution, |value, part| value.get(part).or_else(|| value.get(part.parse::<usize>().ok().filter(|index| index.to_string() == part)?)))?;
++        filled.push_str(&rest[..at]);
++        match value {
++            Value::String(text) => filled.push_str(text),
++            Value::Number(_) | Value::Bool(_) => filled.push_str(&canonical(value)),
++            _ => return None,
++        }
++        rest = &after[end + 1..];
++    }
++    filled.push_str(rest);
++    Some(filled)
++}
++
++/// 📚️ The inventory paths that match an include pattern and no exclude pattern. The inventory is sorted by UTF-16 code units, and so is the answer.
++pub fn select(inventory: &[String], include: &[String], exclude: &[String], stop: Stop<'_>) -> Result<Vec<String>, Failure> {
++    let excluded = exclude.iter().map(|pattern| compile(pattern)).collect::<Result<Vec<_>, _>>()?;
++    let lower = |value: &str| inventory.partition_point(|path| order(path, value).is_lt());
++    let mut chosen = HashSet::new();
++    for pattern in include {
++        check(stop)?;
++        let Some(wildcard) = pattern.find(['?', '*', '{', '[', '(']) else {
++            chosen.extend(inventory.get(lower(pattern)).filter(|path| *path == pattern));
++            continue;
++        };
++        let compiled = compile(pattern)?;
++        let prefix = &pattern[..pattern[..wildcard].rfind('/').map_or(0, |at| at + 1)];
++        for path in inventory[lower(prefix)..].iter().take_while(|path| path.starts_with(prefix)) {
++            check(stop)?;
++            if compiled.matches_repository_path(path) {
++                chosen.insert(path);
++            }
++        }
++    }
++    let mut files = Vec::with_capacity(chosen.len());
++    for path in chosen {
++        check(stop)?;
++        if !excluded.iter().any(|pattern| pattern.matches_repository_path(path)) {
++            files.push(path.clone());
++        }
++    }
++    files.sort_unstable_by(|left, right| order(left, right));
++    Ok(files)
++}
++
++/// 🔏️ The SHA-256 of each file, in the order given.
++pub fn digests(root: &Path, files: &[String], stop: Stop<'_>) -> Result<Vec<String>, Failure> {
++    let next = AtomicUsize::new(0);
++    let readers = std::thread::available_parallelism().map_or(1, usize::from).min(MAXIMUM_READERS).min(files.len());
++    let mut rows = std::thread::scope(|scope| {
++        let handles: Vec<_> = (0..readers)
++            .map(|_| {
++                scope.spawn(|| {
++                    let mut rows = Vec::new();
++                    loop {
++                        let index = next.fetch_add(1, Ordering::Relaxed);
++                        let Some(file) = files.get(index) else { break };
++                        let row = file_digest(&join(root, file), stop);
++                        let failed = row.is_err();
++                        rows.push((index, row));
++                        if failed {
++                            break;
++                        }
++                    }
++                    rows
++                })
++            })
++            .collect();
++        handles.into_iter().flat_map(|handle| handle.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect::<Vec<_>>()
++    });
++    rows.sort_unstable_by_key(|row| row.0);
++    rows.into_iter().map(|row| row.1).collect()
++}
++
++pub(crate) fn join(root: &Path, path: &str) -> PathBuf {
++    path.split('/').fold(root.to_path_buf(), |joined, part| joined.join(part))
++}
++
++pub(crate) fn file_digest(path: &Path, stop: Stop<'_>) -> Result<String, Failure> {
++    let mut file = File::open(path).map_err(Failure::io(path))?;
++    let mut hash = Sha256::new();
++    let mut chunk = vec![0; CHUNK_BYTES];
++    loop {
++        check(stop)?;
++        match file.read(&mut chunk) {
++            Ok(0) => return Ok(hex_lower(&hash.finalize())),
++            Ok(count) => hash.update(&chunk[..count]),
++            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => {}
++            Err(error) => return Err(Failure::io(path)(error)),
++        }
++    }
++}
++
++/// 🃏️ Compiles a glob with the meaning it has in the glob of the TypeScript engine; syntax that cannot mean the same is refused, so it never yields another key.
++pub(crate) fn compile(pattern: &str) -> Result<Pattern, Failure> {
++    translate(pattern).and_then(|translated| Pattern::compile(&translated).ok()).ok_or_else(|| invalid("unsupportedPattern", pattern))
++}
++
++/// 🔁️ Spells a glob for the workspace matcher: `**` spans folders only when it starts a segment or a choice and a `/` or the end follows, a group without a comma is its content, and a negated class never takes a `/`.
++fn translate(pattern: &str) -> Option<String> {
++    if pattern.starts_with('!') || pattern.contains(['\\', '\0']) || pattern.split('/').any(|part| matches!(part, "" | "." | "..")) {
++        return None;
++    }
++    let letters: Vec<char> = pattern.chars().collect();
++    let mut translated = String::with_capacity(pattern.len());
++    let mut groups: Vec<(usize, usize)> = Vec::new();
++    let mut expansions = 1_usize;
++    let mut at = 0;
++    while at < letters.len() {
++        match letters[at] {
++            '*' => {
++                let run = letters[at..].iter().take_while(|letter| **letter == '*').count();
++                let starts = at == 0 || matches!(letters[at - 1], '/' | '{' | ',');
++                let ends = letters.get(at + run).is_none_or(|letter| *letter == '/');
++                translated.push_str(if run == 2 && starts && ends { "**" } else { "*" });
++                at += run;
++                continue;
++            }
++            '[' => {
++                let end = at + 1 + letters[at + 1..].iter().position(|letter| *letter == ']')?;
++                let body = &letters[at + 1..end];
++                let negated = matches!(body.first(), Some('!' | '^'));
++                let members = &body[usize::from(negated)..];
++                if members.is_empty() || members.iter().any(|member| !member.is_ascii() || "/[{},".contains(*member)) || negated && (members.first() == Some(&'-') || members.last() == Some(&'-')) {
++                    return None;
++                }
++                translated.push_str(if negated { "[^" } else { "[" });
++                translated.extend(members);
++                translated.push_str(if negated { "/]" } else { "]" });
++                at = end;
++            }
++            ']' => return None,
++            '{' => {
++                groups.push((translated.len(), 1));
++                translated.push('{');
++            }
++            ',' => {
++                if let Some((_, choices)) = groups.last_mut() {
++                    *choices += 1;
++                }
++                translated.push(',');
++            }
++            '}' => {
++                let (open, choices) = groups.pop()?;
++                if choices == 1 {
++                    translated.remove(open);
++                } else {
++                    translated.push('}');
++                    expansions = expansions.saturating_mul(choices);
++                }
++            }
++            letter => translated.push(letter),
++        }
++        at += 1;
++    }
++    (groups.is_empty() && expansions <= MAXIMUM_EXPANSIONS).then_some(translated)
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🔑️action-key/🧮️digest/🦀️.rs
+@@ -0,0 +1,157 @@
++//! 🔐️ The action key and the output digest, byte for byte as the TypeScript engine writes them.
++//!
++//! @see ../../🟦️.ts
++
++use crate::{FileKind, OutputFile, order};
++use semio_framework_hash::{Sha256, hex_lower};
++use serde_json::{Value, json};
++
++/// 📋️ The observed inputs to one cache key.
++#[derive(Clone, Debug)]
++pub struct Parts<'a> {
++    pub task: &'a str,
++    pub execution: &'a Value,
++    pub args: &'a [String],
++    pub outputs: &'a Value,
++    pub files: Vec<(String, String)>,
++    pub environment: Vec<(String, String)>,
++    pub dependencies: Vec<(String, String)>,
++}
++
++/// 🔤️ JSON with object keys sorted by UTF-16 code units and strings and numbers as `JSON.stringify` writes them.
++pub fn canonical(value: &Value) -> String {
++    let mut text = String::new();
++    write(value, &mut text);
++    text
++}
++
++fn write(value: &Value, text: &mut String) {
++    match value {
++        Value::Null => text.push_str("null"),
++        Value::Bool(value) => text.push_str(if *value { "true" } else { "false" }),
++        Value::Number(value) => text.push_str(&number(value.as_f64().unwrap_or(f64::NAN))),
++        Value::String(value) => text.push_str(&quoted(value)),
++        Value::Array(items) => {
++            text.push('[');
++            for (index, item) in items.iter().enumerate() {
++                if index > 0 {
++                    text.push(',');
++                }
++                write(item, text);
++            }
++            text.push(']');
++        }
++        Value::Object(fields) => {
++            let mut names: Vec<_> = fields.keys().collect();
++            names.sort_unstable_by(|left, right| order(left, right));
++            text.push('{');
++            for (index, name) in names.into_iter().enumerate() {
++                if index > 0 {
++                    text.push(',');
++                }
++                text.push_str(&quoted(name));
++                text.push(':');
++                write(&fields[name], text);
++            }
++            text.push('}');
++        }
++    }
++}
++
++fn quoted(value: &str) -> String {
++    serde_json::to_string(value).expect("a string is JSON")
++}
++
++/// 🔢️ `Number.prototype.toString` of a double, `null` for what JSON cannot hold.
++/// @see https://tc39.es/ecma262/#sec-numeric-types-number-tostring
++fn number(value: f64) -> String {
++    if !value.is_finite() {
++        return "null".to_owned();
++    }
++    if value == 0.0 {
++        return "0".to_owned();
++    }
++    let scientific = format!("{:e}", value.abs());
++    let (mantissa, exponent) = scientific.split_once('e').expect("scientific notation");
++    let digits: String = mantissa.chars().filter(char::is_ascii_digit).collect();
++    let count = digits.len() as i32;
++    let point = exponent.parse::<i32>().expect("decimal exponent") + 1;
++    let sign = if value < 0.0 { "-" } else { "" };
++    let body = if count <= point && point <= 21 {
++        format!("{digits}{}", "0".repeat((point - count) as usize))
++    } else if 0 < point && point <= 21 {
++        format!("{}.{}", &digits[..point as usize], &digits[point as usize..])
++    } else if -6 < point && point <= 0 {
++        format!("0.{}{digits}", "0".repeat((-point) as usize))
++    } else {
++        let fraction = if count > 1 { format!(".{}", &digits[1..]) } else { String::new() };
++        format!("{}{fraction}e{:+}", &digits[..1], point - 1)
++    };
++    format!("{sign}{body}")
++}
++
++/// 🔐️ The action key of a task: identity, resolved execution, forwarded arguments, declared outputs, input contents, environment inputs and dependency output digests.
++pub fn action_key(mut parts: Parts<'_>) -> String {
++    let mut hash = Sha256::new();
++    hash.update(br#"{"args":["#);
++    for (index, argument) in parts.args.iter().enumerate() {
++        if index > 0 {
++            hash.update(b",");
++        }
++        hash.update(quoted(argument).as_bytes());
++    }
++    hash.update(br#"],"dependencies":"#);
++    rows(&mut hash, &mut parts.dependencies);
++    hash.update(br#","environment":"#);
++    rows(&mut hash, &mut parts.environment);
++    hash.update(br#","execution":"#);
++    hash.update(canonical(parts.execution).as_bytes());
++    hash.update(br#","files":"#);
++    rows(&mut hash, &mut parts.files);
++    hash.update(br#","outputs":"#);
++    hash.update(canonical(parts.outputs).as_bytes());
++    hash.update(br#","task":"#);
++    hash.update(quoted(parts.task).as_bytes());
++    hash.update(br#","v":1}"#);
++    hex_lower(&hash.finalize())
++}
++
++fn rows(hash: &mut Sha256, rows: &mut [(String, String)]) {
++    rows.sort_by(|left, right| order(&left.0, &right.0).then_with(|| order(&left.1, &right.1)));
++    hash.update(b"[");
++    for (index, row) in rows.iter().enumerate() {
++        if index > 0 {
++            hash.update(b",");
++        }
++        hash.update(format!("[{},{}]", quoted(&row.0), quoted(&row.1)).as_bytes());
++    }
++    hash.update(b"]");
++}
++
++/// 🔑️ The digest of a set of outputs: path, kind, executable bit and content, never timestamps or full modes.
++pub fn outputs_digest(files: &[OutputFile]) -> String {
++    let mut ordered: Vec<_> = files.iter().collect();
++    ordered.sort_by(|left, right| order(&left.path, &right.path));
++    let mut hash = Sha256::new();
++    hash.update(b"[");
++    for (index, file) in ordered.into_iter().enumerate() {
++        if index > 0 {
++            hash.update(b",");
++        }
++        let kind = match file.kind {
++            FileKind::File => "file",
++            FileKind::Directory => "directory",
++            FileKind::Symlink => "symlink",
++        };
++        let mut row = json!({"path": file.path, "kind": kind, "x": file.mode & 0o111 != 0});
++        if let Some(sha) = &file.sha256 {
++            row["sha"] = json!(sha);
++        }
++        if let Some(link) = &file.link {
++            row["link"] = json!(link);
++        }
++        hash.update(canonical(&row).as_bytes());
++    }
++    hash.update(b"]");
++    hex_lower(&hash.finalize())
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📜️log/🦀️.rs
+@@ -0,0 +1,103 @@
++//! 📜️ The stored terminal output of one cached task.
++//!
++//! @see 🟦️.ts
++//! @see 🔣️.json
++
++use semio_framework_hash::sha256_hex;
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++use std::collections::VecDeque;
++use std::sync::LazyLock;
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🔣️.json")).expect("log schema"));
++
++fn limit(name: &str) -> usize {
++    SCHEMA["definitions"]["Policy"]["const"][name].as_u64().expect("log limit") as usize
++}
++
++pub(crate) fn word(name: &str) -> &'static str {
++    SCHEMA["definitions"]["Policy"]["const"][name].as_str().expect("log word")
++}
++
++pub(crate) fn maximum_envelope_bytes() -> usize {
++    limit("maximumEnvelopeBytes")
++}
++
++/// 🧲️ Collects the output of one task and keeps only its newest bytes.
++#[derive(Debug)]
++pub struct Buffer {
++    chunks: VecDeque<String>,
++    size: usize,
++    maximum: usize,
++    truncated: bool,
++}
++
++impl Default for Buffer {
++    fn default() -> Self {
++        Self::new(limit("maximumBytes"))
++    }
++}
++
++impl Buffer {
++    /// 🧺️ A buffer that keeps at most `maximum` bytes.
++    pub fn new(maximum: usize) -> Self {
++        Self { chunks: VecDeque::new(), size: 0, maximum, truncated: false }
++    }
++
++    /// ➕️ Appends a piece of output.
++    pub fn add(&mut self, chunk: &str) {
++        if chunk.is_empty() {
++            return;
++        }
++        self.size += chunk.len();
++        self.chunks.push_back(chunk.to_owned());
++        while self.size > self.maximum && self.chunks.len() > 1 {
++            self.size -= self.chunks.pop_front().map_or(0, |first| first.len());
++            self.truncated = true;
++        }
++        if self.size > self.maximum {
++            if let Some(last) = self.chunks.front_mut() {
++                let mut start = last.len() - self.maximum;
++                while !last.is_char_boundary(start) {
++                    start += 1;
++                }
++                last.drain(..start);
++                self.size = last.len();
++                self.truncated = true;
++            }
++        }
++    }
++
++    /// 📖️ The kept output, led by a line that says when earlier output was dropped.
++    pub fn text(&self) -> String {
++        let mut text = if self.truncated { word("truncated").to_owned() } else { String::new() };
++        self.chunks.iter().for_each(|chunk| text.push_str(chunk));
++        text
++    }
++}
++
++#[derive(Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Envelope {
++    version: Value,
++    key: String,
++    sha256: String,
++    text: String,
++}
++
++/// 📨️ Wraps the output of an action key with its digest.
++pub fn encode(key: &str, text: &str) -> String {
++    let envelope = Envelope { version: Value::from(1), key: key.to_owned(), sha256: sha256_hex(text.as_bytes()), text: text.to_owned() };
++    serde_json::to_string(&envelope).expect("an envelope is JSON")
++}
++
++/// 📬️ Reads a stored log of an action key; anything damaged, foreign or oversized is no log.
++pub fn decode(key: &str, envelope: &str) -> Option<String> {
++    if envelope.encode_utf16().count() > maximum_envelope_bytes() {
++        return None;
++    }
++    let value: Value = serde_json::from_str(envelope).ok()?;
++    let found = value.is_object().then(|| Envelope::deserialize(value).ok())??;
++    let sound = found.version.as_f64() == Some(1.0) && found.key == key && !found.text.is_empty() && sha256_hex(found.text.as_bytes()) == found.sha256;
++    sound.then_some(found.text)
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🦀️.rs
+@@ -0,0 +1,935 @@
++//! 🗄️ The content-addressed action cache shared with the TypeScript engine: blobs by digest, entries by action key, one lock per key. Every write is a temporary file renamed into place, so a reader never sees a partial one.
++//!
++//! @see 🟦️.ts
++//! @see 🔣️.json
++
++use crate::inputs::{compile, file_digest, join};
++use crate::key::outputs_digest;
++use crate::log;
++use crate::{Entry, Failure, FileKind, OutputFile, Stop, check, invalid, is_sha256, order, policy, sentence};
++use semio_framework_hash::sha256_hex;
++use semio_framework_repo_workspace::Pattern;
++use serde::{Deserialize, Serialize};
++use serde_json::Value;
++use std::collections::{HashMap, HashSet};
++use std::fs::{self, File, FileTimes, Metadata, OpenOptions};
++use std::io::{ErrorKind, Read, Write};
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
++use std::sync::{Mutex, OnceLock, PoisonError, mpsc};
++use std::time::{Duration, SystemTime, UNIX_EPOCH};
++
++static IDENTITY: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| serde_json::from_str(include_str!("../../../../../../../../🔨️modules/🏃️process/🔖️identity/🧬️schema/🔣️.json")).expect("process identity schema"));
++
++/// ⏱️ The lock timing of a store; the default is the engine policy.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub struct Timing {
++    pub stale: Duration,
++    pub heartbeat: Duration,
++    pub poll: Duration,
++}
++
++impl Default for Timing {
++    fn default() -> Self {
++        let of = |name| Duration::from_millis(policy(name));
++        Self { stale: of("lockStaleMilliseconds"), heartbeat: of("lockHeartbeatMilliseconds"), poll: of("lockPollMilliseconds") }
++    }
++}
++
++/// ♻️ What a restore did: the outputs are those of the entry, or the workspace was not touched because a blob is missing or damaged, or because an output is a link, in the workspace or in the entry.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Restored {
++    Done,
++    Missing { path: String },
++    Linked { path: String },
++}
++
++/// ✍️ Which kind of file is about to be put in place.
++#[derive(Clone, Copy, Debug, PartialEq, Eq)]
++pub(crate) enum Step {
++    Blob,
++    Log,
++    Entry,
++    Swap,
++    Lock,
++}
++
++/// 🔌️ Asked before a written file or a staged output is renamed into place and before a lock is taken, so a test can fail or time each of them.
++pub(crate) type Fault = Box<dyn Fn(Step) -> std::io::Result<()> + Send + Sync>;
++
++/// 🗄️ One store directory.
++pub struct Store {
++    directory: PathBuf,
++    timing: Timing,
++    pub(crate) fault: Fault,
++}
++
++#[derive(Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++struct Stored<F> {
++    version: serde_json::Number,
++    key: String,
++    task: String,
++    files: F,
++    digest: String,
++}
++
++#[derive(Serialize)]
++struct Token<'a> {
++    pid: u32,
++    #[serde(rename = "startMs")]
++    start_ms: u64,
++    nonce: &'a str,
++    at: u64,
++}
++
++impl Store {
++    /// 🧰️ Opens the store of a directory; nothing is created until something is written.
++    pub fn new(directory: PathBuf, timing: Timing) -> Self {
++        Self { directory, timing, fault: Box::new(|_| Ok(())) }
++    }
++
++    fn keyed(&self, area: &str, key: &str, suffix: &str) -> Result<PathBuf, Failure> {
++        if !is_sha256(key) {
++            return Err(invalid("invalidKey", key));
++        }
++        Ok(self.directory.join(area).join(&key[..2]).join(format!("{key}{suffix}")))
++    }
++
++    fn place(&self, step: Step, target: &Path, write: impl FnOnce(&Path) -> Result<(), Failure>) -> Result<(), Failure> {
++        let staging = self.directory.join("tmp");
++        fs::create_dir_all(&staging).map_err(Failure::io(&staging))?;
++        let temporary = staging.join(unique());
++        let placed = write(&temporary).and_then(|()| {
++            (self.fault)(step).map_err(Failure::io(target))?;
++            if let Some(parent) = target.parent() {
++                fs::create_dir_all(parent).map_err(Failure::io(parent))?;
++            }
++            match fs::rename(&temporary, target) {
++                Err(_) if step == Step::Blob && target.is_file() => Ok(()),
++                renamed => renamed.map_err(Failure::io(target)),
++            }
++        });
++        let _ = discard(&temporary);
++        placed
++    }
++
++    /// 📝️ Publishes an entry atomically. Blobs come first, then the log, then this, so an entry that can be read is complete.
++    pub fn publish(&self, entry: &Entry) -> Result<(), Failure> {
++        let target = self.keyed("ac", &entry.key, ".json")?;
++        let stored = Stored { version: 1.into(), key: entry.key.clone(), task: entry.task.clone(), files: &entry.files, digest: entry.digest.clone() };
++        let text = serde_json::to_string(&stored).expect("an entry is JSON");
++        self.place(Step::Entry, &target, |temporary| fs::write(temporary, text).map_err(Failure::io(temporary)))
++    }
++
++    /// 🖨️ Keeps the terminal output of an action key among the blobs; no output keeps no log.
++    pub fn publish_log(&self, key: &str, text: &str) -> Result<(), Failure> {
++        let target = self.keyed("cas", key, log::word("suffix"))?;
++        if text.is_empty() {
++            return match fs::remove_file(&target) {
++                Err(error) if error.kind() != ErrorKind::NotFound => Err(Failure::io(&target)(error)),
++                _ => Ok(()),
++            };
++        }
++        let envelope = log::encode(key, text);
++        self.place(Step::Log, &target, |temporary| fs::write(temporary, envelope).map_err(Failure::io(temporary)))
++    }
++
++    /// 📖️ The terminal output of an action key; a missing or damaged log is none.
++    pub fn read_log(&self, key: &str) -> Option<String> {
++        let path = self.keyed("cas", key, log::word("suffix")).ok()?;
++        let facts = fs::symlink_metadata(&path).ok().filter(|facts| facts.is_file() && facts.len() <= log::maximum_envelope_bytes() as u64)?;
++        let mut envelope = String::with_capacity(facts.len() as usize);
++        File::open(&path).ok()?.take(facts.len()).read_to_string(&mut envelope).ok()?;
++        log::decode(key, &envelope)
++    }
++
++    /// 🔎️ The entry of a key when it is a plain bounded file in the strict form, names its own key and digest, is accepted and has all its blobs; anything else is a miss.
++    pub fn lookup(&self, key: &str, accepts: &dyn Fn(&Entry) -> bool, stop: Stop<'_>) -> Result<Option<Entry>, Failure> {
++        check(stop)?;
++        let Ok(path) = self.keyed("ac", key, ".json") else { return Ok(None) };
++        let found = read_single(&path, policy("maximumEntryBytes")).and_then(|text| parse(&text)).filter(|entry| {
++            entry.key == key
++                && outputs_digest(&entry.files) == entry.digest
++                && accepts(entry)
++                && entry.files.iter().filter(|file| file.kind == FileKind::File).all(|file| file.sha256.as_deref().and_then(|sha| self.keyed("cas", sha, "").ok()).is_some_and(|blob| blob.is_file()))
++        });
++        check(stop)?;
++        if found.is_some() {
++            touch(&path);
++        }
++        Ok(found)
++    }
++
++    /// 📸️ The outputs a task declared, read from the workspace; with `copy` the file contents also enter the blob store. Declared literal outputs that are absent are returned beside the entry.
++    pub fn capture(&self, workspace: &Path, task: &str, key: &str, patterns: &[String], copy: bool, stop: Stop<'_>) -> Result<(Entry, Vec<String>), Failure> {
++        let (roots, missing) = places(workspace, patterns, true, stop)?;
++        let entry = self.observe(workspace, task, key, &outermost(&roots), copy, stop)?;
++        Ok((entry, missing))
++    }
++
++    /// 🔗️ The output places that are links themselves; a run that leaves one is not stored.
++    pub fn links(&self, workspace: &Path, patterns: &[String], stop: Stop<'_>) -> Result<Vec<String>, Failure> {
++        let (mut roots, _) = places(workspace, patterns, true, stop)?;
++        roots.retain(|path| is_link(&join(workspace, path)));
++        roots.dedup();
++        Ok(roots)
++    }
++
++    fn observe(&self, workspace: &Path, task: &str, key: &str, roots: &[&str], copy: bool, stop: Stop<'_>) -> Result<Entry, Failure> {
++        let maximum = policy("maximumOutputFiles") as usize;
++        let mut files = Vec::new();
++        let mut pending: Vec<String> = roots.iter().map(|root| (*root).to_owned()).collect();
++        while let Some(path) = pending.pop() {
++            check(stop)?;
++            if files.len() > maximum {
++                return Err(invalid("outputCount", &path));
++            }
++            let source = join(workspace, &path);
++            let facts = fs::symlink_metadata(&source).map_err(Failure::io(&source))?;
++            let mode = mode_of(&facts);
++            let mut file = OutputFile { path: path.clone(), kind: FileKind::File, mode, sha256: None, size: None, link: None };
++            if facts.is_symlink() {
++                file.kind = FileKind::Symlink;
++                file.link = Some(link_target(&source, &path)?);
++            } else if facts.is_dir() {
++                file.kind = FileKind::Directory;
++                for child in fs::read_dir(&source).map_err(Failure::io(&source))? {
++                    let name = child.map_err(Failure::io(&source))?.file_name();
++                    let name = name.to_str().ok_or_else(|| invalid("unsupportedOutput", &path))?;
++                    pending.push(format!("{path}/{name}"));
++                }
++            } else if facts.is_file() {
++                let sha = file_digest(&source, stop)?;
++                if copy {
++                    self.put(&source, &sha, stop)?;
++                }
++                file.sha256 = Some(sha);
++                file.size = Some(facts.len());
++            } else {
++                return Err(invalid("unsupportedOutput", &path));
++            }
++            files.push(file);
++        }
++        files.sort_by(|left, right| order(&left.path, &right.path));
++        let digest = outputs_digest(&files);
++        Ok(Entry { key: key.to_owned(), task: task.to_owned(), files, digest })
++    }
++
++    fn put(&self, source: &Path, sha: &str, stop: Stop<'_>) -> Result<(), Failure> {
++        let blob = self.keyed("cas", sha, "")?;
++        if blob.is_file() {
++            return Ok(());
++        }
++        self.place(Step::Blob, &blob, |temporary| {
++            fs::copy(source, temporary).map_err(Failure::io(source))?;
++            let _ = stamp(temporary, false, true);
++            if file_digest(temporary, stop)? != sha {
++                return Err(invalid("changedOutput", &source.display().to_string()));
++            }
++            Ok(())
++        })
++    }
++
++    /// ♻️ Replaces the workspace's outputs with an entry's. A matching tree is left alone; otherwise every output root is built beside its target from hashed blobs and only a complete set is swapped in by rename, so each root holds its old or its new tree. An output place that is a link, on disk or in the entry, refuses the restore: nothing changes and the first one is named.
++    pub fn restore(&self, workspace: &Path, patterns: &[String], entry: &Entry, stop: Stop<'_>) -> Result<Restored, Failure> {
++        check(stop)?;
++        let mut kinds = HashMap::new();
++        for file in &entry.files {
++            if !plain(&file.path) || kinds.insert(file.path.as_str(), file.kind).is_some() {
++                return Err(invalid("unsafeEntry", &file.path));
++            }
++        }
++        for file in &entry.files {
++            if ancestors(&file.path).any(|parent| kinds.get(parent).is_some_and(|kind| *kind != FileKind::Directory)) {
++                return Err(invalid("unsafeEntry", &file.path));
++            }
++        }
++        let paths: Vec<&str> = entry.files.iter().map(|file| file.path.as_str()).collect();
++        let roots = outermost(&paths);
++        for root in &roots {
++            real_parents(workspace, root)?;
++        }
++        let declared = declarations(workspace, patterns)?;
++        let mut linked = self.links(workspace, patterns, stop)?;
++        linked.extend(roots.iter().filter(|root| is_link(&join(workspace, root))).map(|root| (*root).to_owned()));
++        linked.extend(entry.files.iter().filter(|file| file.kind == FileKind::Symlink && (roots.contains(&file.path.as_str()) || covered(&declared, &file.path))).map(|file| file.path.clone()));
++        if let Some(path) = linked.into_iter().min_by(|left, right| order(left, right)) {
++            return Ok(Restored::Linked { path });
++        }
++        match self.observe(workspace, &entry.task, &entry.key, &roots, false, stop) {
++            Ok(found) if found.digest == entry.digest => return Ok(Restored::Done),
++            Err(Failure::Cancelled) => return Err(Failure::Cancelled),
++            _ => {}
++        }
++        let mut members: HashMap<&str, Vec<&OutputFile>> = HashMap::new();
++        for file in &entry.files {
++            let root = ancestors(&file.path).find(|parent| kinds.contains_key(parent)).unwrap_or(&file.path);
++            members.entry(root).or_default().push(file);
++        }
++        let mut staged = Vec::with_capacity(roots.len());
++        for root in &roots {
++            let staging = Staging::beside(workspace, root)?;
++            for file in &members[root] {
++                check(stop)?;
++                if !self.stage(workspace, &staging.0, root, file, stop)? {
++                    return Ok(Restored::Missing { path: file.path.clone() });
++                }
++            }
++            staged.push((staging, *root));
++        }
++        check(stop)?;
++        let mut swapped = Vec::with_capacity(staged.len());
++        for (staging, root) in &staged {
++            match self.swap(workspace, root, &staging.0) {
++                Ok(done) => swapped.push(done),
++                Err(failure) => {
++                    swapped.iter().rev().for_each(Swapped::undo);
++                    return Err(failure);
++                }
++            }
++        }
++        let mut directories: Vec<_> = entry.files.iter().filter(|file| file.kind == FileKind::Directory).collect();
++        directories.sort_by_key(|file| std::cmp::Reverse(file.path.len()));
++        for file in directories {
++            let target = join(workspace, &file.path);
++            set_mode(&target, file.mode).map_err(Failure::io(&target))?;
++        }
++        Ok(Restored::Done)
++    }
++
++    fn swap(&self, workspace: &Path, root: &str, staging: &Path) -> Result<Swapped, Failure> {
++        let target = grow(workspace, root)?;
++        (self.fault)(Step::Swap).map_err(Failure::io(&target))?;
++        let (fresh, aside) = (staging.join("new"), staging.join("old"));
++        let Ok(old) = fs::symlink_metadata(&target) else {
++            fs::rename(&fresh, &target).map_err(Failure::io(&target))?;
++            return Ok(Swapped { target, fresh, aside: None, mode: None });
++        };
++        if old.is_file() && fs::symlink_metadata(&fresh).is_ok_and(|facts| !real_directory(&facts)) && fs::hard_link(&target, &aside).is_ok() {
++            if fs::rename(&fresh, &target).is_ok() {
++                return Ok(Swapped { target, fresh, aside: Some(aside), mode: None });
++            }
++            discard(&aside).map_err(Failure::io(&aside))?;
++        }
++        let mode = real_directory(&old).then(|| mode_of(&old));
++        if mode.is_some() {
++            let _ = writable(&target);
++        }
++        fs::rename(&target, &aside).map_err(Failure::io(&target))?;
++        let swapped = Swapped { target, fresh, aside: Some(aside), mode };
++        match fs::rename(&swapped.fresh, &swapped.target) {
++            Ok(()) => Ok(swapped),
++            Err(error) => {
++                swapped.put_old_back();
++                Err(Failure::io(&swapped.target)(error))
++            }
++        }
++    }
++
++    fn stage(&self, workspace: &Path, staging: &Path, root: &str, file: &OutputFile, stop: Stop<'_>) -> Result<bool, Failure> {
++        let below = file.path[root.len()..].trim_start_matches('/');
++        let relative = if below.is_empty() { "new".to_owned() } else { format!("new/{below}") };
++        let target = grow(staging, &relative)?;
++        if file.kind == FileKind::Directory {
++            directory(&target)?;
++            return Ok(true);
++        }
++        if fs::symlink_metadata(&target).is_ok() {
++            return Err(invalid("unsafeEntry", &file.path));
++        }
++        if file.kind == FileKind::Symlink {
++            let link = file.link.as_deref().ok_or_else(|| invalid("unsafeEntry", &file.path))?;
++            let resolved = join(workspace, &file.path);
++            symlink(link, &target, resolved.parent().map(|parent| parent.join(link))).map_err(Failure::io(&target))?;
++            return Ok(true);
++        }
++        let sha = file.sha256.as_deref().ok_or_else(|| invalid("unsafeEntry", &file.path))?;
++        let blob = self.keyed("cas", sha, "")?;
++        if !blob.is_file() {
++            return Ok(false);
++        }
++        fs::copy(&blob, &target).map_err(Failure::io(&target))?;
++        if file_digest(&target, stop)? != sha {
++            let _ = discard(&blob);
++            return Ok(false);
++        }
++        set_mode(&target, file.mode).map_err(Failure::io(&target))?;
++        Ok(true)
++    }
++
++    /// 🚦️ Runs `body` as the single owner of an action key across processes. A waiter polls until the lock is free or an accepted entry appears, which `body` then receives. The owner refreshes its lock token; a lost token or a failed refresh stops `body` through its second argument and fails the call with the reason. A stale lock is moved aside, checked again and only then removed.
++    pub fn flight<T>(&self, key: &str, accepts: &dyn Fn(&Entry) -> bool, stop: Stop<'_>, body: &mut dyn FnMut(Option<Entry>, Stop<'_>) -> Result<T, Failure>) -> Result<T, Failure> {
++        if !is_sha256(key) {
++            return Err(invalid("invalidKey", key));
++        }
++        let locks = self.directory.join("locks");
++        fs::create_dir_all(&locks).map_err(Failure::io(&locks))?;
++        let lock = locks.join(format!("{key}.lock"));
++        loop {
++            check(stop)?;
++            (self.fault)(Step::Lock).map_err(Failure::io(&lock))?;
++            let token = Token { pid: std::process::id(), start_ms: own_start(), nonce: &unique(), at: now_ms() };
++            let token = serde_json::to_string(&token).expect("a token is JSON");
++            match OpenOptions::new().write(true).create_new(true).open(&lock) {
++                Ok(mut file) => {
++                    if let Err(error) = file.write_all(token.as_bytes()) {
++                        drop(file);
++                        let _ = fs::remove_file(&lock);
++                        return Err(Failure::io(&lock)(error));
++                    }
++                    drop(file);
++                    return self.hold(&lock, &token, key, accepts, stop, body);
++                }
++                Err(error) if error.kind() == ErrorKind::AlreadyExists => {}
++                Err(error) => return Err(Failure::io(&lock)(error)),
++            }
++            if let Some(published) = self.lookup(key, accepts, stop)? {
++                return body(Some(published), stop);
++            }
++            self.break_stale(&lock)?;
++            std::thread::sleep(self.timing.poll);
++        }
++    }
++
++    fn hold<T>(&self, lock: &Path, token: &str, key: &str, accepts: &dyn Fn(&Entry) -> bool, stop: Stop<'_>, body: &mut dyn FnMut(Option<Entry>, Stop<'_>) -> Result<T, Failure>) -> Result<T, Failure> {
++        let lost = AtomicBool::new(false);
++        let failure = Mutex::new(None);
++        let unwound = Release { store: self, lock, token };
++        let result = std::thread::scope(|scope| {
++            let (alive, ended) = mpsc::channel::<()>();
++            let (lost, failure) = (&lost, &failure);
++            scope.spawn(move || {
++                while ended.recv_timeout(self.timing.heartbeat) == Err(mpsc::RecvTimeoutError::Timeout) {
++                    if let Some(found) = refresh(lock, token, key) {
++                        *failure.lock().unwrap_or_else(PoisonError::into_inner) = Some(found);
++                        lost.store(true, Ordering::SeqCst);
++                        break;
++                    }
++                }
++            });
++            let held = || stop() || lost.load(Ordering::SeqCst);
++            let result = self.lookup(key, accepts, &held).and_then(|published| body(published, &held));
++            drop(alive);
++            result
++        });
++        std::mem::forget(unwound);
++        let owned = self.release(lock, token);
++        match (failure.into_inner().unwrap_or_else(PoisonError::into_inner), result) {
++            (Some(failure), _) => Err(failure),
++            (None, Err(error)) => Err(error),
++            (None, Ok(value)) => {
++                if owned? {
++                    Ok(value)
++                } else {
++                    Err(lost_lock("lockTakenOver", &[("key", key)]))
++                }
++            }
++        }
++    }
++
++    pub(crate) fn release(&self, lock: &Path, token: &str) -> Result<bool, Failure> {
++        let tomb = tombstone(lock, "release");
++        match fs::rename(lock, &tomb) {
++            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(false),
++            renamed => renamed.map_err(Failure::io(lock))?,
++        }
++        if fs::read_to_string(&tomb).is_ok_and(|text| text == token) {
++            fs::remove_file(&tomb).map_err(Failure::io(&tomb))?;
++            return Ok(true);
++        }
++        put_back(&tomb, lock)?;
++        Ok(false)
++    }
++
++    pub(crate) fn break_stale(&self, lock: &Path) -> Result<(), Failure> {
++        let Some((text, modified)) = read_lock(lock).map_err(Failure::io(lock))? else { return Ok(()) };
++        if !self.stale(&text, modified) {
++            return Ok(());
++        }
++        let tomb = tombstone(lock, "stale");
++        match fs::rename(lock, &tomb) {
++            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
++            renamed => renamed.map_err(Failure::io(lock))?,
++        }
++        if let Ok(Some((moved, modified))) = read_lock(&tomb) {
++            if moved == text && self.stale(&moved, modified) {
++                return fs::remove_file(&tomb).map_err(Failure::io(&tomb));
++            }
++        }
++        put_back(&tomb, lock)
++    }
++
++    fn stale(&self, text: &str, modified: SystemTime) -> bool {
++        let dead = serde_json::from_str::<Value>(text).ok().and_then(|owner| Some((owner.get("pid")?.as_i64()?, owner.get("startMs").and_then(Value::as_u64).unwrap_or(0)))).is_some_and(|(pid, start)| !alive(pid, start));
++        dead || modified.elapsed().is_ok_and(|age| age > self.timing.stale)
++    }
++}
++
++/// 🔐️ Checks the declared outputs of a task before a stored entry may be restored over them.
++pub fn authority(workspace: &Path, task: &str, patterns: &[String]) -> Result<impl Fn(&Entry) -> bool + use<>, Failure> {
++    let declared = declarations(workspace, patterns)?;
++    let (workspace, task) = (workspace.to_path_buf(), task.to_owned());
++    Ok(move |entry: &Entry| {
++        if entry.task != task {
++            return false;
++        }
++        let mut seen = HashMap::new();
++        for file in &entry.files {
++            let path = file.path.as_str();
++            if !plain(path) || seen.insert(path, file.kind).is_some() || !ancestors(path).chain([path]).any(|current| covered(&declared, current)) {
++                return false;
++            }
++        }
++        let mut walked = HashSet::new();
++        entry.files.iter().flat_map(|file| ancestors(&file.path)).filter(|parent| walked.insert(*parent)).all(|parent| {
++            if seen.get(parent).is_some_and(|kind| *kind != FileKind::Directory) {
++                return false;
++            }
++            let root = ancestors(parent).chain([parent]).find(|above| seen.contains_key(above));
++            root.is_some_and(|root| is_link(&join(&workspace, root)))
++                || match fs::symlink_metadata(join(&workspace, parent)) {
++                    Ok(facts) => real_directory(&facts),
++                    Err(error) => error.kind() == ErrorKind::NotFound,
++                }
++        })
++    })
++}
++
++/// 🎯️ A declared output place, relative to the workspace, with its matcher when it is a glob.
++type Declaration = (String, Option<Pattern>);
++
++fn declarations(workspace: &Path, patterns: &[String]) -> Result<Vec<Declaration>, Failure> {
++    let declare = |pattern: &String| {
++        let path = relative(workspace, pattern)?;
++        let glob = if is_glob(&path) { Some(compile(&path)?) } else { None };
++        Ok((path, glob))
++    };
++    patterns.iter().map(declare).collect()
++}
++
++fn covered(declared: &[Declaration], path: &str) -> bool {
++    declared.iter().any(|(declared, glob)| glob.as_ref().map_or_else(|| declared == path, |glob| glob.matches_repository_path(path)))
++}
++
++fn is_glob(path: &str) -> bool {
++    path.contains(['?', '*', '{', '['])
++}
++
++fn plain(path: &str) -> bool {
++    !path.contains(['\\', '\0']) && !(cfg!(windows) && path.contains(':')) && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
++}
++
++fn relative(workspace: &Path, pattern: &str) -> Result<String, Failure> {
++    let text = if cfg!(windows) { pattern.replace('\\', "/") } else { pattern.to_owned() };
++    let outside = || invalid("outsidePath", pattern);
++    let inner = if Path::new(pattern).is_absolute() { text.strip_prefix(&workspace.to_string_lossy().replace('\\', "/")).and_then(|rest| rest.strip_prefix('/')).ok_or_else(outside)? } else { &text };
++    let mut parts = Vec::new();
++    for part in inner.split('/') {
++        match part {
++            "" | "." => {}
++            ".." => {
++                parts.pop().ok_or_else(outside)?;
++            }
++            part => parts.push(part),
++        }
++    }
++    let path = parts.join("/");
++    if plain(&path) { Ok(path) } else { Err(outside()) }
++}
++
++fn ancestors(path: &str) -> impl Iterator<Item = &str> {
++    path.match_indices('/').map(move |(at, _)| &path[..at])
++}
++
++/// 🌳️ Each outermost path once, in encounter order.
++pub(crate) fn outermost<S: AsRef<str>>(paths: &[S]) -> Vec<&str> {
++    let present: HashSet<&str> = paths.iter().map(AsRef::as_ref).collect();
++    let mut seen = HashSet::new();
++    paths.iter().map(AsRef::<str>::as_ref).filter(|path| seen.insert(*path) && !ancestors(path).any(|parent| present.contains(parent))).collect()
++}
++
++/// 🕳️ The declared literal outputs that are absent; a glob output is never missing.
++pub fn missing(workspace: &Path, patterns: &[String], stop: Stop<'_>) -> Result<Vec<String>, Failure> {
++    places(workspace, patterns, false, stop).map(|(_, missing)| missing)
++}
++
++/// 📍️ What stands at the declared output places, sorted, and the declared literal outputs that are absent; `globs` says whether glob outputs are searched.
++fn places(workspace: &Path, patterns: &[String], globs: bool, stop: Stop<'_>) -> Result<(Vec<String>, Vec<String>), Failure> {
++    let mut roots = Vec::new();
++    let mut missing = Vec::new();
++    for pattern in patterns {
++        check(stop)?;
++        let path = relative(workspace, pattern)?;
++        if is_glob(&path) {
++            if globs {
++                scan(workspace, &path, stop, &mut roots)?;
++            }
++            continue;
++        }
++        real_parents(workspace, &path)?;
++        let full = join(workspace, &path);
++        match fs::symlink_metadata(&full) {
++            Ok(_) => roots.push(path),
++            Err(error) if error.kind() == ErrorKind::NotFound => missing.push(path),
++            Err(error) => return Err(Failure::io(&full)(error)),
++        }
++    }
++    roots.sort_unstable_by(|left, right| order(left, right));
++    Ok((roots, missing))
++}
++
++fn link_target(source: &Path, path: &str) -> Result<String, Failure> {
++    let link = fs::read_link(source).map_err(Failure::io(source))?;
++    Ok(link.to_str().filter(|link| !link.is_empty()).ok_or_else(|| invalid("unsupportedOutput", path))?.to_owned())
++}
++
++fn scan(workspace: &Path, pattern: &str, stop: Stop<'_>, roots: &mut Vec<String>) -> Result<(), Failure> {
++    let compiled = compile(pattern)?;
++    let wildcard = pattern.find(['?', '*', '{', '[']).unwrap_or(pattern.len());
++    let base = &pattern[..pattern[..wildcard].rfind('/').unwrap_or(0)];
++    if !base.is_empty() {
++        real_parents(workspace, base)?;
++        let full = join(workspace, base);
++        match fs::symlink_metadata(&full) {
++            Ok(facts) if real_directory(&facts) => {}
++            Ok(facts) if facts.is_file() => return Ok(()),
++            Ok(_) => return Err(invalid("outsidePath", base)),
++            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
++            Err(error) => return Err(Failure::io(&full)(error)),
++        }
++    }
++    let depth = if pattern.contains("**") { usize::MAX } else { pattern.split('/').count() };
++    let mut pending = vec![base.to_owned()];
++    while let Some(folder) = pending.pop() {
++        check(stop)?;
++        let full = if folder.is_empty() { workspace.to_path_buf() } else { join(workspace, &folder) };
++        for child in fs::read_dir(&full).map_err(Failure::io(&full))? {
++            let child = child.map_err(Failure::io(&full))?;
++            let name = child.file_name();
++            let name = name.to_str().ok_or_else(|| invalid("unsupportedOutput", &folder))?;
++            let path = if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") };
++            if compiled.matches_repository_path(&path) {
++                roots.push(path.clone());
++            }
++            if child.file_type().map_err(Failure::io(&full))?.is_dir() && path.split('/').count() < depth {
++                pending.push(path);
++            }
++        }
++    }
++    Ok(())
++}
++
++fn real_directory(facts: &Metadata) -> bool {
++    #[cfg(windows)]
++    {
++        use std::os::windows::fs::MetadataExt;
++        if facts.file_attributes() & 0x400 != 0 {
++            return false;
++        }
++    }
++    facts.is_dir()
++}
++
++fn is_link(path: &Path) -> bool {
++    fs::symlink_metadata(path).is_ok_and(|facts| facts.is_symlink())
++}
++
++fn real_parents(workspace: &Path, path: &str) -> Result<(), Failure> {
++    for parent in ancestors(path) {
++        let full = join(workspace, parent);
++        match fs::symlink_metadata(&full) {
++            Ok(facts) if real_directory(&facts) => {}
++            Ok(_) => return Err(invalid("outsidePath", path)),
++            Err(error) if error.kind() == ErrorKind::NotFound => break,
++            Err(error) => return Err(Failure::io(&full)(error)),
++        }
++    }
++    Ok(())
++}
++
++fn directory(path: &Path) -> Result<(), Failure> {
++    match fs::create_dir(path) {
++        Err(error) if error.kind() == ErrorKind::AlreadyExists && fs::symlink_metadata(path).is_ok_and(|facts| real_directory(&facts)) => Ok(()),
++        created => created.map_err(Failure::io(path)),
++    }
++}
++
++/// 🌱️ Creates the folders above `path` below `base`, never through a link, and returns the full path.
++fn grow(base: &Path, path: &str) -> Result<PathBuf, Failure> {
++    for parent in ancestors(path) {
++        directory(&join(base, parent))?;
++    }
++    Ok(join(base, path))
++}
++
++/// 🚧️ A temporary folder on the volume of one output root, removed with everything in it when dropped. The root `.gitignore` covers its name, so neither git nor the replica nor an input inventory ever sees it.
++struct Staging(PathBuf);
++
++impl Staging {
++    fn beside(workspace: &Path, root: &str) -> Result<Self, Failure> {
++        let nearest = ancestors(root).map(|parent| join(workspace, parent)).take_while(|parent| fs::symlink_metadata(parent).is_ok_and(|facts| real_directory(&facts))).last();
++        let path = nearest.unwrap_or_else(|| workspace.to_path_buf()).join(format!(".tmp-semio-restore-{}", unique()));
++        fs::create_dir(&path).map_err(Failure::io(&path))?;
++        Ok(Self(path))
++    }
++}
++
++impl Drop for Staging {
++    fn drop(&mut self) {
++        let _ = discard(&self.0);
++    }
++}
++
++/// 🔀️ One output root that holds its new tree, with what is needed to give it the old one again.
++struct Swapped {
++    target: PathBuf,
++    fresh: PathBuf,
++    aside: Option<PathBuf>,
++    mode: Option<u32>,
++}
++
++impl Swapped {
++    fn undo(&self) {
++        if fs::rename(&self.target, &self.fresh).is_ok() {
++            self.put_old_back();
++        }
++    }
++
++    fn put_old_back(&self) {
++        if self.aside.as_ref().is_some_and(|aside| fs::rename(aside, &self.target).is_ok()) {
++            if let Some(mode) = self.mode {
++                let _ = set_mode(&self.target, mode);
++            }
++        }
++    }
++}
++
++fn discard(path: &Path) -> std::io::Result<()> {
++    let facts = match fs::symlink_metadata(path) {
++        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(()),
++        facts => facts?,
++    };
++    if real_directory(&facts) {
++        writable(path)?;
++        for child in fs::read_dir(path)? {
++            discard(&child?.path())?;
++        }
++        return fs::remove_dir(path);
++    }
++    #[cfg(windows)]
++    if !facts.is_symlink() {
++        writable(path)?;
++    }
++    fs::remove_file(path).or_else(|error| if cfg!(windows) { fs::remove_dir(path) } else { Err(error) })
++}
++
++#[cfg(unix)]
++fn mode_of(facts: &Metadata) -> u32 {
++    std::os::unix::fs::PermissionsExt::mode(&facts.permissions()) & 0o777
++}
++
++#[cfg(windows)]
++fn mode_of(facts: &Metadata) -> u32 {
++    if facts.permissions().readonly() { 0o444 } else { 0o666 }
++}
++
++#[cfg(unix)]
++fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
++    fs::set_permissions(path, std::os::unix::fs::PermissionsExt::from_mode(mode))
++}
++
++#[cfg(windows)]
++fn set_mode(path: &Path, mode: u32) -> std::io::Result<()> {
++    let mut permissions = fs::metadata(path)?.permissions();
++    permissions.set_readonly(mode & 0o200 == 0);
++    fs::set_permissions(path, permissions)
++}
++
++fn writable(path: &Path) -> std::io::Result<()> {
++    set_mode(path, mode_of(&fs::symlink_metadata(path)?) | 0o200)
++}
++
++#[cfg(unix)]
++fn symlink(link: &str, target: &Path, _resolved: Option<PathBuf>) -> std::io::Result<()> {
++    std::os::unix::fs::symlink(link, target)
++}
++
++#[cfg(windows)]
++fn symlink(link: &str, target: &Path, resolved: Option<PathBuf>) -> std::io::Result<()> {
++    if resolved.is_some_and(|resolved| resolved.is_dir()) { std::os::windows::fs::symlink_dir(link, target) } else { std::os::windows::fs::symlink_file(link, target) }
++}
++
++/// 🪪️ Volume, file number and link count of a regular file that is not a link.
++#[cfg(unix)]
++fn identity(facts: &Metadata) -> Option<(u64, u64, u64)> {
++    use std::os::unix::fs::MetadataExt;
++    facts.is_file().then(|| (facts.dev(), facts.ino(), facts.nlink()))
++}
++
++#[cfg(unix)]
++fn open_single(path: &Path) -> Option<(File, (u64, u64, u64))> {
++    let before = identity(&fs::symlink_metadata(path).ok()?)?;
++    let file = File::open(path).ok()?;
++    let opened = identity(&file.metadata().ok()?)?;
++    (opened == before && opened.2 == 1).then_some((file, opened))
++}
++
++/// 🪟️ Opens the path itself, never the target of a link, and asks the handle for its identity.
++/// @see https://learn.microsoft.com/windows/win32/api/fileapi/nf-fileapi-getfileinformationbyhandle
++#[cfg(windows)]
++fn open_single(path: &Path) -> Option<(File, (u64, u64, u64))> {
++    use std::os::windows::fs::OpenOptionsExt;
++    use std::os::windows::io::AsRawHandle;
++    #[repr(C)]
++    struct Information {
++        attributes: u32,
++        times: [u32; 6],
++        volume: u32,
++        size: [u32; 2],
++        links: u32,
++        index: [u32; 2],
++    }
++    #[link(name = "kernel32")]
++    unsafe extern "system" {
++        fn GetFileInformationByHandle(file: *mut std::ffi::c_void, information: *mut Information) -> i32;
++    }
++    let file = OpenOptions::new().read(true).custom_flags(0x0020_0000).open(path).ok()?;
++    let mut information = Information { attributes: 0, times: [0; 6], volume: 0, size: [0; 2], links: 0, index: [0; 2] };
++    if unsafe { GetFileInformationByHandle(file.as_raw_handle().cast(), &mut information) } == 0 || information.attributes & 0x410 != 0 || information.links != 1 {
++        return None;
++    }
++    let number = u64::from(information.index[0]) << 32 | u64::from(information.index[1]);
++    Some((file, (u64::from(information.volume), number, u64::from(information.links))))
++}
++
++/// 📄️ Reads a plain file with one link and a bounded size that stays the same file while it is read.
++fn read_single(path: &Path, maximum: u64) -> Option<String> {
++    let (file, identity) = open_single(path)?;
++    let size = file.metadata().ok()?.len();
++    if size > maximum {
++        return None;
++    }
++    let mut text = String::with_capacity(size as usize);
++    file.take(maximum + 1).read_to_string(&mut text).ok()?;
++    (text.len() as u64 <= maximum && open_single(path).is_some_and(|current| current.1 == identity)).then_some(text)
++}
++
++fn parse(text: &str) -> Option<Entry> {
++    let value: Value = serde_json::from_str(text).ok()?;
++    if !value.is_object() || !value.get("files")?.as_array()?.iter().all(Value::is_object) {
++        return None;
++    }
++    let stored: Stored<Vec<OutputFile>> = Stored::deserialize(value).ok()?;
++    let sound = |file: &OutputFile| {
++        (1..=1024).contains(&file.path.chars().count())
++            && file.mode <= 0o777
++            && file.sha256.as_deref().is_none_or(is_sha256)
++            && file.link.as_deref().is_none_or(|link| !link.is_empty())
++            && (file.kind != FileKind::File || file.sha256.is_some())
++            && (file.kind != FileKind::Symlink || file.link.is_some())
++    };
++    let strict = stored.version.as_f64() == Some(1.0) && is_sha256(&stored.key) && is_sha256(&stored.digest) && !stored.task.is_empty() && stored.files.iter().all(sound);
++    strict.then(|| Entry { key: stored.key, task: stored.task, files: stored.files, digest: stored.digest })
++}
++
++fn unique() -> String {
++    static COUNTER: AtomicU64 = AtomicU64::new(0);
++    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_nanos());
++    format!("{:x}-{nanos:x}-{:x}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed))
++}
++
++fn now_ms() -> u64 {
++    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_millis() as u64)
++}
++
++/// 🕰️ The creation time of this process as `ownProcessIdentityV1` records it, read once.
++fn own_start() -> u64 {
++    static START: OnceLock<u64> = OnceLock::new();
++    *START.get_or_init(|| semio_framework_process_identity::process_start(u64::from(std::process::id())).unwrap_or_else(now_ms))
++}
++
++/// 🫀️ Whether the holder of a lock record lives, as `processRecordAliveV1` judges it: an unreadable creation time never frees a lock.
++fn alive(pid: i64, start: u64) -> bool {
++    let Ok(pid) = u64::try_from(pid) else { return false };
++    if pid == 0 {
++        return false;
++    }
++    if start == 0 {
++        return true;
++    }
++    let tolerance = IDENTITY["definitions"]["Policy"]["const"]["toleranceMilliseconds"].as_u64().expect("identity tolerance");
++    !semio_framework_process_identity::process_is_absent(pid) && semio_framework_process_identity::process_start(pid).is_none_or(|seen| seen.abs_diff(start) <= tolerance)
++}
++
++fn lost_lock(name: &str, values: &[(&str, &str)]) -> Failure {
++    Failure::Lost { en: sentence(name, "en", values), de: sentence(name, "de", values) }
++}
++
++pub(crate) fn refresh(lock: &Path, token: &str, key: &str) -> Option<Failure> {
++    let broken = |error: std::io::Error| lost_lock("lockRefresh", &[("key", key), ("reason", &error.to_string())]);
++    match fs::read_to_string(lock) {
++        Err(error) if error.kind() == ErrorKind::NotFound => Some(lost_lock("lockGone", &[])),
++        Err(error) => Some(broken(error)),
++        Ok(text) if text != token => Some(lost_lock("lockTaken", &[])),
++        Ok(_) => stamp(lock, true, true).err().map(broken),
++    }
++}
++
++fn stamp(path: &Path, accessed: bool, modified: bool) -> std::io::Result<()> {
++    let now = SystemTime::now();
++    let mut times = FileTimes::new();
++    if accessed {
++        times = times.set_accessed(now);
++    }
++    if modified {
++        times = times.set_modified(now);
++    }
++    let mut options = OpenOptions::new();
++    #[cfg(windows)]
++    std::os::windows::fs::OpenOptionsExt::access_mode(&mut options, 0x100);
++    #[cfg(not(windows))]
++    options.read(true);
++    options.open(path)?.set_times(times)
++}
++
++fn touch(path: &Path) {
++    let interval = Duration::from_millis(policy("touchIntervalMilliseconds"));
++    if fs::metadata(path).and_then(|facts| facts.accessed()).is_ok_and(|accessed| accessed.elapsed().is_ok_and(|age| age > interval)) {
++        let _ = stamp(path, true, false);
++    }
++}
++
++fn read_lock(path: &Path) -> std::io::Result<Option<(String, SystemTime)>> {
++    match fs::metadata(path).and_then(|facts| Ok((fs::read_to_string(path)?, facts.modified()?))) {
++        Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
++        found => found.map(Some),
++    }
++}
++
++fn tombstone(lock: &Path, kind: &str) -> PathBuf {
++    let mut name = lock.as_os_str().to_owned();
++    name.push(format!(".{}.{kind}", &sha256_hex(unique().as_bytes())[..8]));
++    PathBuf::from(name)
++}
++
++fn put_back(tomb: &Path, lock: &Path) -> Result<(), Failure> {
++    match fs::hard_link(tomb, lock) {
++        Err(error) if error.kind() != ErrorKind::AlreadyExists => return Err(Failure::io(lock)(error)),
++        _ => {}
++    }
++    fs::remove_file(tomb).map_err(Failure::io(tomb))
++}
++
++/// 🔓️ Gives the lock back when the owner unwinds.
++struct Release<'a> {
++    store: &'a Store,
++    lock: &'a Path,
++    token: &'a str,
++}
++
++impl Drop for Release<'_> {
++    fn drop(&mut self) {
++        let _ = self.store.release(self.lock, self.token);
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🧪️tests/🦀️native/🦀️.rs
+@@ -0,0 +1,719 @@
++//! 🧪️ The shared cases of the native engine, held against the crate. No expected value is written here.
++//!
++//! @see 🔣️.json
++//! @see 🐍️.py
++
++use crate::decision::decide;
++use crate::inputs::{key_outputs, output_patterns, select};
++use crate::key::{Parts, action_key, canonical, outputs_digest};
++use crate::log;
++use crate::store::{Step, Store, Timing, authority, missing, outermost, refresh};
++use crate::{Entry, Failure, FileKind, OutputFile, Task};
++use semio_framework_hash::sha256_hex;
++use serde_json::{Value, json};
++use std::fs;
++use std::path::{Path, PathBuf};
++use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++use std::sync::mpsc;
++use std::time::{Duration, Instant, SystemTime};
++
++struct Scratch(PathBuf);
++
++impl Scratch {
++    fn new() -> Self {
++        static COUNTER: AtomicUsize = AtomicUsize::new(0);
++        let path = std::env::temp_dir().join(format!("semio-engine-{}-{}", std::process::id(), COUNTER.fetch_add(1, Ordering::Relaxed)));
++        fs::create_dir_all(&path).unwrap();
++        Self(path)
++    }
++
++    fn store(&self) -> Store {
++        Store::new(self.0.join("store"), Timing::default())
++    }
++
++    fn workspace(&self) -> PathBuf {
++        let path = self.0.join("workspace");
++        fs::create_dir_all(&path).unwrap();
++        path
++    }
++}
++
++impl Drop for Scratch {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.0);
++    }
++}
++
++fn cases() -> Value {
++    serde_json::from_str(include_str!("🔣️.json")).unwrap()
++}
++
++fn rows(value: &Value) -> &Vec<Value> {
++    value.as_array().unwrap()
++}
++
++fn text(value: &Value) -> &str {
++    value.as_str().unwrap()
++}
++
++fn strings(value: &Value) -> Vec<String> {
++    serde_json::from_value(value.clone()).unwrap()
++}
++
++fn pairs(value: &Value) -> Vec<(String, String)> {
++    serde_json::from_value(value.clone()).unwrap()
++}
++
++fn never() -> bool {
++    false
++}
++
++fn task(root: &str, project: &str, definition: Value) -> Task {
++    Task { id: format!("{project}:build"), project: project.to_owned(), target: "build".to_owned(), configuration: None, root: root.to_owned(), dependencies: Vec::new(), args: Vec::new(), definition }
++}
++
++fn parsed_files(value: &Value) -> Vec<OutputFile> {
++    let mut value = value.clone();
++    for file in value.as_array_mut().unwrap() {
++        if file["kind"] == "symlink" && file.get("mode").is_none() {
++            file["mode"] = json!(0o777);
++        }
++    }
++    serde_json::from_value(value).unwrap()
++}
++
++#[test]
++fn decisions_follow_the_shared_cases() {
++    for row in rows(&cases()["decisions"]) {
++        let found = decide(&task("app", "app", row["definition"].clone()), row["skip"].as_bool().unwrap());
++        match row["expected"].get("error").map(text) {
++            Some(error) => {
++                let start = if error == "conflict" { "Conflicting" } else { "Closed" };
++                assert!(found.unwrap_err().starts_with(start), "{}", row["name"]);
++            }
++            None => {
++                let found = found.unwrap();
++                assert_eq!(found.cache, row["expected"]["cache"].as_bool().unwrap(), "{}", row["name"]);
++                assert_eq!(found.reason, row["expected"].get("reason").map(text), "{}", row["name"]);
++            }
++        }
++    }
++}
++
++#[test]
++fn output_patterns_follow_the_shared_cases() {
++    for row in rows(&cases()["outputPatterns"]) {
++        let task = task(text(&row["root"]), text(&row["project"]), json!({"outputs": row["patterns"], "execution": row["execution"]}));
++        let outputs = output_patterns(&task);
++        assert_eq!(outputs.patterns, strings(&row["expected"]["paths"]), "{}", row["name"]);
++        assert_eq!(outputs.unfilled, row["expected"].get("unfilled").map(strings).unwrap_or_default(), "{}", row["name"]);
++        if let Some(keyed) = row["expected"].get("keyOutputs") {
++            assert_eq!(&key_outputs(&task), keyed, "{}", row["name"]);
++        }
++    }
++}
++
++#[test]
++fn selections_follow_the_shared_cases() {
++    for row in rows(&cases()["selections"]) {
++        let mut inventory = strings(&row["inventory"]);
++        inventory.sort_by(|left, right| crate::order(left, right));
++        let chosen = select(&inventory, &strings(&row["include"]), &strings(&row["exclude"]), &never).unwrap();
++        assert_eq!(chosen, strings(&row["expected"]["chosen"]), "{}", row["name"]);
++    }
++}
++
++#[test]
++fn keys_follow_the_shared_cases_and_the_action_key_vectors() {
++    for row in rows(&cases()["keys"]) {
++        let parts = &row["parts"];
++        let args = strings(&parts["args"]);
++        let key = action_key(Parts {
++            task: text(&parts["task"]),
++            execution: &parts["execution"],
++            args: &args,
++            outputs: &parts["outputs"],
++            files: pairs(&parts["files"]),
++            environment: pairs(&parts["environment"]),
++            dependencies: pairs(&parts["dependencies"]),
++        });
++        assert_eq!(key, text(&row["expected"]["key"]), "{}", row["name"]);
++        assert_eq!(sha256_hex(text(&row["expected"]["canonical"]).as_bytes()), key, "{}", row["name"]);
++    }
++    let vectors: Value = serde_json::from_str(include_str!("../../🔑️action-key/🧪️tests/🔣️.json")).unwrap();
++    for row in rows(&vectors["cases"]) {
++        let parts = &row["parts"];
++        let args = strings(&parts["args"]);
++        assert_eq!(canonical(&parts["execution"]), text(&row["executionCanonical"]));
++        assert_eq!(canonical(&parts["outputs"]), text(&row["outputsCanonical"]));
++        let key = action_key(Parts {
++            task: text(&parts["task"]),
++            execution: &parts["execution"],
++            args: &args,
++            outputs: &parts["outputs"],
++            files: pairs(&parts["files"]),
++            environment: pairs(&parts["environment"]),
++            dependencies: pairs(&parts["dependencies"]),
++        });
++        assert_eq!(key, text(&row["key"]));
++    }
++}
++
++#[test]
++fn output_digests_follow_the_shared_cases_and_vectors() {
++    for row in rows(&cases()["outputDigests"]) {
++        assert_eq!(outputs_digest(&parsed_files(&row["files"])), text(&row["expected"]["sha256"]), "{}", row["name"]);
++    }
++    let mut lone = 0;
++    for reference in strings(&cases()["reuses"]["outputDigests"]) {
++        let shared = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../🧪️tests/🦀️native").join(&reference);
++        let vectors: Vec<Box<serde_json::value::RawValue>> = serde_json::from_str(&fs::read_to_string(shared).unwrap()).unwrap();
++        let (texts, unread): (Vec<_>, Vec<_>) = vectors.iter().map(|row| serde_json::from_str::<Value>(row.get()).map_err(|_| row.get())).partition(Result::is_ok);
++        assert!(unread.iter().all(|row| matches!(row, Err(text) if text.contains("\\ud800"))), "only a path with a lone surrogate has no Rust text");
++        lone += unread.len();
++        for row in texts.into_iter().flatten() {
++            let files = match row.get("repeat") {
++                Some(repeat) => (0..repeat["count"].as_u64().unwrap())
++                    .map(|at| OutputFile {
++                        path: format!("{}{at:05}{}", text(&repeat["prefix"]), text(&repeat["suffix"])),
++                        kind: FileKind::File,
++                        mode: repeat["mode"].as_u64().unwrap() as u32,
++                        sha256: Some(text(&repeat["sha256"]).to_owned()),
++                        size: None,
++                        link: None,
++                    })
++                    .collect(),
++                None => parsed_files(&row["files"]),
++            };
++            assert_eq!(outputs_digest(&files), text(&row["sha256"]), "{}", row["name"]);
++        }
++    }
++    assert_eq!(lone, 1);
++}
++
++#[test]
++fn logs_follow_the_shared_cases() {
++    for row in rows(&cases()["logs"]) {
++        let expected = &row["expected"];
++        match text(&row["kind"]) {
++            "keep" => {
++                let mut buffer = log::Buffer::new(row["maximumBytes"].as_u64().unwrap() as usize);
++                rows(&row["chunks"]).iter().for_each(|chunk| buffer.add(text(chunk)));
++                assert_eq!(buffer.text(), text(&expected["text"]), "{}", row["name"]);
++            }
++            "encode" => assert_eq!(log::encode(text(&row["key"]), text(&row["text"])), text(&expected["envelope"]), "{}", row["name"]),
++            _ => assert_eq!(log::decode(text(&row["key"]), text(&row["envelope"])).as_deref(), expected["text"].as_str(), "{}", row["name"]),
++        }
++    }
++}
++
++#[test]
++fn output_authority_follows_the_existing_vectors() {
++    let vectors: Value = serde_json::from_str(include_str!("../cache-output-authority.json")).unwrap();
++    let scratch = Scratch::new();
++    let accepts = authority(&scratch.workspace(), text(&vectors["task"]), &[text(&vectors["declared"]).to_owned()]).unwrap();
++    for row in rows(&vectors["cases"]) {
++        let file = OutputFile { path: text(&row["entryPath"]).to_owned(), kind: FileKind::File, mode: 0o644, sha256: None, size: None, link: None };
++        let entry = Entry { key: "0".repeat(64), task: text(&row["entryTask"]).to_owned(), files: vec![file], digest: String::new() };
++        assert_eq!(accepts(&entry), row["status"] == "restored", "{row}");
++    }
++}
++
++#[test]
++fn outermost_roots_equal_a_direct_reading_of_the_existing_vectors() {
++    let vectors: Value = serde_json::from_str(include_str!("../restore-roots.json")).unwrap();
++    for row in rows(&vectors["paths"]) {
++        let paths = strings(row);
++        let mut direct: Vec<&str> = Vec::new();
++        for path in &paths {
++            if !direct.contains(&path.as_str()) && !paths.iter().any(|other| path.starts_with(&format!("{other}/"))) {
++                direct.push(path);
++            }
++        }
++        assert_eq!(outermost(&paths), direct);
++    }
++}
++
++fn dead_process() -> u32 {
++    let mut child = std::process::Command::new(std::env::current_exe().unwrap()).arg("--list").stdout(std::process::Stdio::null()).spawn().unwrap();
++    child.wait().unwrap();
++    child.id()
++}
++
++fn own_start() -> u64 {
++    semio_framework_process_identity::process_start(u64::from(std::process::id())).unwrap()
++}
++
++#[test]
++fn locks_follow_the_shared_cases() {
++    for row in rows(&cases()["flights"]) {
++        let scratch = Scratch::new();
++        let store = scratch.store();
++        let lock = scratch.0.join("flight.lock");
++        let step = text(&row["expected"]["step"]);
++        if row["role"] == "holder" {
++            let token = "{\"pid\":1,\"nonce\":\"own\"}";
++            fs::write(&lock, token).unwrap();
++            match text(&row["change"]) {
++                "changed" => fs::write(&lock, "{}").unwrap(),
++                "removed" => fs::remove_file(&lock).unwrap(),
++                _ => {}
++            }
++            assert_eq!(refresh(&lock, token, "key").is_none(), step == "keep", "{}", row["name"]);
++            continue;
++        }
++        let pid = if row["owner"] == "dead" { dead_process() } else { std::process::id() };
++        let start = own_start().checked_add_signed(row["startOffsetMs"].as_i64().unwrap_or(0)).unwrap();
++        fs::write(&lock, text(&row["text"]).replace("{pid}", &pid.to_string()).replace("{startMs}", &start.to_string())).unwrap();
++        let written = SystemTime::now() - Duration::from_millis(row["ageMs"].as_u64().unwrap());
++        fs::File::options().write(true).open(&lock).unwrap().set_modified(written).unwrap();
++        store.break_stale(&lock).unwrap();
++        assert_eq!(lock.exists(), step == "wait", "{}", row["name"]);
++    }
++}
++
++fn record(store: &Store, workspace: &Path, key: &str, patterns: &[String]) -> Result<Vec<String>, Failure> {
++    let (entry, missing) = store.capture(workspace, "app:build", key, patterns, true, &never)?;
++    if missing.is_empty() {
++        store.publish_log(key, "printed\n")?;
++        store.publish(&entry)?;
++    }
++    Ok(missing)
++}
++
++#[test]
++fn failed_publishes_leave_nothing_readable_as_the_shared_cases_say() {
++    for row in rows(&cases()["publishFailures"]) {
++        let scratch = Scratch::new();
++        let mut store = scratch.store();
++        let workspace = scratch.workspace();
++        let key = "2".repeat(64);
++        fs::create_dir_all(workspace.join("out")).unwrap();
++        fs::write(workspace.join("out/a"), "a\n").unwrap();
++        let failing = match text(&row["fail"]) {
++            "blob" => Step::Blob,
++            "log" => Step::Log,
++            "entry" => Step::Entry,
++            _ => {
++                assert_eq!(record(&store, &workspace, &key, &["absent".to_owned()]).unwrap(), ["absent"], "{}", row["name"]);
++                assert_eq!(store.lookup(&key, &|_| true, &never).unwrap(), None);
++                continue;
++            }
++        };
++        store.fault = Box::new(move |step| if step == failing { Err(std::io::Error::other("disk full")) } else { Ok(()) });
++        assert!(matches!(record(&store, &workspace, &key, &["out".to_owned()]), Err(Failure::Io { .. })), "{}", row["name"]);
++        assert_eq!(store.lookup(&key, &|_| true, &never).unwrap(), None, "{}", row["name"]);
++        assert_eq!(fs::read_dir(scratch.0.join("store/tmp")).unwrap().count(), 0, "{}", row["name"]);
++        store.fault = Box::new(|_| Ok(()));
++        record(&store, &workspace, &key, &["out".to_owned()]).unwrap();
++        assert!(store.lookup(&key, &|_| true, &never).unwrap().is_some(), "{}", row["name"]);
++    }
++}
++
++fn quick() -> Timing {
++    Timing { stale: Duration::from_secs(30), heartbeat: Duration::from_millis(10), poll: Duration::from_millis(5) }
++}
++
++fn empty_entry(key: &str) -> Entry {
++    Entry { key: key.to_owned(), task: "app:build".to_owned(), files: Vec::new(), digest: outputs_digest(&[]) }
++}
++
++#[test]
++fn a_waiter_receives_what_the_owner_publishes() {
++    let scratch = Scratch::new();
++    let store = Store::new(scratch.0.join("store"), quick());
++    let key = "3".repeat(64);
++    let (holding, held) = mpsc::channel();
++    let executions = AtomicUsize::new(0);
++    std::thread::scope(|scope| {
++        scope.spawn(|| {
++            store.flight(&key, &|_| true, &never, &mut |found, _| {
++                assert_eq!(found, None);
++                executions.fetch_add(1, Ordering::SeqCst);
++                holding.send(()).unwrap();
++                std::thread::sleep(Duration::from_millis(80));
++                store.publish(&empty_entry(&key))
++            })
++        });
++        held.recv().unwrap();
++        let waited = store.flight(&key, &|_| true, &never, &mut |found, _| Ok(found)).unwrap();
++        assert_eq!(waited, Some(empty_entry(&key)));
++    });
++    assert_eq!(executions.load(Ordering::SeqCst), 1);
++    assert_eq!(fs::read_dir(scratch.0.join("store/locks")).unwrap().count(), 0);
++}
++
++#[test]
++fn a_finished_flight_is_never_reported_as_lost() {
++    let scratch = Scratch::new();
++    let store = Store::new(scratch.0.join("store"), Timing { heartbeat: Duration::from_micros(20), ..quick() });
++    let key = "7".repeat(64);
++    for round in 0..500 {
++        assert_eq!(store.flight(&key, &|_| true, &never, &mut |_, _| Ok(round)), Ok(round));
++    }
++}
++
++#[test]
++fn a_failed_swap_gives_every_output_its_old_tree_again() {
++    let scratch = Scratch::new();
++    let mut store = scratch.store();
++    let workspace = scratch.workspace();
++    let key = "8".repeat(64);
++    let outputs = ["out/a".to_owned(), "out/d".to_owned(), "out/z".to_owned()];
++    let write = |version: &str| {
++        fs::create_dir_all(workspace.join("out/d")).unwrap();
++        for path in ["out/a", "out/d/f", "out/z"] {
++            fs::write(workspace.join(path), version).unwrap();
++        }
++    };
++    write("stored");
++    store.publish(&store.capture(&workspace, "app:build", &key, &outputs, true, &never).unwrap().0).unwrap();
++    write("old");
++    let (swaps, folder) = (AtomicUsize::new(0), workspace.join("out"));
++    store.fault = Box::new(move |step| {
++        let mut names = fs::read_dir(&folder)?.map(|child| child.map(|child| child.file_name().to_string_lossy().into_owned())).collect::<Result<Vec<_>, _>>()?;
++        names.retain(|name| !matches!(name.as_str(), "a" | "d" | "z"));
++        assert!(names.len() == 3 && names.iter().all(|name| name.starts_with(".tmp")), "{names:?}");
++        if step == Step::Swap && swaps.fetch_add(1, Ordering::SeqCst) == 2 { Err(std::io::Error::other("busy")) } else { Ok(()) }
++    });
++    let entry = store.lookup(&key, &|_| true, &never).unwrap().unwrap();
++    assert!(matches!(store.restore(&workspace, &outputs, &entry, &never), Err(Failure::Io { .. })));
++    for path in ["out/a", "out/d/f", "out/z"] {
++        assert_eq!(fs::read_to_string(workspace.join(path)).unwrap(), "old", "{path}");
++    }
++    assert_eq!(fs::read_dir(&workspace).unwrap().count(), 1);
++    assert_eq!(fs::read_dir(workspace.join("out")).unwrap().count(), 3);
++}
++
++#[test]
++fn only_absent_literal_outputs_are_missing() {
++    let scratch = Scratch::new();
++    let workspace = scratch.workspace();
++    fs::create_dir_all(workspace.join("out")).unwrap();
++    fs::write(workspace.join("out/present"), "x").unwrap();
++    let patterns = ["out/present", "out/absent", "out/*.js", "none/**", "deep/er/absent"].map(str::to_owned);
++    assert_eq!(missing(&workspace, &patterns, &never).unwrap(), ["out/absent", "deep/er/absent"]);
++    let captured = scratch.store().capture(&workspace, "app:build", &"a".repeat(64), &patterns, false, &never).unwrap().1;
++    assert_eq!(captured, ["out/absent", "deep/er/absent"]);
++}
++
++#[cfg(unix)]
++#[test]
++fn a_literal_below_a_linked_folder_is_refused_like_in_capture() {
++    let scratch = Scratch::new();
++    let workspace = scratch.workspace();
++    std::os::unix::fs::symlink("elsewhere", workspace.join("out")).unwrap();
++    let patterns = ["out/file".to_owned()];
++    let refused = missing(&workspace, &patterns, &never).unwrap_err();
++    assert!(matches!(refused, Failure::Invalid(_)));
++    assert_eq!(scratch.store().capture(&workspace, "app:build", &"a".repeat(64), &patterns, false, &never), Err(refused));
++}
++
++#[test]
++fn a_dead_owner_is_taken_over() {
++    let scratch = Scratch::new();
++    let store = Store::new(scratch.0.join("store"), quick());
++    let key = "4".repeat(64);
++    fs::create_dir_all(scratch.0.join("store/locks")).unwrap();
++    fs::write(scratch.0.join(format!("store/locks/{key}.lock")), format!("{{\"pid\":{},\"startMs\":1,\"nonce\":\"x\",\"at\":1}}", dead_process())).unwrap();
++    assert!(store.flight(&key, &|_| true, &never, &mut |found, _| Ok(found.is_none())).unwrap());
++}
++
++#[test]
++fn a_lost_lock_stops_the_body_and_fails_the_call() {
++    let scratch = Scratch::new();
++    let store = Store::new(scratch.0.join("store"), quick());
++    let key = "5".repeat(64);
++    let lock = scratch.0.join(format!("store/locks/{key}.lock"));
++    let result: Result<(), Failure> = store.flight(&key, &|_| true, &never, &mut |_, held| {
++        fs::write(&lock, "another owner").unwrap();
++        let deadline = Instant::now() + Duration::from_secs(10);
++        while !held() && Instant::now() < deadline {
++            std::thread::sleep(Duration::from_millis(5));
++        }
++        assert!(held());
++        Err(Failure::Cancelled)
++    });
++    assert!(matches!(result, Err(Failure::Lost { .. })));
++    assert_eq!(fs::read_to_string(&lock).unwrap(), "another owner");
++}
++
++#[test]
++fn cancelling_ends_the_wait_for_a_live_owner() {
++    let scratch = Scratch::new();
++    let store = Store::new(scratch.0.join("store"), quick());
++    let key = "6".repeat(64);
++    fs::create_dir_all(scratch.0.join("store/locks")).unwrap();
++    fs::write(scratch.0.join(format!("store/locks/{key}.lock")), format!("{{\"pid\":{},\"startMs\":{},\"nonce\":\"x\",\"at\":1}}", std::process::id(), own_start())).unwrap();
++    let stopped = AtomicBool::new(false);
++    std::thread::scope(|scope| {
++        scope.spawn(|| {
++            std::thread::sleep(Duration::from_millis(50));
++            stopped.store(true, Ordering::SeqCst);
++        });
++        let result: Result<(), Failure> = store.flight(&key, &|_| true, &|| stopped.load(Ordering::SeqCst), &mut |_, _| panic!("the lock is held"));
++        assert_eq!(result, Err(Failure::Cancelled));
++    });
++}
++
++#[cfg(unix)]
++pub(crate) mod on_disk {
++    use super::*;
++    use crate::inputs::{Input, digests};
++    use crate::store::Restored;
++    use std::os::unix::fs::{PermissionsExt, symlink};
++
++    fn set_mode(path: &Path, mode: &Value) {
++        if let Some(mode) = mode.as_u64() {
++            fs::set_permissions(path, fs::Permissions::from_mode(mode as u32)).unwrap();
++        }
++    }
++
++    pub(crate) fn lay(root: &Path, node: &Value) {
++        let path = root.join(text(&node["path"]));
++        fs::create_dir_all(path.parent().unwrap()).unwrap();
++        match text(&node["kind"]) {
++            "directory" => fs::create_dir_all(&path).unwrap(),
++            "symlink" => return symlink(text(&node["link"]), &path).unwrap(),
++            _ => fs::write(&path, text(&node["text"])).unwrap(),
++        }
++        set_mode(&path, &node["mode"]);
++    }
++
++    fn walk(root: &Path, folder: &Path, found: &mut Vec<Value>) {
++        for child in fs::read_dir(folder).unwrap() {
++            let path = child.unwrap().path();
++            let facts = fs::symlink_metadata(&path).unwrap();
++            let name = path.strip_prefix(root).unwrap().to_str().unwrap().to_owned();
++            let mode = facts.permissions().mode() & 0o777;
++            if facts.is_symlink() {
++                found.push(json!({"path": name, "kind": "symlink", "link": fs::read_link(&path).unwrap().to_str().unwrap()}));
++            } else if facts.is_dir() {
++                found.push(json!({"path": name, "kind": "directory", "mode": mode}));
++                walk(root, &path, found);
++            } else {
++                found.push(json!({"path": name, "kind": "file", "mode": mode, "text": fs::read_to_string(&path).unwrap()}));
++            }
++        }
++    }
++
++    pub(crate) fn assert_tree(workspace: &Path, expected: &Value, name: &Value) {
++        let mut found = Vec::new();
++        walk(workspace, workspace, &mut found);
++        assert_eq!(found.len(), rows(expected).len(), "{name}: {found:?}");
++        for row in rows(expected) {
++            let node = found.iter().find(|node| node["path"] == row["path"]).unwrap_or_else(|| panic!("{name}: {row} is absent"));
++            for (field, value) in row.as_object().unwrap() {
++                assert_eq!(&node[field], value, "{name}: {row}");
++            }
++        }
++    }
++
++    fn blob(store: &Path, content: &str) -> PathBuf {
++        let sha = sha256_hex(content.as_bytes());
++        store.join("cas").join(&sha[..2]).join(sha)
++    }
++
++    #[test]
++    fn restores_follow_the_shared_cases() {
++        for row in rows(&cases()["restores"]) {
++            let scratch = Scratch::new();
++            let store = scratch.store();
++            let workspace = scratch.workspace();
++            rows(&row["present"]).iter().for_each(|node| lay(&workspace, node));
++            for node in rows(&row["stored"]).iter().filter(|node| node["kind"] == "file") {
++                let path = blob(&scratch.0.join("store"), text(&node["text"]));
++                fs::create_dir_all(path.parent().unwrap()).unwrap();
++                fs::write(path, text(&node["text"])).unwrap();
++            }
++            if let Some(content) = row["missingBlob"].as_str() {
++                fs::remove_file(blob(&scratch.0.join("store"), content)).unwrap();
++            }
++            if let Some(corrupt) = row.get("corruptBlob") {
++                fs::write(blob(&scratch.0.join("store"), text(&corrupt["of"])), text(&corrupt["bytes"])).unwrap();
++            }
++            let expected = &row["expected"]["entry"];
++            let entry = Entry { key: text(&expected["key"]).to_owned(), task: text(&expected["task"]).to_owned(), files: parsed_files(&expected["files"]), digest: text(&expected["digest"]).to_owned() };
++            store.publish(&entry).unwrap();
++            let accepts = authority(&workspace, text(&row["task"]), &strings(&row["declared"])).unwrap();
++            let restored = store.lookup(&entry.key, &accepts, &never).unwrap().map(|found| store.restore(&workspace, &strings(&row["declared"]), &found, &never).unwrap());
++            let outcome = if restored == Some(Restored::Done) { "restored" } else { "miss" };
++            assert_eq!(outcome, text(&row["expected"]["outcome"]), "{}", row["name"]);
++            assert_eq!(matches!(restored, Some(Restored::Missing { .. } | Restored::Linked { .. })), row["expected"]["line"].as_bool().unwrap(), "{}", row["name"]);
++            assert_tree(&workspace, &row["expected"]["tree"], &row["name"]);
++        }
++    }
++
++    #[test]
++    fn a_link_at_an_output_root_is_named_and_kept() {
++        for (declared, stored) in [("out/d", vec!["out/d", "out/d/f"]), ("out/d", vec!["out/d"]), ("out/f", vec!["out/f"])] {
++            let scratch = Scratch::new();
++            let store = scratch.store();
++            let workspace = scratch.workspace();
++            for path in &stored {
++                lay(&workspace, &json!({"path": path, "kind": if *path == "out/d" { "directory" } else { "file" }, "text": "stored"}));
++            }
++            let key = "9".repeat(64);
++            let (entry, _) = store.capture(&workspace, "app:build", &key, &[declared.to_owned()], true, &never).unwrap();
++            fs::remove_dir_all(workspace.join("out")).unwrap();
++            lay(&workspace, &json!({"path": declared, "kind": "symlink", "link": "../elsewhere"}));
++            assert!(authority(&workspace, "app:build", &[declared.to_owned()]).unwrap()(&entry));
++            assert_eq!(store.restore(&workspace, &[declared.to_owned()], &entry, &never), Ok(Restored::Linked { path: declared.to_owned() }));
++            assert_eq!(fs::read_link(workspace.join(declared)).unwrap(), Path::new("../elsewhere"));
++            assert!(!workspace.join("elsewhere").exists());
++        }
++    }
++
++    #[test]
++    fn output_places_that_are_links_are_listed() {
++        let scratch = Scratch::new();
++        let store = scratch.store();
++        let workspace = scratch.workspace();
++        for (path, target) in [("out/literal", "../elsewhere"), ("out/dangling", "nowhere"), ("out/glob/a.js", "../b"), ("out/glob/a.map", "../b"), ("out/folder/deeper", "../b")] {
++            lay(&workspace, &json!({"path": path, "kind": "symlink", "link": target}));
++        }
++        lay(&workspace, &json!({"path": "out/glob/plain.js", "kind": "file", "text": "x"}));
++        let patterns = ["out/literal", "out/dangling", "out/absent", "out/folder", "out/glob/*.js"].map(str::to_owned);
++        assert_eq!(store.links(&workspace, &patterns, &never).unwrap(), ["out/dangling", "out/glob/a.js", "out/literal"]);
++    }
++
++    #[test]
++    fn an_entry_that_holds_a_link_at_an_output_is_not_restored() {
++        let scratch = Scratch::new();
++        let store = scratch.store();
++        let workspace = scratch.workspace();
++        lay(&workspace, &json!({"path": "out/d", "kind": "symlink", "link": "../elsewhere"}));
++        let (entry, missing) = store.capture(&workspace, "app:build", &"8".repeat(64), &["out/d".to_owned()], true, &never).unwrap();
++        assert!(missing.is_empty());
++        fs::remove_dir_all(workspace.join("out")).unwrap();
++        assert_eq!(store.restore(&workspace, &["out/d".to_owned()], &entry, &never), Ok(Restored::Linked { path: "out/d".to_owned() }));
++        assert!(fs::symlink_metadata(workspace.join("out/d")).is_err());
++    }
++
++    fn inputs(entries: &Value, groups: &Value, root: &str, found: &mut Vec<Input>) {
++        for entry in rows(entries) {
++            if let Some(group) = entry.as_str().and_then(|name| groups.get(name)) {
++                inputs(group, groups, root, found);
++            } else if let Some(pattern) = entry.as_str().or_else(|| entry["fileset"].as_str()) {
++                let exclude = pattern.starts_with('!');
++                let pattern = pattern.trim_start_matches('!').replace("{projectRoot}", root).replace("{workspaceRoot}/", "");
++                found.push(Input::File { pattern, exclude });
++            } else if let Some(name) = entry["env"].as_str() {
++                found.push(Input::Environment(name.to_owned()));
++            } else if let Some(command) = entry["runtime"].as_str() {
++                found.push(Input::Runtime(command.to_owned()));
++            } else if entry.get("externalDependencies").is_some() {
++                found.push(Input::External(strings(&entry["externalDependencies"])));
++            } else {
++                found.push(Input::Unsupported(entry.to_string()));
++            }
++        }
++    }
++
++    fn keyed(case: &Value, workspace: &Path) -> (Vec<String>, Vec<(String, String)>, Vec<(String, String)>, String) {
++        let planned = task(text(&case["root"]), text(&case["project"]), case["task"].clone());
++        let mut declared = Vec::new();
++        inputs(&case["task"]["inputs"], &case["namedInputs"], &planned.root, &mut declared);
++        let mut include = Vec::new();
++        let mut exclude = Vec::new();
++        let mut environment = Vec::new();
++        for input in declared {
++            match input {
++                Input::File { pattern, exclude: false } => include.push(pattern),
++                Input::File { pattern, exclude: true } => exclude.push(pattern),
++                Input::Environment(name) => environment.push((name.clone(), case["environment"][&name].as_str().unwrap_or_default().to_owned())),
++                Input::External(names) => environment.extend(names.into_iter().map(|name| {
++                    let node = case["externalNodes"].get(&name).or_else(|| case["externalNodes"].get(format!("npm:{name}"))).cloned().unwrap_or(Value::Null);
++                    (format!("external:{name}"), sha256_hex(canonical(&node).as_bytes()))
++                })),
++                Input::Runtime(command) => environment.push((format!("runtime:{command}"), text(&case["runtime"][&command]).to_owned())),
++                Input::DependencyOutputs | Input::Unsupported(_) => panic!("unsupported input"),
++            }
++        }
++        for path in output_patterns(&planned).patterns {
++            exclude.push(format!("{path}/**"));
++            exclude.push(path);
++        }
++        let mut inventory: Vec<String> = case["files"].as_object().unwrap().keys().cloned().collect();
++        inventory.sort_by(|left, right| crate::order(left, right));
++        let chosen = select(&inventory, &include, &exclude, &never).unwrap();
++        let files = chosen.iter().cloned().zip(digests(workspace, &chosen, &never).unwrap()).collect();
++        let dependency = &case["dependency"];
++        let produced = OutputFile { path: text(&dependency["output"]).to_owned(), kind: FileKind::File, mode: 0o644, sha256: Some(sha256_hex(text(&dependency["text"]).as_bytes())), size: None, link: None };
++        let dependencies = vec![(format!("{}:build", text(&dependency["project"])), outputs_digest(&[produced]))];
++        environment.sort_by(|left, right| crate::order(&left.0, &right.0));
++        let args = strings(&case["args"]);
++        let key = action_key(Parts { task: &planned.id, execution: &planned.definition["execution"], args: &args, outputs: &key_outputs(&planned), files, environment: environment.clone(), dependencies: dependencies.clone() });
++        (chosen, environment, dependencies, key)
++    }
++
++    fn changed(case: &Value, change: &Value) -> Value {
++        let mut case = case.clone();
++        match text(&change["kind"]) {
++            "file" => case["files"][text(&change["path"])] = change["text"].clone(),
++            "environment" => case["environment"][text(&change["target"])] = change["value"].clone(),
++            "argument" => case["args"].as_array_mut().unwrap().push(change["value"].clone()),
++            "command" => case["task"]["execution"]["command"] = change["value"].clone(),
++            "dependency" => case["dependency"]["text"] = change["text"].clone(),
++            "external" => case["externalNodes"][text(&change["target"])] = change["value"].clone(),
++            "runtime" => case["runtime"][text(&change["target"])] = change["value"].clone(),
++            other => panic!("unknown change {other}"),
++        }
++        case
++    }
++
++    fn files_of(case: &Value) -> Scratch {
++        let scratch = Scratch::new();
++        let workspace = scratch.workspace();
++        for (path, content) in case["files"].as_object().unwrap() {
++            lay(&workspace, &json!({"path": path, "kind": "file", "text": content}));
++        }
++        scratch
++    }
++
++    #[test]
++    fn workspaces_follow_the_shared_cases() {
++        for case in rows(&cases()["workspaces"]) {
++            let expected = &case["expected"];
++            if expected["cache"] == false {
++                let mut declared = Vec::new();
++                inputs(&case["task"]["inputs"], &case["namedInputs"], text(&case["root"]), &mut declared);
++                let planned = task(text(&case["root"]), text(&case["project"]), case["task"].clone());
++                let found = if output_patterns(&planned).unfilled.is_empty() { "unsupported-input" } else { "unfilled-output" };
++                assert_eq!(found, text(&expected["reason"]), "{}", case["name"]);
++                assert_eq!(found == "unsupported-input", declared.iter().any(|input| matches!(input, Input::Unsupported(_))), "{}", case["name"]);
++                continue;
++            }
++            let scratch = files_of(case);
++            let workspace = scratch.workspace();
++            let (chosen, environment, dependencies, key) = keyed(case, &workspace);
++            assert_eq!(chosen, strings(&expected["chosen"]));
++            assert_eq!(environment, pairs(&expected["environment"]));
++            assert_eq!(dependencies, pairs(&expected["dependencies"]));
++            assert_eq!(key, text(&expected["key"]));
++            for (change, outcome) in rows(&case["changes"]).iter().zip(rows(&expected["changes"])) {
++                let case = changed(case, change);
++                let scratch = files_of(&case);
++                assert_eq!(keyed(&case, &scratch.workspace()).3, text(&outcome["key"]), "{}", change["name"]);
++            }
++            let planned = task(text(&case["root"]), text(&case["project"]), case["task"].clone());
++            for path in output_patterns(&planned).patterns {
++                let _ = fs::remove_dir_all(workspace.join(path));
++            }
++            rows(&case["produces"]).iter().for_each(|node| lay(&workspace, node));
++            let store = scratch.store();
++            let (entry, missing) = store.capture(&workspace, &planned.id, &key, &output_patterns(&planned).patterns, true, &never).unwrap();
++            assert_eq!(missing, Vec::<String>::new());
++            let mut files = parsed_files(&expected["entry"]["files"]);
++            for (file, found) in files.iter_mut().zip(&entry.files) {
++                if file.kind == FileKind::Symlink {
++                    file.mode = found.mode;
++                }
++            }
++            assert_eq!(entry.files, files);
++            assert_eq!(entry.digest, text(&expected["outputDigest"]));
++            store.publish(&entry).unwrap();
++            assert_eq!(store.lookup(&key, &|_| true, &never).unwrap(), Some(entry));
++        }
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🗄️store/🔣️.json
+@@ -0,0 +1,25 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "title": "Semio Action Store Texts",
++  "description": "Every sentence the native action store can end with, in every offered language.",
++  "definitions": {
++    "Texts": {
++      "const": {
++        "lockRefresh": {
++          "en": "The build lock of {key} could not be refreshed ({reason}); stopping so that two writers never run.",
++          "de": "Die Build-Sperre von {key} konnte nicht erneuert werden ({reason}); die Arbeit wird beendet, damit nie zwei Schreiber laufen."
++        },
++        "lockGone": {"en": "The build lock disappeared while its work ran.", "de": "Die Build-Sperre verschwand, während ihre Arbeit lief."},
++        "lockTaken": {"en": "The build lock was taken over while its work ran.", "de": "Die Build-Sperre wurde übernommen, während ihre Arbeit lief."},
++        "lockTakenOver": {"en": "The build lock of {key} was taken over while its work ran.", "de": "Die Build-Sperre von {key} wurde übernommen, während ihre Arbeit lief."},
++        "unsupportedPattern": {"en": "Unsupported file pattern: {value}", "de": "Nicht unterstütztes Dateimuster: {value}"},
++        "outsidePath": {"en": "A workspace-relative path is required: {value}", "de": "Ein Pfad relativ zum Arbeitsbereich ist erforderlich: {value}"},
++        "unsafeEntry": {"en": "The cache entry names an unsafe output: {value}", "de": "Der Cache-Eintrag nennt eine unsichere Ausgabe: {value}"},
++        "unsupportedOutput": {"en": "This output is neither a file, a folder nor a link with a readable name: {value}", "de": "Diese Ausgabe ist weder Datei, Ordner noch Verknüpfung mit lesbarem Namen: {value}"},
++        "outputCount": {"en": "Too many output files: {value}", "de": "Zu viele Ausgabedateien: {value}"},
++        "changedOutput": {"en": "The output changed while it was stored: {value}", "de": "Die Ausgabe änderte sich, während sie gespeichert wurde: {value}"},
++        "invalidKey": {"en": "A SHA-256 action key is required: {value}", "de": "Ein SHA-256-Aktionsschlüssel ist erforderlich: {value}"}
++      }
++    }
++  }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/📦️packages/🦀️rust/Cargo.toml
+@@ -0,0 +1,25 @@
++[package]
++workspace = "../../../../../../../../../.."
++name = "semio-framework-repo-semio-engine"
++version = "0.1.0"
++edition = "2024"
++rust-version.workspace = true
++description = "The in-house build engine: the action cache shared with its TypeScript twin"
++
++[package.metadata.semio]
++role = "library"
++id = "repo-semio-engine"
++
++[lints]
++workspace = true
++
++[lib]
++path = "../../🦀️.rs"
++
++[dependencies]
++semio-framework-hash = { path = "../../../../../../../../../🔨️modules/🔏️hash/📦️packages/🦀️rust" }
++semio-framework-process-identity = { path = "../../../../../../../../../🔨️modules/🏃️process/🔖️identity/📦️packages/🦀️rust" }
++semio-framework-repo-outcome = { path = "../../../../../../⌨️cli/🚥️outcome/📦️packages/🦀️rust" }
++semio-framework-repo-workspace = { path = "../../../../../../🏠️workspace/📦️packages/🦀️rust" }
++serde = { workspace = true }
++serde_json = { workspace = true }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔧️tools/🐙️semio/🦀️.rs
+@@ -0,0 +1,139 @@
++//! 🐙️ The action cache of the in-house engine: the same keys, entries, blobs, logs and locks as the TypeScript engine, so both routes share one store.
++//!
++//! @see 🟦️.ts
++//! @see 🧬️schema/🔣️.json
++
++#[path = "⚖️decision/🦀️.rs"]
++pub mod decision;
++#[path = "📥️cache-inputs/🗂️files/🦀️.rs"]
++pub mod inputs;
++#[path = "🔑️action-key/🧮️digest/🦀️.rs"]
++pub mod key;
++#[path = "📜️log/🦀️.rs"]
++pub mod log;
++#[path = "🗄️store/🦀️.rs"]
++pub mod store;
++
++use semio_framework_repo_outcome::Outcome;
++use serde::{Deserialize, Deserializer, Serialize};
++use serde_json::Value;
++use std::cmp::Ordering;
++use std::collections::BTreeMap;
++use std::sync::LazyLock;
++
++/// 🛑️ Answers whether the caller wants the work to stop.
++pub type Stop<'a> = &'a (dyn Fn() -> bool + Sync);
++
++/// 🧩️ One planned task with its resolved definition.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Task {
++    pub id: String,
++    pub project: String,
++    pub target: String,
++    pub configuration: Option<String>,
++    pub root: String,
++    pub dependencies: Vec<String>,
++    pub args: Vec<String>,
++    pub definition: Value,
++}
++
++/// 🕸️ The planned tasks of a request and the ones it selected.
++#[derive(Clone, Debug, PartialEq)]
++pub struct Closure {
++    pub tasks: BTreeMap<String, Task>,
++    pub selected: Vec<String>,
++}
++
++/// 🗂️ What a stored output is.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(rename_all = "lowercase")]
++pub enum FileKind {
++    File,
++    Directory,
++    Symlink,
++}
++
++/// 📦️ One stored file, directory or link of a task's outputs; the field order is the byte order of an entry.
++#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
++#[serde(deny_unknown_fields)]
++pub struct OutputFile {
++    pub path: String,
++    pub kind: FileKind,
++    pub mode: u32,
++    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
++    pub sha256: Option<String>,
++    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
++    pub size: Option<u64>,
++    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "present")]
++    pub link: Option<String>,
++}
++
++fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) -> Result<Option<T>, D::Error> {
++    T::deserialize(deserializer).map(Some)
++}
++
++/// 🗃️ The outputs of one action key as the cache stores them.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Entry {
++    pub key: String,
++    pub task: String,
++    pub files: Vec<OutputFile>,
++    pub digest: String,
++}
++
++/// 🩹️ Why the engine could not do what it was asked; `Invalid` carries its sentence in every offered language.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum Failure {
++    Cancelled,
++    Lost { en: String, de: String },
++    Io { path: String, detail: String },
++    Invalid(String),
++}
++
++impl Failure {
++    /// 🚦️ The named outcome of a command that stops on this failure.
++    pub fn outcome(&self) -> Outcome {
++        match self {
++            Self::Cancelled => Outcome::Cancelled,
++            Self::Lost { .. } | Self::Invalid(_) => Outcome::Failed,
++            Self::Io { .. } => Outcome::Unavailable,
++        }
++    }
++
++    pub(crate) fn io(path: &std::path::Path) -> impl Fn(std::io::Error) -> Self + '_ {
++        move |error| Self::Io { path: path.display().to_string(), detail: error.to_string() }
++    }
++}
++
++static SCHEMA: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🧬️schema/🔣️.json")).expect("engine schema"));
++static TEXTS: LazyLock<Value> = LazyLock::new(|| serde_json::from_str(include_str!("🗄️store/🔣️.json")).expect("store texts"));
++
++pub(crate) fn policy(name: &str) -> u64 {
++    SCHEMA["definitions"]["Policy"]["const"][name].as_u64().expect("engine policy")
++}
++
++pub(crate) fn sentence(name: &str, language: &str, values: &[(&str, &str)]) -> String {
++    let template = TEXTS["definitions"]["Texts"]["const"][name][language].as_str().expect("store text");
++    values.iter().fold(template.to_owned(), |text, (key, value)| text.replace(&format!("{{{key}}}"), value))
++}
++
++pub(crate) fn invalid(name: &str, value: &str) -> Failure {
++    Failure::Invalid(format!("{}\n{}", sentence(name, "en", &[("value", value)]), sentence(name, "de", &[("value", value)])))
++}
++
++/// 🔤️ The order JavaScript sorts strings in: by UTF-16 code units.
++pub(crate) fn order(left: &str, right: &str) -> Ordering {
++    left.encode_utf16().cmp(right.encode_utf16())
++}
++
++pub(crate) fn check(stop: Stop<'_>) -> Result<(), Failure> {
++    if stop() { Err(Failure::Cancelled) } else { Ok(()) }
++}
++
++pub(crate) fn is_sha256(text: &str) -> bool {
++    text.len() == 64 && text.bytes().all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️native/🦀️.rs"]
++mod tests;

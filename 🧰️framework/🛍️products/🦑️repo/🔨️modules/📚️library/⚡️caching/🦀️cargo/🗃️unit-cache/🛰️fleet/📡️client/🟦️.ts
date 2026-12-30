@@ -91,6 +91,36 @@ function stamp(directory:string,name:string,identity=""):void{try{mkdirSync(dire
 
 /** 📡️ The one HTTP call the fleet client needs: a request and its answer, nothing of the platform's `fetch` surface beyond that. */
 export type FleetRequestV1=(input:RequestInfo|URL,init?:RequestInit)=>Promise<Response>;
+/** ⏳️ Bounds both response headers and body consumption, even for a transport that ignores abort. */
+async function readFleetResponseV1(request:FleetRequestV1,url:string,init:RequestInit,signal:AbortSignal):Promise<{status:number;body:Uint8Array}>{
+ signal.throwIfAborted();
+ let reader:ReadableStreamDefaultReader<Uint8Array>|undefined;
+ const read=async()=>{
+  const response=await request(url,{...init,signal}),body=response.body;
+  if(signal.aborted){if(body)void body.cancel(signal.reason).catch(()=>{});signal.throwIfAborted();}
+  if(!body||init.method==="HEAD")return {status:response.status,body:new Uint8Array(0)};
+  reader=body.getReader();
+  try{
+   const chunks:Uint8Array[]=[];let size=0;
+   for(;;){
+    const row=await reader.read();
+    signal.throwIfAborted();
+    if(row.done)return {status:response.status,body:Buffer.concat(chunks,size)};
+    chunks.push(row.value);size+=row.value.byteLength;
+   }
+  }catch(error){reader.releaseLock();throw error;}
+ };
+ return new Promise((resolve,reject)=>{
+  const cleanup=()=>signal.removeEventListener("abort",abort);
+  const abort=()=>{
+   cleanup();reject(signal.reason);
+   if(reader)void reader.cancel(signal.reason).catch(()=>{});
+  };
+  signal.addEventListener("abort",abort,{once:true});
+  void read().then(value=>{cleanup();resolve(value);},error=>{cleanup();reject(error);});
+ });
+}
+
 /** 📡️ Creates the client of one process. */
 export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fetch?:FleetRequestV1}>={}):FleetClientV1{
  let signing:Promise<typeof fetch>|undefined;
@@ -122,7 +152,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
  const silence=createFleetSilenceV1(settings.stateDirectory,{episode:fleet.layout.silent,run:fleet.layout.silentRun,probe:fleet.layout.silentProbe},{...fleet.lookup,forgetMilliseconds:fleet.breaker.episodeForgetMilliseconds});
  const healthy=async(signal?:AbortSignal):Promise<boolean>=>{
   if(fresh(join(settings.stateDirectory,fleet.layout.healthy),fleet.lookup.healthFreshMilliseconds))return true;
-  try{const answered=await withDeadline(bounded(fleet.lookup.healthMilliseconds),signal,async deadline=>{const response=await request(`${settings.endpoint}/healthz`,{method:"GET",headers:headers(),signal:deadline});await response.arrayBuffer();return response.ok;});if(answered)stamp(settings.stateDirectory,fleet.layout.healthy);return answered;}catch{return false;}
+  try{const answered=await withDeadline(bounded(fleet.lookup.healthMilliseconds),signal,async deadline=>{const response=await readFleetResponseV1(request,`${settings.endpoint}/healthz`,{method:"GET",headers:headers()},deadline);return response.status>=200&&response.status<300;});if(answered)stamp(settings.stateDirectory,fleet.layout.healthy);return answered;}catch{return false;}
  };
  /** 📞️ One request with ride-through: the answer is the status and the whole body, read under the same deadline as the request ({@link withDeadline}: one timer and one listener on `signal`, both gone when the call returns, so a worker that makes thousands of calls on its long-lived signal keeps nothing per call, and no unread body holds a connection). A request sent `once` is not repeated after its deadline. A deadline that passes while the server answers its health check leaves the server up. Inside `within` no attempt and no pause outlasts the common deadline (plus `extra`, the time the bytes of a download need), unless the request is `uncapped` because a later caller takes it over. */
  async function call(method:string,url:string,timeout:number,init:{body?:BodyInit;headers?:Record<string,string>;transfer?:boolean;once?:boolean;uncapped?:boolean;extra?:number}={},signal?:AbortSignal):Promise<{status:number;body:Uint8Array}|FleetFaultV1>{
@@ -133,7 +163,7 @@ export function createFleetClientV1(settings:FleetSettingsV1,world:Readonly<{fet
    if(room<=0){observe("timeout");return "down";}
    let deadlineSignal:AbortSignal|undefined;
    try{
-    const answer=await withDeadline(Math.min(init.transfer?timeout:bounded(timeout),room),signal,async deadline=>{deadlineSignal=deadline;const response=await request(url,{method,headers:headers(init.headers),signal:deadline,...(init.body===undefined?{}:{body:init.body})});return {status:response.status,body:method==="HEAD"?new Uint8Array(0):new Uint8Array(await response.arrayBuffer())};});
+    const answer=await withDeadline(Math.min(init.transfer?timeout:bounded(timeout),room),signal,async deadline=>{deadlineSignal=deadline;return readFleetResponseV1(request,url,{method,headers:headers(init.headers),...(init.body===undefined?{}:{body:init.body})},deadline);});
     if(signal?.aborted)return "down";
     reachable();
     if(answer.status===401||method==="PUT"&&answer.status===403)mark("denied");

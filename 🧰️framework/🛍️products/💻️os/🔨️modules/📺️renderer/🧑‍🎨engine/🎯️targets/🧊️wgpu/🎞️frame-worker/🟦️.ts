@@ -11,7 +11,7 @@ import { createLazyPluginInstallDoor, publishLazyPrepared, replacePluginOwner } 
 import { loadPluginModule, preparePluginModule, publishWgpuPluginBatchV1, wgpuPluginHasActiveWorkV1, wgpuPluginReadyV1 } from "../🐚️plugin-bridge/🔌️plugin-module-loader/🟦️.ts";
 import { provePluginComponents } from "../🐚️plugin-bridge/🔌️plugin-module-loader/reload-proof.ts";
 import { getShardClient } from "../🐚️plugin-bridge/🧵️shard-and-actor-calls/🟦️.ts";
-import { pluginHandleForBridge } from "../🐚️plugin-bridge/🟦️.ts";
+import { framePluginBridge as pluginHandleForBridge } from "./📤️segmented-download/bridge.ts";
 import { admitOnDemandRequest, fetchPackageDescriptor, requiredDependencies, onDemandStatusAnnouncement, onDemandStatusLabel } from "@semio-tech/framework";
 import { componentPackageReceiptSource } from "@semio-tech/framework-plugin/receipt";
 import { installWgpuDynamicExtensionDoor, parseWgpuExtensionStoreRoster, type WgpuDynamicExtensionRecord } from "../🧩️dynamic-extension/🟦️.ts";
@@ -377,7 +377,7 @@ async function preparePluginReload(operation: string, idsJson: string, residentJ
       await provePluginComponents(getShardClient(), descriptor, moduleUrl, candidateSignal);
       const prepared = await preparePluginModule(id, moduleUrl, candidateSignal, descriptor, consumedTopics(id), undefined, () => frameTurns?.requestRuntimeWake());
       replacementModules.set(id, admitted);
-      return { ...prepared, generationId: generation.generationId, bridge: pluginHandleForBridge(prepared.handle), dependencies: admitted.dependencies.filter(edge => edge.activation !== "on-demand").map(edge => edge.pluginId) };
+      return { ...prepared, generationId: generation.generationId, generationSource: "hub" as const, bridge: pluginHandleForBridge(prepared.handle), dependencies: admitted.dependencies.filter(edge => edge.activation !== "on-demand").map(edge => edge.pluginId) };
     }, suspensionLedger);
     },
     publishBatch: (ordered, withdrawn) => {

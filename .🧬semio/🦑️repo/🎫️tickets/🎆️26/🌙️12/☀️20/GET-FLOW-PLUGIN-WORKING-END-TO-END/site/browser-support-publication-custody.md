@@ -1,0 +1,5 @@
+# Native browser support publication custody
+
+The native site collector requires one live publication proof for each of the preview2 vendor and shard outputs. Component description invokes the real SupportScript under the same Original; its two stageRepositoryArtifacts calls are the publication owners. The optional callback now travels through browser-describe, ComponentsScript, describeComponentsV1 and SupportScript directly to those calls. The publication layer issues and revokes each proof under its actual lease. Ordinary commands retain their existing options and behavior.
+
+The focused browser-describe suite passed 9 tests and 76 assertions (run 20261228T120245881Z-20588-pn76k1); its additional case verifies that the exact reporter reaches the component owner with retained source arguments. It does not execute the full support publication or native site coordinator. A real native site run remains necessary to verify both live proofs and downstream generation custody end to end. No compiler or build was started for this change.

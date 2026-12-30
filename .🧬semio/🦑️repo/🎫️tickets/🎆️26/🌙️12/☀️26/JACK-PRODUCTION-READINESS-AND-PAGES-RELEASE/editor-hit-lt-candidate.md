@@ -1,0 +1,5 @@
+# Staged pointer candidate lt
+
+`🗑️generated/lt` contains only an experimental semantic-preserving reduction: the hit scan reuses each previously computed right boundary as the next left boundary. For n Unicode scalar intervals a far-right hit requests n+1 measurements rather than 2n; it still shapes n distinct prefixes and remains quadratic in processed prefix text. It does not meet the requested bounded/fast long-line goal and is not recommended for landing as the completed fix. No compiler, independent fixture oracle or performance test has yet run; no speedup is claimed.
+
+The current editor root does not mount `↩️rows/🦀️.rs`, and live host paints proportional labels and routes hits through prefix geometry. The fixed-grid code renderer therefore cannot be substituted without changing painted output. usvg 0.45/0.46 keeps glyph/cluster layout in private `src/text/layout.rs`, so a public shared full-line caret API was not identified. A proper solution requires a renderer-owned shaped-row API with matching painting and cluster hit contract; its Unicode, ligature and bidi behavior and independent oracle must be established before landing.

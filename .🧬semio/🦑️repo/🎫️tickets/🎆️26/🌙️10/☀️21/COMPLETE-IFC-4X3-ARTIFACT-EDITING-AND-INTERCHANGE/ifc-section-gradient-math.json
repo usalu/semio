@@ -1,0 +1,41 @@
+{
+  "precision": 0.0001,
+  "source": "89a424cc27f58130d40642b369b93a9b5fb04df2804f1f52ec3fac457f34c025",
+  "clothoid": {
+    "nativeSegment": 63,
+    "constant": -273.861278752584,
+    "origin": [
+      400,
+      0
+    ],
+    "direction": [
+      1,
+      0
+    ],
+    "length": 150,
+    "nextNativeSegment": 71,
+    "nextOrigin": [
+      549.662851380011,
+      -7.48795505445
+    ],
+    "nextDirection": [
+      0.988771077936042,
+      -0.149438132473604
+    ]
+  },
+  "circle": {
+    "nativeSegment": 71,
+    "radius": 500.000000000002,
+    "sense": -1,
+    "length": 400,
+    "nextNativeSegment": 1201,
+    "nextOrigin": [
+      881.65153753789,
+      -211.03194929054
+    ],
+    "nextDirection": [
+      0.58168308946,
+      -0.81341550478
+    ]
+  }
+}

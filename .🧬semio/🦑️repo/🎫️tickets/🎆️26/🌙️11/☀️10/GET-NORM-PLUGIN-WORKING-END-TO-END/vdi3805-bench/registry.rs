@@ -1,0 +1,1 @@
+pub struct FacetLeaves{pub rust:&'static str,pub typescript:&'static str,pub graphql:&'static str,pub json_schema:&'static str,pub proto:&'static str} pub struct ArtifactInferenceDescriptor{pub id:&'static str,pub inference:FacetLeaves}

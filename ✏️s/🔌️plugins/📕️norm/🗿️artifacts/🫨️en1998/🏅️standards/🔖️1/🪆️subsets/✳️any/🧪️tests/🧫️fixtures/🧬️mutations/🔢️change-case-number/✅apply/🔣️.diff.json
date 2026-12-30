@@ -154,5 +154,11 @@
         }
       }
     ]
+  },
+  "tankShellAssessments": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
   }
 }

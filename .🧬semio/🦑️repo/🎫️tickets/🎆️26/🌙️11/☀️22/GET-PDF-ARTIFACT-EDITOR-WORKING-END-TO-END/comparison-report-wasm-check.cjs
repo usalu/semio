@@ -1,0 +1,22 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const area = path.join(__dirname, "🗑️generated");
+const source = fs.readFileSync(path.join(area, "comparison-report-decoder.rs"), "utf8");
+const nativeEntry = "fn main() { let mut failures = 0;";
+const nativeResult = 'if failures != 0 { std::process::exit(1); } println!("Exact decoder matched all admission vectors"); }';
+assert.equal(source.split(nativeEntry).length, 2);
+assert.equal(source.split(nativeResult).length, 2);
+const wasmSource = source.replace(nativeEntry, '#[no_mangle] pub extern "C" fn comparison_fixture_failures() -> u32 { let mut failures = 0;')
+  .replace(nativeResult, 'failures }\n#[no_mangle] pub extern "C" fn comparison_word_bytes() -> usize { std::mem::size_of::<usize>() }');
+const file = path.join(area, "comparison-report-decoder-wasm.rs");
+const binary = path.join(area, "comparison-report-decoder.wasm");
+fs.writeFileSync(file, wasmSource);
+const compiler = spawnSync("rustup", ["run", "nightly-2026-07-20", "rustc", "--edition=2021", "--target=wasm32-unknown-unknown", "--crate-type=cdylib", file, "-o", binary], { stdio: "inherit" });
+if (compiler.error) throw compiler.error;
+assert.equal(compiler.status, 0);
+const instance = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(binary)));
+assert.equal(instance.exports.comparison_word_bytes(), 4);
+assert.equal(instance.exports.comparison_fixture_failures(), 0);
+console.log("The extracted comparison decoder accepted and refused every vector on real Wasm32");

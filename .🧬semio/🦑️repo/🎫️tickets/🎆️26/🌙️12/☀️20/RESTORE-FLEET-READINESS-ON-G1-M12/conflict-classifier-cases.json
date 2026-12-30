@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "states": {
+    "null": null,
+    "putA": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 12, "executable": false},
+    "putB": {"operation": "put", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "bytes": 12, "executable": false},
+    "putExec": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 12, "executable": true},
+    "putSize": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 13, "executable": false},
+    "putEmpty": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 0, "executable": false},
+    "linkA": {"operation": "link", "target": "docs/A"},
+    "linkB": {"operation": "link", "target": "docs/a"},
+    "delete": {"operation": "delete"},
+    "badDigest": {"operation": "put", "sha256": "AA", "bytes": 12, "executable": false},
+    "badBytes": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": false, "executable": false},
+    "badExecutable": {"operation": "put", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bytes": 12, "executable": 0},
+    "badDelete": {"operation": "delete", "bytes": 0},
+    "badLink": {"operation": "link"},
+    "badOperation": {"operation": "unknown"}
+  },
+  "cases": [
+    {"name": "all-identical-put", "values": ["putA", "putA", "putA", "putA"], "valid": true, "same": ["working|staged", "working|heldQueue", "working|observedSnapshot", "staged|heldQueue", "staged|observedSnapshot", "heldQueue|observedSnapshot"], "bothNull": []},
+    {"name": "staged-differs", "values": ["putA", "putB", "null", "putA"], "valid": true, "same": ["working|observedSnapshot"], "bothNull": []},
+    {"name": "executable-differs", "values": ["putA", "putExec", "putA", "putA"], "valid": true, "same": ["working|heldQueue", "working|observedSnapshot", "heldQueue|observedSnapshot"], "bothNull": []},
+    {"name": "length-differs", "values": ["putA", "putSize", "putA", "putA"], "valid": true, "same": ["working|heldQueue", "working|observedSnapshot", "heldQueue|observedSnapshot"], "bothNull": []},
+    {"name": "tombstone-versus-null", "values": ["null", "delete", "delete", "null"], "valid": true, "same": ["staged|heldQueue"], "bothNull": ["working|observedSnapshot"]},
+    {"name": "all-null", "values": ["null", "null", "null", "null"], "valid": true, "same": [], "bothNull": ["working|staged", "working|heldQueue", "working|observedSnapshot", "staged|heldQueue", "staged|observedSnapshot", "heldQueue|observedSnapshot"]},
+    {"name": "link-target-case", "values": ["linkA", "linkA", "linkB", "linkB"], "valid": true, "same": ["working|staged", "heldQueue|observedSnapshot"], "bothNull": []},
+    {"name": "all-different", "values": ["delete", "putA", "linkA", "null"], "valid": true, "same": [], "bothNull": []},
+    {"name": "empty-file-is-put", "values": ["putEmpty", "putEmpty", "null", "null"], "valid": true, "same": ["working|staged"], "bothNull": ["heldQueue|observedSnapshot"]},
+    {"name": "invalid-digest", "values": ["badDigest", "null", "null", "null"], "valid": false},
+    {"name": "boolean-bytes", "values": ["badBytes", "null", "null", "null"], "valid": false},
+    {"name": "numeric-executable", "values": ["badExecutable", "null", "null", "null"], "valid": false},
+    {"name": "delete-extra", "values": ["badDelete", "null", "null", "null"], "valid": false},
+    {"name": "link-missing-target", "values": ["badLink", "null", "null", "null"], "valid": false},
+    {"name": "unknown-operation", "values": ["badOperation", "null", "null", "null"], "valid": false}
+  ]
+}

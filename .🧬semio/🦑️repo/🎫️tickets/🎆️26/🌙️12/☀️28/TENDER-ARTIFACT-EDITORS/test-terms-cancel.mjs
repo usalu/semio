@@ -1,0 +1,55 @@
+import {createRequire} from "node:module";
+import {createServer} from "node:http";
+import {readFile} from "node:fs/promises";
+import {basename,join} from "node:path";
+const {chromium,webkit,firefox}=createRequire(process.cwd()+"/app.ts")("playwright");
+const server=createServer(async(req,res)=>{
+ const file=basename(req.url)||'index.html';
+ res.setHeader("Content-Type",file.endsWith(".js")?"text/javascript":file.endsWith(".css")?"text/css":"text/html");
+ try{res.end(await readFile(join(process.env.SITE||join(process.env.ROOT,"../tender.semio-tech.com"),file)))}catch{res.writeHead(404).end()}
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));
+const browser=await ({chromium,webkit,firefox})[process.env.TENDER_BROWSER||"chromium"].launch(process.env.TENDER_BROWSER?{}:{channel:"chrome"});
+const page=await browser.newPage({locale:"en-GB",viewport:{width:390,height:844},isMobile:process.env.TENDER_BROWSER!=="firefox",hasTouch:true});
+page.on("pageerror",console.error);
+page.setDefaultTimeout(15000);
+try{
+ await page.goto("http://127.0.0.1:"+server.address().port);
+ await page.click("[data-action=import]");
+ const {pathToFileURL}=await import("node:url");
+ const {writeXml}=await import(new URL('formats/xml.ts',pathToFileURL(process.cwd()+'/')));
+ const doc=JSON.parse(await readFile('🧪️tests/cases.json','utf8')).document;
+ const item=doc.items[1];
+ doc.items=Array.from({length:10000},(_,i)=>({...item,id:'i'+i,title:'Position '+i,code:String(i+1).padStart(5,"0")}));
+ const buffer=Buffer.from(writeXml(doc,'gaeb','82'));
+ await page.locator("#termsInput").setInputFiles({name:"groß.x82",mimeType:"application/xml",buffer});
+ await page.waitForSelector("#sourceBook");
+ await page.fill("#sourceFind","10000");
+ const listing=await page.innerText("#sourceList");
+ if(!listing.includes("Position 9999"))throw Error("Missing match");
+ await page.click("#sourcePdf");
+ await page.click("#sourceBack");
+ await page.click("#sourceLayout");
+ await page.click("#sourceBack");
+ await page.click("#sourcePdf");
+ await page.waitForSelector("#sourceSave");
+ await page.waitForSelector("#sourceProof .pdf-view canvas");
+ const [download]=await Promise.all([page.waitForEvent("download"),page.click("#sourceSave")]);
+ console.log(download.suggestedFilename(),(await readFile(await download.path())).length);
+ await page.click("#sourceBack");
+ if((await page.innerText("#sourceList"))!==listing)throw Error("Search results changed");
+ await page.click("#sourceLayout");
+ await page.waitForSelector("#sourceProof .sheet svg");
+ await page.locator("#sourceProof .sheet").press("End");
+ if(!(await page.textContent("#sourceProof svg")).includes("9999"))throw Error("Missing final layout record");
+ const [layout]=await Promise.all([page.waitForEvent("download"),page.click("#sourceSave")]);
+ const bytes=await readFile(await layout.path());
+ console.log(layout.suggestedFilename(),bytes.length);
+ await page.click("#sourceClose");
+ await page.click("[data-action=close]");
+ await page.locator("#file").setInputFiles({name:layout.suggestedFilename(),mimeType:"application/json",buffer:bytes});
+ await page.click("#inspectTerms");
+ await page.waitForSelector("#sourceBook");
+ const [recovered]=await Promise.all([page.waitForEvent("download"),page.click("#sourceOriginal")]);
+ if(!(await readFile(await recovered.path())).equals(buffer))throw Error("Source changed");
+}finally{await browser.close();server.close()}

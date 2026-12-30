@@ -1,0 +1,5 @@
+# Binaryen prerequisite route
+
+The current inferred playground release target lists selected distribution engine `:wasm` targets in `🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🎮️playground-targets/🟨️.mjs:270–277,345–350`. The catalog's editor and NodeGraph authored `wasm` targets carry `wasmPackageSourceV1`; `🎯️target-policy/🟨️.mjs:157–159` therefore adds `workspace:deps-wasm`. The root `📋️project.json` declares `deps-wasm` depends on `deps-wasm-opt`, whose command runs the Binaryen prepare owner (20261226T205750274Z-80751-1erjhq). Thus the source graph declares the prerequisite; a direct stage invocation bypasses that graph. This is source-level evidence, not proof the queued release graph ran.
+
+The parent reported `repo tools setup toolchains wasm` was invalid and started the valid `wasm-opt` preparation separately. This audit did not start or verify that preparation. The Forms-specific `browserEntry` was not resolved; the generator reads it from the selected playground's `devContribution` at lines 276–280. No source was changed.

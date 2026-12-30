@@ -5,6 +5,9 @@ use semio_s_artifact_norm_en1996_diff::{En1996ChaseDelta, En1996Diff};
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &InsertChase, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::BoundedRow::refusal(&payload.item) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
+    }
     if base.chases.iter().any(|existing| existing.id == payload.item.id) {
         let key = payload.item.id.clone();
         return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("Chase {key} already exists."), [key]);

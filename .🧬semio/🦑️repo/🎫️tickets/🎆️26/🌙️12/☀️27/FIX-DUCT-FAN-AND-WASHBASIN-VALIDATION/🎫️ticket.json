@@ -1,0 +1,39 @@
+{
+  "title": "Fix duct fan and washbasin validation",
+  "emoji": "🔧",
+  "status": "closed",
+  "description": "Fix strict authored validation findings for duct fan and used washbasin vanity.",
+  "summary": "Simplified the coarse duct-fan geometry and added the washbasin drawer solid; both assets pass authored validation.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 01:29:25",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Fix strict authored validation findings for duct fan and used washbasin vanity."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 01:30:56",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Simplified the coarse duct-fan geometry and added the washbasin drawer solid; both assets pass authored validation.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🔌️appliances/duct-fan/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🗂️catalog/🪑️objects/used-washbasin-vanity/🔣️.json"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/FIX-DUCT-FAN-AND-WASHBASIN-VALIDATION/📝️result.md"
+        }
+      ]
+    }
+  ]
+}

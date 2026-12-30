@@ -1,0 +1,232 @@
+--- a/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
++++ b/✏️s/🔨️modules/🌐️spatial-kernel/⚙️engine/🧠️semio/🌊️session/🧠️session-core/🦀️.rs
+@@ -1418,6 +1418,15 @@
+     let result=guard.step_mesh_import_sync(cursor,budget).map_err(|error|map_kernel_error(&error))?;
+     if let Some(handle)=&result {claims.entry(self.state.authority).or_default().insert(handle.as_str().to_string());self.claims_changed();}Ok(result)
+ }
++/// 🪜️ Advances a staged operation and claims exactly the handles it publishes, so a unit never copies the live handle set.
++pub fn step_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation,budget:usize)->Result<brep_engine::BrepStagedStep,EvalError> {
++    if self.is_closed() {return Err(EvalError::InvalidInput("geometry.session-closed".into()));}
++    let mut claims=self.state.claims.try_lock().map_err(|_|EvalError::InvalidInput("geometry claims owner busy".into()))?;let mut guard=self.kernel().try_lock().map_err(|_|EvalError::InvalidInput("brep kernel owner busy".into()))?;
++    let step=guard.step_staged_operation_sync(job,budget).map_err(|error|map_kernel_error(&error))?;
++    if let brep_engine::BrepStagedStep::Ready(handles)=&step {claims.entry(self.state.authority).or_default().extend(handles.iter().map(|handle|handle.as_str().to_string()));self.claims_changed();}Ok(step)
++}
++/// ♻️ Releases an abandoned staged operation and its publication hold without copying handles.
++pub fn close_staged_operation(&self,job:&mut brep_engine::BrepStagedOperation)->Result<(),ValueError>{self.with_open_kernel(|kernel|{kernel.close_staged_operation_sync(job);Ok(())})}
+ /// 🧾️ Keeps the actual import cleanup work on lock refusal and producer failure.
+ pub fn close_mesh_import_original(&self,cursor:&mut brep_engine::MeshImportCursor,effect:&mut RetainedAllocationEffect<'_>)->semio_framework_value::RetainedWorkOutcome{
+  let mut guard=match self.kernel().try_lock(){Ok(guard)=>guard,Err(_)=>return semio_framework_value::RetainedWorkOutcome{result:Err(ownership_busy()),work:0}};guard.close_mesh_import_original(cursor,effect)
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〰️analytic-curves/🧮️kernel-adapter/🦀️.rs
+@@ -11,9 +11,12 @@
+ 
+ use super::GeometryOperation;
+ 
+-/// 📏️ What one kernel unit is quoted at while the operation holds little; the host grants the quote before the unit runs.
+-const UNIT_BYTES: usize = 1 << 24;
++/// 📏️ The least one kernel unit is quoted at: a host that grants a mebibyte still advances a small solid.
++const UNIT_BYTES_FLOOR: usize = 1 << 20;
+ 
++/// 🧢️ The most a unit is quoted at, so a large solid never asks for more than a host issues; the unit may use the whole grant.
++const UNIT_BYTES_CEILING: usize = 1 << 24;
++
+ /// 📐️ How far a unit's quote grows with the bytes the operation already holds: one unit may rebuild a table over the whole
+ /// working copy, so the quote follows its size instead of capping it.
+ const UNIT_BYTES_PER_HELD_BYTE: usize = 4;
+@@ -27,6 +30,7 @@
+     abandoned: Option<PolygonFacePublication>,
+     job: Option<Box<BrepStagedOperation>>,
+     held: usize,
++    peak: usize,
+ }
+ 
+ impl KernelRun {
+@@ -42,28 +46,31 @@
+     /// 🎟️ Quotes the next unit.
+     pub(super) fn demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
+-        let capacity_bytes = UNIT_BYTES.saturating_add(self.held.saturating_mul(UNIT_BYTES_PER_HELD_BYTE));
+-        Ok(RetirementDemand { capacity_bytes, release_bytes: capacity_bytes.saturating_add(self.held), depth: 1, ..Default::default() })
++        let capacity_bytes = self.held.saturating_mul(UNIT_BYTES_PER_HELD_BYTE).clamp(UNIT_BYTES_FLOOR, UNIT_BYTES_CEILING);
++        Ok(RetirementDemand { capacity_bytes, release_bytes: capacity_bytes.saturating_add(self.peak), depth: 1, ..Default::default() })
+     }
+ 
+     /// 🎟️ Quotes the release of an unfinished operation.
+     pub(super) fn close_demand(&self, session: &Session) -> Result<RetirementDemand, ValueError> {
+         if let Some(face) = &self.abandoned { return session.polygon_face_close_demand(face); }
+-        Ok(RetirementDemand { release_bytes: UNIT_BYTES.saturating_add(self.held), depth: 1, ..Default::default() })
++        Ok(RetirementDemand { release_bytes: UNIT_BYTES_FLOOR.saturating_add(self.peak), depth: 1, ..Default::default() })
+     }
+ 
+-    /// ♻️ Releases the retired face or the working copy of an unfinished operation.
++    /// ♻️ Releases the retired face, or an unfinished operation and its publication hold; the receipt states every byte.
+     pub(super) fn close(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Step, ValueError> {
+         if self.abandoned.is_some() { return self.close_abandoned(session, effect).map(Step::Progress); }
+         let demand = self.close_demand(session)?;
+         if !retained_clone_grant_admits(effect.grant(), demand) || !effect.performed(1)? { return Ok(Step::Progress(Progress::default())); }
+-        let mut job = self.job.take();
+-        if let (Some(job), false) = (job.as_mut(), session.is_closed()) {
+-            session.with_kernel(|kernel| { kernel.close_staged_operation_sync(job); Ok(()) }).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))?;
+-        }
+-        let (_, heap) = observe_heap_allocations_on_this_thread(|| drop(job));
++        let job = &mut self.job;
++        let (closed, heap) = observe_heap_allocations_on_this_thread(|| {
++            if let (Some(running), false) = (job.as_mut(), session.is_closed()) { session.close_staged_operation(running)?; }
++            *job = None;
++            Ok::<_, ValueError>(())
++        });
++        closed?;
+         self.held = 0;
+-        Ok(Step::Progress(Progress { copied_items: 1, released_bytes: heap.released_bytes, ..Default::default() }))
++        self.peak = 0;
++        Ok(Step::Progress(Progress { copied_items: 1, retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes, ..Default::default() }))
+     }
+ 
+     fn close_abandoned(&mut self, session: &Session, effect: &mut RetainedAllocationEffect<'_>) -> Result<Progress, ValueError> {
+@@ -82,9 +89,10 @@
+     if run.abandoned.is_some() { return run.close_abandoned(session, effect).map(|receipt| (None, receipt, None)); }
+     if !effect.performed(1)? { return Ok((None, Progress::default(), None)); }
+     let (result, heap) = observe_heap_allocations_on_this_thread(|| {
+-        session.with_kernel(|kernel| unit(kernel, kind, input, &mut run.job)).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))
++        unit(session, kind, input, &mut run.job).map_err(|error| ValueError::new(ValueRefusalKind::InvalidValue, error.to_string()))
+     });
+     run.held = run.held.saturating_add(heap.requested_bytes).saturating_sub(heap.released_bytes);
++    run.peak = run.peak.max(run.held);
+     let receipt = Progress { copied_items: 1, copied_bytes: 0, retained_capacity_bytes: heap.requested_bytes, released_bytes: heap.released_bytes };
+     match result {
+         Ok((output, phase)) => Ok((output, receipt, Some(phase))),
+@@ -92,21 +100,20 @@
+     }
+ }
+ 
+-fn unit(kernel: &mut Brep, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepStagedOperation>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
++fn unit(session: &Session, kind: GeometryOperation, input: &Dictionary, job: &mut Option<Box<BrepStagedOperation>>) -> Result<(Option<Dictionary>, &'static str), EvalError> {
+     let Some(running) = job.as_mut() else {
+-        let admitted = if matches!(kind, GeometryOperation::PlanarFacePoints) {
+-            kernel.staged_planar_face_sync(&read_point_list(input, "points")?)
+-        } else {
+-            kernel.staged_operation_sync(operation(kind, input)?).map_err(|error| map_kernel_error(&error))?
+-        };
++        let admitted = session.with_kernel_read(|kernel| {
++            if matches!(kind, GeometryOperation::PlanarFacePoints) { return Ok(kernel.staged_planar_face_sync(&read_point_list(input, "points")?)); }
++            kernel.staged_operation_sync(operation(kind, input)?).map_err(|error| map_kernel_error(&error))
++        })?;
+         *job = Some(Box::new(admitted));
+         return Ok((None, "kernel-admission"));
+     };
+-    match kernel.step_staged_operation_sync(running, COPY_SLOTS).map_err(|error| map_kernel_error(&error))? {
++    match session.step_staged_operation(running, COPY_SLOTS)? {
+         BrepStagedStep::Working(phase) => Ok((None, phase)),
+         BrepStagedStep::Ready(handles) => {
+             let channel = if matches!(kind, GeometryOperation::PlanarFacePoints) { "face" } else { "solid" };
+-            let output = with_notices(published(kernel, channel, &handles)?, running.notices());
++            let output = with_notices(session.with_kernel_read(|kernel| published(kernel, channel, &handles))?, running.notices());
+             *job = None;
+             Ok((Some(output), "kernel-ready"))
+         }
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/📣️retained-notices.rs
+@@ -134,6 +134,11 @@
+         if law_notices(&direct) != law_notices(&retained) {
+             differences.push(format!("{name}: notices {:?} against {:?}", law_notices(&direct), law_notices(&retained)));
+         }
++        if let Some(kind) = row.get("kind") {
++            for output in [&*direct, &*retained] {
++                assert_eq!(output.get(channel).and_then(Value::as_dictionary).and_then(|shape| shape.get("kind")).and_then(Value::as_atom), Some(&Atom::String(kind.as_str().unwrap().to_string())), "{name}");
++            }
++        }
+         let (one, other) = (law_measure(&registry, &direct, channel), law_measure(&registry, &retained, channel));
+         if (one - other).abs() > 1e-6 {
+             differences.push(format!("{name}: measure {one} against {other}"));
+@@ -147,3 +152,70 @@
+     caller.retire(stock());
+     assert!(differences.is_empty(), "{differences:#?}");
+ }
++
++fn granted_turn(job: &mut Box<dyn OperatorJob>, grant: Grant, caller: &mut OriginalJobFixtureCaller, born: &mut usize, free: &mut usize) -> neural_engine::OperatorJobStep {
++    let mut turned = None;
++    let (_, allocated, released) = observe(|| caller.turn(grant, |cx| {
++        let work = job.next_step_work_demand(cx.retained_grant().maximum_copy_bytes)?;
++        cx.with_original_work_loan(work, 1500, |cx| {
++            let (step, receipt) = job.step(cx).unwrap();
++            assert!(receipt.fits(grant));
++            turned = Some(step);
++            Ok(())
++        })
++    }).unwrap());
++    let progress = caller.receipt();
++    assert!(progress.fits(grant));
++    assert_eq!((allocated, released), (progress.retained_capacity_bytes, progress.released_bytes));
++    *born += allocated;
++    *free += released;
++    turned.unwrap()
++}
++
++#[test]
++fn a_kernel_job_advances_under_a_mebibyte_and_a_cancel_releases_what_its_receipts_state() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("🔣️cancel-mid-kernel.json")).unwrap();
++    let bytes = |axis: &str| fixture["grant"][axis].as_u64().unwrap() as usize;
++    let grant = Grant { maximum_items: 1, maximum_copy_bytes: bytes("copyBytes"), maximum_capacity_bytes: bytes("capacityBytes"), maximum_release_bytes: bytes("releaseBytes"), maximum_depth: 128 };
++    for stop in fixture["cancelAt"].as_array().unwrap().iter().map(|phase| Some(phase.as_str().unwrap())).chain([None]) {
++        let session = Session::new();
++        let registry = neural_engine::ColdOwner::new(semio_s_plugin_flow_brep::module_registry(&session));
++        let mut caller = OriginalJobFixtureCaller::admit(OperationId(97177), Generation(1), stock(), || Some(1000), 1500, 32768);
++        let (mut born, mut free) = (0, 0);
++        for size in fixture["others"].as_array().unwrap() {
++            law_solid(&registry, &serde_json::json!({ "box": size }), &mut caller, &mut born, &mut free).unwrap();
++        }
++        let solid = law_solid(&registry, &fixture, &mut caller, &mut born, &mut free).unwrap();
++        let before = session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
++        let mut job = Some(admit_live_job(&registry, "brep.solid.fillet", law_input(&fixture, Some(&solid))));
++        let mut output = None;
++        let mut reached = false;
++        for _ in 0..10000 {
++            if let neural_engine::OperatorJobStep::Done(value) = granted_turn(job.as_mut().unwrap(), grant, &mut caller, &mut born, &mut free) {
++                output = Some(neural_engine::ColdOwner::new(value));
++                break;
++            }
++            if stop == Some(job.as_ref().unwrap().progress().phase) {
++                reached = true;
++                break;
++            }
++        }
++        if stop.is_some() {
++            assert!(reached, "{stop:?}");
++            job.as_mut().unwrap().cancel();
++            assert!(matches!(granted_turn(job.as_mut().unwrap(), stock(), &mut caller, &mut born, &mut free), neural_engine::OperatorJobStep::Cancelled(_)));
++        }
++        close_live_job(&mut job, &mut caller, &mut born, &mut free);
++        let after = session.with_kernel_read(|kernel| Ok(kernel.live_handles())).unwrap();
++        match stop {
++            Some(_) => assert_eq!(after, before, "{stop:?}"),
++            None => {
++                let direct = registry.dispatch_cold("brep.solid.fillet", law_input(&fixture, Some(&solid))).unwrap();
++                let retained = output.expect("a mebibyte grant completes a small kernel job");
++                assert_eq!(law_notices(&direct), law_notices(&retained));
++                assert!((law_measure(&registry, &direct, "solid") - law_measure(&registry, &retained, "solid")).abs() < 1e-6);
++            }
++        }
++        caller.retire(stock());
++    }
++}
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️one-step-law.json
+@@ -4,7 +4,7 @@
+     { "name": "closed polyline with a doubled start", "operator": "brep.curve.polyline", "output": "wire", "inputs": { "points": [[0, 0, 0], [3, 0, 0], [3, 4, 0], [0, 4, 0], [0, 0, 0], [0, 0, 0]] }, "length": 14, "notices": { "curve.repeated-points-merged": { "count": "1" } } },
+     { "name": "hexagon", "operator": "brep.curve.polygon", "output": "wire", "inputs": { "radius": 2, "sides": 6 }, "length": 12, "notices": {} },
+     { "name": "interpolation of two points", "operator": "brep.curve.interpolate", "output": "curve", "inputs": { "points": [[0, 0, 0], [3, 4, 0]], "degree": 3 }, "length": 5, "notices": { "curve.spline-degree-reduced": { "degree": "1" } } },
+-    { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
++    { "name": "flat helix of three turns", "operator": "brep.curve.helix", "output": "curve", "kind": "curve", "inputs": { "origin": [0, 0, 0], "axis": [0, 0, 1], "radius": 1, "pitch": 0, "turns": 3 }, "length": 6.283185307179586, "notices": { "curve.helix-single-turn": {} } },
+     { "name": "oversized fillet", "operator": "brep.solid.fillet", "output": "solid", "box": [2, 3, 4], "inputs": { "radius": 5 } },
+     { "name": "shell thicker than the box", "operator": "brep.solid.shell", "output": "solid", "box": [2, 3, 4], "inputs": { "thickness": 3 } },
+     { "name": "oversized chamfer", "operator": "brep.solid.chamfer", "output": "solid", "box": [2, 3, 4], "inputs": { "distance": 5 }, "codes": ["blend.amount-clamped"] },
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/🔣️cancel-mid-kernel.json
+@@ -0,0 +1,7 @@
++{
++  "box": [1, 1, 1],
++  "inputs": { "radius": 5 },
++  "others": [[2, 1, 1], [1, 3, 1]],
++  "cancelAt": ["operand-copy", "result-publication"],
++  "grant": { "copyBytes": 1048576, "capacityBytes": 1048576, "releaseBytes": 2097152 }
++}

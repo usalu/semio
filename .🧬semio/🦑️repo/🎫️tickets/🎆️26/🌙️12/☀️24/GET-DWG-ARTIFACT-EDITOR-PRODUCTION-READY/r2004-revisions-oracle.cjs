@@ -1,0 +1,1 @@
+const fs=require('node:fs');const f=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),b=Uint8Array.from(f.bytes),v=new DataView(b.buffer);if(b.length!==12||[0,4,8].some(p=>v.getUint32(p,true)!==0))throw Error('R2004 empty revision profile mismatch');console.log('verified');

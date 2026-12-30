@@ -1,0 +1,113 @@
+{
+  "title": "Staffage nonuniform route playback",
+  "emoji": "🛣️",
+  "status": "closed",
+  "description": "Use a shared phase-aware authored root travel profile for live 2D and exported 3D route timing, preserving constant-speed in-place motion and manual controls.",
+  "summary": "Used keyed prismatic root translation for exact shared travel timing. The Cyclist braking playback matched the rig evaluator and Three.js decoded GLB, with route and local root movement counted once. Validated the sealed Chromium and WebKit braking workflow.",
+  "github": {
+    "issue": "https://github.com/usalu/semio/issues/2884"
+  },
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 04:37:44",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Use a shared phase-aware authored root travel profile for live 2D and exported 3D route timing, preserving constant-speed in-place motion and manual controls."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:09:17",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Implemented shared phase-aware authored route timing, path/clip pause capture and 2D/3D/export sampling with bounded 3D keys. Focused car/bus, phase, hold, GLB/FBX, SVG/PDF and movement tests passed; reverse-facing semantics remain a documented follow-up.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧬️schema/🚶️route/🔣️.json"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/💾️persistence/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🗺️routing/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🚶️movement/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🖼️stage/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/📤️export/📐️cad/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🧊️model/🧩️compose/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🟦️.tsx"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🥒️.feature"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🧪️playground-compose/🟦️.tsx"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-ROUTE-PLAYBACK/verification.md"
+        }
+      ]
+    },
+    {
+      "kind": "ticket.reopen",
+      "date": "2026-12-27 08:07:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Recognize a measured clip's root-bone travel in shared route timing. Verify Cyclist braking against the rig evaluator and three-dimensional planted animation, while retaining explicit, unsupported and incompatible motion rules."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 08:21:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Used keyed prismatic root translation for exact shared travel timing. The Cyclist braking playback matched the rig evaluator and Three.js decoded GLB, with route and local root movement counted once. Validated the sealed Chromium and WebKit braking workflow.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-ROUTE-PLAYBACK/root-joint-travel.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-ROUTE-PLAYBACK/root-joint-verification.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-NONUNIFORM-ROUTE-PLAYBACK/cyclist-braking.cjs"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎞️animation/🚶️travel/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🧪️playground/🎞️timeline/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🧪️tests/🚦️route-playback/🟦️.tsx"
+        }
+      ]
+    }
+  ]
+}

@@ -30,10 +30,10 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for RemoveRotatingMachine wh
 
 impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for RemoveRotatingMachine where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::insert_rotating_machine::InsertRotatingMachine> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<semio_s_artifact_norm_en1991_diff::En1991Diff> {
-        crate::remove_rotating_machine::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
-        crate::remove_rotating_machine::inverse::inverse(self, base)
+        inverse::inverse(self, base)
     }
 }
 

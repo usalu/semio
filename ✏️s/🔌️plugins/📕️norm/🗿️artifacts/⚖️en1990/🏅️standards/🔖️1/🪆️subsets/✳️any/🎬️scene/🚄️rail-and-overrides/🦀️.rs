@@ -1,7 +1,7 @@
 //! 🚄️ Rail resonance and factor overrides: the Fig. 6.10 frequency band with the deck's natural frequency, the acceleration-versus-speed sweep of the HSLM-like spectrum with the resonance speeds, and the annex-versus-override values of every factor override. Every diagram has a table twin; markers bind to checks and, for overrides, to the override leaf.
 
 use super::*;
-use checks::rail_dynamics::{governing_acceleration, DeckModes, Train};
+use checks::rail_dynamics::{crossing_is_covered, governing_acceleration, DeckModes, Train, LOWEST_SPEED_SHARE};
 use checks::ndp;
 
 const SPAN_NODES: usize = 24;
@@ -26,7 +26,6 @@ pub(super) fn frequency_limits(document: &En1990Snapshot, report: &CheckReport) 
             let spans: Vec<f64> = (0..SPAN_NODES).map(|i| lo * (hi / lo).powf(i as f64 / (SPAN_NODES - 1) as f64)).collect();
             let limits: Vec<(f64, f64)> = spans.iter().map(|l| checks::rail_dynamics::frequency_limits(annex, *l).unwrap_or((0.0, 0.0))).collect();
             let check = check_of(report, "dynamic", member, sls);
-            let inside = checks::rail_dynamics::frequency_limits(annex, member.span).is_some_and(|(l, u)| sls.natural_frequency >= l && sls.natural_frequency <= u);
             Diagram2d {
                 id: format!("rail-frequency-limits:{}", sls.id),
                 title: loc("Natural frequency limits (Fig. 6.10)", "Grenzen der Eigenfrequenz (Bild 6.10)"),
@@ -40,8 +39,8 @@ pub(super) fn frequency_limits(document: &En1990Snapshot, report: &CheckReport) 
                     id: format!("deck-{}", sls.id),
                     at: p(member.span.clamp(lo, hi), sls.natural_frequency.clamp(1.0, 40.0)),
                     shape: MarkerShape::Circle,
-                    tone: if inside { Tone::Info } else { Tone::Warning },
-                    label: loc(&format!("n0 = {:.2} Hz at L = {:.1} m", sls.natural_frequency, member.span), &format!("n0 = {:.2} Hz bei L = {:.1} m", sls.natural_frequency, member.span)),
+                    tone: check_tone(check),
+                    label: loc(&format!("n0 = {:.2} Hz at L = {:.1} m", sls.natural_frequency, member.span), &format!("n0 = {} Hz bei L = {} m", german(format_args!("{:.2}", sls.natural_frequency)), german(format_args!("{:.1}", member.span)))),
                     utilisation: None,
                     bound_check: check.map(|c| c.id.clone()),
                     binding: Some(FieldBinding { path: format!("bridgeSls[id={}].naturalFrequency", sls.id), map: Affine::IDENTITY, unit: "Hz".into(), quantise: Some(Quantise::Round { step: 0.05 }) }),
@@ -62,13 +61,16 @@ pub(super) fn resonance(document: &En1990Snapshot, report: &CheckReport) -> Vec<
         .filter(|(member, sls)| sls.line_speed > 0.0 && sls.deck_mass > 0.0 && member.span > 0.0)
         .filter_map(|(member, sls)| {
             let annex = document.annex;
+            let trains = Train::spectrum(annex);
+            let top = sls.line_speed * ndp(annex, "ndp.en1990.a2.rail.speed_margin") / 3.6;
+            if !crossing_is_covered(member.span, &trains, top) {
+                return None;
+            }
             let modes = DeckModes::compute(member.span, sls.deck_mass, sls.natural_frequency)?;
             let zeta = if sls.damping_ratio > 0.0 { sls.damping_ratio } else { ndp(annex, "ndp.en1990.a2.rail.damping_default") };
-            let top = sls.line_speed * ndp(annex, "ndp.en1990.a2.rail.speed_margin") / 3.6;
-            let trains = Train::spectrum(annex);
             let governing = governing_acceleration(&modes, &trains, top, zeta)?;
             let train = trains.iter().find(|t| t.name == governing.train)?;
-            let speeds: Vec<f64> = (0..SWEEP).map(|i| top * (0.3 + 0.7 * i as f64 / (SWEEP - 1) as f64)).collect();
+            let speeds: Vec<f64> = (0..SWEEP).map(|i| top * (LOWEST_SPEED_SHARE + (1.0 - LOWEST_SPEED_SHARE) * i as f64 / (SWEEP - 1) as f64)).collect();
             let accelerations: Vec<f64> = speeds.iter().map(|v| modes.peak_acceleration(train, *v, zeta)).collect();
             let limit = ndp(annex, if sls.ballast_depth > 0.0 { "ndp.en1990.a2.rail.acc_ballast" } else { "ndp.en1990.a2.rail.acc_slab" });
             let peak = accelerations.iter().copied().fold(limit, f64::max) * 1.1;
@@ -93,8 +95,8 @@ pub(super) fn resonance(document: &En1990Snapshot, report: &CheckReport) -> Vec<
                 id: "governing".into(),
                 at: p(governing.speed * 3.6, governing.acceleration),
                 shape: MarkerShape::Circle,
-                tone: check.map_or(Tone::Neutral, |c| utilisation_tone(c.utilization)),
-                label: loc(&format!("Governing: {} at {:.0} km/h, {:.2} m/s²", governing.train, governing.speed * 3.6, governing.acceleration), &format!("Maßgebend: {} bei {:.0} km/h, {:.2} m/s²", governing.train, governing.speed * 3.6, governing.acceleration)),
+                tone: check_tone(check),
+                label: loc(&format!("Governing: {} at {:.0} km/h, {:.2} m/s²", governing.train, governing.speed * 3.6, governing.acceleration), &format!("Maßgebend: {} bei {:.0} km/h, {} m/s²", governing.train, governing.speed * 3.6, german(format_args!("{:.2}", governing.acceleration)))),
                 utilisation: check.map(|c| c.utilization).filter(|u| u.is_finite()),
                 bound_check: check.map(|c| c.id.clone()),
                 binding: None,
@@ -106,7 +108,7 @@ pub(super) fn resonance(document: &En1990Snapshot, report: &CheckReport) -> Vec<
                 axes: vec![axis("Speed", "Geschwindigkeit", QuantityKind::Velocity, "km/h", AxisScale::Linear, (kmh[0], kmh[SWEEP - 1])), axis("Peak acceleration", "Größte Beschleunigung", QuantityKind::Acceleration, "m/s²", AxisScale::Linear, (0.0, peak))],
                 series: vec![
                     Series::Polyline { id: "acceleration".into(), label: loc(&format!("{} acceleration", governing.train), &format!("{} Beschleunigung", governing.train)), points: kmh.iter().zip(&accelerations).map(|(v, a)| p(*v, *a)).collect(), style: stroke(Tone::Info, 2.0, Dash::Solid) },
-                    Series::Limit { id: "limit".into(), label: loc(&format!("Limit {limit:.1} m/s²"), &format!("Grenze {limit:.1} m/s²")), axis: AxisRef::Y, value: limit, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
+                    Series::Limit { id: "limit".into(), label: loc(&format!("Limit {limit:.1} m/s²"), &format!("Grenze {} m/s²", semio_s_plugin_norm_compliance::german_number(format_args!("{limit:.1}")))), axis: AxisRef::Y, value: limit, style: stroke(Tone::Error, 1.5, Dash::Dashed) },
                 ],
                 markers,
                 annotations: Vec::new(),
@@ -131,15 +133,15 @@ pub(super) fn overrides(document: &En1990Snapshot, report: &CheckReport) -> Opti
     for (i, row) in document.factor_overrides.iter().enumerate() {
         let x = i as f64;
         let applied = verdicts[i] == inferences::factor_overrides::Verdict::Applied;
-        series.push(Series::Polygon { id: format!("annex-{}", row.id), label: loc(&format!("{} annex value {:.3}", row.id, annex[i]), &format!("{} Anhangswert {:.3}", row.id, annex[i])), ring: rect(x + CELL_INSET, 0.0, x + 0.5, annex[i]), fill: Fill { tone: Tone::Neutral, opacity: 0.5 }, hatch: None });
-        series.push(Series::Polygon { id: format!("override-bar-{}", row.id), label: loc(&format!("{} override {:.3} ({})", row.id, row.value, if applied { "deviates from NA" } else { "not applied" }), &format!("{} Überschreibung {:.3} ({})", row.id, row.value, if applied { "weicht vom NA ab" } else { "nicht angewendet" })), ring: rect(x + 0.5, 0.0, x + 1.0 - CELL_INSET, row.value.max(0.0)), fill: Fill { tone: if applied { Tone::Warning } else { Tone::Error }, opacity: 0.9 }, hatch: (!applied).then_some(Hatch::Diagonal) });
+        series.push(Series::Polygon { id: format!("annex-{}", row.id), label: loc(&format!("{} annex value {:.3}", row.id, annex[i]), &format!("{} Anhangswert {}", row.id, german(format_args!("{:.3}", annex[i])))), ring: rect(x + CELL_INSET, 0.0, x + 0.5, annex[i]), fill: Fill { tone: Tone::Neutral, opacity: 0.5 }, hatch: None });
+        series.push(Series::Polygon { id: format!("override-bar-{}", row.id), label: loc(&format!("{} override {:.3} ({})", row.id, row.value, if applied { "deviates from NA" } else { "not applied" }), &format!("{} Überschreibung {} ({})", row.id, german(format_args!("{:.3}", row.value)), if applied { "weicht vom NA ab" } else { "nicht angewendet" })), ring: rect(x + 0.5, 0.0, x + 1.0 - CELL_INSET, row.value.max(0.0)), fill: Fill { tone: if applied { Tone::Warning } else { Tone::Error }, opacity: 0.9 }, hatch: (!applied).then_some(Hatch::Diagonal) });
         let check = report.checks.iter().find(|c| c.id == format!("en1990.override.{}", row.id));
         markers.push(Marker {
             id: format!("override-{}", row.id),
             at: p(x + 0.75, row.value.max(0.0)),
             shape: MarkerShape::Diamond,
             tone: if applied { Tone::Warning } else { Tone::Error },
-            label: loc(&format!("{} {} on {}: {:.3}", row.id, row.factor, if row.target.is_empty() { "all" } else { &row.target }, row.value), &format!("{} {} auf {}: {:.3}", row.id, row.factor, if row.target.is_empty() { "alle" } else { &row.target }, row.value)),
+            label: loc(&format!("{} {} on {}: {:.3}", row.id, row.factor, if row.target.is_empty() { "all" } else { &row.target }, row.value), &format!("{} {} auf {}: {}", row.id, row.factor, if row.target.is_empty() { "alle" } else { &row.target }, german(format_args!("{:.3}", row.value)))),
             utilisation: None,
             bound_check: check.map(|c| c.id.clone()),
             binding: Some(FieldBinding { path: format!("factorOverrides[id={}].value", row.id), map: Affine::IDENTITY, unit: "1".into(), quantise: Some(Quantise::Round { step: 0.01 }) }),

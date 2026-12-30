@@ -1,0 +1,8 @@
+{
+  "target": "900",
+  "pressure": "800",
+  "terminal": "terminal.1.flow",
+  "flow": "0.4",
+  "expectedFlows": [0.4, 0.2],
+  "excessFlow": "0.9"
+}

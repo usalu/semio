@@ -1,0 +1,19 @@
+{
+  "title": "Forms quiz answer feedback",
+  "emoji": "💬️",
+  "status": "open",
+  "description": "Optional feedback text per scored forms question, one for right and one for wrong answers, across schema, codecs, editor inspector and result page.",
+  "goal": "RUNNING-PRODUCTS",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-29 10:27:04",
+      "author": "ueli",
+      "system": "mac",
+      "client": "claude-code",
+      "checkpoint": "9351e548c80a2c8178521709eae1935595f10efa",
+      "prompt": "Optional feedback text per scored forms question, one for right and one for wrong answers, across schema, codecs, editor inspector and result page.",
+      "llm": "sonnet-5-6"
+    }
+  ]
+}

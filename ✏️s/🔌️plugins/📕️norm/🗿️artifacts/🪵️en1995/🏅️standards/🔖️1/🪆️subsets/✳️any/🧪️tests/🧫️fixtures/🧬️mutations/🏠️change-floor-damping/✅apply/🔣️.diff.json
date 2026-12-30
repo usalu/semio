@@ -57,7 +57,7 @@
           "eiLNM2PerM": null,
           "eiBNM2PerM": null,
           "massKgPerM2": null,
-          "dampingRatio": 1.03,
+          "dampingRatio": 0.03,
           "permanentLoadPa": null,
           "imposedLoadPa": null,
           "psi2": null

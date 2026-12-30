@@ -1,0 +1,6 @@
+/** 🧪 An owner-built witness distinguishes same-rounded original source coordinates. */
+import {expect,test} from 'bun:test';import {resolve} from 'node:path';import {root} from './ifc-straight-sectioned-solid-fixture.ts';import {inspectExactSeamFromSource} from './ifc-structural-source-probe.ts';
+const {parseIfc4x3Step}=await import(resolve(root,'🚪️io/step.ts'));
+const source=await Bun.file(resolve(root,'🧪️fixtures/official-cert/Building-Structural.ifc')).text();
+test('original and same-rounded altered source cannot share decimal provenance',async()=>{const old='(960.355,0.,4336.091)',replacement='(960.35500000000001,0.,4336.091)',changed=source.replaceAll(old,replacement);expect(changed).not.toBe(source);const a=await inspectExactSeamFromSource(source),b=await inspectExactSeamFromSource(changed);expect(a.bits).toEqual(b.bits);expect(await parseIfc4x3Step(source)).toEqual(await parseIfc4x3Step(changed));expect(a.collinear).toBe(true);expect(b.collinear).toBe(false);});
+test('cancellation during source scan propagates',async()=>{const abort=new AbortController();await expect(inspectExactSeamFromSource(source,{signal:abort.signal,progress(p){if(p.phase==='exact-point-scan')abort.abort();}})).rejects.toBeDefined();});

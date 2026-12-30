@@ -1,0 +1,1 @@
+globalThis.PointerEvent = class PointerEvent extends MouseEvent { constructor(type, init = {}) { super(type, init); this.pointerId = init.pointerId ?? 0; this.pointerType = init.pointerType ?? "mouse"; this.isPrimary = init.isPrimary ?? true; } };

@@ -1,0 +1,1 @@
+import {resolve} from "node:path"; export default {test:{environment:"jsdom",include:[resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️06/REMODEL-PLUGIN-END-TO-END/🧪️shell-input.test.ts")],maxWorkers:1}};

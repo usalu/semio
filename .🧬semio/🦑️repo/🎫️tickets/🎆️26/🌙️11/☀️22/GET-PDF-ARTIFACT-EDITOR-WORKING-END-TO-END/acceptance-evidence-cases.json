@@ -1,0 +1,2606 @@
+[
+  {
+    "name": "large rejects generic passing row",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "restore",
+        "pass": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "journey empty",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [],
+    "pass": false
+  },
+  {
+    "name": "journey failed",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "restore",
+        "pass": false
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "journey truthy not boolean",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "restore",
+        "pass": 1
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "journey missing step",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "pass": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "journey blank step",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": " ",
+        "pass": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "journey null row",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      null
+    ],
+    "pass": false
+  },
+  {
+    "name": "engine accepted",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "engine wrong locale",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "de-DE",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "engine wrong engine",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "webkit",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "engine wrong readiness",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "wrong",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "engine hidden fault",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [
+            "error"
+          ],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "engine duplicate",
+    "job": {
+      "name": "a11y-chromium-en-US",
+      "script": "pages-browser-engines.ts",
+      "args": [
+        "chromium"
+      ],
+      "env": {
+        "PDF_BROWSER_LOCALES": "en-US"
+      }
+    },
+    "value": [
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      },
+      {
+        "engine": "chromium",
+        "pass": true,
+        "details": {
+          "locale": "en-US",
+          "readiness": {
+            "semioOsReady": "stdio-pdf-1-7",
+            "lang": "en"
+          },
+          "painted": true,
+          "faults": [],
+          "violations": [],
+          "interactionError": "",
+          "previewDecorative": true
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "firefox accepted",
+    "job": {
+      "name": "firefox",
+      "script": "pages-firefox-native.mjs",
+      "args": [],
+      "env": {}
+    },
+    "value": {
+      "ready": "stdio-pdf-1-7",
+      "painted": true,
+      "typedTitle": "Firefox edit",
+      "restoredTitle": "Firefox edit",
+      "checkpointCount": 1
+    },
+    "pass": true
+  },
+  {
+    "name": "firefox false paint",
+    "job": {
+      "name": "firefox",
+      "script": "pages-firefox-native.mjs",
+      "args": [],
+      "env": {}
+    },
+    "value": {
+      "ready": "stdio-pdf-1-7",
+      "painted": false,
+      "typedTitle": "Firefox edit",
+      "restoredTitle": "Firefox edit",
+      "checkpointCount": 1
+    },
+    "pass": false
+  },
+  {
+    "name": "firefox no checkpoint",
+    "job": {
+      "name": "firefox",
+      "script": "pages-firefox-native.mjs",
+      "args": [],
+      "env": {}
+    },
+    "value": {
+      "ready": "stdio-pdf-1-7",
+      "painted": true,
+      "typedTitle": "Firefox edit",
+      "restoredTitle": "Firefox edit",
+      "checkpointCount": 0
+    },
+    "pass": false
+  },
+  {
+    "name": "firefox changed title",
+    "job": {
+      "name": "firefox",
+      "script": "pages-firefox-native.mjs",
+      "args": [],
+      "env": {}
+    },
+    "value": {
+      "ready": "stdio-pdf-1-7",
+      "painted": true,
+      "typedTitle": "Firefox edit",
+      "restoredTitle": "other",
+      "checkpointCount": 1
+    },
+    "pass": false
+  },
+  {
+    "name": "firefox empty spoof",
+    "job": {
+      "name": "firefox",
+      "script": "pages-firefox-native.mjs",
+      "args": [],
+      "env": {}
+    },
+    "value": {
+      "ready": "stdio-pdf-1-7",
+      "painted": true,
+      "typedTitle": "",
+      "restoredTitle": "",
+      "checkpointCount": 1
+    },
+    "pass": false
+  },
+  {
+    "name": "unknown script",
+    "job": {
+      "name": "unknown",
+      "script": "arbitrary.ts"
+    },
+    "value": [
+      {
+        "step": "ok",
+        "pass": true
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "repeat saves preserve the opened basename",
+    "job": {
+      "name": "repeat-1200k",
+      "script": "sweep-repeat-restore.ts",
+      "args": [
+        "1200k"
+      ]
+    },
+    "value": [
+      {
+        "step": "repeat 1200k: two edits survive two reloads and both Saves preserve images",
+        "pass": true,
+        "evidence": {
+          "expectedFilename": "reload-1200k.pdf",
+          "firstSuggestedFilename": "reload-1200k.pdf",
+          "secondSuggestedFilename": "reload-1200k.pdf"
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "repeat first Save renames the document",
+    "job": {
+      "name": "repeat-1200k",
+      "script": "sweep-repeat-restore.ts",
+      "args": [
+        "1200k"
+      ]
+    },
+    "value": [
+      {
+        "step": "repeat 1200k: two edits survive two reloads and both Saves preserve images",
+        "pass": true,
+        "evidence": {
+          "expectedFilename": "reload-1200k.pdf",
+          "firstSuggestedFilename": "document.pdf",
+          "secondSuggestedFilename": "reload-1200k.pdf"
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "repeat second Save has no browser filename",
+    "job": {
+      "name": "repeat-1200k",
+      "script": "sweep-repeat-restore.ts",
+      "args": [
+        "1200k"
+      ]
+    },
+    "value": [
+      {
+        "step": "repeat 1200k: two edits survive two reloads and both Saves preserve images",
+        "pass": true,
+        "evidence": {
+          "expectedFilename": "reload-1200k.pdf",
+          "firstSuggestedFilename": "reload-1200k.pdf",
+          "secondSuggestedFilename": null
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "repeat report expects a different input",
+    "job": {
+      "name": "repeat-1200k",
+      "script": "sweep-repeat-restore.ts",
+      "args": [
+        "1200k"
+      ]
+    },
+    "value": [
+      {
+        "step": "repeat 1200k: two edits survive two reloads and both Saves preserve images",
+        "pass": true,
+        "evidence": {
+          "expectedFilename": "wrong.pdf",
+          "firstSuggestedFilename": "reload-1200k.pdf",
+          "secondSuggestedFilename": "reload-1200k.pdf"
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge en accepted",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "merge de accepted",
+    "job": {
+      "name": "merge-pages-de",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "de"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "de: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "de page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "merge rejects stale current page",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 1,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects wrong merged count",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 4,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects wrong reopened count",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 4,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects missing reopened oracle",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            ""
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects missing source oracle",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects picker not confirmed",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": false,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects console fault",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": [
+            "error"
+          ]
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects duplicate verdict",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      },
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects not complete",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "reopen",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects mismatched job locale",
+    "job": {
+      "name": "merge-pages-de",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "de"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge rejects extra oracle text",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes\nfailed",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge accepts CRLF oracle output",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\r\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "merge rejects boolean page count",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": true,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history accepted",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": true,
+          "redone": true
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "merge history rejects no history requested",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": false,
+          "undone": true,
+          "redone": true
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history rejects missing undo",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": false,
+          "redone": true
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history rejects missing redo",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": true,
+          "redone": false
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history rejects unrelated target witness",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": true,
+          "redone": true
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history rejects missing history witness",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": true,
+          "redone": true
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history rejects normal pass",
+    "job": {
+      "name": "merge-pages-en",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "en"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "en: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": ""
+        }
+      },
+      {
+        "step": "en page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "merge history de accepted",
+    "job": {
+      "name": "merge-pages-de",
+      "script": "sweep-merge-pages-draft.ts",
+      "args": [
+        "de"
+      ],
+      "env": {
+        "PDF_MERGE_HISTORY": "1"
+      }
+    },
+    "value": [
+      {
+        "step": "de: public PDF page merge survives Save and reopen",
+        "pass": true,
+        "evidence": {
+          "phase": "complete",
+          "source": true,
+          "target": true,
+          "opened": true,
+          "picker": true,
+          "merged": true,
+          "reopened": true,
+          "beforeCurrent": 2,
+          "beforeTotal": 3,
+          "mergedTotal": 5,
+          "reopenedTotal": 5,
+          "details": [
+            "both independent PDF readers agree on target page order, text and media boxes\nboth independent PDF readers agree on source page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on target page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes",
+            "both independent PDF readers agree on merged page order, text and media boxes"
+          ],
+          "error": "",
+          "historyRequested": true,
+          "undone": true,
+          "redone": true
+        }
+      },
+      {
+        "step": "de page merge: no console errors beyond known noise",
+        "pass": true,
+        "evidence": {
+          "faults": []
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "large 1200k accepted",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "large 3m accepted",
+    "job": {
+      "name": "large-3m",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "3m"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 3m: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "3m",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 3000000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "3m",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 15,
+                "sampleSha256": "ab10d506bb7cf778b73bfeb4511e1e1293fb72c774e2dcb396f9173dd0939533",
+                "bytes": 3000000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "large 8m accepted",
+    "job": {
+      "name": "large-8m",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "8m"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 8m: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "8m",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 8000000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "8m",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 41,
+                "sampleSha256": "1bae17b9c8213ecd9c748d13d5ec1b44f7e51e8f191406e9b9fce0780dbcb5ec",
+                "bytes": 8000000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": true
+  },
+  {
+    "name": "large rejects no checkpoint",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {},
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects no first edit",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": false,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects no post reload edit",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": false,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects refused",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [
+            "denied"
+          ],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects fault",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [
+            "fault"
+          ],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects wrong marker",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects wrong readers",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects wrong sample",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects wrong image count",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 7,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects wrong length",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects source mismatch",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200001,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects unchanged file",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects invalid saved hash",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": 1200000,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "oops"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  },
+  {
+    "name": "large rejects boolean size",
+    "job": {
+      "name": "large-1200k",
+      "script": "sweep-reload-large.ts",
+      "args": [
+        "1200k"
+      ],
+      "env": {}
+    },
+    "value": [
+      {
+        "step": "reload 1200k: opens after a reload with the edit, takes another and saves",
+        "pass": true,
+        "evidence": {
+          "size": "1200k",
+          "phase": "complete",
+          "edit": true,
+          "opensWithEdit": true,
+          "furtherEdit": true,
+          "largestStored": 42,
+          "storedBytesAfterReload": {
+            "document": 42
+          },
+          "refused": [],
+          "faults": [],
+          "fileBytes": 1200000,
+          "saved": {
+            "ok": true,
+            "witness": {
+              "schema": "semio.pdf.reload-large.evidence/v1",
+              "fixture": "1200k",
+              "markers": [
+                "Edit one",
+                "Edit two"
+              ],
+              "readers": [
+                "pymupdf",
+                "pypdf"
+              ],
+              "source": {
+                "pages": 1,
+                "images": 6,
+                "sampleSha256": "080369f4d7f3d6bacac1fba6efe18b71b6639e362b4838e4d64ca1056b9cea96",
+                "bytes": true,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "saved": {
+                "pages": 1,
+                "bytes": 500,
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "pass": false
+  }
+]

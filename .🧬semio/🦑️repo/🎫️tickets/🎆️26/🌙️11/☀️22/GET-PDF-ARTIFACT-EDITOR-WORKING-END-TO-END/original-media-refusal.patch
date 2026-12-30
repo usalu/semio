@@ -1,0 +1,90 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-sender.ts
+@@ -50,6 +50,12 @@
+   });
+ }
+ 
++/** 🚫️ The notice for a selected file the loan cannot take, before any byte of it is sent. */
++export function originalMediaRefusalV1(size: number, maximumFileBytes: number): "import-empty" | "import-size-limit" | null {
++  if (size === 0) return "import-empty";
++  return size > Math.min(maximumFileBytes, 512 * 1024 * 1024) ? "import-size-limit" : null;
++}
++
+ export async function sendOriginalMedia(
+   loan: OriginalMediaLoan,
+   source: OriginalMediaSource,
+@@ -63,8 +69,8 @@
+   };
+   check();
+   const {size, name} = source;
+-  if (!Number.isSafeInteger(size) || !Number.isSafeInteger(maximumFileBytes) || size <= 0 || size > Math.min(maximumFileBytes, 512 * 1024 * 1024)) {
+-    throw Error("The selected media exceeds its admitted source extent");
++  if (!Number.isSafeInteger(size) || !Number.isSafeInteger(maximumFileBytes) || size < 0 || originalMediaRefusalV1(size, maximumFileBytes) !== null) {
++    throw Error(originalMediaRefusalV1(size, maximumFileBytes) ?? "The selected media metadata is invalid");
+   }
+   const mediaType = source.type || "application/octet-stream";
+   const {operationId, generation, instanceId, documentId, baseRevision} = loan;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -152,7 +152,7 @@
+       if (status === "cancelled" && pickedName) transfers.notifyDocumentTransfer("import-cancelled", pickedName, "info");
+     } catch (error) {
+       if (!pickedName) throw error;
+-      const code = error instanceof Error && error.message === "The selected media exceeds its admitted source extent" ? "import-size-limit" : "import-failed";
++      const code = error instanceof Error && (error.message === "import-empty" || error.message === "import-size-limit") ? error.message : "import-failed";
+       if (code === "import-failed") console.warn(`[os-shell] ${documentTransferNoticeCodeV1(code)} ${baseSession.pluginId}#${baseSession.instanceId}: ${error instanceof Error ? error.message : String(error)}`, error);
+       transfers.notifyDocumentTransfer(code, pickedName, "error");
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/🧾️transfer-checkin-tutorial/🟦️.ts
+@@ -266,6 +266,7 @@
+   | "import-unreadable"
+   | "import-failed"
+   | "import-cancelled"
++  | "import-empty"
+   | "import-size-limit"
+   | "imported"
+   | "load-cancelled"
+@@ -297,6 +298,7 @@
+   "no-document": { en: "Focus a document window first — the Home has no document to export or import into.", de: "Bitte zuerst ein Dokumentfenster wählen — die Startseite hat kein Dokument zum Exportieren oder Importieren." },
+   "import-unreadable": { en: "“{file}” is not a document archive.", de: "„{file}“ ist kein Dokumentarchiv." },
+   "import-failed": { en: "“{file}” could not be opened as a document.", de: "„{file}“ konnte nicht als Dokument geöffnet werden." },
++  "import-empty": { en: "“{file}” is empty.", de: "„{file}“ ist leer." },
+   "import-size-limit": { en: "“{file}” exceeds the size limit for this import.", de: "„{file}“ überschreitet die Größenbegrenzung für diesen Import." },
+   "import-cancelled": { en: "Import of “{file}” cancelled.", de: "Import von „{file}“ abgebrochen." },
+   imported: { en: "Opened “{file}” as a new document.", de: "„{file}“ als neues Dokument geöffnet." },
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal-cases.json
+@@ -0,0 +1,22 @@
++[
++  {
++    "size": 0,
++    "maximum": 10,
++    "notice": "import-empty"
++  },
++  {
++    "size": 1,
++    "maximum": 10,
++    "notice": null
++  },
++  {
++    "size": 10,
++    "maximum": 10,
++    "notice": null
++  },
++  {
++    "size": 11,
++    "maximum": 10,
++    "notice": "import-size-limit"
++  }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal.test.ts
+@@ -0,0 +1,7 @@
++import { describe, expect, test } from "vitest";
++import cases from "./original-media-refusal-cases.json";
++import { originalMediaRefusalV1 } from "./original-media-sender.ts";
++
++describe("original media refusal", () => {
++  test.each(cases)("$size of $maximum", ({ size, maximum, notice }) => expect(originalMediaRefusalV1(size, maximum)).toBe(notice));
++});

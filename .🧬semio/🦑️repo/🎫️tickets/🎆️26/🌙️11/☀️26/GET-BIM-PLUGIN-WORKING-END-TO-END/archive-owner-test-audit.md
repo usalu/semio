@@ -1,0 +1,5 @@
+# Archive owner checks
+
+The focused test is `🏛️ShellHost/🔒️identity-document-ports/🧪️tests/archive.test.ts`. It appeared during the concurrent source recovery. It uses Bun's test runner and `archive.json` to check byte-exact parent pack/spr, members, encoded archive round-trip, malformed archive rejection, encoded length and refusal of oversized data with `document-backbone.archive-capacity`. Invoke via `SEMIO_LANGUAGE=en repo tools exec bun -- test '<repo-relative path to archive.test.ts>'` after the two owner leaves are present and normal admission permits.
+
+The separate Vitest suite `🏛️ShellHost/⚡️host-effects/🎟️selected-file-operations/🧪️tests/🟦️.test.ts` exercises replacement lane behavior including failed load, backbone rebinding and stale ownership. In the actual hub-port, archive size validation occurs before loader selection, keyboard finish or load gate admission. The load path rejects an unavailable loader. The attachment replacement and backbone binding flow handle canceled or failed loads. This audit did not execute tests or mutate source.

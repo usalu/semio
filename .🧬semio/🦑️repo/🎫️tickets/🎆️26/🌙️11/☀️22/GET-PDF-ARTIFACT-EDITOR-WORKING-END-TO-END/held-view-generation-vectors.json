@@ -1,0 +1,38 @@
+[
+  {
+    "n": "unchanged",
+    "captured": "9007199254740993",
+    "live": "9007199254740993",
+    "items": [
+      "a",
+      "b",
+      "c"
+    ],
+    "decision": "Apply"
+  },
+  {
+    "n": "stale",
+    "captured": "9007199254740993",
+    "live": "9007199254740994",
+    "items": [
+      "a"
+    ],
+    "decision": "DurableCommittedTransientStale"
+  },
+  {
+    "n": "empty",
+    "captured": "1",
+    "live": "8",
+    "items": [],
+    "decision": "Apply"
+  },
+  {
+    "n": "exhausted",
+    "captured": "18446744073709551615",
+    "live": "18446744073709551615",
+    "items": [
+      "a"
+    ],
+    "decision": "DurableCommittedGenerationExhausted"
+  }
+]

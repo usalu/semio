@@ -1,0 +1,9 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/📦️distribution/🗜️cores/🟦️.ts
+@@ -15,5 +15,5 @@
+   const target = await open(output, "wx");
+   try {
+-    await pipeline(createReadStream(input), createGzip(), target.createWriteStream(), {signal});
++    await pipeline(createReadStream(input), createGzip({ level: 9 }), target.createWriteStream(), {signal});
+   } catch (error) {
+     await target.close();

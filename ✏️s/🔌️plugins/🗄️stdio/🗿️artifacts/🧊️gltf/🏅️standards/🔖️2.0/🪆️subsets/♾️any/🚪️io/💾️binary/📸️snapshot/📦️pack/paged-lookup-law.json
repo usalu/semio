@@ -1,0 +1,12 @@
+{
+  "roots": 257,
+  "ordinals": [
+    0,
+    128,
+    256
+  ],
+  "owner": "Node",
+  "extra": true,
+  "minimumDepth": 2,
+  "deniedWork": 0
+}

@@ -5,6 +5,9 @@ use semio_s_artifact_norm_en1996_diff::{En1996ConcentratedDelta, En1996Diff, En1
 use semio_s_artifact_norm_en1996_model::En1996Snapshot;
 
 pub fn diff(payload: &InsertConcentrated, base: &En1996Snapshot) -> protocol::MutationOutcome<En1996Diff> {
+    if let Some(reason) = semio_s_artifact_norm_en1996_model::input_bounds::BoundedRow::refusal(&payload.load) {
+        return protocol::MutationOutcome::fatal("mutation.invariant", reason, Vec::<String>::new());
+    }
     let Some(r0) = base.walls.iter().find(|row| row.id == payload.wall_id) else {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("wall {} does not exist.", payload.wall_id), [payload.wall_id.clone()]);
     };
@@ -13,7 +16,7 @@ pub fn diff(payload: &InsertConcentrated, base: &En1996Snapshot) -> protocol::Mu
     };
     if r1.concentrated.iter().any(|existing| existing.id == payload.load.id) {
         let key = payload.load.id.clone();
-        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("concentrated {key} already exists."), [key]);
+        return protocol::MutationOutcome::fatal("mutation.duplicate-id", format!("concentrated load {key} already exists."), [key]);
     }
     if payload.index > r1.concentrated.len() {
         return protocol::MutationOutcome::error("mutation.target-missing", format!("Insert index {} is past the end ({} rows).", payload.index, r1.concentrated.len()), Vec::<String>::new());

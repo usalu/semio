@@ -1,0 +1,6 @@
+{
+  "path": "assets/app.js",
+  "content": "export const value = 7;\n",
+  "size": 24,
+  "sha256": "dba5525f220c84140898e139c63711ff45edbeb3ee0c29ea13def12c97201106"
+}

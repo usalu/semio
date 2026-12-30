@@ -1,0 +1,36 @@
+{
+  "initial": [
+    "ArrowRight",
+    "Enter",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Enter",
+    "Enter"
+  ],
+  "draft": [
+    "ArrowDown",
+    "Enter",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Shift+ArrowRight",
+    "Enter",
+    "Escape"
+  ],
+  "phases": [
+    "baseline",
+    "commit",
+    "draft",
+    "undo",
+    "redo"
+  ],
+  "expected": [
+    0,
+    1,
+    1,
+    0,
+    1
+  ]
+}

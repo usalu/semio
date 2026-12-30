@@ -3,8 +3,8 @@
 use super::{Part21Document, V};
 use std::fmt::{self, Write};
 
-const HEADER: &str = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('IFC4 catalogue type library'),'2;1');\nFILE_NAME('catalogue.ifc','1970-01-01T00:00:00',(''),(''),'','semio ISO 16757 catalogue','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n";
-const FOOTER: &str = "ENDSEC;\nEND-ISO-10303-21;\n";
+pub(super) const HEADER: &str = "ISO-10303-21;\nHEADER;\nFILE_DESCRIPTION(('IFC4 catalogue type library'),'2;1');\nFILE_NAME('catalogue.ifc','1970-01-01T00:00:00',(''),(''),'','semio ISO 16757 catalogue','');\nFILE_SCHEMA(('IFC4'));\nENDSEC;\nDATA;\n";
+pub(super) const FOOTER: &str = "ENDSEC;\nEND-ISO-10303-21;\n";
 const TEXT_BYTES: usize = 384;
 const TASKS: usize = 8;
 

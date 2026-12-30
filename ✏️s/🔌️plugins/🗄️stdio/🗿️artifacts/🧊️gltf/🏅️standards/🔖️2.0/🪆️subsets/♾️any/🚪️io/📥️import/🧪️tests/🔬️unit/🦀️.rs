@@ -1,6 +1,6 @@
 use crate::standards::v2_0::subsets::any::io::export::{detach_buffer_uris, encode_glb, serialize_gltf_document};
 use crate::standards::v2_0::subsets::any::io::import::{decode_glb, decode_glb_with, parse_gltf_document, parse_gltf_document_with};
-use crate::standards::v2_0::subsets::any::io::{decode_accessor, default_scene_mesh_instances, gltf_image_bytes, gltf_material, mirrors, resolve_relative_uri, transform_normal, transform_point, GltfMatrix};
+use crate::standards::v2_0::subsets::any::io::{decode_accessor, default_scene_mesh_instances, gltf_image_bytes, gltf_material, is_literal_resource_path, mirrors, resolve_relative_uri, transform_normal, transform_point, GltfMatrix};
 use crate::standards::v2_0::subsets::any::schema::snapshot_root::GltfSnapshot;
 use std::collections::HashMap;
 
@@ -40,6 +40,9 @@ fn relative_uris_are_decoded_and_confined() {
     }
     for uri in fixture["uris"]["refused"].as_array().unwrap() {
         assert!(resolve_relative_uri(uri.as_str().unwrap()).is_err(), "{uri}");
+    }
+    for case in fixture["uris"]["literal"].as_array().unwrap() {
+        assert_eq!(is_literal_resource_path(case[0].as_str().unwrap()), case[1].as_bool().unwrap(), "{case}");
     }
 }
 

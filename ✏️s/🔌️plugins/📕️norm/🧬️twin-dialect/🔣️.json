@@ -16,5 +16,6 @@
     "🧬️mutations": { "emoji": "🧺️", "summary": "the mutation aggregate, branch for branch as `./🔣️.json` spells it" },
     "📝️text": { "emoji": "📝️", "summary": "the serialized text form this facet's grammar and codec speak" }
   },
+  "required": {"under": "✳️any/🧬️schema", "modules": [".", "📸️snapshot", "🔺️diff", "💡️inferences", "🧬️mutations"], "twins": ["typescript", "rust", "protobuf", "graphql"]},
   "leaf": { "summary": "the leaf payload" }
 }

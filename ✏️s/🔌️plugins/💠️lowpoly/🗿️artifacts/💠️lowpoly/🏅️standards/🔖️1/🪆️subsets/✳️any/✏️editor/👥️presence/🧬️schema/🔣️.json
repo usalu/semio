@@ -7,8 +7,7 @@
   "required": [
     "worldCameraPosition",
     "worldCameraTarget",
-    "worldCameraFov",
-    "paintUtility"
+    "worldCameraFov"
   ],
   "properties": {
     "worldCameraPosition": {
@@ -42,11 +41,6 @@
     "worldCameraFov": {
       "type": "number",
       "default": 50,
-      "x-semio-state": "presence"
-    },
-    "paintUtility": {
-      "type": "string",
-      "default": "brush",
       "x-semio-state": "presence"
     }
   }

@@ -1,0 +1,9 @@
+{
+  "value":"abcd\nefgh\nijkl",
+  "lines":[
+    {"top":0,"height":20,"stops":[{"offset":0,"x":0},{"offset":1,"x":10},{"offset":2,"x":20},{"offset":3,"x":30},{"offset":4,"x":40}]},
+    {"top":20,"height":20,"stops":[{"offset":5,"x":0},{"offset":6,"x":10},{"offset":7,"x":20},{"offset":8,"x":30},{"offset":9,"x":40}]},
+    {"top":40,"height":20,"stops":[{"offset":10,"x":0},{"offset":11,"x":10},{"offset":12,"x":20},{"offset":13,"x":30},{"offset":14,"x":40}]}
+  ],
+  "cases":[{"key":"Home","start":3,"goal":0},{"key":"End","start":1,"goal":40}]
+}

@@ -1,7 +1,7 @@
 //! 🏷️ Variable actions: the nested `variables` rows of storeys, bridges and towers as load glyphs at the level they act on, with one magnitude grip per row that writes `qkN` (the typed `change-<owner>-variable-qk-n` kind).
 
 use crate::*;
-use model::En1998VariableAction;
+use model::{En1998VariableAction, ImposedCategory};
 use scene::projection_kit::handle_kit::load_arrow;
 
 const SPACING: f64 = 1.5;
@@ -14,7 +14,7 @@ pub struct Mark {
     pub id: String,
     pub path: String,
     pub row: String,
-    pub category: String,
+    pub category: ImposedCategory,
     pub qk_n: f64,
     pub at: Vec3,
     pub per_metre: f64,
@@ -29,7 +29,7 @@ pub fn marks(owner_id: &str, owner_path: &str, rows: &[En1998VariableAction], pe
             id: format!("{owner_id}:var-{}", row.id),
             path: format!("{owner_path}.variables[id={}]", row.id),
             row: row.id.clone(),
-            category: format!("{:?}", row.category),
+            category: row.category,
             qk_n: row.qk_n,
             at: Vec3::new(anchor.x + (index as f64 - middle) * SPACING, anchor.y, anchor.z),
             per_metre: (permanent_gk_n * SHARE_OF_PERMANENT).max(MIN_PER_METRE),
@@ -44,11 +44,12 @@ impl Mark {
 
     /// 🏹 The gravity glyph: a point load pointing down onto the level, its shaft length following the magnitude.
     pub fn glyph(&self) -> Geometry {
-        Geometry::Load(LoadGlyph::Point { at: self.at.clone(), direction: Vec3::new(0.0, 0.0, -1.0), magnitude: Quantity::new(QuantityKind::Force, self.qk_n), case: LoadCaseRef { id: format!("variable-{}", self.category), kind: LoadKind::Variable, psi: None } })
+        Geometry::Load(LoadGlyph::Point { at: self.at.clone(), direction: Vec3::new(0.0, 0.0, -1.0), magnitude: Quantity::new(QuantityKind::Force, self.qk_n), case: LoadCaseRef { id: format!("variable-{:?}", self.category), kind: LoadKind::Variable, psi: None } })
     }
 
     pub fn name(&self) -> LocalizedCopy {
-        loc(&format!("Variable action {} ({}): {:.0} kN", self.row, self.category, self.qk_n / 1000.0), &format!("Ver\u{e4}nderliche Einwirkung {} ({}): {:.0} kN", self.row, self.category, self.qk_n / 1000.0))
+        let (en, de) = names::category(self.category);
+        loc(&format!("Variable action {}, {en}: {:.0} kN", self.row, self.qk_n / 1000.0), &format!("Ver\u{e4}nderliche Einwirkung {}, {de}: {:.0} kN", self.row, self.qk_n / 1000.0))
     }
 
     /// 🕹️ The magnitude grip `<entity>:qk`: dragged up (away from the level) it raises `qkN` by `per_metre` per metre.

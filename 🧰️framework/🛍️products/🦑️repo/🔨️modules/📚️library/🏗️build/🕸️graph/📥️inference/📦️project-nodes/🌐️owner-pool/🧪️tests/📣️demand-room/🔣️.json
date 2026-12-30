@@ -20,6 +20,14 @@
    "gateFloorMegabytes": 1536,
    "chargeMegabytes": 0,
    "megabytes": 1536
+  },
+  {
+   "name": "g1-m17: a check asked for by name, 904 MB charged for swapped pages",
+   "totalMegabytes": 16384,
+   "gateFloorMegabytes": 2457,
+   "chargeMegabytes": 904,
+   "named": true,
+   "megabytes": 4913
   }
  ],
  "pool": {

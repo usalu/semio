@@ -1,0 +1,175 @@
+{
+  "checks": [
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/🪟️surface/✏️artifact-editor-trait/🦀️.rs",
+      "markers": [
+        "fn admit_paged_file_action(",
+        "fn interaction_select_all_with_config("
+      ]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/📜️declaration/📥️natural-file/🦀️.rs",
+      "markers": [
+        "E::admit_paged_file_action("
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🦀️.rs",
+      "markers": [
+        "fn admit_paged_file_action(",
+        "portable_capture::admit("
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🖥️editor-impl/🌧️portable-capture/🦀️.rs",
+      "markers": [
+        "crate::session::PortableEpwAdmission::copy_bytes("
+      ]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🔋️model/🌬️air-system-design/🦀️.rs",
+      "markers": [
+        "#[dsl(field)]\npub enum AirEconomizerDesign"
+      ]
+    }
+  ],
+  "currentEnergyChecks": [
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🌦️weather/🦀️.rs",
+      "markers": ["\"🌧️portable.rs\"", "pub(crate) mod portable;"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🧩️extensions/🌦️epw/🦀️.rs",
+      "markers": ["pub fn weather_record_fields("]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/💾️binary/📸️snapshot/🦀️.rs",
+      "markers": ["pub(crate) portable_weather: DslValue", "portable_weather: snapshot.portable_weather.to_value()", "weather_link: self.weather_link, portable_weather"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🛰️.proto",
+      "markers": ["bytes portable_weather = 8;"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧰️props/🦀️.rs",
+      "markers": ["pub fn standard_air_density_at_elevation("]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🌬️air-timestep/🦀️.rs",
+      "markers": ["standard_air_density_at_elevation(model.site.elevation_m)", "pressure_pa:self.step_weather.pressure_pa,standard_air_density_kg_m3"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🌰️kernel/🌬️air-loop/🦀️.rs",
+      "markers": ["flow_m3_s * input.standard_air_density_kg_m3", "terminal.supply_flow_m3_s * input.standard_air_density_kg_m3", "terminal.supply_flow_m3_s * input.standard_air_density_kg_m3 * CP_DRY_AIR"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/📈️schedule-profile/🦀️.rs",
+      "markers": ["let hours: [usize; 24]", "schedule_hour(*hour, authored[*hour], &target)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🗂️entities/🦀️.rs",
+      "markers": ["SET_ENTITY_FIELD_ACTION_ID, &format!(\"hourly_values:{hour}\"), target", "ventilation_estimates(", "At full schedule · design estimate", "Bei vollem Zeitplan · Auslegungswert"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🕹️interaction/🗂️catalogue/🦀️.rs",
+      "markers": ["field.strip_prefix(\"hourly_values:\").filter(|_| key == \"daily\")", "mutation(\"replaceDailyScheduleHourlyValues\""]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🔀️file-transfer/🦀️.rs",
+      "markers": ["CENTRAL_AIR_EXPORT_CODE: &str = \"energy.export.central-air\"", "return Err(refusal(CENTRAL_AIR_EXPORT_CODE"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📄️natural-file/🦀️.rs",
+      "markers": ["LocalizedLabel::native(CENTRAL_AIR_EXPORT_EN, CENTRAL_AIR_EXPORT_DE)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs",
+      "markers": ["epjson.schedule.ambiguous", "notices: &mut Vec<Notice>) -> Option<ScheduleId>", "label.eq_ignore_ascii_case(\"Schedule\")"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🌉️bridge/🦀️.rs",
+      "markers": ["fn require_central_air_supported(", "require_central_air_supported(&model).map_err(str::to_string)?"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧬️mutations/🧳️native-lifecycle/🌐️plane/🪟️compound/🦀️.rs",
+      "markers": ["input.check_binding(&self.input.0)?;\n        original.check_binding(&self.original.0)?;\n        Ok(())"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/📌️panels/🔍️inspection/🦀️.rs",
+      "markers": ["entities::air_design_section(builder, windows, &view, id, locale, system)?"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs",
+      "markers": ["air_design::set(&view, target, field, value)?"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs",
+      "markers": ["fn ordered_edits(", "fn compound_apertures(", "ReplaceSurfaceWithApertures { id: known(face, &ids)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️arrange-reduce/🦀️.rs",
+      "markers": ["for edit in super::gesture_reduce::ordered_edits(before, after)", "ReplaceSurfaceWithApertures { id: known(face, &ids)"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/⚡️model/🟦️.ts",
+      "markers": ["export type EnergyAirEconomizerDesign", "air_system_designs:EnergyAirSystemDesign[]"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/📸️snapshot/🟦️.ts",
+      "markers": ["export interface PortableWeather", "portableWeather: PortableWeather|null"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🔺️diff/🟦️.ts",
+      "markers": ["\"air_loops\"|\"air_system_designs\"", "EnergyModelSnapshot[\"portableWeather\"]"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🦀️.rs",
+      "markers": ["let area = aperture_area(&corners);", "sum[0].hypot(sum[1]).hypot(sum[2]) * 0.5"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/📐️geometry/🦀️.rs",
+      "markers": ["cross[0].hypot(cross[1]).hypot(cross[2]) * 0.5"]
+    },
+    {
+      "path": "✏️s/🔌️plugins/🔋️energy/🔨️modules/⚡️simulation/⚙️engine/🧠️precompute/🏗️precompute-builder/🦀️.rs",
+      "markers": ["if fenestration.overhang_depth_m == 0.0 && fenestration.fin_depth_m == 0.0 {"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.tsx",
+      "markers": ["onSaveStored && action(storageLimitTextV1(locale, \"saveStored\")"]
+    },
+    {
+      "path": "🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/📚️DocumentLibrary/🧱️storage-limit/🟦️.ts",
+      "markers": ["async seen(): Promise<void> {\n      if (state.lost) publish({ ...state, lost: false });\n    }"]
+    }
+  ],
+  "conditionalModules": [
+    {
+      "source": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🌦️weather/🦀️.rs",
+      "mount": "pub(crate) mod portable;",
+      "module": "✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️simulation-session/🌦️weather/🌧️portable.rs"
+    },
+    {
+      "source": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/🦀️.rs",
+      "mount": "#[path = \"📽️source-turn.rs\"]",
+      "module": "🧰️framework/🔨️modules/🎒️pack/🌱️value/🛫️encode/🫳️borrowed/⏳️cursor/📽️source-turn.rs"
+    },
+    {
+      "source": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🦀️.rs",
+      "mount": "#[path = \"🧊️set-worksheet-pane/🦀️.rs\"]",
+      "module": "✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📕️xlsx/🏅️standards/🔖️ecma-376/🪆️subsets/🧱️base/🧬️schema/🧬️mutations/🧊️set-worksheet-pane/🦀️.rs"
+    }
+  ],
+  "site": {
+    "path": "✏️s/🧑‍💻dev/🎭️variants/🔋️energy/🌐️site/🔣️.json",
+    "engines": [
+      "surface",
+      "editor",
+      "graph"
+    ]
+  },
+  "appChannel": {
+    "typescript": "🧰️framework/🔨️modules/🧾️app-channel/🔢️request-sequence/🟦️.ts",
+    "rust": "🧰️framework/🛍️products/💻️os/🔨️modules/📡️spr/🧵️channel/🦀️.rs"
+  }
+}

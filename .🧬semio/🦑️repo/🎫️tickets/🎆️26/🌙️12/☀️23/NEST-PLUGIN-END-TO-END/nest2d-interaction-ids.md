@@ -1,0 +1,13 @@
+# 2D interaction identity audit
+
+The snapshot validator accepts any nonempty part or stock identifier, including delimiter and namespace characters. The planar interaction key is currently the raw part id followed by # and a copy number, while a stock target uses stock: followed by its raw id. For part id stock:a, copy 0 and stock id a#0, both identifiers are stock:a#0. A linear element id vertex:0 and copy 0 produces linear:vertex:0#0, but the drag path treats every linear:vertex: prefix as a vertex and fails to parse the remainder. Unicode and embedded # are otherwise preserved by rightmost-delimiter parsing, but reserved namespace prefixes collide.
+
+Nest2dInstanceKey Display is also used for persisted diff row identities and report labels; changing it globally would change a persistence boundary. A complete correction needs a dedicated interaction-only discriminated codec, with independent copy/stock/part/linear-element/linear-target/vertex namespaces, and a coordinated migration of the scene hit and paint, artifact tree, inspector, command dispatch, keyboard selection, presence, transient gestures, solver held updates and fixture producers. Raw typed ids must remain unchanged in the snapshot and diff. Test the codec with valid #, colon, prefix-like and Unicode ids, then test selection, pointer drag, pin and live-solver retarget using the same fixture.
+
+This is source audit only. No codec or partial compatibility alias was shipped, and no mounted or native test was run.
+
+## Production migration
+
+Copy selection uses `copy:{id}#{copy}` for planar parts and `linear:copy:{id}#{copy}` for linear elements. The decoder splits the raw key at the last `#` and requires a canonical unsigned copy index. Stock and part kinds, the curve target, and curve vertices retain their separate prefixes. Placed and waiting tree items, scene picking, hover, keyboard traversal, inspector actions, drag presence and move/pin resolution use the new interaction IDs. Raw placement keys remain the persisted identity and human label. Operation and snap fixture command inputs use interaction IDs, while their expected pose and result keys remain raw.
+
+The production codec passed twelve shared language-neutral fixture cases using extracted Rust and an independent Python regular-expression oracle. The editor fixture additionally exercises topology and inspector routing for `stock:a` as a part and `a#0` as stock. Eight touched Rust files passed syntax parsing. The integrated editor test, mounted UI and live multiuser behavior still need verification. See [the call-site audit](nest2d-interaction-ids-audit.md).

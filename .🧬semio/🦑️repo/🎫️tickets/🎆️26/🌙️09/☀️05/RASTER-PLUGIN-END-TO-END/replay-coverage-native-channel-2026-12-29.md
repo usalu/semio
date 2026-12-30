@@ -1,0 +1,7 @@
+# Native replay coverage channel registration
+
+Native command tag 54 and reply tag 36 carry a bounded length-prefixed action-only body after the exact request sequence. The request action is checked by the existing replay coverage decoder in contiguous, ordinary-paged and paid-original command paths. Dedicated outer sequence and body-length varints are canonical on those paths, and on the contiguous and retained reply paths; reply-prefix classification recognizes tag 36 and checks its sequence. Controlled command and frame ownership retain and retire the body. The reply body is capped but native code does not currently have a reply-body decoder; the client validates the reply action.
+
+The original decoder precharges 512 work units before bounded action validation. The command-custody manifest lists turn fuel tiers from 8192 upward, but a universal minimum for every host was not established; smaller fuel grants can leave that phase pending. Normal capability and the version pins are owned elsewhere and were not enabled or changed here.
+
+Added the neutral prefix mode and malformed-varint case, native command/frame round trips and paid original cursor cases. Focused test requested using `repo test-rust semio-os-channel::original-command-cursor::replay_coverage_original_body_retains_exact_scope_and_refuses_trailing`; result pending the managed runner. A combined request targeting two separate integration binaries was refused before execution and was resubmitted as the single cursor selector.

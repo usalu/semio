@@ -1,0 +1,22 @@
+{
+  "schema": "semio.ticket.replay-atomic-boundary/v1",
+  "ordinary": [
+    { "id": "complete", "change": "none", "valid": true },
+    { "id": "truncated", "change": "drop-last", "valid": false },
+    { "id": "empty", "change": "empty", "valid": false },
+    { "id": "trailing-byte", "change": "trailing", "valid": false }
+  ],
+  "cases": [
+    { "id": "ordered", "arrival": [0, 1], "fault": "none", "outcome": "complete", "arrivalRoster": "canonical" },
+    { "id": "reordered-transport", "arrival": [1, 0], "fault": "none", "outcome": "complete", "arrivalRoster": "noncanonical" },
+    { "id": "duplicate-part", "arrival": [0, 0], "fault": "none", "outcome": "rejected", "arrivalRoster": "noncanonical" },
+    { "id": "incomplete", "arrival": [0], "fault": "none", "outcome": "pending", "arrivalRoster": "incomplete" },
+    { "id": "foreign-document", "arrival": [0, 1], "fault": "foreign-document", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "foreign-actor", "arrival": [0, 1], "fault": "foreign-actor", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "foreign-generation", "arrival": [0, 1], "fault": "foreign-generation", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "conflicting-group", "arrival": [0, 1], "fault": "foreign-digest", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "truncated-part", "arrival": [0, 1], "fault": "truncated-part", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "retired-before-part", "arrival": [0, 1], "fault": "retire-before", "outcome": "rejected", "arrivalRoster": "canonical" },
+    { "id": "retired-during-seal", "arrival": [0, 1], "fault": "retire-during-seal", "outcome": "rejected", "arrivalRoster": "canonical" }
+  ]
+}

@@ -1,0 +1,105 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "port",
+    "document",
+    "revision",
+    "selector",
+    "seq",
+    "checkpoint"
+  ],
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "port": {
+      "type": "string",
+      "minLength": 1
+    },
+    "document": {
+      "type": "string",
+      "minLength": 1
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "selector": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "canonicalRevision"
+          ],
+          "properties": {
+            "kind": {
+              "const": "attachment"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "canonicalRevision": {
+              "type": "array",
+              "minItems": 32,
+              "maxItems": 32,
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              }
+            }
+          }
+        }
+      ]
+    },
+    "seq": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]*)$"
+    },
+    "checkpoint": {
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "selector": {
+            "type": "object"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "checkpoint": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ],
+  "x-wire": {
+    "command": 37,
+    "selectorTag": {
+      "none": 0,
+      "attachment": 1
+    },
+    "attachmentIdMaximumUtf8Bytes": 4096,
+    "canonicalRevisionEncoding": "32 raw bytes following the attachment identifier",
+    "canonicalRevisionPrefix": "first eight bytes interpreted as an unsigned big-endian integer"
+  }
+}

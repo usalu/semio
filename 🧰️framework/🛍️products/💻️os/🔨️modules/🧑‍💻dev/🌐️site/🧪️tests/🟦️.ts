@@ -766,6 +766,34 @@ test("digest-bound adoption replaces only an authorized unmanaged candidate file
   await assert.rejects(promoteSiteV1({ ...request, adopt: [{ path, sha256: digest("local edit") }] }), /owned|locally edited/i);
 }));
 
+test("an explicit digest adopts identical unmanaged candidate bytes without replacing them", () => studio(async ({ destination }) => {
+  const candidate = join(dirname(destination), "candidate"), path = adoption.path;
+  const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+  const file = {path, bytes:Buffer.byteLength(adoption.after), sha256:digest(adoption.after)};
+  const receipt = JSON.stringify({version:1, files:[file]});
+  await tree(candidate, {[path]:adoption.after, [SITE_MANIFEST]:receipt});
+  await writeFile(join(destination,path),adoption.after);
+  const targetReceipt = join(destination, SITE_MANIFEST);
+  const request = {candidate, destination, receiptSha256:digest(receipt)};
+  const unchanged = await promoteSiteV1(request);
+  assert.deepEqual(unchanged.unchanged,[path]);
+  await assert.rejects(readFile(targetReceipt),{code:"ENOENT"});
+
+  const grant = {path,sha256:file.sha256};
+  const dryRun = await promoteSiteV1({...request,adopt:[grant],dryRun:true});
+  await assert.rejects(promoteSiteV1({...request, adopt:[{path,sha256:adoption.sha256}]}), /digest changed/i);
+  assert.deepEqual(dryRun.written,[]);
+  assert.deepEqual(dryRun.unchanged,[path]);
+  await assert.rejects(readFile(targetReceipt),{code:"ENOENT"});
+
+  const result = await promoteSiteV1({...request,adopt:[grant],progress:()=>assert.fail("adoption must not rewrite matching bytes")});
+  assert.deepEqual(result.written,[]);
+  assert.deepEqual(JSON.parse(await readFile(targetReceipt,"utf8")).files,[file]);
+  assert.equal(await readFile(join(destination,path),"utf8"),adoption.after);
+  assert.equal(await readFile(join(destination,"CNAME"),"utf8"),fixture.destination.CNAME);
+  await assert.rejects(promoteSiteV1({...request,adopt:[grant]}), /owned/i);
+}));
+
 test("promotion CLI requires a pinned receipt", () => {
   const pin = "a".repeat(64);
   const args = ["--candidate", "scratch", "--receipt-sha256", pin, "--destination", "pages", "--dry-run"];

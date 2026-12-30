@@ -1,0 +1,33 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎨️chrome/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🎨️chrome/🟦️.tsx
+@@ -21,7 +21,7 @@
+ const detailPanelPropertyLabelColumnWidthPx = domSizePx("propertyLabelColumnUiSpacing");
+ const detailPanelPropertyStackedRowGapPx = domSizePx("propertyStackedGapUiSpacing");
+ export const treePropertyHeaderGridClassName = "grid min-w-0 w-full items-center gap-x-tiny min-h-[var(--tree-row-min-height,var(--tree-row-height))]";
+-export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(0, 1fr) minmax(min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%), max-content)` };
++export const treePropertyHeaderGridStyle: React.CSSProperties = { gridTemplateColumns: `minmax(40%, 1fr) minmax(min(var(--tree-value-column, ${uiSpacingLen(STYLING_DOM.controlValueColumnUiSpacing)}), 60%), max-content)` };
+ export const treeItemControlClassName =
+   "min-w-0 w-full max-w-full self-stretch flex items-stretch overflow-x-clip [justify-content:var(--tree-value-justify,flex-end)] [&_[data-detail-panel-control='fill']]:min-w-0 [&_[data-detail-panel-control='fill']]:w-full [&_[data-detail-panel-control='fit']]:ms-auto [&_[data-detail-panel-control='fit']]:max-w-full [&_[data-detail-panel-control='fit']]:shrink-0 [&_:is(input,textarea,select):not([type=checkbox],[type=radio],[type=range])]:min-w-[48px] [&[data-captions=icons]_[data-slot=inline-label]]:hidden [&[data-captions=icons]_[data-slot=control-hotkey]]:hidden [&[data-captions=icons]_[data-slot=button-group-item]]:px-single";
+ /** 🌳️ Continue the owning non-final sibling through its children; outer branches already paint earlier ancestors, and rows own their terminating parent connector. */
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧩️component/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🌳️Tree/🧪️tests/🧩️component/🟦️.tsx
+@@ -1136,7 +1136,7 @@
+   it("sizes the value column to its content between the token floor and a share of the row, so a long value is never cut by a fixed column", () => {
+     const view = mount();
+     const grid = view.container.querySelector<HTMLElement>('[id="row"] [data-slot="tree-label"]')!.closest<HTMLElement>(".grid")!;
+-    expect(grid.style.gridTemplateColumns).toMatch(/^minmax\(0(px)?, 1fr\) minmax\(min\(.+, 60%\), max-content\)$/);
++    expect(grid.style.gridTemplateColumns).toMatch(/^minmax\(40%, 1fr\) minmax\(min\(.+, 60%\), max-content\)$/);
+   });
+ 
+   it("truncates a long value inside its cell and keeps the full text as a tooltip", () => {
+--- a/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🧵️tree-helpers-2/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧪️tests/🧪️owned-locale-detector-retirement/🧵️tree-helpers-2/🟦️.tsx
+@@ -251,7 +251,7 @@
+   
+         expect(markup).toContain('data-slot="tree-item-control"');
+         expect(markup).toContain('data-slot="slider-track"');
+-        expect(markup).toContain("grid-template-columns:minmax(0, 1fr) minmax(min(var(--tree-value-column, calc(50 * var(--ui-spacing))), 60%), 60%) max-content");
++        expect(markup).toContain("grid-template-columns:minmax(40%, 1fr) minmax(min(var(--tree-value-column, calc(50 * var(--ui-spacing))), 60%), max-content)");
+       });
+   
+       it("keeps leaf inspector controls visible without manual expand", () => {

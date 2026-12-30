@@ -19,6 +19,7 @@
       "kind": "string",
       "choices": [
         "aw6060-t6",
+        "aw6060-t66",
         "aw6061-t6",
         "aw6063-t6",
         "aw6082-t6",

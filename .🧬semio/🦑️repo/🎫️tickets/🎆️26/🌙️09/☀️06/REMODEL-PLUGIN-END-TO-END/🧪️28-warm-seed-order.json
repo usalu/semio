@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "kind": "ready",
+      "events": [
+        "body",
+        "recheck",
+        "bindings",
+        "build",
+        "seed",
+        "next-writer",
+        "pin",
+        "done"
+      ]
+    },
+    {
+      "kind": "failed",
+      "events": [
+        "body",
+        "bindings",
+        "pin",
+        "build",
+        "failed"
+      ]
+    },
+    {
+      "kind": "writer-release-failed",
+      "events": [
+        "body",
+        "recheck",
+        "bindings",
+        "build",
+        "pin",
+        "failed"
+      ]
+    },
+    {
+      "kind": "no-seed",
+      "events": [
+        "body",
+        "recheck",
+        "bindings",
+        "pin",
+        "build",
+        "done"
+      ]
+    },
+    {
+      "kind": "claim-without-seed",
+      "events": [
+        "body",
+        "recheck",
+        "bindings",
+        "build",
+        "claim",
+        "pin",
+        "done"
+      ]
+    },
+    {
+      "kind": "claim-on-failure",
+      "events": [
+        "body",
+        "bindings",
+        "build",
+        "claim",
+        "pin",
+        "failed"
+      ]
+    },
+    {
+      "kind": "claim-with-seed",
+      "events": [
+        "body",
+        "recheck",
+        "bindings",
+        "build",
+        "seed",
+        "next-writer",
+        "claim",
+        "pin",
+        "done"
+      ]
+    }
+  ]
+}

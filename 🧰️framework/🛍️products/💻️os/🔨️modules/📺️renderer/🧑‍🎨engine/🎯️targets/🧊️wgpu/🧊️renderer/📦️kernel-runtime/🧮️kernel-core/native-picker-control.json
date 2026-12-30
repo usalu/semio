@@ -1,0 +1,39 @@
+{
+  "cases": [
+    {
+      "control": "page",
+      "extent": 0,
+      "activation": 5,
+      "sequence": 9,
+      "valid": true
+    },
+    {
+      "control": "ack",
+      "extent": 0,
+      "activation": 5,
+      "sequence": 9,
+      "valid": true
+    },
+    {
+      "control": "ack",
+      "extent": 0,
+      "activation": 0,
+      "sequence": 9,
+      "valid": false
+    },
+    {
+      "control": "ack",
+      "extent": 0,
+      "activation": 5,
+      "sequence": 0,
+      "valid": false
+    },
+    {
+      "control": "page",
+      "extent": 1,
+      "activation": 5,
+      "sequence": 9,
+      "valid": false
+    }
+  ]
+}

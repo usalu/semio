@@ -2616,7 +2616,7 @@
         "status": "authored",
         "denominator": 500,
         "validRange": {"minDenominator": 350, "maxDenominator": 1000},
-        "pens": {"body": 0.18, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
+        "pens": {"body": 0.2, "detail": null, "texture": null, "glazing": null, "ground": 0.25},
         "hatches": [],
         "geometry": {
           "elevation": [
@@ -2640,9 +2640,9 @@
           "retained": {"en": "Flat box, stack and the carried box.", "de": "Flacher Karton, Stapel und der getragene Karton."},
           "merged": {"en": "The two lower boxes are one block on the lowest box; their joint is not drawn.", "de": "Die zwei unteren Kartons sind ein Block am untersten Karton; ihre Fuge ist nicht gezeichnet."},
           "omitted": {"en": "The four lid flaps of the top box, the tape, the hand holes and the joint between the lower boxes.", "de": "Die vier Deckelklappen des obersten Kartons, das Klebeband, die Grifflöcher und die Fuge zwischen den unteren Kartons."},
-          "thinElements": {"en": "Nothing is thickened: the flattened box is 14 mm (0.03 mm on paper) and reads as the line of the body pen of 0.18 mm, 0.21 mm with its own thickness.", "de": "Nichts ist verdickt: der flachgelegte Karton misst 14 mm (0,03 mm auf Papier) und liest sich als Linie des Körperstifts von 0,18 mm, mit seiner eigenen Dicke 0,21 mm."},
+          "thinElements": {"en": "Nothing is thickened: the flattened box is 14 mm (0.03 mm on paper) and reads as the line of the body pen of 0.2 mm, 0.23 mm with its own thickness.", "de": "Nichts ist verdickt: der flachgelegte Karton misst 14 mm (0,03 mm auf Papier) und liest sich als Linie des Körperstifts von 0,2 mm, mit seiner eigenen Dicke 0,23 mm."},
           "hatching": {"en": "None.", "de": "Keine."},
-          "styles": {"en": "Flat box 0.5, stack 0.63, top box 0.7; one body pen of 0.18 mm.", "de": "Flacher Karton 0,5, Stapel 0,63, oberster Karton 0,7; ein Körperstift von 0,18 mm."},
+          "styles": {"en": "Flat box 0.5, stack 0.63, top box 0.7; one body pen of 0.2 mm.", "de": "Flacher Karton 0,5, Stapel 0,63, oberster Karton 0,7; ein Körperstift von 0,2 mm."},
           "overlays": {"en": "Stack, carried box and flat box carry their three regions.", "de": "Stapel, getragener Karton und flacher Karton tragen ihre drei Regionen."}
         }
       }

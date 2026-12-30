@@ -1,0 +1,5 @@
+# Fleet mesh staged lock route, 01:35
+
+Installed `repo fleet mesh --help` exposes a closed gate verb set including listing/read, status and explicit maintenance; it explicitly refuses other verbs and a shell. It documents neither uploading staged inputs nor invoking a remote `repo stage lock`. The delegated remote-operation catalogue remains the closed table inspected in `remote-carried-lock-audit-0100.md`: no stage lock operation, and carried Cargo performs locked check/build rather than resolution. There is no established supported action to transfer exact aj stage descriptors, run cumulative lock remotely and return native lock receipts.
+
+Fresh `repo fleet status --json --origin=g1-m17 --section=workers` (`20261230T013553214Z-5149-abyk8e`) reports m17 ready, heartbeat age 2 s and its sealed implementation matching its replica. This is checkout readiness, not proof of capacity, aj source custody, a stage resolver operation or result receipt. The broader workers reader timed out after five seconds, so its counts are incomplete. No transfer, remote dispatch or state changes were made.

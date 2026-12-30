@@ -1,0 +1,741 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Replay coverage standalone payload corpus",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "direction",
+      "name",
+      "fields",
+      "hex"
+    ],
+    "properties": {
+      "direction": {
+        "enum": [
+          "command",
+          "reply"
+        ]
+      },
+      "name": {
+        "enum": [
+          "begin",
+          "append",
+          "seal",
+          "poll",
+          "read",
+          "cancel",
+          "acknowledge"
+        ]
+      },
+      "fields": {
+        "type": "object"
+      },
+      "hex": {
+        "type": "string",
+        "pattern": "^(?:[0-9a-f]{2})+$"
+      }
+    },
+    "allOf": [
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "begin"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "document",
+                "inspection",
+                "frameCount",
+                "totalBytes"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "document": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "inspection": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "frameCount": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                },
+                "totalBytes": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "append"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation",
+                "ordinal",
+                "offset",
+                "frameBytes",
+                "chunk"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "ordinal": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4095
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 67108863
+                },
+                "frameBytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 67108864
+                },
+                "chunk": {
+                  "type": "string",
+                  "pattern": "^(?:[0-9a-f]{2})+$",
+                  "maxLength": 131072
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "seal"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "poll"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "read"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation",
+                "offset",
+                "maximumItems"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "maximumItems": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4096
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "command"
+            },
+            "name": {
+              "const": "acknowledge"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "begin"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "append"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation",
+                "acceptedBytes"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "acceptedBytes": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 65536
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "seal"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "poll"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation",
+                "state",
+                "completed",
+                "total"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "state": {
+                  "enum": [
+                    "pending",
+                    "running",
+                    "ready",
+                    "cancelled",
+                    "fault"
+                  ]
+                },
+                "completed": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "total": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "read"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation",
+                "offset",
+                "indices",
+                "done"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "offset": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4096
+                },
+                "indices": {
+                  "type": "array",
+                  "maxItems": 4096,
+                  "uniqueItems": true,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4095
+                  }
+                },
+                "done": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "cancel"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "direction": {
+              "const": "reply"
+            },
+            "name": {
+              "const": "acknowledge"
+            }
+          },
+          "required": [
+            "direction",
+            "name"
+          ]
+        },
+        "then": {
+          "properties": {
+            "fields": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "seq",
+                "operation",
+                "generation"
+              ],
+              "properties": {
+                "seq": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "operation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                },
+                "generation": {
+                  "type": "string",
+                  "pattern": "^(0|[1-9][0-9]{0,19})$"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

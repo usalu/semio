@@ -28,56 +28,59 @@ Feature: EN 1991 action catalogue worked examples
       | e12-01-theta-g-de     | E12.01 | de    | curve:standard;t_min=60 | theta_g     | 1218.49   | 1e-5      |
       | e12-01-theta-g-de-2   | E12.01 | de    | curve:hydrocarbon;t_min=30 | theta_g     | 1370.81   | 1e-5      |
       | e12-01-theta-g-de-3   | E12.01 | de    | curve:external;t_min=5 | theta_g     | 861.61    | 1e-5      |
-      | e12-02-theta-max-en   | E12.02 | en    | a_f=50;a_t=184.84;a_v=5;h_eq=2;b=1160;q_fd_mj=336 | theta_max   | 1095.32   | 1e-5      |
-      | e12-03-q-fd-en        | E12.03 | en    | area=250;q_fk_mj=420;delta_q2=1 | q_fd        | 504000000 | 1e-9      |
+      | e12-02-theta-max-en   | E12.02 | en    | a_f=50;a_t=184.84;a_v=5;h_eq=2;b=1160;q_fd_mj=336;t_lim_min=20 | theta_max   | 1095.32   | 1e-5      |
+      | e12-03-q-fd-en        | E12.03 | en    | area=250;q_fk_mj=420;delta_q2=1;sprinkler=0;water_supplies=0;heat_detection=0;smoke_detection=0;alarm=0;onsite_brigade=0;offsite_brigade=0;safe_access=1 | q_fd        | 504000000 | 1e-9      |
       | e12-03-bb-office | E12.03 | de | bb_source:typical_use;occupancy:office;bb_use_chi=0.8;bb_construction_mj=20;bb_gamma=1.25 | q_fd | 609000000 | 1e-9 |
       | e12-03-bb-survey | E12.03 | de | bb_source:survey;bb_survey_mj=20;bb_gamma=1.25 | q_fd | 50000000 | 1e-9 |
-      | e12-04-t-ed-en        | E12.04 | en    | q_fd_mj=504;height=3;alpha_v=0.1;k_b=0.07 | t_ed        | 3515.61   | 1e-5      |
-      | e12-07-eta-fi-de      | E12.07 | de    | g_k=100;q_k=50;psi=0.5 | eta_fi      | 0.595238  | 1e-6      |
-      | e13-02-s-k-de         | E13.02 | de    | zone:2;altitude=300 | s_k         | 890.194   | 1e-6      |
-      | e13-02-s-k-de-2       | E13.02 | de    | zone:3;altitude=800 | s_k         | 4761.655  | 1e-6      |
-      | e13-02-s-k-de-3       | E13.02 | de    | zone:1a;altitude=50 | s_k         | 812.5     | 1e-9      |
+      | e12-04-t-ed-en        | E12.04 | en    | q_fd_mj=504;height=3;alpha_v=0.1;k_b=0.07;alpha_h=0 | t_ed        | 3515.61   | 1e-5      |
+      | e12-07-eta-fi-de      | E12.07 | de    | g_k=100;q_k=50;psi=0.5;gamma_g=1.35;gamma_q=1.5 | eta_fi      | 0.595238  | 1e-6      |
+      | e13-02-s-k-de         | E13.02 | de    | zone:2;altitude=300;north_german_lowland=0 | s_k         | 890.194   | 1e-6      |
+      | e13-02-s-k-de-2       | E13.02 | de    | zone:3;altitude=800;north_german_lowland=0 | s_k         | 4761.655  | 1e-6      |
+      | e13-02-s-k-de-3       | E13.02 | de    | zone:1a;altitude=50;north_german_lowland=0 | s_k         | 812.5     | 1e-9      |
       | e13-03-mu1-de         | E13.03 | de    | alpha=40 | mu1         | 0.533333  | 1e-6      |
       | e13-05-mu3-de         | E13.05 | de    | b=12;h=2 | mu3         | 1.86667   | 1e-5      |
       | e13-06-mu2-de         | E13.06 | de    | h=1;s_k=850 | mu2         | 2         | 1e-12     |
       | e13-06-mu2-en         | E13.06 | en    | h=1.5;s_k=1100 | mu2         | 2.727273  | 1e-6      |
       | e13-07-s-e-de         | E13.07 | de    | s=900 | s_e         | 243       | 1e-9      |
       | e13-08-f-s-de         | E13.08 | de    | s=1000;b=4;alpha=30 | F_s         | 2000      | 1e-9      |
-      | e13-06-mu-w-de        | E13.06 | de    | h=1;s_k=850;b1=8;b2=12 | mu_w        | 2         | 1e-12     |
+      | e13-06-mu-w-de        | E13.06 | de    | h=1;s_k=850;b1=8;b2=12 | mu_w        | 2.35294117647 | 1e-9  |
       | e13-06-mu-w-en        | E13.06 | en    | h=1.5;s_k=1100;b1=8;b2=12 | mu_w        | 2.727273  | 1e-6      |
       | e13-06-mu-w-floor-wins | E13.06 | en    | h=0.3;s_k=1500;b1=1;b2=1 | mu_w        | 0.8       | 1e-12     |
       | e13-13-s-e-de         | E13.13 | de    | s=900 | s_e         | 243       | 1e-9      |
       | e13-13-f-s-de         | E13.13 | de    | s=1000;b=4;alpha=30 | F_s         | 2000      | 1e-9      |
-      | e14-01-q-b-de         | E14.01 | de    | zone=3 | q_b         | 472.7     | 2e-4      |
-      | e14-02-q-p-de         | E14.02 | de    | zone=2;z=30 | q_p         | 997.1     | 2e-4      |
-      | e14-05-q-p-en         | E14.05 | en    | z=10;terrain=3;v_b=25 | q_p         | 667.652   | 1e-5      |
-      | e14-05-q-p-en-2       | E14.05 | en    | z=10;terrain=2;v_b=25 | q_p         | 918.863   | 1e-5      |
-      | e14-05-q-p-en-3       | E14.05 | en    | z=10;terrain=2;v_b=25;c_o=1.3 | q_p         | 1348.91   | 1e-5      |
+      | e14-01-q-b-de         | E14.01 | de    | zone=3;c_dir=1;c_season=1;rho=1.25 | q_b         | 472.7     | 2e-4      |
+      | e14-02-q-p-de         | E14.02 | de    | zone=2;z=30;coast=0 | q_p         | 997.1     | 2e-4      |
+      | e14-05-q-p-en         | E14.05 | en    | z=10;terrain=3;v_b=25;rho=1.25;c_o=1 | q_p         | 667.652   | 1e-5      |
+      | e14-05-q-p-en-2       | E14.05 | en    | z=10;terrain=2;v_b=25;rho=1.25;c_o=1 | q_p         | 918.863   | 1e-5      |
+      | e14-05-q-p-en-3       | E14.05 | en    | z=10;terrain=2;v_b=25;c_o=1.3;rho=1.25 | q_p         | 1348.91   | 1e-5      |
       | e14-06-c-prob-en      | E14.06 | en    | p=0.2 | c_prob      | 0.854501  | 1e-5      |
       | e14-07-b-en           | E14.07 | en    | b=30;h=12;d=20 | B           | 15.2      | 1e-12     |
-      | e14-08-c-pe10-0-en    | E14.08 | en    | zone:D;h_over_d=0.6 | c_pe10_0    | 0.746667  | 1e-5      |
-      | e14-08-c-pe-area-0-en | E14.08 | en    | zone:F;roof_type:flat;area=3;e=24;b=30;d=20 | c_pe_area_0 | -2.16602  | 1e-5      |
-      | e14-12-l-en           | E14.12 | en    | h=40;b=30;terrain=3;v_b=25;delta=0.1 | L           | 82.3388   | 1e-5      |
-      | e14-14-sc-en          | E14.14 | en    | b=0.5;n=1.5;delta_s=0.05;m_e=300 | Sc          | 96        | 1e-9      |
-      | e15-01-dt-exp-de      | E15.01 | de    | deck_type=1;t_min_c=-24;t_max_c=37 | dT_exp      | 43        | 1e-9      |
-      | e15-01-dl-exp-de      | E15.01 | de    | deck_type=3;t_min_c=-24;t_max_c=37 | dL_exp      | 0.029     | 1e-9      |
+      | e14-08-c-pe10-0-en    | E14.08 | en    | zone:D;h_over_d=0.6;area=10 | c_pe10_0    | 0.746667  | 1e-5      |
+      | e14-08-c-pe-area-0-en | E14.08 | en    | zone:F;roof_type:flat;area=3;e=24;b=30;d=20;hp_over_h=0 | c_pe_area_0 | -2.16602  | 1e-5      |
+      | e14-12-l-en           | E14.12 | en    | h=40;b=30;terrain=3;v_b=25;delta=0.1;n_1=1.15 | L           | 82.3388   | 1e-5      |
+      | e14-14-sc-en          | E14.14 | en    | b=0.5;n=1.5;delta_s=0.05;m_e=300;st=0.18;rho=1.25 | Sc          | 96        | 1e-9      |
+      | e15-01-dt-exp-de      | E15.01 | de    | deck_type=1;t_min_c=-24;t_max_c=37;t_0_c=10;length=100 | dT_exp      | 43        | 1e-9      |
+      | e15-01-dl-exp-de      | E15.01 | de    | deck_type=3;t_min_c=-24;t_max_c=37;t_0_c=10;length=100 | dL_exp      | 0.029     | 1e-9      |
       | e15-04-n-leading-de   | E15.04 | de    | dt_m=18;dt_n=43 | n_leading   | 56.5      | 1e-9      |
-      | e16-03-q-b-de         | E16.03 | de    | p=0.2;v_b=25 | q_b         | 285.223   | 1e-4      |
+      | e16-03-q-b-de         | E16.03 | de    | p=0.2;v_b=25;rho=1.25 | q_b         | 267.300915921 | 1e-9  |
       | e17-06-t-p-de         | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=6;l=7.2 | T_p         | 101952    | 1e-6      |
-      | e17-08-f-el-de        | E17.08 | de    | mass=1500;speed=15 | F_el        | 318198    | 1e-5      |
+      | e17-06-t-p-req-de     | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=5;l=6 | T_p_req     | 75000     | 1e-9      |
+      | e17-06-t-i-req-de     | E17.06 | de    | g_k=5000;q_k=3000;psi=0.3;s=5;l=6 | T_i_req     | 141600    | 1e-9      |
+      | e17-08-y-max-soft-de  | E17.08 | de    | mass=1500;speed=15;k=100000;f_pl=1000000;y_el=0.1 | y_max | 0.21875 | 1e-5 |
+      | e17-08-f-el-de        | E17.08 | de    | mass=1500;speed=15;k=300000 | F_el        | 318198    | 1e-5      |
       | e17-09-p-d2-de        | E17.09 | de    | p_v=5;av_over_v=0.04 | p_d2        | 30500     | 1e-12     |
       | e2-01-w-rem-de        | E2.01  | de    | width=10.5 | w_rem       | 1.5       | 1e-12     |
       | e2-07-q-lk-de         | E2.07  | de    | loaded_length=40 | Q_lk        | 468000    | 1e-9      |
       | e2-16-phi-2-de        | E2.16  | de    | l_phi=20 | phi_2       | 1.15707   | 1e-5      |
       | e2-17-q-tk-de         | E2.17  | de    | v_kmh=160;radius=1000;l_f=30;q_vk=1000000 | Q_tk        | 163526    | 1e-4      |
       | e3-01-phi-2-de        | E3.01  | de    | hoist_class:HC3;v_h=0.25 | phi_2       | 1.2775    | 1e-12     |
-      | e3-02-q-r-max-de      | E3.02  | de    | q_c=300000;q_h=100000;wheels=2;hoist_class:HC2;v_h=0.25 | Q_r_max     | 224250    | 1e-9      |
+      | e3-02-q-r-max-de      | E3.02  | de    | q_c=300000;q_h=100000;wheels=2;hoist_class:HC2;v_h=0.25;phi_1=1.1 | Q_r_max     | 224250    | 1e-9      |
       | e4-03-p-hf-en         | E4.03  | en    | gamma=9000;phi=30;mu=0.4;dc=6;z=10 | p_hf        | 25964.1   | 1e-5      |
       | e4-03-n-wf-en         | E4.03  | en    | gamma=9000;phi=30;mu=0.4;dc=6;z=10 | N_wf        | 64188.8   | 1e-5      |
       | e4-02-mu-en           | E4.02  | en    | phi=30 | mu          | 0.414214  | 1e-5      |
       | e15-03-sigma-de | E15.03 | de | alpha=1.2e-05;dt=15;e=30000000000 | sigma | 5400000 | 1e-5 |
       | e15-05-m-de | E15.05 | de | alpha=1.2e-05;dt_m=10;e=30000000000;h=1.5;i=0.001;length=6 | M | 2400 | 1e-5 |
-      | e16-01-c-prob-de | E16.01 | de | duration_days=60;rho=1.25;v_b=25 | c_prob | 0.854500605479 | 1e-5 |
+      | e16-01-c-prob-de | E16.01 | de | duration_days=60;rho=1.25;v_b=25 | c_prob | 0.827218438358 | 1e-9 |
       | e16-01-snow-factor-de | E16.01 | de | duration_days=60;rho=1.25;v_b=25 | snow_factor | 0.632221285013 | 1e-5 |
       | e13-10-factor-de | E13.10 | de | n_years=50;v=0.4 | factor | 1 | 1e-5 |
       | e12-05-l-f-de | E12.05 | de | ceiling_height=3;d=1;fire_area=20;l_h=5;q_w=1000000;r=2;z=3;z_prime=0 | L_f | 2.69759191863 | 1e-5 |
@@ -104,13 +107,13 @@ Feature: EN 1991 action catalogue worked examples
       | e2-17-traction-de | E2.17 | de | v_kmh=160;radius=1000;l_f=30;q_vk=1000000;loaded_length=40 | traction | 1000000 | 1e-5 |
       | e2-17-braking-de | E2.17 | de | v_kmh=160;radius=1000;l_f=30;q_vk=1000000;loaded_length=40 | braking | 800000 | 1e-5 |
       | e11-03-q-k-de | E11.03 | de | depth=5;category:B2 | q_k | 3000 | 1e-5 |
-      | e11-03-q-k-de-uc | E11.03 | de | depth=5;category:B2 | Q_k | 1500 | 1e-5 |
+      | e11-03-q-k-de-uc | E11.03 | de | depth=5;category:B2 | Q_k | 3000 | 1e-5 |
       | e11-03-line-de | E11.03 | de | depth=5;category:B2 | line | 15000 | 1e-5 |
-      | e11-05-q-k-de | E11.05 | de | delta_b=0.1;delta_c=0.1;mass=1500;speed=15;category:B2 | q_k | 500 | 1e-5 |
+      | e11-05-q-k-de | E11.05 | de | delta_b=0.1;delta_c=0.1;mass=1500;speed=15;category:B2 | q_k | 1000 | 1e-5 |
       | e11-05-f-k-de | E11.05 | de | delta_b=0.1;delta_c=0.1;mass=1500;speed=15;category:B2 | F_k | 843750 | 1e-5 |
       | e11-06-q-k-de | E11.06 | de |  | q_k | 0 | 1e-5 |
       | e11-06-q-k-de-uc | E11.06 | de |  | Q_k | 1000 | 1e-5 |
-      | e11-07-axle-de | E11.07 | de | class=2;tyres:pneumatic | axle | 64400 | 1e-5 |
+      | e11-07-axle-de | E11.07 | de | class=2;tyres:pneumatic | axle | 56000 | 1e-5 |
       | e11-08-footprint-de | E11.08 | de | a=0.2;b=0.2;cover=0.1;load=40000;slab_thickness=0.25 | footprint | 0.4225 | 1e-5 |
       | e11-08-pressure-de | E11.08 | de | a=0.2;b=0.2;cover=0.1;load=40000;slab_thickness=0.25 | pressure | 94674.556213 | 1e-5 |
       | e15-02-dt-m-heat-de | E15.02 | de | k_sur_cool=1;k_sur_heat=1;deck:composite;surfacing:50mm | dT_M_heat | 15 | 1e-5 |
@@ -137,9 +140,9 @@ Feature: EN 1991 action catalogue worked examples
       | e14-09-w-0-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_0 | 410.4 | 1e-5 |
       | e14-09-w-1-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_1 | 752.4 | 1e-5 |
       | e14-09-w-governing-de | E14.09 | de | c_d=0.95;c_pe=0.8;c_pi=-0.3;c_s=0.9;dominant_ratio=1;q_p=800 | w_governing | 752.4 | 1e-5 |
-      | e14-09-dominant-2-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2;q_p=800 | c_pi_dominant | -0.9 | 1e-9 |
-      | e14-09-dominant-interpolated-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2.5;q_p=800 | c_pi_dominant | -0.99 | 1e-9 |
-      | e14-09-dominant-3-de | E14.09 | de | c_pe=-1.2;dominant_ratio=3;q_p=800 | c_pi_dominant | -1.08 | 1e-9 |
+      | e14-09-dominant-2-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -0.9 | 1e-9 |
+      | e14-09-dominant-interpolated-de | E14.09 | de | c_pe=-1.2;dominant_ratio=2.5;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -0.99 | 1e-9 |
+      | e14-09-dominant-3-de | E14.09 | de | c_pe=-1.2;dominant_ratio=3;q_p=800;c_s=1;c_d=1;c_pi=0.2 | c_pi_dominant | -1.08 | 1e-9 |
       | e4-01-aac-below-100-de | E4.01 | de | capacity_t=99 | aac | 1 | 1e-9 |
       | e4-01-aac-at-100-de | E4.01 | de | capacity_t=100 | aac | 2 | 1e-9 |
       | e4-01-aac-at-10000-de | E4.01 | de | capacity_t=10000 | aac | 2 | 1e-9 |
@@ -168,9 +171,9 @@ Feature: EN 1991 action catalogue worked examples
       | e2-11-f-dx-de | E2.11 | de | member:deck | F_dx | 500000 | 1e-5 |
       | e2-11-f-dy-de | E2.11 | de | member:deck | F_dy | 250000 | 1e-5 |
       | e2-13-resonance-de | E2.13 | de | frequency=2;direction:vertical | resonance | 2 | 1e-5 |
-      | e2-13-resonance-above-band-de | E2.13 | de | frequency=5.5;direction:vertical | resonance | 0 | 1e-9 |
-      | e2-13-resonance-horizontal-de | E2.13 | de | frequency=2.4;direction:horizontal | resonance | 2 | 1e-9 |
-      | e2-13-resonance-jogging-de | E2.13 | de | frequency=4;direction:jogging | resonance | 0 | 1e-9 |
+      | e2-13-resonance-above-band-de | E2.13 | de | frequency=5.5;direction:vertical | resonance | 5.5 | 1e-9 |
+      | e2-13-resonance-horizontal-de | E2.13 | de | frequency=2.4;direction:horizontal | resonance | 2.4 | 1e-9 |
+      | e2-13-resonance-jogging-de | E2.13 | de | frequency=4;direction:jogging | resonance | 4 | 1e-9 |
       | e2-14-axle-de | E2.14 | de | alpha=1 | axle | 250000 | 1e-5 |
       | e2-14-udl-de | E2.14 | de | alpha=1 | udl | 80000 | 1e-5 |
       | e2-15-udl-de | E2.15 | de | alpha=1;model:sw0 | udl | 133000 | 1e-5 |
@@ -182,16 +185,53 @@ Feature: EN 1991 action catalogue worked examples
       | e4-01-aac-de | E4.01 | de | capacity_t=500;dc=6;gamma=25000;hc=12 | aac | 2 | 1e-5 |
       | e4-01-slenderness-de | E4.01 | de | capacity_t=500;dc=6;gamma=25000;hc=12 | slenderness | 2 | 1e-5 |
       | e4-01-mass-de | E4.01 | de | capacity_t=500;dc=6;gamma=25000;hc=12 | mass | 864953.900128 | 1e-5 |
-      | e4-04-p-he-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_he | 62147.7765166 | 1e-5 |
-      | e4-04-p-we-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_we | 23778.2797107 | 1e-5 |
-      | e4-04-p-pf-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_pf | 10808.3089594 | 1e-5 |
+      | e4-04-p-he-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_he | 80119.31969372 | 1e-5 |
+      | e4-04-p-we-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_we | 26538.64736820 | 1e-5 |
+      | e4-04-p-pf-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_pf | 14630.48446581 | 1e-5 |
+      | e4-04-p-pe-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_pe | 33650.1142708 | 1e-5 |
       | e4-04-patch-width-de | E4.04 | de | a_over_u=1;c_h=1.15;c_w=1.1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | patch_width | 1.1780972451 | 1e-5 |
-      | e4-05-p-pf-de | E4.05 | de | a_over_u=1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_pf | 12591.5778673 | 1e-5 |
+      | e4-05-p-pf-de | E4.05 | de | a_over_u=1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | p_pf | 14630.48446581 | 1e-5 |
       | e4-05-patch-width-de | E4.05 | de | a_over_u=1;dc=6;gamma=25000;k=0.5;mu=0.4;phi=30;z=10 | patch_width | 1.1780972451 | 1e-5 |
       | e4-08-p-de | E4.08 | de | gamma=25000;z=10 | p | 250000 | 1e-5 |
       | e16-06-q-c-sum-de | E16.06 | de | q_ci.0=20000;q_ci.1=15000;q_ci.2=30000 | Q_c_sum | 65000 | 1e-5 |
       | e17-07-risk-de | E17.07 | de | consequence.0=2000000;consequence.1=5000000;p_d_h.0=0.1;p_d_h.1=0.05;p_h.0=0.01;p_h.1=0.001;r_acc=1e-05 | risk | 2250 | 1e-5 |
       | e12-10-theta-g-de | E12.10 | de | t_min=30;temps_c.0=20;temps_c.1=400;temps_c.2=700;temps_c.3=900;temps_c.4=800;times_min.0=0;times_min.1=5;times_min.2=15;times_min.3=45;times_min.4=90 | theta_g | 1073.15 | 1e-5 |
+      | e11-03-print-b1-concentrated-de | E11.03 | de | category:B1 | Q_k | 2000 | 1e-9 |
+      | e11-03-print-c4-concentrated-de | E11.03 | de | category:C4 | Q_k | 7000 | 1e-9 |
+      | e11-03-print-d1-de | E11.03 | de | category:D1 | q_k | 2000 | 1e-9 |
+      | e11-03-print-d3-concentrated-de | E11.03 | de | category:D3 | Q_k | 7000 | 1e-9 |
+      | e11-03-print-t1-de | E11.03 | de | category:T1 | q_k | 3000 | 1e-9 |
+      | e11-03-print-t2-de | E11.03 | de | category:T2 | q_k | 5000 | 1e-9 |
+      | e11-03-print-c3-en | E11.03 | en | category:C3 | q_k | 5000 | 1e-9 |
+      | e11-03-print-c4-concentrated-en | E11.03 | en | category:C4 | Q_k | 7000 | 1e-9 |
+      | e11-05-print-b1-de | E11.05 | de | category:B1 | q_k | 500 | 1e-9 |
+      | e11-05-print-c1-de | E11.05 | de | category:C1 | q_k | 1000 | 1e-9 |
+      | e11-05-print-c6-de | E11.05 | de | category:C6 | q_k | 2000 | 1e-9 |
+      | e11-05-print-c1-en | E11.05 | en | category:C1 | q_k | 500 | 1e-9 |
+      | e11-07-print-fl6-de | E11.07 | de | class=6;tyres:solid | axle | 340000 | 1e-9 |
+      | e12-03-no-safe-access-en | E12.03 | en | area=250;q_fk_mj=420;delta_q2=1;sprinkler=0;water_supplies=0;heat_detection=0;smoke_detection=0;alarm=0;onsite_brigade=0;offsite_brigade=0;safe_access=0 | q_fd | 756000000 | 1e-9 |
+      | e12-03-alternatives-en | E12.03 | en | area=250;q_fk_mj=420;delta_q2=1;sprinkler=0;water_supplies=0;heat_detection=1;smoke_detection=1;alarm=0;onsite_brigade=1;offsite_brigade=1;safe_access=1 | delta_n | 0.4453 | 1e-9 |
+      | e12-03-weaker-alternatives-en | E12.03 | en | area=250;q_fk_mj=420;delta_q2=1;sprinkler=0;water_supplies=0;heat_detection=1;smoke_detection=0;alarm=0;onsite_brigade=0;offsite_brigade=1;safe_access=1 | delta_n | 0.6786 | 1e-9 |
+      | e14-08-wall-a-tall-de | E14.08 | de | zone:A;h_over_d=5;area=1 | c_pe_area_0 | -1.7 | 1e-9 |
+      | e14-08-wall-a-tall-mean-de | E14.08 | de | zone:A;h_over_d=3;area=10 | c_pe10_0 | -1.3 | 1e-9 |
+      | e14-08-wall-a-tall-en | E14.08 | en | zone:A;h_over_d=5;area=1 | c_pe_area_0 | -1.4 | 1e-9 |
+      | e14-08-wall-c-tall-de | E14.08 | de | zone:C;h_over_d=5;area=1 | c_pe_area_0 | -0.7 | 1e-9 |
+      | e14-08-wall-e-low-de | E14.08 | de | zone:E;h_over_d=0.25;area=1 | c_pe_area_0 | -0.5 | 1e-9 |
+      | e14-06-century-de | E14.06 | de | p=0.01 | c_prob | 1.0502239713 | 1e-9 |
+      | e13-06-step-sum-de | E13.06 | de | h=3;s_k=850;b1=10;b2=10 | mu_w | 2.4 | 1e-12 |
+      | e13-06-step-alpine-de | E13.06 | de | h=0.6;s_k=3500;b1=2;b2=2 | mu_w | 1.2 | 1e-12 |
+      | e14-08-ridge-wind-g45-en | E14.08 | en | zone:G;roof_type:duopitch;pitch=45;area=10 | c_pe10_2 | -1.4 | 1e-9 |
+      | e14-08-ridge-wind-f45-area-1-en | E14.08 | en | zone:F;roof_type:duopitch;pitch=45;area=1 | c_pe_area_2 | -1.5 | 1e-9 |
+      | e14-08-ridge-wind-h30-en | E14.08 | en | zone:H;roof_type:duopitch;pitch=30;area=10 | c_pe10_2 | -0.8 | 1e-9 |
+      | e14-08-flatter-than-5-en | E14.08 | en | zone:F;roof_type:duopitch;pitch=3;area=10 | c_pe10_0 | -1.8 | 1e-9 |
+      | e15-02-concrete-100mm-de | E15.02 | de | deck:slab;surfacing:100mm | dT_M_heat | 10.5 | 1e-9 |
+      | e15-02-composite-100mm-de | E15.02 | de | deck:composite;surfacing:100mm | dT_M_heat | 15 | 1e-9 |
+      | e15-02-concrete-unsurfaced-cool-de | E15.02 | de | deck:beam;surfacing:unsurfaced | dT_M_cool | 8.8 | 1e-9 |
+      | e15-02-concrete-waterproofed-de | E15.02 | de | deck:slab;surfacing:waterproofed | dT_M_heat | 22.5 | 1e-9 |
+      | e15-02-steel-100mm-de | E15.02 | de | deck:steel;surfacing:100mm | dT_M_heat | 12.6 | 1e-9 |
+      | e17-08-y-max-stiff-de | E17.08 | de | mass=1500;speed=10;k=300000;f_pl=100000;y_el=0.1 | y_max | 0.8 | 1e-9 |
+      | e2-15-sw2-without-alpha-de | E2.15 | de | alpha=0.75;model:sw2 | udl | 150000 | 1e-9 |
+      | e4-03-n-wf-max-en | E4.03 | en | gamma=9000;phi=30;mu=0.4;dc=6;z=10 | N_wf_max | 84799.55782 | 1e-5 |
       | oracle-e14-05-t0-z1-c-r | E14.05 | en | c_o=1;rho=1.25;terrain=0;v_b=26;z=1 | c_r | 0.906434141366 | 1e-6 |
       | oracle-e14-05-t0-z1-i-v | E14.05 | en | c_o=1;rho=1.25;terrain=0;v_b=26;z=1 | I_v | 0.172142431623 | 1e-6 |
       | oracle-e14-05-t0-z1-q-p | E14.05 | en | c_o=1;rho=1.25;terrain=0;v_b=26;z=1 | q_p | 765.433085808 | 1e-6 |
@@ -314,10 +354,10 @@ Feature: EN 1991 action catalogue worked examples
       | oracle-e13-10-v0-2-n10-factor | E13.10 | de | n_years=10;v=0.2 | factor | 0.830390135527 | 2e-5 |
       | oracle-e13-10-v0-4-n100-factor | E13.10 | de | n_years=100;v=0.4 | factor | 1.10690554865 | 2e-5 |
       | oracle-e13-10-v0-4-n5-factor | E13.10 | de | n_years=5;v=0.4 | factor | 0.632221285013 | 2e-5 |
-      | oracle-e14-01-zone1-q-b | E14.01 | de | zone=1 | q_b | 316.40625 | 2e-4 |
-      | oracle-e14-01-zone2-q-b | E14.01 | de | zone=2 | q_b | 390.625 | 2e-4 |
-      | oracle-e14-01-zone3-q-b | E14.01 | de | zone=3 | q_b | 472.65625 | 2e-4 |
-      | oracle-e14-01-zone4-q-b | E14.01 | de | zone=4 | q_b | 562.5 | 2e-4 |
+      | oracle-e14-01-zone1-q-b | E14.01 | de | zone=1;c_dir=1;c_season=1;rho=1.25 | q_b | 316.40625 | 2e-4 |
+      | oracle-e14-01-zone2-q-b | E14.01 | de | zone=2;c_dir=1;c_season=1;rho=1.25 | q_b | 390.625 | 2e-4 |
+      | oracle-e14-01-zone3-q-b | E14.01 | de | zone=3;c_dir=1;c_season=1;rho=1.25 | q_b | 472.65625 | 2e-4 |
+      | oracle-e14-01-zone4-q-b | E14.01 | de | zone=4;c_dir=1;c_season=1;rho=1.25 | q_b | 562.5 | 2e-4 |
       | oracle-e14-03-phi0-02-c-o | E14.03 | de | phi=0.02;s=1.5 | c_o | 1 | 1e-6 |
       | oracle-e14-03-phi0-1-c-o | E14.03 | de | phi=0.1;s=1.5 | c_o | 1.3 | 1e-6 |
       | oracle-e14-03-phi0-25-c-o | E14.03 | de | phi=0.25;s=1.5 | c_o | 1.75 | 1e-6 |

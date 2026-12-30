@@ -13,7 +13,7 @@ pub struct ChangeAssumedBridgeTandem {
     pub new_assumed_bridge_tandem: f64,
 }
 
-impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedBridgeTandem where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_bridge_tandem::ChangeAssumedBridgeTandem> {
+impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedBridgeTandem where Op: protocol::Mutation<En1991Snapshot, Diff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedBridgeTandem> {
     const SEMANTICS: protocol::SemanticDescriptor = protocol::SemanticDescriptor {
         verb: "change",
         entity: "assumed-bridge-tandem",
@@ -26,13 +26,13 @@ impl<Op> protocol::MutationKind<En1991Snapshot, Op> for ChangeAssumedBridgeTande
     }
 }
 
-impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedBridgeTandem where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<crate::change_assumed_bridge_tandem::ChangeAssumedBridgeTandem> {
+impl<Op> protocol::ColdMutationKind<En1991Snapshot, Op> for ChangeAssumedBridgeTandem where Op: protocol::ColdMutation<En1991Snapshot, ReferenceDiff = semio_s_artifact_norm_en1991_diff::En1991Diff> + From<ChangeAssumedBridgeTandem> {
     fn diff(&self, base: &En1991Snapshot) -> protocol::MutationOutcome<<Op as protocol::ColdMutation<En1991Snapshot>>::ReferenceDiff> {
-        crate::change_assumed_bridge_tandem::diff::diff(self, base)
+        diff::diff(self, base)
     }
     fn inverse(&self, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> {
     Ok({
-        crate::change_assumed_bridge_tandem::inverse::inverse(self, base)?
+        inverse::inverse(self, base)?
     
     })
 }

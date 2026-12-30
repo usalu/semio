@@ -1,0 +1,997 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🚪️entrypoint/🦀️.rs
+@@ -82,7 +82,7 @@
+     }
+     let early_task_plan = (unicode && unicode_root && !native_read).then(|| repo_cli::script_runtime::early_task_plan(&argv)).flatten();
+     let ensure_mesh = || if let Some(root) = gated.as_ref() { let _ = profile::phase("mesh.ensure",None,|| semio_framework_repo_cli_mesh_ensure::ensure(root)); };
+-    let mesh_deferred = early_task_plan.is_some();
++    let mesh_deferred = early_task_plan.is_some() || repo_cli::script_runtime::catalogue_read(&argv);
+     if !mesh_deferred { ensure_mesh(); }
+     if unicode {
+         if let Some(code) = repo_cli::install_flight(&argv) { finish(code); }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/🦀️.rs
+@@ -595,6 +595,11 @@
+ 
+ /// 🗓️ Carries the parsed read-only request from native startup to the current graph owner.
+ pub struct EarlyTaskPlan(super::build_queries::current_plan::ReadOnlyPlan);
++
++/// 📇️ Whether a command line only lists declared names: it is answered before the mesh is ensured, whose check reads the fleet store.
++pub fn catalogue_read(args: &[String]) -> bool {
++    matches!(version::command_words(args), [show, subject, ..] if show == "show" && (subject == "projects" || subject == "targets"))
++}
+ 
+ pub fn early_task_plan(args: &[String]) -> Option<EarlyTaskPlan> {
+     use super::{build_queries::current_plan, build_request::reinstall, entrypoint};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/memo.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/memo.rs
+@@ -1,28 +1,212 @@
+-//! 🧠️ Remembers the declared names with the proofs that they still hold, so an unchanged tree is answered without a walk, a manifest parse or an inference.
++//! 🧠️ Remembers the declared names, what every declaring file says about them and the journal point they were true at: a later call asks the
++//! operating system which files changed and reads only those. Without a journal, or with one it has a doubt about, it proves the tree by the stamp of
++//! every directory and configuration file.
+ //! @see ./🧪️tests/declared-names-memo.json
+-
+-use super::infer::RootConfig;
++//! @see ./🧪️tests/declared-names-journal.json
++
++use super::infer::{self, Read, RootConfig};
+ use super::policy::POLICY;
+-use super::roster::Roster;
++use super::roster::{dir_of, Roster, PROJECT_BASENAME};
+ use super::stamps::{settled_nanos, stamp_of, Stamp};
+ use super::walk::{modified, DirectoryStamps};
+ use super::{parallel, Learned};
++use semio_framework_filesystem_folder_watch as folder_watch;
+ use semio_framework_hash::sha256_hex;
+-use serde_json::{json, Value};
++use serde_json::{json, Map, Value};
+ use std::collections::{BTreeMap, BTreeSet, HashMap};
+ use std::path::Path;
+ use std::sync::atomic::{AtomicBool, Ordering};
++use std::sync::mpsc;
++use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ const CHUNK: usize = 512;
++const CARGO_BASENAME: &str = "Cargo.toml";
+ 
+ /// 📇️ The sorted names one derivation found.
+ #[derive(Clone, Debug, Default, PartialEq)]
+ pub struct Names { pub projects: Vec<String>, pub targets: Vec<String> }
+ 
+-/// 🔑️ Everything besides the tree that decides the names: the walk rules, the producer contract and the running executable.
+-pub fn key(rules: &Roster) -> String {
+-    let executable = std::env::current_exe().ok().and_then(|path| stamp_of(&path)).map(|stamp| (stamp.mtime.to_string(), stamp.size));
+-    sha256_hex(&serde_json::to_vec(&json!([rules.fingerprint(), super::policy::schema(), executable])).unwrap_or_default())
++/// 🧾️ What every declaring file says about names, by workspace-relative path.
++pub type Declarations = BTreeMap<String, String>;
++
++struct Memo { root: String, cursor: Option<folder_watch::Cursor>, at: u64, names: Names, declarations: Declarations }
++
++/// 🔑️ Everything besides the tree that decides the names: the memo format and the walk rules with the digest of the deriving sources.
++pub fn key(rules: &Roster) -> String { sha256_hex(&serde_json::to_vec(&json!([POLICY.memo_format, rules.fingerprint()])).unwrap_or_default()) }
++
++/// 🪪️ Which folder a memo speaks of: its real path and the file system's own identity of it, so a moved or replaced root is another one.
++fn identity(root: &Path) -> Option<String> {
++    let canonical = std::fs::canonicalize(root).ok()?;
++    let metadata = std::fs::metadata(&canonical).ok()?;
++    #[cfg(unix)]
++    let node = { use std::os::unix::fs::MetadataExt; format!("{}:{}", metadata.dev(), metadata.ino()) };
++    #[cfg(not(unix))]
++    let node = metadata.created().ok().and_then(|at| at.duration_since(UNIX_EPOCH).ok()).map_or(0, |span| span.as_nanos()).to_string();
++    Some(format!("{node}:{}", canonical.to_string_lossy()))
++}
++
++/// 🕰️ The doubts about the point a memo was true at, before anything is replayed.
++pub(crate) fn stale(since: &folder_watch::Cursor, now: &folder_watch::Cursor, stamped: u64, clock: u64, held: &str, found: &str) -> Option<&'static str> {
++    if held != found { return Some("root"); }
++    if since.volume != now.volume { return Some("volume"); }
++    if now.id < since.id { return Some("eventNumber"); }
++    (clock < stamped).then_some("clock")
++}
++
++/// 🕳️ The doubts about what the journal answered.
++pub(crate) fn lossy(replay: Option<&folder_watch::Replay>) -> Option<&'static str> {
++    let Some(replay) = replay else { return Some("unanswered"); };
++    if replay.everything { return Some("dropped"); }
++    replay.changes.iter().any(|change| change.rescan).then_some("rescan")
++}
++
++/// ⏱️ What the work answers within the bound; `None` once the bound passed or the run is cancelled, leaving the work to end on its own.
++pub(crate) fn within<T: Send + 'static>(bound: Duration, cancelled: &(dyn Fn() -> bool + Sync), work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
++    let (answer, awaited) = mpsc::sync_channel(1);
++    std::thread::Builder::new().name("journal replay".into()).spawn(move || { let _ = answer.send(work()); }).ok()?;
++    let deadline = Instant::now() + bound;
++    loop {
++        if cancelled() { return None; }
++        let left = deadline.saturating_duration_since(Instant::now());
++        match awaited.recv_timeout(left.min(Duration::from_millis(10))) {
++            Ok(found) => return Some(found),
++            Err(mpsc::RecvTimeoutError::Timeout) if !left.is_zero() => {}
++            Err(_) => return None,
++        }
++    }
++}
++
++/// 🚪️ Whether a path is a project declaration or a Cargo manifest that the roster admits.
++fn declares(rules: &Roster, path: &str) -> bool {
++    let name = path.rsplit('/').next().unwrap_or_default();
++    if name != PROJECT_BASENAME && name != CARGO_BASENAME { return false; }
++    let (projects, manifests) = rules.candidates([path]);
++    !projects.is_empty() || !manifests.is_empty()
++}
++
++/// ✂️ The part of a read that decides names.
++fn declaration(read: &Read) -> String {
++    let targets: Map<String, Value> = read.manifest["targets"].as_object().into_iter().flatten().map(|(name, _)| (name.clone(), Value::Null)).collect();
++    json!({"ok": read.ok, "name": read.name, "sha256": "", "manifest": {"format": read.manifest["format"], "name": read.manifest["name"], "targets": targets}}).to_string()
++}
++
++/// 🧾️ The declarations of the configuration files one derivation read.
++pub(crate) fn declarations(rules: &Roster, configs: &BTreeMap<String, RootConfig>) -> Declarations {
++    configs.iter().flat_map(|(directory, config)| config.files.iter().map(move |(file, read)| (below(directory, file), read)))
++        .filter(|(path, _)| declares(rules, path)).map(|(path, read)| (path, declaration(read))).collect()
++}
++
++/// 📇️ The names the declarations add up to: the one rule of the full derivation and of the incremental one.
++pub(crate) fn derive(declarations: &Declarations) -> Names {
++    let (mut configs, mut with_project) = (BTreeMap::<String, RootConfig>::new(), BTreeSet::new());
++    for (path, row) in declarations {
++        let Some(read) = serde_json::from_str::<Value>(row).ok().as_ref().and_then(Read::from_value) else { continue; };
++        let (directory, file) = (dir_of(path), path.rsplit('/').next().unwrap_or_default());
++        if file == PROJECT_BASENAME { with_project.insert(directory.to_owned()); }
++        configs.entry(directory.to_owned()).or_default().files.push((file.to_owned(), read));
++    }
++    let roots: Vec<String> = configs.keys().cloned().collect();
++    let set = infer::project_set(&roots, &with_project, &configs);
++    let (mut projects, mut targets) = (BTreeSet::new(), BTreeSet::new());
++    for (directory, name) in super::owners_of(&set) {
++        let Some(config) = configs.get(directory) else { continue; };
++        projects.insert(name.to_owned());
++        targets.extend(infer::target_names(&infer::project_node(directory, config), config));
++    }
++    Names { projects: projects.into_iter().collect(), targets: targets.into_iter().collect() }
++}
++
++fn entered(rules: &Roster, directory: &str) -> bool {
++    let mut parent = String::new();
++    directory.split('/').filter(|name| !name.is_empty()).all(|name| {
++        let path = below(&parent, name);
++        let descends = rules.descends(name, &path, &parent);
++        parent = path;
++        descends
++    })
++}
++
++fn declaring_below(root: &Path, directory: &str, rules: &Roster, found: &mut BTreeSet<String>) {
++    let Ok(entries) = std::fs::read_dir(root.join(directory)) else { return; };
++    for entry in entries.flatten() {
++        let (Ok(kind), Some(name)) = (entry.file_type(), entry.file_name().to_str().map(str::to_owned)) else { continue; };
++        let path = below(directory, &name);
++        if kind.is_dir() {
++            if rules.descends(&name, &path, directory) { declaring_below(root, &path, rules, found); }
++        } else if kind.is_file() && declares(rules, &path) { found.insert(path); }
++    }
++}
++
++/// 🎞️ The declaring files the journal's changes can have touched: the changed ones, the remembered ones below a path that moved, went or turned
++/// into something else and the ones found in a folder that appeared.
++fn touched(root: &Path, canonical: &Path, changes: &[folder_watch::Change], declarations: &Declarations, rules: &Roster) -> BTreeSet<String> {
++    let mut found = BTreeSet::new();
++    for change in changes {
++        let Some(path) = change.path.strip_prefix(canonical).ok().and_then(Path::to_str).map(|path| path.replace('\\', "/")) else { continue; };
++        if path.is_empty() || !entered(rules, dir_of(&path)) { continue; }
++        if declares(rules, &path) { found.insert(path.clone()); }
++        if !entered(rules, &path) { continue; }
++        let there = std::fs::symlink_metadata(root.join(&path)).is_ok_and(|metadata| metadata.is_dir());
++        if there && change.folder && !change.appeared { continue; }
++        let prefix = format!("{path}/");
++        found.extend(declarations.range(prefix.clone()..).take_while(|(held, _)| held.starts_with(&prefix)).map(|(held, _)| held.clone()));
++        if there { declaring_below(root, &path, rules, &mut found); }
++    }
++    found
++}
++
++/// 🗃️ The entries of the folders already listed, each with whether it is a folder; links are neither.
++type Listed = HashMap<String, HashMap<String, Option<bool>>>;
++
++/// 📍️ Whether the walk would find a file at exactly this path: every folder a real one with this spelling, the file no link.
++fn present(root: &Path, path: &str, listed: &mut Listed) -> bool {
++    let mut parent = String::new();
++    let mut names = path.split('/').peekable();
++    while let Some(name) = names.next() {
++        let entries = listed.entry(parent.clone()).or_insert_with(|| std::fs::read_dir(root.join(&parent)).into_iter().flatten().flatten()
++            .filter_map(|entry| { let kind = entry.file_type().ok()?; Some((entry.file_name().to_str()?.to_owned(), if kind.is_dir() { Some(true) } else { kind.is_file().then_some(false) })) }).collect());
++        if entries.get(name).copied().flatten() != Some(names.peek().is_some()) { return false; }
++        parent = below(&parent, name);
++    }
++    true
++}
++
++/// 🔁️ Reads the touched files again; whether any of them says something else about names.
++fn reread(root: &Path, paths: BTreeSet<String>, declarations: &mut Declarations) -> bool {
++    let (mut changed, mut listed) = (false, Listed::new());
++    for path in paths {
++        let file = path.rsplit('/').next().unwrap_or_default();
++        let now = present(root, &path, &mut listed).then(|| super::read_file(&root.join(&path))).flatten().map(|text| declaration(&super::read_config(file, &path, &text)));
++        if declarations.get(&path) == now.as_ref() { continue; }
++        changed = true;
++        match now { Some(row) => declarations.insert(path, row), None => declarations.remove(&path) };
++    }
++    changed
++}
++
++fn millis() -> u64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |span| span.as_millis() as u64) }
++
++impl Memo {
++    fn load(file: &Path, key: &str) -> Option<Self> {
++        let text = std::fs::read_to_string(file).ok()?;
++        let (header, body) = text.split_once('\n')?;
++        let document: Value = serde_json::from_str(header).ok()?;
++        if document["version"] != 1 || document["key"] != key { return None; }
++        let names = |value: &Value| -> Option<Vec<String>> { value.as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect() };
++        let cursor = document["cursor"]["volume"].as_str().zip(document["cursor"]["id"].as_u64()).map(|(volume, id)| folder_watch::Cursor { volume: volume.to_owned(), id });
++        let declarations = body.lines().filter_map(|line| line.split_once('\t')).map(|(row, path)| (path.to_owned(), row.to_owned())).collect();
++        Some(Self { root: document["root"].as_str()?.to_owned(), cursor, at: document["at"].as_u64()?, names: Names { projects: names(&document["projects"])?, targets: names(&document["targets"])? }, declarations })
++    }
++
++    fn store(&self, file: &Path, key: &str) -> std::io::Result<()> {
++        let cursor = self.cursor.as_ref().map(|cursor| json!({"volume": cursor.volume, "id": cursor.id}));
++        let mut text = json!({"version": 1, "key": key, "root": self.root, "cursor": cursor, "at": self.at, "projects": self.names.projects, "targets": self.names.targets}).to_string() + "\n";
++        for (path, row) in &self.declarations {
++            if path.contains(['\n', '\t']) { return Ok(()); }
++            text.push_str(&format!("{row}\t{path}\n"));
++        }
++        super::seal::write_atomic(file, text.as_bytes())
++    }
+ }
+ 
+ fn below(directory: &str, name: &str) -> String { if directory.is_empty() { name.to_owned() } else { format!("{directory}/{name}") } }
+@@ -49,11 +233,24 @@
+ 
+ fn proof(mtime: u128) -> u128 { if settled_nanos(mtime) { mtime } else { 0 } }
+ 
+-/// 📌️ Writes the names with one proof per walked directory and per read configuration file; nothing is written when a path does not fit a line.
+-pub(crate) fn remember(file: &Path, key: &str, names: &Names, walked: &DirectoryStamps, configs: &BTreeMap<String, RootConfig>, learned: &Learned) -> std::io::Result<()> {
+-    let mut text = serde_json::to_string(&json!({"version": 1, "key": key, "projects": names.projects, "targets": names.targets}))? + "\n";
++/// 📌️ Writes the names with their declarations and the journal point taken before the derivation read anything, and one proof per walked directory
++/// and per read configuration file for a machine without a journal.
++pub(crate) fn remember(root: &Path, store: &Path, key: &str, cursor: Option<folder_watch::Cursor>, names: &Names, declarations: Declarations,
++    walked: &DirectoryStamps, configs: &BTreeMap<String, RootConfig>, learned: &Learned) -> std::io::Result<()> {
++    let proofs = store.join(&POLICY.proofs_file);
++    match proofs_of(walked, configs, learned) {
++        Some(text) => super::seal::write_atomic(&proofs, text.as_bytes())?,
++        None => { let _ = std::fs::remove_file(&proofs); }
++    }
++    let Some(root) = identity(root) else { return Ok(()); };
++    Memo { root, cursor, at: millis(), names: names.clone(), declarations }.store(&store.join(&POLICY.names_file), key)
++}
++
++/// 🧷️ One proof line per walked directory and per read configuration file, `None` when one cannot be written.
++fn proofs_of(walked: &DirectoryStamps, configs: &BTreeMap<String, RootConfig>, learned: &Learned) -> Option<String> {
++    let mut text = String::new();
+     for (directory, row) in &walked.rows {
+-        if directory.contains('\n') { return Ok(()); }
++        if directory.contains('\n') { return None; }
+         let config = configs.get(directory);
+         let held = config.into_iter().flat_map(|config| config.files.iter().map(|(name, _)| name.as_str()));
+         let digest = listing(row.children.iter().map(String::as_str), row.roster.iter().map(String::as_str).chain(held));
+@@ -63,11 +260,11 @@
+     for (directory, config) in configs {
+         for (name, read) in &config.files {
+             let path = below(directory, name);
+-            let Some(stamp) = stamps.get(path.as_str()) else { return Ok(()); };
++            let stamp = stamps.get(path.as_str())?;
+             text.push_str(&format!("f\t{}\t{}\t{}\t{path}\n", proof(stamp.mtime), stamp.size, read.sha256));
+         }
+     }
+-    super::seal::write_atomic(file, text.as_bytes())
++    Some(text)
+ }
+ 
+ enum Row<'a> { Directory { mtime: u128, project: bool, digest: &'a str, path: &'a str }, File { stamp: Stamp, digest: &'a str, path: &'a str } }
+@@ -101,16 +298,13 @@
+     }
+ }
+ 
+-/// 🧠️ The remembered names when every proof still holds; `None` for a changed tree, a foreign file or a cancelled run.
+-pub fn recall(root: &Path, file: &Path, key: &str, rules: &Roster, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<Names> {
+-    let text = std::fs::read_to_string(file).ok()?;
+-    let (header, body) = text.split_once('\n')?;
+-    let document: Value = serde_json::from_str(header).ok()?;
+-    if document["version"] != 1 || document["key"] != key { return None; }
+-    let lines: Vec<&str> = body.lines().collect();
++/// 🧷️ Whether every proof still holds, rewriting the ones whose stamp moved over unchanged content.
++fn proven(root: &Path, file: &Path, rules: &Roster, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> bool {
++    let Ok(text) = std::fs::read_to_string(file) else { return false; };
++    let lines: Vec<&str> = text.lines().collect();
+     let chunks: Vec<(usize, &[&str])> = lines.chunks(CHUNK).enumerate().collect();
+     let changed = AtomicBool::new(false);
+-    let moved = parallel::map(&chunks, threads, &|| cancelled() || changed.load(Ordering::Relaxed), &|(chunk, rows)| {
++    let Some(moved) = parallel::map(&chunks, threads, &|| cancelled() || changed.load(Ordering::Relaxed), &|(chunk, rows)| {
+         let mut moved = Vec::new();
+         for (index, line) in rows.iter().enumerate() {
+             match Row::parse(line).and_then(|row| row.check(root, rules)) {
+@@ -120,18 +314,52 @@
+             }
+         }
+         moved
+-    })?;
+-    if changed.load(Ordering::Relaxed) || cancelled() { return None; }
+-    let names = |value: &Value| -> Option<Vec<String>> { value.as_array()?.iter().map(|name| name.as_str().map(str::to_owned)).collect() };
+-    let found = Names { projects: names(&document["projects"])?, targets: names(&document["targets"])? };
++    }) else { return false; };
++    if changed.load(Ordering::Relaxed) || cancelled() { return false; }
+     let moved: HashMap<usize, String> = moved.into_iter().flatten().collect();
+     if !moved.is_empty() {
+-        let mut next = format!("{header}\n");
+-        for (index, line) in lines.iter().enumerate() {
+-            next.push_str(moved.get(&index).map_or(*line, String::as_str));
+-            next.push('\n');
+-        }
++        let next: String = lines.iter().enumerate().map(|(index, line)| format!("{}\n", moved.get(&index).map_or(*line, String::as_str))).collect();
+         let _ = super::seal::write_atomic(file, next.as_bytes());
+     }
++    true
++}
++
++/// 🧠️ The names of the tree as it is, from the memo: brought up to date by the journal's changes, or unchanged when every proof still holds.
++/// The journal is believed only without any doubt and only when it answers within its bound, which is short while the proofs can answer instead
++/// and longer when only a walk is left. `None` when only a walk can answer, for a foreign memo and for a cancelled run.
++pub fn recall(root: &Path, store: &Path, key: &str, rules: &Roster, threads: usize, journal: bool, cancelled: &(dyn Fn() -> bool + Sync)) -> Option<Names> {
++    let (file, proofs) = (store.join(&POLICY.names_file), store.join(&POLICY.proofs_file));
++    let mut memo = Memo::load(&file, key)?;
++    let held = identity(root)?;
++    let now = journal.then(|| folder_watch::cursor(root, store)).flatten();
++    if let Some((since, point)) = memo.cursor.clone().zip(now.as_ref()) {
++        if stale(&since, point, memo.at, millis(), &memo.root, &held).is_none() {
++            let bound = Duration::from_millis(if proofs.is_file() { POLICY.journal_bound_milliseconds } else { POLICY.journal_walk_bound_milliseconds });
++            let (workspace, barrier) = (root.to_path_buf(), store.to_path_buf());
++            let replay = within(bound, cancelled, move || folder_watch::replay(&workspace, &since, &barrier, bound)).flatten();
++            if let Some(replay) = replay.as_ref().filter(|replay| lossy(Some(replay)).is_none()) {
++                let canonical = std::fs::canonicalize(root).ok()?;
++                let paths = touched(root, &canonical, &replay.changes, &memo.declarations, rules);
++                if cancelled() { return None; }
++                let changed = reread(root, paths, &mut memo.declarations);
++                if changed {
++                    memo.names = derive(&memo.declarations);
++                    let _ = std::fs::remove_file(&proofs);
++                }
++                let found = memo.names.clone();
++                if changed || millis().saturating_sub(memo.at) >= POLICY.cursor_refresh_milliseconds {
++                    (memo.cursor, memo.at) = (now, millis());
++                    let _ = memo.store(&file, key);
++                }
++                return Some(found);
++            }
++        }
++    }
++    if !proven(root, &proofs, rules, threads, cancelled) { return None; }
++    let found = memo.names.clone();
++    if now.is_some() || memo.root != held {
++        (memo.root, memo.cursor, memo.at) = (held, now, millis());
++        let _ = memo.store(&file, key);
++    }
+     Some(found)
+ }
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/derivation.rs
+@@ -0,0 +1,51 @@
++//! 🔏️ The digest of the code and schemas that decide the declared names, taken at build time: remembered names survive every install that
++//! leaves them alone and no install that changes them. Read by the build script and by the laws.
++//! @see ./🧪️tests/declared-names-derivation.json
++
++use std::path::{Path, PathBuf};
++
++/// 📚️ The directories whose sources decide, relative to the producer module.
++pub const SEALED: [&str; 3] = [".", "../../📥️inputs/🔭️interface/🧬️schema", "../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml"];
++
++/// 🚪️ The dependencies that carry bytes, compare them or report changes and so decide no name.
++pub const BESIDE: [&str; 3] = ["semio-framework-filesystem-folder-watch", "semio-framework-hash", "serde_json"];
++
++/// 📦️ The dependency whose sources are sealed with the producer's own.
++pub const SEALED_DEPENDENCY: &str = "semio-framework-toml-syntax";
++
++const APART: [&str; 3] = ["🧪️tests", "📦️packages", "⌨️command"];
++
++fn collect(directory: &Path, prefix: &str, found: &mut Vec<(String, PathBuf)>) -> std::io::Result<()> {
++    for entry in std::fs::read_dir(directory)? {
++        let entry = entry?;
++        let name = entry.file_name().to_string_lossy().into_owned();
++        let path = entry.path();
++        if entry.file_type()?.is_dir() {
++            if !APART.contains(&name.as_str()) { collect(&path, &format!("{prefix}{name}/"), found)?; }
++        } else if name.ends_with(".rs") || name.ends_with(".json") {
++            found.push((format!("{prefix}{name}"), path));
++        }
++    }
++    Ok(())
++}
++
++/// 🗂️ Every sealed source of the producer module by its stable name.
++pub fn sources(module: &Path) -> std::io::Result<Vec<(String, PathBuf)>> {
++    let mut found = Vec::new();
++    for (index, sealed) in SEALED.iter().enumerate() { collect(&module.join(sealed), &format!("{index}/"), &mut found)?; }
++    found.sort();
++    Ok(found)
++}
++
++/// 🔑️ The digest of named contents: a changed byte, name, addition or removal gives another one, the order does not.
++pub fn digest(files: &[(String, Vec<u8>)]) -> String {
++    let mut rows: Vec<String> = files.iter().map(|(name, bytes)| format!("{name}\0{}\n", semio_framework_hash::sha256_hex(bytes))).collect();
++    rows.sort();
++    semio_framework_hash::sha256_hex(rows.concat().as_bytes())
++}
++
++/// 🔏️ The digest of the sealed sources as they are on disk.
++pub fn sealed(module: &Path) -> std::io::Result<String> {
++    let files: std::io::Result<Vec<(String, Vec<u8>)>> = sources(module)?.into_iter().map(|(name, path)| Ok((name, std::fs::read(path)?))).collect();
++    Ok(digest(&files?))
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/build.rs
+@@ -0,0 +1,15 @@
++//! 🔏️ Embeds the digest of the sources that decide the declared names (`SEMIO_GRAPH_DERIVATION`).
++//! @see ../../derivation.rs
++
++#[allow(dead_code)]
++#[path = "../../derivation.rs"]
++mod derivation;
++
++use std::path::PathBuf;
++
++fn main() {
++    let module = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR")).join("../..");
++    for sealed in derivation::SEALED { println!("cargo:rerun-if-changed={}", module.join(sealed).display()); }
++    for (_, path) in derivation::sources(&module).expect("sealed sources") { println!("cargo:rerun-if-changed={}", path.display()); }
++    println!("cargo:rustc-env=SEMIO_GRAPH_DERIVATION={}", derivation::sealed(&module).expect("sealed sources"));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📦️packages/🦀️rust/Cargo.toml
+@@ -22,9 +22,13 @@
+ path = "../../🦀️.rs"
+ 
+ [dependencies]
++semio-framework-filesystem-folder-watch = { path = "../../../../../../../../../🔨️modules/📁️filesystem/👀️folder-watch/📦️packages/🦀️rust" }
+ semio-framework-hash = { workspace = true }
+ semio-framework-toml-syntax = { path = "../../../../../../../../../🔨️modules/📚️compiler/📖️syntax/📋️toml/📦️packages/🦀️rust" }
+ serde_json = { workspace = true }
++
++[build-dependencies]
++semio-framework-hash = { workspace = true }
+ 
+ [dev-dependencies]
+ semio-framework-schema-validator = { workspace = true }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/policy.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/policy.rs
+@@ -44,6 +44,11 @@
+     pub directories_file: String,
+     pub names_directory: String,
+     pub names_file: String,
++    pub proofs_file: String,
++    pub memo_format: u64,
++    pub journal_bound_milliseconds: u64,
++    pub journal_walk_bound_milliseconds: u64,
++    pub cursor_refresh_milliseconds: u64,
+     pub progress_interval_milliseconds: u64,
+     pub retain_generations: usize,
+ }
+@@ -62,7 +67,8 @@
+         maximum_threads: number("maximumThreads") as usize, progress_stride: number("progressStride") as usize,
+         stored_block_bytes: number("storedBlockBytes") as usize, generation_directory: text("generationDirectory"),
+         cache_directory: text("cacheDirectory"), lock_directory: text("lockDirectory"), stamps_file: text("stampsFile"), directories_file: text("directoriesFile"),
+-        names_directory: text("namesDirectory"), names_file: text("namesFile"), progress_interval_milliseconds: number("progressIntervalMilliseconds"),
++        names_directory: text("namesDirectory"), names_file: text("namesFile"), proofs_file: text("proofsFile"),
++        memo_format: number("memoFormat"), journal_bound_milliseconds: number("journalBoundMilliseconds"), journal_walk_bound_milliseconds: number("journalWalkBoundMilliseconds"), cursor_refresh_milliseconds: number("cursorRefreshMilliseconds"), progress_interval_milliseconds: number("progressIntervalMilliseconds"),
+         retain_generations: number("retainGenerations") as usize,
+     }
+ });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/roster.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/roster.rs
+@@ -32,7 +32,7 @@
+     /// 🪪️ A value that changes whenever a rule that decides the walk changes.
+     pub fn fingerprint(&self) -> serde_json::Value {
+         let sorted = |items: &mut Vec<String>| { items.sort(); items.clone() };
+-        serde_json::json!([sorted(&mut self.excluded.iter().cloned().collect()), SHARED.never_prefixes, sorted(&mut SHARED.collections.iter().cloned().collect()), SHARED.module_member, SHARED.opaque_prefixes, SHARED.opaque_digits,
++        serde_json::json!([env!("SEMIO_GRAPH_DERIVATION"), sorted(&mut self.excluded.iter().cloned().collect()), SHARED.never_prefixes, sorted(&mut SHARED.collections.iter().cloned().collect()), SHARED.module_member, SHARED.opaque_prefixes, SHARED.opaque_digits,
+             POLICY.extension_host_prefix, POLICY.roster_suffixes, POLICY.source_extensions])
+     }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/stamps.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/stamps.rs
+@@ -35,7 +35,7 @@
+     pub fn load(path: &Path) -> Self {
+         let Ok(text) = std::fs::read_to_string(path) else { return Self::default(); };
+         let Ok(document) = serde_json::from_str::<Value>(&text) else { return Self::default(); };
+-        if document["version"] != 1 { return Self::default(); }
++        if document["version"] != 1 || document["derivation"] != env!("SEMIO_GRAPH_DERIVATION") { return Self::default(); }
+         let mut known = HashMap::new();
+         for (key, row) in document["entries"].as_object().into_iter().flatten() {
+             let (Some(mtime), Some(size)) = (row["mtime"].as_str().and_then(|text| text.parse::<u128>().ok()), row["size"].as_u64()) else { continue; };
+@@ -60,7 +60,7 @@
+     /// 💾️ Writes the cache file atomically.
+     pub fn store(&self, path: &Path) -> std::io::Result<()> {
+         let entries: serde_json::Map<String, Value> = self.known.iter().map(|(key, (stamp, value))| (key.clone(), json!({"mtime": stamp.mtime.to_string(), "size": stamp.size, "value": value}))).collect();
+-        let text = serde_json::to_vec(&json!({"version": 1, "entries": entries}))?;
++        let text = serde_json::to_vec(&json!({"version": 1, "derivation": env!("SEMIO_GRAPH_DERIVATION"), "entries": entries}))?;
+         super::seal::write_atomic(path, &text)
+     }
+ 
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+@@ -3,6 +3,8 @@
+ 
+ pub mod assembly;
+ pub mod custody;
++#[cfg(test)]
++mod derivation;
+ pub mod facts;
+ pub mod imports;
+ pub mod infer;
+@@ -117,16 +119,17 @@
+     let threads = options.threads.clamp(1, POLICY.maximum_threads);
+     let rules = roster::Roster::new();
+     let store = root.join(&POLICY.names_directory);
+-    let (file, key) = (store.join(&POLICY.names_file), memo::key(&rules));
++    let key = memo::key(&rules);
+     let pick = |names: memo::Names| if subject == "projects" { names.projects } else { names.targets };
+     if cancelled() { return Err(Error::Cancelled); }
+     if options.cache {
+-        if let Some(names) = memo::recall(root, &file, &key, &rules, threads, cancelled) { return Ok(pick(names)); }
++        if let Some(names) = memo::recall(root, &store, &key, &rules, threads, true, cancelled) { return Ok(pick(names)); }
+     }
+     let pacer = Pacer::new(options.pace);
+     let periodic = |line: &str| if pacer.admits(Instant::now()) { progress(line) };
+     let directories_file = store.join(&POLICY.directories_file);
+     let directories = if options.cache { walk::DirectoryStamps::load(&directories_file, &rules) } else { walk::DirectoryStamps::default() };
++    let cursor = options.cache.then(|| semio_framework_filesystem_folder_watch::cursor(root, &store)).flatten();
+     let walked = walk::walk(root, &rules, &directories, threads, cancelled, &|files| periodic(&message(language, "discovering", &[&files]))).ok_or(Error::Cancelled)?;
+     let (project_files, cargo_files) = rules.candidates(walked.roster.iter().map(String::as_str));
+     let (roots, with_project) = infer::roots_of(&project_files, &cargo_files);
+@@ -134,17 +137,11 @@
+     let mut stamps = if options.cache { Stamps::load(&stamps_file) } else { Stamps::default() };
+     let counts = (AtomicUsize::new(0), AtomicUsize::new(0));
+     let (configs, learned) = configs_of(root, &roots, &stamps, (&counts.0, &counts.1), language, threads, cancelled, &periodic)?;
+-    let set = infer::project_set(&roots, &with_project, &configs);
+-    let empty = RootConfig::default();
+-    let owners = owners_of(&set);
+-    let targets: BTreeSet<String> = owners.iter().flat_map(|(directory, _)| {
+-        let config = configs.get(*directory).unwrap_or(&empty);
+-        infer::target_names(&infer::project_node(directory, config), config)
+-    }).collect();
+-    let projects: BTreeSet<String> = owners.values().map(|name| (*name).to_owned()).collect();
+-    let names = memo::Names { projects: projects.into_iter().collect(), targets: targets.into_iter().collect() };
++    let declarations = memo::declarations(&rules, &configs);
++    let names = memo::derive(&declarations);
+     if options.cache {
+-        let _ = memo::remember(&file, &key, &names, &walked.learned, &configs, &learned);
++        let _ = std::fs::create_dir_all(&store);
++        let _ = memo::remember(root, &store, &key, cursor, &names, declarations, &walked.learned, &configs, &learned);
+         if walked.listed > 0 || directories.len() != walked.learned.len() { let _ = walked.learned.store(&directories_file, &rules); }
+         if stamps.replace(learned) { let _ = stamps.store(&stamps_file); }
+     }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧬️schema/🔣️.json
+@@ -56,6 +56,9 @@
+         "directoriesFile": "directories.json",
+         "namesDirectory": ".cache/declared-names",
+         "namesFile": "names.tsv",
++        "proofsFile": "proofs.tsv",
++        "memoFormat": 2, "journalBoundMilliseconds": 400, "journalWalkBoundMilliseconds": 1000,
++        "cursorRefreshMilliseconds": 5000,
+         "progressIntervalMilliseconds": 1000,
+         "retainGenerations": 4,
+         "lockDirectory": "build-lock-closures"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+@@ -443,31 +443,228 @@
+     assert!(matches!(waited, Err(super::Error::Cancelled)));
+ }
+ 
+-/// 🧠️ Every change the shared cases name is either proven harmless or derives again, and the answer always equals an uncached derivation.
++/// 🧠️ By stamps the memo holds exactly while the tree does; by the journal it is brought up to the tree. Both answer what a walk answers.
+ #[test]
+ fn remembered_names_hold_exactly_while_the_declarations_do() {
+     let case: Value = serde_json::from_str(include_str!("declared-names-memo.json")).unwrap();
+     let root = workspace("remembered", case["files"].as_object().unwrap());
+     let rules = super::roster::Roster::new();
+-    let file = root.join(&super::policy::POLICY.names_directory).join(&super::policy::POLICY.names_file);
+-    let recalled = || super::memo::recall(&root, &file, &super::memo::key(&rules), &rules, 4, &|| false);
++    let store = root.join(&super::policy::POLICY.names_directory);
++    let recalled = |journal: bool| super::memo::recall(&root, &store, &super::memo::key(&rules), &rules, 4, journal, &|| false).map(|names| [names.projects, names.targets]);
+     let derived = |cache: bool| ["projects", "targets"].map(|subject| super::declared_names(&root, subject, &Options { cache, threads: 4, ..Options::default() }, &|| false, &|_| {}).unwrap());
+-    assert!(recalled().is_none());
+-    derived(true);
++    assert!(recalled(true).is_none());
+     for row in case["cases"].as_array().unwrap() {
+         let name = row["name"].as_str().unwrap();
++        let _ = std::fs::remove_dir_all(&store);
++        derived(true);
+         for (path, text) in row["write"].as_object().into_iter().flatten() {
+             let target = root.join(path);
+             std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+             std::fs::write(target, text.as_str().unwrap()).unwrap();
+         }
++        for (from, to) in row["rename"].as_object().into_iter().flatten() { std::fs::rename(root.join(from), root.join(to.as_str().unwrap())).unwrap(); }
+         for path in row["remove"].as_array().into_iter().flatten() { std::fs::remove_dir_all(root.join(path.as_str().unwrap())).unwrap(); }
+-        assert_eq!(recalled().is_some(), row["remembered"].as_bool().unwrap(), "{name}");
+-        assert_eq!(derived(true), derived(false), "{name}");
+-        assert_eq!(recalled().map(|names| [names.projects, names.targets]), Some(derived(false)), "{name}");
++        let walked = derived(false);
++        assert_eq!(recalled(false), row["remembered"].as_bool().unwrap().then(|| walked.clone()), "{name}");
++        let followed = (0..if cfg!(target_os = "macos") { 20 } else { 1 }).find_map(|_| recalled(true));
++        if cfg!(target_os = "macos") { assert_eq!(followed, Some(walked.clone()), "{name}"); }
++        else if let Some(followed) = followed { assert_eq!(followed, walked, "{name}"); }
++        assert_eq!(derived(true), walked, "{name}");
+     }
+     assert!(!super::native_directory(&root).exists());
+     std::fs::remove_dir_all(root).unwrap();
++}
++
++fn journal_case() -> Value { serde_json::from_str(include_str!("declared-names-journal.json")).unwrap() }
++
++#[test]
++fn a_journal_answer_is_believed_only_without_a_doubt() {
++    let case = journal_case();
++    for row in case["cases"].as_array().unwrap() {
++        let mut given = case["base"].clone();
++        for (key, value) in row["set"].as_object().unwrap() { given[key] = value.clone(); }
++        let cursor = |key: &str| semio_framework_filesystem_folder_watch::Cursor { volume: given[key]["volume"].as_str().unwrap().to_owned(), id: given[key]["id"].as_u64().unwrap() };
++        let replay = given["replay"].is_object().then(|| semio_framework_filesystem_folder_watch::Replay {
++            everything: given["replay"]["everything"] == true,
++            changes: given["replay"]["changes"].as_array().unwrap().iter().map(|change| semio_framework_filesystem_folder_watch::Change { path: change["path"].as_str().unwrap().into(), folder: true, appeared: false, rescan: change["rescan"] == true }).collect(),
++        });
++        let doubt = super::memo::stale(&cursor("since"), &cursor("now"), given["stamped"].as_u64().unwrap(), given["clock"].as_u64().unwrap(), given["held"].as_str().unwrap(), given["found"].as_str().unwrap())
++            .or_else(|| super::memo::lossy(replay.as_ref()));
++        assert_eq!(json!(doubt), row["doubt"], "{}", row["name"]);
++    }
++}
++
++#[test]
++fn a_replay_is_awaited_only_within_its_bound() {
++    for row in journal_case()["bounded"].as_array().unwrap() {
++        let (bound, takes) = (std::time::Duration::from_millis(row["boundMilliseconds"].as_u64().unwrap()), std::time::Duration::from_millis(row["takesMilliseconds"].as_u64().unwrap()));
++        let cancelled = row["cancelled"] == true;
++        let started = std::time::Instant::now();
++        let answered = super::memo::within(bound, &|| cancelled, move || std::thread::sleep(takes));
++        assert_eq!(answered.is_some(), row["answered"] == true, "{}", row["name"]);
++        if answered.is_none() { assert!(started.elapsed() < takes, "{}: waited {:?}", row["name"], started.elapsed()); }
++    }
++}
++
++/// 📇️ The names of a tree: derived with the memo or without it.
++fn names_of(root: &std::path::Path, cache: bool) -> [Vec<String>; 2] {
++    ["projects", "targets"].map(|subject| super::declared_names(root, subject, &Options { cache, threads: 4, ..Options::default() }, &|| false, &|_| {}).unwrap())
++}
++
++fn remembered_of(root: &std::path::Path, journal: bool) -> Option<[Vec<String>; 2]> {
++    let rules = super::roster::Roster::new();
++    super::memo::recall(root, &root.join(&super::policy::POLICY.names_directory), &super::memo::key(&rules), &rules, 4, journal, &|| false).map(|names| [names.projects, names.targets])
++}
++
++fn project(name: &str, targets: &str) -> String { format!("{{\"name\":\"{name}\",\"targets\":{{\"{targets}\":{{\"command\":\"true\"}}}}}}") }
++
++#[test]
++fn a_memo_from_another_journal_time_or_root_falls_back_to_the_proofs() {
++    let files = serde_json::Map::from_iter([("a/📋️project.json".to_owned(), json!(project("one", "build")))]);
++    let mut root = workspace("doubted", &files);
++    let file = |root: &std::path::Path| root.join(&super::policy::POLICY.names_directory).join(&super::policy::POLICY.names_file);
++    for (step, (key, value)) in [("cursor", json!({"volume": "another", "id": 1})), ("cursor", json!({"volume": "", "id": u64::MAX})), ("at", json!(u64::MAX)), ("root", json!("elsewhere"))].into_iter().enumerate() {
++        for changes in [false, true] {
++            let before = names_of(&root, true);
++            let text = std::fs::read_to_string(file(&root)).unwrap();
++            let (header, body) = text.split_once('\n').unwrap();
++            let mut header: Value = serde_json::from_str(header).unwrap();
++            if key != "cursor" || header["cursor"].is_object() {
++                let mut value = value.clone();
++                if value["volume"] == "" { value["volume"] = header["cursor"]["volume"].clone(); }
++                header[key] = value;
++            }
++            std::fs::write(file(&root), format!("{header}\n{body}")).unwrap();
++            if changes { std::fs::write(root.join("a/📋️project.json"), project("one", &format!("step-{step}"))).unwrap(); }
++            assert_eq!(remembered_of(&root, true), (!changes).then_some(before), "{key} {changes}");
++        }
++    }
++    let before = names_of(&root, true);
++    let moved = root.with_file_name(format!("{}-moved", root.file_name().unwrap().to_string_lossy()));
++    std::fs::rename(&root, &moved).unwrap();
++    root = moved;
++    assert_eq!(remembered_of(&root, true), Some(before));
++    std::fs::remove_dir_all(root).unwrap();
++}
++
++struct Dice(u64);
++
++impl Dice {
++    fn roll(&mut self, sides: usize) -> usize {
++        self.0 ^= self.0 << 13;
++        self.0 ^= self.0 >> 7;
++        self.0 ^= self.0 << 17;
++        (self.0 % sides.max(1) as u64) as usize
++    }
++}
++
++fn folders(root: &std::path::Path, below: &str, found: &mut Vec<String>) {
++    let mut entries: Vec<_> = std::fs::read_dir(root.join(below)).unwrap().flatten().filter(|entry| entry.file_type().unwrap().is_dir()).map(|entry| entry.file_name().to_string_lossy().into_owned()).filter(|name| !name.starts_with('.')).collect();
++    entries.sort();
++    for name in entries {
++        let path = if below.is_empty() { name } else { format!("{below}/{name}") };
++        found.push(path.clone());
++        folders(root, &path, found);
++    }
++}
++
++#[test]
++fn after_any_change_the_remembered_answer_is_the_fresh_one() {
++    let (mut answered, mut steps) = (0, 0);
++    for seed in journal_case()["random"]["seeds"].as_array().unwrap() {
++        let seed = seed.as_u64().unwrap();
++        let files = serde_json::Map::from_iter([("top/a/📋️project.json".to_owned(), json!(project("a0", "build"))), ("top/b/Cargo.toml".to_owned(), json!("[package]\nname = \"b0\"\n"))]);
++        let root = workspace(&format!("random-{seed}"), &files);
++        let mut dice = Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
++        names_of(&root, true);
++        for step in 0..journal_case()["random"]["steps"].as_u64().unwrap() {
++            let mut found = Vec::new();
++            folders(&root, "", &mut found);
++            let at = found.get(dice.roll(found.len())).cloned().unwrap_or_default();
++            let fresh = format!("n{step}");
++            let manifest = root.join(&at).join("📋️project.json");
++            let what = dice.roll(8);
++            match what {
++                0 => {
++                    let made = root.join(&at).join(&fresh);
++                    std::fs::create_dir_all(&made).unwrap();
++                    std::fs::write(made.join("📋️project.json"), project(&format!("p{seed}-{step}"), "build")).unwrap();
++                }
++                1 if !at.is_empty() => std::fs::remove_dir_all(root.join(&at)).unwrap(),
++                2 if !at.is_empty() => std::fs::rename(root.join(&at), root.join(&at).with_file_name(&fresh)).unwrap(),
++                3 => std::fs::write(manifest, project(&format!("p{seed}-{}", step % 10), &format!("t{}", step % 10))).unwrap(),
++                4 if manifest.is_file() => {
++                    let text = std::fs::read_to_string(&manifest).unwrap();
++                    std::fs::write(&manifest, text.replace("build", "check")).unwrap();
++                    std::fs::write(&manifest, text.replace("build", "watch")).unwrap();
++                }
++                5 if at.contains('/') => {
++                    let parent = root.join(&at).parent().unwrap().to_path_buf();
++                    std::fs::rename(&parent, parent.with_file_name(&fresh)).unwrap();
++                }
++                #[cfg(unix)]
++                6 if !at.is_empty() => {
++                    let (folder, aside) = (root.join(&at), root.join(&at).with_file_name(&fresh));
++                    std::fs::rename(&folder, &aside).unwrap();
++                    std::os::unix::fs::symlink(&aside, &folder).unwrap();
++                }
++                _ if !at.is_empty() => {
++                    let folder = root.join(&at);
++                    let name = folder.file_name().unwrap().to_string_lossy().to_uppercase();
++                    let aside = folder.with_file_name(&fresh);
++                    std::fs::rename(&folder, &aside).unwrap();
++                    std::fs::rename(&aside, folder.with_file_name(name)).unwrap_or_else(|_| std::fs::rename(&aside, &folder).unwrap());
++                }
++                _ => std::fs::write(root.join("note.txt"), &fresh).unwrap(),
++            }
++            let expected = names_of(&root, false);
++            steps += 1;
++            if let Some(recalled) = remembered_of(&root, true) {
++                answered += 1;
++                assert_eq!(recalled, expected, "seed {seed} step {step} change {what} at {at}");
++            }
++            assert_eq!(names_of(&root, true), expected, "seed {seed} step {step} change {what} at {at}");
++        }
++        std::fs::remove_dir_all(root).unwrap();
++    }
++    eprintln!("remembered answers: {answered} of {steps}");
++    if cfg!(target_os = "macos") { assert!(answered * 4 > steps, "the journal answered only {answered} of {steps}"); }
++}
++
++#[test]
++fn the_digest_of_the_deriving_sources_follows_every_byte_and_name() {
++    let case: Value = serde_json::from_str(include_str!("declared-names-derivation.json")).unwrap();
++    let digest = |files: &Value| super::derivation::digest(&files.as_object().unwrap().iter().map(|(name, text)| (name.clone(), text.as_str().unwrap().as_bytes().to_vec())).collect::<Vec<_>>());
++    for row in case["cases"].as_array().unwrap() { assert_eq!(digest(&row["files"]) == digest(&case["base"]), row["same"].as_bool().unwrap(), "{}", row["name"]); }
++}
++
++fn producer() -> PathBuf { PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..") }
++
++#[test]
++fn the_running_producer_carries_the_digest_of_the_sources_on_disk() {
++    assert_eq!(env!("SEMIO_GRAPH_DERIVATION"), super::derivation::sealed(&producer()).unwrap(), "a deriving source changed and the build did not take its digest again");
++}
++
++#[test]
++fn every_source_the_producer_builds_from_is_sealed_or_named_as_beside() {
++    let module = producer();
++    let sealed: Vec<PathBuf> = super::derivation::sources(&module).unwrap().into_iter().map(|(_, path)| path.canonicalize().unwrap()).collect();
++    for path in sealed.iter().filter(|path| path.extension().is_some_and(|extension| extension == "rs")) {
++        let text = std::fs::read_to_string(path).unwrap();
++        let shipped = text.split("#[cfg(test)]\nmod tests").next().unwrap();
++        for marker in ["include_str!(\"", "include_bytes!(\"", "#[path = \""] {
++            for named in shipped.split(marker).skip(1).filter_map(|rest| rest.split('"').next()) {
++                if named.contains("🧪️tests") { continue; }
++                let target = path.parent().unwrap().join(named).canonicalize();
++                assert!(target.as_ref().is_ok_and(|target| sealed.contains(target)), "{} builds from {named}, which the digest does not seal", path.display());
++            }
++        }
++    }
++    let manifest = std::fs::read_to_string(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap();
++    let section = manifest.split("\n[dependencies]\n").nth(1).unwrap().split("\n[").next().unwrap();
++    for name in section.lines().filter_map(|line| line.split([' ', '=', '.']).next()).filter(|name| !name.is_empty()) {
++        assert!(name == super::derivation::SEALED_DEPENDENCY || super::derivation::BESIDE.contains(&name), "{name} is neither sealed nor named as beside the derivation");
++    }
+ }
+ 
+ /// 🚰️ A pipe receives at most one periodic line per interval.
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared-names-memo.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared-names-memo.json
+@@ -51,6 +51,27 @@
+         "d"
+       ],
+       "remembered": false
++    },
++    {
++      "name": "a target is added",
++      "write": {
++        "b/📋️project.json": "{\"name\":\"@semio/c\",\"targets\":{\"build\":{}}}"
++      },
++      "remembered": false
++    },
++    {
++      "name": "a project folder moves",
++      "rename": {
++        "a": "e"
++      },
++      "remembered": false
++    },
++    {
++      "name": "a folder arrives with a project",
++      "write": {
++        "f/g/h/Cargo.toml": "[package]\nname = \"h\"\n"
++      },
++      "remembered": false
+     }
+   ],
+   "paced": {
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared-names-journal.json
+@@ -0,0 +1,21 @@
++{
++  "base": {"since": {"volume": "v1", "id": 100}, "now": {"volume": "v1", "id": 120}, "stamped": 5000, "clock": 6000, "held": "1:2:/w", "found": "1:2:/w", "replay": {"everything": false, "changes": [{"path": "a", "rescan": false}]}},
++  "cases": [
++    {"name": "a sound answer", "set": {}, "doubt": null},
++    {"name": "nothing happened since", "set": {"now": {"volume": "v1", "id": 100}, "clock": 5000}, "doubt": null},
++    {"name": "the root was moved", "set": {"found": "1:2:/x"}, "doubt": "root"},
++    {"name": "another folder took the root's place", "set": {"found": "1:9:/w"}, "doubt": "root"},
++    {"name": "the volume or the journal changed", "set": {"now": {"volume": "v2", "id": 120}}, "doubt": "volume"},
++    {"name": "the event number runs backwards", "set": {"now": {"volume": "v1", "id": 99}}, "doubt": "eventNumber"},
++    {"name": "the clock runs backwards", "set": {"clock": 4999}, "doubt": "clock"},
++    {"name": "no answer within the bound", "set": {"replay": null}, "doubt": "unanswered"},
++    {"name": "events were dropped", "set": {"replay": {"everything": true, "changes": []}}, "doubt": "dropped"},
++    {"name": "a folder must be rescanned", "set": {"replay": {"everything": false, "changes": [{"path": "a", "rescan": false}, {"path": "b", "rescan": true}]}}, "doubt": "rescan"}
++  ],
++  "bounded": [
++    {"name": "an answer inside the bound is used", "boundMilliseconds": 2000, "takesMilliseconds": 0, "cancelled": false, "answered": true},
++    {"name": "a slow answer is given up", "boundMilliseconds": 50, "takesMilliseconds": 1000, "cancelled": false, "answered": false},
++    {"name": "a cancelled call does not wait", "boundMilliseconds": 2000, "takesMilliseconds": 1000, "cancelled": true, "answered": false}
++  ],
++  "random": {"seeds": [1, 2, 3], "steps": 40}
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/declared-names-derivation.json
+@@ -0,0 +1,11 @@
++{
++  "base": {"0/memo.rs": "keep", "0/manifest.rs": "read", "2/🦀️.rs": "toml"},
++  "cases": [
++    {"name": "the same sources in another order", "files": {"2/🦀️.rs": "toml", "0/manifest.rs": "read", "0/memo.rs": "keep"}, "same": true},
++    {"name": "a byte of a deriving source changes", "files": {"0/memo.rs": "keep", "0/manifest.rs": "reads", "2/🦀️.rs": "toml"}, "same": false},
++    {"name": "a source is renamed", "files": {"0/memo.rs": "keep", "0/roster.rs": "read", "2/🦀️.rs": "toml"}, "same": false},
++    {"name": "a source is added", "files": {"0/memo.rs": "keep", "0/manifest.rs": "read", "0/new.rs": "", "2/🦀️.rs": "toml"}, "same": false},
++    {"name": "a source is removed", "files": {"0/memo.rs": "keep", "0/manifest.rs": "read"}, "same": false},
++    {"name": "bytes move from one source to the next", "files": {"0/memo.rs": "kee", "0/manifest.rs": "pread", "2/🦀️.rs": "toml"}, "same": false}
++  ]
++}
+--- a/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🦀️.rs
+@@ -49,7 +49,7 @@
+ 
+     pub(crate) fn cursor(_: &Path, folder: &Path) -> Option<Cursor> { journal::cursor(folder) }
+ 
+-    pub(crate) fn replay(root: &Path, since: &Cursor, folder: &Path, _: Duration) -> Option<Replay> { journal::replay(root, folder, since) }
++    pub(crate) fn replay(root: &Path, since: &Cursor, folder: &Path, _: &Path, _: Duration) -> Option<Replay> { journal::replay(root, folder, since) }
+ }
+ 
+ /// 🧭️ The newest point of the journal of the volume below `root` (`folder` is where a file journal lives), `None` where no journal is readable.
+@@ -65,7 +65,7 @@
+     std::fs::write(&marker, b"").ok()?;
+     let deadline = std::time::Instant::now() + patience;
+     let answer = loop {
+-        let Some(mut found) = native::replay(root, since, &folder, patience) else { break None };
++        let Some(mut found) = native::replay(root, since, &folder, &marker, patience) else { break None };
+         let seen = found.changes.iter().any(|change| change.path == marker);
+         if seen || found.everything {
+             found.changes.retain(|change| !change.path.file_name().is_some_and(|name| name.to_string_lossy().starts_with(".folder-history-")));
+--- a/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🍎️fsevents/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🍎️fsevents/🦀️.rs
+@@ -59,6 +59,7 @@
+ 
+ #[derive(Default)]
+ struct Shared {
++    awaited: std::path::PathBuf,
+     state: Mutex<State>,
+     wake: Condvar,
+     #[cfg(test)]
+@@ -70,6 +71,7 @@
+     changes: Vec<Change>,
+     everything: bool,
+     done: bool,
++    seen: bool,
+ }
+ 
+ extern "C" fn retain(info: *const c_void) -> *const c_void {
+@@ -89,9 +91,10 @@
+         let flag = unsafe { *flags.add(index) };
+         if flag & HISTORY_DONE != 0 { state.done = true; continue; }
+         if flag & (DROPPED | ROOT_CHANGED | MOUNTED) != 0 { state.everything = true; continue; }
+-        let path = unsafe { CStr::from_ptr(*paths.add(index)) };
++        let path = std::path::PathBuf::from(std::ffi::OsStr::from_bytes(unsafe { CStr::from_ptr(*paths.add(index)) }.to_bytes()));
++        state.seen |= path == shared.awaited;
+         state.changes.push(Change {
+-            path: std::path::PathBuf::from(std::ffi::OsStr::from_bytes(path.to_bytes())),
++            path,
+             folder: flag & IS_DIRECTORY != 0,
+             appeared: flag & (CREATED | RENAMED) != 0,
+             rescan: flag & MUST_SCAN != 0,
+@@ -121,12 +124,12 @@
+     Some(Cursor { volume, id: unsafe { FSEventsGetCurrentEventId() } })
+ }
+ 
+-pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, patience: Duration) -> Option<Replay> {
++pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, awaited: &Path, patience: Duration) -> Option<Replay> {
+     if volume(root)? != since.volume { return None; }
+     let canonical = std::fs::canonicalize(root).ok()?;
+     let path = std::ffi::CString::new(canonical.as_os_str().as_bytes()).ok()?;
+     let label = std::ffi::CString::new("tech.semio.folder-history").ok()?;
+-    let shared = Arc::new(Shared { #[cfg(test)] marked: canonical.to_string_lossy().contains(crate::probe::MARK), ..Shared::default() });
++    let shared = Arc::new(Shared { awaited: awaited.to_path_buf(), #[cfg(test)] marked: canonical.to_string_lossy().contains(crate::probe::MARK), ..Shared::default() });
+     unsafe {
+         let text = CFStringCreateWithCString(std::ptr::null_mut(), path.as_ptr(), UTF8);
+         if text.is_null() { return None; }
+@@ -143,7 +146,7 @@
+         let started = FSEventStreamStart(stream) != 0;
+         let deadline = Instant::now() + patience;
+         let mut state = shared.state.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+-        while started && !state.done && !state.everything {
++        while started && !(state.done && state.seen) && !state.everything {
+             let Some(left) = deadline.checked_duration_since(Instant::now()).filter(|left| !left.is_zero()) else { break };
+             state = shared.wake.wait_timeout(state, left).unwrap_or_else(std::sync::PoisonError::into_inner).0;
+         }
+--- a/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🪟️usn/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/📜️history/🪟️usn/🦀️.rs
+@@ -90,7 +90,7 @@
+     }).clone()
+ }
+ 
+-pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, _: Duration) -> Option<Replay> {
++pub(crate) fn replay(root: &Path, since: &Cursor, _: &Path, _: &Path, _: Duration) -> Option<Replay> {
+     let (volume, canonical) = volume_of(root)?;
+     let (data, name) = query(&volume)?;
+     if name != since.volume || (since.id as i64) < data.lowest { return None; }
+--- a/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/👀️folder-watch/🧪️tests/🦀️.rs
+@@ -145,6 +145,7 @@
+     assert_eq!(replay(&root, &folder, &since), None);
+     let fresh = cursor(&folder).unwrap();
+     assert_ne!(fresh.volume, since.volume);
++    let mut writer = writer.limited(crate::history::journal::LIMIT);
+     writer.append(&[('m', false, "last")]).unwrap();
+     assert_eq!(replay(&root, &folder, &fresh).unwrap().changes.len(), 1);
+     writer.retire();
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -10314,6 +10314,7 @@
+ version = "0.1.0"
+ dependencies = [
++ "semio-framework-filesystem-folder-watch",
+  "semio-framework-hash",
+  "semio-framework-schema-validator",
+  "semio-framework-toml-syntax",
+  "serde_json",

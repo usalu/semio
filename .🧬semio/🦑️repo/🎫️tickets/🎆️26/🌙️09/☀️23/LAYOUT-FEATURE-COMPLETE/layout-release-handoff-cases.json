@@ -1,0 +1,63 @@
+{
+  "runId": "20261227T085445326Z-56036-l420oe",
+  "nativeRunId": "20261227T085433901Z-53943-dawdqt",
+  "command": "repo tools exec --light --language=en node -- example/stage-layout-after-native.mjs 20261227T085433901Z-53943-dawdqt ",
+  "cases": [
+    {
+      "name": "active stage waits",
+      "receipt": {
+        "state": "running"
+      },
+      "ready": false
+    },
+    {
+      "name": "successful stage releases Vite",
+      "receipt": {
+        "state": "finished",
+        "exitCode": 0
+      },
+      "ready": true
+    },
+    {
+      "name": "failed publish blocks Vite",
+      "receipt": {
+        "state": "failed",
+        "exitCode": 1
+      },
+      "error": "failed"
+    },
+    {
+      "name": "contradictory status blocks Vite",
+      "receipt": {
+        "state": "failed",
+        "exitCode": 0
+      },
+      "error": "failed"
+    },
+    {
+      "name": "another stage blocks Vite",
+      "receipt": {
+        "state": "finished",
+        "exitCode": 0,
+        "id": "unrelated"
+      },
+      "error": "approved"
+    },
+    {
+      "name": "stage for another guest blocks Vite",
+      "receipt": {
+        "state": "finished",
+        "exitCode": 0,
+        "command": "stage-layout-after-native.mjs 20261227T055433901Z-53943-dawdqt "
+      },
+      "error": "approved"
+    },
+    {
+      "name": "invalid state blocks Vite",
+      "receipt": {
+        "state": "queued"
+      },
+      "error": "status"
+    }
+  ]
+}

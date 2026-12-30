@@ -1,0 +1,59 @@
+{
+  "width": 2,
+  "height": 1,
+  "compositeExtents": { "raw": 10, "rleMaximum": 26, "zipMaximum": 19 },
+  "rgba": [
+    200,
+    40,
+    20,
+    255,
+    10,
+    90,
+    220,
+    128
+  ],
+  "planes": [
+    [
+      200,
+      10
+    ],
+    [
+      40,
+      90
+    ],
+    [
+      20,
+      220
+    ],
+    [
+      255,
+      128
+    ]
+  ],
+  "name": "Fixture",
+  "rect": [
+    0,
+    0,
+    1,
+    2
+  ],
+  "groupName": "Editable group",
+  "maskRgba": [
+    255,
+    0,
+    0,
+    255,
+    0,
+    255,
+    0,
+    128
+  ],
+  "maskCoverage": [
+    54,
+    92
+  ],
+  "invertedMaskCoverage": [
+    201,
+    163
+  ]
+}

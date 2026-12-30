@@ -1,0 +1,70 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/mutation/change-uplift-action-category/schema.json",
+  "title": "ChangeUpliftActionCategory",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "mutation",
+    "upliftCaseId",
+    "id",
+    "newCategory"
+  ],
+  "properties": {
+    "mutation": {
+      "const": "changeUpliftActionCategory"
+    },
+    "upliftCaseId": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Uplift case",
+          "de": "Auftriebsfall"
+        },
+        "description": {
+          "en": "The uplift case this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Auftriebsfall), per Kennung."
+        },
+        "ref": {
+          "kind": "uplift-case"
+        },
+        "group": "target",
+        "order": 10
+      }
+    },
+    "id": {
+      "type": "string",
+      "x-semio-ui": {
+        "widget": "reference",
+        "role": "target",
+        "label": {
+          "en": "Variable action of the uplift case",
+          "de": "Veränderliche Einwirkung des Auftriebsfalls"
+        },
+        "description": {
+          "en": "The variable action of the uplift case this mutation addresses, by id.",
+          "de": "Die adressierte Zeile (Veränderliche Einwirkung des Auftriebsfalls), per Kennung."
+        },
+        "ref": {
+          "kind": "uplift-action"
+        },
+        "group": "target",
+        "order": 20
+      }
+    },
+    "newCategory": {
+      "$ref": "https://json.schemas.assets.semio-tech.com/s/norm-eurocode-ground/en1997/snapshot.json#/$defs/VariableActionCategory",
+      "x-semio-ui": {
+        "label": {
+          "en": "Category of the variable action",
+          "de": "Kategorie der veränderlichen Einwirkung"
+        },
+        "role": "value",
+        "group": "value",
+        "order": 30
+      }
+    }
+  }
+}

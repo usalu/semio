@@ -1,0 +1,83 @@
+--- a/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/📘️stdio-pdf/🏗️builder/🌐️vite/🟦️.ts
+@@ -9,6 +9,7 @@
+   inventory: specificOsDevBuildInventoryV1(),
+   brands: [],
+   browserSessionFactories: [],
++  browserDocuments: true,
+   page: {
+     title: [{ lang: "en", text: "semio PDF" }, { lang: "de", text: "semio PDF" }],
+     description: [
+--- a/✏️s/🧑‍💻dev/🎭️variants/🗒️note/🏗️builder/🌐️vite/🟦️.ts
++++ b/✏️s/🧑‍💻dev/🎭️variants/🗒️note/🏗️builder/🌐️vite/🟦️.ts
+@@ -9,6 +9,7 @@
+   inventory: specificOsDevBuildInventoryV1(),
+   brands: [],
+   browserSessionFactories: [],
++  browserDocuments: true,
+   page: {
+     title: [{ lang: "en", text: "semio note" }, { lang: "de", text: "semio note" }],
+     description: [
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/🌐️vite/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {OWNED_CAD_SERVE_NONCE_ENV_V1,ownedCadServeReceiptPluginV1} from "../../🔌️vite-plugins/🧾️serve-receipt/🟦️.ts";
++import { frameworkOsDataDirectoryV1 } from "../💽️data-directory/🟦️.ts";
+ import type {SourceCutProductIdentityV1} from "../../♻️activation/📂️paths/📸️source-cut/🟦️.ts";
+ import type { ShellBrand } from "@semio-tech/framework";
+ import type { OwnedBuildConfig } from "../../../../../../🔨️modules/🖱️ui/🎯️targets/⚛️react/📦️packages/🟦️typescript/🛠️build-tooling/🟦️.ts";
+@@ -36,7 +37,7 @@
+ /** 📰️ The page texts of a shell whose owner names none: the same title in every offered language, so the document declares no language. */
+ const FRAMEWORK_OS_PAGE: Pick<SemioHostHtmlSpec, "title"> = { title: [{ lang: "en", text: "semio · os" }, { lang: "de", text: "semio · os" }] };
+ /** 🏗️ Builds a neutral shell using entry points and brands supplied by its owner. */
+-export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly page?: Pick<SemioHostHtmlSpec, "title" | "description" | "noscript"> }) {
++export function createFrameworkOsDevConfig(options: { readonly inventory: FrameworkOsDevBuildInventoryV1; readonly brands: readonly ShellBrand[]; readonly browserEntry: string;readonly browserSessionFactories:readonly Readonly<{module:string;engine:string}>[];readonly sourceCut?:SourceCutProductIdentityV1; readonly page?: Pick<SemioHostHtmlSpec, "title" | "description" | "noscript">; readonly browserDocuments?: boolean }) {
+ return async ({ command, mode }: { readonly command: "build" | "serve"; readonly mode: string }): Promise<OwnedBuildConfig> => {
+ const { plugins, extensions, playgrounds, moduleDirectories, assetProviders } = options.inventory;
+ const { distributionCoordinateV1, distributionPhysicalRootsV1, frameworkOsEngineDeliveriesV1, frameworkOsSelectedEngineDeliveriesV1, frameworkOsEnginePackageNameV1, frameworkOsEngineFacetV1, frameworkOsViteArtifactPathsV1, managedWasmPackagesVitePluginV1, flowBrowserDeliveryV1, runtimeAssetDeliveries, repositoryCachePartitionRootDataV1, canonicalWasmBuildVitePlugin, builtPluginModulesRootIn, developmentRuntimeRoot, playgroundSessionViteAlias, playgroundSessionsRootV1, readActivationReceipt, serveInstanceRootsV1, buildModePolicy, readBuildMode, viteCacheDirectory, createAssetBuildPluginsV1, resolveAssetDeliveryModeV1, requirePlaygroundVariant, resolveShellBrandById, uiReactBuildPlugin, uiTailwindBuildPlugins, PREVIEW2_VENDOR_RELATIVE, packageAssetDeliveries, productionBrowserArtifactsVitePlugin, selectProductionBrowserComponents, DISTRIBUTION_LAYOUT, distributionLayoutForModeV1, distributionLayoutForVariantV1, distributionChunkName, distributionAssetName, playgroundFlowWasmDevStubPlugin, playgroundSceneHostOptimizeDeps, playgroundSceneHostResolveAliases, semioBrandHtmlVitePlugins, semioEmojiIndexHtmlVitePlugin, semioHostHtmlVitePlugin, semioViteBuild, staticDirMountVitePlugins, staticDirVitePlugin, semioAssetsVitePlugin, semioServeCloseVitePlugin, semioExtensionStoreVitePlugin } = await loadBuildOwners();
+@@ -259,7 +260,7 @@
+     "import.meta.env.VITE_SEMIO_RENDERER": JSON.stringify(renderer),
+     "import.meta.env.VITE_SEMIO_BRAND": JSON.stringify(brand?.id ?? ""),
+     "import.meta.env.VITE_S_HUB_URL": JSON.stringify(process.env.S_HUB_URL ?? ""),
+-    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(process.env.S_DATA_DIR || (command === "build" ? "browser:data" : "")),
++    "import.meta.env.VITE_S_DATA_DIR": JSON.stringify(frameworkOsDataDirectoryV1({ command, declared: process.env.S_DATA_DIR, browserDocuments: options.browserDocuments })),
+     "import.meta.env.VITE_SEMIO_AGENT_BRIDGE_OFFER": JSON.stringify(command === "serve" ? "1" : ""),
+   },
+ };
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/💽️data-directory/🟦️.ts
+@@ -0,0 +1,6 @@
++/** 💽️ The device data folder a built shell is told about. `S_DATA_DIR` wins; without it only a web distribution that asks
++ * for it keeps documents in the browser, so a packaged native build never does so by omission. */
++export function frameworkOsDataDirectoryV1(input: Readonly<{ command: "build" | "serve"; declared: string | undefined; browserDocuments: boolean | undefined }>): string {
++  if (input.declared) return input.declared;
++  return input.command === "build" && input.browserDocuments === true ? "browser:data" : "";
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/💽️data-directory/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,13 @@
++/** 💽️ LAW `🧫️fixtures/🔣️.json`; lodash's `find` picks the first non-empty source as an independent reading of it. */
++import find from "lodash/find";
++import { describe, expect, test } from "bun:test";
++import corpus from "./🧫️fixtures/🔣️.json" with { type: "json" };
++import { frameworkOsDataDirectoryV1 } from "../🟦️.ts";
++
++describe("data directory of a built shell", () => {
++  test.each(corpus)("$command declared=$declared browser=$browserDocuments", (row) => {
++    const input = { command: row.command as "build" | "serve", declared: row.declared ?? undefined, browserDocuments: row.browserDocuments ?? undefined };
++    expect(frameworkOsDataDirectoryV1(input)).toBe(row.directory);
++    expect(find([row.declared, row.command === "build" && row.browserDocuments ? "browser:data" : ""], Boolean) ?? "").toBe(row.directory);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🏗️builder/💽️data-directory/🧪️tests/🧫️fixtures/🔣️.json
+@@ -0,0 +1,9 @@
++[
++  { "command": "build", "declared": null, "browserDocuments": true, "directory": "browser:data" },
++  { "command": "build", "declared": "", "browserDocuments": true, "directory": "browser:data" },
++  { "command": "build", "declared": null, "browserDocuments": null, "directory": "" },
++  { "command": "build", "declared": null, "browserDocuments": false, "directory": "" },
++  { "command": "build", "declared": "/data", "browserDocuments": true, "directory": "/data" },
++  { "command": "serve", "declared": null, "browserDocuments": true, "directory": "" },
++  { "command": "serve", "declared": "/data", "browserDocuments": null, "directory": "/data" }
++]

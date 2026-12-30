@@ -1,0 +1,8 @@
+import {test,expect} from "bun:test";
+import {createHash} from "node:crypto";
+import {Database} from "bun:sqlite";
+import rows from "./framework-lock-receipt-cases.json";
+import {validateFrameworkReceiptV1} from "./framework-lock-continuation.ts";
+const base="f5975018797943c532a471906cdb1866588a15a6d82e132857942fa35f04a278",manifest="3b31ab984f20a5ef3ebdd69edf2f3100384d728d5309a8a516b0de8f1ba7307e",path="🧰️framework/Cargo.toml",hash=(s:string)=>createHash("sha256").update(s).digest("hex");
+function make(){return {schema:"semio.jack.framework-lock-stage/v1",base,manifest,candidate:"a".repeat(64),stageHash:"b".repeat(64),pins:[{path,sha256:manifest}],arguments:["update","--workspace","--offline","--manifest-path",path],store:"isolated",configuration:"prototype"}}
+test("landing receipt requires its exact reviewed digest and source pins",()=>{const db=new Database(":memory:");try{for(const r of rows){const a:any=make();let digest="";if(r.kind==="wrong-base")a.base="0".repeat(64);if(r.kind==="same-output")a.candidate=base;if(r.kind==="missing-manifest")a.pins=[];if(r.kind==="duplicate-pin")a.pins.push(a.pins[0]);if(r.kind==="escaping-pin")a.pins.push({path:"../outside",sha256:manifest});if(r.kind==="wrong-args")a.arguments=[];if(r.kind==="extra")a.extra=true;const text=JSON.stringify(a);digest=r.kind==="hash"?"0".repeat(64):hash(text);const oracle=db.query("select ?1='valid' as ok").get(r.kind) as {ok:number};let accepted=true;try{validateFrameworkReceiptV1(Buffer.from(text),digest)}catch{accepted=false}expect(accepted,r.kind).toBe(r.allowed);expect(Boolean(oracle.ok),r.kind).toBe(r.allowed)}}finally{db.close()}});

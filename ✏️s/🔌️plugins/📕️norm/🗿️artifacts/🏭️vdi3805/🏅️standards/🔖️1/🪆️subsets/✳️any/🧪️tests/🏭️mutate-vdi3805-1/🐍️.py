@@ -52,6 +52,10 @@ KINDS = [
     "add-curve",
     "remove-curve",
     "change-curve-points",
+    "change-catalog-extensions",
+    "change-record-extensions",
+    "change-stated-zero",
+    "remove-stated-zero",
 ]
 
 #: 🧫️ The committed specification vectors: each kind's `✅apply` vector as (triad directory, fixture), and each refusal row
@@ -77,9 +81,19 @@ VECTORS = {
     "add-curve": ("📈️add-curve", "✅apply"),
     "remove-curve": ("📉️remove-curve", "✅apply"),
     "change-curve-points": ("📍️change-curve-points", "✅apply"),
+    "change-catalog-extensions": ("🧩️change-catalog-extensions", "✅apply"),
+    "change-record-extensions": ("🪪️change-record-extensions", "✅apply"),
+    "change-stated-zero": ("0️⃣️change-stated-zero", "✅apply"),
+    "remove-stated-zero": ("🕳️remove-stated-zero", "✅apply"),
     "remove-geometry-connection-middle": ("remove-geometry-connection", "✂️remove-geometry-connection", "🧭️middle"),
     "remove-product-middle": ("remove-product", "🗑️remove-product", "🧭️middle"),
     "change-product-configuration-synced": ("change-product-configuration", "🎛️change-product-configuration", "🔗️synced"),
+    "change-product-configuration-without-record": ("change-product-configuration", "🎛️change-product-configuration", "📭️without-record"),
+    "change-product-configuration-stated-zero": ("change-product-configuration", "🎛️change-product-configuration", "0️⃣️stated-zero"),
+    "remove-product-stated-zero": ("remove-product", "🗑️remove-product", "0️⃣️stated-zero"),
+    "remove-curve-stated-zero": ("remove-curve", "📉️remove-curve", "0️⃣️stated-zero"),
+    "change-curve-points-stated-zero": ("change-curve-points", "📍️change-curve-points", "0️⃣️stated-zero"),
+    "change-product-configuration-respelled": ("change-product-configuration", "🎛️change-product-configuration", "🪞️respelled"),
 }
 
 #: 🗣️ The real committed VDI 3805 document, read where the domain already keeps it.
@@ -107,6 +121,16 @@ def record_of(attributes):
     return ["210"] + [value for name, read in VALVE_RECORD for value in (name, written(read(attributes)))]
 
 
+def mirrors(fields, attributes):
+    """🪞 Whether a 210 record states `attributes`: as written, or with the same values in another spelling (`0.70` for `0.7`)."""
+    if fields == record_of(attributes):
+        return True
+    if attributes.get("kind") != "valveHeating" or fields[1::2] != [name for name, _ in VALVE_RECORD]:
+        return False
+    held = [read(attributes) for _, read in VALVE_RECORD]
+    return all(text == value if isinstance(value, str) else float(text) == float(value) for text, value in zip(fields[2::2], held))
+
+
 def settle(base, after):
     """🔄 A configuration that moves a product's typed attributes carries its 210 record along when that record mirrors the attributes it had (the Part 1 sync check); a record that already diverged stays authoritative."""
     held = {product["identity"]["articleNumber"]: product for product in base["catalog"]["products"]}
@@ -115,7 +139,7 @@ def settle(base, after):
         if before is None or before["configuration"]["attributes"] == product["configuration"]["attributes"]:
             continue
         record = next((row for row in product["records"] if row["family"] == "210"), None)
-        if record is None or record["fields"] != record_of(before["configuration"]["attributes"]):
+        if record is None or not mirrors(record["fields"], before["configuration"]["attributes"]):
             continue
         mirrored = record_of(product["configuration"]["attributes"])
         if mirrored is None:

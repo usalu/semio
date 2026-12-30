@@ -1,0 +1,5 @@
+# Frame supersession deterministic regression
+
+Ticket ifc-frame-supersession.test.ts extracts the actual app scheduler and draw functions and executes them with a fake clock, animation-frame and continuation queues, a yielding fake large renderer, and observable buffer swaps. It deliberately invokes a retained obsolete callback after a same-view camera change. Baseline receipt 20261229T115637011Z-64731-o6py0s fails: actual published yaw sequence [0,1] instead of [1]. A separate explicit Stop and late-callback case passes. The harness is a deterministic source-seam test with simulated rendering, not a browser or compositor measurement. Candidate overlay integration is coordinated with the selection owner; this report makes no green claim.
+
+Candidate overlay receipt 20261229T115732596Z-66285-9ep8rb passes 3 tests and 7 assertions, including a late cancelled continuation, explicit Stop and successive camera changes 1→2→3 while protected work yields; only camera 3 swaps. These use simulated scheduling and rendering, not real compositor presentation.

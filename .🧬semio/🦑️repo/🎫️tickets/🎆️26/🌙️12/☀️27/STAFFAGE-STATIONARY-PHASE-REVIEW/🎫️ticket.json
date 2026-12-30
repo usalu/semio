@@ -1,0 +1,33 @@
+{
+  "title": "Staffage stationary phase review",
+  "emoji": "🔍",
+  "status": "closed",
+  "description": "Review stationary phase schema persistence sharing and playback edge cases",
+  "summary": "Reviewed stationary phase storage/address/timeline and identified shared-link precision loss, communicated to implementation owner.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 05:50:09",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "prompt": "Review stationary phase schema persistence sharing and playback edge cases"
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 05:52:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "50d29c53c111ca25e3ad8cdd60aba3915e9b435d",
+      "summary": "Reviewed stationary phase storage/address/timeline and identified shared-link precision loss, communicated to implementation owner.",
+      "files": [
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/STAFFAGE-STATIONARY-PHASE-REVIEW/audit.md"
+        }
+      ]
+    }
+  ]
+}

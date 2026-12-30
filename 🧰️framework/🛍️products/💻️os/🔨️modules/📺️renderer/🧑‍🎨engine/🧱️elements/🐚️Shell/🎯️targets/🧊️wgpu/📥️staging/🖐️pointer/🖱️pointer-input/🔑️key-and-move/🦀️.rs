@@ -312,6 +312,7 @@ impl<'ctx> PointerCtx<'ctx> {
             } else {
                 None
             };
+            self.docs.revoke_native_window_scopes();
             if !self.dock.dock.apply_drop(&drag.payload, &zone) {
                 if let Some(token) = journal_token {
                     let _ = self.windows.take_window_topology_action(token);

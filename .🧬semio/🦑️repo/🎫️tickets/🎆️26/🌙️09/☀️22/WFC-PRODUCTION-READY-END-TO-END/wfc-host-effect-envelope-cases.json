@@ -1,0 +1,145 @@
+{
+  "valid": [
+    {
+      "owner": {
+        "kind": "independent"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "mounted",
+        "origin": null,
+        "operation": "18446744073709551615",
+        "generation": "2",
+        "instance": 1
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "4294967297",
+        "generation": 3,
+        "baseRevision": "abababababababababababababababababababababababababababababababab"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "8589934593",
+        "generation": 3,
+        "baseRevision": "abababababababababababababababababababababababababababababababab"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "independent"
+      },
+      "effect": "requestSync"
+    }
+  ],
+  "invalid": [
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "18446744073709551616",
+        "generation": 3,
+        "baseRevision": "abababababababababababababababababababababababababababababababab"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "01",
+        "generation": 3,
+        "baseRevision": "abababababababababababababababababababababababababababababababab"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "1",
+        "generation": 3,
+        "baseRevision": "ababababababababababababababababababababababababababababababab"
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    },
+    {
+      "owner": {
+        "kind": "toolRun",
+        "instance": 7,
+        "run": "1",
+        "generation": 3,
+        "baseRevision": "abababababababababababababababababababababababababababababababab",
+        "payloadAuthority": true
+      },
+      "effect": {
+        "dispatchAction": {
+          "req": 1,
+          "action": "applyGrid",
+          "args": null,
+          "delayMs": 0
+        }
+      }
+    }
+  ]
+}

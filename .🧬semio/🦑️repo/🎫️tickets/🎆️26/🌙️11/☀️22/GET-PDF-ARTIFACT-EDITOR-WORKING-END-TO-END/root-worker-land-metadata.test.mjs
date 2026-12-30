@@ -1,0 +1,13 @@
+import { createRequire } from "node:module";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { after, base, root } from "./root-worker-mount-plan.mjs";
+const schemaPath="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚉️land/🧬️schema/🔣️.json";
+const schema=JSON.parse(await readFile(join(root,schemaPath),"utf8"));
+const Ajv=createRequire(join(root,"package.json"))("ajv"), validate=new Ajv({strict:false}).compile({...schema,$ref:"#/definitions/Stage"});
+const metadata={version:1,id:"root-worker",lane:"root-worker",title:"Root broker entry",bases:{...base.files,[base.newFile]:null},deletes:[]};
+test("planned base-only metadata satisfies the real stage schema",()=>{assert.ok(validate(metadata),JSON.stringify(validate.errors));assert.equal(Object.keys(metadata.bases).length,9);assert.equal(metadata.bases[base.newFile],null);assert.deepEqual(metadata.deletes,[])});
+test("every metadata row has exactly one authored postimage",()=>{assert.deepEqual([...after.keys()].sort(),Object.keys(metadata.bases).sort());for(const value of after.values())assert.ok(value.length>0)});
+test("schema rejects invalid hashes but exact path set needs an additional guard",()=>{const bad=structuredClone(metadata);bad.bases[base.newFile]="not-a-hash";assert.equal(validate(bad),false);const omitted=structuredClone(metadata);delete omitted.bases[Object.keys(base.files)[0]];assert.equal(validate(omitted),true);assert.notDeepEqual(Object.keys(omitted.bases).sort(),[...after.keys()].sort())});

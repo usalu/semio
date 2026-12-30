@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "maximumBytes": 8388608,
+  "pageBytes": 4096,
+  "cases": [
+    {
+      "name": "first-field-refused",
+      "pack": 8388608,
+      "spr": 0,
+      "packReads": 0,
+      "sprReads": 0,
+      "pages": 0
+    },
+    {
+      "name": "second-field-refused",
+      "pack": 4194304,
+      "spr": 4194304,
+      "packReads": 0,
+      "sprReads": 0,
+      "pages": 0
+    }
+  ],
+  "small": {
+    "pack": [
+      0,
+      127,
+      255
+    ],
+    "wire": [
+      52,
+      1,
+      3,
+      0,
+      127,
+      255,
+      0,
+      0
+    ]
+  },
+  "accepted": {
+    "pack": 8388600,
+    "spr": 0,
+    "packReads": 32768,
+    "pagesBeforeFinish": 2047,
+    "totalBytes": 8388608
+  }
+}

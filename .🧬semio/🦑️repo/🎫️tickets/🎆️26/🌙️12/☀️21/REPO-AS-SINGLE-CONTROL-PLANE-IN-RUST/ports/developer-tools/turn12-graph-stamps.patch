@@ -1,0 +1,20 @@
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🔖️stamps/🧬️schema/🔣️.json
+@@ -117,6 +117,7 @@
+             "stamp": "semio.graph-inferrer.owner-discovery/1",
+             "scope": "project",
+             "sources": [
++              "🏗️build/🕸️graph/📥️inference/🪪️authored/",
+               "🏗️build/🕸️graph/📥️inference/🔎️owner-discovery/"
+             ]
+           },
+@@ -164,6 +165,9 @@
+               "🏗️build/🕸️graph/🎯️resolve/",
+               "🏗️build/🕸️graph/🧭️roster/",
+               "🏗️build/🕸️graph/🚪️admission/",
++              "🏗️build/🕸️graph/📏️policy/",
++              "🏗️build/🕸️graph/📌️retained/",
++              "🏗️build/🕸️graph/🚦️current/🛂️preflight/",
+               "🏗️build/🕸️graph/🧭️file-owner/",
+               "⚡️caching/🚀️bootstrap/📦️dependencies/🔌️managers/🟨️.cjs",
+               "🏗️build/🧭️selection/",

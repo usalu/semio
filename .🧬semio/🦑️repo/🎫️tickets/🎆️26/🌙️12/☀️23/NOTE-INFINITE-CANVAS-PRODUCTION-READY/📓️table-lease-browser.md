@@ -1,0 +1,11 @@
+# Two-view table checkpoint browser proof
+
+Managed light run 20261228T083659244Z-6509-re8zfo passed with headless Chromium and the current source InkCanvasHost, mounted twice under the same LocalDocumentOwner object and exact structured cell target. The ticket-only Vite harness controls the projected document and records actions; it does not run the Note guest or the shell window-split route.
+
+Playwright opened the first cell, typed a draft and confirmed its exact sessionStorage base and value. The harness then projected a conflicting table value. Moving focus to the second view triggered the first editor’s actual conflict message while preserving its draft. The second view exposed a read-only textbox whose aria-describedby referenced the localized busy status. Escaping that editor preserved the first checkpoint. Escaping the first editor deliberately released and cleared its own draft; reopening the second then yielded a writable textbox and stored its new checkpoint against the new projected base. There were no page errors.
+
+Run 20261228T083623976Z-2613-k6hbm3 stopped in the harness because the second view had two status elements and a locator was ambiguous; the final run narrows the locator to the busy message. This is source-host browser evidence for the controlled same-tab sequence, not a release-artifact, actor recovery, browser matrix, or durable cross-tab proof. No product source changed for this probe.
+
+The same source-host sequence passed in WebKit (run 20261228T083854077Z-24722-t9rk0a, exit 0). Firefox initially could not start because its temporary profile folder was unavailable (20261228T083848480Z-24059-naypt4). With the established macOS isolated child-home setup, Firefox passed every browser assertion with zero page errors (20261228T083940282Z-32218-pzg8a3), but that command exited 1 when macOS ACLs blocked removal of its temporary home. The exact ticket-local home was subsequently removed through repo-managed Python and the system ACL API (20261228T084040269Z-39714-gsubdw). This is a browser-assertion pass with separately completed cleanup, not a clean Firefox invocation. The controlled fixture and release limitations above still apply; the shared source was not pinned between engines.
+
+The removed isolated directory was `🗑️generated/browser-tmp/table-lease-firefox-uxP4HA` under this ticket.

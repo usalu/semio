@@ -78,11 +78,11 @@
           "diameter": 0.025,
           "count": 4,
           "position": "Bottom",
-          "anchorageLength": 0.7,
-          "lapLength": 0.85,
+          "anchorageLength": 1.1,
+          "lapLength": 1.6,
           "bondCondition": "Good",
           "aggregateSize": 0.016,
-          "lapShare": 1.0
+          "lapShare": 0.3
         }
       ],
       "stirrups": {
@@ -93,8 +93,8 @@
       "punching": null,
       "prestress": null,
       "fire": {
-        "rating": "R90",
-        "axisDistance": 0.04,
+        "rating": "R60",
+        "axisDistance": 0.05,
         "slabSystem": "OneWay"
       },
       "actions": [
@@ -132,7 +132,7 @@
       "deflectionSensitive": false,
       "tightness": "Tc2",
       "hdOverH": 8.0,
-      "liquidSigmaS": 280000000.0,
+      "liquidSigmaS": 200000000.0,
       "liquidRhoPEff": 0.02,
       "liquidFCtEff": 3200000.0,
       "liquidSRMax": 0.22,

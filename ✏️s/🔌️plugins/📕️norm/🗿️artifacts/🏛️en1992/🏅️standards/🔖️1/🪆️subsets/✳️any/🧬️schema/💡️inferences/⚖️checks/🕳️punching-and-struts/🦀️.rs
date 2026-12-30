@@ -16,19 +16,94 @@ pub enum Position {
     WallEnd,
 }
 
-/// 🔤 Position from its text key.
-pub fn position_of(s: &str) -> Position {
-    match s { "edge" => Position::Edge, "corner" => Position::Corner, "wall_end" => Position::WallEnd, _ => Position::Interior }
+const FULL_PERIMETER_FAILS: (&str, &str) = (
+    " [The real control perimeter is shorter than the full one used here and β is at least 1, so the check certainly fails.]",
+    " [Der wirkliche Rundschnitt ist kürzer als der hier angesetzte volle und β ist mindestens 1, der Nachweis ist daher sicher nicht erfüllt.]",
+);
+
+const PUNCHING_SEPARATELY: (&str, &str) = ("Verify the punching of this column or wall end separately.", "Das Durchstanzen dieser Stütze oder dieses Wandendes gesondert nachweisen.");
+
+/// 🔒️ The punching of a wall end: no source gives its control perimeter, which is a part of the full one around the wall section.
+pub const WALL_END: Bound = Bound {
+    code: "rule.wall-end-perimeter",
+    key: "position",
+    open: (
+        "The program has no confirmed rule for the control perimeter of a wall end; its punching, including any shear studs, is not verified.",
+        "Das Programm hat keine bestätigte Regel für den Rundschnitt eines Wandendes; das Durchstanzen einschließlich vorhandener Dübel ist nicht nachgewiesen.",
+    ),
+    proven: FULL_PERIMETER_FAILS,
+    action: PUNCHING_SEPARATELY,
+};
+
+/// 🔒️ The punching of a round column at a free slab edge: only its full circle is known, and the free edge cuts it.
+const ROUND_AT_EDGE: Bound = Bound {
+    code: "rule.round-edge-perimeter",
+    key: "position",
+    open: (
+        "The program has no confirmed rule for the control perimeter of a round column at a free slab edge; its punching is not verified.",
+        "Das Programm hat keine bestätigte Regel für den Rundschnitt einer runden Stütze am freien Plattenrand; ihr Durchstanzen ist nicht nachgewiesen.",
+    ),
+    proven: FULL_PERIMETER_FAILS,
+    action: PUNCHING_SEPARATELY,
+};
+
+/// 🔒️ Why the full perimeter is only an upper bound for a case at `pos`, `None` where the perimeter of the position is known.
+fn perimeter_bound(c: &Case, pos: Position) -> Option<Bound> {
+    match pos {
+        Position::WallEnd => Some(WALL_END),
+        Position::Edge | Position::Corner if c.o("circular", 0.0) > 0.0 => Some(ROUND_AT_EDGE),
+        Position::Interior | Position::Edge | Position::Corner => None,
+    }
 }
 
-/// 📏 Basic control perimeter u1 at 2d (mm) of a rectangular column c1 × c2; `e1`, `e2` are the clear distances from the column face to the free slab edges, `None` for flush columns beyond which the perimeter is interior.
-pub fn u1_rect(pos: Position, c1: f64, c2: f64, d: f64, e1: f64, e2: f64) -> f64 {
-    let arc = |e: f64| if e >= 2.0 * d { PI * d } else { 2.0 * d * (e / (2.0 * d)).asin() };
-    match pos {
-        Position::Interior => 2.0 * (c1 + c2) + 4.0 * PI * d,
-        Position::Edge | Position::WallEnd => if e1 >= 2.0 * d { u1_rect(Position::Interior, c1, c2, d, e1, e2) } else { c2 + 2.0 * c1 + 2.0 * PI * d + 2.0 * arc(e1) },
-        Position::Corner => c1 + c2 + PI * d + arc(e1) + arc(e2),
+/// 📐 The position whose control perimeter a case uses; one without a known perimeter is refused.
+fn perimeter_position(c: &Case) -> Result<Position, Refusal> {
+    let pos = position_of(c.so("position", "interior"))?;
+    perimeter_bound(c, pos).map_or(Ok(pos), |bound| Err(bound.refusal()))
+}
+
+/// 🔤 Position from its text key.
+pub fn position_of(s: &str) -> Result<Position, Refusal> {
+    match s {
+        "interior" => Ok(Position::Interior),
+        "edge" => Ok(Position::Edge),
+        "corner" => Ok(Position::Corner),
+        "wall_end" => Ok(Position::WallEnd),
+        _ => Err(Refusal::not_offered("position", s)),
     }
+}
+
+/// 📏 Shortest perimeter (mm) at the offset `r` around a rectangular column c1 × c2 with the clear distances `e1`, `e2` from the column faces to the free slab edges, `None` where there is no edge: closed around the column or led straight to one or both edges, without the edges themselves (6.4.2(1), 6.4.2(4), Figure 6.15).
+pub fn shortest_perimeter(c1: f64, c2: f64, r: f64, e1: Option<f64>, e2: Option<f64>) -> f64 {
+    let quarter = 0.5 * PI * r;
+    let around = 2.0 * (c1 + c2) + 4.0 * quarter;
+    let first = e1.map(|e| c2 + 2.0 * c1 + 2.0 * quarter + 2.0 * e);
+    let second = e2.map(|e| c1 + 2.0 * c2 + 2.0 * quarter + 2.0 * e);
+    let both = e1.zip(e2).map(|(a, b)| c1 + c2 + quarter + a + b);
+    [first, second, both].into_iter().flatten().fold(around, f64::min)
+}
+
+/// 📏 Basic control perimeter u1 at 2d (mm) of a rectangular column at `pos`, see [`shortest_perimeter`]; `e1` counts for an edge and a corner column, `e2` for a corner column.
+pub fn u1_rect(pos: Position, c1: f64, c2: f64, d: f64, e1: f64, e2: f64) -> f64 {
+    let (first, second) = match pos {
+        Position::Interior => (None, None),
+        Position::Edge | Position::WallEnd => (Some(e1), None),
+        Position::Corner => (Some(e1), Some(e2)),
+    };
+    shortest_perimeter(c1, c2, 2.0 * d, first, second)
+}
+
+/// 📏 [`shortest_perimeter`] of a case at the offset `r` from the loaded area, which a column head widens by `head`: every entered edge distance counts, also one that the position does not ask for, and a head beyond the slab edge is refused.
+fn case_perimeter(c: &Case, pos: Position, r: f64, head: f64) -> Result<f64, Refusal> {
+    let (c1, c2) = (c.pos("c1")?, c.o("c2", c.pos("c1")?));
+    let e1 = if matches!(pos, Position::Edge | Position::Corner) { Some(c.o("e1", 0.0)) } else { c.opt("e1") };
+    let e2 = if pos == Position::Corner { Some(c.o("e2", 0.0)) } else { c.opt("e2") };
+    for (key, e) in [("e1", e1), ("e2", e2)] {
+        if head > 0.0 && e.is_some_and(|e| e < head) {
+            return Err(Refusal::new("input.head-beyond-edge", &["capital_l", key], "The column head reaches beyond the slab edge; correct one of these: {label}", "Der Stützenkopf reicht über den Plattenrand hinaus; eine dieser Eingaben berichtigen: {label}"));
+        }
+    }
+    Ok(shortest_perimeter(c1 + 2.0 * head, c2 + 2.0 * head, r, e1.map(|e| e - head), e2.map(|e| e - head)))
 }
 
 /// 🔩 Distance factor k of the outermost stud ring from u_out (6.4.5(4)), times d.
@@ -74,9 +149,9 @@ pub fn k_table_61(ratio: f64) -> f64 {
     interp(&[(0.5, 0.45), (1.0, 0.60), (2.0, 0.70), (3.0, 0.80)], ratio)
 }
 
-/// 📉 Opening shadow: perimeter length lost behind a rectangular opening of width `w` whose near side is `a` from the column centre, for an equivalent perimeter radius `r`; zero when the clear distance exceeds 6d.
+/// 📉 Opening shadow: perimeter length lost between the tangents to an opening of width `w` whose near side is `a` from the column centre, for an equivalent perimeter radius `r`, so longer than `w` where the perimeter lies beyond the near side; zero when the clear distance exceeds 6d.
 pub fn opening_shadow(w: f64, a: f64, r: f64, clear: f64, d: f64) -> f64 {
-    if clear > 6.0 * d || a <= 0.0 { 0.0 } else { (w * r / a).min(w) }
+    if clear > 6.0 * d { 0.0 } else { w * r / a }
 }
 
 /// 🔻 Numerator of C_Rd,c (Eq. 6.47): the NDP value, reduced for interior columns with u_0/d below the NDP limit (DE NA 6.4.4, rows `ndp.en1992.punch-small-u0.*`; the limit is 0 in the EN annex, so nothing changes there).
@@ -90,18 +165,45 @@ pub fn c_rd_c_numerator(annex: AnnexChoice, pos: Position, u0_over_d: f64) -> f6
 }
 
 /// 💪 Punching resistance v_Rd,c (MPa) without reinforcement; `u0_over_d` is `f64::INFINITY` when no column perimeter applies; returns (v_Rd,c, v_min, k, ρ_l).
-pub fn v_rd_c_punch(annex: AnnexChoice, fck: f64, d: f64, rho_y: f64, rho_z: f64, sigma_cp: f64, pos: Position, u0_over_d: f64) -> (f64, f64, f64, f64) {
-    let gc = ndp(annex, "ndp.en1992.m-01.gamma-c-persistent");
+pub fn v_rd_c_punch(annex: AnnexChoice, fck: f64, d: f64, rho_y: f64, rho_z: f64, sigma_cp: f64, pos: Position, u0_over_d: f64, accidental: bool) -> (f64, f64, f64, f64) {
+    let gc = gamma_c(annex, accidental);
     let k = (1.0 + (200.0 / d).sqrt()).min(2.0);
     let mut rho = (rho_y * rho_z).sqrt().min(0.02);
     if annex == AnnexChoice::De {
-        let cap = 0.5 * f_cd(annex, fck, false) / f_yd(annex, 500.0, false);
+        let cap = 0.5 * f_cd(annex, fck, accidental) / f_yd(annex, 500.0, accidental);
         rho = rho.min(cap);
     }
     let vmin = shear_vmin(annex, d, gc) * k.powf(1.5) * fck.sqrt();
     let k1 = ndp(annex, "ndp.en1992.k1-punch");
     let v = (c_rd_c_numerator(annex, pos, u0_over_d) / gc * k * (100.0 * rho * fck).powf(1.0 / 3.0) + k1 * sigma_cp).max(vmin + k1 * sigma_cp);
     (v, vmin, k, rho)
+}
+
+/// 🧱 Crushing limit v_Rd,max = 0.4 ν f_cd (MPa) at the column face, ν = 0.6 (1 − f_ck/250) (6.4.5(3), recommended value of EN 1992-1-1/A1:2014; the number is only in the program and not compared with the printed amendment).
+pub fn crushing_en(fck: f64, fcd: f64) -> f64 {
+    0.4 * 0.6 * (1.0 - fck / 250.0) * fcd
+}
+
+/// 🔝 Largest v_Rd,cs / v_Rd,c with punching reinforcement: k_max = 1.5 of EN 1992-1-1/A1:2014 (6.4.5(1)), in DE the factor of v_Rd,max; the EN number is only in the program and not compared with the printed amendment.
+pub fn punching_cs_limit(annex: AnnexChoice) -> f64 {
+    match annex {
+        AnnexChoice::En => 1.5,
+        AnnexChoice::De => ndp(annex, "ndp.en1992.punch-vrdmax-factor"),
+    }
+}
+
+/// 🔩 Factor κ_sw on the reinforcement that the first row beside the column needs: 2.5 in DE (NA to 6.4.5(1)), none in EN; the number is only in the program and not compared with the printed annex.
+pub fn first_row_factor(annex: AnnexChoice) -> f64 {
+    match annex {
+        AnnexChoice::En => 1.0,
+        AnnexChoice::De => 2.5,
+    }
+}
+
+/// 🔻 Numerator of C_Rd,c for a footing: 0.18 in EN, 0.15 in DE (NA to 6.4.4(2)); the DE number is only in the program and not compared with the printed annex.
+fn footing_numerator(annex: AnnexChoice) -> f64 {
+    let slab = ndp(annex, "ndp.en1992.crd-c-punch");
+    if annex == AnnexChoice::De { slab.min(0.15) } else { slab }
 }
 
 fn shear_vmin(annex: AnnexChoice, d: f64, gc: f64) -> f64 {
@@ -122,6 +224,7 @@ pub fn beta_rectangular(ey: f64, ez: f64, by: f64, bz: f64) -> f64 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BetaRule {
     Simplified,
+    LowerBound,
     NoEccentricity,
     InteriorOneAxis,
     InteriorBothAxes,
@@ -137,6 +240,7 @@ impl BetaRule {
     pub fn label(self) -> (&'static str, &'static str) {
         match self {
             BetaRule::Simplified => ("fixed value of 6.4.3(6)", "fester Wert nach 6.4.3(6)"),
+            BetaRule::LowerBound => ("lower bound of β", "Untergrenze von β"),
             BetaRule::NoEccentricity => ("no unbalanced moment, β = 1", "kein Stützenmoment, β = 1"),
             BetaRule::InteriorOneAxis => ("Eq. 6.39", "Gl. 6.39"),
             BetaRule::InteriorBothAxes => ("Eq. 6.43", "Gl. 6.43"),
@@ -258,46 +362,52 @@ pub fn v_rd_c_from(c_rd_c: f64, k: f64, rho_l: f64, fck: f64, k1: f64, sigma_cp:
 pub fn p01(c: &Case) -> R {
     let (c1, d) = (c.pos("c1")?, c.pos("d")?);
     let c2 = c.o("c2", c1);
-    let pos = position_of(c.so("position", "interior"));
-    let (e1, e2) = (c.o("e1", 0.0), c.o("e2", 0.0));
+    let pos = perimeter_position(c)?;
     let circular = c.o("circular", 0.0) > 0.0;
-    let (u0, mut u1) = if circular { (PI * c1, PI * (c1 + 4.0 * d)) } else { (u0_rect(pos, c1, c2, d), u1_rect(pos, c1, c2, d, e1, e2)) };
-    let lh = c.o("capital_l", 0.0);
-    if lh > 0.0 && !circular { u1 = u1_rect(pos, c1 + 2.0 * lh, c2 + 2.0 * lh, d, e1, e2); }
+    let head = c.o("capital_l", 0.0).max(0.0);
+    let (u0, mut u1) = if circular { (PI * c1, PI * (c1 + 4.0 * d)) } else { (u0_rect(pos, c1, c2, d), case_perimeter(c, pos, 2.0 * d, head)?) };
     if let Some(w) = c.opt("opening_w") {
-        u1 -= opening_shadow(w, c.o("opening_a", 0.0), u1 / (2.0 * PI), c.o("opening_clear", 1.0e9), d);
+        let a = c.pos("opening_a")?;
+        let clear = c.o("opening_clear", 1.0e9);
+        let reach = a - 0.5 * if circular { c1 } else { c1.min(c2) };
+        if c.opt("opening_clear").is_some_and(|clear| clear > reach) {
+            return Err(Refusal::new("input.opening-clear", &["opening_clear", "opening_a"], "The clear distance of the opening is larger than its distance from the column centre allows; correct one of these: {label}", "Der lichte Abstand der Öffnung ist größer, als ihr Abstand vom Stützenmittelpunkt zulässt; eine dieser Eingaben berichtigen: {label}"));
+        }
+        u1 -= opening_shadow(w, a, u1 / (2.0 * PI), clear, d);
+        if u1 <= 0.0 {
+            return Err(Refusal::exceeded("check.opening-perimeter", &["opening_w", "opening_a"], OpeningRefusal::NoEffectivePerimeter.label().0, OpeningRefusal::NoEffectivePerimeter.label().1));
+        }
     }
-    let mut out = vec![Outcome::mm("u0", "Perimeter u_0", "Rundschnitt u_0", u0, "column face".into()), Outcome::mm("u1", "Control perimeter u_1", "Kontrollrundschnitt u_1", u1, "2d from the loaded area".into())];
+    let mut out = vec![Outcome::mm("u0", "Perimeter u_0", "Rundschnitt u_0", u0, Steps::new("column face", "Stützenrand")), Outcome::mm("u1", "Control perimeter u_1", "Kontrollrundschnitt u_1", u1, Steps::new("2d from the loaded area", "2d von der Lasteinleitungsfläche"))];
     out.push(Outcome::mm("uout_dist", "Outer perimeter offset k d", "Abstand äußerer Rundschnitt k d", c.ndp("ndp.en1992.punch-k-out") * d, "6.4.5(4)".into()));
     Ok(out)
 }
 
 /// 🧱 Load increase factor β: simplified NDP value or Eq. 6.38.
-fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, String), String> {
+fn beta_of(c: &Case, pos: Position, d: f64) -> Result<(f64, Steps), Refusal> {
     if c.o("beta_computed", 0.0) > 0.0 {
         let (c1, c2) = (c.pos("c1")?, c.o("c2", c.pos("c1")?));
         let (med, ved) = (c.n("m_ed")?, c.pos("v_ed")?);
-        let u1 = u1_rect(pos, c1, c2, d, c.o("e1", 0.0), c.o("e2", 0.0));
+        let u1 = case_perimeter(c, pos, 2.0 * d, 0.0)?;
         let k = k_table_61(c1 / c2);
         return Ok(match pos {
-            Position::Corner => {
-                let basic = u1_rect(Position::Interior, c1, c2, d, 0.0, 0.0);
-                (basic / u1, "β = u_1/u_1* (corner column)".into())
-            }
-            Position::Interior => (1.0 + k * med / ved * u1 / w1_interior(c1, c2, d), "β = 1 + k M_Ed u_1/(V_Ed W_1)".into()),
-            _ => {
-                let u_red = c.o("u1_reduced", u1);
-                (u1 / u_red + k * u1 / w1_edge(c1, c2, d) * c.o("e_par", med / ved), "β = u_1/u_1* + k (u_1/W_1) e_par".into())
+            Position::Corner => (u1 / u1_reduced(pos, c1, c2, d), Steps::new("β = u_1/u_1* (corner column)", "β = u_1/u_1* (Eckstütze)")),
+            Position::Interior => (1.0 + k * med.abs() / ved * u1 / w1_interior(c1, c2, d), "β = 1 + k M_Ed u_1/(V_Ed W_1)".into()),
+            Position::WallEnd => return Err(WALL_END.refusal()),
+            Position::Edge => {
+                let reduced = u1_reduced(pos, c1, c2, d);
+                let u_red = c.o("u1_reduced", reduced).min(reduced);
+                (u1 / u_red + k * u1 / w1_edge(c1, c2, d) * c.o("e_par", med / ved).abs(), "β = u_1/u_1* + k (u_1/W_1) e_par".into())
             }
         });
     }
     let sym = match pos { Position::Interior => "ndp.en1992.beta-interior", Position::Edge => "ndp.en1992.beta-edge", Position::Corner => "ndp.en1992.beta-corner", Position::WallEnd => "ndp.en1992.beta-wall-end" };
-    Ok((c.ndp(sym).max(1.0), format!("NDP {sym}")))
+    Ok((c.ndp(sym).max(1.0), Steps::from(format!("NDP {sym}").as_str())))
 }
 
 pub fn p02(c: &Case) -> R {
     let d = c.pos("d")?;
-    let pos = position_of(c.so("position", "interior"));
+    let pos = position_of(c.so("position", "interior"))?;
     let (b, why) = beta_of(c, pos, d)?;
     Ok(vec![Outcome::num("beta", "Load increase factor β", "Lasterhöhungsfaktor β", b.max(1.0), why)])
 }
@@ -310,51 +420,68 @@ pub struct Punch {
     beta: f64,
     fcd: f64,
     fck: f64,
+    u0: f64,
+    at: Position,
+    round: bool,
+    bound: Option<Bound>,
 }
 
-pub fn punch_base(c: &Case) -> Result<Punch, String> {
+/// 🧱 Stress, resistance and perimeters of a punching case. Where the perimeter of the position is unknown, the full one with β = 1 and without the reduction for small columns gives an upper bound of the resistance.
+pub fn punch_base(c: &Case) -> Result<Punch, Refusal> {
     let (fck, d, ved) = (c.pos("fck")?, c.pos("d")?, c.pos("v_ed")?);
+    let relief = c.o("delta_v", 0.0);
+    if relief >= ved {
+        return Err(Refusal::new("input.punching-relief", &["delta_v", "v_ed"], "The relief is not smaller than the punching force, so the column would punch in the other direction, which is not verified; correct one of these: {label}", "Die Entlastung ist nicht kleiner als die Durchstanzkraft, die Stütze würde also in der anderen Richtung durchstanzen, was nicht nachgewiesen ist; eine dieser Eingaben berichtigen: {label}"));
+    }
     let c1 = c.pos("c1")?;
     let c2 = c.o("c2", c1);
-    let pos = position_of(c.so("position", "interior"));
-    let (beta, _) = beta_of(c, pos, d)?;
-    let u1 = if c.o("circular", 0.0) > 0.0 { PI * (c1 + 4.0 * d) } else { u1_rect(pos, c1, c2, d, c.o("e1", 0.0), c.o("e2", 0.0)) };
-    let u1 = if pos == Position::Corner && c.o("beta_computed", 0.0) > 0.0 { u1_rect(Position::Interior, c1, c2, d, 0.0, 0.0) } else { u1 };
-    let u0_over_d = if c.o("circular", 0.0) > 0.0 { PI * c1 / d } else { u0_rect(pos, c1, c2, d) / d };
-    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, c.o("sigma_cp", 0.0), pos, u0_over_d);
-    Ok(Punch { ved_stress: beta * (ved - c.o("delta_v", 0.0)) / (u1 * d), vrdc, u1, d, beta: beta.max(1.0), fcd: f_cd(c.annex, fck, false), fck })
+    let pos = position_of(c.so("position", "interior"))?;
+    let bound = perimeter_bound(c, pos);
+    let (at, beta) = if bound.is_some() { (Position::Interior, 1.0) } else { (pos, beta_of(c, pos, d)?.0) };
+    let round = c.o("circular", 0.0) > 0.0;
+    let u1 = match (round, bound) {
+        (true, _) => PI * (c1 + 4.0 * d),
+        (false, Some(_)) => u1_rect(at, c1, c2, d, 0.0, 0.0),
+        (false, None) => case_perimeter(c, pos, 2.0 * d, 0.0)?,
+    };
+    let u0 = if round { PI * c1 } else { u0_rect(at, c1, c2, d) };
+    let u0_over_d = if bound.is_some() { f64::INFINITY } else { u0 / d };
+    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, c.o("sigma_cp", 0.0), at, u0_over_d, false);
+    Ok(Punch { ved_stress: beta.max(1.0) * (ved - relief) / (u1 * d), vrdc, u1, d, beta: beta.max(1.0), fcd: f_cd(c.annex, fck, false), fck, u0, at, round, bound })
 }
 
 pub fn p03(c: &Case) -> R {
     let p = punch_base(c)?;
     let mut out = vec![
-        Outcome::mpa("v_ed", "Shear stress v_Ed", "Schubspannung v_Ed", p.ved_stress, format!("β = {}, u_1 = {}", f(p.beta), f(p.u1))),
+        Outcome::mpa("v_ed", "Shear stress v_Ed", "Schubspannung v_Ed", p.ved_stress, bilingual(|f, _| format!("β = {}, u_1 = {}", f(p.beta), f(p.u1)))),
         Outcome::stress("util", "Punching utilisation without reinforcement", "Durchstanzausnutzung ohne Bewehrung", p.ved_stress, p.vrdc, "v_Ed ≤ v_Rd,c".into()),
     ];
-    let nu = 0.6 * (1.0 - p.fck / 250.0);
     if c.de() {
-        out.push(Outcome::stress("util_max", "Punching crushing limit (NA-DE)", "Durchstanz-Druckstrebe (NA-DE)", p.ved_stress, c.ndp("ndp.en1992.punch-vrdmax-factor") * p.vrdc, "v_Ed ≤ 1.4 v_Rd,c".into()));
+        out.push(Outcome::stress("util_max", "Punching crushing limit (NA-DE)", "Durchstanz-Druckstrebe (NA-DE)", p.ved_stress, c.ndp("ndp.en1992.punch-vrdmax-factor") * p.vrdc, Steps::new("v_Ed ≤ 1.4 v_Rd,c", "v_Ed ≤ 1,4 v_Rd,c")));
     } else {
-        let u0 = u0_rect(position_of(c.so("position", "interior")), c.pos("c1")?, c.o("c2", c.pos("c1")?), p.d);
-        out.push(Outcome::stress("util_max", "Punching crushing limit at u_0", "Durchstanz-Druckstrebe bei u_0", p.beta * c.pos("v_ed")? / (u0 * p.d), 0.5 * nu * p.fcd, "v_Ed ≤ 0.5 ν f_cd".into()));
+        out.push(Outcome::stress("util_max", "Punching crushing limit at u_0", "Durchstanz-Druckstrebe bei u_0", p.beta * c.pos("v_ed")? / (p.u0 * p.d), crushing_en(p.fck, p.fcd), Steps::new("v_Ed ≤ 0.4 ν f_cd", "v_Ed ≤ 0,4 ν f_cd")));
     }
-    if let Some(a) = c.opt("a") {
+    if c.opt("a").is_some() {
+        let (a, c1) = (c.pos("a")?, c.pos("c1")?);
         if a < 2.0 * p.d {
-            out.push(Outcome::stress("util_near", "Punching utilisation at perimeter a < 2d", "Durchstanzausnutzung bei Rundschnitt a < 2d", p.ved_stress, p.vrdc * 2.0 * p.d / a, "v_Rd,c 2d/a".into()));
+            let near = match (p.round, p.bound) {
+                (true, _) => PI * (c1 + 2.0 * a),
+                (false, Some(_)) => shortest_perimeter(c1, c.o("c2", c1), a, None, None),
+                (false, None) => case_perimeter(c, p.at, a, 0.0)?,
+            };
+            out.push(Outcome::stress("util_near", "Punching utilisation at perimeter a < 2d", "Durchstanzausnutzung bei Rundschnitt a < 2d", p.ved_stress * p.u1 / near, p.vrdc * 2.0 * p.d / a, bilingual(|f, _| format!("v_Ed = β V_Ed/(u d), u = {}, v_Rd,c 2d/a", f(near)))));
         }
     }
-    Ok(out)
+    Ok(out.into_iter().map(|row| row.bounded(p.bound)).collect())
 }
 
-/// 🧱 Crushing limit v_Rd,max and the stress it is compared with: DE 1.4 v_Rd,c (1.96 with approval) against v_Ed at u_1, EC 0.5 ν f_cd against v_Ed,0 = β V_Ed/(u_0 d).
-fn crushing_limit(c: &Case, p: &Punch, studs: bool) -> Result<(f64, f64), String> {
+/// 🧱 Crushing limit v_Rd,max and the stress it is compared with: DE 1.4 v_Rd,c (1.96 with approval) against v_Ed at u_1, EC 0.4 ν f_cd against v_Ed,0 = β V_Ed/(u_0 d).
+fn crushing_limit(c: &Case, p: &Punch, studs: bool) -> Result<(f64, f64), Refusal> {
     if c.de() {
         let f = c.ndp("ndp.en1992.punch-vrdmax-factor") * if studs && c.o("approval", 0.0) > 0.0 { 1.4 } else { 1.0 };
         Ok((f * p.vrdc, p.ved_stress))
     } else {
-        let (c1, pos) = (c.pos("c1")?, position_of(c.so("position", "interior")));
-        let u0 = u0_rect(pos, c1, c.o("c2", c1), p.d);
-        Ok((0.5 * 0.6 * (1.0 - p.fck / 250.0) * p.fcd, p.beta * (c.pos("v_ed")? - c.o("delta_v", 0.0)) / (u0 * p.d)))
+        Ok((crushing_en(p.fck, p.fcd), p.beta * (c.pos("v_ed")? - c.o("delta_v", 0.0)) / (p.u0 * p.d)))
     }
 }
 
@@ -366,108 +493,128 @@ pub fn p04(c: &Case) -> R {
     let sr = c.o("sr", 0.75 * p.d);
     let st = c.o("st", 1.5 * p.d);
     let alpha = c.o("alpha_deg", 90.0).to_radians();
-    let asw_req = ((p.ved_stress - 0.75 * p.vrdc) * p.u1 * p.d / (1.5 * (p.d / sr) * fywd_ef * alpha.sin())).max(0.0);
+    let first = first_row_factor(c.annex);
+    let asw_req = (first * (p.ved_stress - 0.75 * p.vrdc) * p.u1 * p.d / (1.5 * (p.d / sr) * fywd_ef * alpha.sin())).max(0.0);
     let u_out = p.beta * c.pos("v_ed")? / (p.vrdc * p.d);
     let c1 = c.pos("c1")?;
     let c2 = c.o("c2", c1);
-    let r_out = (u_out - 2.0 * (c1 + c2)) / (2.0 * PI);
+    let r_out = if p.round { (u_out / PI - c1) / 2.0 } else { offset_of_perimeter(p.at, c1, c2, u_out) };
     let r_last = r_out - c.ndp("ndp.en1992.punch-k-out") * p.d;
     let rings = if r_last <= 0.5 * p.d { 1.0 } else { ((r_last - 0.5 * p.d) / sr).ceil() + 1.0 };
     let asw_min = 0.08 * p.fck.sqrt() / fyk * sr * st / (1.5 * alpha.sin() + alpha.cos());
     let mut out = vec![
-        Outcome::num("fywd_ef", "Effective stud strength f_ywd,ef (MPa)", "Wirksame Dübelfestigkeit f_ywd,ef (MPa)", fywd_ef, "250 + 0.25 d ≤ f_ywd".into()),
-        Outcome::mm2("asw_req", "Required A_sw per perimeter", "Erforderliches A_sw je Dübelkreis", asw_req, "v_Ed = 0.75 v_Rd,c + 1.5 (d/s_r) A_sw f_ywd,ef/(u_1 d) sin α".into()),
-        Outcome::mm2("asw_min", "Minimum A_sw per perimeter", "Mindest-A_sw je Dübelkreis", asw_min, "0.08 √f_ck/f_yk s_r s_t/(1.5 sin α + cos α)".into()),
+        Outcome::num("fywd_ef", "Effective stud strength f_ywd,ef (MPa)", "Wirksame Dübelfestigkeit f_ywd,ef (MPa)", fywd_ef, Steps::new("250 + 0.25 d ≤ f_ywd", "250 + 0,25 d ≤ f_ywd")),
+        Outcome::mm2("asw_req", "Required A_sw per perimeter", "Erforderliches A_sw je Dübelkreis", asw_req, bilingual(|_, raw| format!("v_Ed = {} v_Rd,c + {} (d/s_r) A_sw/κ f_ywd,ef/(u_1 d) sin α, κ = {}", raw(0.75), raw(1.5), raw(first)))),
+        Outcome::mm2("asw_min", "Minimum A_sw per perimeter", "Mindest-A_sw je Dübelkreis", asw_min, Steps::new("0.08 √f_ck/f_yk s_r s_t/(1.5 sin α + cos α)", "0,08 √f_ck/f_yk s_r s_t/(1,5 sin α + cos α)")),
         Outcome::mm("u_out", "Outer perimeter u_out", "Äußerer Rundschnitt u_out", u_out, "β V_Ed/(v_Rd,c d)".into()),
-        Outcome::mm("r_out", "Distance r_out from the column face", "Abstand r_out von der Stützenkante", r_out, "(u_out − u_0)/(2π)".into()),
-        Outcome::num("rings", "Minimum number of stud rings", "Mindestanzahl Dübelkreise", rings, "outermost ring within k d of r_out".into()),
-        Outcome::length("sr", "Radial stud spacing", "Radialer Dübelabstand", sr, 0.75 * p.d, "s_r ≤ 0.75 d".into()),
-        Outcome::length("st", "Tangential stud spacing", "Tangentialer Dübelabstand", st, 1.5 * p.d, "s_t ≤ 1.5 d inside 2d".into()),
+        Outcome::mm("r_out", "Distance r_out from the column face", "Abstand r_out von der Stützenkante", r_out, "u(r_out) = u_out".into()),
+        Outcome::num("rings", "Minimum number of stud rings", "Mindestanzahl Dübelkreise", rings, Steps::new("outermost ring within k d of r_out", "äußerster Kreis höchstens k d vor r_out")),
+        Outcome::length("sr", "Radial stud spacing", "Radialer Dübelabstand", sr, 0.75 * p.d, Steps::new("s_r ≤ 0.75 d", "s_r ≤ 0,75 d")),
+        Outcome::length("st", "Tangential stud spacing", "Tangentialer Dübelabstand", st, 1.5 * p.d, Steps::new("s_t ≤ 1.5 d inside 2d", "s_t ≤ 1,5 d innerhalb von 2d")),
     ];
     if let Some(asw) = c.opt("asw") {
-        let vrdcs = 0.75 * p.vrdc + 1.5 * (p.d / sr) * asw * fywd_ef * alpha.sin() / (p.u1 * p.d);
-        out.push(Outcome::stress("util", "Punching utilisation with reinforcement", "Durchstanzausnutzung mit Bewehrung", p.ved_stress, vrdcs, format!("v_Rd,cs = {}", f(vrdcs))));
+        let vrdcs = (0.75 * p.vrdc + 1.5 * (p.d / sr) * asw / first * fywd_ef * alpha.sin() / (p.u1 * p.d)).min(punching_cs_limit(c.annex) * if c.de() && c.o("approval", 0.0) > 0.0 { 1.4 } else { 1.0 } * p.vrdc);
+        out.push(Outcome::stress("util", "Punching utilisation with reinforcement", "Durchstanzausnutzung mit Bewehrung", p.ved_stress, vrdcs, bilingual(|f, _| format!("v_Rd,cs = {}", f(vrdcs)))));
         out.push(Outcome::area_min("asw_prov", "Provided A_sw against minimum", "Vorhandenes A_sw gegen Minimum", asw, asw_min, "A_sw ≥ A_sw,min".into()));
         let (max, shown) = crushing_limit(c, &p, true)?;
-        out.push(Outcome::stress("util_max", "Punching crushing limit", "Durchstanz-Druckstrebe", shown, max, "v_Ed ≤ v_Rd,max (DE at u_1, EC at u_0)".into()));
+        out.push(Outcome::stress("util_max", "Punching crushing limit", "Durchstanz-Druckstrebe", shown, max, Steps::new("v_Ed ≤ v_Rd,max (DE at u_1, EC at u_0)", "v_Ed ≤ v_Rd,max (DE an u_1, EC an u_0)")));
     }
-    Ok(out)
+    let by_perimeter = |key: &str| !matches!(key, "fywd_ef" | "asw_min" | "sr" | "st" | "asw_prov");
+    Ok(out.into_iter().map(|row| if by_perimeter(&row.key) { row.bounded(p.bound) } else { row }).collect())
 }
 
 pub fn p05(c: &Case) -> R {
     let p = punch_base(c)?;
     let (max, shown) = crushing_limit(c, &p, c.o("approval", 0.0) > 0.0)?;
-    Ok(vec![Outcome::stress("util_max", "Stud crushing limit", "Dübel-Druckstrebe", shown, max, format!("v_Rd,max = {} MPa", f(max)))])
+    Ok(vec![Outcome::stress("util_max", "Stud crushing limit", "Dübel-Druckstrebe", shown, max, bilingual(|f, _| format!("v_Rd,max = {} MPa", f(max)))).bounded(p.bound)])
 }
 
+/// 🦶️ Punching of a column in the middle of a footing: of all perimeters up to 2d that lie inside the footing the governing one, also nearer than 0.5d, where a small footing with a high soil pressure governs, closed around the column or led straight across the footing to two opposite edges.
 pub fn p06(c: &Case) -> R {
     let (fck, d, ved, sg) = (c.pos("fck")?, c.pos("d")?, c.pos("v_ed")?, c.o("sigma_gd", 0.0));
     let (c1, c2) = (c.pos("c1")?, c.o("c2", c.pos("c1")?));
     let beta = c.o("beta", 1.0);
-    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, 0.0, Position::Interior, f64::INFINITY);
-    let (mut worst, mut at) = (0.0f64, 0.0);
-    let n = 40;
-    for i in 0..=n {
-        let a = 0.5 * d + 1.5 * d * i as f64 / n as f64;
-        let u = 2.0 * (c1 + c2) + 2.0 * PI * a;
-        let dv = sg * (c1 * c2 + 2.0 * a * (c1 + c2) + PI * a * a);
-        let util = beta * (ved - dv) / (u * d) / (vrdc * 2.0 * d / a);
-        if util > worst { worst = util; at = a; }
+    let (vrdc, ..) = v_rd_c_punch(c.annex, fck, d, c.n("rho_ly")?, c.n("rho_lz")?, 0.0, Position::Interior, f64::INFINITY, false);
+    let vrdc = vrdc * footing_numerator(c.annex) / ndp(c.annex, "ndp.en1992.crd-c-punch");
+    let (f1, f2) = (c.o("footing_c1", 1e9), c.o("footing_c2", 1e9));
+    for (column, footing, keys) in [(c1, f1, ["c1", "footing_c1"]), (c2, f2, ["c2", "footing_c2"])] {
+        if column > footing { return Err(Refusal::inconsistent(&keys)); }
     }
-    Ok(vec![Outcome::ratio("util", "Foundation punching utilisation (governing perimeter)", "Fundament-Durchstanzausnutzung (maßgebender Rundschnitt)", worst, 1.0, format!("governing a = {} mm", f(at))), Outcome::mm("a_governing", "Governing perimeter distance a", "Maßgebender Rundschnittabstand a", at, "0.5d … 2d".into())])
+    let (mut worst, mut at) = (f64::NEG_INFINITY, 0.0);
+    let n = 400;
+    for i in 1..=n {
+        let a = 2.0 * d * i as f64 / n as f64;
+        let (x, y) = (c1 + 2.0 * a, c2 + 2.0 * a);
+        let closed = (x <= f1 && y <= f2).then(|| (2.0 * (c1 + c2) + 2.0 * PI * a, c1 * c2 + 2.0 * a * (c1 + c2) + PI * a * a));
+        for (u, inside) in [closed, (y <= f2).then_some((2.0 * f1, f1 * y)), (x <= f1).then_some((2.0 * f2, f2 * x))].into_iter().flatten() {
+            let util = beta * (ved - sg * inside) / (u * d) / (vrdc * 2.0 * d / a);
+            if util > worst { worst = util; at = a; }
+        }
+    }
+    if worst == f64::NEG_INFINITY {
+        return Err(Refusal::unconfirmed("rule.footing-within-half-depth", &["footing_c1", "footing_c2"], "The footing ends at the column; the program has no confirmed rule for its punching", "Das Fundament endet an der Stütze; das Programm hat keine bestätigte Regel für sein Durchstanzen"));
+    }
+    let worst = worst.max(0.0);
+    let mut out = vec![Outcome::ratio("util", "Foundation punching utilisation (governing perimeter)", "Fundament-Durchstanzausnutzung (maßgebender Rundschnitt)", worst, 1.0, Steps::new(format!("governing a = {} mm", f(at)), format!("maßgebend a = {} mm", f_de(at)))), Outcome::mm("a_governing", "Governing perimeter distance a", "Maßgebender Rundschnittabstand a", at, Steps::new("0 … 2d", "0 … 2d"))];
+    if !c.de() {
+        out.push(Outcome::stress("util_max", "Punching crushing limit at the column", "Durchstanz-Druckstrebe an der Stütze", beta * ved / (2.0 * (c1 + c2) * d), crushing_en(fck, f_cd(c.annex, fck, false)), Steps::new("β V_Ed/(u_0 d) ≤ 0.4 ν f_cd", "β V_Ed/(u_0 d) ≤ 0,4 ν f_cd")));
+    }
+    Ok(out)
 }
 
 pub fn p07(c: &Case) -> R {
     let vp = c.o("p_force", 0.0) * c.o("tendon_angle", 0.0).sin();
     let p = punch_base(&c.clone().with_n("delta_v", c.o("delta_v", 0.0) + vp))?;
     let sigma_cp = c.o("sigma_cp", 0.0);
-    Ok(vec![Outcome::stress("util", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", p.ved_stress.max(0.0), p.vrdc, format!("σ_cp = {}, V_p = {}", f(sigma_cp), f(vp)))])
+    Ok(vec![Outcome::stress("util", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", p.ved_stress.max(0.0), p.vrdc, bilingual(|f, _| format!("σ_cp = {}, V_p = {}", f(sigma_cp), f(vp)))).bounded(p.bound)])
 }
 
 /// 🧱 Strut stress limit σ_Rd,max for the strut kind: `free` (no transverse tension, f_cd) or `cracked` (0.6 ν' f_cd, NDP).
-pub fn strut_limit(annex: AnnexChoice, fck: f64, kind: &str) -> f64 {
-    let fcd = f_cd(annex, fck, false);
+pub fn strut_limit(annex: AnnexChoice, fck: f64, kind: &str, accidental: bool) -> f64 {
+    let fcd = f_cd(annex, fck, accidental);
     let nu = 1.0 - fck / 250.0;
     if kind == "cracked" { ndp(annex, "ndp.en1992.strut-cracked") * nu * fcd } else { fcd }
 }
 
 pub fn st01(c: &Case) -> R {
     let fck = c.pos("fck")?;
-    let lim = strut_limit(c.annex, fck, c.so("kind", "free"));
-    let mut v = vec![Outcome::mpa("sigma_rd_max", "Strut capacity σ_Rd,max", "Druckstrebentragfähigkeit σ_Rd,max", lim, c.so("kind", "free").to_string())];
+    let lim = strut_limit(c.annex, fck, c.so("kind", "free"), c.is_accidental());
+    let mut v = vec![Outcome::mpa("sigma_rd_max", "Strut capacity σ_Rd,max", "Druckstrebentragfähigkeit σ_Rd,max", lim, if c.so("kind", "free") == "cracked" { Steps::new("strut with transverse tension (cracked)", "Druckstrebe mit Querzug (gerissen)") } else { Steps::new("strut without transverse tension", "Druckstrebe ohne Querzug") })];
+    c.begun(&["strut_force", "b", "w"], &[]);
     if let (Some(f_c), Some(b), Some(w)) = (c.opt("strut_force"), c.opt("b"), c.opt("w")) { v.push(Outcome::stress("util", "Strut utilisation", "Druckstrebenausnutzung", f_c / (b * w), lim, "σ_c = F_c/(b w)".into())); }
     Ok(v)
 }
 
 pub fn st02(c: &Case) -> R {
     let ftd = c.pos("f_td")?;
-    let req = ftd / f_yd(c.annex, c.o("fyk", 500.0), false);
+    let req = ftd / f_yd(c.annex, c.o("fyk", 500.0), c.is_accidental());
     let mut v = vec![Outcome::mm2("as_tie", "Required tie reinforcement", "Erforderliche Zugstrebenbewehrung", req, "F_td/f_yd".into())];
-    if let Some(p) = c.opt("as_provided") { v.push(Outcome::area("util", "Tie utilisation", "Zugstrebenausnutzung", req, p, "A_s,req ≤ A_s,prov".into())); }
+    if let Some(p) = c.opt("as_provided") { v.push(Outcome::area("util", "Tie utilisation", "Zugstrebenausnutzung", req, p, Steps::new("A_s,req ≤ A_s,prov", "A_s,erf ≤ A_s,vorh"))); }
     Ok(v)
 }
 
 pub fn st03(c: &Case) -> R {
     let fck = c.pos("fck")?;
-    let fcd = f_cd(c.annex, fck, false);
+    let fcd = f_cd(c.annex, fck, c.is_accidental());
     let nu = 1.0 - fck / 250.0;
     let (sym, name) = match c.so("node", "CCC") { "CCT" => ("ndp.en1992.node-k2", "CCT"), "CTT" => ("ndp.en1992.node-k3", "CTT"), _ => ("ndp.en1992.node-k1", "CCC") };
     let conf = c.o("confinement", 1.0).clamp(1.0, 3.0);
     let lim = c.ndp(sym) * nu * fcd * conf;
-    let mut v = vec![Outcome::mpa("sigma_rd_max", &format!("Node capacity {name}"), &format!("Knotentragfähigkeit {name}"), lim, format!("k = {}", f(c.ndp(sym))))];
+    let mut v = vec![Outcome::mpa("sigma_rd_max", &format!("Node capacity {name}"), &format!("Knotentragfähigkeit {name}"), lim, bilingual(|f, _| format!("k = {}", f(c.ndp(sym)))))];
     if let Some(s) = c.opt("sigma_c") { v.push(Outcome::stress("util", "Nodal stress utilisation", "Knotenspannungsausnutzung", s, lim, "σ_c ≤ σ_Rd,max".into())); }
     Ok(v)
 }
 
-/// 🧮 Statically determinate (or least-squares) plane truss: member axial forces, tension positive.
+/// 🧮 Statically determinate (or least-squares) plane truss: member axial forces, tension positive; `None` when the lists do not fit together, a member joins no two nodes, or the truss is not determinate.
 pub fn solve_truss(x: &[f64], y: &[f64], mi: &[usize], mj: &[usize], fx: &[f64], fy: &[f64], sup: &[(usize, usize)]) -> Option<Vec<f64>> {
     let (n, m, r) = (x.len(), mi.len(), sup.len());
-    if 2 * n != m + r { return None; }
+    if n > model_range::TRUSS_NODE.1 as usize + 1 || 2 * n != m + r || [y.len(), fx.len(), fy.len()] != [n; 3] || mj.len() != m || mi.iter().chain(mj).any(|k| *k >= n) || sup.iter().any(|(node, dof)| *node >= n || *dof > 1) { return None; }
     let mut a = vec![vec![0.0; m + r]; 2 * n];
     for k in 0..m {
         let (i, j) = (mi[k], mj[k]);
         let (dx, dy) = (x[j] - x[i], y[j] - y[i]);
         let l = (dx * dx + dy * dy).sqrt();
+        if !(l > 0.0) { return None; }
         a[2 * i][k] += dx / l;
         a[2 * i + 1][k] += dy / l;
         a[2 * j][k] -= dx / l;
@@ -495,20 +642,21 @@ pub fn solve_truss(x: &[f64], y: &[f64], mi: &[usize], mj: &[usize], fx: &[f64],
 pub fn st04(c: &Case) -> R {
     let (x, y, mi, mj) = (c.l("node_x")?, c.l("node_y")?, c.l("member_i")?, c.l("member_j")?);
     let zero = vec![0.0; x.len()];
-    let fxv = c.l("load_x").map(|v| v.to_vec()).unwrap_or(zero.clone());
-    let fyv = c.l("load_y").map(|v| v.to_vec()).unwrap_or(zero);
+    let fxv = c.lo("load_x", zero.clone());
+    let fyv = c.lo("load_y", zero);
     let sn = c.l("support_node")?;
     let sd = c.l("support_dof")?;
-    let sup: Vec<(usize, usize)> = sn.iter().zip(sd.iter()).map(|(a, b)| (*a as usize, *b as usize)).collect();
-    let mi: Vec<usize> = mi.iter().map(|v| *v as usize).collect();
-    let mj: Vec<usize> = mj.iter().map(|v| *v as usize).collect();
-    let forces = solve_truss(x, y, &mi, &mj, &fxv, &fyv, &sup).ok_or("truss is not statically determinate or unstable")?;
+    let sup: Vec<(usize, usize)> = sn.iter().zip(sd.iter()).map(|(a, b)| Ok((whole("support_node", *a, model_range::TRUSS_NODE)?, whole("support_dof", *b, model_range::TRUSS_DOF)?))).collect::<Result<_, Refusal>>()?;
+    let nodes = |key: &str, entered: &[f64]| entered.iter().map(|v| whole(key, *v, model_range::TRUSS_NODE)).collect::<Result<Vec<usize>, Refusal>>();
+    let mi = nodes("member_i", mi)?;
+    let mj = nodes("member_j", mj)?;
+    let forces = solve_truss(x, y, &mi, &mj, &fxv, &fyv, &sup).ok_or_else(|| Refusal::new("input.truss", &["member_i", "member_j", "support_node", "support_dof"], "The truss is unstable or not statically determinate", "Das Fachwerk ist instabil oder nicht statisch bestimmt"))?;
     let fyd = f_yd(c.annex, c.o("fyk", 500.0), false);
     let mut out = Vec::new();
     for (k, fv) in forces.iter().enumerate() {
-        let (i, j) = (mi[k] as usize, mj[k] as usize);
+        let (i, j) = (mi[k], mj[k]);
         let theta = ((y[j] - y[i]).abs()).atan2((x[j] - x[i]).abs()).to_degrees();
-        out.push(Outcome::n(&format!("force_{k}"), &format!("Member {k} axial force"), &format!("Stab {k} Normalkraft"), *fv, if *fv >= 0.0 { format!("tie, θ = {}°", f(theta)) } else { format!("strut, θ = {}°", f(theta)) }));
+        out.push(Outcome::n(&format!("force_{k}"), &format!("Member {k} axial force"), &format!("Stab {k} Normalkraft"), *fv, if *fv >= 0.0 { Steps::new(format!("tie, θ = {}°", f(theta)), format!("Zugstab, θ = {}°", f_de(theta))) } else { Steps::new(format!("strut, θ = {}°", f(theta)), format!("Druckstab, θ = {}°", f_de(theta))) }));
         if *fv > 0.0 { out.push(Outcome::mm2(&format!("as_{k}"), &format!("Tie {k} required area"), &format!("Zugstrebe {k} erforderliche Fläche"), fv / fyd, "F/f_yd".into())); }
     }
     Ok(out)
@@ -518,12 +666,14 @@ pub fn pa01(c: &Case) -> R {
     let (fck, a0, a1) = (c.pos("fck")?, c.pos("ac0")?, c.pos("ac1")?);
     let fcd = f_cd(c.annex, fck, false);
     let frdu = (a0 * fcd * (a1 / a0).sqrt()).min(3.0 * fcd * a0);
-    let mut v = vec![Outcome::n("f_rdu", "Bearing resistance F_Rdu", "Teilflächentragfähigkeit F_Rdu", frdu, format!("A_c1/A_c0 = {}", f(a1 / a0)))];
+    let mut v = vec![Outcome::n("f_rdu", "Bearing resistance F_Rdu", "Teilflächentragfähigkeit F_Rdu", frdu, Steps::new(format!("A_c1/A_c0 = {}, A_c1 as entered: similar to A_c0, with the same centre, inside the concrete, without overlap with neighbouring areas (6.7(3))", f(a1 / a0)), format!("A_c1/A_c0 = {}, A_c1 wie eingegeben: ähnlich zu A_c0, mit gleichem Schwerpunkt, innerhalb des Betons, ohne Überschneidung mit Nachbarflächen (6.7(3))", f_de(a1 / a0))))];
     if let Some(fed) = c.opt("f_ed") { v.push(Outcome::force("util", "Bearing utilisation", "Teilflächenausnutzung", fed, frdu, "F_Ed ≤ F_Rdu".into())); }
+    c.begun(&["a"], &["f_ed", "h"]);
     if let (Some(fed), Some(a), Some(h)) = (c.opt("f_ed"), c.opt("a"), c.opt("h")) {
+        plate_within("a", a, "h", h)?;
         let k = if c.o("full_discontinuity", 0.0) > 0.0 { 0.7 } else { 1.0 };
         let t = 0.25 * (1.0 - k * a / h) * fed;
-        v.push(Outcome::n("t_split", "Splitting tension T", "Spaltzugkraft T", t, "0.25 (1 − k a/h) F".into()));
+        v.push(Outcome::n("t_split", "Splitting tension T", "Spaltzugkraft T", t, Steps::new("0.25 (1 − k a/h) F", "0,25 (1 − k a/h) F")));
         v.push(Outcome::mm2("as_split", "Splitting reinforcement", "Spaltzugbewehrung", t / f_yd(c.annex, c.o("fyk", 500.0), false), "T/f_yd".into()));
     }
     Ok(v)
@@ -533,14 +683,14 @@ pub fn pa01(c: &Case) -> R {
 pub const ENTRIES: &[Entry] = &[
     entry_of("P-01", "DIN EN 1992-1-1", "6.4.2", "Basic control perimeters", "Rundschnitte", &["c1", "c2", "d", "position", "e1", "e2", "circular", "capital_l", "opening_w", "opening_a", "opening_clear"], &["ndp.en1992.punch-k-out"], p01),
     entry_of("P-02", "DIN EN 1992-1-1", "6.4.3", "Load increase factor beta", "Lasterhöhungsfaktor beta", &["c1", "c2", "d", "position", "beta_computed", "m_ed", "v_ed", "e_par", "u1_reduced"], &["ndp.en1992.beta-interior", "ndp.en1992.beta-edge", "ndp.en1992.beta-corner", "ndp.en1992.beta-wall-end"], p02),
-    entry_of("P-03", "DIN EN 1992-1-1", "6.4.4", "Punching without shear reinforcement", "Durchstanzen ohne Durchstanzbewehrung", &["fck", "d", "v_ed", "c1", "c2", "position", "rho_ly", "rho_lz", "sigma_cp", "delta_v", "a"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.punch-vrdmax-factor", "ndp.en1992.beta-interior", "ndp.en1992.beta-edge", "ndp.en1992.beta-corner", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p03),
-    entry_of("P-04", "DIN EN 1992-1-1", "6.4.5", "Punching shear reinforcement", "Durchstanzbewehrung", &["fck", "d", "v_ed", "c1", "c2", "position", "rho_ly", "rho_lz", "fyk", "sr", "st", "asw", "alpha_deg"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.gamma-s", "ndp.en1992.punch-vrdmax-factor", "ndp.en1992.punch-k-out", "ndp.en1992.beta-interior", "ndp.en1992.beta-edge", "ndp.en1992.beta-corner", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p04),
-    entry_of("P-05", "DIN EN 1992-1-1", "6.4.5(4)", "Shear studs with approval", "Dübelleiste mit Zulassung", &["fck", "d", "v_ed", "c1", "rho_ly", "rho_lz", "approval"], &["ndp.en1992.punch-vrdmax-factor", "ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.beta-interior", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p05),
-    entry_of("P-06", "DIN EN 1992-1-1", "6.4.4(2)", "Punching of foundations", "Durchstanzen von Fundamenten", &["fck", "d", "v_ed", "c1", "c2", "rho_ly", "rho_lz", "sigma_gd", "beta"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p06),
-    entry_of("P-07", "DIN EN 1992-1-1", "6.4.4", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", &["fck", "d", "v_ed", "c1", "rho_ly", "rho_lz", "sigma_cp", "p_force", "tendon_angle"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.beta-interior", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p07),
-    entry_of("ST-01", "DIN EN 1992-1-1", "6.5.2", "Concrete strut capacity", "Druckstreben", &["fck", "kind", "strut_force", "b", "w"], &["ndp.en1992.strut-cracked", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], st01),
-    entry_of("ST-02", "DIN EN 1992-1-1", "6.5.3", "Ties", "Zugstreben", &["f_td", "fyk", "as_provided"], &["ndp.en1992.gamma-s"], st02),
-    entry_of("ST-03", "DIN EN 1992-1-1", "6.5.4", "Nodes", "Knoten", &["fck", "node", "confinement", "sigma_c"], &["ndp.en1992.node-k1", "ndp.en1992.node-k2", "ndp.en1992.node-k3", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], st03),
+    entry_of("P-03", "DIN EN 1992-1-1", "6.4.4", "Punching without shear reinforcement", "Durchstanzen ohne Durchstanzbewehrung", &["fck", "d", "v_ed", "c1", "c2", "position", "rho_ly", "rho_lz", "sigma_cp", "delta_v", "a", "circular"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.punch-vrdmax-factor", "ndp.en1992.beta-interior", "ndp.en1992.beta-edge", "ndp.en1992.beta-corner", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p03),
+    entry_of("P-04", "DIN EN 1992-1-1", "6.4.5", "Punching shear reinforcement", "Durchstanzbewehrung", &["fck", "d", "v_ed", "c1", "c2", "position", "rho_ly", "rho_lz", "fyk", "sr", "st", "asw", "alpha_deg", "circular", "sigma_cp"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.gamma-s", "ndp.en1992.punch-vrdmax-factor", "ndp.en1992.punch-k-out", "ndp.en1992.beta-interior", "ndp.en1992.beta-edge", "ndp.en1992.beta-corner", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p04),
+    entry_of("P-05", "DIN EN 1992-1-1", "6.4.5(4)", "Shear studs with approval", "Dübelleiste mit Zulassung", &["fck", "d", "v_ed", "c1", "rho_ly", "rho_lz", "approval", "c2", "circular", "position", "sigma_cp"], &["ndp.en1992.punch-vrdmax-factor", "ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.beta-interior", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p05),
+    entry_of("P-06", "DIN EN 1992-1-1", "6.4.4(2)", "Punching of foundations", "Durchstanzen von Fundamenten", &["fck", "d", "v_ed", "c1", "c2", "footing_c1", "footing_c2", "rho_ly", "rho_lz", "sigma_gd", "beta"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p06),
+    entry_of("P-07", "DIN EN 1992-1-1", "6.4.4", "Prestressed flat slab punching", "Durchstanzen vorgespannte Flachdecke", &["fck", "d", "v_ed", "c1", "rho_ly", "rho_lz", "sigma_cp", "p_force", "tendon_angle", "c2", "circular", "position"], &["ndp.en1992.crd-c-punch", "ndp.en1992.k1-punch", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.beta-interior", "ndp.en1992.vmin-shear", "ndp.en1992.vmin-shear-d800"], p07),
+    entry_of("ST-01", "DIN EN 1992-1-1", "6.5.2", "Concrete strut capacity", "Druckstreben", &["fck", "kind", "strut_force", "b", "w", "situation"], &["ndp.en1992.strut-cracked", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], st01),
+    entry_of("ST-02", "DIN EN 1992-1-1", "6.5.3", "Ties", "Zugstreben", &["f_td", "fyk", "as_provided", "situation"], &["ndp.en1992.gamma-s"], st02),
+    entry_of("ST-03", "DIN EN 1992-1-1", "6.5.4", "Nodes", "Knoten", &["fck", "node", "confinement", "sigma_c", "situation"], &["ndp.en1992.node-k1", "ndp.en1992.node-k2", "ndp.en1992.node-k3", "ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent"], st03),
     entry_of("ST-04", "DIN EN 1992-1-1", "6.5.1", "Strut-and-tie model solver", "Stabwerkmodell-Löser", &["node_x", "node_y", "member_i", "member_j", "load_x", "load_y", "support_node", "support_dof", "fyk"], &["ndp.en1992.gamma-s"], st04),
     entry_of("PA-01", "DIN EN 1992-1-1", "6.7", "Partially loaded areas", "Teilflächenbelastung", &["fck", "ac0", "ac1", "f_ed", "a", "h", "full_discontinuity", "fyk"], &["ndp.en1992.m-01.alpha-cc-persistent", "ndp.en1992.m-01.gamma-c-persistent", "ndp.en1992.gamma-s"], pa01),
 ];

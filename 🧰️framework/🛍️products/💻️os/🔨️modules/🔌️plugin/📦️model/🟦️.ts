@@ -35,6 +35,7 @@ import schema from "./🧬️schema/🔣️.json" with {type:"json"};
 import {readComponentModelIntentV1,componentModelLayoutV1,componentModelGenerationV1,componentModelGenerationPathV1,componentModelRequestV1,type ComponentModelIntentV1} from "./📋️contract/🟦️.ts";
 import {promoteComponentModelGenerationV1} from "./🧭️head/🟦️.ts";
 import {recordStoreContentV1} from "../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🧾️store-receipt/🟨️.mjs";
+import {artifactReceiptLocationV1} from "../../../../🦑️repo/🔨️modules/📚️library/⚡️caching/📦️artifacts/🧾️receipt-path/🟦️.ts";
 import type {captureComponentProductLeaseTaskV1} from "./🔒️lease-task/🟦️.ts";
 import {dirname,join,resolve} from "node:path";
 import {lstat,open,writeFile} from "node:fs/promises";
@@ -145,7 +146,8 @@ export function publishComponentModelEvidenceV1(token:ComponentModelPublicationV
    requireComponentSourceV1(options,options.invocation,sink.control);
    await promoteComponentModelGenerationV1(layout,generation,{leaseDirectory:scope.leaseDirectory,signal:sink.control.signal,control:sink.control});
    publishedGeneration=generation;publishedRequest=componentModelRequestV1(products,declared.intent,generation);
-   await recordStoreContentV1({workspaceRoot:options.workspace,paths:[layout.head]});
+   const publication=artifactReceiptLocationV1(options.invocation.capabilities,options.workspace,layout.head,"products");
+   await recordStoreContentV1({workspaceRoot:publication.workspace,paths:[publication.path]});
    await options.storage.recheck();
   }))));
   scope.retainedBytes-=json.length+pack.length+(emission.actorImage?.length??0);

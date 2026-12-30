@@ -1,0 +1,5 @@
+{
+  "selected": ["norm-energy", "norm-eurocode", "norm-eurocode-ground", "norm-eurocode-materials", "norm-eurocode-structural", "norm-product-data"],
+  "unrelated": "fixture-stale",
+  "unrelatedRoot": "🌎️hub/🧩️compositions/📐️fixture/🧩️component"
+}

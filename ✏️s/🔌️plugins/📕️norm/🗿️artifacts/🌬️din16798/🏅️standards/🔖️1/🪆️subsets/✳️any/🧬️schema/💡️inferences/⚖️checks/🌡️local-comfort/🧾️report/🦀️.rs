@@ -1,16 +1,18 @@
 //! 🧾️ Report Table NA.4 temperature differences, surface temperature and radiant asymmetry.
 
 use semio_s_artifact_norm_din16798_model::ZoneDocument;
-use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId};
+use semio_s_plugin_norm_compliance::{AnnexChoice, CheckResult, CheckStatus, ClauseId, record_ndp_reads};
 
 use super::local_comfort::{LocalComfortOutcome, german_local_comfort_design};
 use super::{ComfortCategory, ComfortModel, german_category_ii_room, loc, zone_subject};
 
 /// 🌡️ Assess each local criterion independently from evidence from the occupied zone.
 pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
-    let limits = german_local_comfort_design(ComfortCategory::II).expect("Table NA.4 Category II");
+    let (limits, reads) = record_ndp_reads(|| german_local_comfort_design(ComfortCategory::II));
+    let limits = limits.expect("Table NA.4 Category II");
+    let cited = |criterion: &str| reads.iter().copied().filter(|id| id.contains(criterion) && !id.ends_with("-discomfort")).collect::<Vec<_>>();
     let suitable = german_category_ii_room(zone)
-        && ComfortModel::parse(&zone.comfort_model) == ComfortModel::FixedHvac;
+        && ComfortModel::parse(&zone.comfort_model).is_fixed_hvac();
     let evidence = zone.local_thermal_comfort.as_ref().filter(|e| suitable && !e.occupied_zone_basis.trim().is_empty());
     let head = evidence.and_then(|e| e.head_air_temperature_c);
     let ankle = evidence.and_then(|e| e.ankle_air_temperature_c);
@@ -41,18 +43,18 @@ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
     let (status, explanation) = explanations(
         limits.vertical(head, ankle),
         format!("Head-to-ankle increase at 1.1 and 0.1 m is {vertical} K. Maximum {vertical_limit} K."),
-        format!("Temperaturzunahme zwischen 0,1 m und 1,1 m Höhe beträgt {vertical} K. Höchstens {vertical_limit} K."),
+        format!("Temperaturzunahme zwischen 0,1 m und 1,1 m Höhe beträgt {} K. Höchstens {} K.", semio_s_plugin_norm_compliance::german_number(vertical), semio_s_plugin_norm_compliance::german_number(vertical_limit)),
     );
-    out.push(design("vertical", "headAirTemperatureC", "Head–ankle air-temperature difference", "Lufttemperaturdifferenz Kopf–Fußgelenk").status(status).explanation(explanation).build());
+    out.push(design("vertical", "headAirTemperatureC", "Head–ankle air-temperature difference", "Lufttemperaturdifferenz Kopf–Fußgelenk").status(status).explanation(explanation).build().citing(&cited(".vertical-")));
 
     let [minimum, maximum] = limits.floor_range_c;
     let temperature = floor.unwrap_or_default();
     let (status, explanation) = explanations(
         limits.floor(floor),
         format!("Floor surface is {temperature} °C. Range {minimum}–{maximum} °C."),
-        format!("Fußbodenoberfläche hat {temperature} °C. Bereich {minimum}–{maximum} °C."),
+        format!("Fußbodenoberfläche hat {} °C. Bereich {}–{} °C.", semio_s_plugin_norm_compliance::german_number(temperature), semio_s_plugin_norm_compliance::german_number(minimum), semio_s_plugin_norm_compliance::german_number(maximum)),
     );
-    out.push(design("floor", "floorSurfaceTemperatureC", "Floor surface temperature", "Fußbodenoberflächentemperatur").status(status).explanation(explanation).build());
+    out.push(design("floor", "floorSurfaceTemperatureC", "Floor surface temperature", "Fußbodenoberflächentemperatur").status(status).explanation(explanation).build().citing(&cited(".floor-")));
 
     let names = [
         ("warm-ceiling", "warmCeilingAsymmetryK", "Warm ceiling radiant asymmetry", "Strahlungsasymmetrie bei warmer Decke"),
@@ -67,8 +69,8 @@ pub(super) fn extend(zone: &ZoneDocument, out: &mut Vec<CheckResult>) {
         let (status, explanation) = explanations(
             outcome,
             format!("Radiant temperature asymmetry {value} K. Required below {limit} K."),
-            format!("Asymmetrie der Strahlungstemperatur {value} K. Muss unter {limit} K liegen."),
+            format!("Asymmetrie der Strahlungstemperatur {} K. Muss unter {} K liegen.", semio_s_plugin_norm_compliance::german_number(value), semio_s_plugin_norm_compliance::german_number(limit)),
         );
-        out.push(design(id, field, en, de).status(status).explanation(explanation).build());
+        out.push(design(id, field, en, de).status(status).explanation(explanation).build().citing(&cited(&format!(".radiant-{id}-"))));
     }
 }

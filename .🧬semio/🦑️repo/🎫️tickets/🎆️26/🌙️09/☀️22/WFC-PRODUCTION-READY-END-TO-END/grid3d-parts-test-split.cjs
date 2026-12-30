@@ -1,0 +1,17 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const root='✏️s/🔌️plugins/🀄️wfc/🗿️artifacts/🧱️grid3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor';
+const tests=path.join(root,'🎭️modes/✏️edit/🛠️tools/🪣️fill/🧪️tests/🔬️unit/🦀️.rs');
+const target=path.join(path.dirname(tests),'📮️parts.rs');
+const manifest=path.join(root,'📦️packages/🦀️rust/Cargo.toml');
+const source=fs.readFileSync(tests,'utf8'),cargo=fs.readFileSync(manifest,'utf8');
+const start=source.indexOf('#[test]\nfn the_fill_wire_admits_the_authored_sextets()');
+const end=source.indexOf('#[test]\nfn a_tick_gathers_at_most_the_burst_of_the_grid()',start);
+if(start<0||end<0||fs.existsSync(target)||cargo.includes('name = "grid3d-fill-parts"'))throw Error('Test split source drift');
+const old=source.slice(start,end),imports='use semio_s_artifact_wfc_grid3d_editor::editor::grid3d::{modes::edit::tools::fill::*,GRID3D_RETAINED_OUTPUT_BYTES};\n\n';
+const moved=old.replaceAll('crate::editor::grid3d::GRID3D_RETAINED_OUTPUT_BYTES','GRID3D_RETAINED_OUTPUT_BYTES');
+if((old.match(/crate::editor::grid3d::GRID3D_RETAINED_OUTPUT_BYTES/g)||[]).length!==2||fs.readFileSync(tests,'utf8')!==source||fs.readFileSync(manifest,'utf8')!==cargo)throw Error('Concurrent test source drift');
+const declaration='\n[[test]]\nname = "grid3d-fill-parts"\npath = "../../🎭️modes/✏️edit/🛠️tools/🪣️fill/🧪️tests/🔬️unit/📮️parts.rs"\n';
+fs.writeFileSync(target,imports+moved);
+fs.writeFileSync(tests,source.slice(0,start)+source.slice(end));
+fs.writeFileSync(manifest,cargo+declaration);

@@ -17,7 +17,7 @@ fn strip(pose: &super::layout::Pose, x0: f64, x1: f64, y: f64, z: f64) -> Vec<Ve
 }
 
 /// 🚆 Derailment rows: the track strip of the loaded length and the line load of the design situation beside it at the entered offset from the track axis.
-pub fn derailments(ctx: &Ctx, out: &mut Out) {
+pub fn derailments(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.bridge;
     for (index, row) in d.rail_derailments.iter().enumerate() {
@@ -31,7 +31,7 @@ pub fn derailments(ctx: &Ctx, out: &mut Out) {
         let name = bi(|de| format!("{} {}", if de { "Entgleisung" } else { "Derailment" }, row.id));
         let detail = bi(|de| format!("{} {}, q = {} kN/m, L = {} m, {} {} m", if de { "Situation" } else { "situation" }, row.situation.to_uppercase(), num(row.assumed_line_load / 1000.0, 1, de), num(row.loaded_length, 1, de), if de { "Abstand" } else { "offset" }, num(row.offset, 2, de)));
         out.push(
-            Spec::new(EntityKind::Load, row.id.clone(), "railDerailments", Geometry::Load(LoadGlyph::Line { path: polyline(&ends), direction: mul(&Vec3::Z, -1.0), profile: LoadProfile::Uniform { value: force(row.assumed_line_load) }, case: case(&row.id, LoadKind::Accidental) }), load(LoadKind::Accidental), name.clone(), LAYER_RAIL_DERAILMENTS)
+            Spec::new(EntityKind::Load, row.id.clone(), "railDerailments", Geometry::Load(LoadGlyph::Line { path: polyline(&ends), direction: mul(&Vec3::Z, -1.0), profile: LoadProfile::Uniform { value: Quantity::new(QuantityKind::ForcePerLength, row.assumed_line_load) }, case: case(&row.id, LoadKind::Accidental) }), load(LoadKind::Accidental), name.clone(), LAYER_RAIL_DERAILMENTS)
                 .bound(bound.clone())
                 .detail(detail.clone())
                 .handles(grips.clone()),
@@ -52,7 +52,7 @@ pub fn derailments(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 🛤️ Rail load group rows: the four LM71 axles of the group, the distributed load beside them, the longitudinal force at the front axle and the lateral force across the track, each with the assumed group action.
-pub fn load_groups(ctx: &Ctx, out: &mut Out) {
+pub fn load_groups(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.bridge;
     for (index, row) in d.rail_load_groups.iter().enumerate() {
@@ -92,7 +92,7 @@ pub fn load_groups(ctx: &Ctx, out: &mut Out) {
         }
         let udl = [pose.at(end + 2.0, mid, LOAD_HEIGHT), pose.at(end + 2.0 + UDL_LENGTH, mid, LOAD_HEIGHT)];
         out.push(
-            Spec::new(EntityKind::Load, format!("{}:udl", row.id), "railLoadGroups", Geometry::Load(LoadGlyph::Line { path: polyline(&udl), direction: mul(&Vec3::Z, -1.0), profile: LoadProfile::Uniform { value: force(row.assumed_udl) }, case: case(&row.id, LoadKind::Variable) }), load(LoadKind::Variable), name, LAYER_RAIL_GROUPS)
+            Spec::new(EntityKind::Load, format!("{}:udl", row.id), "railLoadGroups", Geometry::Load(LoadGlyph::Line { path: polyline(&udl), direction: mul(&Vec3::Z, -1.0), profile: LoadProfile::Uniform { value: Quantity::new(QuantityKind::ForcePerLength, row.assumed_udl) }, case: case(&row.id, LoadKind::Variable) }), load(LoadKind::Variable), name, LAYER_RAIL_GROUPS)
                 .bound(bound.clone())
                 .detail(detail)
                 .handles(grips),
@@ -103,7 +103,7 @@ pub fn load_groups(ctx: &Ctx, out: &mut Out) {
 }
 
 /// 💥 Dust explosion rows: the compartment as a cube of the volume V, the vent square of the vent area A_v on its roof and the reduced explosion pressure p_red as an explosion glyph at its centre.
-pub fn dust_explosions(ctx: &Ctx, out: &mut Out) {
+pub fn dust_explosions(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout) = (ctx.input.document, ctx.layout);
     let pose = &layout.silo;
     for (index, row) in d.dust_explosions.iter().enumerate() {

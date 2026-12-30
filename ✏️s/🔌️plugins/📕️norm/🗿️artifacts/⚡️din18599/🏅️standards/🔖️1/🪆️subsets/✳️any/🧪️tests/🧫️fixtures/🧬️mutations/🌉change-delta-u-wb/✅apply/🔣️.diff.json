@@ -6,9 +6,11 @@
   "netFloorAreaM2": null,
   "heatedVolumeM3": null,
   "gegQpFactor": null,
-  "deltaUWbWM2k": 0.05,
+  "deltaUWbWM2k": 0.15,
   "thermalBridgeCorrection": null,
+  "airTreatmentEvidence": null,
   "automationClass": null,
+  "constructionState": null,
   "zones": null,
   "elements": null,
   "heating": null,
@@ -17,6 +19,5 @@
   "cooling": null,
   "lighting": null,
   "renewables": null,
-  "climate": null,
-  "airTreatmentEvidence": null
+  "climate": null
 }

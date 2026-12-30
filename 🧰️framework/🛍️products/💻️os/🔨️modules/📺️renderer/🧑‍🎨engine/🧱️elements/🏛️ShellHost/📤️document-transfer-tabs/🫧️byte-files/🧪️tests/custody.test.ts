@@ -4,6 +4,8 @@ import { browserBlobStore, BLOB_DATABASE_NAME } from "../../../../../../../🏪�
 import { IndexedDbDouble } from "../../../../../../../🏪️store/👷️worker/🧱️blob-cache/🧪️tests/🗄️indexeddb-double/🟦️.ts";
 import { createBrowserStoreV1, memoryRecordStoreV1 } from "../../../../../../../🏪️store/🌐️browser-store/🟦️.ts";
 import { browserLibraryV1 } from "../../../../../../../🏪️store/🌐️browser-store/📚️library/🟦️.ts";
+import { withBrowserCustodyV1, browserCustodyHolderV1 } from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🟦️.ts";
+import { withActiveBrowserCustodyV1 } from "../../../../../../../🏪️store/🌐️browser-store/🔒️custody/🧱️active/🟦️.ts";
 import { keepBrowserImagesV1 } from "../../../../../../../🏪️store/🌐️browser-store/🫧️images/🟦️.ts";
 import { storedReferenceLine } from "../../../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
 import { BYTE_CONTENT_TREE } from "../../../../../../../🏪️store/📦️blob/🌳️closure/🧱️bytes/🟦️.ts";
@@ -13,6 +15,7 @@ import fixture from "../../../../../../../../../../🔨️modules/📡️replica
 import { archiveByteFileRootsV1, restoreArchiveByteFilesV1 } from "../🟦️.ts";
 import batchCase from "./archive-batch.json" with { type: "json" };
 
+const locks = { request: async (name: string, _options: unknown, run: (lock: unknown) => Promise<unknown>) => run({ name, mode: "exclusive" }) } as unknown as Pick<LockManager, "request">;
 const row = fixture.files.find(file => file.name === "three chunks")!;
 const bytes = Uint8Array.from({ length: row.byteSize }, (_, i) => (i + row.seed + Math.floor(i / 65536) * 7) % 251);
 const signal = () => new AbortController().signal;
@@ -103,21 +106,24 @@ test("the browser library persists, duplicates and purges the exact restored mes
   const restored = await restoreArchiveByteFilesV1(blobs, "temporary", running, port => opened.restore(roots, BYTE_CONTENT_TREE, port, running));
   const store = await createBrowserStoreV1(memoryRecordStoreV1());
   const ids = ["source", "duplicate"];
-  const library = browserLibraryV1(store, blobs, () => ids.shift()!);
+  const library = browserLibraryV1(store, blobs, () => ids.shift()!, locks);
   const id = await library.create("Mesh document", "s.block.3d");
   const source = { holder: restored.holder, hashes: restored.value.contentHashes };
-  const references = await keepBrowserImagesV1(blobs, id, [storedReferenceLine([reference])!], running, undefined, source);
-  expect(await store.write(id, Uint8Array.of(1), null, { references })).toMatchObject({ ok: true });
+  const references = await withActiveBrowserCustodyV1(store, locks, id, async ({custody}) => {
+    const held = await keepBrowserImagesV1(blobs, id, [storedReferenceLine([reference])!], running, undefined, source, undefined, custody);
+    expect(await store.write(id, Uint8Array.of(1), null, { references: held, custody })).toMatchObject({ ok: true });
+    return held;
+  });
   await restored.release();
   expect(await store.references(id)).toEqual([...source.hashes].sort());
-  expect(await blobs.holders()).toEqual(["browser:source"]);
+  expect(await blobs.holders()).toEqual([browserCustodyHolderV1("source",1)]);
 
   const copy = await library.duplicate(id, "Mesh document copy");
   expect(await store.references(copy)).toEqual(references);
   expect(await library.file(copy)).toEqual(await library.file(id, { archive: Uint8Array.of(1), schema: "s.block.3d", name: "Mesh document copy", references }));
   await library.remove(id);
   await library.purge(id);
-  expect(await blobs.holders()).toEqual(["browser:duplicate"]);
+  expect(await blobs.holders()).toEqual([browserCustodyHolderV1("duplicate",1)]);
   for (const hash of references) expect((await blobs.get(hash))?.pinned).toBe(true);
   await library.remove(copy);
   await library.purge(copy);
@@ -136,16 +142,16 @@ test("interrupted archive custody keeps its source and can resume before cache e
   const lines = [storedReferenceLine([reference])!];
   const abort = new AbortController();
   let batches = 0;
-  await expect(keepBrowserImagesV1({ ...store, async hold(...args) {
+  await expect(withBrowserCustodyV1(locks, "example", permit => keepBrowserImagesV1({ ...store, async hold(...args) {
     const missing = await store.hold(...args);
     batches += 1;
     if (batches === batchCase.cancelAfterCustodyBatches) abort.abort();
     return missing;
-  } }, "example", lines, abort.signal, undefined, source)).rejects.toThrow();
-  expect(await store.holders()).toEqual(["browser:example", "temporary"]);
-  await keepBrowserImagesV1(store, "example", lines, signal(), undefined, source);
+  } }, "example", lines, abort.signal, undefined, source, undefined, {generation:1,permit}))).rejects.toThrow();
+  expect(await store.holders()).toEqual([browserCustodyHolderV1("example",1), "temporary"]);
+  await withBrowserCustodyV1(locks, "example", permit => keepBrowserImagesV1(store, "example", lines, signal(), undefined, source, undefined, {generation:1,permit}));
   await restored.release();
   const reopened = browserBlobStore({ factory: db.factory, budget: 0 });
-  expect(await reopened.holders()).toEqual(["browser:example"]);
+  expect(await reopened.holders()).toEqual([browserCustodyHolderV1("example",1)]);
   for (const [hash, content] of blobs) expect((await reopened.get(hash))?.bytes).toEqual(content);
 });

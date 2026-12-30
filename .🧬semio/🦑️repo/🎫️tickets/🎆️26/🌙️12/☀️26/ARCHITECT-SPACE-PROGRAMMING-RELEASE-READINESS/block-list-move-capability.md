@@ -1,0 +1,15 @@
+# Block-list step movement capability
+
+The schema-owned command vocabulary now names `moveStep` in JSON, TypeScript and Rust. An absent, empty, block-only or rename-only command list does not authorize step movement; only a list containing `moveStep` does. The browser host gates step menu actions, keyboard dispatch, handle and surface drag initiation, and final dispatch. The native wgpu host omits the step handle/surface grip, refuses start, and rechecks the capability before transfer completion. Block movement retains its existing handling.
+
+Live scene audit found Forms' blueprint builder and Playbook's builder as actual authored typed BlockList producers with compatible step reorder handlers. Both now declare the capability. The local BlockList story also declares it because its reducer handles the action. Architect's current live register is rendered by table code; its window kind still names BlockList and does not declare this capability. Energy/PDF/DWG/glTF declarations do not construct a typed BlockList scene in the inspected source set; no capability was invented for them. The retained release proof capture was not changed.
+
+The shared neutral scene fixture exercises absent, empty, block-only, rename-only and enabled declarations. The schema suite compares the actual schema validator with Ajv; Rust scene decoding consumes the same fixture. React tests cover step menu, keyboard, handle and surface drag, unchanged block handles and revocation during a drag. Native tests cover handle/surface initiation and revocation. Forms/Playbook scene tests require the capability on their real projections. The local independent Zod oracle accepted all six declared fixture cases and rejected an unknown command; a structural check confirmed the JSON, TypeScript and Rust command lists match. These checks do not replace the queued browser/native tests.
+
+The governed scene schema `repo test-file` request timed out after 300 seconds waiting for infrastructure; the separate focused React test also timed out after 300 seconds waiting for infrastructure. No native compiler test has completed for this change.
+
+`repo limits` on the UI scene and wgpu Scenes sources reports zero over-limit findings (one unrelated near-limit scene-plane).
+
+The bounded `block-list-move-probe.test.ts` ran through `repo tools exec --light bun -- test`: 3 tests and 56 assertions passed against the actual React host, with Ajv and SQLite as independent oracles. It checks all six capability cases, menu and keyboard dispatch, handle and surface drag, block-handle preservation, and capability revocation during a drag. It checks the real Playbook producer and handler source and exercises an enabled Playbook-shaped scene; it does not compile or execute the Rust producer. The separate targeted repo typecheck also timed out in the capacity queue.
+
+The actual schema suite subsequently ran through the same bounded repo/Bun route: 4 tests and 67 assertions passed, including the production subset validator compared with Ajv on the capability cases. The native wgpu and Rust producer tests remain unexecuted.

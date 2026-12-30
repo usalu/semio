@@ -24,16 +24,26 @@ pub struct LaneView<'a>{pub lane:&'a SceneLaneBytes,pub digest:u64,pub segments:
 #[derive(semio_framework_value::RetireOwned)]
 pub(super) struct OwnedLane{
  instance:u32,base:u64,generation:u64,revision0:u64,revision1:u64,revision2:u64,revision3:u64,job:u64,
- lane:SceneLaneBytes,segments:Vec<LaneSegment>,position:usize,start:usize,end:usize,digest:u64,segment_digest:u64,complete:bool,
+ lane:SceneLaneBytes,segments:Vec<LaneSegment>,position:usize,start:usize,end:usize,digest:u64,segment_digest:u64,complete:bool,aligned:bool,depth:usize,row_splits_left:usize,in_string:bool,escaped:bool,row_boundary:bool,
 }
 fn revision(id:SceneIdentity)->[u64;4]{std::array::from_fn(|i|u64::from_le_bytes(id.revision[i*8..i*8+8].try_into().unwrap()))}
 fn segment_end(length: usize, start: usize) -> usize { start.saturating_add(MIN_SEGMENT_BYTES).min(length) }
 impl OwnedLane{
- pub(super) fn admit(id:SceneIdentity,job:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{
-  let count=lane.len().div_ceil(MIN_SEGMENT_BYTES);let bytes=std::mem::size_of::<Self>();
-  if id.instance==0||job==0||lane.is_empty()||lane.len()>u32::MAX as usize||count>semio_plugin::canvas2d_borrowed_page_segment_limit()||!segments.is_empty()||segments.capacity()<count||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
+ /// 🧮️ The existing fixed capacity also bounds optional row-aligned output.
+ pub(super) fn segment_capacity(length:usize)->Option<usize>{
+  if length==0||length>u32::MAX as usize{return None}let fixed=length.div_ceil(MIN_SEGMENT_BYTES);let limit=semio_plugin::canvas2d_borrowed_page_segment_limit();
+  (fixed<=limit).then_some(fixed)
+ }
+ #[cfg(test)]
+ pub(super) fn admit(id:SceneIdentity,job:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{Self::admit_mode(id,job,lane,segments,None,grant)}
+ /// 🖼️ Align complete raster-source rows when their funded segment capacity permits.
+ pub(super) fn admit_raster(id:SceneIdentity,job:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,row_count:usize,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{Self::admit_mode(id,job,lane,segments,Some(row_count),grant)}
+ fn admit_mode(id:SceneIdentity,job:u64,lane:SceneLaneBytes,segments:Vec<LaneSegment>,rows:Option<usize>,grant:RetainedCloneGrant)->Result<(Self,RetainedCloneProgress),(SceneLaneBytes,Vec<LaneSegment>)>{
+  let Some(fixed)=Self::segment_capacity(lane.len())else{return Err((lane,segments))};let bytes=std::mem::size_of::<Self>();
+  if id.instance==0||job==0||!segments.is_empty()||segments.capacity()<fixed||grant.maximum_items==0||grant.maximum_depth==0||grant.maximum_copy_bytes<bytes{return Err((lane,segments))}
+  let aligned=rows.is_some_and(|count|count>=2)&&lane.len()>SEGMENT_BYTES;
   let [revision0,revision1,revision2,revision3]=revision(id);let end=segment_end(lane.len(),0);
-  Ok((Self{instance:id.instance,base:id.base,generation:id.generation,revision0,revision1,revision2,revision3,job,lane,segments,position:0,start:0,end,digest:OFFSET,segment_digest:OFFSET,complete:false},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
+  Ok((Self{instance:id.instance,base:id.base,generation:id.generation,revision0,revision1,revision2,revision3,job,lane,segments,position:0,start:0,end,digest:OFFSET,segment_digest:OFFSET,complete:false,aligned,depth:0,row_splits_left:rows.unwrap_or(0),in_string:false,escaped:false,row_boundary:false},RetainedCloneProgress{copied_items:1,copied_bytes:bytes,..Default::default()}))
  }
  fn matches(&self,id:SceneIdentity,job:u64)->bool{let r=revision(id);id.instance!=0&&self.instance==id.instance&&self.base==id.base&&self.generation==id.generation&&[self.revision0,self.revision1,self.revision2,self.revision3]==r&&self.job==job}
  pub(super) fn ready(&self)->bool{self.complete}
@@ -74,11 +84,11 @@ impl OwnedLane{
             Ok(lookup) => usize::try_from(lookup).unwrap_or(usize::MAX),
             Err(error) => return refused(error.into()),
         };
-        let base = std::mem::size_of::<usize>() + 2 * std::mem::size_of::<u64>();
+        let base = std::mem::size_of::<usize>() + 2 * std::mem::size_of::<u64>() + if self.aligned { 2 * std::mem::size_of::<usize>() + 3 * std::mem::size_of::<bool>() } else { 0 };
         let boundary = 2 * std::mem::size_of::<usize>()
             + std::mem::size_of::<bool>() + std::mem::size_of::<LaneSegment>();
         let limit = units.saturating_sub(lookup);
-        let might_end = self.position.saturating_add(limit) >= self.end;
+        let might_end = self.aligned || self.position.saturating_add(limit) >= self.end;
         let demand = base + if might_end { boundary } else { 0 };
         if limit == 0 || grant.maximum_items == 0 || grant.maximum_depth < depth.max(1)
             || grant.maximum_copy_bytes < demand
@@ -96,9 +106,26 @@ impl OwnedLane{
         let mut ended = false;
         for &byte in page.iter().take(limit) {
             work += 1;
-            if self.position >= self.end && byte & 0xC0 != 0x80 {
+            let row_split = self.aligned && self.row_splits_left > 0 && self.row_boundary && byte == b',' && self.position > self.start
+                && self.segments.len().saturating_add(1).saturating_add(self.lane.len().saturating_sub(self.position).div_ceil(MIN_SEGMENT_BYTES)) <= self.lane.len().div_ceil(SEGMENT_BYTES);
+            if self.position >= self.end && byte & 0xC0 != 0x80 || row_split {
+                if row_split { self.row_splits_left -= 1; }
+                self.row_boundary = false;
                 ended = true;
                 break;
+            }
+            if self.aligned {
+                if self.in_string {
+                    if self.escaped { self.escaped = false; } else if byte == b'\\' { self.escaped = true; } else if byte == b'"' { self.in_string = false; }
+                } else {
+                    if self.row_boundary && !byte.is_ascii_whitespace() { self.row_boundary = false; }
+                    match byte {
+                        b'"' => self.in_string = true,
+                        b'[' | b'{' => self.depth = self.depth.saturating_add(1),
+                        b']' | b'}' => { if self.depth == 2 && byte == b']' { self.row_boundary = true; } self.depth = self.depth.saturating_sub(1); },
+                        _ => {}
+                    }
+                }
             }
             self.digest = (self.digest ^ u64::from(byte)).wrapping_mul(PRIME);
             if self.start != 0 {
@@ -151,3 +178,7 @@ mod tests{
   assert_eq!(position,view.lane.len());assert!(lane.view(identity(),10).is_none());let mut newer=identity();newer.generation+=1;assert!(!lane.rebind(newer,9,identity(),10));assert!(lane.rebind(identity(),9,newer,10));assert!(lane.view(newer,10).is_some());
  }
 }
+
+#[cfg(test)]
+#[path="🧪️row-segments.rs"]
+mod row_segments;

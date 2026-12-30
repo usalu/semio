@@ -1,0 +1,80 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/🦀️.rs
+@@ -3,6 +3,9 @@
+ use super::*;
+ use crate::report::notice;
+ use semio_framework_diagnostic::notice::Notice;
++
++#[path = "💨️ventilation/🦀️.rs"]
++mod ventilation;
+ 
+ //#region 🔖️Encoder
+ /// 📤️ Encodes one [`Model`] as an EnergyPlus 25.2 epJSON document, together with everything the
+@@ -95,6 +98,7 @@
+     encode_zones(model, &mut document);
+     encode_surfaces(model, &mut document, &zone_name_of, &construction_name_of, &mut diagnostics);
+     encode_gains(model, &mut document, &zone_name_of, &mut diagnostics);
++    ventilation::encode(model, &mut document, &mut diagnostics);
+     encode_hvac(model, &mut document, &zone_name_of, &mut diagnostics);
+     encode_shading(model, &mut document);
+     encode_outputs(model, &mut document);
+@@ -397,13 +401,6 @@
+             "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die zentrale Lüftungsauslegung zu behalten",
+         ));
+     }
+-    for ventilation in &model.mechanical_ventilations {
+-        diagnostics.push(notice(
+-            "epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &ventilation.id.0.to_string(),
+-            "has no equivalent in this EnergyPlus export. Save the Energy model as JSON to keep its ventilation settings",
+-            "hat in diesem EnergyPlus-Export keine Entsprechung. Speichern Sie das Energiemodell als JSON, um die Lüftungseinstellungen zu behalten",
+-        ));
+-    }
+     let mut unwritten = |kind: &str, names: Vec<String>| {
+         for name in names {
+             diagnostics.push(notice("epjson.entity.not-written", kind, &name, "is not written to the EnergyPlus file", "wird nicht in die EnergyPlus-Datei geschrieben"));
+--- /dev/null
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📤️export/🧵️serializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🧬️encoder/💨️ventilation/🦀️.rs
+@@ -0,0 +1,43 @@
++//! 💨️ Export of the exact daily-schedule authored ventilation subset.
++
++use super::*;
++
++pub(super) fn encode(model: &Model, document: &mut Object, diagnostics: &mut Vec<Notice>) {
++    if model.mechanical_ventilations.is_empty() { return; }
++    let vent = &model.mechanical_ventilations[0];
++    let count = model.schedules.constants.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.daily.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.weekly.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.annual.iter().filter(|s| s.id == vent.schedule_id).count()
++        + model.schedules.time_series.iter().filter(|s| s.id == vent.schedule_id).count();
++    let daily = model.schedules.daily.iter().find(|s| s.id == vent.schedule_id);
++    let supported = model.mechanical_ventilations.len() == 1 && model.zones.len() == 1 && model.zones[0].id.0 == 1
++        && vent.zone_id == model.zones[0].id && model.spaces.is_empty() && model.space_lists.is_empty() && model.airflow_network.is_none()
++        && count == 1 && daily.is_some_and(|s| matches!(s.interpolation, crate::schedule::ScheduleInterpolation::Discrete)
++            && s.limits.is_none() && s.hourly_values.iter().all(|v| v.is_finite() && (0.0..=1.0).contains(v)))
++        && vent.design_flow_m3_s.is_finite() && vent.design_flow_m3_s >= 0.0
++        && vent.fan_delta_pressure_pa.is_finite() && vent.fan_delta_pressure_pa >= 0.0
++        && vent.fan_total_efficiency.is_finite() && vent.fan_total_efficiency > 0.0 && vent.fan_total_efficiency <= 1.0;
++    if !supported {
++        for item in &model.mechanical_ventilations {
++            diagnostics.push(notice("epjson.mechanical-ventilation-unsupported", "MechanicalVentilation", &item.id.0.to_string(),
++                "cannot be represented by the supported EnergyPlus ventilation subset; save as Energy JSON",
++                "kann mit der unterstützten EnergyPlus-Lüftung nicht dargestellt werden; als Energy JSON speichern"));
++        }
++        return;
++    }
++    let name = format!("MechanicalVentilation {}", vent.id.0);
++    let zone = entity_name("Zone", model.zones[0].id, &model.zones[0].name);
++    let fields = [
++        field("zone_or_zonelist_or_space_or_spacelist_name", zone), field("schedule_name", schedule_name(vent.schedule_id)),
++        field("design_flow_rate_calculation_method", "Flow/Zone"), field("design_flow_rate", vent.design_flow_m3_s),
++        field("ventilation_type", "Exhaust"), field("fan_pressure_rise", vent.fan_delta_pressure_pa), field("fan_total_efficiency", vent.fan_total_efficiency),
++        field("constant_term_coefficient", 1.0), field("temperature_term_coefficient", 0.0), field("velocity_term_coefficient", 0.0), field("velocity_squared_term_coefficient", 0.0),
++        field("minimum_indoor_temperature", -100.0), field("maximum_indoor_temperature", 100.0), field("delta_temperature", -100.0),
++        field("minimum_outdoor_temperature", -100.0), field("maximum_outdoor_temperature", 100.0), field("maximum_wind_speed", 40.0), field("density_basis", "Outdoor"),
++    ];
++    document.insert("ZoneVentilation:DesignFlowRate", Value::Object(Object::from_iter([entry(name.clone(), fields)])));
++    diagnostics.push(notice("epjson.mechanical-ventilation-approximation", "MechanicalVentilation", &name,
++        "EnergyPlus uses exhaust ventilation and finite weather and temperature cutoffs; simulation results can differ",
++        "EnergyPlus verwendet Abluft sowie begrenzte Wetter- und Temperaturschwellen; Simulationsergebnisse können abweichen"));
++}

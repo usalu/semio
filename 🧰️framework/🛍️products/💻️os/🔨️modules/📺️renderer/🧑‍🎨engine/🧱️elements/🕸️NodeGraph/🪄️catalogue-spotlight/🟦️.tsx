@@ -1,4 +1,4 @@
-import { Surface } from "@semio-tech/ui-react";
+import { SharedBorderRow, Surface } from "@semio-tech/ui-react";
 /** 🪄️ The flow catalogue: drag payloads, items, groups and sections, ranking and scoring of suggestions, and the double-click spotlight.
  *
  * 🧱️ Child module of {@link ../🟦️.tsx | NodeGraph}, which re-exports every public name below so import specifiers stay unchanged.
@@ -8,7 +8,6 @@ import type { WireDrop } from "../🪢️wire-drop/🟦️.ts";
 import * as React from "../../⚛️react-port/🟦️.ts";
 import { useEffect, useMemo, useRef, useState } from "../../⚛️react-port/🟦️.ts";
 import {
-  borderNormalBottomClass,
   cn,
   floatingMenuItemClass,
   floatingMenuSurfaceClass,
@@ -217,14 +216,14 @@ export function FlowSpotlight({
         onDoubleClick={(event) => event.stopPropagation()}
         onWheel={(event) => event.stopPropagation()}
       >
-        <div className={cn("flex shrink-0 items-center gap-single px-single py-half", borderNormalBottomClass)}>
-          <Input
+        <SharedBorderRow data-slot="spotlight-query" edges={["bottom"]} className="shrink-0">
+          <Input data-shared-border-cell=""
             id={`flow-spotlight-${inputId}`}
             aria-label={typeToAddLabel}
             autoFocus
             value={query}
             placeholder={typeToAddLabel}
-            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs shadow-none focus-visible:ring-0"
+            className="min-w-0 flex-1 border-0 bg-transparent px-single py-half text-xs shadow-none focus-visible:ring-0"
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Escape") {
@@ -254,16 +253,16 @@ export function FlowSpotlight({
             }}
           />
           {hasMore ? (
-            <button {...sharedBorderlessBoxProps}
+            <button data-shared-border-cell=""
               type="button"
               aria-label={expanded ? collapseSuggestionsLabel : showAllSuggestionsLabel}
-              className="text-muted-foreground hover:bg-muted/40 hover:text-foreground shrink-0 px-half text-2xs"
+              className="text-muted-foreground hover:bg-muted/40 hover:text-foreground shrink-0 min-w-6 px-half pointer-coarse:min-w-11 text-2xs"
               onClick={() => setExpanded((value) => !value)}
             >
               {expanded ? "▴️" : "▾️"}
             </button>
           ) : null}
-        </div>
+        </SharedBorderRow>
         <div
           className={flowSpotlightSuggestionListScrollClass(expanded && hasMore)}
           role="listbox"

@@ -1,0 +1,159 @@
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⛓️chain-no-stall.json
+@@ -0,0 +1,11 @@
++{
++  "format": "semio.generation3d.chain-no-stall",
++  "version": 1,
++  "note": "A chain of five dependent nodes ends without any external event: the host polls pending effects this many times to attach the preview window and then answers no refresh request. Every answer and hop after that comes from the guest's own effects.",
++  "exampleId": "sphere-cut-with-torus",
++  "chain": ["slider_2", "brep_prim3d_sphere_3", "brep_bool_cut_5", "brep_measure_volume_2", "preview_3"],
++  "evaluated": ["brep_prim3d_sphere_3", "brep_bool_cut_5", "brep_measure_volume_2", "preview_3"],
++  "polls": 1,
++  "minimumAnswers": 5,
++  "minimumMeshes": 1
++}
+--- /dev/null
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⛓️chain-no-stall.test.ts
+@@ -0,0 +1,19 @@
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { expect, test } from "bun:test";
++import graphlib from "graphlib";
++import fixture from "./⛓️chain-no-stall.json";
++
++const { alg, Graph } = graphlib;
++
++const document = readFileSync(join(import.meta.dir, "../../📚️examples/🍩️sphere-cut-with-torus/🖼️assets/🍩️sphere-cut-with-torus/🗣️.dsl.semio"), "utf8");
++
++/** 🔮️ graphlib answers whether the fixture's nodes really are one dependency chain of the example document. */
++test("the chain fixture is five dependent nodes of its example", () => {
++  const graph = new Graph({ directed: true });
++  for (const [, from, to] of document.matchAll(/^\s+e\d+ ([\w-]+)@[\w-]+->([\w-]+)/gm)) graph.setEdge(from!, to!);
++  expect(alg.isAcyclic(graph)).toBe(true);
++  expect(fixture.chain).toHaveLength(5);
++  fixture.chain.slice(1).forEach((node, index) => expect(graph.successors(fixture.chain[index]!)).toContain(node));
++  for (const node of fixture.evaluated) expect(fixture.chain).toContain(node);
++});
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs
+@@ -547,3 +547,35 @@
+     scene.status_json.clone().expect("the flow window publishes a per-widget evaluation status")
+ }
+ //#endregion 🔁️ExtensionRoundTripTests
++
++/// ⚖️ LAW: a chain of dependent nodes ends without any external event. The host polls once, to attach the preview window, and then answers no refresh request whatever scope a hop asked for: the run's port, the answer commands and the guest's remaining work alone carry the chain to its end.
++#[semio_framework_async_macros::async_test]
++async fn a_dependent_chain_ends_in_the_editor_without_any_external_event() {
++    let _serial = crate::editor_domain::editor_laws::serial_execution::lock();
++    let _unlinked = crate::flow_operators::UnlinkedFlowExtensions::contributed();
++    let law: serde_json::Value = serde_json::from_str(semio_framework_test_fixtures::repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⛓️chain-no-stall.json")).expect("chain fixture");
++    let count = |key: &str| usize::try_from(law[key].as_u64().expect("chain bound")).expect("chain bound fits");
++    let mut app = app_with_registry().await;
++    let (flow_view, preview_view) = context::shell_views("procedural-chain-main", "procedural-chain-preview");
++    let switched = context::dispatch_with_view(
++        &mut app,
++        Generation3dCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: law["exampleId"].as_str().expect("chain example").to_string() }),
++        flow_view.clone(),
++    )
++    .await
++    .expect("the chain example loads");
++
++    let run = crate::brep_extension::drive_preview_run_polling(&mut app.0, &flow_view, &switched.effects, &mut crate::brep_extension::serve, count("polls"), app.1.cx()).await;
++
++    println!("[STATS] editor chain polls={} hops={} answered={} state={:?}", run.polls, run.hops, run.answered, run.state);
++    assert_eq!(run.polls, count("polls"), "{run:?}");
++    assert!(run.answered >= count("minimumAnswers"), "the chain stalled after {} answers: {run:?}", run.answered);
++    assert!(matches!(run.state.as_deref(), None | Some("complete")), "the run must not rest unfinished: {run:?}");
++    let status_json = flow_status_json(&context::render_with_view(&mut app, flow_window::GENERATION_3D_PLAY_BODY_MAIN, &flow_view).await);
++    for widget in law["evaluated"].as_array().expect("evaluated chain nodes") {
++        let widget = widget.as_str().expect("chain node");
++        assert_eq!(node_eval_status(&status_json, widget), "ok", "{widget} never evaluated: {status_json}");
++    }
++    let preview = context::render_with_view(&mut app, edit_preview::GENERATION_3D_PLAY_BODY_PREVIEW, &preview_view).await;
++    assert!(preview_mesh_count(&preview) >= count("minimumMeshes"), "the chain ended without its geometry");
++}
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs
+@@ -250,5 +250,33 @@
+     dispatch_fixture_action(&mut app.0, semio_framework_tool_run::TOOL_RUN_ABORT_ACTION_ID, Some(args), &action_meta, &mut fixture_identity(), app.1.cx(), semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.expect("the offered abort is accepted by the run's owner");
+     let settled = context::drive_preview_run(&mut app, &view, &[]).await;
+     assert_eq!(settled.state.as_deref(), Some("aborted"), "the abort must reach the run and end it as aborted, not complete or leave it running: {settled:?}");
++    semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
++}
++
++/// ⚖️ LAW: the read-only twin of the editor's chain law: one poll attaches the preview window, no refresh is ever answered, and the chain still reaches its geometry.
++#[semio_framework_async_macros::async_test]
++async fn a_dependent_chain_ends_in_the_viewer_without_any_external_event() {
++    let _serial = context::lock();
++    let _unlinked = crate::flow_operators::UnlinkedFlowExtensions::contributed();
++    let law: serde_json::Value = serde_json::from_str(repo_text!("✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/⛓️chain-no-stall.json")).expect("chain fixture");
++    let count = |key: &str| usize::try_from(law[key].as_u64().expect("chain bound")).expect("chain bound fits");
++    let mut app = app().await;
++    let view = context::view_shell_view("view-preview");
++    let switched = context::dispatch_with_view(
++        &mut app,
++        Generation3dViewCommand::SetActiveExample(set_active_example::SetActiveExample { example_id: law["exampleId"].as_str().expect("chain example").to_string() }),
++        view.clone(),
++    )
++    .await
++    .expect("the chain example is viewed");
++
++    let run = crate::brep_extension::drive_preview_run_polling(&mut app.0, &view, &switched.effects, &mut crate::brep_extension::serve, count("polls"), app.1.cx()).await;
++
++    println!("[STATS] viewer chain polls={} hops={} answered={} state={:?}", run.polls, run.hops, run.answered, run.state);
++    assert_eq!(run.polls, count("polls"), "{run:?}");
++    assert!(run.answered >= count("minimumAnswers"), "the chain stalled after {} answers: {run:?}", run.answered);
++    assert!(matches!(run.state.as_deref(), None | Some("complete")), "the run must not rest unfinished: {run:?}");
++    let body = context::render_with_view(&mut app, preview::BODY_KEY, &view).await;
++    assert!(context::preview_mesh_count(&body) >= count("minimumMeshes"), "the chain ended without its geometry");
+     semio_plugin::artifact_app_laws::close_registered_fixture_app(&mut app.0, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, app.1.cx()).expect("original caller paid app close");
+ }
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🧪️tests/🔬️brep-extension/🦀️.rs
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧊️generation3d/🧪️tests/🔬️brep-extension/🦀️.rs
+@@ -158,11 +158,12 @@
+     semio_plugin::artifact_app_laws::dispatch_fixture_command(app, &address, arguments, None, action_meta, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT.close).await.map(|_| ()).map_err(|failure| Fault::from(format!("{failure:?}")))
+ }
+ 
+-/// 🧾️ What one driven `previewEval` run did: the hops it dispatched (and to which windows), the
++/// 🧾️ What one driven `previewEval` run did: the host polls it took, the hops it dispatched (and to which windows), the
+ /// extension answers served, the release hops a closed run owed, the run actions the host fed back and
+ /// the state the run settled in.
+ #[derive(Clone, Debug, Default)]
+ pub struct PreviewRunReceipt {
++    pub polls: usize,
+     pub hops: usize,
+     pub hop_windows: Vec<String>,
+     pub answered: usize,
+@@ -178,6 +179,11 @@
+ /// the shell sends, every extension invocation answered by `serve`. Stops once nothing is owed, pending
+ /// or outstanding and the run rests in a terminal or complete state.
+ pub async fn drive_preview_run<P: PluginApp>(app: &mut P, shell_view: &semio_plugin::ViewModel, initial: &[semio_plugin::Effect], serve: &mut dyn FnMut(&PendingExtensionInvocation) -> Result<Vec<u8>, Fault>, cx: &mut semio_framework_job::StepContext<'_>) -> PreviewRunReceipt {
++    drive_preview_run_polling(app, shell_view, initial, serve, usize::MAX, cx).await
++}
++
++/// 🔕️ [`drive_preview_run`] against a host that polls `pending_effects` at most `polls` times: past that only the guest's own effects, answers and remaining work move the run, and it returns once none is left, whatever state the run rests in.
++pub async fn drive_preview_run_polling<P: PluginApp>(app: &mut P, shell_view: &semio_plugin::ViewModel, initial: &[semio_plugin::Effect], serve: &mut dyn FnMut(&PendingExtensionInvocation) -> Result<Vec<u8>, Fault>, polls: usize, cx: &mut semio_framework_job::StepContext<'_>) -> PreviewRunReceipt {
+     use semio_plugin::artifact_app_laws::{meta, settle_registered_typed_operation};
+     use semio_plugin::Effect;
+     let action_meta = ActionMeta { view_state: Some(std::sync::Arc::new(shell_view.clone())), ..meta("local") };
+@@ -185,7 +191,10 @@
+     let mut effects: Vec<Effect> = initial.to_vec();
+     for _ in 0..100_000 {
+         semio_plugin::artifact_app_laws::fixture_succeed_event_stock(cx, semio_plugin::artifact_app_laws::OriginalFixtureCaller::event_stock()).expect("every host event of the run is issued its own stock");
+-        effects.extend(semio_plugin::artifact_app_laws::fixture_pending_effects(app, Some(shell_view)).await.expect("the host pending-effects poll").unwrap_or_default());
++        if receipt.polls < polls {
++            receipt.polls += 1;
++            effects.extend(semio_plugin::artifact_app_laws::fixture_pending_effects(app, Some(shell_view)).await.expect("the host pending-effects poll").unwrap_or_default());
++        }
+         if app.has_pending_typed_operations() {
+             effects.extend(settle_registered_typed_operation(app, action_meta.instance_id, semio_plugin::MountedOwnerPolicyV1::INTERACTIVE_COMPONENT, &mut semio_plugin::artifact_app_laws::fixture_identity(), cx).await.expect("the run's driver turns settle").effects);
+         }
+@@ -201,7 +210,7 @@
+             })
+             .collect();
+         receipt.state = app.tool_run_presence().map(|presence| presence.state.wire_name().to_string());
+-        if dispatches.is_empty() && settled.answered == 0 && !app.has_pending_typed_operations() && receipt.state.as_deref().is_none_or(|state| matches!(state, "complete" | "aborted" | "faulted" | "finalized")) {
++        if dispatches.is_empty() && settled.answered == 0 && !app.has_pending_typed_operations() && (receipt.polls >= polls || receipt.state.as_deref().is_none_or(|state| matches!(state, "complete" | "aborted" | "faulted" | "finalized"))) {
+             return receipt;
+         }
+         for (action, args) in dispatches {

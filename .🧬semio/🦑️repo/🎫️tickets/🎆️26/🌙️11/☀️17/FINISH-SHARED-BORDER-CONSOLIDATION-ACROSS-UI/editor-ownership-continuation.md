@@ -1,0 +1,51 @@
+# Editor ownership continuation
+
+## Findings and checks
+
+The previous pass made progress through code changes and passing tests. This continuation reopened the same ticket and checked the current sources and the remaining native test routes.
+
+- An explicit utility clear in the React 3D viewport retained a vortex hover from an old brush overlay. The viewport now consults the overlay only when the utility was omitted. The regression first failed on the explicit clear, then passed all 50 tests. The mounted test now mocks the current framework R3F entry point and the browser’s WebGL availability probe. The pointer, projection, selection and camera paths still run through the mounted viewport.
+- A React host effect that answered an older input could overwrite the tool the author had since chosen. The accepted choice is now recorded by the app instance’s own tool register. The host checks that sequence before applying an effect. The focused case failed before the change and passed afterwards. The final rerun passed 136 tests across the viewport, emitter, input ledger and spawned-layout suites. SQLite independently checked five hover cases and five app tool ordering cases.
+- A WGPU utility effect could set a pane’s utility even when the emitter was a different instance. The host now uses the same mounted pane and declaration lookup as a direct utility activation. It requires the emitter and pane owner to match. The isolated Rust check first failed on a stale instance, then passed all nine cases. The probe compiles the production effect arms against small host types. SQLite independently checked the expected writes, including an explicit clear and a rejected clear. The full native test remains separate.
+- TypeScript checked 174 selected sources without errors. The test runner still reports multiple Three.js instances and React DOM warnings from the 3D test stand-ins.
+
+- WGPU now admits the manifest’s initial utility for each newly mounted primary and spawned pane through the shared resolver. A pane that starts clear while an app tool is active keeps that choice through later layout synchronization. The projected view now distinguishes an admitted clear from an unwritten register. The isolated Rust check compiled the production admission and projection methods and the shared resolver. Their results matched the common fixture and SQLite. A registered dock test covers document replacement followed by an explicit clear and resynchronization.
+
+## Outstanding verification
+
+The shared build service has been reporting negative headroom. The native WGPU checks are the registered `effect_switches_require_the_emitting_instance_and_window_roster` and `dock_admits_initial_utility_once_and_preserves_a_clear` tests in `semio-renderer-wgpu-shell-tests-windows-1`. Both build requests entered the Cargo runner and were waiting for memory and host recovery on the last poll. Five changed Rust sources passed the workspace parser. The native DWG and Puzzle updates are tracked in their linked reports. Drawing still declares authoring modes such as pen and shapes as window utilities. Its gesture owner, shape measure controls, command effects and declaration fixtures need to move together when those modes become app tools. Cross-platform verification remains incomplete. The Windows and Linux fleet requests reached worker selection and found no ready checkout for either platform. The tool then offered local runs on macOS, which were cancelled because the matching local suite had already passed. The separate remote Rust request was refused because the fleet does not expose the exact `test-rust` operation. The TSX spacing scan covered 701 production sources and found zero candidates matching its adjacent action pattern.
+
+[History band shared borders](history-band-borders.md) · [Window retirement and canvas scaling](window-retirement.md) · [Shell tool tabs and pane focus](shell-tool-ownership.md) · [Note app tool ownership](note-input-ownership.md) · [Draw authoring tools](draw-current.md) · [Lowpoly Layers](lowpoly-empty-stack.md) · [Previous implementation and checks](editor-alignment.md) · [DWG registry follow-up](dwg-registry-verification.md) · [Puzzle](puzzle-current.md) · [Lowpoly](lowpoly-current.md)
+
+
+## Current verification
+
+The mounted run passed 141 tests in 11 suites across the shell, Ink, Signature, Canvas and window retirement. The separate shared-border history run passed 27 tests, including browser geometry in both locales. The selected TypeScript check passed 192 sources. React still logged the existing Three.js module and test update warnings. Isolated WGPU executables checked the focused tool projection, stale tool responses and exact window retirement. The corresponding WGPU tests still need the native renderer run.
+
+The local scheduler reported 13 running reservations, 17 queued requests and negative memory headroom during this pass. Lowpoly passed native type-checking before its mounted link exceeded the 4 GiB host limit. Two Puzzle 3D imports and the missing Trinity registry export exposed by the subsequent retry were fixed. An isolated source check resolved the Trinity export. Lowpoly’s focused native targets and the next integrated Puzzle verification are still pending. The model-camera project command also needs an explicit model-pane source to keep its input window-local.
+
+[Byte-file source verification](byte-file-current.md) · [Rig and storage contracts](rig-storage-current.md) · [Panel selection presence](panel-tree-current.md)
+
+## Files
+
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🔗️instance-selection/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖱️world3d-interaction/🟦️.tsx](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖱️world3d-interaction/🟦️.tsx)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖱️world3d-interaction/hover-ownership.json](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🖱️world3d-interaction/hover-ownership.json)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/emitter-views.test.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/emitter-views.test.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/tool-answer-order.json](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🧪️tests/tool-answer-order.json)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧪️tests/🎯️input-ledger/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🧰️tool-choice/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🧰️utility-and-tool-activation/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🎛️view-state-effects/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/🟦️.ts)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️wgpu-window-pane-chrome/🦀️.rs](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🪟️wgpu-window-pane-chrome/🦀️.rs)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧰️utility-assignment/🧪️tests/🧫️fixtures/effect-owners.json](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧰️utility-assignment/🧪️tests/🧫️fixtures/effect-owners.json)
+- [wgpu-effect-ownership.py](wgpu-effect-ownership.py)
+- [hover-ownership.py](hover-ownership.py)
+- [vitest-input-consistency.config.ts](vitest-input-consistency.config.ts)
+- [bounded-controls-types.cjs](bounded-controls-types.cjs)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧰️window-actions-and-commands/🦀️.rs](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🔲️windows/🧰️window-actions-and-commands/🦀️.rs)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs)
+- [🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs](../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/🧩️session-and-topology/🦀️.rs)
+- [wgpu-initial-utilities.py](wgpu-initial-utilities.py)

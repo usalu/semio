@@ -7,4 +7,4 @@ export interface ChangeSiloHydraulicRadius {
   newSiloHydraulicRadius: number;
 }
 
-export const parseChangeSiloHydraulicRadius: NormWireReader<ChangeSiloHydraulicRadius> = normWireObject<ChangeSiloHydraulicRadius>({ newSiloHydraulicRadius: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeSiloHydraulicRadius: NormWireReader<ChangeSiloHydraulicRadius> = normWireObject<ChangeSiloHydraulicRadius>({ newSiloHydraulicRadius: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

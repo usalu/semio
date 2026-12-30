@@ -45,7 +45,7 @@ const run=async(unit:OwnerPoolUnitV1):Promise<boolean>=>{
  finally{running--;}
 };
 const host=rehearsalHostV1(process.env);
-const slots=()=>{const target=ownerPoolTargetV1({host:{cores:host.cores,totalMegabytes:host.totalMegabytes,availableMegabytes:Math.max(0,host.totalMegabytes-running*config.ownerMegabytes-2048),pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiters:0}},children:running,childMegabytes:config.ownerMegabytes});return Math.max(1,Math.min(host.cores,target.children));};
+const slots=()=>{const target=ownerPoolTargetV1({host:{cores:host.cores,totalMegabytes:host.totalMegabytes,availableMegabytes:Math.max(0,host.totalMegabytes-running*config.ownerMegabytes-2048),pressure:"normal",load:null,swapOutMegabytesPerSecond:null,foreground:{cpu:0,unrealizedMegabytes:0,waiting:[]}},children:running,childMegabytes:config.ownerMegabytes});return Math.max(1,Math.min(host.cores,target.children));};
 const landings=()=>{try{const row=JSON.parse(readFileSync(join(config.work,"landing.json"),"utf8")) as {revision:string};if(row.revision!==revision){revision=row.revision;generation++;here=new Set();fetched=new Set();wave=null;reason="no-current-wave";rmSync(join(config.state,"ready.json"),{force:true});}}catch{}};
 mkdirSync(config.state,{recursive:true});
 process.on("SIGTERM",()=>{stopped=true;process.exit(0);});

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "missing-bin.glb",
+    "payload": "data:model/gltf-binary;base64,Z2xURgIAAABMAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MX1dfQ==",
+    "message": "the BIN chunk is missing"
+  },
+  {
+    "name": "short-bin.glb",
+    "payload": "data:model/gltf-binary;base64,Z2xURgIAAABYAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6NX1dfQQAAABCSU4AAQIDBA==",
+    "message": "BIN chunk is shorter"
+  },
+  {
+    "name": "excess-padding.glb",
+    "payload": "data:model/gltf-binary;base64,Z2xURgIAAABcAAAAOAAAAEpTT057ImFzc2V0Ijp7InZlcnNpb24iOiIyLjAifSwiYnVmZmVycyI6W3siYnl0ZUxlbmd0aCI6MX1dfQgAAABCSU4AAQAAAAAAAAA=",
+    "message": "more than three padding bytes"
+  }
+]

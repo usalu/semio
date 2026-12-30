@@ -1,0 +1,72 @@
+{
+  "title": "Separate thermal environment resolution",
+  "emoji": "🌡️",
+  "status": "closed",
+  "description": "Extract a lightweight thermal environment resolver from catalog validation to remove validation and volume-rule startup imports while preserving validator semantics.",
+  "summary": "Extracted the thermal reference resolver to a lightweight leaf and removed catalog validation and volume-rule evaluation from browser environment settings. React typecheck, drawing-transport tests and independent boundary and reference scenarios pass.",
+  "goal": "ARCHITECT",
+  "interactions": [
+    {
+      "kind": "ticket.open",
+      "date": "2026-12-27 03:44:13",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "prompt": "Extract a lightweight thermal environment resolver from catalog validation to remove validation and volume-rule startup imports while preserving validator semantics."
+    },
+    {
+      "kind": "ticket.close",
+      "date": "2026-12-27 03:49:41",
+      "author": "ueli",
+      "system": "mac",
+      "client": "codex",
+      "checkpoint": "0787ec953e7b2e3d99b740f61f9e43a8c574fe84",
+      "summary": "Extracted the thermal reference resolver to a lightweight leaf and removed catalog validation and volume-rule evaluation from browser environment settings. React typecheck, drawing-transport tests and independent boundary and reference scenarios pass.",
+      "files": [
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🌡️thermal/🎯️reference/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🌡️thermal/🌤️environment/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🗂️catalog/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/📦️packages/🟦️typescript/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🎯️targets/⚛️react/🔨️modules/🌤️environments/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/📦️batch/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/📤️export/🎬️cli/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🔨️modules/🎨️depiction/🖨️preview/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🧪️tests/🌤️reference-environment/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🌡️environment-boundary/🟦️.ts"
+        },
+        {
+          "path": "🎓️teaching/🏛️architecture/🧍️staffage/🌐️site/🧪️tests/🌡️environment-boundary/🥒️.feature"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SEPARATE-THERMAL-ENVIRONMENT-RESOLUTION/📋️findings.md"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SEPARATE-THERMAL-ENVIRONMENT-RESOLUTION/🧪️vitest.config.mjs"
+        },
+        {
+          "path": ".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️12/☀️27/SEPARATE-THERMAL-ENVIRONMENT-RESOLUTION/🧪️reference.test.ts"
+        }
+      ]
+    }
+  ]
+}

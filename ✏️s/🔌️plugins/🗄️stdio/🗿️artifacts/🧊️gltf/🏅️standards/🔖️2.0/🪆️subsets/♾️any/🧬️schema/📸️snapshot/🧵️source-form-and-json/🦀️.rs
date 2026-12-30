@@ -43,7 +43,7 @@ pub enum GltfJson {
 /// 🌉️ Retains the ordered extension value tree through canonical owned values.
 impl semio_framework_value::ToValue for GltfJson {
     fn to_value_controlled(&self, control: &mut semio_framework_value::NativeEncodeControl<'_>) -> Result<semio_framework_value::DslValue, semio_framework_value::ValueError> {
-        control.scoped_depth(64, |control| control.scoped_stage(|control| match self {
+        control.scoped_depth(semio_framework_pack_json::MAX_DEPTH as usize + 1, |control| control.scoped_stage(|control| match self {
             Self::Null => semio_framework_value::ToValue::to_value_controlled(&(), control),
             Self::Bool(value) => semio_framework_value::ToValue::to_value_controlled(value, control),
             Self::Number(value) => semio_framework_value::ToValue::to_value_controlled(value, control),

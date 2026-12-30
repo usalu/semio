@@ -45,6 +45,7 @@ semio-s-artifact-puzzle-3d-editor-snapshot = { workspace = true }
 semio-s-artifact-puzzle-3d-editor-terminology = { workspace = true }
 semio-s-artifact-puzzle-3d-editor-transform = { workspace = true }
 semio-s-artifact-puzzle-3d-editor-window = { workspace = true }
+semio-s-artifact-puzzle-3d-io = { workspace = true }
 semio-s-artifact-puzzle-3d-model = { workspace = true }
 semio-s-artifact-puzzle-3d-mutations = { workspace = true }
 semio-s-artifact-puzzle-3d-mutations-catalog = { workspace = true }

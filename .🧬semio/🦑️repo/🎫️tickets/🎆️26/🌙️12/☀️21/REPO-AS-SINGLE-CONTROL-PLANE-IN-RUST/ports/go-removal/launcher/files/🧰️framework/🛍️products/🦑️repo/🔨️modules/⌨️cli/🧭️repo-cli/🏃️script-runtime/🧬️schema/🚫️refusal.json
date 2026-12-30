@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "semio.repo.launcher.refusal/1",
+  "title": "Start Refusal",
+  "description": "Why a route or a runtime preparation does not start: the message that names the cause, the values its text takes and the exit code.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "fields", "code"],
+  "properties": {
+    "id": { "description": "A message of the launcher registry, or languageRefused when no language could word one.", "type": "string", "pattern": "^[a-z][A-Za-z]+$" },
+    "fields": { "type": "array", "items": { "type": "array", "items": [{ "type": "string" }, { "type": "string" }], "minItems": 2, "maxItems": 2 } },
+    "code": { "enum": [2, 130] }
+  }
+}

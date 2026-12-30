@@ -1,0 +1,165 @@
+{
+  "media": [
+    0,
+    0,
+    612,
+    792
+  ],
+  "crop": [
+    20,
+    20,
+    420,
+    520
+  ],
+  "pages": 4,
+  "pointerTolerance": 5,
+  "exactTolerance": 0.01,
+  "controls": [
+    {
+      "name": "drag before and after reopening",
+      "mode": "cropped",
+      "edits": [
+        [
+          1,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "name": "drag pointer rounding",
+      "mode": "cropped",
+      "edits": [
+        [
+          1,
+          "crop",
+          [
+            21,
+            19,
+            423,
+            521
+          ]
+        ]
+      ],
+      "pass": true
+    },
+    {
+      "name": "later page changed",
+      "mode": "cropped",
+      "edits": [
+        [
+          1,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ],
+        [
+          3,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": false
+    },
+    {
+      "name": "media box replaced",
+      "mode": "cropped",
+      "edits": [
+        [
+          1,
+          "media",
+          [
+            0,
+            0,
+            630,
+            792
+          ]
+        ],
+        [
+          1,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": false
+    },
+    {
+      "name": "wrong drag rectangle",
+      "mode": "cropped",
+      "edits": [
+        [
+          1,
+          "crop",
+          [
+            30,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": false
+    },
+    {
+      "name": "truncated document",
+      "mode": "cropped",
+      "count": 2,
+      "edits": [
+        [
+          1,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": false
+    },
+    {
+      "name": "reset all pages",
+      "mode": "reset",
+      "edits": [],
+      "pass": true
+    },
+    {
+      "name": "reset leaves later crop",
+      "mode": "reset",
+      "edits": [
+        [
+          4,
+          "crop",
+          [
+            20,
+            20,
+            420,
+            520
+          ]
+        ]
+      ],
+      "pass": false
+    }
+  ]
+}

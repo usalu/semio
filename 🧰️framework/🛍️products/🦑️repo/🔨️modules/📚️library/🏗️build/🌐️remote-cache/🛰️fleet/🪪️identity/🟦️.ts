@@ -1,7 +1,7 @@
 import {createFleetNonceWindowV1} from "./🪟️nonce-window/🟦️.ts";
 import {createFleetInlineSignatureCheckerV1,type FleetSignatureCheckerV1} from "./🧵️signature-pool/🟦️.ts";
 import{machinePathV1}from"../../../../../../../../🔨️modules/🏃️process/🏗️build/🏠️machine-state/🟦️.ts";
-import {sharedKeepAliveFetchV1} from "../../🔌️keep-alive/🟦️.ts";
+import {KEEP_ALIVE_POLICY_V1,sharedKeepAliveFetchV1} from "../../🔌️keep-alive/🟦️.ts";
 import {createHash,createPrivateKey,createPublicKey,generateKeyPairSync,randomBytes,sign,verify,type KeyObject} from "node:crypto";
 import {existsSync,readFileSync,statSync} from "node:fs";
 import {mkdir,readdir,readFile,rename,rm,writeFile} from "node:fs/promises";
@@ -229,7 +229,9 @@ export type FleetSignedFetchOptionsV1=Readonly<{root:string;audience:FleetAudien
 const defaultRole=(method:string):FleetRoleV1=>method==="GET"||method==="HEAD"?"cache-read":"cache-write";
 const bytesOf=(value:unknown):Uint8Array|string|undefined=>typeof value==="string"?value:value instanceof Uint8Array?value:value instanceof ArrayBuffer?new Uint8Array(value):undefined;
 
-/** 🪝️ A `fetch` that signs every request with the machine's role key: the role follows the method (reads with `cache-read`, writes with `cache-write`) unless `roleOf` says otherwise, the body hash is bound when the body is text or bytes, and a 401 that carries the server's clock is retried once with the corrected clock. No secret is sent; without an identity the request goes out unsigned and the server refuses it, which callers treat as "stay local". */
+const REPEATABLE:ReadonlySet<string>=new Set(KEEP_ALIVE_POLICY_V1.staleRetryMethods);
+
+/** 🪝️ A `fetch` that signs every request with the machine's role key: the role follows the method (reads with `cache-read`, writes with `cache-write`) unless `roleOf` says otherwise, the body hash is bound when the body is text or bytes, and a 401 is asked once more with a new signature when the server's clock differs (then with the corrected clock) or when the method may be repeated: the keep-alive transport sends a request again whose connection broke, with the signature it had, and a server that had already seen the first one refuses the second as a replay. No secret is sent; without an identity the request goes out unsigned and the server refuses it, which callers treat as "stay local". */
 export function fleetSignedFetchV1(options:FleetSignedFetchOptionsV1):typeof fetch{
  const base=options.fetch??sharedKeepAliveFetchV1(),roleOf=options.roleOf??((method:string)=>defaultRole(method));
  const send=async(input:RequestInfo|URL,init:RequestInit|undefined,retry:boolean):Promise<Response>=>{
@@ -240,7 +242,8 @@ export function fleetSignedFetchV1(options:FleetSignedFetchOptionsV1):typeof fet
   const response=await base(input,{...init,headers});
   if(response.status===401&&retry&&signer!==undefined&&(init?.body===undefined||init?.body===null||payload!==undefined)){
    const server=Number(response.headers.get(TIME_HEADER));
-   if(Number.isFinite(server)&&server>0&&Math.abs(server-(Date.now()+signer.offset))>SKEW/4){await response.body?.cancel();signer.offset=server-Date.now();return send(input,init,false);}
+   const skewed=Number.isFinite(server)&&server>0&&Math.abs(server-(Date.now()+signer.offset))>SKEW/4;
+   if(skewed||REPEATABLE.has(method)){await response.body?.cancel();if(skewed)signer.offset=server-Date.now();return send(input,init,false);}
   }
   return response;
  };

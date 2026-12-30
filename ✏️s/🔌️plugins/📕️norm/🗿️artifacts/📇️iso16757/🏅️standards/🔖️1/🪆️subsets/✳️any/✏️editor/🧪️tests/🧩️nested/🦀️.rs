@@ -21,7 +21,7 @@ fn a_nested_script_source_edit_recomputes_the_real_part_number_without_mutating_
     let before = semio_s_artifact_norm_iso16757_inferences::evaluate(&document);
     let check_before = before.checks.iter().find(|check| check.id == law["checkId"].as_str().expect("check id")).expect("original part-number check");
     assert_eq!(check_before.computed.value, number("computedBefore"));
-    assert_eq!(check_before.status, CheckStatus::Pass);
+    assert_eq!(check_before.status, CheckStatus::Info);
     let operations = resolve_edit(&document, &NormEdit::SetField {
         path: law["path"].as_str().expect("path").into(),
         value: DslValue::String(law["value"].as_str().expect("script source").into()),
@@ -38,7 +38,7 @@ fn a_nested_script_source_edit_recomputes_the_real_part_number_without_mutating_
     let after = semio_s_artifact_norm_iso16757_inferences::evaluate(&changed);
     let check_after = after.checks.iter().find(|check| check.id == law["checkId"].as_str().expect("check id")).expect("changed part-number check");
     assert_eq!(check_after.computed.value, number("computedAfter"));
-    assert_eq!(check_after.status, CheckStatus::Pass);
+    assert_eq!(check_after.status, CheckStatus::Info);
 }
 
 #[test]

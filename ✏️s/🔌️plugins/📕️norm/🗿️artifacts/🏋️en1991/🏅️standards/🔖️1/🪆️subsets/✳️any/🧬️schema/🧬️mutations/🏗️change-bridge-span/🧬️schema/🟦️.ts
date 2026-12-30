@@ -7,4 +7,4 @@ export interface ChangeBridgeSpan {
   newBridgeSpan: number;
 }
 
-export const parseChangeBridgeSpan: NormWireReader<ChangeBridgeSpan> = normWireObject<ChangeBridgeSpan>({ newBridgeSpan: normWireRequired(normWireRange(normWireNumber, {"minimum":0})) });
+export const parseChangeBridgeSpan: NormWireReader<ChangeBridgeSpan> = normWireObject<ChangeBridgeSpan>({ newBridgeSpan: normWireRequired(normWireRange(normWireNumber, {"exclusiveMinimum":0})) });

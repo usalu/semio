@@ -1,0 +1,9 @@
+# Reducer-time dispatch ordering
+
+The synchronous ShellHost store recursively reduced actions invoked from a reducer updater against old state, then overwrote the nested result. The mode-switch caller at apply-named-layout line 118 dispatches extra windows, layout, and active window from its session updater. Isolated execution of the old store function with a controlled reducer lost the nested update (run 20261230T064901562Z-33258-4yyniy).
+
+The live shell-store queues actions invoked during reduction, commits the outer reduction first and drains actions in FIFO order. Subscriber dispatch stays synchronous. Pending actions are cleared if reduction or notification throws. The pinned source changed from SHA-256 22f79336124b48cef8691ef733bc4220ff168fe28e72abbaf9ff807d4b225e13 to cc8c363ffc7eaef40572211ce8773bcca1db6ad6daa7b8b95c530d2d6f95f2e8. Isolated execution of the new store function passed nested FIFO, one updater invocation, and synchronous listener dispatch (run 20261230T064940675Z-35092-nzuu5j); its controlled reducer does not replace actual-store testing.
+
+The actual production-store test bim-shell-reentrant.test.ts checks session update, two nested focus actions, one updater call, and synchronous subscriber dispatch. Its capacity-governed run 20261230T064922658Z-34219-93e4mn is pending. The first attempt was cancelled while waiting for capacity and never ran. Mounted integration, browser acceptance, typechecking, and production candidate staging remain separate requirements.
+
+A TypeScript AST scan of ShellHost value updaters found one direct nested dispatch site, the mode-switch updater, containing three calls (run 20261230T065118438Z-38571-ew2p28). This does not exclude indirect dispatch through called functions. TypeScript transpilation of the live store and regression fixture passed without syntax diagnostics (run 20261230T065107386Z-38155-sagofi); this is not full typechecking.

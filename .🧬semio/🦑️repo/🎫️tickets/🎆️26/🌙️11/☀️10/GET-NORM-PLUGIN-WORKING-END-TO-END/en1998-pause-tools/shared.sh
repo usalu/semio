@@ -1,0 +1,1 @@
+for t in 🔮️catalogue 🧬️mutation-aggregate 🧭️payload-bindings 🏷️field-meta-choices 🔮️edit-rules 🧬️schema-sync 🧪️wire-twins 🧾️operation-consistency 🔢️number-classes 📥️insert-bindings; do echo "== $t"; $BUN test "./✏️s/🔌️plugins/📕️norm/🧪️tests/$t/🟦️.ts" --timeout 60000 2>&1 | grep "^(fail)\| pass$\| fail$" | sort | uniq -c | sort -rn | cut -c1-300 | head -${1:-7}; done

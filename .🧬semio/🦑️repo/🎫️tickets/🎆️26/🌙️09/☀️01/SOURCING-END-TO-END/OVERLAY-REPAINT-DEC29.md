@@ -1,0 +1,5 @@
+# Shared overlay repaint after undo
+
+The active mounted tool-maintenance owner now observes the document and config overlay base before and after the funded refold. Dropping an overlay or refolding it on a different base sets the existing full-body dirty flag. The platform’s typed UI outbox carries that flag to the renderer. Starting a new preview or refolding on the same base does not schedule another body refresh. The cancellation-only retirement branch does not schedule new painting.
+
+The neutral fixture covers eight transitions, including a released drag followed by undo and a config overlay rebase. An independent SQLite implementation matched every expected result. The registered Rust law reads those same cases through the real ToolMachineRuntime overlay projection. The three changed Rust files pass a tree-sitter parse check. The native test and a real slider-drag plus immediate undo in a refreshed Pages build are pending. The S26 reproducer and runtime evidence are linked in [the handover audit](RESUME-PAGES-AUDIT-DEC29.md).

@@ -20,6 +20,10 @@ pub(super) struct Assessed<T: 'static> {
     pub(super) id: String,
     pub(super) utilization: f64,
     builder: CheckBuilder,
+    text: LocalizedCopy,
+    basis: Vec<Basis>,
+    advice: Option<(&'static str, LocalizedCopy)>,
+    ndps: Vec<&'static str>,
     pub(super) levers: &'static [Lever<T>],
 }
 
@@ -42,10 +46,6 @@ impl Grain {
         let r = self.resolution();
         (x / r - 1e-9).ceil() * r
     }
-    /// 🔢 Whether `applyRemedy` can write the value — it writes floats, which integer fields reject.
-    fn applies_as_float(self) -> bool {
-        !matches!(self, Self::Count)
-    }
 }
 
 /// 🎚 One input field a remedy may raise, with its localized label for remedy copy.
@@ -64,6 +64,7 @@ impl<T> Lever<T> {
     fn display(&self, value: f64) -> String {
         match self.grain {
             Grain::Millimetre => format!("{:.0} mm", value * 1000.0),
+            Grain::Unit if self.unit.is_empty() => format!("{value:.3}"),
             Grain::Unit => format!("{value:.0} {}", self.unit),
             Grain::Count => format!("{value:.0}"),
         }
@@ -132,9 +133,43 @@ pub(super) fn assessed<T>(head: Head, computed: Quantity, limit: Quantity, expla
     let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title)
         .remedies_attached_by("finish")
         .utilization(computed, limit)
-        .annex(head.annex)
-        .explanation(explanation);
-    Assessed { id: head.id, utilization, builder, levers }
+        .annex(head.annex);
+    Assessed { id: head.id, utilization, builder, text: explanation, basis: Vec::new(), advice: None, ndps: Vec::new(), levers }
+}
+
+/// ℹ️ A value of the member that no clause limits: information without a utilisation and without a limit.
+pub(super) fn stated<T>(head: Head, value: Quantity, explanation: LocalizedCopy) -> Assessed<T> {
+    let builder = CheckResult::assess(head.id.clone(), head.part, head.clause, head.subject, head.title).informative(value).annex(head.annex);
+    Assessed { id: head.id, utilization: 0.0, builder, text: explanation, basis: Vec::new(), advice: None, ndps: Vec::new(), levers: &[] }
+}
+
+impl<T: 'static> Assessed<T> {
+    /// 🔖️ Cites the registry rows the calculation of this check reads: its own factors, its material and the action factors of the combination it uses.
+    pub(super) fn citing(mut self, reads: &[&'static str]) -> Self {
+        self.ndps.extend(reads);
+        self
+    }
+
+    /// 🧾️ Says a value that stands in for an input nobody entered and that is cautious or given by the standard; it changes no verdict.
+    pub(super) fn assuming(mut self, holds: bool, en: &str, de: &str) -> Self {
+        if holds {
+            self.text = loc(&format!("{} Not entered, taken as: {en}.", self.text.en), &format!("{} Nicht eingegeben, angesetzt: {de}.", self.text.de));
+        }
+        self
+    }
+
+    /// ✋️ Says a favourable value that stands in for a missing input: the check gives no pass, a failure is proven all the more and stays.
+    pub(super) fn withheld(mut self, holds: bool, en: &str, de: &str) -> Self {
+        self.basis.extend(holds.then(|| Basis::withheld(en, de)));
+        self
+    }
+
+    /// 🚧️ Says a value without a source that may lie on either side: the check gives no verdict, `advice` at the field `leaf` names the way to one.
+    pub(super) fn open(mut self, en: &str, de: &str, leaf: &'static str, advice: LocalizedCopy) -> Self {
+        self.basis.push(Basis::open(en, de));
+        self.advice = Some((leaf, advice));
+        self
+    }
 }
 
 impl<T: 'static> Assessed<T> {
@@ -219,40 +254,36 @@ pub(super) fn finish<T: Clone>(item: &T, checks: Vec<Assessed<T>>, subject: fn(&
     checks
         .into_iter()
         .map(|check| {
-            let mut builder = check.builder;
-            if check.utilization > 1.0 {
+            let text = check.basis.iter().fold(check.text, |text, basis| basis.said(&text));
+            let mut builder = check.basis.iter().fold(check.builder.explanation(text), |builder, basis| basis.judged(builder, check.utilization));
+            if let Some((leaf, advice)) = check.advice {
+                builder = builder.remedy(Remedy::advisory(subject(item, leaf), advice));
+            } else if check.utilization > 1.0 {
                 let mut solved = 0usize;
                 for lever in check.levers {
                     let current = (lever.get)(item);
-                    if let Some(required) = solve(item, &check.id, lever, probe) {
+                    if let (Some(required), _) = semio_s_plugin_norm_compliance::record_ndp_reads(|| solve(item, &check.id, lever, probe)) {
                         solved += 1;
-                        let mut remedy = Remedy::at_least(
+                        builder = builder.remedy(Remedy::at_least(
                             subject(item, lever.leaf),
                             lever.quantity(current),
                             lever.quantity(required),
                             loc(
                                 &format!("Increase {} from {} to at least {}.", lever.label_en, lever.display(current), lever.display(required)),
-                                &format!("{} von {} auf mindestens {} erhöhen.", lever.label_de, lever.display(current), lever.display(required)),
+                                &format!("{} von {} auf mindestens {} erhöhen.", lever.label_de, lever.display(current).replace('.', ","), lever.display(required).replace('.', ",")),
                             ),
-                        );
-                        remedy.applicable = lever.grain.applies_as_float();
-                        builder = builder.remedy(remedy);
+                        ));
                     }
                 }
                 if solved == 0 {
                     if let Some(lever) = check.levers.first() {
-                        let current = (lever.get)(item);
-                        let mut remedy = Remedy::at_least(
+                        builder = builder.remedy(Remedy::advisory(
                             subject(item, lever.leaf),
-                            lever.quantity(current),
-                            lever.quantity(current),
                             loc(
                                 &format!("Raising the {} alone cannot satisfy this check — combine it with other measures.", lever.label_en),
                                 &format!("{} allein zu erhöhen genügt nicht — mit weiteren Maßnahmen kombinieren.", lever.label_de),
                             ),
-                        );
-                        remedy.applicable = false;
-                        builder = builder.remedy(remedy);
+                        ));
                     } else {
                         builder = builder.remedy(Remedy {
                             applicable: false,
@@ -261,7 +292,7 @@ pub(super) fn finish<T: Clone>(item: &T, checks: Vec<Assessed<T>>, subject: fn(&
                     }
                 }
             }
-            builder.ndp_reads().build()
+            builder.ndps(&check.ndps).build()
         })
         .collect()
 }

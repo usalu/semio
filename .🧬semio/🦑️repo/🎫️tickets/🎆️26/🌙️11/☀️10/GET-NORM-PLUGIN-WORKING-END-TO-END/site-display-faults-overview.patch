@@ -1,0 +1,23 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🥞️LayeredOverview/🟢️overview-button/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🥞️LayeredOverview/🟢️overview-button/🟦️.tsx
+@@ -9,6 +9,7 @@
+     !interactive || opened === null || labels.overview === undefined ? null : (
+       <button
+         type="button"
++        ref={(node) => node?.parentElement?.style.setProperty("--layered-overview-inset", `${node.offsetWidth}px`)}
+         data-layered-overview-button=""
+         data-glass-chip=""
+         data-shared-border-frame=""
+--- a/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
++++ b/🧰️framework/🔨️modules/🖱️ui/🎨️styling/🖌️ui/🎨️.css
+@@ -7393,6 +7393,10 @@
+   padding-block-start: 0;
+   padding-block-end: 0;
+ }
++/* 🟢️ The floating overview button owns the end of the opened page's navbar; its width is measured, as its word differs by language. */
++[data-layered-overview]:has(> [data-layered-overview-button]) [data-layered-strip] [data-slot="navbar"] {
++  padding-inline-end: var(--layered-overview-inset, 0px);
++}
+ /* 🧱️ A column of several parts, other columns or surfaces keeps its content height and the window scrolls it; its trees take their own height instead of equal shares. A tree alone stays bounded and scrolls itself, and a 3D world keeps filling its window. */
+ [data-slot="window-dead-line-scroll"] [data-ui-stack="hug"] [data-ui-stack="hug"],
+ [data-slot="window-dead-line-scroll"] > [data-ui-stack="hug"]:has(> :nth-child(2), > [data-ui-stack], > [data-window-content-layout]):not(:has(> [data-ui-surface-kind="world-3d"])) {

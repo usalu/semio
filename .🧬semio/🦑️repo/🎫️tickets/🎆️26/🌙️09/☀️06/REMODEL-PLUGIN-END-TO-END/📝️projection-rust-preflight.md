@@ -1,0 +1,5 @@
+# Staged projection Rust preflight
+
+No concrete type, visibility, feature or grant blocker was established in this read-only pass. The CreateAsset projection implements the public `FieldProjectionSource` contract and borrows its enum payload; its owner manifest declares the DSL/value dependencies and the additional Pack test dependency. The history codec re-exports its cursor from the private operation module, declares the DSL/value dependencies and test JSON dependency, and its close grant check uses the public retained-clone admission function. The staged cursor's documented owner requirement remains necessary: the identity and numeric frontier are not a retained immutable-source lease, and caller-supplied bytes are not proven by this cursor to come from the projected producer. This is an explicit incomplete composition boundary, not a finding that either isolated test fails.
+
+No Cargo or native tests were run. Static inspection cannot establish successful compilation, allocator effects, wire equality, or safety of the future composing owner; the documented focused native tests remain required. No source was edited.

@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "name": "saved",
+      "initial": "saved",
+      "flush": "unused",
+      "after": "saved",
+      "discard": false,
+      "stale": false,
+      "expected": "close"
+    },
+    {
+      "name": "pending-then-acknowledged",
+      "initial": "unsaved",
+      "flush": "flushed",
+      "after": "saved",
+      "discard": false,
+      "stale": false,
+      "expected": "close"
+    },
+    {
+      "name": "failure-keep",
+      "initial": "unsaved",
+      "flush": "failed",
+      "after": "unsaved",
+      "discard": false,
+      "stale": false,
+      "expected": "stay"
+    },
+    {
+      "name": "failure-discard",
+      "initial": "unsaved",
+      "flush": "failed",
+      "after": "unsaved",
+      "discard": true,
+      "stale": false,
+      "expected": "close"
+    },
+    {
+      "name": "replacement-during-flush",
+      "initial": "unsaved",
+      "flush": "flushed",
+      "after": "saved",
+      "discard": true,
+      "stale": true,
+      "expected": "stay"
+    },
+    {
+      "name": "cancelled-flush",
+      "initial": "unsaved",
+      "flush": "cancelled",
+      "after": "unsaved",
+      "discard": true,
+      "stale": false,
+      "expected": "stay"
+    }
+  ]
+}

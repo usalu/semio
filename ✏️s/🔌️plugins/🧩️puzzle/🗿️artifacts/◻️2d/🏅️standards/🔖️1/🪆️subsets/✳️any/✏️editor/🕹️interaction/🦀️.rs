@@ -29,6 +29,8 @@ pub struct Puzzle2dActionCtx<'a> {
     pub window_kind: &'a str,
     /// 🧰️ The active utility resolved for `window_id` BEFORE this action ran.
     pub active_utility: String,
+    pub view_state: Option<&'a semio_plugin::ViewModel>,
+    pub tool_run: Option<semio_plugin::OriginalToolRunView<'a>>,
     /// 🕹️ Read-only view of the framework-owned `vortex` interaction domain (ticket
     /// 26/08/14/FIRST-CLASS-HOVER-AND-SELECTION-MECHANISM) — retained selection-acting verbs read
     /// `.selected_ids()` here instead of the deleted `Puzzle2dConfig::selected_ids` field.

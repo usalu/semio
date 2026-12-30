@@ -1,0 +1,24 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:46
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🎬️scene/🧪️tests/🔬️unit/🦀️.rs	2026-12-22 09:31:46
+@@ -70,7 +70,7 @@
+     let governing = wall.utilisation.as_ref().expect("wall check binding");
+     let mass = report.checks.iter().find(|check| check.id == "din4108-2.mass.wall-north").expect("surface mass check");
+     assert_eq!(mass.status, norm::CheckStatus::Pass);
+-    assert!(mass.utilization > governing.ratio);
++    assert!(governing.ratio.is_some_and(|ratio| mass.utilization > ratio));
+     assert_eq!(governing.status, scene::CheckStatus::Fail);
+     assert_eq!(wall.appearance.style, scene::StyleState::Error);
+     assert_eq!(wall.appearance.hatch, Some(scene::Hatch::Diagonal));
+diff -ruN a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs	2026-12-22 09:31:46
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🧱️din4108/🏅️standards/🔖️1/🪆️subsets/✳️any/🖐️handcrafted/🦀️.rs	2026-12-22 09:31:46
+@@ -101,7 +101,7 @@
+ 
+     /// ✅️ One verification line: status as glyph and word, the title and the utilisation in percent.
+     pub fn check_line(&self, check: &CheckResult) -> String {
+-        let utilisation = if check.utilization.is_finite() && check.utilization > 0.0 { format!(" · {} %", self.num(check.utilization * 100.0, 0)) } else { String::new() };
++        let utilisation = check.rated_utilisation().map_or_else(String::new, |ratio| format!(" · {} %", self.num(ratio * 100.0, 0)));
+         format!("{} · {}{utilisation}", status_word(check.status, self.locale), check.title.resolve(&self.locale))
+     }
+ 

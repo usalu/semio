@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "ownerRoot": "🏢️semio-tech/📕️norms/📇️catalog",
+  "outputRoot": "🏢️semio-tech/📕️norms/📇️catalog/🤖️generated",
+  "contributions": [
+    {
+      "ownerRoot": "🌎️hub",
+      "packageRoots": [
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📒️energy/🧩️component",
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📗️eurocode/🧩️component",
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/⛰️eurocode-ground/🧩️component",
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📙️eurocode-materials/🧩️component",
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📓️eurocode-structural/🧩️component",
+        "🌎️hub/🧩️compositions/📕️norm/🧩️extensions/📇️product-data/🧩️component"
+      ]
+    }
+  ]
+}

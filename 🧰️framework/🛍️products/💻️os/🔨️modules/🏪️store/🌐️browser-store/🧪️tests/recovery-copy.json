@@ -1,0 +1,27 @@
+[
+  {
+    "name": "copies the previous archive with its images",
+    "failure": "none",
+    "copied": true
+  },
+  {
+    "name": "refuses when references cannot be read",
+    "failure": "references",
+    "copied": false
+  },
+  {
+    "name": "refuses when a referenced image is missing",
+    "failure": "missing",
+    "copied": false
+  },
+  {
+    "name": "releases partial holds when image retention fails",
+    "failure": "hold",
+    "copied": false
+  },
+  {
+    "name": "rolls back a refused archive write",
+    "failure": "write",
+    "copied": false
+  }
+]

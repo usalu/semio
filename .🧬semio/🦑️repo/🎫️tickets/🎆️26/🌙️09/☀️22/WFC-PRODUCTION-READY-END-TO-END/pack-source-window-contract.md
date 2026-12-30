@@ -1,0 +1,5 @@
+# Pack source window recovery
+
+The held `e4a4921f59f1` compile rejected the tuple supplied by `RecordCursor::replay_bytes` to the end-only window constructor. The document driver reads `range.0 + offset`, so the window must preserve absolute start and end; substituting only the end would also expose source prefix bytes. The authored m21 tuple variant and the live end-only variant were reconciled: the current implementation preserves both bounds and original identity while retaining the latter variant’s extent clamp and defensive clipping of paged slices. It uses checked range addition and rejects accesses outside the window.
+
+Run `20261228T171630957Z-70913-hhxvu8` confirmed caller hash `15bb57b0ade5d8bffe0575df40fdadc9bcd071c11d246dd308e2af982274f8ef` and window hash `b35cd4b5d3ad6361727c03cb1c583940a6a8436184e1e56823e214998071eeb6`. The new Rust test uses the pre-existing neutral fixture to exercise nonzero start, empty ranges, identity, paged reads, out-of-range access and overflow. Independent SQLite range and paged-prefix fixture checks passed in `20261228T171608764Z-69395-luxnpt`. The Rust test has not been compiled; no second native compiler was started.

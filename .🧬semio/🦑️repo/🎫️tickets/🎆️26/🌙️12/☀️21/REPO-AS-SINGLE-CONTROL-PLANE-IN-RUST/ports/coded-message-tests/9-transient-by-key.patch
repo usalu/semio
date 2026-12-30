@@ -1,0 +1,174 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
+index b129544fd68abc1ad115e1b3e23a1676d7a96e80..db4d825502e01f7a900a956ff20992389b44059c 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts
+@@ -138,6 +138,17 @@ export function qualifiedKeyV1(qualified: string): Readonly<{ handle: CatalogHan
+   return Object.freeze({ handle: catalogHandleV1(qualified.slice(0, dot)), key: qualified.slice(dot + 1) });
+ }
+ 
++/** 🔎️ The pattern that finds one message in printed text, in every offered language and with any values: whoever has to recognise a line another process printed names the message by its qualified key, so a changed wording never blinds it. A message without words of its own is refused, because it would be found everywhere. */
++export function messagePatternV1(qualified: string): RegExp {
++  const { handle, key } = qualifiedKeyV1(qualified), leaf = Object.hasOwn(handle.catalog.messages, key) ? handle.catalog.messages[key] : undefined;
++  if (leaf === undefined) throw new LanguageTextErrorV1("unknown-key", qualified);
++  return new RegExp(CATALOG_LANGUAGES_V1.map((language) => {
++    const parts = parseTemplateV1(leaf[language]);
++    if (!parts.some((part) => typeof part === "string" && /\p{L}/u.test(part))) throw new LanguageTextErrorV1("invalid-template", qualified);
++    return parts.map((part) => (typeof part === "string" ? part.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&") : ".*?")).join("");
++  }).join("|"), "u");
++}
++
+ /** 🚩️ One text a service could not render as authored: the key or a placeholder value was not known, so a neutral line was rendered instead. */
+ export type LanguageTextFindingV1 = Readonly<{ reason: "unknown-key" | "unknown-catalog" | "missing-placeholder" | "unknown-placeholder"; key: string; detail: string }>;
+ 
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
+index fda5ba05adf2a52354ba6a389a700b4099b432cc..58c85d8933f1564df307ac55a05c981cf9f67207 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🧪️tests/🟦️.ts
+@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
+ import { fileURLToPath } from "node:url";
+ import Ajv from "ajv";
+ import { testPythonV1 } from "../../../../🧪️testing/🧰️toolchain/🟦️.ts";
+-import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1, type TextValuesV1 } from "../🟦️.ts";
++import { CATALOG_LANGUAGES_V1, LanguageTextErrorV1, bindCatalogV1, catalogHandleV1, defineCatalogV1, fallbackTextV1, handleTextV1, languageTextFindingsV1, messagePatternV1, onLanguageTextFindingV1, renderMessageV1, parseTemplateV1, placeholdersV1, qualifiedKeyV1, textV1, type LanguageCatalogV1, type TextValuesV1 } from "../🟦️.ts";
+ import schema from "../🧬️schema/🔣️.json" with { type: "json" };
+ import corpus from "./🔣️.json" with { type: "json" };
+ import corpusSchema from "./🧬️schema/🔣️.json" with { type: "json" };
+@@ -81,6 +81,17 @@ test("a catalog is bound once per namespace and found again by its qualified key
+   expect(refusal(() => qualifiedKeyV1("nodot"))).toBe("unknown-key");
+ });
+ 
++test("a printed message is found by its key in both languages with any values, and a message without words is refused", () => {
++  const handle = bindCatalogV1("demo", corpus.catalog);
++  for (const language of CATALOG_LANGUAGES_V1) {
++    expect(messagePatternV1("demo.count").test(`[repo] ${handleTextV1(handle, "count", language, { count: 3, seconds: "0.5 (about)" })} later`)).toBe(true);
++    expect(messagePatternV1("demo.braces").test(handleTextV1(handle, "braces", language, { name: "Ada" }))).toBe(true);
++    expect(messagePatternV1("demo.count").test(handleTextV1(handle, "greet", language, { name: "Ada" }))).toBe(false);
++  }
++  expect(refusal(() => messagePatternV1("demo.joined"))).toBe("invalid-template");
++  expect(refusal(() => messagePatternV1("demo.absent"))).toBe("unknown-key");
++});
++
+ test("a refusal names the reason and the detail and never holds English prose", () => {
+   const error = (() => { try { textV1(catalog, "greet", "en"); } catch (caught) { return caught as LanguageTextErrorV1; } throw new Error("expected"); })();
+   expect(error.reason).toBe("missing-placeholder");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+index f04ffe985f3719d66cc72f6ac23b48c866948716..a25c706dfecbdf025569eeb3cb66ce2692c51377 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🟦️.ts
+@@ -9,6 +9,8 @@ import {INODE_PRESSURE_V1} from "../../../🧹️cache-gc/🔢️inode-pressure/
+ import {toolHookSafePhaseV1,toolHookSafeParentPhaseV1} from "../../../🧰️tool-setup/⏱️hook-bound/🟦️.ts";
+ import {storeGateV1,type StoreGateV1} from "../../../../../../../../🔨️modules/📁️filesystem/🔌️store-gate/🟦️.ts";
+ import { refuseBuildV1 } from "../../../📖️texts/🟦️.ts";
++import "../../../../../../../../🔨️modules/🏃️process/📖️texts/🟦️.ts";
++import {messagePatternV1} from "../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
+ import{TERMINATION_POLICY_V1}from"../../../../../../../../🔨️modules/🏃️process/🪓️termination/🟦️.ts";
+ import{parseToolsSetupAllV1,toolsStageArgumentsV1}from"../../../🧰️tool-setup/🎯️role-scope/🟦️.ts";
+ import{toolsProgressPaths,recordToolsProgress,sampleToolsProgress,toolsGraceActive,toolsGraceDenial,currentToolsCheckpoint,type ToolsCheckpoint,type ToolsGraceDenial}from"./⏳️tools-grace/🟦️.ts";
+@@ -496,11 +498,11 @@ export function readyTreeMegabytesV1(rows:string,root:number):number{
+ export type ReadyDecisionInputV1=Readonly<{server:boolean;digest:string;stages:readonly Readonly<{name:string;digest:string}>[];done:Readonly<Record<string,string>>;marker:boolean;repo:boolean;human:boolean;yield?:boolean;lease:"free"|"own"|"other";inflight:string|null;memoryOk:boolean;recent?:readonly string[];failure:Readonly<{digest:string;nextAttemptMs:number;code?:ReadyCodeV1;atMs?:number;tree?:string}>|null;tree?:Readonly<{stamp:string;changedMs:number}>|null;settleMilliseconds?:number;herd?:ReadyHerdVerdictV1["action"];planBusy?:boolean;foregroundBusy?:boolean;diskDeferred?:boolean;replicaBehind?:boolean;replicaStalled?:boolean;now:number}>;
+ export type ReadyDecisionV1=Readonly<{action:"server"|"idle"|"mark"|"observe"|"wait"|"backoff"|"run";stageIndex:number;code:ReadyCodeV1|null;waitMilliseconds:number}>;
+ 
+-/** 🧱️ Whether the evidence lines of a failed stage name a source-level cause in the checkout: a missing or refused source file, import or module (the `sourceTransientPatterns` of the schema, `{root}` standing for the checkout root). A peer's half-finished edit looks like this and heals with the next change of the replicated tree, so it is no evidence about this machine.
++/** 🧱️ Whether the evidence lines of a failed stage name a source-level cause in the checkout: a missing or refused source file, import or module (the messages of our own catalogs that `sourceTransientMessages` of the schema names by key, found in every language, and for the words of other programs its `sourceTransientPatterns`, `{root}` standing for the checkout root). A peer's half-finished edit looks like this and heals with the next change of the replicated tree, so it is no evidence about this machine.
+  * @see ./🧬️schema/🔣️.json */
+ export function readySourceTransientV1(lines:readonly string[],root:string):boolean{
+  const escaped=root.replace(/[.*+?^${}()|[\]\\]/gu,"\\$&"),plain=lines.map(line=>line.replace(/\u001b\[[0-9;]*m/gu,""));
+- return P.sourceTransientPatterns.some(pattern=>{if(root===""&&pattern.includes("{root}"))return false;const expression=new RegExp(pattern.replaceAll("{root}",escaped),"u");return plain.some(line=>expression.test(line));});
++ return P.sourceTransientMessages.some(key=>{const expression=messagePatternV1(key);return plain.some(line=>expression.test(line));})||P.sourceTransientPatterns.some(pattern=>{if(root===""&&pattern.includes("{root}"))return false;const expression=new RegExp(pattern.replaceAll("{root}",escaped),"u");return plain.some(line=>expression.test(line));});
+ }
+ 
+ /** 🛑️ Whether a stage ended because another process stopped it, not because it failed: the stage process ended by a stop signal or its exit status, or its own evidence lines say that a stop signal reached the run (`externalStopSignals`, `externalStopExits`, `externalStopPatterns` of the schema). Such an end says nothing about this machine, so it is the `interrupted` class that keeps a Ready worker Ready, never the real evidence `stage-failed`.
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🐍️.py
+index 0216353d84f5548e94eaa08747de4fffb16ea0c6..216926ee91e31ef6717b70d04cfd29284cc88898 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🐍️.py
+@@ -1,6 +1,9 @@
+-import json,re,sys
+-def transient(lines,root,patterns):
++import json,re,string,sys
++def message(template):
++    return re.compile("".join(re.escape(words)+("" if name is None else ".*?") for words,name,_,_ in string.Formatter().parse(template)))
++def transient(lines,root,patterns,messages):
+     plain=[re.sub(r"\x1b\[[0-9;]*m","",l) for l in lines]
++    if any(message(leaf[language]).search(l) for leaf in messages for language in ("en","de") for l in plain):return True
+     for p in patterns:
+         if root=="" and "{root}" in p:continue
+         e=re.compile(p.replace("{root}",re.escape(root)))
+@@ -12,5 +15,5 @@ def retry(failure,tree,debounce,floor,codes):
+     at=failure.get("atMs",0);d=max(at,tree["changedMs"])+debounce
+     return min(failure["nextAttemptMs"],d if code=="source-transient" else max(d,at+floor))
+ a=json.loads(sys.argv[2])
+-if sys.argv[1]=="classify":print(json.dumps([transient(r["lines"],r["root"],r["patterns"]) for r in a]))
++if sys.argv[1]=="classify":print(json.dumps([transient(r["lines"],r["root"],r["patterns"],r["messages"]) for r in a]))
+ else:print(json.dumps([retry(r["failure"],r["tree"],r["debounce"],r["floor"],r["codes"]) for r in a]))
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🟦️.ts
+index 051f68b98273a78110c32a65c8d7e197330b7fce..26074d2fc1d61431f8853ad42865b5cab81d19b7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧪️tests/🧱️source-transient/🟦️.ts
+@@ -2,18 +2,26 @@ import{expect,test}from"bun:test";
+ import{join}from"node:path";
+ import{spawnSync}from"node:child_process";
+ import{concurrentEditV1}from"../../../../../../../../../../🔨️modules/📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
++import{messagePatternV1,placeholdersV1,qualifiedKeyV1,textV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/📖️catalog/🟦️.ts";
++import{renderRepoErrorV1}from"../../../../../../../../../../🔨️modules/🏃️process/🏗️build/🗣️language/🚨️error/🟦️.ts";
++import{refuseBuildV1}from"../../../../../📖️texts/🟦️.ts";
++import{failureRefusalV1}from"../../../../../🏡️resident/🏛️service/🧯️failure/🟨️.mjs";
++import{renderBothV1}from"../../../../../🏡️resident/📨️protocol/🎚️policy/🟨️.mjs";
+ import{READY_POLICY_V1 as P,readyDecideV1,readySourceRetryV1,readySourceTransientV1,readyRefusalV1}from"../../🟦️.ts";
+ 
+ /** 🧱️ Contract: a stage that fails on a source-level cause of the checkout (a missing or refused source file, import or module: a peer's half-finished edit) is classified `source-transient`; its next attempt starts a debounce after the next change of the replicated tree instead of after the exponential back-off, and keeps the back-off when the tree does not change. Equal to an independent Python implementation of both rules.
+  * @see ../../🟦️.ts */
+ const oracle=(mode:string,payload:unknown)=>{const run=spawnSync("python3",["-I",join(import.meta.dir,"🐍️.py"),mode,JSON.stringify(payload)],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout);};
+-const root="/Users/ueli/Documents/semio";
++const root="/Users/ueli/Documents/semio",languages=["en","de"] as const;
++/** 🖨️ The line a person reads when the graph service ends a plan by `error`: built by the code that prints it, never written by hand. */
++const printed=(error:unknown,language:"en"|"de")=>{const refusal=failureRefusalV1(error,{log:()=>undefined,logPath:"/log",root,environment:{}});return renderRepoErrorV1(refuseBuildV1("refused","graph.plan-refused",{text:renderBothV1(refusal.key,refusal.fields)[language]}),language);};
++const leafOf=(key:string)=>{const{handle,key:local}=qualifiedKeyV1(key);return{handle,local,leaf:handle.catalog.messages[local]!};};
+ const cases:{lines:string[];root:string;want:boolean}[]=[
+  {lines:[`Internal error: ENOENT: no such file or directory, lstat '${root}/🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/📦️artifacts/x/🐚️shell' (reference e6bf3cf2)`],root,want:true},
+  {lines:[`Internal error: EACCES: permission denied, lstat '${root}/🧰️framework/🔨️modules/◻️2d/📦️packages/🦀️rust/Cargo.toml' (reference 09aed50e)`],root,want:true},
+  {lines:["EACCES: permission denied, open '/etc/hosts'"],root,want:false},
+  {lines:["Private Nx engine import missing: ../../a/b.ts from /x/y.ts"],root,want:true},
+- {lines:['RepoError: refused process.source.crate-refused {"crate":"c","reason":"Cargo Source outside admitted owner"}'],root,want:true},
++ ...languages.flatMap(language=>P.sourceTransientMessages.map(key=>{const{handle,local,leaf}=leafOf(key);return{lines:["[repo] "+textV1(handle.catalog,local,language,Object.fromEntries(placeholdersV1(leaf.en).map(name=>[name,name==="signal"?"SIGKILL":"a/b (c)"])))],root,want:true};})),
+  {lines:["\u001b[31merror: Cannot find module './gone.ts'\u001b[0m"],root,want:true},
+  {lines:["ENOENT: no such file or directory, open '/elsewhere/cache/file'"],root,want:false},
+  {lines:["No space left (ENOSPC) in /x: the disk"],root,want:false},
+@@ -31,8 +39,7 @@ const cases:{lines:string[];root:string;want:boolean}[]=[
+  {lines:["The resident service met an unexpected failure (reference 145eb0b1): Error: Complete retained closure publication required"],root,want:true},
+  {lines:["The resident service met an unexpected failure (reference 84438681): Error: Closure reference proof leaf changed"],root,want:true},
+  ...[["appeared","Closure reference absence changed / Abwesenheit der Abschlussreferenz geändert"],["descriptor","Closure reference proof leaf changed / Leaf des Abschlussnachweises geändert"],["ancestry","Closure proof ancestor changed / Vorfahre des Abschlussnachweises geändert"]].map(([reason,detail])=>({lines:[`The resident service met an unexpected failure (reference 92b15f70): ${String(concurrentEditV1(reason as never,"/x/y",detail,"snapshot"))}`],root,want:true})),
+- {lines:["The resident service met an unexpected failure (reference d4797b0e): Error: Slice worker exited with code null: [graph-closure] {}"],root,want:true},
+- {lines:["The resident service met an unexpected failure (reference 1): Error: Slice worker exited with code 1: out of memory"],root,want:false},
++ ...languages.flatMap(language=>[{lines:[printed(refuseBuildV1("failed","resident.slice-worker-killed",{signal:"SIGKILL"}),language)],root,want:true},{lines:[printed(Object.assign(refuseBuildV1("failed","resident.slice-worker-exited-with-code",{code:"1"}),{workerCause:"out of memory"}),language)],root,want:false}]),
+  {lines:["The resident service met an unexpected failure (reference 92b15f5b): Error: Closure index descriptor changed"],root,want:true},
+  {lines:["The resident service met an unexpected failure (reference 92b15f5c): Error: Closure proof descriptor changed"],root,want:true},
+  {lines:["The resident service met an unexpected failure (reference 92b15f5d): Error: Original group retirement descriptor changed"],root,want:true},
+@@ -63,9 +70,12 @@ const cases:{lines:string[];root:string;want:boolean}[]=[
+  {lines:["SyntaxError: Export named 'x' not found in module 'D:\\elsewhere\\x.ts'."],root:"C:\\semio",want:false},
+ ];
+ test("the source-transient classification equals an independent Python implementation",()=>{
+- const expected=oracle("classify",cases.map(row=>({lines:row.lines,root:row.root,patterns:P.sourceTransientPatterns})));
++ const expected=oracle("classify",cases.map(row=>({lines:row.lines,root:row.root,patterns:P.sourceTransientPatterns,messages:P.sourceTransientMessages.map(key=>leafOf(key).leaf)})));
+  cases.forEach((row,index)=>{expect(readySourceTransientV1(row.lines,row.root),JSON.stringify(row)).toBe(row.want);expect(expected[index]).toBe(row.want);});
+ });
++test("every message named by its key exists and none of the patterns repeats the words of one of our messages",()=>{
++ for(const key of P.sourceTransientMessages){const{leaf}=leafOf(key);expect(messagePatternV1(key).test(leaf.en),key).toBe(true);for(const pattern of P.sourceTransientPatterns)for(const language of languages)expect(new RegExp(pattern.replaceAll("{root}","/r"),"u").test(leaf[language]),key+" "+pattern).toBe(false);}
++});
+ const failure=(extra:Record<string,unknown>)=>({code:"source-transient",atMs:1000,tree:"a",nextAttemptMs:1000+600000,...extra});
+ test("the next attempt of a source-transient failure waits for a changed tree plus the debounce, else the back-off, equal to Python",()=>{
+  const rows=[];
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
+index daed7b0fc0e2ede5a5faef0e34190fbbf69e4322..d11a50269a91c9733f2871a4387e122cea3726ec 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🛰️sidecar/🚦️ready/🧬️schema/🔣️.json
+@@ -143,7 +143,8 @@
+         },
+         "storeFullPattern": "No space left \\((EDQUOT|ENOSPC)\\) in (.+?): the disk",
+         "imageNeedPattern": "The \"[a-z0-9-]+\" cache image needs ([0-9]+) MiB but the host volume has only ([0-9]+) MiB free",
+-        "sourceTransientPatterns": ["ENOENT: no such file or directory, \\w+ '{root}[^']*'", "EACCES: permission denied, \\w+ '{root}[^']*'", "Private Nx engine import missing: ", "(?:refused|invalid|missing) process\\.source\\.", "BUILD_SOURCE_CONFLICT\\]: Conflicting inference observations", "(?:Cannot find module|Could not resolve)[: ]+[\"']?(?:\\.|{root})", "(?:SyntaxError|Unexpected|Expected|Unterminated|Invalid)\\b[^\\n]*{root}", "plan cannot continue[^\\n]*same text: [^\\n]*{root}", "^error: failed to write [`']{root}[^`']*[`']\\s*$", "unexpected failure \\(reference [0-9a-f]+\\): Error: Complete retained closure publication required", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?Closure (?:reference (?:proof leaf|absence) changed|proof ancestor changed)", "unexpected failure \\(reference [0-9a-f]+\\): Error: Slice worker exited with code null", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?(?:Closure index descriptor changed|Closure proof descriptor changed|Original retiring closure (?:descriptor|identity) changed|Original group retirement descriptor changed|Original terminal retirement intent changed)", "file changed while it was open / [^\\n]*Datei hat sich geändert, während sie offen war", "append-only file was replaced, linked again or shortened while it was open / [^\\n]*anhängbare Datei wurde ersetzt", "file was replaced again while it was opened by name / [^\\n]*Datei wurde beim Öffnen über den Namen erneut ersetzt", "Closure proof (?:leaf|authority|pack index) descriptor stamp mismatch", "Authorizer sources changed while the \\w+ bundle was built", "^ReferenceError: \\w+ is not defined", "Bundle failed: No matching export in \"semio-captured-source:", "^\\s*error(?:\\[E0\\d+\\])?: cannot find (?:type|value|function|struct|trait|macro|module|crate|item)\\b", "\\[green\\] the live tree could not be promoted and no green generation of [^\\n]* could be adopted \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "\\[green\\] der Live-Baum ließ sich nicht befördern und keine grüne Generation von [^\\n]* ließ sich übernehmen \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "The lock file of dependency scope [^\\n]* is out of date: Bun would refuse its frozen installation", "Bun refused the frozen installation of dependency scope [^\\n]*: its lock file no longer matches its manifests", "Die Lock-Datei des Abhängigkeits-Scopes [^\\n]* ist veraltet: Bun würde ihre eingefrorene Installation verweigern", "Bun hat die eingefrorene Installation des Abhängigkeits-Scopes [^\\n]* verweigert: Die Lock-Datei passt nicht mehr zu den Manifesten", "The repo graph service ends \\([^)]*\\) before this graph read finished", "Der Repo-Graphdienst endet \\([^)]*\\), bevor dieses Lesen des Graphen fertig war"],
++        "sourceTransientMessages": ["build.resident.slice-worker-killed", "process.source.ambiguous-mount", "process.source.boundary-policy-invalid", "process.source.cfg-attr-incomplete", "process.source.cfg-equality-invalid", "process.source.cfg-feature-value-required", "process.source.cfg-identifier-required", "process.source.cfg-not-arity", "process.source.cfg-predicate-invalid", "process.source.cfg-unbalanced", "process.source.conditional-attribute-invalid", "process.source.crate-refused", "process.source.delimiter-mismatched", "process.source.delimiter-unclosed", "process.source.delimiter-unexpected", "process.source.environment-source-missing", "process.source.escaped-workspace", "process.source.generated-needs-compiler", "process.source.generated-needs-json-messages", "process.source.inner-attribute-invalid", "process.source.missing-input", "process.source.read-bytes-exceeded", "process.source.read-extent-mismatched", "process.source.read-files-exhausted", "process.source.unresolved-generated-module", "process.source.unresolved-module"],
++        "sourceTransientPatterns": ["ENOENT: no such file or directory, \\w+ '{root}[^']*'", "EACCES: permission denied, \\w+ '{root}[^']*'", "Private Nx engine import missing: ", "BUILD_SOURCE_CONFLICT\\]: Conflicting inference observations", "(?:Cannot find module|Could not resolve)[: ]+[\"']?(?:\\.|{root})", "(?:SyntaxError|Unexpected|Expected|Unterminated|Invalid)\\b[^\\n]*{root}", "plan cannot continue[^\\n]*same text: [^\\n]*{root}", "^error: failed to write [`']{root}[^`']*[`']\\s*$", "unexpected failure \\(reference [0-9a-f]+\\): Error: Complete retained closure publication required", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?Closure (?:reference (?:proof leaf|absence) changed|proof ancestor changed)", "unexpected failure \\(reference [0-9a-f]+\\): (?:\\w+: )?(?:Closure index descriptor changed|Closure proof descriptor changed|Original retiring closure (?:descriptor|identity) changed|Original group retirement descriptor changed|Original terminal retirement intent changed)", "file changed while it was open / [^\\n]*Datei hat sich geändert, während sie offen war", "append-only file was replaced, linked again or shortened while it was open / [^\\n]*anhängbare Datei wurde ersetzt", "file was replaced again while it was opened by name / [^\\n]*Datei wurde beim Öffnen über den Namen erneut ersetzt", "Closure proof (?:leaf|authority|pack index) descriptor stamp mismatch", "Authorizer sources changed while the \\w+ bundle was built", "^ReferenceError: \\w+ is not defined", "Bundle failed: No matching export in \"semio-captured-source:", "^\\s*error(?:\\[E0\\d+\\])?: cannot find (?:type|value|function|struct|trait|macro|module|crate|item)\\b", "\\[green\\] the live tree could not be promoted and no green generation of [^\\n]* could be adopted \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "\\[green\\] der Live-Baum ließ sich nicht befördern und keine grüne Generation von [^\\n]* ließ sich übernehmen \\((?:incompatible|none|notAfter|tooOld|noNewer|badSignature|notGreen|unrestorable)\\)", "The lock file of dependency scope [^\\n]* is out of date: Bun would refuse its frozen installation", "Bun refused the frozen installation of dependency scope [^\\n]*: its lock file no longer matches its manifests", "Die Lock-Datei des Abhängigkeits-Scopes [^\\n]* ist veraltet: Bun würde ihre eingefrorene Installation verweigern", "Bun hat die eingefrorene Installation des Abhängigkeits-Scopes [^\\n]* verweigert: Die Lock-Datei passt nicht mehr zu den Manifesten", "The repo graph service ends \\([^)]*\\) before this graph read finished", "Der Repo-Graphdienst endet \\([^)]*\\), bevor dieses Lesen des Graphen fertig war"],
+         "externalStopPatterns": ["SIGTERM reached this run while", "^Cancelled \\((?:SIGTERM|SIGHUP|SIGINT)\\)", "^SIGTERM received: the running work is cancelled", "the stage process was ended by signal (?:SIGTERM|SIGHUP|SIGINT)", "^The repo install failed \\(exit status: (?:129|130|143)\\)", "^Die Installation von repo ist fehlgeschlagen \\(exit status: (?:129|130|143)\\)"],
+         "externalStopSignals": ["SIGTERM", "SIGHUP", "SIGINT"],
+         "externalStopExits": [129, 130, 143],

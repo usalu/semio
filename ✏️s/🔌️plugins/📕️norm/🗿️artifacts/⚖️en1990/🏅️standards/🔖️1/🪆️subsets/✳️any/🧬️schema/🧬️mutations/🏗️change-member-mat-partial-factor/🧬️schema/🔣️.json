@@ -35,6 +35,7 @@
     },
     "newMaterialPartialFactor": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Material partial factor γ_m",

@@ -75,6 +75,9 @@ enum StrengthClass {
   STRENGTH_CLASS_GL32C = 33;
   STRENGTH_CLASS_LVL32 = 34;
   STRENGTH_CLASS_CLT100 = 35;
+  STRENGTH_CLASS_T14 = 36;
+  STRENGTH_CLASS_T22 = 37;
+  STRENGTH_CLASS_T30 = 38;
 }
 message TimberMember {
   string id = 1;
@@ -104,13 +107,19 @@ message TimberMember {
   double bridge_a = 25;
   double bridge_b = 26;
   double bridge_crowd_per_m2 = 27;
-  repeated CharacteristicAction actions = 28;
+  double bridge_deck_width_m = 28;
+  repeated CharacteristicAction actions = 29;
 }
 enum FastenerType {
   FASTENER_TYPE_NAIL = 0;
   FASTENER_TYPE_SCREW = 1;
   FASTENER_TYPE_BOLT = 2;
   FASTENER_TYPE_DOWEL = 3;
+}
+enum LoadDirection {
+  LOAD_DIRECTION_NOT_ENTERED = 0;
+  LOAD_DIRECTION_ALONG_GRAIN = 1;
+  LOAD_DIRECTION_AT_ANGLE = 2;
 }
 message TimberConnection {
   string id = 1;
@@ -131,7 +140,9 @@ message TimberConnection {
   double steel_plate_thickness_m = 16;
   uint32 shear_planes = 17;
   double f_u_k = 18;
-  repeated ConnectionAction actions = 19;
+  LoadDirection load_direction = 19;
+  double load_angle_rad = 20;
+  repeated ConnectionAction actions = 21;
 }
 message CaseRow {
   string id = 1;
@@ -192,11 +203,13 @@ message Fastener {
 message Panel {
   string id = 1;
   StrengthClass strength_class = 2;
-  repeated PanelLayer layers = 3;
-  double span_m = 4;
-  double width_m = 5;
-  double load_pa = 6;
-  double fire_duration_s = 7;
+  uint32 service_class = 3;
+  LoadDurationClass load_duration = 4;
+  repeated PanelLayer layers = 5;
+  double span_m = 6;
+  double width_m = 7;
+  double load_pa = 8;
+  double fire_duration_s = 9;
 }
 message Floor {
   string id = 1;
@@ -277,8 +290,9 @@ message CaseText {
 message ConnectionAction {
   string id = 1;
   ActionKind kind = 2;
-  LoadDurationClass load_duration = 3;
-  double f_k_n = 4;
+  ImposedCategory category = 3;
+  LoadDurationClass load_duration = 4;
+  double f_k_n = 5;
 }
 enum ActionKind {
   ACTION_KIND_PERMANENT = 0;
@@ -297,7 +311,8 @@ enum ImposedCategory {
   IMPOSED_CATEGORY_F = 6;
   IMPOSED_CATEGORY_G = 7;
   IMPOSED_CATEGORY_H = 8;
-  IMPOSED_CATEGORY_SNOW_HIGH = 9;
+  IMPOSED_CATEGORY_SNOW_LOW = 9;
+  IMPOSED_CATEGORY_SNOW_HIGH = 10;
 }
 enum LoadDurationClass {
   LOAD_DURATION_CLASS_PERMANENT = 0;
@@ -318,4 +333,33 @@ message CharacteristicAction {
   double n_k_n = 9;
   double n_t_k_n = 10;
   double f_c90_k_n = 11;
+}
+enum LaminationProduct {
+  LAMINATION_PRODUCT_SOLID = 0;
+  LAMINATION_PRODUCT_GLULAM = 1;
+}
+enum PrestressBarProduct {
+  PRESTRESS_BAR_PRODUCT_THREADED_BAR = 0;
+  PRESTRESS_BAR_PRODUCT_SMOOTH_BAR = 1;
+}
+message Deck {
+  string id = 1;
+  LaminationProduct lamination_product = 2;
+  PrestressBarProduct bar_product = 3;
+  double span_m = 4;
+  double deck_width_m = 5;
+  double deck_depth_m = 6;
+  double lamination_width_m = 7;
+  double bar_spacing_m = 8;
+  double bar_diameter_m = 9;
+  double plate_side_m = 10;
+  double initial_prestress_pa = 11;
+  double loss_relaxation = 12;
+  double loss_creep = 13;
+  double loss_moisture = 14;
+  double bar_resistance_pa = 15;
+  double shear_stress_pa = 16;
+  double compression_perpendicular_pa = 17;
+  double wheel_load_n = 18;
+  double wheel_contact_m = 19;
 }

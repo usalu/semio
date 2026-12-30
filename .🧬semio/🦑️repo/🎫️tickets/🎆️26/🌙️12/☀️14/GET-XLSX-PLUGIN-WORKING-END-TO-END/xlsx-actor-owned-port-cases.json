@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "admit",
+      "expect": "accept"
+    },
+    {
+      "id": "denied",
+      "expect": "wait"
+    },
+    {
+      "id": "foreign-source",
+      "expect": "refuse"
+    },
+    {
+      "id": "foreign-actor",
+      "expect": "refuse"
+    },
+    {
+      "id": "conflicting-publication",
+      "expect": "refuse"
+    },
+    {
+      "id": "cancelled",
+      "expect": "refuse"
+    },
+    {
+      "id": "occupied",
+      "expect": "refuse"
+    },
+    {
+      "id": "settlement-refusal",
+      "expect": "refuse"
+    },
+    {
+      "id": "transfer-admit",
+      "expect": "accept"
+    },
+    {
+      "id": "transfer-denied",
+      "expect": "wait"
+    },
+    {
+      "id": "transfer-foreign-actor",
+      "expect": "refuse"
+    },
+    {
+      "id": "transfer-foreign-source",
+      "expect": "refuse"
+    },
+    {
+      "id": "transfer-occupied",
+      "expect": "refuse"
+    },
+    {
+      "id": "transfer-settlement-refusal",
+      "expect": "refuse"
+    }
+  ]
+}

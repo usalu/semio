@@ -1,0 +1,3 @@
+import {readdir,readFile,stat} from "node:fs/promises";
+import {join} from "node:path";
+const root=".cache/f/runs/20261228T043745221Z-15099-ey1qd5";for(const e of await readdir(root,{withFileTypes:true})){const p=join(root,e.name),s=await stat(p);console.log(JSON.stringify({name:e.name,kind:e.isDirectory()?"directory":"file",bytes:s.size}));if(e.isFile()&&s.size<10_000_000&&/log|json/u.test(e.name)){const text=await readFile(p,"utf8"),lines=text.split("\n");console.log(JSON.stringify({name:e.name,tail:lines.slice(-90),matches:lines.filter(x=>/error|failed|stale|cargo|wasm|source|exception|denied/iu.test(x)).slice(-40)}));}}

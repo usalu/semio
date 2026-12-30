@@ -1,0 +1,5 @@
+# Keyboard cursor after focus leaves
+
+Draw's keyboard pencil, brush, eraser and shape gestures can remain pressed while the canvas has focus. When focus moves outside the drawing surface, Canvas2dHost cancels its held session; it previously did not clear the keyboard cursor's own held state. The visible crosshair stayed down and the next Enter was interpreted as a release rather than a new press. A mounted real Canvas2dHost with a session double reproduced the mismatch (red run 20261230T021856156Z-53710-6eeyne).
+
+The blur handler now clears the existing keyboard cursor state when the session actually cancels. It sends no synthetic pointer-up. Moving focus to a descendant leaves the session and cursor held. The language-neutral fixture is Ajv validated, and SQLite checks the expected number of presses. The drawing-surface and adjacent gesture-bar mounted suites passed eight tests in run 20261230T021939029Z-90453-bzyijo. The test mounts the real host with a controlled scene/session; actual Draw guest behavior, browser focus and device keyboards require a release run. No browser, heavy build, archive custody or distribution worker was touched.

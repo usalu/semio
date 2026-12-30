@@ -1,0 +1,6 @@
+{
+  "ChangeZoneLocalAirTemperatureC": {
+    "zoneId": "zone-office",
+    "newLocalAirTemperatureC": 23.5
+  }
+}

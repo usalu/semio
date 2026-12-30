@@ -1,0 +1,4 @@
+[
+  { "document": "frame", "expected": ["key Delete", "button", "viewport"] },
+  { "document": "adopted", "expected": ["key Delete", "button", "viewport"] }
+]

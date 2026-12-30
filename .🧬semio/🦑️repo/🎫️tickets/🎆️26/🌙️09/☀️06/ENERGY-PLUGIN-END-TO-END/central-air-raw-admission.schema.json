@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "change",
+          "commit",
+          "accepted"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "change": {
+            "enum": [
+              "none",
+              "case_renamed",
+              "duplicate_node",
+              "dangling_terminal",
+              "wrong_terminal_type",
+              "duplicate_loop_case",
+              "unknown_field",
+              "extra_cooling",
+              "numeric_schedule_alias",
+              "external_node_reference",
+              "extra_fan",
+              "bad_fan_pressure",
+              "bad_schedule_limits",
+              "extra_zone",
+              "unusable_limits",
+              "foreign_schedule_alias",
+              "missing_native_schedule",
+              "conflicting_hvac",
+              "adu_reference_case",
+              "invalid_schedule_number",
+              "malformed_zone_multiplier",
+              "dimensionless_limits"
+            ]
+          },
+          "commit": {
+            "type": "boolean"
+          },
+          "accepted": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

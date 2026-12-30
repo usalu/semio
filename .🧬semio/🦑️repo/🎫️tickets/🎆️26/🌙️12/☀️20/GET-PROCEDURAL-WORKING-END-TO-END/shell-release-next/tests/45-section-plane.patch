@@ -1,0 +1,118 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/✂️section-tool/🧫️fixtures/🔣️.json
+@@ -0,0 +1,12 @@
++{
++  "bounds": [[-2, 0, 10], [6, 4, 30]],
++  "cuts": [
++    { "view": { "axis": 2, "fraction": 0.5, "flipped": false }, "origin": [2, 2, 20], "normal": [0, 0, 1], "kept": [2, 2, 15], "cut": [2, 2, 25] },
++    { "view": { "axis": 0, "fraction": 0.25, "flipped": false }, "origin": [0, 2, 20], "normal": [1, 0, 0], "kept": [-1, 2, 20], "cut": [1, 2, 20] },
++    { "view": { "axis": 1, "fraction": 1, "flipped": true }, "origin": [2, 4, 20], "normal": [0, -1, 0], "kept": [2, 5, 20], "cut": [2, 3, 20] }
++  ],
++  "texts": [
++    { "view": { "axis": 2, "fraction": 0.5, "flipped": false }, "en": "Section on: Z axis at 20 model units, lower side shown", "de": "Schnitt an: Z-Achse bei 20 Modelleinheiten, untere Seite sichtbar" },
++    { "view": { "axis": 0, "fraction": 0.25, "flipped": true }, "en": "Section on: X axis at 0 model units, upper side shown", "de": "Schnitt an: X-Achse bei 0 Modelleinheiten, obere Seite sichtbar" }
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/✂️section-tool/🧪️tests/🧩️component/🟦️.tsx
+@@ -0,0 +1,79 @@
++// @vitest-environment jsdom
++/** 🧪️ The section tool: its view as a section plane (three.js is the oracle of what stays), its words, and its controls. */
++
++import { cleanup, fireEvent, render } from "@testing-library/react";
++import { PerspectiveCamera, Plane, Vector3 } from "three";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import fixture from "../../🧫️fixtures/🔣️.json";
++import { World3dSectionTool, world3dSectionKeeps, world3dSectionOfView, world3dSectionViewText, type World3dSectionView, type World3dToolBounds } from "../../🟦️.tsx";
++import { resolveClickInstanceId, resolveMarqueeInstanceIds } from "../../../🎯️marquee-and-bridges/🟦️.tsx";
++
++afterEach(cleanup);
++
++const bounds = fixture.bounds as unknown as World3dToolBounds;
++
++describe("world 3d section tool", () => {
++  it.each(fixture.cuts)("cuts as $view says", ({ view, origin, normal, kept, cut }) => {
++    const section = world3dSectionOfView(view as World3dSectionView, bounds);
++    expect(section.origin).toEqual(origin);
++    expect(section.normal.map((value) => value + 0)).toEqual(normal);
++    const plane = new Plane().setFromNormalAndCoplanarPoint(new Vector3(...section.normal).negate(), new Vector3(...section.origin));
++    expect(plane.distanceToPoint(new Vector3(...(kept as [number, number, number])))).toBeGreaterThan(0);
++    expect(plane.distanceToPoint(new Vector3(...(cut as [number, number, number])))).toBeLessThan(0);
++    const keeps = world3dSectionKeeps(section)!;
++    expect([keeps(kept as [number, number, number]), keeps(cut as [number, number, number])]).toEqual([true, false]);
++  });
++
++  it.each(fixture.texts)("says $en", ({ view, en, de }) => {
++    expect(world3dSectionViewText(view as World3dSectionView, bounds, "en")).toBe(en);
++    expect(world3dSectionViewText(view as World3dSectionView, bounds, "de-CH")).toBe(de);
++  });
++
++  it("is turned on by a labelled button and cleared by the same one", () => {
++    const onView = vi.fn();
++    const { getByRole, rerender, queryByRole } = render(<World3dSectionTool view={null} bounds={bounds} locale="en" onView={onView} />);
++    const button = getByRole("button", { name: "Section" });
++    expect(button.getAttribute("aria-pressed")).toBe("false");
++    expect(queryByRole("slider")).toBeNull();
++    fireEvent.click(button);
++    expect(onView).toHaveBeenLastCalledWith({ axis: 2, fraction: 0.5, flipped: false });
++    rerender(<World3dSectionTool view={{ axis: 2, fraction: 0.5, flipped: false }} bounds={bounds} locale="en" onView={onView} />);
++    fireEvent.click(getByRole("button", { name: "Section" }));
++    expect(onView).toHaveBeenLastCalledWith(null);
++  });
++
++  it("chooses the axis, moves the position, flips, announces itself and keeps presses to itself", () => {
++    const onView = vi.fn(), below = vi.fn();
++    const view: World3dSectionView = { axis: 2, fraction: 0.5, flipped: false };
++    const { getByRole } = render(
++      <div onPointerDown={below} onClick={below}>
++        <World3dSectionTool view={view} bounds={bounds} locale="de" onView={onView} />
++      </div>,
++    );
++    fireEvent.pointerDown(getByRole("radio", { name: "X" }));
++    fireEvent.click(getByRole("radio", { name: "X" }));
++    expect(onView).toHaveBeenLastCalledWith({ ...view, axis: 0 });
++    const slider = getByRole("slider", { name: "Position" });
++    expect(slider.getAttribute("aria-valuetext")).toBe("20 Modelleinheiten");
++    fireEvent.change(slider, { target: { value: "75" } });
++    expect(onView).toHaveBeenLastCalledWith({ ...view, fraction: 0.75 });
++    fireEvent.click(getByRole("button", { name: "Seite wechseln" }));
++    expect(onView).toHaveBeenLastCalledWith({ ...view, flipped: true });
++    expect(getByRole("status").textContent).toBe("Schnitt an: Z-Achse bei 20 Modelleinheiten, untere Seite sichtbar");
++    expect(below).not.toHaveBeenCalled();
++  });
++
++  it("keeps clicks and marquees away from what the section cuts away", () => {
++    const camera = new PerspectiveCamera(50, 1, 0.1, 100);
++    camera.position.set(0, 0, 10);
++    camera.updateMatrixWorld();
++    const rect = { left: 0, top: 0, width: 200, height: 200 } as DOMRect;
++    const meshes = [{ id: "m", data: { positions: [-1, -1, 0, 1, -1, 0, 0, 1, 0], normals: [], indices: [0, 1, 2] } }];
++    const instances = [{ id: "m" }];
++    const all = [{ x: 0, y: 0 }, { x: 200, y: 200 }];
++    const above = { origin: [0, 0, 1], normal: [0, 0, -1] } as const;
++    const below = { origin: [0, 0, 1], normal: [0, 0, 1] } as const;
++    expect([resolveClickInstanceId(instances, meshes, { x: 100, y: 100 }, rect, camera), resolveClickInstanceId(instances, meshes, { x: 100, y: 100 }, rect, camera, above), resolveClickInstanceId(instances, meshes, { x: 100, y: 100 }, rect, camera, below)]).toEqual(["m", null, "m"]);
++    expect(resolveMarqueeInstanceIds(instances, meshes, all, rect, camera, "rect" as never, "partial" as never, above)).toEqual([]);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/⚛️react/🧪️tests/🎚️config/🟦️.ts
+@@ -284,6 +284,7 @@
+   elementSuite("🌐️World3dHost", "👆️engagement-pointer"), elementSuite("🌐️World3dHost", "👆️touch-orbit"), elementSuite("🌐️World3dHost", "✌️two-finger-orbit"), elementSuite("🌐️World3dHost", "🎛️gesture-bar", "tsx"), elementSuite("📐️Canvas2dHost", "🎛️gesture-bar", "tsx"), elementSuite("🎛️gesture-bar", "🎛️bar", "tsx"),
+   elementSuite("🌐️World3dHost", "🎯️gumball-cumulative"),
+   elementSuite("🌐️World3dHost", "📏️modelling", "tsx"),
++  elementSuite("🌐️World3dHost/✂️section-tool", "🧩️component", "tsx"),
+   elementSuite("🌐️World3dHost", "🔀️projection-pane", "tsx"),
+   elementSuite("🌐️World3dHost", "🤏️multi-touch", "tsx"),
+   elementSuite("🌐️World3dHost", "🧲️marquee-frame", "tsx"),
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/📏️modelling/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🌐️World3dHost/🧪️tests/📏️modelling/🟦️.tsx
+@@ -26,7 +26,7 @@
+   camera.updateMatrixWorld(true);
+   camera.updateProjectionMatrix();
+   recorded.camera = camera;
+-  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null }) };
++  const state = { camera, gl: { domElement: { clientWidth: 800, clientHeight: 600 }, localClippingEnabled: false }, scene: new three.Scene(), size: recorded.size, raycaster: new three.Raycaster(), invalidate: () => {}, setEvents: () => {}, clock: { elapsedTime: 0 }, get: () => ({ camera, controls: null, events: {} }) };
+   return {
+     ...actual,
+     useFrame: (callback: (frameState: unknown, delta: number) => void) => {

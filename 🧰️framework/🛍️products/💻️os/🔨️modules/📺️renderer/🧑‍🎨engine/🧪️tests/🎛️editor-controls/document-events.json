@@ -1,0 +1,8 @@
+[
+  { "target": "window", "owned": true },
+  { "target": "document", "owned": true },
+  { "target": "otherWindow", "owned": false },
+  { "target": "otherDocument", "owned": false },
+  { "target": "otherBody", "owned": false },
+  { "target": "expiredPointer", "error": null }
+]

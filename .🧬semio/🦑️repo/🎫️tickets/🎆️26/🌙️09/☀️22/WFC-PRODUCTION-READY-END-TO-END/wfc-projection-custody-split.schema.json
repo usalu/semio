@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "lease",
+          "generation",
+          "revision",
+          "pointer",
+          "expectCurrent"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lease": {
+            "type": "boolean"
+          },
+          "generation": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "boolean"
+          },
+          "pointer": {
+            "type": "boolean"
+          },
+          "expectCurrent": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

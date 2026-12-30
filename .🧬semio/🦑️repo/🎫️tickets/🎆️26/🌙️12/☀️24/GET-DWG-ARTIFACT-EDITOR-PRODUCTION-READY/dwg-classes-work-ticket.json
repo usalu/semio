@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "segments": [
+    {
+      "name": "empty",
+      "encoded": 0,
+      "maximum": 0,
+      "expected": 1
+    },
+    {
+      "name": "short",
+      "encoded": 10,
+      "maximum": 20,
+      "expected": 61
+    },
+    {
+      "name": "u32-bound",
+      "encoded": 4294967295,
+      "maximum": 4294967295,
+      "expected": 17179869181
+    }
+  ],
+  "scenarios": [
+    {
+      "name": "normal",
+      "owner": "a",
+      "events": [
+        "first-read",
+        "opcode-next",
+        "offset-read",
+        "match-out",
+        "following-literal",
+        "literal-out",
+        "next-read",
+        "opcode-complete"
+      ],
+      "result": "complete"
+    },
+    {
+      "name": "cancel",
+      "owner": "a",
+      "events": [
+        "first-read",
+        "cancel",
+        "opcode-next"
+      ],
+      "result": "cancelled"
+    },
+    {
+      "name": "inert-repeat",
+      "owner": "a",
+      "events": [
+        "first-read",
+        "opcode-next",
+        "opcode-next"
+      ],
+      "result": "invalid"
+    },
+    {
+      "name": "wrong-owner",
+      "owner": "b",
+      "events": [
+        "first-read"
+      ],
+      "result": "owner"
+    },
+    {
+      "name": "truncated",
+      "owner": "a",
+      "events": [
+        "first-read",
+        "opcode-next",
+        "read-fault"
+      ],
+      "result": "notice"
+    },
+    {
+      "name": "renewal",
+      "owner": "a",
+      "events": [
+        "first-read",
+        "renew"
+      ],
+      "result": "invalid"
+    }
+  ]
+}

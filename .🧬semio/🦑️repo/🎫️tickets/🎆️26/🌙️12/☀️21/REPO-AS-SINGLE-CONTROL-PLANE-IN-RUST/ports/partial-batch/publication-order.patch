@@ -1,0 +1,113 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🔏️rules/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🔏️rules/🦀️.rs
+index f7c5a57..92e46e1 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🔏️rules/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🔏️rules/🦀️.rs
+@@ -13,12 +13,8 @@ impl Replica {
+     /// 🚶️ Every path a publish walk has to look at: the shared files and links of the worktree (the allow-listed part of `.git` included) and every path this replica holds.
+     pub fn walk_paths(&self, cancelled: &dyn Fn() -> bool) -> Vec<String> {
+         let rules = self.rules();
+-        let mut paths: Vec<String> = scan_shared(&self.settings.worktree, &rules, cancelled, None, None).map(|scan| scan.entries.into_iter().map(|entry| entry.path).collect()).unwrap_or_default();
+-        paths.extend(self.files.iter().filter(|(_, known)| !matches!(known.entry.operation, Operation::Delete)).map(|(path, _)| path.clone()));
+-        paths.sort();
+-        paths.dedup();
+-        paths.sort_by_key(|path| self.files.contains_key(path) || self.manifest.contains_key(path));
+-        paths
++        let found: Vec<String> = scan_shared(&self.settings.worktree, &rules, cancelled, None, None).map(|scan| scan.entries.into_iter().map(|entry| entry.path).collect()).unwrap_or_default();
++        self.publication_order(found)
+     }
+ 
+     /// 🚶️ One time slice of a publish walk: scans for `budget` and returns every path the walk has to look at once the tree is done (the shared files and links plus every path this replica holds), `None` while it is not.
+@@ -26,11 +22,18 @@ impl Replica {
+         let rules = self.rules();
+         let done = walker.step(&self.settings.worktree, &rules, cancelled, budget).unwrap_or(true);
+         if !done { return None; }
+-        let mut paths: Vec<String> = std::mem::take(walker).finish().entries.into_iter().map(|entry| entry.path).collect();
++        let found: Vec<String> = std::mem::take(walker).finish().entries.into_iter().map(|entry| entry.path).collect();
++        Some(self.publication_order(found))
++    }
++
++    /// 🚦️ The order in which a walk publishes, so that no prefix of the journal holds a file without what it needs: new paths, then known paths that are still there, then the paths that are gone.
++    fn publication_order(&self, found: Vec<String>) -> Vec<String> {
++        let present: std::collections::HashSet<String> = found.iter().cloned().collect();
++        let mut paths = found;
+         paths.extend(self.files.iter().filter(|(_, known)| !matches!(known.entry.operation, Operation::Delete)).map(|(path, _)| path.clone()));
+         paths.sort();
+         paths.dedup();
+-        paths.sort_by_key(|path| self.files.contains_key(path) || self.manifest.contains_key(path));
+-        Some(paths)
++        paths.sort_by_key(|path| if !present.contains(path) { 2 } else if self.new_path(path) { 0 } else { 1 });
++        paths
+     }
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+index cac0afe..6e053d5 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/⚙️engine/🧪️tests/🦀️.rs
+@@ -6835,3 +6835,41 @@ fn events_of_another_machine_about_git_data_are_skipped_and_counted() {
+     assert!(!git.join("objects").join("aa").join("0123456789abcdef0123456789abcdef012345").exists());
+     assert_eq!(a.open_queue(), 0);
+ }
++
++/// 🧾️ The paths of the journal of machine `a` in the order it appended them.
++fn published_paths(store: &Path) -> Vec<String> {
++    let (mut directories, mut segments) = (vec![store.to_path_buf()], Vec::new());
++    while let Some(directory) = directories.pop() {
++        for entry in fs::read_dir(directory).unwrap().flatten() {
++            let path = entry.path();
++            if path.is_dir() { directories.push(path); } else if path.extension().is_some_and(|extension| extension == "jsonl") && path.parent().is_some_and(|parent| parent.ends_with("a/segments")) { segments.push(path); }
++        }
++    }
++    segments.sort();
++    segments.iter().flat_map(|segment| fs::read_to_string(segment).unwrap().lines().filter_map(|line| serde_json::from_str::<Value>(line).ok()).filter_map(|row| row["path"].as_str().map(str::to_owned)).collect::<Vec<_>>()).collect()
++}
++
++/// 🚦️ A rename with its importer, walked and published two paths at a time: no prefix of the journal holds an importer without the module it names.
++#[test]
++fn no_prefix_of_the_journal_holds_an_importer_without_its_module() {
++    let (store, time) = faulty_world();
++    let sa = timed("a", &store, &time);
++    let importers: Vec<String> = (0..5).map(|index| format!("app/importer-{index}.ts")).collect();
++    for (index, path) in importers.iter().enumerate() { put(&sa.worktree, path, "old", time.get() / 1_000); put(&sa.worktree, &format!("lib/old-{index}.ts"), "module", time.get() / 1_000); }
++    let mut a = Replica::open(sa.clone()).unwrap();
++    a.publish_all().unwrap();
++    let first = published_paths(&store).len();
++    time.set(time.get() + 10_000);
++    for (index, path) in importers.iter().enumerate() {
++        put(&sa.worktree, path, &format!("zlib/new-{index}"), time.get() / 1_000);
++        put(&sa.worktree, &format!("zlib/new-{index}.ts"), "module", time.get() / 1_000);
++        fs::remove_file(sa.worktree.join("lib").join(format!("old-{index}.ts"))).unwrap();
++    }
++    for chunk in a.walk_paths(&|| false).chunks(2) { time.set(time.get() + 1_000); a.publish_paths(chunk).unwrap(); }
++    let events = published_paths(&store).split_off(first);
++    let position = |path: String| events.iter().position(|event| *event == path).unwrap_or_else(|| panic!("{path} was not published"));
++    for index in 0..5 {
++        let (module, importer, old) = (position(format!("zlib/new-{index}.ts")), position(format!("app/importer-{index}.ts")), position(format!("lib/old-{index}.ts")));
++        assert!(module < importer && importer < old, "{index}: {module} {importer} {old}");
++    }
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+index 41bc78a..4b77131 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🔄️engine-refresh/📮️publish/🦀️.rs
+@@ -835,7 +835,7 @@ impl PublishSteps for Replica {
+         }
+         self.show_pending(wall_ms as u64, held_set_limit);
+         let changes_known = self.undiscovered && (events.iter().any(|event| event.base.is_some()) || !deletions.is_empty());
+-        if changes_known || (blind && !events.is_empty()) || self.waiting.young(wall_ms as u64, held_set_limit) {
++        if changes_known || (blind && self.waiting.blocked.as_ref().is_some_and(|(_, held)| !held.is_empty())) || self.waiting.young(wall_ms as u64, held_set_limit) {
+             let names: HashSet<String> = events.drain(..).map(|event| event.path).collect();
+             updates.retain(|(path, _)| !names.contains(path));
+             report.retry.extend(names);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+index 92e0b61..15892eb 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🟦️.ts
+@@ -291,7 +291,7 @@ function waitingFor(replica:ReplicaV1):WaitingV1{
+ /** 🧩️ Whether the change set of this round stays back: a path the publisher is still deciding on is young, or the files without a row are not listed yet and the set changes a known file.
+  * @see ./🧩️change-set/🧬️schema/🔣️.json `ChangeSetCase` */
+ function changeSetHeldV1(replica:ReplicaV1,events:readonly FleetEventV1[]):boolean{
+- return waitingFor(replica).young(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
++ return (waitingFor(replica).blocked?.paths.size??0)>0||waitingFor(replica).young(replica.settings.now())||undiscoveredOf.has(replica)&&events.some(event=>"base" in event&&event.base!==null&&event.base!==undefined);
+ }
+ 
+ /** 📚️ Whether the round may not judge what it publishes: the history set of the tip is missing. Asked whenever something is about to leave or is already held for it.

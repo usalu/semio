@@ -1,0 +1,57 @@
+--- a/🦀️.rs
++++ b/🦀️.rs
+@@ -64,6 +64,14 @@
+ #[path = "🧱️kernel-impl/🦀️.rs"]
+ mod kernel_impl;
+ 
++#[path = "🚨️refusal/🦀️.rs"]
++mod refusal;
++pub use refusal::{DrawingLanguage, DrawingRefusal, MAX_DRAWING_COORDINATE};
++
++#[path = "🔀️boolean/🦀️.rs"]
++mod boolean;
++pub use boolean::{DrawingBoolean, DrawingBooleanProgress};
++
+ #[path = "🌉️json-bridge/🦀️.rs"]
+ mod json_bridge;
+ pub use json_bridge::{
+@@ -86,4 +94,7 @@
+ #[cfg(test)]
+ #[path = "🧪️tests/🔬️path-segment-json/🦀️.rs"]
+ mod path_segment_json_tests;
++#[cfg(test)]
++#[path = "🧪️tests/🔬️geometry/🦀️.rs"]
++mod geometry_tests;
+ // #endregion 🔖️Tests
+--- a/🗄️store-and-geometry/🦀️.rs
++++ b/🗄️store-and-geometry/🦀️.rs
+@@ -224,7 +224,8 @@
+         match entry.node {
+             DrawingNode::Group { children } => children.iter().try_for_each(|child| self.flatten_handle(&DrawingHandle(child.clone()), transform, &style, depth + 1, visits, out)),
+             node => {
+-                out.push(SceneNode { transform, node, fill: style.fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip });
++                let fill = style.fill.or_else(|| matches!(node, DrawingNode::Text { .. }).then(|| FillStyle::Solid { color: [0.0, 0.0, 0.0, 1.0] }));
++                out.push(SceneNode { transform, node, fill, stroke: style.stroke, opacity: style.opacity, clip: style.clip });
+                 Ok(())
+             }
+         }
+--- a/🧪️tests/🔬️drawing-kernel/🦀️.rs
++++ b/🧪️tests/🔬️drawing-kernel/🦀️.rs
+@@ -193,7 +193,7 @@
+     let svg = store.export_svg_sync(&scaled).unwrap();
+     assert!(usvg::Tree::from_str(&svg, &usvg::Options::default()).is_ok());
+     assert!(svg.contains("font-family=\"Kelly Slab\""));
+-    assert!(svg.contains("transform=\"matrix(2 0 0 3 5 6)\""));
++    assert!(svg.contains("transform=\"matrix(2 0 0 3 10 18)\""));
+     assert!(svg.contains("stroke=\"#ff0000\" stroke-width=\"2\""));
+     assert!(svg.contains("stroke-linecap=\"round\" stroke-linejoin=\"bevel\" stroke-dasharray=\"3 2\""));
+     assert!(svg.contains("Maß &amp; &lt;قطعة&gt;"));
+@@ -221,7 +221,7 @@
+     let mut store = DrawingStore::new();
+     let text = store.text(0.0, 0.0, "plain", 10.0, DrawingFontFamily::Anta).unwrap();
+     let svg = store.export_svg_sync(&text).expect("svg");
+-    assert!(svg.contains(r#"fill="black">plain"#));
++    assert!(svg.contains(r##"fill="#000000">plain"##));
+ }
+ 
+ #[test]

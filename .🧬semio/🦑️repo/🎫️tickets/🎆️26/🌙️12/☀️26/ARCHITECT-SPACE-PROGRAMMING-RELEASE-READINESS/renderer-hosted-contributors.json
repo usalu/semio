@@ -1,0 +1,52 @@
+{
+  "owner": {
+    "pluginId": "architect",
+    "instanceId": 4
+  },
+  "loads": [
+    "workshop:catalogue",
+    "architect:program"
+  ],
+  "slots": [
+    {
+      "key": "ready",
+      "ownerId": "architect:4:home:catalog",
+      "pluginId": "workshop",
+      "appId": "catalogue",
+      "instanceId": 9,
+      "viewState": {
+        "panelJson": "{}"
+      }
+    },
+    {
+      "key": "other",
+      "ownerId": "architect:40:home:catalog",
+      "pluginId": "workshop",
+      "appId": "catalogue",
+      "instanceId": 10,
+      "viewState": {
+        "panelJson": "{}"
+      }
+    },
+    {
+      "key": "unready",
+      "ownerId": "architect:4:home:host",
+      "pluginId": "architect",
+      "appId": "program",
+      "instanceId": 11
+    },
+    {
+      "key": "absent",
+      "ownerId": "architect:4:home:missing",
+      "pluginId": "workshop",
+      "appId": "other",
+      "instanceId": 13,
+      "viewState": {
+        "panelJson": "{}"
+      }
+    }
+  ],
+  "accepted": [
+    9
+  ]
+}

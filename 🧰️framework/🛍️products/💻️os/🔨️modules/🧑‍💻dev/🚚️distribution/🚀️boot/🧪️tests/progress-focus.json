@@ -1,0 +1,4 @@
+[
+  { "focused": "Cancel", "afterSettle": "Try again", "locale": "en", "retryCalls": 1, "saveNotice": "A drawing still needs to be saved. Try again after saving." },
+  { "focused": "Deutsch", "afterSettle": "Deutsch", "locale": "de", "retryCalls": 0, "saveNotice": "Eine Zeichnung muss noch gespeichert werden. Versuche es danach erneut." }
+]

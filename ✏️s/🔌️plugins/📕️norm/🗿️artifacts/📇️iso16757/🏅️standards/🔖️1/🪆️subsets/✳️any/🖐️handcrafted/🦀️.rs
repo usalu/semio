@@ -57,7 +57,7 @@ impl Surface {
 
     /// 🎛️ The controller the rows of this surface select and edit through.
     pub fn controller(self) -> &'static str {
-        if self == Self::Play { "s.norm.iso16757@1/*#editor" } else { "s.norm.iso16757@1/*#viewer" }
+        if self == Self::Play { "s.norm-product-data.iso16757@1/*#editor" } else { "s.norm-product-data.iso16757@1/*#viewer" }
     }
 
     /// ✏️ Whether the surface edits the document.
@@ -110,7 +110,7 @@ pub struct Context<'a, 'w> {
     pub windows: &'a TreeWindows<'w>,
 }
 
-/// 🪟️ The body of the signature window `role`.
+/// 🪟️ The body of the signature window `role`, short enough to be drawn at any viewport height: rows that do not fit arrive on scrolling.
 pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNode> {
     match role {
         CLASSES => windows::classes::render(context),
@@ -118,5 +118,25 @@ pub fn render(role: &str, context: &Context<'_, '_>) -> UiAssemblyResult<BuiltNo
         GEOMETRY => windows::geometry::render(context),
         _ => windows::ports::render(context),
     }
+    .and_then(semio_s_plugin_norm_app_surface::fit_surface)
+}
+
+/// ✂️ `text` as long as one text of a window may be; a longer one ends in the clip mark of the framework, so it never costs the visitor the whole window.
+fn elided(text: &str) -> String {
+    semio_plugin::UiText::clipped(text).as_str().to_owned()
+}
+
+fn info_row(id: &str, label: &str, description: Option<String>) -> UiAssemblyResult<BuiltNode> {
+    semio_s_plugin_norm_app_surface::handcrafted_panels::info_row(id, &elided(label), description.as_deref().map(elided))
+}
+
+fn pick_row(collection: &str, id: &str, label: &str, description: Option<String>, selected: bool) -> UiAssemblyResult<BuiltNode> {
+    semio_s_plugin_norm_app_surface::handcrafted_panels::pick_row(collection, id, &elided(label), description.as_deref().map(elided), selected)
 }
 //#endregion 🔖️Render
+
+//#region 🧪️SelectionCases
+#[cfg(test)]
+#[path = "🧪️tests/🖱️selection-cases/🦀️.rs"]
+pub mod selection_cases;
+//#endregion 🧪️SelectionCases

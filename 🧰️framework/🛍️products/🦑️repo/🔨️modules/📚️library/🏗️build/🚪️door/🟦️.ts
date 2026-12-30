@@ -1,6 +1,7 @@
 import {noticeLanguagesV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🗣️language/🟦️.ts";
 import {findWorkspaceRoot} from "../../../../../../🔨️modules/🏃️process/🧭️routing/🏠️workspace/🟦️.ts";
 import catalogue from "../⚙️operations/🔣️catalog.json" with {type:"json"};
+import type {CapacitySettleV1} from "../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts";
 import policy from "./🔣️.json" with {type:"json"};
 import {buildOperationArgumentsV1,normalizeBuildOptionsV1} from "../⚙️operations/🔤️options/🟦️.ts";
 import {buildHelpForArgumentsV1,resolveBuildCliLanguageV1} from "../⚙️operations/📖️help/🟦️.ts";
@@ -117,11 +118,11 @@ export function renderBuildDoorRefusalV1(route:Extract<BuildDoorRouteV1,{kind:"r
 }
 
 /** 🪛️ What the front door needs from its process: output, exit code and the loader of one light command. */
-export type BuildDoorPortsV1=Readonly<{claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
+export type BuildDoorPortsV1=Readonly<{settle?:()=>CapacitySettleV1|Promise<CapacitySettleV1>;claim?:()=>Promise<void>;snapshot?:(operation:readonly string[])=>Promise<number|undefined>;write:(line:string)=>void;error:(line:string)=>void;exit:(code:number)=>void;load:(operation:string)=>Promise<Readonly<Record<string,unknown>>>;dashboard?:(root:string,args:readonly string[],environment:NodeJS.ProcessEnv)=>Promise<number>;restart?:(run:()=>Promise<void>,argv:readonly string[],environment:NodeJS.ProcessEnv,canRestart:()=>boolean)=>Promise<void>}>;
 
 /** 🖥️ The ports of the real process. */
 export function buildDoorProcessPortsV1():BuildDoorPortsV1{
- return {write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
+ return {settle:async()=>(await import("../🌡️host-capacity/⌨️command/🏁️settle/🟦️.ts")).createCapacitySettleV1(),write:writeResultLineV1,error:line=>console.error(line),exit:code=>{process.exitCode=code;},load:operation=>{const loader=buildDoorLightLoadersV1[operation];if(!loader)throw Error(`No light loader for ${operation}`);return loader();}};
 }
 
 /** 🤫️ Tells whether one command line keeps its stderr free of the door's own liveness lines: the queries the policy names under `quiet` (`tools exec --light`) are short, and their output is hashed as an input by the build tool (Nx hashes stdout and stderr of a `runtime` input), so a line that depends on the load, the seconds waited or the language would give every task a hash of its own on every machine and run. */
@@ -173,9 +174,10 @@ export async function runBuildDoorV1(root:string,typed:readonly string[],environ
  if(route.kind==="light"&&!(route.operation==="fleet"&&route.args[1]==="agents"))try{const {agentUnreadNoticeV1}=await import("../../../📮️agent-mesh/🔔️notice/🟦️.ts"),notice=agentUnreadNoticeV1(root,plan.language==="de"?"de":"en",environment);if(notice!==undefined)ports.error(notice);}catch{}
  let childStarted=false;
  const capacityRun=route.operation==="capacity"&&route.args[1]==="run",execute=async()=>{
+  const settle=capacityRun?await ports.settle?.():undefined;
   const row=rules.light.find(candidate=>candidate.operation===route.operation)!,run=(await profilePhaseV1("door.light-load",()=>ports.load(route.operation)))[row.export] as (...parameters:unknown[])=>Promise<number>;
   const code=await profilePhaseV1("tool."+route.operation,()=>row.call==="args-options"
-   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;}}:{}})
+   ?run(route.args.slice(1),{environment:localized,write:ports.write,...capacityRun?{onChildStart:()=>{childStarted=true;},settle}:{}})
    :run(root,route.args.slice(1),localized,ports.write));
   ports.exit(code);
  };

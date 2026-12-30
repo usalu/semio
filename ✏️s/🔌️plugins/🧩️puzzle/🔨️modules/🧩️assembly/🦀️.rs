@@ -4,7 +4,7 @@
 
 use semio_plugin::ArtifactSerializer;
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::export::{encode_glb, serialize_gltf_document};
-use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, parse_gltf_document, parse_gltf_file_set, GltfCompanionFile, GltfFileSetLimits};
+use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::import::{decode_glb, encode_gltf_file_set, parse_gltf_document, GltfCompanionFile, GltfFileSetLimits};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::io::{decode_data_uri, encode_data_uri};
 use semio_s_artifact_stdio_gltf_model::standards::v2_0::subsets::any::schema::snapshot::{GltfNode, GltfScene, GltfSnapshot};
 use semio_s_artifact_stdio_semio_base::schema::geometry::SemioPoint3;
@@ -473,9 +473,7 @@ pub fn normalize_gltf_file_set(files: &[(&str, &[u8])]) -> Result<Vec<u8>, Strin
         companions.push(GltfCompanionFile { path: relative, bytes });
     }
     let limits = GltfFileSetLimits { maximum_files: 64, maximum_total_bytes: MAXIMUM_PART_BYTES, maximum_resolved_bytes: MAXIMUM_PART_BYTES };
-    let snapshot = parse_gltf_file_set(document, &companions, limits)?;
-    let glb = encode_glb(&snapshot)?;
-    if glb.len() > MAXIMUM_PART_BYTES { return Err("the normalized part exceeds the size limit".into()); }
+    let glb = encode_gltf_file_set(document, &companions, limits, MAXIMUM_PART_BYTES)?;
     geometry(&glb)?;
     Ok(glb)
 }

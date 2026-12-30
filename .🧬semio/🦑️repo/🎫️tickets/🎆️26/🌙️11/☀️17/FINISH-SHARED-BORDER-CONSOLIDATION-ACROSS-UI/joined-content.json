@@ -1,0 +1,20 @@
+[
+  {
+    "source": "../../../../../../../🧰️framework/🔨️modules/🖱️ui/🧱️elements/📊️Table/🟦️.tsx",
+    "containers": [
+      "td"
+    ]
+  },
+  {
+    "source": "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏘️SpaceBrowser/🟦️.tsx",
+    "containers": [
+      "SharedBorderRowCell"
+    ]
+  },
+  {
+    "source": "../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔄️ShellSync/🟦️.tsx",
+    "containers": [
+      "SharedBorderRowCell"
+    ]
+  }
+]

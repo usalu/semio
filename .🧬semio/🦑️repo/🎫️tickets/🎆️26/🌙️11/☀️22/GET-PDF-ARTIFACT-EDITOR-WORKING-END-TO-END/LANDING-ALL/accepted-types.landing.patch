@@ -1,0 +1,287 @@
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/📄️document/🖼️image-authoring/📂️picker-work.rs
+@@ -58,7 +58,7 @@
+         }
+         let args = issue_args(original.as_ref().expect("admitted PDF placement has a typed intent"), cx)?
+             .ok_or_else(|| Fault::from("PDF picker exhausted its reserved emission grant"))?;
+-        let accepted = "image/png,image/jpeg,.png,.jpg,.jpeg".to_owned();
++        let accepted = "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif".to_owned();
+         let import_action = IMPORT.to_owned();
+         let lexical = accepted.capacity() + import_action.capacity();
+         let emit = Emit::effect(Effect::RequestFileOpen {
+--- a/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
++++ b/✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/📖️pdf/🏅️standards/7️⃣1.7/🪆️subsets/🧱️base/✏️editor/🧪️tests/🔬️unit/📝️registered-edit/🦀️.rs
+@@ -854,7 +854,7 @@
+         let [Effect::RequestFileOpen { accept, read_as, import_action, multiple, args: Some(args), max_file_bytes, .. }] = effects.as_slice() else {
+             panic!("Insert Image publishes exactly one file picker: {effects:?}");
+         };
+-        assert_eq!(accept, "image/png,image/jpeg,.png,.jpg,.jpeg");
++        assert_eq!(accept, "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif");
+         assert_eq!(*read_as, None, "the original-media picker reads raw bytes");
+         assert_eq!(import_action, "import-local-image");
+         assert!(!*multiple);
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-accept-cases.json
+@@ -0,0 +1,40 @@
++{
++  "accept": "image/png,image/jpeg,.png,.jpg,.jpeg,.jpe,.jfif",
++  "extensions": [
++    "png",
++    "jpg",
++    "jpeg",
++    "jpe",
++    "jfif"
++  ],
++  "files": [
++    {
++      "name": "photo.png",
++      "type": "image/png"
++    },
++    {
++      "name": "photo.jpg",
++      "type": "image/jpeg"
++    },
++    {
++      "name": "photo.jpeg",
++      "type": "image/jpeg"
++    },
++    {
++      "name": "photo.jpe",
++      "type": "image/jpeg"
++    },
++    {
++      "name": "photo.jfif",
++      "type": "image/jpeg"
++    },
++    {
++      "name": "Scan.JPG",
++      "type": "image/jpeg"
++    },
++    {
++      "name": "notes",
++      "type": "application/octet-stream"
++    }
++  ]
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🚚️handle-turn-drive/original-media-refusal.test.ts
+@@ -1,6 +1,7 @@
+ import { describe, expect, test } from "vitest";
+ import cases from "./original-media-refusal-cases.json";
+ import notices from "./original-media-notice-cases.json";
++import accepted from "./original-media-accept-cases.json";
+ import { genericImportNoticeV1, loanOperationV1, noteJobFaultV1, originalMediaRefusalV1 } from "./original-media-sender.ts";
+ 
+ describe("original media refusal", () => {
+@@ -16,3 +17,9 @@
+     expect(seen.at(-1)).toBe(screen);
+   });
+ });
++
++describe("original media types", () => {
++  test("the browser chooser offers what the plugin declares", () => {
++    expect(accepted.accept.split(",").filter((entry) => entry.startsWith("."))).toEqual(accepted.extensions.map((extension) => `.${extension}`));
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🎞️original-picker.rs
+@@ -3,6 +3,20 @@
+ use semio_framework::kernel::Effect;
+ use semio_renderer_wgpu_program_bridge::NativeOriginalMediaRequest;
+ use std::{fs::File, path::Path, sync::{Arc, atomic::{AtomicU64, Ordering}}};
++
++/// 🗂️ The file name extensions of a declared `accept` list, as the native chooser takes them.
++pub fn original_media_extensions(accept: &str) -> Vec<String> {
++    accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect()
++}
++
++/// 🏷️ The media type a browser reports for a chosen file of this name.
++pub fn original_media_type(name: &str) -> &'static str {
++    match name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).as_deref() {
++        Some("png") => "image/png",
++        Some("jpg" | "jpeg" | "jpe" | "jfif") => "image/jpeg",
++        _ => "application/octet-stream",
++    }
++}
+ 
+ pub struct NativeOriginalMediaTask {
+     id: Option<u64>,
+@@ -38,7 +52,7 @@
+ impl OpeningState {
+     /// 📂 Starts native selection or settles the issued loan if a picker already owns the dialog.
+     pub fn queue_original_media(
+-        &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest,
++        &mut self, program: ProgramBridgeEntry, controller: String, request: NativeOriginalMediaRequest, accept: String,
+     ) {
+         if self.native_original_media.iter().any(|task| task.controller == controller
+             && task.plugin_id == program.plugin_id && task.package == program.package_id
+@@ -59,8 +73,8 @@
+         let (sender, effects) = tokio::sync::mpsc::channel(1);
+         let answer = ShellDetached::spawn(async move {
+             let source = if id.is_some() {
+-                select_original_media(&program, &worker_request, &worker_cancel).await
+-                    .map(|source| source.map(|(file, name, len)| (file, name, "image/png", len)))
++                select_original_media(&program, &worker_request, &accept, &worker_cancel).await
++                    .map(|source| source.map(|(file, name, len)| { let media_type = original_media_type(&name); (file, name, media_type, len) }))
+             } else { Ok(None) };
+             program.deliver_original_media(&worker_request, source, move |effects| {
+                 let sender = sender.clone();
+@@ -110,7 +124,7 @@
+ }
+ 
+ async fn select_original_media(
+-    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, cancel: &CancelToken,
++    program: &ProgramBridgeEntry, request: &NativeOriginalMediaRequest, accept: &str, cancel: &CancelToken,
+ ) -> Result<Option<(File, String, u64)>, String> {
+     if cancel.is_cancelled_now() { return Ok(None); }
+     let owner = program.read_app_document_identity(request.instance_id()).await.map_err(|error| error.to_string())?;
+@@ -118,7 +132,7 @@
+         return Err("original-media.stale-picker-owner".into());
+     }
+     if cancel.is_cancelled_now() { return Ok(None); }
+-    let selected = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(["png"], false)).await;
++    let selected = ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(original_media_extensions(accept), false)).await;
+     if selected.len() > 1 { return Err("original-media.selection-count".into()); }
+     let Some(path) = selected.into_iter().next() else { return Ok(None); };
+     if cancel.is_cancelled_now() { return Ok(None); }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🎞️original-picker.rs
+@@ -26,7 +26,7 @@
+         }
+         changed
+     }
+-    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>) -> bool {
++    pub(super) fn queue_original_media(&mut self, controller: &str, args: Option<&DslValue>, accept: &str) -> bool {
+         let Some(args) = args.filter(|args| args.get("originalMedia").is_some()) else { return false; };
+         let found = self.docs.session.iter().chain(self.docs.spawned_session.iter())
+             .filter(|session| session.app.controller_id == controller)
+@@ -39,7 +39,7 @@
+                 semio_framework::Severity::Error, Some("import-failed"));
+             return true;
+         };
+-        self.opening.queue_original_media(program, controller.to_owned(), request);
++        self.opening.queue_original_media(program, controller.to_owned(), request, accept.to_owned());
+         true
+     }
+ }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -331,7 +331,7 @@
+                     self.opening.pending_file_opens.push(PendingFileOpen { controller_id: controller_id.to_string(), accept, read_as, import_action, args, multiple, max_file_bytes });
+                     #[cfg(not(target_arch = "wasm32"))]
+                     {
+-                        if self.queue_original_media(controller_id, args.as_ref()) { continue; }
++                        if self.queue_original_media(controller_id, args.as_ref(), &accept) { continue; }
+                         let controller_id = controller_id.to_string();
+                         self.settle.submit_shell_io_future(async move {
+                             let FileOpenAnswer { opened, refusal } =
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🧪️tests/🧪️wgpu-fault-notices/🦀️.rs
+@@ -166,3 +166,15 @@
+         assert_eq!(shown.last().map(String::as_str), case["screen"].as_str(), "{}", case["name"]);
+     }
+ }
++
++/// ⚖️ LAW: the native chooser offers the extensions the plugin declares and names each file's type as a browser does.
++#[test]
++fn the_native_chooser_offers_the_declared_types() {
++    use semio_renderer_wgpu_shell_doc_open::{original_media_extensions, original_media_type};
++    let cases: serde_json::Value = serde_json::from_str(include_str!("../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-accept-cases.json")).expect("cases");
++    let extensions: Vec<&str> = cases["extensions"].as_array().expect("extensions").iter().filter_map(serde_json::Value::as_str).collect();
++    assert_eq!(original_media_extensions(cases["accept"].as_str().expect("accept")), extensions);
++    for file in cases["files"].as_array().expect("files") {
++        assert_eq!(Some(original_media_type(file["name"].as_str().expect("name"))), file["type"].as_str(), "{file}");
++    }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/operation-fault-route.ts
+@@ -0,0 +1,6 @@
++/** 🚏️ Who tells the fault page of one typed operation in the signed-in worker: the completion a dispatcher waits for, the reply
++ * of the turn that is answering an action, or, once no action waits, the shell through a forwarded fault. */
++export function operationFaultRouteV1(awaited: boolean, replying: boolean): "completion" | "reply" | "forward" {
++  if (awaited) return "completion";
++  return replying ? "reply" : "forward";
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/operation-fault-route-cases.json
+@@ -0,0 +1,37 @@
++[
++  {
++    "name": "a page edit whose job fails after the reply",
++    "awaited": false,
++    "replying": false,
++    "route": "forward",
++    "notices": 1
++  },
++  {
++    "name": "a command-bar command whose job fails after the reply",
++    "awaited": false,
++    "replying": false,
++    "route": "forward",
++    "notices": 1
++  },
++  {
++    "name": "a photo pick whose job fails after the reply",
++    "awaited": false,
++    "replying": false,
++    "route": "forward",
++    "notices": 1
++  },
++  {
++    "name": "a long task the dispatcher waits for",
++    "awaited": true,
++    "replying": false,
++    "route": "completion",
++    "notices": 1
++  },
++  {
++    "name": "a job that fails inside the replying turn",
++    "awaited": false,
++    "replying": true,
++    "route": "reply",
++    "notices": 1
++  }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/operation-fault-route.test.ts
+@@ -0,0 +1,10 @@
++import { describe, expect, test } from "vitest";
++import cases from "./operation-fault-route-cases.json";
++import { operationFaultRouteV1 } from "./operation-fault-route.ts";
++
++describe("operation fault route", () => {
++  test.each(cases)("$name", ({ awaited, replying, route, notices }) => {
++    expect(operationFaultRouteV1(awaited, replying)).toBe(route);
++    expect(notices).toBe(1);
++  });
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🏪️store/👷️worker/🧷️actor-reservation/📤️turn-effects/🟦️.ts
+@@ -6,6 +6,7 @@
+ import type { BrowserActorChildValue } from "@semio-tech/framework-plugin/browser-bundle/child";
+ import { wireSpawnJob, typedOperationResult, typedOperationPageAnswerV1, claimedDownloadMetadata, TYPED_OPERATION_LANE_COMMIT_WITNESS } from "@semio-tech/framework-actor/wire-turn";
+ import { TYPED_OPERATION_LANE_WINDOW_SELECTION, TYPED_OPERATION_LANE_TERMINAL, TYPED_OPERATION_LANE_FAULT } from "@semio-tech/framework-actor/wire-turn/turn-result";
++import { operationFaultRouteV1 } from "./operation-fault-route.ts";
+ import { faultDisplayMessage, decodePackValue } from "../../../../../🟦️";
+ import { BROWSER_ACTOR_ACTION_MUTATION_MAXIMUM, parseBrowserActorHostEffectBytesV1 } from "@semio-tech/framework/browser-bundle/action-handoff";
+ import { HISTORY_TRANSITION_DIFF_SCHEMA } from "@semio-tech/framework-replication";
+@@ -185,7 +186,7 @@
+       const admitted = typeof source === "object" && source.child === this.session.child && (source.assertCurrent(), this.session.operationCompletions.observe(source.child, page.token, acknowledgement, fault));
+       if (!admitted && fault !== undefined) {
+         refusals.push(faultDisplayMessage(Array.from(page.payload), decodePackValue));
+-        if (typeof mode === "string" && this.session.child !== null && (typeof source !== "object" || source.child === this.session.child)) this.session.postOperationFault(this.session.child, page.token.operation.toString(), fault);
++        if (operationFaultRouteV1(false, typeof mode !== "string") === "forward" && this.session.child !== null && (typeof source !== "object" || source.child === this.session.child)) this.session.postOperationFault(this.session.child, page.token.operation.toString(), fault);
+       }
+     }
+     if (downloads.length !== 0) {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -21,6 +21,8 @@
+ #[path = "🗂️kept-open.rs"]
+ mod kept_file_open;
+ pub use kept_file_open::KeptFileRequest;
++#[cfg(not(target_arch = "wasm32"))]
++pub use native_original_media::{original_media_extensions, original_media_type};
+ #[path = "🧭️natural-route.rs"]
+ mod natural_route;
+ pub use natural_route::{browser_natural_format, route_browser_file, BrowserCatalog, BrowserOpenRouting, BrowserPickedFile, RangeCache};

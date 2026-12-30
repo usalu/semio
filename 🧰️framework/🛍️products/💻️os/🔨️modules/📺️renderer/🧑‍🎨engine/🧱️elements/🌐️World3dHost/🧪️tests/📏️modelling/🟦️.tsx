@@ -38,6 +38,8 @@ vi.mock("@react-three/fiber", async (importOriginal) => {
   };
 });
 
+vi.mock("../../🌤️view-environment/🟦️.ts", async (importOriginal) => ({ ...(await importOriginal() as object), worldWebglAvailable: () => true }));
+
 vi.mock("@semio-tech/infinite-world-r3f", async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   return {
@@ -519,6 +521,15 @@ describe("🧭️ the host mounts the modelling lanes", () => {
     const capped = mount({ modellingOptions: { section: { origin: [0, 0, 5], normal: [0, 0, 1], cap: { tone: "secondary" } } } });
     expect(capped.container.querySelector(".semio-world-3d-host")!.getAttribute("data-world-section")).toBe("capped");
     expect(capped.container.querySelector("mesh[renderorder='2']")).not.toBeNull();
+  });
+
+  it("passes authored cap colors through the host before the theme tone", () => {
+    for (const color of ["#E02040", "#12aBcF"]) {
+      const view = mount({ modellingOptions: { section: { origin: [0, 0, 0], normal: [0, 0, 1], cap: { tone: "secondary", color } } } });
+      const cap = view.container.querySelector("mesh[renderorder='2'] meshbasicmaterial");
+      expect(cap?.getAttribute("color")).toBe(color);
+      cleanup();
+    }
   });
 
   it("projects the layer on a played frame and only again when the camera moves", () => {

@@ -6,6 +6,11 @@ import { BundleScript, ScriptRouter } from "../../🧰️framework/🔨️module
 import { runScriptMain } from "../../🧰️framework/🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
 import { runVitest } from "../../🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🧪️testing/🧪️vitest/🟦️.ts";
 
+/** 🌐️ Loads the prepared Energy site exporter under the original caller authority. */
+export async function loadPreparedEnergySiteOwnerV1() {
+  return (await import("./🔨️modules/🌐️static-site/📦️prepared-owner.ts")).PreparedEnergySiteScript;
+}
+
 class TestScript extends BundleScript {
   async run(segments: string[]): Promise<void> {
     const { rest } = resolveTestLevel(segments);

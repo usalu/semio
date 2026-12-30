@@ -1,0 +1,1494 @@
+--- a/🧰️framework/📦️packages/🦀️rust/🦀️.rs
++++ b/🧰️framework/📦️packages/🦀️rust/🦀️.rs
+@@ -12,7 +12,7 @@
+     pub use semio_framework_kernel::{ActionContext, ActionRequest, ActorInstanceCloseRequest, ActorInstanceLifecycleAck, ActorInstanceLifecycleReceipt, ActorInstanceLifetime, ActorInstanceOpenRequest, ActorUiPatchReceipt, ArtifactDiff, ArtifactMergeKind, BrokerHooks, CLIPBOARD_FRAGMENT_MAX_WIRE_BYTES, CLIPBOARD_METADATA_MAX_WIRE_BYTES, CLIPBOARD_PASTE_MAX_WIRE_BYTES, CLIPBOARD_TEXT_MAX_BYTES, COLD_PAIR_MAXIMUM_BYTES, COLD_PAIR_MAXIMUM_PAGES, COLD_PAIR_PAGE_MAXIMUM_BYTES, COMMAND_BATCH_MAXIMUM_ITEMS, COMMAND_MAXIMUM_BYTES, COMMAND_MAXIMUM_PAGES, COMMAND_PAGE_MAXIMUM_BYTES, ClipboardError, ClipboardFragment, ColdDocumentPairApplied, ColdDocumentPairCursor, ColdDocumentPairFrontier, ColdDocumentPairHeader, ColdDocumentPairPage, ColdPairIngressStatus, CommandBatch, CommandBatchDriver, CommandBatchProgress, CommandContext, PureCommandRequest, PureInvocation, CommandDriverRegistry, CommandEnvelope, CommandEnvelopeSet, CommandIngressStatus, CommandPageCursor, CommandPageSet, Diagnostic, Effect, Event, ExpectedDocumentWitness, Fault, FaultCause, FaultCode, FaultFrom, FaultOrigin, FaultScope, FixedCommandPage, INVOCATION_RESULT_PACK_MAXIMUM_BYTES, InvocationResult, JobPlacement, MessageEndpoint, OriginalJobBudget, OriginalJobCallFailure, OriginalJobCancelReply, OriginalJobOutcome, OriginalJobOutputAckReply, OriginalJobOutputChunk, OriginalJobOutputReply, OriginalJobOutputState, OriginalJobSource, OriginalJobSourceCursor, OriginalJobStartReply, OriginalJobStepReply, OriginalActorTurnWork, OriginalJobTurnLoan, PagedCommand, PagedCommandReader, PasteAnchor, PastePlacement, PluginDocumentTarget, PresenceHistoryEdit, PresenceHistoryEditStage, PresencePeer, PresenceToolRun, PresenceToolRunState, PresenceUi, PresenceViewKind, PresenceWindowView, RejectedCommandBuild, RejectedCommandBuildRegistry, RetainedTurnInput, RetainedTurnReceipt, Severity, TurnResult, UndoPolicy, WindowOutput, decode_presence_history_edit, decode_presence_peer, encode_presence_history_edit, encode_presence_peer, return_content, return_message, spawned_job_completed_event};
+     pub use semio_framework_kernel_history::{history_digest, RunningIds, FRAMEWORK_FAULT_NOTICE_LABELS, FaultNotice, HISTORY_NOTICE_LABELS, HISTORY_REPROJECTION_LABELS, HistoryEntry, HistoryMutationEntry, HistoryMutationMessage, HistoryPatch, HistoryReprojection, HistoryReprojectionKind, HistoryReprojectionStatus, HistoryTimeTravel, HistoryTimeTravelProblem, HistoryTimeTravelReview, HistoryTimeTravelStage, HistoryTransaction, fault_notice, framework_fault_notice, history_head_edit_id, history_notice, history_reprojection_status};
+     pub use semio_framework_kernel_identity::{ActionDef, ActionId, ActionInvocation, ActivationEvent, ActorId, AppEvent, AppInstanceId, Appearance, ArtifactHandle, ArtifactId, ArtifactKind, ArtifactVersion, AssetHandle, BrokerCapabilityGrant, Budget, Capability, CapabilityChange, CapabilityGrant, CapabilityId, CapabilityRequest, CapabilityRequirement, CapabilityToken, CommandId, CommandInvocation, EditRef, ExtensionDescriptor, FailureAction, HybridLogicalTimestamp, InverseMutation, InvocationId, KernelMutation, MutationId, OwnedCorePollLimits, PhysicalSize, PluginInstanceId, PollRequestLimits, QuotaBreach, QuotaSchema, QuotaTree, RequestId, RequestOutcome, Rights, SchemaId, SchemaVersion, Scope, TurnStatus, UndoGroup, Usage, WindowEvent, WindowHandle, WindowInput, WindowKindDef, WindowKindId, extensions_extending, scope_capabilities_to_parent};
+-    pub use semio_framework_kernel_media_jobs::{FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
++    pub use semio_framework_kernel_media_jobs::{FILE_OPEN_CONTENT, FRAMEWORK_RESERVED_JOB_KIND, IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_FILE, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_NAME, IMPORT_ARGUMENT_PAYLOAD, IMPORT_ARGUMENT_TOTAL, IMPORT_CHUNK_BYTES, IMPORT_STAGING_MAXIMUM_BYTES, IMPORT_STAGING_MAXIMUM_CHUNKS, IMPORT_STAGING_RUNS, IconRenderExportItem, ImportArguments, ImportChunk, ImportStaging, ImportStagingRefusal, MEDIA_EXPORT_BASE64_ENCODING, MEDIA_EXPORT_UTF8_ENCODING, MEDIA_VIDEO_RENDER_CAPABILITY, MediaExportEncodingError, SPAWNED_JOB_DEADLINE_MS, SPAWNED_JOB_FUEL, SPAWNED_JOB_STEP_CEILING, SpawnedJobCompletion, SpawnedJobDriveError, SpawnedJobStep, VIDEO_RENDER_PROGRAM_MAXIMUM_EDGE, VIDEO_RENDER_PROGRAM_MAXIMUM_FPS, VIDEO_RENDER_PROGRAM_MAXIMUM_FRAMES, VIDEO_RENDER_PROGRAM_SCHEMA, VideoRenderEncoderTier, VideoRenderImage, VideoRenderJobEvent, VideoRenderJobEventError, VideoRenderJobLedger, VideoRenderJobOutcome, VideoRenderJobRow, VideoRenderOp, VideoRenderPath, VideoRenderProgram, VideoRenderProgramError, VideoRenderRun, VideoRenderScene, content_import_arguments, content_media_type, import_chunk_arguments, import_payload_chunks, media_export_bytes, spawned_job_completion, video_render_crop_is_admitted, video_render_image_url_is_admitted, video_render_path_is_well_formed};
+     pub use semio_framework_kernel_ui::{PresenceUpdate, UI_TURN_PATCHES_MAXIMUM, UI_TURN_PATCH_BUDGET_BYTES, UI_TURN_PATCH_OP_WIRE_ENVELOPE_BYTES, UI_TURN_PATCH_OWNER_BYTES, UI_TURN_PATCH_RETIRE_SLOTS, UI_TURN_PATCH_TRANSPORT_SLOTS, UI_TURN_PATCH_WIRE_ENVELOPE_BYTES, UiDirtyScope, UiDirtySection, UiPatch, UiPatchOp, UiTurnPatchTransfer, UiTurnPatchTransportLease, UiTurnPatchTransportProducer, UiTurnPatchTransportProgress, UiTurnPatchTransportStep, UiTurnPatches, UiTurnPatchesIntoIter, close_ui_turn_patch_owner_one, close_ui_turn_patch_owner_with_grant, close_ui_turn_patch_transport_one, close_ui_turn_patch_transport_session_one, close_ui_turn_patch_transport_with_grant, ui_patch_turn_bytes};
+ }
+ 
+--- a/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🎞️media-jobs/🦀️.rs
+@@ -636,7 +636,50 @@
+     }
+     DslValue::Object(entries)
+ }
++
++//#region 🫧️ContentDelivery
++/// 🫧️ The `read_as` of a `RequestFileOpen` that asks for the picked file as content: the shell stores its bytes as a byte
++/// tree and dispatches the import action once per file with `{file: BlobReference, name}` only.
++pub const FILE_OPEN_CONTENT: &str = "content";
++
++/// 🪪️ The argument carrying the `BlobReference`, beside `name`.
++pub const IMPORT_ARGUMENT_FILE: &str = "file";
+ 
++/// 🏷️ The media type of a picked file, by its extension alone so every host answers the same; unknown extensions are plain
++/// bytes, which a decoder refuses. Twin of TS `contentMediaType`; both drive `🧫️fixtures/🫧️content-delivery/🔣️.json`.
++pub fn content_media_type(name: &str) -> &'static str {
++    match name.rsplit_once('.').map(|(_, extension)| extension.to_ascii_lowercase()).as_deref() {
++        Some("step" | "stp") => "model/step",
++        Some("stl") => "model/stl",
++        Some("obj") => "model/obj",
++        Some("dwg") => "image/vnd.dwg",
++        Some("dxf") => "image/vnd.dxf",
++        Some("svg") => "image/svg+xml",
++        Some("pdf") => "application/pdf",
++        Some("json") => "application/json",
++        Some("png") => "image/png",
++        Some("jpg" | "jpeg") => "image/jpeg",
++        Some("webp") => "image/webp",
++        Some("ttf") => "font/ttf",
++        Some("otf") => "font/otf",
++        _ => "application/octet-stream",
++    }
++}
++
++/// 🎒️ The arguments one delivered file is dispatched with; `fan_out` as in [`import_chunk_arguments`].
++pub fn content_import_arguments(root: &str, byte_size: u64, media_type: &str, name: &str, fan_out: Option<(usize, usize)>) -> DslValue {
++    let text = |value: &str| DslValue::String(value.to_string());
++    let uint = |value: u64| DslValue::Number(semio_framework_value::Number::UInt(value));
++    let file = DslValue::Object(vec![("root".to_string(), text(root)), ("byteSize".to_string(), uint(byte_size)), ("mediaType".to_string(), text(media_type))]);
++    let mut entries = vec![(IMPORT_ARGUMENT_FILE.to_string(), file), (IMPORT_ARGUMENT_NAME.to_string(), text(name))];
++    if let Some((index, total)) = fan_out {
++        entries.push((IMPORT_ARGUMENT_INDEX.to_string(), uint(index as u64)));
++        entries.push((IMPORT_ARGUMENT_TOTAL.to_string(), uint(total as u64)));
++    }
++    DslValue::Object(entries)
++}
++//#endregion 🫧️ContentDelivery
++
+ //#region 📥️ImportStaging
+ /// 📦️ Chunks one staged import reassembles unless the action declares its own extent: 128 × [`IMPORT_CHUNK_BYTES`] =
+ /// 4 MiB, the byte authority of one document archive.
+--- a/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/📦️packages/🟦️typescript/🟦️.ts
+@@ -98,6 +98,10 @@
+   IMPORT_CHUNK_BYTES,
+   importChunkArguments,
+   importChunkWithIntegerCarriers,
++  FILE_OPEN_CONTENT,
++  IMPORT_ARGUMENT_FILE,
++  contentImportArguments,
++  contentMediaType,
+   importPayloadChunks
+ } from "../../🗄️file-open-import/🟦️.ts";
+ export type { ImportChunk } from "../../🗄️file-open-import/🟦️.ts";
+--- a/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts
+@@ -85,6 +85,7 @@
+ 
+ /** 🔢️ Carries the file-open envelope's natural numbers, a file answer's `size` included, into the guest's exact unsigned fields. */
+ export function importChunkWithIntegerCarriers(args: Readonly<Record<string, unknown>>, unsigned: (value: bigint) => unknown): Readonly<Record<string, unknown>> {
++  if (IMPORT_ARGUMENT_FILE in args && !(IMPORT_ARGUMENT_PAYLOAD in args)) return contentImportWithIntegerCarriers(args, unsigned);
+   if (typeof args[IMPORT_ARGUMENT_NAME] !== "string" || typeof args[IMPORT_ARGUMENT_PAYLOAD] !== "string" || !(IMPORT_ARGUMENT_CHUNK in args) || !(IMPORT_ARGUMENT_CHUNK_COUNT in args)) return args;
+   const positions = [IMPORT_ARGUMENT_CHUNK, IMPORT_ARGUMENT_CHUNK_COUNT, IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL, ...(typeof args.mediaType === "string" ? ["size"] : [])];
+   const result = { ...args };
+@@ -95,5 +96,57 @@
+   return result;
+ }
+ //#endregion 📤️FileOpenImport
++//#region 🫧️ContentDelivery
++/** 🫧️ The `readAs` of a `requestFileOpen` that asks for the picked file as content: the shell stores its bytes as a byte
++ * tree and dispatches the import action once per file with `{file: BlobReference, name}` only — TS twin of Rust
++ * `kernel::FILE_OPEN_CONTENT`. */
++export const FILE_OPEN_CONTENT = "content";
++/** 🪪️ The argument carrying the `BlobReference`, beside `name` — TS twin of Rust `kernel::IMPORT_ARGUMENT_FILE`. */
++export const IMPORT_ARGUMENT_FILE = "file";
++
++const CONTENT_MEDIA_TYPES: Readonly<Record<string, string>> = {
++  step: "model/step",
++  stp: "model/step",
++  stl: "model/stl",
++  obj: "model/obj",
++  dwg: "image/vnd.dwg",
++  dxf: "image/vnd.dxf",
++  svg: "image/svg+xml",
++  pdf: "application/pdf",
++  json: "application/json",
++  png: "image/png",
++  jpg: "image/jpeg",
++  jpeg: "image/jpeg",
++  webp: "image/webp",
++  ttf: "font/ttf",
++  otf: "font/otf",
++};
++
++/** 🏷️ The media type of a picked file, by its extension alone so every host answers the same; unknown extensions are plain
++ * bytes, which a decoder refuses. Twin of Rust `kernel::content_media_type`; both drive `🧫️fixtures/🫧️content-delivery/🔣️.json`. */
++export function contentMediaType(name: string): string {
++  const dot = name.lastIndexOf(".");
++  const extension = dot < 0 ? "" : name.slice(dot + 1).replace(/[A-Z]/g, (letter) => letter.toLowerCase());
++  return Object.hasOwn(CONTENT_MEDIA_TYPES, extension) ? CONTENT_MEDIA_TYPES[extension]! : "application/octet-stream";
++}
++
++/** 🎒️ The arguments one delivered file is dispatched with; `fanOut` as in {@link importChunkArguments}. Twin of Rust
++ * `kernel::content_import_arguments`. */
++export function contentImportArguments(file: Readonly<{ root: string; byteSize: number; mediaType: string }>, name: string, fanOut?: { readonly index: number; readonly total: number }): Record<string, unknown> {
++  return { [IMPORT_ARGUMENT_FILE]: { root: file.root, byteSize: file.byteSize, mediaType: file.mediaType }, [IMPORT_ARGUMENT_NAME]: name, ...(fanOut ? { [IMPORT_ARGUMENT_INDEX]: fanOut.index, [IMPORT_ARGUMENT_TOTAL]: fanOut.total } : {}) };
++}
++
++/** 🔢️ Carries the natural numbers of a content import into the guest's exact unsigned fields. */
++function contentImportWithIntegerCarriers(args: Readonly<Record<string, unknown>>, unsigned: (value: bigint) => unknown): Readonly<Record<string, unknown>> {
++  const file = args[IMPORT_ARGUMENT_FILE] as { readonly root?: unknown; readonly byteSize?: unknown; readonly mediaType?: unknown } | null | undefined;
++  if (typeof file !== "object" || file === null || typeof file.root !== "string" || typeof file.mediaType !== "string" || typeof file.byteSize !== "number" || !Number.isSafeInteger(file.byteSize) || file.byteSize < 0) return args;
++  const result: Record<string, unknown> = { ...args, [IMPORT_ARGUMENT_FILE]: { ...file, byteSize: unsigned(BigInt(file.byteSize)) } };
++  for (const field of [IMPORT_ARGUMENT_INDEX, IMPORT_ARGUMENT_TOTAL]) {
++    const value = result[field];
++    if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) result[field] = unsigned(BigInt(value));
++  }
++  return result;
++}
++//#endregion 🫧️ContentDelivery
+ //#endregion InvocationResponse
+ // #endregion 🎠️Kernel
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json
+@@ -0,0 +1,15 @@
++{
++  "$schema": "http://json-schema.org/draft-07/schema#",
++  "$id": "https://json.schemas.assets.semio-tech.com/framework/kernel/content-delivery/schema.json",
++  "title": "ContentImportArguments",
++  "description": "The arguments a shell dispatches the import action of a `requestFileOpen` with `readAs: \"content\"` with, once per picked file, after every blob of the file's byte tree is stored on the device. Retained `args` of the effect stand beside them. `index` and `total` are present exactly when the picker was opened with `multiple`.",
++  "type": "object",
++  "required": ["file", "name"],
++  "properties": {
++    "file": { "$ref": "https://json.schemas.assets.semio-tech.com/replication/mutation/byte-reference.json" },
++    "name": { "type": "string", "minLength": 1 },
++    "index": { "type": "integer", "minimum": 0 },
++    "total": { "type": "integer", "minimum": 1 }
++  },
++  "dependencies": { "index": ["total"], "total": ["index"] }
++}
+--- a/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/📤️file-open-import/🦀️.rs
+@@ -365,6 +365,24 @@
+     assert_eq!(refusal.params(), vec![("offered", "3".to_string()), ("maximum", "2".to_string())]);
+     let message = refusal.message();
+     assert!(["3 KiB", "2 KiB", "one request", "eine Anfrage"].iter().all(|fact| message.contains(fact)), "{message}");
++}
++
++/// 🫧️ Content delivery names the media types and arguments the shared fixture declares.
++#[test]
++fn a_delivered_file_is_dispatched_by_reference_only() {
++    use semio_framework_kernel_media_jobs::{content_import_arguments, content_media_type, FILE_OPEN_CONTENT};
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../🧫️fixtures/🫧️content-delivery/🔣️.json")).expect("content-delivery fixture JSON");
++    let text = |value: &serde_json::Value| value.as_str().expect("text").to_string();
++    assert_eq!(fixture["readAs"], FILE_OPEN_CONTENT);
++    for row in fixture["mediaTypes"].as_array().expect("media types") {
++        assert_eq!(content_media_type(&text(&row["name"])), text(&row["mediaType"]), "{}", row["name"]);
++    }
++    for row in fixture["arguments"].as_array().expect("arguments") {
++        let file = &row["reference"];
++        let fan_out = row["fanOut"].as_object().map(|fan_out| (fan_out["index"].as_u64().expect("index") as usize, fan_out["total"].as_u64().expect("total") as usize));
++        let arguments = content_import_arguments(&text(&file["root"]), file["byteSize"].as_u64().expect("size"), &text(&file["mediaType"]), &text(&row["name"]), fan_out);
++        assert_eq!(serde_json::to_value(&arguments).expect("arguments"), row["args"], "{}", row["label"]);
++    }
+ }
+ 
+ /// 📎️ LAW: a file field's answer is the import envelope plus `mediaType` and `size`; the app receives the whole payload with
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json
+@@ -0,0 +1,198 @@
++{
++  "readAs": "content",
++  "blobBytes": 65536,
++  "mediaTypes": [
++    {
++      "name": "a.step",
++      "mediaType": "model/step"
++    },
++    {
++      "name": "b.STP",
++      "mediaType": "model/step"
++    },
++    {
++      "name": "c.stl",
++      "mediaType": "model/stl"
++    },
++    {
++      "name": "d.obj",
++      "mediaType": "model/obj"
++    },
++    {
++      "name": "e.dwg",
++      "mediaType": "image/vnd.dwg"
++    },
++    {
++      "name": "f.dxf",
++      "mediaType": "image/vnd.dxf"
++    },
++    {
++      "name": "g.SVG",
++      "mediaType": "image/svg+xml"
++    },
++    {
++      "name": "h.pdf",
++      "mediaType": "application/pdf"
++    },
++    {
++      "name": "i.json",
++      "mediaType": "application/json"
++    },
++    {
++      "name": "j.png",
++      "mediaType": "image/png"
++    },
++    {
++      "name": "k.JPG",
++      "mediaType": "image/jpeg"
++    },
++    {
++      "name": "l.jpeg",
++      "mediaType": "image/jpeg"
++    },
++    {
++      "name": "m.webp",
++      "mediaType": "image/webp"
++    },
++    {
++      "name": "n.ttf",
++      "mediaType": "font/ttf"
++    },
++    {
++      "name": "o.otf",
++      "mediaType": "font/otf"
++    },
++    {
++      "name": "p.3dm",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "step",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "q.",
++      "mediaType": "application/octet-stream"
++    },
++    {
++      "name": "r.tar.stl",
++      "mediaType": "model/stl"
++    },
++    {
++      "name": "s.constructor",
++      "mediaType": "application/octet-stream"
++    }
++  ],
++  "arguments": [
++    {
++      "label": "one file",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "name": "Gehäuse.stl",
++      "fanOut": null,
++      "args": {
++        "file": {
++          "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++          "byteSize": 65537,
++          "mediaType": "model/stl"
++        },
++        "name": "Gehäuse.stl"
++      }
++    },
++    {
++      "label": "the second of three",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "name": "Gehäuse.stl",
++      "fanOut": {
++        "index": 1,
++        "total": 3
++      },
++      "args": {
++        "file": {
++          "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++          "byteSize": 65537,
++          "mediaType": "model/stl"
++        },
++        "name": "Gehäuse.stl",
++        "index": 1,
++        "total": 3
++      }
++    }
++  ],
++  "files": [
++    {
++      "label": "one byte",
++      "seed": 11,
++      "name": "dot.obj",
++      "reference": {
++        "root": "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e",
++        "byteSize": 1,
++        "mediaType": "model/obj"
++      },
++      "chunks": [
++        "12414ed4100d1cf184b2002a5084c3e8762688b62e2393a33739a3c26261b84e"
++      ]
++    },
++    {
++      "label": "exactly one chunk",
++      "seed": 12,
++      "name": "Halter.STEP",
++      "reference": {
++        "root": "792ba289919595bba342878468b09e2ae95ae49d481836e5407b35c2e581d4e5",
++        "byteSize": 65536,
++        "mediaType": "model/step"
++      },
++      "chunks": [
++        "792ba289919595bba342878468b09e2ae95ae49d481836e5407b35c2e581d4e5"
++      ]
++    },
++    {
++      "label": "one byte over",
++      "seed": 13,
++      "name": "Gehäuse.stl",
++      "reference": {
++        "root": "065da3e56978d97b0304b29298159c94a1d07d4538ab280ee099c6f260aad1ee",
++        "byteSize": 65537,
++        "mediaType": "model/stl"
++      },
++      "chunks": [
++        "86ef5d33126cda873645fbfc02a5673e113b7d7b6235a230ba49f23cd0caa76a",
++        "75a27bf67cf8c55457e3d80f31570a6bc8c37185b5fe190b47100c5cf0d52465"
++      ]
++    },
++    {
++      "label": "several chunks",
++      "seed": 14,
++      "name": "plan.final.DWG",
++      "reference": {
++        "root": "a8c611f04fa8fa16a42417c2f092c1f085210c88deb50a5e6acded0cc9e78b3b",
++        "byteSize": 328001,
++        "mediaType": "image/vnd.dwg"
++      },
++      "chunks": [
++        "b5393e1b5cf2962dc4e030b151bc8a5038f74cc87d4af972a6c55501a9f1667e",
++        "8d311a930e5715d29c829e9df8a641eb3b308bcfb5c4c30b7dff9f96466e29f1",
++        "13cd53cde9947c3439051014d25ab6897e3cd7de01ec99f8c7486f91f605ca98",
++        "32322e1a4321eed34141c5cce60ad79e46bec49ae7dd84358dcbea2ac9ecb976",
++        "a9819f5cc01130cad9252657b0697c87e5eeb9a21891c6902e5b8fcedf3e9da6",
++        "ca350be82bdd96cf8673f41dd14003b8f4382660716dec7d355dc1856a4d793f"
++      ]
++    }
++  ],
++  "offsets": [
++    0,
++    1,
++    65535,
++    65536,
++    65537,
++    196615,
++    328000
++  ]
++}
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🎠️kernel/🧪️tests/🫧️content-delivery/🟦️.ts
+@@ -0,0 +1,163 @@
++/** 🧪️ The shared content delivery fixture: the shell delivery against `@noble/hashes`, Ajv and the byte-tree reader that
++ * sync and hub use. */
++import { Ajv } from "ajv";
++import { blake3 } from "@noble/hashes/blake3.js";
++import { describe, expect, it } from "vitest";
++import { BYTE_CHUNK_BYTES, byteLink, byteLinks, byteTreeWriter, type ByteTreeLink } from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import treeFixture from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🧪️tests/🧫️fixtures/🔣️.json" with { type: "json" };
++import referenceSchema from "../../../📡️replication/🎮️mutation/🧱️byte-reference/🧬️schema/🔣️.json" with { type: "json" };
++import { CONTENT_DELIVERY_BATCH_BLOBS, ContentSizeRefusal, createContentIngestions, deliverContentImport, type ContentDeliveryStore, type ContentPick } from "../../../../🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { contentImportArguments, contentMediaType, FILE_OPEN_CONTENT, importChunkWithIntegerCarriers } from "../../🗄️file-open-import/🟦️.ts";
++import argumentsSchema from "../../🗄️file-open-import/🧬️schema/🔣️.json" with { type: "json" };
++import fixture from "../🧫️fixtures/🫧️content-delivery/🔣️.json" with { type: "json" };
++
++const LEAF = fixture.blobBytes;
++const noise = (seed: number, length: number) => {
++  let state = seed >>> 0;
++  return Uint8Array.from({ length }, () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) >>> 24);
++};
++const oracle = (bytes: Uint8Array) => Buffer.from(blake3(bytes)).toString("hex");
++const patterned = (size: number, seed: number) => Uint8Array.from({ length: size }, (_, at) => (at + seed + Math.floor(at / BYTE_CHUNK_BYTES) * 7) % 251);
++
++const memoryStore = () => {
++  const blobs = new Map<string, { bytes: Uint8Array; holders: Set<string> }>();
++  const store: ContentDeliveryStore = {
++    async pin(holder, offered) {
++      for (const blob of offered) {
++        expect(oracle(blob.bytes)).toBe(blob.hash);
++        const held = blobs.get(blob.hash) ?? { bytes: blob.bytes.slice(), holders: new Set<string>() };
++        held.holders.add(holder);
++        blobs.set(blob.hash, held);
++      }
++    },
++    async acknowledge(holder) {
++      for (const blob of blobs.values()) blob.holders.delete(holder);
++    },
++  };
++  return { store, blobs, pinned: () => [...blobs.values()].filter((blob) => blob.holders.size > 0).length };
++};
++
++const pick = (name: string, seed: number, size: number): ContentPick => {
++  const blob = new Blob([noise(seed, size)]);
++  return { name, size: blob.size, slice: (start, end) => blob.slice(start, end) };
++};
++const picked = (row: (typeof fixture.files)[number]) => pick(row.name, row.seed, row.reference.byteSize);
++const long = () => pick("long.stl", 15, 20 * LEAF);
++
++const readBack = (blobs: ReadonlyMap<string, { bytes: Uint8Array }>, root: string, byteSize: number): Uint8Array | undefined => {
++  const chunks: Uint8Array[] = [], open: ByteTreeLink[] = [byteLink({ root, byteSize })!];
++  while (open.length > 0) {
++    const link = open.pop()!, bytes = blobs.get(link.hash)?.bytes, children = bytes === undefined ? null : byteLinks(link, bytes);
++    if (bytes === undefined || children === null) return undefined;
++    if (link.kind === "chunk") chunks.push(bytes);
++    open.push(...[...children].reverse());
++  }
++  return new Uint8Array(Buffer.concat(chunks));
++};
++
++const delivery = (rows: typeof fixture.files, store: ContentDeliveryStore, signal = new AbortController().signal) => {
++  const dispatched: [string, Record<string, unknown>][] = [], progress: [number, number][] = [];
++  return {
++    dispatched,
++    progress,
++    options: { files: rows.map(picked), store, holder: "import:fixture", importAction: "importFile", multiple: rows.length > 1, args: { keep: true }, signal, progress: (completed: number, total: number) => void progress.push([completed, total]), dispatch: async (action: string, args: Record<string, unknown>) => void dispatched.push([action, args]) },
++  };
++};
++
++describe("content delivery", () => {
++  it("names media types by extension", () => {
++    expect(FILE_OPEN_CONTENT).toBe(fixture.readAs);
++    for (const row of fixture.mediaTypes) expect(contentMediaType(row.name), row.name).toBe(row.mediaType);
++  });
++
++  it("dispatches arguments the schema admits, with exact integer carriers", () => {
++    const admits = new Ajv({ strict: false }).addSchema(referenceSchema).compile(argumentsSchema);
++    for (const row of fixture.arguments) {
++      const args = contentImportArguments(row.reference, row.name, row.fanOut ?? undefined);
++      expect(args, row.label).toEqual(row.args);
++      expect(admits(args), row.label).toBe(true);
++      expect((importChunkWithIntegerCarriers(args, (value) => ({ carrier: value })).file as { byteSize: unknown }).byteSize).toEqual({ carrier: BigInt(row.reference.byteSize) });
++    }
++  });
++
++  it("writes the byte trees the shared tree fixture names, from pieces of any size", async () => {
++    for (const row of treeFixture.files) {
++      const bytes = patterned(row.byteSize, row.seed);
++      let blobs = 0;
++      const writer = byteTreeWriter(async (hash, blob) => {
++        expect(oracle(blob)).toBe(hash);
++        blobs += 1;
++      });
++      for (let at = 0; at < bytes.length; at += 100_003) await writer.push(bytes.subarray(at, at + 100_003));
++      expect([await writer.finish(), blobs], row.name).toEqual([{ root: row.root, byteSize: row.byteSize }, row.blobs]);
++    }
++  }, 120_000);
++
++  it("stores every file as a byte tree before the first dispatch and dispatches the reference only", async () => {
++    const memory = memoryStore(), run = delivery(fixture.files, memory.store);
++    const dispatch = run.options.dispatch;
++    expect(await deliverContentImport({ ...run.options, dispatch: async (action, args) => {
++      for (const row of fixture.files) expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize), row.label).toEqual(noise(row.seed, row.reference.byteSize));
++      await dispatch(action, args);
++    } })).toBe("done");
++    expect(run.dispatched).toEqual(fixture.files.map((row, index) => ["importFile", { keep: true, file: row.reference, name: row.name, index, total: fixture.files.length }]));
++    const total = fixture.files.reduce((sum, row) => sum + row.reference.byteSize, 0);
++    expect(run.progress.at(-1)).toEqual([total, total]);
++    for (const row of fixture.files) {
++      for (const offset of fixture.offsets.filter((offset) => offset < row.reference.byteSize)) {
++        const bytes = memory.blobs.get(row.chunks[Math.floor(offset / LEAF)]!)!.bytes;
++        expect(bytes[offset % LEAF]).toBe(noise(row.seed, row.reference.byteSize)[offset]);
++      }
++    }
++  }, 60_000);
++
++  it("stores nothing twice when the same file is picked again", async () => {
++    const memory = memoryStore(), row = [fixture.files[3]!];
++    await deliverContentImport(delivery(row, memory.store).options);
++    const held = memory.blobs.size;
++    await deliverContentImport(delivery(row, memory.store).options);
++    expect(memory.blobs.size).toBe(held);
++  });
++
++  it("releases what it pinned and dispatches nothing when cancelled", async () => {
++    const memory = memoryStore(), abort = new AbortController(), run = delivery([], memory.store, abort.signal);
++    let pinned = 0;
++    expect(await deliverContentImport({ ...run.options, files: [long()], progress: (completed) => {
++      if (completed < (CONTENT_DELIVERY_BATCH_BLOBS + 1) * LEAF) return;
++      pinned = memory.pinned();
++      abort.abort();
++    } })).toBe("cancelled");
++    expect([pinned, run.dispatched, memory.pinned()]).toEqual([CONTENT_DELIVERY_BATCH_BLOBS, [], 0]);
++  });
++
++  it("refuses a file above its limit before reading it", async () => {
++    const memory = memoryStore(), run = delivery([fixture.files[1]!], memory.store);
++    const unread = { ...run.options.files[0]!, slice: () => { throw new Error("read before refusing"); } };
++    await expect(deliverContentImport({ ...run.options, files: [unread], maximumBytes: 1 })).rejects.toBeInstanceOf(ContentSizeRefusal);
++    expect(memory.blobs.size).toBe(0);
++  });
++
++  it("does not read back a damaged or missing chunk", async () => {
++    const memory = memoryStore(), row = fixture.files[2]!;
++    await deliverContentImport(delivery([row], memory.store).options);
++    memory.blobs.get(row.chunks[0]!)!.bytes[0]! ^= 1;
++    expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize)).toBeUndefined();
++    memory.blobs.delete(row.chunks[0]!);
++    expect(readBack(memory.blobs, row.reference.root, row.reference.byteSize)).toBeUndefined();
++  });
++
++  it("steps a delivery for a shell that holds only a token, and releases it on cancel", async () => {
++    const memory = memoryStore(), row = fixture.files[3]!, ingestions = createContentIngestions(() => memory.store, () => "import:token");
++    const take = () => picked(row);
++    let step = await ingestions.step(1, take);
++    while (!step.reference) step = await ingestions.step(1, take);
++    expect(step.reference).toEqual(row.reference);
++    await ingestions.release(1);
++    expect(memory.pinned()).toBeGreaterThan(0);
++    const cancelled = memoryStore(), stopped = createContentIngestions(() => cancelled.store, () => "import:token");
++    for (let steps = 0; steps <= CONTENT_DELIVERY_BATCH_BLOBS; steps++) await stopped.step(2, long);
++    expect(cancelled.pinned()).toBe(CONTENT_DELIVERY_BATCH_BLOBS);
++    await stopped.release(2);
++    expect(cancelled.pinned()).toBe(0);
++  });
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🦀️.rs
+@@ -0,0 +1,80 @@
++//! 🌱️ Native content delivery: picked files go chunk by chunk into a blob folder as byte trees, and no reference exists
++//! before every blob it names is durable.
++
++use super::BlobFolder;
++use semio_framework_replication_mutation::{ByteReference, ByteTreeWriter, BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES};
++use std::fs::File;
++use std::io::Read;
++use std::path::{Path, PathBuf};
++
++/// 🚧️ Why a delivery answered no reference.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub enum IngestRefusal {
++    /// 📏️ A file above the limit, refused before the first byte of the pick was read.
++    TooLarge { file: String, maximum_bytes: u64 },
++    /// 🛑️ The caller cancelled between two chunks.
++    Cancelled,
++    /// 💥️ A file that is empty, changed while it was read, cannot be read or cannot be stored.
++    Failed { file: String, reason: String },
++}
++
++/// 🚚️ Stores every file of one pick in `folder` and answers their references in pick order. A file above `maximum_bytes`
++/// or above the largest byte tree is refused. `cancelled` is asked before each chunk; `progress` is told the bytes stored of
++/// the bytes picked after each chunk. Blobs of a refused delivery stay, unnamed and harmless.
++pub fn ingest_files(
++    folder: &BlobFolder,
++    files: &[PathBuf],
++    maximum_bytes: Option<u64>,
++    cancelled: &dyn Fn() -> bool,
++    progress: &mut dyn FnMut(u64, u64),
++) -> Result<Vec<ByteReference>, IngestRefusal> {
++    let name = |path: &Path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
++    let failed = |path: &Path, reason: String| IngestRefusal::Failed { file: name(path), reason };
++    let limit = maximum_bytes.unwrap_or(BYTE_FILE_MAXIMUM_BYTES).min(BYTE_FILE_MAXIMUM_BYTES);
++    let mut sizes = Vec::with_capacity(files.len());
++    for path in files {
++        let size = std::fs::metadata(path).map_err(|error| failed(path, error.to_string()))?.len();
++        if size > limit {
++            return Err(IngestRefusal::TooLarge { file: name(path), maximum_bytes: limit });
++        }
++        sizes.push(size);
++    }
++    let total = sizes.iter().sum();
++    let mut batch = folder.batch();
++    let mut chunk = vec![0; BYTE_CHUNK_BYTES];
++    let mut completed = 0;
++    let mut references = Vec::with_capacity(files.len());
++    for (path, size) in files.iter().zip(sizes) {
++        let mut source = File::open(path).map_err(|error| failed(path, error.to_string()))?;
++        let mut writer = ByteTreeWriter::default();
++        let mut refused = None;
++        let mut put = |address: [u8; 32], bytes: Vec<u8>| {
++            if refused.is_none() {
++                refused = batch.put(&address, &bytes).err();
++            }
++        };
++        let mut remaining = size;
++        while remaining > 0 {
++            if cancelled() {
++                return Err(IngestRefusal::Cancelled);
++            }
++            let length = remaining.min(BYTE_CHUNK_BYTES as u64) as usize;
++            source.read_exact(&mut chunk[..length]).map_err(|error| failed(path, error.to_string()))?;
++            writer.push(&chunk[..length], &mut put).map_err(|error| failed(path, format!("{error:?}")))?;
++            remaining -= length as u64;
++            completed += length as u64;
++            progress(completed, total);
++        }
++        let reference = writer.finish(&mut put).map_err(|error| failed(path, format!("{error:?}")))?;
++        if let Some(error) = refused {
++            return Err(failed(path, error.to_string()));
++        }
++        references.push(reference);
++    }
++    batch.commit().map_err(|error| failed(files.first().map_or(Path::new(""), PathBuf::as_path), error.to_string()))?;
++    Ok(references)
++}
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+--- /dev/null
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🌱️ingest/🧪️tests/🦀️.rs
+@@ -0,0 +1,77 @@
++//! 🧪️ The shared content delivery fixture, whose addresses `@noble/hashes` computed: round trip, resume, cancel, limit,
++//! damaged chunk and missing chunk.
++use super::*;
++use crate::{hex, BlobRead};
++use semio_framework_replication_mutation::ByteTreeReader;
++use std::cell::Cell;
++use std::fs;
++
++struct Folder(PathBuf);
++
++impl Folder {
++    fn new(label: &str) -> Self {
++        let path = std::env::temp_dir().join(format!("semio-ingest-{}-{label}", std::process::id()));
++        let _ = fs::remove_dir_all(&path);
++        fs::create_dir_all(&path).expect("folder");
++        Self(path)
++    }
++}
++
++impl Drop for Folder {
++    fn drop(&mut self) {
++        let _ = fs::remove_dir_all(&self.0);
++    }
++}
++
++fn noise(mut state: u32, length: usize) -> Vec<u8> {
++    (0..length)
++        .map(|_| {
++            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
++            (state >> 24) as u8
++        })
++        .collect()
++}
++
++fn read_back(folder: &BlobFolder, reference: &ByteReference) -> Option<Vec<u8>> {
++    let mut reader = ByteTreeReader::new(reference).expect("admissible");
++    while let Some(link) = reader.next() {
++        let Ok(BlobRead::Present(bytes)) = folder.read(&link.hash) else { return None };
++        reader.accept(&bytes).expect("verified");
++    }
++    reader.into_bytes()
++}
++
++#[test]
++fn a_delivered_file_is_a_byte_tree_that_reads_back() {
++    let fixture: serde_json::Value = serde_json::from_str(include_str!("../../../../🎠️kernel/🧪️tests/🧫️fixtures/🫧️content-delivery/🔣️.json")).expect("fixture");
++    for (number, row) in fixture["files"].as_array().expect("files").iter().enumerate() {
++        let reference = &row["reference"];
++        let size = reference["byteSize"].as_u64().expect("size");
++        let bytes = noise(row["seed"].as_u64().expect("seed") as u32, size as usize);
++        let workspace = Folder::new(&number.to_string());
++        let folder = BlobFolder::at(workspace.0.join("blobs"));
++        let name = row["name"].as_str().expect("name").to_string();
++        let picked = [workspace.0.join(&name)];
++        fs::write(&picked[0], &bytes).expect("picked");
++
++        let asked = Cell::new(0);
++        let cancelled = ingest_files(&folder, &picked, None, &|| asked.replace(asked.get() + 1) == 1, &mut |_, _| {});
++        assert_eq!(cancelled.is_err(), size > BYTE_CHUNK_BYTES as u64);
++
++        let refused = ingest_files(&folder, &picked, Some(size - 1), &|| false, &mut |_, _| panic!("read before refusing"));
++        assert_eq!(refused, Err(IngestRefusal::TooLarge { file: name, maximum_bytes: size - 1 }));
++
++        let mut steps = Vec::new();
++        let delivered = ingest_files(&folder, &picked, None, &|| false, &mut |completed, total| steps.push((completed, total))).expect("delivery");
++        assert_eq!((hex(&delivered[0].root), delivered[0].byte_size), (reference["root"].as_str().expect("root").to_string(), size), "{}", row["label"]);
++        assert_eq!(steps.last(), Some(&(size, size)));
++        assert_eq!(steps.len() as u64, size.div_ceil(BYTE_CHUNK_BYTES as u64));
++        assert_eq!(read_back(&folder, &delivered[0]), Some(bytes.clone()));
++
++        let first = *semio_framework_hash::hash(&bytes[..bytes.len().min(BYTE_CHUNK_BYTES)]).as_bytes();
++        fs::write(folder.path(&first), b"damaged").expect("damage");
++        assert_eq!(read_back(&folder, &delivered[0]), None);
++        folder.remove(&first).expect("remove");
++        assert_eq!(read_back(&folder, &delivered[0]), None);
++    }
++}
+--- a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust/Cargo.toml
+@@ -23,6 +23,7 @@
+ 
+ [dependencies]
+ semio-framework-hash = { path = "../../../../🔏️hash/📦️packages/🦀️rust" }
++semio-framework-replication-mutation = { path = "../../../../📡️replication/🎮️mutation/📦️packages/🦀️rust" }
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+--- a/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs
++++ b/🧰️framework/🔨️modules/📁️filesystem/🫙️blob-folder/🦀️.rs
+@@ -10,6 +10,10 @@
+ use std::path::{Path, PathBuf};
+ use std::sync::atomic::{AtomicU64, Ordering};
+ use std::sync::{Mutex, PoisonError};
++
++#[path = "🌱️ingest/🦀️.rs"]
++mod ingest;
++pub use ingest::*;
+ 
+ /// 🔏️ The BLAKE3 digest of a blob's bytes.
+ pub type BlobAddress = [u8; 32];
+--- a/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts
++++ b/🧰️framework/🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts
+@@ -147,3 +147,46 @@
+   options.signal?.throwIfAborted();
+   return whole;
+ }
++
++/** ✍️ Builds a byte tree from bytes in pieces of any size, the twin of Rust `ByteTreeWriter`. Every finished blob is handed
++ * to `put` once, chunks before the nodes naming them, so a writer can show progress and stop between pieces. */
++export function byteTreeWriter(put: (hash: string, bytes: Uint8Array) => Promise<void>) {
++  const levels: string[][] = [];
++  let chunk = new Uint8Array(BYTE_CHUNK_BYTES), filled = 0, byteSize = 0;
++  const blob = async (bytes: Uint8Array): Promise<string> => {
++    const hash = blake3Hex(bytes);
++    await put(hash, bytes);
++    return hash;
++  };
++  const node = (hashes: readonly string[]): Uint8Array => Uint8Array.from({ length: hashes.length * 32 }, (_, at) => Number.parseInt(hashes[Math.floor(at / 32)]!.slice((at % 32) * 2, (at % 32) * 2 + 2), 16));
++  const name = async (level: number, hash: string): Promise<void> => {
++    const row = (levels[level] ??= []);
++    if (row.length === BYTE_NODE_CHILDREN) await name(level + 1, await blob(node(row.splice(0))));
++    row.push(hash);
++  };
++  return {
++    async push(bytes: Uint8Array): Promise<void> {
++      if (byteSize + bytes.length > BYTE_FILE_MAXIMUM_BYTES) throw new RangeError("byte-reference.size");
++      byteSize += bytes.length;
++      for (let at = 0; at < bytes.length; ) {
++        if (filled === BYTE_CHUNK_BYTES) {
++          await name(0, await blob(chunk));
++          chunk = new Uint8Array(BYTE_CHUNK_BYTES);
++          filled = 0;
++        }
++        const take = Math.min(bytes.length - at, BYTE_CHUNK_BYTES - filled);
++        chunk.set(bytes.subarray(at, at + take), filled);
++        filled += take;
++        at += take;
++      }
++    },
++    async finish(): Promise<ByteReference> {
++      if (byteSize === 0) throw new RangeError("byte-reference.size");
++      const last = await blob(chunk.slice(0, filled));
++      if (levels.length === 0) return { root: last, byteSize };
++      await name(0, last);
++      for (let level = 0; level + 1 < levels.length; level++) if (levels[level]!.length > 0) await name(level + 1, await blob(node(levels[level]!.splice(0))));
++      return { root: await blob(node(levels[levels.length - 1]!)), byteSize };
++    },
++  };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/📦️packages/🦀️rust/Cargo.toml
+@@ -63,6 +63,7 @@
+ 
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ semio-framework-actor = { workspace = true }
++semio-framework-blob-folder = { path = "../../../../../../../../../../🔨️modules/📁️filesystem/🫙️blob-folder/📦️packages/🦀️rust" }
+ semio-framework-async = { workspace = true, features = ["entrypoint"] }
+ semio-os-kernel = { path = "../../../../../../../../📦️packages/🦀️rust", features = ["sync", "ureq"] }
+ semio-os-services = { workspace = true }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/📂️shell-doc-open/🦀️.rs
+@@ -10,7 +10,7 @@
+ use semio_renderer_wgpu_shell_docs::DocumentState;
+ use semio_renderer_wgpu_shell_plugins::PluginState;
+ use semio_renderer_wgpu_shell_prefs::{PrefsState, dsl_value_as_json, settings_text_row};
+-use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedImport, ShellDetached};
++use semio_renderer_wgpu_shell_surfaces::{FileOpenAnswer, FileOpenRefusal, OpenedFile, PickedContent, PickedImport, ShellDetached};
+ #[cfg(target_arch = "wasm32")]
+ use semio_renderer_wgpu_shell_surfaces::{SettleState, ShellIoCompletion};
+ use semio_renderer_wgpu_shell_sync::{Phase, ShellHubDocumentSeed, ShellPreparedDocumentOpen, SyncState};
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🖐️shell-pointer/🦀️.rs
+@@ -15,7 +15,7 @@
+ use semio_renderer_wgpu_shell_chrome_state::{ChromeState, format_keybinding_shortcut, shell_shortcut_table, window_actions_surface_id, window_pane_owner, window_search_surface_id};
+ use semio_renderer_wgpu_shell_commands::{CommandState, engagement_option_focuses_line, filter_search_possibles, search_activates_possible, search_inline_completion, search_space_confirms_line, window_search_line_control_id};
+ use semio_renderer_wgpu_shell_directory::DirectoryState;
+-use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, OpeningState};
++use semio_renderer_wgpu_shell_doc_open::{IconExportBatch, ImportTransfer, OpeningState};
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_doc_open::read_file_open_answer;
+ #[cfg(target_arch = "wasm32")]
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🎯️targets/🧊️wgpu/🚪️host-io/🟦️.ts
+@@ -20,6 +20,8 @@
+ import { openExternalLinkV1 } from "../../../../../../../../🔨️modules/🖱️ui/🖥️host/🔗️external-link/🟦️.ts";
+ import { FileOpenSizeRefusalV1, readSelectedFilesBoundedV1, requestFileSelectionV1 } from "../../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
+ import type { WgpuLocalCatalog } from "../🗂️local-catalog/🟦️.ts";
++import { ContentSizeRefusal, createContentIngestions, type ContentDeliveryStore } from "../../../🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { guestBlobStore } from "../../../🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
+ import { createWgpuPickedFiles, wgpuFormatClaimsJson, type WgpuPickedFiles } from "../🛬️picked-files/🟦️.ts";
+ import type { PickedFileFormatCatalogPortV1 } from "../../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts";
+ import { WGPU_HOST_STORAGE_VALUE_MAX_BYTES, wgpuHostStorageCarriesKey, type WgpuHostStorageScope } from "../🧭️boot-descriptor/🟦️.ts";
+@@ -37,6 +39,8 @@
+   | { readonly op: "write-clipboard"; readonly text: string }
+   | { readonly op: "open-external-url"; readonly url: string }
+   | { readonly op: "request-file-open"; readonly accept: string; readonly readAs?: string; readonly multiple?: boolean; readonly maxFileBytes?: number }
++  | { readonly op: "request-content-files"; readonly accept: string; readonly multiple?: boolean }
++  | { readonly op: "ingest-picked-content"; readonly token: number; readonly maxFileBytes?: number }
+   | { readonly op: "import-held-file"; readonly token: number; readonly readAs?: string; readonly maxFileBytes: number }
+   | { readonly op: "format-claims" }
+   | { readonly op: "local-catalog-admit"; readonly document: import("@semio-tech/framework/config/mutations").LocalDocument }
+@@ -552,12 +556,13 @@
+ 
+ /** 🚧️ The answer for a file above its limit; every other failure is thrown on. */
+ function sizeRefusalJson(error: unknown): string {
+-  if (error instanceof FileOpenSizeRefusalV1) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName, maximumBytes: error.maximumBytes } });
++  if (error instanceof FileOpenSizeRefusalV1 || error instanceof ContentSizeRefusal) return JSON.stringify({ refusal: { notice: "import-size-limit", file: error.fileName, maximumBytes: error.maximumBytes } });
+   throw error;
+ }
+ 
+ /** 🚪️ The page-owned implementation of {@link WgpuHostIo}. */
+-export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog): WgpuHostIo {
++export function createWgpuPageHostIo(pickedFiles: WgpuPickedFiles = createWgpuPickedFiles(), formatCatalog?: PickedFileFormatCatalogPortV1, localCatalog?: WgpuLocalCatalog, contentStore: () => ContentDeliveryStore = guestBlobStore): WgpuHostIo {
++  const ingestions = createContentIngestions(contentStore);
+   const socketDoor = createSocketDoor();
+   const temporalProfile: HostTemporalFormatPageStateV1 = { profileRevision: 0, profileSignature: "" };
+   return async (requestJson, bytes) => {
+@@ -588,7 +593,19 @@
+           ? await openFiles(request.accept, request.readAs, Boolean(request.multiple))
+           : await readSelectedFilesBoundedV1(await requestFileSelectionV1(request.accept, request.multiple), request.readAs, request.maxFileBytes, UNTRACKED_READ);
+         return JSON.stringify(opened);
++      } catch (error) {
++        return sizeRefusalJson(error);
++      }
++    }
++    if (request.op === "request-content-files") {
++      const files = await requestFileSelectionV1(request.accept, request.multiple);
++      return JSON.stringify(files.map((file) => pickedFiles.hold(file)));
++    }
++    if (request.op === "ingest-picked-content") {
++      try {
++        return JSON.stringify(await ingestions.step(request.token, () => pickedFiles.take(request.token), request.maxFileBytes));
+       } catch (error) {
++        await ingestions.release(request.token);
+         return sizeRefusalJson(error);
+       }
+     }
+@@ -609,6 +626,7 @@
+     if (request.op === "read-picked-file") return socketBytesToBase64((await pickedFiles.read(request.token, request.start, request.end)).slice().buffer);
+     if (request.op === "release-picked-file") {
+       pickedFiles.release(request.token);
++      await ingestions.release(request.token);
+       return "";
+     }
+     if (request.op === "request-native-file-path") {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/⚡️host-effects/📥️document-load-effects/🟦️.ts
+@@ -15,6 +15,9 @@
+ import { ownedEffectInvocationV1, type EffectDispatchOne, type EffectInvocationSink } from "../../../🛠️ShellHelpers/🔩️plumbing/🚀️effect-dispatch/🟦️.ts";
+ import { programHistoryProjectionsWithLoadV1 } from "../../../🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
+ import { importOpenedFilesV1 } from "../../../🛠️ShellHelpers/🎞️media-import/🟦️.ts";
++import { ContentSizeRefusal, deliverContentImport } from "../../../🛠️ShellHelpers/📦️content-delivery/🟦️.ts";
++import { guestBlobStore } from "../../../🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts";
++import { FILE_OPEN_CONTENT } from "@semio-tech/framework";
+ import { resolveManifestLabel } from "../../../🛠️ShellHelpers/🏷️labels/🟦️.tsx";
+ import { pickOriginalMedia } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-pick.ts";
+ import { originalMediaRequest } from "../../../🔌️PluginRuntime/🚚️handle-turn-drive/original-media-wire.ts";
+@@ -210,7 +213,7 @@
+     }
+     return;
+   }
+-  const fileAction = naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
++  const fileAction = readAs === FILE_OPEN_CONTENT ? null : naturalFileActionV1(baseSession.app, importAction || "importSnapshot");
+   if (fileAction !== null) {
+     const local = actor === null ? loadedPlugins.find((entry) => entry.handle.pluginId === baseSession.pluginId)?.handle : undefined;
+     const hosted = actor === null ? undefined : effectOwner.browserActor?.crossNaturalSource;
+@@ -234,7 +237,8 @@
+     });
+     return;
+   }
+-  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined ? undefined : await requestFileSelectionV1(filter, multiple));
++  const content = readAs === FILE_OPEN_CONTENT;
++  const selected = preselectedFilesV1(effect) ?? (maxFileBytes === undefined && !content ? undefined : await requestFileSelectionV1(filter, multiple));
+   const unbounded = selected === undefined ? await requestFileOpen(filter, readAs, multiple) : [];
+   const picked = selected ?? unbounded;
+   if (picked.length === 0 || !isCurrentEffectOwner(effectOwner)) return;
+@@ -248,7 +252,7 @@
+   const phaseProgress = (start: number) => (completed: number, total: number | null) =>
+     task.progress(start + (total ? Math.round(50 * completed / total) : 0), 100);
+   try {
+-    const opened = selected === undefined || maxFileBytes === undefined ? unbounded :
++    const opened = content || selected === undefined || maxFileBytes === undefined ? unbounded :
+       await readSelectedFilesBoundedV1(selected, readAs, maxFileBytes, { signal: task.signal, progress: phaseProgress(0) });
+     const dispatchOne: EffectDispatchOne = actor === null
+       ? (action, args) => dispatchOwnedImportV1({
+@@ -262,7 +266,9 @@
+         const result = await core.dispatchDirectBrowserActorCommand(actor, invocation, viewState, effectOwner.inputSeq);
+         if (result.outcome === "rejected") throw new Error(result.reason);
+       };
+-    const status = await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
++    const status = content
++      ? await deliverContentImport({ files: selected!, store: guestBlobStore(), holder: `import:${baseSession.pluginId}:${crypto.randomUUID()}`, importAction: importAction || "importSnapshot", multiple: Boolean(multiple), args: args as Readonly<Record<string, unknown>> | undefined, maximumBytes: maxFileBytes, signal: task.signal, progress: task.progress, dispatch: dispatchOne })
++      : await importOpenedFilesV1(baseSession.app, opened, importAction || "importSnapshot", Boolean(multiple), dispatchOne, task.signal, selected === undefined ? task.progress : phaseProgress(50), args as Readonly<Record<string, unknown>> | undefined);
+     if (status === "cancelled") transfers.notifyDocumentTransfer("import-cancelled", picked[0]!.name, "info");
+   } catch (error) {
+     const refusal = documentLoadCancelledV1(error, task.signal) ? null : programRefusalV1(error);
+@@ -272,7 +278,7 @@
+       return;
+     }
+     if (selected === undefined) throw error;
+-    if (error instanceof FileOpenSizeRefusalV1) {
++    if (error instanceof FileOpenSizeRefusalV1 || error instanceof ContentSizeRefusal) {
+       transfers.notifyDocumentTransfer("import-size-limit", error.fileName, "error", { maximumBytes: error.maximumBytes });
+     } else {
+       const cancelled = documentLoadCancelledV1(error, task.signal);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/⌨️keyboard-and-palette/🦀️.rs
+@@ -15,6 +15,13 @@
+         let requests = std::mem::take(&mut self.pending_file_opens);
+         let count = requests.len();
+         for PendingFileOpen { controller_id, accept, read_as, import_action, args, multiple, max_file_bytes } in requests {
++            if delivers_content(read_as.as_deref()) {
++                settle.submit_shell_io_future(async move {
++                    let files = pick_content_files(&accept, multiple).await;
++                    ShellIoCompletion::Content(PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files })
++                });
++                continue;
++            }
+             settle.submit_shell_io_future(async move {
+                 let FileOpenAnswer { opened, refusal } = request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+                 debug_log(&format!("[TRACE] wgpu-shell file open accept={accept} action={import_action} files={} bytes={}", opened.len(), opened.iter().map(|file| file.contents.len()).sum::<usize>()));
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -18,6 +18,9 @@
+ mod native_file_open;
+ #[cfg(not(target_arch = "wasm32"))]
+ pub use native_file_open::{native_local_documents, NativeOpenedFile};
++#[path = "🫧️content.rs"]
++mod content_delivery;
++pub use content_delivery::{ContentDelivery, delivers_content, pick_content_files};
+ #[path = "🗂️kept-open.rs"]
+ mod kept_file_open;
+ pub use kept_file_open::KeptFileRequest;
+@@ -132,6 +135,7 @@
+     pub chunks: VecDeque<ActionDescriptor>,
+     pub delivered: usize,
+     pub total: usize,
++    pub content: Option<ContentDelivery>,
+ }
+ 
+ impl OpeningState {
+@@ -165,7 +169,7 @@
+         let owner = docs.session.as_ref().map(|session| session.plugin_id.clone()).unwrap_or_default();
+         let id = self.import_transfer_next;
+         self.import_transfer_next = self.import_transfer_next.wrapping_add(1).max(1);
+-        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0 });
++        self.import_transfers.push_back(ImportTransfer { id, file, first_file, owner, controller_id, lane, total: chunks.len(), chunks, delivered: 0, content: None });
+         true
+     }
+ 
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/📂️doc-open/🎨️theme-file-import-and-accessibility/🫧️content.rs
+@@ -0,0 +1,226 @@
++//! 🫧️ One pick delivered as content: the files go chunk by chunk into the blob store off the interaction lane, and only
++//! then are the import dispatches queued, each carrying a reference.
++use super::*;
++use semio_framework::kernel::{content_import_arguments, FILE_OPEN_CONTENT};
++use semio_renderer_wgpu_shell_surfaces::{ContentPick, PickedContent};
++use std::sync::{Arc, Mutex, PoisonError, atomic::{AtomicBool, Ordering}};
++
++/// 🧱️ Bytes one progress step stands for.
++const CONTENT_PROGRESS_BYTES: u64 = 65_536;
++
++struct Delivered {
++    root: String,
++    byte_size: u64,
++    media_type: String,
++    name: String,
++}
++
++#[derive(Debug, Default)]
++struct ContentDeliveryState {
++    completed: u64,
++    total: u64,
++    outcome: Option<Result<Vec<ActionDescriptor>, FileOpenRefusal>>,
++}
++
++/// 🎟️ What the shell and the worker of one delivery share: progress, cancel and the answer.
++#[derive(Clone, Debug, Default)]
++pub struct ContentDelivery {
++    state: Arc<Mutex<ContentDeliveryState>>,
++    cancelled: Arc<AtomicBool>,
++}
++
++/// 📂️ Opens the picker of a content delivery without reading a byte of what is picked.
++#[cfg(not(target_arch = "wasm32"))]
++pub async fn pick_content_files(accept: &str, multiple: bool) -> Vec<ContentPick> {
++    let extensions: Vec<String> = accept.split(',').filter_map(|entry| entry.trim().strip_prefix('.').map(str::to_string)).collect();
++    ui_host::select_native_paths(ui_host::NativeFileDialogRequest::open(extensions, multiple)).await
++}
++
++/// 📂️ Opens the page's picker, which keeps the files and answers their tokens.
++#[cfg(target_arch = "wasm32")]
++pub async fn pick_content_files(accept: &str, multiple: bool) -> Vec<ContentPick> {
++    let request = serde_json::json!({ "op": "request-content-files", "accept": accept, "multiple": multiple }).to_string();
++    host_io_call(&request, None).await.ok().and_then(|answer| serde_json::from_str::<Vec<ContentPick>>(&answer).ok()).unwrap_or_default()
++}
++
++/// 🔤️ Whether a `requestFileOpen` asks for content delivery.
++pub fn delivers_content(read_as: Option<&str>) -> bool {
++    read_as == Some(FILE_OPEN_CONTENT)
++}
++
++fn content_dispatches(controller_id: &str, import_action: &str, delivered: Vec<Delivered>, multiple: bool, retained_args: Option<&semio_framework::DslValue>) -> Vec<ActionDescriptor> {
++    let total = delivered.len();
++    delivered
++        .into_iter()
++        .enumerate()
++        .map(|(index, file)| {
++            let mut args = content_import_arguments(&file.root, file.byte_size, &file.media_type, &file.name, multiple.then_some((index, total)));
++            if let (semio_framework::DslValue::Object(fields), Some(semio_framework::DslValue::Object(extra))) = (&mut args, retained_args) {
++                for (name, value) in extra {
++                    if !fields.iter().any(|(key, _)| key == name) {
++                        fields.push((name.clone(), value.clone()));
++                    }
++                }
++            }
++            ActionDescriptor { controller_id: controller_id.to_string(), action: import_action.to_string(), args: Some(args) }
++        })
++        .collect()
++}
++
++impl ContentDelivery {
++    /// 🛑️ Stops the worker before its next chunk.
++    pub fn cancel(&self) {
++        self.cancelled.store(true, Ordering::Release);
++    }
++
++    fn cancelled(&self) -> bool {
++        self.cancelled.load(Ordering::Acquire)
++    }
++
++    fn state(&self) -> std::sync::MutexGuard<'_, ContentDeliveryState> {
++        self.state.lock().unwrap_or_else(PoisonError::into_inner)
++    }
++
++    fn note(&self, completed: u64, total: u64) {
++        let mut state = self.state();
++        state.completed = completed;
++        state.total = total;
++    }
++
++    /// 🚚️ Stores the picked files and leaves the import dispatches, or the refusal a person is told about.
++    #[cfg(not(target_arch = "wasm32"))]
++    pub async fn run(&self, picked: PickedContent) {
++        use semio_framework_blob_folder::{guest_staging, hex, ingest_files, IngestRefusal};
++        let PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files } = picked;
++        let names: Vec<String> = files.iter().map(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()).collect();
++        let stored = match guest_staging() {
++            Some(folder) => ingest_files(&folder, &files, max_file_bytes.map(u64::from), &|| self.cancelled(), &mut |completed, total| self.note(completed, total)),
++            None => Err(IngestRefusal::Failed { file: names.first().cloned().unwrap_or_default(), reason: "no user data directory".into() }),
++        };
++        let outcome = match stored {
++            Ok(references) => {
++                let delivered = references.into_iter().zip(names).map(|(reference, name)| Delivered { root: hex(&reference.root), byte_size: reference.byte_size, media_type: semio_framework::kernel::content_media_type(&name).to_string(), name }).collect();
++                Ok(content_dispatches(&controller_id, &import_action, delivered, multiple, args.as_ref()))
++            }
++            Err(IngestRefusal::Cancelled) => return,
++            Err(IngestRefusal::TooLarge { file, maximum_bytes }) => Err(FileOpenRefusal { notice: "import-size-limit", file, maximum_bytes: u32::try_from(maximum_bytes).ok() }),
++            Err(IngestRefusal::Failed { file, reason }) => {
++                debug_log(&format!("[TRACE] wgpu-shell content delivery of {file} failed: {reason}"));
++                Err(FileOpenRefusal { notice: "import-failed", file, maximum_bytes: None })
++            }
++        };
++        self.state().outcome = Some(outcome);
++    }
++
++    /// 🚚️ Steps the page's delivery chunk by chunk; the page holds the files and the blob store.
++    #[cfg(target_arch = "wasm32")]
++    pub async fn run(&self, picked: PickedContent) {
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Reference {
++            root: String,
++            byte_size: u64,
++            media_type: String,
++        }
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Refusal {
++            notice: String,
++            file: String,
++            #[serde(default)]
++            maximum_bytes: Option<u64>,
++        }
++        #[derive(Deserialize)]
++        #[serde(rename_all = "camelCase")]
++        struct Step {
++            #[serde(default)]
++            completed_bytes: u64,
++            #[serde(default)]
++            reference: Option<Reference>,
++            #[serde(default)]
++            refusal: Option<Refusal>,
++        }
++        let PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files } = picked;
++        let total = files.iter().map(|file| file.size).sum();
++        let (mut before, mut delivered, mut refused) = (0, Vec::new(), None);
++        for file in &files {
++            while refused.is_none() && !self.cancelled() {
++                let request = serde_json::json!({ "op": "ingest-picked-content", "token": file.token, "maxFileBytes": max_file_bytes }).to_string();
++                let step = host_io_call(&request, None).await.map_err(|error| error.to_string()).and_then(|answer| serde_json::from_str::<Step>(&answer).map_err(|error| error.to_string()));
++                match step {
++                    Ok(Step { refusal: Some(refusal), .. }) => {
++                        let notice = if refusal.notice == "import-size-limit" { "import-size-limit" } else { "import-failed" };
++                        refused = Some(FileOpenRefusal { notice, file: refusal.file, maximum_bytes: refusal.maximum_bytes.and_then(|bytes| u32::try_from(bytes).ok()) });
++                    }
++                    Ok(Step { completed_bytes, reference, .. }) => {
++                        self.note(before + completed_bytes, total);
++                        if let Some(reference) = reference {
++                            delivered.push(Delivered { root: reference.root, byte_size: reference.byte_size, media_type: reference.media_type, name: file.name.clone() });
++                            break;
++                        }
++                    }
++                    Err(reason) => {
++                        debug_log(&format!("[TRACE] wgpu-shell content delivery of {} failed: {reason}", file.name));
++                        refused = Some(FileOpenRefusal { notice: "import-failed", file: file.name.clone(), maximum_bytes: None });
++                    }
++                }
++            }
++            before += file.size;
++        }
++        if refused.is_some() || self.cancelled() {
++            for file in &files {
++                let request = serde_json::json!({ "op": "release-picked-file", "token": file.token }).to_string();
++                if let Err(error) = host_io_call(&request, None).await {
++                    debug_log(&format!("[TRACE] wgpu-shell content release of {} failed: {error}", file.name));
++                }
++            }
++        }
++        if !self.cancelled() {
++            self.state().outcome = Some(match refused {
++                Some(refusal) => Err(refusal),
++                None => Ok(content_dispatches(&controller_id, &import_action, delivered, multiple, args.as_ref())),
++            });
++        }
++    }
++}
++
++impl ImportTransfer {
++    /// 👣️ Takes over what the delivery worker did: chunk progress while it stores, then the queued dispatches. Answers the
++    /// refusal that ends the transfer, also when the worker was dropped before it answered.
++    pub fn poll_content(&mut self) -> Option<FileOpenRefusal> {
++        let delivery = self.content.as_ref()?;
++        let dropped = Arc::strong_count(&delivery.state) == 1;
++        let mut state = delivery.state();
++        match state.outcome.take() {
++            Some(Ok(dispatches)) => {
++                drop(state);
++                (self.delivered, self.total, self.chunks, self.content) = (0, dispatches.len(), dispatches.into(), None);
++                None
++            }
++            Some(Err(refusal)) => Some(refusal),
++            None if dropped => Some(FileOpenRefusal { notice: "import-failed", file: self.first_file.clone(), maximum_bytes: None }),
++            None => {
++                self.delivered = state.completed.div_ceil(CONTENT_PROGRESS_BYTES) as usize;
++                self.total = state.total.div_ceil(CONTENT_PROGRESS_BYTES).max(1) as usize;
++                None
++            }
++        }
++    }
++}
++
++impl OpeningState {
++    /// 📥️ Starts a content delivery as an [`ImportTransfer`] listed with progress and Cancel; answers the handle its worker
++    /// runs on. An empty pick starts nothing.
++    pub fn begin_content_transfer(&mut self, picked: &PickedContent, docs: &DocumentState) -> Option<ContentDelivery> {
++        #[cfg(not(target_arch = "wasm32"))]
++        let names: Vec<String> = picked.files.iter().map(|path| path.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default()).collect();
++        #[cfg(target_arch = "wasm32")]
++        let names: Vec<String> = picked.files.iter().map(|file| file.name.clone()).collect();
++        let first = names.first()?.clone();
++        let delivery = ContentDelivery::default();
++        self.queue_transfer(TransferLane::DocumentImport, names.join(", "), first, picked.controller_id.clone(), VecDeque::new(), docs);
++        let transfer = self.import_transfers.back_mut()?;
++        (transfer.total, transfer.content) = (1, Some(delivery.clone()));
++        Some(delivery)
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🖐️pointer/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -10,6 +10,11 @@
+     pub async fn step_import_transfers(&mut self) -> usize {
+         let started = chrome_now_ms();
+         let mut sent = 0usize;
++        if let Some(refusal) = self.opening.import_transfers.front_mut().and_then(ImportTransfer::poll_content) {
++            self.opening.import_transfers.pop_front();
++            let text = import_transfer_notice(refusal.notice, &refusal.file, refusal.maximum_bytes, self.prefs.active_locale());
++            self.chrome.show_transient_notice(text, semio_framework::Severity::Error, Some(&format!("shell.documentTransfer.{}", refusal.notice)));
++        }
+         while let Some(chunk) = self.opening.import_transfers.front_mut().and_then(|transfer| transfer.chunks.pop_front()) {
+             sent += 1;
+             match self.as_actions().dispatch_action(chunk).await {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -77,7 +77,10 @@
+         let Some(index) = self.opening.import_transfers.iter().position(|transfer| transfer.id == id) else { return false };
+         let Some(transfer) = self.opening.import_transfers.remove(index) else { return false };
+         let declares_abort = self.docs.session.as_ref().is_some_and(|session| session.app.actions.iter().any(|action| action.id == IMPORT_ABORT_ACTION_ID));
+-        if transfer.delivered > 0 && declares_abort {
++        if let Some(content) = &transfer.content {
++            content.cancel();
++        }
++        if transfer.content.is_none() && transfer.delivered > 0 && declares_abort {
+             self.settle.deferred_actions.push(ActionDescriptor { controller_id: transfer.controller_id.clone(), action: IMPORT_ABORT_ACTION_ID.into(), args: semio_renderer_wgpu_host_base::action_args_json!({}) });
+         }
+         let text = import_transfer_notice("import-cancelled", &transfer.first_file, None, self.prefs.active_locale());
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🚶️session/🧩️session-and-topology/🦀️.rs
+@@ -16,6 +16,15 @@
+                     self.settle.deferred_actions.extend(actions);
+                 }
+                 Some(ShellIoCompletion::Import(picked)) => changed |= self.opening.begin_import_transfer(picked, &self.docs, &mut self.chrome, self.prefs.active_locale()),
++                Some(ShellIoCompletion::Content(picked)) => {
++                    if let Some(delivery) = self.opening.begin_content_transfer(&picked, &self.docs) {
++                        self.settle.submit_shell_io_future(async move {
++                            delivery.run(picked).await;
++                            ShellIoCompletion::Finished
++                        });
++                        changed = true;
++                    }
++                }
+                 Some(ShellIoCompletion::MediaFrames { controller_id, frames }) => changed |= self.opening.begin_media_frames_transfer(controller_id, frames, &self.docs),
+                 Some(ShellIoCompletion::Program(Err(refusal))) => {
+                     self.prefs.note_refused_open(refusal, &mut self.chrome);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🪝️window-actions/⚙️settings-and-dock-persistence/🦀️.rs
+@@ -4,7 +4,8 @@
+ 
+ use super::*;
+ #[cfg(not(target_arch = "wasm32"))]
+-use semio_renderer_wgpu_shell_doc_open::request_file_open_answer;
++use semio_renderer_wgpu_shell_doc_open::{delivers_content, pick_content_files, request_file_open_answer};
++use semio_renderer_wgpu_shell_surfaces::PickedContent;
+ #[cfg(not(target_arch = "wasm32"))]
+ use semio_renderer_wgpu_shell_surfaces::FileOpenAnswer;
+ #[cfg(not(target_arch = "wasm32"))]
+@@ -336,6 +337,13 @@
+                     {
+                         if self.queue_original_media(controller_id, args.as_ref()) { continue; }
+                         let controller_id = controller_id.to_string();
++                        if delivers_content(read_as.as_deref()) {
++                            self.settle.submit_shell_io_future(async move {
++                                let files = pick_content_files(&accept, multiple).await;
++                                ShellIoCompletion::Content(PickedContent { controller_id, import_action, args, multiple, max_file_bytes, files })
++                            });
++                            continue;
++                        }
+                         self.settle.submit_shell_io_future(async move {
+                             let FileOpenAnswer { opened, refusal } =
+                                 request_file_open_answer(&accept, read_as.as_deref(), multiple, max_file_bytes).await;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🎨️theme-file-import-and-accessibility/🦀️.rs
+@@ -38,5 +38,28 @@
+     pub multiple: bool,
+ }
+ 
++/// 📄️ One picked file of a content delivery, named but not read.
++#[cfg(not(target_arch = "wasm32"))]
++pub type ContentPick = std::path::PathBuf;
++
++/// 📄️ One picked file of a content delivery, held by the page under `token`.
++#[cfg(target_arch = "wasm32")]
++#[derive(serde::Deserialize)]
++pub struct ContentPick {
++    pub token: u32,
++    pub name: String,
++    pub size: u64,
++}
++
++/// 🫧️ What a picker answered to a `requestFileOpen` that asks for content: the files and where their references go.
++pub struct PickedContent {
++    pub controller_id: String,
++    pub import_action: String,
++    pub args: Option<semio_framework::DslValue>,
++    pub multiple: bool,
++    pub max_file_bytes: Option<u32>,
++    pub files: Vec<ContentPick>,
++}
++
+ //#endregion 📤️FileOpenImport
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🐚️Shell/🎯️targets/🧊️wgpu/📥️staging/🫧️surfaces/🧵️shell-async-runners/🦀️.rs
+@@ -141,6 +141,7 @@
+ pub enum ShellIoCompletion {
+     Actions(Vec<ActionDescriptor>),
+     Import(PickedImport),
++    Content(PickedContent),
+     MediaFrames { controller_id: String, frames: Vec<ActionDescriptor> },
+     Program(Result<(), semio_renderer_wgpu_program_bridge::ProgramFault>),
+     Finished,
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/guest-blob-effect.ts
+@@ -14,8 +14,8 @@
+ 
+ export const isGuestBlobEffect = (effect: { readonly tag?: string }): boolean => effect.tag === "blob-write" || effect.tag === "blob-load";
+ 
+-let shared: GuestBlobStore | undefined;
+-export const guestBlobStore = (): GuestBlobStore => (shared ??= browserBlobStore({ factory: globalThis.indexedDB }));
++let shared: BrowserBlobStore | undefined;
++export const guestBlobStore = (): BrowserBlobStore => (shared ??= browserBlobStore({ factory: globalThis.indexedDB }));
+ 
+ function refusal(message: string): GuestBlobOutcome {
+   const fault = { origin: "os", severity: "error", code: "os.blob-refused", message: message.slice(0, 256), retryable: false } as const;
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🛠️ShellHelpers/📦️content-delivery/🟦️.ts
+@@ -0,0 +1,133 @@
++/** 📦️ Content delivery of a `requestFileOpen`: a picked file goes chunk by chunk, as a byte tree, into the blob store the
++ * guest's `blob-load` reads, and the import action is dispatched with `{file: BlobReference, name}` only. Only one chunk of
++ * a file is read at a time. */
++import { BYTE_CHUNK_BYTES, BYTE_FILE_MAXIMUM_BYTES, byteTreeWriter, type BlobReference } from "../../../../../../../../🔨️modules/📡️replication/🎮️mutation/🧱️byte-reference/🟦️.ts";
++import { contentImportArguments, contentMediaType } from "../../../../../../../../🔨️modules/🎠️kernel/🗄️file-open-import/🟦️.ts";
++
++/** 🧺️ Blobs pinned in one transaction. */
++export const CONTENT_DELIVERY_BATCH_BLOBS = 16;
++
++/** 🫙️ The part of the browser blob store a delivery needs. */
++export type ContentDeliveryStore = Readonly<{
++  pin(holder: string, blobs: readonly Readonly<{ hash: string; mediaType: string; bytes: Uint8Array }>[]): Promise<void>;
++  acknowledge(holder: string): Promise<unknown>;
++}>;
++export type ContentPick = Pick<Blob, "size" | "slice"> & Readonly<{ name: string }>;
++export type ContentIngestionStep = Readonly<{ completedBytes: number; reference?: BlobReference }>;
++
++/** 🚧️ A file above the limit of the import or of a byte tree, refused before its first byte is read. */
++export class ContentSizeRefusal extends Error {
++  readonly fileName: string;
++  readonly maximumBytes: number;
++  constructor(fileName: string, maximumBytes: number) {
++    super("content.too-large");
++    this.name = "ContentSizeRefusal";
++    this.fileName = fileName;
++    this.maximumBytes = maximumBytes;
++  }
++}
++
++/** 📏️ Refuses a pick above its limit. */
++export function admitContentPick(file: ContentPick, maximumBytes?: number): void {
++  const limit = Math.min(maximumBytes ?? BYTE_FILE_MAXIMUM_BYTES, BYTE_FILE_MAXIMUM_BYTES);
++  if (file.size > limit) throw new ContentSizeRefusal(file.name, limit);
++}
++
++/** 👣️ Stores one picked file a chunk per call; the call after the last chunk writes the nodes and answers the reference.
++ * Every blob is pinned for `holder` before the reference exists. */
++export function contentIngestion(file: ContentPick, store: ContentDeliveryStore, holder: string, maximumBytes?: number): () => Promise<ContentIngestionStep> {
++  admitContentPick(file, maximumBytes);
++  const pending: { hash: string; mediaType: string; bytes: Uint8Array }[] = [];
++  const flush = async () => {
++    if (pending.length > 0) await store.pin(holder, pending.splice(0));
++  };
++  const writer = byteTreeWriter(async (hash, bytes) => {
++    pending.push({ hash, mediaType: "application/octet-stream", bytes });
++    if (pending.length >= CONTENT_DELIVERY_BATCH_BLOBS) await flush();
++  });
++  let completedBytes = 0;
++  return async () => {
++    if (completedBytes < file.size) {
++      const chunk = new Uint8Array(await file.slice(completedBytes, completedBytes + BYTE_CHUNK_BYTES).arrayBuffer());
++      if (chunk.byteLength !== Math.min(BYTE_CHUNK_BYTES, file.size - completedBytes)) throw new Error("content.changed-while-read");
++      await writer.push(chunk);
++      completedBytes += chunk.byteLength;
++      return { completedBytes };
++    }
++    const { root, byteSize } = await writer.finish();
++    await flush();
++    return { completedBytes, reference: { root, byteSize, mediaType: contentMediaType(file.name) } };
++  };
++}
++
++export type ContentImportDelivery = Readonly<{
++  files: readonly ContentPick[];
++  store: ContentDeliveryStore;
++  holder: string;
++  importAction: string;
++  multiple: boolean;
++  args?: Readonly<Record<string, unknown>>;
++  maximumBytes?: number;
++  signal: AbortSignal;
++  progress?: (completedBytes: number, totalBytes: number) => void;
++  dispatch: (action: string, args: Record<string, unknown>) => Promise<void>;
++}>;
++
++/** 🚚️ Stores every picked file, then dispatches the import action once per file. Cancel is read between chunks and before
++ * each dispatch; a delivery that ends without a dispatch releases what it pinned. */
++export async function deliverContentImport(delivery: ContentImportDelivery): Promise<"done" | "cancelled"> {
++  const { files, store, holder, signal } = delivery;
++  let dispatched = 0;
++  try {
++    for (const file of files) admitContentPick(file, delivery.maximumBytes);
++    const total = files.reduce((sum, file) => sum + file.size, 0), references: BlobReference[] = [];
++    let before = 0;
++    for (const file of files) {
++      const step = contentIngestion(file, store, holder, delivery.maximumBytes);
++      for (;;) {
++        signal.throwIfAborted();
++        const { completedBytes, reference } = await step();
++        delivery.progress?.(before + completedBytes, total);
++        if (reference) {
++          references.push(reference);
++          break;
++        }
++      }
++      before += file.size;
++    }
++    for (const [index, reference] of references.entries()) {
++      signal.throwIfAborted();
++      await delivery.dispatch(delivery.importAction, { ...delivery.args, ...contentImportArguments(reference, files[index]!.name, delivery.multiple ? { index, total: references.length } : undefined) });
++      dispatched += 1;
++    }
++    return "done";
++  } catch (error) {
++    if (dispatched === 0) await store.acknowledge(holder);
++    if (signal.aborted) return "cancelled";
++    throw error;
++  }
++}
++
++/** 🎟️ The deliveries a page steps for a shell that cannot touch a `File` itself, one per picked-file token. A release
++ * before the reference exists takes back what was pinned. */
++export function createContentIngestions(store: () => ContentDeliveryStore, mint: () => string = () => `import:${crypto.randomUUID()}`) {
++  const open = new Map<number, Readonly<{ holder: string; step: () => Promise<ContentIngestionStep> }>>();
++  return {
++    async step(token: number, take: () => ContentPick, maximumBytes?: number): Promise<ContentIngestionStep> {
++      let entry = open.get(token);
++      if (entry === undefined) {
++        const holder = mint();
++        open.set(token, (entry = { holder, step: contentIngestion(take(), store(), holder, maximumBytes) }));
++      }
++      const stepped = await entry.step();
++      if (stepped.reference) open.delete(token);
++      return stepped;
++    },
++    async release(token: number): Promise<void> {
++      const entry = open.get(token);
++      if (entry === undefined) return;
++      open.delete(token);
++      await store().acknowledge(entry.holder);
++    },
++  };
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🗣️dsl/✨️derive/🗂️schema-document-index/🧰️framework/🔨️modules/🎠️kernel.json
+@@ -2,6 +2,7 @@
+   "schema": "semio.dsl.mutation-schema-document-index-shard/v1",
+   "root": "🧰️framework/🔨️modules/🎠️kernel",
+   "documents": {
++    "https://json.schemas.assets.semio-tech.com/framework/kernel/content-delivery/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🗄️file-open-import/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/extension-routing/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🔀️extension-routing/🧬️schema/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/framework-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️framework-notices/🔣️.json",
+     "https://json.schemas.assets.semio-tech.com/framework/kernel/history-notices/schema.json": "🧰️framework/🔨️modules/🎠️kernel/🧬️schema/🔣️history-notices/🔣️.json",

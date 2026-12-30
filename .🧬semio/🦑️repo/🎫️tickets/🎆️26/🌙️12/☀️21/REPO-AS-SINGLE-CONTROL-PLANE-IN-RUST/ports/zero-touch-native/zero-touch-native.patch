@@ -1,0 +1,562 @@
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🟦️.ts
+@@ -0,0 +1,29 @@
++import {existsSync} from "node:fs";
++import {dirname,join} from "node:path";
++import policy from "./🔣️.json" with {type:"json"};
++
++/** 🧰️ Whether the TypeScript compiler of the JavaScript dependencies is installed where this code resolves it: the source checks that need it run only then, because a fresh machine builds its `repo` binary before any dependency is installed.
++ * @see ./🧪️tests/🟦️.test.ts */
++export function installedCompilerPresentV1(from:string=import.meta.dirname):boolean{
++ for(let at=from;;at=dirname(at)){
++  if(existsSync(join(at,"node_modules","typescript","package.json")))return true;
++  if(dirname(at)===at)return false;
++ }
++}
++
++/** 🗣️ The line, in English and German, of a release whose source checks were not made. */
++export const sourceChecksTextV1=(name:keyof typeof policy.texts.en):string=>`${policy.texts.en[name]} / ${policy.texts.de[name]}`;
++
++/** 🚧️ The defined-names gate of a release, loaded only where the compiler it parses with is installed; answers whether the sources were checked. Without the compiler a build for this machine says so and continues, and one handed over while it is built, to an outlet of its own or out of an automated run, is refused. An unchecked build is never published.
++ * @see ./🧪️tests/🟦️.test.ts */
++export async function requireDefinedNamesWithCompilerV1(sources:string,workspace:string,signal:AbortSignal|undefined,ports:Readonly<{handedOver:boolean;present?:boolean;say?:(line:string)=>void}>):Promise<boolean>{
++ const say=ports.say??((line:string)=>console.log(line));
++ if(!(ports.present??installedCompilerPresentV1())){
++  if(ports.handedOver)throw Error(sourceChecksTextV1("refused"));
++  say(sourceChecksTextV1("skipped"));
++  return false;
++ }
++ const{definedNamesStoreV1,requireDefinedNamesV1}=await import("../🔤️names/🟦️.ts");
++ await requireDefinedNamesV1(sources,{say,signal,store:definedNamesStoreV1(workspace)});
++ return true;
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🔣️.json
+@@ -0,0 +1,14 @@
++{
++ "texts": {
++  "en": {
++   "skipped": "the TypeScript compiler is not installed, so exported and defined names of this build are not checked; it is for this machine only until `repo dependencies ensure` and a new install check them",
++   "refused": "refused: the TypeScript compiler is not installed, and an unchecked release never goes to an outlet of its own or out of an automated run; run `repo dependencies ensure`, then build again",
++   "unpublished": "the source checks of this build were not made, so it stays on this machine; run `repo dependencies ensure`, then install again"
++  },
++  "de": {
++   "skipped": "Der TypeScript-Compiler ist nicht installiert, daher werden exportierte und definierte Namen dieses Builds nicht geprüft; er ist nur für diesen Rechner, bis `repo dependencies ensure` und eine neue Installation sie prüfen",
++   "refused": "abgelehnt: Der TypeScript-Compiler ist nicht installiert, und ein ungeprüftes Release geht nie an ein eigenes Ziel oder aus einem automatisierten Lauf hinaus; führe `repo dependencies ensure` aus und baue erneut",
++   "unpublished": "Die Quellprüfungen dieses Builds wurden nicht gemacht, daher bleibt er auf diesem Rechner; führe `repo dependencies ensure` aus und installiere erneut"
++  }
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🧬️schema/🔣️.json
+@@ -0,0 +1,23 @@
++{
++ "$schema": "http://json-schema.org/draft-07/schema#",
++ "$id": "semio.repo.installed-compiler",
++ "type": "object",
++ "additionalProperties": false,
++ "required": ["texts"],
++ "properties": {
++  "texts": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["en", "de"],
++   "properties": { "en": { "$ref": "#/definitions/Texts" }, "de": { "$ref": "#/definitions/Texts" } }
++  }
++ },
++ "definitions": {
++  "Texts": {
++   "type": "object",
++   "additionalProperties": false,
++   "required": ["skipped", "refused", "unpublished"],
++   "properties": { "skipped": { "type": "string", "minLength": 1 }, "refused": { "type": "string", "minLength": 1 }, "unpublished": { "type": "string", "minLength": 1 } }
++  }
++ }
++}
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🧪️tests/🔣️.json
+@@ -0,0 +1,32 @@
++[
++ {
++  "name": "beside the source",
++  "packages": [
++   "app/node_modules/typescript"
++  ],
++  "from": "app/src",
++  "present": true
++ },
++ {
++  "name": "above the source",
++  "packages": [
++   "node_modules/typescript"
++  ],
++  "from": "app/src/deep",
++  "present": true
++ },
++ {
++  "name": "only in a sibling",
++  "packages": [
++   "other/node_modules/typescript"
++  ],
++  "from": "app/src",
++  "present": false
++ },
++ {
++  "name": "nothing installed",
++  "packages": [],
++  "from": "app/src",
++  "present": false
++ }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🧪️tests/🔣️gate.json
+@@ -0,0 +1,26 @@
++[
++ {
++  "name": "compiler present, this machine only",
++  "present": true,
++  "handedOver": false,
++  "outcome": "checked"
++ },
++ {
++  "name": "compiler present, handed over",
++  "present": true,
++  "handedOver": true,
++  "outcome": "checked"
++ },
++ {
++  "name": "compiler absent, this machine only",
++  "present": false,
++  "handedOver": false,
++  "outcome": "skipped"
++ },
++ {
++  "name": "compiler absent, handed over",
++  "present": false,
++  "handedOver": true,
++  "outcome": "refused"
++ }
++]
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧰️compiler/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,36 @@
++import {expect,test} from "bun:test";
++import {mkdirSync,mkdtempSync,realpathSync,rmSync,writeFileSync} from "node:fs";
++import {createRequire} from "node:module";
++import Ajv from "ajv";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {installedCompilerPresentV1,requireDefinedNamesWithCompilerV1} from "../🟦️.ts";
++import policy from "../🔣️.json" with {type:"json"};
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import cases from "./🔣️.json" with {type:"json"};
++import gates from "./🔣️gate.json" with {type:"json"};
++
++test("the texts of the gate hold their schema in both languages",()=>{expect(new Ajv({strict:true}).validate(schema,policy)).toBe(true);});
++
++for(const row of cases)test(`finds the installed compiler as Node resolves it: ${row.name}`,()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"installed-compiler-")));
++ try{
++  for(const path of row.packages){mkdirSync(join(root,path),{recursive:true});writeFileSync(join(root,path,"package.json"),'{"name":"typescript","version":"0.0.0"}');}
++  const from=join(root,row.from);mkdirSync(from,{recursive:true});
++  const resolves=(at:string)=>{try{createRequire(join(at,"here.js")).resolve("typescript/package.json");return true;}catch{return false;}};
++  const found=row.present||resolves(root);
++  expect(installedCompilerPresentV1(from)).toBe(found);
++  expect(resolves(from)).toBe(found);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++for(const row of gates)test(`the defined-names gate of a release: ${row.name}`,async()=>{
++ const root=realpathSync(mkdtempSync(join(tmpdir(),"installed-compiler-")));
++ try{
++  const said:string[]=[],run=requireDefinedNamesWithCompilerV1(root,root,undefined,{present:row.present,handedOver:row.handedOver,say:line=>said.push(line)});
++  if(row.outcome==="skipped"){expect(await run).toBe(false);expect(said).toHaveLength(1);expect(said[0]).toContain("is not installed");expect(said[0]).toContain("nicht installiert");return;}
++  const error=await run.then(()=>"",error=>String(error));
++  if(row.outcome==="refused"){for(const part of ["refused","abgelehnt","repo dependencies ensure"])expect(error).toContain(part);expect(said).toEqual([]);return;}
++  expect(error).not.toBe("");expect(error).not.toContain("not installed");
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🟦️.ts
+@@ -11,13 +11,13 @@
+ import {censusNxAuthorizerSourcesV1,listNxAuthorizerSourcesV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🟦️.ts";
+ import {createNxAuthorizerReadSessionV1,withNxAuthorizerReadSessionV1} from "../../../⚡️caching/🚀️bootstrap/🛠️tools/🔏️authorizers/🔒️read-session/🟦️.ts";
+ import {cargoMissingMembersV1} from "../../../⚡️caching/🦀️cargo/🎯️need/🟦️.ts";
+-import {missingExportsV1} from "./🔤️exports/🟦️.ts";
++import {installedCompilerPresentV1} from "../🧰️compiler/🟦️.ts";
+ 
+ /** 🧾️ One answer of the install preflight: a refusal the install would raise later, or with `refuses` false a warning. */
+-export type InstallPreflightRowV1=Readonly<{kind:"import"|"export"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure"|"headroom";path:string;line?:number;detail?:string;refuses:boolean}>;
++export type InstallPreflightRowV1=Readonly<{kind:"compiler"|"import"|"export"|"boundary"|"near"|"crate"|"member"|"lock"|"offline"|"cargo"|"catalogue"|"entry"|"closure"|"headroom";path:string;line?:number;detail?:string;refuses:boolean}>;
+ export type InstallPreflightReportV1=Readonly<{rows:readonly InstallPreflightRowV1[];entries:number;files:number;crates:number;milliseconds:number}>;
+ /** 🔌️ The seams of the preflight: `lock` answers why Cargo refuses the locked, offline reading, undefined when it holds; `packageStore` says whether that reading saw the package store the install builds with, by default when the environment names one in `CARGO_HOME`. A missing package is a finding only then: the install itself opens its store after the preflight and refuses there. */
+-export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];kernels?:readonly string[];ceiling?:number;lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined|Promise<InstallCargoRefusalV1|undefined>;packageStore?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
++export type InstallPreflightPortsV1=Readonly<{roots?:readonly string[];kernels?:readonly string[];ceiling?:number;lock?:(root:string,manifest:string)=>InstallCargoRefusalV1|undefined|Promise<InstallCargoRefusalV1|undefined>;packageStore?:boolean;compiler?:boolean;signal?:AbortSignal;say?:(line:string)=>void}>;
+ 
+ const MODULE=/\.[cm]?[jt]sx?$/u,CATALOGUE="🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/⚙️operations";
+ 
+@@ -112,7 +112,10 @@
+   for(const spec of relativeSpecifiersOfSourceV1(text)){const target=join(dirname(file),spec).split("\\").join("/");if(exact(target)&&statSync(join(root,target)).isFile())queue.push(target);}
+  }
+  const read=(path:string)=>texts.get(path)??(exact(path)&&statSync(join(root,path)).isFile()?readFileSync(join(root,path),"utf8"):undefined);
+- for(const gap of missingExportsV1(seen,read))add({kind:"export",path:gap.path,line:gap.line,detail:`${gap.name} (${gap.target})`,refuses:gap.value&&!/\.d\.[cm]?ts$/u.test(gap.path)});
++ if(ports.compiler??installedCompilerPresentV1()){
++  const{missingExportsV1}=await import("./🔤️exports/🟦️.ts");
++  for(const gap of missingExportsV1(seen,read))add({kind:"export",path:gap.path,line:gap.line,detail:`${gap.name} (${gap.target})`,refuses:gap.value&&!/\.d\.[cm]?ts$/u.test(gap.path)});
++ }else add({kind:"compiler",path:"typescript",refuses:false});
+  for(const gap of cargoMissingMembersV1(root,ports.signal))add({kind:"member",path:gap.directory,refuses:true});
+  if(existsSync(join(root,CATALOGUE,"🔣️catalog.json"))){
+   const catalogue=(name:string)=>{try{return readFileSync(join(root,CATALOGUE,name),"utf8");}catch{return "";}};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔣️.json
+@@ -23,7 +23,8 @@
+       "cargo": "Cargo could not check the lock: {detail}",
+       "export": "{path}:{line} imports {detail}, which that module does not export",
+       "headroom": "kernel {path} is above its share of the source bound, cut an import edge before it breaks: {detail} bytes",
+-      "walking": "sealed entries, walked together"
++      "walking": "sealed entries, walked together",
++      "compiler": "the {path} compiler is not installed, so exported and defined names are not checked; `repo dependencies ensure` installs it"
+     },
+     "de": {
+       "import": "{path}:{line} importiert {detail}, das unter genau diesem Namen nicht existiert",
+@@ -41,7 +42,8 @@
+       "cargo": "Cargo konnte die Sperrdatei nicht prüfen: {detail}",
+       "export": "{path}:{line} importiert {detail}, was dieses Modul nicht exportiert",
+       "headroom": "Kern {path} liegt über seinem Anteil der Quellgrenze, vor dem Bruch eine Importkante kappen: {detail} Bytes",
+-      "walking": "versiegelte Einstiege, gemeinsam durchlaufen"
++      "walking": "versiegelte Einstiege, gemeinsam durchlaufen",
++      "compiler": "Der {path}-Compiler ist nicht installiert, daher werden exportierte und definierte Namen nicht geprüft; `repo dependencies ensure` installiert ihn"
+     }
+   },
+   "cargoRefusals": {
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧬️schema/🔣️.json
+@@ -81,6 +81,7 @@
+       "required": [
+         "boundary",
+         "cargo",
++        "compiler",
+         "catalogue",
+         "crate",
+         "entry",
+@@ -99,6 +100,10 @@
+           "type": "string",
+           "minLength": 1
+         },
++        "compiler": {
++          "type": "string",
++          "minLength": 1
++        },
+         "catalogue": {
+           "type": "string",
+           "minLength": 1
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🧪️tests/🟦️.test.ts
+@@ -74,6 +74,13 @@
+  expect(line).toContain("is above its share");expect(line).toContain("über seinem Anteil");
+ });
+ 
++test("without an installed compiler it says in both languages what is not checked and refuses nothing for it",async()=>{
++ const report=await installPreflightV1(join(root,"names"),{...ports,compiler:false});
++ expect(report.rows.filter(row=>row.kind==="export"||row.kind==="compiler")).toEqual([{kind:"compiler",path:"typescript",refuses:false}]);
++ const line=installPreflightLinesV1(report)[0]!;
++ expect(line).toContain("is not installed");expect(line).toContain("nicht installiert");
++});
++
+ test("a missing package refuses only when Cargo read the package store of the install, a stale lock always",async()=>{
+  const kinds=async(kind:"offline"|"lock",packageStore:boolean)=>(await installPreflightV1(root,{...ports,packageStore,lock:()=>({kind,detail:"accesskit"})})).rows.filter(row=>row.path==="Cargo.lock").map(row=>[row.kind,row.refuses]);
+  expect(await kinds("offline",true)).toEqual([["offline",true]]);
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🟦️.ts
+@@ -28,7 +28,7 @@
+ import {preflightExistingRepositoryCompilerV1} from "../../../../📚️library/⚡️caching/💾️storage/🔒️enforcement/🏗️compiler/📥️preflight.ts";
+ import {projectRepoUiRustInputsV1,publishRepoUiRustInputsV1} from "../🎚️ui-inputs/🟦️.ts";
+ import {nativeRepoExecutableEvidenceV1,verifyNativeReleaseReceiptV1,type NativeReleaseExecutableV1,type NativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
+-import {definedNamesStoreV1,requireDefinedNamesV1} from "../../../../📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts";
++import {requireDefinedNamesWithCompilerV1,sourceChecksTextV1} from "../../../../📚️library/🏗️build/🩺️preflight/🧰️compiler/🟦️.ts";
+ import {captureFrozenRepoReleaseSourceV1,priorRepoReleaseForSourceVerificationV1,releaseSnapshotLockScopeV1,retainedPriorRepoReleaseV1} from "./checkout.ts";
+ import {selectNativeSourceFileReaderV1,SOURCE_DIGEST_WORKER_V1} from "../../../../📚️library/🏗️build/📥️source/🔬️observation/🟦️.ts";
+ import {profileMarkV1} from "../../../../📚️library/🏗️build/⏱️profile/🟨️.mjs";
+@@ -367,7 +367,8 @@
+ async function produceFrozenRepoReleaseV1(options:FrozenReleaseOptions,cut:SourceCut,prior:PriorRelease|undefined,native=false):Promise<void>{
+  const {workspace,invocation,control}=options;
+  const {tail,binary,name,owner}=repoReleasePlacementV1(workspace,invocation,control,options.destination);
+- if(!namesCheckedSources.has(cut.digest)){await requireDefinedNamesV1(cut.root,{say:line=>console.log(line),signal:control.signal,store:definedNamesStoreV1(workspace)});namesCheckedSources.add(cut.digest);}
++ if(!namesCheckedSources.has(cut.digest)&&await requireDefinedNamesWithCompilerV1(cut.root,workspace,control.signal,{handedOver:options.destination!==undefined||Boolean(process.env.CI)}))namesCheckedSources.add(cut.digest);
++ const checked=namesCheckedSources.has(cut.digest),stamped=(facts:ReleaseFacts):ReleaseFacts=>checked?{...facts,sourceChecks:true}:facts;
+  const leaseDirectory=repositoryLeaseDirectoryV1(workspace);
+  const sourceManifest=join(cut.root,tail),{arguments:cargoArguments}=frozenRepoReleaseCargoSelectionV1();
+  if(relative(await realpath(cut.root),await realpath(sourceManifest))!==normalize(tail))throw Error("Release Cargo manifest must be physically contained in the frozen checkout");
+@@ -376,7 +377,7 @@
+  const onAuthoredPlan=releaseAuthoredPlanProgressV1(cut.digest,line=>console.log(line));
+  const retained=releaseBuildDirectoryV1(cut.state,cut.digest);
+  const publish=async(facts:ReleaseFacts,sources:readonly string[]|undefined):Promise<void>=>{
+-  await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
++  await stageFrozenRepoReleaseV1({cut,facts:stamped(facts),source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+   await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:async()=>{if(sources===undefined)throw Error("build script outputs unreadable");return sources;},say:line=>console.log(line)});
+   await rm(retained,{recursive:true,force:true});
+  };
+@@ -431,12 +432,25 @@
+    await requireExecutableCaptureV1(paths);
+    const recipe=sha256(JSON.stringify(nativeFallbackArgumentsV1(tail)));
+    const facts:ReleaseFacts={version:1,grantFormat:await releaseGrantFormatV1(cut.root),source:cut.digest,lock,configuration,toolchain,toolchainIdentity,recipe,plan:sha256(JSON.stringify([cut.digest,toolchainIdentity,recipe])),observation:sha256(builtBinary.sha256+":"+builtDispatcher.sha256),binary:builtBinary,dispatcher:builtDispatcher};
+-   await stageFrozenRepoReleaseV1({cut,facts,source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
++   await stageFrozenRepoReleaseV1({cut,facts:stamped(facts),source:join(retained,name),dispatcherSource:join(retained,dispatcherName),destination:dirname(binary),owner,leaseDirectory,control,...prior?{verification:{invocation,prior}}:{}});
+    await recordReleaseInputsV1({root:cut.root,binary,receipt:join(dirname(binary),receiptName),sources:()=>fallbackInputSourcesV1(directory,[name,dispatcherName],cut.root),say:line=>console.log(line)});
+   }finally{await rm(retained,{recursive:true,force:true});}
+  };
+  const identity=builtArtifactsIdentityV1(cut.root,["rust-toolchain.toml",".cargo/config.toml"]);
+- const retainedIdentity=await shareReleaseArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity,base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context:fleetFetchContextV1(process.env,workspace),say:line=>console.log(line)},()=>runSealedPhaseV1(native?compileNative:compile,{signal:control.signal}),{check:()=>checkResourceLeaseControl(control)});
++ const produce=()=>runSealedPhaseV1(native?compileNative:compile,{signal:control.signal});
++ const share=(context:ReturnType<typeof fleetFetchContextV1>,build:()=>Promise<void>)=>shareReleaseArtifactsV1({kind:"native-repo",name:"repo-release",sourceClosure:cut.digest,identity,base:dirname(binary),artifacts:[name,receiptName,dispatcherName],executables:[name,dispatcherName],publication:{owner,leaseDirectory,control},context,say:line=>console.log(line)},build,{check:()=>checkResourceLeaseControl(control)});
++ const fleetContext=fleetFetchContextV1(process.env,workspace);
++ let retainedIdentity:string;
++ if(checked)retainedIdentity=await share(fleetContext,produce);
++ else{
++  const absent=Error("release absent from the fleet");
++  try{retainedIdentity=await share(fleetContext,async()=>{throw absent;});}
++  catch(error){
++   if(error!==absent)throw error;
++   console.log(sourceChecksTextV1("unpublished"));
++   retainedIdentity=await share({...fleetContext,remote:undefined,storeRoot:undefined},produce);
++  }
++ }
+  checkResourceLeaseControl(control);
+  const manifest=await readBuiltArtifactsManifestV1(dirname(binary));
+  await (await import("../🟢️green/🟦️.ts")).recordRetainedGreenContractsV1({cut,identity:retainedIdentity,binary,retained:manifest,signal:control.signal,remainingMs:()=>checkResourceLeaseControl(control)??Number.MAX_SAFE_INTEGER,selectNative:prior&&(async expected=>
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🔣️.json
+@@ -14,6 +14,10 @@
+     "recipe": {"$ref": "#/definitions/digest"},
+     "plan": {"$ref": "#/definitions/digest"},
+     "observation": {"$ref": "#/definitions/digest"},
++    "sourceChecks": {
++      "description": "Present only when the exported and defined names of the sources were checked before the build; a receipt without it is never published.",
++      "const": true
++    },
+     "grantFormat": {"type": "integer", "minimum": 1, "maximum": 9007199254740991, "description": "Optional. The highest grant format of the host capacity ledger that this binary reads and writes (`Protocol.grantFormat` of the host capacity schema it was built from): the reader of this host raises the format its writers use to it, never above their own source."},
+     "binary": {
+       "type": "object",
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📥️installation/✅️verification/🟨️.mjs
+@@ -137,7 +137,8 @@
+         && object.name === name(platform, stem) && digest(object.sha256) && Number.isSafeInteger(object.bytes) && object.bytes > 0;
+     const hashes = release.required.filter(key => release.properties[key].$ref === "#/definitions/digest");
+     const adopted = value?.adopted;
+-    if (!closed(value, release.required, ["grantFormat", "dispatcher", "adopted"])
++    if (!closed(value, release.required, ["grantFormat", "dispatcher", "adopted", "sourceChecks"])
++        || (Object.hasOwn(value, "sourceChecks") && value.sourceChecks !== true)
+         || (Object.hasOwn(value, "adopted") && !(closed(adopted, release.properties.adopted.required) && release.properties.adopted.required.every(key => digest(adopted[key]))))
+         || (Object.hasOwn(value, "grantFormat") && !(Number.isSafeInteger(value.grantFormat) && value.grantFormat >= release.properties.grantFormat.minimum))
+         || value.version !== release.properties.version.const || text !== JSON.stringify(value) + "\n"
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🟦️.ts
+@@ -14,6 +14,7 @@
+ import {type SetupHostV1} from "../../../../📚️library/⚡️caching/🚀️bootstrap/🛰️fleet-fetch/🧰️setup/🟦️.ts";
+ import {nativeRepoLayoutV1} from "../../📥️installation/✅️verification/🟨️.mjs";
+ import release from "../📦️release/🔣️.json" with {type:"json"};
++import {sourceChecksTextV1} from "../../../../📚️library/🏗️build/🩺️preflight/🧰️compiler/🟦️.ts";
+ import generation from "../../📥️installation/🧬️schema/🧬️generation.json" with {type:"json"};
+ import type {GreenFrontendClaimV1,NativeGreenContractReaderV1} from "./🔬️observation/🟦️.ts";
+ import {verifyNativeReleaseReceiptV1} from "../../📥️installation/✅️verification/🟨️.mjs";
+@@ -253,7 +254,8 @@
+   if(triple===undefined||root===undefined||options.context.storeRoot===undefined){say(greenTextV1("unfleeted",{},environment));return {published:false,outcome:"unfleeted" as const,reason:triple===undefined?"no host class":"no fleet store"};}
+   if(manifest===undefined||manifest.name!==P.name||manifest.artifacts[0]?.path!==basename(options.binary)||manifest.artifacts[1]?.path!==release.definitions.publication.const.filename)return stop("the build carries no built-artifacts manifest");
+   if(greenReceiptsV1(options.context.storeRoot,triple).some(row=>row.binary.sha256===manifest.artifacts[0]!.sha256)){say(greenTextV1("alreadyPublished",{generation:options.generation.slice(0,12),triple},environment));return {published:false,outcome:"adopted" as const,reason:"adopted"};}
+-  const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as {toolchainIdentity?:string};
++  const receiptFile=JSON.parse(readFileSync(join(dirname(options.binary),release.definitions.publication.const.filename),"utf8")) as {toolchainIdentity?:string;sourceChecks?:boolean};
++  if(receiptFile.sourceChecks!==true)return stop(sourceChecksTextV1("unpublished"));
+   const contracts=recordedGreenContractsV1(options.binary);
+   if(contracts===undefined){
+    if(options.recoverMissingContracts===undefined)return stop("the build left no contract record of its source cut for this binary");
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🟦️.ts
+@@ -37,7 +37,7 @@
+ const mirror=(from:string)=>{const to=directory("store-mirror");cpSync(from,to,{recursive:true});return to;};
+ const host={platform:"darwin",arch:"arm64"},environment={SEMIO_LANGUAGE:"en"},closure="a".repeat(64),generation="d".repeat(64);
+ const sha=(text:string|Buffer)=>createHash("sha256").update(text).digest("hex");
+-const build=(m:ReturnType<typeof machine>,body:string,source=closure)=>async()=>{writeFileSync(m.binary,Buffer.concat([Buffer.from(`#!/bin/sh\n# ${body}\nexit 0\n`),...contractBytes]));chmodSync(m.binary,0o755);writeFileSync(join(m.base,"release-source.json"),JSON.stringify({version:1,source,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");await recordGreenContractsV1({root:m.root,binary:m.binary});};
++const build=(m:ReturnType<typeof machine>,body:string,source=closure)=>async()=>{writeFileSync(m.binary,Buffer.concat([Buffer.from(`#!/bin/sh\n# ${body}\nexit 0\n`),...contractBytes]));chmodSync(m.binary,0o755);writeFileSync(join(m.base,"release-source.json"),JSON.stringify({version:1,sourceChecks:true,source,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");await recordGreenContractsV1({root:m.root,binary:m.binary});};
+ const publish=async(m:ReturnType<typeof machine>,body:string,source=closure,nowMs=Date.now(),make?:()=>Promise<void>)=>{
+  await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:source,identity:"toolchain-1",base:m.base,artifacts:["repo","release-source.json"],executables:["repo"],context:m.context,host,say:()=>{},environment},make??build(m,body,source));
+  const lines:string[]=[],result=await publishGreenRepoReleaseV1({binary:m.binary,context:m.context,generation,environment,host,say:line=>lines.push(line),nowMs});
+@@ -212,7 +212,7 @@
+   artifacts:["repo","release-source.json"],executables:["repo"],context:release.context,host,say:()=>{},environment},async()=>{
+    writeFileSync(release.binary,Buffer.concat([Buffer.from("#!/bin/sh\nexit 0\n"),...contractBytes]));
+    chmodSync(release.binary,0o755);
+-   writeFileSync(join(release.base,"release-source.json"),JSON.stringify({version:1,source:closure,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");
++   writeFileSync(join(release.base,"release-source.json"),JSON.stringify({version:1,sourceChecks:true,source:closure,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");
+  });
+  const options={binary:release.binary,context:release.context,generation,environment,host,say:()=>{}};
+  const expected={sha256:sha(readFileSync(release.binary)),bytes:readFileSync(release.binary).length};
+@@ -298,7 +298,7 @@
+  expect(Object.keys(receipt.contracts)).toEqual(GREEN_CONTRACTS_V1.map(row=>row.path));
+  const other=machine(directory("store-other"));
+  const lines:string[]=[];
+- await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:"9".repeat(64),identity:"toolchain-1",base:other.base,artifacts:["repo","release-source.json"],executables:["repo"],context:other.context,host,say:()=>{},environment},async()=>{writeFileSync(other.binary,"#!/bin/sh\nexit 0\n");writeFileSync(join(other.base,"release-source.json"),JSON.stringify({toolchainIdentity:"f".repeat(64)})+"\n");});
++ await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:"9".repeat(64),identity:"toolchain-1",base:other.base,artifacts:["repo","release-source.json"],executables:["repo"],context:other.context,host,say:()=>{},environment},async()=>{writeFileSync(other.binary,"#!/bin/sh\nexit 0\n");writeFileSync(join(other.base,"release-source.json"),JSON.stringify({sourceChecks:true,toolchainIdentity:"f".repeat(64)})+"\n");});
+  expect(await recordGreenContractsV1({root:other.root,binary:other.binary})).toBe(false);
+  const result=await publishGreenRepoReleaseV1({binary:other.binary,context:other.context,generation,environment,host,say:line=>lines.push(line)});
+  expect([result.published,result.reason]).toEqual([false,"the build left no contract record of its source cut for this binary"]);
+@@ -339,7 +339,7 @@
+  const unfit=join(newest.root,...GREEN_CONTRACTS_V1[0]!.path.split("/"));
+  writeFileSync(unfit,readFileSync(unfit,"utf8").replace(/"type"\s*:\s*"object"/u,'"type":"object","x-behaviour":true'));
+  const embedded=contractBytes.map((bytes,index)=>index===0?readFileSync(unfit):bytes);
+- const buildUnfit=async()=>{writeFileSync(newest.binary,Buffer.concat([Buffer.from("#!/bin/sh\n# incompatible-newest\nexit 0\n"),...embedded]));chmodSync(newest.binary,0o755);writeFileSync(join(newest.base,"release-source.json"),JSON.stringify({version:1,source:"c".repeat(64),toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");await recordGreenContractsV1({root:newest.root,binary:newest.binary});};
++ const buildUnfit=async()=>{writeFileSync(newest.binary,Buffer.concat([Buffer.from("#!/bin/sh\n# incompatible-newest\nexit 0\n"),...embedded]));chmodSync(newest.binary,0o755);writeFileSync(join(newest.base,"release-source.json"),JSON.stringify({version:1,sourceChecks:true,source:"c".repeat(64),toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");await recordGreenContractsV1({root:newest.root,binary:newest.binary});};
+  const now=Date.now();
+  expect((await publish(oldest,"valid-oldest","a".repeat(64),now-3000)).result.published).toBe(true);
+  expect((await publish(middle,"bad-signature","b".repeat(64),now-2000)).result.published).toBe(true);
+@@ -428,7 +428,7 @@
+   writeFileSync(dispatcher,dispatcherBytes,{mode:0o755});
+   const binary=readFileSync(publisher.binary),binding={name:"repo-dispatch",sha256:sha(dispatcherBytes),bytes:Buffer.byteLength(dispatcherBytes)};
+   writeFileSync(join(publisher.base,"release-source.json"),JSON.stringify({
+-   version:1,source:closure,lock:sha("lock"),configuration:sha("configuration"),toolchain:sha("toolchain"),toolchainIdentity:sha("compiler"),
++   sourceChecks:true,version:1,source:closure,lock:sha("lock"),configuration:sha("configuration"),toolchain:sha("toolchain"),toolchainIdentity:sha("compiler"),
+    recipe:sha("recipe"),plan:sha("plan"),observation:sha("observation"),binary:{name:"repo",sha256:sha(binary),bytes:binary.length},dispatcher:binding,
+   })+"\n");
+  });
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🩹️recovery-wiring.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🩹️recovery-wiring.test.ts
+@@ -35,7 +35,7 @@
+  const context=fleetFetchContextV1({},root,{storeRoot:store,remote:undefined});
+  await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:closure,identity:"signed",base,artifacts:["repo","release-source.json"],executables:["repo"],context,host,say:()=>{},environment:{}},async()=>{
+   writeFileSync(binary,Buffer.concat([Buffer.from("#!/bin/sh\nexit 0\n"),...contractBytes]));chmodSync(binary,0o755);
+-  writeFileSync(join(base,"release-source.json"),JSON.stringify({version:1,source:closure,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");
++  writeFileSync(join(base,"release-source.json"),JSON.stringify({sourceChecks:true,version:1,source:closure,toolchainIdentity:"f".repeat(64),binary:{name:"repo"}})+"\n");
+  });
+  expect(recordedGreenContractsV1(binary),"the build left no contract record").toBeUndefined();
+  return {store,root,base,binary,context};
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🛂️trust.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/🟢️green/🧪️tests/🛂️trust.test.ts
+@@ -37,9 +37,9 @@
+ const sha=(bytes:string|Buffer)=>createHash("sha256").update(bytes).digest("hex");
+ 
+ /** 🏭️ The server's build: a frontend that embeds the contracts and the complete release receipt that binds its bytes. */
+-const serverBuild=(m:ReturnType<typeof machine>,body:string,receipt=true)=>async()=>{
++const serverBuild=(m:ReturnType<typeof machine>,body:string,receipt=true,checked=true)=>async()=>{
+  const bytes=Buffer.concat([Buffer.from(`#!/bin/sh\n# ${body}\nexit 0\n`),...contractBytes]);writeFileSync(m.binary,bytes);chmodSync(m.binary,0o755);
+- const digest="5".repeat(64),facts={version:1,source:closure,lock:digest,configuration:digest,toolchain:digest,toolchainIdentity:"f".repeat(64),recipe:digest,plan:digest,observation:digest,binary:{name:"repo",sha256:receipt?sha(bytes):"0".repeat(64),bytes:bytes.length}};
++ const digest="5".repeat(64),facts={version:1,...checked?{sourceChecks:true}:{},source:closure,lock:digest,configuration:digest,toolchain:digest,toolchainIdentity:"f".repeat(64),recipe:digest,plan:digest,observation:digest,binary:{name:"repo",sha256:receipt?sha(bytes):"0".repeat(64),bytes:bytes.length}};
+  writeFileSync(join(m.base,"release-source.json"),JSON.stringify(facts)+"\n");
+  await recordGreenContractsV1({root:m.root,binary:m.binary});
+ };
+@@ -51,6 +51,15 @@
+  return {store,server,receipt:greenReceiptsV1(store,"darwin-arm64")[0]!};
+ };
+ 
++test("a release whose source checks were not made is refused publication with the next step",async()=>{
++ const store=directory("store"),server=machine(store);
++ await shareBuiltArtifactsV1({kind:"native-repo",name:P.name,sourceClosure:closure,identity:"toolchain-1",base:server.base,artifacts:["repo","release-source.json"],executables:["repo"],context:server.context,host,say:()=>{},environment},serverBuild(server,"unchecked",true,false));
++ const result=await publishGreenRepoReleaseV1({binary:server.binary,context:server.context,generation,environment,host,say:()=>{}});
++ expect([result.published,result.outcome]).toEqual([false,"refused"]);
++ expect(result.reason).toContain("repo dependencies ensure");expect(result.reason).toContain("auf diesem Rechner");
++ expect(greenReceiptsV1(store,"darwin-arm64")).toEqual([]);
++});
++
+ /** ✍️ TEST signer standing in for the worker's machine identity: appends the worker's mark to a copy with exactly the receipt's bytes; its pin proves only marked files. */
+ const mark="\n# signed by this worker\n";
+ const ownPin=(base:string,names:readonly string[])=>names.every(name=>readFileSync(join(base,name),"utf8").endsWith(mark));
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/production-preflight.test.ts
+@@ -22,7 +22,7 @@
+    FrozenReleasePreflightErrorV1:class extends Error{},join,normalize,relative,resolve,dirname,sha256:()=>lock,checkResourceLeaseControl(phase:typeof control){phase.signal.throwIfAborted();},
+    cargoWorkspaceForManifest:()=>({lock:"Cargo.lock"}),realpath:async(path:string)=>path,releaseExecutableNames:()=>["repo","repo-dispatch"],
+    repoReleasePlacementV1:()=>({tail:"cli/Cargo.toml",binary,name:"repo",owner:"fixture"}),
+-   namesCheckedSources:new Set<string>(),definedNamesStoreV1:()=>"/names.json",async requireDefinedNamesV1(root:unknown,options:{signal:unknown}){expect([root,options.signal]).toEqual([cut.root,control.signal]);events.push("names");},
++   namesCheckedSources:new Set<string>(),sourceChecksTextV1:(name:string)=>name,async requireDefinedNamesWithCompilerV1(root:unknown,store:unknown,signal:unknown,ports:unknown){expect([root,store,signal,ports]).toEqual([cut.root,workspace,control.signal,{handedOver:Boolean(process.env.CI)}]);events.push("names");return true;},
+    repositoryLeaseDirectoryV1:()=>"/leases",releaseAuthoredPlanProgressV1:()=>()=>{},
+    mkdir:async()=>{},mkdtemp:async()=>join(workspace,"staged"),rm:async()=>{},
+    async verifyFrozenOperationCatalogueV1(value:unknown,phase:unknown){
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/authored-progress.test.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🔨️build/📦️release/🧪️tests/authored-progress.test.ts
+@@ -30,11 +30,11 @@
+  const cut={root:"/frozen",origin:"/workspace",state:"/state",digest:fixture.sourceDigest};
+  const finished=Error("finish isolated producer");
+  const {produceFrozenRepoReleaseV1}=await loadProductFunctionsV1(new URL("../🟦️.ts",import.meta.url),["produceFrozenRepoReleaseV1","frozenRepoReleaseCargoSelectionV1"],{
+-  namesCheckedSources:new Set<string>(),definedNamesStoreV1:()=>"/names.json",requireDefinedNamesV1:async(root:string)=>{expect(root).toBe(cut.root);events.push("names");},
++  namesCheckedSources:new Set<string>(),sourceChecksTextV1:(name:string)=>name,requireDefinedNamesWithCompilerV1:async(root:string)=>{expect(root).toBe(cut.root);events.push("names");return true;},
+   schema,validateJsonSchemaSubset,cargoWorkspaceForManifest:()=>({lock:"Cargo.lock"}),releaseExecutableNames:()=>["repo","repo-dispatch"],
+   verifyFrozenOperationCatalogueV1:async()=>{},observeFrozenReleaseLockV1:async()=>"lock",runRepositoryRetainedCargoCheckV1:async()=>0,
+   checkResourceLeaseControl:()=>{},console:{log:(line:string)=>messages.push(line)},
+-  process:{platform:"linux"},join:(...parts:string[])=>parts.join("/"),normalize:(tail:string)=>tail,
++  process:{platform:"linux",env:{}},join:(...parts:string[])=>parts.join("/"),normalize:(tail:string)=>tail,
+   realpath:async(path:string)=>path,relative:(root:string,path:string)=>path.slice(root.length+1),resolve:(path:string)=>path,
+   dirname:(path:string)=>path.slice(0,path.lastIndexOf("/")),
+   repoReleasePlacementV1:()=>({tail:"Cargo.toml",binary:"/release/repo",name:"repo",owner:"fixture"}),
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📥️source/🛗️zero-touch/🗂️closures/🔣️.json
+@@ -172,6 +172,14 @@
+   ],
+   "seams": [
+     {
++      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🔤️names/🟦️.ts",
++      "reason": "The defined-names check parses with the installed TypeScript compiler; a release loads it by a dynamic import only where that compiler is installed."
++    },
++    {
++      "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🩺️preflight/🧾️install/🔤️exports/🟦️.ts",
++      "reason": "The export-name check parses with the installed TypeScript compiler; the install preflight loads it by a dynamic import only where that compiler is installed."
++    },
++    {
+       "module": "🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/📥️inference/🟨️.mjs",
+       "reason": "The build graph is inferred through the TypeScript compiler and the TOML parser of the installed workspace; the graph module loads it lazily for run, run-many, affected and show."
+     },
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🛠️dev/📜️script.ts
+@@ -0,0 +1,13 @@
++import {BundleScript,ScriptRouter,receiveScriptProcessInvocation,runScriptMain} from "../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
++import {isMainModuleV1} from "../../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
++import {DevScript} from "../../../📚️library/🎛️commands/🛠️dev/🟦️.ts";
++
++/** 🧭️ Runs the `dev` command against the workspace root, apart from the build and install command of this bundle, whose closure a fresh machine runs before any dependency. */
++class OwnedDevScript extends BundleScript {
++ async run(segments:string[]):Promise<void>{await new DevScript(this.repoRoot,this.repoRoot,this.invocation).run(segments);}
++}
++
++if(isMainModuleV1(import.meta.url)){
++ const router=new ScriptRouter(import.meta.dirname).register("dev",OwnedDevScript);
++ await receiveScriptProcessInvocation(process.env,original=>runScriptMain(router,{invocation:original}));
++}
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📜️script.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📜️script.ts
+@@ -4,7 +4,6 @@
+ import { runScriptMain } from "../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ import { join } from "node:path";
+ import { isMainModuleV1 } from "../../../../../📦️packages/🟦️typescript/⚙️runtime/🏁️main/🟦️.ts";
+-import { DevScript } from "../../📚️library/🎛️commands/🛠️dev/🟦️.ts";
+ import { InstallScript } from "./📥️installation/🟦️.ts";
+ 
+ /** 🟢️ The install of the repo command, then the publication of the generation it activated as a green generation of the fleet. */
+@@ -30,11 +29,7 @@
+   }
+ }
+ 
+-/** 🧭️ Runs the `dev` command against the workspace root. */
+-class OwnedDevScript extends BundleScript {
+-  async run(segments: string[]): Promise<void> { await new DevScript(this.repoRoot, this.repoRoot, this.invocation).run(segments); }
+-}
+ if(isMainModuleV1(import.meta.url)){
+- const router = new ScriptRouter(import.meta.dirname).register("dev", OwnedDevScript).register("build", BuildScript).register("install",PublishingInstallScript).register("test-install",InstallationTestScript);
++ const router = new ScriptRouter(import.meta.dirname).register("build", BuildScript).register("install",PublishingInstallScript).register("test-install",InstallationTestScript);
+  await receiveScriptProcessInvocation(process.env, original => runScriptMain(router, { invocation: original }));
+ }
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📋️project.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📋️project.json
+@@ -101,7 +101,7 @@
+       "executor": "repo:script",
+       "cache": false,
+       "options": {
+-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📜️script.ts dev mcp",
++        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🛠️dev/📜️script.ts dev mcp",
+         "forwardAllArgs": true,
+         "cwd": "."
+       }
+@@ -121,7 +121,7 @@
+       "executor": "repo:script",
+       "cache": false,
+       "options": {
+-        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/📜️script.ts dev mcp repo",
++        "command": "repo ./🧰️framework/🛍️products/🦑️repo/🔨️modules/💻️client/🔌️mcp/🛠️dev/📜️script.ts dev mcp repo",
+         "forwardAllArgs": true,
+         "cwd": "."
+       }

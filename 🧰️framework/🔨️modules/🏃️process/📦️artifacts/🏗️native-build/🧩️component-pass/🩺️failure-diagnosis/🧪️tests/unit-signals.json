@@ -1,0 +1,5 @@
+[
+  {"name":"unknown SIGTERM sender","exit":143,"signal":"SIGTERM","transient":false,"english":"termination source is unknown","german":"Ursache der Beendigung ist unbekannt"},
+  {"name":"SIGKILL remains retryable","exit":137,"signal":"SIGKILL","transient":true,"english":"memory pressure","german":null},
+  {"name":"SIGSEGV remains a crash","exit":139,"signal":"SIGSEGV","transient":false,"english":"the compiler crashed (SIGSEGV)","german":null}
+]

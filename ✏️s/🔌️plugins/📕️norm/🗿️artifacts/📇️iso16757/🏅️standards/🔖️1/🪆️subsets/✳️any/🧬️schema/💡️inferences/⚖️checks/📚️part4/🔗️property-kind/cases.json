@@ -6,5 +6,6 @@
  {"id":"unlinked","kind":"Static","link":null,"dictionary":[],"expected":"Unknown"},
  {"id":"missing","kind":"Static","link":"d","dictionary":[],"expected":"Unknown"},
  {"id":"duplicate","kind":"Static","link":"d","dictionary":[["d","Static"],["d","Static"]],"expected":"Unknown"},
- {"id":"selection","kind":"Static","link":"d","dictionary":[["d","Selection"]],"expected":"Unknown"}
+ {"id":"selection","kind":"Static","link":"d","dictionary":[["d","Selection"]],"expected":"Unknown"},
+ {"id":"blank-link","kind":"Static","link":"","dictionary":[["","Static"]],"expected":"Unknown"}
 ]

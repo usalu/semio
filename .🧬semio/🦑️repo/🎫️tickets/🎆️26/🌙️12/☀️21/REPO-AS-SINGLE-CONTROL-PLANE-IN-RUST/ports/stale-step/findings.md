@@ -1,0 +1,15 @@
+# The first ensure run on the new code (run 20261223T011505602Z-21325-po5932, 23 Dec, read only)
+
+## 1. "2071 MiB free" with 26 GiB free on the host
+It is the store's own budget, not the host and not a wrong volume. `.cache/b/d/m` is a directory partition with a declared envelope of 29176627200 B (27826 MiB); `nativeStatfsV1` answers below it with envelope minus the measured tree, so about 25.2 GiB were in use. Its floor is 1536 MiB (the host's is 13824 MiB), and 3518 MiB = one generation + that floor. The figure is measured afresh at each admission (`fresh: true`); no fault there.
+The fault is in the report: the heartbeat repeats the last noted step for as long as nothing else is noted, so a figure from one moment reads as the present one. Patch: `apply.py` adds "No new step for {seconds} s." (en, de). `stale-step.test.ts`: 2 fail on the live file, 2/0 on the patched copy.
+
+## 2. What it did
+- Correction: the six unfinished stages born 01:20–01:23 were not this run's; it started at 02:15. It removed them as its collection ("Removed 6 superseded dependency generation(s)" near 3660 s). The twelve finished generations are all there, and none of 327 `node_modules` links dangles.
+- Until about 2940 s it used about 9 % CPU (4:20 in 49 min) and noted no step. What it waited for is not established: the run records nothing before the step "Making room". That silence is itself a fault, not patched yet.
+- After that it used about 70 %. `lsof` showed it walking generation after generation without renaming any: that is the usage walk of the whole store.
+- Fault: every free-space reading below the partition walks the whole tree (883825 files; `find` alone takes 46 s). One admission under pressure reads it for `measure()`, again after the gate, for `concurrentFreeFractionV1`, for `concurrentFreeBytesV1`, after every removal (`enough()`), and twice more afterwards; this repeats for each of six scopes. It is not the quadratic custody check again, but the same kind of repeated work.
+- Fix, designed, not built: the collector takes one reading for fraction and bytes; a removal subtracts what it removed from the shared usage cell (`removeJavascriptDependencyTreeV1` returns the private bytes it freed, clones counted by their private part), so only the first reading of a run walks. It changes what the usage cell means, so it needs its own test against `du` on a cloned tree before it goes in.
+
+## 3. Why an MCP start needs a new generation
+Packages, overrides and direct dependencies of the installed locks cover the current ones (checked for the root, `✏️s`, `🌎️hub`). What differs is `patches/nx@23.2.0.patch`, saved 22 Dec 09:46, after the install of 21 Dec 23:51. A patch is an install input, so all six scopes are out of date. For an MCP start this is not worth 3.5 GB and an hour: the server needs the installed packages, and Nx is about to leave. Recommendation (a decision, not patched): an MCP start treats a generation that differs only in patch contents as standing, warns and names `repo dependencies ensure`; an explicit command still installs.

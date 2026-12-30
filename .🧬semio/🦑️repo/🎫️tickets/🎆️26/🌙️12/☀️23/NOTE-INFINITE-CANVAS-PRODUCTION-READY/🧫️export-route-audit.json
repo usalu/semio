@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "routes": [
+    {"scope":"whole", "format":"pdf", "producer":"retained-render", "output":"ordinary-download"},
+    {"scope":"selection", "format":"png", "producer":"retained-render", "output":"ordinary-download"},
+    {"scope":"selection", "format":"text", "producer":"synchronous-render", "output":"ordinary-download"},
+    {"scope":"whole", "format":"json", "producer":"synchronous-render", "output":"ordinary-download"}
+  ],
+  "transfer": {"localSegmentedTask":true, "signedSegmentedTask":false, "claimedJsonTestOnly":true, "cleanupFailureRetiresLocalTask":true}
+}

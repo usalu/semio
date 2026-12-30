@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "source-javascript",
+    "expected": "Decoder asset differs from source",
+    "replacement": "void 0;"
+  },
+  {
+    "kind": "valid-wasm",
+    "expected": "Decoder asset differs from source",
+    "bytesHex": "0061736d01000000"
+  },
+  {
+    "kind": "invalid-wasm",
+    "expected": "Invalid preview decoder binary",
+    "bytesHex": "00"
+  }
+]

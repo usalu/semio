@@ -1,0 +1,11 @@
+# Lowpoly replacement release after typed-operation source guard
+
+29 December 2026, 20:45 UTC. Cut c was terminated before repeating the native prerequisite because its actual unconditional typed-operation source closure was 263,711 bytes against a 262,144-byte boundary. The release guard previously refused the same owner at a smaller excess. The c cut did contain the scoped renderer source, its fixture, the instance-app archive split and the correct replication export.
+
+The child receiving operation now belongs to the existing child-turn crate. Its former typed-operation method depended on `TypedCtx` only for the child member registry. The new owner borrows that exact registry and receives the existing turn, mounted and pending owners. The focused live guard measures 255,284 bytes for typed operations and also passes the child-turn owner. The 957-unit independent guest audit uses captured target/features and default WASI configuration; exact canonical compiler admission still follows.
+
+Candidate `d` launched through standard custody after the source batch. Component `20261229T204429084Z-70759-kpr8rf`, package `20261229T204429116Z-70778-ghvaq3`, browser `20261229T204429166Z-70786-r237xr`, promotion `20261229T204429217Z-70801-2t74gk`, and pin watcher `20261229T204457686Z-72447-tydsm5`. The 61 pinned paths cover both latest repair owners, the production Lowpoly and renderer inputs, and the workspace lock evidence.
+
+No release package or Pages promotion had occurred at this checkpoint.
+
+The complete advisory post-split live scan read 957 of 957 known units with zero missing paths or budget breaches (`20261229T204453088Z-72233-tlz0ii`). The new receiving owner measures 19,426 bytes across three authored input files (`20261229T204525036Z-73816-yr9m2r`). The independent nightly Rust parse of the moved source succeeded (`20261229T204652173Z-77944-r7ph6h`). This does not substitute for resolved Rust typechecking. The live root and Hub locks initially lacked the six new internal child-turn dependency edges, while the declared dependency paths resolved. The normal d capture will reconcile those locks and their unchanged external pins will be checked against the prior cut.

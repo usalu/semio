@@ -1,0 +1,91 @@
+{
+  "name": "two-triangle-colored-quad",
+  "points": 4,
+  "triangles": 2,
+  "indices": [
+    0,
+    1,
+    2,
+    0,
+    2,
+    3
+  ],
+  "attributes": [
+    {
+      "semantic": "POSITION",
+      "kind": "F32",
+      "components": 3,
+      "values": [
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "uniqueId": 0
+    },
+    {
+      "semantic": "COLOR_0",
+      "kind": "U8",
+      "components": 3,
+      "values": [
+        255,
+        0,
+        0,
+        0,
+        255,
+        0,
+        0,
+        0,
+        255,
+        255,
+        255,
+        255
+      ],
+      "uniqueId": 1
+    }
+  ],
+  "limits": [
+    {
+      "name": "exact",
+      "points": 4,
+      "triangles": 2,
+      "bytes": 84,
+      "expected": "ok"
+    },
+    {
+      "name": "points-short",
+      "points": 3,
+      "triangles": 2,
+      "bytes": 84,
+      "expected": "too-large"
+    },
+    {
+      "name": "triangles-short",
+      "points": 4,
+      "triangles": 1,
+      "bytes": 84,
+      "expected": "too-large"
+    },
+    {
+      "name": "bytes-short",
+      "points": 4,
+      "triangles": 2,
+      "bytes": 83,
+      "expected": "too-large"
+    }
+  ],
+  "invalid": [
+    "truncated",
+    "invalid-header",
+    "missing-attribute-id",
+    "point-cloud"
+  ]
+}

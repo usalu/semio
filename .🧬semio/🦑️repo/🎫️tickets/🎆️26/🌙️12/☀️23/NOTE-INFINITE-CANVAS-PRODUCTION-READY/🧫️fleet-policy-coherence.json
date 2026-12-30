@@ -1,0 +1,43 @@
+{
+  "roster": [
+    {
+      "name": "valid",
+      "value": 15000,
+      "valid": true
+    },
+    {
+      "name": "zero",
+      "value": 0,
+      "valid": false
+    },
+    {
+      "name": "null",
+      "value": null,
+      "valid": false
+    },
+    {
+      "name": "fraction",
+      "value": 1.5,
+      "valid": false
+    },
+    {
+      "name": "text",
+      "value": "15000",
+      "valid": false
+    },
+    {
+      "name": "negative",
+      "value": -1,
+      "valid": false
+    }
+  ],
+  "workerLimits": [
+    "maximumOrigins",
+    "maximumEntries",
+    "parallelism",
+    "originMilliseconds",
+    "maximumStatusBytes",
+    "maximumTimingsBytes",
+    "recentHours"
+  ]
+}

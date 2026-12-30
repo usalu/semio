@@ -1,0 +1,284 @@
+{
+  "document": {
+    "asset": {
+      "version": "2.0"
+    },
+    "buffers": [
+      {
+        "uri": "mesh%20data.bin",
+        "byteLength": 60
+      }
+    ],
+    "bufferViews": [
+      {
+        "buffer": 0,
+        "byteOffset": 0,
+        "byteLength": 36
+      },
+      {
+        "buffer": 0,
+        "byteOffset": 36,
+        "byteLength": 24
+      }
+    ],
+    "accessors": [
+      {
+        "bufferView": 0,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC3",
+        "min": [
+          0,
+          0,
+          0
+        ],
+        "max": [
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "bufferView": 1,
+        "componentType": 5126,
+        "count": 3,
+        "type": "VEC2"
+      }
+    ],
+    "images": [
+      {
+        "uri": "texture%20colors.png"
+      }
+    ],
+    "textures": [
+      {
+        "source": 0
+      }
+    ],
+    "materials": [
+      {
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 1
+        }
+      }
+    ],
+    "meshes": [
+      {
+        "primitives": [
+          {
+            "attributes": {
+              "POSITION": 0,
+              "TEXCOORD_0": 1
+            },
+            "material": 0
+          }
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "mesh": 0
+      }
+    ],
+    "scenes": [
+      {
+        "nodes": [
+          0
+        ]
+      }
+    ],
+    "scene": 0
+  },
+  "resources": [
+    {
+      "path": "mesh data.bin",
+      "bytes": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        63,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128,
+        63
+      ]
+    },
+    {
+      "path": "texture colors.png",
+      "bytes": [
+        137,
+        80,
+        78,
+        71,
+        13,
+        10,
+        26,
+        10,
+        0,
+        0,
+        0,
+        13,
+        73,
+        72,
+        68,
+        82,
+        0,
+        0,
+        0,
+        2,
+        0,
+        0,
+        0,
+        2,
+        8,
+        6,
+        0,
+        0,
+        0,
+        114,
+        182,
+        13,
+        36,
+        0,
+        0,
+        0,
+        18,
+        73,
+        68,
+        65,
+        84,
+        120,
+        156,
+        99,
+        248,
+        207,
+        192,
+        240,
+        31,
+        12,
+        129,
+        52,
+        24,
+        0,
+        0,
+        73,
+        200,
+        9,
+        247,
+        249,
+        171,
+        182,
+        13,
+        0,
+        0,
+        0,
+        0,
+        73,
+        69,
+        78,
+        68,
+        174,
+        66,
+        96,
+        130
+      ]
+    }
+  ],
+  "positions": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1,
+    0
+  ],
+  "uv": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    1
+  ],
+  "image": {
+    "width": 2,
+    "height": 2,
+    "rgba": [
+      255,
+      0,
+      0,
+      255,
+      0,
+      255,
+      0,
+      255,
+      0,
+      0,
+      255,
+      255,
+      255,
+      255,
+      255,
+      255
+    ]
+  }
+}

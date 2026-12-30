@@ -1,0 +1,5 @@
+# Forms current pipeline source audit
+
+The current coordinator orders descriptor, catalog generation, Forms registry session, and then the separately scoped preview build. Existing runtime relative import audit scanned 2,757 modules from the actual catalog publication, registry, and distribution entries and found no missing relative imports (20261227T045351777Z-51266-2yxtjd). The statically discoverable dynamic load paths in both ticket launchers were present (20261227T045503098Z-55539-os31iv). These checks do not prove bare package aliases, runtime-generated paths or artifact custody.
+
+The current generated playground and plugin catalogs are both empty arrays (20261227T045446460Z-54651-2s20a3). Their existing receipt does not establish a usable Forms session; the coordinator must retain its generation stage after the new descriptor, before the session and preview build. The checked-in Forms static site declaration still selects editor and graph and requires the component bridge, descriptor, receipt and three Wasm cores; the preview command separately supplies the scoped selection. No source was changed or build run during this audit.

@@ -1,0 +1,6 @@
+{
+  "requirementCount": 2000,
+  "baselineFindings": 1,
+  "idPrefix": "large-checks-requirement-",
+  "rawBytesMaximum": 2097152
+}

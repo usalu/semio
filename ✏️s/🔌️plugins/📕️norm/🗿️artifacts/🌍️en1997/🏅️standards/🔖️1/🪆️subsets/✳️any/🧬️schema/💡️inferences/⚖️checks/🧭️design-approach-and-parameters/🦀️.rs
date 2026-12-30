@@ -216,11 +216,12 @@ pub struct UplParams {
     pub gamma_equ_stb: f64,
     pub gamma_equ_dst: f64,
     pub gamma_equ_q: f64,
+    pub gamma_equ_phi: f64,
     pub gamma_hyd_stb: f64,
 }
 
 pub fn resolve_upl_params(annex: AnnexChoice, situation: &str) -> UplParams {
     let k = situation_key(parse_design_situation(situation));
     let n = |symbol: &str| semio_s_plugin_norm_compliance::ndp_number(&format!("ndp.en1997.upl.{k}.{symbol}"), annex);
-    UplParams { gamma_g_stb: n("gstb"), gamma_g_dst: n("gdst"), gamma_q_dst: n("qdst"), gamma_hyd: n("hyd"), gamma_equ_stb: n("equstb"), gamma_equ_dst: n("equdst"), gamma_equ_q: n("equq"), gamma_hyd_stb: n("hydstb") }
+    UplParams { gamma_g_stb: n("gstb"), gamma_g_dst: n("gdst"), gamma_q_dst: n("qdst"), gamma_hyd: n("hyd"), gamma_equ_stb: n("equstb"), gamma_equ_dst: n("equdst"), gamma_equ_q: n("equq"), gamma_equ_phi: n("equphi"), gamma_hyd_stb: n("hydstb") }
 }

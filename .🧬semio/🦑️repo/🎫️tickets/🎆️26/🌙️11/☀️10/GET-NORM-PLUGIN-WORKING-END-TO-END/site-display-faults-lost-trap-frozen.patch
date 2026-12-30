@@ -1,0 +1,174 @@
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/⚙️options/🟦️.ts
+@@ -32,6 +32,8 @@
+    * on a freshly `rebuild()`-ed shard; this class only does the mechanical worker lifecycle. */
+   readonly onShardLost?: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onActorTrap?: (actorId: string, message: string, fault?: ShardReplyFault) => void;
++  /** 🪦️ A guest trap left this actor unable to take another turn. */
++  readonly onActorDead?: (actorId: string, message: string) => void;
+   /** 🫀️ Fired for every beat this client folds into a shard's liveness — a dedicated `heartbeat`
+    * message, a beat carried on a `result`, or the `Atomics` slot the watchdog reads. `phase` is the
+    * worker's own await boundary (`module-fetch`, `module-ready`, `actor-ready`, `progress`).
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/📬️request-transport/🟦️.ts
+@@ -68,7 +68,10 @@
+       return;
+     }
+     if (message.kind === "trap") {
+-      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) this.state.onActorTrap?.(message.actorId, message.message);
++      if ((message.actorId === "*" && message.activationGeneration === null) || this.hub.activations.inboundActivation(slot, message.actorId, message.activationGeneration)) {
++        this.state.onActorTrap?.(message.actorId, message.message);
++        if (message.actorId !== "*") this.state.onActorDead?.(message.actorId, message.message);
++      }
+       return;
+     }
+     if (message.kind === "frame") {
+--- a/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎭️actor/📮️shard-client/🗃️state/🟦️.ts
+@@ -37,6 +37,7 @@
+   readonly createWorker: CreateShardWorker;
+   readonly onShardLost?: ShardClientOptions["onShardLost"];
+   readonly onActorTrap?: ShardClientOptions["onActorTrap"];
++  readonly onActorDead?: ShardClientOptions["onActorDead"];
+   readonly onLiveness?: ShardClientOptions["onLiveness"];
+   readonly onHostEffect?: HostEffectHandler;
+   readonly maxOutstandingEffectsPerActor: number;
+@@ -70,6 +71,7 @@
+     this.heartbeatSabView = options.heartbeatSab ? new Int32Array(options.heartbeatSab) : null;
+     this.onShardLost = options.onShardLost;
+     this.onActorTrap = options.onActorTrap;
++    this.onActorDead = options.onActorDead;
+     this.onLiveness = options.onLiveness;
+     this.onHostEffect = options.onHostEffect;
+     this.maxOutstandingEffectsPerActor = options.maxOutstandingEffectsPerActor ?? DEFAULT_MAX_OUTSTANDING_EFFECTS_PER_ACTOR;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🔁️contributions-refresh/🟦️.ts
+@@ -60,6 +60,7 @@
+ import { traceCommitToNextFrame } from "../🔌️extension-runtime/🟦️.ts";
+ import { logUnlessRetiredV1, publishPanelBodiesV1, publishWindowBodiesV1, windowUiBodiesV1, withLocalizedWindowKindLabels } from "../🧱️built-node-stores/🟦️.ts";
+ import { lostInstanceWindowFaultV1 } from "../🩺️fault/🟦️.ts";
++import { onHostedGuestDead } from "../../🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts";
+ import type { ShellCoreAfterFocusAndInput } from "../🎮️focus-and-input/🟦️.tsx";
+ import { applyRequestedUtilitiesV1, type RequestedUtilityLedgerV1 } from "../🎯️requested-utility/🟦️.ts";
+ import type { WindowEngagement } from "@semio-tech/framework";
+@@ -478,6 +479,14 @@
+     [],
+   );
+   refreshUiRef.current = refreshUi;
++  useEffect(
++    () =>
++      onHostedGuestDead((dead, message) => {
++        const live = sessionRef.current;
++        if (live?.pluginId === dead.pluginId && live.instanceId === dead.instanceId) dispatch({ type: "SET_INSTANCE_FAULT", value: { class: "instance-lost", code: undefined, origin: undefined, message } });
++      }),
++    [],
++  );
+   refreshDirectoryHomeRef.current = async (nextSession) => refreshUi(nextSession);
+ 
+   useEffect(() => {
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🔌️PluginRuntime/🛰️runtime-singletons/🟦️.ts
+@@ -192,6 +192,22 @@
+   }
+ }
+ 
++const hostedGuestDeadSubscribers = new Set<(dead: LostPluginInstance, message: string) => void>();
++
++/** 🪦️ Subscribes to "the guest of a live app instance trapped". Returns the unsubscribe. */
++export function onHostedGuestDead(listener: (dead: LostPluginInstance, message: string) => void): () => void {
++  hostedGuestDeadSubscribers.add(listener);
++  return () => { hostedGuestDeadSubscribers.delete(listener); };
++}
++
++/** 🪤️ Announces a trapped guest to the shell when it hosts a live instance. */
++export function handlePluginActorDead(actorId: string, message: string): void {
++  const record = instanceRecoveryByActor.get(actorId);
++  if (!record) return;
++  console.error(`PluginRuntime: guest of actor ${actorId} is dead: ${message}`);
++  for (const listener of Array.from(hostedGuestDeadSubscribers)) listener({ pluginId: record.pluginId, instanceId: record.instanceId, actorId }, message);
++}
++
+ /** 🧹️ Retires the runtime bookkeeping of every instance hosted by a lost actor and reports them.
+  * Idempotent: an actor with no live instance (an extension's request actor, an instance already
+  * destroyed) contributes nothing. */
+@@ -234,6 +250,7 @@
+   readonly createWorker: () => ShardWorkerLike;
+   readonly heartbeatTimeoutMs: number;
+   readonly onActorTrap: (actorId: string, message: string) => void;
++  readonly onActorDead: (actorId: string, message: string) => void;
+   readonly onShardLost: (shardIndex: number, actorIds: readonly string[]) => void;
+   readonly onLiveness: (shardIndex: number, phase: string | null) => void;
+ } {
+@@ -244,6 +261,7 @@
+     createWorker,
+     heartbeatTimeoutMs: 120_000,
+     onActorTrap: (actorId, message) => undefined,
++    onActorDead: handlePluginActorDead,
+     onShardLost: handlePluginShardLost,
+     onLiveness: () => void notePluginLoadProgressForInFlightV1(),
+   };
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/📨️message-handler/🟦️.ts
+@@ -1,7 +1,10 @@
+ /** 📨️ The shard worker lifecycle turn classification and message handler text. */
++import { isGuestTrapV1 } from "../🪤️guest-trap/🟦️.ts";
++
+ /** 📬 Returns the worker text of the lifecycle turn classification and the message handler. */
+ export function shardWorkerMessageHandlerSource(): string {
+-  return `const LIFECYCLE_TURN_EVENT_KINDS = ["instance-open", "instance-close", "instance-lifecycle-ack"];
++  return `const isGuestTrap = ${isGuestTrapV1.toString()};
++const LIFECYCLE_TURN_EVENT_KINDS = ["instance-open", "instance-close", "instance-lifecycle-ack"];
+ const REACTOR_TURN_DEADLINE_CODE = "plugin.reactor-turn-deadline";
+ 
+ function guestFaultRecord(error) {
+@@ -265,6 +268,10 @@
+       : undefined;
+     if (terminalActor) requestActor.terminalPoll = true;
+     replyError(requestId, error, msg.events, retryableLifecycle, terminalActor);
++    if (isGuestTrap(error) && requestActor && actors.get(actorId) === requestActor && !requestActor.trapped) {
++      requestActor.trapped = true;
++      self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration, message: String(error.message) });
++    }
+     const traced = actors.get(actorId);
+     if (!retryableLifecycle && typeof traced?.api?.guestTrace === "function") {
+       const trace = traced.api.guestTrace();
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🟦️.ts
+@@ -0,0 +1,10 @@
++/** 🪤️ Tells a wasm trap, which leaves the guest instance unusable, from a fault the guest reported. */
++/** 💥️ Whether `error` or one of its causes is a `WebAssembly.RuntimeError`, of this realm or another; self-contained because its text is embedded in the shard worker. */
++export function isGuestTrapV1(error: unknown): boolean {
++  let value = error as { readonly constructor?: { readonly name?: string }; readonly cause?: unknown } | null | undefined;
++  for (let depth = 0; value && typeof value === "object" && depth < 8; depth += 1) {
++    if (value.constructor?.name === "RuntimeError") return true;
++    value = value.cause as typeof value;
++  }
++  return false;
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🧪️tests/guest-trap.test.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🧵️shard-worker-source/🪤️guest-trap/🧪️tests/guest-trap.test.ts
+@@ -0,0 +1,24 @@
++import { expect, test } from "bun:test";
++import { shardWorkerMessageHandlerSource } from "../../📨️message-handler/🟦️.ts";
++import { isGuestTrapV1 } from "../🟦️.ts";
++
++const TRAPPING_GUEST = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 4, 1, 96, 0, 0, 3, 2, 1, 0, 7, 8, 1, 4, 116, 114, 97, 112, 0, 0, 10, 5, 1, 3, 0, 0, 11]);
++
++test("a trapping guest is recognized, alone and as a cause", async () => {
++  const { instance } = await WebAssembly.instantiate(TRAPPING_GUEST);
++  let trap: unknown;
++  try { (instance.exports["trap"] as () => void)(); } catch (error) { trap = error; }
++  expect(trap).toBeInstanceOf(WebAssembly.RuntimeError);
++  expect(isGuestTrapV1(trap)).toBe(true);
++  expect(isGuestTrapV1(new Error("original-turn.refused", { cause: trap }))).toBe(true);
++});
++
++test("guest faults and host errors are not traps", () => {
++  for (const value of [undefined, null, "unreachable", new Error("actor-poll.terminal"), { code: "plugin.internal", message: "unreachable" }]) expect(isGuestTrapV1(value)).toBe(false);
++});
++
++test("the shard worker reports a trap of a turn to the host", () => {
++  const source = shardWorkerMessageHandlerSource();
++  expect(source).toContain("const isGuestTrap = ");
++  expect(source).toContain('self.postMessage({ kind: "trap", actorId, activationGeneration: requestActor.activationGeneration');
++});

@@ -1,0 +1,16 @@
+{
+  "root": "energy",
+  "surface": "s.stdio.epw@energyplus/*#editor",
+  "artifactKind": "s.stdio.epw",
+  "event": "on-artifact-kind:s.stdio.epw",
+  "release": ["energy", "stdio", "stdio-binary"],
+  "boot": ["energy"],
+  "deferred": ["stdio-binary"],
+  "manifests": {
+    "energy": "🌎️hub/🧩️compositions/🔋️energy/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "stdio": "🌎️hub/🧩️compositions/🗄️stdio/🧩️component/📦️packages/🦀️rust/Cargo.toml",
+    "stdio-binary": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🧩️component/📦️packages/🦀️rust/Cargo.toml"
+  },
+  "ownerDescriptor": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🧩️component/🔣️.json",
+  "ownerAssembly": "🌎️hub/🧩️compositions/🗄️stdio/🧩️extensions/🔢️binary/🦀️.rs"
+}

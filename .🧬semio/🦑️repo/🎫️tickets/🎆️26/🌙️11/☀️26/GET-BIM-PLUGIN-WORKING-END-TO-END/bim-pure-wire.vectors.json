@@ -1,0 +1,13 @@
+{
+  "sizes": [
+    0,
+    4096
+  ],
+  "orders": [
+    "issuer-first",
+    "recipient-first"
+  ],
+  "deniedRetainsOriginal": true,
+  "cancelledRetainsOriginal": true,
+  "sharedPayload": true
+}

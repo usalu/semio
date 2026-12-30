@@ -1,5 +1,7 @@
 /** 💾️ Actual scope integration with controlled persistence ports. */
 import { afterEach, expect, it, vi } from "vitest";
+import { fireEvent, render } from "@testing-library/react";
+import { TransientNotice } from "../../🧱️elements/🏛️ShellHost/🍞️transient-notice/🟦️.tsx";
 import Ajv from "ajv";
 import { PAGED_BLOB_BYTES } from "../../../../🏪️store/📦️blob/📄️pages/🟦️.ts";
 import { decodeBackboneWorkerRequest } from "@semio-tech/framework/backbone";
@@ -8,6 +10,7 @@ import { encodePackValue } from "@semio-tech/framework/packs";
 import { DOCUMENT_ARCHIVE_MAXIMUM_BYTES, encodeDocumentArchiveBytes } from "@semio-tech/framework/wire-contracts";
 import { NATURAL_FILE_BROWSER_READ_CHUNK_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts";
 import { SAVED_DOCUMENT_MAXIMUM_BYTES_V1 } from "../../🧱️elements/🛠️ShellHelpers/💾️saved-state/📏️document-size/🟦️.ts";
+import { FolderArchivePersistenceV1 } from "../../🧱️elements/🏛️ShellHost/🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts";
 import { buildScopeState } from "../../🧱️elements/🏛️ShellHost/📤️document-transfer-tabs/🔶️scope/🟦️.tsx";
 import { programHistoryKeyV1 } from "../../🧱️elements/🏛️ShellHost/🪟️spawned-program/🟦️.ts";
 import { EMPTY_SHELL_HISTORY_PROJECTION_V1 } from "../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/🟦️.ts";
@@ -16,6 +19,8 @@ import opened from "../../🧱️elements/🏛️ShellHost/📂️opened-program
 
 if (!Blob.prototype.arrayBuffer) Blob.prototype.arrayBuffer = function () { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result as ArrayBuffer); reader.onerror = () => reject(reader.error); reader.readAsArrayBuffer(this); }); };
 
+const browserStoreFlag = vi.hoisted(() => ({ enabled: false }));
+vi.mock("../../🧱️elements/🏛️ShellHost/🔐️identity-binding/🟦️.ts", async original => ({ ...await original<object>(), readViteSEnv: (name: string) => name === "VITE_S_BROWSER_STORE" && browserStoreFlag.enabled ? "1" : undefined }));
 const selection = vi.hoisted(() => ({ files: [] as File[], downloads: [] as string[], segmented: [] as number[][], aborted: false }));
 vi.mock("../../🧱️elements/🛠️ShellHelpers/🔩️plumbing/📥️downloads-and-file-requests/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), downloadMediaExportBytes: (file: string) => { selection.downloads.push(file); }, shellSegmentedDownloadSinkFactory: async (file: string) => ({ write: async (bytes: Uint8Array) => { selection.segmented.push([...bytes]); }, close: async () => { selection.downloads.push(file); }, abort: async () => { selection.aborted = true; } }), requestFileSelectionV1: async () => selection.files }));
 vi.mock("../../🧱️elements/🏛️ShellHost/📂️picked-file-opening/🟦️.ts", async importOriginal => ({ ...await importOriginal<object>(), routePickedFileV1: async () => ({ kind: "routed", artifactRef: "s.stdio.txt@utf-8/*", resolution: { format: { extensions: [".txt"] } } }) }));
@@ -306,7 +311,7 @@ it("awaits genuine native import acknowledgment before any persistence or opened
 
 function setupSave(bound = true, segmented = false) {
   const view = setup(segmented);
-  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistenceBindings: [{ kind: "folder" }], persistence: { writable: true } };
+  const entry = { documentId: document.documentId, clientInstanceId: "01900000-0000-4000-8000-000000000002", plugin: view.handle, session: view.target, persistenceBindings: [{ kind: "folder" }], persistence: { writable: true, posted: () => {} } };
   if (bound) view.core.openDocumentSessionsRef.current.set(document.documentId, entry);
   else {
     Object.assign(view.target, { documentInitialized: true });
@@ -320,6 +325,137 @@ function setupSave(bound = true, segmented = false) {
   const requests = () => view.worker.postMessage.mock.calls.map(([message]) => decodeBackboneWorkerRequest((message as { wire: Uint8Array }).wire));
   return { ...view, entry, observer, requests };
 }
+it("browser Save shares automatic capture ordering when a newer edit arrives", async () => {
+  browserStoreFlag.enabled = true;
+  const view = setupSave(), entered = deferred<void>(), release = deferred<void>();
+  let content = 1;
+  const durable: number[] = [];
+  const persistence = new FolderArchivePersistenceV1(async () => {
+    const captured = content;
+    if (captured === 1) { entered.resolve(); await release.promise; }
+    durable.push(captured);
+    const bytes = encodeDocumentArchiveBytes({ ...archive, parent_pack: [captured] });
+    setTimeout(() => { Object.assign(view.entry, { heldArchive: bytes }); persistence.held(bytes); }, 0);
+    return bytes;
+  }, { now: () => 0, wait: async () => {} });
+  view.handle.readAppDocumentArchive.mockImplementation(async () => ({ ...archive, parent_pack: new Uint8Array([content]) }));
+  Object.assign(view.core, { localDataDir: "/@browser" });
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence });
+  Object.assign(view.target.app, { role: "editor" }); view.core.sessionRef.current = view.target;
+  try {
+    void persistence.published(false); await entered.promise;
+    const saving = view.state.saveDocument();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const sent = view.requests().some((request) => request.kind === "send" && request.message.kind === "localDocumentArchive");
+    content = 2; void persistence.published(); release.resolve();
+    if (sent) { const task = [...view.core.documentTransfersRef.current.values()][0] as unknown as { abort: AbortController }; task.abort.abort(); await saving; }
+    expect(sent).toBe(false);
+    expect(await saving).toBe(document.documentId);
+    expect(durable).toEqual([1, 2]);
+    expect(view.calls).toContain("shell.documentTransfer.document-saved");
+  } finally { release.resolve(); browserStoreFlag.enabled = false; }
+});
+it("native-file Save of a browser drawing uses its automatic writer before exporting", async () => {
+  const view = setupSave(), done = deferred<void>();
+  let owing = true;
+  const persistence = { writable: true, stalled: false, get owing() { return owing; }, published: vi.fn(() => done.promise) };
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence });
+  view.core.sessionRef.current = view.target;
+  const saving = view.state.saveNaturalFile();
+  try {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    const sent = view.requests().some((request) => request.kind === "send" && request.message.kind === "localDocumentArchive");
+    if (sent) { const task = [...view.core.documentTransfersRef.current.values()][0] as unknown as { abort: AbortController }; task.abort.abort(); await saving; }
+    expect(sent).toBe(false); expect(persistence.published).toHaveBeenCalledOnce();
+    expect(selection.downloads).toEqual([]);
+    Object.assign(view.entry, { heldArchive: encodeDocumentArchiveBytes(archive) }); owing = false; done.resolve();
+    await saving; expect(selection.downloads).toHaveLength(1);
+  } finally { done.resolve(); }
+});
+it("native-file Save retries if the browser writer held an older revision", async () => {
+  const view = setupSave();
+  let content = 1;
+  const persistence = { writable: true, stalled: false, owing: false, published: vi.fn(async () => {
+    const held = content;
+    if (held === 1) content = 2;
+    Object.assign(view.entry, { heldArchive: encodeDocumentArchiveBytes({ ...archive, parent_pack: [held] }) });
+  }) };
+  view.handle.readAppDocumentArchive.mockImplementation(async () => ({ ...archive, parent_pack: new Uint8Array([content]) }));
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence });
+  view.core.sessionRef.current = view.target;
+  await view.state.saveNaturalFile();
+  expect(persistence.published).toHaveBeenCalledTimes(2);
+  expect(view.requests().some((request) => request.kind === "send" && request.message.kind === "localDocumentArchive")).toBe(false);
+  expect(selection.downloads).toHaveLength(1);
+});
+it("retirement waits for a suspended browser writer before requesting settlement", async () => {
+  const view = setupSave(), done = deferred<void>();
+  let writable = false, owing = true;
+  const persistence = { get awaiting() { return !writable; }, get writable() { return writable; }, stalled: false, get owing() { return owing; }, published: vi.fn(() => done.promise) };
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence });
+  view.core.sessionRef.current = view.target;
+  const pending = view.core.persistProgramDocumentRef.current({ handle: view.handle, session: view.target, name: "Captured" }, new AbortController().signal);
+  try {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    expect(persistence.published).not.toHaveBeenCalled(); writable = true;
+    await vi.waitFor(() => expect(persistence.published).toHaveBeenCalledOnce());
+    Object.assign(view.entry, { heldArchive: encodeDocumentArchiveBytes(archive) }); owing = false; done.resolve();
+    await pending;
+    expect(view.requests().some((request) => request.kind === "send" && request.message.kind === "localDocumentArchive")).toBe(false);
+  } finally { done.resolve(); }
+});
+it("browser retirement refuses an oversized archive without requesting a write", async () => {
+  const view = setupSave(), published = vi.fn(async () => {});
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence: { writable: true, awaiting: false, published } });
+  view.core.sessionRef.current = view.target;
+  view.handle.readAppDocumentArchive.mockResolvedValue({ ...archive, parent_spr: new Uint8Array(SAVED_DOCUMENT_MAXIMUM_BYTES_V1) });
+  await expect(view.core.persistProgramDocumentRef.current({ handle: view.handle, session: view.target, name: "Full" }, new AbortController().signal)).rejects.toThrow("document-too-large");
+  expect(published).not.toHaveBeenCalled();
+});
+it("browser Save can retry while the previous write failure remains visible", async () => {
+  browserStoreFlag.enabled = true;
+  const view = setupSave(), done = deferred<void>();
+  let owing = true;
+  const persistence = { writable: true, stalled: false, get owing() { return owing; }, published: vi.fn(() => done.promise) };
+  Object.assign(view.core, { localDataDir: "/@browser" });
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => false });
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence, status: { writeFailure: { code: "browser-quota" } } });
+  Object.assign(view.target.app, { role: "editor" }); view.core.sessionRef.current = view.target;
+  try {
+    const saving = view.state.saveDocument();
+    await vi.waitFor(() => expect(persistence.published).toHaveBeenCalledOnce());
+    await new Promise<void>((resolve) => setTimeout(resolve, 75));
+    expect(view.calls).not.toContain("shell.documentTransfer.document-save-failed");
+    Object.assign(view.entry, { heldArchive: encodeDocumentArchiveBytes(archive), status: {} }); owing = false; done.resolve();
+    expect(await saving).toBe(document.documentId);
+    expect(view.calls).toContain("shell.documentTransfer.document-saved");
+  } finally { done.resolve(); browserStoreFlag.enabled = false; }
+});
+for (const outcome of ["saved", "superseded", "claim-lost", "failed"] as const) it(`browser Save waits for its own write: ${outcome}`, async () => {
+  browserStoreFlag.enabled = true;
+  const view = setupSave(), done = deferred<void>();
+  let claimLost = false, owing = true;
+  Object.assign(view.core, { localDataDir: "/@browser" });
+  Object.assign(view.core.documents, { browserWriteGoneV1: () => claimLost });
+  const persistence = { writable: true, stalled: false, get owing() { return owing; }, published: vi.fn(() => outcome === "failed" ? Promise.reject(new Error("write refused")) : done.promise) };
+  Object.assign(view.entry, { persistenceBindings: [{ kind: "browser", dataClass: "persistedLocalOnly", key: "drawing-two", epoch: 2 }], persistence });
+  Object.assign(view.target.app, { role: "editor" }); view.core.sessionRef.current = view.target;
+  try {
+    const saving = view.state.saveDocument();
+    await vi.waitFor(() => expect(persistence.published).toHaveBeenCalledOnce());
+    expect(view.calls).not.toContain("shell.documentTransfer.document-saved");
+    if (outcome === "superseded") view.core.sessionRef.current = { ...view.target, instanceId: 99 };
+    if (outcome === "claim-lost") claimLost = true;
+    if (outcome === "saved") { Object.assign(view.entry, { heldArchive: encodeDocumentArchiveBytes(archive) }); owing = false; done.resolve(); }
+    expect(await saving).toBe(outcome === "saved" ? document.documentId : null);
+    expect(view.calls.includes("shell.documentTransfer.document-saved")).toBe(outcome === "saved");
+  } finally { done.resolve(); browserStoreFlag.enabled = false; }
+});
 it("Save waits for exact fresh archive readback; persisted and older content do not permit download", async () => {
   const view = setupSave(), stale = deferred<Response>(), fresh = deferred<Response>();
   Object.assign(view.entry, { persistenceBindings: [{ kind: "folder", dataClass: "persistedLocalOnly", path: document.target }] });
@@ -626,6 +762,68 @@ it("Save names a document that never came from a file by kind and time", async (
 });
 
 const standaloneOpening = opened.cases.find(entry => entry.id === "standalone-adopts-the-opened-file")!;
+it("keeps the active dirty drawing when its replacement is cancelled before adoption", async () => {
+  browserStoreFlag.enabled = true;
+  const view = setup(false, false), proceed = deferred<void>(), entered = deferred<void>(), finished = deferred<void>();
+  const previous = view.core.sessionRef.current;
+  const dirty = { cursor: 1, entries: { edit: { seq: 1, kind: "mutation", applied: true } } }, key = `${previous.pluginId}#${previous.instanceId}`;
+  view.core.historyStore.get = () => ({ [key]: dirty });
+  const keep = vi.fn(async (_handle: unknown, _app: unknown, _instance: number, _name: string, _signal: AbortSignal, _source: unknown, publish: () => Promise<boolean>) => {
+    entered.resolve(); await proceed.promise; await publish(); finished.resolve();
+  });
+  Object.assign(view.core, { localDataDir: "/@browser", sessionWorkRef: { current: { pending: () => 0 } } });
+  Object.assign(view.core.scope, { rootRef: {} });
+  Object.assign(view.core.documents, { keepImportedProgramV1: keep, storeShownV1: vi.fn(async () => {}) });
+  try {
+    const pending = view.state.openNaturalFile(); await entered.promise;
+    const task = [...view.core.documentTransfersRef.current.values()][0] as unknown as { abort: AbortController };
+    task.abort.abort(); await pending;
+    expect(view.core.sessionRef.current).toBe(previous);
+    expect(view.core.historyStore.get()[key]).toBe(dirty);
+    expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled();
+    expect(view.handle.destroyApp).toHaveBeenCalledExactlyOnceWith(7);
+    proceed.resolve(); await finished.promise;
+    expect(view.core.sessionRef.current).toBe(previous);
+    expect(view.core.adoptPreparedPrimarySession).not.toHaveBeenCalled();
+  } finally { proceed.resolve(); browserStoreFlag.enabled = false; }
+});
+
+it("keeps a published import and offers the real retry notice when attachment fails after cancellation", async () => {
+  browserStoreFlag.enabled = true;
+  const view = setup(false, false), proceed = deferred<void>(), attaching = deferred<void>(), fail = deferred<void>();
+  const previous = view.core.sessionRef.current;
+  let attempts = 0;
+  const keep = vi.fn(async (_handle: unknown, _app: unknown, _instance: number, _name: string, _signal: AbortSignal, _source: unknown, publish: () => Promise<boolean>) => {
+    attempts++;
+    if (attempts === 1) { await proceed.promise; expect(await publish()).toBe(true); attaching.resolve(); await fail.promise; throw new Error("attachment refused"); }
+    await publish();
+  });
+  Object.assign(view.core, { localDataDir: "/@browser", sessionWorkRef: { current: { pending: () => 0 } } });
+  Object.assign(view.core.scope, { rootRef: {} });
+  Object.assign(view.core.documents, { keepImportedProgramV1: keep, storeShownV1: vi.fn(async () => {}) });
+  try {
+    const pending = view.state.openNaturalFile();
+    await vi.waitFor(() => expect(keep, JSON.stringify(view.calls)).toHaveBeenCalledOnce());
+    expect(view.core.sessionRef.current).toBe(previous);
+    proceed.resolve(); await attaching.promise;
+    expect(view.core.sessionRef.current.instanceId).toBe(7);
+    const task = [...view.core.documentTransfersRef.current.values()][0] as unknown as { abort: AbortController };
+    task.abort.abort(); fail.resolve(); await pending;
+    expect(view.handle.destroyApp).not.toHaveBeenCalled();
+    expect(view.core.sessionRef.current.instanceId).toBe(7);
+    const notice = view.core.showTransientNoticeRef.current.mock.calls.find((args) => args[2] === "shell.documentTransfer.import-original-not-kept") as unknown as [string, string, string, { label: string; available(): boolean; run(): void }] | undefined;
+    expect(notice?.[1]).toBe("warning"); expect(notice?.[3].label).toBeTruthy(); expect(notice?.[3].available()).toBe(true);
+    const alert = render(<TransientNotice notice={{ id: 1, message: notice![0], kind: "warning", code: notice![2], action: notice![3] }} closeLabel="Close" onClose={() => {}} />);
+    expect(alert.getByRole("alert").textContent).toContain(notice![0]);
+    fireEvent.click(alert.getByRole("button", { name: notice![3].label }));
+    await vi.waitFor(() => expect(attempts).toBe(2)); alert.unmount();
+    view.core.sessionRef.current = previous;
+    expect(notice![3].available()).toBe(false);
+    view.core.sessionRef.current = { ...previous, instanceId: previous.instanceId + 1 };
+    expect(notice![3].available()).toBe(false);
+  } finally { browserStoreFlag.enabled = false; }
+});
+
 it("a standalone program host adopts the opened file as its program after it is durable, so every window follows it", async () => {
   const view = setup(false, false);
   view.core.sessionRef.current = { ...view.core.sessionRef.current, pluginId: view.handle.pluginId, app: { id: document.surface.appId } };

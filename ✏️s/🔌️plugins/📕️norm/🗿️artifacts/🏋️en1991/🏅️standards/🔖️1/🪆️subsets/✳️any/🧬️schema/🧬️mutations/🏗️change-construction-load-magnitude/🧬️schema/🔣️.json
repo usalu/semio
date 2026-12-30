@@ -31,6 +31,7 @@
     },
     "newMagnitude": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Load Q_c,i as area load",

@@ -1,0 +1,969 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/assembly.rs
+@@ -181,92 +181,111 @@
+ 
+ pub(crate) fn utf16(left: &str, right: &str) -> std::cmp::Ordering { left.encode_utf16().cmp(right.encode_utf16()) }
+ 
+-/// 🪢️ Expands every `{"env": SEMIO_CARGO_LOCK_<digest>}` token to the files its lock contract names, spliced into arrays exactly as the TypeScript portable expansion does; `Err` names a token without contract.
+-pub fn expand_locks(value: &mut Value, locks: &std::collections::BTreeMap<String, String>) -> Result<(), Fault> {
+-    fn files(object: &Map<String, Value>, locks: &std::collections::BTreeMap<String, String>) -> Result<Option<Vec<Value>>, Fault> {
++/// 🪢️ Replaces every `{"env": SEMIO_CARGO_LOCK_<digest>}` and `{"env": SEMIO_SOURCE_CLOSURE_<digest>}` input by the files its contract names, spliced into arrays; `contracts` holds the text of each name. `Err` names an input without contract.
++/// @see ../📁️workspace/🟦️.ts expandPortableGraphInputsV1
++pub fn expand_contracts(value: &mut Value, contracts: &std::collections::BTreeMap<String, String>) -> Result<(), Fault> {
++    fn digest(name: &str, prefix: &str) -> bool {
++        name.strip_prefix(prefix).is_some_and(|digest| digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
++    }
++    fn files(object: &Map<String, Value>, contracts: &std::collections::BTreeMap<String, String>) -> Result<Option<Vec<Value>>, Fault> {
+         let Some(name) = object.get("env").and_then(Value::as_str).filter(|_| object.len() == 1) else { return Ok(None); };
+-        if !name.strip_prefix("SEMIO_CARGO_LOCK_").is_some_and(|digest| digest.len() == 64 && digest.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))) { return Ok(None); }
+-        let contract: Value = serde_json::from_str(locks.get(name).ok_or_else(|| FAULTS.fault("graph.lock-contract-missing").with("name", name))?).map_err(|_| FAULTS.fault("graph.lock-contract-invalid").with("name", name))?;
+-        let manifest = contract["manifest"].as_str().ok_or_else(|| FAULTS.fault("graph.lock-contract-invalid").with("name", name))?;
+-        Ok(Some(vec![json!("{workspaceRoot}/Cargo.lock"), json!(format!("{{workspaceRoot}}/{manifest}"))]))
++        let (missing, invalid) = match (digest(name, "SEMIO_CARGO_LOCK_"), digest(name, SOURCE_CLOSURE)) {
++            (true, _) => ("graph.lock-contract-missing", "graph.lock-contract-invalid"),
++            (_, true) => ("graph.source-contract-missing", "graph.source-contract-invalid"),
++            _ => return Ok(None),
++        };
++        let invalid = || FAULTS.fault(invalid).with("name", name);
++        let contract: Value = serde_json::from_str(contracts.get(name).ok_or_else(|| FAULTS.fault(missing).with("name", name))?).map_err(|_| invalid())?;
++        let placed = |path: &Value| path.as_str().map(|path| json!(format!("{{workspaceRoot}}/{path}"))).ok_or_else(invalid);
++        if name.starts_with(SOURCE_CLOSURE) { return contract["files"].as_array().ok_or_else(invalid)?.iter().map(placed).collect::<Result<_, _>>().map(Some); }
++        Ok(Some(vec![json!("{workspaceRoot}/Cargo.lock"), placed(&contract["manifest"])?]))
+     }
+     match value {
+         Value::Array(items) => {
+             let mut expanded = Vec::with_capacity(items.len());
+             for mut item in std::mem::take(items) {
+-                match item.as_object().map(|object| files(object, locks)).transpose()?.flatten() {
++                match item.as_object().map(|object| files(object, contracts)).transpose()?.flatten() {
+                     Some(entries) => expanded.extend(entries),
+-                    None => { expand_locks(&mut item, locks)?; expanded.push(item); }
++                    None => { expand_contracts(&mut item, contracts)?; expanded.push(item); }
+                 }
+             }
+             *items = expanded;
+         }
+-        Value::Object(object) => match files(object, locks)? {
++        Value::Object(object) => match files(object, contracts)? {
+             Some(entries) => *value = Value::Array(entries),
+-            None => for child in object.values_mut() { expand_locks(child, locks)?; },
++            None => for child in object.values_mut() { expand_contracts(child, contracts)?; },
+         },
+         _ => {}
+     }
+     Ok(())
+ }
+ 
++/// 🏷️ The name of a source list contract before its digest.
++pub const SOURCE_CLOSURE: &str = "SEMIO_SOURCE_CLOSURE_";
++
+ /// 📤️ One owner as the assembly needs it.
+ pub struct Member<'a> { pub name: &'a str, pub fragment: &'a str, pub project: &'a Value, pub edges: &'a [Value] }
+ 
+ /// 🧾️ The assembly document and the receipt the manifest carries for it.
+ pub struct Assembled { pub leaf: Leaf, pub receipt: Value }
+ 
+-/// 🏗️ Writes the member rows in code point order, then the end row; `None` when the stream would exceed the declared bound.
+-pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize) -> Option<Assembled> {
++/// 🚧️ Why no assembly was made; `Oversized` names the full size it would have had.
++#[derive(Clone, Copy, Debug, Eq, PartialEq)]
++pub enum Unassembled { Cancelled, Oversized { bytes: usize, maximum: usize }, Invalid }
++
++/// 🏗️ Writes the member rows in code point order, then the end row. Above the declared bound nothing is kept, only the size is still counted.
++pub fn assemble(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize) -> Result<Assembled, Unassembled> {
+     assemble_cancellable(members, global_edges, unavailable, registry, registry_source, manifest_bytes, usize::MAX, &|| false)
+ }
+ 
+-pub(crate) fn assemble_cancellable(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize, limit: usize, cancelled: &dyn Fn() -> bool) -> Option<Assembled> {
++pub(crate) fn assemble_cancellable(members: &[Member<'_>], global_edges: &[Value], unavailable: &[Value], registry: &str, registry_source: &str, manifest_bytes: usize, limit: usize, cancelled: &dyn Fn() -> bool) -> Result<Assembled, Unassembled> {
++    use Unassembled::{Cancelled, Invalid};
+     let policy = &super::policy::runtime()["generations"]["definitions"]["Policy"]["const"];
+-    let maximum = (policy["maximumAssemblyBytes"].as_u64()? as usize).min(limit);
++    let maximum = (policy["maximumAssemblyBytes"].as_u64().ok_or(Invalid)? as usize).min(limit);
+     let names: BTreeSet<&str> = members.iter().map(|member| member.name).collect();
+     let mut ordered: Vec<&Member<'_>> = members.iter().collect();
+     ordered.sort_by(|left, right| left.name.cmp(right.name));
+-    let mut bytes = Vec::new();
++    let (mut bytes, mut total) = (Vec::new(), 0);
++    let mut write = |row: &Value| -> Result<(usize, usize, String), Unassembled> {
++        let mut line = serde_json::to_vec(row).map_err(|_| Invalid)?;
++        line.push(b'\n');
++        let offset = total;
++        total += line.len();
++        if total <= maximum { bytes.extend_from_slice(&line); } else { bytes = Vec::new(); }
++        Ok((offset, line.len(), sha256_hex(&line)))
++    };
+     let mut frames = Map::new();
+     let mut edges: Vec<(String, Value)> = Vec::new();
+     let mut closures = Map::new();
+     for member in ordered {
+-        if cancelled() { return None; }
+-        let offset = bytes.len();
++        if cancelled() { return Err(Cancelled); }
+         let mut row = json!({"kind": "member", "name": member.name, "fragment": member.fragment, "project": member.project});
+         if let Some(direct) = row["project"].as_object_mut().and_then(|project| project.remove(NATIVE_DEPENDENCIES)) { closures.insert(member.name.to_owned(), direct); }
+-        let row = serde_json::to_vec(&row).ok()?;
+-        bytes.extend_from_slice(&row);
+-        bytes.push(b'\n');
+-        if bytes.len() > maximum { return None; }
++        let (offset, length, digest) = write(&row)?;
+         let mut neighbors: Vec<&str> = member.edges.iter().filter_map(|edge| edge["target"].as_str()).filter(|target| *target == "*" || names.contains(target)).collect::<BTreeSet<_>>().into_iter().collect();
+         neighbors.sort_by(|left, right| utf16(left, right));
+-        frames.insert(member.name.to_owned(), json!({"neighbors": neighbors, "offset": offset, "length": bytes.len() - offset, "sha256": sha256_hex(&bytes[offset..])}));
+-        for edge in member.edges { edges.push((serde_json::to_string(edge).ok()?, edge.clone())); }
++        frames.insert(member.name.to_owned(), json!({"neighbors": neighbors, "offset": offset, "length": length, "sha256": digest}));
++        for edge in member.edges { edges.push((serde_json::to_string(edge).map_err(|_| Invalid)?, edge.clone())); }
+     }
+     for edge in global_edges {
+-        if cancelled() { return None; }
+-        edges.push((serde_json::to_string(edge).ok()?, edge.clone()));
++        if cancelled() { return Err(Cancelled); }
++        edges.push((serde_json::to_string(edge).map_err(|_| Invalid)?, edge.clone()));
+     }
+     edges.sort_by(|left, right| utf16(&left.0, &right.0));
+     edges.dedup_by(|left, right| left.0 == right.0);
+     let dependencies: Vec<Value> = edges.into_iter().map(|(_, edge)| edge).collect();
+     let mut end = json!({"kind": "end", "dependencies": dependencies, "namedInputs": super::policy::runtime()["build"]["namedInputs"].clone(), "externalNodes": {}, "unavailable": unavailable});
+     if !closures.is_empty() { end["nativeClosures"] = Value::Object(closures); }
+-    let end = serde_json::to_vec(&end).ok()?;
+-    let end_offset = bytes.len();
+-    bytes.extend_from_slice(&end);
+-    bytes.push(b'\n');
+-    let end_receipt = json!({"offset": end_offset, "length": bytes.len() - end_offset, "sha256": sha256_hex(&bytes[end_offset..])});
+-    if bytes.len() > maximum { return None; }
+-    if cancelled() { return None; }
++    let (end_offset, end_length, end_digest) = write(&end)?;
++    let end_receipt = json!({"offset": end_offset, "length": end_length, "sha256": end_digest});
++    if total > maximum { return Err(Unassembled::Oversized { bytes: total, maximum }); }
++    if cancelled() { return Err(Cancelled); }
+     let digest = sha256_hex(&bytes);
+     let mut receipt = json!({"sha256": digest, "bytes": bytes.len(), "registry": registry, "registrySource": registry_source, "end": end_receipt});
+-    let budget = (policy["maximumManifestBytes"].as_u64()? as usize).saturating_sub(manifest_bytes).min(maximum);
++    let budget = (policy["maximumManifestBytes"].as_u64().ok_or(Invalid)? as usize).saturating_sub(manifest_bytes).min(maximum);
+     let frames = Value::Object(frames);
+-    if serde_json::to_vec(&frames).ok()?.len() <= budget { receipt["projectFrames"] = frames; }
+-    Some(Assembled { leaf: Leaf { directory: super::seal::FRAGMENTS, name: format!("{digest}{}", super::policy::runtime()["generations"]["definitions"]["Policy"]["const"]["assemblySuffix"].as_str()?), bytes, kind: "" }, receipt })
++    if serde_json::to_vec(&frames).map_err(|_| Invalid)?.len() <= budget { receipt["projectFrames"] = frames; }
++    Ok(Assembled { leaf: Leaf { directory: super::seal::FRAGMENTS, name: format!("{digest}{}", super::policy::runtime()["generations"]["definitions"]["Policy"]["const"]["assemblySuffix"].as_str().ok_or(Invalid)?), bytes, kind: "" }, receipt })
+ }
+ 
+ #[cfg(test)]
+@@ -286,16 +305,33 @@
+     }
+ 
+     #[test]
+-    fn lock_tokens_expand_to_the_lock_and_manifest_files_in_place() {
+-        let (name, text) = super::super::native::lock("crates/a/Cargo.toml");
+-        let locks = std::collections::BTreeMap::from([(name.clone(), text)]);
+-        let mut project = json!({"targets": {"build": {"inputs": ["default", {"env": name}, {"env": "SEMIO_BUILD_MODE"}]}}, "other": {"env": name}});
+-        expand_locks(&mut project, &locks).unwrap();
+-        assert_eq!(project["targets"]["build"]["inputs"], json!(["default", "{workspaceRoot}/Cargo.lock", "{workspaceRoot}/crates/a/Cargo.toml", {"env": "SEMIO_BUILD_MODE"}]));
+-        assert_eq!(project["other"], json!(["{workspaceRoot}/Cargo.lock", "{workspaceRoot}/crates/a/Cargo.toml"]));
+-        assert!(expand_locks(&mut json!([{"env": name}]), &Default::default()).is_err());
++    fn contract_inputs_become_the_files_typescript_puts_in_their_place() {
++        let data: Value = serde_json::from_str(include_str!("🧪️tests/contract-inputs.json")).unwrap();
++        let contracts = serde_json::from_value(data["contracts"].clone()).unwrap();
++        for case in data["cases"].as_array().unwrap() {
++            let mut value = case["value"].clone();
++            expand_contracts(&mut value, &contracts).unwrap();
++            assert_eq!(value, case["expected"], "{}", case["name"]);
++        }
++        for name in data["missing"].as_array().unwrap() { assert!(expand_contracts(&mut json!([{"env": name}]), &contracts).is_err(), "{name}"); }
+     }
+ 
++    /// 📏️ An assembly above the bound is refused with the size it would have had; at the bound it is made.
++    #[test]
++    fn an_assembly_above_the_bound_names_its_full_size() {
++        let project = json!({"name": "a", "root": "a", "targets": {}});
++        let members = [Member { name: "a", fragment: "f", project: &project, edges: &[] }, Member { name: "b", fragment: "f", project: &project, edges: &[] }];
++        let within = |limit: usize| assemble_cancellable(&members, &[], &[], "registry", "source", 0, limit, &|| false);
++        let bytes = within(usize::MAX).unwrap().leaf.bytes.len();
++        assert_eq!(within(bytes).unwrap().leaf.bytes.len(), bytes);
++        for maximum in [1, bytes / 2, bytes - 1] { assert_eq!(within(maximum).err(), Some(Unassembled::Oversized { bytes, maximum })); }
++        assert_eq!(assemble_cancellable(&members, &[], &[], "registry", "source", 0, usize::MAX, &|| true).err(), Some(Unassembled::Cancelled));
++        for (language, said) in ["en", "de"].into_iter().zip([["300 bytes", "200 bytes"], ["300 Byte", "200 Byte"]]) {
++            let text = FAULTS.fault("graph.seal-too-large").with("bytes", 300).with("maximum", 200).text(language);
++            assert!(said.iter().all(|part| text.contains(part)), "{text}");
++        }
++    }
++
+     /// 📏️ The real checkout's sealed assembly outgrew the former 64 MiB bound and every native current read declined; the declared bound must keep holding a generous checkout.
+     #[test]
+     fn assembles_a_checkout_larger_than_the_former_sixty_four_mebibyte_bound() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/seal.rs
+@@ -96,7 +96,7 @@
+     Ok((row, leaf))
+ }
+ 
+-/// 🏗️ Builds every document of the generation in parallel; the manifest says cold with generation 0 until `advance` places it.
++/// 🏗️ Builds every document of the generation in parallel and writes nothing; a generation for readers whose assembly exceeds the declared bound is refused here; the manifest says cold with generation 0 until `advance` places it.
+ pub fn build(sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Built, Error> {
+     checkpoint(cancelled)?;
+     let rows = parallel::map(&sealing.owners, threads, cancelled, &|owner| owner_leaf(owner)).ok_or(Error::Cancelled)?;
+@@ -124,10 +124,13 @@
+         let fragments: Vec<&str> = sealing.owners.iter().map(|owner| manifest["owners"][owner.name.as_str()]["fragment"].as_str().unwrap_or_default()).collect();
+         let members: Vec<assembly::Member<'_>> = sealing.owners.iter().zip(&fragments).map(|(owner, fragment)| assembly::Member { name: &owner.name, fragment, project: &owner.project, edges: &owner.edges }).collect();
+         let global_edges = sealing.global["edges"].as_array().cloned().unwrap_or_default();
+-        if let Some(assembled) = assembly::assemble(&members, &global_edges, &sealing.unavailable, &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()) {
+-            manifest["assembly"] = assembled.receipt;
+-            leaves.push(assembled.leaf);
+-        }
++        let assembled = assembly::assemble(&members, &global_edges, &sealing.unavailable, &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()).map_err(|reason| match reason {
++            assembly::Unassembled::Cancelled => Error::Cancelled,
++            assembly::Unassembled::Oversized { bytes, maximum } => Error::Io(io::Error::other(super::FAULTS.fault("graph.seal-too-large").with("bytes", bytes).with("maximum", maximum))),
++            assembly::Unassembled::Invalid => Error::Io(io::Error::other(super::FAULTS.fault("graph.seal-unreadable"))),
++        })?;
++        manifest["assembly"] = assembled.receipt;
++        leaves.push(assembled.leaf);
+     }
+     checkpoint(cancelled)?;
+     Ok(Built { leaves, manifest })
+@@ -169,7 +172,7 @@
+     }).collect();
+     let mut manifest = json!({"version":1,"taskOverlay":authority,"owners":owners});
+     let edges = sealing.global["edges"].as_array().ok_or_else(unsupported)?;
+-    let assembled = assembly::assemble(&members, edges, &[], &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()).ok_or_else(unsupported)?;
++    let assembled = assembly::assemble(&members, edges, &[], &sealing.identity, source, serde_json::to_vec(&manifest).map_err(io::Error::from)?.len()).map_err(|_| unsupported())?;
+     if cancelled() { return Err(super::Error::Cancelled); }
+     manifest["assembly"] = assembled.receipt;
+     let (manifest_digest, manifest) = manifest_bytes(&manifest)?;
+@@ -305,8 +308,27 @@
+     }
+ }
+ 
++/// 👓️ The reader every query uses: it takes the bytes of a manifest and of its assembly and fails with the exit code of its refusal.
++pub type ReadBack = fn(&[u8], &[u8], &dyn Fn() -> bool) -> Result<(), i32>;
++
++/// 👓️ Reads the written generation back before a pointer names it. A generation for readers (`sealing` names a registry source) without an assembly, without a reader or refused by the reader is an error, so the old one stays current.
++pub(super) fn read_back(directory: &Path, sealing: &Sealing, manifest: &Value, digest: &str, reader: Option<ReadBack>, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<(), Error> {
++    if sealing.registry_source.is_none() { return Ok(()); }
++    let unreadable = || Error::Io(io::Error::other(super::FAULTS.fault("graph.seal-unreadable")));
++    let assembly = manifest["assembly"]["sha256"].as_str().ok_or_else(unreadable)?;
++    let reader = reader.ok_or_else(unreadable)?;
++    let held = |sub: &str, name: String, digest: &str| -> Result<Vec<u8>, Error> {
++        checkpoint(cancelled)?;
++        let bytes = std::fs::read(directory.join(sub).join(name))?;
++        if sha256_hex(&bytes) == digest { Ok(bytes) } else { Err(unreadable()) }
++    };
++    let document = held(MANIFESTS, format!("{digest}.json"), digest)?;
++    let rows = held(FRAGMENTS, format!("{assembly}.graph"), assembly)?;
++    reader(&document, &rows, &|| cancelled()).map_err(|_| if cancelled() { Error::Cancelled } else { unreadable() })
++}
++
+ /// 🔏️ Seals the generation into a plain directory, or reports the current one when nothing changed.
+-pub fn seal(directory: &Path, sealing: &Sealing, threads: usize, cancelled: &(dyn Fn() -> bool + Sync), waiting: &dyn Fn()) -> Result<Sealed, Error> {
++pub fn seal(directory: &Path, sealing: &Sealing, threads: usize, reader: Option<ReadBack>, cancelled: &(dyn Fn() -> bool + Sync), waiting: &dyn Fn()) -> Result<Sealed, Error> {
+     let mut built = build(sealing, threads, cancelled)?;
+     let _lease = lease(directory, cancelled, waiting)?;
+     let current = read_current(directory);
+@@ -323,6 +345,7 @@
+     let (digest, bytes) = manifest_bytes(&built.manifest)?;
+     checkpoint(cancelled)?;
+     write_atomic(&directory.join(MANIFESTS).join(format!("{digest}.json")), &bytes)?;
++    read_back(directory, sealing, &built.manifest, &digest, reader, cancelled)?;
+     write_pointer(directory, &pointer_bytes(&built.manifest, &digest)?, cancelled)?;
+     retire(directory, Some(&digest), 0, &|sub, name| { let _ = std::fs::remove_file(directory.join(sub).join(name)); })?;
+     Ok(Sealed { generation: built.manifest["generation"].as_u64().unwrap_or(0), manifest: digest, unchanged: false, manifest_document: built.manifest })
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/custody.rs
+@@ -224,7 +224,7 @@
+ }
+ 
+ /// 🔏️ Publishes a sealing into the custody store, or reports the head that already says the same.
+-pub fn publish(store: &dyn Store, sealing: &Sealing, language: &str, threads: usize, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Sealed, Failure> {
++pub fn publish(store: &dyn Store, sealing: &Sealing, language: &str, threads: usize, reader: Option<seal::ReadBack>, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Sealed, Failure> {
+     let mut built = seal::build(sealing, threads, cancelled)?;
+     let scope = hold(store, &scope_resource(store.root()), language, cancelled, progress)?;
+     let mut claim = Claim::enter(store, language, cancelled, progress)?;
+@@ -250,6 +250,7 @@
+         rows.extend(member_row(&Leaf { directory: seal::MANIFESTS, name: format!("{digest}.json"), bytes, kind: "generation-manifest" }, &manifest_path));
+     }
+     append_members(directory, &rows)?;
++    seal::read_back(directory, sealing, &built.manifest, &digest, reader, cancelled)?;
+     claim.progress("publish", built.leaves.len() as u64, built.leaves.len() as u64);
+     {
+         let facts = hold(store, &facts_resource(store.workspace()), language, cancelled, progress)?;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🦀️.rs
+@@ -79,10 +79,10 @@
+ }
+ 
+ /// ⚙️ What one production run is asked to do.
+-pub struct Options { pub threads: usize, pub language: String, pub output: Option<PathBuf>, pub identity: Option<String>, pub registry_source: Option<String>, pub implementation: Option<String>, pub cache: bool, pub closure_root: Option<PathBuf>, pub pace: Duration }
++pub struct Options { pub threads: usize, pub language: String, pub output: Option<PathBuf>, pub identity: Option<String>, pub registry_source: Option<String>, pub implementation: Option<String>, pub cache: bool, pub closure_root: Option<PathBuf>, pub pace: Duration, pub read_back: Option<seal::ReadBack> }
+ 
+ impl Default for Options {
+-    fn default() -> Self { Self { threads: parallel::default_threads(), language: "en".to_owned(), output: None, identity: None, registry_source: None, implementation: None, cache: true, closure_root: None, pace: Duration::ZERO } }
++    fn default() -> Self { Self { threads: parallel::default_threads(), language: "en".to_owned(), output: None, identity: None, registry_source: None, implementation: None, cache: true, closure_root: None, pace: Duration::ZERO, read_back: None } }
+ }
+ 
+ /// 📋️ What one production run sealed.
+@@ -298,7 +298,7 @@
+ pub fn seal_native(prepared: Prepared, root: &Path, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Report, Error> {
+     let mark = Instant::now();
+     progress(&message(options.language.as_str(), "sealing", &[&"…"]));
+-    let sealed = seal::seal(&generations(options, root), &prepared.sealing, options.threads.clamp(1, POLICY.maximum_threads), cancelled,
++    let sealed = seal::seal(&generations(options, root), &prepared.sealing, options.threads.clamp(1, POLICY.maximum_threads), options.read_back, cancelled,
+         &|| progress(&message(options.language.as_str(), "storeBusy", &[])))?;
+     let kept = options.output.clone().unwrap_or_else(|| native_directory(root));
+     let projects: Vec<Value> = prepared.sealing.owners.iter().map(|owner| owner.project.clone()).collect();
+@@ -310,7 +310,7 @@
+ pub fn publish(prepared: Prepared, store: &dyn custody::Store, options: &Options, cancelled: &(dyn Fn() -> bool + Sync), progress: &(dyn Fn(&str) + Sync)) -> Result<Report, Error> {
+     let mark = Instant::now();
+     progress(&message(options.language.as_str(), "sealing", &[&"…"]));
+-    let sealed = custody::publish(store, &prepared.sealing, options.language.as_str(), options.threads.clamp(1, POLICY.maximum_threads), cancelled, progress).map_err(|error| match error { custody::Failure::Cancelled => Error::Cancelled, custody::Failure::Io(error) => Error::Io(error) })?;
++    let sealed = custody::publish(store, &prepared.sealing, options.language.as_str(), options.threads.clamp(1, POLICY.maximum_threads), options.read_back, cancelled, progress).map_err(|error| match error { custody::Failure::Cancelled => Error::Cancelled, custody::Failure::Io(error) => Error::Io(error) })?;
+     Ok(prepared.report(sealed, mark, options.language.as_str(), progress))
+ }
+ 
+@@ -366,22 +366,24 @@
+             Ok(mut project) => {
+                 let declared: Value = serde_json::from_str(&authored).unwrap_or_default();
+                 let subject = inputs::Subject { workspace: Path::new(workspace), root: &shown, node: &declared, group_order: &group_order, target_order: &order, native_root: &native_root, contracts: natives.generator_contracts().ok(), generated: &walker };
+-                match inputs::apply(&subject, &source_set, &mut session.borrow_mut(), &mut project) {
+-                    Ok(published) => documents.extend(published),
++                let published = match inputs::apply(&subject, &source_set, &mut session.borrow_mut(), &mut project) {
++                    Ok(published) => published,
+                     Err(reason) => {
+                         let (source, sha256) = configuration.unwrap_or_default();
+                         unavailable.push(withheld(&display_root(root), &source, &sha256, &reason));
+                         continue;
+                     }
+-                }
++                };
+                 inexact.append(&mut session.borrow_mut().inexact);
+                 let held = session.borrow().locks.clone();
+-                if let Err(reason) = assembly::expand_locks(&mut project, &held) {
++                let sources = published.iter().map(|(key, contract)| (format!("{}{key}", assembly::SOURCE_CLOSURE), contract.clone()));
++                if let Err(reason) = assembly::expand_contracts(&mut project, &held.clone().into_iter().chain(sources).collect()) {
+                     let (source, sha256) = configuration.unwrap_or_default();
+                     unavailable.push(withheld(&display_root(root), &source, &sha256, &reason));
+                     continue;
+                 }
+                 locks.extend(held);
++                documents.extend(published);
+                 project
+             }
+             Err(reason) => {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📖️texts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📖️texts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📖️texts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/📖️texts/🔣️.json
+@@ -465,7 +465,27 @@
+    "outcome": "failed",
+    "en": "The lock contract {name} that an input refers to does not exist.",
+    "de": "Der Sperrvertrag {name}, auf den eine Eingabe verweist, existiert nicht."
++  },
++  "graph.seal-unreadable": {
++   "outcome": "failed",
++   "en": "The new graph could not be read back, so it was not published. The graph that was current before stays current. This is a fault in the graph producer; report it.",
++   "de": "Der neue Graph ließ sich nicht zurücklesen und wurde deshalb nicht veröffentlicht. Der bisher aktuelle Graph bleibt aktuell. Das ist ein Fehler im Graph-Erzeuger; melde ihn."
++  },
++  "graph.seal-too-large": {
++   "outcome": "failed",
++   "en": "The new graph would take {bytes} bytes, and readers accept at most {maximum} bytes. Nothing was written. The graph that was current before stays current.",
++   "de": "Der neue Graph wäre {bytes} Byte groß, Leser nehmen höchstens {maximum} Byte an. Es wurde nichts geschrieben. Der bisher aktuelle Graph bleibt aktuell."
++  },
++  "graph.source-contract-missing": {
++   "outcome": "failed",
++   "en": "The source list {name} that an input refers to does not exist.",
++   "de": "Die Quellenliste {name}, auf die eine Eingabe verweist, existiert nicht."
+   },
++  "graph.source-contract-invalid": {
++   "outcome": "failed",
++   "en": "The source list {name} is damaged or names no files. Build the graph again.",
++   "de": "Die Quellenliste {name} ist beschädigt oder nennt keine Dateien. Baue den Graphen neu."
++  },
+   "graph.lock-contract-invalid": {
+    "outcome": "failed",
+    "en": "The lock contract {name} is damaged or names no Cargo manifest. Build the graph again.",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/🦀️.rs
+@@ -395,7 +395,7 @@
+                 std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                 std::fs::write(path, b"partial").unwrap();
+             }
+-            complete(&super::seal::seal(&store, &first, 1, &|| false, &|| {}).unwrap());
++            complete(&super::seal::seal(&store, &first, 1, None, &|| false, &|| {}).unwrap());
+             for file in case["removed"].as_array().unwrap() { assert!(!store.join(file.as_str().unwrap()).exists(), "{name}: {file}"); }
+             continue;
+         }
+@@ -408,7 +408,7 @@
+             let (shared_store, shared_sealing) = (&store, &second);
+             let other = scope.spawn(move || {
+                 started.recv_timeout(std::time::Duration::from_secs(30)).unwrap();
+-                let sealed = super::seal::seal(shared_store, shared_sealing, 1, &|| false, &|| {}).unwrap();
++                let sealed = super::seal::seal(shared_store, shared_sealing, 1, None, &|| false, &|| {}).unwrap();
+                 let _ = finish.send(());
+                 sealed
+             });
+@@ -419,7 +419,7 @@
+                 }
+                 false
+             };
+-            let sealed = super::seal::seal(&store, &first, 1, &interrupted, &|| {}).unwrap();
++            let sealed = super::seal::seal(&store, &first, 1, None, &interrupted, &|| {}).unwrap();
+             assert!(crossed.load(std::sync::atomic::Ordering::SeqCst), "{name}: the seals never crossed");
+             let other = other.join().unwrap();
+             complete(&sealed);
+@@ -492,4 +492,28 @@
+         for language in ["en", "de"] { assert_eq!(fault.text(language), case[language].as_str().unwrap(), "{}", case["name"]); }
+     }
+     for code in super::JAVASCRIPT_REASONS { assert!(super::FAULTS.find(code).is_some(), "{code}"); }
++}
++
++/// 👓️ A generation the reader refuses never becomes the current one, in the private directory and in the custody store.
++#[test]
++fn only_a_generation_that_reads_back_replaces_the_current_one() {
++    let case: Value = serde_json::from_str(include_str!("read-back.json")).unwrap();
++    let reader = |name: &str| -> Option<super::seal::ReadBack> {
++        match name { "reads" => Some(|_, _, _| Ok(())), "refuses" => Some(|_, _, _| Err(2)), _ => None }
++    };
++    let root = workspace("read-back", case["files"].as_object().unwrap());
++    let directory = super::native_directory(&root).join("generations");
++    let seal = |step: &Value| {
++        let options = Options { threads: 1, identity: Some("a".repeat(64)), registry_source: Some("b".repeat(64)), implementation: Some(step["implementation"].as_str().unwrap().repeat(64)),
++            read_back: reader(step["reader"].as_str().unwrap()), ..Options::default() };
++        super::seal_native(super::prepare(&root, &options, &|| false, &|_| {}).unwrap(), &root, &options, &|| false, &|_| {})
++    };
++    for step in case["steps"].as_array().unwrap() {
++        let before = super::seal::read_pointer(&directory);
++        let outcome = seal(step);
++        assert_eq!(outcome.is_ok(), step["replaces"].as_bool().unwrap(), "{step}: {outcome:?}");
++        assert_eq!(super::seal::read_pointer(&directory) != before, step["replaces"].as_bool().unwrap(), "{step}");
++        if let Err(error) = outcome { assert!(matches!(&error, super::Error::Io(error) if error.to_string().contains(case["said"].as_str().unwrap())), "{error:?}"); }
++    }
++    std::fs::remove_dir_all(root).unwrap();
+ }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/read-back.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/read-back.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/read-back.json
+@@ -0,0 +1,33 @@
++{
++ "files": {
++  "a/📋️project.json": "{\"name\": \"a\", \"targets\": {}}"
++ },
++ "said": "could not be read back",
++ "steps": [
++  {
++   "implementation": "1",
++   "reader": "refuses",
++   "replaces": false
++  },
++  {
++   "implementation": "1",
++   "reader": "reads",
++   "replaces": true
++  },
++  {
++   "implementation": "2",
++   "reader": "refuses",
++   "replaces": false
++  },
++  {
++   "implementation": "2",
++   "reader": "absent",
++   "replaces": false
++  },
++  {
++   "implementation": "2",
++   "reader": "reads",
++   "replaces": true
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.json
+@@ -0,0 +1,130 @@
++{
++ "contracts": {
++  "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b": "{\"version\":1,\"files\":[\"a/b.ts\",\"ä/🦀️.rs\"]}",
++  "SEMIO_SOURCE_CLOSURE_094432439ed20125ec0d5e90487a3ab7397e6dbdc9d324dfccf3fd4e85a95558": "{\"version\":1,\"files\":[\"c.ts\"]}",
++  "SEMIO_CARGO_LOCK_73a75ff5d8150b1b2cc10ed3e501b9bb061e5d4094f49ce361c2a39b0dfd3f66": "{\"version\":1,\"manifest\":\"crates/a/Cargo.toml\"}"
++ },
++ "cases": [
++  {
++   "name": "both kinds in the inputs of a target",
++   "value": {
++    "targets": {
++     "build": {
++      "inputs": [
++       "default",
++       {
++        "env": "SEMIO_CARGO_LOCK_73a75ff5d8150b1b2cc10ed3e501b9bb061e5d4094f49ce361c2a39b0dfd3f66"
++       },
++       {
++        "env": "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b"
++       },
++       {
++        "env": "SEMIO_BUILD_MODE"
++       },
++       {
++        "env": "SEMIO_SOURCE_CLOSURE_094432439ed20125ec0d5e90487a3ab7397e6dbdc9d324dfccf3fd4e85a95558"
++       }
++      ]
++     }
++    }
++   },
++   "expected": {
++    "targets": {
++     "build": {
++      "inputs": [
++       "default",
++       "{workspaceRoot}/Cargo.lock",
++       "{workspaceRoot}/crates/a/Cargo.toml",
++       "{workspaceRoot}/a/b.ts",
++       "{workspaceRoot}/ä/🦀️.rs",
++       {
++        "env": "SEMIO_BUILD_MODE"
++       },
++       "{workspaceRoot}/c.ts"
++      ]
++     }
++    }
++   }
++  },
++  {
++   "name": "a group of a project",
++   "value": {
++    "namedInputs": {
++     "sharedSources0": [
++      "{projectRoot}/**/*",
++      {
++       "env": "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b"
++      }
++     ],
++     "default": [
++      "sharedSources0"
++     ]
++    }
++   },
++   "expected": {
++    "namedInputs": {
++     "sharedSources0": [
++      "{projectRoot}/**/*",
++      "{workspaceRoot}/a/b.ts",
++      "{workspaceRoot}/ä/🦀️.rs"
++     ],
++     "default": [
++      "sharedSources0"
++     ]
++    }
++   }
++  },
++  {
++   "name": "outside a list",
++   "value": {
++    "other": {
++     "env": "SEMIO_CARGO_LOCK_73a75ff5d8150b1b2cc10ed3e501b9bb061e5d4094f49ce361c2a39b0dfd3f66"
++    },
++    "more": {
++     "env": "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b"
++    }
++   },
++   "expected": {
++    "other": [
++     "{workspaceRoot}/Cargo.lock",
++     "{workspaceRoot}/crates/a/Cargo.toml"
++    ],
++    "more": [
++     "{workspaceRoot}/a/b.ts",
++     "{workspaceRoot}/ä/🦀️.rs"
++    ]
++   }
++  },
++  {
++   "name": "not a contract",
++   "value": [
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_abc"
++    },
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b",
++     "more": 1
++    },
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
++    }
++   ],
++   "expected": [
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_abc"
++    },
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_5e5f4e26c48e80854d612e49d8a93b3e70b12b8ffdf3d795102d2e0e4043871b",
++     "more": 1
++    },
++    {
++     "env": "SEMIO_SOURCE_CLOSURE_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
++    }
++   ]
++  }
++ ],
++ "missing": [
++  "SEMIO_SOURCE_CLOSURE_0000000000000000000000000000000000000000000000000000000000000000",
++  "SEMIO_CARGO_LOCK_0000000000000000000000000000000000000000000000000000000000000000"
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.test.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🏭️native-producer/🧪️tests/contract-inputs.test.ts
+@@ -0,0 +1,13 @@
++/** 🪢️ Holds the files put in the place of contract inputs against TypeScript's own replacement. */
++import {expect,test} from "bun:test";
++import {collectPortableGraphInputsV1,expandPortableGraphInputsV1} from "../../📁️workspace/🟦️.ts";
++import data from "./contract-inputs.json";
++
++const files=(name:string)=>{const contract=JSON.parse((data.contracts as Record<string,string>)[name]!);return (contract.files??["Cargo.lock",contract.manifest]).map((path:string)=>"{workspaceRoot}/"+path);};
++
++for(const row of data.cases)test(row.name,()=>{
++ const tokens=[...collectPortableGraphInputsV1(row.value,()=>{}).values()],expanded=new Map(tokens.map(token=>[token.key,files((token.directory==="build-input-closures"?"SEMIO_SOURCE_CLOSURE_":"SEMIO_CARGO_LOCK_")+token.digest)]));
++ expect(expandPortableGraphInputsV1(row.value,expanded,()=>{})).toEqual(row.expected);
++});
++
++test("an input without contract is refused",()=>{for(const env of data.missing)expect(()=>expandPortableGraphInputsV1([{env}],new Map(),()=>{}),env).toThrow();});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/👓️reader/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/👓️reader/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/👓️reader/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/👓️reader/🟦️.ts
+@@ -1,6 +1,7 @@
+ import type {GenerationImplementationInputV1} from "../../🕰️generations/🔌️load/🟨️.mjs";
+ import ownedCaptureSchema from "../../../../../../../../🔨️modules/🏃️process/🎛️owned-execution/📥️capture/🧬️schema/🔣️.json" with {type:"json"};
+ import currentCatalogueTransport from "../../🕰️generations/📖️documents/📡️worker/🔣️.json" with {type:"json"};
++import {createHash} from "node:crypto";
+ import {isAbsolute} from "node:path";
+ import refusalSchema from "./🧬️schema/🔣️.json" with {type:"json"};
+ import {captureOwnedCommandResultV1,finishOwnedCommandChannelInputV1,readOwnedCommandChannelLineV1,readOwnedCommandChannelTerminalV1,streamOwnedCommandChannelV1,withOwnedCommandChannelV1,writeOwnedCommandChannelV1,type OwnedCommandOutputSinkV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🎛️execution/🟦️.ts";
+@@ -157,6 +158,31 @@
+    }));
+   }catch(error){if(error===oversize)return false;throw error;}
+  };
++}
++
++/** 👓️ Hands a written generation to the bound graph worker, which rebuilds the whole graph from it; the text is dropped. Throws when the worker refuses. Without a bound worker no native reader serves this process and nothing is checked here. */
++export async function readGenerationBackV1(root:string,written:Readonly<{document:Uint8Array;manifest:{generation:number;identity:string;assembly:{registry:string}};rows:Uint8Array}>,original:ScriptInvocation,control:ResourceLeaseControl):Promise<void>{
++ const executable=await projectionExecutableV1(root);
++ if(executable===undefined)return;
++ const policy=assemblyTransport.definitions.Policy.const,{document,manifest,rows}=written;
++ requireIssuedResourceControlInvocationV1(control,original);
++ const begin=Buffer.from(JSON.stringify({kind:"begin",generation:manifest.generation,identity:manifest.identity,sha256:createHash("sha256").update(document).digest("hex"),registry:manifest.assembly.registry,document:Buffer.from(document).toString("utf8")})+"\n");
++ await profilePhaseV1("graph.read-back",()=>withRequestedIssuedResourceControlV1(control,policy.maximumMilliseconds,async reader=>{
++  const result=await withOwnedCommandChannelV1(executable,[policy.argument],root,{control:reader,env:{SEMIO_REPO_SELF_REINSTALL:"off"},output:{maximumBytes:4096,maximumLines:4}},async channel=>{
++   if(await readOwnedCommandChannelLineV1(channel)!==policy.ready)throw projectionRefusalV1("hello");
++   await streamOwnedCommandChannelV1(channel,{stdout:{write(_text,complete){complete();}},stderr:{write(_text,complete){complete(projectionRefusalV1("stream-stderr"));}},streamInput:true});
++   for(const bytes of [begin,rows])for(let at=0;at<bytes.length;at+=policy.chunkBytes){
++    checkResourceLeaseControl(reader);
++    await writeOwnedCommandChannelV1(channel,{version:1,base64:Buffer.from(bytes.subarray(at,at+policy.chunkBytes)).toString("base64")});
++   }
++   await finishOwnedCommandChannelInputV1(channel);
++   const terminal=await readOwnedCommandChannelTerminalV1(channel);
++   if(terminal.status!==0||terminal.signal!==null)throw projectionRefusalV1("stream-terminal");
++  });
++  if(result.capture.status!==0||result.capture.signal!==null)throw projectionRefusalV1("capture-status");
++ }));
++ checkResourceLeaseControl(control);
++ requireIssuedResourceControlInvocationV1(control,original);
+ }
+ 
+ /** 📇️ Projects catalogue names from the graph held by the original admitted invocation. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/📡️worker/🟦️.ts
+@@ -12,7 +12,7 @@
+ import {buildBooleanOptionV1} from "../../../🧭️selection/📥️options/🟦️.ts";
+ import transport from "./🔣️.json" with {type:"json"};
+ import residentInputs from "../../../📥️inputs/⌨️command/🏡️resident/🧬️schema/🔣️.json" with {type:"json"};
+-export {projectionExecutableV1,streamNativeBuildGraphV1,nativeBuildGraphAssemblyV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,nativeBuildProjectDocumentV1,nativeBuildProjectSelectionV1,type CataloguePresentationV1,type SealedCatalogueResultV1} from "../👓️reader/🟦️.ts";
++export {projectionExecutableV1,streamNativeBuildGraphV1,nativeBuildGraphAssemblyV1,readGenerationBackV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,nativeBuildProjectDocumentV1,nativeBuildProjectSelectionV1,type CataloguePresentationV1,type SealedCatalogueResultV1} from "../👓️reader/🟦️.ts";
+ 
+ /** 🧩️ Computes compilation-unit layer numbers on the admitted native executable. */
+ export async function nativeUnitLayersV1(root: string, dependencies: readonly (readonly number[])[], original: ScriptInvocation): Promise<number[] | undefined> {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🔍️projection/🧪️tests/🟦️.ts
+@@ -14,7 +14,7 @@
+ import assemblySchema from "../🧩️assembly/🔣️.json" with {type:"json"};
+ import portableSchema from "../../../🧬️schema/🔣️.json" with {type:"json"};
+ import generationSchema from "../../🕰️generations/🧬️schema/🔣️.json" with {type:"json"};
+-import {nativeBuildGraphAssemblyV1,nativeBuildProjectDocumentV1,nativeExactTaskPlanningGraphV1,nativeExecutionPlanningGraphV1,type NativeExecutionRequestV1,taskPlanningGraphV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,streamNativeBuildGraphV1} from "../📡️worker/🟦️.ts";
++import {nativeBuildGraphAssemblyV1,nativeBuildProjectDocumentV1,nativeExactTaskPlanningGraphV1,nativeExecutionPlanningGraphV1,type NativeExecutionRequestV1,taskPlanningGraphV1,nativeCatalogueNamesV1,nativeSealedBuildCatalogueV1,streamNativeBuildGraphV1,readGenerationBackV1} from "../📡️worker/🟦️.ts";
+ import {createIssuedResourceControlV1,createScriptProcessEnvelope,withScriptProcessEnvelope,withScriptInvocationSignalV1} from "../../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧭️routing/🟦️.ts";
+ 
+ test("the native execution worker scopes exact dependency-free targets",()=>{
+@@ -340,6 +340,24 @@
+   }))).rejects.toThrow("abort the retained member stream");
+   expect(memberSent).toBe(true);
+   expect(bytes).toBe(0);
++ }finally{
++  for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;
++ }
++});
++
++test.skipIf(!executable)("a written generation reads back, and one with an input only its own machine can resolve is refused",async()=>{
++ const previous={SEMIO_TOOL_REPO:process.env.SEMIO_TOOL_REPO,SEMIO_ADMITTED_GRAPH_WORKER:process.env.SEMIO_ADMITTED_GRAPH_WORKER};
++ const manifest=fixture.sealed.document,document=Buffer.from(JSON.stringify(manifest)),registry=fixture.assembly.expected.admission.registry;
++ const {members,tail}=fixture.assembly,foreign={env:"SEMIO_SOURCE_CLOSURE_"+"a".repeat(64)};
++ const rows=(projects:readonly unknown[])=>Buffer.from([...members.map((member,at)=>({kind:"member",name:member.name,fragment:(manifest.owners as any)[member.name].fragment,project:projects[at]})),{kind:"end",...tail}].map(row=>JSON.stringify(row)+"\n").join(""));
++ const readBack=(written:Buffer)=>withScriptProcessEnvelope(createScriptProcessEnvelope({version:1,owner:"test:read-back",maximumElapsedMilliseconds:20000},{},Date.now()),async original=>
++  readGenerationBackV1(process.cwd(),{document,manifest:{generation:manifest.generation,identity:manifest.identity,assembly:{registry}},rows:written},original,createIssuedResourceControlV1(original,"test:read-back",10000)));
++ try{
++  Object.assign(process.env,{SEMIO_TOOL_REPO:executable,SEMIO_ADMITTED_GRAPH_WORKER:"1"});
++  const projects=members.map(member=>member.project);
++  await readBack(rows(projects));
++  await expect(readBack(rows([{...projects[0],namedInputs:{shared:[foreign]}},...projects.slice(1)]))).rejects.toThrow();
++  await expect(readBack(rows(projects).subarray(0,-2))).rejects.toThrow();
+  }finally{
+   for(const [key,value] of Object.entries(previous))if(value===undefined)delete process.env[key];else process.env[key]=value;
+  }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️host/🟦️.ts
+@@ -66,6 +66,8 @@
+ export function splitHoldRowsV1<T extends{kind:string}>(rows:readonly T[]):{free:T[];parsed:T[]}{const free:T[]=[],parsed:T[]=[];for(const row of rows)(PARSER_FREE_HOLD_KINDS_V1.has(row.kind)?free:parsed).push(row);return{free,parsed};}
+ 
+ import{preflightGraphGenerationV1}from"../🚦️current/🛂️preflight/🟦️.ts";
++import type{GenerationReadBackV1}from"../🕰️generations/🟨️.mjs";
++import{readGenerationBackV1}from"../🔍️projection/👓️reader/🟦️.ts";
+ export{preflightGraphGenerationV1}from"../🚦️current/🛂️preflight/🟦️.ts";
+ 
+ /** 🪪️ Checks that this host recognizes the on-disk generation format. */
+@@ -276,6 +278,7 @@
+        catch(error){await part.dispose?.();throw error;}
+        return{...part,phases:{...part.phases,offer:offerMs}};
+      },
++    readBack:async(written:Parameters<GenerationReadBackV1>[0],control:unknown)=>readGenerationBackV1(root,written,invocation,control as ResourceLeaseControl),
+     expand:async(projects:Record<string,unknown>,control:ResourceLeaseControl)=>compact?projects:(await portableInputs(root,projects,invocation,control)) as Record<string,unknown>,
+     repairClosure:async(key:string)=>{const{purgeClosureReferencesV1}=await import("../🩹️closure-repair/🟨️.mjs"),{repositoryCacheBudgetV1}=await import("../../../⚡️caching/💾️storage/🔒️enforcement/📦️budget/🟦️.ts"),{join}=await import("node:path"),removed=await purgeClosureReferencesV1({root:join(repositoryCacheBudgetV1(root).partitions.graph.directory,"m"),key,cancelled:()=>invocation.control.signal.aborted});process.stderr.write(renderCustodyMessageV1("closureRepaired",{key:key.slice(0,12),removed},resolveLanguageV1(CATALOG_LANGUAGES_V1,[],process.env).language as "en"|"de")+"\n");return removed;},
+     async verifyClosure({namespace,key}:import("../🕰️generations/🩹️closure-repair/🟨️.mjs").ClosureRepairReferenceV1,signal=invocation.control.signal){
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/private-aside.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/private-aside.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/📖️documents/🧪️tests/private-aside.json
+@@ -0,0 +1,25 @@
++{
++ "command": "`repo graph --graph-policy=fresh --file=.cache/graph.json`",
++ "steps": [
++  {
++   "pointer": "a",
++   "unreadable": false,
++   "served": true
++  },
++  {
++   "pointer": "a",
++   "unreadable": true,
++   "served": false
++  },
++  {
++   "pointer": "a",
++   "unreadable": false,
++   "served": false
++  },
++  {
++   "pointer": "b",
++   "unreadable": false,
++   "served": true
++  }
++ ]
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.mjs
+@@ -41,6 +41,7 @@
+ export{readGenerationPointerV1,readGenerationManifestV1,readGenerationFragmentV1,createNodeFilePortV1,createFileLeasePortV1};
+ import{projectFrameIndexV1}from"./🧩️assembly/💾️publication/project-frames.mjs";
+ import{publishGenerationAssemblyV1}from"./🧩️assembly/💾️publication/🟨️.mjs";
++import{requireGenerationReadsBackV1}from"./🧩️assembly/💾️publication/read-back.mjs";
+ 
+ export{canonicalJsonV1,compareCodePointsV1,createFrontierV1,diffFrontiersV1,frontierFactHoldsV1,frontierHoldsV1,stableDirectoriesV1};
+ let processStartedV1=false;
+@@ -205,8 +206,14 @@
+  const plan=createGenerationPlanV1({readIndexView,fragmentNames:()=>fs.names(join(root,P.fragments)),now,doubt,settler,derive,hold,workspaceRoot,ledger,reasonOf:async(_name,row)=>(await readFragment(row))?.node?.reason,say:text=>process.stderr.write("[graph-owner-revalidate] "+JSON.stringify({version:1,text})+"\n")});
+ 
+  /** 🤝️ Swaps the pointer for the next generation only if it still names the generation the builder started from; the exclusive hold covers one small read and one rename and nothing else. */
+- const currentAtPublication=Symbol("current generation under writer");
++ const currentAtPublication=Symbol("current generation under writer"),readBack=new Set();
+  async function publish({manifestDigest,expectedGeneration,expectedManifest,expectedRepairParent,reason,verified,signal,claim}){
++  if(assemblyAuthority&&manifestDigest!==null&&!readBack.has(manifestDigest)){
++   const document=await fs.read(manifestPath(manifestDigest));
++   if(!document||sha256(document)!==manifestDigest)throw fail("Generation manifest content differs from its name","GENERATION_CORRUPT");
++   await requireGenerationReadsBackV1({document,manifest:readGenerationManifestV1(document),read:digest=>fs.read(at(P.fragments,digest,P.assemblySuffix)),reader:assemblyAuthority.readBack,signal});
++   readBack.add(manifestDigest);
++  }
+   const body=async()=>{
+    const started=now(),pointer=await readPointer();
+    aborted(signal);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.d.mts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🟨️.d.mts
+@@ -25,9 +25,12 @@
+ /** 🧠️ Complete answers may be shared only within one workspace, identity, implementation and deriver domain; every reuse validates their support through the current store. */
+ export interface GenerationAssemblyInventoryV1{readonly namespace:"build-input-closures"|"build-lock-closures";readonly digest:string}
+ export interface GenerationAssemblyAuthorityV1{readonly namedInputs:unknown;references(projects:unknown):readonly GenerationAssemblyInventoryV1[];registry():Readonly<{registry:string;registrySource:string}>|undefined}
++/** 👓️ Hands a written manifest and the rows of its assembly to the reader of whole graph queries; it throws when that reader refuses them. */
++export type GenerationReadBackV1=(written:Readonly<{document:Uint8Array;manifest:any;rows:Uint8Array;signal?:AbortSignal}>)=>Promise<void>;
+ export interface GenerationAssemblyWriterV1 extends GenerationAssemblyAuthorityV1{
+  expand(projects:Record<string,unknown>):Promise<Record<string,unknown>>;
+  batches(entries:AsyncIterable<readonly [string,unknown]>,expand:(projects:Record<string,unknown>)=>Promise<Record<string,unknown>>,consume:(projects:Record<string,unknown>)=>void):Promise<unknown>;
++ readBack?:GenerationReadBackV1;
+ }
+ export interface GenerationStoreOptionsV1{assemblyAuthority?:GenerationAssemblyWriterV1;workspaceRoot?:string;liveParts?:()=>Promise<{readonly fragments?:Iterable<string>;readonly indexes?:Iterable<string>;readonly frontiers?:Iterable<string>}>|{readonly fragments?:Iterable<string>;readonly indexes?:Iterable<string>;readonly frontiers?:Iterable<string>};say?:(key:"storing"|"healing"|"indexing"|"sealing"|"resumed"|"resumedWaves"|"journalsCollected"|"journalsWouldCollect",fields:Readonly<Record<string,string|number>>)=>void;stepped?:(step:"storing"|"indexing"|"sealing")=>void|Promise<void>;onWave?:(wave:{owners:Readonly<Record<string,any>>;names:ReadonlySet<string>;env:{digest:string;parts?:Record<string,unknown>};signal?:AbortSignal})=>void|Promise<unknown>;answers?:Map<string,import("./✂️cutoff/🟨️.mjs").DerivedAnswerV1>;root:string;fs?:GenerationFilePortV1;lease?:GenerationLeasePortV1;holds:(rows:readonly GenerationRowV1[],signal?:AbortSignal)=>Promise<boolean>;doubt?:unknown;derive?:(row:GenerationRowV1,signal?:AbortSignal)=>Promise<import("./✂️cutoff/🟨️.mjs").DerivedAnswerV1>;resources:{facts:string;builder?:string};now?:()=>number;sleep?:(milliseconds:number,signal?:AbortSignal)=>Promise<void>}
+ /** 🧩️ The stale owners a refresh found before it asked for the builder: the generation it planned against, their names in code point order and their roots. */
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.mjs
+@@ -582,7 +582,7 @@
+   }
+   if(!localHead&&!sealedOnly&&!overlayOnly&&!builder&&host.exchange?.ahead&&pin===undefined&&!wholeCurrent&&await host.exchange.ahead({root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,implementation}).catch(()=>false))return{needsBuild:true,pending:{generation:-1,dirty:[],roots:{},structural:true},generation:-1};
+   let answers=answersByRoot.get(options.root);if(!answers)answersByRoot.set(options.root,answers=createAnswersV1({root:options.root,fs:options.fs,durable:options.durableAnswers!==false,workspaceRoot:host.workspaceRoot}));
+-  const assemblyAuthority=writer&&!overlay&&roots===undefined&&host.assemblyAuthority?{...host.assemblyAuthority,expand:projects=>host.expand(projects,control),batches:(nodes,expand,consume)=>expandStreamV1(nodes,expand,limits,consume)}:undefined;
++  const assemblyAuthority=writer&&!overlay&&roots===undefined&&host.assemblyAuthority?{...host.assemblyAuthority,expand:projects=>host.expand(projects,control),...host.readBack?{readBack:written=>host.readBack(written,control)}:{},batches:(nodes,expand,consume)=>expandStreamV1(nodes,expand,limits,consume)}:undefined;
+   const records=createOwnerRecordsWiringV1({fs:options.fs??createNodeFilePortV1(),root:options.root,implementation,language:host.language,...overlayOnly?{}:fleetOfHostV1(host,options)}),engine=records.wrap(createGenerationStoreV1({...options,answers,workspaceRoot:host.workspaceRoot,onWave:overlayOnly?undefined:records.onWave,liveParts:records.liveParts,assemblyAuthority,say:(key,fields)=>host.say(key,fields)})),progress=custodyProgressV1(builder,createGenerationProgressV1(host.clock(control)));
+    const closeStore={root:options.root,fs:options.fs??createNodeFilePortV1(),signal:host.signal,progress:(done,total)=>done%64===0||done===total?progress({phase:"closures",done,total}):undefined},verifyClosure=host.verifyClosure?.bind(host);
+    let stagedDelta;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.d.mts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.d.mts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.d.mts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🔌️load/🟨️.d.mts
+@@ -37,6 +37,8 @@
+  wholeReadProgress?():Promise<string|undefined>|string|undefined;
+  workspaceRoot:string;separator?:string;language:"en"|"de";namedInputs:unknown;registryDigest:string;assemblyAuthority?:import("../🟨️.mjs").GenerationAssemblyAuthorityV1;signal?:AbortSignal;verbose?:boolean;waitNoticeMilliseconds?:number;now?:()=>number;
+  release?(options?:{more?:boolean}):Promise<void>;
++ /** 👓️ Hands a written generation to the reader of whole graph queries before the pointer names it; throws when that reader refuses it; optional. */
++ readBack?(written:Parameters<import("../🟨️.mjs").GenerationReadBackV1>[0],control:unknown):Promise<void>;
+  /** ✂️ Drops what the cutoff verification of the plan filled (verified blocks, interned rows, settled reads, string interner) once the owners to infer are known and before the first one starts; optional. */
+  releaseCutoff?():Promise<void>;
+  identity():Promise<string>;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧩️assembly/💾️publication/read-back.mjs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧩️assembly/💾️publication/read-back.mjs
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧩️assembly/💾️publication/read-back.mjs
+@@ -0,0 +1,13 @@
++import {createHash} from "node:crypto";
++
++const sha256=bytes=>createHash("sha256").update(bytes).digest("hex");
++
++/** 👓️ Reads a written generation back before the pointer names it: the assembly it names has to be there with its own content, and `reader` (the program every whole graph query uses) has to accept both. A generation without an assembly has no such reader and passes. */
++export async function requireGenerationReadsBackV1({document,manifest,read,reader,signal}){
++ const digest=manifest.assembly?.sha256;
++ if(digest===undefined)return;
++ const rows=await read(digest);
++ const refuse=cause=>Object.assign(Error("The new graph could not be read back and was not published; the current one stays / Der neue Graph ließ sich nicht zurücklesen und wurde nicht veröffentlicht; der bisherige bleibt aktuell",{cause}),{code:"GENERATION_UNREADABLE"});
++ if(rows===undefined||sha256(rows)!==digest)throw refuse();
++ try{await reader?.({document,manifest,rows,signal});}catch(cause){signal?.throwIfAborted();throw refuse(cause);}
++}
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/🏃️world/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/🏃️world/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/🏃️world/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/🏃️world/🟦️.ts
+@@ -8,7 +8,7 @@
+ import {createEdgeReadsRecorderV1,type EdgeReadsV1} from "../../🧵️edge-reads/🟨️.mjs";
+ import {environmentDigestV1,environmentPartsV1} from "../../🌍️environment/🟨️.mjs";
+ import {edgeConsumersOfPartV1,previousEnvironmentOwnersV1} from "../../../🟦️.ts";
+-import {canonicalJsonV1,createFileLeasePortV1,createFrontierV1,createGenerationStoreV1,diffFrontiersV1,type FrontierV1,type GenerationComputeResultV1,type GenerationComputeSpecV1,type GenerationMembershipV1,type GenerationRowV1,type GenerationStoreV1} from "../../🟨️.mjs";
++import {canonicalJsonV1,createFileLeasePortV1,createFrontierV1,createGenerationStoreV1,diffFrontiersV1,type FrontierV1,type GenerationAssemblyWriterV1,type GenerationComputeResultV1,type GenerationComputeSpecV1,type GenerationMembershipV1,type GenerationRowV1,type GenerationStoreV1} from "../../🟨️.mjs";
+ 
+ export const IDENTITY=createHash("sha256").update("synthetic-identity-v1").digest("hex");
+ export const IMPLEMENTATION=createHash("sha256").update("synthetic-implementation-v1").digest("hex");
+@@ -143,10 +143,10 @@
+ export interface World{dir:string;store:GenerationStoreV1;log:ReturnType<typeof createLog>;holdsLog:{resource:string;heldMs:number;waitedMs:number;endedAt:number}[];refresh:(options?:{policy?:"fresh"|"current";only?:string[];signal?:AbortSignal;progress?:(event:unknown)=>void;bypassBuilder?:boolean;published?:(generation:number,info:{done:number;total:number;phases?:Record<string,number>})=>unknown;wave?:(info:{generation:number;done:number;total:number})=>unknown})=>ReturnType<GenerationStoreV1["refresh"]>;refreshClosure:(roots:string[],options?:{policy?:"fresh"|"current";signal?:AbortSignal;progress?:(event:unknown)=>void})=>ReturnType<GenerationStoreV1["refreshClosure"]>;graph:(current:Awaited<ReturnType<GenerationStoreV1["refresh"]>>["current"],names?:string[])=>Promise<unknown>}
+ const createLog=()=>[] as Parameters<typeof createCompute>[1];
+ 
+-export function createWorld(dir:string,options:{store?:string;identity?:string;lease?:boolean;holdsWrap?:(holds:ReturnType<typeof createHolds>)=>ReturnType<typeof createHolds>;computeWrap?:(compute:ReturnType<typeof createCompute>)=>ReturnType<typeof createCompute>;sharedHoldsLog?:World["holdsLog"];sharedLog?:World["log"];now?:()=>number;ownerDelayMs?:number;stepped?:(step:string)=>unknown}={}):World{
++export function createWorld(dir:string,options:{store?:string;identity?:string;lease?:boolean;holdsWrap?:(holds:ReturnType<typeof createHolds>)=>ReturnType<typeof createHolds>;computeWrap?:(compute:ReturnType<typeof createCompute>)=>ReturnType<typeof createCompute>;sharedHoldsLog?:World["holdsLog"];sharedLog?:World["log"];now?:()=>number;ownerDelayMs?:number;stepped?:(step:string)=>unknown;assemblyAuthority?:GenerationAssemblyWriterV1}={}):World{
+  const log=options.sharedLog??createLog(),holdsLog:World["holdsLog"]=options.sharedHoldsLog??[],root=options.store??join(dir,".gen"),holds=options.holdsWrap?options.holdsWrap(createHolds(dir)):createHolds(dir),identity=options.identity??IDENTITY;
+  const lease=options.lease===false?undefined:createFileLeasePortV1(join(dir,".leases"),{onHold:row=>holdsLog.push({...row,endedAt:Date.now()})});
+- const store=createGenerationStoreV1({root,lease,holds,resources:{facts:"repository-graph-facts:synthetic",builder:"repository-graph-build:synthetic"},...(options.now?{now:options.now}:{}),...(options.stepped?{stepped:options.stepped as never}:{})});
++ const store=createGenerationStoreV1({root,lease,holds,resources:{facts:"repository-graph-facts:synthetic",builder:"repository-graph-build:synthetic"},...(options.now?{now:options.now}:{}),...(options.stepped?{stepped:options.stepped as never}:{}),...(options.assemblyAuthority?{assemblyAuthority:options.assemblyAuthority}:{})});
+  const compute=options.computeWrap?options.computeWrap(createCompute(dir,log,options.ownerDelayMs)):createCompute(dir,log,options.ownerDelayMs),membership=createMembership(dir);
+  return{
+   dir,store,log,holdsLog,
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/👓️read-back/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/👓️read-back/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🕸️graph/🕰️generations/🧪️tests/👓️read-back/🟦️.ts
+@@ -0,0 +1,28 @@
++/** 👓️ Contract: a generation that its reader refuses never becomes the current one; the same steps hold for the native producer. */
++import {expect,test} from "bun:test";
++import {mkdtempSync,readFileSync,realpathSync,rmSync} from "node:fs";
++import {writeFile} from "node:fs/promises";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {GENERATION_POLICY_V1} from "../../🟨️.mjs";
++import {createWorld,ringFiles,seed} from "../🏃️world/🟦️.ts";
++import cases from "../../../🏭️native-producer/🧪️tests/read-back.json";
++
++test("only a generation that reads back replaces the current one",async()=>{
++ const dir=mkdtempSync(join(realpathSync(tmpdir()),"graph-read-back-"));
++ try{
++  await seed(dir,ringFiles(3));
++  let mode="reads",calls=0;
++  const pointer=()=>{try{return readFileSync(join(dir,".gen",GENERATION_POLICY_V1.pointer),"utf8");}catch{return undefined;}};
++  const world=()=>createWorld(dir,{assemblyAuthority:{namedInputs:{},references:()=>[],registry:()=>({registry:"a".repeat(64),registrySource:"b".repeat(64)}),expand:async projects=>projects,
++   batches:async(entries,expand,consume)=>{for await(const [name,project] of entries)consume(await expand({[name]:project}));return undefined;},
++   readBack:async written=>{calls++;expect(written.rows.length).toBe(written.manifest.assembly.bytes);if(mode==="refuses")throw Error("refused");}}});
++  for(const [at,step] of cases.steps.filter(step=>step.reader!=="absent").entries()){
++   mode=step.reader;await writeFile(join(dir,"pkg/p1/src/index.ts"),`import "@syn/p2";\nexport const step=${step.implementation};\n`);
++   const before=pointer(),seen=calls,outcome=await world().refresh().then(()=>undefined,error=>error);
++   expect(calls,`step ${at}`).toBeGreaterThan(seen);
++   expect(pointer()!==before,`step ${at}`).toBe(step.replaces);
++   if(step.replaces)expect(outcome).toBeUndefined();else expect(outcome.code).toBe("GENERATION_UNREADABLE");
++  }
++ }finally{rmSync(dir,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🏃️script-runtime/native_graph.rs
+@@ -69,7 +69,7 @@
+             return Err(refuse(language, "identityFailed", &detail));
+         }
+     };
+-    let options = Options { threads, language: language.to_owned(), identity: Some(inputs.0), implementation: Some(inputs.1), registry_source: Some(inputs.2), pace: pace(), ..Options::default() };
++    let options = Options { threads, language: language.to_owned(), identity: Some(inputs.0), implementation: Some(inputs.1), registry_source: Some(inputs.2), pace: pace(), read_back: Some(semio_framework_repo_library_build_graph::projection::current::read_back), ..Options::default() };
+     let prepared = match prepare(root, &options, cancelled, &say) {
+         Ok(prepared) => prepared,
+         Err(Error::Cancelled) => return Err(130),
+@@ -171,7 +171,7 @@
+             .unwrap_or_else(|error| panic!("{}: {error:?} {:?}", checkout.display(), public_catalogue::take_unsupported_reason()));
+         let seal = |implementation: &str| {
+             let options = Options { threads: 1, output: Some(budget.join("g/native")), identity: Some(identity.clone()),
+-                implementation: Some(implementation.to_owned()), registry_source: Some(registry_source.clone()), ..Options::default() };
++                implementation: Some(implementation.to_owned()), registry_source: Some(registry_source.clone()), read_back: Some(semio_framework_repo_library_build_graph::projection::current::read_back), ..Options::default() };
+             let prepared = prepare(&tree, &options, &|| false, &|_| {}).unwrap();
+             seal_native(prepared, &tree, &options, &|| false, &|_| {}).unwrap();
+         };
+@@ -199,7 +199,7 @@
+             std::fs::write(path, content.as_str().unwrap()).unwrap();
+         }
+         let (identity, implementation, registry_source) = public_catalogue::producer_identity(checkout, &|| false).unwrap();
+-        let options = Options { threads: 1, identity: Some(identity), implementation: Some(implementation), registry_source: Some(registry_source), ..Options::default() };
++        let options = Options { threads: 1, identity: Some(identity), implementation: Some(implementation), registry_source: Some(registry_source), read_back: Some(semio_framework_repo_library_build_graph::projection::current::read_back), ..Options::default() };
+         let prepared = prepare(&root, &options, &|| false, &|_| {}).unwrap();
+         seal_native(prepared, &root, &options, &|| false, &|_| {}).unwrap();
+         for (path, content) in case["files"].as_object().unwrap() {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🗂️queries/🦀️.rs
+@@ -173,7 +173,17 @@
+                 && !interrupt() && std::time::Instant::now() < deadline.get() {
+                 semio_framework_repo_profile::mark("graph.native-current.retry", Some(&format!("{:?}", projected.as_ref().err())));
+                 projected = attempt(None);
++            }
++        }
++        if matches!(projected, Err(projection::current::HeadError::Corrupt)) && public_catalogue::private_set_aside() && !changed.get() && !interrupt() {
++            semio_framework_repo_profile::mark("graph.native-current.private-unreadable", None);
++            projected = attempt(publication_for());
++            let alone = matches!(projected, Err(projection::current::HeadError::NoLocalGeneration)) && native_query.is_none();
++            if let Some(message) = public_catalogue::private_unreadable(language, alone) {
++                if let Ok(mut output) = WorkerOutput::stderr(interrupt) { let _ = writeln!(output, "{message}"); }
++                if let Some(record) = record.as_mut() { record.copy((message + "\n").as_bytes()); }
+             }
++            if alone { return Some(1); }
+         }
+         if matches!(projected, Err(projection::current::HeadError::Unsupported)) && !changed.get() && !interrupt()
+             && public_catalogue::unsupported_reason_is("stale-for-output") {

@@ -1,0 +1,8 @@
+[
+  {"name":"same decoded core", "write":"exact", "accept":true},
+  {"name":"modified decoded bytes", "write":"changed", "accept":false},
+  {"name":"decoded bytes over the receipt limit", "write":"larger", "accept":false},
+  {"name":"required core absent", "write":"absent", "accept":false},
+  {"name":"extra unrecorded core", "write":"extra", "accept":false},
+  {"name":"unrelated component source", "write":"other-source", "accept":false}
+]

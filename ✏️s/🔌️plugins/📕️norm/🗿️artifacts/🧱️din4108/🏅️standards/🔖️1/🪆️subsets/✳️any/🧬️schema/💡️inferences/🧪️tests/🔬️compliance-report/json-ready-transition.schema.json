@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Funded DIN native JSON ready transition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "unitId",
+    "resultId",
+    "status",
+    "deniedCopyBytes",
+    "before",
+    "after",
+    "closeDenied",
+    "closeAfter"
+  ],
+  "properties": {
+    "unitId": {
+      "type": "string",
+      "const": "part:zones-none"
+    },
+    "resultId": {
+      "type": "string",
+      "const": "din4108-2.summer.none"
+    },
+    "status": {
+      "type": "string",
+      "const": "Fail"
+    },
+    "deniedCopyBytes": {
+      "type": "integer",
+      "const": 0
+    },
+    "before": {
+      "type": "boolean",
+      "const": false
+    },
+    "after": {
+      "type": "boolean",
+      "const": true
+    },
+    "closeDenied": {
+      "type": "boolean",
+      "const": false
+    },
+    "closeAfter": {
+      "type": "boolean",
+      "const": true
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "cases": [
+    {
+      "root": "candidate with spaces",
+      "refusal": null,
+      "runs": [
+        ["chromium", "verify-pages.ts"],
+        ["webkit", "verify-pages.ts"],
+        ["firefox", "verify-pages.ts"],
+        ["chromium", "verify-large-checks.ts"]
+      ]
+    },
+    {
+      "root": "candidate with spaces",
+      "refusal": "webkit",
+      "runs": [
+        ["chromium", "verify-pages.ts"],
+        ["webkit", "verify-pages.ts"]
+      ]
+    }
+  ]
+}

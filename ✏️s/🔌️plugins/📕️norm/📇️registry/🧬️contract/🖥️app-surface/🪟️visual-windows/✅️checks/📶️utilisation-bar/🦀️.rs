@@ -91,24 +91,18 @@ pub fn utilisation_bar_text(status: CheckStatus, utilization: f64) -> String {
     text
 }
 
-/// 📶️ Locale-aware percentage, `64 %` / `64 %` with the decimal comma for German below 10 %.
-pub fn utilisation_percent_text(utilization: f64, locale: Locale) -> String {
-    let text = if utilization.abs() < 0.1 { format!("{:.1}", utilization * 100.0) } else { format!("{:.0}", utilization * 100.0) };
-    format!("{} %", localize_decimal(&text, locale))
+/// 📶️ Percentage and bar of a check; a check that compared nothing has an empty bar.
+pub fn rated_texts(check: &CheckResult, locale: Locale) -> (String, String) {
+    let ratio = check.rated_utilisation();
+    let bar = ratio.map_or_else(|| utilisation_bar_text(CheckStatus::NotApplicable, 0.0), |ratio| utilisation_bar_text(check.status, ratio));
+    (rated_percent_text(ratio, locale), bar)
 }
 
-/// 🔢️ Swaps the decimal point for the German comma.
-pub fn localize_decimal(text: &str, locale: Locale) -> String {
-    match locale {
-        Locale::En => text.to_string(),
-        Locale::De => text.replace('.', ","),
-    }
-}
-
-/// 📶️ Determinate `Progress` node on the `0..=120 %` scale, toned by band, announcing the percentage and status.
-pub fn utilisation_progress_node(status: CheckStatus, utilization: f64, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+/// 📶️ Determinate `Progress` node on the `0..=120 %` scale, toned by band, announcing the percentage and status; without a ratio it stays empty and announces a dash.
+pub fn utilisation_progress_node(status: CheckStatus, ratio: Option<f64>, locale: Locale) -> UiAssemblyResult<BuiltNode> {
+    let utilization = ratio.unwrap_or(0.0);
     let band = UtilisationBand::of(status, utilization);
-    let value_text = format!("{} · {}", utilisation_percent_text(utilization, locale), status_label(status, locale));
+    let value_text = format!("{} · {}", rated_percent_text(ratio, locale), status_label(status, locale));
     ui::progress(utilization.clamp(0.0, UTILISATION_SCALE_MAX), norm_ui_label(value_text)?)
         .total(UTILISATION_SCALE_MAX)
         .tone(band.tone())

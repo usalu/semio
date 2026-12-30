@@ -1,0 +1,108 @@
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:18:06
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/〽️paths/🦀️.rs	2026-12-23 03:18:07
+@@ -450,26 +450,41 @@
+     }))
+ }
+ 
+-/// 🔗️ Appends paths end to end in the given order, reversing where an end meets an end.
+-pub fn chain(paths: Vec<Path>) -> Result<Path, EvalError> {
+-    let mut paths = paths.into_iter();
+-    let mut chain = paths.next().ok_or_else(|| invalid("at least one curve is needed"))?;
+-    for (index, next) in paths.enumerate() {
+-        let touches = |end: Pnt3| end.distance(next.start()) <= JOIN_TOLERANCE || end.distance(next.end()) <= JOIN_TOLERANCE;
+-        if !touches(chain.end()) && index == 0 && touches(chain.start()) {
++/// 🔗️ Chains paths end to end, reversing where an end meets an end. The given order is followed where it connects; else
++/// the chain takes whichever remaining curve meets it, and the answer says that the order changed.
++pub fn chain(paths: Vec<Path>) -> Result<(Path, bool), EvalError> {
++    let mut rest: Vec<(usize, Path)> = paths.into_iter().enumerate().collect();
++    if rest.is_empty() {
++        return Err(invalid("at least one curve is needed"));
++    }
++    let (_, mut chain) = rest.remove(0);
++    let (mut reordered, mut alone) = (false, true);
++    let touches = |end: Pnt3, path: &Path| end.distance(path.start()) <= JOIN_TOLERANCE || end.distance(path.end()) <= JOIN_TOLERANCE;
++    while !rest.is_empty() {
++        let after = rest.iter().position(|(_, next)| touches(chain.end(), next));
++        if alone && after != Some(0) && touches(chain.start(), &rest[0].1) {
+             chain = chain.reversed();
++            alone = false;
++            continue;
+         }
+-        let next = if chain.end().distance(next.start()) <= JOIN_TOLERANCE {
+-            next
+-        } else if chain.end().distance(next.end()) <= JOIN_TOLERANCE {
+-            next.reversed()
++        alone = false;
++        if let Some(index) = after {
++            reordered |= index != 0;
++            let next = rest.remove(index).1;
++            let next = if chain.end().distance(next.start()) <= JOIN_TOLERANCE { next } else { next.reversed() };
++            chain.pieces.extend(next.pieces);
++        } else if let Some(index) = rest.iter().position(|(_, next)| touches(chain.start(), next)) {
++            reordered = true;
++            let next = rest.remove(index).1;
++            let mut joined = if chain.start().distance(next.end()) <= JOIN_TOLERANCE { next } else { next.reversed() };
++            joined.pieces.append(&mut chain.pieces);
++            chain = joined;
+         } else {
+-            return Err(invalid(format!("curve {} does not meet the end of the chain before it", index + 1)));
+-        };
+-        chain.pieces.extend(next.pieces);
++            return Err(invalid(format!("curve {} does not meet the chain of the others", rest[0].0 + 1)));
++        }
+     }
+     chain.closed = chain.start().distance(chain.end()) <= JOIN_TOLERANCE;
+-    Ok(chain)
++    Ok((chain, reordered))
+ }
+ 
+ /// 🔗️ One wire from curves that meet end to end.
+@@ -487,8 +502,10 @@
+             Ok(())
+         },
+         |paths, kernel, ledger| {
+-            let handle = create_path(kernel, &chain(paths)?)?;
+-            Ok(object([("wire", ledger.publish(kernel, handle)?)]))
++            let (chain, reordered) = chain(paths)?;
++            let notices = reordered.then(|| Notice::new("curve.join.reordered", &[], "The curves were joined in the order in which they meet, not in the given order.", "Die Kurven wurden in der Reihenfolge verbunden, in der sie aneinandertreffen, nicht in der angegebenen."));
++            let handle = create_path(kernel, &chain)?;
++            Ok(noticed(object([("wire", ledger.publish(kernel, handle)?)]), notices.as_slice()))
+         },
+     ))
+ }
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:18:06
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🔬️unit/✂️original-curve-edits.test.ts	2026-12-23 03:18:07
+@@ -33,3 +33,11 @@
+   close(measured(straight, 0, 0.7), wanted("trim limits a range to the curve", "result"));
+   close(measured(circle, 0.75, 1) + measured(circle, 0, 0.25), wanted("trim runs through the seam of a circle", "result"));
+ });
++
++test("three.js reproduces the length of a chain given out of order", () => {
++  const chain = new CurvePath<Vector3>();
++  chain.add(line([0, 0, 0], [1, 0, 0]));
++  chain.add(line([1, 0, 0], [1, 1, 0]));
++  chain.add(line([1, 1, 0], [2, 1, 0]));
++  close(chain.getLength(), wanted("join orders curves given out of order", "wire"));
++});
+diff -ruN a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json
+--- a/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:18:06
++++ b/✏️s/🔌️plugins/🌊️flow/🧩️extensions/📐️brep/🧪️tests/🧫️fixtures/🧭️modelling/🔣️.json	2026-12-23 03:18:07
+@@ -15,6 +15,7 @@
+     "skewLine": {"operator": "brep.curve.line", "input": {"start": [0, 0, 5], "end": [3, 4, 9]}},
+     "legOne": {"operator": "brep.curve.line", "input": {}},
+     "legTwo": {"operator": "brep.curve.line", "input": {"start": [1, 1, 0], "end": [1, 0, 0]}},
++    "legThree": {"operator": "brep.curve.line", "input": {"start": [1, 1, 0], "end": [2, 1, 0]}},
+     "farLine": {"operator": "brep.curve.line", "input": {"start": [5, 5, 5], "end": [6, 5, 5]}},
+     "plumbLine": {"operator": "brep.curve.line", "input": {"end": [0, 0, 2]}},
+     "floor": {"operator": "brep.surf.plane", "input": {}},
+@@ -98,6 +99,8 @@
+     {"name": "trim runs through the seam of a circle", "operator": "brep.curve.trim", "input": {"curve": {"ref": "circle.curve"}, "start": 0.75, "end": 0.25}, "expect": [{"channel": "result", "length": 3.141592653589793}], "notices": ["curve.trim.wrapped"]},
+     {"name": "trim refuses an empty range", "operator": "brep.curve.trim", "input": {"curve": {"ref": "line.curve"}, "start": 0.5, "end": 0.5}, "refusal": "no length"},
+     {"name": "join two legs given head to head", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 2}]},
++    {"name": "join orders curves given out of order", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "legThree.curve"}, {"ref": "legTwo.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},
++    {"name": "join prepends a curve that meets the start", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legTwo.curve"}, {"ref": "legOne.curve"}, {"ref": "legThree.curve"}]}}, "expect": [{"channel": "wire", "length": 3}], "notices": ["curve.join.reordered"]},
+     {"name": "join of one curve keeps it", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "line.curve"}]}}, "expect": [{"channel": "wire", "length": 10}]},
+     {"name": "join refuses a gap", "operator": "brep.curve.join", "input": {"curves": {"list": [{"ref": "legOne.curve"}, {"ref": "farLine.curve"}]}}, "refusal": "does not meet"},
+     {"name": "join refuses an empty list", "operator": "brep.curve.join", "input": {"curves": {"list": []}}, "refusal": "at least one"},

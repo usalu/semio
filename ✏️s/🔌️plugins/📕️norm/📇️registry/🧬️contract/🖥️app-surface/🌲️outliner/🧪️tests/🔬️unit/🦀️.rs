@@ -1,5 +1,6 @@
 use crate::*;
 use semio_framework_value::DslValue;
+use semio_plugin::{TreeWindowRequest, ViewModel};
 
 fn entity(id: &str, name: Option<&str>) -> DslValue {
     let mut entries = vec![("id".to_string(), DslValue::String(id.into()))];
@@ -227,4 +228,29 @@ fn the_artifact_tree_windows_an_oversized_collection_and_stamps_its_total() {
 
 fn admitted_list_meta(_: &str) -> Option<FieldSpec> {
     Some(FieldSpec { can_insert: true, can_remove: true, ..FieldSpec::EMPTY })
+}
+
+#[test]
+fn a_list_has_one_heading_with_its_count_and_the_path_the_host_asks_for() {
+    let _arena = semio_ui_contract_values::testkit::UiArenaFixture::new();
+    let items = vec![entity("b1", None), entity("b2", None), entity("b3", None)];
+    let report = CheckReport::default();
+    let state = OutlinerState { filter_action: Some("setOutlinerFilter"), ..Default::default() };
+    let key = inputs_section_id("members");
+    let view = ViewModel { tree_windows: vec![TreeWindowRequest { body_key: "body".into(), node_key: key.clone(), open: Some(true), offset: 1, rows: 2 }], ..ViewModel::new(Locale::En, semio_ui_locale::Terminology::Native) };
+    for (locale, add) in [(Locale::En, "Add item"), (Locale::De, "Eintrag hinzufügen")] {
+        let windows = TreeWindows::for_body(&view, "body");
+        let context = OutlinerContext { report: &report, locale, controller_id: "norm.mock", windows: &windows, state: &state };
+        let node = render_collection(&context, "members", "Members", &items, false, Some(admitted_list_meta), |row| tree_item_desc(format!("body.{}", row.id), norm_ui_label("x").expect("label"), None)).expect("collection");
+        assert_eq!(node.key.as_str(), key, "the group is the window the host addresses");
+        let json = project(node);
+        assert!(!json.contains("\"Members\""), "no second heading without the count: {json}");
+        assert!(json.contains("Members (3)") && json.contains("setOutlinerFilter"), "{json}");
+        assert!(json.contains("body.b2") && json.contains("body.b3") && !json.contains("body.b1") && !json.contains(add), "the requested rows only: {json}");
+    }
+    let windows = TreeWindows::unhosted();
+    let context = OutlinerContext { report: &report, locale: Locale::En, controller_id: "norm.mock", windows: &windows, state: &state };
+    let node = render_collection(&context, "members", "Members", &items, true, Some(admitted_list_meta), |row| tree_item_desc(format!("body.{}", row.id), norm_ui_label("x").expect("label"), None)).expect("collection");
+    assert_eq!(node.children.len(), 5, "the filter input, three rows and the add action, no list node between");
+    project(node);
 }

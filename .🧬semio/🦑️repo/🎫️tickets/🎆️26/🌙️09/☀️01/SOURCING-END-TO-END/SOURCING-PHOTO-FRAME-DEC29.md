@@ -1,0 +1,5 @@
+# Sourcing photo framing and viewport reporting
+
+The active Sourcing photo producer emits a finite positive `frameAspect` with its preserved camera. The React scene parser keeps that ratio across viewport updates and supplies it to the mounted projection rig, which applies the authored framing to the viewport aspect. Orthographic and curved paths retain their existing handling for perspective sampling. The camera-report tests now exercise the mounted nested window-camera payload and optional viewport dimensions. The old generic subject-report methods have no active caller. Saving the current view into a selected photo still needs its separate trusted control and input lane.
+
+The original frame fixture reproduced an absent parsed aspect. Its current projected ray is checked against Three.js in both wide and narrow viewports. The mounted camera and World3d component suite passed 95 tests, including scope-specific Escape cases. Real browser and GPU proof on a new Pages build remain pending.

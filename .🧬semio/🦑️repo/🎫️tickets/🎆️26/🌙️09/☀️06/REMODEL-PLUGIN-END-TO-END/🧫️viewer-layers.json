@@ -1,0 +1,11 @@
+{
+  "base": {"mesh": true, "dense": true, "sparse": true, "cameras": true, "photos": true, "gcps": true, "display": "textured", "selectedCamera": "cam-2", "viewing": false, "pointColours": "photo", "framePicture": "photo", "depthView": 0, "matchPair": 0, "matchNumber": 0},
+  "cases": [
+    {"cameras": true, "photos": true, "valid": true},
+    {"cameras": true, "photos": false, "valid": true},
+    {"cameras": false, "photos": true, "valid": true},
+    {"cameras": false, "photos": false, "valid": true},
+    {"cameras": false, "photos": null, "valid": false},
+    {"cameras": true, "valid": false}
+  ]
+}

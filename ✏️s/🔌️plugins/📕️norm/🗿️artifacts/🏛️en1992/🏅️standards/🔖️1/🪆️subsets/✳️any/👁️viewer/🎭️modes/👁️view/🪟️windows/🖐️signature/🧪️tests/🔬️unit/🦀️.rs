@@ -6,11 +6,12 @@ use semio_s_plugin_norm_compliance::{AnnexChoice, CheckReport};
 use semio_ui_locale::{Locale, Terminology};
 
 fn shown(window: &Signature, locale: Locale) -> String {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let document = En1992Snapshot::example(AnnexChoice::De);
     let mut report = CheckReport::default();
     document.members.iter().for_each(|member| report.extend(evaluate_member(&document, member)));
     let view = ViewModel::new(locale, Terminology::Native);
-    format!("{:?}", render(window, &document, &report, None, &TreeWindows::for_body(&view, window.body_key), locale).expect("the window renders"))
+    semio_plugin::artifact_app_laws::project_and_retire_fixture_tree(semio_plugin::built_to_component_tree(render(window, &document, &report, None, &TreeWindows::for_body(&view, window.body_key), locale).expect("the window renders"))).expect("the window projects")
 }
 
 #[test]

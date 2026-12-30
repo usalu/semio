@@ -1,0 +1,711 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🌱️birth/🧾️claim/🟦️.ts
+@@ -49,7 +49,7 @@
+ /** 📸️ Captures DATA only while the original recovered creator callback holds its writer. */
+ export async function captureRecoveredNativeCreatorClaimWitnessV1(claim:NativeCreatorClaimV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeCreatorClaimRequestV1):Promise<RecoveredNativeCreatorClaimWitnessV1>{const scope=scopes.get(claim);if(!scope||!recovered.has(claim)||scope.enrollment!==enrollment||scope.originalRequest!==request||!scope.record.directory||!scope.record.root)throw Error("Live recovered creator callback required");const check=()=>{if(!recovered.has(claim))throw Error("Recovered creator callback ended");scope.check();};check();const captured=await read(scope.path,check);if(captured.stamp!==scope.finalStamp||!captured.bytes.equals(Buffer.from(scope.originalText())))throw Error("Recovered creator sidecar changed");const records=readNativeCreatorClaimRecordsV1(new TextDecoder("utf-8",{fatal:true}).decode(captured.bytes),request),record=records.at(-1)!;if(!record.directory||!record.root||!same(record,scope.record))throw Error("Exact recovered creator records required");check();return readWitness({version:1,request:readRequest(request),sidecarSha256:createHash("sha256").update(captured.bytes).digest("hex"),parent:record.parent,directory:record.directory,root:record.root});}
+ /** 🔎️ Rechecks evidence without unlinking or authorizing any cleanup operation. */
+-export async function verifyRecoveredNativeCreatorClaimWitnessV1(request:NativeCreatorClaimRequestV1,witness:RecoveredNativeCreatorClaimWitnessV1,quarantineDirectory:string,intentDirectoryIdentity:Identity,location:"original"|"present"|"absent",check:()=>void):Promise<void>{if(typeof check!=="function"||location!=="original"&&location!=="present"&&location!=="absent")throw Error("Explicit creator witness observation required");const expected=readWitness(witness),capturedRequest=readRequest(request),directory=requireMaterializedPathV1(capturedRequest.directory),quarantine=requireMaterializedPathV1(quarantineDirectory),parent=dirname(directory);if(dirname(quarantine)!==parent||quarantine===directory||!same(expected.request,capturedRequest)||!same(expected.directory,witnessData(intentDirectoryIdentity)))throw Error("Exact creator witness intent required");check();if(!stable(await identity(parent,check),expected.parent))throw Error("Recovered creator parent changed");const path=join(parent,protocol.filename+capturedRequest.allocation+protocol.suffix),captured=await read(path,check);if(createHash("sha256").update(captured.bytes).digest("hex")!==expected.sidecarSha256)throw Error("Recovered creator sidecar digest changed");const record=readNativeCreatorClaimRecordsV1(new TextDecoder("utf-8",{fatal:true}).decode(captured.bytes),capturedRequest).at(-1)!;if(!same(record.parent,expected.parent)||!same(record.directory,expected.directory)||!same(record.root,expected.root))throw Error("Recovered creator identities changed");if(location==="original"){await absent(quarantine,check);if(!stable(await identity(directory,check),expected.directory))throw Error("Recovered creator directory identity changed");}else{await absent(directory,check);if(location==="present"){if(!stable(await identity(quarantine,check),expected.directory))throw Error("Recovered creator quarantine identity changed");}else await absent(quarantine,check);}check();}
++export async function verifyRecoveredNativeCreatorClaimWitnessV1(request:NativeCreatorClaimRequestV1,witness:RecoveredNativeCreatorClaimWitnessV1,quarantineDirectory:string,intentDirectoryIdentity:Identity,location:"original"|"present"|"absent",check:()=>void):Promise<void>{if(typeof check!=="function"||location!=="original"&&location!=="present"&&location!=="absent")throw Error("Explicit creator witness observation required");const expected=readWitness(witness),capturedRequest=readRequest(request),directory=requireMaterializedPathV1(capturedRequest.directory),quarantine=requireMaterializedPathV1(quarantineDirectory),parent=dirname(directory);if(dirname(quarantine)!==parent||quarantine===directory||!same(expected.request,capturedRequest)||!stable(expected.directory,witnessData(intentDirectoryIdentity) as Identity))throw Error("Exact creator witness intent required");check();if(!stable(await identity(parent,check),expected.parent))throw Error("Recovered creator parent changed");const path=join(parent,protocol.filename+capturedRequest.allocation+protocol.suffix),captured=await read(path,check);if(createHash("sha256").update(captured.bytes).digest("hex")!==expected.sidecarSha256)throw Error("Recovered creator sidecar digest changed");const record=readNativeCreatorClaimRecordsV1(new TextDecoder("utf-8",{fatal:true}).decode(captured.bytes),capturedRequest).at(-1)!;if(!same(record.parent,expected.parent)||!same(record.directory,expected.directory)||!same(record.root,expected.root))throw Error("Recovered creator identities changed");if(location==="original"){await absent(quarantine,check);if(!stable(await identity(directory,check),expected.directory))throw Error("Recovered creator directory identity changed");}else{await absent(directory,check);if(location==="present"){if(!stable(await identity(quarantine,check),expected.directory))throw Error("Recovered creator quarantine identity changed");}else await absent(quarantine,check);}check();}
+ 
+ /** ♻️ Recovers only the exact original sidecar beneath the existing private backend terminal writer. */
+ export async function withRecoveredNativeCreatorClaimV1(input:Readonly<{owner:NativeImageMaintenanceCustodyV1;cleanup:NativeStorageCleanupV1;enrollment:AcceptedPhysicalCleanupV1;request:NativeCreatorClaimRequestV1;leaseDirectory:string;underlying:Identity}>,body:(claim:NativeCreatorClaimV1)=>Promise<void>):Promise<"retired"|"superseded">{const owner=input.owner,cleanup=input.cleanup,enrollment=input.enrollment,request=input.request,leaseDirectory=requireMaterializedPathV1(input.leaseDirectory),underlying=Object.freeze({...input.underlying}),directory=request.directory,parent=dirname(directory),root=join(directory,"m"),path=join(parent,protocol.filename+request.allocation+protocol.suffix),backend=nativeRetirementBackendV1();requireNativeStorageChildCleanupV1(cleanup,enrollment,request);if(owner.kind!=="kernel-ex")throw Error("Actual recovered claim kernel EX required");const check=()=>{backend.requireRecoveredClaim(owner,cleanup,enrollment,request);requireArtifactDescriptorClosureV1();requireResourceLeaseWriterProofV1(owner.proof,{directory:leaseDirectory,resource:"native-fixed-image:"+directory,path:resourceLeasePathV1(leaseDirectory,"native-fixed-image:"+directory)},owner.control);};check();const captured=await read(path,check),text=new TextDecoder("utf-8",{fatal:true}).decode(captured.bytes),records=readNativeCreatorClaimRecordsV1(text,request),record=records.at(-1);if(!record?.directory||!record.root||!stable(await identity(parent,check),record.parent)||!stable(await identity(directory,check),record.directory)||!stable(underlying,record.root)){const verdict=await nativeCreatorClaimVerdictV1(request);if(verdict.verdict!=="superseded")throw Error("Original recovered creator identities required");await quarantineSupersededNativeCreatorClaimV1({request,verdict,authorize:check});return"superseded";}const claim=Object.freeze({})as NativeCreatorClaimV1,scope:Scope={originalRequest:request,enrollment,creatorControl:owner.control,proof:owner.proof,leaseDirectory,completed:true,retired:false,finalStamp:captured.stamp,originalText:()=>text,request:readRequest(request),record,path,root,live:false,accepting:false,pending:new Set(),failures:[],check,verify:async()=>{throw Error("Recovered terminal claim cannot enter creator replay");},append:async()=>{throw Error("Recovered terminal claim cannot append creation records");}};scopes.set(claim,scope);recovered.add(claim);try{await body(claim);}finally{recovered.delete(claim);}const removed=()=>{check();backend.requireRecoveredClaim(owner,cleanup,enrollment,request,claim,true);};removed();if(!stable(await identity(parent,removed),record.parent))throw Error("Recovered creator parent changed");const final=await read(path,removed);if(final.stamp!==captured.stamp||!final.bytes.equals(captured.bytes))throw Error("Original recovered sidecar changed");removed();await unlink(path);removed();await syncNativeCleanupDirectoryV1(parent,parent,removed);removed();scope.retired=true;return"retired";}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🟦️.ts
+@@ -6,13 +6,13 @@
+ import{withNativeStorageSelectionAtV1,nativeStorageMappedV1}from"../../🔌️backends/📋️contract/🟦️.ts";
+ let fundedRetirementProtocolV1:typeof import("./🪦️funded-retirement/🔣️schema.json")["definitions"]["Protocol"]["const"];
+ let requirePersistentFundedRetirementSettledV1:typeof import("./🪦️funded-retirement/🟦️.ts")["requirePersistentFundedRetirementSettledV1"],capturePersistentFundedRetirementRosterV1:typeof import("./🪦️funded-retirement/🟦️.ts")["capturePersistentFundedRetirementRosterV1"],classifyPersistentFundedRetirementRosterV1:typeof import("./🪦️funded-retirement/🟦️.ts")["classifyPersistentFundedRetirementRosterV1"],requirePersistentFundedRetirementProjectedPathsV1:typeof import("./🪦️funded-retirement/🟦️.ts")["requirePersistentFundedRetirementProjectedPathsV1"];
+-let readFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["readFundedRetirementIntentV1"],publishFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["publishFundedRetirementIntentV1"],markFundedRetirementIntentAbsentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["markFundedRetirementIntentAbsentV1"],finishFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["finishFundedRetirementIntentV1"];
++let readFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["readFundedRetirementIntentV1"],publishFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["publishFundedRetirementIntentV1"],markFundedRetirementIntentAbsentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["markFundedRetirementIntentAbsentV1"],finishFundedRetirementIntentV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["finishFundedRetirementIntentV1"],discardSupersededFundedRetirementV1:typeof import("./🪦️funded-retirement/📓️intent/🟦️.ts")["discardSupersededFundedRetirementV1"];
+ let readNativeStorageChildRetirementAllocationV1:typeof import("../../🟦️.ts")["readNativeStorageChildRetirementAllocationV1"],requireNativeStorageSettledChildRetirementV1:typeof import("../../🟦️.ts")["requireNativeStorageSettledChildRetirementV1"];
+ let captureRecoveredNativeCreatorClaimWitnessV1:typeof import("../../🌱️birth/🧾️claim/🟦️.ts")["captureRecoveredNativeCreatorClaimWitnessV1"],verifyRecoveredNativeCreatorClaimWitnessV1:typeof import("../../🌱️birth/🧾️claim/🟦️.ts")["verifyRecoveredNativeCreatorClaimWitnessV1"];
+ let fundedRetirementLoadingV1:Promise<void>|undefined;
+ /** 🪦️ Loads the original funded owner before any persistent open or retirement effect. */
+ async function loadFundedRetirementV1():Promise<void>{
+- if(!fundedRetirementLoadingV1)fundedRetirementLoadingV1=(async()=>{const [owner,intent,schema,storage,claim]=await Promise.all([import("./🪦️funded-retirement/🟦️.ts"),import("./🪦️funded-retirement/📓️intent/🟦️.ts"),import("./🪦️funded-retirement/🔣️schema.json",{with:{type:"json"}}),import("../../🟦️.ts"),import("../../🌱️birth/🧾️claim/🟦️.ts")]);for(const [module,names] of [[owner,["requirePersistentFundedRetirementSettledV1","capturePersistentFundedRetirementRosterV1","classifyPersistentFundedRetirementRosterV1","requirePersistentFundedRetirementProjectedPathsV1"]],[intent,["readFundedRetirementIntentV1","publishFundedRetirementIntentV1","markFundedRetirementIntentAbsentV1","finishFundedRetirementIntentV1"]],[storage,["readNativeStorageChildRetirementAllocationV1","requireNativeStorageSettledChildRetirementV1"]],[claim,["captureRecoveredNativeCreatorClaimWitnessV1","verifyRecoveredNativeCreatorClaimWitnessV1"]]] as const)for(const name of names)if(typeof (module as Readonly<Record<string,unknown>>)[name]!=="function")throw Error("Original funded retirement owner incomplete");const protocol=schema.default?.definitions?.Protocol?.const;if(!protocol||!["quarantineSuffix","recordSuffix","pendingSuffix"].every(name=>typeof (protocol as Readonly<Record<string,unknown>>)[name]==="string"&&String((protocol as Readonly<Record<string,unknown>>)[name]).length>0))throw Error("Original funded retirement protocol incomplete");({requirePersistentFundedRetirementSettledV1,capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1}=owner);({readFundedRetirementIntentV1,publishFundedRetirementIntentV1,markFundedRetirementIntentAbsentV1,finishFundedRetirementIntentV1}=intent);({readNativeStorageChildRetirementAllocationV1,requireNativeStorageSettledChildRetirementV1}=storage);({captureRecoveredNativeCreatorClaimWitnessV1,verifyRecoveredNativeCreatorClaimWitnessV1}=claim);fundedRetirementProtocolV1=Object.freeze({...protocol});})().catch(error=>{fundedRetirementLoadingV1=undefined;throw error;});
++ if(!fundedRetirementLoadingV1)fundedRetirementLoadingV1=(async()=>{const [owner,intent,schema,storage,claim]=await Promise.all([import("./🪦️funded-retirement/🟦️.ts"),import("./🪦️funded-retirement/📓️intent/🟦️.ts"),import("./🪦️funded-retirement/🔣️schema.json",{with:{type:"json"}}),import("../../🟦️.ts"),import("../../🌱️birth/🧾️claim/🟦️.ts")]);for(const [module,names] of [[owner,["requirePersistentFundedRetirementSettledV1","capturePersistentFundedRetirementRosterV1","classifyPersistentFundedRetirementRosterV1","requirePersistentFundedRetirementProjectedPathsV1"]],[intent,["readFundedRetirementIntentV1","publishFundedRetirementIntentV1","markFundedRetirementIntentAbsentV1","finishFundedRetirementIntentV1","discardSupersededFundedRetirementV1"]],[storage,["readNativeStorageChildRetirementAllocationV1","requireNativeStorageSettledChildRetirementV1"]],[claim,["captureRecoveredNativeCreatorClaimWitnessV1","verifyRecoveredNativeCreatorClaimWitnessV1"]]] as const)for(const name of names)if(typeof (module as Readonly<Record<string,unknown>>)[name]!=="function")throw Error("Original funded retirement owner incomplete");const protocol=schema.default?.definitions?.Protocol?.const;if(!protocol||!["quarantineSuffix","recordSuffix","pendingSuffix"].every(name=>typeof (protocol as Readonly<Record<string,unknown>>)[name]==="string"&&String((protocol as Readonly<Record<string,unknown>>)[name]).length>0))throw Error("Original funded retirement protocol incomplete");({requirePersistentFundedRetirementSettledV1,capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1}=owner);({readFundedRetirementIntentV1,publishFundedRetirementIntentV1,markFundedRetirementIntentAbsentV1,finishFundedRetirementIntentV1,discardSupersededFundedRetirementV1}=intent);({readNativeStorageChildRetirementAllocationV1,requireNativeStorageSettledChildRetirementV1}=storage);({captureRecoveredNativeCreatorClaimWitnessV1,verifyRecoveredNativeCreatorClaimWitnessV1}=claim);fundedRetirementProtocolV1=Object.freeze({...protocol});})().catch(error=>{fundedRetirementLoadingV1=undefined;throw error;});
+  return fundedRetirementLoadingV1;
+ }
+ import{isNativePersistentStateChildV1}from"../../🌐️platform/🔒️state-child/🟦️.ts";
+@@ -552,7 +552,7 @@
+  return openPersistentNativeImageModeV1(input,mode);
+ }
+ function openPersistentNativeImageModeV1(input:PersistentOptions,existingOnly?:PersistentExistingOpenV1):Promise<NativeImageStorageV1>{const control=input.control;requireIssuedResourceControlRefinementV1(control,control);const options=Object.freeze({...input}),admittedParent=persistentOpenFrames.get(input)??persistentChildContext.getStore(),parent=admittedParent?.options===input?admittedParent:undefined;if(options.preparationControl){if(parent)throw Error("Prepared owner open requires a top-level receiver");return withNativePreparedOpenLifetimeV1(options.control,options.preparationControl,(actual,phase,openLifetime)=>openPersistentNativeImageBodyV1(Object.freeze({...options,control:actual}),options.control,parent,openLifetime,phase));}return withNativeOpenLifetimeV1(options.control,(actual,openLifetime)=>openPersistentNativeImageBodyV1(Object.freeze({...options,control:actual}),options.control,parent,openLifetime,undefined,existingOnly));}
+-async function openPersistentNativeImageBodyV1(input:PersistentOptions,incomingControl:ResourceLeaseControl,parent:PersistentChildScope|undefined,openLifetime:(close:()=>Promise<void>)=>()=>Promise<void>,preparationControl?:ResourceLeaseControl,existingOnly?:PersistentExistingOpenV1,fixedParent?:FixedMountedParentScope,fixedRecovered?:FixedRecoveredParentScope):Promise<NativeImageStorageV1>{await loadFundedRetirementV1();requireArtifactDescriptorClosureV1();const options=Object.freeze({...input}),workControl=preparationControl??options.control;requireNativeImageEnvelopeV1(options);requireIssuedResourceControlRefinementV1(options.control,options.control);if(process.platform!=="darwin")throw Error("macOS persistent Native receiver unavailable on this platform");const directory=requireMaterializedPathV1(options.directory);requireMaterializedPathV1(join(directory,"fixed.dmg"));requireMaterializedPathV1(join(directory,"image.json"));nativeImageRootV1(directory);if(requireMaterializedPathV1(options.leaseDirectory)!==options.leaseDirectory)throw Error("Canonical Native receiver lease directory required");if(directory!==options.directory||persistentReceivers.size>=receiverSchema.definitions.Protocol.const.maximumReceivers)throw Error("Finite canonical Native receiver admission required");if(parent)requirePersistentChildParent(parent);else if(fixedParent)requireFixedFundedMountedParentLifetimeV1(fixedParent.token,fixedParent.control);else if(fixedRecovered)requireFixedRecoveredScopeV1(fixedRecovered);else{const outer=[...persistentReceivers].find(row=>row.image&&row.stage!=="closed"&&options.directory.startsWith(row.image.root+sep));if(outer){const leased=outer.stage==="ready"&&outer.guardOwner!==undefined&&(()=>{try{requireIssuedResourceControlRefinementV1(outer.options.control,options.control);return true;}catch{return false;}})();if(!leased)throw Error("Nested persistent image requires actual parent scope: "+options.directory+" lies inside "+outer.image!.root+" ("+outer.stage+"); the parent must be mounted and leased by the same task / Verschachteltes persistentes Abbild braucht den tatsächlichen Elternbereich: "+options.directory+" liegt in "+outer.image!.root+" ("+outer.stage+"); das Elternabbild muss eingehängt und von derselben Aufgabe belegt sein");}}const receiver:PersistentReceiver={options,openLifetime,incomingControl,role:"mounted",stage:"reserved",parents:persistentParents(directory,existingOnly),observations:0,...(parent?{parent}:{}),...(fixedParent?{fixedParent}:{}),...(fixedRecovered?{fixedRecovered}:{}),...(existingOnly?{existingOnly}:{})};if(fixedParent)fixedParent.receiver=receiver;persistentReceivers.add(receiver);let work:Promise<NativeImageStorageV1>;try{work=withIssuedResourceOperationV1(workControl,async()=>{try{const carried=receiver.parent?.disposable??receiver.fixedParent?.disposable;if(carried){if(!carried.lease||!carried.loan)throw Error("Actual original carried persistent writer required");requireAcceptedPhysicalCleanupDescendantV1(carried.enrollment,options.control);requireIssuedResourceControlRefinementV1(carried.creatorControl,options.control);carried.child=receiver;}else if(existingOnly!=="maintenance"){if(holdsExclusiveInTaskV1({directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,control:options.control,signal:options.control.signal}))throw Error("Native image opened inside its own creation: the same task still holds "+directory+" exclusively and would wait for itself / Native-Abbild innerhalb der eigenen Erzeugung geöffnet: dieselbe Aufgabe hält "+directory+" noch exklusiv und würde auf sich selbst warten");receiver.guard=await persistentGuard(receiver,"shared",options.control,!existingOnly,undefined,false,preparationControl);receiver.guardControl=options.control;requirePersistentFundedRetirementSettledV1(directory);const state=await inspectPersistentReceiver(receiver,workControl);if(state==="mounted"){await applyNativeImageVolumeSilenceV1(nativeImageRootV1(directory),"open",{check:()=>checkResourceLeaseControl(workControl)});receiver.image=createPersistentImage(receiver);receiver.guardOwner=acceptNativeImageBorrowerV1({lease:receiver.guard,leaseDirectory:options.leaseDirectory,resource:"native-fixed-image:"+directory,control:receiver.incomingControl,leaseControl:options.control});receiver.stage="ready";await receiver.image.recheck(workControl);return receiver.image;}if(existingOnly==="mounted"||existingOnly==="remounting"&&state==="absent")throw refuseNativeExistingImageNotMountedV1(directory,state);if(existingOnly==="remounting")sayNativeBuildV1("storage.existing-native-image-remounting",{directory});receiver.guard.release();receiver.guard=undefined;}const prepare=async(cleanup:AcceptedPhysicalCleanupV1,body:ResourceLeaseControl,creatorControl:ResourceLeaseControl):Promise<NativeImageStorageV1>=>{let owner:NativeImageCleanupOwnerV1|undefined,settled=false;let ownedMapping:NativeStorageMappingWriterV1|undefined;const releaseMapping=async()=>{if(ownedMapping){await releaseNativeStorageMappingWriterV1(ownedMapping);if(receiver.parent?.mapping!==ownedMapping)throw Error("Original preparation mapping owner changed");receiver.parent.mapping=undefined;ownedMapping=undefined;}};const attempt:PersistentPreparationAttempt={ordinarySettled:false,creatorControl,receiver,enrollment:cleanup,body,failed:false,primary:undefined,failures:[]},retain=(error:unknown)=>{if(!attempt.failed){attempt.failed=true;attempt.primary=error;}if(!attempt.failures.some(value=>Object.is(value,error)))attempt.failures.push(error);};receiver.preparation=attempt;attempt.ordinary=(async()=>{try{receiver.guard=carried?carried.lease:await persistentGuard(receiver,"exclusive",body,!existingOnly);if(!receiver.guard)throw Error("Actual carried persistent writer required");receiver.guardControl=creatorControl;receiver.stage="writer";attempt.loan=carried?carried.loan:acceptResourceLeaseCleanupV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl,body,cleanup);requireResourceLeaseWriterProofV1(captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl),{directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,path:resourceLeasePathV1(options.leaseDirectory,"native-fixed-image:"+directory)},creatorControl);requirePersistentFundedRetirementSettledV1(directory);if(receiver.parent&&!receiver.parent.disposable?.mapping){const parent=receiver.parent;requirePersistentChildParent(parent);if(parent.mapping)throw Error("One original parent activation mapping owner required");ownedMapping=await acquireNativeStorageMappingWriterV1({root:parent.receiver.image!.root,identity:JSON.stringify([parent.facts.backing.dev,parent.facts.backing.ino,parent.facts.backing.size,parent.facts.root.dev]),leaseDirectory:options.leaseDirectory,control:body},cleanup);parent.mapping=ownedMapping;}const writer=captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl);const current=await inspectPersistentReceiver(receiver,body,false,{proof:writer,control:creatorControl});if(existingOnly&&current==="absent")throw refuseNativeExistingImageNotMountedV1(directory,current);const terminal=receiver.parent?.disposable??receiver.fixedParent?.disposable;if(carried?.stage&&current!=="absent")throw Error("Fresh funded staged creator required before activation");if(terminal){if(current!=="absent")throw Error("Fresh disposable Native creator required before effects");if(terminal!==carried||!terminal.loan)throw Error("Exact original persistent cleanup loan required");terminal.child=receiver;}if(current==="mounted"){await applyNativeImageVolumeSilenceV1(nativeImageRootV1(directory),"attach",{check:()=>checkResourceLeaseControl(body)});receiver.image=createPersistentImage(receiver);receiver.stage="acknowledged";}else{receiver.role=current==="absent"?"fresh":"inactive";owner=acceptOwner({...options,bodyControl:body,creatorControl,cleanup,proof:carried?.proof??captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl)},current==="inactive",receiver.existingBinding);attempt.owner=owner;const scope=scopeOf(owner);receiver.creator=scope;scope.parent=receiver.parent;scope.fixedParent=receiver.fixedParent;scope.persistent??={existing:false,initiallyInactive:false};if(current==="inactive")scope.persistent.initiallyInactive=true;else await captureNativeImageBodyCommandV1(owner,"create");if(carried?.stage&&!scope.staged)throw Error("Captured funded stage required before activation");await captureNativeImageBodyCommandV1(owner,"activate");await captureNativeImageBodyCommandV1(owner,"inspect");await verifyPersistentFundedMountedV1(scope,carried,creatorControl);await closeNativeImageBodyOperationsV1(owner);if(current==="absent")writePersistentReceipt(scope);if(await inspectPersistentReceiver(receiver,body)!=="mounted")throw Error("Actual persistent Native receiver mapping required");receiver.image=createPersistentImage(receiver);acknowledgePersistentReceiver(receiver,scope);}}catch(error){retain(error);}})();await attempt.ordinary;if(owner)try{await closeNativeImageBodyOperationsV1(owner);}catch(error){retain(error);}if(owner)try{await stopNativeImageBodyV1(owner);}catch(error){retain(error);}attempt.ordinarySettled=true;if(!attempt.failed)try{const image=await handoffPersistentPreparationV1(attempt);await releaseMapping();receiver.preparation=undefined;return image;}catch(error){retain(error);}let settlement:Promise<void>|undefined;const settle=()=>settlement??=(async()=>{if(receiver.fixedParent)requireFixedFundedMountedParentCleanupV1(receiver.fixedParent.token,receiver.fixedParent.mounted,cleanup);if(owner){try{const created=owners.get(owner);if(attempt.failed&&receiver.role==="fresh"&&receiver.stage==="acknowledged"&&created?.receiver===receiver){created.receiver=undefined;receiver.stage="writer";}await settleNativeImageCleanupV1(owner);const physical=owners.get(owner);if(carried?.request&&physical?.removed){if(!receiver.parent&&!receiver.fixedParent||receiver.guard!==carried.lease||physical.options.proof!==carried.proof||attempt.loan!==carried.loan)throw Error("Original funded persistent retirement custody required");const check=()=>{checkAcceptedPhysicalCleanupV1(cleanup);if(receiver.parent)requirePersistentChildParent(receiver.parent);else if(receiver.fixedParent)requireFixedFundedMountedParentCleanupV1(receiver.fixedParent.token,receiver.fixedParent.mounted,cleanup);else throw Error("Actual funded parent cleanup required");requireAcceptedPhysicalCleanupWriterProofV1(physical.options.proof,{directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,path:resourceLeasePathV1(options.leaseDirectory,"native-fixed-image:"+directory)},creatorControl,cleanup);};check();if(!physical.claim)throw Error("Original funded persistent claim retained");await retireNativeCreatorClaimV1(physical.claim,owner as unknown as import("../../🟦️.ts").NativeStorageFailedBirthRetirementV1,cleanup);attempt.claimRetired=true;await syncNativeSiblingParentDirectoryV1(directory,check);check();attempt.metadataSynced=true;}settled=true;if(receiver.role==="fresh"&&physical?.removed&&!existsSync(directory))receiver.freshRemoved=true;}catch(error){retain(error);}}else if(carried&&existsSync(directory)){retain(Error("Unknown failed persistent creator directory retained"));}else settled=true;if(receiver.stage!=="acknowledged"&&settled){try{receiver.guard?.release();receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}catch(error){recordPersistentReleaseFailure(attempt.primary,error);retain(error);receiver.stage="unresolved";}}else receiver.stage="unresolved";if(receiver.stage!=="closed"||receiver.guard)throw attempt.failures.length>1?attempt.failures[attempt.failures.length-1]:Error("Actual persistent preparation settlement retained");await releaseMapping();if(carried?.request&&owner&&attempt.claimRetired&&attempt.metadataSynced&&owners.get(owner)?.removed){attempt.retiredOwner=owner;carried.retirement=owner as unknown as import("../../🟦️.ts").NativeStorageFailedBirthRetirementV1;}})();if(carried){carried.settle=settle;receiver.stage="unresolved";}else{try{await beginAcceptedPhysicalCleanupV1(cleanup);}catch(error){retain(error);}try{await settle();}catch(error){retain(error);}}throw attempt.primary;};return await(carried?prepare(carried.enrollment,options.control,carried.creatorControl):withAcceptedPhysicalCleanupV1(workControl,{version:1,kind:"native-image",resource:"native-fixed-image:"+directory,reserveMilliseconds:10000},(cleanup,body)=>prepare(cleanup,body,body)));}catch(error){if((receiver.stage==="shared"||receiver.stage==="ready")&&receiver.guard){await releaseFailedPersistentReader(receiver,error);throw error;}if(receiver.stage==="acknowledged"||receiver.stage==="gap"||receiver.creator&&receiver.stage!=="closed")receiver.stage="unresolved";else if(receiver.stage!=="unresolved"){try{receiver.guard?.release();receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}catch(releaseError){receiver.stage="unresolved";recordPersistentReleaseFailure(error,releaseError);throw error;}}throw error;}});}catch(error){persistentReceivers.delete(receiver);throw error;}receiver.opening=work;work.catch(()=>{});return work;}
++async function openPersistentNativeImageBodyV1(input:PersistentOptions,incomingControl:ResourceLeaseControl,parent:PersistentChildScope|undefined,openLifetime:(close:()=>Promise<void>)=>()=>Promise<void>,preparationControl?:ResourceLeaseControl,existingOnly?:PersistentExistingOpenV1,fixedParent?:FixedMountedParentScope,fixedRecovered?:FixedRecoveredParentScope):Promise<NativeImageStorageV1>{await loadFundedRetirementV1();requireArtifactDescriptorClosureV1();const options=Object.freeze({...input}),workControl=preparationControl??options.control;requireNativeImageEnvelopeV1(options);requireIssuedResourceControlRefinementV1(options.control,options.control);if(process.platform!=="darwin")throw Error("macOS persistent Native receiver unavailable on this platform");const directory=requireMaterializedPathV1(options.directory);requireMaterializedPathV1(join(directory,"fixed.dmg"));requireMaterializedPathV1(join(directory,"image.json"));nativeImageRootV1(directory);if(requireMaterializedPathV1(options.leaseDirectory)!==options.leaseDirectory)throw Error("Canonical Native receiver lease directory required");if(directory!==options.directory||persistentReceivers.size>=receiverSchema.definitions.Protocol.const.maximumReceivers)throw Error("Finite canonical Native receiver admission required");if(parent)requirePersistentChildParent(parent);else if(fixedParent)requireFixedFundedMountedParentLifetimeV1(fixedParent.token,fixedParent.control);else if(fixedRecovered)requireFixedRecoveredScopeV1(fixedRecovered);else{const outer=[...persistentReceivers].find(row=>row.image&&row.stage!=="closed"&&options.directory.startsWith(row.image.root+sep));if(outer){const leased=outer.stage==="ready"&&outer.guardOwner!==undefined&&(()=>{try{requireIssuedResourceControlRefinementV1(outer.options.control,options.control);return true;}catch{return false;}})();if(!leased)throw Error("Nested persistent image requires actual parent scope: "+options.directory+" lies inside "+outer.image!.root+" ("+outer.stage+"); the parent must be mounted and leased by the same task / Verschachteltes persistentes Abbild braucht den tatsächlichen Elternbereich: "+options.directory+" liegt in "+outer.image!.root+" ("+outer.stage+"); das Elternabbild muss eingehängt und von derselben Aufgabe belegt sein");}}const receiver:PersistentReceiver={options,openLifetime,incomingControl,role:"mounted",stage:"reserved",parents:persistentParents(directory,existingOnly),observations:0,...(parent?{parent}:{}),...(fixedParent?{fixedParent}:{}),...(fixedRecovered?{fixedRecovered}:{}),...(existingOnly?{existingOnly}:{})};if(fixedParent)fixedParent.receiver=receiver;persistentReceivers.add(receiver);let work:Promise<NativeImageStorageV1>;try{work=withIssuedResourceOperationV1(workControl,async()=>{try{const carried=receiver.parent?.disposable??receiver.fixedParent?.disposable;if(carried){if(!carried.lease||!carried.loan)throw Error("Actual original carried persistent writer required");requireAcceptedPhysicalCleanupDescendantV1(carried.enrollment,options.control);requireIssuedResourceControlRefinementV1(carried.creatorControl,options.control);carried.child=receiver;}else if(existingOnly!=="maintenance"){if(holdsExclusiveInTaskV1({directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,control:options.control,signal:options.control.signal}))throw Error("Native image opened inside its own creation: the same task still holds "+directory+" exclusively and would wait for itself / Native-Abbild innerhalb der eigenen Erzeugung geöffnet: dieselbe Aufgabe hält "+directory+" noch exklusiv und würde auf sich selbst warten");receiver.guard=await persistentGuard(receiver,"shared",options.control,!existingOnly,undefined,false,preparationControl);receiver.guardControl=options.control;await discardSupersededFundedRetirementV1(directory,()=>checkResourceLeaseControl(options.control));requirePersistentFundedRetirementSettledV1(directory);const state=await inspectPersistentReceiver(receiver,workControl);if(state==="mounted"){await applyNativeImageVolumeSilenceV1(nativeImageRootV1(directory),"open",{check:()=>checkResourceLeaseControl(workControl)});receiver.image=createPersistentImage(receiver);receiver.guardOwner=acceptNativeImageBorrowerV1({lease:receiver.guard,leaseDirectory:options.leaseDirectory,resource:"native-fixed-image:"+directory,control:receiver.incomingControl,leaseControl:options.control});receiver.stage="ready";await receiver.image.recheck(workControl);return receiver.image;}if(existingOnly==="mounted"||existingOnly==="remounting"&&state==="absent")throw refuseNativeExistingImageNotMountedV1(directory,state);if(existingOnly==="remounting")sayNativeBuildV1("storage.existing-native-image-remounting",{directory});receiver.guard.release();receiver.guard=undefined;}const prepare=async(cleanup:AcceptedPhysicalCleanupV1,body:ResourceLeaseControl,creatorControl:ResourceLeaseControl):Promise<NativeImageStorageV1>=>{let owner:NativeImageCleanupOwnerV1|undefined,settled=false;let ownedMapping:NativeStorageMappingWriterV1|undefined;const releaseMapping=async()=>{if(ownedMapping){await releaseNativeStorageMappingWriterV1(ownedMapping);if(receiver.parent?.mapping!==ownedMapping)throw Error("Original preparation mapping owner changed");receiver.parent.mapping=undefined;ownedMapping=undefined;}};const attempt:PersistentPreparationAttempt={ordinarySettled:false,creatorControl,receiver,enrollment:cleanup,body,failed:false,primary:undefined,failures:[]},retain=(error:unknown)=>{if(!attempt.failed){attempt.failed=true;attempt.primary=error;}if(!attempt.failures.some(value=>Object.is(value,error)))attempt.failures.push(error);};receiver.preparation=attempt;attempt.ordinary=(async()=>{try{receiver.guard=carried?carried.lease:await persistentGuard(receiver,"exclusive",body,!existingOnly);if(!receiver.guard)throw Error("Actual carried persistent writer required");receiver.guardControl=creatorControl;receiver.stage="writer";attempt.loan=carried?carried.loan:acceptResourceLeaseCleanupV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl,body,cleanup);requireResourceLeaseWriterProofV1(captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl),{directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,path:resourceLeasePathV1(options.leaseDirectory,"native-fixed-image:"+directory)},creatorControl);await discardSupersededFundedRetirementV1(directory,()=>checkResourceLeaseControl(creatorControl));requirePersistentFundedRetirementSettledV1(directory);if(receiver.parent&&!receiver.parent.disposable?.mapping){const parent=receiver.parent;requirePersistentChildParent(parent);if(parent.mapping)throw Error("One original parent activation mapping owner required");ownedMapping=await acquireNativeStorageMappingWriterV1({root:parent.receiver.image!.root,identity:JSON.stringify([parent.facts.backing.dev,parent.facts.backing.ino,parent.facts.backing.size,parent.facts.root.dev]),leaseDirectory:options.leaseDirectory,control:body},cleanup);parent.mapping=ownedMapping;}const writer=captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl);const current=await inspectPersistentReceiver(receiver,body,false,{proof:writer,control:creatorControl});if(existingOnly&&current==="absent")throw refuseNativeExistingImageNotMountedV1(directory,current);const terminal=receiver.parent?.disposable??receiver.fixedParent?.disposable;if(carried?.stage&&current!=="absent")throw Error("Fresh funded staged creator required before activation");if(terminal){if(current!=="absent")throw Error("Fresh disposable Native creator required before effects");if(terminal!==carried||!terminal.loan)throw Error("Exact original persistent cleanup loan required");terminal.child=receiver;}if(current==="mounted"){await applyNativeImageVolumeSilenceV1(nativeImageRootV1(directory),"attach",{check:()=>checkResourceLeaseControl(body)});receiver.image=createPersistentImage(receiver);receiver.stage="acknowledged";}else{receiver.role=current==="absent"?"fresh":"inactive";owner=acceptOwner({...options,bodyControl:body,creatorControl,cleanup,proof:carried?.proof??captureResourceLeaseWriterProofV1(receiver.guard,options.leaseDirectory,"native-fixed-image:"+directory,creatorControl)},current==="inactive",receiver.existingBinding);attempt.owner=owner;const scope=scopeOf(owner);receiver.creator=scope;scope.parent=receiver.parent;scope.fixedParent=receiver.fixedParent;scope.persistent??={existing:false,initiallyInactive:false};if(current==="inactive")scope.persistent.initiallyInactive=true;else await captureNativeImageBodyCommandV1(owner,"create");if(carried?.stage&&!scope.staged)throw Error("Captured funded stage required before activation");await captureNativeImageBodyCommandV1(owner,"activate");await captureNativeImageBodyCommandV1(owner,"inspect");await verifyPersistentFundedMountedV1(scope,carried,creatorControl);await closeNativeImageBodyOperationsV1(owner);if(current==="absent")writePersistentReceipt(scope);if(await inspectPersistentReceiver(receiver,body)!=="mounted")throw Error("Actual persistent Native receiver mapping required");receiver.image=createPersistentImage(receiver);acknowledgePersistentReceiver(receiver,scope);}}catch(error){retain(error);}})();await attempt.ordinary;if(owner)try{await closeNativeImageBodyOperationsV1(owner);}catch(error){retain(error);}if(owner)try{await stopNativeImageBodyV1(owner);}catch(error){retain(error);}attempt.ordinarySettled=true;if(!attempt.failed)try{const image=await handoffPersistentPreparationV1(attempt);await releaseMapping();receiver.preparation=undefined;return image;}catch(error){retain(error);}let settlement:Promise<void>|undefined;const settle=()=>settlement??=(async()=>{if(receiver.fixedParent)requireFixedFundedMountedParentCleanupV1(receiver.fixedParent.token,receiver.fixedParent.mounted,cleanup);if(owner){try{const created=owners.get(owner);if(attempt.failed&&receiver.role==="fresh"&&receiver.stage==="acknowledged"&&created?.receiver===receiver){created.receiver=undefined;receiver.stage="writer";}await settleNativeImageCleanupV1(owner);const physical=owners.get(owner);if(carried?.request&&physical?.removed){if(!receiver.parent&&!receiver.fixedParent||receiver.guard!==carried.lease||physical.options.proof!==carried.proof||attempt.loan!==carried.loan)throw Error("Original funded persistent retirement custody required");const check=()=>{checkAcceptedPhysicalCleanupV1(cleanup);if(receiver.parent)requirePersistentChildParent(receiver.parent);else if(receiver.fixedParent)requireFixedFundedMountedParentCleanupV1(receiver.fixedParent.token,receiver.fixedParent.mounted,cleanup);else throw Error("Actual funded parent cleanup required");requireAcceptedPhysicalCleanupWriterProofV1(physical.options.proof,{directory:options.leaseDirectory,resource:"native-fixed-image:"+directory,path:resourceLeasePathV1(options.leaseDirectory,"native-fixed-image:"+directory)},creatorControl,cleanup);};check();if(!physical.claim)throw Error("Original funded persistent claim retained");await retireNativeCreatorClaimV1(physical.claim,owner as unknown as import("../../🟦️.ts").NativeStorageFailedBirthRetirementV1,cleanup);attempt.claimRetired=true;await syncNativeSiblingParentDirectoryV1(directory,check);check();attempt.metadataSynced=true;}settled=true;if(receiver.role==="fresh"&&physical?.removed&&!existsSync(directory))receiver.freshRemoved=true;}catch(error){retain(error);}}else if(carried&&existsSync(directory)){retain(Error("Unknown failed persistent creator directory retained"));}else settled=true;if(receiver.stage!=="acknowledged"&&settled){try{receiver.guard?.release();receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}catch(error){recordPersistentReleaseFailure(attempt.primary,error);retain(error);receiver.stage="unresolved";}}else receiver.stage="unresolved";if(receiver.stage!=="closed"||receiver.guard)throw attempt.failures.length>1?attempt.failures[attempt.failures.length-1]:Error("Actual persistent preparation settlement retained");await releaseMapping();if(carried?.request&&owner&&attempt.claimRetired&&attempt.metadataSynced&&owners.get(owner)?.removed){attempt.retiredOwner=owner;carried.retirement=owner as unknown as import("../../🟦️.ts").NativeStorageFailedBirthRetirementV1;}})();if(carried){carried.settle=settle;receiver.stage="unresolved";}else{try{await beginAcceptedPhysicalCleanupV1(cleanup);}catch(error){retain(error);}try{await settle();}catch(error){retain(error);}}throw attempt.primary;};return await(carried?prepare(carried.enrollment,options.control,carried.creatorControl):withAcceptedPhysicalCleanupV1(workControl,{version:1,kind:"native-image",resource:"native-fixed-image:"+directory,reserveMilliseconds:10000},(cleanup,body)=>prepare(cleanup,body,body)));}catch(error){if((receiver.stage==="shared"||receiver.stage==="ready")&&receiver.guard){await releaseFailedPersistentReader(receiver,error);throw error;}if(receiver.stage==="acknowledged"||receiver.stage==="gap"||receiver.creator&&receiver.stage!=="closed")receiver.stage="unresolved";else if(receiver.stage!=="unresolved"){try{receiver.guard?.release();receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}catch(releaseError){receiver.stage="unresolved";recordPersistentReleaseFailure(error,releaseError);throw error;}}throw error;}});}catch(error){persistentReceivers.delete(receiver);throw error;}receiver.opening=work;work.catch(()=>{});return work;}
+ 
+ function releaseFailedPersistentReader(receiver:PersistentReceiver,primary:unknown):Promise<void>{return(async()=>{if(!["shared","ready"].includes(receiver.stage)||!receiver.guard)throw Error("Actual failed Native reader required");const failures:unknown[]=[];if(receiver.guardOwner)try{await closeNativeImageBorrowerV1(receiver.guardOwner);}catch(error){if(!Object.is(primary,error))failures.push(error);}if(receiver.guardOwner&&!nativeImageBorrowerReleasedV1(receiver.guardOwner))receiver.stage="unresolved";else try{requireArtifactDescriptorClosureV1();if(!receiver.guardOwner)receiver.guard?.release();receiver.guard=undefined;receiver.stage="closed";persistentReceivers.delete(receiver);}catch(error){receiver.stage="unresolved";if(!Object.is(primary,error)&&!failures.some(value=>Object.is(value,error)))failures.push(error);}for(const error of failures){if(receiver.preparation&&!receiver.preparation.failures.some(value=>Object.is(value,error)))receiver.preparation.failures.push(error);recordPersistentReleaseFailure(primary,error);}})();}
+ function recordPersistentReleaseFailure(primary:unknown,secondary:unknown):void{if(primary instanceof Error&&Object.isExtensible(primary))try{const previous=Object.getOwnPropertyDescriptor(primary,"nativeReleaseFailures")?.value;Object.defineProperty(primary,"nativeReleaseFailures",{value:Object.freeze([...(Array.isArray(previous)?previous:[]),secondary]),configurable:true});return;}catch{}try{console.error("[native] Guard release refused after primary",secondary);}catch{}}
+@@ -635,16 +635,16 @@
+ async function continuePersistentFundedRetirementV1(intent:FundedRetirementIntentV1,control:ResourceLeaseControl,check:()=>void):Promise<FundedRetirementIntentV1>{
+  const directory=intent.request.directory,quarantine=directory+fundedRetirementProtocolV1.quarantineSuffix,root=intent.roster.find(row=>row.name===""),mount=intent.roster.find(row=>row.name==="m");
+  requirePersistentFundedRetirementProjectedPathsV1(directory,intent.roster.map(row=>row.name));
+- if(!root||!mount||Boolean(intent.roster.find(row=>row.name==="substrate-birth.json"))!==(intent.stageSha256!==null)||intent.claim&&(mount.device!==intent.claim.root.dev||mount.inode!==intent.claim.root.ino||!nativeImageMountModeAdmittedV1(intent.claim.root.mode,mount.mode)))throw Error("Exact funded retirement evidence required");
++ if(!root||!mount||Boolean(intent.roster.find(row=>row.name==="substrate-birth.json"))!==(intent.stageSha256!==null)||intent.claim&&(mount.inode!==intent.claim.root.ino||!nativeImageMountModeAdmittedV1(intent.claim.root.mode,mount.mode)))throw Error("Exact funded retirement evidence required");
+  const rootIdentity={dev:root.device,ino:root.inode,mode:root.mode},present=(path:string)=>{check();return lstatSync(path,{throwIfNoEntry:false})!==undefined;};
+  const claim=async(location:"original"|"present"|"absent")=>{check();const absent=await nativeCreatorClaimAbsentV1(intent.request);check();if(intent.claim){if(absent){if(intent.phase!=="absent"||location!=="absent")throw Error("Original funded creator claim required");}else await verifyRecoveredNativeCreatorClaimWitnessV1(intent.request,intent.claim,quarantine,rootIdentity,location,check);}else if(!absent)throw Error("Unexpected funded creator claim retained");check();};
+  const verify=async(path:string,location:"original"|"present")=>{
+-  check();const actual=capturePersistentFundedRetirementRosterV1(path);await claim(location);const next=classifyPersistentFundedRetirementRosterV1(intent.roster,actual,intent.claim!==null);if(next==="refuse"||next==="done")throw Error("Exact remaining funded retirement roster required");
++  check();const actual=capturePersistentFundedRetirementRosterV1(path);await claim(location);const next=classifyPersistentFundedRetirementRosterV1(intent.roster,actual);if(next==="refuse"||next==="done")throw Error("Exact remaining funded retirement roster required");
+   for(const [name,digest] of [["image.json",intent.receiptSha256],["substrate-birth.json",intent.stageSha256]] as const){if(actual.some(row=>row.name===name)){if(!digest||createHash("sha256").update(readNativeImageRetirementFileV1(join(path,name),4096).bytes).digest("hex")!==digest)throw Error("Original funded retirement receipt changed");}}
+   readNativeImageCustodyRecordV1(path);
+   check();const mapped=await withNativeStorageSelectionAtV1([path,directory],{platform:process.platform,backend:"mounted-image",require:[]},()=>nativeStorageMappedV1([path,directory],control));if(mapped)throw Error("Detached funded retirement required");
+   await requireNativeInactiveCapsuleReadersV1(path,actual.filter(row=>row.name!=="").map(row=>({name:row.name,type:row.kind==="directory"?"DIR" as const:"REG" as const})),control);check();requireArtifactDescriptorClosureV1();
+-  await claim(location);const again=capturePersistentFundedRetirementRosterV1(path);if(classifyPersistentFundedRetirementRosterV1(intent.roster,again,intent.claim!==null)!==next||JSON.stringify(actual)!==JSON.stringify(again))throw Error("Original funded retirement roster changed");return next;
++  await claim(location);const again=capturePersistentFundedRetirementRosterV1(path);if(classifyPersistentFundedRetirementRosterV1(intent.roster,again)!==next||JSON.stringify(actual)!==JSON.stringify(again))throw Error("Original funded retirement roster changed");return next;
+  };
+  check();let original=present(directory),moved=present(quarantine);if(original&&moved)throw Error("Ambiguous funded retirement locations");
+  if(intent.phase==="absent"){if(original||moved)throw Error("Funded retirement is not absent");await claim("absent");return intent;}
+@@ -661,7 +661,7 @@
+ /** 🩹️ Resumes an authenticated funded retirement or reports a still-present untouched child. */
+ export async function resumePersistentNativeFundedChildV1(parent:NativeImageStorageV1,options:PersistentOptions,cleanup:NativeStorageCleanupV1,enrollment:AcceptedPhysicalCleanupV1,request:NativeStorageChildRequestV1,phase:"committed"|"retiring"):Promise<NativeFundedRetirementCompletionV1|"present">{await loadFundedRetirementV1();
+  const result=await withPersistentFundedRetirementCustodyV1(parent,options,cleanup,enrollment,request,phase,async(check,control,retain)=>{
+-  const intent=await readFundedRetirementIntentV1(request,check);check();
++  await discardSupersededFundedRetirementV1(request.directory,check,request.allocation);const intent=await readFundedRetirementIntentV1(request,check);check();
+   if(!intent){const row=lstatSync(request.directory,{throwIfNoEntry:false});if(phase!=="committed"||!row||!row.isDirectory()||row.isSymbolicLink())throw Error("Original funded child identity unavailable");return "present" as const;}
+   const allocation=readNativeStorageChildRetirementAllocationV1(cleanup,enrollment,request,parent,control,phase);if(!isDeepStrictEqual({...allocation,phase:"committed"},intent.allocation)||phase==="retiring"&&intent.phase!=="absent")throw Error("Exact original funded allocation and terminal phase required");
+   const terminal=await continuePersistentFundedRetirementV1(intent,control,check);if(terminal.phase!=="absent")throw Error("Durable funded absence required");return {intent:terminal,loan:retain()};
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.ts
+@@ -2,6 +2,7 @@
+ import {isAbsolute,join,resolve} from "node:path";
+ import schema from "./🔣️schema.json" with {type:"json"};
+ import commandSchema from "../🧬️schema/🔣️.json" with {type:"json"};
++import {bindNativeIdentitiesV1} from "../../../🌐️platform/🥾️boot/🩹️recovery/📋️plan/🟦️.ts";
+ 
+ export type PersistentFundedRetirementRosterV1=readonly Readonly<{name:string;kind:"file"|"directory";device:string;inode:string;mode:number}>[];
+ const protocol=schema.definitions.Protocol.const,order=["fixed.dmg","image.json",commandSchema.definitions.FundedStageReceiptProtocol.const.filename,commandSchema.definitions.ImageCustodyRecordProtocol.const.filename,"m",""] as const;
+@@ -14,7 +15,6 @@
+ 
+ /** 🔎️ Routes only actual funded-retirement sidecars to their authoritative recovery owner. */
+ export function persistentFundedRetirementPendingV1(directory:string):boolean{
+- requirePersistentFundedRetirementProjectedPathsV1(directory,[]);
+  return [protocol.recordSuffix,protocol.pendingSuffix,protocol.quarantineSuffix].some(suffix=>lstatSync(directory+suffix,{throwIfNoEntry:false})!==undefined);
+ }
+ 
+@@ -36,13 +36,16 @@
+  if(JSON.stringify(readdirSync(directory).sort())!==JSON.stringify(names)||rows.some(row=>row.device!==rows[0]!.device))throw Error("Funded capsule changed or crosses devices");return Object.freeze(rows);
+ }
+ 
+-/** 🧭️ Selects the next entry only for an exact previously captured deletion prefix. */
+-export function classifyPersistentFundedRetirementRosterV1(original:PersistentFundedRetirementRosterV1,actual:PersistentFundedRetirementRosterV1,_claim=false):string{
++const identity=(row:PersistentFundedRetirementRosterV1[number])=>({dev:row.device,ino:row.inode,mode:row.mode});
++
++/** 🧭️ Selects the next entry only for an exact previously captured deletion prefix; device numbers may differ after a remount, which entries share a device may not. */
++export function classifyPersistentFundedRetirementRosterV1(original:PersistentFundedRetirementRosterV1,actual:PersistentFundedRetirementRosterV1):string{
+  const byName=new Map(original.map(row=>[row.name,row]));if(byName.size!==original.length||!["","m","fixed.dmg","image.json"].every(name=>byName.has(name))||original.some(row=>!order.includes(row.name as typeof order[number])||row.kind!==(row.name===""||row.name==="m"?"directory":"file")))return "refuse";
+  const sequence=order.filter(name=>byName.has(name)),current=new Map(actual.map(row=>[row.name,row]));if(current.size!==actual.length)return "refuse";
+  for(let removed=0;removed<=sequence.length;removed++){
+-  const left=sequence.slice(removed);if(left.length!==actual.length||left.some(name=>{const a=current.get(name),b=byName.get(name)!;return !a||a.name!==b.name||a.kind!==b.kind||a.device!==b.device||a.inode!==b.inode||a.mode!==b.mode;}))continue;
+-  return left[0]??"done";
++  const left=sequence.slice(removed);if(left.length!==actual.length||left.some(name=>current.get(name)?.kind!==byName.get(name)!.kind))continue;
++  if(!left.length)return "done";
++  if(bindNativeIdentitiesV1(left.map(name=>identity(byName.get(name)!)),left.map(name=>identity(current.get(name)!)))!=="mismatch")return left[0]!;
+  }
+  return "refuse";
+ }
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.ts
+@@ -26,13 +26,24 @@
+ function present(path:string,check:()=>void){check();const value=lstatSync(path,{throwIfNoEntry:false});check();return value;}
+ function read(path:string,check:()=>void){check();const row=readNativeImageRetirementFileV1(path,protocol.maximumJournalBytes);check();return row;}
+ function parse(bytes:Buffer,request:NativeStorageChildRequestV1){const text=new TextDecoder("utf-8",{fatal:true}).decode(bytes);return admit(JSON.parse(text),request);}
++function cut(bytes:Buffer){try{JSON.parse(bytes.toString("utf8"));return false;}catch{return true;}}
+ async function recover(request:NativeStorageChildRequestV1,check:()=>void){const p=paths(request),pending=present(p.pending,check);if(!pending)return;const record=present(p.record,check);if(record&&pending.dev===record.dev&&pending.ino===record.ino){check();if(!pending.isFile()||pending.isSymbolicLink()||pending.nlink!==2||pending.size>protocol.maximumJournalBytes)throw Error("Exact funded pending link required");const fd=openSync(p.pending,constants.O_RDONLY|(constants.O_NOFOLLOW??0));try{check();const before=fstatSync(fd);check();if(before.dev!==pending.dev||before.ino!==pending.ino||before.nlink!==2)throw Error("Exact funded pending descriptor required");check();const bytes=readFileSync(fd);check();parse(bytes,request);check();const after=fstatSync(fd);check();if(after.size!==before.size||after.mtimeMs!==before.mtimeMs||after.ctimeMs!==before.ctimeMs)throw Error("Funded pending changed");}finally{closeSync(fd)}check();const liveRecord=present(p.record,check),livePending=present(p.pending,check);if(!liveRecord||!livePending||liveRecord.dev!==pending.dev||liveRecord.ino!==pending.ino||livePending.dev!==pending.dev||livePending.ino!==pending.ino||liveRecord.nlink!==2||livePending.nlink!==2)throw Error("Funded pending link changed");check();unlinkSync(p.pending);check();await syncNativeSiblingParentDirectoryV1(request.directory,check);return;}
+- const next=parse(read(p.pending,check).bytes,request);if(!record){if(next.phase!=="prepared")throw Error("Unknown unpaired funded pending record");check();linkSync(p.pending,p.record);check();unlinkSync(p.pending);check();await syncNativeSiblingParentDirectoryV1(request.directory,check);return;}
++ const bytes=read(p.pending,check).bytes;
++ if(cut(bytes)){if(record)parse(read(p.record,check).bytes,request);else if(!present(request.directory,check)||present(request.directory+protocol.quarantineSuffix,check))throw Error("Unknown unpaired funded pending record");check();unlinkSync(p.pending);check();await syncNativeSiblingParentDirectoryV1(request.directory,check);return;}
++ const next=parse(bytes,request);if(!record){if(next.phase!=="prepared")throw Error("Unknown unpaired funded pending record");check();linkSync(p.pending,p.record);check();unlinkSync(p.pending);check();await syncNativeSiblingParentDirectoryV1(request.directory,check);return;}
+  const prior=parse(read(p.record,check).bytes,request);if(prior.phase!=="prepared"||next.phase!=="absent"||!isDeepStrictEqual({...prior,phase:"absent"},next))throw Error("Unknown funded pending transition");if(present(request.directory,check)||present(request.directory+protocol.quarantineSuffix,check))throw Error("Funded capsule remains present");check();renameSync(p.pending,p.record);check();await syncNativeSiblingParentDirectoryV1(request.directory,check);
+ }
+ /** 📖️ Reads or recovers only the exact original funded journal under its owner check. */
+ export async function readFundedRetirementIntentV1(request:NativeStorageChildRequestV1,check:()=>void):Promise<FundedRetirementIntentV1|undefined>{readNativeStorageDataV1("ChildRequest",request);await recover(request,check);const p=paths(request);if(!present(p.record,check))return undefined;return parse(read(p.record,check).bytes,request);}
+ async function write(intent:FundedRetirementIntentV1,check:()=>void,previous?:FundedRetirementIntentV1){admit(intent);const p=paths(intent.request);await recover(intent.request,check);if(present(p.pending,check))throw Error("Funded pending retained");const current=present(p.record,check);if(previous){if(!current||!isDeepStrictEqual(parse(read(p.record,check).bytes,intent.request),previous))throw Error("Funded retirement record changed");}else if(current)throw Error("Funded retirement already exists");const bytes=Buffer.from(JSON.stringify(intent)+"\n");if(bytes.length>protocol.maximumJournalBytes)throw Error("Funded retirement record exceeds bound");check();const fd=openSync(p.pending,constants.O_CREAT|constants.O_EXCL|constants.O_WRONLY|(constants.O_NOFOLLOW??0),0o600);try{check();writeFileSync(fd,bytes);check();fsyncSync(fd);check();if(fstatSync(fd).nlink!==1)throw Error("Exact funded pending owner required");}finally{closeSync(fd)}check();if(previous){if(!isDeepStrictEqual(parse(read(p.record,check).bytes,intent.request),previous))throw Error("Funded retirement changed");renameSync(p.pending,p.record);}else{linkSync(p.pending,p.record);check();unlinkSync(p.pending);}check();await syncNativeSiblingParentDirectoryV1(intent.request.directory,check);}
++/** 🧽️ Discards a terminal record of a removed capsule that no retirement of the named allocation still needs. */
++export async function discardSupersededFundedRetirementV1(directory:string,check:()=>void,allocation?:string):Promise<void>{
++ const record=directory+protocol.recordSuffix;
++ if(!present(record,check)||present(directory+protocol.pendingSuffix,check)||present(directory+protocol.quarantineSuffix,check))return;
++ const bytes=read(record,check).bytes;if(cut(bytes))return;const held=admit(JSON.parse(bytes.toString("utf8")));
++ if(held.phase!=="absent"||held.request.directory!==directory||held.request.allocation===allocation)return;
++ check();try{unlinkSync(record);}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;}check();await syncNativeSiblingParentDirectoryV1(directory,check);
++}
+ /** 📝️ Publishes one fully prepared original funded intent. */
+ export async function publishFundedRetirementIntentV1(intent:FundedRetirementIntentV1,check:()=>void):Promise<void>{if(intent.phase!=="prepared")throw Error("Prepared funded intent required");await write(intent,check);}
+ /** 🪦️ Records absence only for the exact prepared original. */
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/💾️volume/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/💾️volume/🟦️.ts
+@@ -48,5 +48,5 @@
+ async function descriptors(image:NativeImageStorageV1,control:ResourceLeaseControl):Promise<void>{if(process.platform!=="darwin"&&process.platform!=="linux")throw Error("Complete compiler producer descriptor census unavailable");const capture=await captureOwnedCommandResultV1("lsof",["-nP","-F0pcfatn"],join(image.root,".."),{control,output:{maximumBytes:policy.maximumOutputBytes,maximumLines:policy.maximumOutputLines}});assertNativeCacheDescriptorCustodyV1({...capture,reason:"exit"},image.root,{pid:process.pid,paths:[]},"nul-pcfatn");}
+ async function withBoundCompilerStateProducerV1(opened:Opened,transaction:ReturnType<typeof model.beginNativeArtifactCacheV1>,priorDigest:string|null,control:ResourceLeaseControl,producer:NativeArtifactCacheProducerV1,accept:<R>(run:()=>Promise<R>)=>Promise<R>):Promise<Readonly<{value:T;digest:string}>>{const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,context),request=imagePolicy(opened.image),state=await observeNativeStorageStateV1({policy:request,control,port:opened.image.port}),candidates=state.allocations.filter(row=>row.owner===producerOwner(context));if(candidates.length>1)throw Error("Ambiguous actual producer charge");const candidate=candidates[0],fresh=!candidate;if(fresh!==(transaction.kind==="create"))throw Error("Original catalogue producer origin changed");if(candidate&&candidate.phase!=="committed")throw Error("Incomplete producer charge retained");const imageOptions=Object.freeze({directory:paths.directory,leaseDirectory:parentPolicy.leaseDirectory,control,filesystemBytes:policy.producerFilesystemBytes,maximumPhysicalBytes:producerBacking});const consume=async(image:NativeImageStorageV1,charge:NativeStorageReservationV1,actual:ResourceLeaseControl):Promise<Readonly<{value:T;digest:string}>>=>{producer.check();if(image.root!==paths.root||image.filesystemBytes!==policy.producerFilesystemBytes||image.maximumPhysicalBytes!==producerBacking)throw Error("Exact hash-bound producer image required");await binding(image,charge,paths.directory,paths.charge,producerOwner(context),producerCharge,producerBacking,fresh,actual);const result=await image.withExclusiveMaintenance({version:1,wait:true},async(port,custody)=>{if(custody.kind!=="kernel-ex")throw Error("Actual producer kernel EX required");const held=custody.control,resource="native-fixed-image:"+paths.directory;requireResourceLeaseWriterProofV1(custody.proof,{directory:parentPolicy.leaseDirectory,resource,path:resourceLeasePathV1(parentPolicy.leaseDirectory,resource)},held);await descriptors(image,held);const initial=await measureNativeArtifactCacheV1(image.root,held,policy);producer.check();if(existsSync(paths.cwd)||existsSync(join(paths.root,policy.outputDirectory.split("/")[0]!)))throw Error("Unknown hash-bound producer scratch retained");if(priorDigest!==null){const prior=await measureNativeArtifactCacheV1(paths.incremental,held,policy);if(prior.digest!==priorDigest)throw Error("Clean producer incremental digest changed");}const after=await measureNativeArtifactCacheV1(image.root,held,policy);if(initial.fingerprint!==after.fingerprint)throw Error("Producer changed before genuine writer effects");const innerPolicy=imagePolicy(image),storage=await workspace(image,innerPolicy,held,policy.producerFilesystemBytes);for(const path of[paths.cwd,paths.output,paths.incremental]){requireNativeStoragePathV1(image.root,path);mkdirSync(path,{recursive:true});}const identity=(path:string)=>{const row=lstatSync(path,{bigint:true});if(!row.isDirectory()||row.isSymbolicLink())throw Error("Original compiler producer directory required");return[row.dev,row.ino,row.mode].join(":");},cwdIdentity=identity(paths.cwd),outputTop=join(paths.root,policy.outputDirectory.split("/")[0]!),outputIdentity=identity(outputTop),directory=join(paths.output,"units",randomBytes(10).toString("hex")),facts=Object.freeze({root:image.root,cwd:paths.cwd,incrementalDirectory:paths.incremental,storage,policy:innerPolicy,workspace:Object.freeze({directory,temporary:directory+".tmp",leaseDirectory:parentPolicy.leaseDirectory})}),volume=Object.freeze({})as NativeArtifactCacheVolumeV1,scope:VolumeScope={control:held,facts,live:true,accepting:true,claimed:false,accept,pending:new Set(),failures:[]};volumes.set(volume,scope);let value:T|undefined,failed=false,failure:unknown;try{try{value=await body(volume,held);}catch(error){failed=true;failure=error;}scope.accepting=false;while(scope.pending.size)await Promise.allSettled([...scope.pending]);if(failed)throw failure;if(scope.failures.length)throw scope.failures[0];}finally{scope.accepting=false;scope.live=false;}await descriptors(image,held);producer.check();if(identity(paths.cwd)!==cwdIdentity||identity(outputTop)!==outputIdentity)throw Error("Original compiler scratch identity changed");rmSync(paths.cwd,{recursive:true});rmSync(outputTop,{recursive:true});const measured=await measureNativeArtifactCacheV1(paths.incremental,held,policy);await storage.recheck();await port.syncMetadata(storage.backing,image.root,held);await descriptors(image,held);return{value:value as T,digest:measured.digest};});if(!result.acquired)throw Error("Genuine producer writer was not acquired");return result.value;};if(fresh)return withNativePlatformFundedChildStorageV1(opened.image,imageOptions,{policy:request,invocation,owner:producerOwner(context),metadataBytes:policy.producerMetadataBytes,policySha256:policyDigest},consume);const charge=await recoverNativeStorageReservationV1({policy:request,control,port:opened.image.port,id:candidate.id});return withNativePlatformChildStorageV1(opened.image,imageOptions,(image,actual)=>consume(image,charge,actual));}
+ return withNativePlatformImageOperationV1(parent,requested,async control=>{await allocation.recheck();return withNativeArtifactCacheProducerV1({directory:layout.directory,leaseDirectory:parentPolicy.leaseDirectory,context,control},producer=>{const ledger=new NativeArtifactCacheReceiverLedgerV1(policy),accept=<R>(run:()=>Promise<R>)=>producer.accept(()=>ledger.run("read",()=>withIssuedResourceOperationV1(control,run)));return withNativeImageTerminalCloseV1(()=>withBoundCompilerStateVolumeV1(control,async(opened,actual)=>{const request=imagePolicy(opened.image),metadata=await queue(protocol.catalogueResource+":"+layout.root,actual,()=>workspace(opened.image,request,actual,policy.catalogueMetadataBytes)),catalogue=<R>(run:(state:NativeArtifactCacheCatalogV1,check:()=>void)=>Promise<R>)=>accept(()=>queue(protocol.catalogueResource+":"+layout.root,actual,async check=>{await metadata.recheck();const state=existsSync(layout.catalog)?model.readNativeArtifactCacheCatalogV1(record(layout.catalog,"State")):{version:1 as const,sequence:0,slots:[]};return run(state,check);}));let transaction:ReturnType<typeof model.beginNativeArtifactCacheV1>|undefined,priorDigest:string|null=null;
+-for(let turn=0;turn<=policy.maximumSlots;turn++){const admission=await catalogue(async(state,check)=>{const prior=state.slots.find(row=>row.context===context),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port}),fs=await nativeStatfsV1(opened.image.root,{bigint:true});check();const owned=observed.allocations.filter(row=>row.owner===producerOwner(context));if(owned.length>1||!prior&&owned.length||prior?.state==="clean"&&(owned.length!==1||owned[0]!.phase!=="committed"))throw Error("Unbound original producer cannot be adopted");if(!prior){const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,context);if(existsSync(paths.directory)||existsSync(paths.charge)||existsSync(paths.intent))throw Error("Unknown producer namespace remains charged");}const selected=model.selectNativeArtifactCacheSlotV1({version:1,state,context,content,active:false}),admitted=prior?.state!=="dirty"&&prior?.state!=="retiring"&&selected&&selected.kind!=="reset"&&model.artifactCacheProducerPeakAdmittedV1({version:1,availableBytes:Number(fs.bavail*fs.bsize),fundedFilesystemBytes:opened.binding.availableBytes,creating:!prior,allocations:observed.allocations.map(row=>({owner:row.owner,bytes:row.bytes})),promises:state.slots.map(row=>producerOwner(row.context))});if(admitted){const begun=model.beginNativeArtifactCacheV1(state,context,content);write(layout.catalog,begun.state);return{transaction:begun,priorDigest:prior?.digest??null,candidates:[]as NativeArtifactCacheSlotV1[]};}const candidates=state.slots.slice().sort((a,b)=>(a.context===context&&a.state!=="clean"?-1:b.context===context&&b.state!=="clean"?1:0)||a.sequence-b.sequence||a.slot-b.slot);return{transaction:undefined,priorDigest:null,candidates};});if(admission.transaction){transaction=admission.transaction;priorDigest=admission.priorDigest;break;}let retired=false;for(const candidate of admission.candidates){const result=await withNativeArtifactCacheVictimV1(producer,candidate.context,async victim=>{victim.check();const held=await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===candidate.slot);if(!sameEntry(entry,candidate))return undefined;const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,candidate.context),missing=(():{bound:Binding}|{absent:unknown}=>{try{return{bound:record(paths.charge,"Binding")as Binding};}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;return{absent:error};}})(),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port});if("absent" in missing){const owned=observed.allocations.filter(row=>row.owner===producerOwner(candidate.context)),stray=owned[0],orphan=entry!.state==="dirty"&&entry!.retirement===null&&!existsSync(paths.intent)&&owned.length<=1&&(!stray||stray.kind==="compiler-state"&&(!stray.child||stray.child.directory===paths.directory&&stray.child.policySha256===policyDigest&&stray.child.parentIdentity===metadata.backing.identity));if(!orphan)throw new Error("Producer charge record missing for a "+entry!.state+" slot: "+paths.charge+" (retirement "+JSON.stringify(entry!.retirement)+", intent "+existsSync(paths.intent)+", allocations "+owned.length+(stray?", kind "+stray.kind+", phase "+stray.phase+", child "+JSON.stringify(stray.child&&{directory:stray.child.directory===paths.directory,policy:stray.child.policySha256===policyDigest,parent:stray.child.parentIdentity===metadata.backing.identity}):"")+")",{cause:missing.absent});const uncommitted=!!stray&&stray.phase==="reserved";return{orphan:true as const,entry:structuredClone(entry!),reservation:stray&&!uncommitted?await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:stray.id}):undefined,uncommitted:uncommitted?stray!.id:undefined,paths};}const bound=missing.bound,allocation=observed.allocations.find(row=>row.id===bound.allocation);if(bound.owner!==producerOwner(candidate.context)||bound.directory!==paths.directory||bound.policy!==policyDigest||bound.bytes!==producerCharge||!allocation||allocation.owner!==bound.owner||allocation.bytes!==bound.bytes||allocation.kind!=="compiler-state"||allocation.phase!=="committed"||!allocation.child||allocation.child.directory!==paths.directory||allocation.child.policySha256!==policyDigest||allocation.child.parentIdentity!==metadata.backing.identity||allocation.child.filesystemBytes!==policy.producerFilesystemBytes||allocation.child.maximumPhysicalBytes!==producerBacking)throw Error("Unknown/incomplete original producer remains charged");const reservation=await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:allocation.id});if(entry!.state==="retiring"&&(entry!.retirement?.dev!==bound.dev||entry!.retirement?.ino!==bound.ino))throw Error("Original producer retirement binding changed");entry!.state="retiring";entry!.retirement={dev:bound.dev,ino:bound.ino};check();write(layout.catalog,model.readNativeArtifactCacheCatalogV1(state));return{orphan:false as const,entry:structuredClone(entry!),reservation,bound,paths};});if(!held)return false;if(held.orphan){if(held.reservation){await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();}else if(held.uncommitted){await retireNativeStorageUncommittedReservationV1({policy:request,control:actual,port:opened.image.port,id:held.uncommitted});victim.check();}await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry))throw Error("Exact orphaned producer retirement metadata CAS required");dropOrphan(state,held.entry.slot,held.paths,check);});return true;}await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry)||JSON.stringify(record(held.paths.charge,"Binding"))!==JSON.stringify(held.bound))throw Error("Exact completed producer retirement metadata CAS required");check();rmSync(held.paths.charge);await opened.image.port.syncMetadata(metadata.backing,opened.image.root,actual);write(layout.catalog,model.finishNativeArtifactCacheRetirementV1(state,held.entry.slot));});return true;});if(result.acquired&&result.value){retired=true;break;}}if(!retired)throw Error("No inactive genuine producer can fund admission");}
++for(let turn=0;turn<=policy.maximumSlots;turn++){const admission=await catalogue(async(state,check)=>{const prior=state.slots.find(row=>row.context===context),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port}),fs=await nativeStatfsV1(opened.image.root,{bigint:true});check();const owned=observed.allocations.filter(row=>row.owner===producerOwner(context));if(owned.length>1||!prior&&owned.length||prior?.state==="clean"&&(owned.length!==1||owned[0]!.phase!=="committed"))throw Error("Unbound original producer cannot be adopted");if(!prior){const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,context);if(existsSync(paths.directory)||existsSync(paths.charge)||existsSync(paths.intent))throw Error("Unknown producer namespace remains charged");}const selected=model.selectNativeArtifactCacheSlotV1({version:1,state,context,content,active:false}),admitted=prior?.state!=="dirty"&&prior?.state!=="retiring"&&selected&&selected.kind!=="reset"&&model.artifactCacheProducerPeakAdmittedV1({version:1,availableBytes:Number(fs.bavail*fs.bsize),fundedFilesystemBytes:opened.binding.availableBytes,creating:!prior,allocations:observed.allocations.map(row=>({owner:row.owner,bytes:row.bytes})),promises:state.slots.map(row=>producerOwner(row.context))});if(admitted){const begun=model.beginNativeArtifactCacheV1(state,context,content);write(layout.catalog,begun.state);return{transaction:begun,priorDigest:prior?.digest??null,candidates:[]as NativeArtifactCacheSlotV1[]};}const candidates=state.slots.slice().sort((a,b)=>(a.context===context&&a.state!=="clean"?-1:b.context===context&&b.state!=="clean"?1:0)||a.sequence-b.sequence||a.slot-b.slot);return{transaction:undefined,priorDigest:null,candidates};});if(admission.transaction){transaction=admission.transaction;priorDigest=admission.priorDigest;break;}let retired=false;for(const candidate of admission.candidates){const result=await withNativeArtifactCacheVictimV1(producer,candidate.context,async victim=>{victim.check();const held=await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===candidate.slot);if(!sameEntry(entry,candidate))return undefined;const paths=nativeArtifactCacheProducerLayoutV1(layout.root,policy,candidate.context),missing=(():{bound:Binding}|{absent:unknown}=>{try{return{bound:record(paths.charge,"Binding")as Binding};}catch(error){if((error as NodeJS.ErrnoException).code!=="ENOENT")throw error;return{absent:error};}})(),observed=await observeNativeStorageStateV1({policy:request,control:actual,port:opened.image.port}),owned=observed.allocations.filter(row=>row.owner===producerOwner(candidate.context));if(model.artifactCacheRetirementCompletedV1({state:entry!.state,charges:owned.length,directoryPresent:existsSync(paths.directory)})){check();if(!("absent" in missing)){rmSync(paths.charge);await opened.image.port.syncMetadata(metadata.backing,opened.image.root,actual);}write(layout.catalog,model.finishNativeArtifactCacheRetirementV1(state,entry!.slot));return{completed:true as const};}if("absent" in missing){const stray=owned[0],orphan=entry!.state==="dirty"&&entry!.retirement===null&&!existsSync(paths.intent)&&owned.length<=1&&(!stray||stray.kind==="compiler-state"&&(!stray.child||stray.child.directory===paths.directory&&stray.child.policySha256===policyDigest&&stray.child.parentIdentity===metadata.backing.identity));if(!orphan)throw new Error("Producer charge record missing for a "+entry!.state+" slot: "+paths.charge+" (retirement "+JSON.stringify(entry!.retirement)+", intent "+existsSync(paths.intent)+", allocations "+owned.length+(stray?", kind "+stray.kind+", phase "+stray.phase+", child "+JSON.stringify(stray.child&&{directory:stray.child.directory===paths.directory,policy:stray.child.policySha256===policyDigest,parent:stray.child.parentIdentity===metadata.backing.identity}):"")+")",{cause:missing.absent});const uncommitted=!!stray&&stray.phase==="reserved";return{orphan:true as const,entry:structuredClone(entry!),reservation:stray&&!uncommitted?await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:stray.id}):undefined,uncommitted:uncommitted?stray!.id:undefined,paths};}const bound=missing.bound,allocation=observed.allocations.find(row=>row.id===bound.allocation);if(bound.owner!==producerOwner(candidate.context)||bound.directory!==paths.directory||bound.policy!==policyDigest||bound.bytes!==producerCharge||!allocation||allocation.owner!==bound.owner||allocation.bytes!==bound.bytes||allocation.kind!=="compiler-state"||allocation.phase!=="committed"||!allocation.child||allocation.child.directory!==paths.directory||allocation.child.policySha256!==policyDigest||allocation.child.parentIdentity!==metadata.backing.identity||allocation.child.filesystemBytes!==policy.producerFilesystemBytes||allocation.child.maximumPhysicalBytes!==producerBacking)throw Error("Unknown/incomplete original producer remains charged");const reservation=await recoverNativeStorageReservationV1({policy:request,control:actual,port:opened.image.port,id:allocation.id});if(entry!.state==="retiring"&&(entry!.retirement?.dev!==bound.dev||entry!.retirement?.ino!==bound.ino))throw Error("Original producer retirement binding changed");entry!.state="retiring";entry!.retirement={dev:bound.dev,ino:bound.ino};check();write(layout.catalog,model.readNativeArtifactCacheCatalogV1(state));return{orphan:false as const,entry:structuredClone(entry!),reservation,bound,paths};});if(!held)return false;if("completed" in held)return true;if(held.orphan){if(held.reservation){await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();}else if(held.uncommitted){await retireNativeStorageUncommittedReservationV1({policy:request,control:actual,port:opened.image.port,id:held.uncommitted});victim.check();}await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry))throw Error("Exact orphaned producer retirement metadata CAS required");dropOrphan(state,held.entry.slot,held.paths,check);});return true;}await retireNativePlatformFundedChildStorageV1(opened.image,held.reservation,actual,actual,invocation);victim.check();await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.entry.slot);if(!sameEntry(entry,held.entry)||JSON.stringify(record(held.paths.charge,"Binding"))!==JSON.stringify(held.bound))throw Error("Exact completed producer retirement metadata CAS required");check();rmSync(held.paths.charge);await opened.image.port.syncMetadata(metadata.backing,opened.image.root,actual);write(layout.catalog,model.finishNativeArtifactCacheRetirementV1(state,held.entry.slot));});return true;});if(result.acquired&&result.value){retired=true;break;}}if(!retired)throw Error("No inactive genuine producer can fund admission");}
+ if(!transaction)throw refuseProcessV1("failed","artifacts.finite-producer-pressure-attempts-exhausted");const held=transaction,result=await accept(()=>withBoundCompilerStateProducerV1(opened,held,priorDigest,actual,producer,accept));await catalogue(async(state,check)=>{const entry=state.slots.find(row=>row.slot===held.slot),expected=held.state.slots.find(row=>row.slot===held.slot);if(!expected||!sameEntry(entry,expected))throw refuseProcessV1("failed","artifacts.original-producer-attempt-changed-before-commit");check();write(layout.catalog,model.commitNativeArtifactCacheV1(state,held.slot,context,content,result.digest,expected.sequence));});await opened.charge.recheck();return result.value;}),()=>ledger.close());});});}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📋️model/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📋️model/🟦️.ts
+@@ -30,9 +30,11 @@
+ function retireNativeArtifactCacheSlotsV1(state:NativeArtifactCacheCatalogV1,slots:readonly number[],observations:readonly NativeArtifactCacheObservationV1[]):NativeArtifactCacheCatalogV1{const next=readNativeArtifactCacheCatalogV1(state);if(slots.length>policy.maximumSlots||new Set(slots).size!==slots.length)throw Error("Finite distinct compiler retirements required");for(const slot of slots){const s=next.slots.find(s=>s.slot===slot),o=observations.find(o=>o.slot===slot);if(!s||!o||s.state==="dirty")throw Error("Exact clean or retiring compiler slot required");if(s.state==="clean"){if(s.digest!==o.digest||o.dev===null||o.ino===null)throw Error("Exact clean compiler root required");s.state="retiring";s.retirement={dev:o.dev,ino:o.ino};}else if(o.dev!==null&&(s.retirement?.dev!==o.dev||s.retirement?.ino!==o.ino))throw Error("Original retiring compiler root required");}return readNativeArtifactCacheCatalogV1(next);}
+ /** 🧟️ Drops a dirty slot whose writer died before it charged any storage; only a dirty slot without a retirement binding can be an orphan, a clean or retiring slot always owns storage. */
+ function retireOrphanNativeArtifactCacheSlotV1(state:NativeArtifactCacheCatalogV1,slot:number):NativeArtifactCacheCatalogV1{const next=readNativeArtifactCacheCatalogV1(state),row=next.slots.find(s=>s.slot===slot);if(row?.state!=="dirty"||row.retirement!==null)throw Error("Exact orphaned compiler slot required");next.slots=next.slots.filter(s=>s.slot!==slot);return readNativeArtifactCacheCatalogV1(next);}
++/** 🏁️ Recognizes a retirement that removed and settled the producer before its catalogue entry was closed. */
++function artifactCacheRetirementCompletedV1(value:unknown):boolean{if(artifactCacheErrorsV1("RetirementObservation",value).length)throw Error("Closed compiler state retirement observation required");const row=value as{state:NativeArtifactCacheSlotV1["state"];charges:number;directoryPresent:boolean};return row.state==="retiring"&&row.charges===0&&!row.directoryPresent;}
+ function finishNativeArtifactCacheRetirementV1(state:NativeArtifactCacheCatalogV1,slot:number):NativeArtifactCacheCatalogV1{const next=readNativeArtifactCacheCatalogV1(state);if(next.slots.find(s=>s.slot===slot)?.state!=="retiring")throw Error("Exact compiler retirement required");next.slots=next.slots.filter(s=>s.slot!==slot);return readNativeArtifactCacheCatalogV1(next);}
+ 
+ /** 📐️ Keeps complete promises inside original fresh capacity without using mutable backing-block samples. */
+ function artifactCacheProducerPeakAdmittedV1(value:unknown):boolean{if(artifactCacheErrorsV1("PeakObservation",value).length)throw Error("Closed concurrent compiler peak required");const row=value as{availableBytes:number;fundedFilesystemBytes:number;creating:boolean;allocations:{owner:string;bytes:number}[];promises:string[]},owners=new Set(row.allocations.map(x=>x.owner));if(owners.size!==row.allocations.length||new Set(row.promises).size!==row.promises.length||row.fundedFilesystemBytes>policy.filesystemBytes)throw refuseProcessV1("invalid","artifacts.exact-unique-original-compiler-charges-required");const child=BigInt(policy.producerFilesystemBytes+nativeSchema.definitions.ImageProtocol.const.unitBytes+policy.producerMetadataBytes),missing=BigInt(row.promises.filter(owner=>!owners.has(owner)).length)*child,extra=row.creating?child:0n,total=row.allocations.reduce((sum,x)=>sum+BigInt(x.bytes),0n)+missing+extra,floor=BigInt(policy.minimumAvailableBytes);return total+floor<=BigInt(row.fundedFilesystemBytes)&&BigInt(row.availableBytes)>=floor;}
+ 
+-return Object.freeze({artifactCacheProducerPeakAdmittedV1,readNativeArtifactCacheCatalogV1,selectNativeArtifactCacheSlotV1,beginNativeArtifactCacheV1,commitNativeArtifactCacheV1,artifactCacheCreationAdmittedV1,artifactCacheChargeBoundV1,artifactCacheReceiverEventV1,planNativeArtifactCachePressureV1,retireNativeArtifactCacheSlotsV1,finishNativeArtifactCacheRetirementV1,retireOrphanNativeArtifactCacheSlotV1});}
++return Object.freeze({artifactCacheProducerPeakAdmittedV1,readNativeArtifactCacheCatalogV1,selectNativeArtifactCacheSlotV1,beginNativeArtifactCacheV1,commitNativeArtifactCacheV1,artifactCacheCreationAdmittedV1,artifactCacheChargeBoundV1,artifactCacheReceiverEventV1,planNativeArtifactCachePressureV1,retireNativeArtifactCacheSlotsV1,artifactCacheRetirementCompletedV1,finishNativeArtifactCacheRetirementV1,retireOrphanNativeArtifactCacheSlotV1});}
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/🧬️schema/🔣️.json
+@@ -612,6 +612,31 @@
+         }
+       }
+     },
++    "RetirementObservation": {
++      "type": "object",
++      "additionalProperties": false,
++      "required": [
++        "state",
++        "charges",
++        "directoryPresent"
++      ],
++      "properties": {
++        "state": {
++          "enum": [
++            "clean",
++            "dirty",
++            "retiring"
++          ]
++        },
++        "charges": {
++          "type": "integer",
++          "minimum": 0
++        },
++        "directoryPresent": {
++          "type": "boolean"
++        }
++      }
++    },
+     "ChargeBinding": {
+       "type": "object",
+       "additionalProperties": false,
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.json
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.json
+@@ -1,74 +1,33 @@
+ [
+-  {
+-    "name": "unauthenticated",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": false,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": false
+-    },
+-    "expected": "refuse"
+-  },
+-  {
+-    "name": "ambiguous paths",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": true,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "expected": "refuse"
+-  },
+-  {
+-    "name": "changed claim",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": false,
+-      "claim": "changed",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "expected": "refuse"
+-  },
+-  {
+-    "name": "original authenticated",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": false,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "expected": "quarantine"
+-  },
+-  {
+-    "name": "quarantine authenticated",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": false,
+-      "quarantine": true,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "expected": "continue"
+-  },
+-  {
+-    "name": "terminal absent",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "absent",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "expected": "settle"
+-  }
++  {"name": "step 0: before any evidence", "capsule": "original", "removed": 0, "record": "none", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "restart"},
++  {"name": "step 1: first pending torn", "capsule": "original", "removed": 0, "record": "none", "pending": "torn", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "restart"},
++  {"name": "step 2: first pending complete", "capsule": "original", "removed": 0, "record": "none", "pending": "prepared", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 3: record linked, pending not yet unlinked", "capsule": "original", "removed": 0, "record": "prepared", "pending": "linked", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 4: record published", "capsule": "original", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 5: capsule renamed", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 6: backing removed", "capsule": "quarantine", "removed": 1, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 7: receipt removed", "capsule": "quarantine", "removed": 2, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 8: stage receipt removed", "capsule": "quarantine", "removed": 3, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 9: custody record removed", "capsule": "quarantine", "removed": 4, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 10: mount directory removed", "capsule": "quarantine", "removed": 5, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 11: capsule removed", "capsule": "gone", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 12: terminal pending torn", "capsule": "gone", "removed": 0, "record": "prepared", "pending": "torn", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 13: terminal pending complete", "capsule": "gone", "removed": 0, "record": "prepared", "pending": "absent", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "step 14: absence recorded", "capsule": "gone", "removed": 0, "record": "absent", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "claim retired after absence", "capsule": "gone", "removed": 0, "record": "absent", "pending": "none", "claim": "missing", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "rebooted before rename", "capsule": "original", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": true, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "rebooted after rename", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": true, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "rebooted halfway through removal", "capsule": "quarantine", "removed": 3, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": true, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "rebooted, claimless", "capsule": "quarantine", "removed": 1, "record": "prepared", "pending": "none", "claim": "none", "rebooted": true, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "claimless original", "capsule": "original", "removed": 0, "record": "prepared", "pending": "none", "claim": "none", "rebooted": false, "tamper": "none", "owner": "same", "expected": "completed"},
++  {"name": "previous producer's terminal record beside a new capsule", "capsule": "original", "removed": 0, "record": "absent", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "previous", "expected": "restart"},
++  {"name": "claim missing before absence", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "missing", "rebooted": false, "tamper": "none", "owner": "same", "expected": "refused"},
++  {"name": "claim changed", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "changed", "rebooted": false, "tamper": "none", "owner": "same", "expected": "refused"},
++  {"name": "original and quarantine both present", "capsule": "both", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "refused"},
++  {"name": "terminal record with a capsule", "capsule": "quarantine", "removed": 0, "record": "absent", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "none", "owner": "same", "expected": "refused"},
++  {"name": "replaced backing", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "replaced", "owner": "same", "expected": "refused"},
++  {"name": "replaced backing after reboot", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": true, "tamper": "replaced", "owner": "same", "expected": "refused"},
++  {"name": "foreign entry", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "foreign", "owner": "same", "expected": "refused"},
++  {"name": "changed receipt", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "receipt", "owner": "same", "expected": "refused"},
++  {"name": "one entry moved to another device", "capsule": "quarantine", "removed": 0, "record": "prepared", "pending": "none", "claim": "exact", "rebooted": false, "tamper": "split", "owner": "same", "expected": "refused"}
+ ]
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/continuation.test.ts
+@@ -1,10 +1,83 @@
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+-import {classifyPersistentFundedRetirementContinuationV1 as classify} from "./🟦️.ts";
++import {createHash} from "node:crypto";
++import {linkSync,lstatSync,mkdirSync,mkdtempSync,readdirSync,readFileSync,renameSync,rmSync,rmdirSync,unlinkSync,writeFileSync} from "node:fs";
++import {basename,dirname,join} from "node:path";
++import {isDeepStrictEqual} from "node:util";
++import ts from "typescript";
+ import cases from "./continuation.json" with {type:"json"};
++import superseded from "./superseded.json" with {type:"json"};
++import schema from "./🔣️schema.json" with {type:"json"};
++import {capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
++import {discardSupersededFundedRetirementV1,finishFundedRetirementIntentV1,markFundedRetirementIntentAbsentV1,readFundedRetirementIntentV1,type FundedRetirementIntentV1} from "./📓️intent/🟦️.ts";
++import {readNativeImageCustodyRecordV1} from "../🏷️custody-record/🟦️.ts";
++import {stable} from "../../../🌱️birth/🧾️claim-records/🟦️.ts";
+ 
+-test("funded continuation requires authenticated unambiguous evidence",()=>{
+- using db=new Database(":memory:");
+- const oracle=db.query("select case when not ?1 or (?2 and ?3) or ?4='changed' or (?5 and ?4='absent' and ?6!='absent') or (not ?5 and ?4!='absent') or (?6='absent' and (?2 or ?3)) then 'refuse' when ?6='absent' then 'settle' when ?2 then 'quarantine' when ?3 then 'continue' else 'publish-absent' end result");
+- for(const row of cases){const f=row.facts,expected=oracle.get(f.authenticated?1:0,f.original?1:0,f.quarantine?1:0,f.claim,f.claimRequired?1:0,f.phase) as {result:string};expect(expected.result,row.name).toBe(row.expected);expect(classify(f),row.name).toBe(row.expected);}
++const {recordSuffix,pendingSuffix,quarantineSuffix}=schema.definitions.Protocol.const,check=()=>{},order=["fixed.dmg","image.json","substrate-birth.json","custody.json","m"];
++function owner(url:string,name:string,ports:Record<string,unknown>){const source=ts.createSourceFile("owner.ts",readFileSync(new URL(url,import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),node=source.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("Missing owner "+name);const code=ts.transpileModule(node.getText(source).replace(/^export /u,"")+";return "+name+";",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;return new Function(...Object.keys(ports),code)(...Object.values(ports));}
++const tree=(root:string):string[]=>readdirSync(root,{recursive:true,withFileTypes:false}).map(String).sort().map(name=>name+(lstatSync(join(root,name)).isFile()?"="+readFileSync(join(root,name),"utf8"):""));
++function capsule(allocationId:string){
++ const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-crash-")),directory=join(root,"child");mkdirSync(directory);mkdirSync(join(directory,"m"));
++ for(const name of order.slice(0,4))writeFileSync(join(directory,name),name==="custody.json"?'{"version":1,"custody":"published"}\n':name);
++ const digest=(name:string)=>createHash("sha256").update(readFileSync(join(directory,name))).digest("hex"),roster=capturePersistentFundedRetirementRosterV1(directory);
++ const request={version:1 as const,allocation:allocationId,parentIdentity:"parent",directory,filesystemBytes:4096,maximumPhysicalBytes:4096,policySha256:"b".repeat(64)},allocation={id:allocationId,owner:"owner",kind:"compiler-state" as const,bytes:4096,phase:"committed" as const,child:request};
++ return{root,directory,quarantine:directory+quarantineSuffix,record:directory+recordSuffix,pending:directory+pendingSuffix,request,allocation,roster,receiptSha256:digest("image.json"),stageSha256:digest("substrate-birth.json")};
++}
++function evidence(held:ReturnType<typeof capsule>,claimed:boolean,rebooted:boolean):FundedRetirementIntentV1{
++ const device=(value:string)=>rebooted?"999999999":value,roster=held.roster.map(row=>({...row,device:device(row.device)})),identity=(name:string)=>{const row=roster.find(entry=>entry.name===name)!;return{dev:row.device,ino:row.inode,mode:row.mode};};
++ return{version:1,phase:"prepared",request:held.request,allocation:held.allocation,receiptSha256:held.receiptSha256,stageSha256:held.stageSha256,claim:claimed?{version:1,request:held.request,sidecarSha256:"e".repeat(64),parent:identity(""),directory:identity(""),root:identity("m")}:null,roster};
++}
++
++test.each(cases)("interrupted funded retirement: $name",async row=>{
++ const held=capsule("a".repeat(32)),{root,directory,quarantine,record,pending,request}=held;
++ try{
++  let intent=evidence(row.owner==="previous"?{...held,request:{...request,allocation:"d".repeat(32)},allocation:{...held.allocation,id:"d".repeat(32),child:{...request,allocation:"d".repeat(32)}}}:held,row.claim!=="none",row.rebooted);
++  if(row.tamper==="split")intent={...intent,roster:intent.roster.map(entry=>entry.name==="image.json"?{...entry,device:"999999998"}:entry)};
++  const text=(phase:string)=>JSON.stringify({...intent,phase})+"\n";
++  if(row.capsule!=="original"){renameSync(directory,quarantine);for(const name of order.slice(0,row.removed))rmSync(join(quarantine,name),{recursive:true});}
++  if(row.capsule==="both")mkdirSync(directory);
++  if(row.capsule==="gone")rmSync(quarantine,{recursive:true});
++  if(row.record!=="none")writeFileSync(record,text(row.record));
++  if(row.pending==="linked")linkSync(record,pending);else if(row.pending!=="none")writeFileSync(pending,row.pending==="torn"?text("prepared").slice(0,40):text(row.pending));
++  const at=row.capsule==="original"?directory:quarantine;
++  if(row.tamper==="replaced"){writeFileSync(join(root,"other"),"fixed.dmg");renameSync(join(root,"other"),join(at,"fixed.dmg"));}
++  if(row.tamper==="foreign")writeFileSync(join(at,"foreign"),"x");
++  if(row.tamper==="receipt")writeFileSync(join(at,"image.json"),"changed");
++  const absent=row.claim==="none"||row.claim==="missing",resume=owner("../🟦️.ts","continuePersistentFundedRetirementV1",{lstatSync,join,dirname,renameSync,unlinkSync,rmdirSync,capturePersistentFundedRetirementRosterV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,readNativeImageCustodyRecordV1,markFundedRetirementIntentAbsentV1,createHash,fundedRetirementProtocolV1:schema.definitions.Protocol.const,nativeImageMountModeAdmittedV1:(a:number,b:number)=>a===b,nativeCreatorClaimAbsentV1:async()=>absent,verifyRecoveredNativeCreatorClaimWitnessV1:async()=>{if(row.claim==="changed")throw Error("changed claim");},withNativeStorageSelectionAtV1:(_paths:unknown,_selection:unknown,run:Function)=>run(),nativeStorageMappedV1:async()=>false,requireNativeInactiveCapsuleReadersV1:async()=>{},requireArtifactDescriptorClosureV1:()=>{},syncNativeCleanupDirectoryV1:async()=>{},syncNativeSiblingParentDirectoryV1:async()=>{},readNativeImageRetirementFileV1:(path:string)=>({bytes:readFileSync(path)})});
++  const restart=async()=>{
++   await discardSupersededFundedRetirementV1(directory,check,request.allocation);
++   const found=await readFundedRetirementIntentV1(request,check);
++   if(!found){if(!lstatSync(directory,{throwIfNoEntry:false}))throw Error("capsule lost");return"restart";}
++   await finishFundedRetirementIntentV1(await resume(found,{},check),check);return"completed";
++  };
++  using db=new Database(":memory:");
++  const oracle=db.query("select case when ?1<>'none' or ?2='both' or ?3='changed' or (?3='missing' and ?4='prepared') or (?4='absent' and ?6='same' and ?2<>'gone') or (?4='none' and ?2<>'original') then 'refused' when ?6='previous' or (?4='none' and ?5 in ('none','torn')) then 'restart' else 'completed' end verdict").get(row.tamper,row.capsule,row.claim,row.record,row.pending,row.owner) as {verdict:string};
++  expect(oracle.verdict,row.name).toBe(row.expected);
++  const before=tree(root),verdict=await restart().catch(()=>"refused");
++  expect(verdict).toBe(row.expected);
++  const after=tree(root);
++  if(verdict==="refused")expect(after).toEqual(before);
++  if(verdict==="completed")expect(after.filter(name=>name.startsWith(basename(directory)))).toEqual([]);
++  if(verdict==="restart"){expect(readdirSync(directory).sort()).toEqual([...order].sort());expect([record,pending,quarantine].filter(path=>lstatSync(path,{throwIfNoEntry:false}))).toEqual([]);}
++ }finally{rmSync(root,{recursive:true,force:true});}
+ });
++
++test.each(superseded)("next producer at the same directory: $name",async row=>{
++ const held=capsule("a".repeat(32));
++ try{
++  const intent=evidence(held,true,false);rmSync(held.directory,{recursive:true});
++  writeFileSync(held.record,row.record==="torn"?"{":JSON.stringify({...intent,phase:row.record})+"\n");if(row.quarantine)mkdirSync(held.quarantine);
++  await discardSupersededFundedRetirementV1(held.directory,check);
++  using db=new Database(":memory:");
++  const oracle=db.query("select case when ?1='absent' and ?2=0 then 'open' else 'refused' end verdict").get(row.record,Number(row.quarantine)) as {verdict:string};
++  expect(oracle.verdict).toBe(row.expected);
++  if(row.expected==="open")expect(()=>requirePersistentFundedRetirementSettledV1(held.directory)).not.toThrow();else expect(()=>requirePersistentFundedRetirementSettledV1(held.directory)).toThrow();
++ }finally{rmSync(held.root,{recursive:true,force:true});}
++});
++
++test.each([{name:"same mount",created:"1",retired:"1",inode:"3",accepted:true},{name:"parent remounted between creation and retirement",created:"1",retired:"7",inode:"3",accepted:true},{name:"another directory",created:"1",retired:"7",inode:"9",accepted:false}])("creator witness across a remount: $name",async row=>{
++ const identity=(dev:string,ino:string)=>({dev,ino,mode:16832}),request={allocation:"a",directory:"/parent/child"},bytes=Buffer.from("claim"),witness={request,sidecarSha256:createHash("sha256").update(bytes).digest("hex"),parent:identity(row.created,"2"),directory:identity(row.created,"3"),root:identity(row.created,"4")};
++ const verify=owner("../../../🌱️birth/🧾️claim/🟦️.ts","verifyRecoveredNativeCreatorClaimWitnessV1",{readWitness:(value:unknown)=>value,readRequest:(value:unknown)=>value,witnessData:(value:unknown)=>value,requireMaterializedPathV1:(value:string)=>value,dirname,join,same:isDeepStrictEqual,stable,createHash,TextDecoder,protocol:{filename:"claim-",suffix:".json"},identity:async(path:string)=>path==="/parent"?identity(row.retired,"2"):identity(row.retired,"3"),absent:async()=>{},read:async()=>({bytes}),readNativeCreatorClaimRecordsV1:()=>[witness]});
++ const work=verify(request,witness,"/parent/child.quarantine",identity(row.retired,row.inode),"present",check);
++ if(row.accepted)await work;else await expect(work).rejects.toThrow();
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/superseded.json
+@@ -0,0 +1,6 @@
++[
++  {"name": "terminal record left after settlement", "record": "absent", "quarantine": false, "expected": "open"},
++  {"name": "prepared record", "record": "prepared", "quarantine": false, "expected": "refused"},
++  {"name": "terminal record with a quarantined capsule", "record": "absent", "quarantine": true, "expected": "refused"},
++  {"name": "unreadable record", "record": "torn", "quarantine": false, "expected": "refused"}
++]
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🔣️continuation.json
++++ /dev/null
+@@ -1,134 +0,0 @@
+-[
+-  {
+-    "name": "initial",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": false,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "quarantine"
+-  },
+-  {
+-    "name": "interrupted",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": false,
+-      "quarantine": true,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "continue"
+-  },
+-  {
+-    "name": "removed before terminal",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "publish-absent"
+-  },
+-  {
+-    "name": "terminal before settlement",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "settle"
+-  },
+-  {
+-    "name": "claim unlinked in settlement",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "absent",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "settle"
+-  },
+-  {
+-    "name": "missing claim before terminal",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "absent",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "refuse"
+-  },
+-  {
+-    "name": "foreign claim",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "changed",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "refuse"
+-  },
+-  {
+-    "name": "claimless original",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": false,
+-      "claim": "absent",
+-      "claimRequired": false,
+-      "authenticated": true
+-    },
+-    "next": "quarantine"
+-  },
+-  {
+-    "name": "ambiguous capsules",
+-    "facts": {
+-      "phase": "prepared",
+-      "original": true,
+-      "quarantine": true,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "refuse"
+-  },
+-  {
+-    "name": "terminal with capsule",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": true,
+-      "claim": "exact",
+-      "claimRequired": true,
+-      "authenticated": true
+-    },
+-    "next": "refuse"
+-  },
+-  {
+-    "name": "unproven intent",
+-    "facts": {
+-      "phase": "absent",
+-      "original": false,
+-      "quarantine": false,
+-      "claim": "absent",
+-      "claimRequired": true,
+-      "authenticated": false
+-    },
+-    "next": "refuse"
+-  }
+-]
+\ No newline at end of file
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/🟦️.test.ts
+@@ -5,8 +5,7 @@
+ import ts from "typescript";
+ import schema from "./🔣️schema.json" with {type:"json"};
+ import cases from "./🔣️cases.json" with {type:"json"};
+-import continuation from "./🔣️continuation.json" with {type:"json"};
+-import {capturePersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,classifyPersistentFundedRetirementContinuationV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
++import {capturePersistentFundedRetirementRosterV1,requirePersistentFundedRetirementProjectedPathsV1,classifyPersistentFundedRetirementRosterV1,requirePersistentFundedRetirementSettledV1} from "./🟦️.ts";
+ 
+ test.each(cases)("funded retirement open gate: $name",row=>{
+  const root=mkdtempSync(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"funded-gate-")),directory=join(root,"child"),p=schema.definitions.Protocol.const;
+@@ -49,12 +48,6 @@
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+ 
+-test.each(continuation)("funded retirement continuation: $name",row=>{
+- using db=new Database(":memory:");
+- const f=row.facts,oracle=db.query("select case when not ?1 or (?2 and ?3) or ?4='changed' or (?5 and ?4='absent' and ?6!='absent') or (not ?5 and ?4!='absent') or (?6='absent' and (?2 or ?3)) then 'refuse' when ?6='absent' then 'settle' when ?2 then 'quarantine' when ?3 then 'continue' else 'publish-absent' end verdict").get(f.authenticated?1:0,f.original?1:0,f.quarantine?1:0,f.claim,f.claimRequired?1:0,f.phase) as {verdict:string};
+- expect(classifyPersistentFundedRetirementContinuationV1(f)).toBe(oracle.verdict);expect(oracle.verdict).toBe(row.next);
+-});
+-
+ test("funded publisher and replay check projected paths before effects",()=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true);
+  for(const [name,effect] of [["preparePersistentFundedRetirementV1","publishFundedRetirementIntentV1"],["continuePersistentFundedRetirementV1","renameSync"]]){
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/completion.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/completion.test.ts
+@@ -8,7 +8,7 @@
+ test.each(cases)("funded completion proof: $name",async row=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="requirePersistentNativeFundedRetirementCompletionV1");if(!owner)throw Error("Mounted completion verifier missing");
+  const js=ts.transpileModule(owner.getText(source).replace(/^export /u,"")+";return requirePersistentNativeFundedRetirementCompletionV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,token={},cleanup={},enrollment={},request={directory:"/child"},intent={phase:"absent",request,claim:row.kind==="missing-claim"?{}:null,roster:[{name:"",device:"1",inode:"2",mode:1}]},scope={cleanup,enrollment,request,intent},scopes=new WeakMap([[token,scope]]);
+- const ports={lstatSync:(p:string)=>row.kind==="original"&&p==="/child"||row.kind==="quarantine"&&p==="/child.funded-retired"?{}:undefined,persistentFundedRetirementCompletions:scopes,checkAcceptedPhysicalCleanupV1:()=>{},readFundedRetirementIntentV1:async()=>row.kind==="changed"?{...intent,phase:"prepared"}:intent,isDeepStrictEqual,nativeCreatorClaimAbsentV1:async()=>row.kind!=="unexpected-claim",verifyRecoveredNativeCreatorClaimWitnessV1:async()=>{},fundedRetirementProtocolV1:{quarantineSuffix:".funded-retired"}};
++ const ports={loadFundedRetirementV1:async()=>{},lstatSync:(p:string)=>row.kind==="original"&&p==="/child"||row.kind==="quarantine"&&p==="/child.funded-retired"?{}:undefined,persistentFundedRetirementCompletions:scopes,checkAcceptedPhysicalCleanupV1:()=>{},readFundedRetirementIntentV1:async()=>row.kind==="changed"?{...intent,phase:"prepared"}:intent,isDeepStrictEqual,nativeCreatorClaimAbsentV1:async()=>row.kind!=="unexpected-claim",verifyRecoveredNativeCreatorClaimWitnessV1:async()=>{},fundedRetirementProtocolV1:{quarantineSuffix:".funded-retired"}};
+  const run=new Function(...Object.keys(ports),js)(...Object.values(ports));using db=new Database(":memory:");const oracle=db.query("select case when ?1 in ('valid','missing-claim') then 1 else 0 end accepted").get(row.kind) as {accepted:number};
+  const work=run(row.kind==="foreign"?{}:token,cleanup,enrollment,request);if(oracle.accepted)await work;else await expect(work).rejects.toThrow();
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/finish.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/finish.test.ts
+@@ -7,7 +7,7 @@
+ test.each(cases)("funded finish: $name",async row=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="finishPersistentNativeFundedChildV1");if(!owner)throw Error("Mounted funded finish missing");
+  const js=ts.transpileModule(owner.getText(source).replace(/^export /u,"")+";return finishPersistentNativeFundedChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,token={},parent={},cleanup={},enrollment={},request={directory:"/child"},options={directory:"/child",leaseDirectory:"/lease",filesystemBytes:10,maximumPhysicalBytes:20},intent={phase:"absent",request},loan={},scope={parent,options,cleanup,enrollment,request,intent,loan},scopes=new WeakMap([[token,scope]]),events:string[]=[];
+- const ports={persistentFundedRetirementCompletions:scopes,requireNativeStorageSettledChildRetirementV1:()=>{if(row.kind==="unsettled")throw Error("unsettled");},withAcceptedResourceLeaseCleanupRetirementWriterV1:async(_l:unknown,run:Function)=>run({}),requireAcceptedResourceLeaseCleanupWriterV1:()=>{},requireArtifactDescriptorClosureV1:()=>{},fundedRetirementProtocolV1:{recordSuffix:".funded-retire.json",pendingSuffix:".funded-retire.json.pending",quarantineSuffix:".funded-retired"},lstatSync:(p:string)=>p.endsWith(".funded-retire.json")?(row.kind==="missing"?undefined:{}):p.endsWith(".pending")&&row.kind==="pending"?{}:undefined,finishFundedRetirementIntentV1:async()=>{events.push("finish");},syncNativeSiblingParentDirectoryV1:async()=>{events.push("sync");}};
++ const ports={loadFundedRetirementV1:async()=>{},persistentFundedRetirementCompletions:scopes,requireNativeStorageSettledChildRetirementV1:()=>{if(row.kind==="unsettled")throw Error("unsettled");},withAcceptedResourceLeaseCleanupRetirementWriterV1:async(_l:unknown,run:Function)=>run({}),requireAcceptedResourceLeaseCleanupWriterV1:()=>{},requireArtifactDescriptorClosureV1:()=>{},fundedRetirementProtocolV1:{recordSuffix:".funded-retire.json",pendingSuffix:".funded-retire.json.pending",quarantineSuffix:".funded-retired"},lstatSync:(p:string)=>p.endsWith(".funded-retire.json")?(row.kind==="missing"?undefined:{}):p.endsWith(".pending")&&row.kind==="pending"?{}:undefined,finishFundedRetirementIntentV1:async()=>{events.push("finish");},syncNativeSiblingParentDirectoryV1:async()=>{events.push("sync");}};
+  const run=new Function(...Object.keys(ports),js)(...Object.values(ports));using db=new Database(":memory:");const oracle=db.query("select case when ?1 in ('valid','missing') then 1 else 0 end accepted").get(row.kind) as {accepted:number};
+  const work=run(parent,options,cleanup,enrollment,request,row.kind==="foreign"?{}:token);if(oracle.accepted){await work;expect(scopes.has(token)).toBe(false);expect(events).toContain(row.kind==="missing"?"sync":"finish");}else await expect(work).rejects.toThrow();
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/resume.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/resume.test.ts
+@@ -8,7 +8,7 @@
+ test.each(cases)("funded resume: $name",async row=>{
+  const source=ts.createSourceFile("command.ts",readFileSync(new URL("../🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),owner=source.statements.find(node=>ts.isFunctionDeclaration(node)&&node.name?.text==="resumePersistentNativeFundedChildV1");if(!owner)throw Error("Mounted funded resume missing");
+  const js=ts.transpileModule(owner.getText(source).replace(/^export /u,"")+";return resumePersistentNativeFundedChildV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,cleanup={},enrollment={},request={directory:"/child"},parent={},control={},options={control},allocation={id:"a",phase:row.kind==="premature"||row.kind==="lost"?"retiring":"committed"},intent={phase:row.kind==="premature"?"prepared":"absent",request,allocation:{id:row.kind==="wrong"?"b":"a",phase:"committed"}},scopes=new WeakMap(),events:string[]=[];
+- const ports={withPersistentFundedRetirementCustodyV1:async(_p:unknown,_o:unknown,_c:unknown,_e:unknown,_r:unknown,_phase:unknown,run:Function)=>run(()=>{},control,()=>{if(row.kind==="loan")throw Error("loan");return {}; }),readFundedRetirementIntentV1:async()=>row.kind==="present"||row.kind==="bare"||row.kind==="lost"?null:intent,lstatSync:()=>row.kind==="bare"?undefined:{isDirectory:()=>true,isSymbolicLink:()=>false},readNativeStorageChildRetirementAllocationV1:()=>allocation,isDeepStrictEqual,continuePersistentFundedRetirementV1:async(i:object)=>{events.push("continue");return i;},persistentFundedRetirementCompletions:scopes};
++ const ports={loadFundedRetirementV1:async()=>{},discardSupersededFundedRetirementV1:async()=>{},withPersistentFundedRetirementCustodyV1:async(_p:unknown,_o:unknown,_c:unknown,_e:unknown,_r:unknown,_phase:unknown,run:Function)=>run(()=>{},control,()=>{if(row.kind==="loan")throw Error("loan");return {}; }),readFundedRetirementIntentV1:async()=>row.kind==="present"||row.kind==="bare"||row.kind==="lost"?null:intent,lstatSync:()=>row.kind==="bare"?undefined:{isDirectory:()=>true,isSymbolicLink:()=>false},readNativeStorageChildRetirementAllocationV1:()=>allocation,isDeepStrictEqual,continuePersistentFundedRetirementV1:async(i:object)=>{events.push("continue");return i;},persistentFundedRetirementCompletions:scopes};
+  const run=new Function(...Object.keys(ports),js)(...Object.values(ports));using db=new Database(":memory:");const oracle=db.query("select case when ?1='present' then 'present' when ?1='done' then 'done' else 'refuse' end verdict").get(row.kind) as {verdict:string};
+  if(oracle.verdict==="refuse")await expect(run(parent,options,cleanup,enrollment,request,row.kind==="premature"||row.kind==="lost"?"retiring":"committed")).rejects.toThrow();else{const result=await run(parent,options,cleanup,enrollment,request,"committed");if(oracle.verdict==="present")expect(result).toBe("present");else{expect(result).not.toBe("present");expect(scopes.has(result)).toBe(true);expect(events).toEqual(["continue"]);}}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/settled.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/settled.test.ts
+@@ -23,7 +23,7 @@
+   const oracle=db.query("select exists(select value from json_each(?1) intersect select value from json_each(?2)) as refuses").get(JSON.stringify(readdirSync(root)),JSON.stringify(names)) as {refuses:number};
+   expect(Boolean(oracle.refuses)).toBe(row.refuses);
+   const check=()=>requirePersistentFundedRetirementSettledV1(directory);
+-  if(row.refuses)expect(check).toThrow("Funded child retirement continuation required");
++  if(row.refuses)expect(check).toThrow("Unsettled funded retirement retained");
+   else expect(check).not.toThrow();
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/wiring.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/wiring.test.ts
+@@ -1,9 +1,12 @@
+ import {expect,test} from "bun:test";
+ import {mountedImageStorageOperationsV1} from "../../../🔌️backends/🍎️mounted-image/🟦️.ts";
+-import {resumePersistentNativeFundedChildV1,requirePersistentNativeFundedRetirementCompletionV1,finishPersistentNativeFundedChildV1} from "../🟦️.ts";
++import {retirePersistentNativeFundedChildV1,resumePersistentNativeFundedChildV1,requirePersistentNativeFundedRetirementCompletionV1,finishPersistentNativeFundedChildV1} from "../🟦️.ts";
++import {persistentFundedRetirementPendingV1} from "./🟦️.ts";
+ 
+ test("mounted funded continuation routes only to its private owner",()=>{
+- expect(mountedImageStorageOperationsV1.resumeFundedChildRetirement).toBe(resumePersistentNativeFundedChildV1);
+- expect(mountedImageStorageOperationsV1.requireFundedChildRetirementCompletion).toBe(requirePersistentNativeFundedRetirementCompletionV1);
+- expect(mountedImageStorageOperationsV1.finishFundedChildRetirement).toBe(finishPersistentNativeFundedChildV1);
++ expect(mountedImageStorageOperationsV1.retireFundedChild).toBe(retirePersistentNativeFundedChildV1);
++ expect(mountedImageStorageOperationsV1.fundedRetirementPending).toBe(persistentFundedRetirementPendingV1);
++ expect(mountedImageStorageOperationsV1.resumeFundedChild).toBe(resumePersistentNativeFundedChildV1);
++ expect(mountedImageStorageOperationsV1.requireFundedRetirementCompletion).toBe(requirePersistentNativeFundedRetirementCompletionV1);
++ expect(mountedImageStorageOperationsV1.finishFundedChild).toBe(finishPersistentNativeFundedChildV1);
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🪦️funded-retirement/📓️intent/🟦️.test.ts
+@@ -8,13 +8,13 @@
+ import {readFundedRetirementIntentV1,publishFundedRetirementIntentV1,markFundedRetirementIntentAbsentV1,finishFundedRetirementIntentV1,type FundedRetirementIntentV1} from "./🟦️.ts";
+ test("durable intent refuses ambiguous state and advances only exact predecessor",async()=>{
+  const root=realpathSync(mkdtempSync(join(realpathSync(tmpdir()),"fri-"))),directory=join(root,"child"),id="a".repeat(32),request={version:1 as const,allocation:id,parentIdentity:"test",directory,filesystemBytes:4096,maximumPhysicalBytes:2048,policySha256:"b".repeat(64)},allocation={id,owner:"test",kind:"compiler-state" as const,bytes:4096,phase:"committed" as const,child:request};
+- const row={version:1,phase:"prepared",request,allocation,receiptSha256:"c".repeat(64),stageSha256:null,claim:null,roster:roster.expected} as FundedRetirementIntentV1,check=()=>{},pending=directory+".funded-retire.json.pending";
++ const row={version:1,phase:"prepared",request,allocation,receiptSha256:"c".repeat(64),stageSha256:"e".repeat(64),claim:null,roster:roster.expected.map(({size:_size,...entry})=>entry)} as FundedRetirementIntentV1,check=()=>{},pending=directory+".funded-retirement.pending";
+  const db=new Database(":memory:");db.exec("CREATE TABLE intent (phase TEXT NOT NULL, digest TEXT NOT NULL); INSERT INTO intent VALUES ('prepared','original')");
+  try{
+-  expect(cases.length).toBe(4);writeFileSync(pending,"partial");await expect(readFundedRetirementIntentV1(request,check)).rejects.toThrow();unlinkSync(pending);await expect(readFundedRetirementIntentV1(request,check)).rejects.toThrow();
+-  mkdirSync(directory);expect(await readFundedRetirementIntentV1(request,check)).toBeNull();await publishFundedRetirementIntentV1(row,check);expect(await readFundedRetirementIntentV1(request,check)).toEqual(row);await expect(publishFundedRetirementIntentV1(row,check)).rejects.toThrow();
++  expect(cases.length).toBe(4);writeFileSync(pending,"partial");await expect(readFundedRetirementIntentV1(request,check)).rejects.toThrow();unlinkSync(pending);expect(await readFundedRetirementIntentV1(request,check)).toBeUndefined();
++  mkdirSync(directory);expect(await readFundedRetirementIntentV1(request,check)).toBeUndefined();await publishFundedRetirementIntentV1(row,check);expect(await readFundedRetirementIntentV1(request,check)).toEqual(row);await expect(publishFundedRetirementIntentV1(row,check)).rejects.toThrow();
+   await expect(markFundedRetirementIntentAbsentV1(row,check)).rejects.toThrow();rmSync(directory,{recursive:true});
+   const stale={...row,receiptSha256:"d".repeat(64)};await expect(markFundedRetirementIntentAbsentV1(stale,check)).rejects.toThrow();expect(db.query("UPDATE intent SET phase='absent' WHERE phase='prepared' AND digest='stale'").run().changes).toBe(0);
+-  const absent=await markFundedRetirementIntentAbsentV1(row,check);expect(absent.phase).toBe("absent");expect(db.query("UPDATE intent SET phase='absent' WHERE phase='prepared' AND digest='original'").run().changes).toBe(1);expect(await readFundedRetirementIntentV1(request,check)).toEqual(absent);await finishFundedRetirementIntentV1(absent,check);await expect(readFundedRetirementIntentV1(request,check)).rejects.toThrow();
++  const absent=await markFundedRetirementIntentAbsentV1(row,check);expect(absent.phase).toBe("absent");expect(db.query("UPDATE intent SET phase='absent' WHERE phase='prepared' AND digest='original'").run().changes).toBe(1);expect(await readFundedRetirementIntentV1(request,check)).toEqual(absent);await finishFundedRetirementIntentV1(absent,check);expect(await readFundedRetirementIntentV1(request,check)).toBeUndefined();
+  }finally{db.close();rmSync(root,{recursive:true,force:true});}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/funded-creator.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/funded-creator.test.ts
+@@ -27,7 +27,7 @@
+  const js=ts.transpileModule(owner.getText(source).replace(/^export /u,"")+";return captureNativeImageBodyCommandV1;",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText;
+  const failure=Error("/usr/bin/hdiutil resize exited with status "+row.status+" signal null"),scope={options:{filesystemBytes:row.target,maximumPhysicalBytes:row.target},directory:"/child",root:"/child/m",image:"/child/fixed.dmg",created:new Map<string,unknown>(),createAttempt:false} as Record<string,any>;
+  let measurements=0,calls=0;
+- const ports={scopeOf:()=>scope,accepted:(_scope:unknown,run:Function)=>run({}),check:()=>{},statfsSync:()=>({bavail:measurements++?row.available:1000,bsize:1}),dirname:()=>"/",nativeImageSparseAdmissionBytesV1:(n:number)=>n,mkdirSync:()=>{},stamp:()=>({}),observeNativeImageMountDirectoryV1:()=>({}),createNativeImageVolumeSilenceSeedV1:()=>({directory:"/seed",dispose:()=>{}}),nativeImageSeededCreateArgumentsV1:()=>[],nativeImageSparseGrowArgumentsV1:()=>["resize"],captureOwnedCommandV1:async()=>{if(calls++)throw failure;return "";},nativeImageHdiutilProgramV1:"hdiutil",limits:{maximumOutputBytes:1,maximumOutputLines:1},waitNativeImageBackingFreeV1:async()=>{},createNativeImageBackingProbeV1:()=>({}),nativeImageOwnedProbeRunnerV1:()=>{},nativeImageDetachSleepV1:()=>{},checkResourceLeaseControl:()=>{},nativeImageGrowRetryV1:async(run:Function)=>run(),existsSync:()=>false,nativeImageSparseGrowHostShortV1,refuseProcessV1:(_code:unknown,_key:unknown,_values:unknown,options:{cause:unknown})=>Object.assign(Error("host short"),options)};
++ const ports={scopeOf:()=>scope,accepted:(_scope:unknown,run:Function)=>run({}),check:()=>{},statfsSync:()=>({bavail:measurements++?row.available:1000,bsize:1}),dirname:()=>"/",nativeImageSparseAdmissionBytesV1:(n:number)=>n,mkdirSync:()=>{},stamp:()=>({}),observeNativeImageMountDirectoryV1:()=>({}),lstatSync:()=>({}),stampFrom:()=>({}),createNativeImageVolumeSilenceSeedV1:()=>({directory:"/seed",dispose:()=>{}}),nativeImageSeededCreateArgumentsV1:()=>[],nativeImageSparseGrowArgumentsV1:()=>["resize"],captureOwnedCommandV1:async()=>{if(calls++)throw failure;return "";},nativeImageHdiutilProgramV1:"hdiutil",limits:{maximumOutputBytes:1,maximumOutputLines:1},waitNativeImageBackingFreeV1:async()=>{},createNativeImageBackingProbeV1:()=>({}),nativeImageOwnedProbeRunnerV1:()=>{},nativeImageDetachSleepV1:()=>{},checkResourceLeaseControl:()=>{},nativeImageGrowRetryV1:async(run:Function)=>run(),existsSync:()=>false,nativeImageSparseGrowHostShortV1,refuseProcessV1:(_code:unknown,_key:unknown,_values:unknown,options:{cause:unknown})=>Object.assign(Error("host short"),options)};
+  const run=new Function(...Object.keys(ports),js)(...Object.values(ports));
+  let result:unknown;try{await run({},"create");}catch(error){result=error;}
+  if(row.short)expect(result).toMatchObject({message:"host short",cause:failure});else expect(result).toBe(failure);
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/successful-mounted-child.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/successful-mounted-child.test.ts
+@@ -8,7 +8,9 @@
+ 
+ test("successful mounted child provenance requires its exact closed receiver",()=>{
+  expect(new Ajv().validate(schema,cases)).toBe(true);
+- const source=readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),tree=ts.createSourceFile("owner.ts",source,ts.ScriptTarget.Latest,true),names=new Set(["captureFixedMountedSuccessfulChildV1","requireFixedMountedSuccessfulChildV1"]),nodes=tree.statements.filter((n):n is ts.FunctionDeclaration=>ts.isFunctionDeclaration(n)&&!!n.name&&names.has(n.name.text));expect(nodes).toHaveLength(2);
+- const code=ts.transpileModule(nodes.map(n=>n.getText(tree).replace(/^export /u,"")).join("\n")+";return {captureFixedMountedSuccessfulChildV1,requireFixedMountedSuccessfulChildV1};",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
+- try{for(const row of cases){const token={},mounted={},enrollment={},facts={},image={},guard={},parent={},request={},source={request,enrollment,parent},child:any={stage:"ready",facts,image,guard,guardOwner:{}},fixed={receiver:child,parent,disposable:{request,enrollment}},_childParent=(child.fixedParent=fixed),scope:any={token,source,opened:true,fixedParent:fixed},fixedMountedReceivers=new WeakMap([[mounted,scope]]),fixedSuccessfulMountedChildren=new WeakMap(),ports={fixedMountedReceivers,fixedSuccessfulMountedChildren,requireFixedFundedMountedParentLifetimeV1:()=>{},verifyPersistentFacts:()=>{},checkAcceptedPhysicalCleanupV1:()=>{}};const owner=new Function(...Object.keys(ports),code)(...Object.values(ports));let accepted=false;try{const witness=owner.captureFixedMountedSuccessfulChildV1(mounted,token);child.stage=row.closed?"closed":"ready";child.guard=row.closed?undefined:guard;if(!row.facts)child.facts={};owner.requireFixedMountedSuccessfulChildV1(witness,row.same?mounted:{},token,enrollment);accepted=true}catch{}const oracle=db.query("select ?1 and ?2 and ?3 as accepted").get(Number(row.same),Number(row.closed),Number(row.facts)) as {accepted:number};expect(accepted,row.id).toBe(row.expected);expect(accepted,row.id).toBe(Boolean(oracle.accepted));}}finally{db.close();}
++ const tree=ts.createSourceFile("owner.ts",readFileSync(new URL("./🟦️.ts",import.meta.url),"utf8"),ts.ScriptTarget.Latest,true),name="requirePersistentNativeSuccessfulChildRetirementV1",node=tree.statements.find(row=>ts.isFunctionDeclaration(row)&&row.name?.text===name);if(!node)throw Error("Successful child verifier missing");
++ const code=ts.transpileModule(node.getText(tree).replace(/^export /u,"")+";return "+name+";",{compilerOptions:{target:ts.ScriptTarget.ES2022}}).outputText,db=new Database(":memory:");
++ try{for(const row of cases){const custody={},cleanup={},enrollment={},request={},scope={custody,cleanup,enrollment,request,claimless:true,removed:true,durable:row.facts,kernelClosed:true,readerClosed:true},receiver={stage:row.closed?"closed":"maintenance",guard:row.closed?undefined:{},retirement:scope},persistentMaintenanceParents=new Map([[custody,{live:!row.closed,receiver}]]);
++  const verify=new Function("persistentMaintenanceParents","checkAcceptedPhysicalCleanupV1","requireArtifactDescriptorClosureV1",code)(persistentMaintenanceParents,()=>{},()=>{});let accepted=false;try{verify(custody,row.same?cleanup:{},enrollment,request);accepted=true;}catch{}
++  const oracle=db.query("select ?1 and ?2 and ?3 as accepted").get(Number(row.same),Number(row.closed),Number(row.facts)) as {accepted:number};expect(accepted,row.id).toBe(row.expected);expect(accepted,row.id).toBe(Boolean(oracle.accepted));}}finally{db.close();}
+ });
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🔗️bundle/🟦️.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/💾️storage/🧹️cleanup/🎛️command/🧪️tests/🔗️bundle/🟦️.test.ts
+@@ -14,6 +14,6 @@
+ });
+ 
+ test("relocated Bun bundle rejects URL-relative imports while literal imports stay lazy and resolve",async()=>{
+- const directory=await mkdtemp(resolve(".🧬semio/🦑️repo/🎫️tickets/🎆️26/🌙️09/☀️22/WFC-END-TO-END/🗑️generated/bundle-"));
++ const directory=await mkdtemp(join(process.env.SEMIO_TEST_ARTIFACT_DIR!,"bundle-"));
+  try{for(const kind of ["url","literal"]){const built=await Bun.build({entrypoints:[fileURLToPath(new URL(`./${kind}.ts`,import.meta.url))],target:"bun",write:false});expect(built.success).toBe(true);const path=join(directory,kind+".mjs");await writeFile(path,await built.outputs[0]!.text());delete (globalThis as any).__fundedOwnerLoads;const entry=await import(path);expect((globalThis as any).__fundedOwnerLoads).toBeUndefined();if(kind==="url")await expect(entry.load()).rejects.toThrow();else{expect(await entry.load()).toBe(7);expect((globalThis as any).__fundedOwnerLoads).toBe(1);}}}finally{delete (globalThis as any).__fundedOwnerLoads;await rm(directory,{recursive:true,force:true});}
+ });
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📋️model/🧪️tests/🟦️.test.ts
+@@ -0,0 +1,15 @@
++import {expect,test} from "bun:test";
++import {Database} from "bun:sqlite";
++import Ajv from "ajv";
++import {nativeArtifactCacheModelV1} from "../🟦️.ts";
++import policy from "../../🧬️schema/🔣️.json" with {type:"json"};
++import cases from "./🔣️.json" with {type:"json"};
++import corpus from "../../🧪️tests/🔣️.json" with {type:"json"};
++
++test.each(cases)("completed compiler state retirement: $name",row=>{
++ const{artifactCacheRetirementCompletedV1}=nativeArtifactCacheModelV1(corpus.smallPolicy),{name,completed,...observation}=row,validate=new Ajv({strict:false}).compile(policy.definitions.RetirementObservation);
++ expect(validate(observation)).toBe(true);
++ using db=new Database(":memory:");
++ const oracle=db.query("select ?1='retiring' and ?2=0 and ?3=0 as completed").get(row.state,row.charges,Number(row.directoryPresent)) as {completed:number};
++ expect(Boolean(oracle.completed),name).toBe(completed);expect(artifactCacheRetirementCompletedV1(observation),name).toBe(completed);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/💾️cache/📋️model/🧪️tests/🔣️.json
+@@ -0,0 +1,8 @@
++[
++  {"name":"crash before the capsule is gone","state":"retiring","charges":1,"directoryPresent":true,"completed":false},
++  {"name":"crash before the parent charge settled","state":"retiring","charges":1,"directoryPresent":false,"completed":false},
++  {"name":"crash after the parent charge settled","state":"retiring","charges":0,"directoryPresent":false,"completed":true},
++  {"name":"unsettled charge gone but directory present","state":"retiring","charges":0,"directoryPresent":true,"completed":false},
++  {"name":"writer died before charging","state":"dirty","charges":0,"directoryPresent":false,"completed":false},
++  {"name":"clean producer without charge","state":"clean","charges":0,"directoryPresent":false,"completed":false}
++]

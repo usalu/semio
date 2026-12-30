@@ -1,0 +1,5 @@
+# Spatial reservation review
+
+In `✏️editor/🎭️modes/✏️edit/🛠️tools/🪺️nest/🧠️session/🦀️.rs`, `release` sends a staged-origin copy with no committed placement to `release_to_solver` even if `grab.reserved_origin` remains true and the current base still reserves it. Engine `Amendment::Restore` removes the instance from `holds.removed`. Reproduction: reserve waiting copy, start a run, drag it, cancel without changing the document; the engine can place it despite the durable reservation. On release check current `base.is_waiting_reserved(key)` and exclude rather than restore; test cancel and retarget while a reserved copy is held.
+
+`guard_changes` converts moves of currently reserved rows into guarded copy-state changes; otherwise it emits ChangePlacements. The latter checks the application-time reservation and refuses a concurrent reserve, closing that specific race. `pin_copies` maps visible solver placements to placed pinned state and unplaced selections to reserved state; linked geometry is separately verified. Native compile and mounted publication/report behavior remain unverified. No runtime edits or tests were made in this review.

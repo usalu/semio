@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "css",
+      "hasImport",
+      "atRules"
+    ],
+    "properties": {
+      "css": {
+        "type": "string"
+      },
+      "hasImport": {
+        "type": "boolean"
+      },
+      "atRules": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 //! 🌉️ Composite beams and bridge girders: steel section, concrete slab, effective-width ghost, profiled sheeting, shear studs by zone with shear-flow colouring, reinforcement, plastic neutral axis plane, cracked zone, supports, loads and annotations.
 
+use super::diagrams::tone_of_check;
 use super::facts::{rib_centreline, BeamFacts};
 use super::kit::*;
 use super::layout::{Layout, Pose};
@@ -13,7 +14,6 @@ const PER_STUD_PREFIXES: [&str; 1] = ["en1994.6.6.2.perstud."];
 const SLAB_PREFIXES: [&str; 3] = ["en1994.6.6.6.", "en1994.7.4.", "en1994.5.4.1.2."];
 const SHEETING_PREFIXES: [&str; 2] = ["en1994.9.3.", "en1994.6.2.1.construction."];
 const BAR_PREFIXES: [&str; 1] = ["en1994.7.4."];
-const MAX_TRANSVERSE_BARS: f64 = 400.0;
 
 pub(crate) fn local_frame(pose: &Pose, origin: (f64, f64, f64), x: (f64, f64, f64), y: (f64, f64, f64)) -> Frame {
     let (ex, ey) = (pose.dir(x.0, x.1, x.2), pose.dir(y.0, y.1, y.2));
@@ -42,10 +42,6 @@ pub(crate) fn case_kind(kind: semio_s_artifact_norm_en1994_model::ActionKind) ->
 
 pub(crate) fn along(path_from: &Vec3, direction: &Vec3, length: f64) -> Path3 {
     polyline(&[path_from.clone(), add(path_from, &mul(direction, length))])
-}
-
-fn bar_diameter(area_per_m: f64, spacing: f64) -> f64 {
-    (4.0 * area_per_m * spacing / std::f64::consts::PI).sqrt().clamp(0.006, 0.025)
 }
 
 pub(crate) fn project(input: &SceneInput, layout: &Layout, out: &mut Out) {
@@ -116,10 +112,12 @@ impl Builder<'_, '_> {
         let frame = local_frame(self.pose, (0.0, 0.0, -s.height_m / 2.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0));
         let end = self.p(f.l_total, 0.0, -s.height_m / 2.0);
         let (kind_en, kind_de) = if f.bridge { ("Bridge girder", "Brückenträger") } else { ("Composite beam", "Verbundträger") };
-        let name = loc(&format!("{kind_en} {}", f.beam.id), &format!("{kind_de} {}", f.beam.id));
+        let name = loc(&format!("{kind_en} {}", crate::checks::names::short(&f.beam.id)), &format!("{kind_de} {}", crate::checks::names::short(&f.beam.id)));
+        let studs = f.studs.rows.len();
+        let (more_en, more_de) = if studs > MAX_STUDS_DRAWN { (format!(", shows {MAX_STUDS_DRAWN} of {studs} studs"), format!(", zeigt {MAX_STUDS_DRAWN} von {studs} Dübeln")) } else { Default::default() };
         let detail = loc(
-            &format!("{}, span {:.2} m, {}, η = {:.2}", s.designation, f.beam.span_m, f.beam.support.as_str().replace('_', " "), f.eta),
-            &format!("{}, Spannweite {:.2} m, {}, η = {:.2}", s.designation, f.beam.span_m, f.beam.support.as_str().replace('_', " "), f.eta),
+            &format!("{}, span {:.2} m, {}, η = {:.2}{more_en}", s.designation, f.beam.span_m, f.beam.support.as_str().replace('_', " "), f.eta),
+            &format!("{}, Spannweite {} m, {}, η = {}{more_de}", s.designation, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.beam.span_m)), crate::checks::german::support(f.beam.support), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta))),
         );
         let overlay = self.deflection();
         let geometry = Geometry::Member(MemberGeometry {
@@ -152,10 +150,10 @@ impl Builder<'_, '_> {
         let w = f.slab_width();
         let frame = local_frame(self.pose, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0));
         let geometry = Geometry::Plate(PlateGeometry { frame, outline: rect(0.0, f.l_total, -w / 2.0, w / 2.0), thickness: f.hc, offset: f.hp + f.hc / 2.0, stiffeners: Vec::new() });
-        let name = loc(&format!("Concrete slab of {}", f.beam.id), &format!("Betongurt von {}", f.beam.id));
+        let name = loc(&format!("Concrete slab of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Betongurt von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
             &format!("h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, b_eff = {:.2} m", f.depth * 1e3, f.hp * 1e3, f.beam.concrete_f_ck_pa / 1e6, f.b_eff),
-            &format!("h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, b_eff = {:.2} m", f.depth * 1e3, f.hp * 1e3, f.beam.concrete_f_ck_pa / 1e6, f.b_eff),
+            &format!("h = {:.0} mm, h_p = {:.0} mm, f_ck = {:.0} MPa, b_eff = {} m", f.depth * 1e3, f.hp * 1e3, f.beam.concrete_f_ck_pa / 1e6, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.b_eff))),
         );
         let top = self.p(f.l_total, w / 2.0, f.depth);
         let spec = Spec::new(EntityKind::Plate, format!("{}:slab", f.beam.id), "beams", geometry, MaterialRole::Concrete, name, LAYER_SLAB).bound(self.subject_binding(&SLAB_PREFIXES)).detailed(detail);
@@ -166,10 +164,10 @@ impl Builder<'_, '_> {
         let f = self.facts;
         let frame = local_frame(self.pose, (0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (0.0, 1.0, 0.0));
         let geometry = Geometry::Plate(PlateGeometry { frame, outline: rect(0.0, f.l_total, -f.b_eff / 2.0, f.b_eff / 2.0), thickness: 0.012, offset: f.depth + 0.006, stiffeners: Vec::new() });
-        let name = loc(&format!("Effective width of {}", f.beam.id), &format!("Mitwirkende Breite von {}", f.beam.id));
+        let name = loc(&format!("Effective width of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Mitwirkende Breite von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
             &format!("b_eff = {:.3} m{}", f.b_eff, if f.b_eff_capped { ", capped by the beam spacing" } else { "" }),
-            &format!("b_eff = {:.3} m{}", f.b_eff, if f.b_eff_capped { ", durch den Trägerabstand begrenzt" } else { "" }),
+            &format!("b_eff = {} m{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", f.b_eff)), if f.b_eff_capped { ", durch den Trägerabstand begrenzt" } else { "" }),
         );
         let spec = Spec::new(EntityKind::Plate, format!("{}:beff", f.beam.id), "beams", geometry, MaterialRole::Concrete, name, LAYER_ANALYSIS).detailed(detail).ghosted(0.35);
         self.out.push(spec, &[self.p(0.0, -f.b_eff / 2.0, f.depth), self.p(f.l_total, f.b_eff / 2.0, f.depth)]);
@@ -201,10 +199,10 @@ impl Builder<'_, '_> {
             end_release: EndRelease::Rigid,
             stations: Vec::new(),
         });
-        let name = loc(&format!("Profiled sheeting of {}", f.beam.id), &format!("Profilblech von {}", f.beam.id));
+        let name = loc(&format!("Profiled sheeting of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Profilblech von Träger {}", crate::checks::names::short(&f.beam.id)));
         let detail = loc(
-            &format!("{} ribs {}, h_p = {:.0} mm, t = {:.2} mm", sh.profile, if parallel { "parallel to the beam" } else { "transverse to the beam" }, f.hp * 1e3, t * 1e3),
-            &format!("{} Rippen {}, h_p = {:.0} mm, t = {:.2} mm", sh.profile, if parallel { "parallel zum Träger" } else { "quer zum Träger" }, f.hp * 1e3, t * 1e3),
+            &format!("{} ribs {}, h_p = {:.0} mm, t = {:.2} mm", sh.profile, if parallel { "parallel to the beam" } else { "transverse to the beam" }, f.hp * 1e3, sh.thickness_m * 1e3),
+            &format!("{}, Rippen {}, h_p = {:.0} mm, t = {} mm", crate::checks::german::sheeting(sh.profile), if parallel { "parallel zum Träger" } else { "quer zum Träger" }, f.hp * 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", sh.thickness_m * 1e3))),
         );
         let spec = Spec::new(EntityKind::Member, format!("{}:sheeting", f.beam.id), "beams", geometry, MaterialRole::Steel, name, LAYER_SHEETING).bound(self.subject_binding(&SHEETING_PREFIXES)).detailed(detail);
         self.out.push(spec, &[frame.origin, end]);
@@ -231,13 +229,14 @@ impl Builder<'_, '_> {
             });
             let ratio = per_check.map(|c| field_along(c, &[(row.x_m / f.l_total.max(1e-9)).clamp(0.0, 1.0)])[0]);
             let bound = match (ratio, per.as_ref()) {
-                (Some(u), Some(p)) => scaled(&per, (u / p.ratio.max(1e-9)).clamp(0.0, 1.0)),
-                _ => scaled(&gov, (f.flow_share(row.x_m) / first_share).clamp(0.02, 1.0)),
+                (Some(u), Some(p)) => Some(binding_at_ratio(p, p.ratio.map_or(u, |ratio| u.min(ratio)))),
+                _ => gov.as_ref().map(|g| g.ratio.map_or_else(|| g.clone(), |ratio| binding_at_ratio(g, ratio * (f.flow_share(row.x_m) / first_share).clamp(0.02, 1.0)))),
             };
-            let name = loc(&format!("Shear stud {} of {}", row.id, f.beam.id), &format!("Kopfbolzendübel {} von {}", row.id, f.beam.id));
+            let name = loc(&format!("Shear stud {} of beam {}", crate::checks::names::stud(&row.id), crate::checks::names::short(&f.beam.id)), &format!("Kopfbolzendübel {} von Träger {}", crate::checks::names::stud(&row.id), crate::checks::names::short(&f.beam.id)));
+            let shown = ratio.filter(|_| per.as_ref().is_some_and(|p| p.ratio.is_some()));
             let detail = loc(
-                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} per rib, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, ratio.map_or_else(String::new, |u| format!(", utilisation {:.0} %", u * 100.0))),
-                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} je Rippe, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, d * 1e3, h_sc * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, ratio.map_or_else(String::new, |u| format!(", Ausnutzung {:.0} %", u * 100.0))),
+                &format!("x = {:.3} m, Ø{:.0} mm, h = {:.0} mm, {} per rib, k_t/k_l = {:.2}, P_Rd = {:.1} kN{}", row.x_m, row.diameter_m * 1e3, row.height_m * 1e3, row.n_r, row.reduction, row.p_rd_n / 1e3, shown.map_or_else(String::new, |u| format!(", utilisation {:.0} %", u * 100.0))),
+                &format!("x = {} m, Ø{:.0} mm, h = {:.0} mm, {} je Rippe, k_t/k_l = {}, P_Rd = {} kN{}", semio_s_plugin_norm_compliance::german_number(format_args!("{:.3}", row.x_m)), row.diameter_m * 1e3, row.height_m * 1e3, row.n_r, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", row.reduction)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", row.p_rd_n / 1e3)), shown.map_or_else(String::new, |u| format!(", Ausnutzung {:.0} %", u * 100.0))),
             );
             let spec = Spec::new(EntityKind::Fastener, format!("{}:stud-{}", f.beam.id, row.id), "beams", geometry, MaterialRole::Steel, name, LAYER_CONNECTORS).bound(bound).detailed(detail);
             self.out.push(spec, &[from, top]);
@@ -247,44 +246,56 @@ impl Builder<'_, '_> {
     fn reinforcement(&mut self) {
         let f = self.facts;
         let w = f.slab_width();
-        let spacing = f.beam.bar_spacing_m.max(0.05).max(f.l_total / MAX_TRANSVERSE_BARS);
+        let bars = BarRow::over(f.l_total, f.beam.bar_spacing_m, false, 1);
+        let spacing = bars.spacing_m;
         let z = (f.depth - 0.04).max(f.hp + 0.01);
         let binding = self.subject_binding(&BAR_PREFIXES);
-        let d = bar_diameter(f.beam.transverse_as_m2_per_m, spacing);
-        let count = ((f.l_total / spacing).floor() as usize).max(1);
+        let (exact, d) = bars.diameters_m(f.beam.transverse_as_m2_per_m);
         let from = self.p(spacing / 2.0, -w / 2.0 + 0.03, z);
         let geometry = Geometry::Fastener(FastenerGeometry {
             kind: FastenerKind::Rebar { bend: None },
             axis: Segment3 { from: from.clone(), to: self.p(spacing / 2.0, w / 2.0 - 0.03, z) },
             diameter: d,
             head: HeadShape::None,
-            pattern: Some(Pattern::Along { path: along(&from, &self.pose.ex(), (count - 1) as f64 * spacing + 0.25 * spacing), spacing }),
+            pattern: Some(Pattern::Along { path: along(&from, &self.pose.ex(), bars.reach_m() + 0.25 * spacing), spacing }),
             hole_clearance: None,
         });
-        let name = loc(&format!("Transverse bars of {}", f.beam.id), &format!("Querbewehrung von {}", f.beam.id));
-        let detail = loc(&format!("Ø{:.0} mm every {:.0} mm, A_s = {:.0} mm²/m", d * 1e3, spacing * 1e3, f.beam.transverse_as_m2_per_m * 1e6), &format!("Ø{:.0} mm alle {:.0} mm, A_s = {:.0} mm²/m", d * 1e3, spacing * 1e3, f.beam.transverse_as_m2_per_m * 1e6));
+        let name = loc(&format!("Transverse bars of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Querbewehrung von Träger {}", crate::checks::names::short(&f.beam.id)));
+        let area = f.beam.transverse_as_m2_per_m * 1e6;
+        let (more_en, more_de) = shown_of(bars.drawn, bars.total);
+        let detail = match bars.entered_m {
+            Some(entered) => loc(&format!("Ø{:.0} mm every {:.0} mm, A_s = {area:.0} mm²/m{more_en}", exact * 1e3, entered * 1e3), &format!("Ø{:.0} mm alle {:.0} mm, A_s = {area:.0} mm²/m{more_de}", exact * 1e3, entered * 1e3)),
+            None => loc(&format!("A_s = {area:.0} mm²/m; bar spacing not entered, drawn every {:.0} mm", spacing * 1e3), &format!("A_s = {area:.0} mm²/m; Stababstand nicht eingegeben, gezeichnet alle {:.0} mm", spacing * 1e3)),
+        };
         let spec = Spec::new(EntityKind::Fastener, format!("{}:rebar-transverse", f.beam.id), "beams", geometry, MaterialRole::Rebar, name, LAYER_REINFORCEMENT).bound(binding.clone()).detailed(detail);
         self.out.push(spec, &[from, self.p(f.l_total, w / 2.0, z)]);
         if !f.hogging {
             return;
         }
+        let bars = BarRow::over(f.b_eff, f.beam.bar_spacing_m, true, 2);
+        let spacing = bars.spacing_m;
+        let (exact, d_h) = bars.diameters_m(f.beam.as_hogging_m2_per_m);
+        let y0 = -bars.reach_m() / 2.0;
+        let area = f.beam.as_hogging_m2_per_m * 1e6;
+        let (more_en, more_de) = shown_of(bars.drawn, bars.total);
         for (k, (x_a, x_b)) in self.hogging_zones().into_iter().enumerate() {
-        let tag = if k == 0 { "rebar-hogging".to_string() } else { format!("rebar-hogging-{}", k + 1) };
-        let (d_h, bars) = (bar_diameter(f.beam.as_hogging_m2_per_m, spacing), (((f.b_eff / spacing).floor() as usize) + 1).clamp(2, 40));
-        let y0 = -((bars - 1) as f64 * spacing) / 2.0;
-        let start = self.p(x_a, y0, z + 0.02);
-        let geometry = Geometry::Fastener(FastenerGeometry {
-            kind: FastenerKind::Rebar { bend: None },
-            axis: Segment3 { from: start.clone(), to: self.p(x_b, y0, z + 0.02) },
-            diameter: d_h,
-            head: HeadShape::None,
-            pattern: Some(Pattern::Along { path: along(&start, &self.pose.ey(), (bars - 1) as f64 * spacing + 0.25 * spacing), spacing }),
-            hole_clearance: None,
-        });
-        let name = loc(&format!("Hogging bars of {}", f.beam.id), &format!("Stützbewehrung von {}", f.beam.id));
-        let detail = loc(&format!("{bars} bars Ø{:.0} mm over the internal support, A_s = {:.0} mm²/m", d_h * 1e3, f.beam.as_hogging_m2_per_m * 1e6), &format!("{bars} Stäbe Ø{:.0} mm über dem Mittelauflager, A_s = {:.0} mm²/m", d_h * 1e3, f.beam.as_hogging_m2_per_m * 1e6));
-        let spec = Spec::new(EntityKind::Fastener, format!("{}:{tag}", f.beam.id), "beams", geometry, MaterialRole::Rebar, name, LAYER_REINFORCEMENT).bound(binding.clone()).detailed(detail);
-        self.out.push(spec, &[start, self.p(x_b, y0 + (bars - 1) as f64 * spacing, z + 0.02)]);
+            let tag = if k == 0 { "rebar-hogging".to_string() } else { format!("rebar-hogging-{}", k + 1) };
+            let start = self.p(x_a, y0, z + 0.02);
+            let geometry = Geometry::Fastener(FastenerGeometry {
+                kind: FastenerKind::Rebar { bend: None },
+                axis: Segment3 { from: start.clone(), to: self.p(x_b, y0, z + 0.02) },
+                diameter: d_h,
+                head: HeadShape::None,
+                pattern: Some(Pattern::Along { path: along(&start, &self.pose.ey(), bars.reach_m() + 0.25 * spacing), spacing }),
+                hole_clearance: None,
+            });
+            let name = loc(&format!("Hogging bars of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Stützbewehrung von Träger {}", crate::checks::names::short(&f.beam.id)));
+            let detail = match bars.entered_m {
+                Some(_) => loc(&format!("{} bars Ø{:.0} mm over the internal support, A_s = {area:.0} mm²/m{more_en}", bars.total, exact * 1e3), &format!("{} Stäbe Ø{:.0} mm über dem Mittelauflager, A_s = {area:.0} mm²/m{more_de}", bars.total, exact * 1e3)),
+                None => loc(&format!("A_s = {area:.0} mm²/m over the internal support; bar spacing not entered, drawn every {:.0} mm", spacing * 1e3), &format!("A_s = {area:.0} mm²/m über dem Mittelauflager; Stababstand nicht eingegeben, gezeichnet alle {:.0} mm", spacing * 1e3)),
+            };
+            let spec = Spec::new(EntityKind::Fastener, format!("{}:{tag}", f.beam.id), "beams", geometry, MaterialRole::Rebar, name, LAYER_REINFORCEMENT).bound(binding.clone()).detailed(detail);
+            self.out.push(spec, &[start, self.p(x_b, y0 + bars.reach_m(), z + 0.02)]);
         }
     }
 
@@ -297,11 +308,11 @@ impl Builder<'_, '_> {
         let f = self.facts;
         let z = f.pna_z();
         let half = f.b_eff.max(f.steel.width_m + 0.2) / 2.0;
-        let name = loc(&format!("Plastic neutral axis of {}", f.beam.id), &format!("Plastische Nulllinie von {}", f.beam.id));
+        let name = loc(&format!("Plastic neutral axis of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Plastische Nulllinie von Träger {}", crate::checks::names::short(&f.beam.id)));
         let in_steel = f.pna.z_s > 1e-9;
         let detail = loc(
             &format!("{} at {:.1} mm below the slab top, N_c = {:.0} kN, N_a = {:.0} kN, residual {:.2} kN", if in_steel { "In the steel section" } else { "In the slab" }, (f.depth - z) * 1e3, f.pna.n_c / 1e3, f.pna.n_a / 1e3, f.pna.residual / 1e3),
-            &format!("{} bei {:.1} mm unter Plattenoberkante, N_c = {:.0} kN, N_a = {:.0} kN, Rest {:.2} kN", if in_steel { "Im Stahlquerschnitt" } else { "In der Platte" }, (f.depth - z) * 1e3, f.pna.n_c / 1e3, f.pna.n_a / 1e3, f.pna.residual / 1e3),
+            &format!("{} bei {} mm unter Plattenoberkante, N_c = {:.0} kN, N_a = {:.0} kN, Rest {} kN", if in_steel { "Im Stahlquerschnitt" } else { "In der Platte" }, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", (f.depth - z) * 1e3)), f.pna.n_c / 1e3, f.pna.n_a / 1e3, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.pna.residual / 1e3))),
         );
         let spec = Spec::new(EntityKind::Surface, format!("{}:pna", f.beam.id), "beams", self.plane(z, 0.0, f.l_total, half), MaterialRole::Neutral, name, LAYER_ANALYSIS).detailed(detail).ghosted(0.3);
         self.out.push(spec, &[self.p(0.0, -half, z), self.p(f.l_total, half, z)]);
@@ -324,7 +335,7 @@ impl Builder<'_, '_> {
         let half = f.slab_width() / 2.0;
         for (k, (x_a, x_b)) in self.cracked_intervals().into_iter().enumerate() {
             let tag = if k == 0 { "cracked".to_string() } else { format!("cracked-{}", k + 1) };
-            let name = loc(&format!("Cracked zone of {}", f.beam.id), &format!("Gerissene Zone von {}", f.beam.id));
+            let name = loc(&format!("Cracked zone of beam {}", crate::checks::names::short(&f.beam.id)), &format!("Gerissene Zone von Träger {}", crate::checks::names::short(&f.beam.id)));
             let detail = loc(
                 &format!("Slab over the stiffness EI₂ of the cracked section: {:.0} % of the span each side of the internal support, or the contraflexure zone of the elastic analysis when the fraction is 0 (EN 1994-1-1, 5.4.2.3).", f.stiffness.cracked_fraction * 100.0),
                 &format!("Platte über der Steifigkeit EI₂ des gerissenen Querschnitts: {:.0} % der Stützweite beidseits der Innenstütze, oder die Momentennullpunkte der elastischen Berechnung bei Anteil 0 (EN 1994-1-1, 5.4.2.3).", f.stiffness.cracked_fraction * 100.0),
@@ -383,14 +394,14 @@ impl Builder<'_, '_> {
                 (
                     Geometry::Load(LoadGlyph::Area { polygon: Polygon3 { outer: Ring3 { points: ring }, holes: Vec::new() }, direction: mul(&Vec3::Z, -1.0), intensity: Quantity::new(QuantityKind::Pressure, action.q_area_pa.abs()), case }),
                     self.p(f.l_total / 2.0, 0.0, top),
-                    loc(&format!("{} {:.2} kN/m² ({})", action.id, action.q_area_pa / 1e3, action.stage), &format!("{} {:.2} kN/m² ({})", action.id, action.q_area_pa / 1e3, action.stage)),
+                    loc(&format!("{} {:.2} kN/m² ({})", action.id, action.q_area_pa / 1e3, action.stage), &format!("{} {} kN/m² ({})", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", action.q_area_pa / 1e3)), crate::checks::german::stage(action.stage))),
                 )
             } else if action.f_k_n.abs() > 1.0 {
                 let at = self.p(f.point_x(action), 0.0, top);
                 (
                     Geometry::Load(LoadGlyph::Point { at: at.clone(), direction: mul(&Vec3::Z, -1.0), magnitude: Quantity::new(QuantityKind::Force, action.f_k_n.abs()), case }),
                     at,
-                    loc(&format!("{} {:.1} kN ({})", action.id, action.f_k_n / 1e3, action.stage), &format!("{} {:.1} kN ({})", action.id, action.f_k_n / 1e3, action.stage)),
+                    loc(&format!("{} {:.1} kN ({})", action.id, action.f_k_n / 1e3, action.stage), &format!("{} {} kN ({})", action.id, semio_s_plugin_norm_compliance::german_number(format_args!("{:.1}", action.f_k_n / 1e3)), crate::checks::german::stage(action.stage))),
                 )
             } else {
                 continue;
@@ -415,7 +426,7 @@ impl Builder<'_, '_> {
         let w = f.slab_width();
         let binding = self.subject_binding(&[]);
         let mid = f.l_total / 2.0;
-        let tag = if f.bridge { loc(&format!("{} bridge girder {}", f.beam.id, f.steel.designation), &format!("{} Brückenträger {}", f.beam.id, f.steel.designation)) } else { loc(&format!("{} {}", f.beam.id, f.steel.designation), &format!("{} {}", f.beam.id, f.steel.designation)) };
+        let tag = if f.bridge { loc(&format!("Bridge girder {}, {}", crate::checks::names::short(&f.beam.id), f.steel.designation), &format!("Brückenträger {}, {}", crate::checks::names::short(&f.beam.id), f.steel.designation)) } else { loc(&format!("Beam {}, {}", crate::checks::names::short(&f.beam.id), f.steel.designation), &format!("Träger {}, {}", crate::checks::names::short(&f.beam.id), f.steel.designation)) };
         let label_at = self.p(mid, w / 2.0, f.depth + 0.3);
         self.out.annotate(Annotation::Label { id: format!("{}:label", f.beam.id), anchor: label_at.clone(), text: tag, tone: tone_of(&binding) }, &label_at);
         let below = -f.steel.height_m - 0.5;
@@ -425,7 +436,7 @@ impl Builder<'_, '_> {
             &span_from,
         );
         let top = f.depth + 0.1;
-        let (beff_path, beff_map) = if f.b_eff_capped { (format!("beams[id={}].spacingM", f.beam.id), Affine::IDENTITY) } else { (format!("beams[id={}].spanM", f.beam.id), Affine { base: -4.0 * f.steel.width_m, k: 4.0 }) };
+        let (beff_path, beff_map) = f.effective_width_binding();
         let beff_from = self.p(mid, -f.b_eff / 2.0, top);
         self.out.annotate(
             Annotation::Dimension { id: format!("{}:beff", f.beam.id), from: beff_from.clone(), to: self.p(mid, f.b_eff / 2.0, top), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, f.b_eff), binding: Some(FieldBinding::new(beff_path, beff_map, "m")) },
@@ -442,6 +453,11 @@ impl Builder<'_, '_> {
                 Annotation::Dimension { id: format!("{}:stud-spacing", f.beam.id), from: stud_from.clone(), to: self.p(second.x_m, -f.steel.width_m / 2.0 - 0.1, 0.0), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, second.x_m - first.x_m), binding: Some(FieldBinding::new(format!("studs[id={}].xM", second.id), Affine { base: first.x_m, k: 1.0 }, "m")) },
                 &stud_from,
             );
+        }
+        let studs = f.studs.rows.len();
+        if studs > MAX_STUDS_DRAWN {
+            let at = self.p(mid, 0.0, f.stud_top() + 0.2);
+            self.out.annotate(Annotation::Label { id: format!("{}:studs-drawn", f.beam.id), anchor: at.clone(), text: loc(&format!("Shows {MAX_STUDS_DRAWN} of {studs} studs"), &format!("Zeigt {MAX_STUDS_DRAWN} von {studs} Dübeln")), tone: Tone::Info }, &at);
         }
         let half = f.l_total / 2.0;
         let eta_from = self.p(0.0, f.steel.width_m / 2.0 + 0.3, f.stud_top());
@@ -470,13 +486,21 @@ impl Builder<'_, '_> {
             );
         }
         if f.bridge {
-            let lanes = if f.beam.bridge_lanes > 0 { f.beam.bridge_lanes } else { ((f.beam.spacing_m / 3.0).floor() as u32).clamp(1, 3) };
-            let width = 3.0 * f64::from(lanes);
+            use super::checks::catalogue::{lane_width_m, notional_lanes, requested_lanes};
+            let asked = requested_lanes(f.beam.bridge_lanes, f.beam.spacing_m);
+            let counted = notional_lanes(f.beam.bridge_lanes, f.beam.spacing_m);
+            let drawn = asked.min(MAX_LANES_DRAWN);
+            let width = lane_width_m() * drawn as f64;
             let from = self.p(mid, -width / 2.0, top + 0.05);
             self.out.annotate(
-                Annotation::Dimension { id: format!("{}:lanes", f.beam.id), from: from.clone(), to: self.p(mid, width / 2.0, top + 0.05), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, width), binding: Some(FieldBinding::new(format!("beams[id={}].bridgeLanes", f.beam.id), Affine { base: 0.0, k: 1.0 / 3.0 }, "m")) },
+                Annotation::Dimension { id: format!("{}:lanes", f.beam.id), from: from.clone(), to: self.p(mid, width / 2.0, top + 0.05), offset: Vec3::ZERO, value: Quantity::new(QuantityKind::Length, width), binding: (drawn == asked).then(|| FieldBinding::new(format!("beams[id={}].bridgeLanes", f.beam.id), Affine { base: 0.0, k: 1.0 / lane_width_m() }, "m")) },
                 &from,
             );
+            if asked > counted {
+                let (more_en, more_de) = shown_of(drawn, asked);
+                let at = self.p(mid, 0.0, top + 0.3);
+                self.out.annotate(Annotation::Label { id: format!("{}:lanes-counted", f.beam.id), anchor: at.clone(), text: loc(&format!("{asked} lanes, {counted} counted in the checks{more_en}"), &format!("{asked} Fahrstreifen, {counted} in den Nachweisen gerechnet{more_de}")), tone: Tone::Warning }, &at);
+            }
         }
         let pna_at = self.p(0.9 * f.l_total, w / 2.0, f.pna_z());
         self.out.annotate(
@@ -484,9 +508,9 @@ impl Builder<'_, '_> {
             &pna_at,
         );
         let eta_at = self.p(f.first_station_x(), w / 2.0, f.depth + 0.15);
-        let eta_tone = if f.eta < f.eta_min * (1.0 - norm::UTILIZATION_TOLERANCE) { Tone::Error } else { Tone::Info };
+        let eta_tone = tone_of_check(check_with(self.input.report, &format!("en1994.6.6.1.2.etamin.{}", f.beam.id)));
         self.out.annotate(
-            Annotation::Label { id: format!("{}:eta-label", f.beam.id), anchor: eta_at.clone(), text: loc(&format!("Shear connection η = {:.2} (η_min = {:.2}), {} of {} studs", f.eta, f.eta_min, f.n_f, f.n_req), &format!("Verdübelungsgrad η = {:.2} (η_min = {:.2}), {} von {} Dübeln", f.eta, f.eta_min, f.n_f, f.n_req)), tone: eta_tone },
+            Annotation::Label { id: format!("{}:eta-label", f.beam.id), anchor: eta_at.clone(), text: loc(&format!("Shear connection η = {:.2} (η_min = {:.2}), {} of {} studs", f.eta, f.eta_min, f.n_f, f.n_req), &format!("Verdübelungsgrad η = {} (η_min = {}), {} von {} Dübeln", semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta)), semio_s_plugin_norm_compliance::german_number(format_args!("{:.2}", f.eta_min)), f.n_f, f.n_req)), tone: eta_tone },
             &eta_at,
         );
         if let Some(clause) = binding.as_ref().and_then(|b| clause_of(self.input.report, &b.check_id)) {

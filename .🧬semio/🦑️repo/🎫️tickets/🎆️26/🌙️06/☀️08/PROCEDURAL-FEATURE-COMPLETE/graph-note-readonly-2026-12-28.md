@@ -1,0 +1,7 @@
+# Graph note and cluster keyboard editor permission
+
+The actual `useFlowKeys` keyboard port accepts note open and cluster rename only when editable, but its asynchronously returned viewport could previously open the editor after permission was revoked. An already-open `GraphNoteEditor` also stayed writable and its close owner did not recheck editability before dispatching `patchFlowWidgets` or `nodeGraphEdit`.
+
+The viewport continuation now rechecks current editability and the original session before opening. The existing note textarea receives native `readOnly` while access is withheld, retaining keyboard focus and the user's draft; the actual close owner rejects edits while read-only. After access returns, Enter commits the original focused draft once. Normal Enter, Escape, Shift+Enter and note placement remain covered.
+
+Neutral fixture rows and independent Ajv validation drive the real hook, actual textarea and keyboard callbacks for note and cluster. Before the fix the two live-input and two delayed-viewport cases failed: `20261228T200508963Z-87146-1mnggg`. The expanded note, cluster, session replacement, blur, focus restoration and slider suite passed 23 tests: `20261228T200724314Z-93533-tbq510`. The tests use a controlled Flow viewport task and jsdom; they do not prove mounted native behavior or the behavior of a viewport task that spans both a revocation and subsequent restoration before it returns. No native compiler or browser was run. The edits were made after release capture 86ea and are not represented as part of that sealed candidate.

@@ -22,12 +22,13 @@ pub struct BrushStroke {
     pixel: f64,
     nodes: Vec<[f64; 3]>,
     raw: [f64; 2],
+    pending_radius: Option<f64>,
 }
 
 impl BrushStroke {
     /// 🚀️ An empty stroke; `pixel` is one screen pixel in world units.
     pub fn new(options: BrushOptions, pixel: f64) -> Self {
-        Self { options, pixel: if pixel.is_finite() && pixel > 0.0 { pixel } else { 0.0 }, nodes: Vec::new(), raw: [0.0, 0.0] }
+        Self { options, pixel: if pixel.is_finite() && pixel > 0.0 { pixel } else { 0.0 }, nodes: Vec::new(), raw: [0.0, 0.0], pending_radius: None }
     }
 
     /// 📍️ The stored nodes.
@@ -47,17 +48,27 @@ impl BrushStroke {
             self.nodes.push([point[0], point[1], target]);
             return;
         };
+        if point == [x, y] && pressure.is_some_and(f64::is_finite) {
+            self.nodes.last_mut().unwrap()[2] = radius.max(target);
+            self.pending_radius = None;
+            return;
+        }
         let follow = 1.0 - 0.8 * self.options.smoothing.clamp(0.0, 1.0);
         let next = [x + (point[0] - x) * follow, y + (point[1] - y) * follow, radius + (target - radius) * follow];
         let spacing = self.pixel * f64::from(1_u32 << (self.nodes.len() / BRUSH_NODE_CAPACITY).min(30));
         let moved = (next[0] - x).hypot(next[1] - y);
-        if moved > 0.0 && moved >= spacing { self.nodes.push(next); }
+        if moved > 0.0 && moved >= spacing {
+            self.nodes.push(next);
+            self.pending_radius = None;
+        } else {
+            self.pending_radius = pressure.filter(|value| value.is_finite()).map(|_| next[2]);
+        }
     }
 
     /// 🏁️ Ends the stroke exactly at the release point with the width it had there.
     pub fn end(&mut self, point: [f64; 2]) {
         let Some(&[x, y, radius]) = self.nodes.last() else { return };
-        if point.iter().all(|value| value.is_finite()) && (point[0] - x).hypot(point[1] - y) > 0.0 { self.nodes.push([point[0], point[1], radius]); }
+        if point.iter().all(|value| value.is_finite()) && (point[0] - x).hypot(point[1] - y) > 0.0 { self.nodes.push([point[0], point[1], self.pending_radius.take().unwrap_or(radius)]); }
     }
 
     /// ⭕️ The closed outline: left side, end cap, right side backwards, start cap. Fill it with the nonzero rule.

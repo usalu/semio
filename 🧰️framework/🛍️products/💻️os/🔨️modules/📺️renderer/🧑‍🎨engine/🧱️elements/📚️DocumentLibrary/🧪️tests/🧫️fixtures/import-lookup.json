@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "cancel",
+    "alert": false
+  },
+  {
+    "kind": "missing",
+    "alert": true
+  },
+  {
+    "kind": "found",
+    "alert": false
+  }
+]

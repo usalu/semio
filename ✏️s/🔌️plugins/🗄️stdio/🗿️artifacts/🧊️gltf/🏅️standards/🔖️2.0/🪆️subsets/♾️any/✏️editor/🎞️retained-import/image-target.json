@@ -1,0 +1,14 @@
+{
+ "cases": [
+  {"id":"image-0","images":1,"materials":0,"result":"replace","index":0},
+  {"id":"image-1","images":1,"materials":0,"result":"invalid-image"},
+  {"id":"material-0","images":0,"materials":1,"result":"core","index":0,"slotIndex":0},
+  {"id":"material-0","slot":"normal","images":0,"materials":1,"result":"core","index":0,"slotIndex":2},
+  {"id":"material-0","slot":"clearcoat","images":0,"materials":1,"result":"extension","index":0,"slotIndex":5},
+  {"id":"material-1","slot":"normal","images":0,"materials":1,"result":"invalid-material"},
+  {"id":"material-0","slot":"unknown","images":0,"materials":1,"result":"invalid-slot"},
+  {"id":"other-0","images":0,"materials":1,"result":"invalid-material"},
+  {"images":0,"materials":0,"result":"missing-target"},
+  {"id":"image-+0","images":1,"materials":0,"result":"replace","index":0}
+ ]
+}

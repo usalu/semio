@@ -31,10 +31,11 @@
     },
     "newIz": {
       "type": "number",
+      "exclusiveMinimum": 0,
       "x-semio-ui": {
         "label": {
-          "en": "Second moment of area I_z",
-          "de": "Flächenträgheitsmoment I_z"
+          "en": "Second moment of area I_z (angles: principal value I_v)",
+          "de": "Flächenträgheitsmoment I_z (Winkel: Hauptwert I_v)"
         },
         "widget": "stepper",
         "unit": "m⁴",

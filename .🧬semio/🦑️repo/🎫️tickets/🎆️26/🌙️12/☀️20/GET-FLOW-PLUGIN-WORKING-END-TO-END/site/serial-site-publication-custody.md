@@ -1,0 +1,5 @@
+# Serial site publication custody
+
+The ticket regression runs the actual pinned publication scheduler under one issued native-site Original. Two sequential child runs publish two real support artifacts to the same paths, using separate strict native-site collectors. It forwards two separate real model publication proofs to one frozen-model collector, verifies the final support bytes and live final collector, and verifies both collector tokens expire after their scopes. All scratch files and temporary artifact and lease stores are inside the ticket generated folder and are removed by the test.
+
+Run 20261228T134926024Z-35779-kunsgl passed all five model-generation custody tests with 19 assertions. The new test does not call collector.use against a genuine retained repository artifact group: that requires a real issued storage reservation, while the existing private-repository fixture initializes storage images and may sweep process or cache state outside this ticket. Full physical group matching and the production compiler-to-site path remain for the actual site run.

@@ -1,0 +1,30 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+index 14e8fcc..b5e3e12 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/📦️packages/🦀️rust/Cargo.toml
+@@ -123,6 +123,7 @@ semio-framework-repo-stage-lock = { path = "../../../📚️library/🏗️build
+ semio-framework-repo-profile = { path = "../../../📚️library/🏗️build/⏱️profile/📦️packages/🦀️rust" }
+ semio-framework-repo-consent-door = { path = "../../../📚️library/🏗️build/🏡️resident/🔐️consent/🚧️blocked/📦️packages/🦀️rust" }
+ semio-framework-repo-preflight = { path = "../../../📚️library/🏗️build/🩺️preflight/📦️packages/🦀️rust" }
++semio-framework-repo-preflight-command = { path = "../../../📚️library/🏗️build/🩺️preflight/⌨️command/📦️packages/🦀️rust" }
+ semio-framework-repo-doctor = { path = "../../../📚️library/🏗️build/🩺️doctor/📦️packages/🦀️rust" }
+ semio-framework-process-lease-transaction = { path = "../../../../../../🔨️modules/🏃️process/🔒️leases/🗃️transaction/📦️packages/🦀️rust" }
+ semio-framework-io-ordered-json = { path = "../../../../../../🔨️modules/🚪️io/📐️ordered-json/📦️packages/🦀️rust" }
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+index edd4477..bc0cda9 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/⌨️cli/🧭️repo-cli/🦀️.rs
+@@ -82,11 +82,11 @@ pub fn preflight_worker(args: &[std::ffi::OsString]) -> Option<i32> {
+     semio_framework_repo_preflight::worker::try_run(args, &|| observe.as_ref().is_some_and(|check| check()))
+ }
+ 
+-/// 📋️ Refuses invalid public preflight operands before a kernel or tool scope is acquired.
++/// 📋️ Refuses invalid public preflight operands before a kernel or tool scope is acquired, and runs valid ones natively.
+ pub mod preflight {
+     pub fn try_run(args: &[String]) -> Option<i32> {
+         use super::version::{self, build_operation_index};
+-        if !semio_framework_repo_preflight::rejects_launcher_arguments(args, build_operation_index)? { return None; }
++        if !semio_framework_repo_preflight::rejects_launcher_arguments(args, build_operation_index)? { return semio_framework_repo_preflight_command::try_run(args); }
+         let notice = semio_framework_repo_preflight::arguments_diagnostic();
+         let env=|name:&str|std::env::var(name).ok();
+         let language = (|| {

@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "name": "an untouched tree is answered",
+      "held": true
+    },
+    {
+      "name": "a rewritten file forces a full preparation",
+      "write": "a/x",
+      "held": false
+    },
+    {
+      "name": "a new file moves its directory",
+      "write": "a/y",
+      "held": false
+    },
+    {
+      "name": "a removed file forces a full preparation",
+      "remove": "a/x",
+      "held": false
+    }
+  ]
+}

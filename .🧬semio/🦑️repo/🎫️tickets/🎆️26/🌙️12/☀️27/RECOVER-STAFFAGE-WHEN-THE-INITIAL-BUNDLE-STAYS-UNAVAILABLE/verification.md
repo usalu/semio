@@ -1,0 +1,22 @@
+# Staffage startup recovery
+
+A failure to fetch the entry module automatically tries the static recovery URL once. If that entry also fails, or if the browser blocks the recovery record, the document displays a static retry control before React starts. The control follows the browser's first supported language, presents both English and German when neither matches, and receives focus. It works while the main stylesheet is unavailable. At the automatic cooldown, a reader can still request a fresh recovery URL. With session storage unavailable, the control reloads the current address. The original path, query and fragment survive these retries. Favicons use site-root paths, including on nested URLs served by the Pages 404 document.
+
+The host regression first failed because the German retry button did not exist. The Staffage site suite then passed all 11 native tests. All seven existing stale-chunk subject and Chromium oracle comparisons passed. The new browser probe ran the actual host document transform in Chromium and WebKit at 320 CSS pixels and checked the visible, focused button, navigation count and preserved address, including when session storage throws. Its fresh response uses the HTTP 404 status for the recovery route.
+
+## Complete catalog integration
+
+The ordinary opt-in run was stopped after six minutes without a verdict. The alternate integration run used the 465 empty findings from the previous byte-verified package after checking every payload's revision against the exact authored document. The application still loaded and decoded all category and asset modules and ran the manifest check. The same opt-in test passed in 48 seconds with all 465 entries ready and zero manifest findings. [Ordinary run](../REDUCE-STAFFAGE-COLD-STARTUP-WORK/archive-long-test.md)
+
+## Tooling
+
+The repo test prerequisite failed before execution with capacity ledger format 11 versus reader 10 and a missing pinned kernel (blocker g1-m03-484). The authorized native runner reached the test and browser gates. The site TypeScript check reported diagnostics in shared native-build storage and Cargo cache modules, with no Staffage diagnostics (blocker g1-m03-470).
+
+## Pages package staged
+
+- The final packaged startup test blocked the real hashed entry in Chromium and WebKit. Each engine served the exact Pages 404 document for the recovery path, reached the static retry screen, and then started the real floor plan at the original address after Enter. This also passed when session storage reads threw. The 320 CSS pixel probe checked the focus target.
+- The packaged backward travel probe used the authored Volleyball Player and Beach Volleyball Player backpedal clips. Both figures advanced along the route facing backward in Chromium and WebKit at 390 and 1,440 CSS pixels. Independently decoded GLB and FBX route exports verified orientation, wheel motion and forward–wait–backward phase boundaries. This package requires selecting backward facing explicitly when an authored clip moves backward. Automatic signed facing is tracked separately.
+- The final model startup gate requested exactly one asset and zero full manifests in English on a phone and German on desktop in both engines. Up navigation requested one manifest. Three.js reopened all 12 GLB scenes while the manifest was blocked. The subsequent timeline actions, narrow floor-plan settings and Chromium touch scene tests passed. The touch workflow downloaded SVG, PDF, DXF, DWG, GLB and FBX. It checked the PNG sequence and decoded changing WebM and MP4 frames.
+- All 678 enabled React test cases across 77 files passed on the frozen source. The concurrent run's worker stopped after 673 passes, and the single-worker playground file rerun covered its five pending cases. The case-list comparison verified every enabled name and result. The ordinary long catalog test remained gated in the default suite and the independent proof-backed opt-in run passed as recorded above.
+- The first packaging process received SIGTERM before writing the completed package. The unchanged source built successfully on retry. The process terminations were reported as blocker g1-m03-503.
+- The byte-verified package contains 2,941 files totaling 213,840,473 bytes. The local Pages checkout had 40 superseded files replaced or removed, and its longest generated path is 125 UTF-16 code units. Physical-device checks and the public Pages deployment require separate verification.

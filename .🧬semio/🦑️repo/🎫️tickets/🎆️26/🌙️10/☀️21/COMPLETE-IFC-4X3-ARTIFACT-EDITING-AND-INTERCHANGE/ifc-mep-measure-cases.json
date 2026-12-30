@@ -1,0 +1,77 @@
+{
+  "product": "16",
+  "rows": [
+    {
+      "type": "IFCELECTRICCURRENTMEASURE",
+      "name": "Operating current",
+      "unit": "ELECTRICCURRENTUNIT",
+      "prefix": "MILLI",
+      "si": "AMPERE",
+      "symbol": "mA",
+      "explicit": false,
+      "before": "25.5",
+      "input": "30,5",
+      "after": "30.5"
+    },
+    {
+      "type": "IFCELECTRICVOLTAGEMEASURE",
+      "name": "Supply voltage",
+      "unit": "ELECTRICVOLTAGEUNIT",
+      "prefix": null,
+      "si": "VOLT",
+      "symbol": "V",
+      "explicit": true,
+      "before": "230.",
+      "input": "115",
+      "after": "115."
+    },
+    {
+      "type": "IFCFREQUENCYMEASURE",
+      "name": "Rated frequency",
+      "unit": "FREQUENCYUNIT",
+      "prefix": null,
+      "si": "HERTZ",
+      "symbol": "Hz",
+      "explicit": false,
+      "before": "50.",
+      "input": "60",
+      "after": "60."
+    },
+    {
+      "type": "IFCPOWERMEASURE",
+      "name": "Heat output",
+      "unit": "POWERUNIT",
+      "prefix": "KILO",
+      "si": "WATT",
+      "symbol": "kW",
+      "explicit": false,
+      "before": "3.5",
+      "input": "4,75",
+      "after": "4.75"
+    },
+    {
+      "type": "IFCPRESSUREMEASURE",
+      "name": "Operating pressure",
+      "unit": "PRESSUREUNIT",
+      "prefix": "KILO",
+      "si": "PASCAL",
+      "symbol": "kPa",
+      "explicit": true,
+      "before": "80.",
+      "input": "85,5",
+      "after": "85.5"
+    },
+    {
+      "type": "IFCTHERMODYNAMICTEMPERATUREMEASURE",
+      "name": "Design temperature",
+      "unit": "THERMODYNAMICTEMPERATUREUNIT",
+      "prefix": null,
+      "si": "DEGREE_CELSIUS",
+      "symbol": "°C",
+      "explicit": false,
+      "before": "5.",
+      "input": "-7,5",
+      "after": "-7.5"
+    }
+  ]
+}

@@ -1,0 +1,277 @@
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🖱️session/🦀️.rs
+@@ -5,6 +5,7 @@
+ use super::building::{upright, Building, Refusal};
+ use super::geometry::{self, Frame, Rect, P2, P3, COINCIDENCE_M, PLANARITY_M};
+ use super::plan::{self, Targets};
++use super::doors;
+ use crate::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+ 
+@@ -29,16 +30,17 @@
+     Select,
+     DrawZone,
+     DrawWindow,
++    DrawDoor,
+ }
+ 
+ impl Tool {
+     /// 🧭️ The tool of the armed utility.
+     pub fn of(utility: Option<&str>) -> Self {
+-        match utility { Some(DRAW_ZONE_UTILITY) => Self::DrawZone, Some(DRAW_WINDOW_UTILITY) => Self::DrawWindow, _ => Self::Select }
++        match utility { Some(DRAW_ZONE_UTILITY) => Self::DrawZone, Some(DRAW_WINDOW_UTILITY) => Self::DrawWindow, Some(doors::DRAW_DOOR_UTILITY) => Self::DrawDoor, _ => Self::Select }
+     }
+     /// 🆔️ The utility id.
+     pub fn id(self) -> &'static str {
+-        match self { Self::Select => SELECT_UTILITY, Self::DrawZone => DRAW_ZONE_UTILITY, Self::DrawWindow => DRAW_WINDOW_UTILITY }
++        match self { Self::Select => SELECT_UTILITY, Self::DrawZone => DRAW_ZONE_UTILITY, Self::DrawWindow => DRAW_WINDOW_UTILITY, Self::DrawDoor => doors::DRAW_DOOR_UTILITY }
+     }
+ }
+ 
+@@ -193,6 +195,7 @@
+             Some(plan::move_corner(building, state.target, state.corner as usize, delta))
+         }
+         "window" => Some(plan::window_between(building, state.target, from, to, locale)),
++        "door" => Some(doors::door_between(building, state.target, from, to, locale)),
+         _ => None,
+     }
+ }
+@@ -235,6 +238,30 @@
+                 }
+             }
+         }
++        Tool::DrawDoor => {
++            let Some(wall) = upright_selection(building, selection) else { return stay(idle(&next, tool)) };
++            let at = if pointer.free { pointer.at } else { snap_window(building, wall, pointer.at, reach) };
++            next.cursor = at.to_vec();
++            match phase {
++                Phase::Down => {
++                    next.problem.clear();
++                    (next.held, next.grab, next.target) = (true, "door".to_string(), wall);
++                    next.points = at.to_vec();
++                    stay(next)
++                }
++                Phase::Move => stay(next),
++                Phase::Up => {
++                    if !next.held || next.target != wall { return stay(idle(&next, tool)); }
++                    let Some(from) = points(&next).first().copied() else { return stay(idle(&next, tool)) };
++                    let result = if geometry::distance(from, at) <= reach {
++                        doors::door_click(building, wall, at, locale)
++                    } else {
++                        doors::door_between(building, wall, from, at, locale)
++                    };
++                    finished(&next, tool, result)
++                }
++            }
++        }
+         Tool::DrawWindow => {
+             let Some(wall) = upright_selection(building, selection) else { return stay(next) };
+             let at = if pointer.free { pointer.at } else { snap_window(building, wall, pointer.at, reach) };
+@@ -317,7 +344,7 @@
+ pub fn engagement(state: &State, building: &Building, tool: Tool, selection: &[u32]) -> Engagement {
+     match tool {
+         Tool::DrawZone => { let (origin, x_axis, y_axis) = level(if state.tool == DRAW_ZONE_UTILITY { state.base } else { 0.0 }); Engagement::Everywhere { origin, x_axis, y_axis } }
+-        Tool::DrawWindow => match upright_selection(building, selection).and_then(|wall| plan::wall_frame(building, wall).ok()) {
++        Tool::DrawWindow | Tool::DrawDoor => match upright_selection(building, selection).and_then(|wall| plan::wall_frame(building, wall).ok()) {
+             Some((frame, _, _)) => Engagement::OnSelection { origin: frame.origin, x_axis: frame.u, y_axis: frame.v },
+             None => Engagement::None,
+         },
+@@ -384,10 +411,19 @@
+             preview.marks.extend(placed.iter().map(|point| Mark::Point { at: *point, bad: false }));
+             preview.marks.push(Mark::Point { at, bad: preview.refusal.is_some() });
+         }
+-        Tool::DrawWindow | Tool::Select => {
++        Tool::DrawWindow | Tool::DrawDoor | Tool::Select => {
+             if tool == Tool::Select {
+                 let targets = Targets::of(building, selection.iter().copied());
+                 preview.marks.extend(plan::corners(building, &targets).into_iter().map(|(_, _, at)| Mark::Point { at, bad: false }));
++            }
++            if tool == Tool::DrawDoor && !state.held {
++                if let (Some(wall), Some(at)) = (upright_selection(building, selection), cursor(&state)) {
++                    match doors::door_click(building, wall, at, locale) {
++                        Ok(after) => changes(&mut preview.marks, building, &after),
++                        Err(refusal) => { preview.refusal = Some(refusal); preview.marks.push(Mark::Point { at, bad: true }); }
++                    }
++                }
++                return preview;
+             }
+             let (true, Some(from), Some(at)) = (state.held, placed.first().copied(), cursor(&state)) else { return preview };
+             if geometry::distance(from, at) <= PLANARITY_M { return preview; }
+@@ -396,7 +432,7 @@
+                 Some(Err(refusal)) => {
+                     preview.refusal = Some(refusal);
+                     match (state.grab.as_str(), plan::wall_frame(building, state.target)) {
+-                        ("window", Ok((frame, _, _))) => {
++                        ("window" | "door", Ok((frame, _, _))) => {
+                             let ring: Vec<P3> = Rect::spanning(frame.flat(from), frame.flat(at)).ring().into_iter().map(|point| frame.lift(point)).collect();
+                             outline(&mut preview.marks, &ring, true, true);
+                         }
+@@ -414,6 +450,8 @@
+ pub fn status(state: &State, building: &Building, tool: Tool, selection: &[u32], locale: Locale) -> (&'static str, Option<&'static str>) {
+     let (en, de) = match tool {
+         Tool::DrawZone => ("Click the corners and click the first one again (or press Enter), or drag a rectangle. Escape cancels.", "Ecken anklicken und die erste erneut anklicken (oder Eingabetaste), oder ein Rechteck aufziehen. Escape bricht ab."),
++        Tool::DrawDoor if upright_selection(building, selection).is_some() => ("Click the selected wall for a door, or drag its outline. Escape cancels.", "Für eine Tür auf die ausgewählte Wand klicken oder ihren Umriss aufziehen. Escape bricht ab."),
++        Tool::DrawDoor => ("Select a wall, then click or drag a door on it.", "Eine Wand auswählen und dann eine Tür darauf klicken oder aufziehen."),
+         Tool::DrawWindow if upright_selection(building, selection).is_some() => ("Drag a rectangle on the selected wall. Escape cancels.", "Ein Rechteck auf der ausgewählten Wand aufziehen. Escape bricht ab."),
+         Tool::DrawWindow => ("Select a wall, then drag a rectangle on it.", "Eine Wand auswählen und dann darauf ein Rechteck aufziehen."),
+         Tool::Select => ("Drag the selection to move it, or drag one of its corner points.", "Die Auswahl ziehen, um sie zu verschieben, oder einen ihrer Eckpunkte ziehen."),
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🧵️gestures/🦀️.rs
+@@ -22,6 +22,8 @@
+ pub mod building;
+ #[path = "🛠️plan/🦀️.rs"]
+ pub mod plan;
++#[path = "🚪️doors/🦀️.rs"]
++pub mod doors;
+ #[path = "🖱️session/🦀️.rs"]
+ pub mod session;
+ 
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🪛️utilities/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🪛️utilities/🦀️.rs
+@@ -1,5 +1,6 @@
+ //! 🪛️ The tools the 3D model window arms. A utility is host-owned window state, never a document operation.
+ 
++use crate::gestures::doors::DRAW_DOOR_UTILITY;
+ use crate::gestures::session::{DRAW_WINDOW_UTILITY, DRAW_ZONE_UTILITY, SELECT_UTILITY};
+ use semio_plugin::UtilityDefinition;
+ use semio_ui_locale::LocalizedLabel;
+@@ -10,6 +11,7 @@
+         (SELECT_UTILITY, "Select and move", "Auswählen und verschieben", "mouse-pointer", "v"),
+         (DRAW_ZONE_UTILITY, "Draw zone", "Zone zeichnen", "box", "z"),
+         (DRAW_WINDOW_UTILITY, "Draw window", "Fenster zeichnen", "app-window", "w"),
++        (DRAW_DOOR_UTILITY, "Draw door", "Tür zeichnen", "door-open", "d"),
+     ]
+     .into_iter()
+     .map(|(id, en, de, icon, keys)| UtilityDefinition { keys: Some(keys.into()), allows_actions_while_active: true, ..UtilityDefinition::new(id, LocalizedLabel::native(en, de), icon) })
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/🦀️.rs
+@@ -109,6 +109,8 @@
+ pub const SET_RESULT_PERIOD_ACTION_ID: &str = "set-result-period";
+ pub const DRAW_ZONE_ACTION_ID: &str = "draw-zone";
+ pub const ADD_WINDOW_ACTION_ID: &str = "add-window";
++/// 🚪️ The typed door command.
++pub const ADD_DOOR_ACTION_ID: &str = "add-door";
+ pub const SET_WINDOW_RATIO_ACTION_ID: &str = "set-window-ratio";
+ pub const MOVE_SELECTION_ACTION_ID: &str = "move-selection";
+ pub const MOVE_CORNER_ACTION_ID: &str = "move-corner";
+@@ -195,6 +197,7 @@
+     STORE_WEATHER_STATION_ACTION_ID,
+     OPEN_WEATHER_FILE_ACTION_ID,
+     SET_RESULT_PERIOD_ACTION_ID,
++    ADD_DOOR_ACTION_ID,
+ ];
+ 
+ /// ⚠️ The verbs that discard user content no later verb reconstructs — the two inspector deletes and
+@@ -247,6 +250,7 @@
+     MIRROR_ZONES_ACTION_ID,
+     ROTATE_ZONES_ACTION_ID,
+     STACK_STOREYS_ACTION_ID,
++    ADD_DOOR_ACTION_ID,
+ ];
+ pub const ENERGY_MODEL_NATIVE_DESCRIPTORS: &[protocol::MutationLeafDescriptor] = <semio_s_artifact_energy_model_mutations::EnergyModelMutation as protocol::Mutation<semio_s_artifact_energy_model_snapshot::EnergyModelSnapshot>>::DESCRIPTORS;
+ const fn with_native_tools<const N: usize>(authored: &[&'static str]) -> [&'static str; N] {
+@@ -454,6 +458,9 @@
+     /// 🗓️ Shows one closed month of the results, `0` the whole run.
+     #[dsl(key = "set-result-period")]
+     SetResultPeriod { period: u32 },
++    /// 🚪️ A door on an explicitly identified wall.
++    #[dsl(key = "add-door")]
++    AddDoor { surface: u32, width: f64, height: f64, sill: f64, offset: Option<f64> },
+ }
+ 
+ impl EnergyModelEditorCommand {
+@@ -504,6 +511,7 @@
+             Self::SetDrawHeight { .. } => SET_DRAW_HEIGHT_ACTION_ID,
+             Self::DrawZone { .. } => DRAW_ZONE_ACTION_ID,
+             Self::AddWindow { .. } => ADD_WINDOW_ACTION_ID,
++            Self::AddDoor { .. } => ADD_DOOR_ACTION_ID,
+             Self::SetWindowRatio { .. } => SET_WINDOW_RATIO_ACTION_ID,
+             Self::MoveSelection { .. } => MOVE_SELECTION_ACTION_ID,
+             Self::MoveCorner { .. } => MOVE_CORNER_ACTION_ID,
+@@ -693,7 +701,8 @@
+             super::GESTURE_CANCEL_ACTION_ID => Command::GestureCancel,
+             super::SET_DRAW_HEIGHT_ACTION_ID => Command::SetDrawHeight { height: f64_or("height", f64::NAN), base: number(args, "base") },
+             super::DRAW_ZONE_ACTION_ID => Command::DrawZone { footprint: text_or("footprint", ""), x: f64_or("x", 0.0), y: f64_or("y", 0.0), width: f64_or("width", 0.0), depth: f64_or("depth", 0.0), height: f64_or("height", 3.0), base: f64_or("base", 0.0), name: text_or("name", "") },
+-            super::ADD_WINDOW_ACTION_ID => Command::AddWindow { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.9), offset: number(args, "offset") },
++            super::ADD_DOOR_ACTION_ID => Command::AddDoor { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.0), offset: number(args, "offset") },
++        super::ADD_WINDOW_ACTION_ID => Command::AddWindow { surface: u32_or("surface", 0), width: f64_or("width", 0.0), height: f64_or("height", 0.0), sill: f64_or("sill", 0.9), offset: number(args, "offset") },
+             super::SET_WINDOW_RATIO_ACTION_ID => Command::SetWindowRatio { surface: u32_or("surface", 0), ratio: f64_or("ratio", 0.0), sill: f64_or("sill", 0.9) },
+             super::MOVE_SELECTION_ACTION_ID => Command::MoveSelection { element: u32_or("element", 0), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+             super::MOVE_CORNER_ACTION_ID => Command::MoveCorner { element: u32_or("element", 0), corner: u32_or("corner", u32::MAX), dx: f64_or("dx", 0.0), dy: f64_or("dy", 0.0), dz: f64_or("dz", 0.0) },
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🟦️.ts
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🟦️.ts
+@@ -93,6 +93,7 @@
+   "store-weather-station",
+   "open-weather-file",
+   "set-result-period",
++  "add-door",
+ ] as const;
+ 
+ /** 📬️ The verbs that publish a semantic mutation into the document store. `setActiveExample`
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎬️actions/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎭️modes/✏️edit/🪟️windows/🧊️model/🎬️actions/🦀️.rs
+@@ -7,7 +7,7 @@
+ #[path = "🗺️arrange/🦀️.rs"]
+ pub mod arrange;
+ 
+-pub use crate::editor_commands::{ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_RESULT_PERIOD_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
++pub use crate::editor_commands::{ADD_DOOR_ACTION_ID, ADD_WINDOW_ACTION_ID, DRAW_ZONE_ACTION_ID, GESTURE_CANCEL_ACTION_ID, GESTURE_COMMIT_ACTION_ID, GESTURE_POINT_ACTION_ID, MATCH_ZONES_ACTION_ID, MOVE_CORNER_ACTION_ID, MOVE_SELECTION_ACTION_ID, POINTER_DOWN_ACTION_ID, POINTER_MOVE_ACTION_ID, POINTER_UP_ACTION_ID, SET_DRAW_HEIGHT_ACTION_ID, SET_RESULT_PERIOD_ACTION_ID, SET_WINDOW_RATIO_ACTION_ID};
+ 
+ /// ⌨️ The keys of a gesture in progress.
+ pub const KEYBINDINGS: &[(&str, &str)] = &[("escape", GESTURE_CANCEL_ACTION_ID), ("enter", GESTURE_COMMIT_ACTION_ID)];
+@@ -71,6 +71,14 @@
+             vec![number("surface", "Wall id (empty: selection)", "Wand-Id (leer: Auswahl)"), number("width", "Width (m)", "Breite (m)").required(), number("height", "Height (m)", "Höhe (m)").required(), number("sill", "Sill height (m)", "Brüstungshöhe (m)"), number("offset", "Offset from the left (m)", "Abstand von links (m)")],
+         ),
+         command(
++            ADD_DOOR_ACTION_ID,
++            "Add door by values",
++            "Tür nach Werten hinzufügen",
++            "Adds a door using the wall's authored construction. Without an offset it is centred.",
++            "Fügt eine Tür mit der vorhandenen Konstruktion der Wand hinzu. Ohne Abstand wird sie zentriert.",
++            vec![number("surface", "Wall id", "Wand-ID").required(), number("width", "Width (m)", "Breite (m)").required(), number("height", "Height (m)", "Höhe (m)").required(), number("sill", "Threshold height (m)", "Schwellenhöhe (m)"), number("offset", "Offset from the left (m)", "Abstand von links (m)")],
++        ),
++        command(
+             SET_WINDOW_RATIO_ACTION_ID,
+             "Set window-to-wall ratio",
+             "Fensterflächenanteil setzen",
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧵️gesture-reduce/🦀️.rs
+@@ -6,6 +6,7 @@
+ use crate::snapshot::state::{EnergyModelView, ProjectionFault};
+ use super::model_window::gestures::building::{upright, Aperture, Boundary, Building, Edit, Face, Refusal, NEW_ID};
+ use super::model_window::gestures::plan::{self, Targets};
++use super::model_window::gestures::doors;
+ use super::model_window::gestures::session::{self, Phase, Pointer, Tool};
+ use super::model_window::transient::EnergyModelWindowTransient as State;
+ use semio_ui_locale::Locale;
+@@ -28,6 +29,7 @@
+             | Command::SetResultPeriod { .. }
+             | Command::DrawZone { .. }
+             | Command::AddWindow { .. }
++            | Command::AddDoor { .. }
+             | Command::SetWindowRatio { .. }
+             | Command::MoveSelection { .. }
+             | Command::MoveCorner { .. }
+@@ -255,6 +257,11 @@
+         Command::AddWindow { surface, width, height, sill, offset } => {
+             let wall = *walls(before, *surface, selection).first().ok_or_else(|| refuse(Refusal::NoWall))?;
+             plan::window_at(before, wall, *width, *height, *sill, *offset, locale).map_err(refuse)?
++        }
++        Command::AddDoor { surface, width, height, sill, offset } => {
++            if *surface == 0 { return Err(refuse(Refusal::NoWall)); }
++            let wall = *walls(before, *surface, &[]).first().ok_or_else(|| refuse(Refusal::NoWall))?;
++            doors::door_at(before, wall, *width, *height, *sill, *offset, locale).map_err(refuse)?
+         }
+         Command::SetWindowRatio { surface, ratio, sill } => plan::window_ratio(before, &walls(before, *surface, selection), *ratio, *sill, locale).map_err(refuse)?,
+         Command::MoveSelection { element, dx, dy, dz } => {
+--- a/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs
++++ b/✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧮️reduce-and-helpers/🦀️.rs
+@@ -360,7 +360,7 @@
+         }
+         EnergyModelEditorCommand::ApplyLibraryBundle { .. } => return Ok(Emit::default()),
+         arranging @ (EnergyModelEditorCommand::CopyZones { .. } | EnergyModelEditorCommand::ArrayZones { .. } | EnergyModelEditorCommand::MirrorZones { .. } | EnergyModelEditorCommand::RotateZones { .. } | EnergyModelEditorCommand::StackStoreys { .. }) => return arrange_reduce::arrange_emit(arranging, doc, &[], view_state),
+-        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::SetResultPeriod { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], &[], view_state, &Default::default()).map(|(emit, _)| emit),
++        direct @ (EnergyModelEditorCommand::WorldPointerDown { .. } | EnergyModelEditorCommand::WorldPointerMove { .. } | EnergyModelEditorCommand::WorldPointerUp { .. } | EnergyModelEditorCommand::GesturePoint { .. } | EnergyModelEditorCommand::GestureCommit | EnergyModelEditorCommand::GestureCancel | EnergyModelEditorCommand::SetDrawHeight { .. } | EnergyModelEditorCommand::SetResultPeriod { .. } | EnergyModelEditorCommand::DrawZone { .. } | EnergyModelEditorCommand::AddWindow { .. } | EnergyModelEditorCommand::AddDoor { .. } | EnergyModelEditorCommand::SetWindowRatio { .. } | EnergyModelEditorCommand::MoveSelection { .. } | EnergyModelEditorCommand::MoveCorner { .. } | EnergyModelEditorCommand::MatchZones) => return gesture_reduce::gesture_emit(direct, doc, &[], &[], view_state, &Default::default()).map(|(emit, _)| emit),
+         EnergyModelEditorCommand::SetResultsView { .. } | EnergyModelEditorCommand::KeepResultsRun | EnergyModelEditorCommand::DiscardResultsRuns | EnergyModelEditorCommand::ExportResults { .. } => {
+             return Err(refusal("energy.results.window-required", "this action requires a results window", "diese Aktion braucht ein Ergebnisfenster"));
+         }

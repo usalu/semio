@@ -11,10 +11,11 @@ import { mirror, mirrorActivate, wgpuPress } from "@semio-tech/framework/time-tr
 import { reprojectionSettled } from "@semio-tech/framework/time-travel/testing/reprojection";
 import { verdict } from "@semio-tech/framework/time-travel/testing/report";
 import matrix from "./🧫️witness/🔣️.json" with { type: "json" };
+import { commandOnly } from "../🧰️law-harness/🟦️.ts";
 
 type Surface = { key: string; window: string; label: string; value: string | null; role: string; inputType: string | null };
 type Context = { folder?: string; baseline?: number; rows?: { key: string; label: string }[] };
-type State = { value: number; utilization: number };
+type State = { value: number; utilization: number | null };
 
 const selected = process.env.SEMIO_NORM_ARTIFACT ?? "en1990";
 const row = matrix.artifacts.find(artifact => artifact.variant === selected);
@@ -76,8 +77,8 @@ async function stateIs(name: string, expected: State): Promise<boolean> {
     const fields = nodes.filter(node => node.key.includes(witness.field.key) && node.value !== null);
     const checks = nodes.filter(node => node.key.includes(witness.check));
     const value = fields.map(node => number(node.value)).find(value => same(value, expected.value));
-    const percentage = expected.utilization * 100;
-    const check = checks.find(node => Array.from(node.label.matchAll(/(-?[1-9]\d{0,2}(?:[.,  ]\d{3})+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?)\s*%/gu)).some(match => Math.abs(number(match[1]) - percentage) < 0.51));
+    const percentage = expected.utilization === null ? null : expected.utilization * 100;
+    const check = checks.find(node => { const shown = Array.from(node.label.matchAll(/(-?[1-9]\d{0,2}(?:[.,  ]\d{3})+(?:[.,]\d+)?|-?\d+(?:[.,]\d+)?)\s*%/gu)); return percentage === null ? shown.length === 0 : shown.some(match => Math.abs(number(match[1]) - percentage) < 0.51); });
     return { value: value ?? null, check: check?.label.slice(0, 400) ?? null, fields: fields.map(node => ({ key: node.key, value: node.value })), checks: checks.map(node => node.label.slice(0, 200)) };
   }, value => value.value !== null && value.check !== null, 45000, 500);
   verdict(name, observed.ok, { expected, observed: observed.value, waitedMs: observed.waitedMs, locale: currentLocale });
@@ -192,3 +193,5 @@ export const timeTravelScenarioV1: TimeTravelScenarioV1<Context> = {
   diagnostics: async () => ({ engineering: await surfaces() }),
   exploreInventory: async () => ({ engineering: await surfaces(), witness, row }),
 };
+
+commandOnly(import.meta.path, "time-travel --scenario ✏️s/🔌️plugins/📕️norm/🧪️tests/⏪️time-travel/🟦️.ts");

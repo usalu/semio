@@ -1,0 +1,614 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/⚙️operator-record/🦀️.rs
+@@ -513,6 +513,11 @@
+     pub fn maps_lists(&self) -> bool {
+         self.name != "*" && !self.cardinality.is_collection() && !self.value_types.is_empty() && !self.value_types.iter().any(|value_type| value_type == VALUE_TYPE_LIST)
+     }
++
++    /// 🧺️ Whether this is a list input, which also takes one value of its element type as a list of one.
++    pub fn collects(&self) -> bool {
++        self.name != "*" && self.cardinality.is_collection() && self.value_types.iter().any(|value_type| value_type == VALUE_TYPE_LIST)
++    }
+ }
+ 
+ /// 📤️ Wraps a payload dictionary under a named output channel.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🧮️evaluator/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🧱️model/🧮️evaluator/🦀️.rs
+@@ -40,6 +40,20 @@
+         return None;
+     }
+     spec.default.as_ref().map(|default| (spec.name.as_str(), default))
++}
++
++/// 📥️ The name and rank of the entry the list input at `index` holds as one value of its element type, which counts as a list of
++/// that one value. A list input without element types takes any single dictionary value.
++pub fn single_list_item<'a>(info: &'a OperatorInfo, index: usize, input: &Dictionary) -> Option<(&'a str, usize)> {
++    let spec = info.inputs.get(index)?;
++    if !spec.collects() || info.variadic_input.as_ref().is_some_and(|slot| slot.slot_key == spec.name) {
++        return None;
++    }
++    let rank = (0..input.len()).find(|rank| input.entry_at_rank(*rank).is_some_and(|(key, _)| *key == spec.name))?;
++    let Value::Dictionary(item) = input.entry_at_rank(rank)?.1 else { return None };
++    let schema = item.schema();
++    let element = spec.item_types.is_empty() || schema.is_some_and(|schema| spec.item_types.iter().any(|item_type| item_type == schema));
++    (schema != Some(crate::VALUE_TYPE_LIST) && element).then_some((spec.name.as_str(), rank))
+ }
+ 
+ /// 🔍️ The position of one resumable channel check: one list item per advance.
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/🦀️.rs
+@@ -12,7 +12,7 @@
+ #[cfg(test)]
+ use semio_framework_value::ValueType;
+ 
+-pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, running_announcement, RUNNING_PHASE, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
++pub use semio_os_kernel_neural_engine_model::{accepts_errors, boundary_label, function_operator_info, Atom, CLUSTER_KIND, Cardinality, ChannelSpec, ColdDictionaryBuilder, ColdOwner, ColdRetire, ColdValueOwner, Dictionary, EvalChannels, EvalError, FieldSpec, INPUT_KIND, Key, NeuralEngineError, Neuron, OUTPUT_KIND, Operator, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorProgress, OperatorWorkFailure, running_announcement, RUNNING_PHASE, OriginalDictionaryLookup, PendingOperatorMetadata, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, SCHEMA_KEY, Schema, SchemaRef, Synapse, Tree, TreeSnapshot, VALUE_TYPE_BOOLEAN, VALUE_TYPE_GEOMETRY, VALUE_TYPE_LIST, VALUE_TYPE_NUMBER, VALUE_TYPE_POINT, VALUE_TYPE_TEXT, VALUE_TYPE_VECTOR, Value, ValueRetirement, VariadicSpec, broadcast_item, broadcast_rows, channel_output, cluster_operator_info, cold, compute_dirty_set, contract_channel, declared_operator_info, derive_channel_names, missing_default, single_list_item, node_hash, operator_signature, retirement, validate_neuron_inputs, validate_operator_outputs, variadic_port_id, InputValidation, ItemNotice, NOTICES_KEY, Notice, NoticeText, Noticed, output_notice_line, output_notices, with_notices, without_notices};
+ pub use semio_os_kernel_neural_engine_registry::{DirectRoute, admit_direct, admit_route, admit_with_direct_route, direct_route_bytes, immediate_operators, OperatorFinishCursor, OperatorImpl, OperatorPlanCursor, OperatorPlanStep, OperatorRecord, Registry, RegistryIdentity, RegistryLeaseRetirement, RegistryRetirement, SchemaComponent, SharedRegistry, SharedRegistryAdmissionStep, SharedRegistryIssuer, produced_channel_id, schema_component_info};
+ pub use semio_os_kernel_neural_engine_budgeted::{BudgetedEval, BudgetedEvalState, BudgetedEvalStep, BudgetedInputMerge, BudgetedOwnedEntry, BudgetedTreeCopy, EvalStepBudget, EvalStepDeadline, NeuralCache, NeuralCacheInsert, NeuralCacheRetirement, PendingExtensionEval, LevelPick, LevelRecord, LevelRecorder, budgeted_remaining, cache_insert, eval_error_dictionary, evaluate_cached_output, input, topology, tree_copy, waits_on_parked};
+ pub use semio_os_kernel_neural_engine_registry as registry;
+@@ -606,12 +606,18 @@
+     }
+ }
+ 
+-/// 💉️ Fills missing declared input keys from operator channel defaults.
++/// 💉️ Fills missing declared input keys from operator channel defaults and turns a single value on a list input into a list of one.
+ pub fn inject_channel_defaults(acc: Dictionary, operator_info: &OperatorInfo) -> Dictionary {
+     let mut acc = acc;
+     for index in 0..operator_info.inputs.len() {
+         if let Some((name, default)) = missing_default(operator_info, index, &acc) {
+             acc = acc.insert(name.to_string(), default.clone());
++        }
++    }
++    for index in 0..operator_info.inputs.len() {
++        if let Some((name, rank)) = single_list_item(operator_info, index, &acc) {
++            let item = acc.entry_at_rank(rank).map_or_else(Value::null, |(_, value)| value.clone());
++            acc = acc.insert(name.to_string(), Value::Dictionary(Dictionary::with_schema(VALUE_TYPE_LIST).insert("0", item)));
+         }
+     }
+     acc
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🦀️.rs
+@@ -4,7 +4,7 @@
+ use std::collections::HashSet;
+ use std::hash::{Hash, Hasher};
+ use std::sync::atomic::{AtomicU64, Ordering};
+-use semio_os_kernel_neural_engine_model::{accepts_errors, Atom, ColdRetire, Dictionary, EvalChannels, EvalError, INPUT_KIND, Neuron, OUTPUT_KIND, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorWorkFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, Synapse, Tree, Value, node_hash, InputValidation, declared_operator_info, missing_default, variadic_port_id, DefinitionEquality, DictionaryEquality, WireEquality};
++use semio_os_kernel_neural_engine_model::{accepts_errors, single_list_item, SCHEMA_KEY, VALUE_TYPE_LIST, Atom, ColdRetire, Dictionary, EvalChannels, EvalError, INPUT_KIND, Neuron, OUTPUT_KIND, OperatorInfo, OperatorJob, OperatorJobStep, OperatorPendingPlan, OperatorPlanAdmission, OperatorWorkFailure, RetainedCloneGrant, RetainedCloneProgress, RetainedCloneStep, Synapse, Tree, Value, node_hash, InputValidation, declared_operator_info, missing_default, variadic_port_id, DefinitionEquality, DictionaryEquality, WireEquality};
+ #[cfg(test)]
+ use semio_os_kernel_neural_engine_model::{Cardinality, ChannelSpec, Operator, PendingOperatorMetadata};
+ use semio_os_kernel_neural_engine_registry::{OperatorFinishCursor, OperatorPlanCursor, OperatorPlanStep, SharedRegistry};
+@@ -129,6 +129,9 @@
+   if self.phase==42{return Ok(RetirementDemand{copy_bytes:Self::SHARE_BYTES,depth:1,..Default::default()})}
+   if self.phase==35{if body.slots.is_none(){return Ok(RetirementDemand{depth:1,..Default::default()})}let info=declared_operator_info(&tree.neurons[self.node],&body.infos,body.registry.operator_info(&tree.neurons[self.node].kind));return Ok(Self::text_demands(&body.buffer,info.and_then(|info|info.variadic_input.as_ref()).map_or("",|spec|spec.slot_key.as_str()),copy))}
+   if self.phase==38{let neuron=&tree.neurons[self.node];let spec=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)).and_then(|info|info.inputs.get(self.param_rank));let mut demand=Self::text_demands(&body.buffer,spec.map_or("",|spec|spec.name.as_str()),copy);if demand.copy_bytes==0&&demand.capacity_bytes==0{demand.capacity_bytes=Self::default_bytes(spec.and_then(|spec|spec.default.as_ref()));}return Ok(demand)}
++  if self.phase==91{return Ok(Self::text_demands(&body.buffer,"0",copy))}
++  if self.phase==92{let mut demand=Self::text_demands(&body.buffer,SCHEMA_KEY,copy);if demand.copy_bytes==0&&demand.capacity_bytes==0{demand.capacity_bytes=VALUE_TYPE_LIST.len();}return Ok(demand)}
++  if self.phase==93{let neuron=&tree.neurons[self.node];let name=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)).and_then(|info|info.inputs.get(self.param_rank)).map_or("",|spec|spec.name.as_str());return Ok(Self::text_demands(&body.buffer,name,copy))}
+   if self.phase==48{let room=Self::pending_room(&body.pending,tree.neurons.len());return Ok(RetirementDemand{capacity_bytes:room*size_of::<crate::PendingExtensionEval>(),release_bytes:if room==0{0}else{body.pending.capacity()*size_of::<crate::PendingExtensionEval>()},depth:1,..Default::default()})}
+   if self.phase==61{return body.entry.as_ref().unwrap().next_demands(copy)}if self.phase==62{return body.entry.as_ref().unwrap().next_close_demands(copy)}
+   if self.phase==65{let room=Self::frame_room(&body.frames);return Ok(RetirementDemand{capacity_bytes:room*size_of::<CallerFrame>(),release_bytes:if room==0{0}else{body.frames.capacity()*size_of::<CallerFrame>()},depth:1,..Default::default()})}
+@@ -209,11 +212,15 @@
+    30=>{if self.param_rank==tree.neurons[self.node].params.len(){self.phase=13;self.offset=0;self.kind_input=tree.neurons[self.node].kind.len()==crate::INPUT_KIND.len();self.kind_output=tree.neurons[self.node].kind.len()==crate::OUTPUT_KIND.len();}else{self.scan_edge=0;self.offset=0;self.phase=31;}},
+    31=>{if let Some(edge)=tree.synapses.get(self.scan_edge){match Self::compare(&mut self.offset,&edge.to,&tree.neurons[self.node].id,grant,&mut self.progress){Some(true) if !edge.to_port.is_empty()=>self.phase=32,Some(_)=>self.scan_edge+=1,None=>{}}}else if is_metadata(tree.neurons[self.node].params.entry_at_rank(self.param_rank).unwrap().0){self.param_rank+=1;self.phase=30;}else if is_function(&tree.neurons[self.node])&&!body.literal.is_some_and(|(function,mode)|accepts_literal(function.get(),mode,tree.neurons[self.node].params.entry_at_rank(self.param_rank).unwrap().0)){self.param_rank+=1;self.phase=30;}else{let(key,value)=tree.neurons[self.node].params.pairs().entry_shared_at_rank(self.param_rank).unwrap();body.entry=Some(BudgetedOwnedEntry::from_shared(body.input.take().unwrap(),key,value));self.entry_return=30;self.phase=33;}},
+    32=>{let key=tree.neurons[self.node].params.entry_at_rank(self.param_rank).unwrap().0;match Self::compare(&mut self.offset,&tree.synapses[self.scan_edge].to_port,key,grant,&mut self.progress){Some(true)=>{self.param_rank+=1;self.phase=30;},Some(false)=>{self.scan_edge+=1;self.phase=31;},None=>{}}},
+-   34=>{let owner=body.entry.as_mut().unwrap();let poll=owner.close_step(grant.maximum_copy_bytes,effect);self.progress=owner.step_progress();settle!(poll);if owner.terminal_is_empty(){body.entry=None;self.into_slots=false;match self.entry_return{3=>self.synapse+=1,36=>{},_=>self.param_rank+=1}self.phase=self.entry_return;}},
++   34=>{let owner=body.entry.as_mut().unwrap();let poll=owner.close_step(grant.maximum_copy_bytes,effect);self.progress=owner.step_progress();settle!(poll);if owner.terminal_is_empty(){body.entry=None;self.into_slots=false;match self.entry_return{3=>self.synapse+=1,36|92|93=>{},_=>self.param_rank+=1}self.phase=self.entry_return;}},
+    35=>{if body.slots.is_none(){self.phase=36;}else{let neuron=&tree.neurons[self.node];let key=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)).and_then(|info|info.variadic_input.as_ref()).map_or("",|spec|spec.slot_key.as_str());if body.buffer.capacity()<key.len(){body.buffer.try_reserve_exact(key.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original variadic slot key reservation refused"))?;self.progress.retained_capacity_bytes=body.buffer.capacity();}else if body.buffer.len()<key.len(){let start=body.buffer.len();let count=(key.len()-start).min(grant.maximum_copy_bytes);body.buffer.extend_from_slice(&key.as_bytes()[start..start+count]);self.progress.copied_bytes=count;}else{let key=unsafe{String::from_utf8_unchecked(std::mem::take(&mut body.buffer))};let slots=Value::Dictionary(body.slots.take().unwrap());body.entry=Some(BudgetedOwnedEntry::new(body.input.take().unwrap(),key,slots));self.entry_return=36;self.phase=29;}}},
+    36=>{self.param_rank=0;self.validation=InputValidation::default();self.phase=37;},
+-   37=>{let neuron=&tree.neurons[self.node];match declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)){Some(info) if self.param_rank<info.inputs.len()=>{if missing_default(info,self.param_rank,body.input.as_ref().unwrap()).is_some(){self.phase=38;}else{self.param_rank+=1;}},_=>self.phase=39}},
++   37=>{let neuron=&tree.neurons[self.node];match declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)){Some(info) if self.param_rank<info.inputs.len()=>{if missing_default(info,self.param_rank,body.input.as_ref().unwrap()).is_some(){self.phase=38;}else{self.param_rank+=1;}},_=>{self.param_rank=0;self.phase=90;}}},
+    38=>{let neuron=&tree.neurons[self.node];let Some((name,default))=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)).and_then(|info|missing_default(info,self.param_rank,body.input.as_ref().unwrap()))else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original declared default is absent").into())};if body.buffer.capacity()<name.len(){body.buffer.try_reserve_exact(name.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original default channel key reservation refused"))?;self.progress.retained_capacity_bytes=body.buffer.capacity();}else if body.buffer.len()<name.len(){let start=body.buffer.len();let count=(name.len()-start).min(grant.maximum_copy_bytes);body.buffer.extend_from_slice(&name.as_bytes()[start..start+count]);self.progress.copied_bytes=count;}else{let value=default.clone();self.progress.retained_capacity_bytes=Self::default_bytes(Some(&value));let key=unsafe{String::from_utf8_unchecked(std::mem::take(&mut body.buffer))};body.entry=Some(BudgetedOwnedEntry::new(body.input.take().unwrap(),key,value));self.entry_return=37;self.phase=33;}},
++   90=>{let neuron=&tree.neurons[self.node];match declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)){Some(info) if self.param_rank<info.inputs.len()=>match single_list_item(info,self.param_rank,body.input.as_ref().unwrap()){Some((_,rank))=>{body.port_value=body.input.as_ref().unwrap().value_shared_at_rank(rank);self.phase=91;},None=>self.param_rank+=1},_=>self.phase=39}},
++   91=>{let name="0";if body.buffer.capacity()<name.len(){body.buffer.try_reserve_exact(name.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original single list item key reservation refused"))?;self.progress.retained_capacity_bytes=body.buffer.capacity();}else if body.buffer.len()<name.len(){let start=body.buffer.len();let count=(name.len()-start).min(grant.maximum_copy_bytes);body.buffer.extend_from_slice(&name.as_bytes()[start..start+count]);self.progress.copied_bytes=count;}else{let key=unsafe{String::from_utf8_unchecked(std::mem::take(&mut body.buffer))};body.entry=Some(BudgetedOwnedEntry::from_shared_value(Dictionary::new(),key,body.port_value.take().unwrap()));self.into_slots=true;self.entry_return=92;self.phase=29;}},
++   92=>{if body.buffer.capacity()<SCHEMA_KEY.len(){body.buffer.try_reserve_exact(SCHEMA_KEY.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original single list item key reservation refused"))?;self.progress.retained_capacity_bytes=body.buffer.capacity();}else if body.buffer.len()<SCHEMA_KEY.len(){let start=body.buffer.len();let count=(SCHEMA_KEY.len()-start).min(grant.maximum_copy_bytes);body.buffer.extend_from_slice(&SCHEMA_KEY.as_bytes()[start..start+count]);self.progress.copied_bytes=count;}else{let value=Value::Atom(Atom::String(VALUE_TYPE_LIST.into()));self.progress.retained_capacity_bytes=Self::default_bytes(Some(&value));let key=unsafe{String::from_utf8_unchecked(std::mem::take(&mut body.buffer))};body.entry=Some(BudgetedOwnedEntry::new(body.slots.take().unwrap(),key,value));self.into_slots=true;self.entry_return=93;self.phase=33;}},
++   93=>{let neuron=&tree.neurons[self.node];let Some(name)=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind)).and_then(|info|info.inputs.get(self.param_rank)).map(|spec|spec.name.as_str())else{return Err(ValueError::literal(ValueRefusalKind::InvariantViolated,"original list input is absent").into())};if body.buffer.capacity()<name.len(){body.buffer.try_reserve_exact(name.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original single list item key reservation refused"))?;self.progress.retained_capacity_bytes=body.buffer.capacity();}else if body.buffer.len()<name.len(){let start=body.buffer.len();let count=(name.len()-start).min(grant.maximum_copy_bytes);body.buffer.extend_from_slice(&name.as_bytes()[start..start+count]);self.progress.copied_bytes=count;}else{let list=Value::Dictionary(body.slots.take().unwrap());let key=unsafe{String::from_utf8_unchecked(std::mem::take(&mut body.buffer))};body.entry=Some(BudgetedOwnedEntry::new(body.input.take().unwrap(),key,list));self.entry_return=90;self.phase=29;}},
+    39=>{let neuron=&tree.neurons[self.node];let info=declared_operator_info(neuron,&body.infos,body.registry.operator_info(&neuron.kind));match self.validation.step(body.input.as_ref().unwrap(),info,32){Some(Ok(()))=>self.phase=7,Some(Err(error))=>refuse!(self,body,Invocation::error(&error)),None=>{}}},
+    48=>{let room=Self::pending_room(&body.pending,tree.neurons.len());if room!=0{let before=body.pending.capacity();body.pending.try_reserve_exact(room-body.pending.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original wave roster reservation refused"))?;self.progress.retained_capacity_bytes=body.pending.capacity()*size_of::<crate::PendingExtensionEval>();self.progress.released_bytes=before*size_of::<crate::PendingExtensionEval>();}self.phase=49;},
+    49=>{let bytes=tree.neurons.len()*size_of::<String>();if bytes>0&&body.remaining.capacity()<tree.neurons.len(){body.remaining.try_reserve_exact(tree.neurons.len()-body.remaining.len()).map_err(|_|ValueError::literal(ValueRefusalKind::OwnershipLimit,"original remaining roster reservation refused"))?;self.progress.retained_capacity_bytes=body.remaining.capacity()*size_of::<String>();}self.phase=if self.column==2{52}else{56};},
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/📔️registry/🦀️.rs
+@@ -638,7 +638,8 @@
+     /// node-graph surface answers to. Declared VALUE SCHEMAS decide it: a pair is refused only when
+     /// both sides declare and the declared sets are disjoint, so an undeclared channel stays
+     /// connectable and no shipped graph is retro-refused. A list into a single input is mapped item
+-    /// by item, so it is accepted unless the declared item types exclude what the input reads.
++    /// by item, so it is accepted unless the declared item types exclude what the input reads. A list input also
++    /// accepts one value of its element types, or any value when it declares none.
+     ///
+     /// @see `🧫️fixtures/🔌️port-types/🔣️.json` — the fixture that owns the compatible/incompatible pairs
+     pub fn channel_compatible(output: &ChannelSpec, input: &ChannelSpec) -> bool {
+@@ -647,6 +648,9 @@
+         }
+         if input.maps_lists() && output.value_types.iter().any(|provided| provided == VALUE_TYPE_LIST) {
+             return output.item_types.is_empty() || output.item_types.iter().any(|item| item == VALUE_TYPE_LIST || input.value_types.contains(item));
++        }
++        if input.collects() && (input.item_types.is_empty() && input.value_types.len() == 1 || output.value_types.iter().any(|provided| input.item_types.contains(provided))) {
++            return true;
+         }
+         output.value_types.iter().any(|provided| input.value_types.iter().any(|accepted| accepted == provided))
+     }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔌️ports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🖥️host/🔌️ports/🦀️.rs
+@@ -36,12 +36,13 @@
+ 
+ /// 🔌️ The ONE port-compatibility rule the flow graph enforces, over the value schemas both ends
+ /// declare: a pair is refused only when both sides declare and the sets are disjoint. A list output is
+-/// always accepted, because a single input runs once per item of it.
++/// always accepted, because a single input runs once per item of it, and a target that declares `list`
++/// alone takes any single value as a list of one.
+ ///
+ /// @see `🧫️fixtures/🔌️port-types/🔣️.json` — the fixture that owns the pairs
+ /// @see `neural_engine::Registry::channel_compatible` — the same rule over two `ChannelSpec`s
+ pub fn port_value_types_compatible(source: &[String], target: &[String]) -> bool {
+-    if source.is_empty() || target.is_empty() || source.iter().any(|provided| provided == "list") {
++    if source.is_empty() || target.is_empty() || target == ["list"] || source.iter().any(|provided| provided == "list") {
+         return true;
+     }
+     source.iter().any(|provided| target.iter().any(|accepted| accepted == provided))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🪛️engine-mutation/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/♾️infinite/🎲️board/⚙️engine/🪛️engine-mutation/🦀️.rs
+@@ -78,9 +78,9 @@
+     }
+ 
+     /// 🔌️ The ONE port-compatibility rule the board enforces: refuse only when both ends declare and
+-    /// the declared sets are disjoint. A list source is mapped item by item, so it is accepted.
++    /// the declared sets are disjoint. A list source is mapped item by item, so it is accepted, and a target of `list` alone takes any value.
+     pub fn port_value_types_compatible(source: &[String], target: &[String]) -> bool {
+-        if source.is_empty() || target.is_empty() || source.iter().any(|provided| provided == "list") {
++        if source.is_empty() || target.is_empty() || target == ["list"] || source.iter().any(|provided| provided == "list") {
+             return true;
+         }
+         source.iter().any(|provided| target.iter().any(|accepted| accepted == provided))
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🕸️NodeGraph/🧰️graph-core/🟦️.ts
+@@ -120,12 +120,14 @@
+ /** 🔌️ The ONE port-compatibility rule, in TypeScript — the twin of
+  * `neural_engine::Registry::channel_compatible` and `semio_os_flow::port_value_types_compatible`.
+  * A pair is refused only when both sides declare and the declared sets are disjoint, so an
+- * undeclared channel is never retro-refused. A list source is mapped item by item, so it is accepted.
++ * undeclared channel is never retro-refused. A list source is mapped item by item, so it is accepted, and a
++ * target of `list` alone takes any value.
+  *
+  * @see `🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🧫️fixtures/🔌️port-types/🔣️.json` — the oracle
+  */
+ export function portValueTypesCompatible(source: readonly string[], target: readonly string[]): boolean {
+   if (source.length === 0 || target.length === 0 || source.includes("list")) return true;
++  if (target.length === 1 && target[0] === "list") return true;
+   return source.some((provided) => target.includes(provided));
+ }
+ 
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🏷️widget-labels-and-io-ports/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🌊️flow/🗿️artifacts/🌊️flow/🧬️schema/📸️snapshot/🏷️widget-labels-and-io-ports/🦀️.rs
+@@ -227,6 +227,15 @@
+     }
+ }
+ 
++/// 🧺️ The port type of an input: a list input publishes its element types beside `list`, so one element may be wired into it.
++fn input_value_type(spec: &ChannelSpec) -> Option<String> {
++    if !spec.collects() {
++        return channel_spec_value_type(spec);
++    }
++    let elements = spec.item_types.iter().filter(|item| !spec.value_types.contains(item));
++    Some(spec.value_types.iter().chain(elements).map(String::as_str).collect::<Vec<_>>().join(","))
++}
++
+ /// 🔌️ The input ports of `neuron_id` a wire ends on.
+ fn connected_ports<'w>(synapses: &'w [SynapseSpec], neuron_id: &str) -> std::collections::BTreeSet<&'w str> {
+     synapses.iter().filter(|syn| syn.to == neuron_id).map(|syn| syn.to_port.as_str()).collect()
+@@ -252,7 +261,7 @@
+     let value = params.get(&spec.name).or(spec.default.as_ref()).map(neural_value_to_dsl_value);
+     let mut port = IoPortSpec::named(&spec.code, &spec.abbreviation, &spec.name, &spec.full_name);
+     port.label = spec.label.clone().unwrap_or_else(|| spec.code.clone());
+-    port.value_type = channel_spec_value_type(spec);
++    port.value_type = input_value_type(spec);
+     port.default = spec.default.as_ref().map(neural_value_to_dsl_value);
+     port.value = value;
+     port.connected = Some(connected);
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🦀️.rs
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🦀️.rs
+@@ -72,6 +72,10 @@
+     }
+ }
+ 
++fn strings(json: Option<&Json>) -> Vec<String> {
++    json.and_then(Json::as_array).into_iter().flatten().map(|entry| entry.as_str().unwrap().to_string()).collect()
++}
++
+ pub(super) fn registry(fixture: &Json) -> (SharedRegistry, RegistryRetirement, HistoryFoldIndex<String, OperatorInfo>) {
+     let mut registry = Registry::new();
+     let mut infos = HistoryFoldIndex::new();
+@@ -80,6 +84,8 @@
+         let inputs = row["inputs"].as_array().unwrap().iter().map(|channel| {
+             let mut spec = ChannelSpec::any(channel["name"].as_str().unwrap());
+             spec.default = channel.get("default").map(value);
++            spec.value_types = strings(channel.get("valueTypes"));
++            spec.item_types = strings(channel.get("itemTypes"));
+             if let Some(symbol) = channel.get("cardinality") {
+                 spec.cardinality = Cardinality::from_symbol(symbol.as_str().unwrap()).unwrap();
+             }
+@@ -233,3 +239,18 @@
+         caller.poll(grant, WORK, |effect| retirement.close_step(copy, effect)).unwrap();
+     }
+ }
++
++/// 🔌️ A wire connects exactly when the evaluators can read what it carries.
++#[test]
++fn every_wire_case_connects_as_declared() {
++    let fixture: Json = serde_json::from_str(include_str!("🧫️fixtures/🔣️.json")).unwrap();
++    for row in fixture["wires"].as_array().unwrap() {
++        let mut output = ChannelSpec::any("out");
++        output.value_types = strings(row.get("source"));
++        let mut input = ChannelSpec::any("in");
++        input.cardinality = Cardinality::from_symbol(row["cardinality"].as_str().unwrap()).unwrap();
++        input.value_types = strings(row.get("target"));
++        input.item_types = strings(row.get("itemTypes"));
++        assert_eq!(Registry::channel_compatible(&output, &input), row["compatible"].as_bool().unwrap(), "{row}");
++    }
++}
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🟦️.ts
+@@ -5,7 +5,8 @@
+ import fixture from "./🧫️fixtures/🔣️.json";
+ 
+ type Dict = Record<string, unknown>;
+-type Channel = { name: string; default?: unknown; cardinality?: string };
++type Channel = { name: string; default?: unknown; cardinality?: string; valueTypes?: string[]; itemTypes?: string[] };
++type Wire = { source: string[]; cardinality: string; target: string[]; itemTypes?: string[]; compatible: boolean };
+ type Operator = { id: string; behaviour: string; inputs: Channel[]; variadic?: { slot: string }; schemas?: string[] };
+ type Node = { id: string; kind: string; params: Dict; tree?: Tree };
+ type Tree = { nodes: Node[]; edges: string[][] };
+@@ -17,6 +18,20 @@
+ const schemaOf = (value: unknown): string => (Array.isArray(value) ? "list" : isDict(value) && typeof value["$schema"] === "string" ? value["$schema"] : "");
+ const failureOf = (output: Dict): string | undefined => (typeof output["error"] === "string" && Object.keys(output).every((key) => key === "error" || key === "source") ? output["error"] : undefined);
+ const literals = (node: Node, wired: Set<string>): Dict => Object.fromEntries(Object.entries(node.params).filter(([key]) => !wired.has(key) && (key === "$schema" || !key.startsWith("$"))));
++
++const collects = (cardinality: string, types: string[]): boolean => cardinality !== "!" && cardinality !== "?" && cardinality !== "1" && types.includes("list");
++
++function listed(channel: Channel, value: unknown): unknown {
++  const elements = channel.itemTypes ?? [];
++  const single = isDict(value) && collects(channel.cardinality ?? "!", channel.valueTypes ?? []) && schemaOf(value) !== "list" && (elements.length === 0 || elements.includes(schemaOf(value)));
++  return single ? [value] : value;
++}
++
++function connects(wire: Wire): boolean {
++  const elements = wire.itemTypes ?? [];
++  if (collects(wire.cardinality, wire.target) && ((elements.length === 0 && wire.target.length === 1) || wire.source.some((type) => elements.includes(type)))) return true;
++  return wire.source.some((type) => wire.target.includes(type));
++}
+ 
+ function listRefusal(channel: Channel, value: unknown): string | undefined {
+   const cardinality = channel.cardinality ?? "!";
+@@ -48,6 +63,7 @@
+   for (const channel of operator?.inputs ?? []) if (!(channel.name in input) && channel.default !== undefined) input[channel.name] = channel.default;
+   if (operator && !operator.variadic) {
+     for (const channel of operator.inputs) {
++      if (channel.name in input) input[channel.name] = listed(channel, input[channel.name]);
+       const refusal = listRefusal(channel, input[channel.name]);
+       if (refusal) return { input: {}, refused: { error: refusal } };
+     }
+@@ -99,3 +115,7 @@
+     for (const [id, expected] of Object.entries(row.expect)) expect(produced.get(id)).toEqual(expected as Result);
+   });
+ }
++
++test("every wire case connects as declared", () => {
++  for (const wire of fixture.wires as Wire[]) expect([wire, connects(wire)]).toEqual([wire, wire.compatible]);
++});
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🧠️neural/⚙️engine/⏱️evaluation/🧪️tests/⚖️input-law/🧫️fixtures/🔣️.json
+@@ -91,6 +91,35 @@
+     "slot": "values",
+     "min": 0
+    }
++  },
++  {
++   "id": "test.numbers",
++   "behaviour": "echo",
++   "inputs": [
++    {
++     "name": "items",
++     "cardinality": "*",
++     "valueTypes": [
++      "list"
++     ],
++     "itemTypes": [
++      "number"
++     ]
++    }
++   ]
++  },
++  {
++   "id": "test.values",
++   "behaviour": "echo",
++   "inputs": [
++    {
++     "name": "items",
++     "cardinality": "*",
++     "valueTypes": [
++      "list"
++     ]
++    }
++   ]
+   }
+  ],
+  "cases": [
+@@ -1396,6 +1425,277 @@
+      }
+     }
+    }
++  },
++  {
++   "id": "list-takes-one-element-as-a-list-of-one",
++   "nodes": [
++    {
++     "id": "s",
++     "kind": "input",
++     "params": {
++      "out": {
++       "$schema": "number",
++       "value": 5
++      }
++     }
++    },
++    {
++     "id": "l",
++     "kind": "test.numbers",
++     "params": {}
++    }
++   ],
++   "edges": [
++    [
++     "s",
++     "l",
++     "out",
++     "items"
++    ]
++   ],
++   "expect": {
++    "l": {
++     "inputs": {
++      "items": [
++       {
++        "$schema": "number",
++        "value": 5
++       }
++      ]
++     },
++     "outputs": {
++      "seen": {
++       "items": [
++        {
++         "$schema": "number",
++         "value": 5
++        }
++       ]
++      }
++     }
++    }
++   }
++  },
++  {
++   "id": "list-of-elements-stays-as-it-is",
++   "nodes": [
++    {
++     "id": "s",
++     "kind": "input",
++     "params": {
++      "out": [
++       {
++        "$schema": "number",
++        "value": 1
++       },
++       {
++        "$schema": "number",
++        "value": 2
++       }
++      ]
++     }
++    },
++    {
++     "id": "l",
++     "kind": "test.numbers",
++     "params": {}
++    }
++   ],
++   "edges": [
++    [
++     "s",
++     "l",
++     "out",
++     "items"
++    ]
++   ],
++   "expect": {
++    "l": {
++     "inputs": {
++      "items": [
++       {
++        "$schema": "number",
++        "value": 1
++       },
++       {
++        "$schema": "number",
++        "value": 2
++       }
++      ]
++     },
++     "outputs": {
++      "seen": {
++       "items": [
++        {
++         "$schema": "number",
++         "value": 1
++        },
++        {
++         "$schema": "number",
++         "value": 2
++        }
++       ]
++      }
++     }
++    }
++   }
++  },
++  {
++   "id": "list-refuses-one-value-of-another-type",
++   "nodes": [
++    {
++     "id": "s",
++     "kind": "input",
++     "params": {
++      "out": {
++       "$schema": "text",
++       "value": "a"
++      }
++     }
++    },
++    {
++     "id": "l",
++     "kind": "test.numbers",
++     "params": {}
++    }
++   ],
++   "edges": [
++    [
++     "s",
++     "l",
++     "out",
++     "items"
++    ]
++   ],
++   "expect": {
++    "l": {
++     "inputs": {},
++     "outputs": {
++      "error": "cardinality violation: channel items expects a list dictionary"
++     }
++    }
++   }
++  },
++  {
++   "id": "list-without-element-types-takes-any-value",
++   "nodes": [
++    {
++     "id": "s",
++     "kind": "input",
++     "params": {
++      "out": {
++       "$schema": "text",
++       "value": "a"
++      }
++     }
++    },
++    {
++     "id": "l",
++     "kind": "test.values",
++     "params": {}
++    }
++   ],
++   "edges": [
++    [
++     "s",
++     "l",
++     "out",
++     "items"
++    ]
++   ],
++   "expect": {
++    "l": {
++     "inputs": {
++      "items": [
++       {
++        "$schema": "text",
++        "value": "a"
++       }
++      ]
++     },
++     "outputs": {
++      "seen": {
++       "items": [
++        {
++         "$schema": "text",
++         "value": "a"
++        }
++       ]
++      }
++     }
++    }
++   }
++  }
++ ],
++ "wires": [
++  {
++   "source": [
++    "number"
++   ],
++   "cardinality": "*",
++   "target": [
++    "list"
++   ],
++   "compatible": true,
++   "itemTypes": [
++    "number"
++   ]
++  },
++  {
++   "source": [
++    "list"
++   ],
++   "cardinality": "*",
++   "target": [
++    "list"
++   ],
++   "compatible": true,
++   "itemTypes": [
++    "number"
++   ]
++  },
++  {
++   "source": [
++    "text"
++   ],
++   "cardinality": "*",
++   "target": [
++    "list"
++   ],
++   "compatible": false,
++   "itemTypes": [
++    "number"
++   ]
++  },
++  {
++   "source": [
++    "text"
++   ],
++   "cardinality": "*",
++   "target": [
++    "list"
++   ],
++   "compatible": true
++  },
++  {
++   "source": [
++    "text"
++   ],
++   "cardinality": "!",
++   "target": [
++    "number"
++   ],
++   "compatible": false
++  },
++  {
++   "source": [
++    "number"
++   ],
++   "cardinality": "!",
++   "target": [
++    "number"
++   ],
++   "compatible": true
+   }
+  ]
+-}
+\ No newline at end of file
++}

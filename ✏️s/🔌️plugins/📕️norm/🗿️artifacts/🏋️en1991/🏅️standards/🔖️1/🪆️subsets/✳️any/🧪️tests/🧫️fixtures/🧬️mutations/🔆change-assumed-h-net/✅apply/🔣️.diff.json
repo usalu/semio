@@ -30,6 +30,7 @@
   "assumedHNet": 35000.0,
   "fireCompartmentArea": null,
   "fireCompartmentHeight": null,
+  "fireEnclosingArea": null,
   "fireOpeningFactor": null,
   "fireThermalInertia": null,
   "fireOccupancy": null,

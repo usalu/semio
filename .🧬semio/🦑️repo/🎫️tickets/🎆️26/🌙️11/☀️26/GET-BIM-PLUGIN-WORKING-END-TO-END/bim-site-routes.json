@@ -1,0 +1,25 @@
+[
+  {
+    "trees": [
+      "/🔌️plugin-modules.0123456789abcdef/"
+    ],
+    "route": "/🔌️plugin-modules.0123456789abcdef/🏬️bim/"
+  },
+  {
+    "trees": [
+      "/🔌️plugin-modules.0123456789abcdeF/"
+    ],
+    "route": null
+  },
+  {
+    "trees": [
+      "/🔌️plugin-modules.0123456789abcdef/",
+      "/🔌️plugin-modules.fedcba9876543210/"
+    ],
+    "route": null
+  },
+  {
+    "trees": [],
+    "route": null
+  }
+]

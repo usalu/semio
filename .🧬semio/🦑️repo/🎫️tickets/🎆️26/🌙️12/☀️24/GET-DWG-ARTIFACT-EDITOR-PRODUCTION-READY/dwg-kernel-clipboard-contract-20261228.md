@@ -1,0 +1,7 @@
+# Kernel clipboard operation contract
+
+Finite release snapshot `fd0ba82c9e12` failed compiling `semio-framework-kernel-json` with 11 errors because its native JSON codec declared `ClipboardOriginalSource`, `ClipboardSource`, `ClipboardSourceOrigin` and `Effect::ClipboardWriteFromOperation` but the kernel owner did not. Current typed operation publication, declaration routing, WIT conversion and reactor code already use the source-backed effect. The WIT transport retains one clipboard-write effect and its optional source attestation; a source-backed operation's origin is assigned by the publication owner.
+
+The kernel owner now defines the exact fields required by the existing JSON mirror and consumers, with serde and native value, receive and retirement representations. The JSON codec fixture tests null and populated origin against serde and borrowed native output when its Rust test suite runs. The stable `clipboard-contract.test.ts` checks field parity and validates both JSON vectors and their fixture schema with Ajv. It failed before the owner declarations and passes after them: 2 tests, 38 assertions. Rust compilation and the Rust codec tests were not run in this investigation; the coordinator owns the managed retry.
+
+The agent lane does not own clipboard source custody and its exhaustive classification is being updated separately by the coordinator. The native WGPU shell currently handles the ordinary clipboard effect; source-backed WGPU handling was not established by this investigation.

@@ -1,0 +1,8 @@
+/** 🧱 Verify the retained official profile-usage chain with WebIFC. */
+import assert from "node:assert/strict";
+import {createHash} from "node:crypto";
+import {createRequire} from "node:module";
+import {resolve} from "node:path";
+const pkg=resolve(import.meta.dirname,"🗑️generated/web-ifc-proof"),web=createRequire(resolve(pkg,"package.json"))(resolve(pkg,"web-ifc-api-node.js")),api=new web.IfcAPI(),path=resolve("✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🧪️fixtures/official/beam-varying-profiles.ifc");
+assert.equal((await Bun.file(resolve(pkg,"package.json")).json()).version,"0.0.81");await api.Init();const bytes=new Uint8Array(await Bun.file(path).arrayBuffer()),model=api.OpenModel(bytes);
+try{const beam=api.GetLine(model,210),relation=api.GetLine(model,220),usage=api.GetLine(model,219),set=api.GetLine(model,205),profile=api.GetLine(model,203),shape=api.GetLine(model,202),material=api.GetLine(model,200);assert.ok(beam.Representation);assert.deepEqual(relation.RelatedObjects.map((v:any)=>v.value),[210]);assert.equal(relation.RelatingMaterial.value,219);assert.equal(usage.ForProfileSet.value,205);assert.equal(usage.CardinalPoint.value,5);assert.deepEqual(set.MaterialProfiles.map((v:any)=>v.value),[203]);assert.equal(profile.Material.value,200);assert.equal(profile.Profile.value,202);assert.equal(material.Name.value,"S355JR");assert.equal(shape.ProfileName.value,"IPE200");assert.equal(shape.OverallWidth.value,100);assert.equal(shape.OverallDepth.value,200);console.log(JSON.stringify({version:"0.0.81",beam:210,relation:220,usage:219,set:205,profile:203,shape:202,material:200,cardinal:5,width:100,depth:200,sha256:createHash("sha256").update(bytes).digest("hex")}))}finally{api.CloseModel(model);api.Dispose()}

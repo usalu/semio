@@ -1,0 +1,1131 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/🔣️.json
+index 52f5a15..da07d31 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧪️tests/🧫️fixtures/🔣️.json
+@@ -14,41 +14,41 @@
+    "expected": "worktree/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
++   "root": "lane/c/4068643",
+    "state": null,
+    "markers": true,
+    "expected": "lane/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
++   "root": "lane/c/4068643",
+    "state": "declared",
+    "markers": true,
+    "expected": "declared/f/runs",
+    "expectedWhenDeclarationExceedsBudget": "lane/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
+-   "state": "lane/c/406864338958/private",
++   "root": "lane/c/4068643",
++   "state": "lane/c/4068643/private",
+    "markers": true,
+    "expected": "lane/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
++   "root": "lane/c/4068643",
+    "state": "relative",
+    "markers": true,
+    "expected": "lane/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
++   "root": "lane/c/4068643",
+    "state": "sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "markers": true,
+    "expected": "lane/.cache/f/runs"
+   },
+   {
+-   "root": "lane/c/406864338958",
++   "root": "lane/c/4068643",
+    "state": null,
+    "markers": false,
+-   "expected": "lane/c/406864338958/.cache/f/runs"
++   "expected": "lane/c/4068643/.cache/f/runs"
+   }
+  ],
+  "ids": [
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
+index cdf784e..1a28fa1 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📜️run-record/🧬️schema/🔣️.json
+@@ -99,7 +99,7 @@
+         ],
+         "sealedCheckout": {
+           "directory": "c",
+-          "idCharacters": 12,
++          "idCharacters": 7,
+           "markers": [
+             ".snapshot.json",
+             ".snapshot.rows"
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+index eef7ea5..7ccd8f1 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🟦️.ts
+@@ -3,7 +3,7 @@ import {createHash,randomBytes} from "node:crypto";
+ import {CheckoutRowTableV1,compareUtf8PathsV1} from "./📦️row-table/🟦️.ts";
+ import {constants,createReadStream,type BigIntStats} from "node:fs";
+ import {chmod,copyFile,lstat,mkdir,open,opendir,readFile,readdir,readlink,realpath,rename,rm,stat,symlink,utimes,writeFile} from "node:fs/promises";
+-import {lstatSync,readdirSync,readFileSync,readlinkSync,realpathSync} from "node:fs";
++import {existsSync,lstatSync,readdirSync,readFileSync,readlinkSync,realpathSync} from "node:fs";
+ import {nativeStatfsSyncV1} from "../../📦️artifacts/🏗️native-build/💾️storage/🌐️platform/📋️contract/🟦️.ts";
+ import {basename,dirname,join,relative,resolve,sep} from "node:path";
+ import {churnLanguagesV1,concurrentEditV1} from "../../../📁️filesystem/🧾️observation/🔁️churn/🟦️.ts";
+@@ -23,7 +23,7 @@ import {requireCapturableFileV1} from "./🔑️private-key/🟦️.ts";
+ import { refuseProcessV1 } from "../../📖️texts/🟦️.ts";
+ export type {CheckoutSettlerV1} from "./🔒️lock-settle/🟦️.ts";
+ 
+-const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot",string>>>>}>);
++const protocol=Object.freeze(JSON.parse(JSON.stringify(schema.definitions.Protocol.const)) as Readonly<{version:1;stateDirectory:string;directory:string;retiredDirectories:readonly string[];idCharacters:number;stage:Readonly<{prefix:string;nonceCharacters:number;recordSuffix:string;attempts:number}>;maximumRootCharacters:number;maximumFiles:number;retained:number;minimumFreeBytes:number;holdersName:string;scopedHolderTokenBytes:number;stepPrefix:string;closureRootEntries:readonly string[];maximumTotalBytes:number;receiptName:string;rowsName:string;progressEvery:number;hashInMemoryBytes:number;generatedOutputLinkDirectories:readonly string[];generatedOutputDirectories:readonly(readonly string[])[];environment:Readonly<{root:string;state:string;digest:string;origin:string}>;excludeRootEntries:readonly string[];excludeEverywhere:readonly string[];linkEverywhere:readonly string[];texts:Readonly<Record<string,Readonly<Record<"created"|"reused"|"progress"|"pruned"|"tooLong"|"notSnapshot"|"collision",string>>>>}>);
+ 
+ /** 📸️ The closed numbers, names and EN/DE texts of the checkout snapshot, exactly as the schema declares them.
+  * @see ./🧬️schema/🔣️.json */
+@@ -401,7 +401,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
+  const origin=resolve(request.workspace),state=request.state?resolve(request.state):machinePathV1(origin,protocol.stateDirectory),environment=request.environment??process.env,base=checkoutSnapshotBaseV1(origin,environment),clock=request.now??Date.now,started=clock();
+  const signal=request.signal??idleSignal;
+  const input=projection?.input??origin;
+- const allow=new Set(request.entries??protocol.closureRootEntries),stage=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
++ const allow=new Set(request.entries??protocol.closureRootEntries);
+  const selection:SelectionV1={entries:[...allow].sort(),omitGeneratedOutputs:request.omitGeneratedOutputs===true,...request.portableDependencyBindings===undefined?{}:{portableDependencyBindings:true as const}};
+  const longest=join(base,"0".repeat(protocol.idCharacters));
+  if(longest.length>protocol.maximumRootCharacters)throw Error(say("tooLong",{root:longest,length:longest.length,maximum:protocol.maximumRootCharacters},environment));
+@@ -435,7 +435,8 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
+  }
+  if(request.expectedDigest===undefined)await pruneCheckoutSnapshotsV1({...request.retention,workspace:origin,state,environment,...request.onEvent?{onEvent:request.onEvent}:{}}).catch(()=>[]);
+  signal.throwIfAborted();
+- await mkdir(stage,{recursive:true});
++ const stage=await claimCheckoutStageV1(base);
++ await mkdir(stage);
+  let files=0,bytes=0,pendingBytes=0;
+  const progress=(phase:"copy"|"seal"):void=>{
+   const text=say("progress",{phase,files,mebibytes:Math.round(bytes/1048576)},environment);
+@@ -565,7 +566,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
+    }
+    if(current){
+     const retained=await readWarmReceipt(root,origin,id,signal);
+-    if(projection||!request.fileObserver&&!retained||!current.isDirectory()||retained&&retained.digest!==digest||await liveHoldersV1(base,id)>0)throw Error(damage.length?await damagedSnapshotTextV1(base,id,root,damage,environment):say("notSnapshot",{root,origin},environment));
++    if(projection||!current.isDirectory()||retained?.digest!==digest||await liveHoldersV1(base,id)>0)throw Error(damage.length?await damagedSnapshotTextV1(base,id,root,damage,environment):say((await readWarmReceipt(root,origin,id,signal))?.digest===digest?"notSnapshot":"collision",{root,origin},environment));
+    }
+    await writeFile(join(stage,protocol.receiptName),JSON.stringify(receipt)+"\n");
+    if(request.readOnly!==false)await pool(Array.from({length:table.length},(_,index)=>index).filter(index=>table.isFile(index)),64,index=>{
+@@ -574,16 +575,16 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
+    });
+    request.signal?.throwIfAborted();
+    if(current){
+-    const retired=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
++    const retired=await claimCheckoutStageV1(base);
+     await rename(root,retired);
+     try{await rename(stage,root);}
+-    catch(error){await rename(retired,root);throw error;}
++    catch(error){await rename(retired,root);await releaseCheckoutStageV1(retired);throw error;}
+     displaced=retired;
+    }else await rename(stage,root);
+    await recordHolderV1(base,id,holder);registered(id);
+    return false;
+   });
+-  if(displaced)await removeTreeV1(displaced);
++  if(displaced)await releaseCheckoutStageV1(displaced);
+   if(reused&&!reusable){const now=new Date(clock());await utimes(join(root,protocol.receiptName),now,now).catch(()=>{});}
+   if(record!==undefined)await writeCheckoutRecordV1(record.file,{id,owner:record.identity.pid,ownerStartMs:record.identity.startMs});
+   const snapshot:CheckoutSnapshotV1=Object.freeze({version:1,origin,state,root,id,digest,files:fileCount,links:table.length-fileCount,bytes:total,reused,attempts});
+@@ -591,7 +592,7 @@ async function captureCheckoutSnapshotOwnedV1(request:CheckoutSnapshotRequestV1,
+   await pruneCheckoutSnapshotsV1({...request.retention,workspace:origin,state,keep:[id],environment,...request.onEvent?{onEvent:request.onEvent}:{}}).catch(()=>[]);
+   return snapshot;
+  }finally{
+-  await removeTreeV1(stage).catch(()=>{});
++  await releaseCheckoutStageV1(stage).catch(()=>{});
+  }
+ }
+ 
+@@ -1210,7 +1211,7 @@ export async function retireCheckoutSnapshotV1(request:Readonly<{workspace:strin
+ 
+ async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean>{
+  if(!snapshotIdPattern.test(id))throw refuseProcessV1("invalid","build.valid-checkout-generation-required");
+- const retiring=join(base,checkoutStageNameV1(process.pid,randomBytes(4).toString("hex"),checkoutPidNamespaceV1(),process.platform));
++ const retiring=await claimCheckoutStageV1(base);
+  const moved=await withGenerationV1(base,id,"exclusive",idleSignal,async()=>{
+   if(await liveHoldersV1(base,id)>0)return false;
+   try{await rename(join(base,id),retiring);}
+@@ -1218,7 +1219,7 @@ async function retireCheckoutSnapshotInV1(base:string,id:string):Promise<boolean
+   await rm(join(base,protocol.holdersName,id),{recursive:true,force:true});
+   return true;
+  },0).catch(error=>{if(error instanceof ResourceLeaseTimeoutErrorV1)return false;throw error;});
+- if(moved)await removeTreeV1(retiring);
++ await releaseCheckoutStageV1(retiring);
+  return moved;
+ }
+ 
+@@ -1229,9 +1230,10 @@ export async function pruneAbandonedCheckoutStagesV1(workspace:string,environmen
+  if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory()||!matchesBacking(base))return removed;
+  for(const entry of await readdir(base,{withFileTypes:true}).catch(()=>[])){
+   signal?.throwIfAborted();
+-  if(entry.isDirectory()&&entry.name.startsWith(".t")){
++  const name=checkoutStageOfEntryV1(base,entry);
++  if(name!==undefined){
+    if(!matchesBacking(base))break;
+-   if(await removeAbandonedCheckoutStageV1(base,entry.name))removed.push(entry.name);
++   if(await removeAbandonedCheckoutStageV1(base,name))removed.push(name);
+   }
+  }
+  signal?.throwIfAborted();
+@@ -1244,18 +1246,55 @@ export function checkoutPidNamespaceV1():string|undefined{
+  try{return /^pid:\[([1-9][0-9]*)\]$/u.exec(readlinkSync("/proc/self/ns/pid"))?.[1];}catch{return undefined;}
+ }
+ 
+-/** 🏷️ Binds Linux stage names to the PID namespace at creation. */
+-export function checkoutStageNameV1(pid:number,nonce:string,namespace:string|undefined,platform:string):string{
+- return `.t${pid}-${nonce}`+(platform==="linux"&&namespace!==undefined&&/^[1-9][0-9]*$/u.test(namespace)?`-n${namespace}`:"");
++/** 🏷️ The short name of a staging folder; who owns it is said by the record beside it. */
++export function checkoutStageNameV1(nonce:string):string{
++ return protocol.stage.prefix+nonce.slice(0,protocol.stage.nonceCharacters);
+ }
+ 
+-/** 🔒️ Never infers owner death from a PID in a different or unknown namespace. */
+-export function checkoutStageAbandonedV1(name:string,platform:string,namespace:string|undefined,liveness:(pid:number)=>"present"|"absent"|"unknown"):boolean{
+- const owner=/^\.t([1-9][0-9]*)-[0-9a-f]{8}(?:-n([1-9][0-9]*))?$/u.exec(name),pid=Number(owner?.[1]);
+- if(!owner||!Number.isSafeInteger(pid)||pid>2_147_483_647)return false;
+- if(platform==="linux"&&(!namespace||owner[2]!==namespace))return false;
+- if(platform!=="linux"&&owner[2]!==undefined)return false;
+- return liveness(pid)==="absent";
++/** 🧾️ The owner of one staging folder, kept in `<stage>.owner`: the pid and, on Linux, its PID namespace. */
++export type CheckoutStageOwnerV1=Readonly<{pid:number;namespace?:string}>;
++
++/** 📖️ The owner record of a staging folder, `undefined` when it is missing or unreadable. */
++export function readCheckoutStageOwnerV1(stage:string):CheckoutStageOwnerV1|undefined{
++ try{
++  const row=JSON.parse(readFileSync(stage+protocol.stage.recordSuffix,"utf8")) as CheckoutStageOwnerV1;
++  return Number.isSafeInteger(row.pid)&&row.pid>0&&row.pid<=2_147_483_647?row:undefined;
++ }catch{return undefined;}
++}
++
++/** 🔒️ Never infers owner death without a record, or from a PID in a different or unknown namespace. */
++export function checkoutStageAbandonedV1(owner:CheckoutStageOwnerV1|undefined,platform:string,namespace:string|undefined,liveness:(pid:number)=>"present"|"absent"|"unknown"):boolean{
++ if(owner===undefined)return false;
++ if(platform==="linux"&&(!namespace||owner.namespace!==namespace))return false;
++ if(platform!=="linux"&&owner.namespace!==undefined)return false;
++ return liveness(owner.pid)==="absent";
++}
++
++/** ✋️ Reserves a staging folder for this process: the record is created exclusively before the folder, so a name another owner holds, or a folder without a record, is left alone and another name is drawn. */
++export async function claimCheckoutStageV1(base:string,nonce:()=>string=()=>randomBytes(4).toString("hex")):Promise<string>{
++ const namespace=checkoutPidNamespaceV1(),owner=JSON.stringify({pid:process.pid,...namespace===undefined?{}:{namespace}});
++ for(let attempt=0;attempt<protocol.stage.attempts;attempt++){
++  const stage=join(base,checkoutStageNameV1(nonce())),record=stage+protocol.stage.recordSuffix;
++  try{await writeFile(record,owner,{flag:"wx"});}
++  catch(error){if((error as NodeJS.ErrnoException).code==="EEXIST")continue;throw error;}
++  if(await lstat(stage).then(()=>false,()=>true))return stage;
++  await rm(record,{force:true});
++ }
++ throw Error("checkout-stage-names-taken: "+base);
++}
++
++/** 🗑️ Removes a claimed staging folder, if it is still there, and then its record. */
++export async function releaseCheckoutStageV1(stage:string):Promise<void>{
++ if(await lstat(stage).then(()=>true,()=>false))await removeTreeV1(stage);
++ await rm(stage+protocol.stage.recordSuffix,{force:true});
++}
++
++/** 🔎️ The staging folder a base entry stands for: the folder itself, or a record whose folder is gone. */
++function checkoutStageOfEntryV1(base:string,entry:Readonly<{name:string;isDirectory():boolean}>):string|undefined{
++ if(!entry.name.startsWith(protocol.stage.prefix))return undefined;
++ if(entry.isDirectory())return entry.name;
++ const name=entry.name.slice(0,-protocol.stage.recordSuffix.length);
++ return entry.name.endsWith(protocol.stage.recordSuffix)&&!existsSync(join(base,name))?name:undefined;
+ }
+ 
+ /** 👻️ The liveness of a stage owner: a process now running under the owner's pid that was born after the stage last changed is another process, so the owner is gone. */
+@@ -1263,11 +1302,10 @@ export const checkoutStageOwnerLivenessV1=(state:"present"|"absent"|"unknown",st
+  state==="present"&&!checkoutHolderSameProcessV1(startMs,changedMs)?"absent":state;
+ 
+ async function removeAbandonedCheckoutStageV1(base:string,name:string):Promise<boolean>{
+- const changed=(await lstat(join(base,name)).catch(()=>undefined))?.ctimeMs;
+- if(changed===undefined||!checkoutStageAbandonedV1(name,process.platform,checkoutPidNamespaceV1(),pid=>checkoutStageOwnerLivenessV1(processPidLivenessV1(pid),processIdentityOfV1(pid)?.startMs,changed)))return false;
+- return removeTreeV1(join(base,name)).then(()=>true,()=>false);
++ const stage=join(base,name),changed=(await lstat(stage).catch(()=>lstat(stage+protocol.stage.recordSuffix).catch(()=>undefined)))?.ctimeMs;
++ if(changed===undefined||!checkoutStageAbandonedV1(readCheckoutStageOwnerV1(stage),process.platform,checkoutPidNamespaceV1(),pid=>checkoutStageOwnerLivenessV1(processPidLivenessV1(pid),processIdentityOfV1(pid)?.startMs,changed)))return false;
++ return releaseCheckoutStageV1(stage).then(()=>true,()=>false);
+ }
+-
+ /** 🧹️ Removes snapshots, oldest use first, while there are more than `retained`, their recorded bytes exceed `maximumTotalBytes` or the free space of the volume is below `minimumFreeBytes`. Only a snapshot a live process holds (see {@link holdCheckoutSnapshotV1}; the holder must still be the process that recorded it, pid and start time), one named in `keep` or one used within `quietMs` is protected: age protects nothing. With `quietMs` given (pressure retirement) the `retained` most recently used snapshots are protected as well, held or not, so a held old one never costs a newer one its place. Abandoned stage directories of dead captures are removed too. Returns the ids removed. */
+ export async function pruneCheckoutSnapshotsV1(request:Readonly<{workspace:string;state?:string;keep?:readonly string[];retained?:number;maximumTotalBytes?:number;minimumFreeBytes?:number;quietMs?:number;free?:(path:string)=>number;onEvent?:(text:string)=>void;environment?:Readonly<Record<string,string|undefined>>}>):Promise<readonly string[]>{
+  const environment=request.environment??process.env,state=request.state?resolve(request.state):machinePathV1(resolve(request.workspace),protocol.stateDirectory),removed=[...await pruneCheckoutBaseV1(checkoutSnapshotBaseV1(request.workspace,environment),request,environment)];
+@@ -1284,13 +1322,12 @@ async function pruneCheckoutBaseV1(base:string,request:Readonly<{keep?:readonly
+    if(typeof row.owner!=="number"||!alive(row.owner,recordWrittenMsV1(join(base,entry.name))))await rm(join(base,entry.name),{force:true});
+    continue;
+   }
++  const staged=checkoutStageOfEntryV1(base,entry);
++  if(staged!==undefined)await removeAbandonedCheckoutStageV1(base,staged);
+   if(!entry.isDirectory())continue;
+-  if(entry.name.startsWith(".t")){
+-   await removeAbandonedCheckoutStageV1(base,entry.name);
+-   continue;
+-  }
+   if(!snapshotIdPattern.test(entry.name))continue;
+-  const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=JSON.parse(await readFile(receiptPath,"utf8").catch(()=>"{}")) as {bytes?:number};
++  const receiptPath=join(base,entry.name,protocol.receiptName),info=await lstat(receiptPath).catch(()=>undefined),receipt=await readFile(receiptPath,"utf8").then(text=>JSON.parse(text) as {bytes?:number;digest?:string}).catch(()=>undefined);
++  if(typeof receipt?.digest!=="string"||checkoutSnapshotIdV1(receipt.digest)!==entry.name)continue;
+   rows.push({id:entry.name,used:info===undefined?0:info.mtimeMs,bytes:receipt.bytes??0,held:kept.has(entry.name)||(info!==undefined&&Date.now()-info.mtimeMs<(request.quietMs??0))||await liveHoldersV1(base,entry.name)>0});
+  }
+  rows.sort((left,right)=>left.used-right.used||(left.id<right.id?-1:1));
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.json
+index 59df98b..b34b081 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.json
+@@ -1,14 +1,15 @@
+ {
+- "$comment": "Checkout snapshots as found on g1-server at 05:50: one 19.7 GiB snapshot (c0bc0d16846e) whose holder pid 573 is dead. Rows: id, hours since last use, holder (none, dead pid, live pid recorded after its start, live pid recorded before its start = pid reuse). With retained 3 and a quiet time of 10 minutes only a snapshot beyond the 3 newest, quiet, with no holder that is still the recording process, goes.",
++ "$comment": "Checkout snapshots as found on g1-server at 05:50: one 19.7 GiB snapshot (c0bc0d16846e) whose holder pid 573 is dead. Rows: id, hours since last use, holder (none, dead pid, live pid recorded after its start, live pid recorded before its start = pid reuse). With retained 3 and a quiet time of 10 minutes only a snapshot beyond the 3 newest, quiet, with no holder that is still the recording process, goes. A snapshot whose receipt does not name it is kept.",
+  "retained": 3,
+  "quietMs": 600000,
+  "rows": [
+-  {"id": "a00000000001", "hours": 0.0167, "holder": "none"},
+-  {"id": "a00000000002", "hours": 1, "holder": "none"},
+-  {"id": "a00000000003", "hours": 2, "holder": "none"},
+-  {"id": "a00000000004", "hours": 0.0167, "holder": "none"},
+-  {"id": "a00000000005", "hours": 3, "holder": "dead"},
+-  {"id": "a00000000006", "hours": 4, "holder": "live"},
+-  {"id": "a00000000007", "hours": 5, "holder": "reused"}
++  {"id": "a000001", "hours": 0.0167, "holder": "none"},
++  {"id": "a000002", "hours": 1, "holder": "none"},
++  {"id": "a000003", "hours": 2, "holder": "none"},
++  {"id": "a000004", "hours": 0.0167, "holder": "none"},
++  {"id": "a000005", "hours": 3, "holder": "dead"},
++  {"id": "a000006", "hours": 4, "holder": "live"},
++  {"id": "a000007", "hours": 5, "holder": "reused"},
++  {"id": "a000008", "hours": 9, "holder": "none", "unrecorded": true}
+  ]
+ }
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.test.ts
+index 861f860..f7b061f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/pressure-retention.test.ts
+@@ -11,15 +11,15 @@ beforeAll(()=>{sandbox=realpathSync(mkdtempSync(join(tmpdir(),"cs-pressure-")));
+ afterAll(()=>{rmSync(sandbox,{recursive:true,force:true});});
+ 
+ test("beyond the newest snapshots, quiet and without a holder that is still its recorder, a checkout snapshot goes; independent oracle",async()=>{
+- const oracle=spawnSync("python3",["-I","-c",`import json,sys\nv=json.load(sys.stdin)\nrows=sorted(v["rows"],key=lambda r:r["hours"])\nout=[]\nfor i,r in enumerate(rows):\n  held=r["holder"]=="live"\n  quiet=r["hours"]*3600000>=v["quietMs"]\n  if i>=v["retained"] and quiet and not held: out.append(r["id"])\nprint(json.dumps(sorted(out)))`],{input:JSON.stringify(vectors),encoding:"utf8"});
++ const oracle=spawnSync("python3",["-I","-c",`import json,sys\nv=json.load(sys.stdin)\nrows=sorted([r for r in v["rows"] if not r.get("unrecorded")],key=lambda r:r["hours"])\nout=[]\nfor i,r in enumerate(rows):\n  held=r["holder"]=="live"\n  quiet=r["hours"]*3600000>=v["quietMs"]\n  if i>=v["retained"] and quiet and not held: out.append(r["id"])\nprint(json.dumps(sorted(out)))`],{input:JSON.stringify(vectors),encoding:"utf8"});
+  expect(oracle.status,oracle.stderr).toBe(0);
+  const expected=JSON.parse(oracle.stdout) as string[];
+- expect(expected).toEqual(["a00000000003","a00000000005","a00000000007"]);
++ expect(expected).toEqual(["a000003","a000005","a000007"]);
+  const live=join(sandbox,"live");mkdirSync(live,{recursive:true});writeFileSync(join(live,"package.json"),"{}");
+  const base=checkoutSnapshotBaseV1(live,environment),now=Date.now();
+  for(const row of vectors.rows){
+   const root=join(base,row.id);mkdirSync(root,{recursive:true});writeFileSync(join(root,"file"),"x");
+-  const receipt=join(root,".snapshot.json");writeFileSync(receipt,JSON.stringify({version:1,bytes:1}));
++  const receipt=join(root,".snapshot.json");writeFileSync(receipt,JSON.stringify({version:1,bytes:1,..."unrecorded" in row?{}:{digest:row.id+"0".repeat(57)}}));
+   const used=new Date(now-row.hours*3600_000);utimesSync(receipt,used,used);
+   if(row.holder==="none")continue;
+   const holders=join(base,".holders",row.id);mkdirSync(holders,{recursive:true});
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.json
+new file mode 100644
+index 0000000..0eccbae
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.json
+@@ -0,0 +1,24 @@
++{
++  "version": 1,
++  "contract": "short-capture-names-v1",
++  "maximumPath": 256,
++  "longestFile": 210,
++  "shortRoots": [
++    {
++      "platform": "darwin",
++      "root": "/Users/abcdefghij0123456789/.l/3f08"
++    },
++    {
++      "platform": "linux",
++      "root": "/home/abcdefghij0123456789/.l/3f08"
++    }
++  ],
++  "digest": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
++  "capture": "0123456",
++  "stages": [
++    {
++      "nonce": "0123456789abcdef",
++      "name": ".t01234"
++    }
++  ]
++}
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.py b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.py
+new file mode 100644
+index 0000000..1f85222
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.py
+@@ -0,0 +1,12 @@
++"""🐍️ Independent computation of the short capture and stage names from the shared fixture."""
++
++import json
++import pathlib
++
++HERE = pathlib.Path(__file__).resolve().parent
++FIXTURE = json.loads((HERE / "short-names.json").read_text(encoding="utf-8"))
++
++identity = FIXTURE["digest"][:7]
++stages = [".t" + row["nonce"][:5] for row in FIXTURE["stages"]]
++longest = max(len(str(pathlib.PurePosixPath(row["root"], "c", name, "x" * FIXTURE["longestFile"]))) for row in FIXTURE["shortRoots"] for name in [identity, *stages])
++print(json.dumps({"id": identity, "stages": stages, "longest": longest}))
+diff --git b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.test.ts
+new file mode 100644
+index 0000000..66771dc
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/short-names.test.ts
+@@ -0,0 +1,22 @@
++/** 📏️ Capture and stage names keep every captured file within the path budget, checked against an independent Python computation.
++ * @see ./short-names.json */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {checkoutSnapshotIdV1,checkoutStageNameV1} from "../🟦️.ts";
++import schema from "../🧬️schema/🔣️.json" with {type:"json"};
++import fixture from "./short-names.json";
++
++const protocol=schema.definitions.Protocol.const;
++
++test("capture and stage folder names are the shared ones and leave room for the longest file",()=>{
++ const id=checkoutSnapshotIdV1(fixture.digest),stages=fixture.stages.map(row=>checkoutStageNameV1(row.nonce));
++ const lengths=fixture.shortRoots.flatMap(({root})=>[id,...stages].map(name=>[root,protocol.directory,name,"x".repeat(fixture.longestFile)].join("/").length));
++ expect(id).toBe(fixture.capture);
++ expect(stages).toEqual(fixture.stages.map(row=>row.name));
++ expect(Math.max(...lengths)).toBeLessThanOrEqual(fixture.maximumPath);
++ const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./short-names.py",import.meta.url))],{encoding:"utf8"});
++ expect(run.status,run.stderr).toBe(0);
++ expect(JSON.parse(run.stdout)).toEqual({id,stages,longest:Math.max(...lengths)});
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/stage-namespace.test.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/stage-namespace.test.ts
+index adaae34..4a465ff 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/stage-namespace.test.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/stage-namespace.test.ts
+@@ -1,33 +1,54 @@
+ import {test,expect} from "bun:test";
+-import {checkoutStageNameV1,checkoutStageAbandonedV1} from "../🟦️.ts";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import * as api from "../🟦️.ts";
+ 
+ test("stage cleanup proves owner absence in the same Linux PID namespace",()=>{
+- const tagged=checkoutStageNameV1(514,"abcdef12","4026532000","linux");
+- expect(tagged).toBe(".t514-abcdef12-n4026532000");
++ const tagged={pid:514,namespace:"4026532000"},plain={pid:514};
+  for(const row of [
+   {platform:"linux",ns:"4026532000",state:"absent",remove:true},
+   {platform:"linux",ns:"4026532000",state:"present",remove:false},
+   {platform:"linux",ns:"4026532000",state:"unknown",remove:false},
+   {platform:"linux",ns:"4026532001",state:"absent",remove:false},
+   {platform:"linux",ns:undefined,state:"absent",remove:false},
+- ] as const)expect(checkoutStageAbandonedV1(tagged,row.platform,row.ns,()=>row.state)).toBe(row.remove);
+- expect(checkoutStageAbandonedV1(".t514-abcdef12","linux","4026532000",()=>"absent")).toBe(false);
+- expect(checkoutStageAbandonedV1(".t514-abcdef12","darwin",undefined,()=>"absent")).toBe(true);
+- expect(checkoutStageAbandonedV1(".t514-abcdef12","darwin",undefined,()=>"present")).toBe(false);
+- expect(checkoutStageAbandonedV1(".t514-dead","linux","4026532000",()=>"absent")).toBe(false);
++ ] as const)expect(api.checkoutStageAbandonedV1(tagged,row.platform,row.ns,()=>row.state)).toBe(row.remove);
++ expect(api.checkoutStageAbandonedV1(plain,"linux","4026532000",()=>"absent")).toBe(false);
++ expect(api.checkoutStageAbandonedV1(plain,"darwin",undefined,()=>"absent")).toBe(true);
++ expect(api.checkoutStageAbandonedV1(plain,"darwin",undefined,()=>"present")).toBe(false);
++ expect(api.checkoutStageAbandonedV1(undefined,"darwin",undefined,()=>"absent")).toBe(false);
+ });
+ 
+-test("both pruners keep foreign and untagged Linux stages while reclaiming proven dead stages",async()=>{
+- const {mkdtempSync,mkdirSync,readdirSync,rmSync}=await import("node:fs"),{tmpdir}=await import("node:os"),{join}=await import("node:path"),api=await import("../🟦️.ts");
++test("both pruners keep stages without a readable record or of a foreign namespace and reclaim proven dead ones",async()=>{
+  const temp=mkdtempSync(join(tmpdir(),"stage-namespace-")),workspace=join(temp,"workspace"),env={SEMIO_LAND_CACHE:join(temp,"cache")},base=api.checkoutSnapshotBaseV1(workspace,env),ns=api.checkoutPidNamespaceV1(),dead=2147483646;
+  try{
+   mkdirSync(workspace);for(const route of ["explicit","retention"]){
+-   const same=api.checkoutStageNameV1(dead,"abcdef12",ns,process.platform),live=api.checkoutStageNameV1(process.pid,"abcdef13",ns,process.platform),foreign=api.checkoutStageNameV1(dead,"abcdef14",ns==="1"?"2":"1","linux"),legacy=`.t${dead}-abcdef15`;
+-   for(const name of new Set([same,live,foreign,legacy]))mkdirSync(join(base,name),{recursive:true});
++   const rows={dead:{pid:dead,...ns===undefined?{}:{namespace:ns}},live:{pid:process.pid,...ns===undefined?{}:{namespace:ns}},foreign:{pid:dead,namespace:ns==="1"?"2":"1"}};
++   const [same,live,foreign,unrecorded,broken,orphan]=["aaaaa","bbbbb","ccccc","ddddd","eeeee","fffff"].map(nonce=>join(base,api.checkoutStageNameV1(nonce))) as [string,string,string,string,string,string];
++   for(const stage of [same,live,foreign,unrecorded,broken])mkdirSync(stage,{recursive:true});
++   for(const [stage,owner] of [[same,rows.dead],[live,rows.live],[foreign,rows.foreign],[orphan,rows.dead]] as const)writeFileSync(stage+".owner",JSON.stringify(owner));
++   writeFileSync(broken+".owner","{");
+    if(route==="explicit")await api.pruneAbandonedCheckoutStagesV1(workspace,env,()=>true);else await api.pruneCheckoutSnapshotsV1({workspace,environment:env,minimumFreeBytes:0});
+-   const left=readdirSync(base);expect(left).toContain(live);
+-   if(process.platform==="linux"){expect(left).toContain(foreign);expect(left).toContain(legacy);if(ns)expect(left).not.toContain(same);else expect(left).toContain(same);}else{expect(left).not.toContain(legacy);expect(left).toContain(foreign);}
+-   for(const name of left)rmSync(join(base,name),{recursive:true,force:true});
++   for(const stage of [live,foreign,unrecorded,broken])expect(existsSync(stage)).toBe(true);
++   const reclaimed=process.platform!=="linux"||ns!==undefined;
++   for(const path of [same,same+".owner",orphan+".owner"])expect(existsSync(path)).toBe(!reclaimed);
++   rmSync(base,{recursive:true,force:true});
+   }
+  }finally{rmSync(temp,{recursive:true,force:true});}
+ });
++
++test("a name another owner holds, or a folder without a record, is never taken over",async()=>{
++ const base=mkdtempSync(join(tmpdir(),"stage-claim-"));
++ try{
++  const names=["aaaaa","bbbbb","ccccc"],drawn=()=>names.shift()!;
++  writeFileSync(join(base,".taaaaa.owner"),JSON.stringify({pid:1}));
++  mkdirSync(join(base,".tbbbbb"));
++  const stage=await api.claimCheckoutStageV1(base,drawn);
++  expect(stage).toBe(join(base,".tccccc"));
++  expect(existsSync(join(base,".tbbbbb.owner"))).toBe(false);
++  expect(api.readCheckoutStageOwnerV1(stage)?.pid).toBe(process.pid);
++  await api.releaseCheckoutStageV1(stage);
++  expect(existsSync(stage+".owner")).toBe(false);
++  await expect(api.claimCheckoutStageV1(base,()=>"aaaaa")).rejects.toThrow("checkout-stage-names-taken");
++ }finally{rmSync(base,{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
+index f447252..6c02e5f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🟦️.ts
+@@ -162,7 +162,7 @@ test("the protocol is closed under its schema and every text exists in both lang
+  const placeholders=(text:string)=>[...text.matchAll(/\{([a-z]+)\}/gu)].map(match=>match[1]).sort();
+  expect(Object.keys(protocol.texts).sort()).toEqual(["de","en"]);
+  for(const key of Object.keys(protocol.texts.en) as (keyof typeof protocol.texts.en)[])expect(placeholders(protocol.texts.de[key])).toEqual(placeholders(protocol.texts.en[key]));
+- expect(protocol.idCharacters).toBeGreaterThanOrEqual(8);
++ expect(protocol.idCharacters).toBeGreaterThanOrEqual(7);
+  expect(protocol.maximumRootCharacters).toBeLessThanOrEqual(256);
+  for(const name of [...protocol.excludeRootEntries,...protocol.excludeEverywhere,...protocol.linkEverywhere])expect(name.includes("/")).toBe(false);
+ });
+@@ -330,10 +330,12 @@ test("the free-space floor and the byte cap remove unprotected snapshots oldest
+ 
+ test("a dead capture's stage directory is removed, a live one is kept",async()=>{
+  const live=fresh("stage"),state=fresh("state"),base=checkoutSnapshotBaseV1(live,environment);
+- const namespace=checkoutPidNamespaceV1(),dead=checkoutStageNameV1(2147483646,"abcdef12",namespace,process.platform),held=checkoutStageNameV1(process.pid,"abcdef13",namespace,process.platform),legacy=".t2147483646-abcdef14";
++ const namespace=checkoutPidNamespaceV1(),dead=checkoutStageNameV1("abcde1"),held=checkoutStageNameV1("bcdef1"),legacy=".t2147483646-abcdef14";
+  for(const name of new Set([dead,held,legacy,".told-legacy"]))mkdirSync(join(base,name),{recursive:true});
++ for(const [name,pid] of [[dead,2147483646],[held,process.pid]] as const)write(base,name+".owner",JSON.stringify({pid,...namespace===undefined?{}:{namespace}}));
+  await pruneCheckoutSnapshotsV1({workspace:live,state,environment});
+- const expected=[held,".told-legacy",...(process.platform==="linux"?[legacy,...namespace===undefined?[dead]:[]]:[])];
++ const unproven=process.platform==="linux"&&namespace===undefined;
++ const expected=[held,held+".owner",legacy,".told-legacy",...unproven?[dead,dead+".owner"]:[]];
+  expect(readdirSync(base).sort()).toEqual([...new Set(expected)].sort());
+ });
+ 
+@@ -455,8 +457,8 @@ test("a build inside the snapshot compiles the captured bytes although the live
+ },180_000);
+ 
+ test("generations below the retired location of the machine state are retired by the same prune and a held one stays",async()=>{
+- const live=fresh("retired"),state=fresh("state"),legacy=join(state,protocol.retiredDirectories[0]!),old="0123456789ab",held="ba9876543210";
+- for(const id of [old,held])write(join(legacy,id),"a.txt","a");
++ const live=fresh("retired"),state=fresh("state"),legacy=join(state,protocol.retiredDirectories[0]!),old="0123456",held="ba98765";
++ for(const id of [old,held]){write(join(legacy,id),"a.txt","a");write(join(legacy,id),protocol.receiptName,JSON.stringify({version:1,bytes:1,digest:id+"0".repeat(57)}));}
+  write(join(legacy,protocol.holdersName,held),String(process.pid),"");
+  const removed=await pruneCheckoutSnapshotsV1({workspace:live,state,environment,minimumFreeBytes:0});
+  expect(removed).toEqual([old]);expect(existsSync(join(legacy,old))).toBe(false);expect(existsSync(join(legacy,held))).toBe(true);
+@@ -465,11 +467,11 @@ test("generations below the retired location of the machine state are retired by
+ });
+ 
+ test("a directory is a snapshot of a workspace by its place alone",()=>{
+- const origin=fresh("place"),other=fresh("other"),base=checkoutSnapshotBaseV1(origin,environment),valid=join(base,"0123456789ab");
++ const origin=fresh("place"),other=fresh("other"),base=checkoutSnapshotBaseV1(origin,environment),valid=join(base,"0123456");
+  expect(checkoutSnapshotOfV1(valid,origin,environment)).toBe(true);
+  expect(checkoutSnapshotOfV1(join(valid,"sub"),origin,environment)).toBe(false);
+  expect(checkoutSnapshotOfV1(join(base,"xyz"),origin,environment)).toBe(false);
+- expect(checkoutSnapshotOfV1(join(checkoutSnapshotBaseV1(other,environment),"0123456789ab"),origin,environment)).toBe(false);
++ expect(checkoutSnapshotOfV1(join(checkoutSnapshotBaseV1(other,environment),"0123456"),origin,environment)).toBe(false);
+  expect(checkoutSnapshotOfV1(origin,origin,environment)).toBe(false);
+ });
+ 
+@@ -525,12 +527,12 @@ test("capture refuses a pre-existing leaf in its new private stage",async()=>{
+  await expect(capture(live,state,{entries:row.entries,observation:{...quiet,concurrency:1},afterCopy:path=>{
+   if(planted)return;
+   const other=path===join(live,row.first)?row.second:row.first;
+-  const base=checkoutSnapshotBaseV1(live,environment),stage=readdirSync(base).find(name=>name.startsWith(".t"));
++  const base=checkoutSnapshotBaseV1(live,environment),stage=readdirSync(base,{withFileTypes:true}).find(entry=>entry.isDirectory()&&entry.name.startsWith(".t"))?.name;
+   if(!stage)throw Error("Private checkout stage missing");
+   write(join(base,stage),other,row.unexpected);planted=true;
+  }})).rejects.toThrow();
+  expect(planted).toBe(true);
+- expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>/^[0-9a-f]{12}$/u.test(name))).toEqual([]);
++ expect(readdirSync(checkoutSnapshotBaseV1(live,environment)).filter(name=>/^[0-9a-f]{7}$/u.test(name))).toEqual([]);
+ });
+ 
+  test.skipIf(!python)("wide directory capture matches the language-independent seal",async()=>{
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🧫️fixtures/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🧫️fixtures/🔣️.json
+index 0e3dbb4..e9d213d 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🧫️fixtures/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧪️tests/🧫️fixtures/🔣️.json
+@@ -59,7 +59,7 @@
+  "expected": {
+   "text": "f\tCargo.toml\t2e835a0c7c97231700e2773656150fe88c65b143b4b1b46e2113ddcc5f426464\t-\nf\ta+/x.txt\t73cb3858a687a8494ca3323053016282f3dad39d42cf62ca4e79dda2aac7d9ac\t-\nf\ta/bc.txt\tbc18cd878fc136926875bcb4bddc7f3badfaf4298f5dd1a9fd4c1b9692b624fc\t-\nf\tab/c.txt\ta3a5e715f0cc574a73c3f9bebb6bc24f32ffd5b67b387244c2c909da779a1478\t-\nl\talias.txt\tdata/ü.txt\nf\tdata/empty.txt\te3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\t-\nf\tdata/ü.txt\tb336e15db9cf033cb511a429e18e543790ef2ad0ee170147a818d96e05fb594f\t-\nf\tz.bin\taa5cd9acfab25f643fb1cedb67f8770417ac9ce0b02cfe72a62fa1ec20e9f60a\t-\nf\t🧩️é/lib.rs\t55b0b72f3a251f69effa7c2badc37e2d5d3b10b9bea9d84feb302e49befbf505\t-\nf\t🧩️é/run.sh\tb4d644d4279594903f1a9911956432d9473041f2984fc6014c14d7402c7d126c\tx\n",
+   "digest": "ed570e0409139cc161918e3e64dcece8c922511b5ffcf2dd0c71ab31b53228bc",
+-  "id": "ed570e040913",
++  "id": "ed570e0",
+   "files": 9,
+   "links": 1,
+   "bytes": 123
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+index d2ca17d..3b849b6 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🧬️schema/🔣️.json
+@@ -24,7 +24,7 @@
+       "additionalProperties": false,
+       "required": ["id", "owner", "ownerStartMs"],
+       "properties": {
+-        "id": { "type": "string", "pattern": "^[0-9a-f]{12}$" },
++        "id": { "type": "string", "pattern": "^[0-9a-f]{7}$" },
+         "owner": { "type": "integer", "minimum": 1 },
+         "ownerStartMs": { "type": "integer", "minimum": 1 }
+       }
+@@ -244,7 +244,8 @@
+             }
+           }
+         },
+-        "idCharacters": 12,
++        "idCharacters": 7,
++        "stage": {"prefix": ".t", "nonceCharacters": 5, "recordSuffix": ".owner", "attempts": 16},
+         "maximumRootCharacters": 160,
+         "maximumFiles": 1000000,
+         "retained": 3,
+@@ -295,7 +296,8 @@
+             "progress": "Snapshot {phase}: {files} files, {mebibytes} MiB.",
+             "pruned": "Snapshot {id} removed.",
+             "tooLong": "Snapshot root {root} has {length} characters; at most {maximum} are allowed.",
+-            "notSnapshot": "{root} is not a checkout snapshot of {origin}."
++            "notSnapshot": "{root} is not a checkout snapshot of {origin}.",
++            "collision": "{root} holds another capture under the same short name, or its receipt cannot be read; it is kept."
+           },
+           "de": {
+             "created": "Schnappschuss {id} erfasst: {files} Dateien, {mebibytes} MiB in {seconds} s nach {attempts} Beobachtung(en); Build-Wurzel {root}.",
+@@ -303,7 +305,8 @@
+             "progress": "Schnappschuss {phase}: {files} Dateien, {mebibytes} MiB.",
+             "pruned": "Schnappschuss {id} entfernt.",
+             "tooLong": "Die Schnappschuss-Wurzel {root} hat {length} Zeichen; erlaubt sind höchstens {maximum}.",
+-            "notSnapshot": "{root} ist kein Checkout-Schnappschuss von {origin}."
++            "notSnapshot": "{root} ist kein Checkout-Schnappschuss von {origin}.",
++            "collision": "{root} enthält unter demselben Kurznamen eine andere Aufnahme oder sein Beleg ist nicht lesbar; er bleibt erhalten."
+           }
+         },
+         "rowsName": ".snapshot.rows",
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
+index d275b79..5f08a3f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/closed.rs
+@@ -29,7 +29,7 @@ fn closed_checkout_refuses_missing_extra_and_unverified_sources() {
+             else { format!("f\t{path}\t{file_digest}\t-\n") }
+         }).collect::<String>();
+         let digest = semio_framework_hash::sha256_hex(content.as_bytes());
+-        let root = base.join(&digest[..12]);
++        let root = base.join(&digest[..7]);
+         fs::create_dir(&root).unwrap();
+         fs::write(root.join(".snapshot.rows"), &content).unwrap();
+         let receipt = serde_json::json!({"version":1,"origin":origin,"digest":digest,"files":paths.len(),"links":0,"bytes":4});
+diff --git a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
+index c4e1310..a40927f 100644
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/📸️checkout-snapshot/🪪️retained/🧪️tests/🦀️.rs
+@@ -16,7 +16,7 @@ impl Drop for Fixture {
+ }
+ 
+ fn stage(parent: &Path, rows: &str, digest: &str, origin: &Path, content: &str) -> PathBuf {
+-    let generation = parent.join(&digest[..12]);
++    let generation = parent.join(&digest[..7]);
+     std::fs::create_dir(&generation).unwrap();
+     let receipt = serde_json::json!({"version":1,"origin":origin,"digest":digest,"files":1,"links":0,"bytes":1});
+     std::fs::write(generation.join(".snapshot.json"), receipt.to_string()).unwrap();
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts
+index aac8ad1..9c1c8ba 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/⏩️advance/🧪️tests/🟦️.ts
+@@ -11,6 +11,7 @@ import {snapshotTakeLaneV1} from "../../🪨️lane-store/🟦️.ts";
+ import {snapshotPlanRootsV1} from "../../📌️read/🟦️.ts";
+ import {repoProfileV1} from "../../../⏱️profile/🟨️.mjs";
+ import captureProfile from "./profile.vectors.json" with {type:"json"};
++import {snapshotLaneNameV1} from "../../🧹️lanes/🗂️names.ts";
+ import digestRuns from "./digest-run.vectors.json" with {type:"json"};
+ import policy from "../../🔣️.json" with {type:"json"};
+ import cargoInputs from "./🔣️cargo-inputs.json" with {type:"json"};
+@@ -271,7 +272,7 @@ test("the sources a test file reads at run time (oracle, cases, schema) are veri
+  expect(existsSync(join(next.snapshotRoot,staleInputs.removed))).toBe(false);
+  expect(read(next.snapshotRoot,staleInputs.unchanged)).toBe(read(root,staleInputs.unchanged));
+  const inside=Object.keys(staleInputs.before).filter(path=>path!==staleInputs.unchanged&&path!==staleInputs.removed).concat(["🧰️framework/m/new.py"]);
+- const held=snapshotCutV1(options.base!,lane);
++ const held=snapshotCutV1(options.base!,snapshotLaneNameV1(lane));
+  for(const path of inside)expect(held.hashes.get(path)).toBe(createHash("sha256").update(readFileSync(join(root,path))).digest("hex"));
+  expect(next.digest).toBe(silent.digest);
+  expect(validateSnapshotReceiptV1(next)).toEqual([]);
+@@ -281,7 +282,7 @@ test("generation pin: a lane root does not move while the persistent snapshot ad
+  const root=live(directory),options=ports(directory);
+  event(options.store,1,"seed.rs");
+  const one=(await acquire(root,"lane-a",options))!;
+- const digest=(await acquire(root,"digest-a",options,"digest",false))!;
++ const digest=(await acquire(root,"dig-a",options,"digest",false))!;
+  expect([digest.generation,digest.digest]).toEqual([one.generation,one.digest]);
+  const cutA=snapshotCutV1(options.base!,"lane-a");
+  const path="🧰️framework/a/x.ts";
+@@ -292,7 +293,7 @@ test("generation pin: a lane root does not move while the persistent snapshot ad
+  expect(read(other.snapshotRoot,"🧰️framework/a/x.ts")).toBe("export const x=7;\n");
+  expect([one.generation,other.generation]).toEqual([1,2]);
+  expect(snapshotCutV1(options.base!,"lane-a").hashes.get(path)).toBe(cutA.hashes.get(path));
+- expect(snapshotCutV1(options.base!,"digest-a").hashes.get(path)).toBe(cutA.hashes.get(path));
++ expect(snapshotCutV1(options.base!,"dig-a").hashes.get(path)).toBe(cutA.hashes.get(path));
+  expect(read(digest.snapshotRoot,path)).toBe("export const x=1;\n");
+  expect(digest.digest).toBe(oracle(digest.snapshotRoot,all));
+  expect(()=>snapshotCutV1(options.base!,"unbound")).toThrow("closed-snapshot-manifest-required");
+@@ -365,7 +366,7 @@ test("a lane whose log is gone is reconciled by manifest difference: only the pa
+ }));
+ 
+ test("cancelling a whole clone forwards the signal and leaves no usable partial lane",scratch(async directory=>{
+- const root=live(directory),options=ports(directory),base=options.base!,lane="cancelled",partial=join(base,lane);
++ const root=live(directory),options=ports(directory),base=options.base!,lane="cancel",partial=join(base,lane);
+  const sealed=(await acquire(root,"seed",options))!;
+  const control=new AbortController(),reason=Error("cancel directory clone"),request={base,lane,generation:sealed.generation!};
+  let signal:AbortSignal|undefined,leased=false;
+@@ -432,11 +433,11 @@ test("journal-backed default and explicit digest commands give graph planning th
+   expect(mode,row.lane).toBe("digest");
+   const outcome=await snapshotRunV1({root,cwd:root,operation,mode:mode!,entry:join(root,"repo.mjs"),arguments:[],environment,lane:row.lane},{...options,notice:line=>{notices.push(line);}});
+   if(outcome.kind!=="inline"||!outcome.finish||!outcome.receipt)throw Error("Digest command must retain its admitted source lane: "+notices.join("; "));
+-  const receipt=outcome.receipt,lock=join(options.base!,row.lane+".lock");
++  const receipt=outcome.receipt,lock=join(options.base!,snapshotLaneNameV1(row.lane)+".lock");
+   try{
+-   expect(receipt.snapshotRoot).toBe(join(options.base!,row.lane));
++   expect(receipt.snapshotRoot).toBe(join(options.base!,snapshotLaneNameV1(row.lane)));
+    expect(receipt.copied).toBeGreaterThan(0);
+-   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${row.lane}: the lane has no valid pin yet (new, pruned or interrupted clone), so it is cloned once and pinned.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${row.lane}: die Lane hat noch keine gültige Markierung (neu, bereinigt oder abgebrochener Klon), sie wird einmal geklont und markiert.`);
++   expect(notices).toContain(language==="en"?`Cloning ${receipt.files} source snapshot entries into lane ${snapshotLaneNameV1(row.lane)}: the lane has no valid pin yet (new, pruned or interrupted clone), so it is cloned once and pinned.`:`Klone ${receipt.files} Einträge der Quelltext-Momentaufnahme in Lane ${snapshotLaneNameV1(row.lane)}: die Lane hat noch keine gültige Markierung (neu, bereinigt oder abgebrochener Klon), sie wird einmal geklont und markiert.`);
+    expect(receipt.digest).toBe(oracle(receipt.snapshotRoot,all));
+    expect(existsSync(lock)).toBe(true);
+    expect(await snapshotPlanRootsV1(environment,root)).toEqual({root:realpathSync(root),snapshot:{root:receipt.snapshotRoot,digest:receipt.digest}});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+index eea847c..e71aa27 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🔣️.json
+@@ -51,6 +51,8 @@
+   },
+   "storage": {
+     "directory": "s",
++    "laneCharacters": 7,
++    "laneRecordSuffix": "name",
+     "manifestFile": "manifest.json",
+     "lockSuffix": ".lock",
+     "readersDirectory": ".lane-readers",
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.json
+new file mode 100644
+index 0000000..807bc9d
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.json
+@@ -0,0 +1,92 @@
++{
++  "version": 1,
++  "contract": "short-lane-names-v1",
++  "cases": [
++    {
++      "lane": "main",
++      "folder": "main"
++    },
++    {
++      "lane": "repo",
++      "folder": "repo"
++    },
++    {
++      "lane": "repo-2",
++      "folder": "repo-2"
++    },
++    {
++      "lane": "repo-main",
++      "folder": "~34d104"
++    },
++    {
++      "lane": "compile-health",
++      "folder": "~2f7080"
++    },
++    {
++      "lane": "broken-sweep",
++      "folder": "~6890f0"
++    },
++    {
++      "lane": "source-0a1b2c3d",
++      "folder": "~66fb4b"
++    },
++    {
++      "lane": "Ab",
++      "folder": "~025b55"
++    },
++    {
++      "lane": "a.frozen",
++      "folder": "~76a7a3"
++    }
++  ],
++  "claims": [
++    {
++      "id": "verbatim name",
++      "name": "repo-2",
++      "record": null,
++      "folder": false,
++      "held": true,
++      "proven": true
++    },
++    {
++      "id": "new hashed lane",
++      "name": "compile-health",
++      "record": null,
++      "folder": false,
++      "held": true,
++      "proven": true
++    },
++    {
++      "id": "own hashed lane",
++      "name": "compile-health",
++      "record": "compile-health",
++      "folder": true,
++      "held": true,
++      "proven": true
++    },
++    {
++      "id": "hash held by another name",
++      "name": "compile-health",
++      "record": "broken-sweep",
++      "folder": true,
++      "held": false,
++      "proven": false
++    },
++    {
++      "id": "hashed folder without record",
++      "name": "compile-health",
++      "record": null,
++      "folder": true,
++      "held": false,
++      "proven": false
++    },
++    {
++      "id": "unreadable record",
++      "name": "compile-health",
++      "record": "",
++      "folder": true,
++      "held": false,
++      "proven": false
++    }
++  ]
++}
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.py
+new file mode 100644
+index 0000000..cdb263d
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.py
+@@ -0,0 +1,24 @@
++"""🐍️ Independent computation of the lane folder names and claims from the shared fixture."""
++
++import hashlib
++import json
++import pathlib
++
++HERE = pathlib.Path(__file__).resolve().parent
++FIXTURE = json.loads((HERE / "lane-names.json").read_text(encoding="utf-8"))
++
++
++def folder(name):
++    return name if len(name) <= 7 and name == name.lower() else "~" + hashlib.sha256(name.encode("utf-8")).hexdigest()[:6]
++
++
++def claim(row):
++    """✋️ A verbatim name proves itself; a hashed folder only through the record of the same name."""
++    if folder(row["name"]) == row["name"]:
++        return {"held": True, "proven": True}
++    fresh = row["record"] is None and not row["folder"]
++    held = fresh or row["record"] == row["name"]
++    return {"held": held, "proven": fresh or (row["record"] or None) is not None and folder(row["record"]) == folder(row["name"])}
++
++
++print(json.dumps({"folders": [folder(row["lane"]) for row in FIXTURE["cases"]], "claims": [claim(row) for row in FIXTURE["claims"]]}))
+diff --git b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.test.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.test.ts
+new file mode 100644
+index 0000000..488be8f
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/lane-names.test.ts
+@@ -0,0 +1,58 @@
++/** 📛️ Lane folder names fit the path budget, stay bound to their whole name and are never shared by two, checked against an independent Python computation.
++ * @see ./lane-names.json */
++import {expect,test} from "bun:test";
++import {spawnSync} from "node:child_process";
++import {existsSync,mkdirSync,mkdtempSync,rmSync,utimesSync,writeFileSync} from "node:fs";
++import {tmpdir} from "node:os";
++import {join} from "node:path";
++import {fileURLToPath} from "node:url";
++import {testPythonV1} from "../../../../../../../🔨️modules/🏃️process/📦️packages/🟦️typescript/🧪️testing/🧰️toolchain/🟦️.ts";
++import {snapshotLaneClaimV1,snapshotLaneNameV1,snapshotLaneProvenV1} from "../🧹️lanes/🗂️names.ts";
++import {snapshotPruneV1,snapshotTakeLaneV1} from "../🪨️lane-store/🟦️.ts";
++import fixture from "./lane-names.json";
++
++const python=()=>{const run=spawnSync(testPythonV1()??"python3",["-I",fileURLToPath(new URL("./lane-names.py",import.meta.url))],{encoding:"utf8"});expect(run.status,run.stderr).toBe(0);return JSON.parse(run.stdout) as {folders:string[];claims:{held:boolean;proven:boolean}[]};};
++const scratch=()=>mkdtempSync(join(tmpdir(),"lane-names-"));
++
++test("every lane name maps to the shared folder, and a folder maps to itself",()=>{
++ const folders=fixture.cases.map(row=>snapshotLaneNameV1(row.lane));
++ expect(folders).toEqual(fixture.cases.map(row=>row.folder));
++ expect(python().folders).toEqual(folders);
++ expect(folders.map(snapshotLaneNameV1)).toEqual(folders);
++});
++
++test("a folder is held and proven only through its own record",()=>{
++ const root=scratch();
++ try{
++  const derived=fixture.claims.map((row,index)=>{
++   const base=join(root,String(index)),folder=snapshotLaneNameV1(row.name);
++   mkdirSync(base);
++   if(row.folder)mkdirSync(join(base,folder));
++   if(row.record!==null)writeFileSync(join(base,folder+".name"),row.record);
++   return {held:snapshotLaneClaimV1(base,folder,row.name),proven:snapshotLaneProvenV1(base,folder)};
++  });
++  const wanted=fixture.claims.map(({held,proven})=>({held,proven}));
++  expect(derived).toEqual(wanted);
++  expect(python().claims).toEqual(wanted);
++ }finally{rmSync(root,{recursive:true,force:true});}
++});
++
++test("a taken folder that another name holds is passed over, and an unproven one outlives pruning",async()=>{
++ const base=join(scratch(),"base");
++ try{
++  mkdirSync(base);
++  const taken=snapshotLaneNameV1("compile-health");
++  mkdirSync(join(base,taken));writeFileSync(join(base,taken+".name"),"broken-sweep");
++  const lane=await snapshotTakeLaneV1(base,"compile-health");
++  expect(lane.lane).toBe(snapshotLaneNameV1("compile-health-2"));
++  mkdirSync(join(base,lane.lane),{recursive:true});
++  lane.release();
++  const old=new Date(0);
++  for(const folder of [taken,lane.lane])utimesSync(join(base,folder),old,old);
++  utimesSync(join(base,taken+".name"),old,old);utimesSync(join(base,lane.lane+".name"),old,old);
++  const gone=await snapshotPruneV1(base,Date.now(),undefined,{held:()=>false,mountPoints:()=>[]});
++  expect(gone).toEqual([lane.lane]);
++  expect(existsSync(join(base,taken))).toBe(true);
++  expect(existsSync(join(base,lane.lane+".name"))).toBe(false);
++ }finally{rmSync(join(base,".."),{recursive:true,force:true});}
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🔣️frozen-prune.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🔣️frozen-prune.json
+index 03ae14c..4651779 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🔣️frozen-prune.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🔣️frozen-prune.json
+@@ -62,7 +62,7 @@
+         "backup": true
+       },
+       {
+-        "name": "also-held",
++        "name": "also",
+         "hours": 71,
+         "held": true,
+         "backup": true
+@@ -77,7 +77,7 @@
+     "gone": [],
+     "preservedBackups": [
+       "held",
+-      "also-held"
++      "also"
+     ]
+   },
+   {
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🟦️.ts
+index 3934770..50d7b97 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🔒️lane-in-use/🟦️.ts
+@@ -2,6 +2,7 @@ import {snapshotTestRepoV1} from "../🚪️gate/🟦️.ts";
+ /** 🔒️ Contract: a lane a live command holds is never removed, recycled or rewritten in place by another command: pruning (by age or by surplus) skips it, a capture or refresh of it refuses, a second command takes the next lane of the pool, and two commands that run at once each read a complete tree of their own to the end; the lane of a dead command is reclaimed and a lane in advance form (a generation file instead of a manifest) lives as long as that file is young.
+  * @see ../../🔒️lease/🟦️.ts
+  * @see ../../🟦️.ts */
++import {snapshotLaneNameV1} from "../../🧹️lanes/🗂️names.ts";
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+ import Ajv from "ajv";
+@@ -182,7 +183,7 @@ test("a writeback restores the exact frozen file after concurrent pruning",scrat
+ 
+ test("the backup suffix is reserved and pruning preserves a directory with independent lane metadata",scratch(async base=>{
+  const request=await snapshotTakeLaneV1(base,"other.FROZEN");
+- try{expect(request.lane).toBe("other.FROZEN-lane");}finally{request.release();}
++ try{expect(request.lane).toBe(snapshotLaneNameV1("other.FROZEN"));expect(request.lane.toLowerCase().endsWith(".frozen")).toBe(false);}finally{request.release();}
+  lane(base,"retired",30);
+  lane(base,"retired.frozen",72);
+  expect(await snapshotPruneV1(base,Date.now())).toEqual(["retired"]);
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🟦️.ts
+index 547777f..cb073e7 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧪️tests/🟦️.ts
+@@ -1,4 +1,5 @@
+ import {snapshotTestRepoV1} from "./🚪️gate/🟦️.ts";
++import {snapshotLaneNameV1} from "../🧹️lanes/🗂️names.ts";
+ import {expect,test} from "bun:test";
+ import {spawnSync} from "node:child_process";
+ import {appendFileSync,chmodSync,existsSync,lstatSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,readlinkSync,realpathSync,rmSync,symlinkSync,utimesSync,writeFileSync} from "node:fs";
+@@ -257,10 +258,10 @@ test("a lane another live command holds yields the first free numbered lane of t
+  expect(again.lane).toBe("live-2");again.release();
+  const small={...policy,storage:{...policy.storage,maximumLanes:2}} as never;
+  write(join(base,"tiny.lock"),"owner",String(process.ppid));write(join(base,"tiny-2.lock"),"owner",String(process.ppid));
+- const tiny=await snapshotTakeLaneV1(base,"tiny",small);expect(tiny.lane).toBe(`tiny-${process.pid}`);tiny.release();
+- write(join(base,`tiny-${process.pid}.lock`),"owner",String(process.ppid));
++ const tiny=await snapshotTakeLaneV1(base,"tiny",small);expect(tiny.lane).toBe(snapshotLaneNameV1(`tiny-${process.pid}`));tiny.release();
++ write(join(base,snapshotLaneNameV1(`tiny-${process.pid}`)+".lock"),"owner",String(process.ppid));
+  await expect(snapshotTakeLaneV1(base,"tiny",small)).rejects.toThrow("snapshot-lane-busy");
+- expect(readFileSync(join(base,`tiny-${process.pid}.lock`,"owner"),"utf8")).toBe(String(process.ppid));
++ expect(readFileSync(join(base,snapshotLaneNameV1(`tiny-${process.pid}`)+".lock","owner"),"utf8")).toBe(String(process.ppid));
+  busy.release();second.release();first.release();
+  expect(other===undefined||typeof other==="number").toBe(true);
+ }));
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+index bf1c87f..56a8877 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧬️schema/🔣️.json
+@@ -150,7 +150,9 @@
+             "keepHours",
+             "maximumLanes",
+             "idleMinutes",
+-            "recentLanes"
++            "recentLanes",
++            "laneCharacters",
++            "laneRecordSuffix"
+           ],
+           "properties": {
+             "directory": {
+@@ -183,6 +185,8 @@
+               "type": "integer",
+               "minimum": 1
+             },
++            "laneCharacters": {"type": "integer", "minimum": 6, "maximum": 7},
++            "laneRecordSuffix": {"type": "string", "minLength": 1},
+             "recentLanes": {
+               "description": "EN: The number of most recently used idle lanes the steady-state retention always keeps. DE: Anzahl der zuletzt benutzten ruhenden Spuren, die die Dauerbereinigung immer behaelt.",
+               "type": "integer",
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🗂️names.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🗂️names.ts
+index d2908cb..2f5934d 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🗂️names.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🗂️names.ts
+@@ -1,3 +1,42 @@
++import {createHash} from "node:crypto";
++import {existsSync,readFileSync,writeFileSync} from "node:fs";
++import {join} from "node:path";
++import policy from "../🔣️.json" with {type:"json"};
++
++const {laneCharacters,laneRecordSuffix}=policy.storage,hashed=new RegExp("^~[0-9a-f]{"+(laneCharacters-1)+"}$","u");
++
++/** 🔤️ The whole name of a lane: what a folder name is made from and what its record keeps. */
++export function snapshotLaneFullNameV1(lane:string):string{
++ return lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane";
++}
++
++/** 📏️ The folder of a lane: a short lower-case name stays, anything else is `~` and a hash of the whole name; a hashed folder name is already one. */
++export function snapshotLaneNameV1(lane:string):string{
++ if(hashed.test(lane))return lane;
++ const name=snapshotLaneFullNameV1(lane);
++ return name.length<=laneCharacters&&name===name.toLowerCase()?name:"~"+createHash("sha256").update(name).digest("hex").slice(0,laneCharacters-1);
++}
++
++const lanePath=(base:string,folder:string):string=>join(base,folder+"."+laneRecordSuffix);
++const laneRecord=(base:string,folder:string):string|undefined=>{try{return readFileSync(lanePath(base,folder),"utf8");}catch{return undefined;}};
++
++/** 🧾️ Whether the owner of a lane folder is known: a verbatim name says it itself, a hashed one only through a readable record that hashes to it. */
++export function snapshotLaneProvenV1(base:string,folder:string):boolean{
++ if(!hashed.test(folder))return true;
++ const name=laneRecord(base,folder);
++ return name!==undefined&&snapshotLaneNameV1(name)===folder;
++}
++
++/** ✋️ Binds a lane folder to the whole name, under the lease of the folder: refused when the record names another lane, or when a hashed folder exists without a readable record. */
++export function snapshotLaneClaimV1(base:string,folder:string,name:string):boolean{
++ if(folder===name)return true;
++ if(!existsSync(lanePath(base,folder))){
++  if(existsSync(join(base,folder)))return false;
++  try{writeFileSync(lanePath(base,folder),name,{flag:"wx"});}catch{return false;}
++ }
++ return laneRecord(base,folder)===name;
++}
++
+ /** 🗂️ Identifies directories reserved for incremental snapshot coordination. */
+ export function snapshotIncrementalDirectoryV1(name:string,incremental:Readonly<{lane:string;queueSuffix:string}>):boolean{
+  return name===incremental.lane||name===incremental.lane+incremental.queueSuffix||name===incremental.lane+".readers";
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts
+index d66b6c3..23e63b4 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🧹️lanes/🟦️.ts
+@@ -10,7 +10,7 @@ import {machineStateUnindexedV1} from "../../../../../../../🔨️modules/🏃
+ import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+ import type {SnapshotPolicyV1} from "../🪨️lane-store/🟦️.ts";
+ import {snapshotFolderHeldV1} from "./🏃️held.ts";
+-import {snapshotIncrementalDirectoryV1} from "./🗂️names.ts";
++import {snapshotIncrementalDirectoryV1,snapshotLaneProvenV1} from "./🗂️names.ts";
+ import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
+ 
+ const rules=policy as SnapshotPolicyV1;
+@@ -54,14 +54,14 @@ async function snapshotRetireDirectoryV1(path:string):Promise<void>{
+ /** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases; a lane in which a running process stands (its working directory, `held`) is never removed. */
+ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
+  options.signal?.throwIfAborted();
+- const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning"];
++ const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning",limits.storage.laneRecordSuffix];
+  if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory())return gone;
+  const names=readdirSync(base);
+  for(const name of names)if(name.startsWith(snapshotRetiredPrefixV1)&&nowMs-(lstatSync(join(base,name),{throwIfNoEntry:false})?.mtimeMs??nowMs)>900_000)snapshotDeleteDetachedV1(join(base,name));
+  snapshotLeaseSweepV1(base,nowMs);
+  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
+  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
+- const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
++ const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory()&&snapshotLaneProvenV1(base,name));
+  const held=options.held??snapshotFolderHeldV1(),rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined&&!held(join(base,name)))
+   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
+  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts
+index 6c8873a..452a711 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/📸️snapshot/🪨️lane-store/🟦️.ts
+@@ -8,7 +8,7 @@ import {machinePathV1,machineStateUnindexedV1} from "../../../../../../../🔨
+ import {preparePersistentPhysicalLockV1} from "../../../../../../../🔨️modules/🏃️process/🔒️leases/📁️physical/🟦️.ts";
+ import {snapshotLeaseOwnerV1,snapshotLeaseSweepV1,snapshotLeaseTakeV1,withSnapshotLeaseMutationV1} from "../🔒️lease/🟦️.ts";
+ import {snapshotFolderHeldV1} from "../🧹️lanes/🏃️held.ts";
+-import {snapshotIncrementalDirectoryV1} from "../🧹️lanes/🗂️names.ts";
++import {snapshotIncrementalDirectoryV1,snapshotLaneClaimV1,snapshotLaneFullNameV1,snapshotLaneNameV1,snapshotLaneProvenV1} from "../🧹️lanes/🗂️names.ts";
+ import {snapshotAnyReaderV1,snapshotLaneRetireBeginV1} from "../👁️lane-readers/🟦️.ts";
+ 
+ /** 📐️ The closed policy of the source snapshot: which commands run on it, the roots it copies, the capture bounds and where it lives.
+@@ -19,10 +19,7 @@ const rules=policy as SnapshotPolicyV1;
+ /** 🧲️ Names the ownership backup beside a lane until its writeback settles. */
+ export const SNAPSHOT_OWN_BACKUP_SUFFIX_V1=".frozen";
+ 
+-export function snapshotLaneNameV1(lane:string):string{
+- const name=lane.replace(/[^A-Za-z0-9._-]+/gu,"-").replace(/^[^A-Za-z0-9]+/u,"")||"lane";
+- return name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)?name+"-lane":name;
+-}
++export {snapshotLaneNameV1};
+ 
+ /** 🗂️ The short folder that holds the snapshots of one checkout (below the root of the `repo land` overlays, so a socket path in it stays short): `<overlay base>/s`. */
+ export async function snapshotBaseV1(root:string,environment:NodeJS.ProcessEnv=process.env,limits:SnapshotPolicyV1=rules):Promise<string>{
+@@ -37,14 +34,19 @@ export const snapshotMachineStateUnindexedV1=(root:string):boolean=>machineState
+ /** 🔒️ Takes the lease of the snapshot folder of a lane for one command: the free lane of the pool (`<lane>`, `<lane>-2` ... up to the declared number of lanes) whose pin is at the newest generation wins, so the refresh replays the shortest generation log instead of cloning a cold lane whole; lanes without a pin keep their numbered order. A lane another live command holds yields the next one (`<lane>-2` ... up to the declared number of lanes, reused by later commands so each keeps its incremental state and its cheap journal refresh), the pid-named lane only when all are held. The lease belongs to the process and ends with the release (a crashed owner's lease is reclaimed by the next taker), and nothing removes or rewrites a lane while its lease is held.
+  * @see ./🔒️lease/🟦️.ts */
+ export async function snapshotTakeLaneV1(base:string,lane:string,limits:SnapshotPolicyV1=rules,pid:number=process.pid):Promise<Readonly<{lane:string;busy:boolean;release:()=>void}>>{
+- const suffix=limits.storage.lockSuffix,first=snapshotLaneNameV1(lane);
++ const suffix=limits.storage.lockSuffix,first=snapshotLaneFullNameV1(lane);
+  const pinned=(name:string):number=>{try{const generation=(JSON.parse(readFileSync(join(base,name+".lane.json"),"utf8")) as {generation?:unknown}).generation;return typeof generation==="number"&&Number.isSafeInteger(generation)?generation:-1;}catch{return -1;}};
+- const pool=[first,...Array.from({length:Math.max(0,limits.storage.maximumLanes-1)},(_,index)=>`${first}-${index+2}`)].map((name,index)=>({name,index,generation:pinned(name)})).sort((left,right)=>right.generation-left.generation||left.index-right.index);
+- let name=first,release:Awaited<ReturnType<typeof snapshotLeaseTakeV1>>=undefined;
+- for(const candidate of pool){release=await snapshotLeaseTakeV1(base,candidate.name,suffix,pid);if(release!==undefined){name=candidate.name;break;}}
+- if(release===undefined){name=`${first}-${pid}`;release=await snapshotLeaseTakeV1(base,name,suffix,pid);}
++ const pool=[first,...Array.from({length:Math.max(0,limits.storage.maximumLanes-1)},(_,index)=>`${first}-${index+2}`)].map((full,index)=>({full,name:snapshotLaneNameV1(full),index,generation:pinned(snapshotLaneNameV1(full))})).sort((left,right)=>right.generation-left.generation||left.index-right.index);
++ const take=async(folder:string,full:string)=>{
++  const held=await snapshotLeaseTakeV1(base,folder,suffix,pid);
++  if(held===undefined||snapshotLaneClaimV1(base,folder,full))return held;
++  held();return undefined;
++ };
++ let name=snapshotLaneNameV1(first),release:Awaited<ReturnType<typeof take>>=undefined;
++ for(const candidate of pool){release=await take(candidate.name,candidate.full);if(release!==undefined){name=candidate.name;break;}}
++ if(release===undefined){name=snapshotLaneNameV1(`${first}-${pid}`);release=await take(name,`${first}-${pid}`);}
+  if(release===undefined)throw Error("snapshot-lane-busy: "+name);
+- return {lane:name,busy:name!==first,release};
++ return {lane:name,busy:name!==snapshotLaneNameV1(first),release};
+ }
+ 
+ /** 📦️ Measures disk pressure while retiring idle snapshot lanes. */
+@@ -78,14 +80,14 @@ async function snapshotRetireDirectoryV1(path:string):Promise<void>{
+ /** 🧹️ Removes idle snapshot lanes by age, surplus or measured storage pressure under their individual leases; a lane in which a running process stands (its working directory, `held`) is never removed. */
+ export async function snapshotPruneV1(base:string,nowMs:number,limits:SnapshotPolicyV1=rules,options:SnapshotPruneOptionsV1={}):Promise<readonly string[]>{
+  options.signal?.throwIfAborted();
+- const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning"];
++ const gone:string[]=[],suffix=limits.storage.lockSuffix,files=[limits.storage.manifestFile,"lane.json","receipt.json","execution.json","linked.json","imports.json",limits.storage.manifestFile+".pinning",limits.storage.laneRecordSuffix];
+  if(!lstatSync(base,{throwIfNoEntry:false})?.isDirectory())return gone;
+  const names=readdirSync(base);
+  for(const name of names)if(name.startsWith(snapshotRetiredPrefixV1)&&nowMs-(lstatSync(join(base,name),{throwIfNoEntry:false})?.mtimeMs??nowMs)>900_000)snapshotDeleteDetachedV1(join(base,name));
+  snapshotLeaseSweepV1(base,nowMs);
+  const physical=(name:string)=>lstatSync(join(base,name),{throwIfNoEntry:false});
+  const touched=(name:string,modified:number)=>Math.max(0,...files.map(file=>lstatSync(join(base,name+"."+file),{throwIfNoEntry:false})?.mtimeMs??0))||modified;
+- const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory());
++ const lanes=names.filter(name=>!snapshotIncrementalDirectoryV1(name,limits.incremental)&&!name.startsWith(".")&&!name.endsWith(suffix)&&!name.toLowerCase().endsWith(SNAPSHOT_OWN_BACKUP_SUFFIX_V1)&&!name.endsWith(".json")&&physical(name)?.isDirectory()&&snapshotLaneProvenV1(base,name));
+  const held=options.held??snapshotFolderHeldV1(),rows=lanes.filter(name=>snapshotLeaseOwnerV1(base,name,suffix)===undefined&&!held(join(base,name)))
+   .map(name=>({name,at:touched(name,physical(name)?.mtimeMs??nowMs)})).sort((a,b)=>a.at-b.at);
+  const surplus=Math.max(0,lanes.length-limits.storage.maximumLanes),{pressure}=options,mountPoints=options.mountPoints??snapshotMountsV1;

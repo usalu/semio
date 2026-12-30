@@ -1,0 +1,100 @@
+{
+  "cases": [
+    {
+      "id": "homogeneous-worked-example",
+      "layers": [
+        {"d": 0.0125, "lam": 0.21, "mu": 8, "density": 900},
+        {"d": 0.08, "lam": 0.04, "mu": 2, "density": 30},
+        {"d": 0.3, "lam": 0.79, "mu": 10, "density": 1600},
+        {"d": 0.06, "lam": 0.035, "mu": 25, "density": 20},
+        {"d": 0.008, "lam": 1.0, "mu": 150, "density": 1800}
+      ],
+      "sections": 1,
+      "condensed": 0.868642134,
+      "dryingCondensed": 0.868642134,
+      "dryingCapacity": 3.19733575,
+      "massKgM2": 509.25
+    },
+    {
+      "id": "timber-frame-bay-condenses-more-than-stud",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.16, "lam": 0.04, "mu": 1, "density": 60, "segments": [{"fraction": 0.85, "lam": 0.035, "mu": 1, "density": 30}, {"fraction": 0.15, "lam": 0.13, "mu": 50, "density": 500}]},
+        {"d": 0.018, "lam": 0.13, "mu": 100, "density": 650}
+      ],
+      "sections": 2,
+      "condensed": 4.302527888,
+      "dryingCondensed": 4.302527888,
+      "dryingCapacity": 3.422769231,
+      "massKgM2": 32.55
+    },
+    {
+      "id": "tight-layer-value-hides-an-open-bay",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.16, "lam": 0.13, "mu": 500, "density": 800, "segments": [{"fraction": 0.9, "lam": 0.035, "mu": 1, "density": 30}, {"fraction": 0.1, "lam": 0.13, "mu": 50, "density": 500}]},
+        {"d": 0.018, "lam": 0.13, "mu": 100, "density": 650}
+      ],
+      "sections": 2,
+      "condensed": 4.302527888,
+      "dryingCondensed": 4.302527888,
+      "dryingCapacity": 3.422769231,
+      "massKgM2": 35.27
+    },
+    {
+      "id": "two-segmented-layers",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.12, "lam": 0.035, "mu": 1, "density": 30, "segments": [{"fraction": 0.85, "lam": 0.035, "mu": 1, "density": 30}, {"fraction": 0.15, "lam": 0.13, "mu": 50, "density": 500}]},
+        {"d": 0.06, "lam": 0.04, "mu": 3, "density": 50, "segments": [{"fraction": 0.9, "lam": 0.04, "mu": 3, "density": 50}, {"fraction": 0.1, "lam": 0.13, "mu": 50, "density": 500}]},
+        {"d": 0.02, "lam": 0.7, "mu": 60, "density": 1600}
+      ],
+      "sections": 4,
+      "condensed": 4.492454697,
+      "dryingCondensed": 4.492454697,
+      "dryingCapacity": 3.719688312,
+      "massKgM2": 49.85
+    },
+    {
+      "id": "segment-without-share-is-absent",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.16, "lam": 0.035, "mu": 1, "density": 0, "segments": [{"fraction": 1.0, "lam": 0.035, "mu": 1, "density": 30}, {"fraction": 0.0, "lam": 0.13, "mu": 50, "density": 500}]},
+        {"d": 0.018, "lam": 0.13, "mu": 100, "density": 650}
+      ],
+      "sections": 1,
+      "condensed": 4.302527888,
+      "dryingCondensed": 4.302527888,
+      "dryingCapacity": 3.422769231,
+      "massKgM2": 27.75
+    },
+    {
+      "id": "condensation-inside-a-thick-layer",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.04, "lam": 0.035, "mu": 1, "density": 30},
+        {"d": 0.24, "lam": 0.12, "mu": 5, "density": 400},
+        {"d": 0.015, "lam": 0.8, "mu": 20, "density": 1800}
+      ],
+      "sections": 1,
+      "condensed": 0.472667421,
+      "dryingCondensed": 0.472667421,
+      "dryingCapacity": 2.292721609,
+      "massKgM2": 135.45
+    },
+    {
+      "id": "a-thin-inner-layer-is-tried-without-and-with-its-resistance",
+      "layers": [
+        {"d": 0.0125, "lam": 0.25, "mu": 8, "density": 900},
+        {"d": 0.005, "lam": 0.13, "mu": 200, "density": 650},
+        {"d": 0.06, "lam": 0.035, "mu": 1, "density": 30},
+        {"d": 0.115, "lam": 0.8, "mu": 100, "density": 1800}
+      ],
+      "sections": 1,
+      "condensed": 0.954880989,
+      "dryingCondensed": 0.954880989,
+      "dryingCapacity": 0.774525840,
+      "massKgM2": 223.3
+    }
+  ]
+}

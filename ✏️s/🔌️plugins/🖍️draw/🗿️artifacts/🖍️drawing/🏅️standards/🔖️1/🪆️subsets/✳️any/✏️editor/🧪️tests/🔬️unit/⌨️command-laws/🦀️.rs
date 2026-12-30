@@ -42,8 +42,8 @@ fn every_command() -> Vec<DrawingCommand> {
             checkpoint_pending_work: None,
             ..Default::default()
         }),
-        DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { pressure: None, pressures: Vec::new(), ctrl: false, meta: true, space: false, shift: false, alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
-        DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, shift: false, ctrl: true, meta: false, cancelled: false }),
+        DrawingCommand::CanvasPointerMove(canvas_pointer_move::CanvasPointerMove { world_x: None, world_y: None, world_samples: Vec::new(), pressure: None, pressures: Vec::new(), ctrl: false, meta: true, space: false, shift: false, alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, samples: vec![[0.5, 1.5], [1.0, 2.0]] }),
+        DrawingCommand::CanvasPointerUp(canvas_pointer_up::CanvasPointerUp { world_x: None, world_y: None, alt: false, x: 1.0, y: 2.0, width: 800.0, height: 600.0, shift: false, ctrl: true, meta: false, cancelled: false }),
         DrawingCommand::CanvasDoubleClick(canvas_double_click::CanvasDoubleClick { x: 1.0, y: 2.0, width: 3.0, height: 4.0 }),
         DrawingCommand::CanvasCommitDraft(canvas_commit_draft::CanvasCommitDraft {}),
         DrawingCommand::CanvasDraftBackspace(canvas_draft_backspace::CanvasDraftBackspace {}),
@@ -96,6 +96,7 @@ fn every_command() -> Vec<DrawingCommand> {
         DrawingCommand::NewDrawing(semio_s_artifact_draw_drawing_editor_commands::new_drawing::NewDrawing { preset: "custom".into(), width: 300.0, height: 200.5, name: "Karte".into() }),
         DrawingCommand::NewDrawingAnswer(semio_s_artifact_draw_drawing_editor_commands::new_drawing_answer::NewDrawingAnswer { ok: true, value: "[]".into(), code: String::new() }),
         DrawingCommand::ToggleLayerLocked(semio_s_artifact_draw_drawing_editor_commands::toggle_layer_locked::ToggleLayerLocked { ids: vec!["layer-1".into()] }),
+        DrawingCommand::CanvasViewport(canvas_viewport::CanvasViewport { sequence: 1, viewport: Some(canvas_viewport::DrawingCanvasViewportMeasurement { css_width: 800.5, css_height: 600.0, dpr: 2.0 }) }),
     ]
 }
 
@@ -114,6 +115,32 @@ fn drawing_action_bridge_round_trips_every_command() {
         let decoded = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action(action, Some(&payload))
             .unwrap_or_else(|fault| panic!("cannot decode {action}: {fault:?}"));
         assert_eq!(decoded, expected);
+    }
+}
+
+#[test]
+fn canvas_viewport_action_decodes_required_nullable_payload_and_sequence() {
+    use semio_framework_value::{DslValue, ToValue};
+    let fields = [("cssWidth".to_string(), 800.5_f64.to_value()), ("cssHeight".to_string(), 600.0_f64.to_value()), ("dpr".to_string(), 2.0_f64.to_value())];
+    let payload = |sequence: u64, viewport: DslValue| DslValue::object([("sequence".to_string(), sequence.to_value()), ("viewport".to_string(), viewport)]);
+    let command = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&payload(1, DslValue::object(fields.clone())))).unwrap();
+    let DrawingCommand::CanvasViewport(command) = command else { panic!("expected CanvasViewport"); };
+    assert_eq!(command.measurement().unwrap().unwrap().css_width, 800.5);
+    let clear = semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&payload(2, DslValue::Null))).unwrap();
+    let DrawingCommand::CanvasViewport(clear) = clear else { panic!("expected CanvasViewport"); };
+    assert_eq!(clear.measurement().unwrap(), None);
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&DslValue::object([("sequence".to_string(), 1_u64.to_value())]))).is_err());
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&DslValue::object([("viewport".to_string(), DslValue::Null)]))).is_err());
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&payload(1, DslValue::object(fields.clone().into_iter().chain([("windowId".to_string(), "other".to_value())]))))).is_err());
+    let missing_dimension = DslValue::object([("cssWidth".to_string(), 800.0_f64.to_value()), ("dpr".to_string(), 1.0_f64.to_value())]);
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&payload(1, missing_dimension))).is_err());
+    let outer_extra = DslValue::object([("sequence".to_string(), 1_u64.to_value()), ("viewport".to_string(), DslValue::Null), ("windowId".to_string(), "other".to_value())]);
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&outer_extra)).is_err());
+    assert!(semio_s_artifact_draw_drawing_editor::args_bridge::command_from_action("canvasViewport", Some(&DslValue::object([("sequence".to_string(), 1.5_f64.to_value()), ("viewport".to_string(), DslValue::Null)]))).is_err());
+    for sequence in [0, 9_007_199_254_740_992] { assert!(canvas_viewport::CanvasViewport { sequence, viewport: None }.measurement().is_err()); }
+    for (css_width, dpr) in [(0.0, 1.0), (f64::NAN, 1.0), (3.0, f64::INFINITY), (f64::MAX, 2.0)] {
+        let viewport = canvas_viewport::DrawingCanvasViewportMeasurement { css_width, css_height: 600.0, dpr };
+        assert!(canvas_viewport::CanvasViewport { sequence: 1, viewport: Some(viewport) }.measurement().is_err());
     }
 }
 
@@ -269,6 +296,7 @@ async fn every_command_row_prints_starting_with_its_wire_keyword() {
         "new-drawing",
         "new-drawing-answer",
         "toggle-layer-locked",
+        "canvas-viewport",
     ];
     assert_eq!(every_command().len(), expected_keywords.len(), "every command row needs its wire keyword, or the zip below silently skips it");
     for (command, keyword) in every_command().into_iter().zip(expected_keywords) {

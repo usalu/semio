@@ -1,0 +1,30 @@
+[
+  {
+    "declared": [
+      "CNAME",
+      "bundles",
+      "index.html"
+    ],
+    "extra": [],
+    "accept": true
+  },
+  {
+    "declared": [
+      "bundles",
+      "index.html"
+    ],
+    "extra": [],
+    "accept": false
+  },
+  {
+    "declared": [
+      "CNAME",
+      "bundles",
+      "index.html"
+    ],
+    "extra": [
+      "unlisted.txt"
+    ],
+    "accept": false
+  }
+]

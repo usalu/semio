@@ -17,6 +17,8 @@ pub mod change_emb_wall_delta_passive_deg;
 pub mod change_emb_wall_surcharge;
 #[path = "../🧱️change-emb-wall-undr-strength/🦀️.rs"]
 pub mod change_emb_wall_undr_strength;
+#[path = "../🧱️change-emb-wall-mobilisation/🦀️.rs"]
+pub mod change_emb_wall_mobilisation;
 //#endregion 🪢️Mounts
 
 //#region 🔖️Group
@@ -36,5 +38,6 @@ pub enum EmbeddedWallPressureMutation {
     ChangeEmbWallDeltaPassiveDeg(change_emb_wall_delta_passive_deg::ChangeEmbWallDeltaPassiveDeg),
     ChangeEmbWallSurcharge(change_emb_wall_surcharge::ChangeEmbWallSurcharge),
     ChangeEmbWallUndrStrength(change_emb_wall_undr_strength::ChangeEmbWallUndrStrength),
+    ChangeEmbWallMobilisation(change_emb_wall_mobilisation::ChangeEmbWallMobilisation),
 }
 //#endregion 🔖️Group

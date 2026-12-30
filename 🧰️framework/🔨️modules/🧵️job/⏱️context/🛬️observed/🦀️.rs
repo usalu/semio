@@ -63,20 +63,39 @@ impl StepContext<'_>{
  pub fn with_native_receiving_work_value<T>(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<T>>,floor:RetirementDemand,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,u64)->Result<T,ValueError>)->Result<bool,OriginalTurnFailure>{
   if self.receiving_floor_exceeds_turn(floor){return Ok(false)}self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;
   let mut operation=Some(operation);let quote=self.covering_receiving_quote(floor);
-  self.original_receiving_outcome(out,quote,Self::floor_grant(floor),semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{run:&mut |native,grant,units|operation.take().unwrap()(native,grant,units),observe:None})
+  self.original_receiving_outcome(out,quote,Self::floor_grant(floor),semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{scope_funded:false,run:&mut |native,grant,units|operation.take().unwrap()(native,grant,units),observe:None})
  }
  /// 📦️ Retains the typed callback output under the exact original grant and work quote.
  pub fn with_native_receiving_exact_value<T>(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<T>>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<T,ValueError>)->Result<bool,OriginalTurnFailure>{
-  self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);
-  self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{run:&mut |native,grant,_|operation.take().unwrap()(native,grant),observe:None},true,None,None)
+  self.native_receiving_exact_value(out,quote,false,operation)
  }
- /// 🪪️ Retains one permitted child poll with its exact posted Source observation.
+ /// 🧾️ Reuses the decoder's current Source scope for effects posted through its original construction recipient.
+ pub fn with_native_receiving_exact_scope_value<T>(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<T>>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<T,ValueError>)->Result<bool,OriginalTurnFailure>{
+  let opened=self.native_receiving_exact_value(out,quote,true,operation)?;
+  if opened{
+   let paid=self.ledger.receiving.spent();
+   self.ledger.receiving.settle(quote.0,paid)?;
+  }
+  Ok(opened)
+ }
+ fn native_receiving_exact_value<T>(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<T>>,quote:(RetainedCloneGrant,u64),scope_funded:bool,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant)->Result<T,ValueError>)->Result<bool,OriginalTurnFailure>{
+  self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);
+  self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{scope_funded,run:&mut |native,grant,_|operation.take().unwrap()(native,grant),observe:None},true,None,None)
+ }
+  /// ⏱️ Retains typed output and identifies a deadline or cancellation observed during the scoped call.
+  pub fn with_native_receiving_exact_value_interruption<T>(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<T>>,quote:(RetainedCloneGrant,u64),scope_funded:bool,operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,&NativeReadinessWitness)->Result<T,ValueError>)->Result<(bool,Option<NativeReadinessInterruption>),OriginalTurnFailure>{
+   self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;let witness=NativeReadinessWitness::default();let mut operation=Some(operation);let floor=Self::quote_floor(quote.0);
+   let opened=self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{scope_funded,run:&mut |native,grant,_|operation.take().unwrap()(native,grant,&witness),observe:None},true,Some(&witness),None)?;
+   if opened&&scope_funded{let paid=self.ledger.receiving.spent();self.ledger.receiving.settle(quote.0,paid)?;}
+   Ok((opened,witness.interruption()))
+  }
+  /// 🪪️ Retains one permitted child poll with its exact posted Source observation.
  pub fn with_native_receiving_exact_observed(&mut self,out:&mut Option<OriginalNativeReceivingOutcome<OriginalObservedReceivingPoll>>,quote:(RetainedCloneGrant,u64),operation:impl FnOnce(&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,RetainedCloneGrant,semio_framework_value_native_owned::owned::NativeReceivingInvocation)->Result<semio_framework_value_native_owned::owned::NativeReceivingObservedPoll,ValueError>)->Result<bool,OriginalTurnFailure>{
   self.ledger.receiving.open(self.retained_grant()).map_err(OriginalTurnFailure::from)?;let (permit,key)=semio_framework_value_native_owned::owned::NativeReceivingInvocation::issue().map_err(OriginalTurnFailure::from)?;
   let mut operation=Some(operation);let mut permit=Some(permit);
   let mut run=|native:&mut semio_framework_value_native_owned::native_decoding::NativeDecodeControl<'_>,grant,_|{let poll=operation.take().expect("observed callback runs once")(native,grant,permit.take().expect("observed permit runs once"))?;Ok(OriginalObservedReceivingPoll{poll,staged:None,staged_work:None,confirmed:false})};
   let mut finish=|value:&mut OriginalObservedReceivingPoll,progress,work|{if !value.poll.matches(&key){return Err(ValueError::invariant("observed child changed its Source invocation"))}value.staged=Some(progress);value.staged_work=Some(work);Ok(())};
-  let floor=Self::quote_floor(quote.0);let result=self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{run:&mut run,observe:Some(&mut finish)},true,None,None);
+  let floor=Self::quote_floor(quote.0);let result=self.original_receiving_outcome_exact(out,Some(quote),floor,semio_framework_job_receiving::OriginalReceivingOperation::ReceiveScoped{scope_funded:false,run:&mut run,observe:Some(&mut finish)},true,None,None);
   if matches!(&result,Ok(true)){if let Some(outcome)=out.as_mut(){if can_confirm(outcome){if let Ok(value)=&mut outcome.call{value.confirmed=value.staged.is_some()&&value.staged_work.is_some()}}}}result
  }
 }

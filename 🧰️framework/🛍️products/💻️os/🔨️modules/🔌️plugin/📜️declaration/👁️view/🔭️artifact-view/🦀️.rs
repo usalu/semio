@@ -22,6 +22,7 @@ pub struct ArtifactView<'a, P> {
     tool_run_poll:Option<crate::ToolRunPollView<'a>>,
     operations: &'a [ArtifactOperationProgress],
     linked_window_config: Option<&'a WindowConfigSnapshot>,
+    linked_window_transient: Option<&'a WindowTransientSnapshot>,
     provisional_generation: u64,
     instance: Option<ArtifactInstanceOperationOwnerHandle>,
 }
@@ -50,7 +51,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// shape every leaf app and test uses. Prefer this over a struct literal: lane views grow
     /// over time, and a constructor absorbs that growth without touching every call site.
     pub fn new(snapshot: &'a P, history: &'a HistoryView) -> Self {
-        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, provisional_generation: 0, instance: None }
+        Self { snapshot, history, children: ChildContentView::EMPTY, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Synchronous retained-worker view bound to one exact admitted operation.
@@ -65,7 +66,7 @@ impl<'a, P> ArtifactView<'a, P> {
             parent_document_id: None,
             snapshot_read: std::sync::Mutex::new(None),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
-            operations: &[], linked_window_config: None,
+            operations: &[], linked_window_config: None, linked_window_transient: None,
             provisional_generation: 0,
             instance: None,
         }
@@ -75,7 +76,7 @@ impl<'a, P> ArtifactView<'a, P> {
     /// [`ArtifactOwnedToolJobContext::children`] rather than through a host render pass and so
     /// carries no render identity. Synchronous on purpose: it only moves owned fields.
     pub fn with_children(snapshot: &'a P, history: &'a HistoryView, children: ChildContentView) -> Self {
-        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, provisional_generation: 0, instance: None }
+        Self { snapshot, history, children, operation: None, render_operation: None, committed_render_snapshot: false, parent_document_id: None, snapshot_read: std::sync::Mutex::new(None), tool_run: None, original_tool_run:None,tool_run_poll:None, operations: &[], linked_window_config: None, linked_window_transient: None, provisional_generation: 0, instance: None }
     }
 
     /// 🪪️ Binds a composing retained view to the exact admitted operation it runs under, so its handlers mint ids
@@ -102,7 +103,7 @@ impl<'a, P> ArtifactView<'a, P> {
             parent_document_id: Some(parent_document_id),
             snapshot_read: std::sync::Mutex::new(snapshot_read),
             tool_run: None, original_tool_run:None,tool_run_poll:None,
-            operations: &[], linked_window_config: None,
+            operations: &[], linked_window_config: None, linked_window_transient: None,
             provisional_generation: 0,
             instance: None,
         }
@@ -157,6 +158,12 @@ impl<'a, P> ArtifactView<'a, P> {
 
     /// 🪟️ Attaches a captured peer window without changing the addressed window.
     pub fn with_linked_window_config(mut self, window: Option<&'a WindowConfigSnapshot>) -> Self { self.linked_window_config = window; self }
+
+    /// 🫧️ Borrows the declared linked window's transient without replacing the body window's transient.
+    pub fn linked_window_transient(&self) -> Option<&'a WindowTransientSnapshot> { self.linked_window_transient }
+
+    /// 🪟️ Attaches a captured linked transient to the document view.
+    pub fn with_linked_window_transient(mut self, window: Option<&'a WindowTransientSnapshot>) -> Self { self.linked_window_transient = window; self }
 
     pub fn operations(&self) -> &[ArtifactOperationProgress] {
         self.operations

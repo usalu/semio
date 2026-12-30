@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { Server } from "node:http";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { Database } from "bun:sqlite";
+import compilerBindingCases from "./bim-acceptance-compiler-binding.vectors.json" with { type: "json" };
+import originCases from "./bim-acceptance-origin.vectors.json" with { type: "json" };
+import pagesBrowserCases from "./bim-pages-browser-proof-vectors.json" with { type: "json" };
 import executionCases from "./bim-acceptance-runtime.json" with { type: "json" };
 import provenanceCases from "./bim-acceptance-provenance.json" with { type: "json" };
-import { acceptanceRuntimeV1, acceptanceEvidenceV1, argumentsV1, houseExportPhasesV1, ifcOracleArgsV1, main, provenanceInputsV1, publicationModuleV1, run, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
+import { acceptanceRuntimeV1, acceptanceEvidenceV1, openAcceptanceSiteV1, acceptanceBrowserEnvironmentV1, argumentsV1, guardedCompilerRootV1, houseExportPhasesV1, ifcOracleArgsV1, main, pagesBrowserProofV1, provenanceInputsV1, publicationModuleV1, run, runScenariosV1, scenarioEnvironmentV1, scenarioOutputV1, scenariosV1, validateManifestV1, verifyBimCompilerArtifactV1, verifyBimReleaseInvocationV1, verifyBimReleaseReceiptV1, verifyPagesBrowserProofV1, withAcceptanceSourceCutV1 } from "./bim-acceptance-runner.mjs";
 
 const args = ["--source-root", "/capture", "--provenance", "/run/provenance.json", "--component-sha256", "a".repeat(64), "--source", "changed/file.rs"];
 const command = { id: "setActiveExample", kind: "view", args: [{ id: "exampleId", required: true, schema: { kind: "string" } }], semantics: { execution: { interactiveJob: "migrated" } } };
@@ -125,7 +129,7 @@ test("recognizes only issued mirror aliases for pinned WASM compiler inputs", as
 });
 
 test("orders Viewer first and parses each fresh full-run download", () => {
-  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"], ["model-from-scratch", undefined], ["small-house", undefined], ["documents", undefined], ["gaps-editing", undefined], ["gaps-views", undefined], ["gaps-groups", undefined], ["gaps-annotations", undefined], ["gaps-files", undefined], ["gaps-large-ifc", undefined]]);
+  assert.deepEqual(scenariosV1.map(({ name, oracle }) => [name, oracle]), [["house-viewer", undefined], ["house", "house"], ["office", "office"], ["demo-edited", "demoEdited"], ["model-from-scratch", undefined], ["small-house", undefined], ["documents", undefined], ["narrow-accessibility", undefined], ["gaps-editing", undefined], ["gaps-views", undefined], ["gaps-groups", undefined], ["gaps-annotations", undefined], ["gaps-files", undefined], ["gaps-offline", undefined], ["gaps-large-ifc", undefined]]);
   assert.ok(scenariosV1[0].viewer && scenariosV1[3].edit);
   const files = scenariosV1.slice(1).flatMap(s => s.file ?? []);
   assert.equal(new Set(files).size, files.length);
@@ -157,7 +161,7 @@ test("stops the sequence immediately on a failure", async () => {
 test("selects only requested scenarios in requested order and reports them", async () => {
   const selected = argumentsV1([...args, "--scenario", "office", "--scenario", "demo-edited"]).scenarios;
   assert.deepEqual(selected.map(row => row.name), ["office", "demo-edited"]);
-  assert.deepEqual(argumentsV1(args).scenarios.map(row => row.name), scenariosV1.map(row => row.name));
+  assert.deepEqual(argumentsV1(args).scenarios.map(row => row.name), scenariosV1.filter(row => !row.optIn).map(row => row.name));
   assert.deepEqual(argumentsV1([...args, "--scenario", "demo-edited", "--scenario", "office"]).scenarios.map(row => row.name), ["demo-edited", "office"]);
   for (const extra of [["--scenario", "missing"], ["--scenario", "office", "--scenario", "office"], ["--scenario"]]) assert.throws(() => argumentsV1([...args, ...extra]));
   const visited = []; await runScenariosV1(async scenario => visited.push(scenario.name), selected);
@@ -387,6 +391,14 @@ test("static candidate serving requires an absolute release site", () => {
   assert.throws(() => argumentsV1([...args, "--publication", "release", "--site", "/candidate", "--url", "http://localhost:3000"]));
 });
 
+test("offline edit is opt-in and requires a pinned release candidate", () => {
+  assert.ok(!argumentsV1(args).scenarios.some(row => row.name === "gaps-offline"));
+  assert.throws(() => argumentsV1([...args, "--scenario", "gaps-offline"]));
+  assert.throws(() => argumentsV1([...args, "--scenario", "gaps-offline", "--publication", "release", "--site", "/candidate"]));
+  const parsed = argumentsV1([...args, "--scenario", "gaps-offline", "--publication", "release", "--site", "/candidate", "--candidate-pin", "b".repeat(64)]);
+  assert.deepEqual(parsed.scenarios.map(row => row.name), ["gaps-offline"]);
+});
+
 const lifecycleDirectory = new URL("./🗑️generated/", import.meta.url);
 await mkdir(lifecycleDirectory, { recursive: true });
 
@@ -423,5 +435,205 @@ test("static acceptance closes its listener on an invalid provenance path", asyn
     Server.prototype.listen = listen;
     if (server?.listening) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
     await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test("validates immutable site routes", async () => {
+  const { siteModuleRouteV1 } = await import("./bim-site-route.mjs");
+  const cases = JSON.parse(readFileSync(new URL("./bim-site-routes.json", import.meta.url), "utf8"));
+  using database = new Database(":memory:");
+  const oracle = database.query("SELECT count(*) = 1 AND length(min(value)) = 35 AND substr(min(value), 19, 16) NOT GLOB ?1 AS valid FROM json_each(?2) WHERE value LIKE ?3");
+  for (const { trees, route } of cases) {
+    assert.equal(Boolean(oracle.get("*[^0-9a-f]*", JSON.stringify(trees), "%🔌️plugin-modules%").valid), route !== null);
+    if (route === null) assert.throws(() => siteModuleRouteV1({ trees }));
+    else assert.equal(siteModuleRouteV1({ trees }), route);
+  }
+});
+
+test("narrow viewport acceptance is opt-in and requires a pinned release candidate", () => {
+  assert.ok(!argumentsV1(args).scenarios.some(row => row.name === "narrow-accessibility"));
+  assert.throws(() => argumentsV1([...args, "--scenario", "narrow-accessibility"]), /requires a pinned release candidate/u);
+  const local = [...args, "--scenario", "narrow-accessibility", "--publication", "release", "--site", "/candidate"];
+  assert.throws(() => argumentsV1(local), /requires a pinned release candidate/u);
+  const parsed = argumentsV1([...local, "--candidate-pin", "b".repeat(64)]);
+  assert.deepEqual(parsed.scenarios.map(row => [row.name, row.script]), [["narrow-accessibility", "bim-narrow-accessibility.ts"]]);
+});
+
+test("a full pinned release runs the narrow and short-outage browser gates", () => {
+  const local = [...args, "--publication", "release", "--site", "/candidate", "--candidate-pin", "b".repeat(64)];
+  const full = argumentsV1(local).scenarios.map(row => row.name);
+  assert.ok(full.includes("narrow-accessibility"));
+  assert.ok(full.includes("gaps-offline"));
+  assert.deepEqual(argumentsV1([...local, "--scenario", "house"]).scenarios.map(row => row.name), ["house"]);
+});
+
+
+test("compact candidate pin is exact and only valid for a local release", () => {
+  const pin="b".repeat(64), local=[...args,"--publication","release","--site","/candidate"];
+  assert.equal(argumentsV1([...local,"--candidate-pin",pin])["--candidate-pin"],pin);
+  for(const extra of [["--candidate-pin",pin],[...local.slice(args.length),"--candidate-pin","B".repeat(64)],["--publication","source-cut","--site","/candidate","--candidate-pin",pin],[...local.slice(args.length),"--candidate-pin",pin,"--candidate-pin",pin]]) assert.throws(()=>argumentsV1([...args,...extra]));
+});
+
+test("compact host receives receipt pin and cancellation, and closes", async () => {
+ const pin="b".repeat(64),signal=new AbortController().signal;let seen,closed=0;
+ const host=await openAcceptanceSiteV1({"--site":"/candidate","--candidate-pin":pin},signal,{compact:async(path,digest,received)=>{seen=[path,digest,received];return {origin:"http://127.0.0.1:1",close:async()=>{closed++;}};}});
+ assert.deepEqual(seen,["/candidate",pin,signal]);await host.close();assert.equal(closed,1);
+});
+
+test("local browser environment binds independent publication and source provenance",()=>{
+ const env=acceptanceBrowserEnvironmentV1({PATH:"/bin",BIM_LOCAL_SITE:"fake",BIM_PUBLICATION_MODULE:"fake"},{home:"http://localhost:1","--source-root":"/capture","--provenance":"/receipt","--publication":"release","--site":"/candidate"},"/independent/module");
+ assert.equal(env.BIM_LOCAL_SITE,"1");assert.equal(env.BIM_PUBLICATION_MODULE,"/independent/module");assert.equal(env.BIM_SOURCE_ROOT,"/capture");assert.equal(env.BIM_NATIVE_PROVENANCE,"/receipt");
+});
+
+
+test("browser receipt route uses only a verified exact local release path", async () => {
+ const { browserReceiptUrlV1 } = await import("./bim-site-route.mjs");
+ assert.equal(browserReceiptUrlV1("http://localhost:3000"),"http://localhost:3000/%F0%9F%94%8C%EF%B8%8Fplugin-modules/%F0%9F%8F%AC%EF%B8%8Fbim/%F0%9F%A7%BE%EF%B8%8Freceipt.json");
+ const route="/🔌️plugin-modules.1234567890abcdef/🏬️bim/";
+ assert.equal(decodeURI(browserReceiptUrlV1("http://localhost:3000",route)),"http://localhost:3000"+route+"🧾️receipt.json");
+ for (const bad of ["https://elsewhere/", "//elsewhere/", "/🔌️plugin-modules.1234567890ABCDEF/🏬️bim/", "/🔌️plugin-modules.1234567890abcdef/🏬️bim/../"]) assert.throws(()=>browserReceiptUrlV1("http://localhost:3000",bad));
+});
+
+
+test("real compact acceptance host checks receipt and serves the declared release route", async () => {
+ const { createHash }=await import("node:crypto"); const { writeCandidate }=await import("./site/compact-candidate.mjs");
+ const { sitePromotionReceiptTextV1 }=await import("../../../../../../../🧰️framework/🛍️products/💻️os/🔨️modules/🧑‍💻dev/🌐️site/📤️publication/🟦️.ts");
+ const { siteReleaseV1,browserReceiptUrlV1 }=await import("./bim-site-route.mjs"); const parent=await mkdtemp(new URL("host-runner-",lifecycleDirectory)),candidate=parent+"-candidate";
+ const route="/🔌️plugin-modules.1234567890abcdef/🏬️bim/", files=[{path:"index.html",source:Buffer.from("home")},{path:"release.json",source:Buffer.from(JSON.stringify({trees:["/🔌️plugin-modules.1234567890abcdef/"]}))},{path:route.slice(1)+"🧾️receipt.json",source:Buffer.from('{"wasmSha256":"fixture"}')}];
+ const rows=files.map(({path,source})=>({path,bytes:source.length,sha256:createHash("sha256").update(source).digest("hex")})).sort((a,b)=>a.path<b.path?-1:1), seal=Buffer.from(sitePromotionReceiptTextV1(rows)),pin=createHash("sha256").update(seal).digest("hex");
+ let site; try { await writeCandidate(candidate,files,{seal}); await assert.rejects(openAcceptanceSiteV1({"--site":candidate,"--candidate-pin":"0".repeat(64)},new AbortController().signal)); site=await openAcceptanceSiteV1({"--site":candidate,"--candidate-pin":pin},new AbortController().signal); const release=await siteReleaseV1(site.origin);assert.equal(release.route,route);assert.equal((await (await fetch(browserReceiptUrlV1(site.origin,release.route))).json()).wasmSha256,"fixture"); }
+ finally { if(site)await site.close();await rm(parent,{recursive:true,force:true});await rm(candidate,{recursive:true,force:true}); }
+});
+
+test("runner marks only pinned candidates as compact core hosts", () => {
+  const fake = { BIM_COMPACT_SITE: "1" };
+  const options = { "--publication": "release", "--site": "/candidate" };
+  assert.equal(acceptanceBrowserEnvironmentV1(fake, options, "/module").BIM_COMPACT_SITE, undefined);
+  const pinned = { ...options, "--candidate-pin": "1".repeat(64) };
+  assert.equal(acceptanceBrowserEnvironmentV1({}, pinned, "/module").BIM_COMPACT_SITE, "1");
+});
+
+test("browser export checkpoints inherit only the explicitly selected independent IFC reader", () => {
+  const clean = acceptanceBrowserEnvironmentV1({ BIM_IFC_READER: "installed" }, {}, "/module");
+  assert.equal(clean.BIM_IFC_READER, undefined);
+  const selected = acceptanceBrowserEnvironmentV1({}, { "--ifc-reader": "installed" }, "/module");
+  assert.equal(selected.BIM_IFC_READER, "installed");
+});
+
+test("library handoff is selectable only for a receipt-pinned Pages candidate", () => {
+  const local = [...args, "--publication", "release", "--site", resolve("candidate")];
+  const pinned = [...local, "--candidate-pin", "b".repeat(64)];
+  assert.ok(!argumentsV1(pinned).scenarios.some(row => row.name === "library-two-tab"));
+  assert.throws(() => argumentsV1([...local, "--scenario", "library-two-tab"]), /requires a pinned release candidate/u);
+  const selected = argumentsV1([...pinned, "--scenario", "library-two-tab"]);
+  assert.deepEqual(selected.scenarios.map(row => [row.name, row.script]), [["library-two-tab", "bim-library-two-tab.ts"]]);
+});
+
+test("the release gate rejects a matching prototype component and wrong component identity", () => {
+  const sha256 = "a".repeat(64), fixture = {
+    schema: "semio.plugin.component-receipt/v1", pluginId: "bim", packageId: "semio:bim",
+    profile: "release", target: "wasm32-wasip2", wasmSha256: sha256, wasmBytes: 8,
+    semanticDescriptorSha256: "b".repeat(64), toolchain: "rustc 1.88.0 (" + "a".repeat(40) + ")",
+    sourceTreeDigest: "c".repeat(64), provenanceSha256: "d".repeat(64),
+  };
+  assert.deepEqual(verifyBimReleaseReceiptV1(fixture, sha256), fixture);
+  assert.throws(() => verifyBimReleaseReceiptV1({ ...fixture, profile: "prototype" }, sha256), /release component/u);
+  assert.throws(() => verifyBimReleaseReceiptV1({ ...fixture, packageId: "semio:energy" }, sha256), /BIM component/u);
+  assert.throws(() => verifyBimReleaseReceiptV1({ ...fixture, target: "wasm32-unknown-unknown" }, sha256));
+  assert.throws(() => verifyBimReleaseReceiptV1(fixture, "0".repeat(64)), /requested build/u);
+});
+
+test("native release proof uses the governed Cargo invocation before compiler arguments", () => {
+  const manifest = "/capture/component/Cargo.toml";
+  const actual = {
+    schema: "semio.cargo.provenance-receipt/v1", command: "repo", manifest,
+    args: ["tools", "exec", "cargo", "--", "build", "--locked", "--manifest-path", manifest,
+      "--profile", "release", "--message-format=json-render-diagnostics"],
+    status: 0, cancelled: false,
+  };
+  assert.doesNotThrow(() => verifyBimReleaseInvocationV1(actual));
+  const args = actual.args.slice(0, 8);
+  assert.doesNotThrow(() => verifyBimReleaseInvocationV1({ ...actual, args: [...args, "--profile=release"] }));
+  assert.throws(() => verifyBimReleaseInvocationV1({ ...actual, args: [...args, "--profile", "prototype"] }), /release profile/u);
+  assert.throws(() => verifyBimReleaseInvocationV1({ ...actual, args: [...args, "--", "--profile", "release"] }), /release profile/u);
+  assert.throws(() => verifyBimReleaseInvocationV1({ ...actual, args: [...actual.args, "--profile", "prototype"] }), /multiple profiles/u);
+  assert.throws(() => verifyBimReleaseInvocationV1({ ...actual, args: ["--profile", "release"] }), /locked Cargo build/u);
+  assert.throws(() => verifyBimReleaseInvocationV1({ ...actual, cancelled: true }), /successful native Cargo build/u);
+});
+
+test("Pages automation receipts are restricted to complete candidate-bound browser coverage", () => {
+  const full = pagesBrowserCases.expectedScenarios;
+  const proof = {candidateSha256:"a".repeat(64), componentSha256:"b".repeat(64), sourceCut:"c".repeat(64), provenanceSha256:"d".repeat(64), releaseSha256:"e".repeat(64), visualManifestSha256:"f".repeat(64), suiteSha256:"7".repeat(64), scenarios:full};
+  assert.deepEqual(pagesBrowserProofV1(proof), {schema:"semio.bim.pages-browser-proof/v1", ...proof});
+  using db = new Database(":memory:");
+  const complete = db.query(`select (select count(*) from json_each(?1)) = (select count(*) from json_each(?2))
+    and not exists(select value from json_each(?2) except select value from json_each(?1)) as ok`);
+  for (const { name, scenarios, valid } of pagesBrowserCases.cases) {
+    assert.equal(Boolean(complete.get(JSON.stringify(scenarios),JSON.stringify(full)).ok),valid,name);
+    if (!valid) assert.throws(() => pagesBrowserProofV1({...proof,scenarios}), /full browser scenario coverage/u, name);
+  }
+  for (const field of ["candidateSha256","componentSha256","sourceCut","provenanceSha256","releaseSha256","visualManifestSha256","suiteSha256"]) {
+    assert.throws(() => pagesBrowserProofV1({...proof,[field]:null}), /digest/u);
+  }
+});
+
+test("Pages full coverage is reachable through one pinned runner invocation", () => {
+  const local = [...args,"--publication","release","--site","/site","--candidate-pin","b".repeat(64),"--source-cut","c".repeat(64)];
+  const full = [...pagesBrowserCases.expectedScenarios].sort();
+  assert.deepEqual(argumentsV1([...local,"--pages-full"]).scenarios.map(row=>row.name).sort(),full);
+  assert.throws(()=>argumentsV1([...args,"--pages-full"]),/pinned Pages candidate/u);
+  assert.throws(()=>argumentsV1([...local,"--pages-full","--scenario","house"]),/standalone scope/u);
+  assert.throws(()=>argumentsV1([...local,"--pages-full","--house-isolated","ifc"]),/standalone scope/u);
+});
+
+test("browser proof verification checks canonical pinned bytes and exact release identity", () => {
+  const identities = {candidateSha256:"a".repeat(64),componentSha256:"b".repeat(64),releaseSha256:"c".repeat(64),sourceCut:"d".repeat(64),provenanceSha256:"e".repeat(64)};
+  const proof = pagesBrowserProofV1({...identities,visualManifestSha256:"f".repeat(64),suiteSha256:"7".repeat(64),scenarios:pagesBrowserCases.expectedScenarios});
+  const bytes = Buffer.from(JSON.stringify(proof,null,2)+"\n");
+  const pin = createHash("sha256").update(bytes).digest("hex");
+  assert.deepEqual(verifyPagesBrowserProofV1(bytes, pin, identities), proof);
+  assert.throws(()=>verifyPagesBrowserProofV1(bytes,"0".repeat(64),identities),/digest/u);
+  for (const field of Object.keys(identities)) {
+    assert.throws(()=>verifyPagesBrowserProofV1(bytes,pin,{...identities,[field]:"0".repeat(64)}),/identity/u);
+  }
+  const tampered = Buffer.from(JSON.stringify({...proof,status:"pending"},null,2)+"\n");
+  const tamperedPin = createHash("sha256").update(tampered).digest("hex");
+  assert.throws(()=>verifyPagesBrowserProofV1(tampered,tamperedPin,identities),/schema/u);
+});
+
+test("the detached acceptance origin requires a pinned compact release and native cut", () => {
+  using db = new Database(":memory:");
+  const oracle = db.query("SELECT (?1 IS NULL OR (?1='overlay' AND ?2 AND ?3)) AS accepted");
+  for (const row of originCases) {
+    const origin = row.origin === "overlay" ? resolve("held-overlay") : row.origin;
+    const input = [...args, "--publication", "release", "--site", resolve("candidate")];
+    if (origin) input.push("--source-origin", origin);
+    if (row.cut) input.push("--source-cut", "c".repeat(64));
+    if (row.pin) input.push("--candidate-pin", "d".repeat(64));
+    assert.equal(Boolean(oracle.get(row.origin, Number(row.cut), Number(row.pin)).accepted), row.accepted, row.label);
+    if (row.accepted) assert.equal(argumentsV1(input)["--source-origin"], origin ?? undefined, row.label);
+    else assert.throws(() => argumentsV1(input), undefined, row.label);
+  }
+});
+
+test("split compiler provenance binds the exact cut, artifact and original receipt", () => {
+  using db = new Database(":memory:");
+  const oracle = db.query(`SELECT
+    ?1=?2 AND ?3=?4 AND ?5=?6 AND ?7=?8 AND ?9 AND ?10 AS accepted`);
+  const root = resolve("private-lane"), provenance = resolve("private-state", "cargo-provenance.json");
+  const expected = { sourceCut: "a".repeat(64), provenance, digest: "b".repeat(64), component: "c".repeat(64) };
+  for (const [label, change, accepted] of compilerBindingCases) {
+    const build = { schema: "semio.bim.quarantined-build/v1", laneRoot: root, candidateDigest: expected.sourceCut,
+      compiler: { sourceRoot: root, provenance, provenanceSha256: expected.digest, componentSha256: expected.component } };
+    if (change === "laneRoot" || change === "compiler") delete build[change];
+    else if (change === "candidateDigest") build.candidateDigest = "d".repeat(64);
+    else if (change) build.compiler[change] = "changed";
+    const compiler = build.compiler ?? {};
+    const valid = oracle.get(build.candidateDigest, expected.sourceCut, compiler.provenance ?? "", expected.provenance,
+      compiler.provenanceSha256 ?? "", expected.digest, compiler.componentSha256 ?? "", expected.component,
+      Number(compiler.sourceRoot === root), Number(build.laneRoot === root));
+    assert.equal(Boolean(valid.accepted), accepted, label);
+    if (accepted) assert.equal(guardedCompilerRootV1(build, expected), root);
+    else assert.throws(() => guardedCompilerRootV1(build, expected), undefined, label);
   }
 });

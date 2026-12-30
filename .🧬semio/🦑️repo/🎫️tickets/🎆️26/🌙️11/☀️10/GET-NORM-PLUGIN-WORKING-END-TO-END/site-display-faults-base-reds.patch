@@ -1,0 +1,190 @@
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/✏️edit-rules/🎮️commands/🧪️tests/🦀️.rs
+@@ -114,7 +114,10 @@
+ #[test]
+ fn ui_numeric_adaptation_precedes_exact_typed_admission() {
+     let source = model::document();
+-    let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 5.6)];
++    let fraction = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 5.6)];
++    let refused = resolve_set_fields(&source, &fraction, model::resolve).expect_err("a count is never rounded");
++    assert!(refused.contains("“configuration.count” takes whole numbers only"), "{refused}");
++    let writes = [FieldWrite::number("configuration.a", 3.0), FieldWrite::number("configuration.count", 6.0)];
+     let operations = resolve_set_fields(&source, &writes, model::resolve).expect("UI numeric adaptation");
+     assert_eq!(model::replay(&source, &operations).configuration, model::Configuration { a: 3.0, b: 2.0, count: 6 });
+     assert_eq!(source, model::document());
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🕹️direct-manipulation/🛠️handle-drag-tool/🟦️.ts
+@@ -71,11 +71,11 @@
+   return binding.quantise.data.tokens[quantiseApplyV1(binding.quantise, binding.map.base + binding.map.k * s)]?.token;
+ }
+ 
+-/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero. */
++/** 📌️ The parameter the drawn grip stands at: the anchor projected on the axis of an along-axis handle, the signed angle from the zero direction (`+X`, else `+Z`, projected perpendicular to the axis) of an angular one, else zero kept inside the limits. */
+ function drawnParameterV1(handle: Handle): number {
+   const { anchor, kind } = handle;
+   if (kind.kind === "scalarAlong") return anchor.x * kind.data.axis.x + anchor.y * kind.data.axis.y + anchor.z * kind.data.axis.z;
+-  if (kind.kind !== "angular") return 0;
++  if (kind.kind !== "angular") return Math.min(Math.max(0, handle.limits?.min ?? 0), handle.limits?.max ?? 0);
+   const { axis, centre } = kind.data;
+   const length = Math.hypot(axis.x, axis.y, axis.z);
+   if (length === 0) return 0;
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/📡️published-nodes/🦀️.rs
+@@ -64,12 +64,12 @@
+     items.into_iter().map(|(key, node, depth)| PublishedNode { key, node, depth }).collect()
+ }
+ 
+-/// 🕹️ The parameter a handle rests at: the anchor projected on the axis of an along-axis handle, the angle of an angular one, else the lower limit or zero; a screen reader announces it as the slider value.
++/// 🕹️ The parameter a handle rests at: the anchor projected on the axis of an along-axis handle, the angle of an angular one, else zero kept inside the limits; a screen reader announces it as the slider value.
+ pub fn rest_parameter(handle: &Handle) -> f64 {
+     match &handle.kind {
+         HandleKind::ScalarAlong { axis } => handle.anchor.dot(axis),
+         HandleKind::Angular { .. } => handle.kind.angular_s(&handle.anchor).unwrap_or(0.0),
+-        _ => handle.limits.as_ref().map_or(0.0, |limits| limits.min),
++        _ => handle.limits.as_ref().map_or(0.0, |limits| 0.0_f64.max(limits.min).min(limits.max)),
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🗣️screen-reader/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🗣️screen-reader/🦀️.rs
+@@ -109,7 +109,7 @@
+     }
+ }
+ 
+-/// 🕹️ A handle as a slider: its name, the current field value with unit and the live utilisation of the bound check as text, the field range of its limits as range, and how to nudge, type and cancel.
++/// 🕹️ A handle as a slider: its name, the current field value with unit and the live utilisation of the bound check as text, the field range of its limits as range, and how to nudge and leave.
+ pub fn handle_node(handle: &Handle, value: Option<f64>, utilisation: Option<BoundUtilisation>, lang: Lang) -> AriaNode {
+     let name = pick(&handle.accessible_name, lang).to_owned();
+     let field = |s: f64| handle.writes.first().map_or(s, |w| w.value_at(s));
+@@ -120,7 +120,7 @@
+     });
+     AriaNode {
+         role_description: Some(t(lang, "handle", "Griff")),
+-        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Escape cancels, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Escape bricht ab, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
++        description: Some(t(lang, "Arrow keys nudge by the field step, Shift for a large step, Alt for a fine step, Escape leaves the grip and drops an unfinished drag, Control plus arrow key switches to another handle of the same entity", "Pfeiltasten verschieben um den Feldschritt, Umschalt für einen großen Schritt, Alt für einen feinen Schritt, Escape verlässt den Griff und verwirft ein nicht beendetes Ziehen, Strg plus Pfeiltaste wechselt zu einem anderen Griff desselben Bauteils")),
+         value_text: text,
+         range: value.map(|now| AriaRange { now: field(now), min: bounds.map(|b| b.0), max: bounds.map(|b| b.1) }),
+         ..AriaNode::new("slider", name)
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🖥️app-surface/🪟️visual-windows/♿️accessibility/🧪️tests/🦀️.rs
+@@ -286,7 +286,9 @@
+     assert_eq!(attr(&en, "aria-valuetext").as_deref(), Some("50 cm, utilisation 83 %, passes"));
+     assert!(attr(&de, "aria-valuetext").expect("text").starts_with("50 cm, Ausnutzung 112 %"), "{de:?}");
+     assert_eq!((attr(&en, "aria-valuenow").as_deref(), attr(&en, "aria-valuemin").as_deref(), attr(&en, "aria-valuemax").as_deref()), (Some("50"), Some("0"), Some("1000")), "value and range are in the unit of the field, like the text");
+-    assert!(attr(&en, "aria-description").expect("help").contains("Enter") && attr(&de, "aria-description").expect("help").contains("Eingabe"));
++    let (help, hilfe) = (attr(&en, "aria-description").expect("help"), attr(&de, "aria-description").expect("help"));
++    assert!(help.contains("Arrow keys") && help.contains("Escape leaves the grip") && !help.contains("Enter"), "{help}");
++    assert!(hilfe.contains("Pfeiltasten") && hilfe.contains("Escape verlässt den Griff") && !hilfe.contains("Eingabe"), "{hilfe}");
+ }
+ 
+ #[test]
+--- a/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/📇️registry/🧬️contract/🧪️tests/🧫️fixtures/📌️rest-parameter/🔣️.json
+@@ -642,6 +642,107 @@
+       },
+       "expected": 1.0,
+       "value": false
++    },
++    {
++      "name": "an absent leaf of a relative grip rests at zero, not at its lower limit",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "translate",
++          "data": {
++            "axis": {
++              "x": 1,
++              "y": 0,
++              "z": 0
++            }
++          }
++        },
++        "anchor": {
++          "x": 3,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 1.0,
++              "k": 2.0
++            },
++            "quantise": null
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": {
++          "min": -1000,
++          "max": 1000
++        },
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 0.0
++    },
++    {
++      "name": "an absent leaf of a counting grip rests at the limit nearest zero",
++      "handle": {
++        "id": "h",
++        "entity": {
++          "kind": "member",
++          "id": "a",
++          "path": "members[id=a]"
++        },
++        "kind": {
++          "kind": "countStepper"
++        },
++        "anchor": {
++          "x": 3,
++          "y": 0,
++          "z": 0
++        },
++        "grip": "arrow",
++        "writes": [
++          {
++            "path": "a",
++            "unit": "m",
++            "map": {
++              "base": 1.0,
++              "k": 2.0
++            },
++            "quantise": null
++          }
++        ],
++        "snap": {
++          "grid": null,
++          "increment": null,
++          "targets": [],
++          "catalogue": [],
++          "tolerance": 0
++        },
++        "limits": {
++          "min": 1,
++          "max": 8
++        },
++        "accessibleName": {
++          "en": "h",
++          "de": "h"
++        }
++      },
++      "expected": 1.0
+     }
+   ]
+ }

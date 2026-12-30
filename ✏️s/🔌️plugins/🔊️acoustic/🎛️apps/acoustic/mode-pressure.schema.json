@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "mode-pressure.schema.json",
+  "title": "Normalized room-mode pressure slice",
+  "description": "Signed rigid-room mode samples including the room boundaries. Values are ordered by increasing y and then increasing x, with x varying fastest.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "indices",
+    "height",
+    "columns",
+    "rows",
+    "values"
+  ],
+  "properties": {
+    "indices": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 320
+      },
+      "not": {
+        "const": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "height": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "columns": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 129
+    },
+    "rows": {
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 129
+    },
+    "values": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 16641,
+      "items": {
+        "type": "number",
+        "minimum": -1,
+        "maximum": 1
+      }
+    }
+  }
+}

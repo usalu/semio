@@ -1,0 +1,5 @@
+# Shell candidate fixture recovery, 08:40 UTC
+
+Signed fixture reads were unavailable: the server read 20261227T083818353Z-81030-htcl8o entered nested promotion and waited for capacity; the owned request was cancelled. A bounded search of the OS source tree found candidate-dependencies.test.ts as the only textual consumer of both fixture basenames (20261227T083900211Z-82491-ppm9fa). No unverified peer bytes were copied.
+
+Created neutral group-suppression.cases.json covering absent, empty and explicit selections and suppression, tested against SQLite; created program-retirement/🔁️lockstep.json with a two-plugin version-pinned replacement where either isolated upgrade fails and the complete pair succeeds. Both were created exclusively (20261227T083928317Z-83288-jke4ix). The existing test used row.expected although the unchanged canonical candidate-dependencies.cases.json declares row.valid; updated that one test expression. The focused real Bun suite passed 14 tests and 37 assertions (20261227T084009787Z-85449-6og8nh). No runtime source was changed.

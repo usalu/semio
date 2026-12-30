@@ -1,0 +1,213 @@
+--- a/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧩️component/🟦️.ts
++++ b/🧰️framework/🔨️modules/🖱️ui/🧬️contract/🧩️component/🟦️.ts
+@@ -55,6 +55,23 @@
+   if (lower && uiNumberBoundRefuses(lower, value, true)) return lower;
+   if (upper && uiNumberBoundRefuses(upper, value, false)) return upper;
+   return null;
++}
++
++/** 🌍️ A published number in the notation of the UI language: a decimal comma for German, a point otherwise, no trailing zeros, never grouped. Text that is no number stays. */
++export function uiNumberLocalText(text: string, language: string | undefined): string {
++  const value = Number(text);
++  if (text.trim() === "" || !Number.isFinite(value)) return text;
++  const plain = formatUiNumber(value);
++  return language?.startsWith("de") ? plain.replace(".", ",") : plain;
++}
++
++/** ⌨️ The number a typed text means in the UI language, `NaN` when it means none: point and comma both separate decimals, except that text shaped like thousands grouping in the language's own separator (German `1.000`, English `1,000`) is read as grouped. */
++export function uiNumberLocalTyped(text: string, language: string | undefined): number {
++  const [group, decimal] = language?.startsWith("de") ? [".", ","] : [",", "."];
++  const raw = text.trim();
++  const grouped = new RegExp(`^[+-]?[1-9]\\d{0,2}([${group}]\\d{3})+([${decimal}]\\d*)?$`, "u").test(raw);
++  const plain = grouped ? raw.replaceAll(group, "") : raw;
++  return plain === "" || (plain.includes(".") && plain.includes(",")) ? Number.NaN : Number(plain.replace(",", "."));
+ }
+ 
+ /** 🖥️ What a numeric control shows for a stored value: `stored × factor` (factor 1 when absent); the twin of `ui_number_display`. */
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -41,7 +41,8 @@
+   ToggleGroup,
+   TreeCheckbox,
+   classifyIconSelectorMode,
+-  useLabel
++  useLabel,
++  useUiTranslation
+ } from "@semio-tech/ui-react";
+ import { type ContinuousGestureLane } from "@semio-tech/framework";
+ import { type Component, type UiNodeRecord, type UiValue } from "@semio-tech/framework";
+@@ -54,6 +55,8 @@
+   uiNumberKeyValue,
+   uiNumberTypedValue,
+   uiTextInputKey,
++  uiNumberLocalText,
++  uiNumberLocalTyped,
+   uiTextInputKeyOf
+ } from "@semio-tech/ui-contract/component";
+ import { UI_DECIMAL_QUAD_COMMIT, UI_RETAINED_TEXT_BODY_COMMIT, UI_RETAINED_TEXT_COMMIT, retainedUiTextInput, uiDecimalQuad, uiInputCommitsOnBlur } from "@semio-tech/ui-contract/component";
+@@ -230,13 +233,16 @@
+   const recentColorLabel = useLabel("ui.host.recentColor");
+   const documentColorLabel = useLabel("ui.host.documentColor");
+   const factor = component.kind === "number" ? (component.displayFactor ?? null) : null;
++  const language = useUiTranslation().i18n.resolvedLanguage;
++  const localText = (text: string): string => (component.kind === "number" ? uiNumberLocalText(text, language) : text);
++  const [typing, setTyping] = useState<string | null>(null);
+   const mountedValue = useSyncExternalStore(context.controls.subscribe, () => context.controls.value(record), () => context.controls.value(record));
+   const lastValue = useRef("");
+   if (mountedValue !== undefined || component.commit !== UI_RETAINED_TEXT_BODY_COMMIT) lastValue.current = mountedValue ?? component.value;
+   const value = lastValue.current;
+   const storedNumber = Number(value);
+   const shownText = (stored: number): string => (factor == null ? (component.precision == null ? formatUiNumber(stored) : formatUiNumberFixed(stored, component.precision)) : uiNumberDisplayText(stored, factor, component.precision));
+-  const published = factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value);
++  const published = localText(factor != null && value.trim() !== "" && Number.isFinite(storedNumber) ? shownText(storedNumber) : textForPublication(value));
+   const [refusal, setRefusal] = useState<{ readonly message: string | null } | null>(null);
+   const [focused, setFocused] = useState(false);
+   const [completionCaret, setCompletionCaret] = useState(0);
+@@ -246,15 +252,15 @@
+   /** 🚧️ The stored number a typed text means, or the refusal it earns: unreadable text, or a value crossing a hard bound (the
+    * field's `limits`, else its inclusive `min`/`max`) — a refused value is never dispatched and the draft is kept. */
+   const typedNumber = (raw: string): number | { readonly refused: string | null } => {
+-    const typed = Number(raw.trim());
+-    if (raw.trim() === "" || !Number.isFinite(typed)) return { refused: null };
++    const typed = uiNumberLocalTyped(raw, language);
++    if (!Number.isFinite(typed)) return { refused: null };
+     const stored = uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
+     const crossed = uiNumberCrossedBound(stored, component.min, component.max, component.limits);
+     return crossed ? { refused: crossed.refusal ?? null } : stored;
+   };
+   const draftPublication = (raw: string): string => {
+     const number = component.kind === "number" ? typedNumber(raw) : null;
+-    return typeof number === "number" ? factor == null ? String(number) : shownText(number) : raw;
++    return typeof number === "number" ? localText(factor == null ? String(number) : shownText(number)) : raw;
+   };
+   const [draft, setDraft, commitDraft, discardDraft, draftConflict] = useCommitDraft(published, JSON.stringify([context.localDocumentOwner?.id, draftScope]), JSON.stringify(record.bindings), component.publicationRevision ?? null, (raw, active, subscribeActive) => {
+     const read = () => {
+@@ -263,7 +269,7 @@
+       const input = current.component;
+       if (decimalQuad !== (input.kind === "text" && input.commit === UI_DECIMAL_QUAD_COMMIT)) return null;
+       const value = context.controls.value(current) ?? input.value;
+-      return { target: JSON.stringify([draftScope, input.kind, input.displayFactor, input.precision]), value: factor != null && value.trim() !== "" && Number.isFinite(Number(value)) ? shownText(Number(value)) : textForPublication(value), revision: input.publicationRevision ?? "" };
++      return { target: JSON.stringify([draftScope, input.kind, input.displayFactor, input.precision]), value: localText(factor != null && value.trim() !== "" && Number.isFinite(Number(value)) ? shownText(Number(value)) : textForPublication(value)), revision: input.publicationRevision ?? "" };
+     };
+     const send = () => {
+       const current = resolve();
+@@ -345,13 +351,14 @@
+    * then the detent within tolerance, page keys the adjacent detent (`snaps`) else ten steps, Home/End a bound the field has —
+    * staged in the draft of a blur-committed field, offered on the lane of a continuous one. */
+   const lawKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>): boolean => {
+-    const typed = Number((event.target as HTMLInputElement).value);
++    const typed = uiNumberLocalTyped((event.target as HTMLInputElement).value, language);
+     const key = component.kind === "number" ? uiNumberFieldKey(event.key, event.shiftKey, component.min, component.max) : null;
+     if (key === null || !Number.isFinite(typed)) return false;
+     event.preventDefault();
+     const current = uiNumberTypedValue(typed, factor, component.precision, [storedNumber, ...(component.snaps ?? [])]);
+     const next = uiNumberKeyValue(current, component.min ?? null, component.max ?? null, component.step ?? 0, component.precision ?? null, factor, component.snaps ?? [], key.key, key.large);
+-    const text = shownText(next);
++    const text = localText(shownText(next));
++    setTyping(null);
+     if (commitOnBlur) setDraft(text);
+     else commitValue(text);
+     return true;
+@@ -360,8 +367,8 @@
+   /** 🎹️ A continuous number field's press ends by keyboard like it does by pointer: Enter releases the open press with the last typed value and keeps focus (the next input opens a new press); Escape cancels it (the host drops it with zero trace); blur releases. `onInput` rather than `onChange` so a value typed back to what the controlled field shows still ticks. */
+   const pressKey = (event: ReactKeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+     if (event.nativeEvent.isComposing || !lane.open()) return;
+-    if (event.key === "Enter") { event.preventDefault(); lane.commit(); return; }
+-    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); lane.abort("blur"); }
++    if (event.key === "Enter") { event.preventDefault(); setTyping(null); lane.commit(); return; }
++    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); setTyping(null); lane.abort("blur"); }
+   };
+   const provider = component.completion;
+   const completion = focused && !completionDismissed && (provider === "xlsx-formula-en" || provider === "xlsx-formula-de") ? formulaCompletion(draft, completionCaret, formulaNames) : null;
+@@ -433,7 +440,7 @@
+     <Input
+       id={controlDomId(context, record)}
+       data-ui-node-id={record.id} data-ui-node-key={record.key} data-draft-dirty={commitOnBlur && draft !== published ? "true" : undefined}
+-      role={provider ? "combobox" : undefined}
++      role={provider ? "combobox" : component.kind === "number" ? "spinbutton" : undefined}
+       aria-autocomplete={provider ? "list" : undefined}
+       aria-expanded={provider ? !!completion : undefined}
+       aria-controls={completion ? completionListId : undefined}
+@@ -445,9 +452,13 @@
+       aria-errormessage={context.field?.invalid ? context.field.error : undefined}
+       aria-describedby={[context.field?.describedBy, refusal?.message ? refusalId : null, draftConflict ? draftConflictId : null].filter(Boolean).join(" ") || undefined}
+       disabled={context.controls.disabled(record)}
+-      type={inputType}
++      type={component.kind === "number" ? "text" : inputType}
++      inputMode={component.kind === "number" ? "decimal" : undefined}
++      aria-valuenow={component.kind === "number" && Number.isFinite(storedNumber) && value.trim() !== "" ? shown(storedNumber) : undefined}
++      aria-valuemin={component.kind === "number" ? shown(component.min) : undefined}
++      aria-valuemax={component.kind === "number" ? shown(component.max) : undefined}
+       className="h-[var(--tree-inline-control-height,var(--size-medium))] w-full min-w-0"
+-      value={component.kind === "file" ? undefined : idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : published)}
++      value={component.kind === "file" ? undefined : idlePresentation ?? (component.kind === "color" && !/^#[0-9a-fA-F]{6}$/.test(String(commitOnBlur ? draft : published)) ? "#000000" : commitOnBlur ? draft : typing ?? published)}
+       placeholder={idlePresentation != null ? undefined : component.placeholder ?? undefined}
+       onFocus={(event) => { setFocused(true); setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
+       onSelect={(event) => { setCompletionCaret(event.currentTarget.selectionStart ?? 0); }}
+@@ -456,9 +467,9 @@
+       step={shown(component.step) ?? (component.kind === "number" && component.precision != null ? 10 ** -component.precision : undefined)}
+       accept={component.kind === "file" ? (component.accept ?? undefined) : undefined}
+       onChange={commitOnBlur && component.kind !== "file" ? (event) => { setDraft(event.target.value); setCompletionCaret(event.target.selectionStart ?? 0); setCompletionIndex(0); setCompletionDismissed(false); } : pressNumber ? () => undefined : (event) => commitValue(component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value)}
+-      onInput={pressNumber ? (event) => commitValue(event.currentTarget.value) : undefined}
++      onInput={pressNumber ? (event) => { setTyping(event.currentTarget.value); commitValue(event.currentTarget.value); } : undefined}
+       onKeyDown={(event) => { if (completionKey(event)) return; if (lawKey(event)) return; if (commitOnBlur) draftKey(event); else if (pressNumber) pressKey(event); }}
+-      onBlur={(event) => { setFocused(false); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
++      onBlur={(event) => { setFocused(false); setTyping(null); if (commitOnBlur) { const text = component.kind === "file" ? (event.target.files?.[0]?.name ?? "") : event.target.value; if (blurCommitsV1(committedByEnterRef.current, text)) commitValue(text); committedByEnterRef.current = null; } else if (continuous) lane.commit(); }}
+     />
+   );
+   const field = (
+--- a/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
++++ b/🧰️framework/🔨️modules/🖱️ui/🧱️elements/🪜️Stepper/🟦️.tsx
+@@ -13,12 +13,12 @@
+ import { PropertyValueColumnContext } from "../🌳️Tree/📏️row-alignment/🟦️.tsx";
+ import { formatNumber } from "../✏️Input/🟦️.tsx";
+ import { roundUiNumber } from "@semio-tech/ui-contract/presentation/number-format";
+-import { uiNumberCrossedBound, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
++import { uiNumberCrossedBound, uiNumberDisplayText, uiNumberFieldKey, uiNumberKeyValue, uiNumberLocalText, uiNumberLocalTyped, uiNumberTypedValue, type SliderKey } from "@semio-tech/ui-contract/component";
+ import type { UiNumberLimits } from "@semio-tech/framework-manifest/ui-contract-and-canvas-types";
+ import { borderNormalClass } from "../../🔨️modules/📏️border-presentation/🟦️.ts";
+ import { uiFormControlBrowserDefaultProps } from "../../🔨️modules/📝️form-control-presentation/🟦️.ts";
+ import { type ElementProps } from "../../🔨️modules/🆔️element-identity/🟦️.ts";
+-import { useLabel, Label } from "../🏷️Label/🟦️.tsx";
++import { useLabel, useUiTranslation, Label } from "../🏷️Label/🟦️.tsx";
+ import { RemoveIcon, AddIcon } from "../🔣️Icons/🟦️.tsx";
+ import { useInteractionCommands } from "../👻️PanelGhost/🟦️.tsx";
+ // #endregion 🔌️Adapters
+@@ -81,6 +81,7 @@
+   const [internalValue, setInternalValue] = reactHostPort.useState(value ?? defaultValue);
+   const [isEditing, setIsEditing] = reactHostPort.useState(false);
+   const [draft, setDraft] = reactHostPort.useState<string | null>(null);
++  const language = useUiTranslation().i18n.resolvedLanguage;
+   const [refusal, setRefusal] = reactHostPort.useState<{ readonly message: string | null } | null>(null);
+   const snaps = reactHostPort.useMemo(() => snapValues ?? [], [snapValues]);
+   const shownText = reactHostPort.useCallback((shown: number): string => (precision === undefined && displayFactor == null ? formatNumber(shown) : uiNumberDisplayText(shown, displayFactor, precision)), [displayFactor, precision]);
+@@ -171,8 +172,8 @@
+       onClear();
+       return;
+     }
+-    const typed = Number(text.trim());
+-    if (text.trim() === "" || !Number.isFinite(typed)) {
++    const typed = uiNumberLocalTyped(text, language);
++    if (!Number.isFinite(typed)) {
+       setRefusal({ message: null });
+       return;
+     }
+@@ -282,12 +283,16 @@
+       </button>
+       <div data-shared-border-cell="" className="flex min-w-0 flex-1 items-stretch">
+       <input
+-        type="number"
++        type="text"
++        role="spinbutton"
++        aria-valuenow={empty || !Number.isFinite(internalValue) ? undefined : displayFactor == null ? displayedValue : displayedValue * displayFactor}
++        aria-valuemin={min === undefined ? undefined : displayFactor == null ? min : min * displayFactor}
++        aria-valuemax={max === undefined ? undefined : displayFactor == null ? max : max * displayFactor}
+         data-slot="input"
+         data-stepper-input="true"
+         data-mixed={mixed ? "true" : undefined}
+         placeholder={mixed && !hasBeenEdited ? mixedLabel || "—" : empty ? "—" : undefined}
+-        value={mixed && !hasBeenEdited ? "" : (draft ?? (empty ? "" : shownText(displayedValue)))}
++        value={mixed && !hasBeenEdited ? "" : (draft ?? (empty ? "" : uiNumberLocalText(shownText(displayedValue), language)))}
+         required={required}
+         onChange={handleInputChange}
+         onFocus={() => {

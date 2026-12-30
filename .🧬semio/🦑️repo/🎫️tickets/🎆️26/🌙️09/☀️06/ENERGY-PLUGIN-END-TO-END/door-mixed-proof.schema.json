@@ -1,0 +1,139 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "cases"
+  ],
+  "properties": {
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/case"
+      }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "host",
+        "vertices",
+        "areaM2",
+        "heightM",
+        "sillHeightM"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "window",
+            "door"
+          ]
+        },
+        "id": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "host": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "vertices": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "areaM2": {
+          "type": "number"
+        },
+        "heightM": {
+          "type": "number"
+        },
+        "sillHeightM": {
+          "type": "number"
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "host",
+        "rows"
+      ],
+      "properties": {
+        "host": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/row"
+          }
+        },
+        "pairs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "partner"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "partner": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "original",
+        "candidate",
+        "accept"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "original": {
+          "$ref": "#/$defs/scene"
+        },
+        "candidate": {
+          "$ref": "#/$defs/scene"
+        },
+        "accept": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

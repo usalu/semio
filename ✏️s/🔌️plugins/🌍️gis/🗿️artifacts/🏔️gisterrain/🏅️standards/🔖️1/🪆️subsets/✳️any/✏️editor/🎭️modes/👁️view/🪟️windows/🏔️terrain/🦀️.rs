@@ -78,7 +78,7 @@ pub fn render(document: &GisTerrainSnapshot, cfg: config::GisTerrainWindowConfig
     scene.domain_id = Some("features".into());
     scene.domain_granularity_id = Some("pin".into());
     scene.terrain_json = Some(terrain_json);
-    let utility = view.active_utility_id.as_deref().filter(|id| UTILITIES.iter().any(|entry| entry.0 == *id)).unwrap_or(UTILITIES[0].0);
+    let utility = view.window_utility(None).filter(|id| UTILITIES.iter().any(|entry| entry.0 == *id)).unwrap_or(UTILITIES[0].0);
     let interaction = match settings.action(utility) {
         Some(brush) => semio_framework_pack_json::json!({
             "activeUtility": utility,

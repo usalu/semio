@@ -29,7 +29,7 @@ pub(crate) fn project(input: &SceneInput, layout: &Layout, handles: &Index, out:
         let (binding, centre) = (spec.binding.clone(), v3(at.x + size / 2.0, at.y + size / 2.0, at.z + size));
         let text = if ratio.is_finite() { format!("{ratio:.2}") } else { "\u{221e}".to_owned() };
         out.push(spec, &[at.clone(), centre.clone()]);
-        out.annotate(Annotation::Label { id: format!("{}:ratio", j.id), anchor: centre.clone(), text: loc(&format!("ΣM_Rc / (1.3 ΣM_Rb) = {text}"), &format!("ΣM_Rc / (1,3 ΣM_Rb) = {text}")), tone: tone_of(&binding) }, &centre);
+        out.annotate(Annotation::Label { id: format!("{}:ratio", j.id), anchor: centre.clone(), text: loc(&format!("ΣM_Rc / (1.3 ΣM_Rb) = {text}"), &format!("ΣM_Rc / (1,3 ΣM_Rb) = {}", super::norm::german_number(&text))), tone: tone_of(&binding) }, &centre);
         if let Some(clause) = binding.as_ref().and_then(|x| clause_of(input.report, &x.check_id)) {
             out.annotate(Annotation::Clause { id: format!("{}:clause", j.id), anchor: entity_ref(EntityKind::Solid, &j.id, &path), clause }, &centre);
         }

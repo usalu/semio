@@ -1,0 +1,21 @@
+# Tender retained JSON schema feasibility
+
+The actual `semio-tendering` types are a suitable ownership seam for the framework's retained canonical JSON tree and controlled retirement. This requires an explicitly selected native feature, schema-matching derive attributes, parity tests and a separate validation contract. Bare derives do not preserve the current JSON schema.
+
+## Dependency and lock impact
+
+The tendering Rust manifest is its own workspace. GAEB, ONORM and SIA are separate standalone workspaces depending on it; Hub has another workspace and lock. **Follow-up correction:** after the retained-json feature was added, all three downstream standalone workspaces passed offline locked metadata for `aarch64-apple-darwin` without changes to their lockfiles. Their default normal dependency trees use the serde-only Tender dependency, without framework packages. The earlier conclusion that these downstream locks necessarily expand was incorrect; Tender's own workspace and a consumer that enables its feature have different resolution needs. Unfiltered offline SIA metadata could not complete because its already-pinned `arbitrary v1.5.0` was absent from the warm Cargo home; target-filtered SIA metadata and its default dependency tree both passed. No lockfiles were modified in this follow-up.
+
+## Schema parity
+
+The framework canonical derive reads `#[value(...)]`, not `#[serde(...)]`, and requires `#[canonical_json(owner = ...)]`. All four real types need native-feature-gated canonical and retirement derives and the canonical owner. The two enums additionally need the equivalent of `#[value(rename_all = "lowercase")]`. Tender's `commercial` and `unpriced` fields and Item's `tax`, `provisional`, `group` and `variant` need corresponding gated `skip_serializing_if` predicates. Without these, enum values change case and absent fields are emitted instead of omitted. Verify that every predicate compiles against the derive's reference calling convention.
+
+The tree implementation represents f64 values directly and follows declared struct field order; the JSON float writer is independent of serde_json. Therefore exact byte parity, including floating-point spelling and string escaping, is not established by inspection. Use language-neutral fixtures and compare both the actual retained output and `Tender::encode` against serde_json for valid ordinary and edge numbers (including negative zero, exponent boundaries and subnormal values), Unicode/control characters, both enum families and every omission/presence case. Include meaningful multi-turn, cancellation and original-return tests with real grants.
+
+`Tender::encode` calls domain validation first. Derives and `ArtifactCanonicalJsonTreeWireCursor` do not automatically run this validation; non-finite floating values in the framework writer become JSON null. Deserialization's custom `present`, `commercial_warnings` and `invitation_flag` checks are likewise separate from encoding. Production callers must establish the same validated-state invariant or execute an appropriately bounded validation phase, and preserve the existing serde-only decode behavior.
+
+## Retained route and verification
+
+`ArtifactCanonicalJsonTreeWireCursor<T>` accepts an owned `T: ArtifactCanonicalJsonTree + RetireOwned`, performs admitted original-source handling, measurement, allocation, encoding, and close across `advance` calls, and exposes demand, cancellation/close, and original-return APIs. The synchronous bounded encoder is not a substitute for this resumable path. Ownership must be transferred and returned or closed under its existing contract.
+
+The ticket's existing `🗑️generated/native-types/hub` warm build contains actual framework value and pack-json rlibs and serde artifacts. After the native feature is implemented, a small isolated test can compile the actual Tender source and its tests against a mutually compatible set of those artifacts and the actual proc macro, using the existing warm rustc harness or Cargo's own recorded fingerprints; do not mix independently selected rlib hashes. Run locked metadata for all affected workspaces and the actual feature-enabled tests when resources permit. Artifact presence alone does not establish compatible fingerprints, successful derives, output parity or browser integration. No build was run in this audit.

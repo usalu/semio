@@ -3,7 +3,7 @@
 use crate::change_dust_explosion_design_pressure::ChangeDustExplosionDesignPressure;
 use semio_s_artifact_norm_en1991_model::En1991Snapshot;
 
-pub fn inverse<Op>(payload: &ChangeDustExplosionDesignPressure, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<crate::change_dust_explosion_design_pressure::ChangeDustExplosionDesignPressure> {
+pub fn inverse<Op>(payload: &ChangeDustExplosionDesignPressure, base: &En1991Snapshot) -> Result<Vec<Op>, semio_framework_value::ValueError> where Op: From<ChangeDustExplosionDesignPressure> {
     Ok(previous(payload, base).map(|restore| vec![Op::from(restore)]).unwrap_or_default())
 }
 

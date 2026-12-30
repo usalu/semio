@@ -1,0 +1,3 @@
+# glTF meshopt fallback audit
+
+Held capture `92d414082fd1` lacks the helper called by scene validation; live `io/🦀️.rs` now defines it at the called public module path. It admits a nonempty optional core view only when the declared and resolved ranges both contain it, and the reader and oversized-data validator share the helper. Existing `meshopt-fallback.json` tests cover optional and required compression, missing or short bytes, and oversized fallback; the codec has an independent reference comparison, and import/export tests cover required placeholders. No duplicate build was run. A new capture must verify compilation.

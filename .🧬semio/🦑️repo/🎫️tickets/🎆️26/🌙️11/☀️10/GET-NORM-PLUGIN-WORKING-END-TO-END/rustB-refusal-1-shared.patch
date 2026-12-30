@@ -1,0 +1,254 @@
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/⚖️law/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/⚖️law/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/⚖️law/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/⚖️law/🦀️.rs	2026-12-23 17:18:06
+@@ -0,0 +1,45 @@
++//! ⚖️ Whatever single input a design case lacks or gets wrong, its refusal reads in both languages and names an input to correct.
++
++use crate::design_case::{self, CaseCatalogue};
++use crate::{AnnexChoice, CheckStatus};
++
++/// ⚖️ Perturbs every declared input of every entry of `C` and judges each refused row; a named input the entry does not declare trips the assertion in [`super::Refusal::copy`].
++pub fn assert_refusals_are_bilingual_and_name_an_input<C: CaseCatalogue>() {
++    for entry in C::entries() {
++        let declared = design_case::declared::<C>(&entry);
++        let mut confirmed = design_case::seed::<C>(&entry, "refusal");
++        for row in declared.iter().filter(|row| row.choices.iter().any(|choice| choice.value == "verified")) {
++            confirmed.values = confirmed.values.with_text(row.key, "verified");
++        }
++        let mut cases = vec![design_case::seed::<C>(&entry, "refusal"), confirmed.clone()];
++        for row in &declared {
++            let mut without = confirmed.clone();
++            without.values.numbers.remove(row.key);
++            without.values.texts.remove(row.key);
++            cases.push(without);
++            if row.is_number() {
++                for value in [Some(0.0), row.range.map(|range| range.0), row.range.map(|range| range.1)].into_iter().flatten() {
++                    let mut changed = confirmed.clone();
++                    changed.values = changed.values.with_number(row.key, value);
++                    cases.push(changed);
++                }
++            } else {
++                for value in row.choices.iter().map(|choice| choice.value).chain(["no-such-option"]) {
++                    let mut changed = confirmed.clone();
++                    changed.values = changed.values.with_text(row.key, value);
++                    cases.push(changed);
++                }
++            }
++        }
++        for case in &cases {
++            let refused: Vec<_> = design_case::evaluate_case::<C>(case, AnnexChoice::De).into_iter().filter(|check| check.status == CheckStatus::UnverifiedBasis && check.id.contains(".input.") && !check.id.starts_with("case.")).collect();
++            for check in &refused {
++                assert_ne!(check.explanation.en, check.explanation.de, "{}: {:?}", entry.id, check.explanation);
++                assert!(!check.explanation.de.contains("{label}"), "{}: {:?}", entry.id, check.explanation);
++                assert!(!check.remedies.is_empty(), "{}: no input is named by {:?}", entry.id, check.explanation);
++            }
++            let leaks = crate::german_check_leaks(&refused);
++            assert!(leaks.is_empty(), "{}: {leaks:?}", entry.id);
++        }
++    }
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🦀️.rs	2026-12-23 17:18:06
+@@ -0,0 +1,121 @@
++//! 🙅️ The typed refusal of an evaluator: why a case gives no result, in both languages, and which inputs are concerned.
++
++use std::ops::{Bound, RangeBounds};
++
++use crate::design_case::{self, CaseCatalogue, InputSpec};
++use crate::{CheckBuilder, CheckResult, CheckStatus, LocalizedCopy, Remedy, UnitId};
++use semio_ui_locale::Locale;
++
++/// 🙅️ Why an evaluator gives no result: a stable `code`, the keys of the inputs concerned and the sentence in English and German. In a sentence `{label}` stands for the labels of [`Refusal::fields`], `{offers}` for the choices of the first one and `{unit}` for its unit, all taken from the input vocabulary.
++#[derive(Clone, Debug, PartialEq, Eq)]
++pub struct Refusal {
++    pub code: &'static str,
++    pub fields: Vec<String>,
++    pub en: String,
++    pub de: String,
++    pub not_applicable: bool,
++}
++
++impl Refusal {
++    /// 🆕️ An input to complete or correct, in words of its own: the case stays open.
++    pub fn new(code: &'static str, fields: &[&str], en: impl Into<String>, de: impl Into<String>) -> Self {
++        Self { code, fields: fields.iter().map(|field| field.to_string()).collect(), en: en.into(), de: de.into(), not_applicable: false }
++    }
++
++    /// ➖️ A check the entered situation or the National Annex does not ask for.
++    pub fn not_applicable(code: &'static str, fields: &[&str], en: impl Into<String>, de: impl Into<String>) -> Self {
++        Self { not_applicable: true, ..Self::new(code, fields, en, de) }
++    }
++
++    /// 🕳️ An input that is not entered.
++    pub fn missing(key: &str) -> Self {
++        Self::new("input.missing", &[key], "The input “{label}” is missing", "Die Eingabe „{label}“ fehlt")
++    }
++
++    /// 🕳️ Inputs of which at least one has to be entered.
++    pub fn missing_any(keys: &[&str]) -> Self {
++        Self::new("input.missing-any", keys, "Enter at least one of these: {label}", "Mindestens eine dieser Eingaben angeben: {label}")
++    }
++
++    /// 📏️ A number outside `range`, whose limits the caller takes from the value that decides: `1.0..=4.0`, `..=limit`, `(Bound::Excluded(0.0), Bound::Unbounded)`.
++    pub fn out_of_range(key: &str, range: impl RangeBounds<f64>) -> Self {
++        let clause = |words: [&str; 4], and: &str, decimal: &str| {
++            let part = |bound: Bound<&f64>, inclusive: &str, exclusive: &str| {
++                let (word, value) = match bound {
++                    Bound::Included(value) => (inclusive, value),
++                    Bound::Excluded(value) => (exclusive, value),
++                    Bound::Unbounded => return None,
++                };
++                Some(format!("{word} {}{{unit}}", value.to_string().replace('.', decimal)))
++            };
++            [part(range.start_bound(), words[0], words[1]), part(range.end_bound(), words[2], words[3])].into_iter().flatten().collect::<Vec<_>>().join(and)
++        };
++        let en = clause(["at least", "greater than", "at most", "less than"], " and ", ".");
++        let de = clause(["mindestens", "größer als", "höchstens", "kleiner als"], " und ", ",");
++        Self::new("input.out-of-range", &[key], format!("“{{label}}” must be {en}"), format!("„{{label}}“ muss {de} sein"))
++    }
++
++    /// ❓️ A value that is not one of the offered ones.
++    pub fn not_offered(key: &str, value: impl std::fmt::Display) -> Self {
++        Self::new("input.not-offered", &[key], format!("“{value}” is not offered for “{{label}}”{{offers}}"), format!("„{value}“ wird für „{{label}}“ nicht angeboten{{offers}}"))
++    }
++
++    /// ⚖️ Inputs that are each valid but do not fit together.
++    pub fn inconsistent(keys: &[&str]) -> Self {
++        Self::new("input.inconsistent", keys, "These inputs do not fit together: {label}", "Diese Eingaben passen nicht zusammen: {label}")
++    }
++
++    fn sentence(&self, declared: &[&'static InputSpec], locale: Locale) -> String {
++        let row = |field: &str| declared.iter().find(|row| names(row, field));
++        let first = self.fields.first().and_then(|field| row(field));
++        let (text, offered) = match locale {
++            Locale::En => (&self.en, "the choices are"),
++            Locale::De => (&self.de, "zur Wahl stehen"),
++        };
++        let labels = self.fields.iter().map(|field| row(field).map_or(field.as_str(), |row| row.label(&locale))).collect::<Vec<_>>().join(", ");
++        let choices: Vec<_> = first.map(|row| row.choices.iter().map(|choice| if matches!(locale, Locale::En) { choice.en } else { choice.de }).collect()).unwrap_or_default();
++        let offers = if choices.is_empty() { String::new() } else { format!("; {offered} {}", choices.join(", ")) };
++        let unit = first.filter(|row| row.unit != UnitId::One).map(|row| format!(" {}", row.unit.symbol())).unwrap_or_default();
++        text.replace("{label}", &labels).replace("{offers}", &offers).replace("{unit}", &unit).trim_end_matches('.').to_string()
++    }
++
++    /// 🗣️ The reason as a check explanation `"<entry>: <sentence>."` in both languages, with the labels the entry declares.
++    pub fn copy<C: CaseCatalogue>(&self, entry_id: &str) -> LocalizedCopy {
++        let declared = design_case::entry::<C>(entry_id).map(|entry| design_case::declared::<C>(&entry)).unwrap_or_default();
++        debug_assert!(self.fields.iter().all(|field| declared.iter().any(|row| names(row, field))), "{entry_id} refuses with an input it does not declare: {:?}", self.fields);
++        LocalizedCopy::new(format!("{entry_id}: {}.", self.sentence(&declared, Locale::En)), format!("{entry_id}: {}.", self.sentence(&declared, Locale::De)))
++    }
++
++    /// 🕳️ The row of a design case that its entry refuses to evaluate: not applicable, or open with one advisory remedy on every declared input of [`Refusal::fields`]. `case_id` is `None` when the values come from another entity than a design case.
++    pub fn row<C: CaseCatalogue>(&self, check: CheckBuilder, entry_id: &str, case_id: Option<&str>) -> CheckResult {
++        if self.not_applicable {
++            return check.not_applicable(self.copy::<C>(entry_id)).build();
++        }
++        let open = check.evidence_only(CheckStatus::UnverifiedBasis).explanation(self.copy::<C>(entry_id));
++        let Some((entry, case_id)) = design_case::entry::<C>(entry_id).zip(case_id) else { return open.build() };
++        design_case::declared::<C>(&entry)
++            .into_iter()
++            .filter(|row| self.fields.iter().any(|field| names(row, field)))
++            .fold(open, |open, row| open.remedy(Remedy::advisory(design_case::input_target(case_id, row), LocalizedCopy::new(format!("Complete or correct the input {}.", row.en), format!("Die Eingabe {} ergänzen oder berichtigen.", row.de)))))
++            .build()
++    }
++}
++
++fn names(row: &InputSpec, field: &str) -> bool {
++    row.key == field || row.element_index(field).is_some()
++}
++
++impl std::fmt::Display for Refusal {
++    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        write!(formatter, "{} {:?}: {}", self.code, self.fields, self.en)
++    }
++}
++
++/// ⚖️ The law every catalogue's refusals hold.
++#[cfg(any(test, feature = "test-support", feature = "compliance-testing"))]
++#[path = "⚖️law/🦀️.rs"]
++pub mod law;
++
++#[cfg(test)]
++#[path = "🧪️tests/🦀️.rs"]
++mod tests;
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🧪️tests/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🧪️tests/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🧪️tests/🦀️.rs	1970-01-01 01:00:00
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🙅️refusal/🧪️tests/🦀️.rs	2026-12-23 17:18:06
+@@ -0,0 +1,62 @@
++use super::*;
++use crate::design_case::{CaseEntry, DesignCase, InputChoice};
++
++struct Toy;
++
++impl CaseCatalogue for Toy {
++    fn entries() -> Vec<CaseEntry> {
++        vec![CaseEntry { id: "T-01", part: "EN TOY-1", clause: "1", en: "Twist", de: "Verwindung", inputs: &["twist", "basis"], geometry: None }]
++    }
++
++    fn vocabulary() -> &'static [InputSpec] {
++        static ROWS: [InputSpec; 2] = [InputSpec::number("twist", "Twist", "Verwindung", UnitId::Metre), InputSpec::choice("basis", "Basis", "Grundlage", &[InputChoice::new("tested", "tested", "geprüft")])];
++        &ROWS
++    }
++
++    fn evaluate(_: &CaseEntry, _: crate::AnnexChoice, _: &DesignCase) -> Vec<CheckResult> {
++        Vec::new()
++    }
++}
++
++fn row(refusal: Refusal) -> CheckResult {
++    let subject = crate::SubjectRef::new("c1", "cases[id=c1]", LocalizedCopy::new("c1", "c1"));
++    let check = CheckResult::assess("toy.t-01.input.c1", "EN TOY-1", crate::ClauseId::new("EN TOY-1", "§1", "1"), subject, LocalizedCopy::new("Twist", "Verwindung"));
++    refusal.row::<Toy>(check, "T-01", Some("c1"))
++}
++
++fn german(refusal: Refusal) -> String {
++    row(refusal).explanation.de
++}
++
++#[test]
++fn a_refused_row_reads_in_both_languages_and_targets_the_named_input() {
++    let check = row(Refusal::missing("twist"));
++    assert_eq!(check.status, CheckStatus::UnverifiedBasis);
++    assert_eq!((check.explanation.en.as_str(), check.explanation.de.as_str()), ("T-01: The input “Twist” is missing.", "T-01: Die Eingabe „Verwindung“ fehlt."));
++    assert_eq!(check.remedies.iter().map(|remedy| remedy.target.path.as_str()).collect::<Vec<_>>(), ["cases[id=c1].numbers[id=twist].value"]);
++}
++
++#[test]
++fn labels_limits_units_and_choices_come_from_the_vocabulary_and_the_caller() {
++    assert_eq!(german(Refusal::out_of_range("twist", 0.5..=2.0)), "T-01: „Verwindung“ muss mindestens 0,5 m und höchstens 2 m sein.");
++    assert_eq!(german(Refusal::not_offered("basis", "guessed")), "T-01: „guessed“ wird für „Grundlage“ nicht angeboten; zur Wahl stehen geprüft.");
++    assert_eq!(german(Refusal::inconsistent(&["twist", "basis"])), "T-01: Diese Eingaben passen nicht zusammen: Verwindung, Grundlage.");
++}
++
++#[test]
++fn a_check_that_is_not_asked_for_is_not_applicable() {
++    let check = row(Refusal::not_applicable("situation.uniform-ground", &["twist"], "not needed", "nicht nötig"));
++    assert_eq!(check.status, CheckStatus::NotApplicable);
++    assert!(check.remedies.is_empty());
++}
++
++#[test]
++#[should_panic(expected = "does not declare")]
++fn a_field_outside_the_entry_is_a_fault() {
++    row(Refusal::missing("torque"));
++}
++
++#[test]
++fn the_string_reason_table_is_gone() {
++    assert!(!std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../🗣️reasons")).exists(), "a norm still refuses with a String: convert it, then delete the table");
++}
+diff -ruN a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs
+--- a/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs	2026-12-23 17:18:06
++++ b/✏️s/🔌️plugins/📕️norm/⚖️compliance/🦀️.rs	2026-12-23 17:18:06
+@@ -44,6 +44,10 @@
+ 
+ pub use semio_s_plugin_norm_design_case::{design_case, spec_trace};
+ 
++#[path = "🙅️refusal/🦀️.rs"]
++pub mod refusal;
++pub use refusal::Refusal;
++
+ #[path = "🗣️reasons/🦀️.rs"]
+ pub mod reasons;
+ pub use reasons::{explain_reason, german_check_leaks, german_leaks, looks_english, reason_copy, refused, Reason, ReasonRule, RULES as REASON_RULES, UNMAPPED_REASON};

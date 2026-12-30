@@ -17,7 +17,9 @@ pub struct RetainedCausalBatchReceiver {
  last_work:u64,
 }
 impl RetainedCausalBatchReceiver {
- pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{Ok(Self{cursor:RetainedCausalCursor::new(source)?,recipient:Default::default(),field:None,decoder:None,text:None,payload:None,scalar:None,end:false,cancelled:false,last_work:0})}
+ pub fn new<S:RetainedWireByteSource+?Sized>(source:&S)->Result<Self,ValueError>{Self::with_limits(source,Default::default())}
+ /// 📏️ Captures the configured local batch policy for the lifetime of this receiver.
+ pub fn with_limits<S:RetainedWireByteSource+?Sized>(source:&S,limits:super::super::DocumentBackboneBatchLimitsV1)->Result<Self,ValueError>{Ok(Self{cursor:RetainedCausalCursor::with_limits(source,limits)?,recipient:Default::default(),field:None,decoder:None,text:None,payload:None,scalar:None,end:false,cancelled:false,last_work:0})}
  pub fn last_turn_work(&self)->u64{self.last_work}
  /// ⏱️ Quotes the bounded work required before attempting the current retained field action.
  pub fn next_turn_work(&self)->u64{if self.text.is_some(){self.field.map_or(1,RetainedCausalEnvelopeRecipient::text_work)}else{1}}

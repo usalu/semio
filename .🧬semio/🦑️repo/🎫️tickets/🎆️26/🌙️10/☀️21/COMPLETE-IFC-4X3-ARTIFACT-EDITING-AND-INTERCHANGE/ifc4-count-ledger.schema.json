@@ -1,0 +1,26 @@
+{
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "before",
+      "after",
+      "unchanged"
+    ],
+    "properties": {
+      "before": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "after": {
+        "type": "string",
+        "maxLength": 128
+      },
+      "unchanged": {
+        "type": "boolean"
+      }
+    }
+  }
+}

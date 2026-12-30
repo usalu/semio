@@ -38,7 +38,7 @@
                 "id": "eps",
                 "patch": {
                   "materialId": null,
-                  "thicknessM": 0.2,
+                  "thicknessM": 0.005,
                   "lambda": null,
                   "mu": null,
                   "density": null,

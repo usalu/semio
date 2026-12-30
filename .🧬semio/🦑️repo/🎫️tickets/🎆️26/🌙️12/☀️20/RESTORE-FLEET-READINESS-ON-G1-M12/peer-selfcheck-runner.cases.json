@@ -1,0 +1,1 @@
+[{"name":"success","mode":"success","status":"accepted"},{"name":"nonzero with valid output","mode":"nonzero","status":"refused"},{"name":"multiline","mode":"multiline","status":"refused"},{"name":"oversize output","mode":"oversize","status":"oversize"},{"name":"open descendant pipe","mode":"held-pipe","status":"timeout"}]

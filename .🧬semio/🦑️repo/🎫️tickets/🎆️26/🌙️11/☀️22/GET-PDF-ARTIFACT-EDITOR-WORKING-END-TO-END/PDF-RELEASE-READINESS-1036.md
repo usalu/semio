@@ -1,0 +1,9 @@
+# PDF release readiness at 10:36 UTC on December 28
+
+The runnable proof was published at pdf.semio-tech.com from the Rel5 staging folder and verified before the December 27 deadline. Its Pages checkout has the earlier verified proof. A newer production candidate is still pending.
+
+Rel44 ended before compilation after a terminal 1,792 MiB admission refusal at 765 MiB reachable. Rel45 is active with its own capture, site path and static browser watcher. Its first 512 MiB command bootstrap was still queued in the 10:35 check. The exact native page check was also active with no compiler start. Capacity improved briefly to 1,251 MiB spare, then the 10:35:51 measurement reported 935 MiB spare and 2,838 MiB reachable. No fresh capture or Pages seal appeared. The installed Pages folder has not been restaged.
+
+Focused evidence since Rel44 ended covers Compare report redelivery, selected tree row semantics, word alignment scratch and token owner storage, released crop cancellation, and WGPU picked-file routing. Resource checks and product validation are listed in PDF-REL44-CAPACITY-RETRY-1014.md, PDF-COMPARE-REDELIVERY-1014.md, PDF-COMPARE-ROW-SELECTION-1019.md, PDF-COMPARE-WORD-MEMORY-1023.md, PDF-COMPARE-WORD-OBJECTS-1025.md, PDF-WGPU-PICKER-OWNERSHIP-1033.md and PDF-RELEASED-CROP-ESCAPE-1035.md. These do not replace exact native and fresh browser results.
+
+Supplemental fresh-seal journeys are prepared for Compare's committed source fence, keyboard row selection and canvas focus, picked PDF Replace, and strict PNG behavior. The final crop Escape browser acceptance is being prepared. Large picked PDF input still needs guest custody with paid transfer and the pending Compare request needs a full mounted publication-order fence. Those remain feature gaps even after a new successful build.

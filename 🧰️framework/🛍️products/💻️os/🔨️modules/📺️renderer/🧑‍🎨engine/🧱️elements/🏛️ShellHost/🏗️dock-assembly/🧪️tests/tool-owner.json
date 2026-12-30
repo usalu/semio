@@ -1,0 +1,51 @@
+[
+  {
+    "owner": 0,
+    "active": null,
+    "selected": "brush",
+    "outcome": "activate",
+    "tool": "brush"
+  },
+  {
+    "owner": 1,
+    "active": null,
+    "selected": "brush",
+    "outcome": "select",
+    "tool": null
+  },
+  {
+    "owner": 1,
+    "active": null,
+    "selected": null,
+    "outcome": "idle",
+    "tool": null
+  },
+  {
+    "owner": 1,
+    "active": null,
+    "selected": "brush",
+    "outcome": "activate",
+    "tool": "brush"
+  },
+  {
+    "owner": 2,
+    "active": "fill",
+    "selected": "brush",
+    "outcome": "select",
+    "tool": "fill"
+  },
+  {
+    "owner": 2,
+    "active": "fill",
+    "selected": "fill",
+    "outcome": "idle",
+    "tool": null
+  },
+  {
+    "owner": 2,
+    "active": "fill",
+    "selected": null,
+    "outcome": "activate",
+    "tool": null
+  }
+]

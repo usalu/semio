@@ -122,8 +122,8 @@ pub fn owner_of<'a>(d: &'a model::En1991Snapshot, id: &str) -> Option<Owner<'a>>
         "thermal" => return Some(Owner::Thermal),
         _ => {}
     }
-    if let Some(letter) = base.strip_prefix("wind-zone-") {
-        return Some(d.wind_faces.iter().find(|f| f.zone.eq_ignore_ascii_case(letter)).map_or(Owner::Building, Owner::Face));
+    if base.starts_with("wind-zone-") {
+        return Some(Owner::Building);
     }
     d.floors.iter().find(|e| e.id == base).map(Owner::Floor)
         .or_else(|| d.self_weight_elements.iter().find(|e| e.id == base).map(Owner::SelfWeight))
@@ -162,7 +162,7 @@ pub fn owner_of<'a>(d: &'a model::En1991Snapshot, id: &str) -> Option<Owner<'a>>
 
 /// 🧭️ The registry row owning an entity id, searching every collection of the document.
 pub fn entity_kind_of(document: &model::En1991Snapshot, id: &str) -> Option<&'static EntityKindSpec> {
-    if document.cases.iter().any(|c| c.id == base_id(id) && declared(c)) {
+    if document.cases.iter().any(|c| c.id == base_id(id)) {
         return ENTITY_KINDS.iter().find(|k| k.collection == "cases");
     }
     let placed = document.placements.iter().any(|p| p.id == base_id(id));
@@ -239,7 +239,7 @@ const SCALARS: &[(&str, &[&str])] = &[
     (global::BRIDGE, &["structurekind", "bridgespan", "bridgelanewidth", "bridgetandemx"]),
     (global::BRIDGE_DECK, &["bridgecurveradius", "bridgeloadgroup", "assumedraillm71", "assumedraillm71udl", "assumedrailsw0", "assumedrailsw2"]),
     (global::THERMAL, &["tmax", "tmin", "t0", "thermalelementtype", "thermalbridgetype", "deltatm"]),
-    (global::FIRE, &["firemode", "firecurve", "fireduration", "firecompartmentarea", "firecompartmentheight", "fireopeningfactor", "firethermalinertia", "fireoccupancy", "fireloadbasis", "fireloaddensityqf"]),
+    (global::FIRE, &["firemode", "firecurve", "fireduration", "firecompartmentarea", "firecompartmentheight", "fireopeningfactor", "firethermalinertia", "fireoccupancy", "fireenclosingarea", "fireloadbasis", "fireloaddensityqf"]),
     (global::CRANE, &["craneclaimed", "craneclass", "hoistclass", "hoistingspeed", "cranex", "cranerunwaylength", "cranewheelbase"]),
     (global::SILO, &["siloclaimed", "silokind", "silobulkdensity", "siloheight", "silohydraulicradius", "silomu", "silok", "silodiameter", "siloeccentricity", "silohopperangledeg"]),
     (
@@ -282,6 +282,20 @@ pub fn scalar_owner(field: &str) -> Option<&'static str> {
 /// 🔇️ Row fields that only point at another entity without either projection reading it: a roof surface names its wind face.
 pub fn inert_reference(collection: &str, field: &str) -> bool {
     (normal(collection).as_str(), normal(field).as_str()) == ("roofsurfaces", "face")
+}
+
+/// 🏷️ What a title calls the entity `id` in English and German: a structure of the document by its name, a row by its kind and the id the user gave it.
+pub fn entity_name(document: &model::En1991Snapshot, id: &str) -> (String, String) {
+    const STRUCTURES: [(&str, &str, &str); 6] = [
+        (global::BRIDGE, "Bridge", "Brücke"),
+        (global::BUILDING, "Building", "Gebäude"),
+        (global::CRANE, "Crane", "Kran"),
+        (global::SILO, "Silo", "Silo"),
+        (global::FIRE, "Fire", "Brand"),
+        (global::THERMAL, "Thermal actions", "Temperatureinwirkungen"),
+    ];
+    let structure = STRUCTURES.iter().find(|(name, _, _)| *name == id).map(|(_, en, de)| ((*en).to_owned(), (*de).to_owned()));
+    structure.unwrap_or_else(|| entity_kind_of(document, id).map_or_else(|| (id.to_owned(), id.to_owned()), |kind| (format!("{} {id}", kind.label_en), format!("{} {id}", kind.label_de))))
 }
 
 /// 🧭️ The scene entity that reads a check row without a subject row: the aggregate drawn from that check family, else the `report` sink.
@@ -328,7 +342,7 @@ pub const OUTCOME_FAMILIES: &[&str] = &[
     "en1991.3.crane-horizontal", "en1991.3.crane-position", "en1991.3.crane-runway", "en1991.3.crane-vertical", "en1991.3.hoist-test-static", "en1991.3.hoist-test-dynamic",
     "en1991.4.silo-class", "en1991.4.silo-discharge", "en1991.4.silo-discharge-friction", "en1991.4.silo-eccentricity", "en1991.4.silo-hopper", "en1991.4.silo-hydraulic-radius", "en1991.4.silo-patch", "en1991.4.silo-wall-friction",
     "en1991.2.derail-length", "en1991.2.derail-offset", "en1991.2.rail-group-udl", "en1991.2.rail-group-longitudinal", "en1991.2.rail-group-lateral", "en1991.2.rail-group-combination", "en1991.2.footbridge-service", "en1991.4.dust-pressure",
-    "en1991.input", "en1991.integrity",
+    "en1991.input", "en1991.integrity", "case",
 ];
 
 pub use semio_s_artifact_norm_en1991_checks::DOCUMENT_CHECKS;

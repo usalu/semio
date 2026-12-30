@@ -168,6 +168,7 @@ fn readonly_windows_render_the_same_picked_owner_without_edit_actions() {
 
 #[test]
 fn shortcut_help_pages_the_complete_neutral_table_without_exceeding_fixed_lists() {
+    let _arena = semio_plugin::artifact_app_laws::FixtureUiArena::admit();
     let law: serde_json::Value = serde_json::from_str(include_str!("../../🧪️tests/🧫️fixtures/shortcut-help/🔣️.json")).expect("shortcut help law");
     let scopes = law["scopes"].as_array().expect("scopes");
     let total = scopes.iter().map(|scope| scope["rows"].as_u64().expect("row count") as u32).sum::<u32>();

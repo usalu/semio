@@ -12,7 +12,7 @@ import { parseMapLayerIds, parseMapLonLat, type MapClassLegend, type MapClassRow
 import type { MapCore2 } from "../🎞️map-render-effects/🟦️.ts";
 import { useMapScreenView } from "../🎥️screen-view/🟦️.ts";
 import { MapOverlayColumn, MapActionBar, type MapAction } from "../🎛️map-actions/🟦️.tsx";
-import { isCoarseMapPointer, MAP_CHIP_CONTRAST_CLASS, MAP_LINE_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
+import { isCoarseMapPointer, MAP_CHIP_CONTRAST_CLASS, mapChipScrollV1, MAP_LINE_CONTRAST_CLASS } from "../🫵️map-input/🟦️.ts";
 
 type MapKey = Pick<KeyboardEvent, "key" | "altKey" | "ctrlKey" | "metaKey" | "preventDefault" | "stopPropagation">;
 
@@ -471,7 +471,7 @@ function MapLayerPanel({ legend, classes, language, reorderable, onMove, length,
   };
   if (!legend.length && length === null) return null;
   return (
-    <SharedBorderRow overlay="menu" orientation="vertical" data-map-overlays="" className={`pointer-events-auto min-h-0 max-h-[40%] max-w-full overflow-y-auto overscroll-contain text-xs [overflow-wrap:anywhere] ${MAP_CHIP_CONTRAST_CLASS}`}>
+    <SharedBorderRow overlay="menu" orientation="vertical" scrollable={mapChipScrollV1({ "data-map-overlays": "" }, "max-h-[40%]")} className="text-xs">
       {length !== null ? (
         <SharedBorderRow framed={false} wrap data-shared-border-cell="" data-map-measure="" className="shrink-0">
           <span data-shared-border-cell="" className="max-w-full px-single py-1">{length}</span>

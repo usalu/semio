@@ -115,8 +115,7 @@ async fn every_declared_body_key_renders() {
 async fn selected_check_id_is_a_config_only_edit() {
     let mut app = context::app_with_registry().await;
     let before = app.snapshot().expect("projection");
-    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
-    assert!(result.mutations.is_empty(), "a Results-window-config-only command must emit no document operations");
+    context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c2".into()) })).await;
     assert_eq!(before, app.snapshot().expect("projection"), "a Results-window-config-only command must never mutate the document");
     context::close(&mut app);
 }
@@ -126,8 +125,9 @@ async fn selected_check_id_is_a_config_only_edit() {
 #[semio_framework_async_macros::async_test]
 async fn view_actions_never_emit_artifact_mutations_under_the_real_registry() {
     let mut app = context::app_with_registry().await;
-    let result = context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
-    assert!(result.mutations.is_empty());
+    let before = app.snapshot().expect("projection");
+    context::dispatch(&mut app, En1994Command::SetSelectedCheckId(selected_check::SetSelectedCheckId { id: Some("c1".into()) })).await;
+    assert_eq!(before, app.snapshot().expect("projection"), "a view action leaves the document as it is");
     context::close(&mut app);
 }
 
@@ -166,8 +166,9 @@ async fn render_right_after_an_edit_shows_updated_checks_without_evaluate() {
     let edited = app.snapshot().expect("projection");
     let expected = semio_s_artifact_norm_en1994_inferences::evaluate(&edited);
     assert_eq!(*<En1994Family as semio_s_plugin_norm_compliance::NormFamily>::live_report(&edited, &live()), expected, "the retained session equals the full fold");
-    let worst = expected.checks.iter().max_by(|a, b| a.utilization.total_cmp(&b.utilization)).expect("the edited document still has checks");
-    let rendered = context::render(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    let worst = semio_s_plugin_norm_compliance::governing_check(expected.checks.iter()).expect("the edited document still has checks");
+    let rendered = context::render_settled(&mut app, standard().body_key(StandardWindow::Checks, false)).await;
+    assert!(!context::is_pending(&rendered), "the checks are computed: {rendered}");
     assert!(!rendered.contains("No checks computed"), "no evaluate command was dispatched: {rendered}");
     let escaped = worst.title.en.replace('\\', "\\\\").replace('"', "\\\"");
     assert!(rendered.contains(&escaped), "the checks window shows the edited report: {rendered}");

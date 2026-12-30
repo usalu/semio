@@ -1,0 +1,92 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🚦️rustc-gate/🦀️.rs
+@@ -10,7 +10,6 @@
+ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+ 
+ const POLICY: &str = include_str!("🔣️policy.json");
+-const TEXTS: &str = include_str!("📖️texts/🔣️.json");
+ const DIRECTORY_VARIABLE: &str = "SEMIO_RUSTC_GATE_DIR";
+ const SLOTS_VARIABLE: &str = "SEMIO_RUSTC_GATE_SLOTS";
+ const REAL_VARIABLE: &str = "SEMIO_RUSTC_GATE_REAL";
+@@ -27,17 +26,6 @@
+ 
+ fn policy(key: &str) -> u64 { number(POLICY, key) }
+ 
+-/// 🗣️ One message of the text file in English and in German, one line each, `{name}` places filled; the gate has no crate that could choose a voice, and its texts hold neither quotes nor backslashes.
+-pub fn told(key: &str, values: &[(&str, String)]) -> String {
+-    let message = &TEXTS[TEXTS.find(&format!("\"{key}\"")).unwrap_or_else(|| panic!("rustc gate texts lack {key}"))..];
+-    ["en", "de"].map(|language| {
+-        let opening = format!("\"{language}\": \"");
+-        let text = &message[message.find(&opening).unwrap_or_else(|| panic!("rustc gate text {key} lacks {language}")) + opening.len()..];
+-        let text = &text[..text.find('"').unwrap_or(text.len())];
+-        values.iter().fold(text.to_owned(), |filled, (name, value)| filled.replace(&format!("{{{name}}}"), value))
+-    }).join("\n")
+-}
+-
+ /// 🧮️ The machine-wide number of concurrent compilers: the override, else one per `per_slot` hardware threads, never fewer than one.
+ pub fn slot_count(cores: u64, per_slot: u64, forced: Option<u64>) -> u64 { forced.unwrap_or(cores / per_slot.max(1)).max(1) }
+ 
+@@ -269,9 +257,8 @@
+             if reported.elapsed() >= due {
+                 first = false;
+                 reported = Instant::now();
+-                let available = self.available();
+-                let free = available.map_or_else(String::new, |free| free.to_string());
+-                report(told(if available.is_some() { "queued" } else { "queuedMemoryUnknown" }, &[("position", (ahead + 1).to_string()), ("length", tickets.len().max(ahead + 1).to_string()), ("busy", self.busy().to_string()), ("slots", self.slots.to_string()), ("free", free), ("floor", self.floor.to_string()), ("estimate", self.estimate.to_string()), ("seconds", started.elapsed().as_secs().to_string())]));
++                let memory = self.available().map_or("unknown".to_string(), |free| format!("{} MB free of a {} + {} MB need", free, self.floor, self.estimate));
++                report(format!("rustc-gate: queued at position {} of {}, {} of {} compiler slots busy, memory {}, waited {} s", ahead + 1, tickets.len().max(ahead + 1), self.busy(), self.slots, memory, started.elapsed().as_secs()));
+             }
+             std::thread::sleep(Duration::from_millis(poll_milliseconds(polls, policy("pollMinimumMilliseconds"), policy("pollMaximumMilliseconds"))));
+             polls = polls.saturating_add(1);
+@@ -282,36 +269,29 @@
+ fn real_compiler() -> PathBuf { std::env::var_os(REAL_VARIABLE).filter(|path| !path.is_empty()).map_or_else(|| PathBuf::from("rustc"), PathBuf::from) }
+ 
+ fn trace(started: Instant, admission: &Admission) {
+-    if std::env::var_os(TRACE_VARIABLE).is_some_and(|value| value == "1") { eprintln!("{}", told("admitted", &[("slot", admission.index.to_string()), ("microseconds", started.elapsed().as_micros().to_string())])); }
++    if std::env::var_os(TRACE_VARIABLE).is_some_and(|value| value == "1") { eprintln!("rustc-gate: admitted slot {} after {} us", admission.index, started.elapsed().as_micros()); }
+ }
+ 
+-/// 🚫️ The status of a compiler that cannot be started: the shell's number for a missing program, which cargo, the reader of this wrapper, reports like any compiler status.
+-const CANNOT_START_STATUS: u8 = 127;
+-/// 💥️ The status of a compiler that ran but whose status is lost: rustc's own number for a failed compilation.
+-const LOST_COMPILER_STATUS: u8 = 1;
+-
+-fn cannot_start(command: &Command, failure: &std::io::Error) -> String { told("cannotStart", &[("program", command.get_program().to_string_lossy().into_owned()), ("detail", failure.to_string())]) }
+-
+ #[cfg(unix)]
+ fn run(mut command: Command, held: Option<Admission>) -> ExitCode {
+     use std::os::unix::process::CommandExt;
+     if let Some(admission) = &held { platform::handover(&admission.file); }
+     let failure = command.exec();
+-    eprintln!("{}", cannot_start(&command, &failure));
++    eprintln!("rustc-gate: cannot start {}: {failure}", command.get_program().to_string_lossy());
+     drop(held);
+-    ExitCode::from(CANNOT_START_STATUS)
++    ExitCode::from(127)
+ }
+ 
+ #[cfg(not(unix))]
+ fn run(mut command: Command, held: Option<Admission>) -> ExitCode {
+     let mut child = match command.spawn() {
+         Ok(child) => child,
+-        Err(failure) => { eprintln!("{}", cannot_start(&command, &failure)); return ExitCode::from(CANNOT_START_STATUS); }
++        Err(failure) => { eprintln!("rustc-gate: cannot start {}: {failure}", command.get_program().to_string_lossy()); return ExitCode::from(127); }
+     };
+     platform::bind_lifetime(&child);
+     let status = child.wait();
+     drop(held);
+-    match status { Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8), Err(_) => ExitCode::from(LOST_COMPILER_STATUS) }
++    match status { Ok(status) => ExitCode::from(status.code().unwrap_or(1) as u8), Err(_) => ExitCode::from(1) }
+ }
+ 
+ /// 🚀️ Admits the compiler call of this process and runs the real `rustc` with the same arguments.
+@@ -322,7 +302,7 @@
+     if passthrough(&arguments) { return run(command, None); }
+     let started = Instant::now();
+     let Some(pool) = Pool::open() else {
+-        eprintln!("{}", told("poolUnwritable", &[("path", directory().display().to_string())]));
++        eprintln!("rustc-gate: warning: the pool directory {} is not writable; compiling unadmitted", directory().display());
+         return run(command, None);
+     };
+     let admission = pool.admit(&|line| eprintln!("{line}"));

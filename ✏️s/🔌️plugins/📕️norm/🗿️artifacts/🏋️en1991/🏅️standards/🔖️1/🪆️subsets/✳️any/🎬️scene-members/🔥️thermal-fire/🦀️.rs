@@ -35,11 +35,12 @@ pub struct Compartment {
     pub wall: f64,
 }
 
-/// 📐 The compartment of the document: window width from A_v = O·A_t/√h (the entered opening factor, else the geometry value of the square model), wall thickness from b.
+/// 📐 The compartment of the document: window width from A_v = O·A_t/√h (the entered opening factor and enclosing area, else the geometry values of the square model), wall thickness from b.
 pub fn compartment(d: &En1991Snapshot) -> Compartment {
     let side = d.fire_compartment_area.max(1.0).sqrt().min(d.depth.min(d.width) - 2.0 * FIRE_MARGIN).max(1.0);
     let height = d.fire_compartment_height.max(0.5);
-    let (total_area, geometry_area, equivalent) = part_1_2::compartment_geometry(d.fire_compartment_area, height);
+    let (square_area, geometry_area, equivalent) = part_1_2::compartment_geometry(d.fire_compartment_area, height);
+    let total_area = if d.fire_enclosing_area > 0.0 { d.fire_enclosing_area } else { square_area };
     let opening_area = if d.fire_opening_factor > 1e-9 { d.fire_opening_factor * total_area / equivalent.sqrt() } else { geometry_area };
     let window_height = (height * WINDOW_HEIGHT_RATIO).max(0.3).min(height);
     let window_width = (opening_area / window_height).min(side - 0.4).max(0.1);
@@ -52,26 +53,27 @@ pub fn fire_load_j_m2(d: &En1991Snapshot) -> Option<(f64, f64)> {
     Some((characteristic, part_1_2::design_fire_load_j_m2(d.fire_load_basis, d.fire_load_density_qf, d.annex, d.fire_occupancy, d.fire_compartment_area, 1.0)?))
 }
 
+/// 🔥 Gas temperature (K) after a duration in seconds and the parametric fire of Annex A behind it, `None` while the fire load, the opening factor or the enclosing area is missing.
+pub fn parametric_fire(d: &En1991Snapshot, duration_s: f64) -> Option<(f64, part_1_2::ParametricFire)> {
+    let qfd = part_1_2::design_fire_load_j_m2(d.fire_load_basis, d.fire_load_density_qf, d.annex, d.fire_occupancy, d.fire_compartment_area, 1.0)?;
+    (d.fire_opening_factor > 1e-9 && d.fire_enclosing_area > 0.0).then(|| part_1_2::parametric_gas_temp_k(duration_s, d.fire_compartment_area, d.fire_enclosing_area, d.fire_thermal_inertia, qfd, d.fire_opening_factor, PARAMETRIC_T_LIM_H))
+}
+
 /// 🔥 Required fire gas temperature in K at the design duration: nominal curve or Annex A parametric curve, `None` when the inputs are inadmissible.
 pub fn gas_temperature_k(d: &En1991Snapshot) -> Option<f64> {
     match d.fire_mode {
         FireMode::None => None,
         FireMode::Nominal => part_1_2::nominal_gas_temp_k(d.fire_curve, d.fire_duration),
-        FireMode::Parametric => {
-            let qfd = part_1_2::design_fire_load_j_m2(d.fire_load_basis, d.fire_load_density_qf, d.annex, d.fire_occupancy, d.fire_compartment_area, 1.0)?;
-            let opening = (d.fire_opening_factor > 1e-9).then_some(d.fire_opening_factor);
-            let (theta, fire) = part_1_2::parametric_gas_temp_k(d.fire_duration, d.fire_compartment_area, d.fire_compartment_height, d.fire_thermal_inertia, qfd, opening, PARAMETRIC_T_LIM_H);
-            Some(theta.max(fire.theta_max_c + 273.15))
-        }
+        FireMode::Parametric => parametric_fire(d, d.fire_duration).map(|(theta, fire)| theta.max(fire.theta_max_c + 273.15)),
     }
 }
 
-pub fn thermal(ctx: &Ctx, out: &mut Out) {
+pub fn thermal(ctx: &Ctx<'_>, out: &mut Out) {
     if !out.own(global::THERMAL) {
         return;
     }
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
-    let bridge = d.structure_kind == super::model::StructureKind::Bridge;
+    let bridge = d.structure_kind == model::StructureKind::Bridge;
     let (target, anchor) = if bridge {
         (entity_ref(EntityKind::Solid, "bridge", "@site"), layout.bridge.at(d.bridge_span / 2.0, super::layout::deck_width(d) / 2.0, DECK_Z + 3.0))
     } else {
@@ -85,7 +87,7 @@ pub fn thermal(ctx: &Ctx, out: &mut Out) {
                 EntityKind::Load,
                 "thermal",
                 "@site",
-                Geometry::Load(LoadGlyph::Thermal { target: target.clone(), delta_t: Quantity::new(QuantityKind::Temperature, delta), case: case("thermal-uniform", LoadKind::Thermal) }),
+                Geometry::Load(LoadGlyph::Thermal { target: target.clone(), delta_t: Quantity::new(QuantityKind::TemperatureDifference, delta), case: case("thermal-uniform", LoadKind::Thermal) }),
                 load(LoadKind::Thermal),
                 loc("Uniform temperature action", "Gleichmäßige Temperatureinwirkung"),
                 LAYER_THERMAL,
@@ -103,7 +105,7 @@ pub fn thermal(ctx: &Ctx, out: &mut Out) {
                 EntityKind::Load,
                 "thermal:gradient",
                 "@site",
-                Geometry::Load(LoadGlyph::Thermal { target, delta_t: Quantity::new(QuantityKind::Temperature, d.delta_t_m), case: case("thermal-gradient", LoadKind::Thermal) }),
+                Geometry::Load(LoadGlyph::Thermal { target, delta_t: Quantity::new(QuantityKind::TemperatureDifference, d.delta_t_m), case: case("thermal-gradient", LoadKind::Thermal) }),
                 load(LoadKind::Thermal),
                 loc("Linear temperature gradient", "Linearer Temperaturgradient"),
                 LAYER_THERMAL,
@@ -128,7 +130,7 @@ pub fn thermal(ctx: &Ctx, out: &mut Out) {
                     LAYER_THERMAL,
                 )
                 .bound(bound.clone())
-                .channel(ColourChannel::Fields { active: PROFILE_FIELD.into(), fields: vec![ScalarField { id: PROFILE_FIELD.into(), unit: QuantityKind::Temperature, samples: FieldSamples::Instance { values: vec![delta] } }] })
+                .channel(ColourChannel::Fields { active: PROFILE_FIELD.into(), fields: vec![ScalarField { id: PROFILE_FIELD.into(), unit: QuantityKind::TemperatureDifference, samples: FieldSamples::Instance { values: vec![delta] } }] })
                 .detail(bi(|de| format!("ΔT(z) = {} K ({})", num(delta, 2, de), if de { "oben minus Mittel; Höhe überhöht dargestellt, linear über die Tiefe" } else { "top minus mean; depth exaggerated, linear through the depth" }))),
                 &[pose.at(origin[0], origin[1], z0), pose.at(origin[0] + PROFILE_SIDE, origin[1] + PROFILE_SIDE, z0 + layer)],
             );
@@ -137,7 +139,7 @@ pub fn thermal(ctx: &Ctx, out: &mut Out) {
     }
 }
 
-pub fn fire(ctx: &Ctx, out: &mut Out) {
+pub fn fire(ctx: &Ctx<'_>, out: &mut Out) {
     let (d, layout, report) = (ctx.input.document, ctx.layout, ctx.input.report);
     if !out.own(global::FIRE) || d.fire_mode == FireMode::None {
         return;
@@ -165,15 +167,16 @@ pub fn fire(ctx: &Ctx, out: &mut Out) {
     .detail(bi(|de| {
         let curve = match d.fire_mode { FireMode::Parametric => if de { "parametrische Brandkurve" } else { "parametric fire" }, _ => if de { "nominelle Brandkurve" } else { "nominal fire curve" } };
         let source = match (basis, fire_load) {
-            (FireLoadBasis::OccupancyTable, Some((qk, qd))) => format!("{} {:?} ({}), q_f,k = {} MJ/m², q_f,d = {} MJ/m²", if de { "Nutzungstabelle E.4" } else { "occupancy table E.4" }, d.fire_occupancy, if de { "80-%-Fraktile" } else { "80 % fractile" }, num(qk / 1e6, 0, de), num(qd / 1e6, 0, de)),
+            (FireLoadBasis::OccupancyTable, Some((qk, qd))) => format!("{} {} ({}), q_f,k = {} MJ/m², q_f,d = {} MJ/m²", if de { "Nutzungstabelle E.4" } else { "occupancy table E.4" }, checks::catalogue::form_word("fireOccupancy", part_1_2::occupancy_name(d.fire_occupancy), de), if de { "80-%-Fraktile" } else { "80 % fractile" }, num(qk / 1e6, 0, de), num(qd / 1e6, 0, de)),
             (FireLoadBasis::UserSpecified, Some((qk, qd))) => format!("{}, q_f,k = {} MJ/m², q_f,d = {} MJ/m²", if de { "vorgegebenes q_f,k" } else { "user-specified q_f,k" }, num(qk / 1e6, 0, de), num(qd / 1e6, 0, de)),
+            (_, None) if d.annex == crate::norm::AnnexChoice::De => (if de { "Bemessungsbrandlast nach Anhang BB hier nicht berechnet" } else { "design fire load of the German Annex BB not calculated here" }).to_string(),
             (_, None) => (if de { "Brandlastgrundlage nicht erfüllbar" } else { "fire load basis not satisfiable" }).to_string(),
         };
         format!("A_f = {} m², H = {} m, {}; {}", num(d.fire_compartment_area, 1, de), num(d.fire_compartment_height, 2, de), curve, source)
     }))
     .handles(grips.clone());
     volume = match fire_load {
-        Some((qk, qd)) => volume.channel(super::fields::fire_load::channel(qk, qd)),
+        Some((qk, qd)) => volume.channel(fields::fire_load::channel(qk, qd)),
         None => volume.channel(ColourChannel::Role),
     };
     out.push(volume, &corners);
@@ -206,7 +209,10 @@ pub fn fire(ctx: &Ctx, out: &mut Out) {
         )
         .bound(bound.clone())
         .opacity(0.35)
-        .detail(bi(|de| format!("O = {} m½, A_v = {} m², A_t = {} m²", num(d.fire_opening_factor, 4, de), num(room.opening_area, 1, de), num(room.total_area, 1, de))))
+        .detail(bi(|de| {
+            let source = if d.fire_enclosing_area > 0.0 { "" } else if de { " (nicht eingegeben, quadratischer Grundriss gezeichnet)" } else { " (not entered, drawn for a square plan)" };
+            format!("O = {} m½, A_v = {} m², A_t = {} m²{source}", num(d.fire_opening_factor, 4, de), num(room.opening_area, 1, de), num(room.total_area, 1, de))
+        }))
         .handles(grips.clone()),
         &pane,
     );
@@ -217,7 +223,7 @@ pub fn fire(ctx: &Ctx, out: &mut Out) {
                 EntityKind::Load,
                 "fire:gas",
                 "@site",
-                Geometry::Load(LoadGlyph::Thermal { target: compartment_ref, delta_t: Quantity::new(QuantityKind::Temperature, theta - part_1_2::AMBIENT_K), case: case("fire-gas", LoadKind::Accidental) }),
+                Geometry::Load(LoadGlyph::Thermal { target: compartment_ref, delta_t: Quantity::new(QuantityKind::TemperatureDifference, theta - part_1_2::AMBIENT_K), case: case("fire-gas", LoadKind::Accidental) }),
                 load(LoadKind::Accidental),
                 loc("Fire gas temperature", "Brandgastemperatur"),
                 LAYER_FIRE,

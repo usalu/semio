@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "stale-release",
+      "steps": [
+        {
+          "op": "enter",
+          "token": "a",
+          "target": "p0:t1"
+        },
+        {
+          "op": "enter",
+          "token": "b",
+          "target": "p0:t2"
+        },
+        {
+          "op": "release",
+          "token": "a"
+        }
+      ],
+      "expected": "p0:t2",
+      "accepted": 0
+    },
+    {
+      "id": "recycled",
+      "steps": [
+        {
+          "op": "enter",
+          "token": "a",
+          "target": "p0:t1"
+        },
+        {
+          "op": "release",
+          "token": "a"
+        }
+      ],
+      "expected": null,
+      "accepted": 0
+    },
+    {
+      "id": "owner-switch",
+      "steps": [
+        {
+          "op": "enter",
+          "token": "a",
+          "target": "p0:t1"
+        },
+        {
+          "op": "reset"
+        },
+        {
+          "op": "enter",
+          "token": "b",
+          "target": "p1:t0"
+        },
+        {
+          "op": "release",
+          "token": "a"
+        }
+      ],
+      "expected": "p1:t0",
+      "accepted": 0
+    },
+    {
+      "id": "stale-action",
+      "steps": [
+        {
+          "op": "enter",
+          "token": "a",
+          "target": "p0:t1"
+        },
+        {
+          "op": "reset"
+        },
+        {
+          "op": "action",
+          "token": "a"
+        }
+      ],
+      "expected": null,
+      "accepted": 0
+    },
+    {
+      "id": "valid-action",
+      "steps": [
+        {
+          "op": "enter",
+          "token": "a",
+          "target": "p0:t1"
+        },
+        {
+          "op": "action",
+          "token": "a"
+        }
+      ],
+      "expected": "p0:t1",
+      "accepted": 1
+    }
+  ],
+  "revisions": [
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000000000001"
+  ]
+}

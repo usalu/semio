@@ -1,0 +1,32 @@
+{
+  "fixtures": [
+    {
+      "path": "official/grid-placement.ifc",
+      "sha256": "b74d0d65041f5bd4d990129e31b546eddf6f722a70fd5a66ed83763a2bbecd02",
+      "name": "mixed grid"
+    },
+    {
+      "path": "official-cert/Infra-Landscaping.ifc",
+      "sha256": "378f25564c4fc969225370e322e8ec0d16ce52239e68dd5572e4681879e33fca",
+      "name": "large terrain"
+    }
+  ],
+  "cancelPhases": [
+    "parse",
+    "references",
+    "native-shape",
+    "index-entities",
+    "geometry"
+  ],
+  "sourceMustRetain": [
+    "parse",
+    "references",
+    "native-shape",
+    "index-entities",
+    "geometry"
+  ],
+  "sourceMustSkip": [
+    "capture-copyOwned",
+    "capture-validateBase"
+  ]
+}

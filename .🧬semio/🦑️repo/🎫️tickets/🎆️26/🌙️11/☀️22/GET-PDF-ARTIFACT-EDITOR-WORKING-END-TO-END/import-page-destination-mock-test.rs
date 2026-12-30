@@ -1,0 +1,40 @@
+extern crate self as semio_framework_value;
+#[derive(Clone,Copy,Default)] pub struct RetirementDemand { pub copy_bytes:usize,pub capacity_bytes:usize,pub depth:usize }
+#[derive(Clone,Copy,Default)] pub struct RetainedCloneProgress { pub copied_items:usize,pub copied_bytes:usize,pub retained_capacity_bytes:usize,pub released_bytes:usize }
+pub enum RetainedCloneStep { Progress(RetainedCloneProgress), Complete(RetainedCloneProgress) }
+pub struct RetainedWorkOutcome<T,E> { pub result:Result<T,E>,pub work:u64 }
+#[derive(Debug)] pub struct ValueError;
+pub enum ValueRefusalKind { InvalidValue,OwnershipLimit }
+impl ValueError { pub fn literal(_:ValueRefusalKind,_:&'static str)->Self{Self} pub fn with_retained_progress(self,_:RetainedCloneProgress)->Self{self} }
+#[derive(Debug)] pub struct PagedListError; impl From<PagedListError> for ValueError {fn from(_:PagedListError)->Self{Self}}
+pub struct Allocation {pub reason:&'static str,pub allocated_bytes:usize}
+pub enum PagedListReservationFailure {Work(ValueError),Allocation{error:Allocation,copied_bytes:usize}}
+pub enum PagedListReservationOutcome<T> {Denied,Ready(T)}
+pub enum PagedListReleaseFailure {Work(ValueError),Release(PagedListError)}
+pub struct Release {pub progressed:bool,pub placed_bytes:usize,pub released_allocation_bytes:usize}
+pub enum PagedListReleaseOutcome {Denied,Ready(Release)}
+#[derive(Clone,Copy)] pub struct Grant {pub copy:usize,pub capacity:usize,pub depth:usize,pub release:usize}
+pub mod retained_clone {use super::*;pub fn retained_clone_grant_admits(g:Grant,d:RetirementDemand)->bool{g.copy>=d.copy_bytes&&g.capacity>=d.capacity_bytes&&g.depth>=d.depth}}
+pub struct RetainedAllocationEffect<'a> { pub grant:Grant,pub work:u64,pub _loan:std::marker::PhantomData<&'a ()> }
+impl RetainedAllocationEffect<'_> {pub fn grant(&self)->Grant{self.grant}pub fn remaining_work_units(&self)->Result<u64,ValueError>{Ok(self.work)}pub fn performed(&mut self,n:u64)->Result<bool,ValueError>{if self.work<n{return Ok(false)}self.work-=n;Ok(true)}}
+pub struct PagedList<T,const N:usize>{v:Vec<T>,reserved:bool,backing:bool}
+impl<T,const N:usize> PagedList<T,N>{
+ pub fn with_page_items(_:usize)->Self{Self{v:vec![],reserved:false,backing:false}} pub fn len(&self)->usize{self.v.len()}pub fn is_empty(&self)->bool{self.v.is_empty()}pub fn has_reserved_slot(&self)->bool{self.reserved}pub fn terminal_is_empty(&self)->bool{self.v.is_empty()&&!self.backing}
+ pub fn push_reserved_source_demand(&self)->Result<RetirementDemand,PagedListError>{Ok(RetirementDemand{copy_bytes:8,depth:1,..Default::default()})}pub fn next_reserve_copy_byte_demand(&self)->Result<usize,PagedListError>{Ok(8)}pub fn next_allocation_bytes(&self)->Result<usize,PagedListError>{Ok(8)}pub fn next_reserve_depth_demand(&self)->Result<usize,PagedListError>{Ok(1)}
+ pub fn next_get_depth_demand(&self,i:usize)->Result<usize,PagedListError>{if i>=self.v.len(){Err(PagedListError)}else{Ok(1)}}pub fn get_source_work_demand(&self,i:usize)->Result<u64,PagedListError>{self.next_get_depth_demand(i)?;Ok(1)}pub fn release_empty_page_source_work_demand(&self)->Result<u64,PagedListError>{Ok(1)}pub fn pop_source_work_demand(&self)->Result<u64,PagedListError>{Ok(1)}pub fn push_reserved_source_work_demand(&self)->Result<u64,PagedListError>{Ok(1)}pub fn reserve_one_work_demand(&self)->Result<u64,PagedListError>{Ok(1)}
+ pub fn reserve_one_funded(&mut self,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<PagedListReservationOutcome<RetainedCloneProgress>,PagedListReservationFailure>{let x=if e.grant.capacity<8||e.work==0{PagedListReservationOutcome::Denied}else{self.reserved=true;self.backing=true;e.work-=1;PagedListReservationOutcome::Ready(RetainedCloneProgress{retained_capacity_bytes:8,..Default::default()})};RetainedWorkOutcome{result:Ok(x),work:1}}
+ pub fn push_reserved_effect(&mut self,v:&mut Option<T>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ValueError>{if !self.reserved||e.grant.copy<8||e.work==0{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}self.v.push(v.take().unwrap());self.reserved=false;e.work-=1;RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(RetainedCloneProgress{copied_items:1,copied_bytes:8,..Default::default()})),work:1}}
+ pub fn get_mut_source_step(&mut self,i:usize,_:u64)->RetainedWorkOutcome<Option<&mut T>,PagedListError>{RetainedWorkOutcome{result:Ok(self.v.get_mut(i)),work:1}}
+ pub fn next_release_demand(&self)->Result<RetirementDemand,PagedListError>{Ok(RetirementDemand::default())}pub fn pop_source_demand(&self)->Result<RetirementDemand,PagedListError>{Ok(RetirementDemand::default())}
+ pub fn pop_source_step(&mut self,out:&mut Option<T>,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<RetainedCloneStep,ValueError>{if e.grant.release==0{return RetainedWorkOutcome{result:Ok(RetainedCloneStep::Progress(Default::default())),work:0}}*out=self.v.pop();RetainedWorkOutcome{result:Ok(RetainedCloneStep::Complete(Default::default())),work:1}}
+ pub fn release_empty_page_source_step(&mut self,e:&mut RetainedAllocationEffect<'_>)->RetainedWorkOutcome<PagedListReleaseOutcome,PagedListReleaseFailure>{if e.grant.release==0{return RetainedWorkOutcome{result:Ok(PagedListReleaseOutcome::Denied),work:0}}self.backing=false;RetainedWorkOutcome{result:Ok(PagedListReleaseOutcome::Ready(Release{progressed:true,placed_bytes:0,released_allocation_bytes:8})),work:1}}
+ pub fn get(&self,i:usize)->Option<&T>{self.v.get(i)}
+}
+#[path="import-page-destination-candidate.rs"] mod candidate;
+#[cfg(test)] mod tests {
+ use super::*;use candidate::PageDestinations;
+ fn effect(allowed:bool)->RetainedAllocationEffect<'static>{RetainedAllocationEffect{grant:Grant{copy:if allowed{1024}else{0},capacity:if allowed{1024}else{0},depth:if allowed{64}else{0},release:if allowed{1024}else{0}},work:if allowed{100}else{0},_loan:std::marker::PhantomData}}
+ #[test] fn dense_sparse_duplicates_and_retirement(){for (count,start,picks,expected) in [(5,3,vec![4,0,2],vec![Some(4),None,Some(5),None,Some(3)]),(4,7,vec![2,1,2,1],vec![None,Some(8),Some(7),None]),(5,0,vec![3],vec![None,None,None,Some(0),None])]{let mut f=PageDestinations::new(count,start,picks.len());f.advance(&picks,&mut effect(false)).unwrap();assert!(f.positions().is_none());for _ in 0..100{if f.ready(){break}f.advance(&picks,&mut effect(true)).unwrap();}assert!(f.ready());for (i,want) in expected.iter().enumerate(){assert_eq!(f.positions().unwrap().get(i),Some(want));}for (i,p) in picks.iter().enumerate(){assert_eq!(PageDestinations::descriptor(&picks,i),Some((i,*p)));}f.begin_close();for _ in 0..100{if f.terminal_is_empty(){break}f.close_one(&mut effect(true)).unwrap();}assert!(f.terminal_is_empty());}}
+ #[test] fn large_sparse_preserves_order() { let picks=[19999,0,10000,19999]; let mut f=PageDestinations::new(20000,3,picks.len()); for _ in 0..50000 { if f.ready(){break} f.advance(&picks,&mut effect(true)).unwrap(); } assert!(f.ready()); let p=f.positions().unwrap(); assert_eq!(p.get(19999),Some(&Some(3))); assert_eq!(p.get(0),Some(&Some(4))); assert_eq!(p.get(10000),Some(&Some(5))); assert_eq!(p.get(10001),Some(&None)); assert_eq!(PageDestinations::descriptor(&picks,3),Some((3,19999))); f.begin_close(); for _ in 0..21000 {if f.terminal_is_empty(){break}f.close_one(&mut effect(true)).unwrap();} assert!(f.terminal_is_empty()); }
+ #[test] fn cancel_and_refused_position(){let mut f=PageDestinations::new(4,0,1);for _ in 0..3{f.advance(&[2],&mut effect(true)).unwrap();}f.begin_close();f.close_one(&mut effect(false)).unwrap();assert!(!f.terminal_is_empty());for _ in 0..20{if f.terminal_is_empty(){break}f.close_one(&mut effect(true)).unwrap();}assert!(f.terminal_is_empty());let mut bad=PageDestinations::new(1,0,1);let mut refused=false;for _ in 0..10{if bad.advance(&[8],&mut effect(true)).is_err(){refused=true;break}}assert!(refused);bad.begin_close();for _ in 0..10{if bad.terminal_is_empty(){break}bad.close_one(&mut effect(true)).unwrap();}assert!(bad.terminal_is_empty());}
+}

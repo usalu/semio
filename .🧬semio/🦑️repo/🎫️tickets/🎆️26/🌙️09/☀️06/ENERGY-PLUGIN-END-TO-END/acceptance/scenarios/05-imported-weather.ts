@@ -4,6 +4,8 @@ import {join} from "node:path";
 import {boot, choose, execute, fill, panel, select, shows, text, until, ABORTED, COMPLETE, MOD, type Context, type Scenario} from "../lib.ts";
 import {load} from "./90-weather.ts";
 import {download, energyModel, openFile} from "../files.ts";
+import {serveStaticSite} from "../../../../../../../../../🏢️semio-tech/🎡️play/🔨️modules/🌐️static-site/🟦️.ts";
+import {DEFERRED_STDIO_CHECKS, hasDeferredStdioBinaryRequest, observeStdioRequests, stdioCorePaths} from "../stdio-origin-observer.ts";
 
 const STATION = "Acceptance Station", EDITED_ZONE = "Weather persistence zone", WARMER = 5;
 const EXPORT = /Export model|Modell exportieren/u;
@@ -64,19 +66,26 @@ async function simulate(context: Context, when: string): Promise<Run> {
 }
 
 export const scenario: Scenario = {id: "imported-weather", title: "Keep and link an EPW; reload and reopening retain the link", async run(outer) {
-  const profile = await outer.page.context().browser()!.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true});
-  const page = await profile.newPage();
-  const requests: string[] = [];
-  page.on("request", request => { try { requests.push(decodeURIComponent(new URL(request.url()).pathname)); } catch {} });
-  page.on("pageerror", error => outer.errors.push("pageerror " + String(error)));
-  const context: Context = {...outer, page, async shot(name) {await page.screenshot({path: join(outer.out, `imported-weather-${name}.png`)}).catch(() => {});}};
-  try { await exercise(context, requests); } finally { await profile.close(); }
+  const cores = outer.candidate ? stdioCorePaths(outer.candidate) : undefined;
+  const site = outer.candidate ? await serveStaticSite(outer.candidate) : undefined;
+  const observer = site && cores ? observeStdioRequests(site.server, cores.all) : undefined;
+  try {
+    const profile = await outer.page.context().browser()!.newContext({viewport: {width: 1600, height: 1000}, acceptDownloads: true});
+    try {
+      const page = await profile.newPage();
+      const url = site ? new URL(new URL(outer.url).search, site.url).href : outer.url;
+      page.on("pageerror", error => outer.errors.push("pageerror " + String(error)));
+      const context: Context = {...outer, page, url, async shot(name) {await page.screenshot({path: join(outer.out, `imported-weather-${name}.png`)}).catch(() => {});}};
+      await exercise(context, observer && cores ? {paths: observer.paths, completed: observer.completed, binary: cores.binary} : undefined);
+    } finally { await profile.close(); }
+  } finally {
+    observer?.close();
+    site?.server.close();
+  }
 }};
 
-async function exercise(context: Context, requests: string[]): Promise<void> {
-  await boot(context);
-  const stdioCore = (path: string) => /(?:stdio-binary|🗄️stdio)\/[^/]*\.core\d*\.wasm(?:\.gz\.bin)?$/u.test(path);
-  context.pending("initial Energy boot does not fetch Stdio cores", !requests.some(stdioCore), requests.filter(stdioCore).join(" | "));
+async function exercise(context: Context, origin?: {paths: readonly string[]; completed: readonly string[]; binary: ReadonlySet<string>}): Promise<void> {
+  if (!context.check("fresh editor boots", await boot(context) !== null)) return;
   if (!await load(context)) return;
   const file = station(context.out);
   await context.page.getByText(/^(Energy simulation|Energiesimulation)$/u, {exact: true}).first().click({timeout: 10_000}).catch(() => {});
@@ -86,9 +95,13 @@ async function exercise(context: Context, requests: string[]): Promise<void> {
   const clickError = await control.click({timeout: 10_000}).then(() => "", (error: Error) => String(error).split("\n")[0]);
   const picked = await chooser;
   if (!context.pending("Import EPW asks for a file", picked, `matches ${found}; ${clickError}; ${await faults(context)}`)) return;
+  const beforeImport = origin?.paths.length ?? 0;
+  if (origin) context.check(DEFERRED_STDIO_CHECKS[0], beforeImport === 0, JSON.stringify(origin.paths.slice(0, 3)));
   await picked!.setFiles(file.path);
-  const fetched = await until(async () => requests.some(path => stdioCore(path) && path.includes("stdio-binary")), 60_000, 200);
-  if (!context.pending("selecting EPW loads its owner on demand", fetched, requests.filter(stdioCore).join(" | "))) return;
+  if (origin) {
+    const fetched = beforeImport === 0 && await until(async () => hasDeferredStdioBinaryRequest(origin.completed, beforeImport, origin.binary), 60_000, 200);
+    context.check(DEFERRED_STDIO_CHECKS[1], fetched, JSON.stringify(origin.paths.slice(0, 3)));
+  }
   if (!context.pending("station summary names the file", await shows(context, new RegExp(STATION, "u"), 60_000), await faults(context))) return;
   const summary = await text(context);
   context.pending("summary states coordinates and temperatures", /-?\d+\.\d+\s*°/u.test(summary) && summary.includes("°C"), await faults(context));

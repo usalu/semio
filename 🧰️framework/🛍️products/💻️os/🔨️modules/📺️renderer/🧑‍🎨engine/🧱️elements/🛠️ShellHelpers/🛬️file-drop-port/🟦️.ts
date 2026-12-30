@@ -4,10 +4,13 @@
  * their path from the folder; folder files the command does not accept are left out. A command that also declares `fileDropSetDocuments` names which of its types are documents: of several in one set it takes the one with the shallowest path,
  * then the first by name. One notice says which that is, how many other documents and how many left-out folder files there were. A command that declares `fileDropPick` asks a chooser for one file at a time and therefore never takes a set.
  *
+ * A bounded model port that declares `fileModelSetAsGlb` also takes dropped glTF companions with a primary glTF file.
+ *
  * @see {@link https://wicg.github.io/entries-api/ Entries API}
  * @see {@link https://html.spec.whatwg.org/multipage/input.html#attr-input-accept The accept attribute} */
 import type { AppDefinition, Effect } from "@semio-tech/framework";
 import { localizedTextsV1 } from "../../🏛️ShellHost/📣️replay-refusal/🟦️.ts";
+import { declaresModelFileSetV1, isModelFileSetCompanionV1, MAXIMUM_GLTF_SET_BYTES } from "../🧊️model-file/🟦️.ts";
 import { offerPastedMediaV1, pastedMediaImportEffectV1 } from "../🖼️media-clipboard/🟦️.ts";
 
 export const FILE_DROP_TYPES_ARG = "fileDrop";
@@ -49,6 +52,16 @@ export function fileDropPortV1(app: AppDefinition | undefined, file: Pick<File, 
   return undefined;
 }
 
+/** 📏️ The selected document-set import action's bounded whole-set size. */
+export function droppedDocumentSetLimitV1(app: AppDefinition | undefined, action: string): number | undefined {
+  const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
+  const command = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap(mode => mode.commands ?? [])].find(command => command.id === action);
+  if (!command || command.args?.some(arg => arg.id === FILE_DROP_PICK_ARG)) return undefined;
+  const set = command.args?.find(arg => arg.id === FILE_DROP_SET_ARG)?.schema as { max?: number } | undefined;
+  const documents = command.args?.find(arg => arg.id === FILE_DROP_SET_DOCUMENTS_ARG)?.schema as { options?: readonly { value: string }[] } | undefined;
+  return typeof set?.max === "number" && Number.isFinite(set.max) && set.max > 0 && Array.isArray(documents?.options) && documents.options.length > 0 ? set.max : undefined;
+}
+
 type DroppedPickOwner = Readonly<{ pluginId: string; instanceId: number; inputSeq: number | null }>;
 const heldPicks = new Map<string, { file: File | null }>();
 const pickKey = (owner: DroppedPickOwner) => JSON.stringify([owner.pluginId, owner.instanceId, owner.inputSeq]);
@@ -79,7 +92,31 @@ export function takeDroppedPickV1(owner: DroppedPickOwner): File | null | undefi
 /** 🌳️ Whether an app has a port that takes a set, so that a folder dropped on it is worth reading. */
 export function takesDroppedSetV1(app: AppDefinition | undefined): boolean {
   const declared = app as Readonly<{ commands?: readonly DeclaredCommand[]; modes?: readonly Readonly<{ commands?: readonly DeclaredCommand[] }>[] }> | undefined;
-  return [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])].some((command) => command.args?.some((arg) => arg.id === FILE_DROP_SET_ARG) === true && !command.args.some((arg) => arg.id === FILE_DROP_PICK_ARG));
+  const commands = [...(declared?.commands ?? []), ...(declared?.modes ?? []).flatMap((mode) => mode.commands ?? [])];
+  if (commands.some(command => command.args?.some(arg => arg.id === FILE_DROP_SET_ARG) === true && !command.args.some(arg => arg.id === FILE_DROP_PICK_ARG))) return true;
+  const primary = { name: "model.gltf", type: "" };
+  const port = fileDropPortV1(app, primary);
+  return port !== undefined && takesModelCompanionsV1(app, port, primary);
+}
+
+function takesModelCompanionsV1(app: AppDefinition | undefined, port: FileDropPortV1, file: Pick<File, "name">): boolean {
+  return !port.picked && port.readAs === undefined && port.maximumSetBytes === undefined && file.name.toLowerCase().endsWith(".gltf") && declaresModelFileSetV1(app, port.action);
+}
+
+/** 🔐️ Whether the declared drop action may receive this member with the first file. */
+export function acceptsDroppedSetMemberV1(app: AppDefinition, port: FileDropPortV1, first: File, file: File): boolean {
+  const direct = fileDropPortV1(app, file);
+  return direct === undefined
+    ? takesModelCompanionsV1(app, port, first) && isModelFileSetCompanionV1(file)
+    : direct.action === port.action;
+}
+
+/** 📐️ The tighter applicable limit when a drop contains glTF companions. */
+export function droppedSetMaximumV1(app: AppDefinition, port: FileDropPortV1, files: readonly File[]): number | undefined {
+  if (files[0] !== undefined && takesModelCompanionsV1(app, port, files[0]) && files.some(isModelFileSetCompanionV1)) {
+    return Math.min(port.maximumBytes, MAXIMUM_GLTF_SET_BYTES);
+  }
+  return port.maximumSetBytes;
 }
 
 /** 🧾️ What a drop left out: the document that was taken and the other documents of its set, and the folder files no port accepts. */
@@ -108,13 +145,28 @@ function documentsOfSetV1(port: FileDropPortV1, set: readonly File[]): readonly 
 export function importDroppedFilesV1(app: AppDefinition, windowId: string, files: readonly File[], ports: Readonly<{ open: (file: File) => Promise<void>; dispatch: (action: { controllerId: string; action: string; args: Record<string, unknown> }) => Promise<unknown>; refuse: (name: string, maximumBytes: number) => void; report: (report: DroppedSetReportV1) => void }>): Promise<void> | undefined {
   const drops = files.map((file) => ({ file, port: fileDropPortV1(app, file) }));
   if (drops.every(({ port }) => port === undefined)) return undefined;
+  const primaries = drops.filter(({ file, port }) => port !== undefined && takesModelCompanionsV1(app, port, file));
+  const primary = primaries[0];
+  const modelSetPort = primary?.port;
+  const companions = modelSetPort !== undefined && primaries.every(({ port }) => port?.action === modelSetPort.action)
+    ? drops.filter(({ file, port }) => port === undefined && isModelFileSetCompanionV1(file))
+    : [];
+  const claimed = new Set(companions.length === 0 ? [] : [...primaries, ...companions]);
   const hand = (action: string, held: readonly File[]) => ports.dispatch({ controllerId: app.controllerId, action, args: { windowId, [DROPPED_FILE_ARG]: offerPastedMediaV1(held) } });
   return (async () => {
     const handed = new Set<string>();
     let opened: string | undefined;
     let skipped = 0;
-    for (const { file, port } of drops) {
-      if (port === undefined) {
+    for (const drop of drops) {
+      const { file, port } = drop;
+      if (claimed.has(drop)) {
+        if (drop === primary && port !== undefined) {
+          const set = [...claimed].map(member => member.file);
+          const maximum = droppedSetMaximumV1(app, port, set) ?? port.maximumBytes;
+          if (set.reduce((total, member) => total + member.size, 0) > maximum) ports.refuse(file.name, maximum);
+          else await hand(port.action, set);
+        }
+      } else if (port === undefined) {
         if (!file.name.includes("/")) await ports.open(file);
       } else if (port.maximumSetBytes === undefined) await hand(port.action, [file]);
       else if (!handed.has(port.action)) {
@@ -131,7 +183,7 @@ export function importDroppedFilesV1(app: AppDefinition, windowId: string, files
         }
       }
     }
-    const report = { ...(opened === undefined ? {} : { opened }), documents: skipped, files: handed.size === 0 ? 0 : drops.filter(({ file, port }) => port === undefined && file.name.includes("/")).length };
+    const report = { ...(opened === undefined ? {} : { opened }), documents: skipped, files: handed.size === 0 && claimed.size === 0 ? 0 : drops.filter(drop => !claimed.has(drop) && drop.port === undefined && drop.file.name.includes("/")).length };
     if (report.documents > 0 || report.files > 0) ports.report(report);
   })();
 }

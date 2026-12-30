@@ -1,0 +1,16 @@
+import assert from "node:assert/strict";
+const witness = await Bun.file(new URL("./native-zero.json", import.meta.url)).json();
+const packet = JSON.parse(witness.wire);
+assert.equal(packet.version, 3);
+assert.equal(packet.date1904, witness.sourceDate1904);
+assert(Object.is(packet.column, -0));
+for (const index of witness.negativeCells) assert(Object.is(packet.cells[0][index], -0));
+for (const index of witness.positiveCells) assert(Object.is(packet.cells[0][index], 0));
+assert.equal(packet.cells[0][witness.textCell], "-0");
+assert.equal(packet.format.date1904, packet.date1904);
+assert.equal(packet.format.indices[0][0], 1);
+assert.notEqual(packet.date1904, witness.destinationDate1904);
+const datePacket = JSON.parse(witness.dateWire);
+assert(Object.is(datePacket.cells[0][0], -0));
+assert.equal(datePacket.format.indices[0][0], 1);
+console.log("raw v3 native -0 witness preserves JSON numeric sign and field positions");

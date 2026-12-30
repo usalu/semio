@@ -1,0 +1,11 @@
+# Play graph provider boundary
+
+Supervised Play run `20261227T044926592Z-23728-qttfrr` failed before activation. Graph host reference `e3fe691f` refused the shared `artifact-package` provider because its dependency closure reached the generated assets and styling-token targets. The provider cannot schedule those producers. The original guard remains in effect.
+
+The repository's own source walker reproduced the path in `20261227T050120011Z-2036-f18vtf`. The native artifact provider imports the demand planning contract, whose prototype selection validates the dev contribution using the pure list of optional engines. That list was co-located with a Vite plugin. The plugin's literal source URL intentionally reaches the React NodeGraph, which imports generated styling and assets. The closure followed the literal reference even though validation only needed the list.
+
+The pure omission policy is now separate from the Vite loader, with Vite callers pointed at the new loader owner. The official closure check first failed in `20261227T050253551Z-25083-rco61x` on the graph entry, styling importers and three generated assets. It passed after the split in `20261227T050340970Z-36949-ugstlx` with 4,887 reachable source paths and none of those renderer paths. The actual Play service has been restarted as `architect-proof-0603-1` under launcher `20261227T050349120Z-38634-bw872e`. A successful closure check does not establish that the interactive Architect surface has booted.
+
+The focused Vite omission tests also exposed a missing pre-existing omitted-Graph component. Recovery is being traced against authorized source. The chosen Architect programming configuration includes Graph.
+
+The 06:03 CET supervised preview passed the previous provider error and reached 110,903 source observations. Its next first failure was a genuinely absent Forms data fixture imported by both the Play browser journey and native tests (exit 75, `20261227T050350991Z-39226-jejwz5`). The replacement derives its image limits from the canonical resource and file-import policy. The Forms browser workflow remains unverified. The actual Architect preview restarted as `architect-proof-0610-1` under `20261227T051040223Z-39740-25fe1o`. See [forms-fixtures-audit.md](forms-fixtures-audit.md).

@@ -1,0 +1,65 @@
+[
+  [
+    "manifest directory on first publication",
+    ".semio-pdf-pages.json",
+    "new-receipt",
+    "directory",
+    true
+  ],
+  [
+    "manifest drift",
+    ".semio-pdf-pages.json",
+    "receipt",
+    "{}",
+    true
+  ],
+  [
+    "retained asset drift",
+    "keep.css",
+    "retained",
+    "local retained change",
+    true
+  ],
+  [
+    "retained asset deletion",
+    "keep.css",
+    "retained",
+    null,
+    true
+  ],
+  [
+    "replacement drift",
+    "replace.js",
+    "replacement",
+    "local replacement change",
+    true
+  ],
+  [
+    "obsolete drift",
+    "obsolete.js",
+    "obsolete",
+    "local obsolete change",
+    true
+  ],
+  [
+    "unowned readme edit",
+    "README.md",
+    "unowned",
+    "local document change",
+    false
+  ],
+  [
+    "unchanged asset replay",
+    "keep.css",
+    "retained",
+    "retained",
+    false
+  ],
+  [
+    "managed hostname newline changed after planning",
+    "CNAME",
+    "retained",
+    "pdf.semio-tech.com",
+    true
+  ]
+]

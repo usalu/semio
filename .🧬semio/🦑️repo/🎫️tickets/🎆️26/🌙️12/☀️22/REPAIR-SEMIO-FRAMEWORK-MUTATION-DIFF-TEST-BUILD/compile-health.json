@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "crate": "semio-framework-mutation-diff",
+ "family": "tests",
+ "workspace": "🧰️framework/Cargo.toml",
+ "status": "broken",
+ "revision": "tree-20261222T0000",
+ "origin": "g1-m02",
+ "atMs": 1797919472213,
+ "digest": "d10f163ed0ac4bca",
+ "firstError": {
+  "code": "E0061",
+  "target": "lib:semio_framework_mutation_diff",
+  "message": "this method takes 2 arguments but 1 argument was supplied",
+  "file": "🔨️modules/📡️replication/🎮️mutation/🔺️diff/📦️packages/🦀️rust/../../../🚫️error/♻️retirement/🧪️tests/🦀️.rs",
+  "line": 12
+ }
+}

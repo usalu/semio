@@ -1,0 +1,137 @@
+{
+  "view": "zz-ceiling-plan",
+  "label": "Reflected ceiling test",
+  "scale": 100,
+  "bounds": [
+    0,
+    0,
+    4,
+    2
+  ],
+  "vertices": [
+    [
+      0,
+      0
+    ],
+    [
+      4,
+      2
+    ]
+  ],
+  "first": {
+    "pointer": [
+      60.2,
+      60.7
+    ],
+    "points": [
+      65,
+      86,
+      105,
+      66
+    ],
+    "annotation": [
+      85,
+      76
+    ]
+  },
+  "second": {
+    "pointer": [
+      70.2,
+      65.7
+    ],
+    "points": [
+      75,
+      91,
+      115,
+      71
+    ],
+    "annotation": [
+      95,
+      81
+    ]
+  },
+  "annotation": {
+    "label": "Room tag",
+    "anchor": [
+      2,
+      1
+    ]
+  },
+  "drag": {
+    "below": [
+      0.7,
+      -0.6
+    ],
+    "above": [
+      20.4,
+      10.2
+    ],
+    "crop": [
+      1,
+      0.5,
+      3,
+      1.5
+    ],
+    "publishedPosition": [
+      50,
+      40
+    ],
+    "points": [
+      50,
+      50,
+      70,
+      40
+    ]
+  },
+  "projection": {
+    "limit": 8192,
+    "outside": {
+      "points": 4094,
+      "first": [
+        30,
+        0.25
+      ],
+      "stride": 0.0001
+    },
+    "visible": {
+      "world": [
+        [
+          1,
+          0.5
+        ],
+        [
+          1.5,
+          0.5
+        ]
+      ],
+      "paper": [
+        75,
+        81,
+        80,
+        81
+      ]
+    },
+    "crossing": {
+      "world": [
+        [
+          -1,
+          1
+        ],
+        [
+          5,
+          1
+        ],
+        [
+          6,
+          1
+        ]
+      ],
+      "paper": [
+        60,
+        76,
+        110,
+        76
+      ]
+    }
+  }
+}

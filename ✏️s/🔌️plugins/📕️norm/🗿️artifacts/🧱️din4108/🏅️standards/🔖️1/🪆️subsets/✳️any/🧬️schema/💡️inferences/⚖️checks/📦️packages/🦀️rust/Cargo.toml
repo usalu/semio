@@ -40,6 +40,18 @@ name = "window-perimeter-tests"
 path = "../../🌬️part-7/🪟️window/perimeter-tests.rs"
 
 [[test]]
+name = "overlap-tests"
+path = "../../🌬️part-7/🧷️overlap/tests.rs"
+
+[[test]]
+name = "overlap-catalogue-tests"
+path = "../../🌬️part-7/🧷️overlap/catalogue-tests.rs"
+
+[[test]]
+name = "uv-protection-tests"
+path = "../../🌬️part-7/☀️uv-protection/tests.rs"
+
+[[test]]
 name = "setback-tests"
 path = "../../🌉️bb-2-thermal-bridges/setback-tests.rs"
 
@@ -55,11 +67,18 @@ path = "../../🍂️part-8/steady-humidity-tests.rs"
 name = "penetration-tests"
 path = "../../🌬️part-7/🔌️penetration/🧪️tests.rs"
 
+[[test]]
+name = "corrigendum"
+path = "tests/corrigendum.rs"
+
 [dependencies]
 semio-os-kernel = { workspace = true }
 semio-framework-schema = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-din4108-model = { workspace = true }
+semio-s-artifact-norm-din4108-room-scope = { workspace = true }
+semio-s-artifact-norm-din4108-moisture-catalogue = { workspace = true }
+semio-s-artifact-norm-din4108-airtightness-plans = { workspace = true }
 semio-s-artifact-norm-din4108-construction-rules = { workspace = true }
 semio-s-artifact-norm-din4108-connection-cases = { workspace = true }
 semio-s-artifact-norm-din4108-detail-cases = { workspace = true }

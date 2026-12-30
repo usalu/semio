@@ -5,10 +5,16 @@ import { replicationPackCodec } from "../../🎁️packs/🟦️.ts";
 import { type AppCommandValue, type MediaExportHandle, readDocumentArchive, encodeDocumentArchiveWithPrefix, readOptU8, readVecChildPackEntry, readWindowConfigPackEntry, writeOptU8, writeVecChildPackEntry, writeWindowConfigPackEntry } from "../../🪢️wire-contracts/🟦️.ts";
 import { APP_COMMAND_TAGS, assertProjectionPageSize, exactMediaExportFrame, readMediaExportHandle, readProjectionReceipt, writeMediaExportHandle, writeProjectionReceipt } from "../🏷️codec-primitives/🟦️.ts";
 
+import {decodeReplayCommandBody,decodeReplayEnvelope,encodeReplayCommandBody,encodeReplayEnvelope} from '../📜️replay-coverage-wire/🟦️.ts';
+
 //#region 🔖️AppChannelCodec
 //#region 🔖️Codec
 /** 📤️ `tag u8 | fields` — the TS twin of `protocol_channel::encode_app_command` (agreed contract). */
 export function encodeAppCommand(cmd: AppCommandValue): Uint8Array {
+  if ("ReplayCoverage" in cmd) {
+    const envelope=encodeReplayEnvelope(cmd.ReplayCoverage.seq,encodeReplayCommandBody(cmd.ReplayCoverage.action));
+    const encoded=new Uint8Array(1+envelope.length);encoded[0]=APP_COMMAND_TAGS.ReplayCoverage;encoded.set(envelope,1);return encoded;
+  }
   const out: number[] = [];
   const archive = "InspectDocumentArchive" in cmd ? [APP_COMMAND_TAGS.InspectDocumentArchive, cmd.InspectDocumentArchive] as const : "LoadDocumentArchive" in cmd ? [APP_COMMAND_TAGS.LoadDocumentArchive, cmd.LoadDocumentArchive] as const : "CopyDocumentArchive" in cmd ? [APP_COMMAND_TAGS.CopyDocumentArchive, cmd.CopyDocumentArchive] as const : "MergeDocumentArchive" in cmd ? [APP_COMMAND_TAGS.MergeDocumentArchive, cmd.MergeDocumentArchive] as const : null;
   if (archive) { out.push(archive[0]); writeVarintU64(out, archive[1].seq); return encodeDocumentArchiveWithPrefix(archive[1].archive, Uint8Array.from(out)); }
@@ -266,6 +272,10 @@ export function decodeAppCommand(bytes: Uint8Array): AppCommandValue {
       const seq = readVarintU64(bytes, pos);
       const wire = readVecEnvelope(bytes, pos);
       return { ApplyEnvelopes: { seq, envelopes: wire.map((envelope) => mutationEnvelopeFromWire(envelope, replicationPackCodec)) } };
+    }
+    case APP_COMMAND_TAGS.ReplayCoverage: {
+      const {seq,body}=decodeReplayEnvelope(bytes,pos);
+      return {ReplayCoverage:{seq,action:decodeReplayCommandBody(body)}};
     }
     case APP_COMMAND_TAGS.ReadDocument:
       return { ReadDocument: { seq: readVarintU64(bytes, pos) } };

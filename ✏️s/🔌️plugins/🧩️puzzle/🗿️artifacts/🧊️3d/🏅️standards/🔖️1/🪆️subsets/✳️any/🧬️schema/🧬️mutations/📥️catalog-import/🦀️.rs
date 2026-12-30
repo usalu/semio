@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use semio_framework_pack_json::{to_dsl_value, Value};
 use semio_framework_value::{FromValue, ValueError, ValueRefusalKind};
-use semio_s_artifact_puzzle_3d_model::{Puzzle3dKindCompatibility, Puzzle3dSnapshot};
+use semio_s_artifact_puzzle_3d_model::{Puzzle3dKindCompatibility, snapshot::Puzzle3dSnapshot};
 use semio_s_artifact_puzzle_3d_mutations_catalog::{
     connect_kind_compatibility::mutation::connect_kind_compatibility,
     disconnect_kind_compatibility::mutation::disconnect_kind_compatibility,

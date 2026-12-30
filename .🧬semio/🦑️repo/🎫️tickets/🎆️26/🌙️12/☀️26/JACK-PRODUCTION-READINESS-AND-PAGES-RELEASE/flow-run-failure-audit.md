@@ -1,0 +1,9 @@
+# Flow release run failure
+
+Run `20261228T043745221Z-15099-ey1qd5`, `repo run semio-framework-os-flow-browser-package:wasm:release --exclude-dependencies --output=stream`, failed in execution with exit 1. Its owned `.cache/f/runs/20261228T043745221Z-15099-ey1qd5/output.log` contains the missing diagnostic: the root dependency scope lock is out of date because `🧰️framework/🔨️modules/🖱️ui/🧱️elements/📍️PointPlot/📦️packages/🦀️rust` is listed by the lock but is not a member. The preflight says Bun would reject a frozen installation and requests `repo dependencies lock --scope .`, followed by review of its diff.
+
+The log reaches `repository:command` native-journal preflight and then reports that error; it does not demonstrate entry into the Flow Wasm producer. The `1 stale` summary describes the selected task state and is not the specific error. The run record also notes 503 changed files during the live-checkout graph snapshot; this observation does not establish that those changes caused the lock failure.
+
+At inspection, `.cache/b/p/m/browser/release/flow` does not exist. Root `bun.lock` still contains the reported PointPlot Rust path, last modified 2026-12-28T04:09:16.821Z; the path directory exists with `Cargo.toml` but no `package.json`. These observations do not independently execute the current lock validator, so a concurrent repair remains possible.
+
+Do not retry unchanged. Resolve the shared root lock through the declared `repo dependencies lock --scope .` owner and review its resulting diff with concurrent owners; then verify the lock preflight and submit the same exact named release target under normal admission if still needed. Confirm its owned output and current producer receipt before treating Flow as available. This audit ran no producer and changed no product source.

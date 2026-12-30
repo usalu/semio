@@ -1,0 +1,12 @@
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import assert from 'node:assert/strict';
+import Parser from 'web-tree-sitter';
+import {applyPatch} from 'diff';
+const rel='✏️s/🔌️plugins/🔋️energy/🗿️artifacts/🔋️model/🏅️standards/🔖️1/🪆️subsets/✳️any/🚪️io/📥️import/🧩️deserializers/🗿️artifacts/⚡️epjson/🔖️25.2/✳️any/🗓️schedules/🦀️.rs';
+const patch=readFileSync(import.meta.dir+'/compact-complete-day-draft.patch','utf8');
+const candidate=applyPatch(readFileSync(rel,'utf8'),patch);
+assert.notEqual(candidate,false);
+await Parser.init();const parser=new Parser();parser.setLanguage(await Parser.Language.load(fileURLToPath(import.meta.resolve('tree-sitter-wasms/out/tree-sitter-rust.wasm'))));
+assert.equal(parser.parse(candidate as string).rootNode.hasError(),false);
+console.log('PASS patch applies in memory and parses as Rust');

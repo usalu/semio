@@ -1,0 +1,21 @@
+import {expect,test} from 'bun:test';
+import {resolve} from 'node:path';
+import Ajv from 'ajv/dist/2020';
+import {Vector3} from 'three';
+import {sweptDiskFixture} from './ifc-straight-swept-disk-fixture.ts';
+import cases from './ifc-indexed-straight-disk-cases.json';
+import schema from './ifc-indexed-straight-disk.schema.json';
+const root=resolve('✏️s/🔌️plugins/🗄️stdio/🗿️artifacts/🏗️ifc/🏅️standards/🔖️4x3/🪆️subsets/✳️any/🚪️io');
+if(process.env.IFC_INDEXED_STRAIGHT_DISK_OVERLAY)(await import('./ifc-indexed-straight-disk-overlay.ts')).register();
+const {parseIfc4x3Step}=await import(resolve(root,'step.ts')),{extractIfc4x3Triangles}=await import(resolve(root,'geometry.ts')),{previewIfc4x3Type}=await import(resolve(root,'type-preview.ts'));
+const indexed=(segments:string,inner=false,self='$')=>sweptDiskFixture(inner).replace('#4012=IFCPOLYLINE((#4010,#4011));',`#4012=IFCINDEXEDPOLYCURVE(#4013,${segments},${self});\n#4013=IFCCARTESIANPOINTLIST3D(((0.,0.,0.),(3000.,4000.,0.)),$);`);
+const volume=(mesh:any)=>{let value=0;for(let i=0;i<mesh.indices.length;i+=3){const [a,b,c]=mesh.indices.slice(i,i+3).map((j:number)=>new Vector3(...mesh.positions[j]));value+=a.dot(b.clone().cross(c))/6}return value};
+test('portable indexed directrix cases match their schema',()=>expect(new Ajv({strict:true}).validate(schema,cases)).toBe(true));
+for(const row of cases.cases)test(`indexed ${row.segments} admitted ${row.accepted}`,async()=>{
+ const snapshot=await parseIfc4x3Step(indexed(row.segments)),options={curveSampling:{relativeChordError:.035,maxSegments:12}},before=structuredClone(snapshot),placed=await extractIfc4x3Triangles(snapshot,options),type=await previewIfc4x3Type(snapshot,4003n,options);
+ const mesh=placed.artifact?.find((x:any)=>x.entityId===1021n&&x.productId===1000n),mapped=type.artifact?.[0];expect(!!mesh).toBe(row.accepted);expect(!!mapped).toBe(row.accepted);
+ if(mesh&&mapped){expect(volume(mesh)).toBeCloseTo(3.75,7);expect(volume(mapped)).toBeCloseTo(3.75,7)}else{expect(placed.diagnostics.length).toBeGreaterThan(0);expect(type.diagnostics.length).toBeGreaterThan(0)}expect(snapshot).toEqual(before);
+});
+test('self intersection and coincident points are refused',async()=>{for(const text of [indexed('$',false,'.T.'),indexed('$').replace('((0.,0.,0.),(3000.,4000.,0.))','((0.,0.,0.),(0.,0.,0.))')]){const result=await previewIfc4x3Type(await parseIfc4x3Step(text),4003n,{});expect(result.artifact?.length??0).toBe(0);expect(result.diagnostics.length).toBeGreaterThan(0)}});
+test('indexed hollow cylinder remains bounded and cancellable',async()=>{const snapshot=await parseIfc4x3Step(indexed('$',true)),out=await previewIfc4x3Type(snapshot,4003n,{curveSampling:{relativeChordError:.035,maxSegments:12}});expect(out.artifact).toHaveLength(1);expect(volume(out.artifact![0])).toBeCloseTo(2.8125,7);expect((await previewIfc4x3Type(snapshot,4003n,{maxValues:16})).artifact?.length??0).toBe(0);const controller=new AbortController();controller.abort();await expect(previewIfc4x3Type(snapshot,4003n,{signal:controller.signal})).rejects.toThrow()});
+test('indexed reflected nonuniform mapping retains volume and winding',async()=>{const text=indexed('(IFCLINEINDEX((1,2)))',true).replace("#1020=IFCSHAPEREPRESENTATION(#202,'Body','AdvancedSweptSolid',(#1021));","#1020=IFCSHAPEREPRESENTATION(#202,'Body','MappedRepresentation',(#4020));").replace(/ENDSEC;\s*END-ISO-10303-21;/,"#4014=IFCREPRESENTATIONMAP(#4001,#4033);\n#4033=IFCSHAPEREPRESENTATION(#202,'Body','AdvancedSweptSolid',(#1021));\n#4015=IFCDIRECTION((-1.,0.,0.));\n#4016=IFCDIRECTION((0.,1.,0.));\n#4017=IFCDIRECTION((0.,0.,1.));\n#4018=IFCCARTESIANTRANSFORMATIONOPERATOR3DNONUNIFORM(#4015,#4016,#4000,2.,#4017,3.,0.5);\n#4020=IFCMAPPEDITEM(#4014,#4018);\nENDSEC;\nEND-ISO-10303-21;");const snapshot=await parseIfc4x3Step(text),control={curveSampling:{relativeChordError:.035,maxSegments:12}},placed=await extractIfc4x3Triangles(snapshot,control),type=await previewIfc4x3Type(snapshot,4003n,control),mesh=placed.artifact?.find((x:any)=>x.entityId===1021n&&x.productId===1000n);expect(mesh).toBeDefined();expect(type.artifact).toHaveLength(1);expect(volume(mesh)).toBeCloseTo(8.4375,6);expect(volume(type.artifact![0])).toBeCloseTo(8.4375,6)});

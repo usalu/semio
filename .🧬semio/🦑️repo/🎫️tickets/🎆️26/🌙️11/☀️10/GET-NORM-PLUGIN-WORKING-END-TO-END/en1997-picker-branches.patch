@@ -1,0 +1,1515 @@
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/🐍️.py
+@@ -31,7 +31,7 @@
+ G = _load("en1997_geo", "📚️geo.py")
+ C = _load("en1997_catalogue", "📇️catalogue.py")
+ R = math.radians
+-PRESUMPTIVE_GK1_PA = {"gravel": 400000.0, "kies": 400000.0, "sand": 200000.0, "sandig": 200000.0, "silt": 150000.0, "schluff": 150000.0, "clay": 120000.0, "ton": 120000.0}  # unverified: no table in the specs
++PRESUMPTIVE_GK1_PA = {"gravel": 400000.0, "sand": 200000.0, "silt": 150000.0, "clay": 120000.0}  # unverified: no table in the specs
+ 
+ 
+ def effective_gamma_below(gamma, gamma_prime, embedment, gwl, width):
+@@ -782,8 +782,8 @@
+                 except ValueError:
+                     return 0.0
+ 
+-            if gk == 1:
+-                q_all = PRESUMPTIVE_GK1_PA.get(str(layer.get("soilType", "")).lower(), 180000.0) * (1.0 + 0.1 * min(d, 3.0))
++            if gk == 1 and layer["soilType"] != "fill":
++                q_all = PRESUMPTIVE_GK1_PA[layer["soilType"]] * (1.0 + 0.1 * min(d, 3.0))
+                 resistance = lambda v, h, e: q_all * area / f["gamma_r_v"]
+             else:
+                 resistance = resistance_undrained(layer["cohesionUndrained"]) if undrained else resistance_drained
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📇️catalogue.py
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🔮️oracles/⚖️compliance/📇️catalogue.py
+@@ -505,6 +505,13 @@
+     kah, kph = _wall_coefficients(c)
+     gg, gq, gre = f["gamma_g"], f["gamma_q"], f["gamma_r_e"]
+     cant = c.text["kind"] == "cantilever"
++    if c.text["kind"] == "fixed_earth":
++        beam = rw_12(Inputs(c.annex, {key: value for key, value in c.num.items() if key != "t_provided"}, {**c.text, "water_table": "none"}))
++        out = {key: beam[key] for key in ("m_max_d", "prop_force", "c_force", "y", "x")}
++        out.update(t0=beam["y"] + beam["x"], t_design=beam["t_required"])
++        if c.group("cu_k", "nc"):
++            out["basal_heave"] = (gg * gamma * h + gq * q) / (c.get("cu_k") / f["gamma_cu"] * c.get("nc"))
++        return out
+ 
+     def act_moment(point, depth):
+         return kah * (gg * gamma * (depth ** 3 / 3 - point * depth ** 2 / 2) + gq * q * (depth ** 2 / 2 - point * depth))
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1997-1/🥒️.feature
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/📇️catalogue-en1997-1/🥒️.feature
+@@ -168,3 +168,4 @@
+       | slope-01-138 | 138   | SLOPE-01  | Bishop, horizontal water level    |
+       | slope-01-139 | 139   | SLOPE-01  | Bishop, water along the surface   |
+       | slope-05-140 | 140   | SLOPE-05  | end planes, horizontal water      |
++      | rw-07-141    | 141   | RW-07     | propped sheet pile, fixed earth   |
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧪️tests/🧫️fixtures/📇️catalogue/🔣️.json
+@@ -2707,6 +2707,29 @@
+           "situation": "bsP"
+         }
+       }
++    },
++    {
++      "entry": "RW-07",
++      "label": "propped sheet pile, fixed earth",
++      "case": {
++        "annex": "De",
++        "num": {
++          "h": 4,
++          "gamma": 18000,
++          "phi_deg": 32.5,
++          "delta_a_deg": 10,
++          "delta_p_deg": 0,
++          "q": 5000,
++          "prop_depth": 0.5,
++          "cu_k": 40000,
++          "nc": 5.7
++        },
++        "text": {
++          "kind": "fixed_earth",
++          "approach": "da2",
++          "situation": "bsP"
++        }
++      }
+     }
+   ]
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌋️lateral-and-seismic-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌋️lateral-and-seismic-checks/🦀️.rs
+@@ -173,10 +173,11 @@
+     };
+     let (phi, delta) = (wall.backfill_phi_deg.clamp(0.0, 50.0), wall.wall_friction_deg.clamp(0.0, wall.backfill_phi_deg.clamp(0.0, 50.0)));
+     let reference = case(doc, &wall.id).with_n("gamma", wall.backfill_gamma).with_n("h", wall.height).with_n("phi_deg", phi).with_n("delta_deg", delta).with_n("alpha_deg", 0.0).with_n("beta_deg", 0.0).with_n("kh", wall.seismic_kh.abs()).with_n("kv", wall.seismic_kv);
+-    report.extend(retarget(outcomes_to_results("RW-08", &reference, informative(evaluate_standalone("RW-08", &reference))), "retainingWalls", &wall.id, &en, &de));
++    report.extend(retarget(outcomes_to_results("RW-08", &reference, crate::stand_ins::standing_on(informative(evaluate_standalone("RW-08", &reference)), &[crate::stand_ins::level_ground()])), "retainingWalls", &wall.id, &en, &de));
+     let factor = seismic_sliding_factor(annex);
+     let resistance = state.resistance / factor;
+     let path = id_path("retainingWalls", &wall.id, "baseWidth");
++    let notes = crate::stand_ins::notes(&[crate::stand_ins::level_ground(), crate::stand_ins::base_friction()], state.demand <= resistance);
+     let mut sliding = CheckResult::assess(
+         format!("en1998.5.7.3.seismic-sliding.{}", wall.id),
+         "EN 1998-5",
+@@ -187,9 +188,12 @@
+     .utilization(Quantity::new(QuantityKind::Force, state.demand), Quantity::new(QuantityKind::Force, resistance))
+     .annex(annex)
+     .explanation(loc(
+-        &format!("k_h={:.3}, k_v={:.3}: E_ae={:.1} kN/m (static {:.1} kN/m), K_ae={:.3}, critical wedge {:.1} deg, surcharge thrust {:.1} kN/m with the upper bound psi=1 because the load category is not stated; H_Ed={:.1} kN/m vs R_d={:.1} kN/m (gamma {:.2} unverified).", wall.seismic_kh, wall.seismic_kv, state.thrust.total() / 1000.0, state.static_thrust / 1000.0, state.thrust.coefficient, state.wedge_deg, state.surcharge_thrust / 1000.0, state.demand / 1000.0, resistance / 1000.0, factor),
+-        &format!("k_h={:.3}, k_v={:.3}: E_ae={:.1} kN/m (statisch {:.1} kN/m), K_ae={:.3}, kritischer Gleitkeil {:.1} Grad, Auflastanteil {:.1} kN/m mit der oberen Schranke psi=1, weil die Lastkategorie nicht angegeben ist; H_Ed={:.1} kN/m gegen R_d={:.1} kN/m (gamma {:.2} ungeprüft).", wall.seismic_kh, wall.seismic_kv, state.thrust.total() / 1000.0, state.static_thrust / 1000.0, state.thrust.coefficient, state.wedge_deg, state.surcharge_thrust / 1000.0, state.demand / 1000.0, resistance / 1000.0, factor),
++        &format!("k_h={:.3}, k_v={:.3}: E_ae={:.1} kN/m (static {:.1} kN/m), K_ae={:.3}, critical wedge {:.1} deg, surcharge thrust {:.1} kN/m with the upper bound psi=1 because the load category is not stated; H_Ed={:.1} kN/m vs R_d={:.1} kN/m (gamma {:.2} unverified).{}", wall.seismic_kh, wall.seismic_kv, state.thrust.total() / 1000.0, state.static_thrust / 1000.0, state.thrust.coefficient, state.wedge_deg, state.surcharge_thrust / 1000.0, state.demand / 1000.0, resistance / 1000.0, factor, notes.en),
++        &format!("k_h={:.3}, k_v={:.3}: E_ae={:.1} kN/m (statisch {:.1} kN/m), K_ae={:.3}, kritischer Gleitkeil {:.1} Grad, Auflastanteil {:.1} kN/m mit der oberen Schranke psi=1, weil die Lastkategorie nicht angegeben ist; H_Ed={:.1} kN/m gegen R_d={:.1} kN/m (gamma {:.2} ungeprüft).{}", wall.seismic_kh, wall.seismic_kv, state.thrust.total() / 1000.0, state.static_thrust / 1000.0, state.thrust.coefficient, state.wedge_deg, state.surcharge_thrust / 1000.0, state.demand / 1000.0, resistance / 1000.0, factor, notes.de),
+     ));
++    if state.demand <= resistance {
++        sliding = sliding.status(CheckStatus::UnverifiedBasis);
++    }
+     if state.demand > resistance && seismic_wall(wall, wall.base_width, 0.0).is_some_and(|bare| bare.demand <= bare.resistance / factor) {
+         sliding = sliding.status(CheckStatus::UnverifiedBasis);
+     }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌐️geo-entities/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🌐️geo-entities/🦀️.rs
+@@ -1,6 +1,7 @@
+ //! 🌐️ Checks of the snapshot entities that drive the catalogue: ground anchors (ANC-01…04), embedded walls (RW-07, and RW-12 with the groundwater table), pile groups (PILE-06), laboratory series (GI-10…12 and the characteristic lower bound GI-17), the water regime of a layer (HYD-01) and the piping at the foot of an embedded wall (HYD-02, HYD-03 with the finite-difference flow net). Each entity becomes one catalogue case; its results are retargeted to the entity row so the editor selects, highlights and re-evaluates it like any other row.
+ 
+ use super::*;
++use crate::stand_ins::{self, standing_on_rows};
+ use crate::catalogue::{evaluate_outcomes, evaluate_standalone, outcomes_to_results, water_unit_weight, Case, Outcome, R};
+ 
+ pub fn case(doc: &En1997Snapshot, id: &str) -> Case {
+@@ -23,7 +24,12 @@
+     let subject = SubjectRef::new(id, format!("{collection}[id={id}]"), loc(en, de));
+     for result in &mut results {
+         result.subject = subject.clone();
+-        let Some(first) = result.remedies.first() else { continue };
++        let (sized, entries): (Vec<Remedy>, Vec<Remedy>) = std::mem::take(&mut result.remedies).into_iter().partition(|remedy| remedy.target.path.starts_with("catalogue["));
++        let entries = entries.into_iter().map(|remedy| Remedy { target: SubjectRef::new(id, remedy.target.path, loc(en, de)), ..remedy });
++        let Some(first) = sized.first() else {
++            result.remedies = entries.collect();
++            continue;
++        };
+         let action = first.action.clone();
+         let lever = levers.iter().find(|lever| result.id.contains(&format!("{}.", lever.check)) && result.utilization.is_finite() && result.utilization > 1.0);
+         result.remedies = vec![match lever {
+@@ -40,6 +46,7 @@
+             }
+             None => Remedy::advisory(subject.clone(), action),
+         }];
++        result.remedies.extend(entries);
+     }
+     results
+ }
+@@ -64,6 +71,16 @@
+     retarget_levers(results, collection, id, en, de, &[])
+ }
+ 
++/// ⚓️ The correlation factor ξ_a an anchor row uses in place of an entry that is 0 or below the registered smallest one.
++fn test_factor_stand_in(anchor: &semio_s_artifact_norm_en1997_model::Anchor) -> Option<crate::catalogue::StandIn> {
++    let smallest = crate::catalogue::cited("8.anchor.xi-a").0;
++    let (value_en, value_de) = (format!("{smallest:.2}, the smallest value of the registry"), format!("{smallest:.2}, dem kleinsten Wert des Registers"));
++    if anchor.test_factor <= 0.0 {
++        return Some(stand_ins::missing_entry(id_path("anchors", &anchor.id, "testFactor"), ("correlation factor ξ_a of the suitability tests", "Streuungsfaktor ξ_a der Eignungsprüfungen"), (&value_en, &value_de), ("the most favourable value, unverified", "der günstigste Wert, nicht bestätigt")));
++    }
++    (anchor.test_factor < smallest).then(|| stand_ins::shown(("a correlation factor ξ_a of at least the registered one", "ein Streuungsfaktor ξ_a, der mindestens den Registerwert erreicht"), (&value_en, &value_de), ("the smaller entry is not used", "die kleinere Eingabe wird nicht verwendet")))
++}
++
+ /// 🕳️ Marks the comparisons `keys` (every comparison when empty) as resting on an entry the document cannot check: kept, they are an unverified basis with `note`; exceeded, they still fail.
+ fn rest_on_entry(outcomes: &mut [Outcome], keys: &[&str], note: &LocalizedCopy) {
+     for outcome in outcomes.iter_mut().filter(|outcome| keys.is_empty() || keys.contains(&outcome.key.as_str())) {
+@@ -110,7 +127,10 @@
+         for (k, test) in anchor.tests.iter().enumerate() {
+             suitability = suitability.with_n(&format!("ra{}", k + 1), test.pull_out_resistance);
+         }
+-        report.extend(retarget_levers(evaluate("ANC-01", &suitability, |outcomes| rest_on_entry(outcomes, &["pullout"], &force_entered)), "anchors", &anchor.id, &en, &de, &[Lever { check: "anc-01.pullout", path: format!("anchors[id={}].designForce", anchor.id), kind: QuantityKind::Force, raise: false, current: anchor.design_force, en: "the design force", de: "die Bemessungskraft" }]));
++        report.extend(retarget_levers(evaluate("ANC-01", &suitability, |outcomes| {
++            rest_on_entry(outcomes, &["pullout"], &force_entered);
++            outcomes.iter_mut().for_each(|row| row.stand_ins.extend(test_factor_stand_in(anchor)));
++        }), "anchors", &anchor.id, &en, &de, &[Lever { check: "anc-01.pullout", path: format!("anchors[id={}].designForce", anchor.id), kind: QuantityKind::Force, raise: false, current: anchor.design_force, en: "the design force", de: "die Bemessungskraft" }]));
+         let pullout = owner.catalogued("ANC-02", "pullout");
+         if anchor.bond_stress == 0.0 && !anchor.tests.is_empty() {
+             report.push(owner.none(pullout, "No bond stress is entered: the suitability tests verify the pull-out resistance (ANC-01).", "Keine Verbundspannung eingegeben: Die Eignungsprüfungen weisen den Herausziehwiderstand nach (ANC-01)."));
+@@ -127,9 +147,18 @@
+         let theta = anchor.inclination_deg;
+         let horizontal = anchor.design_force * theta.to_radians().cos();
+         let force = case(doc, &anchor.id).with_n("e_h_d", horizontal).with_n("theta_deg", theta).with_n("a_k", horizontal / theta.to_radians().cos());
+-        report.extend(retarget(evaluate("ANC-03", &force, |_| {}), "anchors", &anchor.id, &en, &de));
++        report.extend(retarget(evaluate("ANC-03", &force, |outcomes| {
++            standing_on_rows(outcomes, &["proof", "lock_off"], &[stand_ins::shown(("characteristic anchor force A_k", "charakteristische Ankerkraft A_k"), ("the design anchor force A_d", "der Bemessungsankerkraft A_d"), ("not below A_k, so the test loads are not too small; own assumption", "nicht kleiner als A_k, daher sind die Prüflasten nicht zu klein; eigene Annahme"))]);
++            standing_on_rows(outcomes, &["a_d"], &[stand_ins::method_gap(("the stability of the lower slip plane of the anchor (Kranz) is not checked: the document has no fields for it", "die Standsicherheit in der tiefen Gleitfuge des Ankers (Kranz) nicht geprüft ist: Das Dokument hat keine Felder dafür"))]);
++        }), "anchors", &anchor.id, &en, &de));
+         let tendon = case(doc, &anchor.id).with_n("a_d", anchor.design_force).with_n("p_t_k", anchor.tendon_yield_force).with_n("l_min", anchor.min_free_length).with_n("l_free", anchor.free_length).with_s("tendon", anchor.tendon.as_str());
+-        report.extend(retarget_levers(evaluate("ANC-04", &tendon, |outcomes| rest_on_entry(outcomes, &["tendon"], &force_entered)), "anchors", &anchor.id, &en, &de, &[Lever { check: "anc-04.tendon", path: format!("anchors[id={}].tendonYieldForce", anchor.id), kind: QuantityKind::Force, raise: true, current: anchor.tendon_yield_force, en: "the tendon yield force", de: "die Zuggliedstreckgrenzkraft" }, Lever { check: "anc-04.free_length", path: format!("anchors[id={}].freeLength", anchor.id), kind: QuantityKind::Length, raise: true, current: anchor.free_length, en: "the free length", de: "die freie Länge" }]));
++        report.extend(retarget_levers(evaluate("ANC-04", &tendon, |outcomes| {
++            rest_on_entry(outcomes, &["tendon"], &force_entered);
++            standing_on_rows(outcomes, &["tendon"], &[stand_ins::shown(("partial factor of the tendon γ_s", "Teilsicherheitsbeiwert des Zugglieds γ_s"), ("the cited registry value", "dem angegebenen Registerwert"), ("source and status are those of the cited row", "Quelle und Status siehe angegebene Zeile"))]);
++            if anchor.min_free_length <= 0.0 {
++                standing_on_rows(outcomes, &["free_length"], &[stand_ins::shown(("minimum free length", "Mindestfreispiellänge"), ("the cited registry value of the tendon type", "dem angegebenen Registerwert der Zugliedart"), ("source and status are those of the cited row", "Quelle und Status siehe angegebene Zeile"))]);
++            }
++        }), "anchors", &anchor.id, &en, &de, &[Lever { check: "anc-04.tendon", path: format!("anchors[id={}].tendonYieldForce", anchor.id), kind: QuantityKind::Force, raise: true, current: anchor.tendon_yield_force, en: "the tendon yield force", de: "die Zuggliedstreckgrenzkraft" }, Lever { check: "anc-04.free_length", path: format!("anchors[id={}].freeLength", anchor.id), kind: QuantityKind::Length, raise: true, current: anchor.free_length, en: "the free length", de: "die freie Länge" }]));
+     }
+ }
+ 
+@@ -164,6 +193,7 @@
+                     outcomes.insert(0, Outcome::length("embedment", "Required embedment t vs provided", "Erforderliche Einbindetiefe t gegen vorhandene", required, provided));
+                 }
+                 rest_on_entry(outcomes, &[], &soil_entered);
++                standing_on_rows(outcomes, &["basal_heave"], &[stand_ins::shown(("bearing factor N_c of the basal heave", "Tragfähigkeitsbeiwert N_c der Sohlhebung"), ("5.14 = π + 2", "5,14 = π + 2"), ("EN 1997-1 Annex D.3 for a strip in plan, lowest value for a level base, unverified", "EN 1997-1 Anhang D.3 für den Streifen, kleinster Wert für eine ebene Sohle, nicht bestätigt"))]);
+             }),
+             "embeddedWalls",
+             &wall.id,
+@@ -176,7 +206,10 @@
+             report.extend(missing_inputs::ground_gap(doc, &owner, wall.retained_height + 0.5 * wall.embedment));
+             if let Some(layer) = layer_at(&doc.layers, wall.retained_height + 0.5 * wall.embedment) {
+                 let wet = c.clone().with_s("water_table", "level").with_n("gamma_sat", layer.gamma_prime + water_unit_weight(doc.annex)).with_n("z_w", doc.groundwater_level.max(0.0)).with_n("z_wf", wall.retained_height.max(doc.groundwater_level)).with_n("t_provided", provided);
+-                report.extend(retarget_levers(evaluate("RW-12", &wet, |outcomes| rest_on_entry(outcomes, &[], &soil_entered)), "embeddedWalls", &wall.id, &en, &de, &[Lever { check: "rw-12.embedment", path: format!("embeddedWalls[id={}].embedment", wall.id), kind: QuantityKind::Length, raise: true, current: wall.embedment, en: "the embedment", de: "die Einbindetiefe" }]));
++                report.extend(retarget_levers(evaluate("RW-12", &wet, |outcomes| {
++                    rest_on_entry(outcomes, &[], &soil_entered);
++                    standing_on_rows(outcomes, &["embedment"], &[stand_ins::shown(("water level in front of the wall", "Wasserspiegel vor der Wand"), ("the dredge level, or the groundwater where that is lower", "der Baugrubensohle oder dem tieferen Grundwasserspiegel"), ("cautious, the lowest level the water can have", "vorsichtig, der tiefste mögliche Wasserstand"))]);
++                }), "embeddedWalls", &wall.id, &en, &de, &[Lever { check: "rw-12.embedment", path: format!("embeddedWalls[id={}].embedment", wall.id), kind: QuantityKind::Length, raise: true, current: wall.embedment, en: "the embedment", de: "die Einbindetiefe" }]));
+             }
+         }
+         let head = wall.retained_height - doc.groundwater_level;
+@@ -184,8 +217,13 @@
+             if let Some(layer) = layer_at(&doc.layers, wall.retained_height + 0.5 * wall.embedment) {
+                 let piping = case(doc, &wall.id).with_n("delta_h", head).with_n("gamma_prime", layer.gamma_prime).with_n("d_embed", wall.embedment);
+                 report.extend(retarget(evaluate("HYD-02", &piping, |_| {}), "embeddedWalls", &wall.id, &en, &de));
+-                let flow = piping.clone().with_n("t_layer", (ground_derivation::reached_depth(doc) - wall.retained_height).max(2.0 * wall.embedment)).with_n("cells", 8.0);
+-                report.extend(retarget(evaluate("HYD-03", &flow, |_| {}), "embeddedWalls", &wall.id, &en, &de));
++                let (known, assumed) = (ground_derivation::reached_depth(doc) - wall.retained_height, 2.0 * wall.embedment);
++                let flow = piping.clone().with_n("t_layer", known.max(assumed)).with_n("cells", 8.0);
++                let mut flow_values = vec![stand_ins::shown(("mesh of the flow net", "Netz des Strömungsnetzes"), ("8 cells over the embedment", "8 Zellen über die Einbindetiefe"), ("numerical setting of this program", "numerische Einstellung dieses Programms"))];
++                if known < assumed {
++                    flow_values.push(stand_ins::missing_entry("layers".into(), ("ground down to twice the embedment below the dredge level, as soil layers or soundings", "Baugrund bis zur doppelten Einbindetiefe unter der Baugrubensohle, als Schichten oder Erkundungen"), (&format!("a permeable layer of {assumed:.2} m"), &format!("einer durchlässigen Schicht von {assumed:.2} m")), ("own assumption without a source", "eigene Annahme ohne Quelle")));
++                }
++                report.extend(retarget(evaluate("HYD-03", &flow, |outcomes| outcomes.iter_mut().for_each(|row| row.stand_ins.extend_from_slice(&flow_values))), "embeddedWalls", &wall.id, &en, &de));
+                 entity_catalogue_cases::drawdown_catalogue(doc, wall, head, layer, report);
+             }
+         }
+@@ -227,6 +265,7 @@
+         let cap_loaded = group.cap_vertical != 0.0;
+         let results = evaluate("PILE-06", &c, |outcomes| {
+             rest_on_entry(outcomes, &["block"], &cohesion_entered);
++            standing_on_rows(outcomes, &["block", "r_block_d"], &[stand_ins::without_field(("bearing factor N_c of the block base", "Tragfähigkeitsbeiwert N_c der Blocksohle"), ("9.0", "9,0"), ("own assumption, source not yet found, favourable for a shallow block", "eigene Annahme, Quelle noch nicht gefunden, günstig für einen flachen Block"))]);
+             for (outcome, (pile, resistance)) in outcomes.iter_mut().filter(|outcome| outcome.key == "max_pile").zip(computed) {
+                 outcome.capacity = outcome.capacity.min(resistance);
+                 outcome.steps = format!("{}: N = {:.0} kN, R_c,d = min({:.0} kN [{}], {:.0} kN [{}]) = {:.0} kN", outcome.key, outcome.demand / 1000.0, group.single_resistance / 1000.0, group.id, resistance / 1000.0, pile.id, outcome.capacity / 1000.0);
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🏗️project-checks/🦀️.rs
+@@ -342,9 +342,19 @@
+         let cohesive = part_1::is_cohesive_layer(layer);
+         let short_term = matches!(sit_kind, DesignSituation::Transient | DesignSituation::Accidental);
+         let use_undrained = cohesive && short_term && layer.cohesion_undrained > 0.0;
++        let presumptive = if gk == 1 { part_1::presumptive_bearing_pa(layer.soil_type, footing.embedment) } else { None };
++        let method = if presumptive.is_some() {
++            ("", "")
++        } else if gk == 1 {
++            (", calculated from the entered soil strength because this program has no presumptive value for fill", ", aus der eingegebenen Bodenfestigkeit berechnet, weil dieses Programm für Auffüllung keinen Tabellenwert hat")
++        } else if use_undrained {
++            (", undrained c_u Annex D.3", ", undräniert c_u Anhang D.3")
++        } else {
++            ("", "")
++        };
+         let (governing, v_d, r_v) = governing_bearing(&combinations, |actions| {
+-            if gk == 1 {
+-                part_1::presumptive_bearing_pa(layer.soil_type.as_str(), footing.embedment) * a / p.gamma_r_v
++            if let Some(pressure) = presumptive {
++                pressure * a / p.gamma_r_v
+             } else if use_undrained {
+                 part_1::undrained_bearing_resistance_n(
+                     layer.cohesion_undrained, gamma_below, footing.width, footing.length, footing.embedment, actions.eccentricity(), actions.h, actions.v, &p,
+@@ -358,20 +368,23 @@
+         });
+         let e_b = governing.eccentricity();
+         let b_req = find_required_width(footing, layer, phi_use, lc, approach, annex, &sit, gwl, footing.width);
++        let lengthwise = stand_ins::notes(&[stand_ins::lengthwise_loads()], v_d <= r_v);
+         let mut bearing = CheckResult::assess(
+             format!("en1997.6.5.bearing.{}.{}", footing.id, lc.id),
+-            if gk == 1 { part1054 } else { part1 },
+-            ClauseId::new(if gk == 1 { "DIN 1054" } else { "EN 1997-1" }, "6", if gk == 1 { "A.6.10" } else { "6.5.2" }),
++            if presumptive.is_some() { part1054 } else { part1 },
++            ClauseId::new(if presumptive.is_some() { "DIN 1054" } else { "EN 1997-1" }, "6", if presumptive.is_some() { "A.6.10" } else { "6.5.2" }),
+             subject_entity(&footing.id, path_w, &label.en, &label.de),
+             loc("Bearing resistance", "Tragfähigkeit"),
+         )
+         .utilization(Quantity::new(QuantityKind::Force, v_d), Quantity::new(QuantityKind::Force, r_v))
+         .annex(annex)
+         .explanation(loc(
+-            &format!("Governing of all favourable and unfavourable combinations: V_d={:.0} kN (H_d={:.0} kN, e={e_b:.3} m) vs R_d={:.0} kN (GK{gk}, α={:.1}°, γ′_eff={:.0}, GWL={:.1} m{}).", v_d / 1000.0, governing.h / 1000.0, r_v / 1000.0, footing.base_inclination_deg, gamma_below, gwl, if use_undrained { ", undrained c_u Annex D.3" } else { "" }),
+-            &format!("Maßgebend aus allen günstigen und ungünstigen Kombinationen: V_d={:.0} kN (H_d={:.0} kN, e={e_b:.3} m) gegen R_d={:.0} kN (GK{gk}, α={:.1}°, γ′_eff={:.0}, GW={:.1} m{}).", v_d / 1000.0, governing.h / 1000.0, r_v / 1000.0, footing.base_inclination_deg, gamma_below, gwl, if use_undrained { ", undräniert c_u Anhang D.3" } else { "" }),
++            &format!("Governing of all favourable and unfavourable combinations: V_d={:.0} kN (H_d={:.0} kN, e={e_b:.3} m) vs R_d={:.0} kN (GK{gk}, α={:.1}°, γ′_eff={:.0}, GWL={:.1} m{}).{}", v_d / 1000.0, governing.h / 1000.0, r_v / 1000.0, footing.base_inclination_deg, gamma_below, gwl, method.0, lengthwise.en),
++            &format!("Maßgebend aus allen günstigen und ungünstigen Kombinationen: V_d={:.0} kN (H_d={:.0} kN, e={e_b:.3} m) gegen R_d={:.0} kN (GK{gk}, α={:.1}°, γ′_eff={:.0}, GW={:.1} m{}).{}", v_d / 1000.0, governing.h / 1000.0, r_v / 1000.0, footing.base_inclination_deg, gamma_below, gwl, method.1, lengthwise.de),
+         ));
+-        if v_d > r_v {
++        if v_d <= r_v {
++            bearing = bearing.status(CheckStatus::UnverifiedBasis);
++        } else {
+             bearing = bearing.remedy(Remedy::at_least(
+                 subject_entity(&footing.id, path_w, &label.en, &label.de),
+                 Quantity::length_m(footing.width),
+@@ -385,11 +398,11 @@
+             *foot_gov_sit = sit.clone();
+             *foot_gov_check = format!("en1997.6.5.bearing.{}.{}", footing.id, lc.id);
+         }
+-        if gk != 1 {
++        if presumptive.is_none() {
+             bearing = bearing.field("soil-pressure", station_fields::contact_pressure(footing.width, footing.length, e_b, v_d, u_bearing));
+         }
+-        if gk == 1 {
+-            for key in [part_1::presumptive_soil_key(layer.soil_type.as_str()), "embedment-gain", "embedment-cap"] {
++        if let Some(soil) = part_1::presumptive_soil_key(layer.soil_type).filter(|_| presumptive.is_some()) {
++            for key in [soil, "embedment-gain", "embedment-cap"] {
+                 bearing = bearing.ndp(&format!("ndp.en1997.gk1.presumptive.{key}"));
+             }
+         }
+@@ -464,13 +477,14 @@
+             *foot_gov_check = format!("en1997.6.5.3.sliding.{}.{}", footing.id, lc.id);
+         }
+         report.push(owner.resting_on(sliding, u_sliding, &load).ndps(&factor_ndp_ids(annex)).ndps(&accompanying).build());
+-        entity_catalogue_cases::footing_sliding_catalogue(doc, footing, lc, direction * combined_variable(&shares, push), &sit, phi_use, use_undrained.then_some(layer.cohesion_undrained), report);
+-        if gk != 1 && !use_undrained && layer.phi_prime_deg > 0.5 {
++        entity_catalogue_cases::footing_sliding_catalogue(doc, footing, lc, direction * combined_variable(&shares, push), &sit, sliding_phi, use_undrained.then_some(layer.cohesion_undrained), report);
++        if presumptive.is_none() && !use_undrained && layer.phi_prime_deg > 0.5 {
+             entity_catalogue_cases::footing_din4017_catalogue(doc, footing, lc, &sit, &governing, layer, gamma_below, report);
+         }
+         if layer.cohesion_undrained > 0.0 || cohesive {
+             let path_cu = format!("layers[id={}].cohesionUndrained", layer.id);
+             let (_, v_u, r_vu) = governing_bearing(&combinations, |a| part_1::undrained_bearing_resistance_n(layer.cohesion_undrained.max(1.0), gamma_below, footing.width, footing.length, footing.embedment, a.eccentricity(), a.h, a.v, &p));
++            let lengthwise = stand_ins::notes(&[stand_ins::lengthwise_loads()], v_u <= r_vu);
+             let mut ub = CheckResult::assess(
+                 format!("en1997.6.5.bearing.undrained.{}.{}", footing.id, lc.id),
+                 part1,
+@@ -481,10 +495,12 @@
+             .utilization(Quantity::new(QuantityKind::Force, v_u), Quantity::new(QuantityKind::Force, r_vu))
+             .annex(annex)
+             .explanation(loc(
+-                &format!("Total-stress R/A′=(π+2)·c_u·b_c·s_c·i_c+q; c_u={:.0} kPa, R_d={:.0} kN (BS-T short-term).", layer.cohesion_undrained/1000.0, r_vu/1000.0),
+-                &format!("Totalspannung R/A′=(π+2)·c_u·b_c·s_c·i_c+q; c_u={:.0} kPa, R_d={:.0} kN (BS-T kurzzeitig).", layer.cohesion_undrained/1000.0, r_vu/1000.0),
++                &format!("Total-stress R/A′=(π+2)·c_u·b_c·s_c·i_c+q; c_u={:.0} kPa, R_d={:.0} kN (BS-T short-term).{}", layer.cohesion_undrained/1000.0, r_vu/1000.0, lengthwise.en),
++                &format!("Totalspannung R/A′=(π+2)·c_u·b_c·s_c·i_c+q; c_u={:.0} kPa, R_d={:.0} kN (BS-T kurzzeitig).{}", layer.cohesion_undrained/1000.0, r_vu/1000.0, lengthwise.de),
+             ));
+-            if v_u > r_vu {
++            if v_u <= r_vu {
++                ub = ub.status(CheckStatus::UnverifiedBasis);
++            } else {
+                 ub = ub.remedy(Remedy::at_least(
+                     subject_entity(&layer.id, &path_cu, &format!("Layer {}", layer.id), &format!("Schicht {}", layer.id)),
+                     Quantity::new(QuantityKind::Pressure, layer.cohesion_undrained),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/⚓️walls-and-anchors/🦀️.rs
+@@ -64,17 +64,49 @@
+     let phi = (rad(phi).tan() / p.gamma_phi).atan().to_degrees();
+     let (kah, kph) = horizontal_coefficients(phi, da, dp);
+     let wall = Wall { gamma, q, kah, kph, h, gamma_g: p.gamma_g, gamma_q: p.gamma_q, gamma_re: p.gamma_r_e };
+-    let cantilever = c.choice("kind", &["free_earth", "propped", "cantilever"])? == "cantilever";
++    let kind = c.choice("kind", &["free_earth", "fixed_earth", "cantilever"])?;
++    let mut out = if kind == "fixed_earth" { fixed_wall(&wall, c)? } else { free_wall(&wall, kind == "cantilever", c)? };
++    if let Some([cu, nc]) = c.group(["cu_k", "nc"])? {
++        let demand = p.gamma_g * gamma * h + p.gamma_q * q;
++        out.insert(0, Outcome::pressure("basal_heave", "Basal heave γH + q vs c_u·N_c", "Sohlhebung γH + q gegen c_u·N_c", demand, cu / p.gamma_cu * nc));
++    }
++    Ok(out)
++}
++
++/// ⚓️ The depth of the prop, above the dredge level.
++fn prop_depth(c: &Case, h: f64) -> Result<f64, String> {
++    let a = c.positive("prop_depth")?;
++    gate(a < h, "prop depth must lie above the dredge level")?;
++    Ok(a)
++}
++
++/// ⚓️ Propped wall with fixed earth support: the equivalent beam of RW-12 in dry ground.
++fn fixed_wall(wall: &Wall, c: &Case) -> R {
++    let profile = wall_sections::Profile { h: wall.h, gamma: wall.gamma, gamma_buoyant: wall.gamma, gamma_w: 0.0, z_w: f64::INFINITY, z_wf: f64::INFINITY, q: wall.q, kah: wall.kah, kph: wall.kph, gamma_g: wall.gamma_g, gamma_q: wall.gamma_q, gamma_re: wall.gamma_re };
++    let fixed = wall_sections::fixed_earth(&profile, prop_depth(c, wall.h)?)?;
++    let blum = semio_s_plugin_norm_compliance::ndp_number(wall_sections::BLUM_ID, c.annex);
++    let mut out = vec![
++        Outcome::newton_metre("m_max_d", "Maximum design bending moment", "Maximales Bemessungsmoment", fixed.moment),
++        Outcome::metre("t0", "Equilibrium embedment t0 = y + x", "Gleichgewichtseinbindung t0 = y + x", fixed.y + fixed.x),
++        Outcome::metre("t_design", "Design embedment y + 1.2·x (Blum)", "Bemessungseinbindung y + 1,2·x (Blum)", fixed.y + blum * fixed.x),
++    ];
++    out.extend(fixed.outcomes());
++    out.iter_mut().for_each(|row| row.stand_ins.push(wall_sections::blum_rule()));
++    Ok(out)
++}
++
++/// ⚓️ Propped wall with free earth support, or a cantilever wall turning about its toe.
++fn free_wall(wall: &Wall, cantilever: bool, c: &Case) -> R {
++    let h = wall.h;
+     let (t0, support, prop) = if cantilever {
+-        (solve_embedment(&wall, 0.0, true)?, 0.0, f64::INFINITY)
++        (solve_embedment(wall, 0.0, true)?, 0.0, f64::INFINITY)
+     } else {
+-        let a = c.positive("prop_depth")?;
+-        gate(a < h, "prop depth must lie above the dredge level")?;
+-        let t = solve_embedment(&wall, a, false)?;
++        let a = prop_depth(c, h)?;
++        let t = solve_embedment(wall, a, false)?;
+         let (act, pas) = wall.resultants(h + t);
+         (t, act - pas, a)
+     };
+-    let t_design = if cantilever { 1.2 * t0 } else { t0 };
++    let t_design = if cantilever { semio_s_plugin_norm_compliance::ndp_number(wall_sections::BLUM_ID, c.annex) * t0 } else { t0 };
+     let depth = h + t_design;
+     let n = 4000;
+     let dz = depth / n as f64;
+@@ -92,10 +124,6 @@
+     let mut out = vec![Outcome::newton_metre("m_max_d", "Maximum design bending moment", "Maximales Bemessungsmoment", m_max), Outcome::metre("t0", "Equilibrium embedment t0", "Gleichgewichtseinbindung t0", t0), Outcome::metre("t_design", "Design embedment (cantilever ×1.2)", "Bemessungseinbindung (Kragwand ×1,2)", t_design)];
+     if !cantilever {
+         out.push(Outcome::newton("prop_force", "Prop/anchor force A_d per metre", "Stützen-/Ankerkraft A_d je m", support));
+-    }
+-    if let Some([cu, nc]) = c.group(["cu_k", "nc"])? {
+-        let demand = p.gamma_g * gamma * h + p.gamma_q * q;
+-        out.insert(0, Outcome::pressure("basal_heave", "Basal heave γH + q vs c_u·N_c", "Sohlhebung γH + q gegen c_u·N_c", demand, cu / p.gamma_cu * nc));
+     }
+     Ok(out)
+ }
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🏛️foundations/🦀️.rs
+@@ -280,9 +280,9 @@
+ }
+ 
+ pub const ENTRIES: &[Entry] = &[
+-    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation"], eval: geo_f01 },
+-    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation"], eval: geo_f02 },
+-    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation"], eval: geo_f03 },
++    Entry { id: "GEO-F01", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, drained (Annex D.4)", de: "Grundbruch, dräniert (Anhang D.4)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "include_depth", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f01 },
++    Entry { id: "GEO-F02", part: "EN 1997-1", clause: "6.5.2", en: "Bearing resistance, undrained (Annex D.3)", de: "Grundbruch, undräniert (Anhang D.3)", inputs: &["b", "l", "d", "alpha_deg", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "cu_k", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f02 },
++    Entry { id: "GEO-F03", part: "DIN 4017", clause: "6.5.2", en: "Bearing resistance, DIN 4017", de: "Grundbruch nach DIN 4017", inputs: &["b", "l", "d", "v_d", "hb_d", "hl_d", "mb_d", "ml_d", "phi_k_deg", "c_k", "gamma1", "gamma2", "approach", "situation", "precaution_reference", "precaution_assessment", "precaution_conclusion"], eval: geo_f03 },
+     Entry { id: "GEO-F04", part: "EN 1997-1", clause: "6.5.3", en: "Sliding resistance", de: "Gleitwiderstand", inputs: &["h_g", "h_q", "v_k", "delta_deg", "cu_k", "a_eff", "e_p_k", "passive_share", "approach", "situation"], eval: geo_f04 },
+     Entry { id: "EQU-01", part: "EN 1997-1", clause: "2.4.7.2", en: "Overturning, loss of static equilibrium (EQU)", de: "Kippen, Lagesicherheit (EQU)", inputs: &["m_dst_g", "m_dst_q", "m_stb_g", "m_tension", "situation"], eval: equ_01 },
+     Entry { id: "UPL-01", part: "EN 1997-1", clause: "10.2", en: "Uplift by water pressure (UPL)", de: "Auftrieb (UPL)", inputs: &["g_dst", "q_dst", "g_stb", "r_d", "head", "area", "gamma_w", "situation"], eval: upl_01 },
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🔣️.json
+@@ -1327,54 +1327,22 @@
+       "en": "Wall type",
+       "de": "Wandart",
+       "confidence": "medium",
+-      "note": "read by RW-12",
++      "note": "read by RW-07 and RW-12",
+       "choices": [
+         {
+           "value": "free_earth",
+-          "en": "Free earth support",
+-          "de": "Freie Auflagerung"
++          "en": "Propped wall, free earth support",
++          "de": "Gestützte Wand, freie Auflagerung"
+         },
+         {
+-          "value": "cantilever",
+-          "en": "Cantilever wall",
+-          "de": "Eingespannte Wand"
+-        },
+-        {
+-          "value": "propped",
+-          "en": "Propped wall",
+-          "de": "Gestützte Wand"
+-        },
+-        {
+           "value": "fixed_earth",
+-          "en": "Fixed earth support (Blum)",
+-          "de": "Volle Einspannung (Blum)"
+-        }
+-      ],
+-      "example": "free_earth"
+-    },
+-    {
+-      "key": "kind",
+-      "scope": "RW-07",
+-      "kind": "choice",
+-      "en": "Wall type",
+-      "de": "Wandart",
+-      "confidence": "medium",
+-      "note": "Blum fixed earth support is entry RW-12",
+-      "choices": [
+-        {
+-          "value": "free_earth",
+-          "en": "Free earth support",
+-          "de": "Freie Auflagerung"
++          "en": "Propped wall, fixed earth support (Blum)",
++          "de": "Gestützte Wand, volle Einspannung (Blum)"
+         },
+         {
+           "value": "cantilever",
+-          "en": "Cantilever wall",
+-          "de": "Eingespannte Wand"
+-        },
+-        {
+-          "value": "propped",
+-          "en": "Propped wall",
+-          "de": "Gestützte Wand"
++          "en": "Cantilever wall without prop",
++          "de": "Nicht gestützte, eingespannte Wand"
+         }
+       ],
+       "example": "free_earth"
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/📚️inputs/🦀️.rs
+@@ -13,8 +13,7 @@
+     InputSpec::choice("mode", "Characteristic value mode", "Modus des charakteristischen Werts", &[InputChoice::new("mean", "Mean value of the sample", "Mittelwert der Stichprobe"), InputChoice::new("local", "Local (lowest value) derivation", "Lokale Ableitung (niedrigster Wert)")]).example_text("mean"),
+     InputSpec::choice("shape", "Footing shape", "Fundamentform", &[InputChoice::new("rect", "Rectangular footing", "Rechteckfundament"), InputChoice::new("circle", "Circular footing", "Kreisfundament"), InputChoice::new("strip", "Strip footing", "Streifenfundament"), InputChoice::new("two_to_one", "Rectangular footing, 2:1 load spread", "Rechteckfundament, Lastausbreitung 2:1")]).example_text("rect").scope("SLS-01"),
+     InputSpec::choice("shape", "Footing shape", "Fundamentform", &[InputChoice::new("circle_flexible", "Flexible circular footing", "Biegeweiches Kreisfundament"), InputChoice::new("circle_rigid", "Rigid circular footing", "Starres Kreisfundament"), InputChoice::new("factor", "Influence factor", "Einflussbeiwert")]).example_text("circle_flexible").scope("SLS-01B"),
+-    InputSpec::choice("kind", "Wall type", "Wandart", &[InputChoice::new("free_earth", "Free earth support", "Freie Auflagerung"), InputChoice::new("cantilever", "Cantilever wall", "Eingespannte Wand"), InputChoice::new("propped", "Propped wall", "Gestützte Wand"), InputChoice::new("fixed_earth", "Fixed earth support (Blum)", "Volle Einspannung (Blum)")]).example_text("free_earth"),
+-    InputSpec::choice("kind", "Wall type", "Wandart", &[InputChoice::new("free_earth", "Free earth support", "Freie Auflagerung"), InputChoice::new("cantilever", "Cantilever wall", "Eingespannte Wand"), InputChoice::new("propped", "Propped wall", "Gestützte Wand")]).example_text("free_earth").scope("RW-07"),
++    InputSpec::choice("kind", "Wall type", "Wandart", &[InputChoice::new("free_earth", "Propped wall, free earth support", "Gestützte Wand, freie Auflagerung"), InputChoice::new("fixed_earth", "Propped wall, fixed earth support (Blum)", "Gestützte Wand, volle Einspannung (Blum)"), InputChoice::new("cantilever", "Cantilever wall without prop", "Nicht gestützte, eingespannte Wand")]).example_text("free_earth"),
+     InputSpec::choice("kind", "Test kind", "Versuchsart", &[InputChoice::new("shear", "Direct shear test (σ, τ)", "Rahmenscherversuch (σ, τ)"), InputChoice::new("triaxial", "Triaxial test (p, q)", "Triaxialversuch (p, q)")]).example_text("shear").scope("GI-17"),
+     InputSpec::choice("tendon", "Tendon type", "Ankerart", &[InputChoice::new("strand", "Strand tendon", "Litzenanker"), InputChoice::new("bar", "Bar tendon", "Stabanker")]).example_text("strand"),
+     InputSpec::choice("aquifer", "Aquifer type", "Grundwasserleiter", &[InputChoice::new("unconfined", "Unconfined aquifer", "Freier Grundwasserleiter"), InputChoice::new("confined", "Confined aquifer", "Gespannter Grundwasserleiter")]).example_text("unconfined"),
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🦀️.rs
+@@ -143,6 +143,31 @@
+     Info,
+ }
+ 
++/// 🧩️ A value a check of the document uses in place of an entry that is empty or has no field, in the words of the row.
++#[derive(Clone, Debug)]
++pub struct StandIn {
++    /// 📝️ What is not entered, the value used and its source; empty for a gap of the method.
++    pub note: LocalizedCopy,
++    /// 🕳️ Why a kept limit proves nothing with this value, a favourable one or one without a source; `None` for a cautious or cited value.
++    pub open: Option<LocalizedCopy>,
++    /// 🧭️ The document field to enter with its label; `None` when the document has no field for it.
++    pub entry: Option<(String, LocalizedCopy)>,
++}
++
++/// 📝️ The words of `values` for a row whose limit is `kept` or not, each sentence once.
++pub fn stand_in_words(values: &[StandIn], kept: bool) -> LocalizedCopy {
++    let sentences = |of: fn(&LocalizedCopy) -> &str| {
++        let mut out: Vec<&str> = Vec::new();
++        for sentence in values.iter().map(|value| of(&value.note)).chain(values.iter().filter(|_| kept).filter_map(|value| value.open.as_ref()).map(of)) {
++            if !sentence.is_empty() && !out.contains(&sentence) {
++                out.push(sentence);
++            }
++        }
++        out.join(" ")
++    };
++    loc(&sentences(|copy| &copy.en), &sentences(|copy| &copy.de))
++}
++
+ /// 📐 One quantity comparison or derived value of a verification; values are SI (Pa, N, m, N·m).
+ #[derive(Clone, Debug)]
+ pub struct Outcome {
+@@ -156,6 +181,8 @@
+     pub steps: String,
+     /// 🕳️ Why an entry this comparison rests on cannot be checked against the document; a kept limit is then an unverified basis.
+     pub unchecked: Option<LocalizedCopy>,
++    /// 🧩️ The values this outcome rests on in place of entries.
++    pub stand_ins: Vec<StandIn>,
+     /// 🔖️ Registry rows only this outcome rests on, beside those the whole entry reads.
+     pub rows: Vec<&'static str>,
+ }
+@@ -163,11 +190,11 @@
+ impl Outcome {
+     pub fn limit(kind: QuantityKind, key: &str, en: &str, de: &str, demand: f64, capacity: f64) -> Self {
+         let steps = format!("{key}: demand {} vs resistance {}", f(demand), f(capacity));
+-        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode: Mode::Limit, steps, unchecked: None, rows: Vec::new() }
++        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand, capacity, mode: Mode::Limit, steps, unchecked: None, stand_ins: Vec::new(), rows: Vec::new() }
+     }
+     pub fn info(kind: QuantityKind, key: &str, en: &str, de: &str, value: f64) -> Self {
+         let steps = format!("{key} = {}", f(value));
+-        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand: 0.0, capacity: value, mode: Mode::Info, steps, unchecked: None, rows: Vec::new() }
++        Self { key: key.into(), en: en.into(), de: de.into(), kind, demand: 0.0, capacity: value, mode: Mode::Info, steps, unchecked: None, stand_ins: Vec::new(), rows: Vec::new() }
+     }
+     pub fn force(key: &str, en: &str, de: &str, demand: f64, capacity: f64) -> Self {
+         Self::limit(QuantityKind::Force, key, en, de, demand, capacity)
+@@ -338,8 +365,17 @@
+                 } else {
+                     builder = builder.informative(Quantity::new(o.kind, o.capacity));
+                 }
+-                if let Some(note) = o.unchecked.as_ref().filter(|_| o.mode == Mode::Limit && semio_s_plugin_norm_compliance::within_limit(o.utilization())) {
+-                    builder = builder.status(CheckStatus::UnverifiedBasis).explanation(loc(&format!("{}. {}", o.steps, note.en), &format!("{}. {}", o.steps, note.de)));
++                let kept = o.mode == Mode::Info || semio_s_plugin_norm_compliance::within_limit(o.utilization());
++                let unchecked = o.unchecked.as_ref().filter(|_| o.mode == Mode::Limit && kept);
++                if unchecked.is_some() || kept && o.stand_ins.iter().any(|value| value.open.is_some()) {
++                    builder = builder.status(CheckStatus::UnverifiedBasis);
++                }
++                if unchecked.is_some() || !o.stand_ins.is_empty() {
++                    let (note, words) = (unchecked.cloned().unwrap_or_else(|| loc("", "")), stand_in_words(&o.stand_ins, kept));
++                    builder = builder.explanation(loc(format!("{}. {} {}", o.steps, note.en, words.en).replace("  ", " ").trim_end(), format!("{}. {} {}", o.steps, note.de, words.de).replace("  ", " ").trim_end()));
++                }
++                for (path, label) in o.stand_ins.iter().filter_map(|value| value.entry.as_ref()) {
++                    builder = builder.remedy(Remedy::advisory(SubjectRef::new(&case.id, path.clone(), loc(&case.id, &case.id)), loc(&format!("Enter: {}.", label.en), &format!("Eingeben: {}.", label.de))));
+                 }
+                 builder.ndps(&read).ndps(&o.rows).build().citing(&[])
+             })
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧗️wall-sections/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📇️catalogue/🧗️wall-sections/🦀️.rs
+@@ -2,7 +2,7 @@
+ 
+ use super::*;
+ 
+-const BLUM_ID: &str = "ndp.en1997.9.blum-embedment-increase";
++pub(super) const BLUM_ID: &str = "ndp.en1997.9.blum-embedment-increase";
+ const STEPS: usize = 4000;
+ 
+ /// 📐️ Geometry, forces and arms of a wall with a heel per metre run, taken about the toe corner of the base: the weights W and their arm, the active thrust of the virtual back through the heel end (height H = h + t_base) split into a permanent and a surcharge part, and the vertical thrust component.
+@@ -71,19 +71,19 @@
+     Ok(out)
+ }
+ 
+-struct Profile {
+-    h: f64,
+-    gamma: f64,
+-    gamma_buoyant: f64,
+-    gamma_w: f64,
+-    z_w: f64,
+-    z_wf: f64,
+-    q: f64,
+-    kah: f64,
+-    kph: f64,
+-    gamma_g: f64,
+-    gamma_q: f64,
+-    gamma_re: f64,
++pub(super) struct Profile {
++    pub(super) h: f64,
++    pub(super) gamma: f64,
++    pub(super) gamma_buoyant: f64,
++    pub(super) gamma_w: f64,
++    pub(super) z_w: f64,
++    pub(super) z_wf: f64,
++    pub(super) q: f64,
++    pub(super) kah: f64,
++    pub(super) kph: f64,
++    pub(super) gamma_g: f64,
++    pub(super) gamma_q: f64,
++    pub(super) gamma_re: f64,
+ }
+ 
+ impl Profile {
+@@ -167,6 +167,47 @@
+     peak
+ }
+ 
++/// ⚓️ Propped wall with fixed earth support after Blum's equivalent beam: the beam ends at the depth `y` of zero net pressure below the dredge level, its reaction there is balanced over the length `x`.
++pub(super) struct FixedEarth {
++    pub(super) y: f64,
++    pub(super) x: f64,
++    pub(super) moment: f64,
++    anchor: f64,
++    reaction: f64,
++}
++
++impl FixedEarth {
++    pub(super) fn outcomes(&self) -> [Outcome; 4] {
++        [
++            Outcome::newton("prop_force", "Prop/anchor force A_d per metre", "Stützen-/Ankerkraft A_d je m", self.anchor),
++            Outcome::newton("c_force", "Equivalent beam reaction C_d at the zero-moment point", "Ersatzkraft C_d am Momentennullpunkt", self.reaction),
++            Outcome::metre("y", "Depth y of zero net pressure below the dredge level", "Tiefe y des Lastnullpunkts unter der Baugrubensohle", self.y),
++            Outcome::metre("x", "Blum length x below the zero-pressure point", "Blum-Länge x unter dem Lastnullpunkt", self.x),
++        ]
++    }
++}
++
++/// 🕳️ Blum's rule was not read in a standard, so no result of it is a proof, whatever the status of the factor 1.2.
++pub(super) fn blum_rule() -> StandIn {
++    StandIn {
++        note: loc("", ""),
++        open: Some(loc(
++            "The result is not verified, because Blum's rule for fixed earth support (equivalent beam, 1.2 times the length below zero pressure) has not been read in a standard yet.",
++            "Das Ergebnis ist nicht nachgewiesen, weil die Regel von Blum für die volle Einspannung (Ersatzbalken, 1,2-fache Länge unter dem Lastnullpunkt) noch in keiner Norm nachgelesen ist.",
++        )),
++        entry: None,
++    }
++}
++
++/// ⚓️ The equivalent beam of `profile` propped at the depth `prop`.
++pub(super) fn fixed_earth(profile: &Profile, prop: f64) -> Result<FixedEarth, String> {
++    let z_y = profile.first_zero_below_dredge()?;
++    let reaction = profile.integrate(0.0, z_y, &|z| z - prop) / (z_y - prop);
++    let anchor = profile.integrate(0.0, z_y, &|_| 1.0) - reaction;
++    let x = bisect(1.0e-3, 4.0 * profile.h + 5.0, &|x| reaction * x - profile.resisting(z_y, z_y + x, &|z| x - (z - z_y)))?;
++    Ok(FixedEarth { y: z_y - profile.h, x, moment: shear_moment(profile, z_y, &[(prop, anchor)]), anchor, reaction })
++}
++
+ fn rw_12(c: &Case) -> R {
+     let (h, gamma, phi) = (c.positive("h")?, c.positive("gamma")?, c.positive("phi_deg")?);
+     let (z_w, z_wf, gw, gamma_buoyant) = match c.choice("water_table", &["none", "level"])? {
+@@ -179,7 +220,7 @@
+     let p = c.factors()?;
+     let phi_d = (rad(phi).tan() / p.gamma_phi).atan().to_degrees();
+     let (kah, kph) = walls_and_anchors::horizontal_coefficients(phi_d, c.n("delta_a_deg")?, c.n("delta_p_deg")?);
+-    let kind = c.choice("kind", &["free_earth", "propped", "fixed_earth", "cantilever"])?;
++    let kind = c.choice("kind", &["free_earth", "fixed_earth", "cantilever"])?;
+     let profile = Profile { h, gamma, gamma_buoyant, gamma_w: gw, z_w, z_wf, q: c.n("q")?, kah, kph, gamma_g: p.gamma_g, gamma_q: p.gamma_q, gamma_re: p.gamma_r_e };
+     gate(profile.gamma_buoyant > 0.0, "γ_sat must exceed γ_w")?;
+     let blum = semio_s_plugin_norm_compliance::ndp_number(BLUM_ID, c.annex);
+@@ -196,19 +237,10 @@
+         "fixed_earth" => {
+             let a = c.positive("prop_depth")?;
+             gate(a < h, "prop depth must lie above the dredge level")?;
+-            let z_y = profile.first_zero_below_dredge()?;
+-            let reaction = profile.integrate(0.0, z_y, &|z| z - a) / (z_y - a);
+-            let anchor = profile.integrate(0.0, z_y, &|_| 1.0) - reaction;
+-            let x = bisect(1.0e-3, hi, &|x| reaction * x - profile.resisting(z_y, z_y + x, &|z| x - (z - z_y)))?;
+-            let m = shear_moment(&profile, z_y, &[(a, anchor)]);
+-            out.extend([
+-                Outcome::newton_metre("m_max_d", "Maximum design bending moment", "Maximales Bemessungsmoment", m),
+-                Outcome::newton("prop_force", "Prop/anchor force A_d per metre", "Stützen-/Ankerkraft A_d je m", anchor),
+-                Outcome::newton("c_force", "Equivalent beam reaction C_d at the zero-moment point", "Ersatzkraft C_d am Momentennullpunkt", reaction),
+-                Outcome::metre("y", "Depth y of zero net pressure below the dredge level", "Tiefe y des Lastnullpunkts unter der Baugrubensohle", z_y - h),
+-                Outcome::metre("x", "Blum length x below the zero-pressure point", "Blum-Länge x unter dem Lastnullpunkt", x),
+-            ]);
+-            (z_y - h) + blum * x
++            let fixed = fixed_earth(&profile, a)?;
++            out.push(Outcome::newton_metre("m_max_d", "Maximum design bending moment", "Maximales Bemessungsmoment", fixed.moment));
++            out.extend(fixed.outcomes());
++            fixed.y + blum * fixed.x
+         }
+         _ => {
+             let a = c.positive("prop_depth")?;
+@@ -232,6 +264,9 @@
+         Outcome::pascal("u_net", "Net water pressure on the wall at the toe", "Resultierender Wasserdruck am Wandfuß", u_toe(required)),
+         Outcome::metre("delta_h", "Water level difference across the wall", "Wasserspiegeldifferenz an der Wand", if z_w.is_finite() && profile.z_wf.is_finite() { (profile.z_wf - z_w).max(0.0) } else { 0.0 }),
+     ]);
++    if kind == "fixed_earth" {
++        out.iter_mut().for_each(|row| row.stand_ins.push(blum_rule()));
++    }
+     Ok(out)
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️geotechnical-parts/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/📐️geotechnical-parts/🦀️.rs
+@@ -8,6 +8,7 @@
+ 
+ pub mod part_1 {
+     use crate::*;
++    use semio_s_artifact_norm_en1997_model::SoilType;
+     use crate::catalogue::{earth_pressure as ep, foundations as fnd, piles as pl, settlement as sl, slopes::WaterTable};
+ 
+     /// 🪨️ Bulk unit weight γ = (G_s + S_r e) γ_w/(1 + e) of a soil from the degree of saturation, void ratio and grain density ratio; any consistent unit of γ_w.
+@@ -559,23 +560,23 @@
+         (drive > 0.0 && width > 0.0 && gain.is_finite()).then_some(SlipBody { plane, gain, extruded: plane + gain, volume: area * width, circle, water })
+     }
+ 
+-    /// 📐️ Registry key of the soil class in the GK1 presumptive bearing table.
+-    pub fn presumptive_soil_key(soil_type: &str) -> &'static str {
+-        match soil_type.to_ascii_lowercase().as_str() {
+-            "gravel" | "kies" => "gravel",
+-            "sand" | "sandig" => "sand",
+-            "silt" | "schluff" => "silt",
+-            "clay" | "ton" => "clay",
+-            _ => "other",
++    /// 📐️ Registry key of the soil class in the GK1 presumptive bearing table; fill has none, its strength differs from place to place.
++    pub fn presumptive_soil_key(soil_type: SoilType) -> Option<&'static str> {
++        match soil_type {
++            SoilType::Gravel => Some("gravel"),
++            SoilType::Sand => Some("sand"),
++            SoilType::Silt => Some("silt"),
++            SoilType::Clay => Some("clay"),
++            SoilType::Fill => None,
+         }
+     }
+ 
+-    /// 📐️ DIN 1054 Table A.6.10-style presumptive design bearing pressure [Pa] for GK1 from the unverified registry rows `ndp.en1997.gk1.presumptive.*`.
+-    pub fn presumptive_bearing_pa(soil_type: &str, embedment: f64) -> f64 {
+-        let base = semio_s_plugin_norm_compliance::ndp_cell_common("ndp.en1997.gk1.presumptive", &[presumptive_soil_key(soil_type)]);
++    /// 📐️ DIN 1054 Table A.6.10-style presumptive design bearing pressure [Pa] for GK1 from the unverified registry rows `ndp.en1997.gk1.presumptive.*`; `None` for a soil without a row.
++    pub fn presumptive_bearing_pa(soil_type: SoilType, embedment: f64) -> Option<f64> {
++        let base = semio_s_plugin_norm_compliance::ndp_cell_common("ndp.en1997.gk1.presumptive", &[presumptive_soil_key(soil_type)?]);
+         let gain = semio_s_plugin_norm_compliance::ndp_cell_common("ndp.en1997.gk1.presumptive", &["embedment-gain"]);
+         let cap = semio_s_plugin_norm_compliance::ndp_cell_common("ndp.en1997.gk1.presumptive", &["embedment-cap"]);
+-        base * (1.0 + gain * embedment.min(cap))
++        Some(base * (1.0 + gain * embedment.min(cap)))
+     }
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🦀️.rs
+@@ -53,8 +53,13 @@
+ //#region 🏷️FieldMetadata
+ /// 🏷️ EN 1997 FieldSpec lookup — SI units + en/de labels (index wildcards via `[]`).
+ pub fn lookup_field_meta(path: &str) -> Option<semio_s_plugin_norm_app_surface::FieldSpec> {
+-    use semio_s_plugin_norm_app_surface::{lookup_norm_field_meta, FieldRange, FieldSpec, NormFieldChoice, UnitId};
++    semio_s_plugin_norm_app_surface::case_input_field_meta(crate::catalogue::case_inputs::VOCABULARY, path).or_else(|| semio_s_plugin_norm_app_surface::lookup_norm_field_meta(field_table(), path))
++}
+ 
++/// 🏷️ The FieldSpec rows of the document fields, design-case inputs excepted.
++pub fn field_table() -> &'static [(&'static str, semio_s_plugin_norm_app_surface::FieldSpec)] {
++    use semio_s_plugin_norm_app_surface::{FieldRange, FieldSpec, NormFieldChoice, UnitId};
++
+     const fn choice(value: &'static str, label_en: &'static str, label_de: &'static str) -> NormFieldChoice {
+         NormFieldChoice { value, label_en, label_de }
+     }
+@@ -393,5 +398,5 @@
+         ("cases[].texts[].id", FieldSpec::new("Text id", "Text-Id")),
+         ("cases[].texts[].value", FieldSpec::new("Text value", "Textwert")),
+     ];
+-    semio_s_plugin_norm_app_surface::case_input_field_meta(crate::catalogue::case_inputs::VOCABULARY, path).or_else(|| lookup_norm_field_meta(TABLE, path))
++    TABLE
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧩️stand-ins/🦀️.rs
+@@ -0,0 +1,70 @@
++//! 🧩️ The values the document checks put in place of entries that are empty or have no field: each says its value and where it comes from. A favourable value or one without a source keeps the result open, a cautious or cited one is only shown (EN 1997-1 2.4.3).
++
++use super::*;
++use crate::catalogue::{StandIn, R};
++
++/// 📝️ What is not entered, the value used and its source.
++fn value_note(label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> LocalizedCopy {
++    loc(&format!("Not entered: {}. Calculated with {}; {}.", label.0, value.0, basis.0), &format!("Nicht eingegeben: {}. Gerechnet mit {}; {}.", label.1, value.1, basis.1))
++}
++
++fn open_because(reason: (&str, &str)) -> Option<LocalizedCopy> {
++    Some(loc(&format!("The result is not verified, because {}.", reason.0), &format!("Das Ergebnis ist nicht nachgewiesen, weil {}.", reason.1)))
++}
++
++/// 🧩️ An empty field whose value is favourable or has no source; the row names the field to enter.
++pub fn missing_entry(path: String, label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> StandIn {
++    let open = open_because((&format!("this entry is missing: {} ({path})", label.0), &format!("diese Eingabe fehlt: {} ({path})", label.1)));
++    StandIn { note: value_note(label, value, basis), open, entry: Some((path, loc(label.0, label.1))) }
++}
++
++/// 🧩️ An input the document has no field for, with a value that is favourable or has no source.
++pub fn without_field(label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> StandIn {
++    StandIn { note: value_note(label, value, basis), open: open_because(("the document has no field for this input", "das Dokument für diese Eingabe kein Feld hat")), entry: None }
++}
++
++/// 🧩️ A gap of the method itself, as a clause after "because" and "weil".
++pub fn method_gap(reason: (&str, &str)) -> StandIn {
++    StandIn { note: loc("", ""), open: open_because(reason), entry: None }
++}
++
++/// 🧩️ A cautious or cited value: shown, the verdict stays.
++pub fn shown(label: (&str, &str), value: (&str, &str), basis: (&str, &str)) -> StandIn {
++    StandIn { note: value_note(label, value, basis), open: None, entry: None }
++}
++
++/// 🧩️ `outcomes` with `values` on every row.
++pub fn standing_on(outcomes: R, values: &[StandIn]) -> R {
++    outcomes.map(|rows| rows.into_iter().map(|mut row| { row.stand_ins.extend_from_slice(values); row }).collect())
++}
++
++/// 🧩️ `values` on the rows `keys` only.
++pub fn standing_on_rows(outcomes: &mut [crate::catalogue::Outcome], keys: &[&str], values: &[StandIn]) {
++    outcomes.iter_mut().filter(|row| keys.contains(&row.key.as_str())).for_each(|row| row.stand_ins.extend_from_slice(values));
++}
++
++/// ⛰️ Level ground behind a vertical wall.
++pub fn level_ground() -> StandIn {
++    without_field(("slope of the ground behind the wall and batter of its back", "Neigung des Geländes hinter der Wand und der Wandrückseite"), ("0°, level ground and a vertical back", "0°, waagerechtes Gelände und senkrechte Rückseite"), ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle"))
++}
++
++/// 🪨️ The ground under the base of a wall.
++pub fn base_friction() -> StandIn {
++    without_field(("friction angle of the ground under the base", "Reibungswinkel des Bodens unter der Sohle"), ("the friction angle of the backfill", "dem Reibungswinkel der Hinterfüllung"), ("favourable on weaker ground, own assumption without a source", "günstig bei schwächerem Baugrund, eigene Annahme ohne Quelle"))
++}
++
++/// 🏋️ A load on the crest of a slope.
++pub fn crest_load() -> StandIn {
++    without_field(("load on the crest of the slope", "Auflast auf der Böschungskrone"), ("0", "0"), ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle"))
++}
++
++/// 🏛️ Horizontal load and moment along the length of a footing.
++pub fn lengthwise_loads() -> StandIn {
++    without_field(("horizontal load and moment along the length of the footing", "Horizontallast und Moment in Längsrichtung des Fundaments"), ("0", "0"), ("favourable, own assumption without a source", "günstig, eigene Annahme ohne Quelle"))
++}
++
++/// 📝️ The words of `values` after a space, to append to the steps of a check whose limit is `kept` or not.
++pub fn notes(values: &[StandIn], kept: bool) -> LocalizedCopy {
++    let words = crate::catalogue::stand_in_words(values, kept);
++    loc(&format!(" {}", words.en), &format!(" {}", words.de))
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️oracle-wiring/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🎯️oracle-wiring/🦀️.rs
+@@ -121,7 +121,7 @@
+         .with_n("delta_p_deg", delta_p)
+         .with_n("q", i.num("q"))
+         .with_n("prop_depth", i.opt("prop_depth").unwrap_or(0.0))
+-        .with_s("kind", i.text("kind"));
++        .with_s("kind", if i.text("kind") == "propped" { "free_earth" } else { i.text("kind") });
+     Outputs::default().with("K_ah", k_ah).with("K_ph", k_ph).with("t", outcome("RW-07", &case, "t0"))
+ }
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🛟️downdrag/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧪️tests/🛟️downdrag/🦀️.rs
+@@ -10,7 +10,7 @@
+     document.piles[0].negative_friction_beta = beta;
+     let report = check_project(&document);
+     let find = |wanted: String| report.checks.iter().find(|check| check.id == wanted).unwrap_or_else(|| panic!("no check {wanted}")).clone();
+-    (find(format!("en1997.pile-05.downdrag.{id}")).limit.value, find(format!("en1997.7.6.2.compression.{id}")).utilization)
++    (find(format!("en1997.pile-05.downdrag.{id}")).utilization, find(format!("en1997.7.6.2.compression.{id}")).utilization)
+ }
+ 
+ /// 🛟️ The downdrag verdict is linear in the drag load, `u = (F_c,d + γ_G F_neg,k) / R_c,d`: its intercept is the design compression action over the same design resistance as the 7.6.2 compression check, and the slope is positive.
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️geotechnics/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️geotechnics/🦀️.rs
+@@ -30,6 +30,9 @@
+ #[path = "../🕳️missing-inputs/🦀️.rs"]
+ pub mod missing_inputs;
+ 
++#[path = "../🧩️stand-ins/🦀️.rs"]
++pub mod stand_ins;
++
+ #[path = "../📏️input-bounds/🦀️.rs"]
+ pub mod input_bounds;
+ 
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️pile-wall-slope-and-uplift-checks/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧱️pile-wall-slope-and-uplift-checks/🦀️.rs
+@@ -271,6 +271,7 @@
+         let passive_rows = if e_p_k > 0.0 { passive_rows } else { Vec::new() };
+         let at_rest = [owner.need("ocr", "overconsolidation ratio OCR (1 for normally consolidated ground)", "Überkonsolidierungsgrad OCR (1 bei normalkonsolidiertem Boden)", wall.ocr != 0.0 || k_label == "Ka-Coulomb")];
+         let path_b = id_path("retainingWalls", &wall.id, "baseWidth");
++        let assumed = stand_ins::notes(&[stand_ins::level_ground(), stand_ins::base_friction()], h_d <= r_slide);
+         let mut slide = CheckResult::assess(
+             format!("en1997.9.sliding.{}", wall.id),
+             part1,
+@@ -281,10 +282,12 @@
+         .utilization(Quantity::new(QuantityKind::Force, h_d), Quantity::new(QuantityKind::Force, r_slide))
+         .annex(annex)
+         .explanation(loc(
+-            &format!("Sit={}; H_d={:.0} kN, R_slide={:.0} kN, {k_label}={:.3}, embed={:.2} m, γ_R,e={:.2}.", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e),
+-            &format!("Sit={}; H_d={:.0} kN, R_Gleiten={:.0} kN, {k_label}={:.3}, Einbindung={:.2} m, γ_R,e={:.2}.", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e),
++            &format!("Sit={}; H_d={:.0} kN, R_slide={:.0} kN, {k_label}={:.3}, embed={:.2} m, γ_R,e={:.2}.{}", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e, assumed.en),
++            &format!("Sit={}; H_d={:.0} kN, R_Gleiten={:.0} kN, {k_label}={:.3}, Einbindung={:.2} m, γ_R,e={:.2}.{}", situation_short(&wall_sit), h_d/1000.0, r_slide/1000.0, k_ep, wall.embedment, p_project.gamma_r_e, assumed.de),
+         ));
+-        if h_d > r_slide {
++        if h_d <= r_slide {
++            slide = slide.status(CheckStatus::UnverifiedBasis);
++        } else {
+             let path_h = id_path("retainingWalls", &wall.id, "height");
+             let path_e = id_path("retainingWalls", &wall.id, "embedment");
+             let secured_passive = passive_share * r_passive;
+@@ -414,6 +417,7 @@
+         }
+         let (m_dst, m_stb, equ) = worst;
+         let path_e = id_path("retainingWalls", &wall.id, "embedment");
++        let level = stand_ins::notes(&[stand_ins::level_ground()], m_stb >= m_dst);
+         let mut ot = CheckResult::assess(
+             format!("en1997.9.overturning.{}", wall.id),
+             part1,
+@@ -423,8 +427,10 @@
+         )
+         .minimum(Quantity::new(QuantityKind::Moment, m_stb), Quantity::new(QuantityKind::Moment, m_dst))
+         .annex(annex)
+-        .explanation(loc(&format!("Sit={}; M_stb,d={:.0} kNm vs M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}, γ_φ={:.2}).", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q, equ.gamma_equ_phi), &format!("Sit={}; M_stb,d={:.0} kNm gegen M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}, γ_φ={:.2}).", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q, equ.gamma_equ_phi)));
+-        if m_stb < m_dst {
++        .explanation(loc(&format!("Sit={}; M_stb,d={:.0} kNm vs M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}, γ_φ={:.2}).{}", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q, equ.gamma_equ_phi, level.en), &format!("Sit={}; M_stb,d={:.0} kNm gegen M_dst,d={:.0} kNm (γ_stb={:.2}, γ_dst={:.2}, γ_Q={:.2}, γ_φ={:.2}).{}", situation_short(&equ_sit), m_stb/1000.0, m_dst/1000.0, equ.gamma_equ_stb, equ.gamma_equ_dst, equ.gamma_equ_q, equ.gamma_equ_phi, level.de)));
++        if m_stb >= m_dst {
++            ot = ot.status(CheckStatus::UnverifiedBasis);
++        } else {
+             ot = ot.remedy(Remedy::at_least(
+                 subject_entity(&wall.id, &path_b, &label.en, &label.de),
+                 Quantity::length_m(wall.base_width),
+@@ -563,14 +569,18 @@
+             loc(&format!("; {}: {factor:.2}", words.en), &format!("; {}: {factor:.2}", words.de))
+         });
+         let gap = if uncovered > 0.0 { loc(&format!(" {}", gap.en), &format!(" {}", gap.de)) } else { loc("", "") };
++        let load = stand_ins::notes(&[stand_ins::crest_load()], fos >= 1.0);
+         let mut check = self.start(PLANE_ROWS, source, self.subject("angleDeg"), title).minimum(Quantity::new(QuantityKind::Dimensionless, fos), Quantity::new(QuantityKind::Dimensionless, 1.0)).explanation(loc(
+-            &format!("FoS={fos:.2} (GEO-3 per EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; slices by depth, governing layer {}, L={:.1} m, GWL={:.1} m, γ_φ={:.2}). Governing water table: {}{}.{}{}", slope.governing_layer_id, slope.length, self.gwl, self.geo3.gamma_phi, water.en, other.en, circle.en, gap.en),
+-            &format!("η={fos:.2} (GEO-3 nach EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; Lamellen nach Tiefe, maßgebende Schicht {}, L={:.1} m, GW={:.1} m, γ_φ={:.2}). Maßgebender Wasserspiegel: {}{}.{}{}", slope.governing_layer_id, slope.length, self.gwl, self.geo3.gamma_phi, water.de, other.de, circle.de, gap.de),
++            &format!("FoS={fos:.2} (GEO-3 per EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; slices by depth, governing layer {}, L={:.1} m, GWL={:.1} m, γ_φ={:.2}). Governing water table: {}{}.{}{}{}", slope.governing_layer_id, slope.length, self.gwl, self.geo3.gamma_phi, water.en, other.en, circle.en, gap.en, load.en),
++            &format!("η={fos:.2} (GEO-3 nach EN 1997-1 §2.4.7.3.4 / DIN 1054 NA; Lamellen nach Tiefe, maßgebende Schicht {}, L={:.1} m, GW={:.1} m, γ_φ={:.2}). Maßgebender Wasserspiegel: {}{}.{}{}{}", slope.governing_layer_id, slope.length, self.gwl, self.geo3.gamma_phi, water.de, other.de, circle.de, gap.de, load.de),
+         ));
+         if fos < 1.0 {
+             check = check.remedy(self.flatter());
+-        } else if uncovered > 0.0 {
+-            check = check.status(CheckStatus::UnverifiedBasis).remedy(deeper());
++        } else {
++            check = check.status(CheckStatus::UnverifiedBasis);
++            if uncovered > 0.0 {
++                check = check.remedy(deeper());
++            }
+         }
+         if !stability.slices.is_empty() {
+             check = check.field("slip-slice", station_fields::slip_slices(&stability.slices, if fos > 1e-9 { 1.0 / fos } else { 0.0 }));
+@@ -589,10 +599,11 @@
+                 .remedy(Remedy::advisory(self.subject("width"), loc("Resolve the 2D check first: slope geometry, entered slip circle and soil layers. Or enter the width 0.", "Zuerst den 2D-Nachweis klären: Böschungsgeometrie, eingegebener Gleitkreis und Bodenschichten. Oder die Breite 0 eingeben.")))
+                 .build();
+         };
++        let load = stand_ins::notes(&[stand_ins::crest_load()], extruded >= 1.0);
+         let (water, circle, width) = (water_table_words(water), self.circle_words(source, circle), self.slope.width);
+         let check = check.minimum(Quantity::new(QuantityKind::Dimensionless, extruded), Quantity::new(QuantityKind::Dimensionless, 1.0)).explanation(loc(
+-            &format!("F_3D = {extruded:.2} = F_2D {plane:.2} + {gain:.3} from the end faces; body width {width:.1} m, volume {volume:.0} m3, {}, GEO-3 factors.{} Our own simplification, not stated in EN 1997-1: the layered 2D factor of the same circle plus the cohesion of the layers the two end faces cut; friction on the end faces is left out.", water.en, circle.en),
+-            &format!("F_3D = {extruded:.2} = F_2D {plane:.2} + {gain:.3} aus den Stirnflächen; Körperbreite {width:.1} m, Volumen {volume:.0} m3, {}, GEO-3-Beiwerte.{} Eigene Vereinfachung, nicht in EN 1997-1 angegeben: 2D-Sicherheit desselben Gleitkreises im geschichteten Baugrund plus Kohäsion der Schichten, die die beiden Stirnflächen schneiden; Reibung an den Stirnflächen bleibt außer Ansatz.", water.de, circle.de),
++            &format!("F_3D = {extruded:.2} = F_2D {plane:.2} + {gain:.3} from the end faces; body width {width:.1} m, volume {volume:.0} m3, {}, GEO-3 factors.{} Our own simplification, not stated in EN 1997-1: the layered 2D factor of the same circle plus the cohesion of the layers the two end faces cut; friction on the end faces is left out.{}", water.en, circle.en, load.en),
++            &format!("F_3D = {extruded:.2} = F_2D {plane:.2} + {gain:.3} aus den Stirnflächen; Körperbreite {width:.1} m, Volumen {volume:.0} m3, {}, GEO-3-Beiwerte.{} Eigene Vereinfachung, nicht in EN 1997-1 angegeben: 2D-Sicherheit desselben Gleitkreises im geschichteten Baugrund plus Kohäsion der Schichten, die die beiden Stirnflächen schneiden; Reibung an den Stirnflächen bleibt außer Ansatz.{}", water.de, circle.de, load.de),
+         ));
+         let check = if extruded < 1.0 {
+             check.remedy(self.flatter())
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧾️entity-catalogue-cases/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/💡️inferences/⚖️checks/🧾️entity-catalogue-cases/🦀️.rs
+@@ -1,7 +1,9 @@
+ //! 🧾️ Catalogue reference verifications of the snapshot entities: the retaining wall (RW-01, RW-02, RW-04, RW-05, RW-06, RW-10), the slope (SLOPE-01, SLOPE-02, SLOPE-03, SLOPE-04), the uplift case (UPL-01), the footing sliding (GEO-F04) and DIN 4017 bearing resistance (GEO-F03), the passive resistance of an embedded wall (RW-03), the resistance-settlement of a pile (PILE-09) and the groundwater drawdown at an embedded wall (DEW-03). Each is one catalogue case of the entity; limit comparisons are reported as information (the governing project check of the entity decides compliance), and every result is retargeted to the entity row.
+ 
+ use super::*;
+-use crate::catalogue::{earth_pressure as ep, evaluate_standalone, outcomes_to_results, slopes::{Circle, WaterTable}, Case, Mode, Outcome, R, SERIES_LENGTH};
++use crate::catalogue::{earth_pressure as ep, evaluate_standalone, outcomes_to_results, slopes::{Circle, WaterTable}, Case, Mode, Outcome, StandIn, R, SERIES_LENGTH};
++use crate::stand_ins::{self, base_friction, crest_load, lengthwise_loads, level_ground, standing_on};
++use crate::catalogue::water_unit_weight;
+ use crate::geo_entities::{case, retarget};
+ use semio_s_artifact_norm_en1997_model::{EmbeddedWall, LabTest, LayerWater, Pile, RetainingWall, Slope, UpliftCase};
+ 
+@@ -10,22 +12,41 @@
+     outcomes.map(|list| list.into_iter().map(|o| if o.mode == Mode::Limit { Outcome::number(&o.key, &o.en, &o.de, o.utilization()) } else { o }).collect())
+ }
+ 
+-fn reference(report: &mut CheckReport, entry: &str, input: &Case, collection: &str, id: &str, label: &LocalizedCopy) {
+-    report.extend(retarget(outcomes_to_results(entry, input, informative(evaluate_standalone(entry, input))), collection, id, &label.en, &label.de));
++/// 🪨️ Cohesion left out of an earth pressure.
++fn no_cohesion() -> StandIn {
++    stand_ins::shown(("cohesion of the backfill", "Kohäsion der Hinterfüllung"), ("0", "0"), ("cautious, it would relieve the wall", "vorsichtig, sie würde die Wand entlasten"))
+ }
+ 
++fn reference(report: &mut CheckReport, entry: &str, input: &Case, collection: &str, id: &str, label: &LocalizedCopy, values: &[StandIn]) {
++    report.extend(retarget(outcomes_to_results(entry, input, standing_on(informative(evaluate_standalone(entry, input)), values)), collection, id, &label.en, &label.de));
++}
++
++/// ⚖️ Judges the limits of an entry no other check of the document covers.
++fn verdict(report: &mut CheckReport, entry: &str, input: &Case, collection: &str, id: &str, label: &LocalizedCopy, values: &[StandIn]) {
++    report.extend(retarget(outcomes_to_results(entry, input, standing_on(evaluate_standalone(entry, input), values)), collection, id, &label.en, &label.de));
++}
++
+ /// 🗄️ Earth-pressure, surcharge, traffic and gravity-wall reference verifications of one retaining wall from its backfill, geometry and loads.
+ pub fn check_wall_catalogue(doc: &En1997Snapshot, wall: &RetainingWall, report: &mut CheckReport) {
+     let label = loc(&format!("Wall {}", wall.id), &format!("Wand {}", wall.id));
+     let (phi, h, gamma) = (wall.backfill_phi_deg.clamp(0.0, 50.0), wall.height, wall.backfill_gamma);
+     let delta = wall.wall_friction_deg.clamp(0.0, phi);
+     let base = case(doc, &wall.id).with_n("gamma", gamma).with_n("h", h).with_n("phi_deg", phi);
+-    reference(report, "RW-01", &base.clone().with_n("delta_deg", delta).with_n("alpha_deg", 0.0).with_n("beta_deg", 0.0).with_n("q", wall.surcharge), "retainingWalls", &wall.id, &label);
+-    reference(report, "RW-02", &base.clone().with_n("beta_deg", 0.0).with_n("c", 0.0).with_n("z", h), "retainingWalls", &wall.id, &label);
+-    reference(report, "RW-04", &base.clone().with_n("ocr", wall.ocr.max(1.0)).with_n("beta_deg", 0.0).with_n("q", wall.surcharge), "retainingWalls", &wall.id, &label);
++    reference(report, "RW-01", &base.clone().with_n("delta_deg", delta).with_n("alpha_deg", 0.0).with_n("beta_deg", 0.0).with_n("q", wall.surcharge), "retainingWalls", &wall.id, &label, &[level_ground()]);
++    reference(report, "RW-02", &base.clone().with_n("beta_deg", 0.0).with_n("c", 0.0).with_n("z", h), "retainingWalls", &wall.id, &label, &[level_ground(), no_cohesion()]);
++    let mut at_rest = vec![level_ground()];
++    if wall.ocr < 1.0 {
++        at_rest.push(stand_ins::missing_entry(id_path("retainingWalls", &wall.id, "ocr"), ("overconsolidation ratio OCR, at least 1", "Überkonsolidierungsgrad OCR, mindestens 1"), ("1.0, normally consolidated ground", "1,0, normalkonsolidiertem Boden"), ("the most favourable value", "der günstigste Wert")));
++    }
++    reference(report, "RW-04", &base.clone().with_n("ocr", wall.ocr.max(1.0)).with_n("beta_deg", 0.0).with_n("q", wall.surcharge), "retainingWalls", &wall.id, &label, &at_rest);
+     let ka = ep::ka_coulomb(phi, delta, 0.0, 0.0);
++    let mut submerged = vec![level_ground()];
++    if doc.groundwater_level < h {
++        let gamma_sat = (gamma + 2000.0) / 1000.0;
++        submerged.push(stand_ins::without_field(("saturated unit weight of the backfill", "Wichte der gesättigten Hinterfüllung"), (&format!("{gamma_sat:.1} kN/m³, the entered unit weight plus 2 kN/m³"), &format!("{gamma_sat:.1} kN/m³, der eingegebenen Wichte plus 2 kN/m³")), ("own assumption without a source", "eigene Annahme ohne Quelle")));
++    }
+     let water = case(doc, &wall.id).with_n("h", h).with_n("ka", ka).with_n("gamma", gamma).with_s("water_table", "level").with_n("gamma_sat", gamma + 2000.0).with_n("z_w", doc.groundwater_level.clamp(0.0, h.max(0.0))).with_n("q", wall.surcharge);
+-    reference(report, "RW-05", &water, "retainingWalls", &wall.id, &label);
++    reference(report, "RW-05", &water, "retainingWalls", &wall.id, &label, &submerged);
+     let traffic = case(doc, &wall.id).with_n("q_total", wall.surcharge * wall.base_width).with_n("b", wall.base_width).with_n("z", h).with_n("ka", ka);
+     let (cos_d, sin_d) = (delta.to_radians().cos(), delta.to_radians().sin());
+     let (e_soil, e_surcharge) = (0.5 * ka * gamma * h * h, ka * wall.surcharge * h);
+@@ -43,12 +64,13 @@
+         .with_n("eav", e_soil * sin_d)
+         .with_n("x_v", wall.base_width)
+         .with_n("phi_base_deg", phi);
+-    reference(report, "RW-06", &gravity, "retainingWalls", &wall.id, &label);
++    let centred_weight = stand_ins::without_field(("position of the weight of the wall", "Lage der Wandlast"), ("the middle of the base", "der Mitte der Sohle"), ("own assumption without a source", "eigene Annahme ohne Quelle"));
++    reference(report, "RW-06", &gravity, "retainingWalls", &wall.id, &label, &[level_ground(), base_friction(), centred_weight]);
+     let owner = missing_inputs::Owner { collection: "retainingWalls", id: &wall.id, en: label.en.clone(), de: label.de.clone(), annex: doc.annex };
+     if wall.surcharge == 0.0 {
+         report.push(owner.none(owner.catalogued("RW-10", "q_z"), "No surcharge on the backfill.", "Keine Auflast auf der Hinterfüllung."));
+     } else {
+-        reference(report, "RW-10", &traffic, "retainingWalls", &wall.id, &label);
++        reference(report, "RW-10", &traffic, "retainingWalls", &wall.id, &label, &[level_ground()]);
+     }
+     let tension = owner.catalogued("RW-09", "t_max");
+     let needs = [
+@@ -67,7 +89,7 @@
+             .with_n("s_v", wall.reinforcement_spacing)
+             .with_n("f_star", wall.reinforcement_friction)
+             .with_n("b", wall.reinforcement_width);
+-        reference(report, "RW-09", &reinforced, "retainingWalls", &wall.id, &label);
++        reference(report, "RW-09", &reinforced, "retainingWalls", &wall.id, &label, &[level_ground()]);
+     }
+ }
+ 
+@@ -134,10 +156,16 @@
+             .with_n("ru", 0.0)
+             .with_n("q", 0.0)
+             .with_n("slices", 60.0);
+-        reference(report, "SLOPE-01", &method, "slopes", &slope.id, &label);
+-        reference(report, "SLOPE-02", &method, "slopes", &slope.id, &label);
++        reference(report, "SLOPE-01", &method, "slopes", &slope.id, &label, &[crest_load()]);
++        reference(report, "SLOPE-02", &method, "slopes", &slope.id, &label, &[crest_load()]);
+     }
+-    let infinite = strength(case(doc, &slope.id)).with_n("beta_deg", slope.angle_deg).with_n("gamma", layer.gamma).with_n("z", slope.height).with_n("seepage", 0.0);
++    let in_water = gwl < slope.height;
++    let (mut seeped, mut wedge_values) = (vec![crest_load()], vec![crest_load()]);
++    if in_water {
++        seeped.push(stand_ins::shown(("thickness of the seeping ground", "Dicke des durchströmten Bodens"), ("seepage parallel to the slope over the whole depth and no cohesion", "Strömung parallel zur Böschung über die ganze Tiefe und ohne Kohäsion"), (&format!("cautious, the groundwater stands {gwl:.2} m below the ground"), &format!("vorsichtig, das Grundwasser steht {gwl:.2} m unter Gelände"))));
++        wedge_values.push(stand_ins::method_gap(("the plane wedge has no groundwater, but the document states a level inside the slope", "der ebene Gleitkeil kein Grundwasser kennt, das Dokument aber einen Wasserstand innerhalb der Böschung angibt")));
++    }
++    let infinite = strength(case(doc, &slope.id)).with_n("beta_deg", slope.angle_deg).with_n("gamma", layer.gamma).with_n("z", slope.height).with_n("gamma_sat", layer.gamma_prime + water_unit_weight(doc.annex)).with_n("seepage", if in_water { 1.0 } else { 0.0 });
+     let owner = missing_inputs::Owner { collection: "slopes", id: &slope.id, en: label.en.clone(), de: label.de.clone(), annex: doc.annex };
+     let strength_given = layer.phi_prime_deg > 0.0 || layer.cohesion_effective > 0.0;
+     let strength_need = missing_inputs::Need { path: id_path("layers", &layer.id, "phiPrimeDeg"), en: "strength of the soil layer, friction angle φ′ or cohesion c′", de: "Festigkeit der Bodenschicht, Reibungswinkel φ′ oder Kohäsion c′", given: strength_given };
+@@ -146,17 +174,19 @@
+     } else if layer.phi_prime_deg == 0.0 {
+         report.push(owner.none(owner.catalogued("SLOPE-03", "infinite_slope"), "Ground without friction: the infinite slope of a frictional soil does not occur; the slip circles verify the slope.", "Baugrund ohne Reibung: Der unendlich lange Hang eines Reibungsbodens tritt nicht auf; die Gleitkreise weisen die Böschung nach."));
+     } else {
+-        reference(report, "SLOPE-03", &infinite, "slopes", &slope.id, &label);
++        reference(report, "SLOPE-03", &infinite, "slopes", &slope.id, &label, &seeped);
+     }
+     let wedge = strength(case(doc, &slope.id)).with_n("h", slope.height).with_n("beta_deg", slope.angle_deg).with_n("gamma", layer.gamma);
+-    reference(report, "SLOPE-04", &wedge, "slopes", &slope.id, &label);
++    reference(report, "SLOPE-04", &wedge, "slopes", &slope.id, &label, &wedge_values);
+ }
+ 
+ /// ⬆️ Uplift equilibrium of one uplift case as the catalogue entry UPL-01.
+ pub fn check_uplift_catalogue(doc: &En1997Snapshot, uplift: &UpliftCase, report: &mut CheckReport) {
+     let label = loc(&format!("Uplift {}", uplift.id), &format!("Aufschwimmen {}", uplift.id));
+     let c = case(doc, &uplift.id).with_n("g_dst", uplift.permanent_destabilizing).with_n("q_dst", uplift_variable(uplift, doc.annex)).with_n("g_stb", uplift.permanent_stabilizing).with_n("head", 0.0).with_n("r_d", 0.0);
+-    reference(report, "UPL-01", &c, "upliftCases", &uplift.id, &label);
++    let water = stand_ins::shown(("water pressure head under the structure", "Wasserdruckhöhe unter dem Bauwerk"), ("0, the uplift force is taken as entered", "0, die Auftriebskraft gilt wie eingegeben"), ("the entered destabilising force has to contain it", "die eingegebene destabilisierende Kraft muss sie enthalten"));
++    let anchorage = stand_ins::shown(("resistance of anchors or friction against uplift", "Widerstand von Ankern oder Reibung gegen Auftrieb"), ("0", "0"), ("cautious, it is left out", "vorsichtig, er bleibt außer Ansatz"));
++    reference(report, "UPL-01", &c, "upliftCases", &uplift.id, &label, &[water, anchorage]);
+ }
+ 
+ /// 🏛️ Base sliding of one footing load case as the catalogue entry GEO-F04 (the supplied interface angle or soil-friction estimate, or the undrained shear strength over the base area; the passive share is left out).
+@@ -171,14 +201,18 @@
+     if let Some(cu) = undrained {
+         c = c.with_n("cu_k", cu).with_n("a_eff", footing.width * footing.length);
+     }
+-    reference(report, "GEO-F04", &c, "footings", &footing.id, &label);
++    let mut values = vec![stand_ins::shown(("passive earth force in front of the footing", "Erdwiderstand vor dem Fundament"), ("0", "0"), ("cautious, it is left out", "vorsichtig, er bleibt außer Ansatz"))];
++    if undrained.is_none() && footing.base_interface_friction_deg.is_none() {
++        values.push(stand_ins::missing_entry(format!("footings[id={}]", footing.id), ("friction angle of the base interface, field baseInterfaceFrictionDeg", "Reibungswinkel der Sohlfuge, Feld baseInterfaceFrictionDeg"), (&format!("{phi_deg:.1}°, the friction angle of the soil"), &format!("{phi_deg:.1}°, dem Reibungswinkel des Bodens")), ("the most favourable value, own assumption without a source", "der günstigste Wert, eigene Annahme ohne Quelle")));
++    }
++    reference(report, "GEO-F04", &c, "footings", &footing.id, &label, &values);
+ }
+ 
+ /// 💧 Consolidation settlement of the layer at the toe of an embedded wall from the groundwater drawdown of the excavation as the catalogue entry DEW-03.
+ pub fn drawdown_catalogue(doc: &En1997Snapshot, wall: &EmbeddedWall, head: f64, layer: &SoilLayer, report: &mut CheckReport) {
+     let label = loc(&format!("Embedded wall {}", wall.id), &format!("Eingespannte Wand {}", wall.id));
+     let c = case(doc, &wall.id).with_n("delta_h", head).with_n("h", layer.depth_bottom - layer.depth_top).with_n("e_oed", layer.oedometric_modulus);
+-    reference(report, "DEW-03", &c, "embeddedWalls", &wall.id, &label);
++    reference(report, "DEW-03", &c, "embeddedWalls", &wall.id, &label, &[]);
+ }
+ 
+ /// 🏛️ DIN 4017 bearing resistance of one footing load case as the catalogue entry GEO-F03 with the governing design actions of the project check (drained strength, horizontal load and moment along the width).
+@@ -198,14 +232,16 @@
+         .with_n("c_k", layer.cohesion_effective)
+         .with_n("gamma1", gamma_below)
+         .with_n("gamma2", layer.gamma);
+-    reference(report, "GEO-F03", &c, "footings", &footing.id, &label);
++    reference(report, "GEO-F03", &c, "footings", &footing.id, &label, &[lengthwise_loads()]);
+ }
+ 
+ /// 🧱️ Passive earth pressure of the embedment of one embedded wall on the curved failure surface as the catalogue entry RW-03.
+ pub fn embedded_passive_catalogue(doc: &En1997Snapshot, wall: &EmbeddedWall, report: &mut CheckReport) {
+     let label = loc(&format!("Embedded wall {}", wall.id), &format!("Eingespannte Wand {}", wall.id));
+     let c = case(doc, &wall.id).with_n("gamma", wall.backfill_gamma).with_n("t", wall.embedment).with_n("phi_deg", wall.phi_deg).with_n("delta_deg", wall.delta_passive_deg).with_n("c", 0.0).with_n("q", 0.0).with_n("mobilisation", 1.0);
+-    reference(report, "RW-03", &c, "embeddedWalls", &wall.id, &label);
++    let mobilised = stand_ins::without_field(("share of the passive pressure that is mobilised", "Anteil des mobilisierten Erdwiderstands"), ("1.0, the full passive pressure", "1,0, dem vollen Erdwiderstand"), ("favourable, it needs a large movement of the wall", "günstig, er setzt eine große Wandbewegung voraus"));
++    let no_surcharge = stand_ins::shown(("surcharge in front of the wall", "Auflast vor der Wand"), ("0", "0"), ("cautious, it would raise the resistance", "vorsichtig, sie würde den Widerstand erhöhen"));
++    reference(report, "RW-03", &c, "embeddedWalls", &wall.id, &label, &[mobilised, no_cohesion(), no_surcharge]);
+ }
+ 
+ /// 🪵️ Resistance-settlement of one pile at its serviceability compression per pile as the catalogue entry PILE-09: the model shaft and base resistance, mobilised on the bilinear curve, plus the elastic shortening with E_c of the pile.
+@@ -237,7 +273,11 @@
+         true => c.with_n("ea", modulus * area),
+         false => c.with_s("concrete_class", pile.concrete_class.designation().unwrap_or_default()).with_n("area", area),
+     };
+-    reference(report, "PILE-09", &c, "piles", &pile.id, &label);
++    let mobilisation = [
++        stand_ins::without_field(("settlement that mobilises the shaft resistance", "Setzung bis zur vollen Mantelreibung"), ("1 % of the pile diameter", "1 % des Pfahldurchmessers"), ("own assumption, source not yet found", "eigene Annahme, Quelle noch nicht gefunden")),
++        stand_ins::shown(("settlement that mobilises the base resistance", "Setzung bis zum vollen Spitzenwiderstand"), ("the cited registry share of the pile diameter", "dem angegebenen Registeranteil des Pfahldurchmessers"), ("source and status are those of the cited row", "Quelle und Status siehe angegebene Zeile")),
++    ];
++    reference(report, "PILE-09", &c, "piles", &pile.id, &label, &mobilisation);
+ }
+ 
+ /// 🧪️ Primary consolidation with time (SLS-02) and secondary compression (SLS-03) of the layer of one oedometer series: thickness and mid-depth effective stress from the layer, the indices and the stress increment from the series; an entry whose index or stress increment is entered without its other inputs is reported as unverified.
+@@ -261,6 +301,12 @@
+         report.push(open);
+     } else {
+         let sigma0 = crate::station_fields::effective_stress(&doc.layers, doc.groundwater_level, 0.5 * (layer.depth_top + layer.depth_bottom)).max(1.0);
++        let mut values = Vec::new();
++        if test.preload_stress <= 0.0 {
++            values.push(stand_ins::shown(("preconsolidation stress σ_p", "Vorbelastungsspannung σ_p"), ("the present effective stress", "der vorhandenen wirksamen Spannung"), ("cautious, normally consolidated ground settles most", "vorsichtig, normalkonsolidierter Boden setzt sich am stärksten")));
++        } else if test.preload_stress > sigma0 && test.swelling_index <= 0.0 {
++            values.push(stand_ins::missing_entry(id_path("labTests", &test.id, "swellingIndex"), ("swelling index C_s", "Schwellbeiwert C_s"), ("0.1·C_c", "0,1·C_c"), ("own assumption without a source", "eigene Annahme ohne Quelle")));
++        }
+         let mut c = base
+             .clone()
+             .with_n("cc", test.compression_index)
+@@ -274,7 +320,7 @@
+                 c = c.with_n("t", test.design_life);
+             }
+         }
+-        reference(report, "SLS-02", &c, "labTests", &test.id, &label);
++        reference(report, "SLS-02", &c, "labTests", &test.id, &label, &values);
+     }
+     let secondary = owner.catalogued("SLS-03", "s_sec");
+     let secondary_needs = [
+@@ -292,7 +338,7 @@
+         report.push(open);
+     } else {
+         let c = base.with_n("c_alpha", test.secondary_compression_index).with_n("t1", test.consolidation_time).with_n("t2", test.design_life);
+-        reference(report, "SLS-03", &c, "labTests", &test.id, &label);
++        reference(report, "SLS-03", &c, "labTests", &test.id, &label, &[]);
+     }
+ }
+ 
+@@ -325,7 +371,11 @@
+     if water.well_capacity > 0.0 {
+         c = c.with_n("q_well", water.well_capacity);
+     }
+-    reference(report, "DEW-01", &c, "layerWaters", &water.id, &label);
++    let values: Vec<StandIn> = (water.influence_radius <= 0.0)
++        .then(|| stand_ins::missing_entry(id_path("layerWaters", &water.id, "influenceRadius"), ("radius of influence of the well", "Reichweite des Brunnens"), ("the formula of Sichardt, R = 3000·s·√k", "der Formel von Sichardt, R = 3000·s·√k"), ("empirical, source not yet found", "empirisch, Quelle noch nicht gefunden")))
++        .into_iter()
++        .collect();
++    reference(report, "DEW-01", &c, "layerWaters", &water.id, &label, &values);
+ }
+ 
+ /// 🪵️ Negative skin friction (PILE-05) of the settling ground along the shaft with the downdrag verdict F_c,d + F_neg,d against the design compressive resistance R_c,d of the pile and the dynamic-test evaluation with the driving formula (PILE-08) of one pile; the dynamic series is rebuilt from its count, mean and lowest value, which fix the characteristic value min{mean/ξ5; min/ξ6}.
+@@ -355,7 +405,11 @@
+         let per_pile = f64::from(pile.count.max(1));
+         let resistance = pile_design_resistance(pile, parse_design_approach(doc.design_approach.as_str()), &factors);
+         c = c.with_n("f_cd", (factors.gamma_g * pile.compression_permanent + factors.gamma_q * pile_variable(pile, doc.annex, |a| a.compression)) / per_pile).with_n("r_c_d", resistance.r_c_d / per_pile);
+-        reference(report, "PILE-05", &c, "piles", &pile.id, &label);
++        let values: Vec<StandIn> = (pile.negative_friction_beta <= 0.0)
++            .then(|| stand_ins::missing_entry(id_path("piles", &pile.id, "negativeFrictionBeta"), ("coefficient β of the negative skin friction", "Beiwert β der negativen Mantelreibung"), ("0.25", "0,25"), ("own assumption without a source, favourable for soils with a larger β", "eigene Annahme ohne Quelle, günstig für Böden mit größerem β")))
++            .into_iter()
++            .collect();
++        verdict(report, "PILE-05", &c, "piles", &pile.id, &label, &values);
+     }
+     let counted = pile.dynamic_test_count >= 1.0 && pile.dynamic_test_count.fract() == 0.0;
+     let count = pile.dynamic_test_count.min(f64::from(SERIES_LENGTH));
+@@ -390,6 +444,7 @@
+         }
+         let factors = resolve_params(parse_design_approach(doc.design_approach.as_str()), doc.annex, doc.design_situation.as_str());
+         c = c.with_n("f_cd", (factors.gamma_g * pile.compression_permanent + factors.gamma_q * pile_variable(pile, doc.annex, |a| a.compression)) / f64::from(pile.count.max(1)));
+-        reference(report, "PILE-08", &c, "piles", &pile.id, &label);
++        let rebuilt = stand_ins::shown(("single results of the dynamic tests", "Einzelergebnisse der dynamischen Pfahltests"), ("a series with the entered count, mean and lowest value", "einer Reihe mit der eingegebenen Anzahl, dem Mittelwert und dem kleinsten Wert"), ("only these three numbers decide", "nur diese drei Zahlen entscheiden"));
++        verdict(report, "PILE-08", &c, "piles", &pile.id, &label, &[rebuilt]);
+     }
+ }
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🔀️picker-branches/🦀️.rs
+@@ -0,0 +1,199 @@
++/// 🔀️ Every offered choice of a picker reaches its own branch of the calculation; pairs that share one on purpose are named here with their reason.
++
++/// ⚖️ Asserts that two of `values` have the same `branch` exactly when `shared` names the pair in the order of the picker.
++fn assert_separate_branches(field: &str, values: &[&str], shared: &[(&str, &str)], branch: impl Fn(&str) -> String) {
++    let branches: Vec<(&str, String)> = values.iter().map(|value| (*value, branch(value))).collect();
++    for (at, (value, own)) in branches.iter().enumerate() {
++        for (other, reached) in &branches[at + 1..] {
++            assert_eq!(own == reached, shared.contains(&(*value, *other)), "{field}: {value} and {other} reach {own} and {reached}");
++        }
++    }
++}
++
++/// 🔤️ The typed value of an offered word, read like the document reads it.
++macro_rules! word {
++    ($kind:ty, $value:expr) => {
++        serde_json::from_value::<$kind>(serde_json::json!($value)).unwrap_or_else(|reason| panic!("offered word {} is not read: {reason}", $value))
++    };
++}
++
++/// ⚖️ The partial factors of an approach and a situation in both annexes.
++fn factors_of(approach: &str, situation: &str) -> String {
++    use semio_s_artifact_norm_en1997_checks::resolve_upl_params;
++    format!("{:?}", [AnnexChoice::En, AnnexChoice::De].map(|annex| (resolve_params(parse_design_approach(approach), annex, situation), resolve_upl_params(annex, situation))))
++}
++
++/// 🚦️ Id, status and utilisation of every check of the showcase document after `change`; explanations are left out, because they repeat the chosen word.
++fn verdicts_after(change: impl Fn(&mut serde_json::Value)) -> String {
++    let mut doc = semio_s_artifact_norm_en1997_model::showcase_demo();
++    doc.cases.clear();
++    let mut value = serde_json::to_value(&doc).expect("document");
++    change(&mut value);
++    let doc: En1997Snapshot = serde_json::from_value(value).expect("changed document");
++    let mut rows: Vec<String> = check_project(&doc).checks.iter().map(|check| format!("{} {:?} {:.9}", check.id, check.status, check.utilization)).collect();
++    rows.sort_unstable();
++    rows.join("\n")
++}
++
++/// 🏷️ DA2 and DA2* have the same partial factors and differ only in where they are applied, which the checks do not do yet; a rigid and a propped wall need the same earth pressure (DIN 4085).
++#[test]
++fn every_document_choice_reaches_its_own_branch() {
++    use semio_s_artifact_norm_en1997_checks::field_table;
++    use semio_s_artifact_norm_en1997_model::{ApproachChoice, PileConcreteClass, PileType, SituationChoice, VariableActionCategory};
++    let mut pickers = 0;
++    for (path, spec) in field_table() {
++        let Some(choices) = spec.choices() else { continue };
++        let values: Vec<&str> = choices.iter().map(|choice| choice.value).collect();
++        let first = |list: &'static str, field: &'static str, more: &'static [(&'static str, f64)]| {
++            move |value: &str| {
++                verdicts_after(|doc| {
++                    doc[list][0][field] = serde_json::json!(value);
++                    for (key, number) in more {
++                        doc[list][0][*key] = serde_json::json!(number);
++                    }
++                })
++            }
++        };
++        match *path {
++            "designApproach" => assert_separate_branches(path, &values, &[("da2", "da2Star")], |value| factors_of(word!(ApproachChoice, value).as_str(), "persistent")),
++            "designSituation" | "footings[].loadCases[].designSituation" => assert_separate_branches(path, &values, &[], |value| factors_of("da2", word!(SituationChoice, value).as_str())),
++            "annex" => assert_separate_branches(path, &values, &[], |value| format!("{:?}", resolve_params(DesignApproach::Da2, word!(AnnexChoice, value), "persistent"))),
++            "footings[].loadCases[].variableActions[].category" | "piles[].variableActions[].category" | "upliftCases[].variableActions[].category" => assert_separate_branches(path, &values, &[], |value| word!(VariableActionCategory, value).psi_0_entry().to_owned()),
++            "piles[].pileType" => assert_separate_branches(path, &values, &[], |value| format!("{:?}", part_1::pile_type_factors(word!(PileType, value).as_str(), 1, &resolve_params(DesignApproach::Da1Geo, AnnexChoice::En, "persistent"), DesignApproach::Da1Geo))),
++            "piles[].concreteClass" => assert_separate_branches(path, &values, &[], |value| format!("{:?}", word!(PileConcreteClass, value).designation())),
++            "layers[].soilType" => assert_separate_branches(path, &values, &[], |value| {
++                verdicts_after(|doc| {
++                    doc["geotechnicalCategory"] = serde_json::json!(1);
++                    doc["layers"].as_array_mut().expect("layers").iter_mut().for_each(|layer| layer["soilType"] = serde_json::json!(value));
++                })
++            }),
++            "footings[].loadCases[].precautionConclusion" => assert_separate_branches(path, &values, &[], |value| {
++                verdicts_after(|doc| {
++                    let width = doc["footings"][0]["width"].as_f64().expect("width");
++                    let case = doc["footings"][0]["loadCases"][0].as_object_mut().expect("load case");
++                    let moment = 0.4 * width * case["verticalPermanent"].as_f64().expect("load");
++                    case.insert("momentPermanent".into(), serde_json::json!(moment));
++                    case.insert("precautionReference".into(), serde_json::json!("report"));
++                    case.insert("precautionAssessment".into(), serde_json::json!("assessed"));
++                    case.remove("precautionConclusion");
++                    if value != "notAssessed" {
++                        case.insert("precautionConclusion".into(), serde_json::json!(value));
++                    }
++                })
++            }),
++            "retainingWalls[].earthPressureMode" => assert_separate_branches(path, &values, &[], first("retainingWalls", "earthPressureMode", &[])),
++            "retainingWalls[].wallMovement" => assert_separate_branches(path, &values, &[("rigid", "propped")], first("retainingWalls", "wallMovement", &[])),
++            "anchors[].tendon" => assert_separate_branches(path, &values, &[], first("anchors", "tendon", &[("minFreeLength", 0.5)])),
++            "embeddedWalls[].kind" => assert_separate_branches(path, &values, &[], first("embeddedWalls", "kind", &[])),
++            "labTests[].kind" => assert_separate_branches(path, &values, &[], first("labTests", "kind", &[])),
++            "investigations[].kind" => assert_separate_branches(path, &values, &[], first("investigations", "kind", &[])),
++            "characteristicBases[].basis" => assert_separate_branches(path, &values, &[], first("characteristicBases", "basis", &[])),
++            "characteristicBases[].parameter" => assert_separate_branches(path, &values, &[], first("characteristicBases", "parameter", &[])),
++            other => panic!("{other} offers choices without a branch in this test"),
++        }
++        pickers += 1;
++    }
++    assert!(pickers >= 18, "only {pickers} pickers");
++}
++
++/// 🗂️ A design case may ask for other inputs after another choice; they are filled in from the stored cases of the entry. A pair is separate when one stored case tells it apart.
++#[test]
++fn every_design_case_choice_reaches_its_own_branch() {
++    use semio_s_artifact_norm_en1997_checks::catalogue::{evaluate_case, registry, Case, En1997Cases};
++    use semio_s_plugin_norm_compliance::design_case::spec;
++    let fixture = catalogue_fixture();
++    let mut pickers = 0;
++    for entry in registry() {
++        let stored: Vec<Case> = fixture["cases"].as_array().expect("cases").iter().filter(|row| row["entry"].as_str() == Some(entry.id)).map(catalogue_case).collect();
++        for key in entry.inputs {
++            let choices = spec::<En1997Cases>(entry.id, key).map_or(&[][..], |row| row.choices);
++            if choices.is_empty() {
++                continue;
++            }
++            let values: Vec<&str> = choices.iter().map(|choice| choice.value).collect();
++            pickers += 1;
++            match *key {
++                "approach" => {
++                    assert_separate_branches(entry.id, &values, &[("da2", "da2star")], |value| factors_of(value, "bsP"));
++                    continue;
++                }
++                "situation" => {
++                    assert_separate_branches(entry.id, &values, &[], |value| factors_of("da2", value));
++                    continue;
++                }
++                _ => {}
++            }
++            let reached = |base: &Case, value: &str| {
++                let mut case = base.clone().with_s(key, value);
++                match *key {
++                    "concrete_class" => {
++                        case.num.remove("ea");
++                    }
++                    "tendon" => {
++                        case.num.insert("l_min".into(), 0.0);
++                    }
++                    "precaution_conclusion" => {
++                        let moment = 0.4 * case.n("b").expect("b") * case.n("v_d").expect("v_d");
++                        case = case.with_n("mb_d", moment).with_s("precaution_reference", "report").with_s("precaution_assessment", "assessed");
++                    }
++                    _ => {}
++                }
++                for _ in 0..40 {
++                    let Some(missing) = outcome_rows(entry.id, &case).err().and_then(|reason| reason.strip_prefix("missing input ").map(str::to_owned)) else { break };
++                    let donor = stored.iter().find(|other| other.num.contains_key(&missing) || other.text.contains_key(&missing));
++                    if let Some(text) = donor.and_then(|other| other.text.get(&missing)) {
++                        case.text.insert(missing, text.clone());
++                    } else {
++                        let number = donor.and_then(|other| other.num.get(&missing)).copied().unwrap_or(2.0);
++                        case.num.insert(missing, number);
++                    }
++                }
++                let rows = outcome_rows(entry.id, &case);
++                if let Err(reason) = &rows {
++                    assert!(!reason.contains(&format!("{key} must be")) && !reason.starts_with("unknown model"), "{} offers {key} {value} and refuses it: {reason}", entry.id);
++                }
++                format!("{rows:?} {:?}", evaluate_case(entry.id, &case).iter().map(|check| check.status).collect::<Vec<_>>())
++            };
++            for (at, value) in values.iter().enumerate() {
++                for other in &values[at + 1..] {
++                    assert!(stored.iter().any(|base| reached(base, value) != reached(base, other)), "{}: {key} {value} and {other} give the same result in every stored case", entry.id);
++                }
++            }
++        }
++    }
++    assert!(pickers > 60, "only {pickers} pickers");
++}
++
++/// ⚓️ Fixed earth support of RW-07 is Blum's equivalent beam of RW-12 in dry ground and needs a longer embedment than free earth support.
++#[test]
++fn a_fixed_earth_wall_is_not_solved_as_free_earth_support() {
++    use semio_s_artifact_norm_en1997_checks::catalogue::Case;
++    let wall = |kind: &str| Case::new("wall", AnnexChoice::De).with_s("kind", kind).with_s("approach", "da2").with_s("situation", "bsP").with_n("h", 4.0).with_n("gamma", 18_000.0).with_n("phi_deg", 32.5).with_n("delta_a_deg", 10.0).with_n("delta_p_deg", 0.0).with_n("q", 5_000.0).with_n("prop_depth", 0.5);
++    let (free, fixed) = (wall("free_earth"), wall("fixed_earth"));
++    assert!((value_of("RW-07", &free, "t_design") - 2.155).abs() < 5e-3 && (value_of("RW-07", &fixed, "t_design") - 3.896).abs() < 5e-3);
++    let sections = fixed.with_s("water_table", "none");
++    assert_eq!(value_of("RW-07", &sections, "t_design"), value_of("RW-12", &sections, "t_required"));
++    let provided = sections.with_n("t_provided", 10.0);
++    for entry in ["RW-07", "RW-12"] {
++        for check in semio_s_artifact_norm_en1997_checks::catalogue::evaluate_case(entry, &provided) {
++            assert!(check.status == CheckStatus::UnverifiedBasis && check.explanation.en.contains("Blum's rule") && check.explanation.de.contains("Regel von Blum"), "{entry}: a rule not read in a standard proves nothing: {check:?}");
++        }
++    }
++}
++
++/// 🪨️ Fill has no presumptive bearing pressure in category 1: its bearing follows from the entered strength and no presumptive row is cited.
++#[test]
++fn fill_has_no_presumptive_bearing_pressure() {
++    use semio_s_artifact_norm_en1997_model::SoilType;
++    assert_eq!(part_1::presumptive_bearing_pa(SoilType::Fill, 1.0), None);
++    let bearing = |category: u8| {
++        let mut doc = compliant_demo();
++        doc.geotechnical_category = category;
++        doc.layers.iter_mut().for_each(|layer| layer.soil_type = SoilType::Fill);
++        check_project(&doc).checks.into_iter().find(|check| check.id.starts_with("en1997.6.5.bearing.") && !check.id.contains("undrained")).expect("bearing")
++    };
++    let (first, second) = (bearing(1), bearing(2));
++    assert_eq!(first.utilization, second.utilization);
++    assert!(!format!("{:?}", first.ndps()).contains("presumptive"));
++    assert!(first.explanation.en.contains("no presumptive value for fill") && first.explanation.de.contains("keinen Tabellenwert"));
++}
+--- a/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🦀️.rs
+@@ -71,6 +71,10 @@
+ 
+ include!("📇️catalogue-laws/🦀️.rs");
+ 
++include!("🔀️picker-branches/🦀️.rs");
++
++include!("🧩️stand-ins/🦀️.rs");
++
+ #[test]
+ fn annex_switch_reads_the_registry_and_changes_only_the_expected_values() {
+     use semio_s_artifact_norm_en1997_checks::resolve_upl_params;
+--- /dev/null
++++ b/✏️s/🔌️plugins/📕️norm/🗿️artifacts/🌍️en1997/🏅️standards/🔖️1/🪆️subsets/✳️any/🧬️schema/🧪️tests/⚖️compliance/🧩️stand-ins/🦀️.rs
+@@ -0,0 +1,82 @@
++/// 🧩️ A document check that puts a value in place of an entry says so: a favourable value or one without a source keeps the row open and names the field in both languages, and the entered value gives the same number without that reason.
++#[test]
++fn a_value_in_place_of_an_entry_is_open_and_names_the_field() {
++    let demo = || {
++        let mut doc = semio_s_artifact_norm_en1997_model::showcase_demo();
++        doc.cases.clear();
++        doc
++    };
++    let row = |doc: &En1997Snapshot, id: &str| check_project(doc).checks.into_iter().find(|check| check.id == id).unwrap_or_else(|| panic!("no row {id}"));
++    let number = |check: &semio_s_plugin_norm_compliance::CheckResult| (check.computed.value, check.utilization);
++    let names = |check: &semio_s_plugin_norm_compliance::CheckResult, field: &str| check.remedies.iter().any(|remedy| remedy.target.path.ends_with(&format!(".{field}")));
++    type Change = fn(&mut En1997Snapshot, f64);
++    let pile = demo().piles.iter().position(|pile| pile.settling_thickness > 0.0).expect("a pile in settling ground");
++    let well = demo().layer_waters.iter().position(|water| water.well_radius > 0.0).expect("a well");
++    let lab = demo().lab_tests.iter().position(|test| test.compression_index > 0.0).expect("an oedometer test");
++    assert_eq!((pile, well, lab), (1, 2, 1), "the changes below address these rows");
++    let cases: [(Change, f64, String, &str); 4] = [
++        (|doc, value| doc.piles[1].negative_friction_beta = value, 0.25, format!("en1997.pile-05.downdrag.{}", demo().piles[pile].id), "negativeFrictionBeta"),
++        (|doc, value| doc.anchors[0].test_factor = value, 1.1, format!("en1997.anc-01.pullout.{}", demo().anchors[0].id), "testFactor"),
++        (|doc, value| doc.retaining_walls[0].ocr = value, 1.0, format!("en1997.rw-04.k0.{}", demo().retaining_walls[0].id), "ocr"),
++        (|doc, value| (doc.lab_tests[1].preload_stress, doc.lab_tests[1].swelling_index) = (1.0e9, value * doc.lab_tests[1].compression_index), 0.1, format!("en1997.sls-02.s_c.{}", demo().lab_tests[lab].id), "swellingIndex"),
++    ];
++    for (change, entered, id, field) in cases {
++        let (mut empty, mut full) = (demo(), demo());
++        change(&mut empty, 0.0);
++        change(&mut full, entered);
++        let (empty, full) = (row(&empty, &id), row(&full, &id));
++        assert!((number(&empty).0 - number(&full).0).abs() <= 1e-9 * number(&full).0.abs() && (number(&empty).1 - number(&full).1).abs() <= 1e-9, "{id}: {:?} {:?}", number(&empty), number(&full));
++        assert_eq!(empty.status, CheckStatus::UnverifiedBasis, "{id}");
++        assert!(names(&empty, field) && empty.explanation.en.contains("this entry is missing") && empty.explanation.de.contains("diese Eingabe fehlt"), "{id}: {:?}", empty.explanation);
++        assert!(!names(&full, field) && !full.explanation.en.contains("this entry is missing"), "{id}: {:?}", full.explanation);
++    }
++    let mut doc = demo();
++    doc.layer_waters[well].influence_radius = 0.0;
++    let discharge = row(&doc, &format!("en1997.dew-01.q.{}", doc.layer_waters[well].id));
++    assert!(discharge.status == CheckStatus::UnverifiedBasis && names(&discharge, "influenceRadius"), "{discharge:?}");
++}
++
++/// 🧩️ An input the document has no field for is named with its value; a row that fails states the value but claims no open limit.
++#[test]
++fn an_input_without_a_field_is_stated_and_never_softens_a_failure() {
++    let doc = compliant_demo();
++    let report = check_project(&doc);
++    for (id, words) in [
++        ("en1997.9.sliding.", "friction angle of the ground under the base"),
++        ("en1997.9.overturning.", "slope of the ground behind the wall"),
++        ("en1997.11.bishop.", "load on the crest of the slope"),
++        ("en1997.6.5.bearing.", "along the length of the footing"),
++        ("en1997.pile-06.block.", "bearing factor N_c of the block base"),
++        ("en1997.rw-03.e_p", "share of the passive pressure"),
++        ("en1997.anc-03.a_d.", "(Kranz) is not checked"),
++    ] {
++        let check = report.checks.iter().find(|check| check.id.starts_with(id)).unwrap_or_else(|| panic!("no row {id}"));
++        assert!(check.explanation.en.contains(words) && check.explanation.en.contains("not verified, because") && check.explanation.de.contains("nicht nachgewiesen, weil"), "{id}: {:?}", check.explanation);
++        assert_eq!(check.status, CheckStatus::UnverifiedBasis, "{id}");
++    }
++    let mut doc = compliant_demo();
++    doc.piles[0].settling_thickness = 4.0;
++    doc.piles[0].negative_friction_beta = 400.0;
++    let report = check_project(&doc);
++    let dragged = report.checks.iter().find(|check| check.id.starts_with("en1997.pile-05.downdrag.")).expect("downdrag");
++    assert!(dragged.status == CheckStatus::Fail && dragged.utilization > 1.0 && !dragged.remedies.is_empty(), "an overloaded pile in settling ground fails: {dragged:?}");
++    let mut doc = compliant_demo();
++    doc.retaining_walls[0].horizontal_permanent = 1.0e9;
++    let report = check_project(&doc);
++    let sliding = report.checks.iter().find(|check| check.id.starts_with("en1997.9.sliding.")).expect("sliding");
++    assert!(sliding.status == CheckStatus::Fail && sliding.explanation.en.contains("friction angle of the ground under the base") && !sliding.explanation.en.contains("not verified, because"), "{sliding:?}");
++}
++
++/// 💧️ The infinite slope follows the groundwater of the document: inside the slope it seeps, below it the ground is dry.
++#[test]
++fn the_infinite_slope_seeps_where_the_groundwater_stands_in_the_slope() {
++    let value = |level: f64| {
++        let mut doc = compliant_demo();
++        doc.groundwater_level = level;
++        let id = format!("en1997.slope-03.infinite_slope.{}", doc.slopes[0].id);
++        check_project(&doc).checks.into_iter().find(|check| check.id == id).expect("infinite slope").computed.value
++    };
++    let height = compliant_demo().slopes[0].height;
++    let (wet, dry) = (value(0.5 * height), value(height + 1.0));
++    assert!(wet > 1.2 * dry, "seepage lowers the resistance: {wet} against {dry}");
++}

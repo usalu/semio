@@ -1,0 +1,7 @@
+# Static part fetch reconciliation — December 28
+
+The static boot imported `fetchStaticSitePartV1` but the route owner did not export it. The installed route had a separate fetch implementation. The replica conflict inventory exposed one retrievable previous version of the exact route file (SHA-256 `790f1156e90c4ca0827a531220adab568ac63ec59436112b52ab19d3bc2a0242`); it also did not contain the missing symbol, so it was not a matching implementation. The recovered comparison file was removed.
+
+The route owner now supplies one part-fetch contract to both boot and installed split routes. It revalidates cached bytes, evicts corrupt content, verifies size and SHA-256 before caching network bytes, credits cache hits to boot progress, and uses an optional Web Lock on the digest-normalized cache key so versioned release paths share a fill. Cancellation reaches the lock, fetch and streaming reader, and a cancelled read does not evict a valid entry. Cache failures fall back to verified network bytes.
+
+The coordinator's standalone boot linker passed with 7 modules and no unresolved exports. The live cache fixture passed 7 tests and 24 assertions (`20261228T035028456Z-87563-ef714i`), including two versioned paths sharing a fill and cancellation without eviction. The managed cache and pack request was cancelled while waiting, so it produced no snapshot verdict. Packed Draco execution and boot typecheck remain with the coordinator.

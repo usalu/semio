@@ -130,3 +130,56 @@ fn to_json_string_bytes_match_the_serde_json_bridge() {crate::warm();
     assert_eq!(mine, theirs);
 }
 //#endregion 🔖️ToFromValueBridge
+
+#[test]
+fn owned_dsl_bridge_moves_text_and_preserves_exact_pretty_source() {
+    crate::warm();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📄️owned-bridge.json")).unwrap();
+    let text = fixture["text"].as_str().unwrap().to_owned();
+    let address = text.as_ptr();
+    let bytes = fixture["bytes"].as_array().unwrap().iter().map(|byte| byte.as_u64().unwrap() as u8).collect();
+    let input = DslValue::object([("payload".into(), DslValue::Array(vec![
+        DslValue::Null,
+        DslValue::Bool(true),
+        DslValue::uint(7),
+        DslValue::int(-4),
+        DslValue::float(2.5),
+        DslValue::String(text),
+        DslValue::Bytes(bytes),
+        DslValue::object([("nest".into(), DslValue::Array(vec![DslValue::String("deep".into())]))]),
+    ]))]);
+    let borrowed = from_dsl_value(&input);
+    let owned = Value::from(input);
+    let pretty = to_string_pretty(&owned);
+    assert_eq!(pretty, to_string_pretty(&borrowed));
+    assert_eq!(pretty, fixture["expected"].as_str().unwrap());
+    assert_eq!(crate::to_string_pretty_bounded(&owned, pretty.len()).as_deref(), Some(pretty.as_str()));
+    assert_eq!(crate::to_string_pretty_bounded(&owned, pretty.len() - 1), None);
+    assert_eq!(owned.get("payload").unwrap().as_array().unwrap()[5].as_str().unwrap().as_ptr(), address);
+}
+
+#[test]
+fn owned_bridge_preserves_wide_object_order_and_last_values() {
+    crate::warm();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!("📄️wide-object.json")).unwrap();
+    for case in fixture.as_array().unwrap() {
+        let count = case["count"].as_u64().unwrap() as usize;
+        let repeat = case["repeatEvery"].as_u64().unwrap() as usize;
+        let first = case["firstValue"].as_u64().unwrap();
+        let mut entries: Vec<_> = (0..count)
+            .map(|index| (format!("member-{index}"), DslValue::uint(first + index as u64)))
+            .collect();
+        let first_key = entries[0].0.as_ptr();
+        entries.extend((0..count).step_by(repeat)
+            .map(|index| (format!("member-{index}"), DslValue::uint(count as u64 + index as u64))));
+        let owned = Value::from(DslValue::Object(entries));
+        let object = owned.as_object().unwrap();
+        assert_eq!(object.len(), case["members"].as_u64().unwrap() as usize);
+        assert_eq!(object.member_at(0).unwrap().0.as_ptr(), first_key);
+        for (index, (key, value)) in object.iter().enumerate() {
+            assert_eq!(key, format!("member-{index}"));
+            let expected = if index % repeat == 0 { count as u64 + index as u64 } else { first + index as u64 };
+            assert_eq!(value.as_u64(), Some(expected));
+        }
+    }
+}

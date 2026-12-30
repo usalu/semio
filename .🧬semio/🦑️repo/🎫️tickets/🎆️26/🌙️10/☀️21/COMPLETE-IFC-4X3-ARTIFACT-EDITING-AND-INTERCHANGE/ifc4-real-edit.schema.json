@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fixtureSha256",
+    "product",
+    "relation",
+    "set",
+    "property",
+    "beforeToken",
+    "editInput",
+    "canonicalValue",
+    "afterToken",
+    "accepted",
+    "refused"
+  ],
+  "properties": {
+    "fixtureSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "product": {
+      "type": "integer"
+    },
+    "relation": {
+      "type": "integer"
+    },
+    "set": {
+      "type": "integer"
+    },
+    "property": {
+      "type": "integer"
+    },
+    "beforeToken": {
+      "type": "string"
+    },
+    "editInput": {
+      "type": "string"
+    },
+    "canonicalValue": {
+      "type": "string"
+    },
+    "afterToken": {
+      "type": "string"
+    },
+    "accepted": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "input",
+          "canonical"
+        ],
+        "properties": {
+          "input": {
+            "type": "string"
+          },
+          "canonical": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "refused": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

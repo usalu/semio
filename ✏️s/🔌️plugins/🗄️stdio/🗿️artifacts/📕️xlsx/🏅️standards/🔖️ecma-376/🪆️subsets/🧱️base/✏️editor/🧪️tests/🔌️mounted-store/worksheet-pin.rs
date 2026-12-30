@@ -79,7 +79,7 @@ async fn go_to_covered_cell_selects_its_anchor_in_the_mounted_grid() {
     meta.view_state = Some(std::sync::Arc::new(view));
     let args = semio_framework_value::DslValue::from(&json!({"sheetId":id,"sheetName":name,"locale":"en","value":input["reference"]}));
     let policy = mounted_laws::fixture_mounted_policy();
-    mounted_laws::dispatch_fixture_action(&mut app.0, "go-to-cell", Some(args), &meta, &mut mounted_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap();
+    mounted_laws::dispatch_fixture_app_command(&mut app.0, "go-to-cell", Some(args), &meta, &mut mounted_laws::fixture_identity(), app.1.cx(), policy.close).await.unwrap();
     let result = mounted_settle(&mut app).await;
     assert!(!result.lanes.contains(&TypedOperationResultLane::Fault));
 

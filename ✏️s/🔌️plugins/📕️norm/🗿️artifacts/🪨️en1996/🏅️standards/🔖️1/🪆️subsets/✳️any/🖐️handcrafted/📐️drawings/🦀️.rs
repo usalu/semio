@@ -16,8 +16,8 @@ fn polygon(id: &str, en: &str, de: &str, rect: [f64; 4], tone: Tone, opacity: f6
     Series::Polygon { id: id.to_owned(), label: loc(en, de), ring: vec![Vec2::new(x0, y0), Vec2::new(x1, y0), Vec2::new(x1, y1), Vec2::new(x0, y1)], fill: Fill { tone, opacity }, hatch }
 }
 
-fn note(id: &str, at: (f64, f64), text: String) -> DiagramNote {
-    DiagramNote { id: id.to_owned(), at: Vec2::new(at.0, at.1), text: loc(&text, &text), tone: Tone::Neutral }
+fn note(id: &str, at: (f64, f64), text: &str) -> DiagramNote {
+    DiagramNote { id: id.to_owned(), at: Vec2::new(at.0, at.1), text: loc(text, &semio_s_plugin_norm_compliance::german_number(text)), tone: Tone::Neutral }
 }
 
 /// 🆔️ Id of the elevation drawing of a wall.
@@ -33,9 +33,9 @@ pub fn held_edges(wall: &MasonryWall) -> (bool, bool) {
 /// 🧱️ Elevation of the wall panel `length × height`: the masonry, every opening hatched at its sill height and position, the floor bearings at the head and the base with the bearing depth, the held vertical edges and the slenderness `h/t`; the table twin lists the openings.
 pub fn wall_elevation(_document: &En1996Snapshot, wall: &MasonryWall) -> Diagram2d {
     let (length, height) = (wall.length_m.max(0.01), wall.height_m.max(0.01));
-    let bearing = wall.slab_bearing_depth_m.clamp(0.0, wall.thickness_m).max(0.0);
+    let bearing = wall.slab_bearing_depth_m.min(wall.thickness_m).max(0.0);
     let strip = (height * 0.04).max(0.02);
-    let mut series = vec![polygon("wall", &format!("Wall {}", wall.label_en), &format!("Wand {}", wall.label_de), [0.0, 0.0, length, height], Tone::Info, 0.3, None)];
+    let mut series = vec![polygon("wall", "Masonry", "Mauerwerk", [0.0, 0.0, length, height], Tone::Info, 0.3, None)];
     for opening in &wall.openings {
         let (x0, y0) = (opening.position_m.clamp(0.0, length), opening.sill_height_m.clamp(0.0, height));
         let (x1, y1) = ((opening.position_m + opening.width_m).clamp(0.0, length), (opening.sill_height_m + opening.height_m).clamp(0.0, height));
@@ -50,18 +50,22 @@ pub fn wall_elevation(_document: &En1996Snapshot, wall: &MasonryWall) -> Diagram
     if right {
         series.push(polygon("support-right", "Held right edge", "Gehaltener rechter Rand", [length, 0.0, length + strip, height], Tone::Neutral, 0.6, Some(Hatch::Diagonal)));
     }
+    let openings = match wall.openings.len() {
+        1 => ("1 opening".to_owned(), "1 Öffnung".to_owned()),
+        n => (format!("{n} openings"), format!("{n} Öffnungen")),
+    };
     let slenderness = if wall.thickness_m > 0.0 { height / wall.thickness_m } else { 0.0 };
     Diagram2d {
         id: elevation_id(&wall.id),
         title: loc(&format!("Wall elevation – {}", wall.label_en), &format!("Wandansicht – {}", wall.label_de)),
         description: loc(
-            &format!("Wall of {length:.2} m × {height:.2} m and {:.0} mm thickness held on {} sides with {} openings and a floor bearing of {:.0} mm; h/t = {slenderness:.1} (EN 1996-1-1, 5.5.1.2, 6.1.2).", wall.thickness_m * 1000.0, wall.support_sides, wall.openings.len(), bearing * 1000.0),
-            &format!("Wand {length:.2} m × {height:.2} m mit {:.0} mm Dicke, an {} Seiten gehalten, mit {} Öffnungen und {:.0} mm Deckenauflager; h/t = {slenderness:.1} (EN 1996-1-1, 5.5.1.2, 6.1.2).", wall.thickness_m * 1000.0, wall.support_sides, wall.openings.len(), bearing * 1000.0),
+            &format!("Wall of {length:.2} m × {height:.2} m and {:.0} mm thickness held on {} sides with {} and a floor bearing of {:.0} mm; h/t = {slenderness:.1} (EN 1996-1-1, 5.5.1.2, 6.1.2).", wall.thickness_m * 1000.0, wall.support_sides, openings.0, bearing * 1000.0),
+            &format!("Wand {} m × {} m mit {:.0} mm Dicke, an {} Seiten gehalten, mit {} und {:.0} mm Deckenauflager; h/t = {} (EN 1996-1-1, 5.5.1.2, 6.1.2).", semio_s_plugin_norm_compliance::german_number(format_args!("{length:.2}")), semio_s_plugin_norm_compliance::german_number(format_args!("{height:.2}")), wall.thickness_m * 1000.0, wall.support_sides, openings.1, bearing * 1000.0, semio_s_plugin_norm_compliance::german_number(format_args!("{slenderness:.1}"))),
         ),
         axes: vec![axis("Length x", "Länge x", (-strip, length + strip)), axis("Height z", "Höhe z", (-strip, height + strip))],
         series,
         markers: Vec::new(),
-        annotations: vec![note("h", (length / 2.0, height / 2.0), format!("h = {height:.2} m, t = {:.0} mm", wall.thickness_m * 1000.0)), note("slenderness", (length / 2.0, height * 0.9), format!("h/t = {slenderness:.1}"))],
+        annotations: vec![note("h", (length / 2.0, height / 2.0), &format!("h = {height:.2} m, t = {:.0} mm", wall.thickness_m * 1000.0)), note("slenderness", (length / 2.0, height * 0.9), &format!("h/t = {slenderness:.1}"))],
         focus: Some(EntityRef::new(EntityKind::Group, &wall.id, format!("walls[id={}]", wall.id))),
         legend: true,
         table_twin: DataTable {

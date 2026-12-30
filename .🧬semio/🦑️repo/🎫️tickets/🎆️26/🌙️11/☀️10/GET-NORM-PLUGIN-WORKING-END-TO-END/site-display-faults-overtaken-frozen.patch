@@ -1,0 +1,152 @@
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🏛️ShellHost/🖱️shell-actions/🧭️input-funnel/🟦️.ts
+@@ -1,4 +1,5 @@
+ import { announceV1, historyAnnouncementV1 } from "../../../📢️announce/🟦️.ts";
++import { historyOverDraftsV1 } from "../../../🗣️Interpreter/🎯️commit-lane/🟦️.ts";
+ import { prepareWorkflowPluginV1 } from "../../⚡️host-effects/🎯️replay-shell-command-effect/🔁️workflow/🟦️.ts";
+ import { agentReplacementExpiredTextV1, agentReplacementHeldTextV1, loadsOutsideEffectsV1, refusesAgentDirectLoadV1 } from "../../🚧️agent-replacement-guard/🟦️.ts";
+ import { askSurfaceAnewV1, FRAMEWORK_SURFACE_CONTROLLER_ID } from "../../../🔌️PluginRuntime/🧺️handle-ui-intake/render-fault.ts";
+@@ -312,7 +313,10 @@
+     return outcome;
+   }
+   const spokenHistory = historyAnnouncementV1(action.action, uiLocale);
+-  if (spokenHistory) announceV1(spokenHistory);
++  if (spokenHistory) {
++    announceV1(spokenHistory);
++    historyOverDraftsV1();
++  }
+   const historyCommand = action.commandAddress && declaredProgramCommandV1(action, { pluginId: targetSession.pluginId, app: targetSession.app });
+   const undoOutcome = !action.commandAddress || (historyCommand && programVerbV1(action) === "undo") ? routeRemoteUndo({ inferenceHistoryByRuntimeKeyRef, openDocumentSessionsRef, historyCanUndo, localHistoryOrderRef, verifiedSessionAuthorityRef, ensureBackboneWorker, action: { ...action, action: programVerbV1(action) }, targetSession, documentActorOwnsHistory: directBrowserActor !== null, refuse, applied }) : undefined;
+   if (undoOutcome !== undefined) return undoOutcome;
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/✍️input-views/🟦️.tsx
+@@ -19,7 +19,7 @@
+ 
+ const formulaNames = Object.keys(catalog);
+ 
+-import { INPUT_COMMIT_CAPACITY_V1, inputCommitLaneV1 } from "../🎯️commit-lane/🟦️.ts";
++import { INPUT_COMMIT_CAPACITY_V1, inputCommitLaneV1, inputCommitOvertakenV1, InputCommitOvertakenV1, subscribeHistoryOverDraftsV1 } from "../🎯️commit-lane/🟦️.ts";
+ import { inputCommitReceiptMatchesPublicationV1, type InputOutcomeV1 } from "../../🏛️ShellHost/🎯️input-ledger/🟦️.ts";
+ import {
+   Button,
+@@ -71,7 +71,7 @@
+ 
+ //#region 🔖️UiInterpreter
+ //#region ComponentRenderers
+-type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined };
++type DraftPending = { value: string; raw: string; baseRevision: string | null; cancelled: boolean; settled: boolean; outcome: InputOutcomeV1 | undefined ; historyMoved?: boolean};
+ type DraftSender = (value: string, active: () => boolean, subscribeActive: (listener: () => void) => () => void) => UiControlCompletion;
+ type DraftState = { scope: string; lifetime: object; listeners: Set<() => void>; guard: string; revision: string | null; published: string; draft: string; committed: string; queue: { value: string; publication: string }[]; awaiting: DraftPending | null; busy: boolean; conflicted: boolean; instances: number; renders: Set<() => void>; sender: DraftSender };
+ const DRAFT_NO_LIFETIME: object = {};
+@@ -121,9 +121,19 @@
+       releaseDraftState(state);
+     };
+   }, [state]);
++  const follow = (sent: DraftPending) => {
++    state.committed = state.queue.at(-1)?.value ?? state.published;
++    if (state.draft === sent.raw) state.draft = state.published;
++    state.conflicted = state.queue.length === 0 && state.draft !== state.published;
++  };
+   const acknowledge = (): boolean => {
+     const pending = state.awaiting;
+     if (!pending || !pending.settled) return false;
++    if (pending.historyMoved) {
++      state.awaiting = null;
++      follow(pending);
++      return true;
++    }
+     const matches = pending.baseRevision === null ? pending.value === state.published : pending.outcome !== undefined && inputCommitReceiptMatchesPublicationV1(pending.outcome, state.revision);
+     if (matches) {
+       state.awaiting = null;
+@@ -137,6 +147,11 @@
+       if (state.draft === pending.raw) state.draft = state.published;
+       return true;
+     }
++    if (pending.outcome && inputCommitOvertakenV1(pending.outcome, pending.baseRevision, state.revision)) {
++      state.awaiting = null;
++      follow(pending);
++      return true;
++    }
+     if (pending.baseRevision !== null && (!pending.outcome || pending.outcome.kind !== "applied" || !pending.outcome.commit || state.revision !== pending.baseRevision)) state.conflicted = true;
+     return false;
+   };
+@@ -151,6 +166,7 @@
+   }
+   const update = () => { for (const show of [...state.renders]) show(); };
+   const drain = async () => {
++    if (state.awaiting?.settled && state.awaiting.baseRevision === null && state.queue.length > 0) state.awaiting = null;
+     if (state.busy || state.awaiting !== null || state.queue.length === 0 || state.conflicted) return;
+     state.busy = true;
+     try {
+@@ -174,12 +190,21 @@
+         acknowledge();
+       }
+     } catch (error) {
+-      const cancelled = state.awaiting?.cancelled === true;
++      const sent = state.awaiting;
+       state.awaiting = null;
+-      if (!cancelled) { state.queue = []; state.committed = state.published; state.conflicted = true; }
++      if (!sent?.cancelled) {
++        state.queue = [];
++        if (sent && error instanceof InputCommitOvertakenV1) follow(sent);
++        else { state.committed = state.published; state.conflicted = true; }
++      }
+     } finally { state.busy = false; update(); releaseDraftState(state); }
+   };
+   useEffect(() => { void drain(); });
++  useEffect(() => subscribeHistoryOverDraftsV1(() => {
++    if (!state.awaiting || state.awaiting.baseRevision !== null) return;
++    state.awaiting.historyMoved = true;
++    if (acknowledge()) update();
++  }), [state]);
+   return [state.draft, (next) => { state.draft = next; update(); }, (value) => {
+     if (state.conflicted || value === state.committed) return;
+     if (state.queue.length + Number(state.awaiting !== null) >= INPUT_COMMIT_CAPACITY_V1) { state.queue = []; state.committed = state.published; state.conflicted = true; update(); return; }
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️commit-lane/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/📺️renderer/🧑‍🎨engine/🧱️elements/🗣️Interpreter/🎯️commit-lane/🟦️.ts
+@@ -13,6 +13,27 @@
+ 
+ class InputCommitCancelledV1 extends Error {}
+ 
++const historyListeners = new Set<() => void>();
++
++/** ⏪️ Hears every undo and redo: a field without a publication revision cannot tell that its sent value was taken back. */
++export function subscribeHistoryOverDraftsV1(listener: () => void): () => void {
++  historyListeners.add(listener);
++  return () => { historyListeners.delete(listener); };
++}
++
++/** ⏮️ Tells every field that history moved past what it sent. */
++export function historyOverDraftsV1(): void {
++  for (const listener of [...historyListeners]) listener();
++}
++
++/** ⏭️ The write was applied and the document has already moved on from it (an undo, or another edit), so the field follows the document. */
++export class InputCommitOvertakenV1 extends Error {}
++
++/** 🧭️ Whether a publication is past the applied write: revisions are digests without an order, so it is neither the base nor the receipt. */
++export function inputCommitOvertakenV1(outcome: InputOutcomeV1, baseRevision: string | null, publishedRevision: string | null): boolean {
++  return outcome.kind === "applied" && outcome.commit !== undefined && baseRevision !== null && publishedRevision !== null && publishedRevision !== baseRevision && publishedRevision !== outcome.commit.revision;
++}
++
+ const lanes = new WeakMap<LocalDocumentOwnerV1, InputCommitLaneV1>();
+ export const INPUT_COMMIT_CAPACITY_V1 = 64;
+ const exact = (value: unknown): value is string => typeof value === "string" && /^(0|[1-9][0-9]*)$/u.test(value) && BigInt(value) <= 0xffff_ffff_ffff_ffffn;
+@@ -86,7 +107,7 @@
+         if (!current || current.target !== base.target) { finish(new Error("Input target changed")); return; }
+         if (current.revision === outcome.commit.revision) {
+           finish();
+-        } else if (current.revision !== base.revision) finish(new Error("Input publication belongs to another mutation"));
++        } else if (inputCommitOvertakenV1(outcome, base.revision, current.revision)) finish(new InputCommitOvertakenV1("Input publication is past the applied write"));
+       };
+       unsubscribe = request.subscribe(check);
+       retire = this.owner.subscribeRetirement(check);
+@@ -114,7 +135,7 @@
+         } catch (error) {
+           const refusal = error instanceof Error ? error : new Error(String(error));
+           entry.reject(refusal);
+-          if (!(refusal instanceof InputCommitCancelledV1)) for (const queued of this.queue.splice(0)) queued.reject(refusal);
++          if (!(refusal instanceof InputCommitCancelledV1 || refusal instanceof InputCommitOvertakenV1)) for (const queued of this.queue.splice(0)) queued.reject(refusal);
+         }
+       }
+     } finally { this.running = false; }

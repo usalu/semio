@@ -15,19 +15,36 @@ pub fn deflection_case(case: &str, load: f64, l: f64, e: f64, i: f64, g: f64, a:
     }
 }
 
-/// 🔢 Midspan deflection of a simply supported beam under a uniform load with linearly varying depth, by unit-load integration (bending and shear), in mm.
-pub fn deflection_tapered_udl(q: f64, l: f64, b: f64, h_a: f64, h_b: f64, e: f64, g: f64, kappa: f64) -> f64 {
+/// 🔢 The deflection at midspan and the largest one in mm of a simply supported beam under a uniform load with linearly varying depth, by unit-load integration (bending and shear); the largest one lies towards the shallow end.
+fn tapered_udl(q: f64, l: f64, b: f64, h_a: f64, h_b: f64, e: f64, g: f64, kappa: f64) -> (f64, f64) {
     let n = 4000;
     let dx = l / n as f64;
-    let mut w = 0.0;
-    for k in 0..n {
-        let x = (k as f64 + 0.5) * dx;
-        let h = h_a + (h_b - h_a) * x / l;
-        let (mom, shear) = (q * x * (l - x) / 2.0, q * (l / 2.0 - x));
-        let (um, us) = (if x < l / 2.0 { x / 2.0 } else { (l - x) / 2.0 }, if x < l / 2.0 { 0.5 } else { -0.5 });
-        w += (mom * um / (e * b * h.powi(3) / 12.0) + kappa * shear * us / (g * b * h)) * dx;
+    let parts: Vec<[f64; 3]> = (0..n)
+        .map(|k| {
+            let x = (k as f64 + 0.5) * dx;
+            let h = h_a + (h_b - h_a) * x / l;
+            let (bent, sheared) = (q * x * (l - x) / 2.0 / (e * b * h.powi(3) / 12.0) * dx, kappa * q * (l / 2.0 - x) / (g * b * h) * dx);
+            [x * bent, (l - x) * bent, sheared]
+        })
+        .collect();
+    let mut after = parts.iter().fold([0.0; 2], |sum, part| [sum[0] + part[1], sum[1] + part[2]]);
+    let (mut before, mut middle, mut largest) = ([0.0; 2], 0.0, 0.0_f64);
+    for (k, part) in parts.iter().enumerate() {
+        before = [before[0] + part[0], before[1] + part[2]];
+        after = [after[0] - part[1], after[1] - part[2]];
+        let at = (k as f64 + 1.0) / n as f64;
+        let w = (1.0 - at) * (before[0] + before[1]) + at * (after[0] - after[1]);
+        largest = if w.abs() > largest.abs() { w } else { largest };
+        if k + 1 == n / 2 {
+            middle = w;
+        }
     }
-    w
+    (middle, largest)
+}
+
+/// 🔢 Midspan deflection in mm of a simply supported beam under a uniform load with linearly varying depth (bending and shear).
+pub fn deflection_tapered_udl(q: f64, l: f64, b: f64, h_a: f64, h_b: f64, e: f64, g: f64, kappa: f64) -> f64 {
+    tapered_udl(q, l, b, h_a, h_b, e, g, kappa).0
 }
 
 struct Defl {
@@ -36,32 +53,43 @@ struct Defl {
     leff: f64,
 }
 
-fn deflections(c: &Case) -> Result<(Defl, Mat), String> {
-    let m = Mat::load(c)?;
+/// 🧷️ The load cases with a deflection formula.
+const DEFLECTION_LOAD_CASES: &[&str] = &["udl_ss", "udl_ss_tapered", "point_mid", "cantilever_udl", "cantilever_point"];
+
+/// 📏️ The entered limit divisor n of L/n, never below the registry row; the standard gives a range (EN 1995-1-1 Table 7.2), so it is not taken for granted.
+pub(super) fn limit_divisor(c: &Case, key: &str, row: &str) -> Result<f64, Refusal> {
+    c.n(key)?;
+    Ok(c.most(key, ndp_number(row, c.annex)))
+}
+
+fn deflections(c: &Case) -> Result<(Defl, StrengthRow), Refusal> {
+    let row = Mat::graded(c)?;
     let s = Sec::load(c)?;
-    let (l, case) = (c.n("l")?, c.so("load_case", "udl_ss"));
-    if case.starts_with("two_span") {
-        return Err(format!("load case {case} only defines a moment line"));
+    let l = c.n("l")?;
+    if c.st("load_case").is_some_and(|case| case.starts_with("two_span")) {
+        return Err(Refusal::new("value.no-deflection", &["load_case"], "A two-span load case gives a moment line and no deflection; choose a single-span or cantilever load case", "Ein Lastfall für den Zweifeldträger ergibt eine Momentenlinie und keine Durchbiegung; einen Lastfall für einen Einfeld- oder Kragträger wählen"));
     }
-    let kappa = c.o("kappa", 1.2);
-    let (e, g) = (m.row.e_0_mean, m.row.g_mean);
+    let case = c.choice("load_case", DEFLECTION_LOAD_CASES)?;
+    let kappa = c.most("kappa", 1.2);
+    let (h_a, h_b) = if case == "udl_ss_tapered" { (c.n("h_a")?, c.n("h_b")?) } else { (s.h, s.h) };
+    let (e, g) = (row.e_0_mean, row.g_mean);
     let one = |load: f64| {
         if case == "udl_ss_tapered" {
-            deflection_tapered_udl(load, l, s.b, c.o("h_a", s.h), c.o("h_b", s.h), e, g, kappa)
+            tapered_udl(load, l, s.b, h_a, h_b, e, g, kappa).1
         } else {
             deflection_case(case, load, l, e, s.iy, g, s.a, kappa)
         }
     };
     let leff = if case.starts_with("cantilever") { 2.0 * l } else { l };
-    Ok((Defl { wg: one(c.n("load_g")?), wq: one(c.o("load_q", 0.0)), leff }, m))
+    Ok((Defl { wg: one(c.n("load_g")?), wq: one(c.n("load_q")?), leff }, row))
 }
 
 fn t60(c: &Case) -> R {
     let (d, _) = deflections(c)?;
-    let div = c.opt("limit_divisor").unwrap_or(300.0);
+    let div = limit_divisor(c, "limit_divisor", "ndp.en1995.w-inst-divisor")?;
     Ok(vec![
-        Outcome::info("w_inst_g", "w_inst,G permanent", "w_inst,G ständig", QuantityKind::Length, d.wg / 1e3, format!("w_inst,G = {} mm", f(d.wg))),
-        Outcome::length("w_inst_q", "w_inst,Q variable (7.2)", "w_inst,Q veränderlich (7.2)", d.wq, d.leff / div, format!("w_inst,Q = {} mm ≤ L_eff/{} = {} mm", f(d.wq), f(div), f(d.leff / div))),
+        Outcome::info("w_inst_g", "w_inst,G permanent", "w_inst,G ständig", QuantityKind::Length, d.wg / 1e3, both(|f| format!("w_inst,G = {} mm", f(d.wg)))),
+        Outcome::length("w_inst_q", "w_inst,Q variable (7.2)", "w_inst,Q veränderlich (7.2)", d.wq, d.leff / div, both(|f| format!("w_inst,Q = {} mm ≤ L_eff/{} = {} mm", f(d.wq), f(div), f(d.leff / div)))),
     ])
 }
 
@@ -88,21 +116,29 @@ impl DeflectionProbe {
     }
 }
 
-/// 🧭 The [`DeflectionProbe`] of a T-61 case; `k_def` is the input or Table 3.2 for the material and service class.
-pub fn deflection_probe(c: &Case) -> Result<DeflectionProbe, String> {
-    let (d, m) = deflections(c)?;
-    let sc = c.o("sc", 1.0) as u8;
-    let k_def = c.opt("k_def").or_else(|| k_def_for(c.so("material", product_key(m.row.product)), sc)).ok_or("k_def not allowed")?;
-    let div_net = c.opt("limit_net_divisor").unwrap_or(if c.de() { 200.0 } else { 250.0 });
-    Ok(DeflectionProbe { w_g: d.wg, w_q: d.wq, w_q2: c.o("w_q2", 0.0), psi_2: c.o("psi_2", 0.3), psi_0_2: c.o("psi_0_2", 0.0), psi_2_2: c.o("psi_2_2", 0.0), k_def, w_c: c.o("w_c", 0.0), limit_fin: d.leff / c.o("limit_fin_divisor", 150.0), limit_net: d.leff / div_net })
+/// 🧭 The [`DeflectionProbe`] of a T-61 case; `k_def` is the larger of the input and Table 3.2 for the material and service class.
+pub fn deflection_probe(c: &Case) -> Result<DeflectionProbe, Refusal> {
+    let (d, row) = deflections(c)?;
+    let k_def = match c.opt("k_def").filter(|_| c.opt("sc").is_none()) {
+        Some(k) => k,
+        None => {
+            let sc = c.n("sc")? as u8;
+            c.most("k_def", c.worse_material("material", product_key(row.product), |material| k_def_for(material, sc), f64::max).ok_or_else(|| Refusal::new("value.k-def-not-given", &["sc"], "The standard gives no k_def for this material in the entered service class", "Für diesen Werkstoff gibt die Norm in der angegebenen Nutzungsklasse kein k_def an"))?)
+        }
+    };
+    let w_q2 = c.n("w_q2")?;
+    let second = |key: &str| if w_q2 == 0.0 { Ok(0.0) } else { c.n(key) };
+    let div_net = limit_divisor(c, "limit_net_divisor", "ndp.en1995.w-fin-divisor")?;
+    Ok(DeflectionProbe { w_g: d.wg, w_q: d.wq, w_q2, psi_2: if d.wq == 0.0 { 0.0 } else { c.psi_2()? }, psi_0_2: second("psi_0_2")?, psi_2_2: second("psi_2_2")?, k_def, w_c: c.n("w_c")?, limit_fin: d.leff / limit_divisor(c, "limit_fin_divisor", "ndp.en1995.w-fin-gross-divisor")?, limit_net: d.leff / div_net })
 }
 
+/// 📏 Final and net final deflection; a camber above w_fin leaves the beam hogging, and its size is compared with the same limit.
 fn t61(c: &Case) -> R {
     let p = deflection_probe(c)?;
     let (w_fin, net) = p.at(p.k_def);
     Ok(vec![
-        Outcome::length("w_fin", "Final deflection w_fin", "Enddurchbiegung w_fin", w_fin, p.limit_fin, format!("w_fin = w_G(1+k_def) + w_Q(1+ψ₂k_def) = {} mm", f(w_fin))),
-        Outcome::length("w_net_fin", "Net final deflection w_net,fin (7.2)", "Netto-Enddurchbiegung w_net,fin (7.2)", net, p.limit_net, format!("w_net,fin = {} − w_c = {} mm ≤ {} mm", f(w_fin), f(net), f(p.limit_net))),
+        Outcome::length("w_fin", "Final deflection w_fin", "Enddurchbiegung w_fin", w_fin, p.limit_fin, both(|f| format!("w_fin = w_G(1+k_def) + w_Q(1+ψ₂k_def) = {} mm", f(w_fin)))),
+        Outcome::length("w_net_fin", "Net final deflection w_net,fin (7.2)", "Netto-Enddurchbiegung w_net,fin (7.2)", net.abs(), p.limit_net, both(|f| format!("|w_net,fin| = |{} − w_c| = {} mm ≤ {} mm", f(w_fin), f(net.abs()), f(p.limit_net)))),
     ])
 }
 
@@ -115,8 +151,8 @@ fn t62(c: &Case) -> R {
     let rigid = g.ei_rigid;
     let w0 = 5.0 * q * l.powi(4) / (384.0 * rigid);
     Ok(vec![
-        Outcome::length("w_slip", "Deflection with slip (EI)_ef", "Durchbiegung mit Nachgiebigkeit (EI)_ef", w, l / c.o("limit_divisor", 300.0), format!("(EI)_ef = {} N·mm², w = {} mm (rigid {} mm)", f(g.ei_ef), f(w), f(w0))),
-        Outcome::ratio("slip_stiffness_ratio", "(EI)_ef/(EI)_rigid", "(EI)_ef/(EI)_starr", g.ei_ef / rigid.max(1.0), 1.0, "ratio ≤ 1".into()),
+        Outcome::length("w_slip", "Deflection with slip (EI)_ef", "Durchbiegung mit Nachgiebigkeit (EI)_ef", w, l / limit_divisor(c, "limit_divisor", "ndp.en1995.w-inst-divisor")?, said(|f| format!("(EI)_ef = {} N·mm², w = {} mm (rigid {} mm)", f(g.ei_ef), f(w), f(w0)), |f| format!("(EI)_ef = {} N·mm², w = {} mm (starr {} mm)", f(g.ei_ef), f(w), f(w0)))),
+        Outcome::info("slip_stiffness_ratio", "(EI)_ef/(EI)_rigid", "(EI)_ef/(EI)_starr", QuantityKind::Dimensionless, g.ei_ef / rigid.max(1.0), said(|f| format!("(EI)_ef/(EI)_rigid = {}", f(g.ei_ef / rigid.max(1.0))), |f| format!("(EI)_ef/(EI)_starr = {}", f(g.ei_ef / rigid.max(1.0))))),
     ])
 }
 
@@ -128,10 +164,10 @@ pub fn floor_f1(span: f64, ei_l: f64, mass: f64) -> f64 {
 fn t63(c: &Case) -> R {
     let (l, ei, m) = (c.n("span_m")?, c.n("ei_l")?, c.n("mass_kg_m2")?);
     let f1 = floor_f1(l, ei, m);
-    let lim = c.opt("f1_limit").unwrap_or_else(|| ndp_number("ndp.en1995.floor.f1-limit", c.annex));
-    let mut out = vec![Outcome::ratio("f1", "Fundamental frequency f₁ ≥ limit (7.3.3)", "Eigenfrequenz f₁ ≥ Grenze (7.3.3)", lim, f1, format!("f₁ = π/(2·{}²)·√({}/{}) = {} Hz, limit {} Hz", f(l), f(ei), f(m), f(f1), f(lim)))];
+    let lim = c.most("f1_limit", ndp_number("ndp.en1995.floor.f1-limit", c.annex));
+    let mut out = vec![Outcome::ratio("f1", "Fundamental frequency f₁ ≥ limit (7.3.3)", "Eigenfrequenz f₁ ≥ Grenze (7.3.3)", lim, f1, said(|f| format!("f₁ = π/(2·{}²)·√({}/{}) = {} Hz, limit {} Hz", f(l), f(ei), f(m), f(f1), f(lim)), |f| format!("f₁ = π/(2·{}²)·√({}/{}) = {} Hz, Grenze {} Hz", f(l), f(ei), f(m), f(f1), f(lim))))];
     if c.de() && f1 >= lim && f1 < ndp_number("ndp.en1995.floor.na-de-additional-criterion", c.annex) {
-        out.push(Outcome::info("additional_criterion", "6 Hz ≤ f₁ < 8 Hz: unit-load criterion T-64 mandatory", "6 Hz ≤ f₁ < 8 Hz: Einzellastkriterium T-64 erforderlich", QuantityKind::Dimensionless, 1.0, "NCI to 7.3.3".into()));
+        out.push(Outcome::info("additional_criterion", "6 Hz ≤ f₁ < 8 Hz: unit-load criterion T-64 mandatory", "6 Hz ≤ f₁ < 8 Hz: Einzellastkriterium T-64 erforderlich", QuantityKind::Dimensionless, 1.0, loc("NCI to 7.3.3", "NCI zu 7.3.3")));
     }
     Ok(out)
 }
@@ -145,8 +181,8 @@ pub fn unit_point_deflection(force: f64, span: f64, width: f64, ei_l: f64, ei_b:
 fn t64(c: &Case) -> R {
     let force = c.o("force_n", 1000.0);
     let w = unit_point_deflection(force, c.n("span_m")?, c.n("width_m")?, c.n("ei_l")?, c.n("ei_b")?) * 1000.0 / force;
-    let a = c.opt("a_mm_per_kn").unwrap_or_else(|| ndp_number("ndp.en1995.floor.unit-load-a", c.annex));
-    Ok(vec![Outcome::ratio("w_unit", "Unit point load deflection w ≤ a (7.3.3)", "Verformung unter Einzellast w ≤ a (7.3.3)", w, a, format!("w = {} mm per kN ≤ a = {}", f(w), f(a)))])
+    let a = c.least("a_mm_per_kn", ndp_number("ndp.en1995.floor.unit-load-a", c.annex));
+    Ok(vec![Outcome::ratio("w_unit", "Unit point load deflection w ≤ a (7.3.3)", "Verformung unter Einzellast w ≤ a (7.3.3)", w, a, said(|f| format!("w = {} mm per kN ≤ a = {}", f(w), f(a)), |f| format!("w = {} mm je kN ≤ a = {}", f(w), f(a))))])
 }
 
 /// 🌊 Velocity response v = 4(0.4 + 0.6·n₄₀)/(m·b·ℓ + 200) with n₄₀ = {[(40/f₁)² − 1]·(b/ℓ)⁴·(EI)_ℓ/(EI)_b}^0.25 (EN 1995-1-1 7.6, 7.7); zero modes for f₁ ≥ 40 Hz.
@@ -171,15 +207,32 @@ pub fn floor_plate_peak_acceleration(span: f64, width: f64, ei_l: f64, ei_b: f64
     2.0 * PI * floor_plate_f1(span, width, ei_l, ei_b, mass) * v
 }
 
-fn t65(c: &Case) -> R {
-    let (l, bw, ei_l, ei_b, m, z) = (c.n("span_m")?, c.n("width_m")?, c.n("ei_l")?, c.n("ei_b")?, c.n("mass_kg_m2")?, c.o("zeta", 0.01));
-    let f1 = floor_f1(l, ei_l, m);
-    let (v, n40) = velocity_response(f1, l, bw, m, ei_l, ei_b);
-    let lim = c.o("b_vel", 100.0).powf(f1 * z - 1.0);
-    Ok(vec![Outcome::ratio("velocity", "Unit impulse velocity v ≤ b^(f₁ζ−1) (7.3.3)", "Einheitsimpuls-Geschwindigkeit v ≤ b^(f₁ζ−1) (7.3.3)", v * 1e3, lim * 1e3, format!("f₁={} Hz n₄₀={} v={} m/(Ns²) limit {}", f(f1), f(n40), f(v), f(lim)))])
+/// 🌊️ The base b of the velocity limit b^(f₁ζ−1) of a floor in the annex (EN 1995-1-1 7.3.3 (2)); Figure 7.2 pairs it with the unit load limit a, so it differs where a does.
+pub fn velocity_base(annex: AnnexChoice) -> f64 {
+    ndp_number("ndp.en1995.floor.velocity-b", annex)
 }
 
-/// ⏳ Creep factor φ(t) = k_def (1 − e^(−t/τ)) of the deflection time curve; the end value φ(∞) = k_def is the normative one of EN 1995-1-1 2.3.2.2, the time constant τ is the registry value `ndp.en1995.creep.time-constant-years` (a modelling assumption, unverified).
+/// 🌊️ The damping ratio ζ of a floor without an entered one (EN 1995-1-1 7.3.1 (3)).
+pub fn floor_damping() -> f64 {
+    ndp_common("ndp.en1995.floor.damping")
+}
+
+/// 🐢️ A floor whose velocity response the standard does not judge.
+const SLOW_FLOOR: (&str, &str) = (
+    "the floor has at most 8 Hz, and there the standard asks for a special investigation instead of this check (EN 1995-1-1 7.3.3 (1))",
+    "die Decke hat höchstens 8 Hz, und dort verlangt die Norm statt dieses Nachweises eine besondere Untersuchung (EN 1995-1-1 7.3.3 (1))",
+);
+
+fn t65(c: &Case) -> R {
+    let (l, bw, ei_l, ei_b, m, z) = (c.n("span_m")?, c.n("width_m")?, c.n("ei_l")?, c.n("ei_b")?, c.n("mass_kg_m2")?, c.n("zeta")?);
+    let f1 = floor_f1(l, ei_l, m);
+    let (v, n40) = velocity_response(f1, l, bw, m, ei_l, ei_b);
+    let lim = c.o_most("b_vel", velocity_base(c.annex)).powf(f1 * z - 1.0);
+    let slow = f1 <= ndp_number("ndp.en1995.floor.f1-limit", AnnexChoice::En);
+    Ok(vec![Outcome::ratio("velocity", "Unit impulse velocity v ≤ b^(f₁ζ−1) (7.3.3)", "Einheitsimpuls-Geschwindigkeit v ≤ b^(f₁ζ−1) (7.3.3)", v * 1e3, lim * 1e3, said(|f| format!("f₁={} Hz n₄₀={} v={} m/(Ns²) limit {}", f(f1), f(n40), f(v), f(lim)), |f| format!("f₁={} Hz n₄₀={} v={} m/(Ns²), Grenze {}", f(f1), f(n40), f(v), f(lim)))).held(slow, SLOW_FLOOR)])
+}
+
+/// ⏳ Creep factor φ(t) = k_def (1 − e^(−t/τ)) of the deflection time curve; the end value φ(∞) = k_def is the normative one of EN 1995-1-1 2.3.2.2, the time constant τ is the registry value `ndp.en1995.creep.time-constant-years` (an own assumption: no standard gives the shape of the curve).
 pub fn creep_factor(k_def: f64, years: f64) -> f64 {
     k_def * (1.0 - (-years.max(0.0) / ndp_common("ndp.en1995.creep.time-constant-years")).exp())
 }
@@ -197,9 +250,9 @@ pub fn floor_strip_deflection(q: f64, span: f64, ei_l: f64) -> f64 {
 
 /// 🗂 Catalogue rows of the serviceability group.
 pub const ENTRIES: &[Entry] = &[
-    Entry { id: "T-60", part: "EN 1995-1-1", clause: "7.2", en: "Instantaneous deflection", de: "Anfangsdurchbiegung", inputs: &["class", "l", "b", "h", "load_case", "load_g", "load_q", "h_a", "h_b"], eval: t60 },
-    Entry { id: "T-61", part: "EN 1995-1-1", clause: "7.2", en: "Final and net final deflection", de: "Enddurchbiegung und Netto-Enddurchbiegung", inputs: &["class", "sc", "l", "b", "h", "load_case", "load_g", "load_q", "psi_2", "w_c"], eval: t61 },
-    Entry { id: "T-62", part: "EN 1995-1-1", clause: "7.2", en: "Slip contribution", de: "Nachgiebigkeit der Verbindung", inputs: &["l", "load_g", "k_ser", "a1", "i1", "e1", "h1", "a2", "i2", "e2", "h2", "a3", "i3", "e3", "h3", "s1", "s3"], eval: t62 },
+    Entry { id: "T-60", part: "EN 1995-1-1", clause: "7.2", en: "Instantaneous deflection", de: "Anfangsdurchbiegung", inputs: &["class", "l", "b", "h", "load_case", "load_g", "load_q", "h_a", "h_b", "limit_divisor"], eval: t60 },
+    Entry { id: "T-61", part: "EN 1995-1-1", clause: "7.2", en: "Final and net final deflection", de: "Enddurchbiegung und Netto-Enddurchbiegung", inputs: &["class", "sc", "l", "b", "h", "load_case", "load_g", "load_q", "category", "psi_2", "w_c", "w_q2", "psi_0_2", "psi_2_2", "h_a", "h_b", "limit_fin_divisor", "limit_net_divisor"], eval: t61 },
+    Entry { id: "T-62", part: "EN 1995-1-1", clause: "7.2", en: "Slip contribution", de: "Nachgiebigkeit der Verbindung", inputs: &["l", "load_g", "k_ser", "a1", "i1", "e1", "h1", "a2", "i2", "e2", "h2", "a3", "i3", "e3", "h3", "s1", "s3", "limit_divisor"], eval: t62 },
     Entry { id: "T-63", part: "EN 1995-1-1", clause: "7.3.3", en: "Floor vibration frequency", de: "Eigenfrequenz der Decke", inputs: &["span_m", "ei_l", "mass_kg_m2", "f1_limit"], eval: t63 },
     Entry { id: "T-64", part: "EN 1995-1-1", clause: "7.3.3", en: "Unit point load deflection", de: "Verformung unter Einheitslast", inputs: &["span_m", "width_m", "ei_l", "ei_b", "force_n", "a_mm_per_kn"], eval: t64 },
     Entry { id: "T-65", part: "EN 1995-1-1", clause: "7.3.3", en: "Unit impulse velocity response", de: "Einheitsimpuls-Geschwindigkeitsantwort", inputs: &["span_m", "width_m", "ei_l", "ei_b", "mass_kg_m2", "zeta", "b_vel"], eval: t65 },

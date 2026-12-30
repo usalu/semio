@@ -1,0 +1,7 @@
+# Duplicate cancellation and release evidence
+
+At 02:38 UTC, the managed Vite output `.cache/b/p/m/vite/release/a278957b8eb9dca2/out` still had no `.semio-vite-sources.json`; its artifact metadata was dated Dec 28 14:05:45 UTC. The managed browser component receipt remained dated Dec 28 09:26:28 UTC. Neither establishes current-source release custody. Chromium BrowserStore run `20261230T023602119Z-24388-0egd4p` remained in host recovery without a test result.
+
+`browser-store/📚️library/🟦️.ts` holds the destination custody lock through reservation, blob holds and publication. Its blob `hold` port has no cancellation argument: do not race a pending hold against cancellation and then release custody or acknowledge its holder, because the late hold can recreate pins. Observe cancellation after each awaited operation and before each conflict retry.
+
+`browser-store/🟦️.ts` checks source references and changes pending custody to active in the same duplicate transaction. Confirmed commit is success even if cancellation arrives immediately afterward. `browser-store/🗄️indexed-db/🟦️.ts` awaits the transaction completion event; an abort mechanism must distinguish actual abort from a transaction already committed. `publish` cleanup checks the exact reserved generation is still pending, while custody recovery removes its retiring journal only after a complete blob acknowledgement. Keep cleanup under the custody lease and retain the journal on cleanup failure.

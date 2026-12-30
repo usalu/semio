@@ -1,0 +1,15 @@
+# Tender native integration checkpoint
+
+[Current native build, receiver and browser acceptance status](tender-notice-flow-and-release-retry.md).
+
+The Hub composition registers the Tendering, GAEB, ÖNORM A 2063 and SIA 451 artifact families. New exact-dialect viewer registrations pair each of its 12 editor variants with a read-only surface. The declaration policy requires those viewers in the packed release. The emitted descriptor pair still has to be regenerated from that source and exercised by the packed browser smoke. See [viewer roles](tender-viewer-role.md).
+
+The standalone Tender suite now passes 54 tests. The retained writer tests cover exact-size allocation and matching native JSON wire bytes. A native production fixture reproduces the former 1,024-story validation limit with 1,610 actual stories, and the repaired bounded index accepts it. The English and German reference matrix and decimal suite passed 26 tests. The static-site installer and source-owner suites passed 12 tests. These results have distinct scopes. See [release authority](tender-retained-wire-and-release-authority.md), [calculated-field cancellation](tender-layout-calculated-cancellation.md), and [story capacity](tender-layout-story-extent.md).
+
+The live native browser-site release fixed the earlier Cargo owner failure and is compiling its descriptor-emitter prerequisite. It emitted at least 250 Cargo artifacts with no compiler error at the last inspection. Its immutable snapshot `c7d0e5ee42f6` predates the new viewer registrations and later fixes. Keep its useful compiler output, but use a fresh source cut for acceptance of those changes. The separate current-source Hub test and PDF parser builds are still waiting for memory. The available-looking fleet host `g1-m12` had a stopped readiness loop and disabled replica synchronization, so no remote artifact was adopted. See [the admission audit](descriptor-admission-audit.md).
+
+The paid native PDF shape, copy, source-bound JSON handoff and stall tracker are verified in scoped harnesses. The actual parser, typed Layout graph validation and revision-pinned Tender PDF action are not yet verified together. The picker remains unmounted. See [the handoff](layout-paid-wire-handoff.md) and [the mounting boundary](tender-pdf-file-action-mount.md).
+
+The sibling Pages checkout still matches the 15-file historical baseline and has no current static-site receipt. The authorized checkout update requires a fresh qualified distribution that passes the packed browser test. The [acceptance runner](native-pages-acceptance.md) is prepared, including candidate and receipt rechecks before install. No Pages installation, commit, push or live deployment has occurred.
+
+The composed copy-to-JSON test was rerun against the latest exact-depth copy owner and passed in `20261229T184558029Z-76840-ydwpy5`. The real PDF parser job is still active as session `94240`, process `51283`, and the current native browser-site run remains active as session `98902`. The retained story index change stays below the repository gate at 3,526/4,000 active lines.

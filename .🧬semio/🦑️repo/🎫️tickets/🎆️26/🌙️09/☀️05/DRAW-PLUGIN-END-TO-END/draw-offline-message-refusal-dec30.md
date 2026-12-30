@@ -1,0 +1,5 @@
+# Offline refill messages during worker transitions
+
+An exception while sending the first background refill request previously escaped the page handler before it installed its reconnect listener. An exception while sending Cancel also escaped its button handler. The boot page now keeps the recovery handlers attached and contains refusals while posting only to the same verified controller. A successful response from that controller must still confirm readiness.
+
+The neutral startup and cancel cases reproduce both exceptions in `20261230T051804016Z-15370-l6xa2e`. All 16 focused controller cases passed under JSDOM in `20261230T051840025Z-67444-hdej81`. The expanded boot and worker suite passed 198 of 198 in `20261230T051840025Z-67486-70ksu7`. The independently assembled Vite fixture passed staged verification, receipt-pinned promotion, installed-byte verification and an offline reconnect exchange in `20261230T051840034Z-67445-odc4fx`. Native browser acceptance on a fresh Draw release remains queued.

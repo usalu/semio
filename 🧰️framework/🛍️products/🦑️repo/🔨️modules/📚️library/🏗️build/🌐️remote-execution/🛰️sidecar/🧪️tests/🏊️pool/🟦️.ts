@@ -99,3 +99,44 @@ test("the pool lists the waiting requests in the gate's service order with the l
  const rows=ownerPoolHostOfV1({host,grants:[],waiters} as never,1_000_000).foreground.waiting;
  expect(rows.map(row=>[row.megabytes,row.top===true])).toEqual([[600,true],[500,true],[300,false],[400,false],[200,false],[100,false]]);
 });
+
+const calm={version:1,atMs:1,platform:"darwin",cores:10,totalMegabytes:16384,availableMegabytes:5543,pressure:"normal",swapUsedMegabytes:0,swapOutMegabytesPerSecond:0,load:2,openFiles:1,openFilesMaximum:100,attachedImages:null},HOUR=3_600_000;
+const booking=(id:string,reserved:number,observed:number|null,ageMs:number,over:object={})=>({id,operation:"command",jobs:1,cpu:1,reservedMegabytes:reserved,admittedAtMs:HOUR-ageMs,observedMegabytes:observed,pid:1,bootAtMs:0,...over});
+
+test("a booking whose use nobody measured is kept free for ten minutes only, then its process is missing in the available memory already",async()=>{
+ const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts"),{Database}=await import("bun:sqlite"),oracle=new Database(":memory:");
+ try{for(const observed of[null,0,700])for(const age of[0,599_999,600_000,2_100_000]){
+  const mapped=ownerPoolHostOfV1({host:calm,grants:[booking("a",2048,observed,age)],waiters:[]} as never,HOUR);
+  const expected=oracle.query("SELECT CASE WHEN ?1 IS NULL AND ?2>=600000 THEN 0 ELSE 2048-coalesce(?1,0) END AS open").get(observed,age) as {open:number};
+  expect(mapped.foreground.unrealizedMegabytes,`${observed} ${age}`).toBe(expected.open);expect(mapped.foreground.cpu).toBe(1);
+ }}finally{oracle.close();}
+});
+
+test("only a graph read of the machine itself is fed by the children: beside a cargo run that retains its reservation they give way to a waiting request and none starts",async()=>{
+ const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts"),{ownerPoolSizingV1}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
+ const waiter={request:{id:"w",operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:1280,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:HOUR-60_000,pid:2};
+ const at=(grant:object,available:number,children:number)=>{const host=ownerPoolHostOfV1({host:{...calm,availableMegabytes:available},grants:[grant],waiters:[waiter]} as never,HOUR);return[host.foreground.retainedUnrealizedMegabytes,host.foreground.feedsRead===true,ownerPoolSizingV1({host,children,childMegabytes:681})] as const;};
+ const cargo=booking("cargo",1024,0,1_800_000,{operation:"cargo-orchestration",retainReservation:true}),read=booking("read",1024,0,1_800_000,{operation:"graph-plan"});
+ expect(at(cargo,4190,0)).toMatchObject([1024,false,{children:0,starts:false}]);
+ expect(at(cargo,4190,1)).toMatchObject([1024,false,{children:0,reason:"waiting"}]);
+ expect(at(read,4190,0)).toMatchObject([1024,true,{children:1}]);
+ expect(at(read,4190,1)[2].reason,"only the room the request can use is kept free, the wait itself stops nobody who feeds the read").not.toBe("waiting");
+ expect(at({...read,observedMegabytes:1024},4190,0)[1],"a read that has filled its reservation needs no feeding").toBe(false);
+});
+
+test("a calm machine with an old unmeasured booking takes part, and a waiting request or critical pressure still ends its children at once",async()=>{
+ const {ownerPoolHostOfV1}=await import("../../🏊️pool/🟦️.ts"),{ownerPoolSizingV1}=await import("../../../../🕸️graph/📥️inference/📦️project-nodes/🌐️owner-pool/🟦️.ts");
+ const grants=[booking("build",2478,null,2_100_000),booking("service",739,611,HOUR)],sized=(host:object,waiters:object[]=[],children=0)=>ownerPoolSizingV1({host:ownerPoolHostOfV1({host:{...calm,...host},grants,waiters} as never,HOUR),children,childMegabytes:1100});
+ expect(sized({}).children).toBeGreaterThanOrEqual(1);
+ expect(ownerPoolSizingV1({host:ownerPoolHostOfV1({host:calm,grants:[booking("build",2478,null,60_000),grants[1]],waiters:[]} as never,HOUR),children:0,childMegabytes:1100}).children,"a young one keeps its room").toBe(0);
+ const waiter={request:{id:"w",operation:"command",priority:"interactive",minimumJobs:1,preferredJobs:1,fixedMegabytes:3600,perJobMegabytes:0,cpuPerJob:1},arrivedAtMs:HOUR-60_000,pid:2};
+ expect(sized({},[waiter],2)).toMatchObject({children:0,reason:"waiting"});
+ expect(sized({pressure:"critical"},[],2)).toMatchObject({children:0,reason:"pressure"});
+});
+
+test("a machine whose disk is short runs no child, an unreadable volume changes nothing",async()=>{
+ const {ownerPoolDiskAllowsV1,ownerPoolTargetV1}=await import("../../🏊️pool/🟦️.ts");
+ expect([3.6,9.99,10,64].map(gib=>ownerPoolDiskAllowsV1("/",()=>Math.round(gib*2**30)))).toEqual([false,false,true,true]);
+ expect(ownerPoolDiskAllowsV1("/",()=>{throw Error("gone");})).toBe(true);
+ expect(ownerPoolTargetV1(()=>({children:3,reason:null}),true)).toEqual({children:0,reason:"yielding"});
+});

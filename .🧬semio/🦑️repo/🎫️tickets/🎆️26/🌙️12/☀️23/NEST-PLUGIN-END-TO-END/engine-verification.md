@@ -1,0 +1,11 @@
+# Planar engine verification
+
+The planar verifier accepted non-finite poses because comparisons with NaN do not report an out-of-stock placement. A fixture-driven test reproduced the failure. Verification now reports non-finite positions as outside stock and non-finite angles as invalid rotations. Warm starts and drag/drop amendments refuse non-finite poses; checkpoint decoding refuses them as malformed.
+
+The independent verifier had lost its edge-height index while the corresponding exhaustive comparison tests remained disconnected. The restored index narrows crossing, spacing, and containment searches by edge height, and the randomized comparisons are connected again.
+
+The managed project test failed because the graph service requires a case-sensitive filesystem partition. The `repo cargo` route reproduced the NaN regression before the fix, but its full run waited for host memory and was cancelled to leave capacity for the release. A one-job native fallback passed the full short planar suite (30 passed; 16 long, benchmark, and oracle cases ignored) and the spatial library suite (41 passed; 6 ignored). The indexed-versus-exhaustive check covered 1,200 randomized configurations. No curve benchmark was found in the existing planar benchmark binary, so no curve performance result is claimed.
+
+Three bounded planar benchmarks passed in a one-job, low-priority native release harness on this host. The 100-irregular-part first layout took 0.014 s against a 0.020 s limit. Collision queries against 1,000 parts averaged 0.744 µs against a 5 µs limit; preparing that layout took 1.109 s. The worst amendment-to-frame times were 1.84 ms for 100 parts and 8.49 ms for 1,000 parts, against a 16 ms limit. These are individual observed runs, not guarantees under other loads.
+
+Two bounded spatial box benchmarks ran with the same one-job low-priority release approach and 15-second outer timeouts. First layout placed 200 boxes in 11.47 ms against a target below 10 ms: missed; the benchmark reports the target but does not fail its test. Drag-to-frame median and worst were 4.94 ms and 11.61 ms, and drop-to-frame median and worst were 5.22 ms and 11.75 ms, all within the 16 ms target. All 20 drops repaired, with a worst repair time of 118.99 ms. Peak process memory was not measured.

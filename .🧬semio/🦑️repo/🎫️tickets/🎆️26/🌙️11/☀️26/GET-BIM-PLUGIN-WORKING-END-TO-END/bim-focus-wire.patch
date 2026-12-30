@@ -1,0 +1,14 @@
+--- a/🧰️framework/🔨️modules/🎁️packs/🟦️.ts
++++ b/🧰️framework/🔨️modules/🎁️packs/🟦️.ts
+@@ -454,1 +454,10 @@
+-  return viewContextWithIntegerCarriers(view as PluginViewState, (value) => (isPackInteger(value) ? value : packUInt(BigInt(value as number))));
++  const context = view as PluginViewState;
++  const recent = context.recentWindowIds;
++  const roster = context.windowInstances;
++  const valid = Array.isArray(recent) && recent.length <= 64 && new Set(recent).size === recent.length
++    && recent.every(id => typeof id === "string" && id.length > 0 && Array.from(id).length <= 256 && !/[\u0000-\u001f\u007f]/u.test(id));
++  const ids = valid && (roster === undefined || Array.isArray(roster))
++    ? new Set((roster ?? []).flatMap(window => window && typeof window.id === "string" ? [window.id] : [])) : undefined;
++  const live = ids ? recent!.filter(id => ids.has(id)) : undefined;
++  const projected = live && live.length !== recent?.length ? { ...context, recentWindowIds: live } : context;
++  return viewContextWithIntegerCarriers(projected, (value) => (isPackInteger(value) ? value : packUInt(BigInt(value as number))));

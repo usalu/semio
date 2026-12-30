@@ -1,0 +1,36 @@
+{
+  "subjectCenter": [
+    0,
+    0,
+    0
+  ],
+  "toolCenter": [
+    1,
+    0,
+    0
+  ],
+  "radius": 1,
+  "rimCenter": [
+    0.5,
+    0,
+    0
+  ],
+  "rimRadiusSquared": 0.75,
+  "remainingVolumeOverPi": 0.9166666666666666,
+  "boundaryAreaOverPi": 4,
+  "inside": [
+    -0.75,
+    0,
+    0
+  ],
+  "removed": [
+    0.75,
+    0,
+    0
+  ],
+  "outside": [
+    0,
+    2,
+    0
+  ]
+}

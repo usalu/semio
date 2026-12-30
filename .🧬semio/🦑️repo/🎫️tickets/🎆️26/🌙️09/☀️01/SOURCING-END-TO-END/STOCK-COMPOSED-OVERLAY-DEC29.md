@@ -1,0 +1,9 @@
+# Composed Stock candidate overlay
+
+`stock-composed-overlay.py` is a read-only guarded in-memory composition. It checks the current live anchors, merges the independently staged changes to the natural reader and Stock row owner, and refuses occupied destinations, overlong paths or an opted Stock file action. It emits only path, size and digest; it never writes the proposed native sources. Its 16 virtual inputs include the retained reader, same-decoder retirement support, currentness check, original row/intent and ordered-pair handoff, the staged Stock worker and two-item page owner, and their native laws. The existing generic natural-action fixture is included as a test-only route.
+
+The deliberately test-only `decoded_original_text_must_become_a_paid_row_source` witness exposes the current concrete missing join: `RetainedUtf8Buffer::original()` lends `&str`, but `StockCsvHeaderPacket::bind` requires the paid `RetainedCloneRef<String>`. The staged decoder-backed `OriginalSourceOwner<String, String>` helper has not been mounted because the worker does not yet orchestrate capture, admission, recovery, fresh unique-loan close and original handback. The witness is expected to fail native type checking until that real owner is joined; it is not an implemented import or an executable end-to-end Store fixture. Other native compile errors may also remain.
+
+The page candidate is likewise staged, not joined to completion. The overlay increases the worker/app source by approximately 30 KiB and the transfer source by approximately 13 KiB before test inputs; source budgets must be remeasured on an actual candidate cut. No compiler or budget census was run.
+
+The independent `stock-recorded-row-oracle.mjs` (five cases against d3-dsv and lodash) and `stock-initial-pair-oracle.mjs` passed. These checks validate neutral expected values only; they do not prove native execution or Store publication.

@@ -1,0 +1,19 @@
+# Finished-model automatic reload triage
+
+Read-only source diagnosis; no browser, release build or production changes. The raw reload was visibly empty with a saved band at about 60 seconds; manual list-open completed at about 59 seconds. Those observations alone do not prove automatic restore started, hung, or was slower. A saved band can describe a different currently displayed session.
+
+## Distinct startup selection
+
+ShellHost/panel-hosting/brand calls useStartupRecallV1 only for a page-owning browser shell after initial-example readiness. It is suppressed for an example lock or example query, a user edit or recovery, or a conflicting open session. Browser page-owned recall reads the tab sessionStorage record semio.lastDocument.<pluginId>/<appId>; startupRecallCandidateV1 requires exactly one loaded catalog entry with the recorded document ID, surface plugin/app and binding path. Before selection, pointerdown, keydown or drop abort the controller. An explicit list-open does not depend on these startup gates. Automatic folder attachment is a separate mechanism gated by program identity, remembered folder bindings, local-folder policy, and transfers ending. Browser data folders do not use its generic last-document fallback.
+
+## Shared kept-file path and stage boundaries
+
+Once startup recall selects a candidate it calls the same openKeptFile as the document list. ShellHost/document-transfer-tabs/scope starts a documentTransfer task, settles retirements, resolves the surface, reads persisted bytes, creates a new app and calls loadAppDocumentArchive with task progress. It then verifies the loaded document identity, calls openDocument on the folder binding, and publishes the prepared instance. The first load's callback forwards completed and total but not a phase to its task. The documentOpening cover starts in openDocument, after that first load; absence of its data attribute does not prove first hydration was never started. Task Manager rows are only observable while that panel is mounted.
+
+The openDocument call in this kept-file path does not set programHoldsDocument. If a folder documentArchiveReplaced arrives and the read-back route has not adopted an edited document, its initial branch can run loadAppDocumentArchive again, then verify documentLoadedWholeV1 and restore window configuration before refresh/drawing. This is a plausible additional cost, not a measured explanation for either 59 or 60 seconds; concurrent ordering and branch selection matter. Removing it requires proving identity, ownership, ahead-event handling and read-back coverage.
+
+## Required next observation
+
+On the exact same-tab reload with no synthetic pointer or key input, record: (1) the sessionStorage last-document key/value and matching catalog entry, startup owner/readiness/lock/edited/open guards and any recall AbortSignal; (2) start/end of openKeptFile and its persisted-byte read, first guest load transaction with operation, phase, completed/total and terminal result, identity check, openDocument attach and publication; (3) subsequent documentArchiveReplaced and any second guest load transaction plus its terminal/whole-document verification and drawing; (4) console open-cancelled or file-open-failed and the associated owner. Passive DOM observation may sample data-semio-document-opening and mounted Task Manager documentTransfer progress, but neither an absent task row nor an absent opening cover rules out work at other stages. Trace guest progress without driving keyboard or pointer input during recall.
+
+The relevant source leaves are ShellHost/📋️panel-hosting/🔶️brand/🟦️.tsx, 🗂️local-documents/🟦️.tsx and 🟦️.ts, 📤️document-transfer-tabs/🔶️scope/🟦️.tsx, 🗄️shell-uri-documents/🔸️open-document/🟦️.ts, 🧵️backbone-worker/📬️document-event-messages/🟦️.ts, and 🗨️dialog-origin/🛂️admission/📄️document/🟦️.ts.

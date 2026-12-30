@@ -1,0 +1,398 @@
+diff --git a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts
+@@ -23,6 +23,11 @@
+  return peaks.length?Math.max(predictPeakBytesV1(peaks,{kloc:0,component:null}),base):Math.ceil(base+row.megabytesPerInputMegabyte*inputBytes);
+ }
+ 
++/** 🎯️ The whole megabytes a remote run of a stage asks its placement for: the same forecast a local run is admitted with. */
++export function stageMemoryMegabytesV1(stage:string,inputBytes:number,peaks:readonly number[]=[]):number{
++ return Math.ceil(stageMemoryBytesV1(stage,inputBytes,peaks)/MEBI);
++}
++
+ /** 📚️ The recorded peaks of comparable inputs of a post-link tool stage in the unit ledger of the compile units (`crate|post-link|…`), none for a stage no tool runs. */
+ export function stageMemoryPeaksV1(history:ReadonlyMap<string,readonly UnitObservationV1[]>,stage:string,inputBytes:number):readonly number[]{
+  const row=rowOf(stage);
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
+--- a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🟦️.ts
+@@ -6,7 +6,7 @@
+ import {requireRetainedBrowserSourceV1,requireRetainedBrowserSourcePlanV1,type RetainedBrowserSourceV1} from "../../../🏗️build/🧩️driver-stages/📸️plan/🔏️retained-browser/🟦️.ts";
+ import { admitTranspileReceiptV1, verifyPublishedCoresV1, type TranspileObservationV1, type TranspileReceiptV1 } from "../🧾️transpile-receipt/🟦️.ts";
+ import { stageKeyDigestV1, type StageFileV1, type StageKeyV1, type StageResultV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🗃️stage-cache/🟦️.ts";
+-import type { StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
++import { stageMemoryMegabytesV1, type StageMemoryV1 } from "../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
+ import { wasmTranspileInputIdentityV1, withDebugStrippedTranspileInputV1 } from "../🪶️strip-debug/🟦️.ts";
+ import { stripCoreMetadataV1 } from "../🪶️strip-debug/🧵️core/🟦️.ts";
+ import { withRepositoryArtifactV1, withRepositoryArtifactTaskV1, withRepositoryArtifactGroupV1, withRepositoryArtifactGroupTaskV1, readNativeCallerAuthorityV1, withArtifactScratchV1, withArtifactDestinationTaskV1, withRepositoryArtifactDestinationV1, stageRepositoryArtifacts,sameCallerCheckoutV1 } from "../../../../../../🦑️repo/🔨️modules/📚️library/📦️packages/🟦️typescript/📦️artifacts/🟦️.ts";
+@@ -250,7 +250,7 @@
+   return async (directory, signal) => remoteStageV1(directory, async () => {
+     const port = await stageOffloadV1(work);
+     if (port === undefined || !SHA256_V1.test(binary)) return false;
+-    const outcome = await port.offload.offloadCommandV1({ tool: { name: "wasm-opt", digest: binary }, arguments: ["@root/in/core.wasm", ...args, "-o", "@root/out/core.wasm"], inputs: new Map([["in/core.wasm", core]]), outputs: new Map([["out/core.wasm", join(directory, "core.wasm")]]), root: port.root, environment: port.environment, label: `wasm-opt ${componentBaseV1(work.target)}/${basename(core)}`, key: null, signal });
++    const outcome = await port.offload.offloadCommandV1({ tool: { name: "wasm-opt", digest: binary }, arguments: ["@root/in/core.wasm", ...args, "-o", "@root/out/core.wasm"], inputs: new Map([["in/core.wasm", core]]), outputs: new Map([["out/core.wasm", join(directory, "core.wasm")]]), root: port.root, environment: port.environment, label: `wasm-opt ${componentBaseV1(work.target)}/${basename(core)}`, key: null, signal, peakMegabytes: stageMemoryMegabytesV1("optimize", lstatSync(core).size) });
+     return outcome.kind === "done";
+   });
+ }
+@@ -264,7 +264,7 @@
+     mkdirSync(work.work, { recursive: true });
+     const input = `in/${base}.nodebug.wasm`;
+     const outcome = await withDebugStrippedTranspileInputV1(work.deliverable.wasm, work.work, component =>
+-      port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/${input}`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[input, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal }));
++      port.offload.offloadCommandV1({ tool: { name: "native-transpile", digest: native, file: binary }, arguments: nativeTranspileArgsV1(`@root/${input}`, "@root/out/transpiled", base, PLUGIN_COMPONENT_IMPORT_MAPS_V1), inputs: new Map([[input, component]]), outputs: new Map(), directories: new Map([["out/transpiled", directory]]), root: port.root, environment: port.environment, label: `transpile ${base}`, key: null, signal, peakMegabytes: stageMemoryMegabytesV1("transpile", lstatSync(work.deliverable.wasm).size) }));
+     if (outcome.kind !== "done") return false;
+     rewriteJcoAsyncResultLiftingAt(join(directory, `${base}.js`));
+     rewriteJcoComponentFactoryAt(join(directory, `${base}.js`));
+@@ -348,7 +348,7 @@
+       writeFileSync(join(scratch, "probe.mjs"), source);
+       writeFileSync(join(scratch, "run.mjs"), PROBE_ENTRY_SOURCE_V1);
+       inputs.set("in/probe.mjs", join(scratch, "probe.mjs")).set("in/run.mjs", join(scratch, "run.mjs"));
+-      const outcome = await port.offload.offloadCommandV1({ tool: { name: "node", digest: node }, arguments: ["--experimental-wasm-jspi", "@root/in/run.mjs", "@root/out/semantic.b64", `@root/in/m/${base}.js`], inputs, outputs: new Map([["out/semantic.b64", answer]]), root: port.root, environment: port.environment, label: `probe ${base}`, key: null, signal });
++      const outcome = await port.offload.offloadCommandV1({ tool: { name: "node", digest: node }, arguments: ["--experimental-wasm-jspi", "@root/in/run.mjs", "@root/out/semantic.b64", `@root/in/m/${base}.js`], inputs, outputs: new Map([["out/semantic.b64", answer]]), root: port.root, environment: port.environment, label: `probe ${base}`, key: null, signal, peakMegabytes: stageMemoryMegabytesV1("browser", [...inputs].reduce((sum, [name, file]) => sum + (name.startsWith("in/m/") && name.endsWith(".wasm") ? lstatSync(file).size : 0), 0)) });
+       if (outcome.kind !== "done") return false;
+       const text = readFileSync(answer, "utf8").trim();
+       if (!/^[A-Za-z0-9+/]+={0,2}$/u.test(text)) return false;
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/🟦️.ts
+@@ -1,3 +1,6 @@
++import stagePeak from "./stage-peak.json" with {type:"json"};
++import Ajv from "ajv";
++import {stageMemoryMegabytesV1} from "../../../../../../../../../🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🧩️component-pass/🧮️stage-memory/🟦️.ts";
+ import operationRoom from "./operation-room.json" with {type:"json"};
+ import {expect,test} from "bun:test";
+ import {Database} from "bun:sqlite";
+@@ -215,3 +218,29 @@
+   }
+  }finally{database.close();}
+ });
++
++/** 🎯️ Plans one sized action over the named workers of the stage-peak vector, each reporting its spare memory above its floor. */
++function plannedOrigin(peakMegabytes:number,origins:readonly string[]):string|null{
++ const rows=stagePeak.workers.filter(row=>origins.includes(row.origin)),table=new Map(rows.map(row=>[row.origin,{report:{...report(row.origin,random(1),"aaaaaaaaaaaaaaaa"),pressure:"normal" as const,running:0,queued:0,load:0,headroom:true,freeMegabytes:row.spareMegabytes,capacity:{cores:10,memoryMegabytes:row.totalMegabytes}},receivedAtMs:0,offloadedIn:0,offloadedOut:0,refused:0}]));
++ const workers=rows.map(row=>({id:row.origin,name:row.origin,origin:row.origin,properties:[],concurrency:10,running:0,waiting:true,draining:false,refusedUntilMs:0}));
++ return planDispatchV1([{id:"stage",platform:[],tried:new Set<string>(),requester:undefined,peakMegabytes}],workers,table,0)[0]?.worker??null;
++}
++
++test("the stage-peak vector is closed",()=>{
++ expect(new Ajv({strict:false}).validate(stagePeak.$schema,stagePeak)).toBe(true);
++});
++
++test("a remote stage asks for the forecast a local run is admitted with",()=>{
++ for(const row of stagePeak.forecasts)expect(stageMemoryMegabytesV1(row.stage,row.inputMebibytes*1048576)).toBe(row.peakMegabytes);
++});
++
++test("a sized action goes to a worker whose spare memory covers it, or waits",()=>{
++ const oracle=new Database(":memory:");
++ oracle.run("create table worker(origin text, spare integer, floor integer)");
++ for(const row of stagePeak.workers){expect(row.spareMegabytes).toBeLessThanOrEqual(row.availableMegabytes-stagePeak.floorMegabytes);oracle.run("insert into worker values(?,?,?)",[row.origin,row.spareMegabytes,stagePeak.floorMegabytes]);}
++ for(const row of stagePeak.placements){
++  const first=oracle.query(`select origin from worker where origin in (${row.workers.map(()=>"?").join(",")}) and spare>=? order by origin limit 1`).get(...row.workers,row.peakMegabytes) as {origin:string}|null;
++  expect([row.name,plannedOrigin(row.peakMegabytes,row.workers)]).toEqual([row.name,row.assigned]);
++  expect(first?.origin??null).toBe(row.assigned);
++ }
++});
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/stage-peak.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/stage-peak.json
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/stage-peak.json
+@@ -0,0 +1,253 @@
++{
++ "$schema": {
++  "type": "object",
++  "additionalProperties": false,
++  "required": [
++   "floorMegabytes",
++   "workers",
++   "forecasts",
++   "calls",
++   "placements"
++  ],
++  "properties": {
++   "$schema": {
++    "type": "object"
++   },
++   "calls": {
++    "type": "array",
++    "items": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "stage",
++      "inputMebibytes",
++      "peakMegabytes"
++     ],
++     "properties": {
++      "stage": {
++       "enum": [
++        "transpile",
++        "optimize",
++        "browser"
++       ]
++      },
++      "inputMebibytes": {
++       "type": "array",
++       "items": {
++        "type": "integer",
++        "minimum": 1
++       }
++      },
++      "peakMegabytes": {
++       "type": "integer",
++       "minimum": 1
++      }
++     }
++    }
++   },
++   "floorMegabytes": {
++    "type": "integer",
++    "minimum": 0
++   },
++   "workers": {
++    "type": "array",
++    "items": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "origin",
++      "totalMegabytes",
++      "availableMegabytes",
++      "spareMegabytes"
++     ],
++     "properties": {
++      "origin": {
++       "type": "string"
++      },
++      "totalMegabytes": {
++       "type": "integer"
++      },
++      "availableMegabytes": {
++       "type": "integer"
++      },
++      "spareMegabytes": {
++       "type": "integer"
++      }
++     }
++    }
++   },
++   "forecasts": {
++    "type": "array",
++    "items": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "stage",
++      "inputMebibytes",
++      "peakMegabytes"
++     ],
++     "properties": {
++      "stage": {
++       "enum": [
++        "transpile",
++        "optimize",
++        "browser"
++       ]
++      },
++      "inputMebibytes": {
++       "type": "integer",
++       "minimum": 0
++      },
++      "peakMegabytes": {
++       "type": "integer",
++       "minimum": 1
++      }
++     }
++    }
++   },
++   "placements": {
++    "type": "array",
++    "items": {
++     "type": "object",
++     "additionalProperties": false,
++     "required": [
++      "name",
++      "peakMegabytes",
++      "workers",
++      "assigned"
++     ],
++     "properties": {
++      "name": {
++       "type": "string"
++      },
++      "peakMegabytes": {
++       "type": "integer",
++       "minimum": 1
++      },
++      "workers": {
++       "type": "array",
++       "items": {
++        "type": "string"
++       }
++      },
++      "assigned": {
++       "type": [
++        "string",
++        "null"
++       ]
++      }
++     }
++    }
++   }
++  }
++ },
++ "floorMegabytes": 2457,
++ "calls": [
++  {
++   "stage": "optimize",
++   "inputMebibytes": [
++    128
++   ],
++   "peakMegabytes": 4864
++  },
++  {
++   "stage": "transpile",
++   "inputMebibytes": [
++    8
++   ],
++   "peakMegabytes": 640
++  },
++  {
++   "stage": "browser",
++   "inputMebibytes": [
++    3,
++    1
++   ],
++   "peakMegabytes": 416
++  }
++ ],
++ "workers": [
++  {
++   "origin": "g1-m14",
++   "totalMegabytes": 16384,
++   "availableMegabytes": 8055,
++   "spareMegabytes": 5598
++  },
++  {
++   "origin": "g1-m18",
++   "totalMegabytes": 16384,
++   "availableMegabytes": 8558,
++   "spareMegabytes": 6101
++  },
++  {
++   "origin": "g1-m13",
++   "totalMegabytes": 16384,
++   "availableMegabytes": 6757,
++   "spareMegabytes": 4300
++  },
++  {
++   "origin": "g1-server",
++   "totalMegabytes": 32768,
++   "availableMegabytes": 20480,
++   "spareMegabytes": 18023
++  }
++ ],
++ "forecasts": [
++  {
++   "stage": "optimize",
++   "inputMebibytes": 128,
++   "peakMegabytes": 4864
++  },
++  {
++   "stage": "transpile",
++   "inputMebibytes": 248,
++   "peakMegabytes": 4480
++  },
++  {
++   "stage": "browser",
++   "inputMebibytes": 248,
++   "peakMegabytes": 2368
++  }
++ ],
++ "placements": [
++  {
++   "name": "eurocode link goes to the large host",
++   "peakMegabytes": 7739,
++   "workers": [
++    "g1-m14",
++    "g1-m18",
++    "g1-m13",
++    "g1-server"
++   ],
++   "assigned": "g1-server"
++  },
++  {
++   "name": "eurocode link waits without the large host",
++   "peakMegabytes": 7739,
++   "workers": [
++    "g1-m14",
++    "g1-m18",
++    "g1-m13"
++   ],
++   "assigned": null
++  },
++  {
++   "name": "eurocode transpile skips a host the fixed 4096 MB would take",
++   "peakMegabytes": 4480,
++   "workers": [
++    "g1-m13",
++    "g1-server"
++   ],
++   "assigned": "g1-server"
++  },
++  {
++   "name": "largest optimized core skips a host the fixed 2048 MB would take",
++   "peakMegabytes": 4864,
++   "workers": [
++    "g1-m13",
++    "g1-server"
++   ],
++   "assigned": "g1-server"
++  }
++ ]
++}
+\ No newline at end of file
+diff --git a/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🧪️tests/☁️stage-peak/🟦️.ts b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🧪️tests/☁️stage-peak/🟦️.ts
+new file mode 100644
+--- /dev/null
++++ b/🧰️framework/🛍️products/💻️os/🔨️modules/🔌️plugin/🌐️browser-bundle/🏗️materialization/🚀️commands/🧪️tests/☁️stage-peak/🟦️.ts
+@@ -0,0 +1,40 @@
++/** 🎯️ The three remote stage producers ask the fleet for the forecast of their own input; the offload is recorded, not run. */
++import { afterAll, expect, mock, test } from "bun:test";
++import { mkdirSync, mkdtempSync, realpathSync, rmSync, truncateSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import stagePeak from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🗓️scheduler/⚖️placement/🧪️tests/stage-peak.json" with { type: "json" };
++import * as offload from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts";
++import * as tools from "../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧰️command/🛠️worker-tools/🟦️.ts";
++
++const asked: [string, number | undefined][] = [];
++mock.module("../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🟦️.ts", () => ({ ...offload, offloadCommandV1: async (input: { tool: { name: string }; peakMegabytes?: number }) => (asked.push([input.tool.name, input.peakMegabytes]), { kind: "local" }) }));
++mock.module("../../../../../../../../🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧰️command/🛠️worker-tools/🟦️.ts", () => ({ ...tools, defaultCommandToolFindersV1: () => ({ node: async () => process.execPath }), commandToolDigestV1: async () => "a".repeat(64) }));
++const { optimizeStageRemoteV1, probeStageRemoteV1, transpileStageRemoteV1 } = await import("../../🟦️.ts");
++
++const scratch = realpathSync(mkdtempSync(join(tmpdir(), "stage-peak-")));
++afterAll(() => rmSync(scratch, { recursive: true, force: true }));
++const file = (path: string, bytes: number, head: readonly number[] = []): string => {
++  writeFileSync(path, new Uint8Array(head));
++  truncateSync(path, bytes);
++  return path;
++};
++/** 🧱️ A WebAssembly binary of `bytes` bytes: the header and one custom section named `x`. */
++const wasm = (path: string, bytes: number): string => {
++  const size = bytes - 13;
++  return file(path, bytes, [0, 97, 115, 109, 1, 0, 0, 0, 0, ...[0, 7, 14, 21].map((shift, index) => (size >>> shift) & 127 | (index < 3 ? 128 : 0)), 1, 120]);
++};
++
++test("every remote stage producer asks for the forecast of its input", async () => {
++  const module = join(scratch, "module"), vendor = join(scratch, "vendor"), directory = join(scratch, "out");
++  for (const path of [module, vendor, directory]) mkdirSync(path);
++  const sizes = Object.fromEntries(stagePeak.calls.map((row) => [row.stage, row.inputMebibytes.map((mebibytes) => mebibytes * 1048576)]));
++  const work = { repoRoot: scratch, work: join(scratch, "work"), environment: { SEMIO_OFFLOAD: "distribute" }, cache: { root: join(scratch, "stages") }, target: { packageName: "stage-peak" }, deliverable: { wasm: wasm(join(scratch, "component.wasm"), sizes.transpile![0]!), profile: "release" } } as never;
++  const signal = new AbortController().signal, digest = "b".repeat(64);
++  sizes.browser!.forEach((bytes, index) => file(join(module, `core${index}.wasm`), bytes));
++  await optimizeStageRemoteV1(work, file(join(scratch, "core.wasm"), sizes.optimize![0]!), digest, [])(directory, signal);
++  await transpileStageRemoteV1(work, process.execPath, digest)(directory, signal);
++  await probeStageRemoteV1(work, module, vendor)(directory, signal);
++  const names = { optimize: "wasm-opt", transpile: "native-transpile", browser: "node" } as const;
++  expect(asked).toEqual(stagePeak.calls.map((row) => [names[row.stage as keyof typeof names], row.peakMegabytes]));
++});

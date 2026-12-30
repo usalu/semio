@@ -1,0 +1,57 @@
+[
+  {
+    "name": "verified failed attempt",
+    "mode": "ok",
+    "valid": true
+  },
+  {
+    "name": "observer still running",
+    "mode": "running",
+    "valid": false
+  },
+  {
+    "name": "outer run succeeded",
+    "mode": "success",
+    "valid": false
+  },
+  {
+    "name": "missing native child",
+    "mode": "missing",
+    "valid": false
+  },
+  {
+    "name": "request drift",
+    "mode": "request",
+    "valid": false
+  },
+  {
+    "name": "log drift",
+    "mode": "log",
+    "valid": false
+  },
+  {
+    "name": "unpaired child",
+    "mode": "unpaired",
+    "valid": false
+  },
+  {
+    "name": "interrupted observer",
+    "mode": "interrupted",
+    "valid": false
+  },
+  {
+    "name": "wrong native command",
+    "mode": "command",
+    "valid": false
+  },
+  {
+    "name": "wrong output path",
+    "mode": "site",
+    "valid": false
+  },
+  {
+    "name": "terminal timestamp mismatch",
+    "mode": "time",
+    "valid": false
+  }
+]

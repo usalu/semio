@@ -1,0 +1,7 @@
+{
+  "cases": [
+    {"name":"two cells equal","width":2,"height":1,"tiles":[{"edges":[0,0,0,0]},{"edges":[0,1,0,1]}],"pins":{"0":1},"solutions":[[1,1]]},
+    {"name":"opposing fixed edges","width":2,"height":1,"tiles":[{"edges":[0,0,0,0]},{"edges":[0,1,0,1]}],"pins":{"0":1,"1":0},"solutions":[]},
+    {"name":"isolated choice","width":1,"height":1,"tiles":[{"edges":[0,0,0,0]},{"edges":[1,1,1,1]}],"pins":{},"solutions":[[0],[1]]}
+  ]
+}

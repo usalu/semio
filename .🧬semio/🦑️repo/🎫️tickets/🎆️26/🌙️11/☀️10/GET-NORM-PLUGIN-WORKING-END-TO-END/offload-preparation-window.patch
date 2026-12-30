@@ -1,0 +1,125 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🔌️client/🟦️.ts
+@@ -23,17 +23,17 @@
+ export function offloadExecuteBudgetMillisecondsV1(actionSeconds:number=timeouts.actionSeconds):number{return actionSeconds*1000+timeouts.executeMarginMilliseconds;}
+ 
+ const declined=(reason:OffloadReasonV1,detail:string,transient=false,retryAfterMilliseconds?:number):OffloadExecutionV1=>({kind:"declined",reason,detail,...(transient?{transient:true as const}:{}),...(retryAfterMilliseconds===undefined?{}:{retryAfterMilliseconds})});
+-/** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being taken by an idle machine, running. The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
+-export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;retrySilentAttach?:boolean;submission?:"once";repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
++/** 🔌️ Submits an action once with `semio-offload=if-idle` semantics and waits for it under per-phase timeouts: connecting, being prepared by the scheduler (it checks the whole input tree, which grows with the unit; this never counts against the wait for a machine), being taken by an idle machine, running. The wait for the answer never outlasts three limits: the overall wait (`executeMilliseconds`), the deadline of the unit (`deadlineMilliseconds`, counted from the moment it executes and never restarted when the scheduler hands it to another machine) and the requeue of the operation (its worker dropped it and no other machine took it within `requeueMilliseconds`, see the policy: the unit compiles here at once) and the silence of the server: the server repeats its operation every few seconds (`keepAliveSeconds`), so a stream that stays silent for `silenceMilliseconds` is closed and the client re-attaches to the operation by name (`WaitExecution`) on a new connection, as often as the server answers that attach and the other limits hold; a call the transport loses (the server restarts: connection refused or reset, the stream ends without an answer) is never the end of the wait: the client reconnects with jittered back-off and re-attaches to the same operation by name (`WaitExecution`), for as long as the outage lasts at most `rideThroughMilliseconds` (counted from the first lost call, reset by every row heard) and the three limits above hold; an operation the server does not know after it is back (up to three times in a row) is submitted again (the scheduler joins the identical action in flight, restores it from its journal, or answers a finished one from the action cache, so the unit never runs twice); an attach that stays silent ends the wait; a `FAILED_PRECONDITION` that names missing blobs (a blob the store collected between the existence check and the fetch) is answered by `repair`, which sends exactly those blobs again, and the same action runs once more, at most `repairRounds` times (`limits.repairRounds`), before the unit is declined as `incomplete-inputs`. A refusal for lack of an idle machine, a timeout, a lost operation or any fault is a decline the caller answers by compiling here; a cancelled `signal` closes the call, which cancels the remote action. */
++export async function executeOffloadV1(input:Readonly<{endpoint:string;token:string|undefined;sign?:(method:string,content:string)=>Record<string,string>;instance:string;action:OffloadDigestV1;signal?:AbortSignal;onStage?:(stage:OffloadStageV1)=>void;queueMilliseconds?:number;preparationMilliseconds?:number;executeMilliseconds?:number;connectMilliseconds?:number;deadlineMilliseconds?:number;requeueMilliseconds?:number;silenceMilliseconds?:number;reattachMilliseconds?:number;rideThroughMilliseconds?:number;retrySilentAttach?:boolean;submission?:"once";repair?:(missing:readonly OffloadDigestV1[],signal:AbortSignal)=>Promise<Readonly<{blobs:number;bytes:number}>|undefined>;repairRounds?:number;onRepair?:(row:Readonly<{round:number;named:number;blobs:number;bytes:number}>)=>void;pause?:(milliseconds:number,signal:AbortSignal)=>Promise<void>}>):Promise<OffloadExecutionV1>{
+  const single=input.submission==="once";
+  if(input.signal?.aborted)return declined("cancelled","");
+  if(single&&(input.token!==undefined||input.sign===undefined))return declined("worker-policy","Authenticated fleet submitter required");
+  const controller=new AbortController(),connect=():GrpcClientV1=>connectGrpcV1(input.endpoint,input.sign===undefined?{}:{sign:input.sign}),cancel=()=>controller.abort();
+  let client=connect();
+  input.signal?.addEventListener("abort",cancel,{once:true});
+- let phase="connect" as "connect"|"queue"|"execute"|"requeue",fullSince:number|undefined,fullRounds=0,expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0;
++ let phase="connect" as "connect"|"prepare"|"queue"|"execute"|"requeue",fullSince:number|undefined,fullRounds=0,expired=false,deadlineAt:number|undefined,outageSince:number|undefined,outages=0,unknown=0,repairs=0,resent=0;
+  const repairLimit=input.repairRounds??policy.limits.repairRounds,ride=input.rideThroughMilliseconds??timeouts.rideThroughMilliseconds,pause=input.pause??sleepUnlessAborted;
+- const limits={connect:input.connectMilliseconds??offloadConnectMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),queue:input.queueMilliseconds??offloadQueueMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),execute:input.executeMilliseconds??offloadExecuteBudgetMillisecondsV1(),requeue:input.requeueMilliseconds??deadlines.requeueMilliseconds},submitted=Date.now(),silenceLimit=input.silenceMilliseconds??deadlines.silenceMilliseconds,reattachLimit=input.reattachMilliseconds??deadlines.reattachMilliseconds;
++ const limits={connect:input.connectMilliseconds??offloadConnectMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),queue:input.queueMilliseconds??offloadQueueMillisecondsV1(loadavg()[0]!/Math.max(1,availableParallelism())),prepare:input.preparationMilliseconds??Math.max(input.queueMilliseconds??0,timeouts.queueMaximumMilliseconds),execute:input.executeMilliseconds??offloadExecuteBudgetMillisecondsV1(),requeue:input.requeueMilliseconds??deadlines.requeueMilliseconds},submitted=Date.now(),silenceLimit=input.silenceMilliseconds??deadlines.silenceMilliseconds,reattachLimit=input.reattachMilliseconds??deadlines.reattachMilliseconds;
+  let timer:ReturnType<typeof setTimeout>|undefined;
+  const arm=(next:typeof phase):void=>{
+   phase=next;if(timer)clearTimeout(timer);
+@@ -62,7 +62,7 @@
+      const stage=STAGES[decodeProtobufV1(REAPI_V1.executeMetadata,row.metadata.value).stage]??"UNKNOWN";lastSchedulerRow={stage,at:lastRow};
+      if(stage!==seen){
+       seen=stage;input.onStage?.(stage);
+-      if(stage==="CACHE_CHECK"||stage==="QUEUED"){if(phase==="connect")arm("queue");else if(phase==="execute")arm("requeue");}
++      if(stage==="CACHE_CHECK"||stage==="QUEUED"){if(phase==="connect")arm(stage==="QUEUED"?"queue":"prepare");else if(phase==="prepare"&&stage==="QUEUED")arm("queue");else if(phase==="execute")arm("requeue");}
+       else if(stage==="EXECUTING")arm("execute");
+      }
+      if(row.done)response=decodeProtobufV1(REAPI_V1.executeResponse,row.response.value);
+@@ -91,7 +91,7 @@
+     outageSince??=Date.now();
+     if(Date.now()-outageSince>ride)return declined("infrastructure",`the server stayed away for ${Math.round((Date.now()-outageSince)/1000)} s: ${lost}`);
+     if(Date.now()>=submitted+limits.execute)return declined("infrastructure",`the action budget of ${limits.execute} ms is spent while the server stayed away: ${lost}`);
+-    const keepQueueDeadline=phase==="queue"||phase==="requeue";
++    const keepQueueDeadline=phase==="prepare"||phase==="queue"||phase==="requeue";
+     if(!keepQueueDeadline&&timer)clearTimeout(timer);
+     await pause(Math.min(2000,250*2**Math.min(outages++,5))*(0.5+Math.random()),controller.signal);
+     if(input.signal?.aborted)return declined("cancelled","");
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🔣️.json b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🔣️.json
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🔣️.json
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🔣️.json
+@@ -36,6 +36,16 @@
+    }
+   ]
+  },
++ "preparation": {
++  "queueMilliseconds": 300,
++  "preparationMilliseconds": 900,
++  "cases": [
++   {"name": "a long preparation is not the wait for a machine", "preparing": 600, "queued": null, "kind": "done", "detail": null},
++   {"name": "the wait for a machine starts when preparation ends", "preparing": 600, "queued": 100, "kind": "done", "detail": null},
++   {"name": "the wait for a machine stays bounded", "preparing": 100, "queued": 700, "kind": "declined", "detail": "queue"},
++   {"name": "preparation has its own bound", "preparing": 1500, "queued": null, "kind": "declined", "detail": "prepare"}
++  ]
++ },
+  "cacheHealth": {
+   "delayMilliseconds": 10500,
+   "status": 200
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🟦️.ts
+@@ -129,7 +129,7 @@
+  }finally{await cluster.stop();rmSync(scratch,{recursive:true,force:true});}
+ });
+ 
+-const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {cacheHealth:{delayMilliseconds:number;status:number};policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[];queueReconnect:{budgetMilliseconds:number;cases:{name:string;phase:"queue"|"requeue";disconnectAfter:number;assignmentAfterAttach:number|null;completeAfterAttach:number;kind:"done"|"declined"}[]}};
++const vectors=JSON.parse(readFileSync(fileURLToPath(new URL("./🔣️.json",import.meta.url)),"utf8")) as {cacheHealth:{delayMilliseconds:number;status:number};policy:unknown;cases:{predicted:number|null;linked:boolean;expected:number}[];preparation:{queueMilliseconds:number;preparationMilliseconds:number;cases:{name:string;preparing:number;queued:number|null;kind:string;detail:string|null}[]};queueReconnect:{budgetMilliseconds:number;cases:{name:string;phase:"queue"|"requeue";disconnectAfter:number;assignmentAfterAttach:number|null;completeAfterAttach:number;kind:"done"|"declined"}[]}};
+ 
+ test("a cache with observed fleet response delay still opens an offload session",async()=>{
+  const {delayMilliseconds,status}=vectors.cacheHealth;
+@@ -169,7 +169,7 @@
+ });
+ 
+ const NS="build.bazel.remote.execution.v2",DIGEST={hash:"0".repeat(64),size:1};
+-const operation=(stage:"QUEUED"|"EXECUTING"|"COMPLETED",outcome?:object)=>remoteExecutionOperationV1({name:"operations/test",instance:"main",action:DIGEST,stage,...outcome===undefined?{}:{outcome:outcome as never}});
++const operation=(stage:"CACHE_CHECK"|"QUEUED"|"EXECUTING"|"COMPLETED",outcome?:object)=>remoteExecutionOperationV1({name:"operations/test",instance:"main",action:DIGEST,stage,...outcome===undefined?{}:{outcome:outcome as never}});
+ const served=async(handlers:GrpcHandlersV1)=>{const server=await startGrpcServerV1({host:"127.0.0.1",port:0,handlers});return {server,endpoint:server.url};};
+ const hang=():Promise<never>=>new Promise(()=>{});
+ const input=(endpoint:string,extra:object={})=>({endpoint,token:undefined,instance:"main",action:{hash:DIGEST.hash,size_bytes:1},...extra});
+@@ -257,6 +257,22 @@
+  try{
+   const outcome=await executeOffloadV1(input(endpoint,{deadlineMilliseconds:600000,requeueMilliseconds:2000,silenceMilliseconds:5000,executeMilliseconds:600000}));
+   expect(outcome).toMatchObject({kind:"done",origin:"w2"});
++ }finally{await server.stop();}
++});
++
++test.each(vectors.preparation.cases)("the scheduler's preparation has its own bound: $name",async row=>{
++ const {server,endpoint}=await served({[`${NS}.Execution/Execute`]:async function*(){
++  yield operation("CACHE_CHECK");
++  await Bun.sleep(row.preparing);
++  if(row.queued!==null){yield operation("QUEUED");await Bun.sleep(row.queued);}
++  yield operation("EXECUTING");
++  yield operation("COMPLETED",{status:{code:0,message:""},actionResult:encodeProtobufV1(REAPI_V1.actionResult,{exit_code:0}),cached:false,worker:"w4"});
++ }});
++ try{
++  const {queueMilliseconds,preparationMilliseconds}=vectors.preparation;
++  const outcome=await executeOffloadV1(input(endpoint,{queueMilliseconds,preparationMilliseconds,executeMilliseconds:20000}));
++  if(row.kind==="done")expect(outcome).toMatchObject({kind:"done",origin:"w4"});
++  else expect(outcome).toMatchObject({kind:"declined",reason:"queue-timeout",detail:row.detail});
+  }finally{await server.stop();}
+ });
+ 
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🐍️.py b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🐍️.py
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🐍️.py
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🌐️remote-execution/🚀️offload/🧪️tests/⏱️timeouts/🐍️.py
+@@ -13,4 +13,14 @@
+     got="done" if row["disconnectAfter"]+next_stage<queue["budgetMilliseconds"] else "declined"
+     if got!=row["kind"]:
+         print("queue mismatch",row,got);sys.exit(1)
++preparation=data["preparation"]
++for row in preparation["cases"]:
++    if row["preparing"]>=preparation["preparationMilliseconds"]:
++        got=("declined","prepare")
++    elif (row["queued"] or 0)>=preparation["queueMilliseconds"]:
++        got=("declined","queue")
++    else:
++        got=("done",None)
++    if got!=(row["kind"],row["detail"]):
++        print("preparation mismatch",row,got);sys.exit(1)
+ print("ok")

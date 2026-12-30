@@ -35,6 +35,7 @@
     },
     "newRdEquDestab": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Destabilising design effect (EQU)",

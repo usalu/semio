@@ -1,0 +1,42 @@
+[
+  {
+    "name": "zero",
+    "token": 0,
+    "valid": true
+  },
+  {
+    "name": "publisher-token",
+    "token": 1735689600123,
+    "valid": true
+  },
+  {
+    "name": "safe-maximum",
+    "token": 9007199254740991,
+    "valid": true
+  },
+  {
+    "name": "negative",
+    "token": -1,
+    "valid": false
+  },
+  {
+    "name": "fraction",
+    "token": 1.5,
+    "valid": false
+  },
+  {
+    "name": "unsafe",
+    "token": 9007199254740992,
+    "valid": false
+  },
+  {
+    "name": "string",
+    "token": "42",
+    "valid": false
+  },
+  {
+    "name": "null",
+    "token": null,
+    "valid": false
+  }
+]

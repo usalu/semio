@@ -1,0 +1,5 @@
+# Media-in stall label
+
+The typed invocation classifier identifies MediaIn as operation media-in but has no filename or safe structured decoder phase in CommandStallLabelV1. The presenter previously discarded that operation and said an interaction. It now uses the localized generic media import label only for that operation, leaving unrelated media and commands unchanged. Existing pages/work/stuck progress remains the actual available progress; raw stage strings are diagnostic and are not presented as a fabricated phase. Filename and detailed PDF decode phases require a typed public descriptor, so neither is claimed here. The real presenter regression is authored in its existing test suite; the isolated label test passed, while the repository default Vitest discovery did not include that suite. No browser run.
+
+The actual presenter suite subsequently passed with a scoped ticket-generated Vitest config: 12 tests, including the English/German media-in and unrelated-operation regression (run 20261228T042702000Z-85425-ef9ap3). No browser was run.

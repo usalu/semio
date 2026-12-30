@@ -1,0 +1,5 @@
+# Engine omission sealed entries
+
+Two computed `new URL` arguments hid the real Graph preview entry subjects from the sealed source closure. The omission owner now names both targets as literal relative URLs. The real `closureEntrySitesV1` scanner found exactly two literal sites, zero computed sites, and both targets present in `20261227T053054060Z-90625-sk1tng`. This is a focused subject-discovery check, not a complete repository capture.
+
+The named Graph-unavailable host was also physically absent. It now renders the existing omission message as an accessible status only for an explicitly selected English or German locale, and preserves the Graph barrel's other exports. The shared message lives in a browser-safe owner so the host does not import the build-tool module's `node:url`. The existing Rollup preview fixture resolves the real shared message; its focused case passed in `20261227T053240147Z-93711-b18emv`, including absent and unsupported locales, English and German notices, shared helper export, and omitted Graph Wasm. No full repository promotion or test sweep ran.

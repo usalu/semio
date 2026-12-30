@@ -2,8 +2,10 @@ import type { ScriptInvocation } from "@semio-tech/process/routing";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { runCmd } from "@semio-tech/process/execution";
+import { commandOnly } from "../🧰️law-harness/🟦️.ts";
 import plan from "../🧫️fixtures/🏃️package-runner/🔣️.json" with { type: "json" };
 import { testNormDocumentContractOracle } from "../🪪️document-contract/🟦️.ts";
+import roster from "../../../../../🌎️hub/🧩️compositions/📕️norm/🧩️composition/🔣️.json" with { type: "json" };
 import { deleteEntitiesFailuresV1 } from "../🗑️delete-entities/🟦️.ts";
 
 type RetainedRoute = { id: string; emittedLanes: string[]; publicationLanes: string[]; execution: string; admission: string; reducer: string };
@@ -22,9 +24,9 @@ type DescriptorAction = { id: string; semantics?: { execution?: { interactiveJob
 type DescriptorApp = { id: string; role: string; actions?: DescriptorAction[]; commands?: DescriptorAction[]; windowKinds?: { id: string; actions?: DescriptorAction[] }[] };
 type Descriptor = { manifest: { apps: DescriptorApp[] } };
 
-/** 🧭️ Resolves the committed test plan against the source owner and the deployed descriptors of the five plugins that split the norm families. */
+/** 🧭️ Resolves the committed test plan against the source owner and the deployed descriptors of the plugins in the authored norm roster. */
 export function normPackageTestPlan(plugin: string, repoRoot: string): { descriptors: string[]; suites: string[] } {
-  return { descriptors: plan.descriptors.map(path => join(repoRoot, path)), suites: plan.suites.map(path => join(plugin, path)) };
+  return { descriptors: roster.owners.map(owner => join(repoRoot, "🌎️hub/🧩️compositions/📕️norm", owner.root, "🧩️component/🔣️.json")), suites: plan.suites.map(path => join(plugin, path)) };
 }
 
 /** 🧭️ Finds the declared action or command for a retained route without hiding duplicates. */
@@ -106,3 +108,5 @@ export async function runTestScript(context: Readonly<{ root: string; repoRoot: 
   if (tests.length) runCmd(process.execPath, [...testCommand, ...tests]);
   for (const suite of testPlan.suites) runCmd(process.execPath, [...testCommand, suite]);
 }
+
+commandOnly(import.meta.path, "repo run @semio-tech/norm-js:test");

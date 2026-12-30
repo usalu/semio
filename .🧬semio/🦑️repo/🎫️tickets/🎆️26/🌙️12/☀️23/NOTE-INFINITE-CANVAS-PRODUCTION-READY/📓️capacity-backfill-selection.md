@@ -1,0 +1,9 @@
+# Native exact backfill selection
+
+The shared evaluator may admit a later eligible request with reason `backfilled` after applying the backfill horizon. The TypeScript gate accepts that verdict; native `selection/policy.rs::pick` previously required its reason to appear in an explicit normal-booking whitelist that omitted `backfilled`, and returned `Wait::ExactReservation` even if its jobs and physical booking were exact. The existing extra loan and ownership checks still apply; the separate lane check continues to cover only fits/reduced, matching the TypeScript gate.
+
+The native selector now recognizes `backfilled` as a normal admission only when the reserved memory equals the request booking, preserving its actual reason. Mismatched booking remains waiting, and minimum jobs, maximum jobs, minimum memory and loan checks are unchanged.
+
+The neutral `🎫️gate/🧪️tests/exact-backfill.json` includes exact, mismatched and control vectors. A source-level evaluation of the old selector yielded red for exact-backfill (run 20261227T015725535Z-7965-gn7mkv); the new selector classification passes all four vectors (20261227T015804298Z-10821-qeuczt). The independent TypeScript evaluator consumed the same backfill cases with real queue, policy and booking and passed its five tests (20261227T015832926Z-11237-xtedmi). The Rust fixture `exact_booking_matches_the_neutral_backfill_cases` is authored and linked but not compiled or run; no Cargo build or repo installation was launched.
+
+A gate-directory limits scan found unrelated existing eprintln diagnostics in rows and graph-plan sources; they are outside this change. This defect is confirmed from source and fixture, but no trace establishes that it caused the current release wait. The active release uses already-running tooling and must not be assumed to have loaded the updated selector.

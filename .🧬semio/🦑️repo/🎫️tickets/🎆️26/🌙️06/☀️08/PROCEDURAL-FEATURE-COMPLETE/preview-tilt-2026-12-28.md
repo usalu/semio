@@ -1,0 +1,5 @@
+# Standalone preview tilt
+
+The 3D preview exposes an orthographic tilt relative to the authored default. English label: View tilt; German: Ansicht neigen. The slider ranges from -20 to 45 degrees in steps of 1, with default and reset 0. Horizontal pointer orbit is unchanged. The projection uses a baseline angle atan(0.35 × √2) and a fixed vertical scale, preserving the original default pose. The geometry status depends on graph geometry rather than camera tilt.
+
+The neutral fixture and actual React/jsdom tests compare projected prism vertices with an independent Three.js matrix, cover both languages, zero-height profile topology, changed projected points, quiet status and reset/focus. The pre-implementation run failed as expected (20261228T125103473Z-35079-qm10x5); the focused test passed 3/3 (20261228T125221207Z-37640-d62rdb), and the complete React site test passed 39/39 (20261228T125233431Z-37982-l3eqy2). These are source and DOM checks; no browser, assistive technology or build was run.

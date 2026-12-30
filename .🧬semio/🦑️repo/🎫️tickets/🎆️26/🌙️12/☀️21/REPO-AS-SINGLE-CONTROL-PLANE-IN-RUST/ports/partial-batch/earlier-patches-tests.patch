@@ -1,0 +1,41 @@
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧓️stale-base.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧓️stale-base.ts
+index 8dc99c7..7b769b0 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧓️stale-base.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧓️stale-base.ts
+@@ -19,7 +19,7 @@ const putsOf=(store:string,origin:string):{sha256:string;base:string|null}[]=>{c
+ async function world(){
+  const store=temp("store"),first=temp("a"),second=temp("b"),clock={now:Date.now()},events:ReplicaEventV1[]=[];
+  mkdirSync(join(second,".git"),{recursive:true});
+- writeFileSync(join(second,".git","HEAD"),"0123456789abcdef0123\n");
++ writeFileSync(join(second,".git","HEAD"),"ref: refs/heads/main\n");for(const name of ["objects","refs/heads"])mkdirSync(join(second,".git",name),{recursive:true});
+  const open=(worktree:string,originId:string,sink:(event:ReplicaEventV1)=>void=()=>{}):Promise<ReplicaV1>=>openReplicaV1({worktree,storeRoot:store,originId,groupId:"g1",pollMilliseconds:10,scanSeconds:900,debounceMilliseconds:5,persistMilliseconds:0,now:()=>clock.now},sink);
+  const replicas={a:await open(first,"a"),b:await open(second,"b",event=>events.push(event))};
+  const write=(worktree:string,text:string):void=>{mkdirSync(join(worktree,"🎣️tiers"),{recursive:true});writeFileSync(join(worktree,path),text);clock.now+=1;};
+diff --git a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets-fleet.ts b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets-fleet.ts
+index 86bb96e..a0f4065 100644
+--- a/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets-fleet.ts
++++ b/🧰️framework/🛍️products/🦑️repo/🔨️modules/🤝️shared-worktree/🔁️replica/🧪️tests/🧳️change-sets-fleet.ts
+@@ -143,19 +143,19 @@ test("a set that does not fit the volume stays whole until there is room",async(
+ test("the daemon progress counts the open sets by condition: waiting for a blob, held by a veto, none once applied",async()=>{
+  const world=await fleet();
+  try{
+-  expect(setCountsV1(world.second)).toEqual({open:0,waiting:0,staging:0,held:0});
++  expect(setCountsV1(world.second)).toEqual({open:0,waiting:0,staging:0,held:0,stalled:0});
+   await edit(world);
+   const sha=(await import("node:crypto")).createHash("sha256").update("new deep/x/c.txt").digest("hex"),blob=blobPathV1(world.store,sha),saved=readFileSync(blob);
+   unlinkSync(blob);
+   await followOnceV1(world.second);
+-  expect(setCountsV1(world.second)).toEqual({open:1,waiting:1,staging:0,held:0});
++  expect(setCountsV1(world.second)).toEqual({open:1,waiting:1,staging:0,held:0,stalled:0});
+   mkdirSync(dirname(blob),{recursive:true});writeFileSync(blob,saved);
+   const marked=journal(world.store,"g1-sender").split("\n").filter(line=>line.includes('"set"')).at(-1)!,id=(JSON.parse(marked) as {set:{id:string}}).set.id,gate=join(world.receiver.worktree,".cache","f","gates","sets",`${id}.json`);
+   mkdirSync(dirname(gate),{recursive:true});writeFileSync(gate,JSON.stringify({version:1,id,verdict:"veto",reason:"does not compile",atMs:Date.now()}));
+   await followOnceV1(world.second);
+-  expect(setCountsV1(world.second)).toEqual({open:1,waiting:0,staging:0,held:1});
++  expect(setCountsV1(world.second)).toEqual({open:1,waiting:0,staging:0,held:1,stalled:0});
+   writeFileSync(gate,JSON.stringify({version:1,id,verdict:"pass",reason:"",atMs:Date.now()}));
+   await followOnceV1(world.second);
+-  expect(setCountsV1(world.second)).toEqual({open:0,waiting:0,staging:0,held:0});
++  expect(setCountsV1(world.second)).toEqual({open:0,waiting:0,staging:0,held:0,stalled:0});
+  }finally{await closeReplicaV1(world.first);await closeReplicaV1(world.second);}
+ });

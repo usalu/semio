@@ -1,0 +1,52 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Acoustic Studio project",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "version", "project"],
+  "properties": {
+    "format": {
+      "const": "semio-acoustic"
+    },
+    "version": {
+      "const": 1
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scene", "source", "receiver", "surface", "signal", "mode", "volume", "showPaths"],
+      "properties": {
+        "scene": {
+          "$ref": "scene.schema.json"
+        },
+        "source": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "receiver": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "surface": {
+          "enum": ["left", "right", "front", "back", "floor", "ceiling"]
+        },
+        "signal": {
+          "enum": ["pulse", "noise", "speech"]
+        },
+        "mode": {
+          "enum": ["room", "direct", "dry"]
+        },
+        "volume": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "showPaths": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

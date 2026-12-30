@@ -1,0 +1,362 @@
+[
+  {
+    "id": "same",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": true
+  },
+  {
+    "id": "changed sheet",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 2",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed target",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 3,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed cell revision",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-2",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed draft",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "second",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed locale",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "de",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed document",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "changed generation",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "B3",
+        "generation": "8",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  },
+  {
+    "id": "identical but mismatched A1",
+    "query": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "C3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "live": {
+      "sheetName": "Sheet 1",
+      "row": 2,
+      "column": 1,
+      "cellRevision": "cell-1",
+      "draft": "first",
+      "locale": "en",
+      "completion": {
+        "target": "C3",
+        "generation": "7",
+        "revision": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "state": "choices",
+        "choices": [
+          "first",
+          "second"
+        ]
+      }
+    },
+    "visible": false
+  }
+]

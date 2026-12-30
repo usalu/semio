@@ -25,9 +25,10 @@ semio-framework-value = { workspace = true }
 semio-framework-value-derive = { workspace = true }
 semio-s-artifact-norm-din18599-diff = { workspace = true }
 semio-s-artifact-norm-din18599-model = { workspace = true }
+semio-s-artifact-norm-din18599-mut-building-more = { workspace = true }
 
 [features]
-test-support = ["dep:serde", "semio-s-artifact-norm-din18599-diff/test-support", "semio-s-artifact-norm-din18599-model/test-support"]
+test-support = ["dep:serde", "semio-s-artifact-norm-din18599-diff/test-support", "semio-s-artifact-norm-din18599-model/test-support", "semio-s-artifact-norm-din18599-mut-building-more/test-support"]
 
 [dev-dependencies]
 semio-os-kernel = { workspace = true, features = ["protocol-laws", "mutation-testing"] }

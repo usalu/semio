@@ -31,6 +31,7 @@
     },
     "newAnchorEmbedment": {
       "type": "number",
+      "minimum": 0,
       "x-semio-ui": {
         "label": {
           "en": "Anchor embedment depth h_ef",

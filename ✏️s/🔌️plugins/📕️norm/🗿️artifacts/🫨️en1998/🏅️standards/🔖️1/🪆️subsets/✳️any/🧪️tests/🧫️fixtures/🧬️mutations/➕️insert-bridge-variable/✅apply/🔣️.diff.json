@@ -20,7 +20,6 @@
           "vRdN": null,
           "bearingDRdM": null,
           "permanentGkN": null,
-          "correlatedOccupancy": null,
           "variables": {
             "removed": [],
             "inserted": [
@@ -43,7 +42,8 @@
           "deckEiNm2": null,
           "importanceClass": null,
           "verticalPeriodS": null,
-          "pierCrackedInertiaRatio": null
+          "pierCrackedInertiaRatio": null,
+          "bearingOffsetDisplacementM": null
         }
       }
     ]
@@ -157,6 +157,12 @@
     "modified": []
   },
   "cases": {
+    "removed": [],
+    "inserted": [],
+    "moved": [],
+    "modified": []
+  },
+  "tankShellAssessments": {
     "removed": [],
     "inserted": [],
     "moved": [],

@@ -1,0 +1,214 @@
+--- a/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts
+@@ -15,7 +15,7 @@
+ import { mkdir, open, readFile, readdir, rename, stat, writeFile, rm } from "node:fs/promises";
+ import { createConnection, createServer, type Server, type Socket } from "node:net";
+ import { availableParallelism, tmpdir, totalmem } from "node:os";
+-import { basename, dirname, extname, isAbsolute, join, parse, posix, relative, resolve, sep } from "node:path";
++import { basename, dirname, extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
+ import { createInterface } from "node:readline";
+ import { fileURLToPath } from "node:url";
+ import { captureSchedulerReceiptV1, detachSchedulerExecutableV1, readSchedulerReceiptV1, schedulerIdentityV1, schedulerSourceDigestV1, schedulerReceiptSourceDigestV1, schedulerExecutableMatchesV1, requireSchedulerSourceProofV1, schedulerReceiptFileV1, schedulerReceiptHoldsV1, schedulerSelectedManifestV1, writeSchedulerReceiptV1, inspectSchedulerReceiptExecutablesV1 } from "./🔖️scheduler/🟦️.ts";
+@@ -32,6 +32,7 @@
+ import buildPolicy from "../../../../../🛍️products/🦑️repo/🔨️modules/📚️library/🏗️build/🔣️policy.json" with {type:"json"};
+ import { rustTokens } from "../../../../📚️compiler/📖️syntax/🦀️rust/📦️packages/🟦️typescript/🟦️.ts";
+ import { readRustSourceClosureV1 } from "../📥️source/🟦️.ts";
++import { directoryLinesV1, moduleClosureLinesV1, sourceLinesV1 } from "../../../🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🔬️measure/🟦️.ts";
+ import schema from "./🧬️schema/🔣️.json" with { type: "json" };
+ import { LEARNED_PEAKS_POLICY_V1, admitObservationV1, olderObservationShapeV1, forecastHistoryV1, forwardProgressBytesV1, freshUnitObservationsV1, trustedObservationV1, unitLearnedPeakMegabytesV1, unitPressuredV1, type UnitObservationV1 } from "./📒️learned-peaks/🟦️.ts";
+ import { formatWaitV1, waitNameV1, waitValuesV1, type UnitWaitV1 } from "./⏳️waits/🟦️.ts";
+@@ -615,12 +616,6 @@
+ 
+ const klocCache = new Map<string, Promise<number>>(), closureCache = new Map<string, Promise<number | undefined>>();
+ 
+-const sourceLinesV1 = (bytes: Uint8Array): number => {
+-  let lines = 0;
+-  for (const byte of bytes) if (byte === 10) lines++;
+-  return lines;
+-};
+-
+ async function buildScriptLinesV1(source: string, manifestDirectory: string): Promise<number | undefined> {
+   const root = resolve(manifestDirectory), lengths = new Map<string, number>();
+   try {
+@@ -640,60 +635,9 @@
+     }, { manifestDirectory: root, generated: () => { throw Error("Build script input requires compiler expansion"); } }, undefined, false);
+     if (inputs.some(input => input.kind !== "source")) return undefined;
+     return inputs.reduce((total, input) => total + lengths.get(input.path)!, 0);
+-  } catch { return undefined; }
+-}
+-
+-/** 📚️ The lines of the modules a library or binary root pulls in through `mod` declarations and `#[path]` mounts (disabled cfg branches excluded), `undefined` when the closure cannot be resolved without the compiler: the unit's own sources, never those of the packages that share its taxonomy folder.
+- * @see buildScriptLinesV1 */
+-async function moduleClosureLinesV1(source: string, seen?: (path: string) => void): Promise<number | undefined> {
+-  const entry = resolve(source), root = parse(entry).root, lengths = new Map<string, number>();
+-  try {
+-    const inputs = await readRustSourceClosureV1([entry], root, [], async path => {
+-      seen?.(path);
+-      const bytes = await readFile(path).catch(() => null);
+-      if (bytes) lengths.set(relative(root, path).replaceAll("\\", "/"), sourceLinesV1(bytes));
+-      return bytes;
+-    }, undefined, undefined, false);
+-    return inputs.filter(input => input.kind === "source").reduce((total, input) => total + lengths.get(input.path)!, 0);
+   } catch { return undefined; }
+-}
+-
+-/** 📦️ Whether a directory is a package of its own: it holds a manifest, or its package folder holds one for a language. */
+-async function packageDirectory(directory: string, entries: readonly Readonly<{ name: string; isFile(): boolean }>[]): Promise<boolean> {
+-  const { packageManifestFile: manifest, packageFolder: folder } = ADMISSION_POLICY_V1;
+-  if (entries.some((entry) => entry.isFile() && entry.name === manifest)) return true;
+-  if (!entries.some((entry) => entry.name === folder)) return false;
+-  const languages = await readdir(join(directory, folder)).catch(() => []);
+-  return (await Promise.all(languages.map((language) => stat(join(directory, folder, language, manifest)).then((found) => found.isFile(), () => false)))).includes(true);
+ }
+ 
+-/** 🗂️ The Rust lines below a directory, without the nested packages and skipped directories. */
+-async function directoryLinesV1(root: string, seen?: (path: string) => void): Promise<number> {
+-  const walk = async (directory: string, nested: boolean): Promise<number> => {
+-    let lines = 0;
+-    seen?.(directory);
+-    const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
+-    if (nested && await packageDirectory(directory, entries)) return 0;
+-    for (const entry of entries) {
+-      if (entry.isDirectory() && !ADMISSION_POLICY_V1.sourceSkipDirectories.includes(entry.name)) lines += await walk(join(directory, entry.name), true);
+-      else if (entry.isFile() && entry.name.endsWith(ADMISSION_POLICY_V1.sourceExtension)) {
+-        seen?.(join(directory, entry.name));
+-        lines += sourceLinesV1(await readFile(join(directory, entry.name)));
+-      }
+-    }
+-    return lines;
+-  };
+-  return walk(root, false);
+-}
+-
+-/** 🔬️ Thousands of Rust source lines of a root source, measured afresh, telling every file and directory the count rests on.
+- * @see ../../../../🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🟦️.ts */
+-export async function measureSourceKlocV1(source: string, seen: (path: string) => void): Promise<number> {
+-  const entry = resolve(source);
+-  seen(entry);
+-  return (await moduleClosureLinesV1(entry, seen) ?? await directoryLinesV1(dirname(entry), seen)) / 1000;
+-}
+-
+ /** 📏️ Thousands of Rust source lines for the cold estimate. Build scripts use their source closure when it can be resolved without compiler cfg; every other unit uses its module closure, else the sources below its directory without the nested packages and skipped directories. */
+ export async function sourceKlocV1(source: string, buildScriptManifestDirectory?: string): Promise<number> {
+   if (buildScriptManifestDirectory) {
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🟦️.ts
+@@ -10,7 +10,7 @@
+ type Row=Readonly<{kloc:number;stamps:readonly Stamp[]}>;
+ /** 🔬️ Measures one root source afresh and tells every path the count rests on before it reads it. */
+ export type SourceMeasureV1=(source:string,seen:(path:string)=>void)=>Promise<number>;
+-const measureSources:SourceMeasureV1=async(source,seen)=>(await import("../../../../📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts")).measureSourceKlocV1(source,seen);
++const measureSources:SourceMeasureV1=async(source,seen)=>(await import("./🔬️measure/🟦️.ts")).measureSourceKlocV1(source,seen);
+ const stampOf=(path:string):Promise<Stamp>=>stat(path).then(found=>[path,found.size,found.mtimeMs] as const,()=>[path,-1,0] as const);
+ 
+ /** 📏️ The line counter of one asking process over the cache in `directory`: `klocOf` answers from it, `save` writes what was measured anew. A cache that cannot be read or written only costs the measuring. */
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🧪️tests/🔣️type-graph.json
+@@ -0,0 +1,5 @@
++{
++ "entry": "../🟦️.ts",
++ "reaches": ["🔬️measure/🟦️.ts", "🏗️native-build/📥️source/🟦️.ts"],
++ "never": ["🏗️native-build/🎟️admission/🟦️.ts", "🏗️native-build/💾️storage/🟦️.ts", "🗃️unit-cache/🚪️launch/🟦️.ts"]
++}
+--- a/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🧪️tests/🟦️.ts
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🧪️tests/🟦️.ts
+@@ -3,7 +3,12 @@
+ import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from "node:fs";
+ import {tmpdir} from "node:os";
+ import {join} from "node:path";
+-import {measureSourceKlocV1,sourceKlocV1} from "../../../../../📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
++import {sourceKlocV1} from "../../../../../📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts";
++import {measureSourceKlocV1} from "../🔬️measure/🟦️.ts";
++import graph from "./🔣️type-graph.json";
++import ts from "typescript";
++import {existsSync,readFileSync as read} from "node:fs";
++import {dirname as folder,relative as from,resolve as to} from "node:path";
+ import {sourceLinesCacheV1} from "../🟦️.ts";
+ 
+ test("an unchanged source is answered from the cache across processes and a changed one is measured again",async()=>{
+@@ -24,3 +29,16 @@
+   expect(measured).toBe(3);
+  }finally{rmSync(root,{recursive:true,force:true});}
+ });
++
++test("asking for line counts pulls no part of the admission broker into a program",()=>{
++ const seen=new Set<string>(),todo=[to(import.meta.dirname,graph.entry)];
++ while(todo.length){
++  const file=todo.pop()!;
++  if(seen.has(file)||!existsSync(file))continue;
++  seen.add(file);
++  if(file.endsWith(".ts"))for(const found of ts.preProcessFile(read(file,"utf8"),true,true).importedFiles)if(found.fileName.startsWith("."))todo.push(to(folder(file),found.fileName));
++ }
++ const names=[...seen].map(file=>from(process.cwd(),file).replaceAll("\\","/"));
++ for(const part of graph.reaches)expect(names.some(name=>name.endsWith(part)),part).toBe(true);
++ for(const part of graph.never)expect(names.filter(name=>name.endsWith(part)),part).toEqual([]);
++});
+--- /dev/null
++++ b/🧰️framework/🔨️modules/🏃️process/🏗️build/🌡️host-capacity/🦀️cargo-grant/📏️lines/🔬️measure/🟦️.ts
+@@ -0,0 +1,66 @@
++/** 🔬️ Counts Rust source lines. It is its own module so that asking for a line count loads no part of the admission broker, neither at run time nor in a type check.
++ * @see ../🟦️.ts */
++import { readdir, readFile, stat } from "node:fs/promises";
++import { dirname, join, parse, relative, resolve } from "node:path";
++import { readRustSourceClosureV1 } from "../../../../../📦️artifacts/🏗️native-build/📥️source/🟦️.ts";
++import schema from "../../../../../📦️artifacts/🏗️native-build/🎟️admission/🧬️schema/🔣️.json" with { type: "json" };
++
++const policy = schema.definitions.Policy.const;
++
++/** 🧾️ The lines of one source file: its line feeds. */
++export const sourceLinesV1 = (bytes: Uint8Array): number => {
++  let lines = 0;
++  for (const byte of bytes) if (byte === 10) lines++;
++  return lines;
++};
++
++/** 📚️ The lines of the modules a library or binary root pulls in through `mod` declarations and `#[path]` mounts (disabled cfg branches excluded), `undefined` when the closure cannot be resolved without the compiler: the unit's own sources, never those of the packages that share its taxonomy folder.
++ * @see ../../../../../📦️artifacts/🏗️native-build/🎟️admission/🟦️.ts */
++export async function moduleClosureLinesV1(source: string, seen?: (path: string) => void): Promise<number | undefined> {
++  const entry = resolve(source), root = parse(entry).root, lengths = new Map<string, number>();
++  try {
++    const inputs = await readRustSourceClosureV1([entry], root, [], async path => {
++      seen?.(path);
++      const bytes = await readFile(path).catch(() => null);
++      if (bytes) lengths.set(relative(root, path).replaceAll("\\", "/"), sourceLinesV1(bytes));
++      return bytes;
++    }, undefined, undefined, false);
++    return inputs.filter(input => input.kind === "source").reduce((total, input) => total + lengths.get(input.path)!, 0);
++  } catch { return undefined; }
++}
++
++/** 📦️ Whether a directory is a package of its own: it holds a manifest, or its package folder holds one for a language. */
++async function packageDirectory(directory: string, entries: readonly Readonly<{ name: string; isFile(): boolean }>[]): Promise<boolean> {
++  const { packageManifestFile: manifest, packageFolder: folder } = policy;
++  if (entries.some((entry) => entry.isFile() && entry.name === manifest)) return true;
++  if (!entries.some((entry) => entry.name === folder)) return false;
++  const languages = await readdir(join(directory, folder)).catch(() => []);
++  return (await Promise.all(languages.map((language) => stat(join(directory, folder, language, manifest)).then((found) => found.isFile(), () => false)))).includes(true);
++}
++
++/** 🗂️ The Rust lines below a directory, without the nested packages and skipped directories. */
++export async function directoryLinesV1(root: string, seen?: (path: string) => void): Promise<number> {
++  const walk = async (directory: string, nested: boolean): Promise<number> => {
++    let lines = 0;
++    seen?.(directory);
++    const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
++    if (nested && await packageDirectory(directory, entries)) return 0;
++    for (const entry of entries) {
++      if (entry.isDirectory() && !policy.sourceSkipDirectories.includes(entry.name)) lines += await walk(join(directory, entry.name), true);
++      else if (entry.isFile() && entry.name.endsWith(policy.sourceExtension)) {
++        seen?.(join(directory, entry.name));
++        lines += sourceLinesV1(await readFile(join(directory, entry.name)));
++      }
++    }
++    return lines;
++  };
++  return walk(root, false);
++}
++
++/** 🔬️ Thousands of Rust source lines of a root source, measured afresh, telling every file and directory the count rests on.
++ * @see ../🟦️.ts */
++export async function measureSourceKlocV1(source: string, seen: (path: string) => void): Promise<number> {
++  const entry = resolve(source);
++  seen(entry);
++  return (await moduleClosureLinesV1(entry, seen) ?? await directoryLinesV1(dirname(entry), seen)) / 1000;
++}

@@ -1,0 +1,5 @@
+# Lowpoly transform source audit
+
+The Note release failed Cargo lock refresh because the current authored Lowpoly commands crate depends on semio-s-artifact-lowpoly-lowpoly-commands-transform, whose path 🎮️commands/🧲️transform/📦️packages/🦀️rust/Cargo.toml is absent. The live transform owner does contain 🦀️.rs and its unit test; the parent library reexports the separate crate and live dispatch and engagement use it. A bounded search found no moved manifest in the commands subtree.
+
+Live parent manifest SHA-256 is 550b0637d2291eb192509bb1a1b43f422bf7ccfe8fec4277a60c00880ff84a41. Present managed local cuts 069bcf679fff and 8ae399a24338 have the same parent and also lack the exact transform manifest; 17e6bfc3b6ff has an older different parent and also lacks it (20261228T041551488Z-94683-78gh3p). Exact-path checks of currently present 1bb3 and 519b local managed cut roots likewise found none (20261228T041635407Z-96673-0pbt8a). The earlier peer recovery concerned different Lowpoly packages and is not provenance for this manifest. No authoritative matching manifest or coherent move was established; no files were written or fetched.

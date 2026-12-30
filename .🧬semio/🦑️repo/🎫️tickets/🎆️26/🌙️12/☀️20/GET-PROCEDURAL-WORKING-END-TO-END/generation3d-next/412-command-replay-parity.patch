@@ -1,0 +1,126 @@
+diff -ruN a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs
+--- a/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 08:28:02
++++ b/✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🎮️commands/✏️node-graph-edit/🧪️tests/🔬️unit/🦀️.rs	2026-12-23 08:28:02
+@@ -221,26 +221,34 @@
+ #[path = "../../../../../../../../../../../🫀️foundation/🕸️graph-authoring/🧪️tests/⚖️laws/🦀️.rs"]
+ mod shared;
+ 
+-/// 🔁️ Applies the leaves through this document's own mutations and checks that their inverses restore it.
++/// 🔁️ Applies the leaves through this document's own mutations, on the direct path and on the retained replay, and checks
++/// that both give one document and that their inverses restore it on both.
+ fn replay(id: &str, before: &serde_json::Value, leaves: Vec<Generation3dMutation>) -> FlowHostSnapshot {
++    use semio_s_artifact_procedural_3d_host::generation3d_apply_retained_mutations_for_test;
+     use semio_s_artifact_procedural_3d_model::snapshot::Generation3dSnapshot;
+     use semio_s_artifact_procedural_3d_mutations::{central_apply::apply_generation3d_mutation, inverse_generation3d_mutation};
+     let decode = || semio_framework_pack_json::from_json_str::<FlowHostSnapshot>(&before.to_string(), semio_framework_pack_json::JsonMemberPolicy::Reject).expect("case document");
+     let original = decode();
+     let mut snapshot = Generation3dSnapshot { host_snapshot: decode(), generation: Default::default() };
++    let mut retained = Generation3dSnapshot { host_snapshot: decode(), generation: Default::default() };
+     let mut inverses = Vec::new();
+     for leaf in &leaves {
+         inverses.push(inverse_generation3d_mutation(&snapshot, leaf).expect("inverse"));
+         apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: {messages:?}"));
+     }
++    generation3d_apply_retained_mutations_for_test(&mut retained, &leaves);
++    assert!(retained.host_snapshot == snapshot.host_snapshot, "{id}: the retained replay gives the direct result");
+     let edited = snapshot.host_snapshot.clone();
+     for inverse in inverses.into_iter().rev() {
+         for leaf in &inverse {
+             apply_generation3d_mutation(&mut snapshot, leaf).unwrap_or_else(|messages| panic!("{id}: undo {messages:?}"));
+         }
++        generation3d_apply_retained_mutations_for_test(&mut retained, &inverse);
+         inverse.into_iter().for_each(Generation3dMutation::retire_cold);
+     }
+     assert!(snapshot.host_snapshot.widgets == original.widgets && snapshot.host_snapshot.synapses == original.synapses && snapshot.host_snapshot.layout == original.layout, "{id}: undo restores the document");
++    assert!(retained.host_snapshot.widgets == original.widgets && retained.host_snapshot.synapses == original.synapses && retained.host_snapshot.layout == original.layout, "{id}: undo restores the replayed document");
++    retained.retire_cold();
+     leaves.into_iter().for_each(Generation3dMutation::retire_cold);
+     snapshot.retire_cold();
+     original.retire_cold();
+--- a/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
++++ b/✏️s/🧑‍💻dev/🧩️composition/🧪️tests/🧫️fixtures/🔣️.json
+@@ -76,14 +76,13 @@
+       "target": "generation3d-incremental-eval",
+       "path": "🧪️tests/🔁️generation3d-incremental-eval/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/🧵️preview-eval/🧪️tests/🔁️incremental/🦀️.rs",
+-      "sha256": "34889821c3460ccb7d9317d67cf559c4b4b74e3b415a7a5188fa726ee05bd20a",
++      "sha256": "febcf0fe936740a97665562acc3236bbeccf44d6c625acabcf226c3fb1c1e202",
+       "laws": [
+         "an_edit_dirties_its_own_branch_and_leaves_every_other_node_to_free_ride",
+         "a_burst_of_values_costs_one_dirty_branch_per_value_and_never_a_growing_one",
+         "only_a_changed_handle_is_owed_a_tessellate_round_trip",
+         "an_unanswered_node_keeps_its_converged_answer_and_an_answered_one_never_does",
+         "a_superseded_solid_handle_keeps_the_converged_mesh_until_the_new_pack_lands",
+-        "a_chain_hop_names_the_preview_and_names_the_graph_only_when_the_census_moved",
+         "the_chrome_digest_moves_on_a_fault_or_a_chrome_edge_and_never_on_a_reshuffle"
+       ],
+       "targetPath": "🧪️tests/🔁️generation3d-incremental-eval/🦀️.rs"
+@@ -162,13 +161,14 @@
+       "target": "generation3d-app-laws-viewer-eval-chain",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/👁️viewer/🧪️tests/🔬️eval-chain/🦀️.rs",
+-      "sha256": "0daf5e97e671e2c386fbccb1655104417640a618e8be373f24a2b8d9b7de6c67",
++      "sha256": "1acadaab2934fbe99d8726869fed64f6ed108d2cf92ed90a2bc7e3f5c5a1f739",
+       "laws": [
+         "viewer_generation3d_eval_chain_tests_laws::laws::every_run_hop_names_a_viewer_preview_window_that_is_actually_attached",
+         "viewer_generation3d_eval_chain_tests_laws::laws::destroying_a_converged_instance_retires_every_ordered_root",
+         "viewer_generation3d_eval_chain_tests_laws::laws::only_a_viewer_preview_addressed_tick_passes_the_retained_preflight",
+         "viewer_generation3d_eval_chain_tests_laws::laws::a_viewer_tick_emits_extension_work_or_re_arms_but_never_settles_silently",
+-        "viewer_generation3d_eval_chain_tests_laws::laws::a_late_contributions_install_re_arms_the_viewer_evaluation_the_empty_registry_faulted"
++        "viewer_generation3d_eval_chain_tests_laws::laws::a_late_contributions_install_re_arms_the_viewer_evaluation_the_empty_registry_faulted",
++        "viewer_generation3d_eval_chain_tests_laws::laws::a_dependent_chain_ends_in_the_viewer_without_any_external_event"
+       ],
+       "targetPath": "🧪️tests/🧊️generation3d/⛓️viewer-eval-chain-laws/🦀️.rs"
+     },
+@@ -493,7 +493,7 @@
+       "target": "generation3d-app-laws-editor-unit",
+       "path": "🧪️tests/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🔁️extension-round-trip/🦀️.rs",
+       "previousPath": "✏️s/🔌️plugins/🌀️procedural/🗿️artifacts/🧊️generation3d/🏅️standards/🔖️1/🪆️subsets/✳️any/✏️editor/🧪️tests/🔬️unit/🦀️.rs",
+-      "sha256": "784e0b2a64209a21646f77cc5c5c361c1f0e076ca9f6d21945d059440ca5d8f8",
++      "sha256": "985475f60defaef3963c0c6c6e51fede56ad1d564a9f36651c350ef1c56aaeb2",
+       "laws": [
+         "editor_domain::editor_laws::typed_publication_future_fits_the_bounded_reactor_dispatch",
+         "editor_domain::editor_laws::hex_column_evaluates_end_to_end_through_the_extension_round_trip",
+@@ -505,7 +505,8 @@
+         "editor_domain::editor_laws::a_late_contributions_install_re_arms_the_evaluation_the_empty_registry_faulted",
+         "editor_domain::editor_laws::re_pushing_an_unchanged_closure_owes_the_settled_run_nothing",
+         "editor_domain::editor_laws::a_resumable_phase_answer_costs_the_requester_a_bounded_number_of_clock_reads",
+-        "editor_domain::editor_laws::a_poll_that_changed_nothing_never_wakes_a_parked_run_job"
++        "editor_domain::editor_laws::a_poll_that_changed_nothing_never_wakes_a_parked_run_job",
++        "editor_domain::editor_laws::a_dependent_chain_ends_in_the_editor_without_any_external_event"
+       ],
+       "targetPath": "🧪️tests/🧊️generation3d/🧮️editor-unit-laws/🦀️.rs"
+     },
+@@ -1126,9 +1127,8 @@
+         "kind": "test",
+         "name": "editor-routes"
+       },
+-      "sha256": "53a4e1e5c8675b58becfca2982e063d9416dd29032868e4b3339dceb8c461029",
++      "sha256": "15a52db8133c1dbd103a5eb9b20bcffb525bc9c1191a24813a66ffddbc0a25f7",
+       "laws": [
+-        "node_graph_edit_tests::a_slider_tick_declares_the_narrow_scope_the_table_states",
+         "node_graph_edit_tests::every_slider_press_row_is_one_transaction_on_the_released_value",
+         "node_graph_edit_tests::authoring_rows_edit_and_undo_as_the_fixture_says",
+         "node_graph_edit_tests::group_and_dissolve_return_the_grouped_operators",
+@@ -1136,7 +1136,8 @@
+         "node_graph_edit_tests::paste_lands_in_the_open_cluster",
+         "node_graph_edit_tests::a_large_paste_is_built_in_steps",
+         "node_graph_edit_tests::a_large_paste_is_paged",
+-        "node_graph_edit_tests::a_stepped_paste_beyond_the_work_capacity_lands_as_one_edit"
++        "node_graph_edit_tests::a_stepped_paste_beyond_the_work_capacity_lands_as_one_edit",
++        "node_graph_edit_tests::gone_targets_are_skipped_on_every_delete_path"
+       ]
+     },
+     {
+@@ -1191,9 +1192,9 @@
+         "kind": "lib",
+         "name": "semio_s_artifact_procedural_3d_editor_commands"
+       },
+-      "sha256": "4d9fc1e8bcb1af054bc644ec557a448b4603c1962d5630093262e51c2713ba63",
++      "sha256": "fcbdcaeb40e5b4787e04a2ca8a8926d482be3d667e95bb1a64cbb864daf0c4ff",
+       "laws": [
+-        "patch_flow_widgets::tests::a_value_patch_declares_the_narrow_scope"
++        "patch_flow_widgets::tests::a_value_patch_yields_one_absolute_leaf_per_moving_slider"
+       ]
+     },
+     {
